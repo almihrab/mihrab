@@ -61,6 +61,30 @@ def _read(path):
         return f.read()
 
 
+# ── غيابُ المنبع: تخطٍّ مُعلَنٌ لا صامت ──
+# بعضُ الفحوص تقيس `.upstream` (امتداداتِ المنبع، ورُقَعَ VSCodium، وملفّاتِه)، وهي غائبةٌ
+# غيابًا مشروعًا في نسخة عملٍ نظيفةٍ وفي فحص CI السريع. كان كلٌّ منها يكتب
+# ‏`if os.path.isdir(...):` فيتخطّى جزءَه **صامتًا** والفحصُ أخضر — فما قاسه CI قطّ،
+# ولا عرف أحدٌ أنّه لم يُقَس. وشاهدُ التفعيل لا يمسكه: الفحصُ نفّذ توكيداتٍ أخرى قبله.
+# فكلُّ جزءٍ يقرأ المنبعَ يمرّ من هنا: غيابُه يُطبَع في الملخّص، وتحت
+# ‏`MIHRAB_REQUIRE_UPSTREAM=1` (أو `--require-upstream`) يحمرّ — وذلك في وظيفة البناء بعد
+# ‏`build.sh`، حيث المنبعُ حاضرٌ فغيابُه عطب.
+REQUIRE_UPSTREAM = (os.environ.get("MIHRAB_REQUIRE_UPSTREAM", "").strip() == "1"
+                    or "--require-upstream" in sys.argv[1:])
+_upstream_skips = []
+
+
+def _upstream(rel, what):
+    """مسارٌ تحت `.upstream` إن وُجد، وإلّا None وسُجِّل التخطّي (أو حمِر إن طُلب المنبع)."""
+    p = os.path.join(ROOT, ".upstream", *rel.split("/"))
+    if os.path.exists(p):
+        return p
+    assert not REQUIRE_UPSTREAM, (
+        f"‏.upstream/{rel} غائب والمنبعُ مطلوب — لا يُقاس: {what}")
+    _upstream_skips.append(f"{what} (‏.upstream/{rel})")
+    return None
+
+
 # ───────────────────────── L0-1: صياغة المرقِّعات ─────────────────────────
 # ── مُجرِّدُ التعليقات — **مصدرُ حقيقةٍ واحدٌ لكلّ حارسٍ يقرأ شيفرة** ───────────
 # كان محلّيًّا في حارسِ صفحةِ المضيف، فوُلِد حارسُ [WEB-06] بتعبيرٍ نمطيٍّ خاصٍّ به —
@@ -140,8 +164,7 @@ def _no_backtick_in_templates():
                os.path.join(ROOT, "tests", "runtime", "rtl.spec.mjs")]
     OPEN = _re.compile(r"(?:evaluate\(|html\s*=\s*|return\s+)`")
     for path in targets:
-        if not os.path.isfile(path):
-            continue
+        assert os.path.isfile(path), f"ملفُّ تشغيلٍ مفقود: {path} — نُقل؟ حدِّث القائمة"
         inside, offenders = False, []
         for i, line in enumerate(_read(path).split("\n"), 1):
             if not inside:
@@ -194,8 +217,7 @@ def _no_single_escape_in_templates():
     # شرطةٌ **فردٌ** (عددٌ زوجيّ من الشرطات قبلها ⇒ مُضاعَفة ⇒ سليمة) يتبعها حرفُ فئة.
     BAD = _re.compile(r"(?<!\\)(?:\\\\)*\\([pPsSdDwWbB])")
     for path in targets:
-        if not os.path.isfile(path):
-            continue
+        assert os.path.isfile(path), f"ملفُّ تشغيلٍ مفقود: {path} — نُقل؟ حدِّث القائمة"
         inside, offenders = False, []
         for i, line in enumerate(_read(path).split("\n"), 1):
             if not inside:
@@ -856,11 +878,11 @@ def _docs_glossary_respected():
     for _sp in ("extensions/language-pack-ar/translations/main.i18n.json",
                 "build/mihrab_ar_supplement.json", "build/mihrab_ext_nls_ar.json"):
         _spp = os.path.join(ROOT, *_sp.split("/"))
-        if os.path.isfile(_spp):
-            try:
-                _walk(json.load(open(_spp, encoding="utf-8")))
-            except ValueError:
-                pass
+        assert os.path.isfile(_spp), f"ملفُّ ترجمةٍ مفقود: {_sp} — المسرَدُ يُقاس على بعض النصوص"
+        try:
+            _walk(json.load(open(_spp, encoding="utf-8")))
+        except ValueError as e:
+            raise AssertionError(f"ملفُّ ترجمةٍ ليس JSON صالحًا: {_sp} — {e}")
 
     bad = []
     for fn in sorted(os.listdir(content)):
@@ -1234,44 +1256,44 @@ def _arabic_font():
     # [PR-01↔AR-02] التصديرُ للطباعة يُضمِّن الخطّ المحزوم data:URI من media/ ليطبع به عينه
     # لا بخطٍّ نظاميّ: build.sh ينسخه إلى welcome/media، وprint-command.js يقرؤه ويبنيه.
     welcome = os.path.join(ROOT, "extensions", "mihrab-welcome")
-    if os.path.isdir(welcome):
-        # نفحص أمر cp **الفعليّ** لا مجرّد ظهور «media/kawkab-mono.woff2» نصًّا (يظهر في سطر
-        # log أيضًا) كي لا يمرّ الحارس أخضر لو حُذف النسخ وبقي التسجيل — نجاح كاذب (أسوة بحرّاس
-        # أصول الهوية التي تجرّد غير-الكود وتفحص سطر cp حقيقيًّا).
-        bsh_code = [ln for ln in build_sh.splitlines() if not ln.lstrip().startswith("#")]
-        assert 'WELCOME_MEDIA="$STAGE_EXT/mihrab-welcome/media"' in "\n".join(bsh_code), \
-            "build.sh لا يعرّف WELCOME_MEDIA لمجلّد media لوحة الترحيب [PR-01↔AR-02]"
-        assert any("cp -f" in ln and "WELCOME_MEDIA/kawkab-mono.woff2" in ln for ln in bsh_code), \
-            "build.sh لا ينسخ الخطّ فعلًا إلى media/ لوحة الترحيب (سطر cp لا سطر log) [PR-01↔AR-02]"
-        # السلسلةُ من حلقتين: أمرُ الطباعة يفوّض، والوحدةُ المشتركةُ تبني الـURI.
-        # ويُفحَص **الطرفان** لا أحدُهما: فحصُ الأمر وحدَه يمرّ أخضرَ لو صار التفويضُ إلى
-        # دالّةٍ لا تبني شيئًا، وفحصُ الوحدة وحدَها يمرّ أخضرَ لو كفّ الأمرُ عن ندائها.
-        print_js = _read(os.path.join(welcome, "print-command.js"))
-        font_js = _read(os.path.join(welcome, "bundled-font.js"))
-        assert "loadFontDataUri" in print_js, \
-            "print-command.js لا ينادي مُحمِّلَ الخطّ المشترك [PR-01↔AR-02]"
-        assert "data:font/woff2" in font_js and "base64" in font_js, \
-            "bundled-font.js لا يبني data:URI للخطّ المحزوم [PR-01↔AR-02]"
-        # وبصمةُ الصيغة: `readFileSync` ينجح على ملفٍّ مقتطعٍ وعلى كعبٍ فارغ، و«الحمولةُ
-        # موجودة» تأكيدٌ ينجح عليهما معًا — فالحارسُ يشترط أن يبقى فحصُ البصمة قائمًا.
-        assert "wOF2" in font_js, \
-            "bundled-font.js لا يفحص بصمةَ WOFF2 — «قُرئ الملفّ» ليس «الملفُّ خطّ» [AR-02]"
-        # و[PR-01] يشترط أن يبقى للتصدير مسارُ فشلٍ صريح: ملفٌّ يُطبَع بخطٍّ ساقطٍ عند غير
-        # مُصدِّره أسوأُ من فشلٍ يُصلَح، لأنّ الانحرافَ الصامتَ يُوقَّع عليه. والمُحمِّلُ لا
-        # مستهلكَ له غيرُ التصدير (كانت له سياسةٌ «اختياريّة» للوحةٍ أُزيلت في 2026-11-22)،
-        # فيُشترَط أن يرمي في الحالتين — الغيابِ والبصمةِ المغايرة — وألّا يُرجِع `null` قطّ.
-        _font_code = "\n".join(ln for ln in font_js.splitlines()
-                               if not ln.lstrip().startswith(("*", "//", "/*")))
-        for _why in ("COPY.missing", "COPY.corrupt"):
-            assert f"throw new Error({_why}" in _font_code, \
-                f"bundled-font.js لا يرمي على {_why} — تصديرُ الطباعة يسقط رشيقًا فيكذب [PR-01]"
-        assert "return null" not in _font_code, \
-            "bundled-font.js عاد يُرجِع null — سقوطٌ رشيقٌ لا مستهلكَ يقبله، والتصديرُ يكذب [PR-01]"
-        # الخطّ ثنائيّ يُحقَن وقت البناء (كـbin/) ويُقرأ من extensionPath/media؛ يجب تجاهله في git
-        # كي لا يُودَع لو أسقطه مطوّر في media/ (المتعقَّب لوسائط الجولة) للتجربة المحلّيّة.
-        gitignore = _read(os.path.join(ROOT, ".gitignore"))
-        assert "extensions/mihrab-welcome/media/kawkab-mono.woff2" in gitignore, \
-            ".gitignore لا يتجاهل خطّ media المحقون (extensions/mihrab-welcome/media/kawkab-mono.woff2) — خطر إيداعه [AR-01↔AR-02]"
+    assert os.path.isdir(welcome), "‏extensions/mihrab-welcome مفقود — لا يُقاس نسخُ خطّ الطباعة [PR-01↔AR-02]"
+    # نفحص أمر cp **الفعليّ** لا مجرّد ظهور «media/kawkab-mono.woff2» نصًّا (يظهر في سطر
+    # log أيضًا) كي لا يمرّ الحارس أخضر لو حُذف النسخ وبقي التسجيل — نجاح كاذب (أسوة بحرّاس
+    # أصول الهوية التي تجرّد غير-الكود وتفحص سطر cp حقيقيًّا).
+    bsh_code = [ln for ln in build_sh.splitlines() if not ln.lstrip().startswith("#")]
+    assert 'WELCOME_MEDIA="$STAGE_EXT/mihrab-welcome/media"' in "\n".join(bsh_code), \
+        "build.sh لا يعرّف WELCOME_MEDIA لمجلّد media لوحة الترحيب [PR-01↔AR-02]"
+    assert any("cp -f" in ln and "WELCOME_MEDIA/kawkab-mono.woff2" in ln for ln in bsh_code), \
+        "build.sh لا ينسخ الخطّ فعلًا إلى media/ لوحة الترحيب (سطر cp لا سطر log) [PR-01↔AR-02]"
+    # السلسلةُ من حلقتين: أمرُ الطباعة يفوّض، والوحدةُ المشتركةُ تبني الـURI.
+    # ويُفحَص **الطرفان** لا أحدُهما: فحصُ الأمر وحدَه يمرّ أخضرَ لو صار التفويضُ إلى
+    # دالّةٍ لا تبني شيئًا، وفحصُ الوحدة وحدَها يمرّ أخضرَ لو كفّ الأمرُ عن ندائها.
+    print_js = _read(os.path.join(welcome, "print-command.js"))
+    font_js = _read(os.path.join(welcome, "bundled-font.js"))
+    assert "loadFontDataUri" in print_js, \
+        "print-command.js لا ينادي مُحمِّلَ الخطّ المشترك [PR-01↔AR-02]"
+    assert "data:font/woff2" in font_js and "base64" in font_js, \
+        "bundled-font.js لا يبني data:URI للخطّ المحزوم [PR-01↔AR-02]"
+    # وبصمةُ الصيغة: `readFileSync` ينجح على ملفٍّ مقتطعٍ وعلى كعبٍ فارغ، و«الحمولةُ
+    # موجودة» تأكيدٌ ينجح عليهما معًا — فالحارسُ يشترط أن يبقى فحصُ البصمة قائمًا.
+    assert "wOF2" in font_js, \
+        "bundled-font.js لا يفحص بصمةَ WOFF2 — «قُرئ الملفّ» ليس «الملفُّ خطّ» [AR-02]"
+    # و[PR-01] يشترط أن يبقى للتصدير مسارُ فشلٍ صريح: ملفٌّ يُطبَع بخطٍّ ساقطٍ عند غير
+    # مُصدِّره أسوأُ من فشلٍ يُصلَح، لأنّ الانحرافَ الصامتَ يُوقَّع عليه. والمُحمِّلُ لا
+    # مستهلكَ له غيرُ التصدير (كانت له سياسةٌ «اختياريّة» للوحةٍ أُزيلت في 2026-11-22)،
+    # فيُشترَط أن يرمي في الحالتين — الغيابِ والبصمةِ المغايرة — وألّا يُرجِع `null` قطّ.
+    _font_code = "\n".join(ln for ln in font_js.splitlines()
+                           if not ln.lstrip().startswith(("*", "//", "/*")))
+    for _why in ("COPY.missing", "COPY.corrupt"):
+        assert f"throw new Error({_why}" in _font_code, \
+            f"bundled-font.js لا يرمي على {_why} — تصديرُ الطباعة يسقط رشيقًا فيكذب [PR-01]"
+    assert "return null" not in _font_code, \
+        "bundled-font.js عاد يُرجِع null — سقوطٌ رشيقٌ لا مستهلكَ يقبله، والتصديرُ يكذب [PR-01]"
+    # الخطّ ثنائيّ يُحقَن وقت البناء (كـbin/) ويُقرأ من extensionPath/media؛ يجب تجاهله في git
+    # كي لا يُودَع لو أسقطه مطوّر في media/ (المتعقَّب لوسائط الجولة) للتجربة المحلّيّة.
+    gitignore = _read(os.path.join(ROOT, ".gitignore"))
+    assert "extensions/mihrab-welcome/media/kawkab-mono.woff2" in gitignore, \
+        ".gitignore لا يتجاهل خطّ media المحقون (extensions/mihrab-welcome/media/kawkab-mono.woff2) — خطر إيداعه [AR-01↔AR-02]"
 
 
 @check("صندوق رسالة الالتزام [SC-01]: المفتاحان اللذان تقبلهما قائمةُ السماح مضبوطان")
@@ -2199,8 +2221,8 @@ def _editor_direction_defaults_to_ltr():
     #     بلا أثرٍ ومَن يكتبها يصدّق أنّها تعمل. يُقرأ المشحونُ من امتدادات المنبع،
     #     ويُضاف المضمَّنان في النواة بعد إثباتِ وجودِهما في المصدر لا بالثقة.
     up = os.path.join(ROOT, ".upstream", "vscode")
-    ext_dir = os.path.join(up, "extensions")
-    if os.path.isdir(ext_dir):
+    ext_dir = _upstream("vscode/extensions", "معرِّفاتُ اللغات المشحونة لقائمة rtl [DR-02](٥)")
+    if ext_dir:
         shipped = set()
         # **ومن مصدرَين لا مصدرٍ واحد.** كان المسحُ يقرأ امتداداتِ المنبع وحدَها، ولغةُ
         # امتدادٍ من امتداداتنا نحن لا تظهر هناك إلّا بعد أن ينسخه البناء إلى
@@ -2241,19 +2263,19 @@ def _editor_direction_defaults_to_ltr():
     #     الجذرَ مباشرةً، فلولا `overrideIdentifier` لسلبها قلبُ الجذرِ اتّجاهَها —
     #     صندوقُ الالتزام أوّلَها [SC-01]. الشاهدُ في الرقعة نفسِها.
     patch = os.path.join(ROOT, "patches", "core", "030-simple-editor-rtl-input.patch")
-    if os.path.isfile(patch):
-        body = open(patch, encoding="utf-8").read()
-        reads = [ln for ln in body.splitlines()
-                 if ln.startswith("+") and "'editor.textDirection'" in ln]
-        assert reads, (
-            "رقعةُ ٠٣٠ لا تقرأ `editor.textDirection` للصناديق البسيطة [SC-01 · DR-02]")
-        assert all("overrideIdentifier" in ln for ln in reads), (
-            "‏`getSimpleEditorOptions` يقرأ `editor.textDirection` بلا `overrideIdentifier` — "
-            "فيسري الجذرُ (ltr) وتُهمَل تجاوزاتُ اللغة، ويصير قلبُ الافتراض سَلبًا "
-            "لصندوق الالتزام ولحقل الدردشة [SC-01 · DR-02]")
-        assert "getSimpleEditorOptions(this.configurationService, 'scminput')" in body, (
-            "صندوقُ الالتزام لا يمرّر معرِّفَه — فكتلةُ `[scminput]` ميّتةٌ بلا أثر "
-            "[SC-01 · DR-02]")
+    assert os.path.isfile(patch), "رقعةُ ٠٣٠ مفقودة — قلبُ الافتراض بلا `overrideIdentifier` يسلب صندوقَ الالتزام اتّجاهَه [SC-01 · DR-02]"
+    body = open(patch, encoding="utf-8").read()
+    reads = [ln for ln in body.splitlines()
+             if ln.startswith("+") and "'editor.textDirection'" in ln]
+    assert reads, (
+        "رقعةُ ٠٣٠ لا تقرأ `editor.textDirection` للصناديق البسيطة [SC-01 · DR-02]")
+    assert all("overrideIdentifier" in ln for ln in reads), (
+        "‏`getSimpleEditorOptions` يقرأ `editor.textDirection` بلا `overrideIdentifier` — "
+        "فيسري الجذرُ (ltr) وتُهمَل تجاوزاتُ اللغة، ويصير قلبُ الافتراض سَلبًا "
+        "لصندوق الالتزام ولحقل الدردشة [SC-01 · DR-02]")
+    assert "getSimpleEditorOptions(this.configurationService, 'scminput')" in body, (
+        "صندوقُ الالتزام لا يمرّر معرِّفَه — فكتلةُ `[scminput]` ميّتةٌ بلا أثر "
+        "[SC-01 · DR-02]")
 
 
 @check("روابط لوح الحالة [DR-01]: كلّ رابط نسبيّ في milestones.md يحلّ إلى ملفٍّ موجود")
@@ -2523,14 +2545,14 @@ def _icon_theme():
 
     # ── المولّد مصدر الحقيقة: الملفّات المشتقّة تحمل رأسه، ولا تُحرَّر يدويًّا.
     gen = os.path.join(ext, "gen_icons.py")
-    if os.path.isfile(gen):
-        BANNER = "مولَّد بـgen_icons.py"
-        assert BANNER in _read(gen), "رأس المولَّد غير معرَّف في gen_icons.py [AR-06]"
-        for fn in sorted(os.listdir(os.path.join(ext, "icons"))):
-            if fn.startswith("file") or fn.startswith("folder"):
-                continue  # أصولٌ يدويّة سابقة للمولّد (الافتراضيّان)
-            assert BANNER in _read(os.path.join(ext, "icons", fn)), \
-                f"‏{fn} بلا رأس المولَّد — حُرِّر يدويًّا فسيُدهَس عند أوّل توليد [AR-06]"
+    assert os.path.isfile(gen), "‏gen_icons.py مفقود — الملفّاتُ المشتقّةُ بلا مولِّدٍ يُقاس رأسُه [AR-06]"
+    BANNER = "مولَّد بـgen_icons.py"
+    assert BANNER in _read(gen), "رأس المولَّد غير معرَّف في gen_icons.py [AR-06]"
+    for fn in sorted(os.listdir(os.path.join(ext, "icons"))):
+        if fn.startswith("file") or fn.startswith("folder"):
+            continue  # أصولٌ يدويّة سابقة للمولّد (الافتراضيّان)
+        assert BANNER in _read(os.path.join(ext, "icons", fn)), \
+            f"‏{fn} بلا رأس المولَّد — حُرِّر يدويًّا فسيُدهَس عند أوّل توليد [AR-06]"
 
 
 # ───────────── L0-7: أصول الهوية البصريّة (أيقونة التطبيق) ─────────────
@@ -2894,12 +2916,12 @@ def _welcome_ext():
     # (١ي) [TY-04] الأشكالُ السياقيّةُ مثبَّتةٌ صراحةً لا موروثة: إطفاءُ «الروابط» نصيحةٌ
     #      لاتينيّةٌ شائعةٌ **تفكّك الكلمةَ العربيّة** إلى حروفٍ منفصلة.
     _sh = os.path.join(ROOT, "extensions", "mihrab-shell", "package.json")
-    if os.path.isfile(_sh):
-        _d = json.load(open(_sh, encoding="utf-8")).get("contributes", {}).get(
-            "configurationDefaults", {})
-        assert _d.get("editor.fontLigatures") is True, (
-            "‏`editor.fontLigatures` غيرُ مضبوطٍ صراحةً — الأشكالُ السياقيّةُ في العربيّة "
-            "شرطُ قراءةٍ لا زخرفة، وإطفاؤها يفكّك الكلمة [TY-04]")
+    assert os.path.isfile(_sh), "‏mihrab-shell/package.json مفقود — لا تُقاس الأشكالُ السياقيّة [TY-04]"
+    _d = json.load(open(_sh, encoding="utf-8")).get("contributes", {}).get(
+        "configurationDefaults", {})
+    assert _d.get("editor.fontLigatures") is True, (
+        "‏`editor.fontLigatures` غيرُ مضبوطٍ صراحةً — الأشكالُ السياقيّةُ في العربيّة "
+        "شرطُ قراءةٍ لا زخرفة، وإطفاؤها يفكّك الكلمة [TY-04]")
 
     # (١ك) [BS-02] تسميةُ محارف الاتّجاه: موصولةٌ و**مطفأةٌ افتراضيًّا**. الإظهارُ الدائمُ
     #      يملأ نصَّ العربيّة السويَّ برقاقاتٍ على علاماتٍ مشروعة — عودةُ الضجيج بابٍ آخر.
@@ -3108,8 +3130,7 @@ def _web_extension_entries():
     reach = {}
     for name in ("mihrab-welcome",):
         base = os.path.join(ROOT, "extensions", name)
-        if not os.path.isdir(base):
-            continue
+        assert os.path.isdir(base), f"امتدادٌ مفقود: extensions/{name} — لا يُقاس ما يبلغه في الويب [WEB-06]"
         pkg = json.load(open(os.path.join(base, "package.json"), encoding="utf-8"))
         if not pkg.get("main"):
             continue  # امتدادٌ تصريحيٌّ بحت: يعمل في الويب بلا مدخل
@@ -3194,7 +3215,6 @@ def _settings_lexicon_sound():
     import importlib.util
     import re as _re
 
-    MARKED = "mihrab-settings-lexicon"
     patcher = os.path.join(BUILD, "patch_settings_labels.py")
     if not os.path.isfile(patcher):
         return  # لا رقعة في هذا الفرع — تخطٍّ
@@ -3267,13 +3287,16 @@ def _settings_lexicon_sound():
     spec = importlib.util.spec_from_file_location("_mihrab_settings_labels", patcher)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
+    # **وتُقاس على لقطة L1 لا على شجرة المنبع.** كانت تقرأ `.upstream/vscode`، فتتخطّى في
+    # الفحص السريع (لا منبع)، وتتخطّى بعد البناء أيضًا: الملفّان مرقَّعان سلفًا فيحملان
+    # الوسمَ والمراسي مستهلكة. فما قيست مرساةٌ واحدةٌ في أيّ موضعٍ من CI — قِيس: مرساةٌ
+    # محرَّفةٌ في المرقِّع بقيت 88/88 تحت `MIHRAB_REQUIRE_UPSTREAM=1`. واللقطةُ نظيفةٌ مودَعة،
+    # ووسمُها محروسٌ بالمثبَّت، فالقياسُ واحدٌ في كلّ مكان.
     for _rel, _mark, edits in mod.FILES:
-        upstream = os.path.join(ROOT, ".upstream", "vscode", *_rel.split("/"))
-        if not os.path.isfile(upstream):
-            continue
-        text = _read(upstream)
-        if MARKED in text:      # مُرقَّعٌ سلفًا — المراسي استُهلكت
-            continue
+        clean = os.path.join(ROOT, "tests", "apply", "snapshot", *_rel.split("/"))
+        assert os.path.isfile(clean), (
+            f"لا {_rel} في لقطة المنبع — شغّل: python tests/apply/refresh_snapshot.py")
+        text = _read(clean)
         for old, _new, count in edits:
             found = text.count(old.replace("\n", "\r\n")) + text.count(old)
             assert found >= count, (
@@ -3685,7 +3708,9 @@ def _no_bare_python_invocation():
     scripts = []
     for r in roots:
         for base, dirs, names in os.walk(r):
-            dirs[:] = [d for d in dirs if d not in (".git", "__pycache__", "node_modules")]
+            # ‏`.toolchain` سلسلةُ أدواتٍ مُنزَّلة لا سكربتاتُنا (كما يستثنيها [PIPE-01]): سطرُ
+            # ‏`python` مجرَّدٌ فيها كان سيُحمِّر وظيفةَ البناء وحدها، حيث تُنزَّل.
+            dirs[:] = [d for d in dirs if d not in (".git", "__pycache__", "node_modules", ".toolchain")]
             scripts += [os.path.join(base, n) for n in sorted(names) if n.endswith(".sh")]
     assert scripts, "لا سكربتاتٍ تُقاس — الحارسُ يقيس الهواء"
 
@@ -3718,6 +3743,43 @@ def _no_bare_python_invocation():
     assert os.path.isfile(lib), "‏build/lib/pybin.sh مفقود — الحارسُ يمنع بلا بديل"
     assert "resolve_py_bin" in _read(os.path.join(BUILD, "build.sh")), \
         "‏build.sh لا يستدعي resolve_py_bin — الحلُّ موجودٌ وغيرُ موصول"
+
+
+@check("المنبعُ مطلوبٌ في وظيفة البناء: ما يقرأ `.upstream` من L0 يُقاس في CI [UP-01]")
+def _upstream_required_in_build():
+    """الأجزاءُ التي تمرّ من `_upstream()` تُطبَع «لم يُقَس» حيث يغيب المنبع، ولا تحمرّ إلّا
+    تحت `MIHRAB_REQUIRE_UPSTREAM=1`. فإن سقطت الرايةُ من وظيفة البناء — وهي الموضعُ الوحيدُ
+    في CI الذي فيه المنبع — عادت هذه الأجزاءُ لا تُقاس أبدًا، والسيرُ أخضر. رايةٌ تُصنَع ولا
+    تُرفَع هي العلّةُ نفسُها التي صُنعت لأجلها."""
+    wf = _read(os.path.join(ROOT, ".github", "workflows", "build-matrix.yml"))
+    m = re.search(r"(?m)^  build:\n", wf)
+    assert m, "لا وظيفةَ `build` في build-matrix.yml [UP-01]"
+    body = wf[m.end():]
+    nxt = re.search(r"(?m)^  [\w-]+:\n", body)
+    body = body[:nxt.start()] if nxt else body
+    # تُقطَّع الوظيفةُ خطواتٍ بعد حذف التعليقات: المطابقةُ النصّيّة كانت تقبل `build.sh` في
+    # تعليقٍ شاهدًا على الترتيب، وتقبل خطوةً عُطِّلت بـ`if:` أو `continue-on-error`.
+    steps = []
+    for ln in body.split("\n"):
+        if ln.lstrip().startswith("#"):
+            continue
+        if re.match(r"^      - ", ln):
+            steps.append([ln])
+        elif steps:
+            steps[-1].append(ln)
+    steps = ["\n".join(s) for s in steps]
+    flag = re.compile(r"(?m)MIHRAB_REQUIRE_UPSTREAM:\s*['\"]?1['\"]?\s*(#.*)?$|--require-upstream")
+    mine = [i for i, s in enumerate(steps) if "tests/static/lint_patchers.py" in s and flag.search(s)]
+    assert mine, ("وظيفةُ البناء لا تشغّل lint_patchers.py بـMIHRAB_REQUIRE_UPSTREAM='1' — "
+                  "ما يقرأ `.upstream` من L0 لا يُقاس في CI أبدًا [UP-01]")
+    i = mine[0]
+    assert not re.search(r"(?m)^\s+(continue-on-error|if):", steps[i]), (
+        "خطوةُ المنبع المطلوب مشروطةٌ أو لا تُفشِل السيرَ (`if:` أو `continue-on-error`) — "
+        "فاحمرارُها لا يُحمِّر شيئًا [UP-01]")
+    built = [j for j, s in enumerate(steps) if re.search(r"(?m)^\s+run:\s*bash build/build\.sh\s*$", s)]
+    assert built and built[0] < i, (
+        "لا خطوةَ `bash build/build.sh` قبل خطوة المنبع المطلوب — المنبعُ لم يُحضَّر بعد، "
+        "فتحمرّ بلا عطب [UP-01]")
 
 
 @check("مُرقِّعاتُ التعريب موصولةٌ بالأشجار الثلاث [WEB-02]")
@@ -3779,9 +3841,9 @@ def _web_patchers_wired_for_both_trees():
         "لا طابعَ طزاجةٍ للشجرة الثابتة — بقيّةُ بناءٍ سابقٍ تُنشَر كأنّها جديدة"
     # ورايةٌ تُصنَع ولا تُرفَع هي العلّةُ نفسُها: `[WEB-03]` يتخطّى نفسَه بلا هذا.
     wf = os.path.join(ROOT, ".github", "workflows", "build-matrix.yml")
-    if os.path.isfile(wf):
-        assert "MIHRAB_REQUIRE_STATIC" in _read(wf), \
-            "‏MIHRAB_REQUIRE_STATIC غيرُ مضبوطٍ في CI — [WEB-03] يتخطّى نفسَه في البوّابة"
+    assert os.path.isfile(wf), "‏build-matrix.yml مفقود — لا يُقاس أنّ CI يرفع MIHRAB_REQUIRE_STATIC [WEB-02]"
+    assert "MIHRAB_REQUIRE_STATIC" in _read(wf), \
+        "‏MIHRAB_REQUIRE_STATIC غيرُ مضبوطٍ في CI — [WEB-03] يتخطّى نفسَه في البوّابة"
 
     assert 'patch_web_host.py" --verify "$_STATIC_DIR"' in sh, \
         "‏--verify غيرُ مُستدعًى على الشجرة الثابتة — فرضٌ بلا بوّابة"
@@ -3808,8 +3870,8 @@ def _no_upstream_repo_in_generated_patches():
 
     # مرسًى موجب: الرُقَعُ التي تستهلك العنصرَ النائبَ ما زالت موجودة. لو زالت، صار
     # الحارسُ يفرض متغيّرًا بلا أثر — وذلك يوهم بحمايةٍ لم تعد قائمة.
-    pdir = os.path.join(ROOT, ".upstream", "patches")
-    if os.path.isdir(pdir):
+    pdir = _upstream("patches", "مرسى !!GH_REPO_PATH!! ووجهةُ المنبع الحرفيّة في رُقَعه [BR-05]")
+    if pdir:
         users = [n for n in sorted(os.listdir(pdir))
                  if n.endswith(".patch") and "!!GH_REPO_PATH!!" in _read(os.path.join(pdir, n))]
         assert users, ("لا رقعةَ تستعمل !!GH_REPO_PATH!! — إمّا زالت الرُقَعُ فالمتغيّرُ "
@@ -3837,12 +3899,17 @@ def _no_upstream_repo_in_generated_patches():
 
         # ومرسًى للاستثناء نفسِه: يبقى نائمًا ما دام لا يُشحَن. فإن ظهر في شجرةٍ
         # مبنيّةٍ يومًا، سقط سببُ الاستثناء وصار عطبًا حيًّا.
-        for tree in (os.path.join(ROOT, ".upstream", "VSCode-win32-x64"),
-                     os.path.join(ROOT, ".upstream", "vscode-web")):
-            hit = os.path.join(tree, "resources", "app", "out")
-            if not os.path.isdir(tree):
-                continue
-            for base, _dirs, files in os.walk(hit if os.path.isdir(hit) else tree):
+        # **وعلى كلّ شجرةٍ مبنيّة** لا على `VSCode-win32-x64` حرفيًّا: كانت لينكس وماك
+        # وويندوز arm64 لا تُقاس، وماك أرجحُ موضعٍ لملفّ `.mobileconfig`. والمسحُ على الشجرة
+        # كلِّها، فبنيةُ ماك (`*.app/Contents/Resources/app/out`) ليست بنيةَ غيرها.
+        import glob as _glob
+        trees = sorted(p for p in _glob.glob(os.path.join(ROOT, ".upstream", "VSCode-*"))
+                       if os.path.isdir(p))
+        if not trees:
+            _upstream("VSCode-<منصّة>", "شاهدُ استثناء ملفّ السياسة على الشجرة المبنيّة [BR-05]")
+        web = os.path.join(ROOT, ".upstream", "vscode-web")
+        for tree in trees + ([web] if os.path.isdir(web) else []):
+            for base, _dirs, files in os.walk(tree):
                 for fn in files:
                     if not fn.endswith((".js", ".json", ".plist", ".mobileconfig")):
                         continue
@@ -3853,6 +3920,8 @@ def _no_upstream_repo_in_generated_patches():
                                     "ملفُّ السياسة صار يُشحَن (" + fn + ") — سقط سببُ "
                                     "استثناء " + POLICY_EXEMPT + "، وهو يحمل وجهةَ المنبع")
                     except OSError:
+                        # مقصود: مساراتُ الشجرة المبنيّة تتجاوز MAX_PATH على ويندوز حين يطول
+                        # جذرُ نسخة العمل (قِيس: حمِر هنا على ملفٍّ موجود). والمسحُ شاهدٌ نائم.
                         pass
 
     # وبوّابةُ الأثر في `build.sh`: المتغيّرُ نيّةٌ، والحزمةُ هي ما يُشحَن. ويُقاس
@@ -5157,10 +5226,13 @@ def main():
             return _tr
 
         sys.settrace(_tr)
+        before = len(_upstream_skips)
         try:
             fn()
             sys.settrace(None)
             print(f"  ✅ {name}")
+            for why in dict.fromkeys(_upstream_skips[before:]):
+                print(f"       ⏭️  لم يُقَس لغياب المنبع: {why}")
             if not (hit & asserts) and name not in ASSERT_FREE_WAIVERS:
                 silent.append(name)
         except Exception as e:  # noqa: BLE001
@@ -5168,6 +5240,9 @@ def main():
             failed += 1
             print(f"  ❌ {name}\n       {type(e).__name__}: {e}")
     print(f"─── {len(_checks) - failed}/{len(_checks)} نجحت ───")
+    if _upstream_skips:
+        print(f"  ⏭️  لم يُقَس لغياب `.upstream`: {len(dict.fromkeys(_upstream_skips))} — "
+              "يُقاس في وظيفة البناء بعد build.sh (MIHRAB_REQUIRE_UPSTREAM=1)")
     if silent:
         print(f"  ❌ شاهدُ التفعيل: {len(silent)} فحصًا نجح ولم يُنفّذ توكيدًا واحدًا — يقيس صفرًا:")
         for name in silent:

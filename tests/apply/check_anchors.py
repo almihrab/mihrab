@@ -10,7 +10,7 @@
 مصدر النظيف (بالأولويّة):
   1) .upstream/vscode (مستودع git، HEAD = نظيف المنبع المثبَّت) — الأوثق والأحدث.
   2) tests/apply/snapshot/ — لقطة مُلتزَمة (لـCI بلا منبع محضَّر). حدّثها بـrefresh_snapshot.py.
-إن غاب الاثنان: تخطٍّ برسالة واضحة (خرج 0، غير حاجب) — CI بلا منبع.
+إن غاب الاثنان، أو غاب عنهما ملفٌّ يمسّه مرقِّع: فشل (خرج 1). اللقطةُ مودَعة، فغيابُها عطب.
 
 **حدّ معروف (كلّ الرُقَع):** HEAD = VSCode النقيّ من مايكروسوفت، بينما البناء الفعليّ يرقّع
 شجرة عمل VSCodium (تُطبَّق تعديلات VSCodium غير المُلتزَمة أثناء prepare). لملفّات يعدّلها
@@ -19,7 +19,7 @@ HEAD وشجرة العمل، لكنّ L1 الأخضر لا يبرهن صمود �
 نسخة VSCodium كتلةً مرقَّعة، ينكسر البناء رغم L1 أخضر. التخفيف: L2 (مِجَسّ الحزمة المبنيّة)
 وL3 (الوقتيّ) يمسكان الانكسار الفعليّ بعد البناء.
 
-الاستعمال: python tests/apply/check_anchors.py   (خرج 0 = نجاح/تخطٍّ، 1 = انجراف مرساة)
+الاستعمال: python tests/apply/check_anchors.py   (خرج 0 = نجاح، 1 = انجرافُ مرساةٍ أو هدفٌ بلا مصدرٍ نظيف)
 """
 import base64
 import hashlib
@@ -119,7 +119,7 @@ def check_patcher(name, mode):
     for label, eol in _EOLS:
         ok, msg = _check_patcher_eol(name, mode, eol)
         if ok is None:
-            return None, msg           # لا مصدرَ نظيف: تخطٍّ واحدٌ يكفي
+            return None, msg           # لا مصدرَ نظيف: سطرٌ واحدٌ يكفي
         if not ok:
             return False, f"[{label}] {msg}"
         msgs.append(msg)
@@ -137,7 +137,7 @@ def _check_patcher_eol(name, mode, eol):
         for rel in targets:
             content, origin = _pristine_source(rel)
             if content is None:
-                return None, f"لا مصدر نظيف لـ{rel} (تخطٍّ)"
+                return None, f"لا مصدر نظيف لـ{rel}"
             content = _as_eol(content, eol)
             dst = os.path.join(tmp, rel.replace("/", os.sep))
             os.makedirs(os.path.dirname(dst), exist_ok=True)
@@ -210,7 +210,7 @@ def check_core_diff(diff_rel):
         for rel in targets:
             content, org = _pristine_source(rel)
             if content is None:
-                return None, f"لا مصدر نظيف لـ{rel} (تخطٍّ)"
+                return None, f"لا مصدر نظيف لـ{rel}"
             origin = origin or org
             dst = os.path.join(tmp, rel.replace("/", os.sep))
             os.makedirs(os.path.dirname(dst), exist_ok=True)
@@ -247,10 +247,10 @@ def check_webview_csp():
     """
     rel = getattr(M, "WEBVIEW_HOST_HTML", None)
     if not rel:
-        return None, "لا WEBVIEW_HOST_HTML في البيان (تخطٍّ)"
+        return None, "لا WEBVIEW_HOST_HTML في البيان"
     content, origin = _pristine_source(rel)
     if content is None:
-        return None, f"لا مصدر نظيف لـ{rel} (تخطٍّ)"
+        return None, f"لا مصدر نظيف لـ{rel}"
     # لو مسَّت رقعةُ نواةٍ هذا الملفَّ، فالمقيسُ هو **ما يُشحَن** لا ما في المنبع.
     touching = [d for d in getattr(M, "CORE_DIFFS", [])
                 if rel in M.core_diff_files(ROOT, d, existing_only=True)]
@@ -294,9 +294,13 @@ def main():
     print("═══ L1: تطبيق مراسي الرُقَع على المنبع المثبَّت ═══")
     have_upstream = os.path.isdir(os.path.join(UPSTREAM_VSCODE, ".git")) and not _force_snapshot()
     have_snapshot = os.path.isdir(SNAPSHOT)
+    # **واللقطةُ مودَعة، فغيابُها عطبٌ لا ظرف.** كان هذا يخرج بـ0 — وكذلك كلُّ هدفٍ لا مصدرَ
+    # نظيفًا له كان يُعَدّ «تخطّيًا» والطبقةُ خضراء. فمرقِّعٌ جديدٌ يمسّ ملفًّا لم يُضَف إلى اللقطة
+    # كان يمرّ في CI بلا أن تُقاس مرساةٌ واحدةٌ له، والملخّصُ يقول «0 فشل».
     if not have_upstream and not have_snapshot:
-        print("  ⏭️  لا .upstream/vscode ولا لقطة — تخطٍّ (شغّل build/prepare أو refresh_snapshot.py).")
-        return 0
+        print("  ❌ لا .upstream/vscode ولا لقطة tests/apply/snapshot — لا يُقاس شيء. "
+              "شغّل: python tests/apply/refresh_snapshot.py")
+        return 1
     print(f"  المصدر: {'upstream (git HEAD)' if have_upstream else 'snapshot مُلتزَمة'}")
     failed = skipped = 0
 
@@ -304,7 +308,11 @@ def main():
     # لقطةٌ من وسمٍ آخر تجعل كلَّ مرساةٍ أدناه تُقاس على شجرةٍ ليست التي نبني عليها،
     # فتخضرّ ‎18‎ مرساةً على منبعٍ لا وجودَ له. أمسك هذا **حارسُ الحرّاس** بعطبٍ مزروع.
     tag_file = os.path.join(SNAPSHOT, "SNAPSHOT_TAG.txt")
-    if have_snapshot and os.path.isfile(tag_file):
+    if have_snapshot and not os.path.isfile(tag_file):
+        failed += 1
+        print("  ❌ لا SNAPSHOT_TAG.txt في اللقطة — لا يُعرَف من أيّ وسمٍ أُخذت. "
+              "شغّل: python tests/apply/refresh_snapshot.py")
+    elif have_snapshot:
         with open(tag_file, encoding="utf-8") as f:
             head = f.readline().strip()
         recorded = head.split(":", 1)[1].strip() if ":" in head else head
@@ -324,7 +332,7 @@ def main():
         ok, msg = check_patcher(name, mode)
         if ok is None:
             skipped += 1
-            print(f"  ⏭️  {name}: {msg}")
+            print(f"  ❌ {name}: {msg} — أضِفه إلى اللقطة: python tests/apply/refresh_snapshot.py")
         elif ok:
             print(f"  ✅ {name}: {msg}")
         else:
@@ -335,7 +343,7 @@ def main():
         name = os.path.basename(diff)
         if ok is None:
             skipped += 1
-            print(f"  ⏭️  {name}: {msg}")
+            print(f"  ❌ {name}: {msg} — أضِفه إلى اللقطة: python tests/apply/refresh_snapshot.py")
         elif ok:
             print(f"  ✅ {name}: {msg}")
         else:
@@ -344,7 +352,7 @@ def main():
     ok, msg = check_webview_csp()
     if ok is None:
         skipped += 1
-        print(f"  ⏭️  بصمةُ CSP للـwebview: {msg}")
+        print(f"  ❌ بصمةُ CSP للـwebview: {msg}")
     elif ok:
         print(f"  ✅ بصمةُ CSP للـwebview: {msg}")
     else:
@@ -352,8 +360,8 @@ def main():
         print(f"  ❌ بصمةُ CSP للـwebview: {msg}")
 
     total = len(M.PATCHERS) + len(getattr(M, "CORE_DIFFS", [])) + 1
-    print(f"─── {total - failed - skipped}/{total} نجحت، {skipped} تخطٍّ، {failed} فشل ───")
-    return 1 if failed else 0
+    print(f"─── {total - failed - skipped}/{total} نجحت، {skipped} بلا مصدرٍ نظيف، {failed} فشل ───")
+    return 1 if (failed or skipped) else 0
 
 
 if __name__ == "__main__":
