@@ -97,6 +97,10 @@ jobs:
       - name: مولِّدُ بيانات المساعدة
         run: python tests/static/test_help_data.py
 
+      # ‏[UP-01] ما يقرأ `.upstream` من L0 يُعلَن غائبًا هنا ويحمرّ تحت الراية في وظيفة البناء.
+      - name: رايةُ المنبع المطلوب
+        run: python tests/static/test_upstream_flag.py
+
       # منصّةٌ خاطئةٌ في السطر الأوّل أرخصُ اكتشافًا من فشلٍ في الدقيقة الأربعين.
       - name: كشفُ المنصّة في build.sh
         run: |
@@ -130,6 +134,7 @@ jobs:
       - name: أدواتُ الموقع والحارس
         run: |
           python tests/static/test_help_data.py
+          python tests/static/test_upstream_flag.py
           python tests/docs/test_det_check.py
           python tests/docs/test_strip.py
           python tests/docs/test_site_guard_names.py
@@ -278,6 +283,15 @@ jobs:
         run: python tests/bundle/check_preview_ext.py ".upstream/${{ matrix.out }}"
         env:
           MIHRAB_EXTRA_EXT_DIRS: ${{ format('{0}/.preview-extensions/alif-lang', github.workspace) }}
+
+      # ── الحرّاسُ الساكنة على المنبع الحاضر ──
+      # بعضُ أجزاء L0 تقرأ `.upstream` (امتداداتِ المنبع لـ[DR-02]، ورُقَعَ VSCodium لـ[BR-05]،
+      # ومراسيَ معجم الإعدادات)، وهي غائبةٌ في الفحص السريع فتُطبَع «لم يُقَس». وهنا المنبعُ
+      # حاضرٌ بعد البناء، فغيابُه عطب: الرايةُ تجعل كلَّ تخطٍّ من هذا الصنف فشلًا.
+      - name: الحرّاسُ الساكنة على المنبع (L0)
+        run: python tests/static/lint_patchers.py
+        env:
+          MIHRAB_REQUIRE_UPSTREAM: '1'
 
       # ── الطبقةُ الثانية على المشحون ──
       # ‏`check_injected.py` خمسةٌ وسبعون حارسًا **كُتبت ولم تكن تعمل في البوّابة**:

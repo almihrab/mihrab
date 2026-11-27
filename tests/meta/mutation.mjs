@@ -38,7 +38,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { dumpText, failureText, makeNorm, tail } from "./dump_norm.mjs";
 
@@ -207,6 +207,27 @@ for (const [g] of declaredUncovered) {
   if (covered.has(g)) { rc = 1; console.log(`  ❌ ${g}: مُعلَنٌ «بلا مُصاب» وله مُصابٌ — احذف سطرَ الإعلان.`); }
   else if (!guardsInRun.has(g)) { rc = 1; console.log(`  ❌ ${g}: مُعلَنٌ وليس في run.sh — إعلانٌ عن حارسٍ زائل.`); }
 }
+// ‏`requires`: مُصابٌ يزرع في `.upstream` — أو يحتاجها ليخضرّ حارسُه على الشجرة السليمة — يُعلن
+// ذلك، فيُعرَض حيث تغيب «لم يُزرَع (مُعلَن)» لا ❌ كاذبًا يُعوِّد القارئَ تجاهلَ الأحمر. ولا
+// يُقبَل إلّا مسارٌ تحت `.upstream`: ملفٌّ مودَعٌ غائبٌ عطبٌ لا ظرف، فلا يُعفى بإعلان.
+// ولا يُعفي مُصابًا على ملفٍّ مودَعٍ إلّا وحارسُه يطلب المنبعَ صراحةً (`--require-upstream`):
+// وإلّا كفى سطرُ `"requires": ".upstream"` ليُدفَن مُصابٌ ينجو منه حارسُه — والمنبعُ غائبٌ
+// حيث يُشغَّل الحزامُ عادةً — فيصير التخطّي الصامتُ نفسُه في طبقة الحرّاس.
+const isUp = p => p === ".upstream" || p.startsWith(".upstream/");
+const reqList = m => (m.requires === undefined ? [] : Array.isArray(m.requires) ? m.requires : [m.requires]);
+for (const m of spec.mutants) {
+  const req = reqList(m);
+  for (const r of req) {
+    const ok = typeof r === "string" && r === posix.normalize(r) && !r.split("/").includes("..") && isUp(r);
+    if (!ok) { rc = 1; console.log(`  ❌ ${m.id}: \`requires\` = ${JSON.stringify(r)} — لا يُقبَل إلّا مسارٌ مطبَّعٌ تحت .upstream/`); }
+  }
+  if (isUp(m.file)) {
+    if (!req.length) { rc = 1; console.log(`  ❌ ${m.id}: يزرع في ${m.file} بلا \`requires\` — يُرى ❌ كاذبًا حيث تغيب .upstream`); }
+    else if (!req.some(r => typeof r === "string" && (m.file === r || m.file.startsWith(r + "/")))) { rc = 1; console.log(`  ❌ ${m.id}: يزرع في ${m.file} و\`requires\` لا يسمّي ما يحويه`); }
+  } else if (req.length && !m.guard.includes("--require-upstream")) {
+    rc = 1; console.log(`  ❌ ${m.id}: \`requires\` على ملفٍّ مودَع (${m.file}) وحارسُه لا يطلب المنبع (--require-upstream) — إعفاءٌ بلا سبب`);
+  }
+}
 console.log(`\n  تغطية: ${covered.size} مُغطًّى · ${declaredUncovered.size} مُعلَن · من ${guardsInRun.size} حارسًا في run.sh`);
 
 // ── أقسامُ حارس الموقع: لكلّ قسمٍ مُصابٌ يبلغ مسارَ فشله، أو إعلانٌ بسببٍ مكتوب ──
@@ -312,7 +333,18 @@ const dump = (m, text) => {
 // تغييرٍ ما) والتفريغان «متطابقان» لأنّ أحدهما لم يُكتب.
 const skip = (m, why) => dump(m, `‹لم يُزرَع: ${why}›`);
 
+// وتحت `MIHRAB_REQUIRE_UPSTREAM=1` — حيث المنبعُ مفروضٌ حاضرًا — غيابُه فشلٌ لا تخطٍّ.
+const REQUIRE_UP = (process.env.MIHRAB_REQUIRE_UPSTREAM || "").trim() === "1";
+const needs = [];
 for (const m of selected) {
+  const absent = reqList(m).filter(r => typeof r !== "string" || !existsSync(join(ROOT, r)));
+  if (absent.length) {
+    if (REQUIRE_UP) { rc = 1; console.log(`  ❌ ${m.id}: يحتاج ${absent.join("، ")} والمنبعُ مطلوب (MIHRAB_REQUIRE_UPSTREAM=1)`); skip(m, "منبعٌ مطلوبٌ غائب"); continue; }
+    needs.push(m.id);
+    console.log(`  ⏭️  ${m.id}: يحتاج ${absent.join("، ")} — غائبٌ هنا، فلم يُزرَع (مُعلَن)`);
+    skip(m, `يحتاج ${absent.join("، ")}`);
+    continue;
+  }
   const file = join(ROOT, m.file);
   if (!existsSync(file)) { console.log(`  ❌ ${m.id}: لا ملفَّ ${m.file}`); skip(m, "لا ملفّ"); rc = 1; continue; }
 
@@ -402,5 +434,17 @@ if (touchedSite) {
   else { console.log(`\n  ❌ تعذّرت إعادةُ بناء site/public/ (خرج ${b.status}) — المخرَجُ في حالة آخرِ مُصاب`); rc = rc || 1; }
 }
 
+if (needs.length) {
+  console.log(`\n  ⏭️  لم يُزرَع لغياب \`.upstream\`: ${needs.length} — يُقاس حيث المنبعُ حاضر: ${needs.join("، ")}`);
+  // مرشِّحٌ كلُّ ما اختاره مُتخطًّى أخضرُ لم يقِس شيئًا — كالمرشِّح الذي لا يطابق شيئًا.
+  if (needs.length === selected.length) {
+    console.log("\n╚══ ⏭️  لم يُزرَع مُصابٌ واحد — لا يُقرأ أخضرَ ══╝");
+    process.exit(2);
+  }
+}
+if (rc === 0 && needs.length) {
+  console.log(`\n╚══ ✅ ${selected.length - needs.length} مُصابًا زُرع فشوهد يحمرّ، و${needs.length} لم يُزرَع (مُعلَن) ══╝`);
+  process.exit(0);
+}
 console.log(rc === 0 ? "\n╚══ ✅ كلُّ حارسٍ مُغطًّى شوهد وهو يحمرّ ══╝" : "\n╚══ ❌ حارسٌ لا يفشل، أو تغطيةٌ ناقصة ══╝");
 process.exit(rc);

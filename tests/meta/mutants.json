@@ -454,7 +454,8 @@
       "old": "+\t\t\tthis.searchGitHub('!!GH_REPO_PATH!!', title, this.similarIssueSearchGeneration);",
       "new": "+\t\t\tthis.searchGitHub('VSCodium/vscodium', title, this.similarIssueSearchGeneration);",
       "expect": "وجهةُ المنبع حرفيّةً في سطرٍ مُضاف",
-      "why": "وجهةٌ حرفيّةٌ في سطرٍ مُضافٍ **تتجاوز العنصرَ النائبَ كلَّه**، فيبقى `GH_REPO_PATH` مضبوطًا بلا أثرٍ على هذا الموضع. والأثرُ أنّ مُبلِّغَ الأعطاب يبحث في قضايا المنبع بنصّ عطبِ مستخدمِنا."
+      "why": "وجهةٌ حرفيّةٌ في سطرٍ مُضافٍ **تتجاوز العنصرَ النائبَ كلَّه**، فيبقى `GH_REPO_PATH` مضبوطًا بلا أثرٍ على هذا الموضع. والأثرُ أنّ مُبلِّغَ الأعطاب يبحث في قضايا المنبع بنصّ عطبِ مستخدمِنا.",
+      "requires": ".upstream/patches"
     },
     {
       "id": "web-host-error-not-capturing",
@@ -2551,6 +2552,107 @@
       "old": "        _s.reconfigure(encoding=\"utf-8\")",
       "new": "        pass",
       "expect": "ولا يحوّل خرجَه إلى UTF-8"
+    },
+    {
+      "id": "l1-target-without-clean-source",
+      "guardFile": "tests/apply/check_anchors.py",
+      "guard": "python tests/apply/check_anchors.py --snapshot",
+      "file": "tests/apply/check_anchors.py",
+      "old": "    snap = os.path.join(SNAPSHOT, relpath)",
+      "new": "    snap = os.path.join(SNAPSHOT, \"_\", relpath)",
+      "expect": "أضِفه إلى اللقطة",
+      "why": "[L1] هدفٌ لا مصدرَ نظيفًا له في اللقطة (مرقِّعٌ جديدٌ يمسّ ملفًّا لم يُضَف إليها) كان يُعَدّ «تخطّيًا» والطبقةُ تخرج بـ0: لا تُقاس مرساةٌ واحدةٌ له في CI، والملخّصُ يقول «0 فشل»."
+    },
+    {
+      "id": "lint-committed-dir-missing",
+      "file": "tests/static/lint_patchers.py",
+      "old": "    welcome = os.path.join(ROOT, \"extensions\", \"mihrab-welcome\")\n",
+      "new": "    welcome = os.path.join(ROOT, \"extensions\", \"mihrab-welcome-gone\")\n",
+      "expect": "extensions/mihrab-welcome مفقود",
+      "why": "مسارٌ مودَعٌ يُفحَص بـ`if os.path.isdir(...)` بعد توكيداتٍ أخرى: إن نُقل تخطّى الفحصُ جزءَه صامتًا، وشاهدُ التفعيل لا يمسكه لأنّ غيرَه من التوكيدات نُفِّذ.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "up01-flag-not-raised",
+      "file": ".github/workflows/build-matrix.yml",
+      "old": "          MIHRAB_REQUIRE_UPSTREAM: '1'\n",
+      "new": "          MIHRAB_REQUIRE_UPSTREAM: '0'\n",
+      "expect": "بـMIHRAB_REQUIRE_UPSTREAM='1'",
+      "why": "[UP-01] رايةُ المنبع تسقط من وظيفة البناء: ما يقرأ `.upstream` من L0 يعود «لم يُقَس» في كلّ موضعٍ من CI، والسيرُ أخضر.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "up01-required-upstream-absent",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py --require-upstream",
+      "file": "tests/static/lint_patchers.py",
+      "requires": ".upstream/patches",
+      "old": "    pdir = _upstream(\"patches\", ",
+      "new": "    pdir = _upstream(\"patches-gone\", ",
+      "expect": "‏.upstream/patches-gone غائب والمنبعُ مطلوب",
+      "why": "[UP-01] تحت الراية، جزءٌ يقرأ المنبعَ ولا يجده يحمرّ لا يتخطّى — وإلّا لم تكن وظيفةُ البناء تقيس ما يُطبَع في الفحص السريع «لم يُقَس»."
+    },
+    {
+      "id": "l1-snapshot-missing",
+      "old": "SNAPSHOT = os.path.join(HERE, \"snapshot\")",
+      "new": "SNAPSHOT = os.path.join(HERE, \"snapshot-gone\")",
+      "expect": "لا .upstream/vscode ولا لقطة",
+      "why": "[L1] لا منبعَ ولا لقطة: كان يخرج بـ0 «تخطّيًا» — أي L1 خضراءُ لم تقِس مرساةً واحدة. واللقطةُ مودَعة، فغيابُها عطب.",
+      "guardFile": "tests/apply/check_anchors.py",
+      "guard": "python tests/apply/check_anchors.py --snapshot",
+      "file": "tests/apply/check_anchors.py"
+    },
+    {
+      "id": "l1-snapshot-tag-missing",
+      "old": "tag_file = os.path.join(SNAPSHOT, \"SNAPSHOT_TAG.txt\")",
+      "new": "tag_file = os.path.join(SNAPSHOT, \"SNAPSHOT_TAG-gone.txt\")",
+      "expect": "لا SNAPSHOT_TAG.txt في اللقطة",
+      "why": "[L1] لقطةٌ بلا وسم: كانت مقارنتُه بالمثبَّت تُتخطّى صامتةً، فتُقاس المراسي على شجرةٍ لا يُعرَف من أيّ إصدارٍ أُخذت.",
+      "guardFile": "tests/apply/check_anchors.py",
+      "guard": "python tests/apply/check_anchors.py --snapshot",
+      "file": "tests/apply/check_anchors.py"
+    },
+    {
+      "id": "settings-lexicon-anchor-drift",
+      "file": "build/patch_settings_labels.py",
+      "old": "    \"\\treturn key;\\n\"",
+      "new": "    \"\\treturn  key;\\n\"",
+      "expect": "مرساةٌ مفقودة من منبع",
+      "why": "مرساةُ معجم الإعدادات تنجرف عن المنبع: كانت تُقاس على `.upstream` وحدها فلا تُقاس في الفحص السريع، ولا بعد البناء لأنّ الملفّين مرقَّعان — قِيست 88/88 تحت الراية.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "up01-step-may-not-fail",
+      "file": ".github/workflows/build-matrix.yml",
+      "old": "          MIHRAB_REQUIRE_UPSTREAM: '1'\n",
+      "new": "          MIHRAB_REQUIRE_UPSTREAM: '1'\n        continue-on-error: true\n",
+      "expect": "مشروطةٌ أو لا تُفشِل",
+      "why": "[UP-01] خطوةُ المنبع المطلوب لا تُفشِل السيرَ: تحمرّ ولا يحمرّ شيء.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "up01-before-build",
+      "file": ".github/workflows/build-matrix.yml",
+      "old": "        run: bash build/build.sh\n",
+      "new": "        run: bash build/build.sh --dry-run\n",
+      "expect": "لا خطوةَ `bash build/build.sh` قبل خطوة المنبع",
+      "why": "[UP-01] لا بناءَ قبل خطوة المنبع المطلوب: المنبعُ لم يُحضَّر، فتحمرّ بلا عطب.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "up01-flag-ignored",
+      "guardFile": "tests/static/test_upstream_flag.py",
+      "guard": "python tests/static/test_upstream_flag.py",
+      "file": "tests/static/lint_patchers.py",
+      "old": "    assert not REQUIRE_UPSTREAM, (",
+      "new": "    assert True or not REQUIRE_UPSTREAM, (",
+      "expect": "حاضر=False مطلوب=True",
+      "why": "[UP-01] الرايةُ تُرفَع ولا تُقرأ: غيابُ المنبع يبقى «لم يُقَس» تحتها أيضًا، فوظيفةُ البناء خضراءُ لا تقيس ما جاءت لتقيسه."
     }
   ]
 }
