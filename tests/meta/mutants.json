@@ -2662,7 +2662,7 @@
       "requires": ".upstream/VSCode-win32-x64/policies",
       "old": "<resources minRequiredRevision=\"1.0\" />",
       "new": "<resources minRequiredRevision=\"1.0\" /><!-- https://code.visualstudio.com/docs/setup/enterprise -->",
-      "expect": "ملفُّ سياسةٍ مشحونٌ يحمل وجهةَ المنبع",
+      "expect": "ملفُّ سياسةٍ مشحونٌ يحمل هويّةَ المنبع",
       "why": "[BR-05] ملفُّ سياسةٍ مؤسّسيّةٍ يُشحَن ويحمل وجهةَ المنبع: يقرؤه مديرُ التقنية في مؤسّسةٍ تضبط محرابًا. كان شاهدُه يمسح ويندوز x64 وحده ويحرس استثناءً بائتًا."
     },
     {
@@ -2697,10 +2697,10 @@
     },
     {
       "id": "br05-vscodium-needle-dropped",
-      "old": "_POLICY_UPSTREAM = (b\"VSCodium/vscodium\", b\"code.visualstudio.com\")",
-      "new": "_POLICY_UPSTREAM = (b\"code.visualstudio.com\",)",
+      "old": "_POLICY_UPSTREAM = (b\"VSCodium\", b\"code.visualstudio.com\")",
+      "new": "_POLICY_UPSTREAM = (b\"VSCodium/vscodium\", b\"code.visualstudio.com\")",
       "expect": "_policy_leaks",
-      "why": "[BR-05] الإبرةُ التي هي سببُ الالتزام نفسُه تُحذَف: مُصابُ ADMX يزرع code.visualstudio.com وحده، فكان حذفُها لا يحمّر شيئًا.",
+      "why": "[BR-05] الإبرةُ تضيق إلى وجهة المستودع كما كانت: يمرّ تحتها مفتاحُ السجلّ `Software\\Policies\\VSCodium\\Mihrab` الذي يكتبه `!!ORG_NAME!!` بافتراضه.",
       "guardFile": "tests/static/test_upstream_flag.py",
       "guard": "python tests/static/test_upstream_flag.py",
       "file": "tests/static/lint_patchers.py"
@@ -2744,6 +2744,97 @@
       "new": "b\"PayloadType\"",
       "expect": "plist بـ`pfm_`",
       "why": "[BR-05] بيانُ ملفّ سياسةٍ (pfm_) خارج policies/ لا يُلتقَط."
+    },
+    {
+      "id": "org-name-not-exported",
+      "file": "build/build.sh",
+      "old": "export ORG_NAME=\"Mihrab\"\n",
+      "new": "ORG_NAME_UNUSED=\"Mihrab\"\n",
+      "expect": "لا يضبط ORG_NAME",
+      "why": "[BR-05] ‏build.sh لا يصدّر ORG_NAME: يُورَث `VSCodium` في مفتاح سجلّ السياسات ومساحة أسماء ADMX وناشرِ rcedit.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "org-name-drifts-from-company",
+      "file": "build/build.sh",
+      "old": "export ORG_NAME=\"Mihrab\"\n",
+      "new": "export ORG_NAME=\"AlMihrab\"\n",
+      "expect": "غيرُ `COMPANY`",
+      "why": "[BR-05] الناشرُ اسمان: السجلُّ وrcedit بقيمةٍ، وelectron.ts وcode.iss بأخرى.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "org-name-after-dev-build",
+      "file": "build/build.sh",
+      "old": "# ── واسمُ المؤسّسة في ملفّات السياسة وبياناتِ الثنائيّ [BR-05] ──\n",
+      "new": "bash dev/build.sh \"${BUILD_ARGS[@]:-}\"\n# ── واسمُ المؤسّسة في ملفّات السياسة وبياناتِ الثنائيّ [BR-05] ──\n",
+      "expect": "يُصدَّر بعد `bash dev/build.sh`",
+      "why": "[BR-05] نقطةُ الدخول تُنادى قبل التصدير: تصديرٌ صحيحُ القيمة لا يبلغ `utils.sh`.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "dev-build-env-org-dropped",
+      "file": "build/patch_dev_build_env.py",
+      "old": "VARS = (\"GH_REPO_PATH\", \"ORG_NAME\")",
+      "new": "VARS = (\"GH_REPO_PATH\",)",
+      "expect": "ORG_NAME وGH_REPO_PATH يحترمان البيئة",
+      "why": "[BR-05] ‏`dev/build.sh` يدهس ORG_NAME بلا شرط، فتصديرُ build.sh لا يصل.",
+      "guardFile": "tests/static/test_org_name.py",
+      "guard": "python tests/static/test_org_name.py"
+    },
+    {
+      "id": "win-metadata-org-form-dropped",
+      "file": "build/patch_win_metadata.py",
+      "old": "_CO_RC = (\"'CompanyName': 'VSCodium',\", \"'CompanyName': '\" + COMPANY + \"',\",",
+      "new": "_CO_RC = (\"'CompanyName': 'VSCodium',\",",
+      "expect": "بعد رقعة 59 وORG_NAME=Mihrab",
+      "why": "[BR-05] بعد ORG_NAME=Mihrab تكتب رقعةُ 59 اسمَنا في gulpfile، فلا تقع صورةُ VSCodium ويسقط البناءُ عند patch_win_metadata.",
+      "guardFile": "tests/static/test_org_name.py",
+      "guard": "python tests/static/test_org_name.py"
+    },
+    {
+      "id": "org-name-regkey-literal",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py --require-upstream",
+      "file": ".upstream/patches/21-policy-use-custom-lib.patch",
+      "requires": ".upstream/patches",
+      "old": "Software\\\\Policies\\\\!!ORG_NAME!!\\\\${regKey}",
+      "new": "Software\\\\Policies\\\\VSCodium\\\\${regKey}",
+      "expect": "مفتاحُ السجلّ في رقعة السياسة لا يُبنى من !!ORG_NAME!!",
+      "why": "[BR-05] رقعةُ المنبع تكتب اسمَ مؤسّستها حرفيًّا في مفتاح السجلّ: لا يبلغه ORG_NAME، ولا تمسكه إبرةُ `VSCodium/vscodium` في الأسطر المضافة."
+    },
+    {
+      "id": "dev-build-env-skip-breaks-loop",
+      "file": "build/patch_dev_build_env.py",
+      "old": "            continue\n",
+      "new": "            break\n",
+      "expect": "نصفُ مُرقَّع",
+      "why": "[BR-05] تخطّي GH_REPO_PATH المُرقَّعِ سلفًا يقطع الحلقة، فيبقى ORG_NAME خامًا في شجرةٍ بُنيت قبل الإصلاح — وهي حالةُ `.upstream/dev/build.sh` على القرص.",
+      "guardFile": "tests/static/test_org_name.py",
+      "guard": "python tests/static/test_org_name.py"
+    },
+    {
+      "id": "org-name-reassigned",
+      "file": "build/build.sh",
+      "old": "export ORG_NAME=\"Mihrab\"\n",
+      "new": "export ORG_NAME=\"Mihrab\"\nexport ORG_NAME=\"VSCodium\"\n",
+      "expect": "يُسنَد في build.sh أكثرَ من مرّة",
+      "why": "[BR-05] تصديرٌ ثانٍ يعيد القيمةَ إلى المنبع: الأوّلُ وحده كان يُقرأ.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "org-name-unset",
+      "file": "build/build.sh",
+      "old": "export ORG_NAME=\"Mihrab\"\n",
+      "new": "export ORG_NAME=\"Mihrab\"\nunset ORG_NAME\n",
+      "expect": "يُسنَد في build.sh أكثرَ من مرّة",
+      "why": "[BR-05] ‏`unset` بعد التصدير: يرث `utils.sh` افتراضَه VSCodium.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
     }
   ]
 }

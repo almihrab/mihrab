@@ -129,9 +129,11 @@ def _policy_files(tree):
     return out
 
 
-# وجهاتُ المنبع التي لا تُكتَب في ملفّ سياسةٍ مشحون. وأوّلُها سببُ [BR-05] نفسُه: رقعةٌ كتبت
-# ‏`github.com/VSCodium/vscodium` في `pfm_app_url`. تُقاس في test_upstream_flag.py إبرةً إبرة.
-_POLICY_UPSTREAM = (b"VSCodium/vscodium", b"code.visualstudio.com")
+# هويّةُ المنبع التي لا تُكتَب في ملفّ سياسةٍ مشحون. والأولى **اسمُه كلُّه** لا وجهتُه وحدها:
+# كانت `VSCodium/vscodium` (رقعةٌ كتبتها في `pfm_app_url`)، فمرّ تحتها `!!ORG_NAME!!` بـ`VSCodium`
+# في مفتاح السجلّ `Software\Policies\VSCodium\Mihrab` و`PayloadOrganization` — والاسمُ يشمل
+# الوجهة. تُقاس في test_upstream_flag.py إبرةً إبرة.
+_POLICY_UPSTREAM = (b"VSCodium", b"code.visualstudio.com")
 
 
 def _policy_leaks(found):
@@ -159,7 +161,7 @@ def _policy_tree_problems(up):
         if tree != web and not any(d for _r, _b, d in found):
             out.append("لا ملفَّ سياسةٍ في " + name + " (لا `policies/` في جذر الشجرة ولا تحت "
                        "`app`) — نُقلت؟ حدِّث `_policy_files`، فالمسحُ لا يقيس شيئًا [BR-05]")
-        out += ["ملفُّ سياسةٍ مشحونٌ يحمل وجهةَ المنبع (" + u + "): " + name + "/" + rel + " [BR-05]"
+        out += ["ملفُّ سياسةٍ مشحونٌ يحمل هويّةَ المنبع (" + u + "): " + name + "/" + rel + " [BR-05]"
                 for rel, u in _policy_leaks(found)]
     return out, bool(trees)
 
@@ -3947,6 +3949,32 @@ def _no_upstream_repo_in_generated_patches():
     assert "vscodium" not in val.lower() and "microsoft" not in val.lower(), \
         "‏GH_REPO_PATH يشير إلى المنبع: " + val
 
+    # و`!!ORG_NAME!!` كذلك: افتراضُه `VSCodium`، فكان مفتاحُ سجلّ السياسات الذي يضبطه مديرُ
+    # التقنية `Software\Policies\VSCodium\Mihrab`، وناشرُ `rcedit` في الثنائيّات المرافقة باسم
+    # المنبع. وقيمتُه **الناشرُ نفسُه** في `patch_win_metadata.py`: اسمان لجهةٍ واحدة يتباعدان
+    # صامتَين، فيقول التوقيعُ شيئًا والسجلُّ شيئًا. ويُصدَّر قبل `dev/build.sh` الذي يقرؤه.
+    org = re.search(r'^export\s+ORG_NAME="([^"]+)"', sh, re.M)
+    assert org, ("‏build.sh لا يضبط ORG_NAME — يُورَث `VSCodium` في مفتاح سجلّ السياسات "
+                 "وفي ناشرِ الثنائيّات [BR-05]")
+    company = re.search(r'^COMPANY = "([^"]+)"', _read(os.path.join(BUILD, "patch_win_metadata.py")), re.M)
+    assert company and org.group(1) == company.group(1), (
+        "‏ORG_NAME في build.sh (" + org.group(1) + ") غيرُ `COMPANY` في patch_win_metadata.py ("
+        + (company.group(1) if company else "؟") + ") — الناشرُ اسمان [BR-05]")
+    # والأوّلُ وحده كان يُقرأ: تصديرٌ ثانٍ بقيمةٍ أخرى أو `unset` قبل النداء يمرّان.
+    assert len(re.findall(r'^[ \t]*(?:export[ \t]+)?ORG_NAME=', sh, re.M)) == 1 \
+        and not re.search(r'\bunset[ \t]+(?:-v[ \t]+)?ORG_NAME\b', sh), (
+        "‏ORG_NAME يُسنَد في build.sh أكثرَ من مرّةٍ أو يُلغى — الأوّلُ وحده يُقاس [BR-05]")
+    run_dev = sh.find('\nbash dev/build.sh ')
+    # وغيابُ النداء غيرُ تأخّر التصدير: ‏`-1` كان يُقرأ «يُصدَّر بعده» فيدلّ على غير العطب.
+    assert run_dev >= 0, "‏build.sh لا ينادي `bash dev/build.sh ` — تغيّرت نقطةُ الدخول؟ [BR-05]"
+    assert org.start() < run_dev, "‏ORG_NAME يُصدَّر بعد `bash dev/build.sh` — لا يبلغ الرُقَع [BR-05]"
+    # و`dev/build.sh` يدهسه بلا شرطٍ كما كان يدهس GH_REPO_PATH: المرقِّعُ يُعيد له الأدب.
+    dev_env = _read(os.path.join(BUILD, "patch_dev_build_env.py"))
+    vars_m = re.search(r'^VARS = \(([^)]*)\)', dev_env, re.M)
+    assert vars_m and '"ORG_NAME"' in vars_m.group(1) and '"GH_REPO_PATH"' in vars_m.group(1), (
+        "‏patch_dev_build_env.py لا يُعيد أدبَ `${VAR:-…}` إلى ORG_NAME وGH_REPO_PATH معًا — "
+        "‏`dev/build.sh` يدهس ما صدّره build.sh [BR-05]")
+
     # مرسًى موجب: الرُقَعُ التي تستهلك العنصرَ النائبَ ما زالت موجودة. لو زالت، صار
     # الحارسُ يفرض متغيّرًا بلا أثر — وذلك يوهم بحمايةٍ لم تعد قائمة.
     pdir = _upstream("patches", "مرسى !!GH_REPO_PATH!! ووجهةُ المنبع الحرفيّة في رُقَعه [BR-05]")
@@ -3955,6 +3983,13 @@ def _no_upstream_repo_in_generated_patches():
                  if n.endswith(".patch") and "!!GH_REPO_PATH!!" in _read(os.path.join(pdir, n))]
         assert users, ("لا رقعةَ تستعمل !!GH_REPO_PATH!! — إمّا زالت الرُقَعُ فالمتغيّرُ "
                        "بلا أثر، وإمّا صارت تكتب وجهةً حرفيّةً فالحارسُ أعمى")
+        # ومرسًى موجبٌ على **مفتاح السجلّ** لا على أيّ وقوعٍ للعنصر النائب: يرد في رقعة السياسة
+        # ستَّ مرّات، فسطرٌ واحدٌ صار حرفيًّا يمرّ من «أيّ وقوع». والمفتاحُ هو ما يضبطه المدير.
+        reg_key = "Software" + "\\" * 2 + "Policies" + "\\" * 2 + "!!ORG_NAME!!"
+        assert any(reg_key in _read(os.path.join(pdir, n))
+                   for n in os.listdir(pdir) if n.endswith(".patch")), (
+            "مفتاحُ السجلّ في رقعة السياسة لا يُبنى من !!ORG_NAME!! — صار اسمًا حرفيًّا، فـORG_NAME "
+            "لا يبلغه، ومسحُ ملفّات السياسة أدناه هو ما يبقى [BR-05]")
         # وسطرٌ مُضافٌ يكتب وجهةَ المنبع حرفيًّا يتجاوز العنصرَ النائبَ كلَّه. وكلُّ رقعةٍ
         # تُقاس: كان `21-policy-use-custom-lib` مستثنًى لأنّه كتب `github.com/VSCodium/vscodium`
         # حرفيًّا في `renderProfileManifest`، ثمّ صار يكتب `!!GH_REPO_PATH!!` فبطل سببُ الاستثناء
@@ -3971,12 +4006,11 @@ def _no_upstream_repo_in_generated_patches():
 
         # **وملفّاتُ السياسة المؤسّسيّة تُشحَن** — قِيس: ‏`policies/*.admx|adml` على ويندوز،
         # و`dev.mihrab.ide.plist` في تطبيق ماك (والبناءُ يولّدها للمنصّات الثلاث: انظر
-        # ‏`_policy_files`). فالشاهدُ يقيس الضررَ نفسَه فيها: لا وجهةَ منبعٍ مكتوبةً
-        # (`VSCodium/vscodium` ولا `code.visualstudio.com`) في ما يقرؤه مديرُ تقنيةٍ يضبط محرابًا.
-        # ⚠️ ‏**تسرّبان معروفان خارجَ هذا الشاهد**، لكلٍّ منهما طلبٌ مفرَد ثمّ يُضاف هنا شاهدُه:
-        # ‏(١) ‏`!!ORG_NAME!!` يُستبدَل بـ`VSCodium`، فمفتاحُ السجلّ `Software\Policies\VSCodium\Mihrab`
-        # و`PayloadOrganization` باسم المنبع (وتصحيحُه يغيّر مسارَ السياسات الذي يضبطه المديرون).
-        # ‏(٢) وصفُ `AllowedExtensions` في `policyData.jsonc` يحيل إلى
+        # ‏`_policy_files`). فالشاهدُ يقيس الضررَ نفسَه فيها: لا اسمَ للمنبع (`VSCodium`) ولا
+        # ‏`code.visualstudio.com` في ما يقرؤه مديرُ تقنيةٍ يضبط محرابًا — ومنه مفتاحُ السجلّ الذي
+        # يبنيه `!!ORG_NAME!!` (مضبوطًا أعلاه).
+        # ⚠️ ‏**تسرّبٌ معروفٌ خارجَ هذا الشاهد**، له طلبٌ مفرَد ثمّ يُضاف هنا شاهدُه: وصفُ
+        # ‏`AllowedExtensions` في `policyData.jsonc` يحيل إلى
         # ‏`https://aka.ms/vscode/enterprise/extensions/allowed` — رابطٌ مختصرٌ إلى توثيق مايكروسوفت.
         # **وعلى كلّ شجرةٍ مبنيّة** لا على `VSCode-win32-x64` حرفيًّا: كانت لينكس وماك
         # وويندوز arm64 لا تُقاس. والمسحُ على الشجرة كلِّها، فبنيةُ ماك ليست بنيةَ غيرها.

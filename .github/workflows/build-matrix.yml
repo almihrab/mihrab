@@ -101,6 +101,10 @@ jobs:
       - name: رايةُ المنبع المطلوب
         run: python tests/static/test_upstream_flag.py
 
+      # ‏[BR-05] مرقِّعا `ORG_NAME` لا يُشغَّلان إلّا داخل البناء، فخطؤهما يُرى بعد ساعة.
+      - name: اسمُ المؤسّسة في الرُقَع
+        run: python tests/static/test_org_name.py
+
       # منصّةٌ خاطئةٌ في السطر الأوّل أرخصُ اكتشافًا من فشلٍ في الدقيقة الأربعين.
       - name: كشفُ المنصّة في build.sh
         run: |
@@ -135,6 +139,7 @@ jobs:
         run: |
           python tests/static/test_help_data.py
           python tests/static/test_upstream_flag.py
+          python tests/static/test_org_name.py
           python tests/docs/test_det_check.py
           python tests/docs/test_strip.py
           python tests/docs/test_site_guard_names.py

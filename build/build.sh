@@ -314,6 +314,16 @@ export VSCODE_SKIP_NODE_VERSION_CHECK=yes
 # والارتدادُ آمنٌ بحكم الرقعة: فشلُ الجلب (‏404 على مستودعنا) ⇒ `BUILTIN_ANNOUNCEMENTS`.
 export GH_REPO_PATH="almihrab/mihrab"
 
+# ── واسمُ المؤسّسة في ملفّات السياسة وبياناتِ الثنائيّ [BR-05] ──
+# ‏`!!ORG_NAME!!` افتراضُه `VSCodium`، ورقعتان تستعملانه:
+#   • ‏`21-policy-use-custom-lib`: مفتاحُ سجلّ السياسات `Software\Policies\<ORG>\Mihrab` في ADMX
+#     ومساحةُ أسمائه، و`PayloadOrganization` في ملفّ ماك — وما يقرؤه مراقبُ السياسات
+#     (‏`createWatcher('<ORG>', …)`)، وهو على ويندوز وحدها يبني من الاسم مسارَ السجلّ.
+#   • ‏`windows/59-build-replace-signature`: ‏`CompanyName` و`LegalCopyright` في `rcedit`.
+# فكان مديرُ التقنية يضبط محرابًا تحت مفتاحٍ باسم VSCodium. والقيمةُ هي `COMPANY` في
+# ‏`patch_win_metadata.py` نفسُها (الناشرُ واحد)، ويحرس تطابقَهما L0.
+export ORG_NAME="Mihrab"
+
 log "vs2022_install=${vs2022_install:-<افتراضيّ>} · python=${npm_config_python:-<النظام>}"
 
 # ── (ز-2) هوية محراب (م1، الطبقة الثانية): ادمج product-overrides/product.json فوق

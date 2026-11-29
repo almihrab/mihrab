@@ -103,9 +103,16 @@ COPYRIGHT_TAIL = " Mihrab — MIT License"
 # **نظيفةٍ من مايكروسوفت** فيجد نصَّها هي. وصورةٌ واحدةٌ كانت ستجعل الفحصَ الذي يُفترَض
 # أن يحرس الرقعةَ هو أوّلَ ما يسقط عليها. تُجرَّب الصورتان بالترتيب، وواحدةٌ منهما
 # يجب أن تقعَ مرّةً واحدةً بالضبط — لا صفرًا ولا اثنتين.
+#
+# **وصورةٌ ثالثةٌ في `rcedit`**: رقعةُ VSCodium ‏`59-build-replace-signature` تكتب في
+# ‏`gulpfile.vscode.ts` و`gulpfile.reh.ts` ‏`'!!ORG_NAME!!'` لا اسمًا مضروبًا، و`build.sh` يصدّر
+# ‏`ORG_NAME=COMPANY` [BR-05] — فيجد المرقِّعُ هناك اسمَنا قبل أن يصل. أمّا `electron.ts`
+# فيستبدل فيه `prepare_vscode.sh` بـ`VSCodium` مضروبًا، فتبقى صورتُه الأولى.
 _CO_TS = ("companyName: 'VSCodium',", "companyName: 'Microsoft Corporation',")
-_CO_RC = ("'CompanyName': 'VSCodium',", "'CompanyName': 'Microsoft Corporation',")
-_CP_TS = (" VSCodium. All rights reserved',", " Microsoft. All rights reserved',")
+_CO_RC = ("'CompanyName': 'VSCodium',", "'CompanyName': '" + COMPANY + "',",
+          "'CompanyName': 'Microsoft Corporation',")
+_CP_TS = (" VSCodium. All rights reserved',", " " + COMPANY + ". All rights reserved',",
+          " Microsoft. All rights reserved',")
 
 FILES = [
     # (١) حزمةُ Electron: منها `CompanyName`/`LegalCopyright` في `Mihrab.exe`.

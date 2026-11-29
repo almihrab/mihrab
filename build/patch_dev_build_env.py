@@ -37,10 +37,12 @@ export GH_REPO_PATH="VSCodium/vscodium"
 
 أصغرُ تغييرٍ يُعيد للسطر أدبَ نظيره في `utils.sh`: `${VAR:-افتراضيّ}`. لا حذفَ ولا
 قيمةً مضروبة — من لم يضبط شيئًا يرى سلوكَ VSCodium كما هو. **ويُقصَر على
-`GH_REPO_PATH`** (وأُضيف بعده `UNAME_ARCH` بالأدب نفسِه [ARCH-01] — المِرساةُ
-الثانية أدناه): بقيّةُ المتغيّرات (‏`BINARY_NAME` · `APP_NAME` · `ORG_NAME`) تسمّي
-ملفّاتٍ وتُبنى عليها مساراتٌ في مواضعَ لم تُقَس بعد، وتعميمُ الإصلاح عليها يبدّل
-أسماءَ المخرَج في خطوةٍ عابرة. هويّةُ محرابٍ تأتيها من `product.json` لا من هنا.
+`GH_REPO_PATH` و`ORG_NAME`** (وأُضيف `UNAME_ARCH` بالأدب نفسِه [ARCH-01] — المِرساةُ
+الأخيرة أدناه). و`ORG_NAME` من جنس الأوّل لا من جنس ما بعده: لا يُقرأ إلّا في
+‏`utils.sh` بدلًا من `!!ORG_NAME!!` في الرُقَع (قِيس: لا ملفَّ ولا مسارَ يُبنى منه)، وكان
+يكتب `VSCodium` في مفتاح سجلّ السياسات وناشرِ الثنائيّ. أمّا `BINARY_NAME` و`APP_NAME`
+فتسمّيان ملفّاتٍ وتُبنى عليهما مساراتٌ في مواضعَ لم تُقَس بعد، وتعميمُ الإصلاح عليهما
+يبدّل أسماءَ المخرَج في خطوةٍ عابرة. هويّةُ محرابٍ تأتيهما من `product.json` لا من هنا.
 
 مقترحٌ للمنبع: أن يكتب `dev/build.sh` كلَّ صادراته بصيغة `${VAR:-…}` كما يفعل
 `utils.sh` — نقطةُ دخولٍ للمطوّر لا يُفترَض أن تدهس بيئتَه.
@@ -56,7 +58,8 @@ for _s in (sys.stdout, sys.stderr):
     except (AttributeError, ValueError):
         pass
 
-VAR = "GH_REPO_PATH"
+# ‏`GH_REPO_PATH` وجهةُ المستودع [BR-05]، و`ORG_NAME` اسمُ المؤسّسة في السياسات والناشر [BR-05].
+VARS = ("GH_REPO_PATH", "ORG_NAME")
 # المِرساةُ تقبل أيَّ قيمةٍ افتراضيّة: ترقيةُ المنبع قد تغيّرها، والمقصودُ **الشكل**
 # (‏`export VAR="قيمة"` بلا شرط) لا القيمةُ بعينها.
 # ونهايةُ السطر تقبل محرفَ الإرجاع: الملفُّ يُقرأ بـ`newline=""` (بلا ترجمة) كي يعود كما وُجِد، وشجرةُ
@@ -69,8 +72,12 @@ VAR = "GH_REPO_PATH"
 # تغطيةٍ لا وجودَ لها**: هذا المرقِّعُ في `BUILD_PATCHERS`، وL1 يتخطّاها بحكم تعريفه
 # (لا مصدرَ منبعٍ نظيفًا لها). فقِيس بتشغيلٍ فعليٍّ على نسخةٍ CRLF غيرِ مُرقَّعة
 # فظهر العطب. والحارسُ الآن ساكنٌ يسري على كلّ مرقِّع [CRLF-02].
-ANCHOR = re.compile(r'^export ' + VAR + r'="([^"$]+)"' + '(?=\\r?$)', re.M)
-DONE = re.compile(r'^export ' + VAR + r'="\$\{' + VAR + r':-', re.M)
+def _anchor(var):
+    return re.compile(r'^export ' + var + r'="([^"$]+)"' + '(?=\\r?$)', re.M)
+
+
+def _done(var):
+    return re.compile(r'^export ' + var + r'="\$\{' + var + r':-', re.M)
 
 # ## والمعماريّةُ من الباب نفسِه [ARCH-01]
 #
@@ -97,16 +104,18 @@ def main(path):
     src = io.open(path, encoding="utf-8", newline="").read()
     out = src
 
-    if DONE.search(out):
-        print("  ⏭️ dev/build.sh يحترم " + VAR + " سلفًا")
-    else:
-        hits = ANCHOR.findall(out)
+    for var in VARS:
+        if _done(var).search(out):
+            print("  ⏭️ dev/build.sh يحترم " + var + " سلفًا")
+            continue
+        hits = _anchor(var).findall(out)
         if len(hits) != 1:
-            return fail("مِرساةُ «export " + VAR + "» وقعت " + str(len(hits)) +
+            return fail("مِرساةُ «export " + var + "» وقعت " + str(len(hits)) +
                         " مرّةً لا مرّةً واحدة — بنيةُ dev/build.sh ليست ما قِيس. "
                         "لا يُرقَّع موضعٌ لم يُقرأ [BR-05].")
-        out = ANCHOR.sub('export ' + VAR + '="${' + VAR + ':-' + hits[0] + '}"', out, count=1)
-        print("  ✅ dev/build.sh صار يحترم " + VAR + " من البيئة (افتراضُه " + hits[0] + ")")
+        out = _anchor(var).sub(lambda m, v=var, h=hits[0]: 'export ' + v + '="${' + v + ':-' + h + '}"',
+                               out, count=1)
+        print("  ✅ dev/build.sh صار يحترم " + var + " من البيئة (افتراضُه " + hits[0] + ")")
 
     if ARCH_DONE.search(out):
         print("  ⏭️ dev/build.sh يحترم VSCODE_ARCH سلفًا")
