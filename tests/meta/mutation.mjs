@@ -283,9 +283,15 @@ const SITE_GUARD = "tests/docs/check_site.py";
 // يحرسها اختبارُ وحدتها، لأنّ هذا الملفّ لا يُشغَّل من داخل نفسه (القفل).
 // ‏`r.status ?? 1` كان يقرأ انقضاءَ المهلة والقتلَ بإشارةٍ **أحمرَ** — فمُصابٌ علِق حارسُه
 // يُحسَب «أمسكه الحارس». فالمهلةُ والإشارةُ خطأٌ تشغيليٌّ صريح.
+const NO_PYC = join(tmpdir(), `mihrab-no-pyc-${process.pid}`);
 const runGuard = (cmd, env) => {
   const r = spawnSync(cmd, { cwd: ROOT, shell: true, encoding: "utf8", timeout: 600_000,
-    env: env ? { ...process.env, ...env } : process.env });
+    // ‏PYTHONDONTWRITEBYTECODE: مُصابٌ بطولِ الأصل نفسِه (`_fail(e)`↔`continue`) يُرَدّ في الثانية
+    // نفسِها، فيطابق `.pyc` المُصابِ الأصلَ مَوعدًا وحجمًا ويُحمَّل بدلَه — قِيس: حارسٌ أحمرُ على السليم.
+    // ‏PYTHONPYCACHEPREFIX: وذاك يمنع الكتابةَ لا القراءة — `.pyc` مسمومٌ في `__pycache__` تركه حزامٌ
+    // قبل هذا أو تشغيلٌ يدويٌّ أثناءه يُحمَّل بعدُ (قِيس: 8/9 على السليم حتّى يُحذَف). فالبايتكودُ
+    // يُطلَب في مجلّدٍ لا يوجد، فلا يُقرأ ما في الشجرة ولا يُكتَب شيء.
+    env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1", PYTHONPYCACHEPREFIX: NO_PYC, ...(env || {}) } });
   const out = (r.stdout || "") + (r.stderr || "");
   if (r.error || r.signal) return { code: null, out, why: r.error ? r.error.code || r.error.message : `إشارة ${r.signal}` };
   return { code: r.status, out };

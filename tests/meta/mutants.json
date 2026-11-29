@@ -2653,6 +2653,97 @@
       "new": "    assert True or not REQUIRE_UPSTREAM, (",
       "expect": "حاضر=False مطلوب=True",
       "why": "[UP-01] الرايةُ تُرفَع ولا تُقرأ: غيابُ المنبع يبقى «لم يُقَس» تحتها أيضًا، فوظيفةُ البناء خضراءُ لا تقيس ما جاءت لتقيسه."
+    },
+    {
+      "id": "br05-policy-file-upstream-url",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": ".upstream/VSCode-win32-x64/policies/Mihrab.admx",
+      "requires": ".upstream/VSCode-win32-x64/policies",
+      "old": "<resources minRequiredRevision=\"1.0\" />",
+      "new": "<resources minRequiredRevision=\"1.0\" /><!-- https://code.visualstudio.com/docs/setup/enterprise -->",
+      "expect": "ملفُّ سياسةٍ مشحونٌ يحمل وجهةَ المنبع",
+      "why": "[BR-05] ملفُّ سياسةٍ مؤسّسيّةٍ يُشحَن ويحمل وجهةَ المنبع: يقرؤه مديرُ التقنية في مؤسّسةٍ تضبط محرابًا. كان شاهدُه يمسح ويندوز x64 وحده ويحرس استثناءً بائتًا."
+    },
+    {
+      "id": "br05-policy-dir-any-component",
+      "guardFile": "tests/static/test_upstream_flag.py",
+      "guard": "python tests/static/test_upstream_flag.py",
+      "file": "tests/static/lint_patchers.py",
+      "old": "    return any(p == \"policies\" and (i == 0 or parts[i - 1] == \"app\") for i, p in enumerate(parts))",
+      "new": "    return \"policies\" in parts",
+      "expect": "node_modules/@azure/core/dist/policies/retry.js",
+      "why": "[BR-05] كلُّ مجلّدٍ اسمُه `policies` يُعَدّ مجلّدَ سياسة: ملفُّ حزمةٍ يذكر code.visualstudio.com يُحمِّر بناءَ سطح المكتب على ما لا يقرؤه مدير."
+    },
+    {
+      "id": "br05-policy-plist-unfiltered",
+      "guardFile": "tests/static/test_upstream_flag.py",
+      "guard": "python tests/static/test_upstream_flag.py",
+      "file": "tests/static/lint_patchers.py",
+      "old": "            if in_dir or b\"pfm_\" in body or b\"PayloadType\" in body:",
+      "new": "            if True:",
+      "expect": "Mihrab.app/Contents/Info.plist",
+      "why": "[BR-05] كلُّ ‎.plist‎ ملفُّ سياسة: Info.plist في تطبيق ماك ليس ما يقرؤه مدير، ومسحُه يحمّر على غير الضرر."
+    },
+    {
+      "id": "br05-mac-policy-branch-dropped",
+      "old": "            if in_dir or b\"pfm_\" in body or b\"PayloadType\" in body:",
+      "new": "            if in_dir:",
+      "expect": "stray.mobileconfig",
+      "why": "[BR-05] فرعُ ماك (ملفُّ سياسةٍ خارج `policies/` يُعرَف بـ`pfm_`/`PayloadType`) يُحذَف: هو ما أسقط بناءَي ماك في #54، ولا شجرةَ ماك يبلغها مُصابٌ محلّيّ.",
+      "guardFile": "tests/static/test_upstream_flag.py",
+      "guard": "python tests/static/test_upstream_flag.py",
+      "file": "tests/static/lint_patchers.py"
+    },
+    {
+      "id": "br05-vscodium-needle-dropped",
+      "old": "_POLICY_UPSTREAM = (b\"VSCodium/vscodium\", b\"code.visualstudio.com\")",
+      "new": "_POLICY_UPSTREAM = (b\"code.visualstudio.com\",)",
+      "expect": "_policy_leaks",
+      "why": "[BR-05] الإبرةُ التي هي سببُ الالتزام نفسُه تُحذَف: مُصابُ ADMX يزرع code.visualstudio.com وحده، فكان حذفُها لا يحمّر شيئًا.",
+      "guardFile": "tests/static/test_upstream_flag.py",
+      "guard": "python tests/static/test_upstream_flag.py",
+      "file": "tests/static/lint_patchers.py"
+    },
+    {
+      "id": "br05-policy-anchor-dropped",
+      "guardFile": "tests/static/test_upstream_flag.py",
+      "guard": "python tests/static/test_upstream_flag.py",
+      "file": "tests/static/lint_patchers.py",
+      "old": "if tree != web and not any(d for _r, _b, d in found):",
+      "new": "if False:",
+      "expect": "_policy_tree_problems",
+      "why": "[BR-05] المرسى الموجب يُحذف: شجرةُ سطح مكتبٍ نُقل منها policies/ تخضرّ بلا قياس."
+    },
+    {
+      "id": "br05-policy-walk-onerror-dropped",
+      "guardFile": "tests/static/test_upstream_flag.py",
+      "guard": "python tests/static/test_upstream_flag.py",
+      "file": "tests/static/lint_patchers.py",
+      "old": "os.walk(top, onerror=_fail)",
+      "new": "os.walk(top)",
+      "expect": "خطأُ المسح يُفشل=False",
+      "why": "[BR-05] os.walk بلا onerror: شجرةٌ لا تُمسَح تُعيد [] فتخضرّ."
+    },
+    {
+      "id": "br05-policy-read-error-swallowed",
+      "guardFile": "tests/static/test_upstream_flag.py",
+      "guard": "python tests/static/test_upstream_flag.py",
+      "file": "tests/static/lint_patchers.py",
+      "old": "            except OSError as e:\n                _fail(e)",
+      "new": "            except OSError as e:\n                continue",
+      "expect": "وخطأُ القراءة=False",
+      "why": "[BR-05] خطأُ القراءة يُبتلَع من جديد: ملفُّ سياسةٍ لا يُقرأ يمرّ بلا قياس."
+    },
+    {
+      "id": "br05-policy-pfm-dropped",
+      "guardFile": "tests/static/test_upstream_flag.py",
+      "guard": "python tests/static/test_upstream_flag.py",
+      "file": "tests/static/lint_patchers.py",
+      "old": "b\"pfm_\" in body or b\"PayloadType\"",
+      "new": "b\"PayloadType\"",
+      "expect": "plist بـ`pfm_`",
+      "why": "[BR-05] بيانُ ملفّ سياسةٍ (pfm_) خارج policies/ لا يُلتقَط."
     }
   ]
 }

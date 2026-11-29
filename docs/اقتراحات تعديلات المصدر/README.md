@@ -1907,17 +1907,25 @@ L1 («لم يتغيّر أيّ ملفّ») وأُزيل.
 **وهذا دَينُ تجربةٍ مفتوحٌ يُقال**: وعدٌ قائمٌ بلا خلفيّة، ورسالةٌ عربيّةٌ تُحيل
 إلى سجلٍّ إنجليزيّ، وجملةٌ تصف **مستخدمًا فشل** لا منتَجًا لم يُنشَر بعد.
 
-### `21-policy-use-custom-lib.patch` — وجهةُ المنبع في ملفّ السياسة المؤسّسيّة
+### `21-policy-use-custom-lib.patch` — هويّةُ المنبع في ملفّات السياسة المؤسّسيّة
 
-تكتب الرقعةُ `https://github.com/VSCodium/vscodium` **حرفيًّا** في ثلاثة حقولٍ من
-`renderProfileManifest`: `pfm_app_url` و`pfm_documentation_url` و`PayloadDescription`.
-فبيانُ ملفِّ السياسة يقول «This profile manages محراب. For more information see
-…/VSCodium».
+**الوجهةُ صُحِّحت في المنبع**: كانت الرقعةُ تكتب `https://github.com/VSCodium/vscodium`
+حرفيًّا في `pfm_app_url` و`pfm_documentation_url` و`PayloadDescription`، وصارت تكتب
+`!!GH_REPO_PATH!!` فيبلغها `GH_REPO_PATH`. وكان استثناؤها في `[BR-05]` قائمًا على أنّ
+ملفّ السياسة لا يُشحَن، وهذا **غيرُ صحيح**: يُشحَن `policies/*.admx|adml` على ويندوز
+و`dev.mihrab.ide.plist` في تطبيق ماك (والبناءُ يولّدها للمنصّات الثلاث، و`policy.json` على
+لينكس). رُفع الاستثناء، والشاهدُ يقيس الآن ملفّاتِ السياسة المشحونة نفسَها: لا
+`VSCodium/vscodium` ولا `code.visualstudio.com` فيها، ولكلّ شجرةِ سطح مكتبٍ ملفُّ سياسةٍ واحدٌ
+على الأقلّ — فمسحٌ لا يجد شيئًا يحمرّ ولا يخضرّ بلا قياس.
 
-**ولا يبلغها `GH_REPO_PATH`** لأنّها ليست العنصرَ النائبَ `!!GH_REPO_PATH!!` بل نصًّا
-مضروبًا. وهي **نائمة**: `pfm_app_url` غيرُ موجودٍ في أيّ شجرةٍ مشحونة (قِيس: صفرٌ في
-المكتبيّة وفي الثابتة) — إنّها أداةُ بناءٍ لتوليد ملفّاتِ سياسةٍ لا نولّدها.
+**وبقي تسرّبٌ مفتوح: `!!ORG_NAME!!`** يُستبدَل بـ`VSCodium`، فيقرأ المديرُ في ملفّ ADMX
+مساحةَ الأسماء `VSCodium.Policies.Mihrab` ومفتاحَ السجلّ `Software\Policies\VSCodium\Mihrab`،
+وفي ملفّ ماك `PayloadOrganization` باسم المنبع. ومراقبُ السياسات يقرأ المفتاحَ نفسَه
+(`createWatcher('!!ORG_NAME!!', …)`)، فتصحيحُه يغيّر المسارَ الذي يضبطه المديرون على
+ويندوز وماك (‏`NativePolicyService`؛ أمّا لينكس فيقرأ `/etc/vscode/policy.json` لا المفتاح)،
+ويُفرَد له طلب.
 
-مستثناةٌ في `[BR-05]` (`tests/static/lint_patchers.py` ⇐ `POLICY_EXEMPT`) **بشرطِ
-رفعه**، ومرسًى هناك يحمرّ لحظةَ أن يُشحَن `pfm_app_url` في شجرة. يُرفَع الاستثناءُ
-يومَ يشحن محرابٌ سياسةً مؤسّسيّة.
+**وتسرّبٌ ثانٍ مفتوحٌ لا يقيسه الشاهد**: وصفُ `AllowedExtensions` في `policyData.jsonc` ينتهي بـ
+`More information: https://aka.ms/vscode/enterprise/extensions/allowed` — رابطٌ مختصرٌ إلى توثيق
+مايكروسوفت، يُشحَن في ملفّ ADML وفي plist ماك. ويُفرَد له طلبٌ كذلك، ثمّ يُضاف `aka.ms` إلى ما يمسحه
+`[BR-05]`.
