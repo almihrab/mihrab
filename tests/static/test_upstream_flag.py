@@ -6,6 +6,8 @@
 `assert not REQUIRE_UPSTREAM` يصير `assert True` ولا يحمرّ شيء — قِيس.
 فيُقاس هنا على جذرٍ مؤقّتٍ بالحالات الأربع، بلا منبعٍ حقيقيّ.
 
+ومعه `_policy_files` ‏[BR-05] على شجرةٍ مبنيّةٍ مصنوعة: بنيةُ ماك لا تُقاس إلّا في وظيفة ماك.
+
     python tests/static/test_upstream_flag.py
 """
 import importlib.util
@@ -53,5 +55,108 @@ for present, require, want_path, want_err, want_skips in CASES:
     label = f"حاضر={present} مطلوب={require}"
     print(("  ✅ " if ok else "  ❌ ") + label + ("" if ok else f" — أعاد {got!r}، فشل {err!r}، تخطّى {skips}"))
     bad += not ok
-print(f"─── {len(CASES) - bad}/{len(CASES)} ───")
+
+# ── [BR-05] ‏`_policy_files`: ما يُعَدّ ملفَّ سياسةٍ في شجرةٍ مبنيّة ──
+# شجرةُ ماك لا تُبنى إلّا في وظيفة ماك، وفيها احمرّ #54 أوّلَ مرّة. فبنيتُها تُقاس هنا على
+# شجرةٍ مصنوعة: ما يجب أن يُلتقَط، وما يجب أن يُترَك (Info.plist، ومجلّدُ `policies` في حزمة).
+APP = "Mihrab.app/Contents"
+TREE = {
+    # ⇒ (المحتوى، أيُلتقَط، أفي مجلّد السياسة)
+    "policies/Mihrab.admx": (b"<policyDefinitions/>", True, True),                   # ويندوز
+    "policies/en-us/Mihrab.adml": (b"<policyDefinitionResources/>", True, True),
+    "resources/app/policies/policy.json": (b"{}", True, True),                       # لينكس
+    APP + "/Resources/app/policies/dev.mihrab.ide.mobileconfig": (b"<key>PayloadType</key>", True, True),
+    APP + "/Resources/app/policies/en-us/dev.mihrab.ide.plist": (b"<key>pfm_app_url</key>", True, True),
+    APP + "/Resources/stray.mobileconfig": (b"<key>PayloadType</key>", True, False),  # نقلته gulp
+    APP + "/Info.plist": (b"<key>CFBundleIdentifier</key>", False, False),
+    APP + "/Frameworks/Electron Framework.framework/Resources/Info.plist": (b"<plist/>", False, False),
+    "resources/app/node_modules/@azure/core/dist/policies/retry.js": (b"code.visualstudio.com", False, False),
+    "resources/app/out/main.js": (b"code.visualstudio.com", False, False),
+}
+with tempfile.TemporaryDirectory() as root:
+    for rel, (body, _w, _d) in TREE.items():
+        p = os.path.join(root, *rel.split("/"))
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "wb") as f:
+            f.write(body)
+    got = {r: d for r, _b, d in lp._policy_files(root)}
+want = {r: d for r, (_b, w, d) in TREE.items() if w}
+ok = got == want
+print(("  ✅ " if ok else "  ❌ ") + f"‏_policy_files: {len(want)} ملفَّ سياسة، و{len(TREE) - len(want)} تُترَك"
+      + ("" if ok else f" — زائد {sorted(set(got) - set(want))}، ناقص {sorted(set(want) - set(got))}، "
+                       f"مجلّدٌ مخطوء {sorted(r for r in got if r in want and got[r] != want[r])}"))
+bad += not ok
+
+# وكلُّ إبرةٍ من `_POLICY_UPSTREAM` تُمسَك وحدها، وملفٌّ نظيفٌ لا يُمسَك.
+LEAKS = [
+    ("en-us/dev.mihrab.ide.plist", b"<string>https://github.com/VSCodium/vscodium</string>", "VSCodium/vscodium"),
+    ("Mihrab.adml", b"see https://code.visualstudio.com/docs/setup/enterprise", "code.visualstudio.com"),
+    ("Mihrab.admx", b"github.com/almihrab/mihrab", None),
+]
+got = lp._policy_leaks([(r, b, True) for r, b, _n in LEAKS])
+want = [(r, n) for r, _b, n in LEAKS if n]
+ok = got == want
+print(("  ✅ " if ok else "  ❌ ") + f"‏_policy_leaks: {len(want)} وجهتا منبع، وملفٌّ نظيف"
+      + ("" if ok else f" — أعاد {got!r}"))
+bad += not ok
+
+# ‏`pfm_` وحده خارج `policies/` (بيانُ ملفّ سياسةٍ نقلته gulp) يُلتقَط كـ`PayloadType`.
+with tempfile.TemporaryDirectory() as root:
+    p = os.path.join(root, "Mihrab.app", "Contents", "Resources", "stray.plist")
+    os.makedirs(os.path.dirname(p))
+    with open(p, "wb") as f:
+        f.write(b"<key>pfm_domain</key>")
+    got = [r for r, _b, _d in lp._policy_files(root)]
+ok = got == ["Mihrab.app/Contents/Resources/stray.plist"]
+print(("  ✅ " if ok else "  ❌ ") + "‏_policy_files: plist بـ`pfm_` وحده خارج policies/" + ("" if ok else f" — أعاد {got!r}"))
+bad += not ok
+
+# خطأُ المسح والقراءة فشلٌ لا صمت: شجرةٌ غائبة (onerror)، وملفٌّ لا يُفتَح (open).
+def _raises(fn):
+    try:
+        fn()
+    except AssertionError as e:
+        return "BR-05" in str(e)
+    return False
+with tempfile.TemporaryDirectory() as root:
+    gone = os.path.join(root, "VSCode-gone")
+    os.makedirs(os.path.join(root, "policies"))
+    with open(os.path.join(root, "policies", "Mihrab.admx"), "wb") as f:
+        f.write(b"<policyDefinitions/>")
+    def _deny(path, *a, **k):
+        raise PermissionError(13, "denied", path)
+    lp.open = _deny
+    try:
+        read_fails = _raises(lambda: lp._policy_files(root))
+    finally:
+        del lp.open
+    walk_fails = _raises(lambda: lp._policy_files(gone))
+ok = walk_fails and read_fails
+print(("  ✅ " if ok else "  ❌ ") + f"‏_policy_files: خطأُ المسح يُفشل={walk_fails}، وخطأُ القراءة={read_fails}")
+bad += not ok
+
+# ‏`_policy_tree_problems`: مرسًى موجبٌ لكلّ شجرة سطح مكتب، والويب والخادمُ خارجه.
+with tempfile.TemporaryDirectory() as up:
+    for rel, body in {
+        "VSCode-win32-x64/policies/Mihrab.admx": b"<policyDefinitions/>",
+        "VSCode-win32-x64/policies/en-us/Mihrab.adml": b"see https://code.visualstudio.com/x",  # تسرّب
+        # بلا policies/ — وملفٌّ شارد لا يكفي مرسًى: يحمرّ
+        "VSCode-linux-x64/resources/app/stray.mobileconfig": b"<key>PayloadType</key>",
+        "vscode-web/out/main.js": b"",                                # ويبٌ: لا مرسى
+        "vscode-reh-web-win32-x64/out/main.js": b"",                  # خادمٌ: ليس `VSCode-` بحالته
+    }.items():
+        p = os.path.join(up, *rel.split("/"))
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "wb") as f:
+            f.write(body)
+    probs, measured = lp._policy_tree_problems(up)
+    _p0, measured_empty = lp._policy_tree_problems(os.path.join(up, "vscode-web"))
+ok = (measured and not measured_empty and len(probs) == 2
+      and any("VSCode-win32-x64/policies/en-us/Mihrab.adml" in p for p in probs)
+      and any("VSCode-linux-x64" in p and "لا ملفَّ سياسةٍ" in p for p in probs))
+print(("  ✅ " if ok else "  ❌ ") + "‏_policy_tree_problems: تسرّبٌ يُمسَك، وشجرةٌ بلا policies/ تحمرّ، والويبُ والخادمُ لا"
+      + ("" if ok else f" — أعاد {probs!r}"))
+bad += not ok
+TOTAL = len(CASES) + 5
+print(f"─── {TOTAL - bad}/{TOTAL} ───")
 sys.exit(1 if bad else 0)

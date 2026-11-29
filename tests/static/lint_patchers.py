@@ -85,6 +85,85 @@ def _upstream(rel, what):
     return None
 
 
+# ── ملفّاتُ السياسة المؤسّسيّة في شجرةٍ مبنيّة [BR-05] ──
+# يولّدها `policyGenerator.ts` في `.build/policies/<منصّة>` وتنسخها gulp إلى `policies/` تحت
+# جذر التطبيق: ‏`<شجرة>/policies/*.admx|adml` على ويندوز، و`resources/app/policies/policy.json`
+# على لينكس، و`*.app/Contents/Resources/app/policies/*.mobileconfig|<لغة>/*.plist` على ماك.
+# فمجلّدُ السياسة هو `policies` **في جذر الشجرة أو تحت `app`** لا أيُّ مجلّدٍ بهذا الاسم: حزمةٌ في
+# ‏`node_modules/*/policies/` (كـ@azure) ليست ملفَّ سياسة. ويُلتقَط خارجَه `.plist|.mobileconfig`
+# يحمل `pfm_` أو `PayloadType` إن نقلته gulp يومًا؛ أمّا Info.plist وأخواتُه فلا يحملانهما.
+def _policy_dir(parts):
+    return any(p == "policies" and (i == 0 or parts[i - 1] == "app") for i, p in enumerate(parts))
+
+
+def _policy_files(tree):
+    """⇒ [(مسارٌ نسبيٌّ للشجرة، محتوًى، أفي مجلّد السياسة)] لكلّ ملفّ سياسةٍ مشحونٍ فيها.
+
+    ويُقرأ بالبادئة `\\\\?\\` على ويندوز احتياطًا لجذرٍ طويل: مساراتُ الشجرة تتجاوز MAX_PATH حين
+    يطول جذرُ نسخة العمل (قِيس على المسح القديم الذي فتح كلَّ `.js`؛ ملفّاتُ السياسة اليومَ قصيرة).
+    وكان يُبتلَع `OSError` لذلك، فملفُّ سياسةٍ لا يُقرأ يمرّ أخضرَ بلا قياس. صار كلُّ خطأِ قراءةٍ أو
+    مسحٍ فشلًا.
+    """
+    top = os.path.abspath(tree)
+    if os.name == "nt" and not top.startswith("\\\\?\\"):
+        top = "\\\\?\\" + top
+
+    def _fail(e):
+        raise AssertionError(f"تعذّر مسحُ {e.filename} — لا يُقاس ملفُّ السياسة [BR-05]: {e}")
+
+    out = []
+    for base, _dirs, files in os.walk(top, onerror=_fail):
+        rel = os.path.relpath(base, top)
+        parts = [] if rel == os.curdir else rel.split(os.sep)
+        in_dir = _policy_dir(parts)
+        for fn in sorted(files):
+            if not (in_dir or fn.endswith((".plist", ".mobileconfig"))):
+                continue
+            try:
+                with open(os.path.join(base, fn), "rb") as f:
+                    body = f.read()
+            except OSError as e:
+                _fail(e)
+            if in_dir or b"pfm_" in body or b"PayloadType" in body:
+                out.append(("/".join(parts + [fn]), body, in_dir))
+    return out
+
+
+# وجهاتُ المنبع التي لا تُكتَب في ملفّ سياسةٍ مشحون. وأوّلُها سببُ [BR-05] نفسُه: رقعةٌ كتبت
+# ‏`github.com/VSCodium/vscodium` في `pfm_app_url`. تُقاس في test_upstream_flag.py إبرةً إبرة.
+_POLICY_UPSTREAM = (b"VSCodium/vscodium", b"code.visualstudio.com")
+
+
+def _policy_leaks(found):
+    """⇒ [(مسارٌ نسبيّ، الوجهة)] لكلّ وجهةِ منبعٍ في ملفّات `_policy_files`."""
+    return [(rel, n.decode()) for rel, body, _d in found for n in _POLICY_UPSTREAM if n in body]
+
+
+def _policy_tree_problems(up):
+    """⇒ (مشكلات، أقِيست شجرةُ سطح مكتب) لكلّ `VSCode-*` تحت `up`، ولـ`vscode-web` إن وُجد.
+
+    والاسمُ يُطابَق بحالة حروفه: `glob` على ويندوز لا يميّزها، فكان `VSCode-*` يلتقط
+    ‏`vscode-web` و`vscode-reh-*` شجرةَ سطح مكتب (قِيس) — والخادمُ لا يشحن ملفَّ سياسة.
+    ومرسًى موجب على كلّ شجرةِ سطح مكتب: مسحٌ لا يجد `policies/` يخضرّ بلا قياس.
+    والشجرةُ الثابتة تُمسَح **بلا مرسى**: لا يشحن المتصفّحُ ملفَّ سياسةٍ (قِيس: صفرٌ فيها)، فلا
+    يُطلَب فيها ولا يحمرّ غيابُه. ويبقى مسحُها حارسًا على أن تبلغها gulp يومًا.
+    """
+    import glob as _glob
+    trees = sorted(p for p in _glob.glob(os.path.join(up, "VSCode-*"))
+                   if os.path.isdir(p) and os.path.basename(p).startswith("VSCode-"))
+    web = os.path.join(up, "vscode-web")
+    out = []
+    for tree in trees + ([web] if os.path.isdir(web) else []):
+        name = os.path.basename(tree)
+        found = _policy_files(tree)
+        if tree != web and not any(d for _r, _b, d in found):
+            out.append("لا ملفَّ سياسةٍ في " + name + " (لا `policies/` في جذر الشجرة ولا تحت "
+                       "`app`) — نُقلت؟ حدِّث `_policy_files`، فالمسحُ لا يقيس شيئًا [BR-05]")
+        out += ["ملفُّ سياسةٍ مشحونٌ يحمل وجهةَ المنبع (" + u + "): " + name + "/" + rel + " [BR-05]"
+                for rel, u in _policy_leaks(found)]
+    return out, bool(trees)
+
+
 # ───────────────────────── L0-1: صياغة المرقِّعات ─────────────────────────
 # ── مُجرِّدُ التعليقات — **مصدرُ حقيقةٍ واحدٌ لكلّ حارسٍ يقرأ شيفرة** ───────────
 # كان محلّيًّا في حارسِ صفحةِ المضيف، فوُلِد حارسُ [WEB-06] بتعبيرٍ نمطيٍّ خاصٍّ به —
@@ -3876,19 +3955,12 @@ def _no_upstream_repo_in_generated_patches():
                  if n.endswith(".patch") and "!!GH_REPO_PATH!!" in _read(os.path.join(pdir, n))]
         assert users, ("لا رقعةَ تستعمل !!GH_REPO_PATH!! — إمّا زالت الرُقَعُ فالمتغيّرُ "
                        "بلا أثر، وإمّا صارت تكتب وجهةً حرفيّةً فالحارسُ أعمى")
-        # وسطرٌ مُضافٌ يكتب وجهةَ المنبع حرفيًّا يتجاوز العنصرَ النائبَ كلَّه.
-        #
-        # ‏**استثناءٌ واحدٌ مُعلَنٌ بشرطِ رفعه**: `21-policy-use-custom-lib` يكتب
-        # `github.com/VSCodium/vscodium` في ثلاثة حقولٍ من `renderProfileManifest` —
-        # ‏`pfm_app_url` و`pfm_documentation_url` و`PayloadDescription`. وهي بيانُ
-        # ملفِّ سياسةٍ مؤسّسيّ: «This profile manages محراب. For more information
-        # see …/VSCodium». عطبُ هويّةٍ حقيقيّ، لكنّه **نائم**: قِيس أنّ `pfm_app_url`
-        # لا يظهر في أيٍّ من الشجرتين المشحونتين (ولا في الويب)، لأنّها أداةُ بناءٍ
-        # لتوليد ملفّاتِ سياسةٍ لا نولّدها.
-        # ⚠️ يُرفع الاستثناءُ لحظةَ أن يشحن محرابٌ ملفَّ سياسةٍ مؤسّسيّة.
-        POLICY_EXEMPT = "21-policy-use-custom-lib.patch"
+        # وسطرٌ مُضافٌ يكتب وجهةَ المنبع حرفيًّا يتجاوز العنصرَ النائبَ كلَّه. وكلُّ رقعةٍ
+        # تُقاس: كان `21-policy-use-custom-lib` مستثنًى لأنّه كتب `github.com/VSCodium/vscodium`
+        # حرفيًّا في `renderProfileManifest`، ثمّ صار يكتب `!!GH_REPO_PATH!!` فبطل سببُ الاستثناء
+        # وبقي الاستثناءُ نفسُه — كشفه بناءُ ماك يومَ صار الشاهدُ يمسح كلَّ الأشجار.
         for n in sorted(os.listdir(pdir)):
-            if not n.endswith(".patch") or n == POLICY_EXEMPT:
+            if not n.endswith(".patch"):
                 continue
             for i, line in enumerate(_read(os.path.join(pdir, n)).splitlines(), 1):
                 if line.startswith("+") and "VSCodium/vscodium" in line:
@@ -3897,32 +3969,21 @@ def _no_upstream_repo_in_generated_patches():
                         ".upstream/patches/" + n + ":" + str(i)
                         + " — `GH_REPO_PATH` لا يبلغها")
 
-        # ومرسًى للاستثناء نفسِه: يبقى نائمًا ما دام لا يُشحَن. فإن ظهر في شجرةٍ
-        # مبنيّةٍ يومًا، سقط سببُ الاستثناء وصار عطبًا حيًّا.
+        # **وملفّاتُ السياسة المؤسّسيّة تُشحَن** — قِيس: ‏`policies/*.admx|adml` على ويندوز،
+        # و`dev.mihrab.ide.plist` في تطبيق ماك (والبناءُ يولّدها للمنصّات الثلاث: انظر
+        # ‏`_policy_files`). فالشاهدُ يقيس الضررَ نفسَه فيها: لا وجهةَ منبعٍ مكتوبةً
+        # (`VSCodium/vscodium` ولا `code.visualstudio.com`) في ما يقرؤه مديرُ تقنيةٍ يضبط محرابًا.
+        # ⚠️ ‏**تسرّبان معروفان خارجَ هذا الشاهد**، لكلٍّ منهما طلبٌ مفرَد ثمّ يُضاف هنا شاهدُه:
+        # ‏(١) ‏`!!ORG_NAME!!` يُستبدَل بـ`VSCodium`، فمفتاحُ السجلّ `Software\Policies\VSCodium\Mihrab`
+        # و`PayloadOrganization` باسم المنبع (وتصحيحُه يغيّر مسارَ السياسات الذي يضبطه المديرون).
+        # ‏(٢) وصفُ `AllowedExtensions` في `policyData.jsonc` يحيل إلى
+        # ‏`https://aka.ms/vscode/enterprise/extensions/allowed` — رابطٌ مختصرٌ إلى توثيق مايكروسوفت.
         # **وعلى كلّ شجرةٍ مبنيّة** لا على `VSCode-win32-x64` حرفيًّا: كانت لينكس وماك
-        # وويندوز arm64 لا تُقاس، وماك أرجحُ موضعٍ لملفّ `.mobileconfig`. والمسحُ على الشجرة
-        # كلِّها، فبنيةُ ماك (`*.app/Contents/Resources/app/out`) ليست بنيةَ غيرها.
-        import glob as _glob
-        trees = sorted(p for p in _glob.glob(os.path.join(ROOT, ".upstream", "VSCode-*"))
-                       if os.path.isdir(p))
-        if not trees:
-            _upstream("VSCode-<منصّة>", "شاهدُ استثناء ملفّ السياسة على الشجرة المبنيّة [BR-05]")
-        web = os.path.join(ROOT, ".upstream", "vscode-web")
-        for tree in trees + ([web] if os.path.isdir(web) else []):
-            for base, _dirs, files in os.walk(tree):
-                for fn in files:
-                    if not fn.endswith((".js", ".json", ".plist", ".mobileconfig")):
-                        continue
-                    try:
-                        with open(os.path.join(base, fn), "rb") as f:
-                            if b"pfm_app_url" in f.read():
-                                raise AssertionError(
-                                    "ملفُّ السياسة صار يُشحَن (" + fn + ") — سقط سببُ "
-                                    "استثناء " + POLICY_EXEMPT + "، وهو يحمل وجهةَ المنبع")
-                    except OSError:
-                        # مقصود: مساراتُ الشجرة المبنيّة تتجاوز MAX_PATH على ويندوز حين يطول
-                        # جذرُ نسخة العمل (قِيس: حمِر هنا على ملفٍّ موجود). والمسحُ شاهدٌ نائم.
-                        pass
+        # وويندوز arm64 لا تُقاس. والمسحُ على الشجرة كلِّها، فبنيةُ ماك ليست بنيةَ غيرها.
+        problems, measured = _policy_tree_problems(os.path.join(ROOT, ".upstream"))
+        if not measured:
+            _upstream("VSCode-<منصّة>", "ملفّاتُ السياسة المشحونة في الشجرة المبنيّة [BR-05]")
+        assert not problems, " ؛ ".join(problems)
 
     # وبوّابةُ الأثر في `build.sh`: المتغيّرُ نيّةٌ، والحزمةُ هي ما يُشحَن. ويُقاس
     # **جسمُ البوّابة** لا وسمُها: أوّلُ صياغةٍ قبلت `"[BR-05]" in sh`، والوسمُ يرد
