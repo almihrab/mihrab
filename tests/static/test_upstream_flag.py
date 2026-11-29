@@ -89,14 +89,16 @@ bad += not ok
 
 # وكلُّ إبرةٍ من `_POLICY_UPSTREAM` تُمسَك وحدها، وملفٌّ نظيفٌ لا يُمسَك.
 LEAKS = [
-    ("en-us/dev.mihrab.ide.plist", b"<string>https://github.com/VSCodium/vscodium</string>", "VSCodium/vscodium"),
+    ("en-us/dev.mihrab.ide.plist", b"<string>https://github.com/VSCodium/vscodium</string>", "VSCodium"),
+    # ‏`!!ORG_NAME!!` بافتراضه: مفتاحُ السجلّ لا وجهةٌ، فلا تمسكه إبرةُ المستودع.
+    ("Mihrab.admx", b'key="Software\\Policies\\VSCodium\\Mihrab"', "VSCodium"),
     ("Mihrab.adml", b"see https://code.visualstudio.com/docs/setup/enterprise", "code.visualstudio.com"),
-    ("Mihrab.admx", b"github.com/almihrab/mihrab", None),
+    ("Mihrab.admx", b'github.com/almihrab/mihrab key="Software\\Policies\\Mihrab\\Mihrab"', None),
 ]
 got = lp._policy_leaks([(r, b, True) for r, b, _n in LEAKS])
 want = [(r, n) for r, _b, n in LEAKS if n]
 ok = got == want
-print(("  ✅ " if ok else "  ❌ ") + f"‏_policy_leaks: {len(want)} وجهتا منبع، وملفٌّ نظيف"
+print(("  ✅ " if ok else "  ❌ ") + f"‏_policy_leaks: {len(want)} هويّاتِ منبع، وملفٌّ نظيف"
       + ("" if ok else f" — أعاد {got!r}"))
 bad += not ok
 

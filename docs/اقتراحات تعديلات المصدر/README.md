@@ -1664,7 +1664,7 @@ ORG_NAME="${ORG_NAME:-VSCodium}"
 ```
 
 كلُّ سطرٍ منها يقول «إن ضبطتَه فهو لك، وإلّا فهذا افتراضي». لكنّ `dev/build.sh` —
-وهي **نقطةُ الدخول الموصى بها للمطوّرين** في وثائق المشروع — تسبقها باثنَي عشرَ
+وهي **نقطةُ الدخول الموصى بها للمطوّرين** في وثائق المشروع — تسبقها بثلاثةَ عشرَ
 سطرًا لا شرطَ في أيٍّ منها:
 
 ```sh
@@ -1704,11 +1704,13 @@ export GH_REPO_PATH="${GH_REPO_PATH:-VSCodium/vscodium}"
 سكربتُ راحةٍ لا عقدٌ عامّ، فالكلفةُ سطرٌ لكلّ متغيّر.
 
 **وما نفعله ريثما يُرفَع.** `build/patch_dev_build_env.py` يُعيد للسطر أدبَ نظيره
-— ومقصورٌ على `GH_REPO_PATH` وحدَه: بقيّةُ المتغيّرات تسمّي ملفّاتٍ وتُبنى عليها
-مساراتٌ في مواضعَ لم نَقِسها، وتعميمُ الإصلاح عليها يبدّل أسماءَ المخرَج في خطوةٍ
-عابرة. وهويّةُ محرابٍ تأتيها من `product.json` لا من هنا.
+— ومقصورٌ على `GH_REPO_PATH` و`ORG_NAME`: الثاني لا يُقرأ إلّا في `utils.sh` بدلًا من
+`!!ORG_NAME!!` في الرُقَع (مفتاحُ سجلّ السياسات وناشرُ `rcedit`، انظر رقعةَ
+`21-policy-use-custom-lib` أدناه). أمّا `APP_NAME` و`BINARY_NAME` فتسمّيان ملفّاتٍ وتُبنى
+عليهما مساراتٌ في مواضعَ لم نَقِسها، وتعميمُ الإصلاح عليهما يبدّل أسماءَ المخرَج في خطوةٍ
+عابرة. وهويّةُ محرابٍ تأتيهما من `product.json` لا من هنا.
 
-**وما يُسقطه عندنا.** ذلك المُرقِّعَ كلَّه، و`export` في `build/build.sh` معه.
+**وما يُسقطه عندنا.** ذلك المُرقِّعَ كلَّه، والتصديرَين (`GH_REPO_PATH` و`ORG_NAME`) في `build/build.sh` معه.
 
 ## م-٣١) وجهتا الـCLI مخبوزتان فلا يبلغهما إعداد
 
@@ -1915,17 +1917,22 @@ L1 («لم يتغيّر أيّ ملفّ») وأُزيل.
 ملفّ السياسة لا يُشحَن، وهذا **غيرُ صحيح**: يُشحَن `policies/*.admx|adml` على ويندوز
 و`dev.mihrab.ide.plist` في تطبيق ماك (والبناءُ يولّدها للمنصّات الثلاث، و`policy.json` على
 لينكس). رُفع الاستثناء، والشاهدُ يقيس الآن ملفّاتِ السياسة المشحونة نفسَها: لا
-`VSCodium/vscodium` ولا `code.visualstudio.com` فيها، ولكلّ شجرةِ سطح مكتبٍ ملفُّ سياسةٍ واحدٌ
+`VSCodium` ولا `code.visualstudio.com` فيها، ولكلّ شجرةِ سطح مكتبٍ ملفُّ سياسةٍ واحدٌ
 على الأقلّ — فمسحٌ لا يجد شيئًا يحمرّ ولا يخضرّ بلا قياس.
 
-**وبقي تسرّبٌ مفتوح: `!!ORG_NAME!!`** يُستبدَل بـ`VSCodium`، فيقرأ المديرُ في ملفّ ADMX
-مساحةَ الأسماء `VSCodium.Policies.Mihrab` ومفتاحَ السجلّ `Software\Policies\VSCodium\Mihrab`،
-وفي ملفّ ماك `PayloadOrganization` باسم المنبع. ومراقبُ السياسات يقرأ المفتاحَ نفسَه
-(`createWatcher('!!ORG_NAME!!', …)`)، فتصحيحُه يغيّر المسارَ الذي يضبطه المديرون على
-ويندوز وماك (‏`NativePolicyService`؛ أمّا لينكس فيقرأ `/etc/vscode/policy.json` لا المفتاح)،
-ويُفرَد له طلب.
+**واسمُ المؤسّسة: `!!ORG_NAME!!`** افتراضُه في `utils.sh` ‏`VSCodium`، فكان المديرُ يقرأ في ملفّ
+ADMX مساحةَ الأسماء `VSCodium.Policies.Mihrab` ومفتاحَ السجلّ `Software\Policies\VSCodium\Mihrab`،
+وفي ملفّ ماك `PayloadOrganization` باسم المنبع. وتستعمله أيضًا `windows/59-build-replace-signature`
+في `CompanyName` و`LegalCopyright` لـ`rcedit`. صار `build.sh` يصدّر `ORG_NAME="Mihrab"`، وهو
+`COMPANY` في `patch_win_metadata.py` نفسُه، و`patch_dev_build_env.py` يُعيد إلى سطره في
+`dev/build.sh` أدبَ `${ORG_NAME:-VSCodium}` كما فعل بـ`GH_REPO_PATH`.
 
-**وتسرّبٌ ثانٍ مفتوحٌ لا يقيسه الشاهد**: وصفُ `AllowedExtensions` في `policyData.jsonc` ينتهي بـ
+**وهذا يغيّر مسارَ السياسات على ويندوز وحدها**: مراقبُ السياسات
+(`createWatcher('!!ORG_NAME!!', …)` من `@vscodium/policy-watcher`) يبني من الاسم مفتاحَ السجلّ
+`Software\Policies\Mihrab\Mihrab`، فسياسةٌ ضُبطت تحت مفتاح VSCodium لا تُقرأ بعده. أمّا ماك فيقرأ
+بمعرِّف الحزمة لا بالاسم (`PayloadOrganization` نصُّ عرض)، ولينكس يقرأ `/etc/vscode/policy.json`.
+
+**وتسرّبٌ مفتوحٌ لا يقيسه الشاهد**: وصفُ `AllowedExtensions` في `policyData.jsonc` ينتهي بـ
 `More information: https://aka.ms/vscode/enterprise/extensions/allowed` — رابطٌ مختصرٌ إلى توثيق
-مايكروسوفت، يُشحَن في ملفّ ADML وفي plist ماك. ويُفرَد له طلبٌ كذلك، ثمّ يُضاف `aka.ms` إلى ما يمسحه
+مايكروسوفت، يُشحَن في ملفّ ADML وفي plist ماك. ويُفرَد له طلب، ثمّ يُضاف `aka.ms` إلى ما يمسحه
 `[BR-05]`.
