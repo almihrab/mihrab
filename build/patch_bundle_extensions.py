@@ -334,11 +334,11 @@ _INJECT_TEMPLATE = """
   if [ -f ../.mihrab-patch-dialog-style.py ]; then
     "${_MIHRAB_PY}" ../.mihrab-patch-dialog-style.py src/vs/workbench/electron-browser/desktop.contribution.ts || { echo "محراب: فشلت رُقعة نمط الحوار" >&2; exit 1; }
   fi
-  # ملفّاتُ السياسة المؤسّسيّة [BR-05]: وصفُ AllowedExtensions ينتهي برابطٍ إلى توثيق
-  # مايكروسوفت (aka.ms). يُرقَّع مصدرُ المولِّد هنا، قبل `policyGenerator.ts` في خطوة
-  # التغليف — بعدها تكون الملفّاتُ قد كُتبت. فشلٌ قاتل.
+  # رابطُ «الامتدادات المسموحة» [BR-05]: وصفُ السياسة (في ملفّ ADML وبيان ماك) ووصفُ الإعداد
+  # يحيلان إلى توثيق مايكروسوفت (aka.ms)، فيصيران إلى صفحة محراب. يُرقَّع مصدرُ المولِّد هنا،
+  # قبل `policyGenerator.ts` في خطوة التغليف — بعدها تكون الملفّاتُ قد كُتبت. فشلٌ قاتل.
   if [ -f ../.mihrab-patch-policy-links.py ]; then
-    "${_MIHRAB_PY}" ../.mihrab-patch-policy-links.py build/lib/policies/policyData.jsonc || { echo "محراب: فشلت رُقعة روابط ملفّات السياسة" >&2; exit 1; }
+    "${_MIHRAB_PY}" ../.mihrab-patch-policy-links.py . || { echo "محراب: فشلت رُقعة روابط ملفّات السياسة" >&2; exit 1; }
   fi
 
   # مجلّد إعدادات المشروع: `.محراب` يُكتَب، و`.mihrab` و`.vscode` يُقرآن ويُدمجان تحته.

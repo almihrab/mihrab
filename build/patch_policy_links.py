@@ -1,37 +1,35 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""ملفّاتُ السياسة المؤسّسيّة بلا رابطٍ إلى توثيق مايكروسوفت [BR-05] — الطبقة 3.
+"""رابطُ «الامتدادات المسموحة» إلى صفحة محراب لا إلى توثيق مايكروسوفت [BR-05] — الطبقة 3.
 
 ## العطب، مقيسًا على المشحون
 
-ملفُّ ADML الذي يشحنه محرابٌ على ويندوز (`policies/en-us/Mihrab.adml`)، ومثلُه بيانُ
-السياسة في تطبيق ماك، يصف سياسةَ `AllowedExtensions` بنصٍّ ينتهي بـ:
+وصفُ سياسة `AllowedExtensions` ينتهي بـ`More information: https://aka.ms/vscode/enterprise/extensions/allowed`،
+فيُحال مديرُ التقنية الذي يضبط محرابًا إلى توثيق Visual Studio Code في ملفّ ADML على ويندوز
+وفي بيان السياسة على ماك. ووصفُ الإعداد `extensions.allowed` في محرّر الإعدادات يحمل الرابطَ
+نفسَه («Configure Allowed Extensions»).
 
-    More information: https://aka.ms/vscode/enterprise/extensions/allowed
+## ومن أين يأتي، وما يُرقَّع
 
-أي أنّ مديرَ التقنية الذي يضبط محرابًا في مؤسّسته يُحال إلى توثيق Visual Studio Code
-على نطاق مايكروسوفت، في الأداة التي يُعِدّ بها سياساتِ مؤسّسته. وهو الرابطُ الوحيد في
-وصف السياسات كلِّها (قِيس على `policyData.jsonc`).
-
-## ومن أين يأتي
-
-`build/lib/policies/policyGenerator.ts` يولّد ملفّات السياسة من
-`build/lib/policies/policyData.jsonc`، وهذا ملفٌّ **مولَّدٌ في المنبع ومودَعٌ فيه**
-(‏`npm run export-policy-data` من `localize('extensions.allowed.policy', …)`). والمولِّدُ
-لا يجلب ترجمةً بلا `resourceUrlTemplate` في `product.json` — وليس عندنا — فالنصُّ
-الإنجليزيُّ هنا هو كلُّ ما يُشحَن.
+الرابطُ مكتوبٌ في مصدر vscode في موضعين من `extensionManagement.ts`: وصفُ الإعداد
+(`markdownDescription`) ووصفُ السياسة (`localize('extensions.allowed.policy', …)`). ومن الثاني
+يُولَّد `build/lib/policies/policyData.jsonc` المودَعُ في المنبع، ومنه يكتب `policyGenerator.ts`
+ملفّاتِ السياسة في خطوة التغليف. فيُرقَّع الملفّان معًا: المولِّدُ يقرأ الأوّل، والواجهةُ الثاني.
+والمولِّدُ لا يجلب ترجماتٍ بلا `resourceUrlTemplate` في `product.json` — وليس عندنا.
 
 ## العلاج
 
-يُحذَف السطرُ الأخير من الوصف وحده؛ يبقى الوصفُ جملتَين صحيحتَين عن السياسة. لا رابطَ
-بديلًا: لا صفحةَ عندنا عن سياسات المؤسّسات، ورابطٌ إلى صفحةٍ لا توجد شرٌّ من غيابه.
+يُستبدَل الرابطُ بصفحة «سياسات المؤسّسات» في موقع محراب، عند قسم الامتدادات المسموحة. والرابطُ
+**قيمةٌ واحدة** هنا (`LINK`)، يقيس `[BR-05]` في lint_patchers.py أنّها تشير إلى صفحةٍ في
+`site/content/` وفي تنقّل الموقع وإلى عنوانٍ فيها. والترجمةُ العربيّة في `language-pack-ar` تحمل
+الرابطَ نفسَه، ويقيسها الحارسُ نفسُه.
 
-ويُرقَّع **قبل** خطوة التوليد (تحقنه `patch_bundle_extensions.py` بعد `cd vscode`)،
-لأنّ المولِّد يكتب الملفّاتِ في `.build/policies` ثمّ تنسخها gulp — وما يُكتَب بعد
-ذلك لا يصل.
+ويُرقَّع **قبل** خطوة التوليد (تحقنه `patch_bundle_extensions.py` بعد `cd vscode`)، لأنّ المولِّد
+يكتب الملفّاتِ في `.build/policies` ثمّ تنسخها gulp — وما يُكتَب بعد ذلك لا يصل.
 
-يتبع نهاياتِ الملفّ (LF أو CRLF) [CRLF-01]. مرّةٌ ثانيةٌ لا تغيّر شيئًا. كتابة ذرّيّة.
-الاستعمال: python patch_policy_links.py <مسار policyData.jsonc>
+لكلّ ملفٍّ عددُ وقوعاتٍ منتظَر: أقلُّ أو أكثرُ منه يُفشِل (المنبعُ تغيّر، ولا يُرقَّع موضعٌ لم
+يُقرأ). ومُرقَّعٌ سلفًا يُتخطّى. ويتبع نهاياتِ الملفّ (LF أو CRLF) [CRLF-01]. كتابة ذرّيّة.
+الاستعمال: python patch_policy_links.py <جذر مصدر vscode>
 """
 import os
 import sys
@@ -42,38 +40,40 @@ for _s in (sys.stdout, sys.stderr):
     except (AttributeError, ValueError):
         pass
 
-# المرساةُ ذيلُ الوصف ومعه علامةُ التنصيص الخاتمة: الرابطُ نفسُه يرد في وصف الإعداد
-# (‏`markdownDescription`) في مصدر TS لا هنا، لكنّ تقييدَه بنهاية القيمة يمنع أن يُصاب
-# نصٌّ غيرُه لو أضاف المنبعُ الجملةَ إلى وصفٍ ثانٍ — حينها يقع مرّتين فيُفشِل.
-ANCHOR = ' More information: https://aka.ms/vscode/enterprise/extensions/allowed"'
-REPLACEMENT = '"'
-# ما يدلّ على أنّ الملفّ رُقِّع: ذيلُ الجملة التي تسبق الرابطَ صار خاتمةَ القيمة.
-DONE = 'by restricting the use of unauthorized extensions."'
+OLD = "https://aka.ms/vscode/enterprise/extensions/allowed"
+LINK = "https://mihrab.dev/policies/#الامتدادات-المسموحة"
+
+# ‏`FILES` مساراتٌ مجرّدة (يقرؤها المانيفست وL1)، وعددُ وقوعات الرابط في كلٍّ منها في `COUNT`.
+FILES = [
+    "build/lib/policies/policyData.jsonc",
+    "src/vs/platform/extensionManagement/common/extensionManagement.ts",
+]
+COUNT = {
+    "build/lib/policies/policyData.jsonc": 1,                                 # وصفُ السياسة
+    "src/vs/platform/extensionManagement/common/extensionManagement.ts": 2,   # الإعدادُ والسياسة
+}
 
 
-def main() -> int:
-    if len(sys.argv) != 2:
-        print("الاستعمال: python patch_policy_links.py <مسار policyData.jsonc>", file=sys.stderr)
-        return 2
-    path = sys.argv[1]
+def _patch(root, rel, count):
+    """⇒ True نجاحًا أو تخطّيًا، False إخفاقًا."""
+    path = os.path.join(root, *rel.split("/"))
     try:
         with open(path, "r", encoding="utf-8", newline="") as f:
             text = f.read()
     except OSError as e:
-        print(f"⚠️ تعذّر فتح {path}: {e}", file=sys.stderr)
-        return 1
+        print(f"⚠️ تعذّر فتح {rel}: {e}", file=sys.stderr)
+        return False
 
-    n = text.count(ANCHOR)
-    if n == 0 and DONE in text:
-        print("مُرقَّع مسبقًا — تخطٍّ.")
-        return 0
-    if n != 1:
-        print(f"⚠️ رابطُ aka.ms في وصف AllowedExtensions وقع {n} مرّةً لا مرّةً واحدة — "
-              "تغيّر المنبع. لا يُرقَّع موضعٌ لم يُقرأ [BR-05].", file=sys.stderr)
-        return 1
+    n = text.count(OLD)
+    if n == 0 and text.count(LINK) == count:
+        print(f"  ⏭️  {rel} — مُرقَّع مسبقًا.")
+        return True
+    if n != count:
+        print(f"⚠️ {rel}: رابطُ aka.ms وقع {n} مرّةً والمنتظَرُ {count} — تغيّر المنبع. "
+              "لا يُرقَّع موضعٌ لم يُقرأ [BR-05].", file=sys.stderr)
+        return False
 
-    text = text.replace(ANCHOR, REPLACEMENT, 1)
-
+    text = text.replace(OLD, LINK)
     tmp = path + ".tmp"
     try:
         with open(tmp, "w", encoding="utf-8", newline="") as f:
@@ -84,10 +84,24 @@ def main() -> int:
             os.remove(tmp)
         except OSError:
             pass
-        print(f"⚠️ تعذّر كتابة {path}: {e}", file=sys.stderr)
-        return 1
+        print(f"⚠️ تعذّر كتابة {rel}: {e}", file=sys.stderr)
+        return False
+    print(f"  ✅ {rel}")
+    return True
 
-    print("✅ رُقِّع policyData.jsonc (وصفُ AllowedExtensions بلا رابط aka.ms).")
+
+def main() -> int:
+    if len(sys.argv) != 2:
+        print("الاستعمال: python patch_policy_links.py <جذر مصدر vscode>", file=sys.stderr)
+        return 2
+    root = sys.argv[1]
+    ok = True
+    for rel in FILES:
+        ok = _patch(root, rel, COUNT[rel]) and ok
+    if not ok:
+        print("❌ رقعةُ رابط الامتدادات المسموحة لم تكتمل.", file=sys.stderr)
+        return 1
+    print("✅ رابطُ الامتدادات المسموحة يشير إلى " + LINK)
     return 0
 
 

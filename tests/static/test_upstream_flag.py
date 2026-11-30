@@ -142,7 +142,8 @@ bad += not ok
 with tempfile.TemporaryDirectory() as up:
     for rel, body in {
         "VSCode-win32-x64/policies/Mihrab.admx": b"<policyDefinitions/>",
-        "VSCode-win32-x64/policies/en-us/Mihrab.adml": b"see https://code.visualstudio.com/x",  # تسرّب
+        "VSCode-win32-x64/policies/en-us/Mihrab.adml": b"see https://code.visualstudio.com/x "
+                                                       + lp._policy_link(),              # تسرّب
         # بلا policies/ — وملفٌّ شارد لا يكفي مرسًى: يحمرّ
         "VSCode-linux-x64/resources/app/stray.mobileconfig": b"<key>PayloadType</key>",
         "vscode-web/out/main.js": b"",                                # ويبٌ: لا مرسى
@@ -160,6 +161,51 @@ ok = (measured and not measured_empty and len(probs) == 2
 print(("  ✅ " if ok else "  ❌ ") + "‏_policy_tree_problems: تسرّبٌ يُمسَك، وشجرةٌ بلا policies/ تحمرّ، والويبُ والخادمُ لا"
       + ("" if ok else f" — أعاد {probs!r}"))
 bad += not ok
-TOTAL = len(CASES) + 5
+
+# والشاهدُ الإيجابيّ: ملفُّ ADML أو plist بلا رابط صفحة محراب يحمرّ (الرقعةُ لم تبلغ المولِّد، أو
+# حذفت الرابطَ حذفًا كما فعل المرقِّعُ قبل الصفحة). و`policy.json` لينكس قيمٌ بلا أوصاف فلا يُطلَب فيه.
+APP = "VSCode-darwin-arm64/محراب.app/Contents/Resources/app/policies"
+with tempfile.TemporaryDirectory() as up:
+    for rel, body in {
+        APP + "/dev.mihrab.ide.mobileconfig": b"<key>PayloadType</key>",
+        APP + "/en-us/dev.mihrab.ide.plist": b"<key>pfm_description</key> no link here",
+        "VSCode-linux-x64/resources/app/policies/policy.json": b"{}",
+        "VSCode-win32-x64/policies/Mihrab.admx": b"<policyDefinitions/>",
+        "VSCode-win32-x64/policies/en-us/Mihrab.adml": b"<string>More information: </string>",
+    }.items():
+        p = os.path.join(up, *rel.split("/"))
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "wb") as f:
+            f.write(body)
+    without, _m = lp._policy_tree_problems(up)
+    with open(os.path.join(up, *(APP + "/en-us/dev.mihrab.ide.plist").split("/")), "wb") as f:
+        f.write(b"<key>pfm_description</key> More information: " + lp._policy_link())
+    withlink, _m = lp._policy_tree_problems(up)
+ok = (len(without) == 2 and "VSCode-darwin-arm64" in without[0] and "VSCode-win32-x64" in without[1]
+      and all("رابطَ صفحة محراب" in w for w in without)
+      and len(withlink) == 1 and "VSCode-win32-x64" in withlink[0])
+print(("  ✅ " if ok else "  ❌ ") + "‏_policy_tree_problems: ADML ويندوز وplist ماك بلا رابط صفحة محراب يحمرّان، ومعه لا، وpolicy.json لا يُطلَب فيه"
+      + ("" if ok else f" — بلا الرابط {without!r}، ومعه {withlink!r}"))
+bad += not ok
+
+# وشجرتا ويندوز وماك بلا ملفٍّ موصوفٍ أصلًا: الشاهدُ أعمى فيحمرّ. ولينكس (‏policy.json وحده) لا.
+with tempfile.TemporaryDirectory() as up:
+    for rel, body in {
+        "VSCode-win32-x64/policies/Mihrab.admx": b"<policyDefinitions/>",
+        "VSCode-darwin-x64/محراب.app/Contents/Resources/app/policies/dev.mihrab.ide.mobileconfig":
+            b"<key>PayloadType</key>",
+        "VSCode-linux-x64/resources/app/policies/policy.json": b"{}",
+    }.items():
+        p = os.path.join(up, *rel.split("/"))
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "wb") as f:
+            f.write(body)
+    blind, _m = lp._policy_tree_problems(up)
+ok = (len(blind) == 2 and all("لا ملفَّ ADML أو plist" in b for b in blind)
+      and any("VSCode-win32-x64" in b for b in blind) and any("VSCode-darwin-x64" in b for b in blind))
+print(("  ✅ " if ok else "  ❌ ") + "‏_policy_tree_problems: ويندوز وماك بلا ملفٍّ موصوفٍ يحمرّان، ولينكس لا"
+      + ("" if ok else f" — أعاد {blind!r}"))
+bad += not ok
+TOTAL = len(CASES) + 7
 print(f"─── {TOTAL - bad}/{TOTAL} ───")
 sys.exit(1 if bad else 0)
