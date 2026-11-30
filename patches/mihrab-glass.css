@@ -1,0 +1,126 @@
+/*---------------------------------------------------------------------------------------------
+ *  ورقةُ الزجاج السائل في محراب — طبقةٌ فوق الواجهة الحديثة، لا بديلٌ عنها
+ *
+ *  ## ماذا تفعل
+ *  في الواجهة الحديثة تطفو اللوحاتُ بطاقاتٍ فوق «قشرة». هنا نجعل القشرةَ **حيّةً** (توهّجٌ
+ *  فيروزيٌّ وذهبيٌّ وزخرفةٌ نجميّةٌ خافتة) ونجعل البطاقاتِ **زجاجًا** يُرى من خلاله ذلك
+ *  كلُّه مموَّهًا: الشريطان الجانبيّان، واللوحة السفليّة، وشريط الأنشطة. والمحرّرُ يبقى
+ *  **مُصمَتًا** عمدًا: Monaco يصيّر النصَّ بتنعيمٍ لا يصحّ فوق خلفيّةٍ شفّافة، والكودُ أوّلُ
+ *  ما يُقرأ فلا يُدفَع ثمنُ الجمال من وضوحه.
+ *
+ *  ## لماذا لا نبني بوّابةً خاصّةً بنا
+ *  المنبعُ يشحن زجاجًا للقوائم والنوافذ المنبثقة (‏`frostedGlass.css`)، ويضع الصنفَ
+ *  ‏`modern-ui-frosted-glass` على القشرة **فقط** حين يجتمع كلُّ شرطٍ آمن: تركيبٌ بالمعالج
+ *  الرسوميّ مؤكَّد، ولا تباينَ عاليًا، ولا ألوانَ مفروضة، ولا «تقليلَ شفافيّة» من النظام
+ *  أو من ‏`workbench.reduceTransparency`. فنعلّق كلَّ قاعدةٍ هنا على ذلك الصنف نفسِه: نرث
+ *  شروطَه كلَّها، ومن أطفأ الزجاجَ بإعدادٍ واحد (‏`workbench.modernUIFrostedGlass: false`)
+ *  أطفأه هنا أيضًا. وبلا ذلك الصنف تسقط الورقةُ كلُّها إلى البطاقات المُصمَتة كما هي.
+ *
+ *  ## ولماذا بسِمتَي محراب وحدهما
+ *  التوهّجُ يُشتقّ من ألوان السمة (‏`focusBorder` للفيروزيّ و`editorCursor.foreground`
+ *  للذهبيّ)، وهي ألوانُ هويّةٍ في سِمتَي محراب لا في غيرهما. وسمةُ طرفٍ ثالثٍ لم تُصمَّم
+ *  ألوانُها لتُرى عبر زجاج، فلا نفرضه عليها. والصنفان أدناه يشتقّهما VS Code من مُعرِّف
+ *  الإضافة ومسار ملفّ السمة (‏`colorThemeData.ts: toCSSSelector`)، وحارسُ L0 يعيد اشتقاقهما
+ *  من `extensions/mihrab-themes/package.json` فلا ينجرفان صامتَين إن تغيّر اسمُ ملفّ.
+ *
+ *  ## حدودُ الورقة (يفرضها حارس L0)
+ *  ‏(١) كلُّ محدّدٍ يبدأ من القشرة بصنفَي البوّابة: ‏`.modern-ui-frosted-glass` وصنفِ سمةِ محراب.
+ *  ‏(٢) لا خاصّيّةَ اتّجاهيّة: الزجاجُ متماثلٌ حول المحور، فيصحّ في RTL وLTR بلا قاعدتين.
+ *  ‏(٣) قيمُ الشفافيّة والتوهّج متغيّراتٌ مسمّاةٌ هنا، يقرؤها الحارسُ فيحسب التباينَ فوق
+ *      أفتح نقطةٍ في التوهّج — لا فوق القشرة الهادئة.
+ *--------------------------------------------------------------------------------------------*/
+
+@supports (backdrop-filter: blur(1px)) and (background-color: color-mix(in srgb, black 50%, transparent)) {
+	@media (prefers-reduced-transparency: no-preference) and (forced-colors: none) {
+
+		/* ── ١) القيم والألوانُ المحسومة — تُحسَم على القشرة **قبل** أن تُصفَّر متغيّراتُ اللوحات
+		   تحتها، فيرث الزجاجُ لونَ السمة الحقيقيّ لا الشفافيّةَ التي نضعها مكانه. ── */
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {
+			--mihrab-glass-tint: 62%;
+			--mihrab-glass-blur: 28px;
+			--mihrab-glow-teal: 36%;
+			--mihrab-glow-gold: 24%;
+			--mihrab-glass-sidebar: color-mix(in srgb, var(--vscode-sideBar-background) var(--mihrab-glass-tint), transparent);
+			--mihrab-glass-panel: color-mix(in srgb, var(--vscode-panel-background) var(--mihrab-glass-tint), transparent);
+			--mihrab-glass-activitybar: color-mix(in srgb, var(--vscode-modernActivityBar-background, var(--vscode-activityBar-background)) var(--mihrab-glass-tint), transparent);
+			--mihrab-glass-header: color-mix(in srgb, var(--vscode-sideBarSectionHeader-background, var(--vscode-sideBar-background)) 40%, transparent);
+			--mihrab-glass-sticky: color-mix(in srgb, var(--vscode-sideBar-background) 82%, transparent);
+			--mihrab-glass-sheen: linear-gradient(160deg, color-mix(in srgb, white 9%, transparent) 0%, transparent 38%, transparent 72%, color-mix(in srgb, white 4%, transparent) 100%);
+			--mihrab-glass-edge: color-mix(in srgb, white 14%, transparent);
+		}
+
+		/* ── ٢) القشرةُ الحيّة: توهّجاتٌ من ألوان السمة + زخرفةٌ نجميّة خافتة، فوق لون القشرة
+		   الذي يرسمه المنبع (‏`floatingPanels.css`) بلا مساس.
+
+		   **التوهّجاتُ متناظرةٌ عمدًا** — فيروزيٌّ في الركنين العلويّين وذهبيٌّ في السفليّين.
+		   المحرّرُ مُصمَتٌ فيحجب ما خلفه، والشريطُ الجانبيّ يمينٌ في RTL ويسارٌ لمن قلب الاتّجاه؛
+		   وتوهّجٌ في ركنٍ واحدٍ كان سيختفي خلف المحرّر عند نصف المستخدمين. (قِيس: الذهبيُّ في
+		   الركن السفليّ الأيسر وحدَه لم يظهر قطّ في نافذةٍ ذات شريطٍ أيمن.) ── */
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) > .monaco-grid-view {
+			background-image:
+				radial-gradient(34% 55% at 100% 0%, color-mix(in srgb, var(--vscode-focusBorder) var(--mihrab-glow-teal), transparent) 0%, transparent 75%),
+				radial-gradient(34% 55% at 0% 0%, color-mix(in srgb, var(--vscode-focusBorder) var(--mihrab-glow-teal), transparent) 0%, transparent 75%),
+				radial-gradient(30% 50% at 100% 100%, color-mix(in srgb, var(--vscode-editorCursor-foreground) var(--mihrab-glow-gold), transparent) 0%, transparent 75%),
+				radial-gradient(30% 50% at 0% 100%, color-mix(in srgb, var(--vscode-editorCursor-foreground) var(--mihrab-glow-gold), transparent) 0%, transparent 75%),
+				url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc0OCcgaGVpZ2h0PSc0OCcgdmlld0JveD0nMCAwIDQ4IDQ4Jz48ZyBmaWxsPSdub25lJyBzdHJva2U9JyMzMUE3OTYnIHN0cm9rZS1vcGFjaXR5PScwLjA3JyBzdHJva2Utd2lkdGg9JzEnPjxwYXRoIGQ9J00yNCA0IEwyOSAxOSBMNDQgMjQgTDI5IDI5IEwyNCA0NCBMMTkgMjkgTDQgMjQgTDE5IDE5IFonLz48cmVjdCB4PScxMScgeT0nMTEnIHdpZHRoPScyNicgaGVpZ2h0PScyNicgdHJhbnNmb3JtPSdyb3RhdGUoNDUgMjQgMjQpJy8+PC9nPjwvc3ZnPg==");
+			background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 48px 48px;
+		}
+
+		/* شريطُ العنوان يكشف القشرةَ تحته بدل أن يغطّيها بلونها نفسِه: فيمتدّ التوهّجُ إلى
+		   حافّة النافذة. لونُه المُضمَّن (‏`titlebarPart.ts`) هو لونُ القشرة أصلًا، فلا يتغيّر
+		   شيءٌ حين يغيب الزجاج. */
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .part.titlebar {
+			background-color: transparent !important;
+		}
+
+		/* ── ٣) البطاقاتُ الزجاجيّة. اللونُ المُضمَّن على كلّ لوحةٍ لونٌ حرفيّ (‏`*Part.updateStyles`)
+		   فيُرفَع بـ`!important`، ويُصفَّر متغيّرُ السمة داخلها كي لا تعيد العناصرُ الداخليّةُ
+		   (العناوين، والأجزاء، والقوائم) رسمَ اللون المُصمَت فوق الزجاج.
+
+		   والمادّةُ في طبقةٍ زخرفيّةٍ (‏`::before`) لا على اللوحة نفسِها، كما يفعل المنبع:
+		   ‏`backdrop-filter` على الحاوية يجعلها كتلةَ احتواءٍ لكلّ عنصرٍ ثابت الموضع داخلها،
+		   فتُقَصّ قائمةُ الإكمال في صندوق الالتزام (‏`fixedOverflowWidgets`) عند حدّ اللوحة.
+		   و`position: relative` قِيس على المشحون قبل إضافته: لا عنصرَ مطلقَ الموضع داخل هذه
+		   اللوحات يرتكز على سلفٍ خارجها، فلا يتحرّك شيء. ── */
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .part:is(.sidebar, .auxiliarybar, .panel, .activitybar) {
+			position: relative;
+			isolation: isolate;
+			background-color: transparent !important;
+			--vscode-sideBar-background: transparent;
+			--vscode-panel-background: transparent;
+			--vscode-activityBar-background: transparent;
+			--vscode-modernActivityBar-background: transparent;
+			--vscode-sideBarTitle-background: transparent;
+			--vscode-sideBarSectionHeader-background: var(--mihrab-glass-header);
+			--vscode-sideBarStickyScroll-background: var(--mihrab-glass-sticky);
+			--vscode-panelStickyScroll-background: var(--mihrab-glass-sticky);
+		}
+
+		/* الرأسُ اللاصق (‏sticky scroll) يبقى أكثفَ من البطاقة كي لا يُقرأ ما يمرّ تحته، ويموِّه
+		   ما يمرّ تحته بدل أن يحجبه بشريطٍ مُصمَت: زجاجٌ فوق زجاج. ولا عنصرَ ثابتَ الموضع داخله
+		   فلا يضرّه أن يصير كتلةَ احتواء. */
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .part:is(.sidebar, .auxiliarybar, .panel) .monaco-tree-sticky-container {
+			backdrop-filter: blur(12px);
+		}
+
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .part:is(.sidebar, .auxiliarybar, .panel, .activitybar)::before {
+			content: '';
+			position: absolute;
+			inset: 0;
+			z-index: -1;
+			border-radius: inherit;
+			pointer-events: none;
+			background: var(--mihrab-glass-sheen), var(--mihrab-glass-sidebar);
+			box-shadow: inset 0 1px 0 var(--mihrab-glass-edge);
+			backdrop-filter: blur(var(--mihrab-glass-blur)) saturate(165%);
+		}
+
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .part.panel::before {
+			background: var(--mihrab-glass-sheen), var(--mihrab-glass-panel);
+		}
+
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .part.activitybar::before {
+			background: var(--mihrab-glass-sheen), var(--mihrab-glass-activitybar);
+		}
+	}
+}

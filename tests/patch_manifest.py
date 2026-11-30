@@ -168,6 +168,15 @@ CSS_PATCH = "patches/mihrab-rtl.css"
 # تُستورَد بعدها في workbench.ts، وتخضع لحارسٍ خاصٍّ يمنع تسلّلَ أيّ خاصّيّةٍ اتّجاهيّة إليها.
 IDENTITY_CSS = "patches/mihrab-identity.css"
 
+# ورقةُ الزجاج السائل — الثالثة، تُستورَد بعد الهويّة. لا تملك أصنافًا ولا تحمل اتّجاهًا:
+# كلُّ محدّدٍ فيها معلَّقٌ على بوّابة الزجاج المنبعيّة (‏`modern-ui-frosted-glass`) وعلى صنفِ
+# سمةٍ من سمات محراب يشتقّه VS Code من مُعرِّف الإضافة ومسار السمة. يحرسها `_glass_css_lint`
+# (الحدود) و`_glass_contrast` (التباين فوق الزجاج) و`_identity_css_wired` (الوصول للحزمة).
+GLASS_CSS = "patches/mihrab-glass.css"
+GLASS_GATE_CLASS = "modern-ui-frosted-glass"
+# السمتان اللتان يعمل عليهما الزجاج (ملفّ السمة كما في package.json). عاليتا التباين خارجه عمدًا.
+GLASS_THEME_FILES = ("mihrab-dark-color-theme.json", "mihrab-light-color-theme.json")
+
 # أصنافُ الهويّة المحقونة — **مصدرُ حقيقةٍ واحد** لثلاثة قرّاء: حارسا L0 (‏`_css_lint`
 # و`_identity_css_lint`) ومِجَسّاتُ L2 في `check_injected.py`. تحقنها `patch_welcome_rtl.py`
 # في ترويسة صفحة الترحيب. وكانت مسرودةً في موضعين، ونسختان لحقيقةٍ واحدة تتباعدان صامتتين:

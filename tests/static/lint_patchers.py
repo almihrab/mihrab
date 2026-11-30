@@ -1282,6 +1282,181 @@ def _identity_css_wired():
             f"مِجَسُّ «{cls}» سقط من توكيدات L2 — لا دليلَ على وصول ورقة الهويّة [VA-05]")
 
 
+def _glass_theme_classes():
+    """أصنافُ سمتَي الزجاج كما يضعها VS Code على القشرة — **مشتقّةٌ لا منسوخة**.
+
+    المنبعُ يبنيها في `colorThemeData.ts: toCSSSelector`: مُعرِّفُ الإضافة (`publisher.name`)
+    ثمّ مسارُ ملفّ السمة بلا `./`، وكلُّ محرفٍ خارج `[_a-zA-Z0-9-]` يصير `-`. فاسمُ ملفٍّ
+    يتغيّر، أو ناشرٌ يتغيّر، يغيّر الصنفَ — والمحدِّدُ القديم يبقى صالحًا نحويًّا ولا يطابق شيئًا.
+    """
+    ext = os.path.join(ROOT, "extensions", "mihrab-themes")
+    pkg = json.load(open(os.path.join(ext, "package.json"), encoding="utf-8"))
+    ext_id = pkg["publisher"] + "." + pkg["name"]
+    out = {}
+    for t in pkg["contributes"]["themes"]:
+        path = t["path"][2:] if t["path"].startswith("./") else t["path"]
+        if os.path.basename(path) in M.GLASS_THEME_FILES:
+            out[os.path.basename(path)] = re.sub(r"[^_a-zA-Z0-9-]", "-", ext_id + "-" + path)
+    missing = set(M.GLASS_THEME_FILES) - set(out)
+    assert not missing, f"سمةُ زجاجٍ معلَنةٌ في المانيفست وغائبةٌ عن package.json: {sorted(missing)}"
+    return out
+
+
+def _css_rules_any_depth(body):
+    """(محدّد، متن) لكلّ قاعدةٍ عاديّةٍ في أيّ عمق — قواعدُ الزجاج داخل `@supports`/`@media`."""
+    rules, stack, buf = [], [], []
+    for ch in body:
+        if ch == "{":
+            stack.append(("".join(buf).strip(), len(rules)))
+            buf = []
+        elif ch == "}":
+            sel, _ = stack.pop()
+            if sel and not sel.startswith("@"):
+                rules.append((sel, "".join(buf)))
+            buf = []
+        else:
+            buf.append(ch)
+    return rules
+
+
+def _split_selector_list(sel):
+    """فاصلةٌ في المستوى الأعلى وحده: `:is(a, b)` جزءٌ واحدٌ لا جزءان."""
+    parts, depth, cur = [], 0, []
+    for ch in sel:
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        if ch == "," and depth == 0:
+            parts.append("".join(cur).strip())
+            cur = []
+        else:
+            cur.append(ch)
+    parts.append("".join(cur).strip())
+    return [p for p in parts if p]
+
+
+@check("mihrab-glass.css: كلُّ قاعدةٍ خلف بوّابة الزجاج المنبعيّة وسمتَي محراب، وبلا اتّجاه")
+def _glass_css_lint():
+    """يحرس ما يجعل الزجاجَ آمنًا: أنّه **لا يظهر إلّا حيث قرّر المنبعُ أنّ الزجاجَ ممكن**.
+
+    ‏(١) كلُّ محدّدٍ يحمل صنفَ البوّابة `modern-ui-frosted-glass`. هذا الصنفُ لا يوضع إلّا
+        بتركيبٍ رسوميٍّ مؤكَّد، وبلا تباينٍ عالٍ ولا ألوانٍ مفروضةٍ ولا تقليلِ شفافيّة.
+        قاعدةٌ تفلت منه ترسم زجاجًا لمن طلب ألّا يراه — أو لمن لا يقدر معالجُه عليه.
+    ‏(٢) وكلُّ محدّدٍ يحمل صنفَ سمةِ زجاجٍ مشتقًّا من package.json، ولا صنفَ سمةٍ غيرُه في
+        الورقة — فلا تنجرف الأصنافُ عن أسماء الملفّات، ولا تدخل سمةُ تباينٍ عالٍ.
+    ‏(٣) لا خاصّيّةَ اتّجاهيّة: القائمةُ نفسُها التي تحرس ورقةَ الهويّة، و`inset` مقبولٌ
+        بقيمة `0` وحدها (متماثلٌ حول المحورين).
+    ‏(٤) القيمُ التي يقرؤها حارسُ التباين معرَّفةٌ هنا فعلًا — وإلّا قاس ذلك الحارسُ شيئًا آخر.
+    """
+    text = _read(os.path.join(ROOT, M.GLASS_CSS))
+    assert text.count("{") == text.count("}"), "أقواس CSS غير متوازنة في ورقة الزجاج"
+    body = _strip_css_comments(text)
+    rules = _css_rules_any_depth(body)
+    assert len(rules) >= 5, f"{len(rules)} قاعدةً فقط حُلِّلت من {M.GLASS_CSS} — المِسطرةُ لا ترى الورقة"
+    classes = _glass_theme_classes()
+    for sel, _decls in rules:
+        for part in _split_selector_list(sel):
+            assert "." + M.GLASS_GATE_CLASS in part, (
+                f"محدّدٌ في {M.GLASS_CSS} خارج بوّابة الزجاج: «{part[:70]}» — يرسم زجاجًا مع "
+                "التباين العالي أو تقليل الشفافيّة أو بلا معالجٍ رسوميّ")
+            assert all("." + c in part for c in classes.values()), (
+                f"محدّدٌ في {M.GLASS_CSS} لا يحمل صنفَي سمتَي محراب: «{part[:70]}»")
+    found = set(re.findall(r"mihrab-mihrab-themes-[A-Za-z0-9_-]+", body))
+    stray = found - set(classes.values())
+    assert not stray, (
+        f"صنفُ سمةٍ في {M.GLASS_CSS} لا تشتقّه package.json: {sorted(stray)} — "
+        "إمّا انجرف عن اسم ملفّ السمة (فلا يطابق شيئًا) وإمّا سمةٌ خارج الزجاج")
+    BANNED = ("direction:", "text-align:", "float:", "clear:", "unicode-bidi:",
+              "writing-mode:", "text-indent:", "flex-direction:", "order:", "transform:",
+              "margin-left:", "margin-right:", "padding-left:", "padding-right:",
+              "border-left:", "border-right:", "left:", "right:", "inset-inline",
+              "margin-inline", "padding-inline")
+    for sel, decls in rules:
+        flat = "".join(decls.split()).lower()
+        for prop in BANNED:
+            assert not re.search(r"(?<![\w-])" + re.escape(prop), flat), (
+                f"خاصّيّةٌ اتّجاهيّةٌ «{prop.rstrip(':')}» في {M.GLASS_CSS} («{sel[:50]}») — "
+                f"الزجاجُ متماثلٌ حول المحور؛ ما يخصّ الاتّجاه مكانُه {M.CSS_PATCH}")
+        for m in re.finditer(r"(?<![\w-])inset:([^;]+)", flat):
+            assert m.group(1).strip() == "0", (
+                f"‏inset غيرُ متماثلٍ في {M.GLASS_CSS}: «{m.group(1)}» — المقبولُ 0 وحدها")
+    for var in ("--mihrab-glass-tint", "--mihrab-glow-teal", "--mihrab-glow-gold"):
+        assert re.search(re.escape(var) + r"\s*:\s*\d+(\.\d+)?%", body), (
+            f"المتغيّر {var} غيرُ معرَّفٍ بنسبةٍ مئويّة في {M.GLASS_CSS} — حارسُ التباين يقرؤه")
+
+
+def _glass_values():
+    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    def pct(var):
+        return float(re.search(re.escape(var) + r"\s*:\s*(\d+(?:\.\d+)?)%", body).group(1)) / 100
+    return pct("--mihrab-glass-tint"), pct("--mihrab-glow-teal"), pct("--mihrab-glow-gold")
+
+
+def _mix_hex(a, b, t):
+    """`color-mix(in srgb, a t, b)` على قناة sRGB نفسِها كما يفعل المتصفّح."""
+    ca, cb = _parse_hex(a), _parse_hex(b)
+    return "#" + "".join(f"{round(x * t + y * (1 - t)):02X}" for x, y in zip(ca, cb))
+
+
+@check("mihrab-glass.css: تباين AA للنصّ فوق الزجاج عند ذروة التوهّج — لا فوق القشرة الهادئة")
+def _glass_contrast():
+    """يحسب ما يراه القارئ فعلًا: نصَّ اللوحة فوق زجاجها، والزجاجُ فوق أفتح نقطةٍ في القشرة.
+
+    والنموذجُ **متشائمٌ عمدًا**: التوهّجُ بكامل شدّته (لا تمويهَ يخفّفه)، ثمّ لونُ اللوحة
+    بنسبة `--mihrab-glass-tint` فوقه. فالتمويهُ الحقيقيّ لا يجعل الخلفيّةَ أسوأَ من هذا. وكانت
+    هذه الحسبةُ هي التي أمسكت عنوانَ الشريط في السمة الفاتحة (‏#6E6553: 3.86:1 فوق الزجاج
+    وهو 4.71:1 على السطح المُصمَت) — أي أنّ فحصَ السمة وحدَها كان سيمرّره.
+    """
+    tint, teal_a, gold_a = _glass_values()
+    ext = os.path.join(ROOT, "extensions", "mihrab-themes", "themes")
+    FG = ("foreground", "sideBar.foreground", "sideBarTitle.foreground",
+          "panelTitle.activeForeground", "activityBar.foreground")
+    for fn in M.GLASS_THEME_FILES:
+        td = json.load(open(os.path.join(ext, fn), encoding="utf-8"))
+        c = colors_of(td)
+        label = td.get("name", fn)
+        shell = c.get("modernUI.shellBackground") or c["titleBar.activeBackground"]
+        peaks = (("الفيروزيّ", _mix_hex(c["focusBorder"], shell, teal_a)),
+                 ("الذهبيّ", _mix_hex(c["editorCursor.foreground"], shell, gold_a)))
+        for surface_key in ("sideBar.background", "panel.background"):
+            for glow, backdrop in peaks:
+                glass = _mix_hex(c[surface_key], backdrop, tint)
+                for k in FG:
+                    if k not in c:
+                        continue
+                    r = _contrast(c[k], glass)
+                    assert r >= AA_MIN, (
+                        f"[{label}] {k} = {c[k]} فوق زجاج {surface_key} عند ذروة التوهّج {glow} "
+                        f"({glass}) تباينه {r:.2f}:1 < {AA_MIN}:1 — أغمِق/فتِّح اللون في "
+                        f"gen_themes.py أو ارفع --mihrab-glass-tint في {M.GLASS_CSS}")
+
+
+@check("ورقة الزجاج: محقونةٌ في مسار البناء كلِّه وبعد ورقة الهويّة — لا ملفًّا يتيمًا")
+def _glass_css_wired():
+    """المواضعُ نفسُها التي يحرسها `_identity_css_wired`، والترتيبُ جزءٌ من العقد: الزجاجُ
+    **أخيرًا** لأنّه يُصفِّر متغيّراتِ ألوان اللوحات، فقاعدةٌ بعده قد تعيد اللونَ المُصمَت."""
+    base = os.path.basename(M.GLASS_CSS)
+    stem = base[:-len(".css")]
+    for rel, needle, what in (
+            ("build/build.sh", stem, "تهيئةُ الورقة في مجلّد المنبع"),
+            ("build/patch_bundle_extensions.py", stem, "نسخُها إلى media/ في كتلة الحقن"),
+            ("build/patch_workbench_rtl.py", "media/" + base, "استيرادُها في workbench.ts")):
+        assert needle in _read(os.path.join(ROOT, rel)), (
+            f"{what}: لا ذكرَ لـ«{needle}» في {rel} — ورقةُ الزجاج يتيمة")
+    assert "GLASS_CSS" in _read(os.path.join(ROOT, "build/dev_sync.py")), (
+        "dev_sync.py لا يزامن ورقةَ الزجاج — بيئةُ التطوير تُرى بلا زجاج")
+    wb = _read(os.path.join(ROOT, "build/patch_workbench_rtl.py"))
+    i_id = wb.find("media/" + os.path.basename(M.IDENTITY_CSS))
+    i_gl = wb.find("media/" + base)
+    assert 0 <= i_id < i_gl, "ورقةُ الزجاج تُستورَد قبل ورقة الهويّة في patch_workbench_rtl.py"
+    assert "GLASS_IMPORT not in text" in wb, (
+        "patch_workbench_rtl.py لا يُكمِل شجرةً مُرقَّعةً قبل ورقة الزجاج — تخرج النافذةُ بلا زجاجٍ "
+        "ولا رسالةَ خطأ")
+    assert "--mihrab-glass-tint" in _read(os.path.join(ROOT, "tests/bundle/check_injected.py")), (
+        "مِجَسُّ ورقة الزجاج سقط من توكيدات L2 — لا دليلَ على وصولها إلى الحزمة")
+
+
 @check("إبراز يونيكود [AR-04]: إطفاء nonBasicASCII للنصوص العربيّة — مقصورًا على اللغة لا عالميًّا")
 def _unicode_highlight_scoped():
     """‏`editor.unicodeHighlight.nonBasicASCII` افتراضُه `inUntrustedWorkspace`: في مساحةِ عملٍ

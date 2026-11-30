@@ -32,7 +32,7 @@
     "sideBar.background": "#EFE8D8",
     "sideBar.foreground": "#4A5A50",
     "sideBarSectionHeader.background": "#E7E0CE",
-    "sideBarTitle.foreground": "#6E6553",
+    "sideBarTitle.foreground": "#5A5243",
     "statusBar.background": "#0F7C6E",
     "statusBar.foreground": "#EAF6F2",
     "statusBar.noFolderBackground": "#0E6A5F",
@@ -70,7 +70,19 @@
     "editorSuggestWidget.background": "#F1EBDD",
     "editorSuggestWidget.selectedBackground": "#D9E5DC",
     "editorHoverWidget.background": "#F1EBDD",
-    "peekViewEditor.background": "#EFE8D8"
+    "peekViewEditor.background": "#EFE8D8",
+    "modernUI.shellBackground": "#E4DCC8",
+    "modernUI.inactiveShellBackground": "#E9E2D0",
+    "surface.border": "#D4C9B0",
+    "list.inactiveSelectionBackground": "#DDE7DE",
+    "modernTab.activeBackground": "#0F7C6E24",
+    "modernTab.activeForeground": "#243B36",
+    "modernTab.hoverBackground": "#0F2A2C0F",
+    "modernActivityBarItem.activeBackground": "#0F7C6E26",
+    "modernActivityBarItem.activeForeground": "#243B36",
+    "modernEditorTab.activeBackground": "#F5F0E4",
+    "modernEditorTab.activeForeground": "#2C3B40",
+    "modernSash.gripForeground": "#0F7C6E80"
   },
   "tokenColors": [
     {
