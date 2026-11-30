@@ -93,6 +93,7 @@ LEAKS = [
     # ‏`!!ORG_NAME!!` بافتراضه: مفتاحُ السجلّ لا وجهةٌ، فلا تمسكه إبرةُ المستودع.
     ("Mihrab.admx", b'key="Software\\Policies\\VSCodium\\Mihrab"', "VSCodium"),
     ("Mihrab.adml", b"see https://code.visualstudio.com/docs/setup/enterprise", "code.visualstudio.com"),
+    ("en-us/Mihrab.adml", b"More information: https://aka.ms/vscode/enterprise/extensions/allowed", "aka.ms"),
     ("Mihrab.admx", b'github.com/almihrab/mihrab key="Software\\Policies\\Mihrab\\Mihrab"', None),
 ]
 got = lp._policy_leaks([(r, b, True) for r, b, _n in LEAKS])

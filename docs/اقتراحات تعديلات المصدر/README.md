@@ -54,6 +54,7 @@
 | [م-٣١](#م-٣١-وجهتا-الـcli-مخبوزتان-فلا-يبلغهما-إعداد) | ‏`build_cli.sh` يكتب وجهتَي التنزيل والتحديث `${VAR:-افتراضيّ}`، ولا يُصدِّر وجهةَ تحديثٍ فارغة، ويشتقّ اسمَ الأثر من `product.json` | `cli_endpoints` | `build_cli.sh` | مِنبعيّ (vscodium) — **كلُّ مشتقٍّ ينزّل خادمَ المنبع** |
 | [م-٣٢](#م-٣٢-اقتطاعُ-file-بـreplace-يكسر-بناء-الويب-على-ويندوز) | ‏`esbuild.browser.mts` يحلّ عنوانَ الوحدة بـ`fileURLToPath` لا بـ`replace('file://','')` | **سُدِّدت في المنبع**: VS Code 1.143 اعتمد الإصلاحَ حرفيًّا، فزال المرقِّع | `extensions/html-language-features/esbuild.browser.mts` | مِنبعيّ (microsoft/vscode) — **يسقط بناءُ الويب على ويندوز** |
 | [م-٣٤](#م-٣٤-سكربت-تحييد-القياس-يبتلع-فشل-rg-في-البناء-المتقاطع) | ‏`undo_telemetry.sh` يتحقّق أنّ `rg` يعمل قبل استعماله ويسقط إلى `grep -rl` (أو يضبط `pipefail`) | `undo_telemetry` | `undo_telemetry.sh` | مِنبعيّ (vscodium) — **البناءُ المتقاطع يشحن عناوينَ قياسِ مايكروسوفت** |
+| [م-٣٥](#م-٣٥-رابطُ-التوثيق-في-وصف-السياسة-مضروبٌ-في-سلسلةٍ-مترجَمة) | رابطُ التوثيق في وصف سياسة `AllowedExtensions` يُشتقّ من `product.json` لا يُكتَب في السلسلة المترجَمة | `policy_links` | `extensionManagement.ts` · `build/lib/policies/policyData.jsonc` | مِنبعيّ (vscode) — **يصيب كلَّ توزيعةٍ تشحن ملفّاتِ سياسة** |
 
 ---
 
@@ -1839,6 +1840,30 @@ L1 («لم يتغيّر أيّ ملفّ») وأُزيل.
 
 **وما يُسقطه عندنا.** ذلك المُرقِّعَ وحدَه؛ ويبقى [UNDO-01] حارسًا على المخرَج.
 
+## م-٣٥) رابطُ التوثيق في وصف السياسة مضروبٌ في سلسلةٍ مترجَمة
+
+**العطب.** وصفُ سياسة `AllowedExtensions` (‏`localize('extensions.allowed.policy', …)` في
+`extensionManagement.ts`) ينتهي بـ`More information: https://aka.ms/vscode/enterprise/extensions/allowed`.
+ومنه يُولَّد `build/lib/policies/policyData.jsonc` المودَع، ومنه ملفُّ ADML على ويندوز وبيانُ
+السياسة على ماك. فكلُّ مشتقٍّ يشحن ملفّاتِ السياسة يحيل مديرَ التقنية إلى توثيق Visual Studio
+Code على نطاق مايكروسوفت، ولا مفتاحَ في الهويّة يبلغه: الرابطُ جزءٌ من نصٍّ يُترجَم.
+
+**المقترح.** أن يكون الرابطُ قيمةً من `product.json` (مثلَ مفتاحٍ لتوثيق المؤسّسات) يُلحِقها
+المولِّد بالوصف حين تُضبط، لا نصًّا في السلسلة. فيبقى النصُّ المترجَم وصفًا للسياسة وحدها.
+
+**وما نفعله ريثما يُرفَع.** `build/patch_policy_links.py` يحذف الجملةَ من `policyData.jsonc`
+قبل خطوة التوليد، و`[BR-05]` يمسح ملفّاتِ السياسة المشحونة بحثًا عن `aka.ms`.
+
+**وما يُسقطه عندنا.** ذلك المُرقِّعَ وحدَه؛ ويبقى `[BR-05]` حارسًا على المخرَج.
+
+**وموضعٌ ثانٍ للرابط نفسِه خارجَ ملفّات السياسة**: وصفُ الإعداد `extensions.allowed`
+(‏`markdownDescription`، ‏`extensionManagement.ts:748`) يحيل إليه في محرّر الإعدادات، ومثلُه
+ترجمتُه العربيّة في `language-pack-ar`. لا يُحذَف هنا عمدًا: يُستبدَل برابط صفحة «محراب في
+المؤسّسات» حين تُنشر، في الطلب الذي يُنشئها — ومعه يصير المرقِّعُ يستبدل لا يحذف.
+وترجمةُ وصف السياسة نفسِه (‏`extensions.allowed.policy`) في `language-pack-ar` تحمل الرابطَ كذلك،
+ولا تبلغ ملفَّ سياسة: المولِّد لا يجلب ترجمةً بلا `resourceUrlTemplate`، ولا يقرؤها وقتَ التشغيل
+إلّا تصديرُ المطوّرين (‏`policyExport.contribution.ts`). وتُستبدَل في الطلب نفسِه.
+
 ## دُيونٌ نائمةٌ في رُقَع المنبع المورَّدة
 
 ‏`.upstream/` **في `.gitignore`**: رُقَعُ VSCodium تُجلَب ولا تُتعقَّب، فلا يجوز أن
@@ -1932,7 +1957,9 @@ ADMX مساحةَ الأسماء `VSCodium.Policies.Mihrab` ومفتاحَ ال�
 `Software\Policies\Mihrab\Mihrab`، فسياسةٌ ضُبطت تحت مفتاح VSCodium لا تُقرأ بعده. أمّا ماك فيقرأ
 بمعرِّف الحزمة لا بالاسم (`PayloadOrganization` نصُّ عرض)، ولينكس يقرأ `/etc/vscode/policy.json`.
 
-**وتسرّبٌ مفتوحٌ لا يقيسه الشاهد**: وصفُ `AllowedExtensions` في `policyData.jsonc` ينتهي بـ
-`More information: https://aka.ms/vscode/enterprise/extensions/allowed` — رابطٌ مختصرٌ إلى توثيق
-مايكروسوفت، يُشحَن في ملفّ ADML وفي plist ماك. ويُفرَد له طلب، ثمّ يُضاف `aka.ms` إلى ما يمسحه
-`[BR-05]`.
+**ورابطُ توثيق مايكروسوفت**: وصفُ `AllowedExtensions` في `policyData.jsonc` ينتهي بـ
+`More information: https://aka.ms/vscode/enterprise/extensions/allowed`، فيُشحَن في ملفّ ADML وفي
+plist ماك. و`policyData.jsonc` ملفٌّ مولَّدٌ مودَعٌ في المنبع، يُقرأ في خطوة التغليف. فصار
+`build/patch_policy_links.py` يحذف تلك الجملةَ وحدها قبل التوليد (لا رابطَ بديلًا: لا صفحةَ عندنا
+عن سياسات المؤسّسات)، و`aka.ms` في ما يمسحه `[BR-05]`.
+والمقترحُ المنبعيّ م-٣٥.

@@ -493,6 +493,8 @@ fi
 [[ -f "$ROOT/build/patch_welcome_web_entries.py" ]] && cp -f "$ROOT/build/patch_welcome_web_entries.py" "$UP/.mihrab-patch-welcome-web-entries.py"
 [[ -f "$ROOT/build/patch_html_lang.py" ]] && cp -f "$ROOT/build/patch_html_lang.py" "$UP/.mihrab-patch-html-lang.py"
 [[ -f "$ROOT/build/patch_dialog_style.py" ]] && cp -f "$ROOT/build/patch_dialog_style.py" "$UP/.mihrab-patch-dialog-style.py"
+# وصفُ سياسة AllowedExtensions يحيل إلى توثيق مايكروسوفت (aka.ms) في ملفّ ADML وبيان ماك [BR-05].
+[[ -f "$ROOT/build/patch_policy_links.py" ]] && cp -f "$ROOT/build/patch_policy_links.py" "$UP/.mihrab-patch-policy-links.py"
 # مجلّد إعدادات المشروع `.محراب` (بتوافقٍ خلفيّ مع `.vscode`). ينسخ معه وحدتَي TS
 # جديدتَين — فالرقعةُ تُضيف ملفّات لا تعدّل قائمًا وحسب.
 [[ -f "$ROOT/build/patch_config_folder.py" ]] && cp -f "$ROOT/build/patch_config_folder.py" "$UP/.mihrab-patch-config-folder.py"

@@ -132,8 +132,9 @@ def _policy_files(tree):
 # هويّةُ المنبع التي لا تُكتَب في ملفّ سياسةٍ مشحون. والأولى **اسمُه كلُّه** لا وجهتُه وحدها:
 # كانت `VSCodium/vscodium` (رقعةٌ كتبتها في `pfm_app_url`)، فمرّ تحتها `!!ORG_NAME!!` بـ`VSCodium`
 # في مفتاح السجلّ `Software\Policies\VSCodium\Mihrab` و`PayloadOrganization` — والاسمُ يشمل
-# الوجهة. تُقاس في test_upstream_flag.py إبرةً إبرة.
-_POLICY_UPSTREAM = (b"VSCodium", b"code.visualstudio.com")
+# الوجهة. و`aka.ms` مختصرُ روابطِ مايكروسوفت: وصفُ `AllowedExtensions` كان يحيل إليه
+# (‏`patch_policy_links.py`). تُقاس في test_upstream_flag.py إبرةً إبرة.
+_POLICY_UPSTREAM = (b"VSCodium", b"code.visualstudio.com", b"aka.ms")
 
 
 def _policy_leaks(found):
@@ -4007,11 +4008,9 @@ def _no_upstream_repo_in_generated_patches():
         # **وملفّاتُ السياسة المؤسّسيّة تُشحَن** — قِيس: ‏`policies/*.admx|adml` على ويندوز،
         # و`dev.mihrab.ide.plist` في تطبيق ماك (والبناءُ يولّدها للمنصّات الثلاث: انظر
         # ‏`_policy_files`). فالشاهدُ يقيس الضررَ نفسَه فيها: لا اسمَ للمنبع (`VSCodium`) ولا
-        # ‏`code.visualstudio.com` في ما يقرؤه مديرُ تقنيةٍ يضبط محرابًا — ومنه مفتاحُ السجلّ الذي
-        # يبنيه `!!ORG_NAME!!` (مضبوطًا أعلاه).
-        # ⚠️ ‏**تسرّبٌ معروفٌ خارجَ هذا الشاهد**، له طلبٌ مفرَد ثمّ يُضاف هنا شاهدُه: وصفُ
-        # ‏`AllowedExtensions` في `policyData.jsonc` يحيل إلى
-        # ‏`https://aka.ms/vscode/enterprise/extensions/allowed` — رابطٌ مختصرٌ إلى توثيق مايكروسوفت.
+        # ‏`code.visualstudio.com` ولا `aka.ms` في ما يقرؤه مديرُ تقنيةٍ يضبط محرابًا — ومنه مفتاحُ
+        # السجلّ الذي يبنيه `!!ORG_NAME!!` (مضبوطًا أعلاه)، ووصفُ `AllowedExtensions` الذي كان يحيل
+        # إلى توثيق مايكروسوفت (‏`patch_policy_links.py`).
         # **وعلى كلّ شجرةٍ مبنيّة** لا على `VSCode-win32-x64` حرفيًّا: كانت لينكس وماك
         # وويندوز arm64 لا تُقاس. والمسحُ على الشجرة كلِّها، فبنيةُ ماك ليست بنيةَ غيرها.
         problems, measured = _policy_tree_problems(os.path.join(ROOT, ".upstream"))
@@ -4441,6 +4440,231 @@ def _tunnel_server_chain_is_one_url():
         "توزيعٍ ثانيةٌ غيرُ موصوفةٍ في سياسة التوقيع [BR-05]")
 
 
+# ── عمقُ الكتل في سكربت bash [SRC-01] ──
+# سطرُ نسخٍ داخلَ `if false; then … fi` أو داخلَ دالّةٍ لا تُنادى نصُّه سليمٌ وأثرُه غائب، وكلُّ
+# فحصٍ يقرأ سطرًا سطرًا يراه أخضر. فيُحسَب لكلّ سطرٍ عمقُه في الكتل: `if`/`for`/`while`/`until`/
+# `case`/`select`/`{` و`(` القوقعة الفرعيّة في موضع الأمر تفتح، و`fi`/`done`/`esac`/`}`/`)`
+# تُغلق، ولكلّ سطرٍ «صاحبُه»: الكتلةُ الأعمق المفتوحة عنده. وما بين علامات الاقتباس (ومنه
+# `$'…'` و`$(…)` و`${…}` متداخلةً) والتعليقاتُ يُطمَس على الملفّ كلِّه — الاقتباسُ يعبر الأسطر:
+# `"$(…\` ثمّ `…)" || {` — وأجسامُ الـheredoc تُتخطّى، والمصفوفاتُ و`[[ ( ) ]]` سياقٌ بلا أوامر.
+# والمحلِّلُ تقريبٌ لا bash: **شاهدُه أن ينتهي الملفُّ على عمقِ صفرٍ لا يهبط تحته** — وإلّا
+# فهو أعمى ويقول ذلك. قِيس: ‏build.sh والقالبُ المحقون وأربعةٌ وخمسون سكربتًا (لنا ولـVSCodium)
+# تنتهي كلُّها على صفر، وtest_sh_blocks.py يقيسه على كلّ صيغةٍ أخطأ فيها.
+# **حدّان معلَنان**، ولا يمرّ أيٌّ منهما صامتًا (يختلّ التوازنُ فيحمرّ الحارسُ «أعمى»): ‏`case`
+# داخل `$( … )`، على سطرٍ واحدٍ أو أكثر (`$(case $x in a) …;; esac)`)، يُغلق `$(` عند أوّل `)` من
+# أنماطه، والنمطُ المقوَّس `(a)` يسلم؛ والتنفيذُ بعلامة `` ` `` لا يُقرأ سياقًا: ‏`)` فيه يُعدّ كودًا.
+_SH_OPENERS = {"if", "for", "while", "until", "case", "select", "{"}
+_SH_CLOSERS = {"fi", "done", "esac", "}"}
+# كلماتٌ يليها موضعُ أمر — **إن وقعت هي في موضع أمر**: ‏`echo then fi` وسيطان لا كلمتان محجوزتان.
+# و`if`/`while`/`until` منها: ما بعدها قائمةُ أوامر (‏`if { …; }; then`). أمّا `(` والفواصلُ
+# (`;` و`&&` و`||` و`|` و`&`) فتُعيد موضعَ الأمر في المعالجة نفسِها قبل أن تُسأل هذه المجموعة، فلا
+# تُكتَب فيها — وكلُّ كلمةٍ هنا لها حالةٌ في test_sh_blocks.py تحمرّ إن حُذفت.
+_SH_LEADERS = {"{", "if", "while", "until", "then", "do", "else", "elif", "!", "time"}
+_SH_HEREDOC_AT = re.compile(r'<<(-?)[ \t]*(?:([\'"])([A-Za-z_][A-Za-z0-9_]*)\2|\\?([A-Za-z_][A-Za-z0-9_]*))')
+_SH_HEREDOC_BODY = "\x01"   # علامةُ سطرٍ من جسم heredoc (أو سطرِ ختامه) في الناتج المطموس
+
+
+def _sh_blank(text):
+    """يُبقي كودَ المستوى الأعلى ويطمس ما سواه، ويحفظ الأسطر. سطرُ جسمِ heredoc يصير `\\x01`.
+
+    سياقاتٌ في مكدّس: `'` و`$'` و`"` و`$(` و`${` و`(` داخل `$(`. والـheredoc يُكشَف في الكود
+    وحده (المستوى الأعلى أو داخل `$(…)`)، وجسمُه يُتخطّى سطرًا سطرًا فلا يمسّ المكدّس.
+    """
+    out, stack, i, n = [], [], 0, len(text)
+    pending = []                       # [(الخاتمة، أبشرطة)] لِما فُتح في السطر الجاري
+    while i < n:
+        ch = text[i]
+        top = stack[-1] if stack else None
+        if ch == "\n":
+            out.append("\n")
+            i += 1
+            for term, dash in pending:  # أجسامُ الـheredoc بالترتيب
+                while i < n:
+                    j = text.find("\n", i)
+                    j = n if j < 0 else j
+                    line = text[i:j]
+                    line = line[:-1] if line.endswith("\r") else line
+                    out.append(_SH_HEREDOC_BODY + ("\n" if j < n else ""))
+                    i = j + 1
+                    if (line.lstrip("\t") if dash else line) == term:
+                        break
+            pending = []
+            continue
+        if top == "'":
+            if ch == "'":
+                stack.pop()
+            out.append("x")
+            i += 1
+            continue
+        if top == "$'":
+            if ch == "\\" and i + 1 < n and text[i + 1] != "\n":
+                out.append("xx")
+                i += 2
+                continue
+            if ch == "'":
+                stack.pop()
+            out.append("x")
+            i += 1
+            continue
+        if ch == "\\" and i + 1 < n:
+            out.append(("x" if stack else " ") + ("\n" if text[i + 1] == "\n" else ("x" if stack else " ")))
+            i += 2
+            continue
+        if top == '"':
+            if ch == '"':
+                stack.pop()
+                out.append("x")
+            elif text.startswith("$(", i) or text.startswith("${", i):
+                stack.append(text[i:i + 2])
+                out.append("xx")
+                i += 2
+                continue
+            else:
+                out.append("x")
+            i += 1
+            continue
+        if top == "${":
+            if ch == "}":
+                stack.pop()
+                out.append("x")
+            elif ch in "'\"":
+                stack.append(ch)
+                out.append("x")
+            elif text.startswith("$(", i) or text.startswith("${", i):
+                stack.append(text[i:i + 2])
+                out.append("xx")
+                i += 2
+                continue
+            else:
+                out.append("x")
+            i += 1
+            continue
+        # كود: المستوى الأعلى (يُبقى) أو داخل `$(…)` (يُطمَس)
+        keep = not stack
+        if text.startswith("$((", i):                 # حسابٌ: `<<` فيه إزاحةٌ لا heredoc
+            stack += ["$((", "("]
+            out.append("xxx")
+            i += 3
+            continue
+        if text.startswith("<<", i) and not text.startswith("<<<", i) and "$((" not in stack:
+            m = _SH_HEREDOC_AT.match(text, i)
+            if m:
+                pending.append((m.group(3) or m.group(4), bool(m.group(1))))
+                out.append((m.group(0) if keep else "x" * len(m.group(0))).replace("'", "x").replace('"', "x"))
+                i = m.end()
+                continue
+            out.append("<<" if keep else "xx")
+            i += 2
+            continue
+        if text.startswith("$'", i):
+            stack.append("$'")
+            out.append("$'" if keep else "xx")
+            i += 2
+            continue
+        if ch in "'\"":
+            stack.append(ch)
+            out.append(ch if keep else "x")
+        elif text.startswith("$(", i) or text.startswith("${", i):
+            stack.append(text[i:i + 2])
+            out.append("xx")
+            i += 2
+            continue
+        elif ch == "(" and top in ("$(", "(", "$(("):
+            stack.append("(")
+            out.append("x")
+        elif ch == ")" and top in ("$(", "(", "$(("):
+            stack.pop()
+            out.append("x")
+        elif ch == "#" and (i == 0 or text[i - 1] in " \t;\n(|&"):
+            while i < n and text[i] != "\n":
+                out.append(" ")
+                i += 1
+            continue
+        else:
+            out.append(ch if keep else "x")
+        i += 1
+    return "".join(out)
+
+
+def _sh_block_info(text):
+    """⇒ (عمقُ النهاية، [عمقُ كلّ سطرٍ أو None في heredoc]، أوّلُ سطرٍ هبط تحت الصفر،
+    [صاحبُ كلّ سطر: فهرسُ سطرِ الكتلة الأعمق المفتوحة عند بدايته، أو None]).
+
+    المكدّسُ عناصرُه (النوع، فهرسُ السطر). النوعُ `arr` سياقُ أقواسٍ لا أوامرَ فيه (مصفوفة،
+    `[[ ( … ) ]]`، `<(…)`)، فلا تُعدّ كلماتُه فاتحةً ولا خاتمة.
+    """
+    raw_lines = text.split(chr(10))
+    code_lines = _sh_blank(text).split(chr(10))
+    stack, depths, owners, first_neg = [], [], [], None
+    cont, cmdpos = False, True
+    tok = re.compile(r';;&?|;&|;|&&|\|\||\||&|\(|\)|[^\s;&|()]+')
+    for n, (raw, code) in enumerate(zip(raw_lines, code_lines)):
+        if code.startswith(_SH_HEREDOC_BODY):
+            depths.append(None)
+            owners.append(None)
+            continue
+        depths.append(len(stack))
+        owners.append(stack[-1][1] if stack else None)
+        if not cont:
+            cmdpos = not (stack and stack[-1][0] == "arr")
+        expect_fname = False
+        toks = tok.findall(code)
+        for k, w in enumerate(toks):
+            top = stack[-1][0] if stack else None
+            in_arr = top == "arr"
+            if expect_fname:                       # `function NAME` ثمّ `()` اختياريّ ثمّ الجسم
+                expect_fname = False
+                cmdpos = True
+                continue
+            if w in (";", ";;", ";;&", ";&", "&&", "||", "|", "&"):
+                cmdpos = not in_arr
+                continue
+            if w == "(":
+                if k + 1 < len(toks) and toks[k + 1] == ")":      # `name() {`
+                    continue
+                if top == "case":                                  # `(pat)` في case
+                    stack.append(("pat", n))
+                else:
+                    stack.append(("(" if (cmdpos and not in_arr) else "arr", n))
+                continue
+            if w == ")":
+                if k > 0 and toks[k - 1] == "(":
+                    cmdpos = True
+                    continue
+                if top in ("(", "arr", "pat"):
+                    stack.pop()
+                    cmdpos = top == "pat"                          # بعد `(pat)` يبدأ أمر
+                elif top == "case":                                # `pat)`
+                    cmdpos = True
+                elif first_neg is None:
+                    first_neg = n + 1
+                continue
+            if cmdpos and not in_arr:
+                if w == "function":
+                    expect_fname = True
+                    continue
+                if w in _SH_OPENERS:
+                    stack.append((w, n))
+                elif w in _SH_CLOSERS:
+                    if stack and stack[-1][0] not in ("(", "arr", "pat"):
+                        stack.pop()
+                    elif first_neg is None:
+                        first_neg = n + 1
+            cmdpos = cmdpos and (w in _SH_LEADERS) and not in_arr
+        # سطرٌ ينتهي بشرطةٍ مائلةٍ في الكود (لا في اقتباس) يكمل الأمرَ في التالي: لا موضعَ أمرٍ جديد.
+        r = raw.rstrip(chr(13))
+        cont = (r.endswith("\\") and (len(r) - len(r.rstrip("\\"))) % 2 == 1
+                and code.rstrip(chr(13))[-1:] == " ")
+    end = len(stack) if first_neg is None else -1
+    return end, depths, first_neg, owners
+
+
+def _sh_block_depths(text):
+    """⇒ (عمقُ النهاية، [عمقُ كلّ سطرٍ أو None]، أوّلُ سطرٍ هبط تحت الصفر) — كما كان."""
+    end, depths, neg, _owners = _sh_block_info(text)
+    return end, depths, neg
+
+
 @check("مرقِّعُ مصدرِ vscode يُحقَن بعد الـreset [SRC-01]")
 def _vscode_source_patchers_survive_reset():
     """‏[SRC-01] رُقعةٌ تُطبَّق قبل `dev/build.sh` تُمحى ولا يُقال.
@@ -4461,10 +4685,39 @@ def _vscode_source_patchers_survive_reset():
     """
     build_sh = _read(os.path.join(BUILD, "build.sh"))
     inject = _read(os.path.join(BUILD, "patch_bundle_extensions.py"))
+    # وأهدافُ مرقِّعات «الملفّ المفرد» من المانيفست: لا `FILES` لها، فكانت كلُّها خارجَ هذا
+    # الفحص — حذفُ نسخِ `patch_policy_links.py` أو حقنِه كان يمرّ أخضر (قِيس). ومسارُها في
+    # شجرة vscode كلِّها لا في `src/` وحدها: `git reset --hard` يمحو `build/` و`cli/` كذلك.
+    manifest_targets = {n: list(t) for n, m, t in M.PATCHERS if m == "file"}
+    in_tree = ("src/", "extensions/", "build/", "cli/")
+
+    # والعمقُ في الكتل: سطرٌ داخلَ `if false; then … fi` أو دالّةٍ لا تُنادى نصُّه سليمٌ وأثرُه غائب
+    # (قِيس: كان يمرّ أخضر). وشاهدُ المحلِّل أن ينتهيَ النصّان على صفرٍ لا يهبطان تحته.
+    import importlib.util as _ilu
+    _spec = _ilu.spec_from_file_location("_src01_pbe", os.path.join(BUILD, "patch_bundle_extensions.py"))
+    _pbe = _ilu.module_from_spec(_spec)
+    _spec.loader.exec_module(_pbe)
+    sh_lines, inj_lines = build_sh.split("\n"), _pbe.INJECT.split("\n")
+    for label, text in (("build.sh", build_sh), ("قالبُ الحقن INJECT", _pbe.INJECT)):
+        end, _d, neg = _sh_block_depths(text)
+        assert end == 0 and neg is None, (
+            "‏[SRC-01] محلِّلُ الكتل أعمى على " + label + ": ينتهي على عمق " + str(end)
+            + (" ويهبط تحت الصفر في السطر " + str(neg) if neg else "")
+            + " — كتلُه غيرُ متوازنةٍ عنده، فلا يُقاس موضعُ النسخ والحقن.")
+    sh_depths = _sh_block_depths(build_sh)[1]
+    sh_seen = _sh_blank(build_sh).split("\n")   # ما يراه المحلِّلُ كودًا لا نصًّا مطموسًا
+    _inj = _sh_block_info(_pbe.INJECT)
+    inj_depths, inj_owner = _inj[1], _inj[3]
 
     wired = 0
     for name in sorted(os.listdir(BUILD)):
         if not (name.startswith("patch_") and name.endswith(".py")):
+            continue
+        # مرقِّعاتُ البناء ترقّع سكربتاتِ VSCodium أو المخرَج لا شجرةَ vscode. ولا أثرَ لهذا
+        # التخطّي اليوم (أهدافُ `FILES` فيها لا تبدأ بـ`in_tree`)، لكنّ `build/` اسمٌ لمجلّدين:
+        # ‏`vscode/build` و`build/` في VSCodium نفسِه — فمرقِّعُ بناءٍ يرقّع الثاني كان سيُطالَب
+        # بحقنٍ بعد `cd vscode` لا يخصّه. والفاصلُ هو تصنيفُ المانيفست لا بادئةُ المسار.
+        if name in M.BUILD_PATCHERS:
             continue
         import importlib.util
         spec = importlib.util.spec_from_file_location("_src_" + name[:-3],
@@ -4474,17 +4727,46 @@ def _vscode_source_patchers_survive_reset():
         files = getattr(mod, "FILES", None) or ()
         if isinstance(files, str):
             files = (files,)
-        targets = [f for f in files if isinstance(f, str)
-                   and (f.startswith("src/") or f.startswith("extensions/"))]
+        # ‏`FILES` في مرقِّعات الجداول ثلاثيّاتُ (مسار، وسم، تعديلات) لا مسارات: كانت تُسقَط
+        # هنا فبقي `config_folder` و`settings_labels` و`win_metadata` خارجَ الفحص (قِيس).
+        files = [f if isinstance(f, str) else f[0] for f in files
+                 if isinstance(f, str) or (isinstance(f, (tuple, list)) and f)]
+        targets = [f for f in files + manifest_targets.get(name, [])
+                   if isinstance(f, str) and f.startswith(in_tree)]
         if not targets:
             continue
         wired += 1
 
-        # ‏(أ) يُنسَخ إلى `$UP/.mihrab-patch-*.py` كي ينجوَ من الـreset.
-        assert ('cp -f "$ROOT/build/' + name + '"') in build_sh, (
+        # ‏(أ) يُنسَخ إلى `$UP/.mihrab-patch-<stem>.py` كي ينجوَ من الـreset — **بالاسم الذي
+        # يناديه الحقن**: الحقنُ تحت `if [ -f … ]`، فنسخةٌ باسمٍ آخرَ تُتخطّى بلا كلمة
+        # (قِيس بمُصاب policy-links-copy-misnamed). و**على الشيفرة لا النصّ**: سطرٌ معلَّقٌ
+        # بـ`#` يبقى نصُّه ويغيب أثرُه (قِيس بمُصاب policy-links-copy-commented).
+        stem = name[len("patch_"):-3].replace("_", "-")
+        dest = ".mihrab-patch-" + stem + ".py"
+        sh_code = "\n".join(l for l in build_sh.splitlines() if not l.lstrip().startswith("#"))
+        inj_code = "\n".join(l for l in inject.splitlines() if not l.lstrip().startswith("#"))
+        # والسطرُ كلُّه لا ذيلُه: شرطُ `[[ -f … ]] &&` قبله يسأل عن الملفّ نفسِه أو لا شرط، فشرطٌ
+        # أُخطئ اسمُه يتخطّى النسخَ بلا كلمة (قِيس بمُصاب policy-links-copy-guard-drift).
+        src = r'"\$ROOT/build/' + re.escape(name) + '"'
+        assert re.search(r'^[ \t]*(?:\[\[ -f ' + src + r' \]\] && )?cp -f ' + src + r' "\$UP/'
+                         + re.escape(dest) + r'"[ \t]*$', sh_code, re.M), (
             "‏[SRC-01] " + name + " يعدّل شجرةَ vscode (" + targets[0] + ") ولا يُنسَخ "
-            "إلى `$UP/.mihrab-patch-*.py` — فأثرُه يزول مع `git reset --hard` في "
-            "`dev/build.sh`.")
+            "إلى `$UP/" + dest + "` في سطرٍ غيرِ معلَّق (ولا شرطَ قبله إلّا `[[ -f` على الملفّ "
+            "نفسِه) — فأثرُه يزول مع `git reset --hard` في `dev/build.sh`، أو يتخطّاه شرطُ "
+            "`if [ -f ../" + dest + " ]` صامتًا.")
+
+        cp_re = re.compile(r'^[ \t]*(?:\[\[ -f "\$ROOT/build/' + re.escape(name) + r'" \]\] && )?cp -f "\$ROOT/build/'
+                           + re.escape(name) + r'" "\$UP/' + re.escape(dest) + r'"')
+        cp_idx = [i for i, l in enumerate(sh_lines) if cp_re.match(l)]
+        # والسطرُ **مرئيٌّ للمحلِّل** لا مطموسٌ في اقتباسٍ ظنَّه مفتوحًا — وإلّا فعمقُه لا يُصدَّق.
+        assert all("cp -f" in sh_seen[i] for i in cp_idx), (
+            "‏[SRC-01] محلِّلُ الكتل يرى سطرَ نسخ " + name + " نصًّا مقتبسًا لا كودًا (السطر "
+            + ", ".join(str(i + 1) for i in cp_idx) + ") — اقتباسٌ قبله لم يُغلَق عنده، فهو أعمى هناك.")
+        assert cp_idx and all(sh_depths[i] == 0 for i in cp_idx), (
+            "‏[SRC-01] " + name + " يُنسَخ داخلَ كتلةٍ في build.sh (السطر "
+            + ", ".join(str(i + 1) for i in cp_idx) + "، عمقُه "
+            + ", ".join(str(sh_depths[i]) for i in cp_idx) + ") — `if false` أو دالّةٌ لا تُنادى "
+            "تُبقي النصَّ وتُغيِّب النسخ، فيتخطّى الحقنُ المرقِّعَ صامتًا.")
 
         # ‏(ب) ولا يُنادى مباشرةً: النداءُ المبكّر يطبع نجاحًا ثمّ يُمحى أثرُه.
         for i, line in enumerate(build_sh.splitlines(), 1):
@@ -4497,17 +4779,40 @@ def _vscode_source_patchers_survive_reset():
                 "`dev/build.sh` **بعد أن يطبع نجاحَه**. حقنُه بعد `cd vscode` عبر "
                 "`patch_bundle_extensions.py` هو الطريق.")
 
-        # ‏(ج) والحقنُ مقيسٌ لا مفترَض: النسخُ بلا حقنٍ ملفٌّ يُنقَل ولا يُشغَّل.
-        stem = name[len("patch_"):-3].replace("_", "-")
-        assert (".mihrab-patch-" + stem + ".py") in inject, (
-            "‏[SRC-01] " + name + " يُنسَخ ولا يُحقَن: لا ذكرَ لـ`.mihrab-patch-"
-            + stem + ".py` في patch_bundle_extensions.py — ملفٌّ يُنقَل ولا يُشغَّل.")
+        # ‏(ج) والحقنُ مقيسٌ لا مفترَض، **على الشيفرة لا النصّ**. خمسةُ تعطيلاتٍ كانت تمرّ
+        # (قِيست في مراجعة): نداءٌ أُخطئ اسمُه تحت شرطٍ صحيح، وشرطٌ يسأل عن ملفٍّ لا يوجد،
+        # وسطرُ تشغيلٍ معلَّق، وفشلٌ يُبلَع بـ`|| true`، وهدفٌ غيرُ ما يقيسه L1. فيُطلَب: شرطُ
+        # `if [ -f ../<dest> ]` ثمّ سطرُ تشغيلٍ ذيلُه `|| { …; exit 1; }`، ولمرقِّع الملفّ المفرد
+        # معاملاتٌ تساوي أهدافَ المانيفست. والنداءُ بلا وسيطٍ نداءٌ صحيح.
+        guard = re.search(r'^\s*if \[ -f \.\./' + re.escape(dest) + r' \]; then$', inj_code, re.M)
+        blk = re.search(r'^\s*"\$\{_MIHRAB_PY\}" \.\./' + re.escape(dest)
+                        + r'((?: [^\n|]*?)?) \|\| \{[^\n}]*exit 1; \}$', inj_code, re.M)
+        # والترتيبُ (الشرطُ قبل النداء) لا يُطلَب: نداءٌ خارجَ شرطه يكسر صياغةَ bash أو يفشل
+        # صاخبًا حين يغيب الملفّ — لا ضررَ صامتٌ يحرسه شيء.
+        assert guard and blk, (
+            "‏[SRC-01] " + name + " يُنسَخ ولا يُحقَن حقنًا قاتلًا: لا `if [ -f ../" + dest
+            + " ]` يليه `\"${_MIHRAB_PY}\" ../" + dest + " … || { …; exit 1; }` في سطورٍ غيرِ "
+            "معلَّقة في patch_bundle_extensions.py — ملفٌّ يُنقَل ولا يُشغَّل، أو يفشل ولا يُقال.")
+        g_idx = [i for i, l in enumerate(inj_lines)
+                 if re.match(r'^\s*if \[ -f \.\./' + re.escape(dest) + r' \]; then$', l)]
+        r_idx = [i for i, l in enumerate(inj_lines)
+                 if re.match(r'^\s*"\$\{_MIHRAB_PY\}" \.\./' + re.escape(dest) + r'(?=[ \t]|$)', l)]
+        assert (g_idx and r_idx and all(inj_depths[i] == 0 for i in g_idx)
+                and all(inj_depths[i] == 1 and inj_owner[i] in g_idx for i in r_idx)), (
+            "‏[SRC-01] " + name + " يُحقَن داخلَ كتلةٍ في القالب: شرطُه في العمق "
+            + ", ".join(str(inj_depths[i]) for i in g_idx) + " ونداؤه في "
+            + ", ".join(str(inj_depths[i]) for i in r_idx) + " — المنتظَرُ 0 و1، فـ`if false` "
+            "حولَ الكتلة يُبقي النصَّ ويُغيِّب التشغيل.")
+        if name in manifest_targets:
+            assert blk.group(1).split() == manifest_targets[name], (
+                "‏[SRC-01] " + name + " يُحقَن على `" + blk.group(1).strip() + "` والمانيفستُ يقول `"
+                + " ".join(manifest_targets[name]) + "` — L1 يقيس ملفًّا والبناءُ يرقّع غيرَه.")
 
-    # كان الحدُّ اثنين (esbuild_fileurl · welcome_web_entries)؛ تقاعد الأوّل مع 1.143
-    # حين اعتمد المنبعُ إصلاحَه، فبقي واحد. والغرضُ ألّا يمرّ الفحصُ وهو يقيس صفرًا.
-    assert wired >= 1, (
-        "‏[SRC-01] لم يُعثَر على أيّ مرقِّعٍ لشجرة vscode — "
-        "الفحصُ يقيس صفرًا (المنتظَر واحدٌ على الأقلّ: welcome_web_entries).")
+    # والغرضُ ألّا يمرّ الفحصُ وهو يقيس صفرًا: كلُّ مرقِّعِ ملفٍّ مفردٍ في المانيفست يُقاس هنا
+    # حتمًا (أهدافُه في شجرة vscode)، فأقلُّ من عددها يعني أنّ أحدَها سقط من الحلقة.
+    assert wired >= len(manifest_targets), (
+        "‏[SRC-01] لم يُقَس إلّا " + str(wired) + " مرقِّعًا لشجرة vscode، والمانيفستُ وحده فيه "
+        + str(len(manifest_targets)) + " — الفحصُ أعمى.")
 
 
 @check("رابطُ التنزيل واحدٌ في كلّ مواضعه [UX-02]")

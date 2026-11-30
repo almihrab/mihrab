@@ -187,6 +187,12 @@ def _check_patcher_eol(name, mode, eol):
             if lone and crlf:
                 return False, (f"{rel} صار مختلطَ النهايات بعد الترقيع "
                                f"({crlf} CRLF · {lone} LF) — المُدرَجُ لا يتبع الملفّ")
+            # وتحويلُ الملفّ كلِّه ليس أخفّ: مرقِّعٌ يقرأ بلا `newline=""` يكتب ملفَّ CRLF بنهايات
+            # LF كلِّها، فلا يختلط شيءٌ ويتغيّر كلُّ سطرٍ في الفرق (قِيس على patch_policy_links).
+            if (eol == "\r\n" and lone) or (eol == "\n" and crlf):
+                return False, (f"{rel} تحوّلت نهاياتُه كلُّها بعد الترقيع ({crlf} CRLF · {lone} LF "
+                               f"والمُدخَلُ {'CRLF' if eol == chr(13) + chr(10) else 'LF'}) — "
+                               "المرقِّعُ لا يكتب الملفَّ كما وجده")
 
         origin = next(iter(srcs.values()))[2]
         return True, f"طبَّق {len(changed)} ملفّ، idempotent [{origin}]"
