@@ -36,17 +36,17 @@
 		/* ── ١) القيم والألوانُ المحسومة — تُحسَم على القشرة **قبل** أن تُصفَّر متغيّراتُ اللوحات
 		   تحتها، فيرث الزجاجُ لونَ السمة الحقيقيّ لا الشفافيّةَ التي نضعها مكانه. ── */
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {
-			--mihrab-glass-tint: 62%;
+			--mihrab-glass-tint: 45%;
 			--mihrab-glass-blur: 28px;
-			--mihrab-glow-teal: 36%;
-			--mihrab-glow-gold: 24%;
+			--mihrab-glow-teal: 55%;
+			--mihrab-glow-gold: 40%;
 			--mihrab-glass-sidebar: color-mix(in srgb, var(--vscode-sideBar-background) var(--mihrab-glass-tint), transparent);
 			--mihrab-glass-panel: color-mix(in srgb, var(--vscode-panel-background) var(--mihrab-glass-tint), transparent);
 			--mihrab-glass-activitybar: color-mix(in srgb, var(--vscode-modernActivityBar-background, var(--vscode-activityBar-background)) var(--mihrab-glass-tint), transparent);
 			--mihrab-glass-header: color-mix(in srgb, var(--vscode-sideBarSectionHeader-background, var(--vscode-sideBar-background)) 40%, transparent);
 			--mihrab-glass-sticky: color-mix(in srgb, var(--vscode-sideBar-background) 82%, transparent);
-			--mihrab-glass-sheen: linear-gradient(160deg, color-mix(in srgb, white 9%, transparent) 0%, transparent 38%, transparent 72%, color-mix(in srgb, white 4%, transparent) 100%);
-			--mihrab-glass-edge: color-mix(in srgb, white 14%, transparent);
+			--mihrab-glass-sheen: linear-gradient(160deg, color-mix(in srgb, white 16%, transparent) 0%, transparent 40%, transparent 70%, color-mix(in srgb, white 7%, transparent) 100%);
+			--mihrab-glass-edge: color-mix(in srgb, white 24%, transparent);
 		}
 
 		/* ── ٢) القشرةُ الحيّة: توهّجاتٌ من ألوان السمة + زخرفةٌ نجميّة خافتة، فوق لون القشرة
@@ -58,11 +58,11 @@
 		   الركن السفليّ الأيسر وحدَه لم يظهر قطّ في نافذةٍ ذات شريطٍ أيمن.) ── */
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) > .monaco-grid-view {
 			background-image:
-				radial-gradient(34% 55% at 100% 0%, color-mix(in srgb, var(--vscode-focusBorder) var(--mihrab-glow-teal), transparent) 0%, transparent 75%),
-				radial-gradient(34% 55% at 0% 0%, color-mix(in srgb, var(--vscode-focusBorder) var(--mihrab-glow-teal), transparent) 0%, transparent 75%),
-				radial-gradient(30% 50% at 100% 100%, color-mix(in srgb, var(--vscode-editorCursor-foreground) var(--mihrab-glow-gold), transparent) 0%, transparent 75%),
-				radial-gradient(30% 50% at 0% 100%, color-mix(in srgb, var(--vscode-editorCursor-foreground) var(--mihrab-glow-gold), transparent) 0%, transparent 75%),
-				url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc0OCcgaGVpZ2h0PSc0OCcgdmlld0JveD0nMCAwIDQ4IDQ4Jz48ZyBmaWxsPSdub25lJyBzdHJva2U9JyMzMUE3OTYnIHN0cm9rZS1vcGFjaXR5PScwLjA3JyBzdHJva2Utd2lkdGg9JzEnPjxwYXRoIGQ9J00yNCA0IEwyOSAxOSBMNDQgMjQgTDI5IDI5IEwyNCA0NCBMMTkgMjkgTDQgMjQgTDE5IDE5IFonLz48cmVjdCB4PScxMScgeT0nMTEnIHdpZHRoPScyNicgaGVpZ2h0PScyNicgdHJhbnNmb3JtPSdyb3RhdGUoNDUgMjQgMjQpJy8+PC9nPjwvc3ZnPg==");
+				radial-gradient(48% 75% at 100% 0%, color-mix(in srgb, var(--vscode-focusBorder) var(--mihrab-glow-teal), transparent) 0%, transparent 75%),
+				radial-gradient(48% 75% at 0% 0%, color-mix(in srgb, var(--vscode-focusBorder) var(--mihrab-glow-teal), transparent) 0%, transparent 75%),
+				radial-gradient(44% 70% at 100% 100%, color-mix(in srgb, var(--vscode-editorCursor-foreground) var(--mihrab-glow-gold), transparent) 0%, transparent 75%),
+				radial-gradient(44% 70% at 0% 100%, color-mix(in srgb, var(--vscode-editorCursor-foreground) var(--mihrab-glow-gold), transparent) 0%, transparent 75%),
+				url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc0OCcgaGVpZ2h0PSc0OCcgdmlld0JveD0nMCAwIDQ4IDQ4Jz48ZyBmaWxsPSdub25lJyBzdHJva2U9JyMzMUE3OTYnIHN0cm9rZS1vcGFjaXR5PScwLjEyJyBzdHJva2Utd2lkdGg9JzEnPjxwYXRoIGQ9J00yNCA0IEwyOSAxOSBMNDQgMjQgTDI5IDI5IEwyNCA0NCBMMTkgMjkgTDQgMjQgTDE5IDE5IFonLz48cmVjdCB4PScxMScgeT0nMTEnIHdpZHRoPScyNicgaGVpZ2h0PScyNicgdHJhbnNmb3JtPSdyb3RhdGUoNDUgMjQgMjQpJy8+PC9nPjwvc3ZnPg==");
 			background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 48px 48px;
 		}
 
@@ -112,7 +112,7 @@
 			pointer-events: none;
 			background: var(--mihrab-glass-sheen), var(--mihrab-glass-sidebar);
 			box-shadow: inset 0 1px 0 var(--mihrab-glass-edge);
-			backdrop-filter: blur(var(--mihrab-glass-blur)) saturate(165%);
+			backdrop-filter: blur(var(--mihrab-glass-blur)) saturate(185%);
 		}
 
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .part.panel::before {
