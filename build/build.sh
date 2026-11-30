@@ -509,6 +509,9 @@ fi
 # بياناتُ نسخةِ ويندوز في الثنائيّات (‏CompanyName/LegalCopyright). قِيس على المشحون:
 # ‏Mihrab.exe كان ينسب نفسَه إلى VSCodium، وmihrab-tunnel.exe إلى Microsoft Corporation.
 [[ -f "$ROOT/build/patch_win_metadata.py" ]] && cp -f "$ROOT/build/patch_win_metadata.py" "$UP/.mihrab-patch-win-metadata.py"
+# فجوةُ البطاقات العائمة في الواجهة الحديثة ‎10px‎ لتصميم الزجاج: ثابتٌ في الشيفرة ومتغيّرٌ في
+# الورقة يُغيَّران معًا، وإلّا فاض المحتوى عن بطاقته.
+[[ -f "$ROOT/build/patch_floating_gap.py" ]] && cp -f "$ROOT/build/patch_floating_gap.py" "$UP/.mihrab-patch-floating-gap.py"
 [[ -d "$ROOT/patches/core" ]] && { rm -rf "$UP/.mihrab-core"; cp -rf "$ROOT/patches/core" "$UP/.mihrab-core"; }
 # أوراقُ الأنماط [VA-05]: الاتّجاه والهويّة والزجاج. **كلُّها إلزاميّةٌ وغيابُ أيٍّ منها يُفشِل هنا**.
 #

@@ -59,6 +59,9 @@ PATCHERS = [
     # `hasWebFileSystemAccess`. **وكان خارجَ هذه القائمة**، أي خارجَ L1 كلِّه — حتّى
     # كسر بناءَ ويندوز بمِرساةٍ فيها `\n` حرفيًّا لا تُطابِق `\r\n` [CRLF-01].
     ("patch_welcome_web_entries.py", "root", None),
+    # فجوةُ البطاقات العائمة ‎10px‎ (تصميمُ الزجاج السائل): ثابتُ `FLOATING_PANEL_MARGIN` في
+    # الشيفرة ومتغيّراتُ هوامش البطاقات في floatingPanels.css — يُغيَّران معًا أو لا يُغيَّران.
+    ("patch_floating_gap.py", "root", None),
     # ‏`patch_esbuild_fileurl.py` [م-٣٢] تقاعد مع ترقية 1.143: المنبعُ اعتمد الإصلاحَ
     # نفسَه حرفيًّا (`fileURLToPath(import.meta.resolve('typescript'))`)، فصار المرقِّعُ
     # لا يغيّر شيئًا — وأمسك L1 ذلك («لم يتغيّر أيّ ملفّ»).
@@ -72,6 +75,7 @@ ROOT_PATCHER_FILES_ATTR = {
     "patch_win_metadata.py": "FILES",
     "patch_welcome_web_entries.py": "FILES",
     "patch_policy_links.py": "FILES",
+    "patch_floating_gap.py": "FILES",
 }
 
 # مرقِّعات بناء لا تُطبَّق على مصدر vscode مباشرةً (تُستثنى من فحص المراسي L1، لكنّها

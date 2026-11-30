@@ -353,6 +353,11 @@ _INJECT_TEMPLATE = """
   if [ -f ../.mihrab-patch-settings-labels.py ]; then
     "${_MIHRAB_PY}" ../.mihrab-patch-settings-labels.py . || { echo "محراب: فشلت رُقعة عناوين الإعدادات" >&2; exit 1; }
   fi
+  # فجوةُ البطاقات العائمة (تصميمُ الزجاج): ثابتُ الشيفرة ومتغيّرُ الورقة معًا. فشلٌ قاتل —
+  # نصفُ رُقعةٍ يجعل المحتوى يفيض عن بطاقته.
+  if [ -f ../.mihrab-patch-floating-gap.py ]; then
+    "${_MIHRAB_PY}" ../.mihrab-patch-floating-gap.py . || { echo "محراب: فشلت رُقعة فجوة البطاقات العائمة" >&2; exit 1; }
+  fi
 
   # بياناتُ نسخةِ ويندوز: `CompanyName`/`LegalCopyright` في الثنائيّات المشحونة. تسبق
   # التصريفَ والتحزيمَ لأنّ الحقول تُكتَب وقتَ حزمِ Electron وrcedit وبناءِ CLI.
