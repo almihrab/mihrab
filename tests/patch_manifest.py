@@ -40,10 +40,9 @@ PATCHERS = [
     # افتراضُ الحوار المشروط = custom: بدونه يعرض ويندوز حوارَه بلغته وباتّجاه LTR.
     ("patch_dialog_style.py", "file",
      ["src/vs/workbench/electron-browser/desktop.contribution.ts"]),
-    # ملفّاتُ السياسة المؤسّسيّة [BR-05]: وصفُ AllowedExtensions يحيل إلى aka.ms. يرقّع مصدرَ
-    # المولِّد (ملفًّا مولَّدًا مودَعًا في المنبع) قبل خطوة التوليد.
-    ("patch_policy_links.py", "file",
-     ["build/lib/policies/policyData.jsonc"]),
+    # جذر: رابطُ «الامتدادات المسموحة» [BR-05] إلى صفحة محراب لا إلى aka.ms، في مصدر المولِّد
+    # (`policyData.jsonc`، ملفٌّ مولَّدٌ مودَعٌ في المنبع) وفي وصف الإعداد (`extensionManagement.ts`).
+    ("patch_policy_links.py", "root", None),
     # جذر: مجلّد إعدادات المشروع `.محراب` بتوافقٍ خلفيّ. ستّةَ عشرَ ملفًّا لأنّ المنبع
     # يكتب '.vscode' حرفيًّا خارج ثابته — تبديلُ الثابت وحده يجعل المحرّر يقرأ من
     # مكانٍ ويكتب في آخر بلا خطأٍ ولا سجلّ. يُضيف كذلك وحدتَي TS من patches/core/.
@@ -72,6 +71,7 @@ ROOT_PATCHER_FILES_ATTR = {
     "patch_settings_labels.py": "FILES",
     "patch_win_metadata.py": "FILES",
     "patch_welcome_web_entries.py": "FILES",
+    "patch_policy_links.py": "FILES",
 }
 
 # مرقِّعات بناء لا تُطبَّق على مصدر vscode مباشرةً (تُستثنى من فحص المراسي L1، لكنّها

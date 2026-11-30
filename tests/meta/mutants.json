@@ -2849,10 +2849,10 @@
     {
       "id": "policy-links-anchor-drift",
       "file": "build/patch_policy_links.py",
-      "old": "ANCHOR = ' More information: https://aka.ms/vscode/enterprise/extensions/allowed\"'",
-      "new": "ANCHOR = ' More info: https://aka.ms/vscode/enterprise/extensions/allowed\"'",
+      "old": "OLD = \"https://aka.ms/vscode/enterprise/extensions/allowed\"",
+      "new": "OLD = \"https://aka.ms/vscode/enterprise/extensions/allowlist\"",
       "expect": "patch_policy_links.py: [LF] خرج غير صفريّ",
-      "why": "[BR-05] المرساةُ تنجرف عن نصّ المنبع: لا يُرقَّع شيء، والرابطُ يُشحَن.",
+      "why": "[BR-05] الرابطُ المطلوبُ استبدالُه ينجرف عن نصّ المنبع: لا يُرقَّع شيء، ورابطُ aka.ms يُشحَن.",
       "guardFile": "tests/apply/check_anchors.py",
       "guard": "python tests/apply/check_anchors.py --snapshot"
     },
@@ -2869,8 +2869,8 @@
     {
       "id": "policy-links-not-injected",
       "file": "build/patch_bundle_extensions.py",
-      "old": "    \"${_MIHRAB_PY}\" ../.mihrab-patch-policy-links.py build/lib/policies/policyData.jsonc",
-      "new": "    \"${_MIHRAB_PY}\" ../.mihrab-patch-policy-link.py build/lib/policies/policyData.jsonc",
+      "old": "    \"${_MIHRAB_PY}\" ../.mihrab-patch-policy-links.py . ||",
+      "new": "    \"${_MIHRAB_PY}\" ../.mihrab-patch-policy-link.py . ||",
       "expect": "patch_policy_links.py يُنسَخ ولا يُحقَن حقنًا قاتلًا",
       "why": "[SRC-01] يُنسَخ ولا يُشغَّل: الملفُّ يُنقَل والرابطُ يُشحَن.",
       "guardFile": "tests/static/lint_patchers.py",
@@ -2939,38 +2939,28 @@
     {
       "id": "policy-links-not-fatal",
       "file": "build/patch_bundle_extensions.py",
-      "old": "build/lib/policies/policyData.jsonc || { echo \"محراب: فشلت رُقعة روابط ملفّات السياسة\" >&2; exit 1; }",
-      "new": "build/lib/policies/policyData.jsonc || true",
+      "old": "../.mihrab-patch-policy-links.py . || { echo \"محراب: فشلت رُقعة روابط ملفّات السياسة\" >&2; exit 1; }",
+      "new": "../.mihrab-patch-policy-links.py . || true",
       "expect": "patch_policy_links.py يُنسَخ ولا يُحقَن حقنًا قاتلًا",
       "why": "[SRC-01] فشلُ المرقِّع يُبلَع: انجرافُ المرساة يمرّ والبناءُ أخضر والرابطُ يُشحَن.",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py"
     },
     {
-      "id": "policy-links-target-drift",
-      "file": "build/patch_bundle_extensions.py",
-      "old": "../.mihrab-patch-policy-links.py build/lib/policies/policyData.jsonc",
-      "new": "../.mihrab-patch-policy-links.py build/lib/policies/policyDat.jsonc",
-      "expect": "والمانيفستُ يقول",
-      "why": "[SRC-01] L1 يقيس هدفَ المانيفست والبناءُ يرقّع غيرَه.",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py"
-    },
-    {
       "id": "policy-links-anchor-twice-accepted",
       "file": "build/patch_policy_links.py",
-      "old": "    if n != 1:\n",
-      "new": "    if n < 1:\n",
-      "expect": "مرّتين",
-      "why": "[BR-05] مرساةٌ تقع مرّتين تُقبَل: يُرقَّع موضعٌ لم يُقرأ لو أضاف المنبعُ الجملةَ إلى وصفٍ ثانٍ.",
+      "old": "    if n != count:\n",
+      "new": "    if n < count:\n",
+      "expect": "عددٌ زائد",
+      "why": "[BR-05] رابطٌ يقع أكثرَ من عدده يُقبَل: يُرقَّع موضعٌ لم يُقرأ لو أضاف المنبعُ الجملةَ إلى وصفٍ آخر.",
       "guardFile": "tests/static/test_policy_links.py",
       "guard": "python tests/static/test_policy_links.py"
     },
     {
       "id": "policy-links-eol-converted",
       "file": "build/patch_policy_links.py",
-      "old": "    with open(path, \"r\", encoding=\"utf-8\", newline=\"\") as f:\n",
-      "new": "    with open(path, \"r\", encoding=\"utf-8\") as f:\n",
+      "old": "        with open(path, \"r\", encoding=\"utf-8\", newline=\"\") as f:\n",
+      "new": "        with open(path, \"r\", encoding=\"utf-8\") as f:\n",
       "expect": "تحوّلت نهاياتُه كلُّها",
       "why": "[CRLF-01] القراءةُ بلا `newline=''` تكتب ملفَّ CRLF بنهايات LF كلِّها: لا يختلط شيءٌ فكان L1 لا يراه.",
       "guardFile": "tests/apply/check_anchors.py",
@@ -3009,8 +2999,8 @@
     {
       "id": "policy-links-inject-in-dead-if",
       "file": "build/patch_bundle_extensions.py",
-      "old": "  if [ -f ../.mihrab-patch-policy-links.py ]; then\n    \"${_MIHRAB_PY}\" ../.mihrab-patch-policy-links.py build/lib/policies/policyData.jsonc || { echo \"محراب: فشلت رُقعة روابط ملفّات السياسة\" >&2; exit 1; }\n  fi\n",
-      "new": "  if false; then\n  if [ -f ../.mihrab-patch-policy-links.py ]; then\n    \"${_MIHRAB_PY}\" ../.mihrab-patch-policy-links.py build/lib/policies/policyData.jsonc || { echo \"محراب: فشلت رُقعة روابط ملفّات السياسة\" >&2; exit 1; }\n  fi\n  fi\n",
+      "old": "  if [ -f ../.mihrab-patch-policy-links.py ]; then\n    \"${_MIHRAB_PY}\" ../.mihrab-patch-policy-links.py . || { echo \"محراب: فشلت رُقعة روابط ملفّات السياسة\" >&2; exit 1; }\n  fi\n",
+      "new": "  if false; then\n  if [ -f ../.mihrab-patch-policy-links.py ]; then\n    \"${_MIHRAB_PY}\" ../.mihrab-patch-policy-links.py . || { echo \"محراب: فشلت رُقعة روابط ملفّات السياسة\" >&2; exit 1; }\n  fi\n  fi\n",
       "expect": "يُحقَن داخلَ كتلةٍ في القالب",
       "why": "[SRC-01] كتلةُ الحقن داخلَ `if false`: الشرطُ والنداءُ والذيلُ القاتلُ كلُّها حاضرةٌ نصًّا ولا يُشغَّل شيء.",
       "guardFile": "tests/static/lint_patchers.py",
@@ -3179,8 +3169,8 @@
     {
       "id": "policy-links-inject-other-block",
       "file": "build/patch_bundle_extensions.py",
-      "old": "  if [ -f ../.mihrab-patch-policy-links.py ]; then\n    \"${_MIHRAB_PY}\" ../.mihrab-patch-policy-links.py build/lib/policies/policyData.jsonc",
-      "new": "  if [ -f ../.mihrab-patch-policy-links.py ]; then\n  :; fi; if false; then\n    \"${_MIHRAB_PY}\" ../.mihrab-patch-policy-links.py build/lib/policies/policyData.jsonc",
+      "old": "  if [ -f ../.mihrab-patch-policy-links.py ]; then\n",
+      "new": "  if [ -f ../.mihrab-patch-policy-links.py ]; then\n    :; fi; if false; then\n",
       "expect": "يُحقَن داخلَ كتلةٍ",
       "why": "[SRC-01] بين الشرط والنداء يُدرَج `:; fi; if false; then`: العمقُ 0 ثمّ 1 كما يُنتظَر، لكنّ صاحبَ النداء كتلةٌ ميّتةٌ أخرى. فيُطلَب أن يكون صاحبُه شرطَه نفسَه.",
       "guardFile": "tests/static/lint_patchers.py",
@@ -3275,6 +3265,136 @@
       "why": "[SRC-01] ‏`{` لا يُعيد موضعَ الأمر: الكتلةُ بعده (`{ { …`) لا تُعَدّ، فينتهي النصُّ تحت الصفر ويُقال المحلِّلُ أعمى على bash سليم.",
       "guardFile": "tests/static/test_sh_blocks.py",
       "guard": "python tests/static/test_sh_blocks.py"
+    },
+    {
+      "id": "policy-link-other-domain",
+      "file": "build/patch_policy_links.py",
+      "old": "LINK = \"https://mihrab.dev/policies/#الامتدادات-المسموحة\"",
+      "new": "LINK = \"https://mihrab.com/policies/#الامتدادات-المسموحة\"",
+      "expect": "لا يبدأ بعنوان الموقع",
+      "why": "[BR-05] رابطُ «الامتدادات المسموحة» في ملفّات السياسة ووصف الإعداد يشير إلى غير موقع محراب.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "policy-link-page-missing",
+      "file": "build/patch_policy_links.py",
+      "old": "LINK = \"https://mihrab.dev/policies/#الامتدادات-المسموحة\"",
+      "new": "LINK = \"https://mihrab.dev/policy/#الامتدادات-المسموحة\"",
+      "expect": "صفحةُ الرابط غائبة",
+      "why": "[BR-05] رابطُ «الامتدادات المسموحة» في ملفّات السياسة ووصف الإعداد يشير إلى صفحةٍ لا توجد: المديرُ يصل 404.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "policy-link-anchor-missing",
+      "file": "build/patch_policy_links.py",
+      "old": "LINK = \"https://mihrab.dev/policies/#الامتدادات-المسموحة\"",
+      "new": "LINK = \"https://mihrab.dev/policies/#الامتدادات-المسموح-بها\"",
+      "expect": "ليست عنوانًا",
+      "why": "[BR-05] رابطُ «الامتدادات المسموحة» في ملفّات السياسة ووصف الإعداد يشير إلى مرساةٍ ليست في الصفحة: يفتح أعلاها لا القسمَ المقصود.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "policy-page-not-in-nav",
+      "file": "site/sitegen/data.py",
+      "old": "        (\"policies\", \"سياسات المؤسّسات\"),\n",
+      "new": "",
+      "expect": "ليست في تنقّل الموقع",
+      "why": "[BR-05] صفحةُ السياسات تخرج من التنقّل: لا تُبنى، ورابطُ ملفّات السياسة يصل 404.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "policy-page-heading-renamed",
+      "file": "site/content/policies.md",
+      "old": "## الامتدادات المسموحة\n",
+      "new": "## الامتدادات المسموح بها\n",
+      "expect": "ليست عنوانًا",
+      "why": "[BR-05] عنوانُ القسم يتغيّر فتتغيّر مرساتُه، والرابطُ المشحون يبقى على القديمة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "policy-link-ar-setting-upstream",
+      "file": "extensions/language-pack-ar/translations/main.i18n.json",
+      "old": "\"extensions.allowed\": \"حدد قائمة بالإضافات المسموحة. يساعد هذا في الحفاظ على بيئة تطوير آمنة ومتسقة بتقييد استخدام الإضافات غير المصرح بها. لمزيد من المعلومات حول تكوين هذا الإعداد، راجع [تكوين الإضافات المسموحة](https://mihrab.dev/policies/#الامتدادات-المسموحة).\"",
+      "new": "\"extensions.allowed\": \"حدد قائمة بالإضافات المسموحة. يساعد هذا في الحفاظ على بيئة تطوير آمنة ومتسقة بتقييد استخدام الإضافات غير المصرح بها. لمزيد من المعلومات حول تكوين هذا الإعداد، راجع [تكوين الإضافات المسموحة](https://example.org/allowed).\"",
+      "expect": "extensions.allowed`",
+      "why": "[BR-05] الترجمةُ العربيّة لوصف الإعداد — وهي ما يعرضه محرّرُ الإعدادات — تحيل إلى غير صفحة محراب (ورابطُ المنبع نفسُه يمسكه فحصُ الملفّ كلِّه قبلها).",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "policy-link-ar-policy-upstream",
+      "file": "extensions/language-pack-ar/translations/main.i18n.json",
+      "old": "\"extensions.allowed.policy\": \"حدد قائمة بالإضافات المسموحة. يساعد هذا في الحفاظ على بيئة تطوير آمنة ومتسقة بتقييد استخدام الإضافات غير المصرح بها. مزيد من المعلومات: https://mihrab.dev/policies/#الامتدادات-المسموحة\"",
+      "new": "\"extensions.allowed.policy\": \"حدد قائمة بالإضافات المسموحة. يساعد هذا في الحفاظ على بيئة تطوير آمنة ومتسقة بتقييد استخدام الإضافات غير المصرح بها. مزيد من المعلومات: https://example.org/allowed\"",
+      "expect": "extensions.allowed.policy`",
+      "why": "[BR-05] الترجمةُ العربيّة لوصف السياسة تحيل إلى غير صفحة محراب (ورابطُ المنبع نفسُه يمسكه فحصُ الملفّ كلِّه قبلها).",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "policy-link-guard-writes-pycache",
+      "file": "tests/static/lint_patchers.py",
+      "old": "    _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True\n",
+      "new": "    _dwb = sys.dont_write_bytecode\n",
+      "expect": "لا يكتب __pycache__",
+      "why": "[GEN-01] استيرادُ sitegen من حارس الرابط يكتب `__pycache__` في شجرة الموقع، فيُحمِّر حارسَ الموقع الذي يليه في الفحص السريع على ويندوز. والحزامُ بلا بايتكود فيقاسه الاختبارُ في بيئةٍ نظيفة.",
+      "guardFile": "tests/static/test_policy_links.py",
+      "guard": "python tests/static/test_policy_links.py"
+    },
+    {
+      "id": "policy-link-ar-dup-upstream",
+      "file": "extensions/language-pack-ar/translations/main.i18n.json",
+      "old": "      \"extensions.allow.all.enable\":",
+      "new": "      \"extensions.allowed\": \"راجع https://aka.ms/vscode/enterprise/extensions/allowed\",\n      \"extensions.allow.all.enable\":",
+      "expect": "رابطُ المنبع",
+      "why": "[BR-05] نسخةٌ ثانيةٌ من المفتاح برابط المنبع قبل نسخة محراب: `json.loads` يطويها، ومشيٌ يكتب فوق ما وجده يمرّرها.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "policy-links-skip-partial",
+      "file": "build/patch_policy_links.py",
+      "old": "    if n == 0 and text.count(LINK) == count:\n",
+      "new": "    if n == 0 and LINK in text:\n",
+      "expect": "بأقلَّ من عدده",
+      "why": "[BR-05] ملفٌّ فيه رابطُ محراب بأقلَّ من عدده ولا رابطَ منبع يُتخطّى «مُرقَّعًا»: موضعٌ ثانٍ غُيّر بيدٍ أو انجرف ولم يُقرأ.",
+      "guardFile": "tests/static/test_policy_links.py",
+      "guard": "python tests/static/test_policy_links.py"
+    },
+    {
+      "id": "br05-policy-link-witness-dropped",
+      "file": "tests/static/lint_patchers.py",
+      "old": "        if described and not any(_policy_link() in b for b in described):\n",
+      "new": "        if False:\n",
+      "expect": "بلا رابط صفحة محراب يحمرّان",
+      "why": "[BR-05] الشاهدُ الإيجابيّ يسقط: مرقِّعٌ يحذف الرابطَ حذفًا (سلوكُ ما قبل الصفحة) أو ترميزٌ يُفسد المرساةَ العربيّة يمرّ من فحص الغياب وحده.",
+      "guardFile": "tests/static/test_upstream_flag.py",
+      "guard": "python tests/static/test_upstream_flag.py"
+    },
+    {
+      "id": "br05-policy-link-witness-no-adml",
+      "old": "r.endswith((\".adml\", \".plist\"))",
+      "new": "r.endswith((\".admlx\", \".plist\"))",
+      "expect": "ADML ويندوز وplist ماك بلا رابط",
+      "why": "[BR-05] ADML ويندوز يخرج من الشاهد الإيجابيّ: المنصّةُ التي يقرأ فيها المديرُ الوصفَ في محرّر نُهُج المجموعة تمرّ بلا رابط.",
+      "guardFile": "tests/static/test_upstream_flag.py",
+      "guard": "python tests/static/test_upstream_flag.py",
+      "file": "tests/static/lint_patchers.py"
+    },
+    {
+      "id": "br05-policy-link-witness-blind",
+      "old": "        if not described and (\"-win32-\" in name or \"-darwin-\" in name):\n",
+      "new": "        if False:\n",
+      "expect": "بلا ملفٍّ موصوفٍ يحمرّان",
+      "why": "[BR-05] شجرةُ ويندوز أو ماك بلا ADML ولا plist يُتخطّى فيها الشاهدُ الإيجابيّ بصمت، والمرسى يرضيه ملفُّ ADMX وحده.",
+      "guardFile": "tests/static/test_upstream_flag.py",
+      "guard": "python tests/static/test_upstream_flag.py",
+      "file": "tests/static/lint_patchers.py"
     }
   ]
 }

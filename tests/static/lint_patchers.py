@@ -137,6 +137,24 @@ def _policy_files(tree):
 _POLICY_UPSTREAM = (b"VSCodium", b"code.visualstudio.com", b"aka.ms")
 
 
+import functools
+
+
+# رابطُ صفحة محراب كما يكتبه `patch_policy_links.py` — شاهدٌ إيجابيٌّ في ملفّات السياسة المشحونة.
+# ويُحمَّل حين يُطلَب لا عند استيراد هذه الوحدة: مرقِّعٌ معطوبٌ كان يُسقط الفحوصَ كلَّها عند
+# الاستيراد لا فحصَ [BR-05] وحده (قِيس).
+@functools.lru_cache(maxsize=None)
+def _policy_link():
+    import importlib.util as _ilu
+    _spec = _ilu.spec_from_file_location("_policy_link_const",
+                                         os.path.join(os.path.dirname(os.path.dirname(
+                                             os.path.dirname(os.path.abspath(__file__)))),
+                                             "build", "patch_policy_links.py"))
+    _m = _ilu.module_from_spec(_spec)
+    _spec.loader.exec_module(_m)
+    return _m.LINK.encode("utf-8")
+
+
 def _policy_leaks(found):
     """⇒ [(مسارٌ نسبيّ، الوجهة)] لكلّ وجهةِ منبعٍ في ملفّات `_policy_files`."""
     return [(rel, n.decode()) for rel, body, _d in found for n in _POLICY_UPSTREAM if n in body]
@@ -159,6 +177,17 @@ def _policy_tree_problems(up):
     for tree in trees + ([web] if os.path.isdir(web) else []):
         name = os.path.basename(tree)
         found = _policy_files(tree)
+        # وشاهدٌ إيجابيّ: الرقعةُ بلغت المولِّد. ‏`policy.json` لينكس قيمٌ بلا أوصاف، فالشاهدُ على
+        # ملفّات ADML وplist وحدها؛ ومرقِّعٌ يحذف الرابطَ أو ترميزٌ يُفسد مرساتَه يمرّ من الغياب.
+        described = [b for r, b, _d in found if r.endswith((".adml", ".plist"))]
+        if described and not any(_policy_link() in b for b in described):
+            out.append("لا ملفَّ سياسةٍ في " + name + " يحمل رابطَ صفحة محراب (" + _policy_link().decode()
+                       + ") — الرقعةُ لم تبلغ المولِّد، أو أفسد الترميزُ المرساة [BR-05]")
+        # وشجرتا ويندوز وماك تحملان الوصفَ حتمًا (ADML وplist بلغة كلٍّ منهما)، فخلوُّهما منه يعني أنّ
+        # الشاهدَ أعمى لا أنّ الرابطَ سليم — والمرسى أدناه يرضيه ملفُّ ADMX وحده.
+        if not described and ("-win32-" in name or "-darwin-" in name):
+            out.append("لا ملفَّ ADML أو plist في " + name + " — الشاهدُ على رابط صفحة محراب لا يقيس "
+                       "شيئًا؛ تغيّرت أسماءُ ملفّات السياسة؟ [BR-05]")
         if tree != web and not any(d for _r, _b, d in found):
             out.append("لا ملفَّ سياسةٍ في " + name + " (لا `policies/` في جذر الشجرة ولا تحت "
                        "`app`) — نُقلت؟ حدِّث `_policy_files`، فالمسحُ لا يقيس شيئًا [BR-05]")
@@ -4026,6 +4055,82 @@ def _no_upstream_repo_in_generated_patches():
     for _t in ("$APP_DIR/out/vs/workbench/workbench.desktop.main.js",
                "$STATIC_DIR/out/vs/workbench/workbench.web.main.internal.js"):
         assert _t in sh, "بوّابةُ [BR-05] لا تشمل " + _t
+
+
+@check("رابطُ «الامتدادات المسموحة» يشير إلى صفحةٍ قائمةٍ في الموقع [BR-05]")
+def _policy_link_points_to_site_page():
+    """‏`patch_policy_links.py` يضع في ملفّات السياسة ووصفِ الإعداد رابطًا إلى موقع محراب بدل aka.ms.
+
+    ورابطٌ إلى صفحةٍ لا توجد شرٌّ من غيابه: مديرُ التقنية ينقره من محرّر نُهُج المجموعة فيصل
+    404. فيُقاس الرابطُ على مصدر الموقع نفسِه: يبدأ بعنوانه الأساسيّ (`site/data/site.json`)،
+    وصفحتُه في `site/content/` وفي تنقّل الموقع (`NAV`)، ومرساتُه عنوانٌ فيها بالدالّة التي
+    يشتقّ بها المولِّدُ مراسيه. والترجمةُ العربيّة للوصفين — وهي ما تعرضه الواجهة — تحمل
+    الرابطَ نفسَه لا رابطَ المنبع.
+
+    ‏**والصفحةُ تُنشَر قبل الإصدار**: هذا الحارسُ يقيس المصدر، والنشرُ خطوةٌ منفصلة
+    (`site/guide/deploy.md`). فإصدارٌ يُشحَن قبل نشر الموقع يحمل رابطًا إلى صفحةٍ لم تُرفَع بعد.
+    """
+    import importlib.util as _ilu
+    spec = _ilu.spec_from_file_location("_policy_links", os.path.join(BUILD, "patch_policy_links.py"))
+    pl = _ilu.module_from_spec(spec)
+    spec.loader.exec_module(pl)
+    link = pl.LINK
+
+    site_json = json.loads(_read(os.path.join(ROOT, "site", "data", "site.json")))
+    canonical = site_json["canonical"]
+    assert link.startswith(canonical), (
+        "رابطُ الامتدادات المسموحة (" + link + ") لا يبدأ بعنوان الموقع (" + canonical
+        + ") — يشير إلى غير موقع محراب [BR-05]")
+    m = re.fullmatch(r"([a-z0-9-]+)/#(.+)", link[len(canonical):])
+    assert m, ("رابطُ الامتدادات المسموحة ليس `" + canonical + "<صفحة>/#<مرساة>`: " + link)
+    slug, anchor = m.group(1), m.group(2)
+
+    site_dir = os.path.join(ROOT, "site")
+    # بلا بايتكود: `__pycache__` في `site/sitegen` يُحمِّر [GEN-01] في حارس الموقع بعدنا (قِيس).
+    # والتوكيدُ بعده **تشخيصٌ لا شاهد**: يسمّي الاستيرادَ كاتبًا إن ظهر المجلّدُ بعده، ومجلّدٌ تركه
+    # غيرُنا قبلنا لـ[GEN-01] لا لنا. والشاهدُ في test_policy_links.py: الحارسُ في عمليّةٍ ببيئةٍ نظيفة.
+    _pyc = os.path.join(site_dir, "sitegen", "__pycache__")
+    _had_pyc = os.path.isdir(_pyc)
+    sys.path.insert(0, site_dir)
+    _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True
+    try:
+        from sitegen import data as _sd, text as _st
+    finally:
+        sys.dont_write_bytecode = _dwb
+        sys.path.remove(site_dir)
+    assert _had_pyc or not os.path.isdir(_pyc), (
+        "استيرادُ sitegen هنا كتب site/sitegen/__pycache__ — حارسُ الموقع يرفضه بعدنا [GEN-01]")
+    page = os.path.join(site_dir, "content", slug + ".md")
+    assert os.path.isfile(page), "صفحةُ الرابط غائبة: site/content/" + slug + ".md [BR-05]"
+    assert slug in _sd.SLUG_TITLE, (
+        "صفحةُ الرابط `" + slug + "` ليست في تنقّل الموقع (NAV في site/sitegen/data.py) [BR-05]")
+    _meta, body = _st.parse_front_matter(_read(page), page)
+    ids = [h[1] for h in _st.render_md(body, page)[1]]
+    assert anchor in ids, (
+        "مرساةُ الرابط `#" + anchor + "` ليست عنوانًا في site/content/" + slug + ".md — العناوين: "
+        + " · ".join(ids) + " [BR-05]")
+
+    # والترجمةُ العربيّة: ما تعرضه الواجهةُ فعلًا لوصف الإعداد ووصف السياسة.
+    ar_raw = _read(os.path.join(ROOT, "extensions", "language-pack-ar", "translations",
+                                "main.i18n.json"))
+    # ‏`json.loads` يطوي المفتاحَ المكرَّر إلى آخره، ومشيٌ يكتب فوق ما وجده كان يمرّر نسخةً برابط
+    # المنبع قبل نسخة محراب (قِيس). فرابطُ المنبع ممنوعٌ في الملفّ كلِّه، وكلُّ وقوعٍ يُجمَع.
+    assert pl.OLD not in ar_raw, (
+        "رابطُ المنبع (" + pl.OLD + ") في language-pack-ar — الواجهةُ تعرضه [BR-05]")
+    found = []
+
+    def _pairs(pairs):
+        found.extend((k, v) for k, v in pairs
+                     if k in ("extensions.allowed", "extensions.allowed.policy") and isinstance(v, str))
+        return dict(pairs)
+    json.loads(ar_raw, object_pairs_hook=_pairs)
+    keys = {k for k, _v in found}
+    assert keys == {"extensions.allowed", "extensions.allowed.policy"}, (
+        "ترجمتا وصف الإعداد ووصف السياسة غائبتان من language-pack-ar: " + ", ".join(sorted(keys)))
+    for k, v in sorted(found):
+        assert pl.OLD not in v and link in v, (
+            "الترجمةُ العربيّة لـ`" + k + "` لا تحمل رابطَ صفحة محراب (" + link + ") — "
+            "الواجهةُ تعرض رابطَ المنبع [BR-05]")
 
 
 @check("موقعُ التوثيق **يُبنى** [SITE-01]")
