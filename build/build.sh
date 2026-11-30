@@ -536,13 +536,13 @@ fi
 # ‏Mihrab.exe كان ينسب نفسَه إلى VSCodium، وmihrab-tunnel.exe إلى Microsoft Corporation.
 [[ -f "$ROOT/build/patch_win_metadata.py" ]] && cp -f "$ROOT/build/patch_win_metadata.py" "$UP/.mihrab-patch-win-metadata.py"
 [[ -d "$ROOT/patches/core" ]] && { rm -rf "$UP/.mihrab-core"; cp -rf "$ROOT/patches/core" "$UP/.mihrab-core"; }
-# ورقتا الأنماط [VA-05]: الاتّجاه والهويّة. **كلتاهما إلزاميّةٌ وغيابُها يُفشِل هنا**.
+# أوراقُ الأنماط [VA-05]: الاتّجاه والهويّة والزجاج. **كلُّها إلزاميّةٌ وغيابُ أيٍّ منها يُفشِل هنا**.
 #
 # ولماذا `if` صريحةٌ لا `[[ -f X ]] && cp` كالسطور المجاورة: تحت `set -euo pipefail` تكون
 # قائمةُ `&&` التي يفشل طرفُها الأوّل **فشلًا للسكربت كلِّه** — أي أنّ النمطَ المجاور
 # يُسقِط البناءَ بلا رسالةٍ واحدة (فخٌّ موثَّقٌ في هذا الملفّ نفسِه أدناه). فالصياغةُ هنا
 # تقول ما نقص **بالعربيّة وفي ثانيةِ التهيئة الأولى**، قبل جلبِ شجرة المنبع ودقائقِ البناء.
-for _sheet in mihrab-rtl mihrab-identity; do
+for _sheet in mihrab-rtl mihrab-identity mihrab-glass; do
   if [[ -f "$ROOT/patches/${_sheet}.css" ]]; then
     cp -f "$ROOT/patches/${_sheet}.css" "$UP/.${_sheet}.css"
   else

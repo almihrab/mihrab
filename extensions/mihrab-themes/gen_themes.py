@@ -107,7 +107,9 @@ WB_LIGHT = {
     "activityBar.inactiveForeground": "#7E7462", "activityBar.activeBorder": "#0F7C6E",
     "activityBarBadge.background": "#0F7C6E", "activityBarBadge.foreground": "#EAF6F2",
     "sideBar.background": "#EFE8D8", "sideBar.foreground": "#4A5A50",
-    "sideBarSectionHeader.background": "#E7E0CE", "sideBarTitle.foreground": "#6E6553",
+    # ‏#5A5243 لا #6E6553: فوق زجاج الشريط (mihrab-glass.css) عند ذروة التوهّج الفيروزيّ كان
+    # العنوانُ 3.86:1 — دون AA. والجديدُ 5.17:1 فوقه و6.32:1 على السطح المُصمَت.
+    "sideBarSectionHeader.background": "#E7E0CE", "sideBarTitle.foreground": "#5A5243",
     "statusBar.background": "#0F7C6E", "statusBar.foreground": "#EAF6F2",
     "statusBar.noFolderBackground": "#0E6A5F", "statusBar.debuggingBackground": "#BB552B",
     "tab.activeBackground": "#F5F0E4", "tab.inactiveBackground": "#E7E0CE",
@@ -130,6 +132,48 @@ WB_LIGHT = {
     "editorSuggestWidget.selectedBackground": "#D9E5DC", "editorHoverWidget.background": "#F1EBDD",
     "peekViewEditor.background": "#EFE8D8",
 }
+
+
+# ── ألوانُ الواجهة الحديثة (‏`workbench.experimental.modernUI`) ──
+# لماذا: كانت السمتان لا تعرّفان لونًا واحدًا منها، فكانت أسطحُ الواجهة الحديثة تسقط إلى
+# افتراض المنبع — وأوضحُه رماديُّ ‏#37373D‏ للتبويب النشط والصفّ المحدَّد غيرِ المركَّز
+# (‏`list.inactiveSelectionBackground` غائبٌ عندنا فيرثه `modernTab.activeBackground`).
+# قِيس على المشحون: rgb(55, 55, 61) في المستكشف ولوحة الطرفيّة، رماديٌّ بلا نسبٍ في محراب.
+#
+# والقرارات:
+#   • القشرةُ **أعمق** من البطاقات (لا أفتح كما في افتراض المنبع ‏titleBar.activeBackground):
+#     البطاقةُ تطفو فوق ما هو أعمق منها، وعليها يُرسَم توهّجُ mihrab-glass.css.
+#   • النشطُ فيروزيٌّ شفيف لا رماديّ: النبرةُ نفسُها التي يحملها `focusBorder`.
+#   • تبويبُ المحرّر النشط بلون المحرّر نفسِه حرفًا: «التبويبُ المتّصل» يلتحم بسطح المحرّر،
+#     وأيُّ فرقٍ في اللون يرسم درزًا حيث يجب ألّا يُرى شيء.
+# وهذه المفاتيحُ لا تُقرأ في الواجهة الكلاسيكيّة إلّا `list.inactiveSelectionBackground`،
+# وكان غيابُه رماديًّا هناك أيضًا.
+MODERN_DARK = {
+    "modernUI.shellBackground": "#0A161C", "modernUI.inactiveShellBackground": "#0D1A21",
+    "surface.border": "#2A424E",
+    "list.inactiveSelectionBackground": "#1C3A36",
+    "modernTab.activeBackground": "#31A79633", "modernTab.activeForeground": "#EDE6D6",
+    "modernTab.hoverBackground": "#FFFFFF12",
+    "modernActivityBarItem.activeBackground": "#31A79638",
+    "modernActivityBarItem.activeForeground": "#EDE6D6",
+    "modernEditorTab.activeBackground": WB_DARK["editor.background"],
+    "modernEditorTab.activeForeground": WB_DARK["tab.activeForeground"],
+    "modernSash.gripForeground": "#31A79699",
+}
+MODERN_LIGHT = {
+    "modernUI.shellBackground": "#E4DCC8", "modernUI.inactiveShellBackground": "#E9E2D0",
+    "surface.border": "#D4C9B0",
+    "list.inactiveSelectionBackground": "#DDE7DE",
+    "modernTab.activeBackground": "#0F7C6E24", "modernTab.activeForeground": "#243B36",
+    "modernTab.hoverBackground": "#0F2A2C0F",
+    "modernActivityBarItem.activeBackground": "#0F7C6E26",
+    "modernActivityBarItem.activeForeground": "#243B36",
+    "modernEditorTab.activeBackground": WB_LIGHT["editor.background"],
+    "modernEditorTab.activeForeground": WB_LIGHT["tab.activeForeground"],
+    "modernSash.gripForeground": "#0F7C6E80",
+}
+WB_DARK.update(MODERN_DARK)
+WB_LIGHT.update(MODERN_LIGHT)
 
 
 # قشرتا التباين العالي. المبدأ المميِّز عن السمتين العاديّتين: **حدودٌ لا تدرّجات** —

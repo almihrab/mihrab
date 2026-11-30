@@ -70,7 +70,19 @@
     "editorSuggestWidget.background": "#152530",
     "editorSuggestWidget.selectedBackground": "#204640",
     "editorHoverWidget.background": "#152530",
-    "peekViewEditor.background": "#12212B"
+    "peekViewEditor.background": "#12212B",
+    "modernUI.shellBackground": "#0A161C",
+    "modernUI.inactiveShellBackground": "#0D1A21",
+    "surface.border": "#2A424E",
+    "list.inactiveSelectionBackground": "#1C3A36",
+    "modernTab.activeBackground": "#31A79633",
+    "modernTab.activeForeground": "#EDE6D6",
+    "modernTab.hoverBackground": "#FFFFFF12",
+    "modernActivityBarItem.activeBackground": "#31A79638",
+    "modernActivityBarItem.activeForeground": "#EDE6D6",
+    "modernEditorTab.activeBackground": "#0F1C24",
+    "modernEditorTab.activeForeground": "#EDE6D6",
+    "modernSash.gripForeground": "#31A79699"
   },
   "tokenColors": [
     {

@@ -33,7 +33,10 @@ IMPORT_ANCHOR = "import { runWhenWindowIdle } from '../../base/browser/dom.js';"
 # الوسمُ `mihrab-rtl` يغطّي السطرين، فالتحقّقُ من الحقن يبقى فحصًا واحدًا لا اثنين.
 RTL_IMPORT = "\nimport './media/mihrab-rtl.css'; /* mihrab-rtl */"
 IDENTITY_IMPORT = "\nimport './media/mihrab-identity.css'; /* mihrab-rtl */"
-IMPORT_INJECT = RTL_IMPORT + IDENTITY_IMPORT
+# الورقةُ الثالثة: الزجاج السائل فوق الواجهة الحديثة. تأتي **أخيرةً** لأنّها تُصفِّر متغيّراتِ
+# ألوان اللوحات داخل البطاقات، فلا ينبغي لقاعدةٍ قبلها أن تعيد رسم اللون المُصمَت فوقها.
+GLASS_IMPORT = "\nimport './media/mihrab-glass.css'; /* mihrab-rtl */"
+IMPORT_INJECT = RTL_IMPORT + IDENTITY_IMPORT + GLASS_IMPORT
 
 # مرساة ضبط الاتّجاه: بعد إضافة أصناف القشرة مباشرةً، قبل بناء الأجزاء.
 DIR_ANCHOR = "\t\tthis.mainContainer.classList.add(...workbenchClasses);"
@@ -91,17 +94,24 @@ def main() -> int:
         # **الـidempotency لا تُقاس بوسمٍ واحدٍ حين تنمو الرُقعة.** شجرةٌ رُقِّعت بنسخةٍ
         # أقدم (‏قبل [VA-05]) تحمل الوسمَ وتنقصها ورقةُ الهويّة، فالتخطّي بالوسم وحدَه
         # كان يترك الشعارَ غائبًا **بلا خطأ بناءٍ واحد** — وهو صنفُ العطب الذي يمرّ.
-        if IDENTITY_IMPORT in text:
+        # والدرسُ نفسُه تكرّر مع ورقة الزجاج: كلُّ ورقةٍ تُضاف تُكمَل إن غابت، بالترتيب.
+        if IDENTITY_IMPORT in text and GLASS_IMPORT in text:
             print("مُرقَّع مسبقًا — تخطٍّ.")
             return 0
         if RTL_IMPORT not in text:
             print("⚠️ الوسمُ موجودٌ ولا استيرادَ لورقة الاتّجاه — شجرةٌ مُرقَّعةٌ بصورةٍ غيرِ "
                   "متوقَّعة؛ أعِد ضبطَ المصدر (git reset) قبل الترقيع.", file=sys.stderr)
             return 1
-        text = text.replace(RTL_IMPORT, RTL_IMPORT + IDENTITY_IMPORT, 1)
+        added = []
+        if IDENTITY_IMPORT not in text:
+            text = text.replace(RTL_IMPORT, RTL_IMPORT + IDENTITY_IMPORT, 1)
+            added.append("الهويّة [VA-05]")
+        if GLASS_IMPORT not in text:
+            text = text.replace(IDENTITY_IMPORT, IDENTITY_IMPORT + GLASS_IMPORT, 1)
+            added.append("الزجاج")
         if not _write(path, text):
             return 1
-        print("✅ أُكمِلت الرُقعة: أُضيف استيرادُ ورقة الهويّة [VA-05].")
+        print("✅ أُكمِلت الرُقعة: أُضيف استيرادُ ورقة " + " و".join(added) + ".")
         return 0
 
     for anchor, label in ((IMPORT_ANCHOR, "الاستيراد"), (DIR_ANCHOR, "ضبط الاتّجاه")):
@@ -115,7 +125,7 @@ def main() -> int:
     if not _write(path, text):
         return 1
 
-    print("✅ رُقِّع workbench.ts (اتّجاه القشرة RTL + استيرادُ ورقتَي الأنماط).")
+    print("✅ رُقِّع workbench.ts (اتّجاه القشرة RTL + استيرادُ أوراق الأنماط الثلاث).")
     return 0
 
 

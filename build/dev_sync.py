@@ -60,7 +60,7 @@ def sync_css(up):
     """
     media = os.path.join(up, "src", "vs", "workbench", "browser", "media")
     os.makedirs(media, exist_ok=True)
-    for rel in (M.CSS_PATCH, M.IDENTITY_CSS):
+    for rel in (M.CSS_PATCH, M.IDENTITY_CSS, M.GLASS_CSS):
         src = os.path.join(ROOT, rel)
         dst = os.path.join(media, os.path.basename(rel))
         shutil.copyfile(src, dst)
