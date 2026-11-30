@@ -47,6 +47,10 @@
 			--mihrab-glass-sticky: color-mix(in srgb, var(--vscode-sideBar-background) 82%, transparent);
 			--mihrab-glass-sheen: linear-gradient(160deg, color-mix(in srgb, white 16%, transparent) 0%, transparent 40%, transparent 70%, color-mix(in srgb, white 7%, transparent) 100%);
 			--mihrab-glass-edge: color-mix(in srgb, white 24%, transparent);
+			--mihrab-glass-radius: 18px;
+			--mihrab-glass-tab-radius: 10px;
+			/* قيمةُ المنبع محفوظةً قبل أن نكبّرها على البطاقات، كي تعود إليها عناصرُها الداخليّة. */
+			--mihrab-radius-large-base: var(--vscode-cornerRadius-large);
 		}
 
 		/* ── ٢) القشرةُ الحيّة: توهّجاتٌ من ألوان السمة + زخرفةٌ نجميّة خافتة، فوق لون القشرة
@@ -121,6 +125,35 @@
 
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .part.activitybar::before {
 			background: var(--mihrab-glass-sheen), var(--mihrab-glass-activitybar);
+		}
+
+		/* ── ٤) زوايا البطاقات: ‎18px‎ كما في التصميم بدل ‎8px‎ المنبعيّة. لا نكتب ‏`border-radius`
+		   بأيدينا بل نكبّر الرمزَ الذي تقرؤه قواعدُ المنبع (‏`floatingPanels.css`) على البطاقة وحدَها،
+		   فتبقى قواعدُه هي التي تقرّر **أيّ** زاويةٍ تُدوَّر: الحافّةُ المشتركة بين شريط الأنشطة
+		   والشريط الجانبيّ تبقى مستقيمةً كما أرادها، يمينًا كانت أو يسارًا. ثمّ يُعاد الرمزُ إلى قيمة
+		   المنبع على أبناء البطاقة مباشرةً، فلا تتضخّم زوايا ما بداخلها (صناديقُ الإدخال والأزرار). ── */
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .part:is(.sidebar, .auxiliarybar, .panel, .activitybar, .editor),
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .webview-overlay-content:not(.webview-overlay-modal) {
+			--vscode-cornerRadius-large: var(--mihrab-glass-radius);
+		}
+
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .part:is(.sidebar, .auxiliarybar, .panel, .activitybar) > *,
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .part.editor > .content > * {
+			--vscode-cornerRadius-large: var(--mihrab-radius-large-base);
+		}
+
+		/* ── ٥) التبويباتُ حبّاتٌ منفصلة (‏`workbench.experimental.modernUIEditorTabStyle: pill`،
+		   افتراضُ محرابٍ في mihrab-shell) بزوايا ‎10px‎ كما في التصميم. والفجوةُ بينها من المنبع
+		   (‏`.tab-fill` بهامشٍ متماثلٍ على الجانبين). ونمطُ «التبويب المتّصل» مستثنى: أكتافُه المنحنية
+		   تُرسم بزوايا محسوبةٍ تكسرها هذه القاعدة. ── */
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-connected-editor-tabs) .part.editor .tabs-container > .tab,
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-connected-editor-tabs) .part.editor .tabs-container > .tab > .tab-fill {
+			border-radius: var(--mihrab-glass-tab-radius);
+		}
+
+		/* وتبويباتُ اللوحة السفليّة (المشكلات، المخرجات، الطرفيّة) حبّةٌ كاملةُ الاستدارة كما في التصميم. */
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .pane-composite-part > :is(.title, .header-or-footer) > .composite-bar-container > .composite-bar > .monaco-action-bar .action-item > .active-item-indicator {
+			border-radius: 999px;
 		}
 	}
 }
