@@ -71,7 +71,9 @@ WB_DARK = {
     "activityBar.inactiveForeground": "#63767C", "activityBar.activeBorder": "#31A796",
     "activityBarBadge.background": "#31A796", "activityBarBadge.foreground": "#062420",
     "sideBar.background": "#12212B", "sideBar.foreground": "#B7C2C4",
-    "sideBarSectionHeader.background": "#182A34", "sideBarTitle.foreground": "#8CA0A6",
+    # ‏#AFC0C4 لا #8CA0A6: الزجاجُ الأوضح (تعبئة 45% وتوهّج 55%) أنزل العنوانَ إلى 3.99:1 فوقه.
+    # والجديدُ 5.48:1 فوق الزجاج عند ذروة التوهّج و8.73:1 على السطح المُصمَت.
+    "sideBarSectionHeader.background": "#182A34", "sideBarTitle.foreground": "#AFC0C4",
     "statusBar.background": "#31A796", "statusBar.foreground": "#062420",
     "statusBar.noFolderBackground": "#2A8577", "statusBar.debuggingBackground": "#C0563B",
     "tab.activeBackground": "#0F1C24", "tab.inactiveBackground": "#152530",
@@ -100,16 +102,17 @@ WB_LIGHT = {
     "editor.selectionHighlightBackground": "#DFE8DC", "editorCursor.foreground": "#C79A3E",
     "editorWhitespace.foreground": "#DAD0BC", "editorIndentGuide.background1": "#E0D8C6",
     "editorIndentGuide.activeBackground1": "#C3B79C", "editorBracketMatch.background": "#D3E1D8",
-    "editorBracketMatch.border": "#0F7C6E", "focusBorder": "#0F7C6E", "foreground": "#4A5A50",
+    "editorBracketMatch.border": "#0F7C6E", "focusBorder": "#0F7C6E", "foreground": "#3A4940",
     "titleBar.activeBackground": "#EAE3D1", "titleBar.activeForeground": "#3E4E44",
     "titleBar.inactiveBackground": "#EFE8D8", "titleBar.inactiveForeground": "#8A7F6B",
     "activityBar.background": "#EAE3D1", "activityBar.foreground": "#33474C",
     "activityBar.inactiveForeground": "#7E7462", "activityBar.activeBorder": "#0F7C6E",
     "activityBarBadge.background": "#0F7C6E", "activityBarBadge.foreground": "#EAF6F2",
-    "sideBar.background": "#EFE8D8", "sideBar.foreground": "#4A5A50",
-    # ‏#5A5243 لا #6E6553: فوق زجاج الشريط (mihrab-glass.css) عند ذروة التوهّج الفيروزيّ كان
-    # العنوانُ 3.86:1 — دون AA. والجديدُ 5.17:1 فوقه و6.32:1 على السطح المُصمَت.
-    "sideBarSectionHeader.background": "#E7E0CE", "sideBarTitle.foreground": "#5A5243",
+    # النصُّ الأساسيّ أُغمِق (‏#4A5A50 ← #3A4940) للسبب نفسِه: 4.07:1 فوق الزجاج الأوضح، والجديدُ 5.09:1.
+    "sideBar.background": "#EFE8D8", "sideBar.foreground": "#3A4940",
+    # ‏#4A4336 لا #6E6553: فوق زجاج الشريط (mihrab-glass.css) عند ذروة التوهّج الفيروزيّ كان
+    # العنوانُ 3.86:1 — دون AA. والجديدُ فوق الزجاج الأوضح أعلى من 5:1، و8.01:1 على السطح المُصمَت.
+    "sideBarSectionHeader.background": "#E7E0CE", "sideBarTitle.foreground": "#4A4336",
     "statusBar.background": "#0F7C6E", "statusBar.foreground": "#EAF6F2",
     "statusBar.noFolderBackground": "#0E6A5F", "statusBar.debuggingBackground": "#BB552B",
     "tab.activeBackground": "#F5F0E4", "tab.inactiveBackground": "#E7E0CE",
