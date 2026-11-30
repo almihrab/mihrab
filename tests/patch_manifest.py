@@ -40,6 +40,10 @@ PATCHERS = [
     # افتراضُ الحوار المشروط = custom: بدونه يعرض ويندوز حوارَه بلغته وباتّجاه LTR.
     ("patch_dialog_style.py", "file",
      ["src/vs/workbench/electron-browser/desktop.contribution.ts"]),
+    # ملفّاتُ السياسة المؤسّسيّة [BR-05]: وصفُ AllowedExtensions يحيل إلى aka.ms. يرقّع مصدرَ
+    # المولِّد (ملفًّا مولَّدًا مودَعًا في المنبع) قبل خطوة التوليد.
+    ("patch_policy_links.py", "file",
+     ["build/lib/policies/policyData.jsonc"]),
     # جذر: مجلّد إعدادات المشروع `.محراب` بتوافقٍ خلفيّ. ستّةَ عشرَ ملفًّا لأنّ المنبع
     # يكتب '.vscode' حرفيًّا خارج ثابته — تبديلُ الثابت وحده يجعل المحرّر يقرأ من
     # مكانٍ ويكتب في آخر بلا خطأٍ ولا سجلّ. يُضيف كذلك وحدتَي TS من patches/core/.
