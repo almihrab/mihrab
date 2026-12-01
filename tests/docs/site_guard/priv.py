@@ -47,6 +47,8 @@ def s07_priv02_claim_and_output(c):
                 % (os.path.relpath(_pf, OUT).replace(os.sep, "/"), _pm.group(0),
                    _pt[max(0, _pm.start() - 40):_pm.end() + 40]))
     _PRIV_KEYS = {"mihrab-docs-theme", "mihrab-docs-platform"}
+    # مضيفُ الموقع من urls.json (‏`site`) — المستثنى الوحيدُ من «عنوانٍ مطلقٍ إلى أصلٍ آخر».
+    _site_host = URLS["site"].split("//", 1)[1].split("/", 1)[0]
     for _jf in sorted(glob.glob(os.path.join(OUT, "assets", "*.js"))):
         with open(_jf, encoding="utf-8") as _jff:
             _jt = _jff.read()
@@ -54,7 +56,8 @@ def s07_priv02_claim_and_output(c):
         for _pat, _why in ((r"document\.cookie", "يكتب كعكةً أو يقرؤها"),
                            (r"navigator\.sendBeacon|new\s+Image\s*\(|XMLHttpRequest|WebSocket|EventSource",
                             "يبلّغ بقناةٍ غيرِ `fetch` النسبيّ"),
-                           (r"""["'`](?:https?:)?//(?!mihrab\.dev[/"'`])""", "فيه عنوانٌ مطلقٌ إلى أصلٍ آخر")):
+                           (r"""["'`](?:https?:)?//(?!""" + re.escape(_site_host) + r"""[/"'`])""",
+                            "فيه عنوانٌ مطلقٌ إلى أصلٍ آخر")):
             for _jm in re.finditer(_pat, _jt):
                 bad("[PRIV-02] %s %s: «%s»" % (_jn, _why, _jt[_jm.start():_jm.start() + 60].split("\n")[0]))
         for _km in re.finditer(r"""localStorage\.setItem\(\s*['"]([^'"]*)['"]""", _jt):

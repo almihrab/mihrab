@@ -41,13 +41,11 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$HERE/build/lib/pybin.sh"
 resolve_py_bin || exit 1
 
-# والأصلُ يُشتقّ من `canonical` ولا يُكتَب: نسخةٌ ثانيةٌ منه تنحرف بصمتٍ يومَ ينتقل
+# والأصلُ يُقرأ من urls.json (‏`site`) ولا يُكتَب: نسخةٌ ثانيةٌ منه تنحرف بصمتٍ يومَ ينتقل
 # الموقع، فيُطبَع في المانيفست عنوانٌ لم يعد أحدٌ يخدمه.
-ORIGIN="${MIHRAB_SITE_ORIGIN:-$("$PY_BIN" - "$HERE/site/data/site.json" <<'PY'
-import json, sys
-print(json.load(open(sys.argv[1], encoding="utf-8")).get("canonical", ""))
-PY
-)}"
+. "$HERE/build/lib/urls.sh"
+_ORIGIN_DEF="$(url_get site)" || exit 1
+ORIGIN="${MIHRAB_SITE_ORIGIN:-$_ORIGIN_DEF}"
 SSH=(ssh -p "$PORT" -o BatchMode=yes)
 
 (( $# >= 2 )) || { echo "الاستعمال: $0 <الإصدار> <معرّف:مسار> [معرّف:مسار …]" >&2; exit 2; }

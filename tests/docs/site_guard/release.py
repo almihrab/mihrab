@@ -7,16 +7,7 @@ from .core import *  # noqa: F401,F403
 
 def _urls_product():
     """تجاوزاتُ الهويّة مُصيَّرةً من `urls.json` (‏`build/lib/urls.py`)، بلا `__pycache__` [GEN-01]."""
-    import importlib.util as _ilu
-    _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True
-    try:
-        spec = _ilu.spec_from_file_location("_site_guard_urls",
-                                            os.path.join(ROOT, "build", "lib", "urls.py"))
-        mod = _ilu.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-    finally:
-        sys.dont_write_bytecode = _dwb
-    return mod.product()
+    return urls_mod().product()
 
 # الوسومُ التي تحرسها أقسامُ هذه الوحدة، بما يمسكه كلٌّ منها — منها يُولَّد جدولُها في
 # `site/guide/checks.md` (‏`python tests/docs/check_site.py --list`)، ويحرس التطابقَ [GRD-03].
@@ -32,7 +23,7 @@ def s39_w404_every_origin(c):
     if "DL_FILES" in _c:
         DL_FILES = _c['DL_FILES']
     # ── صفحةُ ‎404‎: أصولُها تصل من **كلّ** أصلٍ تُقدَّم منه [W404] ──
-    # هي الصفحةُ الوحيدةُ التي تُقدَّم من أصلين — `mihrab.dev` و`app.mihrab.dev`
+    # هي الصفحةُ الوحيدةُ التي تُقدَّم من أصلين — أصلِ الموقع وأصلِ المحرِّر
     # بـ`alias` — ولذلك **كلُّ** عناوينها مطلقةٌ بأصل الموقع عمدًا، على خلاف كلّ
     # صفحةٍ أخرى. فهي ساقطةٌ من الفحصين أعلاه بطبيعتها، وكانت ساقطةً من كلّ فحص:
     # طفرةٌ حوّلت أصلَها المطلقَ إلى مضيفٍ غريب ⇒ مرّت خضراءَ في كلّ طبقة.
@@ -43,16 +34,14 @@ def s39_w404_every_origin(c):
     #      حيث لا `assets/` ⇒ حلقةُ ‎404‎ مغلقة.
     #   ٢) وسياسةُ **كلّ** `location = /404.html` في إعداد nginx تسمح بذلك المضيف.
     nf = read("404.html")
-    with open(os.path.join(SITE, "data", "site.json"), encoding="utf-8") as _f:
-        _site = json.load(_f)
-    origin = _site["canonical"].rstrip("/")
-    app = (_site.get("browser") or {}).get("url", "").rstrip("/")
+    origin = URLS["site"].rstrip("/")
+    app = URLS["app"].rstrip("/")
 
     # ① **لا عنوانَ نسبيًّا البتّة.** وهذا هو الضلعُ الذي كان ناقصًا: الحارسُ كان
     #    يسأل «أكلُّ مضيفٍ مذكورٍ مشروع؟» — سؤالٌ يجيب عنه العدمُ بنعم. فطفرةُ
-    #    تحويلِ `https://mihrab.dev/assets/…` إلى `/assets/…` (وهي **العطبُ
+    #    تحويلِ `<أصل الموقع>/assets/…` إلى `/assets/…` (وهي **العطبُ
     #    الأصليُّ حرفًا بحرف**) مرّت خضراء: لا مضيفَ غريبًا، لأنّه لا مضيفَ. وعلى
-    #    `app.mihrab.dev` تُحلّ الشرطةُ على حمولة الورشة حيث لا `assets/` ⇒ صفحةٌ
+    #    أصلِ المحرِّر تُحلّ الشرطةُ على حمولة الورشة حيث لا `assets/` ⇒ صفحةٌ
     #    عاريةٌ وكلُّ رابطٍ فيها ‎404‎: حلقةٌ مغلقة.
     rel = sorted({m.group(1) for m in re.finditer(r'(?:href|src)="([^"]*)"', nf)
                   if not m.group(1).startswith(("https://", "http://", "mailto:",
@@ -73,6 +62,11 @@ def s39_w404_every_origin(c):
     extra = sorted(nf_hosts - ALLOW)
     check(not extra, lambda: "‏404.html تحمّل من مضيفٍ غيرِ أصل الموقع: %s — وهي تُقدَّم من أصلين، "
         "فكلُّ عنوانٍ فيها يجب أن يكون مطلقًا بأصل الموقع [W404]" % ", ".join(extra))
+    # والنطاقان القديمان كلاهما بمفتاحه: الصفحةُ تَعِد حاملَ الرابط القديم بأنّهما يحوّلان.
+    for _k in ("legacy_docs", "legacy_dl"):
+        _h = URLS[_k].split("//", 1)[1].split("/", 1)[0]
+        check("<code>%s</code>" % _h in nf,
+              lambda _h=_h, _k=_k: "‏404.html لا تذكر النطاقَ القديم %s (‏`%s`) [W404]" % (_h, _k))
 
     REF = re.compile(r'(?:href|src)="((?!https?:|//|#|mailto:)[^"]+)"')
     for rel in ("index.html", "download/index.html", "docs/index.html",
@@ -122,7 +116,7 @@ def s41_identity_links(c):
     # لا وجودَ لها، فيقود «مساعدة ← التوثيق» إلى 404.
     # ‏[URL-02] مُصيَّرةً: القيمُ في الملفّ رموزٌ (‏`@@…@@docs/`)، والخامُ لا يبدأ بأصلٍ أبدًا.
     prod = _urls_product()
-    canon = data["canonical"].rstrip("/") + "/"
+    canon = URLS["site"]
     for key in ("documentationUrl", "downloadUrl", "keyboardShortcutsUrlWin",
                 "keyboardShortcutsUrlLinux", "keyboardShortcutsUrlMac"):
         url = prod.get(key)

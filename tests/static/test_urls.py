@@ -234,6 +234,37 @@ else:
     report(False, "bash: ‏url_get", "لا bash في PATH")
     report(False, "bash: ‏url_get يُخفق", "لا bash في PATH")
 
+# ‏[URL-02] ملاحظاتُ الإصدار: **ما يُرفَع** (‏`FILES` في publish_release_notes.sh بـ`--stage`) مُصيَّرٌ —
+# لا سطرُ التصيير في الشيفرة، فنسخُ الخامِ فوق المُصيَّر بعده يُرى هنا. لكلّ ملاحظةٍ تحمل رمزًا.
+_notes = sorted(n for n in os.listdir(os.path.join(ROOT, "release-notes"))
+                if n.startswith("v") and n.endswith(".md")
+                and "@@" in open(os.path.join(ROOT, "release-notes", n), encoding="utf-8").read())
+if BASH and _notes:
+    with tempfile.TemporaryDirectory() as _st:
+        _vers = [n[1:-3].replace("_", ".") for n in _notes]
+        r = subprocess.run([BASH, os.path.join(ROOT, "build", "publish_release_notes.sh"),
+                            "--stage", _st.replace(os.sep, "/")] + _vers,
+                           env={k: v for k, v in os.environ.items()
+                                if k not in ("MIHRAB_NOTES_HOST", "MIHRAB_SITE_HOST")},
+                           capture_output=True, text=True, encoding="utf-8", timeout=120)
+        staged = [ln[len("STAGED "):] for ln in r.stdout.splitlines() if ln.startswith("STAGED ")]
+        probs = []
+        for p in staged:
+            # مسارٌ بصيغة MSYS (‏`/c/…`) حين يُرفَع المصدرُ من `$HERE`: يُترجَم لبايثون ويندوز.
+            if os.name == "nt" and p.startswith("/"):
+                p = subprocess.run([BASH, "-c", 'cygpath -w "$1"', "_", p], capture_output=True,
+                                   text=True, encoding="utf-8").stdout.strip()
+            t = open(p, encoding="utf-8").read()
+            m = u.LOOSE.search(t)
+            if m or real["site"] not in t:
+                probs.append(os.path.basename(p) + (": «" + m.group(0) + "»" if m else ": بلا عنوانِ الموقع"))
+        report(r.returncode == 0 and len(staged) == len(_notes) and not probs,
+               "ملاحظاتُ الإصدار: ما يُرفَع مُصيَّرٌ لا رمزَ عنوانٍ فيه",
+               "رمزُ عنوانٍ في ما يُرفَع: " + " ؛ ".join(probs) if probs else
+               repr((r.returncode, staged, r.stderr[-300:])))
+else:
+    report(False, "ملاحظاتُ الإصدار: ما يُرفَع مُصيَّر", "لا bash أو لا ملاحظاتٍ تحمل رمزًا")
+
 # ‏[URL-04] كلُّ مرقِّعٍ يُنسَخ إلى شجرة المنبع ويستورد urls — يُجمَع من build.sh لا يُكتَب هنا — يُشغَّل
 # من نسخته `.mihrab-patch-*.py` في مجلّدٍ بلا build/lib: مع `MIHRAB_URLS_LIB` يستورد ولا يترك
 # ‏`__pycache__`، وبلاه يسقط برسالته. ‏`run_name` غيرُ `__main__` فلا يُرقِّع شيئًا.
@@ -273,7 +304,7 @@ report(not with_env and not need,
 report(not without_env and bool(readers),
        "المرقِّعاتُ المنسوخة بلا MIHRAB_URLS_LIB: تسقط برسالتها", " ؛ ".join(without_env) or "لا مرقِّع")
 
-TOTAL = 31
+TOTAL = 32
 if ran != TOTAL:
     print(f"  ❌ شُغِّلت {ran} حالةً لا {TOTAL} — حالةٌ سقطت من الجدول")
     bad += 1

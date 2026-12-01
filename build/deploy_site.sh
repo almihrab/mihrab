@@ -140,14 +140,11 @@ PY
 )
 [[ -n "$ORG" ]] || { echo "❌ تعذّر اشتقاقُ المنظّمة من site/data/site.json" >&2; exit 1; }
 
-# والأصلُ يُشتقّ من `canonical` لا يُكتَب هنا: نسخةٌ ثانيةٌ من العنوان تنحرف
+# والأصلُ يُقرأ من urls.json (‏`site`) لا يُكتَب هنا: نسخةٌ ثانيةٌ من العنوان تنحرف
 # بصمتٍ يومَ ينتقل الموقعُ ثانيةً، فيتحقّق الناشرُ من عنوانٍ لم يعد أحدٌ يطلبه.
-BASE=$("$PY_BIN" - "$HERE/site/data/site.json" <<'PY'
-import json, sys
-print(json.load(open(sys.argv[1], encoding="utf-8")).get("canonical", "").rstrip("/"))
-PY
-)
-[[ -n "$BASE" ]] || { echo "❌ لا canonical في site/data/site.json" >&2; exit 1; }
+. "$HERE/build/lib/urls.sh"
+_SITE="$(url_get site)" || exit 1
+BASE="${_SITE%/}"
 
 echo "▶ التحقّقُ من $BASE (المنظّمة: $ORG) …"
 _fails=0

@@ -3,6 +3,7 @@
 #
 #   build/publish_release_notes.sh 1.126          # ينشر release-notes/v1_126.md
 #   build/publish_release_notes.sh 1.126 1.125    # عدّةُ إصداراتٍ في نداءٍ واحد
+#   build/publish_release_notes.sh --stage <مجلّد> 1.143   # يصيّر إلى المجلّد ويطبع ما كان سيُرفَع، بلا شبكة
 #
 # الوجهة: `<جذر الملاحظات>/v<كبير>_<صغير>.md` — وهو ما يطلبه `releaseNotesEditor.ts`
 # بعد رقعة النواة ‎036‎: `<releaseNotesBaseUrl>/v<كبير>_<صغير>.md`، والقاعدةُ في
@@ -16,8 +17,17 @@
 # بناءٍ من الإصدار نفسِه، ويقرؤها من لم يحدّث بعد.
 set -euo pipefail
 
+# ‏`--stage <مجلّد>`: البوّاباتُ المحلّيّة والتصييرُ وحدهما، وما يُرفَع يُطبَع ولا يُرفَع — بلا مضيفٍ
+# ولا شبكة. هو الطريقُ الذي يقيس به test_urls.py **ما يُرفَع فعلًا** (‏`FILES`) لا سطرَ التصيير [URL-02].
+STAGE=""
+if [[ "${1:-}" == --stage ]]; then
+  STAGE="${2:?‏--stage <مجلّد>}"; shift 2
+  [[ -d "$STAGE" ]] || { echo "❌ ‏--stage: لا مجلّدَ $STAGE" >&2; exit 2; }
+fi
+
 # ⚠️ لا مضيفَ افتراضيًّا في مستودعٍ عامّ — انظر التعليل في deploy_site.sh.
-HOST="${MIHRAB_NOTES_HOST:-${MIHRAB_SITE_HOST:?عيّن MIHRAB_NOTES_HOST أو MIHRAB_SITE_HOST (مثال: user@host)}}"
+HOST=""
+[[ -n "$STAGE" ]] || HOST="${MIHRAB_NOTES_HOST:-${MIHRAB_SITE_HOST:?عيّن MIHRAB_NOTES_HOST أو MIHRAB_SITE_HOST (مثال: user@host)}}"
 PORT="${MIHRAB_SITE_PORT:-22}"
 DEST="${MIHRAB_NOTES_ROOT:-/opt/mihrab/notes}"
 
@@ -36,11 +46,18 @@ resolve_py_bin || exit 1
 BASE="$("$PY_BIN" "$HERE/build/lib/urls.py" product releaseNotesBaseUrl)" || exit 1
 [[ -n "$BASE" ]] || { echo "❌ لا releaseNotesBaseUrl في product-overrides/product.json — لا عنوانَ يُتحقَّق منه" >&2; exit 1; }
 
-(( $# >= 1 )) || { echo "الاستعمال: $0 <الإصدار> [<الإصدار> …]   (مثال: 1.126)" >&2; exit 2; }
+(( $# >= 1 )) || { echo "الاستعمال: $0 [--stage <مجلّد>] <الإصدار> [<الإصدار> …]   (مثال: 1.126)" >&2; exit 2; }
 
 # التحقّقُ من الجميع **قبل** رفعِ أيٍّ منهم: نشرٌ نصفيٌّ يترك إصدارًا منشورًا وآخرَ لا،
 # وهو أسوأُ من رفضٍ مبكّرٍ لا يغيّر شيئًا على الخادم.
 FILES=()
+# ‏[URL-02] النصُّ يحمل رموزَ عناوين (رابطُ الموقع والتنزيل): يُرفَع مُصيَّرًا لا خامًا، ورمزٌ لا يُقرأ يُفشِل هنا.
+if [[ -n "$STAGE" ]]; then
+  RENDERED="$STAGE"
+else
+  RENDERED="$(mktemp -d)" || exit 1
+  trap 'rm -rf "$RENDERED"' EXIT
+fi
 for v in "$@"; do
   [[ "$v" =~ ^[0-9]+\.[0-9]+$ ]] || { echo "❌ صيغةُ إصدارٍ غيرُ مقبولة: $v (المتوقَّع: كبير.صغير مثل 1.126)" >&2; exit 1; }
   name="v${v//./_}.md"
@@ -69,6 +86,8 @@ for v in "$@"; do
   #
   # والبوّابةُ ترفض ولا تُصحّح: كتابةُ التاريخ في الملفّ تُبقي المصدرَ والمنشورَ نسخةً
   # واحدة، وتصحيحٌ صامتٌ عند الرفع يجعلهما نسختين تفترقان بلا أثر.
+  # والتجهيزُ (‏--stage) يقيس المحتوى لا يومَ النشر: بوّابةُ التاريخ تسأل الخادمَ وتخصّ النشرَ وحده.
+  if [[ -z "$STAGE" ]]; then
   if "${SSH[@]}" "$HOST" "test -f '$DEST/$name'" 2>/dev/null; then PUBLISHED=yes; else PUBLISHED=no; fi
   "$PY_BIN" - "$path" "$name" "$PUBLISHED" <<'PYDATE' || exit 1
 import io, re, sys, datetime
@@ -101,11 +120,25 @@ if published != "yes" and stamped not in (local_today, utc_today):
         "   صحّحِ السطرَ في release-notes/%s ثمّ أعِد النشر.\n" % (name, stamped, local_today, name))
     sys.exit(1)
 PYDATE
+  fi
 
-  FILES+=("$name:$path")
+  "$PY_BIN" "$HERE/build/lib/urls.py" render "$path" "$RENDERED/$name" || exit 1
+  FILES+=("$name:$RENDERED/$name")
 done
 
-"${SSH[@]}" "$HOST" "mkdir -p '$DEST'"
+# **والتجهيزُ يمرّ بالحلقة نفسِها؛ يُستبدَل النقلُ وحده.** لو خرج قبلها لقاس `--stage` فرعًا غيرَ الذي
+# يُرفَع: مصدرٌ خامٌ يُسلَّم إلى scp في الحلقة لا يراه. فما يُسلَّم إلى `put_` هو ما يطبعه `STAGED`
+# (‏نسخةً في `$STAGE/sent/`)، و`ssh_` لا يمسّ شيئًا. و`STAGE` لا يظهر إلّا في مواضعه المعدودة [URL-02].
+if [[ -n "$STAGE" ]]; then
+  mkdir -p "$STAGE/sent"
+  ssh_() { :; }
+  put_() { cp -f "$1" "$STAGE/sent/${2##*/}" && echo "STAGED $STAGE/sent/${2##*/}"; }
+else
+  ssh_() { "${SSH[@]}" "$@"; }
+  put_() { scp -P "$PORT" -o BatchMode=yes "$1" "$2"; }
+fi
+
+ssh_ "$HOST" "mkdir -p '$DEST'"
 
 # **يُرفَع الجميعُ أوّلًا ثمّ يُسمَّى الجميعُ معًا.** الرفعُ الذرّيُّ لملفٍّ واحدٍ لا يجعل
 # النشرةَ ذرّيّة: انقطاعُ شبكةٍ بعد الأوّلِ من ثلاثةٍ يخرج بـ`set -e` تاركًا بالضبط الحالةَ
@@ -115,15 +148,15 @@ RENAMES=""
 for entry in "${FILES[@]}"; do
   name="${entry%%:*}"; path="${entry#*:}"
   echo "▶ رفع $name …"
-  scp -P "$PORT" -o BatchMode=yes "$path" "$HOST:$DEST/.$name.part"
+  put_ "$path" "$HOST:$DEST/.$name.part"
   RENAMES="$RENAMES chmod 644 '$DEST/.$name.part' && mv '$DEST/.$name.part' '$DEST/$name' &&"
 done
-"${SSH[@]}" "$HOST" "${RENAMES% &&}"
+ssh_ "$HOST" "${RENAMES% &&}"
 
 for entry in "${FILES[@]}"; do
   name="${entry%%:*}"
-  size=$("${SSH[@]}" "$HOST" "stat -c%s '$DEST/$name'")
-  sha=$("${SSH[@]}" "$HOST" "sha256sum '$DEST/$name' | cut -d' ' -f1")
+  size=$(ssh_ "$HOST" "stat -c%s '$DEST/$name'")
+  sha=$(ssh_ "$HOST" "sha256sum '$DEST/$name' | cut -d' ' -f1")
   echo "   $name · $size بايت · $sha"
 done
 
@@ -135,6 +168,8 @@ done
 # `vscode-file://vscode-app`، أي طلبٌ عابرُ أصلٍ تحكمه CORS. و`curl` بلا أصلٍ لا يخضع لها
 # فيخضرّ على خادمٍ يسقط عنده التطبيق — قِيس حيًّا: خادمُنا ردّ ‎200‎ لـcurl وسقط داخل
 # محراب بـ`Failed to fetch`. فيُطلَب هنا كما يُطلَب هناك، وتُشترَط الترويسةُ في الردّ.
+# والتجهيزُ يقف هنا: التحقّقُ الحيُّ يسأل الخادم.
+[[ -z "$STAGE" ]] || { echo "▶ تجهيزٌ فقط (‏--stage) — لم يُرفَع شيء"; exit 0; }
 ORIGIN_HDR='vscode-file://vscode-app'
 echo "▶ التحقّق من $BASE (بأصل $ORIGIN_HDR) …"
 bad=0

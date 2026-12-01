@@ -2,6 +2,7 @@
 """المساراتُ وبياناتُ الموقع والتنقّل."""
 import json
 import os
+import sys
 
 # جذرُ `site/` لا مجلّدُ هذه الوحدة: درجتان فوق `sitegen/data.py`. وكلُّ مسارٍ مطلقٌ منه،
 # فالبناءُ لا يتعلّق بمجلّد العمل.
@@ -26,8 +27,37 @@ with open(os.path.join(DATA, "site.json"), encoding="utf-8") as _f:
 with open(os.path.join(DATA, "releases.json"), encoding="utf-8") as _f:
     RELEASES = json.load(_f)
 
+
+# ═════════════════════ العناوين ═════════════════════
+# أصلُ الموقع وأصلُ المحرِّر من `urls.json` لا من site.json: نسخةٌ ثانيةٌ من العنوان تنحرف
+# بصمتٍ يومَ ينتقل الموقع [URL-01]. فمدخلاتُ البناء `site/` و`urls.json` ومحمِّلُه
+# (‏`same_output.INPUTS`). و`build/lib` أوّلُ `sys.path` وقتَ الاستيراد وحدَه — لا `importlib`
+# ‏[DET-01] — فلا يظلّل `urls` ملفٌّ في مجلّد العمل، ولا يبقى المجلّدُ على المسار بعده.
+# وبلا بايتكود: لا `__pycache__` في build/lib.
+_LIB = os.path.join(os.path.dirname(SITE_DIR), "build", "lib")
+_dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True
+sys.path.insert(0, _LIB)
+try:
+    import urls as _URLS_MOD  # noqa: E402
+finally:
+    sys.dont_write_bytecode = _dwb
+    sys.path.remove(_LIB)
+URLS = _URLS_MOD.load()
+ORIGIN = URLS["site"].rstrip("/")   # أصلُ الموقع بلا شرطةٍ أخيرة: يُلحَق به `/<مسار>`
+APP = URLS["app"]
+
+
+def url_host(key):
+    """مضيفُ المفتاح وحده، بلا مخطّطٍ ولا مسار (‏`legacy_docs` ⇐ مضيفُ التوثيق القديم)."""
+    return URLS[key].split("//", 1)[1].split("/", 1)[0]
+
+
+def render_urls(text):
+    """نصُّ محتوى يحمل `@@مفتاح@@` ⇒ بعناوينه، ويُفشِل على رمزٍ لا يُقرأ [URL-02]."""
+    return _URLS_MOD.render(text, URLS)
+
 # ⚠️ كلُّ المسارات نسبيّة (`.` و`..`) عمدًا: المخرَجُ نفسُه يصلح من
-# `mihrab.dev/` ومن أيّ مرآةٍ تحت بادئة (كـ`almihrab.github.io/mihrab/` — غيرُ
+# أصل الموقع ومن أيّ مرآةٍ تحت بادئة (كالمرآة `mirror` في urls.json — غيرُ
 # مفعَّلةٍ اليوم، انظر `site/guide/deploy.md`) بلا إعادةِ بناء.
 # مسارٌ مطلقٌ واحد يربط المخرَج بمضيفٍ بعينه ويكسر مرآةً كهذه صامتًا.
 

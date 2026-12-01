@@ -27,6 +27,24 @@ DOCS_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.dirname(os.path.dirname(DOCS_DIR))
 SITE = os.path.join(ROOT, "site")
 OUT = os.path.join(SITE, "public")
+
+
+def urls_mod():
+    """محمِّلُ العناوين (‏`build/lib/urls.py`) بمساره، بلا `__pycache__` [GEN-01]."""
+    import importlib.util as _ilu
+    _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True
+    try:
+        spec = _ilu.spec_from_file_location("_site_guard_urls",
+                                            os.path.join(ROOT, "build", "lib", "urls.py"))
+        mod = _ilu.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+    finally:
+        sys.dont_write_bytecode = _dwb
+    return mod
+
+
+# عناوينُ المشروع محلولةً: أصلُ الموقع (‏`site`) وأصلُ المحرِّر (‏`app`) منها لا من site.json [URL-01].
+URLS = urls_mod().load()
 # **يُقاس ما يُشحَن**: محتوى JS وCSS يُقرأ من `OUT/assets/` لا من `site/assets/` — [OUT-02]
 # يشترط أنّ `public/` بناءٌ نظيفٌ من المصدر، والبناءُ قد يحوِّل الأصل (تجريدُ التعليقات)،
 # فعطبٌ يُدخله التحويلُ لا يُرى في المصدر. (قوائمُ الملفّات تبقى من المصدر: ما يُفحَص هو
@@ -325,6 +343,7 @@ def report():
 
 # ما تستورده الوحداتُ بـ`from .core import *` — والمسبوقُ بشرطةٍ سفليّةٍ معه.
 __all__ = [
+    "URLS", "urls_mod",
     'collections',
     'glob',
     'hashlib',

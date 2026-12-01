@@ -46,12 +46,13 @@ def git(repo, *args):
 
 
 def make_repo(tmp, base):
-    """مستودعٌ مؤقّت: ‏`site/` و`tests/docs/same_output.py` و`.gitattributes`، في إيداعٍ واحد."""
+    """مستودعٌ مؤقّت: مدخلاتُ الموقع (‏`so.INPUTS`) و`tests/docs/same_output.py` و`.gitattributes`، في إيداعٍ واحد."""
     repo = os.path.join(tmp, "repo")
     shutil.copytree(base, os.path.join(repo, "site"))
     os.makedirs(os.path.join(repo, "tests", "docs"))
     shutil.copyfile(os.path.join(HERE, "same_output.py"), os.path.join(repo, "tests", "docs", "same_output.py"))
     shutil.copyfile(os.path.join(so.ROOT, ".gitattributes"), os.path.join(repo, ".gitattributes"))
+    so.place_inputs(os.path.join(repo, "site"))
     git(repo, "init", "-q")
     # إعداداتُ هذا المستودع المؤقّت وحدَه: هويّةٌ للإيداع، وبلا تحويلِ نهايات أسطر.
     for k, v in (("user.name", "test"), ("user.email", "test@example.invalid"),
@@ -129,6 +130,7 @@ def main():
         def variant(name, edit):
             d = os.path.join(tmp, name, "site")
             shutil.copytree(base, d)
+            so.place_inputs(d)
             edit(d)
             return d
 

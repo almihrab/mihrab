@@ -9,12 +9,12 @@
 release-notes/v1_126.md
    │  build/publish_release_notes.sh 1.126
    ▼
-app.mihrab.dev:/opt/mihrab/notes/v1_126.md    ← location /notes/ في كتل nginx
-                                                 (كتلتان: app هي الأصل، وكتلةُ mihrab.dev
+<مضيف app>:/opt/mihrab/notes/v1_126.md         ← location /notes/ في كتل nginx
+                                                 (كتلتان: app هي الأصل، وكتلةُ الموقع
                                                   تبقى للثنائيّات المشحونة قبل الانتقال)
    │  المحرِّر يطلب <releaseNotesBaseUrl>/v1_126.md
    ▼
-"releaseNotesBaseUrl": "https://app.mihrab.dev/notes"  ← product-overrides/product.json
+"releaseNotesBaseUrl": <release_notes في urls.json>  ← product-overrides/product.json
    │  رقعةُ النواة patches/core/036-release-notes-source.patch
    ▼
 محرِّرُ الملاحظات — بالعربيّة، وباتّجاه القشرة
@@ -32,7 +32,7 @@ app.mihrab.dev:/opt/mihrab/notes/v1_126.md    ← location /notes/ في كتل n
   لـ`curl` ويسقط في التطبيق بـ`TypeError: Failed to fetch` — وقع فعلًا أثناء البناء.
 * **وترويسةُ `Access-Control-Allow-Origin` لازمة.** أصلُ العارض `vscode-file://vscode-app`،
   فالطلبُ عابرُ أصلٍ تحكمه CORS. قِيس حيًّا من داخل محراب: `code.visualstudio.com/raw`
-  يُجيب ‎200‎، و`mihrab.dev` بلا الترويسة يسقط بـ`Failed to fetch` **وهو يردّ ‎200‎ لـcurl**.
+  يُجيب ‎200‎، وخادمُنا بلا الترويسة يسقط بـ`Failed to fetch` **وهو يردّ ‎200‎ لـcurl**.
   ولذلك يُتحقَّق بعد النشر بأصلِ التطبيق لا بـ`curl` عارٍ — وإلّا أُعلِن نجاحٌ على خادمٍ مكسور.
 * **يبدأ النصُّ بـ«# » وإلّا رُفِض.** المحرِّرُ يتحقّق بـ`/^#\s/` ويرمي
   `Invalid release notes`. يفحصه سكربتُ النشر قبل الرفع، والحارسُ `[RN-01]` قبل ذلك.

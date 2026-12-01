@@ -7,9 +7,10 @@
     python tests/docs/same_output.py --dirs <أ> <ب>      مجلّدا `site` (لاختبار الأداة نفسِها)
     … --builds <ن>                                       بناءاتُ كلّ طرف (الافتراضيّ 8، والأدنى 2)
 
-١) **كلُّ طرفٍ يُبنى في مجلّدٍ مؤقّتٍ ليس فيه غيرُ `site/`**: المرجعُ بـ`git archive`، وشجرةُ
-   العمل بنسخ ما يراه git فيها (متتبَّعًا أو جديدًا غيرَ مُهمَل). فمولِّدٌ يقرأ يومًا من خارج
-   ‏`site/` ينكسر بصوتٍ في الطرفين، لا يقارن مدخلاتٍ مختلفةً والأداةُ لا تدري.
+١) **كلُّ طرفٍ يُبنى في مجلّدٍ مؤقّتٍ ليس فيه غيرُ مدخلات الموقع** (‏`INPUTS`: ‏`site/`، و`urls.json`
+   ومحمِّلُه — منهما أصلُ الموقع وأصلُ المحرِّر): المرجعُ بـ`git archive`، وشجرةُ العمل بنسخ ما
+   يراه git فيها (متتبَّعًا أو جديدًا غيرَ مُهمَل). فمولِّدٌ يقرأ يومًا من خارجها ينكسر بصوتٍ في
+   الطرفين، لا يقارن مدخلاتٍ مختلفةً والأداةُ لا تدري.
 ٢) **كلُّ طرفٍ يُبنى ثماني مرّاتٍ في بيئاتٍ متباينة** ويُشترط تطابقُها: بذورُ تجزئةٍ مختلفة
    (ترتيبُ المجموعات)، ومنطقتان زمنيّتان بينهما ‎26‎ ساعة (التاريخُ نفسُه يتغيّر)، و`PYTHONUTF8`
    مُطفأٌ ومُشعَل. **والطرفان سواء**: الطرفُ الثاني يحمل التغييرَ المختبَر، وكان يُبنى مرّتين
@@ -39,6 +40,8 @@ for _s in (sys.stdout, sys.stderr):
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BUILDS = 8
+# مدخلاتُ البناء: ‏`site/` وعناوينُ المشروع (‏`sitegen/data.py` يقرؤها من `build/lib/urls.py`).
+INPUTS = ("site", "urls.json", "build/lib/urls.py")
 MIN_BUILDS = 2
 
 
@@ -144,7 +147,15 @@ def git(*args, binary=False):
     return r.stdout
 
 
-def export_ref(ref, dest, paths=("site",)):
+def place_inputs(site_dir):
+    """بقيّةُ المدخلات (‏`INPUTS` سوى `site`) من هذا المستودع بجوار مجلّد `site` منسوخٍ وحدَه."""
+    for rel in INPUTS[1:]:
+        dst = os.path.join(os.path.dirname(site_dir), *rel.split("/"))
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copyfile(os.path.join(ROOT, *rel.split("/")), dst)
+
+
+def export_ref(ref, dest, paths=INPUTS):
     """المساراتُ من المرجع إلى dest ⇒ (dest/site، sha)."""
     try:
         sha = git("rev-parse", "--verify", "-q", ref + "^{commit}").strip()
@@ -159,7 +170,7 @@ def export_ref(ref, dest, paths=("site",)):
     return os.path.join(dest, "site"), sha
 
 
-def export_work(dest, paths=("site",)):
+def export_work(dest, paths=INPUTS):
     """ما يراه git في المسارات من شجرة العمل (متتبَّعًا أو جديدًا غيرَ مُهمَل) إلى dest ⇒ dest/site."""
     names = [n for n in git("ls-files", "-co", "--exclude-standard", "-z", "--", *paths).split("\0") if n]
     for rel in names:
@@ -197,6 +208,9 @@ def main(argv):
                     raise OpError("‏%s ليس مجلّدَ site (لا build.py فيه)" % d)
             a = shutil.copytree(argv[1], os.path.join(tmp, "a", "site"))
             b = shutil.copytree(argv[2], os.path.join(tmp, "b", "site"))
+            # والعناوينُ من هذا المستودع للطرفين معًا: المقارنةُ بين مجلّدَي `site` وحدهما.
+            place_inputs(a)
+            place_inputs(b)
             rc, lines = compare(a, b, tmp, "أ", "ب", n)
         elif len(argv) <= 2:
             ref = argv[0] if argv else "HEAD"
@@ -207,8 +221,8 @@ def main(argv):
             else:
                 b = export_work(os.path.join(tmp, "b"))
                 lb = "شجرة العمل"
-                if git("status", "--porcelain", "--", "site").strip():
-                    print("⚠️ في `site/` ما لم يُودَع — البصمةُ بصمةُ شجرة العمل لا إيداعٍ بعينه")
+                if git("status", "--porcelain", "--", *INPUTS).strip():
+                    print("⚠️ في مدخلات الموقع ما لم يُودَع — البصمةُ بصمةُ شجرة العمل لا إيداعٍ بعينه")
             rc, lines = compare(a, b, tmp, "%s (%s)" % (ref, sa[:7]), lb, n)
         else:
             raise OpError("وسائطُ زائدة: %s" % " ".join(argv))
