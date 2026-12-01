@@ -34,14 +34,12 @@ for _s in (sys.stdout, sys.stderr):
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SITE = os.path.join(ROOT, "site")
-with open(os.path.join(SITE, "data", "site.json"), encoding="utf-8") as _f:
-    _site = json.load(_f)
-ORIGIN = _site["canonical"].rstrip("/")
-HOST = ORIGIN.split("//", 1)[-1]
 sys.dont_write_bytecode = True   # لا `__pycache__` في build/lib
 sys.path.insert(0, os.path.join(ROOT, "build", "lib"))
 import urls  # noqa: E402
 URLS = urls.load()
+ORIGIN = URLS["site"].rstrip("/")
+HOST = ORIGIN.split("//", 1)[-1]
 # من urls.json لا مشتقًّا من مضيف الموقع: يومَ ينتقل الموقعُ إلى مرآةٍ يصير «app.» + مضيفِها
 # عنوانًا لا وجودَ له.
 APP = URLS["app"]

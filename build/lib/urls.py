@@ -14,7 +14,10 @@
   ‏`product-overrides/product.json`   ⇐ `product()` هنا، و`build.sh` إلى `$UP/.mihrab-product-overrides.json`
   ‏`…/language-pack-ar/…/main.i18n.json` ⇐ `build.sh` في المرحلة قبل الخبز، و`dev_sync.py`
   ‏`web/index.html`                    ⇐ `patch_web_host.py` عند النسخ إلى الشجرة الثابتة
-وامتدادُ الترحيب لا يحمل رمزًا: يقرأ `data/urls.json` الذي يكتبه `write-ext`.
+  ‏`site/content/*.md`                 ⇐ `site/build.py` (‏`render_urls` في `sitegen/data.py`)
+  ‏`release-notes/v1_143.md`           ⇐ `publish_release_notes.sh` قبل الرفع
+وامتدادُ الترحيب لا يحمل رمزًا: يقرأ `data/urls.json` الذي يكتبه `write-ext`. ومولِّدُ الموقع يقرأ
+أصلَه وأصلَ المحرِّر من هنا (‏`site` و`app`)، لا من `site/data/site.json`.
 
 ## الرمز
 

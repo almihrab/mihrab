@@ -6,7 +6,7 @@ import os
 import struct
 import urllib.parse
 
-from .data import ASSETS, DATA, RELEASES, SITE
+from .data import APP, ASSETS, DATA, ORIGIN, RELEASES, SITE, url_host
 from .templates import MARK_SVG, data_island, page_shell
 from .text import inline
 
@@ -95,31 +95,31 @@ def build_not_found():
 
     ## العطب، مقيسًا
 
-    كلُّ مسارٍ مجهولٍ على `mihrab.dev` كان يردّ:
+    كلُّ مسارٍ مجهولٍ على الموقع كان يردّ:
 
         <html><head><title>404 Not Found</title>…<center>nginx</center>
 
     إنجليزيٌّ، يساريٌّ، يقول «‏nginx» — على منتَجٍ **كلُّ دعواه الاتّجاهُ
     والعربيّة**، وفي اللحظة التي تُختبَر فيها العناية. والتحذيرُ من هذا كان
-    مكتوبًا بأيدينا في `mihrab.dev.static.conf` منذ أسابيع؛ كُتب الحذرُ ولم
+    مكتوبًا بأيدينا في إعداد nginx للموقع منذ أسابيع؛ كُتب الحذرُ ولم
     تُكتَب الصفحة.
 
     ## ومن يهبط هنا ليس تائهًا بالصدفة
 
-    الأغلبُ صاحبُ **إشارةٍ مرجعيّةٍ من قبل الانتقال**: كان `mihrab.dev` هو
+    الأغلبُ صاحبُ **إشارةٍ مرجعيّةٍ من قبل الانتقال**: كان أصلُ الموقع هو
     المحرِّرَ نفسَه، فكلُّ من حفظ `/workbench.html` أو `/out/…` أو `/manifest.json`
     يصل اليومَ إلى لا شيء. ولذلك تُقدَّم الوجهاتُ الثلاثُ صراحةً — ويُقال له أين
     ذهب المحرِّر — بدل «الصفحة غير موجودة» وحدَها.
 
-    وهنا موضعُ ذِكر `docs.mihrab.dev` و`dl.mihrab.dev`: مَن يحتاج أن يسمع أنّهما
+    وهنا موضعُ ذِكر النطاقين القديمين (‏`legacy_docs` و`legacy_dl`): مَن يحتاج أن يسمع أنّهما
     «يبقيان يعملان» هو حاملُ الرابط القديم، وهذا مكانُه لا أعلى صفحةِ التوثيق.
     """
-    app = SITE["browser"]["url"]
-    _ORIGIN = html.escape(SITE["canonical"].rstrip("/"))
+    app = APP
+    _ORIGIN = html.escape(ORIGIN)
     app_host = app.replace("https://", "").rstrip("/")
     # ── والصفحةُ تعرف أين تقف ──
-    # تُقدَّم من الأصلين، ونصُّها يخاطب زائرَ `mihrab.dev`. فمن ضلّ على
-    # `app.mihrab.dev` نفسِه كان يقرأ أنّ المحرِّرَ «استقلّ بأصلٍ خاصّ» — وهو
+    # تُقدَّم من الأصلين، ونصُّها يخاطب زائرَ الموقع. فمن ضلّ على
+    # أصل المحرِّر نفسِه كان يقرأ أنّ المحرِّرَ «استقلّ بأصلٍ خاصّ» — وهو
     # واقفٌ عليه. فقرتان: الثانيةُ مخفيّةٌ يُظهرها `docs.js` حين يطابق المضيفُ
     # `data-app-host`. وبلا سكربت تبقى الأولى، وهي صحيحةٌ من الأصل الأوّل.
     body = (
@@ -143,17 +143,17 @@ def build_not_found():
         + '<section class="section">'
           '<h2>روابطُ قديمةٌ ما زالت تعمل</h2>'
           '<p class="sub">إن كنتَ تحمل عنوانًا محفوظًا من قبل الانتقال: '
-          '<code>docs.mihrab.dev</code> و<code>dl.mihrab.dev</code> يحوّلان إلى '
+          '<code>%s</code> و<code>%s</code> يحوّلان إلى '
           'مواضعهما الجديدة هنا، والمسارُ محفوظٌ كما هو.</p>'
-          '</section>'
+          '</section>' % (html.escape(url_host("legacy_docs")), html.escape(url_host("legacy_dl")))
         + '</main>')
     # ── ولماذا الأصلُ كاملًا لا شرطةٌ من الجذر ──
     # مسارٌ نسبيٌّ ممتنع: `error_page` داخليّةٌ لا تحويل، فالصفحةُ تُقدَّم من **أيّ**
     # عمقٍ طلبَه الزائر وينكسر النسبيُّ على `/a/b/c`.
     #
     # والمطلقُ **من الجذر** (`/assets/…`) كان الخطأ: هذه الصفحةُ تُقدَّم من أصلين
-    # — `mihrab.dev` و`app.mihrab.dev` بـ`alias` — وجذرُ الثاني حمولةُ الورشة، لا
-    # `assets/` فيها ولا `docs/`. قِيس حيًّا: `app.mihrab.dev/assets/mihrab-home.css`
+    # — أصلُ الموقع وأصلُ المحرِّر بـ`alias` — وجذرُ الثاني حمولةُ الورشة، لا
+    # `assets/` فيها ولا `docs/`. قِيس حيًّا: `<أصل المحرِّر>/assets/mihrab-home.css`
     # ⇐ ‎404‎. فكانت تصل **بلا ورقةِ أنماطٍ ولا خطوط**، وكلُّ رابطٍ فيها يردّ ‎404‎
     # ثانيةً: حلقةٌ مغلقة، على الصفحة الوحيدة التي وظيفتُها إنقاذُ التائه.
     #
@@ -162,17 +162,17 @@ def build_not_found():
     # من خارجها. ويحرس ذلك [W404] في `check_site.py`: كلُّ أصلٍ فيها على أصل
     # الموقع، وكلُّ مضيفٍ تسمح به سياسةُ كلّ `location = /404.html` حيّة.
     # ── والأيقونةُ مضمَّنةٌ لا مطلقة ──
-    # الورقةُ والسكربتُ يصلان من `mihrab.dev` لأنّ سياسةَ الورشة تسمح بهما
-    # (‏`style-src`/`script-src … https://mihrab.dev`)، أمّا `img-src 'self' data:`
-    # فلا — قِيس حيًّا (الجولة ‎15‎) على `app.mihrab.dev/<مفقود>`: «Loading the image
-    # https://mihrab.dev/assets/icon.svg violates … img-src» مرّتين، والتبويبُ
+    # الورقةُ والسكربتُ يصلان من أصل الموقع لأنّ سياسةَ الورشة تسمح بهما
+    # (‏`style-src`/`script-src … <أصل الموقع>`)، أمّا `img-src 'self' data:`
+    # فلا — قِيس حيًّا (الجولة ‎15‎) على `<أصل المحرِّر>/<مفقود>`: «Loading the image
+    # <أصل الموقع>/assets/icon.svg violates … img-src» مرّتين، والتبويبُ
     # بلا أيقونة. و`data:` مسموحٌ في السياستين معًا، والأيقونةُ ‎235‎ بايتًا.
     with open(os.path.join(ASSETS, "icon.svg"), encoding="utf-8") as _f:
         _icon = "data:image/svg+xml," + urllib.parse.quote(_f.read().strip())
     return page_shell(
         # ‏بلا « — محراب»: `page_shell` يلحقها، وكانت الترويسةُ تقرأ
         # «لا شيءَ هنا — محراب — محراب».
-        "لا شيءَ هنا", body, SITE["canonical"].rstrip("/"),
+        "لا شيءَ هنا", body, ORIGIN,
         "الصفحةُ غير موجودة. محرابُ المتصفّح انتقل إلى أصلٍ خاصٍّ به.",
         canon_path="404.html", with_search=False, icon=_icon)
 
@@ -193,7 +193,7 @@ def build_landing():
             '<h2>%s</h2>' % html.escape(br["title"])
             + '<p class="sub">%s</p>' % inline(br["body"])
             + '<p class="cta-row"><a class="btn btn-primary" href="%s">%s</a></p>'
-              % (html.escape(br["url"]), html.escape(br["url"].replace("https://", "")))
+              % (html.escape(APP), html.escape(APP.replace("https://", "")))
             + ('<ul class="limits">%s</ul>' % lims if lims else "")
             + '</section>')
 
@@ -205,8 +205,8 @@ def build_landing():
     steps = []
     for s in SITE["steps"]:
         # ‏`./` لا `../`: هذه الصفحةُ على الجذر. والمتصفّحُ يُثبّت `..` عند الجذر
-        # فيعمل الرابطُ على `mihrab.dev/` بالمصادفة — ويكسر على مرآةٍ تحت بادئة
-        # (كـ`almihrab.github.io/mihrab/` لو فُعِّلت) حيث يقفز `..` فوق اسمِ المستودع.
+        # فيعمل الرابطُ على جذر الأصل بالمصادفة — ويكسر على مرآةٍ تحت بادئة
+        # (كالمرآة `mirror` في urls.json لو فُعِّلت) حيث يقفز `..` فوق اسمِ المستودع.
         more = ('<a href="./%s/">اقرأ أكثر ←</a>' % s["href"]) if s.get("href") else ""
         steps.append('<div class="step"><div class="n">%s</div><h3>%s</h3><p>%s</p>%s</div>'
                      % (html.escape(s["n"]), html.escape(s["title"]),
@@ -233,7 +233,7 @@ def build_landing():
           '<a class="btn btn-primary" data-dl-primary href="./download/">نزِّل محراب</a>'
           '<a class="btn btn-soft" href="%s" rel="noopener">جرّبه في المتصفّح</a>'
           '<a class="btn btn-ghost" href="./docs/">تصفّح التوثيق</a>'
-          '</div>' % html.escape(SITE["browser"]["url"])
+          '</div>' % html.escape(APP)
         + '<p class="cta-meta" data-dl-meta></p>'
         + '<div class="trust">%s</div>' % trust
         # (كان هنا شريطُ «محرابٌ استقلّ بنطاقه» — أُزيل بقرار المالك ‎2026-09-22‎؛

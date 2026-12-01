@@ -33,7 +33,8 @@ async function main() {
 	const fetch_ = () => Promise.resolve({ json: () => Promise.resolve(fx.index) });
 	const ctx = {
 		document: getDocument(), window: null, navigator: { platform: 'Win32', userAgent: 'sandbox', clipboard: { writeText: () => Promise.resolve() } },
-		location: { host: 'mihrab.dev' }, localStorage: { getItem: () => null, setItem() {} },
+		// مضيفُ الزائر أيُّ مضيفٍ غيرُ مضيف المحرِّر: صفحةُ ‎404‎ تبدّل فقرتَها على مضيف المحرِّر وحده.
+		location: { host: 'site.example' }, localStorage: { getItem: () => null, setItem() {} },
 		getComputedStyle: () => ({ position: 'static', display: 'block', getPropertyValue: () => '' }),
 		requestAnimationFrame() {}, setTimeout: setTimeout_, clearTimeout: clearTimeout_, fetch: fetch_,
 		Promise, Array, Object, String, Number, JSON, Set, RegExp, Math, parseFloat,

@@ -3,7 +3,7 @@
 import html
 import json
 
-from .data import NAV, SITE, UPSTREAM_DOCS
+from .data import APP, NAV, ORIGIN, SITE, UPSTREAM_DOCS
 
 # ═════════════════════ القوالب ═════════════════════
 MARK_SVG = (
@@ -41,7 +41,7 @@ def nav_html(active, base):
     parts = ['<h2>%s</h2><ul><li><a class="nav-app" href="%s" rel="noopener">'
              '%s <span aria-hidden="true">↗</span>'
              '<span class="sr-only">(موقعٌ آخر)</span></a></li></ul>'
-             % (html.escape("جرّب"), html.escape(SITE["browser"]["url"]),
+             % (html.escape("جرّب"), html.escape(APP),
                 html.escape("محرابُ المتصفّح"))]
     for section, items in NAV:
         parts.append("<h2>%s</h2><ul>" % html.escape(section))
@@ -96,7 +96,7 @@ FOOTER_LINKS = [
         ("{base}/download/", "نزِّل محراب"),
         # وهو أصلٌ آخرُ فعلًا لا مسارٌ في هذا الموقع، فعنوانُه مطلقٌ عمدًا —
         # ويستثنيه حارسُ الروابط المطلقة في `check_site.py` بالاسم لهذا السبب.
-        (SITE["browser"]["url"], "محرابُ المتصفّح"),
+        (APP, "محرابُ المتصفّح"),
         ("{base}/docs/", "التوثيق"),
         ("{base}/keyboard/", "بطاقةُ الاختصارات"),
     ]),
@@ -175,7 +175,7 @@ def header_html(base, active, with_search, with_nav=False):
     links = ('<nav class="site-links" aria-label="أقسام الموقع">%s%s%s</nav>' % (
         link(base + "/docs/", "التوثيق", "docs-link", "docs"),
         '<a class="app-link" href="%s" rel="noopener">جرّبه في المتصفّح</a>'
-        % html.escape(SITE["browser"]["url"]),
+        % html.escape(APP),
         link(base + "/download/", "نزِّل", "cta", "download"),
     ))
 
@@ -262,7 +262,7 @@ def page_shell(title, body, base, description="", active=None, canon_path="",
 </html>
 """.format(title=html.escape(full_title), desc=html.escape(description), base=base,
            icon=html.escape(icon or base + "/assets/icon.svg"),
-           canon=html.escape(SITE["canonical"].rstrip("/") + "/" + canon_path),
+           canon=html.escape(ORIGIN + "/" + canon_path),
            css="\n".join(css),
            header=header_html(base, active, with_search, with_nav),
            body=body, footer=footer_html(base), scripts="\n".join(scripts))

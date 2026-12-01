@@ -906,10 +906,9 @@ def _docs_urls_resolve_to_pages():
         return  # لا موقع في هذا الفرع — تخطٍّ
     # ‏**الأصلُ يُقرأ ولا يُكتَب هنا.** كان مكتوبًا بيدٍ على مضيفٍ سابق،
     # ثمّ انتقل الأصلُ وصار ذاك مرآةً — فتوقّف الفحصُ عن
-    # مطابقة رابطٍ واحد وبقي **أخضرَ يقيس صفرًا**. مصدرُ الحقيقة `site/data/site.json`،
+    # مطابقة رابطٍ واحد وبقي **أخضرَ يقيس صفرًا**. مصدرُ الحقيقة `site` في urls.json،
     # وهو ما يبنى منه `rel=canonical` في كلّ صفحة.
-    site_root = json.load(open(os.path.join(ROOT, "site", "data", "site.json"),
-                               encoding="utf-8"))["canonical"]
+    site_root = _urls_mod().load()["site"]
     if not site_root.endswith("/"):
         site_root += "/"
     slugs = {fn[:-3] for fn in os.listdir(content) if fn.endswith(".md")}
@@ -4106,7 +4105,7 @@ def _policy_link_points_to_site_page():
     """‏`patch_policy_links.py` يضع في ملفّات السياسة ووصفِ الإعداد رابطًا إلى موقع محراب بدل aka.ms.
 
     ورابطٌ إلى صفحةٍ لا توجد شرٌّ من غيابه: مديرُ التقنية ينقره من محرّر نُهُج المجموعة فيصل
-    404. فيُقاس الرابطُ على مصدر الموقع نفسِه: يبدأ بعنوانه الأساسيّ (`site/data/site.json`)،
+    404. فيُقاس الرابطُ على مصدر الموقع نفسِه: يبدأ بعنوانه الأساسيّ (‏`site` في urls.json)،
     وصفحتُه في `site/content/` وفي تنقّل الموقع (`NAV`)، ومرساتُه عنوانٌ فيها بالدالّة التي
     يشتقّ بها المولِّدُ مراسيه. والترجمةُ العربيّة للوصفين — وهي ما تعرضه الواجهة — تحمل
     الرابطَ نفسَه لا رابطَ المنبع.
@@ -4120,8 +4119,7 @@ def _policy_link_points_to_site_page():
     spec.loader.exec_module(pl)
     link = pl.LINK
 
-    site_json = json.loads(_read(os.path.join(ROOT, "site", "data", "site.json")))
-    canonical = site_json["canonical"]
+    canonical = _urls_mod().load()["site"]
     assert link.startswith(canonical), (
         "رابطُ الامتدادات المسموحة (" + link + ") لا يبدأ بعنوان الموقع (" + canonical
         + ") — يشير إلى غير موقع محراب [BR-05]")
@@ -4185,40 +4183,20 @@ def _policy_link_points_to_site_page():
 _URL_DOMAIN = re.compile(r"(?<![A-Za-z0-9_.-])(?:[a-z0-9-]+\\?\.)*mihrab" + r"\\?\.dev(?![A-Za-z0-9_-])"
                          + r"|(?<![A-Za-z0-9_.-])almihrab" + r"\\?\.github\\?\.io(?![A-Za-z0-9_-])",
                          re.I)
-_URL_KINDS = {"owner", "record", "historical", "mirror", "fixture", "pending"}
-# ‏`pending` يتقلّص ولا ينمو: خطُّ أساسٍ مجمَّدٌ هنا، لا في `url_allowlist.json` الذي يُحرَّر بيدٍ
-# مع كلّ نقل. مدخلٌ يُضاف `pending` أو يزيد عددُه يحمرّ — فـ«سننقله لاحقًا» لا يصير بابًا خلفيًّا
-# لعنوانٍ جديد، ولا مهربًا لملفٍّ من فحص فئته — دخولًا إليها ولا خروجًا منها بوسمٍ آخر.
-# ونقصانُه لا يتطلّب تعديلَ هذا الجدول.
-_URL_PENDING_MAX = {
-    "docs/rtl/rtl-inventory.md": 1,
-    "docs/محراب-في-المتصفّح.md": 2,
-    "release-notes/README.md": 4,
-    "release-notes/v1_126.md": 9,
-    "release-notes/v1_143.md": 5,
-    "site/README.md": 2,
-    "site/assets/docs.js": 3,
-    "site/assets/fonts/README.md": 2,
-    "site/assets/mihrab-home.css": 1,
-    "site/content/debug.md": 2,
-    "site/content/extensions.md": 2,
-    "site/content/folders.md": 2,
-    "site/content/git.md": 2,
-    "site/content/intellisense.md": 2,
-    "site/content/policies.md": 2,
-    "site/content/start.md": 2,
-    "site/content/terminal.md": 2,
-    "site/data/site.json": 2,
-    "site/guide/decisions.md": 2,
-    "site/guide/deploy.md": 6,
-    "site/sitegen/data.py": 2,
-    "site/sitegen/fonts.py": 1,
-    "site/sitegen/pages.py": 18,
-    "tests/docs/docs_sandbox.js": 1,
-    "tests/docs/site_guard/android.py": 1,
-    "tests/docs/site_guard/out.py": 6,
-    "tests/docs/site_guard/priv.py": 1,
-    "tests/docs/site_guard/release.py": 4,
+_URL_KINDS = {"owner", "record", "historical", "mirror", "fixture"}
+# والقائمةُ نفسُها مجمَّدةٌ هنا لا في `url_allowlist.json` الذي يُحرَّر بيدٍ مع كلّ نقل: مدخلٌ جديدٌ،
+# أو فئةٌ تتبدّل، أو عددٌ يزيد، يحمرّ — فلا يدخل نطاقٌ مكتوبٌ ملفًّا جديدًا بوسم `historical` أو
+# `record` (وهما لا يُقاسان على محتوى) إلّا بتعديلٍ مرئيٍّ هنا. والعددُ بالمساواة: إنقاصٌ في الملفّ
+# وحده يترك فرقًا يتّسع لنطاقٍ جديدٍ يُرفَع إليه العددُ لاحقًا بلا أثرٍ هنا — فالنقصانُ والحذفُ من الاثنين.
+_URL_ALLOW_FROZEN = {
+    "README.md": ("mirror", 5),
+    "docs/architecture/لماذا-لا-خادم.md": ("historical", 2),
+    "release-notes/v1_126.md": ("historical", 9),
+    "site/data/releases-alif.json": ("record", 1),
+    "site/data/releases.json": ("record", 1),
+    "site/guide/decisions.md": ("historical", 2),
+    "tests/meta/mutants.json": ("fixture", 17),
+    "urls.json": ("owner", 6),
 }
 # ما يُقرأ دائمًا: لو لم يُمسَح أحدُها فالمسحُ أعمى.
 _URL_SENTINELS = ("urls.json", "product-overrides/product.json", "web/index.html",
@@ -4263,24 +4241,26 @@ def _project_urls_single_source():
 
     allow = json.loads(_read(os.path.join(HERE, "url_allowlist.json")))["files"]
     for p, e in allow.items():
+        # ‏`pending` كانت فئةَ نقلٍ مؤقّتة (الطلبات 1ب و1ج) وأُغلقت بنقل آخرِ مواضعها: لا تُفتَح ثانيةً
+        # بابًا خلفيًّا لعنوانٍ جديد بوعدِ «سننقله لاحقًا».
+        assert e.get("kind") != "pending", (
+            "‏`pending` في url_allowlist.json: " + p + " — الفئةُ أُغلقت مع 1ج؛ اقرأ العنوانَ من urls.json "
+            "أو صنِّفه بفئةٍ تصفه [URL-01]")
         assert e.get("kind") in _URL_KINDS and isinstance(e.get("count"), int) and e["count"] > 0, (
             "مدخلٌ غيرُ صالح في url_allowlist.json: " + p)
         assert os.path.isfile(os.path.join(ROOT, *p.split("/"))), (
             "url_allowlist.json يسمّي ملفًّا غائبًا: " + p + " — احذف مدخلَه [URL-01]")
+    stale = sorted(set(_URL_ALLOW_FROZEN) - set(allow))
+    assert not stale, ("‏`_URL_ALLOW_FROZEN` يسمّي ما ليس في url_allowlist.json: " + " · ".join(stale)
+                       + " — احذفه هنا أيضًا، وإلّا عاد الملفُّ بلا تعديلٍ مرئيّ [URL-01]")
     assert [p for p, e in allow.items() if e["kind"] == "owner"] == ["urls.json"], (
         "مالكُ العناوين في url_allowlist.json غيرُ urls.json وحده [URL-01]")
-    grown = [p + " (" + str(e["count"]) + " > " + str(_URL_PENDING_MAX.get(p, 0)) + ")"
-             for p, e in allow.items()
-             if e["kind"] == "pending" and e["count"] > _URL_PENDING_MAX.get(p, 0)]
-    assert not grown, (
-        "مدخلُ `pending` نما أو جُدِّد في url_allowlist.json: " + " · ".join(grown)
-        + " — الفئةُ تتقلّص ولا تنمو؛ اقرأ العنوانَ من urls.json [URL-01]")
-    # ولا يخرج منها بوسمٍ آخر: ‏`pending` ⇐ `historical` بالعدد نفسِه يركن المدخلَ إلى الأبد.
-    relabelled = sorted(p for p, e in allow.items() if p in _URL_PENDING_MAX and e["kind"] != "pending")
-    assert not relabelled, (
-        "مدخلٌ من خطّ الأساس خرج من `pending` بوسمٍ آخر: " + " · ".join(relabelled)
-        + " — يُنقَل إلى urls.json ويُحذَف مدخلُه، لا يُعاد وسمُه [URL-01]")
-
+    for p, e in allow.items():
+        fk = _URL_ALLOW_FROZEN.get(p)
+        assert fk and e.get("kind") == fk[0] and isinstance(e.get("count"), int) and e["count"] == fk[1], (
+            "مدخلُ url_allowlist.json ليس في القائمة المجمَّدة بفئته وعددِه: " + p + " " + repr(
+                (e.get("kind"), e.get("count"))) + " والمجمَّدُ " + repr(fk)
+            + " — نطاقٌ جديدٌ يُقرأ من urls.json؛ وإن كان سجلًّا حقًّا فأضِفه إلى `_URL_ALLOW_FROZEN` [URL-01]")
     files = _url_scan_files()
     missing = [s for s in _URL_SENTINELS if s not in files]
     assert len(files) >= 300 and not missing, (
@@ -4325,7 +4305,25 @@ def _project_urls_single_source():
 
 # ‏[URL-02] الملفّاتُ التي تحمل رموزَ عناوين (‏`@@مفتاح@@`)، وما يصيّرها قبل أن تُشحَن. رمزٌ في
 # ملفٍّ لا يصيّره أحدٌ يصل المستخدمَ نصًّا مكانَ رابط — والبناءُ أخضر.
+# صفحاتُ المحتوى: رابطُ محرابِ المتصفّح في ترويسة القيود، يصيّره المولِّدُ قبل التحليل.
+_URL_SITE_CONTENT = (
+    ("site/build.py", 'raw = render_urls(open(os.path.join(CONTENT, fn), encoding="utf-8").read())'),
+    ("site/sitegen/data.py", "return _URLS_MOD.render(text, URLS)"),
+)
 _URL_RENDERED = {
+    "site/content/debug.md": _URL_SITE_CONTENT,
+    "site/content/extensions.md": _URL_SITE_CONTENT,
+    "site/content/folders.md": _URL_SITE_CONTENT,
+    "site/content/git.md": _URL_SITE_CONTENT,
+    "site/content/intellisense.md": _URL_SITE_CONTENT,
+    "site/content/policies.md": _URL_SITE_CONTENT,
+    "site/content/start.md": _URL_SITE_CONTENT,
+    "site/content/terminal.md": _URL_SITE_CONTENT,
+    # ملاحظاتُ الإصدار تُرفَع مُصيَّرةً؛ و`v1_126` سجلٌّ تاريخيٌّ حرفيّ (‏url_allowlist.json).
+    "release-notes/v1_143.md": (
+        ("build/publish_release_notes.sh", 'urls.py" render "$path" "$RENDERED/$name" || exit 1'),
+        ("build/publish_release_notes.sh", 'FILES+=("$name:$RENDERED/$name")'),
+    ),
     "product-overrides/product.json": (
         ("build/lib/urls.py", 'PRODUCT = os.path.join(ROOT, "product-overrides", "product.json")'),
         ("build/build.sh", 'urls.py" render "$_OVERRIDES_SRC" "$OVERRIDES"'),
@@ -4388,6 +4386,140 @@ def _url_tokens_rendered():
         for src, needle in sites:
             assert needle in _read(os.path.join(ROOT, *src.split("/"))), (
                 rel + " لا يُصيَّر في " + src + " (لا `" + needle + "`) — يُشحَن خامًا [URL-02]")
+    _notes_stage_lines()
+
+
+# ‏[URL-02] وضعُ التجهيز في `publish_release_notes.sh` يقيس ما يُرفَع لأنّه يمرّ بحلقة الرفع نفسِها.
+# فرعٌ جديدٌ مشروطٌ به (‏`[[ -n "$STAGE" ]] || cp "$path" …`) يجعل النشرَ الحقيقيَّ غيرَ ما يُقاس، والاختبارُ
+# أخضر. فأسطرُه غيرُ المعلَّقة معدودةٌ هنا حرفًا بحرف: التهيئة، والمضيف، ومجلّدُ التصيير، وبوّابةُ
+# التاريخ، واختيارُ أدوات النقل، والوقوفُ قبل التحقّق الحيّ.
+_NOTES_STAGE_LINES = (
+    "STAGE=\"\"",
+    "STAGE=\"${2:?‏--stage <مجلّد>}\"; shift 2",
+    "[[ -d \"$STAGE\" ]] || { echo \"❌ ‏--stage: لا مجلّدَ $STAGE\" >&2; exit 2; }",
+    "[[ -n \"$STAGE\" ]] || HOST=\"${MIHRAB_NOTES_HOST:-${MIHRAB_SITE_HOST:?عيّن MIHRAB_NOTES_HOST أو MIHRAB_SITE_HOST (مثال: user@host)}}\"",
+    "if [[ -n \"$STAGE\" ]]; then",
+    "RENDERED=\"$STAGE\"",
+    "if [[ -z \"$STAGE\" ]]; then",
+    "if [[ -n \"$STAGE\" ]]; then",
+    "mkdir -p \"$STAGE/sent\"",
+    "put_() { cp -f \"$1\" \"$STAGE/sent/${2##*/}\" && echo \"STAGED $STAGE/sent/${2##*/}\"; }",
+    "[[ -z \"$STAGE\" ]] || { echo \"▶ تجهيزٌ فقط (‏--stage) — لم يُرفَع شيء\"; exit 0; }",
+)
+
+
+# ومنطقةُ الرفع كلُّها مثبَّتةٌ حرفًا بحرف وبترتيبها — من `FILES=()` إلى إعادة التسمية، ومعها اختيارُ أدوات
+# النقل: شرطٌ يقوم مقامَ `STAGE` (مضيفٌ فارغ، أو متغيّرُ بيئة) يُدخل فرعًا لا يذكره، ونقلُ النشر الحقيقيّ
+# (‏`put_` بـscp) لا يمرّ به التجهيز. فكلُّ سطرٍ يُضاف أو يتغيّر بين التصيير والرفع يحمرّ هنا، ويُحدَّث
+# الثابتُ بيدٍ مرئيّة. ولا أداةَ نقلٍ خارجها (‏scp وsftp وrsync وssh، وكلُّ ذكرٍ لاسم `SSH` ولو بمرجعٍ أو توسيعٍ غيرِ مباشر، و`curl -T`) سوى
+# تعريفِ المصفوفة `SSH=(…)`: نقلٌ ثانٍ بعدها لا يقيسه أحد — و`deploy_site.sh` نفسُه ينقل بـ`tar | ssh`.
+_NOTES_UPLOAD_REGION = (
+    "FILES=()",
+    "if [[ -n \"$STAGE\" ]]; then",
+    "  RENDERED=\"$STAGE\"",
+    "else",
+    "  RENDERED=\"$(mktemp -d)\" || exit 1",
+    "  trap 'rm -rf \"$RENDERED\"' EXIT",
+    "fi",
+    "for v in \"$@\"; do",
+    "  [[ \"$v\" =~ ^[0-9]+\\.[0-9]+$ ]] || { echo \"❌ صيغةُ إصدارٍ غيرُ مقبولة: $v (المتوقَّع: كبير.صغير مثل 1.126)\" >&2; exit 1; }",
+    "  name=\"v${v//./_}.md\"",
+    "  path=\"$SRC/$name\"",
+    "  [[ -f \"$path\" ]] || { echo \"❌ لا ملفَّ ملاحظاتٍ: release-notes/$name\" >&2; exit 1; }",
+    "  head -c 2 \"$path\" | grep -q '^#[[:space:]]' || { echo \"❌ $name لا يبدأ بـ«#» ثمّ فراغ — سيرفضه المحرِّرُ بـInvalid release notes\" >&2; exit 1; }",
+    "  if [[ -z \"$STAGE\" ]]; then",
+    "  if \"${SSH[@]}\" \"$HOST\" \"test -f '$DEST/$name'\" 2>/dev/null; then PUBLISHED=yes; else PUBLISHED=no; fi",
+    "  \"$PY_BIN\" - \"$path\" \"$name\" \"$PUBLISHED\" <<'PYDATE' || exit 1",
+    "import io, re, sys, datetime",
+    "path, name, published = sys.argv[1], sys.argv[2], sys.argv[3]",
+    "AR = [\"يناير\", \"فبراير\", \"مارس\", \"أبريل\", \"مايو\", \"يونيو\",",
+    "      \"يوليو\", \"أغسطس\", \"سبتمبر\", \"أكتوبر\", \"نوفمبر\", \"ديسمبر\"]",
+    "text = io.open(path, encoding=\"utf-8\").read()",
+    "m = re.search(r\"تاريخ الإصدار:\\s*(\\d{1,2})\\s+(\\S+)\\s+(\\d{4})\", text)",
+    "if not m:",
+    "    sys.stderr.write(\"\\u274c %s بلا سطر «تاريخ الإصدار: <يوم> <شهر> <سنة>» — لا تاريخَ يُقاس\\n\" % name)",
+    "    sys.exit(1)",
+    "day, month, year = int(m.group(1)), m.group(2), int(m.group(3))",
+    "if month not in AR:",
+    "    sys.stderr.write(\"\\u274c %s: شهرٌ غيرُ معروف «%s»\\n\" % (name, month))",
+    "    sys.exit(1)",
+    "stamped = datetime.date(year, AR.index(month) + 1, day)",
+    "local_today = datetime.date.today()",
+    "utc_today = datetime.datetime.now(datetime.timezone.utc).date()",
+    "if stamped > max(local_today, utc_today):",
+    "    sys.stderr.write(",
+    "        \"\\u274c %s يُعلِن تاريخًا في المستقبل: %s (اليوم %s)\\n\"",
+    "        \"   تاريخٌ لم يأتِ بعدُ كذبٌ مهما كان سببُ النشر.\\n\" % (name, stamped, local_today))",
+    "    sys.exit(1)",
+    "if published != \"yes\" and stamped not in (local_today, utc_today):",
+    "    sys.stderr.write(",
+    "        \"\\u274c %s يُنشَر لأوّل مرّة بتاريخٍ غيرِ اليوم: %s (اليوم %s)\\n\"",
+    "        \"   يومُ أوّلِ نشرٍ هو يومُ الإصدار — وهذا التاريخُ يصل القارئَ كاذبًا.\\n\"",
+    "        \"   صحّحِ السطرَ في release-notes/%s ثمّ أعِد النشر.\\n\" % (name, stamped, local_today, name))",
+    "    sys.exit(1)",
+    "PYDATE",
+    "  fi",
+    "  \"$PY_BIN\" \"$HERE/build/lib/urls.py\" render \"$path\" \"$RENDERED/$name\" || exit 1",
+    "  FILES+=(\"$name:$RENDERED/$name\")",
+    "done",
+    "if [[ -n \"$STAGE\" ]]; then",
+    "  mkdir -p \"$STAGE/sent\"",
+    "  ssh_() { :; }",
+    "  put_() { cp -f \"$1\" \"$STAGE/sent/${2##*/}\" && echo \"STAGED $STAGE/sent/${2##*/}\"; }",
+    "else",
+    "  ssh_() { \"${SSH[@]}\" \"$@\"; }",
+    "  put_() { scp -P \"$PORT\" -o BatchMode=yes \"$1\" \"$2\"; }",
+    "fi",
+    "ssh_ \"$HOST\" \"mkdir -p '$DEST'\"",
+    "RENAMES=\"\"",
+    "for entry in \"${FILES[@]}\"; do",
+    "  name=\"${entry%%:*}\"; path=\"${entry#*:}\"",
+    "  echo \"▶ رفع $name …\"",
+    "  put_ \"$path\" \"$HOST:$DEST/.$name.part\"",
+    "  RENAMES=\"$RENAMES chmod 644 '$DEST/.$name.part' && mv '$DEST/.$name.part' '$DEST/$name' &&\"",
+    "done",
+    "ssh_ \"$HOST\" \"${RENAMES% &&}\"",
+)
+
+
+def _notes_upload_region(text):
+    lines = text.splitlines()
+    a = [i for i, ln in enumerate(lines) if ln.strip() == _NOTES_UPLOAD_REGION[0].strip()]
+    b = [i for i, ln in enumerate(lines) if ln.strip() == _NOTES_UPLOAD_REGION[-1].strip()]
+    assert len(a) == 1 and len(b) == 1 and a[0] < b[0], (
+        "منطقةُ الرفع في publish_release_notes.sh لا تُحدَّد (‏`FILES=()` … إعادةُ التسمية) [URL-02]")
+    return a[0], b[0], tuple(ln.rstrip() for ln in lines[a[0]:b[0] + 1]
+                             if ln.strip() and not ln.lstrip().startswith("#"))
+
+
+def _notes_stage_lines():
+    text = _read(os.path.join(BUILD, "publish_release_notes.sh"))
+    got = tuple(ln.strip() for ln in text.splitlines()
+                if not ln.lstrip().startswith("#") and re.search(r"\bSTAGE\b", ln))
+    assert got == _NOTES_STAGE_LINES, (
+        "‏`$STAGE` خارج مواضعه في publish_release_notes.sh — فرعٌ مشروطٌ بالتجهيز يجعل ما يُرفَع غيرَ ما "
+        "يقيسه test_urls: " + " · ".join(sorted(set(got) ^ set(_NOTES_STAGE_LINES))) + " [URL-02]")
+    a, b, reg = _notes_upload_region(text)
+    if reg != _NOTES_UPLOAD_REGION:
+        diff = [x for x in reg if x not in _NOTES_UPLOAD_REGION] + [
+            "(غاب) " + x for x in _NOTES_UPLOAD_REGION if x not in reg]
+        raise AssertionError(
+            "منطقةُ الرفع تغيّرت في publish_release_notes.sh — النقلُ الحقيقيُّ وما يُسلَّم إليه لا يقيسه التجهيز، "
+            "فكلُّ تغييرٍ فيها يُثبَّت في `_NOTES_UPLOAD_REGION` بيدٍ مرئيّة: "
+            + " · ".join(x.strip() for x in diff[:4]) + " [URL-02]")
+    lines = text.splitlines()
+    outside = [ln.strip() for i, ln in enumerate(lines)
+               if not (a <= i <= b) and not ln.lstrip().startswith("#")
+               and ln.strip() != 'SSH=(ssh -p "$PORT" -o BatchMode=yes)'
+               and re.search(r'\b(?:scp|sftp|rsync|ssh)\b|\bSSH\b|\bcurl\b[^\n]*\s-(?:T|-upload-file)\b', ln)]
+    assert not outside, ("نقلٌ خارج منطقة الرفع في publish_release_notes.sh: " + " · ".join(outside)
+                         + " — لا يمرّ به التجهيزُ ولا يُثبَّت [URL-02]")
+    # ولا دالّةَ خارجها تحمل اسمَ أداةٍ تستعملها المنطقة: ‏`cp() { … }` قبلها يغيّر ما يُنسَخ والمنطقةُ حرفيّة.
+    wrappers = [ln.strip() for i, ln in enumerate(lines)
+                if not (a <= i <= b) and not ln.lstrip().startswith("#")
+                and re.match(r"\s*(?:function\s+)?(?:ssh|scp|sftp|rsync|curl|put_|ssh_|cp|mv|cat|mkdir|chmod)\s*\(\)", ln)]
+    assert not wrappers, ("دالّةٌ باسم أداة نقلٍ أو نسخٍ خارج منطقة الرفع في publish_release_notes.sh: "
+                          + " · ".join(wrappers) + " — تغيّر ما تُسلِّمه المنطقةُ المثبَّتة [URL-02]")
 
 
 # ‏[URL-04] من يقرأ العنوانَ خارج بايثون المستودع: سكربتاتُ bash بـ`url_get`، والمرقِّعاتُ التي

@@ -256,8 +256,7 @@ def s19_fnt01_pages_load_sheet(c):
     # لا من يستعملها. فيُقاس الاستعمالُ: كلُّ HTML في المخرَج يحمل رابطًا نسبيًّا
     # إلى `assets/fonts.css` **يصل فعلًا** من مكان الصفحة.
     _unlinked = []
-    with open(os.path.join(SITE, "data", "site.json"), encoding="utf-8") as _sj0:
-        _canon_pref = json.load(_sj0)["canonical"].rstrip("/") + "/"
+    _canon_pref = URLS["site"].rstrip("/") + "/"
     for base, _dirs, names in os.walk(OUT):
         for n in names:
             if not n.endswith(".html"):
@@ -296,8 +295,7 @@ def s19_fnt01_pages_load_sheet(c):
             _href = _lm.group(1)
             # صفحةُ ‎404‎ تربط بأصلٍ مطلقٍ عمدًا (تُقدَّم من أصلين) — فيُقصّ الأصلُ
             # المعتمَدُ وحدَه، وما سواه من المضيفين لا يصل.
-            with open(os.path.join(SITE, "data", "site.json"), encoding="utf-8") as _sj:
-                _canon0 = json.load(_sj)["canonical"].rstrip("/")
+            _canon0 = URLS["site"].rstrip("/")
             if _href.startswith(_canon0 + "/"):
                 _href = _href[len(_canon0):]
             _target = (os.path.normpath(os.path.join(OUT, _href.lstrip("/")))

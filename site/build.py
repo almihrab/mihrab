@@ -35,7 +35,8 @@ _SITE_DIR = os.path.dirname(os.path.abspath(__file__))
 if _SITE_DIR not in sys.path:
     sys.path.insert(0, _SITE_DIR)
 
-from sitegen.data import ASSETS, BUILD_MARK, CONTENT, NAV, OUT, RELEASES, SLUG_SECTION, SLUG_TITLE
+from sitegen.data import (ASSETS, BUILD_MARK, CONTENT, NAV, OUT, RELEASES, SLUG_SECTION, SLUG_TITLE,
+                          render_urls)
 from sitegen.fonts import write_fonts_css
 from sitegen.pages import build_download, build_keyboard_page, build_landing, build_not_found
 from sitegen.preview import ALIF_JS, build_alif_preview
@@ -67,7 +68,9 @@ def main():
         slug = fn[:-3]
         if slug not in SLUG_TITLE:
             raise SystemExit("ملفٌّ خارج التنقّل: %s — أضِفه إلى NAV أو احذفه." % fn)
-        raw = open(os.path.join(CONTENT, fn), encoding="utf-8").read()
+        # ‏[URL-02] المحتوى يحمل رموزَ عناوين (رابطُ محرابِ المتصفّح) تُصيَّر قبل كلّ شيء: ما يُحلَّل ويُفهرَس
+        # ويُبحَث فيه هو ما يراه الزائر.
+        raw = render_urls(open(os.path.join(CONTENT, fn), encoding="utf-8").read())
         meta, body_md = parse_front_matter(raw, fn)
         body_html, headings = render_md(body_md, fn)
         if slug == "keyboard":

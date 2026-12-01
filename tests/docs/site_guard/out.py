@@ -11,7 +11,7 @@ TAGS = {
     "GEN-01": "وحدةً في `sitegen/` لا يبلغها البناء، أو حلقةَ استيراد، أو بايتكودًا في المصدر",
     "OUT-01": "ملفًّا قديمًا نجا من بناءٍ سابق، أو محوَ مجلّدٍ ليس للمولِّد",
     "OUT-02": "مخرَجًا في `site/public/` يخالف بناءً نظيفًا في مجلّدٍ مؤقّت، بالبايت",
-    "OUT-03": "ملفًّا في المخرَج بلا مصدرٍ ولا إعلان، أو صفحةً تحمّل من أصلٍ آخر",
+    "OUT-03": "ملفًّا في المخرَج بلا مصدرٍ ولا إعلان، أو صفحةً تحمّل من أصلٍ آخر، أو رمزَ عنوانٍ لم يُصيَّر",
     "MIN-01": "تجريدَ تعليقاتٍ أسقط شيئًا غيرَ التعليق",
     "MIN-02": "ورقةَ أنماطٍ أو سكربتًا تجاوز سقفَه المضغوط في `_GZ_CAP`",
 }
@@ -327,10 +327,43 @@ def s08_out03_nothing_foreign(c):
         with open(_pf, encoding="utf-8") as _pff:
             _ph = _pff.read()
         for _rm in _RES.finditer(_ph):
-            # الأصلُ من `site.json` لا مكتوبًا هنا — كما في [W404]: يُغيَّر في مكانٍ واحد.
-            if _rm.group(3).lower() != data["canonical"].rstrip("/").lower():
+            # الأصلُ من urls.json لا مكتوبًا هنا — كما في [W404]: يُغيَّر في مكانٍ واحد.
+            if _rm.group(3).lower() != URLS["site"].rstrip("/").lower():
                 bad("[OUT-03] %s يحمّل موردًا من أصلٍ آخر: <%s %s=\"%s…\">"
                     % (os.path.relpath(_pf, OUT).replace(os.sep, "/"), _rm.group(1), _rm.group(2), _rm.group(3)))
+
+    # ── لا رمزَ عنوانٍ في المخرَج (‏[URL-02] في lint يحرس سطرَ التصيير) ──
+    # المولِّدُ يصيّر المحتوى، و[URL-02] في lint يرى سطرَ التصيير لا ما يُحلَّل فعلًا: قراءةٌ خامٌ
+    # من سطرٍ آخر تُبقي السطرَ وتشحن رمزَ المحرِّر رابطًا نسبيًّا. فيُمسَح المخرَجُ نفسُه، كلُّ ملفٍّ نصّيّ.
+    _loose = urls_mod().LOOSE
+    for _dp, _dn, _fn in os.walk(OUT):
+        for _f in sorted(_fn):
+            _p = os.path.join(_dp, _f)
+            with open(_p, "rb") as _bf:
+                _b = _bf.read()
+            if b"\0" in _b:
+                continue
+            try:
+                _m = _loose.search(_b.decode("utf-8"))
+            except UnicodeDecodeError:
+                continue
+            if _m:
+                bad("[OUT-03] رمزُ عنوانٍ في المخرَج: %s يحمل «%s» — المحتوى لم يُصيَّر"
+                    % (os.path.relpath(_p, OUT).replace(os.sep, "/"), _m.group(0)))
+    # وشاهدٌ موجب: صفحةٌ يحمل مصدرُها رمزَ المحرِّر تحمل رابطَه **في متنها** — وإلّا خضرّ المسحُ على
+    # صفحاتٍ فقدت الرابطَ كلَّه. ورابطُ التنقّل وحده لا يشهد: هو في كلّ صفحة، فالشاهدُ الرابطُ إلى
+    # `<code>` كما يكتبه المحتوى.
+    _tok_pages = []
+    for _md in sorted(os.listdir(os.path.join(SITE, "content"))):
+        with open(os.path.join(SITE, "content", _md), encoding="utf-8") as _mf:
+            _src = _mf.read()
+        if _md.endswith(".md") and any(_t.group(1) == "app" for _t in urls_mod().TOKEN.finditer(_src)):
+            _tok_pages.append(_md[:-3])
+    need(_tok_pages, lambda: "لا صفحةَ محتوى تحمل رمزَ المحرِّر — تغيّرت البنية؛ الشاهدُ يقيس الهواء [OUT-03]")
+    for _slug in _tok_pages:
+        check('href="%s"><code>' % URLS["app"] in read(_slug + "/index.html"),
+              lambda _slug=_slug: "‏%s/index.html بلا رابطِ المحرِّر (‏`%s`) ومصدرُها يحمل رمزَه [OUT-03]"
+              % (_slug, URLS["app"]))
 
 
 def s09_min01_strip_equivalence(c):
@@ -431,21 +464,24 @@ def s11_data_island(c):
 def s12_no_absolute_paths(c):
     """الروابطُ المطلقة إلى مضيفٍ بعينه"""
     # ── لا مساراتٍ مطلقةً إلى مضيفٍ بعينه ──
-    # المخرَجُ نفسُه يُخدَم من mihrab.dev/ ومن almihrab.github.io/mihrab/.
+    # المخرَجُ نفسُه يُخدَم من أصل الموقع (‏`site`) ومن المرآة (‏`mirror`).
     # رابطُ تنقّلٍ مطلقٌ واحدٌ إلى أحدهما يربط المرآةَ بالأصل ويرسل زوّارَها بعيدًا.
     #
     # ‏`<link rel=canonical>` مستثنًى: هو **يجب** أن يكون مطلقًا ويشير إلى الأصل —
     # وهذا بالضبط ما يمنع محرّكات البحث من معاملة المرآة كمحتوًى مكرّر.
     NAV = re.compile(r'<a\b[^>]*\bhref="([^"]+)"|<(?:img|script)\b[^>]*\bsrc="([^"]+)"')
+    # المضيفان من urls.json: مضيفُ المرآة وحده (لا مسارُها)، وأصلُ الموقع بمخطّطه.
+    _hosts = (URLS["mirror"].split("//", 1)[1].split("/", 1)[0],
+              "https://" + URLS["site"].split("//", 1)[1].split("/", 1)[0])
     for rel in ("index.html", "download/index.html", "docs/index.html",
                 "keyboard/index.html"):
         page = read(rel)
         for m in NAV.finditer(page):
             url = m.group(1) or m.group(2)
-            # و`mihrab.dev` معهما: هو **أصلُ** هذا المخرَج الآن، ورابطٌ مطلقٌ إليه من داخله
+            # وأصلُ الموقع معهما: هو **أصلُ** هذا المخرَج الآن، ورابطٌ مطلقٌ إليه من داخله
             # يربط المرآةَ بالأصل ويرسل زوّارَها بعيدًا — وهي العلّةُ نفسُها.
-            # (‏`app.mihrab.dev` مستثنًى: أصلٌ آخرُ فعلًا، والرابطُ إليه مقصود.)
-            for host in ("almihrab.github.io", "https://mihrab.dev"):
+            # (‏أصلُ المحرِّر مستثنًى: أصلٌ آخرُ فعلًا، والرابطُ إليه مقصود.)
+            for host in _hosts:
                 if host in url:
                     bad("رابطٌ مطلقٌ إلى مضيفٍ بعينه في %s: %s" % (rel, url))
 
