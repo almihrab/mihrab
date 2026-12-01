@@ -150,6 +150,7 @@ python tests/docs/check_site.py --no-build   # يفحص site/public/ كما هو
 | GLS-02 | ألفاظًا ممنوعةً في المسرد زادت في حزمة اللغة المورَّدة |
 | PKG-01 | منصّةً في `data/site.json` بلا فرع تغليفٍ في `package_assets.sh` أو بلا صفٍّ في `build-matrix.yml`، أو العكس، فتحمرّ في CI لا عند الزائر |
 | WEB-10 | سكربتًا داخليًّا في المخرَج، تحجبه سياسةُ CSP والصفحةُ تبدو سليمة |
+| URL-01 | نطاقًا للمشروع مكتوبًا خارج `urls.json`، أو عددًا في ملفٍّ يخالف `tests/static/url_allowlist.json` |
 
 ومعها فحصُ المسرد في `content/`: بديلٌ ممنوعٌ في صفحةٍ يحمرّ.
 

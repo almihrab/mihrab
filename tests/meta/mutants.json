@@ -3395,6 +3395,146 @@
       "guardFile": "tests/static/test_upstream_flag.py",
       "guard": "python tests/static/test_upstream_flag.py",
       "file": "tests/static/lint_patchers.py"
+    },
+    {
+      "id": "url-literal-in-welcome",
+      "file": "extensions/mihrab-welcome/extension.js",
+      "old": "const DOWNLOAD_URL = \"https://mihrab.dev/download/\";",
+      "new": "const DOWNLOAD_URL = \"https://mihrab.dev/download/\";\nconst DOCS_URL = \"https://mihrab.dev/docs/\";",
+      "expect": "extension.js: 3 موضعًا",
+      "why": "[URL-01] عنوانٌ جديدٌ مكتوبٌ بيدٍ في امتداد الترحيب: لا يتبع urls.json، فيبقى على وجهته القديمة حين تتغيّر.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "url-allowlist-stale",
+      "file": "site/content/start.md",
+      "old": "(https://app.mihrab.dev)",
+      "new": "(https://app.example)",
+      "expect": "أنقِص العددَ",
+      "why": "[URL-01] موضعٌ نُقل من الملفّ ولم يُنقَص عددُه في القائمة: سماحٌ بائتٌ يُدخل نطاقًا جديدًا بلا إذن.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "url-mirror-stale-host",
+      "file": "README.md",
+      "old": "## محرابٌ في المتصفّح — <https://app.mihrab.dev>",
+      "new": "## محرابٌ في المتصفّح — <https://beta.mihrab.dev>",
+      "expect": "ليس قيمةً حاليّة",
+      "why": "[URL-01] ‏README يُعرَض على GitHub كما هو فلا يُصيَّر: نطاقٌ فيه ليس قيمةً في urls.json يُضلّل قارئه.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "url-pattern-blind",
+      "file": "tests/static/lint_patchers.py",
+      "old": "_URL_DOMAIN = re.compile(r\"(?<![A-Za-z0-9_.-])(?:[a-z0-9-]+\\\\?\\.)*mihrab\" + r\"\\\\?\\.dev(?![A-Za-z0-9_-])\"",
+      "new": "_URL_DOMAIN = re.compile(r\"(?<![A-Za-z0-9_.-])(?:[a-z0-9-]+\\\\?\\.)*mihrabX\" + r\"\\\\?\\.dev(?![A-Za-z0-9_-])\"",
+      "expect": "النمطُ لا يلتقط",
+      "why": "[URL-01] نمطٌ لا يلتقط النطاقَ يعدّ صفرًا في كلّ ملفّ؛ والشاهدُ الذاتيّ يسمّي العلّةَ قبل فرق الأعداد.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "url-scan-drops-web",
+      "file": "tests/static/lint_patchers.py",
+      "old": "    return [p for p in paths if not p.startswith(\"tests/apply/snapshot/\")]",
+      "new": "    return [p for p in paths if not p.startswith(\"tests/apply/snapshot/\") and not p.startswith(\"web/\")]",
+      "expect": "web/index.html",
+      "why": "[URL-01] مسحٌ يُسقط مجلّدًا يمرّ أخضرَ على ما فيه: الملفّاتُ الشاهدة تقيس أنّه قُرئ.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "urls-site-no-slash",
+      "file": "urls.json",
+      "old": "\"site\": \"https://mihrab.dev/\",",
+      "new": "\"site\": \"https://mihrab.dev\",",
+      "expect": "ينتهي بـ`/`",
+      "why": "[URL-01] ‏`site` بلا شرطةٍ أخيرة: كلُّ مسارٍ يُلحَق به يلتصق باسم النطاق.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "urls-bare-keeps-slash",
+      "file": "build/lib/urls.py",
+      "old": "        return value.split(\"://\", 1)[1].rstrip(\"/\")",
+      "new": "        return value.split(\"://\", 1)[1]",
+      "expect": "المرشّحان",
+      "why": "[URL-01] ‏`|bare` يُبقي الشرطةَ الأخيرة: اسمُ النطاق المعروضُ في النصّ يحمل `/` زائدة.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "urls-loose-token-passes",
+      "file": "build/lib/urls.py",
+      "old": "    left = LOOSE.search(out)\n",
+      "new": "    left = None\n",
+      "expect": "بمرشّحٍ مجهول",
+      "why": "[URL-01] رمزٌ مشوَّهٌ يمرّ نصًّا حرفيًّا إلى المحرّر المشحون بدل أن يُفشِل البناء.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "url-pattern-arabic-blind",
+      "file": "tests/static/lint_patchers.py",
+      "old": "_URL_DOMAIN = re.compile(r\"(?<![A-Za-z0-9_.-])(?:[a-z0-9-]+\\\\?\\.)*mihrab\" + r\"\\\\?\\.dev(?![A-Za-z0-9_-])\"",
+      "new": "_URL_DOMAIN = re.compile(r\"(?<![\\w.-])(?:[a-z0-9-]+\\\\?\\.)*mihrab\" + r\"\\\\?\\.dev(?![A-Za-z0-9_-])\"",
+      "expect": "النمطُ لا يلتقط",
+      "why": "[URL-01] حدٌّ بـ`\\w` يطابق الحرفَ العربيّ، فنطاقٌ ملتصقٌ بواو العطف («وapp.…») يفلت من العدّ.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "url-allowlist-second-owner",
+      "file": "tests/static/url_allowlist.json",
+      "old": "\"site/data/releases-alif.json\": {\n      \"count\": 1,\n      \"kind\": \"record\",\n      \"why\": \"سجلُّ بياناتٍ منسوخٌ من الخادم (`origin`)، لا إعداد\"\n    }",
+      "new": "\"site/data/releases-alif.json\": {\n      \"count\": 1,\n      \"kind\": \"owner\",\n      \"why\": \"سجلُّ بياناتٍ منسوخٌ من الخادم (`origin`)، لا إعداد\"\n    }",
+      "expect": "غيرُ urls.json وحده",
+      "why": "[URL-01] مالكٌ ثانٍ في القائمة: ملفٌّ يصير «مصدرًا» للعناوين بجوار urls.json فيعود المصدرُ مصدرَين.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "url-allowlist-kind-typo",
+      "file": "tests/static/url_allowlist.json",
+      "old": "\"kind\": \"mirror\",",
+      "new": "\"kind\": \"mirorr\",",
+      "expect": "مدخلٌ غيرُ صالح في url_allowlist.json: README.md",
+      "why": "[URL-01] فئةٌ مكتوبةٌ خطأً تُسقط فحصَ المرآة عن README بصمت لو لم تُتحقَّق الفئات.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "url-pattern-escaped-subdomain-blind",
+      "file": "tests/static/lint_patchers.py",
+      "old": "_URL_DOMAIN = re.compile(r\"(?<![A-Za-z0-9_.-])(?:[a-z0-9-]+\\\\?\\.)*mihrab\" + r\"\\\\?\\.dev(?![A-Za-z0-9_-])\"",
+      "new": "_URL_DOMAIN = re.compile(r\"(?<![A-Za-z0-9_.-])(?:[a-z0-9-]+\\.)*mihrab\" + r\"\\\\?\\.dev(?![A-Za-z0-9_-])\"",
+      "expect": "النمطُ لا يلتقط",
+      "why": "[URL-01] نقطةُ النطاق الفرعيّ المهرَّبة لا تُلتقط: نطاقٌ فرعيٌّ في تعبيرٍ نمطيٍّ يمرّ بلا عدّ.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "urls-get-crlf",
+      "file": "build/lib/urls.py",
+      "old": "s.reconfigure(encoding=\"utf-8\", newline=\"\\n\")",
+      "new": "s.reconfigure(encoding=\"utf-8\")",
+      "expect": "وحده (لا",
+      "why": "[URL-01] ‏$(python urls.py get …) في bash على ويندوز يُلصق \\r بالعنوان. والفحصُ يحاكي stdoutَ ويندوز فيُقتل على كلّ منصّة.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "url-mirror-legacy-host",
+      "file": "README.md",
+      "old": "## محرابٌ في المتصفّح — <https://app.mihrab.dev>",
+      "new": "## محرابٌ في المتصفّح — <https://docs.mihrab.dev>",
+      "expect": "ليس قيمةً حاليّة",
+      "why": "[URL-01] نطاقٌ قديمٌ في README يمرّ على أنّه مرآة: النطاقاتُ القديمة ليست قيمًا حاليّة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
     }
   ]
 }

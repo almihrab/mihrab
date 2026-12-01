@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""عناوينُ المشروع من مصدرٍ واحد: ‏`urls.json` في جذر المستودع.
+
+    python build/lib/urls.py get <مفتاح>          # يطبع القيمةَ المحلولة (لـbash)
+    python build/lib/urls.py render <دخل> <خرج>   # يستبدل الرموزَ في ملفّ
+
+## الرمز
+
+‏`@@مفتاح@@` يصير قيمتَه. ومعه مرشّحان:
+  ‏`@@مفتاح|origin@@`  ⇐ المخطّطُ والمضيفُ وحدهما   (`https://app.example.org`)
+  ‏`@@مفتاح|bare@@`    ⇐ بلا مخطّطٍ ولا شرطةٍ أخيرة  (`app.example.org/path`)
+
+اختير `@@` لأنّ غيرَه محجوز: ‏`{{…}}` اختصارُ لوحة المفاتيح في محتوى الموقع، و`!!…!!`
+عناصرُ VSCodium النائبة في رُقَعه، و`${…}` و`%s` لهما معنًى في bash وJS وقوالب بايثون.
+
+## القواعد (يفرضها `load()`)
+
+- كلُّ قيمةٍ `https://`، ومفتاحٌ مجهولٌ أو دائرةٌ في الاشتقاق يُفشِلان.
+- ‏`site` و`download_page` و`downloads` و`mirror` و`legacy_docs` و`legacy_dl` تنتهي بـ`/`:
+  يُلحَق بها مسار (‏SLASH).
+- ‏`app` و`release_notes` و`repo` بلا شرطةٍ أخيرة: يُلحَق بها `/…` أو تُقرأ أصلًا كما هي (‏NO_SLASH).
+- ‏`releases_manifest` و`tunnel_server` ملفٌّ أو نقطةُ نهاية، بلا شرطةٍ أخيرة (‏FILE).
+- مفتاحٌ جديدٌ لا تضمّه إحدى الثلاث يُفشِل: صنِّفه قبل أن يُقرأ.
+
+والاستبدالُ لا يمسّ شيئًا خارج الرمز: البايتاتُ ونهاياتُ السطر كما هي [CRLF-01].
+"""
+import json
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+PATH = os.path.join(ROOT, "urls.json")
+
+TOKEN = re.compile(r"@@([a-z_]+)(?:\|(origin|bare))?@@")
+# ما يشبه رمزًا ولا يطابق الصيغة (مرشّحٌ مجهول، حروفٌ كبيرة): يُرفَض لا يُترَك نصًّا.
+LOOSE = re.compile(r"@@[^@\s]{1,40}@@")
+SLASH = ("site", "download_page", "downloads", "mirror", "legacy_docs", "legacy_dl")
+NO_SLASH = ("app", "release_notes", "repo")
+FILE = ("releases_manifest", "tunnel_server")   # ملفٌّ أو نقطةُ نهاية: بلا شرطةٍ أخيرة
+
+
+class UrlsError(ValueError):
+    pass
+
+
+def _resolve(raw):
+    out, stack = {}, []
+
+    def value(key):
+        if key in out:
+            return out[key]
+        if key not in raw:
+            raise UrlsError("مفتاحٌ مجهول: " + key)
+        if key in stack:
+            raise UrlsError("دائرةٌ في الاشتقاق: " + " ← ".join(stack + [key]))
+        stack.append(key)
+        v = TOKEN.sub(lambda m: _apply(value(m.group(1)), m.group(2)), raw[key])
+        stack.pop()
+        out[key] = v
+        return v
+
+    for k in raw:
+        value(k)
+    return out
+
+
+def _apply(value, filt):
+    if filt and not value.startswith("https://"):
+        # يُستدعى أثناء الاشتقاق قبل فحص `https` في load(): بلا هذا يسقط بـAttributeError.
+        raise UrlsError("المرشّحُ |" + filt + " على قيمةٍ ليست https: " + value)
+    if filt == "origin":
+        return re.match(r"(https://[^/]+)", value).group(1)
+    if filt == "bare":
+        return value.split("://", 1)[1].rstrip("/")
+    return value
+
+
+def load(path=PATH):
+    """⇒ {مفتاح: قيمةٌ محلولة}. يُفشِل بـUrlsError على كلّ قاعدةٍ مكسورة."""
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    raw = {k: v for k, v in data.items() if not k.startswith("_")}
+    for k, v in raw.items():
+        if not isinstance(v, str) or not re.fullmatch(r"[a-z_]+", k):
+            raise UrlsError("مدخلٌ غيرُ صالح: " + repr(k))
+    urls = _resolve(raw)
+    for k, v in urls.items():
+        if not v.startswith("https://") or LOOSE.search(v):
+            raise UrlsError(k + ": ليس عنوانَ https محلولًا: " + v)
+        if k in SLASH and not v.endswith("/"):
+            raise UrlsError(k + ": يجب أن ينتهي بـ`/` — يُلحَق به مسار: " + v)
+        if k not in SLASH + NO_SLASH + FILE:
+            raise UrlsError(k + ": مفتاحٌ بلا قاعدةِ شرطة — صنِّفه في SLASH أو NO_SLASH أو FILE")
+        if k in NO_SLASH + FILE and v.endswith("/"):
+            raise UrlsError(k + ": بلا شرطةٍ أخيرة — يُلحَق به `/…`: " + v)
+    return urls
+
+
+def get(key, urls=None):
+    urls = urls if urls is not None else load()
+    if key not in urls:
+        raise UrlsError("مفتاحٌ مجهول: " + key)
+    return urls[key]
+
+
+def render(text, urls=None):
+    """يستبدل كلَّ رمز، ويُفشِل على مفتاحٍ مجهولٍ أو رمزٍ مشوَّه."""
+    urls = urls if urls is not None else load()
+
+    def sub(m):
+        if m.group(1) not in urls:
+            raise UrlsError("رمزٌ بمفتاحٍ مجهول: " + m.group(0))
+        return _apply(urls[m.group(1)], m.group(2))
+    out = TOKEN.sub(sub, text)
+    left = LOOSE.search(out)
+    if left:
+        raise UrlsError("رمزٌ لا يُقرأ: " + left.group(0))
+    return out
+
+
+def _main(argv):
+    for s in (sys.stdout, sys.stderr):
+        try:
+            # ‏`\n` لا `\r\n` على ويندوز: ‏`$(…)` في غير MSYS يُبقي `\r` ملتصقًا بالعنوان.
+            s.reconfigure(encoding="utf-8", newline="\n")
+        except (AttributeError, ValueError):
+            pass
+    try:
+        if len(argv) == 2 and argv[0] == "get":
+            sys.stdout.write(get(argv[1]) + "\n")
+            return 0
+        if len(argv) == 3 and argv[0] == "render":
+            with open(argv[1], encoding="utf-8", newline="") as f:
+                text = f.read()
+            out = render(text)
+            tmp = argv[2] + ".tmp"
+            with open(tmp, "w", encoding="utf-8", newline="") as f:
+                f.write(out)
+            os.replace(tmp, argv[2])
+            return 0
+    except (UrlsError, OSError, json.JSONDecodeError) as e:
+        print("❌ urls: " + str(e), file=sys.stderr)
+        return 1
+    print(__doc__, file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(_main(sys.argv[1:]))

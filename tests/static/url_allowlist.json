@@ -1,0 +1,270 @@
+{
+  "_comment": "قائمةُ سماح [URL-01]: الملفّاتُ التي يجوز أن يُكتب فيها نطاقٌ للمشروع، وبعددٍ مثبَّتٍ بالمساواة لا بالحدّ الأعلى — فموضعٌ جديدٌ يحمرّ، وموضعٌ نُقل إلى الثوابت يحمرّ حتّى يُنقَص عددُه هنا. و`fixture` نصُّ مُصاباتٍ يتبع ملفّاتِها الهدف، و`pending` ما بقي ليُنقَل؛ وحين تنتهي الطلباتُ 1ب و1ج لا يبقى منه شيء. والنطاقُ يُقرأ من `urls.json` لا يُكتَب.",
+  "files": {
+    ".github/workflows/build-matrix.yml": {
+      "count": 1,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ب (المشحونُ والبناء)"
+    },
+    ".github/workflows/docs-pages.yml": {
+      "count": 1,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ج (الموقعُ والملاحظاتُ والنثر)"
+    },
+    "README.md": {
+      "count": 5,
+      "kind": "mirror",
+      "why": "يُعرَض على GitHub كما هو فلا يُصيَّر؛ كلُّ نطاقٍ فيه يساوي قيمةً حاليّة في urls.json"
+    },
+    "build/build.sh": {
+      "count": 5,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ب (المشحونُ والبناء)"
+    },
+    "build/deploy_site.sh": {
+      "count": 4,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ب (المشحونُ والبناء)"
+    },
+    "build/patch_cli_endpoints.py": {
+      "count": 2,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ب (المشحونُ والبناء)"
+    },
+    "build/patch_policy_links.py": {
+      "count": 1,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ب (المشحونُ والبناء)"
+    },
+    "build/patch_web_host.py": {
+      "count": 1,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ب (المشحونُ والبناء)"
+    },
+    "build/patch_win_metadata.py": {
+      "count": 1,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ب (المشحونُ والبناء)"
+    },
+    "build/publish_release.sh": {
+      "count": 1,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ب (المشحونُ والبناء)"
+    },
+    "build/publish_release_notes.sh": {
+      "count": 3,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ب (المشحونُ والبناء)"
+    },
+    "build/publish_server.sh": {
+      "count": 1,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ب (المشحونُ والبناء)"
+    },
+    "docs/architecture/لماذا-لا-خادم.md": {
+      "count": 2,
+      "kind": "historical",
+      "why": "قرارٌ مؤرَّخٌ عن خادمٍ بعينه"
+    },
+    "docs/rtl/rtl-inventory.md": {
+      "count": 1,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ج (الموقعُ والملاحظاتُ والنثر)"
+    },
+    "docs/محراب-في-المتصفّح.md": {
+      "count": 2,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ج (الموقعُ والملاحظاتُ والنثر)"
+    },
+    "extensions/language-pack-ar/translations/main.i18n.json": {
+      "count": 2,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ب (المشحونُ والبناء)"
+    },
+    "extensions/mihrab-welcome/extension.js": {
+      "count": 2,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ب (المشحونُ والبناء)"
+    },
+    "extensions/mihrab-welcome/extension.web.js": {
+      "count": 1,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ب (المشحونُ والبناء)"
+    },
+    "product-overrides/product.json": {
+      "count": 14,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ب (المشحونُ والبناء)"
+    },
+    "release-notes/README.md": {
+      "count": 4,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ج (الموقعُ والملاحظاتُ والنثر)"
+    },
+    "release-notes/v1_126.md": {
+      "count": 9,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ج (الموقعُ والملاحظاتُ والنثر)"
+    },
+    "release-notes/v1_143.md": {
+      "count": 5,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ج (الموقعُ والملاحظاتُ والنثر)"
+    },
+    "site/README.md": {
+      "count": 2,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ج (الموقعُ والملاحظاتُ والنثر)"
+    },
+    "site/assets/docs.js": {
+      "count": 3,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ج (الموقعُ والملاحظاتُ والنثر)"
+    },
+    "site/assets/fonts/README.md": {
+      "count": 2,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ج (الموقعُ والملاحظاتُ والنثر)"
+    },
+    "site/assets/mihrab-home.css": {
+      "count": 1,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ج (الموقعُ والملاحظاتُ والنثر)"
+    },
+    "site/content/debug.md": {
+      "count": 2,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ج (الموقعُ والملاحظاتُ والنثر)"
+    },
+    "site/content/extensions.md": {
+      "count": 2,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ج (الموقعُ والملاحظاتُ والنثر)"
+    },
+    "site/content/folders.md": {
+      "count": 2,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ج (الموقعُ والملاحظاتُ والنثر)"
+    },
+    "site/content/git.md": {
+      "count": 2,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ج (الموقعُ والملاحظاتُ والنثر)"
+    },
+    "site/content/intellisense.md": {
+      "count": 2,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ج (الموقعُ والملاحظاتُ والنثر)"
+    },
+    "site/content/policies.md": {
+      "count": 2,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ج (الموقعُ والملاحظاتُ والنثر)"
+    },
+    "site/content/start.md": {
+      "count": 2,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ج (الموقعُ والملاحظاتُ والنثر)"
+    },
+    "site/content/terminal.md": {
+      "count": 2,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ج (الموقعُ والملاحظاتُ والنثر)"
+    },
+    "site/data/releases-alif.json": {
+      "count": 1,
+      "kind": "record",
+      "why": "سجلُّ بياناتٍ منسوخٌ من الخادم (`origin`)، لا إعداد"
+    },
+    "site/data/releases.json": {
+      "count": 1,
+      "kind": "record",
+      "why": "سجلُّ بياناتٍ منسوخٌ من الخادم (`origin`)، لا إعداد"
+    },
+    "site/data/site.json": {
+      "count": 2,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ج (الموقعُ والملاحظاتُ والنثر)"
+    },
+    "site/guide/decisions.md": {
+      "count": 2,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ج (الموقعُ والملاحظاتُ والنثر)"
+    },
+    "site/guide/deploy.md": {
+      "count": 6,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ج (الموقعُ والملاحظاتُ والنثر)"
+    },
+    "site/sitegen/data.py": {
+      "count": 2,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ج (الموقعُ والملاحظاتُ والنثر)"
+    },
+    "site/sitegen/fonts.py": {
+      "count": 1,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ج (الموقعُ والملاحظاتُ والنثر)"
+    },
+    "site/sitegen/pages.py": {
+      "count": 18,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ج (الموقعُ والملاحظاتُ والنثر)"
+    },
+    "tests/bundle/check_injected.py": {
+      "count": 1,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ب (المشحونُ والبناء)"
+    },
+    "tests/docs/docs_sandbox.js": {
+      "count": 1,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ج (الموقعُ والملاحظاتُ والنثر)"
+    },
+    "tests/docs/site_guard/android.py": {
+      "count": 1,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ج (الموقعُ والملاحظاتُ والنثر)"
+    },
+    "tests/docs/site_guard/out.py": {
+      "count": 6,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ج (الموقعُ والملاحظاتُ والنثر)"
+    },
+    "tests/docs/site_guard/priv.py": {
+      "count": 1,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ج (الموقعُ والملاحظاتُ والنثر)"
+    },
+    "tests/docs/site_guard/release.py": {
+      "count": 4,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ج (الموقعُ والملاحظاتُ والنثر)"
+    },
+    "tests/live/probe_live.py": {
+      "count": 6,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ج (الموقعُ والملاحظاتُ والنثر)"
+    },
+    "tests/meta/mutants.json": {
+      "count": 27,
+      "kind": "fixture",
+      "why": "‏`old`/`new` لكلّ مُصابٍ نصٌّ حرفيٌّ من ملفّه الهدف: يتبع الهدفَ حين يُنقَل، ومُصاباتُ urls.json وREADME باقيةٌ ما بقيا"
+    },
+    "tests/static/lint_patchers.py": {
+      "count": 1,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ب (المشحونُ والبناء)"
+    },
+    "urls.json": {
+      "count": 6,
+      "kind": "owner",
+      "why": "مصدرُ العناوين نفسُه"
+    },
+    "web/index.html": {
+      "count": 2,
+      "kind": "pending",
+      "why": "يُنقَل إلى الثوابت في الطلب 1ب (المشحونُ والبناء)"
+    }
+  }
+}
