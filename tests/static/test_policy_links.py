@@ -108,8 +108,10 @@ import shutil
 import subprocess
 
 with tempfile.TemporaryDirectory() as tmp:
+    # ‏`urls.json` ومحمِّلُه: الحارسُ يقرأ الترجمةَ مُصيَّرةً كما تُشحَن [URL-02].
     for rel in ("build/patch_policy_links.py", "site/data", "site/sitegen", "site/content",
-                "extensions/language-pack-ar/translations/main.i18n.json"):
+                "extensions/language-pack-ar/translations/main.i18n.json",
+                "urls.json", "build/lib/urls.py"):
         src, dst = os.path.join(ROOT, *rel.split("/")), os.path.join(tmp, *rel.split("/"))
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         if os.path.isdir(src):

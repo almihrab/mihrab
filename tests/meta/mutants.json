@@ -929,10 +929,10 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "extensions/mihrab-welcome/extension.web.js",
-      "old": "const DOWNLOAD_URL = \"https://mihrab.dev/download/\";",
-      "new": "const DOWNLOAD_URL = \"https://mihrab.dev/downloads/\";",
-      "expect": "رابطُ التنزيل يختلف",
-      "why": "رابطُ التنزيل مكتوبٌ في ثلاثة مواضعَ لا يستورد أحدُها الآخر. يتغيّر في واحدٍ ويُنسى الباقي فيشير جزءٌ من المنتَج إلى صفحةٍ زائلة [UX-02]."
+      "old": "const DOWNLOAD_URL = URLS.download_page;",
+      "new": "const DOWNLOAD_URL = \"https://example.org/download/\";",
+      "expect": "لا يُقرأ من `download_page`",
+      "why": "رابطُ التنزيل في ثلاثة مواضعَ لا يستورد أحدُها الآخر، ومصدرُه urls.json. موضعٌ يكتب قيمتَه بيده ينجرف عن البقيّة يومَ يتغيّر العنوان [UX-02]."
     },
     {
       "id": "org-reference-foreign",
@@ -2171,8 +2171,8 @@
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py",
       "file": "product-overrides/product.json",
-      "old": "\"documentationUrl\": \"https://mihrab.dev/docs/\"",
-      "new": "\"documentationUrl\": \"https://mihrab.dev/documentation/\"",
+      "old": "\"documentationUrl\": \"@@site@@docs/\"",
+      "new": "\"documentationUrl\": \"@@site@@documentation/\"",
       "expect": "product.json:documentationUrl يشير إلى صفحةٍ لا تُبنى",
       "why": "مفتاحُ هويّةٍ في `product.json` يشير إلى مسارٍ لا يبنيه الموقع: قائمةُ «مساعدة» في المحرّر تقود إلى ‎404‎.",
       "sec": "s41_identity_links"
@@ -3319,7 +3319,7 @@
     {
       "id": "policy-link-ar-setting-upstream",
       "file": "extensions/language-pack-ar/translations/main.i18n.json",
-      "old": "\"extensions.allowed\": \"حدد قائمة بالإضافات المسموحة. يساعد هذا في الحفاظ على بيئة تطوير آمنة ومتسقة بتقييد استخدام الإضافات غير المصرح بها. لمزيد من المعلومات حول تكوين هذا الإعداد، راجع [تكوين الإضافات المسموحة](https://mihrab.dev/policies/#الامتدادات-المسموحة).\"",
+      "old": "\"extensions.allowed\": \"حدد قائمة بالإضافات المسموحة. يساعد هذا في الحفاظ على بيئة تطوير آمنة ومتسقة بتقييد استخدام الإضافات غير المصرح بها. لمزيد من المعلومات حول تكوين هذا الإعداد، راجع [تكوين الإضافات المسموحة](@@site@@policies/#الامتدادات-المسموحة).\"",
       "new": "\"extensions.allowed\": \"حدد قائمة بالإضافات المسموحة. يساعد هذا في الحفاظ على بيئة تطوير آمنة ومتسقة بتقييد استخدام الإضافات غير المصرح بها. لمزيد من المعلومات حول تكوين هذا الإعداد، راجع [تكوين الإضافات المسموحة](https://example.org/allowed).\"",
       "expect": "extensions.allowed`",
       "why": "[BR-05] الترجمةُ العربيّة لوصف الإعداد — وهي ما يعرضه محرّرُ الإعدادات — تحيل إلى غير صفحة محراب (ورابطُ المنبع نفسُه يمسكه فحصُ الملفّ كلِّه قبلها).",
@@ -3329,7 +3329,7 @@
     {
       "id": "policy-link-ar-policy-upstream",
       "file": "extensions/language-pack-ar/translations/main.i18n.json",
-      "old": "\"extensions.allowed.policy\": \"حدد قائمة بالإضافات المسموحة. يساعد هذا في الحفاظ على بيئة تطوير آمنة ومتسقة بتقييد استخدام الإضافات غير المصرح بها. مزيد من المعلومات: https://mihrab.dev/policies/#الامتدادات-المسموحة\"",
+      "old": "\"extensions.allowed.policy\": \"حدد قائمة بالإضافات المسموحة. يساعد هذا في الحفاظ على بيئة تطوير آمنة ومتسقة بتقييد استخدام الإضافات غير المصرح بها. مزيد من المعلومات: @@site@@policies/#الامتدادات-المسموحة\"",
       "new": "\"extensions.allowed.policy\": \"حدد قائمة بالإضافات المسموحة. يساعد هذا في الحفاظ على بيئة تطوير آمنة ومتسقة بتقييد استخدام الإضافات غير المصرح بها. مزيد من المعلومات: https://example.org/allowed\"",
       "expect": "extensions.allowed.policy`",
       "why": "[BR-05] الترجمةُ العربيّة لوصف السياسة تحيل إلى غير صفحة محراب (ورابطُ المنبع نفسُه يمسكه فحصُ الملفّ كلِّه قبلها).",
@@ -3339,8 +3339,8 @@
     {
       "id": "policy-link-guard-writes-pycache",
       "file": "tests/static/lint_patchers.py",
-      "old": "    _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True\n",
-      "new": "    _dwb = sys.dont_write_bytecode\n",
+      "old": "    sys.path.insert(0, site_dir)\n    _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True\n",
+      "new": "    sys.path.insert(0, site_dir)\n    _dwb = sys.dont_write_bytecode\n",
       "expect": "لا يكتب __pycache__",
       "why": "[GEN-01] استيرادُ sitegen من حارس الرابط يكتب `__pycache__` في شجرة الموقع، فيُحمِّر حارسَ الموقع الذي يليه في الفحص السريع على ويندوز. والحزامُ بلا بايتكود فيقاسه الاختبارُ في بيئةٍ نظيفة.",
       "guardFile": "tests/static/test_policy_links.py",
@@ -3399,9 +3399,9 @@
     {
       "id": "url-literal-in-welcome",
       "file": "extensions/mihrab-welcome/extension.js",
-      "old": "const DOWNLOAD_URL = \"https://mihrab.dev/download/\";",
-      "new": "const DOWNLOAD_URL = \"https://mihrab.dev/download/\";\nconst DOCS_URL = \"https://mihrab.dev/docs/\";",
-      "expect": "extension.js: 3 موضعًا",
+      "old": "const DOWNLOAD_URL = URLS.download_page;",
+      "new": "const DOWNLOAD_URL = URLS.download_page;\nconst DOCS_URL = \"https://mihrab.dev/docs/\";",
+      "expect": "extension.js: 1 موضعًا",
       "why": "[URL-01] عنوانٌ جديدٌ مكتوبٌ بيدٍ في امتداد الترحيب: لا يتبع urls.json، فيبقى على وجهته القديمة حين تتغيّر.",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py"
@@ -3535,6 +3535,166 @@
       "why": "[URL-01] نطاقٌ قديمٌ في README يمرّ على أنّه مرآة: النطاقاتُ القديمة ليست قيمًا حاليّة.",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "urls-product-raw-merge",
+      "file": "build/build.sh",
+      "old": "OVERRIDES=\"$UP/.mihrab-product-overrides.json\"",
+      "new": "OVERRIDES=\"$_OVERRIDES_SRC\"",
+      "expect": "لا يُصيَّر في build/build.sh",
+      "why": "[URL-02] الدمجُ يقرأ التجاوزاتِ خامًا: ‏`@@site@@docs/` يصل product.json المشحون نصًّا مكانَ رابط التوثيق، والبناءُ أخضر.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "urls-i18n-not-rendered",
+      "file": "build/build.sh",
+      "old": "\"$PY_BIN\" \"$ROOT/build/lib/urls.py\" render \"$_I18N_MAIN\" \"$_I18N_MAIN\"",
+      "new": "true \"$_I18N_MAIN\"",
+      "expect": "لا يُصيَّر في build/build.sh",
+      "why": "[URL-02] حزمةُ اللغة تُشحَن بلا تصيير: وصفُ «الامتدادات المسموحة» يحيل إلى `@@…@@`.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "urls-ext-data-not-written",
+      "file": "build/build.sh",
+      "old": "\"$PY_BIN\" \"$ROOT/build/lib/urls.py\" write-ext \"$STAGE_EXT/mihrab-welcome\"",
+      "new": "true \"$STAGE_EXT/mihrab-welcome\"",
+      "expect": "لا يكتب `data/urls.json`",
+      "why": "[UX-02] امتدادُ الترحيب يُشحَن بلا data/urls.json: يسقط `require` فيسقط الامتدادُ كلُّه.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "urls-dev-sync-skips-ext",
+      "file": "build/dev_sync.py",
+      "old": "                f.write(urls.ext_data())",
+      "new": "                f.write('{}')",
+      "expect": "لا يكتب `data/urls.json`",
+      "why": "[UX-02] نسخةُ التطوير بلا عناوين امتداد الترحيب: ‏`URLS.download_page` غيرُ معرَّف.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "urls-web-host-copies-raw",
+      "file": "build/patch_web_host.py",
+      "old": "        return urls.render(f.read()).encode(\"utf-8\")",
+      "new": "        return f.read().encode(\"utf-8\")",
+      "expect": "لا يُصيَّر في build/patch_web_host.py",
+      "why": "[URL-02] صفحةُ المضيف تُنسَخ خامًا: روابطُها `@@…@@` في محرابِ المتصفّح.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "urls-token-in-unregistered-file",
+      "file": "extensions/mihrab-welcome/package.json",
+      "old": "\"name\": \"mihrab-welcome\"",
+      "new": "\"name\": \"mihrab-welcome\", \"homepage\": \"@@site@@\"",
+      "expect": "رمزُ عنوانٍ في ملفٍّ لا يصيّره البناء",
+      "why": "[URL-02] رمزٌ في ملفٍّ لا خطوةَ تصيّره: يُشحَن `@@site@@` نصًّا.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "urls-token-typo-key",
+      "file": "product-overrides/product.json",
+      "old": "\"releaseNotesBaseUrl\": \"@@release_notes@@\"",
+      "new": "\"releaseNotesBaseUrl\": \"@@release_note@@\"",
+      "expect": "رمزٌ بمفتاحٍ مجهول",
+      "why": "[URL-02] مفتاحٌ مكتوبٌ خطأً في رمز: يحمرّ في L0 لا في بناءٍ بعد ساعة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "urls-lnk01-reads-raw",
+      "file": "tests/static/lint_patchers.py",
+      "old": "    prod = _product()\n    trusted = prod.get(\"linkProtectionTrustedDomains\") or []\n",
+      "new": "    prod = _json.loads(_read(os.path.join(ROOT, \"product-overrides\", \"product.json\")))\n    trusted = prod.get(\"linkProtectionTrustedDomains\") or []\n",
+      "expect": "ليس عنوانَ https",
+      "why": "[LNK-01] الحارسُ يقرأ الهويّةَ خامًا: كان يتخطّى ما لا يبدأ بـhttp فيبقى أخضرَ وهو يقيس رموزًا لا عناوين.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "url-pending-regrows",
+      "file": "tests/static/url_allowlist.json",
+      "old": "\"kind\": \"mirror\",",
+      "new": "\"kind\": \"pending\",",
+      "expect": "نما أو جُدِّد",
+      "why": "[URL-01] مدخلٌ يُعاد وسمُه `pending`: يهرب من فحص فئته (هنا فحصُ المرآة) بوعدِ نقلٍ لاحق.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "urls-identity-gate-dropped",
+      "file": "build/build.sh",
+      "old": "  if grep -qE '@@[^@[:space:]]{1,40}@@' \"$_dir/product.json\"; then",
+      "new": "  if false; then",
+      "expect": "لا يُصيَّر في build/build.sh",
+      "why": "[URL-02] بوّابةُ `assert_identity` تُطفأ: رمزٌ باقٍ في product.json المشحون يمرّ والبناءُ أخضر، ولا يراه إلّا L2 بعد بناءٍ كامل.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "url-malformed-token-unregistered",
+      "file": "extensions/mihrab-welcome/package.json",
+      "old": "\"displayName\": \"ترحيب محراب\",",
+      "new": "\"displayName\": \"ترحيب محراب\",\n  \"homepage\": \"@@site|host@@\",",
+      "expect": "رمزُ عنوانٍ في ملفٍّ لا يصيّره البناء",
+      "why": "[URL-02] رمزٌ مشوَّه (مرشّحٌ مجهول) في ملفٍّ غيرِ مسجَّل: لا يطابق الصيغةَ الصارمة فلا يمرّ على التصيير، ويُشحَن نصًّا.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "url-pending-relabelled",
+      "file": "tests/static/url_allowlist.json",
+      "old": "\"build/build.sh\": {\n      \"count\": 5,\n      \"kind\": \"pending\",",
+      "new": "\"build/build.sh\": {\n      \"count\": 5,\n      \"kind\": \"historical\",",
+      "expect": "خرج من `pending`",
+      "why": "[URL-01] مدخلٌ من خطّ الأساس يُعاد وسمُه `historical` بالعدد نفسِه: يُركَن ولا يُنقَل أبدًا.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "urls-ext-key-typo",
+      "file": "extensions/mihrab-welcome/extension.js",
+      "old": "const RELEASES_URL = URLS.releases_manifest;",
+      "new": "const RELEASES_URL = URLS.release_manifest;",
+      "expect": "ليست في urls.json",
+      "why": "[UX-02] مفتاحٌ مكتوبٌ خطأً في الامتداد يصير `undefined`: جلبُ المانيفست يُخفق صامتًا داخل `try`، ولا يرى المستخدمُ خبرَ إصدارٍ أبدًا.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "urls-web-host-apply-raw",
+      "file": "build/patch_web_host.py",
+      "old": "        _write_atomic(os.path.join(web, name), _page_bytes(name))",
+      "new": "        _write_atomic(os.path.join(web, name), open(os.path.join(SRC_WEB, name), \"rb\").read())",
+      "expect": "لا يُصيَّر في build/patch_web_host.py",
+      "why": "[URL-02] ‏`apply` يعود إلى النسخ الخام: الصفحةُ تُخدَم برموزٍ و`verify` وحده في L2 يراها.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "urls-dev-sync-i18n-raw",
+      "file": "build/dev_sync.py",
+      "old": "                text = urls.render(f.read())",
+      "new": "                text = f.read()",
+      "expect": "لا يُصيَّر في build/dev_sync.py",
+      "why": "[URL-02] نسخةُ التطوير تنسخ حزمةَ اللغة بلا تصيير: وصفُ «الامتدادات المسموحة» يحيل إلى رمز.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "urls-product-cli-nonstring",
+      "file": "build/lib/urls.py",
+      "old": "            if not isinstance(prod.get(argv[1]), str):",
+      "new": "            if False:",
+      "expect": "‏product يطبع المفتاحَ مُصيَّرًا",
+      "why": "[URL-02] ‏`urls.py product` لمفتاحٍ ليس نصًّا ينهار بأثرٍ لا يفسّر بدل رسالةٍ تسمّي المفتاح.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
     }
   ]
 }

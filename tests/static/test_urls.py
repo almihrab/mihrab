@@ -150,7 +150,52 @@ with tempfile.TemporaryDirectory() as d:
     report(r.returncode == 1 and kept == b"OLD" and not os.path.exists(out_p + ".tmp"),
            "سطرُ الأوامر: ‏render فاشلٌ يخرج بـ1 ولا يمسّ الهدف", repr((r.returncode, kept)))
 
-TOTAL = 21
+# ‏[URL-02] قرّاءُ الملفّات المُصيَّرة: ‏`load_json` و`product()` و`write-ext`.
+with tempfile.TemporaryDirectory() as d:
+    up = os.path.join(d, "urls.json")
+    with open(up, "w", encoding="utf-8") as f:
+        json.dump(BASE, f)
+    small = u.load(up)
+    jp = os.path.join(d, "p.json")
+    with open(jp, "w", encoding="utf-8") as f:
+        f.write('{"a": "@@download_page@@", "b": ["@@app|origin@@"], "n": null}')
+    got = u.load_json(jp, small)
+    report(got == {"a": "https://site.example/download/", "b": ["https://app.example"], "n": None},
+           "‏load_json يصيّر ثمّ يحلّل (نصوصٌ ومصفوفات، وnull كما هي)", repr(got))
+    with open(jp, "w", encoding="utf-8") as f:
+        f.write('{"a": "@@download_pag@@"}')
+    try:
+        u.load_json(jp, small)
+        report(False, "‏load_json يرفض مفتاحًا مكتوبًا خطأً", "لم يرفض")
+    except u.UrlsError as e:
+        report("download_pag" in str(e), "‏load_json يرفض مفتاحًا مكتوبًا خطأً", str(e))
+    out = json.loads(u.ext_data(small))
+    report(out == small and u.ext_data(small) == u.ext_data(dict(reversed(list(small.items())))),
+           "‏ext_data: القيمُ المحلولةُ كلُّها، وخرجُه لا يتبع ترتيبَ المفاتيح", repr(out)[:120])
+
+# على الملفّات الحقيقيّة: هويّةُ المنتج مُصيَّرةٌ كاملةً، وسطرُ الأوامر `write-ext` و`product`.
+prod = u.product()
+left = [k for k, v in prod.items() if isinstance(v, str) and "@@" in v]
+report(prod.get("nameLong") == "محراب" and not left and not any(k.startswith("_comment") for k in prod)
+       and prod.get("downloadUrl") == real["download_page"],
+       "‏product(): هويّةُ المنتج بلا رمزٍ باقٍ ولا تعليق، وdownloadUrl = download_page", repr(left))
+with tempfile.TemporaryDirectory() as d:
+    r = subprocess.run([sys.executable, LOADER, "write-ext", d], capture_output=True)
+    with open(os.path.join(d, "data", "urls.json"), "rb") as f:
+        wrote = f.read()
+    r2 = subprocess.run([sys.executable, LOADER, "write-ext", os.path.join(d, "nowhere")],
+                        capture_output=True)
+    report(r.returncode == 0 and wrote == u.ext_data().encode("utf-8") and r2.returncode == 1,
+           "سطرُ الأوامر: ‏write-ext يكتب data/urls.json بايتًا ببايت، ومجلّدٌ غائبٌ يخرج بـ1",
+           repr((r.returncode, r2.returncode, r2.stderr[-120:])))
+r = subprocess.run([sys.executable, LOADER, "product", "releaseNotesBaseUrl"], capture_output=True)
+r2 = subprocess.run([sys.executable, LOADER, "product", "updateUrl"], capture_output=True)
+report(r.returncode == 0 and r.stdout == (real["release_notes"] + "\n").encode("utf-8")
+       and r2.returncode == 1 and "لا مفتاحَ نصّيًّا".encode("utf-8") in r2.stderr,
+       "سطرُ الأوامر: ‏product يطبع المفتاحَ مُصيَّرًا، ومفتاحٌ ليس نصًّا يخرج بـ1",
+       repr((r.returncode, r.stdout, r2.returncode)))
+
+TOTAL = 27
 if ran != TOTAL:
     print(f"  ❌ شُغِّلت {ran} حالةً لا {TOTAL} — حالةٌ سقطت من الجدول")
     bad += 1

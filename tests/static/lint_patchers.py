@@ -61,6 +61,32 @@ def _read(path):
         return f.read()
 
 
+_URLS_MOD = None
+
+
+def _urls_mod():
+    """‏`build/lib/urls.py` يُحمَّل مرّةً، بلا `__pycache__` يكتبه في المستودع."""
+    global _URLS_MOD
+    if _URLS_MOD is None:
+        import importlib.util as _ilu
+        _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True
+        try:
+            spec = _ilu.spec_from_file_location(
+                "_mihrab_urls", os.path.join(ROOT, "build", "lib", "urls.py"))
+            mod = _ilu.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+        finally:
+            sys.dont_write_bytecode = _dwb
+        _URLS_MOD = mod
+    return _URLS_MOD
+
+
+def _product():
+    """هويّةُ المنتج **مُصيَّرةً** — ما يُشحَن فعلًا [URL-02]. الخامُ يحمل `@@site@@docs/` لا
+    عنوانًا: فحصٌ يقرؤه خامًا يتخطّى ما «لا يبدأ بـhttp» أخضرَ، أو يحمرّ على ما ليس عطبًا."""
+    return _urls_mod().product()
+
+
 # ── غيابُ المنبع: تخطٍّ مُعلَنٌ لا صامت ──
 # بعضُ الفحوص تقيس `.upstream` (امتداداتِ المنبع، ورُقَعَ VSCodium، وملفّاتِه)، وهي غائبةٌ
 # غيابًا مشروعًا في نسخة عملٍ نظيفةٍ وفي فحص CI السريع. كان كلٌّ منها يكتب
@@ -798,7 +824,7 @@ def _json_valid():
         with open(p, "r", encoding="utf-8") as f:
             json.load(f)
     # product.json: عربيّ افتراضيّ (انحدار تعريب)
-    prod = json.load(open(os.path.join(ROOT, "product-overrides", "product.json"), encoding="utf-8"))
+    prod = _product()
     assert prod.get("defaultLocale") == "ar", "defaultLocale ليس 'ar' (انحدار تعريب)"
 
 
@@ -816,7 +842,7 @@ def _product_identity_not_upstream():
     وروابطُ الهويّة (تنزيل/إبلاغ/رخصة/ملاحظات) من الصنف نفسه: رابطٌ يقود المستخدمَ إلى
     منتجٍ آخر عطبُ هويّة، لا تجميل.
     """
-    prod = json.load(open(os.path.join(ROOT, "product-overrides", "product.json"), encoding="utf-8"))
+    prod = _product()
     assert "updateUrl" in prod and prod["updateUrl"] is None, \
         "updateUrl ليس null — المُحدِّث سيعمل على تغذية المنبع ويستبدل محرابًا"
     assert prod.get("serverDownloadUrlTemplate", "x") is None, \
@@ -854,7 +880,7 @@ def _product_docs_urls_declared():
     عمدًا: `helpActions.ts` يشتقّ `AVAILABLE = !!product.X`، فالتصفيرُ يحذف بندَ القائمة
     كلَّه — أشرفُ من وعدٍ بالعربيّة يُسلَّم إنجليزيّة.
     """
-    prod = json.load(open(os.path.join(ROOT, "product-overrides", "product.json"), encoding="utf-8"))
+    prod = _product()
     for key, want in MUST_DECLARE_URLS.items():
         assert key in prod, (
             f"{key} غير مُصرَّح في product-overrides — سيُورَث من المنبع ويقود إلى مايكروسوفت.")
@@ -874,7 +900,7 @@ def _docs_urls_resolve_to_pages():
     نعيد تسميةَ ملفٍّ في `site/content` فيصير بندُ «مرجع الاختصارات» في القائمة
     رابطًا ميّتًا — ولا شيءَ يصرخ حتّى يشتكي مستخدم.
     """
-    prod = json.load(open(os.path.join(ROOT, "product-overrides", "product.json"), encoding="utf-8"))
+    prod = _product()
     content = os.path.join(ROOT, "site", "content")
     if not os.path.isdir(content):
         return  # لا موقع في هذا الفرع — تخطٍّ
@@ -4111,8 +4137,9 @@ def _policy_link_points_to_site_page():
         + " · ".join(ids) + " [BR-05]")
 
     # والترجمةُ العربيّة: ما تعرضه الواجهةُ فعلًا لوصف الإعداد ووصف السياسة.
-    ar_raw = _read(os.path.join(ROOT, "extensions", "language-pack-ar", "translations",
-                                "main.i18n.json"))
+    # مُصيَّرةً كما تُشحَن [URL-02]: الرابطُ في المصدر رمزٌ (‏`@@site@@policies/…`).
+    ar_raw = _urls_mod().render(_read(os.path.join(
+        ROOT, "extensions", "language-pack-ar", "translations", "main.i18n.json")))
     # ‏`json.loads` يطوي المفتاحَ المكرَّر إلى آخره، ومشيٌ يكتب فوق ما وجده كان يمرّر نسخةً برابط
     # المنبع قبل نسخة محراب (قِيس). فرابطُ المنبع ممنوعٌ في الملفّ كلِّه، وكلُّ وقوعٍ يُجمَع.
     assert pl.OLD not in ar_raw, (
@@ -4141,6 +4168,54 @@ _URL_DOMAIN = re.compile(r"(?<![A-Za-z0-9_.-])(?:[a-z0-9-]+\\?\.)*mihrab" + r"\\
                          + r"|(?<![A-Za-z0-9_.-])almihrab" + r"\\?\.github\\?\.io(?![A-Za-z0-9_-])",
                          re.I)
 _URL_KINDS = {"owner", "record", "historical", "mirror", "fixture", "pending"}
+# ‏`pending` يتقلّص ولا ينمو: خطُّ أساسٍ مجمَّدٌ هنا، لا في `url_allowlist.json` الذي يُحرَّر بيدٍ
+# مع كلّ نقل. مدخلٌ يُضاف `pending` أو يزيد عددُه يحمرّ — فـ«سننقله لاحقًا» لا يصير بابًا خلفيًّا
+# لعنوانٍ جديد، ولا مهربًا لملفٍّ من فحص فئته — دخولًا إليها ولا خروجًا منها بوسمٍ آخر.
+# ونقصانُه لا يتطلّب تعديلَ هذا الجدول.
+_URL_PENDING_MAX = {
+    ".github/workflows/build-matrix.yml": 1,
+    ".github/workflows/docs-pages.yml": 1,
+    "build/build.sh": 5,
+    "build/deploy_site.sh": 4,
+    "build/patch_cli_endpoints.py": 2,
+    "build/patch_policy_links.py": 1,
+    "build/patch_web_host.py": 1,
+    "build/patch_win_metadata.py": 1,
+    "build/publish_release.sh": 1,
+    "build/publish_release_notes.sh": 3,
+    "build/publish_server.sh": 1,
+    "docs/rtl/rtl-inventory.md": 1,
+    "docs/محراب-في-المتصفّح.md": 2,
+    "release-notes/README.md": 4,
+    "release-notes/v1_126.md": 9,
+    "release-notes/v1_143.md": 5,
+    "site/README.md": 2,
+    "site/assets/docs.js": 3,
+    "site/assets/fonts/README.md": 2,
+    "site/assets/mihrab-home.css": 1,
+    "site/content/debug.md": 2,
+    "site/content/extensions.md": 2,
+    "site/content/folders.md": 2,
+    "site/content/git.md": 2,
+    "site/content/intellisense.md": 2,
+    "site/content/policies.md": 2,
+    "site/content/start.md": 2,
+    "site/content/terminal.md": 2,
+    "site/data/site.json": 2,
+    "site/guide/decisions.md": 2,
+    "site/guide/deploy.md": 6,
+    "site/sitegen/data.py": 2,
+    "site/sitegen/fonts.py": 1,
+    "site/sitegen/pages.py": 18,
+    "tests/bundle/check_injected.py": 1,
+    "tests/docs/docs_sandbox.js": 1,
+    "tests/docs/site_guard/android.py": 1,
+    "tests/docs/site_guard/out.py": 6,
+    "tests/docs/site_guard/priv.py": 1,
+    "tests/docs/site_guard/release.py": 4,
+    "tests/live/probe_live.py": 6,
+    "tests/static/lint_patchers.py": 1,
+}
 # ما يُقرأ دائمًا: لو لم يُمسَح أحدُها فالمسحُ أعمى.
 _URL_SENTINELS = ("urls.json", "product-overrides/product.json", "web/index.html",
                   "site/content/start.md", "extensions/mihrab-welcome/extension.js")
@@ -4193,6 +4268,17 @@ def _project_urls_single_source():
             "url_allowlist.json يسمّي ملفًّا غائبًا: " + p + " — احذف مدخلَه [URL-01]")
     assert [p for p, e in allow.items() if e["kind"] == "owner"] == ["urls.json"], (
         "مالكُ العناوين في url_allowlist.json غيرُ urls.json وحده [URL-01]")
+    grown = [p + " (" + str(e["count"]) + " > " + str(_URL_PENDING_MAX.get(p, 0)) + ")"
+             for p, e in allow.items()
+             if e["kind"] == "pending" and e["count"] > _URL_PENDING_MAX.get(p, 0)]
+    assert not grown, (
+        "مدخلُ `pending` نما أو جُدِّد في url_allowlist.json: " + " · ".join(grown)
+        + " — الفئةُ تتقلّص ولا تنمو؛ اقرأ العنوانَ من urls.json [URL-01]")
+    # ولا يخرج منها بوسمٍ آخر: ‏`pending` ⇐ `historical` بالعدد نفسِه يركن المدخلَ إلى الأبد.
+    relabelled = sorted(p for p, e in allow.items() if p in _URL_PENDING_MAX and e["kind"] != "pending")
+    assert not relabelled, (
+        "مدخلٌ من خطّ الأساس خرج من `pending` بوسمٍ آخر: " + " · ".join(relabelled)
+        + " — يُنقَل إلى urls.json ويُحذَف مدخلُه، لا يُعاد وسمُه [URL-01]")
 
     files = _url_scan_files()
     missing = [s for s in _URL_SENTINELS if s not in files]
@@ -4234,6 +4320,73 @@ def _project_urls_single_source():
                        + (" — اقرأ العنوانَ من urls.json (‏build/lib/urls.py)" if n > m
                           else " — أنقِص العددَ في tests/static/url_allowlist.json"))
     assert not bad, " ؛ ".join(bad[:8]) + (" …" if len(bad) > 8 else "") + " [URL-01]"
+
+
+# ‏[URL-02] الملفّاتُ التي تحمل رموزَ عناوين (‏`@@مفتاح@@`)، وما يصيّرها قبل أن تُشحَن. رمزٌ في
+# ملفٍّ لا يصيّره أحدٌ يصل المستخدمَ نصًّا مكانَ رابط — والبناءُ أخضر.
+_URL_RENDERED = {
+    "product-overrides/product.json": (
+        ("build/lib/urls.py", 'PRODUCT = os.path.join(ROOT, "product-overrides", "product.json")'),
+        ("build/build.sh", 'urls.py" render "$_OVERRIDES_SRC" "$OVERRIDES"'),
+        # والدمجان (‏ز-2 و`reforce_identity`) يقرآن المُصيَّرَ لا الخام.
+        ("build/build.sh", 'OVERRIDES="$UP/.mihrab-product-overrides.json"'),
+        # وبوّابةُ `assert_identity` على الشجرتين: رمزٌ باقٍ في المشحون يُجهض البناء.
+        ("build/build.sh", "if grep -qE '@@[^@[:space:]]{1,40}@@' \"$_dir/product.json\"; then"),
+    ),
+    "extensions/language-pack-ar/translations/main.i18n.json": (
+        ("build/build.sh", 'urls.py" render "$_I18N_MAIN" "$_I18N_MAIN"'),
+        ("build/dev_sync.py", "text = urls.render(f.read())"),
+    ),
+    "web/index.html": (
+        ("build/patch_web_host.py", "return urls.render(f.read()).encode(\"utf-8\")"),
+        # و`apply` يكتب المُصيَّر: ‏`verify` وحده يستعمل `_page_bytes` فتبقى الإبرةُ الأولى لو نُسخ خامًا.
+        ("build/patch_web_host.py", "_write_atomic(os.path.join(web, name), _page_bytes(name))"),
+    ),
+}
+# ما يصف الرمزَ أو يختبره ولا يُشحَن: المصدرُ نفسُه ومحمِّلُه وحرّاسُه.
+# شكلُ الرمز لا صيغتُه الصارمة (‏`urls.TOKEN`): ‏`@@site|host@@` أو `@@Site@@` لا يطابق الصارمة، فلا
+# يمرّ على التصيير ولا يراه كنسٌ بها — ويُشحَن نصًّا.
+_URL_TOKEN_SHAPE = re.compile(r"@@[A-Za-z_]+(?:\|[A-Za-z_]+)?@@")
+_URL_TOKEN_DESCRIBERS = ("urls.json", "build/lib/urls.py", "tests/static/test_urls.py",
+                         "tests/static/lint_patchers.py", "tests/meta/mutants.json")
+
+
+@check("رموزُ العناوين في ملفّاتٍ معدودةٍ يصيّرها البناء [URL-02]")
+def _url_tokens_rendered():
+    """‏[URL-02] الرمزُ (‏`@@site@@docs/`) وعدٌ بأن يصير عنوانًا قبل أن يراه أحد. ووعدٌ بلا موضعِ
+    تصييرٍ يُشحَن كما هو: ملفٌّ جديدٌ يحمل رمزًا ولا خطوةَ تصيّره، أو خطوةٌ حُذفت.
+
+    فيُقاس: (1) لا رمزَ إلّا في ملفٍّ مسجَّلٍ في `_URL_RENDERED` (أو ملفٍّ يصف الرمزَ نفسَه)؛
+    (2) كلُّ مسجَّلٍ يحمل رمزًا (سجلٌّ لا يبلى)، ويُصيَّر بلا خطأ — فالمفتاحُ المكتوبُ خطأً
+    يحمرّ هنا لا في بناءٍ بعد ساعة؛ (3) موضعُ تصييره موصولٌ في شيفرته.
+    """
+    urls_mod = _urls_mod()
+    found = {}
+    for rel in _url_scan_files():
+        if rel in _URL_TOKEN_DESCRIBERS:
+            continue
+        try:
+            text = _read(os.path.join(ROOT, *rel.split("/")))
+        except (OSError, UnicodeDecodeError):
+            continue
+        n = len(_URL_TOKEN_SHAPE.findall(text))
+        if n:
+            found[rel] = n
+    stray = sorted(set(found) - set(_URL_RENDERED))
+    assert not stray, (
+        "رمزُ عنوانٍ في ملفٍّ لا يصيّره البناء: " + " · ".join(stray)
+        + " — يُشحَن `@@…@@` نصًّا. صيِّره وسجِّله في `_URL_RENDERED`، أو اقرأ القيمةَ "
+        "من urls.py [URL-02]")
+    for rel, sites in _URL_RENDERED.items():
+        assert found.get(rel), (
+            rel + " مسجَّلٌ في `_URL_RENDERED` ولا رمزَ فيه — سجلٌّ يبلى يُعفي ما لا يعرفه [URL-02]")
+        try:
+            urls_mod.render(_read(os.path.join(ROOT, *rel.split("/"))))
+        except urls_mod.UrlsError as e:
+            raise AssertionError(rel + ": " + str(e) + " [URL-02]")
+        for src, needle in sites:
+            assert needle in _read(os.path.join(ROOT, *src.split("/"))), (
+                rel + " لا يُصيَّر في " + src + " (لا `" + needle + "`) — يُشحَن خامًا [URL-02]")
 
 
 @check("موقعُ التوثيق **يُبنى** [SITE-01]")
@@ -4445,7 +4598,7 @@ def _tunnel_surface_matches_channel_state():
 
     فالسطران يُعادان معًا: `MIHRAB_TUNNEL=yes` في البناء، و`{}` هنا.
     """
-    over = json.loads(_read(os.path.join(ROOT, "product-overrides", "product.json")))
+    over = _product()
     b = _read(os.path.join(ROOT, "build", "build.sh"))
     frozen = 'MIHRAB_TUNNEL="${MIHRAB_TUNNEL-no}"' in b
 
@@ -4492,8 +4645,7 @@ def _our_arabic_text_names_our_own_binary():
     assert os.path.isfile(sup), (
         "‏[BR-06] `build/mihrab_ar_supplement.json` غائب — والفحصُ يقيس صفرًا")
     _d = _json.loads(_read(sup))
-    _app = _json.loads(_read(os.path.join(
-        ROOT, "product-overrides", "product.json")))["applicationName"]
+    _app = _product()["applicationName"]
     # أسماءُ ثنائيّاتِ المنبع التي قد تتسلّل إلى نصٍّ نكتبه نحن.
     _foreign = ("code tunnel", "code serve-web", "code-server", "codium tunnel",
                 "codium serve-web", "code-tunnel")
@@ -5025,37 +5177,44 @@ def _vscode_source_patchers_survive_reset():
 
 @check("رابطُ التنزيل واحدٌ في كلّ مواضعه [UX-02]")
 def _download_url_single_value():
-    """‏[UX-02] رابطُ التنزيل مكتوبٌ في مواضعَ لا يستورد أحدُها الآخر: مدخلا امتداد الترحيب
-    (المكتب والمتصفّح، يُحزَم كلٌّ منهما وحدَه) وهويّةُ المنتَج. يومَ يتغيّر العنوانُ يتغيّر في
-    واحدٍ ويُنسى الآخر، فيبقى جزءٌ من المنتَج يشير إلى صفحةٍ زائلة.
-
-    وإذ يتعذّر التجريد يُحرَس **الأثر**: القيمُ متطابقة، أو البناءُ يحمرّ.
+    """‏[UX-02] رابطُ التنزيل في ثلاثة مواضعَ لا يستورد أحدُها الآخر: مدخلا امتداد الترحيب
+    (المكتب والمتصفّح، يُحزَم كلٌّ منهما وحدَه) وهويّةُ المنتَج. كان مكتوبًا حرفيًّا في كلٍّ منها
+    ويُحرَس تطابقُ القيم؛ وصار مصدرُه واحدًا (‏`download_page` في `urls.json`) [URL-02]، فيُحرَس
+    أنّ كلَّ موضعٍ **يقرأ** المصدرَ لا يكتب قيمةً تنجرف عنه يومَ يتغيّر النطاق.
     """
     import re as _re
     # ⚠️ **ويُقاس كلُّ موضعٍ يحمل العنوان.** حارسٌ يمنح طمأنينةً أوسعَ ممّا يقيس أسوأُ من
     #    غيابه، لأنّه يُقنع القارئَ بأنّ الفئةَ مغلقة. والغيابُ عطبٌ كالاختلاف: حذفُ الثابت
     #    أو إعادةُ تسميته أثناء إعادة صياغةٍ هو الفرعُ الأرجح.
+    _from_urls = r'const URLS = require\("\./data/urls\.json"\);[\s\S]*?' \
+                 r'const DOWNLOAD_URL = URLS\.download_page;'
     _url_sites = [
-        ("extensions/mihrab-welcome/extension.web.js", r'DOWNLOAD_URL\s*=\s*"([^"]+)"'),
-        ("extensions/mihrab-welcome/extension.js", r'DOWNLOAD_URL\s*=\s*"([^"]+)"'),
-        ("product-overrides/product.json", r'"downloadUrl"\s*:\s*"([^"]+)"'),
+        ("extensions/mihrab-welcome/extension.web.js", _from_urls),
+        ("extensions/mihrab-welcome/extension.js", _from_urls),
+        ("product-overrides/product.json", r'"downloadUrl"\s*:\s*"@@download_page@@"'),
     ]
-    _urls = {}
     for rel, pat in _url_sites:
         f = os.path.join(ROOT, *rel.split("/"))
         assert os.path.isfile(f), (
             "‏[UX-02] موضعُ رابطِ تنزيلٍ زال: " + rel + " — إن كان الحذفُ مقصودًا "
             "فأزِله من `_url_sites` بسببٍ مكتوب، وإلّا فالفحصُ صار يقيس أقلَّ ممّا يدّعي.")
-        m = _re.search(pat, _read(f))
-        assert m, (
-            "‏[UX-02] لا رابطَ تنزيلٍ في " + rel + " — إمّا زال المخرجُ الذي نعرضه "
-            "للمستخدم، وإمّا تغيّر اسمُ المفتاح فصار هذا الموضعُ خارجَ القياس.")
-        _urls.setdefault(m.group(1), []).append(rel)
-    assert len(_urls) == 1, (
-        "‏[UX-02] رابطُ التنزيل يختلف بين مواضعه:\n   "
-        + "\n   ".join(repr(v) + " ⇐ " + "، ".join(x) for v, x in sorted(_urls.items()))
-        + "\n   فيومَ يتغيّر العنوانُ يتغيّر في بعضها ويُنسى الباقي، ويبقى جزءٌ من "
-        "المنتَج يشير إلى صفحةٍ زائلة.")
+        assert _re.search(pat, _read(f)), (
+            "‏[UX-02] رابطُ التنزيل في " + rel + " لا يُقرأ من `download_page` في urls.json "
+            "— قيمةٌ مكتوبةٌ هنا تنجرف عن البقيّة يومَ يتغيّر العنوان، أو زال المخرجُ الذي نعرضه.")
+    # وكلُّ مفتاحٍ يقرؤه الامتدادُ موجود: ‏`URLS.release_manifest` يصير `undefined` صامتًا، و
+    # ‏`fetch(undefined)` يُخفق داخل `try` فلا يرى أحدٌ شيئًا.
+    keys = set()
+    for rel in ("extensions/mihrab-welcome/extension.js", "extensions/mihrab-welcome/extension.web.js"):
+        keys |= set(_re.findall(r"\bURLS\.([A-Za-z_]+)", _read(os.path.join(ROOT, *rel.split("/")))))
+    unknown = sorted(keys - set(_urls_mod().load()))
+    assert keys and not unknown, (
+        "‏[UX-02] امتدادُ الترحيب يقرأ مفاتيحَ ليست في urls.json: " + " · ".join(unknown))
+    # والمصدرُ نفسُه يصل الامتدادَ: ‏`data/urls.json` يكتبه البناءُ ونسخةُ التطوير.
+    for rel, needle in (("build/build.sh", 'urls.py" write-ext "$STAGE_EXT/mihrab-welcome"'),
+                        ("build/dev_sync.py", "urls.ext_data()")):
+        assert needle in _read(os.path.join(ROOT, *rel.split("/"))), (
+            "‏[UX-02] " + rel + " لا يكتب `data/urls.json` لامتداد الترحيب — فيسقط `require` "
+            "ويسقط الامتدادُ كلُّه عند التفعيل.")
 
 
 @check("مِرساةٌ لا تبتلع نهايةَ السطر [CRLF-02]")
@@ -5325,7 +5484,7 @@ def _release_notes_contract_holds():
     import json as _json
     import re as _re
 
-    prod = _json.loads(_read(os.path.join(ROOT, "product-overrides", "product.json")))
+    prod = _product()
     base = prod.get("releaseNotesBaseUrl")
     assert base, ("لا `releaseNotesBaseUrl` في هوية محراب — بلا مفتاحٍ ترتدّ رقعةُ ‎036‎ إلى "
                   "المنبع ويقرأ المستخدمُ ملاحظاتِ إصدارِ Visual Studio Code")
@@ -5546,7 +5705,7 @@ def _shown_urls_are_trusted_domains():
     import json as _json
     from urllib.parse import urlparse as _urlparse
 
-    prod = _json.loads(_read(os.path.join(ROOT, "product-overrides", "product.json")))
+    prod = _product()
     trusted = prod.get("linkProtectionTrustedDomains") or []
     assert trusted, "لا `linkProtectionTrustedDomains` في الهويّة [LNK-01]"
     hosts = {(_urlparse(t).hostname or "").lower() for t in trusted}
@@ -5559,8 +5718,10 @@ def _shown_urls_are_trusted_domains():
     missing, seen = [], 0
     for k in SHOWN:
         v = prod.get(k)
-        if not isinstance(v, str) or not v.startswith("http"):
+        if not isinstance(v, str):
             continue
+        # كان يتخطّى ما لا يبدأ بـ`http` صامتًا: رمزٌ غيرُ مُصيَّر كان يمرّ هكذا [URL-02].
+        assert v.startswith("https://"), f"{k} معروضٌ وليس عنوانَ https: {v!r} [LNK-01]"
         seen += 1
         h = (_urlparse(v).hostname or "").lower()
         if h and h not in hosts:

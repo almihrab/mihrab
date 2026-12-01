@@ -47,9 +47,11 @@ const COPY_SAFE_CMD = clipboard.COPY_SAFE_CMD;
 const STRIP_ISO_CMD = clipboard.STRIP_ISO_CMD;
 // أمرُ المنبع لفتح لوحة المشاكل — يُمرَّر إلى بلاغ اللصق زرًّا «أرِني الموضع».
 const SHOW_PROBLEMS_CMD = "workbench.actions.view.problems";
-// [ON-04] مصدرُ مانيفست الإصدارات وصفحةُ التنزيل — من هويّة المنتج لا مكتوبَين حرفيًّا هنا.
-const RELEASES_URL = "https://mihrab.dev/dl/releases.json";
-const DOWNLOAD_URL = "https://mihrab.dev/download/";
+// [ON-04] مصدرُ مانيفست الإصدارات وصفحةُ التنزيل — لا مكتوبَين حرفيًّا هنا [URL-02]:
+// ‏`data/urls.json` قيمُ `urls.json` محلولةً، يكتبه البناءُ (‏`urls.py write-ext`) كبيانات المساعدة.
+const URLS = require("./data/urls.json");
+const RELEASES_URL = URLS.releases_manifest;
+const DOWNLOAD_URL = URLS.download_page;
 // مهلةُ جلبِ المانيفست: خبرٌ تحسينيٌّ لا يُبطئ الإقلاعَ ولا ينتظر شبكةً متعثّرة.
 const RELEASES_TIMEOUT_MS = 8000;
 // عدّادُ الجلسات، وأقلُّ جلسةٍ يُطلَب فيها إذنُ فحص الإصدارات (لا في أوّل إقلاع).
