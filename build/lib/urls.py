@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """عناوينُ المشروع من مصدرٍ واحد: ‏`urls.json` في جذر المستودع.
 
-    python build/lib/urls.py get <مفتاح>          # يطبع القيمةَ المحلولة (لـbash)
+    python build/lib/urls.py get <مفتاح>          # يطبع القيمةَ المحلولة؛ وbash يقرؤها بـ`url_get` (urls.sh)
     python build/lib/urls.py render <دخل> <خرج>   # يستبدل الرموزَ في ملفّ
     python build/lib/urls.py write-ext <مجلّد>     # ‏<مجلّد>/data/urls.json بالقيم المحلولة
     python build/lib/urls.py product <مفتاح>      # مفتاحٌ من هويّة المنتج مُصيَّرًا

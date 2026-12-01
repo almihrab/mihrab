@@ -602,8 +602,8 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "build/publish_server.sh",
-      "old": "BASE_URL=\"${MIHRAB_SERVER_BASE-https://mihrab.dev/dl/server}\"",
-      "new": "BASE_URL=\"${MIHRAB_SERVER_BASE-https://mihrab.dev/dl/servers}\"",
+      "old": "_BASE_DEF=\"$(url_get tunnel_server)\" || exit 1",
+      "new": "_BASE_DEF=\"$(url_get downloads)\" || exit 1",
       "expect": "تختلف بين مواضعها",
       "why": "‏**حرفٌ واحدٌ ينشر بنجاحٍ ويكسر عند المستخدم وحدَه.** الناشرُ يكتب الأثرَ تحت قاعدةٍ والبناءُ يخبز أخرى في بايتات الثنائيّ — فلا بناءٌ يحمرّ ولا نشرٌ يشتكي، ويُخفِق `tunnel` على جهازٍ لا نراه برسالةٍ لا تدلّ على السبب. وهو عينُ ما وقع مرّةً: مضيفٌ صحيحٌ واسمُ أثرٍ خاطئ — يبدو مُصلَحًا في القراءة ويردّ 404 [BR-05]."
     },
@@ -3269,7 +3269,7 @@
     {
       "id": "policy-link-other-domain",
       "file": "build/patch_policy_links.py",
-      "old": "LINK = \"https://mihrab.dev/policies/#الامتدادات-المسموحة\"",
+      "old": "LINK = urls.get(\"site\") + \"policies/#الامتدادات-المسموحة\"",
       "new": "LINK = \"https://mihrab.com/policies/#الامتدادات-المسموحة\"",
       "expect": "لا يبدأ بعنوان الموقع",
       "why": "[BR-05] رابطُ «الامتدادات المسموحة» في ملفّات السياسة ووصف الإعداد يشير إلى غير موقع محراب.",
@@ -3279,8 +3279,8 @@
     {
       "id": "policy-link-page-missing",
       "file": "build/patch_policy_links.py",
-      "old": "LINK = \"https://mihrab.dev/policies/#الامتدادات-المسموحة\"",
-      "new": "LINK = \"https://mihrab.dev/policy/#الامتدادات-المسموحة\"",
+      "old": "LINK = urls.get(\"site\") + \"policies/#الامتدادات-المسموحة\"",
+      "new": "LINK = urls.get(\"site\") + \"policy/#الامتدادات-المسموحة\"",
       "expect": "صفحةُ الرابط غائبة",
       "why": "[BR-05] رابطُ «الامتدادات المسموحة» في ملفّات السياسة ووصف الإعداد يشير إلى صفحةٍ لا توجد: المديرُ يصل 404.",
       "guardFile": "tests/static/lint_patchers.py",
@@ -3289,8 +3289,8 @@
     {
       "id": "policy-link-anchor-missing",
       "file": "build/patch_policy_links.py",
-      "old": "LINK = \"https://mihrab.dev/policies/#الامتدادات-المسموحة\"",
-      "new": "LINK = \"https://mihrab.dev/policies/#الامتدادات-المسموح-بها\"",
+      "old": "LINK = urls.get(\"site\") + \"policies/#الامتدادات-المسموحة\"",
+      "new": "LINK = urls.get(\"site\") + \"policies/#الامتدادات-المسموح-بها\"",
       "expect": "ليست عنوانًا",
       "why": "[BR-05] رابطُ «الامتدادات المسموحة» في ملفّات السياسة ووصف الإعداد يشير إلى مرساةٍ ليست في الصفحة: يفتح أعلاها لا القسمَ المقصود.",
       "guardFile": "tests/static/lint_patchers.py",
@@ -3649,8 +3649,8 @@
     {
       "id": "url-pending-relabelled",
       "file": "tests/static/url_allowlist.json",
-      "old": "\"build/build.sh\": {\n      \"count\": 5,\n      \"kind\": \"pending\",",
-      "new": "\"build/build.sh\": {\n      \"count\": 5,\n      \"kind\": \"historical\",",
+      "old": "\"site/sitegen/pages.py\": {\n      \"count\": 18,\n      \"kind\": \"pending\",",
+      "new": "\"site/sitegen/pages.py\": {\n      \"count\": 18,\n      \"kind\": \"historical\",",
       "expect": "خرج من `pending`",
       "why": "[URL-01] مدخلٌ من خطّ الأساس يُعاد وسمُه `historical` بالعدد نفسِه: يُركَن ولا يُنقَل أبدًا.",
       "guardFile": "tests/static/lint_patchers.py",
@@ -3695,6 +3695,266 @@
       "why": "[URL-02] ‏`urls.py product` لمفتاحٍ ليس نصًّا ينهار بأثرٍ لا يفسّر بدل رسالةٍ تسمّي المفتاح.",
       "guardFile": "tests/static/test_urls.py",
       "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "url-get-masked-export",
+      "file": "build/publish_server.sh",
+      "old": "_BASE_DEF=\"$(url_get tunnel_server)\" || exit 1",
+      "new": "export _BASE_DEF=\"$(url_get tunnel_server)\"",
+      "expect": "يُخفي فشلَ القراءة",
+      "why": "[URL-04] ‏`export X=\"$(url_get …)\"` ترجع حالةَ `export` لا الاستبدال: مفسّرٌ يُخفق يمرّ تحت `set -e` فتُنشَر الآثارُ إلى قاعدةٍ فارغة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "url-get-unchecked",
+      "file": "build/build.sh",
+      "old": "_SERVER_BASE_DEF=\"$(url_get tunnel_server)\" || exit 1",
+      "new": "_SERVER_BASE_DEF=\"$(url_get tunnel_server)\"",
+      "expect": "اقرأه سطرًا وحدَه",
+      "why": "[URL-04] قراءةٌ بلا `|| exit 1`: تعتمد على `set -e` وحدَه، وهو يسقط داخل دالّةٍ تُنادى في شرطٍ أو قائمة `||` — فتصير القاعدةُ فارغةً والنفقُ مطفأً بصمت.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "url-get-unknown-key",
+      "file": "build/build.sh",
+      "old": "_SERVER_BASE_DEF=\"$(url_get tunnel_server)\" || exit 1",
+      "new": "_SERVER_BASE_DEF=\"$(url_get tunnel_servr)\" || exit 1",
+      "expect": "مفتاحٌ ليس في urls.json",
+      "why": "[URL-04] مفتاحٌ مكتوبٌ خطأً يُرى في L0 لا في بناءٍ يسقط بعد ساعة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "url-get-sh-not-sourced",
+      "file": "build/publish_server.sh",
+      "old": ". \"$HERE/build/lib/urls.sh\"\n",
+      "new": "",
+      "expect": "لا يستورد build/lib/urls.sh",
+      "why": "[URL-04] ‏`url_get` بلا تعريف: ‏`command not found` داخل الاستبدال، والقاعدةُ فارغة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "urls-lib-not-exported",
+      "file": "build/build.sh",
+      "old": "export MIHRAB_URLS_LIB=\"$ROOT/build/lib\"",
+      "new": "MIHRAB_URLS_LIB=\"$ROOT/build/lib\"",
+      "expect": "لا يُصدَّر قبل نسخ المرقِّعات",
+      "why": "[URL-04] بلا `export` لا يرث سكربتُ المنبع المتغيّرَ: المرقِّعان المنسوخان يسقطان هناك بعد دقائقَ من البناء.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "patcher-copy-no-env",
+      "file": "build/patch_win_metadata.py",
+      "old": "os.environ.get(\"MIHRAB_URLS_LIB\", \"\")",
+      "new": "\"\"",
+      "expect": "المرقِّعاتُ المنسوخة: تستورد urls من MIHRAB_URLS_LIB",
+      "why": "[URL-04] مرقِّعٌ منسوخٌ إلى شجرة المنبع يبحث عن `build/lib` بجواره وحدَه: لا يجده هناك.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "policy-link-copy-no-env",
+      "file": "build/patch_policy_links.py",
+      "old": "os.environ.get(\"MIHRAB_URLS_LIB\", \"\")",
+      "new": "\"\"",
+      "expect": "نسخةُ شجرة المنبع: تقرأ urls.json من MIHRAB_URLS_LIB",
+      "why": "[URL-04] يُقاس بالتشغيل لا بالنصّ: نسخةُ `.mihrab-patch-policy-links.py` في مجلّدٍ بلا `build/lib` تُرقِّع بالرابط حين يُضبَط المتغيّر.",
+      "guardFile": "tests/static/test_policy_links.py",
+      "guard": "python tests/static/test_policy_links.py"
+    },
+    {
+      "id": "policy-link-copy-writes-pycache",
+      "file": "build/patch_policy_links.py",
+      "old": "_dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True",
+      "new": "_dwb = sys.dont_write_bytecode",
+      "expect": "نسخةُ شجرة المنبع: تقرأ urls.json من MIHRAB_URLS_LIB",
+      "why": "[URL-04] استيرادُ urls من المرقِّع يكتب `__pycache__` في build/lib — في شجرة المصدر من بناء.",
+      "guardFile": "tests/static/test_policy_links.py",
+      "guard": "python tests/static/test_policy_links.py"
+    },
+    {
+      "id": "policy-link-other-key",
+      "file": "build/patch_policy_links.py",
+      "old": "LINK = urls.get(\"site\") + \"policies/#الامتدادات-المسموحة\"",
+      "new": "LINK = urls.get(\"mirror\") + \"policies/#الامتدادات-المسموحة\"",
+      "expect": "الرابطُ = `site` من urls.json",
+      "why": "[BR-05] المتوقَّعُ مستقلٌّ عن المُختبَر: رابطٌ يُقرأ من مفتاحٍ آخر يحمرّ ولا يُقارَن بنفسه.",
+      "guardFile": "tests/static/test_policy_links.py",
+      "guard": "python tests/static/test_policy_links.py"
+    },
+    {
+      "id": "win-publisher-url-literal",
+      "file": "build/patch_win_metadata.py",
+      "old": "\"AppPublisherURL=\" + urls.get(\"site\"), 1)",
+      "new": "\"AppPublisherURL=https://mihrab.dev/\", 1)",
+      "expect": "اقرأ العنوانَ من urls.json",
+      "why": "[URL-01] عنوانُ الناشر في المثبِّت يعود حرفيًّا: يبقى على النطاق القديم يومَ تنتقل الوجهة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "tunnel-base-literal",
+      "file": "build/build.sh",
+      "old": "MIHRAB_SERVER_BASE=\"${MIHRAB_SERVER_BASE-$_SERVER_BASE_DEF}\"",
+      "new": "MIHRAB_SERVER_BASE=\"${MIHRAB_SERVER_BASE-https://mihrab.dev/dl/server}\"",
+      "expect": "مكتوبةٌ حرفيًّا",
+      "why": "[BR-05] قاعدةُ النفق حرفيّةً من جديد: تتطابق اليومَ وتفترق يومَ تُعدَّل urls.json.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "url-get-no-pybin-guard",
+      "file": "build/lib/urls.sh",
+      "old": "  if [ -z \"${PY_BIN:-}\" ]; then\n    echo \"❌ url_get $1: ‏PY_BIN غيرُ مضبوط — نادِ resolve_py_bin قبلها\" >&2\n    return 1\n  fi\n",
+      "new": "",
+      "expect": "مفسّرٌ يُخفق أو غائبٌ يصل `|| exit` برسالته",
+      "why": "[URL-04] ‏`url_get` قبل `resolve_py_bin`: ‏`\"\" …` يُخفق بـ«command not found» لا يسمّي السببَ.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "url-read-before-pybin",
+      "file": "build/publish_server.sh",
+      "old": ". \"$HERE/build/lib/pybin.sh\"\nresolve_py_bin || exit 1\n",
+      "new": ". \"$HERE/build/lib/pybin.sh\"\n",
+      "expect": "يقرأ عنوانًا قبل `resolve_py_bin`",
+      "why": "[URL-04] القراءةُ قبل حلّ المفسّر: ‏`PY_BIN` موروثٌ من البيئة يُستعمل بلا تحقّق، أو فارغٌ فتسقط `url_get` برسالةٍ لا تسمّي السبب.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "url-get-before-source",
+      "file": "build/publish_server.sh",
+      "old": ". \"$HERE/build/lib/urls.sh\"\n\nHOST=\"${MIHRAB_SITE_HOST:?عيّن MIHRAB_SITE_HOST (مثال: user@host)}\"\nPORT=\"${MIHRAB_SITE_PORT:-22}\"\n# ‏`${VAR-…}` لا `${VAR:-…}` — كما في (و-4ب): فراغٌ صريحٌ يعني «أطفِئ» لا «استعمل\n# الافتراضيّ». والصيغتان المختلفتان بين الطرفَين تجعلان `MIHRAB_SERVER_BASE=` تُطفئ\n# الخبزَ هناك وتنشر إلى الإنتاج هنا — أي طرفان يفهمان الأمرَ نفسَه على وجهَين.\n_BASE_DEF=\"$(url_get tunnel_server)\" || exit 1\n",
+      "new": "\nHOST=\"${MIHRAB_SITE_HOST:?عيّن MIHRAB_SITE_HOST (مثال: user@host)}\"\nPORT=\"${MIHRAB_SITE_PORT:-22}\"\n# ‏`${VAR-…}` لا `${VAR:-…}` — كما في (و-4ب): فراغٌ صريحٌ يعني «أطفِئ» لا «استعمل\n# الافتراضيّ». والصيغتان المختلفتان بين الطرفَين تجعلان `MIHRAB_SERVER_BASE=` تُطفئ\n# الخبزَ هناك وتنشر إلى الإنتاج هنا — أي طرفان يفهمان الأمرَ نفسَه على وجهَين.\n_BASE_DEF=\"$(url_get tunnel_server)\" || exit 1\n. \"$HERE/build/lib/urls.sh\"\n",
+      "expect": "قبل أن يستورد build/lib/urls.sh",
+      "why": "[URL-04] ‏`url_get` قبل تعريفها: «command not found» داخل الاستبدال، والقاعدةُ فارغة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "url-direct-read-masked",
+      "file": "build/publish_release_notes.sh",
+      "old": "BASE=\"$(\"$PY_BIN\" \"$HERE/build/lib/urls.py\" product releaseNotesBaseUrl)\" || exit 1",
+      "new": "readonly BASE=\"$(\"$PY_BIN\" \"$HERE/build/lib/urls.py\" product releaseNotesBaseUrl)\"",
+      "expect": "يُخفي فشلَ القراءة",
+      "why": "[URL-04] المحمِّلُ مباشرةً داخل `readonly`: إخفاقُه يمرّ وتُنشَر الملاحظاتُ إلى قاعدةٍ فارغة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "urls-lib-export-commented",
+      "file": "build/build.sh",
+      "old": "export MIHRAB_URLS_LIB=\"$ROOT/build/lib\"",
+      "new": "# export MIHRAB_URLS_LIB=\"$ROOT/build/lib\"",
+      "expect": "لا يُصدَّر قبل نسخ المرقِّعات",
+      "why": "[URL-04] تصديرٌ معلَّقٌ لا يُصدِّر: الحارسُ يقرأ الأسطرَ غيرَ المعلَّقة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "policy-link-copy-no-parent",
+      "file": "build/patch_policy_links.py",
+      "old": ",\n                         os.path.join(_HERE, os.pardir, \"build\", \"lib\"))",
+      "new": ")",
+      "expect": "نسخةٌ في <جذر>/.upstream بلا MIHRAB_URLS_LIB",
+      "why": "[URL-04] من يعيد بناءَ المنبع بيده داخل `.upstream` بلا build.sh: كان يعمل قبل urls، فلا يُكسَر.",
+      "guardFile": "tests/static/test_policy_links.py",
+      "guard": "python tests/static/test_policy_links.py"
+    },
+    {
+      "id": "win-metadata-copy-env-dead",
+      "file": "build/patch_win_metadata.py",
+      "old": "os.environ.get(\"MIHRAB_URLS_LIB\", \"\")",
+      "new": "os.environ.get(\"MIHRAB_URLS_LIB\", \"\") and \"\"",
+      "expect": "المرقِّعاتُ المنسوخة: تستورد urls من MIHRAB_URLS_LIB",
+      "why": "[URL-04] النصُّ يحمل اسمَ المتغيّر والقراءةُ ميّتة: يمرّ حارسٌ نصّيّ، ويسقط المرقِّعُ في البناء.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "win-metadata-copy-writes-pycache",
+      "file": "build/patch_win_metadata.py",
+      "old": "_dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True",
+      "new": "_dwb = sys.dont_write_bytecode",
+      "expect": "المرقِّعاتُ المنسوخة: تستورد urls من MIHRAB_URLS_LIB ولا تترك __pycache__",
+      "why": "[URL-04] استيرادُ urls من مرقِّع ويندوز يكتب `__pycache__` في build/lib.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "win-publisher-other-key",
+      "file": "build/patch_win_metadata.py",
+      "old": "\"AppPublisherURL=\" + urls.get(\"site\"), 1)",
+      "new": "\"AppPublisherURL=\" + urls.get(\"app\"), 1)",
+      "expect": "AppPublisherURL ليس `site`",
+      "why": "[BR-05] عنوانُ الناشر من مفتاحٍ آخر: لا نطاقَ حرفيًّا جديدًا فلا يراه [URL-01].",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "tunnel-base-var-reassigned",
+      "file": "build/publish_server.sh",
+      "old": "BASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}\"",
+      "new": "_BASE_DEF=\"${_BASE_DEF%server}servers\"\nBASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}\"",
+      "expect": "يُعاد إسنادُه",
+      "why": "[BR-05] المفتاحُ نفسُه والقيمةُ أخرى: الناشرُ يرفع إلى `…/servers` والبناءُ يخبز `…/server`.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "tunnel-base-suffix-drift",
+      "file": "build/publish_server.sh",
+      "old": "BASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}\"",
+      "new": "BASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}s\"",
+      "expect": "ليس `X=",
+      "why": "[BR-05] لاحقةٌ بعد التعبير: المفتاحُ واحدٌ والطرفان يفترقان — حرفٌ ينشر بنجاحٍ ويكسر عند المستخدم.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "tunnel-base-plus-eq",
+      "file": "build/publish_server.sh",
+      "old": "BASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}\"",
+      "new": "_BASE_DEF+=\"s\"\nBASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}\"",
+      "expect": "يُعاد إسنادُه",
+      "why": "[BR-05] ‏`+=` يُبقي المفتاحَ ويغيّر القيمة: الناشرُ يرفع إلى `…/servers` والبناءُ يخبز `…/server`.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "tunnel-base-printf-v",
+      "file": "build/publish_server.sh",
+      "old": "BASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}\"",
+      "new": "printf -v _BASE_DEF \"%ss\" \"$_BASE_DEF\"\nBASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}\"",
+      "expect": "يُعاد إسنادُه",
+      "why": "[BR-05] ‏`printf -v` إسنادٌ لا يبدأ بـ`V=`: الطرفان يفترقان والمفتاحُ واحد.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "tunnel-target-reassigned",
+      "file": "build/publish_server.sh",
+      "old": "BASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}\"",
+      "new": "BASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}\"\nBASE_URL+=\"s\"",
+      "expect": "يُعاد إسنادُه",
+      "why": "[BR-05] الهدفُ نفسُه يُعدَّل بعد الافتراض: يُنشَر إلى قاعدةٍ لا يخبزها البناء.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "url-read-backtick-masked",
+      "file": "build/publish_server.sh",
+      "old": "BASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}\"",
+      "new": "BASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}\"\nexport _DL=`url_get downloads`",
+      "expect": "يُخفي فشلَ القراءة",
+      "why": "[URL-04] قراءةٌ بالعلامة المائلة العكسيّة تحت `export`: لا `$(` في السطر فلا يراها كنسٌ يشترطه.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
     }
   ]
 }

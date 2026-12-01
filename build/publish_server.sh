@@ -34,13 +34,18 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# المفسّرُ قبل أوّلِ عنوان: القاعدةُ الافتراضيّة تُقرأ من urls.json.
+. "$HERE/build/lib/pybin.sh"
+resolve_py_bin || exit 1
+. "$HERE/build/lib/urls.sh"
 
 HOST="${MIHRAB_SITE_HOST:?عيّن MIHRAB_SITE_HOST (مثال: user@host)}"
 PORT="${MIHRAB_SITE_PORT:-22}"
 # ‏`${VAR-…}` لا `${VAR:-…}` — كما في (و-4ب): فراغٌ صريحٌ يعني «أطفِئ» لا «استعمل
 # الافتراضيّ». والصيغتان المختلفتان بين الطرفَين تجعلان `MIHRAB_SERVER_BASE=` تُطفئ
 # الخبزَ هناك وتنشر إلى الإنتاج هنا — أي طرفان يفهمان الأمرَ نفسَه على وجهَين.
-BASE_URL="${MIHRAB_SERVER_BASE-https://mihrab.dev/dl/server}"
+_BASE_DEF="$(url_get tunnel_server)" || exit 1
+BASE_URL="${MIHRAB_SERVER_BASE-$_BASE_DEF}"
 # الافتراضان يطابقان `deploy_site.sh` — انظر التعليل في `publish_release.sh`.
 SRV_DIR="${MIHRAB_SITE_ROOT:-/opt/mihrab}/${MIHRAB_SITE_SUBDIR:-site}/dl/server"
 
@@ -71,8 +76,6 @@ fi
 _RS="$HERE/.upstream/vscode/cli/src/update_service.rs"
 [[ -f "$_RS" ]] || die "لا شجرةَ CLI مُجهَّزة: $_RS
    ولاحقةُ المانيفست تُشتقّ منها لا تُكتَب بيد — انشر من جهاز البناء."
-. "$HERE/build/lib/pybin.sh"
-resolve_py_bin || exit 1
 MAN_SUFFIX="$("$PY_BIN" "$HERE/build/cli_url_shape.py" "$_RS" | sed -nE 's/^MANIFEST_SUFFIX=(.*)$/\1/p')"
 [[ -n "$MAN_SUFFIX" ]] || die "تعذّر اشتقاقُ لاحقة المانيفست من $_RS"
 

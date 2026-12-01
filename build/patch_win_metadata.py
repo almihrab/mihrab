@@ -74,6 +74,26 @@ for _s in (sys.stdout, sys.stderr):
     except (AttributeError, ValueError):
         pass
 
+
+# عناوينُ المشروع من urls.json. من المستودع: ‏`build/lib` بجواره. ومن نسخته في شجرة المنبع
+# (‏build.sh ينسخه `.mihrab-patch-*.py` إلى `$ROOT/.upstream` ويشغّله سكربتُ المنبع هناك):
+# ‏`MIHRAB_URLS_LIB` يصدّره build.sh، و`../build/lib` لمن يعيد بناءَ المنبع بيده بلا build.sh
+# [URL-04]. ويُستورَد بلا بايتكود: لا يترك المرقِّعُ `__pycache__` في build/lib.
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_LIB = next((d for d in (os.path.join(_HERE, "lib"), os.environ.get("MIHRAB_URLS_LIB", ""),
+                         os.path.join(_HERE, os.pardir, "build", "lib"))
+             if d and os.path.isfile(os.path.join(d, "urls.py"))), None)
+if _LIB is None:
+    sys.exit("❌ لا build/lib/urls.py بجوار المرقِّع ولا في MIHRAB_URLS_LIB ولا في ../build/lib — "
+             "عناوينُ المشروع منه [URL-04]")
+_dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True
+sys.path.insert(0, _LIB)
+try:
+    import urls  # noqa: E402
+finally:
+    sys.dont_write_bytecode = _dwb
+    sys.path.remove(_LIB)
+
 MARK = "mihrab-win-metadata"
 
 # هويّةُ الناشر: **محراب.**
@@ -156,7 +176,7 @@ FILES = [
              "AppPublisher=" + COMPANY + "\n; " + MARK, 1),
             (("AppPublisherURL=https://vscodium.com/",
               "AppPublisherURL=https://code.visualstudio.com/"),
-             "AppPublisherURL=https://mihrab.dev/", 1),
+             "AppPublisherURL=" + urls.get("site"), 1),
             (("AppSupportURL=https://vscodium.com/",
               "AppSupportURL=https://code.visualstudio.com/"),
              "AppSupportURL=https://github.com/almihrab/mihrab/issues", 1),
