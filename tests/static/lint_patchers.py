@@ -4133,6 +4133,109 @@ def _policy_link_points_to_site_page():
             "الواجهةُ تعرض رابطَ المنبع [BR-05]")
 
 
+# ── نطاقاتُ المشروع من مصدرٍ واحد [URL-01] ──
+# يُبنى النمطُ من أجزاءٍ كي لا يعدّ الحارسُ نصَّه هو. ويلتقط الصيغةَ المهرَّبة في تعبيرٍ نمطيّ
+# (شرطةٌ مائلةٌ قبل النقطة) كما يلتقط النطاقَ المكتوب، وبلا حساسيّةٍ لحالة الحروف.
+# والحدودُ لاتينيّةٌ لا `\w`: ‏`\w` يطابق الحرفَ العربيّ، فـ«وapp.…» الملتصقةُ بواو العطف تفلت.
+_URL_DOMAIN = re.compile(r"(?<![A-Za-z0-9_.-])(?:[a-z0-9-]+\\?\.)*mihrab" + r"\\?\.dev(?![A-Za-z0-9_-])"
+                         + r"|(?<![A-Za-z0-9_.-])almihrab" + r"\\?\.github\\?\.io(?![A-Za-z0-9_-])",
+                         re.I)
+_URL_KINDS = {"owner", "record", "historical", "mirror", "fixture", "pending"}
+# ما يُقرأ دائمًا: لو لم يُمسَح أحدُها فالمسحُ أعمى.
+_URL_SENTINELS = ("urls.json", "product-overrides/product.json", "web/index.html",
+                  "site/content/start.md", "extensions/mihrab-welcome/extension.js")
+
+
+def _url_scan_files():
+    """⇒ [مسارٌ نسبيّ] للملفّات المتتبَّعة وغيرِ المتجاهَلة، بلا اللقطة (منبعٌ خام) ولا الثنائيّات."""
+    # ‏`git ls-files` وحده يعرف ما يُتتبَّع وما يُتجاهَل. وكان الفشلُ يرجع إلى مشيٍ على الشجرة لا
+    # يقرأ `.gitignore`، فيعدّ تقاريرَ وسجلّاتٍ محلّيّة: على نسخة مطوّرٍ ‏4763 ملفًّا لا 663 (قِيس).
+    try:
+        r = subprocess.run(["git", "-c", "core.quotepath=off", "ls-files", "-co", "--exclude-standard",
+                            "-z"], cwd=ROOT, capture_output=True)
+    except OSError as e:
+        raise AssertionError("[URL-01] يحتاج git ليعرف ما يُتتبَّع وما يُتجاهَل: " + str(e))
+    assert r.returncode == 0, ("[URL-01] يحتاج git ليعرف ما يُتتبَّع وما يُتجاهَل: "
+                               + r.stderr.decode("utf-8", "replace").strip())
+    paths = [p for p in r.stdout.decode("utf-8").split("\0") if p]
+    return [p for p in paths if not p.startswith("tests/apply/snapshot/")]
+
+
+@check("نطاقاتُ المشروع لا تُكتَب إلّا في urls.json وقائمةِ سماحٍ معدودة [URL-01]")
+def _project_urls_single_source():
+    """عناوينُ المشروع في `urls.json` وحده، فتغييرُ قيمةٍ فيه يغيّر وجهةَ ما يُبنى ويُنشَر.
+
+    خادمُ `site` توقّف، فظهر أنّ النطاقَ مكتوبٌ في عشرات الملفّات: هويّةِ المنتج، وامتدادِ
+    الترحيب، والمرقِّعات، وسكربتاتِ النشر، والموقع. فيُعَدّ كلُّ نطاقٍ للمشروع في المستودع،
+    ويُقارَن عددُه في كلّ ملفٍّ بـ`tests/static/url_allowlist.json` **بالمساواة**: موضعٌ جديدٌ
+    يحمرّ، وموضعٌ نُقل إلى الثوابت يحمرّ حتّى يُنقَص عددُه — فالقائمةُ لا تتّسع ولا تبلى صامتة.
+    وفئةُ `mirror` (نصٌّ يُعرَض كما هو على GitHub) يُطلَب فيها أن يساوي كلُّ نطاقٍ قيمةً حاليّة.
+    """
+    import importlib.util as _ilu
+    spec = _ilu.spec_from_file_location("_urls", os.path.join(BUILD, "lib", "urls.py"))
+    urls_mod = _ilu.module_from_spec(spec)
+    spec.loader.exec_module(urls_mod)
+    urls = urls_mod.load()          # يُفشِل على قيمةٍ مكسورة أو دائرةٍ أو مفتاحٍ مجهول
+
+    # شاهدُ النمط نفسِه: ما يجب أن يُلتقَط وما يجب أن يُترَك.
+    for s in ("https://" + "mihrab" + ".dev/x", "APP." + "MIHRAB" + ".DEV", "mihrab" + "\\.dev",
+              "almihrab" + ".github.io/mihrab", "و" + "app." + "mihrab" + ".dev",
+              "app\\." + "mihrab" + "\\.dev"):
+        assert _URL_DOMAIN.search(s), "النمطُ لا يلتقط " + repr(s) + " — الحارسُ أعمى [URL-01]"
+    for s in ("mihrab" + ".devx", "not" + "mihrab" + ".dev", "mihrab-dev"):
+        assert not _URL_DOMAIN.search(s), "النمطُ يلتقط " + repr(s) + " وليس نطاقًا لنا [URL-01]"
+
+    allow = json.loads(_read(os.path.join(HERE, "url_allowlist.json")))["files"]
+    for p, e in allow.items():
+        assert e.get("kind") in _URL_KINDS and isinstance(e.get("count"), int) and e["count"] > 0, (
+            "مدخلٌ غيرُ صالح في url_allowlist.json: " + p)
+        assert os.path.isfile(os.path.join(ROOT, *p.split("/"))), (
+            "url_allowlist.json يسمّي ملفًّا غائبًا: " + p + " — احذف مدخلَه [URL-01]")
+    assert [p for p, e in allow.items() if e["kind"] == "owner"] == ["urls.json"], (
+        "مالكُ العناوين في url_allowlist.json غيرُ urls.json وحده [URL-01]")
+
+    files = _url_scan_files()
+    missing = [s for s in _URL_SENTINELS if s not in files]
+    assert len(files) >= 300 and not missing, (
+        "مسحُ [URL-01] لم يقرأ إلّا " + str(len(files)) + " ملفًّا، وغابت عنه: " + ", ".join(missing))
+
+    # النطاقان القديمان ليسا وجهةً حاليّة: لا يُكتبان في مرآة.
+    hosts = {re.match(r"https://([^/]+)", v).group(1).lower() for k, v in urls.items()
+             if not k.startswith("legacy_")}
+    found, bad = {}, []
+    for p in files:
+        try:
+            with open(os.path.join(ROOT, *p.split("/")), "rb") as f:
+                b = f.read()
+        except OSError:
+            continue
+        if b"\0" in b:
+            continue
+        try:
+            text = b.decode("utf-8")
+        except UnicodeDecodeError:
+            continue
+        hits = _URL_DOMAIN.findall(text)
+        if hits:
+            found[p] = len(hits)
+            if allow.get(p, {}).get("kind") == "mirror":
+                bad += [p + ": " + h + " ليس قيمةً حاليّة في urls.json" for h in hits
+                        if h.lower().replace("\\", "") not in hosts]
+    try:
+        r = subprocess.run(["git", "-c", "core.quotepath=off", "ls-files", "-o", "--exclude-standard", "-z"],
+                           cwd=ROOT, capture_output=True, check=True)
+        untracked = set(p for p in r.stdout.decode("utf-8").split("\0") if p)
+    except (OSError, subprocess.CalledProcessError):
+        untracked = set()
+    for p in sorted(set(found) | set(allow)):
+        n, m = found.get(p, 0), allow.get(p, {}).get("count", 0)
+        if n != m:
+            bad.append(p + (" (غيرُ متتبَّع — محلّيٌّ لا في CI)" if p in untracked else "") + ": " + str(n) + " موضعًا لنطاق المشروع والمسموحُ " + str(m)
+                       + (" — اقرأ العنوانَ من urls.json (‏build/lib/urls.py)" if n > m
+                          else " — أنقِص العددَ في tests/static/url_allowlist.json"))
+    assert not bad, " ؛ ".join(bad[:8]) + (" …" if len(bad) > 8 else "") + " [URL-01]"
+
+
 @check("موقعُ التوثيق **يُبنى** [SITE-01]")
 def _site_actually_builds():
     """أخضرُ يقيس أسماءَ الملفّات لا يُثبِت أنّ الموقعَ يُبنى.

@@ -1,0 +1,16 @@
+{
+  "_comment": "عناوينُ المشروع كلُّها هنا، ولا تُكتَب في غيره: غيّر القيمةَ هنا تتغيّر وجهةُ ما يُبنى ويُنشَر بعدها. يقرؤها `build/lib/urls.py` (بايثون، وسطرُ أوامرٍ لـbash)، والرمزُ `@@مفتاح@@` في ملفٍّ مصدريٍّ يُستبدَل بقيمته وقتَ البناء أو النشر. ويحرس `[URL-01]` في tests/static/lint_patchers.py ألّا يُكتَب نطاقٌ للمشروع خارج هذا الملفّ إلّا في قائمة سماحٍ معدودة. ⚠️ ما خُبز في نسخةٍ شُحنت لا يتبع تغييرَ القيمة: لا محدِّثَ تلقائيّ، فالنسخُ المثبَّتة تبقى على عناوين يومِ بنائها.",
+  "_comment_derived": "القيمةُ قد تشير إلى مفتاحٍ آخر بـ`@@مفتاح@@` حيث العلاقةُ بنيويّة: ملاحظاتُ الإصدار تحت المحرّر، والبيانُ وخادمُ النفق تحت مخزن التنزيل. و`downloads` مطلقٌ عمدًا لا مشتقٌّ من `site`: الموقعُ والثنائيّاتُ قد يفترقان (صفحاتٌ رخيصة على Pages، وثنائيّاتٌ في مخزنٍ يحملها).",
+  "_comment_legacy": "`legacy_docs` و`legacy_dl` نطاقان قديمان يحوّلان إلى مواضعهما في الموقع؛ لا يُكتبان وجهةً جديدة.",
+  "site": "https://mihrab.dev/",
+  "app": "https://app.mihrab.dev",
+  "release_notes": "@@app@@/notes",
+  "download_page": "@@site@@download/",
+  "downloads": "https://mihrab.dev/dl/",
+  "releases_manifest": "@@downloads@@releases.json",
+  "tunnel_server": "@@downloads@@server",
+  "repo": "https://github.com/almihrab/mihrab",
+  "mirror": "https://almihrab.github.io/mihrab/",
+  "legacy_docs": "https://docs.mihrab.dev/",
+  "legacy_dl": "https://dl.mihrab.dev/"
+}

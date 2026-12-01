@@ -113,6 +113,10 @@ jobs:
       - name: محلِّلُ كتل bash
         run: python tests/static/test_sh_blocks.py
 
+      # ‏[URL-01] محمِّلُ عناوين المشروع: كلُّ رابطٍ مشحونٍ يمرّ منه.
+      - name: عناوينُ المشروع
+        run: python tests/static/test_urls.py
+
       # منصّةٌ خاطئةٌ في السطر الأوّل أرخصُ اكتشافًا من فشلٍ في الدقيقة الأربعين.
       - name: كشفُ المنصّة في build.sh
         run: |
@@ -150,6 +154,7 @@ jobs:
           python tests/static/test_org_name.py
           python tests/static/test_policy_links.py
           python tests/static/test_sh_blocks.py
+          python tests/static/test_urls.py
           python tests/docs/test_det_check.py
           python tests/docs/test_strip.py
           python tests/docs/test_site_guard_names.py
