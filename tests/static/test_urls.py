@@ -22,7 +22,11 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 LOADER = os.path.join(ROOT, "build", "lib", "urls.py")
 spec = importlib.util.spec_from_file_location("_urls", LOADER)
 u = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(u)
+_dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True   # لا `__pycache__` في build/lib
+try:
+    spec.loader.exec_module(u)
+finally:
+    sys.dont_write_bytecode = _dwb
 
 BASE = {
     "site": "https://site.example/",
@@ -195,7 +199,81 @@ report(r.returncode == 0 and r.stdout == (real["release_notes"] + "\n").encode("
        "سطرُ الأوامر: ‏product يطبع المفتاحَ مُصيَّرًا، ومفتاحٌ ليس نصًّا يخرج بـ1",
        repr((r.returncode, r.stdout, r2.returncode)))
 
-TOTAL = 27
+# ‏`url_get` لسكربتات bash [URL-04]: القيمةُ نفسُها، والإخفاقُ يصل `|| exit` لا قيمةً فارغة.
+import shutil as _sh
+
+
+def _bash():
+    """bash الذي يشغّل السكربتات: على ويندوز bash ‏Git لا ‏WSL (‏System32 يسبقه في PATH من PowerShell)."""
+    found = _sh.which("bash")
+    if os.name != "nt" or (found and "system32" not in found.lower()):
+        return found
+    git = _sh.which("git")
+    for rel in ((os.pardir, "bin", "bash.exe"), (os.pardir, os.pardir, "bin", "bash.exe")):
+        c = os.path.normpath(os.path.join(os.path.dirname(git or ""), *rel))
+        if git and os.path.isfile(c):
+            return c
+    return None
+
+
+BASH = _bash()
+SH = os.path.join(ROOT, "build", "lib", "urls.sh")
+if BASH:
+    ok = subprocess.run([BASH, "-c", 'set -euo pipefail; PY_BIN="$1"; . "$2"; x="$(url_get site)" || exit 7; printf %s "$x"',
+                         "_", sys.executable, SH], capture_output=True)
+    report(ok.returncode == 0 and ok.stdout == real["site"].encode("utf-8"),
+           "bash: ‏url_get يطبع القيمةَ المحلولة", repr((ok.returncode, ok.stdout, ok.stderr[-200:])))
+    f1 = subprocess.run([BASH, "-c", 'set -euo pipefail; PY_BIN=false; . "$1"; x="$(url_get site)" || exit 7; echo "$x"',
+                         "_", SH], capture_output=True)
+    f2 = subprocess.run([BASH, "-c", 'set -eo pipefail; unset PY_BIN; . "$1"; x="$(url_get site)" || exit 7; echo "$x"',
+                         "_", SH], capture_output=True)
+    report(f1.returncode == 7 and f2.returncode == 7 and "resolve_py_bin".encode() in f2.stderr,
+           "bash: مفسّرٌ يُخفق أو غائبٌ يصل `|| exit` برسالته",
+           repr((f1.returncode, f2.returncode, f2.stderr[-200:])))
+else:
+    report(False, "bash: ‏url_get", "لا bash في PATH")
+    report(False, "bash: ‏url_get يُخفق", "لا bash في PATH")
+
+# ‏[URL-04] كلُّ مرقِّعٍ يُنسَخ إلى شجرة المنبع ويستورد urls — يُجمَع من build.sh لا يُكتَب هنا — يُشغَّل
+# من نسخته `.mihrab-patch-*.py` في مجلّدٍ بلا build/lib: مع `MIHRAB_URLS_LIB` يستورد ولا يترك
+# ‏`__pycache__`، وبلاه يسقط برسالته. ‏`run_name` غيرُ `__main__` فلا يُرقِّع شيئًا.
+import re as _re
+_bsh = open(os.path.join(ROOT, "build", "build.sh"), encoding="utf-8").read()
+_copied = _re.findall(r'cp -f "\$ROOT/build/(patch_\w+\.py)" "\$UP/', _bsh)
+readers = [f for f in _copied if _re.search(r"^\s*(?:import|from)\s+urls\b",
+                                            open(os.path.join(ROOT, "build", f), encoding="utf-8").read(), _re.M)]
+with_env, without_env = [], []
+with tempfile.TemporaryDirectory() as tmp:
+    lib = os.path.join(tmp, "r", "build", "lib")
+    os.makedirs(lib)
+    _sh.copy(LOADER, lib)
+    _sh.copy(os.path.join(ROOT, "urls.json"), os.path.join(tmp, "r"))
+    up = os.path.join(tmp, "up")
+    os.makedirs(up)
+    env0 = {k: v for k, v in os.environ.items()
+            if k not in ("MIHRAB_URLS_LIB", "PYTHONDONTWRITEBYTECODE", "PYTHONPYCACHEPREFIX")}
+    for f in readers:
+        copy = os.path.join(up, ".mihrab-" + f.replace("_", "-"))
+        _sh.copy(os.path.join(ROOT, "build", f), copy)
+        probe = "import runpy, sys; runpy.run_path(sys.argv[1], run_name='_probe')"
+        a = subprocess.run([sys.executable, "-c", probe, copy], env=dict(env0, MIHRAB_URLS_LIB=lib),
+                           capture_output=True, text=True, encoding="utf-8", timeout=60)
+        leak = os.path.isdir(os.path.join(lib, "__pycache__"))
+        if a.returncode != 0 or leak:
+            with_env.append(f + ": خرج " + str(a.returncode) + (" وترك __pycache__" if leak else "")
+                            + " " + a.stderr.strip()[-160:])
+        b = subprocess.run([sys.executable, "-c", probe, copy], env=env0,
+                           capture_output=True, text=True, encoding="utf-8", timeout=60)
+        if b.returncode == 0 or "MIHRAB_URLS_LIB" not in b.stderr:
+            without_env.append(f + ": خرج " + str(b.returncode))
+need = {"patch_policy_links.py", "patch_win_metadata.py"} - set(readers)
+report(not with_env and not need,
+       "المرقِّعاتُ المنسوخة: تستورد urls من MIHRAB_URLS_LIB ولا تترك __pycache__",
+       " ؛ ".join(with_env) + (" ؛ لم تُجمَع: " + " ".join(sorted(need)) if need else ""))
+report(not without_env and bool(readers),
+       "المرقِّعاتُ المنسوخة بلا MIHRAB_URLS_LIB: تسقط برسالتها", " ؛ ".join(without_env) or "لا مرقِّع")
+
+TOTAL = 31
 if ran != TOTAL:
     print(f"  ❌ شُغِّلت {ran} حالةً لا {TOTAL} — حالةٌ سقطت من الجدول")
     bad += 1

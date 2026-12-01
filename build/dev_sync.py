@@ -37,6 +37,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tests"))
 import patch_manifest as M  # noqa: E402
 sys.path.insert(0, os.path.join(ROOT, "build", "lib"))
+sys.dont_write_bytecode = True   # لا `__pycache__` في build/lib من نسخة التطوير
 import help_data  # noqa: E402
 import urls  # noqa: E402
 

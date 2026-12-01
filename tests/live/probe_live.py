@@ -38,7 +38,13 @@ with open(os.path.join(SITE, "data", "site.json"), encoding="utf-8") as _f:
     _site = json.load(_f)
 ORIGIN = _site["canonical"].rstrip("/")
 HOST = ORIGIN.split("//", 1)[-1]
-APP = "https://app." + HOST
+sys.dont_write_bytecode = True   # لا `__pycache__` في build/lib
+sys.path.insert(0, os.path.join(ROOT, "build", "lib"))
+import urls  # noqa: E402
+URLS = urls.load()
+# من urls.json لا مشتقًّا من مضيف الموقع: يومَ ينتقل الموقعُ إلى مرآةٍ يصير «app.» + مضيفِها
+# عنوانًا لا وجودَ له.
+APP = URLS["app"]
 UA = "mihrab-live-probe/1 (+https://github.com/almihrab/mihrab)"
 TIMEOUT = 20
 fails, notes = [], []
@@ -113,11 +119,11 @@ for base in (ORIGIN, APP):
     check(ours, "‏%s: صفحةُ 404 صفحتُنا لا nginx العارية [LIVE-01]" % base)
 
 # ── ٣ج) النطاقاتُ الفرعيّة تصل وجهتَها [SUB-01] ──
-# `dl.mihrab.dev/dl/releases.json` كان يُحوَّل إلى `/dl/dl/…` و`docs.mihrab.dev/start/`
+# ‏`legacy_dl` + `dl/releases.json` كان يُحوَّل إلى `/dl/dl/…` و`legacy_docs` + `start/`
 # إلى `/docs/start/` — ‎404‎ كلاهما بعد ‎301‎ (قياسُ سالي). يُتبَع التحويلُ هنا عمدًا
 # ويُشترَط ‎200‎ في الوجهة.
-for _u in ("https://dl.mihrab.dev/dl/releases.json", "https://dl.mihrab.dev/",
-           "https://docs.mihrab.dev/", "https://docs.mihrab.dev/start/"):
+for _u in (URLS["legacy_dl"] + "dl/releases.json", URLS["legacy_dl"],
+           URLS["legacy_docs"], URLS["legacy_docs"] + "start/"):
     try:
         s8, _h8, _ = get(_u, "HEAD", follow=True)
     except OSError as e:

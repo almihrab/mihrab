@@ -1078,7 +1078,7 @@ def _static_arabized():
         if os.environ.get("MIHRAB_REQUIRE_STATIC") == "1":
             raise AssertionError(
                 "لا شجرةَ vscode-web مع MIHRAB_REQUIRE_STATIC=1 — البناءُ لم يُخرج "
-                "ما يُنشَر على mihrab.dev (راجِع خطوةَ ط-0ج2 في build.sh)")
+                "ما يُنشَر على الموقع (راجِع خطوةَ ط-0ج2 في build.sh)")
         raise _Skip("لا شجرةَ vscode-web (اضبط MIHRAB_REQUIRE_STATIC=1 ليصير غيابُها فشلًا)")
 
     # (1) صفحةُ المضيف وهويّتُها — البوّابةُ نفسُها التي يشغّلها البناء، بلا ازدواج.

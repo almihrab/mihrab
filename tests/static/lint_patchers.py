@@ -3086,7 +3086,11 @@ def _welcome_ext():
     assert "openHelp" in js or "OPEN_HELP_CMD" in js, \
         "أمرُ المساعدة غيرُ موصولٍ في نقطة الدخول [ON-03]"
     sys.path.insert(0, os.path.join(ROOT, "build", "lib"))
-    import help_data as _hd
+    _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True
+    try:
+        import help_data as _hd
+    finally:
+        sys.dont_write_bytecode = _dwb
     _hpsrc = _read(_hp)
     # (أ) ما يكتبه المولِّدُ هو ما تقرؤه اللوحة: الملفّاتُ ومجلّدُها.
     for _const, _val in (("GLOSSARY_FILE", _hd.FILES[0]), ("KEYBINDINGS_FILE", _hd.FILES[1]),
@@ -3992,7 +3996,7 @@ def _no_upstream_repo_in_generated_patches():
 
     والأثرُ ليس نظريًّا: لوحُ الترحيب كان يجلب `announcements-extra.json` من مستودع
     المنبع في كلّ فتحةٍ أولى — يُخبِره بكلّ زائرٍ جديد، ويعرض إعلاناتِه داخل لوحِنا
-    لو نُشرت. قِيس حيًّا على mihrab.dev عبر CDP.
+    لو نُشرت. قِيس حيًّا على الموقع المنشور عبر CDP.
 
     ولم تمسكه طبقةٌ واحدة: عنوانٌ مضروبٌ في الحزمة المصغَّرة لا مفتاحٌ في
     ‏`product.json` — وبوّاباتُنا تفحص `product.json` والنصَّ المخبوز.
@@ -4013,6 +4017,20 @@ def _no_upstream_repo_in_generated_patches():
     assert org, ("‏build.sh لا يضبط ORG_NAME — يُورَث `VSCodium` في مفتاح سجلّ السياسات "
                  "وفي ناشرِ الثنائيّات [BR-05]")
     company = re.search(r'^COMPANY = "([^"]+)"', _read(os.path.join(BUILD, "patch_win_metadata.py")), re.M)
+    # وعنوانُ الناشر في المثبِّت هو `site` من urls.json — متوقَّعٌ لا يُقرأ من المرقِّع: قراءةُ مفتاحٍ
+    # آخرَ (‏`app`) لا تضيف نطاقًا حرفيًّا فلا يراها [URL-01].
+    import importlib.util as _ilu
+    _ws = _ilu.spec_from_file_location("_win_metadata", os.path.join(BUILD, "patch_win_metadata.py"))
+    _wm = _ilu.module_from_spec(_ws)
+    _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True
+    try:
+        _ws.loader.exec_module(_wm)
+    finally:
+        sys.dont_write_bytecode = _dwb
+    _want = "AppPublisherURL=" + _urls_mod().load()["site"]
+    _pub = [r[1] for _f, _m, reps in _wm.FILES for r in reps if str(r[1]).startswith("AppPublisherURL=")]
+    assert _pub == [_want], (
+        "‏AppPublisherURL ليس `site` من urls.json: " + repr(_pub) + " لا " + repr(_want) + " [BR-05]")
     assert company and org.group(1) == company.group(1), (
         "‏ORG_NAME في build.sh (" + org.group(1) + ") غيرُ `COMPANY` في patch_win_metadata.py ("
         + (company.group(1) if company else "؟") + ") — الناشرُ اسمان [BR-05]")
@@ -4173,17 +4191,6 @@ _URL_KINDS = {"owner", "record", "historical", "mirror", "fixture", "pending"}
 # لعنوانٍ جديد، ولا مهربًا لملفٍّ من فحص فئته — دخولًا إليها ولا خروجًا منها بوسمٍ آخر.
 # ونقصانُه لا يتطلّب تعديلَ هذا الجدول.
 _URL_PENDING_MAX = {
-    ".github/workflows/build-matrix.yml": 1,
-    ".github/workflows/docs-pages.yml": 1,
-    "build/build.sh": 5,
-    "build/deploy_site.sh": 4,
-    "build/patch_cli_endpoints.py": 2,
-    "build/patch_policy_links.py": 1,
-    "build/patch_web_host.py": 1,
-    "build/patch_win_metadata.py": 1,
-    "build/publish_release.sh": 1,
-    "build/publish_release_notes.sh": 3,
-    "build/publish_server.sh": 1,
     "docs/rtl/rtl-inventory.md": 1,
     "docs/محراب-في-المتصفّح.md": 2,
     "release-notes/README.md": 4,
@@ -4207,14 +4214,11 @@ _URL_PENDING_MAX = {
     "site/sitegen/data.py": 2,
     "site/sitegen/fonts.py": 1,
     "site/sitegen/pages.py": 18,
-    "tests/bundle/check_injected.py": 1,
     "tests/docs/docs_sandbox.js": 1,
     "tests/docs/site_guard/android.py": 1,
     "tests/docs/site_guard/out.py": 6,
     "tests/docs/site_guard/priv.py": 1,
     "tests/docs/site_guard/release.py": 4,
-    "tests/live/probe_live.py": 6,
-    "tests/static/lint_patchers.py": 1,
 }
 # ما يُقرأ دائمًا: لو لم يُمسَح أحدُها فالمسحُ أعمى.
 _URL_SENTINELS = ("urls.json", "product-overrides/product.json", "web/index.html",
@@ -4246,10 +4250,7 @@ def _project_urls_single_source():
     يحمرّ، وموضعٌ نُقل إلى الثوابت يحمرّ حتّى يُنقَص عددُه — فالقائمةُ لا تتّسع ولا تبلى صامتة.
     وفئةُ `mirror` (نصٌّ يُعرَض كما هو على GitHub) يُطلَب فيها أن يساوي كلُّ نطاقٍ قيمةً حاليّة.
     """
-    import importlib.util as _ilu
-    spec = _ilu.spec_from_file_location("_urls", os.path.join(BUILD, "lib", "urls.py"))
-    urls_mod = _ilu.module_from_spec(spec)
-    spec.loader.exec_module(urls_mod)
+    urls_mod = _urls_mod()
     urls = urls_mod.load()          # يُفشِل على قيمةٍ مكسورة أو دائرةٍ أو مفتاحٍ مجهول
 
     # شاهدُ النمط نفسِه: ما يجب أن يُلتقَط وما يجب أن يُترَك.
@@ -4387,6 +4388,83 @@ def _url_tokens_rendered():
         for src, needle in sites:
             assert needle in _read(os.path.join(ROOT, *src.split("/"))), (
                 rel + " لا يُصيَّر في " + src + " (لا `" + needle + "`) — يُشحَن خامًا [URL-02]")
+
+
+# ‏[URL-04] من يقرأ العنوانَ خارج بايثون المستودع: سكربتاتُ bash بـ`url_get`، والمرقِّعاتُ التي
+# ينسخها build.sh إلى شجرة المنبع فتُشغَّل هناك بلا `build/lib` بجوارها.
+_URL_GET_LINE = re.compile(
+    r'^\s*[A-Za-z_]\w*="\$\((?:url_get [a-z_]+|"\$PY_BIN" "\$(?:ROOT|HERE)/build/lib/urls\.py" '
+    r'(?:get|product) [A-Za-z_]+)\)" \|\| exit 1\s*$')
+# ‏`url_get k`، أو المحمِّلُ مباشرةً (‏`urls.py get|product k`) داخل استبدال: الخطرُ نفسُه.
+_URL_READ = re.compile(r'url_get [A-Za-z_]+|urls\.py"?\s+(?:get|product)\b')
+
+
+@check("bash والمرقِّعاتُ المنسوخة تقرأ urls.json بصيغةٍ لا تُخفي الفشل [URL-04]")
+def _url_get_readers():
+    keys = set(_urls_mod().load())
+    bad, users = [], set()
+    # كلُّ ما يراه git — المتتبَّعُ وغيرُ المتتبَّع غيرُ المُهمَل، كما في [URL-01] — لا مجلّداتٌ مسمّاة:
+    # سكربتٌ جديدٌ في الجذر أو في site/ يُرى قبل `git add`.
+    tracked = subprocess.run(["git", "-c", "core.quotepath=off", "ls-files", "-co", "--exclude-standard", "-z", "--", "*.sh", "*.yml"],
+                             cwd=ROOT, capture_output=True, check=True).stdout.decode("utf-8")
+    for rel in sorted(p for p in tracked.split("\0") if p):
+        path = os.path.join(ROOT, *rel.split("/"))
+        if rel == "build/lib/urls.sh" or not os.path.isfile(path):
+            continue
+        code = [ln for ln in _read(path).splitlines() if not ln.lstrip().startswith("#")]
+        # كلُّ سطرٍ يقرأ لا ما في `$(…)` وحده: العلامةُ المائلةُ العكسيّة واستبدالٌ يمتدّ على أسطرٍ
+        # يُخفيان الفشلَ كذلك، و`_URL_GET_LINE` يرفض كلَّ صيغةٍ غيرِ المعروفة.
+        calls = [i for i, ln in enumerate(code) if _URL_READ.search(ln)]
+        if not calls:
+            continue
+        users.add(rel)
+        # المفسّرُ قبل أوّلِ قراءة، و`urls.sh` قبل أوّلِ `url_get`: ‏`PY_BIN` موروثٌ من البيئة
+        # يُستعمل بلا تحقّق، و`url_get` بلا تعريفٍ «command not found» داخل الاستبدال.
+        first = calls[0]
+        rp = next((i for i, ln in enumerate(code) if re.match(r"\s*resolve_py_bin\b", ln)), None)
+        if rp is None or rp > first:
+            bad.append(rel + ": يقرأ عنوانًا قبل `resolve_py_bin`")
+        ug = [i for i in calls if "url_get" in code[i]]
+        if ug:
+            sh = next((i for i, ln in enumerate(code)
+                       if re.match(r'\s*\. "\$(?:ROOT|HERE)/build/lib/urls\.sh"\s*$', ln)), None)
+            if sh is None:
+                bad.append(rel + ": ينادي url_get ولا يستورد build/lib/urls.sh")
+            elif sh > ug[0]:
+                bad.append(rel + ": ينادي url_get قبل أن يستورد build/lib/urls.sh")
+        for i in calls:
+            ln = code[i]
+            for k in re.findall(r"(?:url_get|urls\.py\" get) ([A-Za-z_]+)", ln):
+                if k not in keys:
+                    bad.append(rel + ": ‏url_get " + k + " — مفتاحٌ ليس في urls.json")
+            if re.match(r"\s*(?:local|export|readonly|declare)\b", ln):
+                bad.append(rel + ": «" + ln.strip() + "» — يُخفي فشلَ القراءة فتصير القيمةُ فارغة")
+            elif not _URL_GET_LINE.match(ln):
+                bad.append(rel + ": «" + ln.strip() + "» — اقرأه سطرًا وحدَه: ‏`X=\"$(url_get k)\" || exit 1`")
+    # شاهدٌ موجَب: بلا قارئٍ معروفٍ يكون الكنسُ أخضرَ على العدم.
+    for need in ("build/build.sh", "build/publish_server.sh", "build/publish_release_notes.sh"):
+        if need not in users:
+            bad.append(need + ": لا يقرأ عنوانَه من urls.json — الكنسُ لا يراه")
+
+    # على الأسطر غير المعلَّقة: تصديرٌ في تعليقٍ قبل النسخ لا يُصدِّر شيئًا.
+    b = "\n".join(ln for ln in _read(os.path.join(ROOT, "build", "build.sh")).splitlines()
+                  if not ln.lstrip().startswith("#"))
+    exp = b.find('export MIHRAB_URLS_LIB="$ROOT/build/lib"')
+    copied = re.findall(r'cp -f "\$ROOT/build/(patch_\w+\.py)" "\$UP/', b)
+    readers = []
+    for f in copied:
+        t = _read(os.path.join(BUILD, f))
+        if re.search(r"^\s*(?:import|from)\s+urls\b", t, re.M):
+            readers.append(f)
+            if 'os.environ.get("MIHRAB_URLS_LIB"' not in t:
+                bad.append("build/" + f + ": يُنسَخ إلى شجرة المنبع ويستورد urls ولا يقرأ MIHRAB_URLS_LIB")
+    first = min((b.find('cp -f "$ROOT/build/' + f) for f in readers), default=-1)
+    if readers and not (0 <= exp < first):
+        bad.append("build/build.sh: ‏MIHRAB_URLS_LIB لا يُصدَّر قبل نسخ المرقِّعات — تسقط في شجرة المنبع")
+    for need in ("patch_policy_links.py", "patch_win_metadata.py"):
+        if need not in readers:
+            bad.append("build/" + need + ": لا يستورد urls — العنوانُ مكتوبٌ فيه")
+    assert not bad, " ؛ ".join(bad) + " [URL-04]"
 
 
 @check("موقعُ التوثيق **يُبنى** [SITE-01]")
@@ -4732,11 +4810,36 @@ def _tunnel_server_chain_is_one_url():
         "فتعود وجهةُ النفق وعدًا بلا خلفيّة [BR-05]")
     p = _read(pub)
 
-    # (أ) القاعدةُ نفسُها في الموضعَين، مكتوبةً افتراضًا لا مفترضةً.
-    _bases = set(re.findall(
-        r'MIHRAB_SERVER_BASE[:-]?-(https?://[^"}\s]+)', b + "\n" + p))
-    assert len(_bases) == 1, (
-        "‏قاعدةُ خادمِ النفق تختلف بين مواضعها: " + repr(sorted(_bases)) +
+    # (أ) القاعدةُ نفسُها في الموضعَين: افتراضُ كلٍّ منهما مفتاحُ urls.json نفسُه، لا حرفيّان
+    #     يتطابقان اليومَ ويفترقان يومَ يُعدَّل أحدُهما [URL-04].
+    _lits = re.findall(r'MIHRAB_SERVER_BASE[:-]?-(https?://[^"}\s]+)', b + "\n" + p)
+    assert not _lits, (
+        "‏قاعدةُ خادمِ النفق مكتوبةٌ حرفيًّا: " + repr(sorted(set(_lits))) +
+        " — تُقرأ من urls.json (‏`url_get tunnel_server`) [BR-05]")
+
+    def _base_key(text, who):
+        # التعبيرُ كاملًا بين علامتَي التنصيص: لاحقةٌ بعده (‏`…}s"`) تُفرِّق الطرفين والمفتاحُ واحد.
+        m = re.search(r'^([A-Za-z_]\w*)="\$\{MIHRAB_SERVER_BASE-\$\{?([A-Za-z_]\w*)\}?\}"\s*$', text, re.M)
+        assert m, "‏" + who + ": افتراضُ MIHRAB_SERVER_BASE ليس `X=\"${MIHRAB_SERVER_BASE-$متغيّر}\"` [BR-05]"
+        k = re.search(r'^' + m.group(2) + r'="\$\(url_get ([a-z_]+)\)" \|\| exit 1$', text, re.M)
+        assert k, "‏" + who + ": ‏`" + m.group(2) + "` لا يُقرأ بـ`url_get` [BR-05]"
+        # والمتغيّران لا يُعاد إسنادُهما: إسنادٌ ثانٍ (‏`${_DEF%server}servers`، و`+=`، و`printf -v`،
+        # و`read`) يُبقي المفتاحَ ويغيّر القيمة. فلا تُعدّ صيغُ الإسناد بل كلُّ ظهور: الوسيطُ يظهر في
+        # سطرَين لا غير — قراءتُه وتعبيرُ الافتراض.
+        code = [ln for ln in text.splitlines() if not ln.lstrip().startswith("#")]
+        n = sum(1 for ln in code if re.search(r"\b" + m.group(2) + r"\b", ln))
+        assert n == 2, "‏" + who + ": ‏`" + m.group(2) + "` يُعاد إسنادُه أو يُستعمل خارج سطرَيه (" + str(n) + " أسطر) [BR-05]"
+        # والهدفُ يُستعمل كثيرًا، فيُمنَع أن يكون هدفَ إسنادٍ ثانٍ بأيّ صيغة.
+        v = m.group(1)
+        targets = [ln for ln in code if re.search(
+            r"(?:^|[\s;&|(])(?:(?:export|local|readonly|declare|typeset)(?:\s+-\w+)*\s+)?" + v + r"\+?="
+            r"|\bprintf\s+-v\s+" + v + r"\b|\bread\b[^\n;|&]*\b" + v + r"\b|\bunset\s+" + v + r"\b"
+            r"|\bmapfile\b[^\n;|&]*\b" + v + r"\b", ln)]
+        assert len(targets) == 1, "‏" + who + ": ‏`" + v + "` يُعاد إسنادُه: " + " · ".join(t.strip() for t in targets) + " [BR-05]"
+        return k.group(1)
+    _keys = {"build.sh": _base_key(b, "build.sh"), "publish_server.sh": _base_key(p, "publish_server.sh")}
+    assert set(_keys.values()) == {"tunnel_server"}, (
+        "‏قاعدةُ خادمِ النفق تختلف بين مواضعها: " + repr(_keys) +
         " — والعنوانُ مخبوزٌ في الثنائيّ، فالاختلافُ يُنشَر بنجاحٍ ويُخفِق عند "
         "المستخدم وحدَه [BR-05]")
 
