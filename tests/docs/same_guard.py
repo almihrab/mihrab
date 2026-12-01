@@ -32,7 +32,8 @@ for _s in (sys.stdout, sys.stderr):
     except Exception:  # noqa: BLE001
         pass
 
-PATHS = ("site", "tests", "build", "docs", "product-overrides", "README.md", ".gitattributes")
+PATHS = ("site", "tests", "build", "docs", "product-overrides", "urls.json", "README.md",
+         ".gitattributes")
 BANNER = re.compile(r"\((\d+) فحصًا مُقيَّمًا · البصمة ([0-9a-f]{12})\)")
 
 

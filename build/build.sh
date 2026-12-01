@@ -330,7 +330,16 @@ log "vs2022_install=${vs2022_install:-<افتراضيّ>} · python=${npm_config
 #         product.json الخاصّ بـVSCodium. prepare_vscode.sh يدمج «../product.json»
 #         فوق إعداداته (jq .[0]*.[1]) ⇒ قيمنا تسود. idempotent (دمج نفس المفاتيح).
 #         نحذف ._comment حتى لا يتسرّب حقل غير معروف إلى product.json النهائيّ. ──
-OVERRIDES="$ROOT/product-overrides/product.json"
+# ‏[URL-02] عناوينُ التجاوزات رموزٌ (‏`@@…@@docs/`) تُصيَّر من `urls.json` هنا **مرّةً**، و
+# ‏`OVERRIDES` يشير إلى المُصيَّر: فـ`reforce_identity` بعده يرثه ولا يعيد الرموزَ إلى المشحون.
+# وفي `$UP` لا في المستودع: ‏`.mihrab-*` ينجو من `git reset` في وضع -s كبقيّة ما نجهّزه.
+_OVERRIDES_SRC="$ROOT/product-overrides/product.json"
+OVERRIDES="$UP/.mihrab-product-overrides.json"
+rm -f "$OVERRIDES"
+if [[ -f "$_OVERRIDES_SRC" ]]; then
+  "$PY_BIN" "$ROOT/build/lib/urls.py" render "$_OVERRIDES_SRC" "$OVERRIDES" \
+    || { echo "❌ تعذّر تصييرُ عناوين الهويّة من urls.json [URL-02]" >&2; exit 1; }
+fi
 if [[ -f "$OVERRIDES" ]]; then
   log "تطبيق هوية محراب (product.json)"
   # تحقّق أنّ هدف الدمج موجود (prepare.sh يُنتجه)؛ غيابه يعني خللًا في خطوة (ج).
@@ -381,6 +390,16 @@ done
 if [[ -d "$STAGE_EXT/mihrab-welcome" ]]; then
   "$PY_BIN" "$ROOT/build/lib/help_data.py" "$STAGE_EXT/mihrab-welcome" \
     || { echo "❌ تعذّر توليدُ بيانات المساعدة لامتداد الترحيب [ON-03]" >&2; exit 1; }
+  # ‏[URL-02] وعناوينُه من `urls.json` محلولةً (‏`data/urls.json`): الامتدادُ لا يكتب نطاقًا.
+  "$PY_BIN" "$ROOT/build/lib/urls.py" write-ext "$STAGE_EXT/mihrab-welcome" \
+    || { echo "❌ تعذّر توليدُ عناوين امتداد الترحيب [URL-02]" >&2; exit 1; }
+fi
+# ‏[URL-02] ترجمةُ النواة تحمل رموزَ عناوين (رابطُ سياسة الامتدادات): تُصيَّر في المرحلة،
+# فيقرؤها الخبزُ والحقنُ مُصيَّرةً في الأشجار كلِّها.
+_I18N_MAIN="$STAGE_EXT/language-pack-ar/translations/main.i18n.json"
+if [[ -f "$_I18N_MAIN" ]]; then
+  "$PY_BIN" "$ROOT/build/lib/urls.py" render "$_I18N_MAIN" "$_I18N_MAIN" \
+    || { echo "❌ تعذّر تصييرُ عناوين حزمة اللغة [URL-02]" >&2; exit 1; }
 fi
 
 # ── (ز-2ب-1ب) إضافاتٌ إضافيّةٌ لبناءِ المعاينة (خارجَ extensions/): ──
@@ -842,12 +861,17 @@ assert_identity() {
   [[ "$_n" == "محراب" ]] || { echo "❌ [$_label] هويّةٌ مفقودة: nameLong=$_n" >&2; return 1; }
   [[ "$_l" == "ar"     ]] || { echo "❌ [$_label] اللغةُ الافتراضيّة ليست العربيّة: $_l" >&2; return 1; }
   [[ "$_u" == "null"   ]] || { echo "❌ [$_label] updateUrl ليس null: $_u" >&2; return 1; }
+  # ‏[URL-02] رمزٌ باقٍ = دمجٌ قرأ التجاوزاتِ خامًا: يصل المستخدمَ `@@…@@` مكانَ عنوان.
+  if grep -qE '@@[^@[:space:]]{1,40}@@' "$_dir/product.json"; then
+    echo "❌ [$_label] رمزُ عنوانٍ غيرُ مُصيَّر في product.json: $(grep -oE '@@[^@[:space:]]{1,40}@@' "$_dir/product.json" | head -1)" >&2
+    return 1
+  fi
   # وهذا هو المفتاحُ الذي نجا في الويب: تغذيةُ تنزيلِ الخادم يجب ألّا تشير إلى المنبع.
   case "$_s" in
     *vscodium*|*VSCodium*|*microsoft*|*Microsoft*)
       echo "❌ [$_label] serverDownloadUrlTemplate يشير إلى المنبع: $_s" >&2; return 1 ;;
   esac
-  log "هويّةُ $_label سليمة (nameLong · locale · updateUrl · serverDownloadUrlTemplate)"
+  log "هويّةُ $_label سليمة (nameLong · locale · updateUrl · serverDownloadUrlTemplate · لا رمز)"
 }
 
 reforce_identity "$APP_DIR" "المكتبيّ" || exit 1

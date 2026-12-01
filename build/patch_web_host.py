@@ -7,7 +7,8 @@
 المُرقِّع: كلُّ ما تفرضه بقيّةُ الخطوات على `product.json` لا موضعَ له هنا، فيُفرَض
 على أربعةِ ملفّاتٍ **يراها الزائرُ مباشرة**:
 
-  • `index.html` و`boot.js` — يُنسَخان من `web/` في المستودع (مصدرُ الحقيقة).
+  • `index.html` و`boot.js` — يُنسَخان من `web/` في المستودع (مصدرُ الحقيقة)، **مُصيَّرَين**:
+    رموزُ العناوين (‏`@@…@@`) تُستبدَل من `urls.json` هنا لا في نشرٍ لاحق [URL-02].
   • `manifest.json` — يشحنه المنبعُ من `resources/server/`، **ويعيد VSCodium كتابتَه**
     إلى `name/short_name = "VSCodium"` و`lang = "en-US"`. فزرُّ «تثبيتُ التطبيق»
     كان يعرض اسمَ المنبع، ومانيفستٌ إنجليزيٌّ فوق صفحةٍ تقول `lang="ar"`.
@@ -23,6 +24,10 @@ import os
 import re
 import shutil
 import sys
+
+sys.dont_write_bytecode = True   # لا `__pycache__` في build/lib من بناءٍ أو فحص
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+import urls  # noqa: E402
 
 for _s in (sys.stdout, sys.stderr):
     try:
@@ -126,9 +131,15 @@ def _write_atomic(path, data):
 
 
 def _read_overrides():
-    """تجاوزاتُ الهويّة بلا مفاتيح التعليق (‏`_comment*` ليست هويّةً ولا تُشحَن)."""
-    raw = json.loads(open(OVERRIDES, encoding="utf-8").read())
-    return {k: v for k, v in raw.items() if not k.startswith("_comment")}
+    """تجاوزاتُ الهويّة **مُصيَّرةً** بلا مفاتيح التعليق (‏`_comment*` ليست هويّةً ولا تُشحَن).
+    والقراءةُ الخامُ ترى `@@…@@` لا عنوانًا — فتكتبه في الصفحة كما هو [URL-02]."""
+    return urls.product()
+
+
+def _page_bytes(name):
+    """صفحةُ المضيف كما تُشحَن: المصدرُ مُصيَّرًا، والبايتاتُ خارجَ الرمز كما هي [CRLF-01]."""
+    with open(os.path.join(SRC_WEB, name), encoding="utf-8", newline="") as f:
+        return urls.render(f.read()).encode("utf-8")
 
 
 def _web_product(over):
@@ -147,8 +158,7 @@ def apply(web):
         src = os.path.join(SRC_WEB, name)
         if not os.path.isfile(src):
             return fail("صفحةُ المضيف مفقودةٌ من المستودع: " + src)
-        with open(src, "rb") as f:
-            _write_atomic(os.path.join(web, name), f.read())
+        _write_atomic(os.path.join(web, name), _page_bytes(name))
         print("  ✓ " + name)
 
     _write_atomic(os.path.join(web, "manifest.json"),
@@ -187,10 +197,11 @@ def verify(web):
             errs.append("صفحةُ المضيف غائبةٌ عن الشجرة: " + name +
                         " — البناءُ الثابتُ بلا صفحةٍ حزمةٌ لا يفتحها أحد")
             continue
-        with open(dst, "rb") as a, open(src, "rb") as b:
-            if a.read() != b.read():
-                errs.append(name + " في الشجرة يخالف `web/" + name + "` في المستودع "
-                            "— نسخةٌ قديمةٌ نجت من بناءٍ سابق")
+        # المتوقَّعُ مُصيَّرٌ مستقلًّا لا منسوخٌ من الشجرة: نسخٌ خامٌ يخالفه هنا فيحمرّ.
+        with open(dst, "rb") as a:
+            if a.read() != _page_bytes(name):
+                errs.append(name + " في الشجرة يخالف `web/" + name + "` مُصيَّرًا "
+                            "— نسخةٌ قديمةٌ نجت من بناءٍ سابق، أو نُسخت بلا تصيير [URL-02]")
 
     # ── الهويّةُ في الشجرة تطابق المصدرَ الوحيد ──
     ppath = os.path.join(web, PRODUCT_JS)
@@ -276,6 +287,14 @@ def verify(web):
         want = b"\x89PNG" if name.endswith(".png") else b"\x00\x00\x01\x00"
         if not head.startswith(want):
             errs.append(name + " ليس من نوعه المعلَن (توقيعٌ غيرُ مطابق)")
+
+    # ‏[URL-02] ولا رمزَ باقٍ فيما يُخدَم: ‏`@@…@@` في رابطٍ يصل الزائرَ نصًّا لا وجهة.
+    for name in PAGE_FILES + ("manifest.json", PRODUCT_JS):
+        p = os.path.join(web, name)
+        if os.path.isfile(p):
+            m = urls.LOOSE.search(open(p, encoding="utf-8", errors="replace").read())
+            if m:
+                errs.append("رمزُ عنوانٍ غيرُ مُصيَّر في " + name + ": " + m.group(0) + " [URL-02]")
 
     # تسرّبُ اسمِ المنبع في **ما يُخدَم للزائر**. لا يُستثنى `boot.js` ولا `index.html`:
     # ‏sourceMappingURL أو تعليقٌ منسيٌّ يصل المتصفّحَ كما يصله المتن.

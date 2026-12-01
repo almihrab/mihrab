@@ -19,11 +19,13 @@ on:
     # لا يغيّر بايتًا في المخرَج، فنشرُ المرآة لأجله نشرٌ بلا فرق. وحراستُه على كلّ
     # دفعةٍ لا تسقط بذلك — `build-matrix.yml` يشغّل `check_site.py` في وظيفة `quick`
     # **بلا مرشِّح مسارات**، فكلُّ دفعةٍ إلى main تقيسه. وما هنا يحرس **البناء**: مصدرُه
-    # وبياناتُه وقالبُه وحارسُه وهويّةُ المنتج التي تُقرأ فيه.
+    # وبياناتُه وقالبُه وحارسُه وهويّةُ المنتج التي تُقرأ فيه، مُصيَّرةً من `urls.json` بمحمِّله.
     paths:
       - 'site/**'
       - 'tests/docs/**'
       - 'product-overrides/product.json'
+      - 'urls.json'
+      - 'build/lib/urls.py'
       - '.github/workflows/docs-pages.yml'
   workflow_dispatch:
   schedule:

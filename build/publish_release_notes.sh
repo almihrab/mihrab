@@ -32,11 +32,8 @@ resolve_py_bin || exit 1
 # **القاعدةُ تُقرأ من الهويّة ولا تُكتب هنا ثانيةً.** هي العنوانُ الذي يطلبه التطبيقُ فعلًا،
 # ونسخةٌ ثانيةٌ منه في سكربتٍ تنحرف بصمتٍ يومَ يتغيّر النطاق — فيتحقّق الناشرُ من عنوانٍ لم
 # يعد أحدٌ يطلبه، ويُعلِن نجاحًا لا يصف شيئًا.
-BASE=$("$PY_BIN" - "$HERE/product-overrides/product.json" <<'PY'
-import json, sys
-print(json.load(open(sys.argv[1], encoding="utf-8")).get("releaseNotesBaseUrl", ""))
-PY
-)
+# ‏[URL-02] ومُصيَّرةً: القيمةُ في الملفّ رمزٌ (‏`@@…@@`)، والقراءةُ الخامُ تتحقّق منه نصًّا.
+BASE="$("$PY_BIN" "$HERE/build/lib/urls.py" product releaseNotesBaseUrl)" || exit 1
 [[ -n "$BASE" ]] || { echo "❌ لا releaseNotesBaseUrl في product-overrides/product.json — لا عنوانَ يُتحقَّق منه" >&2; exit 1; }
 
 (( $# >= 1 )) || { echo "الاستعمال: $0 <الإصدار> [<الإصدار> …]   (مثال: 1.126)" >&2; exit 2; }

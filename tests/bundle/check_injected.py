@@ -600,6 +600,82 @@ def _help_data_shipped():
     assert not why, f"بياناتُ المساعدة: {why} [ON-03]"
 
 
+def _urls_mod():
+    lib = os.path.join(ROOT, "build", "lib")
+    if lib not in sys.path:
+        sys.path.insert(0, lib)
+    _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True
+    try:
+        import urls
+    finally:
+        sys.dont_write_bytecode = _dwb
+    return urls
+
+
+_TOKEN_SHAPE = re.compile(r"@@[A-Za-z_]+(?:\|[A-Za-z_]+)?@@")
+
+
+@check("عناوينُ المشحون مُصيَّرة: لا رمزَ باقٍ، وعناوينُ الترحيب = urls.json [URL-03]")
+def _urls_rendered_shipped():
+    # ‏[URL-02] في L0 يحرس أنّ كلَّ ملفٍّ برمزٍ له موضعُ تصيير؛ وهذا يقيس **ما خرج**: دمجٌ قرأ
+    # التجاوزاتِ خامًا، أو حلقةُ نسخٍ تخطّت التصيير، تُخرج `@@…@@` في رابطٍ والبناءُ أخضر.
+    urls = _urls_mod()
+    want = urls.load()
+    targets = [os.path.join(APP, "product.json"),
+               os.path.join(APP, "out", "nls.messages.json"),
+               os.path.join(APP, "extensions", "language-pack-ar", "translations", "main.i18n.json")]
+    welcome = os.path.join(APP, "extensions", "mihrab-welcome")
+    if os.path.isdir(os.path.join(ROOT, "extensions", "mihrab-welcome")):
+        data = os.path.join(welcome, "data", "urls.json")
+        assert os.path.isfile(data), (
+            "امتدادُ الترحيب المشحون بلا data/urls.json — يسقط `require` فيسقط الامتدادُ كلُّه [URL-03]")
+        # بالمحتوى لا بالبايت: البناءُ يصغّر JSON.
+        got = json.loads(_readtext(data))
+        assert got == want, (
+            "data/urls.json المشحون يخالف urls.json: "
+            + " · ".join(sorted(k for k in set(got) | set(want) if got.get(k) != want.get(k)))
+            + " [URL-03]")
+        for base, _dirs, files in os.walk(welcome):
+            targets += [os.path.join(base, f) for f in files if f.endswith((".js", ".json"))]
+    trees = [t for t in (_web_dir(), _static_dir()) if t]
+    for tree in trees:
+        targets += [os.path.join(tree, *rel.split("/")) for rel in
+                    ("index.html", "product.web.js", "product.json", "out/nls.messages.json",
+                     "out/nls.messages.js")]
+        # امتدادُ الترحيب في شجرة الويب: مدخلُه المحزوم وحده يُشحَن للمتصفّح (‏`dist/web` يُحذف
+        # من شجرة سطح المكتب)، فهنا يُقاس لا هناك.
+        for base, _dirs, files in os.walk(os.path.join(tree, "extensions", "mihrab-welcome")):
+            targets += [os.path.join(base, f) for f in files if f.endswith((".js", ".json"))]
+    # شاهدٌ موجَب **بالأسماء لا بالعدد**: عددٌ يرضيه امتدادُ الترحيب وحده، فمسارٌ يتغيّر لأحد
+    # الملفّات الثلاثة يخرج من الكنس صامتًا والفحصُ أخضر.
+    required = targets[:3] + ([os.path.join(welcome, "data", "urls.json")]
+                              if os.path.isdir(os.path.join(ROOT, "extensions", "mihrab-welcome")) else [])
+    st = _static_dir()
+    if st:
+        required += [os.path.join(st, "index.html"), os.path.join(st, "product.web.js")]
+    bundles = [os.path.join(t, "extensions", "mihrab-welcome", "dist", "web", "extension.js")
+               for t in trees] if os.path.isdir(os.path.join(ROOT, "extensions", "mihrab-welcome")) else []
+    required += bundles
+    missing = [os.path.relpath(p, ROOT) for p in required if not os.path.isfile(p)]
+    assert not missing, "كنسُ [URL-03] لا يجد ما يجب أن يقيسه: " + " · ".join(missing)
+    # ومدخلُ المتصفّح المحزوم يحمل القيمةَ فعلًا: ‏esbuild ضمّ `data/urls.json` لا تركه `require`.
+    # يُقاس في شجرتَي الويب: شجرةُ سطح المكتب لا تشحن `dist/web` أصلًا (يحذفه build.sh).
+    stale = [os.path.relpath(b, ROOT) for b in bundles if want["download_page"] not in _readtext(b)]
+    assert not stale, (
+        "مدخلُ المتصفّح المحزوم لا يحمل download_page — لم يُحزَم data/urls.json [URL-03]: "
+        + " · ".join(stale))
+    bad = []
+    for p in targets:
+        if not os.path.isfile(p):
+            continue
+        # شكلُ الرمز لا صيغتُه الصارمة: رمزٌ بمرشّحٍ مجهولٍ لا يمرّ على التصيير أبدًا فيُشحَن نصًّا.
+        m = _TOKEN_SHAPE.search(_readtext(p))
+        if m:
+            bad.append(os.path.relpath(p, ROOT) + ": " + m.group(0))
+    assert not bad, ("رمزُ عنوانٍ غيرُ مُصيَّر في المشحون — يصل المستخدمَ نصًّا مكانَ رابط:\n       "
+                     + "\n       ".join(bad) + " [URL-03]")
+
+
 @check("سمة أيقونات محراب: مشحونة (SVG + JSON) + الافتراضيّة معلَنة")
 def _icons_shipped():
     if not os.path.isdir(os.path.join(ROOT, "extensions", "mihrab-icons")):

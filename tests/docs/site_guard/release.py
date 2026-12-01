@@ -4,6 +4,20 @@
 أقسامُ `main()` القديمة بنصّها، بترتيبها في `check_site.py` (‏`SECTIONS`)."""
 from .core import *  # noqa: F401,F403
 
+
+def _urls_product():
+    """تجاوزاتُ الهويّة مُصيَّرةً من `urls.json` (‏`build/lib/urls.py`)، بلا `__pycache__` [GEN-01]."""
+    import importlib.util as _ilu
+    _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True
+    try:
+        spec = _ilu.spec_from_file_location("_site_guard_urls",
+                                            os.path.join(ROOT, "build", "lib", "urls.py"))
+        mod = _ilu.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+    finally:
+        sys.dont_write_bytecode = _dwb
+    return mod.product()
+
 # الوسومُ التي تحرسها أقسامُ هذه الوحدة، بما يمسكه كلٌّ منها — منها يُولَّد جدولُها في
 # `site/guide/checks.md` (‏`python tests/docs/check_site.py --list`)، ويحرس التطابقَ [GRD-03].
 TAGS = {
@@ -106,9 +120,8 @@ def s41_identity_links(c):
     # ── روابطُ الهويّة تطابق ما يُبنى فعلًا ──
     # عطبٌ سبق أن أُبلغ عنه من هذا الصنف: مفتاحٌ في product.json يشير إلى صفحةٍ
     # لا وجودَ لها، فيقود «مساعدة ← التوثيق» إلى 404.
-    with open(os.path.join(ROOT, "product-overrides", "product.json"),
-              encoding="utf-8") as f:
-        prod = json.load(f)
+    # ‏[URL-02] مُصيَّرةً: القيمُ في الملفّ رموزٌ (‏`@@…@@docs/`)، والخامُ لا يبدأ بأصلٍ أبدًا.
+    prod = _urls_product()
     canon = data["canonical"].rstrip("/") + "/"
     for key in ("documentationUrl", "downloadUrl", "keyboardShortcutsUrlWin",
                 "keyboardShortcutsUrlLinux", "keyboardShortcutsUrlMac"):

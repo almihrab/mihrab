@@ -38,6 +38,7 @@ sys.path.insert(0, os.path.join(ROOT, "tests"))
 import patch_manifest as M  # noqa: E402
 sys.path.insert(0, os.path.join(ROOT, "build", "lib"))
 import help_data  # noqa: E402
+import urls  # noqa: E402
 
 BUILD = os.path.join(ROOT, "build")
 # الامتدادات المحزومة (الطبقة 1) التي تُنسَخ إلى شجرة المنبع كامتدادات مدمجة.
@@ -145,6 +146,17 @@ def sync_extensions(up):
         # [ON-03] بياناتُ المساعدة تُولَّد من `site/data/` كما يفعل build.sh، لا تُنسَخ من نسخةٍ محفوظة.
         if ext == "mihrab-welcome":
             help_data.sync(dst)
+            # ‏[URL-02] وعناوينُه محلولةً كما يكتبها build.sh — بلاها يسقط `require` فالامتدادُ كلُّه.
+            os.makedirs(os.path.join(dst, "data"), exist_ok=True)
+            with open(os.path.join(dst, "data", "urls.json"), "w", encoding="utf-8", newline="") as f:
+                f.write(urls.ext_data())
+        # ‏[URL-02] وترجمةُ النواة تحمل رموزَ عناوين: تُصيَّر كما في مرحلة build.sh.
+        if ext == "language-pack-ar":
+            i18n = os.path.join(dst, "translations", "main.i18n.json")
+            with open(i18n, encoding="utf-8", newline="") as f:
+                text = urls.render(f.read())
+            with open(i18n, "w", encoding="utf-8", newline="") as f:
+                f.write(text)
         n += 1
     log(f"الامتدادات المدمجة: نُسِخ {n}")
 
@@ -160,10 +172,8 @@ def sync_product(up):
         shutil.copyfile(prod, backup)
     # ندمج دائمًا فوق **الأصل** لا فوق ناتج دمج سابق ⇒ إزالة مفتاح من التجاوزات تسري فعلًا.
     base = json.load(open(backup, encoding="utf-8"))
-    over = json.load(open(os.path.join(ROOT, "product-overrides", "product.json"), encoding="utf-8"))
-    # كلّ مفتاحٍ يبدأ بـ_comment تعليقٌ لا حقلُ منتج (صار أكثر من واحد).
-    for k in [k for k in over if k.startswith("_comment")]:
-        over.pop(k)
+    # ‏[URL-02] مُصيَّرةً وبلا `_comment*` (‏`urls.product()`): الخامُ يحمل `@@…@@` مكانَ العناوين.
+    over = urls.product()
     base.update(over)
     with open(prod, "w", encoding="utf-8", newline="\n") as f:
         json.dump(base, f, ensure_ascii=False, indent=2)

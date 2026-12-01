@@ -4,6 +4,17 @@
 
     python build/lib/urls.py get <مفتاح>          # يطبع القيمةَ المحلولة (لـbash)
     python build/lib/urls.py render <دخل> <خرج>   # يستبدل الرموزَ في ملفّ
+    python build/lib/urls.py write-ext <مجلّد>     # ‏<مجلّد>/data/urls.json بالقيم المحلولة
+    python build/lib/urls.py product <مفتاح>      # مفتاحٌ من هويّة المنتج مُصيَّرًا
+
+## من يُصيَّر وأين
+
+ملفّاتٌ معدودةٌ تحمل الرمز، وكلٌّ منها يُصيَّر في موضعٍ معروف قبل أن يُشحَن (يحرس السجلَّ
+‏[URL-02] في L0، وكنسُ المشحون [URL-03] في L2):
+  ‏`product-overrides/product.json`   ⇐ `product()` هنا، و`build.sh` إلى `$UP/.mihrab-product-overrides.json`
+  ‏`…/language-pack-ar/…/main.i18n.json` ⇐ `build.sh` في المرحلة قبل الخبز، و`dev_sync.py`
+  ‏`web/index.html`                    ⇐ `patch_web_host.py` عند النسخ إلى الشجرة الثابتة
+وامتدادُ الترحيب لا يحمل رمزًا: يقرأ `data/urls.json` الذي يكتبه `write-ext`.
 
 ## الرمز
 
@@ -32,6 +43,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PATH = os.path.join(ROOT, "urls.json")
+PRODUCT = os.path.join(ROOT, "product-overrides", "product.json")
 
 TOKEN = re.compile(r"@@([a-z_]+)(?:\|(origin|bare))?@@")
 # ما يشبه رمزًا ولا يطابق الصيغة (مرشّحٌ مجهول، حروفٌ كبيرة): يُرفَض لا يُترَك نصًّا.
@@ -120,6 +132,31 @@ def render(text, urls=None):
     return out
 
 
+def load_json(path, urls=None):
+    """ملفُّ JSON يحمل رموزًا ⇒ قيمتُه بعد التصيير. والقراءةُ الخامُ لمثله ترى `@@…@@` لا عناوين."""
+    with open(path, encoding="utf-8") as f:
+        return json.loads(render(f.read(), urls))
+
+
+def product(urls=None):
+    """تجاوزاتُ الهويّة مُصيَّرةً، بلا مفاتيح التعليق (ليست هويّةً ولا تُشحَن)."""
+    over = load_json(PRODUCT, urls)
+    return {k: v for k, v in over.items() if not k.startswith("_comment")}
+
+
+def ext_data(urls=None):
+    """ما يكتبه `write-ext`: القيمُ المحلولة كلُّها، مرتّبةً — فخرجُه محدَّدٌ بايتًا ببايت."""
+    urls = urls if urls is not None else load()
+    return json.dumps(urls, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+
+
+def _write(path, text):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="") as f:
+        f.write(text)
+    os.replace(tmp, path)
+
+
 def _main(argv):
     for s in (sys.stdout, sys.stderr):
         try:
@@ -134,11 +171,20 @@ def _main(argv):
         if len(argv) == 3 and argv[0] == "render":
             with open(argv[1], encoding="utf-8", newline="") as f:
                 text = f.read()
-            out = render(text)
-            tmp = argv[2] + ".tmp"
-            with open(tmp, "w", encoding="utf-8", newline="") as f:
-                f.write(out)
-            os.replace(tmp, argv[2])
+            _write(argv[2], render(text))
+            return 0
+        if len(argv) == 2 and argv[0] == "write-ext":
+            if not os.path.isdir(argv[1]):
+                raise UrlsError("ليس مجلّدًا: " + argv[1])
+            data = os.path.join(argv[1], "data")
+            os.makedirs(data, exist_ok=True)
+            _write(os.path.join(data, "urls.json"), ext_data())
+            return 0
+        if len(argv) == 2 and argv[0] == "product":
+            prod = product()
+            if not isinstance(prod.get(argv[1]), str):
+                raise UrlsError("لا مفتاحَ نصّيًّا في هويّة المنتج: " + argv[1])
+            sys.stdout.write(prod[argv[1]] + "\n")
             return 0
     except (UrlsError, OSError, json.JSONDecodeError) as e:
         print("❌ urls: " + str(e), file=sys.stderr)

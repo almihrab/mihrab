@@ -58,7 +58,9 @@ const WALKTHROUGH_ID_SEP = "#";
 const DEFAULT_EXTENSION_ID = "mihrab.mihrab-welcome";
 const WELCOME_SHOWN_KEY = "mihrab.web.welcome.shown";
 
-const DOWNLOAD_URL = "https://mihrab.dev/download/";
+// ‏[URL-02] من `data/urls.json` الذي يكتبه البناء — يحزمه esbuild مع المدخل.
+const URLS = require("./data/urls.json");
+const DOWNLOAD_URL = URLS.download_page;
 
 /**
  * نصُّ الحدّ — **موضعٌ واحد**. كان أوّلَ ما كُتِب مكرَّرًا في خمسة مُسجِّلات، ونسخةٌ
