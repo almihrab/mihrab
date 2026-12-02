@@ -4370,7 +4370,10 @@ _URL_RENDERED = {
     ),
     "extensions/language-pack-ar/translations/main.i18n.json": (
         ("build/build.sh", 'urls.py" render "$_I18N_MAIN" "$_I18N_MAIN"'),
-        ("build/dev_sync.py", "text = urls.render(f.read())"),
+        # الإبرةُ تبدأ من مسار الترجمة: سطرُ التصيير وحده يتكرّر (‏package.json يُصيَّر أعلاه).
+        ("build/dev_sync.py", 'i18n = os.path.join(dst, "translations", "main.i18n.json")\n'
+         '            with open(i18n, encoding="utf-8", newline="") as f:\n'
+         '                text = urls.render(f.read())'),
     ),
     # رابطُ المستودع (‏`repository.url`) في كلّ امتدادٍ للدار: يُصيَّر في المرحلة وفي مزامنة التطوير.
     **{"extensions/%s/package.json" % _e: (
