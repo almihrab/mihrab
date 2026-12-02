@@ -29,7 +29,7 @@
     "site/data/releases.json": {
       "count": 2,
       "kind": "record",
-      "why": "سجلُّ بياناتٍ منسوخٌ من الخادم (`origin` و`notes_url`)، لا إعداد"
+      "why": "سجلٌّ يكتبه `publish_release.sh` من إصدار GitHub (`origin` و`notes_url`)، لا إعداد"
     },
     "site/guide/decisions.md": {
       "count": 2,

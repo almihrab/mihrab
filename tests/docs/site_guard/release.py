@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""صفحةُ 404 من كلّ أصل [W404]، والمانيفست [MAN-01]، وروابطُ الهويّة، ومعاينةُ ألف.
+"""صفحةُ 404 من كلّ أصل [W404]، وروابطُ الهويّة، ومعاينةُ ألف.
 
 أقسامُ `main()` القديمة بنصّها، بترتيبها في `check_site.py` (‏`SECTIONS`)."""
 import html
@@ -17,7 +17,6 @@ def _urls_product():
 # `site/guide/checks.md` (‏`python tests/docs/check_site.py --list`)، ويحرس التطابقَ [GRD-03].
 TAGS = {
     "W404": "أصولَ صفحة 404 غيرَ مطلقة وهي تُقدَّم من الأصلين، ومعها رابطَ تنزيلٍ لا يذكره المانيفست، وأصلًا تشير إليه الصفحاتُ ولا يكتبه البناء",
-    "MAN-01": "اختيارًا خاطئًا بين المانيفست المخبوز والحيّ",
 }
 
 def s39_w404_every_origin(c):
@@ -233,87 +232,6 @@ def s43_alif_pin(c):
         for asset in sorted(set(declared_assets) - set(pinned)):
             bad("صفحةُ المعاينة تُعلن حزمةً لا يجلبها الجالب: %s" % asset)
 
-
-def s44_man01_manifest(c):
-    # ── [MAN-01] مَن يبقى على الخادم: المانيفستُ المخبوزُ أم الحيّ ──
-    # ‏`deploy_site.sh` يسأل `build/lib/manifest_pick.py` ولا يقرّر بنفسه، والقرارُ يُقاس هنا
-    # جدوليًّا: كان سطورًا داخل السكربت بلا اختبار، وقِيس فيه أنّ مرشَّحًا يحلّ محلَّ
-    # النهائيّ، وأنّ `v` البادئة تُقرأ صفرًا، وأنّ التساوي يمحو أصلًا رُفع بعد آخر مزامنة.
-    import importlib.util as _ilu
-    _mspec = _ilu.spec_from_file_location("_manifest_pick", os.path.join(ROOT, "build", "lib", "manifest_pick.py"))
-    _mp = _ilu.module_from_spec(_mspec)
-    _mspec.loader.exec_module(_mp)
-    _A = {"id": "win-x64-zip", "file": "a.zip", "sha256": "11"}
-    _B = {"id": "linux-x64-tar", "file": "b.tar.gz", "sha256": "22"}
-    _MAN01 = [  # (المخبوز، الحيّ، المنتظَر)
-        ({"version": "1.121.05803"}, None, "baked"),                          # مرآةٌ جديدة
-        ({"version": "1.121.05803"}, {"version": "1.121.5802"}, "baked"),     # أصفارٌ بادئة
-        ({"version": "1.121.5803"}, {"version": "1.122.0"}, "live"),          # الحيُّ أحدث
-        ({"version": "1.2"}, {"version": "1.2.0.1"}, "live"),                 # الحشوُ بأصفار
-        ({"version": "1.2.0-rc1"}, {"version": "1.2.0"}, "live"),             # مرشَّحٌ لا يحلّ محلَّ نهائيّ
-        ({"version": "1.2.0"}, {"version": "1.2.1-rc1"}, "live"),             # مرشَّحٌ أحدثُ رقمًا
-        ({"version": "1.2.0"}, {"version": "1.2.0-rc1"}, "baked"),            # النهائيُّ يحلّ محلَّ مرشَّحه
-        ({"version": "1.2.0-rc2"}, {"version": "1.2.0-rc10"}, "live"),        # ‏rc10 عددٌ لا نصّ
-        ({"version": "1.2.0-rc.10"}, {"version": "1.2.0-rc.9"}, "baked"),
-        ({"version": "1.121.0"}, {"version": "v1.122.0"}, "live"),            # `v` البادئة
-        ({"version": "1.2.0", "assets": [_A]}, {"version": "1.2.0", "assets": [_A, _B]}, "live"),  # أصلٌ رُفع بعدُ
-        ({"version": "1.2.0", "assets": [_A, _B]}, {"version": "1.2.0", "assets": [_A]}, "baked"),
-        ({"version": "1.2.0", "assets": [_A]}, {"version": "1.2.0", "assets": [_A]}, "baked"),
-        ({"version": "1.2.0"}, {"version": ""}, "baked"),                     # حيٌّ بلا إصدار
-        ({"version": "1.2"}, {"version": "1.2.0"}, "baked"),                  # التساوي بطولين: ليس الحيُّ أحدث
-        ({"version": "1.2.0-beta"}, {"version": "1.2.0-RC1"}, "live"),        # beta < rc بلا حالة أحرف
-        ({"version": "1.2.0-alpha.2"}, {"version": "1.2.0-alpha.2.1"}, "live"),  # معرِّفٌ زائدٌ أحدث
-        ({"version": "1.2.0-rc.1"}, {"version": "1.2.0-alpha.9"}, "baked"),
-    ]
-    for _bk, _lv, _want in _MAN01:
-        _got = _mp.pick(_bk, _lv)[0]
-        if _got != _want:
-            bad("‏`manifest_pick` المخبوزُ %s والحيُّ %s ⇒ %s لا %s [MAN-01]"
-                % (_bk.get("version"), (_lv or {}).get("version"), _got, _want))
-    for _badv in ("latest", "1.x.0", "", 5):
-        try:
-            _mp.pick({"version": _badv}, {"version": "1.0"})
-            bad("‏`manifest_pick` قبل إصدارًا مخبوزًا غيرَ مفهوم %r بلا خطأ [MAN-01]" % _badv)
-        except ValueError:
-            pass
-    for _badl in ("nightly", 5):
-        try:
-            _mp.pick({"version": "1.0"}, {"version": _badl})
-            bad("‏`manifest_pick` قبل إصدارًا حيًّا غيرَ مفهوم %r بلا خطأ — يُقرأ صفرًا فيُمحى [MAN-01]" % (_badl,))
-        except ValueError:
-            pass
-    for _badl in ("١.٣.٠",):
-        try:
-            _mp.pick({"version": "1.0"}, {"version": _badl})
-            bad("‏`manifest_pick` قبل أرقامًا غيرَ لاتينيّة %r إصدارًا [MAN-01]" % (_badl,))
-        except ValueError:
-            pass
-    # أصلٌ واحدٌ ببصمتين عند تساوي الإصدار: لا يُعرَف أيُّهما الأحدث، فلا يُختار صامتًا
-    _A2 = dict(_A, sha256="99")
-    try:
-        _r = _mp.pick({"version": "1.2.0", "assets": [_A2]}, {"version": "1.2.0", "assets": [_A]})
-        bad("‏`manifest_pick` اختار %r صامتًا والأصلُ نفسُه ببصمتين في الإصدار نفسِه [MAN-01]" % (_r[0],))
-    except ValueError:
-        pass
-    # ومعرِّفٌ مكرَّرٌ في مانيفستٍ واحد (أو أصلان بلا `id`) لا يُطوى صامتًا إلى آخرهما؛
-    # وتصادمٌ بمعرِّفٍ غائبٍ بجانب معرِّفٍ نصّيّ خطأٌ بصوت لا `TypeError` من الفرز.
-    for _bk_a, _lv_a in (([_A], [_A, _A2]), ([_A], [{"file": "x"}, {"file": "y"}]),
-                         ([{"file": "x"}, dict(_A)], [{"file": "y"}, _A2])):
-        try:
-            _r = _mp.pick({"version": "1.2.0", "assets": _bk_a}, {"version": "1.2.0", "assets": _lv_a})
-            bad("‏`manifest_pick` اختار %r صامتًا ومعرِّفٌ مكرَّرٌ أو متصادمٌ في %r [MAN-01]" % (_r[0], _lv_a))
-        except ValueError:
-            pass
-    # والواجهةُ نفسُها كما يستدعيها `deploy_site.sh`: الحيُّ على stdin، والقرارُ على stdout،
-    # وغيرُ المفهوم خروجٌ ‎2‎ — فوحدةٌ صحيحةٌ بواجهةٍ معطوبةٍ لا تمرّ.
-    _mpy = os.path.join(ROOT, "build", "lib", "manifest_pick.py")
-    _mbk = os.path.join(OUT, "dl", "releases.json")
-    for _stdin, _rc, _out in (("", 0, "baked"), ('{"version":"nightly"}', 2, "")):
-        _cr = subprocess.run([sys.executable, _mpy, _mbk], input=_stdin, capture_output=True,
-                             encoding="utf-8", errors="replace", timeout=60)
-        if _cr.returncode != _rc or _cr.stdout.strip() != _out:
-            bad("‏`manifest_pick.py` على stdin %r ⇒ خروج %s وخرج %r لا %s و%r [MAN-01]"
-                % (_stdin, _cr.returncode, _cr.stdout.strip(), _rc, _out))
 
     report()
     return 1 if fails else 0

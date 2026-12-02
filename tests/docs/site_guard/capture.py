@@ -301,7 +301,7 @@ def s38_cap04_sandbox(c):
                "filter_query_raw": _frow.split()[1],
                "count_query": _save_all.split()[0],
                "search_query": "محراب", "index": _sindex}
-        # الـfixture في مجلّدٍ مؤقّتٍ لا في `site/public`: `deploy_site.sh` يحزم `public/` كلَّه،
+        # الـfixture في مجلّدٍ مؤقّتٍ لا في `site/public`: ‏`docs-pages.yml` يرفع `public/` كلَّه،
         # وحارسٌ يُقتَل بين الكتابة والحذف كان يترك فيه ملفًّا يُشحَن ولا يراه [OUT-03]
         # (يفحص `public/assets` وحدَه).
         import tempfile

@@ -354,7 +354,102 @@ for _n in _notes:
 report(len(_notes) >= 2 and "AR = [" in _gate and not _gate_bad,
        "بوّابةُ التاريخ تقبل سطرَ كلِّ ملاحظاتِ إصدار", " ؛ ".join(_gate_bad) or "لم تُستخرَج البوّابة")
 
-TOTAL = 34
+# ‏[REL-01] ‏`publish_release.sh` على `gh` مزيَّفٍ أوّلَ PATH (‏tests/static/fake_gh.py): لا شبكة.
+# ما يُقاس هو ما لا يراه قارئُ الشيفرة بسهولة: الترتيبُ (مسودّةٌ ← رفعٌ ← قراءةُ ما وصل ← نشر)،
+# وأنّ ما في المانيفست هو ما وصل، وأنّ المدخلَ المرفوضَ لا يبلغ الشبكة، وأنّ الملفَّ المتعقَّب لا يُمسّ.
+_REL = os.path.join(ROOT, "build", "publish_release.sh")
+_TRACKED = os.path.join(ROOT, "site", "data", "releases.json")
+_SHA = "a" * 40
+
+
+def _rel(tmp, argv, keep=False, **env):
+    """⇒ (النتيجة، النداءات، المانيفست أو None). ‏`keep` يُبقي `r.json` القائمَ (مانيفستٌ حاليّ)."""
+    if not keep and os.path.exists(os.path.join(tmp, "r.json")):
+        os.remove(os.path.join(tmp, "r.json"))
+    gd = os.path.join(tmp, "gh")
+    os.makedirs(gd, exist_ok=True)
+    for n in ("state.json", "log.jsonl"):
+        if os.path.exists(os.path.join(gd, n)):
+            os.remove(os.path.join(gd, n))
+    with open(os.path.join(gd, "gh"), "w", encoding="utf-8", newline="\n") as f:
+        f.write('#!/usr/bin/env bash\nexec "$FAKE_GH_PY" "$FAKE_GH_SCRIPT" "$@"\n')
+    os.chmod(os.path.join(gd, "gh"), 0o755)
+    e = dict(os.environ, FAKE_GH_DIR=gd, FAKE_GH_PY=sys.executable,
+             FAKE_GH_SCRIPT=os.path.join(HERE, "fake_gh.py"), PATH=gd + os.pathsep + os.environ["PATH"], **env)
+    r = subprocess.run([BASH, _REL] + argv, env=e, capture_output=True, text=True, encoding="utf-8", timeout=120)
+    lp = os.path.join(gd, "log.jsonl")
+    calls = [json.loads(ln) for ln in open(lp, encoding="utf-8")] if os.path.exists(lp) else []
+    out = os.path.join(tmp, "r.json")
+    return r, calls, (json.load(open(out, encoding="utf-8")) if os.path.exists(out) else None)
+
+
+def _idx(calls, pred):
+    return next((i for i, c in enumerate(calls) if pred(c)), -1)
+
+
+if BASH:
+    with tempfile.TemporaryDirectory() as _rt:
+        _zip = os.path.join(_rt, "Mihrab-9.9.9-win-x64-zip.zip")
+        with open(_zip, "wb") as f:
+            f.write(b"mihrab-9.9.9\n" * 1000)
+        import hashlib as _hl
+        _zsha = _hl.sha256(open(_zip, "rb").read()).hexdigest()
+        _out = os.path.join(_rt, "r.json").replace(os.sep, "/")
+        _ok = ["--target", _SHA, "--out", _out, "9.9.9", "win-x64-zip:" + _zip.replace(os.sep, "/")]
+        _before = open(_TRACKED, "rb").read()
+
+        r, calls, man = _rel(_rt, _ok)
+        a = (man or {}).get("assets") or [{}]
+        report(r.returncode == 0 and man and man.get("origin") == real["downloads"] and man.get("base") == "v9.9.9/"
+               and man.get("version") == "9.9.9" and str(man.get("notes_url", "")).startswith(real["repo"]),
+               "[REL-01] المانيفست: أصلُه downloads وقاعدتُه وسمُ الإصدار",
+               repr((r.returncode, man and {k: man.get(k) for k in ("origin", "base", "version", "notes_url")},
+                     r.stderr[-300:])))
+        report(len(a) == 1 and a[0].get("sha256") == _zsha and a[0].get("size") == os.path.getsize(_zip)
+               and a[0].get("file") == os.path.basename(_zip) and a[0].get("id") == "win-x64-zip",
+               "[REL-01] المانيفست: البصمةُ والحجمُ ممّا وصل", repr(a))
+        _c = _idx(calls, lambda c: c[:2] == ["release", "create"] and "--draft" in c
+                  and c[c.index("--target") + 1:c.index("--target") + 2] == [_SHA] if "--target" in c else False)
+        _u = _idx(calls, lambda c: c[:2] == ["release", "upload"])
+        _g = _idx(calls, lambda c: c[0] == "api" and any(x.endswith("/assets") for x in c))
+        _p = _idx(calls, lambda c: c[:2] == ["release", "edit"] and "--draft=false" in c)
+        report(-1 < _c < _u < _g < _p, "[REL-01] الترتيب: مسودّةٌ على --target ثمّ رفعٌ ثمّ قراءةُ ما وصل ثمّ نشر",
+               repr((_c, _u, _g, _p, calls)))
+
+        r, calls, man = _rel(_rt, _ok, FAKE_GH_TAMPER="1")
+        report(r.returncode != 0 and man is None and _idx(calls, lambda c: c[:2] == ["release", "edit"]) == -1
+               and "وصل غيرُ ما غادر" in r.stderr,
+               "[REL-01] رفعٌ فاسد: لا مانيفستَ ولا نشر", repr((r.returncode, man, r.stderr[-300:])))
+
+        r, calls, man = _rel(_rt, _ok, FAKE_GH_PUBLISHED="1")
+        report(r.returncode != 0 and _idx(calls, lambda c: c[:2] == ["release", "upload"]) == -1,
+               "[REL-01] إصدارٌ منشورٌ لا يُرفع فوقه", repr((r.returncode, calls, r.stderr[-200:])))
+
+        # مرفوضٌ قبل أيّ شبكة: معرّفٌ مجهول، وبلا --target، وإصدارٌ أقدمُ من المانيفست بلا --force.
+        import shutil as _shu
+        _shu.copy(_TRACKED, os.path.join(_rt, "r.json"))
+        _rej = []
+        for name, argv in (("معرّفٌ مجهول", ["--target", _SHA, "--out", _out, "9.9.9", "nowhere:" + _zip.replace(os.sep, "/")]),
+                           ("بلا --target", ["--out", _out, "9.9.9", "win-x64-zip:" + _zip.replace(os.sep, "/")]),
+                           ("إصدارٌ أقدم", ["--target", _SHA, "--out", _out, "0.1", "win-x64-zip:" + _zip.replace(os.sep, "/")])):
+            r, calls, _m = _rel(_rt, argv, keep=True)
+            if r.returncode == 0 or calls:
+                _rej.append("%s: خروج %s و%d نداء" % (name, r.returncode, len(calls)))
+        report(not _rej, "[REL-01] مدخلٌ مرفوضٌ قبل أيّ شبكة", " ؛ ".join(_rej))
+        report(open(_TRACKED, "rb").read() == _before, "[REL-01] ‏--out لا يمسّ المانيفستَ المتعقَّب",
+               "site/data/releases.json تغيّر")
+else:
+    for _l in ("أصلُه downloads", "ممّا وصل", "الترتيب", "رفعٌ فاسد", "منشورٌ", "قبل أيّ شبكة", "المتعقَّب"):
+        report(False, "[REL-01] " + _l, "لا bash في PATH")
+
+# ولا خادمَ ولا git في السكربت: الإصدارُ في GitHub، والمانيفستُ يودعه إنسانٌ في طلب دمج.
+_rel_code = "\n".join(ln.split(" #")[0] for ln in open(_REL, encoding="utf-8").read().splitlines()
+                      if not ln.lstrip().startswith("#"))
+_rel_bad = sorted(set(re.findall(r"\b(?:scp|ssh|rsync|MIHRAB_SITE_HOST|git\s+(?:-C\s+\S+\s+)?(?:add|commit|push|tag))\b",
+                                 _rel_code)))
+report(not _rel_bad, "[REL-01] لا خادمَ ولا git في السكربت", ", ".join(_rel_bad))
+
+TOTAL = 42
 if ran != TOTAL:
     print(f"  ❌ شُغِّلت {ran} حالةً لا {TOTAL} — حالةٌ سقطت من الجدول")
     bad += 1
