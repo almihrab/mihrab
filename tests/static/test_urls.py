@@ -339,7 +339,22 @@ if not _ds_own <= set(_dsm.BUNDLED_EXTENSIONS) or _ds_read < len(_ds_own):
 report(not _ds_bad, "مزامنةُ التطوير تكتب `package.json` مُصيَّرًا تحت `repo`، بلا رمزٍ باقٍ",
        "يُشحَن خامًا: " + " ؛ ".join(_ds_bad))
 
-TOTAL = 33
+# بوّابةُ التاريخ في `publish_release_notes.sh` يتخطّاها `--stage`: تُستخرَج وتُشغَّل على كلّ ملاحظات
+# كأنّها نُشرت. شهرٌ بحرفٍ آخر (‏«دیسمبر» بالياء الفارسيّة) أو سطرٌ بلا تاريخ يحمرّ هنا لا يومَ النشر.
+# والمستقبلُ وحده مقبول: ملاحظاتٌ تُجهَّز قبل يومها.
+_sh = open(os.path.join(ROOT, "build", "publish_release_notes.sh"), encoding="utf-8").read()
+_gate = _sh.split("<<'PYDATE' || exit 1\n", 1)[1].split("\nPYDATE\n", 1)[0]
+_gate_bad = []
+_notes = sorted(n for n in os.listdir(os.path.join(ROOT, "release-notes")) if re.fullmatch(r"v[\d_]+\.md", n))
+for _n in _notes:
+    _g = subprocess.run([sys.executable, "-c", _gate, os.path.join(ROOT, "release-notes", _n), _n, "yes"],
+                        capture_output=True, text=True, encoding="utf-8", timeout=60)
+    if _g.returncode != 0 and "في المستقبل" not in _g.stderr:
+        _gate_bad.append(_n + ": " + _g.stderr.strip()[:160])
+report(len(_notes) >= 2 and "AR = [" in _gate and not _gate_bad,
+       "بوّابةُ التاريخ تقبل سطرَ كلِّ ملاحظاتِ إصدار", " ؛ ".join(_gate_bad) or "لم تُستخرَج البوّابة")
+
+TOTAL = 34
 if ran != TOTAL:
     print(f"  ❌ شُغِّلت {ran} حالةً لا {TOTAL} — حالةٌ سقطت من الجدول")
     bad += 1
