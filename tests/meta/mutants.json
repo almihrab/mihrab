@@ -4397,6 +4397,16 @@
       "guard": "python tests/static/test_urls.py"
     },
     {
+      "id": "notes-date-month-typo",
+      "file": "release-notes/v1_143.md",
+      "old": "2 ديسمبر 2026",
+      "new": "2 دیسمبر 2026",
+      "expect": "شهرٌ غيرُ معروف",
+      "why": "الشهرُ بالياء الفارسيّة: ‏`--stage` يتخطّى البوّابة فلا يُكتشف إلّا يومَ النشر.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
       "id": "gh-repo-reassigned",
       "file": "build/build.sh",
       "old": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"",
