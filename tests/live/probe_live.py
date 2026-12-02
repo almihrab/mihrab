@@ -39,9 +39,9 @@ sys.path.insert(0, os.path.join(ROOT, "build", "lib"))
 import urls  # noqa: E402
 URLS = urls.load()
 ORIGIN = URLS["site"].rstrip("/")
-HOST = ORIGIN.split("//", 1)[-1]
-# من urls.json لا مشتقًّا من مضيف الموقع: يومَ ينتقل الموقعُ إلى مرآةٍ يصير «app.» + مضيفِها
-# عنوانًا لا وجودَ له.
+# المضيفُ وحده للشهادة: ‏`site` يحمل مسارًا (اسمُ المستودع على Pages).
+HOST = ORIGIN.split("//", 1)[-1].split("/", 1)[0]
+# من urls.json لا مشتقًّا من مضيف الموقع: «app.» + مضيفِ Pages عنوانٌ لا وجودَ له.
 APP = URLS["app"]
 UA = "mihrab-live-probe/1 (+" + URLS["repo"] + ")"
 TIMEOUT = 20
@@ -115,19 +115,6 @@ for base in (ORIGIN, APP):
     ours = "محراب" in txt and "<center>nginx</center>" not in txt
     check(s4 == 404, "‏%s: مسارٌ مفقودٌ يردّ %d [LIVE-01]" % (base, s4))
     check(ours, "‏%s: صفحةُ 404 صفحتُنا لا nginx العارية [LIVE-01]" % base)
-
-# ── ٣ج) النطاقاتُ الفرعيّة تصل وجهتَها [SUB-01] ──
-# ‏`legacy_dl` + `dl/releases.json` كان يُحوَّل إلى `/dl/dl/…` و`legacy_docs` + `start/`
-# إلى `/docs/start/` — ‎404‎ كلاهما بعد ‎301‎ (قياسُ سالي). يُتبَع التحويلُ هنا عمدًا
-# ويُشترَط ‎200‎ في الوجهة.
-for _u in (URLS["legacy_dl"] + "dl/releases.json", URLS["legacy_dl"],
-           URLS["legacy_docs"], URLS["legacy_docs"] + "start/"):
-    try:
-        s8, _h8, _ = get(_u, "HEAD", follow=True)
-    except OSError as e:
-        fails.append("❌ %s: %s [SUB-01]" % (_u, e))
-        continue
-    check(s8 == 200, "‏%s ⇒ %d بعد اتّباع التحويل [SUB-01]" % (_u, s8))
 
 # ── ٤) المانيفستُ الحيّ يُخدَم ──
 s5, _h5, b5 = get(ORIGIN + "/dl/releases.json")

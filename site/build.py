@@ -278,8 +278,8 @@ def main():
     write(os.path.join(OUT, "preview", "alif", "index.html"), build_alif_preview())
     write(os.path.join(OUT, "assets", "preview-alif.js"), ALIF_JS)
 
-    # مانيفستُ الإصدار بجوار الصفحة: نسخةٌ متماسكة للمرآة. وعلى الخادم الأصليّ
-    # يُستبدَل بالحيّ عند رفع بناءٍ جديد — ولذلك يستثني سكربتُ النشر `dl/`.
+    # مانيفستُ الإصدار بجوار الصفحة (‏`releases_manifest` في urls.json): يجلبه site.js، ويقرأ
+    # منه إشعارُ الإصدار في امتداد الترحيب. والثنائيّاتُ في إصدارات GitHub (‏`origin`).
     write(os.path.join(OUT, "dl", "releases.json"),
           json.dumps(RELEASES, ensure_ascii=False, indent=2) + "\n")
 

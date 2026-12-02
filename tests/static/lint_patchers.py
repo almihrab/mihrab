@@ -4221,7 +4221,7 @@ _URL_KINDS = {"owner", "record", "historical", "mirror", "fixture"}
 # `record` (وهما لا يُقاسان على محتوى) إلّا بتعديلٍ مرئيٍّ هنا. والعددُ بالمساواة: إنقاصٌ في الملفّ
 # وحده يترك فرقًا يتّسع لنطاقٍ جديدٍ يُرفَع إليه العددُ لاحقًا بلا أثرٍ هنا — فالنقصانُ والحذفُ من الاثنين.
 _URL_ALLOW_FROZEN = {
-    "README.md": ("mirror", 5),
+    "README.md": ("mirror", 4),
     "docs/سياسة-توقيع-الشيفرة.md": ("mirror", 2),
     "docs/architecture/لماذا-لا-خادم.md": ("historical", 2),
     "release-notes/v1_126.md": ("historical", 9),
@@ -4229,7 +4229,7 @@ _URL_ALLOW_FROZEN = {
     "site/data/releases.json": ("record", 2),
     "site/guide/decisions.md": ("historical", 2),
     "tests/meta/mutants.json": ("fixture", 23),
-    "urls.json": ("owner", 6),
+    "urls.json": ("owner", 5),
 }
 # ما يُقرأ دائمًا: لو لم يُمسَح أحدُها فالمسحُ أعمى.
 _URL_SENTINELS = ("urls.json", "product-overrides/product.json", "web/index.html",
@@ -4435,7 +4435,7 @@ def _url_tokens_rendered():
 
 @check("روابطُ المستودع المُصيَّرةُ تحت `repo` من urls.json [URL-02]")
 def _repo_links_resolve_to_repo():
-    """‏`@@mirror@@` مكانَ `@@repo@@` مفتاحٌ صحيح: يُصيَّر بلا خطأ فلا يراه [URL-02]، ولا نطاقَ
+    """‏`@@site@@` مكانَ `@@repo@@` مفتاحٌ صحيح: يُصيَّر بلا خطأ فلا يراه [URL-02]، ولا نطاقَ
     حرفيًّا فلا يعدّه [URL-01] — ويصل المستخدمَ رابطٌ إلى غير المستودع. فيُقاس المُصيَّرُ بقيمته."""
     urls_mod = _urls_mod()
     repo = urls_mod.load()["repo"]

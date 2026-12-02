@@ -116,7 +116,7 @@ report(u.render(src, urls) == "سطرٌ\r\n[دليل](https://site.example/docs/
 # الملفُّ الحقيقيّ: يُحمَّل، ومفاتيحُه التي سيقرؤها المشحونُ حاضرة.
 real = u.load()
 need = {"site", "app", "release_notes", "download_page", "downloads", "releases_manifest",
-        "tunnel_server", "repo", "mirror"}
+        "tunnel_server", "repo"}
 report(need <= set(real), "‏urls.json الحقيقيّ يُحمَّل وفيه مفاتيحُ المشحون كلُّها",
        "ناقص: " + ", ".join(sorted(need - set(real))))
 
