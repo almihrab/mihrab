@@ -6,7 +6,7 @@ import os
 import struct
 import urllib.parse
 
-from .data import APP, ASSETS, DATA, ORIGIN, RELEASES, SITE, url_host
+from .data import APP, ASSETS, DATA, ORIGIN, RELEASES, REPO, SITE, url_host
 from .templates import MARK_SVG, data_island, page_shell
 from .text import inline
 
@@ -255,7 +255,7 @@ def build_landing():
           # لا كعكة، ولا سكربتَ تتبّع. والسجلُّ يُفصَّل في قسم الخصوصيّة.
           '<p>مجّانيٌّ ومفتوحُ المصدر. بلا حساب، وبلا كعكةٍ ولا سكربتِ تتبّعٍ في هذه الصفحة.</p>'
           '<div class="cta-row"><a class="btn btn-primary" href="./download/">نزِّل محراب</a>'
-          '<a class="btn btn-ghost" href="%s">شفرةُ المصدر</a></div></section>' % SITE["repo"]
+          '<a class="btn btn-ghost" href="%s">شفرةُ المصدر</a></div></section>' % REPO
         + '</main>'
         + data_island("site-platforms", SITE["platforms"])
         + data_island("baked-releases", RELEASES)
@@ -439,7 +439,7 @@ def build_download():
           '<p>محراب في طورِ ما قبل الإصدار الأوّل. الشفرةُ كاملةٌ ومفتوحة، ويمكنك بناؤه '
           'بنفسك اليوم — البناءُ الكامل يستغرق نحوَ خمسين دقيقة على جهازٍ حديث.</p>'
           '<a class="btn btn-ghost" href="%s/blob/main/build/README.md">تعليماتُ البناء</a>'
-          '</div>' % SITE["repo"]
+          '</div>' % REPO
 
         # ⤵ «أوّلُ تشغيل» يسبق «تحقّق ممّا نزّلت».
         #    التسلسلُ الزمنيُّ يقول العكسَ (تتحقّق ثمّ تشغّل)، وجُرِّب —

@@ -431,7 +431,7 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "build/build.sh",
-      "old": "export GH_REPO_PATH=\"almihrab/mihrab\"",
+      "old": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"",
       "new": "export GH_REPO_PATH=\"VSCodium/vscodium\"",
       "expect": "يشير إلى المنبع",
       "why": "عنوانٌ يُضرَب في الحزمة المصغَّرة وقتَ الترقيع، فلا يراه فحصُ `product.json` ولا فحصُ النصّ المخبوز. وأثرُه أنّ لوحَ الترحيب يجلب `announcements-extra.json` من مستودع المنبع في كلّ فتحةٍ أولى — يُخبِره بزائرِنا ويعرض إعلاناتِه في لوحِنا. قِيس حيًّا على mihrab.dev عبر CDP بعد النشر، لا استُنتج."
@@ -939,7 +939,7 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "product-overrides/product.json",
-      "old": "\"releaseNotesUrl\": \"https://github.com/almihrab/mihrab/releases\"",
+      "old": "\"releaseNotesUrl\": \"@@repo@@/releases\"",
       "new": "\"releaseNotesUrl\": \"https://github.com/mihrab-org/mihrab/releases\"",
       "expect": "ليست** منظّمتَه",
       "why": "‏**منظّمةٌ ليست منظّمتَنا.** رابطٌ يصل المستخدمَ من «ملاحظات الإصدار» إلى مسارٍ على منظّمةٍ غيرِ مسجَّلة — اسمٌ يستطيع أيُّ أحدٍ تسجيلَه ثمّ رفعَ ما يشاء تحته [ORG-01]."
@@ -3979,8 +3979,8 @@
     {
       "id": "site-json-canonical-back",
       "file": "site/data/site.json",
-      "old": "  \"repo\": \"https://github.com/almihrab/mihrab\",",
-      "new": "  \"canonical\": \"https://mihrab.dev/\",\n  \"repo\": \"https://github.com/almihrab/mihrab\",",
+      "old": "  \"hero\": {",
+      "new": "  \"canonical\": \"https://mihrab.dev/\",\n  \"hero\": {",
       "expect": "site/data/site.json: 1 موضعًا",
       "why": "[URL-01] نسخةٌ ثانيةٌ من أصل الموقع تعود إلى site.json: تنحرف بصمتٍ يومَ ينتقل الموقع.",
       "guardFile": "tests/static/lint_patchers.py",
@@ -4253,6 +4253,216 @@
       "new": "[[ -z \"$STAGE\" ]] || { echo \"▶ تجهيزٌ فقط (‏--stage) — لم يُرفَع شيء\"; exit 0; }\n_N=SSH[@]\nfor v in \"$@\"; do \"${!_N}\" \"$HOST\" \"cat > '$DEST/v${v//./_}.md'\" < \"$HERE/release-notes/v${v//./_}.md\"; done",
       "expect": "نقلٌ خارج منطقة الرفع",
       "why": "[URL-02] توسيعٌ غيرُ مباشر (‏`${!_N}`) لـ`SSH[@]` بعد وقوف التجهيز يرفع الخامَ في النشر الحقيقيّ وحده.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "repo-literal-product",
+      "file": "product-overrides/product.json",
+      "old": "\"reportIssueUrl\": \"@@repo@@/issues/new\"",
+      "new": "\"reportIssueUrl\": \"https://github.com/almihrab/mihrab/issues/new\"",
+      "expect": "product-overrides/product.json: 1 موضعًا",
+      "why": "[URL-01] رابطُ «أبلغ عن مشكلة» يعود نصًّا: يومَ ينتقل المستودعُ يبقى على القديم.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "repo-literal-win-metadata",
+      "file": "build/patch_win_metadata.py",
+      "old": "\"AppSupportURL=\" + urls.get(\"repo\") + \"/issues\", 1)",
+      "new": "\"AppSupportURL=https://github.com/almihrab/mihrab/issues\", 1)",
+      "expect": "build/patch_win_metadata.py: 1 موضعًا",
+      "why": "[URL-01] رابطُ الدعم في المثبِّت نصًّا: يُطبَع في ثنائيٍّ موقَّعٍ ولا يتبع `repo`.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "repo-win-metadata-foreign",
+      "file": "build/patch_win_metadata.py",
+      "old": "\"AppUpdatesURL=\" + urls.get(\"repo\") + \"/releases\", 1)",
+      "new": "\"AppUpdatesURL=\" + urls.get(\"site\") + \"releases\", 1)",
+      "expect": "AppUpdatesURL ليس تحت `repo`",
+      "why": "[BR-05] رابطُ التحديثات يقرأ مفتاحًا آخرَ من urls.json: لا نطاقَ حرفيًّا فلا يراه [URL-01].",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "repo-literal-extension",
+      "file": "extensions/mihrab-welcome/package.json",
+      "old": "\"url\": \"@@repo@@.git\"",
+      "new": "\"url\": \"https://github.com/almihrab/mihrab.git\"",
+      "expect": "extensions/mihrab-welcome/package.json: 1 موضعًا",
+      "why": "[URL-01] ‏`repository.url` في امتدادٍ نصًّا: نسخةٌ ثانيةٌ من المستودع تنحرف صامتة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "repo-literal-probe-ua",
+      "file": "tests/live/probe_live.py",
+      "old": "UA = \"mihrab-live-probe/1 (+\" + URLS[\"repo\"] + \")\"",
+      "new": "UA = \"mihrab-live-probe/1 (+almihrab/mihrab)\"",
+      "expect": "tests/live/probe_live.py: 1 موضعًا",
+      "why": "[URL-01] مسارُ المستودع بلا مخطّطٍ ولا مضيف (‏`<منظّمة>/<اسم>`) يُعَدّ كالرابط الكامل.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "ext-package-json-unrendered",
+      "file": "build/build.sh",
+      "old": "  \"$PY_BIN\" \"$ROOT/build/lib/urls.py\" render \"$_dst/package.json\" \"$_dst/package.json\" \\",
+      "new": "  true \"$_dst/package.json\" \\",
+      "expect": "لا يُصيَّر في build/build.sh",
+      "why": "[URL-02] خطوةُ التصيير تزول من المرحلة: يُشحَن `repository.url` رمزًا في كلّ امتداد.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "ext-package-json-unrendered-dev",
+      "file": "build/dev_sync.py",
+      "old": "        pkg_json = os.path.join(dst, \"package.json\")\n",
+      "new": "        pkg_json = os.path.join(dst, \"package.json.none\")\n",
+      "expect": "لا يُصيَّر في build/dev_sync.py",
+      "why": "[URL-02] مزامنةُ التطوير تنسخ `package.json` خامًا: شجرةُ التطوير غيرُ البناء.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "gh-repo-path-not-from-urls",
+      "file": "build/build.sh",
+      "old": "_REPO=\"$(url_get repo)\" || exit 1\n[[ \"$_REPO\" == https://github.com/*/* ]]",
+      "new": "_REPO=\"https://github.com/VSCodium/vscodium\"\n[[ \"$_REPO\" == https://github.com/*/* ]]",
+      "expect": "لا يُقرأ من urls.json قبله",
+      "why": "[BR-05] ‏`_REPO` يُكتَب في build.sh لا يُقرأ: المنبعُ يعود ولا نطاقَ لنا فيه يعدّه [URL-01].",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "org-repo-urls-foreign",
+      "file": "urls.json",
+      "old": "\"repo\": \"https://github.com/almihrab/mihrab\"",
+      "new": "\"repo\": \"https://github.com/mihrab-org/mihrab\"",
+      "expect": "ليست** منظّمتَه",
+      "why": "[ORG-01] ‏`repo` على منظّمةٍ غيرِ مسجَّلة: المراجعُ الحرفيّةُ الباقية (السجلُّ والمرآة) تخالفه.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "gh-repo-strip-typo",
+      "file": "build/build.sh",
+      "old": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"",
+      "new": "export GH_REPO_PATH=\"${_REPO#https://github.com}\"",
+      "expect": "بصيغةِ اشتقاقٍ غيرِ معروفة",
+      "why": "[BR-05] ‏`#` بلا الشرطة يُخرج `/<منظّمة>/<اسم>`: يُضرَب في رُقَع المنبع ولا «vscodium» فيه.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "repo-key-swap-product",
+      "file": "product-overrides/product.json",
+      "old": "\"releaseNotesUrl\": \"@@repo@@/releases\"",
+      "new": "\"releaseNotesUrl\": \"@@mirror@@releases\"",
+      "expect": "ليس تحت `repo`",
+      "why": "[URL-02] مفتاحٌ صحيحٌ غيرُ `repo`: يُصيَّر بلا خطأ ولا نطاقَ حرفيًّا — والرابطُ إلى غير المستودع.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "repo-key-swap-web",
+      "file": "web/index.html",
+      "old": "<a href=\"@@repo@@\">",
+      "new": "<a href=\"@@mirror@@\">",
+      "expect": "ليس تحت `repo`",
+      "why": "[URL-02] رابطُ «المستودع» في صفحة المضيف يقرأ المرآة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "repo-key-swap-ext",
+      "file": "extensions/mihrab-icons/package.json",
+      "old": "\"url\": \"@@repo@@.git\"",
+      "new": "\"url\": \"@@site@@.git\"",
+      "expect": "ليس تحت `repo`",
+      "why": "[URL-02] ‏`repository.url` في امتدادٍ يقرأ الموقع.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "ext-package-json-unrendered-dev-read",
+      "file": "build/dev_sync.py",
+      "old": "pkg_json = os.path.join(dst, \"package.json\")\n        if os.path.isfile(pkg_json):\n            with open(pkg_json, encoding=\"utf-8\", newline=\"\") as f:\n                text = urls.render(f.read())",
+      "new": "pkg_json = os.path.join(dst, \"package.json\")\n        if os.path.isfile(pkg_json):\n            with open(pkg_json, encoding=\"utf-8\", newline=\"\") as f:\n                text = f.read()",
+      "expect": "يُشحَن خامًا",
+      "why": "[URL-02] مزامنةُ التطوير تقرأ `package.json` ولا تصيّره، وسطرُ `urls.render` باقٍ لحزمة اللغة.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "gh-repo-reassigned",
+      "file": "build/build.sh",
+      "old": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"",
+      "new": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"\nGH_REPO_PATH=\"almihrab/mihrab-x\"",
+      "expect": "يُعاد إسنادُه",
+      "why": "[BR-05] إسنادٌ ثانٍ بلا `export` يغيّر ما يُضرَب في الرُّقَع، والأوّلُ وحده كان يُقاس.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "gh-repo-second-export",
+      "file": "build/build.sh",
+      "old": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"",
+      "new": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"\nexport GH_REPO_PATH=\"almihrab/mihrab-x\"",
+      "expect": "يُعاد إسنادُه",
+      "why": "[BR-05] تصديرٌ ثانٍ بقيمةٍ لا يعدّها [URL-01] (‏`mihrab-x`).",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "gh-repo-commented-shadow",
+      "file": "build/build.sh",
+      "old": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"",
+      "new": "# export GH_REPO_PATH=\"example-org/example\"\nexport GH_REPO_PATH=\"VSCodium/vscodium\"",
+      "expect": "يشير إلى المنبع",
+      "why": "[BR-05] سطرٌ معلَّقٌ قبل الحقيقيّ يُطابَق مكانَه فيحجب المنبعَ عن القياس.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "dev-sync-bundled-shrunk",
+      "file": "build/dev_sync.py",
+      "old": "BUNDLED_EXTENSIONS = (\"mihrab-shell\", \"mihrab-themes\", \"mihrab-icons\", \"mihrab-welcome\",\n",
+      "new": "BUNDLED_EXTENSIONS = (\"mihrab-shell\", \"mihrab-themes\", \"mihrab-icons\",\n",
+      "expect": "المزامنةُ لم تُقَس",
+      "why": "[URL-02] امتدادٌ يسقط من قائمة المزامنة: الحلقةُ تمرّ على ما بقي وتخرج خضراء.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "gh-repo-readonly-reassign",
+      "file": "build/build.sh",
+      "old": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"",
+      "new": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"\nreadonly GH_REPO_PATH=\"almihrab/mihrab-x\"",
+      "expect": "يُعاد إسنادُه",
+      "why": "[BR-05] ‏`readonly` بعد التصدير يغيّر القيمةَ الموروثة: ما يُضرَب في الرُّقَع غيرُ المقيس.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "gh-repo-declare-g-reassign",
+      "file": "build/build.sh",
+      "old": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"",
+      "new": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"\ndeclare -g GH_REPO_PATH=\"almihrab/mihrab-x\"",
+      "expect": "يُعاد إسنادُه",
+      "why": "[BR-05] ‏`declare -g` بلا `x` يغيّرها والمتغيّرُ مُصدَّرٌ من قبل: ما يُضرَب في الرُّقَع غيرُ المقيس.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "gh-repo-printf-reassign",
+      "file": "build/build.sh",
+      "old": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"",
+      "new": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"\nprintf -v GH_REPO_PATH \"%s\" \"almihrab/mihrab-x\"",
+      "expect": "يُعاد إسنادُه",
+      "why": "[BR-05] ‏`printf -v` إسنادٌ بلا `=`: ما يُضرَب في الرُّقَع غيرُ المقيس.",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py"
     }

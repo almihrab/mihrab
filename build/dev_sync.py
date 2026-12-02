@@ -144,6 +144,13 @@ def sync_extensions(up):
         # حزمةٍ غُلِّفت من هذه الشجرة: «مولّد الأيقونات شُحن مع المنتج».
         shutil.copytree(src, dst, ignore=shutil.ignore_patterns(
             "node_modules", "__pycache__", "*.test.js", ".gitignore", "*.py"))
+        # ‏[URL-02] رابطُ المستودع في `package.json` رمزٌ: يُصيَّر كما في مرحلة build.sh.
+        pkg_json = os.path.join(dst, "package.json")
+        if os.path.isfile(pkg_json):
+            with open(pkg_json, encoding="utf-8", newline="") as f:
+                text = urls.render(f.read())
+            with open(pkg_json, "w", encoding="utf-8", newline="") as f:
+                f.write(text)
         # [ON-03] بياناتُ المساعدة تُولَّد من `site/data/` كما يفعل build.sh، لا تُنسَخ من نسخةٍ محفوظة.
         if ext == "mihrab-welcome":
             help_data.sync(dst)

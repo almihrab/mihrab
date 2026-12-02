@@ -22,6 +22,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("_lint_patchers", os.path.join(HERE, "lint_patchers.py"))
 lp = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(lp)
+# مستودعُنا من urls.json [URL-01]، يُقرأ قبل أن تُبدِّل `run` جذرَ lint إلى مجلّدٍ مؤقّت.
+REPO_PATH = lp._urls_mod().load()["repo"].split("//", 1)[1]
 
 
 def run(present, require):
@@ -94,7 +96,8 @@ LEAKS = [
     ("Mihrab.admx", b'key="Software\\Policies\\VSCodium\\Mihrab"', "VSCodium"),
     ("Mihrab.adml", b"see https://code.visualstudio.com/docs/setup/enterprise", "code.visualstudio.com"),
     ("en-us/Mihrab.adml", b"More information: https://aka.ms/vscode/enterprise/extensions/allowed", "aka.ms"),
-    ("Mihrab.admx", b'github.com/almihrab/mihrab key="Software\\Policies\\Mihrab\\Mihrab"', None),
+    # مستودعُنا (‏`REPO_PATH`) لا يُمسَك: إبرةُ المستودع تمسك المنبعَ وحده.
+    ("Mihrab.admx", (REPO_PATH + ' key="Software\\Policies\\Mihrab\\Mihrab"').encode("utf-8"), None),
 ]
 got = lp._policy_leaks([(r, b, True) for r, b, _n in LEAKS])
 want = [(r, n) for r, _b, n in LEAKS if n]

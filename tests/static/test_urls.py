@@ -10,6 +10,7 @@
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -304,7 +305,41 @@ report(not with_env and not need,
 report(not without_env and bool(readers),
        "المرقِّعاتُ المنسوخة بلا MIHRAB_URLS_LIB: تسقط برسالتها", " ؛ ".join(without_env) or "لا مرقِّع")
 
-TOTAL = 32
+# ‏[URL-02] مزامنةُ التطوير تصيّر `package.json` فعلًا: تُشغَّل على شجرةٍ مؤقّتة ويُقرأ ما كتبته.
+# إبرةُ lint تقيس النصّ؛ وسطرُ `urls.render` يرد في الملفّ مرّتين، فحذفُ أحدهما يبقيهما معًا.
+import importlib.util as _ilu
+import io as _io
+import contextlib as _ctx
+_ds = _ilu.spec_from_file_location("_dev_sync", os.path.join(ROOT, "build", "dev_sync.py"))
+_dsm = _ilu.module_from_spec(_ds)
+_ds.loader.exec_module(_dsm)
+_repo = u.load()["repo"]
+_ds_bad = []
+_ds_read = 0
+_ds_own = {"mihrab-icons", "mihrab-shell", "mihrab-themes", "mihrab-welcome"}
+with tempfile.TemporaryDirectory() as _up:
+    with _ctx.redirect_stdout(_io.StringIO()):
+        _dsm.sync_extensions(_up)
+    for _e in _dsm.BUNDLED_EXTENSIONS:
+        for _rel in ("package.json", os.path.join("translations", "main.i18n.json")):
+            _p = os.path.join(_up, "extensions", _e, _rel)
+            if not os.path.isfile(_p):
+                continue
+            _t = open(_p, encoding="utf-8").read()
+            if u.LOOSE.search(_t):
+                _ds_bad.append(_e + "/" + _rel + ": " + u.LOOSE.search(_t).group(0))
+        _pj = os.path.join(_up, "extensions", _e, "package.json")
+        _r = (json.load(open(_pj, encoding="utf-8")).get("repository") or {}).get("url")
+        _ds_read += _e in _ds_own
+        if _e.startswith("mihrab-") and _r != _repo + ".git":
+            _ds_bad.append(_e + ": repository.url " + repr(_r))
+# شاهدٌ موجب: قائمةٌ نقصت أو مجلّدٌ لم يُكتَب يخرج أخضرَ بلا قياس.
+if not _ds_own <= set(_dsm.BUNDLED_EXTENSIONS) or _ds_read < len(_ds_own):
+    _ds_bad.append("لم يُقرأ إلّا " + str(_ds_read) + " من امتدادات الدار الأربعة — المزامنةُ لم تُقَس")
+report(not _ds_bad, "مزامنةُ التطوير تكتب `package.json` مُصيَّرًا تحت `repo`، بلا رمزٍ باقٍ",
+       "يُشحَن خامًا: " + " ؛ ".join(_ds_bad))
+
+TOTAL = 33
 if ran != TOTAL:
     print(f"  ❌ شُغِّلت {ran} حالةً لا {TOTAL} — حالةٌ سقطت من الجدول")
     bad += 1

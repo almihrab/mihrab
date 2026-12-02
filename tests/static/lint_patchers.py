@@ -4001,12 +4001,35 @@ def _no_upstream_repo_in_generated_patches():
     ‏`product.json` — وبوّاباتُنا تفحص `product.json` والنصَّ المخبوز.
     """
     sh = _read(os.path.join(BUILD, "build.sh"))
-    m = re.search(r'export\s+GH_REPO_PATH="([^"]+)"', sh)
+    # يُقاس الإسنادُ الوحيد: الأوّلُ وحده كان يُقرأ، فإسنادٌ ثانٍ بعده (بـ`export` أو بلا) يغيّر ما
+    # يُضرَب في الرُّقَع ولا يُرى، وسطرٌ معلَّقٌ قبله يُطابَق مكانَه فيحجبه. فالتعليقُ يُفرَّغ أوّلًا.
+    _sh_code = "\n".join("" if ln.lstrip().startswith("#") else ln for ln in sh.splitlines())
+    # والبادئاتُ كلُّها كما في حارس هدف النفق: المتغيّرُ مُصدَّرٌ من قبل، فـ`readonly` و`declare -g` يغيّرانه أيضًا.
+    _gh_sets = re.findall(r'^[ \t]*(?:(?:export|local|readonly|declare|typeset)(?:[ \t]+-\w+)*[ \t]+)?'
+                          r'GH_REPO_PATH\+?=.*$',
+                          _sh_code, re.M)
+    assert len(_gh_sets) <= 1 and not re.search(r'\bunset[ \t]+(?:-v[ \t]+)?GH_REPO_PATH\b|\bprintf[ \t]+-v[ \t]*GH_REPO_PATH\b', _sh_code), (
+        "‏GH_REPO_PATH يُعاد إسنادُه أو يُلغى في build.sh: " + " · ".join(s.strip() for s in _gh_sets)
+        + " — الإسنادُ الوحيدُ يُقاس [BR-05]")
+    m = re.search(r'^[ \t]*export[ \t]+GH_REPO_PATH="([^"]+)"[ \t]*$', _sh_code, re.M)
     assert m, ("‏build.sh لا يضبط GH_REPO_PATH — يُورَث `VSCodium/vscodium` "
                "فيجلب لوحُ الترحيب إعلاناتِ المنبع ويُخبِره بزائرِنا")
     val = m.group(1)
+    # والمسارُ يُشتقّ من `repo` في urls.json [URL-01]: المشتقُّ يُقاس بقيمته المحلولة، والحرفيُّ بنصّه.
+    # وصيغةٌ أخرى فيها `$` (‏`${_REPO#https://github.com}` بلا الشرطة) تُخرج `/<منظّمة>/<اسم>`
+    # فتُضرَب في رُقَع المنبع والحارسُ يراها نصًّا بلا «vscodium» فيمرّ: فلا يُقبَل إلّا الصيغةُ المعروفة.
+    _repo_path = _urls_mod().load()["repo"].replace("https://github.com/", "", 1)
+    if val == "${_REPO#https://github.com/}":
+        assert re.search(r'^_REPO="\$\(url_get repo\)" \|\| exit 1$', _sh_code[:m.start()], re.M), (
+            "‏GH_REPO_PATH يُشتقّ من `$_REPO` و`_REPO` لا يُقرأ من urls.json قبله (‏`url_get repo`) [BR-05]")
+        val = _repo_path
+    assert "$" not in val, (
+        "‏GH_REPO_PATH بصيغةِ اشتقاقٍ غيرِ معروفة: " + val + " — المقبولةُ `${_REPO#https://github.com/}` [BR-05]")
     assert "vscodium" not in val.lower() and "microsoft" not in val.lower(), \
         "‏GH_REPO_PATH يشير إلى المنبع: " + val
+    assert re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", val) and val == _repo_path, (
+        "‏GH_REPO_PATH ليس `<منظّمة>/<اسم>` من `repo` في urls.json: " + repr(val) + " لا " + repr(_repo_path)
+        + " [BR-05]")
 
     # و`!!ORG_NAME!!` كذلك: افتراضُه `VSCodium`، فكان مفتاحُ سجلّ السياسات الذي يضبطه مديرُ
     # التقنية `Software\Policies\VSCodium\Mihrab`، وناشرُ `rcedit` في الثنائيّات المرافقة باسم
@@ -4030,6 +4053,12 @@ def _no_upstream_repo_in_generated_patches():
     _pub = [r[1] for _f, _m, reps in _wm.FILES for r in reps if str(r[1]).startswith("AppPublisherURL=")]
     assert _pub == [_want], (
         "‏AppPublisherURL ليس `site` من urls.json: " + repr(_pub) + " لا " + repr(_want) + " [BR-05]")
+    # ورابطا الدعم والتحديثات تحت `repo`: يُطبَعان في ثنائيٍّ موقَّعٍ لا يُستردّ.
+    _repo = _urls_mod().load()["repo"]
+    for _k, _tail in (("AppSupportURL=", "/issues"), ("AppUpdatesURL=", "/releases")):
+        _got = [r[1] for _f, _m, reps in _wm.FILES for r in reps if str(r[1]).startswith(_k)]
+        assert _got == [_k + _repo + _tail], (
+            "‏" + _k[:-1] + " ليس تحت `repo` من urls.json: " + repr(_got) + " [BR-05]")
     assert company and org.group(1) == company.group(1), (
         "‏ORG_NAME في build.sh (" + org.group(1) + ") غيرُ `COMPANY` في patch_win_metadata.py ("
         + (company.group(1) if company else "؟") + ") — الناشرُ اسمان [BR-05]")
@@ -4180,8 +4209,11 @@ def _policy_link_points_to_site_page():
 # يُبنى النمطُ من أجزاءٍ كي لا يعدّ الحارسُ نصَّه هو. ويلتقط الصيغةَ المهرَّبة في تعبيرٍ نمطيّ
 # (شرطةٌ مائلةٌ قبل النقطة) كما يلتقط النطاقَ المكتوب، وبلا حساسيّةٍ لحالة الحروف.
 # والحدودُ لاتينيّةٌ لا `\w`: ‏`\w` يطابق الحرفَ العربيّ، فـ«وapp.…» الملتصقةُ بواو العطف تفلت.
+# ومسارُ المستودع (‏`<منظّمة>/<اسم>`) عنوانٌ للمشروع كالنطاق: روابطُ «أبلغ عن مشكلة» و«الرخصة»
+# وبياناتُ المثبِّت تتبعه، فيُعَدّ ويُقرأ من `repo` في urls.json.
 _URL_DOMAIN = re.compile(r"(?<![A-Za-z0-9_.-])(?:[a-z0-9-]+\\?\.)*mihrab" + r"\\?\.dev(?![A-Za-z0-9_-])"
-                         + r"|(?<![A-Za-z0-9_.-])almihrab" + r"\\?\.github\\?\.io(?![A-Za-z0-9_-])",
+                         + r"|(?<![A-Za-z0-9_.-])almihrab" + r"\\?\.github\\?\.io(?![A-Za-z0-9_-])"
+                         + r"|(?<![A-Za-z0-9_.-])almihrab" + r"/mihrab(?![A-Za-z0-9_-])",
                          re.I)
 _URL_KINDS = {"owner", "record", "historical", "mirror", "fixture"}
 # والقائمةُ نفسُها مجمَّدةٌ هنا لا في `url_allowlist.json` الذي يُحرَّر بيدٍ مع كلّ نقل: مدخلٌ جديدٌ،
@@ -4190,13 +4222,14 @@ _URL_KINDS = {"owner", "record", "historical", "mirror", "fixture"}
 # وحده يترك فرقًا يتّسع لنطاقٍ جديدٍ يُرفَع إليه العددُ لاحقًا بلا أثرٍ هنا — فالنقصانُ والحذفُ من الاثنين.
 _URL_ALLOW_FROZEN = {
     "README.md": ("mirror", 5),
+    "docs/سياسة-توقيع-الشيفرة.md": ("mirror", 2),
     "docs/architecture/لماذا-لا-خادم.md": ("historical", 2),
     "release-notes/v1_126.md": ("historical", 9),
     "site/data/releases-alif.json": ("record", 1),
-    "site/data/releases.json": ("record", 1),
+    "site/data/releases.json": ("record", 2),
     "site/guide/decisions.md": ("historical", 2),
-    "tests/meta/mutants.json": ("fixture", 17),
-    "urls.json": ("owner", 6),
+    "tests/meta/mutants.json": ("fixture", 22),
+    "urls.json": ("owner", 7),
 }
 # ما يُقرأ دائمًا: لو لم يُمسَح أحدُها فالمسحُ أعمى.
 _URL_SENTINELS = ("urls.json", "product-overrides/product.json", "web/index.html",
@@ -4234,9 +4267,11 @@ def _project_urls_single_source():
     # شاهدُ النمط نفسِه: ما يجب أن يُلتقَط وما يجب أن يُترَك.
     for s in ("https://" + "mihrab" + ".dev/x", "APP." + "MIHRAB" + ".DEV", "mihrab" + "\\.dev",
               "almihrab" + ".github.io/mihrab", "و" + "app." + "mihrab" + ".dev",
-              "app\\." + "mihrab" + "\\.dev"):
+              "app\\." + "mihrab" + "\\.dev", "https://github.com/" + "almihrab" + "/mihrab.git",
+              "(+" + "almihrab" + "/mihrab)"):
         assert _URL_DOMAIN.search(s), "النمطُ لا يلتقط " + repr(s) + " — الحارسُ أعمى [URL-01]"
-    for s in ("mihrab" + ".devx", "not" + "mihrab" + ".dev", "mihrab-dev"):
+    for s in ("mihrab" + ".devx", "not" + "mihrab" + ".dev", "mihrab-dev", "almihrab" + "/mihrabx",
+              "not" + "almihrab" + "/mihrab"):
         assert not _URL_DOMAIN.search(s), "النمطُ يلتقط " + repr(s) + " وليس نطاقًا لنا [URL-01]"
 
     allow = json.loads(_read(os.path.join(HERE, "url_allowlist.json")))["files"]
@@ -4269,6 +4304,7 @@ def _project_urls_single_source():
     # النطاقان القديمان ليسا وجهةً حاليّة: لا يُكتبان في مرآة.
     hosts = {re.match(r"https://([^/]+)", v).group(1).lower() for k, v in urls.items()
              if not k.startswith("legacy_")}
+    hosts.add("/".join(urls["repo"].split("/")[3:5]).lower())     # ‏`<منظّمة>/<اسم>` من `repo`
     found, bad = {}, []
     for p in files:
         try:
@@ -4336,6 +4372,11 @@ _URL_RENDERED = {
         ("build/build.sh", 'urls.py" render "$_I18N_MAIN" "$_I18N_MAIN"'),
         ("build/dev_sync.py", "text = urls.render(f.read())"),
     ),
+    # رابطُ المستودع (‏`repository.url`) في كلّ امتدادٍ للدار: يُصيَّر في المرحلة وفي مزامنة التطوير.
+    **{"extensions/%s/package.json" % _e: (
+        ("build/build.sh", 'urls.py" render "$_dst/package.json" "$_dst/package.json"'),
+        ("build/dev_sync.py", 'pkg_json = os.path.join(dst, "package.json")\n        if os.path.isfile(pkg_json):\n            with open(pkg_json, encoding="utf-8", newline="") as f:\n                text = urls.render(f.read())'),
+    ) for _e in ("mihrab-icons", "mihrab-shell", "mihrab-themes", "mihrab-welcome")},
     "web/index.html": (
         ("build/patch_web_host.py", "return urls.render(f.read()).encode(\"utf-8\")"),
         # و`apply` يكتب المُصيَّر: ‏`verify` وحده يستعمل `_page_bytes` فتبقى الإبرةُ الأولى لو نُسخ خامًا.
@@ -4387,6 +4428,27 @@ def _url_tokens_rendered():
             assert needle in _read(os.path.join(ROOT, *src.split("/"))), (
                 rel + " لا يُصيَّر في " + src + " (لا `" + needle + "`) — يُشحَن خامًا [URL-02]")
     _notes_stage_lines()
+
+
+@check("روابطُ المستودع المُصيَّرةُ تحت `repo` من urls.json [URL-02]")
+def _repo_links_resolve_to_repo():
+    """‏`@@mirror@@` مكانَ `@@repo@@` مفتاحٌ صحيح: يُصيَّر بلا خطأ فلا يراه [URL-02]، ولا نطاقَ
+    حرفيًّا فلا يعدّه [URL-01] — ويصل المستخدمَ رابطٌ إلى غير المستودع. فيُقاس المُصيَّرُ بقيمته."""
+    urls_mod = _urls_mod()
+    repo = urls_mod.load()["repo"]
+    prod = _product()
+    for k, tail in (("reportIssueUrl", "/issues/new"), ("requestFeatureUrl", "/issues/new"),
+                    ("licenseUrl", "/blob/main/LICENSE"), ("releaseNotesUrl", "/releases")):
+        assert prod.get(k) == repo + tail, (
+            "‏`" + k + "` المُصيَّرُ ليس تحت `repo`: " + repr(prod.get(k)) + " لا " + repr(repo + tail) + " [URL-02]")
+    web = urls_mod.render(_read(os.path.join(ROOT, "web", "index.html")))
+    assert 'href="' + repo + '"' in web, (
+        "رابطُ «المستودع» في web/index.html المُصيَّر ليس تحت `repo`: لا `href=\"" + repo + "\"` [URL-02]")
+    for e in ("mihrab-icons", "mihrab-shell", "mihrab-themes", "mihrab-welcome"):
+        got = json.loads(urls_mod.render(_read(os.path.join(ROOT, "extensions", e, "package.json"))))
+        url = (got.get("repository") or {}).get("url")
+        assert url == repo + ".git", (
+            "‏`repository.url` في " + e + "/package.json المُصيَّر ليس تحت `repo`: " + repr(url) + " [URL-02]")
 
 
 # ‏[URL-02] وضعُ التجهيز في `publish_release_notes.sh` يقيس ما يُرفَع لأنّه يمرّ بحلقة الرفع نفسِها.
@@ -5507,7 +5569,11 @@ def _repo_references_are_current():
     نسخًا قديمةً بحكم كونها لقطاتٍ لما مضى.
     """
     import subprocess
-    NEW = "almihrab" + "/mihrab"
+    _repo = _urls_mod().load()["repo"]
+    _canon = re.fullmatch(r"https://github\.com/([A-Za-z0-9_.-]+)/mihrab", _repo)
+    assert _canon, "‏`repo` في urls.json ليس `https://github.com/<منظّمة>/mihrab`: " + _repo
+    ORG = _canon.group(1)
+    NEW = ORG + "/mihrab"
     try:
         out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT,
                              capture_output=True, timeout=60)
@@ -5529,15 +5595,11 @@ def _repo_references_are_current():
     # الجديد، فكان يمرّ أخضر. قِيس فعلًا: مرجعٌ كاملٌ إلى `mihrab-org` (منظّمةٌ
     # **غيرُ مسجَّلةٍ** على GitHub، أي اسمٌ يستطيع أيُّ أحدٍ تسجيلَه) عاش في
     # تعليقٍ والحارسُ أخضر. فيُقاس **كلُّ** مرجعٍ على شكل «github.com/‹منظّمة›/mihrab»
-    # و«‹منظّمة›.github.io/mihrab»، والمنظّمةُ المعتمَدةُ **تُقرأ من `product.json`
-    # لا تُكتَب هنا**: هي ما يصل المستخدمَ في «أبلغ عن مشكلة»، وشاهدٌ يملكه ملفٌّ
-    # آخر لا يتقلّص مع المُقاس.
-    _prod = _read(os.path.join(ROOT, "product-overrides", "product.json"))
-    _canon = re.search(r'"reportIssueUrl":\s*"https://github\.com/([A-Za-z0-9_.-]+)/mihrab/', _prod)
-    assert _canon, "تعذّرت قراءةُ منظّمة المستودع من `reportIssueUrl` في `product.json`"
-    ORG = _canon.group(1)
-    assert NEW == ORG + "/mihrab", (
-        f"‏`product.json` على منظّمة «{ORG}» والحارسُ يعدّ «{NEW}» — أحدُهما بائت")
+    # و«‹منظّمة›.github.io/mihrab»، والمنظّمةُ المعتمَدةُ **تُقرأ من `repo` في urls.json
+    # لا تُكتَب هنا** [URL-01]. وما يصل المستخدمَ في «أبلغ عن مشكلة» يُقاس مُصيَّرًا تحتها.
+    _issue = _product().get("reportIssueUrl", "")
+    assert _issue.startswith(_repo + "/"), (
+        f"‏`reportIssueUrl` المُصيَّرُ ليس تحت `repo` من urls.json: {_issue}")
     _org_pats = (
         re.compile(r"github\.com/([A-Za-z0-9_.-]+)/mihrab(?![A-Za-z0-9_-])"),
         re.compile(r"(?<![A-Za-z0-9_.-])([A-Za-z0-9-]+)\.github\.io/mihrab(?![A-Za-z0-9_-])"),
@@ -5567,9 +5629,9 @@ def _repo_references_are_current():
         + "\n       ".join(foreign[:20])
         + "\n       اسمٌ غيرُ مسجَّلٍ يستطيع أيُّ أحدٍ تسجيلَه ثمّ رفعَ أرشيفٍ بالاسم "
         "المتوقَّع. بدِّله إلى " + NEW + " أو اكتبه مقطوعًا إن كان مثالًا.")
-    # تفعيلٌ موجب: لو زالت المراجعُ كلُّها لمرّ الفحصُ أخضرَ بلا معنى. والمرجعُ
-    # الأدنى مرسًى حقيقيّ — `product.json` وحدَه يحمل أربعة.
-    assert seen_new >= 4, (
+    # تفعيلٌ موجب: لو زالت المراجعُ كلُّها لمرّ الفحصُ أخضرَ بلا معنى. والمراجعُ الحرفيّةُ
+    # قلّت إلى ما يعدّه [URL-01] (المصدرُ نفسُه، وسجلٌّ، ومرآة): ثلاثةٌ حدٌّ أدنى.
+    assert seen_new >= 3, (
         f"لم يُرَ إلّا {seen_new} مرجعًا لـ{NEW} — إمّا أنّ الاسمَ تغيّر (فيُحدَّث "
         f"الحارس) أو أنّ المراجعَ زالت. لا يُترَك أخضرَ فارغًا.")
 

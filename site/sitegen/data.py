@@ -45,6 +45,7 @@ finally:
 URLS = _URLS_MOD.load()
 ORIGIN = URLS["site"].rstrip("/")   # أصلُ الموقع بلا شرطةٍ أخيرة: يُلحَق به `/<مسار>`
 APP = URLS["app"]
+REPO = URLS["repo"]                  # المستودعُ بلا شرطةٍ أخيرة: يُلحَق به `/issues/new`…
 
 
 def url_host(key):

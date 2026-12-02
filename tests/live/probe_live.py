@@ -43,7 +43,7 @@ HOST = ORIGIN.split("//", 1)[-1]
 # من urls.json لا مشتقًّا من مضيف الموقع: يومَ ينتقل الموقعُ إلى مرآةٍ يصير «app.» + مضيفِها
 # عنوانًا لا وجودَ له.
 APP = URLS["app"]
-UA = "mihrab-live-probe/1 (+https://github.com/almihrab/mihrab)"
+UA = "mihrab-live-probe/1 (+" + URLS["repo"] + ")"
 TIMEOUT = 20
 fails, notes = [], []
 

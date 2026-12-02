@@ -46,6 +46,7 @@ resolve_py_bin || exit 1
 . "$HERE/build/lib/urls.sh"
 _ORIGIN_DEF="$(url_get site)" || exit 1
 ORIGIN="${MIHRAB_SITE_ORIGIN:-$_ORIGIN_DEF}"
+_REPO="$(url_get repo)" || exit 1
 SSH=(ssh -p "$PORT" -o BatchMode=yes)
 
 (( $# >= 2 )) || { echo "الاستعمال: $0 <الإصدار> <معرّف:مسار> [معرّف:مسار …]" >&2; exit 2; }
@@ -82,7 +83,7 @@ done
 
 TODAY=$(date +%F)
 JOINED=$(IFS=,; echo "${ENTRIES[*]}")
-MANIFEST="{\"version\":\"$VERSION\",\"date\":\"$TODAY\",\"origin\":\"$ORIGIN\",\"base\":\"$BASE\",\"notes_url\":\"https://github.com/almihrab/mihrab/releases\",\"assets\":[$JOINED]}"
+MANIFEST="{\"version\":\"$VERSION\",\"date\":\"$TODAY\",\"origin\":\"$ORIGIN\",\"base\":\"$BASE\",\"notes_url\":\"$_REPO/releases\",\"assets\":[$JOINED]}"
 
 echo "▶ كتابةُ المانيفست…"
 printf '%s' "$MANIFEST" | "${SSH[@]}" "$HOST" "cat > '$DL/.releases.json.new' && mv '$DL/.releases.json.new' '$DL/releases.json'"
