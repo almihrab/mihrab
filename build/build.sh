@@ -317,7 +317,11 @@ export VSCODE_SKIP_NODE_VERSION_CHECK=yes
 # تفحص `product.json` والنصَّ المخبوز.
 #
 # والارتدادُ آمنٌ بحكم الرقعة: فشلُ الجلب (‏404 على مستودعنا) ⇒ `BUILTIN_ANNOUNCEMENTS`.
-export GH_REPO_PATH="almihrab/mihrab"
+# والمسارُ يُشتقّ من `repo` في urls.json لا يُكتَب ثانيةً [URL-01].
+_REPO="$(url_get repo)" || exit 1
+[[ "$_REPO" == https://github.com/*/* ]] \
+  || { echo "❌ ‏repo في urls.json ليس مستودعًا على GitHub: $_REPO — منه يُشتقّ GH_REPO_PATH [BR-05]" >&2; exit 1; }
+export GH_REPO_PATH="${_REPO#https://github.com/}"
 
 # ── واسمُ المؤسّسة في ملفّات السياسة وبياناتِ الثنائيّ [BR-05] ──
 # ‏`!!ORG_NAME!!` افتراضُه `VSCodium`، ورقعتان تستعملانه:
@@ -388,6 +392,9 @@ for ext in "$ROOT"/extensions/*/; do
   _dst="$STAGE_EXT/$(basename "$ext")"
   cp -r "$ext" "$_dst"
   strip_ext_artifacts "$_dst"
+  # ‏[URL-02] رابطُ المستودع في `package.json` رمزٌ (‏`repo`): يُصيَّر هنا قبل الخبز.
+  "$PY_BIN" "$ROOT/build/lib/urls.py" render "$_dst/package.json" "$_dst/package.json" \
+    || { echo "❌ تعذّر تصييرُ عناوين $(basename "$ext")/package.json [URL-02]" >&2; exit 1; }
   log "إضافة مدمجة مُجهَّزة: $(basename "$ext")"
 done
 # [ON-03] بياناتُ المساعدة في امتداد الترحيب تُولَّد من `site/data/` هنا، لا تُحفَظ نسخةً ثانية:

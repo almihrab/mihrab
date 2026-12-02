@@ -4,7 +4,7 @@ import html
 import json
 import os
 
-from .data import DATA, SITE
+from .data import DATA, REPO, SITE
 from .templates import data_island
 
 # ═════════════════════ صفحةُ معاينة «محراب × ألف» ═════════════════════
@@ -164,7 +164,7 @@ a{color:var(--accent)}
   <p>ومفسّرُ ألف من <a href="{rt_src}">{rt_src_short}</a>، الإصدار {rt_ver}،
   مشحونٌ في <code>bin/</code> داخل الامتداد وبصمةُ حزمةِ كلِّ منصّةٍ مثبَّتةٌ كذلك.</p>
   <p>محراب — منصّةُ تطويرٍ عربيّةٌ مفتوحةُ المصدر (MIT) ·
-  <a href="https://github.com/almihrab/mihrab">المستودع</a></p>
+  <a href="{repo}">المستودع</a></p>
 </footer>
 </div>""".format(
         src=html.escape(ext.get("source", "")),
@@ -173,7 +173,8 @@ a{color:var(--accent)}
         sha=html.escape(ext.get("sha256", "")),
         rt_src=html.escape(rt.get("source", "")),
         rt_src_short=html.escape(rt.get("source", "").replace("https://github.com/", "")),
-        rt_ver=html.escape(rt.get("version", "")))
+        rt_ver=html.escape(rt.get("version", "")),
+        repo=html.escape(REPO))
 
     return (
         "<!doctype html>"

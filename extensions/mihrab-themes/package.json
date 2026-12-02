@@ -45,6 +45,6 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/almihrab/mihrab.git"
+    "url": "@@repo@@.git"
   }
 }

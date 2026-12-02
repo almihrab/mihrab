@@ -179,10 +179,10 @@ FILES = [
              "AppPublisherURL=" + urls.get("site"), 1),
             (("AppSupportURL=https://vscodium.com/",
               "AppSupportURL=https://code.visualstudio.com/"),
-             "AppSupportURL=https://github.com/almihrab/mihrab/issues", 1),
+             "AppSupportURL=" + urls.get("repo") + "/issues", 1),
             (("AppUpdatesURL=https://vscodium.com/",
               "AppUpdatesURL=https://code.visualstudio.com/"),
-             "AppUpdatesURL=https://github.com/almihrab/mihrab/releases", 1),
+             "AppUpdatesURL=" + urls.get("repo") + "/releases", 1),
         ],
     ),
     # (٤) مواردُ Rust لـ`mihrab-tunnel.exe`. **الوحيدُ الذي يقول «مايكروسوفت» في المشحون**:

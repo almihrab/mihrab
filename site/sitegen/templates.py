@@ -3,7 +3,7 @@
 import html
 import json
 
-from .data import APP, NAV, ORIGIN, SITE, UPSTREAM_DOCS
+from .data import APP, NAV, ORIGIN, REPO, SITE, UPSTREAM_DOCS
 
 # ═════════════════════ القوالب ═════════════════════
 MARK_SVG = (
@@ -107,9 +107,9 @@ FOOTER_LINKS = [
         ("{base}/extensions/", "الامتدادات"),
     ]),
     ("المشروع", [
-        ("%s" % SITE["repo"], "المستودع على GitHub"),
-        ("%s/issues/new" % SITE["repo"], "أبلِغ عن عطب"),
-        ("%s/blob/main/LICENSE" % SITE["repo"], "الرخصة"),
+        (REPO, "المستودع على GitHub"),
+        (REPO + "/issues/new", "أبلِغ عن عطب"),
+        (REPO + "/blob/main/LICENSE", "الرخصة"),
     ]),
 ]
 
