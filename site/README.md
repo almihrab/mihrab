@@ -67,8 +67,8 @@ python -m http.server -d site/public      # معاينةٌ على http://localho
 
 ```
 /                 الصفحةُ الأولى
-/download/        التنزيل (يقرأ dl/releases.json الحيّ)
-/dl/              الثنائيّات و releases.json ← يرفعها publish_release.sh
+/download/        التنزيل (يقرأ dl/releases.json)
+/dl/              releases.json وحده ← يبنيه build.py من data/releases.json؛ والثنائيّاتُ في إصدارات GitHub
 /docs/            مركزُ التوثيق
 /start/ …         صفحاتُ التوثيق، بمساراتٍ ثابتةٍ عمدًا
 /keyboard/        (مخبوزةٌ في product.json وفي نسخٍ شُحنت سلفًا)

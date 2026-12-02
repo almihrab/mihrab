@@ -501,8 +501,12 @@ def s13_local_assets_exist(c):
         _rel_manifest = json.load(f)
     DL_BASE = (_rel_manifest.get("base") or "dl/").strip("/") + "/"
     DL_FILES = {a["file"] for a in _rel_manifest.get("assets", []) if a.get("file")}
+    # والثنائيّاتُ في مخزنٍ آخر (‏`origin`): روابطُها مطلقةٌ تحت `origin` + `base`، ويقيسها s39.
+    DL_ROOT = ((_rel_manifest["origin"].rstrip("/") + "/" + DL_BASE) if _rel_manifest.get("origin") else "")
+    DL_ORIGIN = _rel_manifest.get("origin", "")
+    DL_VERSION = _rel_manifest.get("version") or ""
     _l = locals()
-    for _n in ('DL_BASE', 'DL_FILES'):
+    for _n in ('DL_BASE', 'DL_FILES', 'DL_ROOT', 'DL_ORIGIN', 'DL_VERSION'):
         if _n in _l:
             setattr(c, _n, _l[_n])
 
