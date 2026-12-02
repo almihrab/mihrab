@@ -2245,9 +2245,9 @@
       "id": "w404-dl-link-not-in-manifest",
       "file": "site/sitegen/pages.py",
       "sec": "s39_w404_every_origin",
-      "old": "               html.escape(a[\"file\"])))",
-      "new": "               html.escape(a[\"id\"])))",
-      "expect": "رابطُ تنزيلٍ لا يذكره المانيفست",
+      "old": "href = root + (RELEASES.get(\"base\") or \"dl/\").lstrip(\"/\") + a[\"file\"]",
+      "new": "href = root + (RELEASES.get(\"base\") or \"dl/\").lstrip(\"/\") + a[\"id\"]",
+      "expect": "لا تطابق ملفّاتِ المانيفست",
       "why": "جدولُ التنزيل يبني الرابطَ من معرّف المنصّة لا من اسم الملفّ: كلُّ زرّ «نزِّل» يقود إلى ‎404‎.",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py"
@@ -3409,7 +3409,7 @@
     {
       "id": "url-allowlist-stale",
       "file": "site/data/releases.json",
-      "old": "\"origin\": \"https://mihrab.dev/\",",
+      "old": "\"origin\": \"https://github.com/almihrab/mihrab/releases/download/\",",
       "new": "\"origin\": \"https://example.org/\",",
       "expect": "أنقِص العددَ",
       "why": "[URL-01] موضعٌ نُقل من الملفّ ولم يُنقَص عددُه في القائمة: سماحٌ بائتٌ يُدخل نطاقًا جديدًا بلا إذن.",
@@ -4475,6 +4475,96 @@
       "why": "[BR-05] ‏`printf -v` إسنادٌ بلا `=`: ما يُضرَب في الرُّقَع غيرُ المقيس.",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "dl-origin-not-downloads",
+      "file": "site/data/releases.json",
+      "old": "\"origin\": \"https://github.com/almihrab/mihrab/releases/download/\",",
+      "new": "\"origin\": \"https://example.org/dl/\",",
+      "expect": "ليس `downloads`",
+      "why": "[W404] ‏`origin` في المانيفست يفترق عن `downloads` في urls.json: نسخةٌ ثانيةٌ تنحرف، والصفحةُ تُنزّل من غير المخزن.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "dl-page-links-relative",
+      "file": "site/sitegen/pages.py",
+      "old": "root = (RELEASES[\"origin\"].rstrip(\"/\") + \"/\") if RELEASES.get(\"origin\") else \"../\"",
+      "new": "root = \"../\"",
+      "expect": "لا تطابق ملفّاتِ المانيفست",
+      "why": "[W404] الروابطُ المخبوزةُ نسبيّةٌ والثنائيّاتُ في إصدارات GitHub: الصفحةُ بلا سكربتٍ تُنزّل من الموقع ما ليس فيه.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "dl-page-asset-dropped",
+      "file": "site/sitegen/pages.py",
+      "old": "    for a in ordered:\n        p = by_id.get(a[\"id\"], {\"label\": a[\"id\"], \"kind\": \"\", \"ext\": \"\"})",
+      "new": "    for a in ordered[1:]:\n        p = by_id.get(a[\"id\"], {\"label\": a[\"id\"], \"kind\": \"\", \"ext\": \"\"})",
+      "expect": "لا تطابق ملفّاتِ المانيفست",
+      "why": "[W404] ملفٌّ في المانيفست بلا رابطٍ في صفحة التنزيل.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "dl-js-drops-base",
+      "file": "site/assets/site.js",
+      "old": "return root + (manifest.base || 'dl/').replace(/^\\/+/, '') + a.file;",
+      "new": "return root + a.file;",
+      "expect": "site.js يفترق عن الرابط المخبوز",
+      "why": "[W404] ‏site.js يُسقط وسمَ الإصدار: كلُّ زرٍّ يكتبه السكربتُ ‎404‎ والصفحةُ المخبوزةُ سليمة.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "dl-js-ignores-origin",
+      "file": "site/assets/site.js",
+      "old": "var root = manifest.origin",
+      "new": "var root = false",
+      "expect": "site.js يفترق عن الرابط المخبوز",
+      "why": "[W404] ‏site.js يتجاهل `origin`: الرابطُ نسبيٌّ على الموقع حيث لا ثنائيّات.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "dl-base-not-tag",
+      "file": "site/data/releases.json",
+      "old": "\"base\": \"v1.121.05803/\",",
+      "new": "\"base\": \"v1.121.5803/\",",
+      "expect": "‏`base` ليس وسمَ الإصدار",
+      "why": "[W404] وسمٌ خاطئٌ تتّفق عليه الصفحةُ والحارسُ: كلُّ زرِّ تنزيلٍ ‎404‎.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "dl-version-drift",
+      "file": "site/data/releases.json",
+      "old": "\"version\": \"1.121.05803\",",
+      "new": "\"version\": \"1.121.05804\",",
+      "expect": "‏`base` ليس وسمَ الإصدار",
+      "why": "[W404] الصفحةُ تعلن إصدارًا وتنزّل غيرَه.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "dl-origin-dropped",
+      "file": "site/data/releases.json",
+      "old": "  \"origin\": \"https://github.com/",
+      "new": "  \"origin_\": \"https://github.com/",
+      "expect": "ليس `downloads`",
+      "why": "[W404] مانيفستٌ بلا `origin`: الصفحةُ وsite.js يعودان إلى روابطَ نسبيّةٍ تحت `../v<…>/` لا يخدمها الموقع، والقياسُ كان يتخطّى نفسَه فيمرّ أخضر (lint وحده يمسكه بالمصادفة: عددُ النطاقات).",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "dl-version-dropped",
+      "file": "site/data/releases.json",
+      "old": "  \"version\": \"",
+      "new": "  \"version_\": \"",
+      "expect": "ليس وسمَ الإصدار",
+      "why": "[W404] مانيفستٌ بلا `version`: شرطُ أنّ `base` وسمُ الإصدار كان يتخطّى نفسَه.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
     }
   ]
 }

@@ -136,10 +136,12 @@ if s5 == 200:
     try:
         man = json.loads(b5.decode("utf-8"))
         base = (man.get("base") or "dl/").strip("/")
+        # الثنائيّاتُ تحت `origin` المانيفست (إصدارات GitHub تحوّل إلى مخزنها، فيُتبَع التحويل).
+        root = (man.get("origin") or ORIGIN).rstrip("/")
         for a in man.get("assets", []):
             if not a.get("file"):
                 continue
-            s6, _h6, _ = get("%s/%s/%s" % (ORIGIN, base, a["file"]), "HEAD")
+            s6, _h6, _ = get("%s/%s/%s" % (root, base, a["file"]), "HEAD", follow=True)
             check(s6 in (200, 206), "‏%s ⇒ %d [LIVE-01]" % (a["file"], s6))
     except ValueError as e:
         fails.append("❌ المانيفستُ الحيّ ليس JSON: %s [LIVE-01]" % e)

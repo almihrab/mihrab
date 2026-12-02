@@ -365,16 +365,17 @@ def _baked_dl_rows():
         kind = p["kind"] + (" · " + p["ext"] if p.get("ext") else "")
         sha = ('<br><span class="sha">SHA-256: %s</span>' % html.escape(a["sha256"])
                if a.get("sha256") else "")
-        # الرابطُ نسبيٌّ عمدًا (‏`../dl/…`): مسارٌ مطلقٌ يربط المخرَجَ بمضيفٍ بعينه
-        # ويكسر المرآة — والقاعدةُ نفسُها التي تحكم كلَّ روابط الموقع.
+        # الرابطُ نسبيٌّ (‏`../dl/…`) حين تُخدَم الثنائيّاتُ مع الموقع، ومطلقٌ بـ`origin` حين تعيش
+        # في مخزنٍ آخر (إصدارات GitHub) — كما يبنيه site.js (‏`assetUrl`) حرفًا بحرف، فالصفحةُ
+        # بلا سكربتٍ وبه تُنزّل الملفَّ نفسَه.
+        root = (RELEASES["origin"].rstrip("/") + "/") if RELEASES.get("origin") else "../"
+        href = root + (RELEASES.get("base") or "dl/").lstrip("/") + a["file"]
         rows.append(
             '<tr><td class="file"><b>%s</b><span class="kind">%s</span>%s</td>'
             '<td class="size">%s</td>'
-            '<td class="get"><a class="btn-sm" href="../%s%s" download>نزِّل</a></td></tr>'
+            '<td class="get"><a class="btn-sm" href="%s" download>نزِّل</a></td></tr>'
             % (html.escape(p["label"]), html.escape(kind), sha,
-               html.escape(_fmt_size(a.get("size"))),
-               html.escape((RELEASES.get("base") or "dl/").lstrip("/")),
-               html.escape(a["file"])))
+               html.escape(_fmt_size(a.get("size"))), html.escape(href)))
 
     have = {a["id"] for a in assets}
     for p in SITE["platforms"]:

@@ -4228,8 +4228,8 @@ _URL_ALLOW_FROZEN = {
     "site/data/releases-alif.json": ("record", 1),
     "site/data/releases.json": ("record", 2),
     "site/guide/decisions.md": ("historical", 2),
-    "tests/meta/mutants.json": ("fixture", 22),
-    "urls.json": ("owner", 7),
+    "tests/meta/mutants.json": ("fixture", 23),
+    "urls.json": ("owner", 6),
 }
 # ما يُقرأ دائمًا: لو لم يُمسَح أحدُها فالمسحُ أعمى.
 _URL_SENTINELS = ("urls.json", "product-overrides/product.json", "web/index.html",

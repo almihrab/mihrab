@@ -37,12 +37,12 @@
       "why": "قرارٌ مؤرَّخٌ عن مكان الموقع والمرآة"
     },
     "tests/meta/mutants.json": {
-      "count": 22,
+      "count": 23,
       "kind": "fixture",
       "why": "‏`old`/`new` لكلّ مُصابٍ نصٌّ حرفيٌّ من ملفّه الهدف: يتبع الهدفَ حين يُنقَل، ومُصاباتُ urls.json وREADME باقيةٌ ما بقيا"
     },
     "urls.json": {
-      "count": 7,
+      "count": 6,
       "kind": "owner",
       "why": "مصدرُ العناوين نفسُه"
     }

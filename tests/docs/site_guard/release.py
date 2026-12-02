@@ -2,6 +2,10 @@
 """صفحةُ 404 من كلّ أصل [W404]، والمانيفست [MAN-01]، وروابطُ الهويّة، ومعاينةُ ألف.
 
 أقسامُ `main()` القديمة بنصّها، بترتيبها في `check_site.py` (‏`SECTIONS`)."""
+import html
+import shutil
+import subprocess
+
 from .core import *  # noqa: F401,F403
 
 
@@ -22,6 +26,12 @@ def s39_w404_every_origin(c):
         DL_BASE = _c['DL_BASE']
     if "DL_FILES" in _c:
         DL_FILES = _c['DL_FILES']
+    if "DL_ROOT" in _c:
+        DL_ROOT = _c['DL_ROOT']
+    if "DL_ORIGIN" in _c:
+        DL_ORIGIN = _c['DL_ORIGIN']
+    if "DL_VERSION" in _c:
+        DL_VERSION = _c['DL_VERSION']
     # ── صفحةُ ‎404‎: أصولُها تصل من **كلّ** أصلٍ تُقدَّم منه [W404] ──
     # هي الصفحةُ الوحيدةُ التي تُقدَّم من أصلين — أصلِ الموقع وأصلِ المحرِّر
     # بـ`alias` — ولذلك **كلُّ** عناوينها مطلقةٌ بأصل الموقع عمدًا، على خلاف كلّ
@@ -85,6 +95,48 @@ def s39_w404_every_origin(c):
             target = os.path.normpath(os.path.join(page_dir, url))
             if not os.path.exists(target):
                 bad("أصلٌ مُشارٌ إليه ولا وجودَ له في المخرَج (%s): %s [W404]" % (rel, url))
+
+    # ── والثنائيّاتُ في مخزنٍ آخر: روابطُها مطلقة، فلا يراها REF أعلاه ──
+    # ‏`origin` في المانيفست هو `downloads` في urls.json لا نسخةٌ ثانيةٌ تنحرف، وكلُّ رابطٍ تحت
+    # `origin` + `base` في صفحة التنزيل يسمّي ملفًّا في المانيفست، وكلُّ ملفٍّ فيه له رابط.
+    # ويجري ما دام المانيفستُ يحمل أصولًا، لا بشرط وجود `origin` أو `version`: غيابُ أحدهما يعيد
+    # الروابطَ نسبيّةً تحت مسارٍ لا يخدمه الموقع (‏`../v<…>/<ملف>`)، فهو نفسُه عطبٌ لا إذنٌ بالتخطّي.
+    if DL_FILES:
+        check(DL_ORIGIN == URLS["downloads"], lambda: "‏`origin` في site/data/releases.json ليس `downloads` "
+              "من urls.json: %s لا %s [W404]" % (DL_ORIGIN, URLS["downloads"]))
+        _dl = read("download/index.html")
+        _abs = {html.unescape(m.group(1))[len(DL_ROOT):]
+                for m in re.finditer(r'href="([^"]+)"', _dl) if html.unescape(m.group(1)).startswith(DL_ROOT)}
+        check(_abs == DL_FILES, lambda: "روابطُ التنزيل المطلقة (‏%s…) لا تطابق ملفّاتِ المانيفست: زائدٌ %s، "
+              "ناقصٌ %s [W404]" % (DL_ROOT, sorted(_abs - DL_FILES), sorted(DL_FILES - _abs)))
+        # وإصداراتُ GitHub تُعنوَن بالوسم: ‏`base` هو `v<version>/`. والحارسُ يشتقّ DL_ROOT من `base`
+        # نفسِه، فوسمٌ خاطئٌ (أو `version` يفترق عنه) تتّفق عليه الصفحةُ والحارسُ وكلُّ زرٍّ ‎404‎.
+        check(DL_BASE == "v%s/" % DL_VERSION, lambda: "‏`base` ليس وسمَ الإصدار في site/data/releases.json: "
+              "%s لا v%s/ — إصداراتُ GitHub تُعنوَن بالوسم [W404]" % (DL_BASE, DL_VERSION))
+
+        # ‏site.js يعيد كتابةَ `href` كلِّ زرّ (‏`assetUrl`) عند فتح الصفحة، وأغلبُ الزوّار ينزّلون منه:
+        # يُنفَّذ المنشورُ نفسُه في صندوقٍ (‏`tests/docs/dl_sandbox.js`) على الصفحة المبنيّة والمانيفستِ
+        # الذي يخدمه الموقع، تحت وكيلِ مستخدمٍ لكلّ نظام، ويُشترط أن يكتب روابطَ الصفحة المخبوزة نفسَها.
+        _node = shutil.which("node")
+        if not _node:
+            bad("‏node غائبٌ — صندوقُ site.js لا يُشغَّل [W404]")
+        else:
+            try:
+                _sbr = subprocess.run([_node, os.path.join(ROOT, "tests", "docs", "dl_sandbox.js"),
+                                       os.path.join(OUT, "assets", "site.js"),
+                                       os.path.join(OUT, "download", "index.html"),
+                                       os.path.join(OUT, "dl", "releases.json")],
+                                      capture_output=True, encoding="utf-8", errors="replace", timeout=60)
+                _sb = json.loads(_sbr.stdout)
+            except (subprocess.TimeoutExpired, ValueError) as _e:
+                _sb = {"runs": 0, "hrefs": [], "errors": ["خرجُ الصندوق ليس JSON: %s" % _e]}
+            for _e in _sb.get("errors", []):
+                bad("صندوقُ site.js: %s [W404]" % _e)
+            _js = {h for h in _sb.get("hrefs", []) if not h.endswith("/")}
+            _want = {DL_ROOT + f for f in DL_FILES}
+            check(_sb.get("runs") == 3 and _js == _want, lambda: "‏site.js يفترق عن الرابط المخبوز: يكتب %s "
+                  "والصفحةُ %s (‏%s تشغيلًا من 3) [W404]" % (sorted(_js - _want) or "—",
+                                                          sorted(_want - _js) or "—", _sb.get("runs")))
 
 
 def s40_manifest_platforms(c):
