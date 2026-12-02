@@ -9,12 +9,14 @@
 الصنفُ الوحيد الذي يستحيل فيه التطابقُ الذاتيّ: شاهدُه الشبكةُ لا الشجرة.
 
 يحتاج شبكةً فلا يدخل `quick`؛ موطنُه الوظيفةُ المجدوَلةُ في `docs-pages.yml` وتشغيلٌ
-محلّيٌّ صريح. خمسةُ أسئلة:
+محلّيٌّ صريح. ستّةُ أسئلة:
   ١) الشهادةُ تبقى ≥ ‎30‎ يومًا.
   ٢) `fonts.css` الحيّ = المبنيّ (أو، بلا مخرَجٍ محلّيّ، يعلن الأوجهَ التي تعد بها الشجرة).
   ٣) مسارٌ لا وجودَ له يردّ ‎404‎ **بصفحتنا** لا بصفحة nginx العارية — على الأصلين.
   ٤) كلُّ ملفٍّ في المانيفست الحيّ يُخدَم (‏200/206 على HEAD).
   ٥) آخرُ تشغيلٍ لمصفوفة البناء على `main` ناجح (إن وُجد `gh`؛ وإلّا يُعلَن التخطّي).
+  ٦) ما نُشر هو ما في الشجرة: المانيفستُ الحيّ = `site/data/releases.json`، وروابطُ المستودع في
+     الصفحة الأولى والتنزيل والتوثيق على منظّمة `repo`.
 """
 import datetime as _dt
 import json
@@ -147,6 +149,32 @@ try:
         notes.append("⏭️  gh غيرُ متاح أو بلا صلاحيّة — سؤالُ CI متخطًّى مُعلَنًا [LIVE-01]")
 except (OSError, subprocess.SubprocessError, ValueError, IndexError):
     notes.append("⏭️  gh غيرُ متاح — سؤالُ CI متخطًّى مُعلَنًا [LIVE-01]")
+
+# ── ٦) ما نُشر هو ما في الشجرة ──
+# كان `deploy_site.sh` يسأل بعد كلّ نشرٍ: أتحمل الصفحاتُ المنشورةُ منظّمتَنا في روابط المستودع؟
+# (بقيت صفحةُ التنزيل أسبوعًا على الاسم القديم لأنّ أحدًا لم يُعِد النشر.) والنشرُ اليومَ بـPages عند
+# كلّ دمج، فالعطبُ الباقي موقعٌ حيٌّ متأخّرٌ عن main (نشرٌ فشل أو تُخطّي): يُسأل هنا.
+try:
+    with open(os.path.join(SITE, "data", "releases.json"), encoding="utf-8") as f:
+        _tree = {k: v for k, v in json.load(f).items() if k != "_comment"}
+    if s5 == 200:
+        _live = {k: v for k, v in json.loads(b5.decode("utf-8")).items() if k != "_comment"}
+        check(_live == _tree, "المانيفستُ الحيّ = ‏site/data/releases.json ‏(%s حيًّا، %s في الشجرة) [LIVE-01]"
+              % (_live.get("version"), _tree.get("version")))
+except ValueError as e:
+    fails.append("❌ تعذّرت مقارنةُ المانيفست الحيّ بالشجرة: %s [LIVE-01]" % e)
+_org = URLS["repo"].rstrip("/").rsplit("/", 2)[-2]
+for _page in ("", "download/", "docs/"):
+    s7, _h7, b7 = get(ORIGIN + "/" + _page)
+    if s7 != 200:
+        fails.append("❌ ‏%s/%s ⇒ %d [LIVE-01]" % (ORIGIN, _page, s7))
+        continue
+    # كلُّ رابطٍ إلى مستودعٍ اسمُه `mihrab*` يحمل منظّمتَنا: لا يُكتب الاسمُ القديمُ هنا، فهو يتقادم.
+    _stale = sorted(set(m for m in re.findall(r"github\.com/[A-Za-z0-9_-]+/mihrab[A-Za-z0-9_-]*",
+                                              b7.decode("utf-8", "replace"))
+                        if not m.startswith("github.com/%s/" % _org)))
+    check(not _stale, "‏/%s: روابطُ المستودع على منظّمة %s%s [LIVE-01]"
+          % (_page, _org, (" — غيرُها: " + ", ".join(_stale)) if _stale else ""))
 
 for n in notes:
     print("  " + n)

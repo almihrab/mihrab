@@ -9,8 +9,8 @@
 #    المضيف أبدًا. ويجرّ معه سياسةَ استبقاءٍ لم تُكتَب، وقناةَ توزيعٍ ثانيةً غيرَ
 #    موصوفةٍ في `docs/سياسة-توقيع-الشيفرة.md` ولا في طلب SignPath. راجعها أوّلًا.
 #
-# ‏**ولماذا سكربتٌ ثانٍ ولا `publish_release.sh`؟** ذاك ينشر ما يُنزِّله **إنسانٌ من
-# صفحة**: يتحقّق من معرّفات `site/data/site.json` ويكتب `releases.json` الذي يبني
+# ‏**ولماذا سكربتٌ ثانٍ ولا `publish_release.sh`؟** ذاك ينشر في إصدارات GitHub ما يُنزِّله
+# **إنسانٌ من صفحة**: يتحقّق من معرّفات `site/data/site.json` ويكتب `releases.json` الذي يبني
 # جدولَ التنزيل. وهذا ينشر ما يُنزِّله **برنامجٌ من عنوانٍ مخبوزٍ في ثنائيّ**: لا
 # معرّفَ منصّةٍ له، ولا يظهر في جدول، وتخطيطُه ليس اختيارًا بل ما يبنيه
 # ‏`update_service.rs` حرفيًّا. وخلطُهما يعني أنّ رفعَ خادمٍ يمسح مانيفستَ الإصدار،
@@ -47,7 +47,8 @@ PORT="${MIHRAB_SITE_PORT:-22}"
 _BASE_DEF="$(url_get tunnel_server)" || exit 1
 _SITE="$(url_get site)" || exit 1
 BASE_URL="${MIHRAB_SERVER_BASE-$_BASE_DEF}"
-# الافتراضان يطابقان `deploy_site.sh` — انظر التعليل في `publish_release.sh`.
+# الافتراضان موضعُ الموقع على الخادم (‏`/opt/mihrab/site`): الموضعُ الأقدم شجرةٌ لا يخدمها أحد،
+# فرفعٌ إليه يردّ ‎404‎ على النطاق بلا خطأ.
 SRV_DIR="${MIHRAB_SITE_ROOT:-/opt/mihrab}/${MIHRAB_SITE_SUBDIR:-site}/dl/server"
 
 SSH=(ssh -p "$PORT" -o BatchMode=yes)

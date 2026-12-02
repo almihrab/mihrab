@@ -380,9 +380,9 @@
       "id": "bare-python-returns",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
-      "file": "build/deploy_site.sh",
-      "old": "\"$PY_BIN\" \"$HERE/site/build.py\"",
-      "new": "python \"$HERE/site/build.py\"",
+      "file": "build/publish_release.sh",
+      "old": "VALID=$(\"$PY_BIN\" - \"$HERE/site/data/site.json\" <<'PY'",
+      "new": "VALID=$(python - \"$HERE/site/data/site.json\" <<'PY'",
       "expect": "نداءُ `python` مجرَّدًا",
       "why": "الصنفُ الذي كسر بناءَ لينكس مرّتين في ساعة. `python` غائبٌ عن أوبونتو 24.04، وعلى توزيعاتٍ أقدمَ هو بايثون 2 فيفشل بخطأِ صياغةٍ في ملفٍّ سليم."
     },
@@ -813,36 +813,6 @@
       "why": "المحوُ في المجلّد المؤقّت وحدَه يترك `site/public` البائتَ يُحزَم ويُنشَر — الطفرةُ الموصوفةُ في تعليق [OUT-01] نفسِه، وكانت بلا مُصاب."
     },
     {
-      "id": "man-rc-replaces-final",
-      "guardFile": "tests/docs/check_site.py",
-      "guard": "python tests/docs/check_site.py",
-      "file": "build/lib/manifest_pick.py",
-      "old": "        return 1 if pa is None else -1          # النهائيُّ أحدثُ من مرشَّحه",
-      "new": "        return 0",
-      "expect": "[MAN-01]",
-      "why": "مرشَّحٌ (‏1.2.0-rc1) يحلّ محلَّ النهائيّ (‏1.2.0) على الخادم فيُعرَض للتنزيل إصدارٌ تجريبيّ."
-    },
-    {
-      "id": "man-equal-erases-new-asset",
-      "guardFile": "tests/docs/check_site.py",
-      "guard": "python tests/docs/check_site.py",
-      "file": "build/lib/manifest_pick.py",
-      "old": "    if extra:",
-      "new": "    if False:",
-      "expect": "[MAN-01]",
-      "why": "‏`publish_release.sh` يضيف منصّةً للإصدار نفسِه بعد آخر مزامنة، والنشرُ التالي يمحوها من المانيفست."
-    },
-    {
-      "id": "man-unparsed-version-zero",
-      "guardFile": "tests/docs/check_site.py",
-      "guard": "python tests/docs/check_site.py",
-      "file": "build/lib/manifest_pick.py",
-      "old": "        raise ValueError(\"إصدارٌ غيرُ مفهوم: %r\" % (v,))",
-      "new": "        return [0], None",
-      "expect": "غيرَ مفهوم",
-      "why": "إصدارٌ غيرُ مفهومٍ (‏nightly، latest) يُقرأ صفرًا فيخسر صامتًا ويُمحى الحيّ."
-    },
-    {
       "id": "site-chord-reads-printed-char",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py",
@@ -892,16 +862,6 @@
       "new": "",
       "expect": "chordFromEvent(",
       "why": "‏Ctrl+Shift+5 يصل «%»: بلا فرع `Digit` يُبنى «Ctrl+Shift+%» فلا يطابق صفَّه."
-    },
-    {
-      "id": "man-prerelease-lexical",
-      "guardFile": "tests/docs/check_site.py",
-      "guard": "python tests/docs/check_site.py",
-      "file": "build/lib/manifest_pick.py",
-      "old": "    return _cmp_pre(pa, pb)\n",
-      "new": "    return -1 if pa < pb else 1\n",
-      "expect": "[MAN-01]",
-      "why": "المقارنةُ النصّيّةُ تجعل ‏`rc10` أقدمَ من ‏`rc2` فيُترَك على الخادم مانيفستٌ أقدم."
     },
     {
       "id": "priv-claim-unproven",
@@ -1053,47 +1013,6 @@
       "new": "if (b.results.contains(document.body)) { b.input.focus(); }",
       "expect": "Escape على نتيجةٍ مركَّزة",
       "why": "Escape والبؤرةُ على نتيجةٍ يطوي القائمةَ والبؤرةُ داخلها: تسقط إلى body وTab التالي يبدأ من رأس الصفحة."
-    },
-    {
-      "id": "man-prerelease-case-sensitive",
-      "guardFile": "tests/docs/check_site.py",
-      "guard": "python tests/docs/check_site.py",
-      "file": "build/lib/manifest_pick.py",
-      "old": "t.lower(), re.ASCII",
-      "new": "t, re.ASCII",
-      "expect": "[MAN-01]",
-      "why": "‏`beta` يُحسَب أحدثَ من `RC1` (‏b > R): المرشَّحُ الأحدثُ يُمحى بالأقدم."
-    },
-    {
-      "id": "man-asset-clash-silent",
-      "guardFile": "tests/docs/check_site.py",
-      "guard": "python tests/docs/check_site.py",
-      "file": "build/lib/manifest_pick.py",
-      "old": "    if clash:",
-      "new": "    if False:",
-      "expect": "ببصمتين",
-      "why": "الأصلُ نفسُه ببصمتين في الإصدار نفسِه يُحسَم صامتًا — أعيد رفعُه أم صُحِّح؟ لا يُعرَف."
-    },
-    {
-      "id": "man-duplicate-id-silent",
-      "guardFile": "tests/docs/check_site.py",
-      "guard": "python tests/docs/check_site.py",
-      "file": "build/lib/manifest_pick.py",
-      "old": "        if k in out:\n",
-      "new": "        if False:\n",
-      "expect": "معرِّفٌ مكرَّرٌ أو متصادمٌ",
-      "why": "معرِّفٌ مكرَّرٌ في مانيفستٍ واحد يُطوى إلى آخرهما صامتًا، وأصلان بلا `id` يصيران واحدًا."
-    },
-    {
-      "id": "man-arabic-digits",
-      "guardFile": "tests/docs/check_site.py",
-      "guard": "python tests/docs/check_site.py",
-      "file": "build/lib/manifest_pick.py",
-      "old": "$\", re.ASCII)",
-      "new": "$\")",
-      "expect": "أرقامًا غيرَ لاتينيّة",
-      "why": "‏`\\d` بلا `re.ASCII` يقبل `١.٣.٠` إصدارًا.",
-      "sec": "s44_man01_manifest"
     },
     {
       "id": "priv-claim-extra-beside",
@@ -1745,7 +1664,7 @@
       "old": "        _pub, _cln = _tree(OUT), _tree(_clean)\n",
       "new": "        _pub, _cln = _tree(OUT), (_tree(_clean) if \"--no-build\" not in sys.argv else _tree(OUT))\n",
       "expect": "لا ترفض مخرَجًا ليس من هذا المصدر",
-      "why": "[OUT-02] يجب أن يعمل في --no-build (بوّابةُ النشر في deploy_site.sh)، وكلُّ مُصابٍ آخر يمرّ عبر البناء فلا يرى هذا الفرع."
+      "why": "[OUT-02] يجب أن يعمل في --no-build، وكلُّ مُصابٍ آخر يمرّ عبر البناء فلا يرى هذا الفرع."
     },
     {
       "id": "out-env-dir-not-wiped",
@@ -2466,8 +2385,8 @@
     {
       "id": "grd03-table-hand-edited",
       "file": "site/guide/checks.md",
-      "old": "| MAN-01 | اختيارًا خاطئًا بين المانيفست المخبوز والحيّ |",
-      "new": "| MAN-01 | اختيارًا خاطئًا بين المانيفستين |",
+      "old": "| W404 | أصولَ صفحة 404 غيرَ مطلقة وهي تُقدَّم من الأصلين،",
+      "new": "| W404 | أصولَ صفحة 404 غيرَ مطلقة،",
       "expect": "جدولُ «release» في checks.md يخالف ما يُولَّد",
       "why": "[GRD-03] صفٌّ مولَّدٌ حُرِّر يدويًّا: يتباعد عن `TAGS` ويُمحى عند أوّل `--write`.",
       "guardFile": "tests/docs/test_checks_catalog.py",
@@ -3997,10 +3916,10 @@
       "guard": "python tests/static/lint_patchers.py"
     },
     {
-      "id": "deploy-site-base-masked",
-      "file": "build/deploy_site.sh",
-      "old": "_SITE=\"$(url_get site)\" || exit 1",
-      "new": "export _SITE=\"$(url_get site)\"",
+      "id": "publish-release-repo-masked-export",
+      "file": "build/publish_release.sh",
+      "old": "_REPO=\"$(url_get repo)\" || exit 1",
+      "new": "export _REPO=\"$(url_get repo)\"",
       "expect": "يُخفي فشلَ القراءة",
       "why": "[URL-04] ‏`export` يُخفي فشلَ القراءة: الناشرُ يتحقّق من `/` بلا مضيف ويعلن نجاحًا.",
       "guardFile": "tests/static/lint_patchers.py",
@@ -4009,8 +3928,8 @@
     {
       "id": "publish-release-origin-masked",
       "file": "build/publish_release.sh",
-      "old": "_ORIGIN_DEF=\"$(url_get site)\" || exit 1",
-      "new": "_ORIGIN_DEF=\"$(url_get site)\"",
+      "old": "_ORIGIN=\"$(url_get downloads)\" || exit 1",
+      "new": "_ORIGIN=\"$(url_get downloads)\"",
       "expect": "اقرأه سطرًا وحدَه",
       "why": "[URL-04] قراءةٌ بلا `|| exit 1`: يُخبَز في المانيفست `origin` فارغ.",
       "guardFile": "tests/static/lint_patchers.py",
@@ -4519,8 +4438,8 @@
     {
       "id": "dl-base-not-tag",
       "file": "site/data/releases.json",
-      "old": "\"base\": \"v1.121.05803/\",",
-      "new": "\"base\": \"v1.121.5803/\",",
+      "old": "\"base\": \"v",
+      "new": "\"base\": \"",
       "expect": "‏`base` ليس وسمَ الإصدار",
       "why": "[W404] وسمٌ خاطئٌ تتّفق عليه الصفحةُ والحارسُ: كلُّ زرِّ تنزيلٍ ‎404‎.",
       "guardFile": "tests/docs/check_site.py",
@@ -4529,8 +4448,8 @@
     {
       "id": "dl-version-drift",
       "file": "site/data/releases.json",
-      "old": "\"version\": \"1.121.05803\",",
-      "new": "\"version\": \"1.121.05804\",",
+      "old": "\"version\": \"",
+      "new": "\"version\": \"9",
       "expect": "‏`base` ليس وسمَ الإصدار",
       "why": "[W404] الصفحةُ تعلن إصدارًا وتنزّل غيرَه.",
       "guardFile": "tests/docs/check_site.py",
@@ -4645,6 +4564,96 @@
       "why": "[OUT-03] وسمٌ لزاحفٍ بعينه نافذٌ عنده: كان الحارسُ يقرأ name=robots وحده فمرّ أخضر (مراد).",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "rel-origin-is-site",
+      "file": "build/publish_release.sh",
+      "old": "_ORIGIN=\"$(url_get downloads)\" || exit 1",
+      "new": "_ORIGIN=\"$(url_get site)\" || exit 1",
+      "expect": "أصلُه downloads",
+      "why": "[REL-01] أصلُ المانيفست من `site` لا `downloads`: كلُّ زرِّ تنزيلٍ يشير إلى الموقع لا إلى إصدارات GitHub.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "rel-arrival-unchecked",
+      "file": "build/publish_release.sh",
+      "old": "    if m.group(1) != h.hexdigest() or a[\"size\"] != os.path.getsize(path):",
+      "new": "    if False:",
+      "expect": "رفعٌ فاسد",
+      "why": "[REL-01] بصمةُ ما وصل لا تُقابَل بالملفّ: رفعٌ فاسدٌ يُكتب في المانيفست ويُنشر.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "rel-no-draft",
+      "file": "build/publish_release.sh",
+      "old": "         gh release create \"$TAG\" -R \"$GH_R\" --draft --target \"$TARGET\"",
+      "new": "         gh release create \"$TAG\" -R \"$GH_R\" --target \"$TARGET\"",
+      "expect": "الترتيب",
+      "why": "[REL-01] الإصدارُ يُنشأ منشورًا لا مسودّة: يراه الناسُ قبل أن تُقرأ بصماتُه.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "rel-publish-before-read",
+      "file": "build/publish_release.sh",
+      "old": "gh release upload \"$TAG\" -R \"$GH_R\" --clobber \"${PATHS[@]}\"",
+      "new": "gh release upload \"$TAG\" -R \"$GH_R\" --clobber \"${PATHS[@]}\" && gh release edit \"$TAG\" -R \"$GH_R\" --draft=false",
+      "expect": "الترتيب",
+      "why": "[REL-01] يُنشر الإصدارُ قبل قراءة ما وصل.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "rel-target-ignored",
+      "file": "build/publish_release.sh",
+      "old": "--draft --target \"$TARGET\" --title",
+      "new": "--draft --title",
+      "expect": "الترتيب",
+      "why": "[REL-01] الوسمُ على الفرع الافتراضيّ لا على الإيداع الذي بُنيت منه الحزم.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "rel-unknown-id-accepted",
+      "file": "build/publish_release.sh",
+      "old": "  [[ \" $VALID \" == *\" $id \"* ]] ||",
+      "new": "  true ||",
+      "expect": "قبل أيّ شبكة",
+      "why": "[REL-01] معرّفُ منصّةٍ مجهولٌ يُرفع: صفٌّ في الجدول بلا اسمِ منصّةٍ ولا نوع.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "rel-older-accepted",
+      "file": "build/publish_release.sh",
+      "old": "if key(new) < key(cur) and not force:",
+      "new": "if False:",
+      "expect": "قبل أيّ شبكة",
+      "why": "[REL-01] إصدارٌ أقدمُ يُنشر بلا --force فيُرجع صفحةَ التنزيل إلى الوراء.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "rel-overwrites-published",
+      "file": "build/publish_release.sh",
+      "old": "  false) echo \"❌ $TAG منشورٌ — لا يُرفع فوق بصماتٍ أُعلنت\" >&2; exit 1;;",
+      "new": "  false) echo \"▶ $TAG منشور — استئناف\";;",
+      "expect": "منشورٌ لا يُرفع فوقه",
+      "why": "[REL-01] يُرفع فوق إصدارٍ منشور: من نزّل قبله يحمل غيرَ ما يصفه المانيفست.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "rel-commits",
+      "file": "build/publish_release.sh",
+      "old": "echo \"✅ $TAG منشورٌ على $GH_R، وكُتب $OUT\"",
+      "new": "git -C \"$HERE\" add \"$OUT\"; echo \"✅ $TAG منشورٌ على $GH_R، وكُتب $OUT\"",
+      "expect": "لا خادمَ ولا git",
+      "why": "[REL-01] السكربتُ يودع المانيفست بنفسه: يصل الإصدارُ إلى صفحة التنزيل بلا مراجعة.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
     }
   ]
 }

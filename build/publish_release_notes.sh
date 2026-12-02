@@ -25,7 +25,8 @@ if [[ "${1:-}" == --stage ]]; then
   [[ -d "$STAGE" ]] || { echo "❌ ‏--stage: لا مجلّدَ $STAGE" >&2; exit 2; }
 fi
 
-# ⚠️ لا مضيفَ افتراضيًّا في مستودعٍ عامّ — انظر التعليل في deploy_site.sh.
+# ⚠️ لا مضيفَ افتراضيًّا في مستودعٍ عامّ: اسمُ مستخدمٍ ومنفذٌ غيرُ قياسيٍّ مكتوبان في الشيفرة
+# استطلاعٌ مجّانيٌّ لمن يقرأ. ليسا سرًّا، لكنّ نشرَهما لا يفيد أحدًا إلّا من يبحث عن بابٍ يطرقه.
 HOST=""
 [[ -n "$STAGE" ]] || HOST="${MIHRAB_NOTES_HOST:-${MIHRAB_SITE_HOST:?عيّن MIHRAB_NOTES_HOST أو MIHRAB_SITE_HOST (مثال: user@host)}}"
 PORT="${MIHRAB_SITE_PORT:-22}"

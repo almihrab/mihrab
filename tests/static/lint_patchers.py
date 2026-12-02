@@ -4477,7 +4477,7 @@ _NOTES_STAGE_LINES = (
 # النقل: شرطٌ يقوم مقامَ `STAGE` (مضيفٌ فارغ، أو متغيّرُ بيئة) يُدخل فرعًا لا يذكره، ونقلُ النشر الحقيقيّ
 # (‏`put_` بـscp) لا يمرّ به التجهيز. فكلُّ سطرٍ يُضاف أو يتغيّر بين التصيير والرفع يحمرّ هنا، ويُحدَّث
 # الثابتُ بيدٍ مرئيّة. ولا أداةَ نقلٍ خارجها (‏scp وsftp وrsync وssh، وكلُّ ذكرٍ لاسم `SSH` ولو بمرجعٍ أو توسيعٍ غيرِ مباشر، و`curl -T`) سوى
-# تعريفِ المصفوفة `SSH=(…)`: نقلٌ ثانٍ بعدها لا يقيسه أحد — و`deploy_site.sh` نفسُه ينقل بـ`tar | ssh`.
+# تعريفِ المصفوفة `SSH=(…)`: نقلٌ ثانٍ بعدها لا يقيسه أحد (‏`tar | ssh` مثلًا).
 _NOTES_UPLOAD_REGION = (
     "FILES=()",
     "if [[ -n \"$STAGE\" ]]; then",
@@ -4639,7 +4639,8 @@ def _url_get_readers():
             elif not _URL_GET_LINE.match(ln):
                 bad.append(rel + ": «" + ln.strip() + "» — اقرأه سطرًا وحدَه: ‏`X=\"$(url_get k)\" || exit 1`")
     # شاهدٌ موجَب: بلا قارئٍ معروفٍ يكون الكنسُ أخضرَ على العدم.
-    for need in ("build/build.sh", "build/publish_server.sh", "build/publish_release_notes.sh"):
+    for need in ("build/build.sh", "build/publish_server.sh", "build/publish_release_notes.sh",
+                 "build/publish_release.sh"):
         if need not in users:
             bad.append(need + ": لا يقرأ عنوانَه من urls.json — الكنسُ لا يراه")
 

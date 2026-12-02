@@ -156,8 +156,8 @@ def s02_gen01_sitegen_bounds(c):
         _survived = [os.path.relpath(_pp, OUT) for _pp in _pub_planted if os.path.exists(_pp)]
         if r.returncode:
             # بناءٌ فشل قبل المحو يترك ما زُرع في `site/public/` مع الشاهد —
-            # فيُنظَّف هنا كي لا يُحزَم يومًا. (‏`deploy_site.sh` يسقط قبل الحزم
-            # بـ`set -e`، لكنّ النظافةَ لا تعتمد على ذلك.)
+            # فيُنظَّف هنا كي لا يُرفَع يومًا. (‏`docs-pages.yml` يقف عند الفحص قبل الرفع،
+            # لكنّ النظافةَ لا تعتمد على ذلك.)
             for _pp in _pub_planted:
                 try:
                     os.remove(_pp)
@@ -170,7 +170,7 @@ def s02_gen01_sitegen_bounds(c):
             print("❌ فشل بناءُ الموقع (خرج %d):\n     %s" % (r.returncode, "\n     ".join(_tail) or "بلا خرج"))
             return 1
         check(not _survived, lambda: "بوائتُ في `site/public/` نجت البناءَ الحقيقيّ: %s — وهذا المجلّدُ بعينه "
-            "ما يحزمه `deploy_site.sh` [OUT-01]" % "، ".join(_survived))
+            "ما يرفعه `docs-pages.yml` إلى Pages [OUT-01]" % "، ".join(_survived))
 
     with open(os.path.join(SITE, "data", "site.json"), encoding="utf-8") as f:
         data = json.load(f)
@@ -198,8 +198,8 @@ def s03_required_files(c):
 
 def s04_out02_clean_build(c):
     # ── [OUT-02] ما يُنشَر هو بناءٌ نظيفٌ من هذا المصدر، بالبايت ──
-    # الفحوصُ أدناه تقرأ `site/public/` (ما يحزمه `deploy_site.sh`)، ومع `--no-build`
-    # (بوّابةُ النشر) لا شيءَ يضمن أنّه من هذا المصدر: عطبٌ في `public/assets/docs.js` كان يمرّ
+    # الفحوصُ أدناه تقرأ `site/public/` (ما يرفعه `docs-pages.yml`)، ومع `--no-build`
+    # (فحصُ مخرَجٍ قائم) لا شيءَ يضمن أنّه من هذا المصدر: عطبٌ في `public/assets/docs.js` كان يمرّ
     # أخضرَ ويُشحَن (قِيس بالزرع). كان الشرطُ «كلُّ أصلٍ يطابق `site/assets/` بالبايت» — وهو
     # ينكسر عمدًا يومَ يُحوِّل البناءُ أصلًا (تجريدُ التعليقات)، ولا يرى الصفحاتِ ولا المولَّدَين.
     # فالمرجعُ الآن **بناءٌ نظيفٌ في مجلّدٍ مؤقّت**: كلُّ ملفٍّ في `public/` يطابق نظيرَه بالبايت،
@@ -225,9 +225,9 @@ def s04_out02_clean_build(c):
             _t = {}
             for _dp, _dn, _fs in os.walk(_root):
                 # **لا وصلةَ في المخرَج، مجلّدًا ولا ملفًّا**: ‏`os.walk` لا ينزل في وصلة مجلّد فتغيب
-                # عن الطرفين ويتطابقان، و`open` يتبع وصلةَ الملفّ فيطابق محتواها — و`tar` في
-                # `deploy_site.sh` يحزم الوصلةَ كما هي فيُنشَر ما وراءها. و`islink` لا يرى
-                # junction ويندوز (والنشرُ يجري من ويندوز)، فـ`isjunction` معه.
+                # عن الطرفين ويتطابقان، و`open` يتبع وصلةَ الملفّ فيطابق محتواها — و`upload-pages-artifact`
+                # يتبع الوصلةَ (‏`tar --dereference`) فيُنشَر ما وراءها. و`islink` لا يرى
+                # junction ويندوز (والفحصُ يجري عليه محلّيًّا)، فـ`isjunction` معه.
                 for _d in list(_dn):
                     if _linked(os.path.join(_dp, _d)):
                         bad("[OUT-02] ‏`%s` وصلةٌ في المخرَج — لا تُقارَن ولا يكتبها البناء"
@@ -550,7 +550,7 @@ def s13_local_assets_exist(c):
 
 def s42_out01_fresh_output(c):
     # ── المخرَجُ يبدأ فارغًا، ولا يُمحى ما ليس مخرَجًا [OUT-01] ──
-    # `deploy_site.sh` يحزم `site/public/` كلَّه ويعد أنّ «ما لم يُبنَ هذه المرّة
+    # ‏`docs-pages.yml` يرفع `site/public/` كلَّه إلى Pages، والبناءُ يَعِد أنّ «ما لم يُبنَ هذه المرّة
     # ليس موجودًا هناك». والوعدُ يصدق فقط إن بدأ `public/` فارغًا — وكان لا
     # يبدأ: صفحةٌ حُذفت من `content/` بقيت تُنشَر بلا خطأ. ويُقاس هنا **بأربعة
     # بناءاتٍ حقيقيّة** في مجلّدٍ مؤقّت لا بقراءة المصدر: (١) مخرَجٌ سابقٌ فيه

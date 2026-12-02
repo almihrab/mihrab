@@ -74,8 +74,8 @@ jobs:
       - name: بنيةُ الموقع
         run: python tests/docs/check_site.py
 
-      # ‏[OUT-02] في وضع بوّابة النشر (`--no-build`): كلُّ مُصابٍ يمرّ عبر البناء فلا يراه.
-      - name: بوّابةُ النشر
+      # ‏[OUT-02] في وضع فحص المخرَج القائم (`--no-build`): كلُّ مُصابٍ يمرّ عبر البناء فلا يراه.
+      - name: فحصُ المخرَج القائم
         run: python tests/docs/test_check_site_nobuild.py
 
       # أداتا الإثبات تُحرَسان هنا لا في حارس الحرّاس: أداةُ «متطابق» خضراءُ دائمًا تُلصَق
@@ -165,7 +165,7 @@ jobs:
         run: python tests/docs/check_site.py
 
       # أحسُّ الأدوات بالمنصّة: عمليّاتٌ فرعيّة، ومسارات، ووصلاتٌ ومحوُ مجلّدات.
-      - name: بوّابةُ النشر وأداةُ «متطابق»
+      - name: فحصُ المخرَج القائم وأداةُ «متطابق»
         run: |
           python tests/docs/test_check_site_nobuild.py
           python tests/docs/test_same_output.py
