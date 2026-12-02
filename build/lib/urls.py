@@ -32,7 +32,7 @@
 ## القواعد (يفرضها `load()`)
 
 - كلُّ قيمةٍ `https://`، ومفتاحٌ مجهولٌ أو دائرةٌ في الاشتقاق يُفشِلان.
-- ‏`site` و`download_page` و`downloads` و`mirror` و`legacy_docs` و`legacy_dl` تنتهي بـ`/`:
+- ‏`site` و`download_page` و`downloads` و`legacy_docs` و`legacy_dl` تنتهي بـ`/`:
   يُلحَق بها مسار (‏SLASH).
 - ‏`app` و`release_notes` و`repo` بلا شرطةٍ أخيرة: يُلحَق بها `/…` أو تُقرأ أصلًا كما هي (‏NO_SLASH).
 - ‏`releases_manifest` و`tunnel_server` ملفٌّ أو نقطةُ نهاية، بلا شرطةٍ أخيرة (‏FILE).
@@ -52,7 +52,7 @@ PRODUCT = os.path.join(ROOT, "product-overrides", "product.json")
 TOKEN = re.compile(r"@@([a-z_]+)(?:\|(origin|bare))?@@")
 # ما يشبه رمزًا ولا يطابق الصيغة (مرشّحٌ مجهول، حروفٌ كبيرة): يُرفَض لا يُترَك نصًّا.
 LOOSE = re.compile(r"@@[^@\s]{1,40}@@")
-SLASH = ("site", "download_page", "downloads", "mirror", "legacy_docs", "legacy_dl")
+SLASH = ("site", "download_page", "downloads", "legacy_docs", "legacy_dl")
 NO_SLASH = ("app", "release_notes", "repo")
 FILE = ("releases_manifest", "tunnel_server")   # ملفٌّ أو نقطةُ نهاية: بلا شرطةٍ أخيرة
 

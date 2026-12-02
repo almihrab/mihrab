@@ -7,26 +7,20 @@
 
 | | العنوان | مَن ينشر |
 | --- | --- | --- |
-| **الأصل** | `site` في [`urls.json`](../../urls.json) | السكربت `build/deploy_site.sh`، بـtar عبر ssh |
-| المرآة | غيرُ مفعَّلة ([ق-01](decisions.md#ق-01--الأصل-على-خادمنا)) | — |
+| **الموقع** | `site` في [`urls.json`](../../urls.json)، على GitHub Pages ([ق-12](decisions.md#ق-12--الموقع-على-pages)) | السيرُ `.github/workflows/docs-pages.yml` عند كلّ دمجٍ في main |
+| الثنائيّات | `downloads` في urls.json: إصداراتُ GitHub | `gh release` ([ارفع إصدارا](#ارفع-إصدارا)) |
 
-- **النطاق:** الجذرُ هذا الموقع، و`app` (في urls.json) محرابُ المتصفّح، وهو أصلٌ منفصلٌ عمدًا.
-- **الهويّة:** يشير `product-overrides/product.json` و`rel=canonical` في كلّ صفحةٍ إلى الجذر.
-- **الخطوط:** كتلةُ الخطوط على الخادم تحمل ترويسةَ `Access-Control-Allow-Origin`. صفحةُ 404 تُقدَّم من الأصلين، فتجلب الخطَّ عبر الأصل، وبلا الترويسة يسقط الخطُّ بصمت.
+- **النطاق:** الموقعُ `site` بمساره (تحت اسم المستودع على Pages، وجذرُ المضيف ليس لنا)، و`app` (في urls.json) محرابُ المتصفّح، وهو أصلٌ منفصلٌ عمدًا.
+- **الهويّة:** يشير `product-overrides/product.json` و`rel=canonical` في كلّ صفحةٍ إلى `site`.
+- **الخطوط:** Pages يرسل `Access-Control-Allow-Origin: *`، فصفحةُ 404 تجلب الخطَّ من الموقع إن قُدِّمت من أصلٍ آخر.
 
 ## انشر الموقع
 
-يلزمك: مفتاحُ ssh إلى الخادم، وعنوانُه في `MIHRAB_SITE_HOST`.
+ادمج في main. يبني `docs-pages.yml` الموقعَ، ويفحصه بـ`check_site.py`، ويزيل شاهدَ البناء
+(‏`.mihrab-site-build`)، ثمّ ينشره على Pages. وعطبٌ في الفحص يحجب النشر.
 
-1. انشر:
-   ```bash
-   MIHRAB_SITE_HOST=user@host build/deploy_site.sh
-   ```
-
-يبني `deploy_site.sh` الموقعَ، ثمّ يفحصه بـ`check_site.py --no-build`، ثمّ ينقله ويبدّل المجلّدَ على الخادم ذرّيًّا.
-
-- **مجلّد `dl/`:** لا يحذف منه شيئًا، ويستبدل `dl/releases.json` بالمخبوز إن كان المخبوزُ أحدث ([MAN-01](checks.md#الإصدار-والهوية)).
-- **شاهدُ البناء:** لا يشحن `.mihrab-site-build`.
+لا خطوةَ يدويّة: تحديثُ الإصدار نفسُه إيداعٌ في `site/data/releases.json` يُنشَر هكذا.
+أمّا `build/deploy_site.sh` فيرفع إلى الخادم المتوقّف، ويُزال في طلبٍ لاحق.
 
 تحقّق: يفتح عنوانُ `site` بالتعديل، وصفحةُ التنزيل (‏`download_page`) تعرض الإصدارَ الحاليّ.
 

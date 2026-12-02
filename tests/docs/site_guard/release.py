@@ -44,7 +44,8 @@ def s39_w404_every_origin(c):
     #      حيث لا `assets/` ⇒ حلقةُ ‎404‎ مغلقة.
     #   ٢) وسياسةُ **كلّ** `location = /404.html` في إعداد nginx تسمح بذلك المضيف.
     nf = read("404.html")
-    origin = URLS["site"].rstrip("/")
+    # الأصلُ مخطّطٌ ومضيفٌ وحدهما: ‏`site` يحمل مسارًا (اسمُ المستودع على Pages).
+    origin = "/".join(URLS["site"].split("/", 3)[:3])
     app = URLS["app"].rstrip("/")
 
     # ① **لا عنوانَ نسبيًّا البتّة.** وهذا هو الضلعُ الذي كان ناقصًا: الحارسُ كان
@@ -72,11 +73,14 @@ def s39_w404_every_origin(c):
     extra = sorted(nf_hosts - ALLOW)
     check(not extra, lambda: "‏404.html تحمّل من مضيفٍ غيرِ أصل الموقع: %s — وهي تُقدَّم من أصلين، "
         "فكلُّ عنوانٍ فيها يجب أن يكون مطلقًا بأصل الموقع [W404]" % ", ".join(extra))
-    # والنطاقان القديمان كلاهما بمفتاحه: الصفحةُ تَعِد حاملَ الرابط القديم بأنّهما يحوّلان.
-    for _k in ("legacy_docs", "legacy_dl"):
-        _h = URLS[_k].split("//", 1)[1].split("/", 1)[0]
-        check("<code>%s</code>" % _h in nf,
-              lambda _h=_h, _k=_k: "‏404.html لا تذكر النطاقَ القديم %s (‏`%s`) [W404]" % (_h, _k))
+    # ③ **وكلُّ عنوانٍ على مضيف الموقع تحت `site` بمساره.** الموقعُ تحت بادئة (اسمُ المستودع على
+    #    Pages)، والمضيفُ وحده يُخدَم لمستودعاتٍ أخرى: ‏`<المضيف>/assets/…` بلا البادئة مضيفٌ
+    #    صحيحٌ وملفٌّ لا وجودَ له، فتصل الصفحةُ عاريةً كما في ①. (والمسارُ نفسُه بلا شرطةٍ أخيرة
+    #    سليم: ‏`data-base` يُلحَق به `/…`.)
+    off = sorted({m.group(0) for m in re.finditer(r"https?://[^\s\"'<>)]+", nf)
+                  if m.group(0).startswith(origin + "/") and not (m.group(0) + "/").startswith(URLS["site"])})
+    check(not off, lambda: "‏404.html تشير إلى مضيف الموقع خارجَ مساره (‏`site`: %s): %s [W404]"
+          % (URLS["site"], ", ".join(off)))
 
     REF = re.compile(r'(?:href|src)="((?!https?:|//|#|mailto:)[^"]+)"')
     for rel in ("index.html", "download/index.html", "docs/index.html",

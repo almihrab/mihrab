@@ -2040,7 +2040,7 @@
       "guard": "python tests/docs/check_site.py",
       "file": "site/sitegen/pages.py",
       "old": "<a class=\"btn btn-ghost\" href=\"./docs/\">",
-      "new": "<a class=\"btn btn-ghost\" href=\"https://mihrab.dev/docs/\">",
+      "new": "<a class=\"btn btn-ghost\" href=\"https://almihrab.github.io/docs/\">",
       "expect": "رابطٌ مطلقٌ إلى مضيفٍ بعينه في index.html",
       "why": "رابطٌ مطلقٌ إلى `https://mihrab.dev/` يُلصَق في الصفحة الأولى: يعمل على الأصل ويكسر أيَّ مرآةٍ تحت بادئة بصمت (ق-02).",
       "sec": "s12_no_absolute_paths"
@@ -3449,8 +3449,8 @@
     {
       "id": "urls-site-no-slash",
       "file": "urls.json",
-      "old": "\"site\": \"https://mihrab.dev/\",",
-      "new": "\"site\": \"https://mihrab.dev\",",
+      "old": "\"site\": \"https://almihrab.github.io/mihrab/\",",
+      "new": "\"site\": \"https://almihrab.github.io/mihrab\",",
       "expect": "ينتهي بـ`/`",
       "why": "[URL-01] ‏`site` بلا شرطةٍ أخيرة: كلُّ مسارٍ يُلحَق به يلتصق باسم النطاق.",
       "guardFile": "tests/static/lint_patchers.py",
@@ -3499,8 +3499,8 @@
     {
       "id": "url-allowlist-kind-typo",
       "file": "tests/static/url_allowlist.json",
-      "old": "\"README.md\": {\n      \"count\": 5,\n      \"kind\": \"mirror\",",
-      "new": "\"README.md\": {\n      \"count\": 5,\n      \"kind\": \"mirorr\",",
+      "old": "\"README.md\": {\n      \"count\": 4,\n      \"kind\": \"mirror\",",
+      "new": "\"README.md\": {\n      \"count\": 4,\n      \"kind\": \"mirorr\",",
       "expect": "مدخلٌ غيرُ صالح في url_allowlist.json: README.md",
       "why": "[URL-01] فئةٌ مكتوبةٌ خطأً تُسقط فحصَ المرآة عن README بصمت لو لم تُتحقَّق الفئات.",
       "guardFile": "tests/static/lint_patchers.py",
@@ -3619,8 +3619,8 @@
     {
       "id": "url-pending-regrows",
       "file": "tests/static/url_allowlist.json",
-      "old": "\"README.md\": {\n      \"count\": 5,\n      \"kind\": \"mirror\",",
-      "new": "\"README.md\": {\n      \"count\": 5,\n      \"kind\": \"pending\",",
+      "old": "\"README.md\": {\n      \"count\": 4,\n      \"kind\": \"mirror\",",
+      "new": "\"README.md\": {\n      \"count\": 4,\n      \"kind\": \"pending\",",
       "expect": "الفئةُ أُغلقت مع 1ج",
       "why": "[URL-01] مدخلٌ يُوسَم `pending` بعد إغلاقها: يهرب من فحص فئته (هنا فحصُ المرآة) بوعدِ نقلٍ لاحق.",
       "guardFile": "tests/static/lint_patchers.py",
@@ -3770,7 +3770,7 @@
       "id": "policy-link-other-key",
       "file": "build/patch_policy_links.py",
       "old": "LINK = urls.get(\"site\") + \"policies/#الامتدادات-المسموحة\"",
-      "new": "LINK = urls.get(\"mirror\") + \"policies/#الامتدادات-المسموحة\"",
+      "new": "LINK = urls.get(\"download_page\") + \"policies/#الامتدادات-المسموحة\"",
       "expect": "الرابطُ = `site` من urls.json",
       "why": "[BR-05] المتوقَّعُ مستقلٌّ عن المُختبَر: رابطٌ يُقرأ من مفتاحٍ آخر يحمرّ ولا يُقارَن بنفسه.",
       "guardFile": "tests/static/test_policy_links.py",
@@ -4020,9 +4020,9 @@
       "id": "sitegen-origin-wrong-key",
       "file": "site/sitegen/data.py",
       "old": "ORIGIN = URLS[\"site\"].rstrip(\"/\")",
-      "new": "ORIGIN = URLS[\"mirror\"].rstrip(\"/\")",
-      "expect": "W404",
-      "why": "[W404] المولِّدُ يقرأ مفتاحًا غيرَ `site` لأصل الموقع: ‏`rel=canonical` وصفحةُ 404 على المرآة.",
+      "new": "ORIGIN = URLS[\"app\"].rstrip(\"/\")",
+      "expect": "الرابطُ المعياريّ في",
+      "why": "[OUT-03] المولِّدُ يقرأ مفتاحًا غيرَ `site` لأصل الموقع: ‏`rel=canonical` وموارد كلِّ صفحةٍ على أصلٍ آخر.",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py"
     },
@@ -4105,16 +4105,6 @@
       "why": "[URL-01] عددُ سجلٍّ تاريخيٍّ يزيد: موضعٌ جديدٌ يُركَن في ملاحظاتِ إصدارٍ مضى.",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py"
-    },
-    {
-      "id": "404-legacy-hosts-swapped",
-      "file": "site/sitegen/pages.py",
-      "old": "(html.escape(url_host(\"legacy_docs\")), html.escape(url_host(\"legacy_dl\")))",
-      "new": "(html.escape(url_host(\"legacy_dl\")), html.escape(url_host(\"legacy_dl\")))",
-      "expect": "لا تذكر النطاقَ القديم",
-      "why": "[W404] الصفحةُ تذكر `dl.` مرّتين ولا تذكر نطاقَ التوثيق القديم الذي تَعِد بأنّه يحوّل.",
-      "guardFile": "tests/docs/check_site.py",
-      "guard": "python tests/docs/check_site.py"
     },
     {
       "id": "notes-upload-src-path",
@@ -4360,7 +4350,7 @@
       "id": "repo-key-swap-product",
       "file": "product-overrides/product.json",
       "old": "\"releaseNotesUrl\": \"@@repo@@/releases\"",
-      "new": "\"releaseNotesUrl\": \"@@mirror@@releases\"",
+      "new": "\"releaseNotesUrl\": \"@@site@@releases\"",
       "expect": "ليس تحت `repo`",
       "why": "[URL-02] مفتاحٌ صحيحٌ غيرُ `repo`: يُصيَّر بلا خطأ ولا نطاقَ حرفيًّا — والرابطُ إلى غير المستودع.",
       "guardFile": "tests/static/lint_patchers.py",
@@ -4370,7 +4360,7 @@
       "id": "repo-key-swap-web",
       "file": "web/index.html",
       "old": "<a href=\"@@repo@@\">",
-      "new": "<a href=\"@@mirror@@\">",
+      "new": "<a href=\"@@site@@\">",
       "expect": "ليس تحت `repo`",
       "why": "[URL-02] رابطُ «المستودع» في صفحة المضيف يقرأ المرآة.",
       "guardFile": "tests/static/lint_patchers.py",
@@ -4563,6 +4553,96 @@
       "new": "  \"version_\": \"",
       "expect": "ليس وسمَ الإصدار",
       "why": "[W404] مانيفستٌ بلا `version`: شرطُ أنّ `base` وسمُ الإصدار كان يتخطّى نفسَه.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "nf-links-drop-site-path",
+      "file": "site/sitegen/pages.py",
+      "old": "    _ORIGIN = html.escape(ORIGIN)\n",
+      "new": "    _ORIGIN = html.escape(ORIGIN.rsplit(\"/\", 1)[0])\n",
+      "expect": "خارجَ مساره",
+      "why": "[W404] أزرارُ صفحة 404 على مضيف الموقع بلا مساره (‏`<المضيف>/download/`): المضيفُ يُخدَم لمستودعاتٍ أخرى، فكلُّ زرٍّ ‎404‎ والفحصُ بالمضيف وحده يمرّ أخضر.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "canonical-drops-site-path",
+      "file": "site/sitegen/templates.py",
+      "old": "canon=html.escape(ORIGIN + \"/\" + canon_path)",
+      "new": "canon=html.escape((ORIGIN if canon_path == \"404.html\" else ORIGIN.rsplit(\"/\", 1)[0]) + \"/\" + canon_path)",
+      "expect": "الرابطُ المعياريّ في",
+      "why": "[OUT-03] الرابطُ المعياريُّ على مضيف الموقع بلا مساره: كلُّ صفحةٍ تعلن عنوانًا يردّ ‎404‎ فتُسقطها محرّكاتُ البحث. وكان أخضر: [OUT-03] يقارن المضيفَ وحده وs12 يستثني الرابطَ المعياريّ.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "out-resource-other-repo-same-host",
+      "file": "site/sitegen/templates.py",
+      "old": "'<link rel=\"stylesheet\" href=\"%s/assets/mihrab-home.css\">' % base]",
+      "new": "'<link rel=\"stylesheet\" href=\"%s/assets/mihrab-home.css\">' % base] + ([] if base.startswith(\"http\") else ['<link rel=\"stylesheet\" href=\"%s/alif/x.css\">' % ORIGIN.rsplit(\"/\", 1)[0]])",
+      "expect": "يحمّل موردًا من أصلٍ آخر",
+      "why": "[OUT-03] موردٌ من مستودعٍ آخر على مضيف Pages المشترك: المضيفُ يطابق فكان أخضر في كلّ صفحةٍ غيرِ ‎404‎ (أمسكه ضلعُ [W404] ③ في 404.html وحدها لاشتراك القالب).",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "canonical-missing-some-pages",
+      "file": "site/sitegen/templates.py",
+      "old": "<link rel=\"canonical\" href=\"{canon}\">\n{css}\n<body data-base=\"{base}\">\n{header}\n<div class=\"nav-scrim\" hidden></div>\n{body}\n{footer}\n{scripts}\n</html>\n\"\"\".format(title=html.escape(full_title), desc=html.escape(description), base=base,\n           icon=html.escape(icon or base + \"/assets/icon.svg\"),\n           canon=html.escape(ORIGIN + \"/\" + canon_path),",
+      "new": "{canon}\n{css}\n<body data-base=\"{base}\">\n{header}\n<div class=\"nav-scrim\" hidden></div>\n{body}\n{footer}\n{scripts}\n</html>\n\"\"\".format(title=html.escape(full_title), desc=html.escape(description), base=base,\n           icon=html.escape(icon or base + \"/assets/icon.svg\"),\n           canon=(\"\" if canon_path.startswith(\"policies\") else '<link rel=\"canonical\" href=\"%s\">' % html.escape(ORIGIN + \"/\" + canon_path)),",
+      "expect": "بلا رابطٍ معياريّ",
+      "why": "[OUT-03] صفحاتُ السياسات بلا رابطٍ معياريّ وهي مفهرَسة: كان شرطُ «10 روابط على الأقلّ» يمرّره أخضر (ملاحظةُ مراد).",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "alif-preview-loses-noindex",
+      "file": "site/sitegen/preview.py",
+      "old": "        '<meta name=\"robots\" content=\"noindex\">'",
+      "new": "        ''",
+      "expect": "مفقود وهي في",
+      "why": "[OUT-03] معاينةُ ألف في `_NOINDEX_OK` لأنّها غيرُ مفهرَسة: إن فقدت noindex دخلت الفهارسَ بلا رابطٍ معياريّ.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "noindex-whole-site",
+      "file": "site/sitegen/templates.py",
+      "old": "<link rel=\"canonical\" href=\"{canon}\">",
+      "new": "<meta name=\"robots\" content=\"noindex\">\n<link rel=\"canonical\" href=\"{canon}\">",
+      "expect": "وهي صفحةٌ مفهرَسة",
+      "why": "[OUT-03] noindex في القالب يُخرج الموقعَ كلَّه من فهارس البحث. وكان أخضر (مراد): الاستثناءُ بـnoindex لم يحصره في صفحةٍ مسمّاة.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "alif-noindex-commented-out",
+      "file": "site/sitegen/preview.py",
+      "old": "        '<meta name=\"robots\" content=\"noindex\">'",
+      "new": "        '<!-- <meta name=\"robots\" content=\"noindex\"> -->'",
+      "expect": "مفقود وهي في",
+      "why": "[OUT-03] noindex معلَّقٌ في تعليق HTML لا يُعلن شيئًا للزاحف: كان البحثُ النصّيّ يعدّه إعلانًا (مراد).",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "noindex-whole-site-none",
+      "file": "site/sitegen/templates.py",
+      "old": "<link rel=\"canonical\" href=\"{canon}\">",
+      "new": "<meta name=\"robots\" content=\"none\">\n<link rel=\"canonical\" href=\"{canon}\">",
+      "expect": "وهي صفحةٌ مفهرَسة",
+      "why": "[OUT-03] ‏`none` تساوي `noindex, nofollow`: كان الحارسُ يبحث عن كلمة noindex وحدها فمرّ أخضر (مراد).",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "noindex-whole-site-googlebot",
+      "file": "site/sitegen/templates.py",
+      "old": "<link rel=\"canonical\" href=\"{canon}\">",
+      "new": "<meta name=\"googlebot\" content=\"noindex\">\n<link rel=\"canonical\" href=\"{canon}\">",
+      "expect": "وهي صفحةٌ مفهرَسة",
+      "why": "[OUT-03] وسمٌ لزاحفٍ بعينه نافذٌ عنده: كان الحارسُ يقرأ name=robots وحده فمرّ أخضر (مراد).",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py"
     }

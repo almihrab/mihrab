@@ -322,15 +322,54 @@ def s08_out03_nothing_foreign(c):
         # تُحمَّل كما تُحمَّل الصغيرة، وكانت تمرّ (قِيس بالزرع).
         for _cm in re.finditer(r"@import\b|url\(\s*['\"]?(?:https?:)?//", _ct, re.I):
             bad("[OUT-03] %s يحمّل من خارجه: «%s»" % (_cn, _ct[_cm.start():_cm.start() + 70].split("\n")[0]))
-    _RES = re.compile(r"""<(script|link|img|iframe|source|video|audio|embed|object)\b[^>]*?\b(src|href|data)\s*=\s*["']((?:https?:)?//[^"'/]+)""", re.I)
+    _RES = re.compile(r"""<(script|link|img|iframe|source|video|audio|embed|object)\b[^>]*?\b(src|href|data)\s*=\s*["']((?:https?:)?//[^"'/]+)([^"']*)""", re.I)
+    # الأصلُ من urls.json لا مكتوبًا هنا — كما في [W404]: يُغيَّر في مكانٍ واحد. ومضيفُ Pages
+    # مشتركٌ بين مستودعات المنظّمة: موردٌ عليه خارجَ مسار `site` (‏`<المضيف>/<مستودعٌ آخر>/…`)
+    # أصلٌ آخرُ فعلًا وإن طابق المضيف — فيُشترَط المسارُ كاملًا، كضلع [W404] ③ في كلّ صفحة.
+    _SITE = URLS["site"]
+    _SITE_ORIGIN = "/".join(_SITE.split("/", 3)[:3]).lower()
+    _canon_n = 0
+    # ‏`noindex` يُخرج الصفحةَ من فهارس البحث ويُعفيها من الرابط المعياريّ، فهو محصورٌ هنا بالاسم:
+    # صفحةٌ خارجَ القائمة تحمله تحمرّ (وسمٌ في القالب يُخفي الموقعَ كلَّه)، وصفحةٌ فيها لا تحمله تحمرّ.
+    _NOINDEX_OK = {"preview/alif/index.html"}
+    for _p in sorted(_NOINDEX_OK):
+        need(os.path.exists(os.path.join(OUT, _p)),
+             lambda: "[OUT-03] %s في `_NOINDEX_OK` وليست في المخرَج — احذفها من القائمة" % _p)
     for _pf in sorted(glob.glob(os.path.join(OUT, "**", "*.html"), recursive=True)):
         with open(_pf, encoding="utf-8") as _pff:
             _ph = _pff.read()
+        _prel = os.path.relpath(_pf, OUT).replace(os.sep, "/")
         for _rm in _RES.finditer(_ph):
-            # الأصلُ من urls.json لا مكتوبًا هنا — كما في [W404]: يُغيَّر في مكانٍ واحد.
-            if _rm.group(3).lower() != URLS["site"].rstrip("/").lower():
+            _u = _html.unescape(_rm.group(3) + _rm.group(4))
+            if _rm.group(3).lower() != _SITE_ORIGIN or not (_u + "/").startswith(_SITE):
                 bad("[OUT-03] %s يحمّل موردًا من أصلٍ آخر: <%s %s=\"%s…\">"
-                    % (os.path.relpath(_pf, OUT).replace(os.sep, "/"), _rm.group(1), _rm.group(2), _rm.group(3)))
+                    % (_prel, _rm.group(1), _rm.group(2), _u[:90]))
+        # ‏`rel=canonical` عنوانُ الصفحة نفسِها تحت `site`: مضيفٌ صحيحٌ بلا مساره يعلن لمحرّكات
+        # البحث عنوانًا يردّ ‎404‎ فتُسقط الصفحةَ الحقيقيّة (‏`site` لم يعد جذرًا، فلم يعودا سواءً).
+        # وغيابُه لا يُقبَل إلّا في `_NOINDEX_OK`: صفحةٌ مفهرَسةٌ بلا رابطٍ معياريّ تُفهرَس بأيّ عنوانٍ
+        # وصلها الزاحف، وشرطُ العدد وحده كان يمرّر إسقاطَه من بضع صفحات.
+        # يُقرأ الوسمان بعد حذف تعليقات HTML: وسمٌ معلَّقٌ لا يُعلن شيئًا للزاحف.
+        _pv = re.sub(r"<!--.*?-->", "", _ph, flags=re.S)
+        # وسمُ الزواحف: ‏`robots` أو اسمُ زاحفٍ بعينه (‏googlebot، bingbot…) — وكلُّها نافذةٌ عند صاحبها.
+        # خارجَ القائمة يُرفض أيُّها مهما كان محتواه (الموقعُ لا يحتاج واحدًا، و`none` تساوي noindex)؛
+        # وفي القائمة يجب أن يُخفي الصفحة (‏`noindex` أو `none` كلمةً مستقلّة).
+        _bots = [_mt for _mt in re.findall(r"<meta\b[^>]*>", _pv, re.I)
+                 if re.search(r"""\bname\s*=\s*["']?(?:robots|[\w-]*bot[\w-]*)["'\s/>]""", _mt, re.I)]
+        if _prel not in _NOINDEX_OK:
+            for _mt in _bots:
+                bad("[OUT-03] وسمُ زواحف في %s وهي صفحةٌ مفهرَسة (خارج `_NOINDEX_OK`): %s" % (_prel, _mt))
+        elif not any(re.search(r"""\bcontent\s*=\s*["'][^"']*\b(?:noindex|none)\b""", _mt, re.I) for _mt in _bots):
+            bad("[OUT-03] noindex في %s مفقود وهي في `_NOINDEX_OK`" % _prel)
+        _cm = re.search(r'<link rel="canonical" href="([^"]*)"', _pv)
+        if not _cm and _prel not in _NOINDEX_OK:
+            bad("[OUT-03] %s بلا رابطٍ معياريّ وهي مفهرَسة" % _prel)
+        if _cm:
+            _canon_n += 1
+            _want = _SITE + (_prel[:-len("index.html")] if _prel.endswith("index.html") else _prel)
+            if _html.unescape(_cm.group(1)) != _want:
+                bad("[OUT-03] الرابطُ المعياريّ في %s ليس عنوانَها تحت `site`: %s لا %s"
+                    % (_prel, _html.unescape(_cm.group(1)), _want))
+    need(_canon_n >= 10, lambda: "[OUT-03] لا رابطَ معياريًّا في المخرَج (%d صفحة) — تغيّر القالب؟" % _canon_n)
 
     # ── لا رمزَ عنوانٍ في المخرَج (‏[URL-02] في lint يحرس سطرَ التصيير) ──
     # المولِّدُ يصيّر المحتوى، و[URL-02] في lint يرى سطرَ التصيير لا ما يُحلَّل فعلًا: قراءةٌ خامٌ
@@ -464,23 +503,21 @@ def s11_data_island(c):
 def s12_no_absolute_paths(c):
     """الروابطُ المطلقة إلى مضيفٍ بعينه"""
     # ── لا مساراتٍ مطلقةً إلى مضيفٍ بعينه ──
-    # المخرَجُ نفسُه يُخدَم من أصل الموقع (‏`site`) ومن المرآة (‏`mirror`).
-    # رابطُ تنقّلٍ مطلقٌ واحدٌ إلى أحدهما يربط المرآةَ بالأصل ويرسل زوّارَها بعيدًا.
+    # المخرَجُ يُخدَم تحت بادئة (‏`site` في urls.json، مسارُها اسمُ المستودع على Pages)، وقد
+    # يُخدَم من غيرها (نطاقٌ مخصّص، أو نسخةٌ محلّيّة). رابطُ تنقّلٍ مطلقٌ إلى أصل الموقع يربط
+    # المخرَجَ بمضيفٍ واحدٍ ويرسل زوّارَ غيره بعيدًا.
     #
     # ‏`<link rel=canonical>` مستثنًى: هو **يجب** أن يكون مطلقًا ويشير إلى الأصل —
-    # وهذا بالضبط ما يمنع محرّكات البحث من معاملة المرآة كمحتوًى مكرّر.
+    # وهذا بالضبط ما يمنع محرّكات البحث من معاملة نسخةٍ أخرى كمحتوًى مكرّر.
     NAV = re.compile(r'<a\b[^>]*\bhref="([^"]+)"|<(?:img|script)\b[^>]*\bsrc="([^"]+)"')
-    # المضيفان من urls.json: مضيفُ المرآة وحده (لا مسارُها)، وأصلُ الموقع بمخطّطه.
-    _hosts = (URLS["mirror"].split("//", 1)[1].split("/", 1)[0],
-              "https://" + URLS["site"].split("//", 1)[1].split("/", 1)[0])
+    # المضيفُ من urls.json وحده (لا مسارُه): رابطٌ إليه بأيّ مسارٍ يربط المخرَجَ به.
+    _hosts = (URLS["site"].split("//", 1)[1].split("/", 1)[0],)
     for rel in ("index.html", "download/index.html", "docs/index.html",
                 "keyboard/index.html"):
         page = read(rel)
         for m in NAV.finditer(page):
             url = m.group(1) or m.group(2)
-            # وأصلُ الموقع معهما: هو **أصلُ** هذا المخرَج الآن، ورابطٌ مطلقٌ إليه من داخله
-            # يربط المرآةَ بالأصل ويرسل زوّارَها بعيدًا — وهي العلّةُ نفسُها.
-            # (‏أصلُ المحرِّر مستثنًى: أصلٌ آخرُ فعلًا، والرابطُ إليه مقصود.)
+            # (‏أصلُ المحرِّر ومستودعُ GitHub مستثنيان: أصلان آخران فعلًا، والرابطُ إليهما مقصود.)
             for host in _hosts:
                 if host in url:
                     bad("رابطٌ مطلقٌ إلى مضيفٍ بعينه في %s: %s" % (rel, url))
