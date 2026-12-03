@@ -1704,7 +1704,7 @@ def _glass_values():
         assert "saturate(" not in f or "saturate(var(--mihrab-glass-saturate))" in f, (
             f"تمويهٌ يشبّع بغير --mihrab-glass-saturate: {f.strip()} — حارسُ التباين يقيس المتغيّرَ وحده")
     # وطبقاتُ البطاقات تموِّه بمتغيّرها وحدَه، وهو ‎≥20px‎: نموذجُ التباين «متشائمٌ» على افتراض أنّ التمويهَ يمحو
-    # تفاصيلَ ما خلف البطاقة (الزخرفة)، وتمويهٌ ضعيفٌ (‏2px) أو صفريٌّ لا يكشفه حارسٌ ولا بكسلُ الفاتحة الخافت
+    # تفاصيلَ ما خلف البطاقة (حدودَ التوهّج وما يُرسَم خلفها)، وتمويهٌ ضعيفٌ (‏2px) أو صفريٌّ لا يكشفه حارسٌ ولا بكسلُ الفاتحة الخافت
     # (مراجعةُ مراد Lh/Lg).
     blur = re.search(r"--mihrab-glass-blur\s*:\s*(\d+(?:\.\d+)?)px", body)
     assert blur and float(blur.group(1)) >= 20, f"--mihrab-glass-blur دون ‎20px‎ أو غيرُ معرَّف: {blur and blur.group(0)}"
@@ -1768,12 +1768,22 @@ def _glass_shell_no_tile():
     rules = [d for sel, d in _css_rules_any_depth(body) if sel.rstrip().endswith("> .monaco-grid-view")]
     assert len(rules) == 1, f"قاعدةُ القشرة وُجدت {len(rules)} مرّة"
     decls = dict(_css_decls(rules[0]))
-    layers = _split_top_commas(decls["background-image"])
+    image = decls.get("background-image")
+    assert image, "لا background-image في قاعدة القشرة — أين التوهّجات؟"
+    layers = _split_top_commas(image)
     tiles = [x[:60] for x in layers if not x.startswith(("radial-gradient(", "linear-gradient("))]
     assert not tiles, f"طبقةٌ غيرُ تدرّجٍ على القشرة (بلاطة؟): {tiles}"
-    size = decls.get("background-size")
-    assert size is None or all(v == "100% 100%" for v in _split_top_commas(size)), (
-        f"background-size = {size} — مقاسُ بلاطةٍ على القشرة تقطعه الفجواتُ")
+    # وما يُدخل بلاطةً من بابٍ آخر في الورقة كلِّها: الاختصارُ `background:` على القشرة، ومقاسُ خلفيّةٍ في أيّ قاعدةٍ
+    # تستهدف القشرة، وطبقةٌ زائفةٌ عليها (مراجعةُ أميليا م-٤).
+    for sel, d in _css_rules_any_depth(body):
+        if ".monaco-grid-view" not in sel or ".monaco-grid-view " in sel:
+            continue
+        dd = dict(_css_decls(d))
+        assert "background" not in dd, f"الاختصارُ background على القشرة («{sel[:60]}») يتجاوز هذا الحارس"
+        assert "::" not in sel, f"طبقةٌ زائفةٌ على القشرة («{sel[:60]}») — بلاطةٌ لا يراها الحارس"
+        size = dd.get("background-size")
+        assert size is None or all(v == "100% 100%" for v in _split_top_commas(size)), (
+            f"background-size = {size} — مقاسُ بلاطةٍ على القشرة تقطعه الفجواتُ")
 
 
 @check("mihrab-glass.css: تباين AA للنصّ فوق الزجاج عند ذروة التوهّج — لا فوق القشرة الهادئة")

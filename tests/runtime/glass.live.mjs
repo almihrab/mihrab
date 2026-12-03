@@ -16,8 +16,8 @@
 //      وتموِّه (‏backdrop-filter)، وترتيبُها تحت المحتوى بلا z-index، والبطاقةُ وأبناؤها ليسوا سياقَ تكديس.
 //   ‏٣. **البكسل**: تُرسَم على القشرة خطوطٌ مائلةٌ حادّةٌ للاختبار (أسودُ وأبيض)، وتُصوَّر منطقةٌ فارغةٌ من الشريط
 //      الجانبيّ واللوحة فتكون **ناعمة** — الخطوطُ ممحوّةٌ بالتمويه — وتُصوَّر الفجوةُ بين المحرّر واللوحة فتكون
-//      **حادّة** (شاهدٌ أنّ الخطوطَ رُسمت فعلًا). كانت الزخرفةُ النجميّةُ نفسُها مادّةَ القياس، ثمّ صارت لا تُرسَم إلّا
-//      في إطار النافذة (فجوةُ القسم 2 — مراجعةُ سالي)، فمنطقةٌ بلا زخرفةٍ خلفها ناعمةٌ بزجاجٍ أو بلا زجاج.
+//      **حادّة** (شاهدٌ أنّ الخطوطَ رُسمت فعلًا). كانت الزخرفةُ النجميّةُ مادّةَ القياس، ثمّ حُذفت من القشرة
+//      (القسم 2)، فصارت خطوطُ الاختبار مادّتَه — ومنطقةٌ بلا شيءٍ حادٍّ خلفها ناعمةٌ بزجاجٍ أو بلا زجاج.
 //   ‏٤. **السلوك**: عنصرٌ مموضَعٌ ثابتًا بـz-index عالٍ يُلحَق بأعمق عنصرٍ في صفّ الشجرة (فيمرّ بكلّ أسلافه)
 //      ويوضَع فوق المحرّر — كما تفعل قائمةُ الإكمال — فيُرجعه `elementFromPoint` لا المحرّر.
 //   ‏٥. شريطُ التقدّم في البطاقة كتلةُ احتوائه البطاقةُ (يبقى عند حدّ العنوان — مراجعةُ أميليا).
@@ -50,9 +50,10 @@ const EXE = argVal("--exe") || process.env.MIHRAB_EXE || join(ROOT, ".upstream",
 const PORT = 9336;
 const KEEP = argv.includes("--keep");
 const THEMES = ["محراب الداكنة", "محراب الفاتحة"];
-// متوسّطُ الفرق المطلق في الإضاءة (‎0–255‎) بين البكسلات المتجاورة في منطقةٍ فارغةٍ من الشريط الجانبيّ. قِيس على
-// تطبيق المراجعة: مموَّهةً ‎0.13–0.14‎ في السمتين، وحادّةً (‏z-index سالب أو طبقةٌ مخفيّة) ‎1.13–1.41‎، والفاتحةُ
-// بلا تمويهٍ ‎0.67‎ (زخرفتُها أخفت). فالحدُّ ‎0.45‎ بهامشٍ من الطرفين.
+// متوسّطُ الفرق المطلق في الإضاءة (‎0–255‎) بين البكسلات المتجاورة في منطقةٍ فارغة. قِيس على تطبيق المراجعة فوق
+// خطوط الاختبار (القسم 2): خلف بطاقةٍ تموِّه ‎0.11–0.13‎ في السمتين؛ وبلا تمويه (‏z-index سالب، أو طبقةٌ مخفيّة، أو
+// ‏blur(0)، أو الفاتحةُ بلا backdrop-filter) ‎38–72‎؛ والشاهدُ الحادُّ في الفجوة ‎51–72‎ ويُشترط ‎≥3×الحدّ‎. فالحدُّ
+// ‎0.45‎ بهامشٍ واسعٍ من الطرفين. (وعلى الزخرفة النجميّة قبل القسم 2 كانت ‎0.13–0.14‎ مقابل ‎0.67–1.41‎.)
 const SMOOTH_MAX = Number(process.env.MIHRAB_GLASS_SMOOTH_MAX) || 0.45;
 // الفجوةُ من المُرقِّع نفسِه لا مكتوبةً هنا (‏GAP_PX في build/patch_floating_gap.py): يشهد هذا الملفُّ أنّ ما يكتبه
 // المرقِّعُ هو ما يُرسَم، لا أنّ الرقمَ صحيح — صحّتُه يحرسها L0 (‏FLOATING_GAP_DESIGN_PX).
@@ -245,20 +246,20 @@ async function measureTheme(theme) {
       return { r, shot };
     };
     try {
-    const ctl = areas.control.height >= 4 ? (await shoot(areas.control)).r : 0;
-    if (ctl >= 3 * SMOOTH_MAX) ok("البكسل: خطوطُ الاختبار حادّةٌ في الفجوة (لا زجاجَ فوقها)", `خشونة ${ctl.toFixed(2)}`);
-    else bad("البكسل: خطوطُ الاختبار حادّةٌ في الفجوة", `خشونة ${ctl.toFixed(2)} < ${(3 * SMOOTH_MAX).toFixed(2)} — لم تُرسَم، فنعومةُ ما خلف البطاقات لا تشهد بشيء (${JSON.stringify(areas.control)})`);
-    for (const [where, area] of Object.entries(areas.areas)) {
-      if (area.height < 30 || area.width < 60) { bad(`البكسل: منطقةٌ فارغةٌ في ${where}`, JSON.stringify(area)); continue; }
-      const { r, shot } = await shoot(area);
-      if (r <= SMOOTH_MAX) ok(`البكسل: ما خلف ${where} مموَّه`, `خشونة ${r.toFixed(2)} ≤ ${SMOOTH_MAX}`);
-      else {
-        // تُحفَظ اللقطةُ لمن يحقّق: الخشونةُ رقمٌ، والسببُ يُرى.
-        const saved = join(tmpdir(), `mihrab-glass-${theme === THEMES[0] ? "dark" : "light"}-${where === "اللوحةُ السفليّة" ? "panel" : "sidebar"}.png`);
-        writeFileSync(saved, Buffer.from(shot.data, "base64"));
-        bad(`البكسل: ما خلف ${where} مموَّه`, `خشونة ${r.toFixed(2)} > ${SMOOTH_MAX} — خطوطُ الاختبار حادّةٌ خلفها: الزجاجُ لا يموِّه أو غائب (اللقطة: ${saved})`);
+      const ctl = areas.control.height >= 4 ? (await shoot(areas.control)).r : 0;
+      if (ctl >= 3 * SMOOTH_MAX) ok("البكسل: خطوطُ الاختبار حادّةٌ في الفجوة (لا زجاجَ فوقها)", `خشونة ${ctl.toFixed(2)}`);
+      else bad("البكسل: خطوطُ الاختبار حادّةٌ في الفجوة", `خشونة ${ctl.toFixed(2)} < ${(3 * SMOOTH_MAX).toFixed(2)} — لم تُرسَم، فنعومةُ ما خلف البطاقات لا تشهد بشيء (${JSON.stringify(areas.control)})`);
+      for (const [where, area] of Object.entries(areas.areas)) {
+        if (area.height < 30 || area.width < 60) { bad(`البكسل: منطقةٌ فارغةٌ في ${where}`, JSON.stringify(area)); continue; }
+        const { r, shot } = await shoot(area);
+        if (r <= SMOOTH_MAX) ok(`البكسل: ما خلف ${where} مموَّه`, `خشونة ${r.toFixed(2)} ≤ ${SMOOTH_MAX}`);
+        else {
+          // تُحفَظ اللقطةُ لمن يحقّق: الخشونةُ رقمٌ، والسببُ يُرى.
+          const saved = join(tmpdir(), `mihrab-glass-${theme === THEMES[0] ? "dark" : "light"}-${where === "اللوحةُ السفليّة" ? "panel" : "sidebar"}.png`);
+          writeFileSync(saved, Buffer.from(shot.data, "base64"));
+          bad(`البكسل: ما خلف ${where} مموَّه`, `خشونة ${r.toFixed(2)} > ${SMOOTH_MAX} — خطوطُ الاختبار حادّةٌ خلفها: الزجاجُ لا يموِّه أو غائب (اللقطة: ${saved})`);
+        }
       }
-    }
     } finally {
       await cdp.evaluate(`document.querySelector(".monaco-workbench > .monaco-grid-view").style.removeProperty("background-image")`);
     }
