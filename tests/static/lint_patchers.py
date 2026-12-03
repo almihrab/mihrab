@@ -587,7 +587,9 @@ def _floating_gap_output():
              "\t\tconst gap = getFloatingPanelMargin(this.layoutService);",
              "\t\tif (gap !== this.floatingGap) {",
              "\t\t\tthis.floatingGap = gap;",
-             "\t\t\tthis._onDidChange.fire(undefined);",
+             "\t\t\tif (this.layoutService.isFloatingPanelsEnabled()) {",
+             "\t\t\t\tthis._onDidChange.fire(undefined);",
+             "\t\t\t}",
              "\t\t}", "\t}", ""]),
         "themeService.ts": ([], ["\t\tfloatingGap?: number;"]),
         "contrib/splash/browser/partsSplash.ts": (
@@ -640,12 +642,16 @@ def _floating_gap_output():
         diff = list(difflib.unified_diff(before[rel].splitlines(), after[rel].splitlines(), n=0, lineterm=""))
         dels = [d[1:] for d in diff if d.startswith("-") and not d.startswith("---")]
         adds = [d[1:] for d in diff if d.startswith("+") and not d.startswith("+++")]
-        # التعليقُ: سطرٌ يبدأ به، أو ذيلٌ `// mihrab-theme-gap…` بعد شيفرة (يُقصّ قبل المقارنة).
+        # التعليقُ سطرٌ يبدأ بـ`//` أو `/*` (كلُّ تعليقٍ مُدرَجٍ سطرٌ واحدٌ أو سطورُ `//`)، أو ذيلٌ `// mihrab-theme-gap…`
+        # بعد شيفرة يُقصّ قبل المقارنة. والأقواسُ تُقارَن كسائر السطور (مراجعةُ أميليا: كان إسقاطُها يُرخي الحارس).
         code = [re.sub(r"\s*// " + re.escape(mod.MARK) + r".*$", "", a) for a in adds
-                if not a.strip().startswith(("//", "/*", "*", "isMihrabFloatingGap() in"))]
-        # والسطرُ الفارغُ والقوسُ الوحيدُ لا يُقارَنان: موضعُهما في الفرق يتبع محاذاةَ difflib لا الرقعة.
+                if not a.strip().startswith(("//", "/*"))]
+        # والسطرُ الفارغُ لا يُقارَن، والقوسُ الوحيدُ يُقارَن **عددًا ونوعًا** لا موضعًا: موضعُهما في الفرق يتبع محاذاةَ
+        # difflib بين أقواسٍ متطابقة لا الرقعة (قِيس: قوسُ كتلة CSS المضافة يُحاذى قبلها). فقوسٌ ناقصٌ أو زائدٌ يُمسَك.
         def norm(xs):
-            return [x for x in xs if x.strip() not in ("", "}", "}));", "});")]
+            braces = ("}", "}));", "});")
+            return ([x for x in xs if x.strip() and x.strip() not in braces],
+                    sorted(x.strip() for x in xs if x.strip() in braces))
         assert norm(dels) == norm(want_del), f"{rel}: حُذف {dels} لا {want_del}"
         assert norm(code) == norm(want_add), f"{rel}: أُضيف {code} لا {want_add}"
         bad = [a for a in adds if not a.isascii()]
