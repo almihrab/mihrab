@@ -501,7 +501,7 @@ def _check_files_shape(patcher):
     assert len(paths) == len(set(paths)), f"مساراتٌ مكرّرة في {patcher}: {paths}"
 
 
-# ───────── L0-2أ: وسم إصدار الرُقَع مضمَّن في كتلة الحقن ─────────
+# ───────── L0-فجوة: ما يكتبه مُرقِّعُ فجوة البطاقات، لا أين تقع مراسيه ─────────
 # الفجوةُ المصمَّمة **مكتوبةٌ هنا لا مقروءةً من المُرقِّع**: حارسٌ يقرأ `GAP_PX` يقبل أيَّ رقمٍ
 # يُكتَب هناك (طفرةُ مراد M03: ‏`GAP_PX = 12` مرّت خضراء في كلّ الطبقات). وتغييرُ التصميم
 # يغيّر الموضعين معًا عن قصد.
@@ -576,6 +576,7 @@ def _floating_gap_output():
         assert not bad, f"{rel}: سطرٌ مُضافٌ غيرُ ASCII (يُسقط hygiene المنبع): {bad[0][:80]!r}"
 
 
+# ───────── L0-2أ: وسم إصدار الرُقَع مضمَّن في كتلة الحقن ─────────
 @check("إصدار رُقَع النواة: VERSION_MARK حاضر في INJECT (لا حقنٌ بائت)")
 def _core_patch_version_embedded():
     """رفعُ CORE_PATCH_VERSION دون تحديث التعليق داخل INJECT خطأٌ **حدث فعلًا**.
@@ -1756,34 +1757,23 @@ def _split_top_commas(value):
     return out + [cur.strip()] if cur.strip() else out
 
 
-@check("mihrab-glass.css: الزخرفةُ في إطار النافذة وحدَه — غطاءٌ بلون القشرة تحت التوهّجات فوقها")
-def _glass_pattern_frame():
-    """فجوةُ ‎10px‎ (القسم 2) تقطع الزخرفةَ شرائحَ بين البطاقات فتبدو أسهمًا ومقابضَ سحب (مراجعةُ سالي).
-    فطبقةٌ مُصمَتةٌ بلون القشرة **مباشرةً فوق الزخرفة** (تحت التوهّجات، فيبقى التوهّجُ في الفجوات)، مقاسُها
-    النافذةُ ناقصًا الإطارَ من كلّ جهة، في الوسط، بلا تكرار. والإطارُ هو هامشُ البطاقات الخارجيّ.
+@check("mihrab-glass.css: القشرةُ توهّجاتٌ وحدَها — لا بلاطةَ زخرفةٍ تقطعها الفجواتُ أسهمًا")
+def _glass_shell_no_tile():
+    """فجوةُ ‎10px‎ (القسم 2) أضيقُ من أيّ بلاطةٍ تُرسَم على القشرة: لا يظهر منها في الفجوة إلّا طرفٌ مقصوص.
+    كانت زخرفةٌ نجميّةٌ ‎48px‎ تبدو أسهمًا ومقابضَ سحب، ثمّ حُصرت في إطار النافذة فانتقلت الأسهمُ إلى حافّتَيها
+    (مراجعةُ سالي وأميليا)؛ فحُذفت بقرار المالك. وهذا الحارسُ يمنع عودتَها أو بلاطةً غيرَها إلى القشرة:
+    كلُّ طبقاتها تدرّجاتٌ بمقاس النافذة، بلا صورةٍ ولا مقاسِ بلاطة.
     """
     body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
-    rules = [d for sel, d in _css_rules_any_depth(body) if "url(" in d and "background-image" in d]
-    assert len(rules) == 1, f"قاعدةُ الزخرفة وُجدت {len(rules)} مرّة"
+    rules = [d for sel, d in _css_rules_any_depth(body) if sel.rstrip().endswith("> .monaco-grid-view")]
+    assert len(rules) == 1, f"قاعدةُ القشرة وُجدت {len(rules)} مرّة"
     decls = dict(_css_decls(rules[0]))
     layers = _split_top_commas(decls["background-image"])
-    sizes = _split_top_commas(decls.get("background-size", ""))
-    repeats = _split_top_commas(decls.get("background-repeat", ""))
-    assert layers[-1].startswith("url("), "الزخرفةُ ليست الطبقةَ السفلى"
-    i = len(layers) - 2
-    shell = "var(--modern-ui-shell-background, var(--vscode-modernUI-shellBackground))"
-    assert layers[i] == f"linear-gradient(180deg, {shell}, {shell})", (
-        f"الطبقةُ فوق الزخرفة ليست غطاءً مُصمَتًا بلون القشرة: {layers[i][:80]}")
-    assert len(sizes) == len(layers) == len(repeats), (
-        f"عددُ المقاسات {len(sizes)} والتكرار {len(repeats)} لا يطابق الطبقات {len(layers)}")
-    frame = "calc(100% - 2 * var(--mihrab-pattern-frame))"
-    assert _split_css_values(sizes[i]) == [frame, frame], f"مقاسُ الغطاء {sizes[i]} لا الإطارَ من الجهات الأربع"
-    assert repeats[i] == "no-repeat", f"الغطاءُ يتكرّر ({repeats[i]}) فيغطّي الإطار"
-    assert decls.get("background-position") == "center", (
-        f"background-position = {decls.get('background-position')} — الغطاءُ لا يتوسّط فيختلّ الإطار")
-    m = re.search(r"--mihrab-pattern-frame\s*:\s*([^;]+);", body)
-    assert m and m.group(1).strip().startswith("var(--modern-ui-floating-card-outer-margin"), (
-        "--mihrab-pattern-frame لا يتبع هامشَ البطاقات الخارجيّ — يتباعد الإطارُ عن الفجوة")
+    tiles = [x[:60] for x in layers if not x.startswith(("radial-gradient(", "linear-gradient("))]
+    assert not tiles, f"طبقةٌ غيرُ تدرّجٍ على القشرة (بلاطة؟): {tiles}"
+    size = decls.get("background-size")
+    assert size is None or all(v == "100% 100%" for v in _split_top_commas(size)), (
+        f"background-size = {size} — مقاسُ بلاطةٍ على القشرة تقطعه الفجواتُ")
 
 
 @check("mihrab-glass.css: تباين AA للنصّ فوق الزجاج عند ذروة التوهّج — لا فوق القشرة الهادئة")

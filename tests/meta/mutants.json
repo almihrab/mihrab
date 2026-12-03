@@ -4895,24 +4895,14 @@
       "why": "[القسم 2 — فجوةُ البطاقات] مُرقِّعٌ يتخطّى أحدَ ملفّاته صامتًا: كان L1 يكتفي بتغيّر ملفٍّ واحد («طبَّق 1 ملفّ») فيقبل نصفَ رقعة (مراجعةُ مراد M09/M10). عامٌّ لكلّ مرقِّعات الجذر."
     },
     {
-      "id": "glass-pattern-veil-full",
+      "id": "glass-shell-tile-returns",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "patches/mihrab-glass.css",
-      "old": "calc(100% - 2 * var(--mihrab-pattern-frame)) calc(100% - 2 * var(--mihrab-pattern-frame))",
-      "new": "100% 100%",
-      "expect": "مقاسُ الغطاء",
-      "why": "[القسم 2 — فجوةُ البطاقات] غطاءٌ بمقاس النافذة كلِّها يمحو الزخرفةَ من الإطار أيضًا — والمطلوبُ محوُها من الفجوات الداخليّة وحدَها (مراجعةُ سالي)."
-    },
-    {
-      "id": "glass-pattern-veil-repeats",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py",
-      "file": "patches/mihrab-glass.css",
-      "old": "no-repeat",
-      "new": "repeat",
-      "expect": "الغطاءُ يتكرّر",
-      "why": "[القسم 2 — فجوةُ البطاقات] غطاءٌ يتكرّر يملأ الإطارَ بنسخه فتغيب الزخرفةُ كلُّها."
+      "old": "transparent) 0%, transparent 75%);\n\t\t}",
+      "new": "transparent) 0%, transparent 75%), url(\"data:image/svg+xml;base64,AA==\");\n\t\t}",
+      "expect": "طبقةٌ غيرُ تدرّجٍ على القشرة",
+      "why": "[القسم 2 — فجوةُ البطاقات] بلاطةٌ على القشرة تقطعها فجواتُ ‎10px‎ أطرافًا تبدو أسهمًا ومقابضَ سحب (مراجعةُ سالي وأميليا)؛ حُذفت الزخرفةُ بقرار المالك وهذا يمنع عودتَها."
     }
   ]
 }
