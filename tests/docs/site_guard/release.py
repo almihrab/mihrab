@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""صفحةُ 404 من كلّ أصل [W404]، وروابطُ الهويّة، ومعاينةُ ألف.
+"""صفحةُ 404 من كلّ أصل [W404]، وروابطُ الهويّة.
 
 أقسامُ `main()` القديمة بنصّها، بترتيبها في `check_site.py` (‏`SECTIONS`)."""
 import html
@@ -184,54 +184,3 @@ def s41_identity_links(c):
         target = os.path.join(OUT, path, "index.html") if path else os.path.join(OUT, "index.html")
         if not os.path.isfile(target):
             bad("product.json:%s يشير إلى صفحةٍ لا تُبنى: %s" % (key, url))
-
-
-def s43_alif_pin(c):
-    """تثبيتُ معاينة ألف بين الجالب والصفحة"""
-    # ── تثبيتُ إضافةِ ألف: الجالبُ وصفحةُ المعاينة يقولان الشيءَ نفسَه ──
-    # الإصدارُ والبصمةُ مكتوبان في مكانين: `build/fetch_alif_extension.sh` (ما يُبنى
-    # به) و`site/data/releases-alif.json` (ما تُعلنه الصفحة). ترقيةُ أحدِهما وحدَه
-    # تجعل الصفحةَ تُملي على الزائر بصمةً يقارن بها شيئًا لم يُبنَ منها.
-    fetch = os.path.join(ROOT, "build", "fetch_alif_extension.sh")
-    alif_json = os.path.join(SITE, "data", "releases-alif.json")
-    # ملفٌّ أُعيدت تسميتُه كان يُبقي القسمَ أخضرَ وهو لا يقيس شيئًا.
-    check(os.path.isfile(fetch) and os.path.isfile(alif_json),
-          lambda: "تثبيتُ ألف لا يُقاس: لا `build/fetch_alif_extension.sh` أو لا `site/data/releases-alif.json`")
-    if os.path.isfile(fetch) and os.path.isfile(alif_json):
-        with open(fetch, encoding="utf-8") as f:
-            src = f.read()
-        with open(alif_json, encoding="utf-8") as f:
-            declared = (json.load(f).get("alif_extension") or {})
-        for var, key in (("ALIF_EXT_VERSION", "version"), ("ALIF_EXT_SHA256", "sha256")):
-            m = re.search(r"\$\{%s:-([^}]*)\}" % var, src)
-            if not m:
-                bad("لم أجد تثبيتَ %s في fetch_alif_extension.sh" % var)
-            elif m.group(1) != declared.get(key):
-                bad("تثبيتُ ألف منجرف: الجالبُ %s=%r وصفحةُ المعاينة %r"
-                    % (key, m.group(1), declared.get(key)))
-
-        # والمفسّرُ مثلُها: إصدارٌ واحدٌ وثلاثُ بصماتٍ لثلاث منصّات. وبصمةُ منصّةٍ
-        # تُرقّى وحدَها في الجالبِ دون الصفحةِ تجعل مطوّرَ تلك المنصّةِ يقارن بصمةً
-        # لا تخصّ ما نزّله — وهو أسوأُ من ألّا نعلن بصمةً أصلًا.
-        runtime = (json.load(open(alif_json, encoding="utf-8")).get("alif_runtime") or {})
-        m = re.search(r'ALIF_RUNTIME_VERSION:-([^}]*)\}', src)
-        if not m:
-            bad("لم أجد تثبيتَ ALIF_RUNTIME_VERSION في fetch_alif_extension.sh")
-        elif m.group(1) != runtime.get("version"):
-            bad("تثبيتُ مفسّر ألف منجرف: الجالبُ version=%r وصفحةُ المعاينة %r"
-                % (m.group(1), runtime.get("version")))
-        pinned = dict(re.findall(
-            r'RT_ASSET="([^"]+)"\s*\n\s*RT_SHA="\$\{ALIF_RUNTIME_SHA256:-([0-9a-f]{64})\}"', src))
-        declared_assets = runtime.get("assets") or {}
-        if not pinned:
-            bad("لم أجد بصماتِ حزمِ المفسّر في fetch_alif_extension.sh")
-        for asset, sha in sorted(pinned.items()):
-            if declared_assets.get(asset) != sha:
-                bad("بصمةُ %s منجرفة: الجالبُ %r وصفحةُ المعاينة %r"
-                    % (asset, sha, declared_assets.get(asset)))
-        for asset in sorted(set(declared_assets) - set(pinned)):
-            bad("صفحةُ المعاينة تُعلن حزمةً لا يجلبها الجالب: %s" % asset)
-
-
-    report()
-    return 1 if fails else 0

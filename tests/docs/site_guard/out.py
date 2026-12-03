@@ -301,11 +301,10 @@ def s08_out03_nothing_foreign(c):
     # ── [OUT-03] المخرَجُ لا يحمل ما ليس من المصدر، ولا يحمّل من أصلٍ آخر ──
     # ‏[OUT-02] يقابل `public/` ببناءٍ نظيف، فلا يرى ما يكتبه **البناءُ نفسُه** وليس من المصدر:
     # مولِّدٌ يُخرج ملفًّا بلا مصدرٍ في `site/assets` يكتبه في البناءين معًا فيتطابقان. فكلُّ
-    # ملفٍّ في `public/assets` إمّا له مصدرٌ أو هو مولَّدٌ معلَن (‏`fonts.css`،
-    # ‏`preview-alif.js`)، ولا CSS
+    # ملفٍّ في `public/assets` إمّا له مصدرٌ أو هو مولَّدٌ معلَن (‏`fonts.css`)، ولا CSS
     # مخرَجٌ يستورد (`@import`) أو يحمّل `url()` من أصلٍ آخر، ولا صفحةٌ تحمّل موردًا من غير
     # أصلها — فـ`@import url(https://…)` في مولَّدٍ معطوبٍ كان يُشحَن ويكذّب الخصوصيّة.
-    _GENERATED = {"fonts.css", "preview-alif.js"}
+    _GENERATED = {"fonts.css"}
     _src_root = os.path.join(SITE, "assets")
     for _dp, _dn, _fn in os.walk(os.path.join(OUT, "assets")):
         for _f in _fn:
@@ -329,12 +328,8 @@ def s08_out03_nothing_foreign(c):
     _SITE = URLS["site"]
     _SITE_ORIGIN = "/".join(_SITE.split("/", 3)[:3]).lower()
     _canon_n = 0
-    # ‏`noindex` يُخرج الصفحةَ من فهارس البحث ويُعفيها من الرابط المعياريّ، فهو محصورٌ هنا بالاسم:
-    # صفحةٌ خارجَ القائمة تحمله تحمرّ (وسمٌ في القالب يُخفي الموقعَ كلَّه)، وصفحةٌ فيها لا تحمله تحمرّ.
-    _NOINDEX_OK = {"preview/alif/index.html"}
-    for _p in sorted(_NOINDEX_OK):
-        need(os.path.exists(os.path.join(OUT, _p)),
-             lambda: "[OUT-03] %s في `_NOINDEX_OK` وليست في المخرَج — احذفها من القائمة" % _p)
+    # كلُّ صفحةٍ مفهرَسة: لا `noindex` في أيٍّ منها (وسمٌ في القالب يُخفي الموقعَ كلَّه)، ولكلٍّ رابطٌ
+    # معياريّ، بلا استثناء.
     for _pf in sorted(glob.glob(os.path.join(OUT, "**", "*.html"), recursive=True)):
         with open(_pf, encoding="utf-8") as _pff:
             _ph = _pff.read()
@@ -346,22 +341,18 @@ def s08_out03_nothing_foreign(c):
                     % (_prel, _rm.group(1), _rm.group(2), _u[:90]))
         # ‏`rel=canonical` عنوانُ الصفحة نفسِها تحت `site`: مضيفٌ صحيحٌ بلا مساره يعلن لمحرّكات
         # البحث عنوانًا يردّ ‎404‎ فتُسقط الصفحةَ الحقيقيّة (‏`site` لم يعد جذرًا، فلم يعودا سواءً).
-        # وغيابُه لا يُقبَل إلّا في `_NOINDEX_OK`: صفحةٌ مفهرَسةٌ بلا رابطٍ معياريّ تُفهرَس بأيّ عنوانٍ
-        # وصلها الزاحف، وشرطُ العدد وحده كان يمرّر إسقاطَه من بضع صفحات.
+        # وغيابُه لا يُقبَل: صفحةٌ مفهرَسةٌ بلا رابطٍ معياريّ تُفهرَس بأيّ عنوانٍ وصلها الزاحف، وشرطُ
+        # العدد وحده كان يمرّر إسقاطَه من بضع صفحات.
         # يُقرأ الوسمان بعد حذف تعليقات HTML: وسمٌ معلَّقٌ لا يُعلن شيئًا للزاحف.
         _pv = re.sub(r"<!--.*?-->", "", _ph, flags=re.S)
         # وسمُ الزواحف: ‏`robots` أو اسمُ زاحفٍ بعينه (‏googlebot، bingbot…) — وكلُّها نافذةٌ عند صاحبها.
-        # خارجَ القائمة يُرفض أيُّها مهما كان محتواه (الموقعُ لا يحتاج واحدًا، و`none` تساوي noindex)؛
-        # وفي القائمة يجب أن يُخفي الصفحة (‏`noindex` أو `none` كلمةً مستقلّة).
+        # يُرفض أيُّها مهما كان محتواه: الموقعُ لا يحتاج واحدًا، و`none` تساوي noindex.
         _bots = [_mt for _mt in re.findall(r"<meta\b[^>]*>", _pv, re.I)
                  if re.search(r"""\bname\s*=\s*["']?(?:robots|[\w-]*bot[\w-]*)["'\s/>]""", _mt, re.I)]
-        if _prel not in _NOINDEX_OK:
-            for _mt in _bots:
-                bad("[OUT-03] وسمُ زواحف في %s وهي صفحةٌ مفهرَسة (خارج `_NOINDEX_OK`): %s" % (_prel, _mt))
-        elif not any(re.search(r"""\bcontent\s*=\s*["'][^"']*\b(?:noindex|none)\b""", _mt, re.I) for _mt in _bots):
-            bad("[OUT-03] noindex في %s مفقود وهي في `_NOINDEX_OK`" % _prel)
+        for _mt in _bots:
+            bad("[OUT-03] وسمُ زواحف في %s وهي صفحةٌ مفهرَسة: %s" % (_prel, _mt))
         _cm = re.search(r'<link rel="canonical" href="([^"]*)"', _pv)
-        if not _cm and _prel not in _NOINDEX_OK:
+        if not _cm:
             bad("[OUT-03] %s بلا رابطٍ معياريّ وهي مفهرَسة" % _prel)
         if _cm:
             _canon_n += 1
@@ -685,3 +676,6 @@ def s42_out01_fresh_output(c):
                 "والبائتُ يُحزَم [OUT-01]")
             check(os.path.isfile(os.path.join(_o4, _mark)), lambda: "فشلٌ في منتصف المحو ترك المخرَجَ **بلا شاهد** — الشاهدُ يُمحى أوّلًا "
                 "لا آخرًا، والبناءُ التالي سيرفض مخرَجَه هو [OUT-01]")
+
+    report()
+    return 1 if fails else 0

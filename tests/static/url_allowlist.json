@@ -21,11 +21,6 @@
       "kind": "historical",
       "why": "ملاحظاتُ إصدارٍ مضى، يومَ كان المحرِّرُ على جذر الموقع: رمزٌ يغيّر معناها بعد انتقال الموقع"
     },
-    "site/data/releases-alif.json": {
-      "count": 1,
-      "kind": "record",
-      "why": "سجلُّ بياناتٍ منسوخٌ من الخادم (`origin`)، لا إعداد"
-    },
     "site/data/releases.json": {
       "count": 2,
       "kind": "record",

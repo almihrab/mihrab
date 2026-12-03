@@ -250,10 +250,9 @@ def s18_fnt01_hash_family_weight(c):
 
 def s19_fnt01_pages_load_sheet(c):
     # ── [FNT-01] وكلُّ صفحةٍ في المخرَج **تحمل** الورقةَ ──
-    # الأوجهُ المورَّدةُ لا تصل صفحةً لا تربط `fonts.css`. وصفحةُ `preview/alif/`
-    # تُبنى خارج `page_shell` بورقةٍ داخليّةٍ خاصّة — فكانت الصفحةَ الوحيدةَ في
-    # الموقع التي تُعرَض بخطّ النظام، والحارسُ أعلاه أخضر لأنّه يقيس الورقةَ
-    # لا من يستعملها. فيُقاس الاستعمالُ: كلُّ HTML في المخرَج يحمل رابطًا نسبيًّا
+    # الأوجهُ المورَّدةُ لا تصل صفحةً لا تربط `fonts.css`. وصفحةٌ تُبنى خارج `page_shell`
+    # بورقةٍ داخليّة تُعرَض بخطّ النظام والحارسُ أعلاه أخضر، لأنّه يقيس
+    # الورقةَ لا من يستعملها. فيُقاس الاستعمالُ: كلُّ HTML في المخرَج يحمل رابطًا نسبيًّا
     # إلى `assets/fonts.css` **يصل فعلًا** من مكان الصفحة.
     _unlinked = []
     _canon_pref = URLS["site"].rstrip("/") + "/"
@@ -268,7 +267,7 @@ def s19_fnt01_pages_load_sheet(c):
             _t0 = re.sub(r"<!--.*?-->", "", _t0, flags=re.S)
             # وليس `fonts.css` وحدَها: تعليقُ HTML حول `mihrab-docs.css` كان يمرّ
             # (الحارسُ قاس ورقةً واحدة). فكلُّ `<link rel=stylesheet>` يجب أن يصل،
-            # وكلُّ صفحةٍ من القالب (لا المعاينةُ) تحمل ورقةَ التوثيق.
+            # وكلُّ صفحةٍ تحمل ورقةَ التوثيق.
             _relp0 = os.path.relpath(_p, OUT).replace(os.sep, "/")
             # ترتيبُ السمات لا يهمّ المتصفّحَ فلا يهمّ الحارس: `href` قبل `rel` كان
             # يُخرج الورقةَ من القياس صامتًا (ملاحظةُ أيمليا).
@@ -286,8 +285,7 @@ def s19_fnt01_pages_load_sheet(c):
                 _st = (os.path.normpath(os.path.join(OUT, _sh2.lstrip("/"))) if _sh2.startswith("/")
                        else os.path.normpath(os.path.join(base, _sh2)))
                 check(os.path.isfile(_st), lambda: "ورقةُ أنماطٍ مربوطةٌ لا تصل: %s ← %s [FNT-01]" % (_relp0, _sh))
-            if not _relp0.startswith("preview/"):
-                check("mihrab-docs.css" in _t0, lambda: "صفحةُ قالبٍ بلا `mihrab-docs.css`: %s — تُعرَض عاريةً [FNT-01]" % _relp0)
+            check("mihrab-docs.css" in _t0, lambda: "صفحةٌ بلا `mihrab-docs.css`: %s — تُعرَض عاريةً [FNT-01]" % _relp0)
             _lm = re.search(r'<link[^>]+href="([^"]*assets/fonts\.css)"', _t0)
             if not _lm:
                 _unlinked.append(os.path.relpath(_p, OUT).replace(os.sep, "/"))
