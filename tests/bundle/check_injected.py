@@ -798,12 +798,18 @@ def _shell_defaults_shipped():
 
 
 def _floating_gap_px():
-    """الرقمُ من المُرقِّع نفسِه لا مكتوبًا هنا: تغييرُه هناك يُغيّر ما يُنتظَر في الحزمة."""
+    """الرقمُ من المُرقِّع نفسِه لا مكتوبًا هنا: هذا المِجَسُّ يشهد أنّ **ما كتبه المرقِّعُ وصل** إلى الحزمة، لا أنّ
+    الرقمَ صحيح — ‏`GAP_PX = 12` يطلبه هنا ويجده. صحّةُ الرقم يحرسها L0 (‏`FLOATING_GAP_DESIGN_PX`، مراجعةُ مراد).
+    ويُحمَّل بلا `__pycache__` يُكتَب في build/."""
     import importlib.util
-    spec = importlib.util.spec_from_file_location(
-        "patch_floating_gap", os.path.join(ROOT, "build", "patch_floating_gap.py"))
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
+    _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True
+    try:
+        spec = importlib.util.spec_from_file_location(
+            "patch_floating_gap", os.path.join(ROOT, "build", "patch_floating_gap.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+    finally:
+        sys.dont_write_bytecode = _dwb
     return mod.GAP_PX
 
 
@@ -848,6 +854,8 @@ def _floating_gap_shipped():
                                 "مرّةً لا مرّتين — تغيّر شكلُهما")
 
     def _val(name):
+        # الاسمُ يجب أن يُعرَّف مرّةً واحدةً في الحزمة كلِّها. والمصغِّرُ قد يعيد اسمًا قصيرًا في نطاقٍ آخر،
+        # فيحمرّ هذا **كاذبًا** برسالةٍ صريحة — لا يخضرّ كاذبًا؛ وحينها يُضيَّق البحثُ إلى وحدة layoutService.
         m = re.findall(r"(?<![\w$.])" + re.escape(name) + r"\s*=\s*(\d+)\s*[,;]", wb)
         assert len(m) == 1, f"قيمةُ {name} وُجدت {len(m)} مرّة"
         return int(m[0])

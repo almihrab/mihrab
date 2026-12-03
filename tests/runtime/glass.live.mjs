@@ -22,10 +22,11 @@
 //      ويوضَع فوق المحرّر — كما تفعل قائمةُ الإكمال — فيُرجعه `elementFromPoint` لا المحرّر.
 //   ‏٥. شريطُ التقدّم في البطاقة كتلةُ احتوائه البطاقةُ (يبقى عند حدّ العنوان — مراجعةُ أميليا).
 //   ‏٦. شريطُ التبويبات بلون المحرّر (افتراضُ حارس الحبّات في L0 — مراجعةُ مراد).
-//   ‏٧. **فجوةُ البطاقات** (‏build/patch_floating_gap.py): المسافةُ بين كلّ بطاقتين متجاورتين = ‏GAP_PX، ومحتوى
-//      كلّ بطاقةٍ داخلَ حدودها. الرقعةُ تغيّر الثابتَ في الشيفرة والمتغيّرَ في الورقة معًا؛ لو وصل أحدُهما
-//      وحده لاختلفت الفجوةُ أو فاض المحتوى عن بطاقته ‎6px‎ — ولا يُرى ذلك في الحزمة نصًّا (الثابتُ يذوب
-//      في التصغير)، فيُقاس هنا (مراجعةُ أميليا).
+//   ‏٧. **فجوةُ البطاقات** (‏build/patch_floating_gap.py): المسافةُ بين كلّ بطاقةٍ وجارتها الأقرب (أفقيًّا ورأسيًّا،
+//      وشريطُ الأنشطة وشريطُ الحالة منها) والهامشان الخارجيّان = ‏GAP_PX، ومحتوى كلّ بطاقةٍ داخلَ حدودها. الرقعةُ
+//      تغيّر ثلاثةَ مواضع: الثابتَ في الشيفرة والمتغيّرَ في الورقة — ولو وصل أحدُهما وحده لاختلفت الفجوةُ أو فاض
+//      المحتوى ‎6px‎، فيُقاس هنا (مراجعةُ أميليا) — وشاشةَ البدء، وهي تختفي قبل أن يقيس هذا الملفّ، فشاهدُها L2
+//      (‏check_injected.py). والهامشُ العلويّ تحت شريط العنوان لا يُقاس: ‎7px‎ اليومَ، ويُعالَج مع بطاقة العنوان.
 //
 // ## العزل
 // ملفُّ تعريفٍ مؤقّت ومجلّدُ عملٍ مؤقّت لكلّ سمة؛ لا يُكتَب شيءٌ في محرّر.
@@ -53,7 +54,8 @@ const THEMES = ["محراب الداكنة", "محراب الفاتحة"];
 // تطبيق المراجعة: مموَّهةً ‎0.13–0.14‎ في السمتين، وحادّةً (‏z-index سالب أو طبقةٌ مخفيّة) ‎1.13–1.41‎، والفاتحةُ
 // بلا تمويهٍ ‎0.67‎ (زخرفتُها أخفت). فالحدُّ ‎0.45‎ بهامشٍ من الطرفين.
 const SMOOTH_MAX = Number(process.env.MIHRAB_GLASS_SMOOTH_MAX) || 0.45;
-// الفجوةُ من المُرقِّع نفسِه لا مكتوبةً هنا (‏GAP_PX في build/patch_floating_gap.py).
+// الفجوةُ من المُرقِّع نفسِه لا مكتوبةً هنا (‏GAP_PX في build/patch_floating_gap.py): يشهد هذا الملفُّ أنّ ما يكتبه
+// المرقِّعُ هو ما يُرسَم، لا أنّ الرقمَ صحيح — صحّتُه يحرسها L0 (‏FLOATING_GAP_DESIGN_PX).
 const GAP_PX = Number(/^GAP_PX\s*=\s*(\d+)\s*$/m.exec(readFileSync(join(ROOT, "build", "patch_floating_gap.py"), "utf8"))?.[1]);
 // تقريبُ المواضع إلى بكسل الجهاز (‏DPR كسريّ) يحرّك الحافّةَ نصفَ بكسل.
 const GAP_TOL = 0.75;
@@ -242,6 +244,7 @@ async function measureTheme(theme) {
       }
       return { r, shot };
     };
+    try {
     const ctl = areas.control.height >= 4 ? (await shoot(areas.control)).r : 0;
     if (ctl >= 3 * SMOOTH_MAX) ok("البكسل: خطوطُ الاختبار حادّةٌ في الفجوة (لا زجاجَ فوقها)", `خشونة ${ctl.toFixed(2)}`);
     else bad("البكسل: خطوطُ الاختبار حادّةٌ في الفجوة", `خشونة ${ctl.toFixed(2)} < ${(3 * SMOOTH_MAX).toFixed(2)} — لم تُرسَم، فنعومةُ ما خلف البطاقات لا تشهد بشيء (${JSON.stringify(areas.control)})`);
@@ -256,7 +259,9 @@ async function measureTheme(theme) {
         bad(`البكسل: ما خلف ${where} مموَّه`, `خشونة ${r.toFixed(2)} > ${SMOOTH_MAX} — خطوطُ الاختبار حادّةٌ خلفها: الزجاجُ لا يموِّه أو غائب (اللقطة: ${saved})`);
       }
     }
-    await cdp.evaluate(`document.querySelector(".monaco-workbench > .monaco-grid-view").style.removeProperty("background-image")`);
+    } finally {
+      await cdp.evaluate(`document.querySelector(".monaco-workbench > .monaco-grid-view").style.removeProperty("background-image")`);
+    }
 
     await cdp.evaluate(`document.querySelectorAll(".notifications-toasts, .notifications-center").forEach(e => e.style.visibility = "")`);
 
@@ -311,27 +316,34 @@ async function measureTheme(theme) {
 
     // ٧. فجوةُ البطاقات ومحتواها داخلَها
     const cards = await cdp.evaluate(`(() => {
-      const parts = ["sidebar", "editor", "panel", "auxiliarybar"].map(n => document.querySelector(".part." + n))
+      // شريطُ الأنشطة وشريطُ الحالة بطاقتان في الفجوات، لا في فحص المحتوى: محتوى شريط الأنشطة يفيض ‎2.2px‎ في
+      // RTL بقاعدةٍ فيزيائيّةٍ في المنبع مستقلّةٍ عن الفجوة (مراجعةُ مراد، مسجّلةٌ للمتابعة).
+      const parts = ["activitybar", "sidebar", "editor", "panel", "auxiliarybar", "statusbar"].map(n => document.querySelector(".part." + n))
         .filter(p => p && p.offsetParent).map(p => {
           const r = p.getBoundingClientRect(), c = p.querySelector(":scope > .content");
-          const q = c && c.getBoundingClientRect();
-          return { n: p.className.split(" ")[1], l: r.left, r: r.right, t: r.top, b: r.bottom,
-                   c: q && { l: q.left, r: q.right, t: q.top, b: q.bottom } };
+          const q = c && c.getBoundingClientRect(), n = p.className.split(" ")[1];
+          return { n, l: r.left, r: r.right, t: r.top, b: r.bottom,
+                   c: q && !["activitybar", "statusbar"].includes(n) && { l: q.left, r: q.right, t: q.top, b: q.bottom } };
         });
+      // لكلّ بطاقةٍ جارتُها **الأقرب** يمينًا وتحتًا بين ما يشاركها المحورَ الآخر — لا تصفيةَ بالمسافة: فجوةٌ خاطئةٌ
+      // كبيرةٌ كانت تُسقَط صامتةً بحدّ ‎40px‎ (مراجعةُ أميليا).
       const gaps = [];
-      for (const a of parts) for (const b of parts) {
-        if (a === b) continue;
-        const vOverlap = Math.min(a.b, b.b) - Math.max(a.t, b.t), hOverlap = Math.min(a.r, b.r) - Math.max(a.l, b.l);
-        if (vOverlap > 20 && b.l >= a.r - 1) gaps.push({ pair: a.n + "|" + b.n, gap: b.l - a.r });
-        if (hOverlap > 20 && b.t >= a.b - 1) gaps.push({ pair: a.n + "/" + b.n, gap: b.t - a.b });
+      for (const a of parts) {
+        const right = parts.filter(b => b !== a && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 20 && b.l >= a.r - 1)
+          .sort((x, y) => x.l - y.l)[0];
+        const below = parts.filter(b => b !== a && Math.min(a.r, b.r) - Math.max(a.l, b.l) > 20 && b.t >= a.b - 1)
+          .sort((x, y) => x.t - y.t)[0];
+        if (right) gaps.push({ pair: a.n + "|" + right.n, gap: right.l - a.r });
+        if (below) gaps.push({ pair: a.n + "/" + below.n, gap: below.t - a.b });
       }
-      // الهامشُ الخارجيّ: من حافّة المنضدة إلى أقرب بطاقة (‏outer-margin، يغيّره المرقِّعُ أيضًا).
+      // الهامشُ الخارجيّ: من حافّة المنضدة إلى أقرب بطاقة (‏outer-margin، يغيّره المرقِّعُ أيضًا). شريطُ الحالة
+      // يمتدّ من حافّةٍ إلى حافّةٍ ملتصقًا بالأسفل (قِيس: 0px)، فلا يدخل هنا؛ وهامشُه (‏statusbar-margin) هو
+      // الفجوةُ فوقه، مقيسةً أعلاه (‏…/statusbar).
       const wb = document.querySelector(".monaco-workbench").getBoundingClientRect();
-      const all = ["activitybar", "sidebar", "editor", "panel", "auxiliarybar"].map(n => document.querySelector(".part." + n))
-        .filter(p => p && p.offsetParent).map(p => p.getBoundingClientRect());
-      gaps.push({ pair: "حافّة←يسار", gap: Math.min(...all.map(r => r.left)) - wb.left },
-                { pair: "يمين→حافّة", gap: wb.right - Math.max(...all.map(r => r.right)) });
-      return { parts, gaps: gaps.filter(g => g.gap < 40) };
+      const cardsOnly = parts.filter(r => r.n !== "statusbar");
+      gaps.push({ pair: "حافّة←يسار", gap: Math.min(...cardsOnly.map(r => r.l)) - wb.left },
+                { pair: "يمين→حافّة", gap: wb.right - Math.max(...cardsOnly.map(r => r.r)) });
+      return { parts, gaps };
     })()`);
     if (!cards.gaps.length) bad("فجوةُ البطاقات", "لا بطاقتين متجاورتين تُقاس بينهما الفجوة");
     for (const g of cards.gaps) {
