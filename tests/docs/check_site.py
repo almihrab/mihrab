@@ -100,6 +100,22 @@ def _layout():
     nums = [s.__name__[1:3] for s in SECTIONS]
     if nums != ["%02d" % i for i in range(1, len(nums) + 1)]:
         errs.append("SECTIONS ليست s01..s%02d متّصلةً بلا تكرار: %s" % (len(nums), " ".join(nums)))
+    # وقسمٌ يُنهي الحارسَ يُنهيه بفشل: ‏`return 0` في قسمٍ يُسقط ما بعده ويخرج أخضر وإن جُمعت
+    # أعطاب. والحكمُ بالنجاح لـ`main()` وحده. (الدوالُّ المتداخلة لا تُعَدّ: إرجاعُها لها.)
+    import ast
+    import textwrap
+    for _s in SECTIONS:
+        _fn = ast.parse(textwrap.dedent(inspect.getsource(_s))).body[0]
+        _todo = list(_fn.body)
+        while _todo:
+            _n = _todo.pop()
+            if isinstance(_n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)):
+                continue
+            if (isinstance(_n, ast.Return) and isinstance(_n.value, ast.Constant)
+                    and _n.value.value == 0):
+                errs.append("%s يُرجع 0 (سطر %d) — قسمٌ يُنهي الحارسَ يُنهيه بفشل"
+                            % (_s.__name__, _s.__code__.co_firstlineno + _n.lineno - 1))
+            _todo.extend(ast.iter_child_nodes(_n))
     return errs
 
 
@@ -124,6 +140,9 @@ def main():
                 _core._mark("return")
             return _r
     _core.current = None
+    # الحكمُ هنا وحده: قسمٌ أخيرٌ كان يُنهي الحارسَ بـ`report(); return 1 if fails else 0`، فصار
+    # تبديلُه إلى `return 0` يطبع أعطابًا ويخرج بصفر (قِيس). ولا قسمَ يُرجع `0` [GRD-01].
+    report()
     return 1 if fails else 0
 
 

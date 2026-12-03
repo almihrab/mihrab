@@ -4783,6 +4783,26 @@
       "why": "[REL-01] بايثون السكربت يكتب العربيّةَ بترميز المحلّيّة (‏cp1252 على ويندوز) فيسقط بعد الرفع وقبل المانيفست.",
       "guardFile": "tests/static/test_urls.py",
       "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "grd01-section-returns-zero",
+      "file": "tests/docs/site_guard/out.py",
+      "old": "لا آخرًا، والبناءُ التالي سيرفض مخرَجَه هو [OUT-01]\")\n",
+      "new": "لا آخرًا، والبناءُ التالي سيرفض مخرَجَه هو [OUT-01]\")\n\n    return 0\n",
+      "expect": "يُرجع 0",
+      "why": "[GRD-01]: قسمٌ يُرجع 0 يُنهي الحارسَ أخضرَ وإن جُمعت أعطاب، ويُسقط ما بعده.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "check-site-final-return-open",
+      "file": "tests/docs/check_site.py",
+      "old": "    report()\n    return 1 if fails else 0\n\n\ndef _run():",
+      "new": "    report()\n    return 0\n\n\ndef _run():",
+      "expect": "الحكمُ ليس في main()",
+      "why": "[GRD-01]: ‏main يطبع الأعطابَ ويخرج بصفر — CI أخضر على موقعٍ معطوب.",
+      "guardFile": "tests/docs/test_check_site_nobuild.py",
+      "guard": "python tests/docs/test_check_site_nobuild.py"
     }
   ]
 }

@@ -676,6 +676,3 @@ def s42_out01_fresh_output(c):
                 "والبائتُ يُحزَم [OUT-01]")
             check(os.path.isfile(os.path.join(_o4, _mark)), lambda: "فشلٌ في منتصف المحو ترك المخرَجَ **بلا شاهد** — الشاهدُ يُمحى أوّلًا "
                 "لا آخرًا، والبناءُ التالي سيرفض مخرَجَه هو [OUT-01]")
-
-    report()
-    return 1 if fails else 0
