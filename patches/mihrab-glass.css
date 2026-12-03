@@ -63,7 +63,9 @@
 			--mihrab-glass-edge: color-mix(in srgb, white 24%, transparent);
 			--mihrab-glass-radius: 18px;
 			--mihrab-glass-tab-radius: 10px;
-			--mihrab-glass-accent-edge: color-mix(in srgb, var(--vscode-focusBorder) 45%, transparent);
+			/* حافّةُ الحالة (الحبّةُ النشطة · الصفُّ المحدَّد): مؤشّرُ حالةٍ غيرُ نصّيّ، ‎≥3:1‎ مع ما حوله (WCAG 1.4.11)
+			   — بنسبة ‎45%‎ كانت ‎1.7–2:1‎ (مراجعةُ مراد)، فهي لونُ التمييز كاملًا. */
+			--mihrab-glass-accent-edge: var(--vscode-focusBorder);
 			/* الزخرفةُ تخفت تحت شريط العنوان: خطوطُها كانت تمرّ تحت حروف القائمة العربيّة الصغيرة بلا تمويه
 			   (مراجعةُ سالي). شريطٌ بلون القشرة بين التوهّجات (فوقه) والزخرفة (تحته)، فيبقى التوهّجُ ويغيب الخطّ. */
 			--mihrab-pattern-clear-top: 36px;
@@ -82,6 +84,14 @@
 			--mihrab-glass-saturate: 125%;
 		}
 
+		/* النافذةُ غيرُ النشطة يخفت توهّجُها — كما تخفت النوافذُ الخلفيّةُ في النظام؛ بقاؤه كاملًا كان يجعلها تبدو
+		   نشطة (مراجعةُ سالي). المنبعُ يعلّم شريطَ العنوان بـ`.inactive` (‏titlebarPart.ts). والتباينُ يُقاس عند
+		   القيم النشطة (الأعلى)، فالخفوتُ لا ينقص منه. */
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):has(.part.titlebar.inactive) {
+			--mihrab-glow-teal: 30%;
+			--mihrab-glow-gold: 20%;
+		}
+
 		/* ── ٢) القشرةُ الحيّة: توهّجاتٌ من ألوان السمة + زخرفةٌ نجميّة خافتة، فوق لون القشرة
 		   الذي يرسمه المنبع (‏`floatingPanels.css`) بلا مساس.
 
@@ -95,7 +105,7 @@
 				radial-gradient(48% 75% at 0% 0%, color-mix(in srgb, var(--vscode-focusBorder) var(--mihrab-glow-teal), transparent) 0%, transparent 75%),
 				radial-gradient(44% 70% at 100% 100%, color-mix(in srgb, var(--vscode-editorCursor-foreground) var(--mihrab-glow-gold), transparent) 0%, transparent 75%),
 				radial-gradient(44% 70% at 0% 100%, color-mix(in srgb, var(--vscode-editorCursor-foreground) var(--mihrab-glow-gold), transparent) 0%, transparent 75%),
-				linear-gradient(180deg, var(--modern-ui-shell-background) var(--mihrab-pattern-clear-top), transparent calc(var(--mihrab-pattern-clear-top) + 16px)),
+				linear-gradient(180deg, var(--modern-ui-shell-background, var(--vscode-modernUI-shellBackground)) var(--mihrab-pattern-clear-top), transparent calc(var(--mihrab-pattern-clear-top) + 16px)),
 				url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc0OCcgaGVpZ2h0PSc0OCcgdmlld0JveD0nMCAwIDQ4IDQ4Jz48ZyBmaWxsPSdub25lJyBzdHJva2U9JyMzMUE3OTYnIHN0cm9rZS1vcGFjaXR5PScwLjEyJyBzdHJva2Utd2lkdGg9JzEnPjxwYXRoIGQ9J00yNCA0IEwyOSAxOSBMNDQgMjQgTDI5IDI5IEwyNCA0NCBMMTkgMjkgTDQgMjQgTDE5IDE5IFonLz48cmVjdCB4PScxMScgeT0nMTEnIHdpZHRoPScyNicgaGVpZ2h0PScyNicgdHJhbnNmb3JtPSdyb3RhdGUoNDUgMjQgMjQpJy8+PC9nPjwvc3ZnPg==");
 			background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 48px 48px;
 		}
@@ -143,7 +153,8 @@
 		   طبقةٌ سالبةٌ إلى سياق الشبكة، وهناك لا يموّه Chromium ما خلفها: قِيس على المشحون — الزخرفةُ حادّةٌ
 		   خلف اللوحة بلا تمويه، وتعود مموّهةً بـ`isolation` على اللوحة (وهو ما يحبس ما يطفو). فالطبقةُ في
 		   مستوى العناصر المموضَعة (‏`z-index: auto`)، وأبناءُ اللوحة المباشرون مموضَعون نسبيًّا فيُرسَمون بعدها
-		   بترتيب المستند — فوقها. قِيس: ‎130‎ عنصرًا مطلقَ الموضع داخل اللوحات لم يتحرّك بكسلًا. */
+		   بترتيب المستند — فوقها. قِيس: ‎130‎ عنصرًا مطلقَ الموضع داخل اللوحات لم يتحرّك بكسلًا، وأشرطةُ التقدّم
+		   الثلاثة (مخفيّةٌ إلّا أثناء التحميل) كتلةُ احتوائها البطاقةُ كما في المنبع — يقيسه tests/runtime/glass.live.mjs. */
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .part:is(.sidebar, .auxiliarybar, .panel, .activitybar)::before {
 			content: '';
 			position: absolute;
@@ -155,7 +166,11 @@
 			backdrop-filter: blur(var(--mihrab-glass-blur)) saturate(var(--mihrab-glass-saturate));
 		}
 
-		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .part:is(.sidebar, .auxiliarybar, .panel, .activitybar) > * {
+		/* والمحتوى نفسُه يبقى بلا تموضع: شريطُ التقدّم ابنُه المطلق (‏`.part > .content > .monaco-progress-container`،
+		   ‏`top: 33px`) كتلةُ احتوائه البطاقةُ في المنبع — وتموضعُ المحتوى كان ينزل به داخل القائمة (مراجعةُ أميليا).
+		   فيُموضَع عنوانُ البطاقة وأبناءُ المحتوى، ويبقى شريطُ التقدّم مطلقًا إلى البطاقة. */
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .part:is(.sidebar, .auxiliarybar, .panel, .activitybar) > :not(.content),
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .part:is(.sidebar, .auxiliarybar, .panel, .activitybar) > .content > :not(.monaco-progress-container) {
 			position: relative;
 		}
 
@@ -191,24 +206,28 @@
 			border-radius: var(--mihrab-glass-tab-radius);
 		}
 
-		/* الحبّةُ النشطةُ بحافّةٍ بلون التمييز ونصُّ غيرِ النشطة بلون السمة لا بنصف الشفافيّة: سبعةُ ملفّاتٍ مفتوحةٍ
-		   وطرفُ العين يبحث أيّها النشط (مراجعةُ سالي). ولونُ الحبّة النشطة نفسُه في السمة (‏modernEditorTab). */
+		/* الحبّةُ النشطةُ بحافّةٍ بلون التمييز: سبعةُ ملفّاتٍ مفتوحةٍ وطرفُ العين يبحث أيّها النشط (مراجعةُ سالي).
+		   ولونُ الحبّة نفسُه في السمة (‏modernEditorTab)، ونصُّ غيرِ النشطة يربطه المنبعُ من `tab.inactiveForeground`
+		   في السمة (عقدٌ في L1). */
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-connected-editor-tabs) .part.editor .tabs-container > .tab.active {
 			box-shadow: inset 0 0 0 1px var(--mihrab-glass-accent-edge);
 		}
 
-		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-connected-editor-tabs) .part.editor {
-			--modern-ui-editor-tab-inactive-foreground: var(--vscode-tab-inactiveForeground);
-		}
-
-		/* والتبويبُ المتّصلُ يلتحم بالمحرّر: لونُه لونُ المحرّر حرفًا وإلّا رُسم دَرزٌ حيث يجب ألّا يُرى شيء. */
+		/* والتبويبُ المتّصلُ يلتحم بالمحرّر: لونُه لونُ المحرّر حرفًا وإلّا رُسم دَرزٌ حيث يجب ألّا يُرى شيء.
+		   والنمطُ المتّصلُ يقرأ متغيّراتِ «custom» التي يضعها المنبعُ حين تعرّف السمةُ اللونَ صراحةً
+		   (‏connectedEditorTabs.css · modernTabColorCustomizations.ts) — لا متغيّرَ الحبّات (مراجعةُ أميليا).
+		   وبلا زجاجٍ يبقى التبويبُ المتّصلُ النشطُ بلون الحبّة الفيروزيّ الخفيف: مقبولٌ ومعلَن. */
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json).modern-ui-connected-editor-tabs .part.editor {
-			--modern-ui-editor-tab-active-background: var(--vscode-editor-background);
+			--modern-ui-editor-tab-custom-active-background: var(--vscode-editor-background);
+			--modern-ui-editor-tab-custom-unfocused-active-background: var(--vscode-editor-background);
+			--modern-ui-editor-tab-custom-active-hover-background: var(--vscode-editor-background);
+			--modern-ui-editor-tab-custom-unfocused-active-hover-background: var(--vscode-editor-background);
 		}
 
 		/* وصفُّ الشجرة المحدَّدُ بحافّةٍ بلون التمييز: تحديدٌ فيروزيٌّ فوق توهّجٍ فيروزيٍّ أعلى الشريط يذوب فيه
-		   (مراجعةُ سالي). الحافّةُ ظلٌّ داخليٌّ لا يزيح شيئًا ولا يتداخل مع إطار التركيز. */
-		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .part:is(.sidebar, .auxiliarybar, .panel) .monaco-list-row.selected {
+		   (مراجعةُ سالي). الحافّةُ ظلٌّ داخليٌّ لا يزيح شيئًا، **وللقائمة غيرِ المركَّزة وحدَها**: في المركَّزة
+		   يرسم المنبعُ إطارَ التركيز، وحافّةٌ ثانيةٌ تشبهه كانت تُربك من يتنقّل بلوحة المفاتيح (الجولة الثانية). */
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .part:is(.sidebar, .auxiliarybar, .panel) .monaco-list:not(:focus-within) .monaco-list-row.selected {
 			box-shadow: inset 0 0 0 1px var(--mihrab-glass-accent-edge);
 		}
 
