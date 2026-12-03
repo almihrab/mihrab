@@ -151,8 +151,12 @@ def place_inputs(site_dir):
     """بقيّةُ المدخلات (‏`INPUTS` سوى `site`) من هذا المستودع بجوار مجلّد `site` منسوخٍ وحدَه."""
     for rel in INPUTS[1:]:
         dst = os.path.join(os.path.dirname(site_dir), *rel.split("/"))
+        src = os.path.join(ROOT, *rel.split("/"))
         os.makedirs(os.path.dirname(dst), exist_ok=True)
-        shutil.copyfile(os.path.join(ROOT, *rel.split("/")), dst)
+        if os.path.isdir(src):
+            shutil.copytree(src, dst, dirs_exist_ok=True)
+        else:
+            shutil.copyfile(src, dst)
 
 
 def export_ref(ref, dest, paths=INPUTS):

@@ -4816,6 +4816,26 @@
       "why": "[RN-01] تاريخٌ لم يأتِ بعدُ يمرّ: تصل القارئَ ملاحظاتٌ تُعلِن يومًا لم يحدث فيه شيء.",
       "guardFile": "tests/static/test_urls.py",
       "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "notes-same-day-rejected",
+      "file": "site/sitegen/notes.py",
+      "old": "        if stamped > today:\n",
+      "new": "        if stamped >= today:\n",
+      "expect": "بوّابةُ الملاحظات: اليومُ نفسُه يمرّ",
+      "why": "[RN-01] نصٌّ مؤرَّخٌ بيوم إصداره يُرفض: يحمرّ كلُّ طلبٍ يُدمَج يومَ الإصدار حتى الغد.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "notes-no-leap-year",
+      "file": "site/sitegen/notes.py",
+      "old": "        return 29 if year % 4 == 0 and (year % 100 != 0 or year % 400 == 0) else 28\n",
+      "new": "        return 28\n",
+      "expect": "بوّابةُ الملاحظات: 29 فبراير في سنةٍ كبيسة يمرّ",
+      "why": "[RN-01] 29 فبراير في سنةٍ كبيسة «لا وجودَ له»: يسقط بناءُ الموقع يومَ إصدارٍ حقيقيّ.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
     }
   ]
 }
