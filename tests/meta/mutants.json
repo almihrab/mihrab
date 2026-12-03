@@ -4903,6 +4903,16 @@
       "new": "transparent) 0%, transparent 75%), url(\"data:image/svg+xml;base64,AA==\");\n\t\t}",
       "expect": "طبقةٌ غيرُ تدرّجٍ على القشرة",
       "why": "[القسم 2 — فجوةُ البطاقات] بلاطةٌ على القشرة تقطعها فجواتُ ‎10px‎ أطرافًا تبدو أسهمًا ومقابضَ سحب (مراجعةُ سالي وأميليا)؛ حُذفت الزخرفةُ بقرار المالك وهذا يمنع عودتَها."
+    },
+    {
+      "id": "glass-shell-tile-via-shorthand",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "transparent) 0%, transparent 75%);\n\t\t}",
+      "new": "transparent) 0%, transparent 75%);\n\t\t\tbackground: url(\"data:image/svg+xml;base64,AA==\") 0 0 / 48px 48px;\n\t\t}",
+      "expect": "الاختصارُ background على القشرة",
+      "why": "[القسم 2 — فجوةُ البطاقات] البلاطةُ تعود بالاختصار `background:` فلا يراها فحصُ `background-image` وحدَه (مراجعةُ أميليا م-٤)."
     }
   ]
 }
