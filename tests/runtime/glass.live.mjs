@@ -171,7 +171,12 @@ function measureCards(cdp) {
   })()`);
 }
 
-async function checkGaps(cdp, want, tag) {
+// بعد تبديلٍ حيٍّ للهوامش يبقى محتوى الشريطين الجانبيّين أضيقَ من بطاقته ببكسلٍ واحدٍ زيادةً على الحدّ — **في المنبع نفسه**:
+// قِيس بتبديل الكثافة (مضغوطة ثمّ افتراضيّة) على سمةٍ غيرِ محراب بلا أيّ شيفرةٍ لنا: المحتوى ‎293.4‎ بدل ‎294.4‎ والحافّةُ
+// ‎1.8px‎. فالحدُّ بعد التبديل ‎1.8‎ (سلوكُ المنبع)، وعند الإقلاع ‎0.8‎. وعطبُ القسم 2ب الذي أمسكه هذا الفحص كان ‎6.8px‎.
+const UNDERFILL_FRESH = 0.8, UNDERFILL_SWITCHED = 1.8;
+
+async function checkGaps(cdp, want, tag, underfill = UNDERFILL_FRESH) {
   const cards = await measureCards(cdp);
   if (!cards.gaps.length) bad(`${tag}فجوةُ البطاقات`, "لا بطاقتين متجاورتين تُقاس بينهما الفجوة");
   for (const g of cards.gaps) {
@@ -188,7 +193,7 @@ async function checkGaps(cdp, want, tag) {
     // ويملأ عرضَها (لا يقصر عنها إلّا بالحدّ ‎0.8px‎ — قِيس): شيفرةٌ تُنقص ‎10‎ وورقةٌ ترسم ‎4‎ تُبقي المحتوى
     // داخلَ البطاقة أضيقَ منها بستّة بكسلات، فلا يراه فحصُ الفيضان وحده. (رأسيًّا لا: العنوانُ فوق المحتوى.)
     const under = Math.max(p.c.l - p.l, p.r - p.c.r);
-    if (over <= GAP_TOL && under <= 0.8 + GAP_TOL) ok(`${tag}${p.n}: المحتوى يملأ بطاقته ولا يفيض`, `حافّة ${under.toFixed(2)}px`);
+    if (over <= GAP_TOL && under <= underfill + GAP_TOL) ok(`${tag}${p.n}: المحتوى يملأ بطاقته ولا يفيض`, `حافّة ${under.toFixed(2)}px`);
     else bad(`${tag}${p.n}: المحتوى يملأ بطاقته ولا يفيض`, `يفيض ${over.toFixed(1)}px · يقصر ${under.toFixed(1)}px — الشيفرةُ تُنقص هامشًا غيرَ الذي ترسمه الورقة`);
   }
 }
@@ -391,10 +396,10 @@ async function measureTheme(theme) {
     await checkGaps(cdp, GAP_PX, "");
     const mihrabClass = `c.some(x => /^mihrab-mihrab-themes-themes-mihrab-(dark|light)-color-theme-json$/.test(x))`;
     if (await switchTheme(cdp, settingsPath, settings, OTHER_THEME, `!(${mihrabClass})`)) {
-      await checkGaps(cdp, UPSTREAM_GAP_PX, `[${OTHER_THEME}] `);
+      await checkGaps(cdp, UPSTREAM_GAP_PX, `[${OTHER_THEME}] `, UNDERFILL_SWITCHED);
     } else bad(`تبديلُ السمة إلى ${OTHER_THEME}`, "لم يتبدّل صنفُ السمة على القشرة خلال ‎20s‎");
     if (await switchTheme(cdp, settingsPath, settings, theme, mihrabClass)) {
-      await checkGaps(cdp, GAP_PX, "[العودة] ");
+      await checkGaps(cdp, GAP_PX, "[العودة] ", UNDERFILL_SWITCHED);
     } else bad(`العودةُ إلى ${theme}`, "لم يعد صنفُ سمة محراب إلى القشرة خلال ‎20s‎");
     cdp.close();
   } finally {

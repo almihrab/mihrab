@@ -575,7 +575,7 @@ def _floating_gap_output():
              "\t\t\t\tif (this.initialized && this.isFloatingPanelsEnabled()) {",
              "\t\t\t\t\tqueueMicrotask(() => {",
              "\t\t\t\t\t\tif (!this.disposed) {",
-             "\t\t\t\t\t\t\tthis.workbenchGrid.layout(this._mainContainerDimension.width - 1, this._mainContainerDimension.height - 1);",
+             "\t\t\t\t\t\t\tthis.workbenchGrid.layout(this._mainContainerDimension.width, this._mainContainerDimension.height, 1, 1);",
              "\t\t\t\t\t\t\tthis.layout();",
              "\t\t\t\t\t\t}", "\t\t\t\t\t});",
              "\t\t\t\t}", "\t\t\t}", "\t\t}));"]),
