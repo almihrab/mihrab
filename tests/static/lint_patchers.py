@@ -1422,10 +1422,19 @@ def _directional_violation(prop, value):
         vals = _split_css_values(value)
         if not (all(re.fullmatch(r"[\d.]+%?", v) for v in vals) and len(set(vals)) == 1):
             return "scale: " + value
-    if prop == "background" and re.search(r"url\([^)]*\)\s+(?!no-repeat|repeat)(\S+)", value):
-        pos = re.search(r"url\([^)]*\)\s+(\S+(?:\s+\S+)?)", value).group(1)
-        if not _horizontally_centred(pos.split("/")[0].strip()):
-            return "background بموضعٍ أفقيّ: " + value[:60]
+    if prop == "background":
+        # موضعٌ قبل الصورة أو بعدها (‏`0 0 url(x)` · `url(x) 0 0`) — مراجعةُ مراد S11. ما عدا الصورَ والتكرارَ
+        # والألوانَ والدوالَّ من الكلمات قيمةُ موضعٍ (وما بعد `/` حجم).
+        for layer in _split_selector_list(value):
+            words = [w for w in _split_css_values(layer.strip())
+                     if "(" not in w and not w.startswith("#") and w not in (
+                         "no-repeat", "repeat", "repeat-x", "repeat-y", "round", "space", "transparent",
+                         "fixed", "scroll", "local", "border-box", "padding-box", "content-box", "text")]
+            if "/" in words:
+                words = words[:words.index("/")]
+            pos = [w for w in words if re.match(r"^(-?[\d.]+(%|px|em|rem)?|left|right|center|top|bottom)$", w)]
+            if pos and not _horizontally_centred(" ".join(pos[:2])):
+                return "background بموضعٍ أفقيّ: " + layer.strip()[:60]
     if prop.startswith("background-position") and not _horizontally_centred(value):
         return prop + ": " + value
     if prop == "box-shadow":
@@ -1496,8 +1505,16 @@ def _glass_css_lint():
                 f"خاصّيّةٌ اتّجاهيّةٌ «{why}» في {M.GLASS_CSS} («{sel[:50]}») — "
                 f"الزجاجُ متماثلٌ حول المحور؛ ما يخصّ الاتّجاه مكانُه {M.CSS_PATCH}")
     # (٤) التعريفُ الواحد والاستعمالُ الفعليّ.
+    # التوهّجان يُعرَّفان مرّتين عن قصد: القيمةُ المقيسة، وخفوتُها في النافذة غير النشطة — بشرط أن يكون الخفوتُ
+    # أدنى (والحارسُ يقيس الأعلى). وما سواهما مرّةً واحدة.
+    for var in ("--mihrab-glow-teal", "--mihrab-glow-gold"):
+        vals = [float(x) for x in re.findall(re.escape(var) + r"\s*:\s*(\d+(?:\.\d+)?)%", body)]
+        assert len(vals) == 2 and vals[1] < vals[0], (
+            f"{var}: المتوقَّعُ تعريفٌ مقيسٌ ثمّ خفوتٌ أدنى للنافذة غير النشطة، والموجود {vals}")
+        inactive = [d for s_, d in _css_rules_any_depth(body) if ".part.titlebar.inactive" in s_ and var in d]
+        assert len(inactive) == 1, f"{var}: خفوتُه ليس في قاعدة النافذة غير النشطة وحدَها"
     defs = re.findall(r"(--mihrab-[\w-]+)\s*:", body)
-    for var in ("--mihrab-glass-tint-base", "--mihrab-glass-tint", "--mihrab-glow-teal", "--mihrab-glow-gold",
+    for var in ("--mihrab-glass-tint-base", "--mihrab-glass-tint",
                 "--mihrab-glass-header-tint", "--mihrab-glass-sidebar", "--mihrab-glass-panel",
                 "--mihrab-glass-activitybar", "--mihrab-glass-header"):
         assert defs.count(var) == 1, (
@@ -1526,6 +1543,9 @@ def _glass_css_lint():
     for (x, y), val in by_pos.items():
         mirror = ({"0%": "100%", "100%": "0%"}.get(x, x), y)
         assert by_pos.get(mirror) == val, f"التوهّجُ عند {x} {y} بلا نظيرٍ متماثلٍ عند {mirror[0]} {y}: {val} ≠ {by_pos.get(mirror)}"
+    # ولا تدرّجٌ مخروطيٌّ أو متكرّر: لا يمرّ بفحص التناظر ولا بنموذج التباين (مراجعةُ مراد S10).
+    for kind in ("conic-gradient", "repeating-linear-gradient", "repeating-radial-gradient", "repeating-conic-gradient"):
+        assert kind + "(" not in body, f"‏{kind} في {M.GLASS_CSS} — خارجَ فحص التناظر والتباين"
     # والتدرّجاتُ الخطّيّةُ رأسيّةٌ (‏0/180deg أو to top/bottom): ‏160deg كان ضوءًا من اليسار في الاتّجاهين
     # يناقض توهّجَ الجهة الأخرى (مراجعةُ سالي).
     for g in _css_calls(body, "linear-gradient"):
@@ -1689,21 +1709,28 @@ def _glass_contrast():
                                 f"gen_themes.py أو خفّف اللمعةَ أو ارفع --mihrab-glass-tint-base في {M.GLASS_CSS}")
 
 
-@check("mihrab-glass.css: لا سياقَ تكديسٍ على اللوحات — ما يطفو منها لا يُحبَس خلف المحرّر")
+@check("mihrab-glass.css: لا سياقَ تكديسٍ على اللوحات ولا فيها — ما يطفو منها لا يُحبَس خلف المحرّر")
 def _glass_no_stacking_context():
-    """‏`isolation` وما شابهه على `.part` يحبس ما يطفو منها (قائمةُ الإكمال في صندوق الالتزام، والقوائمُ
-    المنسدلة) فيظهر **خلف** المحرّر والمستكشف — حدث فعلًا مع `isolation: isolate`. الطبقاتُ الزخرفيّةُ
-    (‏`::before`) مستثناة: لا أبناءَ لها."""
+    """سياقُ تكديسٍ على اللوحة **أو على أيّ سليلٍ لها** يحبس ما يطفو منه (قائمةُ الإكمال في صندوق الالتزام،
+    والقوائمُ المنسدلة) فيظهر **خلف** المحرّر — حدث فعلًا مع `isolation: isolate`. فلا خاصّيّةَ تُنشئ سياقًا
+    في أيّ قاعدةٍ تمسّ لوحةً أو ما فيها (مراجعةُ مراد: كان يفحص ذيلَ `.part` وحده فمرّ `z-index` على الأبناء
+    و`isolation` على المحتوى و`scale` على اللوحة). المستثنى: الطبقاتُ الزخرفيّة (‏`::before` بلا أبناء)،
+    والرأسُ اللاصق (‏`.monaco-tree-sticky-container`: يموّه ما يمرّ تحته، ولا يطفو منه شيء)."""
     body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
-    STACKING = ("isolation", "z-index", "transform", "filter", "backdrop-filter", "opacity",
-                "will-change", "contain", "mix-blend-mode", "perspective")
+    STACKING = {"isolation", "z-index", "transform", "translate", "rotate", "scale", "filter", "backdrop-filter",
+                "opacity", "will-change", "contain", "mix-blend-mode", "perspective", "clip-path", "mask",
+                "mask-image", "container-type"}
     for sel, decls in _css_rules_any_depth(body):
         for part in _split_selector_list(sel):
-            tail = re.split(r"[\s>+~]+", re.sub(r"\([^()]*\)", "", part).strip())[-1]
-            if tail.startswith(".part") and "::" not in tail:
-                for prop, _v in _css_decls(decls):
-                    assert prop not in STACKING, (
-                        f"«{prop}» على لوحةٍ في {M.GLASS_CSS} («{part[-50:]}») — يُنشئ سياقَ تكديسٍ يحبس ما يطفو منها")
+            if ".part" not in part or "::" in part:
+                continue
+            for prop, value in _css_decls(decls):
+                if prop == "backdrop-filter" and part.rstrip().endswith(".monaco-tree-sticky-container"):
+                    continue
+                stacking = prop in STACKING or (prop == "position" and value in ("fixed", "sticky"))
+                assert not stacking, (
+                    f"«{prop}: {value}» في {M.GLASS_CSS} على لوحةٍ أو سليلٍ لها («{part[-60:]}») — "
+                    "يُنشئ سياقَ تكديسٍ يحبس ما يطفو منه خلف المحرّر")
 
 
 @check("mihrab-glass.css: طبقةُ الزجاج تحت المحتوى بترتيب الرسم — تموِّه بلا سياق تكديس")
@@ -1714,10 +1741,22 @@ def _glass_layer_paint_order():
     for sel, decls in _css_rules_any_depth(body):
         if ".part" in sel and "::before" in sel:
             for prop, value in _css_decls(decls):
-                assert not (prop == "z-index" and value.strip().startswith("-")), (
-                    f"طبقةُ زجاجٍ بـz-index سالب («{sel[-50:]}») — لا تُموِّه بلا سياق تكديسٍ على اللوحة")
-    assert re.search(r"\.part:is\(\.sidebar, \.auxiliarybar, \.panel, \.activitybar\) > \*\s*\{\s*position:\s*relative;", body), (
-        "أبناءُ اللوحة المباشرون غيرُ مموضَعين — تُرسَم طبقةُ الزجاج فوق المحتوى")
+                # سالبٌ لا يموِّه بلا سياق تكديس، وموجبٌ يرسم الزجاجَ **فوق** النصّ (مراجعةُ مراد S3).
+                assert not (prop == "z-index" and value.strip() != "auto"), (
+                    f"طبقةُ زجاجٍ بـz-index {value} («{sel[-50:]}») — تُرسَم تحت المحتوى بترتيب الرسم وحدَه")
+    # المُموضَعون: عنوانُ البطاقة وأبناءُ المحتوى — **لا المحتوى نفسُه**: شريطُ التقدّم ابنُه المطلق وكتلةُ
+    # احتوائه البطاقةُ في المنبع (‏part.css)، وتموضعُ المحتوى كان ينزل به داخل القائمة (مراجعةُ أميليا).
+    parts = r"\.part:is\(\.sidebar, \.auxiliarybar, \.panel, \.activitybar\)"
+    positioned = [sel for sel, decls in _css_rules_any_depth(body)
+                  if ("position", "relative") in _css_decls(decls)]
+    flat = " | ".join(" ".join(p.split()) for sel in positioned for p in _split_selector_list(sel))
+    assert re.search(parts + r" > :not\(\.content\)", flat) and re.search(
+        parts + r" > \.content > :not\(\.monaco-progress-container\)", flat), (
+        "عنوانُ البطاقة وأبناءُ المحتوى غيرُ مموضَعين — تُرسَم طبقةُ الزجاج فوق المحتوى")
+    for sel in positioned:
+        for p in _split_selector_list(sel):
+            assert not re.search(parts + r" > (\*|\.content)\s*$", " ".join(p.split())), (
+                f"المحتوى نفسُه مموضَعٌ («{p[-60:]}») — ينزل شريطُ التقدّم داخل القائمة")
 
 
 @check("سمتا الزجاج: التبويبُ النشطُ حبّةٌ تُرى ونصُّ التبويبات مقروء")
@@ -1736,6 +1775,16 @@ def _glass_tabs_readable():
     body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
     assert re.search(r"\.tab\.active\s*\{[^}]*box-shadow\s*:\s*inset 0 0 0 1px var\(--mihrab-glass-accent-edge\)", body), (
         "الحبّةُ النشطةُ بلا حافّةٍ بلون التمييز في الورقة")
+    # والحافّةُ مؤشّرُ حالةٍ غيرُ نصّيّ: ‎≥3:1‎ مع الحبّة ومع الصفّ المحدَّد (WCAG 1.4.11 — مراجعةُ مراد).
+    edge = re.search(r"--mihrab-glass-accent-edge\s*:\s*([^;]+);", body).group(1).strip()
+    m = re.fullmatch(r"color-mix\(in srgb, var\(--vscode-focusBorder\) (\d+)%, transparent\)", edge)
+    assert edge == "var(--vscode-focusBorder)" or m, f"حافّةُ الحالة ليست من لون التمييز: {edge}"
+    alpha = 1.0 if not m else int(m.group(1)) / 100
+    for fn in M.GLASS_THEME_FILES:
+        c = colors_of(json.load(open(os.path.join(ext, fn), encoding="utf-8")))
+        for under in ("modernEditorTab.activeBackground", "list.inactiveSelectionBackground"):
+            r = _contrast(_mix_hex(c["focusBorder"], c[under], alpha), c[under])
+            assert r >= AA_NON_TEXT, f"{fn}: حافّةُ الحالة فوق {under} تباينها {r:.2f}:1 < {AA_NON_TEXT}:1"
 
 
 @check("سمتا الزجاج: شريطُ العنوان بلون القشرة نفسِه ونصُّه مقروء — لا شريطٌ بلونين حين يغيب الزجاج")

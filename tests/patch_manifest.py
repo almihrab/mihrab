@@ -266,6 +266,17 @@ UPSTREAM_CONTRACTS = [
      "!this.accessibilityService.isTransparencyReduced()", "البوّابةُ تنطفئ مع workbench.reduceTransparency"),
     ("src/vs/workbench/browser/parts/editor/multiEditorTabsControl.ts", "$('.tab-fill'", "حبّاتُ التبويبات"),
     ("src/vs/base/browser/ui/list/listWidget.ts", "classList.contains('monaco-tree-sticky-container')", "الرأسُ اللاصق"),
+    ("src/vs/workbench/contrib/modernUI/browser/media/connectedEditorTabs.css",
+     "--modern-ui-connected-tab-active-background: var(--modern-ui-editor-tab-custom-active-background,",
+     "التبويبُ المتّصلُ يقرأ متغيّرَ custom"),
+    ("src/vs/workbench/contrib/modernUI/browser/media/connectedEditorTabs.css",
+     "--modern-ui-connected-tab-active-background: var(--modern-ui-editor-tab-custom-unfocused-active-background,",
+     "التبويبُ المتّصلُ في المجموعة غير النشطة"),
+    ("src/vs/workbench/services/themes/browser/modernTabColorCustomizations.ts",
+     "addColorVariable(collector, '--modern-ui-editor-tab-inactive-foreground', resolveLegacyTabColor(theme, TAB_INACTIVE_FOREGROUND,",
+     "نصُّ الحبّة غيرِ النشطة من tab.inactiveForeground"),
+    ("src/vs/workbench/browser/media/part.css", ".monaco-workbench .part > .content > .monaco-progress-container,",
+     "شريطُ التقدّم مطلقٌ إلى البطاقة"),
 ]
 REFERENCE_FILES += sorted({rel for rel, _n, _w in UPSTREAM_CONTRACTS} - set(REFERENCE_FILES))
 
