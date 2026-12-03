@@ -66,6 +66,12 @@
 			/* حافّةُ الحالة (الحبّةُ النشطة · الصفُّ المحدَّد): مؤشّرُ حالةٍ غيرُ نصّيّ، ‎≥3:1‎ مع ما حوله (WCAG 1.4.11)
 			   — بنسبة ‎45%‎ كانت ‎1.7–2:1‎ (مراجعةُ مراد)، فهي لونُ التمييز كاملًا. */
 			--mihrab-glass-accent-edge: var(--vscode-focusBorder);
+			/* القوائمُ المنسدلة (القسم ٦): زوايا القائمة وبنودها، وارتفاعُ البند، وصبغتُها، وتحديدُها. */
+			--mihrab-glass-menu-radius: 14px;
+			--mihrab-glass-menu-item-radius: 8px;
+			--mihrab-glass-menu-item-height: 30px;
+			--mihrab-glass-menu-tint: 18%;
+			--mihrab-glass-menu-selection: 30%;
 			/* قيمةُ المنبع محفوظةً قبل أن نكبّرها على البطاقات، كي تعود إليها عناصرُها الداخليّة. */
 			--mihrab-radius-large-base: var(--vscode-cornerRadius-large);
 		}
@@ -232,6 +238,39 @@
 		/* وتبويباتُ اللوحة السفليّة (المشكلات، المخرجات، الطرفيّة) حبّةٌ كاملةُ الاستدارة كما في التصميم. */
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .pane-composite-part > :is(.title, .header-or-footer) > .composite-bar-container > .composite-bar > .monaco-action-bar .action-item > .active-item-indicator {
 			border-radius: 999px;
+		}
+
+		/* ── ٦) القوائمُ المنسدلة: قائمةُ السياق (زرّ الفأرة الأيمن) وقوائمُ شريط القوائم (ملف، تحرير…)
+		   والقوائمُ الحديثة (‏`.action-widget`). زجاجٌ أوضحُ من المنبع، وزوايا ‎14px‎ وبنودٌ بزوايا ‎8px‎
+		   وارتفاعِ ‎30px‎، وحافّةٌ فيروزيّةٌ خافتة، وتحديدٌ فيروزيٌّ شفّاف، وظلٌّ أعمق — كما في التصميم.
+
+		   ‏**لماذا متغيّراتٌ لا قواعد**: القائمةُ تُرسَم إمّا داخل ‏shadow DOM (‏`.shadow-root-host`) فلا تبلغها قاعدةٌ
+		   من هذه الورقة، وإمّا في الصفحة نفسِها (‏`.context-view.monaco-menu-container` — وهكذا قائمةُ السياق في
+		   ‏1.143 على ويندوز: زجاجُها في `::before` الحاوية، قِيس). وفي الحالين تقرأ ورقتُها المولَّدة
+		   (‏`menu.ts: getMenuWidgetCSS`) ما نريده من متغيّرات، **والمتغيّراتُ تعبر حدَّ الظلّ بالوراثة**. فنضعها على
+		   حاوية القائمة ومضيفها وحدهما لا على القشرة، كي لا تتّسع زوايا ما سوى القوائم. وارتفاعُ البند وتمويهُه رقمان في تلك الورقة لا متغيّران، فتجعلهما
+		   ‏`build/patch_menu_tokens.py` متغيّرَين بقيم المنبع افتراضًا (‏24px · 12px): بلا هذه القاعدة لا
+		   يتغيّر بكسل.
+
+		   ولونُ القائمة يُمزَج بلون التمييز (‏18%): البطاقاتُ تبدو فيروزيّةً لأنّ توهّجَ القشرة خلفها، أمّا
+		   القائمةُ فتطفو غالبًا فوق المحرّر المُصمَت فلا يبلغها توهّج — وبلونها المُصمَت وحده كانت بلونِ
+		   المحرّر نفسِه. والشفافيّةُ بيد المستخدم: نطرح عشرَ نقاطٍ من إعداده
+		   (‏`workbench.modernUIFrostedGlassOpacity`، ‏‎80%‎ افتراضًا ⇐ ‎70%‎) ولا نستبدله. ── */
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .context-view.monaco-menu-container,
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .shadow-root-host,
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .menubar-menu-items-holder,
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .action-widget {
+			--vscode-cornerRadius-large: var(--mihrab-glass-menu-radius);
+			--vscode-cornerRadius-medium: var(--mihrab-glass-menu-item-radius);
+			--mihrab-menu-item-height: var(--mihrab-glass-menu-item-height);
+			--mihrab-menu-blur: var(--mihrab-glass-blur);
+			--modern-ui-glass-menu-background: color-mix(in srgb, color-mix(in srgb, var(--vscode-focusBorder) var(--mihrab-glass-menu-tint), var(--modern-ui-solid-menu-background)) calc(var(--modern-ui-glass-opacity, 80%) - 10%), transparent);
+			--vscode-menu-border: color-mix(in srgb, var(--vscode-focusBorder) 40%, transparent);
+			/* البندُ المحدَّد يُلوَّن بـ`list.hoverBackground` لا بـ`menu.selectionBackground`
+			   (‏`defaultStyles.ts: defaultMenuStyles`)، ويُكتَب مُضمَّنًا على البند — فنضبطه هنا،
+			   داخل القوائم وحدها، لا في السمة حيث يبلغ كلَّ قائمةٍ وشجرة. */
+			--vscode-list-hoverBackground: color-mix(in srgb, var(--vscode-focusBorder) var(--mihrab-glass-menu-selection), transparent);
+			--vscode-shadow-lg: 0 18px 48px var(--vscode-widget-shadow), 0 2px 8px var(--vscode-widget-shadow);
 		}
 	}
 }

@@ -150,7 +150,10 @@ function measureCards(cdp) {
       .filter(p => p && p.offsetParent).map(p => {
         const r = p.getBoundingClientRect(), c = p.querySelector(":scope > .content");
         const q = c && c.getBoundingClientRect(), n = p.className.split(" ")[1];
-        return { n, l: r.left, r: r.right, t: r.top, b: r.bottom, cell: p.parentElement.getBoundingClientRect().width,
+        const cs = getComputedStyle(p);
+        const square = ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomLeftRadius", "borderBottomRightRadius"]
+          .filter(k => parseFloat(cs[k]) === 0).length;
+        return { n, l: r.left, r: r.right, t: r.top, b: r.bottom, cell: p.parentElement.getBoundingClientRect().width, square,
                  c: q && !["activitybar", "statusbar"].includes(n) && { l: q.left, r: q.right, t: q.top, b: q.bottom } };
       });
     // لكلّ بطاقةٍ جارتُها **الأقرب** يمينًا وتحتًا بين ما يشاركها المحورَ الآخر — لا تصفيةَ بالمسافة: فجوةٌ خاطئةٌ
@@ -188,10 +191,11 @@ async function checkGaps(cdp, want, tag, shrinkLeg = false, need = []) {
   for (const n of need) if (!cards.parts.some(x => x.n === n)) bad(`${tag}${n}: ظاهرةٌ لتُقاس`, "غائبة — لا يُقاس ما حولها");
   if (!cards.gaps.length) bad(`${tag}فجوةُ البطاقات`, "لا بطاقتين متجاورتين تُقاس بينهما الفجوة");
   for (const g of cards.gaps) {
-    // الشريطُ الجانبيّ وشريطُ الأنشطة سكّةٌ واحدةٌ في المنبع بلا فجوة (‏FLOATING_PANEL_INNER_MARGIN، ‏meetsActivityBarRail)
-    // — قِيس على بناءٍ حقيقيٍّ من main: ‎0‎ في كلّ سمة. وبناءُ المراجعة السابق أظهرها ‎10‎ لأنّه حمل رقعةَ بطاقة شريط
-    // الأنشطة من القسم 3؛ فهذا الزوجُ يُراجَع هناك.
-    const w = /^(sidebar\|activitybar|activitybar\|sidebar)$/.test(g.pair) ? 0 : want;
+    // الشريطُ الجانبيّ وشريطُ الأنشطة: بطاقتان بينهما الفجوةُ نفسُها مع سمتَي محراب (‏build/patch_activitybar_card.py،
+    // القسم 3)، وسكّةٌ واحدةٌ بلا فجوةٍ كالمنبع مع غيرهما وفي المضغوطة (‏FLOATING_PANEL_INNER_MARGIN، ‏meetsActivityBarRail).
+    // ‏`want === GAP_PX` يعني سمةَ محراب خارج المضغوطة.
+    const rail = /^(sidebar\|activitybar|activitybar\|sidebar)$/.test(g.pair);
+    const w = rail && want !== GAP_PX ? 0 : want;
     if (Math.abs(g.gap - w) <= GAP_TOL) ok(`${tag}فجوةُ ${g.pair} = ${w}px`, g.gap.toFixed(2));
     else bad(`${tag}فجوةُ ${g.pair} = ${w}px`, `${g.gap.toFixed(2)}px — الشيفرةُ والورقةُ مختلفتان على الهامش، أو لم تتبع السمة؟`);
   }
@@ -205,7 +209,54 @@ async function checkGaps(cdp, want, tag, shrinkLeg = false, need = []) {
     if (over <= GAP_TOL && insetR <= UNDERFILL_FRESH + GAP_TOL && insetL <= limitL) ok(`${tag}${p.n}: المحتوى يملأ بطاقته ولا يفيض`, `حافّة ${insetL.toFixed(2)}/${insetR.toFixed(2)}px`);
     else bad(`${tag}${p.n}: المحتوى يملأ بطاقته ولا يفيض`, `يفيض ${over.toFixed(1)}px · يقصر ${insetL.toFixed(1)}/${insetR.toFixed(1)}px (يسار/يمين) — الشيفرةُ تُنقص هامشًا غيرَ الذي ترسمه الورقة`);
   }
+  // زوايا الشريطين (القسم 3): مع سمة محراب خارج المضغوطة بطاقتان مستديرتا الزوايا الأربع؛ ومع غيرها سكّةٌ واحدةٌ
+  // يتنازل فيها الشريطُ الجانبيّ عن زاويتيه المواجهتين لشريط الأنشطة (كالمنبع).
+  const side = cards.parts.find(x => x.n === "sidebar"), bar = cards.parts.find(x => x.n === "activitybar");
+  if (side && bar && want !== 0) {
+    const card = want === GAP_PX;
+    for (const [p, need] of [[side, card ? 0 : 2], [bar, card ? 0 : null]]) {
+      if (need === null) continue;
+      if (p.square === need) ok(`${tag}${p.n}: ${card ? "بطاقةٌ مستديرةُ الزوايا الأربع" : "سكّةٌ مع شريط الأنشطة (زاويتان قائمتان)"}`);
+      else bad(`${tag}${p.n}: ${card ? "بطاقةٌ مستديرةُ الزوايا الأربع" : "سكّةٌ مع شريط الأنشطة"}`, `زوايا قائمة: ${p.square} لا ${need}`);
+    }
+  }
   return cards;
+}
+
+// ٨. القوائمُ (القسم 3): قائمةُ السياق في المحرّر تُرسَم في shadow DOM؛ ورقةُ الزجاج تضبط متغيّراتِها على المضيف.
+//    مع سمة محراب: بندٌ ‎30px‎، وزوايا ‎14px‎، وتمويهُ البطاقات (‏28px)؛ ومع غيرها قيمُ المنبع (‏24px · ‎12px‎) — رقعةُ
+//    ‏patch_menu_tokens.py لا تغيّر بكسلًا بلا الورقة.
+async function checkMenus(cdp, tag, glass) {
+  // قائمةُ السياق على صفٍّ في المستكشف (المحرّرُ قد يعرض صفحةَ الترحيب فلا قائمةَ له).
+  const row = await cdp.evaluate(`(() => { const r = document.querySelector(".part.sidebar .monaco-list-row")?.getBoundingClientRect();
+    return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; })()`);
+  if (!row) { bad(`${tag}قائمةُ السياق`, "لا صفَّ في المستكشف يُنقر"); return; }
+  await cdp.cmd("Input.dispatchMouseEvent", { type: "mouseMoved", x: row.x, y: row.y });
+  for (const type of ["mousePressed", "mouseReleased"]) {
+    await cdp.cmd("Input.dispatchMouseEvent", { type, x: row.x, y: row.y, button: "right", clickCount: 1 });
+  }
+  // القائمةُ في الصفحة (‏.context-view.monaco-menu-container، وزجاجُها في ::before — قِيس على 1.143) أو في shadow DOM.
+  const probe = `(() => {
+      const measure = (cont) => { const item = cont.querySelector(".action-menu-item"); if (!item) return null;
+        const ib = item.getBoundingClientRect(); if (!ib.height) return null; const b = getComputedStyle(cont, "::before");
+        return { h: Math.round(ib.height), radius: parseFloat(b.borderTopLeftRadius), blur: b.backdropFilter }; };
+      const cv = document.querySelector(".context-view.monaco-menu-container"); const m = cv && measure(cv); if (m) return m;
+      for (const h of document.querySelectorAll(".shadow-root-host")) { const c = h.shadowRoot?.querySelector(".monaco-menu-container"); const n = c && measure(c); if (n) return n; }
+      return null; })()`;
+  let m = null;
+  for (let i = 0; i < 20 && !m; i++) { m = await cdp.evaluate(probe); if (!m) await sleep(250); }
+  await key(cdp, 27, "Escape", 0);
+  await sleep(400);
+  if (!m) { bad(`${tag}قائمةُ السياق`, "لم تظهر بالنقر الأيمن على صفّ المستكشف"); return; }
+  const [h, r, b] = glass ? [30, 14, "28px"] : [24, null, "12px"];
+  if (Math.abs(m.h - h) <= 1) ok(`${tag}قائمةُ السياق: ارتفاعُ البند ${h}px`, `${m.h}px`);
+  else bad(`${tag}قائمةُ السياق: ارتفاعُ البند ${h}px`, `${m.h}px — ${glass ? "متغيّرُ القوائم لا يبلغها أو الرقعةُ غائبة" : "الرقعةُ غيّرت ما لا تمسّه بلا الورقة"}`);
+  if (r !== null) {
+    if (Math.abs(m.radius - r) <= 0.5) ok(`${tag}قائمةُ السياق: زوايا ${r}px`, `${m.radius}px`);
+    else bad(`${tag}قائمةُ السياق: زوايا ${r}px`, `${m.radius}px`);
+  }
+  if (m.blur.includes(`blur(${b})`)) ok(`${tag}قائمةُ السياق: تمويه ${b}`, m.blur);
+  else bad(`${tag}قائمةُ السياق: تمويه ${b}`, m.blur);
 }
 
 // يبدّل الإعدادات (السمةَ أو الكثافة) بكتابة الملفّ (المحرّرُ يراقبه) وينتظر الشرطَ على القشرة ثمّ استقرارَ الرسم.
@@ -415,11 +466,13 @@ async function measureTheme(theme) {
     // ٧. فجوةُ البطاقات بسمة محراب، ثمّ بسمةٍ غيرِها **بلا إعادة تشغيل** (‏4px، المنبع)، ثمّ بالعودة (القسم 2ب).
     //    والمحتوى يملأ بطاقته في كلّ حال، والبكسلاتُ المحرَّرةُ تذهب إلى المحرّر لا إلى الشريطين الجانبيّين.
     const before = await checkGaps(cdp, GAP_PX, "");
+    await checkMenus(cdp, "", true);
     const mihrabClass = `c.some(x => /^mihrab-mihrab-themes-themes-mihrab-(dark|light)-color-theme-json$/.test(x))`;
     const notMihrab = `!(${mihrabClass})`;
     const toTheme = t => switchSettings(cdp, settingsPath, settings, { "workbench.colorTheme": t }, t === theme ? mihrabClass : notMihrab);
     if (await toTheme(OTHER_THEME)) {
       const after = await checkGaps(cdp, UPSTREAM_GAP_PX, `[${OTHER_THEME}] `, true);
+      await checkMenus(cdp, `[${OTHER_THEME}] `, false);
       // شريطُ الأنشطة يُبلغ الشبكةَ بعرضه الجديد (‏_onDidChange) فتُعطى البكسلاتُ المحرَّرةُ للمحرّر كما في تبديل الكثافة
       // في المنبع؛ وبلا ذلك تذهب إلى الشريط الثانويّ (مراجعةُ مراد: طفرةٌ كانت لا تُمسَك).
       for (const n of SIDEBARS) {

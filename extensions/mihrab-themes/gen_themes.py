@@ -192,6 +192,10 @@ MODERN_LIGHT = {
     "modernEditorTab.activeBackground": _mix(WB_LIGHT["focusBorder"], WB_LIGHT["editor.background"], 0.22),
     "modernEditorTab.activeForeground": WB_LIGHT["tab.activeForeground"],
     "modernSash.gripForeground": "#0F7C6E80",
+    # نصُّ القوائم أعمقُ من نصّ الواجهة: القائمةُ الزجاجيّة (ورقةُ الزجاج، القسم ٦) شفّافةٌ حتّى ‎40%‎ والبندُ المحدَّد
+    # مصبوغٌ بالتمييز ‎30%‎، وفوق ذروة التوهّج الفيروزيّ نزل `foreground` (‏#3A4940) إلى ‎3.58:1‎ (حارسُ L0). وبهذا
+    # ‎≥4.68:1‎ في كلّ حال، بلا مساسٍ بالتحديد ولا بإعداد الشفافيّة.
+    "menu.foreground": "#2A3730",
 }
 WB_DARK.update(MODERN_DARK)
 WB_LIGHT.update(MODERN_LIGHT)
