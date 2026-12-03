@@ -334,15 +334,22 @@ for _n in sorted(os.listdir(os.path.join(ROOT, "release-notes"))):
 report(not _fut, "ملاحظاتُ الإصدار الحقيقيّة: لا تاريخَ في المستقبل (يُدمَج النصُّ يومَ إصداره)", " ؛ ".join(_fut))
 _day = _dtn.date(2026, 12, 3)
 _ok = "# محراب\n\nتاريخ الإصدار: 2 ديسمبر 2026\n"
-for _what, _name, _text, _expect in (
+for _what, _name, _text, _expect, *_at in (
         ("سليمٌ يمرّ", "v1_150.md", _ok, None),
         ("شهرٌ بالياء الفارسيّة", "v1_150.md", _ok.replace("ديسمبر", "دیسمبر"), "شهرٌ غيرُ معروف"),
         ("بلا سطر تاريخ", "v1_150.md", "# محراب\n", "بلا سطر"),
         ("تاريخٌ في المستقبل", "v1_150.md", _ok.replace("2 ديسمبر", "4 ديسمبر"), "في المستقبل"),
         ("تاريخٌ لا وجودَ له", "v1_150.md", _ok.replace("2 ديسمبر", "31 نوفمبر"), "لا وجودَ له"),
         ("لا يبدأ بـ«# »", "v1_150.md", "محراب\n" + _ok, "لا يبدأ"),
-        ("اسمٌ لا يطلبه المحرِّر", "v1_150_0.md", _ok, "لا يطلبه المحرِّر")):
-    _p = _nt.note_problems(_name, _text, _day)
+        ("اسمٌ لا يطلبه المحرِّر", "v1_150_0.md", _ok, "لا يطلبه المحرِّر"),
+        # الحدُّ نفسه: يُدمَج النصُّ يومَ إصداره كما يطلب release-notes/README.md.
+        ("اليومُ نفسُه يمرّ", "v1_150.md", _ok.replace("2 ديسمبر", "3 ديسمبر"), None),
+        # يومٌ ثابتٌ بعد ‎2028-03-01‎ لا ‎_day‎: وإلّا حمرّ «في المستقبل» قبل أن تُسأل الكبيسة.
+        ("29 فبراير في سنةٍ كبيسة يمرّ", "v1_150.md", _ok.replace("2 ديسمبر 2026", "29 فبراير 2028"), None,
+         (2028, 3, 1)),
+        ("29 فبراير في سنةٍ غيرِ كبيسة", "v1_150.md", _ok.replace("2 ديسمبر 2026", "29 فبراير 2027"),
+         "لا وجودَ له", (2028, 3, 1))):
+    _p = _nt.note_problems(_name, _text, _at[0] if _at else _day)
     report((not _p) if _expect is None else any(_expect in x for x in _p),
            "بوّابةُ الملاحظات: " + _what, repr(_p))
 
@@ -504,7 +511,7 @@ _rel_bad = sorted(set(re.findall(r"\b(?:scp|ssh|rsync|MIHRAB_SITE_HOST|git\s+(?:
                                  _rel_code)))
 report(not _rel_bad, "[REL-01] لا خادمَ ولا git في السكربت", ", ".join(_rel_bad))
 
-TOTAL = 53
+TOTAL = 56
 if ran != TOTAL:
     print(f"  ❌ شُغِّلت {ran} حالةً لا {TOTAL} — حالةٌ سقطت من الجدول")
     bad += 1
