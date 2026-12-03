@@ -3841,7 +3841,7 @@ def _no_bare_python_invocation():
 
     والقاعدة: يُحلّ المفسّرُ بـ`resolve_py_bin` من `build/lib/pybin.sh` ثمّ يُنادى
     `$PY_BIN`. ويُستثنى شكلان: التعريفُ داخل `pybin.sh` نفسِه، ومسارُ ارتدادٍ محروسٌ
-    بـ`command -v python` قبله مباشرةً (كما في `sha256.sh`).
+    بـ`command -v python` قبله مباشرةً.
     """
     import glob as _g
     roots = [os.path.join(ROOT, "build"), os.path.join(ROOT, "tests")]
