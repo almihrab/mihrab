@@ -7,28 +7,33 @@
 //       الإكمال في صندوق الالتزام) فيظهر **خلف** المحرّر.
 //   ‏(٢) ولمّا أُزيل، سقطت طبقةُ الزجاج (‏`::before` بـ`z-index: -1`) إلى سياق الشبكة، وهناك لا يموّه
 //       Chromium ما خلفها — فصارت الزخرفةُ حادّةً خلف البطاقات والحارسُ أخضر.
-// وحرّاسُ L0 تحفظ **الإصلاح** (نصَّ الورقة) لا **السلوك**. هذا الملفُّ يقيس السلوكَ على المشحون.
+// وحرّاسُ L0 تحفظ **الإصلاح** (نصَّ الورقة) لا **السلوك**. وحتّى الأنماطُ المحسوبةُ قد «تصحّ» والرسمُ خطأ:
+// ‏`backdrop-filter` يبقى محسوبًا على طبقةٍ مخفيّة (مراجعةُ مراد، الجولة التالية). فالمعيارُ هنا **البكسل**.
 //
-// ## ما يقيسه
-//   ‏١. الزجاجُ مُفعَّل: القشرةُ تحمل صنفَ البوّابة وصنفَ سمةِ محراب، وكثافةُ البطاقات من الورقة.
-//   ‏٢. لكلّ بطاقة (الشريطُ الجانبيّ · اللوحة · شريطُ الأنشطة): طبقتُها تموِّه (‏backdrop-filter محسوب)،
-//      وترتيبُ رسمها تحت المحتوى بلا z-index (‏auto)، والبطاقةُ وأبناؤها المباشرون ليسوا سياقَ تكديس.
-//   ‏٣. **السلوك**: عنصرٌ مموضَعٌ ثابتًا داخل محتوى الشريط الجانبيّ بـz-index عالٍ، فوق المحرّر — كما تفعل
-//      قائمةُ الإكمال (‏fixedOverflowWidgets) — يُرجعه `elementFromPoint` لا المحرّر. لو حُبِس لأُرجع المحرّر.
-//   ‏٤. شريطُ التقدّم في البطاقة يبقى عند حدّ العنوان: كتلةُ احتوائه البطاقةُ لا المحتوى (مراجعةُ أميليا).
+// ## ما يقيسه — في السمتين (لكلٍّ منهما تشبيعٌ ولمعةٌ تخصّانها، فتُطلَق النافذةُ مرّةً لكلّ سمة)
+//   ‏١. الزجاجُ مُفعَّل: صنفُ البوّابة وصنفُ السمة على القشرة.
+//   ‏٢. لكلّ بطاقة (الشريطُ الجانبيّ · اللوحة · شريطُ الأنشطة): الطبقةُ **مرسومة** (ظاهرةٌ وبمقاس البطاقة)،
+//      وتموِّه (‏backdrop-filter)، وترتيبُها تحت المحتوى بلا z-index، والبطاقةُ وأبناؤها ليسوا سياقَ تكديس.
+//   ‏٣. **البكسل**: منطقةٌ فارغةٌ من الشريط الجانبيّ تُصوَّر، فتكون **ناعمة** — خطوطُ الزخرفة النجميّة ممحوّةٌ
+//      بالتمويه. زجاجٌ لا يموِّه (أو غائب) يُظهرها حادّة فيرتفع تغيّرُ الإضاءة بين البكسلات المتجاورة.
+//   ‏٤. **السلوك**: عنصرٌ مموضَعٌ ثابتًا بـz-index عالٍ يُلحَق بأعمق عنصرٍ في صفّ الشجرة (فيمرّ بكلّ أسلافه)
+//      ويوضَع فوق المحرّر — كما تفعل قائمةُ الإكمال — فيُرجعه `elementFromPoint` لا المحرّر.
+//   ‏٥. شريطُ التقدّم في البطاقة كتلةُ احتوائه البطاقةُ (يبقى عند حدّ العنوان — مراجعةُ أميليا).
+//   ‏٦. شريطُ التبويبات بلون المحرّر (افتراضُ حارس الحبّات في L0 — مراجعةُ مراد).
 //
 // ## العزل
-// ملفُّ تعريفٍ مؤقّت ومجلّدُ عملٍ مؤقّت؛ لا يُكتَب شيءٌ في محرّر.
+// ملفُّ تعريفٍ مؤقّت ومجلّدُ عملٍ مؤقّت لكلّ سمة؛ لا يُكتَب شيءٌ في محرّر.
 //
 // الاستعمال: node tests/runtime/glass.live.mjs [--exe <Mihrab.exe>] [--keep]
 //   (أو MIHRAB_EXE). الافتراضيُّ الحزمةُ المشحونة في .upstream/VSCode-win32-x64.
 // خرج 0 = نجاح · 1 = توكيدٌ فشل · 2 = خطأ تشغيليّ.
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CDP, sleep } from "./harness.mjs";
+import { inflateSync } from "node:zlib";
+import { CDP, sleep, key } from "./harness.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "..", "..");
@@ -37,24 +42,13 @@ const argVal = (f) => { const i = argv.indexOf(f); return i >= 0 ? argv[i + 1] :
 const EXE = argVal("--exe") || process.env.MIHRAB_EXE || join(ROOT, ".upstream", "VSCode-win32-x64", "Mihrab.exe");
 const PORT = 9336;
 const KEEP = argv.includes("--keep");
+const THEMES = ["محراب الداكنة", "محراب الفاتحة"];
+// متوسّطُ الفرق المطلق في الإضاءة (‎0–255‎) بين البكسلات المتجاورة في منطقةٍ فارغةٍ من الشريط الجانبيّ. قِيس على
+// تطبيق المراجعة: مموَّهةً ‎0.13–0.14‎ في السمتين، وحادّةً (‏z-index سالب أو طبقةٌ مخفيّة) ‎1.13–1.41‎، والفاتحةُ
+// بلا تمويهٍ ‎0.67‎ (زخرفتُها أخفت). فالحدُّ ‎0.45‎ بهامشٍ من الطرفين.
+const SMOOTH_MAX = 0.45;
 
 if (!existsSync(EXE)) { console.error(`❌ لا حزمة: ${EXE}`); process.exit(2); }
-
-const tmp = mkdtempSync(join(tmpdir(), "mihrab-glass-"));
-const userData = join(tmp, "user-data");
-const ws = join(tmp, "مجلّد");
-mkdirSync(join(userData, "User"), { recursive: true });
-mkdirSync(ws, { recursive: true });
-writeFileSync(join(ws, "مثال.txt"), "دالة رئيسية()\n  اطبع(\"زجاج\")\n", "utf8");
-writeFileSync(join(userData, "User", "settings.json"), JSON.stringify({
-  "workbench.experimental.modernUI": true,
-  "workbench.experimental.modernUIEditorTabStyle": "pill",
-  "workbench.colorTheme": "محراب الداكنة",
-  "workbench.startupEditor": "none",
-  "window.restoreWindows": "none",
-  "telemetry.telemetryLevel": "off",
-  "update.mode": "none",
-}, null, 1), "utf8");
 
 function cleanEnv() {
   const env = { ...process.env };
@@ -63,8 +57,6 @@ function cleanEnv() {
   return env;
 }
 
-let proc;
-const kill = () => { try { proc && proc.kill(); } catch { /* */ } };
 let failed = 0;
 const ok = (name, detail = "") => console.log(`  ✅ ${name}${detail ? " — " + detail : ""}`);
 const bad = (name, detail) => { failed++; console.log(`  ❌ ${name} — ${detail}`); };
@@ -88,89 +80,190 @@ async function waitFor(cdp, expr, timeoutMs = 60000) {
   }
 }
 
-try {
-  console.log("═══ L3: الزجاجُ يُرسَم ويموِّه ولا يحبس ما يطفو ═══");
-  console.log(`  الحزمة: ${EXE}`);
-  proc = spawn(EXE, [
+/** يفكّ PNG (‏8 بت، RGB/RGBA، بلا تشابك — ما يُخرجه Chromium) إلى إضاءةٍ لكلّ بكسل. */
+function pngLuma(buf) {
+  let p = 8, w = 0, h = 0, ct = 0;
+  const idat = [];
+  while (p < buf.length) {
+    const len = buf.readUInt32BE(p), type = buf.toString("ascii", p + 4, p + 8), data = buf.subarray(p + 8, p + 8 + len);
+    if (type === "IHDR") { w = data.readUInt32BE(0); h = data.readUInt32BE(4); ct = data[9]; if (data[8] !== 8 || data[12] !== 0) throw new Error("PNG غيرُ مدعوم"); }
+    else if (type === "IDAT") idat.push(data);
+    else if (type === "IEND") break;
+    p += 12 + len;
+  }
+  const bpp = ct === 6 ? 4 : ct === 2 ? 3 : (() => { throw new Error("نوعُ لونٍ غيرُ مدعوم"); })();
+  const raw = inflateSync(Buffer.concat(idat)), stride = w * bpp, out = new Uint8Array(w * h * bpp);
+  for (let y = 0; y < h; y++) {
+    const f = raw[y * (stride + 1)], src = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
+    for (let x = 0; x < stride; x++) {
+      const a = x >= bpp ? out[y * stride + x - bpp] : 0, b = y ? out[(y - 1) * stride + x] : 0;
+      const c = x >= bpp && y ? out[(y - 1) * stride + x - bpp] : 0;
+      let v = src[x];
+      if (f === 1) v += a; else if (f === 2) v += b; else if (f === 3) v += (a + b) >> 1;
+      else if (f === 4) { const pp = a + b - c, pa = Math.abs(pp - a), pb = Math.abs(pp - b), pc = Math.abs(pp - c); v += pa <= pb && pa <= pc ? a : pb <= pc ? b : c; }
+      out[y * stride + x] = v & 255;
+    }
+  }
+  const luma = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) luma[i] = 0.2126 * out[i * bpp] + 0.7152 * out[i * bpp + 1] + 0.0722 * out[i * bpp + 2];
+  return { w, h, luma };
+}
+
+/** متوسّطُ الفرق المطلق في الإضاءة بين المتجاورات أفقيًّا وعموديًّا: الحادُّ يرتفع، والمموَّهُ يقارب الصفر. */
+function roughness({ w, h, luma }) {
+  let s = 0, n = 0;
+  for (let y = 0; y < h - 1; y++) for (let x = 0; x < w - 1; x++) {
+    const v = luma[y * w + x];
+    s += Math.abs(v - luma[y * w + x + 1]) + Math.abs(v - luma[(y + 1) * w + x]); n += 2;
+  }
+  return s / n;
+}
+
+async function measureTheme(theme) {
+  console.log(`── ${theme} ──`);
+  const tmp = mkdtempSync(join(tmpdir(), "mihrab-glass-"));
+  const userData = join(tmp, "user-data"), ws = join(tmp, "مجلّد");
+  mkdirSync(join(userData, "User"), { recursive: true });
+  mkdirSync(ws, { recursive: true });
+  writeFileSync(join(ws, "مثال.txt"), "دالة رئيسية()\n  اطبع(\"زجاج\")\n", "utf8");
+  writeFileSync(join(userData, "User", "settings.json"), JSON.stringify({
+    "workbench.experimental.modernUI": true,
+    "workbench.experimental.modernUIEditorTabStyle": "pill",
+    "workbench.colorTheme": theme,
+    "workbench.startupEditor": "none",
+    "window.restoreWindows": "none",
+    "telemetry.telemetryLevel": "off",
+    "update.mode": "none",
+  }, null, 1), "utf8");
+  const proc = spawn(EXE, [
     `--user-data-dir=${userData}`, "--skip-release-notes", "--disable-updates", "--disable-workspace-trust",
     `--remote-debugging-port=${PORT}`, "--remote-allow-origins=*", ws, join(ws, "مثال.txt"),
   ], { detached: false, stdio: "ignore", env: cleanEnv() });
-  const cdp = await attach();
-  if (!await waitFor(cdp, `!!document.querySelector(".part.sidebar .monaco-list-row") && !!document.querySelector(".part.editor > .content")`)) {
-    throw new Error("لم تكتمل المنضدة");
+  try {
+    const cdp = await attach();
+    if (!await waitFor(cdp, `!!document.querySelector(".part.sidebar .monaco-list-row") && !!document.querySelector(".part.editor > .content")`)) {
+      throw new Error("لم تكتمل المنضدة");
+    }
+    // المنبعُ يضع صنفَ البوّابة بعد أن يتأكّد من التركيب بالمعالج الرسوميّ (‏frostedGlass.contribution.ts).
+    await waitFor(cdp, `document.querySelector(".monaco-workbench").classList.contains("modern-ui-frosted-glass")`, 30000);
+    // اللوحةُ السفليّة مخفيّةٌ افتراضًا: تُفتح كي تُقاس طبقتُها (مراجعةُ مراد).
+    if (!await cdp.evaluate(`(() => { const p = document.querySelector(".part.panel"); return !!p && !!p.offsetParent; })()`)) {
+      await key(cdp, 74, "KeyJ", 2);
+      await waitFor(cdp, `(() => { const p = document.querySelector(".part.panel"); return !!p && !!p.offsetParent; })()`, 10000);
+    }
+    await sleep(1500);
+
+    // ١. الزجاجُ مُفعَّل
+    const gate = await cdp.evaluate(`(() => { const w = document.querySelector(".monaco-workbench");
+      return { gate: w.classList.contains("modern-ui-frosted-glass"),
+               theme: [...w.classList].some(c => /^mihrab-mihrab-themes-themes-mihrab-(dark|light)-color-theme-json$/.test(c)) }; })()`);
+    if (gate.gate && gate.theme) ok("الزجاجُ مُفعَّل على القشرة");
+    else bad("الزجاجُ مُفعَّل على القشرة", JSON.stringify(gate) + " — بلا صنف البوّابة لا يُقاس شيء (معالجٌ رسوميّ؟ تقليلُ شفافيّة؟)");
+
+    // ٢. الطبقةُ مرسومةٌ وتموِّه، وترتيبُ رسمها، ولا سياقَ تكديس
+    const layers = await cdp.evaluate(`(() => {
+      const stacking = (cs) => cs.isolation === "isolate" || cs.zIndex !== "auto" && cs.position !== "static"
+        || cs.transform !== "none" || cs.filter !== "none" || cs.backdropFilter !== "none" || Number(cs.opacity) < 1
+        || cs.scale !== "none" || cs.translate !== "none" || cs.rotate !== "none" || /paint|strict|content/.test(cs.contain)
+        || cs.clipPath !== "none" || cs.mixBlendMode !== "normal" || cs.willChange !== "auto" || cs.contentVisibility === "auto";
+      return ["sidebar", "panel", "activitybar"].map(n => document.querySelector(".part." + n)).filter(p => p && p.offsetParent).map(p => {
+        const b = getComputedStyle(p, "::before"), r = p.getBoundingClientRect();
+        return { part: p.className.split(" ").slice(0, 2).join("."), blur: b.backdropFilter, z: b.zIndex,
+                 drawn: b.display !== "none" && b.content !== "none" && b.visibility !== "hidden"
+                   && Math.abs(parseFloat(b.width) - r.width) < 2 && Math.abs(parseFloat(b.height) - r.height) < 2,
+                 size: b.width + "×" + b.height + " / " + r.width + "×" + r.height,
+                 partStacking: stacking(getComputedStyle(p)),
+                 kids: [...p.children].filter(k => stacking(getComputedStyle(k))).map(k => k.className.split(" ")[0]) };
+      }); })()`);
+    for (const l of layers) {
+      if (!l.drawn) bad(`${l.part}: الطبقةُ مرسومة`, `مخفيّةٌ أو بغير مقاس البطاقة (${l.size})`);
+      else if (!l.blur.includes("blur(")) bad(`${l.part}: الطبقةُ تموِّه`, `backdrop-filter = ${l.blur}`);
+      else if (l.z !== "auto") bad(`${l.part}: الطبقةُ تحت المحتوى بترتيب الرسم`, `z-index = ${l.z} — سالبٌ لا يموِّه بلا سياق، وموجبٌ يغطّي النصّ`);
+      else if (l.partStacking || l.kids.length) bad(`${l.part}: لا سياقَ تكديس`, `البطاقة ${l.partStacking} · الأبناء ${l.kids.join(",")}`);
+      else ok(`${l.part}: مرسومةٌ وتموِّه بلا سياق تكديس`, l.blur);
+    }
+    if (layers.length < 3) bad("البطاقات الثلاث", `ظاهرٌ منها ${layers.length} فقط`);
+
+    // ٣. البكسل: منطقةٌ فارغةٌ من الشريط الجانبيّ ناعمة
+    const area = await cdp.evaluate(`(() => {
+      const sb = document.querySelector(".part.sidebar").getBoundingClientRect();
+      const rows = [...document.querySelectorAll(".part.sidebar .monaco-list-row")].map(r => r.getBoundingClientRect().bottom);
+      const top = Math.max(...rows, sb.top + 80) + 24, bottom = sb.bottom - 90;
+      return { x: Math.round(sb.left + 30), y: Math.round(top), width: Math.round(sb.width - 60), height: Math.round(bottom - top) };
+    })()`);
+    if (area.height < 40 || area.width < 60) bad("البكسل: منطقةٌ فارغةٌ للقياس", JSON.stringify(area));
+    else {
+      const shot = await cdp.cmd("Page.captureScreenshot", { format: "png", clip: { ...area, scale: 1 } }, 20000);
+      const r = roughness(pngLuma(Buffer.from(shot.data, "base64")));
+      if (r <= SMOOTH_MAX) ok("البكسل: الزخرفةُ خلف الشريط الجانبيّ مموَّهة", `خشونة ${r.toFixed(2)} ≤ ${SMOOTH_MAX}`);
+      else bad("البكسل: الزخرفةُ خلف الشريط الجانبيّ مموَّهة", `خشونة ${r.toFixed(2)} > ${SMOOTH_MAX} — خطوطُها حادّة: الزجاجُ لا يموِّه أو غائب`);
+    }
+
+    // ٤. السلوك: ما يطفو من أعمق عنصرٍ في الشجرة فوق المحرّر يبقى فوقه
+    const escape = await cdp.evaluate(`(() => { try {
+      // أعمقُ موضعٍ **خارج** طبقة الصفوف: ‏.monaco-list-rows في المنبع نفسِه سياقُ تكديس (‏transform وcontain:
+      // strict) — لا من ورقتنا — فما يُلحَق داخلها يُحبَس في كلّ حال. ومن أبيها يمرّ المِجَسُّ بكلّ سلفٍ حتى البطاقة.
+      const host = document.querySelector(".part.sidebar .monaco-list-rows").parentElement;
+      const ed = document.querySelector(".part.editor > .content").getBoundingClientRect();
+      const probe = document.createElement("div");
+      Object.assign(probe.style, { position: "fixed", left: ed.left + 40 + "px", top: ed.top + 40 + "px",
+        width: "120px", height: "60px", zIndex: "9999", background: "rgb(255, 0, 255)" });
+      host.appendChild(probe);
+      const hit = document.elementFromPoint(ed.left + 100, ed.top + 70);
+      const what = hit ? (hit.className || hit.tagName).toString().slice(0, 60) : "null";
+      probe.remove();
+      // و**كلُّ سلفٍ** بين المِجَسّ والبطاقة ليس سياقَ تكديس: ‏elementFromPoint وحده قد يُخدَع بترتيب المستند
+      // (الشريطُ الجانبيُّ بعد المحرّر في الشجرة، فما يُحبَس فيه يُرسَم فوقه مع ذلك) — مراجعةُ مراد.
+      const stacking = (cs) => cs.isolation === "isolate" || cs.zIndex !== "auto" && cs.position !== "static"
+        || cs.transform !== "none" || cs.filter !== "none" || cs.backdropFilter !== "none" || Number(cs.opacity) < 1
+        || cs.scale !== "none" || cs.translate !== "none" || cs.rotate !== "none" || /paint|strict|content/.test(cs.contain)
+        || cs.clipPath !== "none" || cs.mixBlendMode !== "normal" || cs.willChange !== "auto" || cs.contentVisibility === "auto";
+      const part = host.closest(".part"), trapped = [];
+      for (let a = host; a && a !== part.parentElement; a = a.parentElement) if (stacking(getComputedStyle(a))) trapped.push(String(a.className).split(" ")[0]);
+      return { ok: hit === probe && !trapped.length, what: trapped.length ? "سلفٌ سياقُ تكديس: " + trapped.join(" ← ") : what };
+    } catch (e) { return { ok: false, what: "خطأ في المِجَسّ: " + e.message }; } })()`);
+    if (escape.ok) ok("ما يطفو من الشجرة يظهر فوق المحرّر", "كقائمة الإكمال في صندوق الالتزام");
+    else bad("ما يطفو من الشجرة يظهر فوق المحرّر", `أُرجع «${escape.what}» — محبوسٌ في سياق تكديس`);
+
+    // ٥. شريطُ التقدّم: كتلةُ احتوائه البطاقة
+    const progress = await cdp.evaluate(`(() => [...document.querySelectorAll(".part:is(.sidebar, .panel, .auxiliarybar) > .content > .monaco-progress-container")].map(pc => {
+      let a = pc.parentElement; while (a && getComputedStyle(a).position === "static") a = a.parentElement;
+      const part = pc.closest(".part");
+      return { part: part.className.split(" ").slice(0, 2).join("."), anchoredToPart: a === part };
+    }))()`);
+    for (const p of progress) {
+      if (p.anchoredToPart) ok(`${p.part}: شريطُ التقدّم عند حدّ العنوان`);
+      else bad(`${p.part}: شريطُ التقدّم عند حدّ العنوان`, "كتلةُ احتوائه ليست البطاقة — ينزل داخل المحتوى");
+    }
+    if (!progress.length) bad("شريطُ التقدّم", "لا شريطَ تقدّمٍ في البطاقات");
+
+    // ٦. شريطُ التبويبات بلون المحرّر
+    const strip = await cdp.evaluate(`(() => {
+      const t = document.querySelector(".part.editor .editor-group-container > .title.tabs");
+      const probe = document.createElement("div"); probe.style.color = "var(--vscode-editor-background)";
+      document.querySelector(".monaco-workbench").appendChild(probe);
+      const editor = getComputedStyle(probe).color; probe.remove();
+      return { strip: t ? getComputedStyle(t).backgroundColor : "none", editor };
+    })()`);
+    if (strip.strip === strip.editor) ok("شريطُ التبويبات بلون المحرّر", strip.strip);
+    else bad("شريطُ التبويبات بلون المحرّر", `${strip.strip} ≠ ${strip.editor} — حارسُ الحبّات في L0 يقيس فوق لونٍ غيرِ هذا`);
+    cdp.close();
+  } finally {
+    // ‏Electron على ويندوز: قتلُ العمليّة الرئيسة وحدَها يُبقي أبناءها ومنفذَ التنقيح محجوزًا للسمة التالية.
+    if (process.platform === "win32") spawnSync("taskkill", ["/PID", String(proc.pid), "/T", "/F"], { stdio: "ignore" });
+    else try { proc.kill(); } catch { /* */ }
+    await sleep(2500);
+    if (!KEEP) try { rmSync(tmp, { recursive: true, force: true }); } catch { /* */ }
   }
-  // المنبعُ يضع صنفَ البوّابة بعد أن يتأكّد من التركيب بالمعالج الرسوميّ (‏frostedGlass.contribution.ts)،
-  // لا مع أوّل رسم — فيُنتظَر ولا يُقاس مبكّرًا.
-  await waitFor(cdp, `document.querySelector(".monaco-workbench").classList.contains("modern-ui-frosted-glass")`, 30000);
-  await sleep(1500);
+}
 
-  // ١. الزجاجُ مُفعَّل
-  const gate = await cdp.evaluate(`(() => { const w = document.querySelector(".monaco-workbench");
-    return { gate: w.classList.contains("modern-ui-frosted-glass"),
-             theme: [...w.classList].some(c => /^mihrab-mihrab-themes-themes-mihrab-(dark|light)-color-theme-json$/.test(c)),
-             tint: getComputedStyle(w).getPropertyValue("--mihrab-glass-tint-base").trim() }; })()`);
-  if (gate.gate && gate.theme && gate.tint) ok("الزجاجُ مُفعَّل على القشرة", `الكثافةُ الدنيا ${gate.tint}`);
-  else bad("الزجاجُ مُفعَّل على القشرة", JSON.stringify(gate) + " — بلا صنف البوّابة لا يُقاس شيء (معالجٌ رسوميّ؟ تقليلُ شفافيّة؟)");
-
-  // ٢. الطبقةُ تموِّه، وترتيبُ رسمها، ولا سياقَ تكديس
-  const layers = await cdp.evaluate(`(() => {
-    const stacking = (cs) => cs.isolation === "isolate" || cs.zIndex !== "auto" && cs.position !== "static"
-      || cs.transform !== "none" || cs.filter !== "none" || cs.backdropFilter !== "none" || Number(cs.opacity) < 1
-      || cs.scale !== "none" || cs.translate !== "none" || cs.rotate !== "none" || cs.contain.includes("paint")
-      || cs.clipPath !== "none" || cs.mixBlendMode !== "normal" || cs.willChange !== "auto";
-    return [...document.querySelectorAll(".part.sidebar, .part.panel, .part.activitybar")].filter(p => p.offsetParent).map(p => {
-      const b = getComputedStyle(p, "::before");
-      return { part: p.className.split(" ").slice(0, 2).join("."), blur: b.backdropFilter, z: b.zIndex,
-               partStacking: stacking(getComputedStyle(p)),
-               kids: [...p.children].filter(k => stacking(getComputedStyle(k))).map(k => k.className.split(" ")[0]) };
-    }); })()`);
-  for (const l of layers) {
-    if (!l.blur.includes("blur(")) bad(`${l.part}: الطبقةُ تموِّه`, `backdrop-filter = ${l.blur}`);
-    else if (l.z !== "auto") bad(`${l.part}: الطبقةُ تحت المحتوى بترتيب الرسم`, `z-index = ${l.z} — سالبٌ لا يموِّه بلا سياق، وموجبٌ يغطّي النصّ`);
-    else if (l.partStacking || l.kids.length) bad(`${l.part}: لا سياقَ تكديس`, `البطاقة ${l.partStacking} · الأبناء ${l.kids.join(",")}`);
-    else ok(`${l.part}: تموِّه بلا سياق تكديس`, l.blur);
-  }
-  if (!layers.length) bad("البطاقات", "لا بطاقةَ ظاهرة");
-
-  // ٣. السلوك: ما يطفو من الشريط الجانبيّ فوق المحرّر يبقى فوقه
-  const escape = await cdp.evaluate(`(() => { try {
-    const host = document.querySelector(".part.sidebar > .content .monaco-list") || document.querySelector(".part.sidebar > .content");
-    const ed = document.querySelector(".part.editor > .content").getBoundingClientRect();
-    const probe = document.createElement("div");
-    probe.id = "mihrab-glass-escape-probe";
-    Object.assign(probe.style, { position: "fixed", left: ed.left + 40 + "px", top: ed.top + 40 + "px",
-      width: "120px", height: "60px", zIndex: "9999", background: "rgb(255, 0, 255)" });
-    host.appendChild(probe);
-    const hit = document.elementFromPoint(ed.left + 100, ed.top + 70);
-    const ok = hit === probe;
-    const what = hit ? (hit.className || hit.tagName).toString().slice(0, 60) : "null";
-    probe.remove();
-    return { ok, what };
-  } catch (e) { return { ok: false, what: "خطأ في المِجَسّ: " + e.message }; } })()`);
-  if (escape.ok) ok("ما يطفو من الشريط الجانبيّ يظهر فوق المحرّر", "كقائمة الإكمال في صندوق الالتزام");
-  else bad("ما يطفو من الشريط الجانبيّ يظهر فوق المحرّر", `أُرجع «${escape.what}» — محبوسٌ في سياق تكديس`);
-
-  // ٤. شريطُ التقدّم عند حدّ العنوان: كتلةُ احتوائه البطاقة
-  const progress = await cdp.evaluate(`(() => [...document.querySelectorAll(".part:is(.sidebar, .panel, .auxiliarybar) > .content > .monaco-progress-container")].map(pc => {
-    let a = pc.parentElement; while (a && getComputedStyle(a).position === "static") a = a.parentElement;
-    const part = pc.closest(".part");
-    return { part: part.className.split(" ").slice(0, 2).join("."), anchoredToPart: a === part };
-  }))()`);
-  for (const p of progress) {
-    if (p.anchoredToPart) ok(`${p.part}: شريطُ التقدّم عند حدّ العنوان`);
-    else bad(`${p.part}: شريطُ التقدّم عند حدّ العنوان`, "كتلةُ احتوائه ليست البطاقة — ينزل داخل المحتوى");
-  }
-  if (!progress.length) bad("شريطُ التقدّم", "لا شريطَ تقدّمٍ في البطاقات");
-
-  cdp.close();
+try {
+  console.log("═══ L3: الزجاجُ يُرسَم ويموِّه ولا يحبس ما يطفو ═══");
+  console.log(`  الحزمة: ${EXE}`);
+  for (const t of THEMES) await measureTheme(t);
   console.log(`─── ${failed ? "❌ " + failed + " فشل" : "✅ نجح كلُّه"} ───`);
 } catch (e) {
   console.error(`❌ خطأ تشغيليّ: ${e.message}`);
-  kill();
-  if (!KEEP) try { rmSync(tmp, { recursive: true, force: true }); } catch { /* */ }
   process.exit(2);
 }
-kill();
-await sleep(1000);
-if (!KEEP) try { rmSync(tmp, { recursive: true, force: true }); } catch { /* */ }
 process.exit(failed ? 1 : 0);
