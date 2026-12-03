@@ -1381,13 +1381,26 @@ def _split_css_values(value):
     return out
 
 
+def _horizontally_centred(value):
+    """‏`background-position` متماثلٌ حول المحور العموديّ: المحورُ الأفقيُّ ‏center/50% وحده — ‏`0` أو `10%`
+    أوّلَ القيمة جهةٌ (يسار)، وكلمةٌ عموديّةٌ أوّلًا (‏`top 10%`) تجعل الثانيةَ هي الأفقيّة (مراجعةُ مراد)."""
+    centre = ("center", "50%")
+    vals = _split_css_values(value)
+    if len(vals) == 1:
+        return vals[0] in centre + ("top", "bottom")
+    if len(vals) == 2:
+        first, second = vals
+        if first in ("top", "bottom"):
+            return second in centre
+        return first in centre
+    return False
+
+
 def _directional_violation(prop, value):
     """سببٌ نصّيٌّ إن كانت الخاصّيّةُ أو قيمتُها تعرف الاتّجاه، وإلّا None."""
     if prop in _DIRECTIONAL_PROPS or _DIRECTIONAL_RE.search(prop):
         return prop
-    if prop.startswith("background-position") and not re.fullmatch(r"(center|top|bottom|50%|0|0%)(\s+(center|top|bottom|50%|0|0%|\S+))?", value):
-        return prop + ": " + value
-    if prop.startswith("background-position") and re.search(r"\b(left|right)\b", value):
+    if prop.startswith("background-position") and not _horizontally_centred(value):
         return prop + ": " + value
     if prop == "box-shadow":
         for layer in _split_selector_list(value):  # الفاصلةُ في المستوى الأعلى وحده
@@ -1509,7 +1522,12 @@ def _glass_values():
         # قاعدة الداكنة قبل العامّة كان يمرّ والمرسومُ ‎16%‎). وتُقاس ذروتا اللمعة معًا: العلويّةُ والسفليّة.
         vals = {}
         for sel, decls in _css_rules_any_depth(body):
-            if not _has_class(_strip_not(sel), cls):
+            positive = _strip_not(sel)
+            if not _has_class(positive, cls):
+                continue
+            # على القشرة نفسِها وحدَها: هناك يُحسَب المتغيّرُ المرسومُ ويُورَث، وتعريفٌ على عنصرٍ سليلٍ لا
+            # يغيّره (مراجعةُ مراد: قاعدةٌ على ‏`.part` كانت تُقرَأ قيمةً للسمة).
+            if re.search(r"[\s>+~]", re.sub(r"\([^()]*\)", "", positive).strip()):
                 continue
             for edge in ("top", "bottom"):
                 var = "--mihrab-glass-sheen-" + edge
