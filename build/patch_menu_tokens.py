@@ -36,6 +36,8 @@ HEIGHT = "var(--mihrab-menu-item-height, 24px)"
 BLUR = "blur(var(--mihrab-menu-blur, 12px))"
 
 # المراسي كتلٌ لا أسطر: `height: 24px;` يقع مرّتين في الورقة نفسِها بسياقين مختلفين.
+# ‏**والوسمُ في التعديل الأوّل وحده** (‏`/* mihrab-menu-tokens */`): عليه يقوم التخطّي عند إعادة التشغيل. فلا يُنقَل
+# ولا يُحذَف من ذلك التعديل، ولا يُعاد ترتيبُ التعديلات بحيث يسبقه آخرُ بلا وسم (مراجعةُ مراد؛ وL1 يمسك «ليس idempotent»).
 EDITS = [
     ("\tdisplay: flex;\n\theight: 24px;\n\talign-items: center;\n",
      "\tdisplay: flex;\n\theight: " + HEIGHT + "; /* " + MARK + " */\n\talign-items: center;\n"),

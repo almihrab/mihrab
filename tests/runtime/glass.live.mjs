@@ -243,9 +243,19 @@ async function checkMenus(cdp, tag, glass, opener = "context") {
   await open();
   // القائمةُ في الصفحة (‏.context-view.monaco-menu-container، وزجاجُها في ::before — قِيس على 1.143) أو في shadow DOM.
   const probe = `(() => {
+      // ‏ref(css): لونٌ محسوبٌ داخل الحاوية نفسِها (فيرث متغيّراتِها) — للمقارنة لا للرسم.
+      const ref = (cont, css) => { const d = document.createElement("div"); d.style.background = css; cont.appendChild(d);
+        const c = getComputedStyle(d).backgroundColor; d.remove(); return c; };
       const measure = (cont) => { const item = cont.querySelector(".action-menu-item"); if (!item) return null;
         const ib = item.getBoundingClientRect(); if (!ib.height) return null; const b = getComputedStyle(cont, "::before");
-        return { h: Math.round(ib.height), radius: parseFloat(b.borderTopLeftRadius), blur: b.content === "none" ? "none" : b.backdropFilter }; };
+        const ic = getComputedStyle(item);
+        return { h: parseFloat(ic.height), radius: parseFloat(b.borderTopLeftRadius), itemRadius: parseFloat(ic.borderTopLeftRadius),
+                 blur: b.content === "none" ? "none" : b.backdropFilter, bg: b.backgroundColor,
+                 // الخلفيّةُ نفسُها **بلا صبغة**: إن ساوتها خلفيّةُ القائمة فالصبغةُ (‏--mihrab-glass-menu-tint) غائبة.
+                 untinted: ref(cont, "color-mix(in srgb, var(--modern-ui-solid-menu-background) calc(var(--modern-ui-glass-opacity, 80%) - 10%), transparent)"),
+                 // ما يجب أن يكونه البندُ المحدَّد (تجاوزُ ‏list.hoverBackground في القائمة).
+                 selRef: ref(cont, "color-mix(in srgb, var(--vscode-focusBorder) var(--mihrab-glass-menu-selection), transparent)"),
+                 first: { x: ib.left + ib.width / 2, y: ib.top + ib.height / 2 } }; };
       for (const cv of document.querySelectorAll(".context-view.monaco-menu-container, .menubar-menu-items-holder.monaco-menu-container")) { const m = measure(cv); if (m) return m; }
       for (const h of document.querySelectorAll(".shadow-root-host")) { const c = h.shadowRoot?.querySelector(".monaco-menu-container"); const n = c && measure(c); if (n) return n; }
       return null; })()`;
@@ -255,7 +265,12 @@ async function checkMenus(cdp, tag, glass, opener = "context") {
     if (attempt) { await key(cdp, 27, "Escape", 0); await sleep(500); await open(); }
     for (let i = 0; i < 20 && !m; i++) { m = await cdp.evaluate(probe); if (!m) await sleep(250); }
   }
+  let hover = null;
   if (m && glass === true) {
+    // المرورُ بالفأرة على أوّل بند: خلفيّتُه صبغةُ التمييز التي تضبطها الورقة (مراجعةُ مراد: حذفُ التجاوز كان يمرّ).
+    await cdp.cmd("Input.dispatchMouseEvent", { type: "mouseMoved", x: m.first.x, y: m.first.y });
+    await sleep(400);
+    hover = await cdp.evaluate(`(() => { const f = document.querySelector(".monaco-menu .action-item.focused > .action-menu-item"); return f ? getComputedStyle(f).backgroundColor : null; })()`);
     // تنقُّلُ لوحة المفاتيح (‏↓): البندُ المحدَّد بحافّةٍ بلون نصّ القائمة (‏menu.selectionBorder، ‏:focus-visible) — مؤشّرُ حالةٍ
     // ‎≥3:1‎ حيث الصبغةُ وحدها ‎1.6:1‎ (مراجعةُ سالي).
     await key(cdp, 40, "ArrowDown", 0);
@@ -268,13 +283,21 @@ async function checkMenus(cdp, tag, glass, opener = "context") {
   if (!m) { bad(`${tag}${what}`, "لم تظهر"); return; }
   // ‏glass: سمةُ محراب؛ false: سمةٌ أخرى بزجاج المنبع (‏12px)؛ "hc": التباينُ العالي بلا زجاجٍ أصلًا (لا تمويه).
   const [h, r, b] = glass === true ? [30, 14, "28px"] : glass === "hc" ? [24, null, null] : [24, null, "12px"];
-  if (Math.abs(m.h - h) <= 1) ok(`${tag}${what}: ارتفاعُ البند ${h}px`, `${m.h}px`);
+  // الارتفاعُ من النمط المحسوب لا من المستطيل: ‏DPR كسريٌّ كان يقرّب ‎24‎ إلى ‎23‎ فلا يتميّز المنبعُ عن جاره (مراجعةُ مراد).
+  if (Math.abs(m.h - h) <= 0.5) ok(`${tag}${what}: ارتفاعُ البند ${h}px`, `${m.h}px`);
   else bad(`${tag}${what}: ارتفاعُ البند ${h}px`, `${m.h}px — ${glass ? "متغيّرُ القوائم لا يبلغها أو الرقعةُ غائبة" : "الرقعةُ غيّرت ما لا تمسّه بلا الورقة"}`);
   if (r !== null) {
     if (Math.abs(m.radius - r) <= 0.5) ok(`${tag}${what}: زوايا ${r}px`, `${m.radius}px`);
     else bad(`${tag}${what}: زوايا ${r}px`, `${m.radius}px`);
   }
   if (glass === true) {
+    // زوايا البند ‎8px‎ (‏--vscode-cornerRadius-medium في القائمة)، والصبغةُ حاضرة، والتحديدُ صبغةُ التمييز — قيمٌ لا يحرسها غيرُ هذا.
+    if (Math.abs(m.itemRadius - 8) <= 0.5) ok(`${tag}${what}: زوايا البند 8px`, `${m.itemRadius}px`);
+    else bad(`${tag}${what}: زوايا البند 8px`, `${m.itemRadius}px`);
+    if (m.bg !== m.untinted) ok(`${tag}${what}: الخلفيّةُ مصبوغةٌ بلون التمييز`, m.bg);
+    else bad(`${tag}${what}: الخلفيّةُ مصبوغةٌ بلون التمييز`, `${m.bg} = بلا صبغة`);
+    if (hover === m.selRef) ok(`${tag}${what}: البندُ المحدَّد صبغةُ التمييز`, hover);
+    else bad(`${tag}${what}: البندُ المحدَّد صبغةُ التمييز`, `${hover} لا ${m.selRef}`);
     if (edge && /^solid 1px /.test(edge)) ok(`${tag}${what}: حافّةُ البند المحدَّد بلوحة المفاتيح`, edge);
     else bad(`${tag}${what}: حافّةُ البند المحدَّد بلوحة المفاتيح`, `${edge} — بلا menu.selectionBorder يُعرف البندُ بصبغةٍ ‎1.6:1‎ وحدها`);
   }

@@ -4966,6 +4966,16 @@
       "new": "",
       "expect": "لا menu.selectionBorder",
       "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] بلا حافّةٍ للبند المحدَّد يُعرف بصبغة التحديد وحدها (‎1.6:1‎) — دون مؤشّر الحالة ‎3:1‎ لمن يتنقّل بلوحة المفاتيح (مراجعةُ سالي)."
+    },
+    {
+      "id": "inject-card-before-gap",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "  if [ -f ../.mihrab-patch-floating-gap.py ]; then\n    \"${_MIHRAB_PY}\" ../.mihrab-patch-floating-gap.py . || { echo \"محراب: فشلت رُقعة فجوة البطاقات العائمة\" >&2; exit 1; }\n  fi\n  # شريطُ الأنشطة بطاقةٌ مستقلّةٌ مع سمتَي محراب — **بعد** رقعة الفجوة (يستعمل isMihrabFloatingGap). فشلٌ قاتل.\n  if [ -f ../.mihrab-patch-activitybar-card.py ]; then\n    \"${_MIHRAB_PY}\" ../.mihrab-patch-activitybar-card.py . || { echo \"محراب: فشلت رُقعة بطاقة شريط الأنشطة\" >&2; exit 1; }\n  fi\n",
+      "new": "  # شريطُ الأنشطة بطاقةٌ مستقلّةٌ مع سمتَي محراب — **بعد** رقعة الفجوة (يستعمل isMihrabFloatingGap). فشلٌ قاتل.\n  if [ -f ../.mihrab-patch-activitybar-card.py ]; then\n    \"${_MIHRAB_PY}\" ../.mihrab-patch-activitybar-card.py . || { echo \"محراب: فشلت رُقعة بطاقة شريط الأنشطة\" >&2; exit 1; }\n  fi\n  if [ -f ../.mihrab-patch-floating-gap.py ]; then\n    \"${_MIHRAB_PY}\" ../.mihrab-patch-floating-gap.py . || { echo \"محراب: فشلت رُقعة فجوة البطاقات العائمة\" >&2; exit 1; }\n  fi\n",
+      "expect": "يُحقَن قبل متطلَّبه",
+      "why": "[القسم 3] رقعةُ البطاقة تُحقَن قبل رقعة الفجوة: L1 يطبّقهما بالترتيب الصحيح فيخضرّ، والبناءُ يسقط بعد دقائق (مراجعةُ مراد K14)."
     }
   ]
 }

@@ -816,6 +816,23 @@ def _menu_tokens_output():
     assert all(a.isascii() for a in adds), "سطرٌ مُضافٌ غيرُ ASCII"
 
 
+@check("ترتيبُ الحقن: كلُّ مُرقِّعٍ يُطبَّق بعد متطلَّباته (‏PATCHER_PREREQUISITES) في قالب الحقن")
+def _inject_order_follows_prerequisites():
+    """L1 يطبّق المتطلَّبَ قبل تابعه، والبناءُ يطبّقهما بترتيب سطورهما في قالب الحقن (‏patch_bundle_extensions.py).
+    فلو سبق التابعُ متطلَّبَه هناك لخضرّ L0 وL1، ولسقط البناءُ بعد دقائق («لا isMihrabFloatingGap»). — مراجعةُ مراد.
+    اسمُ النسخة في البناء مشتقٌّ كما ينسخها build.sh: ‏`patch_a_b.py` ⇐ `.mihrab-patch-a-b.py`.
+    """
+    text = _read(os.path.join(ROOT, "build", "patch_bundle_extensions.py"))
+    copy = lambda name: ".mihrab-patch-" + name[len("patch_"):-len(".py")].replace("_", "-") + ".py"
+    for dependent, prereqs in getattr(M, "PATCHER_PREREQUISITES", {}).items():
+        d = text.find(" ../" + copy(dependent) + " ")
+        assert d >= 0, f"{dependent}: لا سطرَ حقنٍ لـ{copy(dependent)}"
+        for pre in prereqs:
+            p_ = text.find(" ../" + copy(pre) + " ")
+            assert p_ >= 0, f"{pre} (متطلَّبُ {dependent}): لا سطرَ حقنٍ لـ{copy(pre)}"
+            assert p_ < d, f"{dependent} يُحقَن قبل متطلَّبه {pre} — يسقط البناءُ عنده"
+
+
 # ───────── L0-2أ: وسم إصدار الرُقَع مضمَّن في كتلة الحقن ─────────
 @check("إصدار رُقَع النواة: VERSION_MARK حاضر في INJECT (لا حقنٌ بائت)")
 def _core_patch_version_embedded():
