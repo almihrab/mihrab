@@ -21,6 +21,10 @@ import subprocess
 import sys
 import urllib.parse
 
+# الفحصُ يستورد وحداتٍ من build/ (‏mihrab_brand · patch_extension_nls · المرقِّعات): لا `__pycache__` يُكتَب
+# فيه من فحصٍ للقراءة (مراجعةُ مراد، القسم 2).
+sys.dont_write_bytecode = True
+
 for _s in (sys.stdout, sys.stderr):
     try:
         _s.reconfigure(encoding="utf-8")
