@@ -877,6 +877,12 @@ def _floating_gap_shipped():
     for c in classes:
         assert f'"{c}"' in wb or f"'{c}'" in wb, f"صنفُ السمة {c} غائبٌ من الشيفرة — الشرطُ لا يطابق السمة"
     assert re.search(r"floatingGap:\s*[\w$]+\(", wb), "شاشةُ البدء لا تحفظ floatingGap في الشيفرة المشحونة"
+    # إعادةُ الرسم عند تبديل السمة: كان شاهدُها L3 وحده، وهو يدويّ (مراجعةُ مراد: حذفُ المستمع من الحزمة كان يمرّ هنا).
+    # قِيس على بناءٍ حقيقيّ: `…isFloatingPanelsEnabled()&&queueMicrotask(()=>{this.disposed||(this.workbenchGrid.layout(…,1,1),this.layout())})`.
+    relayout = re.findall(r"isFloatingPanelsEnabled\(\)\s*&&\s*queueMicrotask\(\s*\(\)\s*=>\s*\{[^{}]{0,300}?\.layout\([^()]*?,\s*1\s*,\s*1\s*\)\s*,\s*this\.layout\(\)", wb)
+    assert len(relayout) == 1, f"إعادةُ رسم المنضدة عند تبديل السمة (إزاحةٌ ثمّ رسم) وُجدت {len(relayout)} مرّةً لا مرّةً واحدة"
+    assert re.search(r"super\.onThemeChange\([\w$]+\);.{0,400}?\.floatingGap.{0,400}?this\._onDidChange\.fire\(", wb, re.S), (
+        "شريطُ الأنشطة لا يُبلغ الشبكةَ حين تتبدّل الفجوةُ مع السمة (‏onThemeChange → _onDidChange)")
 
     splash = _bundle_pair(("vs", "code", "electron-browser", "workbench", "workbench.js"))
     assert os.path.isfile(splash), f"لا شيفرةَ لشاشة البدء: {splash}"

@@ -4822,7 +4822,7 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "build/patch_floating_gap.py",
-      "old": "\"\\t\\t\\tthis._onDidChange.fire(undefined);\\n\"",
+      "old": "\"\\t\\t\\t\\tthis._onDidChange.fire(undefined);\\n\"",
       "new": "\"\"",
       "expect": "activitybarPart.ts: أُضيف",
       "why": "[القسم 2ب — الفجوةُ تتبع السمة] شريطُ الأنشطة لا يُبلغ الشبكةَ حين تتبدّل الفجوة: عرضُه الثابت يبقى بالقيمة القديمة بعد تبديل السمة."
@@ -4866,6 +4866,16 @@
       "new": "\"\", 1), (",
       "expect": "partsSplash.ts: أُضيف",
       "why": "[القسم 2ب — الفجوةُ تتبع السمة] شاشةُ البدء لا تحفظ الفجوة فترسم ‎4‎ ثمّ تقفز إلى ‎10‎ في كلّ تشغيلٍ بسمة محراب."
+    },
+    {
+      "id": "gap-activitybar-unguarded",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_floating_gap.py",
+      "old": "\"\\t\\t\\tif (this.layoutService.isFloatingPanelsEnabled()) {\\n\"",
+      "new": "\"\\t\\t\\t{\\n\"",
+      "expect": "activitybarPart.ts: أُضيف",
+      "why": "[القسم 2ب — الفجوةُ تتبع السمة] شريطُ الأنشطة يُبلغ الشبكةَ حتّى والواجهةُ الحديثةُ مطفأة — إعادةُ تخطيطٍ بلا داعٍ، وخلافُ حارس layout.ts (مراجعةُ أميليا)."
     }
   ]
 }

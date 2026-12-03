@@ -146,7 +146,7 @@ function measureCards(cdp) {
       .filter(p => p && p.offsetParent).map(p => {
         const r = p.getBoundingClientRect(), c = p.querySelector(":scope > .content");
         const q = c && c.getBoundingClientRect(), n = p.className.split(" ")[1];
-        return { n, l: r.left, r: r.right, t: r.top, b: r.bottom,
+        return { n, l: r.left, r: r.right, t: r.top, b: r.bottom, cell: p.parentElement.getBoundingClientRect().width,
                  c: q && !["activitybar", "statusbar"].includes(n) && { l: q.left, r: q.right, t: q.top, b: q.bottom } };
       });
     // لكلّ بطاقةٍ جارتُها **الأقرب** يمينًا وتحتًا بين ما يشاركها المحورَ الآخر — لا تصفيةَ بالمسافة: فجوةٌ خاطئةٌ
@@ -173,10 +173,12 @@ function measureCards(cdp) {
 
 // بعد تبديلٍ حيٍّ للهوامش يبقى محتوى الشريطين الجانبيّين أضيقَ من بطاقته ببكسلٍ واحدٍ زيادةً على الحدّ — **في المنبع نفسه**:
 // قِيس بتبديل الكثافة (مضغوطة ثمّ افتراضيّة) على سمةٍ غيرِ محراب بلا أيّ شيفرةٍ لنا: المحتوى ‎293.4‎ بدل ‎294.4‎ والحافّةُ
-// ‎1.8px‎. فالحدُّ بعد التبديل ‎1.8‎ (سلوكُ المنبع)، وعند الإقلاع ‎0.8‎. وعطبُ القسم 2ب الذي أمسكه هذا الفحص كان ‎6.8px‎.
-const UNDERFILL_FRESH = 0.8, UNDERFILL_SWITCHED = 1.8;
+// ‎1.8px‎ (أي ‎0.8‎ الحدّ + بكسل). وعطبُ القسم 2ب الذي أمسكه هذا الفحص كان ‎6.8px‎.
+// وهو **على الحافّة اليسرى للشريطين الجانبيّين وحدهما، وفي ساق التقلّص (‎10→4‎) وحدها** — كذا قِيس في المنبع وعندنا
+// (مراجعةُ مراد). فلا يُقبَل إلّا هناك، وبهامش ‎0.1‎ لا ‎0.75‎ (مراجعةُ أميليا: كان الحدُّ يقبل ‎2.55‎).
+const UNDERFILL_FRESH = 0.8, UNDERFILL_SWITCHED_LEFT = 1.8, SIDEBARS = ["sidebar", "auxiliarybar"];
 
-async function checkGaps(cdp, want, tag, underfill = UNDERFILL_FRESH) {
+async function checkGaps(cdp, want, tag, shrinkLeg = false) {
   const cards = await measureCards(cdp);
   if (!cards.gaps.length) bad(`${tag}فجوةُ البطاقات`, "لا بطاقتين متجاورتين تُقاس بينهما الفجوة");
   for (const g of cards.gaps) {
@@ -192,18 +194,29 @@ async function checkGaps(cdp, want, tag, underfill = UNDERFILL_FRESH) {
     const over = Math.max(p.l - p.c.l, p.c.r - p.r, p.t - p.c.t, p.c.b - p.b);
     // ويملأ عرضَها (لا يقصر عنها إلّا بالحدّ ‎0.8px‎ — قِيس): شيفرةٌ تُنقص ‎10‎ وورقةٌ ترسم ‎4‎ تُبقي المحتوى
     // داخلَ البطاقة أضيقَ منها بستّة بكسلات، فلا يراه فحصُ الفيضان وحده. (رأسيًّا لا: العنوانُ فوق المحتوى.)
-    const under = Math.max(p.c.l - p.l, p.r - p.c.r);
-    if (over <= GAP_TOL && under <= underfill + GAP_TOL) ok(`${tag}${p.n}: المحتوى يملأ بطاقته ولا يفيض`, `حافّة ${under.toFixed(2)}px`);
-    else bad(`${tag}${p.n}: المحتوى يملأ بطاقته ولا يفيض`, `يفيض ${over.toFixed(1)}px · يقصر ${under.toFixed(1)}px — الشيفرةُ تُنقص هامشًا غيرَ الذي ترسمه الورقة`);
-  }
+    const insetL = p.c.l - p.l, insetR = p.r - p.c.r;
+    const limitL = shrinkLeg && SIDEBARS.includes(p.n) ? UNDERFILL_SWITCHED_LEFT + 0.1 : UNDERFILL_FRESH + GAP_TOL;
+    if (over <= GAP_TOL && insetR <= UNDERFILL_FRESH + GAP_TOL && insetL <= limitL) ok(`${tag}${p.n}: المحتوى يملأ بطاقته ولا يفيض`, `حافّة ${insetL.toFixed(2)}/${insetR.toFixed(2)}px`);
+    else bad(`${tag}${p.n}: المحتوى يملأ بطاقته ولا يفيض`, `يفيض ${over.toFixed(1)}px · يقصر ${insetL.toFixed(1)}/${insetR.toFixed(1)}px (يسار/يمين) — الشيفرةُ تُنقص هامشًا غيرَ الذي ترسمه الورقة`);
+  }  return cards;
 }
 
-// يبدّل السمةَ بكتابة الإعداد (المحرّرُ يراقب الملفّ) وينتظر صنفَها على القشرة ثمّ استقرارَ الرسم.
-async function switchTheme(cdp, settingsPath, settings, theme, classTest) {
-  writeFileSync(settingsPath, JSON.stringify({ ...settings, "workbench.colorTheme": theme }, null, 1), "utf8");
-  const okSwitch = await waitFor(cdp, `(() => { const c = [...document.querySelector(".monaco-workbench").classList]; return ${classTest}; })()`, 20000);
-  await sleep(1500);
-  return okSwitch;
+// يبدّل الإعدادات (السمةَ أو الكثافة) بكتابة الملفّ (المحرّرُ يراقبه) وينتظر الشرطَ على القشرة ثمّ استقرارَ الرسم.
+// والشرطُ يجب أن **يثبت** ثانيةً لا أن يلمع لحظة، ويُعاد الكتابةُ مرّةً إن لم يتحقّق: سمةٌ من إضافةٍ لم يعرفها سجلُّ السمات
+// بعد (بُعيد الإقلاع) لا تُطبَّق، فتبقى السمةُ القديمةُ أو حالٌ مختلطة (قِيس: فشلٌ متقطّعٌ في إقلاع Dark Modern).
+async function switchSettings(cdp, settingsPath, settings, extra, classTest) {
+  const cond = `(() => { const c = [...document.querySelector(".monaco-workbench").classList]; return ${classTest}; })()`;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    writeFileSync(settingsPath, JSON.stringify({ ...settings, ...extra }, null, 1), "utf8");
+    if (await waitFor(cdp, cond, 20000)) {
+      await sleep(1000);
+      if (await cdp.evaluate(cond)) { await sleep(500); return true; }
+    }
+    // كتابةٌ وسيطةٌ مختلفة تضمن أن يرى المراقبُ تغييرًا في المحاولة الثانية.
+    writeFileSync(settingsPath, JSON.stringify(settings, null, 1), "utf8");
+    await sleep(1500);
+  }
+  return false;
 }
 
 async function measureTheme(theme) {
@@ -303,8 +316,9 @@ async function measureTheme(theme) {
       return { areas: { "الشريطُ الجانبيّ": empty(".part.sidebar"), "اللوحةُ السفليّة": empty(".part.panel") }, control };
     })()`);
     // الإشعاراتُ تطفو فوق اللوحة السفليّة في توقيتٍ لا يُضبَط (ومنها في نسخ التجربة «التثبيتُ تالف»):
-    // تُخفى أثناء التصوير وتُعاد — قِيس فشلٌ متقطّعٌ بخشونة ‎0.67‎ كان سببُه إشعارًا لا الزجاج.
-    await cdp.evaluate(`document.querySelectorAll(".notifications-toasts, .notifications-center").forEach(e => e.style.visibility = "hidden")`);
+    // تُخفى أثناء التصوير وتُعاد — قِيس فشلٌ متقطّعٌ بخشونة ‎0.67‎ كان سببُه إشعارًا لا الزجاج. **والتلميحاتُ** كذلك:
+    // مؤشّرُ الفأرة فوق النافذة حين تُفتح يُظهر تلميحَ شريط الأنشطة فوق الشريط الجانبيّ (قِيس: ‎0.69‎، «تشغيل وتصحيح»).
+    await cdp.evaluate(`document.querySelectorAll(".notifications-toasts, .notifications-center, .workbench-hover-container, .monaco-hover").forEach(e => e.style.visibility = "hidden")`);
     // مادّةُ القياس: خطوطٌ حادّةٌ على القشرة بأسلوبٍ مُضمَّنٍ يُزال بعد التصوير (لا تمسّ الورقة).
     await cdp.evaluate(`document.querySelector(".monaco-workbench > .monaco-grid-view").style.setProperty("background-image",
       "repeating-linear-gradient(45deg, #000 0 2px, #fff 2px 4px)", "important")`);
@@ -340,7 +354,7 @@ async function measureTheme(theme) {
       await cdp.evaluate(`document.querySelector(".monaco-workbench > .monaco-grid-view").style.removeProperty("background-image")`);
     }
 
-    await cdp.evaluate(`document.querySelectorAll(".notifications-toasts, .notifications-center").forEach(e => e.style.visibility = "")`);
+    await cdp.evaluate(`document.querySelectorAll(".notifications-toasts, .notifications-center, .workbench-hover-container, .monaco-hover").forEach(e => e.style.visibility = "")`);
 
     // ٤. السلوك: ما يطفو من أعمق عنصرٍ في الشجرة فوق المحرّر يبقى فوقه
     const escape = await cdp.evaluate(`(() => { try {
@@ -391,19 +405,117 @@ async function measureTheme(theme) {
     if (strip.strip === strip.editor) ok("شريطُ التبويبات بلون المحرّر", strip.strip);
     else bad("شريطُ التبويبات بلون المحرّر", `${strip.strip} ≠ ${strip.editor} — حارسُ الحبّات في L0 يقيس فوق لونٍ غيرِ هذا`);
 
-    // ٧. فجوةُ البطاقات بسمة محراب، ثمّ بسمةٍ غيرِها **بلا إعادة تشغيل** (‏4px، المنبع)، ثمّ بالعودة (القسم 2ب):
-    //    الفجوةُ تتبع السمة، والمحتوى داخلَ بطاقته في كلّ حال — شريطُ الأنشطة يُبلغ الشبكةَ بعرضه الجديد.
-    await checkGaps(cdp, GAP_PX, "");
+    // ٧. فجوةُ البطاقات بسمة محراب، ثمّ بسمةٍ غيرِها **بلا إعادة تشغيل** (‏4px، المنبع)، ثمّ بالعودة (القسم 2ب).
+    //    والمحتوى يملأ بطاقته في كلّ حال، والبكسلاتُ المحرَّرةُ تذهب إلى المحرّر لا إلى الشريطين الجانبيّين.
+    const before = await checkGaps(cdp, GAP_PX, "");
     const mihrabClass = `c.some(x => /^mihrab-mihrab-themes-themes-mihrab-(dark|light)-color-theme-json$/.test(x))`;
-    if (await switchTheme(cdp, settingsPath, settings, OTHER_THEME, `!(${mihrabClass})`)) {
-      await checkGaps(cdp, UPSTREAM_GAP_PX, `[${OTHER_THEME}] `, UNDERFILL_SWITCHED);
+    const notMihrab = `!(${mihrabClass})`;
+    const toTheme = t => switchSettings(cdp, settingsPath, settings, { "workbench.colorTheme": t }, t === theme ? mihrabClass : notMihrab);
+    if (await toTheme(OTHER_THEME)) {
+      const after = await checkGaps(cdp, UPSTREAM_GAP_PX, `[${OTHER_THEME}] `, true);
+      // شريطُ الأنشطة يُبلغ الشبكةَ بعرضه الجديد (‏_onDidChange) فتُعطى البكسلاتُ المحرَّرةُ للمحرّر كما في تبديل الكثافة
+      // في المنبع؛ وبلا ذلك تذهب إلى الشريط الثانويّ (مراجعةُ مراد: طفرةٌ كانت لا تُمسَك).
+      for (const n of SIDEBARS) {
+        const a = before.parts.find(x => x.n === n), b = after.parts.find(x => x.n === n);
+        if (!a || !b) continue;
+        if (Math.abs(a.cell - b.cell) <= GAP_TOL) ok(`[${OTHER_THEME}] ${n}: خليّتُه بعرضها بعد التبديل`, `${b.cell.toFixed(1)}px`);
+        else bad(`[${OTHER_THEME}] ${n}: خليّتُه بعرضها بعد التبديل`, `${a.cell.toFixed(1)} → ${b.cell.toFixed(1)}px — البكسلاتُ المحرَّرةُ ذهبت إليه لا إلى المحرّر (شريطُ الأنشطة لم يُبلغ الشبكة؟)`);
+      }
     } else bad(`تبديلُ السمة إلى ${OTHER_THEME}`, "لم يتبدّل صنفُ السمة على القشرة خلال ‎20s‎");
-    if (await switchTheme(cdp, settingsPath, settings, theme, mihrabClass)) {
-      await checkGaps(cdp, GAP_PX, "[العودة] ", UNDERFILL_SWITCHED);
-    } else bad(`العودةُ إلى ${theme}`, "لم يعد صنفُ سمة محراب إلى القشرة خلال ‎20s‎");
+    if (await toTheme(theme)) await checkGaps(cdp, GAP_PX, "[العودة] ");
+    else bad(`العودةُ إلى ${theme}`, "لم يعد صنفُ سمة محراب إلى القشرة خلال ‎20s‎");
+
+    // بطاقةٌ مخفيّةٌ عند التبديل (مراجعةُ أميليا): خبيئتُها في الشبكة 0، فتُرسَم بهوامش السمة الجديدة حين تظهر.
+    //   (والشريطُ الجانبيّ المخفيّ يُقاس في إقلاع Default Dark Modern أدناه.)
+    const shown = n => `(() => { const p = document.querySelector(".part.${n}"); return !!p && !!p.offsetParent; })()`;
+    const setShown = async (n, want, vk, mods) => {
+      if ((await cdp.evaluate(shown(n))) !== want) {
+        await key(cdp, vk, "KeyB", mods);
+        await waitFor(cdp, `${shown(n)} === ${want}`, 5000);
+        await sleep(800);
+      }
+      return (await cdp.evaluate(shown(n))) === want;
+    };
+    if (await setShown("auxiliarybar", false, 66, 1 | 2) && await toTheme(OTHER_THEME) && await setShown("auxiliarybar", true, 66, 1 | 2)) {
+      await checkGaps(cdp, UPSTREAM_GAP_PX, `[ثانويٌّ مخفيٌّ ثمّ ${OTHER_THEME}] `, true);
+    } else bad("الشريطُ الثانويّ مخفيٌّ عند التبديل ثمّ يظهر", "تعذّر إخفاؤه أو التبديلُ أو إظهارُه");
+    if (!await toTheme(theme)) bad(`العودةُ إلى ${theme}`, "لم يعد صنفُ سمة محراب");
+
+    // سمةُ التباين العالي من محراب: الزجاجُ مطفأٌ فيها والفجوةُ فجوةُ المنبع (مراجعةُ سالي: كانت قرارًا بلا شاهد).
+    const hcTheme = theme === THEMES[0] ? "محراب الداكنة عالية التباين" : "محراب الفاتحة عالية التباين";
+    if (await switchSettings(cdp, settingsPath, settings, { "workbench.colorTheme": hcTheme }, `c.some(x => /^mihrab-mihrab-themes-themes-mihrab-hc-(dark|light)-color-theme-json$/.test(x))`)) {
+      await checkGaps(cdp, UPSTREAM_GAP_PX, `[${hcTheme}] `, true);
+    } else bad(`تبديلُ السمة إلى ${hcTheme}`, "لم يظهر صنفُها على القشرة خلال ‎20s‎");
+    if (!await toTheme(theme)) bad(`العودةُ إلى ${theme}`, "لم يعد صنفُ سمة محراب");
+
+    // الكثافةُ المضغوطةُ مع سمة محراب: ‎0‎ — الرقعةُ لا تمسّها (مراجعةُ مراد).
+    if (await switchSettings(cdp, settingsPath, settings, { "workbench.colorTheme": theme, "window.density.layout": "compact" }, `c.includes("modern-ui-compact")`)) {
+      await checkGaps(cdp, 0, "[مضغوطة] ", true);
+    } else bad("الكثافةُ المضغوطة", "لم يظهر صنفُها على القشرة خلال ‎20s‎");
+    if (await switchSettings(cdp, settingsPath, settings, { "workbench.colorTheme": theme }, `!c.includes("modern-ui-compact")`)) {
+      await checkGaps(cdp, GAP_PX, "[بعد المضغوطة] ");
+    } else bad("العودةُ من الكثافة المضغوطة", "لم يزل صنفُها");
     cdp.close();
   } finally {
     // ‏Electron على ويندوز: قتلُ العمليّة الرئيسة وحدَها يُبقي أبناءها ومنفذَ التنقيح محجوزًا للسمة التالية.
+    if (process.platform === "win32") spawnSync("taskkill", ["/PID", String(proc.pid), "/T", "/F"], { stdio: "ignore" });
+    else try { proc.kill(); } catch { /* */ }
+    await sleep(2500);
+    if (!KEEP) try { rmSync(tmp, { recursive: true, force: true }); } catch { /* */ }
+  }
+}
+
+// الإقلاعُ على سمةٍ غيرِ محراب (مراجعةُ مراد): ‎4px‎ من أوّل رسم، ثمّ ‎10‎ بالتبديل إلى محراب، ثمّ ‎4‎ بالعودة.
+async function measureBootOther() {
+  console.log(`── الإقلاعُ على ${OTHER_THEME} ──`);
+  const tmp = mkdtempSync(join(tmpdir(), "mihrab-glass-"));
+  const userData = join(tmp, "user-data"), ws = join(tmp, "مجلّد");
+  mkdirSync(join(userData, "User"), { recursive: true });
+  mkdirSync(ws, { recursive: true });
+  writeFileSync(join(ws, "مثال.txt"), "x\n", "utf8");
+  const settingsPath = join(userData, "User", "settings.json");
+  const settings = { "workbench.experimental.modernUI": true, "workbench.colorTheme": OTHER_THEME, "workbench.startupEditor": "none",
+    "window.restoreWindows": "none", "telemetry.telemetryLevel": "off", "update.mode": "none" };
+  writeFileSync(settingsPath, JSON.stringify(settings, null, 1), "utf8");
+  const proc = spawn(EXE, [`--user-data-dir=${userData}`, "--skip-release-notes", "--disable-updates", "--disable-workspace-trust",
+    `--remote-debugging-port=${PORT}`, "--remote-allow-origins=*", ws, join(ws, "مثال.txt")], { detached: false, stdio: "ignore", env: cleanEnv() });
+  try {
+    const cdp = await attach();
+    if (!await waitFor(cdp, `!!document.querySelector(".part.sidebar .monaco-list-row") && !!document.querySelector(".part.editor > .content")`)) {
+      throw new Error("لم تكتمل المنضدة");
+    }
+    const mihrabClass = `c.some(x => /^mihrab-mihrab-themes-themes-mihrab-(dark|light)-color-theme-json$/.test(x))`;
+    // الشريطُ الجانبيّ مخفيّ (مراجعةُ مراد): شريطُ الأنشطة يحمل الفجوةَ إلى المحرّر بنفسه — المسارُ الوحيدُ الذي يغيّر فيه
+    // فجوتَه الأماميّة. ‏Ctrl+B فورَ الإقلاع والتركيزُ في المنضدة (بعد إشعارٍ أو لوحةٍ مفتوحةٍ لا يصل — قِيس).
+    const sidebarShown = `(() => { const p = document.querySelector(".part.sidebar"); return !!p && !!p.offsetParent; })()`;
+    await sleep(5000); // سجلُّ سمات الإضافات يكتمل بُعيد الإقلاع؛ تبديلٌ قبله لا يجد سمةَ محراب
+    await key(cdp, 66, "KeyB", 2);
+    if (await waitFor(cdp, `${sidebarShown} === false`, 5000)) {
+      await sleep(800);
+      await checkGaps(cdp, UPSTREAM_GAP_PX, `[بلا شريطٍ جانبيّ · ${OTHER_THEME}] `);
+      if (await switchSettings(cdp, settingsPath, settings, { "workbench.colorTheme": THEMES[0] }, mihrabClass)) {
+        await checkGaps(cdp, GAP_PX, `[بلا شريطٍ جانبيّ · ${THEMES[0]}] `);
+      } else bad(`تبديلُ السمة إلى ${THEMES[0]}`, "لم يظهر صنفُها");
+      if (await switchSettings(cdp, settingsPath, settings, { "workbench.colorTheme": OTHER_THEME }, `!(${mihrabClass})`)) {
+        await checkGaps(cdp, UPSTREAM_GAP_PX, `[بلا شريطٍ جانبيّ · العودة] `, true);
+      } else bad(`العودةُ إلى ${OTHER_THEME}`, "لم يزل صنفُ محراب");
+      await key(cdp, 66, "KeyB", 2);
+      if (!await waitFor(cdp, `${sidebarShown} === true`, 5000)) bad("إظهارُ الشريط الجانبيّ", "تعذّر");
+      await sleep(800);
+    } else bad("إخفاءُ الشريط الجانبيّ (‏Ctrl+B)", "لم يُطوَ خلال ‎5s‎");
+    await key(cdp, 77, "KeyM", 2 | 8);
+    await sleep(2000);
+    // بعد جولة الشريط المخفيّ صار هذا ساقَ تقلّصٍ (‏10→4) لا إقلاعًا نظيفًا: حدُّ ما بعد التبديل. والإقلاعُ النظيفُ
+    // نفسُه قِيس أعلاه (‏[بلا شريطٍ جانبيّ · …] بحدّ الإقلاع).
+    await checkGaps(cdp, UPSTREAM_GAP_PX, `[${OTHER_THEME} · الشريطُ ظاهر] `, true);
+    if (await switchSettings(cdp, settingsPath, settings, { "workbench.colorTheme": THEMES[0] }, mihrabClass)) {
+      await checkGaps(cdp, GAP_PX, `[${OTHER_THEME} ← ${THEMES[0]}] `);
+    } else bad(`تبديلُ السمة إلى ${THEMES[0]}`, "لم يظهر صنفُها");
+    if (await switchSettings(cdp, settingsPath, settings, { "workbench.colorTheme": OTHER_THEME }, `!(${mihrabClass})`)) {
+      await checkGaps(cdp, UPSTREAM_GAP_PX, `[العودةُ إلى ${OTHER_THEME}] `, true);
+    } else bad(`العودةُ إلى ${OTHER_THEME}`, "لم يزل صنفُ محراب");
+    cdp.close();
+  } finally {
     if (process.platform === "win32") spawnSync("taskkill", ["/PID", String(proc.pid), "/T", "/F"], { stdio: "ignore" });
     else try { proc.kill(); } catch { /* */ }
     await sleep(2500);
@@ -415,6 +527,7 @@ try {
   console.log("═══ L3: الزجاجُ يُرسَم ويموِّه ولا يحبس ما يطفو ═══");
   console.log(`  الحزمة: ${EXE}`);
   for (const t of THEMES) await measureTheme(t);
+  await measureBootOther();
   console.log(`─── ${failed ? "❌ " + failed + " فشل" : "✅ نجح كلُّه"} ───`);
 } catch (e) {
   console.error(`❌ خطأ تشغيليّ: ${e.message}`);

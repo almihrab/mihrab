@@ -282,6 +282,25 @@ UPSTREAM_CONTRACTS = [
      "نصُّ الحبّة غيرِ النشطة من tab.inactiveForeground"),
     ("src/vs/workbench/browser/media/part.css", ".monaco-workbench .part > .content > .monaco-progress-container,",
      "شريطُ التقدّم مطلقٌ إلى البطاقة"),
+    # ── فجوةُ البطاقات تتبع السمة (القسم 2ب، build/patch_floating_gap.py) — افتراضاتُها في المنبع (مراجعةُ أميليا).
+    # (١) خدمةُ السمة تضع أصنافَ السمة على الحاوية الرئيسة **قبل** أن تُعلن التبديل: فدالّتا الهامش تقرآن
+    #     صنفَ السمة الجديدة في أيّ مستمع. الكتلةُ كاملةً لأنّ **الترتيب** هو العقد؛ وانكسارُها لتغيّرٍ بينهما
+    #     يعني «أعِد التحقّق من الترتيب» لا «انكسر الترتيب».
+    ("src/vs/workbench/services/themes/browser/workbenchThemeService.ts",
+     "this.container = layoutService.mainContainer;", "أصنافُ السمة على الحاوية التي تقرؤها دالّتا الهامش"),
+    ("src/vs/workbench/services/themes/browser/workbenchThemeService.ts",
+     "\t\tthis.container.classList.add(...newTheme.classNames);\n\n\t\tthis.currentColorTheme.clearCaches();\n"
+     "\t\tthis.currentColorTheme = newTheme;\n\t\tif (!this.colorThemingParticipantChangeListener) {\n"
+     "\t\t\tthis.colorThemingParticipantChangeListener = themingRegistry.onThemingParticipantAdded(_ => "
+     "this.updateDynamicCSSRules(this.currentColorTheme));\n\t\t}\n\n\t\tthis.colorThemeWatcher.update(newTheme);\n\n"
+     "\t\tthis.sendTelemetry(newTheme.id, newTheme.extensionData, 'color');\n\n\t\tif (silent) {\n"
+     "\t\t\treturn Promise.resolve(null);\n\t\t}\n\n\t\tthis.onColorThemeChange.fire(this.currentColorTheme);",
+     "أصنافُ السمة توضع قبل onDidColorThemeChange"),
+    # (٢) خبيئةُ الشبكة مفتاحُها الحجمُ **والموضع**: إعادةُ الرسم عند تبديل السمة تُسقطها بإزاحةٍ ببكسلٍ بالأحجام
+    #     نفسها. لو صار المفتاحُ الحجمَ وحده لتوقّفت الإزاحةُ عن العمل صامتةً (والتعليقُ في layout.ts يشرح ولا يحرس).
+    ("src/vs/base/browser/ui/grid/gridview.ts",
+     "if (this.cachedWidth === width && this.cachedHeight === height && this.cachedTop === top && this.cachedLeft === left) {",
+     "خبيئةُ الشبكة تشمل الموضع (إعادةُ الرسم بالإزاحة)"),
 ]
 REFERENCE_FILES += sorted({rel for rel, _n, _w in UPSTREAM_CONTRACTS} - set(REFERENCE_FILES))
 
