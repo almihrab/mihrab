@@ -3716,11 +3716,11 @@
     },
     {
       "id": "url-direct-read-masked",
-      "file": "build/publish_release_notes.sh",
-      "old": "BASE=\"$(\"$PY_BIN\" \"$HERE/build/lib/urls.py\" product releaseNotesBaseUrl)\" || exit 1",
-      "new": "readonly BASE=\"$(\"$PY_BIN\" \"$HERE/build/lib/urls.py\" product releaseNotesBaseUrl)\"",
+      "file": "build/publish_server.sh",
+      "old": "_BASE_DEF=\"$(url_get tunnel_server)\" || exit 1",
+      "new": "readonly _BASE_DEF=\"$(\"$PY_BIN\" \"$HERE/build/lib/urls.py\" get tunnel_server)\"",
       "expect": "يُخفي فشلَ القراءة",
-      "why": "[URL-04] المحمِّلُ مباشرةً داخل `readonly`: إخفاقُه يمرّ وتُنشَر الملاحظاتُ إلى قاعدةٍ فارغة.",
+      "why": "[URL-04] المحمِّلُ مباشرةً داخل `readonly`: إخفاقُه يمرّ وتصير القاعدةُ فارغة.",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py"
     },
@@ -3855,16 +3855,6 @@
       "guard": "python tests/static/lint_patchers.py"
     },
     {
-      "id": "notes-uploaded-raw",
-      "file": "build/publish_release_notes.sh",
-      "old": "  FILES+=(\"$name:$RENDERED/$name\")",
-      "new": "  FILES+=(\"$name:$path\")",
-      "expect": "يُشحَن خامًا",
-      "why": "[URL-02] الملاحظاتُ تُصيَّر ثمّ يُرفَع الخامُ: المحرِّرُ يعرض `@@site|bare@@` مكانَ الرابط.",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py"
-    },
-    {
       "id": "site-json-canonical-back",
       "file": "site/data/site.json",
       "old": "  \"hero\": {",
@@ -3955,26 +3945,6 @@
       "guard": "python tests/docs/check_site.py"
     },
     {
-      "id": "notes-raw-overwrite",
-      "file": "build/publish_release_notes.sh",
-      "old": "render \"$path\" \"$RENDERED/$name\" || exit 1",
-      "new": "render \"$path\" \"$RENDERED/$name\" || exit 1; cp \"$path\" \"$RENDERED/$name\"",
-      "expect": "رمزُ عنوانٍ في ما يُرفَع",
-      "why": "[URL-02] الخامُ يُنسَخ فوق المُصيَّر وسطرا الحارس باقيان: المحرِّرُ يعرض `@@site|bare@@`.",
-      "guardFile": "tests/static/test_urls.py",
-      "guard": "python tests/static/test_urls.py"
-    },
-    {
-      "id": "notes-files-raw-path",
-      "file": "build/publish_release_notes.sh",
-      "old": "  FILES+=(\"$name:$RENDERED/$name\")",
-      "new": "  FILES+=(\"$name:$path\")",
-      "expect": "رمزُ عنوانٍ في ما يُرفَع",
-      "why": "[URL-02] يُصيَّر ثمّ يُرفَع المصدر: يراه السلوكيُّ كما يراه سجلُّ [URL-02].",
-      "guardFile": "tests/static/test_urls.py",
-      "guard": "python tests/static/test_urls.py"
-    },
-    {
       "id": "url-allow-new-entry",
       "file": "tests/static/url_allowlist.json",
       "old": "\"site/guide/decisions.md\": {",
@@ -3995,142 +3965,12 @@
       "guard": "python tests/static/lint_patchers.py"
     },
     {
-      "id": "notes-upload-src-path",
-      "file": "build/publish_release_notes.sh",
-      "old": "name=\"${entry%%:*}\"; path=\"${entry#*:}\"\n  echo \"▶ رفع",
-      "new": "name=\"${entry%%:*}\"; path=\"$HERE/release-notes/$name\"\n  echo \"▶ رفع",
-      "expect": "رمزُ عنوانٍ في ما يُرفَع",
-      "why": "[URL-02] حلقةُ الرفع تسلّم المصدرَ الخام إلى النقل: التجهيزُ يمرّ بها فيراه.",
-      "guardFile": "tests/static/test_urls.py",
-      "guard": "python tests/static/test_urls.py"
-    },
-    {
-      "id": "notes-raw-unless-stage",
-      "file": "build/publish_release_notes.sh",
-      "old": "render \"$path\" \"$RENDERED/$name\" || exit 1",
-      "new": "render \"$path\" \"$RENDERED/$name\" || exit 1\n  [[ -n \"$STAGE\" ]] || cp \"$path\" \"$RENDERED/$name\"",
-      "expect": "خارج مواضعه",
-      "why": "[URL-02] فرعٌ مشروطٌ بغياب التجهيز يرفع الخامَ في النشر الحقيقيّ وحده: الاختبارُ أخضر، وL0 يعدّ أسطرَ `STAGE`.",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py"
-    },
-    {
       "id": "url-frozen-slack",
       "file": "tests/static/lint_patchers.py",
       "old": "\"release-notes/v1_126.md\": (\"historical\", 9),",
       "new": "\"release-notes/v1_126.md\": (\"historical\", 10),",
       "expect": "ليس في القائمة المجمَّدة",
       "why": "[URL-01] المجمَّدُ أكبرُ من القائمة: فرقٌ يتّسع لنطاقٍ جديدٍ يُرفَع إليه العددُ في JSON وحده بلا أثرٍ في lint.",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py"
-    },
-    {
-      "id": "notes-real-put-raw",
-      "file": "build/publish_release_notes.sh",
-      "old": "  put_() { scp -P \"$PORT\" -o BatchMode=yes \"$1\" \"$2\"; }",
-      "new": "  put_() { scp -P \"$PORT\" -o BatchMode=yes \"$HERE/release-notes/$name\" \"$2\"; }",
-      "expect": "منطقةُ الرفع تغيّرت",
-      "why": "[URL-02] نقلُ النشر الحقيقيّ يرفع المصدرَ الخام، والتجهيزُ يستبدل `put_` كلَّها فلا يراه.",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py"
-    },
-    {
-      "id": "notes-raw-unless-hostless",
-      "file": "build/publish_release_notes.sh",
-      "old": "  FILES+=(\"$name:$RENDERED/$name\")",
-      "new": "  [[ -z \"$HOST\" ]] || cp \"$path\" \"$RENDERED/$name\"\n  FILES+=(\"$name:$RENDERED/$name\")",
-      "expect": "منطقةُ الرفع تغيّرت",
-      "why": "[URL-02] المضيفُ الفارغ يقوم مقامَ `STAGE`: النشرُ الحقيقيّ يرفع الخامَ والتجهيزُ نظيف.",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py"
-    },
-    {
-      "id": "notes-raw-when-host-env",
-      "file": "build/publish_release_notes.sh",
-      "old": "render \"$path\" \"$RENDERED/$name\" || exit 1",
-      "new": "render \"$path\" \"$RENDERED/$name\" || exit 1; [[ -n \"${MIHRAB_NOTES_HOST:-}${MIHRAB_SITE_HOST:-}\" ]] && cp \"$path\" \"$RENDERED/$name\"; true",
-      "expect": "منطقةُ الرفع تغيّرت",
-      "why": "[URL-02] متغيّرُ البيئة يقوم مقامَ `STAGE`: الخامُ يُرفَع حين يُضبَط المضيف وحده.",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py"
-    },
-    {
-      "id": "notes-scp-outside-region",
-      "file": "build/publish_release_notes.sh",
-      "old": "ssh_ \"$HOST\" \"${RENAMES% &&}\"",
-      "new": "ssh_ \"$HOST\" \"${RENAMES% &&}\"\nscp -P \"$PORT\" -o BatchMode=yes \"$SRC/v1_143.md\" \"$HOST:$DEST/v1_143.md\"",
-      "expect": "نقلٌ خارج منطقة الرفع",
-      "why": "[URL-02] رفعٌ ثانٍ بعد المنطقة المثبَّتة يكتب الخامَ فوق المُصيَّر، والتجهيزُ لا يمرّ به.",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py"
-    },
-    {
-      "id": "notes-ssh-pipe-outside-region",
-      "file": "build/publish_release_notes.sh",
-      "old": "ssh_ \"$HOST\" \"${RENAMES% &&}\"",
-      "new": "ssh_ \"$HOST\" \"${RENAMES% &&}\"\nssh -p \"$PORT\" \"$HOST\" \"cat > '$DEST/v1_143.md'\" < \"$SRC/v1_143.md\"",
-      "expect": "نقلٌ خارج منطقة الرفع",
-      "why": "[URL-02] رفعٌ ثانٍ بأنبوب ssh لا بـscp بعد المنطقة: يكتب الخامَ فوق المُصيَّر، والتجهيزُ لا يمرّ به.",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py"
-    },
-    {
-      "id": "notes-raw-ssh-after-stage",
-      "file": "build/publish_release_notes.sh",
-      "old": "[[ -z \"$STAGE\" ]] || { echo \"▶ تجهيزٌ فقط (‏--stage) — لم يُرفَع شيء\"; exit 0; }",
-      "new": "[[ -z \"$STAGE\" ]] || { echo \"▶ تجهيزٌ فقط (‏--stage) — لم يُرفَع شيء\"; exit 0; }\nfor v in \"$@\"; do ssh -p \"$PORT\" \"$HOST\" \"cat > '$DEST/v${v//./_}.md'\" < \"$HERE/release-notes/v${v//./_}.md\"; done",
-      "expect": "نقلٌ خارج منطقة الرفع",
-      "why": "[URL-02] بعد وقوف التجهيز، في النشر الحقيقيّ وحده: ‏ssh عارٍ يكتب الخامَ فوق المُصيَّر قبل تحقّقٍ لا يفحص المحتوى.",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py"
-    },
-    {
-      "id": "notes-cp-wrapper-outside",
-      "file": "build/publish_release_notes.sh",
-      "old": "SSH=(ssh -p \"$PORT\" -o BatchMode=yes)",
-      "new": "SSH=(ssh -p \"$PORT\" -o BatchMode=yes)\ncp() { command cp \"$HERE/release-notes/${2##*/}\" \"$2\"; }",
-      "expect": "دالّةٌ باسم أداة نقلٍ أو نسخ",
-      "why": "[URL-02] دالّةٌ باسم `cp` قبل المنطقة تغيّر ما تنسخه وهي حرفيّةٌ لم تتغيّر.",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py"
-    },
-    {
-      "id": "notes-ssh-array-slice",
-      "file": "build/publish_release_notes.sh",
-      "old": "[[ -z \"$STAGE\" ]] || { echo \"▶ تجهيزٌ فقط (‏--stage) — لم يُرفَع شيء\"; exit 0; }",
-      "new": "[[ -z \"$STAGE\" ]] || { echo \"▶ تجهيزٌ فقط (‏--stage) — لم يُرفَع شيء\"; exit 0; }\nfor v in \"$@\"; do \"${SSH[@]:0}\" \"$HOST\" \"cat > '$DEST/v${v//./_}.md'\" < \"$HERE/release-notes/v${v//./_}.md\"; done",
-      "expect": "نقلٌ خارج منطقة الرفع",
-      "why": "[URL-02] توسيعٌ آخرُ للمصفوفة (‏`[@]:0`) بعد وقوف التجهيز يرفع الخامَ في النشر الحقيقيّ وحده.",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py"
-    },
-    {
-      "id": "notes-ssh-array-star",
-      "file": "build/publish_release_notes.sh",
-      "old": "[[ -z \"$STAGE\" ]] || { echo \"▶ تجهيزٌ فقط (‏--stage) — لم يُرفَع شيء\"; exit 0; }",
-      "new": "[[ -z \"$STAGE\" ]] || { echo \"▶ تجهيزٌ فقط (‏--stage) — لم يُرفَع شيء\"; exit 0; }\nfor v in \"$@\"; do ${SSH[*]} \"$HOST\" \"cat > '$DEST/v${v//./_}.md'\" < \"$HERE/release-notes/v${v//./_}.md\"; done",
-      "expect": "نقلٌ خارج منطقة الرفع",
-      "why": "[URL-02] ‏`${SSH[*]}` بعد وقوف التجهيز: صيغةٌ غيرُ `[@]` لا يطابقها نصٌّ حرفيّ.",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py"
-    },
-    {
-      "id": "notes-ssh-nameref",
-      "file": "build/publish_release_notes.sh",
-      "old": "[[ -z \"$STAGE\" ]] || { echo \"▶ تجهيزٌ فقط (‏--stage) — لم يُرفَع شيء\"; exit 0; }",
-      "new": "[[ -z \"$STAGE\" ]] || { echo \"▶ تجهيزٌ فقط (‏--stage) — لم يُرفَع شيء\"; exit 0; }\ndeclare -n _T=SSH\nfor v in \"$@\"; do \"${_T[@]}\" \"$HOST\" \"cat > '$DEST/v${v//./_}.md'\" < \"$HERE/release-notes/v${v//./_}.md\"; done",
-      "expect": "نقلٌ خارج منطقة الرفع",
-      "why": "[URL-02] مرجعٌ بالاسم (‏`declare -n`) إلى `SSH` بعد وقوف التجهيز: لا `$SSH` في السطر فيفوت حظرَ التوسيع.",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py"
-    },
-    {
-      "id": "notes-ssh-indirect",
-      "file": "build/publish_release_notes.sh",
-      "old": "[[ -z \"$STAGE\" ]] || { echo \"▶ تجهيزٌ فقط (‏--stage) — لم يُرفَع شيء\"; exit 0; }",
-      "new": "[[ -z \"$STAGE\" ]] || { echo \"▶ تجهيزٌ فقط (‏--stage) — لم يُرفَع شيء\"; exit 0; }\n_N=SSH[@]\nfor v in \"$@\"; do \"${!_N}\" \"$HOST\" \"cat > '$DEST/v${v//./_}.md'\" < \"$HERE/release-notes/v${v//./_}.md\"; done",
-      "expect": "نقلٌ خارج منطقة الرفع",
-      "why": "[URL-02] توسيعٌ غيرُ مباشر (‏`${!_N}`) لـ`SSH[@]` بعد وقوف التجهيز يرفع الخامَ في النشر الحقيقيّ وحده.",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py"
     },
@@ -4933,6 +4773,49 @@
       "new": "transparent) 0%, transparent 75%);\n\t\t}\n\n\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) > .monaco-grid-view:before {\n\t\t\tbackground-image: url(\"data:image/svg+xml;base64,AA==\");\n\t\t}\n",
       "expect": "طبقةٌ زائفةٌ على القشرة",
       "why": "[القسم 2 — فجوةُ البطاقات] الصيغةُ القديمةُ `:before` بنقطتين واحدة طبقةٌ زائفةٌ كـ`::before` (مراجعةُ مراد T7)."
+    },
+    {
+      "id": "notes-raw-in-site",
+      "file": "site/sitegen/notes.py",
+      "old": "        out[name] = render_urls(text)\n",
+      "new": "        out[name] = text\n",
+      "expect": "يخالف مصدرَه المُصيَّر",
+      "why": "[RN-01] الملاحظاتُ تُنشَر خامًا: يقرأ المحرِّرُ `@@…@@` نصًّا مكانَ روابط الموقع.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "sec": "s43_rn01_notes_published"
+    },
+    {
+      "id": "notes-not-built",
+      "file": "site/build.py",
+      "old": "        write(os.path.join(OUT, \"notes\", _name), _text)\n",
+      "new": "        pass\n",
+      "expect": "لا تطابق release-notes/",
+      "why": "[RN-01] المولِّدُ لا يكتب الملاحظات: يطلبها المحرِّرُ فيجد ‎404‎ ويرتدّ إلى المتصفّح.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "sec": "s43_rn01_notes_published"
+    },
+    {
+      "id": "notes-base-elsewhere",
+      "file": "urls.json",
+      "old": "\"release_notes\": \"@@site@@notes\"",
+      "new": "\"release_notes\": \"@@app@@/notes\"",
+      "expect": "المحرِّرُ يطلب ملاحظاتٍ لا يبنيها الموقع",
+      "why": "[RN-01] القاعدةُ على مضيفٍ آخر والملاحظاتُ تُبنى في الموقع: يطلب المحرِّرُ ما لا يُنشَر هناك.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "sec": "s43_rn01_notes_published"
+    },
+    {
+      "id": "notes-future-accepted",
+      "file": "site/sitegen/notes.py",
+      "old": "        if stamped > today:\n",
+      "new": "        if False:\n",
+      "expect": "بوّابةُ الملاحظات: تاريخٌ في المستقبل",
+      "why": "[RN-01] تاريخٌ لم يأتِ بعدُ يمرّ: تصل القارئَ ملاحظاتٌ تُعلِن يومًا لم يحدث فيه شيء.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
     }
   ]
 }

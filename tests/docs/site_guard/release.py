@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""صفحةُ 404 من كلّ أصل [W404]، وروابطُ الهويّة.
+"""صفحةُ 404 من كلّ أصل [W404]، وروابطُ الهويّة، وملاحظاتُ الإصدار [RN-01].
 
 أقسامُ `main()` القديمة بنصّها، بترتيبها في `check_site.py` (‏`SECTIONS`)."""
 import html
@@ -17,6 +17,7 @@ def _urls_product():
 # `site/guide/checks.md` (‏`python tests/docs/check_site.py --list`)، ويحرس التطابقَ [GRD-03].
 TAGS = {
     "W404": "أصولَ صفحة 404 غيرَ مطلقة وهي تُقدَّم من الأصلين، ومعها رابطَ تنزيلٍ لا يذكره المانيفست، وأصلًا تشير إليه الصفحاتُ ولا يكتبه البناء",
+    "RN-01": "قاعدةَ ملاحظات الإصدار في الهويّة خارجَ `notes` من الموقع، وملاحظاتٍ في المخرَج تنقص عن `release-notes/` أو تزيد، أو تخالف مصدرَها مُصيَّرًا، أو تحمل رمزًا، أو لا تبدأ بـ«# »",
 }
 
 def s39_w404_every_origin(c):
@@ -184,3 +185,33 @@ def s41_identity_links(c):
         target = os.path.join(OUT, path, "index.html") if path else os.path.join(OUT, "index.html")
         if not os.path.isfile(target):
             bad("product.json:%s يشير إلى صفحةٍ لا تُبنى: %s" % (key, url))
+
+
+def s43_rn01_notes_published(c):
+    """ملاحظاتُ الإصدار في المخرَج حيث يطلبها المحرِّر"""
+    # ── ملاحظاتُ الإصدار تُبنى مع الموقع [RN-01] ──
+    # المحرِّرُ يطلب `<releaseNotesBaseUrl>/v<كبير>_<صغير>.md`، والفشلُ عنده صامت: جلبٌ يسقط فيرتدّ
+    # القارئُ إلى صفحةٍ في المتصفّح. فيُقاس المخرَجُ لا المولِّد: القاعدةُ تحت الموقع، وفي `notes/`
+    # ملفٌّ لكلّ مصدرٍ في `release-notes/` لا أقلّ ولا أكثر، وكلٌّ هو مصدرُه مُصيَّرًا بلا رمزٍ باقٍ.
+    _um = urls_mod()
+    base = _urls_product().get("releaseNotesBaseUrl", "")
+    check(base == URLS["site"] + "notes",
+          lambda: "releaseNotesBaseUrl = %r لا %r — المحرِّرُ يطلب ملاحظاتٍ لا يبنيها الموقع [RN-01]"
+          % (base, URLS["site"] + "notes"))
+    src = os.path.join(ROOT, "release-notes")
+    want = sorted(n for n in os.listdir(src) if n.startswith("v") and n.endswith(".md"))
+    out_dir = os.path.join(OUT, "notes")
+    got = sorted(os.listdir(out_dir)) if os.path.isdir(out_dir) else []
+    check(want and got == want,
+          lambda: "ملاحظاتُ المخرَج %s لا تطابق release-notes/ %s [RN-01]" % (got, want))
+    for name in want:
+        p = os.path.join(out_dir, name)
+        if not os.path.isfile(p):
+            continue
+        with open(p, encoding="utf-8", newline="") as f:
+            built = f.read()
+        with open(os.path.join(src, name), encoding="utf-8", newline="") as f:
+            raw = f.read()
+        check(built == _um.render(raw), lambda: "notes/%s يخالف مصدرَه المُصيَّر [RN-01]" % name)
+        check(not _um.LOOSE.search(built), lambda: "notes/%s يحمل رمزَ عنوانٍ غيرَ مُصيَّر [RN-01]" % name)
+        check(re.match(r"#\s", built), lambda: "notes/%s لا يبدأ بـ«# » [RN-01]" % name)

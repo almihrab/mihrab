@@ -29,7 +29,7 @@
 ## كتلةُ شيفرة
 
 ```bash
-build/publish_release_notes.sh 1.126
+python site/build.py
 ```
 
 ## محارفُ محايدةٌ في الأطراف

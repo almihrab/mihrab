@@ -235,37 +235,6 @@ else:
     report(False, "bash: ‏url_get", "لا bash في PATH")
     report(False, "bash: ‏url_get يُخفق", "لا bash في PATH")
 
-# ‏[URL-02] ملاحظاتُ الإصدار: **ما يُرفَع** (‏`FILES` في publish_release_notes.sh بـ`--stage`) مُصيَّرٌ —
-# لا سطرُ التصيير في الشيفرة، فنسخُ الخامِ فوق المُصيَّر بعده يُرى هنا. لكلّ ملاحظةٍ تحمل رمزًا.
-_notes = sorted(n for n in os.listdir(os.path.join(ROOT, "release-notes"))
-                if n.startswith("v") and n.endswith(".md")
-                and "@@" in open(os.path.join(ROOT, "release-notes", n), encoding="utf-8").read())
-if BASH and _notes:
-    with tempfile.TemporaryDirectory() as _st:
-        _vers = [n[1:-3].replace("_", ".") for n in _notes]
-        r = subprocess.run([BASH, os.path.join(ROOT, "build", "publish_release_notes.sh"),
-                            "--stage", _st.replace(os.sep, "/")] + _vers,
-                           env={k: v for k, v in os.environ.items()
-                                if k not in ("MIHRAB_NOTES_HOST", "MIHRAB_SITE_HOST")},
-                           capture_output=True, text=True, encoding="utf-8", timeout=120)
-        staged = [ln[len("STAGED "):] for ln in r.stdout.splitlines() if ln.startswith("STAGED ")]
-        probs = []
-        for p in staged:
-            # مسارٌ بصيغة MSYS (‏`/c/…`) حين يُرفَع المصدرُ من `$HERE`: يُترجَم لبايثون ويندوز.
-            if os.name == "nt" and p.startswith("/"):
-                p = subprocess.run([BASH, "-c", 'cygpath -w "$1"', "_", p], capture_output=True,
-                                   text=True, encoding="utf-8").stdout.strip()
-            t = open(p, encoding="utf-8").read()
-            m = u.LOOSE.search(t)
-            if m or real["site"] not in t:
-                probs.append(os.path.basename(p) + (": «" + m.group(0) + "»" if m else ": بلا عنوانِ الموقع"))
-        report(r.returncode == 0 and len(staged) == len(_notes) and not probs,
-               "ملاحظاتُ الإصدار: ما يُرفَع مُصيَّرٌ لا رمزَ عنوانٍ فيه",
-               "رمزُ عنوانٍ في ما يُرفَع: " + " ؛ ".join(probs) if probs else
-               repr((r.returncode, staged, r.stderr[-300:])))
-else:
-    report(False, "ملاحظاتُ الإصدار: ما يُرفَع مُصيَّر", "لا bash أو لا ملاحظاتٍ تحمل رمزًا")
-
 # ‏[URL-04] كلُّ مرقِّعٍ يُنسَخ إلى شجرة المنبع ويستورد urls — يُجمَع من build.sh لا يُكتَب هنا — يُشغَّل
 # من نسخته `.mihrab-patch-*.py` في مجلّدٍ بلا build/lib: مع `MIHRAB_URLS_LIB` يستورد ولا يترك
 # ‏`__pycache__`، وبلاه يسقط برسالته. ‏`run_name` غيرُ `__main__` فلا يُرقِّع شيئًا.
@@ -339,20 +308,43 @@ if not _ds_own <= set(_dsm.BUNDLED_EXTENSIONS) or _ds_read < len(_ds_own):
 report(not _ds_bad, "مزامنةُ التطوير تكتب `package.json` مُصيَّرًا تحت `repo`، بلا رمزٍ باقٍ",
        "يُشحَن خامًا: " + " ؛ ".join(_ds_bad))
 
-# بوّابةُ التاريخ في `publish_release_notes.sh` يتخطّاها `--stage`: تُستخرَج وتُشغَّل على كلّ ملاحظات
-# كأنّها نُشرت. شهرٌ بحرفٍ آخر (‏«دیسمبر» بالياء الفارسيّة) أو سطرٌ بلا تاريخ يحمرّ هنا لا يومَ النشر.
-# والمستقبلُ وحده مقبول: ملاحظاتٌ تُجهَّز قبل يومها.
-_sh = open(os.path.join(ROOT, "build", "publish_release_notes.sh"), encoding="utf-8").read()
-_gate = _sh.split("<<'PYDATE' || exit 1\n", 1)[1].split("\nPYDATE\n", 1)[0]
-_gate_bad = []
-_notes = sorted(n for n in os.listdir(os.path.join(ROOT, "release-notes")) if re.fullmatch(r"v[\d_]+\.md", n))
-for _n in _notes:
-    _g = subprocess.run([sys.executable, "-c", _gate, os.path.join(ROOT, "release-notes", _n), _n, "yes"],
-                        capture_output=True, text=True, encoding="utf-8", timeout=60)
-    if _g.returncode != 0 and "في المستقبل" not in _g.stderr:
-        _gate_bad.append(_n + ": " + _g.stderr.strip()[:160])
-report(len(_notes) >= 2 and "AR = [" in _gate and not _gate_bad,
-       "بوّابةُ التاريخ تقبل سطرَ كلِّ ملاحظاتِ إصدار", " ؛ ".join(_gate_bad) or "لم تُستخرَج البوّابة")
+# ‏[RN-01] ملاحظاتُ الإصدار يبنيها مولِّدُ الموقع (‏`site/sitegen/notes.py`): بوّاباتُه تُقاس على كلّ ملاحظاتٍ
+# حقيقيّة (تمرّ ومُصيَّرةً بلا رمز) وعلى عيّناتٍ تحمرّ — شهرٌ بحرفٍ آخر (‏«دیسمبر» بالياء الفارسيّة)،
+# وسطرٌ بلا تاريخ، وتاريخٌ في المستقبل، ونصٌّ لا يبدأ بـ«# »، واسمٌ لا يطلبه المحرِّر.
+_dwb_n, sys.dont_write_bytecode = sys.dont_write_bytecode, True   # لا `__pycache__` في site/ [GEN-01]
+sys.path.insert(0, os.path.join(ROOT, "site"))
+try:
+    from sitegen import notes as _nt
+finally:
+    sys.dont_write_bytecode = _dwb_n
+try:
+    _built = _nt.build_notes()
+    _nb = [n + ": «" + u.LOOSE.search(t).group(0) + "»" for n, t in _built.items() if u.LOOSE.search(t)]
+    report(len(_built) >= 2 and not _nb and any(real["site"] in t for t in _built.values()),
+           "ملاحظاتُ الإصدار الحقيقيّة تمرّ بوّاباتِ المولِّد مُصيَّرةً بلا رمز", " ؛ ".join(_nb) or repr(sorted(_built)))
+except _nt.NotesError as e:
+    report(False, "ملاحظاتُ الإصدار الحقيقيّة تمرّ بوّاباتِ المولِّد مُصيَّرةً بلا رمز", str(e))
+import datetime as _dtn
+# يومان مقبولان: المحلّيُّ والعالَميّ — جهازٌ شرقَ غرينتش بعد منتصف الليل يرى يومًا وCI يرى غيرَه.
+_today = max(_dtn.date.today(), _dtn.datetime.now(_dtn.timezone.utc).date())
+_fut = []
+for _n in sorted(os.listdir(os.path.join(ROOT, "release-notes"))):
+    if _n.startswith("v") and _n.endswith(".md"):
+        _fut += _nt.note_problems(_n, open(os.path.join(ROOT, "release-notes", _n), encoding="utf-8").read(), _today)
+report(not _fut, "ملاحظاتُ الإصدار الحقيقيّة: لا تاريخَ في المستقبل (يُدمَج النصُّ يومَ إصداره)", " ؛ ".join(_fut))
+_day = _dtn.date(2026, 12, 3)
+_ok = "# محراب\n\nتاريخ الإصدار: 2 ديسمبر 2026\n"
+for _what, _name, _text, _expect in (
+        ("سليمٌ يمرّ", "v1_150.md", _ok, None),
+        ("شهرٌ بالياء الفارسيّة", "v1_150.md", _ok.replace("ديسمبر", "دیسمبر"), "شهرٌ غيرُ معروف"),
+        ("بلا سطر تاريخ", "v1_150.md", "# محراب\n", "بلا سطر"),
+        ("تاريخٌ في المستقبل", "v1_150.md", _ok.replace("2 ديسمبر", "4 ديسمبر"), "في المستقبل"),
+        ("تاريخٌ لا وجودَ له", "v1_150.md", _ok.replace("2 ديسمبر", "31 نوفمبر"), "لا وجودَ له"),
+        ("لا يبدأ بـ«# »", "v1_150.md", "محراب\n" + _ok, "لا يبدأ"),
+        ("اسمٌ لا يطلبه المحرِّر", "v1_150_0.md", _ok, "لا يطلبه المحرِّر")):
+    _p = _nt.note_problems(_name, _text, _day)
+    report((not _p) if _expect is None else any(_expect in x for x in _p),
+           "بوّابةُ الملاحظات: " + _what, repr(_p))
 
 # ‏[REL-01] ‏`publish_release.sh` على `gh` مزيَّفٍ أوّلَ PATH (‏tests/static/fake_gh.py): لا شبكة.
 # ما يُقاس هو ما لا يراه قارئُ الشيفرة بسهولة: الترتيبُ (مسودّةٌ ← رفعٌ ← قراءةُ ما وصل ← نشر)،
@@ -512,7 +504,7 @@ _rel_bad = sorted(set(re.findall(r"\b(?:scp|ssh|rsync|MIHRAB_SITE_HOST|git\s+(?:
                                  _rel_code)))
 report(not _rel_bad, "[REL-01] لا خادمَ ولا git في السكربت", ", ".join(_rel_bad))
 
-TOTAL = 46
+TOTAL = 53
 if ran != TOTAL:
     print(f"  ❌ شُغِّلت {ran} حالةً لا {TOTAL} — حالةٌ سقطت من الجدول")
     bad += 1

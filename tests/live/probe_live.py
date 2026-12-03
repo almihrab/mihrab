@@ -9,7 +9,7 @@
 الصنفُ الوحيد الذي يستحيل فيه التطابقُ الذاتيّ: شاهدُه الشبكةُ لا الشجرة.
 
 يحتاج شبكةً فلا يدخل `quick`؛ موطنُه الوظيفةُ المجدوَلةُ في `docs-pages.yml` وتشغيلٌ
-محلّيٌّ صريح. ستّةُ أسئلة:
+محلّيٌّ صريح. سبعةُ أسئلة:
   ١) الشهادةُ تبقى ≥ ‎30‎ يومًا.
   ٢) `fonts.css` الحيّ = المبنيّ (أو، بلا مخرَجٍ محلّيّ، يعلن الأوجهَ التي تعد بها الشجرة).
   ٣) مسارٌ لا وجودَ له يردّ ‎404‎ **بصفحتنا** لا بصفحة nginx العارية — على الأصلين.
@@ -17,6 +17,8 @@
   ٥) آخرُ تشغيلٍ لمصفوفة البناء على `main` ناجح (إن وُجد `gh`؛ وإلّا يُعلَن التخطّي).
   ٦) ما نُشر هو ما في الشجرة: المانيفستُ الحيّ = `site/data/releases.json`، وروابطُ المستودع في
      الصفحة الأولى والتنزيل والتوثيق على منظّمة `repo`.
+  ٧) ملاحظاتُ الإصدار تُخدَم حيث يطلبها المحرِّر (‏`release_notes`): كلُّ `release-notes/v*.md` مُصيَّرًا كما
+     في الشجرة، وبترويسة CORS — المحرِّرُ يجلب من أصل `vscode-file://vscode-app` [RN-01].
 """
 import datetime as _dt
 import json
@@ -175,6 +177,18 @@ for _page in ("", "download/", "docs/"):
                         if not m.startswith("github.com/%s/" % _org)))
     check(not _stale, "‏/%s: روابطُ المستودع على منظّمة %s%s [LIVE-01]"
           % (_page, _org, (" — غيرُها: " + ", ".join(_stale)) if _stale else ""))
+
+# ── ٧) ملاحظاتُ الإصدار حيث يطلبها المحرِّر ──
+_rn = URLS["release_notes"]
+_rn_dir = os.path.join(ROOT, "release-notes")
+for _n in sorted(f for f in os.listdir(_rn_dir) if f.startswith("v") and f.endswith(".md")):
+    with open(os.path.join(_rn_dir, _n), encoding="utf-8", newline="") as f:
+        _want = urls.render(f.read())
+    s8, h8, b8 = get(_rn + "/" + _n)
+    _acao = {k.lower(): v for k, v in h8.items()}.get("access-control-allow-origin")
+    check(s8 == 200 and b8.decode("utf-8", "replace") == _want and _acao in ("*", "vscode-file://vscode-app"),
+          "‏%s/%s ⇒ %d، %s الشجرة، ACAO=%s [RN-01]"
+          % (_rn, _n, s8, "يطابق" if b8.decode("utf-8", "replace") == _want else "يخالف", _acao))
 
 for n in notes:
     print("  " + n)
