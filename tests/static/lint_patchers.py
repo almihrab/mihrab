@@ -1780,7 +1780,13 @@ def _glass_shell_no_tile():
             continue
         dd = dict(_css_decls(d))
         assert "background" not in dd, f"الاختصارُ background على القشرة («{sel[:60]}») يتجاوز هذا الحارس"
-        assert "::" not in sel, f"طبقةٌ زائفةٌ على القشرة («{sel[:60]}») — بلاطةٌ لا يراها الحارس"
+        # ‏`::before` والصيغةُ القديمةُ `:before`/`:after` سواء (مراجعةُ مراد T7).
+        assert not re.search(r"::?(before|after)\b", sel), (
+            f"طبقةٌ زائفةٌ على القشرة («{sel[:60]}») — بلاطةٌ لا يراها الحارس")
+        # وكلُّ قاعدةٍ على القشرة — لا الرئيسةُ وحدَها — تدرّجاتٌ فقط (نسخةُ حالةٍ كـ`:not(.x)` — T8).
+        extra = [x[:60] for x in _split_top_commas(dd.get("background-image", ""))
+                 if x and not x.startswith(("radial-gradient(", "linear-gradient("))]
+        assert not extra, f"طبقةٌ غيرُ تدرّجٍ على القشرة في «{sel[:60]}» (بلاطة؟): {extra}"
         size = dd.get("background-size")
         assert size is None or all(v == "100% 100%" for v in _split_top_commas(size)), (
             f"background-size = {size} — مقاسُ بلاطةٍ على القشرة تقطعه الفجواتُ")
