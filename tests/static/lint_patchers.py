@@ -508,7 +508,7 @@ def _check_files_shape(patcher):
 FLOATING_GAP_DESIGN_PX = 10
 
 
-@check("فجوةُ البطاقات: المُرقِّعُ على اللقطة يكتب الرقمَ المصمَّم في المواضع الثلاثة ولا يمسّ غيرها")
+@check("فجوةُ البطاقات: المُرقِّعُ على اللقطة يكتب التصميمَ في المواضع السبعة ولا يمسّ غيرها، ويرفض الصيغةَ القديمة")
 def _floating_gap_output():
     """يُشغَّل المُرقِّعُ على نسخةٍ من لقطة L1 ويُقرأ **ما كتبه** سطرًا سطرًا.
 
@@ -533,47 +533,141 @@ def _floating_gap_output():
     gap = FLOATING_GAP_DESIGN_PX
     assert mod.GAP_PX == gap, f"GAP_PX = {mod.GAP_PX} والتصميمُ {gap}px"
 
-    size40 = "var(--vscode-spacing-size40)"
+    classes = sorted(_glass_theme_classes().values())
+    up = 4
+    lsvc = "\treturn layoutService.isModernUICompact() ? COMPACT_FLOATING_PANEL_{}MARGIN : {}FLOATING_PANEL_MARGIN;"
+    imp_layout = ("import { Position, Parts, PartOpensMaximizedOptions, IWorkbenchLayoutService, positionFromString, "
+                  "positionToString, partOpensMaximizedFromString, PanelAlignment, ActivityBarPosition, LayoutSettings, "
+                  "MULTI_WINDOW_PARTS, SINGLE_WINDOW_PARTS, ZenModeSettings, EditorTabsMode, EditorActionsLocation, "
+                  "shouldShowCustomTitleBar, isHorizontal, isMultiWindowPart, IPartVisibilityChangeEvent, "
+                  "isFloatingTopEdgeExposed, ModernUIDensity")
+    imp_splash = "import { {}IWorkbenchLayoutService, Parts, Position } from '../../../services/layout/browser/layoutService.js';"
+    mihrab = "isMihrabFloatingGap(layoutService) ? MIHRAB_FLOATING_PANEL_MARGIN : "
+    # لكلّ ملفّ: (السطورُ المحذوفة، سطورُ الشيفرة المضافة — بلا التعليقات). مكتوبةٌ هنا من التصميم لا من المُرقِّع.
     expect = {
-        "layoutService.ts": (["export const FLOATING_PANEL_MARGIN = 4;"],
-                             [f"export const FLOATING_PANEL_MARGIN = {gap};"]),
-        "floatingPanels.css": ([f"\t--modern-ui-floating-card-{k}: {size40};"
-                                for k in ("margin", "outer-margin", "statusbar-margin")],
-                               [f"\t--modern-ui-floating-card-{k}: {gap}px;"
-                                for k in ("margin", "outer-margin", "statusbar-margin")]),
-        "partsSplash.ts": (["\t\tfloatingMargin: compact ? 0 : 4,", "\t\tfloatingOuterMargin: compact ? 0 : 4,"],
-                           [f"\t\tfloatingMargin: compact ? 0 : {gap},",
-                            f"\t\tfloatingOuterMargin: compact ? 0 : {gap},"]),
+        "layoutService.ts": (
+            [lsvc.format("", ""), lsvc.format("OUTER_", "")],
+            [f"export const MIHRAB_FLOATING_PANEL_MARGIN = {gap};",
+             "export const MIHRAB_FLOATING_GAP_THEME_CLASSES: readonly string[] = [<classes>];",
+             "export function isMihrabFloatingGap(layoutService: IWorkbenchLayoutService): boolean {",
+             "\tconst classList = layoutService.mainContainer.classList;",
+             "\treturn MIHRAB_FLOATING_GAP_THEME_CLASSES.some(c => classList.contains(c));",
+             "}", "",
+             lsvc.format("", mihrab),
+             lsvc.format("OUTER_", mihrab)]),
+        "floatingPanels.css": (
+            [],
+            ["",
+             ".monaco-workbench.floating-panels:is(<css-classes>):not(.modern-ui-compact) {",
+             f"\t--modern-ui-floating-card-margin: {gap}px;",
+             f"\t--modern-ui-floating-card-outer-margin: {gap}px;",
+             f"\t--modern-ui-floating-card-statusbar-margin: {gap}px;",
+             "}"]),
+        "layout.ts": (
+            [imp_layout + " } from '../services/layout/browser/layoutService.js';"],
+            [imp_layout + ", getFloatingPanelMargin } from '../services/layout/browser/layoutService.js';",
+             "",
+             "\t\tlet floatingGap = getFloatingPanelMargin(this);",
+             "\t\tthis._register(this.themeService.onDidColorThemeChange(() => {",
+             "\t\t\tconst gap = getFloatingPanelMargin(this);",
+             "\t\t\tif (gap !== floatingGap) {",
+             "\t\t\t\tfloatingGap = gap;",
+             "\t\t\t\tif (this.initialized && this.isFloatingPanelsEnabled()) {",
+             "\t\t\t\t\tthis.layout();",
+             "\t\t\t\t}", "\t\t\t}", "\t\t}));"]),
+        "activitybarPart.ts": (
+            [],
+            ["\tprivate floatingGap = getFloatingPanelMargin(this.layoutService);",
+             "\tprotected override onThemeChange(theme: IColorTheme): void {",
+             "\t\tsuper.onThemeChange(theme);",
+             "\t\tconst gap = getFloatingPanelMargin(this.layoutService);",
+             "\t\tif (gap !== this.floatingGap) {",
+             "\t\t\tthis.floatingGap = gap;",
+             "\t\t\tthis._onDidChange.fire(undefined);",
+             "\t\t}", "\t}", ""]),
+        "themeService.ts": ([], ["\t\tfloatingGap?: number;"]),
+        "contrib/splash/browser/partsSplash.ts": (
+            [imp_splash.replace("{}", "")],
+            [imp_splash.replace("{}", "getFloatingPanelMargin, "),
+             "\t\t\t\tfloatingGap: getFloatingPanelMargin(this._layoutService),"]),
+        "electron-browser/workbench/partsSplash.ts": (
+            [f"\t\tfloatingMargin: compact ? 0 : {up},", f"\t\tfloatingOuterMargin: compact ? 0 : {up},"],
+            [f"\tconst gap = typeof layoutInfo.floatingGap === 'number' ? layoutInfo.floatingGap : {up};",
+             "\t\tfloatingMargin: compact ? 0 : gap,", "\t\tfloatingOuterMargin: compact ? 0 : gap,"]),
     }
+
+    def key(rel):
+        hits = [k for k in expect if rel.endswith("/" + k)]
+        assert len(hits) == 1, f"هدفُ المُرقِّع {rel} لا يقابل موضعًا واحدًا من التصميم ({hits})"
+        return hits[0]
     rels = [rel for rel, _m, _e in mod.FILES]
-    assert sorted(os.path.basename(r) for r in rels) == sorted(expect), (
-        f"أهدافُ المُرقِّع {rels} لا المواضعُ الثلاثة")
+    assert sorted(key(r) for r in rels) == sorted(expect), f"أهدافُ المُرقِّع {rels} لا المواضعُ السبعة"
     snap = os.path.join(ROOT, "tests", "apply", "snapshot")
-    tmp = tempfile.mkdtemp(prefix="mihrab-gap-")
-    try:
-        before = {}
-        for rel in rels:
-            src, dst = os.path.join(snap, *rel.split("/")), os.path.join(tmp, *rel.split("/"))
+
+    def run(tree, rels_):
+        before_ = {}
+        for rel in rels_:
+            src, dst = os.path.join(snap, *rel.split("/")), os.path.join(tree, *rel.split("/"))
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             shutil.copyfile(src, dst)
-            before[rel] = _read(src)
-        r = subprocess.run([sys.executable, "-B", patcher, tmp], capture_output=True,
-                           text=True, encoding="utf-8", errors="replace")
+            before_[rel] = _read(src)
+        return before_, subprocess.run([sys.executable, "-B", patcher, tree], capture_output=True,
+                                       text=True, encoding="utf-8", errors="replace")
+    tmp = tempfile.mkdtemp(prefix="mihrab-gap-")
+    try:
+        before, r = run(tmp, rels)
         assert r.returncode == 0, f"المُرقِّعُ خرج {r.returncode} على اللقطة: {(r.stderr or r.stdout).strip()[:300]}"
         after = {rel: _read(os.path.join(tmp, *rel.split("/"))) for rel in rels}
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
+    # الأصنافُ التي كتبها المُرقِّع = ما تشتقّه الاختباراتُ من package.json (لا قائمتان تتباعدان).
+    m = re.search(r"MIHRAB_FLOATING_GAP_THEME_CLASSES: readonly string\[\] = \[([^\]]*)\];",
+                  after[next(r_ for r_ in rels if r_.endswith("layoutService.ts"))])
+    assert m, "قائمةُ أصناف السمات غائبةٌ من layoutService.ts"
+    written = re.findall(r"'([^']+)'", m.group(1))
+    assert sorted(written) == classes, f"أصنافُ المُرقِّع {written} لا أصنافُ سمتَي الزجاج {classes}"
+    subst = {"<classes>": m.group(1), "<css-classes>": ", ".join("." + c for c in written)}
+
     for rel in rels:
-        want_del, want_add = expect[os.path.basename(rel)]
+        want_del, want_add = expect[key(rel)]
+        want_add = [a.replace("<classes>", subst["<classes>"]).replace("<css-classes>", subst["<css-classes>"])
+                    for a in want_add]
         diff = list(difflib.unified_diff(before[rel].splitlines(), after[rel].splitlines(), n=0, lineterm=""))
         dels = [d[1:] for d in diff if d.startswith("-") and not d.startswith("---")]
         adds = [d[1:] for d in diff if d.startswith("+") and not d.startswith("+++")]
-        code = [a for a in adds if not a.strip().startswith(("//", "/*"))]
-        assert dels == want_del, f"{rel}: حُذف {dels} لا {want_del}"
-        assert code == want_add, f"{rel}: أُضيف {code} لا {want_add}"
+        # التعليقُ: سطرٌ يبدأ به، أو ذيلٌ `// mihrab-theme-gap…` بعد شيفرة (يُقصّ قبل المقارنة).
+        code = [re.sub(r"\s*// " + re.escape(mod.MARK) + r".*$", "", a) for a in adds
+                if not a.strip().startswith(("//", "/*", "*", "isMihrabFloatingGap() in"))]
+        # والسطرُ الفارغُ والقوسُ الوحيدُ لا يُقارَنان: موضعُهما في الفرق يتبع محاذاةَ difflib لا الرقعة.
+        def norm(xs):
+            return [x for x in xs if x.strip() not in ("", "}", "}));")]
+        assert norm(dels) == norm(want_del), f"{rel}: حُذف {dels} لا {want_del}"
+        assert norm(code) == norm(want_add), f"{rel}: أُضيف {code} لا {want_add}"
         bad = [a for a in adds if not a.isascii()]
         assert not bad, f"{rel}: سطرٌ مُضافٌ غيرُ ASCII (يُسقط hygiene المنبع): {bad[0][:80]!r}"
+
+    # شجرةٌ مُرقَّعةٌ بالصيغة القديمة (القسم 2: ثابتٌ ‎10‎ لكلّ السمات) تُرفَض لا تُتخطّى (مراجعةُ أميليا).
+    tmp = tempfile.mkdtemp(prefix="mihrab-gap-old-")
+    try:
+        lsvc_rel = next(r_ for r_ in rels if r_.endswith("layoutService.ts"))
+        _b, _r = run(tmp, rels)
+        path = os.path.join(tmp, *lsvc_rel.split("/"))
+        shutil.copyfile(os.path.join(snap, *lsvc_rel.split("/")), path)
+        with open(path, "a", encoding="utf-8", newline="") as f:
+            f.write("\n// " + mod.OLD_MARK + ": old\n")
+        for rel in rels:  # البقيّةُ نظيفة
+            if rel != lsvc_rel:
+                shutil.copyfile(os.path.join(snap, *rel.split("/")), os.path.join(tmp, *rel.split("/")))
+        r = subprocess.run([sys.executable, "-B", patcher, tmp], capture_output=True,
+                           text=True, encoding="utf-8", errors="replace")
+        assert r.returncode != 0 and "الصيغة القديمة" in (r.stderr + r.stdout), (
+            "شجرةٌ بوسم الرقعة القديمة لم تُرفَض — تبقى الفجوةُ ‎10‎ في كلّ السمات صامتةً")
+        untouched = [rel for rel in rels if rel != lsvc_rel
+                     and mod.MARK in _read(os.path.join(tmp, *rel.split("/")))]
+        assert not untouched, f"رُفضت الشجرةُ بعد أن كُتب في {untouched} — نصفُ رقعة"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 # ───────── L0-2أ: وسم إصدار الرُقَع مضمَّن في كتلة الحقن ─────────
