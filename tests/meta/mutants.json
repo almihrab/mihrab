@@ -4956,6 +4956,16 @@
       "new": "",
       "expect": "patch_activitybar_card.py",
       "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] بلا جدول المتطلَّبات يقيس L1 رقعةَ البطاقة على منبعٍ لا دالّةَ فجوةٍ فيه فترفض — أو يُطمئن زورًا."
+    },
+    {
+      "id": "menu-selection-border-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+      "old": "\"menu.selectionBorder\": \"#F0F0F0\",",
+      "new": "",
+      "expect": "لا menu.selectionBorder",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] بلا حافّةٍ للبند المحدَّد يُعرف بصبغة التحديد وحدها (‎1.6:1‎) — دون مؤشّر الحالة ‎3:1‎ لمن يتنقّل بلوحة المفاتيح (مراجعةُ سالي)."
     }
   ]
 }

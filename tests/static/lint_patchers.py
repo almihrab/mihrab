@@ -2032,7 +2032,7 @@ def _glass_shell_no_tile():
 _MENU_FG_DEFAULT = {"vs-dark": "#F0F0F0"}
 
 
-@check("mihrab-glass.css: نصُّ القوائم الزجاجيّة واختصاراتُها ‎≥4.5:1‎ فوق المحرّر والقشرة والتوهّج، وعلى البند المحدَّد، حتّى أدنى شفافيّة")
+@check("mihrab-glass.css: نصُّ القوائم الزجاجيّة واختصاراتُها ‎≥4.5:1‎، وحافّةُ التحديد ‎≥3:1‎، فوق المحرّر والقشرة والتوهّج حتّى أدنى شفافيّة")
 def _glass_menu_contrast():
     """القائمةُ (القسم ٦) زجاجٌ مصبوغٌ بلون التمييز بكثافة «إعدادِ المستخدم ناقصَ عشر نقاط» — فوق ما يقع خلفها:
     المحرّرُ غالبًا، والقشرةُ وذروةُ توهّجها أحيانًا (قائمةُ شريط القوائم، وقائمةُ السياق قرب الحافّة). والإعدادُ
@@ -2075,6 +2075,13 @@ def _glass_menu_contrast():
                 for state, ground, text in (("القائمة", bg, fg), ("البند المحدَّد", sel, fg), ("الاختصار", bg, _mix_hex(fg, bg, 0.7))):
                     r = _contrast(text, ground)
                     worst.append((r, f"[{td.get('name', fn)}] {state} فوق {where} بشفافيّة {round(opacity * 100)}%: {text} على {ground} = {r:.2f}"))
+                # حافّةُ البند المحدَّد لِتنقُّل لوحة المفاتيح (‏menu.selectionBorder): مؤشّرُ حالةٍ غيرُ نصّيّ ‎≥3:1‎ مع خلفيّة القائمة
+                # ومع صبغة التحديد معًا (مراجعةُ سالي: الصبغةُ وحدها ‎1.6:1‎). تُقاس هنا مضاعَفةً كي تمرّ في حدّ ‎4.5‎ نفسِه.
+                edge = c.get("menu.selectionBorder")
+                assert edge, f"[{fn}] لا menu.selectionBorder — التنقّلُ بلوحة المفاتيح بلا مؤشّرٍ ‎≥3:1‎"
+                for ground in (bg, sel):
+                    r = _contrast(edge, ground)
+                    worst.append((r * 1.5, f"[{td.get('name', fn)}] حافّةُ التحديد فوق {where} بشفافيّة {round(opacity * 100)}%: {edge} على {ground} = {r:.2f} (حدُّها 3)"))
     worst.sort()
     bad = [w for r, w in worst if r < AA_MIN]
     assert not bad, f"{len(bad)} حالة دون ‎4.5:1‎ — أدناها: " + " · ".join(bad[:3])

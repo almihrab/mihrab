@@ -249,11 +249,19 @@ async function checkMenus(cdp, tag, glass, opener = "context") {
       for (const cv of document.querySelectorAll(".context-view.monaco-menu-container, .menubar-menu-items-holder.monaco-menu-container")) { const m = measure(cv); if (m) return m; }
       for (const h of document.querySelectorAll(".shadow-root-host")) { const c = h.shadowRoot?.querySelector(".monaco-menu-container"); const n = c && measure(c); if (n) return n; }
       return null; })()`;
-  let m = null;
+  let m = null, edge = null;
   for (let attempt = 0; attempt < 2 && !m; attempt++) {
     // ‏**محاولةٌ ثانية**: بعد سلسلةٍ طويلةٍ من التبديل قد يلتقط النقرةَ الأولى ما بقي مفتوحًا (قِيس متقطّعًا).
     if (attempt) { await key(cdp, 27, "Escape", 0); await sleep(500); await open(); }
     for (let i = 0; i < 20 && !m; i++) { m = await cdp.evaluate(probe); if (!m) await sleep(250); }
+  }
+  if (m && glass === true) {
+    // تنقُّلُ لوحة المفاتيح (‏↓): البندُ المحدَّد بحافّةٍ بلون نصّ القائمة (‏menu.selectionBorder، ‏:focus-visible) — مؤشّرُ حالةٍ
+    // ‎≥3:1‎ حيث الصبغةُ وحدها ‎1.6:1‎ (مراجعةُ سالي).
+    await key(cdp, 40, "ArrowDown", 0);
+    await sleep(400);
+    edge = await cdp.evaluate(`(() => { const f = document.querySelector(".monaco-menu .action-item.focused > .action-menu-item"); if (!f) return null;
+      const c = getComputedStyle(f); return c.outlineStyle + " " + c.outlineWidth + " " + c.outlineColor; })()`);
   }
   await key(cdp, 27, "Escape", 0);
   await sleep(400);
@@ -265,6 +273,10 @@ async function checkMenus(cdp, tag, glass, opener = "context") {
   if (r !== null) {
     if (Math.abs(m.radius - r) <= 0.5) ok(`${tag}${what}: زوايا ${r}px`, `${m.radius}px`);
     else bad(`${tag}${what}: زوايا ${r}px`, `${m.radius}px`);
+  }
+  if (glass === true) {
+    if (edge && /^solid 1px /.test(edge)) ok(`${tag}${what}: حافّةُ البند المحدَّد بلوحة المفاتيح`, edge);
+    else bad(`${tag}${what}: حافّةُ البند المحدَّد بلوحة المفاتيح`, `${edge} — بلا menu.selectionBorder يُعرف البندُ بصبغةٍ ‎1.6:1‎ وحدها`);
   }
   if (b === null) {
     if (!/blur\(/.test(m.blur)) ok(`${tag}${what}: بلا زجاج (التباينُ العالي)`, m.blur);
