@@ -13,7 +13,10 @@
   FAKE_GH_PUBLISHED=1     الإصدارُ قائمٌ منشورًا قبل النداء الأوّل.
   FAKE_GH_DRAFT=<إيداع>   الإصدارُ قائمٌ مسودّةً على هذا الإيداع (استئناف).
   FAKE_GH_STALE=1         …وفيها أصلٌ من تشغيلٍ سابق.
+  FAKE_GH_DUP_DRAFT=1     مسودّتان بالوسم نفسه على `--target` (‏GitHub يسمح: المسودّةُ لا تُنشئ وسمًا).
   FAKE_GH_TAG=<إيداع>     الوسمُ قائمٌ على هذا الإيداع بلا إصدار.
+  FAKE_GH_TAG_ANNOTATED=1 …وسمًا مشروحًا (‏`object.type == "tag"`، والبصمةُ بصمةُ كائن الوسم).
+  FAKE_GH_SNEAK=1         أصلٌ دخيلٌ يصل إلى الإصدار أثناء الرفع.
   FAKE_GH_EDIT_FAIL=1     النشرُ الأخير يفشل.
 """
 import hashlib
@@ -39,6 +42,9 @@ else:
         st["releases"].append({"id": 7, "tag_name": TAG, "draft": True, "target_commitish": E("FAKE_GH_DRAFT"),
                                "assets": {"Mihrab-old.zip": {"size": 1, "digest": "sha256:" + "0" * 64}}
                                if E("FAKE_GH_STALE") else {}})
+    if E("FAKE_GH_DUP_DRAFT"):
+        st["releases"] += [{"id": i, "tag_name": TAG, "draft": True, "target_commitish": "a" * 40, "assets": {}}
+                           for i in (7, 8)]
 
 
 def save():
@@ -93,6 +99,8 @@ elif args[:2] == ["release", "upload"]:
         h = hashlib.sha256(data + (b"x" if E("FAKE_GH_TAMPER") else b"")).hexdigest()
         rel["assets"][os.path.basename(p)] = {"size": len(data), "digest": "sha256:" + h,
                                               "state": E("FAKE_GH_STATE") or "uploaded"}
+    if E("FAKE_GH_SNEAK"):
+        rel["assets"]["Mihrab-sneak.zip"] = {"size": 1, "digest": "sha256:" + "0" * 64}
     save()
 elif args[:2] == ["release", "edit"]:
     rel = by_tag(_pos[0])
@@ -116,7 +124,8 @@ elif args[0] == "api":
             print(json.dumps({"message": "Not Found", "status": "404"}))
             sys.stderr.write("gh: Not Found (HTTP 404)\n")
             sys.exit(1)
-        print(json.dumps({"ref": "refs/tags/" + path.rsplit("/", 1)[1], "object": {"type": "commit", "sha": st["tag"]}}))
+        obj = ({"type": "tag", "sha": "d" * 40} if E("FAKE_GH_TAG_ANNOTATED") else {"type": "commit", "sha": st["tag"]})
+        print(json.dumps({"ref": "refs/tags/" + path.rsplit("/", 1)[1], "object": obj}))
     elif path.endswith("/assets"):
         rid = int(path.split("/")[-2])
         rel = next(r for r in st["releases"] if r["id"] == rid)

@@ -4668,8 +4668,8 @@
     {
       "id": "rel-draft-resume-exits",
       "file": "build/publish_release.sh",
-      "old": "  draft) echo \"▶ مسودّةُ $TAG قائمة — استئناف\";;",
-      "new": "  draft) echo \"▶ مسودّةُ $TAG قائمة — استئناف\"; exit 0;;",
+      "old": "  draft) echo \"▶ مسودّةُ $TAG قائمة — استئناف\"\n",
+      "new": "  draft) echo \"▶ مسودّةُ $TAG قائمة — استئناف\"; exit 0\n",
       "expect": "تُستأنف",
       "why": "[REL-01] إعادةُ التشغيل بعد انقطاعٍ تخرج بصفرٍ بلا رفعٍ ولا مانيفستٍ ولا نشر.",
       "guardFile": "tests/static/test_urls.py",
@@ -4772,6 +4772,56 @@
       "new": "  true ||",
       "expect": "قبل أيّ شبكة",
       "why": "[REL-01] اسمُ ملفٍّ لمعرّفين: يكتب ثانيهما فوق أوّلهما في الإصدار، ولا يُكتشف إلّا بعد الشبكة.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "rel-force-marks-latest",
+      "file": "build/publish_release.sh",
+      "old": "LATEST=(); [[ -z \"$FORCE\" ]] || LATEST=(--latest=false)",
+      "new": "LATEST=()",
+      "expect": "--force",
+      "why": "[REL-01] التراجعُ المقصود يصير «Latest» في GitHub: ‏…/releases/latest يقود إلى بناءٍ أقدم.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "rel-dup-tag-unchecked",
+      "file": "build/publish_release.sh",
+      "old": "if len(m) > 1:\n    sys.exit(",
+      "new": "if False:\n    sys.exit(",
+      "expect": "ولا وسمٌ على غير",
+      "why": "[REL-01] مسودّتان بالوسم نفسه: يُرفع إلى إحداهما وتُقرأ الأخرى.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "rel-comment-dropped",
+      "file": "build/publish_release.sh",
+      "old": "doc = {\"_comment\": comment} if comment else {}",
+      "new": "doc = {}",
+      "expect": "والتعليقُ كما هو",
+      "why": "[REL-01] تعليقُ المانيفست يسقط في كلّ إصدار.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "rel-stale-after-upload",
+      "file": "build/publish_release.sh",
+      "old": "           [[ \"$SEENF\" == *\" $n \"* ]] \\",
+      "new": "           true \\",
+      "expect": "ولا وسمٌ على غير",
+      "why": "[REL-01] الأصلُ القديم في المسودّة يُكتشف بعد رفع مئات الميغابايتات لا قبله.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "rel-annotated-tag-misreported",
+      "file": "build/publish_release.sh",
+      "old": "    [[ \"$TREF\" != tag\\ * ]] \\",
+      "new": "    true \\",
+      "expect": "ولا وسمٌ على غير",
+      "why": "[REL-01] الوسمُ المشروح يُرفض بسببٍ مضلِّل («على غير») وهو قد يكون على الإيداع نفسه.",
       "guardFile": "tests/static/test_urls.py",
       "guard": "python tests/static/test_urls.py"
     }

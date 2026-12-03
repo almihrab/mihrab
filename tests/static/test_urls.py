@@ -424,7 +424,9 @@ if BASH:
                repr((r.returncode, man and {k: man.get(k) for k in ("origin", "base", "version", "notes_url")},
                      r.stderr[-300:])))
         # أصلان لا واحد: حلقةُ الأصول تُقاس، فما في المانيفست = ما رُفع، بلا زيادةٍ ولا نقص.
-        report(_got(man) == _want, "[REL-01] المانيفست: البصمةُ والحجمُ ممّا وصل", repr((_got(man), _want)))
+        report(_got(man) == _want and (man or {}).get("_comment") == json.load(open(_TRACKED, encoding="utf-8"))["_comment"],
+               "[REL-01] المانيفست: البصمةُ والحجمُ ممّا وصل، والتعليقُ كما هو", repr((_got(man), _want)))
+        _latest = [c for c in calls if c[:2] == ["release", "edit"]]
         _c, _u, _g, _p = _order(calls)
         report(-1 < _c < _u < _g < _p, "[REL-01] الترتيب: مسودّةٌ على --target ثمّ رفعٌ ثمّ قراءةُ ما وصل ثمّ نشر",
                repr((_c, _u, _g, _p, calls)))
@@ -438,21 +440,26 @@ if BASH:
         _stop = []
         for name, env, said in (("رفعٌ فاسد", {"FAKE_GH_TAMPER": "1"}, "وصل غيرُ ما غادر"),
                                 ("وصولٌ لم يكتمل", {"FAKE_GH_STATE": "starter"}, "لم يكتمل وصولُه"),
-                                ("أصلٌ من تشغيلٍ سابق", {"FAKE_GH_DRAFT": _SHA, "FAKE_GH_STALE": "1"}, "Mihrab-old.zip")):
+                                ("أصلٌ دخيلٌ أثناء الرفع", {"FAKE_GH_SNEAK": "1"}, "Mihrab-sneak.zip")):
             r, calls, man = _rel(_rt, _ok, **env)
             if r.returncode == 0 or man is not None or _did(calls, "edit") or said not in r.stderr:
                 _stop.append("%s: خروج %s، مانيفست %s، نشر %s — %s" % (name, r.returncode, man is not None,
                                                                     _did(calls, "edit"), r.stderr[-200:]))
         report(not _stop, "[REL-01] رفعٌ فاسد: لا مانيفستَ ولا نشر", " ؛ ".join(_stop))
 
-        # ما يوقف كلَّ شيءٍ قبل الرفع: الوسمُ لا يُنشأ إلّا على `--target`.
+        # ما يوقف كلَّ شيءٍ قبل الرفع (أو قبل الإنشاء): الوسمُ لا يُنشأ إلّا على `--target`، ولا يُرفع
+        # إلى إصدارٍ ملتبس، ولا تُرفع مئاتُ الميغابايتات إلى مسودّةٍ سترفضها.
         _pre = []
-        for name, env, verb in (("إصدارٌ منشور", {"FAKE_GH_PUBLISHED": "1"}, "upload"),
-                                ("مسودّةٌ على إيداعٍ آخر", {"FAKE_GH_DRAFT": "b" * 40}, "upload"),
-                                ("وسمٌ على إيداعٍ آخر", {"FAKE_GH_TAG": "b" * 40}, "create")):
+        for name, env, verb, said in (
+                ("إصدارٌ منشور", {"FAKE_GH_PUBLISHED": "1"}, "upload", "منشورٌ"),
+                ("مسودّةٌ على إيداعٍ آخر", {"FAKE_GH_DRAFT": "b" * 40}, "upload", "لا على"),
+                ("أصلٌ من تشغيلٍ سابق", {"FAKE_GH_DRAFT": _SHA, "FAKE_GH_STALE": "1"}, "upload", "Mihrab-old.zip"),
+                ("مسودّتان بالوسم نفسه", {"FAKE_GH_DUP_DRAFT": "1"}, "upload", "إصداراتٍ بالوسم"),
+                ("وسمٌ على إيداعٍ آخر", {"FAKE_GH_TAG": "b" * 40}, "create", "على غير"),
+                ("وسمٌ مشروح", {"FAKE_GH_TAG": _SHA, "FAKE_GH_TAG_ANNOTATED": "1"}, "create", "مشروح")):
             r, calls, man = _rel(_rt, _ok, **env)
-            if r.returncode == 0 or _did(calls, verb) or man is not None:
-                _pre.append("%s: خروج %s، %s %s" % (name, r.returncode, verb, _did(calls, verb)))
+            if r.returncode == 0 or _did(calls, verb) or man is not None or said not in r.stderr:
+                _pre.append("%s: خروج %s، %s %s — %s" % (name, r.returncode, verb, _did(calls, verb), r.stderr[-200:]))
         report(not _pre, "[REL-01] إصدارٌ منشورٌ لا يُرفع فوقه، ولا وسمٌ على غير --target", " ؛ ".join(_pre))
 
         r, calls, man = _rel(_rt, _ok, FAKE_GH_EDIT_FAIL="1")
@@ -465,6 +472,15 @@ if BASH:
         r, calls, man = _rel(_rt, _ok, keep=True)
         report(r.returncode == 0 and (man or {}).get("version") == "9.9.9",
                "[REL-01] مانيفستٌ فارغ (‏version: null) يُنشر بعده", repr((r.returncode, r.stderr[-300:])))
+
+        _tr = open(_TRACKED, encoding="utf-8").read()
+        with open(os.path.join(_rt, "r.json"), "w", encoding="utf-8") as f:
+            f.write(_tr)
+        r, calls, man = _rel(_rt, ["--force"] + [x.replace("9.9.9", "0.1") if x == "9.9.9" else x for x in _ok], keep=True)
+        _ed = [c for c in calls if c[:2] == ["release", "edit"]]
+        report(r.returncode == 0 and (man or {}).get("version") == "0.1" and _ed and "--latest=false" in _ed[-1]
+               and _latest and "--latest=false" not in _latest[-1],
+               "[REL-01] ‏--force: التراجعُ لا يصير الأحدث", repr((r.returncode, _ed, _latest, r.stderr[-200:])))
 
         # مرفوضٌ قبل أيّ شبكة: معرّفٌ مجهول، وبلا --target، وإصدارٌ أقدمُ من المانيفست بلا --force،
         # واسمُ ملفٍّ واحدٌ لمعرّفين (يكتب ثانيهما فوق أوّلهما في الإصدار).
@@ -483,7 +499,7 @@ if BASH:
         report(open(_TRACKED, "rb").read() == _before, "[REL-01] ‏--out لا يمسّ المانيفستَ المتعقَّب",
                "site/data/releases.json تغيّر")
 else:
-    for _l in ("أصلُه downloads", "ممّا وصل", "الترتيب", "تُستأنف", "رفعٌ فاسد", "منشورٌ", "لا تودعه", "فارغ",
+    for _l in ("أصلُه downloads", "ممّا وصل", "الترتيب", "تُستأنف", "رفعٌ فاسد", "منشورٌ", "لا تودعه", "فارغ", "--force",
                "قبل أيّ شبكة", "المتعقَّب"):
         report(False, "[REL-01] " + _l, "لا bash في PATH")
 
@@ -494,7 +510,7 @@ _rel_bad = sorted(set(re.findall(r"\b(?:scp|ssh|rsync|MIHRAB_SITE_HOST|git\s+(?:
                                  _rel_code)))
 report(not _rel_bad, "[REL-01] لا خادمَ ولا git في السكربت", ", ".join(_rel_bad))
 
-TOTAL = 45
+TOTAL = 46
 if ran != TOTAL:
     print(f"  ❌ شُغِّلت {ran} حالةً لا {TOTAL} — حالةٌ سقطت من الجدول")
     bad += 1

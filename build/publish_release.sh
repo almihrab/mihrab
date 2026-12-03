@@ -115,11 +115,16 @@ while raw[pos:].strip():   # ‏--paginate يطبع مصفوفةً لكلّ صف
 m = [r for r in rels if r["tag_name"] == os.environ["MIHRAB_TAG"]]
 if len(m) > 1:
     sys.exit("❌ %d إصداراتٍ بالوسم %s" % (len(m), os.environ["MIHRAB_TAG"]))
-print("none" if not m else "%s %d %s" % ("draft" if m[0]["draft"] else "published", m[0]["id"], m[0]["target_commitish"]))
+if not m:
+    print("none")
+else:   # ‏⇒ الحالة، المعرّف، الإيداع، ثمّ أسماءُ أصوله
+    r = m[0]
+    print(" ".join(["draft" if r["draft"] else "published", str(r["id"]), r["target_commitish"]]
+                   + [a["name"] for a in r.get("assets") or []]))
 PY
 }
 FOUND=$(rel_find) || exit 1
-read -r STATE RID RTARGET <<<"$FOUND"
+read -r STATE RID RTARGET RASSETS <<<"$FOUND"
 case "$STATE" in
   # إصدارٌ منشورٌ لا يُرفع فوقه: بصماتُه أُعلنت، ومن نزّل قبل الرفع الثاني يحمل غيرَ ما يصفه المانيفست.
   published) echo "❌ $TAG منشورٌ — لا يُرفع فوق بصماتٍ أُعلنت" >&2; exit 1;;
@@ -128,15 +133,23 @@ case "$STATE" in
     # (‏404 = لا وسم. وانقطاعُ الشبكة يُقرأ كذلك، لكنّ `release create` بعده يفشل بالانقطاع نفسه.)
     TREF=$(gh api "repos/$GH_R/git/ref/tags/$TAG" 2>/dev/null) || TREF=""
     TREF=$(MIHRAB_REF="$TREF" "$PY_BIN" -c 'import json, os; r = os.environ["MIHRAB_REF"]; o = json.loads(r)["object"] if r.strip() else None; print("%s %s" % (o["type"], o["sha"]) if o else "")')
+    # الوسمُ المشروح يشير إلى كائن وسمٍ لا إلى إيداع: لا يُقارَن، ويُرفض باسمه.
+    [[ "$TREF" != tag\ * ]] \
+      || { echo "❌ الوسمُ $TAG قائمٌ وسمًا مشروحًا — احذفه، فيُنشئه النشرُ خفيفًا على ${TARGET:0:12}" >&2; exit 1; }
     [[ -z "$TREF" || "$TREF" == "commit $TARGET" ]] \
       || { echo "❌ الوسمُ $TAG قائمٌ على غير ${TARGET:0:12} ($TREF) — احذفه أو مرّر إيداعَه" >&2; exit 1; }
     echo "▶ مسودّةُ $TAG على ${TARGET:0:12} …"
     gh release create "$TAG" -R "$GH_R" --draft --target "$TARGET" --title "محراب $VERSION" \
       --notes "صفحةُ التنزيل: $_DLPAGE"
     FOUND=$(rel_find) || exit 1
-    read -r STATE RID RTARGET <<<"$FOUND"
+    read -r STATE RID RTARGET RASSETS <<<"$FOUND"
     [[ "$STATE" == draft ]] || { echo "❌ لم يُعثر على مسودّة $TAG بعد إنشائها: «$FOUND»" >&2; exit 1; };;
-  draft) echo "▶ مسودّةُ $TAG قائمة — استئناف";;
+  draft) echo "▶ مسودّةُ $TAG قائمة — استئناف"
+         # أصلٌ فيها ليس من هذا التشغيل يُرفض قبل رفع مئات الميغابايتات (وما بعد الرفع شبكةُ أمان).
+         for n in $RASSETS; do
+           [[ "$SEENF" == *" $n "* ]] \
+             || { echo "❌ $n في مسودّة $TAG وليس من هذا التشغيل — gh release delete-asset $TAG $n" >&2; exit 1; }
+         done;;
   *)     echo "❌ حالةُ $TAG غيرُ مفهومة: «$FOUND»" >&2; exit 1;;
 esac
 # الوسمُ لا يُنشأ إلّا عند النشر، على إيداع المسودّة لا على `--target` هذا التشغيل: مسودّةٌ
