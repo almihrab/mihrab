@@ -49,7 +49,9 @@ const ROOT = resolve(HERE, "..", "..");
 const argv = process.argv.slice(2);
 const argVal = (f) => { const i = argv.indexOf(f); return i >= 0 ? argv[i + 1] : undefined; };
 const EXE = argVal("--exe") || process.env.MIHRAB_EXE || join(ROOT, ".upstream", "VSCode-win32-x64", "Mihrab.exe");
-const PORT = 9336;
+// المنفذُ قابلٌ للتجاوز (‏MIHRAB_L3_PORT)، ويُرفَض إن كان مشغولًا: نافذةٌ أخرى عليه تجعل الفحصَ يقيسها ويرسل إليها
+// مفاتيح، والنافذةُ الجديدةُ تفشل في حجزه صامتةً (مراجعةُ مراد: قِيس — تشغيلٌ متزامنٌ أفسد آخرَ بـ21 إخفاقًا زائفًا).
+const PORT = Number(process.env.MIHRAB_L3_PORT) || 9336;
 const KEEP = argv.includes("--keep");
 const THEMES = ["محراب الداكنة", "محراب الفاتحة"];
 // متوسّطُ الفرق المطلق في الإضاءة (‎0–255‎) بين البكسلات المتجاورة في منطقةٍ فارغة. قِيس على تطبيق المراجعة فوق
@@ -592,6 +594,10 @@ async function measureFirstRun() {
 
 try {
   console.log("═══ L3: الزجاجُ يُرسَم ويموِّه ولا يحبس ما يطفو ═══");
+  try {
+    const r = await fetch(`http://127.0.0.1:${PORT}/json/version`, { signal: AbortSignal.timeout(1500) });
+    if (r.ok) { console.error(`❌ المنفذ ${PORT} مشغولٌ بنافذةٍ أخرى — أغلقها أو اضبط MIHRAB_L3_PORT`); process.exit(2); }
+  } catch { /* فارغ: هذا المطلوب */ }
   console.log(`  الحزمة: ${EXE}`);
   for (const t of THEMES) await measureTheme(t);
   await measureBootOther();
