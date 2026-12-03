@@ -256,6 +256,12 @@ UPSTREAM_CONTRACTS = [
     ("src/vs/workbench/common/theme.ts", "registerColor('modernActivityBar.background'", "زجاجُ شريط الأنشطة"),
     ("src/vs/workbench/services/themes/common/colorThemeData.ts", "str = str.replace(/[^_a-zA-Z0-9-]/g, '-');",
      "اشتقاقُ صنف السمة (_glass_theme_classes)"),
+    ("src/vs/workbench/services/themes/common/colorThemeData.ts", "let str = `${extensionId}-${path}`;",
+     "صيغةُ صنف السمة: المعرِّفُ ثمّ المسار"),
+    ("src/vs/workbench/services/themes/common/colorThemeData.ts", "path = path.substr(2);",
+     "حذفُ ‎./‎ من مسار السمة"),
+    ("src/vs/workbench/contrib/modernUI/electron-browser/frostedGlass.contribution.ts",
+     "!this.accessibilityService.isTransparencyReduced()", "البوّابةُ تنطفئ مع workbench.reduceTransparency"),
     ("src/vs/workbench/browser/parts/editor/multiEditorTabsControl.ts", "$('.tab-fill'", "حبّاتُ التبويبات"),
     ("src/vs/base/browser/ui/list/listWidget.ts", "classList.contains('monaco-tree-sticky-container')", "الرأسُ اللاصق"),
 ]
