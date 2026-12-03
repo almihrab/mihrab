@@ -175,8 +175,12 @@ async function checkGaps(cdp, want, tag) {
   const cards = await measureCards(cdp);
   if (!cards.gaps.length) bad(`${tag}فجوةُ البطاقات`, "لا بطاقتين متجاورتين تُقاس بينهما الفجوة");
   for (const g of cards.gaps) {
-    if (Math.abs(g.gap - want) <= GAP_TOL) ok(`${tag}فجوةُ ${g.pair} = ${want}px`, g.gap.toFixed(2));
-    else bad(`${tag}فجوةُ ${g.pair} = ${want}px`, `${g.gap.toFixed(2)}px — الشيفرةُ والورقةُ مختلفتان على الهامش، أو لم تتبع السمة؟`);
+    // الشريطُ الجانبيّ وشريطُ الأنشطة سكّةٌ واحدةٌ في المنبع بلا فجوة (‏FLOATING_PANEL_INNER_MARGIN، ‏meetsActivityBarRail)
+    // — قِيس على بناءٍ حقيقيٍّ من main: ‎0‎ في كلّ سمة. وبناءُ المراجعة السابق أظهرها ‎10‎ لأنّه حمل رقعةَ بطاقة شريط
+    // الأنشطة من القسم 3؛ فهذا الزوجُ يُراجَع هناك.
+    const w = /^(sidebar\|activitybar|activitybar\|sidebar)$/.test(g.pair) ? 0 : want;
+    if (Math.abs(g.gap - w) <= GAP_TOL) ok(`${tag}فجوةُ ${g.pair} = ${w}px`, g.gap.toFixed(2));
+    else bad(`${tag}فجوةُ ${g.pair} = ${w}px`, `${g.gap.toFixed(2)}px — الشيفرةُ والورقةُ مختلفتان على الهامش، أو لم تتبع السمة؟`);
   }
   for (const p of cards.parts) {
     if (!p.c) continue;

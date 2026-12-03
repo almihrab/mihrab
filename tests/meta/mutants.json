@@ -4832,10 +4832,10 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "build/patch_floating_gap.py",
-      "old": "\"\\t\\t\\t\\t\\tthis.layout();\\n\"",
+      "old": "\"\\t\\t\\t\\t\\t\\t\\tthis.workbenchGrid.layout(this._mainContainerDimension.width - 1, this._mainContainerDimension.height - 1);\\n\"",
       "new": "\"\"",
       "expect": "layout.ts: أُضيف",
-      "why": "[القسم 2ب — الفجوةُ تتبع السمة] المنضدةُ لا يُعاد رسمُها حين تتبدّل الفجوةُ مع السمة: البطاقاتُ بهوامش السمة السابقة حتّى أوّل تغيير حجم."
+      "why": "[القسم 2ب — الفجوةُ تتبع السمة] بلا التخطيط الأصغر ببكسل: الشبكةُ تتخطّى البطاقاتِ التي لم تتغيّر خليّتُها فتبقى بهوامش السمة السابقة (قِيس على بناءٍ حقيقيّ: الشريطُ الجانبيّ الثانويّ أضيقُ من بطاقته ‎6px‎)."
     },
     {
       "id": "gap-hc-themes-included",

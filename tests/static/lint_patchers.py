@@ -573,7 +573,11 @@ def _floating_gap_output():
              "\t\t\tif (gap !== floatingGap) {",
              "\t\t\t\tfloatingGap = gap;",
              "\t\t\t\tif (this.initialized && this.isFloatingPanelsEnabled()) {",
-             "\t\t\t\t\tthis.layout();",
+             "\t\t\t\t\tqueueMicrotask(() => {",
+             "\t\t\t\t\t\tif (!this.disposed) {",
+             "\t\t\t\t\t\t\tthis.workbenchGrid.layout(this._mainContainerDimension.width - 1, this._mainContainerDimension.height - 1);",
+             "\t\t\t\t\t\t\tthis.layout();",
+             "\t\t\t\t\t\t}", "\t\t\t\t\t});",
              "\t\t\t\t}", "\t\t\t}", "\t\t}));"]),
         "activitybarPart.ts": (
             [],
@@ -641,7 +645,7 @@ def _floating_gap_output():
                 if not a.strip().startswith(("//", "/*", "*", "isMihrabFloatingGap() in"))]
         # والسطرُ الفارغُ والقوسُ الوحيدُ لا يُقارَنان: موضعُهما في الفرق يتبع محاذاةَ difflib لا الرقعة.
         def norm(xs):
-            return [x for x in xs if x.strip() not in ("", "}", "}));")]
+            return [x for x in xs if x.strip() not in ("", "}", "}));", "});")]
         assert norm(dels) == norm(want_del), f"{rel}: حُذف {dels} لا {want_del}"
         assert norm(code) == norm(want_add), f"{rel}: أُضيف {code} لا {want_add}"
         bad = [a for a in adds if not a.isascii()]
