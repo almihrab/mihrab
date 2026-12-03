@@ -4665,54 +4665,14 @@
       "why": "[القسم 2 — فجوةُ البطاقات] رقمٌ خاطئٌ في المواضع الثلاثة معًا يبقيها متزامنةً فلا يراه حارسُ تزامن: مرّ أخضرَ في L0 وL1 (مراجعةُ مراد M03). فالحارسُ يقابل التصميمَ المكتوبَ عنده لا ما يقرؤه من المُرقِّع."
     },
     {
-      "id": "gap-css-stays-4",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py",
-      "file": "build/patch_floating_gap.py",
-      "old": "\"\\t--modern-ui-floating-card-margin: \" + str(GAP_PX) + \"px;\\n\"",
-      "new": "\"\\t--modern-ui-floating-card-margin: 4px;\\n\"",
-      "expect": "floatingPanels.css: أُضيف",
-      "why": "[القسم 2 — فجوةُ البطاقات] الورقةُ ترسم ‎4px‎ والشيفرةُ تُنقص ‎10px‎: فجوةٌ خاطئةٌ ومحتوًى أضيقُ من بطاقته. كان L1 يرى «طبَّق 2 ملفّ» فيخضرّ (M01)."
-    },
-    {
-      "id": "gap-ts-wrong-line",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py",
-      "file": "build/patch_floating_gap.py",
-      "old": "TS_ANCHOR = \"export const FLOATING_PANEL_MARGIN = 4;\"",
-      "new": "TS_ANCHOR = \"export const COMPACT_FLOATING_PANEL_MARGIN = 0;\"",
-      "expect": "layoutService.ts: حُذف",
-      "why": "[القسم 2 — فجوةُ البطاقات] مرساةٌ على سطر الكثافة المضغوطة: تقع مرّةً واحدةً فيمرّ L1، والرقعةُ تُكسب المضغوطةَ فجوةً وتُبقي العاديّةَ ‎4px‎ (M06)."
-    },
-    {
-      "id": "gap-inner-doubled",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py",
-      "file": "build/patch_floating_gap.py",
-      "old": "\"\\t--modern-ui-floating-card-inner-margin: var(--vscode-spacing-sizeNone);\\n\"\n    \"\\t--modern-ui-floating-card-outer-margin: \"",
-      "new": "\"\\t--modern-ui-floating-card-inner-margin: 10px;\\n\"\n    \"\\t--modern-ui-floating-card-outer-margin: \"",
-      "expect": "floatingPanels.css: حُذف",
-      "why": "[القسم 2 — فجوةُ البطاقات] الهامشُ الداخليُّ يُضاف إلى الأماميّ فتتضاعف الفجوة (M07)."
-    },
-    {
-      "id": "gap-splash-dropped",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py",
-      "file": "build/patch_floating_gap.py",
-      "old": "    (SPLASH_REL.replace(os.sep, \"/\"), MARK, [(SPLASH_ANCHOR, SPLASH_REPLACEMENT, 1)]),\n",
-      "new": "",
-      "expect": "لا المواضعُ الثلاثة",
-      "why": "[القسم 2 — فجوةُ البطاقات] شاشةُ البدء ترسم ‎4px‎ ثمّ تقفز إلى ‎10px‎ عند أوّل رسم — الموضعُ الثالثُ الذي فات الصياغةَ الأولى (مراجعةُ أميليا)."
-    },
-    {
       "id": "gap-non-ascii-comment",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "build/patch_floating_gap.py",
-      "old": "\": same \" + str(GAP_PX) + \"px gap",
-      "new": "\": نفسُ \" + str(GAP_PX) + \"px gap",
+      "old": "\": the saved card gap",
+      "new": "\": الفجوةُ المحفوظة",
       "expect": "غيرُ ASCII",
-      "why": "[القسم 2 — فجوةُ البطاقات] تعليقٌ عربيٌّ في ملفّ منبعٍ يُسقط فحصَ hygiene فيه (علامةُ اتّجاهٍ خفيّة تكفي — مراجعةُ أميليا)."
+      "why": "[القسم 2ب — الفجوةُ تتبع السمة] تعليقٌ عربيٌّ في ملفّ منبعٍ يُسقط فحصَ hygiene فيه."
     },
     {
       "id": "gap-inject-swallowed",
@@ -4836,6 +4796,76 @@
       "why": "[RN-01] 29 فبراير في سنةٍ كبيسة «لا وجودَ له»: يسقط بناءُ الموقع يومَ إصدارٍ حقيقيّ.",
       "guardFile": "tests/static/test_urls.py",
       "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "gap-css-mihrab-block-4",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_floating_gap.py",
+      "old": "\"\\t--modern-ui-floating-card-margin: \" + G + \"px;\\n\"",
+      "new": "\"\\t--modern-ui-floating-card-margin: 4px;\\n\"",
+      "expect": "floatingPanels.css: أُضيف",
+      "why": "[القسم 2ب — الفجوةُ تتبع السمة] كتلةُ سمتَي محراب ترسم ‎4px‎ والشيفرةُ تُنقص ‎10‎: محتوًى أضيقُ من بطاقته بستّة بكسلات."
+    },
+    {
+      "id": "gap-upstream-fallback-10",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_floating_gap.py",
+      "old": "UPSTREAM_GAP_PX = 4\n",
+      "new": "UPSTREAM_GAP_PX = 10\n",
+      "expect": "partsSplash.ts: أُضيف",
+      "why": "[القسم 2ب — الفجوةُ تتبع السمة] فجوةُ السمات الأخرى ‎10‎: يعود ما أصلحه القسم 2ب — عرضٌ ضائعٌ في كلّ سمة."
+    },
+    {
+      "id": "gap-activitybar-no-fire",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_floating_gap.py",
+      "old": "\"\\t\\t\\tthis._onDidChange.fire(undefined);\\n\"",
+      "new": "\"\"",
+      "expect": "activitybarPart.ts: أُضيف",
+      "why": "[القسم 2ب — الفجوةُ تتبع السمة] شريطُ الأنشطة لا يُبلغ الشبكةَ حين تتبدّل الفجوة: عرضُه الثابت يبقى بالقيمة القديمة بعد تبديل السمة."
+    },
+    {
+      "id": "gap-layout-no-relayout",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_floating_gap.py",
+      "old": "\"\\t\\t\\t\\t\\tthis.layout();\\n\"",
+      "new": "\"\"",
+      "expect": "layout.ts: أُضيف",
+      "why": "[القسم 2ب — الفجوةُ تتبع السمة] المنضدةُ لا يُعاد رسمُها حين تتبدّل الفجوةُ مع السمة: البطاقاتُ بهوامش السمة السابقة حتّى أوّل تغيير حجم."
+    },
+    {
+      "id": "gap-hc-themes-included",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_floating_gap.py",
+      "old": "GLASS_THEME_FILES = (\"mihrab-dark-color-theme.json\", \"mihrab-light-color-theme.json\")",
+      "new": "GLASS_THEME_FILES = (\"mihrab-dark-color-theme.json\", \"mihrab-light-color-theme.json\", \"mihrab-hc-dark-color-theme.json\")",
+      "expect": "لا أصنافُ سمتَي الزجاج",
+      "why": "[القسم 2ب — الفجوةُ تتبع السمة] سمةُ التباين العالي تأخذ فجوةَ الزجاج — الزجاجُ مطفأٌ فيها والحدودُ الواضحةُ أنسبُ لها (أمسكه L0 في أوّل تشغيل)."
+    },
+    {
+      "id": "gap-old-mark-not-refused",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_floating_gap.py",
+      "old": "        if OLD_MARK in text:\n",
+      "new": "        if False:\n",
+      "expect": "لم تُرفَض",
+      "why": "[القسم 2ب — الفجوةُ تتبع السمة] شجرةٌ مُرقَّعةٌ بالصيغة القديمة (‏10 لكلّ السمات) تُتخطّى صامتةً فتبقى الفجوةُ ‎10‎ في كلّ السمات (مراجعةُ أميليا)."
+    },
+    {
+      "id": "gap-splash-not-saved",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_floating_gap.py",
+      "old": "\"\\t\\t\\t\\tfloatingGap: getFloatingPanelMargin(this._layoutService), // \" + MARK + \"\\n\", 1), (",
+      "new": "\"\", 1), (",
+      "expect": "partsSplash.ts: أُضيف",
+      "why": "[القسم 2ب — الفجوةُ تتبع السمة] شاشةُ البدء لا تحفظ الفجوة فترسم ‎4‎ ثمّ تقفز إلى ‎10‎ في كلّ تشغيلٍ بسمة محراب."
     }
   ]
 }

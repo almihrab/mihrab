@@ -23,10 +23,12 @@
 //   ‏٥. شريطُ التقدّم في البطاقة كتلةُ احتوائه البطاقةُ (يبقى عند حدّ العنوان — مراجعةُ أميليا).
 //   ‏٦. شريطُ التبويبات بلون المحرّر (افتراضُ حارس الحبّات في L0 — مراجعةُ مراد).
 //   ‏٧. **فجوةُ البطاقات** (‏build/patch_floating_gap.py): المسافةُ بين كلّ بطاقةٍ وجارتها الأقرب (أفقيًّا ورأسيًّا،
-//      وشريطُ الأنشطة وشريطُ الحالة منها) والهامشان الخارجيّان = ‏GAP_PX، ومحتوى كلّ بطاقةٍ داخلَ حدودها. الرقعةُ
-//      تغيّر ثلاثةَ مواضع: الثابتَ في الشيفرة والمتغيّرَ في الورقة — ولو وصل أحدُهما وحده لاختلفت الفجوةُ أو فاض
-//      المحتوى ‎6px‎، فيُقاس هنا (مراجعةُ أميليا) — وشاشةَ البدء، وهي تختفي قبل أن يقيس هذا الملفّ، فشاهدُها L2
-//      (‏check_injected.py). والهامشُ العلويّ تحت شريط العنوان لا يُقاس: ‎7px‎ اليومَ، ويُعالَج مع بطاقة العنوان.
+//      وشريطُ الأنشطة وشريطُ الحالة منها) والهامشان الخارجيّان = ‏GAP_PX، ومحتوى كلّ بطاقةٍ داخلَ حدودها. الشيفرةُ
+//      تُنقص المحتوى بالهامش والورقةُ ترسمه — ولو اختلفتا لاختلفت الفجوةُ أو فاض المحتوى، فيُقاس هنا (مراجعةُ
+//      أميليا). **والفجوةُ تتبع السمة** (القسم 2ب): بسمة محراب ‎GAP_PX‎، ثمّ «Default Dark Modern» بلا إعادة
+//      تشغيل ‎UPSTREAM_GAP_PX‎ (‏4، المنبع)، ثمّ بالعودة ‎GAP_PX‎. وشاشةُ البدء تختفي قبل أن يقيس هذا الملفّ،
+//      فشاهدُها L2 (‏check_injected.py). والهامشُ العلويّ تحت شريط العنوان لا يُقاس: ‎7px‎ اليومَ، ويُعالَج مع
+//      بطاقة العنوان.
 //
 // ## العزل
 // ملفُّ تعريفٍ مؤقّت ومجلّدُ عملٍ مؤقّت لكلّ سمة؛ لا يُكتَب شيءٌ في محرّر.
@@ -60,6 +62,9 @@ const SMOOTH_MAX = Number(process.env.MIHRAB_GLASS_SMOOTH_MAX) || 0.45;
 const GAP_PX = Number(/^GAP_PX\s*=\s*(\d+)\s*$/m.exec(readFileSync(join(ROOT, "build", "patch_floating_gap.py"), "utf8"))?.[1]);
 // تقريبُ المواضع إلى بكسل الجهاز (‏DPR كسريّ) يحرّك الحافّةَ نصفَ بكسل.
 const GAP_TOL = 0.75;
+// فجوةُ المنبع في السمات الأخرى، وسمةٌ مضمَّنةٌ غيرُ محراب يُبدَّل إليها (القسم 2ب).
+const UPSTREAM_GAP_PX = Number(/^UPSTREAM_GAP_PX\s*=\s*(\d+)\s*$/m.exec(readFileSync(join(ROOT, "build", "patch_floating_gap.py"), "utf8"))?.[1]);
+const OTHER_THEME = "Default Dark Modern";
 
 if (!existsSync(EXE)) { console.error(`❌ لا حزمة: ${EXE}`); process.exit(2); }
 
@@ -132,6 +137,66 @@ function roughness({ w, h, luma }) {
   return s / n;
 }
 
+// ٧. فجوةُ البطاقات ومحتواها داخلَها — تُقاس مرّاتٍ في الجلسة الواحدة (السمةُ تتبدّل بلا إعادة تشغيل).
+function measureCards(cdp) {
+  return cdp.evaluate(`(() => {
+    // شريطُ الأنشطة وشريطُ الحالة بطاقتان في الفجوات، لا في فحص المحتوى: محتوى شريط الأنشطة يفيض ‎2.2px‎ في
+    // RTL بقاعدةٍ فيزيائيّةٍ في المنبع مستقلّةٍ عن الفجوة (مراجعةُ مراد، مسجّلةٌ للمتابعة).
+    const parts = ["activitybar", "sidebar", "editor", "panel", "auxiliarybar", "statusbar"].map(n => document.querySelector(".part." + n))
+      .filter(p => p && p.offsetParent).map(p => {
+        const r = p.getBoundingClientRect(), c = p.querySelector(":scope > .content");
+        const q = c && c.getBoundingClientRect(), n = p.className.split(" ")[1];
+        return { n, l: r.left, r: r.right, t: r.top, b: r.bottom,
+                 c: q && !["activitybar", "statusbar"].includes(n) && { l: q.left, r: q.right, t: q.top, b: q.bottom } };
+      });
+    // لكلّ بطاقةٍ جارتُها **الأقرب** يمينًا وتحتًا بين ما يشاركها المحورَ الآخر — لا تصفيةَ بالمسافة: فجوةٌ خاطئةٌ
+    // كبيرةٌ كانت تُسقَط صامتةً بحدّ ‎40px‎ (مراجعةُ أميليا).
+    const gaps = [];
+    for (const a of parts) {
+      const right = parts.filter(b => b !== a && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 20 && b.l >= a.r - 1)
+        .sort((x, y) => x.l - y.l)[0];
+      const below = parts.filter(b => b !== a && Math.min(a.r, b.r) - Math.max(a.l, b.l) > 20 && b.t >= a.b - 1)
+        .sort((x, y) => x.t - y.t)[0];
+      if (right) gaps.push({ pair: a.n + "|" + right.n, gap: right.l - a.r });
+      if (below) gaps.push({ pair: a.n + "/" + below.n, gap: below.t - a.b });
+    }
+    // الهامشُ الخارجيّ: من حافّة المنضدة إلى أقرب بطاقة (‏outer-margin، يغيّره المرقِّعُ أيضًا). شريطُ الحالة
+    // يمتدّ من حافّةٍ إلى حافّةٍ ملتصقًا بالأسفل (قِيس: 0px)، فلا يدخل هنا؛ وهامشُه (‏statusbar-margin) هو
+    // الفجوةُ فوقه، مقيسةً أعلاه (‏…/statusbar).
+    const wb = document.querySelector(".monaco-workbench").getBoundingClientRect();
+    const cardsOnly = parts.filter(r => r.n !== "statusbar");
+    gaps.push({ pair: "حافّة←يسار", gap: Math.min(...cardsOnly.map(r => r.l)) - wb.left },
+              { pair: "يمين→حافّة", gap: wb.right - Math.max(...cardsOnly.map(r => r.r)) });
+    return { parts, gaps };
+  })()`);
+}
+
+async function checkGaps(cdp, want, tag) {
+  const cards = await measureCards(cdp);
+  if (!cards.gaps.length) bad(`${tag}فجوةُ البطاقات`, "لا بطاقتين متجاورتين تُقاس بينهما الفجوة");
+  for (const g of cards.gaps) {
+    if (Math.abs(g.gap - want) <= GAP_TOL) ok(`${tag}فجوةُ ${g.pair} = ${want}px`, g.gap.toFixed(2));
+    else bad(`${tag}فجوةُ ${g.pair} = ${want}px`, `${g.gap.toFixed(2)}px — الشيفرةُ والورقةُ مختلفتان على الهامش، أو لم تتبع السمة؟`);
+  }
+  for (const p of cards.parts) {
+    if (!p.c) continue;
+    const over = Math.max(p.l - p.c.l, p.c.r - p.r, p.t - p.c.t, p.c.b - p.b);
+    // ويملأ عرضَها (لا يقصر عنها إلّا بالحدّ ‎0.8px‎ — قِيس): شيفرةٌ تُنقص ‎10‎ وورقةٌ ترسم ‎4‎ تُبقي المحتوى
+    // داخلَ البطاقة أضيقَ منها بستّة بكسلات، فلا يراه فحصُ الفيضان وحده. (رأسيًّا لا: العنوانُ فوق المحتوى.)
+    const under = Math.max(p.c.l - p.l, p.r - p.c.r);
+    if (over <= GAP_TOL && under <= 0.8 + GAP_TOL) ok(`${tag}${p.n}: المحتوى يملأ بطاقته ولا يفيض`, `حافّة ${under.toFixed(2)}px`);
+    else bad(`${tag}${p.n}: المحتوى يملأ بطاقته ولا يفيض`, `يفيض ${over.toFixed(1)}px · يقصر ${under.toFixed(1)}px — الشيفرةُ تُنقص هامشًا غيرَ الذي ترسمه الورقة`);
+  }
+}
+
+// يبدّل السمةَ بكتابة الإعداد (المحرّرُ يراقب الملفّ) وينتظر صنفَها على القشرة ثمّ استقرارَ الرسم.
+async function switchTheme(cdp, settingsPath, settings, theme, classTest) {
+  writeFileSync(settingsPath, JSON.stringify({ ...settings, "workbench.colorTheme": theme }, null, 1), "utf8");
+  const okSwitch = await waitFor(cdp, `(() => { const c = [...document.querySelector(".monaco-workbench").classList]; return ${classTest}; })()`, 20000);
+  await sleep(1500);
+  return okSwitch;
+}
+
 async function measureTheme(theme) {
   console.log(`── ${theme} ──`);
   const tmp = mkdtempSync(join(tmpdir(), "mihrab-glass-"));
@@ -139,7 +204,8 @@ async function measureTheme(theme) {
   mkdirSync(join(userData, "User"), { recursive: true });
   mkdirSync(ws, { recursive: true });
   writeFileSync(join(ws, "مثال.txt"), "دالة رئيسية()\n  اطبع(\"زجاج\")\n", "utf8");
-  writeFileSync(join(userData, "User", "settings.json"), JSON.stringify({
+  const settingsPath = join(userData, "User", "settings.json");
+  const settings = {
     "workbench.experimental.modernUI": true,
     "workbench.experimental.modernUIEditorTabStyle": "pill",
     "workbench.colorTheme": theme,
@@ -147,7 +213,8 @@ async function measureTheme(theme) {
     "window.restoreWindows": "none",
     "telemetry.telemetryLevel": "off",
     "update.mode": "none",
-  }, null, 1), "utf8");
+  };
+  writeFileSync(settingsPath, JSON.stringify(settings, null, 1), "utf8");
   const proc = spawn(EXE, [
     `--user-data-dir=${userData}`, "--skip-release-notes", "--disable-updates", "--disable-workspace-trust",
     `--remote-debugging-port=${PORT}`, "--remote-allow-origins=*", ws, join(ws, "مثال.txt"),
@@ -315,49 +382,16 @@ async function measureTheme(theme) {
     if (strip.strip === strip.editor) ok("شريطُ التبويبات بلون المحرّر", strip.strip);
     else bad("شريطُ التبويبات بلون المحرّر", `${strip.strip} ≠ ${strip.editor} — حارسُ الحبّات في L0 يقيس فوق لونٍ غيرِ هذا`);
 
-    // ٧. فجوةُ البطاقات ومحتواها داخلَها
-    const cards = await cdp.evaluate(`(() => {
-      // شريطُ الأنشطة وشريطُ الحالة بطاقتان في الفجوات، لا في فحص المحتوى: محتوى شريط الأنشطة يفيض ‎2.2px‎ في
-      // RTL بقاعدةٍ فيزيائيّةٍ في المنبع مستقلّةٍ عن الفجوة (مراجعةُ مراد، مسجّلةٌ للمتابعة).
-      const parts = ["activitybar", "sidebar", "editor", "panel", "auxiliarybar", "statusbar"].map(n => document.querySelector(".part." + n))
-        .filter(p => p && p.offsetParent).map(p => {
-          const r = p.getBoundingClientRect(), c = p.querySelector(":scope > .content");
-          const q = c && c.getBoundingClientRect(), n = p.className.split(" ")[1];
-          return { n, l: r.left, r: r.right, t: r.top, b: r.bottom,
-                   c: q && !["activitybar", "statusbar"].includes(n) && { l: q.left, r: q.right, t: q.top, b: q.bottom } };
-        });
-      // لكلّ بطاقةٍ جارتُها **الأقرب** يمينًا وتحتًا بين ما يشاركها المحورَ الآخر — لا تصفيةَ بالمسافة: فجوةٌ خاطئةٌ
-      // كبيرةٌ كانت تُسقَط صامتةً بحدّ ‎40px‎ (مراجعةُ أميليا).
-      const gaps = [];
-      for (const a of parts) {
-        const right = parts.filter(b => b !== a && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 20 && b.l >= a.r - 1)
-          .sort((x, y) => x.l - y.l)[0];
-        const below = parts.filter(b => b !== a && Math.min(a.r, b.r) - Math.max(a.l, b.l) > 20 && b.t >= a.b - 1)
-          .sort((x, y) => x.t - y.t)[0];
-        if (right) gaps.push({ pair: a.n + "|" + right.n, gap: right.l - a.r });
-        if (below) gaps.push({ pair: a.n + "/" + below.n, gap: below.t - a.b });
-      }
-      // الهامشُ الخارجيّ: من حافّة المنضدة إلى أقرب بطاقة (‏outer-margin، يغيّره المرقِّعُ أيضًا). شريطُ الحالة
-      // يمتدّ من حافّةٍ إلى حافّةٍ ملتصقًا بالأسفل (قِيس: 0px)، فلا يدخل هنا؛ وهامشُه (‏statusbar-margin) هو
-      // الفجوةُ فوقه، مقيسةً أعلاه (‏…/statusbar).
-      const wb = document.querySelector(".monaco-workbench").getBoundingClientRect();
-      const cardsOnly = parts.filter(r => r.n !== "statusbar");
-      gaps.push({ pair: "حافّة←يسار", gap: Math.min(...cardsOnly.map(r => r.l)) - wb.left },
-                { pair: "يمين→حافّة", gap: wb.right - Math.max(...cardsOnly.map(r => r.r)) });
-      return { parts, gaps };
-    })()`);
-    if (!cards.gaps.length) bad("فجوةُ البطاقات", "لا بطاقتين متجاورتين تُقاس بينهما الفجوة");
-    for (const g of cards.gaps) {
-      if (Math.abs(g.gap - GAP_PX) <= GAP_TOL) ok(`فجوةُ ${g.pair} = ${GAP_PX}px`, g.gap.toFixed(2));
-      else bad(`فجوةُ ${g.pair} = ${GAP_PX}px`, `${g.gap.toFixed(2)}px — الشيفرةُ والورقةُ مختلفتان على الهامش؟`);
-    }
-    for (const p of cards.parts) {
-      if (!p.c) continue;
-      const over = Math.max(p.l - p.c.l, p.c.r - p.r, p.t - p.c.t, p.c.b - p.b);
-      console.log(`    [قياس] ${p.n}: بطاقة ${p.l.toFixed(1)}–${p.r.toFixed(1)} · محتوى ${p.c.l.toFixed(1)}–${p.c.r.toFixed(1)}`);
-      if (over <= GAP_TOL) ok(`${p.n}: المحتوى داخلَ بطاقته`);
-      else bad(`${p.n}: المحتوى داخلَ بطاقته`, `يفيض ${over.toFixed(1)}px — الشيفرةُ تُنقص هامشًا غيرَ الذي ترسمه الورقة`);
-    }
+    // ٧. فجوةُ البطاقات بسمة محراب، ثمّ بسمةٍ غيرِها **بلا إعادة تشغيل** (‏4px، المنبع)، ثمّ بالعودة (القسم 2ب):
+    //    الفجوةُ تتبع السمة، والمحتوى داخلَ بطاقته في كلّ حال — شريطُ الأنشطة يُبلغ الشبكةَ بعرضه الجديد.
+    await checkGaps(cdp, GAP_PX, "");
+    const mihrabClass = `c.some(x => /^mihrab-mihrab-themes-themes-mihrab-(dark|light)-color-theme-json$/.test(x))`;
+    if (await switchTheme(cdp, settingsPath, settings, OTHER_THEME, `!(${mihrabClass})`)) {
+      await checkGaps(cdp, UPSTREAM_GAP_PX, `[${OTHER_THEME}] `);
+    } else bad(`تبديلُ السمة إلى ${OTHER_THEME}`, "لم يتبدّل صنفُ السمة على القشرة خلال ‎20s‎");
+    if (await switchTheme(cdp, settingsPath, settings, theme, mihrabClass)) {
+      await checkGaps(cdp, GAP_PX, "[العودة] ");
+    } else bad(`العودةُ إلى ${theme}`, "لم يعد صنفُ سمة محراب إلى القشرة خلال ‎20s‎");
     cdp.close();
   } finally {
     // ‏Electron على ويندوز: قتلُ العمليّة الرئيسة وحدَها يُبقي أبناءها ومنفذَ التنقيح محجوزًا للسمة التالية.
