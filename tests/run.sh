@@ -109,6 +109,7 @@ echo "      node tests/runtime/walkthrough_dir.live.mjs          # [م-١٦] ا�
 echo "        (لوحُ الشرح مستندُ webview مستقلّ لا تعبره ورقةُ أنماطنا — يُقاس من داخل"
 echo "         الإطار: اتّجاهُه مشتقٌّ من المضيف، والفجوةُ منطقيّةٌ لا فيزيائيّة.)"
 echo "      node tests/runtime/scm_input.live.mjs                # [SC-01]+[SC-02] صندوقُ الالتزام ومحرّرُ الدمج"
+echo "      node tests/runtime/glass.live.mjs                    # الزجاج: يُرسَم ويموِّه (بالبكسل) ولا يحبس ما يطفو — في السمتين"
 echo "        (يبني مستودعَ git زائلًا بتعارضٍ حقيقيّ — الصندوقُ لا يقرأ خدمةَ الإعدادات،"
 echo "         واللوحاتُ الثلاثُ يُحكَم على ترتيبها بالاسم لا بموضع العقدة في DOM.)"
 echo "      node tests/runtime/word_boundaries.live.mjs          # [IN-01] حدُّ الكلمة العربيّة"

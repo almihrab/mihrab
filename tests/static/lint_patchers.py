@@ -1719,7 +1719,7 @@ def _glass_no_stacking_context():
     body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
     STACKING = {"isolation", "z-index", "transform", "translate", "rotate", "scale", "filter", "backdrop-filter",
                 "opacity", "will-change", "contain", "mix-blend-mode", "perspective", "clip-path", "mask",
-                "mask-image", "container-type"}
+                "mask-image", "container-type", "content-visibility"}
     for sel, decls in _css_rules_any_depth(body):
         for part in _split_selector_list(sel):
             if ".part" not in part or "::" in part:
