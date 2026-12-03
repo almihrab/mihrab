@@ -1706,6 +1706,20 @@ def _glass_no_stacking_context():
                         f"«{prop}» على لوحةٍ في {M.GLASS_CSS} («{part[-50:]}») — يُنشئ سياقَ تكديسٍ يحبس ما يطفو منها")
 
 
+@check("mihrab-glass.css: طبقةُ الزجاج تحت المحتوى بترتيب الرسم — تموِّه بلا سياق تكديس")
+def _glass_layer_paint_order():
+    """بلا سياق تكديسٍ على اللوحة، طبقةٌ بـ`z-index` سالبٍ تسقط إلى سياق الشبكة فلا يموّه Chromium ما خلفها
+    (قِيس: الزخرفةُ حادّةٌ خلف اللوحة). فالطبقةُ ‏`z-index: auto` وأبناءُ اللوحة المباشرون مموضَعون نسبيًّا."""
+    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    for sel, decls in _css_rules_any_depth(body):
+        if ".part" in sel and "::before" in sel:
+            for prop, value in _css_decls(decls):
+                assert not (prop == "z-index" and value.strip().startswith("-")), (
+                    f"طبقةُ زجاجٍ بـz-index سالب («{sel[-50:]}») — لا تُموِّه بلا سياق تكديسٍ على اللوحة")
+    assert re.search(r"\.part:is\(\.sidebar, \.auxiliarybar, \.panel, \.activitybar\) > \*\s*\{\s*position:\s*relative;", body), (
+        "أبناءُ اللوحة المباشرون غيرُ مموضَعين — تُرسَم طبقةُ الزجاج فوق المحتوى")
+
+
 @check("سمتا الزجاج: التبويبُ النشطُ حبّةٌ تُرى ونصُّ التبويبات مقروء")
 def _glass_tabs_readable():
     """الحبّةُ النشطةُ بلون المحرّر حرفًا كانت نصًّا عائمًا لا زرًّا في الداكنة (مراجعةُ سالي): تتميّز عن شريط
