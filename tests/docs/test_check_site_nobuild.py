@@ -43,7 +43,7 @@ def run(root, *args):
 
 
 def last_section_fails_exit():
-    """عطبٌ يجمعه **آخرُ** قسمٍ (بلا بوّابةٍ بعده) يُخرج الحارسَ بغير صفر.
+    """عطبٌ يجمعه **آخرُ** قسمٍ يُخرج الحارسَ بغير صفر، وقسمٌ يُنهيه بقيمةٍ فارغة يُنهيه بفشل.
 
     الحكمُ في `main()`؛ وكان في ذيل القسم الأخير، فتبديلُه إلى `return 0` طبع «❌ 18 عطبٌ»
     وخرج بصفر — وCI أخضر. يُقاس داخل العمليّة بقائمة أقسامٍ من قسمٍ واحد."""
@@ -55,16 +55,32 @@ def last_section_fails_exit():
 
     def s01_planted(c):
         cs.bad("عطبٌ مزروعٌ في آخر قسم")
-    cs.SECTIONS[:], cs._layout = [s01_planted], (lambda: [])
-    try:
-        with contextlib.redirect_stdout(io.StringIO()):
-            rc = cs.main()
-    finally:
-        cs.SECTIONS[:], cs._layout = saved, layout
-        del cs.fails[:]
-    ok = rc not in (0, None)
-    print(("  ✅ " if ok else "  ❌ ") + "[GRD-01] عطبٌ في آخر قسمٍ يُخرج الحارسَ بـ%r" % (rc,))
-    return [] if ok else ["خرج %r وفيه أعطاب — الحكمُ ليس في main()" % (rc,)]
+
+    def s01_gate_open(c):  # بوّابةٌ تُنهي بصفرٍ حين لا أعطابَ **بعد**
+        return 1 if cs.fails else 0
+
+    def s02_planted(c):
+        cs.bad("عطبٌ مزروعٌ بعد البوّابة")
+
+    def run(sections):
+        cs.SECTIONS[:], cs._layout = sections, (lambda: [])
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                return cs.main()
+        finally:
+            cs.SECTIONS[:], cs._layout = saved, layout
+            del cs.fails[:]
+    out = []
+    for name, secs, why in (
+            ("عطبٌ في آخر قسمٍ", [s01_planted], "خرج %r وفيه أعطاب — الحكمُ ليس في main()"),
+            ("قسمٌ وسطيٌّ يُنهي بـ`1 if fails else 0`", [s01_gate_open, s02_planted],
+             "خرج %r — قسمٌ وسطيّ أنهى الحارسَ بصفرٍ وأسقط ما بعده")):
+        rc = run(secs)
+        ok = rc not in (0, None)
+        print(("  ✅ " if ok else "  ❌ ") + "[GRD-01] %s يُخرج الحارسَ بـ%r" % (name, rc))
+        if not ok:
+            out.append(why % (rc,))
+    return out
 
 
 def main():
