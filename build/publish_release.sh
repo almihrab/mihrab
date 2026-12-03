@@ -13,7 +13,8 @@
 #
 # الترتيب، وكلُّ خطوةٍ شرطٌ لما بعدها:
 #   ١) يُفحص كلُّ شيءٍ محلّيًّا قبل أيّ شبكة (الإصدار، المعرّفات، الملفّات، أنّه ليس أقدمَ من المانيفست).
-#   ٢) إصدارٌ **مسودّة** يُنشأ (أو تُستأنف مسودّةٌ قائمة)، وتُرفع الملفّات إليه. المسودّةُ لا يراها أحد.
+#   ٢) إصدارٌ **مسودّة** يُنشأ (أو تُستأنف مسودّةٌ قائمةٌ على الإيداع نفسه)، وتُرفع الملفّات إليه.
+#      المسودّةُ لا يراها أحد.
 #   ٣) الحجمُ والبصمةُ يُقرآن **من GitHub بعد الرفع** (‏`size` و`digest`): البصمةُ تصف ما وصل لا ما
 #      غادر، وهذا كلُّ معنى نشرِها. وتُقابَل بالمحسوبة محلّيًّا: اختلافُهما رفعٌ فاسدٌ يوقف كلَّ شيء.
 #   ٤) يُكتب المانيفست محلّيًّا ذرّيًّا، ثمّ يُنشر الإصدار. **ولا git**: أنت تودع المانيفستَ في طلب
@@ -66,16 +67,18 @@ PY
 )
 
 # ── ١) كلُّ شيءٍ محلّيًّا قبل أيّ شبكة ──
-IDS=(); PATHS=(); SEEN=" "
+IDS=(); PATHS=(); SEEN=" "; SEENF=" "
 for arg in "$@"; do
-  id="${arg%%:*}"; path="${arg#*:}"
+  id="${arg%%:*}"; path="${arg#*:}"; base="$(basename "$path")"
   [[ " $VALID " == *" $id "* ]] || { echo "❌ معرّفُ منصّةٍ مجهول: $id" >&2
                                      echo "   المسموح: $VALID" >&2; exit 1; }
   [[ "$SEEN" != *" $id "* ]] || { echo "❌ المعرّفُ $id مكرَّر" >&2; exit 1; }
   [[ -f "$path" ]] || { echo "❌ ملفٌّ غير موجود: $path" >&2; exit 1; }
   # GitHub يعيد تسميةَ ما فيه غيرُ هذه الأحرف، فيصير رابطُ المانيفست إلى اسمٍ لا وجودَ له.
-  [[ "$(basename "$path")" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "❌ اسمُ ملفٍّ يغيّره GitHub: $(basename "$path")" >&2; exit 1; }
-  SEEN+="$id "; IDS+=("$id"); PATHS+=("$path")
+  [[ "$base" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "❌ اسمُ ملفٍّ يغيّره GitHub: $base" >&2; exit 1; }
+  # الأصلُ يُسمّى باسم الملفّ وحده: اسمان متطابقان من مجلّدين يكتب ثانيهما فوق أوّلهما (‏--clobber).
+  [[ "$SEENF" != *" $base "* ]] || { echo "❌ اسمُ الملفّ $base مكرَّر" >&2; exit 1; }
+  SEEN+="$id "; SEENF+="$base "; IDS+=("$id"); PATHS+=("$path")
 done
 
 # إصدارٌ أقدمُ من المانيفست الحاليّ يُرجع صفحةَ التنزيل إلى الوراء: يُرفض إلّا بـ`--force`.
@@ -84,7 +87,8 @@ import json, os, sys
 out, new, force = sys.argv[1:4]
 if not os.path.exists(out):
     sys.exit(0)
-cur = json.load(open(out, encoding="utf-8")).get("version", "0")
+# ‏`"version": null` حالةُ الفراغ المعلَنة (ق-03): لا إصدارَ قبله.
+cur = json.load(open(out, encoding="utf-8")).get("version") or "0"
 key = lambda v: [int(x) for x in v.split(".")]
 if key(new) < key(cur) and not force:
     sys.stderr.write("❌ الإصدارُ %s أقدمُ من المانيفست الحاليّ (%s) — ‏--force للتراجع المقصود\n" % (new, cur))
@@ -97,25 +101,54 @@ gh api "repos/$GH_R/commits/$TARGET" --jq .sha >/dev/null \
   || { echo "❌ الإيداعُ $TARGET ليس في $GH_R — ادفعه أوّلًا" >&2; exit 1; }
 
 # ── ٢) مسودّةٌ تُنشأ أو تُستأنف، ثمّ الرفع ──
-# إصدارٌ منشورٌ لا يُرفع فوقه: بصماتُه أُعلنت، ومن نزّل قبل الرفع الثاني يحمل غيرَ ما يصفه المانيفست.
-STATE=$(gh release view "$TAG" -R "$GH_R" --json isDraft --jq .isDraft 2>/dev/null || echo none)
+# الإصدارُ يُطلب من القائمة كاملةً (‏--paginate) ويُختار هنا لا بـ`--jq`: ‏`releases/tags/<الوسم>`
+# لا يرى المسودّات (‏404)، والقائمةُ تعطي حالتَه ومعرّفَه وإيداعَه معًا. ⇒ «none» أو «draft|published id إيداع».
+rel_find() {
+  local raw; raw=$(gh api --paginate "repos/$GH_R/releases") || return 1
+  MIHRAB_RELS="$raw" MIHRAB_TAG="$TAG" "$PY_BIN" - <<'PY'
+import json, os, sys
+raw, pos, dec, rels = os.environ["MIHRAB_RELS"], 0, json.JSONDecoder(), []
+while raw[pos:].strip():   # ‏--paginate يطبع مصفوفةً لكلّ صفحة، متتالية
+    pos += len(raw[pos:]) - len(raw[pos:].lstrip())
+    page, pos = dec.raw_decode(raw, pos)
+    rels += page
+m = [r for r in rels if r["tag_name"] == os.environ["MIHRAB_TAG"]]
+if len(m) > 1:
+    sys.exit("❌ %d إصداراتٍ بالوسم %s" % (len(m), os.environ["MIHRAB_TAG"]))
+print("none" if not m else "%s %d %s" % ("draft" if m[0]["draft"] else "published", m[0]["id"], m[0]["target_commitish"]))
+PY
+}
+FOUND=$(rel_find) || exit 1
+read -r STATE RID RTARGET <<<"$FOUND"
 case "$STATE" in
-  false) echo "❌ $TAG منشورٌ — لا يُرفع فوق بصماتٍ أُعلنت" >&2; exit 1;;
-  none)  echo "▶ مسودّةُ $TAG على ${TARGET:0:12} …"
-         gh release create "$TAG" -R "$GH_R" --draft --target "$TARGET" --title "محراب $VERSION" \
-           --notes "صفحةُ التنزيل: $_DLPAGE";;
-  true)  echo "▶ مسودّةُ $TAG قائمة — استئناف";;
-  *)     echo "❌ حالةُ $TAG غيرُ مفهومة: $STATE" >&2; exit 1;;
+  # إصدارٌ منشورٌ لا يُرفع فوقه: بصماتُه أُعلنت، ومن نزّل قبل الرفع الثاني يحمل غيرَ ما يصفه المانيفست.
+  published) echo "❌ $TAG منشورٌ — لا يُرفع فوق بصماتٍ أُعلنت" >&2; exit 1;;
+  none)
+    # وسمٌ قائمٌ بلا إصدار: ‏`release create --target` يتجاهل الهدفَ ويأخذ إيداعَ الوسم.
+    # (‏404 = لا وسم. وانقطاعُ الشبكة يُقرأ كذلك، لكنّ `release create` بعده يفشل بالانقطاع نفسه.)
+    TREF=$(gh api "repos/$GH_R/git/ref/tags/$TAG" 2>/dev/null) || TREF=""
+    TREF=$(MIHRAB_REF="$TREF" "$PY_BIN" -c 'import json, os; r = os.environ["MIHRAB_REF"]; o = json.loads(r)["object"] if r.strip() else None; print("%s %s" % (o["type"], o["sha"]) if o else "")')
+    [[ -z "$TREF" || "$TREF" == "commit $TARGET" ]] \
+      || { echo "❌ الوسمُ $TAG قائمٌ على غير ${TARGET:0:12} ($TREF) — احذفه أو مرّر إيداعَه" >&2; exit 1; }
+    echo "▶ مسودّةُ $TAG على ${TARGET:0:12} …"
+    gh release create "$TAG" -R "$GH_R" --draft --target "$TARGET" --title "محراب $VERSION" \
+      --notes "صفحةُ التنزيل: $_DLPAGE"
+    FOUND=$(rel_find) || exit 1
+    read -r STATE RID RTARGET <<<"$FOUND"
+    [[ "$STATE" == draft ]] || { echo "❌ لم يُعثر على مسودّة $TAG بعد إنشائها: «$FOUND»" >&2; exit 1; };;
+  draft) echo "▶ مسودّةُ $TAG قائمة — استئناف";;
+  *)     echo "❌ حالةُ $TAG غيرُ مفهومة: «$FOUND»" >&2; exit 1;;
 esac
+# الوسمُ لا يُنشأ إلّا عند النشر، على إيداع المسودّة لا على `--target` هذا التشغيل: مسودّةٌ
+# من تشغيلٍ سابقٍ على إيداعٍ آخر تُنشر وسمًا على شيفرةٍ لم تُبنَ منها هذه الحزم.
+[[ "$RTARGET" == "$TARGET" ]] \
+  || { echo "❌ مسودّةُ $TAG على $RTARGET لا على $TARGET — احذفها أو مرّر إيداعَها" >&2; exit 1; }
 
 echo "▶ رفعُ ${#PATHS[@]} ملفّ…"
 gh release upload "$TAG" -R "$GH_R" --clobber "${PATHS[@]}"
 
 # ── ٣) ما وصل، من GitHub ──
-# ‏`releases/tags/<الوسم>` لا يرى المسودّات (‏404)، فالمعرّفُ من القائمة.
-RID=$(gh api --paginate "repos/$GH_R/releases" --jq ".[] | select(.tag_name == \"$TAG\") | .id")
-[[ "$RID" =~ ^[0-9]+$ ]] || { echo "❌ لم يُعثر على مسودّة $TAG بعد الرفع: «$RID»" >&2; exit 1; }
-ASSETS=$(gh api --paginate "repos/$GH_R/releases/$RID/assets" --jq '.[] | {name, size, digest, state}')
+ASSETS=$(gh api --paginate "repos/$GH_R/releases/$RID/assets")
 
 # ── ٤) المانيفست محلّيًّا، ذرّيًّا ──
 ARGS=()
@@ -126,11 +159,14 @@ out, src, version, origin, repo = sys.argv[1:6]
 pairs = sys.argv[6:]
 # البرنامجُ نفسُه على stdin (‏heredoc)، فما وصل يأتي في البيئة لا في أنبوب.
 got, raw, pos, dec = {}, os.environ["MIHRAB_ASSETS"], 0, json.JSONDecoder()
-while raw[pos:].strip():   # كائناتٌ متتالية (سطرًا سطرًا أو منسَّقة): تُقرأ تيّارًا لا أسطرًا
+while raw[pos:].strip():   # ‏--paginate يطبع مصفوفةً لكلّ صفحة، متتالية: تُقرأ تيّارًا لا أسطرًا
     pos += len(raw[pos:]) - len(raw[pos:].lstrip())
-    a, pos = dec.raw_decode(raw, pos)
-    got[a["name"]] = a
+    page, pos = dec.raw_decode(raw, pos)
+    got.update((a["name"], a) for a in page)
 assets, probs = [], []
+# أصلٌ في الإصدار ليس من هذا التشغيل (بقيّةُ مسودّةٍ سابقة) يُنشر معه ولا يظهر في المانيفست.
+mine = {os.path.basename(pairs[i + 1]) for i in range(0, len(pairs), 2)}
+probs += ["%s: في الإصدار وليس من هذا التشغيل — gh release delete-asset" % n for n in sorted(set(got) - mine)]
 for i in range(0, len(pairs), 2):
     aid, path = pairs[i], pairs[i + 1]
     name = os.path.basename(path)
@@ -170,7 +206,8 @@ PY
 
 # ── والنشرُ أخيرًا: بعد أن قُرئت البصماتُ وكُتب المانيفست ──
 LATEST=(); [[ -z "$FORCE" ]] || LATEST=(--latest=false)
-gh release edit "$TAG" -R "$GH_R" --draft=false "${LATEST[@]}" >/dev/null
+gh release edit "$TAG" -R "$GH_R" --draft=false "${LATEST[@]}" >/dev/null \
+  || { echo "❌ كُتب $OUT ولم يُنشر $TAG — لا تودعه: روابطُه إلى مسودّة. أعِد التشغيل فيُستأنف" >&2; exit 1; }
 
 echo "✅ $TAG منشورٌ على $GH_R، وكُتب $OUT"
 echo "   أودِعه في طلب دمج: Pages ينشره عند الدمج، وصفحةُ التنزيل تبقى على الإصدار السابق حتّى ذلك."
