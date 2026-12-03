@@ -389,49 +389,93 @@ def _idx(calls, pred):
 
 if BASH:
     with tempfile.TemporaryDirectory() as _rt:
-        _zip = os.path.join(_rt, "Mihrab-9.9.9-win-x64-zip.zip")
-        with open(_zip, "wb") as f:
-            f.write(b"mihrab-9.9.9\n" * 1000)
         import hashlib as _hl
-        _zsha = _hl.sha256(open(_zip, "rb").read()).hexdigest()
+        _files = {}
+        for _id, _n, _body in (("win-x64-zip", "Mihrab-9.9.9-win-x64-zip.zip", b"mihrab-9.9.9\n" * 1000),
+                               ("linux-x64-tar", "Mihrab-9.9.9-linux-x64-tar.tar.gz", b"tar-9.9.9\n" * 700)):
+            _p = os.path.join(_rt, _n)
+            with open(_p, "wb") as f:
+                f.write(_body)
+            _files[_id] = (_p.replace(os.sep, "/"), _n, len(_body), _hl.sha256(_body).hexdigest())
+        _zip = _files["win-x64-zip"][0]
         _out = os.path.join(_rt, "r.json").replace(os.sep, "/")
-        _ok = ["--target", _SHA, "--out", _out, "9.9.9", "win-x64-zip:" + _zip.replace(os.sep, "/")]
+        _ok = ["--target", _SHA, "--out", _out, "9.9.9"] + ["%s:%s" % (i, v[0]) for i, v in _files.items()]
+        _want = sorted((i, v[1], v[2], v[3]) for i, v in _files.items())
         _before = open(_TRACKED, "rb").read()
 
+        def _got(man):
+            return sorted((x.get("id"), x.get("file"), x.get("size"), x.get("sha256")) for x in (man or {}).get("assets") or [])
+
+        def _did(calls, verb):
+            return _idx(calls, lambda c: c[:2] == ["release", verb]) > -1
+
+        def _order(calls):
+            """⇒ (إنشاء، رفع، قراءةُ ما وصل، نشر) بمواضعها في السجلّ."""
+            return (_idx(calls, lambda c: c[:2] == ["release", "create"] and "--draft" in c and "--target" in c
+                         and c[c.index("--target") + 1:c.index("--target") + 2] == [_SHA]),
+                    _idx(calls, lambda c: c[:2] == ["release", "upload"]),
+                    _idx(calls, lambda c: c[0] == "api" and any(x.endswith("/assets") for x in c)),
+                    _idx(calls, lambda c: c[:2] == ["release", "edit"] and "--draft=false" in c))
+
         r, calls, man = _rel(_rt, _ok)
-        a = (man or {}).get("assets") or [{}]
         report(r.returncode == 0 and man and man.get("origin") == real["downloads"] and man.get("base") == "v9.9.9/"
                and man.get("version") == "9.9.9" and str(man.get("notes_url", "")).startswith(real["repo"]),
                "[REL-01] المانيفست: أصلُه downloads وقاعدتُه وسمُ الإصدار",
                repr((r.returncode, man and {k: man.get(k) for k in ("origin", "base", "version", "notes_url")},
                      r.stderr[-300:])))
-        report(len(a) == 1 and a[0].get("sha256") == _zsha and a[0].get("size") == os.path.getsize(_zip)
-               and a[0].get("file") == os.path.basename(_zip) and a[0].get("id") == "win-x64-zip",
-               "[REL-01] المانيفست: البصمةُ والحجمُ ممّا وصل", repr(a))
-        _c = _idx(calls, lambda c: c[:2] == ["release", "create"] and "--draft" in c
-                  and c[c.index("--target") + 1:c.index("--target") + 2] == [_SHA] if "--target" in c else False)
-        _u = _idx(calls, lambda c: c[:2] == ["release", "upload"])
-        _g = _idx(calls, lambda c: c[0] == "api" and any(x.endswith("/assets") for x in c))
-        _p = _idx(calls, lambda c: c[:2] == ["release", "edit"] and "--draft=false" in c)
+        # أصلان لا واحد: حلقةُ الأصول تُقاس، فما في المانيفست = ما رُفع، بلا زيادةٍ ولا نقص.
+        report(_got(man) == _want, "[REL-01] المانيفست: البصمةُ والحجمُ ممّا وصل", repr((_got(man), _want)))
+        _c, _u, _g, _p = _order(calls)
         report(-1 < _c < _u < _g < _p, "[REL-01] الترتيب: مسودّةٌ على --target ثمّ رفعٌ ثمّ قراءةُ ما وصل ثمّ نشر",
                repr((_c, _u, _g, _p, calls)))
 
-        r, calls, man = _rel(_rt, _ok, FAKE_GH_TAMPER="1")
-        report(r.returncode != 0 and man is None and _idx(calls, lambda c: c[:2] == ["release", "edit"]) == -1
-               and "وصل غيرُ ما غادر" in r.stderr,
-               "[REL-01] رفعٌ فاسد: لا مانيفستَ ولا نشر", repr((r.returncode, man, r.stderr[-300:])))
+        r, calls, man = _rel(_rt, _ok, FAKE_GH_DRAFT=_SHA)
+        _c, _u, _g, _p = _order(calls)
+        report(r.returncode == 0 and _c == -1 and -1 < _u < _g < _p and _got(man) == _want,
+               "[REL-01] مسودّةٌ قائمةٌ على الإيداع نفسه تُستأنف", repr((r.returncode, _c, _u, _g, _p, r.stderr[-300:])))
 
-        r, calls, man = _rel(_rt, _ok, FAKE_GH_PUBLISHED="1")
-        report(r.returncode != 0 and _idx(calls, lambda c: c[:2] == ["release", "upload"]) == -1,
-               "[REL-01] إصدارٌ منشورٌ لا يُرفع فوقه", repr((r.returncode, calls, r.stderr[-200:])))
+        # ما يوقف كلَّ شيءٍ بعد الرفع: لا مانيفستَ ولا نشر، وسببٌ مسموع.
+        _stop = []
+        for name, env, said in (("رفعٌ فاسد", {"FAKE_GH_TAMPER": "1"}, "وصل غيرُ ما غادر"),
+                                ("وصولٌ لم يكتمل", {"FAKE_GH_STATE": "starter"}, "لم يكتمل وصولُه"),
+                                ("أصلٌ من تشغيلٍ سابق", {"FAKE_GH_DRAFT": _SHA, "FAKE_GH_STALE": "1"}, "Mihrab-old.zip")):
+            r, calls, man = _rel(_rt, _ok, **env)
+            if r.returncode == 0 or man is not None or _did(calls, "edit") or said not in r.stderr:
+                _stop.append("%s: خروج %s، مانيفست %s، نشر %s — %s" % (name, r.returncode, man is not None,
+                                                                    _did(calls, "edit"), r.stderr[-200:]))
+        report(not _stop, "[REL-01] رفعٌ فاسد: لا مانيفستَ ولا نشر", " ؛ ".join(_stop))
 
-        # مرفوضٌ قبل أيّ شبكة: معرّفٌ مجهول، وبلا --target، وإصدارٌ أقدمُ من المانيفست بلا --force.
+        # ما يوقف كلَّ شيءٍ قبل الرفع: الوسمُ لا يُنشأ إلّا على `--target`.
+        _pre = []
+        for name, env, verb in (("إصدارٌ منشور", {"FAKE_GH_PUBLISHED": "1"}, "upload"),
+                                ("مسودّةٌ على إيداعٍ آخر", {"FAKE_GH_DRAFT": "b" * 40}, "upload"),
+                                ("وسمٌ على إيداعٍ آخر", {"FAKE_GH_TAG": "b" * 40}, "create")):
+            r, calls, man = _rel(_rt, _ok, **env)
+            if r.returncode == 0 or _did(calls, verb) or man is not None:
+                _pre.append("%s: خروج %s، %s %s" % (name, r.returncode, verb, _did(calls, verb)))
+        report(not _pre, "[REL-01] إصدارٌ منشورٌ لا يُرفع فوقه، ولا وسمٌ على غير --target", " ؛ ".join(_pre))
+
+        r, calls, man = _rel(_rt, _ok, FAKE_GH_EDIT_FAIL="1")
+        report(r.returncode != 0 and "لا تودعه" in r.stderr, "[REL-01] نشرٌ فاشلٌ بعد المانيفست يقول: لا تودعه",
+               repr((r.returncode, r.stderr[-300:])))
+
+        # حالةُ الفراغ المعلَنة (ق-03) ليست «أحدث» من شيء: أوّلُ إصدارٍ بعدها يُنشر.
+        with open(os.path.join(_rt, "r.json"), "w", encoding="utf-8") as f:
+            f.write('{"version": null, "assets": []}\n')
+        r, calls, man = _rel(_rt, _ok, keep=True)
+        report(r.returncode == 0 and (man or {}).get("version") == "9.9.9",
+               "[REL-01] مانيفستٌ فارغ (‏version: null) يُنشر بعده", repr((r.returncode, r.stderr[-300:])))
+
+        # مرفوضٌ قبل أيّ شبكة: معرّفٌ مجهول، وبلا --target، وإصدارٌ أقدمُ من المانيفست بلا --force،
+        # واسمُ ملفٍّ واحدٌ لمعرّفين (يكتب ثانيهما فوق أوّلهما في الإصدار).
         import shutil as _shu
         _shu.copy(_TRACKED, os.path.join(_rt, "r.json"))
         _rej = []
-        for name, argv in (("معرّفٌ مجهول", ["--target", _SHA, "--out", _out, "9.9.9", "nowhere:" + _zip.replace(os.sep, "/")]),
-                           ("بلا --target", ["--out", _out, "9.9.9", "win-x64-zip:" + _zip.replace(os.sep, "/")]),
-                           ("إصدارٌ أقدم", ["--target", _SHA, "--out", _out, "0.1", "win-x64-zip:" + _zip.replace(os.sep, "/")])):
+        for name, argv in (("معرّفٌ مجهول", ["--target", _SHA, "--out", _out, "9.9.9", "nowhere:" + _zip]),
+                           ("بلا --target", ["--out", _out, "9.9.9", "win-x64-zip:" + _zip]),
+                           ("إصدارٌ أقدم", ["--target", _SHA, "--out", _out, "0.1", "win-x64-zip:" + _zip]),
+                           ("اسمٌ مكرَّر", ["--target", _SHA, "--out", _out, "9.9.9", "win-x64-zip:" + _zip,
+                                          "win-x64-setup:" + _zip])):
             r, calls, _m = _rel(_rt, argv, keep=True)
             if r.returncode == 0 or calls:
                 _rej.append("%s: خروج %s و%d نداء" % (name, r.returncode, len(calls)))
@@ -439,7 +483,8 @@ if BASH:
         report(open(_TRACKED, "rb").read() == _before, "[REL-01] ‏--out لا يمسّ المانيفستَ المتعقَّب",
                "site/data/releases.json تغيّر")
 else:
-    for _l in ("أصلُه downloads", "ممّا وصل", "الترتيب", "رفعٌ فاسد", "منشورٌ", "قبل أيّ شبكة", "المتعقَّب"):
+    for _l in ("أصلُه downloads", "ممّا وصل", "الترتيب", "تُستأنف", "رفعٌ فاسد", "منشورٌ", "لا تودعه", "فارغ",
+               "قبل أيّ شبكة", "المتعقَّب"):
         report(False, "[REL-01] " + _l, "لا bash في PATH")
 
 # ولا خادمَ ولا git في السكربت: الإصدارُ في GitHub، والمانيفستُ يودعه إنسانٌ في طلب دمج.
@@ -449,7 +494,7 @@ _rel_bad = sorted(set(re.findall(r"\b(?:scp|ssh|rsync|MIHRAB_SITE_HOST|git\s+(?:
                                  _rel_code)))
 report(not _rel_bad, "[REL-01] لا خادمَ ولا git في السكربت", ", ".join(_rel_bad))
 
-TOTAL = 42
+TOTAL = 45
 if ran != TOTAL:
     print(f"  ❌ شُغِّلت {ran} حالةً لا {TOTAL} — حالةٌ سقطت من الجدول")
     bad += 1

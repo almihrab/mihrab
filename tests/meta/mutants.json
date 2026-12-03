@@ -4588,8 +4588,8 @@
     {
       "id": "rel-no-draft",
       "file": "build/publish_release.sh",
-      "old": "         gh release create \"$TAG\" -R \"$GH_R\" --draft --target \"$TARGET\"",
-      "new": "         gh release create \"$TAG\" -R \"$GH_R\" --target \"$TARGET\"",
+      "old": "    gh release create \"$TAG\" -R \"$GH_R\" --draft --target \"$TARGET\"",
+      "new": "    gh release create \"$TAG\" -R \"$GH_R\" --target \"$TARGET\"",
       "expect": "الترتيب",
       "why": "[REL-01] الإصدارُ يُنشأ منشورًا لا مسودّة: يراه الناسُ قبل أن تُقرأ بصماتُه.",
       "guardFile": "tests/static/test_urls.py",
@@ -4638,8 +4638,8 @@
     {
       "id": "rel-overwrites-published",
       "file": "build/publish_release.sh",
-      "old": "  false) echo \"❌ $TAG منشورٌ — لا يُرفع فوق بصماتٍ أُعلنت\" >&2; exit 1;;",
-      "new": "  false) echo \"▶ $TAG منشور — استئناف\";;",
+      "old": "  published) echo \"❌ $TAG منشورٌ — لا يُرفع فوق بصماتٍ أُعلنت\" >&2; exit 1;;",
+      "new": "  published) echo \"▶ $TAG منشور — استئناف\";;",
       "expect": "منشورٌ لا يُرفع فوقه",
       "why": "[REL-01] يُرفع فوق إصدارٍ منشور: من نزّل قبله يحمل غيرَ ما يصفه المانيفست.",
       "guardFile": "tests/static/test_urls.py",
@@ -4652,6 +4652,126 @@
       "new": "git -C \"$HERE\" add \"$OUT\"; echo \"✅ $TAG منشورٌ على $GH_R، وكُتب $OUT\"",
       "expect": "لا خادمَ ولا git",
       "why": "[REL-01] السكربتُ يودع المانيفست بنفسه: يصل الإصدارُ إلى صفحة التنزيل بلا مراجعة.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "rel-only-first-asset",
+      "file": "build/publish_release.sh",
+      "old": "for i in range(0, len(pairs), 2):\n    aid, path",
+      "new": "for i in range(0, min(len(pairs), 2), 2):\n    aid, path",
+      "expect": "ممّا وصل",
+      "why": "[REL-01] المانيفستُ يحمل الأصلَ الأوّل وحده: الإصدارُ منشورٌ بأصوله كلّها وصفحةُ التنزيل تقول «غيرُ متاح».",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "rel-draft-resume-exits",
+      "file": "build/publish_release.sh",
+      "old": "  draft) echo \"▶ مسودّةُ $TAG قائمة — استئناف\";;",
+      "new": "  draft) echo \"▶ مسودّةُ $TAG قائمة — استئناف\"; exit 0;;",
+      "expect": "تُستأنف",
+      "why": "[REL-01] إعادةُ التشغيل بعد انقطاعٍ تخرج بصفرٍ بلا رفعٍ ولا مانيفستٍ ولا نشر.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "rel-picks-by-name",
+      "file": "build/publish_release.sh",
+      "old": "m = [r for r in rels if r[\"tag_name\"] == os.environ[\"MIHRAB_TAG\"]]",
+      "new": "m = [r for r in rels if r[\"name\"] == os.environ[\"MIHRAB_TAG\"]]",
+      "expect": "الترتيب",
+      "why": "[REL-01] الإصدارُ يُطلب بعنوانه لا بوسمه: لا يُعثر عليه أبدًا في GitHub.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "rel-releases-unpaginated",
+      "file": "build/publish_release.sh",
+      "old": "raw=$(gh api --paginate \"repos/$GH_R/releases\")",
+      "new": "raw=$(gh api \"repos/$GH_R/releases\")",
+      "expect": "الترتيب",
+      "why": "[REL-01] قائمةُ الإصدارات صفحتُها الأولى وحدها: بعد ثلاثين إصدارًا لا تُرى المسودّة.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "rel-assets-unpaginated",
+      "file": "build/publish_release.sh",
+      "old": "ASSETS=$(gh api --paginate \"repos/$GH_R/releases/$RID/assets\")",
+      "new": "ASSETS=$(gh api \"repos/$GH_R/releases/$RID/assets\")",
+      "expect": "ممّا وصل",
+      "why": "[REL-01] أصولُ الإصدار صفحتُها الأولى وحدها: ما بعدها «ليس في الإصدار بعد الرفع».",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "rel-no-state-check",
+      "file": "build/publish_release.sh",
+      "old": "    if a.get(\"state\") != \"uploaded\" or not m:",
+      "new": "    if not m:",
+      "expect": "رفعٌ فاسد",
+      "why": "[REL-01] أصلٌ لم يكتمل وصولُه يُكتب في المانيفست ويُنشر.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "rel-stale-asset-accepted",
+      "file": "build/publish_release.sh",
+      "old": "(set(got) - mine)]",
+      "new": "(set())]",
+      "expect": "رفعٌ فاسد",
+      "why": "[REL-01] أصلٌ من مسودّةٍ سابقة يُنشر مع الإصدار ولا يظهر في المانيفست.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "rel-resume-target-unchecked",
+      "file": "build/publish_release.sh",
+      "old": "[[ \"$RTARGET\" == \"$TARGET\" ]] \\",
+      "new": "true \\",
+      "expect": "ولا وسمٌ على غير",
+      "why": "[REL-01] مسودّةٌ على إيداعٍ آخر تُستأنف: يُنشر الوسمُ على شيفرةٍ لم تُبنَ منها الحزم.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "rel-tag-elsewhere-accepted",
+      "file": "build/publish_release.sh",
+      "old": "    [[ -z \"$TREF\" || \"$TREF\" == \"commit $TARGET\" ]] \\",
+      "new": "    true \\",
+      "expect": "ولا وسمٌ على غير",
+      "why": "[REL-01] وسمٌ قائمٌ على إيداعٍ آخر: ‏`release create --target` يتجاهل الهدفَ ويأخذ إيداعَ الوسم.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "rel-publish-fail-silent",
+      "file": "build/publish_release.sh",
+      "old": ">/dev/null \\\n  || { echo \"❌ كُتب $OUT ولم يُنشر",
+      "new": ">/dev/null \\\n  || { exit 1; echo \"❌ كُتب $OUT ولم يُنشر",
+      "expect": "لا تودعه",
+      "why": "[REL-01] نشرٌ فاشلٌ يخرج صامتًا ومانيفستٌ إلى مسودّةٍ على القرص ينتظر من يودعه.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "rel-empty-manifest-crash",
+      "file": "build/publish_release.sh",
+      "old": ".get(\"version\") or \"0\"",
+      "new": ".get(\"version\", \"0\")",
+      "expect": "فارغ",
+      "why": "[REL-01] ‏`version: null` (حالةُ الفراغ، ق-03) يُسقط السكربت: أوّلُ إصدارٍ بعد التفريغ لا يُنشر.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "rel-dup-file-accepted",
+      "file": "build/publish_release.sh",
+      "old": "  [[ \"$SEENF\" != *\" $base \"* ]] ||",
+      "new": "  true ||",
+      "expect": "قبل أيّ شبكة",
+      "why": "[REL-01] اسمُ ملفٍّ لمعرّفين: يكتب ثانيهما فوق أوّلهما في الإصدار، ولا يُكتشف إلّا بعد الشبكة.",
       "guardFile": "tests/static/test_urls.py",
       "guard": "python tests/static/test_urls.py"
     }
