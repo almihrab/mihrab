@@ -139,16 +139,24 @@
 			backdrop-filter: blur(12px);
 		}
 
+		/* ‏**الطبقةُ تحت المحتوى بترتيب الرسم لا بـ`z-index` سالب.** بلا سياق تكديسٍ على اللوحة (انظر أعلاه) تسقط
+		   طبقةٌ سالبةٌ إلى سياق الشبكة، وهناك لا يموّه Chromium ما خلفها: قِيس على المشحون — الزخرفةُ حادّةٌ
+		   خلف اللوحة بلا تمويه، وتعود مموّهةً بـ`isolation` على اللوحة (وهو ما يحبس ما يطفو). فالطبقةُ في
+		   مستوى العناصر المموضَعة (‏`z-index: auto`)، وأبناءُ اللوحة المباشرون مموضَعون نسبيًّا فيُرسَمون بعدها
+		   بترتيب المستند — فوقها. قِيس: ‎130‎ عنصرًا مطلقَ الموضع داخل اللوحات لم يتحرّك بكسلًا. */
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .part:is(.sidebar, .auxiliarybar, .panel, .activitybar)::before {
 			content: '';
 			position: absolute;
 			inset: 0;
-			z-index: -1;
 			border-radius: inherit;
 			pointer-events: none;
 			background: var(--mihrab-glass-sheen), var(--mihrab-glass-sidebar);
 			box-shadow: inset 0 1px 0 var(--mihrab-glass-edge);
 			backdrop-filter: blur(var(--mihrab-glass-blur)) saturate(var(--mihrab-glass-saturate));
+		}
+
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .part:is(.sidebar, .auxiliarybar, .panel, .activitybar) > * {
+			position: relative;
 		}
 
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .part.panel::before {
