@@ -41,7 +41,7 @@ for _s in (sys.stdout, sys.stderr):
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BUILDS = 8
 # مدخلاتُ البناء: ‏`site/` وعناوينُ المشروع (‏`sitegen/data.py` يقرؤها من `build/lib/urls.py`).
-INPUTS = ("site", "urls.json", "build/lib/urls.py")
+INPUTS = ("site", "urls.json", "build/lib/urls.py", "release-notes")
 MIN_BUILDS = 2
 
 

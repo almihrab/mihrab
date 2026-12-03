@@ -38,6 +38,7 @@ if _SITE_DIR not in sys.path:
 from sitegen.data import (ASSETS, BUILD_MARK, CONTENT, NAV, OUT, RELEASES, SLUG_SECTION, SLUG_TITLE,
                           render_urls)
 from sitegen.fonts import write_fonts_css
+from sitegen.notes import NotesError, build_notes
 from sitegen.pages import build_download, build_keyboard_page, build_landing, build_not_found
 from sitegen.strip import StripError, strip_css, strip_js
 from sitegen.templates import (
@@ -279,6 +280,14 @@ def main():
     # منه إشعارُ الإصدار في امتداد الترحيب. والثنائيّاتُ في إصدارات GitHub (‏`origin`).
     write(os.path.join(OUT, "dl", "releases.json"),
           json.dumps(RELEASES, ensure_ascii=False, indent=2) + "\n")
+
+    # ملاحظاتُ الإصدار حيث يطلبها المحرِّر (‏`release_notes` في urls.json) [RN-01].
+    try:
+        _notes = build_notes()
+    except NotesError as e:
+        raise SystemExit("❌ ملاحظاتُ الإصدار: %s [RN-01]" % e)
+    for _name, _text in _notes.items():
+        write(os.path.join(OUT, "notes", _name), _text)
 
     write(os.path.join(OUT, "search-index.json"),
           json.dumps(index, ensure_ascii=False, separators=(",", ":")))

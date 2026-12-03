@@ -26,7 +26,7 @@ ENV.pop("MIHRAB_SITE_OUT", None)
 
 
 # ما يقرؤه `check_site.py` (كما في `same_guard.py`) — لا المستودعُ كلُّه.
-PATHS = ("site", "tests", "build", "docs", "product-overrides", "urls.json", "README.md",
+PATHS = ("site", "tests", "build", "docs", "product-overrides", "urls.json", "README.md", "release-notes",
          ".gitattributes")
 
 

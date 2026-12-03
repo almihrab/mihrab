@@ -18,6 +18,7 @@ on:
     # فيه، مُصيَّرةً من `urls.json` بمحمِّله.
     paths:
       - 'site/**'
+      - 'release-notes/**'
       - 'tests/docs/**'
       - 'product-overrides/product.json'
       - 'urls.json'

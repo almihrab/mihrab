@@ -15,7 +15,7 @@
   ‏`…/language-pack-ar/…/main.i18n.json` ⇐ `build.sh` في المرحلة قبل الخبز، و`dev_sync.py`
   ‏`web/index.html`                    ⇐ `patch_web_host.py` عند النسخ إلى الشجرة الثابتة
   ‏`site/content/*.md`                 ⇐ `site/build.py` (‏`render_urls` في `sitegen/data.py`)
-  ‏`release-notes/v1_143.md`           ⇐ `publish_release_notes.sh` قبل الرفع
+  ‏`release-notes/v1_143.md`           ⇐ `site/build.py` (‏`sitegen/notes.py`) إلى `notes/`
   ‏`extensions/*/package.json`         ⇐ `build.sh` في المرحلة، و`dev_sync.py`
 وامتدادُ الترحيب لا يحمل رمزًا: يقرأ `data/urls.json` الذي يكتبه `write-ext`. ومولِّدُ الموقع يقرأ
 أصلَه وأصلَ المحرِّر من هنا (‏`site` و`app`)، لا من `site/data/site.json`.
@@ -32,7 +32,7 @@
 ## القواعد (يفرضها `load()`)
 
 - كلُّ قيمةٍ `https://`، ومفتاحٌ مجهولٌ أو دائرةٌ في الاشتقاق يُفشِلان.
-- ‏`site` و`download_page` و`downloads` و`legacy_docs` و`legacy_dl` تنتهي بـ`/`:
+- ‏`site` و`download_page` و`downloads` تنتهي بـ`/`:
   يُلحَق بها مسار (‏SLASH).
 - ‏`app` و`release_notes` و`repo` بلا شرطةٍ أخيرة: يُلحَق بها `/…` أو تُقرأ أصلًا كما هي (‏NO_SLASH).
 - ‏`releases_manifest` و`tunnel_server` ملفٌّ أو نقطةُ نهاية، بلا شرطةٍ أخيرة (‏FILE).
@@ -52,7 +52,7 @@ PRODUCT = os.path.join(ROOT, "product-overrides", "product.json")
 TOKEN = re.compile(r"@@([a-z_]+)(?:\|(origin|bare))?@@")
 # ما يشبه رمزًا ولا يطابق الصيغة (مرشّحٌ مجهول، حروفٌ كبيرة): يُرفَض لا يُترَك نصًّا.
 LOOSE = re.compile(r"@@[^@\s]{1,40}@@")
-SLASH = ("site", "download_page", "downloads", "legacy_docs", "legacy_dl")
+SLASH = ("site", "download_page", "downloads")
 NO_SLASH = ("app", "release_notes", "repo")
 FILE = ("releases_manifest", "tunnel_server")   # ملفٌّ أو نقطةُ نهاية: بلا شرطةٍ أخيرة
 
