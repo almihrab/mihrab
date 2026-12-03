@@ -65,6 +65,8 @@ const GAP_TOL = 0.75;
 // فجوةُ المنبع في السمات الأخرى، وسمةٌ مضمَّنةٌ غيرُ محراب يُبدَّل إليها (القسم 2ب).
 const UPSTREAM_GAP_PX = Number(/^UPSTREAM_GAP_PX\s*=\s*(\d+)\s*$/m.exec(readFileSync(join(ROOT, "build", "patch_floating_gap.py"), "utf8"))?.[1]);
 const OTHER_THEME = "Default Dark Modern";
+// ‏Ctrl على ويندوز ولينكس، و⌘ على ماك — اختصاراتُ المنضدة (‏Ctrl+B · Ctrl+Alt+B · Ctrl+Shift+M) تتبع المنصّة (مراجعةُ أميليا).
+const MOD_CMD = process.platform === "darwin" ? 4 : 2;
 
 if (!existsSync(EXE)) { console.error(`❌ لا حزمة: ${EXE}`); process.exit(2); }
 
@@ -178,8 +180,10 @@ function measureCards(cdp) {
 // (مراجعةُ مراد). فلا يُقبَل إلّا هناك، وبهامش ‎0.1‎ لا ‎0.75‎ (مراجعةُ أميليا: كان الحدُّ يقبل ‎2.55‎).
 const UNDERFILL_FRESH = 0.8, UNDERFILL_SWITCHED_LEFT = 1.8, SIDEBARS = ["sidebar", "auxiliarybar"];
 
-async function checkGaps(cdp, want, tag, shrinkLeg = false) {
+async function checkGaps(cdp, want, tag, shrinkLeg = false, need = []) {
   const cards = await measureCards(cdp);
+  // بطاقةٌ مطلوبةٌ غائبة تُعلَن لا تُتخطّى: جولةٌ بلا لوحةٍ كانت تُنقص الفحوصَ صامتةً (قِيس: ‎306‎ بدل ‎311‎).
+  for (const n of need) if (!cards.parts.some(x => x.n === n)) bad(`${tag}${n}: ظاهرةٌ لتُقاس`, "غائبة — لا يُقاس ما حولها");
   if (!cards.gaps.length) bad(`${tag}فجوةُ البطاقات`, "لا بطاقتين متجاورتين تُقاس بينهما الفجوة");
   for (const g of cards.gaps) {
     // الشريطُ الجانبيّ وشريطُ الأنشطة سكّةٌ واحدةٌ في المنبع بلا فجوة (‏FLOATING_PANEL_INNER_MARGIN، ‏meetsActivityBarRail)
@@ -198,7 +202,8 @@ async function checkGaps(cdp, want, tag, shrinkLeg = false) {
     const limitL = shrinkLeg && SIDEBARS.includes(p.n) ? UNDERFILL_SWITCHED_LEFT + 0.1 : UNDERFILL_FRESH + GAP_TOL;
     if (over <= GAP_TOL && insetR <= UNDERFILL_FRESH + GAP_TOL && insetL <= limitL) ok(`${tag}${p.n}: المحتوى يملأ بطاقته ولا يفيض`, `حافّة ${insetL.toFixed(2)}/${insetR.toFixed(2)}px`);
     else bad(`${tag}${p.n}: المحتوى يملأ بطاقته ولا يفيض`, `يفيض ${over.toFixed(1)}px · يقصر ${insetL.toFixed(1)}/${insetR.toFixed(1)}px (يسار/يمين) — الشيفرةُ تُنقص هامشًا غيرَ الذي ترسمه الورقة`);
-  }  return cards;
+  }
+  return cards;
 }
 
 // يبدّل الإعدادات (السمةَ أو الكثافة) بكتابة الملفّ (المحرّرُ يراقبه) وينتظر الشرطَ على القشرة ثمّ استقرارَ الرسم.
@@ -422,8 +427,16 @@ async function measureTheme(theme) {
         else bad(`[${OTHER_THEME}] ${n}: خليّتُه بعرضها بعد التبديل`, `${a.cell.toFixed(1)} → ${b.cell.toFixed(1)}px — البكسلاتُ المحرَّرةُ ذهبت إليه لا إلى المحرّر (شريطُ الأنشطة لم يُبلغ الشبكة؟)`);
       }
     } else bad(`تبديلُ السمة إلى ${OTHER_THEME}`, "لم يتبدّل صنفُ السمة على القشرة خلال ‎20s‎");
-    if (await toTheme(theme)) await checkGaps(cdp, GAP_PX, "[العودة] ");
-    else bad(`العودةُ إلى ${theme}`, "لم يعد صنفُ سمة محراب إلى القشرة خلال ‎20s‎");
+    if (await toTheme(theme)) {
+      // وفي العودة (‏4→10) تؤخذ البكسلاتُ من المحرّر لا من الشريطين (مراجعةُ أميليا): الخليّتان كما كانتا قبل الذهاب.
+      const back = await checkGaps(cdp, GAP_PX, "[العودة] ");
+      for (const n of SIDEBARS) {
+        const a = before.parts.find(x => x.n === n), b = back.parts.find(x => x.n === n);
+        if (!a || !b) continue;
+        if (Math.abs(a.cell - b.cell) <= GAP_TOL) ok(`[العودة] ${n}: خليّتُه بعرضها`, `${b.cell.toFixed(1)}px`);
+        else bad(`[العودة] ${n}: خليّتُه بعرضها`, `${a.cell.toFixed(1)} → ${b.cell.toFixed(1)}px — البكسلاتُ أُخذت منه لا من المحرّر`);
+      }
+    } else bad(`العودةُ إلى ${theme}`, "لم يعد صنفُ سمة محراب إلى القشرة خلال ‎20s‎");
 
     // بطاقةٌ مخفيّةٌ عند التبديل (مراجعةُ أميليا): خبيئتُها في الشبكة 0، فتُرسَم بهوامش السمة الجديدة حين تظهر.
     //   (والشريطُ الجانبيّ المخفيّ يُقاس في إقلاع Default Dark Modern أدناه.)
@@ -436,7 +449,7 @@ async function measureTheme(theme) {
       }
       return (await cdp.evaluate(shown(n))) === want;
     };
-    if (await setShown("auxiliarybar", false, 66, 1 | 2) && await toTheme(OTHER_THEME) && await setShown("auxiliarybar", true, 66, 1 | 2)) {
+    if (await setShown("auxiliarybar", false, 66, 1 | MOD_CMD) && await toTheme(OTHER_THEME) && await setShown("auxiliarybar", true, 66, 1 | MOD_CMD)) {
       await checkGaps(cdp, UPSTREAM_GAP_PX, `[ثانويٌّ مخفيٌّ ثمّ ${OTHER_THEME}] `, true);
     } else bad("الشريطُ الثانويّ مخفيٌّ عند التبديل ثمّ يظهر", "تعذّر إخفاؤه أو التبديلُ أو إظهارُه");
     if (!await toTheme(theme)) bad(`العودةُ إلى ${theme}`, "لم يعد صنفُ سمة محراب");
@@ -489,7 +502,7 @@ async function measureBootOther() {
     // فجوتَه الأماميّة. ‏Ctrl+B فورَ الإقلاع والتركيزُ في المنضدة (بعد إشعارٍ أو لوحةٍ مفتوحةٍ لا يصل — قِيس).
     const sidebarShown = `(() => { const p = document.querySelector(".part.sidebar"); return !!p && !!p.offsetParent; })()`;
     await sleep(5000); // سجلُّ سمات الإضافات يكتمل بُعيد الإقلاع؛ تبديلٌ قبله لا يجد سمةَ محراب
-    await key(cdp, 66, "KeyB", 2);
+    await key(cdp, 66, "KeyB", MOD_CMD);
     if (await waitFor(cdp, `${sidebarShown} === false`, 5000)) {
       await sleep(800);
       await checkGaps(cdp, UPSTREAM_GAP_PX, `[بلا شريطٍ جانبيّ · ${OTHER_THEME}] `);
@@ -499,21 +512,75 @@ async function measureBootOther() {
       if (await switchSettings(cdp, settingsPath, settings, { "workbench.colorTheme": OTHER_THEME }, `!(${mihrabClass})`)) {
         await checkGaps(cdp, UPSTREAM_GAP_PX, `[بلا شريطٍ جانبيّ · العودة] `, true);
       } else bad(`العودةُ إلى ${OTHER_THEME}`, "لم يزل صنفُ محراب");
-      await key(cdp, 66, "KeyB", 2);
+      await key(cdp, 66, "KeyB", MOD_CMD);
       if (!await waitFor(cdp, `${sidebarShown} === true`, 5000)) bad("إظهارُ الشريط الجانبيّ", "تعذّر");
       await sleep(800);
     } else bad("إخفاءُ الشريط الجانبيّ (‏Ctrl+B)", "لم يُطوَ خلال ‎5s‎");
-    await key(cdp, 77, "KeyM", 2 | 8);
-    await sleep(2000);
+    // لوحةُ «المشاكل» (‏Ctrl+Shift+M) لتُقاس فجواتُ اللوحة السفليّة أيضًا. الاختصارُ **يبدّل** — يغلقها إن كانت مفتوحة —
+    // فلا يُضغط إلّا إن كانت مغلقة، ويُشترط ظهورُها (قِيس: جولةٌ بلا لوحةٍ أنقصت الفحوصَ صامتةً).
+    const panelShown = `(() => { const p = document.querySelector(".part.panel"); return !!p && !!p.offsetParent; })()`;
+    if (!await cdp.evaluate(panelShown)) { await key(cdp, 77, "KeyM", MOD_CMD | 8); await waitFor(cdp, panelShown, 5000); }
+    if (!await cdp.evaluate(panelShown)) bad("فتحُ اللوحة السفليّة (‏Ctrl+Shift+M)", "لم تظهر خلال ‎5s‎");
+    await sleep(1500);
     // بعد جولة الشريط المخفيّ صار هذا ساقَ تقلّصٍ (‏10→4) لا إقلاعًا نظيفًا: حدُّ ما بعد التبديل. والإقلاعُ النظيفُ
     // نفسُه قِيس أعلاه (‏[بلا شريطٍ جانبيّ · …] بحدّ الإقلاع).
-    await checkGaps(cdp, UPSTREAM_GAP_PX, `[${OTHER_THEME} · الشريطُ ظاهر] `, true);
+    await checkGaps(cdp, UPSTREAM_GAP_PX, `[${OTHER_THEME} · الشريطُ واللوحةُ ظاهران] `, true, ["sidebar", "editor", "panel"]);
     if (await switchSettings(cdp, settingsPath, settings, { "workbench.colorTheme": THEMES[0] }, mihrabClass)) {
-      await checkGaps(cdp, GAP_PX, `[${OTHER_THEME} ← ${THEMES[0]}] `);
+      await checkGaps(cdp, GAP_PX, `[${OTHER_THEME} ← ${THEMES[0]}] `, false, ["sidebar", "editor", "panel"]);
     } else bad(`تبديلُ السمة إلى ${THEMES[0]}`, "لم يظهر صنفُها");
     if (await switchSettings(cdp, settingsPath, settings, { "workbench.colorTheme": OTHER_THEME }, `!(${mihrabClass})`)) {
       await checkGaps(cdp, UPSTREAM_GAP_PX, `[العودةُ إلى ${OTHER_THEME}] `, true);
     } else bad(`العودةُ إلى ${OTHER_THEME}`, "لم يزل صنفُ محراب");
+    cdp.close();
+  } finally {
+    if (process.platform === "win32") spawnSync("taskkill", ["/PID", String(proc.pid), "/T", "/F"], { stdio: "ignore" });
+    else try { proc.kill(); } catch { /* */ }
+    await sleep(2500);
+    if (!KEEP) try { rmSync(tmp, { recursive: true, force: true }); } catch { /* */ }
+  }
+}
+
+// أوّلُ تشغيلٍ بملفّ تعريفٍ فارغ (مراجعةُ سالي): يُرسَم بسمةٍ مؤقّتة ‎4px‎ ثمّ تُطبَّق سمةُ المنتج (محراب الداكنة).
+// المطلوب أن تكون قفزةً **واحدة**: صنفُ محراب والفجوةُ ‎10‎ في الإطار نفسه — لا إطارَ بصنف محراب وفجوة ‎4‎ ولا العكس.
+// ‏requestAnimationFrame يسجّل كلَّ إطارٍ مختلف؛ والاتّصالُ يُحاوَل كلَّ ‎50ms‎ ليسبق رسمَ المنضدة (قِيس: ‎~850ms‎، والمنضدةُ ‎~2.5s‎).
+async function measureFirstRun() {
+  console.log("── أوّلُ تشغيلٍ بملفّ تعريفٍ فارغ ──");
+  const tmp = mkdtempSync(join(tmpdir(), "mihrab-glass-"));
+  const userData = join(tmp, "user-data"), ws = join(tmp, "مجلّد");
+  mkdirSync(join(userData, "User"), { recursive: true });
+  mkdirSync(ws, { recursive: true });
+  writeFileSync(join(ws, "مثال.txt"), "x\n", "utf8");
+  // بلا workbench.colorTheme: سمةُ المنتج الافتراضيّة (‏configurationDefaults في mihrab-themes).
+  writeFileSync(join(userData, "User", "settings.json"), JSON.stringify({ "workbench.experimental.modernUI": true,
+    "workbench.startupEditor": "none", "telemetry.telemetryLevel": "off", "update.mode": "none" }, null, 1), "utf8");
+  const proc = spawn(EXE, [`--user-data-dir=${userData}`, "--skip-release-notes", "--disable-updates", "--disable-workspace-trust",
+    `--remote-debugging-port=${PORT}`, "--remote-allow-origins=*", ws], { detached: false, stdio: "ignore", env: cleanEnv() });
+  try {
+    let cdp;
+    const t0 = Date.now();
+    while (!cdp && Date.now() - t0 < 60000) { try { cdp = await CDP.attach(PORT); } catch { await sleep(50); } }
+    if (!cdp) throw new Error("تعذّر الاتّصال بـCDP في أوّل تشغيل");
+    const state = await cdp.evaluate(`(() => { window.__mf = []; const t0 = performance.now(); let last = "";
+      const tick = () => { const w = document.querySelector(".monaco-workbench");
+        const ed = document.querySelector(".part.editor"), sb = document.querySelector(".part.sidebar");
+        if (w && ed && sb && sb.offsetParent) {
+          const m = [...w.classList].some(c => /^mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json$/.test(c));
+          const gap = Math.round(sb.getBoundingClientRect().left - ed.getBoundingClientRect().right);
+          const s = m + "|" + gap;
+          if (s !== last) { window.__mf.push({ t: Math.round(performance.now() - t0), m, gap }); last = s; }
+        }
+        if (performance.now() - t0 < 20000) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick); return document.querySelector(".part.sidebar") ? "late" : "early"; })()`);
+    await sleep(21000);
+    const frames = await cdp.evaluate("window.__mf");
+    console.log("    [قياس] " + frames.map(f => `${f.t}ms ${f.m ? "محراب" : "مؤقّتة"} ${f.gap}`).join(" · "));
+    if (state === "late") bad("أوّلُ تشغيل: الرصدُ سبق رسمَ المنضدة", "اتّصل CDP بعد ظهور الشريط الجانبيّ — لا يُقاس التزامن");
+    else if (!frames.length || !frames[frames.length - 1].m) bad("أوّلُ تشغيل: تُطبَّق سمةُ المنتج", JSON.stringify(frames));
+    else {
+      const mixed = frames.filter(f => (f.m && Math.abs(f.gap - GAP_PX) > 1) || (!f.m && Math.abs(f.gap - GAP_PX) <= 1));
+      if (!mixed.length) ok("أوّلُ تشغيل: صنفُ محراب والفجوةُ ‎10‎ في الإطار نفسه — قفزةٌ واحدة", `${frames.length} حالات`);
+      else bad("أوّلُ تشغيل: صنفُ محراب والفجوةُ ‎10‎ في الإطار نفسه", "إطارٌ مختلط: " + JSON.stringify(mixed));
+    }
     cdp.close();
   } finally {
     if (process.platform === "win32") spawnSync("taskkill", ["/PID", String(proc.pid), "/T", "/F"], { stdio: "ignore" });
@@ -528,6 +595,7 @@ try {
   console.log(`  الحزمة: ${EXE}`);
   for (const t of THEMES) await measureTheme(t);
   await measureBootOther();
+  await measureFirstRun();
   console.log(`─── ${failed ? "❌ " + failed + " فشل" : "✅ نجح كلُّه"} ───`);
 } catch (e) {
   console.error(`❌ خطأ تشغيليّ: ${e.message}`);
