@@ -15,9 +15,13 @@
 الأنشطة)، ويقرأ الجميعُ الرقمَ من ثابتٍ واحد: `FLOATING_PANEL_MARGIN` في
 `layoutService.ts`. وتعليقُ المنبع نفسُه يقول: «أبقِه متزامنًا مع `--vscode-spacing-size40`
 في ‏floatingPanels.css». فلو كبّرنا الهامشَ في الورقة وحدها لفاض المحتوى عن حدود بطاقته
-بستّة بكسلات. فنغيّر الطرفَين معًا هنا، ولا ثالثَ لهما: كلُّ مستهلكٍ في الشيفرة يمرّ من
+بستّة بكسلات. فنغيّر المواضعَ **الثلاثة** معًا: كلُّ مستهلكٍ في الشيفرة يمرّ من
 `getFloatingPanelMargin`/`getFloatingPanelOuterMargin`، وكلُّ قاعدةٍ في الأوراق تقرأ
-المتغيّرات الثلاثة أدناه (قِيس بالبحث في المنبع المثبَّت).
+المتغيّرات الثلاثة أدناه — **وشاشةُ البدء** (‏`partsSplash.ts`) تكتب الرقمَ بيدها لمسارها
+الاحتياطيّ (أوّلُ تشغيلٍ، وكلّما تغيّر عرضُ الأشرطة ولا حدودَ محفوظة)، فكانت ترسم ‎4px‎ ثمّ
+تقفز إلى ‎10px‎ عند أوّل رسم (مراجعةُ أميليا: كان هذا التعليقُ يقول «لا ثالثَ لهما»).
+واختبارا المنبع ‏`partsSplash.test.ts` و`layoutService.test.ts` يكتبان ‎4‎ حرفيًّا فيفشلان على الشجرة
+المُرقَّعة — ولا يُشغَّلان في بنائنا (مراجعةُ مراد).
 
 ## الحدود
 
@@ -26,7 +30,20 @@
 - الهامشُ الداخليّ (‏`FLOATING_PANEL_INNER_MARGIN` = 0) لا يُمسّ: الفجوةُ هي الهامشُ
   الأماميّ للبطاقة التالية وحده، فتغييرُ الداخليّ كان سيضاعفها.
 - يسري على كلّ السمات لا على سِمتَي محراب وحدهما: الثابتُ يُقرأ في الشيفرة قبل أن تُعرَف
-  السمة، ولا يُشتقّ من ورقة أنماط.
+  السمة، ولا يُشتقّ من ورقة أنماط. فمن اختار سمةً لا قشرةَ حيّةً فيها يخسر ‎24–30px‎ عرضًا بلا
+  سبب (مراجعةُ سالي) — والعلاجُ رمزُ حجمٍ في السمة (م-٣٦)، وإلى ذلك `window.density.layout:
+  compact` يعيد المساحةَ كلَّها (بلا فجوةٍ ولا حدود).
+- والرقمُ يصل حشوتين داخليّتين تقرآنه من المنبع، لا فجوةً بين بطاقات: الفراغُ أسفل آخر قسمٍ
+  في الشريط الجانبيّ (‏`getFloatingPanelMargin()+1` في viewPaneContainer.ts: ‎11px‎ بدل ‎5px‎)،
+  وإزاحةُ أوّل بندٍ في شريط الحالة (‏`card-margin`: ‎10px‎ بدل ‎4px‎). مقبولتان: تتبعان الفجوةَ
+  فيتّسق الإطار.
+- نافذةُ الوكلاء (‏Agents) لها ثابتُها المستقلّ (‏`AGENTS_FLOATING_PANEL_GAP = 4` في
+  agentsSizes.ts) فتبقى ‎4px‎ — اختلافٌ مقصودٌ بين النافذتين، لا تفوتنا.
+- وزوايا البطاقات في شاشة البدء ‎8px‎ (‏partsSplash.ts) وورقةُ الزجاج تجعلها ‎18px‎: قفزةٌ في
+  الزوايا عند أوّل رسم، من القسم 1 لا من هذه الرقعة؛ تُسجَّل في متابعته.
+- **التعليقاتُ المُدرَجة في ملفّات المنبع ASCII وحدَها**: فحصُ hygiene في المنبع يرفض محارفَ
+  يونيكود غيرَ مسموحة (علامةُ اتّجاهٍ خفيّة في تعليقٍ عربيٍّ تكفي لإسقاطه — مراجعةُ أميليا).
+  وما قاله المنبعُ فوق الثابت عن «4px» صار ‎10px‎، ويقوله تعليقُنا.
 
 idempotent عبر الوسم mihrab-floating-gap. كتابة ذرّيّة. Python 3.12-آمن.
 الاستعمال: python patch_floating_gap.py <جذر شجرة vscode>
@@ -48,7 +65,8 @@ CSS_REL = os.path.join("src", "vs", "workbench", "browser", "media", "floatingPa
 
 TS_ANCHOR = "export const FLOATING_PANEL_MARGIN = 4;"
 TS_REPLACEMENT = (
-    "// " + MARK + ": فجوةُ تصميم الزجاج السائل (‎4px‎ في المنبع). متزامنةٌ مع floatingPanels.css.\n"
+    "// " + MARK + ": liquid-glass card gap is " + str(GAP_PX) + "px (upstream: 4px; the upstream comments\n"
+    "// above that say 4px now mean " + str(GAP_PX) + "px). Kept in sync with floatingPanels.css and partsSplash.ts.\n"
     "export const FLOATING_PANEL_MARGIN = " + str(GAP_PX) + ";"
 )
 
@@ -62,7 +80,7 @@ CSS_ANCHOR = (
     "}\n"
 )
 CSS_REPLACEMENT = (
-    "/* " + MARK + ": فجوةُ تصميم الزجاج السائل (‎4px‎ في المنبع). متزامنةٌ مع FLOATING_PANEL_MARGIN. */\n"
+    "/* " + MARK + ": liquid-glass card gap " + str(GAP_PX) + "px (upstream 4px). Kept in sync with FLOATING_PANEL_MARGIN. */\n"
     ".monaco-workbench.floating-panels {\n"
     "\t--modern-ui-floating-card-margin: " + str(GAP_PX) + "px;\n"
     "\t--modern-ui-floating-card-inner-margin: var(--vscode-spacing-sizeNone);\n"
@@ -71,10 +89,23 @@ CSS_REPLACEMENT = (
     "}\n"
 )
 
+# شاشةُ البدء: الرقمُ مكتوبٌ بيده للمسار الاحتياطيّ — والكثافةُ المضغوطةُ (‏0) لا تُمسّ.
+SPLASH_REL = os.path.join("src", "vs", "code", "electron-browser", "workbench", "partsSplash.ts")
+SPLASH_ANCHOR = (
+    "\t\tfloatingMargin: compact ? 0 : 4,\n"
+    "\t\tfloatingOuterMargin: compact ? 0 : 4,\n"
+)
+SPLASH_REPLACEMENT = (
+    "\t\t// " + MARK + ": same " + str(GAP_PX) + "px gap as FLOATING_PANEL_MARGIN (upstream: 4).\n"
+    "\t\tfloatingMargin: compact ? 0 : " + str(GAP_PX) + ",\n"
+    "\t\tfloatingOuterMargin: compact ? 0 : " + str(GAP_PX) + ",\n"
+)
+
 # (المسار، الوسم، [(المرساة، الاستبدال، العدد المتوقَّع)]) — الشكلُ الذي يفحصه L0 ويطبّقه L1.
 FILES = [
     (TS_REL.replace(os.sep, "/"), MARK, [(TS_ANCHOR, TS_REPLACEMENT, 1)]),
     (CSS_REL.replace(os.sep, "/"), MARK, [(CSS_ANCHOR, CSS_REPLACEMENT, 1)]),
+    (SPLASH_REL.replace(os.sep, "/"), MARK, [(SPLASH_ANCHOR, SPLASH_REPLACEMENT, 1)]),
 ]
 
 
@@ -104,7 +135,7 @@ def main(tree):
             text = text.replace(a, replacement.replace("\n", nl), count)
         pending.append((path, text))
 
-    # نتحقّق من المرساتين **قبل** أن نكتب أيًّا منهما: نصفُ رُقعةٍ هنا أسوأُ من لا رُقعة،
+    # نتحقّق من المراسي كلّها **قبل** أن نكتب أيًّا منها: نصفُ رُقعةٍ هنا أسوأُ من لا رُقعة،
     # لأنّ الشيفرةَ والورقةَ تختلفان على الهامش فيفيض المحتوى عن بطاقته.
     for path, text in pending:
         tmp = path + ".tmp"
@@ -122,7 +153,7 @@ def main(tree):
     if not pending:
         print("مُرقَّع مسبقًا — تخطٍّ.")
         return 0
-    print("✅ فجوةُ البطاقات العائمة " + str(GAP_PX) + "px (‏layoutService.ts + floatingPanels.css).")
+    print("✅ فجوةُ البطاقات العائمة " + str(GAP_PX) + "px (‏layoutService.ts + floatingPanels.css + partsSplash.ts).")
     return 0
 
 

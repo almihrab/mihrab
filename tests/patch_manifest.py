@@ -60,7 +60,8 @@ PATCHERS = [
     # كسر بناءَ ويندوز بمِرساةٍ فيها `\n` حرفيًّا لا تُطابِق `\r\n` [CRLF-01].
     ("patch_welcome_web_entries.py", "root", None),
     # فجوةُ البطاقات العائمة ‎10px‎ (تصميمُ الزجاج السائل): ثابتُ `FLOATING_PANEL_MARGIN` في
-    # الشيفرة ومتغيّراتُ هوامش البطاقات في floatingPanels.css — يُغيَّران معًا أو لا يُغيَّران.
+    # الشيفرة ومتغيّراتُ هوامش البطاقات في floatingPanels.css ورقمُ شاشة البدء في partsSplash.ts
+    # — تُغيَّر معًا أو لا تُغيَّر.
     ("patch_floating_gap.py", "root", None),
     # ‏`patch_esbuild_fileurl.py` [م-٣٢] تقاعد مع ترقية 1.143: المنبعُ اعتمد الإصلاحَ
     # نفسَه حرفيًّا (`fileURLToPath(import.meta.resolve('typescript'))`)، فصار المرقِّعُ

@@ -14,12 +14,18 @@
 //   ‏١. الزجاجُ مُفعَّل: صنفُ البوّابة وصنفُ السمة على القشرة.
 //   ‏٢. لكلّ بطاقة (الشريطُ الجانبيّ · اللوحة · شريطُ الأنشطة): الطبقةُ **مرسومة** (ظاهرةٌ وبمقاس البطاقة)،
 //      وتموِّه (‏backdrop-filter)، وترتيبُها تحت المحتوى بلا z-index، والبطاقةُ وأبناؤها ليسوا سياقَ تكديس.
-//   ‏٣. **البكسل**: منطقةٌ فارغةٌ من الشريط الجانبيّ تُصوَّر، فتكون **ناعمة** — خطوطُ الزخرفة النجميّة ممحوّةٌ
-//      بالتمويه. زجاجٌ لا يموِّه (أو غائب) يُظهرها حادّة فيرتفع تغيّرُ الإضاءة بين البكسلات المتجاورة.
+//   ‏٣. **البكسل**: تُرسَم على القشرة خطوطٌ مائلةٌ حادّةٌ للاختبار (أسودُ وأبيض)، وتُصوَّر منطقةٌ فارغةٌ من الشريط
+//      الجانبيّ واللوحة فتكون **ناعمة** — الخطوطُ ممحوّةٌ بالتمويه — وتُصوَّر الفجوةُ بين المحرّر واللوحة فتكون
+//      **حادّة** (شاهدٌ أنّ الخطوطَ رُسمت فعلًا). كانت الزخرفةُ النجميّةُ نفسُها مادّةَ القياس، ثمّ صارت لا تُرسَم إلّا
+//      في إطار النافذة (فجوةُ القسم 2 — مراجعةُ سالي)، فمنطقةٌ بلا زخرفةٍ خلفها ناعمةٌ بزجاجٍ أو بلا زجاج.
 //   ‏٤. **السلوك**: عنصرٌ مموضَعٌ ثابتًا بـz-index عالٍ يُلحَق بأعمق عنصرٍ في صفّ الشجرة (فيمرّ بكلّ أسلافه)
 //      ويوضَع فوق المحرّر — كما تفعل قائمةُ الإكمال — فيُرجعه `elementFromPoint` لا المحرّر.
 //   ‏٥. شريطُ التقدّم في البطاقة كتلةُ احتوائه البطاقةُ (يبقى عند حدّ العنوان — مراجعةُ أميليا).
 //   ‏٦. شريطُ التبويبات بلون المحرّر (افتراضُ حارس الحبّات في L0 — مراجعةُ مراد).
+//   ‏٧. **فجوةُ البطاقات** (‏build/patch_floating_gap.py): المسافةُ بين كلّ بطاقتين متجاورتين = ‏GAP_PX، ومحتوى
+//      كلّ بطاقةٍ داخلَ حدودها. الرقعةُ تغيّر الثابتَ في الشيفرة والمتغيّرَ في الورقة معًا؛ لو وصل أحدُهما
+//      وحده لاختلفت الفجوةُ أو فاض المحتوى عن بطاقته ‎6px‎ — ولا يُرى ذلك في الحزمة نصًّا (الثابتُ يذوب
+//      في التصغير)، فيُقاس هنا (مراجعةُ أميليا).
 //
 // ## العزل
 // ملفُّ تعريفٍ مؤقّت ومجلّدُ عملٍ مؤقّت لكلّ سمة؛ لا يُكتَب شيءٌ في محرّر.
@@ -28,7 +34,7 @@
 //   (أو MIHRAB_EXE). الافتراضيُّ الحزمةُ المشحونة في .upstream/VSCode-win32-x64.
 // خرج 0 = نجاح · 1 = توكيدٌ فشل · 2 = خطأ تشغيليّ.
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -47,6 +53,10 @@ const THEMES = ["محراب الداكنة", "محراب الفاتحة"];
 // تطبيق المراجعة: مموَّهةً ‎0.13–0.14‎ في السمتين، وحادّةً (‏z-index سالب أو طبقةٌ مخفيّة) ‎1.13–1.41‎، والفاتحةُ
 // بلا تمويهٍ ‎0.67‎ (زخرفتُها أخفت). فالحدُّ ‎0.45‎ بهامشٍ من الطرفين.
 const SMOOTH_MAX = Number(process.env.MIHRAB_GLASS_SMOOTH_MAX) || 0.45;
+// الفجوةُ من المُرقِّع نفسِه لا مكتوبةً هنا (‏GAP_PX في build/patch_floating_gap.py).
+const GAP_PX = Number(/^GAP_PX\s*=\s*(\d+)\s*$/m.exec(readFileSync(join(ROOT, "build", "patch_floating_gap.py"), "utf8"))?.[1]);
+// تقريبُ المواضع إلى بكسل الجهاز (‏DPR كسريّ) يحرّك الحافّةَ نصفَ بكسل.
+const GAP_TOL = 0.75;
 
 if (!existsSync(EXE)) { console.error(`❌ لا حزمة: ${EXE}`); process.exit(2); }
 
@@ -208,14 +218,19 @@ async function measureTheme(theme) {
         const y = best[0] + 20, h = Math.min(best[1] - best[0] - 40, 400);
         return { x: Math.round(box.left + 40), y: Math.round(y), width: Math.round(box.width - 80), height: Math.round(h) };
       };
-      return { "الشريطُ الجانبيّ": empty(".part.sidebar"), "اللوحةُ السفليّة": empty(".part.panel") };
+      // الشاهدُ الحادّ: الفجوةُ الأفقيّةُ بين المحرّر واللوحة، بلا حافّتيها (حدُّ البطاقة وظلُّها).
+      const ed = document.querySelector(".part.editor").getBoundingClientRect(), pn = document.querySelector(".part.panel").getBoundingClientRect();
+      const control = { x: Math.round(pn.left + 40), y: Math.round(ed.bottom + 2), width: Math.round(pn.width - 80), height: Math.round(pn.top - ed.bottom - 4) };
+      return { areas: { "الشريطُ الجانبيّ": empty(".part.sidebar"), "اللوحةُ السفليّة": empty(".part.panel") }, control };
     })()`);
     // الإشعاراتُ تطفو فوق اللوحة السفليّة في توقيتٍ لا يُضبَط (ومنها في نسخ التجربة «التثبيتُ تالف»):
     // تُخفى أثناء التصوير وتُعاد — قِيس فشلٌ متقطّعٌ بخشونة ‎0.67‎ كان سببُه إشعارًا لا الزجاج.
     await cdp.evaluate(`document.querySelectorAll(".notifications-toasts, .notifications-center").forEach(e => e.style.visibility = "hidden")`);
-    await sleep(300);
-    for (const [where, area] of Object.entries(areas)) {
-      if (area.height < 30 || area.width < 60) { bad(`البكسل: منطقةٌ فارغةٌ في ${where}`, JSON.stringify(area)); continue; }
+    // مادّةُ القياس: خطوطٌ حادّةٌ على القشرة بأسلوبٍ مُضمَّنٍ يُزال بعد التصوير (لا تمسّ الورقة).
+    await cdp.evaluate(`document.querySelector(".monaco-workbench > .monaco-grid-view").style.setProperty("background-image",
+      "repeating-linear-gradient(45deg, #000 0 2px, #fff 2px 4px)", "important")`);
+    await sleep(600);
+    const shoot = async (area) => {
       // ثلاثُ لقطاتٍ بفاصلٍ والأنعمُ منها: ما يطفو لحظةً (تلميحٌ أو إشعار) يخشّن لقطةً لا كلَّها، وزجاجٌ لا يموِّه
       // يخشّنها كلَّها — قِيس ارتفاعٌ عابرٌ إلى ‎0.41‎ لم يتكرّر.
       let shot, r = Infinity;
@@ -225,14 +240,23 @@ async function measureTheme(theme) {
         if (r1 < r) { r = r1; shot = s1; }
         await sleep(400);
       }
-      if (r <= SMOOTH_MAX) ok(`البكسل: الزخرفةُ خلف ${where} مموَّهة`, `خشونة ${r.toFixed(2)} ≤ ${SMOOTH_MAX}`);
+      return { r, shot };
+    };
+    const ctl = areas.control.height >= 4 ? (await shoot(areas.control)).r : 0;
+    if (ctl >= 3 * SMOOTH_MAX) ok("البكسل: خطوطُ الاختبار حادّةٌ في الفجوة (لا زجاجَ فوقها)", `خشونة ${ctl.toFixed(2)}`);
+    else bad("البكسل: خطوطُ الاختبار حادّةٌ في الفجوة", `خشونة ${ctl.toFixed(2)} < ${(3 * SMOOTH_MAX).toFixed(2)} — لم تُرسَم، فنعومةُ ما خلف البطاقات لا تشهد بشيء (${JSON.stringify(areas.control)})`);
+    for (const [where, area] of Object.entries(areas.areas)) {
+      if (area.height < 30 || area.width < 60) { bad(`البكسل: منطقةٌ فارغةٌ في ${where}`, JSON.stringify(area)); continue; }
+      const { r, shot } = await shoot(area);
+      if (r <= SMOOTH_MAX) ok(`البكسل: ما خلف ${where} مموَّه`, `خشونة ${r.toFixed(2)} ≤ ${SMOOTH_MAX}`);
       else {
         // تُحفَظ اللقطةُ لمن يحقّق: الخشونةُ رقمٌ، والسببُ يُرى.
         const saved = join(tmpdir(), `mihrab-glass-${theme === THEMES[0] ? "dark" : "light"}-${where === "اللوحةُ السفليّة" ? "panel" : "sidebar"}.png`);
         writeFileSync(saved, Buffer.from(shot.data, "base64"));
-        bad(`البكسل: الزخرفةُ خلف ${where} مموَّهة`, `خشونة ${r.toFixed(2)} > ${SMOOTH_MAX} — خطوطُها حادّة: الزجاجُ لا يموِّه أو غائب (اللقطة: ${saved})`);
+        bad(`البكسل: ما خلف ${where} مموَّه`, `خشونة ${r.toFixed(2)} > ${SMOOTH_MAX} — خطوطُ الاختبار حادّةٌ خلفها: الزجاجُ لا يموِّه أو غائب (اللقطة: ${saved})`);
       }
     }
+    await cdp.evaluate(`document.querySelector(".monaco-workbench > .monaco-grid-view").style.removeProperty("background-image")`);
 
     await cdp.evaluate(`document.querySelectorAll(".notifications-toasts, .notifications-center").forEach(e => e.style.visibility = "")`);
 
@@ -284,6 +308,43 @@ async function measureTheme(theme) {
     })()`);
     if (strip.strip === strip.editor) ok("شريطُ التبويبات بلون المحرّر", strip.strip);
     else bad("شريطُ التبويبات بلون المحرّر", `${strip.strip} ≠ ${strip.editor} — حارسُ الحبّات في L0 يقيس فوق لونٍ غيرِ هذا`);
+
+    // ٧. فجوةُ البطاقات ومحتواها داخلَها
+    const cards = await cdp.evaluate(`(() => {
+      const parts = ["sidebar", "editor", "panel", "auxiliarybar"].map(n => document.querySelector(".part." + n))
+        .filter(p => p && p.offsetParent).map(p => {
+          const r = p.getBoundingClientRect(), c = p.querySelector(":scope > .content");
+          const q = c && c.getBoundingClientRect();
+          return { n: p.className.split(" ")[1], l: r.left, r: r.right, t: r.top, b: r.bottom,
+                   c: q && { l: q.left, r: q.right, t: q.top, b: q.bottom } };
+        });
+      const gaps = [];
+      for (const a of parts) for (const b of parts) {
+        if (a === b) continue;
+        const vOverlap = Math.min(a.b, b.b) - Math.max(a.t, b.t), hOverlap = Math.min(a.r, b.r) - Math.max(a.l, b.l);
+        if (vOverlap > 20 && b.l >= a.r - 1) gaps.push({ pair: a.n + "|" + b.n, gap: b.l - a.r });
+        if (hOverlap > 20 && b.t >= a.b - 1) gaps.push({ pair: a.n + "/" + b.n, gap: b.t - a.b });
+      }
+      // الهامشُ الخارجيّ: من حافّة المنضدة إلى أقرب بطاقة (‏outer-margin، يغيّره المرقِّعُ أيضًا).
+      const wb = document.querySelector(".monaco-workbench").getBoundingClientRect();
+      const all = ["activitybar", "sidebar", "editor", "panel", "auxiliarybar"].map(n => document.querySelector(".part." + n))
+        .filter(p => p && p.offsetParent).map(p => p.getBoundingClientRect());
+      gaps.push({ pair: "حافّة←يسار", gap: Math.min(...all.map(r => r.left)) - wb.left },
+                { pair: "يمين→حافّة", gap: wb.right - Math.max(...all.map(r => r.right)) });
+      return { parts, gaps: gaps.filter(g => g.gap < 40) };
+    })()`);
+    if (!cards.gaps.length) bad("فجوةُ البطاقات", "لا بطاقتين متجاورتين تُقاس بينهما الفجوة");
+    for (const g of cards.gaps) {
+      if (Math.abs(g.gap - GAP_PX) <= GAP_TOL) ok(`فجوةُ ${g.pair} = ${GAP_PX}px`, g.gap.toFixed(2));
+      else bad(`فجوةُ ${g.pair} = ${GAP_PX}px`, `${g.gap.toFixed(2)}px — الشيفرةُ والورقةُ مختلفتان على الهامش؟`);
+    }
+    for (const p of cards.parts) {
+      if (!p.c) continue;
+      const over = Math.max(p.l - p.c.l, p.c.r - p.r, p.t - p.c.t, p.c.b - p.b);
+      console.log(`    [قياس] ${p.n}: بطاقة ${p.l.toFixed(1)}–${p.r.toFixed(1)} · محتوى ${p.c.l.toFixed(1)}–${p.c.r.toFixed(1)}`);
+      if (over <= GAP_TOL) ok(`${p.n}: المحتوى داخلَ بطاقته`);
+      else bad(`${p.n}: المحتوى داخلَ بطاقته`, `يفيض ${over.toFixed(1)}px — الشيفرةُ تُنقص هامشًا غيرَ الذي ترسمه الورقة`);
+    }
     cdp.close();
   } finally {
     // ‏Electron على ويندوز: قتلُ العمليّة الرئيسة وحدَها يُبقي أبناءها ومنفذَ التنقيح محجوزًا للسمة التالية.
