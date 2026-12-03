@@ -1336,18 +1336,92 @@ def _split_selector_list(sel):
     return [p for p in parts if p]
 
 
+def _strip_not(selector):
+    """يحذف `:not(…)` بما فيها: صنفٌ داخلها **نفيٌ** لا شرط — `.x:not(.gate)` خارج البوّابة."""
+    out, i = [], 0
+    while i < len(selector):
+        if selector.startswith(":not(", i):
+            depth, i = 1, i + 5
+            while i < len(selector) and depth:
+                depth += {"(": 1, ")": -1}.get(selector[i], 0)
+                i += 1
+            continue
+        out.append(selector[i])
+        i += 1
+    return "".join(out)
+
+
+def _has_class(selector, cls):
+    """الصنفُ نفسُه لا بادئتُه: `.modern-ui-frosted-glass-x` ليس `.modern-ui-frosted-glass`."""
+    return re.search(r"\." + re.escape(cls) + r"(?![\w-])", selector) is not None
+
+
+# ‏الخصائصُ الاتّجاهيّة: أسماءٌ بعينها، وكلُّ خاصّيّةٍ ينتهي اسمُها أو مقطعٌ منه بجهةٍ فيزيائيّة أو منطقيّة.
+_DIRECTIONAL_PROPS = ("direction", "text-align", "float", "clear", "unicode-bidi", "writing-mode",
+                      "text-indent", "flex-direction", "order", "transform", "translate", "left", "right")
+_DIRECTIONAL_RE = re.compile(r"-(left|right)(-|$)|-inline(-|$)|(^|-)(start|end)-(start|end)")
+
+
+def _split_css_values(value):
+    """يقسم قيمةَ CSS على المسافات **خارج** الأقواس: ‏`calc(a + b) 0` قيمتان لا أربع."""
+    out, depth, cur = [], 0, ""
+    for ch in value:
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        if ch == " " and depth == 0:
+            if cur:
+                out.append(cur)
+            cur = ""
+        else:
+            cur += ch
+    if cur:
+        out.append(cur)
+    return out
+
+
+def _directional_violation(prop, value):
+    """سببٌ نصّيٌّ إن كانت الخاصّيّةُ أو قيمتُها تعرف الاتّجاه، وإلّا None."""
+    if prop in _DIRECTIONAL_PROPS or _DIRECTIONAL_RE.search(prop):
+        return prop
+    if prop.startswith("background-position") and re.search(r"\b(left|right)\b", value):
+        return prop + ": " + value
+    if prop == "box-shadow":
+        for layer in _split_selector_list(value):  # الفاصلةُ في المستوى الأعلى وحده
+            vals = [v for v in _split_css_values(layer.strip()) if v != "inset"]
+            if vals and re.match(r"^-?[\d.]+", vals[0]) and float(re.match(r"^-?[\d.]+", vals[0]).group()) != 0:
+                return "box-shadow بإزاحةٍ أفقيّة: " + layer.strip()
+    if prop == "inset":
+        vals = _split_css_values(value)
+        if not (len(vals) in (1, 2, 3) or (len(vals) == 4 and vals[1] == vals[3])):
+            return "inset غيرُ متماثل: " + value
+    return None
+
+
+def _css_decls(decls):
+    """(خاصّيّة، قيمة) لكلّ إعلانٍ في متنٍ واحد (القيمُ قد تحمل `;` داخل `url()`… لا عندنا)."""
+    out = []
+    for d in decls.split(";"):
+        if ":" in d:
+            k, v = d.split(":", 1)
+            out.append((k.strip().lower(), " ".join(v.split()).strip()))
+    return out
+
+
 @check("mihrab-glass.css: كلُّ قاعدةٍ خلف بوّابة الزجاج المنبعيّة وسمتَي محراب، وبلا اتّجاه")
 def _glass_css_lint():
     """يحرس ما يجعل الزجاجَ آمنًا: أنّه **لا يظهر إلّا حيث قرّر المنبعُ أنّ الزجاجَ ممكن**.
 
-    ‏(١) كلُّ محدّدٍ يحمل صنفَ البوّابة `modern-ui-frosted-glass`. هذا الصنفُ لا يوضع إلّا
-        بتركيبٍ رسوميٍّ مؤكَّد، وبلا تباينٍ عالٍ ولا ألوانٍ مفروضةٍ ولا تقليلِ شفافيّة.
-        قاعدةٌ تفلت منه ترسم زجاجًا لمن طلب ألّا يراه — أو لمن لا يقدر معالجُه عليه.
-    ‏(٢) وكلُّ محدّدٍ يحمل صنفَ سمةِ زجاجٍ مشتقًّا من package.json، ولا صنفَ سمةٍ غيرُه في
-        الورقة — فلا تنجرف الأصنافُ عن أسماء الملفّات، ولا تدخل سمةُ تباينٍ عالٍ.
-    ‏(٣) لا خاصّيّةَ اتّجاهيّة: القائمةُ نفسُها التي تحرس ورقةَ الهويّة، و`inset` مقبولٌ
-        بقيمة `0` وحدها (متماثلٌ حول المحورين).
-    ‏(٤) القيمُ التي يقرؤها حارسُ التباين معرَّفةٌ هنا فعلًا — وإلّا قاس ذلك الحارسُ شيئًا آخر.
+    ‏(١) كلُّ محدّدٍ يحمل صنفَ البوّابة `modern-ui-frosted-glass` **شرطًا** — لا داخل `:not()` ولا بادئةً
+        لصنفٍ آخر (مراجعةُ مراد: كانت مطابقةَ سلسلةٍ جزئيّة فمرّ `:not(.modern-ui-frosted-glass)`).
+    ‏(٢) وكلُّ محدّدٍ يحمل صنفَ سمةِ زجاجٍ واحدًا على الأقلّ مشتقًّا من package.json (قاعدةٌ تخصّ
+        الداكنةَ وحدها مشروعة)، ولا صنفَ سمةٍ غيرُها في الورقة.
+    ‏(٣) لا خاصّيّةَ اتّجاهيّة: كلُّ ما يسمّي جهةً فيزيائيّةً أو منطقيّة (‏`-left/-right` و`-inline`
+        و`start-start`…)، و`translate`، و`background-position` بجهة، وظلٌّ بإزاحةٍ أفقيّة، و`inset`
+        غيرُ متماثل حول المحور العموديّ.
+    ‏(٤) القيمُ التي يقرؤها حارسُ التباين معرَّفةٌ **مرّةً واحدة** ومستعملةٌ فعلًا: الأسطحُ الثلاثة من
+        `var(--mihrab-glass-tint)` والتوهّجان من لونَي السمة — وإلّا قاس الحارسُ شيئًا لا يُرسَم.
     """
     text = _read(os.path.join(ROOT, M.GLASS_CSS))
     assert text.count("{") == text.count("}"), "أقواس CSS غير متوازنة في ورقة الزجاج"
@@ -1357,40 +1431,69 @@ def _glass_css_lint():
     classes = _glass_theme_classes()
     for sel, _decls in rules:
         for part in _split_selector_list(sel):
-            assert "." + M.GLASS_GATE_CLASS in part, (
+            positive = _strip_not(part)
+            assert _has_class(positive, M.GLASS_GATE_CLASS), (
                 f"محدّدٌ في {M.GLASS_CSS} خارج بوّابة الزجاج: «{part[:70]}» — يرسم زجاجًا مع "
                 "التباين العالي أو تقليل الشفافيّة أو بلا معالجٍ رسوميّ")
-            assert all("." + c in part for c in classes.values()), (
-                f"محدّدٌ في {M.GLASS_CSS} لا يحمل صنفَي سمتَي محراب: «{part[:70]}»")
+            assert any(_has_class(positive, c) for c in classes.values()), (
+                f"محدّدٌ في {M.GLASS_CSS} لا يحمل صنفَ سمةٍ من سمتَي محراب: «{part[:70]}»")
     found = set(re.findall(r"mihrab-mihrab-themes-[A-Za-z0-9_-]+", body))
     stray = found - set(classes.values())
     assert not stray, (
         f"صنفُ سمةٍ في {M.GLASS_CSS} لا تشتقّه package.json: {sorted(stray)} — "
         "إمّا انجرف عن اسم ملفّ السمة (فلا يطابق شيئًا) وإمّا سمةٌ خارج الزجاج")
-    BANNED = ("direction:", "text-align:", "float:", "clear:", "unicode-bidi:",
-              "writing-mode:", "text-indent:", "flex-direction:", "order:", "transform:",
-              "margin-left:", "margin-right:", "padding-left:", "padding-right:",
-              "border-left:", "border-right:", "left:", "right:", "inset-inline",
-              "margin-inline", "padding-inline")
     for sel, decls in rules:
-        flat = "".join(decls.split()).lower()
-        for prop in BANNED:
-            assert not re.search(r"(?<![\w-])" + re.escape(prop), flat), (
-                f"خاصّيّةٌ اتّجاهيّةٌ «{prop.rstrip(':')}» في {M.GLASS_CSS} («{sel[:50]}») — "
+        for prop, value in _css_decls(decls):
+            if prop.startswith("--"):
+                continue
+            why = _directional_violation(prop, value)
+            assert why is None, (
+                f"خاصّيّةٌ اتّجاهيّةٌ «{why}» في {M.GLASS_CSS} («{sel[:50]}») — "
                 f"الزجاجُ متماثلٌ حول المحور؛ ما يخصّ الاتّجاه مكانُه {M.CSS_PATCH}")
-        for m in re.finditer(r"(?<![\w-])inset:([^;]+)", flat):
-            assert m.group(1).strip() == "0", (
-                f"‏inset غيرُ متماثلٍ في {M.GLASS_CSS}: «{m.group(1)}» — المقبولُ 0 وحدها")
-    for var in ("--mihrab-glass-tint", "--mihrab-glow-teal", "--mihrab-glow-gold"):
-        assert re.search(re.escape(var) + r"\s*:\s*\d+(\.\d+)?%", body), (
-            f"المتغيّر {var} غيرُ معرَّفٍ بنسبةٍ مئويّة في {M.GLASS_CSS} — حارسُ التباين يقرؤه")
+    # (٤) التعريفُ الواحد والاستعمالُ الفعليّ.
+    defs = re.findall(r"(--mihrab-[\w-]+)\s*:", body)
+    for var in ("--mihrab-glass-tint-base", "--mihrab-glass-tint", "--mihrab-glow-teal", "--mihrab-glow-gold",
+                "--mihrab-glass-header-tint", "--mihrab-glass-sidebar", "--mihrab-glass-panel",
+                "--mihrab-glass-activitybar", "--mihrab-glass-header"):
+        assert defs.count(var) == 1, (
+            f"{var} معرَّفٌ {defs.count(var)} مرّة في {M.GLASS_CSS} — حارسُ التباين يقرأ تعريفًا واحدًا")
+    for var in ("--mihrab-glass-sidebar", "--mihrab-glass-panel", "--mihrab-glass-activitybar"):
+        val = re.search(re.escape(var) + r"\s*:\s*([^;]+);", body).group(1)
+        assert "var(--mihrab-glass-tint)" in val, (
+            f"{var} لا يستعمل var(--mihrab-glass-tint) — كثافةٌ حرفيّةٌ لا يقيسها حارسُ التباين: {val}")
+    assert "var(--mihrab-glass-header-tint)" in re.search(r"--mihrab-glass-header\s*:\s*([^;]+);", body).group(1)
+    for var, color in (("--mihrab-glow-teal", "--vscode-focusBorder"), ("--mihrab-glow-gold", "--vscode-editorCursor-foreground")):
+        # **كلُّ** استعمالٍ للنسبة من اللون نفسِه — لا أحدُها: توهّجٌ واحدٌ بلونٍ آخر يكفي ليُرسَم ما لا يُقاس.
+        uses = re.findall(r"color-mix\(\s*in\s+srgb\s*,\s*([^,]+?)\s+var\(" + re.escape(var) + r"\)", body)
+        assert uses and all(u.strip() == f"var({color})" for u in uses), (
+            f"التوهّجُ {var} يُمزَج بغير {color}: {uses} — الحارسُ يقيس لونًا لا يُرسَم")
 
 
 def _glass_values():
+    """القيمُ التي يقيسها حارسُ التباين، مقروءةً من الورقة: الكثافةُ الدنيا، والتوهّجان، وكثافةُ الرأس،
+    واللمعةُ لكلّ سمة (تعريفُها العامّ، وما تتجاوزه قاعدةٌ تخصّ سمةً بعينها)."""
     body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
-    def pct(var):
-        return float(re.search(re.escape(var) + r"\s*:\s*(\d+(?:\.\d+)?)%", body).group(1)) / 100
-    return pct("--mihrab-glass-tint"), pct("--mihrab-glow-teal"), pct("--mihrab-glow-gold")
+
+    def pct(var, text=body):
+        return float(re.search(re.escape(var) + r"\s*:\s*(\d+(?:\.\d+)?)%", text).group(1)) / 100
+
+    classes = _glass_theme_classes()
+    sheen = {}
+    for fn, cls in classes.items():
+        top = None
+        for sel, decls in _css_rules_any_depth(body):
+            if "--mihrab-glass-sheen-top" not in decls:
+                continue
+            positive = _strip_not(sel)
+            others = [c for c in classes.values() if c != cls]
+            if _has_class(positive, cls) and not any(_has_class(positive, o) for o in others):
+                top = pct("--mihrab-glass-sheen-top", decls)  # قاعدةُ السمة وحدَها تغلب
+            elif top is None and _has_class(positive, cls):
+                top = pct("--mihrab-glass-sheen-top", decls)
+        assert top is not None, f"لا لمعةَ معرَّفةً لـ{fn} في {M.GLASS_CSS}"
+        sheen[fn] = top
+    return {"tint": pct("--mihrab-glass-tint-base"), "teal": pct("--mihrab-glow-teal"),
+            "gold": pct("--mihrab-glow-gold"), "header": pct("--mihrab-glass-header-tint"), "sheen": sheen}
 
 
 def _mix_hex(a, b, t):
@@ -1399,60 +1502,121 @@ def _mix_hex(a, b, t):
     return "#" + "".join(f"{round(x * t + y * (1 - t)):02X}" for x, y in zip(ca, cb))
 
 
+AA_NON_TEXT = 3.0
+
+
 @check("mihrab-glass.css: تباين AA للنصّ فوق الزجاج عند ذروة التوهّج — لا فوق القشرة الهادئة")
 def _glass_contrast():
-    """يحسب ما يراه القارئ فعلًا: نصَّ اللوحة فوق زجاجها، والزجاجُ فوق أفتح نقطةٍ في القشرة.
+    """يحسب ما يراه القارئ فعلًا، طبقةً فوق طبقة كما يرسمها المتصفّح:
 
-    والنموذجُ **متشائمٌ عمدًا**: التوهّجُ بكامل شدّته (لا تمويهَ يخفّفه)، ثمّ لونُ اللوحة
-    بنسبة `--mihrab-glass-tint` فوقه. فالتمويهُ الحقيقيّ لا يجعل الخلفيّةَ أسوأَ من هذا. وكانت
-    هذه الحسبةُ هي التي أمسكت عنوانَ الشريط في السمة الفاتحة (‏#6E6553: 3.86:1 فوق الزجاج
-    وهو 4.71:1 على السطح المُصمَت) — أي أنّ فحصَ السمة وحدَها كان سيمرّره.
+      القشرةُ (النشطةُ وغيرُ النشطة) ← التوهّجُ بكامل شدّته عند ذروته ← تعبئةُ البطاقة بكثافتها
+      الدنيا ← **اللمعةُ البيضاءُ** بنسبة سمتها ← (رأسُ القسم بكثافته فوق ذلك كلِّه) ← النصّ.
+
+    والنموذجُ متشائمٌ: لا تمويهَ يخفّف التوهّج، واللمعةُ بذروتها (أعلى البطاقة، حيث العنوانُ وذروةُ
+    التوهّج معًا) **وبلا لمعةٍ** معًا (فهي في الفاتحة ترفع التباين). وكان يغفل اللمعةَ فأخضرَّ وعنوانُ
+    الشريط في الداكنة ‎3.5:1‎ (مراجعةُ أميليا ومراد)، ويغفل سطحَ شريط الأنشطة وأيقوناتِه غيرَ النشطة
+    (‎2.2:1‎؛ وحدُّها ‎3:1‎ لأنّها عناصرُ غيرُ نصّيّة — WCAG 1.4.11).
     """
-    tint, teal_a, gold_a = _glass_values()
+    v = _glass_values()
     ext = os.path.join(ROOT, "extensions", "mihrab-themes", "themes")
-    FG = ("foreground", "sideBar.foreground", "sideBarTitle.foreground",
-          "panelTitle.activeForeground", "activityBar.foreground")
+    TEXT = ("foreground", "sideBar.foreground", "sideBarTitle.foreground",
+            "panelTitle.activeForeground", "activityBar.foreground", "sideBarSectionHeader.foreground")
     for fn in M.GLASS_THEME_FILES:
         td = json.load(open(os.path.join(ext, fn), encoding="utf-8"))
         c = colors_of(td)
         label = td.get("name", fn)
-        shell = c.get("modernUI.shellBackground") or c["titleBar.activeBackground"]
-        peaks = (("الفيروزيّ", _mix_hex(c["focusBorder"], shell, teal_a)),
-                 ("الذهبيّ", _mix_hex(c["editorCursor.foreground"], shell, gold_a)))
-        for surface_key in ("sideBar.background", "panel.background"):
+        shells = [c[k] for k in ("modernUI.shellBackground", "modernUI.inactiveShellBackground") if k in c]
+        assert shells, f"[{label}] لا لونَ قشرة"
+        peaks = [(f"{name}/{shell}", _mix_hex(c[key], shell, a)) for shell in shells
+                 for name, key, a in (("الفيروزيّ", "focusBorder", v["teal"]),
+                                      ("الذهبيّ", "editorCursor.foreground", v["gold"]))]
+        surfaces = ("sideBar.background", "panel.background",
+                    "modernActivityBar.background" if "modernActivityBar.background" in c else "activityBar.background")
+        for surface_key in surfaces:
             for glow, backdrop in peaks:
-                glass = _mix_hex(c[surface_key], backdrop, tint)
-                for k in FG:
-                    if k not in c:
-                        continue
-                    r = _contrast(c[k], glass)
-                    assert r >= AA_MIN, (
-                        f"[{label}] {k} = {c[k]} فوق زجاج {surface_key} عند ذروة التوهّج {glow} "
-                        f"({glass}) تباينه {r:.2f}:1 < {AA_MIN}:1 — أغمِق/فتِّح اللون في "
-                        f"gen_themes.py أو ارفع --mihrab-glass-tint في {M.GLASS_CSS}")
+                for sheen in (0.0, v["sheen"][fn]):
+                    glass = _mix_hex("#FFFFFF", _mix_hex(c[surface_key], backdrop, v["tint"]), sheen)
+                    grounds = [("البطاقة", glass)]
+                    if surface_key == "sideBar.background" and "sideBarSectionHeader.background" in c:
+                        grounds.append(("رأس القسم", _mix_hex(c["sideBarSectionHeader.background"], glass, v["header"])))
+                    for where, ground in grounds:
+                        checks = [(k, AA_MIN) for k in TEXT if k in c]
+                        if "activityBar" in surface_key:
+                            checks.append(("activityBar.inactiveForeground", AA_NON_TEXT))
+                        for k, need in checks:
+                            if k not in c:
+                                continue
+                            r = _contrast(c[k], ground)
+                            assert r >= need, (
+                                f"[{label}] {k} = {c[k]} فوق {where} ({surface_key}) عند ذروة التوهّج {glow} "
+                                f"ولمعةٍ {sheen:.0%} ({ground}) تباينه {r:.2f}:1 < {need}:1 — أغمِق/فتِّح اللون في "
+                                f"gen_themes.py أو خفّف اللمعةَ أو ارفع --mihrab-glass-tint-base في {M.GLASS_CSS}")
+
+
+@check("سمتا الزجاج: شريطُ العنوان بلون القشرة نفسِه — لا شريطٌ بلونين حين يغيب الزجاج")
+def _titlebar_matches_shell():
+    """المنبعُ يلوّن عنصرَ الشريط بـ`titleBar.*Background` والقشرةَ بلونٍ منفصل (‏titlebarPart.ts)، وأزرارُ
+    النافذة الأصليّة تأخذ لونَ الشريط. فإن اختلفا رأى من أطفأ الزجاجَ شريطًا بلونين وكتلةً تحت الأزرار
+    (مراجعةُ أميليا)."""
+    ext = os.path.join(ROOT, "extensions", "mihrab-themes", "themes")
+    for fn in M.GLASS_THEME_FILES:
+        c = colors_of(json.load(open(os.path.join(ext, fn), encoding="utf-8")))
+        for bar, shell in (("titleBar.activeBackground", "modernUI.shellBackground"),
+                           ("titleBar.inactiveBackground", "modernUI.inactiveShellBackground")):
+            assert c.get(bar, "").upper() == c.get(shell, "").upper(), (
+                f"{fn}: {bar} = {c.get(bar)} ≠ {shell} = {c.get(shell)} — عدِّلهما معًا في gen_themes.py")
+
+
+def _patch_workbench_tree(tmp, text):
+    """يشغّل مرقِّعَ الاتّجاه (كودَ الإنتاج) على نسخةٍ من workbench.ts ويُرجع (رمز الخروج، النصّ)."""
+    path = os.path.join(tmp, "workbench.ts")
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        f.write(text)
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "build", "patch_workbench_rtl.py"), path],
+                       capture_output=True)
+    return r.returncode, _read(path)
 
 
 @check("ورقة الزجاج: محقونةٌ في مسار البناء كلِّه وبعد ورقة الهويّة — لا ملفًّا يتيمًا")
 def _glass_css_wired():
-    """المواضعُ نفسُها التي يحرسها `_identity_css_wired`، والترتيبُ جزءٌ من العقد: الزجاجُ
-    **أخيرًا** لأنّه يُصفِّر متغيّراتِ ألوان اللوحات، فقاعدةٌ بعده قد تعيد اللونَ المُصمَت."""
+    """الترتيبُ جزءٌ من العقد: الزجاجُ **أخيرًا** لأنّه يُصفِّر متغيّراتِ ألوان اللوحات، فقاعدةٌ بعده قد
+    تعيد اللونَ المُصمَت. ويُقاس **سلوكًا** لا بحثًا عن اسم (مراجعةُ مراد: حذفُ الورقة من الحقن، وقلبُ
+    الترتيب، وتعطيلُ إكمالِ شجرةٍ قديمة — كلُّها كانت تمرّ لأنّ الاسمَ باقٍ في تعريف الثابت):
+    يُشغَّل المرقِّعُ على workbench.ts نظيفةً، ومرقَّعةً قبل ورقة الهويّة، وقبل الزجاج، ثمّ مرّةً ثانية.
+    """
+    import tempfile
     base = os.path.basename(M.GLASS_CSS)
-    stem = base[:-len(".css")]
-    for rel, needle, what in (
-            ("build/build.sh", stem, "تهيئةُ الورقة في مجلّد المنبع"),
-            ("build/patch_bundle_extensions.py", stem, "نسخُها إلى media/ في كتلة الحقن"),
-            ("build/patch_workbench_rtl.py", "media/" + base, "استيرادُها في workbench.ts")):
-        assert needle in _read(os.path.join(ROOT, rel)), (
-            f"{what}: لا ذكرَ لـ«{needle}» في {rel} — ورقةُ الزجاج يتيمة")
-    assert "GLASS_CSS" in _read(os.path.join(ROOT, "build/dev_sync.py")), (
+    order = ["media/" + os.path.basename(x) for x in (M.CSS_PATCH, M.IDENTITY_CSS, M.GLASS_CSS)]
+    snap = os.path.join(ROOT, "tests", "apply", "snapshot", "src", "vs", "workbench", "browser", "workbench.ts")
+    pristine = _read(snap)
+
+    def assert_order(text, label):
+        pos = [text.find(n) for n in order]
+        assert all(p >= 0 for p in pos) and pos == sorted(pos), (
+            f"{label}: الأوراقُ الثلاث ليست مستوردةً كلُّها بترتيب rtl ← identity ← glass: {dict(zip(order, pos))}")
+        assert all(text.count(n) == 1 for n in order), f"{label}: ورقةٌ مستوردةٌ أكثرَ من مرّة"
+
+    with tempfile.TemporaryDirectory() as tmp:
+        rc, fresh = _patch_workbench_tree(tmp, pristine)
+        assert rc == 0, "مرقِّعُ الاتّجاه فشل على workbench.ts نظيفة"
+        assert_order(fresh, "شجرةٌ نظيفة")
+        rc, again = _patch_workbench_tree(tmp, fresh)
+        assert rc == 0 and again == fresh, "مرقِّعُ الاتّجاه ليس idempotent"
+        glass_line = next(l for l in fresh.splitlines() if order[2] in l)
+        ident_line = next(l for l in fresh.splitlines() if order[1] in l)
+        for label, old in (("مرقَّعةٌ قبل الزجاج", fresh.replace("\n" + glass_line, "", 1)),
+                           ("مرقَّعةٌ قبل ورقة الهويّة", fresh.replace("\n" + glass_line, "", 1).replace("\n" + ident_line, "", 1))):
+            assert order[2] not in old
+            rc, done = _patch_workbench_tree(tmp, old)
+            assert rc == 0, f"{label}: فشل الإكمال"
+            assert_order(done, label)
+    # والنسخُ: السطرُ الذي يدور على الأوراق نفسُه، لا ذكرُ الاسم في أيّ موضع (تعليقٌ يكفي ذاك).
+    for rel in ("build/build.sh", "build/patch_bundle_extensions.py"):
+        loops = re.findall(r"for _sheet in ([^;]+);", _read(os.path.join(ROOT, rel)))
+        assert loops and all(base[:-len(".css")] in l.split() for l in loops), (
+            f"{rel}: حلقةُ `for _sheet in` لا تنسخ ورقةَ الزجاج: {loops}")
+    assert re.search(r"for rel in \([^)]*M\.GLASS_CSS[^)]*\)", _read(os.path.join(ROOT, "build/dev_sync.py"))), (
         "dev_sync.py لا يزامن ورقةَ الزجاج — بيئةُ التطوير تُرى بلا زجاج")
-    wb = _read(os.path.join(ROOT, "build/patch_workbench_rtl.py"))
-    i_id = wb.find("media/" + os.path.basename(M.IDENTITY_CSS))
-    i_gl = wb.find("media/" + base)
-    assert 0 <= i_id < i_gl, "ورقةُ الزجاج تُستورَد قبل ورقة الهويّة في patch_workbench_rtl.py"
-    assert "GLASS_IMPORT not in text" in wb, (
-        "patch_workbench_rtl.py لا يُكمِل شجرةً مُرقَّعةً قبل ورقة الزجاج — تخرج النافذةُ بلا زجاجٍ "
-        "ولا رسالةَ خطأ")
     assert "--mihrab-glass-tint" in _read(os.path.join(ROOT, "tests/bundle/check_injected.py")), (
         "مِجَسُّ ورقة الزجاج سقط من توكيدات L2 — لا دليلَ على وصولها إلى الحزمة")
 

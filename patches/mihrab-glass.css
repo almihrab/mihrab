@@ -36,21 +36,39 @@
 		/* ── ١) القيم والألوانُ المحسومة — تُحسَم على القشرة **قبل** أن تُصفَّر متغيّراتُ اللوحات
 		   تحتها، فيرث الزجاجُ لونَ السمة الحقيقيّ لا الشفافيّةَ التي نضعها مكانه. ── */
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {
-			--mihrab-glass-tint: 45%;
+			/* كثافةُ البطاقات: ‎45%‎ حدٌّ أدنى (قِيس عليه حارسُ التباين)، وتعلو مع إعداد المنبع
+			   ‏`workbench.modernUIFrostedGlassOpacity` (‎50–100‎، ‏‎80‎ افتراضًا): من رفع المنزلقَ ليقرأ
+			   بوضوحٍ أكثفَ الزجاجُ عنده نقطةً بنقطة، ومن خفضه لم ينزل عن الحدّ المقيس. ── مراجعةُ
+			   أميليا ومراد: كانت ثابتةً تتجاهل الإعداد. */
+			--mihrab-glass-tint-base: 45%;
+			--mihrab-glass-tint: max(var(--mihrab-glass-tint-base), calc(var(--mihrab-glass-tint-base) + var(--modern-ui-glass-opacity, 80%) - 80%));
 			--mihrab-glass-blur: 28px;
 			--mihrab-glow-teal: 55%;
 			--mihrab-glow-gold: 40%;
 			--mihrab-glass-sidebar: color-mix(in srgb, var(--vscode-sideBar-background) var(--mihrab-glass-tint), transparent);
 			--mihrab-glass-panel: color-mix(in srgb, var(--vscode-panel-background) var(--mihrab-glass-tint), transparent);
 			--mihrab-glass-activitybar: color-mix(in srgb, var(--vscode-modernActivityBar-background, var(--vscode-activityBar-background)) var(--mihrab-glass-tint), transparent);
-			--mihrab-glass-header: color-mix(in srgb, var(--vscode-sideBarSectionHeader-background, var(--vscode-sideBar-background)) 40%, transparent);
+			/* رأسُ القسم يُرسَم **فوق** زجاج البطاقة (لا مكانه)، فيكثّفه ‎40%‎ أخرى؛ وكذا الرأسُ اللاصق. */
+			--mihrab-glass-header-tint: 40%;
+			--mihrab-glass-header: color-mix(in srgb, var(--vscode-sideBarSectionHeader-background, var(--vscode-sideBar-background)) var(--mihrab-glass-header-tint), transparent);
 			--mihrab-glass-sticky: color-mix(in srgb, var(--vscode-sideBar-background) 82%, transparent);
-			--mihrab-glass-sheen: linear-gradient(160deg, color-mix(in srgb, white 16%, transparent) 0%, transparent 40%, transparent 70%, color-mix(in srgb, white 7%, transparent) 100%);
+			/* اللمعةُ بيضاءُ فوق التعبئة، وذروتُها أعلى البطاقة حيث العنوانُ وذروةُ التوهّج معًا. في الفاتحة
+			   تزيد التباين (نصٌّ داكنٌ فوق أفتح)، وفي الداكنة تنقصه: فلها نسبتان، والحارسُ يقيس كلًّا منهما. */
+			--mihrab-glass-sheen-top: 16%;
+			--mihrab-glass-sheen-bottom: 7%;
+			--mihrab-glass-sheen: linear-gradient(160deg, color-mix(in srgb, white var(--mihrab-glass-sheen-top), transparent) 0%, transparent 40%, transparent 70%, color-mix(in srgb, white var(--mihrab-glass-sheen-bottom), transparent) 100%);
 			--mihrab-glass-edge: color-mix(in srgb, white 24%, transparent);
 			--mihrab-glass-radius: 18px;
 			--mihrab-glass-tab-radius: 10px;
 			/* قيمةُ المنبع محفوظةً قبل أن نكبّرها على البطاقات، كي تعود إليها عناصرُها الداخليّة. */
 			--mihrab-radius-large-base: var(--vscode-cornerRadius-large);
+		}
+
+		/* اللمعةُ في الداكنة أخفّ: ‎16%‎ أبيضَ فوق عنوان الشريط عند ذروة التوهّج نزلت به إلى ‎3.5:1‎ (مراجعةُ
+		   أميليا ومراد، وكان الحارسُ لا يحسبها). وعند ‎4%‎ يعود فوق ‎4.5:1‎ بهامش. */
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json {
+			--mihrab-glass-sheen-top: 4%;
+			--mihrab-glass-sheen-bottom: 2%;
 		}
 
 		/* ── ٢) القشرةُ الحيّة: توهّجاتٌ من ألوان السمة + زخرفةٌ نجميّة خافتة، فوق لون القشرة

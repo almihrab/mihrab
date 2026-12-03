@@ -171,7 +171,7 @@ IDENTITY_CSS = "patches/mihrab-identity.css"
 # ورقةُ الزجاج السائل — الثالثة، تُستورَد بعد الهويّة. لا تملك أصنافًا ولا تحمل اتّجاهًا:
 # كلُّ محدّدٍ فيها معلَّقٌ على بوّابة الزجاج المنبعيّة (‏`modern-ui-frosted-glass`) وعلى صنفِ
 # سمةٍ من سمات محراب يشتقّه VS Code من مُعرِّف الإضافة ومسار السمة. يحرسها `_glass_css_lint`
-# (الحدود) و`_glass_contrast` (التباين فوق الزجاج) و`_identity_css_wired` (الوصول للحزمة).
+# (الحدود) و`_glass_contrast` (التباين فوق الزجاج) و`_glass_css_wired` (الوصول للحزمة).
 GLASS_CSS = "patches/mihrab-glass.css"
 GLASS_GATE_CLASS = "modern-ui-frosted-glass"
 # السمتان اللتان يعمل عليهما الزجاج (ملفّ السمة كما في package.json). عاليتا التباين خارجه عمدًا.
@@ -238,6 +238,28 @@ REFERENCE_FILES = [
     "src/vs/editor/common/core/wordHelper.ts",
     "src/vs/workbench/contrib/webview/browser/pre/index.html",
 ]
+
+# ‏**عقودُ المنبع التي تعتمد عليها ورقةُ الزجاج** (patches/mihrab-glass.css) ولا يرقّعها مرقِّع: أسماءُ
+# أصنافٍ ومتغيّراتٍ ومفاتيحِ ألوانٍ وخوارزميّةُ اشتقاق صنف السمة. إن أعاد المنبعُ تسميةَ واحدٍ منها صارت
+# الورقةُ خاملةً بصمت — كلُّ طبقةٍ خضراء والنافذةُ بلا زجاج (مراجعةُ مراد). فيقيسها L1 على المنبع النظيف
+# (أو اللقطة) كما يقيس مراسيَ الرُّقَع: (الملفّ، النصُّ الحرفيّ، ما يعتمد عليه).
+UPSTREAM_CONTRACTS = [
+    ("src/vs/workbench/contrib/modernUI/electron-browser/frostedGlass.contribution.ts",
+     "const FROSTED_GLASS_CLASS = 'modern-ui-frosted-glass';", "صنفُ البوّابة على كلّ محدّد"),
+    ("src/vs/workbench/contrib/modernUI/electron-browser/frostedGlass.contribution.ts",
+     "const FROSTED_GLASS_OPACITY_PROPERTY = '--modern-ui-glass-opacity';", "كثافةُ البطاقات تتبع إعدادَ المنبع"),
+    ("src/vs/workbench/browser/layout.ts", "FLOATING_PANELS = 'floating-panels',", "صنفُ البطاقات العائمة"),
+    ("src/vs/workbench/browser/parts/editor/editor.ts",
+     "export const CONNECTED_EDITOR_TABS_CLASS = 'modern-ui-connected-editor-tabs';", "استثناءُ التبويب المتّصل"),
+    ("src/vs/workbench/common/theme.ts", "registerColor('modernUI.shellBackground'", "لونُ القشرة"),
+    ("src/vs/workbench/common/theme.ts", "registerColor('modernUI.inactiveShellBackground'", "لونُ القشرة غيرِ النشطة"),
+    ("src/vs/workbench/common/theme.ts", "registerColor('modernActivityBar.background'", "زجاجُ شريط الأنشطة"),
+    ("src/vs/workbench/services/themes/common/colorThemeData.ts", "str = str.replace(/[^_a-zA-Z0-9-]/g, '-');",
+     "اشتقاقُ صنف السمة (_glass_theme_classes)"),
+    ("src/vs/workbench/browser/parts/editor/multiEditorTabsControl.ts", "$('.tab-fill'", "حبّاتُ التبويبات"),
+    ("src/vs/base/browser/ui/list/listWidget.ts", "classList.contains('monaco-tree-sticky-container')", "الرأسُ اللاصق"),
+]
+REFERENCE_FILES += sorted({rel for rel, _n, _w in UPSTREAM_CONTRACTS} - set(REFERENCE_FILES))
 
 # الملفُّ الذي يفحصه حارسُ بصمةِ CSP (‏L1) — مُسمًّى مرّةً ليقرأه الحارسُ والوثائقُ معًا.
 WEBVIEW_HOST_HTML = "src/vs/workbench/contrib/webview/browser/pre/index.html"
