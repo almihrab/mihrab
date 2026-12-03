@@ -4876,6 +4876,86 @@
       "new": "\"\\t\\t\\t{\\n\"",
       "expect": "activitybarPart.ts: أُضيف",
       "why": "[القسم 2ب — الفجوةُ تتبع السمة] شريطُ الأنشطة يُبلغ الشبكةَ حتّى والواجهةُ الحديثةُ مطفأة — إعادةُ تخطيطٍ بلا داعٍ، وخلافُ حارس layout.ts (مراجعةُ أميليا)."
+    },
+    {
+      "id": "card-all-themes",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_activitybar_card.py",
+      "old": "\"\\t\\t&& (layoutService.isModernUICompact() || !isMihrabFloatingGap(layoutService)) // \"",
+      "new": "\"\\t\\t&& layoutService.isModernUICompact() // \"",
+      "expect": "layoutService.ts: أُضيف",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] الالتصاقُ في المضغوطة وحدها: البطاقةُ في كلّ السمات (الرقعةُ الأصليّة) — خلافُ قرار المالك (سمتا محراب وحدهما)."
+    },
+    {
+      "id": "card-css-not-theme-scoped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_activitybar_card.py",
+      "old": "    joined = \":is(.modern-ui-compact, :not(:is(\" + mihrab + \")))\"",
+      "new": "    joined = \".modern-ui-compact\"",
+      "expect": "floatingPanels.css: أُضيف",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] الورقةُ تفصل الشريطين في كلّ سمة والشيفرةُ لا تحجز الفجوةَ إلّا مع محراب: محتوًى يزيح عن بطاقته."
+    },
+    {
+      "id": "card-rail-gap-unscoped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_activitybar_card.py",
+      "old": "\"\\t\\t\\t&& (!this.layoutService.isVisible(Parts.SIDEBAR_PART) || isMihrabFloatingGap(this.layoutService)); // \"",
+      "new": "\"\\t\\t\\t&& !this.layoutService.isVisible(Parts.SIDEBAR_PART); // \"",
+      "expect": "activitybarPart.ts: أُضيف",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] شريطُ الأنشطة الأيمن لا يحجز فجوتَه مع سمة محراب والشريطُ الجانبيّ ظاهر: الورقةُ ترسمها والشيفرةُ لا."
+    },
+    {
+      "id": "card-applies-without-gap",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_activitybar_card.py",
+      "old": "        if rel == LAYOUT_REL and \"export function isMihrabFloatingGap(\" not in text:\n",
+      "new": "        if False:\n",
+      "expect": "طبّق بلا رقعة الفجوة",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] رقعةُ البطاقة تُطبَّق بلا رقعة الفجوة فتستدعي دالّةً غائبة — لا تُصرَّف الشيفرة، ولا يقول البناءُ لماذا."
+    },
+    {
+      "id": "menu-default-not-upstream",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_menu_tokens.py",
+      "old": "HEIGHT = \"var(--mihrab-menu-item-height, 24px)\"",
+      "new": "HEIGHT = \"var(--mihrab-menu-item-height, 30px)\"",
+      "expect": "أُضيف",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] افتراضُ ارتفاع البند غيرُ قيمة المنبع: تتغيّر القوائمُ في كلّ سمةٍ بلا ورقة الزجاج."
+    },
+    {
+      "id": "menu-blur-default-not-upstream",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_menu_tokens.py",
+      "old": "BLUR = \"blur(var(--mihrab-menu-blur, 12px))\"",
+      "new": "BLUR = \"blur(var(--mihrab-menu-blur, 28px))\"",
+      "expect": "أُضيف",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] افتراضُ تمويه القائمة غيرُ قيمة المنبع."
+    },
+    {
+      "id": "menu-light-fg-reverted",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+      "old": "\"menu.foreground\": \"#2A3730\"",
+      "new": "\"menu.foreground\": \"#3A4940\"",
+      "expect": "دون ‎4.5:1‎",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] نصُّ القوائم في الفاتحة بلون الواجهة: على البند المحدَّد فوق ذروة التوهّج ‎3.58:1‎ بأدنى شفافيّة."
+    },
+    {
+      "id": "l1-prerequisite-dropped",
+      "guardFile": "tests/apply/check_anchors.py",
+      "guard": "python tests/apply/check_anchors.py --snapshot",
+      "file": "tests/patch_manifest.py",
+      "old": "    \"patch_activitybar_card.py\": [\"patch_floating_gap.py\"],\n",
+      "new": "",
+      "expect": "patch_activitybar_card.py",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] بلا جدول المتطلَّبات يقيس L1 رقعةَ البطاقة على منبعٍ لا دالّةَ فجوةٍ فيه فترفض — أو يُطمئن زورًا."
     }
   ]
 }
