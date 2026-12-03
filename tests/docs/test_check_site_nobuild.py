@@ -42,8 +42,33 @@ def run(root, *args):
     return r.returncode, r.stdout.decode("utf-8", "replace")
 
 
+def last_section_fails_exit():
+    """عطبٌ يجمعه **آخرُ** قسمٍ (بلا بوّابةٍ بعده) يُخرج الحارسَ بغير صفر.
+
+    الحكمُ في `main()`؛ وكان في ذيل القسم الأخير، فتبديلُه إلى `return 0` طبع «❌ 18 عطبٌ»
+    وخرج بصفر — وCI أخضر. يُقاس داخل العمليّة بقائمة أقسامٍ من قسمٍ واحد."""
+    import contextlib
+    import io
+    sys.path.insert(0, os.path.join(ROOT, "tests", "docs"))
+    import check_site as cs
+    saved, layout = cs.SECTIONS[:], cs._layout
+
+    def s01_planted(c):
+        cs.bad("عطبٌ مزروعٌ في آخر قسم")
+    cs.SECTIONS[:], cs._layout = [s01_planted], (lambda: [])
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = cs.main()
+    finally:
+        cs.SECTIONS[:], cs._layout = saved, layout
+        del cs.fails[:]
+    ok = rc not in (0, None)
+    print(("  ✅ " if ok else "  ❌ ") + "[GRD-01] عطبٌ في آخر قسمٍ يُخرج الحارسَ بـ%r" % (rc,))
+    return [] if ok else ["خرج %r وفيه أعطاب — الحكمُ ليس في main()" % (rc,)]
+
+
 def main():
-    fails = []
+    fails = last_section_fails_exit()
     with tempfile.TemporaryDirectory(prefix="mihrab-nobuild-") as tmp:
         root = os.path.join(tmp, "repo")
         for rel in tracked_files():
