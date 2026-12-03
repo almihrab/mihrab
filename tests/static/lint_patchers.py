@@ -1358,7 +1358,7 @@ def _has_class(selector, cls):
 
 # ‏الخصائصُ الاتّجاهيّة: أسماءٌ بعينها، وكلُّ خاصّيّةٍ ينتهي اسمُها أو مقطعٌ منه بجهةٍ فيزيائيّة أو منطقيّة.
 _DIRECTIONAL_PROPS = ("direction", "text-align", "float", "clear", "unicode-bidi", "writing-mode",
-                      "text-indent", "flex-direction", "order", "transform", "translate", "left", "right")
+                      "text-indent", "flex-direction", "order", "transform", "translate", "scale", "left", "right")
 _DIRECTIONAL_RE = re.compile(r"-(left|right)(-|$)|-inline(-|$)|(^|-)(start|end)-(start|end)")
 
 
@@ -1385,13 +1385,19 @@ def _directional_violation(prop, value):
     """سببٌ نصّيٌّ إن كانت الخاصّيّةُ أو قيمتُها تعرف الاتّجاه، وإلّا None."""
     if prop in _DIRECTIONAL_PROPS or _DIRECTIONAL_RE.search(prop):
         return prop
+    if prop.startswith("background-position") and not re.fullmatch(r"(center|top|bottom|50%|0|0%)(\s+(center|top|bottom|50%|0|0%|\S+))?", value):
+        return prop + ": " + value
     if prop.startswith("background-position") and re.search(r"\b(left|right)\b", value):
         return prop + ": " + value
     if prop == "box-shadow":
         for layer in _split_selector_list(value):  # الفاصلةُ في المستوى الأعلى وحده
             vals = [v for v in _split_css_values(layer.strip()) if v != "inset"]
-            if vals and re.match(r"^-?[\d.]+", vals[0]) and float(re.match(r"^-?[\d.]+", vals[0]).group()) != 0:
-                return "box-shadow بإزاحةٍ أفقيّة: " + layer.strip()
+            if not vals:
+                continue
+            x = vals[0]
+            num = re.match(r"^-?[\d.]+", x)
+            if (num and float(num.group()) != 0) or x.startswith(("var(", "calc(")):
+                return "box-shadow بإزاحةٍ أفقيّةٍ أو غيرِ معروفة: " + layer.strip()
     if prop == "inset":
         vals = _split_css_values(value)
         if not (len(vals) in (1, 2, 3) or (len(vals) == 4 and vals[1] == vals[3])):
@@ -1462,6 +1468,24 @@ def _glass_css_lint():
         assert "var(--mihrab-glass-tint)" in val, (
             f"{var} لا يستعمل var(--mihrab-glass-tint) — كثافةٌ حرفيّةٌ لا يقيسها حارسُ التباين: {val}")
     assert "var(--mihrab-glass-header-tint)" in re.search(r"--mihrab-glass-header\s*:\s*([^;]+);", body).group(1)
+    # ‏(٥) والمقيسُ هو المرسوم (مراجعةُ مراد، الجولة الثانية): معادلةُ الكثافة بنصّها (‏`min` أو إشارةٌ مقلوبة
+    #     كانا ينزلان بها إلى ‎15%‎ والحارسُ يقرأ الأساسَ وحده)، واللمعةُ من متغيّرَيها لا أبيضَ حرفيًّا، وكلُّ
+    #     طبقةٍ زخرفيّةٍ على بطاقةٍ ترسم متغيّرَ سطحها لا كثافةً مكتوبة.
+    tint = " ".join(re.search(r"--mihrab-glass-tint\s*:\s*([^;]+);", body).group(1).split())
+    assert tint == ("max(var(--mihrab-glass-tint-base), calc(var(--mihrab-glass-tint-base) + "
+                    "var(--modern-ui-glass-opacity, 80%) - 80%))"), (
+        f"معادلةُ --mihrab-glass-tint تغيّرت: «{tint}» — الحارسُ يقيس الأساسَ حدًّا أدنى، فأيُّ صيغةٍ تنزل عنه لا تُقاس")
+    sheen_val = re.search(r"--mihrab-glass-sheen\s*:\s*([^;]+);", body).group(1)
+    assert "var(--mihrab-glass-sheen-top)" in sheen_val and "var(--mihrab-glass-sheen-bottom)" in sheen_val, (
+        "اللمعةُ لا تُرسَم من --mihrab-glass-sheen-top/-bottom — الحارسُ يقيس غيرَ ما يُرسَم")
+    assert not re.search(r"white\s+\d", sheen_val), f"نسبةُ أبيضَ حرفيّةٌ في اللمعة: {sheen_val}"
+    for sel, decls in rules:
+        if "::before" not in sel or ".part" not in sel:
+            continue
+        for prop, value in _css_decls(decls):
+            if prop == "background":
+                assert re.fullmatch(r"var\(--mihrab-glass-sheen\),\s*var\(--mihrab-glass-(sidebar|panel|activitybar)\)", value), (
+                    f"طبقةُ بطاقةٍ ترسم غيرَ متغيّرَي اللمعة والسطح: «{sel[-60:]}» ← {value}")
     for var, color in (("--mihrab-glow-teal", "--vscode-focusBorder"), ("--mihrab-glow-gold", "--vscode-editorCursor-foreground")):
         # **كلُّ** استعمالٍ للنسبة من اللون نفسِه — لا أحدُها: توهّجٌ واحدٌ بلونٍ آخر يكفي ليُرسَم ما لا يُقاس.
         uses = re.findall(r"color-mix\(\s*in\s+srgb\s*,\s*([^,]+?)\s+var\(" + re.escape(var) + r"\)", body)
@@ -1480,18 +1504,19 @@ def _glass_values():
     classes = _glass_theme_classes()
     sheen = {}
     for fn, cls in classes.items():
-        top = None
+        # القواعدُ التي تعرّف اللمعةَ متساويةُ التخصيص (‏`:is()` يأخذ تخصيصَ أخصِّ أعضائه = صنفٌ واحد)،
+        # فيغلب **آخرُها في المصدر** كما في المتصفّح — لا «الخاصّةُ بالسمة» أينما كانت (مراجعةُ مراد: نقلُ
+        # قاعدة الداكنة قبل العامّة كان يمرّ والمرسومُ ‎16%‎). وتُقاس ذروتا اللمعة معًا: العلويّةُ والسفليّة.
+        vals = {}
         for sel, decls in _css_rules_any_depth(body):
-            if "--mihrab-glass-sheen-top" not in decls:
+            if not _has_class(_strip_not(sel), cls):
                 continue
-            positive = _strip_not(sel)
-            others = [c for c in classes.values() if c != cls]
-            if _has_class(positive, cls) and not any(_has_class(positive, o) for o in others):
-                top = pct("--mihrab-glass-sheen-top", decls)  # قاعدةُ السمة وحدَها تغلب
-            elif top is None and _has_class(positive, cls):
-                top = pct("--mihrab-glass-sheen-top", decls)
-        assert top is not None, f"لا لمعةَ معرَّفةً لـ{fn} في {M.GLASS_CSS}"
-        sheen[fn] = top
+            for edge in ("top", "bottom"):
+                var = "--mihrab-glass-sheen-" + edge
+                if var in decls:
+                    vals[edge] = pct(var, decls)
+        assert set(vals) == {"top", "bottom"}, f"لا لمعةَ كاملةً معرَّفةً لـ{fn} في {M.GLASS_CSS}: {vals}"
+        sheen[fn] = max(vals.values())
     return {"tint": pct("--mihrab-glass-tint-base"), "teal": pct("--mihrab-glow-teal"),
             "gold": pct("--mihrab-glow-gold"), "header": pct("--mihrab-glass-header-tint"), "sheen": sheen}
 
