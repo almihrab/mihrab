@@ -188,8 +188,9 @@
 
 		/* ── ٤) زوايا البطاقات: ‎18px‎ كما في التصميم بدل ‎8px‎ المنبعيّة. لا نكتب ‏`border-radius`
 		   بأيدينا بل نكبّر الرمزَ الذي تقرؤه قواعدُ المنبع (‏`floatingPanels.css`) على البطاقة وحدَها،
-		   فتبقى قواعدُه هي التي تقرّر **أيّ** زاويةٍ تُدوَّر: الحافّةُ المشتركة بين شريط الأنشطة
-		   والشريط الجانبيّ تبقى مستقيمةً كما أرادها، يمينًا كانت أو يسارًا. ثمّ يُعاد الرمزُ إلى قيمة
+		   فتبقى قواعدُه هي التي تقرّر **أيّ** زاويةٍ تُدوَّر: مع سمتَي محراب شريطُ الأنشطة بطاقةٌ مستقلّةٌ بزواياها
+		   الأربع (‏build/patch_activitybar_card.py)، وفي الكثافة المضغوطة تبقى حافّتُه المشتركةُ مع الشريط الجانبيّ
+		   مستقيمةً كما أرادها المنبع، يمينًا كانت أو يسارًا. ثمّ يُعاد الرمزُ إلى قيمة
 		   المنبع على أبناء البطاقة مباشرةً، فلا تتضخّم زوايا ما بداخلها (صناديقُ الإدخال والأزرار). ── */
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .part:is(.sidebar, .auxiliarybar, .panel, .activitybar, .editor),
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .webview-overlay-content:not(.webview-overlay-modal) {
@@ -250,14 +251,15 @@
 		   (‏`menu.ts: getMenuWidgetCSS`) ما نريده من متغيّرات، **والمتغيّراتُ تعبر حدَّ الظلّ بالوراثة**. فنضعها على
 		   حاوية القائمة ومضيفها وحدهما لا على القشرة، كي لا تتّسع زوايا ما سوى القوائم. وارتفاعُ البند وتمويهُه رقمان في تلك الورقة لا متغيّران، فتجعلهما
 		   ‏`build/patch_menu_tokens.py` متغيّرَين بقيم المنبع افتراضًا (‏24px · 12px): بلا هذه القاعدة لا
-		   يتغيّر بكسل.
+		   يتغيّر بكسل. والقوائمُ الحديثة (‏`.action-widget`: الإصلاحُ السريع وأشباهُه) تحسب ارتفاعَ بنودها في الشيفرة
+		   (‏actionList)، فلا يغيّره المتغيّر: تأخذ الزوايا والصبغةَ والحافّةَ وحدها — مقصود.
 
 		   ولونُ القائمة يُمزَج بلون التمييز (‏18%): البطاقاتُ تبدو فيروزيّةً لأنّ توهّجَ القشرة خلفها، أمّا
 		   القائمةُ فتطفو غالبًا فوق المحرّر المُصمَت فلا يبلغها توهّج — وبلونها المُصمَت وحده كانت بلونِ
 		   المحرّر نفسِه. والشفافيّةُ بيد المستخدم: نطرح عشرَ نقاطٍ من إعداده
 		   (‏`workbench.modernUIFrostedGlassOpacity`، ‏‎80%‎ افتراضًا ⇐ ‎70%‎) ولا نستبدله. ── */
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .context-view.monaco-menu-container,
-		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .shadow-root-host,
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .shadow-root-host:has(.monaco-menu-container),
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .menubar-menu-items-holder,
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .action-widget {
 			--vscode-cornerRadius-large: var(--mihrab-glass-menu-radius);

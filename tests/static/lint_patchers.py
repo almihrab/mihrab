@@ -710,6 +710,9 @@ def _activitybar_card_output():
     import tempfile
     card = _load_build_module("patch_activitybar_card.py", "_mihrab_card")
     gap = _load_build_module("patch_floating_gap.py", "_mihrab_gap_for_card")
+    # البطاقةُ تتبدّل مع الشرط نفسِه الذي يغيّر الفجوة، وإعادةُ الرسم عند تبديل السمة تُطلقها تغيّرُ الفجوة: لو تساوت
+    # فجوتا محراب والمنبع لتبدّلت البطاقةُ بلا إعادة رسم (مراجعةُ أميليا).
+    assert gap.GAP_PX != gap.UPSTREAM_GAP_PX, "GAP_PX = UPSTREAM_GAP_PX: البطاقةُ تتبدّل مع السمة بلا إعادة رسم"
     classes = sorted(_glass_theme_classes().values())
     rels = [rel for rel, _m, _e in card.FILES]
     assert sorted(r.rsplit("/", 1)[1] for r in rels) == ["activitybarPart.ts", "floatingPanels.css", "layoutService.ts"], rels
@@ -2029,7 +2032,7 @@ def _glass_shell_no_tile():
 _MENU_FG_DEFAULT = {"vs-dark": "#F0F0F0"}
 
 
-@check("mihrab-glass.css: نصُّ القوائم الزجاجيّة ‎≥4.5:1‎ فوق المحرّر والقشرة والتوهّج، وعلى البند المحدَّد، حتّى أدنى شفافيّة")
+@check("mihrab-glass.css: نصُّ القوائم الزجاجيّة واختصاراتُها ‎≥4.5:1‎ فوق المحرّر والقشرة والتوهّج، وعلى البند المحدَّد، حتّى أدنى شفافيّة")
 def _glass_menu_contrast():
     """القائمةُ (القسم ٦) زجاجٌ مصبوغٌ بلون التمييز بكثافة «إعدادِ المستخدم ناقصَ عشر نقاط» — فوق ما يقع خلفها:
     المحرّرُ غالبًا، والقشرةُ وذروةُ توهّجها أحيانًا (قائمةُ شريط القوائم، وقائمةُ السياق قرب الحافّة). والإعدادُ
@@ -2067,9 +2070,11 @@ def _glass_menu_contrast():
             for where, back in grounds:
                 bg = _mix_hex(inner, back, alpha)
                 sel = _mix_hex(c["focusBorder"], bg, selection)
-                for state, ground in (("القائمة", bg), ("البند المحدَّد", sel)):
-                    r = _contrast(fg, ground)
-                    worst.append((r, f"[{td.get('name', fn)}] {state} فوق {where} بشفافيّة {round(opacity * 100)}%: {fg} على {ground} = {r:.2f}"))
+                # والاختصارُ (‏.keybinding) بلون النصّ نفسِه وشفافيّة ‎0.7‎ ثابتةٍ في ورقة القائمة المولَّدة (‏menu.ts)، تُرفَع على
+                # البند المحدَّد (‏opacity: unset) — نصٌّ يُقرأ ليُتعلَّم (مراجعةُ سالي: ‎4.3:1‎ في الفاتحة).
+                for state, ground, text in (("القائمة", bg, fg), ("البند المحدَّد", sel, fg), ("الاختصار", bg, _mix_hex(fg, bg, 0.7))):
+                    r = _contrast(text, ground)
+                    worst.append((r, f"[{td.get('name', fn)}] {state} فوق {where} بشفافيّة {round(opacity * 100)}%: {text} على {ground} = {r:.2f}"))
     worst.sort()
     bad = [w for r, w in worst if r < AA_MIN]
     assert not bad, f"{len(bad)} حالة دون ‎4.5:1‎ — أدناها: " + " · ".join(bad[:3])

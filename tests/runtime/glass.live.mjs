@@ -42,7 +42,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inflateSync } from "node:zlib";
-import { CDP, sleep, key } from "./harness.mjs";
+import { CDP, sleep, key, insertText } from "./harness.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "..", "..");
@@ -226,37 +226,51 @@ async function checkGaps(cdp, want, tag, shrinkLeg = false, need = []) {
 // ٨. القوائمُ (القسم 3): قائمةُ السياق في المحرّر تُرسَم في shadow DOM؛ ورقةُ الزجاج تضبط متغيّراتِها على المضيف.
 //    مع سمة محراب: بندٌ ‎30px‎، وزوايا ‎14px‎، وتمويهُ البطاقات (‏28px)؛ ومع غيرها قيمُ المنبع (‏24px · ‎12px‎) — رقعةُ
 //    ‏patch_menu_tokens.py لا تغيّر بكسلًا بلا الورقة.
-async function checkMenus(cdp, tag, glass) {
-  // قائمةُ السياق على صفٍّ في المستكشف (المحرّرُ قد يعرض صفحةَ الترحيب فلا قائمةَ له).
-  const row = await cdp.evaluate(`(() => { const r = document.querySelector(".part.sidebar .monaco-list-row")?.getBoundingClientRect();
-    return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; })()`);
-  if (!row) { bad(`${tag}قائمةُ السياق`, "لا صفَّ في المستكشف يُنقر"); return; }
-  await cdp.cmd("Input.dispatchMouseEvent", { type: "mouseMoved", x: row.x, y: row.y });
-  for (const type of ["mousePressed", "mouseReleased"]) {
-    await cdp.cmd("Input.dispatchMouseEvent", { type, x: row.x, y: row.y, button: "right", clickCount: 1 });
-  }
+async function checkMenus(cdp, tag, glass, opener = "context") {
+  // ‏"context": قائمةُ السياق على صفٍّ في المستكشف (المحرّرُ قد يعرض صفحةَ الترحيب فلا قائمةَ له).
+  // ‏"menubar": أوّلُ قائمةٍ في شريط القوائم (ملف) — حاويتُها ‏.menubar-menu-items-holder، في الصفحة (قِيس).
+  const what = opener === "menubar" ? "قائمةُ شريط القوائم" : "قائمةُ السياق";
+  const at = await cdp.evaluate(opener === "menubar"
+    ? `(() => { const r = document.querySelector(".menubar .menubar-menu-button")?.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; })()`
+    : `(() => { const r = document.querySelector(".part.sidebar .monaco-list-row")?.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; })()`);
+  if (!at) { bad(`${tag}${what}`, "لا موضعَ يُنقر لفتحها"); return; }
+  const open = async () => {
+    await cdp.cmd("Input.dispatchMouseEvent", { type: "mouseMoved", x: at.x, y: at.y });
+    for (const type of ["mousePressed", "mouseReleased"]) {
+      await cdp.cmd("Input.dispatchMouseEvent", { type, x: at.x, y: at.y, button: opener === "menubar" ? "left" : "right", clickCount: 1 });
+    }
+  };
+  await open();
   // القائمةُ في الصفحة (‏.context-view.monaco-menu-container، وزجاجُها في ::before — قِيس على 1.143) أو في shadow DOM.
   const probe = `(() => {
       const measure = (cont) => { const item = cont.querySelector(".action-menu-item"); if (!item) return null;
         const ib = item.getBoundingClientRect(); if (!ib.height) return null; const b = getComputedStyle(cont, "::before");
-        return { h: Math.round(ib.height), radius: parseFloat(b.borderTopLeftRadius), blur: b.backdropFilter }; };
-      const cv = document.querySelector(".context-view.monaco-menu-container"); const m = cv && measure(cv); if (m) return m;
+        return { h: Math.round(ib.height), radius: parseFloat(b.borderTopLeftRadius), blur: b.content === "none" ? "none" : b.backdropFilter }; };
+      for (const cv of document.querySelectorAll(".context-view.monaco-menu-container, .menubar-menu-items-holder.monaco-menu-container")) { const m = measure(cv); if (m) return m; }
       for (const h of document.querySelectorAll(".shadow-root-host")) { const c = h.shadowRoot?.querySelector(".monaco-menu-container"); const n = c && measure(c); if (n) return n; }
       return null; })()`;
   let m = null;
-  for (let i = 0; i < 20 && !m; i++) { m = await cdp.evaluate(probe); if (!m) await sleep(250); }
+  for (let attempt = 0; attempt < 2 && !m; attempt++) {
+    // ‏**محاولةٌ ثانية**: بعد سلسلةٍ طويلةٍ من التبديل قد يلتقط النقرةَ الأولى ما بقي مفتوحًا (قِيس متقطّعًا).
+    if (attempt) { await key(cdp, 27, "Escape", 0); await sleep(500); await open(); }
+    for (let i = 0; i < 20 && !m; i++) { m = await cdp.evaluate(probe); if (!m) await sleep(250); }
+  }
   await key(cdp, 27, "Escape", 0);
   await sleep(400);
-  if (!m) { bad(`${tag}قائمةُ السياق`, "لم تظهر بالنقر الأيمن على صفّ المستكشف"); return; }
-  const [h, r, b] = glass ? [30, 14, "28px"] : [24, null, "12px"];
-  if (Math.abs(m.h - h) <= 1) ok(`${tag}قائمةُ السياق: ارتفاعُ البند ${h}px`, `${m.h}px`);
-  else bad(`${tag}قائمةُ السياق: ارتفاعُ البند ${h}px`, `${m.h}px — ${glass ? "متغيّرُ القوائم لا يبلغها أو الرقعةُ غائبة" : "الرقعةُ غيّرت ما لا تمسّه بلا الورقة"}`);
+  if (!m) { bad(`${tag}${what}`, "لم تظهر"); return; }
+  // ‏glass: سمةُ محراب؛ false: سمةٌ أخرى بزجاج المنبع (‏12px)؛ "hc": التباينُ العالي بلا زجاجٍ أصلًا (لا تمويه).
+  const [h, r, b] = glass === true ? [30, 14, "28px"] : glass === "hc" ? [24, null, null] : [24, null, "12px"];
+  if (Math.abs(m.h - h) <= 1) ok(`${tag}${what}: ارتفاعُ البند ${h}px`, `${m.h}px`);
+  else bad(`${tag}${what}: ارتفاعُ البند ${h}px`, `${m.h}px — ${glass ? "متغيّرُ القوائم لا يبلغها أو الرقعةُ غائبة" : "الرقعةُ غيّرت ما لا تمسّه بلا الورقة"}`);
   if (r !== null) {
-    if (Math.abs(m.radius - r) <= 0.5) ok(`${tag}قائمةُ السياق: زوايا ${r}px`, `${m.radius}px`);
-    else bad(`${tag}قائمةُ السياق: زوايا ${r}px`, `${m.radius}px`);
+    if (Math.abs(m.radius - r) <= 0.5) ok(`${tag}${what}: زوايا ${r}px`, `${m.radius}px`);
+    else bad(`${tag}${what}: زوايا ${r}px`, `${m.radius}px`);
   }
-  if (m.blur.includes(`blur(${b})`)) ok(`${tag}قائمةُ السياق: تمويه ${b}`, m.blur);
-  else bad(`${tag}قائمةُ السياق: تمويه ${b}`, m.blur);
+  if (b === null) {
+    if (!/blur\(/.test(m.blur)) ok(`${tag}${what}: بلا زجاج (التباينُ العالي)`, m.blur);
+    else bad(`${tag}${what}: بلا زجاج (التباينُ العالي)`, m.blur);
+  } else if (m.blur.includes(`blur(${b})`)) ok(`${tag}${what}: تمويه ${b}`, m.blur);
+  else bad(`${tag}${what}: تمويه ${b}`, m.blur);
 }
 
 // يبدّل الإعدادات (السمةَ أو الكثافة) بكتابة الملفّ (المحرّرُ يراقبه) وينتظر الشرطَ على القشرة ثمّ استقرارَ الرسم.
@@ -275,6 +289,18 @@ async function switchSettings(cdp, settingsPath, settings, extra, classTest) {
     await sleep(1500);
   }
   return false;
+}
+
+// أمرٌ من لوحة الأوامر باسمه الإنجليزيّ (يطابق في الواجهة العربيّة)؛ النصُّ يُدخَل بإقرار وصوله (‏insertText).
+async function runCommand(cdp, name) {
+  await key(cdp, 80, "KeyP", MOD_CMD | 8);
+  if (!await waitFor(cdp, `(() => { const q = document.querySelector(".quick-input-widget"); return !!q && getComputedStyle(q).display !== "none"; })()`, 5000)) return false;
+  await sleep(300);
+  await insertText(cdp, name);
+  await sleep(700);
+  await key(cdp, 13, "Enter", 0);
+  await sleep(1200);
+  return true;
 }
 
 async function measureTheme(theme) {
@@ -467,12 +493,14 @@ async function measureTheme(theme) {
     //    والمحتوى يملأ بطاقته في كلّ حال، والبكسلاتُ المحرَّرةُ تذهب إلى المحرّر لا إلى الشريطين الجانبيّين.
     const before = await checkGaps(cdp, GAP_PX, "");
     await checkMenus(cdp, "", true);
+    await checkMenus(cdp, "", true, "menubar");
     const mihrabClass = `c.some(x => /^mihrab-mihrab-themes-themes-mihrab-(dark|light)-color-theme-json$/.test(x))`;
     const notMihrab = `!(${mihrabClass})`;
     const toTheme = t => switchSettings(cdp, settingsPath, settings, { "workbench.colorTheme": t }, t === theme ? mihrabClass : notMihrab);
     if (await toTheme(OTHER_THEME)) {
       const after = await checkGaps(cdp, UPSTREAM_GAP_PX, `[${OTHER_THEME}] `, true);
       await checkMenus(cdp, `[${OTHER_THEME}] `, false);
+      await checkMenus(cdp, `[${OTHER_THEME}] `, false, "menubar");
       // شريطُ الأنشطة يُبلغ الشبكةَ بعرضه الجديد (‏_onDidChange) فتُعطى البكسلاتُ المحرَّرةُ للمحرّر كما في تبديل الكثافة
       // في المنبع؛ وبلا ذلك تذهب إلى الشريط الثانويّ (مراجعةُ مراد: طفرةٌ كانت لا تُمسَك).
       for (const n of SIDEBARS) {
@@ -513,6 +541,7 @@ async function measureTheme(theme) {
     const hcTheme = theme === THEMES[0] ? "محراب الداكنة عالية التباين" : "محراب الفاتحة عالية التباين";
     if (await switchSettings(cdp, settingsPath, settings, { "workbench.colorTheme": hcTheme }, `c.some(x => /^mihrab-mihrab-themes-themes-mihrab-hc-(dark|light)-color-theme-json$/.test(x))`)) {
       await checkGaps(cdp, UPSTREAM_GAP_PX, `[${hcTheme}] `, true);
+      await checkMenus(cdp, `[${hcTheme}] `, "hc");
     } else bad(`تبديلُ السمة إلى ${hcTheme}`, "لم يظهر صنفُها على القشرة خلال ‎20s‎");
     if (!await toTheme(theme)) bad(`العودةُ إلى ${theme}`, "لم يعد صنفُ سمة محراب");
 
@@ -523,6 +552,29 @@ async function measureTheme(theme) {
     if (await switchSettings(cdp, settingsPath, settings, { "workbench.colorTheme": theme }, `!c.includes("modern-ui-compact")`)) {
       await checkGaps(cdp, GAP_PX, "[بعد المضغوطة] ");
     } else bad("العودةُ من الكثافة المضغوطة", "لم يزل صنفُها");
+
+    // مواضعُ البطاقة التي لا يبلغها التخطيطُ الافتراضيّ (مراجعةُ أميليا): الشريطُ الجانبيّ يسارًا (‏meetsActivityBarRail
+    // وقاعدةُ ‏.sidebar.left)، واللوحةُ ممتدّةٌ تحت الشريط الجانبيّ إلى شريط الأنشطة (‏panelMeetsRightActivityBar وقاعدتُها).
+    // مع سمة محراب ثمّ مع Dark Modern، ثمّ يُعاد الإعداد.
+    for (const [label, extra, ready] of [
+      ["الشريطُ يسارًا", { "workbench.sideBar.location": "left" }, `!!document.querySelector(".part.sidebar.left")`],
+      ["لوحةٌ ممتدّة", null, `document.querySelector(".monaco-workbench").classList.contains("panel-alignment-justify")`],
+    ]) {
+      // محاذاةُ اللوحة حالُ تخطيطٍ (‏panel.alignment) لا إعداد: تُضبَط بأمرها من لوحة الأوامر (الاسمُ الإنجليزيّ يطابق
+      // في الواجهة العربيّة)، وتُعاد «وسطًا» بعد القياس.
+      if (extra) writeFileSync(settingsPath, JSON.stringify({ ...settings, "workbench.colorTheme": theme, ...extra }, null, 1), "utf8");
+      else await runCommand(cdp, "Set Panel Alignment to Justify");
+      if (!await waitFor(cdp, ready, 20000)) { bad(`[${label}] الإعداد`, "لم يُطبَّق خلال ‎20s‎"); continue; }
+      await sleep(1500);
+      await checkGaps(cdp, GAP_PX, `[${label}] `, false, ["sidebar", "activitybar", "editor", "panel"]);
+      if (await switchSettings(cdp, settingsPath, { ...settings, ...(extra || {}) }, { "workbench.colorTheme": OTHER_THEME }, notMihrab)) {
+        await checkGaps(cdp, UPSTREAM_GAP_PX, `[${label} · ${OTHER_THEME}] `, true, ["sidebar", "activitybar", "editor", "panel"]);
+      } else bad(`[${label}] تبديلُ السمة`, "لم يتبدّل");
+      writeFileSync(settingsPath, JSON.stringify({ ...settings, "workbench.colorTheme": theme }, null, 1), "utf8");
+      if (!extra) await runCommand(cdp, "Set Panel Alignment to Center");
+      await waitFor(cdp, `!(${ready}) && [...document.querySelector(".monaco-workbench").classList].some(x => /^mihrab-mihrab-themes-themes-mihrab-(dark|light)-color-theme-json$/.test(x))`, 20000);
+      await sleep(1500);
+    }
     cdp.close();
   } finally {
     // ‏Electron على ويندوز: قتلُ العمليّة الرئيسة وحدَها يُبقي أبناءها ومنفذَ التنقيح محجوزًا للسمة التالية.
