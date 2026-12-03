@@ -73,7 +73,7 @@ WB_DARK = {
     "sideBar.background": "#12212B", "sideBar.foreground": "#B7C2C4",
     # ‏#AFC0C4 لا #8CA0A6: الزجاجُ الأوضح (تعبئة 45% وتوهّج 55%) أنزل العنوانَ إلى 3.99:1 فوقه.
     # ثمّ ‏#B2C3C6: حسابُ تشبيع ما خلف البطاقة (‏saturate(185%)) أنزله إلى ‎4.49:1‎ (مراجعةُ مراد).
-    # والجديدُ 5.48:1 فوق الزجاج عند ذروة التوهّج و8.73:1 على السطح المُصمَت.
+    # والجديدُ ‎≥4.6:1‎ فوق الزجاج عند ذروة التوهّج مع التشبيع واللمعة، و‎9.0:1‎ على السطح المُصمَت.
     "sideBarSectionHeader.background": "#182A34", "sideBarTitle.foreground": "#B2C3C6",
     "statusBar.background": "#31A796", "statusBar.foreground": "#062420",
     "statusBar.noFolderBackground": "#2A8577", "statusBar.debuggingBackground": "#C0563B",
@@ -117,7 +117,7 @@ WB_LIGHT = {
     "statusBar.background": "#0F7C6E", "statusBar.foreground": "#EAF6F2",
     "statusBar.noFolderBackground": "#0E6A5F", "statusBar.debuggingBackground": "#BB552B",
     "tab.activeBackground": "#F5F0E4", "tab.inactiveBackground": "#E7E0CE",
-    "tab.activeForeground": "#2C3B40", "tab.inactiveForeground": "#7A6F5C",
+    "tab.activeForeground": "#2C3B40", "tab.inactiveForeground": "#6E6453",
     "tab.activeBorderTop": "#0F7C6E", "tab.border": "#E7E0CE",
     "editorGroupHeader.tabsBackground": "#E7E0CE", "panel.background": "#EFE8D8",
     "panelTitle.activeForeground": "#33474C", "terminal.background": "#F5F0E4",
@@ -158,6 +158,13 @@ WB_LIGHT = {
 #     وأيُّ فرقٍ في اللون يرسم درزًا حيث يجب ألّا يُرى شيء.
 # وهذه المفاتيحُ لا تُقرأ في الواجهة الكلاسيكيّة إلّا `list.inactiveSelectionBackground`،
 # وكان غيابُه رماديًّا هناك أيضًا.
+def _mix(a, b, t):
+    """color-mix(in srgb, a t, b) كما يفعل المتصفّح (وحارسُ L0 ‏_mix_hex)."""
+    ca = [int(a[i:i + 2], 16) for i in (1, 3, 5)]
+    cb = [int(b[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(x * t + y * (1 - t)):02X}" for x, y in zip(ca, cb))
+
+
 MODERN_DARK = {
     "modernUI.shellBackground": "#0A161C", "modernUI.inactiveShellBackground": "#0D1A21",
     "surface.border": "#2A424E",
@@ -166,7 +173,9 @@ MODERN_DARK = {
     "modernTab.hoverBackground": "#FFFFFF12",
     "modernActivityBarItem.activeBackground": "#31A79638",
     "modernActivityBarItem.activeForeground": "#EDE6D6",
-    "modernEditorTab.activeBackground": WB_DARK["editor.background"],
+    # الحبّةُ النشطةُ لونُ المحرّر ممزوجًا بالتمييز ‎22%‎: بلونه حرفًا كانت في الداكنة نصًّا عائمًا لا زرًّا
+    # (مراجعةُ سالي). والتبويبُ المتّصلُ يعود إلى لون المحرّر في ورقة الزجاج.
+    "modernEditorTab.activeBackground": _mix(WB_DARK["focusBorder"], WB_DARK["editor.background"], 0.22),
     "modernEditorTab.activeForeground": WB_DARK["tab.activeForeground"],
     "modernSash.gripForeground": "#31A79699",
 }
@@ -176,9 +185,11 @@ MODERN_LIGHT = {
     "list.inactiveSelectionBackground": "#DDE7DE",
     "modernTab.activeBackground": "#0F7C6E24", "modernTab.activeForeground": "#243B36",
     "modernTab.hoverBackground": "#0F2A2C0F",
-    "modernActivityBarItem.activeBackground": "#0F7C6E26",
+    "modernActivityBarItem.activeBackground": "#0F7C6E40",
     "modernActivityBarItem.activeForeground": "#243B36",
-    "modernEditorTab.activeBackground": WB_LIGHT["editor.background"],
+    # الحبّةُ النشطةُ لونُ المحرّر ممزوجًا بالتمييز ‎22%‎: بلونه حرفًا كانت في الداكنة نصًّا عائمًا لا زرًّا
+    # (مراجعةُ سالي). والتبويبُ المتّصلُ يعود إلى لون المحرّر في ورقة الزجاج.
+    "modernEditorTab.activeBackground": _mix(WB_LIGHT["focusBorder"], WB_LIGHT["editor.background"], 0.22),
     "modernEditorTab.activeForeground": WB_LIGHT["tab.activeForeground"],
     "modernSash.gripForeground": "#0F7C6E80",
 }

@@ -80,7 +80,7 @@
     "modernTab.hoverBackground": "#FFFFFF12",
     "modernActivityBarItem.activeBackground": "#31A79638",
     "modernActivityBarItem.activeForeground": "#EDE6D6",
-    "modernEditorTab.activeBackground": "#0F1C24",
+    "modernEditorTab.activeBackground": "#163B3D",
     "modernEditorTab.activeForeground": "#EDE6D6",
     "modernSash.gripForeground": "#31A79699"
   },

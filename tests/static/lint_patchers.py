@@ -1383,6 +1383,21 @@ def _split_css_values(value):
     return out
 
 
+def _css_calls(text, name):
+    """متونُ كلِّ استدعاءٍ `name(…)` في النصّ بأقواسٍ متوازنة (‏`radial-gradient(… color-mix(…) …)` كاملًا)."""
+    out, i = [], 0
+    while True:
+        i = text.find(name + "(", i)
+        if i < 0:
+            return out
+        j, depth = i + len(name) + 1, 1
+        while j < len(text) and depth:
+            depth += {"(": 1, ")": -1}.get(text[j], 0)
+            j += 1
+        out.append(text[i + len(name) + 1:j - 1])
+        i = j
+
+
 def _horizontally_centred(value):
     """‏`background-position` متماثلٌ حول المحور العموديّ: المحورُ الأفقيُّ ‏center/50% وحده — ‏`0` أو `10%`
     أوّلَ القيمة جهةٌ (يسار)، وكلمةٌ عموديّةٌ أوّلًا (‏`top 10%`) تجعل الثانيةَ هي الأفقيّة (مراجعةُ مراد)."""
@@ -1407,6 +1422,10 @@ def _directional_violation(prop, value):
         vals = _split_css_values(value)
         if not (all(re.fullmatch(r"[\d.]+%?", v) for v in vals) and len(set(vals)) == 1):
             return "scale: " + value
+    if prop == "background" and re.search(r"url\([^)]*\)\s+(?!no-repeat|repeat)(\S+)", value):
+        pos = re.search(r"url\([^)]*\)\s+(\S+(?:\s+\S+)?)", value).group(1)
+        if not _horizontally_centred(pos.split("/")[0].strip()):
+            return "background بموضعٍ أفقيّ: " + value[:60]
     if prop.startswith("background-position") and not _horizontally_centred(value):
         return prop + ": " + value
     if prop == "box-shadow":
@@ -1491,12 +1510,29 @@ def _glass_css_lint():
     # ‏(٤ب) التوهّجاتُ متناظرةٌ حول المحور العموديّ (الورقةُ تعلّل ذلك: شريطٌ جانبيٌّ يمينًا في RTL ويسارًا
     #     لمن قلب الاتّجاه): لكلّ توهّجٍ في ‎100%‎ نظيرُه في ‎0%‎ بالحجم واللون نفسَيهما. ورأسُ القسم يُرسَم
     #     من متغيّره المقيس (مراجعةُ مراد، الجولة 3).
-    grads = re.findall(r"radial-gradient\(\s*([^)]*?)\s+at\s+(\d+%)\s+(\d+%)\s*,\s*(color-mix\([^)]*\)[^)]*\))", body)
-    assert grads, f"لا توهّجاتٍ في {M.GLASS_CSS}"
-    by_pos = {(x, y): (size, col) for size, x, y, col in grads}
+    # المتنُ كلُّه يُقارَن (الحجمُ واللونُ ونقاطُ الإيقاف) بعد حذف الموضع — لا ما قبل أوّل قوس (مراجعةُ مراد R5)؛
+    # وكلُّ ‏radial-gradient توهّجٌ مقيسٌ من ‏color-mix بمتغيّرَي التوهّج — لا لونٌ حرفيٌّ يفلت من التناظر
+    # ومن نموذج التباين معًا (R6).
+    by_pos = {}
+    for g in _css_calls(body, "radial-gradient"):
+        m = re.match(r"\s*([^,]*?)\s+at\s+(\d+%)\s+(\d+%)\s*,(.*)$", g, re.S)
+        assert m, f"توهّجٌ بلا موضعٍ صريح في {M.GLASS_CSS}: {g[:60]}"
+        size, x, y, rest = m.groups()
+        assert re.match(r"\s*color-mix\(in srgb, var\(--vscode-(focusBorder|editorCursor-foreground)\) "
+                        r"var\(--mihrab-glow-(teal|gold)\), transparent\)", rest), (
+            f"توهّجٌ ليس من لونَي السمة بنسبتَي التوهّج المقيستين: {g[:80]} — يُرسَم ما لا يُقاس")
+        by_pos[(x, y)] = " ".join((size + "|" + rest).split())
+    assert by_pos, f"لا توهّجاتٍ في {M.GLASS_CSS}"
     for (x, y), val in by_pos.items():
         mirror = ({"0%": "100%", "100%": "0%"}.get(x, x), y)
         assert by_pos.get(mirror) == val, f"التوهّجُ عند {x} {y} بلا نظيرٍ متماثلٍ عند {mirror[0]} {y}: {val} ≠ {by_pos.get(mirror)}"
+    # والتدرّجاتُ الخطّيّةُ رأسيّةٌ (‏0/180deg أو to top/bottom): ‏160deg كان ضوءًا من اليسار في الاتّجاهين
+    # يناقض توهّجَ الجهة الأخرى (مراجعةُ سالي).
+    for g in _css_calls(body, "linear-gradient"):
+        first = g.split(",", 1)[0].strip()
+        if re.match(r"(-?[\d.]+(deg|turn|rad)|to\s)", first):
+            assert re.fullmatch(r"(0|180)deg|0turn|0\.5turn|to (top|bottom)", first), (
+                f"تدرّجٌ خطّيٌّ مائل «{first}» في {M.GLASS_CSS} — يعرف جهةً فلا يتماثل حول المحور")
     assert re.search(r"--vscode-sideBarSectionHeader-background\s*:\s*var\(--mihrab-glass-header\)", body), (
         "رأسُ القسم لا يُرسَم من --mihrab-glass-header — الحارسُ يقيس كثافةً غيرَ المرسومة")
     # ‏(٥) والمقيسُ هو المرسوم (مراجعةُ مراد، الجولة الثانية): معادلةُ الكثافة بنصّها (‏`min` أو إشارةٌ مقلوبة
@@ -1553,11 +1589,28 @@ def _glass_values():
                     vals[edge] = pct(var, decls)
         assert set(vals) == {"top", "bottom"}, f"لا لمعةَ كاملةً معرَّفةً لـ{fn} في {M.GLASS_CSS}: {vals}"
         sheen[fn] = max(vals.values())
-    sat = re.findall(r"backdrop-filter\s*:[^;]*saturate\((\d+(?:\.\d+)?)%\)", body)
-    assert sat, f"لا ‏saturate() في تمويه البطاقات في {M.GLASS_CSS} — حارسُ التباين يقرؤه"
+    # التشبيعُ لكلّ سمة (أخفُّ في الفاتحة — مراجعةُ سالي)، من متغيّره، وكلُّ ‏backdrop-filter يشبّع به وحده.
+    sat = {}
+    for fn, cls in classes.items():
+        for sel, decls in _css_rules_any_depth(body):
+            positive = _strip_not(sel)
+            if _has_class(positive, cls) and not re.search(r"[\s>+~]", re.sub(r"\([^()]*\)", "", positive).strip()) \
+                    and "--mihrab-glass-saturate" in decls:
+                sat[fn] = pct("--mihrab-glass-saturate", decls)
+        assert fn in sat, f"لا ‏--mihrab-glass-saturate لـ{fn} في {M.GLASS_CSS}"
+    # والفاتحةُ لا تتشبّع أكثرَ من الداكنة: التشبيعُ فوق قشرةٍ فاتحةٍ يلوّن البطاقةَ أضعافَ ما يفعل فوق داكنة،
+    # فتصير شجرةُ الملفّات لوحةً ملوّنةً بجوار الكود والسمتان لا تبدوان عائلةً واحدة (مراجعةُ سالي).
+    # (التباينُ وحدَه لا يمسك هذا: النصُّ الداكنُ يبقى مقروءًا فوق زجاجٍ أشدَّ لونًا.)
+    light = [fn for fn in sat if "light" in fn]
+    dark = [fn for fn in sat if "dark" in fn]
+    assert all(sat[l] <= min(sat[d] for d in dark) for l in light), (
+        f"تشبيعُ الفاتحة أشدُّ من الداكنة في {M.GLASS_CSS}: {sat}")
+    for f in re.findall(r"backdrop-filter\s*:([^;]+);", body):
+        assert "saturate(" not in f or "saturate(var(--mihrab-glass-saturate))" in f, (
+            f"تمويهٌ يشبّع بغير --mihrab-glass-saturate: {f.strip()} — حارسُ التباين يقيس المتغيّرَ وحده")
     return {"tint": pct("--mihrab-glass-tint-base"), "teal": pct("--mihrab-glow-teal"),
             "gold": pct("--mihrab-glow-gold"), "header": pct("--mihrab-glass-header-tint"), "sheen": sheen,
-            "saturate": max(float(x) for x in sat) / 100}
+            "saturate": sat}
 
 
 def _mix_hex(a, b, t):
@@ -1608,7 +1661,7 @@ def _glass_contrast():
         shells = [c[k] for k in ("modernUI.shellBackground", "modernUI.inactiveShellBackground") if k in c]
         assert shells, f"[{label}] لا لونَ قشرة"
         # ما خلف البطاقة يُشبَّع قبل أن تُركَّب عليه التعبئة (‏backdrop-filter): ‏saturate يزيد التوهّجَ حدّةً.
-        peaks = [(f"{name}/{shell}/{space}", _saturate(_mix_hex(c[key], shell, a), v["saturate"], space == "خطّيّ"))
+        peaks = [(f"{name}/{shell}/{space}", _saturate(_mix_hex(c[key], shell, a), v["saturate"][fn], space == "خطّيّ"))
                  for shell in shells
                  for name, key, a in (("الفيروزيّ", "focusBorder", v["teal"]),
                                       ("الذهبيّ", "editorCursor.foreground", v["gold"]))
@@ -1634,6 +1687,41 @@ def _glass_contrast():
                                 f"[{label}] {k} = {c[k]} فوق {where} ({surface_key}) عند ذروة التوهّج {glow} "
                                 f"ولمعةٍ {sheen:.0%} ({ground}) تباينه {r:.2f}:1 < {need}:1 — أغمِق/فتِّح اللون في "
                                 f"gen_themes.py أو خفّف اللمعةَ أو ارفع --mihrab-glass-tint-base في {M.GLASS_CSS}")
+
+
+@check("mihrab-glass.css: لا سياقَ تكديسٍ على اللوحات — ما يطفو منها لا يُحبَس خلف المحرّر")
+def _glass_no_stacking_context():
+    """‏`isolation` وما شابهه على `.part` يحبس ما يطفو منها (قائمةُ الإكمال في صندوق الالتزام، والقوائمُ
+    المنسدلة) فيظهر **خلف** المحرّر والمستكشف — حدث فعلًا مع `isolation: isolate`. الطبقاتُ الزخرفيّةُ
+    (‏`::before`) مستثناة: لا أبناءَ لها."""
+    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    STACKING = ("isolation", "z-index", "transform", "filter", "backdrop-filter", "opacity",
+                "will-change", "contain", "mix-blend-mode", "perspective")
+    for sel, decls in _css_rules_any_depth(body):
+        for part in _split_selector_list(sel):
+            tail = re.split(r"[\s>+~]+", re.sub(r"\([^()]*\)", "", part).strip())[-1]
+            if tail.startswith(".part") and "::" not in tail:
+                for prop, _v in _css_decls(decls):
+                    assert prop not in STACKING, (
+                        f"«{prop}» على لوحةٍ في {M.GLASS_CSS} («{part[-50:]}») — يُنشئ سياقَ تكديسٍ يحبس ما يطفو منها")
+
+
+@check("سمتا الزجاج: التبويبُ النشطُ حبّةٌ تُرى ونصُّ التبويبات مقروء")
+def _glass_tabs_readable():
+    """الحبّةُ النشطةُ بلون المحرّر حرفًا كانت نصًّا عائمًا لا زرًّا في الداكنة (مراجعةُ سالي): تتميّز عن شريط
+    التبويبات ‎≥1.3:1‎ ولها حافّةٌ بلون التمييز في الورقة، ونصُّها ونصُّ غيرِ النشطة ‎≥4.5:1‎."""
+    ext = os.path.join(ROOT, "extensions", "mihrab-themes", "themes")
+    for fn in M.GLASS_THEME_FILES:
+        c = colors_of(json.load(open(os.path.join(ext, fn), encoding="utf-8")))
+        strip = c["editor.background"]
+        active = c["modernEditorTab.activeBackground"]
+        assert _contrast(active, strip) >= 1.3, f"{fn}: الحبّةُ النشطة {active} لا تتميّز عن {strip}"
+        for fg, bg in (("modernEditorTab.activeForeground", active), ("tab.inactiveForeground", strip)):
+            r = _contrast(c[fg], bg)
+            assert r >= AA_MIN, f"{fn}: {fg} = {c[fg]} فوق {bg} تباينه {r:.2f}:1 < {AA_MIN}:1"
+    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    assert re.search(r"\.tab\.active\s*\{[^}]*box-shadow\s*:\s*inset 0 0 0 1px var\(--mihrab-glass-accent-edge\)", body), (
+        "الحبّةُ النشطةُ بلا حافّةٍ بلون التمييز في الورقة")
 
 
 @check("سمتا الزجاج: شريطُ العنوان بلون القشرة نفسِه ونصُّه مقروء — لا شريطٌ بلونين حين يغيب الزجاج")
