@@ -2920,7 +2920,7 @@
       "old": "        elif ch == \"#\" and (i == 0 or text[i - 1] in \" \\t;\\n(|&\"):",
       "new": "        elif False:",
       "expect": "تعليقٌ يذكر",
-      "why": "[SRC-01] التعليقُ لا يُطمَس: `<<X` أو كلمةٌ محجوزةٌ فيه تُحسَب كودًا — وفي build.sh تعليقٌ يذكر `<<EXTRA_EXT_DIRS_BLOCK`.",
+      "why": "[SRC-01] التعليقُ لا يُطمَس: `<<X` أو كلمةٌ محجوزةٌ فيه تُحسَب كودًا.",
       "guardFile": "tests/static/test_sh_blocks.py",
       "guard": "python tests/static/test_sh_blocks.py"
     },
@@ -4468,7 +4468,7 @@
       "id": "out-resource-other-repo-same-host",
       "file": "site/sitegen/templates.py",
       "old": "'<link rel=\"stylesheet\" href=\"%s/assets/mihrab-home.css\">' % base]",
-      "new": "'<link rel=\"stylesheet\" href=\"%s/assets/mihrab-home.css\">' % base] + ([] if base.startswith(\"http\") else ['<link rel=\"stylesheet\" href=\"%s/alif/x.css\">' % ORIGIN.rsplit(\"/\", 1)[0]])",
+      "new": "'<link rel=\"stylesheet\" href=\"%s/assets/mihrab-home.css\">' % base] + ([] if base.startswith(\"http\") else ['<link rel=\"stylesheet\" href=\"%s/other/x.css\">' % ORIGIN.rsplit(\"/\", 1)[0]])",
       "expect": "يحمّل موردًا من أصلٍ آخر",
       "why": "[OUT-03] موردٌ من مستودعٍ آخر على مضيف Pages المشترك: المضيفُ يطابق فكان أخضر في كلّ صفحةٍ غيرِ ‎404‎ (أمسكه ضلعُ [W404] ③ في 404.html وحدها لاشتراك القالب).",
       "guardFile": "tests/docs/check_site.py",

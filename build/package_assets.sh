@@ -49,8 +49,7 @@ export VSCODE_ARCH
 APP_PJ="$(find "$OUT" -path '*/[Rr]esources/app/product.json' -print -quit)"
 [[ -n "$APP_PJ" ]] || { echo "❌ لم يُعثر على product.json المشحون في $OUT" >&2; exit 1; }
 VERSION="$("$PY_BIN" -c "import json,sys;print(json.load(open(sys.argv[1],encoding='utf-8'))['version'])" "$APP_PJ")"
-SUFFIX="${MIHRAB_ASSET_SUFFIX:-}"      # «‎-alif» لبناء المعاينة
-STEM="Mihrab-$VERSION$SUFFIX"
+STEM="Mihrab-$VERSION"
 
 mkdir -p "$DIST"
 
@@ -96,14 +95,8 @@ done
 # الفحصُ في نهاية السكربت يقرأ **المجلّد** لا ما وُلِد في هذه الدورة. وفي CI
 # المجلّدُ نظيفٌ دائمًا فلا أثر؛ أمّا على جهاز مطوّرٍ يُعيد التغليفَ بالإصدار
 # نفسِه، فملفٌّ من دورةٍ سابقةٍ يُرضي الفحصَ بينما الفرعُ الحاليُّ لم يُنتج شيئًا —
-# وهو بالضبط ما بُني الفحصُ ليمنعه.
-#
-# ⚠️ **والحذفُ بالمعرّف لا بـ`"$DIST/$STEM-"*`.** كانت تلك الصيغةُ تمسح أصولَ
-#    **المعاينة** كلَّها: `MIHRAB_ASSET_SUFFIX=-alif` يجعل الجذعَ
-#    `Mihrab-1.126-alif`، وملفّاتُه `Mihrab-1.126-alif-win-x64-zip.zip` —
-#    وهي تطابق `Mihrab-1.126-*` حرفًا بحرف. فتغليفُ الإصدار المستقرّ بعد
-#    المعاينة كان يمسح المعاينةَ بصمت. والحذفُ بالاسم الكامل لا يمسّ إلّا ما
-#    هذه الدورةُ مسؤولةٌ عن توليده.
+# وهو بالضبط ما بُني الفحصُ ليمنعه. ويُحذف بالمعرّف لا بـ`"$DIST/$STEM-"*`: لا يُمسّ
+# إلّا ما هذه الدورةُ مسؤولةٌ عن توليده.
 for a in $ASSETS; do
   rm -f "$DIST/$STEM-$a."* 2>/dev/null || true
 done
