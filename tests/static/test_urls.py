@@ -374,9 +374,11 @@ def _rel(tmp, argv, keep=False, **env):
     with open(os.path.join(gd, "gh"), "w", encoding="utf-8", newline="\n") as f:
         f.write('#!/usr/bin/env bash\nexec "$FAKE_GH_PY" "$FAKE_GH_SCRIPT" "$@"\n')
     os.chmod(os.path.join(gd, "gh"), 0o755)
-    e = dict(os.environ, FAKE_GH_DIR=gd, FAKE_GH_PY=sys.executable,
+    # ترميزُ ويندوز (‏cp1252) على كلّ جهاز: السكربتُ يفرض UTF-8 على بايثونه، فلا يخضرّ هنا ويسقط هناك.
+    e = dict(os.environ, PYTHONIOENCODING="cp1252", PYTHONUTF8="0", FAKE_GH_DIR=gd, FAKE_GH_PY=sys.executable,
              FAKE_GH_SCRIPT=os.path.join(HERE, "fake_gh.py"), PATH=gd + os.pathsep + os.environ["PATH"], **env)
-    r = subprocess.run([BASH, _REL] + argv, env=e, capture_output=True, text=True, encoding="utf-8", timeout=120)
+    r = subprocess.run([BASH, _REL] + argv, env=e, capture_output=True, text=True, encoding="utf-8",
+                       errors="replace", timeout=120)
     lp = os.path.join(gd, "log.jsonl")
     calls = [json.loads(ln) for ln in open(lp, encoding="utf-8")] if os.path.exists(lp) else []
     out = os.path.join(tmp, "r.json")

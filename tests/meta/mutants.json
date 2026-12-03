@@ -4824,6 +4824,16 @@
       "why": "[REL-01] الوسمُ المشروح يُرفض بسببٍ مضلِّل («على غير») وهو قد يكون على الإيداع نفسه.",
       "guardFile": "tests/static/test_urls.py",
       "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "rel-console-encoding",
+      "file": "build/publish_release.sh",
+      "old": "export PYTHONIOENCODING=utf-8\n",
+      "new": "\n",
+      "expect": "أصلُه downloads",
+      "why": "[REL-01] بايثون السكربت يكتب العربيّةَ بترميز المحلّيّة (‏cp1252 على ويندوز) فيسقط بعد الرفع وقبل المانيفست.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
     }
   ]
 }
