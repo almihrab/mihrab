@@ -66,14 +66,15 @@ WB_DARK = {
     "editorIndentGuide.activeBackground1": "#3A5560", "editorBracketMatch.background": "#22463F",
     "editorBracketMatch.border": "#31A796", "focusBorder": "#31A796", "foreground": "#C4CFD1",
     "titleBar.activeBackground": "#0A161C", "titleBar.activeForeground": "#C4CFD1",
-    "titleBar.inactiveBackground": "#0D1A21", "titleBar.inactiveForeground": "#63767C",
+    "titleBar.inactiveBackground": "#0D1A21", "titleBar.inactiveForeground": "#738489",
     "activityBar.background": "#142129", "activityBar.foreground": "#D4DEDF",
-    "activityBar.inactiveForeground": "#8A989D", "activityBar.activeBorder": "#31A796",
+    "activityBar.inactiveForeground": "#93A0A5", "activityBar.activeBorder": "#31A796",
     "activityBarBadge.background": "#31A796", "activityBarBadge.foreground": "#062420",
     "sideBar.background": "#12212B", "sideBar.foreground": "#B7C2C4",
     # ‏#AFC0C4 لا #8CA0A6: الزجاجُ الأوضح (تعبئة 45% وتوهّج 55%) أنزل العنوانَ إلى 3.99:1 فوقه.
+    # ثمّ ‏#B2C3C6: حسابُ تشبيع ما خلف البطاقة (‏saturate(185%)) أنزله إلى ‎4.49:1‎ (مراجعةُ مراد).
     # والجديدُ 5.48:1 فوق الزجاج عند ذروة التوهّج و8.73:1 على السطح المُصمَت.
-    "sideBarSectionHeader.background": "#182A34", "sideBarTitle.foreground": "#AFC0C4",
+    "sideBarSectionHeader.background": "#182A34", "sideBarTitle.foreground": "#B2C3C6",
     "statusBar.background": "#31A796", "statusBar.foreground": "#062420",
     "statusBar.noFolderBackground": "#2A8577", "statusBar.debuggingBackground": "#C0563B",
     "tab.activeBackground": "#0F1C24", "tab.inactiveBackground": "#152530",
@@ -104,9 +105,9 @@ WB_LIGHT = {
     "editorIndentGuide.activeBackground1": "#C3B79C", "editorBracketMatch.background": "#D3E1D8",
     "editorBracketMatch.border": "#0F7C6E", "focusBorder": "#0F7C6E", "foreground": "#3A4940",
     "titleBar.activeBackground": "#E4DCC8", "titleBar.activeForeground": "#3E4E44",
-    "titleBar.inactiveBackground": "#E9E2D0", "titleBar.inactiveForeground": "#8A7F6B",
+    "titleBar.inactiveBackground": "#E9E2D0", "titleBar.inactiveForeground": "#6C6353",
     "activityBar.background": "#EAE3D1", "activityBar.foreground": "#33474C",
-    "activityBar.inactiveForeground": "#6B6353", "activityBar.activeBorder": "#0F7C6E",
+    "activityBar.inactiveForeground": "#675F50", "activityBar.activeBorder": "#0F7C6E",
     "activityBarBadge.background": "#0F7C6E", "activityBarBadge.foreground": "#EAF6F2",
     # النصُّ الأساسيّ أُغمِق (‏#4A5A50 ← #3A4940) للسبب نفسِه: 4.07:1 فوق الزجاج الأوضح، والجديدُ 5.09:1.
     "sideBar.background": "#EFE8D8", "sideBar.foreground": "#3A4940",
@@ -151,7 +152,7 @@ WB_LIGHT = {
 #     شريطًا بلونين حيث يغيب الزجاج، وكتلةً تحت أزرار النافذة الأصليّة (تأخذ لونَ الشريط). مراجعةُ
 #     أميليا، والحارسُ `_titlebar_matches_shell` يمنع عودتَه.
 #   • أيقوناتُ شريط الأنشطة غيرُ النشطة ‎≥3:1‎ فوق الزجاج عند ذروة التوهّج (عناصرُ غيرُ نصّيّة،
-#     WCAG 1.4.11) — كانت ‎2.2:1‎ (مراجعةُ أميليا ومراد): ‏#8A989D في الداكنة و‏#6B6353 في الفاتحة.
+#     WCAG 1.4.11) — كانت ‎2.2:1‎ (مراجعةُ أميليا ومراد): ‏#93A0A5 في الداكنة و‏#675F50 في الفاتحة (مع التشبّع).
 #   • النشطُ فيروزيٌّ شفيف لا رماديّ: النبرةُ نفسُها التي يحملها `focusBorder`.
 #   • تبويبُ المحرّر النشط بلون المحرّر نفسِه حرفًا: «التبويبُ المتّصل» يلتحم بسطح المحرّر،
 #     وأيُّ فرقٍ في اللون يرسم درزًا حيث يجب ألّا يُرى شيء.

@@ -69,6 +69,23 @@ OUT = os.path.join(APP, "out")
 MIN_OUT = os.path.join(ROOT, ".upstream", "vscode", "out-vscode-min")
 
 
+def _shipped_theme_classes():
+    """[(ملفُّ السمة، صنفُها)] كما يشتقّه VS Code (‏colorThemeData.ts: toCSSSelector) من مانيفست
+    ‏mihrab-themes **المشحون** في الحزمة. وبلا حزمةٍ يُقرأ مانيفستُ المستودع (الفحصُ يسقط قبله على أيّ حال)."""
+    shipped = os.path.join(APP, "extensions", "mihrab-themes", "package.json")
+    src = shipped if os.path.isfile(shipped) else os.path.join(ROOT, "extensions", "mihrab-themes", "package.json")
+    with open(src, encoding="utf-8") as f:
+        pkg = json.load(f)
+    out = []
+    for t in pkg["contributes"]["themes"]:
+        path = t["path"][2:] if t["path"].startswith("./") else t["path"]
+        if os.path.basename(path) not in M.GLASS_THEME_FILES:
+            continue
+        cls = re.sub(r"[^_a-zA-Z0-9-]", "-", f'{pkg["publisher"]}.{pkg["name"]}-{path}')
+        out.append((os.path.basename(path), "_" + cls if re.match(r"[0-9-]", cls) else cls))
+    return out
+
+
 def _bundle_pair(rel):
     """مسار (js|css) الحزمة إن وُجد، وإلّا ناتج التصغير المكافئ بايتيًّا."""
     packaged = os.path.join(OUT, *rel)
@@ -165,11 +182,11 @@ BUNDLE_MARKERS = [
     # ولا يُضاف هنا يبقى بلا شاهدٍ على وصوله إلى الحزمة. (الترتيبُ ثابتٌ فالوصفُ مطابق.)
     *[(f"CSS [هويّة]: {cls}", CSS, cls, 1) for cls in M.IDENTITY_CLASSES],
     # ورقةُ الزجاج: شاهدان لا واحد. المتغيّرُ المسمّى لا يعرفه المنبع فيشهد أنّ الورقةَ دُمجت؛
-    # وصنفُ السمة يشهد أنّ المحدِّدَ نجا من التصغير **بالاسم الذي يضعه VS Code فعلًا** —
-    # فمحدِّدٌ بصنفٍ لا يطابق يُبنى ويُشحَن ولا يرسم شيئًا، وهذا وحدَه لا يُرى.
+    # وصنفُ السمة مشتقٌّ من **مانيفست الإضافة المشحونة** بخوارزميّة `toCSSSelector` (لا مكتوبٌ بأيدينا،
+    # فكان نصُّنا يُقارَن بنصّنا — مراجعةُ مراد): ناشرٌ أو مسارُ سمةٍ تغيّر في الحزمة يُسقطه. والخوارزميّةُ
+    # نفسُها مِرساةُ L1 (‏UPSTREAM_CONTRACTS)؛ وأنّ VS Code يضعه على القشرة فعلًا لا يشهد عليه إلّا L3.
     ("CSS [زجاج]: متغيّرُ الشفافيّة", CSS, "--mihrab-glass-tint", 1),
-    *[(f"CSS [زجاج]: صنفُ السمة {f}", CSS,
-       "mihrab-mihrab-themes-themes-" + f.replace(".", "-"), 1) for f in M.GLASS_THEME_FILES],
+    *[(f"CSS [زجاج]: صنفُ السمة {f}", CSS, cls, 1) for f, cls in _shipped_theme_classes()],
     # AR-03: مكدّس خطّ القشرة العربيّة — قاعدة واحدة مدمَجة لكلّ منصّة = 3 مطابقات لـ`:lang(ar)`.
     # (المنبع لا يعرّف `:lang(ar)` إطلاقًا — راجع القاعدة 20 — فالمطابقات لنا وحدنا.) الدمج
     # في قاعدة واحدة/منصّة مقصود: مُصغِّر esbuild يدمج القواعد المتجاورة ذات المحدِّد نفسه،

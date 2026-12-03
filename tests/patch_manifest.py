@@ -260,6 +260,8 @@ UPSTREAM_CONTRACTS = [
      "صيغةُ صنف السمة: المعرِّفُ ثمّ المسار"),
     ("src/vs/workbench/services/themes/common/colorThemeData.ts", "path = path.substr(2);",
      "حذفُ ‎./‎ من مسار السمة"),
+    ("src/vs/workbench/services/themes/common/colorThemeData.ts", "str = '_' + str;",
+     "بادئةُ ‎_‎ لصنفٍ يبدأ برقم"),
     ("src/vs/workbench/contrib/modernUI/electron-browser/frostedGlass.contribution.ts",
      "!this.accessibilityService.isTransparencyReduced()", "البوّابةُ تنطفئ مع workbench.reduceTransparency"),
     ("src/vs/workbench/browser/parts/editor/multiEditorTabsControl.ts", "$('.tab-fill'", "حبّاتُ التبويبات"),
