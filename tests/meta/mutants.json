@@ -4913,6 +4913,26 @@
       "new": "transparent) 0%, transparent 75%);\n\t\t\tbackground: url(\"data:image/svg+xml;base64,AA==\") 0 0 / 48px 48px;\n\t\t}",
       "expect": "الاختصارُ background على القشرة",
       "why": "[القسم 2 — فجوةُ البطاقات] البلاطةُ تعود بالاختصار `background:` فلا يراها فحصُ `background-image` وحدَه (مراجعةُ أميليا م-٤)."
+    },
+    {
+      "id": "glass-shell-tile-state-variant",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "transparent) 0%, transparent 75%);\n\t\t}\n",
+      "new": "transparent) 0%, transparent 75%);\n\t\t}\n\n\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) > .monaco-grid-view:not(.x) {\n\t\t\tbackground-image: url(\"data:image/svg+xml;base64,AA==\");\n\t\t}\n",
+      "expect": "طبقةٌ غيرُ تدرّجٍ على القشرة في",
+      "why": "[القسم 2 — فجوةُ البطاقات] نسخةُ حالةٍ من محدِّد القشرة (`:not(.x)`) تعيد البلاطةَ بـ`background-image` لا تراه القاعدةُ الرئيسةُ (مراجعةُ مراد T8)."
+    },
+    {
+      "id": "glass-shell-tile-legacy-pseudo",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "transparent) 0%, transparent 75%);\n\t\t}\n",
+      "new": "transparent) 0%, transparent 75%);\n\t\t}\n\n\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) > .monaco-grid-view:before {\n\t\t\tbackground-image: url(\"data:image/svg+xml;base64,AA==\");\n\t\t}\n",
+      "expect": "طبقةٌ زائفةٌ على القشرة",
+      "why": "[القسم 2 — فجوةُ البطاقات] الصيغةُ القديمةُ `:before` بنقطتين واحدة طبقةٌ زائفةٌ كـ`::before` (مراجعةُ مراد T7)."
     }
   ]
 }
