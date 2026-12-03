@@ -296,6 +296,20 @@ def check_webview_csp():
     return True, f"بصمةُ CSP تطابق البرنامجَ المضمَّن ({len(scripts)} برنامج) [{origin}]"
 
 
+def check_contracts():
+    """[(نجح، رسالة)] لكلّ عقدٍ منبعيٍّ تعتمد عليه ورقةُ الزجاج (‏`M.UPSTREAM_CONTRACTS`)."""
+    out = []
+    for rel, needle, why in getattr(M, "UPSTREAM_CONTRACTS", []):
+        content, src = _pristine_source(rel)
+        if content is None:
+            out.append((None, f"{rel}: لا مصدرَ نظيف ({why})"))
+        elif needle not in content.replace("\r\n", "\n"):
+            out.append((False, f"{rel}: «{needle[:60]}» غاب — {why} صار خاملًا [{src}]"))
+        else:
+            out.append((True, f"{why} [{src}]"))
+    return out
+
+
 def main():
     print("═══ L1: تطبيق مراسي الرُقَع على المنبع المثبَّت ═══")
     have_upstream = os.path.isdir(os.path.join(UPSTREAM_VSCODE, ".git")) and not _force_snapshot()
@@ -365,7 +379,18 @@ def main():
         failed += 1
         print(f"  ❌ بصمةُ CSP للـwebview: {msg}")
 
-    total = len(M.PATCHERS) + len(getattr(M, "CORE_DIFFS", [])) + 1
+    contracts = check_contracts()
+    for ok, msg in contracts:
+        if ok is None:
+            skipped += 1
+            print(f"  ❌ عقدُ منبع: {msg} — أضِفه إلى اللقطة: python tests/apply/refresh_snapshot.py")
+        elif ok:
+            print(f"  ✅ عقدُ منبع: {msg}")
+        else:
+            failed += 1
+            print(f"  ❌ عقدُ منبع: {msg}")
+
+    total = len(M.PATCHERS) + len(getattr(M, "CORE_DIFFS", [])) + 1 + len(contracts)
     print(f"─── {total - failed - skipped}/{total} نجحت، {skipped} بلا مصدرٍ نظيف، {failed} فشل ───")
     return 1 if (failed or skipped) else 0
 
