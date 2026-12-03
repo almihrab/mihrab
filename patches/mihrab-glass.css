@@ -69,6 +69,11 @@
 			/* الزخرفةُ تخفت تحت شريط العنوان: خطوطُها كانت تمرّ تحت حروف القائمة العربيّة الصغيرة بلا تمويه
 			   (مراجعةُ سالي). شريطٌ بلون القشرة بين التوهّجات (فوقه) والزخرفة (تحته)، فيبقى التوهّجُ ويغيب الخطّ. */
 			--mihrab-pattern-clear-top: 36px;
+			/* والزخرفةُ لا تُرى إلّا في إطار النافذة: في الفجوات الداخليّة (‎10px‎ بين البطاقات) تقطعها البطاقاتُ شرائحَ
+			   فتبدو رؤوسُ النجوم أسهمًا ومقابضَ سحب، وثقبًا عند ملتقى الأركان (مراجعةُ سالي، القسم 2). فطبقةٌ بلون
+			   القشرة تحت التوهّجات تغطّي ما داخل الإطار، فيبقى التوهّجُ في الفجوات ويغيب الخطّ. والإطارُ هو الهامشُ
+			   الخارجيُّ للبطاقات نفسُه (يتبع رقعةَ الفجوة). */
+			--mihrab-pattern-frame: var(--modern-ui-floating-card-outer-margin, 10px);
 			/* قيمةُ المنبع محفوظةً قبل أن نكبّرها على البطاقات، كي تعود إليها عناصرُها الداخليّة. */
 			--mihrab-radius-large-base: var(--vscode-cornerRadius-large);
 		}
@@ -106,8 +111,11 @@
 				radial-gradient(44% 70% at 100% 100%, color-mix(in srgb, var(--vscode-editorCursor-foreground) var(--mihrab-glow-gold), transparent) 0%, transparent 75%),
 				radial-gradient(44% 70% at 0% 100%, color-mix(in srgb, var(--vscode-editorCursor-foreground) var(--mihrab-glow-gold), transparent) 0%, transparent 75%),
 				linear-gradient(180deg, var(--modern-ui-shell-background, var(--vscode-modernUI-shellBackground)) var(--mihrab-pattern-clear-top), transparent calc(var(--mihrab-pattern-clear-top) + 16px)),
+				linear-gradient(180deg, var(--modern-ui-shell-background, var(--vscode-modernUI-shellBackground)), var(--modern-ui-shell-background, var(--vscode-modernUI-shellBackground))),
 				url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc0OCcgaGVpZ2h0PSc0OCcgdmlld0JveD0nMCAwIDQ4IDQ4Jz48ZyBmaWxsPSdub25lJyBzdHJva2U9JyMzMUE3OTYnIHN0cm9rZS1vcGFjaXR5PScwLjEyJyBzdHJva2Utd2lkdGg9JzEnPjxwYXRoIGQ9J00yNCA0IEwyOSAxOSBMNDQgMjQgTDI5IDI5IEwyNCA0NCBMMTkgMjkgTDQgMjQgTDE5IDE5IFonLz48cmVjdCB4PScxMScgeT0nMTEnIHdpZHRoPScyNicgaGVpZ2h0PScyNicgdHJhbnNmb3JtPSdyb3RhdGUoNDUgMjQgMjQpJy8+PC9nPjwvc3ZnPg==");
-			background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 48px 48px;
+			background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, calc(100% - 2 * var(--mihrab-pattern-frame)) calc(100% - 2 * var(--mihrab-pattern-frame)), 48px 48px;
+			background-position: center;
+			background-repeat: repeat, repeat, repeat, repeat, repeat, no-repeat, repeat;
 		}
 
 		/* شريطُ العنوان يكشف القشرةَ تحته بدل أن يغطّيها بلونها نفسِه: فيمتدّ التوهّجُ إلى

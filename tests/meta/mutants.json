@@ -4813,6 +4813,106 @@
       "why": "[GRD-01]: ‏`return 1 if fails else 0` في قسمٍ وسطيّ (بلا أعطابٍ بعد) يخرج بصفر ويُسقط ما بعده.",
       "guardFile": "tests/docs/test_check_site_nobuild.py",
       "guard": "python tests/docs/test_check_site_nobuild.py"
+    },
+    {
+      "id": "gap-design-not-10",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_floating_gap.py",
+      "old": "GAP_PX = 10\n",
+      "new": "GAP_PX = 12\n",
+      "expect": "والتصميمُ 10px",
+      "why": "[القسم 2 — فجوةُ البطاقات] رقمٌ خاطئٌ في المواضع الثلاثة معًا يبقيها متزامنةً فلا يراه حارسُ تزامن: مرّ أخضرَ في L0 وL1 (مراجعةُ مراد M03). فالحارسُ يقابل التصميمَ المكتوبَ عنده لا ما يقرؤه من المُرقِّع."
+    },
+    {
+      "id": "gap-css-stays-4",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_floating_gap.py",
+      "old": "\"\\t--modern-ui-floating-card-margin: \" + str(GAP_PX) + \"px;\\n\"",
+      "new": "\"\\t--modern-ui-floating-card-margin: 4px;\\n\"",
+      "expect": "floatingPanels.css: أُضيف",
+      "why": "[القسم 2 — فجوةُ البطاقات] الورقةُ ترسم ‎4px‎ والشيفرةُ تُنقص ‎10px‎: فجوةٌ خاطئةٌ ومحتوًى أضيقُ من بطاقته. كان L1 يرى «طبَّق 2 ملفّ» فيخضرّ (M01)."
+    },
+    {
+      "id": "gap-ts-wrong-line",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_floating_gap.py",
+      "old": "TS_ANCHOR = \"export const FLOATING_PANEL_MARGIN = 4;\"",
+      "new": "TS_ANCHOR = \"export const COMPACT_FLOATING_PANEL_MARGIN = 0;\"",
+      "expect": "layoutService.ts: حُذف",
+      "why": "[القسم 2 — فجوةُ البطاقات] مرساةٌ على سطر الكثافة المضغوطة: تقع مرّةً واحدةً فيمرّ L1، والرقعةُ تُكسب المضغوطةَ فجوةً وتُبقي العاديّةَ ‎4px‎ (M06)."
+    },
+    {
+      "id": "gap-inner-doubled",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_floating_gap.py",
+      "old": "\"\\t--modern-ui-floating-card-inner-margin: var(--vscode-spacing-sizeNone);\\n\"\n    \"\\t--modern-ui-floating-card-outer-margin: \"",
+      "new": "\"\\t--modern-ui-floating-card-inner-margin: 10px;\\n\"\n    \"\\t--modern-ui-floating-card-outer-margin: \"",
+      "expect": "floatingPanels.css: حُذف",
+      "why": "[القسم 2 — فجوةُ البطاقات] الهامشُ الداخليُّ يُضاف إلى الأماميّ فتتضاعف الفجوة (M07)."
+    },
+    {
+      "id": "gap-splash-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_floating_gap.py",
+      "old": "    (SPLASH_REL.replace(os.sep, \"/\"), MARK, [(SPLASH_ANCHOR, SPLASH_REPLACEMENT, 1)]),\n",
+      "new": "",
+      "expect": "لا المواضعُ الثلاثة",
+      "why": "[القسم 2 — فجوةُ البطاقات] شاشةُ البدء ترسم ‎4px‎ ثمّ تقفز إلى ‎10px‎ عند أوّل رسم — الموضعُ الثالثُ الذي فات الصياغةَ الأولى (مراجعةُ أميليا)."
+    },
+    {
+      "id": "gap-non-ascii-comment",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_floating_gap.py",
+      "old": "\": same \" + str(GAP_PX) + \"px gap",
+      "new": "\": نفسُ \" + str(GAP_PX) + \"px gap",
+      "expect": "غيرُ ASCII",
+      "why": "[القسم 2 — فجوةُ البطاقات] تعليقٌ عربيٌّ في ملفّ منبعٍ يُسقط فحصَ hygiene فيه (علامةُ اتّجاهٍ خفيّة تكفي — مراجعةُ أميليا)."
+    },
+    {
+      "id": "gap-inject-swallowed",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "../.mihrab-patch-floating-gap.py . || { echo \"محراب: فشلت رُقعة فجوة البطاقات العائمة\" >&2; exit 1; }",
+      "new": "../.mihrab-patch-floating-gap.py . || true",
+      "expect": "[SRC-01]",
+      "why": "[القسم 2 — فجوةُ البطاقات] فشلُ الرقعة يُبتلَع فيُبنى محرابُ بنصف رقعة (M16)."
+    },
+    {
+      "id": "l1-target-silently-skipped",
+      "guardFile": "tests/apply/check_anchors.py",
+      "guard": "python tests/apply/check_anchors.py --snapshot",
+      "file": "build/patch_floating_gap.py",
+      "old": "        if mark in text:\n            continue\n",
+      "new": "        if mark in text or path.endswith(\".css\"):\n            continue\n",
+      "expect": "وهو مُعلَنٌ في أهداف المُرقِّع",
+      "why": "[القسم 2 — فجوةُ البطاقات] مُرقِّعٌ يتخطّى أحدَ ملفّاته صامتًا: كان L1 يكتفي بتغيّر ملفٍّ واحد («طبَّق 1 ملفّ») فيقبل نصفَ رقعة (مراجعةُ مراد M09/M10). عامٌّ لكلّ مرقِّعات الجذر."
+    },
+    {
+      "id": "glass-pattern-veil-full",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "calc(100% - 2 * var(--mihrab-pattern-frame)) calc(100% - 2 * var(--mihrab-pattern-frame))",
+      "new": "100% 100%",
+      "expect": "مقاسُ الغطاء",
+      "why": "[القسم 2 — فجوةُ البطاقات] غطاءٌ بمقاس النافذة كلِّها يمحو الزخرفةَ من الإطار أيضًا — والمطلوبُ محوُها من الفجوات الداخليّة وحدَها (مراجعةُ سالي)."
+    },
+    {
+      "id": "glass-pattern-veil-repeats",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "no-repeat",
+      "new": "repeat",
+      "expect": "الغطاءُ يتكرّر",
+      "why": "[القسم 2 — فجوةُ البطاقات] غطاءٌ يتكرّر يملأ الإطارَ بنسخه فتغيب الزخرفةُ كلُّها."
     }
   ]
 }

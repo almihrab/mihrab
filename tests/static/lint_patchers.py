@@ -502,6 +502,80 @@ def _check_files_shape(patcher):
 
 
 # ───────── L0-2أ: وسم إصدار الرُقَع مضمَّن في كتلة الحقن ─────────
+# الفجوةُ المصمَّمة **مكتوبةٌ هنا لا مقروءةً من المُرقِّع**: حارسٌ يقرأ `GAP_PX` يقبل أيَّ رقمٍ
+# يُكتَب هناك (طفرةُ مراد M03: ‏`GAP_PX = 12` مرّت خضراء في كلّ الطبقات). وتغييرُ التصميم
+# يغيّر الموضعين معًا عن قصد.
+FLOATING_GAP_DESIGN_PX = 10
+
+
+@check("فجوةُ البطاقات: المُرقِّعُ على اللقطة يكتب الرقمَ المصمَّم في المواضع الثلاثة ولا يمسّ غيرها")
+def _floating_gap_output():
+    """يُشغَّل المُرقِّعُ على نسخةٍ من لقطة L1 ويُقرأ **ما كتبه** سطرًا سطرًا.
+
+    ‏L1 يشهد أنّ المراسي وقعت وأنّ كلَّ ملفٍّ تغيّر، لا **بماذا** تغيّر: عشرُ طفراتٍ من إحدى
+    وعشرين مرّت خضراء فيه وفي L0 (مراجعةُ مراد) — رقمٌ خاطئ، أو موضعٌ واحدٌ من اثنين، أو مرساةٌ
+    على سطر الكثافة المضغوطة، أو هامشٌ داخليٌّ يضاعف الفجوة. فهنا: السطورُ المحذوفةُ هي سطورُ
+    الرقم ‎4‎ وحدَها، والمُضافةُ (غيرُ التعليق) هي نفسُها بالرقم المصمَّم، وكلُّ مُضافٍ ASCII
+    (فحصُ hygiene في المنبع — مراجعةُ أميليا).
+    """
+    import difflib
+    import importlib.util
+    import shutil
+    import tempfile
+    patcher = os.path.join(ROOT, "build", "patch_floating_gap.py")
+    _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True
+    try:
+        spec = importlib.util.spec_from_file_location("_mihrab_floating_gap", patcher)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+    finally:
+        sys.dont_write_bytecode = _dwb
+    gap = FLOATING_GAP_DESIGN_PX
+    assert mod.GAP_PX == gap, f"GAP_PX = {mod.GAP_PX} والتصميمُ {gap}px"
+
+    size40 = "var(--vscode-spacing-size40)"
+    expect = {
+        "layoutService.ts": (["export const FLOATING_PANEL_MARGIN = 4;"],
+                             [f"export const FLOATING_PANEL_MARGIN = {gap};"]),
+        "floatingPanels.css": ([f"\t--modern-ui-floating-card-{k}: {size40};"
+                                for k in ("margin", "outer-margin", "statusbar-margin")],
+                               [f"\t--modern-ui-floating-card-{k}: {gap}px;"
+                                for k in ("margin", "outer-margin", "statusbar-margin")]),
+        "partsSplash.ts": (["\t\tfloatingMargin: compact ? 0 : 4,", "\t\tfloatingOuterMargin: compact ? 0 : 4,"],
+                           [f"\t\tfloatingMargin: compact ? 0 : {gap},",
+                            f"\t\tfloatingOuterMargin: compact ? 0 : {gap},"]),
+    }
+    rels = [rel for rel, _m, _e in mod.FILES]
+    assert sorted(os.path.basename(r) for r in rels) == sorted(expect), (
+        f"أهدافُ المُرقِّع {rels} لا المواضعُ الثلاثة")
+    snap = os.path.join(ROOT, "tests", "apply", "snapshot")
+    tmp = tempfile.mkdtemp(prefix="mihrab-gap-")
+    try:
+        before = {}
+        for rel in rels:
+            src, dst = os.path.join(snap, *rel.split("/")), os.path.join(tmp, *rel.split("/"))
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copyfile(src, dst)
+            before[rel] = _read(src)
+        r = subprocess.run([sys.executable, "-B", patcher, tmp], capture_output=True,
+                           text=True, encoding="utf-8", errors="replace")
+        assert r.returncode == 0, f"المُرقِّعُ خرج {r.returncode} على اللقطة: {(r.stderr or r.stdout).strip()[:300]}"
+        after = {rel: _read(os.path.join(tmp, *rel.split("/"))) for rel in rels}
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    for rel in rels:
+        want_del, want_add = expect[os.path.basename(rel)]
+        diff = list(difflib.unified_diff(before[rel].splitlines(), after[rel].splitlines(), n=0, lineterm=""))
+        dels = [d[1:] for d in diff if d.startswith("-") and not d.startswith("---")]
+        adds = [d[1:] for d in diff if d.startswith("+") and not d.startswith("+++")]
+        code = [a for a in adds if not a.strip().startswith(("//", "/*"))]
+        assert dels == want_del, f"{rel}: حُذف {dels} لا {want_del}"
+        assert code == want_add, f"{rel}: أُضيف {code} لا {want_add}"
+        bad = [a for a in adds if not a.isascii()]
+        assert not bad, f"{rel}: سطرٌ مُضافٌ غيرُ ASCII (يُسقط hygiene المنبع): {bad[0][:80]!r}"
+
+
 @check("إصدار رُقَع النواة: VERSION_MARK حاضر في INJECT (لا حقنٌ بائت)")
 def _core_patch_version_embedded():
     """رفعُ CORE_PATCH_VERSION دون تحديث التعليق داخل INJECT خطأٌ **حدث فعلًا**.
@@ -1669,6 +1743,49 @@ def _saturate(hexc, amount, linear):
     return "#" + "".join(f"{round(x * 255):02X}" for x in out)
 
 
+def _split_top_commas(value):
+    """يقسم قائمةَ طبقاتٍ على الفواصل **خارج** الأقواس."""
+    out, depth, cur = [], 0, ""
+    for ch in value:
+        depth += (ch == "(") - (ch == ")")
+        if ch == "," and depth == 0:
+            out.append(cur.strip())
+            cur = ""
+        else:
+            cur += ch
+    return out + [cur.strip()] if cur.strip() else out
+
+
+@check("mihrab-glass.css: الزخرفةُ في إطار النافذة وحدَه — غطاءٌ بلون القشرة تحت التوهّجات فوقها")
+def _glass_pattern_frame():
+    """فجوةُ ‎10px‎ (القسم 2) تقطع الزخرفةَ شرائحَ بين البطاقات فتبدو أسهمًا ومقابضَ سحب (مراجعةُ سالي).
+    فطبقةٌ مُصمَتةٌ بلون القشرة **مباشرةً فوق الزخرفة** (تحت التوهّجات، فيبقى التوهّجُ في الفجوات)، مقاسُها
+    النافذةُ ناقصًا الإطارَ من كلّ جهة، في الوسط، بلا تكرار. والإطارُ هو هامشُ البطاقات الخارجيّ.
+    """
+    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    rules = [d for sel, d in _css_rules_any_depth(body) if "url(" in d and "background-image" in d]
+    assert len(rules) == 1, f"قاعدةُ الزخرفة وُجدت {len(rules)} مرّة"
+    decls = dict(_css_decls(rules[0]))
+    layers = _split_top_commas(decls["background-image"])
+    sizes = _split_top_commas(decls.get("background-size", ""))
+    repeats = _split_top_commas(decls.get("background-repeat", ""))
+    assert layers[-1].startswith("url("), "الزخرفةُ ليست الطبقةَ السفلى"
+    i = len(layers) - 2
+    shell = "var(--modern-ui-shell-background, var(--vscode-modernUI-shellBackground))"
+    assert layers[i] == f"linear-gradient(180deg, {shell}, {shell})", (
+        f"الطبقةُ فوق الزخرفة ليست غطاءً مُصمَتًا بلون القشرة: {layers[i][:80]}")
+    assert len(sizes) == len(layers) == len(repeats), (
+        f"عددُ المقاسات {len(sizes)} والتكرار {len(repeats)} لا يطابق الطبقات {len(layers)}")
+    frame = "calc(100% - 2 * var(--mihrab-pattern-frame))"
+    assert _split_css_values(sizes[i]) == [frame, frame], f"مقاسُ الغطاء {sizes[i]} لا الإطارَ من الجهات الأربع"
+    assert repeats[i] == "no-repeat", f"الغطاءُ يتكرّر ({repeats[i]}) فيغطّي الإطار"
+    assert decls.get("background-position") == "center", (
+        f"background-position = {decls.get('background-position')} — الغطاءُ لا يتوسّط فيختلّ الإطار")
+    m = re.search(r"--mihrab-pattern-frame\s*:\s*([^;]+);", body)
+    assert m and m.group(1).strip().startswith("var(--modern-ui-floating-card-outer-margin"), (
+        "--mihrab-pattern-frame لا يتبع هامشَ البطاقات الخارجيّ — يتباعد الإطارُ عن الفجوة")
+
+
 @check("mihrab-glass.css: تباين AA للنصّ فوق الزجاج عند ذروة التوهّج — لا فوق القشرة الهادئة")
 def _glass_contrast():
     """يحسب ما يراه القارئ فعلًا، طبقةً فوق طبقة كما يرسمها المتصفّح:
@@ -1823,7 +1940,7 @@ def _patch_workbench_tree(tmp, text):
     path = os.path.join(tmp, "workbench.ts")
     with open(path, "w", encoding="utf-8", newline="") as f:
         f.write(text)
-    r = subprocess.run([sys.executable, os.path.join(ROOT, "build", "patch_workbench_rtl.py"), path],
+    r = subprocess.run([sys.executable, "-B", os.path.join(ROOT, "build", "patch_workbench_rtl.py"), path],
                        capture_output=True)
     return r.returncode, _read(path)
 
@@ -5273,7 +5390,7 @@ def _site_actually_builds():
     import tempfile
     with tempfile.TemporaryDirectory() as out:
         env = dict(os.environ, MIHRAB_SITE_OUT=out, PYTHONIOENCODING="utf-8")
-        r = subprocess.run([sys.executable, build], cwd=ROOT, env=env,
+        r = subprocess.run([sys.executable, "-B", build], cwd=ROOT, env=env,
                            capture_output=True, text=True, errors="replace")
     assert r.returncode == 0, (
         "‏site/build.py يخرج بـ" + str(r.returncode) + " — الموقعُ لا يُبنى:\n       "
@@ -6650,7 +6767,7 @@ def _site_output_has_no_inline_script():
     tmp = tempfile.TemporaryDirectory()
     out = tmp.name
     env = dict(os.environ, MIHRAB_SITE_OUT=out, PYTHONIOENCODING="utf-8")
-    r = subprocess.run([sys.executable, os.path.join(ROOT, "site", "build.py")],
+    r = subprocess.run([sys.executable, "-B", os.path.join(ROOT, "site", "build.py")],
                        cwd=ROOT, env=env, capture_output=True, text=True,
                        errors="replace")
     assert r.returncode == 0, (

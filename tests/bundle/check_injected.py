@@ -797,6 +797,77 @@ def _shell_defaults_shipped():
             f"أوّلُ فرق: {_first_diff(want, got)} [AR-04]")
 
 
+def _floating_gap_px():
+    """الرقمُ من المُرقِّع نفسِه لا مكتوبًا هنا: تغييرُه هناك يُغيّر ما يُنتظَر في الحزمة."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "patch_floating_gap", os.path.join(ROOT, "build", "patch_floating_gap.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.GAP_PX
+
+
+@check("فجوةُ البطاقات العائمة: الثابتُ والورقةُ وشاشةُ البدء في الحزمة بالرقم نفسِه")
+def _floating_gap_shipped():
+    """الرقعةُ تغيّر ثلاثةَ مواضع (الثابت · الورقة · شاشة البدء) ويجب أن تصل كلُّها.
+
+    ‏**بالمحتوى لا بالنصّ:** المصغِّرُ يكتب `margin: 10px` بفراغ (قِيس على بناءٍ حقيقيّ) وقد
+    يحذفه غيرُه، فتُفكَّك القاعدةُ تصريحاتٍ وتُقارَن القيم. والثابتُ يبقى متغيّرًا مُعاد التسمية
+    (قِيس: ‏`var Zri=10,…` و`isModernUICompact()?lRr:Zri}` مرّتين — الهامشُ والهامشُ الخارجيّ)، فيُتتبَّع
+    الاسمُ من الفرع غير المضغوط إلى قيمته؛ والأسماءُ تتغيّر كلَّ بناء فلا تُكتَب. وشاشةُ البدء
+    قِيست على بناء المراجعة الأوّل: كانت ‏`floatingMargin:y?0:4` — فهذا المِجَسُّ يمسك ما أمسكته
+    المراجعة. والهندسةُ نفسُها (الفجوةُ بين البطاقات، والمحتوى داخلها) شاهدُها L3.
+    """
+    gap = _floating_gap_px()
+    assert os.path.isfile(CSS), f"لا ورقةَ مجمَّعة: {CSS}"
+    css = open(CSS, encoding="utf-8", errors="replace").read()
+    blocks = re.findall(r"\.monaco-workbench\.floating-panels\s*\{([^}]*)\}", css)
+    assert blocks, "لا قاعدةَ `.monaco-workbench.floating-panels{…}` في الورقة المشحونة"
+    want = {
+        "--modern-ui-floating-card-margin": f"{gap}px",
+        "--modern-ui-floating-card-outer-margin": f"{gap}px",
+        "--modern-ui-floating-card-statusbar-margin": f"{gap}px",
+        "--modern-ui-floating-card-inner-margin": "var(--vscode-spacing-sizeNone)",
+    }
+    seen = {}
+    for body in blocks:
+        for decl in body.split(";"):
+            if ":" in decl:
+                k, v = decl.split(":", 1)
+                if k.strip() in want:
+                    seen.setdefault(k.strip(), []).append(re.sub(r"\s+", "", v))
+    for k, v in want.items():
+        got = seen.get(k)
+        assert got, f"{k} غائبٌ عن قاعدة floating-panels في الحزمة"
+        assert all(x == v for x in got), f"{k} في الحزمة {got} لا {v!r}"
+
+    assert os.path.isfile(JS), f"لا شيفرةَ مجمَّعة: {JS}"
+    wb = open(JS, encoding="utf-8", errors="replace").read()
+    branches = re.findall(r"isModernUICompact\(\)\s*\?\s*([\w$]+)\s*:\s*([\w$]+)\s*\}", wb)
+    assert len(branches) == 2, (f"دالّتا الهامش (‏getFloatingPanelMargin/OuterMargin) وُجدتا {len(branches)} "
+                                "مرّةً لا مرّتين — تغيّر شكلُهما")
+
+    def _val(name):
+        m = re.findall(r"(?<![\w$.])" + re.escape(name) + r"\s*=\s*(\d+)\s*[,;]", wb)
+        assert len(m) == 1, f"قيمةُ {name} وُجدت {len(m)} مرّة"
+        return int(m[0])
+    for compact, normal in branches:
+        assert _val(normal) == gap, f"الثابتُ في الحزمة {_val(normal)} لا {gap} — الورقةُ والشيفرةُ مختلفتان"
+        assert _val(compact) == 0, f"ثابتُ الكثافة المضغوطة صار {_val(compact)} — الرقعةُ مسّت ما لا تمسّه"
+
+    splash = _bundle_pair(("vs", "code", "electron-browser", "workbench", "workbench.js"))
+    assert os.path.isfile(splash), f"لا شيفرةَ لشاشة البدء: {splash}"
+    js = open(splash, encoding="utf-8", errors="replace").read()
+    hits = re.findall(
+        r"floatingMargin:\s*([\w$]+)\s*\?\s*0\s*:\s*(\d+)\s*,\s*"
+        r"floatingOuterMargin:\s*\1\s*\?\s*0\s*:\s*(\d+)", js)
+    assert len(hits) == 1, (f"هامشُ شاشة البدء وُجد {len(hits)} مرّةً لا مرّةً واحدة — "
+                            "تغيّر شكلُه في المنبع أو في التصغير")
+    _, m, outer = hits[0]
+    assert (int(m), int(outer)) == (gap, gap), (
+        f"شاشةُ البدء ترسم {m}/{outer}px والبطاقاتُ {gap}px — قفزةٌ عند أوّل رسم")
+
+
 @check("خطّ AR-02: @font-face بملفٍّ مجاور في CSS المشحون (مشروط بتوريد الخطّ)")
 def _arabic_font_shipped():
     # الحقن مشروط بتوريد بايتات الخطّ (سقوط رشيق)؛ لا يمكن جعله غير مشروط وإلّا فشل حين لا خطّ.
