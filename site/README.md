@@ -39,7 +39,6 @@ python -m http.server -d site/public      # معاينةٌ على http://localho
 | `data/glossary.json` | المسرد: مصدرُ الحقيقة للمصطلحات |
 | `data/keybindings.json` | مصدرُ صفحة الاختصارات |
 | `data/releases.json` | المانيفستُ المخبوز، احتياطُ صفحة التنزيل |
-| `data/releases-alif.json` | مانيفستُ معاينة ألف (`preview/alif/`) |
 | `assets/mihrab-docs.css` | الرموزُ والأساسُ وصفحاتُ التوثيق |
 | `assets/mihrab-home.css` | الصفحةُ الأولى، مفصولةٌ كي لا يمسّ تعديلٌ تسويقيّ التوثيقَ |
 | `assets/docs.js` | السمة، والدرج، والبحث، وصفحةُ الاختصارات |
@@ -54,7 +53,6 @@ python -m http.server -d site/public      # معاينةٌ على http://localho
 | `sitegen/pages.py` | الصفحاتُ بلا ملفّ محتوى: الأولى، والتنزيل، والاختصارات بترتيب معدِّلاتها، و404 |
 | `sitegen/fonts.py` | نطاقا المحارف، و`FONT_FACES`، وكتابةُ `fonts.css` |
 | `sitegen/strip.py` | تجريدُ تعليقات CSS وJS وقتَ البناء |
-| `sitegen/preview.py` | صفحةُ معاينة «محراب × ألف» |
 | `guide/` | هذا الدليل. لا يدخل البناء |
 
 أضفتَ ملفًّا أو وحدة؟ أضف صفَّها هنا في الطلب نفسه.

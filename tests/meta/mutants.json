@@ -1546,26 +1546,6 @@
       "why": "بعد التقسيم صار ترتيبُ المعدِّلات في `sitegen/text.py` و`site-chords-not-canonical` يُصيب موضعَ الاستدعاء في `pages.py` وحدَه: ترتيبٌ منحرفٌ في الثابت نفسِه يُقنِّن «Shift+Cmd» ويقتل التقاطَ اختصاراتِ ماك. ويُثبت أيضًا أنّ الحارسَ يرى `text.py`."
     },
     {
-      "id": "split-preview-size-binary",
-      "guardFile": "tests/docs/check_site.py",
-      "guard": "python tests/docs/check_site.py",
-      "file": "site/sitegen/preview.py",
-      "old": "var mb=(a.size/1e6).toFixed(0);",
-      "new": "var mb=(a.size/1048576).toFixed(0);",
-      "expect": "صفحةُ المعاينة تقسم الحجمَ",
-      "why": "الوجهُ الثالثُ من [AND-07] كان بلا مُصاب: `_ALIF_JS` يُكتَب `preview-alif.js` من `sitegen/preview.py`، وقسمتُه الثنائيّةُ تعيد ‎194‎ بجانب ‎203‎. ويُثبت أنّ الحارسَ يرى `preview.py`."
-    },
-    {
-      "id": "split-preview-letter-spacing",
-      "guardFile": "tests/docs/check_site.py",
-      "guard": "python tests/docs/check_site.py",
-      "file": "site/sitegen/preview.py",
-      "old": ".tag{display:inline-block;font-size:.8rem;",
-      "new": ".tag{display:inline-block;font-size:.8rem;letter-spacing:.18em;",
-      "expect": "في preview/alif/index.html <style>",
-      "why": "تعليقُ [AND-06] يَعِد بفحص «وسمِ صفحة المعاينة» وهو `<style>` داخليٌّ في `sitegen/preview.py` لا في `site/assets` — وكان بلا مُصاب يُثبت أنّ السلسلةَ المقيسةَ تبلغه."
-    },
-    {
       "id": "split-data-out-ignores-env",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py",
@@ -1586,14 +1566,14 @@
       "why": "[GEN-01]: استيرادٌ كسولٌ داخل دالّةٍ يُغلق حلقةَ pages ⇄ templates والبناءُ يمرّ أخضر — لا يمسكها إلّا مسحُ ast لكلّ العقد لا لرأس الملفّ."
     },
     {
-      "id": "split-gen-dead-preview",
+      "id": "split-gen-dead-fonts",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py",
       "file": "site/build.py",
-      "old": "from sitegen.preview import ALIF_JS, build_alif_preview",
-      "new": "ALIF_JS, build_alif_preview = \"\", lambda: \"\"",
+      "old": "from sitegen.fonts import write_fonts_css",
+      "new": "write_fonts_css = lambda *a: None",
       "expect": "لا تصل إليها build.py",
-      "why": "[GEN-01]: نقطةُ الدخول تكفّ عن استيراد preview فتصير sitegen/preview.py شيفرةً ميّتةً تبدو حيّة — تعديلُها لا يغيّر الموقع."
+      "why": "[GEN-01]: نقطةُ الدخول تكفّ عن استيراد fonts فتصير sitegen/fonts.py شيفرةً ميّتةً تبدو حيّة — تعديلُها لا يغيّر الموقع. (والبناءُ يبقى حيًّا بدونها، فيصل الحارسُ إلى القياس.)"
     },
     {
       "id": "split-gen-writes-unseen",
@@ -1905,10 +1885,10 @@
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py",
       "file": "tests/docs/check_site.py",
-      "old": "    release.s43_alif_pin,\n",
+      "old": "    release.s41_identity_links,\n",
       "new": "",
       "expect": "[GRD-01]",
-      "why": "قسمٌ يُسقَط من SECTIONS (هنا معاينةُ ألف، وفشلُها بـbad وحدها) لا يُرى في العدد ولا في البصمة — فيصير الحارسُ أخضرَ بلا قياس."
+      "why": "قسمٌ يُسقَط من SECTIONS (هنا روابطُ الهويّة) لا يُرى في العدد ولا في البصمة — فيصير الحارسُ أخضرَ بلا قياس."
     },
     {
       "id": "grd02-export-forgotten",
@@ -2095,17 +2075,6 @@
       "expect": "product.json:documentationUrl يشير إلى صفحةٍ لا تُبنى",
       "why": "مفتاحُ هويّةٍ في `product.json` يشير إلى مسارٍ لا يبنيه الموقع: قائمةُ «مساعدة» في المحرّر تقود إلى ‎404‎.",
       "sec": "s41_identity_links"
-    },
-    {
-      "id": "alif-pin-drifted",
-      "guardFile": "tests/docs/check_site.py",
-      "guard": "python tests/docs/check_site.py",
-      "file": "build/fetch_alif_extension.sh",
-      "old": "${ALIF_EXT_VERSION:-",
-      "new": "${ALIF_EXT_VERSION:-9",
-      "expect": "تثبيتُ ألف منجرف",
-      "why": "تثبيتُ إضافة ألف يتغيّر في الجالب دون صفحة المعاينة: الصفحةُ تَعِد بإصدارٍ لا يُشحَن. (البادئةُ `9` تُنجرف عن أيّ إصدارٍ، فلا تتقادم المرساةُ مع الترقية.)",
-      "sec": "s43_alif_pin"
     },
     {
       "id": "fnt01-ranges-overlap",
@@ -3408,8 +3377,8 @@
     {
       "id": "url-allowlist-second-owner",
       "file": "tests/static/url_allowlist.json",
-      "old": "\"site/data/releases-alif.json\": {\n      \"count\": 1,\n      \"kind\": \"record\",\n      \"why\": \"سجلُّ بياناتٍ منسوخٌ من الخادم (`origin`)، لا إعداد\"\n    }",
-      "new": "\"site/data/releases-alif.json\": {\n      \"count\": 1,\n      \"kind\": \"owner\",\n      \"why\": \"سجلُّ بياناتٍ منسوخٌ من الخادم (`origin`)، لا إعداد\"\n    }",
+      "old": "\"site/data/releases.json\": {\n      \"count\": 2,\n      \"kind\": \"record\",",
+      "new": "\"site/data/releases.json\": {\n      \"count\": 2,\n      \"kind\": \"owner\",",
       "expect": "غيرُ urls.json وحده",
       "why": "[URL-01] مالكٌ ثانٍ في القائمة: ملفٌّ يصير «مصدرًا» للعناوين بجوار urls.json فيعود المصدرُ مصدرَين.",
       "guardFile": "tests/static/lint_patchers.py",
@@ -4516,32 +4485,12 @@
       "guard": "python tests/docs/check_site.py"
     },
     {
-      "id": "alif-preview-loses-noindex",
-      "file": "site/sitegen/preview.py",
-      "old": "        '<meta name=\"robots\" content=\"noindex\">'",
-      "new": "        ''",
-      "expect": "مفقود وهي في",
-      "why": "[OUT-03] معاينةُ ألف في `_NOINDEX_OK` لأنّها غيرُ مفهرَسة: إن فقدت noindex دخلت الفهارسَ بلا رابطٍ معياريّ.",
-      "guardFile": "tests/docs/check_site.py",
-      "guard": "python tests/docs/check_site.py"
-    },
-    {
       "id": "noindex-whole-site",
       "file": "site/sitegen/templates.py",
       "old": "<link rel=\"canonical\" href=\"{canon}\">",
       "new": "<meta name=\"robots\" content=\"noindex\">\n<link rel=\"canonical\" href=\"{canon}\">",
       "expect": "وهي صفحةٌ مفهرَسة",
       "why": "[OUT-03] noindex في القالب يُخرج الموقعَ كلَّه من فهارس البحث. وكان أخضر (مراد): الاستثناءُ بـnoindex لم يحصره في صفحةٍ مسمّاة.",
-      "guardFile": "tests/docs/check_site.py",
-      "guard": "python tests/docs/check_site.py"
-    },
-    {
-      "id": "alif-noindex-commented-out",
-      "file": "site/sitegen/preview.py",
-      "old": "        '<meta name=\"robots\" content=\"noindex\">'",
-      "new": "        '<!-- <meta name=\"robots\" content=\"noindex\"> -->'",
-      "expect": "مفقود وهي في",
-      "why": "[OUT-03] noindex معلَّقٌ في تعليق HTML لا يُعلن شيئًا للزاحف: كان البحثُ النصّيّ يعدّه إعلانًا (مراد).",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py"
     },

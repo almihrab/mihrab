@@ -4225,7 +4225,6 @@ _URL_ALLOW_FROZEN = {
     "docs/سياسة-توقيع-الشيفرة.md": ("mirror", 2),
     "docs/architecture/لماذا-لا-خادم.md": ("historical", 2),
     "release-notes/v1_126.md": ("historical", 9),
-    "site/data/releases-alif.json": ("record", 1),
     "site/data/releases.json": ("record", 2),
     "site/guide/decisions.md": ("historical", 2),
     "tests/meta/mutants.json": ("fixture", 23),
@@ -6042,7 +6041,7 @@ def _site_output_has_no_inline_script():
     """سياسةُ جذر الموقع `script-src 'self'` بلا `'unsafe-inline'` ولا نونس.
 
     فأيُّ `<script>` بلا `src` يُحجَب — **والصفحةُ تُصيَّر ‎200‎ وتبدو سليمة**. أُوقِع
-    فعلًا: صفحةُ `preview/alif/` كانت تبني جدولَ التنزيل كلَّه من سكربتٍ داخليّ،
+    فعلًا: صفحةٌ كانت تبني جدولَ التنزيل كلَّه من سكربتٍ داخليّ،
     فصارت بعد تضييق السياسة صفحةً بعنوانٍ ونصٍّ **وبلا رابطِ تنزيلٍ واحد**، بلا
     رسالةِ خطأ ولا ‎404‎ ولا شيءٍ أحمر. والعلاجُ ما فُعل بسكربت الإقلاع [WEB-09].
 

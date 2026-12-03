@@ -39,7 +39,6 @@ from sitegen.data import (ASSETS, BUILD_MARK, CONTENT, NAV, OUT, RELEASES, SLUG_
                           render_urls)
 from sitegen.fonts import write_fonts_css
 from sitegen.pages import build_download, build_keyboard_page, build_landing, build_not_found
-from sitegen.preview import ALIF_JS, build_alif_preview
 from sitegen.strip import StripError, strip_css, strip_js
 from sitegen.templates import (
     DOCS_SECTION_NOTE,
@@ -275,8 +274,6 @@ def main():
     write(os.path.join(OUT, "index.html"), build_landing())
     write(os.path.join(OUT, "404.html"), build_not_found())
     write(os.path.join(OUT, "download", "index.html"), build_download())
-    write(os.path.join(OUT, "preview", "alif", "index.html"), build_alif_preview())
-    write(os.path.join(OUT, "assets", "preview-alif.js"), ALIF_JS)
 
     # مانيفستُ الإصدار بجوار الصفحة (‏`releases_manifest` في urls.json): يجلبه site.js، ويقرأ
     # منه إشعارُ الإصدار في امتداد الترحيب. والثنائيّاتُ في إصدارات GitHub (‏`origin`).
