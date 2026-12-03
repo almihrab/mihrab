@@ -1628,6 +1628,17 @@ def _glass_values():
     for f in re.findall(r"backdrop-filter\s*:([^;]+);", body):
         assert "saturate(" not in f or "saturate(var(--mihrab-glass-saturate))" in f, (
             f"تمويهٌ يشبّع بغير --mihrab-glass-saturate: {f.strip()} — حارسُ التباين يقيس المتغيّرَ وحده")
+    # وطبقاتُ البطاقات تموِّه بمتغيّرها وحدَه، وهو ‎≥20px‎: نموذجُ التباين «متشائمٌ» على افتراض أنّ التمويهَ يمحو
+    # تفاصيلَ ما خلف البطاقة (الزخرفة)، وتمويهٌ ضعيفٌ (‏2px) أو صفريٌّ لا يكشفه حارسٌ ولا بكسلُ الفاتحة الخافت
+    # (مراجعةُ مراد Lh/Lg).
+    blur = re.search(r"--mihrab-glass-blur\s*:\s*(\d+(?:\.\d+)?)px", body)
+    assert blur and float(blur.group(1)) >= 20, f"--mihrab-glass-blur دون ‎20px‎ أو غيرُ معرَّف: {blur and blur.group(0)}"
+    for sel, decls in _css_rules_any_depth(body):
+        if ".part" in sel and "::before" in sel:
+            for prop, value in _css_decls(decls):
+                if prop == "backdrop-filter":
+                    assert value == "blur(var(--mihrab-glass-blur)) saturate(var(--mihrab-glass-saturate))", (
+                        f"طبقةُ بطاقةٍ تموِّه بغير متغيّرَي الورقة («{sel[-50:]}»): {value}")
     return {"tint": pct("--mihrab-glass-tint-base"), "teal": pct("--mihrab-glow-teal"),
             "gold": pct("--mihrab-glow-gold"), "header": pct("--mihrab-glass-header-tint"), "sheen": sheen,
             "saturate": sat}

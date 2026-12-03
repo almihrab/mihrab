@@ -46,7 +46,7 @@ const THEMES = ["محراب الداكنة", "محراب الفاتحة"];
 // متوسّطُ الفرق المطلق في الإضاءة (‎0–255‎) بين البكسلات المتجاورة في منطقةٍ فارغةٍ من الشريط الجانبيّ. قِيس على
 // تطبيق المراجعة: مموَّهةً ‎0.13–0.14‎ في السمتين، وحادّةً (‏z-index سالب أو طبقةٌ مخفيّة) ‎1.13–1.41‎، والفاتحةُ
 // بلا تمويهٍ ‎0.67‎ (زخرفتُها أخفت). فالحدُّ ‎0.45‎ بهامشٍ من الطرفين.
-const SMOOTH_MAX = 0.45;
+const SMOOTH_MAX = Number(process.env.MIHRAB_GLASS_SMOOTH_MAX) || 0.45;
 
 if (!existsSync(EXE)) { console.error(`❌ لا حزمة: ${EXE}`); process.exit(2); }
 
@@ -147,10 +147,10 @@ async function measureTheme(theme) {
     // المنبعُ يضع صنفَ البوّابة بعد أن يتأكّد من التركيب بالمعالج الرسوميّ (‏frostedGlass.contribution.ts).
     await waitFor(cdp, `document.querySelector(".monaco-workbench").classList.contains("modern-ui-frosted-glass")`, 30000);
     // اللوحةُ السفليّة مخفيّةٌ افتراضًا: تُفتح كي تُقاس طبقتُها (مراجعةُ مراد).
-    if (!await cdp.evaluate(`(() => { const p = document.querySelector(".part.panel"); return !!p && !!p.offsetParent; })()`)) {
-      await key(cdp, 74, "KeyJ", 2);
-      await waitFor(cdp, `(() => { const p = document.querySelector(".part.panel"); return !!p && !!p.offsetParent; })()`, 10000);
-    }
+    // و«المشاكل» تحديدًا (‏Ctrl+Shift+M): ‏Ctrl+J يفتح آخرَ عرضٍ في اللوحة، والطرفيّةُ سطحٌ مُصمَتٌ يُرسَم على
+    // ‏canvas فتُفسد قياسَ البكسل (قِيس: فشلٌ متقطّع بخشونة ‎1.66‎ كانت الطرفيّة).
+    await key(cdp, 77, "KeyM", 2 | 8);
+    await waitFor(cdp, `(() => { const p = document.querySelector(".part.panel"); return !!p && !!p.offsetParent; })()`, 10000);
     await sleep(1500);
 
     // ١. الزجاجُ مُفعَّل
@@ -184,20 +184,57 @@ async function measureTheme(theme) {
     }
     if (layers.length < 3) bad("البطاقات الثلاث", `ظاهرٌ منها ${layers.length} فقط`);
 
-    // ٣. البكسل: منطقةٌ فارغةٌ من الشريط الجانبيّ ناعمة
-    const area = await cdp.evaluate(`(() => {
-      const sb = document.querySelector(".part.sidebar").getBoundingClientRect();
-      const rows = [...document.querySelectorAll(".part.sidebar .monaco-list-row")].map(r => r.getBoundingClientRect().bottom);
-      const top = Math.max(...rows, sb.top + 80) + 24, bottom = sb.bottom - 90;
-      return { x: Math.round(sb.left + 30), y: Math.round(top), width: Math.round(sb.width - 60), height: Math.round(bottom - top) };
+    // ٣. البكسل: منطقةٌ فارغةٌ من كلّ بطاقةٍ كبيرة ناعمة — الشريطُ الجانبيُّ (تحت آخر صفٍّ في الشجرة)، واللوحةُ
+    //    السفليّة (تحت آخر سطرٍ من محتواها). تمويهٌ معطَّلٌ في واحدةٍ وحدَها يظهر فيها (مراجعةُ مراد).
+    const areas = await cdp.evaluate(`(() => {
+      // أكبرُ فراغٍ عموديٍّ بين ما يُرسَم في البطاقة: نصوصُها ورموزُها وحدودُ عناصرها الظاهرة (لا الحاويات الممتدّة).
+      const empty = (sel) => {
+        const part = document.querySelector(sel), box = part.getBoundingClientRect(), spans = [];
+        const walker = document.createTreeWalker(part, NodeFilter.SHOW_TEXT);
+        for (let n; (n = walker.nextNode());) {
+          if (!n.textContent.trim()) continue;
+          const r = document.createRange(); r.selectNodeContents(n);
+          for (const q of r.getClientRects()) if (q.height) spans.push([q.top, q.bottom]);
+        }
+        for (const e of part.querySelectorAll(".codicon, img, input, canvas, .monaco-inputbox, .actions-container .action-item")) {
+          const q = e.getBoundingClientRect(); if (q.height && e.offsetParent) spans.push([q.top, q.bottom]);
+        }
+        spans.push([box.top, box.top + 40], [box.bottom, box.bottom]);
+        spans.sort((x, y) => x[0] - y[0]);
+        let best = [0, 0], reach = spans[0][1];
+        for (const [t, b] of spans) { if (t - reach > best[1] - best[0]) best = [reach, t]; reach = Math.max(reach, b); }
+        // ‏‎20px‎ عن كلّ حافّة: إطارُ التركيز حول اللوحة (يُفتح عرضُ «المشاكل» فيأخذ التركيز) خطٌّ فيروزيٌّ حادٌّ
+        // على حدّها كان يرفع الخشونة إلى ‎0.41‎ والزجاجُ سليم (قِيس باللقطة المحفوظة).
+        const y = best[0] + 20, h = Math.min(best[1] - best[0] - 40, 400);
+        return { x: Math.round(box.left + 40), y: Math.round(y), width: Math.round(box.width - 80), height: Math.round(h) };
+      };
+      return { "الشريطُ الجانبيّ": empty(".part.sidebar"), "اللوحةُ السفليّة": empty(".part.panel") };
     })()`);
-    if (area.height < 40 || area.width < 60) bad("البكسل: منطقةٌ فارغةٌ للقياس", JSON.stringify(area));
-    else {
-      const shot = await cdp.cmd("Page.captureScreenshot", { format: "png", clip: { ...area, scale: 1 } }, 20000);
-      const r = roughness(pngLuma(Buffer.from(shot.data, "base64")));
-      if (r <= SMOOTH_MAX) ok("البكسل: الزخرفةُ خلف الشريط الجانبيّ مموَّهة", `خشونة ${r.toFixed(2)} ≤ ${SMOOTH_MAX}`);
-      else bad("البكسل: الزخرفةُ خلف الشريط الجانبيّ مموَّهة", `خشونة ${r.toFixed(2)} > ${SMOOTH_MAX} — خطوطُها حادّة: الزجاجُ لا يموِّه أو غائب`);
+    // الإشعاراتُ تطفو فوق اللوحة السفليّة في توقيتٍ لا يُضبَط (ومنها في نسخ التجربة «التثبيتُ تالف»):
+    // تُخفى أثناء التصوير وتُعاد — قِيس فشلٌ متقطّعٌ بخشونة ‎0.67‎ كان سببُه إشعارًا لا الزجاج.
+    await cdp.evaluate(`document.querySelectorAll(".notifications-toasts, .notifications-center").forEach(e => e.style.visibility = "hidden")`);
+    await sleep(300);
+    for (const [where, area] of Object.entries(areas)) {
+      if (area.height < 30 || area.width < 60) { bad(`البكسل: منطقةٌ فارغةٌ في ${where}`, JSON.stringify(area)); continue; }
+      // ثلاثُ لقطاتٍ بفاصلٍ والأنعمُ منها: ما يطفو لحظةً (تلميحٌ أو إشعار) يخشّن لقطةً لا كلَّها، وزجاجٌ لا يموِّه
+      // يخشّنها كلَّها — قِيس ارتفاعٌ عابرٌ إلى ‎0.41‎ لم يتكرّر.
+      let shot, r = Infinity;
+      for (let i = 0; i < 3; i++) {
+        const s1 = await cdp.cmd("Page.captureScreenshot", { format: "png", clip: { ...area, scale: 1 } }, 20000);
+        const r1 = roughness(pngLuma(Buffer.from(s1.data, "base64")));
+        if (r1 < r) { r = r1; shot = s1; }
+        await sleep(400);
+      }
+      if (r <= SMOOTH_MAX) ok(`البكسل: الزخرفةُ خلف ${where} مموَّهة`, `خشونة ${r.toFixed(2)} ≤ ${SMOOTH_MAX}`);
+      else {
+        // تُحفَظ اللقطةُ لمن يحقّق: الخشونةُ رقمٌ، والسببُ يُرى.
+        const saved = join(tmpdir(), `mihrab-glass-${theme === THEMES[0] ? "dark" : "light"}-${where === "اللوحةُ السفليّة" ? "panel" : "sidebar"}.png`);
+        writeFileSync(saved, Buffer.from(shot.data, "base64"));
+        bad(`البكسل: الزخرفةُ خلف ${where} مموَّهة`, `خشونة ${r.toFixed(2)} > ${SMOOTH_MAX} — خطوطُها حادّة: الزجاجُ لا يموِّه أو غائب (اللقطة: ${saved})`);
+      }
     }
+
+    await cdp.evaluate(`document.querySelectorAll(".notifications-toasts, .notifications-center").forEach(e => e.style.visibility = "")`);
 
     // ٤. السلوك: ما يطفو من أعمق عنصرٍ في الشجرة فوق المحرّر يبقى فوقه
     const escape = await cdp.evaluate(`(() => { try {
