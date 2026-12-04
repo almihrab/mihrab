@@ -11,6 +11,94 @@
 | **L2** `bundle/check_injected.py` | الكود المحقون **نجا إلى الحزمة المشحونة**، الـexe/العربيّ الافتراضيّ سليمان | ثوانٍ | حزمة، أو `out-vscode-min` وحده (انظر أدناه) |
 | **L3** `runtime/run.mjs` | **الانحدار البصريّ** الوقتيّ: خريطة يسارًا، مزراب يمينًا، **فجوة الاقتراحات=صفر**، البحث أعلى-يسار، اتّجاه السطر… | دقائق | نسخة مُطلَقة + CDP |
 
+## تنظيم المجلّد: الطبقة أوّلًا، ثمّ الموضوع
+
+**القاعدة.** يُحدِّد طبقةَ الملفّ **أدنى ما يحتاجه ليعمل**، لا ما يفحصه. وما زاد على ذلك
+(منبعٌ حاضر، خطٌّ مسجَّل، Pillow) يُتخطّى **معلَنًا** حين يغيب، ولا يرفع الملفَّ طبقةً:
+
+| الطبقة | أدنى ما يحتاجه | أمثلة |
+|--------|----------------|-------|
+| L0 | المستودع وحده | فحص المرقِّعات، الموقع، العلامة، `build/lib` |
+| L1 | `.upstream` أو لقطته | المراسي، المعجم (يصرّف بـ`tsc` المنبع)، رتبة الإكمال (يصرّف `filters.ts`) |
+| L2 | حزمة مبنيّة | الكود المحقون، ميزانيّة الحجم |
+| L3 | تطبيق يعمل | المِجَسّات الحيّة، زمن الإقلاع |
+
+ثمّ **داخل كلّ طبقة مجلّدٌ لكلّ موضوع**. لا يُجمَع ما لا رابطَ بينه في مجلّدٍ واحد لأنّه في الطبقة
+نفسها. وخارج الطبقات اثنان: `live/` يقيس **الإنتاج** لا البناء، و`meta/` يقيس **الاختبارات نفسها**
+(الطفرات وثراء العيّنة، ويزرع عيوبًا في كلّ الطبقات).
+
+**البنية المستهدفة.** لم تُنقَل بعد، فالمسارات في بقيّة هذا الملفّ هي الحاليّة. كلُّ سهمٍ يذكر
+مصدرَه اليوم:
+
+```
+tests/
+├── run.sh · README.md
+├── L0-static/
+│   ├── patchers/      ← static/lint_patchers.py وما يختبر منطقَه أو المرقِّعات:
+│   │                    test_sh_blocks · test_upstream_flag · test_org_name · test_policy_links
+│   │                    · url_allowlist.json (يقرؤه [URL-01] في lint_patchers)
+│   ├── build-lib/     ← static/ لما يختبر build/lib:
+│   │                    test_urls · fake_gh · test_curl_shim.sh · test_help_data
+│   ├── site/          ← docs/ (‏check_drift: ‏--offline هنا، ووضعُ الشبكة من فئة live/)
+│   ├── brand/         ← brand/ (‏check_icons يتخطّى معلنًا بلا Pillow أو الخطّ المسجَّل)
+│   └── legibility/    ← dx/arabic_legibility.py + ‎*.measured.json
+│                        (قياسٌ يدويّ بمُدخَلٍ خارجيّ: مسارُ خطّ TTF؛ لا يشغّله run.sh)
+├── L1-upstream/
+│   ├── anchors/       ← apply/ (+ snapshot/)
+│   ├── lexicon/       ← lexicon/
+│   └── completion/    ← dx/completion_rank.mjs
+├── L2-bundle/
+│   ├── injected/      ← bundle/check_injected.py
+│   └── size/          ← perf/size.mjs + budget.json
+├── L3-runtime/
+│   ├── harness/       ← runtime/{launch,run,harness}.mjs
+│   ├── probes/        ← runtime/‎*.live.mjs · ‎*.spec.mjs
+│   ├── fixtures/      ← runtime/fixtures/
+│   └── startup/       ← perf/startup.mjs (قياسٌ يدويّ)
+├── live/              ← live/probe_live.py
+└── meta/              ← meta/
+```
+
+‏`patch_manifest.py` يخرج من `tests/` إلى `patches/manifest.py`: يصف المرقِّعات لا الاختبارات.
+و`lint_patchers.py` (أكثرُ من سبعة آلاف سطر) يُقسَّم إلى وحداتٍ حسب الموضوع **في طلبٍ مستقلّ**،
+ويبقى نقطةَ الدخول بالاسم نفسه. شرطُه أنّ «شاهد التفعيل» في `main()` يتتبّع اليوم هذا الملفَّ
+وحده (‏`sys.settrace` على `__file__`)، فيجب أن يتّسع للوحدات قبل نقل أيّ فحص.
+
+**المخرجات** مكانُها مجلّداتٌ مُتجاهَلة معلنة فقط، وملفُّ مستخدم Electron خارج المستودع كلّيًّا
+(يفرضهما الفحصُ [TST-01]: قائمةُ `TESTS_IGNORED_OUTPUTS` في `lint_patchers.py`، ومسارُ
+‏`--user-data-dir` يُتتبَّع حتّى `tmpdir()`). ‏`.out/` الجامعُ لها (اليوم: `runtime/artifacts/`
+و`perf/.runs/`) يُنشأ ويُضاف إلى `.gitignore` و`TESTS_IGNORED_OUTPUTS` **في إيداع النقل نفسه**.
+
+**شرطُ النقل.** دفعةٌ واحدة: `git mv` ثمّ تحديثُ كلّ المراجع، في إيداعٍ واحد، بعد دمج الفروع
+المفتوحة التي تمسّ `tests/`. و`run.sh` الأخضر **لا يكفي**: لا يشغّل `docs/` ولا `static/test_*`
+ولا `live/` ولا L3، والمسارات مكتوبةٌ خارج `tests/` (مسارات CI، وصفحاتٌ منشورة في
+`site/guide/`، و`site/sitegen/strip.py`، و`build/`، و`extensions/mihrab-shell`،
+و`patches/mihrab-rtl.css`، و`assets/branding/README.md`)، وداخلها بصيغتين: نصّيّة
+(‏`tests/docs/…`) ومُجزّأة (‏`join(ROOT, "tests", "docs", …)`). فالشروطُ أربعة، أوّلُها يسبق النقل:
+
+0. **قبل النقل، في طلبٍ مستقلّ: جذرُ المستودع يُحسَب بالبحث لا بعدّ المستويات.** نحو ثلاثين
+   ملفًّا تحت `tests/` تصعد إلى الجذر بعددٍ ثابت (‏`resolve(HERE, "..", "..")`،
+   ‏`dirname(dirname(…))`، ‏`new URL("../dx/…", import.meta.url)`)، والنقلُ ينزل بكلّ ملفٍّ
+   مستوًى فيصير الجذرُ خطأً. وأكثرُها مِجَسّاتُ L3 لا يشغّلها CI ولا يزرع فيها `mutation.mjs`،
+   فلا يمسكها الشرطان 2 و3: تنكسر بصمتٍ حتّى أوّلِ تشغيلٍ يدويّ. فتُضاف دالّةٌ واحدة
+   (‏`tests/paths.mjs` و`tests/paths.py`) تصعد حتّى `upstream.json`، وتعتمدها هذه الملفّات،
+   ويمنع فحصُ L0 الصعودَ بالعدّ تحت `tests/`.
+1. لا نتيجةَ لأيٍّ من الأنماط الأربعة على الملفّات المتتبَّعة. ‏`git grep` يُسقط `.upstream`
+   و`__pycache__`، ويُستثنى هذا الملفّ (فيه الأنماطُ نفسُها أمثلةً) ووثيقةُ الاقتراحات التاريخيّة
+   في `docs/` (سجلٌّ لا يُحدَّث):
+   ```bash
+   X=(-- . ':!tests/README.md' ':!docs/اقتراحات تعديلات المصدر/')
+   git grep -nE 'tests/(static|docs|brand|dx|apply|bundle|perf|runtime|lexicon)/' "${X[@]}"
+   git grep -nE '"tests",\s*"(static|docs|brand|dx|apply|bundle|perf|runtime|lexicon)"' "${X[@]}"
+   git grep -nE '\.\./(static|docs|brand|dx|apply|bundle|perf|runtime|lexicon)/' -- tests ':!tests/README.md'
+   git grep -n 'patch_manifest' "${X[@]}"   # يُنقَل إلى patches/manifest.py: كلُّ استيرادٍ ومسارٍ نصّيّ
+   ```
+2. كلُّ سطرِ `run:` في `.github/workflows/*.yml` يذكر `tests/` يُشغَّل محلّيًّا ويخضرّ (‏`git grep -n 'tests/' .github/workflows`).
+   ومعه `run.sh`.
+3. ‏`node tests/meta/mutation.mjs` **لا حمرةَ جديدة فيه مقارنةً بـ`main`**. وهو اليوم أحمرُ على
+   `main` نفسِه لأنّ `brand/check_icons.py` بلا مُصابٍ وبلا إعلان، فيُغلَق ذلك (مُصابٌ أو إعلانٌ
+   في `uncovered` بسببٍ مكتوب) **قبل** النقل، ليكون «أخضر» شرطًا يُقاس.
+
 ## التشغيل
 
 ```bash
