@@ -6109,6 +6109,76 @@
       "new": "const HERE = dirname(fileURLToPath(import.meta.url));\nvoid 0; /* ` */\nlet ROOT = HERE.slice(0, HERE.lastIndexOf(sep));\nvoid 0; /* ` */",
       "expect": "ROOT لا يبحث عن upstream.json",
       "why": "[TST-02] خطآن في تتبّع النصوص (‏`` ` `` في تعليق كتلة) يتعادلان فلا يراهما شاهدُ «المفتوح»، وما بينهما شيفرةٌ ظُنّت نصًّا: إسنادُ ROOT بعدٍّ لا يراه نمطٌ يجب أن يُفحص هناك أيضًا (مراجعةُ الجولة الخامسة)."
+    },
+    {
+      "id": "cf-any-branch",
+      "file": ".github/workflows/docs-pages.yml",
+      "old": "    if: github.ref == 'refs/heads/main' && github.event_name != 'schedule'\n",
+      "new": "    if: github.event_name != 'schedule'\n",
+      "expect": "الوظيفةُ على main وحده",
+      "why": "[DEP-01] ‏workflow_dispatch من فرعٍ تجريبيّ ينشره على الإنتاج (‏--branch main).",
+      "guardFile": "tests/static/test_cloudflare_job.py",
+      "guard": "python tests/static/test_cloudflare_job.py"
+    },
+    {
+      "id": "cf-write-permissions",
+      "file": ".github/workflows/docs-pages.yml",
+      "old": "    permissions:\n      contents: read\n    env:\n",
+      "new": "    permissions:\n      contents: read\n      pages: write\n    env:\n",
+      "expect": "قراءةٌ وحدها",
+      "why": "[DEP-01] ما يعمل ومعه مفتاحُ Cloudflare يحمل رمزَ GitHub بصلاحيّة كتابة.",
+      "guardFile": "tests/static/test_cloudflare_job.py",
+      "guard": "python tests/static/test_cloudflare_job.py"
+    },
+    {
+      "id": "cf-branch-unchecked",
+      "file": ".github/workflows/docs-pages.yml",
+      "old": "          if [ \"$branch\" != main ]; then\n",
+      "new": "          if false; then\n",
+      "expect": "بفرع إنتاجٍ غيرِ main",
+      "why": "[DEP-01] مشروعٌ بفرع إنتاجٍ آخر: النشرُ معاينةٌ خضراء والنطاقُ على القديم.",
+      "guardFile": "tests/static/test_cloudflare_job.py",
+      "guard": "python tests/static/test_cloudflare_job.py"
+    },
+    {
+      "id": "cf-net-silent",
+      "file": ".github/workflows/docs-pages.yml",
+      "old": "          code=$(get) || true        #",
+      "new": "          code=$(get)        #",
+      "expect": "فشلُ الشبكة",
+      "why": "[DEP-01] فشلُ الشبكة يُخرج الخطوةَ بـ-e بلا رسالةٍ تقول ما حدث.",
+      "guardFile": "tests/static/test_cloudflare_job.py",
+      "guard": "python tests/static/test_cloudflare_job.py"
+    },
+    {
+      "id": "cf-verify-sha-skipped",
+      "file": ".github/workflows/docs-pages.yml",
+      "old": "            [ \"$sha\" = \"$GITHUB_SHA\" ] ||",
+      "new": "            [ -n \"$sha\" ] ||",
+      "expect": "نشرُ الإنتاج على إيداعٍ آخر",
+      "why": "[DEP-01] نشرٌ ذهب إلى المعاينة أو سقط، والإنتاجُ على القديم، والسيرُ أخضر.",
+      "guardFile": "tests/static/test_cloudflare_job.py",
+      "guard": "python tests/static/test_cloudflare_job.py"
+    },
+    {
+      "id": "cf-verify-exit-early",
+      "file": ".github/workflows/docs-pages.yml",
+      "old": "          tries=12; [ \"${CREATED:-}\" = 1 ] && tries=60\n",
+      "new": "          exit 0\n          tries=12; [ \"${CREATED:-}\" = 1 ] && tries=60\n",
+      "expect": "يسقط بعد مهلته",
+      "why": "[DEP-01] التحقّقُ لا يسأل المضيفَ أصلًا: كلُّ نشرٍ أخضر.",
+      "guardFile": "tests/static/test_cloudflare_job.py",
+      "guard": "python tests/static/test_cloudflare_job.py"
+    },
+    {
+      "id": "cf-verify-no-created-wait",
+      "file": ".github/workflows/docs-pages.yml",
+      "old": "[ \"${CREATED:-}\" = 1 ] && tries=60",
+      "new": "[ \"${CREATED:-}\" = 1 ] && tries=12",
+      "expect": "مهلةٌ أطول",
+      "why": "[DEP-01] أوّلُ نشرٍ يحمرّ والنشرُ سليم: عنوانُ المشروع الجديد ينتظر شهادتَه.",
+      "guardFile": "tests/static/test_cloudflare_job.py",
+      "guard": "python tests/static/test_cloudflare_job.py"
     }
   ]
 }
