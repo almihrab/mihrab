@@ -418,9 +418,14 @@ async function checkTitlebar(cdp, tag, mihrab) {
     const r = e => { if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
     const tb = document.querySelector(".part.titlebar"), tc = tb && tb.querySelector(":scope > .titlebar-container");
     if (!tc) return null;
-    const c = r(tc), cs = getComputedStyle(tc, "::before"), px = v => parseFloat(v);
+    // «مضادّةُ التكبير» (‏zoom: 1/التكبير على الحاوية): مستطيلاتُ ما داخلها وأطوالُها المحسوبة بإحداثيّاتها هي (قِيس: الحاويةُ
+    // ‎1444‎ عرضًا في صفحةٍ ‎1733‎ بتصغيرٍ واحد) — فتُقسَم على التكبير لتصير بإحداثيّات الصفحة كسائر المنضدة.
+    const zf = parseFloat(getComputedStyle(tc).getPropertyValue("--zoom-factor")) || 1, k = tc.classList.contains("counter-zoom") ? zf : 1;
+    const ri = e => { const x = r(e); return x && { l: x.l / k, t: x.t / k, r: x.r / k, b: x.b / k }; };
+    const ci = r(tc), cs = getComputedStyle(tc, "::before"), px = v => parseFloat(v);
     const pill = cs.content === "none" || cs.content === "normal" ? null
-      : { l: c.l + px(cs.left), t: c.t + px(cs.top), r: c.r - px(cs.right), b: c.b - px(cs.bottom), radius: cs.borderTopLeftRadius };
+      : { l: (ci.l + px(cs.left)) / k, t: (ci.t + px(cs.top)) / k, r: (ci.r - px(cs.right)) / k, b: (ci.b - px(cs.bottom)) / k, radius: cs.borderTopLeftRadius,
+          radiusPx: px(cs.borderTopLeftRadius) / k };
     const cards = [...document.querySelectorAll(".part:is(.sidebar, .editor, .activitybar, .auxiliarybar)")].filter(p => p.offsetParent).map(r);
     const wb = r(document.querySelector(".monaco-workbench"));
     const sb = document.querySelector(".part.statusbar"), sbs = sb && getComputedStyle(sb);
@@ -430,15 +435,15 @@ async function checkTitlebar(cdp, tag, mihrab) {
     const wco = navigator.windowControlsOverlay;
     // ما يُرى من محتوى الشريط (أيقونةُ التطبيق، وشريطُ القوائم، وشريطُ الأدوات) — يجب أن يقع داخل الحبّة.
     const content = [".window-appicon", ".menubar", ".titlebar-right > .action-toolbar-container"]
-      .map(q => [q, tb.querySelector(q)]).filter(([, e]) => e && e.getBoundingClientRect().width > 0).map(([q, e]) => ({ q, ...r(e) }));
-    return { bar: r(tb), pill, cc: r(document.querySelector(".part.titlebar .command-center .action-item.command-center-center")),
+      .map(q => [q, tb.querySelector(q)]).filter(([, e]) => e && e.getBoundingClientRect().width > 0).map(([q, e]) => ({ q, ...ri(e) }));
+    return { bar: r(tb), pill, cc: ri(document.querySelector(".part.titlebar .command-center .action-item.command-center-center")),
       ccRadius: (() => { const e = document.querySelector(".part.titlebar .command-center .action-item.command-center-center"); return e ? px(getComputedStyle(e).borderTopLeftRadius) : null; })(),
       cls: tb.classList.contains("mihrab-titlebar-card"), counterZoom: tc.classList.contains("counter-zoom"),
       fullscreen: document.querySelector(".monaco-workbench").classList.contains("fullscreen"), content, vh: innerHeight,
-      controls: r(document.querySelector(".part.titlebar .window-controls-container")),
+      controls: ri(document.querySelector(".part.titlebar .window-controls-container")),
       cardsTop: cards.length ? Math.min(...cards.map(x => x.t)) : null,
       cardsL: cards.length ? Math.min(...cards.map(x => x.l)) : null, cardsR: cards.length ? Math.max(...cards.map(x => x.r)) : null,
-      wb, sbPad, wco: wco && wco.visible ? wco.getTitlebarAreaRect().height : null, zoom: parseFloat(getComputedStyle(tc).getPropertyValue("--zoom-factor")) || 1 };
+      wb, sbPad, wco: wco && wco.visible ? wco.getTitlebarAreaRect().height : null, zoom: zf };
   })()`);
   if (!m) { bad(`${tag}شريطُ العنوان`, "لا شريطَ عنوانٍ مخصَّص"); return; }
   const h = m.bar.b - m.bar.t, near = (a, b, tol = 0.75) => Math.abs(a - b) <= tol;
@@ -459,9 +464,10 @@ async function checkTitlebar(cdp, tag, mihrab) {
   // وعلى ويندوز بشريطٍ مخصَّص تُرسَم دائمًا (‏WCO) — غيابُها هنا فشلٌ لا تخطٍّ (مراجعةُ مراد)، إلّا في الشاشة الكاملة.
   if (m.wco === null && process.platform === "win32" && !m.fullscreen) bad(`${tag}أزرارُ النافذة بارتفاع الشريط`, "‏windowControlsOverlay غائبٌ أو غيرُ مرئيّ");
   if (m.wco !== null) {
-    const want = Math.round(wantH * m.zoom) - 1;
-    if (near(m.wco, want, 1)) ok(`${tag}أزرارُ النافذة بارتفاع الشريط`, `${m.wco}px`);
-    else bad(`${tag}أزرارُ النافذة بارتفاع الشريط`, `${m.wco}px لا ${want} — طبقةُ الأزرار لم تتبع الشريط`);
+    // ‏getTitlebarAreaRect بنقاط الصفحة المكبَّرة (قِيس: ‎48‎ بتكبيرٍ واحدٍ لأزرارٍ ‎57px‎ فعليًّا) — فتُقارَن بالبكسلات الفعليّة.
+    const want = Math.round(wantH * m.zoom) - 1, got = m.wco * m.zoom;
+    if (near(got, want, 1)) ok(`${tag}أزرارُ النافذة بارتفاع الشريط`, `${got.toFixed(1)}px فعليًّا`);
+    else bad(`${tag}أزرارُ النافذة بارتفاع الشريط`, `${got.toFixed(1)}px فعليًّا لا ${want} — طبقةُ الأزرار لم تتبع الشريط`);
   }
   if (!mihrab) {
     if (!m.pill) ok(`${tag}لا حبّةَ في شريط العنوان`);
@@ -483,7 +489,7 @@ async function checkTitlebar(cdp, tag, mihrab) {
     else bad(`${tag}حبّةُ شريط العنوان: ${what}`, `${got.toFixed(1)}px لا ${want.toFixed(1)}`);
   }
   // كبسولةٌ: نصفُ قطرها نصفُ ارتفاعها على الأقلّ (مراجعةُ مراد: كانت تُقرأ ولا تُفحص).
-  if (parseFloat(p.radius) >= (p.b - p.t) / 2) ok(`${tag}حبّةُ شريط العنوان كبسولة`, p.radius);
+  if (p.radiusPx >= (p.b - p.t) / 2) ok(`${tag}حبّةُ شريط العنوان كبسولة`, p.radius);
   else bad(`${tag}حبّةُ شريط العنوان كبسولة`, `نصفُ القطر ${p.radius} دون نصف الارتفاع`);
   // المحتوى داخل الحبّة بعيدًا عن طرفيها المقوَّسين (مراجعةُ أميليا: أيقونةُ التطبيق كانت على الطرف).
   for (const c of m.content) {
