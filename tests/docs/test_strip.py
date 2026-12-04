@@ -11,10 +11,12 @@
 سطرٍ يبدأ بـ`/*` تعليقًا كلَّه — فشيفرةٌ بعد `*/` تُحذف وهو راضٍ. هنا يُقاس كلُّ فرعٍ بحالته.
 """
 import os
+import pathlib
 import sys
 
 sys.dont_write_bytecode = True   # لا `__pycache__` في site/sitegen — [GEN-01] يرفضه
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "site"))
+ROOT = next((str(p) for p in pathlib.Path(os.path.abspath(__file__)).parents if (p / "upstream.json").is_file()), None) or sys.exit(f"upstream.json غير موجود فوق {__file__}")  # جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
+sys.path.insert(0, os.path.join(ROOT, "site"))
 from sitegen.strip import StripError, strip_css, strip_js  # noqa: E402
 
 for _s in (sys.stdout, sys.stderr):

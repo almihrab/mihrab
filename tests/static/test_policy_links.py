@@ -12,6 +12,7 @@ import contextlib
 import importlib.util
 import io
 import os
+import pathlib
 import sys
 import tempfile
 
@@ -19,7 +20,7 @@ for _s in (sys.stdout, sys.stderr):
     _s.reconfigure(encoding="utf-8")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))
+ROOT = next((str(p) for p in pathlib.Path(os.path.abspath(__file__)).parents if (p / "upstream.json").is_file()), None) or sys.exit(f"upstream.json غير موجود فوق {__file__}")  # جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
 spec = importlib.util.spec_from_file_location("_policy_links", os.path.join(ROOT, "build", "patch_policy_links.py"))
 pl = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pl)

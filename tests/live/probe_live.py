@@ -23,6 +23,7 @@
 import datetime as _dt
 import json
 import os
+import pathlib
 import re
 import socket
 import ssl
@@ -36,7 +37,7 @@ for _s in (sys.stdout, sys.stderr):
     except (AttributeError, ValueError):
         pass
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = next((str(p) for p in pathlib.Path(os.path.abspath(__file__)).parents if (p / "upstream.json").is_file()), None) or sys.exit(f"upstream.json غير موجود فوق {__file__}")  # جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
 SITE = os.path.join(ROOT, "site")
 sys.dont_write_bytecode = True   # لا `__pycache__` في build/lib
 sys.path.insert(0, os.path.join(ROOT, "build", "lib"))

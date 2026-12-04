@@ -5919,6 +5919,196 @@
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py",
       "file": "site/sitegen/host.py"
+    },
+    {
+      "id": "tests-root-by-count-js",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/runtime/launch.mjs",
+      "old": "const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, \"upstream.json\"), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();",
+      "new": "const ROOT = resolve(HERE, \"..\", \"..\");",
+      "expect": "[TST-02]",
+      "why": "[TST-02] الجذرُ بعدّ `..` من موضع الملفّ، كما كان: يُحسَب صحيحًا اليوم، وحين يُنقل `runtime/` مستوًى أعمق يشير بصمتٍ إلى `tests/` فلا يجد المُطلِقُ `.upstream`."
+    },
+    {
+      "id": "tests-root-def-only",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/apply/check_anchors.py",
+      "old": "ROOT = next((str(p) for p in pathlib.Path(os.path.abspath(__file__)).parents if (p / \"upstream.json\").is_file()), None) or sys.exit(f\"upstream.json غير موجود فوق {__file__}\")",
+      "new": "ROOT = HERE[:HERE.rfind(os.sep)]",
+      "expect": "ROOT لا يبحث عن upstream.json",
+      "why": "[TST-02] عدٌّ بصيغةٍ لا يعرفها أيُّ نمطٍ في CLIMBS: لا يمسكه إلّا فرعُ «إسنادُ ROOT من موضع الملفّ يبحث عن upstream.json». بلا هذا الطافر يُحذف ذلك الفرعُ ويبقى كلُّ طافرٍ آخرَ ميّتًا."
+    },
+    {
+      "id": "tests-root-by-count-py",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/apply/check_anchors.py",
+      "old": "sys.path.insert(0, os.path.join(ROOT, \"tests\"))",
+      "new": "sys.path.insert(0, os.path.dirname(HERE))",
+      "expect": "[TST-02]",
+      "why": "[TST-02] الصعودُ إلى `tests/` بـ`dirname(HERE)` لا بالجذر: بعد النقل يصير المضافُ إلى المسار مجلّدَ الطبقة، فيفشل استيرادُ `patch_manifest`."
+    },
+    {
+      "id": "tests-sibling-by-url",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/runtime/debug_panes.live.mjs",
+      "old": "join(ROOT, \"tests\", \"dx\", \"arabic_ink.measured.json\")",
+      "new": "new URL(\"../dx/arabic_ink.measured.json\", import.meta.url)",
+      "expect": "[TST-02]",
+      "why": "[TST-02] قراءةُ مجلّدٍ شقيقٍ بـ`new URL(\"../…\")`: لا `ROOT` فيها فيفوتها فحصُ الإسناد وحده، وتنكسر حين ينفصل `runtime/` و`dx/` في طبقتين."
+    },
+    {
+      "id": "tests-sibling-by-import",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/meta/dump_norm.test.mjs",
+      "old": "import { dumpText, failureText, makeNorm } from \"./dump_norm.mjs\";",
+      "new": "import { dumpText, failureText, makeNorm } from \"../meta/dump_norm.mjs\";",
+      "expect": "[TST-02]",
+      "why": "[TST-02] استيرادُ ESM من مجلّدٍ شقيق (‏`from \"../…\"`): أرجحُ ما ينكسر حين تنفصل الموضوعاتُ في طبقات، ولا `HERE` فيه ولا `ROOT` (مراجعةُ الجولة الأولى)."
+    },
+    {
+      "id": "tests-root-by-count-sh",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/test_curl_shim.sh",
+      "old": "ROOT=\"$(cd \"$(dirname \"${BASH_SOURCE[0]}\")\" && pwd)\"",
+      "new": "ROOT=\"$(cd \"$(dirname \"${BASH_SOURCE[0]}\")/../..\" && pwd)\"",
+      "expect": "[TST-02]",
+      "why": "[TST-02] صعودُ الصدفة بـ`/../..`: الحلقةُ بعده تجد `upstream.json` فورًا فيبقى أخضر اليوم، لكنّ العدَّ عاد."
+    },
+    {
+      "id": "tests-climb-allow-stale",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/docs/dl_sandbox.js",
+      "old": "'data-base' ? '..'",
+      "new": "'data-base' ? '.' + '.'",
+      "expect": "لا يطابق شيئًا",
+      "why": "[TST-02] مدخلٌ في CLIMB_ALLOWED لم يعد يطابق شيئًا، **بلا** صعودٍ جديد (القيمةُ نفسُها مجموعة): لا يقتله إلّا فحصُ المدخل البائت. لو بقي صامتًا لصارت القائمةُ رخصةً مفتوحةً لصعودٍ جديدٍ في الملفّ نفسِه."
+    },
+    {
+      "id": "tests-root-scan-blind-ext",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_patchers.py",
+      "old": "ext not in (\".py\", \".mjs\", \".js\", \".cjs\", \".sh\")",
+      "new": "ext not in (\".py\", \".js\", \".cjs\", \".sh\")",
+      "expect": "البحثُ لا يرى شيئًا",
+      "why": "[TST-02] ماسحٌ يُسقط امتدادًا كاملًا (‏`.mjs`: مِجَسّاتُ L3 كلُّها) يبقى يرى ملفّات بايثون: شاهدُ «واحدٌ على الأقلّ» وحده كان يمرّ. الشاهدُ لكلّ امتداد."
+    },
+    {
+      "id": "tests-root-scan-empty",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_patchers.py",
+      "old": "base = os.path.join(ROOT, \"tests\")",
+      "new": "base = os.path.join(ROOT, \"tests\", \"_none\")",
+      "expect": "البحثُ لا يرى شيئًا",
+      "why": "[TST-02] ماسحٌ يقرأ مجلّدًا خاطئًا (كما بعد نقلٍ ناقص) لا يجد صعودًا فيبدو أخضر: شاهدُ التفعيل يحمّره."
+    },
+    {
+      "id": "tests-sibling-by-alias",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/runtime/debug_panes.live.mjs",
+      "old": "const HERE = dirname(fileURLToPath(import.meta.url));",
+      "new": "const HERE = dirname(fileURLToPath(import.meta.url));\nconst SELF = dirname(fileURLToPath(import.meta.url));\nconst DX = join(SELF, \"../dx\");",
+      "expect": "[TST-02]",
+      "why": "[TST-02] مجلّدُ الملفّ باسمٍ غيرِ HERE ثمّ صعودٌ منه في سطرٍ آخر: لا `HERE` ولا `import.meta` في سطر الصعود، فلا يمسكه إلّا تتبّعُ الأسماء المُسنَدة من موضع الملفّ (مراجعةُ الجولة الثانية)."
+    },
+    {
+      "id": "tests-root-git-compare",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_patchers.py",
+      "old": "r = os.path.normcase(os.path.realpath(ROOT))",
+      "new": "r = os.path.normcase(os.path.realpath(os.path.dirname(ROOT)))",
+      "expect": "ليس جذرَ git",
+      "why": "[TST-02] جذرٌ محسوبٌ فوق شجرة git (كشجرة عملٍ بلا upstream.json داخل نسخة المالك): يختبر النسخةَ الخطأ بلا خطأ. لا طافرَ آخرُ يبلغ هذه المقارنة."
+    },
+    {
+      "id": "tests-root-by-count-wrapped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/brand/check_brand.py",
+      "old": "HERE = os.path.dirname(os.path.abspath(__file__))\n",
+      "new": "HERE = os.path.dirname(os.path.abspath(__file__))\nUP = os.path.dirname(\n    os.path.dirname(os.path.abspath(__file__)))\n",
+      "expect": "[TST-02]",
+      "why": "[TST-02] صعودٌ ملفوفٌ على سطرين كما يلفّه black فوق ‎88‎ حرفًا: لا سطرَ منهما فيه `dirname(…dirname(`، فلا يمسكه إلّا ضمُّ الجملة ما دامت أقواسُها مفتوحة (مراجعةُ الجولة الثانية)."
+    },
+    {
+      "id": "tests-root-by-count-sh-only",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/test_curl_shim.sh",
+      "old": "cp \"$ROOT/build/lib/curl_shim.sh\"",
+      "new": "R=\"$(dirname \"$(dirname \"$ROOT\")\")\"; cp \"$ROOT/build/lib/curl_shim.sh\"",
+      "expect": "[TST-02]",
+      "why": "[TST-02] صعودُ صدفةٍ بلا كلمةِ موضع (لا BASH_SOURCE ولا HERE): لا يمسكه إلّا نمطٌ خاصٌّ بالصدفة، فلو انكسر فرعُ `.sh` لبقي كلُّ طافرٍ آخرَ ميّتًا."
+    },
+    {
+      "id": "tests-root-after-docstring",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/docs/test_strip.py",
+      "old": "ROOT = next((str(p) for p in pathlib.Path(os.path.abspath(__file__)).parents if (p / \"upstream.json\").is_file()), None) or sys.exit(f\"upstream.json غير موجود فوق {__file__}\")",
+      "new": "ROOT = os.path.abspath(__file__)[:-len(\"tests/docs/test_strip.py\")]",
+      "expect": "ROOT لا يبحث عن upstream.json",
+      "why": "[TST-02] الجذرُ بعدّ الحروف بعد docstring فيه قوسٌ مفتوح (‏«`url(` بلا اقتباس»): كان ضمُّ الأسطر يعدّ القوسَ الذي في النصّ فيبتلع سطرَ ROOT في جملةٍ تبدأ بالـdocstring، فلا يراه فحصُ رأس السطر (مراجعةُ الجولة الثالثة)."
+    },
+    {
+      "id": "tests-root-by-path-pardir",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/brand/check_brand.py",
+      "old": "HERE = os.path.dirname(os.path.abspath(__file__))\n",
+      "new": "HERE = os.path.dirname(os.path.abspath(__file__))\nUP = os.path.normpath(os.path.join(HERE, os.path.pardir))\n",
+      "expect": "[TST-02]",
+      "why": "[TST-02] ‏`os.path.pardir` هو `os.pardir` نفسُه باسمٍ آخر، وكان النمطُ يعرف الثاني وحده (مراجعةُ الجولة الثالثة)."
+    },
+    {
+      "id": "tests-climb-after-escaped-quote",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/test_sh_blocks.py",
+      "old": "sys.exit(1 if bad else 0)",
+      "new": "_X = os.path.join(HERE, \"..\", \"..\")\nsys.exit(1 if bad else 0)",
+      "expect": "[TST-02]",
+      "why": "[TST-02] صعودٌ في آخر ملفٍّ فيه اقتباسٌ مُهرَّب (‏`\"'\\\"\"`): كان تتبُّعُ النصوص يظنّ ما بعده داخلَ docstring فيُخفيه عن كلّ فحص، فبقي أخضر (مراجعةُ الجولة الرابعة)."
+    },
+    {
+      "id": "tests-string-tracker-unclosed",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/test_sh_blocks.py",
+      "old": "sys.exit(1 if bad else 0)",
+      "new": "sys.exit(1 if bad else 0)\n_NOTE = '''",
+      "expect": "حتّى آخر الملفّ",
+      "why": "[TST-02] نصٌّ «مفتوح» حتّى آخر الملفّ هو علامةُ ضلال تتبّع النصوص (فحوصُ رأس السطر بعده عمياء): شاهدُه يحمرّ لا يصمت."
+    },
+    {
+      "id": "tests-climb-after-lone-backtick",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/runtime/debug_panes.live.mjs",
+      "old": "const HERE = dirname(fileURLToPath(import.meta.url));",
+      "new": "const HERE = dirname(fileURLToPath(import.meta.url));\nvoid 0; // the ` char\nconst DX = join(HERE, \"../dx\");",
+      "expect": "[TST-02]",
+      "why": "[TST-02] علامةُ قالبٍ وحيدةٌ في تعليقٍ ذيليّ فوق صعود: كانت تفتح «قالبًا» يُخفي ما بعدها (مراجعةُ الجولة الرابعة)."
+    },
+    {
+      "id": "tests-root-between-tracker-flips",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/runtime/debug_panes.live.mjs",
+      "old": "const HERE = dirname(fileURLToPath(import.meta.url));",
+      "new": "const HERE = dirname(fileURLToPath(import.meta.url));\nvoid 0; /* ` */\nlet ROOT = HERE.slice(0, HERE.lastIndexOf(sep));\nvoid 0; /* ` */",
+      "expect": "ROOT لا يبحث عن upstream.json",
+      "why": "[TST-02] خطآن في تتبّع النصوص (‏`` ` `` في تعليق كتلة) يتعادلان فلا يراهما شاهدُ «المفتوح»، وما بينهما شيفرةٌ ظُنّت نصًّا: إسنادُ ROOT بعدٍّ لا يراه نمطٌ يجب أن يُفحص هناك أيضًا (مراجعةُ الجولة الخامسة)."
     }
   ]
 }
