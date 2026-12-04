@@ -39,7 +39,7 @@ TREE = {"index.html": b"<!doctype html>\n", "boot.js": b"boot()\n",
         "out/vs/workbench/workbench.web.main.internal.js": b"x" * 4096,
         "extensions/ar/package.json": b"{}\n", ".mihrab-built-at": b"2026-12-04T00:00:00Z\n",
         "extensions/ar/.npmrc": b"//registry.example/:_authToken=x\n",
-        "extensions/ar/.mihrab-nls-orig.json": b"{}\n"}
+        "extensions/ar/.mihrab-nls-orig.json": b"{}\n", "node_modules/.bin/x": b"x\n"}
 
 
 def make(root, tree=TREE, mtime=1_700_000_000):
@@ -76,7 +76,7 @@ with tempfile.TemporaryDirectory() as t:
         members = tar.getmembers()
         names = [m.name for m in members]
         bodies = {m.name: tar.extractfile(m).read() for m in members if m.isfile()}
-    want = sorted(k for k in TREE if not k.split("/")[-1].startswith("."))
+    want = sorted(k for k in TREE if not any(p.startswith(".") for p in k.split("/")))
     report(names == want and all(bodies[k] == TREE[k] for k in want),
            "ما في الأرشيف = الشجرةُ بلا المنقَّط (شاهدُ البناء، ‏.npmrc، نسخُ الترقيع)، مرتّبًا", repr(names))
     report(all(m.isfile() and m.mode == 0o644 and m.uid == m.gid == 0 and m.mtime == 0
@@ -117,9 +117,11 @@ with tempfile.TemporaryDirectory() as t:
     report(rc == 1 and "boot.js: وصلةٌ رمزيّة" in err and "out: وصلةٌ رمزيّة" in err,
            "وصلةٌ رمزيّة (ملفٌّ ومجلّد) في الشجرة ⇒ تُرفض", repr((rc, err)))
 
-    host = make(os.path.join(t, "host"), {"index.html": b"<!doctype html>\n", "_headers": b"/*\n"})
+    host = make(os.path.join(t, "host"), {"index.html": b"<!doctype html>\n", "_headers": b"/*\n",
+                                          "functions/x.js": b"x\n"})
     rc, err = run("check", host)
-    report(rc == 1 and "_headers: يقرؤه المضيفُ إعدادًا" in err, "اسمٌ يقرؤه المضيفُ إعدادًا في الجذر ⇒ يُرفض",
+    report(rc == 1 and "_headers: يقرؤه المضيفُ إعدادًا" in err and "functions/x.js: يقرؤه المضيفُ إعدادًا" in err,
+           "اسمٌ يقرؤه المضيفُ إعدادًا في الجذر، ملفًّا أو مجلّدًا ⇒ يُرفض",
            repr((rc, err)))
 
     _saved = wt.MAX_FILE, wt.MAX_FILES

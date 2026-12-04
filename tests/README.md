@@ -38,7 +38,7 @@ tests/
 │   │                    test_sh_blocks · test_upstream_flag · test_org_name · test_policy_links
 │   │                    · url_allowlist.json (يقرؤه [URL-01] في lint_patchers)
 │   ├── build-lib/     ← static/ لما يختبر build/lib:
-│   │                    test_urls · fake_gh · test_curl_shim.sh · test_help_data
+│   │                    test_urls · test_web_tree · fake_gh · test_curl_shim.sh · test_help_data
 │   ├── site/          ← docs/ (‏check_drift: ‏--offline هنا، ووضعُ الشبكة من فئة live/)
 │   ├── brand/         ← brand/ (‏check_icons يتخطّى معلنًا بلا Pillow أو الخطّ المسجَّل)
 │   └── legibility/    ← dx/arabic_legibility.py + ‎*.measured.json
