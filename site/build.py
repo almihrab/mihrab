@@ -38,6 +38,7 @@ if _SITE_DIR not in sys.path:
 from sitegen.data import (ASSETS, BUILD_MARK, CONTENT, NAV, OUT, RELEASES, SLUG_SECTION, SLUG_TITLE,
                           render_urls)
 from sitegen.fonts import write_fonts_css
+from sitegen.host import build_headers, build_redirects
 from sitegen.notes import NotesError, build_notes
 from sitegen.pages import build_download, build_keyboard_page, build_landing, build_not_found
 from sitegen.strip import StripError, strip_css, strip_js
@@ -291,6 +292,10 @@ def main():
 
     write(os.path.join(OUT, "search-index.json"),
           json.dumps(index, ensure_ascii=False, separators=(",", ":")))
+
+    # إعدادُ المضيف الثابت: ترويساتُ الأمان وCORS، وتحويلات [HOST-01/02].
+    write(os.path.join(OUT, "_headers"), build_headers())
+    write(os.path.join(OUT, "_redirects"), build_redirects())
 
     # .nojekyll — نحن نولّد HTML جاهزًا، ومعالجةُ Jekyll تحذف ما يبدأ بشرطةٍ سفليّة.
     open(os.path.join(OUT, ".nojekyll"), "w", encoding="utf-8").close()

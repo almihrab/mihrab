@@ -28,7 +28,7 @@ import types
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from site_guard.core import *  # noqa: E402,F401,F403 — ‏test_strip يستورد css_strip_comments و_Stop من هنا
-from site_guard import android, capture, fonts, out, priv, release  # noqa: E402
+from site_guard import android, capture, fonts, host, out, priv, release  # noqa: E402
 from site_guard import core as _core  # noqa: E402 — القسمُ الجاري وتتبّعُه (‏MIHRAB_GUARD_TRACE)
 
 # الأقسامُ بترتيبها القديم في `main()` — الترتيبُ دلالة: ‏`need` وبوّاباتُ `if fails: return` توقف ما بعدها.
@@ -76,11 +76,13 @@ SECTIONS = [
     release.s41_identity_links,
     out.s42_out01_fresh_output,
     release.s43_rn01_notes_published,
+    host.s44_host01_headers,
+    host.s45_host02_redirects,
 ]
 
 
 # وحداتُ الأقسام، بترتيب جداولها في `site/guide/checks.md`. ‏`_layout` يمسحها و`--list` يولّد منها.
-CATALOG = (out, priv, fonts, android, capture, release)
+CATALOG = (out, priv, fonts, android, capture, release, host)
 
 
 def _layout():

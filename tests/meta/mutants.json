@@ -5644,6 +5644,149 @@
       "new": "WITNESS_ROOTS = [os.path.dirname(os.path.abspath(__file__))]",
       "expect": "الجذرُ الافتراضيّ",
       "why": "الجذرُ يضيق إلى ‏tests/static: بعد التقسيم تُعلَن فحوصُ وحدةٍ في مجلّدٍ آخر تحت ‏tests/ صامتةً زورًا، ولا يرى L0 ذلك اليوم."
+    },
+    {
+      "id": "host-no-frame-ancestors",
+      "file": "site/sitegen/host.py",
+      "old": "    \"frame-ancestors 'none'\",\n",
+      "new": "",
+      "expect": "frame-ancestors = (غائب)",
+      "why": "[HOST-01] الموقعُ يُضمَّن في إطارٍ من أيّ أصل: خداعُ نقرٍ على أزرار التنزيل.",
+      "sec": "s44_host01_headers",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "host-script-unsafe-inline",
+      "file": "site/sitegen/host.py",
+      "old": "    \"script-src 'self'\",",
+      "new": "    \"script-src 'self' 'unsafe-inline'\",",
+      "expect": "script-src = 'self' 'unsafe-inline'",
+      "why": "[HOST-01] السياسةُ تسمح بسكربتٍ مضمَّن: يبطل أنفعَ ما فيها ضدّ الحقن.",
+      "sec": "s44_host01_headers",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "host-unsafe-eval",
+      "file": "site/sitegen/host.py",
+      "old": "    \"img-src 'self' data:\",",
+      "new": "    \"img-src 'self' data: 'unsafe-eval'\",",
+      "expect": "img-src يسمح بـ'unsafe-eval'",
+      "why": "[HOST-01] رخصةٌ مرخاة في توجيهٍ لا يقارَن بقيمةٍ كاملة تمرّ.",
+      "sec": "s44_host01_headers",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "host-no-nosniff",
+      "file": "site/sitegen/host.py",
+      "old": "        (\"X-Content-Type-Options\", \"nosniff\"),\n",
+      "new": "",
+      "expect": "بلا X-Content-Type-Options",
+      "why": "[HOST-01] المتصفّحُ يخمّن النوع: ملفٌّ نصّيٌّ يُنفَّذ سكربتًا.",
+      "sec": "s44_host01_headers",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "host-notes-no-cors",
+      "file": "site/sitegen/host.py",
+      "old": "    (\"/notes/*\", (\n        (\"Access-Control-Allow-Origin\", \"*\"),",
+      "new": "    (\"/notes/*\", (",
+      "expect": "/notes/* بلا Access-Control-Allow-Origin",
+      "why": "[HOST-01] ملاحظاتُ الإصدار تسقط في المحرِّر بـFailed to fetch وcurl يرى ‎200‎.",
+      "sec": "s44_host01_headers",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "host-fonts-no-cors",
+      "file": "site/sitegen/host.py",
+      "old": "    (\"/assets/fonts/*\", (\n        (\"Access-Control-Allow-Origin\", \"*\"),\n    )),",
+      "new": "    (\"/assets/fonts/*\", (\n    )),",
+      "expect": "/assets/fonts/* بلا Access-Control-Allow-Origin",
+      "why": "[HOST-01] صفحةُ ‎404‎ على أصل المحرِّر تصل بخطّ النظام: الخطوطُ عابرةُ الأصل تحكمها CORS.",
+      "sec": "s44_host01_headers",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "host-notes-no-type",
+      "file": "site/sitegen/host.py",
+      "old": "        (\"Content-Type\", \"text/markdown; charset=utf-8\"),\n",
+      "new": "",
+      "expect": "بلا Content-Type: text/markdown",
+      "why": "[HOST-01] الملاحظاتُ تُرسَل بنوعٍ لا يُقرأ نصًّا مع nosniff.",
+      "sec": "s44_host01_headers",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "host-headers-indent-lost",
+      "file": "site/sitegen/host.py",
+      "old": "        out.extend(\"  %s: %s\" % kv for kv in pairs)",
+      "new": "        out.extend(\"%s: %s\" % kv for kv in pairs)",
+      "expect": "مسارٌ لا يبدأ بـ/",
+      "why": "[HOST-01] ترويساتٌ بلا إزاحة: المضيفُ يقرؤها مساراتٍ فلا يرسل شيئًا.",
+      "sec": "s44_host01_headers",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "host-headers-not-written",
+      "file": "site/build.py",
+      "old": "    write(os.path.join(OUT, \"_headers\"), build_headers())\n",
+      "new": "",
+      "expect": "ملفٌّ إلزاميّ مفقود في المخرَج: _headers",
+      "why": "[HOST-01] المضيفُ لا يرسل سياسةً ولا CORS.",
+      "sec": "s03_required_files",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "host-inline-handler",
+      "file": "site/sitegen/pages.py",
+      "old": " print-btn\" type=\"button\">",
+      "new": " print-btn\" type=\"button\" onclick=\"window.print()\">",
+      "expect": "معالجُ حدثٍ مضمَّنٌ تمنعه السياسة",
+      "why": "[HOST-01] زرٌّ لا يستجيب عند الزائر: السياسةُ تمنع المعالجَ المضمَّن بصمت.",
+      "sec": "s44_host01_headers",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "host-inline-script",
+      "file": "site/sitegen/pages.py",
+      "old": " print-btn\" type=\"button\">",
+      "new": " print-btn\" type=\"button\"><script>window.x=1</script>",
+      "expect": "سكربتٌ مضمَّنٌ تمنعه السياسة",
+      "why": "[HOST-01] سكربتٌ في الصفحة لا يُنفَّذ عند الزائر.",
+      "sec": "s44_host01_headers",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "host-redirect-missing-dest",
+      "file": "site/sitegen/host.py",
+      "old": "    (\"/dl/\", \"/download/\", 302),",
+      "new": "    (\"/dl/\", \"/downloads/\", 302),",
+      "expect": "الوجهةُ /downloads/ ليست في المخرَج",
+      "why": "[HOST-02] تحويلٌ إلى ‎404‎.",
+      "sec": "s45_host02_redirects",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "host-redirect-bad-code",
+      "file": "site/sitegen/host.py",
+      "old": "    (\"/dl\", \"/download/\", 302),",
+      "new": "    (\"/dl\", \"/download/\", 200),",
+      "expect": "«المصدر الوجهة 301|302» مطلوب",
+      "why": "[HOST-02] رمزٌ غيرُ التحويل: المضيفُ يعيد كتابةَ المسار بصمت أو يرفض الملفّ.",
+      "sec": "s45_host02_redirects",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
     }
   ]
 }
