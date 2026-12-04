@@ -127,9 +127,10 @@ python tests/apply/check_anchors.py       # يكشف أيّ مرقِّع انج�
 المقارنة، فتُقرأ التشغيلة «‎18/19‎ + تخطٍّ» فيُظَنّ الانحدارُ في المنتج وهو في سطر الإطلاق.
 
 ```bash
-rm -rf ud && mkdir ud
-env -u ELECTRON_RUN_AS_NODE ./VSCode-win32-x64/Mihrab.exe   --remote-debugging-port=9333 --remote-allow-origins='*'   --user-data-dir=$PWD/ud --extensions-dir=$PWD/ext   <ملفّ لاتينيّ> <…>/rtl_fixture.txt --folder-uri file:///c:/s_lang/mihrab-ide
+ud=$(mktemp -d)   # خارج المستودع: ملفّ المستخدم يكبر عشراتِ الميغابايتات [TST-01]
+env -u ELECTRON_RUN_AS_NODE ./VSCode-win32-x64/Mihrab.exe   --remote-debugging-port=9333 --remote-allow-origins='*'   --user-data-dir="$ud/user-data" --extensions-dir="$ud/extensions"   <ملفّ لاتينيّ> <…>/rtl_fixture.txt --folder-uri file:///c:/s_lang/mihrab-ide
 node tests/runtime/run.mjs 9333
+rm -rf "$ud"      # بعد إغلاق النسخة
 ```
 
 ثلاثة شروطٍ كلُّها لازمة ومقيسة: **ملفّ مستخدم نظيف** (وإلّا استعاد محراب الحالة المحفوظة
@@ -139,7 +140,7 @@ node tests/runtime/run.mjs 9333
 
 ⚠️ **التشغيلة تُغيّر حالة التطبيق** (تفتح لوحاتٍ ومحرّري إعدادات/اختصارات). فتشغيلةٌ ثانية
 على النسخة نفسها **تقيس حالةً مختلفة** وتُبلِّغ تخطّياتٍ ليست انحدارًا. لإعادة القياس:
-أغلِق، امسح `ud`، أعِد الإطلاق.
+أغلِق، أنشئ `ud` جديدًا، أعِد الإطلاق.
 
 ## كشفٌ لا تحقّق: الماسحات العامّة
 
@@ -367,6 +368,8 @@ node tests/runtime/run.mjs 9333
 سلوكُ أوّل تشغيل)، و`Ctrl+Shift+T` لا يستعيد ما لم تُغلِقه هذه العمليّة — فتعود الثلاثةُ
 تخطّيًا (‏‎31 · 0 فشل · 3 تخطٍّ‎ best-effort، لا يحجب). سلوكُ **منتجٍ** لا عطبُ طقم، ورسالةُ
 التخطّي تقول الوصفةَ صراحةً: شغّل بـ`--welcome` لملفّ مستخدمٍ نظيف.
+و`launch.mjs` يُطلق اليومَ كلَّ تشغيلةٍ على ملفٍّ نظيفٍ مؤقّت، فلا يبلغ هذا الحدَّ إلّا
+`--attach` على نسخةٍ أُبقيت بـ`--keep`، أو النسخةُ اليدويّة على `ud` مستعمَل.
 
 ### «حدِّث التطبيق» كان يُنزِّل المنبع — عطبُ هويّةٍ لم يكن أيُّ طبقةٍ تسأل عنه
 
