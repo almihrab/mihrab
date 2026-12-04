@@ -13,11 +13,16 @@
 ## لماذا رُقعةُ نواة لا ورقةُ أنماط
 
 الارتفاعُ يقرّره `minimumHeight`/`maximumHeight` للجزء في الشبكة، لا CSS. ويتبعه تلقائيًّا ما يقرؤه من الشبكة:
-  - **أزرارُ النافذة الأصليّة على ويندوز ولينكس** (‏Window Controls Overlay): ‏`NativeTitlebarPart.layout` يُبلغ العمليّةَ
-    الرئيسيّة بالارتفاع الجديد عند كلّ تغيّر، وهي تحفظه لبدء التشغيل التالي (‏windowImpl.ts). فلا رقعةَ هناك.
-  - **macOS**: المنبعُ لا يحرّك إشاراتِ المرور في المنضدة (تبقى في موضع النظام). فالرقعةُ تُبلغ العمليّةَ الرئيسيّة
-    بالارتفاع حين يكون شريطُ محراب الأطول قائمًا، فتتوسّطه الإشاراتُ (‏`getMacOSWindowControlsPosition`)؛ وحين يعود
-    الارتفاعُ إلى المنبع تُبلغها به مرّةً فتتوسّط الشريطَ المنبعيّ، ثمّ تكفّ.
+‏`NativeTitlebarPart.layout` يُبلغ العمليّةَ الرئيسيّة بالارتفاع الجديد عند كلّ تغيّر (‏`useWindowControlsOverlay` صادقةٌ
+على macOS مع الشريط المخصّص)، فتتبعه **أزرارُ النافذة على ويندوز ولينكس** (‏`setTitleBarOverlay`) و**إشاراتُ المرور
+في macOS** (‏`setWindowButtonPosition` ← ‏`getMacOSWindowControlsPosition`، ‏windowImpl.ts). فلا رقعةَ هناك.
+
+وكذلك **شريطُ الحالة** (‏`StatusbarPart.floatingBottomPadding`): حبّتُه بارتفاع حبّة العنوان وتحتها فجوةُ البطاقات إلى
+حافّة النافذة — كان ارتفاعُه ‎22 + 6‎ فتلامس حبّتُه الحافّة.
+
+**وصنفٌ تضعه الشيفرةُ على الجزأين** (‏`mihrab-titlebar-card`، ‏`mihrab-statusbar-card`) حين يكون الارتفاعُ ارتفاعَ
+محراب، والورقةُ تتعلّق به: فلا تفترق الحبّةُ المرسومة عن الارتفاع المحجوز أبدًا — النوافذُ المساعدة تنسخ أصنافَ
+القشرة (‏`auxiliaryWindowService`) لكنّ شريطَها بارتفاع المنبع، فبلا الصنف تُرسم فيها حبّةٌ ‎15px‎.
 
 ## كيف — على ما دمجه القسم 2ب
 
@@ -25,19 +30,23 @@
     الحديثةُ مفعّلةً بغير الكثافة المضغوطة والسمةُ سمةَ محراب (‏`isMihrabFloatingGap`، رقعةُ الفجوة)، وإلّا `undefined`.
 ‏(٢) ‏`titlebarPart.ts` (المتصفّح): ‏`minimumHeight` يأخذ الأكبرَ منه ومن ارتفاع المنبع، للشريط الرئيسيّ وحده
     (النوافذُ المساعدة بلا بطاقات)؛ ويُبلغ الشبكةَ (‏`_onDidChange`) حين يتغيّر مع السمة أو الإعدادات — كما يفعل
-    المنبعُ حين يُظهر مركزَ الأوامر أو يخفيه.
-‏(٣) ‏`titlebarPart.ts` (‏electron-browser): فرعُ macOS في `minimumHeight`، وإشاراتُ المرور في `layout`.
+    المنبعُ حين يُظهر مركزَ الأوامر أو يخفيه — ويضع الصنف.
+‏(٣) ‏`titlebarPart.ts` (‏electron-browser): فرعُ macOS في `minimumHeight`.
+‏(٤) ‏`statusbarPart.ts`: الحشوةُ السفلى ‏`(28 − 22) + فجوة` للشريط الرئيسيّ مع ارتفاع محراب، والصنف، وإبلاغُ الشبكة مع
+    السمة (المنبعُ يُبلغها مع الإعدادات).
 
 **تتطلّب رقعةَ الفجوة قبلها** (‏`PATCHER_PREREQUISITES`، وL1 يطبّقها قبلها)، ويُرفَض الترقيعُ بدونها.
 
 ## الحدود
 
 - **الإشعاراتُ في الأعلى** (‏`workbench.notifications.position: top-right`، غيرُ الافتراض) تُزاح بارتفاع المنبع
-  (‏notificationsCenter/Toasts: ‏`DEFAULT_CUSTOM_TITLEBAR_HEIGHT`) فتعلو حافّتُها الشريطَ الأطول بـ‎13px‎.
+  (‏notificationsCenter/Toasts: ‏`DEFAULT_CUSTOM_TITLEBAR_HEIGHT`) فتعلو حافّتُها الشريطَ الأطول بـ‎13px‎. ولا تُحسب إلّا
+  عند تغيّر الإعداد أو ظهور الشريط، لا مع السمة — فإصلاحُها رقعةٌ ومستمعٌ آخران لإعدادٍ غير افتراضيّ.
+- **ارتفاعُ أزرار النافذة المحفوظ** (‏`windowControlHeight`، ‏windowImpl.ts) مفتاحٌ واحدٌ لكلّ النوافذ: ‎48‎ للرئيسيّة و‎35‎
+  للمساعدة. فإن رُسمت مساعدةٌ آخرًا ثمّ أُعيد التشغيل بدأت أزرارُ الرئيسيّة بارتفاع المساعدة ثمّ تتبع الشريطَ عند أوّل رسم.
 - **شاشةُ البدء في مسارها الاحتياطيّ** (أوّلُ تشغيلٍ بلا حدودٍ محفوظة) ترسم الشريطَ بارتفاع المنبع، ثمّ يطول عند
   أوّل رسم — قفزةٌ مرّةً واحدة كفجوة القسم 2ب.
-- **macOS بعد العودة إلى سمةٍ أخرى**: تتوسّط الإشاراتُ الشريطَ المنبعيّ (‏`getMacOSWindowControlsPosition`) لا موضعَ
-  النظام بعينه، إلى إعادة التشغيل. ولم يُقَس macOS حيًّا.
+- **macOS لم يُقَس حيًّا.**
 - الكثافةُ المضغوطةُ وسمتا التباين العالي والسماتُ الأخرى على ارتفاع المنبع.
 - **التعليقاتُ المُدرَجة في ملفّات المنبع ASCII وحدَها** (فحصُ hygiene في المنبع).
 
@@ -62,6 +71,11 @@ CARD_PX = 28
 LAYOUT_REL = "src/vs/workbench/services/layout/browser/layoutService.ts"
 BROWSER_REL = "src/vs/workbench/browser/parts/titlebar/titlebarPart.ts"
 NATIVE_REL = "src/vs/workbench/electron-browser/parts/titlebar/titlebarPart.ts"
+STATUSBAR_REL = "src/vs/workbench/browser/parts/statusbar/statusbarPart.ts"
+
+# الصنفان اللذان تتعلّق بهما الورقة (patches/mihrab-glass.css، القسمان ٧ و٨).
+TITLEBAR_CLASS = "mihrab-titlebar-card"
+STATUSBAR_CLASS = "mihrab-statusbar-card"
 
 # مرساةُ دالّة الهامش **بعد** رقعة الفجوة (‏isMihrabFloatingGap فيها): بدونها لا تُصرَّف الشيفرة.
 GAP_MARGIN_FN = (
@@ -112,43 +126,91 @@ def _edits():
          "\n"
          "\t\t// " + MARK + ": the title bar height follows the colour theme and the modern UI settings; tell the\n"
          "\t\t// grid when it changes, as upstream does when the command center is shown or hidden.\n"
-         "\t\tlet mihrabTitlebarHeight = this.mihrabTitlebarHeight;\n"
-         "\t\tconst onMihrabTitlebarHeight = () => {\n"
-         "\t\t\tconst height = this.mihrabTitlebarHeight;\n"
-         "\t\t\tif (height !== mihrabTitlebarHeight) {\n"
-         "\t\t\t\tmihrabTitlebarHeight = height;\n"
-         "\t\t\t\tthis._onDidChange.fire(undefined);\n"
-         "\t\t\t}\n"
-         "\t\t};\n"
-         "\t\tthis._register(this.themeService.onDidColorThemeChange(onMihrabTitlebarHeight));\n"
-         "\t\tthis._register(this.configurationService.onDidChangeConfiguration(onMihrabTitlebarHeight));\n", 1),
+         "\t\tif (!this.isAuxiliary) {\n"
+         "\t\t\tlet mihrabTitlebarHeight = this.mihrabTitlebarHeight;\n"
+         "\t\t\tconst onMihrabTitlebarHeight = () => {\n"
+         "\t\t\t\tconst height = this.mihrabTitlebarHeight;\n"
+         "\t\t\t\tthis.element?.classList.toggle('" + TITLEBAR_CLASS + "', height !== undefined);\n"
+         "\t\t\t\tif (height !== mihrabTitlebarHeight) {\n"
+         "\t\t\t\t\tmihrabTitlebarHeight = height;\n"
+         "\t\t\t\t\tthis._onDidChange.fire(undefined);\n"
+         "\t\t\t\t}\n"
+         "\t\t\t};\n"
+         "\t\t\tthis._register(this.themeService.onDidColorThemeChange(onMihrabTitlebarHeight));\n"
+         "\t\t\tthis._register(this.configurationService.onDidChangeConfiguration(onMihrabTitlebarHeight));\n"
+         "\t\t}\n", 1),
+        ("\toverride updateStyles(): void {\n"
+         "\t\tsuper.updateStyles();\n"
+         "\n"
+         "\t\t// Part container\n"
+         "\t\tif (this.element) {\n",
+         "\toverride updateStyles(): void {\n"
+         "\t\tsuper.updateStyles();\n"
+         "\n"
+         "\t\t// Part container\n"
+         "\t\tif (this.element) {\n"
+         "\t\t\tthis.element.classList.toggle('" + TITLEBAR_CLASS + "', this.mihrabTitlebarHeight !== undefined); // " + MARK + "\n", 1),
     ]
 
     native = [
         ("\t\treturn (this.isCommandCenterVisible ? DEFAULT_CUSTOM_TITLEBAR_HEIGHT : this.macTitlebarSize) / (this.preventZoom ? getZoomFactor(getWindow(this.element)) : 1);\n",
          "\t\treturn Math.max(this.isCommandCenterVisible ? DEFAULT_CUSTOM_TITLEBAR_HEIGHT : this.macTitlebarSize, this.mihrabTitlebarHeight ?? 0) / (this.preventZoom ? getZoomFactor(getWindow(this.element)) : 1); // " + MARK + "\n", 1),
-        ("\tprivate tahoeOrNewer: boolean;\n",
-         "\tprivate tahoeOrNewer: boolean;\n"
-         "\tprivate mihrabTrafficLightsHeight: number | undefined; // " + MARK + "\n", 1),
-        ("\toverride layout(width: number, height: number): void {\n"
-         "\t\tsuper.layout(width, height);\n"
-         "\n",
-         "\toverride layout(width: number, height: number): void {\n"
-         "\t\tsuper.layout(width, height);\n"
-         "\n"
-         "\t\t// " + MARK + ": macOS keeps the traffic lights at the native position; centre them in the taller\n"
-         "\t\t// Mihrab title bar (custom title bar only), and once back on the upstream height centre them in it and stop.\n"
-         "\t\tif (isMacintosh && !hasNativeTitlebar(this.configurationService)) {\n"
-         "\t\t\tconst mihrab = this.mihrabTitlebarHeight !== undefined;\n"
-         "\t\t\tconst newHeight = Math.round(height * getZoomFactor(getWindow(this.element)));\n"
-         "\t\t\tif ((mihrab || this.mihrabTrafficLightsHeight !== undefined) && newHeight !== this.mihrabTrafficLightsHeight) {\n"
-         "\t\t\t\tthis.mihrabTrafficLightsHeight = mihrab ? newHeight : undefined;\n"
-         "\t\t\t\tthis.nativeHostService.updateWindowControls({ targetWindowId: getWindowId(getWindow(this.element)), height: newHeight });\n"
-         "\t\t\t}\n"
-         "\t\t}\n"
-         "\n", 1),
     ]
-    return [(LAYOUT_REL, layout), (BROWSER_REL, browser), (NATIVE_REL, native)]
+
+    statusbar = [
+        ("import { Parts, IWorkbenchLayoutService, LayoutSettings } from '../../../services/layout/browser/layoutService.js';\n",
+         "import { Parts, IWorkbenchLayoutService, LayoutSettings, getMihrabTitlebarHeight, MIHRAB_TITLEBAR_CARD_HEIGHT, MIHRAB_FLOATING_PANEL_MARGIN } from '../../../services/layout/browser/layoutService.js'; // " + MARK + "\n", 1),
+        ("\tprivate get floatingBottomPadding(): number {\n"
+         "\t\tif (this.getId() !== Parts.STATUSBAR_PART || !this.layoutService.isFloatingPanelsEnabled()) {\n"
+         "\t\t\treturn 0;\n"
+         "\t\t}\n",
+         "\t// " + MARK + ": with the Mihrab colour themes the main status bar is a pill as tall as the title bar pill,\n"
+         "\t// with the card gap below it to the window edge.\n"
+         "\tprivate get mihrabStatusbarCard(): boolean {\n"
+         "\t\treturn this.getId() === Parts.STATUSBAR_PART && getMihrabTitlebarHeight(this.layoutService) !== undefined;\n"
+         "\t}\n"
+         "\n"
+         "\tprivate get floatingBottomPadding(): number {\n"
+         "\t\tif (this.getId() !== Parts.STATUSBAR_PART || !this.layoutService.isFloatingPanelsEnabled()) {\n"
+         "\t\t\treturn 0;\n"
+         "\t\t}\n"
+         "\t\tif (this.mihrabStatusbarCard) {\n"
+         "\t\t\treturn Math.max(MIHRAB_TITLEBAR_CARD_HEIGHT - StatusbarPart.HEIGHT, 0) + MIHRAB_FLOATING_PANEL_MARGIN; // " + MARK + "\n"
+         "\t\t}\n", 1),
+        ("\t\t\t\tif (this.element) {\n"
+         "\t\t\t\t\tthis.updateStyles();\n"
+         "\t\t\t\t}\n"
+         "\t\t\t}\n"
+         "\t\t}));\n"
+         "\t}\n",
+         "\t\t\t\tif (this.element) {\n"
+         "\t\t\t\t\tthis.updateStyles();\n"
+         "\t\t\t\t}\n"
+         "\t\t\t}\n"
+         "\t\t}));\n"
+         "\n"
+         "\t\t// " + MARK + ": the pill follows the colour theme too.\n"
+         "\t\tif (this.getId() === Parts.STATUSBAR_PART) {\n"
+         "\t\t\tlet mihrabStatusbarCard = this.mihrabStatusbarCard;\n"
+         "\t\t\tthis._register(this.themeService.onDidColorThemeChange(() => {\n"
+         "\t\t\t\tif (this.mihrabStatusbarCard !== mihrabStatusbarCard) {\n"
+         "\t\t\t\t\tmihrabStatusbarCard = !mihrabStatusbarCard;\n"
+         "\t\t\t\t\tthis._onDidChange.fire(undefined);\n"
+         "\t\t\t\t}\n"
+         "\t\t\t}));\n"
+         "\t\t}\n"
+         "\t}\n", 1),
+        ("\toverride updateStyles(): void {\n"
+         "\t\tsuper.updateStyles();\n"
+         "\n"
+         "\t\tconst container = assertReturnsDefined(this.getContainer());\n",
+         "\toverride updateStyles(): void {\n"
+         "\t\tsuper.updateStyles();\n"
+         "\n"
+         "\t\tconst container = assertReturnsDefined(this.getContainer());\n"
+         "\t\tcontainer.classList.toggle('" + STATUSBAR_CLASS + "', this.mihrabStatusbarCard); // " + MARK + "\n", 1),
+    ]
+    return [(LAYOUT_REL, layout), (BROWSER_REL, browser), (NATIVE_REL, native), (STATUSBAR_REL, statusbar)]
 
 
 # (المسار، الوسم، [(المرساة، الاستبدال، العدد المتوقَّع)]) — الشكلُ الذي يفحصه L0 ويطبّقه L1.
@@ -212,7 +274,7 @@ def main(tree):
     if not pending:
         print("مُرقَّع مسبقًا — تخطٍّ.")
         return 0
-    print("✅ شريطُ العنوان يتّسع لبطاقةٍ بفجوة البطاقات مع سمتَي محراب (" + str(len(pending)) + " ملفّات).")
+    print("✅ شريطا العنوان والحالة يتّسعان لحبّتين بفجوة البطاقات مع سمتَي محراب (" + str(len(pending)) + " ملفّات).")
     return 0
 
 

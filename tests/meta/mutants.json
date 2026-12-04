@@ -5052,7 +5052,7 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "patches/mihrab-glass.css",
-      "old": "\t\t@media (max-height: 752px) {\n",
+      "old": "\t\t@media (max-height: 756px) {\n",
       "new": "\t\t@media (max-height: 730px) {\n",
       "expect": "درجاتُ النافذة القصيرة",
       "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] حدُّ الدرجة الصغرى إلى ‎730‎: عند ‎740px‎ بندُ ‎26px‎ يتجاوز حدَّ القائمة فيختفي «خروج» — ولا تمسكه نقاطٌ في وسط الدرجات (مراجعةُ مراد)."
@@ -5062,18 +5062,18 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "patches/mihrab-glass.css",
-      "old": "\t\t@media (max-height: 800px) {\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {\n\t\t\t\t--mihrab-glass-menu-item-height: 26px;\n\t\t\t}\n\t\t}\n\t\t@media (max-height: 752px) {\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {\n\t\t\t\t--mihrab-glass-menu-item-height: 24px;\n\t\t\t}\n\t\t}\n",
-      "new": "\t\t@media (max-height: 752px) {\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {\n\t\t\t\t--mihrab-glass-menu-item-height: 24px;\n\t\t\t}\n\t\t}\n\t\t@media (max-height: 800px) {\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {\n\t\t\t\t--mihrab-glass-menu-item-height: 26px;\n\t\t\t}\n\t\t}\n",
+      "old": "\t\t@media (max-height: 804px) {\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {\n\t\t\t\t--mihrab-glass-menu-item-height: 26px;\n\t\t\t}\n\t\t}\n\t\t@media (max-height: 756px) {\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {\n\t\t\t\t--mihrab-glass-menu-item-height: 24px;\n\t\t\t}\n\t\t}\n",
+      "new": "\t\t@media (max-height: 756px) {\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {\n\t\t\t\t--mihrab-glass-menu-item-height: 24px;\n\t\t\t}\n\t\t}\n\t\t@media (max-height: 804px) {\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {\n\t\t\t\t--mihrab-glass-menu-item-height: 26px;\n\t\t\t}\n\t\t}\n",
       "expect": "بهذا الترتيب",
-      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] الدرجتان مقلوبتان: لتساوي الخصوصيّة تغلب المتأخّرةُ ‏(‎≤800‎ ⇐ ‎26px‎) فتصير النافذةُ المكبَّرة على ‎1366×768‎ ‏‎26px‎ وتتمرّر «ملف» (مراجعةُ مراد)."
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] الدرجتان مقلوبتان: لتساوي الخصوصيّة تغلب المتأخّرةُ ‏(‎≤804‎ ⇐ ‎26px‎) فتصير النافذةُ المكبَّرة على ‎1366×768‎ ‏‎26px‎ وتتمرّر «ملف» (مراجعةُ مراد)."
     },
     {
       "id": "menu-tier-gate-dropped",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "patches/mihrab-glass.css",
-      "old": "\t\t@media (max-height: 752px) {\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {\n",
-      "new": "\t\t@media (max-height: 752px) {\n\t\t\t.monaco-workbench {\n",
+      "old": "\t\t@media (max-height: 756px) {\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {\n",
+      "new": "\t\t@media (max-height: 756px) {\n\t\t\t.monaco-workbench {\n",
       "expect": "ليست خلف بوّابة",
       "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] درجةُ النافذة القصيرة بلا بوّابة السمتين: تبلغ كلَّ سمةٍ وتغيّر بنودَ قوائمها (مراجعةُ أميليا)."
     },
@@ -5224,7 +5224,7 @@
       "file": "build/patch_titlebar_card.py",
       "old": " && isMihrabFloatingGap(layoutService)\\n\"",
       "new": " \\n\"",
-      "expect": "شريطُ العنوان",
+      "expect": "شريطا العنوان والحالة",
       "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] الشريطُ الأطولُ (‎48px‎) مع كلّ سمة: سماتُ المنبع تفقد ارتفاعَها وحبّتُها غيرُ مرسومة — فراغٌ فوق البطاقات."
     },
     {
@@ -5234,7 +5234,7 @@
       "file": "build/patch_titlebar_card.py",
       "old": "return this.isAuxiliary ? undefined : getMihrabTitlebarHeight(this.layoutService);",
       "new": "return getMihrabTitlebarHeight(this.layoutService);",
-      "expect": "شريطُ العنوان",
+      "expect": "شريطا العنوان والحالة",
       "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] النوافذُ المساعدة (بلا بطاقاتٍ عائمة) تأخذ الشريطَ الأطول بلا حبّة."
     },
     {
@@ -5242,20 +5242,10 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "build/patch_titlebar_card.py",
-      "old": "         \"\\t\\tthis._register(this.configurationService.onDidChangeConfiguration(onMihrabTitlebarHeight));\\n\", 1),",
-      "new": "         \"\", 1),",
-      "expect": "شريطُ العنوان",
+      "old": "         \"\\t\\t\\tthis._register(this.configurationService.onDidChangeConfiguration(onMihrabTitlebarHeight));\\n\"\n",
+      "new": "",
+      "expect": "شريطا العنوان والحالة",
       "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] إطفاءُ الواجهة الحديثة أو تبديلُ الكثافة لا يُبلغ الشبكة: يبقى الشريطُ بارتفاعه القديم إلى إعادة الرسم التالية."
-    },
-    {
-      "id": "titlebar-mac-native-titlebar",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py",
-      "file": "build/patch_titlebar_card.py",
-      "old": "if (isMacintosh && !hasNativeTitlebar(this.configurationService)) {",
-      "new": "if (isMacintosh) {",
-      "expect": "شريطُ العنوان",
-      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] مع شريط العنوان الأصليّ في macOS تُزاح إشاراتُ مرورِ إطار النظام بارتفاع الشريط المخصَّص."
     },
     {
       "id": "titlebar-card-height-30",
@@ -5322,8 +5312,8 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "patches/mihrab-glass.css",
-      "old": ".monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.titlebar > .titlebar-container::before {",
-      "new": ".monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .part.titlebar > .titlebar-container::before {",
+      "old": ".monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container::before {",
+      "new": ".monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .part.titlebar.mihrab-titlebar-card > .titlebar-container::before {",
       "expect": "المضغوطة",
       "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] الحبّةُ في الكثافة المضغوطة: الفجوةُ صفرٌ فتلتصق بحافّة النافذة والبطاقات."
     },
@@ -5346,6 +5336,226 @@
       "new": "--mihrab-titlebar-controls: 0px;",
       "expect": "عرضُ أزرار النافذة",
       "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] في macOS تمتدّ الحبّةُ تحت إشارات المرور."
+    },
+    {
+      "id": "titlebar-unit-always-zoom",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t\t--mihrab-titlebar-unit: 1;\n",
+      "new": "\t\t\t--mihrab-titlebar-unit: var(--zoom-factor, 1);\n",
+      "expect": "وحدةُ الحبّة",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] الوحدةُ تكبيرُ الصفحة دائمًا: بتكبيرٍ واحدٍ حبّةٌ ‎24px‎ وفجواتٌ ‎12‎، وباثنين ‎19‎ فيخرج مركزُ الأوامر منها."
+    },
+    {
+      "id": "titlebar-fullscreen-reserve",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": ":not(.modern-ui-compact):not(.fullscreen).windows:not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container:has(",
+      "new": ":not(.modern-ui-compact).windows:not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container:has(",
+      "expect": "وحدةُ الحبّة",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] في الشاشة الكاملة يحجز الشريطُ ‎138px‎ لأزرارٍ أخفاها المنبع: فراغٌ بلا شيء عند طرف الحبّة."
+    },
+    {
+      "id": "titlebar-linux-fixed-controls",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "--mihrab-titlebar-controls: calc(100vw - env(titlebar-area-width, 100vw));",
+      "new": "--mihrab-titlebar-controls: 138px;",
+      "expect": "وحدةُ الحبّة",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] لينكس بعرض ويندوز الثابت: مع زرّ إغلاقٍ واحد فراغٌ ‎~100px‎، ومع أزرارٍ أعرض تمتدّ الحبّةُ تحت مستطيلها المصمَت."
+    },
+    {
+      "id": "titlebar-mac-selector-typo",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": ".titlebar-container:has(.window-controls-container) {",
+      "new": ".titlebar-container:has(.window-controls-containerX) {",
+      "expect": "وحدةُ الحبّة",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] قاعدةُ macOS ميتة (محدِّدٌ لا يطابق): الحبّةُ تمتدّ تحت إشارات المرور (مراجعةُ مراد)."
+    },
+    {
+      "id": "titlebar-pill-without-class",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": ":not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container::before {",
+      "new": ":not(.modern-ui-compact) .part.titlebar > .titlebar-container::before {",
+      "expect": "بلا الصنف",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] الحبّةُ بلا صنف الشيفرة: تُرسم في النوافذ المساعدة وشريطُها ‎35px‎ — حبّةٌ ‎15px‎ تحت أزرار النافذة."
+    },
+    {
+      "id": "titlebar-class-always-on",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_titlebar_card.py",
+      "old": "\"', this.mihrabTitlebarHeight !== undefined); // \"",
+      "new": "\"', true); // \"",
+      "expect": "شريطا العنوان والحالة",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] الصنفُ على كلّ شريطٍ وإن كان بارتفاع المنبع (مساعدٌ، أو سمةٌ أخرى): الورقةُ ترسم الحبّةَ في ‎35px‎."
+    },
+    {
+      "id": "titlebar-aux-listeners",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_titlebar_card.py",
+      "old": "\"\\t\\tif (!this.isAuxiliary) {\\n\"",
+      "new": "\"\\t\\tif (true) {\\n\"",
+      "expect": "شريطا العنوان والحالة",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] مستمعا السمة والإعدادات في كلّ نافذةٍ مساعدة: عملٌ ضائعٌ عند كلّ تغيّرٍ في الإعدادات (مراجعةُ أميليا)."
+    },
+    {
+      "id": "statusbar-height-upstream",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_titlebar_card.py",
+      "old": "\"\\t\\t\\treturn Math.max(MIHRAB_TITLEBAR_CARD_HEIGHT - StatusbarPart.HEIGHT, 0) + MIHRAB_FLOATING_PANEL_MARGIN; // \"",
+      "new": "\"\\t\\t\\treturn StatusbarPart.FLOATING_BOTTOM_PADDING; // \"",
+      "expect": "شريطا العنوان والحالة",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] شريطُ الحالة بارتفاع المنبع (‎28‎): حبّتُه ‎18px‎ فوق فجوة ‎10‎، أو تلامس الحافّةَ إن نقصت الفجوة."
+    },
+    {
+      "id": "statusbar-no-theme-relayout",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_titlebar_card.py",
+      "old": "\"\\t\\t\\t\\t\\tthis._onDidChange.fire(undefined);\\n\"\n         \"\\t\\t\\t\\t}\\n\"\n         \"\\t\\t\\t}));\\n\"",
+      "new": "\"\\t\\t\\t\\t}\\n\"\n         \"\\t\\t\\t}));\\n\"",
+      "expect": "شريطا العنوان والحالة",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] تبديلُ السمة لا يُبلغ الشبكةَ بارتفاع شريط الحالة: يبقى بارتفاعه القديم وحبّتُه بالجديد."
+    },
+    {
+      "id": "statusbar-no-bottom-gap",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "border-width: 0 var(--modern-ui-floating-card-outer-margin) var(--modern-ui-floating-card-margin);",
+      "new": "border-width: 0 var(--modern-ui-floating-card-outer-margin);",
+      "expect": "حبّةُ شريط الحالة",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] حبّةُ شريط الحالة بلا فجوةٍ سفلى: تملأ الجزءَ كلَّه ‎38px‎ وتلامس حافّةَ النافذة (مراجعةُ سالي)."
+    },
+    {
+      "id": "statusbar-radius-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t\tborder-radius: 999px;\n\t\t\tpadding: 3px 10px;\n",
+      "new": "\t\t\tpadding: 3px 10px;\n",
+      "expect": "حبّةُ شريط الحالة",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] شريطُ الحالة مستطيلٌ لا كبسولة (مراجعةُ مراد: نجا من كلّ الطبقات)."
+    },
+    {
+      "id": "statusbar-padding-zero",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t\tpadding: 3px 10px;\n",
+      "new": "\t\t\tpadding: 0;\n",
+      "expect": "حبّةُ شريط الحالة",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] بنودُ شريط الحالة تلتصق بطرفي الكبسولة المقوَّسين وأعلاها (مراجعةُ مراد)."
+    },
+    {
+      "id": "titlebar-regions-static",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": " > :is(.titlebar-left, .titlebar-center, .titlebar-right) {\n\t\t\tposition: relative;",
+      "new": " > :is(.titlebar-left, .titlebar-center, .titlebar-right) {\n\t\t\tposition: static;",
+      "expect": "المناطقُ الثلاث",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] عنوانُ النافذة النصّيّ (مركزُ الأوامر مطفأ) تحت طبقة الحبّة فيُموَّه (مراجعةُ مراد)."
+    },
+    {
+      "id": "titlebar-backdrop-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "var(--mihrab-glass-titlebar);\n\t\t\tbox-shadow: inset 0 1px 0 var(--mihrab-glass-edge);\n\t\t\tbackdrop-filter: blur(var(--mihrab-glass-blur)) saturate(var(--mihrab-glass-saturate));\n",
+      "new": "var(--mihrab-glass-titlebar);\n\t\t\tbox-shadow: inset 0 1px 0 var(--mihrab-glass-edge);\n",
+      "expect": "بلا تمويه",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] حبّةُ شريط العنوان بلا تمويه: لونٌ شفّافٌ فوق التوهّج لا زجاج (مراجعةُ مراد)."
+    },
+    {
+      "id": "command-center-square",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": ".command-center .action-item.command-center-center {\n\t\t\tborder-radius: 999px;",
+      "new": ".command-center .action-item.command-center-center {\n\t\t\tborder-radius: 4px;",
+      "expect": "مركزُ الأوامر",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] مستطيلٌ بزوايا صغيرة داخل الكبسولة — شكلان متنافران (مراجعةُ سالي)."
+    },
+    {
+      "id": "titlebar-rtl-padding-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-rtl.css",
+      "old": "\tpadding-right: calc((var(--modern-ui-floating-card-outer-margin) + 6px) * var(--mihrab-titlebar-unit, 1));\n",
+      "new": "",
+      "expect": "القاعدتان 40 و41",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] أيقونةُ التطبيق على طرف الحبّة المقوَّس عند الحافّة اليمنى (مراجعةُ أميليا)."
+    },
+    {
+      "id": "notifications-var-on-element",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "light-color-theme-json) {\n\t\t\t--modern-ui-glass-notifications-background",
+      "new": "light-color-theme-json) .notification-toast {\n\t\t\t--modern-ui-glass-notifications-background",
+      "expect": "الإشعارات",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] متغيّرُ زجاج الإشعارات على العنصر حيث يُصفّر المنبعُ لونَها: خليطٌ شفّافٌ كلُّه — نصٌّ فوق التمويه بلا لون (مراجعةُ أميليا ومراد)."
+    },
+    {
+      "id": "activity-item-radius-zero",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t\t--mihrab-glass-item-radius: 12px;\n",
+      "new": "\t\t\t--mihrab-glass-item-radius: 0px;\n",
+      "expect": "شريطُ الأنشطة والصفوف",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] أزرارُ شريط الأنشطة مربّعة (مراجعةُ مراد: القسمُ ٩ بلا حارس)."
+    },
+    {
+      "id": "activity-focus-like-active",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t\toutline: 2px solid var(--vscode-focusBorder) !important;\n",
+      "new": "\t\t\toutline: 1px solid var(--vscode-focusBorder) !important;\n",
+      "expect": "شريطُ الأنشطة والصفوف",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] إطارُ التركيز بثخن حافّة النشط ولونها: من يتنقّل بلوحة المفاتيح لا يعرف أيّهما التركيز (مراجعةُ سالي)."
+    },
+    {
+      "id": "quick-input-opacity-60",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "var(--modern-ui-solid-quick-input-background) calc(var(--modern-ui-glass-opacity, 80%) - 10%)",
+      "new": "var(--modern-ui-solid-quick-input-background) calc(var(--modern-ui-glass-opacity, 80%) - 60%)",
+      "expect": "لوحة الأوامر",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] لوحةُ الأوامر شبهُ شفّافة: نصُّها فوق المحرّر والتوهّج دون ‎4.5:1‎ (مراجعةُ مراد)."
+    },
+    {
+      "id": "notifications-opacity-60",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "var(--vscode-notifications-background) calc(var(--modern-ui-glass-opacity, 80%) - 10%)",
+      "new": "var(--vscode-notifications-background) calc(var(--modern-ui-glass-opacity, 80%) - 60%)",
+      "expect": "الإشعارات",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] الإشعاراتُ شبهُ شفّافة: نصُّها فوق المحرّر والتوهّج دون ‎4.5:1‎ (مراجعةُ مراد)."
+    },
+    {
+      "id": "menu-tier-margin-1px",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t@media (max-height: 848px) {\n",
+      "new": "\t\t@media (max-height: 844px) {\n",
+      "expect": "درجاتُ النافذة القصيرة",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] هامشُ الدرجة ‎1px‎: يكفي بكسلٌ في حدّ القائمة ليختفي «خروج» (مراجعةُ سالي ومراد)."
     }
   ]
 }

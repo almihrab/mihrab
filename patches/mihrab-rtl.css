@@ -1124,6 +1124,17 @@
    والسطرُ ينقلب (قِيس: ‎[0, 138]‎ من ‎1444‎)، وفي macOS لأنّ إشاراتِ المرور يسارٌ دائمًا. فالإزاحةُ ‏`left`، وعرضُ
    الأزرار (‏`--mihrab-titlebar-controls`) ووحدةُ التكبير من ورقة الزجاج. والمحدِّدُ يبدأ بـ`html[dir="rtl"]` (رقعةُ النواة تضعه على الجذر أيضًا)
    كي يغلب تخصيصُه قاعدةَ الزجاج التي تُحمَّل بعد هذه الورقة؛ ولا يلزمه صنفا السمتين: الطبقةُ لا تُرسَم إلّا بهما. ── */
-html[dir="rtl"] .monaco-workbench[dir="rtl"].floating-panels.modern-ui-frosted-glass:not(.modern-ui-compact) .part.titlebar > .titlebar-container::before {
+html[dir="rtl"] .monaco-workbench[dir="rtl"].floating-panels.modern-ui-frosted-glass:not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container::before {
 	left: calc(var(--mihrab-titlebar-controls, 0px) + var(--modern-ui-floating-card-margin) * var(--mihrab-titlebar-unit, 1));
+}
+
+/* ── 41. محتوى شريط العنوان داخل حبّته (القاعدة 40): أيقونةُ التطبيق أوّلُ السطر عند الحافّة اليمنى (قِيس: ‎[1409, 1444]‎
+   والحبّةُ تنتهي عند ‎1434‎ بنصف قطرٍ ‎14‎ — فوق طرفها المقوَّس؛ مراجعةُ أميليا)، وشريطُ أدوات التخطيط يلتصق بأزرار
+   النافذة إن ضاقت النافذة. فحشوةٌ من الحافّة اليمنى، وهامشٌ يمينَ الأزرار (لا يُزيحها: هي آخرُ السطر)، كلٌّ فجوةٌ
+   و‎6px‎ — يبقى المحتوى خارج نصف القطر. ── */
+html[dir="rtl"] .monaco-workbench[dir="rtl"].floating-panels.modern-ui-frosted-glass:not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container > .titlebar-left {
+	padding-right: calc((var(--modern-ui-floating-card-outer-margin) + 6px) * var(--mihrab-titlebar-unit, 1));
+}
+html[dir="rtl"] .monaco-workbench[dir="rtl"].floating-panels.modern-ui-frosted-glass:not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container > .titlebar-right > .window-controls-container {
+	margin-right: calc((var(--modern-ui-floating-card-margin) + 6px) * var(--mihrab-titlebar-unit, 1));
 }

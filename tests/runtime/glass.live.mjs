@@ -228,7 +228,7 @@ async function checkGaps(cdp, want, tag, shrinkLeg = false, need = []) {
 //    ‏patch_menu_tokens.py لا تغيّر بكسلًا بلا الورقة.
 // درجاتُ النافذة القصيرة في الورقة (‏@media max-height): ارتفاعُ بند القائمة في سمتَي محراب بحسب ارتفاع النافذة.
 // جدولٌ واحدٌ يقرؤه الموضعان (مراجعةُ أميليا ومراد)؛ ويحرس L0 أنّ الورقة تطابقه.
-const MENU_TIERS = [[752, 24], [800, 26], [844, 28]];
+const MENU_TIERS = [[756, 24], [804, 26], [848, 28]];
 const glassItemH = vh => (MENU_TIERS.find(([max]) => vh <= max) || [0, 30])[1];
 
 async function checkMenus(cdp, tag, glass, opener = "context", kbOpacity = 0.7) {
@@ -406,7 +406,10 @@ async function checkShortWindow(cdp, height, tag = "", glass = true) {
 // ٩. شريطُ العنوان وشريطُ الحالة حبّتان (القسم 4، ‏build/patch_titlebar_card.py · م-٣٩): مع سمة محراب خارج المضغوطة الشريطُ
 //    ‏`2 × فجوة + الحبّة` والحبّةُ بحوافّ البطاقات — الفجوةُ فوقها وتحتها، والهامشُ الخارجيّ يمينًا، وتنتهي قبل أزرار النافذة
 //    بفجوة؛ ومركزُ الأوامر في وسطها؛ والبطاقاتُ تبدأ عند حافّة الشريط؛ وقائمةُ «ملف» فوق البطاقات (الحاويةُ غيرُ معزولة).
-//    ومع غيرها (وفي المضغوطة) ارتفاعُ المنبع بلا حبّة. وحبّةُ شريط الحالة بحوافّ البطاقات أفقيًّا.
+//    ومع غيرها (وفي المضغوطة) ارتفاعُ المنبع بلا حبّة. وحبّةُ شريط الحالة بحوافّ البطاقات أفقيًّا، بارتفاع حبّة العنوان،
+//    وتحتها فجوةُ البطاقات إلى حافّة النافذة. والصنفان اللذان تضعهما الشيفرة. ومحتوى الشريط داخل الحبّة لا على طرفها
+//    المقوَّس. ويُقاس بتكبيرٍ ‎±1‎ (الوحدةُ: ‎1‎ إلّا في «مضادّة التكبير» — بالتصغير يمنع المنبعُ تكبيرَ الشريط فيبقى ‎48px‎
+//    فعليًّا وارتفاعُه في الصفحة ‎48 ÷ التكبير‎، والفجواتُ كالبطاقات)، وفي الشاشة الكاملة (لا حجزَ لأزرارٍ مخفيّة).
 const TITLEBAR_CARD_PX = Number(/^CARD_PX\s*=\s*(\d+)\s*$/m.exec(readFileSync(join(ROOT, "build", "patch_titlebar_card.py"), "utf8"))?.[1]);
 const UPSTREAM_TITLEBAR_PX = 35; // ‏DEFAULT_CUSTOM_TITLEBAR_HEIGHT (window.ts)
 
@@ -421,9 +424,17 @@ async function checkTitlebar(cdp, tag, mihrab) {
     const cards = [...document.querySelectorAll(".part:is(.sidebar, .editor, .activitybar, .auxiliarybar)")].filter(p => p.offsetParent).map(r);
     const wb = r(document.querySelector(".monaco-workbench"));
     const sb = document.querySelector(".part.statusbar"), sbs = sb && getComputedStyle(sb);
-    const sbPad = sb && { l: r(sb).l + px(sbs.borderLeftWidth), r: r(sb).r - px(sbs.borderRightWidth), clip: sbs.backgroundClip };
+    const sbPad = sb && { l: r(sb).l + px(sbs.borderLeftWidth), r: r(sb).r - px(sbs.borderRightWidth), clip: sbs.backgroundClip,
+      t: r(sb).t + px(sbs.borderTopWidth), b: r(sb).b - px(sbs.borderBottomWidth), h: r(sb).b - r(sb).t, radius: px(sbs.borderTopLeftRadius),
+      cls: sb.classList.contains("mihrab-statusbar-card") };
     const wco = navigator.windowControlsOverlay;
+    // ما يُرى من محتوى الشريط (أيقونةُ التطبيق، وشريطُ القوائم، وشريطُ الأدوات) — يجب أن يقع داخل الحبّة.
+    const content = [".window-appicon", ".menubar", ".titlebar-right > .action-toolbar-container"]
+      .map(q => [q, tb.querySelector(q)]).filter(([, e]) => e && e.getBoundingClientRect().width > 0).map(([q, e]) => ({ q, ...r(e) }));
     return { bar: r(tb), pill, cc: r(document.querySelector(".part.titlebar .command-center .action-item.command-center-center")),
+      ccRadius: (() => { const e = document.querySelector(".part.titlebar .command-center .action-item.command-center-center"); return e ? px(getComputedStyle(e).borderTopLeftRadius) : null; })(),
+      cls: tb.classList.contains("mihrab-titlebar-card"), counterZoom: tc.classList.contains("counter-zoom"),
+      fullscreen: document.querySelector(".monaco-workbench").classList.contains("fullscreen"), content, vh: innerHeight,
       controls: r(document.querySelector(".part.titlebar .window-controls-container")),
       cardsTop: cards.length ? Math.min(...cards.map(x => x.t)) : null,
       cardsL: cards.length ? Math.min(...cards.map(x => x.l)) : null, cardsR: cards.length ? Math.max(...cards.map(x => x.r)) : null,
@@ -431,14 +442,22 @@ async function checkTitlebar(cdp, tag, mihrab) {
   })()`);
   if (!m) { bad(`${tag}شريطُ العنوان`, "لا شريطَ عنوانٍ مخصَّص"); return; }
   const h = m.bar.b - m.bar.t, near = (a, b, tol = 0.75) => Math.abs(a - b) <= tol;
-  const wantH = mihrab ? 2 * GAP_PX + TITLEBAR_CARD_PX : UPSTREAM_TITLEBAR_PX;
-  if (near(h, wantH)) ok(`${tag}شريطُ العنوان ${wantH}px`, `${h.toFixed(1)}px`);
-  else bad(`${tag}شريطُ العنوان ${wantH}px`, `${h.toFixed(1)}px — ${mihrab ? "الرقعةُ لم تُطِله أو لم تُبلَّغ الشبكة" : "الشريطُ الأطولُ يبلغ غيرَ سمتَي محراب أو لم يعد"}`);
+  // «مضادّةُ التكبير» (التصغير): الشريطُ بحجمه الفعليّ، فارتفاعُه في الصفحة مقسومٌ على التكبير (‏minimumHeight في المنبع).
+  const wantH = (mihrab ? 2 * GAP_PX + TITLEBAR_CARD_PX : UPSTREAM_TITLEBAR_PX) / (m.counterZoom ? m.zoom : 1);
+  if (near(h, wantH)) ok(`${tag}شريطُ العنوان ${wantH.toFixed(1)}px`, `${h.toFixed(1)}px`);
+  else bad(`${tag}شريطُ العنوان ${wantH.toFixed(1)}px`, `${h.toFixed(1)}px — ${mihrab ? "الرقعةُ لم تُطِله أو لم تُبلَّغ الشبكة" : "الشريطُ الأطولُ يبلغ غيرَ سمتَي محراب أو لم يعد"}`);
+  // الصنفان اللذان تتعلّق بهما الورقة: من الشيفرة، مع الارتفاع نفسِه.
+  for (const [what, got] of [["شريطُ العنوان", m.cls], ["شريطُ الحالة", m.sbPad && m.sbPad.cls]]) {
+    if (got === mihrab) ok(`${tag}صنفُ حبّة ${what} ${mihrab ? "موضوع" : "غائب"}`);
+    else bad(`${tag}صنفُ حبّة ${what} ${mihrab ? "موضوع" : "غائب"}`, `${got} — الشيفرةُ لا تضعه مع الارتفاع (الورقةُ تتعلّق به)`);
+  }
   if (m.cardsTop !== null) {
     if (near(m.cardsTop, m.bar.b)) ok(`${tag}البطاقاتُ تبدأ عند حافّة الشريط`, `${m.cardsTop.toFixed(1)} = ${m.bar.b.toFixed(1)}`);
     else bad(`${tag}البطاقاتُ تبدأ عند حافّة الشريط`, `${m.cardsTop.toFixed(1)} ≠ ${m.bar.b.toFixed(1)} — الشبكةُ لم تُعِد التوزيع`);
   }
   // أزرارُ النافذة الأصليّة تتبع الارتفاع (العمليّةُ الرئيسيّة تطرح بكسلًا للإطار: ‏`height - 1`، ‏windowImpl.ts).
+  // وعلى ويندوز بشريطٍ مخصَّص تُرسَم دائمًا (‏WCO) — غيابُها هنا فشلٌ لا تخطٍّ (مراجعةُ مراد)، إلّا في الشاشة الكاملة.
+  if (m.wco === null && process.platform === "win32" && !m.fullscreen) bad(`${tag}أزرارُ النافذة بارتفاع الشريط`, "‏windowControlsOverlay غائبٌ أو غيرُ مرئيّ");
   if (m.wco !== null) {
     const want = Math.round(wantH * m.zoom) - 1;
     if (near(m.wco, want, 1)) ok(`${tag}أزرارُ النافذة بارتفاع الشريط`, `${m.wco}px`);
@@ -447,6 +466,8 @@ async function checkTitlebar(cdp, tag, mihrab) {
   if (!mihrab) {
     if (!m.pill) ok(`${tag}لا حبّةَ في شريط العنوان`);
     else bad(`${tag}لا حبّةَ في شريط العنوان`, "الطبقةُ مرسومةٌ خارج سمتَي محراب أو في المضغوطة");
+    if (m.sbPad && m.sbPad.clip !== "padding-box") ok(`${tag}لا حبّةَ لشريط الحالة`);
+    else if (m.sbPad) bad(`${tag}لا حبّةَ لشريط الحالة`, "خلفيّتُه مقصوصةٌ خارج سمتَي محراب أو في المضغوطة");
     return;
   }
   if (!m.pill) { bad(`${tag}حبّةُ شريط العنوان`, "غيرُ مرسومة"); return; }
@@ -454,24 +475,61 @@ async function checkTitlebar(cdp, tag, mihrab) {
   for (const [what, got, want] of [
     ["الفجوةُ فوقها", p.t - m.bar.t, GAP_PX],
     ["الفجوةُ تحتها إلى البطاقات", (m.cardsTop ?? m.bar.b) - p.b, GAP_PX],
-    ["ارتفاعُها", p.b - p.t, TITLEBAR_CARD_PX],
+    ["ارتفاعُها", p.b - p.t, wantH - 2 * GAP_PX],
     ["الهامشُ الخارجيّ يمينًا كالبطاقات", m.wb.r - p.r, m.wb.r - m.cardsR],
     ["تنتهي قبل أزرار النافذة بفجوة", p.l - ctrlR, GAP_PX],
   ]) {
     if (near(got, want)) ok(`${tag}حبّةُ شريط العنوان: ${what}`, `${got.toFixed(1)}px`);
     else bad(`${tag}حبّةُ شريط العنوان: ${what}`, `${got.toFixed(1)}px لا ${want.toFixed(1)}`);
   }
+  // كبسولةٌ: نصفُ قطرها نصفُ ارتفاعها على الأقلّ (مراجعةُ مراد: كانت تُقرأ ولا تُفحص).
+  if (parseFloat(p.radius) >= (p.b - p.t) / 2) ok(`${tag}حبّةُ شريط العنوان كبسولة`, p.radius);
+  else bad(`${tag}حبّةُ شريط العنوان كبسولة`, `نصفُ القطر ${p.radius} دون نصف الارتفاع`);
+  // المحتوى داخل الحبّة بعيدًا عن طرفيها المقوَّسين (مراجعةُ أميليا: أيقونةُ التطبيق كانت على الطرف).
+  for (const c of m.content) {
+    const inL = c.l - p.l, inR = p.r - c.r;
+    if (inL >= 4 - 0.75 && inR >= 4 - 0.75) ok(`${tag}${c.q} داخل الحبّة`, `${inL.toFixed(1)} / ${inR.toFixed(1)}px`);
+    else bad(`${tag}${c.q} داخل الحبّة`, `يبعد ${inL.toFixed(1)}px عن طرفها الأيسر و${inR.toFixed(1)}px عن الأيمن — على الطرف المقوَّس أو خارجه`);
+  }
   if (m.cc) {
     const mid = (m.cc.t + m.cc.b) / 2, pmid = (p.t + p.b) / 2;
     if (near(mid, pmid, 0.5)) ok(`${tag}مركزُ الأوامر في وسط الحبّة`, `${mid.toFixed(1)} / ${pmid.toFixed(1)}`);
     else bad(`${tag}مركزُ الأوامر في وسط الحبّة`, `${mid.toFixed(1)} لا ${pmid.toFixed(1)}`);
+    if (m.ccRadius >= (m.cc.b - m.cc.t) / 2 - 0.5) ok(`${tag}مركزُ الأوامر كبسولة`, `${m.ccRadius}px`);
+    else bad(`${tag}مركزُ الأوامر كبسولة`, `نصفُ القطر ${m.ccRadius}px`);
   } else bad(`${tag}مركزُ الأوامر`, "غائب");
-  // وحبّةُ شريط الحالة: ما يُرسَم منها (داخل الحدّ الشفّاف) بحوافّ البطاقات.
+  // وحبّةُ شريط الحالة: ما يُرسَم منها (داخل الحدّ الشفّاف) بحوافّ البطاقات، بارتفاع حبّة العنوان، كبسولةٌ، وتحتها فجوةُ
+  // البطاقات إلى حافّة النافذة (مراجعةُ سالي: كانت ‎1px‎).
   if (m.sbPad) {
     if (m.sbPad.clip === "padding-box" && near(m.sbPad.l, m.cardsL) && near(m.sbPad.r, m.cardsR))
       ok(`${tag}حبّةُ شريط الحالة بحوافّ البطاقات`, `${m.sbPad.l.toFixed(1)}–${m.sbPad.r.toFixed(1)}`);
     else bad(`${tag}حبّةُ شريط الحالة بحوافّ البطاقات`, `${m.sbPad.l.toFixed(1)}–${m.sbPad.r.toFixed(1)} (${m.sbPad.clip}) لا ${m.cardsL.toFixed(1)}–${m.cardsR.toFixed(1)}`);
-  }
+    for (const [what, got, want] of [
+      ["ارتفاعُها كحبّة العنوان", m.sbPad.b - m.sbPad.t, TITLEBAR_CARD_PX],
+      ["الفجوةُ تحتها إلى حافّة النافذة", m.vh - m.sbPad.b, GAP_PX],
+    ]) {
+      if (near(got, want)) ok(`${tag}حبّةُ شريط الحالة: ${what}`, `${got.toFixed(1)}px`);
+      else bad(`${tag}حبّةُ شريط الحالة: ${what}`, `${got.toFixed(1)}px لا ${want}`);
+    }
+    if (m.sbPad.radius >= (m.sbPad.b - m.sbPad.t) / 2) ok(`${tag}حبّةُ شريط الحالة كبسولة`, `${m.sbPad.radius}px`);
+    else bad(`${tag}حبّةُ شريط الحالة كبسولة`, `نصفُ القطر ${m.sbPad.radius}px`);
+  } else bad(`${tag}شريطُ الحالة`, "غائب");
+}
+
+// زجاجُ الإشعارات بلون (مراجعةُ أميليا ومراد): المنبعُ يُصفّر لونَ الإشعارات على العنصر، فمتغيّرُ زجاجها يُحسم على
+// القشرة — وإلّا رُسم الإشعارُ تمويهًا بلا لون. يُفتح مركزُ الإشعارات وتُقرأ شفافيّةُ طبقته.
+async function checkNotificationsGlass(cdp, tag) {
+  await runCommand(cdp, "Notifications: Show Notifications");
+  const shown = await waitFor(cdp, `(() => { const c = document.querySelector(".notifications-center"); return !!c && c.classList.contains("visible"); })()`, 5000);
+  if (!shown) { bad(`${tag}زجاجُ مركز الإشعارات بلون`, "لم يُفتح مركزُ الإشعارات"); return; }
+  await sleep(500);
+  const a = await cdp.evaluate(`(() => { const c = document.querySelector(".notifications-center"), bg = getComputedStyle(c, "::before").backgroundColor;
+    const m = /rgba?\(([^)]*)\)/.exec(bg); if (!m) return { bg, alpha: bg === "transparent" ? 0 : null };
+    const p = m[1].split(/[ ,/]+/).filter(Boolean); return { bg, alpha: p.length > 3 ? parseFloat(p[3]) : 1 }; })()`);
+  if (a.alpha !== null && a.alpha >= 0.5) ok(`${tag}زجاجُ مركز الإشعارات بلون`, a.bg);
+  else bad(`${tag}زجاجُ مركز الإشعارات بلون`, `${a.bg} — شفّافٌ: النصُّ فوق التمويه بلا لون`);
+  await runCommand(cdp, "Notifications: Hide Notifications");
+  await sleep(400);
 }
 
 // قائمةُ «ملف» فوق البطاقات: نقطةٌ في بندٍ منها يقع فوق بطاقةٍ تُرجع البندَ لا البطاقة (حاويةُ الشريط بلا سياق تكديس).
@@ -715,14 +773,15 @@ async function measureTheme(theme) {
     const before = await checkGaps(cdp, GAP_PX, "");
     await checkTitlebar(cdp, "", true);
     await checkTitlebarMenuOnTop(cdp, "");
+    await checkNotificationsGlass(cdp, "");
     const kb = theme === THEMES[1] ? 0.85 : 0.7;
     await checkMenus(cdp, "", true, "context", kb);
     await checkMenus(cdp, "", true, "menubar", kb);
     await checkMenus(cdp, "", true, "editor", kb);
-    // حدّا كلّ درجة (مراجعةُ مراد: نقاطٌ في وسطها لا تمسك حدًّا منزاحًا) بأقربِ ما يُمثَّل بدقّة (مضاعفاتُ ‎4‎): ‎848‎ أضيقُ
-    // ‎30px‎ (‎4px‎ فوق هامش البند بشريط العنوان ‎48px‎)؛ و‎720‎ النافذةُ المكبَّرة الحقيقيّة على ‎1366×768‎. و‎30px‎ لا تبلغه نافذةُ
+    // حدّا كلّ درجة (مراجعةُ مراد: نقاطٌ في وسطها لا تمسك حدًّا منزاحًا) بأقربِ ما يُمثَّل بدقّة (مضاعفاتُ ‎4‎): ‎852‎ أضيقُ
+    // ‎30px‎ (‎8px‎ فوق هامش البند بشريط العنوان ‎48px‎)؛ و‎720‎ النافذةُ المكبَّرة الحقيقيّة على ‎1366×768‎. و‎30px‎ لا تبلغه نافذةُ
     // القياس إن قصُرت إلّا هنا.
-    for (const height of [848, 844, 804, 800, 756, 752, 720]) await checkShortWindow(cdp, height);
+    for (const height of [852, 848, 808, 804, 760, 756, 720]) await checkShortWindow(cdp, height);
     const mihrabClass = `c.some(x => /^mihrab-mihrab-themes-themes-mihrab-(dark|light)-color-theme-json$/.test(x))`;
     const notMihrab = `!(${mihrabClass})`;
     const toTheme = t => switchSettings(cdp, settingsPath, settings, { "workbench.colorTheme": t }, t === theme ? mihrabClass : notMihrab);
@@ -786,6 +845,27 @@ async function measureTheme(theme) {
       await checkGaps(cdp, GAP_PX, "[بعد المضغوطة] ");
       await checkTitlebar(cdp, "[بعد المضغوطة] ", true);
     } else bad("العودةُ من الكثافة المضغوطة", "لم يزل صنفُها");
+
+    // التكبيرُ والتصغير (مراجعةُ أميليا ومراد: الوحدةُ كانت تكبيرَ الصفحة دائمًا فتضاعف — حبّةٌ ‎24px‎ بتكبيرٍ واحد).
+    const zoomIs = cmp => `(() => { const t = document.querySelector(".part.titlebar > .titlebar-container"); return !!t && parseFloat(getComputedStyle(t).getPropertyValue("--zoom-factor")) ${cmp}; })()`;
+    for (const [level, cmp] of [[1, "> 1.1"], [-1, "< 0.9"]]) {
+      if (await switchSettings(cdp, settingsPath, settings, { "workbench.colorTheme": theme, "window.zoomLevel": level }, zoomIs(cmp))) {
+        await sleep(800);
+        await checkTitlebar(cdp, `[تكبير ${level > 0 ? "+" : ""}${level}] `, true);
+      } else bad(`التكبير ${level}`, "لم يتغيّر ‏--zoom-factor خلال ‎20s‎");
+    }
+    if (!await switchSettings(cdp, settingsPath, settings, { "workbench.colorTheme": theme }, zoomIs("=== 1"))) bad("العودةُ من التكبير", "لم يعد ‏--zoom-factor إلى ‎1‎");
+
+    // الشاشةُ الكاملة (مراجعةُ أميليا): المنبعُ يخفي أزرارَ النافذة، فالحبّةُ تمتدّ إلى الهامش الخارجيّ لا قبل حجزٍ فارغ.
+    const fsIs = on => `${on ? "" : "!"}document.querySelector(".monaco-workbench").classList.contains("fullscreen")`;
+    await key(cdp, 122, "F11", 0);
+    if (await waitFor(cdp, fsIs(true), 8000)) {
+      await sleep(1500);
+      await checkTitlebar(cdp, "[شاشةٌ كاملة] ", true);
+    } else bad("الشاشةُ الكاملة", "لم يظهر صنفُها خلال ‎8s‎ (‏F11)");
+    await key(cdp, 122, "F11", 0);
+    if (!await waitFor(cdp, fsIs(false), 8000)) bad("الخروجُ من الشاشة الكاملة", "بقي صنفُها");
+    await sleep(1500);
 
     // مواضعُ البطاقة التي لا يبلغها التخطيطُ الافتراضيّ (مراجعةُ أميليا): الشريطُ الجانبيّ يسارًا (‏meetsActivityBarRail
     // وقاعدةُ ‏.sidebar.left)، واللوحةُ ممتدّةٌ تحت الشريط الجانبيّ إلى شريط الأنشطة (‏panelMeetsRightActivityBar وقاعدتُها).
