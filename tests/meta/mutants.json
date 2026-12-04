@@ -5886,6 +5886,39 @@
       "sec": "s45_host02_redirects",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "host-overlap-header",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/sitegen/host.py",
+      "old": "        (\"Referrer-Policy\", \"strict-origin-when-cross-origin\"),",
+      "new": "        (\"Referrer-Policy\", \"strict-origin-when-cross-origin\"),\n        (\"Access-Control-Allow-Origin\", \"*\"),",
+      "expect": "access-control-allow-origin في /* وفي /dl/* المتداخلة معها",
+      "why": "[HOST-01] ‏CORS على `/*` تُجمَع مع كتلة `/notes/*` و`/dl/*`: ‏`*, *` ترفضها CORS فيسقط الجلب.",
+      "sec": "s44_host01_headers"
+    },
+    {
+      "id": "host-redirect-shadows-exact",
+      "old": "    (\"/dl/\", \"/download/\", 302),",
+      "new": "    (\"/download/\", \"/\", 302),",
+      "expect": "يحجب ما في المخرَج: download/index.html",
+      "why": "[HOST-02] تحويلٌ بمسارٍ مضبوطٍ يُخفي صفحةً قائمة: صفحةُ التنزيل لا تُبلَغ والوجهةُ موجودة.",
+      "sec": "s45_host02_redirects",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/sitegen/host.py"
+    },
+    {
+      "id": "host-dup-path",
+      "old": "    (\"/dl/*\", (",
+      "new": "    (\"/*\", (\n        (\"X-Frame-Options\", \"DENY\"),\n    )),\n    (\"/dl/*\", (",
+      "expect": "المسارُ /* مكرَّر",
+      "why": "[HOST-01] كتلةٌ ثانيةٌ للمسار نفسِه: المضيفُ يجمع ترويساتِها ولا يراها الحارسُ في الأولى.",
+      "sec": "s44_host01_headers",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/sitegen/host.py"
     }
   ]
 }
