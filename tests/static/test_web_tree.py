@@ -64,8 +64,11 @@ with tempfile.TemporaryDirectory() as t:
     pa, pb = os.path.join(t, "a.tar.gz"), os.path.join(t, "b.tar.gz")
     rc_a, err_a = run("pack", a, pa)
     rc_b, _ = run("pack", b, pb)
-    same = rc_a == rc_b == 0 and open(pa, "rb").read() == open(pb, "rb").read()
-    report(same, "الحتميّة: الشجرةُ نفسُها بأزمنةٍ مختلفة ⇒ البايتاتُ نفسُها", repr((rc_a, rc_b, err_a)))
+    # ورأسُ gzip بلا زمن (البايتات 4..8): الحزمتان تُكتبان في الثانية نفسِها، فتطابقُهما وحدَه لا يكفي.
+    same = (rc_a == rc_b == 0 and open(pa, "rb").read() == open(pb, "rb").read()
+            and open(pa, "rb").read()[4:8] == b"\0" * 4)
+    report(same, "الحتميّة: الشجرةُ نفسُها بأزمنةٍ مختلفة ⇒ البايتاتُ نفسُها، ورأسُ gzip بلا زمن",
+           repr((rc_a, rc_b, err_a, open(pa, "rb").read()[4:8])))
 
     with tarfile.open(pa, "r:gz") as tar:
         members = tar.getmembers()
@@ -79,8 +82,42 @@ with tempfile.TemporaryDirectory() as t:
            "كلُّ عضوٍ ملفٌّ بأذونات 644 ومالكٍ صفر وزمنٍ صفر",
            repr([(m.name, oct(m.mode), m.uid, m.mtime, m.uname) for m in members]))
 
+    # التحقّقُ بعد الحزم يرى ما تغيّر: بايتٌ في ملفٍّ وملفٌّ جديد بعد الحزم.
+    c = make(os.path.join(t, "c"))
+    pc = os.path.join(t, "c.tar.gz")
+    run("pack", c, pc)
+    with open(os.path.join(c, "boot.js"), "wb") as f:
+        f.write(b"boot(1)\n")
+    make(c, {"late.js": b"late\n"})
+    _v = wt.verify(pc, c)
+    report(any("boot.js: محتواه في الأرشيف غيرُ ما في الشجرة" in x for x in _v)
+           and any("الأسماءُ تخالف الشجرة" in x for x in _v),
+           "التحقّقُ يرى بايتًا تغيّر وملفًّا زاد بعد الحزم", repr(_v))
+
+    _verify = wt.verify
+    try:
+        wt.verify = lambda out, root: ["مزروع"]
+        bad_out = os.path.join(t, "bad.tar.gz")
+        rc, err = run("pack", a, bad_out)
+        report(rc == 1 and not os.path.exists(bad_out) and "مزروع" in err,
+               "تحقّقٌ فاشلٌ بعد الحزم ⇒ يُرفض ويُحذف الأرشيف", repr((rc, err)))
+    finally:
+        wt.verify = _verify
+
+    _files = wt.files
+    try:   # وصلةٌ رمزيّة تُقاس بلا وصلةٍ حقيقيّة: ويندوز لا يصنعها بلا صلاحيّة.
+        wt.files = lambda root: (["index.html"], ["out/evil"])
+        rc, err = run("check", a)
+        report(rc == 1 and "out/evil: وصلةٌ رمزيّة" in err, "وصلةٌ رمزيّة في الشجرة ⇒ تُرفض", repr((rc, err)))
+    finally:
+        wt.files = _files
+
     _saved = wt.MAX_FILE, wt.MAX_FILES
     try:
+        wt.MAX_FILE, wt.MAX_FILES = 4096, 4
+        rc, err = run("check", a)
+        report(rc == 0, "عند الحدّ تمامًا (ملفٌّ بحجم الحدّ، وعددٌ بالحدّ والشاهدُ لا يُعَدّ) ⇒ يمرّ", repr((rc, err)))
+        wt.MAX_FILES = _saved[1]
         wt.MAX_FILE = 4095
         big = os.path.join(t, "big.tar.gz")
         rc, err = run("pack", a, big)
@@ -101,7 +138,7 @@ with tempfile.TemporaryDirectory() as t:
     rc, err = run("check", os.path.join(t, "nothing"))
     report(rc == 1 and "لا شجرة" in err, "مسارٌ لا شجرةَ فيه ⇒ يُرفض", repr((rc, err)))
 
-TOTAL = 7
+TOTAL = 11
 if ran != TOTAL:
     print(f"  ❌ شُغِّلت {ran} حالةً لا {TOTAL} — حالةٌ سقطت من الجدول")
     bad += 1
