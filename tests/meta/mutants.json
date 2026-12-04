@@ -5040,10 +5040,10 @@
     {
       "id": "web-tree-stamp-packed",
       "file": "build/lib/web_tree.py",
-      "old": "            elif rel not in EXCLUDE:\n",
+      "old": "            elif not hidden(rel):\n",
       "new": "            else:\n",
-      "expect": "بلا شاهد زمن البناء",
-      "why": "[WEB-11] شاهدُ زمن البناء في الأرشيف: يُخدَم للزائر ويغيّر البصمةَ في كلّ بناء.",
+      "expect": "بلا المنقَّط",
+      "why": "[WEB-11] الملفّاتُ المنقَّطة تُحزَم: شاهدُ البناء و.npmrc ونسخُ الترقيع تُخدَم للعموم.",
       "guardFile": "tests/static/test_web_tree.py",
       "guard": "python tests/static/test_web_tree.py"
     },
@@ -5123,7 +5123,7 @@
       "file": "build/lib/web_tree.py",
       "old": "    out = [\"%s: وصلةٌ رمزيّة — المضيفُ الثابتُ لا يتبعها\" % x for x in links]\n",
       "new": "    out = []\n",
-      "expect": "وصلةٌ رمزيّة في الشجرة",
+      "expect": "وصلةٌ رمزيّة (ملفٌّ ومجلّد)",
       "why": "[WEB-11] وصلةٌ رمزيّة تُحزَم صامتةً وتغيب عند المضيف.",
       "guardFile": "tests/static/test_web_tree.py",
       "guard": "python tests/static/test_web_tree.py"
@@ -5158,6 +5158,46 @@
       "why": "[WEB-11] نسخةُ ويبٍ بلا حجمٍ ولا بصمة: لا يُقابَل ما يجلبه نشرُ المحرِّر بما نُشر.",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "web-tree-islink-off",
+      "file": "build/lib/web_tree.py",
+      "old": "            if os.path.islink(p):\n",
+      "new": "            if False:\n",
+      "expect": "وصلةٌ رمزيّة (ملفٌّ ومجلّد)",
+      "why": "[WEB-11] الوصلةُ تُعامَل ملفًّا: يُحزَم ما تشير إليه.",
+      "guardFile": "tests/static/test_web_tree.py",
+      "guard": "python tests/static/test_web_tree.py"
+    },
+    {
+      "id": "web-tree-dir-links-unseen",
+      "file": "build/lib/web_tree.py",
+      "old": " + [x for x in dirs if os.path.islink(os.path.join(d, x))]:",
+      "new": ":",
+      "expect": "وصلةٌ رمزيّة (ملفٌّ ومجلّد)",
+      "why": "[WEB-11] وصلةُ المجلّد لا تُرى أصلًا.",
+      "guardFile": "tests/static/test_web_tree.py",
+      "guard": "python tests/static/test_web_tree.py"
+    },
+    {
+      "id": "web-tree-host-names",
+      "file": "build/lib/web_tree.py",
+      "old": "            for x in got if x.split(\"/\")[0] in HOST_NAMES]",
+      "new": "            for x in got if False]",
+      "expect": "اسمٌ يقرؤه المضيفُ إعدادًا",
+      "why": "[WEB-11] ‏`_headers` في الشجرة يدهس إعدادَ النشر أو يُتجاهَل.",
+      "guardFile": "tests/static/test_web_tree.py",
+      "guard": "python tests/static/test_web_tree.py"
+    },
+    {
+      "id": "web-release-without-web",
+      "file": "build/publish_release.sh",
+      "old": "[[ \"$SEEN\" == *\" web \"* || -n \"$NOWEB\" ]] \\",
+      "new": "[[ 1 ]] \\",
+      "expect": "مدخلٌ مرفوضٌ قبل أيّ شبكة",
+      "why": "[WEB-11] إصدارٌ بلا نسخة ويب يُنشر صامتًا، ويبقى المضيفُ الثابتُ على السابق.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
     }
   ]
 }

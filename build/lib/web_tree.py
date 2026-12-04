@@ -12,6 +12,12 @@ Pages) من أصلِ الإصدار لا من بناءٍ جديد: فنسخةُ 
 
 والأرشيفُ حتميّ: ترتيبٌ بالاسم، وزمنٌ صفر، ومالكٌ صفر، وأذوناتٌ ثابتة، ورأسُ gzip بلا زمن —
 فالشجرةُ نفسُها بالأداة نفسِها تعطي البايتاتِ نفسَها، وبصمةُ الإصدار تصف المحتوى وحده.
+
+⚠️ والمضيفُ يجب أن يرفع `node_modules/`: فيه ‏1006 ملفّاتٍ يحتاجها المحرِّر (‏`vscode-oniguruma`
+للتلوين، و`@xterm`، و`katex`…). والرفعُ المباشرُ إلى Cloudflare **Pages** يُسقط `**/node_modules`
+و`**/.git` والوصلاتِ الرمزيّةَ بلا خطأ (قِيس في مصدر wrangler 4.171.0، ‏`pages validate`)، أمّا
+**Workers Static Assets** فلا يُسقط إلّا `.assetsignore` و`_headers` و`_redirects`. فنشرُ المحرِّر
+بالثاني، ويُسأل بعد النشر عن ملفٍّ تحت `node_modules/`.
 """
 import gzip
 import hashlib
@@ -27,15 +33,21 @@ for _s in (sys.stdout, sys.stderr):
     except (AttributeError, ValueError):
         pass
 
-# حدودُ Cloudflare Pages للنشر الواحد (الخطّةُ المجّانيّة): عددُ الملفّات وحجمُ الملفّ الواحد.
+# حدودُ Cloudflare للنشر الواحد (الخطّةُ المجّانيّة): عددُ الملفّات وحجمُ الملفّ الواحد.
 MAX_FILES = 20000
 MAX_FILE = 25 * 1024 * 1024
-# شاهدُ زمنِ البناء يكتبه build.sh في الشجرة: زمنٌ لا محتوى، فيُسقَط ولا يُخدَم.
-EXCLUDE = (".mihrab-built-at",)
+# أسماءٌ في الجذر يقرؤها المضيفُ إعدادًا لا ملفًّا يُخدَم: إعدادُه يُكتب عند النشر لا في الشجرة.
+HOST_NAMES = ("_headers", "_redirects", "_routes.json", "_worker.js", ".assetsignore", "functions")
+
+
+def hidden(rel):
+    """ملفٌّ منقَّطٌ أو تحت مجلّدٍ منقَّط: بقايا بناءٍ لا تُخدَم — شاهدُ زمن البناء (‏`.mihrab-built-at`)،
+    ونسخُ الترقيع الأصليّة (‏`.mihrab-nls-orig.json`، يقرؤها البناءُ لا المحرِّر)، و`.npmrc`."""
+    return any(part.startswith(".") for part in rel.split("/"))
 
 
 def files(root):
-    """⇒ ([المساراتُ النسبيّة بشرطةٍ مائلة، مرتّبة]، [وصلاتٌ رمزيّة]) — بلا المستبعَد."""
+    """⇒ ([المساراتُ النسبيّة بشرطةٍ مائلة، مرتّبة]، [وصلاتٌ رمزيّة]) — بلا المنقَّط."""
     out, links = [], []
     for d, dirs, names in os.walk(root):
         dirs.sort()
@@ -44,7 +56,7 @@ def files(root):
             rel = os.path.relpath(p, root).replace(os.sep, "/")
             if os.path.islink(p):
                 links.append(rel)
-            elif rel not in EXCLUDE:
+            elif not hidden(rel):
                 out.append(rel)
     return sorted(out), sorted(links)
 
@@ -55,6 +67,8 @@ def problems(root):
         return ["لا شجرةَ في %s" % root]
     got, links = files(root)
     out = ["%s: وصلةٌ رمزيّة — المضيفُ الثابتُ لا يتبعها" % x for x in links]
+    out += ["%s: يقرؤه المضيفُ إعدادًا لا ملفًّا يُخدَم — إعدادُه يُكتب عند النشر" % x
+            for x in got if x.split("/")[0] in HOST_NAMES]
     if "index.html" not in got:
         out.append("لا index.html في جذر الشجرة — لا صفحةَ تُقلِع المحرِّر")
     if len(got) > MAX_FILES:
@@ -82,17 +96,22 @@ def pack(root, out):
         raise ValueError("؛ ".join(probs))
     got, _ = files(root)
     tmp = out + ".new"
-    with open(tmp, "wb") as raw, gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as gz, \
-            tarfile.open(fileobj=gz, mode="w", format=tarfile.PAX_FORMAT) as tar:
-        for rel in got:
-            p = os.path.join(root, *rel.split("/"))
-            ti = tarfile.TarInfo(rel)
-            ti.size, ti.mtime, ti.mode = os.path.getsize(p), 0, 0o644
-            ti.uid = ti.gid = 0
-            ti.uname = ti.gname = ""
-            with open(p, "rb") as f:
-                tar.addfile(ti, f)
-    os.replace(tmp, out)
+    try:   # لا يبقى `.new` يتيمٌ في dist/ فيرفعه أثرُ CI
+        with open(tmp, "wb") as raw, gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as gz, \
+                tarfile.open(fileobj=gz, mode="w", format=tarfile.PAX_FORMAT) as tar:
+            for rel in got:
+                p = os.path.join(root, *rel.split("/"))
+                ti = tarfile.TarInfo(rel)
+                ti.size, ti.mtime, ti.mode = os.path.getsize(p), 0, 0o644
+                ti.uid = ti.gid = 0
+                ti.uname = ti.gname = ""
+                with open(p, "rb") as f:
+                    tar.addfile(ti, f)
+        os.replace(tmp, out)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
     return got
 
 
@@ -121,7 +140,7 @@ def main(argv):
     elif len(argv) == 3 and argv[0] == "pack":
         try:
             names = pack(argv[1], argv[2])
-        except ValueError as e:
+        except (ValueError, OSError) as e:
             probs = [str(e)]
         else:
             probs = verify(argv[2], argv[1])

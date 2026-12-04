@@ -399,8 +399,14 @@ if BASH:
                 f.write(_body)
             _files[_id] = (_p.replace(os.sep, "/"), _n, len(_body), _hl.sha256(_body).hexdigest())
         _zip = _files["win-x64-zip"][0]
+        # ‏[WEB-11] نسخةُ الويب في كلّ نشرٍ إلّا بـ--no-web.
+        _wb = b"web-9.9.9\n" * 300
+        _wp = os.path.join(_rt, "Mihrab-9.9.9-web.tar.gz")
+        with open(_wp, "wb") as f:
+            f.write(_wb)
+        _web = "web:" + _wp.replace(os.sep, "/")
         _out = os.path.join(_rt, "r.json").replace(os.sep, "/")
-        _ok = ["--target", _SHA, "--out", _out, "9.9.9"] + ["%s:%s" % (i, v[0]) for i, v in _files.items()]
+        _ok = ["--target", _SHA, "--out", _out, "9.9.9"] + ["%s:%s" % (i, v[0]) for i, v in _files.items()] + [_web]
         _want = sorted((i, v[1], v[2], v[3]) for i, v in _files.items())
         _before = open(_TRACKED, "rb").read()
 
@@ -477,7 +483,8 @@ if BASH:
         _tr = open(_TRACKED, encoding="utf-8").read()
         with open(os.path.join(_rt, "r.json"), "w", encoding="utf-8") as f:
             f.write(_tr)
-        r, calls, man = _rel(_rt, ["--force"] + [x.replace("9.9.9", "0.1") if x == "9.9.9" else x for x in _ok], keep=True)
+        r, calls, man = _rel(_rt, ["--force", "--no-web"] + [x.replace("9.9.9", "0.1") if x == "9.9.9" else x
+                                                            for x in _ok if x != _web], keep=True)
         _ed = [c for c in calls if c[:2] == ["release", "edit"]]
         report(r.returncode == 0 and (man or {}).get("version") == "0.1" and _ed and "--latest=false" in _ed[-1]
                and _latest and "--latest=false" not in _latest[-1],
@@ -488,12 +495,15 @@ if BASH:
         import shutil as _shu
         _shu.copy(_TRACKED, os.path.join(_rt, "r.json"))
         _rej = []
-        for name, argv in (("معرّفٌ مجهول", ["--target", _SHA, "--out", _out, "9.9.9", "nowhere:" + _zip]),
-                           ("بلا --target", ["--out", _out, "9.9.9", "win-x64-zip:" + _zip]),
-                           ("إصدارٌ أقدم", ["--target", _SHA, "--out", _out, "0.1", "win-x64-zip:" + _zip]),
-                           ("اسمٌ مكرَّر", ["--target", _SHA, "--out", _out, "9.9.9", "win-x64-zip:" + _zip,
+        # ‏--no-web في كلّ حالةٍ لا تخصّ نسخةَ الويب: يُرفض كلٌّ لسببه وحده.
+        for name, argv in (("معرّفٌ مجهول", ["--no-web", "--target", _SHA, "--out", _out, "9.9.9", "nowhere:" + _zip]),
+                           ("بلا --target", ["--no-web", "--out", _out, "9.9.9", "win-x64-zip:" + _zip]),
+                           ("إصدارٌ أقدم", ["--no-web", "--target", _SHA, "--out", _out, "0.1", "win-x64-zip:" + _zip]),
+                           ("اسمٌ مكرَّر", ["--no-web", "--target", _SHA, "--out", _out, "9.9.9", "win-x64-zip:" + _zip,
                                           "win-x64-setup:" + _zip]),
-                           ("نسخةُ ويبٍ بغير اسمها", ["--target", _SHA, "--out", _out, "9.9.9", "web:" + _zip])):
+                           ("نسخةُ ويبٍ بغير اسمها", ["--target", _SHA, "--out", _out, "9.9.9", "web:" + _zip]),
+                           ("بلا نسخة ويبٍ ولا --no-web", ["--target", _SHA, "--out", _out, "9.9.9",
+                                                         "win-x64-zip:" + _zip])):
             r, calls, _m = _rel(_rt, argv, keep=True)
             if r.returncode == 0 or calls:
                 _rej.append("%s: خروج %s و%d نداء" % (name, r.returncode, len(calls)))
@@ -503,11 +513,7 @@ if BASH:
 
         # ‏[WEB-11] نسخةُ الويب تُرفع مع الإصدار وتُكتب في مفتاح `web` لا في `assets`: لا صفَّ لها في
         # جدول التنزيل، ونشرُ المحرِّر يقرؤها من هناك.
-        _wb = b"web-9.9.9\n" * 300
-        _wp = os.path.join(_rt, "Mihrab-9.9.9-web.tar.gz")
-        with open(_wp, "wb") as f:
-            f.write(_wb)
-        r, calls, man = _rel(_rt, _ok + ["web:" + _wp.replace(os.sep, "/")])
+        r, calls, man = _rel(_rt, _ok)
         report(r.returncode == 0 and (man or {}).get("web") == {"file": "Mihrab-9.9.9-web.tar.gz", "size": len(_wb),
                                                                 "sha256": _hl.sha256(_wb).hexdigest()}
                and _got(man) == _want,

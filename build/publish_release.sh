@@ -24,6 +24,8 @@
 #
 #   --out <ملف>   يكتب المانيفستَ هناك لا في site/data/releases.json (للاختبار).
 #   --force       يقبل إصدارًا أقدمَ من المانيفست الحاليّ (تراجعٌ مقصود).
+#   --no-web      يُنشر بلا نسخة ويب، قصدًا. وبدونه يُرفض إصدارٌ بلا `web:` قبل أيّ شبكة: إصدارٌ بلا
+#                 نسخة ويب يترك المضيفَ الثابتَ على السابق ولا يراه أحد [WEB-11].
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -47,16 +49,18 @@ GH_R="${_REPO#https://github.com/}"
 OUT="$HERE/site/data/releases.json"
 TARGET=""
 FORCE=""
+NOWEB=""
 while [[ "${1:-}" == --* ]]; do
   case "$1" in
     --out)    OUT="${2:?‏--out بلا ملف}"; shift 2;;
     --target) TARGET="${2:?‏--target بلا إيداع}"; shift 2;;
     --force)  FORCE=1; shift;;
+    --no-web) NOWEB=1; shift;;
     *) echo "❌ خيارٌ مجهول: $1" >&2; exit 2;;
   esac
 done
 
-usage() { echo "الاستعمال: $0 --target <sha> [--out <ملف>] [--force] <الإصدار> <معرّف:مسار> [معرّف:مسار …]" >&2; exit 2; }
+usage() { echo "الاستعمال: $0 --target <sha> [--out <ملف>] [--force] [--no-web] <الإصدار> <معرّف:مسار> [معرّف:مسار …]" >&2; exit 2; }
 (( $# >= 2 )) || usage
 [[ -n "$TARGET" ]] || { echo "❌ ‏--target إلزاميّ: الإيداعُ الذي بُنيت منه الثنائيّات" >&2; usage; }
 [[ "$TARGET" =~ ^[0-9a-f]{40}$ ]] || { echo "❌ ‏--target ليس بصمةَ إيداعٍ كاملة (40 حرفًا): $TARGET" >&2; exit 2; }
@@ -87,6 +91,8 @@ for arg in "$@"; do
   [[ "$SEENF" != *" $base "* ]] || { echo "❌ اسمُ الملفّ $base مكرَّر" >&2; exit 1; }
   SEEN+="$id "; SEENF+="$base "; IDS+=("$id"); PATHS+=("$path")
 done
+[[ "$SEEN" == *" web "* || -n "$NOWEB" ]] \
+  || { echo "❌ لا نسخةَ ويب (‏web:dist/Mihrab-$VERSION-web.tar.gz) — أو ‏--no-web قصدًا [WEB-11]" >&2; exit 1; }
 
 # إصدارٌ أقدمُ من المانيفست الحاليّ يُرجع صفحةَ التنزيل إلى الوراء: يُرفض إلّا بـ`--force`.
 "$PY_BIN" - "$OUT" "$VERSION" "$FORCE" <<'PY' || exit 1
