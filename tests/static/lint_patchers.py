@@ -790,6 +790,147 @@ def _activitybar_card_output():
         assert not bad, f"{rel}: سطرٌ مُضافٌ غيرُ ASCII (يُسقط hygiene المنبع): {bad[0][:80]!r}"
 
 
+@check("شريطُ العنوان: المُرقِّعُ (بعد رقعة الفجوة) يطيل الشريطَ الرئيسيَّ وحدَه مع سمتَي محراب ويُبلغ الشبكة ويوسّط إشاراتِ المرور")
+def _titlebar_card_output():
+    """يُشغَّل مُرقِّعُ الفجوة ثمّ مُرقِّعُ شريط العنوان على نسخةٍ من اللقطة — كما في البناء — ويُقرأ ما كتبه الثاني سطرًا سطرًا
+    مقابلَ التصميم المكتوب هنا: الارتفاعُ ‏`2 × فجوة + 28` بشرط الواجهة الحديثة بغير المضغوطة وسمةِ محراب، للشريط الرئيسيّ
+    وحده (لا النوافذ المساعدة)، والشبكةُ تُبلَّغ مع السمة **والإعدادات**، وإشاراتُ المرور في macOS للشريط المخصَّص وحده.
+    ويُرفَض بلا رقعة الفجوة قبله."""
+    import shutil
+    import tempfile
+    tb = _load_build_module("patch_titlebar_card.py", "_mihrab_titlebar")
+    gap = _load_build_module("patch_floating_gap.py", "_mihrab_gap_for_titlebar")
+    assert tb.CARD_PX == 28, f"ارتفاعُ الحبّة {tb.CARD_PX} لا 28 (ارتفاعُ حبّة شريط الحالة — L3 يقيس الاثنين)"
+    rels = [rel for rel, _m, _e in tb.FILES]
+    assert sorted(rels) == sorted([tb.LAYOUT_REL, tb.BROWSER_REL, tb.NATIVE_REL]), rels
+    snap = os.path.join(ROOT, "tests", "apply", "snapshot")
+    union = sorted(set(rels) | {rel for rel, _m, _e in gap.FILES})
+
+    def tree(apply_gap):
+        tmp = tempfile.mkdtemp(prefix="mihrab-titlebar-")
+        for rel in union:
+            dst = os.path.join(tmp, *rel.split("/"))
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copyfile(os.path.join(snap, *rel.split("/")), dst)
+        if apply_gap:
+            r = subprocess.run([sys.executable, "-B", os.path.join(ROOT, "build", "patch_floating_gap.py"), tmp],
+                               capture_output=True, text=True, encoding="utf-8", errors="replace")
+            assert r.returncode == 0, f"رقعةُ الفجوة خرجت {r.returncode}: {r.stderr.strip()[:200]}"
+        return tmp
+
+    tmp = tree(False)
+    try:
+        r = subprocess.run([sys.executable, "-B", os.path.join(ROOT, "build", "patch_titlebar_card.py"), tmp],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+        assert r.returncode != 0 and "patch_floating_gap" in (r.stderr + r.stdout), (
+            "مُرقِّعُ شريط العنوان طبّق بلا رقعة الفجوة — يستعمل isMihrabFloatingGap فلا تُصرَّف الشيفرة")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    tmp = tree(True)
+    try:
+        before = {rel: _read(os.path.join(tmp, *rel.split("/"))) for rel in rels}
+        r = subprocess.run([sys.executable, "-B", os.path.join(ROOT, "build", "patch_titlebar_card.py"), tmp],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+        assert r.returncode == 0, f"مُرقِّعُ شريط العنوان خرج {r.returncode}: {(r.stderr or r.stdout).strip()[:300]}"
+        after = {rel: _read(os.path.join(tmp, *rel.split("/"))) for rel in rels}
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    imp = ("import { Parts, IWorkbenchLayoutService, ActivityBarPosition, LayoutSettings, EditorActionsLocation, "
+           "EditorTabsMode@@ } from '../../../services/layout/browser/layoutService.js';")
+    mac_ret = ("\t\treturn {} / (this.preventZoom ? getZoomFactor(getWindow(this.element)) : 1);")
+    expect = {
+        tb.LAYOUT_REL: ([], [
+            "export const MIHRAB_TITLEBAR_CARD_HEIGHT = 28;",
+            "export function getMihrabTitlebarHeight(layoutService: IWorkbenchLayoutService): number | undefined {",
+            "\treturn layoutService.isFloatingPanelsEnabled() && !layoutService.isModernUICompact() && isMihrabFloatingGap(layoutService)",
+            "\t\t? 2 * MIHRAB_FLOATING_PANEL_MARGIN + MIHRAB_TITLEBAR_CARD_HEIGHT",
+            "\t\t: undefined;",
+            "}", ""]),
+        tb.BROWSER_REL: ([imp.replace("@@", "")], [
+            imp.replace("@@", ", getMihrabTitlebarHeight"),
+            "\t\tvalue = Math.max(value, this.mihrabTitlebarHeight ?? 0);",
+            "", "\tprotected get mihrabTitlebarHeight(): number | undefined {",
+            "\t\treturn this.isAuxiliary ? undefined : getMihrabTitlebarHeight(this.layoutService);",
+            "\t}",
+            "", "\t\tlet mihrabTitlebarHeight = this.mihrabTitlebarHeight;",
+            "\t\tconst onMihrabTitlebarHeight = () => {",
+            "\t\t\tconst height = this.mihrabTitlebarHeight;",
+            "\t\t\tif (height !== mihrabTitlebarHeight) {",
+            "\t\t\t\tmihrabTitlebarHeight = height;",
+            "\t\t\t\tthis._onDidChange.fire(undefined);",
+            "\t\t\t}",
+            "\t\t};",
+            "\t\tthis._register(this.themeService.onDidColorThemeChange(onMihrabTitlebarHeight));",
+            "\t\tthis._register(this.configurationService.onDidChangeConfiguration(onMihrabTitlebarHeight));"]),
+        tb.NATIVE_REL: ([mac_ret.format("(this.isCommandCenterVisible ? DEFAULT_CUSTOM_TITLEBAR_HEIGHT : this.macTitlebarSize)")], [
+            mac_ret.format("Math.max(this.isCommandCenterVisible ? DEFAULT_CUSTOM_TITLEBAR_HEIGHT : this.macTitlebarSize, this.mihrabTitlebarHeight ?? 0)"),
+            "\tprivate mihrabTrafficLightsHeight: number | undefined;",
+            "\t\tif (isMacintosh && !hasNativeTitlebar(this.configurationService)) {",
+            "\t\t\tconst mihrab = this.mihrabTitlebarHeight !== undefined;",
+            "\t\t\tconst newHeight = Math.round(height * getZoomFactor(getWindow(this.element)));",
+            "\t\t\tif ((mihrab || this.mihrabTrafficLightsHeight !== undefined) && newHeight !== this.mihrabTrafficLightsHeight) {",
+            "\t\t\t\tthis.mihrabTrafficLightsHeight = mihrab ? newHeight : undefined;",
+            "\t\t\t\tthis.nativeHostService.updateWindowControls({ targetWindowId: getWindowId(getWindow(this.element)), height: newHeight });",
+            "\t\t\t}",
+            "\t\t}",
+            ""]),
+    }
+    for rel in rels:
+        dels, adds = _diff_lines(before[rel], after[rel])
+        code = [re.sub(r"\s*// " + re.escape(tb.MARK) + r".*$", "", a) for a in adds
+                if not a.strip().startswith(("//", "/*"))]
+        want_del, want_add = expect[rel]
+        assert sorted(dels) == sorted(want_del), f"{rel}: حُذف {dels} لا {want_del}"
+        assert sorted(code) == sorted(want_add), f"{rel}: أُضيف {sorted(set(code) ^ set(want_add))[:4]} (الفرق)"
+        bad = [a for a in adds if not a.isascii()]
+        assert not bad, f"{rel}: سطرٌ مُضافٌ غيرُ ASCII (يُسقط hygiene المنبع): {bad[0][:80]!r}"
+
+
+@check("حبّتا شريط العنوان وشريط الحالة: بحوافّ البطاقات، خارجَ المضغوطة، وجهةُ أزرار النافذة في ورقة الاتّجاه")
+def _titlebar_statusbar_pills():
+    """القسم ٧ و٨: الحبّةُ متماثلةٌ في ورقة الزجاج (فجوةٌ فوقها وتحتها، والهامشُ الخارجيّ من الجهتين) والجهةُ التي تنتهي
+    فيها قبل أزرار النافذة في mihrab-rtl.css (القاعدة 40) — بلاها تمتدّ الحبّةُ تحت الأزرار فيقصّها مستطيلُ النظام قصًّا
+    مربّعًا. وعرضُ الأزرار لكلّ منصّةٍ من المنبع (‎138/70‎). والحبّتان خارجَ الكثافة المضغوطة: الشريطُ فيها بارتفاع المنبع
+    (الرقعة) والبطاقاتُ متلاصقة، فحبّةٌ بفجوةٍ صفريّةٍ تلتصق بالحافّة."""
+    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    rules = _css_rules_any_depth(body)
+    flat = lambda x: " ".join(x.split())
+    tb = [(sel, dict(_css_decls(d))) for sel, d in rules if ".part.titlebar > .titlebar-container" in sel]
+    stb = [(sel, dict(_css_decls(d))) for sel, d in rules if flat(sel).endswith(".part.statusbar")]
+    assert tb and stb, "لا قواعدَ لحبّتَي شريط العنوان وشريط الحالة في الورقة"
+    for sel, _d in tb + stb:
+        for part in _split_selector_list(sel):
+            assert ":not(.modern-ui-compact)" in part, f"حبّةٌ تبلغ الكثافةَ المضغوطة: «{flat(part)[-90:]}»"
+    layer = [d for sel, d in tb if sel.strip().endswith("::before")]
+    assert len(layer) == 1, f"{len(layer)} طبقةً لحبّة شريط العنوان"
+    want = ("calc(var(--modern-ui-floating-card-margin) * var(--mihrab-titlebar-unit)) "
+            "calc(var(--modern-ui-floating-card-outer-margin) * var(--mihrab-titlebar-unit))")
+    assert flat(layer[0].get("inset", "")) == want, f"حبّةُ شريط العنوان ليست بحوافّ البطاقات: inset {layer[0].get('inset')}"
+    assert layer[0].get("border-radius") == "999px", "حبّةُ شريط العنوان ليست كبسولة"
+    controls = {}
+    for sel, d in tb:
+        if "--mihrab-titlebar-controls" in d:
+            key = "mac" if ".mac" in sel else ("counter" if "counter-zoom" in sel else ("win" if ".windows" in sel else "base"))
+            controls[key] = flat(d["--mihrab-titlebar-controls"])
+    assert controls == {"base": "0px", "win": "calc(138px / var(--zoom-factor, 1))", "counter": "138px", "mac": "70px"}, (
+        f"عرضُ أزرار النافذة لكلّ منصّة: {controls} — من titlebarpart.css في المنبع")
+    sb = [d for sel, d in stb][0]
+    assert flat(sb.get("border-width", "")) == "1px var(--modern-ui-floating-card-outer-margin)" and         sb.get("background-clip") == "padding-box" and sb.get("border-color") == "transparent", (
+        f"حبّةُ شريط الحالة ليست حدًّا شفّافًا بعرض الهامش الخارجيّ وخلفيّةً مقصوصة: {sb}")
+    rtl = _strip_css_comments(_read(os.path.join(ROOT, M.CSS_PATCH)))
+    m = [(sel, decls) for sel, decls in re.findall(r"([^{}]*)\{([^{}]*)\}", rtl)
+         if ".part.titlebar > .titlebar-container::before" in sel]
+    assert len(m) == 1, f"{len(m)} قاعدةً لجهة حبّة شريط العنوان في {M.CSS_PATCH} (القاعدة 40)"
+    sel, decls = flat(m[0][0]), dict(_css_decls(m[0][1]))
+    assert sel.startswith('html[dir="rtl"] .monaco-workbench[dir="rtl"].floating-panels.modern-ui-frosted-glass:not(.modern-ui-compact)'), (
+        f"قاعدةُ الجهة لا تغلب قاعدةَ الزجاج (تُحمَّل بعدها) أو تبلغ المضغوطة: «{sel[:90]}»")
+    assert flat(decls.get("left", "")) == ("calc(var(--mihrab-titlebar-controls, 0px) + var(--modern-ui-floating-card-margin) "
+                                           "* var(--mihrab-titlebar-unit, 1))"), (
+        f"الحبّةُ لا تنتهي قبل أزرار النافذة بفجوة: left {decls.get('left')}")
+
+
 @check("متغيّراتُ القوائم: المُرقِّعُ يبدّل الأرقامَ الأربعة في menu.ts بمتغيّراتٍ قيمتُها الافتراضيّةُ قيمةُ المنبع")
 def _menu_tokens_output():
     """بلا ورقة الزجاج لا يتغيّر بكسل: ‏`24px` في موضعَي ارتفاع البند و`blur(12px)` يصيران متغيّراتٍ **افتراضُها هو
@@ -2096,13 +2237,13 @@ def _glass_menu_hosts():
     assert aw, "بنودُ القوائم الحديثة (‏.action-widget) بزاوية ‏cornerRadius-small المنبع (‎4px‎) لا زاويةِ بند القائمة"
     # الحافّةُ للوحة المفاتيح لا للفأرة: البندُ المركَّزُ **تحت المؤشّر** وحده بلا حافّة، في القائمتين اللتين في الصفحة
     # (قِيس: ‏:focus-visible يطابق عند المرور فلا تعمل قاعدةُ المنبع — مراجعةُ سالي). بلا ‏:hover تسقط حافّةُ لوحة المفاتيح كلُّها.
-    # درجاتُ النافذة القصيرة (مراجعةُ أميليا ومراد): ‏‎≤840/792/760px‎ ⇐ ‏‎28/26/24px‎ **بهذا الترتيب** في المصدر — الأضيقُ
-    # بعد الأوسع فيغلبه لتساوي الخصوصيّة — وكلٌّ خلف بوّابة السمتين. البندُ ‏h يحتاج نافذةً ‏‎≥ 23h + 147.5‎ (حدُّ القائمة ‏vh − 63.5
+    # درجاتُ النافذة القصيرة (مراجعةُ أميليا ومراد): ‏‎≤844/800/752px‎ ⇐ ‏‎28/26/24px‎ **بهذا الترتيب** في المصدر — الأضيقُ
+    # بعد الأوسع فيغلبه لتساوي الخصوصيّة — وكلٌّ خلف بوّابة السمتين. البندُ ‏h يحتاج نافذةً ‏‎≥ 23h + 154‎ (حدُّ القائمة ‏vh − 70
     # مقيسًا، و«ملف» بندًا ‏22 وهامشُ بند): فكلُّ درجةٍ يجب أن تبدأ فوق حدّ ما بعدها لا تحته.
     tiers = re.findall(r"@media\s*\(max-height:\s*(\d+)px\)\s*\{\s*([^{}]+?)\s*\{\s*--mihrab-glass-menu-item-height\s*:\s*(\d+)px\s*;\s*\}\s*\}", body)
     got = [(int(h), int(v)) for h, _s, v in tiers]
-    assert got == [(840, 28), (792, 26), (760, 24)], (
-        f"درجاتُ النافذة القصيرة {got} لا [(840, 28), (792, 26), (760, 24)] بهذا الترتيب — الأضيقُ يجب أن يأتي بعد الأوسع")
+    assert got == [(844, 28), (800, 26), (752, 24)], (
+        f"درجاتُ النافذة القصيرة {got} لا [(844, 28), (800, 26), (752, 24)] بهذا الترتيب — الأضيقُ يجب أن يأتي بعد الأوسع")
     for _h, sel, _v in tiers:
         assert re.search(r"floating-panels\.modern-ui-frosted-glass:is\(\.mihrab-[^)]*dark[^)]*,\s*\.mihrab-[^)]*light[^)]*\)\s*$", " ".join(sel.split())), (
             f"درجةُ النافذة القصيرة ليست خلف بوّابة سمتَي محراب: {sel[:90]}")
@@ -2110,7 +2251,7 @@ def _glass_menu_hosts():
     bounds = [(10**9, base_h)] + [(h, v) for h, v in got]
     # الدرجةُ الصغرى تمتدّ إلى ما دون حدّها، فلا شرطَ عليها (‏‎125%‎ على ‎1366×768‎ حدٌّ معروف).
     for (upper, v), (lower, _v2) in zip(bounds, bounds[1:]):
-        need = 23 * v + 147.5
+        need = 23 * v + 154
         assert lower + 1 >= need, f"البندُ {v:g}px يبدأ من نافذةٍ {lower + 1}px وهو يحتاج {need}px لتتّسع «ملف» بهامشِ بند"
     hv = [x for x in re.finditer(r"([^{}]+)\{([^{}]*)\}", body)
           if re.search(r"outline\s*:\s*none\s*!important", x.group(2))

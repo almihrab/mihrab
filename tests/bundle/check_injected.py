@@ -982,12 +982,47 @@ def _activitybar_card_and_menus_shipped():
             f"حافّةُ البند تحت الفأرة: قاعدةُ {cont} غائبةٌ عن الورقة المشحونة")
     assert re.search(r"focused:hover>\.action-menu-item\s*\{\s*outline\s*:\s*none\s*!\s*important", css_sq), (
         "حافّةُ البند تحت الفأرة: ‏outline:none!important غائبٌ عن الورقة المشحونة — تغلبه الحافّةُ المضمَّنة")
-    # ودرجاتُ النافذة القصيرة (مراجعةُ أميليا): ‏‎840/792/760px‎ بهذا الترتيب.
+    # ودرجاتُ النافذة القصيرة (مراجعةُ أميليا): ‏‎844/800/752px‎ بهذا الترتيب.
     tiers = re.findall(r"@media ?\(max-height: ?(\d+)px\) ?\{[^{}]*\{ ?--mihrab-glass-menu-item-height: ?(\d+)px", css_sq)
-    assert [(int(h), int(v)) for h, v in tiers] == [(840, 28), (792, 26), (760, 24)], (
+    assert [(int(h), int(v)) for h, v in tiers] == [(844, 28), (800, 26), (752, 24)], (
         f"درجاتُ النافذة القصيرة في الورقة المشحونة: {tiers}")
     assert re.search(r"\.action-widget \.monaco-list \.monaco-list-row:not\(\.separator\)\s*\{\s*border-radius\s*:\s*var\(--mihrab-glass-menu-item-radius\)",
                      css_sq), "صفوفُ ‏.action-widget بلا زاوية بند القائمة في الورقة المشحونة"
+
+
+@check("القسم 4: شريطُ العنوان الأطول بسمتَي محراب وحبّتاه وحبّةُ شريط الحالة — في الحزمة")
+def _titlebar_card_shipped():
+    """ما يُقرأ وقتَ التشغيل من رقعة القسم 4 وورقته وصل إلى الحزمة (بالمحتوى؛ الأسماءُ تتغيّر كلَّ بناء):
+    - الشيفرة: الارتفاعُ ‏`2 × فجوة + 28` بشرط «واجهةٌ حديثةٌ بغير المضغوطة وسمةُ محراب»، يأخذه ‏minimumHeight الأكبرَ مع ارتفاع
+      المنبع؛ والشبكةُ تُبلَّغ عند تبديل السمة؛ وإشاراتُ المرور في macOS تُبلَّغ بالارتفاع (شيفرةُ electron-browser في الحزمة نفسِها).
+    - الورقة: طبقةُ الحبّة كبسولةً بحوافّ البطاقات، وجهتُها قبل أزرار النافذة من ورقة الاتّجاه، وحبّةُ شريط الحالة حدًّا شفّافًا.
+    الصحّةُ يحرسها L0، والمقاساتُ الحيّة يحرسها L3.
+    """
+    assert os.path.isfile(JS), f"لا شيفرةَ مجمَّعة: {JS}"
+    wb = open(JS, encoding="utf-8", errors="replace").read()
+    cond = re.findall(r"isFloatingPanelsEnabled\(\)\s*&&\s*!\s*[\w$]+\.isModernUICompact\(\)\s*&&\s*[\w$]+\(\s*[\w$]+\s*\)\s*\?\s*2\s*\*\s*([\w$.]+)\s*\+\s*([\w$.]+)\s*:\s*void 0", wb)
+    assert len(cond) == 1, f"شرطُ الشريط الأطول («واجهةٌ حديثةٌ بغير المضغوطة وسمةُ محراب ? 2×فجوة+حبّة») وُجد {len(cond)} مرّةً لا مرّةً واحدة"
+    assert re.search(r"Math\.max\(\s*[\w$]+\s*,\s*this\.[\w$]+\s*\?\?\s*0\s*\)", wb), (
+        "‏minimumHeight لا يأخذ الأكبرَ من ارتفاع المنبع وارتفاع محراب")
+    assert re.search(r"this\.[\w$]+\s*\?\s*void 0\s*:\s*[\w$]+\(\s*this\.layoutService\s*\)", wb), (
+        "الشريطُ الأطول لا يستثني النوافذَ المساعدة")
+    assert re.search(r"onDidColorThemeChange\(\s*([\w$]+)\s*\)\s*\)\s*,\s*this\._register\(\s*this\.configurationService\.onDidChangeConfiguration\(\s*\1\s*\)", wb), (
+        "الشريطُ لا يُبلغ الشبكةَ مع السمة والإعدادات معًا (المستمعُ نفسُه على الحدثين)")
+    # إشاراتُ المرور: تُبلَّغ حين يكون الشريطُ الأطولُ قائمًا أو كان (ثمّ تكفّ) — منطقُ الرقعة لا مسارُ WCO في المنبع.
+    assert re.search(r"\(\s*([\w$]+)\s*\|\|\s*this\.([\w$]+)\s*!==\s*void 0\s*\)\s*&&\s*([\w$]+)\s*!==\s*this\.\2\s*(?:\)\s*\{|&&\s*\()\s*"
+                     r"this\.\2\s*=\s*\1\s*\?\s*\3\s*:\s*void 0\s*[,;]\s*this\.nativeHostService\.updateWindowControls\(", wb), (
+        "إشاراتُ المرور في macOS لا تُبلَّغ بارتفاع الشريط (منطقُ «قائمٌ أو كان» غائب)")
+
+    assert os.path.isfile(CSS), f"لا ورقةَ مجمَّعة: {CSS}"
+    css = re.sub(r"\s+", " ", open(CSS, encoding="utf-8", errors="replace").read())
+    sq = lambda x: re.sub(r"\s*([,()>*+])\s*", r"\1", x)
+    css_sq = sq(css)
+    assert re.search(r":not\(\.modern-ui-compact\) ?\.part\.titlebar>\.titlebar-container::?before\{[^{}]*inset:calc\(var\(--modern-ui-floating-card-margin\)\*var\(--mihrab-titlebar-unit\)\) ?calc\(var\(--modern-ui-floating-card-outer-margin\)\*var\(--mihrab-titlebar-unit\)\)[^{}]*border-radius:999px", css_sq), (
+        "طبقةُ حبّة شريط العنوان (بحوافّ البطاقات، كبسولةً) غائبةٌ عن الورقة المشحونة")
+    assert re.search(r'html\[dir="?rtl"?\] \.monaco-workbench\[dir="?rtl"?\][^{}]*\.part\.titlebar>\.titlebar-container::?before\{left:calc\(var\(--mihrab-titlebar-controls,0px\)\+var\(--modern-ui-floating-card-margin\)\*var\(--mihrab-titlebar-unit,1\)\)', css_sq), (
+        "جهةُ الحبّة قبل أزرار النافذة (ورقةُ الاتّجاه، القاعدة 40) غائبةٌ عن الورقة المشحونة")
+    assert re.search(r":not\(\.modern-ui-compact\) ?\.part\.statusbar\{[^{}]*background-clip:padding-box", css_sq), (
+        "حبّةُ شريط الحالة غائبةٌ عن الورقة المشحونة")
 
 
 @check("خطّ AR-02: @font-face بملفٍّ مجاور في CSS المشحون (مشروط بتوريد الخطّ)")
