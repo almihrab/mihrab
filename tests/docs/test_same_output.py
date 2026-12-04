@@ -52,6 +52,8 @@ def make_repo(tmp, base):
     os.makedirs(os.path.join(repo, "tests", "docs"))
     shutil.copyfile(os.path.join(HERE, "same_output.py"), os.path.join(repo, "tests", "docs", "same_output.py"))
     shutil.copyfile(os.path.join(so.ROOT, ".gitattributes"), os.path.join(repo, ".gitattributes"))
+    # علامةُ الجذر: بها يجد `same_output.py` المستودعَ المؤقّتَ لا الحقيقيَّ فوقه [TST-02].
+    shutil.copyfile(os.path.join(so.ROOT, "upstream.json"), os.path.join(repo, "upstream.json"))
     so.place_inputs(os.path.join(repo, "site"))
     git(repo, "init", "-q")
     # إعداداتُ هذا المستودع المؤقّت وحدَه: هويّةٌ للإيداع، وبلا تحويلِ نهايات أسطر.

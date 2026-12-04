@@ -31,6 +31,7 @@ def run(present, require):
     with tempfile.TemporaryDirectory() as root:
         if present:
             os.makedirs(os.path.join(root, ".upstream", "patches"))
+        saved = lp.ROOT, lp.REQUIRE_UPSTREAM
         lp.ROOT, lp.REQUIRE_UPSTREAM = root, require
         lp._upstream_skips.clear()
         try:
@@ -38,6 +39,9 @@ def run(present, require):
             err = None
         except AssertionError as e:
             got, err = None, str(e)
+        finally:
+            # ‏الجذرُ المؤقّت يُحذف بعد الحالة، فلا يبقى `lp.ROOT` يشير إليه لما بعدها.
+            lp.ROOT, lp.REQUIRE_UPSTREAM = saved
         return got, err, len(lp._upstream_skips)
 
 

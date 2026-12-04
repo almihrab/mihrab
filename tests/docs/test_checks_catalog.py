@@ -9,6 +9,7 @@
 `python tests/docs/check_site.py --list --write`. وكلُّ وحدةٍ لها أقسامٌ في `SECTIONS` لها جدول.
 """
 import os
+import pathlib
 import sys
 
 sys.dont_write_bytecode = True
@@ -25,7 +26,8 @@ import check_site  # noqa: E402
 from site_guard import catalog  # noqa: E402
 sys.argv = _argv
 
-MD = os.path.join(os.path.dirname(os.path.dirname(HERE)), "site", "guide", "checks.md")
+ROOT = next((str(p) for p in pathlib.Path(os.path.abspath(__file__)).parents if (p / "upstream.json").is_file()), None) or sys.exit(f"upstream.json غير موجود فوق {__file__}")  # جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
+MD = os.path.join(ROOT, "site", "guide", "checks.md")
 
 
 def main():

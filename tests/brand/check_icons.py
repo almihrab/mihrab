@@ -30,6 +30,7 @@ import importlib.util
 import io
 import itertools
 import os
+import pathlib
 import subprocess
 import sys
 
@@ -40,7 +41,7 @@ for _s in (sys.stdout, sys.stderr):
         pass
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))
+ROOT = next((str(p) for p in pathlib.Path(os.path.abspath(__file__)).parents if (p / "upstream.json").is_file()), None) or sys.exit(f"upstream.json غير موجود فوق {__file__}")  # جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
 BRAND = os.path.join(ROOT, "assets", "branding")
 GEN = os.path.join(BRAND, "gen_ico.py")
 # في CI يُشترط Pillow دائمًا: بدونه يخرج الحارسُ أخضرَ عند فحص Pillow قبل أن يبلغ أيَّ فحصٍ آخر —

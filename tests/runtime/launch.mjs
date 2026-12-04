@@ -23,7 +23,7 @@ import { fileURLToPath } from "node:url";
 import { CDP, sleep } from "./harness.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const ROOT = resolve(HERE, "..", "..");
+const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, "upstream.json"), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })(); // جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
 const UP = join(ROOT, ".upstream", "vscode");
 // مسارُ سلسلةِ الأدوات **يُشتَقّ من `upstream.json`** لا يُكتب هنا. كان مثبَّتًا حرفيًّا
 // (`node-v22.22.1-win-x64`)، وترقيةُ المنبع إلى 1.126 نقلت الرقمَ إلى 24.15.0 فصار

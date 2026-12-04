@@ -9,6 +9,7 @@
 ويُشترط أن يحمرّ `check_site.py --no-build` على السطر الصحيح — وأن يخضرّ على المخرَج السليم.
 """
 import os
+import pathlib
 import shutil
 import subprocess
 import sys
@@ -20,14 +21,15 @@ for _s in (sys.stdout, sys.stderr):
     except Exception:  # noqa: BLE001
         pass
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = next((str(p) for p in pathlib.Path(os.path.abspath(__file__)).parents if (p / "upstream.json").is_file()), None) or sys.exit(f"upstream.json غير موجود فوق {__file__}")  # جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
 ENV = dict(os.environ, PYTHONIOENCODING="utf-8")
 ENV.pop("MIHRAB_SITE_OUT", None)
 
 
-# ما يقرؤه `check_site.py` (كما في `same_guard.py`) — لا المستودعُ كلُّه.
+# ما يقرؤه `check_site.py` (كما في `same_guard.py`) — لا المستودعُ كلُّه. و`upstream.json` علامةُ
+# الجذر: به يجد كلُّ سكربتٍ تحت `tests/` المستودعَ [TST-02]، فبدونه لا تبدأ النسخةُ أصلًا.
 PATHS = ("site", "tests", "build", "docs", "product-overrides", "urls.json", "README.md", "release-notes",
-         ".gitattributes")
+         ".gitattributes", "upstream.json")
 
 
 def tracked_files():

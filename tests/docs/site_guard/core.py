@@ -10,6 +10,7 @@ import hashlib
 import html as _html
 import json
 import os
+import pathlib
 import re
 import shutil
 import subprocess
@@ -22,9 +23,9 @@ for _s in (sys.stdout, sys.stderr):
     except (AttributeError, ValueError):
         pass
 
-# ‏`tests/docs/` مستوًى فوق هذه الوحدة، والجذرُ مستويان فوقه.
+# ‏`tests/docs/` مستوًى فوق هذه الوحدة (‏site_guard حزمةٌ فيه تنتقل معه)؛ والجذرُ بالبحث لا بالعدّ.
 DOCS_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ROOT = os.path.dirname(os.path.dirname(DOCS_DIR))
+ROOT = next((str(p) for p in pathlib.Path(os.path.abspath(__file__)).parents if (p / "upstream.json").is_file()), None) or sys.exit(f"upstream.json غير موجود فوق {__file__}")  # جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
 SITE = os.path.join(ROOT, "site")
 OUT = os.path.join(SITE, "public")
 

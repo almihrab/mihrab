@@ -12,6 +12,7 @@ import contextlib
 import importlib.util
 import io
 import os
+import pathlib
 import sys
 import tarfile
 import tempfile
@@ -21,7 +22,8 @@ for _s in (sys.stdout, sys.stderr):
 sys.dont_write_bytecode = True
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-LIB = os.path.join(os.path.dirname(os.path.dirname(HERE)), "build", "lib")
+ROOT = next((str(p) for p in pathlib.Path(os.path.abspath(__file__)).parents if (p / "upstream.json").is_file()), None) or sys.exit(f"upstream.json غير موجود فوق {__file__}")  # جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
+LIB = os.path.join(ROOT, "build", "lib")
 spec = importlib.util.spec_from_file_location("_web_tree", os.path.join(LIB, "web_tree.py"))
 wt = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(wt)

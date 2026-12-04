@@ -9,12 +9,13 @@
 """
 import filecmp
 import os
+import pathlib
 import shutil
 import sys
 import tempfile
 
 sys.dont_write_bytecode = True
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = next((str(p) for p in pathlib.Path(os.path.abspath(__file__)).parents if (p / "upstream.json").is_file()), None) or sys.exit(f"upstream.json غير موجود فوق {__file__}")  # جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
 sys.path.insert(0, os.path.join(ROOT, "build", "lib"))
 import help_data  # noqa: E402
 

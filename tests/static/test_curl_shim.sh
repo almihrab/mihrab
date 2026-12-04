@@ -3,9 +3,14 @@
 #   bash tests/static/test_curl_shim.sh
 # بلا هذا لا يُرى الغلافُ يعمل إلّا في بناء لينكس الحقيقيّ — بعد ساعة، وفي اليوم الذي يردّ فيه الخادمُ 429.
 set -u
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# ‏جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات (‏[TST-02]).
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+while [ ! -f "$ROOT/upstream.json" ]; do
+  [ "$ROOT" = / ] && { echo "upstream.json غير موجود فوق ${BASH_SOURCE[0]}" >&2; exit 2; }
+  ROOT="$(dirname "$ROOT")"
+done
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
-cp "$HERE/build/lib/curl_shim.sh" "$T/curl"; chmod +x "$T/curl"
+cp "$ROOT/build/lib/curl_shim.sh" "$T/curl"; chmod +x "$T/curl"
 
 # ‏curl الوهميّ: يسجّل استدعاءاته، وسلوكُه بـFAKE_PRIMARY (المضيف الأوّل) وFAKE_FALLBACK (googlesource).
 # ويحاكي الحقيقيَّ في ما يهمّ: بلا `-f` يكتب صفحةَ «429» في الملفّ ويخرج 0.
