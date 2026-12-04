@@ -8362,10 +8362,24 @@ def _every_advertised_platform_is_actually_built():
         "منصّةٌ تُعلِنُها الصفحةُ ولا تبنيها مصفوفةُ البناء:\n       "
         + "\n       ".join(missing_ci)
         + "\n       الأثر: فرعُ تغليفٍ مكتوبٌ لا يُشغّلُه أحدٌ [PKG-01].")
-    stray = [d for d in sorted(declared) if d not in ids]
+    stray = [d for d in sorted(declared) if d not in ids and d != "web"]
     assert not stray, (
         "المصفوفةُ تبني معرّفًا لا تعرفه صفحةُ التنزيل: " + ", ".join(stray)
         + " — وظيفةُ ساعةٍ تُنتِج أصلًا لا يظهر في الجدول [PKG-01].")
+
+    # ── ٣ · ونسخةُ الويب أصلٌ خارجَ الجدول [WEB-11] ──
+    # لا صفَّ لها في الصفحة فلا يطلبها الضلعان أعلاه، ولا يراها أحدٌ إن سقطت: يبقى الإصدارُ بلا
+    # نسخة ويب، ويبقى المضيفُ الثابتُ على السابق. فتُطلَب في صفِّ لينكس x64 وحدَه — مرّتان
+    # أصلان بالاسم نفسِه يكتب ثانيهما فوق أوّلهما — وبفرعٍ يتحقّق من الشجرة قبل أن يحزمها.
+    _web_rows = [m.group(1).strip() for m in _re.finditer(
+        r"-\s*\{\s*name:\s*([^,]+),[^}]*?assets:\s*[^,}]*\bweb\b", wf)]
+    assert _web_rows == ["لينكس x64"], (
+        "نسخةُ الويب (‏`web` في `assets:`) تُحزَم من صفِّ «لينكس x64» وحدَه، ووُجدت في: %r — "
+        "فإمّا إصدارٌ بلا نسخة ويب، وإمّا أصلان بالاسم نفسِه [WEB-11]" % (_web_rows,))
+    for _need in ('want web', 'patch_web_host.py" --verify "$WEB"', 'web_tree.py" pack "$WEB" "$DIST/$STEM-web.tar.gz"'):
+        assert _need in pkg, (
+            "فرعُ نسخة الويب في `build/package_assets.sh` ينقصه `%s`: شجرةٌ لم تُتحقَّق تُحزَم كما هي، "
+            "أو لا تُحزَم أصلًا [WEB-11]" % _need)
 
 
 @check("سكربتاتُ البناء تطبع العربيّةَ بـUTF-8 لا بترميز الطرفيّة [ENC-01]")

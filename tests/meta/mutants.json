@@ -5016,6 +5016,77 @@
       "new": "  [ -d ../.mihrab-branding ] || { echo \"محراب: مجلّد التجهيز ../.mihrab-branding غائب (من $(pwd)) — يجهّزه build/build.sh (BRAND_STAGE)؛ شغِّله لا build.sh المنبع وحده، أو أزِل cd قبل الحقن\" >&2; true; }",
       "expect": "لا فحصَ قاتلًا لمجلّد التجهيز",
       "why": "السطرُ القاتل على مجلّد التجهيز قبل كتلة الهويّة هو ما يمسك ‏cd (أو تجهيزًا لم يجرِ) بأيّ شكلٍ وفي أيّ عمق؛ بدونه يكذب شرطُ ‎-d‎ فتُتخطّى الكتلةُ كلُّها بصمت والبناءُ أخضر."
+    },
+    {
+      "id": "web-tree-mtime-kept",
+      "file": "build/lib/web_tree.py",
+      "old": "            ti.size, ti.mtime, ti.mode = os.path.getsize(p), 0, 0o644\n",
+      "new": "            ti.size, ti.mtime, ti.mode = os.path.getsize(p), int(os.path.getmtime(p)), 0o644\n",
+      "expect": "الحتميّة",
+      "why": "[WEB-11] زمنُ الملفّ في الأرشيف: بناءان للشجرة نفسِها ببصمتين، فلا تصف البصمةُ المحتوى.",
+      "guardFile": "tests/static/test_web_tree.py",
+      "guard": "python tests/static/test_web_tree.py"
+    },
+    {
+      "id": "web-tree-no-size-limit",
+      "file": "build/lib/web_tree.py",
+      "old": "        if n > MAX_FILE:\n",
+      "new": "        if False:\n",
+      "expect": "ملفٌّ فوق حدّ المضيف",
+      "why": "[WEB-11] ملفٌّ فوق حدّ المضيف يُحزَم: يُرفض عند النشر بعد أن صار الإصدارُ عامًّا، فيبقى بلا نسخة ويب.",
+      "guardFile": "tests/static/test_web_tree.py",
+      "guard": "python tests/static/test_web_tree.py"
+    },
+    {
+      "id": "web-tree-stamp-packed",
+      "file": "build/lib/web_tree.py",
+      "old": "            elif rel not in EXCLUDE:\n",
+      "new": "            else:\n",
+      "expect": "بلا شاهد زمن البناء",
+      "why": "[WEB-11] شاهدُ زمن البناء في الأرشيف: يُخدَم للزائر ويغيّر البصمةَ في كلّ بناء.",
+      "guardFile": "tests/static/test_web_tree.py",
+      "guard": "python tests/static/test_web_tree.py"
+    },
+    {
+      "id": "web-asset-in-table",
+      "file": "build/publish_release.sh",
+      "old": "    if aid == \"web\":   # نسخةُ الويب خارجَ الجدول: مفتاحُها وحدَها\n",
+      "new": "    if False:\n",
+      "expect": "نسخةُ الويب في مفتاح web",
+      "why": "[WEB-11] نسخةُ الويب صفٌّ في جدول التنزيل بمعرّفٍ لا تعرفه الصفحة، ولا يجدها نشرُ المحرِّر.",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "web-pack-unverified",
+      "file": "build/package_assets.sh",
+      "old": "  \"$PY_BIN\" \"$HERE/build/patch_web_host.py\" --verify \"$WEB\" \\\n",
+      "new": "  true \\\n",
+      "expect": "[WEB-11]",
+      "why": "[WEB-11] الشجرةُ تُحزَم بلا تحقّق: صفحةُ مضيفٍ قديمة أو شجرةٌ لم تُعرَّب تُنشَر كما هي.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "web-asset-not-built",
+      "file": ".github/workflows/build-matrix.yml",
+      "old": "              assets: linux-x64-tar linux-x64-deb linux-x64-rpm web, native: true }",
+      "new": "              assets: linux-x64-tar linux-x64-deb linux-x64-rpm, native: true }",
+      "expect": "[WEB-11]",
+      "why": "[WEB-11] لا وظيفةَ تحزم نسخةَ الويب: يُنشَر الإصدارُ بلا نسخة ويب، ويبقى المضيفُ على السابق.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "manifest-web-other-release",
+      "file": "site/data/releases.json",
+      "old": "  \"base\": \"v1.121.05803/\",",
+      "new": "  \"base\": \"v1.121.05803/\",\n  \"web\": {\"file\": \"Mihrab-1.120.0-web.tar.gz\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\"},",
+      "expect": "ليست أصلَ هذا الإصدار",
+      "sec": "s40_manifest_platforms",
+      "why": "[WEB-11] المانيفستُ يشير إلى نسخة ويبٍ من إصدارٍ آخر: ينشر المحرِّرُ غيرَ ما تعرضه صفحةُ التنزيل.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
     }
   ]
 }

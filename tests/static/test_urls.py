@@ -492,16 +492,30 @@ if BASH:
                            ("بلا --target", ["--out", _out, "9.9.9", "win-x64-zip:" + _zip]),
                            ("إصدارٌ أقدم", ["--target", _SHA, "--out", _out, "0.1", "win-x64-zip:" + _zip]),
                            ("اسمٌ مكرَّر", ["--target", _SHA, "--out", _out, "9.9.9", "win-x64-zip:" + _zip,
-                                          "win-x64-setup:" + _zip])):
+                                          "win-x64-setup:" + _zip]),
+                           ("نسخةُ ويبٍ بغير اسمها", ["--target", _SHA, "--out", _out, "9.9.9", "web:" + _zip])):
             r, calls, _m = _rel(_rt, argv, keep=True)
             if r.returncode == 0 or calls:
                 _rej.append("%s: خروج %s و%d نداء" % (name, r.returncode, len(calls)))
         report(not _rej, "[REL-01] مدخلٌ مرفوضٌ قبل أيّ شبكة", " ؛ ".join(_rej))
         report(open(_TRACKED, "rb").read() == _before, "[REL-01] ‏--out لا يمسّ المانيفستَ المتعقَّب",
                "site/data/releases.json تغيّر")
+
+        # ‏[WEB-11] نسخةُ الويب تُرفع مع الإصدار وتُكتب في مفتاح `web` لا في `assets`: لا صفَّ لها في
+        # جدول التنزيل، ونشرُ المحرِّر يقرؤها من هناك.
+        _wb = b"web-9.9.9\n" * 300
+        _wp = os.path.join(_rt, "Mihrab-9.9.9-web.tar.gz")
+        with open(_wp, "wb") as f:
+            f.write(_wb)
+        r, calls, man = _rel(_rt, _ok + ["web:" + _wp.replace(os.sep, "/")])
+        report(r.returncode == 0 and (man or {}).get("web") == {"file": "Mihrab-9.9.9-web.tar.gz", "size": len(_wb),
+                                                                "sha256": _hl.sha256(_wb).hexdigest()}
+               and _got(man) == _want,
+               "[REL-01][WEB-11] نسخةُ الويب في مفتاح web ببصمةِ ما وصل، وأصولُ الجدول كما هي",
+               repr((r.returncode, (man or {}).get("web"), _got(man), r.stderr[-300:])))
 else:
     for _l in ("أصلُه downloads", "ممّا وصل", "الترتيب", "تُستأنف", "رفعٌ فاسد", "منشورٌ", "لا تودعه", "فارغ", "--force",
-               "قبل أيّ شبكة", "المتعقَّب"):
+               "قبل أيّ شبكة", "المتعقَّب", "نسخةُ الويب"):
         report(False, "[REL-01] " + _l, "لا bash في PATH")
 
 # ولا خادمَ ولا git في السكربت: الإصدارُ في GitHub، والمانيفستُ يودعه إنسانٌ في طلب دمج.
@@ -511,7 +525,7 @@ _rel_bad = sorted(set(re.findall(r"\b(?:scp|ssh|rsync|MIHRAB_SITE_HOST|git\s+(?:
                                  _rel_code)))
 report(not _rel_bad, "[REL-01] لا خادمَ ولا git في السكربت", ", ".join(_rel_bad))
 
-TOTAL = 56
+TOTAL = 57
 if ran != TOTAL:
     print(f"  ❌ شُغِّلت {ran} حالةً لا {TOTAL} — حالةٌ سقطت من الجدول")
     bad += 1
