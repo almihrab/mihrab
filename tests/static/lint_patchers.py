@@ -2051,6 +2051,23 @@ def _glass_shell_no_tile():
 _MENU_FG_DEFAULT = {"vs-dark": "#F0F0F0"}
 
 
+@check("mihrab-glass.css: قاعدةُ القوائم على حاوياتها الأربع، ومضيفُ الظلّ مجرّدًا بلا :has() ولا :host")
+def _glass_menu_hosts():
+    """متغيّراتُ القوائم تعبر حدَّ الظلّ بالوراثة من المضيف — فالمضيفُ يُطابَق **مجرّدًا**: القائمةُ داخل ظلّه لا في
+    ذرّيّته، و`:has(.monaco-menu-container)` لا يرى داخل الظلّ فلا يطابق أبدًا (سقط بها زجاجُ قائمة سياق المحرّر
+    كلُّه، ولم يمسكه إلّا L3 — مراجعةُ أميليا ومراد). ويُمسَك هنا ثابتًا بلا بناء."""
+    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    m = re.search(r"([^{}]+)\{[^{}]*--mihrab-menu-item-height\s*:\s*var\(--mihrab-glass-menu-item-height\)", body)
+    assert m, "لا قاعدةَ تضبط --mihrab-menu-item-height من --mihrab-glass-menu-item-height"
+    sels = [" ".join(s.split()) for s in _split_top_commas(m.group(1).strip())]
+    host = [s for s in sels if ".shadow-root-host" in s]
+    assert all(not re.search(r":has\(|:host", s) for s in host), (
+        f"مضيفُ الظلّ بشرطٍ لا يرى داخل الظلّ: {host} — ‏:has()/:host لا يبلغان القائمة فيسقط زجاجُ قائمة المحرّر")
+    tails = [s.rsplit(") ", 1)[-1] for s in sels]
+    want = [".context-view.monaco-menu-container", ".shadow-root-host", ".menubar-menu-items-holder", ".action-widget"]
+    assert sorted(tails) == sorted(want), f"حاوياتُ القائمة {tails} لا {want}"
+
+
 @check("mihrab-glass.css: نصُّ القوائم الزجاجيّة واختصاراتُها ‎≥4.5:1‎، وحافّةُ التحديد ‎≥3:1‎، فوق المحرّر والقشرة والتوهّج حتّى أدنى شفافيّة")
 def _glass_menu_contrast():
     """القائمةُ (القسم ٦) زجاجٌ مصبوغٌ بلون التمييز بكثافة «إعدادِ المستخدم ناقصَ عشر نقاط» — فوق ما يقع خلفها:
@@ -2069,10 +2086,23 @@ def _glass_menu_contrast():
     v = _glass_values()
     theme_cls = _glass_theme_classes()
 
+    # افتراضُ شفافيّة الاختصار من المُرقِّع نفسِه (قيمةُ المنبع) لا منسوخًا (مراجعةُ أميليا).
+    kb_default = re.search(r'KB_OPACITY = "var\(--mihrab-menu-keybinding-opacity, ([\d.]+)\)"',
+                           _read(os.path.join(ROOT, "build", "patch_menu_tokens.py")))
+    assert kb_default, "KB_OPACITY في patch_menu_tokens.py ليس بالصيغة المقيسة"
+    kb_default = float(kb_default.group(1))
+    kb_rules = {fn: re.search(r"\." + re.escape(theme_cls[fn]) + r"\s*\{[^}]*--mihrab-menu-keybinding-opacity\s*:\s*([\d.]+)\s*;", body)
+                for fn in M.GLASS_THEME_FILES}
+    # كلُّ ضبطٍ للمتغيّر في الورقة يجب أن يُنسَب إلى قاعدة سمةٍ بعينها هنا — وإلّا قِيس الافتراضُ وهو غيرُ ما يُرسَم
+    # (قاعدةٌ عامّةٌ للسمتين، أو ‏:is()، أو قيمةُ ‏var()) — فيفشل الحارسُ لا يتفاءل (مراجعةُ أميليا).
+    seen = len(re.findall(r"--mihrab-menu-keybinding-opacity\s*:", body))
+    assert seen == sum(1 for x in kb_rules.values() if x), (
+        f"--mihrab-menu-keybinding-opacity يُضبط {seen} مرّةً ولا يُنسب منها إلى قاعدة سمةٍ إلّا "
+        f"{sum(1 for x in kb_rules.values() if x)} — لا يدري الحارسُ أيَّ شفافيّةٍ يقيس")
+
     def kb_opacity(fn):
-        """شفافيّةُ الاختصار: ‏0.7 في المنبع، أو ما تضبطه الورقةُ في قاعدةٍ تخصّ هذه السمةَ وحدها."""
-        m_ = re.search(r"\." + re.escape(theme_cls[fn]) + r"\s*\{[^}]*--mihrab-menu-keybinding-opacity\s*:\s*([\d.]+)", body)
-        return float(m_.group(1)) if m_ else 0.7
+        """شفافيّةُ الاختصار: افتراضُ المُرقِّع، أو ما تضبطه الورقةُ في قاعدةٍ تخصّ هذه السمةَ وحدها."""
+        return float(kb_rules[fn].group(1)) if kb_rules[fn] else kb_default
     edges = []
     ext = os.path.join(ROOT, "extensions", "mihrab-themes", "themes")
     worst = []
@@ -2096,7 +2126,7 @@ def _glass_menu_contrast():
             for where, back in grounds:
                 bg = _mix_hex(inner, back, alpha)
                 sel = _mix_hex(c["focusBorder"], bg, selection)
-                # والاختصارُ (‏.keybinding) بلون النصّ نفسِه وشفافيّة ‎0.7‎ ثابتةٍ في ورقة القائمة المولَّدة (‏menu.ts)، تُرفَع على
+                # والاختصارُ (‏.keybinding) بلون النصّ نفسِه وشفافيّة ‏--mihrab-menu-keybinding-opacity (‏0.7 افتراضًا، ‏0.85 في الفاتحة)، تُرفَع على
                 # البند المحدَّد (‏opacity: unset) — نصٌّ يُقرأ ليُتعلَّم (مراجعةُ سالي: ‎4.3:1‎ في الفاتحة).
                 for state, ground, text in (("القائمة", bg, fg), ("البند المحدَّد", sel, fg), ("الاختصار", bg, _mix_hex(fg, bg, kb_opacity(fn)))):
                     r = _contrast(text, ground)

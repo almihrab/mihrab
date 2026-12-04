@@ -4996,6 +4996,26 @@
       "new": "KB_OPACITY = \"var(--mihrab-menu-keybinding-opacity, 0.85)\"",
       "expect": "أُضيف",
       "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] افتراضُ شفافيّة الاختصار غيرُ قيمة المنبع: تتغيّر القوائمُ في كلّ سمةٍ بلا ورقة الزجاج."
+    },
+    {
+      "id": "menu-shadow-host-has",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": ".monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .shadow-root-host,\n",
+      "new": ".monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .shadow-root-host:has(.monaco-menu-container),\n",
+      "expect": "مضيفُ الظلّ بشرطٍ",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] ‏:has() على مضيف الظلّ لا يرى القائمةَ داخل ظلّه فلا يطابق أبدًا: سقط زجاجُ قائمة سياق المحرّر كلُّه (مراجعةُ أميليا ومراد)."
+    },
+    {
+      "id": "menu-keybinding-opacity-unattributed",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t\t--mihrab-menu-keybinding-opacity: 0.85;\n",
+      "new": "\t\t\t--mihrab-menu-keybinding-opacity: var(--mihrab-kb, 0.85);\n",
+      "expect": "لا يدري الحارسُ",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] شفافيّةُ الاختصار بقيمةٍ لا يحلّلها الحارس: كان يرجع إلى الافتراض صامتًا ويقيس غيرَ ما يُرسَم (مراجعةُ أميليا ومراد)."
     }
   ]
 }

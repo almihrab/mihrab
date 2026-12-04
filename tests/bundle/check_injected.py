@@ -928,6 +928,9 @@ def _activitybar_card_and_menus_shipped():
         assert sq(sel) in css_sq, f"قاعدةُ البطاقة غائبةٌ من الورقة المشحونة: {sel[:80]}…"
     assert "--mihrab-menu-item-height:" in css_sq.replace(" ", "") and ".shadow-root-host" in css_sq, (
         "قسمُ القوائم من ورقة الزجاج غائبٌ عن الورقة المشحونة")
+    # المضيفُ مجرّدًا: ‏:has() لا يرى القائمةَ داخل الظلّ فلا يطابق أبدًا، وكان الشرطُ أعلاه يمرّ معه (مراجعةُ مراد).
+    assert ".shadow-root-host:has(" not in css_sq and ".shadow-root-host:host" not in css_sq, (
+        "مضيفُ الظلّ في الورقة المشحونة بشرطٍ لا يرى داخل الظلّ — يسقط زجاجُ قائمة سياق المحرّر")
 
 
 @check("خطّ AR-02: @font-face بملفٍّ مجاور في CSS المشحون (مشروط بتوريد الخطّ)")
