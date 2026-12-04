@@ -66,6 +66,9 @@ PATCHERS = [
     # شريطُ الأنشطة بطاقةٌ مستقلّةٌ مع سمتَي محراب (تصميمُ الزجاج السائل، القسم 3): شروطُ الالتصاق الثلاثةُ في
     # الشيفرة وقواعدُه في الورقة تُبوَّب بشرط الفجوة نفسِه (‏isMihrabFloatingGap) — فتتطلّب رقعةَ الفجوة قبلها.
     ("patch_activitybar_card.py", "root", None),
+    # شريطُ العنوان يتّسع لحبّةٍ زجاجيّةٍ بفجوة البطاقات فوقها وتحتها مع سمتَي محراب (القسم 4): ‏minimumHeight في
+    # الجزأين، وإشاراتُ المرور في macOS — بشرط الفجوة نفسِه (‏isMihrabFloatingGap)، فتتطلّب رقعةَ الفجوة قبلها.
+    ("patch_titlebar_card.py", "root", None),
     # ارتفاعُ بنود القوائم وقوّةُ تمويهها متغيّران (بقيم المنبع افتراضًا): الورقةُ المولَّدة تُحقَن في
     # shadow DOM فلا تبلغها قاعدة، والمتغيّرُ يعبر الظلَّ بالوراثة.
     ("patch_menu_tokens.py", "file", ["src/vs/base/browser/ui/menu/menu.ts"]),
@@ -79,6 +82,7 @@ PATCHERS = [
 # نظيفٍ لا يجد فيه ما يتطلّبه، أو يُطمئن إلى مراسٍ لا يراها البناءُ بعد ترقيعٍ سابق.
 PATCHER_PREREQUISITES = {
     "patch_activitybar_card.py": ["patch_floating_gap.py"],
+    "patch_titlebar_card.py": ["patch_floating_gap.py"],
 }
 
 # رُقَع «الجذر» تشتقّ ملفّاتها من قائمة FILES داخلها. لا تُسرَد هنا يدويًّا: نسخةٌ
@@ -91,6 +95,7 @@ ROOT_PATCHER_FILES_ATTR = {
     "patch_policy_links.py": "FILES",
     "patch_floating_gap.py": "FILES",
     "patch_activitybar_card.py": "FILES",
+    "patch_titlebar_card.py": "FILES",
 }
 
 # مرقِّعات بناء لا تُطبَّق على مصدر vscode مباشرةً (تُستثنى من فحص المراسي L1، لكنّها

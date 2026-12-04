@@ -1900,13 +1900,22 @@ def _glass_css_lint():
             continue
         for prop, value in _css_decls(decls):
             if prop == "background":
-                assert re.fullmatch(r"var\(--mihrab-glass-sheen\),\s*var\(--mihrab-glass-(sidebar|panel|activitybar)\)", value), (
+                assert re.fullmatch(r"var\(--mihrab-glass-sheen\),\s*var\(--mihrab-glass-(sidebar|panel|activitybar|titlebar)\)", value), (
                     f"طبقةُ بطاقةٍ ترسم غيرَ متغيّرَي اللمعة والسطح: «{sel[-60:]}» ← {value}")
     for var, color in (("--mihrab-glow-teal", "--vscode-focusBorder"), ("--mihrab-glow-gold", "--vscode-editorCursor-foreground")):
         # **كلُّ** استعمالٍ للنسبة من اللون نفسِه — لا أحدُها: توهّجٌ واحدٌ بلونٍ آخر يكفي ليُرسَم ما لا يُقاس.
         uses = re.findall(r"color-mix\(\s*in\s+srgb\s*,\s*([^,]+?)\s+var\(" + re.escape(var) + r"\)", body)
         assert uses and all(u.strip() == f"var({color})" for u in uses), (
             f"التوهّجُ {var} يُمزَج بغير {color}: {uses} — الحارسُ يقيس لونًا لا يُرسَم")
+
+
+def _glow_inactive(body):
+    """توهّجُ النافذة غير النشطة: ما تضبطه قاعدةُ ‏`:has(.part.titlebar.inactive)` (أخفضُ من النشط — يحرسه فحصُ الورقة)."""
+    for sel, decls in _css_rules_any_depth(body):
+        if ".part.titlebar.inactive" in sel and "--mihrab-glow-teal" in decls:
+            pct = lambda var: float(re.search(re.escape(var) + r"\s*:\s*(\d+(?:\.\d+)?)%", decls).group(1)) / 100
+            return {"teal_inactive": pct("--mihrab-glow-teal"), "gold_inactive": pct("--mihrab-glow-gold")}
+    raise AssertionError("لا قاعدةَ لتوهّج النافذة غير النشطة في الورقة — الحارسُ لا يدري ما يقيس")
 
 
 def _glass_values():
@@ -1968,7 +1977,15 @@ def _glass_values():
                 if prop == "backdrop-filter":
                     assert value == "blur(var(--mihrab-glass-blur)) saturate(var(--mihrab-glass-saturate))", (
                         f"طبقةُ بطاقةٍ تموِّه بغير متغيّرَي الورقة («{sel[-50:]}»): {value}")
+    # وحبّةُ شريط العنوان (القسم ٧) أخفُّ من البطاقات بنسبةٍ مكتوبة: معادلتُها بنصّها، ويُقاس نصُّ الشريط فوقها.
+    tb = " ".join(re.search(r"--mihrab-glass-titlebar\s*:\s*([^;]+);", body).group(1).split())
+    assert tb == "color-mix(in srgb, var(--vscode-sideBar-background) var(--mihrab-glass-titlebar-tint), transparent)", (
+        f"--mihrab-glass-titlebar ليس بالصيغة المقيسة: «{tb}»")
+    tb_tint = re.fullmatch(r"calc\(var\(--mihrab-glass-tint\) - (\d+(?:\.\d+)?)%\)",
+                           " ".join(re.search(r"--mihrab-glass-titlebar-tint\s*:\s*([^;]+);", body).group(1).split()))
+    assert tb_tint, "--mihrab-glass-titlebar-tint ليس «كثافةَ البطاقات ناقصَ نسبة» — الحارسُ لا يدري ما يقيس"
     return {"tint": pct("--mihrab-glass-tint-base"), "teal": pct("--mihrab-glow-teal"),
+            "titlebar_off": float(tb_tint.group(1)) / 100, **_glow_inactive(body),
             "gold": pct("--mihrab-glow-gold"), "header": pct("--mihrab-glass-header-tint"), "sheen": sheen,
             "saturate": sat}
 
@@ -2212,6 +2229,23 @@ def _glass_contrast():
                  for space in ("sRGB", "خطّيّ")]
         surfaces = ("sideBar.background", "panel.background",
                     "modernActivityBar.background" if "modernActivityBar.background" in c else "activityBar.background")
+        # حبّةُ شريط العنوان (القسم ٧): لونُ الشريط الجانبيّ بكثافة البطاقات ناقصَ نسبتها، ونصُّ الشريط فوقها نشطًا وغيرَ
+        # نشط — فوق ذروة التوهّج أعلى النافذة حيث هي.
+        # والنافذةُ غيرُ النشطة بقشرتها وتوهّجها الخافت (‏`:has(.part.titlebar.inactive)`)، لا بذروة النشطة.
+        states = [("titleBar.activeForeground", "modernUI.shellBackground", v["teal"], v["gold"]),
+                  ("titleBar.inactiveForeground", "modernUI.inactiveShellBackground", v["teal_inactive"], v["gold_inactive"])]
+        for k, shell_key, teal, gold in states:
+            shell = c.get(shell_key) or c["modernUI.shellBackground"]
+            for glow, backdrop in [(f"{name}/{shell}/{space}", _saturate(_mix_hex(c[key], shell, a), v["saturate"][fn], space == "خطّيّ"))
+                                   for name, key, a in (("الفيروزيّ", "focusBorder", teal), ("الذهبيّ", "editorCursor.foreground", gold))
+                                   for space in ("sRGB", "خطّيّ")]:
+              for sheen in (0.0, v["sheen"][fn]):
+                glass = _mix_hex("#FFFFFF", _mix_hex(c["sideBar.background"], backdrop, v["tint"] - v["titlebar_off"]), sheen)
+                if True:
+                    r = _contrast(c[k], glass)
+                    assert r >= AA_MIN, (
+                        f"[{label}] {k} = {c[k]} فوق حبّة شريط العنوان عند ذروة التوهّج {glow} ولمعةٍ {sheen:.0%} "
+                        f"({glass}) تباينه {r:.2f}:1 < {AA_MIN}:1 — خفّف نقصانَ --mihrab-glass-titlebar-tint في {M.GLASS_CSS}")
         for surface_key in surfaces:
             for glow, backdrop in peaks:
                 for sheen in (0.0, v["sheen"][fn]):

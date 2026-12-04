@@ -514,6 +514,8 @@ fi
 [[ -f "$ROOT/build/patch_floating_gap.py" ]] && cp -f "$ROOT/build/patch_floating_gap.py" "$UP/.mihrab-patch-floating-gap.py"
 # شريطُ الأنشطة بطاقةٌ مستقلّةٌ مع سمتَي محراب (يتطلّب رقعةَ الفجوة قبله: يستعمل isMihrabFloatingGap).
 [[ -f "$ROOT/build/patch_activitybar_card.py" ]] && cp -f "$ROOT/build/patch_activitybar_card.py" "$UP/.mihrab-patch-activitybar-card.py"
+# شريطُ العنوان يتّسع لحبّةٍ بفجوة البطاقات مع سمتَي محراب (يتطلّب رقعةَ الفجوة قبله).
+[[ -f "$ROOT/build/patch_titlebar_card.py" ]] && cp -f "$ROOT/build/patch_titlebar_card.py" "$UP/.mihrab-patch-titlebar-card.py"
 # ارتفاعُ بنود القوائم وتمويهُها متغيّران بقيم المنبع افتراضًا: ورقةُ الزجاج تضبطهما عبر حدّ الظلّ.
 [[ -f "$ROOT/build/patch_menu_tokens.py" ]] && cp -f "$ROOT/build/patch_menu_tokens.py" "$UP/.mihrab-patch-menu-tokens.py"
 [[ -d "$ROOT/patches/core" ]] && { rm -rf "$UP/.mihrab-core"; cp -rf "$ROOT/patches/core" "$UP/.mihrab-core"; }

@@ -1117,3 +1117,13 @@
 	padding-right: 0;
 	padding-left: 22px;
 }
+
+/* ── 40. حبّةُ شريط العنوان (تصميمُ الزجاج، ‏patches/mihrab-glass.css القسم ٧): **جهةُ** أزرار النافذة.
+   الحبّةُ هناك متماثلةٌ حول المحور (الهامشُ الخارجيّ من الجهتين)، وتنتهي قبل أزرار النافذة بفجوة — والأزرارُ
+   يرسمها النظامُ **يسارًا فيزيائيًّا** في القشرة اليمينيّة: على ويندوز ولينكس لأنّها آخرُ السطر (‏`.titlebar-right`)
+   والسطرُ ينقلب (قِيس: ‎[0, 138]‎ من ‎1444‎)، وفي macOS لأنّ إشاراتِ المرور يسارٌ دائمًا. فالإزاحةُ ‏`left`، وعرضُ
+   الأزرار (‏`--mihrab-titlebar-controls`) ووحدةُ التكبير من ورقة الزجاج. والمحدِّدُ يبدأ بـ`html[dir="rtl"]` (رقعةُ النواة تضعه على الجذر أيضًا)
+   كي يغلب تخصيصُه قاعدةَ الزجاج التي تُحمَّل بعد هذه الورقة؛ ولا يلزمه صنفا السمتين: الطبقةُ لا تُرسَم إلّا بهما. ── */
+html[dir="rtl"] .monaco-workbench[dir="rtl"].floating-panels.modern-ui-frosted-glass:not(.modern-ui-compact) .part.titlebar > .titlebar-container::before {
+	left: calc(var(--mihrab-titlebar-controls, 0px) + var(--modern-ui-floating-card-margin) * var(--mihrab-titlebar-unit, 1));
+}

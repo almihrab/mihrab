@@ -72,6 +72,15 @@
 			--mihrab-glass-menu-item-height: 30px;
 			--mihrab-glass-menu-tint: 18%;
 			--mihrab-glass-menu-selection: 30%;
+			/* شريطُ العنوان وشريطُ الحالة حبّتان (القسمان ٧ و٨): زجاجُ حبّة العنوان أخفُّ من البطاقات — هي إطارُ النافذة لا
+			   مساحةُ العمل (مراجعةُ سالي) — بخمس نقاطٍ لا أكثر: نصُّ الشريط فوق ذروة التوهّج أعلى النافذة يحتاجها (قِيس في L0:
+			   بنقصان ‎15‎ نزل نصُّ الفاتحة النشطُ إلى ‎4.2:1‎). وارتفاعُها (‎28px‎) والفجوةُ فوقها وتحتها من الشيفرة
+			   (‏build/patch_titlebar_card.py). */
+			--mihrab-glass-titlebar-tint: calc(var(--mihrab-glass-tint) - 5%);
+			--mihrab-glass-titlebar: color-mix(in srgb, var(--vscode-sideBar-background) var(--mihrab-glass-titlebar-tint), transparent);
+			/* أزرارُ شريط الأنشطة وصفوفُ القوائم (القسم ٩). */
+			--mihrab-glass-item-radius: 12px;
+			--mihrab-glass-row-radius: 8px;
 			/* قيمةُ المنبع محفوظةً قبل أن نكبّرها على البطاقات، كي تعود إليها عناصرُها الداخليّة. */
 			--mihrab-radius-large-base: var(--vscode-cornerRadius-large);
 		}
@@ -321,6 +330,98 @@
 		   — لا ‏small كلُّه في القائمة، الذي يبلغ منزلقَ التمرير وحقلَ البحث وأزرارَ الرأس ومنتقياتِ الدردشة (مراجعةُ أميليا). */
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .action-widget .monaco-list .monaco-list-row:not(.separator) {
 			border-radius: var(--mihrab-glass-menu-item-radius);
+		}
+		/* ── ٧) شريطُ العنوان حبّةٌ زجاجيّة. الشريطُ مع سمتَي محراب **فجوةٌ + ‎28px‎ + فجوة** (‏build/patch_titlebar_card.py،
+		   م-٣٩): الحبّةُ بارتفاع حبّة شريط الحالة، والفجوةُ تحتها كالفجوة بين البطاقات — داخلَ ‎35px‎ المنبع كانت ‎5px‎ فتبدو
+		   ملتصقةً بالبطاقات (مراجعةُ سالي). فالحبّةُ طبقةٌ زخرفيّةٌ (‏`::before`) داخل الشريط لا هامشٌ عليه، بحوافّ البطاقات
+		   نفسِها: الفجوةُ فوقها وتحتها، والهامشُ الخارجيّ من حافّة النافذة، وتنتهي قبل أزرار النافذة بفجوة.
+
+		   ‏**وحداتُه**: حاويةُ الشريط «مضادّةُ التكبير» (‏`.counter-zoom`) حين تُرسَم أزرارُ النظام — تُلغي تكبيرَ الصفحة كي
+		   تبقى الأزرارُ بحجمها. فطولٌ داخلها يُضرَب في ‏`--zoom-factor` كي يساوي الطولَ نفسَه في سائر المنضدة.
+
+		   ‏**وأزرارُ النافذة** يرسمها النظامُ فوق مستطيلٍ مُصمَتٍ بلون القشرة (‏`titlebarPart.ts: updateWindowControls`)،
+		   فالحبّةُ تنتهي قبلها بفجوة. وعرضُها عرضُ المنبع (‏`titlebarpart.css`: ‏‎138px‎ على ويندوز ولينكس، و‎70px‎ لإشارات
+		   المرور في macOS) يُضبط هنا، أمّا **جهتُها** فاتّجاهيّةٌ فمكانُها patches/mihrab-rtl.css (القاعدة 40): الورقةُ هنا
+		   متماثلةٌ حول المحور.
+
+		   ‏**بلا ‏`isolation`** على الحاوية: قوائمُ «ملف» و«تحرير» داخلها، وسياقُ تكديسٍ يحبسها خلف البطاقات تحتها. فالطبقةُ بلا
+		   ‏`z-index` (ترتيبُ الرسم)، وما فوقها من الشريط مموضَعٌ أو بـ‏`z-index` في المنبع (شريطُ القوائم ومركزُ الأوامر وشريطُ
+		   الأدوات)، والمناطقُ الثلاث مموضَعةٌ هنا كي يبقى عنوانُ النافذة النصّيُّ (مركزُ الأوامر مطفأ) فوقها.
+		   ‏**والكثافةُ المضغوطة** على المنبع: الشريطُ فيها بارتفاع المنبع والبطاقاتُ متلاصقة. ── */
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.titlebar > .titlebar-container {
+			--mihrab-titlebar-unit: var(--zoom-factor, 1);
+			--mihrab-titlebar-controls: 0px;
+			position: relative;
+		}
+
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):is(.windows, .linux):not(.web) .part.titlebar > .titlebar-container:has(> .titlebar-right > .window-controls-container) {
+			--mihrab-titlebar-controls: calc(138px / var(--zoom-factor, 1));
+		}
+
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):is(.windows, .linux):not(.web) .part.titlebar > .titlebar-container.counter-zoom:has(> .titlebar-right > .window-controls-container) {
+			--mihrab-titlebar-controls: 138px;
+		}
+
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact).mac:not(.web) .part.titlebar > .titlebar-container:has(.window-controls-container) {
+			--mihrab-titlebar-controls: 70px;
+		}
+
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.titlebar > .titlebar-container::before {
+			content: '';
+			position: absolute;
+			inset: calc(var(--modern-ui-floating-card-margin) * var(--mihrab-titlebar-unit)) calc(var(--modern-ui-floating-card-outer-margin) * var(--mihrab-titlebar-unit));
+			border-radius: 999px;
+			pointer-events: none;
+			background: var(--mihrab-glass-sheen), var(--mihrab-glass-titlebar);
+			box-shadow: inset 0 1px 0 var(--mihrab-glass-edge);
+			backdrop-filter: blur(var(--mihrab-glass-blur)) saturate(var(--mihrab-glass-saturate));
+		}
+
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.titlebar > .titlebar-container > :is(.titlebar-left, .titlebar-center, .titlebar-right) {
+			position: relative;
+		}
+
+		/* ── ٨) شريطُ الحالة حبّةٌ بحوافّ البطاقات. **لونُه يبقى لونَ الحالة** (يكتبه المنبعُ مُضمَّنًا: أزرقُ التنقيح
+		   وبنفسجيُّ «لا مجلّد» وغيرُهما) — فالحبّةُ لا تُسقط معنًى يحمله اللون. وهي حدٌّ شفّافٌ على الطرفين وخلفيّةٌ
+		   مقصوصةٌ إلى ما داخله (‏`background-clip`) — لا ‏`clip-path` ولا هامش: لا سياقَ تكديسٍ (يحرسه L0) ولا صندوقٌ يتغيّر
+		   (‏`border-box` في المنبع). والحشوةُ داخل الحبّة كحشوة المنبع. ── */
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.statusbar {
+			border-style: solid;
+			border-color: transparent;
+			border-width: 1px var(--modern-ui-floating-card-outer-margin);
+			background-clip: padding-box;
+			border-radius: 999px;
+			padding: var(--vscode-spacing-size20) 10px;
+		}
+
+		/* ── ٩) أزرارُ شريط الأنشطة وصفوفُ القوائم بزوايا أوسع، والزرُّ النشطُ بحافّة الحالة. الحافّةُ ظلٌّ داخليٌّ (‏`inset`)
+		   لا ‏`border`: لا يغيّر صندوقًا ولا يُزيح أيقونةً، ولا يتداخل مع إطار التركيز (‏`outline`) لمستخدم لوحة المفاتيح. ── */
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .part.activitybar .action-item :is(.action-label, .active-item-indicator) {
+			border-radius: var(--mihrab-glass-item-radius);
+		}
+
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .part.activitybar .action-item.checked .active-item-indicator {
+			box-shadow: inset 0 0 0 1px var(--mihrab-glass-accent-edge);
+		}
+
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .part:is(.sidebar, .auxiliarybar, .panel) .monaco-list-row,
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .quick-input-widget .monaco-list-row {
+			border-radius: var(--mihrab-glass-row-radius);
+		}
+
+		/* ── ١٠) لوحةُ الأوامر والإشعاراتُ كالقوائم (القسم ٦): زوايا ‎14px‎، وحافّةٌ بلون التمييز، وكثافةُ «إعدادِ المستخدم
+		   ناقصَ عشر نقاط». المنبعُ يرسم زجاجَها في ‏`::before` بلونٍ يقرؤه من متغيّرٍ وسيط (‏`frostedGlass.css`)، فنضبط ذلك
+		   المتغيّرَ على العنصر نفسِه — يُحسَم حيث يُعرَّف — فلا طبقةَ ثانية. ── */
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .quick-input-widget:not(.quick-input-widget-overlay) {
+			--modern-ui-glass-quick-input-background: color-mix(in srgb, var(--modern-ui-solid-quick-input-background) calc(var(--modern-ui-glass-opacity, 80%) - 10%), transparent);
+			border-radius: var(--mihrab-glass-menu-radius);
+			box-shadow: 0 0 0 1px var(--vscode-menu-border, var(--mihrab-glass-accent-edge)), 0 18px 48px var(--vscode-widget-shadow);
+		}
+
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) :is(.notification-toast, .notifications-center) {
+			--modern-ui-glass-notifications-background: color-mix(in srgb, var(--vscode-notifications-background) calc(var(--modern-ui-glass-opacity, 80%) - 10%), transparent);
+			border-radius: var(--mihrab-glass-menu-radius);
+			box-shadow: 0 0 0 1px color-mix(in srgb, var(--vscode-focusBorder) 40%, transparent), 0 18px 48px var(--vscode-widget-shadow);
 		}
 	}
 }
