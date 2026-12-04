@@ -250,19 +250,29 @@ BRANDING_SESSIONS_ASSETS = [
     ("assets/branding/sessions/mihrab-letterpress-sessions-light.svg", "src/vs/sessions/contrib/chat/browser/media/letterpress-sessions-light.svg"),
 ]
 
-# مصدرُ code.png (لينكس) وcode.icns (macOS، يولّده build/gen_icns.py): لا يفحص الحقنُ غيابَه فحصًا
-# قاتلًا، فيحرسه L0 عبر BRANDING_STAGE أدناه.
-BRANDING_LINUX_MAC_SOURCE = "assets/branding/logo/mihrab-mark-color-256.png"
+# مصدرا code.png (لينكس، 1024) وcode.icns (macOS، بمقاساته الحقيقيّة) — يرسمهما gen_ico.py ويُلتزَمان، فيُنسخان
+# في التجهيز. لا يفحص الحقنُ غيابَهما فحصًا قاتلًا، فيحرسهما L0 عبر BRANDING_STAGE، وL2 على الحزمة.
+BRANDING_LINUX_SOURCE = "assets/branding/logo/mihrab-mark-color-1024.png"   # ‏resources/linux/code.png
+BRANDING_MAC_SOURCE = "assets/branding/logo/mihrab.icns"                     # ‏resources/darwin/code.icns
+# كتلُ ‎code.icns‎ (النوع، المقاسُ بالبكسل) — مواصفةُ Apple، مستقلّةً عن المولِّد: ‏icp4 = 16، ‏icp5 = 32،
+# ‏ic11 = ‏16@2x، ‏ic12 = ‏32@2x، ‏ic07 = 128، ‏ic08 = 256، ‏ic13 = ‏128@2x، ‏ic09 = 512، ‏ic14 = ‏256@2x،
+# ‏ic10 = ‏512@2x. يطابقها ICNS_TYPES في gen_ico.py (الحارس)، ويقرأ L0 الملفَّ الملتزَم بلا Pillow فيطابقه بها.
+BRANDING_ICNS_TYPES = (("icp4", 16), ("icp5", 32), ("ic11", 32), ("ic12", 64), ("ic07", 128), ("ic08", 256),
+                       ("ic13", 256), ("ic09", 512), ("ic14", 512), ("ic10", 1024))
+# أصولٌ لينكسيّة لا تُشحن داخل التطبيق: أيقونةُ RPM يقرؤها gulpfile.vscode.linux.ts من الشجرة وقتَ بناء الحزمة.
+# (مصدر، هدف في resources/linux/) — يقيسها L2 في الشجرة بعد الحقن.
+BRANDING_LINUX_TREE = [("assets/branding/linux/mihrab.xpm", "rpm/code.xpm")]
 
 # ما يجهّزه build.sh في ‎.upstream/.mihrab-branding/‎: (مصدر ← اسمُه في مجلّد التجهيز). يطابقه L0
-# **زوجًا زوجًا** في الاتّجاهين (‏cp وسطر gen_icns)، ويشترط أن تقرأ كتلةُ الحقن كلَّ اسم. فلا يمرّ
+# **زوجًا زوجًا** في الاتّجاهين (‏سطورُ cp، وgen_icns إن عاد)، ويشترط أن تقرأ كتلةُ الحقن كلَّ اسم. فلا يمرّ
 # مسارٌ خاطئ ولا اسمُ وجهةٍ خاطئ ولا سطرٌ محذوف — وكلُّها يتخطّاها ‎[[ -f ]]‎ بصمت.
 BRANDING_STAGE = [
     ("assets/branding/windows/mihrab.ico", "code.ico"),
     ("assets/branding/windows/mihrab_150x150.png", "code_150x150.png"),
     ("assets/branding/windows/mihrab_70x70.png", "code_70x70.png"),
-    (BRANDING_LINUX_MAC_SOURCE, "code.png"),
-    (BRANDING_LINUX_MAC_SOURCE, "code.icns"),
+    (BRANDING_LINUX_SOURCE, "code.png"),
+    (BRANDING_MAC_SOURCE, "code.icns"),
+    ("assets/branding/linux/mihrab.xpm", "code.xpm"),
     ("assets/branding/workbench/mihrab-appicon.svg", "code-icon.svg"),
 ] + [
     (f"assets/branding/windows/installer/{n}.bmp", f"{n}.bmp") for n in BRANDING_INNO
@@ -294,6 +304,7 @@ BRANDING_INJECT = [
     ("code_70x70.png", "resources/win32/code_70x70.png", True),
     ("code.png", "resources/linux/code.png", False),
     ("code.icns", "resources/darwin/code.icns", False),
+    ("code.xpm", "resources/linux/rpm/code.xpm", True),
     ("code-icon.svg", "src/vs/workbench/browser/media/code-icon.svg", True),
 ] + [
     (f"{n}.bmp", f"resources/win32/{n}.bmp", True) for n in BRANDING_INNO
@@ -342,6 +353,7 @@ BRANDING_ICO_SIZES = (16, 24, 32, 48, 64, 128, 256)
 # أصولٌ نقطيّةٌ مربّعة ومقاسُها بالبكسل (يقيسه L0 من ترويسة PNG بلا Pillow).
 BRANDING_PNG_SIZES = {
     "assets/branding/logo/mihrab-mark-color-256.png": 256,
+    "assets/branding/logo/mihrab-mark-color-1024.png": 1024,
     "assets/branding/logo/mihrab-mark-dark-256.png": 256,
     "assets/branding/windows/mihrab_150x150.png": 150,
     "assets/branding/windows/mihrab_70x70.png": 70,

@@ -2,6 +2,9 @@
 # -*- coding: utf-8 -*-
 """يبني `code.icns` (أيقونةُ تطبيق macOS) من PNG واحدٍ 256×256.
 
+⚠️ لا يستدعيه البناءُ لأيقونة التطبيق: ‏`code.icns` أصلٌ ملتزَم يرسمه `assets/branding/gen_ico.py` بكتلٍ
+بمقاساتها الحقيقيّة (‏`logo/mihrab.icns`). يبقى هنا لأيقونات أنواع الملفّات في macOS (دفعةٌ لاحقة).
+
     python build/gen_icns.py assets/branding/logo/mihrab-mark-color-256.png out/code.icns
 
 لماذا يدويًّا لا بأداة؟ `iconutil` موجودٌ على macOS وحده، وPillow ليست اعتماديّةَ

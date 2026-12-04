@@ -5192,10 +5192,10 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "build/build.sh",
-      "old": "  \"$PY_BIN\" \"$ROOT/build/gen_icns.py\" \"$BRAND_SRC/logo/mihrab-mark-color-256.png\" \\",
-      "new": "  : \"$PY_BIN\" \"$ROOT/build/gen_icns.py\" \"$BRAND_SRC/logo/mihrab-mark-color-256.png\" \\",
+      "old": "[[ -f \"$BRAND_SRC/logo/mihrab.icns\" ]] && cp -f \"$BRAND_SRC/logo/mihrab.icns\" \"$BRAND_STAGE/code.icns\"",
+      "new": ": [[ -f \"$BRAND_SRC/logo/mihrab.icns\" ]] && cp -f \"$BRAND_SRC/logo/mihrab.icns\" \"$BRAND_STAGE/code.icns\"",
       "expect": "سطرُ تجهيزٍ بشكلٍ غير معروف",
-      "why": "مولِّدُ code.icns معطَّلٌ بـ`:`. كان حارسُ التجهيز يبحث عن `gen_icns.py\" \"$BRAND_SRC/…` في أيّ موضعٍ من السطر فمرّ، والحقنُ يتخطّى code.icns الغائبة برفق: شعارُ VSCodium في Dock والفحوصُ خضراء."
+      "why": "تجهيزُ code.icns معطَّلٌ بـ`:`. والحقنُ يتخطّى code.icns الغائبة برفق: شعارُ VSCodium في Dock والفحوصُ خضراء — يمسكه حارسُ التجهيز سطرًا سطرًا (قائمةٌ بيضاء)."
     },
     {
       "id": "brand-svg-table-dest",
@@ -6219,6 +6219,56 @@
       "why": "[DEP-01] المحاولاتُ كلُّها في لحظة: كلُّ نشرٍ ينتظر الانتشارَ يحمرّ.",
       "guardFile": "tests/static/test_cloudflare_job.py",
       "guard": "python tests/static/test_cloudflare_job.py"
+    },
+    {
+      "id": "brand-rpm-not-injected",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "    cp -f ../.mihrab-branding/code.xpm resources/linux/rpm/code.xpm",
+      "new": "    : cp -f ../.mihrab-branding/code.xpm resources/linux/rpm/code.xpm",
+      "expect": "سطرُ نسخٍ بشكلٍ غير معروف",
+      "why": "أيقونةُ RPM تُجهَّز ولا تُحقَن: تحمل حزمةُ RPM رأسَ VSCodium."
+    },
+    {
+      "id": "icons-icns-from-256",
+      "guardFile": "tests/brand/check_icons.py",
+      "guard": "python tests/brand/check_icons.py",
+      "file": "assets/branding/gen_ico.py",
+      "old": "                                    linux.resize((px, px), Image.LANCZOS) if px > 256 and px < linux.width else",
+      "new": "                                    color.resize((256, 256), Image.LANCZOS).resize((px, px), Image.LANCZOS) if px > 256 else",
+      "expect": "logo/mihrab.icns = ناتج المولِّد",
+      "why": "رجوعُ كتل ‎.icns‎ الكبيرة إلى 256 مكبَّرة. دون إعادة التوليد يفترق الملتزَمُ عن المولِّد؛ ومعها تمسكه icns_invariants (‏512/1024 ≠ صورة لينكس)."
+    },
+    {
+      "id": "icons-icns-retina-swapped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/patch_manifest.py",
+      "old": "(\"ic14\", 512), (\"ic10\", 1024))",
+      "new": "(\"ic14\", 1024), (\"ic10\", 1024))",
+      "expect": "كتلةُ ic14 بمقاس 512",
+      "why": "مقاسُ كتلة ‎@2x‎ في جدول المواصفة يُعكَس (ic14 = ‏256@2x صارت 1024): يمسكه L0 من الملفّ الملتزَم."
+    },
+    {
+      "id": "icons-icns-1024-dropped",
+      "guardFile": "tests/brand/check_icons.py",
+      "guard": "python tests/brand/check_icons.py",
+      "file": "assets/branding/gen_ico.py",
+      "old": "              (\"ic13\", 256), (\"ic09\", 512), (\"ic14\", 512), (\"ic10\", 1024))",
+      "new": "              (\"ic13\", 256), (\"ic09\", 512), (\"ic14\", 512),)",
+      "expect": "ICNS_TYPES = BRANDING_ICNS_TYPES",
+      "why": "كتلةُ 1024 تُحذف من جدول المولِّد (تصغيرًا للملفّ): يُعاد ما أصلحته 2ج — يمسكه الحارسُ بمطابقة المانيفست."
+    },
+    {
+      "id": "icons-linux-1024-aliased",
+      "guardFile": "tests/brand/check_icons.py",
+      "guard": "python tests/brand/check_icons.py",
+      "file": "assets/branding/gen_ico.py",
+      "old": "    out[\"logo/mihrab-mark-color-1024.png\"] = {1024: linux}",
+      "new": "    out[\"logo/mihrab-mark-color-1024.png\"] = {1024: color.copy()}",
+      "expect": "حوافُّ ما فوق 512 منعَّمة",
+      "why": "أيقونةُ لينكس 1024 من الرسم الأمّ كما هو (‏ImageDraw بلا تنعيم): حوافُّ مسنّنة يطابقها المولِّدُ نفسُه."
     }
   ]
 }
