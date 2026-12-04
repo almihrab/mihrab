@@ -45,8 +45,16 @@
 - **ارتفاعُ أزرار النافذة المحفوظ** (‏`windowControlHeight`، ‏windowImpl.ts) مفتاحٌ واحدٌ لكلّ النوافذ: ‎48‎ للرئيسيّة و‎35‎
   للمساعدة. فإن رُسمت مساعدةٌ آخرًا ثمّ أُعيد التشغيل بدأت أزرارُ الرئيسيّة بارتفاع المساعدة ثمّ تتبع الشريطَ عند أوّل رسم.
 - **شاشةُ البدء في مسارها الاحتياطيّ** (أوّلُ تشغيلٍ بلا حدودٍ محفوظة) ترسم الشريطَ بارتفاع المنبع، ثمّ يطول عند
-  أوّل رسم — قفزةٌ مرّةً واحدة كفجوة القسم 2ب.
-- **macOS لم يُقَس حيًّا.**
+  أوّل رسم — قفزةٌ مرّةً واحدة كفجوة القسم 2ب. وشريطُ الحالة كذلك: يُرسم فيها بارتفاع المنبع ثمّ يصير ‎38‎ (حبّةٌ وفجوة).
+- **بلا زجاج** (شفافيّةٌ مخفَّضة، أو بلا ‏`backdrop-filter`) يبقى الشريطُ ‎48px‎ بلا حبّة: طبقتُها زجاجٌ فهي خلف بوّابته،
+  أمّا حبّةُ شريط الحالة فشكلٌ لا زجاج فتبقى (ورقةُ الزجاج ٨ب). وتحت «الألوان المفروضة» شريطُ الحالة كتلةٌ ‎38px‎: يفرض
+  النظامُ لونَ الحدّ الشفّاف.
+- **إزاحةُ الإشعارات فوق حبّة الحالة ثابتة** (‎44/48px‎): متغيّرُ حجم خطّ الشريط على عنصره لا يبلغ أخاه — فبخطٍّ أكبر من
+  الافتراض (‏`workbench.statusBar.experimental.fontSize`) تقترب منها. والحبّةُ نفسُها وحشوتُها تتبعانه.
+- **التصغير** (تكبيرٌ دون الصفر): الشريطُ «مضادُّ التكبير» يبقى ‎48‎ بكسلًا فعليًّا وشريطُ الحالة يصغر مع الصفحة، فحبّةُ
+  العنوان أطولُ في الصفحة من حبّة الحالة (‎37.6‎ مقابل ‎28‎ بتصغيرٍ واحد) — سلوكُ المنبع لشريط العنوان، لا يُعالَج هنا.
+- **macOS لم يُقَس حيًّا**، ومنه إشاراتُ المرور بلغة واجهةٍ عربيّة (يضعها النظامُ يمينًا؟ لم يُتحقَّق) — الحجزُ ‎70px‎ يسارًا.
+- **لينكس لم يُقَس حيًّا**: الحجزُ بشروط المنبع (‎138‎ للأزرار المرسومة، و‏`env()` لطبقة النظام) مقروءٌ لا مقيس.
 - الكثافةُ المضغوطةُ وسمتا التباين العالي والسماتُ الأخرى على ارتفاع المنبع.
 - **التعليقاتُ المُدرَجة في ملفّات المنبع ASCII وحدَها** (فحصُ hygiene في المنبع).
 
@@ -189,15 +197,20 @@ def _edits():
          "\t\t\t}\n"
          "\t\t}));\n"
          "\n"
-         "\t\t// " + MARK + ": the pill follows the colour theme too.\n"
+         "\t\t// " + MARK + ": the pill follows the colour theme and the modern UI settings; tell the grid\n"
+         "\t\t// when it changes. Both events update the remembered state, so no change is missed.\n"
          "\t\tif (this.getId() === Parts.STATUSBAR_PART) {\n"
          "\t\t\tlet mihrabStatusbarCard = this.mihrabStatusbarCard;\n"
-         "\t\t\tthis._register(this.themeService.onDidColorThemeChange(() => {\n"
-         "\t\t\t\tif (this.mihrabStatusbarCard !== mihrabStatusbarCard) {\n"
-         "\t\t\t\t\tmihrabStatusbarCard = !mihrabStatusbarCard;\n"
+         "\t\t\tconst onMihrabStatusbarCard = () => {\n"
+         "\t\t\t\tconst card = this.mihrabStatusbarCard;\n"
+         "\t\t\t\tthis.element?.classList.toggle('" + STATUSBAR_CLASS + "', card);\n"
+         "\t\t\t\tif (card !== mihrabStatusbarCard) {\n"
+         "\t\t\t\t\tmihrabStatusbarCard = card;\n"
          "\t\t\t\t\tthis._onDidChange.fire(undefined);\n"
          "\t\t\t\t}\n"
-         "\t\t\t}));\n"
+         "\t\t\t};\n"
+         "\t\t\tthis._register(this.themeService.onDidColorThemeChange(onMihrabStatusbarCard));\n"
+         "\t\t\tthis._register(this.configurationService.onDidChangeConfiguration(onMihrabStatusbarCard));\n"
          "\t\t}\n"
          "\t}\n", 1),
         ("\toverride updateStyles(): void {\n"

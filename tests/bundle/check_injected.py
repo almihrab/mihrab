@@ -1039,6 +1039,18 @@ def _titlebar_card_shipped():
         "حشوةُ محتوى الشريط عن طرف الحبّة (ورقةُ الاتّجاه، القاعدة 41) غائبةٌ عن الورقة المشحونة")
     assert re.search(r":not\(\.modern-ui-compact\) ?\.part\.statusbar\.mihrab-statusbar-card\{[^{}]*border-width:0 var\(--modern-ui-floating-card-outer-margin\) ?var\(--modern-ui-floating-card-margin\)[^{}]*background-clip:padding-box", css_sq), (
         "حبّةُ شريط الحالة (بالصنف، بفجوةٍ سفلى) غائبةٌ عن الورقة المشحونة")
+    assert re.search(r":not\(\.modern-ui-compact\) ?\.part\.statusbar\.mihrab-statusbar-card\{[^{}]*box-shadow: ?none ?!important", css_sq), (
+        "حبّةُ شريط الحالة بظلّ المنبع في الورقة المشحونة — قوسٌ خارجها عند زاويتي النافذة")
+    # خارج بوّابة الزجاج (بلا ‏.modern-ui-frosted-glass): ارتفاعُها من الشيفرة يقوم بلا زجاج، وزواياها تعوّض الحدّ.
+    assert re.search(r"\.monaco-workbench\.floating-panels:is\([^{}]*?\):not\(\.modern-ui-compact\) ?\.part\.statusbar\.mihrab-statusbar-card\{[^{}]*border-radius:calc\(var\(--modern-ui-floating-card-outer-margin\)\+var\(--mihrab-statusbar-r\)\) ?/", css_sq), (
+        "حبّةُ شريط الحالة ليست خارج بوّابة الزجاج بزواياها الإهليلجيّة في الورقة المشحونة — بلا زجاجٍ كتلةٌ ‎38px‎")
+    for part, px in (("toasts", 44), ("center", 48)):
+        assert re.search(r":has\(\.part\.statusbar\.mihrab-statusbar-card\)>\.notifications-" + part + r":not\(\.top-right\)\{bottom:" + str(px) + "px", css_sq), (
+            f"إزاحةُ الإشعارات ({part}) فوق حبّة شريط الحالة غائبةٌ عن الورقة المشحونة — تغطّي الحبّة")
+    assert re.search(r"\.linux:not\(\.web\) ?\.part\.titlebar\.mihrab-titlebar-card>\.titlebar-container:has\(>\.titlebar-right>\.window-controls-container\.wco-enabled\)\{--mihrab-titlebar-controls: ?calc\(100vw", css_sq), (
+        "حجزُ أزرار لينكس من البيئة لطبقة النظام وحدها (‏.wco-enabled) غائبٌ عن الورقة المشحونة")
+    assert re.search(r'\.monaco-workbench\[dir="?rtl"?\] \.part\.titlebar>\.titlebar-container>\.titlebar-right>\.action-toolbar-container\{margin-left:0;margin-right:auto', css_sq), (
+        "هوامشُ ‏.titlebar-right معكوسة (ورقةُ الاتّجاه، القاعدة 42) غائبةٌ عن الورقة المشحونة")
     assert re.search(r"light-color-theme-json\)\{--modern-ui-glass-notifications-background: ?color-mix\(", css_sq), (
         "متغيّرُ زجاج الإشعارات ليس على القشرة في الورقة المشحونة — على العنصر شفّافٌ كلُّه")
 

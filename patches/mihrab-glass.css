@@ -347,9 +347,10 @@
 		   دائمًا فتضاعف التكبيرُ: حبّةٌ ‎24px‎ بتكبيرٍ واحد و‎19‎ باثنين (مراجعةُ أميليا ومراد؛ يقيسها L3 الآن بتكبيرٍ ‎±1‎).
 
 		   ‏**وأزرارُ النافذة** يرسمها النظامُ فوق مستطيلٍ مُصمَتٍ بلون القشرة (‏`titlebarPart.ts: updateWindowControls`)،
-		   فالحبّةُ تنتهي قبلها بفجوة. وعرضُها عرضُ المنبع (‏`titlebarpart.css`: ‏‎138px‎ على ويندوز، وعلى لينكس ما لا يشغله
-		   شريطُ العنوان من النافذة (‏`env(titlebar-area-width)`، يتبع مديرَ النوافذ)، و‎70px‎ لإشارات المرور في macOS) يُضبط
-		   هنا — إلّا في **الشاشة الكاملة** حيث يخفيها المنبع (‏`display: none`) فلا حجز. أمّا **جهتُها** فاتّجاهيّةٌ فمكانُها
+		   فالحبّةُ تنتهي قبلها بفجوة. وعرضُها عرضُ المنبع بشروطه (‏`titlebarpart.css`: ‏‎138px‎ على ويندوز وعلى لينكس بأزرارٍ
+		   مرسومة، وعلى لينكس بطبقة النظام ‏`.wco-enabled` وحدها ما لا يشغله شريطُ العنوان (‏`env(titlebar-area-*)`، يتبع مديرَ
+		   النوافذ) — كانت للينكس كلّه فتصير ‎0‎ بلا الطبقة والأزرارُ مرسومةٌ تحت الحبّة (مراجعةُ أميليا)، و‎70px‎ لإشارات المرور في
+		   macOS) يُضبط هنا — إلّا في **الشاشة الكاملة** حيث يخفيها المنبع (‏`display: none`) فلا حجز. أمّا **جهتُها** فاتّجاهيّةٌ فمكانُها
 		   patches/mihrab-rtl.css (القاعدة 40)، وكذلك **حشوةُ المحتوى** عن طرفي الحبّة المقوَّسين (القاعدة 41): الورقةُ هنا
 		   متماثلةٌ حول المحور.
 
@@ -367,16 +368,16 @@
 			--mihrab-titlebar-unit: var(--zoom-factor, 1);
 		}
 
-		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen).windows:not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container:has(> .titlebar-right > .window-controls-container) {
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container:has(> .titlebar-right > .window-controls-container) {
 			--mihrab-titlebar-controls: calc(138px / var(--zoom-factor, 1));
 		}
 
-		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen).windows:not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container.counter-zoom:has(> .titlebar-right > .window-controls-container) {
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container.counter-zoom:has(> .titlebar-right > .window-controls-container) {
 			--mihrab-titlebar-controls: 138px;
 		}
 
-		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen).linux:not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container:has(> .titlebar-right > .window-controls-container) {
-			--mihrab-titlebar-controls: calc(100vw - env(titlebar-area-width, 100vw));
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen).linux:not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container:has(> .titlebar-right > .window-controls-container.wco-enabled) {
+			--mihrab-titlebar-controls: calc(100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px));
 		}
 
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen).mac:not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container:has(.window-controls-container) {
@@ -404,25 +405,13 @@
 			border-radius: 999px;
 		}
 
-		/* ── ٨) شريطُ الحالة حبّةٌ بحوافّ البطاقات. **لونُه يبقى لونَ الحالة** (يكتبه المنبعُ مُضمَّنًا: أزرقُ التنقيح
-		   وبنفسجيُّ «لا مجلّد» وغيرُهما) — فالحبّةُ لا تُسقط معنًى يحمله اللون. وهي حدٌّ شفّافٌ على الطرفين والأسفل وخلفيّةٌ
-		   مقصوصةٌ إلى ما داخله (‏`background-clip`) — لا ‏`clip-path` ولا هامش: لا سياقَ تكديسٍ (يحرسه L0) ولا صندوقٌ يتغيّر
-		   (‏`border-box` في المنبع). ‏**وارتفاعُه** من الشيفرة (‏build/patch_titlebar_card.py، والصنفُ ‏`.mihrab-statusbar-card`
-		   منها): ‎28 + فجوة = 38px‎، فالحبّةُ ‎28‎ كحبّة العنوان وتحتها فجوةُ البطاقات إلى حافّة النافذة — كانت ‎26‎ بفجوة ‎1px‎
-		   فتلامس الحافّةَ ولا يتقابل طرفا النافذة (مراجعةُ سالي). والفجوةُ فوقها هامشُ البطاقات. والحشوةُ تتوسّط بها البنود
-		   (‎22px‎). ── */
-		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.statusbar.mihrab-statusbar-card {
-			border-style: solid;
-			border-color: transparent;
-			border-width: 0 var(--modern-ui-floating-card-outer-margin) var(--modern-ui-floating-card-margin);
-			background-clip: padding-box;
-			border-radius: 999px;
-			padding: 3px 10px;
-		}
+		/* ── ٨) شريطُ الحالة حبّةٌ — قاعدتُه **خارج بوّابة الزجاج** في آخر الورقة (٨ب): ارتفاعُه من الشيفرة يقوم بلا زجاجٍ
+		   أيضًا، فلو بقي شكلُه هنا لصار بلا زجاجٍ كتلةً ‎38px‎ بنودُها في أعلاها (مراجعةُ أميليا). ── */
 
 		/* ── ٩) أزرارُ شريط الأنشطة وصفوفُ القوائم بزوايا أوسع، والزرُّ النشطُ بحافّة الحالة. الحافّةُ ظلٌّ داخليٌّ (‏`inset`)
-		   لا ‏`border`: لا يغيّر صندوقًا ولا يُزيح أيقونةً. ولأنّها بلون التركيز، فإطارُ التركيز من لوحة المفاتيح أثخنُ وخارجَها
-		   (‎2px‎ بإزاحة ‎2‎) — بحلقتين متشابهتين لا يُعرف أيّهما التركيز (مراجعةُ سالي). ── */
+		   لا ‏`border`: لا يغيّر صندوقًا ولا يُزيح أيقونةً. ولأنّها بلون التركيز، فإطارُ التركيز من لوحة المفاتيح أثخنُ (‎2px‎)
+		   وبلا تعبئة — بحلقتين متشابهتين لا يُعرف أيّهما التركيز (مراجعةُ سالي). وهو **داخل** الزرّ (إزاحةٌ ‎−2‎): خارجَه تقصّه
+		   حافّةُ البطاقة فتنكسر الحلقة (قِيس في اللقطة). ── */
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .part.activitybar .action-item :is(.action-label, .active-item-indicator) {
 			border-radius: var(--mihrab-glass-item-radius);
 		}
@@ -433,7 +422,7 @@
 
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .part.activitybar .action-item:focus-visible .action-label {
 			outline: 2px solid var(--vscode-focusBorder) !important;
-			outline-offset: 2px !important;
+			outline-offset: -2px !important;
 			border-radius: var(--mihrab-glass-item-radius);
 		}
 
@@ -463,4 +452,43 @@
 			box-shadow: 0 0 0 1px color-mix(in srgb, var(--vscode-focusBorder) 40%, transparent), 0 18px 48px var(--vscode-widget-shadow);
 		}
 	}
+}
+
+/* ── ٨ب) شريطُ الحالة حبّةٌ بحوافّ البطاقات — **خارج بوّابة الزجاج**: ارتفاعُه من الشيفرة (‏build/patch_titlebar_card.py، والصنفُ
+   ‏`.mihrab-statusbar-card` منها، يقوم بالسمتين والفجوة لا بالزجاج) — ‎28 + فجوة = 38px‎، فلو كان شكلُه داخل البوّابة لصار
+   بلا زجاجٍ (شفافيّةٌ مخفَّضة، أو متصفّحٌ بلا ‏`backdrop-filter`) كتلةً ‎38px‎ بنودُها في أعلاها (مراجعةُ أميليا). وتحت
+   «الألوان المفروضة» وحدها يبقى كتلةً: يفرض النظامُ لونَ الحدّ فيرسم الحدَّ الشفّافَ عريضًا.
+   ‏**لونُه يبقى لونَ الحالة** (يكتبه المنبعُ مُضمَّنًا: أزرقُ التنقيح وبنفسجيُّ «لا مجلّد») — فالحبّةُ لا تُسقط معنًى يحمله
+   اللون. وهي حدٌّ شفّافٌ على الطرفين والأسفل وخلفيّةٌ مقصوصةٌ إلى ما داخله (‏`background-clip`) — لا ‏`clip-path` ولا هامش:
+   لا سياقَ تكديسٍ ولا صندوقٌ يتغيّر (‏`border-box` في المنبع). الحبّةُ ‎28‎ كحبّة العنوان وتحتها فجوةُ البطاقات إلى حافّة
+   النافذة (مراجعةُ سالي). ‏**والحشوةُ** تتوسّط بها البنود: ارتفاعُها ‏`HEIGHT` المنبع (حجمُ خطّ الشريط × ‎22/12‎، ومتغيّرُه على
+   العنصر) والحبّةُ ‏`max(28, HEIGHT)` كما في الشيفرة — فبخطٍّ أكبر لا تُضغط البنود (مراجعةُ أميليا). ‏**وبلا ظلّ المنبع**:
+   يكتب على العنصر ظلًّا بلون الحالة (‏`box-shadow: 0 1px 0`) يتبع الحافّةَ المقوَّسة فيُرسم قوسًا خارج الحبّة (مراجعةُ سالي).
+   ‏**والزوايا** نصفُ قطرٍ إهليلجيٌّ يعوّض الحدّ: الخلفيّةُ مقصوصةٌ إلى حافّة الحشوة، ونصفُ قطرها نصفُ القطر الخارجيّ ناقصًا
+   الحدَّ لكلّ محور — فـ‏`999px` (يُقيَّد إلى نصف الارتفاع ‎19‎) كان يرسم زاويتين عُلويّتين ‎9×19‎ وسفليّتين ‎9×9‎: حبّةٌ غيرُ
+   متماثلة (قِيس بالتصيير — مراجعةُ مراد). فأفقيًّا الهامشُ الخارجيّ + نصفُ الحبّة، ورأسيًّا نصفُها أعلى والفجوةُ + نصفُها
+   أسفل؛ مجموعُ كلّ جانبٍ ارتفاعُ الصندوق بعينه فلا تقييد. ── */
+@media (forced-colors: none) {
+	.monaco-workbench.floating-panels:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.statusbar.mihrab-statusbar-card {
+		border-style: solid;
+		border-color: transparent;
+		border-width: 0 var(--modern-ui-floating-card-outer-margin) var(--modern-ui-floating-card-margin);
+		background-clip: padding-box;
+		--mihrab-statusbar-r: calc(max(28px, var(--vscode-workbench-statusbar-font-size, 12px) * 11 / 6) / 2);
+		border-radius: calc(var(--modern-ui-floating-card-outer-margin) + var(--mihrab-statusbar-r)) / var(--mihrab-statusbar-r) var(--mihrab-statusbar-r) calc(var(--modern-ui-floating-card-margin) + var(--mihrab-statusbar-r)) calc(var(--modern-ui-floating-card-margin) + var(--mihrab-statusbar-r));
+		padding: calc(var(--mihrab-statusbar-r) - var(--vscode-workbench-statusbar-font-size, 12px) * 11 / 12) 10px;
+		box-shadow: none !important;
+	}
+}
+
+/* ── ٨ج) الإشعاراتُ فوق حبّة شريط الحالة. المنبعُ يضعها على ارتفاع شريطٍ ‎22px‎ (‏`bottom: 25px` للمنبثقات و‏29‎ للمركز، أو
+   متغيّرُ ‏`notifications-dialogs` ‏‎32/36‎) — وشريطُنا ‎38‎ (حبّةٌ ‎28‎ وفجوة): كانت تُغطّي الحبّة (قِيس — مراجعةُ أميليا).
+   فهي فوقها بفجوة البطاقات كما بين الحبّة والبطاقات: المركزُ ‏‎38 + 10‎، والمنبثقاتُ أدنى بـ‎4‎ كفرق المنبع بينهما (لحاويتها
+   حشوةٌ ‎4px‎). ثابتةٌ لا من حجم خطّ الشريط: متغيّرُه على عنصر الشريط لا يبلغ أخاه (حدٌّ موثَّق). ‏`.top-right` مستثنًى:
+   مكانُه أعلى النافذة. ── */
+.monaco-workbench.floating-panels:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.nostatusbar):has(.part.statusbar.mihrab-statusbar-card) > .notifications-toasts:not(.top-right) {
+	bottom: 44px;
+}
+.monaco-workbench.floating-panels:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.nostatusbar):has(.part.statusbar.mihrab-statusbar-card) > .notifications-center:not(.top-right) {
+	bottom: 48px;
 }

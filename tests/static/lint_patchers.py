@@ -886,12 +886,17 @@ def _titlebar_card_output():
             "",
             "\t\tif (this.getId() === Parts.STATUSBAR_PART) {",
             "\t\t\tlet mihrabStatusbarCard = this.mihrabStatusbarCard;",
-            "\t\t\tthis._register(this.themeService.onDidColorThemeChange(() => {",
-            "\t\t\t\tif (this.mihrabStatusbarCard !== mihrabStatusbarCard) {",
-            "\t\t\t\t\tmihrabStatusbarCard = !mihrabStatusbarCard;",
+            # المستمعان كلاهما يحدّثان الحالةَ المحفوظة — بالسمة وحدها كان تغييرُ الكثافة يتركها قديمةً (مراجعةُ مراد).
+            "\t\t\tconst onMihrabStatusbarCard = () => {",
+            "\t\t\t\tconst card = this.mihrabStatusbarCard;",
+            "\t\t\t\tthis.element?.classList.toggle('mihrab-statusbar-card', card);",
+            "\t\t\t\tif (card !== mihrabStatusbarCard) {",
+            "\t\t\t\t\tmihrabStatusbarCard = card;",
             "\t\t\t\t\tthis._onDidChange.fire(undefined);",
             "\t\t\t\t}",
-            "\t\t\t}));",
+            "\t\t\t};",
+            "\t\t\tthis._register(this.themeService.onDidColorThemeChange(onMihrabStatusbarCard));",
+            "\t\t\tthis._register(this.configurationService.onDidChangeConfiguration(onMihrabStatusbarCard));",
             "\t\t}",
             "\t\tcontainer.classList.toggle('mihrab-statusbar-card', this.mihrabStatusbarCard);"]),
     }
@@ -943,12 +948,15 @@ def _titlebar_statusbar_pills():
     want_vars = {
         TB: {"--mihrab-titlebar-unit": "1", "--mihrab-titlebar-controls": "0px"},
         TB + ".counter-zoom": {"--mihrab-titlebar-unit": "var(--zoom-factor, 1)"},
-        TB.replace(":not(.modern-ui-compact)", ":not(.modern-ui-compact):not(.fullscreen).windows:not(.web)") + has_ctl:
+        # الأزرارُ المرسومة ‎138‎ على ويندوز ولينكس، وطبقةُ النظام ‏.wco-enabled على لينكس من البيئة — كالمنبع بشروطه؛ كانت
+        # ‏env للينكس كلّه فيصير الحجزُ ‎0‎ بأزرارٍ مرسومة (مراجعةُ أميليا ومراد).
+        TB.replace(":not(.modern-ui-compact)", ":not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web)") + has_ctl:
             {"--mihrab-titlebar-controls": "calc(138px / var(--zoom-factor, 1))"},
-        TB.replace(":not(.modern-ui-compact)", ":not(.modern-ui-compact):not(.fullscreen).windows:not(.web)") + ".counter-zoom" + has_ctl:
+        TB.replace(":not(.modern-ui-compact)", ":not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web)") + ".counter-zoom" + has_ctl:
             {"--mihrab-titlebar-controls": "138px"},
-        TB.replace(":not(.modern-ui-compact)", ":not(.modern-ui-compact):not(.fullscreen).linux:not(.web)") + has_ctl:
-            {"--mihrab-titlebar-controls": "calc(100vw - env(titlebar-area-width, 100vw))"},
+        TB.replace(":not(.modern-ui-compact)", ":not(.modern-ui-compact):not(.fullscreen).linux:not(.web)")
+        + ":has(> .titlebar-right > .window-controls-container.wco-enabled)":
+            {"--mihrab-titlebar-controls": "calc(100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px))"},
         TB.replace(":not(.modern-ui-compact)", ":not(.modern-ui-compact):not(.fullscreen).mac:not(.web)") + ":has(.window-controls-container)":
             {"--mihrab-titlebar-controls": "70px"},
     }
@@ -988,14 +996,41 @@ def _titlebar_statusbar_pills():
     cc = [d for tail, d in rules
           if tail == TB + " > .titlebar-center > .window-title > .command-center .action-item.command-center-center"]
     assert len(cc) == 1 and cc[0].get("border-radius") == "999px", "مركزُ الأوامر ليس كبسولةً داخل الكبسولة"
-    sbs = [d for tail, d in rules if tail == SB]
-    assert len(sbs) == 1, f"{len(sbs)} قاعدةً لحبّة شريط الحالة"
-    sb = {k: flat(x) for k, x in sbs[0].items()}
+    # خارج بوّابة الزجاج (ارتفاعُه من الشيفرة يقوم بلا زجاج — مراجعةُ أميليا)، وتحت «لا ألوانَ مفروضة» وحدها.
+    ctx = {(t, sel_tail): (d, at) for sel, d, at in _css_rules_in_context(body) for part in _split_selector_list(sel)
+           for t, sel_tail in [(" ".join(part.split())[:len(_SHAPE_GATE)], " ".join(part.split())[len(_SHAPE_GATE):])]
+           if t == _SHAPE_GATE}
+    sbr = ctx.get((_SHAPE_GATE, " .part.statusbar.mihrab-statusbar-card"))
+    assert sbr, "حبّةُ شريط الحالة ليست خارج بوّابة الزجاج بمحدِّدها — بلا زجاجٍ تصير كتلةً ‎38px‎ بنودُها في أعلاها"
+    assert sbr[1] == ["@media (forced-colors: none)"], (
+        f"حبّةُ شريط الحالة داخل {sbr[1]} لا «@media (forced-colors: none)» وحدها — داخل بوّابة الزجاج تسقط بلا زجاج")
+    assert not [t for t, _d in rules if t.endswith(".part.statusbar.mihrab-statusbar-card")], (
+        "قاعدةٌ لحبّة شريط الحالة داخل بوّابة الزجاج أيضًا")
+    sb = {k: flat(x) for k, x in _css_decls(sbr[0])}
+    FS = "var(--vscode-workbench-statusbar-font-size, 12px)"
+    RR = "var(--mihrab-statusbar-r)"
     want_sb = {"border-style": "solid", "border-color": "transparent",
                "border-width": "0 var(--modern-ui-floating-card-outer-margin) var(--modern-ui-floating-card-margin)",
-               "background-clip": "padding-box", "border-radius": "999px", "padding": "3px 10px"}
-    assert {k: sb.get(k) for k in want_sb} == want_sb, (
-        f"حبّةُ شريط الحالة ليست كبسولةً بحدٍّ شفّافٍ على الطرفين والأسفل وحشوةٍ تتوسّط بها البنود: {sb}")
+               "background-clip": "padding-box",
+               # نصفُ قطر الحبّة من ارتفاعها كما في الشيفرة: ‏max(28, HEIGHT) و‏HEIGHT = خطُّ الشريط × ‎22/12‎.
+               "--mihrab-statusbar-r": f"calc(max(28px, {FS} * 11 / 6) / 2)",
+               # إهليلجيٌّ يعوّض الحدَّ لكلّ محور: ‏999px كان يرسم زوايا ‎9×19‎ أعلى و‎9×9‎ أسفل (مراجعةُ مراد).
+               "border-radius": f"calc(var(--modern-ui-floating-card-outer-margin) + {RR}) / {RR} {RR} "
+                                f"calc(var(--modern-ui-floating-card-margin) + {RR}) calc(var(--modern-ui-floating-card-margin) + {RR})",
+               # البنودُ ‏HEIGHT تتوسّط الحبّة: ‏(حبّة − HEIGHT) / 2 — بخطٍّ أكبر لا تُضغط (مراجعةُ أميليا).
+               "padding": f"calc({RR} - {FS} * 11 / 12) 10px",
+               # ظلُّ المنبع المكتوبُ على العنصر يتبع الحافّةَ المقوَّسة فيُرسم قوسًا خارج الحبّة (مراجعةُ سالي).
+               "box-shadow": "none !important"}
+    # المفاتيحُ كلُّها بعينها لا احتواؤها: تصريحٌ زائدٌ (‏border-top-width، ‏padding-bottom) يكسر الحبّة (مراجعةُ مراد).
+    assert sb == want_sb, (
+        f"حبّةُ شريط الحالة ليست كبسولةً بحدٍّ شفّافٍ على الطرفين والأسفل وحشوةٍ تتوسّط بها البنود: "
+        f"{ {k: v for k, v in sb.items() if want_sb.get(k) != v} } · ناقص {[k for k in want_sb if k not in sb]}")
+    # الإشعاراتُ فوقها بفجوة البطاقات: ‏38 + 10 للمركز، والمنبثقاتُ أدنى بـ4 كالمنبع — كانت تغطّي الحبّة (مراجعةُ أميليا).
+    for tail, val in ((_SHAPE_TAILS[1], "44px"), (_SHAPE_TAILS[2], "48px")):
+        r = ctx.get((_SHAPE_GATE, tail))
+        assert r and r[1] == [] and {k: flat(x) for k, x in _css_decls(r[0])} == {"bottom": val}, (
+            f"إزاحةُ «{tail[-40:]}» فوق حبّة شريط الحالة: {r and (r[1], r[0].strip())} لا bottom {val} في أعلى الورقة")
+    assert {t for (g, t) in ctx} == set(_SHAPE_TAILS), f"قواعدُ شكلٍ خارج البوّابة غيرُ المكتوبة: {sorted(ctx)}"
     # ولا قاعدةَ أخرى في الورقة تمسّ حدودَ شريط الحالة أو قصَّ خلفيّته (قاعدةٌ لاحقةٌ تُلغي الحبّة — مراجعةُ مراد).
     others = [(flat(sel)[-60:], k) for sel, d in _css_rules_any_depth(body) for k, _x in _css_decls(d)
               if ".part.statusbar" in sel and not flat(sel).endswith(SB) and re.match(r"border|background-clip|padding", k)]
@@ -1006,15 +1041,27 @@ def _titlebar_statusbar_pills():
         pre + "::before": ("left", "calc(var(--mihrab-titlebar-controls, 0px) + var(--modern-ui-floating-card-margin) * var(--mihrab-titlebar-unit, 1))"),
         pre + " > .titlebar-left": ("padding-right", "calc((var(--modern-ui-floating-card-outer-margin) + 6px) * var(--mihrab-titlebar-unit, 1))"),
         pre + " > .titlebar-right > .window-controls-container": ("margin-right", "calc((var(--modern-ui-floating-card-margin) + 6px) * var(--mihrab-titlebar-unit, 1))"),
+        # القاعدة 43: في الشاشة الكاملة لا أزرارَ ولا هامشَها — حشوةٌ بقدره وإلّا وقع شريطُ الأدوات خارج الحبّة.
+        pre.replace('[dir="rtl"].floating-panels', '[dir="rtl"].fullscreen.floating-panels') + " > .titlebar-right":
+            ("padding-left", "calc((var(--modern-ui-floating-card-margin) + 6px) * var(--mihrab-titlebar-unit, 1))"),
     }
+    # كلُّ تصريحات المحدِّد لا آخرُها: ‏right:0 قبل ‏left، أو هامشٌ سالبٌ قبل الحشوة، كان ينجو (مراجعةُ مراد).
     got_rtl = {}
     for sel, decls in re.findall(r"([^{}]*)\{([^{}]*)\}", rtl):
         if ".titlebar-container" in sel and "mihrab-titlebar" in sel:
-            for k, x in _css_decls(decls):
-                got_rtl[flat(sel)] = (k, flat(x))
+            ds = [(k, flat(x)) for k, x in _css_decls(decls)]
+            got_rtl[flat(sel)] = ds[0] if len(ds) == 1 else tuple(ds)
     assert got_rtl == want_rtl, (
         f"ورقةُ الاتّجاه (القاعدتان 40 و41): جهةُ الحبّة قبل أزرار النافذة وحشوةُ المحتوى عن طرفيها — "
         f"{[(k[-60:], v) for k, v in got_rtl.items() if want_rtl.get(k) != v][:2] or 'ناقصة'}")
+    # القاعدة 42: هوامشُ ‏.titlebar-right التلقائيّة معكوسة — وإلّا دُفع شريطُ أدوات التخطيط بعيدًا عن أزرار النافذة (فراغٌ بعرضها).
+    tr = ".monaco-workbench[dir=\"rtl\"] .part.titlebar > .titlebar-container > .titlebar-right > "
+    want_42 = {tr + ".center-adjacent-toolbar-container": {"margin-right": "0", "margin-left": "auto"},
+               tr + ".update-toolbar-container": {"margin-left": "var(--vscode-spacing-size40)", "margin-right": "auto"},
+               tr + ".action-toolbar-container": {"margin-left": "0", "margin-right": "auto"}}
+    got_42 = {flat(sel): {k: flat(x) for k, x in _css_decls(decls)} for sel, decls in re.findall(r"([^{}]*)\{([^{}]*)\}", rtl)
+              if flat(sel) in want_42}
+    assert got_42 == want_42, f"القاعدة 42 (هوامشُ ‏.titlebar-right التلقائيّة معكوسة): {got_42}"
 
 
 @check("mihrab-glass.css: شريطُ الأنشطة والصفوف ولوحةُ الأوامر والإشعارات (القسمان ٩ و١٠) بقيمها، والإشعاراتُ تُحسم على القشرة")
@@ -1034,7 +1081,7 @@ def _glass_activity_popups():
         AB + " :is(.action-label, .active-item-indicator)": {"border-radius": "var(--mihrab-glass-item-radius)"},
         AB + ".checked .active-item-indicator": {"box-shadow": "inset 0 0 0 1px var(--mihrab-glass-accent-edge)"},
         AB + ":focus-visible .action-label": {"outline": "2px solid var(--vscode-focusBorder) !important",
-                                              "outline-offset": "2px !important", "border-radius": "var(--mihrab-glass-item-radius)"},
+                                              "outline-offset": "-2px !important", "border-radius": "var(--mihrab-glass-item-radius)"},
         " .part:is(.sidebar, .auxiliarybar, .panel) .monaco-list-row": {"border-radius": "var(--mihrab-glass-row-radius)"},
         " .quick-input-widget .monaco-list-row": {"border-radius": "var(--mihrab-glass-row-radius)"},
         " .quick-input-widget:not(.quick-input-widget-overlay)": {
@@ -1045,6 +1092,12 @@ def _glass_activity_popups():
     for tail, decls in want.items():
         got = rules.get(tail, {})
         assert {k: got.get(k) for k in decls} == decls, f"«{tail.strip()[:60]}»: {({k: got.get(k) for k in decls})} لا {decls}"
+    # ولا قاعدةَ أخرى (بذيلٍ غير المكتوب) تمسّ زوايا هذه العناصر أو إطارَها أو متغيّرَ زجاجها — قاعدةٌ لاحقةٌ بذيلٍ آخر كانت
+    # تُلغيها ولا تُرى (مراجعةُ مراد).
+    stray = [(tail.strip()[-60:], k) for tail, d in _gated_rules(body) if tail not in want and tail != ""
+             and re.search(r"\.part\.activitybar \.action-item|\.quick-input-widget|notification", tail)
+             for k in d if re.match(r"border-radius|outline|--modern-ui-glass-", k)]
+    assert not stray, f"قاعدةٌ أخرى تمسّ قيمَ القسمين ٩ و١٠: {stray[:3]}"
     notif = "color-mix(in srgb, var(--vscode-notifications-background) calc(var(--modern-ui-glass-opacity, 80%) - 10%), transparent)"
     assert rules.get("", {}).get("--modern-ui-glass-notifications-background") == notif, (
         "متغيّرُ زجاج الإشعارات ليس على القشرة بصيغته (لون الإشعارات بكثافة الإعداد ناقصَ عشر)")
@@ -1913,6 +1966,37 @@ def _css_rules_any_depth(body):
     return rules
 
 
+def _css_rules_in_context(body):
+    """(محدّد، متن، [مقدّماتُ الكتل المحيطة من الخارج]) لكلّ قاعدةٍ عاديّة — ليُعرف أهي داخل بوّابة الزجاج أم خارجها."""
+    rules, stack, buf = [], [], []
+    for ch in body:
+        if ch == "{":
+            stack.append(" ".join("".join(buf).split()))
+            buf = []
+        elif ch == "}":
+            sel = stack.pop()
+            if sel and not sel.startswith("@"):
+                rules.append((sel, "".join(buf), [x for x in stack if x.startswith("@")]))
+            buf = []
+        else:
+            buf.append(ch)
+    return rules
+
+
+# ما يقوم بلا زجاج: ارتفاعُ شريط الحالة من الشيفرة (‏.mihrab-statusbar-card) لا من الزجاج، فشكلُه وإزاحةُ الإشعارات فوقه
+# خارج البوّابة (مراجعةُ أميليا: بلا زجاجٍ كان كتلةً ‎38px‎). بادئتُها السمتان والفجوة بلا صنف الزجاج، وذيولُها هذه بعينها.
+_SHAPE_GATE = (".monaco-workbench.floating-panels:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, "
+               ".mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact)")
+_SHAPE_TAILS = (" .part.statusbar.mihrab-statusbar-card",
+                ":not(.nostatusbar):has(.part.statusbar.mihrab-statusbar-card) > .notifications-toasts:not(.top-right)",
+                ":not(.nostatusbar):has(.part.statusbar.mihrab-statusbar-card) > .notifications-center:not(.top-right)")
+
+
+def _is_shape_rule(part):
+    part = " ".join(part.split())
+    return part.startswith(_SHAPE_GATE) and part[len(_SHAPE_GATE):] in _SHAPE_TAILS
+
+
 def _split_selector_list(sel):
     """فاصلةٌ في المستوى الأعلى وحده: `:is(a, b)` جزءٌ واحدٌ لا جزءان."""
     parts, depth, cur = [], 0, []
@@ -2078,6 +2162,9 @@ def _glass_css_lint():
     for sel, _decls in rules:
         for part in _split_selector_list(sel):
             positive = _strip_not(part)
+            if _is_shape_rule(part):
+                assert any(_has_class(positive, c) for c in classes.values()), part[:70]
+                continue
             assert _has_class(positive, M.GLASS_GATE_CLASS), (
                 f"محدّدٌ في {M.GLASS_CSS} خارج بوّابة الزجاج: «{part[:70]}» — يرسم زجاجًا مع "
                 "التباين العالي أو تقليل الشفافيّة أو بلا معالجٍ رسوميّ")

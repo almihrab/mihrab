@@ -430,7 +430,11 @@ async function checkTitlebar(cdp, tag, mihrab) {
     const wb = r(document.querySelector(".monaco-workbench"));
     const sb = document.querySelector(".part.statusbar"), sbs = sb && getComputedStyle(sb);
     const sbPad = sb && { l: r(sb).l + px(sbs.borderLeftWidth), r: r(sb).r - px(sbs.borderRightWidth), clip: sbs.backgroundClip,
-      t: r(sb).t + px(sbs.borderTopWidth), b: r(sb).b - px(sbs.borderBottomWidth), h: r(sb).b - r(sb).t, radius: px(sbs.borderTopLeftRadius),
+      t: r(sb).t + px(sbs.borderTopWidth), b: r(sb).b - px(sbs.borderBottomWidth), h: r(sb).b - r(sb).t, w: r(sb).r - r(sb).l,
+      // نصفُ القطر الخارجيّ لكلّ زاوية (أفقيّ، رأسيّ) وعرضُ الحدود — ليُحسب ما يُرسم فعلًا داخل الحدّ (مراجعةُ مراد).
+      radii: ["TopLeft", "TopRight", "BottomRight", "BottomLeft"].map(c => { const v = sbs["border" + c + "Radius"].split(" ").map(px); return [v[0], v[1] ?? v[0]]; }),
+      bw: [sbs.borderTopWidth, sbs.borderRightWidth, sbs.borderBottomWidth, sbs.borderLeftWidth].map(px), shadow: sbs.boxShadow,
+      items: [...sb.querySelectorAll(":scope > .items-container")].filter(e => e.getBoundingClientRect().height > 0).map(r),
       cls: sb.classList.contains("mihrab-statusbar-card") };
     const wco = navigator.windowControlsOverlay;
     // ما يُرى من محتوى الشريط (أيقونةُ التطبيق، وشريطُ القوائم، وشريطُ الأدوات) — يجب أن يقع داخل الحبّة.
@@ -447,6 +451,11 @@ async function checkTitlebar(cdp, tag, mihrab) {
   })()`);
   if (!m) { bad(`${tag}شريطُ العنوان`, "لا شريطَ عنوانٍ مخصَّص"); return; }
   const h = m.bar.b - m.bar.t, near = (a, b, tol = 0.75) => Math.abs(a - b) <= tol;
+  // «مضادّةُ التكبير» حقًّا حيث يُنتظر (التصغير وحده): بغيابها يمرّ الفحصُ ولا يمسّ فرعَها (مراجعةُ مراد).
+  if (m.zoom !== 1) {
+    if (m.counterZoom === m.zoom < 1) ok(`${tag}«مضادّةُ التكبير» ${m.counterZoom ? "على" : "ليست على"} الحاوية`, `التكبير ${m.zoom.toFixed(2)}`);
+    else bad(`${tag}«مضادّةُ التكبير» ${m.zoom < 1 ? "على" : "ليست على"} الحاوية`, `${m.counterZoom} بتكبيرٍ ${m.zoom.toFixed(2)}`);
+  }
   // «مضادّةُ التكبير» (التصغير): الشريطُ بحجمه الفعليّ، فارتفاعُه في الصفحة مقسومٌ على التكبير (‏minimumHeight في المنبع).
   const wantH = (mihrab ? 2 * GAP_PX + TITLEBAR_CARD_PX : UPSTREAM_TITLEBAR_PX) / (m.counterZoom ? m.zoom : 1);
   if (near(h, wantH)) ok(`${tag}شريطُ العنوان ${wantH.toFixed(1)}px`, `${h.toFixed(1)}px`);
@@ -497,6 +506,13 @@ async function checkTitlebar(cdp, tag, mihrab) {
     if (inL >= 4 - 0.75 && inR >= 4 - 0.75) ok(`${tag}${c.q} داخل الحبّة`, `${inL.toFixed(1)} / ${inR.toFixed(1)}px`);
     else bad(`${tag}${c.q} داخل الحبّة`, `يبعد ${inL.toFixed(1)}px عن طرفها الأيسر و${inR.toFixed(1)}px عن الأيمن — على الطرف المقوَّس أو خارجه`);
   }
+  // شريطُ أدوات التخطيط عند طرف الحبّة الأيسر (بعد أزرار النافذة بهامشها، أو بحشوتها في الشاشة الكاملة) — كانت الهوامشُ
+  // التلقائيّة الفيزيائيّة تدفعه نحو المركز فيبقى طرفُ الحبّة زجاجًا فارغًا ‎145px‎ (مراجعةُ سالي؛ القاعدتان 42 و43).
+  const tbar = m.content.find(c => c.q.includes("action-toolbar-container"));
+  if (tbar) {
+    if (near(tbar.l - p.l, 6, 1)) ok(`${tag}شريطُ الأدوات عند طرف الحبّة`, `${(tbar.l - p.l).toFixed(1)}px`);
+    else bad(`${tag}شريطُ الأدوات عند طرف الحبّة`, `يبعد ${(tbar.l - p.l).toFixed(1)}px لا ‎6‎ — فراغٌ في طرف الحبّة أو خارجها`);
+  } else bad(`${tag}شريطُ الأدوات عند طرف الحبّة`, "غائب");
   if (m.cc) {
     const mid = (m.cc.t + m.cc.b) / 2, pmid = (p.t + p.b) / 2;
     if (near(mid, pmid, 0.5)) ok(`${tag}مركزُ الأوامر في وسط الحبّة`, `${mid.toFixed(1)} / ${pmid.toFixed(1)}`);
@@ -517,13 +533,28 @@ async function checkTitlebar(cdp, tag, mihrab) {
       if (near(got, want)) ok(`${tag}حبّةُ شريط الحالة: ${what}`, `${got.toFixed(1)}px`);
       else bad(`${tag}حبّةُ شريط الحالة: ${what}`, `${got.toFixed(1)}px لا ${want}`);
     }
-    if (m.sbPad.radius >= (m.sbPad.b - m.sbPad.t) / 2) ok(`${tag}حبّةُ شريط الحالة كبسولة`, `${m.sbPad.radius}px`);
-    else bad(`${tag}حبّةُ شريط الحالة كبسولة`, `نصفُ القطر ${m.sbPad.radius}px`);
+    // كبسولةٌ **كما تُرسم**: الخلفيّةُ مقصوصةٌ إلى حافّة الحشوة، ونصفُ قطرها لكلّ محور الخارجيُّ (بعد تقييد المتصفّح حين يزيد
+    // المجموعُ على الضلع) ناقصًا الحدّ — فقراءةُ ‏999px وحدها كانت تمرّ وزواياها ‎9×19‎ أعلى و‎9×9‎ أسفل (مراجعةُ مراد).
+    const S = m.sbPad, [tl, tr, br, bl] = S.radii, [bt, brw, bb, blw] = S.bw;
+    const f = Math.min(1, S.w / (tl[0] + tr[0]), S.w / (bl[0] + br[0]), S.h / (tl[1] + bl[1]), S.h / (tr[1] + br[1]));
+    const inner = [[tl, blw, bt], [tr, brw, bt], [br, brw, bb], [bl, blw, bb]].map(([c, x, y]) => [Math.max(0, c[0] * f - x), Math.max(0, c[1] * f - y)]);
+    const half = (S.b - S.t) / 2;
+    if (inner.every(([x, y]) => near(x, half, 0.5) && near(y, half, 0.5)))
+      ok(`${tag}حبّةُ شريط الحالة كبسولةٌ متماثلة`, `${inner.map(([x, y]) => `${x.toFixed(1)}×${y.toFixed(1)}`).join(" ")}`);
+    else bad(`${tag}حبّةُ شريط الحالة كبسولةٌ متماثلة`, `زواياها المرسومة ${inner.map(([x, y]) => `${x.toFixed(1)}×${y.toFixed(1)}`).join(" ")} لا ${half.toFixed(1)}`);
+    // بلا ظلّ المنبع (قوسٌ بلون الحالة خارج الحبّة عند زاويتي النافذة — مراجعةُ سالي).
+    if (S.shadow === "none") ok(`${tag}حبّةُ شريط الحالة بلا ظلّ المنبع`);
+    else bad(`${tag}حبّةُ شريط الحالة بلا ظلّ المنبع`, S.shadow);
+    // البنودُ في وسطها (حشوةٌ زائدةٌ من جهةٍ تُزيحها ولا يراها غيرُ هذا — مراجعةُ مراد).
+    const mid = (S.t + S.b) / 2;
+    if (S.items.length && S.items.every(x => near((x.t + x.b) / 2, mid, 0.5))) ok(`${tag}بنودُ شريط الحالة في وسط الحبّة`, mid.toFixed(1));
+    else bad(`${tag}بنودُ شريط الحالة في وسط الحبّة`, `${S.items.map(x => ((x.t + x.b) / 2).toFixed(1)).join(", ") || "لا بنود"} لا ${mid.toFixed(1)}`);
   } else bad(`${tag}شريطُ الحالة`, "غائب");
 }
 
 // زجاجُ الإشعارات بلون (مراجعةُ أميليا ومراد): المنبعُ يُصفّر لونَ الإشعارات على العنصر، فمتغيّرُ زجاجها يُحسم على
 // القشرة — وإلّا رُسم الإشعارُ تمويهًا بلا لون. يُفتح مركزُ الإشعارات وتُقرأ شفافيّةُ طبقته.
+const near2 = (a, b, tol = 0.75) => Math.abs(a - b) <= tol;
 async function checkNotificationsGlass(cdp, tag) {
   await runCommand(cdp, "Notifications: Show Notifications");
   const shown = await waitFor(cdp, `(() => { const c = document.querySelector(".notifications-center"); return !!c && c.classList.contains("visible"); })()`, 5000);
@@ -534,11 +565,41 @@ async function checkNotificationsGlass(cdp, tag) {
     const p = m[1].split(/[ ,/]+/).filter(Boolean); return { bg, alpha: p.length > 3 ? parseFloat(p[3]) : 1 }; })()`);
   if (a.alpha !== null && a.alpha >= 0.5) ok(`${tag}زجاجُ مركز الإشعارات بلون`, a.bg);
   else bad(`${tag}زجاجُ مركز الإشعارات بلون`, `${a.bg} — شفّافٌ: النصُّ فوق التمويه بلا لون`);
+  // فوق حبّة شريط الحالة بفجوة البطاقات: المركزُ مرئيًّا، وحاويةُ المنبثقات بموضعها المحسوب (أدنى بـ‎4‎ لحشوتها) — كانت
+  // بإزاحة المنبع لشريطٍ ‎22px‎ فتغطّي الحبّة (مراجعةُ أميليا).
+  const pos = await cdp.evaluate(`(() => { const sb = document.querySelector(".part.statusbar"); if (!sb || !sb.classList.contains("mihrab-statusbar-card")) return null;
+    const s = getComputedStyle(sb), top = sb.getBoundingClientRect().top + parseFloat(s.borderTopWidth);
+    const t = document.querySelector(".notifications-toasts");
+    return { top, center: document.querySelector(".notifications-center").getBoundingClientRect().bottom,
+      toasts: t ? innerHeight - parseFloat(getComputedStyle(t).bottom) : null }; })()`);
+  if (pos) {
+    if (near2(pos.top - pos.center, GAP_PX)) ok(`${tag}مركزُ الإشعارات فوق حبّة الحالة بفجوة`, `${(pos.top - pos.center).toFixed(1)}px`);
+    else bad(`${tag}مركزُ الإشعارات فوق حبّة الحالة بفجوة`, `${(pos.top - pos.center).toFixed(1)}px لا ${GAP_PX} — يغطّيها أو بعيدٌ عنها`);
+    if (pos.toasts !== null && near2(pos.top - pos.toasts, GAP_PX - 4)) ok(`${tag}المنبثقاتُ فوق حبّة الحالة`, `${(pos.top - pos.toasts).toFixed(1)}px`);
+    else bad(`${tag}المنبثقاتُ فوق حبّة الحالة`, `${pos.toasts === null ? "لا حاوية" : (pos.top - pos.toasts).toFixed(1) + "px"} لا ${GAP_PX - 4}`);
+  }
   await runCommand(cdp, "Notifications: Hide Notifications");
   await sleep(400);
 }
 
 // قائمةُ «ملف» فوق البطاقات: نقطةٌ في بندٍ منها يقع فوق بطاقةٍ تُرجع البندَ لا البطاقة (حاويةُ الشريط بلا سياق تكديس).
+// إطارُ التركيز من لوحة المفاتيح على زرّ شريط الأنشطة داخلَ البطاقة: خارجَ الزرّ كانت حافّةُ البطاقة تقصّه فتنكسر الحلقة
+// (مراجعةُ سالي). صندوقُ الحلقة = الزرُّ موسَّعًا بالإزاحة والعرض، ويجب أن يقع داخل شريط الأنشطة.
+async function checkActivityFocusRing(cdp, tag) {
+  await key(cdp, 16, "Shift", 0);   // تفاعلٌ من لوحة المفاتيح: التركيزُ البرمجيُّ بعده ‏:focus-visible
+  const f = await cdp.evaluate(`(() => { const ab = document.querySelector(".part.activitybar"), it = ab && ab.querySelector(".action-item:not(.checked)");
+    if (!it) return null; it.focus(); const l = it.querySelector(".action-label"), cs = getComputedStyle(l);
+    const r = e => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
+    return { fv: it.matches(":focus-visible"), style: cs.outlineStyle, e: parseFloat(cs.outlineOffset) + parseFloat(cs.outlineWidth), label: r(l), ab: r(ab) }; })()`);
+  if (!f) { bad(`${tag}إطارُ التركيز داخل شريط الأنشطة`, "لا زرّ"); return; }
+  if (!f.fv || f.style !== "solid") { bad(`${tag}إطارُ التركيز داخل شريط الأنشطة`, `‏:focus-visible ${f.fv}، الإطار ${f.style}`); return; }
+  const ring = { l: f.label.l - f.e, t: f.label.t - f.e, r: f.label.r + f.e, b: f.label.b + f.e };
+  if (ring.l >= f.ab.l - 0.5 && ring.r <= f.ab.r + 0.5 && ring.t >= f.ab.t - 0.5 && ring.b <= f.ab.b + 0.5)
+    ok(`${tag}إطارُ التركيز داخل شريط الأنشطة`, `${ring.l.toFixed(1)}–${ring.r.toFixed(1)} في ${f.ab.l.toFixed(1)}–${f.ab.r.toFixed(1)}`);
+  else bad(`${tag}إطارُ التركيز داخل شريط الأنشطة`, `${ring.l.toFixed(1)}–${ring.r.toFixed(1)} يتجاوز ${f.ab.l.toFixed(1)}–${f.ab.r.toFixed(1)} — تقصّه حافّةُ البطاقة`);
+  await cdp.evaluate(`document.activeElement && document.activeElement.blur(); true`);
+}
+
 async function checkTitlebarMenuOnTop(cdp, tag) {
   const btn = await cdp.evaluate(`(() => { const b = document.querySelector(".menubar .menubar-menu-button"); if (!b) return null;
     const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
@@ -780,6 +841,7 @@ async function measureTheme(theme) {
     await checkTitlebar(cdp, "", true);
     await checkTitlebarMenuOnTop(cdp, "");
     await checkNotificationsGlass(cdp, "");
+    await checkActivityFocusRing(cdp, "");
     const kb = theme === THEMES[1] ? 0.85 : 0.7;
     await checkMenus(cdp, "", true, "context", kb);
     await checkMenus(cdp, "", true, "menubar", kb);

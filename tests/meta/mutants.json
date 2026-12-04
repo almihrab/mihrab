@@ -5302,8 +5302,8 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "patches/mihrab-glass.css",
-      "old": "\t\t\tbackground-clip: padding-box;\n",
-      "new": "\t\t\tbackground-clip: padding-box;\n\t\t\tclip-path: inset(1px 10px round 999px);\n",
+      "old": "\t\tbackground-clip: padding-box;\n",
+      "new": "\t\tbackground-clip: padding-box;\n\t\tclip-path: inset(1px 10px round 999px);\n",
       "expect": "سياقَ تكديس",
       "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] الحبّةُ بـclip-path (كما في الأصل): سياقُ تكديسٍ على جزءٍ، ويقصّ إطارَ تركيز شريط الحالة."
     },
@@ -5352,8 +5352,8 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "patches/mihrab-glass.css",
-      "old": ":not(.modern-ui-compact):not(.fullscreen).windows:not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container:has(",
-      "new": ":not(.modern-ui-compact).windows:not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container:has(",
+      "old": ":not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container:has(",
+      "new": ":not(.modern-ui-compact):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container:has(",
       "expect": "وحدةُ الحبّة",
       "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] في الشاشة الكاملة يحجز الشريطُ ‎138px‎ لأزرارٍ أخفاها المنبع: فراغٌ بلا شيء عند طرف الحبّة."
     },
@@ -5362,7 +5362,7 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "patches/mihrab-glass.css",
-      "old": "--mihrab-titlebar-controls: calc(100vw - env(titlebar-area-width, 100vw));",
+      "old": "--mihrab-titlebar-controls: calc(100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px));",
       "new": "--mihrab-titlebar-controls: 138px;",
       "expect": "وحدةُ الحبّة",
       "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] لينكس بعرض ويندوز الثابت: مع زرّ إغلاقٍ واحد فراغٌ ‎~100px‎، ومع أزرارٍ أعرض تمتدّ الحبّةُ تحت مستطيلها المصمَت."
@@ -5422,8 +5422,8 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "build/patch_titlebar_card.py",
-      "old": "\"\\t\\t\\t\\t\\tthis._onDidChange.fire(undefined);\\n\"\n         \"\\t\\t\\t\\t}\\n\"\n         \"\\t\\t\\t}));\\n\"",
-      "new": "\"\\t\\t\\t\\t}\\n\"\n         \"\\t\\t\\t}));\\n\"",
+      "old": "\"\\t\\t\\t\\t\\tmihrabStatusbarCard = card;\\n\"\n         \"\\t\\t\\t\\t\\tthis._onDidChange.fire(undefined);\\n\"",
+      "new": "\"\\t\\t\\t\\t\\tmihrabStatusbarCard = card;\\n\"",
       "expect": "شريطا العنوان والحالة",
       "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] تبديلُ السمة لا يُبلغ الشبكةَ بارتفاع شريط الحالة: يبقى بارتفاعه القديم وحبّتُه بالجديد."
     },
@@ -5442,8 +5442,8 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "patches/mihrab-glass.css",
-      "old": "\t\t\tborder-radius: 999px;\n\t\t\tpadding: 3px 10px;\n",
-      "new": "\t\t\tpadding: 3px 10px;\n",
+      "old": "\t\tborder-radius: calc(var(--modern-ui-floating-card-outer-margin) + var(--mihrab-statusbar-r)) / var(--mihrab-statusbar-r) var(--mihrab-statusbar-r) calc(var(--modern-ui-floating-card-margin) + var(--mihrab-statusbar-r)) calc(var(--modern-ui-floating-card-margin) + var(--mihrab-statusbar-r));\n",
+      "new": "",
       "expect": "حبّةُ شريط الحالة",
       "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] شريطُ الحالة مستطيلٌ لا كبسولة (مراجعةُ مراد: نجا من كلّ الطبقات)."
     },
@@ -5452,8 +5452,8 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "patches/mihrab-glass.css",
-      "old": "\t\t\tpadding: 3px 10px;\n",
-      "new": "\t\t\tpadding: 0;\n",
+      "old": "\t\tpadding: calc(var(--mihrab-statusbar-r) - var(--vscode-workbench-statusbar-font-size, 12px) * 11 / 12) 10px;\n",
+      "new": "\t\tpadding: 0;\n",
       "expect": "حبّةُ شريط الحالة",
       "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] بنودُ شريط الحالة تلتصق بطرفي الكبسولة المقوَّسين وأعلاها (مراجعةُ مراد)."
     },
@@ -5556,6 +5556,146 @@
       "new": "\t\t@media (max-height: 844px) {\n",
       "expect": "درجاتُ النافذة القصيرة",
       "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] هامشُ الدرجة ‎1px‎: يكفي بكسلٌ في حدّ القائمة ليختفي «خروج» (مراجعةُ سالي ومراد)."
+    },
+    {
+      "id": "statusbar-radius-999",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\tborder-radius: calc(var(--modern-ui-floating-card-outer-margin) + var(--mihrab-statusbar-r)) / var(--mihrab-statusbar-r) var(--mihrab-statusbar-r) calc(var(--modern-ui-floating-card-margin) + var(--mihrab-statusbar-r)) calc(var(--modern-ui-floating-card-margin) + var(--mihrab-statusbar-r));\n",
+      "new": "\t\tborder-radius: 999px;\n",
+      "expect": "حبّةُ شريط الحالة",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] نصفُ قطرٍ ‏999px مع الحدود الشفّافة: الخلفيّةُ المقصوصة زواياها ‎9×19‎ أعلى و‎9×9‎ أسفل — حبّةٌ غيرُ متماثلة (مراجعةُ مراد)."
+    },
+    {
+      "id": "statusbar-padding-fixed",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\tpadding: calc(var(--mihrab-statusbar-r) - var(--vscode-workbench-statusbar-font-size, 12px) * 11 / 12) 10px;\n",
+      "new": "\t\tpadding: 3px 10px;\n",
+      "expect": "حبّةُ شريط الحالة",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] حشوةٌ ثابتةٌ لارتفاع المنبع الافتراضيّ: بخطّ شريطٍ أكبر تُضغط البنودُ في الحبّة (مراجعةُ أميليا)."
+    },
+    {
+      "id": "statusbar-extra-padding-bottom",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\tbox-shadow: none !important;\n\t}\n}",
+      "new": "\t\tbox-shadow: none !important;\n\t\tpadding-bottom: 0;\n\t}\n}",
+      "expect": "حبّةُ شريط الحالة",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] تصريحٌ زائدٌ في قاعدة الحبّة يُزيح البنودَ عن وسطها — كان ينجو لأنّ المفاتيح تُقارَن احتواءً (مراجعةُ مراد)."
+    },
+    {
+      "id": "statusbar-shadow-kept",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\tbox-shadow: none !important;\n\t}\n}",
+      "new": "\t}\n}",
+      "expect": "حبّةُ شريط الحالة",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] ظلُّ المنبع ‏0 1px 0 بلون الحالة يتبع الحافّةَ المقوَّسة: قوسٌ رفيعٌ خارج الحبّة عند زاويتي النافذة (مراجعةُ سالي)."
+    },
+    {
+      "id": "statusbar-inside-glass-gate",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": ".monaco-workbench.floating-panels:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.statusbar.mihrab-statusbar-card {",
+      "new": ".monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.statusbar.mihrab-statusbar-card {",
+      "expect": "حبّةُ شريط الحالة ليست خارج",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] شكلُ الحبّة بشرط الزجاج: بلا زجاجٍ يبقى ارتفاعُ الشيفرة ‎38px‎ كتلةً بنودُها في أعلاها (مراجعةُ أميليا)."
+    },
+    {
+      "id": "notifications-offset-upstream",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "\tbottom: 44px;\n",
+      "new": "\tbottom: 25px;\n",
+      "expect": "إزاحةُ",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] المنبثقاتُ بإزاحة المنبع لشريطٍ ‎22px‎: تغطّي حبّةَ شريط الحالة (مراجعةُ أميليا)."
+    },
+    {
+      "id": "linux-wco-split-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": ".window-controls-container.wco-enabled) {",
+      "new": ".window-controls-container) {",
+      "expect": "وحدةُ الحبّة",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] حجزُ ‏env() للينكس كلّه: بأزرارٍ مرسومة (‏controlsStyle: custom) يصير ‎0‎ والحبّةُ تحتها (مراجعةُ أميليا ومراد)."
+    },
+    {
+      "id": "activity-focus-offset-outside",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t\toutline-offset: -2px !important;\n",
+      "new": "\t\t\toutline-offset: 2px !important;\n",
+      "expect": "شريطُ الأنشطة والصفوف",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] إطارُ التركيز خارج الزرّ: تقصّه حافّةُ البطاقة فتنكسر الحلقة (مراجعةُ سالي)."
+    },
+    {
+      "id": "activity-later-radius-rule",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t/* ── ٩)",
+      "new": "\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.activitybar .action-item .action-label { border-radius: 2px; }\n\n\t\t/* ── ٩)",
+      "expect": "قاعدةٌ أخرى تمسّ قيمَ القسمين",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] قاعدةٌ بذيلٍ آخر تُلغي زوايا أزرار شريط الأنشطة — كانت لا تُرى لأنّ القواعد تُدمج بذيلها الحرفيّ (مراجعةُ مراد)."
+    },
+    {
+      "id": "quick-input-later-opacity-rule",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t/* ── ٩)",
+      "new": "\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .quick-input-widget { --modern-ui-glass-quick-input-background: color-mix(in srgb, var(--modern-ui-solid-quick-input-background) 30%, transparent); }\n\n\t\t/* ── ٩)",
+      "expect": "قاعدةٌ أخرى تمسّ قيمَ القسمين",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] قاعدةٌ لاحقةٌ تُرقّق لوحةَ الأوامر إلى ‎30%‎ فيسقط تباينُ نصّها (مراجعةُ مراد)."
+    },
+    {
+      "id": "rtl-41-negative-margin",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-rtl.css",
+      "old": "\tpadding-right: calc((var(--modern-ui-floating-card-outer-margin) + 6px) * var(--mihrab-titlebar-unit, 1));",
+      "new": "\tmargin-right: -16px;\n\tpadding-right: calc((var(--modern-ui-floating-card-outer-margin) + 6px) * var(--mihrab-titlebar-unit, 1));",
+      "expect": "ورقةُ الاتّجاه",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] هامشٌ سالبٌ قبل الحشوة يُعيد أيقونةَ التطبيق إلى الطرف المقوَّس — كان ينجو لأنّ آخرَ تصريحٍ وحده يُقرأ (مراجعةُ مراد)."
+    },
+    {
+      "id": "rtl-42-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-rtl.css",
+      "old": "\tmargin-left: 0;\n\tmargin-right: auto;\n}",
+      "new": "\tmargin-left: auto;\n\tmargin-right: 0;\n}",
+      "expect": "القاعدة 42",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] شريطُ أدوات التخطيط بهامش المنبع الفيزيائيّ: يُدفع بعيدًا عن أزرار النافذة فطرفُ الحبّة زجاجٌ فارغ ‎145px‎ (مراجعةُ سالي)."
+    },
+    {
+      "id": "rtl-43-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-rtl.css",
+      "old": ".titlebar-container > .titlebar-right {\n\tpadding-left:",
+      "new": ".titlebar-container > .titlebar-right {\n\tpadding-top:",
+      "expect": "ورقةُ الاتّجاه",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] في الشاشة الكاملة بلا حشوة: شريطُ الأدوات على حافّة النافذة خارج الحبّة."
+    },
+    {
+      "id": "statusbar-config-listener-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_titlebar_card.py",
+      "old": "         \"\\t\\t\\tthis._register(this.configurationService.onDidChangeConfiguration(onMihrabStatusbarCard));\\n\"\n",
+      "new": "",
+      "expect": "شريطا العنوان والحالة",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] مستمعُ السمة وحده: تغييرُ الكثافة يترك الحالةَ المحفوظة قديمةً فلا تُبلَّغ الشبكةُ بعدها (مراجعةُ مراد)."
     }
   ]
 }

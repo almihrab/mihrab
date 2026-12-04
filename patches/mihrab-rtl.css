@@ -1138,3 +1138,28 @@ html[dir="rtl"] .monaco-workbench[dir="rtl"].floating-panels.modern-ui-frosted-g
 html[dir="rtl"] .monaco-workbench[dir="rtl"].floating-panels.modern-ui-frosted-glass:not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container > .titlebar-right > .window-controls-container {
 	margin-right: calc((var(--modern-ui-floating-card-margin) + 6px) * var(--mihrab-titlebar-unit, 1));
 }
+
+/* ── 42. الهوامشُ التلقائيّة في ‏`.titlebar-right` معكوسة. المنبعُ (‏titlebarpart.css) يدفع شريطَ أدوات التخطيط وشريطَ
+   التحديث نحو أزرار النافذة بـ‏`margin-left: auto`، وشريطَ ما يجاور المركز نحوه بـ‏`margin-right: auto` — جهتان فيزيائيّتان
+   تصحّان في LTR وحده: في القشرة اليمينيّة الأزرارُ يسارًا فكان الشريطُ يُدفع **بعيدًا عنها** نحو المركز، وبينهما فراغٌ بعرض
+   الأزرار (قِيس: هامشٌ تلقائيّ ‎138.85px‎؛ ‎145px‎ من زجاجٍ فارغٍ في طرف الحبّة، و‎311‎ في الشاشة الكاملة — مراجعةُ سالي).
+   عامٌّ لكلّ السمات: خطأُ اتّجاه، لا تصميم. ── */
+.monaco-workbench[dir="rtl"] .part.titlebar > .titlebar-container > .titlebar-right > .center-adjacent-toolbar-container {
+	margin-right: 0;
+	margin-left: auto;
+}
+.monaco-workbench[dir="rtl"] .part.titlebar > .titlebar-container > .titlebar-right > .update-toolbar-container {
+	margin-left: var(--vscode-spacing-size40);
+	margin-right: auto;
+}
+.monaco-workbench[dir="rtl"] .part.titlebar > .titlebar-container > .titlebar-right > .action-toolbar-container {
+	margin-left: 0;
+	margin-right: auto;
+}
+
+/* ── 43. وفي **الشاشة الكاملة** يخفي المنبعُ أزرارَ النافذة (‏`display: none`) فيسقط هامشُها (القاعدة 41)، والحبّةُ تبدأ
+   بفجوةٍ من الحافّة (القاعدة 40، حجزُ الأزرار ‎0‎) — وشريطُ أدوات التخطيط أوّلُ ‏`.titlebar-right` بعد القاعدة 42 فيقع على حافّة
+   النافذة خارج الحبّة. فحشوةٌ يسرى بقدر هامش الأزرار: يبعد عن طرف الحبّة ما يبعده في النافذة العاديّة (‎6px‎). ── */
+html[dir="rtl"] .monaco-workbench[dir="rtl"].fullscreen.floating-panels.modern-ui-frosted-glass:not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container > .titlebar-right {
+	padding-left: calc((var(--modern-ui-floating-card-margin) + 6px) * var(--mihrab-titlebar-unit, 1));
+}
