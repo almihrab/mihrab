@@ -5016,6 +5016,16 @@
       "new": "\t\t\t--mihrab-menu-keybinding-opacity: var(--mihrab-kb, 0.85);\n",
       "expect": "لا يدري الحارسُ",
       "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] شفافيّةُ الاختصار بقيمةٍ لا يحلّلها الحارس: كان يرجع إلى الافتراض صامتًا ويقيس غيرَ ما يُرسَم (مراجعةُ أميليا ومراد)."
+    },
+    {
+      "id": "action-widget-item-radius-upstream",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t\t--vscode-cornerRadius-small: var(--mihrab-glass-menu-item-radius);\n",
+      "new": "\t\t\t--vscode-cornerRadius-small: 4px;\n",
+      "expect": "بنودُ القوائم الحديثة",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] بنودُ ‏.action-widget بزاوية المنبع ‎4px‎ حولها قائمةٌ بـ‎14px‎: قاعدةُ ‏.modern-ui تغلب ‏medium (مراجعةُ سالي)."
     }
   ]
 }

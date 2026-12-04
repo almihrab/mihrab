@@ -2066,6 +2066,12 @@ def _glass_menu_hosts():
     tails = [s.rsplit(") ", 1)[-1] for s in sels]
     want = [".context-view.monaco-menu-container", ".shadow-root-host", ".menubar-menu-items-holder", ".action-widget"]
     assert sorted(tails) == sorted(want), f"حاوياتُ القائمة {tails} لا {want}"
+    # بنودُ ‏.action-widget صفوفُ قائمةٍ تأخذ ‏cornerRadius-small من قاعدة ‏.modern-ui في المنبع (‎4px‎) لا ‏medium:
+    # فيُضبط ‏small فيها وحدها زاويةَ البند (قِيس على البناء: ‎4px‎ ⇐ ‎8px‎ — مراجعةُ سالي).
+    aw = [x for x in re.finditer(r"([^{}]+)\{([^{}]*)\}", body)
+          if [" ".join(s.split()).rsplit(") ", 1)[-1] for s in _split_top_commas(x.group(1).strip())] == [".action-widget"]
+          and re.search(r"--vscode-cornerRadius-small\s*:\s*var\(--mihrab-glass-menu-item-radius\)", x.group(2))]
+    assert aw, "بنودُ القوائم الحديثة (‏.action-widget) بزاوية ‏cornerRadius-small المنبع (‎4px‎) لا زاويةِ بند القائمة"
 
 
 @check("mihrab-glass.css: نصُّ القوائم الزجاجيّة واختصاراتُها ‎≥4.5:1‎، وحافّةُ التحديد ‎≥3:1‎، فوق المحرّر والقشرة والتوهّج حتّى أدنى شفافيّة")

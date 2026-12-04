@@ -289,5 +289,12 @@
 			--vscode-list-hoverBackground: color-mix(in srgb, var(--vscode-focusBorder) var(--mihrab-glass-menu-selection), transparent);
 			--vscode-shadow-lg: 0 18px 48px var(--vscode-widget-shadow), 0 2px 8px var(--vscode-widget-shadow);
 		}
+		/* بنودُ القوائم الحديثة (‏`.action-widget`) صفوفُ قائمةٍ (‏.monaco-list-row)، وقاعدةُ المنبع
+		   ‏`.modern-ui .monaco-list .monaco-list-row:not(.separator)` تجعلها ‏cornerRadius-small (‎4px‎) فتغلب
+		   ‏medium الذي نضبطه أعلاه (قِيس: ‎4px‎ في القائمة و‎14px‎ حولها — مراجعةُ سالي). فيأخذ ‏small هنا زاويةَ بند القائمة،
+		   داخل هذه القائمة وحدها لا في الأشجار. */
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .action-widget {
+			--vscode-cornerRadius-small: var(--mihrab-glass-menu-item-radius);
+		}
 	}
 }
