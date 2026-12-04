@@ -21,10 +21,20 @@
 (‏`.mihrab-site-build`)، ثمّ ينشر المخرَجَ نفسَه إلى مضيفين: GitHub Pages، وCloudflare Pages
 (مشروع `mihrab`، بـwrangler). وعطبٌ في الفحص يحجب النشرَين.
 
-- **Cloudflare يحتاج سرَّين في المستودع:** ‏`CLOUDFLARE_API_TOKEN` (صلاحيّةُ «Cloudflare Pages: Edit»
-  على الحساب) و`CLOUDFLARE_ACCOUNT_ID`. وأوّلُ نشرٍ ينشئ المشروع.
+- **قبل أوّل دمجٍ يمسّ الموقع، مرّةً واحدة** (وإلّا تحمرّ وظيفةُ `cloudflare` في كلّ دفعة):
+  1. مفتاحٌ مخصّص (Custom token) في Cloudflare لهذا الحساب وحده، بصلاحيّاتٍ على الحساب لا على
+     النطاق؛ ويكفي هذا السيرَ «Cloudflare Pages: Edit». لا قالبُ «Edit Cloudflare Workers» العامّ.
+  2. في إعدادات المستودع ← Environments ← `cloudflare`: قاعدةُ فروعٍ تسمح بـ`main` وحده، والسرّان
+     فيها: ‏`CLOUDFLARE_API_TOKEN` و`CLOUDFLARE_ACCOUNT_ID`. سرُّ المستودع يقرؤه كلُّ سيرٍ في كلّ فرع،
+     وسرُّ البيئة لا يصل إلّا إلى وظيفةٍ على `main`.
+- **أوّلُ نشرٍ ينشئ المشروع** (`mihrab`، بفرع إنتاجٍ `main`)، وعنوانُه على `pages.dev` يطبعه السيرُ
+  في خطوة «مشروعُ Cloudflare Pages»: قد لا يكون `mihrab.pages.dev` إن كان الاسمُ محجوزًا.
+- **والسيرُ يتحقّق بعد النشر من المضيف نفسِه:** نشرُ الإنتاج هو هذا الإيداع، والعنوانُ يرسل السياسة
+  (قرأ `_headers`)، ويحوّل `/dl/` (قرأ `_redirects`)، ويخدم مانيفستَ هذا البناء بايتًا ببايت.
 - **النطاقُ يُربَط يدويًّا مرّةً:** لوحةُ Cloudflare ← Workers & Pages ← `mihrab` ← Custom domains.
   والربطُ لا يغيّر `site`: الهويّةُ و`rel=canonical` تتبع urls.json وحده.
+- **wrangler مقفَلٌ بشجرته** في `.github/cloudflare/` (يُثبَّت بـ`npm ci --ignore-scripts`). ولرفعه:
+  غيّر الإصدارَ في `package.json` هناك، ثمّ `npm install --package-lock-only --ignore-scripts`.
 
 لا خطوةَ يدويّة: تحديثُ الإصدار نفسُه إيداعٌ في `site/data/releases.json` يُنشَر هكذا.
 

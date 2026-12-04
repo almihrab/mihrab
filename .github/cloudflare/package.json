@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "wrangler مثبَّتًا بشجرته لوظيفة cloudflare في docs-pages.yml",
+  "dependencies": {
+    "wrangler": "4.171.0"
+  }
+}
