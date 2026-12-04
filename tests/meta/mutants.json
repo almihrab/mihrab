@@ -6199,6 +6199,26 @@
       "why": "[DEP-01] الشرطُ يحمل النصَّين ويسمح بكلّ فرعٍ يدويًّا.",
       "guardFile": "tests/static/test_cloudflare_job.py",
       "guard": "python tests/static/test_cloudflare_job.py"
+    },
+    {
+      "id": "cf-verify-latest-not-canonical",
+      "file": ".github/workflows/docs-pages.yml",
+      "old": "jq -r '.result.canonical_deployment.deployment_trigger",
+      "new": "jq -r '.result.latest_deployment.deployment_trigger",
+      "expect": "نشرُ الإنتاج على إيداعٍ آخر",
+      "why": "[DEP-01] آخرُ نشرٍ قد يكون معاينة: التحقّقُ يخضرّ والإنتاجُ على القديم.",
+      "guardFile": "tests/static/test_cloudflare_job.py",
+      "guard": "python tests/static/test_cloudflare_job.py"
+    },
+    {
+      "id": "cf-verify-no-wait",
+      "file": ".github/workflows/docs-pages.yml",
+      "old": "            sleep 10\n",
+      "new": "            :\n",
+      "expect": "ينتظر",
+      "why": "[DEP-01] المحاولاتُ كلُّها في لحظة: كلُّ نشرٍ ينتظر الانتشارَ يحمرّ.",
+      "guardFile": "tests/static/test_cloudflare_job.py",
+      "guard": "python tests/static/test_cloudflare_job.py"
     }
   ]
 }
