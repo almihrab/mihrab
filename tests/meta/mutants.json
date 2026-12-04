@@ -5287,6 +5287,77 @@
       "why": "[WEB-11] المانيفستُ يشير إلى نسخة ويبٍ من إصدارٍ آخر: ينشر المحرِّرُ غيرَ ما تعرضه صفحةُ التنزيل.",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "web-tree-gzip-mtime",
+      "file": "build/lib/web_tree.py",
+      "old": "fileobj=raw, mtime=0)",
+      "new": "fileobj=raw, mtime=None)",
+      "expect": "الحتميّة",
+      "why": "[WEB-11] زمنُ الساعة في رأس gzip: كلُّ حزمٍ ببصمة.",
+      "guardFile": "tests/static/test_web_tree.py",
+      "guard": "python tests/static/test_web_tree.py"
+    },
+    {
+      "id": "web-tree-verify-content-off",
+      "file": "build/lib/web_tree.py",
+      "old": "                    h != _sha(",
+      "new": "                    False and h != _sha(",
+      "expect": "التحقّقُ يرى بايتًا تغيّر",
+      "why": "[WEB-11] التحقّقُ لا يقابل المحتوى: أرشيفٌ فاسدٌ يُرفع.",
+      "guardFile": "tests/static/test_web_tree.py",
+      "guard": "python tests/static/test_web_tree.py"
+    },
+    {
+      "id": "web-tree-verify-ignored",
+      "file": "build/lib/web_tree.py",
+      "old": "            probs = verify(argv[2], argv[1])\n",
+      "new": "            probs = []\n",
+      "expect": "تحقّقٌ فاشلٌ بعد الحزم",
+      "why": "[WEB-11] نتيجةُ التحقّق تُهمَل: أرشيفٌ لا يطابق الشجرة يُرفع.",
+      "guardFile": "tests/static/test_web_tree.py",
+      "guard": "python tests/static/test_web_tree.py"
+    },
+    {
+      "id": "web-tree-symlink-allowed",
+      "file": "build/lib/web_tree.py",
+      "old": "    out = [\"%s: وصلةٌ رمزيّة — المضيفُ الثابتُ لا يتبعها\" % x for x in links]\n",
+      "new": "    out = []\n",
+      "expect": "وصلةٌ رمزيّة في الشجرة",
+      "why": "[WEB-11] وصلةٌ رمزيّة تُحزَم صامتةً وتغيب عند المضيف.",
+      "guardFile": "tests/static/test_web_tree.py",
+      "guard": "python tests/static/test_web_tree.py"
+    },
+    {
+      "id": "web-tree-count-at-limit",
+      "file": "build/lib/web_tree.py",
+      "old": "    if len(got) > MAX_FILES:",
+      "new": "    if len(got) >= MAX_FILES:",
+      "expect": "عند الحدّ تمامًا",
+      "why": "[WEB-11] شجرةٌ عند الحدّ تُرفض: إصدارٌ صالحٌ بلا نسخة ويب.",
+      "guardFile": "tests/static/test_web_tree.py",
+      "guard": "python tests/static/test_web_tree.py"
+    },
+    {
+      "id": "web-tree-size-at-limit",
+      "file": "build/lib/web_tree.py",
+      "old": "        if n > MAX_FILE:",
+      "new": "        if n >= MAX_FILE:",
+      "expect": "عند الحدّ تمامًا",
+      "why": "[WEB-11] ملفٌّ بحجم الحدّ يُرفض: إصدارٌ صالحٌ بلا نسخة ويب.",
+      "guardFile": "tests/static/test_web_tree.py",
+      "guard": "python tests/static/test_web_tree.py"
+    },
+    {
+      "id": "manifest-web-no-digest",
+      "file": "site/data/releases.json",
+      "old": "  \"base\": \"v1.121.05803/\",",
+      "new": "  \"base\": \"v1.121.05803/\",\n  \"web\": {\"file\": \"Mihrab-1.121.05803-web.tar.gz\"},",
+      "expect": "بلا حجمٍ أو بصمة",
+      "sec": "s40_manifest_platforms",
+      "why": "[WEB-11] نسخةُ ويبٍ بلا حجمٍ ولا بصمة: لا يُقابَل ما يجلبه نشرُ المحرِّر بما نُشر.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
     }
   ]
 }
