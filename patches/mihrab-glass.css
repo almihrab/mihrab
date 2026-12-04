@@ -76,11 +76,19 @@
 			--mihrab-radius-large-base: var(--vscode-cornerRadius-large);
 		}
 
-		/* النافذةُ القصيرة (‎≤800px‎، كشاشة ‎1366×768‎): بنودُ ‎30px‎ أطالت قائمةَ «ملف» ‎30px‎ عن النافذة فاختفى «خروج»
-		   بلا دليلٍ على التمرير (مراجعةُ سالي). ‏‎28px‎ تُدخلها كلَّها ويبقى البندُ أرحبَ من المنبع (‎24px‎)؛ يقيسه L3. */
-		@media (max-height: 800px) {
+		/* النافذةُ القصيرة (‎≤840px‎): بنودُ ‎30px‎ أطالت قائمةَ «ملف» عن النافذة فاختفى «خروج» بلا دليلٍ على التمرير
+		   (مراجعةُ سالي). والنافذةُ المكبَّرة على شاشة ‎1366×768‎ نحو ‎720px‎ لا ‎768‎ (شريطُ المهامّ — مراجعةُ أميليا)،
+		   وحدُّ القائمة ارتفاعُ النافذة ناقصَ ‎~63.5px‎ (‏maxHeight على ‏.monaco-menu، قِيس)، وبنودُ «ملف» الاثنان والعشرون
+		   تحتاج معه هامشَ بندٍ لبندٍ شرطيّ (مراجعةُ مراد): ‏‎30px‎ من ‎838px‎، و‎26px‎ من ‎746px‎، و‎24px‎ من ‎700px‎. فدرجتان:
+		   ‏‎≤840px‎ ‏‎26px‎، و‏‎≤760px‎ ارتفاعُ المنبع ‎24px‎ (النافذةُ المكبَّرة على ‎1366×768‎) — يبقى الزجاجُ والزوايا. يقيسهما L3. وبتحجيم ‎125%‎ على تلك الشاشة (‎~614px‎) تتمرّر القائمةُ في المنبع نفسِه — حدٌّ معروفٌ لا يُطارَد. */
+		@media (max-height: 840px) {
 			.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {
-				--mihrab-glass-menu-item-height: 28px;
+				--mihrab-glass-menu-item-height: 26px;
+			}
+		}
+		@media (max-height: 760px) {
+			.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {
+				--mihrab-glass-menu-item-height: 24px;
 			}
 		}
 
@@ -292,17 +300,18 @@
 		/* حافّةُ البند المحدَّد (‏menu.selectionBorder) للوحة المفاتيح لا للفأرة: المنبعُ يُخفيها بـ‏`:focus:not(:focus-visible)`،
 		   لكنّ البندَ يُركَّز برمجيًّا عند المرور فيطابق ‏:focus-visible في القائمتين اللتين في الصفحة (قِيس: حافّةٌ تحت الفأرة
 		   في قائمة المستكشف وشريط القوائم، ولا حافّةَ في قائمة المحرّر التي في الظلّ — مراجعةُ سالي). فالبندُ الذي تحت
-		   المؤشّر بلا حافّة، وما تبلغه الأسهمُ بعيدًا عنه بها. ولا يمسّ التباينَ العالي (خارجَ البوّابة) ولا قائمةَ الظلّ. */
+		   المؤشّر بلا حافّة، وما تبلغه الأسهمُ بعيدًا عنه بها. ولا يمسّ التباينَ العالي (خارجَ البوّابة) ولا قائمةَ الظلّ.
+		   قيدٌ مقصود: بندٌ تبلغه الأسهمُ والمؤشّرُ واقفٌ عليه (أو قائمةٌ تُفتح بلوحة المفاتيح تحت المؤشّر) يبقى بالصبغة وحدها. */
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .context-view.monaco-menu-container .monaco-menu .action-item.focused:hover > .action-menu-item,
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .menubar-menu-items-holder .monaco-menu .action-item.focused:hover > .action-menu-item {
 			outline: none !important;
 		}
 		/* بنودُ القوائم الحديثة (‏`.action-widget`) صفوفُ قائمةٍ (‏.monaco-list-row)، وقاعدةُ المنبع
 		   ‏`.modern-ui .monaco-list .monaco-list-row:not(.separator)` تجعلها ‏cornerRadius-small (‎4px‎) فتغلب
-		   ‏medium الذي نضبطه أعلاه (قِيس: ‎4px‎ في القائمة و‎14px‎ حولها — مراجعةُ سالي). فيأخذ ‏small هنا زاويةَ بند القائمة،
-		   داخل هذه القائمة وحدها لا في الأشجار. */
-		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .action-widget {
-			--vscode-cornerRadius-small: var(--mihrab-glass-menu-item-radius);
+		   ‏medium الذي نضبطه أعلاه (قِيس: ‎4px‎ في القائمة و‎14px‎ حولها — مراجعةُ سالي). فيأخذ الصفُّ نفسُه زاويةَ بند القائمة
+		   — لا ‏small كلُّه في القائمة، الذي يبلغ منزلقَ التمرير وحقلَ البحث وأزرارَ الرأس ومنتقياتِ الدردشة (مراجعةُ أميليا). */
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .action-widget .monaco-list .monaco-list-row:not(.separator) {
+			border-radius: var(--mihrab-glass-menu-item-radius);
 		}
 	}
 }

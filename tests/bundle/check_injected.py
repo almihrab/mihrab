@@ -931,6 +931,15 @@ def _activitybar_card_and_menus_shipped():
     # المضيفُ مجرّدًا: ‏:has() لا يرى القائمةَ داخل الظلّ فلا يطابق أبدًا، وكان الشرطُ أعلاه يمرّ معه (مراجعةُ مراد).
     assert ".shadow-root-host:has(" not in css_sq and ".shadow-root-host:host" not in css_sq, (
         "مضيفُ الظلّ في الورقة المشحونة بشرطٍ لا يرى داخل الظلّ — يسقط زجاجُ قائمة سياق المحرّر")
+    # والقاعدتان اللتان لا يبلغهما متغيّر: الحافّةُ تُخفى عن البند تحت المؤشّر في القائمتين اللتين في الصفحة، وصفوفُ
+    # ‏.action-widget بزاوية بند القائمة (مراجعةُ مراد: L2 لم يتحقّق من وصولهما).
+    for cont in (".context-view.monaco-menu-container", ".menubar-menu-items-holder"):
+        assert sq(cont + " .monaco-menu .action-item.focused:hover>.action-menu-item") in css_sq, (
+            f"حافّةُ البند تحت الفأرة: قاعدةُ {cont} غائبةٌ عن الورقة المشحونة")
+    assert re.search(r"focused:hover>\.action-menu-item\s*\{\s*outline\s*:\s*none\s*!\s*important", css_sq), (
+        "حافّةُ البند تحت الفأرة: ‏outline:none!important غائبٌ عن الورقة المشحونة — تغلبه الحافّةُ المضمَّنة")
+    assert re.search(r"\.action-widget \.monaco-list \.monaco-list-row:not\(\.separator\)\s*\{\s*border-radius\s*:\s*var\(--mihrab-glass-menu-item-radius\)",
+                     css_sq), "صفوفُ ‏.action-widget بلا زاوية بند القائمة في الورقة المشحونة"
 
 
 @check("خطّ AR-02: @font-face بملفٍّ مجاور في CSS المشحون (مشروط بتوريد الخطّ)")

@@ -2067,10 +2067,13 @@ def _glass_menu_hosts():
     want = [".context-view.monaco-menu-container", ".shadow-root-host", ".menubar-menu-items-holder", ".action-widget"]
     assert sorted(tails) == sorted(want), f"حاوياتُ القائمة {tails} لا {want}"
     # بنودُ ‏.action-widget صفوفُ قائمةٍ تأخذ ‏cornerRadius-small من قاعدة ‏.modern-ui في المنبع (‎4px‎) لا ‏medium:
-    # فيُضبط ‏small فيها وحدها زاويةَ البند (قِيس على البناء: ‎4px‎ ⇐ ‎8px‎ — مراجعةُ سالي).
+    # فيأخذ الصفُّ نفسُه زاويةَ البند (قِيس على البناء: ‎4px‎ ⇐ ‎8px‎ — مراجعةُ سالي)، لا ‏small كلُّه في القائمة (مراجعةُ أميليا).
     aw = [x for x in re.finditer(r"([^{}]+)\{([^{}]*)\}", body)
-          if [" ".join(s.split()).rsplit(") ", 1)[-1] for s in _split_top_commas(x.group(1).strip())] == [".action-widget"]
-          and re.search(r"--vscode-cornerRadius-small\s*:\s*var\(--mihrab-glass-menu-item-radius\)", x.group(2))]
+          if [" ".join(s.split()).rsplit(") ", 1)[-1] for s in _split_top_commas(x.group(1).strip())]
+          == [".action-widget .monaco-list .monaco-list-row:not(.separator)"]
+          and re.search(r"(?<![-\w])border-radius\s*:\s*var\(--mihrab-glass-menu-item-radius\)", x.group(2))]
+    assert not re.search(r"\.action-widget\s*\{[^}]*--vscode-cornerRadius-small", body), (
+        "‏cornerRadius-small مضبوطٌ على ‏.action-widget كلِّها — يبلغ منزلقَ التمرير وحقلَ البحث وأزرارَ الرأس")
     assert aw, "بنودُ القوائم الحديثة (‏.action-widget) بزاوية ‏cornerRadius-small المنبع (‎4px‎) لا زاويةِ بند القائمة"
     # الحافّةُ للوحة المفاتيح لا للفأرة: البندُ المركَّزُ **تحت المؤشّر** وحده بلا حافّة، في القائمتين اللتين في الصفحة
     # (قِيس: ‏:focus-visible يطابق عند المرور فلا تعمل قاعدةُ المنبع — مراجعةُ سالي). بلا ‏:hover تسقط حافّةُ لوحة المفاتيح كلُّها.
