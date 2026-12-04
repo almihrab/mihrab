@@ -7,6 +7,8 @@
 # كلُّ وسيطٍ `معرّف_المنصّة:مسار`. المعرّفاتُ المسموحة هي `id` في site/data/site.json
 # (win-x64-setup ‏· win-x64-zip ‏· linux-x64-deb …) — ومعرّفٌ خارجَها يوقف السكربت قبل أيّ
 # شبكة: أصلٌ بمعرّفٍ مجهول يظهر في الجدول بلا اسمِ منصّةٍ ولا نوع.
+# و`web:<Mihrab-…-web.tar.gz>` نسخةُ الويب (‏`package_assets.sh web`): تُرفع مع الإصدار وتُكتب في
+# مفتاح `web` من المانيفست لا في `assets` — يجلبها نشرُ المحرِّر، ولا صفَّ لها في الجدول [WEB-11].
 #
 # ‏`--target <sha>` **إلزاميّ**: الإيداعُ الذي بُنيت منه الثنائيّات (من سجلّ build-matrix). الوسمُ
 # ‏`v<الإصدار>` يُنشأ عليه هو لا على HEAD المحلّيّ، فلا يشير الإصدارُ إلى شيفرةٍ لم تُبنَ منها حزمُه.
@@ -67,6 +69,7 @@ import json, sys
 print(" ".join(p["id"] for p in json.load(open(sys.argv[1], encoding="utf-8"))["platforms"]))
 PY
 )
+VALID="$VALID web"
 
 # ── ١) كلُّ شيءٍ محلّيًّا قبل أيّ شبكة ──
 IDS=(); PATHS=(); SEEN=" "; SEENF=" "
@@ -75,6 +78,8 @@ for arg in "$@"; do
   [[ " $VALID " == *" $id "* ]] || { echo "❌ معرّفُ منصّةٍ مجهول: $id" >&2
                                      echo "   المسموح: $VALID" >&2; exit 1; }
   [[ "$SEEN" != *" $id "* ]] || { echo "❌ المعرّفُ $id مكرَّر" >&2; exit 1; }
+  [[ "$id" != web || "$base" == "Mihrab-$VERSION-web.tar.gz" ]] \
+    || { echo "❌ نسخةُ الويب اسمُها Mihrab-$VERSION-web.tar.gz لا $base" >&2; exit 1; }
   [[ -f "$path" ]] || { echo "❌ ملفٌّ غير موجود: $path" >&2; exit 1; }
   # GitHub يعيد تسميةَ ما فيه غيرُ هذه الأحرف، فيصير رابطُ المانيفست إلى اسمٍ لا وجودَ له.
   [[ "$base" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "❌ اسمُ ملفٍّ يغيّره GitHub: $base" >&2; exit 1; }
@@ -178,7 +183,7 @@ while raw[pos:].strip():   # ‏--paginate يطبع مصفوفةً لكلّ صف
     pos += len(raw[pos:]) - len(raw[pos:].lstrip())
     page, pos = dec.raw_decode(raw, pos)
     got.update((a["name"], a) for a in page)
-assets, probs = [], []
+assets, probs, web = [], [], None
 # أصلٌ في الإصدار ليس من هذا التشغيل (بقيّةُ مسودّةٍ سابقة) يُنشر معه ولا يظهر في المانيفست.
 mine = {os.path.basename(pairs[i + 1]) for i in range(0, len(pairs), 2)}
 probs += ["%s: في الإصدار وليس من هذا التشغيل — gh release delete-asset" % n for n in sorted(set(got) - mine)]
@@ -202,7 +207,11 @@ for i in range(0, len(pairs), 2):
                      % (name, m.group(1)[:12], a["size"], h.hexdigest()[:12], os.path.getsize(path)))
         continue
     print("   %s · %d بايت · %s" % (name, a["size"], m.group(1)))
-    assets.append({"id": aid, "file": name, "size": a["size"], "sha256": m.group(1)})
+    entry = {"file": name, "size": a["size"], "sha256": m.group(1)}
+    if aid == "web":   # نسخةُ الويب خارجَ الجدول: مفتاحُها وحدَها
+        web = entry
+    else:
+        assets.append(dict(id=aid, **entry))
 if probs:
     sys.stderr.write("❌ لا مانيفستَ ولا نشر:\n" + "".join("   • %s\n" % p for p in probs))
     sys.exit(1)
@@ -210,6 +219,8 @@ comment = json.load(open(out if os.path.exists(out) else src, encoding="utf-8"))
 doc = {"_comment": comment} if comment else {}
 doc.update({"version": version, "date": datetime.date.today().isoformat(), "origin": origin,
             "notes_url": repo + "/releases", "base": "v%s/" % version, "assets": assets})
+if web:
+    doc["web"] = web
 text = json.dumps(doc, ensure_ascii=False, indent=2) + "\n"
 if comment:   # سطرٌ فارغٌ بعد التعليق كما في الملفّ المتعقَّب
     text = text.replace("\n  \"version\"", "\n\n  \"version\"", 1)

@@ -106,6 +106,10 @@ jobs:
       - name: عناوينُ المشروع
         run: python tests/static/test_urls.py
 
+      # ‏[WEB-11] تحزيمُ نسخة الويب لا يُشغَّل إلّا في تغليف لينكس بعد ساعة: الحدودُ والحتميّةُ هنا.
+      - name: تحزيمُ نسخة الويب
+        run: python tests/static/test_web_tree.py
+
       # منصّةٌ خاطئةٌ في السطر الأوّل أرخصُ اكتشافًا من فشلٍ في الدقيقة الأربعين.
       - name: كشفُ المنصّة في build.sh
         run: |
@@ -144,6 +148,7 @@ jobs:
           python tests/static/test_policy_links.py
           python tests/static/test_sh_blocks.py
           python tests/static/test_urls.py
+          python tests/static/test_web_tree.py
           python tests/docs/test_det_check.py
           python tests/docs/test_strip.py
           python tests/docs/test_site_guard_names.py
@@ -180,13 +185,14 @@ jobs:
           # كانت ثلاثةً، وصفحةُ التنزيل تُعلِن ثمانيًا: خمسةُ صفوفٍ رماديّةٍ تقول
           # «لم يُبنَ بعد» من ثمانٍ. ويحرس التطابقَ [PKG-01] في L0: كلُّ `id` في
           # `site/data/site.json` له `assets:` هنا **وفرعُ تغليفٍ** في
-          # `build/package_assets.sh`، ولا معرّفَ هنا تجهله الصفحة.
+          # `build/package_assets.sh`، ولا معرّفَ هنا تجهله الصفحة — إلّا `web`: نسخةُ
+          # الويب أصلٌ في الإصدار خارجَ الجدول، يُحزَم مرّةً واحدةً من لينكس x64 [WEB-11].
           #
           # وعدّةُ أصولٍ في الوظيفة الواحدة حيث يكفي بناءٌ واحد: حزمةُ دبيان
           # وحزمةُ فيدورا والأرشيفُ المحمول ثلاثةُ تغليفاتٍ لشجرةٍ واحدة، وبناؤها
           # ثلاثَ مرّاتٍ ساعتان ضائعتان ومخاطرةُ اختلافِ ثلاثِ نسخٍ من الشيء نفسِه.
           - { name: لينكس x64,       os: ubuntu-22.04,    arch: x64,   out: VSCode-linux-x64,    jobs: 2,
-              assets: linux-x64-tar linux-x64-deb linux-x64-rpm, native: true }
+              assets: linux-x64-tar linux-x64-deb linux-x64-rpm web, native: true }
           # ‏`macos-14` لم يعد يُسنَد له عدّاء: الوظيفةُ تُلغى في ثانيةٍ بلا خطوةٍ واحدة
           # (‏`907b437` و`3ec7a34`). و`macos-15` هو عدّاءُ arm64 القياسيّ.
           - { name: macOS arm64,     os: macos-15,        arch: arm64, out: VSCode-darwin-arm64, jobs: 3,

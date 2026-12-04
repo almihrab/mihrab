@@ -160,6 +160,15 @@ def s40_manifest_platforms(c):
                 bad("أصل %r بلا %s — الصفحةُ ستعرض صفًّا ناقصًا." % (a.get("id"), k))
     if rel_data.get("assets") and not rel_data.get("version"):
         bad("releases.json فيه أصولٌ بلا `version` — الصفحةُ ستُخفيها كلَّها.")
+    # نسخةُ الويب خارجَ الجدول، في مفتاحها: يجلبها نشرُ المحرِّر بهذا الاسم ويقابل بصمتَها.
+    _web = rel_data.get("web")
+    if _web is not None:
+        if _web.get("file") != "Mihrab-%s-web.tar.gz" % rel_data.get("version"):
+            bad("نسخةُ الويب في releases.json ليست أصلَ هذا الإصدار: %r — ينشر المحرِّرُ غيرَ ما في الصفحة"
+                % _web.get("file"))
+        if not (isinstance(_web.get("size"), int) and _web["size"] > 0
+                and re.fullmatch(r"[0-9a-f]{64}", str(_web.get("sha256") or ""))):
+            bad("نسخةُ الويب في releases.json بلا حجمٍ أو بصمة — لا يُقابَل ما يُجلَب بما نُشر")
 
 
 def s41_identity_links(c):
