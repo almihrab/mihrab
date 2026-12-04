@@ -1031,7 +1031,7 @@ def _titlebar_card_shipped():
     TB = r":not\(\.modern-ui-compact\) ?\.part\.titlebar\.mihrab-titlebar-card>\.titlebar-container"
     assert re.search(TB + r"::?before\{[^{}]*inset:calc\(var\(--modern-ui-floating-card-margin\)\*var\(--mihrab-titlebar-unit\)\) ?calc\(var\(--modern-ui-floating-card-outer-margin\)\*var\(--mihrab-titlebar-unit\)\)[^{}]*border-radius:999px", css_sq), (
         "طبقةُ حبّة شريط العنوان (بالصنف، بحوافّ البطاقات، كبسولةً) غائبةٌ عن الورقة المشحونة")
-    assert re.search(TB + r"\{[^{}]*--mihrab-titlebar-unit:1[;}]", css_sq) and re.search(TB + r"\.counter-zoom\{[^{}]*--mihrab-titlebar-unit:var\(--zoom-factor,1\)", css_sq), (
+    assert re.search(TB + r"\{[^{}]*--mihrab-titlebar-unit: ?1[;}]", css_sq) and re.search(TB + r"\.counter-zoom\{[^{}]*--mihrab-titlebar-unit: ?var\(--zoom-factor,1\)", css_sq), (
         "وحدةُ الحبّة (‎1‎، وتكبيرُ الصفحة في «مضادّة التكبير» وحدَها) غائبةٌ عن الورقة المشحونة")
     assert re.search(r'html\[dir="?rtl"?\] \.monaco-workbench\[dir="?rtl"?\][^{}]*\.part\.titlebar\.mihrab-titlebar-card>\.titlebar-container::?before\{left:calc\(var\(--mihrab-titlebar-controls,0px\)\+var\(--modern-ui-floating-card-margin\)\*var\(--mihrab-titlebar-unit,1\)\)', css_sq), (
         "جهةُ الحبّة قبل أزرار النافذة (ورقةُ الاتّجاه، القاعدة 40) غائبةٌ عن الورقة المشحونة")
@@ -1039,7 +1039,7 @@ def _titlebar_card_shipped():
         "حشوةُ محتوى الشريط عن طرف الحبّة (ورقةُ الاتّجاه، القاعدة 41) غائبةٌ عن الورقة المشحونة")
     assert re.search(r":not\(\.modern-ui-compact\) ?\.part\.statusbar\.mihrab-statusbar-card\{[^{}]*border-width:0 var\(--modern-ui-floating-card-outer-margin\) var\(--modern-ui-floating-card-margin\)[^{}]*background-clip:padding-box", css_sq), (
         "حبّةُ شريط الحالة (بالصنف، بفجوةٍ سفلى) غائبةٌ عن الورقة المشحونة")
-    assert re.search(r"light-color-theme-json\)\{--modern-ui-glass-notifications-background:color-mix\(", css_sq), (
+    assert re.search(r"light-color-theme-json\)\{--modern-ui-glass-notifications-background: ?color-mix\(", css_sq), (
         "متغيّرُ زجاج الإشعارات ليس على القشرة في الورقة المشحونة — على العنصر شفّافٌ كلُّه")
 
 
