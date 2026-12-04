@@ -27,6 +27,7 @@ on:
       - 'urls.json'
       - 'build/lib/urls.py'
       - '.github/workflows/docs-pages.yml'
+      - '.github/cloudflare/**'
   workflow_dispatch:
   schedule:
     # فحصُ الانجراف اليوميّ: بلا أتمتةٍ تصير إشارةُ «مترجَم عن…» كذبًا خلال شهرين.
@@ -92,16 +93,31 @@ jobs:
 
   cloudflare:
     # النشرُ إلى Cloudflare Pages بـwrangler (‏`pages deploy`: رفعٌ مباشرٌ بلا ربطٍ بالمستودع).
-    # المفتاحُ في أسرار المستودع بصلاحيّة «Cloudflare Pages: Edit» على الحساب وحدها، ولا يراه
-    # إلّا هذا السير: لا يُنفَّذ هنا شيءٌ من الشجرة، فالخطواتُ تنزيلُ المخرَج ثمّ wrangler.
+    # ‏main وحده: ‏`workflow_dispatch` يُشغَّل من أيّ فرع، و`--branch main` ينشر ما يُعطى على
+    # الإنتاج. والبيئةُ `cloudflare` تحمل قاعدةَ الفرع نفسِها والسرَّين (انظر site/guide/deploy.md).
     needs: build
-    if: github.event_name != 'schedule'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'schedule'
     runs-on: ubuntu-latest
+    environment:
+      name: cloudflare
+    # ما يعمل هنا ومعه مفتاحُ Cloudflare لا يحتاج من GitHub إلّا القراءة: لا `pages` ولا `id-token`.
+    # والمفتاحُ نفسُه في الخطوات الثلاث التي تكلّم Cloudflare وحدها، لا في التثبيت.
+    permissions:
+      contents: read
     env:
       PROJECT: mihrab                 # اسمُ المشروع عند Cloudflare، ويُنشأ في أوّل نشر
-      WRANGLER: wrangler@4.171.0      # مثبَّتٌ: الإصدارُ الذي قِيس عليه `web_tree.py`
       WRANGLER_SEND_METRICS: "false"
+    defaults:
+      run:
+        working-directory: .github/cloudflare
     steps:
+      # قفلُ wrangler وحده من الشجرة: لا شيءَ منها يُنفَّذ، ومجلّدُ العمل بلا `functions/` ولا
+      # `wrangler.toml` يلتقطهما `pages deploy`.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/cloudflare/
+          sparse-checkout-cone-mode: false
+
       - uses: actions/download-artifact@v4
         with:
           name: site
@@ -111,27 +127,78 @@ jobs:
         with:
           node-version: "22"
 
-      # إنشاءُ المشروع مرّةً إن غاب: ‏404 من الواجهة ⇒ يُنشأ؛ ‏200 ⇒ موجود؛ وغيرُهما (مفتاحٌ
-      # مرفوض، حسابٌ خطأ) يُسقط السيرَ برمزه بدل أن يُخفيه إنشاءٌ يفشل بعده برسالةٍ أبعد.
+      # الشجرةُ كلُّها من القفل، بلا سكربتات تثبيت: ما يعمل ومعه المفتاحُ لا يتغيّر بين دفعتين.
+      - name: تثبيتُ wrangler من القفل
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      # إنشاءُ المشروع مرّةً إن غاب: ‏404 ⇒ يُنشأ، و200 ⇒ موجود، وغيرُهما (مفتاحٌ مرفوض، حسابٌ
+      # خطأ) يُسقط السيرَ برمزه. وفرعُ الإنتاج يُقرأ: مشروعٌ أُنشئ من اللوحة بفرعٍ غيرِ main يجعل
+      # `--branch main` نشرَ معاينةٍ أخضرَ والنطاقُ على القديم.
       - name: مشروعُ Cloudflare Pages
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          code=$(curl -sS -o /dev/null -w '%{http_code}'             -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN"             "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT")
-          case "$code" in
-            200) echo "المشروعُ $PROJECT موجود" ;;
-            404) npx --yes "$WRANGLER" pages project create "$PROJECT" --production-branch main ;;
-            *)   echo "::error::واجهةُ Cloudflare أعادت $code لمشروع $PROJECT — المفتاحُ أو معرّفُ الحساب"; exit 1 ;;
-          esac
+          get() {
+            curl -sS -o "$RUNNER_TEMP/project.json" -w '%{http_code}' \
+              -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT"
+          }
+          code=$(get) || true        # فشلُ الشبكة ⇒ 000 ⇒ الرسالةُ أدناه، لا خروجٌ صامتٌ بـ-e
+          if [ "$code" = 404 ]; then
+            npx --no-install wrangler pages project create "$PROJECT" --production-branch main
+            code=$(get) || true
+          fi
+          if [ "$code" != 200 ]; then
+            echo "::error::واجهةُ Cloudflare أعادت $code لمشروع $PROJECT — المفتاحُ أو معرّفُ الحساب"
+            exit 1
+          fi
+          branch=$(jq -r '.result.production_branch' "$RUNNER_TEMP/project.json")
+          if [ "$branch" != main ]; then
+            echo "::error::فرعُ الإنتاج في مشروع $PROJECT هو «$branch» لا main: النشرُ يصير معاينة"
+            exit 1
+          fi
+          sub=$(jq -r '.result.subdomain' "$RUNNER_TEMP/project.json")
+          echo "عنوانُ المشروع: https://$sub"
+          echo "SUBDOMAIN=$sub" >> "$GITHUB_ENV"
 
-      # ‏`--branch main` = فرعُ الإنتاج ⇒ النشرُ إلى عنوان المشروع والنطاقِ المربوط به، لا معاينة.
       - name: النشرُ إلى Cloudflare Pages
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          npx --yes "$WRANGLER" pages deploy public             --project-name "$PROJECT" --branch main             --commit-hash "$GITHUB_SHA" --commit-message "$GITHUB_SHA" --commit-dirty=true
+          npx --no-install wrangler pages deploy "$GITHUB_WORKSPACE/public" \
+            --project-name "$PROJECT" --branch main \
+            --commit-hash "$GITHUB_SHA" --commit-message "$GITHUB_SHA" --commit-dirty=true
+
+      # نشرٌ أخضرُ لا يكفي: يُسأل المضيفُ نفسُه. نشرُ الإنتاج القائمُ هو هذا الإيداع، وعنوانُ
+      # المشروع يرسل السياسةَ (قرأ `_headers`)، ويحوّل `/dl/` (قرأ `_redirects`)، ويخدم مانيفستَ
+      # هذا البناء بايتًا ببايت. ومهلةٌ قصيرةٌ للانتشار قبل الحكم.
+      - name: تحقّقٌ ممّا يخدمه المضيف
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          base="https://$SUBDOMAIN"
+          ok() {
+            sha=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT" \
+              | jq -r '.result.canonical_deployment.deployment_trigger.metadata.commit_hash')
+            [ "$sha" = "$GITHUB_SHA" ] || { why="نشرُ الإنتاج على $sha لا $GITHUB_SHA"; return 1; }
+            curl -sSI "$base/" | grep -qi '^content-security-policy:' \
+              || { why="$base/ بلا Content-Security-Policy"; return 1; }
+            code=$(curl -sS -o /dev/null -w '%{http_code}' "$base/dl/") || true
+            [ "$code" = 302 ] || { why="$base/dl/ أعاد $code لا 302"; return 1; }
+            curl -sS -o "$RUNNER_TEMP/served.json" "$base/dl/releases.json" \
+              && cmp -s "$RUNNER_TEMP/served.json" "$GITHUB_WORKSPACE/public/dl/releases.json" \
+              || { why="$base/dl/releases.json يخالف مخرَجَ هذا البناء"; return 1; }
+          }
+          for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            if ok; then echo "المضيفُ يخدم هذا البناء: $base"; exit 0; fi
+            sleep 10
+          done
+          echo "::error::$why"
+          exit 1
 
   drift:
     # انجرافُ المنبع لا يمنع النشر — يُبلِّغ. الصفحةُ المترجَمة تبقى نافعةً وإن تحرّك
