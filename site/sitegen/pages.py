@@ -7,7 +7,7 @@ import struct
 import urllib.parse
 
 from .data import APP, ASSETS, DATA, ORIGIN, RELEASES, REPO, SITE
-from .templates import MARK_SVG, data_island, page_shell
+from .templates import GUIDES, MARK_SVG, data_island, page_shell
 from .text import inline
 
 
@@ -206,6 +206,16 @@ def build_landing():
                      % (html.escape(s["n"]), html.escape(s["title"]),
                         inline(s["body"]), more))
 
+    # ── بابان لجمهورين ──
+    # من يستعمل محرابًا ومن يبنيه يقرآن دليلين مختلفين. والبابان بعد «ثلاث خطوات»:
+    # الزائرُ الأوّلُ مستعملٌ في الغالب، والمساهمُ يبحث عن بابه ولا يحتاج أن يُدفَع إليه.
+    # واسمُ كلّ دليلٍ ومسارُه من `GUIDES` لا من site.json: اسمٌ واحدٌ في كلّ موضع.
+    doors = "".join(
+        '<a class="door" href="./%s"><h3>%s</h3><p>%s</p><span>%s <span aria-hidden="true">←</span></span></a>'
+        % (GUIDES[d["guide"]]["href"], html.escape(d["title"]), inline(d["body"]),
+           html.escape(GUIDES[d["guide"]]["name"]))
+        for d in SITE["doors"])
+
     body = (
         '<main class="page">'
         '<section class="hero">' + (MARK_SVG % "mark-lg")
@@ -229,6 +239,10 @@ def build_landing():
           '<a class="btn btn-ghost" href="./docs/">تصفّح التوثيق</a>'
           '</div>' % html.escape(APP)
         + '<p class="cta-meta" data-dl-meta></p>'
+        # والمساهمُ لا يجد بابَه في الترويسة على الجوّال (يُخفى تحت ‎900px‎) والبابان قربَ آخر
+        # الصفحة: سطرٌ خافتٌ تحت الأزرار يكفيه ولا يزاحمها.
+        + '<p class="cta-dev">تبني محرابًا نفسَه؟ <a href="./dev/">%s'
+          ' <span aria-hidden="true">←</span></a></p>' % html.escape(GUIDES["dev"]["name"])
         + '<div class="trust">%s</div>' % trust
         # (كان هنا شريطُ «محرابٌ استقلّ بنطاقه» — أُزيل بقرار المالك ‎2026-09-22‎؛
         #  رسالةُ الانتقال بقيت في صفحة ‎404‎ لمن يحمل رابطًا قديمًا.)
@@ -241,6 +255,9 @@ def build_landing():
         + '<section class="section"><h2>ثلاثُ خطوات</h2>'
           '<p class="sub">من التنزيل إلى أوّل سطرٍ يعمل.</p>'
           '<div class="steps">%s</div></section>' % "".join(steps)
+        + '<section class="section"><h2>%s</h2>' % html.escape(SITE["doors_title"])
+        + '<p class="sub">%s</p>' % inline(SITE["doors_sub"])
+        + '<div class="doors">%s</div></section>' % doors
         + '<section class="closer"><h2>ابدأ الآن</h2>'
           # ⚠️ **دعوى «بلا تتبّع» مجرّدةً أوسعُ ممّا نستطيع البرهنةَ عليه.** خادمُ
           # الموقع يكتب سجلَّ طلباتٍ عاديًّا فيه عنوانُ من طلب — وهو ليس تتبّعًا

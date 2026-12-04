@@ -30,7 +30,11 @@ async function main() {
 			+ ' غائبٌ عن keyboard/index.html المبنيّة وdocs.js يبحث عنه — الميزةُ ميّتةٌ في الموقع [CAP-04]'] }));
 		return;
 	}
-	const fetch_ = () => Promise.resolve({ json: () => Promise.resolve(fx.index) });
+	// ‏[DEV-01] ما يُجلَب يُسجَّل: الفهرسُ يُختار من `data-index` على `<body>`، فيُكتب فيه هنا فهرسٌ غيرُ
+	// المعتاد — شيفرةٌ تتجاهل السمةَ وتجلب `search-index.json` الثابتَ كانت تمرّ، والمصدرُ يُعيد الـfixture أيًّا كان.
+	const fetched = [];
+	const fetch_ = (u) => { fetched.push(u); return Promise.resolve({ json: () => Promise.resolve(fx.index) }); };
+	getDocument().body.setAttribute('data-index', fx.index_attr);
 	const ctx = {
 		document: getDocument(), window: null, navigator: { platform: 'Win32', userAgent: 'sandbox', clipboard: { writeText: () => Promise.resolve() } },
 		// مضيفُ الزائر أيُّ مضيفٍ غيرُ مضيف المحرِّر: صفحةُ ‎404‎ تبدّل فقرتَها على مضيف المحرِّر وحده.
@@ -153,6 +157,9 @@ async function main() {
 			await new Promise(r => setImmediate(r));
 			await new Promise(r => setImmediate(r));
 			const links = P.sResults.querySelectorAll('a');
+			const want = getDocument().body.getAttribute('data-base') + '/' + fx.index_attr;
+			expect(fetched.length === 1 && fetched[0] === want,
+				'البحثُ لا يجلب الفهرسَ الذي يسمّيه `data-index` — جلب ' + JSON.stringify(fetched) + ' والمنتظَر ' + want + ' [DEV-01]');
 			expect(!P.sResults.hidden && links.length >= 2, 'البحثُ عن «' + fx.search_query + '» لا يعرض نتيجتين على الأقلّ (' + links.length + ')');
 			if (links.length >= 2) {
 				ev = key(P.sInput, 'ArrowDown');
@@ -175,6 +182,16 @@ async function main() {
 				ev = key(P.sInput, 'Escape');
 				expect(!ev.defaultPrevented, 'Escape الثانية والقائمةُ مطويّةٌ تُمنَع — الحقلُ لا يُمسَح كما اعتاد الزائر');
 			}
+		}],
+		['البحث: «لا نتائج» تدلّ على الدليل الآخر', async function () {
+			input(P.sInput, 'لاشيءيطابقهذاقطعا');
+			await new Promise(r => setImmediate(r));
+			const body = getDocument().body;
+			const away = P.sResults.querySelectorAll('a.other-guide');
+			const want = body.getAttribute('data-base') + '/' + body.getAttribute('data-other');
+			expect(!P.sResults.hidden && away.length === 1 && (away[0].href || away[0].getAttribute('href')) === want,
+				'«لا نتائج» بلا رابطٍ إلى الدليل الآخر (' + want + ') — من بحث في الدليل الخطأ يقف عندها [DEV-01]');
+			input(P.sInput, '');
 		}],
 	];
 	// سيناريو ينهار يُسمّى: «انهار الصندوق» وحدَها لا تقول أيَّها.

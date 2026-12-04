@@ -188,6 +188,9 @@ def s03_required_files(c):
     required = ["index.html", "download/index.html", "docs/index.html",
                 "keyboard/index.html", "start/index.html",
                 "search-index.json", "dl/releases.json", ".nojekyll", "_headers", "_redirects",
+                # دليلُ المساهم: صفحتُه الأولى (بابُه من الصفحة الأولى والترويسة) وصفحاتُه وفهرسُ بحثه.
+                "dev/index.html", "dev/start/index.html", "dev/layout/index.html",
+                "dev/search-index.json",
                 "assets/mihrab-docs.css", "assets/mihrab-home.css",
                 "assets/docs.js", "assets/site.js", "assets/fonts.css"]
     for rel in required:
@@ -543,7 +546,7 @@ def s12_no_absolute_paths(c):
         if got != want:
             bad("مقارنةُ المضيف معطوبة: %s مقابل %s ⇒ %s، والمتوقَّع %s" % (url, host, got, want))
     for rel in ("index.html", "download/index.html", "docs/index.html",
-                "keyboard/index.html"):
+                "keyboard/index.html", "dev/index.html", "dev/start/index.html"):
         page = read(rel)
         for m in NAV.finditer(page):
             url = m.group(1) or m.group(2)

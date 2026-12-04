@@ -84,3 +84,19 @@ NAV = [
 
 SLUG_SECTION = {slug: sec for sec, items in NAV for slug, _t in items}
 SLUG_TITLE = {slug: t for _s, items in NAV for slug, t in items}
+
+# ═════════════════════ دليلُ المساهم ═════════════════════
+# للموقع جمهوران: من يكتب كودَه في محراب، ومن يبني محرابًا نفسَه. ولكلٍّ دليلُه وتنقّلُه
+# وبحثُه: صفحةُ «الرُّقَع» في نتائج من يبحث عن «الطرفيّة» ضجيجٌ لا يعنيه. فدليلُ المساهم
+# تحت `/dev/` من `site/dev/*.md`، ومسارُ كلّ صفحةٍ `/dev/<slug>/`، وفهرسُ بحثه منفصل
+# (‏`dev/search-index.json`). ومساراتُ دليل المستخدم على الجذر لم تتغيّر: هي مخبوزةٌ في
+# المحرّرات المشحونة (انظر تعليلَ `/docs/` في `build.py`).
+DEV_CONTENT = os.path.join(SITE_DIR, "dev")
+DEV_NAV = [
+    ("ابدأ المساهمة", [
+        ("start", "من أين تبدأ"),
+        ("layout", "خريطة المستودع"),
+    ]),
+]
+DEV_SLUG_SECTION = {slug: sec for sec, items in DEV_NAV for slug, _t in items}
+DEV_SLUG_TITLE = {slug: t for _s, items in DEV_NAV for slug, t in items}
