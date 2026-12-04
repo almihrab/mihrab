@@ -142,7 +142,7 @@ export async function interactionAssertions(cdp) {
   if (!w || !w.present) { if (await recoverWelcomeTab(cdp) && await activateWelcomeTab(cdp)) { await sleep(1500); w = await welcomeHeader(cdp); } }
     if (!w || !w.present) {
       out.push(skip("ترحيب: الشعار والجملة",
-        "لا تبويب ترحيب (شغّل بـ--welcome لملفّ مستخدم نظيف)", true));
+        "لا تبويب ترحيب (شغّل launch.mjs بـ--welcome، أو أطلِق النسخة اليدويّة على ملفّ مستخدم نظيف)", true));
     } else {
       const okMark = w.markVisible;
       const okSub = !!w.subtitle && w.subtitle.includes(WELCOME_TAGLINE_MARKER);
@@ -160,7 +160,7 @@ export async function interactionAssertions(cdp) {
   // ومحرّرُ التبويب غير النشط لا يُصيَّر — فقرأنا DOM قبل أن يوجد.
   if (!w || !w.present) { if (await recoverWelcomeTab(cdp) && await activateWelcomeTab(cdp)) { await sleep(1500); w = await welcomePattern(cdp); } }
     if (!w || !w.present) out.push(skip("ترحيب: الزخرفة النجميّة",
-      "لا تبويب ترحيب (شغّل بـ--welcome لملفّ مستخدم نظيف)", true));
+      "لا تبويب ترحيب (شغّل launch.mjs بـ--welcome، أو أطلِق النسخة اليدويّة على ملفّ مستخدم نظيف)", true));
     else if (!w.hasTile) out.push(fail("ترحيب: الزخرفة النجميّة", "بلا بلاطة SVG"));
     else if (!(w.opacity > 0 && w.opacity <= 0.12)) out.push(fail("ترحيب: الزخرفة النجميّة",
       `شفافيّة ${w.opacity} خارج المدى الخافت (0, 0.12]`));
@@ -179,7 +179,7 @@ export async function interactionAssertions(cdp) {
   // ومحرّرُ التبويب غير النشط لا يُصيَّر — فقرأنا DOM قبل أن يوجد.
   if (!a || !a.present) { if (await recoverWelcomeTab(cdp) && await activateWelcomeTab(cdp)) { await sleep(1500); a = await walkthroughAlign(cdp); } }
     if (!a || !a.present) out.push(skip("ترحيب: محاذاة الجولة",
-      "لا جولة محراب مفتوحة (شغّل بـ--welcome لملفّ مستخدم نظيف)", true));
+      "لا جولة محراب مفتوحة (شغّل launch.mjs بـ--welcome، أو أطلِق النسخة اليدويّة على ملفّ مستخدم نظيف)", true));
     else if (!a.widths || a.widths < 2) out.push(skip("ترحيب: محاذاة الجولة",
       `أوراق متطابقة الطول (${a.leaves}) — لا تُميّز يمينًا من يسار`, true));
     else if (a.rights < a.lefts) out.push(pass("ترحيب: محاذاة الجولة",
@@ -656,6 +656,11 @@ export async function designAssertions(cdp) {
     else if (!u.arabic) out.push(skip("إبراز يونيكود [AR-04]", "لا سطر عربيّ في المحرّر", true));
     else if (u.marks) out.push(fail("إبراز يونيكود [AR-04]",
       `${u.marks} علامة إبراز على محارف عربيّة — إعفاء [plaintext] لم يصل`));
+    // ‏launch.mjs مع مجلّدٍ وملفٍّ نظيف يَعِد بمساحةٍ مقيَّدة. إن جاءت موثوقةً فالصفرُ لا يُثبت شيئًا،
+    // ونجاحٌ «مؤيِّد» هنا يُخفي أنّ ما يجعل القياسَ حاسمًا قد ضاع. وهو وعدٌ من المُطلِق لم يتحقّق
+    // لا مِجَسٌّ هشّ، فيُفشِل: تخطٍّ best-effort لا يحمرّ ولو في الوضع الصارم.
+    else if (!u.restricted && process.env.MIHRAB_L3_EXPECT_RESTRICTED === "1") out.push(fail("إبراز يونيكود [AR-04]",
+      "المساحة موثوقة والمُطلِق وعد بمقيَّدة — الصفرُ غيرُ حاسم؛ هل أُطفئت الثقة في ملفّ المستخدم؟"));
     else out.push(pass("إبراز يونيكود [AR-04]",
       `0 علامة على نصّ عربيّ${u.restricted ? " (مساحة مقيَّدة — القياس حاسم)" : " (مساحة موثوقة — القياس مؤيِّد لا حاسم)"}`));
   } catch (e) { out.push(skip("إبراز يونيكود [AR-04]", "تعذّر: " + e.message, true)); }

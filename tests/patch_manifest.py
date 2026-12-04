@@ -208,29 +208,116 @@ IDENTITY_CLASSES = ("mihrab-welcome-mark", "mihrab-welcome-pattern", "mihrab-wel
 # المستند الافتراضيّة في المستكشف). تُفحَص في L0 (وجود) وL2 (تطابق بايتيّ مع الحزمة).
 # قائمة أزواج (مصدر، هدف في resources/win32/) — الأصل الواحد قد يُنسَخ لهدفين.
 BRANDING_ASSETS = [
-    ("assets/branding/mihrab.ico", "code.ico"),
-    ("assets/branding/mihrab.ico", "default.ico"),
-    ("assets/branding/mihrab_150x150.png", "code_150x150.png"),
-    ("assets/branding/mihrab_70x70.png", "code_70x70.png"),
+    ("assets/branding/windows/mihrab.ico", "code.ico"),
+    ("assets/branding/windows/mihrab.ico", "default.ico"),
+    ("assets/branding/windows/mihrab_150x150.png", "code_150x150.png"),
+    ("assets/branding/windows/mihrab_70x70.png", "code_70x70.png"),
 ]
 
 # أصول SVG لهوية الأسطح غير resources/win32/ (شعار رأس التطبيق + خلفية المحرّر الفارغ).
 # (مصدر, مسار الوجهة المنبعيّ داخل src/) — تُحقَن في كتلة INJECT بـcp -f.
 BRANDING_SVG_ASSETS = [
-    ("assets/branding/mihrab-appicon.svg", "src/vs/workbench/browser/media/code-icon.svg"),
-    ("assets/branding/mihrab-letterpress-dark.svg", "src/vs/workbench/browser/parts/editor/media/letterpress-dark.svg"),
-    ("assets/branding/mihrab-letterpress-light.svg", "src/vs/workbench/browser/parts/editor/media/letterpress-light.svg"),
-    ("assets/branding/mihrab-letterpress-hcDark.svg", "src/vs/workbench/browser/parts/editor/media/letterpress-hcDark.svg"),
-    ("assets/branding/mihrab-letterpress-hcLight.svg", "src/vs/workbench/browser/parts/editor/media/letterpress-hcLight.svg"),
+    ("assets/branding/workbench/mihrab-appicon.svg", "src/vs/workbench/browser/media/code-icon.svg"),
+    ("assets/branding/workbench/mihrab-letterpress-dark.svg", "src/vs/workbench/browser/parts/editor/media/letterpress-dark.svg"),
+    ("assets/branding/workbench/mihrab-letterpress-light.svg", "src/vs/workbench/browser/parts/editor/media/letterpress-light.svg"),
+    ("assets/branding/workbench/mihrab-letterpress-hcDark.svg", "src/vs/workbench/browser/parts/editor/media/letterpress-hcDark.svg"),
+    ("assets/branding/workbench/mihrab-letterpress-hcLight.svg", "src/vs/workbench/browser/parts/editor/media/letterpress-hcLight.svg"),
 ]
 
 # أصول مساحة sessions التجريبيّة (شعار حوض الأسماك المطموس + أيقونة Open-in + خلفيّة فارغة).
 # (مصدر, وجهة داخل src/). vscodeLogoPath.ts مسار مطموس مملوء يُبنَى في sessions.desktop.main.js.
 BRANDING_SESSIONS_ASSETS = [
-    ("assets/branding/mihrab-sessions-icon.svg", "src/vs/sessions/browser/media/vscode-icon.svg"),
-    ("assets/branding/mihrab-vscodeLogoPath.ts", "src/vs/sessions/contrib/aquarium/browser/vscodeLogoPath.ts"),
-    ("assets/branding/mihrab-letterpress-sessions-dark.svg", "src/vs/sessions/contrib/chat/browser/media/letterpress-sessions-dark.svg"),
-    ("assets/branding/mihrab-letterpress-sessions-light.svg", "src/vs/sessions/contrib/chat/browser/media/letterpress-sessions-light.svg"),
+    ("assets/branding/sessions/mihrab-sessions-icon.svg", "src/vs/sessions/browser/media/vscode-icon.svg"),
+    ("assets/branding/sessions/mihrab-vscodeLogoPath.ts", "src/vs/sessions/contrib/aquarium/browser/vscodeLogoPath.ts"),
+    ("assets/branding/sessions/mihrab-letterpress-sessions-dark.svg", "src/vs/sessions/contrib/chat/browser/media/letterpress-sessions-dark.svg"),
+    ("assets/branding/sessions/mihrab-letterpress-sessions-light.svg", "src/vs/sessions/contrib/chat/browser/media/letterpress-sessions-light.svg"),
+]
+
+# مصدرُ code.png (لينكس) وcode.icns (macOS، يولّده build/gen_icns.py): لا يفحص الحقنُ غيابَه فحصًا
+# قاتلًا، فيحرسه L0 عبر BRANDING_STAGE أدناه.
+BRANDING_LINUX_MAC_SOURCE = "assets/branding/logo/mihrab-mark-color-256.png"
+
+# ما يجهّزه build.sh في ‎.upstream/.mihrab-branding/‎: (مصدر ← اسمُه في مجلّد التجهيز). يطابقه L0
+# **زوجًا زوجًا** في الاتّجاهين (‏cp وسطر gen_icns)، ويشترط أن تقرأ كتلةُ الحقن كلَّ اسم. فلا يمرّ
+# مسارٌ خاطئ ولا اسمُ وجهةٍ خاطئ ولا سطرٌ محذوف — وكلُّها يتخطّاها ‎[[ -f ]]‎ بصمت.
+BRANDING_STAGE = [
+    ("assets/branding/windows/mihrab.ico", "code.ico"),
+    ("assets/branding/windows/mihrab_150x150.png", "code_150x150.png"),
+    ("assets/branding/windows/mihrab_70x70.png", "code_70x70.png"),
+    (BRANDING_LINUX_MAC_SOURCE, "code.png"),
+    (BRANDING_LINUX_MAC_SOURCE, "code.icns"),
+    ("assets/branding/workbench/mihrab-appicon.svg", "code-icon.svg"),
+] + [
+    (f"assets/branding/workbench/mihrab-letterpress-{v}.svg", f"letterpress-{v}.svg")
+    for v in ("dark", "light", "hcDark", "hcLight")
+] + [
+    ("assets/branding/sessions/mihrab-sessions-icon.svg", "vscode-icon.svg"),
+    ("assets/branding/sessions/mihrab-vscodeLogoPath.ts", "vscodeLogoPath.ts"),
+] + [
+    (f"assets/branding/sessions/mihrab-letterpress-sessions-{v}.svg", f"letterpress-sessions-{v}.svg")
+    for v in ("dark", "light")
+]
+
+# ── أصولٌ يولّدها assets/branding/gen_ico.py ويقيس L0 بنيتَها والحارسُ tests/brand/check_icons.py
+#    بكسلاتِها. **مصادرُ لا وجهات**: ما لم يُوصَل منها بالبناء بعدُ مسرودٌ في README (لا عمودَ وجهةٍ
+#    لا يقرؤه فحص). ──
+# صور معالج التثبيت Inno بمقاييس DPI السبعة التي يسردها build/win32/code.iss، ومقاساتُها بالبكسل
+# منسوخةٌ من أصول المنبع (Inno يمطّ ما عداها فيُضبِّبها). ويطابقها INNO_BIG/INNO_SMALL في gen_ico.py.
+BRANDING_INSTALLER_SCALES = (100, 125, 150, 175, 200, 225, 250)
+BRANDING_INSTALLER_SIZES = {
+    "big": {100: (164, 314), 125: (192, 386), 150: (246, 459), 175: (273, 556),
+            200: (328, 604), 225: (355, 700), 250: (410, 797)},
+    "small": {100: (55, 55), 125: (64, 68), 150: (83, 80), 175: (92, 97),
+              200: (110, 106), 225: (119, 123), 250: (138, 140)},
+}
+BRANDING_INSTALLER_FILES = [
+    f"assets/branding/windows/installer/inno-{kind}-{scale}.bmp"
+    for kind in ("big", "small") for scale in BRANDING_INSTALLER_SCALES
+]
+# أيقونات أنواع الملفّات (الأسماءُ مفاتيحُ في code.iss وInfo.plist فلا تُغيَّر): ‎.png‎ لكلّ نوع، و‎.ico‎
+# لما له اقترانٌ في ويندوز. يطابق FILETYPES وMAC_ONLY في gen_ico.py (يحرسه check_icons).
+BRANDING_FILETYPES = (
+    "bat", "bower", "c", "config", "cpp", "csharp", "css", "default", "go", "html",
+    "jade", "java", "javascript", "json", "less", "markdown", "php", "powershell",
+    "python", "react", "ruby", "sass", "shell", "sql", "typescript", "vue", "xml", "yaml",
+    "clojure", "cmake", "coffee", "csv", "dart", "diff", "docker", "dot", "fsharp", "groovy",
+    "handlebars", "ipynb", "log", "lua", "makefile", "objc", "ocaml", "perl", "r", "rst",
+    "rust", "svg", "swift", "tex", "toml", "txt", "vb",
+)
+BRANDING_FILETYPES_MAC_ONLY = ("bat", "ipynb", "swift")
+# إطاراتُ كلّ ‎.ico‎ (أيقونة التطبيق وأيقونات الأنواع): يطابق SIZES في gen_ico.py.
+BRANDING_ICO_SIZES = (16, 24, 32, 48, 64, 128, 256)
+# أصولٌ نقطيّةٌ مربّعة ومقاسُها بالبكسل (يقيسه L0 من ترويسة PNG بلا Pillow).
+BRANDING_PNG_SIZES = {
+    "assets/branding/logo/mihrab-mark-color-256.png": 256,
+    "assets/branding/logo/mihrab-mark-dark-256.png": 256,
+    "assets/branding/windows/mihrab_150x150.png": 150,
+    "assets/branding/windows/mihrab_70x70.png": 70,
+    "assets/branding/web/mihrab-pwa-192.png": 192,
+    "assets/branding/web/mihrab-pwa-512.png": 512,
+}
+BRANDING_LINUX_FILES = ["assets/branding/linux/mihrab.svg", "assets/branding/linux/mihrab.xpm"]
+# أيقوناتُ مضيف الويب: (اسمُها في ‎resources/server/‎ للحزمة، مصدرُها). يطابقها جدولُ ICONS في
+# build/patch_web_host.py (يقرؤها من assets/branding مباشرةً بلا تجهيز)؛ L0 يقيس المقاسَ والبنية.
+BRANDING_WEB_ICONS = [
+    ("favicon.ico", "assets/branding/windows/mihrab.ico"),
+    ("code-192.png", "assets/branding/web/mihrab-pwa-192.png"),
+    ("code-512.png", "assets/branding/web/mihrab-pwa-512.png"),
+]
+# مراجعُ لا يُشحن منها شيء (الموقع والوثائق، ومصدرُ هندسة المولِّد)، وملفّا المجلّد نفسِه. كلُّ ملفٍّ
+# آخر في assets/branding يجب أن يظهر في جدولٍ يحرسه (يفحصه L0: لا أصلَ بلا حارس).
+BRANDING_REFERENCE_FILES = [
+    "assets/branding/README.md",
+    "assets/branding/gen_ico.py",
+    "assets/branding/logo/mihrab-mark-color.svg",
+    "assets/branding/logo/mihrab-mark-dark.svg",
+    "assets/branding/logo/mihrab-mark-mono.svg",
+    "assets/branding/logo/mihrab-lockup.svg",
+]
+# شعارا مساحة sessions (مكتوبان يدويًّا كبقيّة SVG): يحملان مِجَسّ mihrab-arch.
+BRANDING_SESSIONS_LOGOS = [
+    "assets/branding/sessions/mihrab-sessions-logo-dark.svg",
+    "assets/branding/sessions/mihrab-sessions-logo-light.svg",
 ]
 
 

@@ -3795,17 +3795,94 @@ def _icon_theme():
 
 
 # ───────────── L0-7: أصول الهوية البصريّة (أيقونة التطبيق) ─────────────
+# قراءةٌ بنيويّةٌ للأصول النقطيّة **بلا Pillow**: L0 يعمل في CI بلا اعتماديّات. ومطابقةُ البكسلات
+# لناتج المولِّد في tests/brand/check_icons.py (يحتاج Pillow).
+def _ico_frames(path):
+    """[(المقاس، 'png'|'bmp')] من دليل ICO، بعد التحقّق من أنّ كلّ إطارٍ داخل حدود الملفّ
+    (ملفٌّ مبتورٌ ترويستُه سليمة كان يمرّ بفحص «00 00 01 00 وأكبر من 2000 بايت»)."""
+    import struct
+    with open(path, "rb") as f:
+        data = f.read()
+    assert data[:4] == b"\x00\x00\x01\x00", f"ترويسة ICO غير صالحة: {path}"
+    n = struct.unpack("<H", data[4:6])[0]
+    out = []
+    name = os.path.basename(path)
+    for i in range(n):
+        e = data[6 + 16 * i:22 + 16 * i]
+        w = e[0] or 256
+        planes, dir_bpp, size, off = struct.unpack("<HHII", e[4:16])
+        assert planes == 1 and dir_bpp == 32, f"{name}: دليلُ الإطار {w} يقول planes={planes} bpp={dir_bpp}"
+        assert off + size <= len(data), f"{name}: إطار {w} خارج حدود الملفّ (مبتور؟)"
+        blob = data[off:off + size]
+        if blob[:8] == b"\x89PNG\r\n\x1a\n":
+            out.append((w, "png"))
+            continue
+        hw, hh, bpp = struct.unpack("<iiH", blob[4:12] + blob[14:16])[:3] if len(blob) >= 16 else (0, 0, 0)
+        assert hw == w and hh == 2 * w and bpp == 32, f"{name}: إطار {w} ليس BMP بعمق 32 (‏{hw}×{hh}@{bpp})"
+        # الصورةُ ثمّ قناعُ AND (سطرٌ محشوٌّ إلى 4 بايتات لكلّ صفّ)، وبتُّ القناع 1 حيث الشفافيّةُ تامّة
+        # فقط — قناعٌ غائبٌ أو معكوس يرسم الإطارَ مربّعًا أسود عند من يقرأ القناعَ لا الألفا.
+        stride = ((w + 31) // 32) * 4
+        assert size == 40 + w * w * 4 + stride * w, \
+            f"{name}: إطار {w} بحجم {size} والمتوقَّع {40 + w * w * 4 + stride * w} (صورة + قناع AND)"
+        pix, mask = blob[40:40 + w * w * 4], blob[40 + w * w * 4:]
+        for y in range(w):
+            for x in range(w):
+                transparent = pix[(y * w + x) * 4 + 3] == 0
+                bit = (mask[y * stride + x // 8] >> (7 - x % 8)) & 1
+                assert bit == transparent, f"{name}: قناعُ AND في الإطار {w} لا يطابق الألفا عند ({x},{w - 1 - y})"
+        out.append((w, "bmp"))
+    return out
+
+
+def _check_ico(path):
+    """إطاراتُ ICO كلُّها بمقاساتها، وبصيغة المنبع: الـ256 بـPNG وما دونه BMP."""
+    frames = _ico_frames(path)
+    got = sorted(w for w, _f in frames)
+    assert got == sorted(M.BRANDING_ICO_SIZES), \
+        f"{os.path.basename(path)}: إطارات {got} والمتوقَّع {list(M.BRANDING_ICO_SIZES)}"
+    for w, fmt in frames:
+        assert fmt == ("png" if w == 256 else "bmp"), \
+            f"{os.path.basename(path)}: إطار {w} بصيغة {fmt} (المنبع: 256 PNG وما دونه BMP)"
+
+
+def _png_size(path):
+    import struct
+    with open(path, "rb") as f:
+        head = f.read(24)
+    assert head[:8] == b"\x89PNG\r\n\x1a\n" and head[12:16] == b"IHDR", f"{path} ليست PNG"
+    return struct.unpack(">II", head[16:24])
+
+
+def _check_xpm(path):
+    """بنيةُ XPM كاملة: الترويسة (عرض، ارتفاع، ألوان، رموز لكلّ بكسل)، وجدولُ ألوانٍ بعددها
+    ورموزٍ فريدة، وصفوفٌ بعدد الارتفاع وطولُ كلٍّ منها العرضُ × الرموز، ولا رمزَ مجهول."""
+    import re
+    rows = re.findall(r'"([^"]*)"', _read(path))
+    w, h, nc, cpp = map(int, rows[0].split())
+    table = rows[1:1 + nc]
+    assert len(table) == nc, f"{path}: جدول الألوان {len(table)} والترويسة تقول {nc}"
+    codes = [r[:cpp] for r in table]
+    assert len(set(codes)) == nc, f"{path}: رموز ألوانٍ مكرّرة"
+    pix = rows[1 + nc:]
+    assert len(pix) == h, f"{path}: {len(pix)} صفًّا والترويسة تقول {h}"
+    known = set(codes)
+    for y, r in enumerate(pix):
+        assert len(r) == w * cpp, f"{path}: الصفّ {y} بطول {len(r)} والمتوقَّع {w * cpp}"
+        assert {r[i:i + cpp] for i in range(0, len(r), cpp)} <= known, f"{path}: رمزٌ مجهول في الصفّ {y}"
+    return w, h
+
+
 @check("أصول الهوية موجودة وسليمة، وكتلة الحقن تنسخها فعلًا")
 def _branding_assets():
-    # كلّ أصل معلَن موجود؛ والـico ترويسته صالحة (00 00 01 00) — دون اعتماد PIL في CI.
+    # كلّ أصل معلَن موجود وسليمُ البنية (دليلُ ICO كاملًا، ومقاسُ PNG) — دون اعتماد PIL في CI.
     for src in {s for s, _t in M.BRANDING_ASSETS}:
         p = os.path.join(ROOT, src)
         assert os.path.isfile(p), f"أصل هوية مفقود: {src} (شغّل assets/branding/gen_ico.py)"
         if src.endswith(".ico"):
-            with open(p, "rb") as f:
-                head = f.read(4)
-            assert head == b"\x00\x00\x01\x00", f"ترويسة ICO غير صالحة في {src}: {head!r}"
-            assert os.path.getsize(p) > 2000, f"{src} صغير بشكل مريب (ربّما تالف)"
+            _check_ico(p)
+        elif src.endswith(".png"):
+            px = M.BRANDING_PNG_SIZES[src]
+            assert _png_size(p) == (px, px), f"{src}: مقاسه {_png_size(p)} لا {px}×{px}"
     # كتلة الحقن تنسخ كلّ هدف فعلًا. **جرّد أسطر التعليق** قبل الفحص: تعليق يذكر المسار
     # (winIcon=resources/win32/code.ico) يُرضي فحص السلسلة زورًا حتى لو حُذف أمر cp الفعليّ.
     src_lines = _read(os.path.join(BUILD, "patch_bundle_extensions.py")).splitlines()
@@ -3865,6 +3942,358 @@ def _branding_sessions_assets():
             assert "M65.566" not in body, f"{src} ما زال يحمل مسار شعار VSCodium (M65.566)"
         assert any(dest in ln for ln in cp_lines), f"لا سطر cp ينسخ إلى وجهة sessions {dest}"
         assert os.path.basename(dest) in fatal_list, f"basename {os.path.basename(dest)} غائب عن قائمة الفحص القاتل for _sasset"
+
+
+@check("build.sh يجهّز كلَّ أصلٍ معلَن (مصدر ← اسمُ التجهيز) من مسارٍ موجود، والحقنُ يقرأ كلَّ اسم")
+def _branding_stage_sources():
+    # كلُّ سطر تجهيز ‎[[ -f "$BRAND_SRC/<مسار>" ]] && cp‎ يتخطّى النسخَ **بصمت** إن أخطأ المسار أو
+    # الاسم؛ وcode.png/code.icns يتخطّاهما الحقنُ أيضًا إن غابا، فيُشحن شعارُ VSCodium والفحوصُ خضراء.
+    import re
+
+    def block(text, start, end):
+        a = text.index(start)
+        raw = text[a:text.index(end, a)].replace("\\\n", " ")  # اضمم أسطر الاستمرار
+        return [ln for ln in raw.splitlines() if not ln.lstrip().startswith("#")]
+
+    def loops_of(lines):
+        out = {}
+        for ln in lines:
+            m = re.match(r"\s*for (\w+) in ([\w. ]+?);\s*do\b", ln)
+            if m:
+                out[m.group(1)] = m.group(2).split()
+        return out
+
+    def expand(loops, *parts):
+        # يوسّع المتغيّرَ نفسَه في الأجزاء معًا (المصدرُ والوجهةُ من التكرار نفسِه).
+        joined = "\x00".join(parts)
+        m = re.search(r"\$\{?(\w+)\}?", joined)
+        if not m:
+            return [tuple(parts)]
+        var = m.group(1)
+        assert var in loops, f"المتغيّر ${var} في {parts} بلا حلقة for معروفة"
+        pat = re.compile(r"\$\{?" + var + r"\}?(?!\w)")
+        return [x for v in loops[var] for x in expand(loops, *pat.sub(v, joined).split("\x00"))]
+
+    lines = block(_read(os.path.join(BUILD, "build.sh")), 'BRAND_SRC="$ROOT/assets/branding"', 'BSH="$UP/build.sh"')
+    loops = loops_of(lines)
+    tested, pairs = set(), set()
+    for ln in lines:
+        for m in re.finditer(r'\[\[ -f "\$BRAND_SRC/([^"]+)" \]\]', ln):
+            tested.update(x for (x,) in expand(loops, m.group(1)))
+        for m in re.finditer(r'(?:\bcp -f|gen_icns\.py")\s+"\$BRAND_SRC/([^"]+)"\s+"\$BRAND_STAGE/([^"]+)"', ln):
+            pairs.update(expand(loops, m.group(1), m.group(2)))
+    assert pairs, "build.sh: لا سطر cp/gen_icns من $BRAND_SRC إلى $BRAND_STAGE (تغيّر شكلُ كتلة التجهيز؟)"
+    for rel in sorted(tested | {s for s, _n in pairs}):
+        assert os.path.isfile(os.path.join(ROOT, "assets", "branding", rel)), \
+            f"build.sh يجهّز assets/branding/{rel} وهو غير موجود — يتخطّاه [[ -f ]] بصمت"
+    want = {(s[len("assets/branding/"):], n) for s, n in M.BRANDING_STAGE}
+    assert pairs == want, ("build.sh والمانيفست BRANDING_STAGE مختلفان. "
+                           f"ناقصٌ في build.sh: {sorted(want - pairs)} · زائدٌ فيه: {sorted(pairs - want)}")
+    for rel, _n in sorted(want):
+        assert rel in tested, f"build.sh لا يفحص assets/branding/{rel} بـ[[ -f ]] بالمسار نفسِه الذي ينسخه"
+    # كلُّ أصلٍ معلَنٍ في جداول الوجهات مجهَّز، ومنه مصدرُ لينكس/macOS.
+    staged = {s for s, _n in M.BRANDING_STAGE}
+    for src in sorted({s for s, _d in M.BRANDING_ASSETS + M.BRANDING_SVG_ASSETS + M.BRANDING_SESSIONS_ASSETS}
+                      | {M.BRANDING_LINUX_MAC_SOURCE}):
+        assert src in staged, f"{src} غائبٌ عن BRANDING_STAGE (لا يجهّزه build.sh)"
+    # والحقنُ يقرأ كلَّ اسمٍ مجهَّز في سطر cp فعليّ (لا تعليق).
+    inj = block(_read(os.path.join(BUILD, "patch_bundle_extensions.py")),
+                "if [ -d ../.mihrab-branding ]; then", "if [ -f ../.mihrab-patch-main-locale.py ]")
+    iloops = loops_of(inj)
+    read = set()
+    for ln in inj:
+        for m in re.finditer(r'\bcp -f "?\.\./\.mihrab-branding/([^" ]+)"?', ln):
+            read.update(x for (x,) in expand(iloops, m.group(1)))
+    for _rel, name in sorted(want):
+        assert name in read, f"كتلةُ الحقن لا تنسخ ../.mihrab-branding/{name} (جُهِّز ولا يصل)"
+
+
+def _ci_steps(text):
+    """خطواتُ ملفّ سير عمل (‏`      - ` في كلّ وظيفة) بعد حذف أسطر التعليق."""
+    import re
+    steps = []
+    for ln in text.split("\n"):
+        if ln.lstrip().startswith("#"):
+            continue
+        if re.match(r"^      - ", ln):
+            steps.append([ln])
+        elif steps and not re.match(r"^  \S|^    \S", ln):
+            steps[-1].append(ln)
+    return ["\n".join(x) for x in steps]
+
+
+def _ci_icon_guard_errors(ci, ref):
+    """أخطاءُ خطوة حارس الأيقونات في ci.yml (قائمةٌ فارغة = سليمة). نصٌّ لا ملفّ، فيُختبر ذاتيًّا."""
+    import re
+    errs = []
+    # الإصدارُ في سطر pip الذي يسبق تشغيلَ الحارس مباشرةً، لا أيُّ ذكرٍ له في الملفّ؛ و**كلُّ** خطوة.
+    pins = re.findall(r'pip install[^\n]*"Pillow==([0-9.]+)"[^\n]*\n\s*python tests/brand/check_icons\.py', ci)
+    if not pins:
+        errs.append("لا سطرَ pip يثبّت Pillow قبل تشغيل tests/brand/check_icons.py مباشرةً")
+    elif set(pins) != {ref}:
+        errs.append(f"Pillow=={sorted(set(pins))} لخطوات الحارس، وPILLOW_REF في gen_ico.py {ref}")
+    upg = [ln.strip() for ln in ci.splitlines()
+           if "pillow" in ln.lower() and re.search(r"(^|\s)(-U|--upgrade)(\s|$)", ln)]
+    if upg:
+        errs.append(f"يرقّي Pillow بعد تثبيته على PILLOW_REF: {upg[0]}")
+    # كلُّ تشغيلٍ للحارس (بأيّ شكل) له كتلةُ env مطابَقة تطلب اختبارَ main بالسطر كاملًا.
+    envs = re.findall(r'env:\n((?:\s+\w+: "?[^\n]*"?\n)+)\s+run: \|\n[^\n]*"Pillow==[^\n]*\n\s*python tests/brand/check_icons\.py', ci)
+    runs = len(re.findall(r"(?m)^\s+(?:run:\s*)?python3? tests/brand/check_icons\.py\s*$", ci))
+    if runs != len(envs):
+        errs.append(f"{runs} تشغيلًا للحارس و{len(envs)} خطوةً منها بكتلة env مطابَقة")
+    if not envs or not all(re.search(r'(?m)^\s+MIHRAB_TEST_GEN_MAIN: "1"$', e) for e in envs):
+        errs.append("خطوةُ حارسٍ لا تضبط MIHRAB_TEST_GEN_MAIN: \"1\"")
+    # ولا خطوةَ حارسٍ مشروطةٌ أو لا تُفشِل السير (القاعدةُ نفسُها لخطوة المنبع في [UP-01]).
+    mine = [st for st in _ci_steps(ci) if "tests/brand/check_icons.py" in st]
+    if not mine:
+        errs.append("لا خطوةَ تشغّل tests/brand/check_icons.py")
+    for st in mine:
+        if re.search(r"""(?m)^\s+(?:-\s+)?["']?(continue-on-error|if|shell)["']?\s*:""", st):
+            errs.append("خطوةُ الحارس مشروطةٌ أو لا تُفشِل السير أو بصدفةٍ أخرى (`if:`/`continue-on-error`/`shell:`)")
+        # الحارسُ آخرُ أمرٍ في كتلة run: سطرٌ بعده (‏`true` مع ‏`bash {0}`، أو أيُّ أمر) يقرّر لونَ الخطوة.
+        tail = st.split("tests/brand/check_icons.py", 1)[1].split("\n")[1:]
+        if any(ln.strip() and len(ln) - len(ln.lstrip()) > 8 for ln in tail):
+            errs.append("أمرٌ بعد tests/brand/check_icons.py في كتلة run الخطوة — يقرّر هو لونَها لا الحارس")
+    return errs
+
+
+def _branding_coverage_errors(files, tables):
+    """ملفّاتُ assets/branding (مساراتٌ نسبيّة) التي لا يحرسها جدول: كلُّ امتدادٍ في جدولٍ يفحص بنيتَه.
+    ‏tables: {اسم الجدول: مجموعةُ المسارات}؛ وسيطٌ لا M مباشرةً كي يُختبر ذاتيًّا."""
+    want = {
+        ".png": tables["PNG_SIZES"], ".bmp": tables["INSTALLER_FILES"], ".xpm": tables["LINUX_FILES"],
+        ".ico": tables["ICO"],
+        ".svg": tables["SVG"] | tables["SESSIONS"] | tables["LINUX_FILES"] | tables["SESSIONS_LOGOS"] | tables["REFERENCE"],
+        ".ts": tables["SESSIONS"], ".py": tables["REFERENCE"], ".md": tables["REFERENCE"],
+    }
+    errs = []
+    for rel in sorted(files):
+        src = "assets/branding/" + rel
+        if rel.startswith("filetypes/"):
+            stem, ext = os.path.splitext(rel[len("filetypes/"):])
+            ok = (stem in tables["FILETYPES"] and ext in (".png", ".ico")
+                  and not (ext == ".ico" and stem in tables["MAC_ONLY"]))
+        else:
+            ok = src in want.get(os.path.splitext(rel)[1], set())
+        if not ok:
+            errs.append(src)
+    return errs
+
+
+def _branding_tables():
+    return {
+        "PNG_SIZES": set(M.BRANDING_PNG_SIZES), "INSTALLER_FILES": set(M.BRANDING_INSTALLER_FILES),
+        "LINUX_FILES": set(M.BRANDING_LINUX_FILES), "SESSIONS_LOGOS": set(M.BRANDING_SESSIONS_LOGOS),
+        "ICO": {s for s, _t in M.BRANDING_ASSETS if s.endswith(".ico")},
+        "SVG": {s for s, _d in M.BRANDING_SVG_ASSETS}, "SESSIONS": {s for s, _d in M.BRANDING_SESSIONS_ASSETS},
+        "REFERENCE": set(M.BRANDING_REFERENCE_FILES),
+        "FILETYPES": set(M.BRANDING_FILETYPES), "MAC_ONLY": set(M.BRANDING_FILETYPES_MAC_ONLY),
+    }
+
+
+def _branding_files():
+    base = os.path.join(ROOT, "assets", "branding")
+    out = []
+    for dp, dns, fns in os.walk(base):
+        dns[:] = [d for d in dns if d != "__pycache__"]
+        out += [os.path.relpath(os.path.join(dp, f), base).replace(os.sep, "/") for f in fns]
+    return out
+
+
+@check("أيقوناتُ مضيف الويب (ICONS في patch_web_host.py) = BRANDING_WEB_ICONS، موجودةٌ وبمقاسها وبنيتها")
+def _branding_web_icons():
+    import re
+    body = _read(os.path.join(BUILD, "patch_web_host.py"))
+    m = re.search(r"(?ms)^ICONS = \((.*?)^\)", body)
+    assert m, "patch_web_host.py: لا جدولَ ICONS"
+    got = [(name, "assets/branding/" + "/".join(re.findall(r'"([^"]+)"', parts)))
+           for name, parts in re.findall(r'\(\s*"([^"]+)",\s*os\.path\.join\(BRAND,\s*([^)]*)\)\s*\)', m.group(1))]
+    assert got == M.BRANDING_WEB_ICONS, f"ICONS في patch_web_host.py {got} ≠ BRANDING_WEB_ICONS {M.BRANDING_WEB_ICONS}"
+    # والجدولُ كاملٌ لا متطابقٌ فقط: favicon وكلُّ أيقونةٍ يذكرها manifest (حذفُها من الجدولين معًا يُبقي أيقونةَ VSCodium).
+    srcs = set(re.findall(r'\{"src": "([^"]+)"', body))
+    assert srcs, "patch_web_host.py: لا أيقونات في MANIFEST"
+    assert {n for n, _s in M.BRANDING_WEB_ICONS} == {"favicon.ico"} | srcs, \
+        f"BRANDING_WEB_ICONS {sorted(n for n, _s in M.BRANDING_WEB_ICONS)} ≠ favicon.ico + أيقونات manifest {sorted(srcs)}"
+    code = "\n".join(ln for ln in body.splitlines() if not ln.lstrip().startswith("#"))
+    assert re.search(r"(?m)^\s+for name, src in ICONS:\s*$", code), \
+        "patch_web_host.py: حلقةُ النسخ لا تمرّ على ICONS كلِّه (`for name, src in ICONS:`)"
+    for name, src in M.BRANDING_WEB_ICONS:
+        p = os.path.join(ROOT, src)
+        assert os.path.isfile(p), f"أيقونةُ الويب {name}: مصدرُها {src} مفقود"
+        if name.endswith(".ico"):
+            _check_ico(p)
+        else:
+            px = int(re.fullmatch(r"code-(\d+)\.png", name).group(1))
+            assert _png_size(p) == (px, px), f"{name} ← {src}: مقاسه {_png_size(p)} لا {px}×{px}"
+            assert M.BRANDING_PNG_SIZES.get(src) == px, f"{src} غائبٌ عن BRANDING_PNG_SIZES بمقاس {px}"
+
+
+@check("كلُّ ملفٍّ في assets/branding يحرسه جدول (لا أصلَ يُشحن بلا فحص بنية)")
+def _branding_coverage():
+    errs = _branding_coverage_errors(_branding_files(), _branding_tables())
+    assert not errs, f"ملفّاتٌ خارج جداول المانيفست (أضِفها إلى جدولها أو إلى BRANDING_REFERENCE_FILES): {errs}"
+
+
+@check("مساعداتُ L0 للأصول ومنطقُ ci تعضّ على بياناتٍ فاسدة (اختبارٌ ذاتيّ)")
+def _branding_helpers_selftest():
+    import re
+    import struct
+    import tempfile
+
+    def bites(fn, data, suffix):
+        fd, p = tempfile.mkstemp(suffix=suffix)
+        try:
+            with os.fdopen(fd, "wb") as f:
+                f.write(data)
+            try:
+                fn(p)
+            except (AssertionError, ValueError, struct.error, IndexError):
+                return True
+            return False
+        finally:
+            os.remove(p)
+
+    with open(os.path.join(ROOT, "assets", "branding", "windows", "mihrab.ico"), "rb") as f:
+        ico = f.read()
+    assert not bites(_check_ico, ico, ".ico"), "_check_ico يرفض الأصلَ السليم نفسَه"
+    n = struct.unpack("<H", ico[4:6])[0]
+    ents = {(ico[6 + 16 * i] or 256): i for i in range(n)}
+    off16 = struct.unpack("<I", ico[6 + 16 * ents[16] + 12:6 + 16 * ents[16] + 16])[0]
+
+    def at(data, pos, new):
+        return data[:pos] + new + data[pos + len(new):]
+    bad = {
+        "مبتور": ico[:-100],
+        "planes=0": at(ico, 6 + 4, b"\x00\x00"),
+        "قناعٌ معكوس": at(ico, off16 + 40 + 16 * 16 * 4, bytes([ico[off16 + 40 + 16 * 16 * 4] ^ 0xFF])),
+        "BMP بعمق 24": at(ico, off16 + 14, struct.pack("<H", 24)),
+        "إطارٌ ناقص": at(ico, 4, struct.pack("<H", n - 1)),
+    }
+    for label, data in bad.items():
+        assert bites(_check_ico, data, ".ico"), f"_check_ico لا يعضّ على ICO {label}"
+    assert bites(_png_size, b"GIF89a" + b"\x00" * 30, ".png"), "_png_size يقبل ما ليس PNG"
+    xpm = _read(os.path.join(ROOT, "assets", "branding", "linux", "mihrab.xpm"))
+    assert not bites(_check_xpm, xpm.encode("utf-8"), ".xpm"), "_check_xpm يرفض الأصلَ السليم نفسَه"
+    rows = re.findall(r'"[^"]*"', xpm)
+    w, h, nc, cpp = map(int, rows[0].strip('"').split())
+    pix0, col0, col1 = rows[1 + nc], rows[1], rows[2]
+    xbad = {
+        "صفٌّ ناقص": xpm.replace(pix0 + ",", "", 1),
+        "صفٌّ قصير": xpm.replace(pix0, pix0[:-1 - cpp] + '"', 1),
+        "رمزٌ مكرّر": xpm.replace(col1, col1[0] + col0[1:1 + cpp] + col1[1 + cpp:], 1),
+        "رمزٌ مجهول": xpm.replace(pix0, '"' + "\x7f" * cpp + pix0[1 + cpp:], 1),
+    }
+    for label, text in xbad.items():
+        assert text != xpm, f"اختبارُ XPM «{label}» لم يغيّر شيئًا"
+        assert bites(_check_xpm, text.encode("utf-8"), ".xpm"), f"_check_xpm لا يعضّ على XPM {label}"
+    # منطقُ ci: الأصلُ سليم، وكلُّ طفرةٍ تُحمِّر.
+    ci = _read(os.path.join(ROOT, ".github", "workflows", "ci.yml"))
+    ref = re.search(r'^PILLOW_REF = "([0-9.]+)"', _read(os.path.join(ROOT, "assets", "branding", "gen_ico.py")), re.M).group(1)
+    assert not _ci_icon_guard_errors(ci, ref), "_ci_icon_guard_errors يرفض ci.yml السليم"
+    step = "      - name: L0 — مولِّد الأيقونات وأصوله\n"
+    run = "python tests/brand/check_icons.py\n"
+    cbad = {
+        ">=": ci.replace('"Pillow==', '"Pillow>=', 1),
+        "إصدارٌ آخر": ci.replace(f'"Pillow=={ref}"', '"Pillow==0.0.1"', 1),
+        "بلا GEN_MAIN": ci.replace('          MIHRAB_TEST_GEN_MAIN: "1"\n', "", 1),
+        "|| true": ci.replace(run, run[:-1] + " || true\n", 1),
+        "continue-on-error": ci.replace(step, step + "        continue-on-error: true\n", 1),
+        "if: false": ci.replace(step, step + "        if: false\n", 1),
+        '"if": false': ci.replace(step, step + '        "if": false\n', 1),
+        "shell + true": ci.replace(run, run + "          true\n", 1).replace(step, step + "        shell: bash {0}\n", 1),
+        "أمرٌ بعد الحارس": ci.replace(run, run + "          echo done\n", 1),
+        "ترقية": ci.replace(run, run + "          python -m pip install -U pillow\n", 1),
+        "خطوةٌ ثانية بلا env": ci + step + "        run: " + run,
+    }
+    for label, text in cbad.items():
+        assert text != ci, f"طفرةُ ci «{label}» لم تغيّر شيئًا (تغيّر شكلُ ci.yml؟)"
+        assert _ci_icon_guard_errors(text, ref), f"_ci_icon_guard_errors لا يعضّ على «{label}»"
+    # الاكتمال: ملفٌّ شارد، ونوعٌ مجهول، و‎.ico‎ لنوع macOS، وحذفُ مدخلٍ من كلّ جدول.
+    files, tables = _branding_files(), _branding_tables()
+    assert not _branding_coverage_errors(files, tables), "_branding_coverage_errors يرفض الشجرةَ السليمة"
+    for extra in ("windows/x.txt", "filetypes/zzz.png", "filetypes/bat.ico", "web/x.png", "logo/x.svg"):
+        assert _branding_coverage_errors(files + [extra], tables), f"الاكتمال لا يعضّ على ملفٍّ شارد {extra}"
+    for key in ("PNG_SIZES", "INSTALLER_FILES", "LINUX_FILES", "SESSIONS_LOGOS", "ICO", "SVG", "SESSIONS", "REFERENCE"):
+        t = dict(tables)
+        t[key] = set(sorted(tables[key])[1:])
+        assert _branding_coverage_errors(files, t), f"الاكتمال لا يعضّ على حذف مدخلٍ من {key}"
+
+
+@check("أصولٌ مولَّدة (المُثبِّت · أنواع الملفّات · لينكس · PWA · sessions): موجودة وسليمةُ البنية، وPillow في CI ثابت")
+def _branding_generated_assets():
+    import struct
+    import xml.dom.minidom
+    # صور Inno: ‏BMP بلا ألفا (‎24‎ بت) وبمقاس صورة المنبع نفسِه — Inno يمطّ ما عداه فيُضبِّبه.
+    # والحجمُ كاملٌ (ترويسة + صفوفٌ محشوّةٌ إلى 4 بايتات): ملفٌّ مبتورٌ ترويستُه سليمة لا يمرّ.
+    for kind, table in M.BRANDING_INSTALLER_SIZES.items():
+        assert sorted(table) == sorted(M.BRANDING_INSTALLER_SCALES), f"مقاييس inno-{kind} ناقصة"
+    for src in M.BRANDING_INSTALLER_FILES:
+        p = os.path.join(ROOT, src)
+        assert os.path.isfile(p), f"صورة مُثبِّت مفقودة: {src} (شغّل assets/branding/gen_ico.py)"
+        with open(p, "rb") as f:
+            head = f.read(54)
+        assert head[:2] == b"BM", f"{src} ليست BMP"
+        w, h = struct.unpack("<ii", head[18:26])
+        bpp = struct.unpack("<H", head[28:30])[0]
+        assert bpp == 24, f"{src} ليست 24 بت (Inno يرفض الألفا)"
+        kind, scale = os.path.basename(src)[len("inno-"):-len(".bmp")].split("-")
+        assert (w, abs(h)) == M.BRANDING_INSTALLER_SIZES[kind][int(scale)], \
+            f"{src}: مقاسه {w}×{abs(h)} والمنبع {M.BRANDING_INSTALLER_SIZES[kind][int(scale)]}"
+        off = struct.unpack("<I", head[10:14])[0]
+        need = off + ((w * 3 + 3) // 4 * 4) * abs(h)
+        assert os.path.getsize(p) >= need, f"{src}: {os.path.getsize(p)} بايت والمطلوب {need} (مبتور؟)"
+    # أنواع الملفّات: ‎.png‎ (256، مصدرُ ‎.icns‎) لكلّ نوع، و‎.ico‎ لما له اقترانٌ في ويندوز وحده —
+    # ‎.ico‎ لنوعٍ macOS وحده ملفٌّ ميّتٌ في الحزمة لا يشير إليه سجلّ.
+    ftdir = os.path.join(ROOT, "assets", "branding", "filetypes")
+    assert set(M.BRANDING_FILETYPES_MAC_ONLY) <= set(M.BRANDING_FILETYPES), "MAC_ONLY خارج BRANDING_FILETYPES"
+    for ft in M.BRANDING_FILETYPES:
+        png = os.path.join(ftdir, ft + ".png")
+        assert os.path.isfile(png), f"أيقونة النوع «{ft}» ناقصة (png)"
+        assert _png_size(png) == (256, 256), f"filetypes/{ft}.png ليست 256×256"
+        ico = os.path.join(ftdir, ft + ".ico")
+        if ft in M.BRANDING_FILETYPES_MAC_ONLY:
+            assert not os.path.exists(ico), f"filetypes/{ft}.ico يُشحن ولا اقترانَ له في ويندوز"
+        else:
+            assert os.path.isfile(ico), f"أيقونة النوع «{ft}» ناقصة (ico)"
+            _check_ico(ico)
+    stray = {f.rsplit(".", 1)[0] for f in os.listdir(ftdir)} - set(M.BRANDING_FILETYPES)
+    assert not stray, f"أيقوناتُ أنواعٍ خارج BRANDING_FILETYPES (تُشحن بلا حارس): {sorted(stray)}"
+    # البلاطات والشعار وPWA: مقاسُها من ترويسة PNG.
+    for src, px in M.BRANDING_PNG_SIZES.items():
+        p = os.path.join(ROOT, src)
+        assert os.path.isfile(p), f"أصلٌ نقطيّ مفقود: {src}"
+        assert _png_size(p) == (px, px), f"{src}: مقاسه {_png_size(p)} لا {px}×{px}"
+    # إصدارُ Pillow في CI وشكلُ خطوة الحارس: ‏_ci_icon_guard_errors (مختبَرةٌ ذاتيًّا أدناه).
+    import re as _re
+    _gen = _read(os.path.join(ROOT, "assets", "branding", "gen_ico.py"))
+    _ref = _re.search(r'^PILLOW_REF = "([0-9.]+)"', _gen, _re.M)
+    assert _ref, "PILLOW_REF غير معرَّف في gen_ico.py"
+    errs = _ci_icon_guard_errors(_read(os.path.join(ROOT, ".github", "workflows", "ci.yml")), _ref.group(1))
+    assert not errs, "ci.yml: " + " · ".join(errs)
+    # ‏run.sh يشغّل الحارسَ ويُحمِّر به (سياسةُ الخطّ على ويندوز في الحارس نفسِه: require_fonts).
+    _run = _read(os.path.join(ROOT, "tests", "run.sh"))
+    assert _re.search(r'(?m)^"\$PY" "\$HERE/brand/check_icons\.py" \|\| rc=1\s*$', _run), \
+        "tests/run.sh لا يشغّل tests/brand/check_icons.py بـ`|| rc=1`"
+    # ولا يُبطلها run.sh بإسنادٍ (‏`export MIHRAB_REQUIRE_FONTS=0` «إصلاحٌ» مغرٍ يعيد المقارنةَ مقنَّعةً بصمت)،
+    # والحارسُ يستدعي الدالّةَ المختبَرة بالمنصّة الفعليّة (اختبارُها الذاتيّ لا يرى موضعَ الاستدعاء).
+    _code = "\n".join(ln for ln in _run.splitlines() if not ln.lstrip().startswith("#"))
+    assert not _re.search(r"MIHRAB_REQUIRE_FONTS\s*=", _code), \
+        "tests/run.sh يضبط MIHRAB_REQUIRE_FONTS — السياسةُ في require_fonts (‏check_icons.py) والاستثناءُ لمن يشغّله"
+    assert _re.search(r'(?m)^REQUIRE_FONTS = require_fonts\(os\.environ\.get\("MIHRAB_REQUIRE_FONTS"\), os\.name == "nt"\)\s*$',
+                      _read(os.path.join(ROOT, "tests", "brand", "check_icons.py"))), \
+        "check_icons.py لا يستدعي require_fonts بـ`os.name == \"nt\"` (أُبطلت سياسةُ الخطّ على ويندوز؟)"
+    # لينكس وشعارا sessions: SVG سليمٌ يحمل المِجَسّ، وXPM سليمُ البنية.
+    for src in M.BRANDING_LINUX_FILES + M.BRANDING_SESSIONS_LOGOS:
+        p = os.path.join(ROOT, src)
+        assert os.path.isfile(p), f"أصلٌ مفقود: {src}"
+        body = _read(p)
+        if src.endswith(".svg"):
+            xml.dom.minidom.parseString(body.encode("utf-8"))
+            assert 'id="mihrab-arch"' in body, f"{src} بلا مِجَسّ mihrab-arch"
+        else:
+            assert body.startswith("/* XPM */"), f"{src} ليس XPM"
+            _check_xpm(p)
+
 
 @check("الملفّ التكميليّ للترجمة: JSON صالح، قيم نصّيّة غير فارغة، تكافؤ الحوامل، ووصل الخبز به")
 def _ar_supplement():
@@ -7241,6 +7670,94 @@ def _scripts_print_utf8():
     assert not bad, (
         "يطبع نصًّا غيرَ ASCII ولا يحوّل خرجَه إلى UTF-8: %s — على ويندوز يسقط بـUnicodeEncodeError. "
         "أضِف `for _s in (sys.stdout, sys.stderr): _s.reconfigure(encoding=\"utf-8\")` [ENC-01]" % "، ".join(bad))
+
+# مخرجاتُ الطقم المُتجاهَلة تحت `tests/`: كلُّ سطرٍ في `.gitignore` يبدأ بـ`/tests/` يجب أن يكون
+# هنا. إضافةُ مخرجٍ جديد تمرّ بهذه القائمة فتُرى في المراجعة، بدل أن يتراكم في مجلّدٍ مُتجاهَلٍ لا
+# يراه أحد (هكذا تراكمت في `runtime/artifacts/` عشراتُ الميغابايتات من ذاكرة Chromium).
+TESTS_IGNORED_OUTPUTS = {
+    "/tests/runtime/artifacts/",          # لقطات L3 و`electron.log`
+    "/tests/perf/.runs/",                 # قياساتُ الإقلاع والثراء
+    "/tests/meta/.mutation.lock",         # قفلُ تشغيلة الطفرات
+    "/tests/meta/.mutation-journal.json", # سجلُّ تشغيلة الطفرات
+}
+
+
+@check("ملفُّ مستخدم Electron خارج المستودع، ومخرجاتُ الطقم معلنة [TST-01]")
+def _l3_profiles_outside_repo():
+    """كلُّ مُطلِقٍ يمرّر `--user-data-dir=` يبنيه تحت `tmpdir()` لا تحت الشجرة.
+
+    ملفُّ المستخدم هو ما يكبر: Cache وGPUCache وCachedData، عشراتُ الميغابايتات لكلّ تشغيلة.
+    كان `launch.mjs` يضعه في `runtime/artifacts/`، وهو مُتجاهَل، فتراكم بلا أن يراه `git status`.
+
+    **يُتتبَّع المعرّفُ إلى إسناده**، لا يُقرأ سطرُ الوسيط وحده: الوسيطُ عادةً `${userData}`، و
+    `userData = join(tmp, …)`، و`tmp = mkdtempSync(join(tmpdir(), …))`. فحصُ السطر وحده يفوته
+    انحرافُ الإسناد (‏`mkdtempSync(join(ARTIFACTS, …))`)، ووجودُ `tmpdir()` في أيّ موضعٍ من الملفّ
+    لا يعني أنّ **هذا** المسارَ تحته. فتُجمَع نصوصُ الإسنادات المتّصلة (حتّى أربع خطوات)، ويُشترط
+    أن تبلغ `tmpdir()` وألّا تمرّ بجذرٍ من الشجرة.
+
+    و`.gitignore`: كلُّ سطرٍ يذكر `tests/` (مثبَّتًا بـ`/` أو لا) يجب أن يكون في
+    `TESTS_IGNORED_OUTPUTS`. الأنماطُ العامّة بلا `tests/` (‏`*.log`، `__pycache__/`،
+    `node_modules/`، `.vscode-test/`) مستثناة عمدًا: مخلّفاتُ أدواتٍ في كلّ المستودع لا مخرجاتُ
+    الطقم، ولا يكتب فيها مُطلِقٌ ملفَّ مستخدم.
+    """
+    REPO_ROOTS = re.compile(r"\b(ARTIFACTS|HERE|ROOT|UP|__dirname|process\.cwd)\b")
+    ARG = re.compile(r"--user-data-dir=\$\{([^}]*)\}")
+    IDENT = re.compile(r"[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*")
+    CALLS = {"join", "resolve", "mkdtempSync", "tmpdir", "String", "process.pid"}
+
+    # النصوصُ الحرفيّة تُفرَّغ قبل استخراج الأسماء: `"…/p-"` لا يجوز أن يقود إلى متغيّرٍ اسمُه `p`.
+    LITERAL = re.compile(r"\"[^\"]*\"|'[^']*'|`[^`$]*`")
+
+    def chain(text, expr, depth=4):
+        """نصوصُ `expr` وكلِّ إسنادٍ يغذّيه، حتّى `depth` خطوات."""
+        seen, todo, out = set(), [expr], [expr]
+        for _ in range(depth):
+            nxt = []
+            for e in todo:
+                for name in IDENT.findall(LITERAL.sub('""', e)):
+                    if name in seen or name in CALLS:
+                        continue
+                    seen.add(name)
+                    pat = r"(?<![\w$.])" + re.escape(name) + r"\s*=(?!=)\s*([^;\n]+)"
+                    for m in re.finditer(pat, text):
+                        out.append(m.group(1))
+                        nxt.append(m.group(1))
+            todo = nxt
+        return out
+
+    found, bad = 0, []
+    for path in sorted(glob.glob(os.path.join(ROOT, "tests", "**", "*.mjs"), recursive=True)):
+        text = _read(path)
+        # كلُّ ظهورٍ للراية في الشيفرة (لا التعليقات) يجب أن يكون بصيغة القالب `${…}`: الجمعُ
+        # (‏`"--user-data-dir=" + p`) لا يتتبّعه الحارس، وكان الملفُّ يسقط من البحث كلّه بصمت.
+        # والعدّان كلاهما على سطور الشيفرة: تعليقٌ فيه `${…}` لا يجوز أن يُحمِّر الحارس.
+        code = [ln for ln in text.splitlines() if not ln.lstrip().startswith(("//", "*", "/*"))]
+        exprs = ARG.findall("\n".join(code))
+        raw = sum(ln.count("--user-data-dir=") for ln in code)
+        rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
+        if raw != len(exprs):
+            bad.append(rel + ": --user-data-dir بصيغةٍ لا يتتبّعها الحارس — استعمل القالب `--user-data-dir=${…}`")
+        if not exprs:
+            continue
+        found += 1
+        for expr in exprs:
+            parts = chain(text, expr)
+            hit = [p.strip() for p in parts if REPO_ROOTS.search(p)]
+            if hit:
+                bad.append(rel + ": ${" + expr + "} ← " + hit[0])
+            elif not any("tmpdir()" in p for p in parts):
+                bad.append(rel + ": ${" + expr + "} لا يبلغ tmpdir()")
+    # شاهدُ التفعيل: المُطلِقاتُ الحيّةُ اليوم أحدَ عشر؛ واحدٌ على الأقلّ يُثبت أنّ البحث يرى.
+    assert found >= 1, "لا مُطلِقَ يمرّر --user-data-dir تحت tests/ — البحثُ لا يرى شيئًا [TST-01]"
+    assert not bad, ("ملفُّ مستخدم Electron يُبنى داخل المستودع (يتراكم فيه مُتجاهَلًا): "
+                     + " ؛ ".join(bad) + " — ابنِه بـmkdtempSync(join(tmpdir(), …)) [TST-01]")
+
+    ignored = [ln.strip() for ln in _read(os.path.join(ROOT, ".gitignore")).splitlines()
+               if "tests/" in ln and not ln.strip().startswith("#")]
+    assert ignored, "لا سطرَ يذكر tests/ في .gitignore — القراءةُ معطوبة [TST-01]"
+    stray = [ln for ln in ignored if ln not in TESTS_IGNORED_OUTPUTS]
+    assert not stray, ("مخرجٌ مُتجاهَلٌ جديد تحت tests/ غيرُ معلَن: " + ", ".join(stray)
+                       + " — أضِفه إلى TESTS_IGNORED_OUTPUTS بسببٍ مكتوب [TST-01]")
 
 
 def _assert_lines():

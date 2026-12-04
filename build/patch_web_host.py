@@ -86,9 +86,9 @@ WEB_PRODUCT_KEYS = (
 DEAD_WEIGHT = ("out/nls.metadata.json",)
 
 ICONS = (
-    ("favicon.ico", os.path.join(BRAND, "mihrab.ico")),
-    ("code-192.png", os.path.join(BRAND, "mihrab-pwa-192.png")),
-    ("code-512.png", os.path.join(BRAND, "mihrab-pwa-512.png")),
+    ("favicon.ico", os.path.join(BRAND, "windows", "mihrab.ico")),
+    ("code-192.png", os.path.join(BRAND, "web", "mihrab-pwa-192.png")),
+    ("code-512.png", os.path.join(BRAND, "web", "mihrab-pwa-512.png")),
 )
 
 # ‏`display_override` و`display` كما يشحنهما المنبع — لا سببَ لمخالفتهما.

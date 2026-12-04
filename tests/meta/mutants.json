@@ -5076,6 +5076,56 @@
       "new": "\t\t@media (max-height: 760px) {\n\t\t\t.monaco-workbench {\n",
       "expect": "ليست خلف بوّابة",
       "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] درجةُ النافذة القصيرة بلا بوّابة السمتين: تبلغ كلَّ سمةٍ وتغيّر بنودَ قوائمها (مراجعةُ أميليا)."
+    },
+    {
+      "id": "l3-profile-back-in-repo",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/runtime/launch.mjs",
+      "old": "`--user-data-dir=${join(RUN.profile, \"user-data\")}`,",
+      "new": "`--user-data-dir=${join(ARTIFACTS, \"user-data\")}`,",
+      "expect": "[TST-01]",
+      "why": "[TST-01] ملفُّ مستخدم Electron يعود إلى `runtime/artifacts/`: مُتجاهَلٌ فيتراكم فيه Cache وGPUCache بلا أن يراه `git status` (عشراتُ الميغابايتات)، وترث كلُّ تشغيلةٍ حالةَ سابقتها."
+    },
+    {
+      "id": "tests-undeclared-ignored-output",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": ".gitignore",
+      "old": "/tests/perf/.runs/\n",
+      "new": "/tests/perf/.runs/\n/tests/runtime/user-data/\n",
+      "expect": "[TST-01]",
+      "why": "[TST-01] مخرجٌ مُتجاهَلٌ جديد تحت `tests/` لم يمرّ بقائمة TESTS_IGNORED_OUTPUTS: يكبر بلا أن يراه أحد، وهو الشكلُ الذي تراكم به ملفُّ المستخدم."
+    },
+    {
+      "id": "l3-profile-assigned-in-repo",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/runtime/launch.mjs",
+      "old": "RUN.profile = mkdtempSync(join(tmpdir(), PROFILE_PREFIX));",
+      "new": "RUN.profile = mkdtempSync(join(ARTIFACTS, PROFILE_PREFIX));",
+      "expect": "[TST-01]",
+      "why": "[TST-01] الانحرافُ في **الإسناد** لا في سطر الوسيط: سطرُ `--user-data-dir` سليمٌ ظاهرًا و`tmpdir()` باقٍ في دالّة الحذف، فحارسٌ يقرأ السطرَ وحده أو يكتفي بـ`tmpdir()` في الملفّ يمرّ (مراجعةُ الجولة الثانية)."
+    },
+    {
+      "id": "tests-unanchored-ignored-output",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": ".gitignore",
+      "old": "/tests/meta/.mutation.lock\n",
+      "new": "/tests/meta/.mutation.lock\ntests/runtime/user-data/\n",
+      "expect": "[TST-01]",
+      "why": "[TST-01] مخرجٌ مُتجاهَلٌ تحت `tests/` بنمطٍ غيرِ مثبَّتٍ بـ`/`: كان الحارسُ يقرأ ما يبدأ بـ`/tests/` وحده فيفلت."
+    },
+    {
+      "id": "l3-profile-concat-arg",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/runtime/launch.mjs",
+      "old": "`--user-data-dir=${join(RUN.profile, \"user-data\")}`,",
+      "new": "\"--user-data-dir=\" + join(ARTIFACTS, \"user-data\"),",
+      "expect": "[TST-01]",
+      "why": "[TST-01] الراية بالجمع لا بالقالب: كان الحارسُ يطابق `${…}` وحده فيسقط الملفُّ من البحث كلّه بصمت ويبقى أخضر (مراجعةُ الجولة الثالثة)."
     }
   ]
 }
