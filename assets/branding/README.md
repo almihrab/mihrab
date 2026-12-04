@@ -165,9 +165,19 @@ SVG يُشحن يحمل المعرِّف `id="mihrab-arch"`، وفحوص L0 تش
 
 ## إضافة أصلٍ جديد
 
-1. ضعه في المجلّد الفرعيّ المناسب (أو أضِف توليده إلى `gen_ico.py`).
+1. ضعه في المجلّد الفرعيّ المناسب. **الأصلُ النقطيّ (PNG/ICO/BMP/XPM) يولّده `gen_ico.py`** — أضِف توليده
+   هناك، فالحارس `tests/brand/check_icons.py` يرفض أصلًا نقطيًّا ليس من ناتج المولِّد؛ أمّا SVG وملفّ `.ts`
+   فيُكتبان يدويًّا.
 2. أضِف نسخه في `build/build.sh` (التجهيز) وفي `build/patch_bundle_extensions.py` (الحقن)،
    أو في جدول `ICONS` في `build/patch_web_host.py` إن كان لمضيف الويب.
-3. سجِّله في `tests/patch_manifest.py` (`BRANDING_*`) كي تحرسه فحوص L0/L2.
+3. سجِّله في `tests/patch_manifest.py`، فيطابق L0 الجداولَ بأسطر `build.sh` والحقن:
+   - ‏`BRANDING_STAGE`: زوجُ (مصدره، اسمُه في مجلّد التجهيز) لكلّ سطر تجهيزٍ في `build.sh`.
+   - ‏`BRANDING_INJECT`: صفُّ (الاسم، الوجهة، قاتل؟) لكلّ سطر `cp` في الحقن. **القاتل** اسمُه في قائمة
+     ‎`for _masset`‎ أو ‎`for _sasset`‎ فيُفشِل غيابُه البناء؛ و**غيرُ القاتل** سطرُه تحت
+     ‎`if [ -f ../.mihrab-branding/<الاسم نفسه> ]; then`‎ مباشرةً.
+   - جدولُ الوجهة: ‏`resources/win32/` ← `BRANDING_ASSETS` (و`BRANDING_PNG_SIZES` إن كان PNG)، ويقيسه L2
+     بايتيًّا في حزمة ويندوز؛ ‏`src/` ← `BRANDING_SVG_ASSETS` أو `BRANDING_SESSIONS_ASSETS`. أمّا وجهاتُ
+     لينكس وmacOS فيقيس L2 منها `code.png` و`code.icns` وحدهما.
+   - أصلُ مضيف الويب (جدول `ICONS`) لا يمرّ بالتجهيز ولا بالحقن: يكفيه `BRANDING_WEB_ICONS`.
 4. أضِف صفًّا إلى جدول هذا الملفّ (أو إلى جدول «لم تُوصَل بعد» إن ولّدتَه ولم تصله).
 5. شغّل `py -3 tests/static/lint_patchers.py` و`py -3 tests/brand/check_icons.py`.

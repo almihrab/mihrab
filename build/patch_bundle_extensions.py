@@ -119,6 +119,9 @@ _INJECT_TEMPLATE = """
   # ⇒ أيقونة الـexe؛ code.iss:SetupIconFile ⇒ المُثبِّت؛ code_*x*.png ⇒ بلاطات ابدأ؛ default.ico
   # ⇒ أيقونة المستند). فشل قاتل (لا تخطٍّ صامت) إن غاب أصلٌ متوقَّع كي لا تُشحَن هوية VSCodium
   # زورًا مع إعلان نجاح — على غرار رُقَع RTL/اللغة القاتلة.
+  # ومجلّدُ التجهيز نفسُه قاتلٌ: build.sh ينشئه دائمًا، فغيابُه هنا يعني أنّ المجلّدَ الحاليّ تغيّر (‏cd في فرعٍ
+  # قبلها) أو أنّ التجهيز لم يجرِ — وكلاهما كان يتخطّى الكتلةَ كلَّها بصمت والبناءُ أخضر.
+  [ -d ../.mihrab-branding ] || { echo "محراب: مجلّد التجهيز ../.mihrab-branding غائب (من $(pwd)) — يجهّزه build/build.sh (BRAND_STAGE)؛ شغِّله لا build.sh المنبع وحده، أو أزِل cd قبل الحقن" >&2; exit 1; }
   if [ -d ../.mihrab-branding ]; then
     for _masset in code.ico code_150x150.png code_70x70.png code-icon.svg letterpress-dark.svg letterpress-light.svg letterpress-hcDark.svg letterpress-hcLight.svg; do
       [ -f "../.mihrab-branding/${_masset}" ] || { echo "محراب: أصل هوية مفقود ../.mihrab-branding/${_masset}" >&2; exit 1; }
