@@ -9,12 +9,15 @@
 //   node tests/runtime/launch.mjs --shot welcome     # إطلاق + لقطة باسم
 //   node tests/runtime/launch.mjs --spec             # إطلاق + تشغيل تأكيدات rtl.spec
 //   node tests/runtime/launch.mjs --eval "expr"      # إطلاق + تقييم تعبير وطبع الناتج
-//   node tests/runtime/launch.mjs --keep             # لا تُغلق النسخة عند الانتهاء
+//   node tests/runtime/launch.mjs --keep             # لا تُغلق النسخة ولا تحذف ملفّ مستخدمها
 //
-// الخرج: اللقطات في tests/runtime/artifacts/ (مُتجاهَلة في git).
+// الخرج: اللقطات و`electron.log` (يُفرَّغ في كلّ إطلاق) في tests/runtime/artifacts/ (مُتجاهَلة في git).
+// ملفُّ المستخدم والامتدادات مؤقّتٌ **خارج المستودع** (‏%TEMP%\mihrab-l3-*)، جديدٌ لكلّ تشغيلة،
+// ويُحذف مع إغلاق النسخة في **كلّ** مخرج: نجاح، فشل، مهلة، Ctrl+C. إلّا مع `--keep` بعد إقلاعٍ ناجح.
 // خرج 0 = نجاح، 1 = فشل تأكيد، 2 = خطأ تشغيليّ (لا تصريف/لا إطلاق).
 import { spawn, spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CDP, sleep } from "./harness.mjs";
@@ -37,6 +40,13 @@ const TOOLCHAIN = NODE_VERSION
   ? join(ROOT, "build", ".toolchain", `node-v${NODE_VERSION}-win-x64`)
   : "";
 const ARTIFACTS = join(HERE, "artifacts");
+// ملفُّ المستخدم والامتدادات **خارج المستودع**، جديدٌ لكلّ تشغيلة. كانا في `artifacts/` فتراكمت
+// فيه ذاكرةُ Chromium المؤقّتة (Cache وGPUCache وCachedData، عشراتُ الميغابايتات)، وكانت كلُّ
+// تشغيلةٍ ترث حالةَ سابقتها (الثقة، النوافذ، التبويبات) فتقيس غيرَ ما يراه المستخدم أوّل مرّة.
+const PROFILE_PREFIX = "mihrab-l3-";
+// حالةُ التشغيلة على مستوى الوحدة لأنّ `cleanup` تُستدعى من معالِج `exit`، وهو لا يرى `main`.
+// ‏`--attach` لا يملأها: لا نسخةَ نملكها ولا ملفَّ مستخدمٍ نحذفه.
+const RUN = { child: null, profile: "", ready: false, cleaned: false };
 const FIXTURE = join(HERE, "fixtures", "rtl_fixture.txt");
 // عيّنةُ تصيير ملاحظات الإصدار: تُفتَح **دائمًا** في تبويبٍ خلفيّ لأنّ مِجَسَّ
 // `releaseNotesRendering` يحتاجها نشطةً لحظةَ قياسه، وأمرُ «افتح الملفَّ الحاليَّ
@@ -114,6 +124,67 @@ function compile() {
   log("✅ تمّ التصريف");
 }
 
+/**
+ * يُغلق النسخة ويحذف ملفّ مستخدمها. **متزامنةٌ** لأنّها تُستدعى من `process.on("exit")`، وهو
+ * المخرجُ الوحيد الذي تمرّ به كلُّ الطرق: `fail()` (مهلة، لا تصريف، لا ثنائيّ) تستدعي
+ * `process.exit` فتتخطّى أيَّ `finally`، ورميُ `CDP.attach` يخرج من `.catch`، وCtrl+C لا يمرّ
+ * بـ`finally` أصلًا. فالتنظيفُ هنا لا في `finally`. ‏`--keep` يُبقي النسخةَ **بعد إقلاعٍ ناجح فقط**:
+ * نسخةٌ فشل إقلاعُها لا معنى لإبقائها، وتحتلّ المنفذ فتتّصل بها التشغيلةُ التالية.
+ */
+function cleanup() {
+  if (RUN.cleaned || !RUN.profile) return;
+  RUN.cleaned = true;
+  if (has("--keep") && RUN.ready) {
+    log("النسخة تعمل (--keep) — أغلقها يدويًّا أو: node tests/runtime/launch.mjs --attach …");
+    log(`ملفّ المستخدم المؤقّت باقٍ: ${RUN.profile} (يُحذف تلقائيًّا بعد يوم في أوّل إطلاقٍ لاحق)`);
+    return;
+  }
+  if (RUN.child) log("إغلاق النسخة");
+  // قتلُ الشجرة لا العمليّة: Electron يولّد عمليّاتِ GPU وrenderer وأدواتِ مساعدة أبناءً،
+  // وقتلُ الأب وحده يتركها حيّةً تمسك أقفالَ ملفّ المستخدم.
+  if (RUN.child?.pid) spawnSync("taskkill", ["/pid", String(RUN.child.pid), "/T", "/F"], { stdio: "ignore" });
+  // ‏maxRetries: ويندوز يُبقي أقفالَ الملفّات لحظاتٍ بعد قتل العمليّة.
+  try { rmSync(RUN.profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); }
+  catch (e) { console.error(`  │ تعذّر حذفُ ملفّ المستخدم المؤقّت ${RUN.profile}: ${e.code || e.message}`); }
+}
+process.on("exit", cleanup);
+// ‏Ctrl+C: بلا معالِجٍ يموت Node دون أن يُطلق `exit`. ‏130 = 128 + SIGINT، العُرفُ المعتاد.
+process.on("SIGINT", () => process.exit(130));
+
+/**
+ * ملفّاتُ `--keep` لا يحذفها أحدٌ بعد الإغلاق اليدويّ، فتتراكم في %TEMP% كما تراكمت قبلُ في
+ * المستودع. نحذف ما مضى على إنشائه يوم. ونسخةٌ ما زالت تعمل (‏`--keep` طويلة، أو تشغيلةٌ على
+ * منفذٍ آخر) تُترك **كاملة**: `rmSync` التكراريّ يحذف ما ليس مقفلًا ثمّ يرمي عند أوّل ملفٍّ
+ * مقفل، فيُقتطع ملفُّ نسخةٍ حيّةٍ من تحتها (مقيس). لذلك تُعاد التسميةُ أوّلًا: تفشل بـ`EPERM`
+ * إن كان في الشجرة ملفٌّ مقفل فلا يُمسّ شيء، وتنجح حين لا قفل فيُحذف المُعادُ تسميتُه.
+ */
+function pruneStaleProfiles(maxAgeMs = 24 * 3600 * 1000) {
+  const root = tmpdir();
+  let names = [];
+  try { names = readdirSync(root).filter(n => n.startsWith(PROFILE_PREFIX)); } catch { return; }
+  for (const n of names) {
+    const p = join(root, n);
+    try {
+      if (Date.now() - statSync(p).mtimeMs <= maxAgeMs) continue;
+      const doomed = p + ".del";
+      renameSync(p, doomed);
+      rmSync(doomed, { recursive: true, force: true });
+    } catch { /* نسخةٌ حيّة (رُفضت إعادةُ التسمية) أو زال: ليس لنا أن نُفشِل التشغيلة بسببه */ }
+  }
+}
+
+/**
+ * نسخةٌ سابقة باقية على المنفذ (‏`--keep`، أو تشغيلةٌ قُتل مُطلِقُها) تُرضي `waitForWorkbench`
+ * لأنّها تكتفي بوجود صفحة workbench على المنفذ — فتُقاس النسخةُ القديمة بملفّها القديم بلا كلمة.
+ * فنرفض الإطلاق على منفذٍ مشغول.
+ */
+async function assertPortFree() {
+  try {
+    await fetch(`http://127.0.0.1:${PORT}/json/version`, { signal: AbortSignal.timeout(1500) });
+  } catch { return; }
+  fail(`المنفذ ${PORT} مشغولٌ بنسخةٍ أخرى — أغلقها، أو استعمل --attach لقياسها، أو --port لمنفذٍ آخر`);
+}
+
 /** يستفسر CDP دوريًّا حتى تظهر صفحة workbench أو تنفد المهلة. */
 async function waitForWorkbench(timeoutMs) {
   const deadline = Date.now() + timeoutMs;
@@ -131,23 +202,29 @@ async function waitForWorkbench(timeoutMs) {
 }
 
 function launch() {
-  // مع `--welcome` نبدأ من ملفّ مستخدم نظيف: محراب يستعيد حالة النافذة المحفوظة، فنافذةٌ
-  // جديدة على ملفٍّ قديم تُفتَح **فارغة** لا على صفحة الترحيب. الملفّ النظيف يُعيد سلوك
-  // أوّل تشغيل (وهو ما نريد فحصه أصلًا: ما يراه المستخدم أوّل مرّة). قِسنا الحالتين.
-  if (has("--welcome")) {
-    try { rmSync(join(ARTIFACTS, "user-data"), { recursive: true, force: true }); } catch { /* */ }
-  }
+  // ملفُّ مستخدمٍ نظيفٌ **في كلّ تشغيلة** (كان لـ`--welcome` وحده): محراب يستعيد حالة النافذة
+  // المحفوظة، فنافذةٌ جديدة على ملفٍّ قديم تُفتَح **فارغة** لا على صفحة الترحيب. الملفّ النظيف
+  // يُعيد سلوك أوّل تشغيل، وهو ما نريد فحصه أصلًا: ما يراه المستخدم أوّل مرّة.
   if (!existsSync(join(UP, "out", "main.js")))
     fail("لا مخرَج تصريف في .upstream/vscode/out — شغّل بـ--build أوّلًا");
   const bin = electronBinary();
   mkdirSync(ARTIFACTS, { recursive: true });
+  pruneStaleProfiles();
+  RUN.profile = mkdtempSync(join(tmpdir(), PROFILE_PREFIX));
+  // ‏**لا** إعدادَ ثقةٍ هنا، عمدًا: المستخدمُ الجديد يفتح مجلّدَه **غيرَ موثوق** (افتراضُ
+  // `startupPrompt` هو `never` فلا يُسأل)، وفيه يصير `nonBasicASCII` مُفعَّلًا. وهذا بالضبط ما
+  // يقيسه [AR-04]: أنّ إعفاءَ mihrab-shell يمنع إبرازَ العربيّة **ولو** كانت المساحةُ مقيَّدة.
+  // في مساحةٍ موثوقة يمرّ [AR-04] بصفرٍ لا يُثبت شيئًا، فلو أُطفئت الثقةُ هنا لبقي المِجَسُّ
+  // أخضرَ ولو انكسر الإعفاء. و`MIHRAB_L3_EXPECT_RESTRICTED` أدناه يُحوِّل ذلك إلى تخطٍّ معلَن.
   const args = [
     ".", // جذر التطبيق في وضع التطوير = شجرة المصدر نفسها
     `--remote-debugging-port=${PORT}`, "--remote-allow-origins=*",
     // مجلّدا مستخدم/امتدادات معزولان: لا نلوّث ملفّ المستخدم الحقيقيّ ولا نرث إعداداته
     // (وإلّا لاختلف ما نراه عن الافتراضيّ الذي نصمّمه — وهو بيت القصيد).
-    `--user-data-dir=${join(ARTIFACTS, "user-data")}`,
-    `--extensions-dir=${join(ARTIFACTS, "extensions")}`,
+    `--user-data-dir=${join(RUN.profile, "user-data")}`,
+    `--extensions-dir=${join(RUN.profile, "extensions")}`,
+    // كبقيّة مِجَسّات `*.live.mjs`: لا ملاحظاتِ إصدارٍ تُفتح تبويبًا ولا فحصَ تحديثٍ في الخلفيّة.
+    "--skip-release-notes", "--disable-updates",
   ];
   // ‏--tabs <ملفّ,ملفّ>: ملفّات إضافيّة. لازمٌ لمِجَسّ إفلات التبويبات (يحتاج ≥2 تبويب،
   // وإلّا فلا حاوية تبويبات أصلًا ويُبلَّغ تخطّيًا بلا أن يقيس شيئًا).
@@ -170,6 +247,9 @@ function launch() {
   // المقلوب يسقط. (مسار العيّنة الموضعيّ في `args` أعلاه يسبق `--folder-uri` أصلًا.)
   const folder = has("--welcome") ? "" : val("--folder", "");
   if (folder) args.push("--folder-uri", "file:///" + resolve(folder).replace(/\\/g, "/"));
+  // مع مجلّدٍ وملفّ مستخدمٍ نظيف تكون المساحةُ مقيَّدة حتمًا، فيُطالَب [AR-04] بأن يكون حاسمًا.
+  // بلا مجلّد لا: النافذةُ الفارغة موثوقةٌ افتراضًا (`security.workspace.trust.emptyWindow`).
+  if (folder) process.env.MIHRAB_L3_EXPECT_RESTRICTED = "1";
   log(`إطلاق: ${bin.split("\\").pop()} (منفذ ${PORT})`);
   // detached مع --keep: بدونه يموت الطفل بموت المُطلِق، فيصير «أبقِ النسخة» بلا معنى
   // (‏ECONNREFUSED عند أوّل --attach لاحق — أخطأنا فيه حيًّا قبل أن نُصلحه).
@@ -178,7 +258,10 @@ function launch() {
     cwd: UP, env: cleanElectronEnv(), stdio: ["ignore", "pipe", "pipe"], detached: keep,
   });
   if (keep) child.unref();
+  RUN.child = child;
   const logFile = join(ARTIFACTS, "electron.log");
+  // يُفرَّغ في كلّ إطلاق: «راجع electron.log» يجب أن تعرض هذه التشغيلةَ لا ما تراكم قبلها.
+  writeFileSync(logFile, "");
   const tap = d => { try { appendFileSync(logFile, d); } catch { /* */ } };
   child.stdout.on("data", tap);
   child.stderr.on("data", tap);
@@ -199,11 +282,11 @@ async function shot(cdp, name) {
 async function main() {
   if (has("--build")) compile();
 
-  let child = null;
-  const attachOnly = has("--attach");
-  if (!attachOnly) {
-    child = launch();
+  if (!has("--attach")) {
+    await assertPortFree();
+    launch();
     await waitForWorkbench(BOOT_TIMEOUT_MS);
+    RUN.ready = true;
     log("✅ صفحة workbench جاهزة");
   }
 
@@ -236,13 +319,7 @@ async function main() {
     }
   } finally {
     cdp.close();
-    if (child && !has("--keep")) {
-      log("إغلاق النسخة");
-      // قتل شجرة العمليّات: code.bat يُولّد Electron كحفيد، فقتل cmd وحده يترك النافذة حيّة.
-      spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
-    } else if (child) {
-      log("النسخة تعمل (--keep) — أغلقها يدويًّا أو: node tests/runtime/launch.mjs --attach …");
-    }
+    // الإغلاقُ وحذفُ ملفّ المستخدم في `cleanup` (معالِج `exit`) لا هنا: انظر تعليقها.
   }
   return rc;
 }

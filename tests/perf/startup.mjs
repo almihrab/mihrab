@@ -127,7 +127,7 @@ for (const d of [userData, extDir, emptyFolder]) mkdirSync(d, { recursive: true 
  * البيئةُ **تُنظَّف** لا تُورَث. حين يعمل هذا المِجَسُّ داخل مضيف امتدادات VS Code تكون
  * البيئةُ موروثةً من Electron آخر: `ELECTRON_RUN_AS_NODE=1` يجعل الطفلَ يعمل بوضع Node
  * فينهار، و`VSCODE_CODE_CACHE_PATH` يوجّهه إلى **ذاكرةِ نسخةٍ أخرى** فيُقاس إقلاعُ غيرِنا.
- * (نفسُ العلاج الموثَّق في `tests/runtime/launch.mjs:47`.)
+ * (نفسُ العلاج الموثَّق في `cleanElectronEnv()` في `tests/runtime/launch.mjs`.)
  */
 function cleanEnv() {
   const env = { ...process.env };
