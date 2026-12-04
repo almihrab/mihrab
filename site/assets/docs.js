@@ -496,6 +496,9 @@
 		var msg = q ? kbdWord(total) : '';
 		if (kbdStatus && kbdStatus.textContent !== msg) { kbdStatus.textContent = msg; }
 	}
+	/* الطباعةُ بمستمعٍ لا بـ`onclick` في الصفحة: سياسةُ الأمان تمنع المعالجاتِ المضمَّنة [HOST-01]. */
+	var printBtn = document.querySelector('.print-btn');
+	if (printBtn) { printBtn.addEventListener('click', function () { window.print(); }); }
 	if (filterInput) {
 		filterInput.addEventListener('input', function () { filterRows(this.value); });
 	}

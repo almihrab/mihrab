@@ -187,7 +187,7 @@ def s03_required_files(c):
     # ── الصفحاتُ الإلزاميّة ──
     required = ["index.html", "download/index.html", "docs/index.html",
                 "keyboard/index.html", "start/index.html",
-                "search-index.json", "dl/releases.json", ".nojekyll",
+                "search-index.json", "dl/releases.json", ".nojekyll", "_headers", "_redirects",
                 "assets/mihrab-docs.css", "assets/mihrab-home.css",
                 "assets/docs.js", "assets/site.js", "assets/fonts.css"]
     for rel in required:

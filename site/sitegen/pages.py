@@ -585,7 +585,7 @@ def build_keyboard_page():
         '<button type="button" data-platform="mac" aria-pressed="false">macOS</button>'
         '</div>'
         '<button class="icon-btn" id="capture-btn" type="button">التقط اختصارًا</button>'
-        '<button class="icon-btn print-btn" type="button" onclick="window.print()">اطبع البطاقة</button>'
+        '<button class="icon-btn print-btn" type="button">اطبع البطاقة</button>'
         '</div>'
         '<div class="capture-box" hidden>'
         '<input type="text" id="capture-field" placeholder="اضغط الاختصار الآن…" '
