@@ -4320,7 +4320,7 @@
       "old": "<link rel=\"canonical\" href=\"{canon}\">\n{css}\n<body data-base=\"{base}\">\n{header}\n<div class=\"nav-scrim\" hidden></div>\n{body}\n{footer}\n{scripts}\n</html>\n\"\"\".format(title=html.escape(full_title), desc=html.escape(description), base=base,\n           icon=html.escape(icon or base + \"/assets/icon.svg\"),\n           canon=html.escape(ORIGIN + \"/\" + canon_path),",
       "new": "{canon}\n{css}\n<body data-base=\"{base}\">\n{header}\n<div class=\"nav-scrim\" hidden></div>\n{body}\n{footer}\n{scripts}\n</html>\n\"\"\".format(title=html.escape(full_title), desc=html.escape(description), base=base,\n           icon=html.escape(icon or base + \"/assets/icon.svg\"),\n           canon=(\"\" if canon_path.startswith(\"policies\") else '<link rel=\"canonical\" href=\"%s\">' % html.escape(ORIGIN + \"/\" + canon_path)),",
       "expect": "بلا رابطٍ معياريّ",
-      "why": "[OUT-03] صفحاتُ السياسات بلا رابطٍ معياريّ وهي مفهرَسة: كان شرطُ «10 روابط على الأقلّ» يمرّره أخضر (ملاحظةُ مراد).",
+      "why": "[OUT-03] صفحاتُ السياسات بلا رابطٍ معياريّ وهي مفهرَسة: كان شرطُ «10 روابط على الأقلّ» يمرّره أخضر (ملاحظةُ مراجعة الاختبارات).",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py"
     },
@@ -4330,7 +4330,7 @@
       "old": "<link rel=\"canonical\" href=\"{canon}\">",
       "new": "<meta name=\"robots\" content=\"noindex\">\n<link rel=\"canonical\" href=\"{canon}\">",
       "expect": "وهي صفحةٌ مفهرَسة",
-      "why": "[OUT-03] noindex في القالب يُخرج الموقعَ كلَّه من فهارس البحث. وكان أخضر (مراد): الاستثناءُ بـnoindex لم يحصره في صفحةٍ مسمّاة.",
+      "why": "[OUT-03] noindex في القالب يُخرج الموقعَ كلَّه من فهارس البحث. وكان أخضر (مراجعة الاختبارات): الاستثناءُ بـnoindex لم يحصره في صفحةٍ مسمّاة.",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py"
     },
@@ -4340,7 +4340,7 @@
       "old": "<link rel=\"canonical\" href=\"{canon}\">",
       "new": "<meta name=\"robots\" content=\"none\">\n<link rel=\"canonical\" href=\"{canon}\">",
       "expect": "وهي صفحةٌ مفهرَسة",
-      "why": "[OUT-03] ‏`none` تساوي `noindex, nofollow`: كان الحارسُ يبحث عن كلمة noindex وحدها فمرّ أخضر (مراد).",
+      "why": "[OUT-03] ‏`none` تساوي `noindex, nofollow`: كان الحارسُ يبحث عن كلمة noindex وحدها فمرّ أخضر (مراجعة الاختبارات).",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py"
     },
@@ -4350,7 +4350,7 @@
       "old": "<link rel=\"canonical\" href=\"{canon}\">",
       "new": "<meta name=\"googlebot\" content=\"noindex\">\n<link rel=\"canonical\" href=\"{canon}\">",
       "expect": "وهي صفحةٌ مفهرَسة",
-      "why": "[OUT-03] وسمٌ لزاحفٍ بعينه نافذٌ عنده: كان الحارسُ يقرأ name=robots وحده فمرّ أخضر (مراد).",
+      "why": "[OUT-03] وسمٌ لزاحفٍ بعينه نافذٌ عنده: كان الحارسُ يقرأ name=robots وحده فمرّ أخضر (مراجعة الاختبارات).",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py"
     },
@@ -4662,7 +4662,7 @@
       "old": "GAP_PX = 10\n",
       "new": "GAP_PX = 12\n",
       "expect": "والتصميمُ 10px",
-      "why": "[القسم 2 — فجوةُ البطاقات] رقمٌ خاطئٌ في المواضع الثلاثة معًا يبقيها متزامنةً فلا يراه حارسُ تزامن: مرّ أخضرَ في L0 وL1 (مراجعةُ مراد M03). فالحارسُ يقابل التصميمَ المكتوبَ عنده لا ما يقرؤه من المُرقِّع."
+      "why": "[القسم 2 — فجوةُ البطاقات] رقمٌ خاطئٌ في المواضع الثلاثة معًا يبقيها متزامنةً فلا يراه حارسُ تزامن: مرّ أخضرَ في L0 وL1 (مراجعةُ الاختبارات M03). فالحارسُ يقابل التصميمَ المكتوبَ عنده لا ما يقرؤه من المُرقِّع."
     },
     {
       "id": "gap-non-ascii-comment",
@@ -4692,7 +4692,7 @@
       "old": "        if mark in text:\n            continue\n",
       "new": "        if mark in text or path.endswith(\".css\"):\n            continue\n",
       "expect": "وهو مُعلَنٌ في أهداف المُرقِّع",
-      "why": "[القسم 2 — فجوةُ البطاقات] مُرقِّعٌ يتخطّى أحدَ ملفّاته صامتًا: كان L1 يكتفي بتغيّر ملفٍّ واحد («طبَّق 1 ملفّ») فيقبل نصفَ رقعة (مراجعةُ مراد M09/M10). عامٌّ لكلّ مرقِّعات الجذر."
+      "why": "[القسم 2 — فجوةُ البطاقات] مُرقِّعٌ يتخطّى أحدَ ملفّاته صامتًا: كان L1 يكتفي بتغيّر ملفٍّ واحد («طبَّق 1 ملفّ») فيقبل نصفَ رقعة (مراجعةُ الاختبارات M09/M10). عامٌّ لكلّ مرقِّعات الجذر."
     },
     {
       "id": "glass-shell-tile-returns",
@@ -4702,7 +4702,7 @@
       "old": "transparent) 0%, transparent 75%);\n\t\t}",
       "new": "transparent) 0%, transparent 75%), url(\"data:image/svg+xml;base64,AA==\");\n\t\t}",
       "expect": "طبقةٌ غيرُ تدرّجٍ على القشرة",
-      "why": "[القسم 2 — فجوةُ البطاقات] بلاطةٌ على القشرة تقطعها فجواتُ ‎10px‎ أطرافًا تبدو أسهمًا ومقابضَ سحب (مراجعةُ سالي وأميليا)؛ حُذفت الزخرفةُ بقرار المالك وهذا يمنع عودتَها."
+      "why": "[القسم 2 — فجوةُ البطاقات] بلاطةٌ على القشرة تقطعها فجواتُ ‎10px‎ أطرافًا تبدو أسهمًا ومقابضَ سحب (مراجعتا التجربة والشيفرة)؛ حُذفت الزخرفةُ بقرار المالك وهذا يمنع عودتَها."
     },
     {
       "id": "glass-shell-tile-via-shorthand",
@@ -4712,7 +4712,7 @@
       "old": "transparent) 0%, transparent 75%);\n\t\t}",
       "new": "transparent) 0%, transparent 75%);\n\t\t\tbackground: url(\"data:image/svg+xml;base64,AA==\") 0 0 / 48px 48px;\n\t\t}",
       "expect": "الاختصارُ background على القشرة",
-      "why": "[القسم 2 — فجوةُ البطاقات] البلاطةُ تعود بالاختصار `background:` فلا يراها فحصُ `background-image` وحدَه (مراجعةُ أميليا م-٤)."
+      "why": "[القسم 2 — فجوةُ البطاقات] البلاطةُ تعود بالاختصار `background:` فلا يراها فحصُ `background-image` وحدَه (مراجعةُ الشيفرة م-٤)."
     },
     {
       "id": "glass-shell-tile-state-variant",
@@ -4722,7 +4722,7 @@
       "old": "transparent) 0%, transparent 75%);\n\t\t}\n",
       "new": "transparent) 0%, transparent 75%);\n\t\t}\n\n\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) > .monaco-grid-view:not(.x) {\n\t\t\tbackground-image: url(\"data:image/svg+xml;base64,AA==\");\n\t\t}\n",
       "expect": "طبقةٌ غيرُ تدرّجٍ على القشرة في",
-      "why": "[القسم 2 — فجوةُ البطاقات] نسخةُ حالةٍ من محدِّد القشرة (`:not(.x)`) تعيد البلاطةَ بـ`background-image` لا تراه القاعدةُ الرئيسةُ (مراجعةُ مراد T8)."
+      "why": "[القسم 2 — فجوةُ البطاقات] نسخةُ حالةٍ من محدِّد القشرة (`:not(.x)`) تعيد البلاطةَ بـ`background-image` لا تراه القاعدةُ الرئيسةُ (مراجعةُ الاختبارات T8)."
     },
     {
       "id": "glass-shell-tile-legacy-pseudo",
@@ -4732,7 +4732,7 @@
       "old": "transparent) 0%, transparent 75%);\n\t\t}\n",
       "new": "transparent) 0%, transparent 75%);\n\t\t}\n\n\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) > .monaco-grid-view:before {\n\t\t\tbackground-image: url(\"data:image/svg+xml;base64,AA==\");\n\t\t}\n",
       "expect": "طبقةٌ زائفةٌ على القشرة",
-      "why": "[القسم 2 — فجوةُ البطاقات] الصيغةُ القديمةُ `:before` بنقطتين واحدة طبقةٌ زائفةٌ كـ`::before` (مراجعةُ مراد T7)."
+      "why": "[القسم 2 — فجوةُ البطاقات] الصيغةُ القديمةُ `:before` بنقطتين واحدة طبقةٌ زائفةٌ كـ`::before` (مراجعةُ الاختبارات T7)."
     },
     {
       "id": "notes-raw-in-site",
@@ -4855,7 +4855,7 @@
       "old": "        if OLD_MARK in text:\n",
       "new": "        if False:\n",
       "expect": "لم تُرفَض",
-      "why": "[القسم 2ب — الفجوةُ تتبع السمة] شجرةٌ مُرقَّعةٌ بالصيغة القديمة (‏10 لكلّ السمات) تُتخطّى صامتةً فتبقى الفجوةُ ‎10‎ في كلّ السمات (مراجعةُ أميليا)."
+      "why": "[القسم 2ب — الفجوةُ تتبع السمة] شجرةٌ مُرقَّعةٌ بالصيغة القديمة (‏10 لكلّ السمات) تُتخطّى صامتةً فتبقى الفجوةُ ‎10‎ في كلّ السمات (مراجعةُ الشيفرة)."
     },
     {
       "id": "gap-splash-not-saved",
@@ -4875,7 +4875,7 @@
       "old": "\"\\t\\t\\tif (this.layoutService.isFloatingPanelsEnabled()) {\\n\"",
       "new": "\"\\t\\t\\t{\\n\"",
       "expect": "activitybarPart.ts: أُضيف",
-      "why": "[القسم 2ب — الفجوةُ تتبع السمة] شريطُ الأنشطة يُبلغ الشبكةَ حتّى والواجهةُ الحديثةُ مطفأة — إعادةُ تخطيطٍ بلا داعٍ، وخلافُ حارس layout.ts (مراجعةُ أميليا)."
+      "why": "[القسم 2ب — الفجوةُ تتبع السمة] شريطُ الأنشطة يُبلغ الشبكةَ حتّى والواجهةُ الحديثةُ مطفأة — إعادةُ تخطيطٍ بلا داعٍ، وخلافُ حارس layout.ts (مراجعةُ الشيفرة)."
     },
     {
       "id": "card-all-themes",
@@ -4955,7 +4955,7 @@
       "old": "\"menu.selectionBorder\": \"#F0F0F0\",",
       "new": "",
       "expect": "لا menu.selectionBorder",
-      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] بلا حافّةٍ للبند المحدَّد يُعرف بصبغة التحديد وحدها (‎1.6:1‎) — دون مؤشّر الحالة ‎3:1‎ لمن يتنقّل بلوحة المفاتيح (مراجعةُ سالي)."
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] بلا حافّةٍ للبند المحدَّد يُعرف بصبغة التحديد وحدها (‎1.6:1‎) — دون مؤشّر الحالة ‎3:1‎ لمن يتنقّل بلوحة المفاتيح (مراجعةُ التجربة)."
     },
     {
       "id": "inject-card-before-gap",
@@ -4965,7 +4965,7 @@
       "old": "  if [ -f ../.mihrab-patch-floating-gap.py ]; then\n    \"${_MIHRAB_PY}\" ../.mihrab-patch-floating-gap.py . || { echo \"محراب: فشلت رُقعة فجوة البطاقات العائمة\" >&2; exit 1; }\n  fi\n  # شريطُ الأنشطة بطاقةٌ مستقلّةٌ مع سمتَي محراب — **بعد** رقعة الفجوة (يستعمل isMihrabFloatingGap). فشلٌ قاتل.\n  if [ -f ../.mihrab-patch-activitybar-card.py ]; then\n    \"${_MIHRAB_PY}\" ../.mihrab-patch-activitybar-card.py . || { echo \"محراب: فشلت رُقعة بطاقة شريط الأنشطة\" >&2; exit 1; }\n  fi\n",
       "new": "  # شريطُ الأنشطة بطاقةٌ مستقلّةٌ مع سمتَي محراب — **بعد** رقعة الفجوة (يستعمل isMihrabFloatingGap). فشلٌ قاتل.\n  if [ -f ../.mihrab-patch-activitybar-card.py ]; then\n    \"${_MIHRAB_PY}\" ../.mihrab-patch-activitybar-card.py . || { echo \"محراب: فشلت رُقعة بطاقة شريط الأنشطة\" >&2; exit 1; }\n  fi\n  if [ -f ../.mihrab-patch-floating-gap.py ]; then\n    \"${_MIHRAB_PY}\" ../.mihrab-patch-floating-gap.py . || { echo \"محراب: فشلت رُقعة فجوة البطاقات العائمة\" >&2; exit 1; }\n  fi\n",
       "expect": "يُحقَن قبل متطلَّبه",
-      "why": "[القسم 3] رقعةُ البطاقة تُحقَن قبل رقعة الفجوة: L1 يطبّقهما بالترتيب الصحيح فيخضرّ، والبناءُ يسقط بعد دقائق (مراجعةُ مراد K14)."
+      "why": "[القسم 3] رقعةُ البطاقة تُحقَن قبل رقعة الفجوة: L1 يطبّقهما بالترتيب الصحيح فيخضرّ، والبناءُ يسقط بعد دقائق (مراجعةُ الاختبارات K14)."
     },
     {
       "id": "menu-light-fg-reverted",
@@ -4985,7 +4985,7 @@
       "old": "\t\t\t--mihrab-menu-keybinding-opacity: 0.85;\n",
       "new": "\t\t\t--mihrab-menu-keybinding-opacity: 0.7;\n",
       "expect": "دون ‎4.5:1‎",
-      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] الاختصارُ في الفاتحة بشفافيّة المنبع (‏0.7): ‎3.3:1‎ فوق ذروة التوهّج بأدنى شفافيّة (مراجعةُ سالي)."
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] الاختصارُ في الفاتحة بشفافيّة المنبع (‏0.7): ‎3.3:1‎ فوق ذروة التوهّج بأدنى شفافيّة (مراجعةُ التجربة)."
     },
     {
       "id": "menu-keybinding-default-not-upstream",
@@ -5005,7 +5005,7 @@
       "old": ".monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .shadow-root-host,\n",
       "new": ".monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .shadow-root-host:has(.monaco-menu-container),\n",
       "expect": "مضيفُ الظلّ بشرطٍ",
-      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] ‏:has() على مضيف الظلّ لا يرى القائمةَ داخل ظلّه فلا يطابق أبدًا: سقط زجاجُ قائمة سياق المحرّر كلُّه (مراجعةُ أميليا ومراد)."
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] ‏:has() على مضيف الظلّ لا يرى القائمةَ داخل ظلّه فلا يطابق أبدًا: سقط زجاجُ قائمة سياق المحرّر كلُّه (مراجعتا الشيفرة والاختبارات)."
     },
     {
       "id": "menu-keybinding-opacity-unattributed",
@@ -5015,7 +5015,7 @@
       "old": "\t\t\t--mihrab-menu-keybinding-opacity: 0.85;\n",
       "new": "\t\t\t--mihrab-menu-keybinding-opacity: var(--mihrab-kb, 0.85);\n",
       "expect": "لا يدري الحارسُ",
-      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] شفافيّةُ الاختصار بقيمةٍ لا يحلّلها الحارس: كان يرجع إلى الافتراض صامتًا ويقيس غيرَ ما يُرسَم (مراجعةُ أميليا ومراد)."
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] شفافيّةُ الاختصار بقيمةٍ لا يحلّلها الحارس: كان يرجع إلى الافتراض صامتًا ويقيس غيرَ ما يُرسَم (مراجعتا الشيفرة والاختبارات)."
     },
     {
       "id": "action-widget-item-radius-upstream",
@@ -5025,7 +5025,7 @@
       "old": "\t\t\tborder-radius: var(--mihrab-glass-menu-item-radius);\n",
       "new": "\t\t\tborder-radius: var(--vscode-cornerRadius-small);\n",
       "expect": "بنودُ القوائم الحديثة",
-      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] بنودُ ‏.action-widget بزاوية المنبع ‎4px‎ حولها قائمةٌ بـ‎14px‎: قاعدةُ ‏.modern-ui تغلب ‏medium (مراجعةُ سالي)."
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] بنودُ ‏.action-widget بزاوية المنبع ‎4px‎ حولها قائمةٌ بـ‎14px‎: قاعدةُ ‏.modern-ui تغلب ‏medium (مراجعةُ التجربة)."
     },
     {
       "id": "menu-hover-edge-all-focused",
@@ -5045,7 +5045,7 @@
       "old": ".focused:hover > .action-menu-item {\n\t\t\toutline: none !important;\n",
       "new": ".focused:hover > .action-menu-item {\n\t\t\toutline: none;\n",
       "expect": "حافّةُ البند تحت الفأرة",
-      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] بلا ‏!important تغلب الحافّةُ المضمَّنةُ في البند فتظهر تحت الفأرة في قائمة المستكشف وشريط القوائم (مراجعةُ سالي)."
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] بلا ‏!important تغلب الحافّةُ المضمَّنةُ في البند فتظهر تحت الفأرة في قائمة المستكشف وشريط القوائم (مراجعةُ التجربة)."
     },
     {
       "id": "menu-tier-760-lowered",
@@ -5055,7 +5055,7 @@
       "old": "\t\t@media (max-height: 756px) {\n",
       "new": "\t\t@media (max-height: 730px) {\n",
       "expect": "درجاتُ النافذة القصيرة",
-      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] حدُّ الدرجة الصغرى إلى ‎730‎: عند ‎740px‎ بندُ ‎26px‎ يتجاوز حدَّ القائمة فيختفي «خروج» — ولا تمسكه نقاطٌ في وسط الدرجات (مراجعةُ مراد)."
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] حدُّ الدرجة الصغرى إلى ‎730‎: عند ‎740px‎ بندُ ‎26px‎ يتجاوز حدَّ القائمة فيختفي «خروج» — ولا تمسكه نقاطٌ في وسط الدرجات (مراجعةُ الاختبارات)."
     },
     {
       "id": "menu-tiers-order-swapped",
@@ -5065,7 +5065,7 @@
       "old": "\t\t@media (max-height: 804px) {\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {\n\t\t\t\t--mihrab-glass-menu-item-height: 26px;\n\t\t\t}\n\t\t}\n\t\t@media (max-height: 756px) {\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {\n\t\t\t\t--mihrab-glass-menu-item-height: 24px;\n\t\t\t}\n\t\t}\n",
       "new": "\t\t@media (max-height: 756px) {\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {\n\t\t\t\t--mihrab-glass-menu-item-height: 24px;\n\t\t\t}\n\t\t}\n\t\t@media (max-height: 804px) {\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {\n\t\t\t\t--mihrab-glass-menu-item-height: 26px;\n\t\t\t}\n\t\t}\n",
       "expect": "بهذا الترتيب",
-      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] الدرجتان مقلوبتان: لتساوي الخصوصيّة تغلب المتأخّرةُ ‏(‎≤804‎ ⇐ ‎26px‎) فتصير النافذةُ المكبَّرة على ‎1366×768‎ ‏‎26px‎ وتتمرّر «ملف» (مراجعةُ مراد)."
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] الدرجتان مقلوبتان: لتساوي الخصوصيّة تغلب المتأخّرةُ ‏(‎≤804‎ ⇐ ‎26px‎) فتصير النافذةُ المكبَّرة على ‎1366×768‎ ‏‎26px‎ وتتمرّر «ملف» (مراجعةُ الاختبارات)."
     },
     {
       "id": "menu-tier-gate-dropped",
@@ -5075,7 +5075,7 @@
       "old": "\t\t@media (max-height: 756px) {\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {\n",
       "new": "\t\t@media (max-height: 756px) {\n\t\t\t.monaco-workbench {\n",
       "expect": "ليست خلف بوّابة",
-      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] درجةُ النافذة القصيرة بلا بوّابة السمتين: تبلغ كلَّ سمةٍ وتغيّر بنودَ قوائمها (مراجعةُ أميليا)."
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] درجةُ النافذة القصيرة بلا بوّابة السمتين: تبلغ كلَّ سمةٍ وتغيّر بنودَ قوائمها (مراجعةُ الشيفرة)."
     },
     {
       "id": "l3-profile-back-in-repo",
@@ -5375,7 +5375,7 @@
       "old": ".titlebar-container:has(.window-controls-container) {",
       "new": ".titlebar-container:has(.window-controls-containerX) {",
       "expect": "وحدةُ الحبّة",
-      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] قاعدةُ macOS ميتة (محدِّدٌ لا يطابق): الحبّةُ تمتدّ تحت إشارات المرور (مراجعةُ مراد)."
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] قاعدةُ macOS ميتة (محدِّدٌ لا يطابق): الحبّةُ تمتدّ تحت إشارات المرور (مراجعةُ الاختبارات)."
     },
     {
       "id": "titlebar-pill-without-class",
@@ -5405,7 +5405,7 @@
       "old": "\"\\t\\tif (!this.isAuxiliary) {\\n\"",
       "new": "\"\\t\\tif (true) {\\n\"",
       "expect": "شريطا العنوان والحالة",
-      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] مستمعا السمة والإعدادات في كلّ نافذةٍ مساعدة: عملٌ ضائعٌ عند كلّ تغيّرٍ في الإعدادات (مراجعةُ أميليا)."
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] مستمعا السمة والإعدادات في كلّ نافذةٍ مساعدة: عملٌ ضائعٌ عند كلّ تغيّرٍ في الإعدادات (مراجعةُ الشيفرة)."
     },
     {
       "id": "statusbar-height-upstream",
@@ -5435,7 +5435,7 @@
       "old": "border-width: 0 var(--modern-ui-floating-card-outer-margin) var(--modern-ui-floating-card-margin);",
       "new": "border-width: 0 var(--modern-ui-floating-card-outer-margin);",
       "expect": "حبّةُ شريط الحالة",
-      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] حبّةُ شريط الحالة بلا فجوةٍ سفلى: تملأ الجزءَ كلَّه ‎38px‎ وتلامس حافّةَ النافذة (مراجعةُ سالي)."
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] حبّةُ شريط الحالة بلا فجوةٍ سفلى: تملأ الجزءَ كلَّه ‎38px‎ وتلامس حافّةَ النافذة (مراجعةُ التجربة)."
     },
     {
       "id": "statusbar-radius-dropped",
@@ -5445,7 +5445,7 @@
       "old": "\t\tborder-radius: calc(var(--modern-ui-floating-card-outer-margin) + var(--mihrab-statusbar-r)) / var(--mihrab-statusbar-r) var(--mihrab-statusbar-r) calc(var(--modern-ui-floating-card-margin) + var(--mihrab-statusbar-r)) calc(var(--modern-ui-floating-card-margin) + var(--mihrab-statusbar-r));\n",
       "new": "",
       "expect": "حبّةُ شريط الحالة",
-      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] شريطُ الحالة مستطيلٌ لا كبسولة (مراجعةُ مراد: نجا من كلّ الطبقات)."
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] شريطُ الحالة مستطيلٌ لا كبسولة (مراجعةُ الاختبارات: نجا من كلّ الطبقات)."
     },
     {
       "id": "statusbar-padding-zero",
@@ -5455,7 +5455,7 @@
       "old": "\t\tpadding: calc(var(--mihrab-statusbar-r) - var(--vscode-workbench-statusbar-font-size, 12px) * 11 / 12) 10px;\n",
       "new": "\t\tpadding: 0;\n",
       "expect": "حبّةُ شريط الحالة",
-      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] بنودُ شريط الحالة تلتصق بطرفي الكبسولة المقوَّسين وأعلاها (مراجعةُ مراد)."
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] بنودُ شريط الحالة تلتصق بطرفي الكبسولة المقوَّسين وأعلاها (مراجعةُ الاختبارات)."
     },
     {
       "id": "titlebar-regions-static",
@@ -5465,7 +5465,7 @@
       "old": " > :is(.titlebar-left, .titlebar-center, .titlebar-right) {\n\t\t\tposition: relative;",
       "new": " > :is(.titlebar-left, .titlebar-center, .titlebar-right) {\n\t\t\tposition: static;",
       "expect": "المناطقُ الثلاث",
-      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] عنوانُ النافذة النصّيّ (مركزُ الأوامر مطفأ) تحت طبقة الحبّة فيُموَّه (مراجعةُ مراد)."
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] عنوانُ النافذة النصّيّ (مركزُ الأوامر مطفأ) تحت طبقة الحبّة فيُموَّه (مراجعةُ الاختبارات)."
     },
     {
       "id": "titlebar-backdrop-dropped",
@@ -5475,7 +5475,7 @@
       "old": "var(--mihrab-glass-titlebar);\n\t\t\tbox-shadow: inset 0 1px 0 var(--mihrab-glass-edge);\n\t\t\tbackdrop-filter: blur(var(--mihrab-glass-blur)) saturate(var(--mihrab-glass-saturate));\n",
       "new": "var(--mihrab-glass-titlebar);\n\t\t\tbox-shadow: inset 0 1px 0 var(--mihrab-glass-edge);\n",
       "expect": "بلا تمويه",
-      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] حبّةُ شريط العنوان بلا تمويه: لونٌ شفّافٌ فوق التوهّج لا زجاج (مراجعةُ مراد)."
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] حبّةُ شريط العنوان بلا تمويه: لونٌ شفّافٌ فوق التوهّج لا زجاج (مراجعةُ الاختبارات)."
     },
     {
       "id": "command-center-square",
@@ -5485,7 +5485,7 @@
       "old": ".command-center .action-item.command-center-center {\n\t\t\tborder-radius: 999px;",
       "new": ".command-center .action-item.command-center-center {\n\t\t\tborder-radius: 4px;",
       "expect": "مركزُ الأوامر",
-      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] مستطيلٌ بزوايا صغيرة داخل الكبسولة — شكلان متنافران (مراجعةُ سالي)."
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] مستطيلٌ بزوايا صغيرة داخل الكبسولة — شكلان متنافران (مراجعةُ التجربة)."
     },
     {
       "id": "titlebar-rtl-padding-dropped",
@@ -5495,7 +5495,7 @@
       "old": "\tpadding-right: calc((var(--modern-ui-floating-card-outer-margin) + 6px) * var(--mihrab-titlebar-unit, 1));\n",
       "new": "",
       "expect": "القاعدتان 40 و41",
-      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] أيقونةُ التطبيق على طرف الحبّة المقوَّس عند الحافّة اليمنى (مراجعةُ أميليا)."
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] أيقونةُ التطبيق على طرف الحبّة المقوَّس عند الحافّة اليمنى (مراجعةُ الشيفرة)."
     },
     {
       "id": "notifications-var-on-element",
@@ -5505,7 +5505,7 @@
       "old": "light-color-theme-json) {\n\t\t\t--modern-ui-glass-notifications-background",
       "new": "light-color-theme-json) .notification-toast {\n\t\t\t--modern-ui-glass-notifications-background",
       "expect": "الإشعارات",
-      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] متغيّرُ زجاج الإشعارات على العنصر حيث يُصفّر المنبعُ لونَها: خليطٌ شفّافٌ كلُّه — نصٌّ فوق التمويه بلا لون (مراجعةُ أميليا ومراد)."
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] متغيّرُ زجاج الإشعارات على العنصر حيث يُصفّر المنبعُ لونَها: خليطٌ شفّافٌ كلُّه — نصٌّ فوق التمويه بلا لون (مراجعتا الشيفرة والاختبارات)."
     },
     {
       "id": "activity-item-radius-zero",
@@ -5515,7 +5515,7 @@
       "old": "\t\t\t--mihrab-glass-item-radius: 12px;\n",
       "new": "\t\t\t--mihrab-glass-item-radius: 0px;\n",
       "expect": "شريطُ الأنشطة والصفوف",
-      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] أزرارُ شريط الأنشطة مربّعة (مراجعةُ مراد: القسمُ ٩ بلا حارس)."
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] أزرارُ شريط الأنشطة مربّعة (مراجعةُ الاختبارات: القسمُ ٩ بلا حارس)."
     },
     {
       "id": "activity-focus-like-active",
@@ -5525,7 +5525,7 @@
       "old": "\t\t\toutline: 2px solid var(--vscode-focusBorder) !important;\n",
       "new": "\t\t\toutline: 1px solid var(--vscode-focusBorder) !important;\n",
       "expect": "شريطُ الأنشطة والصفوف",
-      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] إطارُ التركيز بثخن حافّة النشط ولونها: من يتنقّل بلوحة المفاتيح لا يعرف أيّهما التركيز (مراجعةُ سالي)."
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] إطارُ التركيز بثخن حافّة النشط ولونها: من يتنقّل بلوحة المفاتيح لا يعرف أيّهما التركيز (مراجعةُ التجربة)."
     },
     {
       "id": "quick-input-opacity-60",
@@ -5535,7 +5535,7 @@
       "old": "var(--modern-ui-solid-quick-input-background) calc(var(--modern-ui-glass-opacity, 80%) - 10%)",
       "new": "var(--modern-ui-solid-quick-input-background) calc(var(--modern-ui-glass-opacity, 80%) - 60%)",
       "expect": "لوحة الأوامر",
-      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] لوحةُ الأوامر شبهُ شفّافة: نصُّها فوق المحرّر والتوهّج دون ‎4.5:1‎ (مراجعةُ مراد)."
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] لوحةُ الأوامر شبهُ شفّافة: نصُّها فوق المحرّر والتوهّج دون ‎4.5:1‎ (مراجعةُ الاختبارات)."
     },
     {
       "id": "notifications-opacity-60",
@@ -5545,7 +5545,7 @@
       "old": "var(--vscode-notifications-background) calc(var(--modern-ui-glass-opacity, 80%) - 10%)",
       "new": "var(--vscode-notifications-background) calc(var(--modern-ui-glass-opacity, 80%) - 60%)",
       "expect": "الإشعارات",
-      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] الإشعاراتُ شبهُ شفّافة: نصُّها فوق المحرّر والتوهّج دون ‎4.5:1‎ (مراجعةُ مراد)."
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] الإشعاراتُ شبهُ شفّافة: نصُّها فوق المحرّر والتوهّج دون ‎4.5:1‎ (مراجعةُ الاختبارات)."
     },
     {
       "id": "menu-tier-margin-1px",
@@ -5555,7 +5555,7 @@
       "old": "\t\t@media (max-height: 848px) {\n",
       "new": "\t\t@media (max-height: 844px) {\n",
       "expect": "درجاتُ النافذة القصيرة",
-      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] هامشُ الدرجة ‎1px‎: يكفي بكسلٌ في حدّ القائمة ليختفي «خروج» (مراجعةُ سالي ومراد)."
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] هامشُ الدرجة ‎1px‎: يكفي بكسلٌ في حدّ القائمة ليختفي «خروج» (مراجعتا التجربة والاختبارات)."
     },
     {
       "id": "statusbar-radius-999",
@@ -5565,7 +5565,7 @@
       "old": "\t\tborder-radius: calc(var(--modern-ui-floating-card-outer-margin) + var(--mihrab-statusbar-r)) / var(--mihrab-statusbar-r) var(--mihrab-statusbar-r) calc(var(--modern-ui-floating-card-margin) + var(--mihrab-statusbar-r)) calc(var(--modern-ui-floating-card-margin) + var(--mihrab-statusbar-r));\n",
       "new": "\t\tborder-radius: 999px;\n",
       "expect": "حبّةُ شريط الحالة",
-      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] نصفُ قطرٍ ‏999px مع الحدود الشفّافة: الخلفيّةُ المقصوصة زواياها ‎9×19‎ أعلى و‎9×9‎ أسفل — حبّةٌ غيرُ متماثلة (مراجعةُ مراد)."
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] نصفُ قطرٍ ‏999px مع الحدود الشفّافة: الخلفيّةُ المقصوصة زواياها ‎9×19‎ أعلى و‎9×9‎ أسفل — حبّةٌ غيرُ متماثلة (مراجعةُ الاختبارات)."
     },
     {
       "id": "statusbar-padding-fixed",
@@ -5575,7 +5575,7 @@
       "old": "\t\tpadding: calc(var(--mihrab-statusbar-r) - var(--vscode-workbench-statusbar-font-size, 12px) * 11 / 12) 10px;\n",
       "new": "\t\tpadding: 3px 10px;\n",
       "expect": "حبّةُ شريط الحالة",
-      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] حشوةٌ ثابتةٌ لارتفاع المنبع الافتراضيّ: بخطّ شريطٍ أكبر تُضغط البنودُ في الحبّة (مراجعةُ أميليا)."
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] حشوةٌ ثابتةٌ لارتفاع المنبع الافتراضيّ: بخطّ شريطٍ أكبر تُضغط البنودُ في الحبّة (مراجعةُ الشيفرة)."
     },
     {
       "id": "statusbar-extra-padding-bottom",
@@ -5585,7 +5585,7 @@
       "old": "\t\tbox-shadow: none !important;\n\t}\n}",
       "new": "\t\tbox-shadow: none !important;\n\t\tpadding-bottom: 0;\n\t}\n}",
       "expect": "حبّةُ شريط الحالة",
-      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] تصريحٌ زائدٌ في قاعدة الحبّة يُزيح البنودَ عن وسطها — كان ينجو لأنّ المفاتيح تُقارَن احتواءً (مراجعةُ مراد)."
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] تصريحٌ زائدٌ في قاعدة الحبّة يُزيح البنودَ عن وسطها — كان ينجو لأنّ المفاتيح تُقارَن احتواءً (مراجعةُ الاختبارات)."
     },
     {
       "id": "statusbar-shadow-kept",
@@ -5595,7 +5595,7 @@
       "old": "\t\tbox-shadow: none !important;\n\t}\n}",
       "new": "\t}\n}",
       "expect": "حبّةُ شريط الحالة",
-      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] ظلُّ المنبع ‏0 1px 0 بلون الحالة يتبع الحافّةَ المقوَّسة: قوسٌ رفيعٌ خارج الحبّة عند زاويتي النافذة (مراجعةُ سالي)."
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] ظلُّ المنبع ‏0 1px 0 بلون الحالة يتبع الحافّةَ المقوَّسة: قوسٌ رفيعٌ خارج الحبّة عند زاويتي النافذة (مراجعةُ التجربة)."
     },
     {
       "id": "statusbar-inside-glass-gate",
@@ -5605,7 +5605,7 @@
       "old": ".monaco-workbench.floating-panels:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.statusbar.mihrab-statusbar-card {",
       "new": ".monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.statusbar.mihrab-statusbar-card {",
       "expect": "حبّةُ شريط الحالة ليست خارج",
-      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] شكلُ الحبّة بشرط الزجاج: بلا زجاجٍ يبقى ارتفاعُ الشيفرة ‎38px‎ كتلةً بنودُها في أعلاها (مراجعةُ أميليا)."
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] شكلُ الحبّة بشرط الزجاج: بلا زجاجٍ يبقى ارتفاعُ الشيفرة ‎38px‎ كتلةً بنودُها في أعلاها (مراجعةُ الشيفرة)."
     },
     {
       "id": "notifications-offset-upstream",
@@ -5615,7 +5615,7 @@
       "old": "\tbottom: 44px;\n",
       "new": "\tbottom: 25px;\n",
       "expect": "إزاحةُ",
-      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] المنبثقاتُ بإزاحة المنبع لشريطٍ ‎22px‎: تغطّي حبّةَ شريط الحالة (مراجعةُ أميليا)."
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] المنبثقاتُ بإزاحة المنبع لشريطٍ ‎22px‎: تغطّي حبّةَ شريط الحالة (مراجعةُ الشيفرة)."
     },
     {
       "id": "linux-wco-split-dropped",
@@ -5625,7 +5625,7 @@
       "old": ".window-controls-container.wco-enabled) {",
       "new": ".window-controls-container) {",
       "expect": "وحدةُ الحبّة",
-      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] حجزُ ‏env() للينكس كلّه: بأزرارٍ مرسومة (‏controlsStyle: custom) يصير ‎0‎ والحبّةُ تحتها (مراجعةُ أميليا ومراد)."
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] حجزُ ‏env() للينكس كلّه: بأزرارٍ مرسومة (‏controlsStyle: custom) يصير ‎0‎ والحبّةُ تحتها (مراجعتا الشيفرة والاختبارات)."
     },
     {
       "id": "activity-focus-offset-outside",
@@ -5635,7 +5635,7 @@
       "old": "\t\t\toutline-offset: -2px !important;\n",
       "new": "\t\t\toutline-offset: 2px !important;\n",
       "expect": "شريطُ الأنشطة والصفوف",
-      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] إطارُ التركيز خارج الزرّ: تقصّه حافّةُ البطاقة فتنكسر الحلقة (مراجعةُ سالي)."
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] إطارُ التركيز خارج الزرّ: تقصّه حافّةُ البطاقة فتنكسر الحلقة (مراجعةُ التجربة)."
     },
     {
       "id": "activity-later-radius-rule",
@@ -5645,7 +5645,7 @@
       "old": "\t\t/* ── ٩)",
       "new": "\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.activitybar .action-item .action-label { border-radius: 2px; }\n\n\t\t/* ── ٩)",
       "expect": "قاعدةٌ أخرى تمسّ قيمَ القسمين",
-      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] قاعدةٌ بذيلٍ آخر تُلغي زوايا أزرار شريط الأنشطة — كانت لا تُرى لأنّ القواعد تُدمج بذيلها الحرفيّ (مراجعةُ مراد)."
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] قاعدةٌ بذيلٍ آخر تُلغي زوايا أزرار شريط الأنشطة — كانت لا تُرى لأنّ القواعد تُدمج بذيلها الحرفيّ (مراجعةُ الاختبارات)."
     },
     {
       "id": "quick-input-later-opacity-rule",
@@ -5655,7 +5655,7 @@
       "old": "\t\t/* ── ٩)",
       "new": "\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .quick-input-widget { --modern-ui-glass-quick-input-background: color-mix(in srgb, var(--modern-ui-solid-quick-input-background) 30%, transparent); }\n\n\t\t/* ── ٩)",
       "expect": "قاعدةٌ أخرى تمسّ قيمَ القسمين",
-      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] قاعدةٌ لاحقةٌ تُرقّق لوحةَ الأوامر إلى ‎30%‎ فيسقط تباينُ نصّها (مراجعةُ مراد)."
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] قاعدةٌ لاحقةٌ تُرقّق لوحةَ الأوامر إلى ‎30%‎ فيسقط تباينُ نصّها (مراجعةُ الاختبارات)."
     },
     {
       "id": "rtl-41-negative-margin",
@@ -5665,7 +5665,7 @@
       "old": "\tpadding-right: calc((var(--modern-ui-floating-card-outer-margin) + 6px) * var(--mihrab-titlebar-unit, 1));",
       "new": "\tmargin-right: -16px;\n\tpadding-right: calc((var(--modern-ui-floating-card-outer-margin) + 6px) * var(--mihrab-titlebar-unit, 1));",
       "expect": "ورقةُ الاتّجاه",
-      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] هامشٌ سالبٌ قبل الحشوة يُعيد أيقونةَ التطبيق إلى الطرف المقوَّس — كان ينجو لأنّ آخرَ تصريحٍ وحده يُقرأ (مراجعةُ مراد)."
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] هامشٌ سالبٌ قبل الحشوة يُعيد أيقونةَ التطبيق إلى الطرف المقوَّس — كان ينجو لأنّ آخرَ تصريحٍ وحده يُقرأ (مراجعةُ الاختبارات)."
     },
     {
       "id": "rtl-42-dropped",
@@ -5675,7 +5675,7 @@
       "old": "\tmargin-left: 0;\n\tmargin-right: auto;\n}",
       "new": "\tmargin-left: auto;\n\tmargin-right: 0;\n}",
       "expect": "القاعدة 42",
-      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] شريطُ أدوات التخطيط بهامش المنبع الفيزيائيّ: يُدفع بعيدًا عن أزرار النافذة فطرفُ الحبّة زجاجٌ فارغ ‎145px‎ (مراجعةُ سالي)."
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] شريطُ أدوات التخطيط بهامش المنبع الفيزيائيّ: يُدفع بعيدًا عن أزرار النافذة فطرفُ الحبّة زجاجٌ فارغ ‎145px‎ (مراجعةُ التجربة)."
     },
     {
       "id": "rtl-43-dropped",
@@ -5695,7 +5695,7 @@
       "old": "         \"\\t\\t\\tthis._register(this.configurationService.onDidChangeConfiguration(onMihrabStatusbarCard));\\n\"\n",
       "new": "",
       "expect": "شريطا العنوان والحالة",
-      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] مستمعُ السمة وحده: تغييرُ الكثافة يترك الحالةَ المحفوظة قديمةً فلا تُبلَّغ الشبكةُ بعدها (مراجعةُ مراد)."
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] مستمعُ السمة وحده: تغييرُ الكثافة يترك الحالةَ المحفوظة قديمةً فلا تُبلَّغ الشبكةُ بعدها (مراجعةُ الاختبارات)."
     }
   ]
 }

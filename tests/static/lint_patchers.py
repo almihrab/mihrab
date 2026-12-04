@@ -503,7 +503,7 @@ def _check_files_shape(patcher):
 
 # ───────── L0-فجوة: ما يكتبه مُرقِّعُ فجوة البطاقات، لا أين تقع مراسيه ─────────
 # الفجوةُ المصمَّمة **مكتوبةٌ هنا لا مقروءةً من المُرقِّع**: حارسٌ يقرأ `GAP_PX` يقبل أيَّ رقمٍ
-# يُكتَب هناك (طفرةُ مراد M03: ‏`GAP_PX = 12` مرّت خضراء في كلّ الطبقات). وتغييرُ التصميم
+# يُكتَب هناك (طفرةُ مراجعة الاختبارات M03: ‏`GAP_PX = 12` مرّت خضراء في كلّ الطبقات). وتغييرُ التصميم
 # يغيّر الموضعين معًا عن قصد.
 FLOATING_GAP_DESIGN_PX = 10
 
@@ -513,10 +513,10 @@ def _floating_gap_output():
     """يُشغَّل المُرقِّعُ على نسخةٍ من لقطة L1 ويُقرأ **ما كتبه** سطرًا سطرًا.
 
     ‏L1 يشهد أنّ المراسي وقعت وأنّ كلَّ ملفٍّ تغيّر، لا **بماذا** تغيّر: عشرُ طفراتٍ من إحدى
-    وعشرين مرّت خضراء فيه وفي L0 (مراجعةُ مراد) — رقمٌ خاطئ، أو موضعٌ واحدٌ من اثنين، أو مرساةٌ
+    وعشرين مرّت خضراء فيه وفي L0 (مراجعةُ الاختبارات) — رقمٌ خاطئ، أو موضعٌ واحدٌ من اثنين، أو مرساةٌ
     على سطر الكثافة المضغوطة، أو هامشٌ داخليٌّ يضاعف الفجوة. فهنا: السطورُ المحذوفةُ هي سطورُ
     الرقم ‎4‎ وحدَها، والمُضافةُ (غيرُ التعليق) هي نفسُها بالرقم المصمَّم، وكلُّ مُضافٍ ASCII
-    (فحصُ hygiene في المنبع — مراجعةُ أميليا).
+    (فحصُ hygiene في المنبع — مراجعةُ الشيفرة).
     """
     import difflib
     import importlib.util
@@ -643,7 +643,7 @@ def _floating_gap_output():
         dels = [d[1:] for d in diff if d.startswith("-") and not d.startswith("---")]
         adds = [d[1:] for d in diff if d.startswith("+") and not d.startswith("+++")]
         # التعليقُ سطرٌ يبدأ بـ`//` أو `/*` (كلُّ تعليقٍ مُدرَجٍ سطرٌ واحدٌ أو سطورُ `//`)، أو ذيلٌ `// mihrab-theme-gap…`
-        # بعد شيفرة يُقصّ قبل المقارنة. والأقواسُ تُقارَن كسائر السطور (مراجعةُ أميليا: كان إسقاطُها يُرخي الحارس).
+        # بعد شيفرة يُقصّ قبل المقارنة. والأقواسُ تُقارَن كسائر السطور (مراجعةُ الشيفرة: كان إسقاطُها يُرخي الحارس).
         code = [re.sub(r"\s*// " + re.escape(mod.MARK) + r".*$", "", a) for a in adds
                 if not a.strip().startswith(("//", "/*"))]
         # والسطرُ الفارغُ لا يُقارَن، والقوسُ الوحيدُ يُقارَن **عددًا ونوعًا** لا موضعًا: موضعُهما في الفرق يتبع محاذاةَ
@@ -657,7 +657,7 @@ def _floating_gap_output():
         bad = [a for a in adds if not a.isascii()]
         assert not bad, f"{rel}: سطرٌ مُضافٌ غيرُ ASCII (يُسقط hygiene المنبع): {bad[0][:80]!r}"
 
-    # شجرةٌ مُرقَّعةٌ بالصيغة القديمة (القسم 2: ثابتٌ ‎10‎ لكلّ السمات) تُرفَض لا تُتخطّى (مراجعةُ أميليا).
+    # شجرةٌ مُرقَّعةٌ بالصيغة القديمة (القسم 2: ثابتٌ ‎10‎ لكلّ السمات) تُرفَض لا تُتخطّى (مراجعةُ الشيفرة).
     tmp = tempfile.mkdtemp(prefix="mihrab-gap-old-")
     try:
         lsvc_rel = next(r_ for r_ in rels if r_.endswith("layoutService.ts"))
@@ -711,7 +711,7 @@ def _activitybar_card_output():
     card = _load_build_module("patch_activitybar_card.py", "_mihrab_card")
     gap = _load_build_module("patch_floating_gap.py", "_mihrab_gap_for_card")
     # البطاقةُ تتبدّل مع الشرط نفسِه الذي يغيّر الفجوة، وإعادةُ الرسم عند تبديل السمة تُطلقها تغيّرُ الفجوة: لو تساوت
-    # فجوتا محراب والمنبع لتبدّلت البطاقةُ بلا إعادة رسم (مراجعةُ أميليا).
+    # فجوتا محراب والمنبع لتبدّلت البطاقةُ بلا إعادة رسم (مراجعةُ الشيفرة).
     assert gap.GAP_PX != gap.UPSTREAM_GAP_PX, "GAP_PX = UPSTREAM_GAP_PX: البطاقةُ تتبدّل مع السمة بلا إعادة رسم"
     classes = sorted(_glass_theme_classes().values())
     rels = [rel for rel, _m, _e in card.FILES]
@@ -795,7 +795,7 @@ def _titlebar_card_output():
     """يُشغَّل مُرقِّعُ الفجوة ثمّ مُرقِّعُ شريط العنوان على نسخةٍ من اللقطة — كما في البناء — ويُقرأ ما كتبه الثاني سطرًا سطرًا
     مقابلَ التصميم المكتوب هنا: الارتفاعُ ‏`2 × فجوة + 28` بشرط الواجهة الحديثة بغير المضغوطة وسمةِ محراب، للشريط الرئيسيّ
     وحده (لا النوافذ المساعدة، ولا مستمعاتٍ فيها)، والشبكةُ تُبلَّغ مع السمة **والإعدادات**، والصنفُ الذي تتعلّق به الورقة؛
-    وشريطُ الحالة حبّةً بارتفاع حبّة العنوان وفجوةٍ تحتها. ولا كتلةَ لإشارات المرور (المنبعُ يتوسّطها — مراجعةُ أميليا).
+    وشريطُ الحالة حبّةً بارتفاع حبّة العنوان وفجوةٍ تحتها. ولا كتلةَ لإشارات المرور (المنبعُ يتوسّطها — مراجعةُ الشيفرة).
     ويُرفَض بلا رقعة الفجوة قبله."""
     import shutil
     import tempfile
@@ -886,7 +886,7 @@ def _titlebar_card_output():
             "",
             "\t\tif (this.getId() === Parts.STATUSBAR_PART) {",
             "\t\t\tlet mihrabStatusbarCard = this.mihrabStatusbarCard;",
-            # المستمعان كلاهما يحدّثان الحالةَ المحفوظة — بالسمة وحدها كان تغييرُ الكثافة يتركها قديمةً (مراجعةُ مراد).
+            # المستمعان كلاهما يحدّثان الحالةَ المحفوظة — بالسمة وحدها كان تغييرُ الكثافة يتركها قديمةً (مراجعةُ الاختبارات).
             "\t\t\tconst onMihrabStatusbarCard = () => {",
             "\t\t\t\tconst card = this.mihrabStatusbarCard;",
             "\t\t\t\tthis.element?.classList.toggle('mihrab-statusbar-card', card);",
@@ -930,9 +930,9 @@ def _gated_rules(body):
 
 @check("حبّتا شريط العنوان وشريط الحالة: بحوافّ البطاقات، خارجَ المضغوطة، وجهةُ أزرار النافذة في ورقة الاتّجاه")
 def _titlebar_statusbar_pills():
-    """القسم ٧ و٨، كلُّ قاعدةٍ بمحدِّدها **كاملًا** (مُصابٌ يغيّر صنفًا في المحدِّد فيُميت القاعدة لا يمرّ — مراجعةُ مراد):
+    """القسم ٧ و٨، كلُّ قاعدةٍ بمحدِّدها **كاملًا** (مُصابٌ يغيّر صنفًا في المحدِّد فيُميت القاعدة لا يمرّ — مراجعةُ الاختبارات):
     - الحبّةُ متماثلةٌ في ورقة الزجاج (فجوةٌ فوقها وتحتها، والهامشُ الخارجيّ من الجهتين)، كبسولةٌ مموَّهة، لا تلتقط الفأرة.
-    - وحدتُها ‎1‎، و‏`--zoom-factor` في الحاوية «مضادّة التكبير» وحدَها — دائمًا كانت تضاعف التكبير (مراجعةُ أميليا).
+    - وحدتُها ‎1‎، و‏`--zoom-factor` في الحاوية «مضادّة التكبير» وحدَها — دائمًا كانت تضاعف التكبير (مراجعةُ الشيفرة).
     - عرضُ أزرار النافذة لكلّ منصّةٍ من المنبع (‎138‎ ويندوز، و‏env على لينكس، و‎70‎ macOS)، ولا حجزَ في الشاشة الكاملة.
     - المناطقُ الثلاث مموضَعةٌ بلا ‏z-index (عنوانُ النافذة النصّيُّ فوق الطبقة)، ومركزُ الأوامر كبسولة.
     - شريطُ الحالة حدٌّ شفّافٌ على الطرفين **والأسفل** (فجوةُ الحافّة)، كبسولةٌ بحشوةٍ تتوسّط بها البنود، ولا قاعدةَ غيرُها
@@ -949,7 +949,7 @@ def _titlebar_statusbar_pills():
         TB: {"--mihrab-titlebar-unit": "1", "--mihrab-titlebar-controls": "0px"},
         TB + ".counter-zoom": {"--mihrab-titlebar-unit": "var(--zoom-factor, 1)"},
         # الأزرارُ المرسومة ‎138‎ على ويندوز ولينكس، وطبقةُ النظام ‏.wco-enabled على لينكس من البيئة — كالمنبع بشروطه؛ كانت
-        # ‏env للينكس كلّه فيصير الحجزُ ‎0‎ بأزرارٍ مرسومة (مراجعةُ أميليا ومراد).
+        # ‏env للينكس كلّه فيصير الحجزُ ‎0‎ بأزرارٍ مرسومة (مراجعتا الشيفرة والاختبارات).
         TB.replace(":not(.modern-ui-compact)", ":not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web)") + has_ctl:
             {"--mihrab-titlebar-controls": "calc(138px / var(--zoom-factor, 1))"},
         TB.replace(":not(.modern-ui-compact)", ":not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web)") + ".counter-zoom" + has_ctl:
@@ -996,7 +996,7 @@ def _titlebar_statusbar_pills():
     cc = [d for tail, d in rules
           if tail == TB + " > .titlebar-center > .window-title > .command-center .action-item.command-center-center"]
     assert len(cc) == 1 and cc[0].get("border-radius") == "999px", "مركزُ الأوامر ليس كبسولةً داخل الكبسولة"
-    # خارج بوّابة الزجاج (ارتفاعُه من الشيفرة يقوم بلا زجاج — مراجعةُ أميليا)، وتحت «لا ألوانَ مفروضة» وحدها.
+    # خارج بوّابة الزجاج (ارتفاعُه من الشيفرة يقوم بلا زجاج — مراجعةُ الشيفرة)، وتحت «لا ألوانَ مفروضة» وحدها.
     ctx = {(t, sel_tail): (d, at) for sel, d, at in _css_rules_in_context(body) for part in _split_selector_list(sel)
            for t, sel_tail in [(" ".join(part.split())[:len(_SHAPE_GATE)], " ".join(part.split())[len(_SHAPE_GATE):])]
            if t == _SHAPE_GATE}
@@ -1014,24 +1014,24 @@ def _titlebar_statusbar_pills():
                "background-clip": "padding-box",
                # نصفُ قطر الحبّة من ارتفاعها كما في الشيفرة: ‏max(28, HEIGHT) و‏HEIGHT = خطُّ الشريط × ‎22/12‎.
                "--mihrab-statusbar-r": f"calc(max(28px, {FS} * 11 / 6) / 2)",
-               # إهليلجيٌّ يعوّض الحدَّ لكلّ محور: ‏999px كان يرسم زوايا ‎9×19‎ أعلى و‎9×9‎ أسفل (مراجعةُ مراد).
+               # إهليلجيٌّ يعوّض الحدَّ لكلّ محور: ‏999px كان يرسم زوايا ‎9×19‎ أعلى و‎9×9‎ أسفل (مراجعةُ الاختبارات).
                "border-radius": f"calc(var(--modern-ui-floating-card-outer-margin) + {RR}) / {RR} {RR} "
                                 f"calc(var(--modern-ui-floating-card-margin) + {RR}) calc(var(--modern-ui-floating-card-margin) + {RR})",
-               # البنودُ ‏HEIGHT تتوسّط الحبّة: ‏(حبّة − HEIGHT) / 2 — بخطٍّ أكبر لا تُضغط (مراجعةُ أميليا).
+               # البنودُ ‏HEIGHT تتوسّط الحبّة: ‏(حبّة − HEIGHT) / 2 — بخطٍّ أكبر لا تُضغط (مراجعةُ الشيفرة).
                "padding": f"calc({RR} - {FS} * 11 / 12) 10px",
-               # ظلُّ المنبع المكتوبُ على العنصر يتبع الحافّةَ المقوَّسة فيُرسم قوسًا خارج الحبّة (مراجعةُ سالي).
+               # ظلُّ المنبع المكتوبُ على العنصر يتبع الحافّةَ المقوَّسة فيُرسم قوسًا خارج الحبّة (مراجعةُ التجربة).
                "box-shadow": "none !important"}
-    # المفاتيحُ كلُّها بعينها لا احتواؤها: تصريحٌ زائدٌ (‏border-top-width، ‏padding-bottom) يكسر الحبّة (مراجعةُ مراد).
+    # المفاتيحُ كلُّها بعينها لا احتواؤها: تصريحٌ زائدٌ (‏border-top-width، ‏padding-bottom) يكسر الحبّة (مراجعةُ الاختبارات).
     assert sb == want_sb, (
         f"حبّةُ شريط الحالة ليست كبسولةً بحدٍّ شفّافٍ على الطرفين والأسفل وحشوةٍ تتوسّط بها البنود: "
         f"{ {k: v for k, v in sb.items() if want_sb.get(k) != v} } · ناقص {[k for k in want_sb if k not in sb]}")
-    # الإشعاراتُ فوقها بفجوة البطاقات: ‏38 + 10 للمركز، والمنبثقاتُ أدنى بـ4 كالمنبع — كانت تغطّي الحبّة (مراجعةُ أميليا).
+    # الإشعاراتُ فوقها بفجوة البطاقات: ‏38 + 10 للمركز، والمنبثقاتُ أدنى بـ4 كالمنبع — كانت تغطّي الحبّة (مراجعةُ الشيفرة).
     for tail, val in ((_SHAPE_TAILS[1], "44px"), (_SHAPE_TAILS[2], "48px")):
         r = ctx.get((_SHAPE_GATE, tail))
         assert r and r[1] == [] and {k: flat(x) for k, x in _css_decls(r[0])} == {"bottom": val}, (
             f"إزاحةُ «{tail[-40:]}» فوق حبّة شريط الحالة: {r and (r[1], r[0].strip())} لا bottom {val} في أعلى الورقة")
     assert {t for (g, t) in ctx} == set(_SHAPE_TAILS), f"قواعدُ شكلٍ خارج البوّابة غيرُ المكتوبة: {sorted(ctx)}"
-    # ولا قاعدةَ أخرى في الورقة تمسّ حدودَ شريط الحالة أو قصَّ خلفيّته (قاعدةٌ لاحقةٌ تُلغي الحبّة — مراجعةُ مراد).
+    # ولا قاعدةَ أخرى في الورقة تمسّ حدودَ شريط الحالة أو قصَّ خلفيّته (قاعدةٌ لاحقةٌ تُلغي الحبّة — مراجعةُ الاختبارات).
     others = [(flat(sel)[-60:], k) for sel, d in _css_rules_any_depth(body) for k, _x in _css_decls(d)
               if ".part.statusbar" in sel and not flat(sel).endswith(SB) and re.match(r"border|background-clip|padding", k)]
     assert not others, f"قاعدةٌ أخرى تمسّ حدودَ حبّة شريط الحالة: {others[:2]}"
@@ -1045,7 +1045,7 @@ def _titlebar_statusbar_pills():
         pre.replace('[dir="rtl"].floating-panels', '[dir="rtl"].fullscreen.floating-panels') + " > .titlebar-right":
             ("padding-left", "calc((var(--modern-ui-floating-card-margin) + 6px) * var(--mihrab-titlebar-unit, 1))"),
     }
-    # كلُّ تصريحات المحدِّد لا آخرُها: ‏right:0 قبل ‏left، أو هامشٌ سالبٌ قبل الحشوة، كان ينجو (مراجعةُ مراد).
+    # كلُّ تصريحات المحدِّد لا آخرُها: ‏right:0 قبل ‏left، أو هامشٌ سالبٌ قبل الحشوة، كان ينجو (مراجعةُ الاختبارات).
     got_rtl = {}
     for sel, decls in re.findall(r"([^{}]*)\{([^{}]*)\}", rtl):
         if ".titlebar-container" in sel and "mihrab-titlebar" in sel:
@@ -1066,8 +1066,8 @@ def _titlebar_statusbar_pills():
 
 @check("mihrab-glass.css: شريطُ الأنشطة والصفوف ولوحةُ الأوامر والإشعارات (القسمان ٩ و١٠) بقيمها، والإشعاراتُ تُحسم على القشرة")
 def _glass_activity_popups():
-    """القسمان ٩ و١٠ كانا بلا حارس (مراجعةُ مراد). والإشعاراتُ: المنبعُ يُصفّر ‏`--vscode-notifications-background` على
-    العنصر نفسِه، فمتغيّرُ زجاجها يُعرَّف على القشرة **وحدها** — على العنصر كان شفّافًا كلَّه (مراجعةُ أميليا ومراد)."""
+    """القسمان ٩ و١٠ كانا بلا حارس (مراجعةُ الاختبارات). والإشعاراتُ: المنبعُ يُصفّر ‏`--vscode-notifications-background` على
+    العنصر نفسِه، فمتغيّرُ زجاجها يُعرَّف على القشرة **وحدها** — على العنصر كان شفّافًا كلَّه (مراجعتا الشيفرة والاختبارات)."""
     body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
     flat = lambda x: " ".join(x.split())
     for var, val in (("--mihrab-glass-item-radius", "12px"), ("--mihrab-glass-row-radius", "8px"), ("--mihrab-glass-menu-radius", "14px")):
@@ -1093,7 +1093,7 @@ def _glass_activity_popups():
         got = rules.get(tail, {})
         assert {k: got.get(k) for k in decls} == decls, f"«{tail.strip()[:60]}»: {({k: got.get(k) for k in decls})} لا {decls}"
     # ولا قاعدةَ أخرى (بذيلٍ غير المكتوب) تمسّ زوايا هذه العناصر أو إطارَها أو متغيّرَ زجاجها — قاعدةٌ لاحقةٌ بذيلٍ آخر كانت
-    # تُلغيها ولا تُرى (مراجعةُ مراد).
+    # تُلغيها ولا تُرى (مراجعةُ الاختبارات).
     stray = [(tail.strip()[-60:], k) for tail, d in _gated_rules(body) if tail not in want and tail != ""
              and re.search(r"\.part\.activitybar \.action-item|\.quick-input-widget|notification", tail)
              for k in d if re.match(r"border-radius|outline|--modern-ui-glass-", k)]
@@ -1137,7 +1137,7 @@ def _menu_tokens_output():
 @check("ترتيبُ الحقن: كلُّ مُرقِّعٍ يُطبَّق بعد متطلَّباته (‏PATCHER_PREREQUISITES) في قالب الحقن")
 def _inject_order_follows_prerequisites():
     """L1 يطبّق المتطلَّبَ قبل تابعه، والبناءُ يطبّقهما بترتيب سطورهما في قالب الحقن (‏patch_bundle_extensions.py).
-    فلو سبق التابعُ متطلَّبَه هناك لخضرّ L0 وL1، ولسقط البناءُ بعد دقائق («لا isMihrabFloatingGap»). — مراجعةُ مراد.
+    فلو سبق التابعُ متطلَّبَه هناك لخضرّ L0 وL1، ولسقط البناءُ بعد دقائق («لا isMihrabFloatingGap»). — مراجعةُ الاختبارات.
     اسمُ النسخة في البناء مشتقٌّ كما ينسخها build.sh: ‏`patch_a_b.py` ⇐ `.mihrab-patch-a-b.py`.
     """
     text = _read(os.path.join(ROOT, "build", "patch_bundle_extensions.py"))
@@ -1541,7 +1541,7 @@ def _product_docs_urls_declared():
             assert isinstance(prod[key], str) and prod[key].strip(), f"{key} ليس عنوانًا صالحًا."
 
 
-# ───────────── L0-5: مانيفست حزمة اللغة ↔ الملفّات (فحص Amelia مؤتمَتًا) ─────────────
+# ───────────── L0-5: مانيفست حزمة اللغة ↔ الملفّات (فحص مراجعة الشيفرة مؤتمَتًا) ─────────────
 @check("موقع التوثيق: كلّ رابطٍ في product.json يقابل صفحةً مولَّدة (لا 404)")
 def _docs_urls_resolve_to_pages():
     """
@@ -1984,7 +1984,7 @@ def _css_rules_in_context(body):
 
 
 # ما يقوم بلا زجاج: ارتفاعُ شريط الحالة من الشيفرة (‏.mihrab-statusbar-card) لا من الزجاج، فشكلُه وإزاحةُ الإشعارات فوقه
-# خارج البوّابة (مراجعةُ أميليا: بلا زجاجٍ كان كتلةً ‎38px‎). بادئتُها السمتان والفجوة بلا صنف الزجاج، وذيولُها هذه بعينها.
+# خارج البوّابة (مراجعةُ الشيفرة: بلا زجاجٍ كان كتلةً ‎38px‎). بادئتُها السمتان والفجوة بلا صنف الزجاج، وذيولُها هذه بعينها.
 _SHAPE_GATE = (".monaco-workbench.floating-panels:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, "
                ".mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact)")
 _SHAPE_TAILS = (" .part.statusbar.mihrab-statusbar-card",
@@ -2076,7 +2076,7 @@ def _css_calls(text, name):
 
 def _horizontally_centred(value):
     """‏`background-position` متماثلٌ حول المحور العموديّ: المحورُ الأفقيُّ ‏center/50% وحده — ‏`0` أو `10%`
-    أوّلَ القيمة جهةٌ (يسار)، وكلمةٌ عموديّةٌ أوّلًا (‏`top 10%`) تجعل الثانيةَ هي الأفقيّة (مراجعةُ مراد)."""
+    أوّلَ القيمة جهةٌ (يسار)، وكلمةٌ عموديّةٌ أوّلًا (‏`top 10%`) تجعل الثانيةَ هي الأفقيّة (مراجعةُ الاختبارات)."""
     centre = ("center", "50%")
     vals = _split_css_values(value)
     if len(vals) == 1:
@@ -2099,7 +2099,7 @@ def _directional_violation(prop, value):
         if not (all(re.fullmatch(r"[\d.]+%?", v) for v in vals) and len(set(vals)) == 1):
             return "scale: " + value
     if prop == "background":
-        # موضعٌ قبل الصورة أو بعدها (‏`0 0 url(x)` · `url(x) 0 0`) — مراجعةُ مراد S11. ما عدا الصورَ والتكرارَ
+        # موضعٌ قبل الصورة أو بعدها (‏`0 0 url(x)` · `url(x) 0 0`) — مراجعةُ الاختبارات S11. ما عدا الصورَ والتكرارَ
         # والألوانَ والدوالَّ من الكلمات قيمةُ موضعٍ (وما بعد `/` حجم).
         for layer in _split_selector_list(value):
             words = [w for w in _split_css_values(layer.strip())
@@ -2144,7 +2144,7 @@ def _glass_css_lint():
     """يحرس ما يجعل الزجاجَ آمنًا: أنّه **لا يظهر إلّا حيث قرّر المنبعُ أنّ الزجاجَ ممكن**.
 
     ‏(١) كلُّ محدّدٍ يحمل صنفَ البوّابة `modern-ui-frosted-glass` **شرطًا** — لا داخل `:not()` ولا بادئةً
-        لصنفٍ آخر (مراجعةُ مراد: كانت مطابقةَ سلسلةٍ جزئيّة فمرّ `:not(.modern-ui-frosted-glass)`).
+        لصنفٍ آخر (مراجعةُ الاختبارات: كانت مطابقةَ سلسلةٍ جزئيّة فمرّ `:not(.modern-ui-frosted-glass)`).
     ‏(٢) وكلُّ محدّدٍ يحمل صنفَ سمةِ زجاجٍ واحدًا على الأقلّ مشتقًّا من package.json (قاعدةٌ تخصّ
         الداكنةَ وحدها مشروعة)، ولا صنفَ سمةٍ غيرُها في الورقة.
     ‏(٣) لا خاصّيّةَ اتّجاهيّة: كلُّ ما يسمّي جهةً فيزيائيّةً أو منطقيّة (‏`-left/-right` و`-inline`
@@ -2205,8 +2205,8 @@ def _glass_css_lint():
     assert "var(--mihrab-glass-header-tint)" in re.search(r"--mihrab-glass-header\s*:\s*([^;]+);", body).group(1)
     # ‏(٤ب) التوهّجاتُ متناظرةٌ حول المحور العموديّ (الورقةُ تعلّل ذلك: شريطٌ جانبيٌّ يمينًا في RTL ويسارًا
     #     لمن قلب الاتّجاه): لكلّ توهّجٍ في ‎100%‎ نظيرُه في ‎0%‎ بالحجم واللون نفسَيهما. ورأسُ القسم يُرسَم
-    #     من متغيّره المقيس (مراجعةُ مراد، الجولة 3).
-    # المتنُ كلُّه يُقارَن (الحجمُ واللونُ ونقاطُ الإيقاف) بعد حذف الموضع — لا ما قبل أوّل قوس (مراجعةُ مراد R5)؛
+    #     من متغيّره المقيس (مراجعةُ الاختبارات، الجولة 3).
+    # المتنُ كلُّه يُقارَن (الحجمُ واللونُ ونقاطُ الإيقاف) بعد حذف الموضع — لا ما قبل أوّل قوس (مراجعةُ الاختبارات R5)؛
     # وكلُّ ‏radial-gradient توهّجٌ مقيسٌ من ‏color-mix بمتغيّرَي التوهّج — لا لونٌ حرفيٌّ يفلت من التناظر
     # ومن نموذج التباين معًا (R6).
     by_pos = {}
@@ -2222,11 +2222,11 @@ def _glass_css_lint():
     for (x, y), val in by_pos.items():
         mirror = ({"0%": "100%", "100%": "0%"}.get(x, x), y)
         assert by_pos.get(mirror) == val, f"التوهّجُ عند {x} {y} بلا نظيرٍ متماثلٍ عند {mirror[0]} {y}: {val} ≠ {by_pos.get(mirror)}"
-    # ولا تدرّجٌ مخروطيٌّ أو متكرّر: لا يمرّ بفحص التناظر ولا بنموذج التباين (مراجعةُ مراد S10).
+    # ولا تدرّجٌ مخروطيٌّ أو متكرّر: لا يمرّ بفحص التناظر ولا بنموذج التباين (مراجعةُ الاختبارات S10).
     for kind in ("conic-gradient", "repeating-linear-gradient", "repeating-radial-gradient", "repeating-conic-gradient"):
         assert kind + "(" not in body, f"‏{kind} في {M.GLASS_CSS} — خارجَ فحص التناظر والتباين"
     # والتدرّجاتُ الخطّيّةُ رأسيّةٌ (‏0/180deg أو to top/bottom): ‏160deg كان ضوءًا من اليسار في الاتّجاهين
-    # يناقض توهّجَ الجهة الأخرى (مراجعةُ سالي).
+    # يناقض توهّجَ الجهة الأخرى (مراجعةُ التجربة).
     for g in _css_calls(body, "linear-gradient"):
         first = g.split(",", 1)[0].strip()
         if re.match(r"(-?[\d.]+(deg|turn|rad)|to\s)", first):
@@ -2234,7 +2234,7 @@ def _glass_css_lint():
                 f"تدرّجٌ خطّيٌّ مائل «{first}» في {M.GLASS_CSS} — يعرف جهةً فلا يتماثل حول المحور")
     assert re.search(r"--vscode-sideBarSectionHeader-background\s*:\s*var\(--mihrab-glass-header\)", body), (
         "رأسُ القسم لا يُرسَم من --mihrab-glass-header — الحارسُ يقيس كثافةً غيرَ المرسومة")
-    # ‏(٥) والمقيسُ هو المرسوم (مراجعةُ مراد، الجولة الثانية): معادلةُ الكثافة بنصّها (‏`min` أو إشارةٌ مقلوبة
+    # ‏(٥) والمقيسُ هو المرسوم (مراجعةُ الاختبارات، الجولة الثانية): معادلةُ الكثافة بنصّها (‏`min` أو إشارةٌ مقلوبة
     #     كانا ينزلان بها إلى ‎15%‎ والحارسُ يقرأ الأساسَ وحده)، واللمعةُ من متغيّرَيها لا أبيضَ حرفيًّا، وكلُّ
     #     طبقةٍ زخرفيّةٍ على بطاقةٍ ترسم متغيّرَ سطحها لا كثافةً مكتوبة.
     tint = " ".join(re.search(r"--mihrab-glass-tint\s*:\s*([^;]+);", body).group(1).split())
@@ -2280,7 +2280,7 @@ def _glass_values():
     sheen = {}
     for fn, cls in classes.items():
         # القواعدُ التي تعرّف اللمعةَ متساويةُ التخصيص (‏`:is()` يأخذ تخصيصَ أخصِّ أعضائه = صنفٌ واحد)،
-        # فيغلب **آخرُها في المصدر** كما في المتصفّح — لا «الخاصّةُ بالسمة» أينما كانت (مراجعةُ مراد: نقلُ
+        # فيغلب **آخرُها في المصدر** كما في المتصفّح — لا «الخاصّةُ بالسمة» أينما كانت (مراجعةُ الاختبارات: نقلُ
         # قاعدة الداكنة قبل العامّة كان يمرّ والمرسومُ ‎16%‎). وتُقاس ذروتا اللمعة معًا: العلويّةُ والسفليّة.
         vals = {}
         for sel, decls in _css_rules_any_depth(body):
@@ -2288,7 +2288,7 @@ def _glass_values():
             if not _has_class(positive, cls):
                 continue
             # على القشرة نفسِها وحدَها: هناك يُحسَب المتغيّرُ المرسومُ ويُورَث، وتعريفٌ على عنصرٍ سليلٍ لا
-            # يغيّره (مراجعةُ مراد: قاعدةٌ على ‏`.part` كانت تُقرَأ قيمةً للسمة).
+            # يغيّره (مراجعةُ الاختبارات: قاعدةٌ على ‏`.part` كانت تُقرَأ قيمةً للسمة).
             if re.search(r"[\s>+~]", re.sub(r"\([^()]*\)", "", positive).strip()):
                 continue
             for edge in ("top", "bottom"):
@@ -2297,7 +2297,7 @@ def _glass_values():
                     vals[edge] = pct(var, decls)
         assert set(vals) == {"top", "bottom"}, f"لا لمعةَ كاملةً معرَّفةً لـ{fn} في {M.GLASS_CSS}: {vals}"
         sheen[fn] = max(vals.values())
-    # التشبيعُ لكلّ سمة (أخفُّ في الفاتحة — مراجعةُ سالي)، من متغيّره، وكلُّ ‏backdrop-filter يشبّع به وحده.
+    # التشبيعُ لكلّ سمة (أخفُّ في الفاتحة — مراجعةُ التجربة)، من متغيّره، وكلُّ ‏backdrop-filter يشبّع به وحده.
     sat = {}
     for fn, cls in classes.items():
         for sel, decls in _css_rules_any_depth(body):
@@ -2307,7 +2307,7 @@ def _glass_values():
                 sat[fn] = pct("--mihrab-glass-saturate", decls)
         assert fn in sat, f"لا ‏--mihrab-glass-saturate لـ{fn} في {M.GLASS_CSS}"
     # والفاتحةُ لا تتشبّع أكثرَ من الداكنة: التشبيعُ فوق قشرةٍ فاتحةٍ يلوّن البطاقةَ أضعافَ ما يفعل فوق داكنة،
-    # فتصير شجرةُ الملفّات لوحةً ملوّنةً بجوار الكود والسمتان لا تبدوان عائلةً واحدة (مراجعةُ سالي).
+    # فتصير شجرةُ الملفّات لوحةً ملوّنةً بجوار الكود والسمتان لا تبدوان عائلةً واحدة (مراجعةُ التجربة).
     # (التباينُ وحدَه لا يمسك هذا: النصُّ الداكنُ يبقى مقروءًا فوق زجاجٍ أشدَّ لونًا.)
     light = [fn for fn in sat if "light" in fn]
     dark = [fn for fn in sat if "dark" in fn]
@@ -2318,7 +2318,7 @@ def _glass_values():
             f"تمويهٌ يشبّع بغير --mihrab-glass-saturate: {f.strip()} — حارسُ التباين يقيس المتغيّرَ وحده")
     # وطبقاتُ البطاقات تموِّه بمتغيّرها وحدَه، وهو ‎≥20px‎: نموذجُ التباين «متشائمٌ» على افتراض أنّ التمويهَ يمحو
     # تفاصيلَ ما خلف البطاقة (حدودَ التوهّج وما يُرسَم خلفها)، وتمويهٌ ضعيفٌ (‏2px) أو صفريٌّ لا يكشفه حارسٌ ولا بكسلُ الفاتحة الخافت
-    # (مراجعةُ مراد Lh/Lg).
+    # (مراجعةُ الاختبارات Lh/Lg).
     blur = re.search(r"--mihrab-glass-blur\s*:\s*(\d+(?:\.\d+)?)px", body)
     assert blur and float(blur.group(1)) >= 20, f"--mihrab-glass-blur دون ‎20px‎ أو غيرُ معرَّف: {blur and blur.group(0)}"
     for sel, decls in _css_rules_any_depth(body):
@@ -2382,7 +2382,7 @@ def _split_top_commas(value):
 def _glass_shell_no_tile():
     """فجوةُ ‎10px‎ (القسم 2) أضيقُ من أيّ بلاطةٍ تُرسَم على القشرة: لا يظهر منها في الفجوة إلّا طرفٌ مقصوص.
     كانت زخرفةٌ نجميّةٌ ‎48px‎ تبدو أسهمًا ومقابضَ سحب، ثمّ حُصرت في إطار النافذة فانتقلت الأسهمُ إلى حافّتَيها
-    (مراجعةُ سالي وأميليا)؛ فحُذفت بقرار المالك. وهذا الحارسُ يمنع عودتَها أو بلاطةً غيرَها إلى القشرة:
+    (مراجعتا التجربة والشيفرة)؛ فحُذفت بقرار المالك. وهذا الحارسُ يمنع عودتَها أو بلاطةً غيرَها إلى القشرة:
     كلُّ طبقاتها تدرّجاتٌ بمقاس النافذة، بلا صورةٍ ولا مقاسِ بلاطة.
     """
     body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
@@ -2395,13 +2395,13 @@ def _glass_shell_no_tile():
     tiles = [x[:60] for x in layers if not x.startswith(("radial-gradient(", "linear-gradient("))]
     assert not tiles, f"طبقةٌ غيرُ تدرّجٍ على القشرة (بلاطة؟): {tiles}"
     # وما يُدخل بلاطةً من بابٍ آخر في الورقة كلِّها: الاختصارُ `background:` على القشرة، ومقاسُ خلفيّةٍ في أيّ قاعدةٍ
-    # تستهدف القشرة، وطبقةٌ زائفةٌ عليها (مراجعةُ أميليا م-٤).
+    # تستهدف القشرة، وطبقةٌ زائفةٌ عليها (مراجعةُ الشيفرة م-٤).
     for sel, d in _css_rules_any_depth(body):
         if ".monaco-grid-view" not in sel or ".monaco-grid-view " in sel:
             continue
         dd = dict(_css_decls(d))
         assert "background" not in dd, f"الاختصارُ background على القشرة («{sel[:60]}») يتجاوز هذا الحارس"
-        # ‏`::before` والصيغةُ القديمةُ `:before`/`:after` سواء (مراجعةُ مراد T7).
+        # ‏`::before` والصيغةُ القديمةُ `:before`/`:after` سواء (مراجعةُ الاختبارات T7).
         assert not re.search(r"::?(before|after)\b", sel), (
             f"طبقةٌ زائفةٌ على القشرة («{sel[:60]}») — بلاطةٌ لا يراها الحارس")
         # وكلُّ قاعدةٍ على القشرة — لا الرئيسةُ وحدَها — تدرّجاتٌ فقط (نسخةُ حالةٍ كـ`:not(.x)` — T8).
@@ -2422,7 +2422,7 @@ _MENU_FG_DEFAULT = {"vs-dark": "#F0F0F0"}
 def _glass_menu_hosts():
     """متغيّراتُ القوائم تعبر حدَّ الظلّ بالوراثة من المضيف — فالمضيفُ يُطابَق **مجرّدًا**: القائمةُ داخل ظلّه لا في
     ذرّيّته، و`:has(.monaco-menu-container)` لا يرى داخل الظلّ فلا يطابق أبدًا (سقط بها زجاجُ قائمة سياق المحرّر
-    كلُّه، ولم يمسكه إلّا L3 — مراجعةُ أميليا ومراد). ويُمسَك هنا ثابتًا بلا بناء."""
+    كلُّه، ولم يمسكه إلّا L3 — مراجعتا الشيفرة والاختبارات). ويُمسَك هنا ثابتًا بلا بناء."""
     body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
     m = re.search(r"([^{}]+)\{[^{}]*--mihrab-menu-item-height\s*:\s*var\(--mihrab-glass-menu-item-height\)", body)
     assert m, "لا قاعدةَ تضبط --mihrab-menu-item-height من --mihrab-glass-menu-item-height"
@@ -2434,22 +2434,22 @@ def _glass_menu_hosts():
     want = [".context-view.monaco-menu-container", ".shadow-root-host", ".menubar-menu-items-holder", ".action-widget"]
     assert sorted(tails) == sorted(want), f"حاوياتُ القائمة {tails} لا {want}"
     # بنودُ ‏.action-widget صفوفُ قائمةٍ تأخذ ‏cornerRadius-small من قاعدة ‏.modern-ui في المنبع (‎4px‎) لا ‏medium:
-    # فيأخذ الصفُّ نفسُه زاويةَ البند (قِيس على البناء: ‎4px‎ ⇐ ‎8px‎ — مراجعةُ سالي)، لا ‏small كلُّه في القائمة (مراجعةُ أميليا).
+    # فيأخذ الصفُّ نفسُه زاويةَ البند (قِيس على البناء: ‎4px‎ ⇐ ‎8px‎ — مراجعةُ التجربة)، لا ‏small كلُّه في القائمة (مراجعةُ الشيفرة).
     aw = [x for x in re.finditer(r"([^{}]+)\{([^{}]*)\}", body)
           if [" ".join(s.split()).rsplit(") ", 1)[-1] for s in _split_top_commas(x.group(1).strip())]
           == [".action-widget .monaco-list .monaco-list-row:not(.separator)"]
           and re.search(r"(?<![-\w])border-radius\s*:\s*var\(--mihrab-glass-menu-item-radius\)", x.group(2))]
-    # ‏cornerRadius-small على أيّ قاعدةٍ في ‏.action-widget لا على ‏`.action-widget {` وحدها (مراجعةُ مراد).
+    # ‏cornerRadius-small على أيّ قاعدةٍ في ‏.action-widget لا على ‏`.action-widget {` وحدها (مراجعةُ الاختبارات).
     assert not [x for x in re.finditer(r"([^{}]+)\{([^{}]*)\}", body)
                 if ".action-widget" in x.group(1) and re.search(r"--vscode-cornerRadius-small\s*:", x.group(2))], (
         "‏cornerRadius-small مضبوطٌ على ‏.action-widget كلِّها — يبلغ منزلقَ التمرير وحقلَ البحث وأزرارَ الرأس")
     assert aw, "بنودُ القوائم الحديثة (‏.action-widget) بزاوية ‏cornerRadius-small المنبع (‎4px‎) لا زاويةِ بند القائمة"
     # الحافّةُ للوحة المفاتيح لا للفأرة: البندُ المركَّزُ **تحت المؤشّر** وحده بلا حافّة، في القائمتين اللتين في الصفحة
-    # (قِيس: ‏:focus-visible يطابق عند المرور فلا تعمل قاعدةُ المنبع — مراجعةُ سالي). بلا ‏:hover تسقط حافّةُ لوحة المفاتيح كلُّها.
-    # درجاتُ النافذة القصيرة (مراجعةُ أميليا ومراد): ‏‎≤848/804/756px‎ ⇐ ‏‎28/26/24px‎ **بهذا الترتيب** في المصدر — الأضيقُ
+    # (قِيس: ‏:focus-visible يطابق عند المرور فلا تعمل قاعدةُ المنبع — مراجعةُ التجربة). بلا ‏:hover تسقط حافّةُ لوحة المفاتيح كلُّها.
+    # درجاتُ النافذة القصيرة (مراجعتا الشيفرة والاختبارات): ‏‎≤848/804/756px‎ ⇐ ‏‎28/26/24px‎ **بهذا الترتيب** في المصدر — الأضيقُ
     # بعد الأوسع فيغلبه لتساوي الخصوصيّة — وكلٌّ خلف بوّابة السمتين. البندُ ‏h يحتاج نافذةً ‏‎≥ 23h + 154‎ (حدُّ القائمة ‏vh − 70
     # مقيسًا، و«ملف» بندًا ‏22 وهامشُ بند): فكلُّ درجةٍ يجب أن تبدأ فوق حدّ ما بعدها **بهامش ‎3px‎ على الأقلّ** — الحدُّ مقيسٌ
-    # تقريبًا (‏~70)، وبهامش ‎1px‎ يكفي بكسلٌ ليختفي «خروج» (مراجعةُ سالي ومراد).
+    # تقريبًا (‏~70)، وبهامش ‎1px‎ يكفي بكسلٌ ليختفي «خروج» (مراجعتا التجربة والاختبارات).
     tiers = re.findall(r"@media\s*\(max-height:\s*(\d+)px\)\s*\{\s*([^{}]+?)\s*\{\s*--mihrab-glass-menu-item-height\s*:\s*(\d+)px\s*;\s*\}\s*\}", body)
     got = [(int(h), int(v)) for h, _s, v in tiers]
     assert got == [(848, 28), (804, 26), (756, 24)], (
@@ -2491,7 +2491,7 @@ def _glass_menu_contrast():
     v = _glass_values()
     theme_cls = _glass_theme_classes()
 
-    # افتراضُ شفافيّة الاختصار من المُرقِّع نفسِه (قيمةُ المنبع) لا منسوخًا (مراجعةُ أميليا).
+    # افتراضُ شفافيّة الاختصار من المُرقِّع نفسِه (قيمةُ المنبع) لا منسوخًا (مراجعةُ الشيفرة).
     kb_default = re.search(r'KB_OPACITY = "var\(--mihrab-menu-keybinding-opacity, ([\d.]+)\)"',
                            _read(os.path.join(ROOT, "build", "patch_menu_tokens.py")))
     assert kb_default, "KB_OPACITY في patch_menu_tokens.py ليس بالصيغة المقيسة"
@@ -2499,7 +2499,7 @@ def _glass_menu_contrast():
     kb_rules = {fn: re.search(r"\." + re.escape(theme_cls[fn]) + r"\s*\{[^}]*--mihrab-menu-keybinding-opacity\s*:\s*([\d.]+)\s*;", body)
                 for fn in M.GLASS_THEME_FILES}
     # كلُّ ضبطٍ للمتغيّر في الورقة يجب أن يُنسَب إلى قاعدة سمةٍ بعينها هنا — وإلّا قِيس الافتراضُ وهو غيرُ ما يُرسَم
-    # (قاعدةٌ عامّةٌ للسمتين، أو ‏:is()، أو قيمةُ ‏var()) — فيفشل الحارسُ لا يتفاءل (مراجعةُ أميليا).
+    # (قاعدةٌ عامّةٌ للسمتين، أو ‏:is()، أو قيمةُ ‏var()) — فيفشل الحارسُ لا يتفاءل (مراجعةُ الشيفرة).
     seen = len(re.findall(r"--mihrab-menu-keybinding-opacity\s*:", body))
     assert seen == sum(1 for x in kb_rules.values() if x), (
         f"--mihrab-menu-keybinding-opacity يُضبط {seen} مرّةً ولا يُنسب منها إلى قاعدة سمةٍ إلّا "
@@ -2532,12 +2532,12 @@ def _glass_menu_contrast():
                 bg = _mix_hex(inner, back, alpha)
                 sel = _mix_hex(c["focusBorder"], bg, selection)
                 # والاختصارُ (‏.keybinding) بلون النصّ نفسِه وشفافيّة ‏--mihrab-menu-keybinding-opacity (‏0.7 افتراضًا، ‏0.85 في الفاتحة)، تُرفَع على
-                # البند المحدَّد (‏opacity: unset) — نصٌّ يُقرأ ليُتعلَّم (مراجعةُ سالي: ‎4.3:1‎ في الفاتحة).
+                # البند المحدَّد (‏opacity: unset) — نصٌّ يُقرأ ليُتعلَّم (مراجعةُ التجربة: ‎4.3:1‎ في الفاتحة).
                 for state, ground, text in (("القائمة", bg, fg), ("البند المحدَّد", sel, fg), ("الاختصار", bg, _mix_hex(fg, bg, kb_opacity(fn)))):
                     r = _contrast(text, ground)
                     worst.append((r, f"[{td.get('name', fn)}] {state} فوق {where} بشفافيّة {round(opacity * 100)}%: {text} على {ground} = {r:.2f}"))
                 # حافّةُ البند المحدَّد لِتنقُّل لوحة المفاتيح (‏menu.selectionBorder): مؤشّرُ حالةٍ غيرُ نصّيّ ‎≥3:1‎ مع خلفيّة القائمة
-                # ومع صبغة التحديد معًا (مراجعةُ سالي: الصبغةُ وحدها ‎1.6:1‎) — بحدّها هي، ‎3‎ (‏WCAG 1.4.11).
+                # ومع صبغة التحديد معًا (مراجعةُ التجربة: الصبغةُ وحدها ‎1.6:1‎) — بحدّها هي، ‎3‎ (‏WCAG 1.4.11).
                 edge = c.get("menu.selectionBorder")
                 assert edge, f"[{fn}] لا menu.selectionBorder — التنقّلُ بلوحة المفاتيح بلا مؤشّرٍ ‎≥3:1‎"
                 for ground in (bg, sel):
@@ -2554,7 +2554,7 @@ def _glass_menu_contrast():
 @check("mihrab-glass.css: نصُّ لوحة الأوامر والإشعارات ‎≥4.5:1‎ فوق المحرّر والقشرة والتوهّج حتّى أدنى شفافيّة")
 def _glass_popup_contrast():
     """لوحةُ الأوامر والإشعاراتُ (القسم ١٠) بكثافة «إعدادِ المستخدم ناقصَ عشر نقاط»: الإعدادُ ينزل إلى ‎50%‎ فهي إلى ‎40%‎
-    (مراجعةُ مراد: لم يكن يقيسها حارس). ألوانُها كما يشتقّها المنبع: ‏quickInput.*/notifications.* ← ‏editorWidget.* ← ‏foreground."""
+    (مراجعةُ الاختبارات: لم يكن يقيسها حارس). ألوانُها كما يشتقّها المنبع: ‏quickInput.*/notifications.* ← ‏editorWidget.* ← ‏foreground."""
     body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
     offs = [float(x) / 100 for x in re.findall(r"--modern-ui-glass-(?:quick-input|notifications)-background\s*:\s*color-mix\([^;]*?"
                                                r"calc\(var\(--modern-ui-glass-opacity, 80%\) - (\d+)%\)", body)]
@@ -2596,7 +2596,7 @@ def _glass_contrast():
 
     والنموذجُ متشائمٌ: لا تمويهَ يخفّف التوهّج، واللمعةُ بذروتها (أعلى البطاقة، حيث العنوانُ وذروةُ
     التوهّج معًا) **وبلا لمعةٍ** معًا (فهي في الفاتحة ترفع التباين). وكان يغفل اللمعةَ فأخضرَّ وعنوانُ
-    الشريط في الداكنة ‎3.5:1‎ (مراجعةُ أميليا ومراد)، ويغفل سطحَ شريط الأنشطة وأيقوناتِه غيرَ النشطة
+    الشريط في الداكنة ‎3.5:1‎ (مراجعتا الشيفرة والاختبارات)، ويغفل سطحَ شريط الأنشطة وأيقوناتِه غيرَ النشطة
     (‎2.2:1‎؛ وحدُّها ‎3:1‎ لأنّها عناصرُ غيرُ نصّيّة — WCAG 1.4.11).
     """
     v = _glass_values()
@@ -2658,7 +2658,7 @@ def _glass_contrast():
 def _glass_no_stacking_context():
     """سياقُ تكديسٍ على اللوحة **أو على أيّ سليلٍ لها** يحبس ما يطفو منه (قائمةُ الإكمال في صندوق الالتزام،
     والقوائمُ المنسدلة) فيظهر **خلف** المحرّر — حدث فعلًا مع `isolation: isolate`. فلا خاصّيّةَ تُنشئ سياقًا
-    في أيّ قاعدةٍ تمسّ لوحةً أو ما فيها (مراجعةُ مراد: كان يفحص ذيلَ `.part` وحده فمرّ `z-index` على الأبناء
+    في أيّ قاعدةٍ تمسّ لوحةً أو ما فيها (مراجعةُ الاختبارات: كان يفحص ذيلَ `.part` وحده فمرّ `z-index` على الأبناء
     و`isolation` على المحتوى و`scale` على اللوحة). المستثنى: الطبقاتُ الزخرفيّة (‏`::before` بلا أبناء)،
     والرأسُ اللاصق (‏`.monaco-tree-sticky-container`: يموّه ما يمرّ تحته، ولا يطفو منه شيء)."""
     body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
@@ -2686,11 +2686,11 @@ def _glass_layer_paint_order():
     for sel, decls in _css_rules_any_depth(body):
         if ".part" in sel and "::before" in sel:
             for prop, value in _css_decls(decls):
-                # سالبٌ لا يموِّه بلا سياق تكديس، وموجبٌ يرسم الزجاجَ **فوق** النصّ (مراجعةُ مراد S3).
+                # سالبٌ لا يموِّه بلا سياق تكديس، وموجبٌ يرسم الزجاجَ **فوق** النصّ (مراجعةُ الاختبارات S3).
                 assert not (prop == "z-index" and value.strip() != "auto"), (
                     f"طبقةُ زجاجٍ بـz-index {value} («{sel[-50:]}») — تُرسَم تحت المحتوى بترتيب الرسم وحدَه")
     # المُموضَعون: عنوانُ البطاقة وأبناءُ المحتوى — **لا المحتوى نفسُه**: شريطُ التقدّم ابنُه المطلق وكتلةُ
-    # احتوائه البطاقةُ في المنبع (‏part.css)، وتموضعُ المحتوى كان ينزل به داخل القائمة (مراجعةُ أميليا).
+    # احتوائه البطاقةُ في المنبع (‏part.css)، وتموضعُ المحتوى كان ينزل به داخل القائمة (مراجعةُ الشيفرة).
     parts = r"\.part:is\(\.sidebar, \.auxiliarybar, \.panel, \.activitybar\)"
     positioned = [sel for sel, decls in _css_rules_any_depth(body)
                   if ("position", "relative") in _css_decls(decls)]
@@ -2706,7 +2706,7 @@ def _glass_layer_paint_order():
 
 @check("سمتا الزجاج: التبويبُ النشطُ حبّةٌ تُرى ونصُّ التبويبات مقروء")
 def _glass_tabs_readable():
-    """الحبّةُ النشطةُ بلون المحرّر حرفًا كانت نصًّا عائمًا لا زرًّا في الداكنة (مراجعةُ سالي): تتميّز عن شريط
+    """الحبّةُ النشطةُ بلون المحرّر حرفًا كانت نصًّا عائمًا لا زرًّا في الداكنة (مراجعةُ التجربة): تتميّز عن شريط
     التبويبات ‎≥1.3:1‎ ولها حافّةٌ بلون التمييز في الورقة، ونصُّها ونصُّ غيرِ النشطة ‎≥4.5:1‎."""
     ext = os.path.join(ROOT, "extensions", "mihrab-themes", "themes")
     for fn in M.GLASS_THEME_FILES:
@@ -2720,7 +2720,7 @@ def _glass_tabs_readable():
     body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
     assert re.search(r"\.tab\.active\s*\{[^}]*box-shadow\s*:\s*inset 0 0 0 1px var\(--mihrab-glass-accent-edge\)", body), (
         "الحبّةُ النشطةُ بلا حافّةٍ بلون التمييز في الورقة")
-    # والحافّةُ مؤشّرُ حالةٍ غيرُ نصّيّ: ‎≥3:1‎ مع الحبّة ومع الصفّ المحدَّد (WCAG 1.4.11 — مراجعةُ مراد).
+    # والحافّةُ مؤشّرُ حالةٍ غيرُ نصّيّ: ‎≥3:1‎ مع الحبّة ومع الصفّ المحدَّد (WCAG 1.4.11 — مراجعةُ الاختبارات).
     edge = re.search(r"--mihrab-glass-accent-edge\s*:\s*([^;]+);", body).group(1).strip()
     m = re.fullmatch(r"color-mix\(in srgb, var\(--vscode-focusBorder\) (\d+)%, transparent\)", edge)
     assert edge == "var(--vscode-focusBorder)" or m, f"حافّةُ الحالة ليست من لون التمييز: {edge}"
@@ -2736,7 +2736,7 @@ def _glass_tabs_readable():
 def _titlebar_matches_shell():
     """المنبعُ يلوّن عنصرَ الشريط بـ`titleBar.*Background` والقشرةَ بلونٍ منفصل (‏titlebarPart.ts)، وأزرارُ
     النافذة الأصليّة تأخذ لونَ الشريط. فإن اختلفا رأى من أطفأ الزجاجَ شريطًا بلونين وكتلةً تحت الأزرار
-    (مراجعةُ أميليا)."""
+    (مراجعةُ الشيفرة)."""
     ext = os.path.join(ROOT, "extensions", "mihrab-themes", "themes")
     for fn in M.GLASS_THEME_FILES:
         c = colors_of(json.load(open(os.path.join(ext, fn), encoding="utf-8")))
@@ -2745,7 +2745,7 @@ def _titlebar_matches_shell():
             assert c.get(bar, "").upper() == c.get(shell, "").upper(), (
                 f"{fn}: {bar} = {c.get(bar)} ≠ {shell} = {c.get(shell)} — عدِّلهما معًا في gen_themes.py")
         # ونصُّ الشريط ‎≥4.5:1‎ فوقه نشطًا وغيرَ نشط: تعميقُ الشريط إلى لون القشرة أنزل نصَّ النافذة غيرِ النشطة
-        # في الفاتحة إلى ‎3.05:1‎ (مراجعةُ أميليا) — والقرارُ ألّا يُستثنى غيرُ النشط.
+        # في الفاتحة إلى ‎3.05:1‎ (مراجعةُ الشيفرة) — والقرارُ ألّا يُستثنى غيرُ النشط.
         for fg, bg in (("titleBar.activeForeground", "titleBar.activeBackground"),
                        ("titleBar.inactiveForeground", "titleBar.inactiveBackground")):
             r = _contrast(c[fg], c[bg])
@@ -2765,7 +2765,7 @@ def _patch_workbench_tree(tmp, text):
 @check("ورقة الزجاج: محقونةٌ في مسار البناء كلِّه وبعد ورقة الهويّة — لا ملفًّا يتيمًا")
 def _glass_css_wired():
     """الترتيبُ جزءٌ من العقد: الزجاجُ **أخيرًا** لأنّه يُصفِّر متغيّراتِ ألوان اللوحات، فقاعدةٌ بعده قد
-    تعيد اللونَ المُصمَت. ويُقاس **سلوكًا** لا بحثًا عن اسم (مراجعةُ مراد: حذفُ الورقة من الحقن، وقلبُ
+    تعيد اللونَ المُصمَت. ويُقاس **سلوكًا** لا بحثًا عن اسم (مراجعةُ الاختبارات: حذفُ الورقة من الحقن، وقلبُ
     الترتيب، وتعطيلُ إكمالِ شجرةٍ قديمة — كلُّها كانت تمرّ لأنّ الاسمَ باقٍ في تعريف الثابت):
     يُشغَّل المرقِّعُ على workbench.ts نظيفةً، ومرقَّعةً قبل ورقة الهويّة، وقبل الزجاج، ثمّ مرّةً ثانية.
     """

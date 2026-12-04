@@ -256,7 +256,7 @@ export async function interactionAssertions(cdp) {
     if (!b || !b.present) out.push(skip("bidi: النصّ العربيّ يمينًا", "لا سطر عربيّ (افتح rtl_fixture.txt)", true));
     else if (!b.hasText) out.push(skip("bidi: النصّ العربيّ يمينًا", "السطر بلا نصّ قابل للقياس", true));
     else {
-      // مقارنة الفجوتين (مستقلّة عن حجم النافذة/التمرير/الخطّ، بلا ثابت سحريّ — مراجعة Amelia):
+      // مقارنة الفجوتين (مستقلّة عن حجم النافذة/التمرير/الخطّ، بلا ثابت سحريّ — مراجعة الشيفرة):
       // النصّ أقرب لليمين منه لليسار ⇒ محاذاة RTL. ترفض الوسط (فجوتان متساويتان) واليسار.
       const rightGap = b.lineRight - b.textRight, leftGap = b.textLeft - b.lineLeft;
       const rightAligned = rightGap < leftGap;
