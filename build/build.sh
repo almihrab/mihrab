@@ -533,32 +533,33 @@ done
 [[ -f "$ARABIC_FONT_SRC" ]] && cp -f "$ARABIC_FONT_SRC" "$UP/.mihrab-kawkab-mono.woff2"
 # جهّز أصول هوية محراب البصريّة (أيقونة التطبيق + بلاطتا ويندوز) في مجلّد ينجو من reset،
 # ليحقنها build.sh المنبع فوق resources/win32/ بعد cd vscode (تستبدل هوية VSCodium).
+# الخريطةُ الكاملة (أصل ← اسمُه المنبعيّ ← وجهتُه) في assets/branding/README.md.
 BRAND_SRC="$ROOT/assets/branding"
 BRAND_STAGE="$UP/.mihrab-branding"
 rm -rf "$BRAND_STAGE"; mkdir -p "$BRAND_STAGE"
-[[ -f "$BRAND_SRC/mihrab.ico" ]] && cp -f "$BRAND_SRC/mihrab.ico" "$BRAND_STAGE/code.ico"
-[[ -f "$BRAND_SRC/mihrab_150x150.png" ]] && cp -f "$BRAND_SRC/mihrab_150x150.png" "$BRAND_STAGE/code_150x150.png"
-[[ -f "$BRAND_SRC/mihrab_70x70.png" ]] && cp -f "$BRAND_SRC/mihrab_70x70.png" "$BRAND_STAGE/code_70x70.png"
+[[ -f "$BRAND_SRC/windows/mihrab.ico" ]] && cp -f "$BRAND_SRC/windows/mihrab.ico" "$BRAND_STAGE/code.ico"
+[[ -f "$BRAND_SRC/windows/mihrab_150x150.png" ]] && cp -f "$BRAND_SRC/windows/mihrab_150x150.png" "$BRAND_STAGE/code_150x150.png"
+[[ -f "$BRAND_SRC/windows/mihrab_70x70.png" ]] && cp -f "$BRAND_SRC/windows/mihrab_70x70.png" "$BRAND_STAGE/code_70x70.png"
 # أيقونتا لينكس وmacOS. كانتا مفقودتين حين كان البناءُ ويندوزيًّا وحده، وغيابُهما
 # لا يُفشل بناءً — يشحن شعارَ VSCodium في شريط مهامّ لينكس وفي Dock. وهو من صنف
 # updateUrl الموروث: البناءُ ينجح والمستخدمُ يرى مشروعًا آخر.
-if [[ -f "$BRAND_SRC/mihrab-mark-color-256.png" ]]; then
-  cp -f "$BRAND_SRC/mihrab-mark-color-256.png" "$BRAND_STAGE/code.png"
-  "$PY_BIN" "$ROOT/build/gen_icns.py" "$BRAND_SRC/mihrab-mark-color-256.png" \
+if [[ -f "$BRAND_SRC/logo/mihrab-mark-color-256.png" ]]; then
+  cp -f "$BRAND_SRC/logo/mihrab-mark-color-256.png" "$BRAND_STAGE/code.png"
+  "$PY_BIN" "$ROOT/build/gen_icns.py" "$BRAND_SRC/logo/mihrab-mark-color-256.png" \
          "$BRAND_STAGE/code.icns" >/dev/null \
     || { echo "❌ فشل توليد code.icns" >&2; exit 1; }
 fi
 # شعار رأس التطبيق (code-icon.svg) + خلفية المحرّر الفارغ (letterpress-*.svg) — أصول SVG
 # تُحقَن فوق مصدر vscode في كتلة INJECT، فيظهر شعار القوس في شريط العنوان والخلفية أيضًا.
-[[ -f "$BRAND_SRC/mihrab-appicon.svg" ]] && cp -f "$BRAND_SRC/mihrab-appicon.svg" "$BRAND_STAGE/code-icon.svg"
+[[ -f "$BRAND_SRC/workbench/mihrab-appicon.svg" ]] && cp -f "$BRAND_SRC/workbench/mihrab-appicon.svg" "$BRAND_STAGE/code-icon.svg"
 for _lp in dark light hcDark hcLight; do
-  [[ -f "$BRAND_SRC/mihrab-letterpress-$_lp.svg" ]] && cp -f "$BRAND_SRC/mihrab-letterpress-$_lp.svg" "$BRAND_STAGE/letterpress-$_lp.svg"
+  [[ -f "$BRAND_SRC/workbench/mihrab-letterpress-$_lp.svg" ]] && cp -f "$BRAND_SRC/workbench/mihrab-letterpress-$_lp.svg" "$BRAND_STAGE/letterpress-$_lp.svg"
 done
 # أصول مساحة sessions التجريبيّة (شعار الحوض + أيقونة Open-in + خلفيّتها الفارغة).
-[[ -f "$BRAND_SRC/mihrab-sessions-icon.svg" ]] && cp -f "$BRAND_SRC/mihrab-sessions-icon.svg" "$BRAND_STAGE/vscode-icon.svg"
-[[ -f "$BRAND_SRC/mihrab-vscodeLogoPath.ts" ]] && cp -f "$BRAND_SRC/mihrab-vscodeLogoPath.ts" "$BRAND_STAGE/vscodeLogoPath.ts"
+[[ -f "$BRAND_SRC/sessions/mihrab-sessions-icon.svg" ]] && cp -f "$BRAND_SRC/sessions/mihrab-sessions-icon.svg" "$BRAND_STAGE/vscode-icon.svg"
+[[ -f "$BRAND_SRC/sessions/mihrab-vscodeLogoPath.ts" ]] && cp -f "$BRAND_SRC/sessions/mihrab-vscodeLogoPath.ts" "$BRAND_STAGE/vscodeLogoPath.ts"
 for _lps in dark light; do
-  [[ -f "$BRAND_SRC/mihrab-letterpress-sessions-$_lps.svg" ]] && cp -f "$BRAND_SRC/mihrab-letterpress-sessions-$_lps.svg" "$BRAND_STAGE/letterpress-sessions-$_lps.svg"
+  [[ -f "$BRAND_SRC/sessions/mihrab-letterpress-sessions-$_lps.svg" ]] && cp -f "$BRAND_SRC/sessions/mihrab-letterpress-sessions-$_lps.svg" "$BRAND_STAGE/letterpress-sessions-$_lps.svg"
 done
 BSH="$UP/build.sh"
 # مصدر حقيقة واحد لإصدار الرُقَع: يُشتَقّ CORE_PATCH_VERSION من patch_bundle_extensions.py
