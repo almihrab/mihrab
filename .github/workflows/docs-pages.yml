@@ -1,4 +1,4 @@
-# نشرُ موقع توثيق محراب العربيّ على GitHub Pages.
+# نشرُ موقع توثيق محراب العربيّ: على Cloudflare Pages، وعلى GitHub Pages ما دام `site` فيه.
 #
 # المولِّدُ لنا (site/build.py) لا Jekyll: دعمُ RTL في القوالب الجاهزة طبقةٌ مضافة
 # تغطّي التخطيطَ ولا تغطّي عزلَ bidi ولا اتّجاهَ الدرج ولا تخطيطَ الطباعة — وهي
@@ -7,6 +7,9 @@
 # ما يُنشَر هنا **هو الموقع** (‏`site` في urls.json)، وإليه تشير هويّةُ المنتج و`rel=canonical`
 # في كلّ صفحة. والثنائيّاتُ لا تسكنه: هي في إصدارات GitHub (‏`downloads`)، وPages ليس
 # مخزنَ ملفّات. والمانيفستُ (‏`dl/releases.json`) يُبنى معه من site/data/releases.json.
+#
+# بناءٌ واحدٌ وفحصٌ واحد، ثمّ نشرٌ إلى المضيفين من المخرَج نفسِه بايتًا بايتًا: وظيفةُ
+# `cloudflare` تنزّل ما رفعه `build` ولا تبني ثانية.
 name: الموقع — بناء ونشر
 
 on:
@@ -67,6 +70,15 @@ jobs:
         with:
           path: site/public
 
+      # ونسخةٌ للنشر إلى Cloudflare: ‏`upload-pages-artifact` يحزمها tar لا يقرؤه غيرُ Pages.
+      # و`include-hidden-files` لأنّ المخرَجَ يُنشَر كما بُني (‏`.nojekyll` فيه).
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: site/public
+          include-hidden-files: true
+          retention-days: 7
+
   deploy:
     needs: build
     if: github.event_name != 'schedule'
@@ -77,6 +89,49 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  cloudflare:
+    # النشرُ إلى Cloudflare Pages بـwrangler (‏`pages deploy`: رفعٌ مباشرٌ بلا ربطٍ بالمستودع).
+    # المفتاحُ في أسرار المستودع بصلاحيّة «Cloudflare Pages: Edit» على الحساب وحدها، ولا يراه
+    # إلّا هذا السير: لا يُنفَّذ هنا شيءٌ من الشجرة، فالخطواتُ تنزيلُ المخرَج ثمّ wrangler.
+    needs: build
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    env:
+      PROJECT: mihrab                 # اسمُ المشروع عند Cloudflare، ويُنشأ في أوّل نشر
+      WRANGLER: wrangler@4.171.0      # مثبَّتٌ: الإصدارُ الذي قِيس عليه `web_tree.py`
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: public
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      # إنشاءُ المشروع مرّةً إن غاب: ‏404 من الواجهة ⇒ يُنشأ؛ ‏200 ⇒ موجود؛ وغيرُهما (مفتاحٌ
+      # مرفوض، حسابٌ خطأ) يُسقط السيرَ برمزه بدل أن يُخفيه إنشاءٌ يفشل بعده برسالةٍ أبعد.
+      - name: مشروعُ Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          code=$(curl -sS -o /dev/null -w '%{http_code}'             -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN"             "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT")
+          case "$code" in
+            200) echo "المشروعُ $PROJECT موجود" ;;
+            404) npx --yes "$WRANGLER" pages project create "$PROJECT" --production-branch main ;;
+            *)   echo "::error::واجهةُ Cloudflare أعادت $code لمشروع $PROJECT — المفتاحُ أو معرّفُ الحساب"; exit 1 ;;
+          esac
+
+      # ‏`--branch main` = فرعُ الإنتاج ⇒ النشرُ إلى عنوان المشروع والنطاقِ المربوط به، لا معاينة.
+      - name: النشرُ إلى Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes "$WRANGLER" pages deploy public             --project-name "$PROJECT" --branch main             --commit-hash "$GITHUB_SHA" --commit-message "$GITHUB_SHA" --commit-dirty=true
 
   drift:
     # انجرافُ المنبع لا يمنع النشر — يُبلِّغ. الصفحةُ المترجَمة تبقى نافعةً وإن تحرّك
