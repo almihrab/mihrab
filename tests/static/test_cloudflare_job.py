@@ -47,8 +47,8 @@ def _bash():
 with open(WF, encoding="utf-8") as f:
     text = f.read()
 
-# الوظيفةُ نصًّا: من `  cloudflare:` إلى الوظيفة التالية في العمود نفسِه.
-_m = re.search(r"^  cloudflare:\n(.*?)(?=^  \S)", text, re.M | re.S)
+# الوظيفةُ نصًّا: من `  cloudflare:` إلى الوظيفة التالية في العمود نفسِه (مفتاحٌ لا تعليق).
+_m = re.search(r"^  cloudflare:\n(.*?)(?=^  [A-Za-z_-]+:\s*$)", text, re.M | re.S)
 job = _m.group(1) if _m else ""
 report(bool(job), "الوظيفةُ `cloudflare` في docs-pages.yml")
 
@@ -64,13 +64,16 @@ def _run_block(name):
 
 # ── الحدود: ما يمنع نشرَ فرعٍ آخر على الإنتاج، ومفتاحًا يراه غيرُ من يحتاجه ──
 _if = re.search(r"^    if: (.*)$", job, re.M)
-report(bool(_if) and "github.ref == 'refs/heads/main'" in _if.group(1) and "!= 'schedule'" in _if.group(1),
+# الشرطُ كلُّه لا جزؤه: ‏`… || …` يحمل النصَّين ويسمح بكلّ فرع.
+report(bool(_if) and " ".join(_if.group(1).split()) == "github.ref == 'refs/heads/main' && github.event_name != 'schedule'",
        "الوظيفةُ على main وحده ولا تعمل في الجدولة",
        "‏`workflow_dispatch` من فرعٍ آخر ينشره على الإنتاج: %r" % (_if.group(1) if _if else None))
 report(re.search(r"^    environment:\n      name: cloudflare$", job, re.M) is not None,
        "الوظيفةُ في بيئة `cloudflare` (قاعدةُ الفرع وسرّاه)")
 report(re.search(r"^    permissions:\n      contents: read\n(?!      )", job, re.M) is not None,
        "صلاحيّاتُ GitHub في الوظيفة قراءةٌ وحدها")
+report(re.search(r"^    defaults:\n      run:\n(?:        .*\n)*?        shell: bash\n", job, re.M) is not None,
+       "الخطواتُ بـ`shell: bash` (‏-eo pipefail)، لا الافتراضيّ `bash -e` الذي يُخفي فشلَ أوّل الأنبوب")
 _jobenv = re.search(r"^    env:\n((?:      .*\n)+)", job, re.M)
 report(_jobenv is not None and "secrets." not in _jobenv.group(1),
        "المفتاحُ ليس في بيئة الوظيفة (يراه التثبيتُ حينئذٍ)")
@@ -99,7 +102,10 @@ case "$url" in
     [ -n "$fmt" ] && printf '%s' "$code";;
   */dl/) [ -n "$fmt" ] && printf '%s' "${M_DL:-302}";;
   */dl/releases.json) emit "${M_MAN:-MANIFEST}";;
-  */) if [ "$head" = 1 ]; then echo "HTTP/2 200"; [ "$M_CSP" != no ] && echo "content-security-policy: default-src 'none'"; fi;;
+  */) n=$(( $(cat "$M_STATE/root" 2>/dev/null || echo 0) + 1 )); echo $n > "$M_STATE/root"
+      # ‏M_TLS=fail: لا يُتَّصل أبدًا؛ وعددٌ: يفشل أوّلَ N أسئلة (شهادةٌ لم تصدر بعد).
+      if [ "$M_TLS" = fail ] || { [ -n "$M_TLS" ] && [ "$n" -le "$M_TLS" ]; }; then echo "curl: (35) TLS connect error" >&2; exit 35; fi
+      if [ "$head" = 1 ]; then echo "HTTP/2 200"; [ "$M_CSP" != no ] && echo "content-security-policy: default-src 'none'"; fi;;
   *) echo "curl: عنوانٌ لا يعرفه المضيفُ المزيَّف: $url" >&2; exit 7;;
 esac
 exit 0
@@ -142,9 +148,10 @@ def run(script, **env):
                  SUBDOMAIN="proj-x.pages.test", M_SHA="abc123")
         e.pop("CREATED", None)
         e.update(env)
-        # صدفةُ GitHub الافتراضيّة: ‏`bash -e {0}` و`set -o pipefail`. والبديلُ أوّلَ PATH بصيغة bash.
+        # صدفةُ الوظيفة (‏`shell: bash`، يُقاس أعلاه): ‏`bash --noprofile --norc -eo pipefail {0}`.
+        # والبديلُ أوّلَ PATH بصيغة bash.
         r = subprocess.run([BASH, "-c", 'chmod +x "$1"/*; PATH="$(cygpath -u "$1" 2>/dev/null || echo "$1"):$PATH"; '
-                            'exec bash -eo pipefail "$2"', "_", b, sh], env=e, capture_output=True)
+                            'exec bash --noprofile --norc -eo pipefail "$2"', "_", b, sh], env=e, capture_output=True)
         out = (r.stdout + r.stderr).decode("utf-8", "replace")
 
         def rd(p):
@@ -187,6 +194,11 @@ elif PROJECT_SH and VERIFY_SH:
         rc, out, _, _, api = run(VERIFY_SH, **env)
         report(rc == 1 and "::error::" in out and why in out and api == 12,
                label + " ⇒ يسقط بعد مهلته", repr((rc, api, out[-200:])))
+    rc, out, _, _, api = run(VERIFY_SH, M_TLS="fail")
+    report(rc == 1 and "بلا Content-Security-Policy" in out and api == 12,
+           "عنوانٌ لا يُتَّصل به (شهادتُه لم تصدر) ⇒ يسقط بعد مهلته", repr((rc, api, out[-200:])))
+    rc, out, _, _, api = run(VERIFY_SH, M_TLS="2")
+    report(rc == 0 and api == 3, "عنوانٌ يُتَّصل به بعد سؤالين ⇒ ينتظر ثمّ يخضرّ", repr((rc, api, out[-200:])))
     rc, out, _, _, api = run(VERIFY_SH, M_SHA="zzz", CREATED="1")
     report(rc == 1 and api == 60, "مشروعٌ أُنشئ الآن ⇒ مهلةٌ أطول (شهادةُ عنوانه الجديد)", repr((rc, api)))
 

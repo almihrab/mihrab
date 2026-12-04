@@ -107,8 +107,11 @@ jobs:
     env:
       PROJECT: mihrab                 # اسمُ المشروع عند Cloudflare، ويُنشأ في أوّل نشر
       WRANGLER_SEND_METRICS: "false"
+    # ‏`shell: bash` صراحةً ⇒ ‏`bash --noprofile --norc -eo pipefail {0}`؛ وبلاه ‏`bash -e {0}` بلا pipefail،
+    # فيضيع فشلُ curl في `curl | jq`. والاختبارُ يشغّل الخطوتين بالصدفة نفسِها [DEP-01].
     defaults:
       run:
+        shell: bash
         working-directory: .github/cloudflare
     steps:
       # قفلُ wrangler وحده من الشجرة: لا شيءَ منها يُنفَّذ، ومجلّدُ العمل بلا `functions/` ولا
