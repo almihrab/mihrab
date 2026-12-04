@@ -6179,6 +6179,26 @@
       "why": "[DEP-01] أوّلُ نشرٍ يحمرّ والنشرُ سليم: عنوانُ المشروع الجديد ينتظر شهادتَه.",
       "guardFile": "tests/static/test_cloudflare_job.py",
       "guard": "python tests/static/test_cloudflare_job.py"
+    },
+    {
+      "id": "cf-default-shell",
+      "file": ".github/workflows/docs-pages.yml",
+      "old": "        shell: bash\n        working-directory: .github/cloudflare\n",
+      "new": "        working-directory: .github/cloudflare\n",
+      "expect": "shell: bash",
+      "why": "[DEP-01] الصدفةُ الافتراضيّة `bash -e` بلا pipefail: فشلُ curl في `curl | jq` يضيع.",
+      "guardFile": "tests/static/test_cloudflare_job.py",
+      "guard": "python tests/static/test_cloudflare_job.py"
+    },
+    {
+      "id": "cf-if-or",
+      "file": ".github/workflows/docs-pages.yml",
+      "old": "    if: github.ref == 'refs/heads/main' && github.event_name != 'schedule'\n",
+      "new": "    if: github.ref == 'refs/heads/main' || github.event_name != 'schedule'\n",
+      "expect": "الوظيفةُ على main وحده",
+      "why": "[DEP-01] الشرطُ يحمل النصَّين ويسمح بكلّ فرعٍ يدويًّا.",
+      "guardFile": "tests/static/test_cloudflare_job.py",
+      "guard": "python tests/static/test_cloudflare_job.py"
     }
   ]
 }
