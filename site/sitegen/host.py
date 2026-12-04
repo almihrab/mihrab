@@ -9,9 +9,14 @@
 وحدها تحتاج `'unsafe-inline'`: كتلُ `<style>` في الصفحات، وهي لا تنفّذ شيئًا.
 و`frame-ancestors 'none'`: لا صفحةَ من الموقع تُضمَّن في إطار — لا يحتاجه أحد، ويمنع خداعَ النقر.
 
+**وأصلُ `site` مع `'self'`:** صفحةُ ‎404‎ تحمّل أنماطَها وخطوطَها وسكربتَها وبحثَها بعناوين مطلقة من
+`site` (تُقدَّم تحت أيّ مسارٍ مفقود، فلا يصحّ فيها مسارٌ نسبيّ). وحيث يُخدَم الموقعُ من أصلٍ غيرِ `site`
+— معاينةُ فرعٍ عند المضيف، أو قبل أن يُوجَّه `site` إليه — تصل بلا شيءٍ منها لو كانت `'self'` وحدها.
+
 **و`Access-Control-Allow-Origin: *` حيث يُطلَب الملفُّ من أصلٍ آخر:**
 - ‏`/notes/*`: المحرِّرُ يجلب ملاحظاتِ الإصدار من أصل `vscode-file://vscode-app`، وبلا الترويسة يسقط
-  الجلبُ بـ`Failed to fetch` وcurl يرى ‎200‎. ونوعُها `text/markdown` صراحةً: المضيفُ لا يعرف `.md`.
+  الجلبُ بـ`Failed to fetch` وcurl يرى ‎200‎. ونوعُها `text/markdown` صراحةً لا تخمينَ المضيف من
+  الامتداد: مع nosniff يصير نوعٌ آخرُ تنزيلًا بدل نصٍّ يُقرأ.
 - ‏`/dl/*`: نسخةُ المتصفّح تجلب المانيفستَ من أصل المحرِّر.
 - ‏`/assets/fonts/*`: صفحةُ ‎404‎ تُقدَّم من أصل المحرِّر أيضًا وتحمّل خطوطَها من هنا، و`@font-face`
   عابرُ الأصل تحكمه CORS.
@@ -20,13 +25,18 @@
 **والتحويلات:** ‏`/dl/` مجلّدٌ بلا فهرس (فيه المانيفستُ وحده)، ومن كتبه يقصد صفحةَ التنزيل.
 """
 
+from urllib.parse import urlsplit
+
+from .data import ORIGIN
+
+_SITE = "%s://%s" % urlsplit(ORIGIN)[:2]   # أصلُ `site` بلا مساره: المصدرُ في CSP أصلٌ لا مسار
 CSP = "; ".join((
     "default-src 'none'",
-    "script-src 'self'",
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data:",
-    "font-src 'self' data:",
-    "connect-src 'self'",
+    "script-src 'self' " + _SITE,
+    "style-src 'self' 'unsafe-inline' " + _SITE,
+    "img-src 'self' data: " + _SITE,
+    "font-src 'self' data: " + _SITE,
+    "connect-src 'self' " + _SITE,
     "manifest-src 'self'",
     "base-uri 'none'",
     "form-action 'none'",

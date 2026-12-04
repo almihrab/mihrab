@@ -5659,8 +5659,8 @@
     {
       "id": "host-script-unsafe-inline",
       "file": "site/sitegen/host.py",
-      "old": "    \"script-src 'self'\",",
-      "new": "    \"script-src 'self' 'unsafe-inline'\",",
+      "old": "    \"script-src 'self' \" + _SITE,",
+      "new": "    \"script-src 'self' 'unsafe-inline' \" + _SITE,",
       "expect": "script-src = 'self' 'unsafe-inline'",
       "why": "[HOST-01] السياسةُ تسمح بسكربتٍ مضمَّن: يبطل أنفعَ ما فيها ضدّ الحقن.",
       "sec": "s44_host01_headers",
@@ -5668,12 +5668,45 @@
       "guard": "python tests/docs/check_site.py"
     },
     {
-      "id": "host-unsafe-eval",
+      "id": "host-img-any-https",
       "file": "site/sitegen/host.py",
-      "old": "    \"img-src 'self' data:\",",
-      "new": "    \"img-src 'self' data: 'unsafe-eval'\",",
-      "expect": "img-src يسمح بـ'unsafe-eval'",
-      "why": "[HOST-01] رخصةٌ مرخاة في توجيهٍ لا يقارَن بقيمةٍ كاملة تمرّ.",
+      "old": "    \"img-src 'self' data: \" + _SITE,",
+      "new": "    \"img-src 'self' data: https:\",",
+      "expect": "img-src = 'self' data: https:",
+      "why": "[HOST-01] صورٌ من أيّ أصل: قناةُ تتبّعٍ تفتحها السياسة.",
+      "sec": "s44_host01_headers",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "host-no-style-src",
+      "file": "site/sitegen/host.py",
+      "old": "    \"style-src 'self' 'unsafe-inline' \" + _SITE,\n",
+      "new": "",
+      "expect": "style-src = (غائب)",
+      "why": "[HOST-01] الأنماطُ ترتدّ إلى default-src 'none': الموقعُ بلا تنسيقٍ عند الزائر والحارسُ أخضر.",
+      "sec": "s44_host01_headers",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "host-extra-directive",
+      "file": "site/sitegen/host.py",
+      "old": "    \"manifest-src 'self'\",",
+      "new": "    \"manifest-src 'self'\",\n    \"frame-src https:\",",
+      "expect": "توجيهٌ لا يُنتظَر: frame-src",
+      "why": "[HOST-01] توجيهٌ جديدٌ يفتح ما لا يحتاجه الموقع ويمرّ.",
+      "sec": "s44_host01_headers",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "host-csp-no-site-origin",
+      "file": "site/sitegen/host.py",
+      "old": "    \"script-src 'self' \" + _SITE,",
+      "new": "    \"script-src 'self'\",",
+      "expect": "script-src = 'self'، والمطلوب",
+      "why": "[HOST-01] صفحةُ ‎404‎ بلا سكربتها حيث يُخدَم الموقعُ من أصلٍ غيرِ `site`.",
       "sec": "s44_host01_headers",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py"
@@ -5685,6 +5718,17 @@
       "new": "",
       "expect": "بلا X-Content-Type-Options",
       "why": "[HOST-01] المتصفّحُ يخمّن النوع: ملفٌّ نصّيٌّ يُنفَّذ سكربتًا.",
+      "sec": "s44_host01_headers",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "host-no-referrer",
+      "file": "site/sitegen/host.py",
+      "old": "        (\"Referrer-Policy\", \"strict-origin-when-cross-origin\"),\n",
+      "new": "",
+      "expect": "بلا Referrer-Policy",
+      "why": "[HOST-01] العنوانُ الكاملُ يُرسَل إلى كلّ أصلٍ يُنقَر إليه.",
       "sec": "s44_host01_headers",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py"
@@ -5707,6 +5751,17 @@
       "new": "    (\"/assets/fonts/*\", (\n    )),",
       "expect": "/assets/fonts/* بلا Access-Control-Allow-Origin",
       "why": "[HOST-01] صفحةُ ‎404‎ على أصل المحرِّر تصل بخطّ النظام: الخطوطُ عابرةُ الأصل تحكمها CORS.",
+      "sec": "s44_host01_headers",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "host-dup-header",
+      "file": "site/sitegen/host.py",
+      "old": "    (\"/dl/*\", (\n        (\"Access-Control-Allow-Origin\", \"*\"),",
+      "new": "    (\"/dl/*\", (\n        (\"Access-Control-Allow-Origin\", \"*\"),\n        (\"Access-Control-Allow-Origin\", \"*\"),",
+      "expect": "Access-Control-Allow-Origin مكرَّرةٌ في الكتلة",
+      "why": "[HOST-01] المضيفُ يجمع المكرَّرةَ بفاصلة: ‏`*, *` ترفضها CORS فيسقط جلبُ المانيفست.",
       "sec": "s44_host01_headers",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py"
@@ -5767,6 +5822,28 @@
       "guard": "python tests/docs/check_site.py"
     },
     {
+      "id": "host-inline-script-data-src",
+      "file": "site/sitegen/pages.py",
+      "old": " print-btn\" type=\"button\">",
+      "new": " print-btn\" type=\"button\"><script data-src=\"x\">window.x=1</script>",
+      "expect": "سكربتٌ مضمَّنٌ تمنعه السياسة",
+      "why": "[HOST-01] ‏`data-src` يُقرأ `src` فيُعفى سكربتٌ مضمَّن.",
+      "sec": "s44_host01_headers",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "host-js-link",
+      "file": "site/sitegen/pages.py",
+      "old": " print-btn\" type=\"button\">",
+      "new": " print-btn\" type=\"button\"><a href=\"javascript:print()\">اطبع</a>",
+      "expect": "رابطُ javascript: تمنعه السياسة",
+      "why": "[HOST-01] رابطٌ لا يفعل شيئًا عند الزائر: السياسةُ تمنع `javascript:`.",
+      "sec": "s44_host01_headers",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
       "id": "host-redirect-missing-dest",
       "file": "site/sitegen/host.py",
       "old": "    (\"/dl/\", \"/download/\", 302),",
@@ -5784,6 +5861,28 @@
       "new": "    (\"/dl\", \"/download/\", 200),",
       "expect": "«المصدر الوجهة 301|302» مطلوب",
       "why": "[HOST-02] رمزٌ غيرُ التحويل: المضيفُ يعيد كتابةَ المسار بصمت أو يرفض الملفّ.",
+      "sec": "s45_host02_redirects",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "host-redirect-absolute",
+      "file": "site/sitegen/host.py",
+      "old": "    (\"/dl\", \"/download/\", 302),",
+      "new": "    (\"/dl\", \"https://example.org/\", 302),",
+      "expect": "وجهةٌ خارج الموقع",
+      "why": "[HOST-02] تحويلٌ يرسل الزائرَ خارج الموقع.",
+      "sec": "s45_host02_redirects",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "host-redirect-shadows",
+      "file": "site/sitegen/host.py",
+      "old": "    (\"/dl/\", \"/download/\", 302),",
+      "new": "    (\"/dl/*\", \"/download/\", 302),",
+      "expect": "يحجب ما في المخرَج: dl/releases.json",
+      "why": "[HOST-02] التحويلُ يتقدّم على الملفّ: المانيفستُ يختفي والوجهةُ موجودة.",
       "sec": "s45_host02_redirects",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py"
