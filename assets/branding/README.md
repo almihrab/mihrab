@@ -13,7 +13,7 @@ assets/branding/
 ├── logo/             الشعار الأمّ (متّجه) + نسختاه النقطيّتان 256 بكسل
 ├── workbench/        أسطح نافذة المحرّر: أيقونة رأس التطبيق وخلفيّة المحرّر الفارغ
 ├── sessions/         مساحة sessions (الوكلاء) التجريبيّة
-├── windows/          أيقونة التطبيق وبلاطتا قائمة ابدأ
+├── windows/          أيقونة التطبيق وبلاطتا قائمة ابدأ ووصفُها (VisualElementsManifest)
 │   └── installer/    صور معالج التثبيت (Inno) بسبعة مقاييس DPI
 ├── linux/            الأيقونة المتّجهة وأيقونة حزمة RPM
 ├── web/              أيقونتا تطبيق الويب (PWA)
@@ -26,8 +26,10 @@ assets/branding/
 
 | الأصل | الوجهة في شجرة vscode | أين يظهر |
 |---|---|---|
-| `windows/mihrab.ico` | `resources/win32/code.ico` · `default.ico` | أيقونة الـexe والمُثبِّت وشريط المهامّ، والمستند الافتراضيّ |
+| `windows/mihrab.ico` | `resources/win32/code.ico` · `default.ico` · `sessions.ico` | أيقونة الـexe والمُثبِّت وشريط المهامّ، والمستند الافتراضيّ، ونافذةُ الوكلاء في شريط المهامّ وقائمة القفز ³ |
 | `windows/mihrab_150x150.png` · `mihrab_70x70.png` | `resources/win32/code_*.png` | بلاطات قائمة ابدأ |
+| `windows/VisualElementsManifest.xml` | `resources/win32/` ← ‏`Mihrab.VisualElementsManifest.xml` في الحزمة | بلاطةُ قائمة ابدأ في ويندوز 10: «محراب» تحتها على ‎`#0D1F1C`‎ ⁴ |
+| `windows/installer/inno-{big,small}-*.bmp` (14) | `resources/win32/inno-*.bmp` | لوحة الترحيب وترويسة صفحات المُثبِّت |
 | `logo/mihrab-mark-color-256.png` | `resources/linux/code.png` · `resources/darwin/code.icns` (مولَّد ²) | شريط مهامّ لينكس · Dock |
 | `workbench/mihrab-appicon.svg` | `src/vs/workbench/browser/media/code-icon.svg` | رأس النافذة، الترحيب، الجولات |
 | `workbench/mihrab-letterpress-{dark,light,hcDark,hcLight}.svg` | `src/vs/workbench/browser/parts/editor/media/letterpress-*.svg` | خلفيّة المحرّر الفارغ |
@@ -43,7 +45,6 @@ assets/branding/
 
 | الأصل | الوجهة المقصودة | أين سيظهر |
 |---|---|---|
-| `windows/installer/inno-{big,small}-*.bmp` (14) | `resources/win32/inno-*.bmp` | لوحة الترحيب وترويسة صفحات المُثبِّت |
 | `filetypes/<نوع>.ico` (51) و`.png` (54)، سوى default | `resources/win32/<نوع>.ico` · `resources/darwin/<نوع>.icns` | أيقونات الملفّات المقترنة ¹ |
 | `filetypes/default.ico` · `default.png` | `resources/win32/default.ico` · `resources/darwin/default.icns` | المستند الافتراضيّ (اليومَ في ويندوز أيقونةُ التطبيق) |
 | `linux/mihrab.xpm` | `resources/linux/rpm/code.xpm` | أيقونة حزمة RPM |
@@ -56,6 +57,15 @@ assets/branding/
 
 ² ‏`build/gen_icns.py` يضع الـPNG ذا 256 بكسل في كتل ‎`.icns`‎ الخمس (‏ic07 ic08 ic11 ic12 ic13)، فكتلةُ
 ic13 (‏256@2x، أي 512 بكسل) مكبَّرةٌ وتبدو أنعمَ على شاشات Retina، ولا كتلة 1024 (انظر «ما لم يُستبدل بعد»).
+
+³ نافذةُ الوكلاء (شريطُ المهامّ، ومهمّةُ «Agents Window» في قائمة القفز) تأخذ شعارَ المحرّر نفسَه عمدًا: النوافذُ
+تُجمَع تحت زرٍّ واحد، وشعاران لمنتجٍ واحد أشدُّ إرباكًا (المنبعُ يميّزها بعلامةٍ أخرى). وزرُّ «Open in Agents» لم
+يُستبدل بعد (أدناه).
+
+⁴ في ويندوز 10 (ويندوز 11 لا يعرض البلاطات: يعرض أيقونةَ الـexe). البلاطتان شفّافتان في نحو 80% منهما، فالأرضيّةُ
+أكثرُ ما يُرى: القوسُ الخارجيّ عليها ‎3.36:1‎ وأغمقُ حوافّه ‎3.23:1‎ (رماديُّ VSCodium ‎2.7:1‎)، ويشترط `check_icons.py` ‎≥3:1‎
+في كلّ بكسلٍ معتم.
+ومسارا البلاطتين بـ‎`@@VERSIONFOLDER@@`‎ كما في المنبع (يصيّره gulpfile)، لا كنسخة VSCodium التي أسقطته.
 
 > **تنبيه في التسمية:** في `sessions-logo-*` يصف اسمُ المنبع لونَ الشعار لا لونَ الأرضيّة.
 > `-light` شعارٌ فاتحٌ يُعرَض على السمات الداكنة، و`-dark` شعارٌ داكنٌ يُعرَض على الفاتحة.
@@ -78,10 +88,9 @@ ic13 (‏256@2x، أي 512 بكسل) مكبَّرةٌ وتبدو أنعمَ عل
   الملفّات الشخصيّة.
 - **صفحةُ تسجيل الدخول بحساب Microsoft** (`microsoft-authentication/src/node/loopbackTemplate.ts`):
   شعارُ VS Code ونصُّ «Visual Studio Code» مضمَّنان في القالب.
-- **بلاطةُ قائمة ابدأ في ويندوز**: ‏`VisualElementsManifest.xml` من VSCodium يكتب تحتها «VSCodium»
-  على أرضيّةٍ رماديّة.
-- **أيقونةُ نافذة الوكلاء** (`src/vs/sessions/browser/media/sessions-icon.svg`): زرُّ «Open in Agents»
-  (‏`openInAgents.css`) ونافذةُ الوكلاء الصوتيّة (‏`agentsVoiceWindowService.ts`) يعرضان علامةَ VS Code.
+- **زرُّ «Open in Agents» ونافذةُ الوكلاء الصوتيّة** (`src/vs/sessions/browser/media/sessions-icon.svg`، عبر
+  ‏`openInAgents.css` و`agentsVoiceWindowService.ts`) يعرضان علامةَ VS Code. (أيقونةُ النافذة نفسِها في شريط المهامّ
+  استُبدلت: ‏`sessions.ico` في الخريطة أعلاه.)
 - **أيقونة macOS بدقّة Retina**: لا مصدرَ 1024 بكسل، فـ`code.icns` أقصاه 512 مكبَّرًا من 256 (الحاشية ²).
 - **تطبيقُ الويب لخادم REH** (`resources/server/manifest.json` و`favicon.ico` و`code-{192,512}.png`):
   اسمُه «VSCodium» (يكتبه `prepare_vscode.sh` فوق «Code - OSS» المنبعيّ) وأيقوناتُه أيقوناتُ VSCodium

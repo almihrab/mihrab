@@ -210,8 +210,25 @@ IDENTITY_CLASSES = ("mihrab-welcome-mark", "mihrab-welcome-pattern", "mihrab-wel
 BRANDING_ASSETS = [
     ("assets/branding/windows/mihrab.ico", "code.ico"),
     ("assets/branding/windows/mihrab.ico", "default.ico"),
+    # نافذةُ الوكلاء (Agents): أيقونةُ شريط المهامّ وقائمةُ القفز (‏windowImpl.ts ⇐ resources/win32/sessions.ico،
+    # ويشحنها gulpfile.vscode.ts في قائمته الصريحة). الشعارُ نفسُه عمدًا، كأيقونة المحرّر.
+    ("assets/branding/windows/mihrab.ico", "sessions.ico"),
     ("assets/branding/windows/mihrab_150x150.png", "code_150x150.png"),
     ("assets/branding/windows/mihrab_70x70.png", "code_70x70.png"),
+]
+
+# صورُ معالج التثبيت Inno بأسمائها في code.iss (‏WizardImageFile/WizardSmallImageFile): كبيرةٌ وصغيرة بسبعة
+# مقاييس DPI. تشتقّ منها BRANDING_WIN32_TREE وBRANDING_STAGE وBRANDING_INJECT.
+BRANDING_INNO = [f"inno-{k}-{s}" for k in ("big", "small") for s in (100, 125, 150, 175, 200, 225, 250)]
+
+# أصولٌ في resources/win32 **لا تُشحن داخل التطبيق** (فلا يقيسها L2 في ‎app/resources/win32‎): صورُ معالج
+# التثبيت يقرؤها code.iss من شجرة vscode وقتَ التغليف، والبلاطةُ يعيد gulpfile.vscode.ts تسميتَها
+# ‏`<nameShort>.VisualElementsManifest.xml` في جذر الحزمة. (مصدر، هدف في resources/win32/) — يقيسها L2 في
+# الشجرة بعد الحقن، والبلاطةَ في الحزمة. ومجموعُها مع BRANDING_ASSETS = كلُّ ما يحقنه الحقنُ في resources/win32.
+BRANDING_WIN32_TREE = [
+    (f"assets/branding/windows/installer/{n}.bmp", f"{n}.bmp") for n in BRANDING_INNO
+] + [
+    ("assets/branding/windows/VisualElementsManifest.xml", "VisualElementsManifest.xml"),
 ]
 
 # أصول SVG لهوية الأسطح غير resources/win32/ (شعار رأس التطبيق + خلفية المحرّر الفارغ).
@@ -248,6 +265,10 @@ BRANDING_STAGE = [
     (BRANDING_LINUX_MAC_SOURCE, "code.icns"),
     ("assets/branding/workbench/mihrab-appicon.svg", "code-icon.svg"),
 ] + [
+    (f"assets/branding/windows/installer/{n}.bmp", f"{n}.bmp") for n in BRANDING_INNO
+] + [
+    ("assets/branding/windows/VisualElementsManifest.xml", "VisualElementsManifest.xml"),
+] + [
     (f"assets/branding/workbench/mihrab-letterpress-{v}.svg", f"letterpress-{v}.svg")
     for v in ("dark", "light", "hcDark", "hcLight")
 ] + [
@@ -268,11 +289,16 @@ BRANDING_STAGE = [
 BRANDING_INJECT = [
     ("code.ico", "resources/win32/code.ico", True),
     ("code.ico", "resources/win32/default.ico", True),
+    ("code.ico", "resources/win32/sessions.ico", True),
     ("code_150x150.png", "resources/win32/code_150x150.png", True),
     ("code_70x70.png", "resources/win32/code_70x70.png", True),
     ("code.png", "resources/linux/code.png", False),
     ("code.icns", "resources/darwin/code.icns", False),
     ("code-icon.svg", "src/vs/workbench/browser/media/code-icon.svg", True),
+] + [
+    (f"{n}.bmp", f"resources/win32/{n}.bmp", True) for n in BRANDING_INNO
+] + [
+    ("VisualElementsManifest.xml", "resources/win32/VisualElementsManifest.xml", True),
 ] + [
     (f"letterpress-{v}.svg", f"src/vs/workbench/browser/parts/editor/media/letterpress-{v}.svg", True)
     for v in ("dark", "light", "hcDark", "hcLight")

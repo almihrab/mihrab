@@ -544,6 +544,11 @@ rm -rf "$BRAND_STAGE"; mkdir -p "$BRAND_STAGE"
 [[ -f "$BRAND_SRC/windows/mihrab.ico" ]] && cp -f "$BRAND_SRC/windows/mihrab.ico" "$BRAND_STAGE/code.ico"
 [[ -f "$BRAND_SRC/windows/mihrab_150x150.png" ]] && cp -f "$BRAND_SRC/windows/mihrab_150x150.png" "$BRAND_STAGE/code_150x150.png"
 [[ -f "$BRAND_SRC/windows/mihrab_70x70.png" ]] && cp -f "$BRAND_SRC/windows/mihrab_70x70.png" "$BRAND_STAGE/code_70x70.png"
+# صورُ معالج التثبيت (‏code.iss: WizardImageFile/WizardSmallImageFile) بسبعة مقاييس DPI، وبلاطةُ قائمة ابدأ.
+for _inno in inno-big-100 inno-big-125 inno-big-150 inno-big-175 inno-big-200 inno-big-225 inno-big-250 inno-small-100 inno-small-125 inno-small-150 inno-small-175 inno-small-200 inno-small-225 inno-small-250; do
+  [[ -f "$BRAND_SRC/windows/installer/$_inno.bmp" ]] && cp -f "$BRAND_SRC/windows/installer/$_inno.bmp" "$BRAND_STAGE/$_inno.bmp"
+done
+[[ -f "$BRAND_SRC/windows/VisualElementsManifest.xml" ]] && cp -f "$BRAND_SRC/windows/VisualElementsManifest.xml" "$BRAND_STAGE/VisualElementsManifest.xml"
 # أيقونتا لينكس وmacOS. كانتا مفقودتين حين كان البناءُ ويندوزيًّا وحده، وغيابُهما
 # لا يُفشل بناءً — يشحن شعارَ VSCodium في شريط مهامّ لينكس وفي Dock. وهو من صنف
 # updateUrl الموروث: البناءُ ينجح والمستخدمُ يرى مشروعًا آخر.

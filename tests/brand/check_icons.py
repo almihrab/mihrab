@@ -328,6 +328,28 @@ _old = dict(bands, script=(0xA1, 0x5C, 0x07), style=(0x7E, 0x22, 0xCE), compiled
 check("الاختبار الذاتيّ: لوحةُ العائلات السابقة تسقط تحت عتبة deutan",
       _worst_de(_old, "deutan")[0] < CVD_MIN["deutan"], f"{_worst_de(_old, 'deutan')[0]:.1f}")
 
+# 5ب) بلاطةُ قائمة ابدأ: البلاطتان شفّافتان في نحو 80% منهما، فأرضيّةُ VisualElementsManifest.xml تحت القوس.
+# علامةُ القوس عليها ‎≥3:1‎ (عنصرٌ غيرُ نصّيّ) **في كلّ بكسلٍ معتم** — حوافُّها تُرى، وREADME يَعِد بذلك.
+# (‏get_flattened_data لا getdata: تلك تُزال في Pillow 14.)
+import re as _re  # noqa: E402
+_tile_xml = open(os.path.join(BRAND, "windows", "VisualElementsManifest.xml"), encoding="utf-8").read()
+_m = _re.search(r'BackgroundColor="#([0-9A-Fa-f]{6})"', _tile_xml)
+check("البلاطة: أرضيّتُها لونٌ سداسيّ", bool(_m), "BackgroundColor")
+if _m:
+    _bg = tuple(int(_m.group(1)[i:i + 2], 16) for i in (0, 2, 4))
+    def _opaque(png):
+        im = Image.open(os.path.join(BRAND, "windows", png)).convert("RGBA")
+        return [p for p in im.get_flattened_data() if p[3] >= 200]
+    for _png in ("mihrab_150x150.png", "mihrab_70x70.png"):
+        _px = _opaque(_png)
+        _min = min((contrast(p[:3], _bg) for p in _px), default=0)
+        check(f"البلاطة {_png}: القوسُ على أرضيّتها ‎≥3:1‎ في كلّ بكسلٍ معتم", bool(_px) and _min >= 3.0, f"{_min:.2f}")
+    # اختبارٌ ذاتيّ: رماديُّ VSCodium يسقط تحت العتبة، ولونُ القوس نفسُه (‏#127C6E) يسقط.
+    _px150 = _opaque("mihrab_150x150.png")
+    for _nm, _bad in (("رماديّ VSCodium", (0x2D, 0x2D, 0x30)), ("فيروز القوس", (0x12, 0x7C, 0x6E))):
+        _c = min(contrast(p[:3], _bad) for p in _px150)
+        check(f"الاختبار الذاتيّ: أرضيّةُ {_nm} تسقط تحت عتبة البلاطة", _c < 3.0, f"{_c:.2f}")
+
 # 6) ‏PWA.
 check("PWA: العلامة ≤ 0.8 من الضلع (منطقة الأمان القناعيّة)", 0 < G.PWA_MARK_FRACTION <= 0.8,
       str(G.PWA_MARK_FRACTION))

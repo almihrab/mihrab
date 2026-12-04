@@ -543,6 +543,64 @@ def _linux_mac_icon():
         raise _Skip(f"تُقاس في وظيفتَي لينكس وmacOS، لا على {sysname}")
 
 
+# شجرةُ vscode بعد الحقن: ما لا يُشحن داخل التطبيق (صورُ المُثبِّت يقرؤها code.iss منها وقتَ التغليف).
+# ‏MIHRAB_TREE_ROOT يجاوزها (مثلُ MIHRAB_DIST_ROOT للحزمة)؛ وإن جووزت الحزمةُ وحدها فالشجرةُ المحلّيّة من بناءٍ
+# آخر — لا تُقاس (تخطٍّ معلَن) كي لا تُنسب نتيجتُها إلى الحزمة المفحوصة.
+_TREE_ROOT = os.environ.get("MIHRAB_TREE_ROOT") or os.path.join(ROOT, ".upstream", "vscode")
+TREE_WIN32 = os.path.join(_TREE_ROOT, "resources", "win32")
+TREE_FOREIGN = bool(os.environ.get("MIHRAB_DIST_ROOT")) and not os.environ.get("MIHRAB_TREE_ROOT")
+TREE_REQUIRED = os.environ.get("MIHRAB_REQUIRE_TREE") == "1"
+
+
+@check("هوية بصريّة: صورُ معالج التثبيت وبلاطةُ قائمة ابدأ في شجرة vscode بعد الحقن = مصدرُ محراب (بايتيًّا)")
+def _win32_tree_assets():
+    """صورُ Inno لا تُشحن في التطبيق: يضمّها المُثبِّتُ من resources/win32 في الشجرة. فتُقاس هناك، على كلّ منصّة
+    (الحقنُ واحد)، بعد البناء الذي حقنها."""
+    why = ("MIHRAB_DIST_ROOT بلا MIHRAB_TREE_ROOT: الشجرةُ المحلّيّة ليست شجرةَ هذه الحزمة" if TREE_FOREIGN else
+           f"لا شجرةَ vscode بعد الحقن ({TREE_WIN32})" if not os.path.isdir(TREE_WIN32) else None)
+    if why:
+        # البوّابةُ (‏build-matrix.yml) ترفع MIHRAB_REQUIRE_TREE: حارسٌ يتخطّى نفسَه فيها ليس حارسًا.
+        assert not TREE_REQUIRED, why + " — والشجرةُ مطلوبة (‏MIHRAB_REQUIRE_TREE=1)"
+        raise _Skip(why + " — تُقاس في وظائف البناء (‏MIHRAB_REQUIRE_TREE=1 يجعل غيابَها فشلًا)")
+    bad = []
+    for src, target in M.BRANDING_WIN32_TREE:
+        with open(os.path.join(ROOT, *src.split("/")), "rb") as f:
+            want = f.read()
+        p = os.path.join(TREE_WIN32, target)
+        got = open(p, "rb").read() if os.path.isfile(p) else None
+        if got != want:
+            bad.append(target + (" غائب" if got is None else " ≠ مصدره"))
+    assert not bad, ("في resources/win32 بعد الحقن: " + " · ".join(bad)
+                     + " — صورُ VSCodium في المُثبِّت؟ تحقّق من حلقة ‎_wasset‎ في build/patch_bundle_extensions.py")
+    print(f"  ↳ {len(M.BRANDING_WIN32_TREE)} أصلًا في resources/win32 = مصدر محراب")
+
+
+@check("هوية بصريّة: بلاطةُ قائمة ابدأ المشحونة (‏<nameShort>.VisualElementsManifest.xml) = بلاطةُ محراب", win_only=True)
+def _start_tile():
+    import xml.dom.minidom
+    with open(os.path.join(APP, "product.json"), encoding="utf-8") as f:
+        short = json.load(f)["nameShort"]
+    shipped = os.path.join(DIST, short + ".VisualElementsManifest.xml")
+    assert os.path.isfile(shipped), f"لا {os.path.basename(shipped)} في الحزمة: {shipped}"
+    src = next(s_ for s_, t in M.BRANDING_WIN32_TREE if t == "VisualElementsManifest.xml")
+
+    def attrs(path):
+        with open(path, "rb") as f:
+            return dict(xml.dom.minidom.parseString(f.read()).getElementsByTagName("VisualElements")[0].attributes.items())
+    want, got = attrs(os.path.join(ROOT, *src.split("/"))), attrs(shipped)
+    # مسارا البلاطتين: ‏gulpfile يصيّر ‎@@VERSIONFOLDER@@‎ (فارغًا أو مجلّدَ الإصدار) — يُقارن ما بعده.
+    # ‏util.getVersionedResourcesFolder: أوّلُ عشر خاناتٍ من الإيداع، أو فارغ — ثمّ ‎`\`‎ يضيفه gulpfile.
+    import re
+    for k in ("Square150x150Logo", "Square70x70Logo"):
+        tail = want.pop(k).replace("@@VERSIONFOLDER@@", "")
+        g = got.pop(k, "")
+        assert re.fullmatch(r"(?:[0-9a-f]{10}\\)?" + re.escape(tail), g), \
+            f"{k} المشحون {g!r} ليس ‎[<إيداعٌ من 10 خانات>\\]{tail}‎ (لم يُصيَّر، أو صُيِّر بلا فاصل؟)"
+    diff = {k: (got.get(k), want.get(k)) for k in sorted(want.keys() | got.keys()) if got.get(k) != want.get(k)}
+    assert not diff, f"البلاطةُ المشحونة تفترق عن بلاطة محراب ({{مفتاح: (المشحون، المتوقَّع)}}): {diff} — رجعت بلاطةُ VSCodium؟"
+    print(f"  ↳ {os.path.basename(shipped)}: «{got.get('ShortDisplayName')}» على {got.get('BackgroundColor')}")
+
+
 # **الحكمُ يُستدعى ولا يُستنسَخ.** عتبتان مكتوبتان في مكانين تفترقان عند أوّل تعديل
 # فتصير إحداهما تكذب على الأخرى — وهو صنفُ العطب نفسِه الذي أوجب هذا المِجَسّ. فنستدعي
 # ‏`verify` من المرقِّع: بوّابةُ البناء وبوّابةُ الاختبار دالّةٌ واحدةٌ لا نسختان.
