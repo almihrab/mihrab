@@ -59,6 +59,13 @@ def _parse_headers(text):
         if key in cur:
             bad("[HOST-01] ‏_headers سطر %d: ‏%s مكرَّرةٌ في الكتلة — يجمعها المضيفُ بفاصلة" % (n, name.strip()))
         cur[key] = value.strip()
+    # والمضيفُ يجمع ترويساتِ كلِّ كتلةٍ تطابق الطلب، فالاسمُ نفسُه في كتلتين متداخلتين يُجمَع كذلك:
+    # ‏`/*` تطابق كلَّ مسار، و`/dl/*` تطابق `/dl/x`.
+    for a in sorted(blocks):
+        for b in sorted(blocks):
+            if a != b and a.endswith("*") and b.startswith(a[:-1]):
+                for key in sorted(set(blocks[a]) & set(blocks[b])):
+                    bad("[HOST-01] ‏_headers: ‏%s في %s وفي %s المتداخلة معها — يجمعها المضيفُ بفاصلة" % (key, a, b))
     return blocks
 
 
