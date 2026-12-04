@@ -22,6 +22,9 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 WF = os.path.join(ROOT, ".github", "workflows", "docs-pages.yml")
 
 bad = ran = 0
+SLEPT = 0
+# العددُ ثابت: حالةٌ تسقط من الجدول، أو فرعٌ لا يُبلَغ، يُنقص `ran` والاختبارُ أخضر.
+TOTAL = 25
 
 
 def report(ok, label, detail=""):
@@ -98,7 +101,8 @@ case "$url" in
     if [ "$M_NET" = fail ]; then [ -n "$fmt" ] && printf 000; echo "curl: (6) Could not resolve host" >&2; exit 6; fi
     codes=${M_CODES:-200}; code=$(echo "$codes" | cut -d, -f$n); [ -z "$code" ] && code=${codes##*,}
     sha=$M_SHA; [ -n "$M_STALE" ] && [ "$n" -le "$M_STALE" ] && sha=old
-    emit "{\"result\":{\"production_branch\":\"${M_BRANCH:-main}\",\"subdomain\":\"proj-x.pages.test\",\"canonical_deployment\":{\"deployment_trigger\":{\"metadata\":{\"commit_hash\":\"$sha\"}}}}}"
+    # آخرُ نشرٍ على هذا الإيداع دائمًا، ونشرُ الإنتاج على `$sha`: ‏`M_SHA=zzz` = المعاينةُ وصلت والإنتاجُ لا.
+    emit "{\"result\":{\"production_branch\":\"${M_BRANCH:-main}\",\"subdomain\":\"proj-x.pages.test\",\"latest_deployment\":{\"deployment_trigger\":{\"metadata\":{\"commit_hash\":\"$GITHUB_SHA\"}}},\"canonical_deployment\":{\"deployment_trigger\":{\"metadata\":{\"commit_hash\":\"$sha\"}}}}}"
     [ -n "$fmt" ] && printf '%s' "$code";;
   */dl/) [ -n "$fmt" ] && printf '%s' "${M_DL:-302}";;
   */dl/releases.json) emit "${M_MAN:-MANIFEST}";;
@@ -111,12 +115,16 @@ esac
 exit 0
 '''
 NPX = '#!/bin/bash\necho "npx $*" >> "$M_STATE/npx.log"\n'
-SLEEP = '#!/bin/bash\necho x >> "$M_STATE/sleeps"\n'
-# ‏jq حين يغيب (ويندوز): يكفي مساراتٍ بسيطةً على JSON المضيف المزيَّف، وعلى لينكس يُستعمَل jq نفسُه.
+SLEEP = '#!/bin/bash\necho "$1" >> "$M_STATE/sleeps"\n'
+# ‏jq حين يغيب (ويندوز)، وعلى لينكس jq نفسُه: ‏`-r '.a.b.c' [ملف]` يمشي المسارَ كلَّه كما يمشيه jq،
+# فمسارٌ آخرُ مفتاحه صحيحٌ وأوّلُه خطأ (‏`latest_deployment` بدل `canonical_deployment`) يُرى `null`.
 JQ = r'''#!/bin/bash
-key=${2##*.}; f=${3:-/dev/stdin}
-v=$(sed -n 's/.*"'"$key"'":"\([^"]*\)".*/\1/p' "$f")
-echo "${v:-null}"
+exec "$M_PY" -c '
+import json, sys
+v = json.load(open(sys.argv[2], encoding="utf-8") if len(sys.argv) > 2 else sys.stdin)
+for k in sys.argv[1].lstrip(".").split("."):
+    v = v.get(k) if isinstance(v, dict) else None
+print("null" if v is None else v)' "$2" ${3:+"$3"}
 '''
 
 BASH = _bash()
@@ -145,7 +153,7 @@ def run(script, **env):
         open(genv, "w").close()
         e = dict(os.environ, M_STATE=st, RUNNER_TEMP=st, GITHUB_ENV=genv, GITHUB_WORKSPACE=os.path.join(tmp, "ws"),
                  GITHUB_SHA="abc123", PROJECT="proj", CLOUDFLARE_API_TOKEN="t", CLOUDFLARE_ACCOUNT_ID="acct",
-                 SUBDOMAIN="proj-x.pages.test", M_SHA="abc123")
+                 SUBDOMAIN="proj-x.pages.test", M_SHA="abc123", M_PY=sys.executable)
         e.pop("CREATED", None)
         e.update(env)
         # صدفةُ الوظيفة (‏`shell: bash`، يُقاس أعلاه): ‏`bash --noprofile --norc -eo pipefail {0}`.
@@ -157,6 +165,8 @@ def run(script, **env):
         def rd(p):
             return open(p, encoding="utf-8").read() if os.path.exists(p) else ""
         api = rd(os.path.join(st, "api")).strip()
+        global SLEPT
+        SLEPT = rd(os.path.join(st, "sleeps")).split().count("10")   # نومٌ بمدّته: ‏`sleep 1` لا يُعَدّ
         return r.returncode, out, rd(genv), rd(os.path.join(st, "npx.log")), int(api or 0)
 
 
@@ -185,22 +195,26 @@ elif PROJECT_SH and VERIFY_SH:
     rc, out, _, _, api = run(VERIFY_SH)
     report(rc == 0 and api == 1, "المضيفُ يخدم هذا البناء ⇒ أخضرُ من أوّل سؤال", repr((rc, api, out[-200:])))
     rc, out, _, _, api = run(VERIFY_SH, M_STALE="2")
-    report(rc == 0 and api == 3, "انتشارٌ يتأخّر سؤالين ⇒ ينتظر ثمّ يخضرّ", repr((rc, api, out[-200:])))
+    report(rc == 0 and api == 3 and SLEPT == 2, "انتشارٌ يتأخّر سؤالين ⇒ ينتظر (‏10 ثوانٍ لكلّ سؤال) ثمّ يخضرّ",
+           repr((rc, api, SLEPT, out[-200:])))
     for env, why, label in (
-            (dict(M_SHA="zzz"), "نشرُ الإنتاج على zzz", "نشرُ الإنتاج على إيداعٍ آخر"),
+            (dict(M_SHA="zzz"), "نشرُ الإنتاج على zzz", "نشرُ الإنتاج على إيداعٍ آخر (والمعاينةُ على هذا)"),
             (dict(M_CSP="no"), "بلا Content-Security-Policy", "المضيفُ لا يرسل السياسة (لم يقرأ `_headers`)"),
             (dict(M_DL="404"), "أعاد 404 لا 302", "‏`/dl/` لا يحوّل (لم يقرأ `_redirects`)"),
             (dict(M_MAN="OTHER"), "يخالف مخرَجَ هذا البناء", "المانيفستُ المخدوم غيرُ ما بُني")):
         rc, out, _, _, api = run(VERIFY_SH, **env)
-        report(rc == 1 and "::error::" in out and why in out and api == 12,
-               label + " ⇒ يسقط بعد مهلته", repr((rc, api, out[-200:])))
+        report(rc == 1 and "::error::" in out and why in out and api == 12 and SLEPT == 12,
+               label + " ⇒ يسقط بعد مهلته", repr((rc, api, SLEPT, out[-200:])))
     rc, out, _, _, api = run(VERIFY_SH, M_TLS="fail")
-    report(rc == 1 and "بلا Content-Security-Policy" in out and api == 12,
+    report(rc == 1 and "بلا Content-Security-Policy" in out and api == 12 and SLEPT == 12,
            "عنوانٌ لا يُتَّصل به (شهادتُه لم تصدر) ⇒ يسقط بعد مهلته", repr((rc, api, out[-200:])))
     rc, out, _, _, api = run(VERIFY_SH, M_TLS="2")
-    report(rc == 0 and api == 3, "عنوانٌ يُتَّصل به بعد سؤالين ⇒ ينتظر ثمّ يخضرّ", repr((rc, api, out[-200:])))
+    report(rc == 0 and api == 3 and SLEPT == 2, "عنوانٌ يُتَّصل به بعد سؤالين ⇒ ينتظر ثمّ يخضرّ",
+           repr((rc, api, SLEPT, out[-200:])))
     rc, out, _, _, api = run(VERIFY_SH, M_SHA="zzz", CREATED="1")
-    report(rc == 1 and api == 60, "مشروعٌ أُنشئ الآن ⇒ مهلةٌ أطول (شهادةُ عنوانه الجديد)", repr((rc, api)))
+    report(rc == 1 and api == 60 and SLEPT == 60, "مشروعٌ أُنشئ الآن ⇒ مهلةٌ أطول (شهادةُ عنوانه الجديد)",
+           repr((rc, api, SLEPT)))
 
+report(ran + 1 == TOTAL, "عددُ الفحوص ثابت (%d)" % TOTAL, "جرى %d" % (ran + 1))
 print("─── %d/%d ───" % (ran - bad, ran))
 sys.exit(1 if bad else 0)
