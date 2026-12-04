@@ -5398,6 +5398,26 @@
       "why": "[WEB-11] إصدارٌ بلا نسخة ويب يُنشر صامتًا، ويبقى المضيفُ الثابتُ على السابق.",
       "guardFile": "tests/static/test_urls.py",
       "guard": "python tests/static/test_urls.py"
+    },
+    {
+      "id": "web-tree-dotdir-unseen",
+      "file": "build/lib/web_tree.py",
+      "old": "    return any(part.startswith(\".\") for part in rel.split(\"/\"))",
+      "new": "    return rel.split(\"/\")[-1].startswith(\".\")",
+      "expect": "بلا المنقَّط",
+      "why": "[WEB-11] ملفٌّ تحت مجلّدٍ منقَّط يُحزَم ويُخدَم.",
+      "guardFile": "tests/static/test_web_tree.py",
+      "guard": "python tests/static/test_web_tree.py"
+    },
+    {
+      "id": "web-tree-host-nested",
+      "file": "build/lib/web_tree.py",
+      "old": "            for x in got if x.split(\"/\")[0] in HOST_NAMES]",
+      "new": "            for x in got if x in HOST_NAMES]",
+      "expect": "ملفًّا أو مجلّدًا",
+      "why": "[WEB-11] ‏`functions/` يمرّ: يقرؤه المضيفُ دوالَّ لا ملفّات.",
+      "guardFile": "tests/static/test_web_tree.py",
+      "guard": "python tests/static/test_web_tree.py"
     }
   ]
 }
