@@ -2,6 +2,8 @@
 """بنيةُ المخرَج وبناؤه: الحتميّة، وحدودُ المولِّد، والصفحاتُ الإلزاميّة، والمطابقةُ لبناءٍ نظيف [OUT-0x]، والتجريد [MIN-0x]، والمراسي، والمساراتُ والأصول.
 
 أقسامُ `main()` القديمة بنصّها، بترتيبها في `check_site.py` (‏`SECTIONS`)."""
+from urllib.parse import urlsplit
+
 from .core import *  # noqa: F401,F403
 
 # الوسومُ التي تحرسها أقسامُ هذه الوحدة، بما يمسكه كلٌّ منها — منها يُولَّد جدولُها في
@@ -492,12 +494,14 @@ def s11_data_island(c):
 
 
 def _same_host(url, host):
-    """أيشير الرابطُ (مطلقًا أو بلا مخطّط ‎//‎) إلى المضيف نفسِه؟ اسمُ المضيف كاملًا، بلا حالة الأحرف ولا المنفذ."""
-    from urllib.parse import urlsplit
-    try:
-        return (urlsplit(url).hostname or "") == host.lower()
-    except ValueError:
-        return False
+    """أيشير الرابطُ (مطلقًا أو بلا مخطّط ‎//‎) إلى المضيف نفسِه؟ اسمُ المضيف كاملًا، بلا حالة
+    الأحرف ولا المنفذ ولا النقطة الأخيرة (‏`host.` هو `host` عند المتصفّح). ورابطٌ لا يُحلَّل يرمي
+    ValueError ليُبلَّغ عنه، لا ليمرّ صامتًا."""
+    return _host_key(urlsplit(url).hostname) == _host_key(host)
+
+
+def _host_key(h):
+    return (h or "").lower().rstrip(".")
 
 
 _SAME_HOST_CASES = (
@@ -508,6 +512,10 @@ _SAME_HOST_CASES = (
     ("https://site.test.example.org/", "site.test", False),
     ("./docs/", "site.test", False),
     ("../site.test/x", "site.test", False),
+    ("https://site.test/", "SITE.test", True),
+    ("https://site.test./", "site.test", True),
+    ("https://x@site.test/", "site.test", True),
+    ("https://[bad/", "site.test", ValueError),
 )
 
 
@@ -521,13 +529,19 @@ def s12_no_absolute_paths(c):
     # وهذا بالضبط ما يمنع محرّكات البحث من معاملة نسخةٍ أخرى كمحتوًى مكرّر.
     NAV = re.compile(r'<a\b[^>]*\bhref="([^"]+)"|<(?:img|script)\b[^>]*\bsrc="([^"]+)"')
     # المضيفُ من urls.json وحده (لا مسارُه): رابطٌ إليه بأيّ مسارٍ يربط المخرَجَ به.
-    _hosts = (URLS["site"].split("//", 1)[1].split("/", 1)[0],)
+    # ويُشتقّ بما تُشتقّ به الروابط (اسمُ المضيف بلا منفذ): ‏`site` بمنفذٍ صريح (نسخةٌ محلّيّة)
+    # لا يساويه اسمُ مضيفٍ أبدًا لو بقي المنفذ فيه، فيخضرّ الحارسُ بلا معنى.
+    _hosts = (urlsplit(URLS["site"]).hostname,)
     # والمقارنةُ باسم المضيف لا بجزءٍ من النصّ: مضيفُ الموقع قد يكون لاحقةً لمضيف المحرِّر
     # (موقعٌ على `example.org` ومحرِّرٌ على `app.example.org`)، فيصير كلُّ رابطٍ إلى المحرِّر «رابطًا مطلقًا». وجدولُ
     # الحالات يُقاس هنا في كلّ تشغيل: الموقعُ الحاليّ لا يحوي الحالةَ التي تفرّق بين المقارنتين.
     for url, host, want in _SAME_HOST_CASES:
-        if _same_host(url, host) != want:
-            bad("مقارنةُ المضيف معطوبة: %s مقابل %s ⇒ %s، والمتوقَّع %s" % (url, host, not want, want))
+        try:
+            got = _same_host(url, host)
+        except ValueError:
+            got = ValueError
+        if got != want:
+            bad("مقارنةُ المضيف معطوبة: %s مقابل %s ⇒ %s، والمتوقَّع %s" % (url, host, got, want))
     for rel in ("index.html", "download/index.html", "docs/index.html",
                 "keyboard/index.html"):
         page = read(rel)
@@ -535,7 +549,12 @@ def s12_no_absolute_paths(c):
             url = m.group(1) or m.group(2)
             # (‏أصلُ المحرِّر ومستودعُ GitHub مستثنيان: أصلان آخران فعلًا، والرابطُ إليهما مقصود.)
             for host in _hosts:
-                if _same_host(url, host):
+                try:
+                    same = _same_host(url, host)
+                except ValueError as e:
+                    bad("رابطٌ لا يُحلَّل في %s: %s (%s)" % (rel, url, e))
+                    break
+                if same:
                     bad("رابطٌ مطلقٌ إلى مضيفٍ بعينه في %s: %s" % (rel, url))
 
 
