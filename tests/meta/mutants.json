@@ -4938,16 +4938,6 @@
       "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] افتراضُ تمويه القائمة غيرُ قيمة المنبع."
     },
     {
-      "id": "menu-light-fg-reverted",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py",
-      "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
-      "old": "\"menu.foreground\": \"#121A16\"",
-      "new": "\"menu.foreground\": \"#3A4940\"",
-      "expect": "دون ‎4.5:1‎",
-      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] نصُّ القوائم في الفاتحة بلون الواجهة: على البند المحدَّد فوق ذروة التوهّج ‎3.58:1‎، والاختصارُ (‏0.7) ‎3.3:1‎ بأدنى شفافيّة."
-    },
-    {
       "id": "l1-prerequisite-dropped",
       "guardFile": "tests/apply/check_anchors.py",
       "guard": "python tests/apply/check_anchors.py --snapshot",
@@ -4976,6 +4966,36 @@
       "new": "  # شريطُ الأنشطة بطاقةٌ مستقلّةٌ مع سمتَي محراب — **بعد** رقعة الفجوة (يستعمل isMihrabFloatingGap). فشلٌ قاتل.\n  if [ -f ../.mihrab-patch-activitybar-card.py ]; then\n    \"${_MIHRAB_PY}\" ../.mihrab-patch-activitybar-card.py . || { echo \"محراب: فشلت رُقعة بطاقة شريط الأنشطة\" >&2; exit 1; }\n  fi\n  if [ -f ../.mihrab-patch-floating-gap.py ]; then\n    \"${_MIHRAB_PY}\" ../.mihrab-patch-floating-gap.py . || { echo \"محراب: فشلت رُقعة فجوة البطاقات العائمة\" >&2; exit 1; }\n  fi\n",
       "expect": "يُحقَن قبل متطلَّبه",
       "why": "[القسم 3] رقعةُ البطاقة تُحقَن قبل رقعة الفجوة: L1 يطبّقهما بالترتيب الصحيح فيخضرّ، والبناءُ يسقط بعد دقائق (مراجعةُ مراد K14)."
+    },
+    {
+      "id": "menu-light-fg-reverted",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+      "old": "\"menu.foreground\": \"#2A3730\"",
+      "new": "\"menu.foreground\": \"#3A4940\"",
+      "expect": "دون ‎4.5:1‎",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] نصُّ القوائم في الفاتحة بلون الواجهة (‏#3A4940): على البند المحدَّد فوق ذروة التوهّج ‎3.58:1‎ بأدنى شفافيّة."
+    },
+    {
+      "id": "menu-keybinding-opacity-upstream-in-light",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t\t--mihrab-menu-keybinding-opacity: 0.85;\n",
+      "new": "\t\t\t--mihrab-menu-keybinding-opacity: 0.7;\n",
+      "expect": "دون ‎4.5:1‎",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] الاختصارُ في الفاتحة بشفافيّة المنبع (‏0.7): ‎3.3:1‎ فوق ذروة التوهّج بأدنى شفافيّة (مراجعةُ سالي)."
+    },
+    {
+      "id": "menu-keybinding-default-not-upstream",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_menu_tokens.py",
+      "old": "KB_OPACITY = \"var(--mihrab-menu-keybinding-opacity, 0.7)\"",
+      "new": "KB_OPACITY = \"var(--mihrab-menu-keybinding-opacity, 0.85)\"",
+      "expect": "أُضيف",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] افتراضُ شفافيّة الاختصار غيرُ قيمة المنبع: تتغيّر القوائمُ في كلّ سمةٍ بلا ورقة الزجاج."
     }
   ]
 }

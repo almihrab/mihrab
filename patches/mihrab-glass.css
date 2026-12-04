@@ -85,6 +85,10 @@
 
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass.mihrab-mihrab-themes-themes-mihrab-light-color-theme-json {
 			--mihrab-glass-saturate: 125%;
+			/* اختصاراتُ القوائم (Ctrl+…) بلون النصّ بشفافيّةٍ أعلى من المنبع (‏0.7): فوق ذروة التوهّج الفيروزيّ بأدنى شفافيّةٍ
+			   للقائمة كانت ‎3.3:1‎ (مراجعةُ سالي). ‏0.85 أدنى ما يجتاز ‎4.5:1‎ ويُبقي الاختصارَ أخفَّ من التسمية؛ تقرؤه ورقةُ
+			   القائمة المولَّدة بعد ‏build/patch_menu_tokens.py، ويعبر حدَّ الظلّ بالوراثة. والداكنةُ تجتاز بـ0.7. */
+			--mihrab-menu-keybinding-opacity: 0.85;
 		}
 
 		/* النافذةُ غيرُ النشطة يخفت توهّجُها — كما تخفت النوافذُ الخلفيّةُ في النظام؛ بقاؤه كاملًا كان يجعلها تبدو
@@ -249,7 +253,9 @@
 		   من هذه الورقة، وإمّا في الصفحة نفسِها (‏`.context-view.monaco-menu-container` — وهكذا قائمةُ السياق في
 		   ‏1.143 على ويندوز: زجاجُها في `::before` الحاوية، قِيس). وفي الحالين تقرأ ورقتُها المولَّدة
 		   (‏`menu.ts: getMenuWidgetCSS`) ما نريده من متغيّرات، **والمتغيّراتُ تعبر حدَّ الظلّ بالوراثة**. فنضعها على
-		   حاوية القائمة ومضيفها وحدهما لا على القشرة، كي لا تتّسع زوايا ما سوى القوائم. وارتفاعُ البند وتمويهُه رقمان في تلك الورقة لا متغيّران، فتجعلهما
+		   حاوية القائمة ومضيفها وحدهما لا على القشرة، كي لا تتّسع زوايا ما سوى القوائم. **والمضيفُ بلا `:has()`**:
+		   القائمةُ داخل ظلّه لا في ذرّيّته، و`:has()` لا يرى داخل الظلّ — جُرِّب فسقط زجاجُ قائمة سياق المحرّر كلُّه (وهي
+		   في الظلّ، ‏editor.useShadowDOM) ولم يُمسَك حتّى قاسها L3 (مراجعةُ أميليا ومراد). وارتفاعُ البند وتمويهُه رقمان في تلك الورقة لا متغيّران، فتجعلهما
 		   ‏`build/patch_menu_tokens.py` متغيّرَين بقيم المنبع افتراضًا (‏24px · 12px): بلا هذه القاعدة لا
 		   يتغيّر بكسل. والقوائمُ الحديثة (‏`.action-widget`: الإصلاحُ السريع وأشباهُه) تحسب ارتفاعَ بنودها في الشيفرة
 		   (‏actionList)، فلا يغيّره المتغيّر: تأخذ الزوايا والصبغةَ والحافّةَ وحدها — مقصود.
@@ -259,7 +265,7 @@
 		   المحرّر نفسِه. والشفافيّةُ بيد المستخدم: نطرح عشرَ نقاطٍ من إعداده
 		   (‏`workbench.modernUIFrostedGlassOpacity`، ‏‎80%‎ افتراضًا ⇐ ‎70%‎) ولا نستبدله. ── */
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .context-view.monaco-menu-container,
-		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .shadow-root-host:has(.monaco-menu-container),
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .shadow-root-host,
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .menubar-menu-items-holder,
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .action-widget {
 			--vscode-cornerRadius-large: var(--mihrab-glass-menu-radius);

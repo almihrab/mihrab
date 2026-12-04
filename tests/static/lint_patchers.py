@@ -790,7 +790,7 @@ def _activitybar_card_output():
         assert not bad, f"{rel}: سطرٌ مُضافٌ غيرُ ASCII (يُسقط hygiene المنبع): {bad[0][:80]!r}"
 
 
-@check("متغيّراتُ القوائم: المُرقِّعُ يبدّل الأرقامَ الثلاثة في menu.ts بمتغيّراتٍ قيمتُها الافتراضيّةُ قيمةُ المنبع")
+@check("متغيّراتُ القوائم: المُرقِّعُ يبدّل الأرقامَ الأربعة في menu.ts بمتغيّراتٍ قيمتُها الافتراضيّةُ قيمةُ المنبع")
 def _menu_tokens_output():
     """بلا ورقة الزجاج لا يتغيّر بكسل: ‏`24px` في موضعَي ارتفاع البند و`blur(12px)` يصيران متغيّراتٍ **افتراضُها هو
     نفسُه** — فلا أثرَ للرقعة في أيّ سمة. حارسٌ يقرأ ما كتبه المرقِّعُ لا أين وقعت مراسيه (درسُ القسم 2)."""
@@ -810,9 +810,11 @@ def _menu_tokens_output():
         shutil.rmtree(tmp, ignore_errors=True)
     dels, adds = _diff_lines(before, after)
     code = [re.sub(r"\s*/\* mihrab-menu-tokens \*/", "", a) for a in adds]
-    assert sorted(dels) == sorted(["\theight: 24px;", "\theight: 24px;", "\t\t\tbackdrop-filter: blur(12px);"]), f"حُذف {dels}"
+    assert sorted(dels) == sorted(["\theight: 24px;", "\theight: 24px;", "\t\t\tbackdrop-filter: blur(12px);",
+                                   "\topacity: 0.7;"]), f"حُذف {dels}"
     assert sorted(code) == sorted(["\theight: var(--mihrab-menu-item-height, 24px);", "\theight: var(--mihrab-menu-item-height, 24px);",
-                                   "\t\t\tbackdrop-filter: blur(var(--mihrab-menu-blur, 12px));"]), f"أُضيف {code}"
+                                   "\t\t\tbackdrop-filter: blur(var(--mihrab-menu-blur, 12px));",
+                                   "\topacity: var(--mihrab-menu-keybinding-opacity, 0.7);"]), f"أُضيف {code}"
     assert all(a.isascii() for a in adds), "سطرٌ مُضافٌ غيرُ ASCII"
 
 
@@ -2065,6 +2067,13 @@ def _glass_menu_contrast():
     assert m, "صيغةُ خلفيّة القائمة ليست المقيسة: مزجُ لون التمييز بلون القائمة، بكثافة الإعداد ناقصَ نسبة"
     off = float(m.group(1)) / 100
     v = _glass_values()
+    theme_cls = _glass_theme_classes()
+
+    def kb_opacity(fn):
+        """شفافيّةُ الاختصار: ‏0.7 في المنبع، أو ما تضبطه الورقةُ في قاعدةٍ تخصّ هذه السمةَ وحدها."""
+        m_ = re.search(r"\." + re.escape(theme_cls[fn]) + r"\s*\{[^}]*--mihrab-menu-keybinding-opacity\s*:\s*([\d.]+)", body)
+        return float(m_.group(1)) if m_ else 0.7
+    edges = []
     ext = os.path.join(ROOT, "extensions", "mihrab-themes", "themes")
     worst = []
     for fn in M.GLASS_THEME_FILES:
@@ -2089,19 +2098,22 @@ def _glass_menu_contrast():
                 sel = _mix_hex(c["focusBorder"], bg, selection)
                 # والاختصارُ (‏.keybinding) بلون النصّ نفسِه وشفافيّة ‎0.7‎ ثابتةٍ في ورقة القائمة المولَّدة (‏menu.ts)، تُرفَع على
                 # البند المحدَّد (‏opacity: unset) — نصٌّ يُقرأ ليُتعلَّم (مراجعةُ سالي: ‎4.3:1‎ في الفاتحة).
-                for state, ground, text in (("القائمة", bg, fg), ("البند المحدَّد", sel, fg), ("الاختصار", bg, _mix_hex(fg, bg, 0.7))):
+                for state, ground, text in (("القائمة", bg, fg), ("البند المحدَّد", sel, fg), ("الاختصار", bg, _mix_hex(fg, bg, kb_opacity(fn)))):
                     r = _contrast(text, ground)
                     worst.append((r, f"[{td.get('name', fn)}] {state} فوق {where} بشفافيّة {round(opacity * 100)}%: {text} على {ground} = {r:.2f}"))
                 # حافّةُ البند المحدَّد لِتنقُّل لوحة المفاتيح (‏menu.selectionBorder): مؤشّرُ حالةٍ غيرُ نصّيّ ‎≥3:1‎ مع خلفيّة القائمة
-                # ومع صبغة التحديد معًا (مراجعةُ سالي: الصبغةُ وحدها ‎1.6:1‎). تُقاس هنا مضاعَفةً كي تمرّ في حدّ ‎4.5‎ نفسِه.
+                # ومع صبغة التحديد معًا (مراجعةُ سالي: الصبغةُ وحدها ‎1.6:1‎) — بحدّها هي، ‎3‎ (‏WCAG 1.4.11).
                 edge = c.get("menu.selectionBorder")
                 assert edge, f"[{fn}] لا menu.selectionBorder — التنقّلُ بلوحة المفاتيح بلا مؤشّرٍ ‎≥3:1‎"
                 for ground in (bg, sel):
                     r = _contrast(edge, ground)
-                    worst.append((r * 1.5, f"[{td.get('name', fn)}] حافّةُ التحديد فوق {where} بشفافيّة {round(opacity * 100)}%: {edge} على {ground} = {r:.2f} (حدُّها 3)"))
+                    edges.append((r, f"[{td.get('name', fn)}] حافّةُ التحديد فوق {where} بشفافيّة {round(opacity * 100)}%: {edge} على {ground} = {r:.2f}"))
     worst.sort()
     bad = [w for r, w in worst if r < AA_MIN]
     assert not bad, f"{len(bad)} حالة دون ‎4.5:1‎ — أدناها: " + " · ".join(bad[:3])
+    edges.sort()
+    bad = [w for r, w in edges if r < AA_NON_TEXT]
+    assert not bad, f"{len(bad)} حالة لحافّة التحديد دون ‎3:1‎ — أدناها: " + " · ".join(bad[:3])
 
 
 @check("mihrab-glass.css: تباين AA للنصّ فوق الزجاج عند ذروة التوهّج — لا فوق القشرة الهادئة")

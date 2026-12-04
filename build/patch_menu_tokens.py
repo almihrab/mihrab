@@ -34,6 +34,7 @@ for _s in (sys.stdout, sys.stderr):
 MARK = "mihrab-menu-tokens"
 HEIGHT = "var(--mihrab-menu-item-height, 24px)"
 BLUR = "blur(var(--mihrab-menu-blur, 12px))"
+KB_OPACITY = "var(--mihrab-menu-keybinding-opacity, 0.7)"
 
 # المراسي كتلٌ لا أسطر: `height: 24px;` يقع مرّتين في الورقة نفسِها بسياقين مختلفين.
 # ‏**والوسمُ في التعديل الأوّل وحده** (‏`/* mihrab-menu-tokens */`): عليه يقوم التخطّي عند إعادة التشغيل. فلا يُنقَل
@@ -45,6 +46,9 @@ EDITS = [
      ".monaco-menu .monaco-action-bar.vertical .action-menu-item {\n\theight: " + HEIGHT + ";\n}\n"),
     ("\t\t\tbackdrop-filter: blur(12px);\n",
      "\t\t\tbackdrop-filter: " + BLUR + ";\n"),
+    # شفافيّةُ الاختصار (وسهمِ القائمة الفرعيّة في القاعدة نفسِها): ‏0.7 رقمٌ داخل الظلّ — ورقةُ الزجاج ترفعها في الفاتحة.
+    ("\tline-height: 1;\n\topacity: 0.7;\n}\n",
+     "\tline-height: 1;\n\topacity: " + KB_OPACITY + ";\n}\n"),
 ]
 
 
