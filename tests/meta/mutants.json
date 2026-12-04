@@ -5473,6 +5473,17 @@
       "guard": "python tests/docs/check_site.py",
       "file": "tests/docs/site_guard/out.py",
       "sec": "s12_no_absolute_paths"
+    },
+    {
+      "id": "out-host-unparsed-link",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/sitegen/pages.py",
+      "old": "<a class=\"btn btn-ghost\" href=\"./docs/\">",
+      "new": "<a class=\"btn btn-ghost\" href=\"https://[bad/\">",
+      "expect": "رابطٌ لا يُحلَّل في index.html",
+      "why": "رابطٌ معطوبٌ في صفحة تنقّلٍ يمرّ بلا بلاغ إن ابتُلع خطأُ تحليله في حلقة الصفحات.",
+      "sec": "s12_no_absolute_paths"
     }
   ]
 }
