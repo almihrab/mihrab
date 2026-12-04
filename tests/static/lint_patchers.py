@@ -8,6 +8,7 @@
 الاستعمال: python tests/static/lint_patchers.py   (خرج 0 = نجاح، 1 = فشل)
 لا يعتمد pytest (أسرار CI صفريّة) — إطار فحص بسيط داخليّ.
 """
+import ast
 import glob
 import json
 import os
@@ -6575,6 +6576,8 @@ def _themes_are_generated_and_color_every_language():
 #
 # والإعفاءُ ممكنٌ **بسببٍ مكتوب** — بعقد `uncovered` و`known_absent` نفسِه: قائمةٌ تُقصَر
 # ولا تطول إلّا بالتزامٍ مرئيّ. وإعفاءٌ عن فحصٍ زائلٍ يُفشِل كذلك.
+# ‏وإعفاءُ فحصٍ يُنفّذ توكيدًا ❌ أيضًا (‏«إعفاءٌ عن فحصٍ مشهود»): فلا يُعفى فحصٌ لا يتوكّد إلّا بوجود
+# ‏`.upstream`، وإلّا اخضرّ L0 السريعُ واحمرّ L0 في وظيفة البناء — أضِف له توكيدًا يعمل في الحالين.
 ASSERT_FREE_WAIVERS = {
     # "اسمُ الفحص": "لماذا يصحّ أن يقيس صفرًا على شجرةٍ سليمة",
 }
@@ -9001,26 +9004,70 @@ def _l3_profiles_outside_repo():
                        + " — أضِفه إلى TESTS_IGNORED_OUTPUTS بسببٍ مكتوب [TST-01]")
 
 
-def _assert_lines():
-    return {i + 1 for i, line in enumerate(_read(__file__).splitlines())
-            if line.strip().startswith("assert ")}
+def _assert_lines(path):
+    """أسطرُ كلِّ عبارةِ `assert` في الملفّ، **كلُّها** من أوّلها إلى آخرها (‏`ast` لا بادئةُ السطر):
+    بايثون لا يُطلق حدثَ السطر على `assert (` المكسورة إلى أسطر بل على سطرٍ داخلها، و`assert(v)`
+    بلا مسافة توكيدٌ كغيره. والثمنُ أنّ سطرَ رسالة التوكيد يُحسب منه: دالّةٌ فيها تُنفَّذ بلا الشرط نادرةٌ
+    لا يُبنى عليها. ملفٌّ لا يُقرأ أو لا يُعرَب ⇒ لا توكيد فيه (يُعلَن الفحصُ صامتًا، لا ناجحًا)."""
+    try:
+        tree = ast.parse(_read(path), path)
+    except (OSError, SyntaxError, UnicodeDecodeError, ValueError):
+        return set()
+    return {n for node in ast.walk(tree) if isinstance(node, ast.Assert)
+            for n in range(node.lineno, node.end_lineno + 1)}
+
+
+# ‏ما يتتبّعه شاهدُ التفعيل: **كلُّ** ملفّ ‎.py تحت هذه الجذور، لا هذا الملفُّ وحده. فحصٌ يُنقل إلى وحدةٍ
+# أخرى (تقسيمُ هذا الملفّ حسب الموضوع)، أو يستدعي مساعدًا في وحدةٍ أخرى يُنفّذ التوكيد، يبقى مَشهودًا؛
+# وكان التتبّعُ على `__file__` وحده سيُعلنه «صامتًا» زورًا، أو يدفع إلى إعفاءٍ يُعمي الشاهد.
+# قائمةٌ لا ثابت: اختبارُ الشاهد (‏test_activation_witness.py) يضيف إليها مجلّدَ وحداته المؤقّتة،
+# ويتوكّد أنّ ‏`tests/` كلَّه فيها (لا ‏`tests/static` وحده).
+#
+# ‏وثمنُ الاتّساع مقصود: توكيدٌ في مساعدٍ مشترك تحت ‏`tests/` يشهد لكلّ فحصٍ يستدعيه — فليتوكّد المساعدُ
+# ما يخصّ مستدعيه (وجودَ ما يُفحص) لا ثابتًا عامًّا. وتوكيدٌ على مستوى وحدةٍ تُستورَد كسولًا داخل فحص
+# يشهد لأوّل فحصٍ يستوردها وحده، فيتعلّق بترتيب الفحوص: لا توكيداتٍ على مستوى الوحدات عند التقسيم.
+WITNESS_ROOTS = [os.path.join(ROOT, "tests")]
+
+
+def _witness_tracker():
+    """⇒ (هل يُتتبَّع ملفُّ الإطار؟، أسطرُ التوكيد فيه). كلاهما مُخزَّنٌ لكلّ `co_filename`، لأنّ المتتبِّع
+    يُستدعى عند كلّ نداء. وأسطرُ التوكيد تُقرأ **عند أوّل تتبُّعٍ للملفّ** لا بعد الفحص: فحصٌ يكتب وحدةً
+    مؤقّتةً ثمّ يحذفها يبقى مشهودًا بما نفّذ فيها. و‏`abspath` لـ`co_filename` نسبيٍّ (‏`-m` أو مدخلٌ نسبيّ
+    في ‏`sys.path`)، و‏`.py` شرطٌ يُسقط الأسماءَ الوهميّة (‏`<string>` و`<frozen …>`) التي يجعلها
+    ‏`abspath` تحت المجلّد الحاليّ. والمسارُ النسبيّ يُحَلّ من المجلّد الحاليّ عند أوّل رؤيةٍ ويُخزَّن:
+    فحصٌ يغيّر المجلّدَ (‏`os.chdir`) يُعيده قبل أن يعود."""
+    roots = [os.path.normcase(os.path.abspath(r)) + os.sep for r in WITNESS_ROOTS]
+    tracked, lines = {}, {}
+
+    def is_tracked(co_filename):
+        t = tracked.get(co_filename)
+        if t is None:
+            p = os.path.normcase(os.path.abspath(co_filename))
+            t = tracked[co_filename] = p.endswith(".py") and any(p.startswith(r) for r in roots)
+            if t:
+                lines[co_filename] = _assert_lines(co_filename)
+        return t
+
+    def asserts_of(co_filename):
+        return lines.get(co_filename, set())
+
+    return is_tracked, asserts_of
 
 
 # ───────────────────────── المشغّل ─────────────────────────
 def main():
     print("═══ L0: فحص ساكن لطبقة الرقعة ═══")
-    asserts = _assert_lines()
-    me = __file__
+    is_tracked, asserts_of = _witness_tracker()
     failed = 0
-    silent = []
+    silent, needless = [], []
     for name, fn in _checks:
-        hit = set()
+        hit = set()  # (الملفّ، السطر) لكلّ سطرٍ نُفِّذ في ملفٍّ متتبَّع
 
-        def _tr(frame, event, arg, _hit=hit, _me=me):
-            if frame.f_code.co_filename != _me:
+        def _tr(frame, event, arg, _hit=hit):
+            if not is_tracked(frame.f_code.co_filename):
                 return None
             if event == "line":
-                _hit.add(frame.f_lineno)
+                _hit.add((frame.f_code.co_filename, frame.f_lineno))
             return _tr
 
         sys.settrace(_tr)
@@ -9031,8 +9078,11 @@ def main():
             print(f"  ✅ {name}")
             for why in dict.fromkeys(_upstream_skips[before:]):
                 print(f"       ⏭️  لم يُقَس لغياب المنبع: {why}")
-            if not (hit & asserts) and name not in ASSERT_FREE_WAIVERS:
+            witnessed = any(n in asserts_of(f) for f, n in hit)
+            if not witnessed and name not in ASSERT_FREE_WAIVERS:
                 silent.append(name)
+            elif witnessed and name in ASSERT_FREE_WAIVERS:
+                needless.append(name)
         except Exception as e:  # noqa: BLE001
             sys.settrace(None)
             failed += 1
@@ -9050,7 +9100,9 @@ def main():
     stale = sorted(set(ASSERT_FREE_WAIVERS) - {n for n, _ in _checks})
     for name in stale:
         print(f"  ❌ إعفاءٌ عن فحصٍ زائل: «{name}» — احذف سطرَ الإعفاء.")
-    return 1 if (failed or silent or stale) else 0
+    for name in needless:
+        print(f"  ❌ إعفاءٌ عن فحصٍ مشهود: «{name}» نفّذ توكيدًا — احذف سطرَ الإعفاء.")
+    return 1 if (failed or silent or stale or needless) else 0
 
 
 if __name__ == "__main__":

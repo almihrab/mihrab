@@ -36,6 +36,7 @@ tests/
 ├── L0-static/
 │   ├── patchers/      ← static/lint_patchers.py وما يختبر منطقَه أو المرقِّعات:
 │   │                    test_sh_blocks · test_upstream_flag · test_org_name · test_policy_links
+│   │                    · test_activation_witness
 │   │                    · url_allowlist.json (يقرؤه [URL-01] في lint_patchers)
 │   ├── build-lib/     ← static/ لما يختبر build/lib:
 │   │                    test_urls · test_web_tree · fake_gh · test_curl_shim.sh · test_help_data
@@ -61,8 +62,11 @@ tests/
 
 ‏`patch_manifest.py` يخرج من `tests/` إلى `patches/manifest.py`: يصف المرقِّعات لا الاختبارات.
 و`lint_patchers.py` (أكثرُ من سبعة آلاف سطر) يُقسَّم إلى وحداتٍ حسب الموضوع **في طلبٍ مستقلّ**،
-ويبقى نقطةَ الدخول بالاسم نفسه. شرطُه أنّ «شاهد التفعيل» في `main()` يتتبّع اليوم هذا الملفَّ
-وحده (‏`sys.settrace` على `__file__`)، فيجب أن يتّسع للوحدات قبل نقل أيّ فحص.
+ويبقى نقطةَ الدخول بالاسم نفسه. وشرطُه قد تحقّق: «شاهد التفعيل» في `main()` لم يعد يتتبّع
+`__file__` وحده، بل كلَّ ملفّ ‎.py تحت جذور `WITNESS_ROOTS` (‏`tests/`)، ويقارن السطرَ المنفَّذ
+بتوكيدات ملفّه هو، فلا يُعلَن فحصٌ منقولٌ إلى وحدةٍ أخرى صامتًا زورًا ‏[TST-03].
+يقيسه `static/test_activation_witness.py`. وعند التقسيم: لا توكيداتٍ على مستوى الوحدات (تشهد لأوّل
+فحصٍ يستوردها وحده)، وتوكيدُ المساعد المشترك يخصّ مستدعيه لا ثابتًا عامًّا (يشهد لكلّ من يستدعيه).
 
 **المخرجات** مكانُها مجلّداتٌ مُتجاهَلة معلنة فقط، وملفُّ مستخدم Electron خارج المستودع كلّيًّا
 (يفرضهما الفحصُ [TST-01]: قائمةُ `TESTS_IGNORED_OUTPUTS` في `lint_patchers.py`، ومسارُ
