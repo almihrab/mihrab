@@ -556,8 +556,14 @@ async function checkTitlebar(cdp, tag, mihrab) {
 // القشرة — وإلّا رُسم الإشعارُ تمويهًا بلا لون. يُفتح مركزُ الإشعارات وتُقرأ شفافيّةُ طبقته.
 const near2 = (a, b, tol = 0.75) => Math.abs(a - b) <= tol;
 async function checkNotificationsGlass(cdp, tag) {
-  await runCommand(cdp, "Notifications: Show Notifications");
-  const shown = await waitFor(cdp, `(() => { const c = document.querySelector(".notifications-center"); return !!c && c.classList.contains("visible"); })()`, 5000);
+  // محاولتان: بعد قائمة «ملف» قد يبتلع ما بقي من تركيزها أوّلَ أمرٍ من لوحة الأوامر (قِيس: فشلٌ في جولةٍ من اثنتين).
+  const isShown = `(() => { const c = document.querySelector(".notifications-center"); return !!c && c.classList.contains("visible"); })()`;
+  let shown = false;
+  for (let attempt = 0; attempt < 2 && !shown; attempt++) {
+    if (attempt) { await key(cdp, 27, "Escape", 0); await sleep(500); }
+    await runCommand(cdp, "Notifications: Show Notifications");
+    shown = await waitFor(cdp, isShown, 5000);
+  }
   if (!shown) { bad(`${tag}زجاجُ مركز الإشعارات بلون`, "لم يُفتح مركزُ الإشعارات"); return; }
   await sleep(500);
   const a = await cdp.evaluate(`(() => { const c = document.querySelector(".notifications-center"), bg = getComputedStyle(c, "::before").backgroundColor;
