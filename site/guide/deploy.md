@@ -18,7 +18,13 @@
 ## انشر الموقع
 
 ادمج في main. يبني `docs-pages.yml` الموقعَ، ويفحصه بـ`check_site.py`، ويزيل شاهدَ البناء
-(‏`.mihrab-site-build`)، ثمّ ينشره على Pages. وعطبٌ في الفحص يحجب النشر.
+(‏`.mihrab-site-build`)، ثمّ ينشر المخرَجَ نفسَه إلى مضيفين: GitHub Pages، وCloudflare Pages
+(مشروع `mihrab`، بـwrangler). وعطبٌ في الفحص يحجب النشرَين.
+
+- **Cloudflare يحتاج سرَّين في المستودع:** ‏`CLOUDFLARE_API_TOKEN` (صلاحيّةُ «Cloudflare Pages: Edit»
+  على الحساب) و`CLOUDFLARE_ACCOUNT_ID`. وأوّلُ نشرٍ ينشئ المشروع.
+- **النطاقُ يُربَط يدويًّا مرّةً:** لوحةُ Cloudflare ← Workers & Pages ← `mihrab` ← Custom domains.
+  والربطُ لا يغيّر `site`: الهويّةُ و`rel=canonical` تتبع urls.json وحده.
 
 لا خطوةَ يدويّة: تحديثُ الإصدار نفسُه إيداعٌ في `site/data/releases.json` يُنشَر هكذا.
 
