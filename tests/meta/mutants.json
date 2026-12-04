@@ -4878,6 +4878,206 @@
       "why": "[القسم 2ب — الفجوةُ تتبع السمة] شريطُ الأنشطة يُبلغ الشبكةَ حتّى والواجهةُ الحديثةُ مطفأة — إعادةُ تخطيطٍ بلا داعٍ، وخلافُ حارس layout.ts (مراجعةُ أميليا)."
     },
     {
+      "id": "card-all-themes",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_activitybar_card.py",
+      "old": "\"\\t\\t&& (layoutService.isModernUICompact() || !isMihrabFloatingGap(layoutService)) // \"",
+      "new": "\"\\t\\t&& layoutService.isModernUICompact() // \"",
+      "expect": "layoutService.ts: أُضيف",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] الالتصاقُ في المضغوطة وحدها: البطاقةُ في كلّ السمات (الرقعةُ الأصليّة) — خلافُ قرار المالك (سمتا محراب وحدهما)."
+    },
+    {
+      "id": "card-css-not-theme-scoped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_activitybar_card.py",
+      "old": "    joined = \":is(.modern-ui-compact, :not(:is(\" + mihrab + \")))\"",
+      "new": "    joined = \".modern-ui-compact\"",
+      "expect": "floatingPanels.css: أُضيف",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] الورقةُ تفصل الشريطين في كلّ سمة والشيفرةُ لا تحجز الفجوةَ إلّا مع محراب: محتوًى يزيح عن بطاقته."
+    },
+    {
+      "id": "card-rail-gap-unscoped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_activitybar_card.py",
+      "old": "\"\\t\\t\\t&& (!this.layoutService.isVisible(Parts.SIDEBAR_PART) || isMihrabFloatingGap(this.layoutService)); // \"",
+      "new": "\"\\t\\t\\t&& !this.layoutService.isVisible(Parts.SIDEBAR_PART); // \"",
+      "expect": "activitybarPart.ts: أُضيف",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] شريطُ الأنشطة الأيمن لا يحجز فجوتَه مع سمة محراب والشريطُ الجانبيّ ظاهر: الورقةُ ترسمها والشيفرةُ لا."
+    },
+    {
+      "id": "card-applies-without-gap",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_activitybar_card.py",
+      "old": "        if rel == LAYOUT_REL and \"export function isMihrabFloatingGap(\" not in text:\n",
+      "new": "        if False:\n",
+      "expect": "طبّق بلا رقعة الفجوة",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] رقعةُ البطاقة تُطبَّق بلا رقعة الفجوة فتستدعي دالّةً غائبة — لا تُصرَّف الشيفرة، ولا يقول البناءُ لماذا."
+    },
+    {
+      "id": "menu-default-not-upstream",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_menu_tokens.py",
+      "old": "HEIGHT = \"var(--mihrab-menu-item-height, 24px)\"",
+      "new": "HEIGHT = \"var(--mihrab-menu-item-height, 30px)\"",
+      "expect": "أُضيف",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] افتراضُ ارتفاع البند غيرُ قيمة المنبع: تتغيّر القوائمُ في كلّ سمةٍ بلا ورقة الزجاج."
+    },
+    {
+      "id": "menu-blur-default-not-upstream",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_menu_tokens.py",
+      "old": "BLUR = \"blur(var(--mihrab-menu-blur, 12px))\"",
+      "new": "BLUR = \"blur(var(--mihrab-menu-blur, 28px))\"",
+      "expect": "أُضيف",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] افتراضُ تمويه القائمة غيرُ قيمة المنبع."
+    },
+    {
+      "id": "l1-prerequisite-dropped",
+      "guardFile": "tests/apply/check_anchors.py",
+      "guard": "python tests/apply/check_anchors.py --snapshot",
+      "file": "tests/patch_manifest.py",
+      "old": "    \"patch_activitybar_card.py\": [\"patch_floating_gap.py\"],\n",
+      "new": "",
+      "expect": "patch_activitybar_card.py",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] بلا جدول المتطلَّبات يقيس L1 رقعةَ البطاقة على منبعٍ لا دالّةَ فجوةٍ فيه فترفض — أو يُطمئن زورًا."
+    },
+    {
+      "id": "menu-selection-border-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+      "old": "\"menu.selectionBorder\": \"#F0F0F0\",",
+      "new": "",
+      "expect": "لا menu.selectionBorder",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] بلا حافّةٍ للبند المحدَّد يُعرف بصبغة التحديد وحدها (‎1.6:1‎) — دون مؤشّر الحالة ‎3:1‎ لمن يتنقّل بلوحة المفاتيح (مراجعةُ سالي)."
+    },
+    {
+      "id": "inject-card-before-gap",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "  if [ -f ../.mihrab-patch-floating-gap.py ]; then\n    \"${_MIHRAB_PY}\" ../.mihrab-patch-floating-gap.py . || { echo \"محراب: فشلت رُقعة فجوة البطاقات العائمة\" >&2; exit 1; }\n  fi\n  # شريطُ الأنشطة بطاقةٌ مستقلّةٌ مع سمتَي محراب — **بعد** رقعة الفجوة (يستعمل isMihrabFloatingGap). فشلٌ قاتل.\n  if [ -f ../.mihrab-patch-activitybar-card.py ]; then\n    \"${_MIHRAB_PY}\" ../.mihrab-patch-activitybar-card.py . || { echo \"محراب: فشلت رُقعة بطاقة شريط الأنشطة\" >&2; exit 1; }\n  fi\n",
+      "new": "  # شريطُ الأنشطة بطاقةٌ مستقلّةٌ مع سمتَي محراب — **بعد** رقعة الفجوة (يستعمل isMihrabFloatingGap). فشلٌ قاتل.\n  if [ -f ../.mihrab-patch-activitybar-card.py ]; then\n    \"${_MIHRAB_PY}\" ../.mihrab-patch-activitybar-card.py . || { echo \"محراب: فشلت رُقعة بطاقة شريط الأنشطة\" >&2; exit 1; }\n  fi\n  if [ -f ../.mihrab-patch-floating-gap.py ]; then\n    \"${_MIHRAB_PY}\" ../.mihrab-patch-floating-gap.py . || { echo \"محراب: فشلت رُقعة فجوة البطاقات العائمة\" >&2; exit 1; }\n  fi\n",
+      "expect": "يُحقَن قبل متطلَّبه",
+      "why": "[القسم 3] رقعةُ البطاقة تُحقَن قبل رقعة الفجوة: L1 يطبّقهما بالترتيب الصحيح فيخضرّ، والبناءُ يسقط بعد دقائق (مراجعةُ مراد K14)."
+    },
+    {
+      "id": "menu-light-fg-reverted",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+      "old": "\"menu.foreground\": \"#2A3730\"",
+      "new": "\"menu.foreground\": \"#3A4940\"",
+      "expect": "دون ‎4.5:1‎",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] نصُّ القوائم في الفاتحة بلون الواجهة (‏#3A4940): على البند المحدَّد فوق ذروة التوهّج ‎3.58:1‎ بأدنى شفافيّة."
+    },
+    {
+      "id": "menu-keybinding-opacity-upstream-in-light",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t\t--mihrab-menu-keybinding-opacity: 0.85;\n",
+      "new": "\t\t\t--mihrab-menu-keybinding-opacity: 0.7;\n",
+      "expect": "دون ‎4.5:1‎",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] الاختصارُ في الفاتحة بشفافيّة المنبع (‏0.7): ‎3.3:1‎ فوق ذروة التوهّج بأدنى شفافيّة (مراجعةُ سالي)."
+    },
+    {
+      "id": "menu-keybinding-default-not-upstream",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_menu_tokens.py",
+      "old": "KB_OPACITY = \"var(--mihrab-menu-keybinding-opacity, 0.7)\"",
+      "new": "KB_OPACITY = \"var(--mihrab-menu-keybinding-opacity, 0.85)\"",
+      "expect": "أُضيف",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] افتراضُ شفافيّة الاختصار غيرُ قيمة المنبع: تتغيّر القوائمُ في كلّ سمةٍ بلا ورقة الزجاج."
+    },
+    {
+      "id": "menu-shadow-host-has",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": ".monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .shadow-root-host,\n",
+      "new": ".monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .shadow-root-host:has(.monaco-menu-container),\n",
+      "expect": "مضيفُ الظلّ بشرطٍ",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] ‏:has() على مضيف الظلّ لا يرى القائمةَ داخل ظلّه فلا يطابق أبدًا: سقط زجاجُ قائمة سياق المحرّر كلُّه (مراجعةُ أميليا ومراد)."
+    },
+    {
+      "id": "menu-keybinding-opacity-unattributed",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t\t--mihrab-menu-keybinding-opacity: 0.85;\n",
+      "new": "\t\t\t--mihrab-menu-keybinding-opacity: var(--mihrab-kb, 0.85);\n",
+      "expect": "لا يدري الحارسُ",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] شفافيّةُ الاختصار بقيمةٍ لا يحلّلها الحارس: كان يرجع إلى الافتراض صامتًا ويقيس غيرَ ما يُرسَم (مراجعةُ أميليا ومراد)."
+    },
+    {
+      "id": "action-widget-item-radius-upstream",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t\tborder-radius: var(--mihrab-glass-menu-item-radius);\n",
+      "new": "\t\t\tborder-radius: var(--vscode-cornerRadius-small);\n",
+      "expect": "بنودُ القوائم الحديثة",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] بنودُ ‏.action-widget بزاوية المنبع ‎4px‎ حولها قائمةٌ بـ‎14px‎: قاعدةُ ‏.modern-ui تغلب ‏medium (مراجعةُ سالي)."
+    },
+    {
+      "id": "menu-hover-edge-all-focused",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": " .menubar-menu-items-holder .monaco-menu .action-item.focused:hover > .action-menu-item {\n",
+      "new": " .menubar-menu-items-holder .monaco-menu .action-item.focused > .action-menu-item {\n",
+      "expect": "حافّةُ البند تحت الفأرة",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] بلا ‏:hover تُخفى الحافّةُ عن كلّ بندٍ مركَّز في شريط القوائم — يسقط مؤشّرُ لوحة المفاتيح كلُّه."
+    },
+    {
+      "id": "menu-hover-edge-rule-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": ".focused:hover > .action-menu-item {\n\t\t\toutline: none !important;\n",
+      "new": ".focused:hover > .action-menu-item {\n\t\t\toutline: none;\n",
+      "expect": "حافّةُ البند تحت الفأرة",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] بلا ‏!important تغلب الحافّةُ المضمَّنةُ في البند فتظهر تحت الفأرة في قائمة المستكشف وشريط القوائم (مراجعةُ سالي)."
+    },
+    {
+      "id": "menu-tier-760-lowered",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t@media (max-height: 760px) {\n",
+      "new": "\t\t@media (max-height: 730px) {\n",
+      "expect": "درجاتُ النافذة القصيرة",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] حدُّ الدرجة الصغرى إلى ‎730‎: عند ‎740px‎ بندُ ‎26px‎ يتجاوز حدَّ القائمة فيختفي «خروج» — ولا تمسكه نقاطٌ في وسط الدرجات (مراجعةُ مراد)."
+    },
+    {
+      "id": "menu-tiers-order-swapped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t@media (max-height: 792px) {\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {\n\t\t\t\t--mihrab-glass-menu-item-height: 26px;\n\t\t\t}\n\t\t}\n\t\t@media (max-height: 760px) {\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {\n\t\t\t\t--mihrab-glass-menu-item-height: 24px;\n\t\t\t}\n\t\t}\n",
+      "new": "\t\t@media (max-height: 760px) {\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {\n\t\t\t\t--mihrab-glass-menu-item-height: 24px;\n\t\t\t}\n\t\t}\n\t\t@media (max-height: 792px) {\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {\n\t\t\t\t--mihrab-glass-menu-item-height: 26px;\n\t\t\t}\n\t\t}\n",
+      "expect": "بهذا الترتيب",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] الدرجتان مقلوبتان: لتساوي الخصوصيّة تغلب المتأخّرةُ ‏(‎≤792‎ ⇐ ‎26px‎) فتصير النافذةُ المكبَّرة على ‎1366×768‎ ‏‎26px‎ وتتمرّر «ملف» (مراجعةُ مراد)."
+    },
+    {
+      "id": "menu-tier-gate-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t@media (max-height: 760px) {\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {\n",
+      "new": "\t\t@media (max-height: 760px) {\n\t\t\t.monaco-workbench {\n",
+      "expect": "ليست خلف بوّابة",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] درجةُ النافذة القصيرة بلا بوّابة السمتين: تبلغ كلَّ سمةٍ وتغيّر بنودَ قوائمها (مراجعةُ أميليا)."
+    },
+    {
       "id": "l3-profile-back-in-repo",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",

@@ -71,6 +71,7 @@
     "editorSuggestWidget.selectedBackground": "#204640",
     "editorHoverWidget.background": "#152530",
     "peekViewEditor.background": "#12212B",
+    "menu.selectionBorder": "#F0F0F0",
     "modernUI.shellBackground": "#0A161C",
     "modernUI.inactiveShellBackground": "#0D1A21",
     "surface.border": "#2A424E",

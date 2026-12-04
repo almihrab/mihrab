@@ -42,7 +42,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inflateSync } from "node:zlib";
-import { CDP, sleep, key } from "./harness.mjs";
+import { CDP, sleep, key, insertText, activateTab } from "./harness.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "..", "..");
@@ -150,7 +150,10 @@ function measureCards(cdp) {
       .filter(p => p && p.offsetParent).map(p => {
         const r = p.getBoundingClientRect(), c = p.querySelector(":scope > .content");
         const q = c && c.getBoundingClientRect(), n = p.className.split(" ")[1];
-        return { n, l: r.left, r: r.right, t: r.top, b: r.bottom, cell: p.parentElement.getBoundingClientRect().width,
+        const cs = getComputedStyle(p);
+        const square = ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomLeftRadius", "borderBottomRightRadius"]
+          .filter(k => parseFloat(cs[k]) === 0).length;
+        return { n, l: r.left, r: r.right, t: r.top, b: r.bottom, cell: p.parentElement.getBoundingClientRect().width, square,
                  c: q && !["activitybar", "statusbar"].includes(n) && { l: q.left, r: q.right, t: q.top, b: q.bottom } };
       });
     // لكلّ بطاقةٍ جارتُها **الأقرب** يمينًا وتحتًا بين ما يشاركها المحورَ الآخر — لا تصفيةَ بالمسافة: فجوةٌ خاطئةٌ
@@ -188,10 +191,11 @@ async function checkGaps(cdp, want, tag, shrinkLeg = false, need = []) {
   for (const n of need) if (!cards.parts.some(x => x.n === n)) bad(`${tag}${n}: ظاهرةٌ لتُقاس`, "غائبة — لا يُقاس ما حولها");
   if (!cards.gaps.length) bad(`${tag}فجوةُ البطاقات`, "لا بطاقتين متجاورتين تُقاس بينهما الفجوة");
   for (const g of cards.gaps) {
-    // الشريطُ الجانبيّ وشريطُ الأنشطة سكّةٌ واحدةٌ في المنبع بلا فجوة (‏FLOATING_PANEL_INNER_MARGIN، ‏meetsActivityBarRail)
-    // — قِيس على بناءٍ حقيقيٍّ من main: ‎0‎ في كلّ سمة. وبناءُ المراجعة السابق أظهرها ‎10‎ لأنّه حمل رقعةَ بطاقة شريط
-    // الأنشطة من القسم 3؛ فهذا الزوجُ يُراجَع هناك.
-    const w = /^(sidebar\|activitybar|activitybar\|sidebar)$/.test(g.pair) ? 0 : want;
+    // الشريطُ الجانبيّ وشريطُ الأنشطة: بطاقتان بينهما الفجوةُ نفسُها مع سمتَي محراب (‏build/patch_activitybar_card.py،
+    // القسم 3)، وسكّةٌ واحدةٌ بلا فجوةٍ كالمنبع مع غيرهما وفي المضغوطة (‏FLOATING_PANEL_INNER_MARGIN، ‏meetsActivityBarRail).
+    // ‏`want === GAP_PX` يعني سمةَ محراب خارج المضغوطة.
+    const rail = /^(sidebar\|activitybar|activitybar\|sidebar)$/.test(g.pair);
+    const w = rail && want !== GAP_PX ? 0 : want;
     if (Math.abs(g.gap - w) <= GAP_TOL) ok(`${tag}فجوةُ ${g.pair} = ${w}px`, g.gap.toFixed(2));
     else bad(`${tag}فجوةُ ${g.pair} = ${w}px`, `${g.gap.toFixed(2)}px — الشيفرةُ والورقةُ مختلفتان على الهامش، أو لم تتبع السمة؟`);
   }
@@ -205,7 +209,195 @@ async function checkGaps(cdp, want, tag, shrinkLeg = false, need = []) {
     if (over <= GAP_TOL && insetR <= UNDERFILL_FRESH + GAP_TOL && insetL <= limitL) ok(`${tag}${p.n}: المحتوى يملأ بطاقته ولا يفيض`, `حافّة ${insetL.toFixed(2)}/${insetR.toFixed(2)}px`);
     else bad(`${tag}${p.n}: المحتوى يملأ بطاقته ولا يفيض`, `يفيض ${over.toFixed(1)}px · يقصر ${insetL.toFixed(1)}/${insetR.toFixed(1)}px (يسار/يمين) — الشيفرةُ تُنقص هامشًا غيرَ الذي ترسمه الورقة`);
   }
+  // زوايا الشريطين (القسم 3): مع سمة محراب خارج المضغوطة بطاقتان مستديرتا الزوايا الأربع؛ ومع غيرها سكّةٌ واحدةٌ
+  // يتنازل فيها الشريطُ الجانبيّ عن زاويتيه المواجهتين لشريط الأنشطة (كالمنبع).
+  const side = cards.parts.find(x => x.n === "sidebar"), bar = cards.parts.find(x => x.n === "activitybar");
+  if (side && bar && want !== 0) {
+    const card = want === GAP_PX;
+    for (const [p, need] of [[side, card ? 0 : 2], [bar, card ? 0 : null]]) {
+      if (need === null) continue;
+      if (p.square === need) ok(`${tag}${p.n}: ${card ? "بطاقةٌ مستديرةُ الزوايا الأربع" : "سكّةٌ مع شريط الأنشطة (زاويتان قائمتان)"}`);
+      else bad(`${tag}${p.n}: ${card ? "بطاقةٌ مستديرةُ الزوايا الأربع" : "سكّةٌ مع شريط الأنشطة"}`, `زوايا قائمة: ${p.square} لا ${need}`);
+    }
+  }
   return cards;
+}
+
+// ٨. القوائمُ (القسم 3): قائمةُ السياق في المحرّر تُرسَم في shadow DOM؛ ورقةُ الزجاج تضبط متغيّراتِها على المضيف.
+//    مع سمة محراب: بندٌ ‎30px‎، وزوايا ‎14px‎، وتمويهُ البطاقات (‏28px)؛ ومع غيرها قيمُ المنبع (‏24px · ‎12px‎) — رقعةُ
+//    ‏patch_menu_tokens.py لا تغيّر بكسلًا بلا الورقة.
+// درجاتُ النافذة القصيرة في الورقة (‏@media max-height): ارتفاعُ بند القائمة في سمتَي محراب بحسب ارتفاع النافذة.
+// جدولٌ واحدٌ يقرؤه الموضعان (مراجعةُ أميليا ومراد)؛ ويحرس L0 أنّ الورقة تطابقه.
+const MENU_TIERS = [[760, 24], [792, 26], [840, 28]];
+const glassItemH = vh => (MENU_TIERS.find(([max]) => vh <= max) || [0, 30])[1];
+
+async function checkMenus(cdp, tag, glass, opener = "context", kbOpacity = 0.7) {
+  // ‏"context": قائمةُ السياق على صفٍّ في المستكشف (المحرّرُ قد يعرض صفحةَ الترحيب فلا قائمةَ له).
+  // ‏"menubar": أوّلُ قائمةٍ في شريط القوائم (ملف) — حاويتُها ‏.menubar-menu-items-holder، في الصفحة (قِيس).
+  // ‏"editor": قائمةُ السياق في المحرّر — **في shadow DOM** (‏editor.useShadowDOM)، بخلاف قائمة المستكشف التي في الصفحة.
+  //    ‏`.shadow-root-host:has(...)` لا يراها، وسقطت بها كلُّها إلى قيم المنبع ولم يُمسَك (مراجعةُ أميليا ومراد).
+  const what = opener === "menubar" ? "قائمةُ شريط القوائم" : opener === "editor" ? "قائمةُ سياق المحرّر" : "قائمةُ السياق";
+  if (opener === "editor" && !await activateTab(cdp, "مثال")) { bad(`${tag}${what}`, "لا تبويبَ للملفّ"); return; }
+  const target = opener === "menubar" ? ".menubar .menubar-menu-button" : opener === "editor" ? ".part.editor .monaco-editor .view-line" : ".part.sidebar .monaco-list-row";
+  const at = await cdp.evaluate(`(() => { const r = document.querySelector(${JSON.stringify(target)})?.getBoundingClientRect();
+    return r ? { x: r.left + Math.min(40, r.width / 2), y: r.top + r.height / 2 } : null; })()`);
+  if (!at) { bad(`${tag}${what}`, "لا موضعَ يُنقر لفتحها"); return; }
+  const open = async () => {
+    await cdp.cmd("Input.dispatchMouseEvent", { type: "mouseMoved", x: at.x, y: at.y });
+    for (const type of ["mousePressed", "mouseReleased"]) {
+      await cdp.cmd("Input.dispatchMouseEvent", { type, x: at.x, y: at.y, button: opener === "menubar" ? "left" : "right", clickCount: 1 });
+    }
+  };
+  await open();
+  // القائمةُ في الصفحة (‏.context-view.monaco-menu-container، وزجاجُها في ::before — قِيس على 1.143) أو في shadow DOM.
+  const probe = `(() => {
+      // ‏ref(css): لونٌ محسوبٌ داخل الحاوية نفسِها (فيرث متغيّراتِها) — للمقارنة لا للرسم.
+      const ref = (cont, css) => { const d = document.createElement("div"); d.style.background = css; cont.appendChild(d);
+        const c = getComputedStyle(d).backgroundColor; d.remove(); return c; };
+      const measure = (cont) => { const item = cont.querySelector(".action-menu-item"); if (!item) return null;
+        const ib = item.getBoundingClientRect(); if (!ib.height) return null; const b = getComputedStyle(cont, "::before");
+        const ic = getComputedStyle(item);
+        return { h: parseFloat(ic.height), radius: parseFloat(b.borderTopLeftRadius), itemRadius: parseFloat(ic.borderTopLeftRadius),
+                 blur: b.content === "none" ? "none" : b.backdropFilter, bg: b.backgroundColor,
+                 // الخلفيّةُ نفسُها **بلا صبغة**: إن ساوتها خلفيّةُ القائمة فالصبغةُ (‏--mihrab-glass-menu-tint) غائبة.
+                 untinted: ref(cont, "color-mix(in srgb, var(--modern-ui-solid-menu-background) calc(var(--modern-ui-glass-opacity, 80%) - 10%), transparent)"),
+                 // ما يجب أن يكونه البندُ المحدَّد (تجاوزُ ‏list.hoverBackground في القائمة).
+                 selRef: ref(cont, "color-mix(in srgb, var(--vscode-focusBorder) var(--mihrab-glass-menu-selection), transparent)"),
+                 edgeRef: ref(cont, "var(--vscode-menu-selectionBorder)"),
+                 kb: (() => { const k = cont.querySelector(".action-item:not(.disabled) .keybinding:not([hidden])"); return k ? parseFloat(getComputedStyle(k).opacity) : null; })(),
+                 shadow: cont.getRootNode() instanceof ShadowRoot, dpr: devicePixelRatio, vh: innerHeight,
+                 first: { x: ib.left + ib.width / 2, y: ib.top + ib.height / 2 } }; };
+      for (const cv of document.querySelectorAll(".context-view.monaco-menu-container, .menubar-menu-items-holder.monaco-menu-container")) { const m = measure(cv); if (m) return m; }
+      for (const h of document.querySelectorAll(".shadow-root-host")) { const c = h.shadowRoot?.querySelector(".monaco-menu-container"); const n = c && measure(c); if (n) return n; }
+      return null; })()`;
+  let m = null, edge = null;
+  for (let attempt = 0; attempt < 2 && !m; attempt++) {
+    // ‏**محاولةٌ ثانية**: بعد سلسلةٍ طويلةٍ من التبديل قد يلتقط النقرةَ الأولى ما بقي مفتوحًا (قِيس متقطّعًا).
+    if (attempt) { await key(cdp, 27, "Escape", 0); await sleep(500); await open(); }
+    for (let i = 0; i < 20 && !m; i++) { m = await cdp.evaluate(probe); if (!m) await sleep(250); }
+  }
+  let hover = null;
+  if (m && glass === true) {
+    // المرورُ بالفأرة على أوّل بند: خلفيّتُه صبغةُ التمييز التي تضبطها الورقة (مراجعةُ مراد: حذفُ التجاوز كان يمرّ).
+    // ‏**محاولاتٌ ثلاث**: قِيس مرّةً في الجولة الأولى لا بندَ مركَّزَ بعد المرور ولا بعد ‏↓ — فالقائمةُ لم تملك التركيز أو
+    // أُغلقت، والسببُ غيرُ مُثبَت (مراجعةُ مراد). قبل كلّ إعادةٍ يُتحقَّق أنّها ما زالت مفتوحة (وإلّا تُفتح ثانيةً)،
+    // ويُخرَج المؤشّرُ ثمّ يُعاد فيُطلَق ‏mouseover من جديد؛ وتُطبَع الإعادةُ كي لا يختفي تكرارُها.
+    const menuOpen = `!!(document.querySelector(".context-view.monaco-menu-container .monaco-menu, .menubar-menu-items-holder .monaco-menu")
+      || [...document.querySelectorAll(".shadow-root-host")].some(h => h.shadowRoot?.querySelector(".monaco-menu")))`;
+    let retries = 0;
+    for (let t = 0; t < 3 && !hover; t++) {
+      if (t) {
+        retries++;
+        if (!await cdp.evaluate(menuOpen)) {
+          await open(); await sleep(1000);
+          const again = await cdp.evaluate(probe); if (again) m.first = again.first;   // القائمةُ الجديدة قد تقع في موضعٍ آخر
+        }
+        // خارجَ البند إلى منتصف المحرّر (لا ‏(2,2) — في الواجهة اليمنى-يسرى قد يقع على أزرار النافذة أو زرّ قائمةٍ آخر — مراجعةُ أميليا).
+        const away = await cdp.evaluate(`(() => { const r = document.querySelector(".part.editor")?.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: 400, y: 400 }; })()`);
+        await cdp.cmd("Input.dispatchMouseEvent", { type: "mouseMoved", x: away.x, y: away.y }); await sleep(150);
+      }
+      await cdp.cmd("Input.dispatchMouseEvent", { type: "mouseMoved", x: m.first.x, y: m.first.y });
+      await sleep(400);
+      hover = await cdp.evaluate(`(() => { const roots = [document, ...[...document.querySelectorAll(".shadow-root-host")].map(h => h.shadowRoot).filter(Boolean)];
+        // البندُ المركَّز **تحت المؤشّر** — لا أيُّ مركَّز (مراجعةُ أميليا): بندٌ مركَّزٌ مسبقًا كان يُقاس مكانَه.
+        for (const r of roots) { const f = r.querySelector(".monaco-menu .action-item.focused:hover > .action-menu-item"); if (!f) continue;
+          const c = getComputedStyle(f); return { bg: c.backgroundColor, outline: c.outlineStyle }; } return null; })()`);
+    }
+    if (retries) console.log(`    ⚠ [أُعيد ×${retries}] لا بندَ مركَّزَ تحت المؤشّر في ${tag}${what} — إن تكرّر فهو عيبُ تركيزٍ لا توقيت (مراجعةُ مراد)`);
+    // تنقُّلُ لوحة المفاتيح (‏↓): البندُ المحدَّد بحافّةٍ بلون نصّ القائمة (‏menu.selectionBorder، ‏:focus-visible) — مؤشّرُ حالةٍ
+    // ‎≥3:1‎ حيث الصبغةُ وحدها ‎1.6:1‎ (مراجعةُ سالي).
+    await key(cdp, 40, "ArrowDown", 0);
+    await sleep(400);
+    edge = await cdp.evaluate(`(() => { const roots = [document, ...[...document.querySelectorAll(".shadow-root-host")].map(h => h.shadowRoot).filter(Boolean)];
+      for (const r of roots) { const f = r.querySelector(".monaco-menu .action-item.focused > .action-menu-item"); if (!f) continue;
+        const c = getComputedStyle(f); return { style: c.outlineStyle, width: parseFloat(c.outlineWidth), color: c.outlineColor }; } return null; })()`);
+  }
+  await key(cdp, 27, "Escape", 0);
+  await sleep(400);
+  if (!m) { bad(`${tag}${what}`, "لم تظهر"); return; }
+  // موضعُ القائمة: قائمةُ المحرّر في الظلّ، والباقيتان في الصفحة — وإلّا نجح فرعُ "editor" دون أن يمسّ مسارَ الظلّ
+  // الذي سقط به ‏:has() (مراجعةُ مراد).
+  const wantShadow = opener === "editor";
+  if (m.shadow === wantShadow) ok(`${tag}${what}: ${wantShadow ? "في shadow DOM" : "في الصفحة"}`, String(m.shadow));
+  else bad(`${tag}${what}: ${wantShadow ? "في shadow DOM" : "في الصفحة"}`, `shadow = ${m.shadow} — تغيّر موضعُها فلا يُختبر المسارُ المقصود`);
+  // ‏glass: سمةُ محراب؛ false: سمةٌ أخرى بزجاج المنبع (‏12px)؛ "hc": التباينُ العالي بلا زجاجٍ أصلًا (لا تمويه).
+  // ارتفاعُ البند في سمتَي محراب يتبع ارتفاعَ النافذة (درجاتُ النافذة القصيرة في الورقة): ‎30px‎ فوق ‎840px‎، و‎26px‎ حتّاها،
+  // و‎24px‎ حتّى ‎760px‎ — فنافذةُ القياس نفسُها قد تكون قصيرة (حاسوبٌ بتحجيم ‎125%‎).
+  const glassH = glassItemH(m.vh);
+  const [h, r, b] = glass === true ? [glassH, 14, "28px"] : glass === "hc" ? [24, null, null] : [24, null, "12px"];
+  // الارتفاعُ من النمط المحسوب لا من المستطيل: ‏DPR كسريٌّ كان يقرّب ‎24‎ إلى ‎23‎ فلا يتميّز المنبعُ عن جاره (مراجعةُ مراد).
+  if (Math.abs(m.h - h) <= 0.5) ok(`${tag}${what}: ارتفاعُ البند ${h}px`, `${m.h}px`);
+  else bad(`${tag}${what}: ارتفاعُ البند ${h}px`, `${m.h}px — ${glass ? "متغيّرُ القوائم لا يبلغها أو الرقعةُ غائبة" : "الرقعةُ غيّرت ما لا تمسّه بلا الورقة"}`);
+  if (r !== null) {
+    if (Math.abs(m.radius - r) <= 0.5) ok(`${tag}${what}: زوايا ${r}px`, `${m.radius}px`);
+    else bad(`${tag}${what}: زوايا ${r}px`, `${m.radius}px`);
+  }
+  if (glass === true) {
+    // زوايا البند ‎8px‎ (‏--vscode-cornerRadius-medium في القائمة)، والصبغةُ حاضرة، والتحديدُ صبغةُ التمييز — قيمٌ لا يحرسها غيرُ هذا.
+    if (Math.abs(m.itemRadius - 8) <= 0.5) ok(`${tag}${what}: زوايا البند 8px`, `${m.itemRadius}px`);
+    else bad(`${tag}${what}: زوايا البند 8px`, `${m.itemRadius}px`);
+    if (m.bg !== m.untinted) ok(`${tag}${what}: الخلفيّةُ مصبوغةٌ بلون التمييز`, m.bg);
+    else bad(`${tag}${what}: الخلفيّةُ مصبوغةٌ بلون التمييز`, `${m.bg} = بلا صبغة`);
+    if (hover?.bg === m.selRef) ok(`${tag}${what}: البندُ المحدَّد صبغةُ التمييز`, hover.bg);
+    else bad(`${tag}${what}: البندُ المحدَّد صبغةُ التمييز`, `${hover?.bg} لا ${m.selRef}`);
+    // المرورُ بالفأرة **بلا حافّة** — الصبغةُ وحدها؛ الحافّةُ للوحة المفاتيح (‏:focus-visible في المنبع) (مراجعةُ سالي).
+    if (hover && hover.outline === "none") ok(`${tag}${what}: المرورُ بالفأرة بلا حافّة`, hover.outline);
+    else bad(`${tag}${what}: المرورُ بالفأرة بلا حافّة`, `${hover?.outline} — الحافّةُ تظهر للفأرة أيضًا`);
+    // الحافّةُ مرسومةٌ (نمطٌ لا ‏none)، وعرضُها ‏1px، **ولونُها لونُ menu.selectionBorder** (مراجعةُ أميليا ومراد: كان أيُّ لونٍ يمرّ).
+    // العرضُ ‎1px‎ مقرَّبًا إلى بكسلات الجهاز بالأرضيّة كما يفعل Chromium: ‎0.8‎ عند ‎125%‎، و‎0.667‎ عند ‎150%‎ (مراجعةُ أميليا).
+    const e = edge || {}, wantW = Math.max(1, Math.floor(m.dpr)) / m.dpr;
+    if (e.style === "solid" && Math.abs(e.width - wantW) <= 0.02 && e.color === m.edgeRef) ok(`${tag}${what}: حافّةُ البند المحدَّد بلوحة المفاتيح`, `${e.style} ${e.width}px ${e.color}`);
+    else bad(`${tag}${what}: حافّةُ البند المحدَّد بلوحة المفاتيح`, `${JSON.stringify(edge)} لا solid ${wantW.toFixed(3)}px ${m.edgeRef} — بلا menu.selectionBorder يُعرف البندُ بصبغةٍ ‎1.6:1‎ وحدها`);
+    // شفافيّةُ الاختصار: ‏0.7 (المنبع) في الداكنة، و‏0.85 في الفاتحة (مراجعةُ سالي، قرارُ المالك).
+    if (m.kb === null) bad(`${tag}${what}: شفافيّةُ الاختصار ${kbOpacity}`, "لا اختصارَ في القائمة يُقاس");
+    else if (Math.abs(m.kb - kbOpacity) <= 0.01) ok(`${tag}${what}: شفافيّةُ الاختصار ${kbOpacity}`, String(m.kb));
+    else bad(`${tag}${what}: شفافيّةُ الاختصار ${kbOpacity}`, `${m.kb} — متغيّرُ الشفافيّة لا يبلغها أو الرقعةُ غائبة`);
+  }
+  if (b === null) {
+    if (!/blur\(/.test(m.blur)) ok(`${tag}${what}: بلا زجاج (التباينُ العالي)`, m.blur);
+    else bad(`${tag}${what}: بلا زجاج (التباينُ العالي)`, m.blur);
+  } else if (m.blur.includes(`blur(${b})`)) ok(`${tag}${what}: تمويه ${b}`, m.blur);
+  else bad(`${tag}${what}: تمويه ${b}`, m.blur);
+}
+
+// النافذةُ القصيرة: قائمةُ «ملف» كلُّها في النافذة بلا تمرير **وبهامشِ بندٍ** (مراجعةُ مراد؛ وسالي: كان «خروج» يختفي) —
+// بحسب ‏MENU_TIERS؛ والنافذةُ المكبَّرة على شاشة ‎1366×768‎ يقتطع منها شريطُ المهامّ (مراجعةُ أميليا).
+// والحدُّ هو ‏maxHeight الذي يضعه المنبعُ على ‏.monaco-menu — لا ارتفاعُ إطار التمرير، الذي يساوي القائمةَ متى اتّسعت فلا هامشَ يُرى.
+async function checkShortWindow(cdp, height, tag = "", glass = true) {
+  const what = `${tag}قائمةُ «ملف» في نافذةٍ ‎${height}px‎`;
+  // الارتفاعاتُ هنا من مضاعفات ‎4‎: بتحجيم ‎125%‎ تأتي بخطواتِ ‎0.8px‎ فلا تُبلَغ ‎841‎ ولا ‎795‎ بعينها (قِيس: ‎842‎ و‎795.2‎) —
+  // ويفحص ما بعده أنّها بُلغت. وحدودُ الدرجات متّصلة، فالارتفاعُ الكسريُّ عند المستخدم يقع في درجةٍ تتّسع له.
+  await cdp.cmd("Emulation.setDeviceMetricsOverride", { width: 1366, height, deviceScaleFactor: 0, mobile: false });
+  try {
+    await sleep(800);
+    const at = await cdp.evaluate(`(() => { const r = document.querySelector(".menubar .menubar-menu-button")?.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; })()`);
+    if (!at) { bad(what, "لا زرَّ «ملف»"); return; }
+    await cdp.cmd("Input.dispatchMouseEvent", { type: "mouseMoved", x: at.x, y: at.y });
+    for (const type of ["mousePressed", "mouseReleased"]) await cdp.cmd("Input.dispatchMouseEvent", { type, x: at.x, y: at.y, button: "left", clickCount: 1 });
+    let r = null;
+    for (let i = 0; i < 20 && !r; i++) {
+      r = await cdp.evaluate(`(() => { const h = document.querySelector(".menubar-menu-items-holder.monaco-menu-container"); const a = h?.querySelector(".actions-container");
+        const menu = h?.querySelector(".monaco-menu"); const bar = h?.querySelector(".monaco-action-bar"); const i = h?.querySelector(".action-menu-item");
+        const cap = menu && parseFloat(menu.style.maxHeight);
+        return a && bar && i && cap ? { vh: innerHeight, h: parseFloat(getComputedStyle(i).height), content: bar.scrollHeight, visible: cap } : null; })()`);
+      if (!r) await sleep(250);
+    }
+    await key(cdp, 27, "Escape", 0); await sleep(300);
+    if (!r) { bad(what, "لم تظهر"); return; }
+    // سمةٌ أخرى: البندُ على المنبع (‎24px‎) — قاعدةُ النافذة القصيرة خلفَ البوّابة (مراجعةُ مراد). ولا شرطَ عليها في التمرير.
+    // المحاكاةُ بلغت الارتفاعَ المطلوب — وإلّا قِيس غيرُه وقد يعطي القيمةَ نفسَها (مراجعةُ أميليا).
+    if (Math.abs(r.vh - height) > 0.5) { bad(what, `النافذةُ ${r.vh}px لا ${height}px — لم تبلغها المحاكاة`); return; }
+    const want = glass ? glassItemH(height) : 24;
+    if (Math.abs(r.h - want) <= 0.5) ok(`${what}: ارتفاعُ البند ${want}px`, `${r.h}px (النافذة ${r.vh}px)`);
+    else bad(`${what}: ارتفاعُ البند ${want}px`, `${r.h}px — ${glass ? "قاعدةُ ‏max-height غائبة" : "قاعدةُ النافذة القصيرة تبلغ ما خارج سمتَي محراب"}`);
+    // كلُّها ظاهرةٌ **وبهامشِ بندٍ**: بندٌ شرطيٌّ في «ملف» (مشاركة، إغلاقُ مساحة العمل) لا يُسقط «خروج» (مراجعةُ مراد).
+    if (glass) {
+      if (r.content + r.h <= r.visible) ok(`${what}: كلُّها ظاهرةٌ بلا تمرير وبهامشِ بند`, `${r.content} + ${r.h} ≤ ${r.visible}`);
+      else bad(`${what}: كلُّها ظاهرةٌ بلا تمرير وبهامشِ بند`, `${r.content} + ${r.h} > ${r.visible} (حدُّ القائمة) — بندٌ زائدٌ يُخفي آخرَ البنود`);
+    }
+  } finally {
+    await cdp.cmd("Emulation.clearDeviceMetricsOverride"); await sleep(600);
+  }
 }
 
 // يبدّل الإعدادات (السمةَ أو الكثافة) بكتابة الملفّ (المحرّرُ يراقبه) وينتظر الشرطَ على القشرة ثمّ استقرارَ الرسم.
@@ -224,6 +416,18 @@ async function switchSettings(cdp, settingsPath, settings, extra, classTest) {
     await sleep(1500);
   }
   return false;
+}
+
+// أمرٌ من لوحة الأوامر باسمه الإنجليزيّ (يطابق في الواجهة العربيّة)؛ النصُّ يُدخَل بإقرار وصوله (‏insertText).
+async function runCommand(cdp, name) {
+  await key(cdp, 80, "KeyP", MOD_CMD | 8);
+  if (!await waitFor(cdp, `(() => { const q = document.querySelector(".quick-input-widget"); return !!q && getComputedStyle(q).display !== "none"; })()`, 5000)) return false;
+  await sleep(300);
+  await insertText(cdp, name);
+  await sleep(700);
+  await key(cdp, 13, "Enter", 0);
+  await sleep(1200);
+  return true;
 }
 
 async function measureTheme(theme) {
@@ -255,6 +459,9 @@ async function measureTheme(theme) {
     }
     // المنبعُ يضع صنفَ البوّابة بعد أن يتأكّد من التركيب بالمعالج الرسوميّ (‏frostedGlass.contribution.ts).
     await waitFor(cdp, `document.querySelector(".monaco-workbench").classList.contains("modern-ui-frosted-glass")`, 30000);
+    // وصنفُ السمة: سمةُ إضافةٍ تُطبَّق بعد أن يسجّلها سجلُّ السمات، فقد يتأخّر عن البوّابة بُعيد الإقلاع (قِيس متقطّعًا:
+    // ‏{gate:true, theme:false} ثمّ نجح ما بعده في الجولة نفسها). ووميضُ أوّل تشغيلٍ تقيسه جولتُه هو لا هذه.
+    await waitFor(cdp, `[...document.querySelector(".monaco-workbench").classList].some(c => /^mihrab-mihrab-themes-themes-mihrab-(dark|light)-color-theme-json$/.test(c))`, 30000);
     // اللوحةُ السفليّة مخفيّةٌ افتراضًا: تُفتح كي تُقاس طبقتُها (مراجعةُ مراد).
     // و«المشاكل» تحديدًا (‏Ctrl+Shift+M): ‏Ctrl+J يفتح آخرَ عرضٍ في اللوحة، والطرفيّةُ سطحٌ مُصمَتٌ يُرسَم على
     // ‏canvas فتُفسد قياسَ البكسل (قِيس: فشلٌ متقطّع بخشونة ‎1.66‎ كانت الطرفيّة).
@@ -415,11 +622,21 @@ async function measureTheme(theme) {
     // ٧. فجوةُ البطاقات بسمة محراب، ثمّ بسمةٍ غيرِها **بلا إعادة تشغيل** (‏4px، المنبع)، ثمّ بالعودة (القسم 2ب).
     //    والمحتوى يملأ بطاقته في كلّ حال، والبكسلاتُ المحرَّرةُ تذهب إلى المحرّر لا إلى الشريطين الجانبيّين.
     const before = await checkGaps(cdp, GAP_PX, "");
+    const kb = theme === THEMES[1] ? 0.85 : 0.7;
+    await checkMenus(cdp, "", true, "context", kb);
+    await checkMenus(cdp, "", true, "menubar", kb);
+    await checkMenus(cdp, "", true, "editor", kb);
+    // حدّا كلّ درجة (مراجعةُ مراد: نقاطٌ في وسطها لا تمسك حدًّا منزاحًا) بأقربِ ما يُمثَّل بدقّة (مضاعفاتُ ‎4‎): ‎844‎ أضيقُ
+    // ‎30px‎ (‎6.5px‎ فوق هامش البند)؛ و‎720‎ النافذةُ المكبَّرة الحقيقيّة على ‎1366×768‎. و‎30px‎ لا تبلغه نافذةُ القياس إن قصُرت إلّا هنا.
+    for (const height of [844, 840, 796, 792, 764, 760, 720]) await checkShortWindow(cdp, height);
     const mihrabClass = `c.some(x => /^mihrab-mihrab-themes-themes-mihrab-(dark|light)-color-theme-json$/.test(x))`;
     const notMihrab = `!(${mihrabClass})`;
     const toTheme = t => switchSettings(cdp, settingsPath, settings, { "workbench.colorTheme": t }, t === theme ? mihrabClass : notMihrab);
     if (await toTheme(OTHER_THEME)) {
       const after = await checkGaps(cdp, UPSTREAM_GAP_PX, `[${OTHER_THEME}] `, true);
+      await checkMenus(cdp, `[${OTHER_THEME}] `, false);
+      await checkMenus(cdp, `[${OTHER_THEME}] `, false, "menubar");
+      await checkShortWindow(cdp, 768, `[${OTHER_THEME}] `, false);
       // شريطُ الأنشطة يُبلغ الشبكةَ بعرضه الجديد (‏_onDidChange) فتُعطى البكسلاتُ المحرَّرةُ للمحرّر كما في تبديل الكثافة
       // في المنبع؛ وبلا ذلك تذهب إلى الشريط الثانويّ (مراجعةُ مراد: طفرةٌ كانت لا تُمسَك).
       for (const n of SIDEBARS) {
@@ -460,6 +677,7 @@ async function measureTheme(theme) {
     const hcTheme = theme === THEMES[0] ? "محراب الداكنة عالية التباين" : "محراب الفاتحة عالية التباين";
     if (await switchSettings(cdp, settingsPath, settings, { "workbench.colorTheme": hcTheme }, `c.some(x => /^mihrab-mihrab-themes-themes-mihrab-hc-(dark|light)-color-theme-json$/.test(x))`)) {
       await checkGaps(cdp, UPSTREAM_GAP_PX, `[${hcTheme}] `, true);
+      await checkMenus(cdp, `[${hcTheme}] `, "hc");
     } else bad(`تبديلُ السمة إلى ${hcTheme}`, "لم يظهر صنفُها على القشرة خلال ‎20s‎");
     if (!await toTheme(theme)) bad(`العودةُ إلى ${theme}`, "لم يعد صنفُ سمة محراب");
 
@@ -470,6 +688,29 @@ async function measureTheme(theme) {
     if (await switchSettings(cdp, settingsPath, settings, { "workbench.colorTheme": theme }, `!c.includes("modern-ui-compact")`)) {
       await checkGaps(cdp, GAP_PX, "[بعد المضغوطة] ");
     } else bad("العودةُ من الكثافة المضغوطة", "لم يزل صنفُها");
+
+    // مواضعُ البطاقة التي لا يبلغها التخطيطُ الافتراضيّ (مراجعةُ أميليا): الشريطُ الجانبيّ يسارًا (‏meetsActivityBarRail
+    // وقاعدةُ ‏.sidebar.left)، واللوحةُ ممتدّةٌ تحت الشريط الجانبيّ إلى شريط الأنشطة (‏panelMeetsRightActivityBar وقاعدتُها).
+    // مع سمة محراب ثمّ مع Dark Modern، ثمّ يُعاد الإعداد.
+    for (const [label, extra, ready] of [
+      ["الشريطُ يسارًا", { "workbench.sideBar.location": "left" }, `!!document.querySelector(".part.sidebar.left")`],
+      ["لوحةٌ ممتدّة", null, `document.querySelector(".monaco-workbench").classList.contains("panel-alignment-justify")`],
+    ]) {
+      // محاذاةُ اللوحة حالُ تخطيطٍ (‏panel.alignment) لا إعداد: تُضبَط بأمرها من لوحة الأوامر (الاسمُ الإنجليزيّ يطابق
+      // في الواجهة العربيّة)، وتُعاد «وسطًا» بعد القياس.
+      if (extra) writeFileSync(settingsPath, JSON.stringify({ ...settings, "workbench.colorTheme": theme, ...extra }, null, 1), "utf8");
+      else await runCommand(cdp, "Set Panel Alignment to Justify");
+      if (!await waitFor(cdp, ready, 20000)) { bad(`[${label}] الإعداد`, "لم يُطبَّق خلال ‎20s‎"); continue; }
+      await sleep(1500);
+      await checkGaps(cdp, GAP_PX, `[${label}] `, false, ["sidebar", "activitybar", "editor", "panel"]);
+      if (await switchSettings(cdp, settingsPath, { ...settings, ...(extra || {}) }, { "workbench.colorTheme": OTHER_THEME }, notMihrab)) {
+        await checkGaps(cdp, UPSTREAM_GAP_PX, `[${label} · ${OTHER_THEME}] `, true, ["sidebar", "activitybar", "editor", "panel"]);
+      } else bad(`[${label}] تبديلُ السمة`, "لم يتبدّل");
+      writeFileSync(settingsPath, JSON.stringify({ ...settings, "workbench.colorTheme": theme }, null, 1), "utf8");
+      if (!extra) await runCommand(cdp, "Set Panel Alignment to Center");
+      await waitFor(cdp, `!(${ready}) && [...document.querySelector(".monaco-workbench").classList].some(x => /^mihrab-mihrab-themes-themes-mihrab-(dark|light)-color-theme-json$/.test(x))`, 20000);
+      await sleep(1500);
+    }
     cdp.close();
   } finally {
     // ‏Electron على ويندوز: قتلُ العمليّة الرئيسة وحدَها يُبقي أبناءها ومنفذَ التنقيح محجوزًا للسمة التالية.
@@ -575,6 +816,8 @@ async function measureFirstRun() {
       requestAnimationFrame(tick); return document.querySelector(".part.sidebar") ? "late" : "early"; })()`);
     await sleep(21000);
     const frames = await cdp.evaluate("window.__mf");
+    // أُعيد تحميلُ الصفحة بعد تركيب الراصد (قِيس متقطّعًا في أوّل تشغيل) فضاع سجلُّه: يُعاد التشغيلُ كلُّه مرّةً.
+    if (!Array.isArray(frames)) { cdp.close(); throw new Error("MIHRAB_FIRSTRUN_LOST"); }
     console.log("    [قياس] " + frames.map(f => `${f.t}ms ${f.m ? "محراب" : "مؤقّتة"} ${f.gap}`).join(" · "));
     if (state === "late") bad("أوّلُ تشغيل: الرصدُ سبق رسمَ المنضدة", "اتّصل CDP بعد ظهور الشريط الجانبيّ — لا يُقاس التزامن");
     else if (!frames.length || !frames[frames.length - 1].m) bad("أوّلُ تشغيل: تُطبَّق سمةُ المنتج", JSON.stringify(frames));
@@ -601,7 +844,8 @@ try {
   console.log(`  الحزمة: ${EXE}`);
   for (const t of THEMES) await measureTheme(t);
   await measureBootOther();
-  await measureFirstRun();
+  try { await measureFirstRun(); }
+  catch (e) { if (e.message !== "MIHRAB_FIRSTRUN_LOST") throw e; console.log("    ⚠ [أُعيد] ضاع سجلُّ الإطارات بإعادة تحميل الصفحة — إن تكرّر فقد تكون إعادةُ التحميل هي الوميضَ نفسَه (مراجعةُ أميليا)"); await measureFirstRun(); }
   console.log(`─── ${failed ? "❌ " + failed + " فشل" : "✅ نجح كلُّه"} ───`);
 } catch (e) {
   console.error(`❌ خطأ تشغيليّ: ${e.message}`);

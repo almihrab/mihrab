@@ -165,7 +165,15 @@ def _mix(a, b, t):
     return "#" + "".join(f"{round(x * t + y * (1 - t)):02X}" for x, y in zip(ca, cb))
 
 
+# لونُ نصّ القوائم مصدرًا واحدًا لحافّة البند المحدَّد أيضًا (مراجعةُ أميليا). الداكنةُ: افتراضُ المنبع لـ‏dropdown.foreground.
+MENU_FG_DARK = "#F0F0F0"
+MENU_FG_LIGHT = "#2A3730"
 MODERN_DARK = {
+    # حافّةُ البند المحدَّد في القوائم: يرسمها المنبعُ لِتنقُّل لوحة المفاتيح وحده (‏:focus-visible، ‏menu.ts)، فيرى من لا
+    # يرى المؤشّرَ أين هو. صبغةُ التحديد (‎30%‎) لا تتجاوز ‎1.6:1‎ مع خلفيّة القائمة، وتقويتُها تُسقط تباينَ النصّ عليها؛
+    # والحافّةُ مؤشّرُ حالةٍ ‎≥3:1‎ (‏WCAG 1.4.11) — مراجعةُ سالي. **بلون نصّ القائمة لا بلون التمييز**: القائمةُ الزجاجيّة
+    # فوق ذروة التوهّج الفيروزيّ تصير فيروزيّةً فتغيب فيها حافّةٌ فيروزيّة (قِيس: ‎1.9:1‎ في الفاتحة).
+    "menu.selectionBorder": MENU_FG_DARK,
     "modernUI.shellBackground": "#0A161C", "modernUI.inactiveShellBackground": "#0D1A21",
     "surface.border": "#2A424E",
     "list.inactiveSelectionBackground": "#1C3A36",
@@ -192,6 +200,11 @@ MODERN_LIGHT = {
     "modernEditorTab.activeBackground": _mix(WB_LIGHT["focusBorder"], WB_LIGHT["editor.background"], 0.22),
     "modernEditorTab.activeForeground": WB_LIGHT["tab.activeForeground"],
     "modernSash.gripForeground": "#0F7C6E80",
+    # نصُّ القوائم أعمقُ من نصّ الواجهة: القائمةُ الزجاجيّة (ورقةُ الزجاج، القسم ٦) شفّافةٌ حتّى ‎40%‎ والبندُ المحدَّد
+    # مصبوغٌ بالتمييز ‎30%‎، وفوق ذروة التوهّج الفيروزيّ نزل `foreground` (‏#3A4940) إلى ‎3.58:1‎ (حارسُ L0). والاختصارُ
+    # بلونه بشفافيّة الورقة (‏--mihrab-menu-keybinding-opacity، ‏0.85 في الفاتحة). ويسري بلا الزجاج أيضًا — أعمقُ فقط.
+    "menu.foreground": MENU_FG_LIGHT,
+    "menu.selectionBorder": MENU_FG_LIGHT,
 }
 WB_DARK.update(MODERN_DARK)
 WB_LIGHT.update(MODERN_LIGHT)

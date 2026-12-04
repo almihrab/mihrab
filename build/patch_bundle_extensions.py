@@ -361,6 +361,14 @@ _INJECT_TEMPLATE = """
   if [ -f ../.mihrab-patch-floating-gap.py ]; then
     "${_MIHRAB_PY}" ../.mihrab-patch-floating-gap.py . || { echo "محراب: فشلت رُقعة فجوة البطاقات العائمة" >&2; exit 1; }
   fi
+  # شريطُ الأنشطة بطاقةٌ مستقلّةٌ مع سمتَي محراب — **بعد** رقعة الفجوة (يستعمل isMihrabFloatingGap). فشلٌ قاتل.
+  if [ -f ../.mihrab-patch-activitybar-card.py ]; then
+    "${_MIHRAB_PY}" ../.mihrab-patch-activitybar-card.py . || { echo "محراب: فشلت رُقعة بطاقة شريط الأنشطة" >&2; exit 1; }
+  fi
+  # ارتفاعُ بنود القوائم وتمويهُها: متغيّران بقيم المنبع افتراضًا، فلا أثرَ لهما بلا ورقة الزجاج.
+  if [ -f ../.mihrab-patch-menu-tokens.py ]; then
+    "${_MIHRAB_PY}" ../.mihrab-patch-menu-tokens.py src/vs/base/browser/ui/menu/menu.ts || { echo "محراب: فشلت رُقعة متغيّرات القوائم" >&2; exit 1; }
+  fi
 
   # بياناتُ نسخةِ ويندوز: `CompanyName`/`LegalCopyright` في الثنائيّات المشحونة. تسبق
   # التصريفَ والتحزيمَ لأنّ الحقول تُكتَب وقتَ حزمِ Electron وrcedit وبناءِ CLI.

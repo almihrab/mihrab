@@ -943,6 +943,53 @@ def _floating_gap_shipped():
                             "ما زالت ترسم رقمًا مكتوبًا؟")
 
 
+@check("القسم 3: بطاقةُ شريط الأنشطة بسمتَي محراب، ومتغيّراتُ القوائم وقسمُها في الورقة — في الحزمة")
+def _activitybar_card_and_menus_shipped():
+    """ما يُقرأ وقتَ التشغيل من رقعتَي القسم 3 وورقته وصل إلى الحزمة (بالمحتوى؛ الأسماءُ تتغيّر كلَّ بناء):
+    - الشيفرة: شرطُ «مضغوطةٌ أو غيرُ محراب» في موضعَي الالتصاق، وشرطُ «الشريطُ الجانبيّ غائبٌ أو سمةُ محراب» في
+      شريط الأنشطة؛ وورقةُ القوائم المولَّدة (نصٌّ في الشيفرة) بمتغيّرَيها وقيمتَي المنبع افتراضًا.
+    - الورقة: قواعدُ الالتصاق مبوَّبةٌ بأصناف سمتَي الزجاج، وحالةُ البطاقة المستقلّة لها، وقسمُ القوائم في ورقة الزجاج.
+    الصحّةُ يحرسها L0، والسلوكُ (الفجوةُ بين الشريطين، والقائمةُ المرسومة) يحرسه L3.
+    """
+    classes = sorted(c for _f, c in _shipped_theme_classes())
+    assert os.path.isfile(JS), f"لا شيفرةَ مجمَّعة: {JS}"
+    wb = open(JS, encoding="utf-8", errors="replace").read()
+    joined = re.findall(r"isModernUICompact\(\)\s*\|\|\s*!\s*[\w$]+\(\s*[\w$]+\s*\)", wb)
+    assert len(joined) >= 2, f"شرطُ الالتصاق «مضغوطةٌ أو غيرُ محراب» وُجد {len(joined)} مرّةً لا مرّتين (meetsActivityBarRail · panelMeetsRightActivityBar)"
+    assert re.search(r"!\s*this\.layoutService\.isVisible\([^)]*\)\s*\|\|\s*[\w$]+\(\s*this\.layoutService\s*\)", wb), (
+        "شريطُ الأنشطة لا يحجز فجوتَه مع سمة محراب (‏needsFloatingLeadingGap)")
+    for needle, n in (("var(--mihrab-menu-item-height, 24px)", 2), ("blur(var(--mihrab-menu-blur, 12px))", 1)):
+        got = wb.count(needle)
+        assert got == n, f"ورقةُ القوائم المولَّدة: «{needle}» وُجد {got} مرّةً لا {n}"
+
+    assert os.path.isfile(CSS), f"لا ورقةَ مجمَّعة: {CSS}"
+    css = re.sub(r"\s+", " ", open(CSS, encoding="utf-8", errors="replace").read())
+    sq = lambda x: re.sub(r"\s*([,()>])\s*", r"\1", x)
+    css_sq = sq(css)
+    mihrab = ",".join("." + c for c in classes)
+    for sel in (":is(.modern-ui-compact,:not(:is(" + mihrab + "))) .part.sidebar.left",
+                ":is(.nosidebar," + mihrab + ") .part.activitybar"):
+        assert sq(sel) in css_sq, f"قاعدةُ البطاقة غائبةٌ من الورقة المشحونة: {sel[:80]}…"
+    assert "--mihrab-menu-item-height:" in css_sq.replace(" ", "") and ".shadow-root-host" in css_sq, (
+        "قسمُ القوائم من ورقة الزجاج غائبٌ عن الورقة المشحونة")
+    # المضيفُ مجرّدًا: ‏:has() لا يرى القائمةَ داخل الظلّ فلا يطابق أبدًا، وكان الشرطُ أعلاه يمرّ معه (مراجعةُ مراد).
+    assert ".shadow-root-host:has(" not in css_sq and ".shadow-root-host:host" not in css_sq, (
+        "مضيفُ الظلّ في الورقة المشحونة بشرطٍ لا يرى داخل الظلّ — يسقط زجاجُ قائمة سياق المحرّر")
+    # والقاعدتان اللتان لا يبلغهما متغيّر: الحافّةُ تُخفى عن البند تحت المؤشّر في القائمتين اللتين في الصفحة، وصفوفُ
+    # ‏.action-widget بزاوية بند القائمة (مراجعةُ مراد: L2 لم يتحقّق من وصولهما).
+    for cont in (".context-view.monaco-menu-container", ".menubar-menu-items-holder"):
+        assert sq(cont + " .monaco-menu .action-item.focused:hover>.action-menu-item") in css_sq, (
+            f"حافّةُ البند تحت الفأرة: قاعدةُ {cont} غائبةٌ عن الورقة المشحونة")
+    assert re.search(r"focused:hover>\.action-menu-item\s*\{\s*outline\s*:\s*none\s*!\s*important", css_sq), (
+        "حافّةُ البند تحت الفأرة: ‏outline:none!important غائبٌ عن الورقة المشحونة — تغلبه الحافّةُ المضمَّنة")
+    # ودرجاتُ النافذة القصيرة (مراجعةُ أميليا): ‏‎840/792/760px‎ بهذا الترتيب.
+    tiers = re.findall(r"@media ?\(max-height: ?(\d+)px\) ?\{[^{}]*\{ ?--mihrab-glass-menu-item-height: ?(\d+)px", css_sq)
+    assert [(int(h), int(v)) for h, v in tiers] == [(840, 28), (792, 26), (760, 24)], (
+        f"درجاتُ النافذة القصيرة في الورقة المشحونة: {tiers}")
+    assert re.search(r"\.action-widget \.monaco-list \.monaco-list-row:not\(\.separator\)\s*\{\s*border-radius\s*:\s*var\(--mihrab-glass-menu-item-radius\)",
+                     css_sq), "صفوفُ ‏.action-widget بلا زاوية بند القائمة في الورقة المشحونة"
+
+
 @check("خطّ AR-02: @font-face بملفٍّ مجاور في CSS المشحون (مشروط بتوريد الخطّ)")
 def _arabic_font_shipped():
     # الحقن مشروط بتوريد بايتات الخطّ (سقوط رشيق)؛ لا يمكن جعله غير مشروط وإلّا فشل حين لا خطّ.

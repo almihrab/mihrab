@@ -147,6 +147,24 @@ def _check_patcher_eol(name, mode, eol):
 
         arg = tmp if mode == "root" else srcs[targets[0]][0]
 
+        # المتطلَّباتُ أوّلًا على الشجرة نفسِها (‏M.PATCHER_PREREQUISITES)، وناتجُها هو «قبل» هذا المرقِّع.
+        for pre in getattr(M, "PATCHER_PREREQUISITES", {}).get(name, []):
+            for rel in M.root_target_files(BUILD, pre):
+                dst = os.path.join(tmp, rel.replace("/", os.sep))
+                if not os.path.exists(dst):
+                    content, _origin = _pristine_source(rel)
+                    if content is None:
+                        return None, f"لا مصدر نظيف لـ{rel} (يتطلّبه {pre})"
+                    os.makedirs(os.path.dirname(dst), exist_ok=True)
+                    with open(dst, "w", encoding="utf-8", newline="") as f:
+                        f.write(_as_eol(content, eol))
+            rc0, out0 = _run(pre, tmp)
+            if rc0 != 0:
+                return False, f"المتطلَّبُ {pre} خرج {rc0}:\n       {out0.strip()[:300]}"
+            for rel, (dst, _c, origin) in list(srcs.items()):
+                with open(dst, "r", encoding="utf-8", newline="") as f:
+                    srcs[rel] = (dst, f.read(), origin)
+
         rc1, out1 = _run(name, arg)
         if rc1 != 0:
             return False, f"خرج غير صفريّ ({rc1}) — انجراف مرساة؟\n       {out1.strip()[:400]}"

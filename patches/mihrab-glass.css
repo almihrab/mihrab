@@ -66,8 +66,39 @@
 			/* حافّةُ الحالة (الحبّةُ النشطة · الصفُّ المحدَّد): مؤشّرُ حالةٍ غيرُ نصّيّ، ‎≥3:1‎ مع ما حوله (WCAG 1.4.11)
 			   — بنسبة ‎45%‎ كانت ‎1.7–2:1‎ (مراجعةُ مراد)، فهي لونُ التمييز كاملًا. */
 			--mihrab-glass-accent-edge: var(--vscode-focusBorder);
+			/* القوائمُ المنسدلة (القسم ٦): زوايا القائمة وبنودها، وارتفاعُ البند، وصبغتُها، وتحديدُها. */
+			--mihrab-glass-menu-radius: 14px;
+			--mihrab-glass-menu-item-radius: 8px;
+			--mihrab-glass-menu-item-height: 30px;
+			--mihrab-glass-menu-tint: 18%;
+			--mihrab-glass-menu-selection: 30%;
 			/* قيمةُ المنبع محفوظةً قبل أن نكبّرها على البطاقات، كي تعود إليها عناصرُها الداخليّة. */
 			--mihrab-radius-large-base: var(--vscode-cornerRadius-large);
+		}
+
+		/* النافذةُ القصيرة (‎≤840px‎): بنودُ ‎30px‎ أطالت قائمةَ «ملف» عن النافذة فاختفى «خروج» بلا دليلٍ على التمرير
+		   (مراجعةُ سالي). والنافذةُ المكبَّرة على شاشة ‎1366×768‎ نحو ‎720px‎ لا ‎768‎ (شريطُ المهامّ — مراجعةُ أميليا)،
+		   وحدُّ القائمة ارتفاعُ النافذة ناقصَ ‎~63.5px‎ (‏maxHeight على ‏.monaco-menu، قِيس)، وبنودُ «ملف» الاثنان والعشرون
+		   تحتاج معه هامشَ بندٍ لبندٍ شرطيّ (مراجعةُ مراد): البندُ ‏h يحتاج نافذةً ‏‎≥ 23h + 147.5‎ — ‏‎30px‎ من ‎838‎، و‎28px‎ من
+		   ‎792‎، و‎26px‎ من ‎746‎، و‎24px‎ من ‎700‎. فثلاثُ درجات (‏**بهذا الترتيب**: الأضيقُ بعد الأوسع فيغلبه): ‏‎≤840px‎ ‏‎28px‎
+		   (شاشةُ ‎1080p‎ بتحجيم ‎125%‎ مكبَّرةً، ‎~825px‎ — مراجعةُ سالي)، و‏‎≤792px‎ ‏‎26px‎، و‏‎≤760px‎ ارتفاعُ المنبع ‎24px‎
+		   (النافذةُ المكبَّرة على ‎1366×768‎). وحدودُها فوق الحدّ الأدنى بهامشٍ لتغيُّر حدّ القائمة، ومن مضاعفات ‎4‎ (تُمثَّل بدقّةٍ بتحجيم ‎125%‎ فيقيسها L3 بعينها). ويبقى الزجاجُ والزوايا.
+		   يقيس L3 حدَّي كلّ درجة، ويحرس L0 ترتيبَها وقيمَها. والثابتُ ‎63.5‎ مقيسٌ بشريط القوائم ظاهرًا؛ ومع
+		   ‏`window.menuBarVisibility: compact` يُفتح من شريط الأنشطة بارتكازٍ أدنى فيقصر حدُّه — حدٌّ معروف (مراجعةُ أميليا). وبتحجيم ‎125%‎ على تلك الشاشة (‎~614px‎) تتمرّر القائمةُ في المنبع نفسِه — حدٌّ معروفٌ لا يُطارَد. */
+		@media (max-height: 840px) {
+			.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {
+				--mihrab-glass-menu-item-height: 28px;
+			}
+		}
+		@media (max-height: 792px) {
+			.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {
+				--mihrab-glass-menu-item-height: 26px;
+			}
+		}
+		@media (max-height: 760px) {
+			.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {
+				--mihrab-glass-menu-item-height: 24px;
+			}
 		}
 
 		/* اللمعةُ في الداكنة أخفّ: ‎16%‎ أبيضَ فوق عنوان الشريط عند ذروة التوهّج نزلت به إلى ‎3.5:1‎ (مراجعةُ
@@ -79,6 +110,10 @@
 
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass.mihrab-mihrab-themes-themes-mihrab-light-color-theme-json {
 			--mihrab-glass-saturate: 125%;
+			/* اختصاراتُ القوائم (Ctrl+…) بلون النصّ بشفافيّةٍ أعلى من المنبع (‏0.7): فوق ذروة التوهّج الفيروزيّ بأدنى شفافيّةٍ
+			   للقائمة كانت ‎3.3:1‎ (مراجعةُ سالي). ‏0.85 أدنى ما يجتاز ‎4.5:1‎ ويُبقي الاختصارَ أخفَّ من التسمية؛ تقرؤه ورقةُ
+			   القائمة المولَّدة بعد ‏build/patch_menu_tokens.py، ويعبر حدَّ الظلّ بالوراثة. والداكنةُ تجتاز بـ0.7. */
+			--mihrab-menu-keybinding-opacity: 0.85;
 		}
 
 		/* النافذةُ غيرُ النشطة يخفت توهّجُها — كما تخفت النوافذُ الخلفيّةُ في النظام؛ بقاؤه كاملًا كان يجعلها تبدو
@@ -182,8 +217,9 @@
 
 		/* ── ٤) زوايا البطاقات: ‎18px‎ كما في التصميم بدل ‎8px‎ المنبعيّة. لا نكتب ‏`border-radius`
 		   بأيدينا بل نكبّر الرمزَ الذي تقرؤه قواعدُ المنبع (‏`floatingPanels.css`) على البطاقة وحدَها،
-		   فتبقى قواعدُه هي التي تقرّر **أيّ** زاويةٍ تُدوَّر: الحافّةُ المشتركة بين شريط الأنشطة
-		   والشريط الجانبيّ تبقى مستقيمةً كما أرادها، يمينًا كانت أو يسارًا. ثمّ يُعاد الرمزُ إلى قيمة
+		   فتبقى قواعدُه هي التي تقرّر **أيّ** زاويةٍ تُدوَّر: مع سمتَي محراب شريطُ الأنشطة بطاقةٌ مستقلّةٌ بزواياها
+		   الأربع (‏build/patch_activitybar_card.py)، وفي الكثافة المضغوطة تبقى حافّتُه المشتركةُ مع الشريط الجانبيّ
+		   مستقيمةً كما أرادها المنبع، يمينًا كانت أو يسارًا. ثمّ يُعاد الرمزُ إلى قيمة
 		   المنبع على أبناء البطاقة مباشرةً، فلا تتضخّم زوايا ما بداخلها (صناديقُ الإدخال والأزرار). ── */
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .part:is(.sidebar, .auxiliarybar, .panel, .activitybar, .editor),
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .webview-overlay-content:not(.webview-overlay-modal) {
@@ -232,6 +268,59 @@
 		/* وتبويباتُ اللوحة السفليّة (المشكلات، المخرجات، الطرفيّة) حبّةٌ كاملةُ الاستدارة كما في التصميم. */
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .pane-composite-part > :is(.title, .header-or-footer) > .composite-bar-container > .composite-bar > .monaco-action-bar .action-item > .active-item-indicator {
 			border-radius: 999px;
+		}
+
+		/* ── ٦) القوائمُ المنسدلة: قائمةُ السياق (زرّ الفأرة الأيمن) وقوائمُ شريط القوائم (ملف، تحرير…)
+		   والقوائمُ الحديثة (‏`.action-widget`). زجاجٌ أوضحُ من المنبع، وزوايا ‎14px‎ وبنودٌ بزوايا ‎8px‎
+		   وارتفاعِ ‎30px‎، وحافّةٌ فيروزيّةٌ خافتة، وتحديدٌ فيروزيٌّ شفّاف، وظلٌّ أعمق — كما في التصميم.
+
+		   ‏**لماذا متغيّراتٌ لا قواعد**: القائمةُ تُرسَم إمّا داخل ‏shadow DOM (‏`.shadow-root-host`) فلا تبلغها قاعدةٌ
+		   من هذه الورقة، وإمّا في الصفحة نفسِها (‏`.context-view.monaco-menu-container` — وهكذا قائمةُ السياق في
+		   ‏1.143 على ويندوز: زجاجُها في `::before` الحاوية، قِيس). وفي الحالين تقرأ ورقتُها المولَّدة
+		   (‏`menu.ts: getMenuWidgetCSS`) ما نريده من متغيّرات، **والمتغيّراتُ تعبر حدَّ الظلّ بالوراثة**. فنضعها على
+		   حاوية القائمة ومضيفها وحدهما لا على القشرة، كي لا تتّسع زوايا ما سوى القوائم. **والمضيفُ بلا `:has()`**:
+		   القائمةُ داخل ظلّه لا في ذرّيّته، و`:has()` لا يرى داخل الظلّ — جُرِّب فسقط زجاجُ قائمة سياق المحرّر كلُّه (وهي
+		   في الظلّ، ‏editor.useShadowDOM) ولم يُمسَك حتّى قاسها L3 (مراجعةُ أميليا ومراد). والمضيفُ مجرّدًا يطابق كلَّ ‏`.shadow-root-host`
+		   في المنضدة؛ ومستعملُه الوحيدُ في ‏1.143 ‏`ContextView` بـ‏useShadowDOM (قائمةُ المحرّر) — إن صار له مستعملٌ آخرُ فهنا يُراجَع. وارتفاعُ البند وتمويهُه رقمان في تلك الورقة لا متغيّران، فتجعلهما
+		   ‏`build/patch_menu_tokens.py` متغيّرَين بقيم المنبع افتراضًا (‏24px · 12px): بلا هذه القاعدة لا
+		   يتغيّر بكسل. والقوائمُ الحديثة (‏`.action-widget`: الإصلاحُ السريع وأشباهُه) تحسب ارتفاعَ بنودها في الشيفرة
+		   (‏actionList)، فلا يغيّره المتغيّر: تأخذ الزوايا والصبغةَ والحافّةَ وحدها — مقصود.
+
+		   ولونُ القائمة يُمزَج بلون التمييز (‏18%): البطاقاتُ تبدو فيروزيّةً لأنّ توهّجَ القشرة خلفها، أمّا
+		   القائمةُ فتطفو غالبًا فوق المحرّر المُصمَت فلا يبلغها توهّج — وبلونها المُصمَت وحده كانت بلونِ
+		   المحرّر نفسِه. والشفافيّةُ بيد المستخدم: نطرح عشرَ نقاطٍ من إعداده
+		   (‏`workbench.modernUIFrostedGlassOpacity`، ‏‎80%‎ افتراضًا ⇐ ‎70%‎) ولا نستبدله. ── */
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .context-view.monaco-menu-container,
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .shadow-root-host,
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .menubar-menu-items-holder,
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .action-widget {
+			--vscode-cornerRadius-large: var(--mihrab-glass-menu-radius);
+			--vscode-cornerRadius-medium: var(--mihrab-glass-menu-item-radius);
+			--mihrab-menu-item-height: var(--mihrab-glass-menu-item-height);
+			--mihrab-menu-blur: var(--mihrab-glass-blur);
+			--modern-ui-glass-menu-background: color-mix(in srgb, color-mix(in srgb, var(--vscode-focusBorder) var(--mihrab-glass-menu-tint), var(--modern-ui-solid-menu-background)) calc(var(--modern-ui-glass-opacity, 80%) - 10%), transparent);
+			--vscode-menu-border: color-mix(in srgb, var(--vscode-focusBorder) 40%, transparent);
+			/* البندُ المحدَّد يُلوَّن بـ`list.hoverBackground` لا بـ`menu.selectionBackground`
+			   (‏`defaultStyles.ts: defaultMenuStyles`)، ويُكتَب مُضمَّنًا على البند — فنضبطه هنا،
+			   داخل القوائم وحدها، لا في السمة حيث يبلغ كلَّ قائمةٍ وشجرة. */
+			--vscode-list-hoverBackground: color-mix(in srgb, var(--vscode-focusBorder) var(--mihrab-glass-menu-selection), transparent);
+			--vscode-shadow-lg: 0 18px 48px var(--vscode-widget-shadow), 0 2px 8px var(--vscode-widget-shadow);
+		}
+		/* حافّةُ البند المحدَّد (‏menu.selectionBorder) للوحة المفاتيح لا للفأرة: المنبعُ يُخفيها بـ‏`:focus:not(:focus-visible)`،
+		   لكنّ البندَ يُركَّز برمجيًّا عند المرور فيطابق ‏:focus-visible في القائمتين اللتين في الصفحة (قِيس: حافّةٌ تحت الفأرة
+		   في قائمة المستكشف وشريط القوائم، ولا حافّةَ في قائمة المحرّر التي في الظلّ — مراجعةُ سالي). فالبندُ الذي تحت
+		   المؤشّر بلا حافّة، وما تبلغه الأسهمُ بعيدًا عنه بها. ولا يمسّ التباينَ العالي (خارجَ البوّابة) ولا قائمةَ الظلّ.
+		   قيدٌ مقصود: بندٌ تبلغه الأسهمُ والمؤشّرُ واقفٌ عليه (أو قائمةٌ تُفتح بلوحة المفاتيح تحت المؤشّر) يبقى بالصبغة وحدها. */
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .context-view.monaco-menu-container .monaco-menu .action-item.focused:hover > .action-menu-item,
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .menubar-menu-items-holder .monaco-menu .action-item.focused:hover > .action-menu-item {
+			outline: none !important;
+		}
+		/* بنودُ القوائم الحديثة (‏`.action-widget`) صفوفُ قائمةٍ (‏.monaco-list-row)، وقاعدةُ المنبع
+		   ‏`.modern-ui .monaco-list .monaco-list-row:not(.separator)` تجعلها ‏cornerRadius-small (‎4px‎) فتغلب
+		   ‏medium الذي نضبطه أعلاه (قِيس: ‎4px‎ في القائمة و‎14px‎ حولها — مراجعةُ سالي). فيأخذ الصفُّ نفسُه زاويةَ بند القائمة
+		   — لا ‏small كلُّه في القائمة، الذي يبلغ منزلقَ التمرير وحقلَ البحث وأزرارَ الرأس ومنتقياتِ الدردشة (مراجعةُ أميليا). */
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .action-widget .monaco-list .monaco-list-row:not(.separator) {
+			border-radius: var(--mihrab-glass-menu-item-radius);
 		}
 	}
 }

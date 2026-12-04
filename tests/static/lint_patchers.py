@@ -680,6 +680,161 @@ def _floating_gap_output():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+# ───────── L0-بطاقة/قوائم: ما يكتبه مُرقِّعا القسم 3 ─────────
+def _load_build_module(fname, modname):
+    import importlib.util
+    _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True
+    try:
+        spec = importlib.util.spec_from_file_location(modname, os.path.join(ROOT, "build", fname))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+    finally:
+        sys.dont_write_bytecode = _dwb
+    return mod
+
+
+def _diff_lines(before, after):
+    import difflib
+    diff = list(difflib.unified_diff(before.splitlines(), after.splitlines(), n=0, lineterm=""))
+    return ([d[1:] for d in diff if d.startswith("-") and not d.startswith("---")],
+            [d[1:] for d in diff if d.startswith("+") and not d.startswith("+++")])
+
+
+@check("بطاقةُ شريط الأنشطة: المُرقِّعُ (بعد رقعة الفجوة) يبوّب الالتصاقَ بسمتَي محراب في المواضع الثمانية ولا يمسّ غيرها")
+def _activitybar_card_output():
+    """يُشغَّل مُرقِّعُ الفجوة ثمّ مُرقِّعُ البطاقة على نسخةٍ من اللقطة — كما في البناء — ويُقرأ ما كتبه الثاني سطرًا سطرًا
+    مقابلَ التصميم المكتوب هنا: شرطُ «مضغوطةٌ أو غيرُ محراب» في موضعَي الالتصاق في الشيفرة، وشرطُ «الشريطُ الجانبيّ
+    غائبٌ أو سمةُ محراب» في فجوة الشريط الأيمن، والأصنافُ نفسُها في الورقة. ويُرفَض بلا رقعة الفجوة قبله.
+    """
+    import shutil
+    import tempfile
+    card = _load_build_module("patch_activitybar_card.py", "_mihrab_card")
+    gap = _load_build_module("patch_floating_gap.py", "_mihrab_gap_for_card")
+    # البطاقةُ تتبدّل مع الشرط نفسِه الذي يغيّر الفجوة، وإعادةُ الرسم عند تبديل السمة تُطلقها تغيّرُ الفجوة: لو تساوت
+    # فجوتا محراب والمنبع لتبدّلت البطاقةُ بلا إعادة رسم (مراجعةُ أميليا).
+    assert gap.GAP_PX != gap.UPSTREAM_GAP_PX, "GAP_PX = UPSTREAM_GAP_PX: البطاقةُ تتبدّل مع السمة بلا إعادة رسم"
+    classes = sorted(_glass_theme_classes().values())
+    rels = [rel for rel, _m, _e in card.FILES]
+    assert sorted(r.rsplit("/", 1)[1] for r in rels) == ["activitybarPart.ts", "floatingPanels.css", "layoutService.ts"], rels
+    snap = os.path.join(ROOT, "tests", "apply", "snapshot")
+    union = sorted(set(rels) | {rel for rel, _m, _e in gap.FILES})
+
+    def tree(apply_gap):
+        tmp = tempfile.mkdtemp(prefix="mihrab-card-")
+        for rel in union:
+            dst = os.path.join(tmp, *rel.split("/"))
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copyfile(os.path.join(snap, *rel.split("/")), dst)
+        if apply_gap:
+            r = subprocess.run([sys.executable, "-B", os.path.join(ROOT, "build", "patch_floating_gap.py"), tmp],
+                               capture_output=True, text=True, encoding="utf-8", errors="replace")
+            assert r.returncode == 0, f"رقعةُ الفجوة خرجت {r.returncode}: {r.stderr.strip()[:200]}"
+        return tmp
+
+    # بلا رقعة الفجوة: رفضٌ صريح (‏isMihrabFloatingGap غائبة فلا تُصرَّف الشيفرة).
+    tmp = tree(False)
+    try:
+        r = subprocess.run([sys.executable, "-B", os.path.join(ROOT, "build", "patch_activitybar_card.py"), tmp],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+        assert r.returncode != 0 and "patch_floating_gap" in (r.stderr + r.stdout), (
+            "مُرقِّعُ البطاقة طبّق بلا رقعة الفجوة — يستعمل isMihrabFloatingGap فلا تُصرَّف الشيفرة")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    tmp = tree(True)
+    try:
+        before = {rel: _read(os.path.join(tmp, *rel.split("/"))) for rel in rels}
+        r = subprocess.run([sys.executable, "-B", os.path.join(ROOT, "build", "patch_activitybar_card.py"), tmp],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+        assert r.returncode == 0, f"مُرقِّعُ البطاقة خرج {r.returncode}: {(r.stderr or r.stdout).strip()[:300]}"
+        after = {rel: _read(os.path.join(tmp, *rel.split("/"))) for rel in rels}
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    mihrab = ", ".join("." + c for c in classes)
+    joined = ":is(.modern-ui-compact, :not(:is(" + mihrab + ")))"
+    cardsel = ":is(.nosidebar, " + mihrab + ")"
+    cond = "\t\t&& (layoutService.isModernUICompact() || !isMihrabFloatingGap(layoutService))"
+    imp = "isFloatingTopEdgeExposed{} }} from '../../../services/layout/browser/layoutService.js';"
+    expect = {
+        "layoutService.ts": ([], [cond, cond]),
+        "activitybarPart.ts": (
+            ["\t\t\t&& !this.layoutService.isVisible(Parts.SIDEBAR_PART);"],
+            ["\t\t\t&& (!this.layoutService.isVisible(Parts.SIDEBAR_PART) || isMihrabFloatingGap(this.layoutService));"]),
+        "floatingPanels.css": (
+            [".monaco-workbench.floating-panels:not(.noactivitybar) .part.sidebar.left {",
+             ".monaco-workbench.floating-panels:not(.noactivitybar) .part.sidebar.right {",
+             ".monaco-workbench.floating-panels:not(.nosidebar):is(.panel-alignment-justify, .panel-alignment-right) .part.panel:is(.top, .bottom):not(.floating-part-outer-right) {",
+             ".monaco-workbench.floating-panels:not(.modern-ui-compact).nosidebar .part.activitybar {",
+             ".monaco-workbench.floating-panels:not(.modern-ui-compact).nosidebar .part.activitybar.right {"],
+            [".monaco-workbench.floating-panels:not(.noactivitybar)" + joined + " .part.sidebar.left {",
+             ".monaco-workbench.floating-panels:not(.noactivitybar)" + joined + " .part.sidebar.right {",
+             ".monaco-workbench.floating-panels:not(.nosidebar)" + joined + ":is(.panel-alignment-justify, .panel-alignment-right) .part.panel:is(.top, .bottom):not(.floating-part-outer-right) {",
+             ".monaco-workbench.floating-panels:not(.modern-ui-compact)" + cardsel + " .part.activitybar {",
+             ".monaco-workbench.floating-panels:not(.modern-ui-compact)" + cardsel + " .part.activitybar.right {"]),
+    }
+    for rel in rels:
+        dels, adds = _diff_lines(before[rel], after[rel])
+        code = [re.sub(r"\s*// " + re.escape(card.MARK) + r".*$", "", a) for a in adds
+                if not a.strip().startswith(("//", "/*"))]
+        name = rel.rsplit("/", 1)[1]
+        want_del, want_add = expect[name]
+        if name == "activitybarPart.ts":
+            # سطرُ الاستيراد يُضاف إليه isMihrabFloatingGap (قد يُحاذى معه سطرُ المرساة فيُعَدّ محذوفًا ومضافًا).
+            want_del = [d for d in dels if d.endswith(imp.format(""))] + want_del
+            want_add = [a for a in code if a.endswith(imp.format(", isMihrabFloatingGap"))] + want_add
+            assert any(a.endswith(imp.format(", isMihrabFloatingGap")) for a in code), f"{rel}: لا استيرادَ لـisMihrabFloatingGap"
+        assert sorted(dels) == sorted(want_del), f"{rel}: حُذف {dels} لا {want_del}"
+        assert sorted(code) == sorted(want_add), f"{rel}: أُضيف {code} لا {want_add}"
+        bad = [a for a in adds if not a.isascii()]
+        assert not bad, f"{rel}: سطرٌ مُضافٌ غيرُ ASCII (يُسقط hygiene المنبع): {bad[0][:80]!r}"
+
+
+@check("متغيّراتُ القوائم: المُرقِّعُ يبدّل الأرقامَ الأربعة في menu.ts بمتغيّراتٍ قيمتُها الافتراضيّةُ قيمةُ المنبع")
+def _menu_tokens_output():
+    """بلا ورقة الزجاج لا يتغيّر بكسل: ‏`24px` في موضعَي ارتفاع البند و`blur(12px)` يصيران متغيّراتٍ **افتراضُها هو
+    نفسُه** — فلا أثرَ للرقعة في أيّ سمة. حارسٌ يقرأ ما كتبه المرقِّعُ لا أين وقعت مراسيه (درسُ القسم 2)."""
+    import shutil
+    import tempfile
+    rel = "src/vs/base/browser/ui/menu/menu.ts"
+    tmp = tempfile.mkdtemp(prefix="mihrab-menu-")
+    try:
+        dst = os.path.join(tmp, "menu.ts")
+        shutil.copyfile(os.path.join(ROOT, "tests", "apply", "snapshot", *rel.split("/")), dst)
+        before = _read(dst)
+        r = subprocess.run([sys.executable, "-B", os.path.join(ROOT, "build", "patch_menu_tokens.py"), dst],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+        assert r.returncode == 0, f"المُرقِّعُ خرج {r.returncode}: {(r.stderr or r.stdout).strip()[:200]}"
+        after = _read(dst)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    dels, adds = _diff_lines(before, after)
+    code = [re.sub(r"\s*/\* mihrab-menu-tokens \*/", "", a) for a in adds]
+    assert sorted(dels) == sorted(["\theight: 24px;", "\theight: 24px;", "\t\t\tbackdrop-filter: blur(12px);",
+                                   "\topacity: 0.7;"]), f"حُذف {dels}"
+    assert sorted(code) == sorted(["\theight: var(--mihrab-menu-item-height, 24px);", "\theight: var(--mihrab-menu-item-height, 24px);",
+                                   "\t\t\tbackdrop-filter: blur(var(--mihrab-menu-blur, 12px));",
+                                   "\topacity: var(--mihrab-menu-keybinding-opacity, 0.7);"]), f"أُضيف {code}"
+    assert all(a.isascii() for a in adds), "سطرٌ مُضافٌ غيرُ ASCII"
+
+
+@check("ترتيبُ الحقن: كلُّ مُرقِّعٍ يُطبَّق بعد متطلَّباته (‏PATCHER_PREREQUISITES) في قالب الحقن")
+def _inject_order_follows_prerequisites():
+    """L1 يطبّق المتطلَّبَ قبل تابعه، والبناءُ يطبّقهما بترتيب سطورهما في قالب الحقن (‏patch_bundle_extensions.py).
+    فلو سبق التابعُ متطلَّبَه هناك لخضرّ L0 وL1، ولسقط البناءُ بعد دقائق («لا isMihrabFloatingGap»). — مراجعةُ مراد.
+    اسمُ النسخة في البناء مشتقٌّ كما ينسخها build.sh: ‏`patch_a_b.py` ⇐ `.mihrab-patch-a-b.py`.
+    """
+    text = _read(os.path.join(ROOT, "build", "patch_bundle_extensions.py"))
+    copy = lambda name: ".mihrab-patch-" + name[len("patch_"):-len(".py")].replace("_", "-") + ".py"
+    for dependent, prereqs in getattr(M, "PATCHER_PREREQUISITES", {}).items():
+        d = text.find(" ../" + copy(dependent) + " ")
+        assert d >= 0, f"{dependent}: لا سطرَ حقنٍ لـ{copy(dependent)}"
+        for pre in prereqs:
+            p_ = text.find(" ../" + copy(pre) + " ")
+            assert p_ >= 0, f"{pre} (متطلَّبُ {dependent}): لا سطرَ حقنٍ لـ{copy(pre)}"
+            assert p_ < d, f"{dependent} يُحقَن قبل متطلَّبه {pre} — يسقط البناءُ عنده"
+
+
 # ───────── L0-2أ: وسم إصدار الرُقَع مضمَّن في كتلة الحقن ─────────
 @check("إصدار رُقَع النواة: VERSION_MARK حاضر في INJECT (لا حقنٌ بائت)")
 def _core_patch_version_embedded():
@@ -1889,6 +2044,142 @@ def _glass_shell_no_tile():
         size = dd.get("background-size")
         assert size is None or all(v == "100% 100%" for v in _split_top_commas(size)), (
             f"background-size = {size} — مقاسُ بلاطةٍ على القشرة تقطعه الفجواتُ")
+
+
+# ألوانُ القائمة الافتراضيّة في المنبع حين لا تكتبها السمة (‏colors/menuColors.ts ← inputColors.ts):
+# ‏menu.background ← dropdown.background، و‏menu.foreground ← dropdown.foreground (‏#F0F0F0 داكنًا، و`foreground` فاتحًا).
+_MENU_FG_DEFAULT = {"vs-dark": "#F0F0F0"}
+
+
+@check("mihrab-glass.css: قاعدةُ القوائم على حاوياتها الأربع، ومضيفُ الظلّ مجرّدًا بلا :has() ولا :host")
+def _glass_menu_hosts():
+    """متغيّراتُ القوائم تعبر حدَّ الظلّ بالوراثة من المضيف — فالمضيفُ يُطابَق **مجرّدًا**: القائمةُ داخل ظلّه لا في
+    ذرّيّته، و`:has(.monaco-menu-container)` لا يرى داخل الظلّ فلا يطابق أبدًا (سقط بها زجاجُ قائمة سياق المحرّر
+    كلُّه، ولم يمسكه إلّا L3 — مراجعةُ أميليا ومراد). ويُمسَك هنا ثابتًا بلا بناء."""
+    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    m = re.search(r"([^{}]+)\{[^{}]*--mihrab-menu-item-height\s*:\s*var\(--mihrab-glass-menu-item-height\)", body)
+    assert m, "لا قاعدةَ تضبط --mihrab-menu-item-height من --mihrab-glass-menu-item-height"
+    sels = [" ".join(s.split()) for s in _split_top_commas(m.group(1).strip())]
+    host = [s for s in sels if ".shadow-root-host" in s]
+    assert all(not re.search(r":has\(|:host", s) for s in host), (
+        f"مضيفُ الظلّ بشرطٍ لا يرى داخل الظلّ: {host} — ‏:has()/:host لا يبلغان القائمة فيسقط زجاجُ قائمة المحرّر")
+    tails = [s.rsplit(") ", 1)[-1] for s in sels]
+    want = [".context-view.monaco-menu-container", ".shadow-root-host", ".menubar-menu-items-holder", ".action-widget"]
+    assert sorted(tails) == sorted(want), f"حاوياتُ القائمة {tails} لا {want}"
+    # بنودُ ‏.action-widget صفوفُ قائمةٍ تأخذ ‏cornerRadius-small من قاعدة ‏.modern-ui في المنبع (‎4px‎) لا ‏medium:
+    # فيأخذ الصفُّ نفسُه زاويةَ البند (قِيس على البناء: ‎4px‎ ⇐ ‎8px‎ — مراجعةُ سالي)، لا ‏small كلُّه في القائمة (مراجعةُ أميليا).
+    aw = [x for x in re.finditer(r"([^{}]+)\{([^{}]*)\}", body)
+          if [" ".join(s.split()).rsplit(") ", 1)[-1] for s in _split_top_commas(x.group(1).strip())]
+          == [".action-widget .monaco-list .monaco-list-row:not(.separator)"]
+          and re.search(r"(?<![-\w])border-radius\s*:\s*var\(--mihrab-glass-menu-item-radius\)", x.group(2))]
+    # ‏cornerRadius-small على أيّ قاعدةٍ في ‏.action-widget لا على ‏`.action-widget {` وحدها (مراجعةُ مراد).
+    assert not [x for x in re.finditer(r"([^{}]+)\{([^{}]*)\}", body)
+                if ".action-widget" in x.group(1) and re.search(r"--vscode-cornerRadius-small\s*:", x.group(2))], (
+        "‏cornerRadius-small مضبوطٌ على ‏.action-widget كلِّها — يبلغ منزلقَ التمرير وحقلَ البحث وأزرارَ الرأس")
+    assert aw, "بنودُ القوائم الحديثة (‏.action-widget) بزاوية ‏cornerRadius-small المنبع (‎4px‎) لا زاويةِ بند القائمة"
+    # الحافّةُ للوحة المفاتيح لا للفأرة: البندُ المركَّزُ **تحت المؤشّر** وحده بلا حافّة، في القائمتين اللتين في الصفحة
+    # (قِيس: ‏:focus-visible يطابق عند المرور فلا تعمل قاعدةُ المنبع — مراجعةُ سالي). بلا ‏:hover تسقط حافّةُ لوحة المفاتيح كلُّها.
+    # درجاتُ النافذة القصيرة (مراجعةُ أميليا ومراد): ‏‎≤840/792/760px‎ ⇐ ‏‎28/26/24px‎ **بهذا الترتيب** في المصدر — الأضيقُ
+    # بعد الأوسع فيغلبه لتساوي الخصوصيّة — وكلٌّ خلف بوّابة السمتين. البندُ ‏h يحتاج نافذةً ‏‎≥ 23h + 147.5‎ (حدُّ القائمة ‏vh − 63.5
+    # مقيسًا، و«ملف» بندًا ‏22 وهامشُ بند): فكلُّ درجةٍ يجب أن تبدأ فوق حدّ ما بعدها لا تحته.
+    tiers = re.findall(r"@media\s*\(max-height:\s*(\d+)px\)\s*\{\s*([^{}]+?)\s*\{\s*--mihrab-glass-menu-item-height\s*:\s*(\d+)px\s*;\s*\}\s*\}", body)
+    got = [(int(h), int(v)) for h, _s, v in tiers]
+    assert got == [(840, 28), (792, 26), (760, 24)], (
+        f"درجاتُ النافذة القصيرة {got} لا [(840, 28), (792, 26), (760, 24)] بهذا الترتيب — الأضيقُ يجب أن يأتي بعد الأوسع")
+    for _h, sel, _v in tiers:
+        assert re.search(r"floating-panels\.modern-ui-frosted-glass:is\(\.mihrab-[^)]*dark[^)]*,\s*\.mihrab-[^)]*light[^)]*\)\s*$", " ".join(sel.split())), (
+            f"درجةُ النافذة القصيرة ليست خلف بوّابة سمتَي محراب: {sel[:90]}")
+    base_h = float(re.search(r"--mihrab-glass-menu-item-height\s*:\s*(\d+)px", body).group(1))
+    bounds = [(10**9, base_h)] + [(h, v) for h, v in got]
+    # الدرجةُ الصغرى تمتدّ إلى ما دون حدّها، فلا شرطَ عليها (‏‎125%‎ على ‎1366×768‎ حدٌّ معروف).
+    for (upper, v), (lower, _v2) in zip(bounds, bounds[1:]):
+        need = 23 * v + 147.5
+        assert lower + 1 >= need, f"البندُ {v:g}px يبدأ من نافذةٍ {lower + 1}px وهو يحتاج {need}px لتتّسع «ملف» بهامشِ بند"
+    hv = [x for x in re.finditer(r"([^{}]+)\{([^{}]*)\}", body)
+          if re.search(r"outline\s*:\s*none\s*!important", x.group(2))
+          and ".action-menu-item" in x.group(1)]
+    hv_tails = sorted(" ".join(s.split()).rsplit(") ", 1)[-1] for x in hv for s in _split_top_commas(x.group(1).strip()))
+    assert hv_tails == sorted([".context-view.monaco-menu-container .monaco-menu .action-item.focused:hover > .action-menu-item",
+                               ".menubar-menu-items-holder .monaco-menu .action-item.focused:hover > .action-menu-item"]), (
+        f"حافّةُ البند تحت الفأرة: {hv_tails} — يجب أن تُخفى عن البند الذي تحت المؤشّر وحده (‏.focused:hover) في القائمتين")
+
+
+@check("mihrab-glass.css: نصُّ القوائم الزجاجيّة واختصاراتُها ‎≥4.5:1‎، وحافّةُ التحديد ‎≥3:1‎، فوق المحرّر والقشرة والتوهّج حتّى أدنى شفافيّة")
+def _glass_menu_contrast():
+    """القائمةُ (القسم ٦) زجاجٌ مصبوغٌ بلون التمييز بكثافة «إعدادِ المستخدم ناقصَ عشر نقاط» — فوق ما يقع خلفها:
+    المحرّرُ غالبًا، والقشرةُ وذروةُ توهّجها أحيانًا (قائمةُ شريط القوائم، وقائمةُ السياق قرب الحافّة). والإعدادُ
+    ينزل إلى ‎50%‎ (‏ModernUIFrostedGlassOpacity.Minimum)، فالقائمةُ إلى ‎40%‎: يُقاس النصُّ عند الافتراضيّ وعند الأدنى،
+    على خلفيّة القائمة وعلى البند المحدَّد (‏list.hoverBackground بلون التمييز). والتمويهُ لا يُحسَب (متشائم).
+    """
+    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    num = lambda var: float(re.search(re.escape(var) + r"\s*:\s*(\d+(?:\.\d+)?)%", body).group(1)) / 100
+    tint, selection = num("--mihrab-glass-menu-tint"), num("--mihrab-glass-menu-selection")
+    m = re.search(r"--modern-ui-glass-menu-background:\s*color-mix\(in srgb,\s*color-mix\(in srgb,\s*var\(--vscode-focusBorder\)\s*"
+                  r"var\(--mihrab-glass-menu-tint\),\s*var\(--modern-ui-solid-menu-background\)\)\s*"
+                  r"calc\(var\(--modern-ui-glass-opacity, 80%\) - (\d+)%\),\s*transparent\)", body)
+    assert m, "صيغةُ خلفيّة القائمة ليست المقيسة: مزجُ لون التمييز بلون القائمة، بكثافة الإعداد ناقصَ نسبة"
+    off = float(m.group(1)) / 100
+    v = _glass_values()
+    theme_cls = _glass_theme_classes()
+
+    # افتراضُ شفافيّة الاختصار من المُرقِّع نفسِه (قيمةُ المنبع) لا منسوخًا (مراجعةُ أميليا).
+    kb_default = re.search(r'KB_OPACITY = "var\(--mihrab-menu-keybinding-opacity, ([\d.]+)\)"',
+                           _read(os.path.join(ROOT, "build", "patch_menu_tokens.py")))
+    assert kb_default, "KB_OPACITY في patch_menu_tokens.py ليس بالصيغة المقيسة"
+    kb_default = float(kb_default.group(1))
+    kb_rules = {fn: re.search(r"\." + re.escape(theme_cls[fn]) + r"\s*\{[^}]*--mihrab-menu-keybinding-opacity\s*:\s*([\d.]+)\s*;", body)
+                for fn in M.GLASS_THEME_FILES}
+    # كلُّ ضبطٍ للمتغيّر في الورقة يجب أن يُنسَب إلى قاعدة سمةٍ بعينها هنا — وإلّا قِيس الافتراضُ وهو غيرُ ما يُرسَم
+    # (قاعدةٌ عامّةٌ للسمتين، أو ‏:is()، أو قيمةُ ‏var()) — فيفشل الحارسُ لا يتفاءل (مراجعةُ أميليا).
+    seen = len(re.findall(r"--mihrab-menu-keybinding-opacity\s*:", body))
+    assert seen == sum(1 for x in kb_rules.values() if x), (
+        f"--mihrab-menu-keybinding-opacity يُضبط {seen} مرّةً ولا يُنسب منها إلى قاعدة سمةٍ إلّا "
+        f"{sum(1 for x in kb_rules.values() if x)} — لا يدري الحارسُ أيَّ شفافيّةٍ يقيس")
+
+    def kb_opacity(fn):
+        """شفافيّةُ الاختصار: افتراضُ المُرقِّع، أو ما تضبطه الورقةُ في قاعدةٍ تخصّ هذه السمةَ وحدها."""
+        return float(kb_rules[fn].group(1)) if kb_rules[fn] else kb_default
+    edges = []
+    ext = os.path.join(ROOT, "extensions", "mihrab-themes", "themes")
+    worst = []
+    for fn in M.GLASS_THEME_FILES:
+        td = json.load(open(os.path.join(ext, fn), encoding="utf-8"))
+        c = colors_of(td)
+        kind = td.get("type", "dark")
+        menu_bg = c.get("menu.background") or c.get("dropdown.background")
+        assert menu_bg, f"[{fn}] لا menu.background ولا dropdown.background"
+        fg = c.get("menu.foreground") or c.get("dropdown.foreground") or _MENU_FG_DEFAULT.get(
+            "vs-dark" if kind == "dark" else "vs", None) or c.get("foreground")
+        inner = _mix_hex(c["focusBorder"], menu_bg, tint)
+        grounds = [("المحرّر", c["editor.background"])]
+        for k in ("modernUI.shellBackground", "modernUI.inactiveShellBackground"):
+            if k in c:
+                grounds.append((k, c[k]))
+                grounds += [(f"توهّج {name}/{k}", _mix_hex(c[key], c[k], a))
+                            for name, key, a in (("الفيروزيّ", "focusBorder", v["teal"]), ("الذهبيّ", "editorCursor.foreground", v["gold"]))]
+        for opacity in (0.80, 0.50):
+            alpha = opacity - off
+            for where, back in grounds:
+                bg = _mix_hex(inner, back, alpha)
+                sel = _mix_hex(c["focusBorder"], bg, selection)
+                # والاختصارُ (‏.keybinding) بلون النصّ نفسِه وشفافيّة ‏--mihrab-menu-keybinding-opacity (‏0.7 افتراضًا، ‏0.85 في الفاتحة)، تُرفَع على
+                # البند المحدَّد (‏opacity: unset) — نصٌّ يُقرأ ليُتعلَّم (مراجعةُ سالي: ‎4.3:1‎ في الفاتحة).
+                for state, ground, text in (("القائمة", bg, fg), ("البند المحدَّد", sel, fg), ("الاختصار", bg, _mix_hex(fg, bg, kb_opacity(fn)))):
+                    r = _contrast(text, ground)
+                    worst.append((r, f"[{td.get('name', fn)}] {state} فوق {where} بشفافيّة {round(opacity * 100)}%: {text} على {ground} = {r:.2f}"))
+                # حافّةُ البند المحدَّد لِتنقُّل لوحة المفاتيح (‏menu.selectionBorder): مؤشّرُ حالةٍ غيرُ نصّيّ ‎≥3:1‎ مع خلفيّة القائمة
+                # ومع صبغة التحديد معًا (مراجعةُ سالي: الصبغةُ وحدها ‎1.6:1‎) — بحدّها هي، ‎3‎ (‏WCAG 1.4.11).
+                edge = c.get("menu.selectionBorder")
+                assert edge, f"[{fn}] لا menu.selectionBorder — التنقّلُ بلوحة المفاتيح بلا مؤشّرٍ ‎≥3:1‎"
+                for ground in (bg, sel):
+                    r = _contrast(edge, ground)
+                    edges.append((r, f"[{td.get('name', fn)}] حافّةُ التحديد فوق {where} بشفافيّة {round(opacity * 100)}%: {edge} على {ground} = {r:.2f}"))
+    worst.sort()
+    bad = [w for r, w in worst if r < AA_MIN]
+    assert not bad, f"{len(bad)} حالة دون ‎4.5:1‎ — أدناها: " + " · ".join(bad[:3])
+    edges.sort()
+    bad = [w for r, w in edges if r < AA_NON_TEXT]
+    assert not bad, f"{len(bad)} حالة لحافّة التحديد دون ‎3:1‎ — أدناها: " + " · ".join(bad[:3])
 
 
 @check("mihrab-glass.css: تباين AA للنصّ فوق الزجاج عند ذروة التوهّج — لا فوق القشرة الهادئة")
