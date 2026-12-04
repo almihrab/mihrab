@@ -1051,6 +1051,8 @@ def _titlebar_card_shipped():
         "حجزُ أزرار لينكس من البيئة لطبقة النظام وحدها (‏.wco-enabled) غائبٌ عن الورقة المشحونة")
     assert re.search(r'\.monaco-workbench\[dir="?rtl"?\] \.part\.titlebar>\.titlebar-container>\.titlebar-right>\.action-toolbar-container\{margin-left:0;margin-right:auto', css_sq), (
         "هوامشُ ‏.titlebar-right معكوسة (ورقةُ الاتّجاه، القاعدة 42) غائبةٌ عن الورقة المشحونة")
+    assert re.search(r'\.monaco-workbench\[dir="?rtl"?\]\.floating-panels \.part\.activitybar>\.content\{left:auto;right:calc\(', css_sq), (
+        "توسيطُ محتوى شريط الأنشطة معكوسًا (ورقةُ الاتّجاه، القاعدة 44) غائبٌ عن الورقة المشحونة")
     assert re.search(r"light-color-theme-json\)\{--modern-ui-glass-notifications-background: ?color-mix\(", css_sq), (
         "متغيّرُ زجاج الإشعارات ليس على القشرة في الورقة المشحونة — على العنصر شفّافٌ كلُّه")
 

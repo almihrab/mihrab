@@ -569,9 +569,12 @@ async function checkNotificationsGlass(cdp, tag) {
   // بإزاحة المنبع لشريطٍ ‎22px‎ فتغطّي الحبّة (مراجعةُ الشيفرة).
   const pos = await cdp.evaluate(`(() => { const sb = document.querySelector(".part.statusbar"); if (!sb || !sb.classList.contains("mihrab-statusbar-card")) return null;
     const s = getComputedStyle(sb), top = sb.getBoundingClientRect().top + parseFloat(s.borderTopWidth);
-    const t = document.querySelector(".notifications-toasts");
+    // حاويةُ المنبثقات لا تُنشأ قبل أوّل إشعار: تُقاس قاعدتُها على حاويةٍ مؤقّتةٍ بصنفها في موضعها (ابنةُ المنضدة).
+    const wb = document.querySelector(".monaco-workbench");
+    const tmp = wb.querySelector(":scope > .notifications-toasts") ? null : wb.appendChild(Object.assign(document.createElement("div"), { className: "notifications-toasts" }));
+    const t = wb.querySelector(":scope > .notifications-toasts");
     return { top, center: document.querySelector(".notifications-center").getBoundingClientRect().bottom,
-      toasts: t ? innerHeight - parseFloat(getComputedStyle(t).bottom) : null }; })()`);
+      toasts: (() => { const v = innerHeight - parseFloat(getComputedStyle(t).bottom); if (tmp) tmp.remove(); return v; })() }; })()`);
   if (pos) {
     if (near2(pos.top - pos.center, GAP_PX)) ok(`${tag}مركزُ الإشعارات فوق حبّة الحالة بفجوة`, `${(pos.top - pos.center).toFixed(1)}px`);
     else bad(`${tag}مركزُ الإشعارات فوق حبّة الحالة بفجوة`, `${(pos.top - pos.center).toFixed(1)}px لا ${GAP_PX} — يغطّيها أو بعيدٌ عنها`);

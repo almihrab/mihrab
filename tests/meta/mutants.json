@@ -5696,6 +5696,16 @@
       "new": "",
       "expect": "شريطا العنوان والحالة",
       "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] مستمعُ السمة وحده: تغييرُ الكثافة يترك الحالةَ المحفوظة قديمةً فلا تُبلَّغ الشبكةُ بعدها (مراجعةُ الاختبارات)."
+    },
+    {
+      "id": "rtl-44-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-rtl.css",
+      "old": "\tleft: auto;\n\tright: calc((var(--modern-ui-activitybar-lane) - 2px) / 2);\n",
+      "new": "\tleft: auto;\n",
+      "expect": "القاعدة 44",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] محتوى شريط الأنشطة بإزاحة المنبع اليسرى في القشرة اليمينيّة: يخرج ‎2px‎ من الشريط فتُقصّ الأزرارُ وإطارُ التركيز (مراجعةُ التجربة)."
     }
   ]
 }

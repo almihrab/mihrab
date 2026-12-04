@@ -1163,3 +1163,12 @@ html[dir="rtl"] .monaco-workbench[dir="rtl"].floating-panels.modern-ui-frosted-g
 html[dir="rtl"] .monaco-workbench[dir="rtl"].fullscreen.floating-panels.modern-ui-frosted-glass:not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container > .titlebar-right {
 	padding-left: calc((var(--modern-ui-floating-card-margin) + 6px) * var(--mihrab-titlebar-unit, 1));
 }
+
+/* ── 44. توسيطُ محتوى شريط الأنشطة في اللوحات العائمة معكوس. المنبعُ (‏modern UI) يزيحه ‏`left: (lane − 2px) / 2` — يصحّ
+   في LTR حيث يبدأ المحتوى (‎36px‎) من الحافّة اليسرى فيتوسّط. وفي القشرة اليمينيّة يبدأ من اليمنى فتدفعه الإزاحةُ خارج
+   الشريط (قِيس: ‎[1400.2, 1436.2]‎ في شريطٍ ‎[1390, 1434]‎) فتقصّ حافّةُ البطاقة الأزرارَ وإطارَ التركيز (مراجعةُ التجربة).
+   عامٌّ لكلّ السمات: خطأُ اتّجاه، لا تصميم. ── */
+.monaco-workbench[dir="rtl"].floating-panels .part.activitybar > .content {
+	left: auto;
+	right: calc((var(--modern-ui-activitybar-lane) - 2px) / 2);
+}

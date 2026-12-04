@@ -1062,6 +1062,11 @@ def _titlebar_statusbar_pills():
     got_42 = {flat(sel): {k: flat(x) for k, x in _css_decls(decls)} for sel, decls in re.findall(r"([^{}]*)\{([^{}]*)\}", rtl)
               if flat(sel) in want_42}
     assert got_42 == want_42, f"القاعدة 42 (هوامشُ ‏.titlebar-right التلقائيّة معكوسة): {got_42}"
+    # القاعدة 44: توسيطُ محتوى شريط الأنشطة معكوس — بإزاحة المنبع اليسرى يخرج من الشريط فتُقصّ الأزرارُ وإطارُ التركيز.
+    s44 = '.monaco-workbench[dir="rtl"].floating-panels .part.activitybar > .content'
+    got_44 = [{k: flat(x) for k, x in _css_decls(decls)} for sel, decls in re.findall(r"([^{}]*)\{([^{}]*)\}", rtl) if flat(sel) == s44]
+    assert got_44 == [{"left": "auto", "right": "calc((var(--modern-ui-activitybar-lane) - 2px) / 2)"}], (
+        f"القاعدة 44 (توسيطُ محتوى شريط الأنشطة معكوس): {got_44}")
 
 
 @check("mihrab-glass.css: شريطُ الأنشطة والصفوف ولوحةُ الأوامر والإشعارات (القسمان ٩ و١٠) بقيمها، والإشعاراتُ تُحسم على القشرة")
