@@ -244,6 +244,32 @@ BRANDING_STAGE = [
     for v in ("dark", "light")
 ]
 
+# كتلةُ حقن الهويّة في build/patch_bundle_extensions.py **سطرًا سطرًا**: (الاسمُ في مجلّد التجهيز،
+# الوجهةُ في شجرة vscode، قاتل؟). يطابقها L0 في الاتّجاهين بأسطر cp كاملة (بعد توسيع الحلقات):
+#   • قاتل: الاسمُ في قائمة فحصٍ قاتلة (‏`for _x in …` يليها `[ -f … ] || { …; exit 1; }`) — غيابُه
+#     يُفشِل البناء لا يُشحن مكانَه أصلُ VSCodium؛
+#   • غيرُ قاتل: سطرُ cp تحت ‎`if [ -f ../.mihrab-branding/<الاسم نفسه> ]`‎ مباشرةً (سقوطٌ رشيق مقصود،
+#     واسمُ الشرط هو اسمُ ما يُنسخ، فلا يتخطّاه خطأٌ إملائيّ بصمت). ويحرسه L2 على الحزمة.
+# وتشتقّ منه جداولُ الوجهات أعلاه (‏L0 يشترط اتّساقها)، وأسماؤه = أسماءُ BRANDING_STAGE.
+BRANDING_INJECT = [
+    ("code.ico", "resources/win32/code.ico", True),
+    ("code.ico", "resources/win32/default.ico", True),
+    ("code_150x150.png", "resources/win32/code_150x150.png", True),
+    ("code_70x70.png", "resources/win32/code_70x70.png", True),
+    ("code.png", "resources/linux/code.png", False),
+    ("code.icns", "resources/darwin/code.icns", False),
+    ("code-icon.svg", "src/vs/workbench/browser/media/code-icon.svg", True),
+] + [
+    (f"letterpress-{v}.svg", f"src/vs/workbench/browser/parts/editor/media/letterpress-{v}.svg", True)
+    for v in ("dark", "light", "hcDark", "hcLight")
+] + [
+    ("vscode-icon.svg", "src/vs/sessions/browser/media/vscode-icon.svg", True),
+    ("vscodeLogoPath.ts", "src/vs/sessions/contrib/aquarium/browser/vscodeLogoPath.ts", True),
+] + [
+    (f"letterpress-sessions-{v}.svg", f"src/vs/sessions/contrib/chat/browser/media/letterpress-sessions-{v}.svg", True)
+    for v in ("dark", "light")
+]
+
 # ── أصولٌ يولّدها assets/branding/gen_ico.py ويقيس L0 بنيتَها والحارسُ tests/brand/check_icons.py
 #    بكسلاتِها. **مصادرُ لا وجهات**: ما لم يُوصَل منها بالبناء بعدُ مسرودٌ في README (لا عمودَ وجهةٍ
 #    لا يقرؤه فحص). ──

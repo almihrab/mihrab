@@ -499,6 +499,50 @@ def _app_icon():
             f"{target} المشحون ≠ {src} (رجعت هوية VSCodium؟)"
 
 
+@check("هوية بصريّة: أيقونةُ التطبيق في حزمة لينكس (code.png) وmacOS (‎.icns‎) = مصدرُ محراب")
+def _linux_mac_icon():
+    """الحقنُ ينسخهما بسقوطٍ رشيق (‏`if [ -f … ]`)، فغيابُهما في التجهيز لا يُفشِل البناء ويُشحن
+    شعارُ VSCodium. هذا المِجَسُّ قاطعُ ذلك الغياب: يقيس الحزمةَ على منصّتها، بايتًا ببايت."""
+    import platform
+    src = os.path.join(ROOT, *M.BRANDING_LINUX_MAC_SOURCE.split("/"))
+    assert os.path.isfile(src), f"لا أصل مصدر: {M.BRANDING_LINUX_MAC_SOURCE}"
+    sysname = platform.system()
+    if sysname == "Linux":
+        # ‏gulpfile.vscode.ts يضمّ ‎`resources/linux/code.png`‎ إلى التطبيق (‏base: '.').
+        shipped = os.path.join(APP, "resources", "linux", "code.png")
+        assert os.path.isfile(shipped), (
+            f"لا code.png في حزمة لينكس: {shipped} — تحقّق من سطر تجهيز code.png في build.sh، أو أعِد البناء")
+        # البايتاتُ مباشرةً لا ‏filecmp.cmp: ذاك يخزّن نتيجته بمفتاح (الحجم، وقتُ التعديل)، فملفٌّ يُكتب بالحجم
+        # نفسِه في نبضة الساعة نفسِها يُعاد له «متطابق» مخزَّنًا (تقلّبٌ قِيس: 3 من 200).
+        with open(src, "rb") as f1, open(shipped, "rb") as f2:
+            same = f1.read() == f2.read()
+        assert same, (
+            f"{shipped} ≠ {M.BRANDING_LINUX_MAC_SOURCE}: شعارُ VSCodium، أو حزمةٌ أقدم من المصدر، أو تجهيزٌ "
+            "تخطّاه ‎[[ -f ]]‎ — تحقّق من سطر تجهيز code.png في build.sh، أو أعِد البناء")
+        print("  ↳ لينكس: resources/linux/code.png = مصدر محراب")
+    elif sysname == "Darwin":
+        # ‏@vscode/gulp-electron (darwin.js) ينسخ darwinIcon إلى ‎`Contents/Resources/<productName>.icns`‎
+        # ويكتب اسمَه في ‎`CFBundleIconFile`‎؛ فيُقرأ الاسمُ من Info.plist ولا يُخمَّن.
+        import plistlib
+        plist = os.path.join(DIST, "Info.plist")
+        assert os.path.isfile(plist), f"لا Info.plist في حزمة macOS: {plist} — حزمةٌ ناقصة؟ أعِد البناء"
+        with open(plist, "rb") as f:
+            icon = plistlib.load(f).get("CFBundleIconFile")
+        assert icon, f"{plist} بلا CFBundleIconFile — لا يُعرف ملفُّ أيقونة التطبيق (تغيّر تغليفُ macOS؟)"
+        shipped = os.path.join(DIST, "Resources", icon if icon.endswith(".icns") else icon + ".icns")
+        assert os.path.isfile(shipped), f"لا {icon} في حزمة macOS: {shipped} — تحقّق من سطر gen_icns في build.sh وسطر code.icns في الحقن، أو أعِد البناء"
+        import gen_icns  # ‏build/ في sys.path على مستوى الوحدة؛ المولِّدُ نفسُه الذي يستدعيه build.sh: حتميٌّ (ينسخ PNG كما هو في الكتل)
+        with open(src, "rb") as f:
+            want = gen_icns.build_icns(f.read())
+        with open(shipped, "rb") as f:
+            assert f.read() == want, (
+                f"{shipped} ≠ ‎.icns‎ المولَّد من {M.BRANDING_LINUX_MAC_SOURCE}: شعارُ VSCodium، أو حزمةٌ أقدم، "
+                "أو تجهيزٌ تخطّاه ‎[[ -f ]]‎ — تحقّق من سطر gen_icns في build.sh، أو أعِد البناء")
+        print(f"  ↳ macOS: Contents/Resources/{icon} = مولَّدٌ من مصدر محراب")
+    else:
+        raise _Skip(f"تُقاس في وظيفتَي لينكس وmacOS، لا على {sysname}")
+
+
 # **الحكمُ يُستدعى ولا يُستنسَخ.** عتبتان مكتوبتان في مكانين تفترقان عند أوّل تعديل
 # فتصير إحداهما تكذب على الأخرى — وهو صنفُ العطب نفسِه الذي أوجب هذا المِجَسّ. فنستدعي
 # ‏`verify` من المرقِّع: بوّابةُ البناء وبوّابةُ الاختبار دالّةٌ واحدةٌ لا نسختان.

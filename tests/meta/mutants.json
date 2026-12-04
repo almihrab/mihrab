@@ -4926,6 +4926,96 @@
       "new": "\"--user-data-dir=\" + join(ARTIFACTS, \"user-data\"),",
       "expect": "[TST-01]",
       "why": "[TST-01] الراية بالجمع لا بالقالب: كان الحارسُ يطابق `${…}` وحده فيسقط الملفُّ من البحث كلّه بصمت ويبقى أخضر (مراجعةُ الجولة الثالثة)."
+    },
+    {
+      "id": "brand-inject-default-from-tile",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "    cp -f ../.mihrab-branding/code.ico resources/win32/default.ico",
+      "new": "    cp -f ../.mihrab-branding/code_70x70.png resources/win32/default.ico",
+      "expect": "الحقنُ ≠ BRANDING_INJECT",
+      "why": "مصدرٌ خاطئ لوجهةٍ صحيحة. الحارسُ القديم كان يشترط أن تظهر `cp -f ../.mihrab-branding/` و`resources/win32/default.ico` **في أيّ مكانٍ من الملفّ**، فمرّ هذا ومرّ تبديلُ مصدرَي البلاطتين."
+    },
+    {
+      "id": "brand-inject-disabled-line",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "    cp -f ../.mihrab-branding/code_150x150.png resources/win32/code_150x150.png",
+      "new": "    : # cp -f ../.mihrab-branding/code_150x150.png resources/win32/code_150x150.png",
+      "expect": "سطرُ نسخٍ بشكلٍ غير معروف",
+      "why": "سطرٌ معطَّلٌ بتعليقٍ ذيليّ. كانت الأسطرُ التي تبدأ بـ`#` وحدها تُجرَّد، فبقي هذا «نسخًا» في عين الحارس."
+    },
+    {
+      "id": "brand-inject-guard-typo",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "    if [ -f ../.mihrab-branding/code.png ]; then",
+      "new": "    if [ -f ../.mihrab-branding/code2.png ]; then",
+      "expect": "خطأٌ في الشرط يتخطّاه بصمت",
+      "why": "خطأٌ إملائيٌّ في شرط السقوط الرشيق يتخطّى أيقونةَ لينكس والبناءُ أخضر، فيُشحن شعارُ VSCodium."
+    },
+    {
+      "id": "brand-inject-fatal-not-fatal",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "      [ -f \"../.mihrab-branding/${_sasset}\" ] || { echo \"محراب: أصل هوية sessions مفقود ../.mihrab-branding/${_sasset}\" >&2; exit 1; }",
+      "new": "      [ -f \"../.mihrab-branding/${_sasset}\" ] || { echo \"محراب: أصل هوية sessions مفقود ../.mihrab-branding/${_sasset}\" >&2; true; }",
+      "expect": "تفحص ولا تُفشِل البناء",
+      "why": "قائمةٌ قاتلةٌ بلا `exit 1`: تطبع الرسالةَ وتمضي، ثمّ يُشحن ما غاب من VSCodium. لم يكن يحرسها شيء."
+    },
+    {
+      "id": "brand-inject-table-drift",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/patch_manifest.py",
+      "old": "    (\"assets/branding/windows/mihrab.ico\", \"default.ico\"),\n",
+      "new": "",
+      "expect": "BRANDING_ASSETS",
+      "why": "حذفُ صفٍّ من جدول الوجهات الذي يقرؤه L2 كان يمرّ: L2 يقيس ما في الجدول، فيسكت عن الوجهة المحذوفة. الجدولُ صار مشتقًّا من الحقن ومطابَقًا له."
+    },
+    {
+      "id": "icons-generator-drift",
+      "guardFile": "tests/brand/check_icons.py",
+      "guard": "python tests/brand/check_icons.py",
+      "file": "assets/branding/gen_ico.py",
+      "old": "    \"markup\":   ((0xC2, 0x41, 0x0C),",
+      "new": "    \"markup\":   ((0xC2, 0x41, 0x0D),",
+      "expect": "filetypes/html.ico = ناتج المولِّد",
+      "why": "تغييرُ لونِ عائلةٍ بدرجةٍ واحدة في المولِّد دون إعادة التوليد: الأصولُ الملتزَمة تفترق عن مصدرها والحارسُ يقارنها بإطارات المولِّد في الذاكرة بكسلًا بكسلًا. أُضيف الحارسُ إلى run.sh في #71 بلا مُصاب."
+    },
+    {
+      "id": "brand-stage-icns-disabled",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "  \"$PY_BIN\" \"$ROOT/build/gen_icns.py\" \"$BRAND_SRC/logo/mihrab-mark-color-256.png\" \\",
+      "new": "  : \"$PY_BIN\" \"$ROOT/build/gen_icns.py\" \"$BRAND_SRC/logo/mihrab-mark-color-256.png\" \\",
+      "expect": "سطرُ تجهيزٍ بشكلٍ غير معروف",
+      "why": "مولِّدُ code.icns معطَّلٌ بـ`:`. كان حارسُ التجهيز يبحث عن `gen_icns.py\" \"$BRAND_SRC/…` في أيّ موضعٍ من السطر فمرّ، والحقنُ يتخطّى code.icns الغائبة برفق: شعارُ VSCodium في Dock والفحوصُ خضراء."
+    },
+    {
+      "id": "brand-svg-table-dest",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/patch_manifest.py",
+      "old": "    (\"assets/branding/workbench/mihrab-appicon.svg\", \"src/vs/workbench/browser/media/code-icon.svg\"),",
+      "new": "    (\"assets/branding/workbench/mihrab-appicon.svg\", \"src/vs/workbench/browser/media/code-icon2.svg\"),",
+      "expect": "BRANDING_SVG_ASSETS + BRANDING_SESSIONS_ASSETS",
+      "why": "وجهةٌ خاطئة في جدول SVG الذي يقرؤه dev_sync وL2: يقيسان ملفًّا لا يُحقَن. الجدولُ مشتقٌّ من الحقن ومطابَقٌ له."
+    },
+    {
+      "id": "brand-stage-dir-not-fatal",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "  [ -d ../.mihrab-branding ] || { echo \"محراب: مجلّد التجهيز ../.mihrab-branding غائب (من $(pwd)) — يجهّزه build/build.sh (BRAND_STAGE)؛ شغِّله لا build.sh المنبع وحده، أو أزِل cd قبل الحقن\" >&2; exit 1; }",
+      "new": "  [ -d ../.mihrab-branding ] || { echo \"محراب: مجلّد التجهيز ../.mihrab-branding غائب (من $(pwd)) — يجهّزه build/build.sh (BRAND_STAGE)؛ شغِّله لا build.sh المنبع وحده، أو أزِل cd قبل الحقن\" >&2; true; }",
+      "expect": "لا فحصَ قاتلًا لمجلّد التجهيز",
+      "why": "السطرُ القاتل على مجلّد التجهيز قبل كتلة الهويّة هو ما يمسك ‏cd (أو تجهيزًا لم يجرِ) بأيّ شكلٍ وفي أيّ عمق؛ بدونه يكذب شرطُ ‎-d‎ فتُتخطّى الكتلةُ كلُّها بصمت والبناءُ أخضر."
     }
   ]
 }
