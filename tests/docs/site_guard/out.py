@@ -491,18 +491,43 @@ def s11_data_island(c):
                 bad("جزيرةُ بياناتٍ غيرُ صالحة (%s في %s): %s" % (isle, name, e))
 
 
+def _same_host(url, host):
+    """أيشير الرابطُ (مطلقًا أو بلا مخطّط ‎//‎) إلى المضيف نفسِه؟ اسمُ المضيف كاملًا، بلا حالة الأحرف ولا المنفذ."""
+    from urllib.parse import urlsplit
+    try:
+        return (urlsplit(url).hostname or "") == host.lower()
+    except ValueError:
+        return False
+
+
+_SAME_HOST_CASES = (
+    ("https://site.test/docs/", "site.test", True),
+    ("//site.test/docs/", "site.test", True),
+    ("https://SITE.test:443/", "site.test", True),
+    ("https://app.site.test", "site.test", False),
+    ("https://site.test.example.org/", "site.test", False),
+    ("./docs/", "site.test", False),
+    ("../site.test/x", "site.test", False),
+)
+
+
 def s12_no_absolute_paths(c):
     """الروابطُ المطلقة إلى مضيفٍ بعينه"""
     # ── لا مساراتٍ مطلقةً إلى مضيفٍ بعينه ──
-    # المخرَجُ يُخدَم تحت بادئة (‏`site` في urls.json، مسارُها اسمُ المستودع على Pages)، وقد
-    # يُخدَم من غيرها (نطاقٌ مخصّص، أو نسخةٌ محلّيّة). رابطُ تنقّلٍ مطلقٌ إلى أصل الموقع يربط
-    # المخرَجَ بمضيفٍ واحدٍ ويرسل زوّارَ غيره بعيدًا.
+    # المخرَجُ يُخدَم على `site` في urls.json، وقد يُخدَم من غيره (بادئةٌ أخرى، أو نسخةٌ
+    # محلّيّة). رابطُ تنقّلٍ مطلقٌ إلى أصل الموقع يربط المخرَجَ بمضيفٍ واحدٍ ويرسل زوّارَ غيره بعيدًا.
     #
     # ‏`<link rel=canonical>` مستثنًى: هو **يجب** أن يكون مطلقًا ويشير إلى الأصل —
     # وهذا بالضبط ما يمنع محرّكات البحث من معاملة نسخةٍ أخرى كمحتوًى مكرّر.
     NAV = re.compile(r'<a\b[^>]*\bhref="([^"]+)"|<(?:img|script)\b[^>]*\bsrc="([^"]+)"')
     # المضيفُ من urls.json وحده (لا مسارُه): رابطٌ إليه بأيّ مسارٍ يربط المخرَجَ به.
     _hosts = (URLS["site"].split("//", 1)[1].split("/", 1)[0],)
+    # والمقارنةُ باسم المضيف لا بجزءٍ من النصّ: مضيفُ الموقع قد يكون لاحقةً لمضيف المحرِّر
+    # (موقعٌ على `example.org` ومحرِّرٌ على `app.example.org`)، فيصير كلُّ رابطٍ إلى المحرِّر «رابطًا مطلقًا». وجدولُ
+    # الحالات يُقاس هنا في كلّ تشغيل: الموقعُ الحاليّ لا يحوي الحالةَ التي تفرّق بين المقارنتين.
+    for url, host, want in _SAME_HOST_CASES:
+        if _same_host(url, host) != want:
+            bad("مقارنةُ المضيف معطوبة: %s مقابل %s ⇒ %s، والمتوقَّع %s" % (url, host, not want, want))
     for rel in ("index.html", "download/index.html", "docs/index.html",
                 "keyboard/index.html"):
         page = read(rel)
@@ -510,7 +535,7 @@ def s12_no_absolute_paths(c):
             url = m.group(1) or m.group(2)
             # (‏أصلُ المحرِّر ومستودعُ GitHub مستثنيان: أصلان آخران فعلًا، والرابطُ إليهما مقصود.)
             for host in _hosts:
-                if host in url:
+                if _same_host(url, host):
                     bad("رابطٌ مطلقٌ إلى مضيفٍ بعينه في %s: %s" % (rel, url))
 
 
