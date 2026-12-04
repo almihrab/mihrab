@@ -505,8 +505,8 @@ def _linux_mac_icon():
     """الحقنُ ينسخهما بسقوطٍ رشيق (‏`if [ -f … ]`)، فغيابُهما في التجهيز لا يُفشِل البناء ويُشحن
     شعارُ VSCodium. هذا المِجَسُّ قاطعُ ذلك الغياب: يقيس الحزمةَ على منصّتها، بايتًا ببايت."""
     import platform
-    src = os.path.join(ROOT, *M.BRANDING_LINUX_MAC_SOURCE.split("/"))
-    assert os.path.isfile(src), f"لا أصل مصدر: {M.BRANDING_LINUX_MAC_SOURCE}"
+    src = os.path.join(ROOT, *M.BRANDING_LINUX_SOURCE.split("/"))
+    assert os.path.isfile(src), f"لا أصل مصدر: {M.BRANDING_LINUX_SOURCE}"
     sysname = platform.system()
     if sysname == "Linux":
         # ‏gulpfile.vscode.ts يضمّ ‎`resources/linux/code.png`‎ إلى التطبيق (‏base: '.').
@@ -518,7 +518,7 @@ def _linux_mac_icon():
         with open(src, "rb") as f1, open(shipped, "rb") as f2:
             same = f1.read() == f2.read()
         assert same, (
-            f"{shipped} ≠ {M.BRANDING_LINUX_MAC_SOURCE}: شعارُ VSCodium، أو حزمةٌ أقدم من المصدر، أو تجهيزٌ "
+            f"{shipped} ≠ {M.BRANDING_LINUX_SOURCE}: شعارُ VSCodium، أو حزمةٌ أقدم من المصدر، أو تجهيزٌ "
             "تخطّاه ‎[[ -f ]]‎ — تحقّق من سطر تجهيز code.png في build.sh، أو أعِد البناء")
         print("  ↳ لينكس: resources/linux/code.png = مصدر محراب")
     elif sysname == "Darwin":
@@ -531,15 +531,15 @@ def _linux_mac_icon():
             icon = plistlib.load(f).get("CFBundleIconFile")
         assert icon, f"{plist} بلا CFBundleIconFile — لا يُعرف ملفُّ أيقونة التطبيق (تغيّر تغليفُ macOS؟)"
         shipped = os.path.join(DIST, "Resources", icon if icon.endswith(".icns") else icon + ".icns")
-        assert os.path.isfile(shipped), f"لا {icon} في حزمة macOS: {shipped} — تحقّق من سطر gen_icns في build.sh وسطر code.icns في الحقن، أو أعِد البناء"
-        import gen_icns  # ‏build/ في sys.path على مستوى الوحدة؛ المولِّدُ نفسُه الذي يستدعيه build.sh: حتميٌّ (ينسخ PNG كما هو في الكتل)
-        with open(src, "rb") as f:
-            want = gen_icns.build_icns(f.read())
+        assert os.path.isfile(shipped), f"لا {icon} في حزمة macOS: {shipped} — تحقّق من سطر تجهيز code.icns في build.sh وسطرها في الحقن، أو أعِد البناء"
+        # ‏.icns أصلٌ ملتزَمٌ يرسمه gen_ico.py بمقاساته (لا يُولَّد في البناء): الحزمةُ تحمله كما هو.
+        with open(os.path.join(ROOT, *M.BRANDING_MAC_SOURCE.split("/")), "rb") as f:
+            want = f.read()
         with open(shipped, "rb") as f:
             assert f.read() == want, (
-                f"{shipped} ≠ ‎.icns‎ المولَّد من {M.BRANDING_LINUX_MAC_SOURCE}: شعارُ VSCodium، أو حزمةٌ أقدم، "
-                "أو تجهيزٌ تخطّاه ‎[[ -f ]]‎ — تحقّق من سطر gen_icns في build.sh، أو أعِد البناء")
-        print(f"  ↳ macOS: Contents/Resources/{icon} = مولَّدٌ من مصدر محراب")
+                f"{shipped} ≠ {M.BRANDING_MAC_SOURCE}: شعارُ VSCodium، أو حزمةٌ أقدم، "
+                "أو تجهيزٌ تخطّاه ‎[[ -f ]]‎ — تحقّق من سطر تجهيز code.icns في build.sh، أو أعِد البناء")
+        print(f"  ↳ macOS: Contents/Resources/{icon} = مصدر محراب (‏logo/mihrab.icns)")
     else:
         raise _Skip(f"تُقاس في وظيفتَي لينكس وmacOS، لا على {sysname}")
 
@@ -549,6 +549,7 @@ def _linux_mac_icon():
 # آخر — لا تُقاس (تخطٍّ معلَن) كي لا تُنسب نتيجتُها إلى الحزمة المفحوصة.
 _TREE_ROOT = os.environ.get("MIHRAB_TREE_ROOT") or os.path.join(ROOT, ".upstream", "vscode")
 TREE_WIN32 = os.path.join(_TREE_ROOT, "resources", "win32")
+TREE_LINUX = os.path.join(_TREE_ROOT, "resources", "linux")
 TREE_FOREIGN = bool(os.environ.get("MIHRAB_DIST_ROOT")) and not os.environ.get("MIHRAB_TREE_ROOT")
 TREE_REQUIRED = os.environ.get("MIHRAB_REQUIRE_TREE") == "1"
 
@@ -574,6 +575,28 @@ def _win32_tree_assets():
     assert not bad, ("في resources/win32 بعد الحقن: " + " · ".join(bad)
                      + " — صورُ VSCodium في المُثبِّت؟ تحقّق من حلقة ‎_wasset‎ في build/patch_bundle_extensions.py")
     print(f"  ↳ {len(M.BRANDING_WIN32_TREE)} أصلًا في resources/win32 = مصدر محراب")
+
+
+@check("هوية بصريّة: أيقونةُ حزمة RPM في شجرة vscode بعد الحقن = مصدرُ محراب (بايتيًّا)")
+def _linux_tree_assets():
+    """‏resources/linux/rpm/code.xpm لا تُشحن في التطبيق: يضمّها gulpfile.vscode.linux.ts إلى رأس spec. فتُقاس في
+    الشجرة، على كلّ منصّة، بشروط الشجرة نفسِها (أجنبيّة ⇒ تخطٍّ؛ ومطلوبةٌ في البوّابة)."""
+    why = ("MIHRAB_DIST_ROOT بلا MIHRAB_TREE_ROOT: الشجرةُ المحلّيّة ليست شجرةَ هذه الحزمة" if TREE_FOREIGN else
+           f"لا شجرةَ vscode بعد الحقن ({TREE_LINUX})" if not os.path.isdir(TREE_LINUX) else None)
+    if why:
+        assert not TREE_REQUIRED, why + " — والشجرةُ مطلوبة (‏MIHRAB_REQUIRE_TREE=1)"
+        raise _Skip(why + " — تُقاس في وظائف البناء (‏MIHRAB_REQUIRE_TREE=1 يجعل غيابَها فشلًا)")
+    bad = []
+    for src, target in M.BRANDING_LINUX_TREE:
+        with open(os.path.join(ROOT, *src.split("/")), "rb") as f:
+            want = f.read()
+        p = os.path.join(TREE_LINUX, *target.split("/"))
+        got = open(p, "rb").read() if os.path.isfile(p) else None
+        if got != want:
+            bad.append(target + (" غائب" if got is None else " ≠ مصدره"))
+    assert not bad, ("في resources/linux بعد الحقن: " + " · ".join(bad)
+                     + " — أيقونةُ VSCodium في حزمة RPM؟ تحقّق من سطر code.xpm في build/patch_bundle_extensions.py")
+    print(f"  ↳ {len(M.BRANDING_LINUX_TREE)} أصلًا في resources/linux = مصدر محراب")
 
 
 @check("هوية بصريّة: بلاطةُ قائمة ابدأ المشحونة (‏<nameShort>.VisualElementsManifest.xml) = بلاطةُ محراب", win_only=True)

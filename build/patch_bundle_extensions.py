@@ -123,7 +123,7 @@ _INJECT_TEMPLATE = """
   # قبلها) أو أنّ التجهيز لم يجرِ — وكلاهما كان يتخطّى الكتلةَ كلَّها بصمت والبناءُ أخضر.
   [ -d ../.mihrab-branding ] || { echo "محراب: مجلّد التجهيز ../.mihrab-branding غائب (من $(pwd)) — يجهّزه build/build.sh (BRAND_STAGE)؛ شغِّله لا build.sh المنبع وحده، أو أزِل cd قبل الحقن" >&2; exit 1; }
   if [ -d ../.mihrab-branding ]; then
-    for _masset in code.ico code_150x150.png code_70x70.png code-icon.svg letterpress-dark.svg letterpress-light.svg letterpress-hcDark.svg letterpress-hcLight.svg; do
+    for _masset in code.ico code_150x150.png code_70x70.png code.xpm code-icon.svg letterpress-dark.svg letterpress-light.svg letterpress-hcDark.svg letterpress-hcLight.svg; do
       [ -f "../.mihrab-branding/${_masset}" ] || { echo "محراب: أصل هوية مفقود ../.mihrab-branding/${_masset}" >&2; exit 1; }
     done
     cp -f ../.mihrab-branding/code.ico resources/win32/code.ico
@@ -131,6 +131,8 @@ _INJECT_TEMPLATE = """
     cp -f ../.mihrab-branding/code.ico resources/win32/sessions.ico
     cp -f ../.mihrab-branding/code_150x150.png resources/win32/code_150x150.png
     cp -f ../.mihrab-branding/code_70x70.png resources/win32/code_70x70.png
+    # أيقونةُ حزمة RPM (‏gulpfile.vscode.linux.ts: ‏resources/linux/rpm/code.xpm ⇐ رأسُ spec).
+    cp -f ../.mihrab-branding/code.xpm resources/linux/rpm/code.xpm
     echo "محراب: طُبِّقت أيقونة التطبيق وبلاطات ويندوز"
     # صورُ معالج التثبيت (‏code.iss يقرؤها من resources/win32 وقتَ التغليف) وبلاطةُ قائمة ابدأ (‏gulpfile يعيد
     # تسميتَها <nameShort>.VisualElementsManifest.xml ويصيّر مجلّدَ الإصدار فيها). قاتلةٌ: مكانَها تُشحن صورُ VSCodium.
@@ -141,8 +143,8 @@ _INJECT_TEMPLATE = """
       cp -f "../.mihrab-branding/${_wasset}" "resources/win32/${_wasset}"
     done
     echo "محراب: طُبِّقت صورُ المُثبِّت وبلاطةُ قائمة ابدأ"
-    # أيقونتا لينكس وmacOS. **سقوط رشيق لا قاتل** (بخلاف أصول ويندوز أعلاه): تُولَّدان
-    # في build.sh من mihrab-mark-color-256.png، وشجرةُ منبعٍ قديمة قد تسبق وجودهما.
+    # أيقونتا لينكس وmacOS. **سقوط رشيق لا قاتل** (بخلاف أصول ويندوز أعلاه): ينسخهما build.sh
+    # من الأصلَين الملتزَمين logo/mihrab-mark-color-1024.png وlogo/mihrab.icns، وشجرةُ منبعٍ قديمة قد تسبق وجودهما.
     # وقاطعُ الغيابِ الحقيقيّ فحصُ ما بعد البناء لا هنا.
     if [ -f ../.mihrab-branding/code.png ]; then
       cp -f ../.mihrab-branding/code.png resources/linux/code.png

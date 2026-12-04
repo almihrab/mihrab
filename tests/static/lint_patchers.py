@@ -3852,6 +3852,38 @@ def _check_ico(path):
             f"{os.path.basename(path)}: إطار {w} بصيغة {fmt} (المنبع: 256 PNG وما دونه BMP)"
 
 
+def _icns_blocks(data):
+    """[(النوع، العرض، الارتفاع)] من كتل PNG في ‎.icns‎ — بلا Pillow (CI لا يثبّتها لـL0)."""
+    import struct
+    assert data[:4] == b"icns", "ليست ‎.icns‎ (لا توقيع icns)"
+    assert struct.unpack(">I", data[4:8])[0] == len(data), "طولُ ‎.icns‎ في ترويسته لا يطابق الملفّ"
+    out, i = [], 8
+    while i < len(data):
+        typ, n = data[i:i + 4].decode("latin1"), struct.unpack(">I", data[i + 4:i + 8])[0]
+        assert n >= 8 and i + n <= len(data), f"كتلةُ {typ} خارج حدود الملفّ (مبتور؟)"
+        png = data[i + 8:i + n]
+        assert png[:8] == b"\x89PNG\r\n\x1a\n" and png[12:16] == b"IHDR", f"كتلةُ {typ} ليست PNG"
+        out.append((typ,) + struct.unpack(">II", png[16:24]))
+        i += n
+    return out
+
+
+def _icns_errors(data):
+    """كتلُ ‎.icns‎ = BRANDING_ICNS_TYPES: كلُّ نوعٍ مرّةً بمقاسه المربّع، ولا نوعَ غيرها."""
+    import struct
+    try:
+        got = _icns_blocks(data)
+    except (AssertionError, struct.error) as e:    # ‏struct.error: بقيّةٌ أقصر من ترويسة كتلة
+        return [str(e) or type(e).__name__]
+    want = dict(M.BRANDING_ICNS_TYPES)
+    errs = [f"كتلةُ {t} بمقاس {w}×{h} والمطلوب {want[t]}×{want[t]}" for t, w, h in got
+            if t in want and (w, h) != (want[t], want[t])]
+    types = [t for t, _w, _h in got]
+    if sorted(types) != sorted(want):
+        errs.append(f"الكتل {sorted(types)} والمطلوب {sorted(want)} (BRANDING_ICNS_TYPES)")
+    return errs
+
+
 def _png_size(path):
     import struct
     with open(path, "rb") as f:
@@ -4346,7 +4378,7 @@ def _branding_consistency_errors(stage, inject, assets, svg, sessions, lm_src):
         errs.append(_diff_msg("أسماءُ BRANDING_STAGE ≠ أسماءُ BRANDING_INJECT", [
             ("يُجهَّز ولا يُحقَن", sn - inn), ("يُحقَن ولا يُجهَّز (ممّ يُجهَّز؟)", inn - sn)], _TABLES_WHERE))
     staged = {s for s, _n in stage}
-    declared = {s for s, _d in list(assets) + list(svg) + list(sessions)} | {lm_src}
+    declared = {s for s, _d in list(assets) + list(svg) + list(sessions)} | set(lm_src.values())
     if declared - staged:
         errs.append(f"مصادرُ معلَنةٌ لا يجهّزها build.sh (غائبةٌ عن BRANDING_STAGE): {sorted(declared - staged)}")
     win = {(src_of[n], d[len("resources/win32/"):]) for n, d, _f in inject
@@ -4364,10 +4396,23 @@ def _branding_consistency_errors(stage, inject, assets, svg, sessions, lm_src):
             _TABLES_WHERE))
     if set(svg) & set(sessions):
         errs.append(f"صفٌّ في جدولَي SVG وsessions معًا: {sorted(set(svg) & set(sessions))}")
-    for name in ("code.png", "code.icns"):
-        if src_of.get(name) != lm_src:
-            errs.append(f"{name} يُجهَّز من {src_of.get(name)} لا من BRANDING_LINUX_MAC_SOURCE ({lm_src})")
+    for name, want in sorted(lm_src.items()):  # ‏{code.png: BRANDING_LINUX_SOURCE، code.icns: BRANDING_MAC_SOURCE}
+        if src_of.get(name) != want:
+            errs.append(f"{name} يُجهَّز من {src_of.get(name)} لا من مصدره المعلَن ({want})")
     return errs
+
+
+def _linux_tree_errors(stage, inject, tree):
+    """وجهاتُ الحقن في resources/linux/rpm = BRANDING_LINUX_TREE (يقيسها L2 في الشجرة). جداولُ لا M."""
+    src_of = {}
+    for s_, n in stage:
+        src_of.setdefault(n, s_)
+    got = {(src_of.get(n), d[len("resources/linux/"):]) for n, d, _f in inject if d.startswith("resources/linux/rpm/")}
+    if got != set(tree):
+        return [_diff_msg("BRANDING_LINUX_TREE ≠ ما يحقنه الحقنُ في resources/linux/rpm", [
+            ("يُحقَن ولا صفَّ له في BRANDING_LINUX_TREE (فلا يقيسه L2)", got - set(tree)),
+            ("في BRANDING_LINUX_TREE ولا يُحقَن", set(tree) - got)], _TABLES_WHERE)]
+    return []
 
 
 def _win32_partition_errors(assets, tree):
@@ -4380,7 +4425,8 @@ def _branding_tables_args():
     # وجهاتُ resources/win32 جدولان: ما يُشحن داخل التطبيق (‏BRANDING_ASSETS، يقيسه L2 في app/resources/win32)
     # وما يبقى في الشجرة (‏BRANDING_WIN32_TREE: صورُ المُثبِّت والبلاطة). مجموعُهما = ما يحقنه الحقن هناك.
     return (M.BRANDING_STAGE, M.BRANDING_INJECT, list(M.BRANDING_ASSETS) + list(M.BRANDING_WIN32_TREE),
-            M.BRANDING_SVG_ASSETS, M.BRANDING_SESSIONS_ASSETS, M.BRANDING_LINUX_MAC_SOURCE)
+            M.BRANDING_SVG_ASSETS, M.BRANDING_SESSIONS_ASSETS,
+            {"code.png": M.BRANDING_LINUX_SOURCE, "code.icns": M.BRANDING_MAC_SOURCE})
 
 
 @check("مِجَسّا L2 لويندوز (صورُ المُثبِّت في الشجرة، والبلاطةُ المشحونة) يعضّان على شجرةٍ وحزمةٍ وهميّتين")
@@ -4434,6 +4480,28 @@ def _l2_win32_selftest():
         assert verdict(L2._win32_tree_assets) == "fail", "مِجَسّ الشجرة يقبل صورةً بمحتوًى آخر"
         os.remove(first)
         assert verdict(L2._win32_tree_assets) == "fail", "مِجَسّ الشجرة يقبل صورةً غائبة"
+        # أيقونةُ RPM في الشجرة: غائبةٌ ⇒ تخطٍّ (أو فشلٌ إن طُلبت)؛ مطابقةٌ ⇒ نجاح؛ مختلفةٌ ⇒ فشل.
+        lt = os.path.join(tmp, "linux")
+        L2.TREE_LINUX = lt
+        assert verdict(L2._linux_tree_assets) == "skip", "مِجَسّ RPM لا يُعلن تخطّيًا حين لا شجرة"
+        L2.TREE_REQUIRED = True
+        assert verdict(L2._linux_tree_assets) == "fail", "مِجَسّ RPM يتخطّى والشجرةُ مطلوبة"
+        L2.TREE_REQUIRED = False
+        for src, target in M.BRANDING_LINUX_TREE:
+            os.makedirs(os.path.dirname(os.path.join(lt, *target.split("/"))), exist_ok=True)
+            shutil.copy(os.path.join(ROOT, *src.split("/")), os.path.join(lt, *target.split("/")))
+        assert verdict(L2._linux_tree_assets) == "pass", "مِجَسّ RPM يرفض الشجرةَ السليمة"
+        L2.TREE_FOREIGN = True
+        assert verdict(L2._linux_tree_assets) == "skip", "مِجَسّ RPM يقيس شجرةً أجنبيّة (تُنسب إلى حزمةٍ أخرى)"
+        L2.TREE_REQUIRED = True
+        assert verdict(L2._linux_tree_assets) == "fail", "مِجَسّ RPM يقبل شجرةً أجنبيّة والشجرةُ مطلوبة"
+        L2.TREE_FOREIGN, L2.TREE_REQUIRED = False, False
+        xp = os.path.join(lt, *M.BRANDING_LINUX_TREE[-1][1].split("/"))
+        with open(xp, "a", encoding="ascii") as f:
+            f.write("/* x */")
+        assert verdict(L2._linux_tree_assets) == "fail", "مِجَسّ RPM يقبل أيقونةً بمحتوًى آخر"
+        os.remove(xp)
+        assert verdict(L2._linux_tree_assets) == "fail", "مِجَسّ RPM يقبل أيقونةً غائبةً والمجلّدُ موجود"
         # البلاطةُ المشحونة: اسمُها من nameShort، ومجلّدُ الإصدار مصيَّر.
         dist = os.path.join(tmp, "dist")
         os.makedirs(os.path.join(dist, "resources", "app"))
@@ -4470,11 +4538,8 @@ def _l2_linux_mac_icon_selftest():
         "_mihrab_check_injected", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
     L2 = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(L2)
-    added = BUILD not in sys.path
-    if added:
-        sys.path.insert(0, BUILD)
-    import gen_icns
-    good = os.path.join(ROOT, *M.BRANDING_LINUX_MAC_SOURCE.split("/"))
+    good = os.path.join(ROOT, *M.BRANDING_LINUX_SOURCE.split("/"))
+    good_icns = os.path.join(ROOT, *M.BRANDING_MAC_SOURCE.split("/"))
     other = os.path.join(ROOT, "assets", "branding", "logo", "mihrab-mark-dark-256.png")
     real_system, tmp = platform.system, tempfile.mkdtemp()
     try:
@@ -4511,12 +4576,11 @@ def _l2_linux_mac_icon_selftest():
         with open(os.path.join(mac, "Info.plist"), "wb") as f:
             plistlib.dump({"CFBundleIconFile": "اسمٌ-من-plist.icns"}, f)
         icns = os.path.join(mac, "Resources", "اسمٌ-من-plist.icns")
-        for src, want in ((good, "pass"), (other, "fail")):
-            with open(src, "rb") as f, open(icns, "wb") as g:
-                g.write(gen_icns.build_icns(f.read()))
+        for src, want in ((good_icns, "pass"), (other, "fail")):
+            shutil.copy(src, icns)
             assert verdict("Darwin", mac) == want, f"مِجَسّ macOS: {os.path.basename(src)} ⇒ {want} متوقَّعًا"
-        with open(good, "rb") as f:
-            flip = bytearray(gen_icns.build_icns(f.read()))
+        with open(good_icns, "rb") as f:
+            flip = bytearray(f.read())
         flip[len(flip) // 2] ^= 0xFF
         with open(icns, "wb") as g:
             g.write(flip)
@@ -4528,8 +4592,6 @@ def _l2_linux_mac_icon_selftest():
     finally:
         platform.system = real_system
         shutil.rmtree(tmp, ignore_errors=True)
-        if added:
-            sys.path.remove(BUILD)
 
 
 @check("كتلةُ حقن الهويّة = BRANDING_INJECT سطرًا سطرًا (الاسم · الوجهة · القاتل · الشرط)، وجداولُ الوجهات مشتقّةٌ منه")
@@ -4545,6 +4607,7 @@ def _branding_inject_table():
     errs += _inject_module_errors(PB._INJECT_TEMPLATE, PB.INJECT, PB.VERSION_MARK, body)
     errs += _branding_consistency_errors(*_branding_tables_args())
     errs += _win32_partition_errors(M.BRANDING_ASSETS, M.BRANDING_WIN32_TREE)
+    errs += _linux_tree_errors(M.BRANDING_STAGE, M.BRANDING_INJECT, M.BRANDING_LINUX_TREE)
     assert not errs, " · ".join(errs)
 
 
@@ -4739,8 +4802,6 @@ def _branding_behavior_run(body, build_sh, drop=None):
         root = os.path.join(tmp, "root")
         shutil.copytree(os.path.join(ROOT, "assets", "branding"), os.path.join(root, "assets", "branding"),
                         ignore=shutil.ignore_patterns("__pycache__"))
-        os.makedirs(os.path.join(root, "build"))
-        shutil.copy(os.path.join(BUILD, "gen_icns.py"), os.path.join(root, "build", "gen_icns.py"))
         vs = os.path.join(tmp, "up", "vscode")
         for _n, d, _f in M.BRANDING_INJECT:
             p = os.path.join(vs, *d.split("/"))
@@ -4770,16 +4831,8 @@ def _branding_behavior_run(body, build_sh, drop=None):
 
 
 def _branding_expected():
-    """{اسمُ التجهيز: البايتاتُ المتوقَّعة}: نسخةُ المصدر، و‎.icns‎ مولَّدةٌ منه بـbuild/gen_icns.py. المصدرُ
+    """{اسمُ التجهيز: البايتاتُ المتوقَّعة}: نسخةُ المصدر (و‎.icns‎ أصلٌ ملتزَمٌ يرسمه gen_ico.py). المصدرُ
     الغائب يُتخطّى هنا: يُبلغ عنه حارسُ التجهيز («غير موجود — شغّل gen_ico.py») لا خطأُ ملفٍّ خام."""
-    added = BUILD not in sys.path
-    if added:
-        sys.path.insert(0, BUILD)
-    try:
-        import gen_icns
-    finally:
-        if added:
-            sys.path.remove(BUILD)
     out = {}
     for src, name in M.BRANDING_STAGE:
         p = os.path.join(ROOT, *src.split("/"))
@@ -4787,7 +4840,7 @@ def _branding_expected():
             continue
         with open(p, "rb") as f:
             data = f.read()
-        out[name] = gen_icns.build_icns(data) if name.endswith(".icns") else data
+        out[name] = data
     return out
 
 
@@ -4897,7 +4950,7 @@ def _branding_coverage_errors(files, tables):
         ".ico": tables["ICO"],
         ".svg": tables["SVG"] | tables["SESSIONS"] | tables["LINUX_FILES"] | tables["SESSIONS_LOGOS"] | tables["REFERENCE"],
         ".ts": tables["SESSIONS"], ".py": tables["REFERENCE"], ".md": tables["REFERENCE"],
-        ".xml": tables["WIN32_TREE"],
+        ".xml": tables["WIN32_TREE"], ".icns": tables["MAC"],
     }
     errs = []
     for rel in sorted(files):
@@ -4922,6 +4975,7 @@ def _branding_tables():
         "REFERENCE": set(M.BRANDING_REFERENCE_FILES),
         "FILETYPES": set(M.BRANDING_FILETYPES), "MAC_ONLY": set(M.BRANDING_FILETYPES_MAC_ONLY),
         "WIN32_TREE": {s for s, _t in M.BRANDING_WIN32_TREE},
+        "MAC": {M.BRANDING_MAC_SOURCE},
     }
 
 
@@ -5308,6 +5362,11 @@ def _branding_helpers_selftest():
             assert any(want in x for x in e), \
                 f"_branding_behavior_errors لا يعضّ على «{label}» بخطئه المقصود «{want}» ({e[:2]})"
 
+    # ‏resources/linux/rpm: الجدولُ يمرّ، وجدولٌ فارغٌ أو بمصدرٍ آخر يُحمِّر.
+    assert not _linux_tree_errors(M.BRANDING_STAGE, M.BRANDING_INJECT, M.BRANDING_LINUX_TREE), "_linux_tree_errors يرفض الجدول"
+    for label, tbl in (("جدولٌ فارغ", []), ("مصدرٌ آخر", [("assets/branding/linux/mihrab.svg", "rpm/code.xpm")])):
+        assert _linux_tree_errors(M.BRANDING_STAGE, M.BRANDING_INJECT, tbl), f"_linux_tree_errors لا يعضّ على «{label}»"
+
     # تقسيمُ resources/win32: الجدولان المنفصلان يمرّان، وصفٌّ فيهما معًا يُحمِّر.
     assert not _win32_partition_errors(M.BRANDING_ASSETS, M.BRANDING_WIN32_TREE), "_win32_partition_errors يرفض الجدولين"
     assert _win32_partition_errors(M.BRANDING_ASSETS, list(M.BRANDING_WIN32_TREE) + [M.BRANDING_ASSETS[0]]), \
@@ -5360,6 +5419,14 @@ def _branding_helpers_selftest():
             out = list(st)
             out[k] = new
             return out
+        # فرعا ‎`if [[ -f ]]; then … fi`‎ وسطرِ gen_icns في المحلّل (لا يستعملهما build.sh اليوم، وقد يعودان):
+        # يُركَّبان في آخر الكتلة، فتُختبر بهما طفراتُهما.
+        st = st + ['if [[ -f "$BRAND_SRC/logo/mihrab-mark-color-256.png" ]]; then',
+                   '  cp -f "$BRAND_SRC/logo/mihrab-mark-color-256.png" "$BRAND_STAGE/x.png"',
+                   '  "$PY_BIN" "$ROOT/build/gen_icns.py" "$BRAND_SRC/logo/mihrab-mark-color-256.png"   '
+                   '"$BRAND_STAGE/x.icns" >/dev/null   || { echo "x" >&2; exit 1; }',
+                   'fi']
+        assert not _stage_errors(st)[0], "الكتلةُ الاصطناعيّة (‏if/gen_icns) مرفوضةٌ شكلًا"
         ones = [i for i, ln in enumerate(st)
                 if re.match(r'\[\[ -f "\$BRAND_SRC/[^"$]+" \]\] && cp -f', ln.strip())]
         assert len(ones) >= 2, "أقلُّ من سطرَي تجهيزٍ ثابتَين في build.sh (تغيّر شكلُ الكتلة؟)"
@@ -5417,9 +5484,9 @@ def _branding_helpers_selftest():
                                             "BRANDING_ASSETS + BRANDING_WIN32_TREE ≠"),
             "صفٌّ في الجدولين": ((stage, inject, assets, list(svg) + [list(sessions)[0]], sessions, lm),
                                  "في جدولَي SVG وsessions معًا"),
-            "مصدرُ لينكس/macOS آخر": ((stage, inject, assets, svg, sessions,
-                                        "assets/branding/logo/mihrab-mark-dark-256.png"),
-                                       "لا من BRANDING_LINUX_MAC_SOURCE"),
+            "مصدرُ لينكس آخر": ((stage, inject, assets, svg, sessions,
+                                  dict(lm, **{"code.png": "assets/branding/logo/mihrab-mark-dark-256.png"})),
+                                 "لا من مصدره المعلَن"),
             "مصدرٌ معلَنٌ غيرُ مجهَّز": ((other_src, inject, assets, svg, sessions, lm), "مصادرُ معلَنةٌ لا يجهّزها"),
             "اسمُ تجهيزٍ مكرَّر": ((list(stage) + [("assets/branding/logo/mihrab-mark-dark-256.png", "code.png")],
                                    inject, assets, svg, sessions, lm), "اسمُ تجهيزٍ مكرَّر"),
@@ -5439,7 +5506,7 @@ def _branding_helpers_selftest():
     for extra in ("windows/x.txt", "filetypes/zzz.png", "filetypes/bat.ico", "web/x.png", "logo/x.svg"):
         assert _branding_coverage_errors(files + [extra], tables), f"الاكتمال لا يعضّ على ملفٍّ شارد {extra}"
     for key in ("PNG_SIZES", "INSTALLER_FILES", "LINUX_FILES", "SESSIONS_LOGOS", "ICO", "SVG", "SESSIONS", "REFERENCE",
-                "WIN32_TREE"):
+                "WIN32_TREE", "MAC"):
         t = dict(tables)
         t[key] = set(sorted(tables[key])[1:])
         assert _branding_coverage_errors(files, t), f"الاكتمال لا يعضّ على حذف مدخلٍ من {key}"
@@ -5489,6 +5556,37 @@ def _branding_generated_assets():
         p = os.path.join(ROOT, src)
         assert os.path.isfile(p), f"أصلٌ نقطيّ مفقود: {src}"
         assert _png_size(p) == (px, px), f"{src}: مقاسه {_png_size(p)} لا {px}×{px}"
+    # أيقونةُ macOS: كتلُها = BRANDING_ICNS_TYPES (مواصفةُ Apple) — حذفُ كتلة 1024 أو قلبُ مقاسَي ‎@2x‎ في
+    # المولِّد مع إعادة التوليد يمرّ من حارس «= ناتج المولِّد»، فيُقاس هنا من الملفّ نفسه.
+    with open(os.path.join(ROOT, *M.BRANDING_MAC_SOURCE.split("/")), "rb") as f:
+        _icns = f.read()
+    errs = _icns_errors(_icns)
+    assert not errs, f"{M.BRANDING_MAC_SOURCE}: " + " · ".join(errs) + " — أعِد توليده بـgen_ico.py"
+
+    def _icns_of(blocks):
+        body = b"".join(t.encode("ascii") + struct.pack(">I", 32) + b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+                        + struct.pack(">II", w, w) for t, w in blocks)
+        return b"icns" + struct.pack(">I", len(body) + 8) + body
+
+    good = list(M.BRANDING_ICNS_TYPES)
+    assert not _icns_errors(_icns_of(good)), "_icns_errors يرفض الكتلَ السليمة"
+    for label, blocks, frag in (
+            ("بلا كتلة 1024", [b for b in good if b[1] != 1024], "والمطلوب"),
+            ("ic13 بمقاس 512", [(t, 512 if t == "ic13" else w) for t, w in good], "كتلةُ ic13 بمقاس 512"),
+            ("بكتلةٍ زائدة", good + [("TOC ", 16)], "والمطلوب")):
+        errs = _icns_errors(_icns_of(blocks))
+        assert any(frag in e for e in errs), f"_icns_errors يقبل ‎.icns‎ {label}: {errs}"
+    assert any("ترويسته" in e for e in _icns_errors(_icns[:-40])), "_icns_errors يقبل ‎.icns‎ بطولٍ لا يطابق ترويسته"
+    _cut = _icns[:-40]                                     # مبتورٌ وترويستُه مصحَّحة: يصل إلى فرع «خارج الحدود»
+    _cut = _cut[:4] + struct.pack(">I", len(_cut)) + _cut[8:]
+    assert any("خارج حدود" in e for e in _icns_errors(_cut)), "_icns_errors يقبل كتلةً مبتورةً خارج حدود الملفّ"
+    assert any("توقيع" in e for e in _icns_errors(b"icnz" + _icns[4:])), "_icns_errors يقبل ملفًّا بلا توقيع icns"
+    _np = b"ic07" + struct.pack(">I", 40) + b"\0" * 32
+    assert any("ليست PNG" in e for e in _icns_errors(b"icns" + struct.pack(">I", 8 + len(_np)) + _np)), \
+        "_icns_errors يقبل كتلةً ليست PNG"
+    _tail = _icns + b"TOC "                                # بقيّةٌ أقصر من ترويسة كتلة (‏struct.error)
+    _tail = _tail[:4] + struct.pack(">I", len(_tail)) + _tail[8:]
+    assert _icns_errors(_tail), "_icns_errors يقبل بقيّةً أقصر من ترويسة كتلة"
     # إصدارُ Pillow في CI وشكلُ خطوة الحارس: ‏_ci_icon_guard_errors (مختبَرةٌ ذاتيًّا أدناه).
     import re as _re
     _gen = _read(os.path.join(ROOT, "assets", "branding", "gen_ico.py"))

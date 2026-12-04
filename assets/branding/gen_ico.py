@@ -8,7 +8,7 @@
 ‏HINTED وDOC_SMALL وGLYPHS هنا، لا مشتقٌّ من الـSVG: تعديلُ الشعار وحده لا يكفي، فراجِع الجداول.
 
 المخرجات (انظر README.md في هذا المجلّد للخريطة الكاملة ← وجهتها في VS Code):
-    logo/       mihrab-mark-{color,dark}-256.png
+    logo/       mihrab-mark-{color,dark}-256.png · mihrab-mark-color-1024.png · mihrab.icns
     windows/    mihrab.ico · mihrab_{150x150,70x70}.png · installer/inno-{big,small}-*.bmp
     linux/      mihrab.xpm
     web/        mihrab-pwa-{192,512}.png
@@ -56,6 +56,9 @@ except ImportError:
 # بمقاساته الكبيرة يطابق الشعار المتّجه (مصدر حقيقة واحد، لا مقاربة متساوية الأضلاع).
 PAD_X = 14                      # حشو أفقيّ يجعل اللوحة مربّعة 128×128
 SS = 8                          # عامل التنعيم الفائق (supersampling)
+# ‏ImageDraw لا ينعِّم: الرسمُ الأمّ (128×SS = 1024) حوافُّه مسنّنة، والتصغيرُ مصدرُ التنعيم كلِّه. فما يُشحن
+# بـ512 فأكثر (لينكس 1024، وكتلُ ‎.icns‎ الكبيرة) يُرسم بـHI_SS (‏4096) ويُصغَّر — لا الأمُّ كما هو.
+HI_SS = 32
 OUTER = dict(xl=22, xr=78, ys=58, yb=116, apex=(50, 8), r=56, w=6.5)
 INNER = dict(xl=35, xr=65, ys=74, yb=116, apex=(50, 50), r=28, w=4.0)
 CURSOR = dict(x=47, y=82, w=6, h=30, r=3)
@@ -127,8 +130,8 @@ def _arch_points(arch):
     return pts
 
 
-def _tx(p):
-    return ((p[0] + PAD_X) * SS, p[1] * SS)
+def _tx(p, ss=SS):
+    return ((p[0] + PAD_X) * ss, p[1] * ss)
 
 
 def _round_line(draw, pts, rgba, w):
@@ -167,24 +170,24 @@ def _sweep(draw, pts, rgba, w):
             dot(x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n)
 
 
-def _stroke(draw, arch, rgba):
-    pts = [_tx(p) for p in _arch_points(arch)]
-    _round_line(draw, pts, rgba, int(round(arch["w"] * SS)))   # سُمك الخطّ من الأصل
+def _stroke(draw, arch, rgba, ss=SS):
+    pts = [_tx(p, ss) for p in _arch_points(arch)]
+    _round_line(draw, pts, rgba, int(round(arch["w"] * ss)))   # سُمك الخطّ من الأصل
 
 
-def _render(theme):
+def _render(theme, ss=SS):
     t = THEMES[theme] if isinstance(theme, str) else theme
-    W = 128 * SS
+    W = 128 * ss
     img = Image.new("RGBA", (W, W), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    _stroke(d, OUTER, (*t["stroke"], 255))
+    _stroke(d, OUTER, (*t["stroke"], 255), ss)
     inner = Image.new("RGBA", (W, W), (0, 0, 0, 0))
-    _stroke(ImageDraw.Draw(inner), INNER, (*t.get("inner", t["stroke"]), int(255 * t["inner_a"])))
+    _stroke(ImageDraw.Draw(inner), INNER, (*t.get("inner", t["stroke"]), int(255 * t["inner_a"])), ss)
     img.alpha_composite(inner)
     c = CURSOR
-    x0, y0 = _tx((c["x"], c["y"]))
-    x1, y1 = _tx((c["x"] + c["w"], c["y"] + c["h"]))
-    d.rounded_rectangle([x0, y0, x1, y1], radius=c["r"] * SS, fill=(*t["cursor"], 255))
+    x0, y0 = _tx((c["x"], c["y"]), ss)
+    x1, y1 = _tx((c["x"] + c["w"], c["y"] + c["h"]), ss)
+    d.rounded_rectangle([x0, y0, x1, y1], radius=c["r"] * ss, fill=(*t["cursor"], 255))
     return img
 
 
@@ -797,9 +800,24 @@ def build_frames(text=True):
     out = {}
     masters = {theme: _render(theme) for theme in THEMES}
     color, dark = masters["color"], masters["dark"]
-    out["windows/mihrab.ico"] = _appicon_frames(color)
+    app = _appicon_frames(color)
+    out["windows/mihrab.ico"] = app
     for theme, master in masters.items():
         out[f"logo/mihrab-mark-{theme}-256.png"] = {256: master.resize((256, 256), Image.LANCZOS)}
+    # لينكس (‏resources/linux/code.png) بـ1024 — VSCodium يشحن 1024، وكان محرابُ يشحن 256 مكبَّرةً على شاشات
+    # الكثافة العالية. من الرسم عالي التنعيم (HI_SS) لا الأمّ: الأمُّ بحجمها هذا حوافُّه مسنّنة.
+    linux = _render("color", HI_SS).resize((1024, 1024), Image.LANCZOS)
+    out["logo/mihrab-mark-color-1024.png"] = {1024: linux}
+    # ‏macOS (‏resources/darwin/code.icns): كلُّ مقاسٍ مرسومٌ لا 256 واحدةٌ في كلّ الكتل (كانت كتلةُ 512
+    # مكبَّرةً، ولا كتلةَ 1024). و16 و32 و64 (قائمةُ Finder وSpotlight، عاديّةً وRetina) هي إطاراتُ ICO: ‏16
+    # و32 مُلمَّحتان و64 بألوان الجسر، فلا يذوب القوسُ الداخليّ في أصغر عرض. و1024 هي صورةُ لينكس، و512 مصغَّرةٌ
+    # منها، و256 هي الشعارُ 256 — فيقيس الحارسُ هذه الثوابتَ بين الملفّات الملتزَمة (icns_invariants).
+    out["logo/mihrab.icns"] = {px: (app[px] if px in APPICON_HINTED + APPICON_BRIDGE else
+                                    linux.resize((px, px), Image.LANCZOS) if px > 256 and px < linux.width else
+                                    linux.copy() if px == linux.width else
+                                    out["logo/mihrab-mark-color-256.png"][256].copy() if px == 256 else
+                                    color.resize((px, px), Image.LANCZOS))
+                               for px in sorted({px for _t, px in ICNS_TYPES})}
     for px in (150, 70):
         out[f"windows/mihrab_{px}x{px}.png"] = {px: color.resize((px, px), Image.LANCZOS)}
     for px in PWA_SIZES:
@@ -823,12 +841,33 @@ def build_all(text=True):
     return encode_all(build_frames(text=text))
 
 
+# كتلُ ‎.icns‎ (النوع، المقاسُ بالبكسل) بمواصفة Apple: ‏icp4 = 16، ‏icp5 = 32، ‏ic11 = ‏16@2x، ‏ic12 = ‏32@2x،
+# ‏ic07 = 128، ‏ic08 = 256، ‏ic13 = ‏128@2x، ‏ic09 = 512، ‏ic14 = ‏256@2x، ‏ic10 = ‏512@2x (1024). فكتلُ ‎@2x‎
+# تحمل صورةَ نظيرتها بالبكسل نفسِها (ic11 = icp5، ‏ic13 = ic08، ‏ic14 = ic09). الجدولُ = BRANDING_ICNS_TYPES.
+ICNS_TYPES = (("icp4", 16), ("icp5", 32), ("ic11", 32), ("ic12", 64), ("ic07", 128), ("ic08", 256),
+              ("ic13", 256), ("ic09", 512), ("ic14", 512), ("ic10", 1024))
+
+
+def _icns_bytes(frames):
+    """‏icns بكتل PNG (‏ic07 فما فوق تحمل PNG كما هو). الترتيبُ ثابت، فالبايتاتُ حتميّة."""
+    import struct
+    chunks = b""
+    for typ, px in ICNS_TYPES:
+        if px not in frames:
+            raise GenError(f"لا إطارَ {px} لكتلة {typ}")
+        png = _png_bytes(frames[px], optimize=True)
+        chunks += typ.encode("ascii") + struct.pack(">I", len(png) + 8) + png
+    return b"icns" + struct.pack(">I", len(chunks) + 8) + chunks
+
+
 def encode_all(frames_by_rel):
-    """ترميزُ ناتج build_frames إلى بايتات الملفّات (ICO وPNG وBMP وXPM)."""
+    """ترميزُ ناتج build_frames إلى بايتات الملفّات (ICO وICNS وPNG وBMP وXPM)."""
     out = {}
     for rel, frames in frames_by_rel.items():
         if rel.endswith(".xpm"):
             out[rel] = frames.encode("ascii")
+        elif rel.endswith(".icns"):
+            out[rel] = _icns_bytes(frames)
         elif rel.endswith(".ico"):
             out[rel] = _ico_bytes(frames)
         elif rel.endswith(".bmp"):
@@ -842,7 +881,7 @@ def encode_all(frames_by_rel):
 
 # نطاقُ المولِّد في assets/branding: كلُّ ملفٍّ نقطيٍّ هنا يولّده build_all، ويحرس check_icons ذلك.
 OUTPUT_SCOPE = ("logo/", "windows/", "web/", "filetypes/", "linux/mihrab.xpm")
-OUTPUT_SUFFIXES = (".png", ".ico", ".bmp", ".xpm")
+OUTPUT_SUFFIXES = (".png", ".ico", ".icns", ".bmp", ".xpm")
 
 
 def _bmp_bytes(im, size):
