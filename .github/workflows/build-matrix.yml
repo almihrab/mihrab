@@ -110,6 +110,10 @@ jobs:
       - name: تحزيمُ نسخة الويب
         run: python tests/static/test_web_tree.py
 
+      # [TST-03] شاهدُ التفعيل في lint_patchers يتتبّع الوحداتِ لا ملفَّه وحده: شرطُ تقسيم الملفّ.
+      - name: شاهدُ التفعيل عبر الوحدات
+        run: python tests/static/test_activation_witness.py
+
       # منصّةٌ خاطئةٌ في السطر الأوّل أرخصُ اكتشافًا من فشلٍ في الدقيقة الأربعين.
       - name: كشفُ المنصّة في build.sh
         run: |
@@ -149,6 +153,7 @@ jobs:
           python tests/static/test_sh_blocks.py
           python tests/static/test_urls.py
           python tests/static/test_web_tree.py
+          python tests/static/test_activation_witness.py
           python tests/docs/test_det_check.py
           python tests/docs/test_strip.py
           python tests/docs/test_site_guard_names.py
