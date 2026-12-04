@@ -5046,6 +5046,36 @@
       "new": ".focused:hover > .action-menu-item {\n\t\t\toutline: none;\n",
       "expect": "حافّةُ البند تحت الفأرة",
       "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] بلا ‏!important تغلب الحافّةُ المضمَّنةُ في البند فتظهر تحت الفأرة في قائمة المستكشف وشريط القوائم (مراجعةُ سالي)."
+    },
+    {
+      "id": "menu-tier-760-lowered",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t@media (max-height: 760px) {\n",
+      "new": "\t\t@media (max-height: 730px) {\n",
+      "expect": "درجاتُ النافذة القصيرة",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] حدُّ الدرجة الصغرى إلى ‎730‎: عند ‎740px‎ بندُ ‎26px‎ يتجاوز حدَّ القائمة فيختفي «خروج» — ولا تمسكه نقاطٌ في وسط الدرجات (مراجعةُ مراد)."
+    },
+    {
+      "id": "menu-tiers-order-swapped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t@media (max-height: 792px) {\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {\n\t\t\t\t--mihrab-glass-menu-item-height: 26px;\n\t\t\t}\n\t\t}\n\t\t@media (max-height: 760px) {\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {\n\t\t\t\t--mihrab-glass-menu-item-height: 24px;\n\t\t\t}\n\t\t}\n",
+      "new": "\t\t@media (max-height: 760px) {\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {\n\t\t\t\t--mihrab-glass-menu-item-height: 24px;\n\t\t\t}\n\t\t}\n\t\t@media (max-height: 792px) {\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {\n\t\t\t\t--mihrab-glass-menu-item-height: 26px;\n\t\t\t}\n\t\t}\n",
+      "expect": "بهذا الترتيب",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] الدرجتان مقلوبتان: لتساوي الخصوصيّة تغلب المتأخّرةُ ‏(‎≤792‎ ⇐ ‎26px‎) فتصير النافذةُ المكبَّرة على ‎1366×768‎ ‏‎26px‎ وتتمرّر «ملف» (مراجعةُ مراد)."
+    },
+    {
+      "id": "menu-tier-gate-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t@media (max-height: 760px) {\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {\n",
+      "new": "\t\t@media (max-height: 760px) {\n\t\t\t.monaco-workbench {\n",
+      "expect": "ليست خلف بوّابة",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] درجةُ النافذة القصيرة بلا بوّابة السمتين: تبلغ كلَّ سمةٍ وتغيّر بنودَ قوائمها (مراجعةُ أميليا)."
     }
   ]
 }

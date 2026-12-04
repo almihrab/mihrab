@@ -2072,11 +2072,29 @@ def _glass_menu_hosts():
           if [" ".join(s.split()).rsplit(") ", 1)[-1] for s in _split_top_commas(x.group(1).strip())]
           == [".action-widget .monaco-list .monaco-list-row:not(.separator)"]
           and re.search(r"(?<![-\w])border-radius\s*:\s*var\(--mihrab-glass-menu-item-radius\)", x.group(2))]
-    assert not re.search(r"\.action-widget\s*\{[^}]*--vscode-cornerRadius-small", body), (
+    # ‏cornerRadius-small على أيّ قاعدةٍ في ‏.action-widget لا على ‏`.action-widget {` وحدها (مراجعةُ مراد).
+    assert not [x for x in re.finditer(r"([^{}]+)\{([^{}]*)\}", body)
+                if ".action-widget" in x.group(1) and re.search(r"--vscode-cornerRadius-small\s*:", x.group(2))], (
         "‏cornerRadius-small مضبوطٌ على ‏.action-widget كلِّها — يبلغ منزلقَ التمرير وحقلَ البحث وأزرارَ الرأس")
     assert aw, "بنودُ القوائم الحديثة (‏.action-widget) بزاوية ‏cornerRadius-small المنبع (‎4px‎) لا زاويةِ بند القائمة"
     # الحافّةُ للوحة المفاتيح لا للفأرة: البندُ المركَّزُ **تحت المؤشّر** وحده بلا حافّة، في القائمتين اللتين في الصفحة
     # (قِيس: ‏:focus-visible يطابق عند المرور فلا تعمل قاعدةُ المنبع — مراجعةُ سالي). بلا ‏:hover تسقط حافّةُ لوحة المفاتيح كلُّها.
+    # درجاتُ النافذة القصيرة (مراجعةُ أميليا ومراد): ‏‎≤840/792/760px‎ ⇐ ‏‎28/26/24px‎ **بهذا الترتيب** في المصدر — الأضيقُ
+    # بعد الأوسع فيغلبه لتساوي الخصوصيّة — وكلٌّ خلف بوّابة السمتين. البندُ ‏h يحتاج نافذةً ‏‎≥ 23h + 147.5‎ (حدُّ القائمة ‏vh − 63.5
+    # مقيسًا، و«ملف» بندًا ‏22 وهامشُ بند): فكلُّ درجةٍ يجب أن تبدأ فوق حدّ ما بعدها لا تحته.
+    tiers = re.findall(r"@media\s*\(max-height:\s*(\d+)px\)\s*\{\s*([^{}]+?)\s*\{\s*--mihrab-glass-menu-item-height\s*:\s*(\d+)px\s*;\s*\}\s*\}", body)
+    got = [(int(h), int(v)) for h, _s, v in tiers]
+    assert got == [(840, 28), (792, 26), (760, 24)], (
+        f"درجاتُ النافذة القصيرة {got} لا [(840, 28), (792, 26), (760, 24)] بهذا الترتيب — الأضيقُ يجب أن يأتي بعد الأوسع")
+    for _h, sel, _v in tiers:
+        assert re.search(r"floating-panels\.modern-ui-frosted-glass:is\(\.mihrab-[^)]*dark[^)]*,\s*\.mihrab-[^)]*light[^)]*\)\s*$", " ".join(sel.split())), (
+            f"درجةُ النافذة القصيرة ليست خلف بوّابة سمتَي محراب: {sel[:90]}")
+    base_h = float(re.search(r"--mihrab-glass-menu-item-height\s*:\s*(\d+)px", body).group(1))
+    bounds = [(10**9, base_h)] + [(h, v) for h, v in got]
+    # الدرجةُ الصغرى تمتدّ إلى ما دون حدّها، فلا شرطَ عليها (‏‎125%‎ على ‎1366×768‎ حدٌّ معروف).
+    for (upper, v), (lower, _v2) in zip(bounds, bounds[1:]):
+        need = 23 * v + 147.5
+        assert lower + 1 >= need, f"البندُ {v:g}px يبدأ من نافذةٍ {lower + 1}px وهو يحتاج {need}px لتتّسع «ملف» بهامشِ بند"
     hv = [x for x in re.finditer(r"([^{}]+)\{([^{}]*)\}", body)
           if re.search(r"outline\s*:\s*none\s*!important", x.group(2))
           and ".action-menu-item" in x.group(1)]

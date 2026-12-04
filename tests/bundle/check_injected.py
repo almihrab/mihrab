@@ -938,6 +938,10 @@ def _activitybar_card_and_menus_shipped():
             f"حافّةُ البند تحت الفأرة: قاعدةُ {cont} غائبةٌ عن الورقة المشحونة")
     assert re.search(r"focused:hover>\.action-menu-item\s*\{\s*outline\s*:\s*none\s*!\s*important", css_sq), (
         "حافّةُ البند تحت الفأرة: ‏outline:none!important غائبٌ عن الورقة المشحونة — تغلبه الحافّةُ المضمَّنة")
+    # ودرجاتُ النافذة القصيرة (مراجعةُ أميليا): ‏‎840/792/760px‎ بهذا الترتيب.
+    tiers = re.findall(r"@media ?\(max-height: ?(\d+)px\) ?\{[^{}]*\{ ?--mihrab-glass-menu-item-height: ?(\d+)px", css_sq)
+    assert [(int(h), int(v)) for h, v in tiers] == [(840, 28), (792, 26), (760, 24)], (
+        f"درجاتُ النافذة القصيرة في الورقة المشحونة: {tiers}")
     assert re.search(r"\.action-widget \.monaco-list \.monaco-list-row:not\(\.separator\)\s*\{\s*border-radius\s*:\s*var\(--mihrab-glass-menu-item-radius\)",
                      css_sq), "صفوفُ ‏.action-widget بلا زاوية بند القائمة في الورقة المشحونة"
 

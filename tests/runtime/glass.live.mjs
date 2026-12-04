@@ -226,6 +226,11 @@ async function checkGaps(cdp, want, tag, shrinkLeg = false, need = []) {
 // ٨. القوائمُ (القسم 3): قائمةُ السياق في المحرّر تُرسَم في shadow DOM؛ ورقةُ الزجاج تضبط متغيّراتِها على المضيف.
 //    مع سمة محراب: بندٌ ‎30px‎، وزوايا ‎14px‎، وتمويهُ البطاقات (‏28px)؛ ومع غيرها قيمُ المنبع (‏24px · ‎12px‎) — رقعةُ
 //    ‏patch_menu_tokens.py لا تغيّر بكسلًا بلا الورقة.
+// درجاتُ النافذة القصيرة في الورقة (‏@media max-height): ارتفاعُ بند القائمة في سمتَي محراب بحسب ارتفاع النافذة.
+// جدولٌ واحدٌ يقرؤه الموضعان (مراجعةُ أميليا ومراد)؛ ويحرس L0 أنّ الورقة تطابقه.
+const MENU_TIERS = [[760, 24], [792, 26], [840, 28]];
+const glassItemH = vh => (MENU_TIERS.find(([max]) => vh <= max) || [0, 30])[1];
+
 async function checkMenus(cdp, tag, glass, opener = "context", kbOpacity = 0.7) {
   // ‏"context": قائمةُ السياق على صفٍّ في المستكشف (المحرّرُ قد يعرض صفحةَ الترحيب فلا قائمةَ له).
   // ‏"menubar": أوّلُ قائمةٍ في شريط القوائم (ملف) — حاويتُها ‏.menubar-menu-items-holder، في الصفحة (قِيس).
@@ -283,8 +288,13 @@ async function checkMenus(cdp, tag, glass, opener = "context", kbOpacity = 0.7) 
     for (let t = 0; t < 3 && !hover; t++) {
       if (t) {
         retries++;
-        if (!await cdp.evaluate(menuOpen)) { await open(); await sleep(1000); }
-        await cdp.cmd("Input.dispatchMouseEvent", { type: "mouseMoved", x: 2, y: 2 }); await sleep(150);
+        if (!await cdp.evaluate(menuOpen)) {
+          await open(); await sleep(1000);
+          const again = await cdp.evaluate(probe); if (again) m.first = again.first;   // القائمةُ الجديدة قد تقع في موضعٍ آخر
+        }
+        // خارجَ البند إلى منتصف المحرّر (لا ‏(2,2) — في الواجهة اليمنى-يسرى قد يقع على أزرار النافذة أو زرّ قائمةٍ آخر — مراجعةُ أميليا).
+        const away = await cdp.evaluate(`(() => { const r = document.querySelector(".part.editor")?.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: 400, y: 400 }; })()`);
+        await cdp.cmd("Input.dispatchMouseEvent", { type: "mouseMoved", x: away.x, y: away.y }); await sleep(150);
       }
       await cdp.cmd("Input.dispatchMouseEvent", { type: "mouseMoved", x: m.first.x, y: m.first.y });
       await sleep(400);
@@ -313,7 +323,7 @@ async function checkMenus(cdp, tag, glass, opener = "context", kbOpacity = 0.7) 
   // ‏glass: سمةُ محراب؛ false: سمةٌ أخرى بزجاج المنبع (‏12px)؛ "hc": التباينُ العالي بلا زجاجٍ أصلًا (لا تمويه).
   // ارتفاعُ البند في سمتَي محراب يتبع ارتفاعَ النافذة (درجاتُ النافذة القصيرة في الورقة): ‎30px‎ فوق ‎840px‎، و‎26px‎ حتّاها،
   // و‎24px‎ حتّى ‎760px‎ — فنافذةُ القياس نفسُها قد تكون قصيرة (حاسوبٌ بتحجيم ‎125%‎).
-  const glassH = m.vh <= 760 ? 24 : m.vh <= 840 ? 26 : 30;
+  const glassH = glassItemH(m.vh);
   const [h, r, b] = glass === true ? [glassH, 14, "28px"] : glass === "hc" ? [24, null, null] : [24, null, "12px"];
   // الارتفاعُ من النمط المحسوب لا من المستطيل: ‏DPR كسريٌّ كان يقرّب ‎24‎ إلى ‎23‎ فلا يتميّز المنبعُ عن جاره (مراجعةُ مراد).
   if (Math.abs(m.h - h) <= 0.5) ok(`${tag}${what}: ارتفاعُ البند ${h}px`, `${m.h}px`);
@@ -351,10 +361,12 @@ async function checkMenus(cdp, tag, glass, opener = "context", kbOpacity = 0.7) 
 }
 
 // النافذةُ القصيرة: قائمةُ «ملف» كلُّها في النافذة بلا تمرير **وبهامشِ بندٍ** (مراجعةُ مراد؛ وسالي: كان «خروج» يختفي) —
-// البندُ ‎26px‎ حتّى ‎840px‎، و‎24px‎ حتّى ‎760px‎: النافذةُ المكبَّرة على شاشة ‎1366×768‎ يقتطع منها شريطُ المهامّ (مراجعةُ أميليا).
+// بحسب ‏MENU_TIERS؛ والنافذةُ المكبَّرة على شاشة ‎1366×768‎ يقتطع منها شريطُ المهامّ (مراجعةُ أميليا).
 // والحدُّ هو ‏maxHeight الذي يضعه المنبعُ على ‏.monaco-menu — لا ارتفاعُ إطار التمرير، الذي يساوي القائمةَ متى اتّسعت فلا هامشَ يُرى.
 async function checkShortWindow(cdp, height, tag = "", glass = true) {
   const what = `${tag}قائمةُ «ملف» في نافذةٍ ‎${height}px‎`;
+  // الارتفاعاتُ هنا من مضاعفات ‎4‎: بتحجيم ‎125%‎ تأتي بخطواتِ ‎0.8px‎ فلا تُبلَغ ‎841‎ ولا ‎795‎ بعينها (قِيس: ‎842‎ و‎795.2‎) —
+  // ويفحص ما بعده أنّها بُلغت. وحدودُ الدرجات متّصلة، فالارتفاعُ الكسريُّ عند المستخدم يقع في درجةٍ تتّسع له.
   await cdp.cmd("Emulation.setDeviceMetricsOverride", { width: 1366, height, deviceScaleFactor: 0, mobile: false });
   try {
     await sleep(800);
@@ -373,7 +385,9 @@ async function checkShortWindow(cdp, height, tag = "", glass = true) {
     await key(cdp, 27, "Escape", 0); await sleep(300);
     if (!r) { bad(what, "لم تظهر"); return; }
     // سمةٌ أخرى: البندُ على المنبع (‎24px‎) — قاعدةُ النافذة القصيرة خلفَ البوّابة (مراجعةُ مراد). ولا شرطَ عليها في التمرير.
-    const want = glass ? (height <= 760 ? 24 : height <= 840 ? 26 : 30) : 24;
+    // المحاكاةُ بلغت الارتفاعَ المطلوب — وإلّا قِيس غيرُه وقد يعطي القيمةَ نفسَها (مراجعةُ أميليا).
+    if (Math.abs(r.vh - height) > 0.5) { bad(what, `النافذةُ ${r.vh}px لا ${height}px — لم تبلغها المحاكاة`); return; }
+    const want = glass ? glassItemH(height) : 24;
     if (Math.abs(r.h - want) <= 0.5) ok(`${what}: ارتفاعُ البند ${want}px`, `${r.h}px (النافذة ${r.vh}px)`);
     else bad(`${what}: ارتفاعُ البند ${want}px`, `${r.h}px — ${glass ? "قاعدةُ ‏max-height غائبة" : "قاعدةُ النافذة القصيرة تبلغ ما خارج سمتَي محراب"}`);
     // كلُّها ظاهرةٌ **وبهامشِ بندٍ**: بندٌ شرطيٌّ في «ملف» (مشاركة، إغلاقُ مساحة العمل) لا يُسقط «خروج» (مراجعةُ مراد).
@@ -612,10 +626,9 @@ async function measureTheme(theme) {
     await checkMenus(cdp, "", true, "context", kb);
     await checkMenus(cdp, "", true, "menubar", kb);
     await checkMenus(cdp, "", true, "editor", kb);
-    await checkShortWindow(cdp, 900);   // ‎30px‎ — ما يرسمه التصميم؛ لا تبلغه نافذةُ القياس إن قصُرت
-    await checkShortWindow(cdp, 840);
-    await checkShortWindow(cdp, 768);
-    await checkShortWindow(cdp, 720);
+    // حدّا كلّ درجة (مراجعةُ مراد: نقاطٌ في وسطها لا تمسك حدًّا منزاحًا) بأقربِ ما يُمثَّل بدقّة (مضاعفاتُ ‎4‎): ‎844‎ أضيقُ
+    // ‎30px‎ (‎6.5px‎ فوق هامش البند)؛ و‎720‎ النافذةُ المكبَّرة الحقيقيّة على ‎1366×768‎. و‎30px‎ لا تبلغه نافذةُ القياس إن قصُرت إلّا هنا.
+    for (const height of [844, 840, 796, 792, 764, 760, 720]) await checkShortWindow(cdp, height);
     const mihrabClass = `c.some(x => /^mihrab-mihrab-themes-themes-mihrab-(dark|light)-color-theme-json$/.test(x))`;
     const notMihrab = `!(${mihrabClass})`;
     const toTheme = t => switchSettings(cdp, settingsPath, settings, { "workbench.colorTheme": t }, t === theme ? mihrabClass : notMihrab);
