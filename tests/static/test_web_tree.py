@@ -4,7 +4,7 @@
 لا يُشغَّل إلّا في تغليف لينكس بعد ساعة بناء، فيُقاس هنا على شجرةٍ صغيرةٍ مصنوعة:
   • الحدودُ قبل الرفع: ملفٌّ فوق حدّ المضيف، وعددٌ فوقه، وشجرةٌ بلا index.html — يُرفض ولا يُكتب أرشيف.
   • الحتميّة: الشجرةُ نفسُها تعطي البايتاتِ نفسَها ولو اختلفت أزمنةُ الملفّات.
-  • ما في الأرشيف = ما في الشجرة بلا شاهد زمن البناء، وكلُّ عضوٍ ملفٌّ بأذوناتٍ ومالكٍ ثابتة.
+  • ما في الأرشيف = ما في الشجرة بلا الملفّات المنقَّطة، وكلُّ عضوٍ ملفٌّ بأذوناتٍ ومالكٍ ثابتة.
 
     python tests/static/test_web_tree.py
 """
@@ -37,7 +37,9 @@ def report(ok, label, detail=""):
 
 TREE = {"index.html": b"<!doctype html>\n", "boot.js": b"boot()\n",
         "out/vs/workbench/workbench.web.main.internal.js": b"x" * 4096,
-        "extensions/ar/package.json": b"{}\n", ".mihrab-built-at": b"2026-12-04T00:00:00Z\n"}
+        "extensions/ar/package.json": b"{}\n", ".mihrab-built-at": b"2026-12-04T00:00:00Z\n",
+        "extensions/ar/.npmrc": b"//registry.example/:_authToken=x\n",
+        "extensions/ar/.mihrab-nls-orig.json": b"{}\n"}
 
 
 def make(root, tree=TREE, mtime=1_700_000_000):
@@ -74,9 +76,9 @@ with tempfile.TemporaryDirectory() as t:
         members = tar.getmembers()
         names = [m.name for m in members]
         bodies = {m.name: tar.extractfile(m).read() for m in members if m.isfile()}
-    want = sorted(k for k in TREE if k != ".mihrab-built-at")
+    want = sorted(k for k in TREE if not k.split("/")[-1].startswith("."))
     report(names == want and all(bodies[k] == TREE[k] for k in want),
-           "ما في الأرشيف = الشجرةُ بلا شاهد زمن البناء، مرتّبًا", repr(names))
+           "ما في الأرشيف = الشجرةُ بلا المنقَّط (شاهدُ البناء، ‏.npmrc، نسخُ الترقيع)، مرتّبًا", repr(names))
     report(all(m.isfile() and m.mode == 0o644 and m.uid == m.gid == 0 and m.mtime == 0
                and not m.uname and not m.gname for m in members),
            "كلُّ عضوٍ ملفٌّ بأذونات 644 ومالكٍ صفر وزمنٍ صفر",
@@ -104,13 +106,21 @@ with tempfile.TemporaryDirectory() as t:
     finally:
         wt.verify = _verify
 
-    _files = wt.files
-    try:   # وصلةٌ رمزيّة تُقاس بلا وصلةٍ حقيقيّة: ويندوز لا يصنعها بلا صلاحيّة.
-        wt.files = lambda root: (["index.html"], ["out/evil"])
+    # وصلةٌ رمزيّة تُقاس بلا وصلةٍ حقيقيّة (ويندوز لا يصنعها بلا صلاحيّة): يُبدَل كاشفُها وحده، فيمرّ
+    # الكشفُ في files() على ملفٍّ وعلى مجلّد.
+    _islink = wt.os.path.islink
+    try:
+        wt.os.path.islink = lambda p: p.endswith(os.sep + "boot.js") or p.endswith(os.sep + "out")
         rc, err = run("check", a)
-        report(rc == 1 and "out/evil: وصلةٌ رمزيّة" in err, "وصلةٌ رمزيّة في الشجرة ⇒ تُرفض", repr((rc, err)))
     finally:
-        wt.files = _files
+        wt.os.path.islink = _islink
+    report(rc == 1 and "boot.js: وصلةٌ رمزيّة" in err and "out: وصلةٌ رمزيّة" in err,
+           "وصلةٌ رمزيّة (ملفٌّ ومجلّد) في الشجرة ⇒ تُرفض", repr((rc, err)))
+
+    host = make(os.path.join(t, "host"), {"index.html": b"<!doctype html>\n", "_headers": b"/*\n"})
+    rc, err = run("check", host)
+    report(rc == 1 and "_headers: يقرؤه المضيفُ إعدادًا" in err, "اسمٌ يقرؤه المضيفُ إعدادًا في الجذر ⇒ يُرفض",
+           repr((rc, err)))
 
     _saved = wt.MAX_FILE, wt.MAX_FILES
     try:
@@ -138,7 +148,7 @@ with tempfile.TemporaryDirectory() as t:
     rc, err = run("check", os.path.join(t, "nothing"))
     report(rc == 1 and "لا شجرة" in err, "مسارٌ لا شجرةَ فيه ⇒ يُرفض", repr((rc, err)))
 
-TOTAL = 11
+TOTAL = 12
 if ran != TOTAL:
     print(f"  ❌ شُغِّلت {ran} حالةً لا {TOTAL} — حالةٌ سقطت من الجدول")
     bad += 1
