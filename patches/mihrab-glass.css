@@ -289,6 +289,14 @@
 			--vscode-list-hoverBackground: color-mix(in srgb, var(--vscode-focusBorder) var(--mihrab-glass-menu-selection), transparent);
 			--vscode-shadow-lg: 0 18px 48px var(--vscode-widget-shadow), 0 2px 8px var(--vscode-widget-shadow);
 		}
+		/* حافّةُ البند المحدَّد (‏menu.selectionBorder) للوحة المفاتيح لا للفأرة: المنبعُ يُخفيها بـ‏`:focus:not(:focus-visible)`،
+		   لكنّ البندَ يُركَّز برمجيًّا عند المرور فيطابق ‏:focus-visible في القائمتين اللتين في الصفحة (قِيس: حافّةٌ تحت الفأرة
+		   في قائمة المستكشف وشريط القوائم، ولا حافّةَ في قائمة المحرّر التي في الظلّ — مراجعةُ سالي). فالبندُ الذي تحت
+		   المؤشّر بلا حافّة، وما تبلغه الأسهمُ بعيدًا عنه بها. ولا يمسّ التباينَ العالي (خارجَ البوّابة) ولا قائمةَ الظلّ. */
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .context-view.monaco-menu-container .monaco-menu .action-item.focused:hover > .action-menu-item,
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .menubar-menu-items-holder .monaco-menu .action-item.focused:hover > .action-menu-item {
+			outline: none !important;
+		}
 		/* بنودُ القوائم الحديثة (‏`.action-widget`) صفوفُ قائمةٍ (‏.monaco-list-row)، وقاعدةُ المنبع
 		   ‏`.modern-ui .monaco-list .monaco-list-row:not(.separator)` تجعلها ‏cornerRadius-small (‎4px‎) فتغلب
 		   ‏medium الذي نضبطه أعلاه (قِيس: ‎4px‎ في القائمة و‎14px‎ حولها — مراجعةُ سالي). فيأخذ ‏small هنا زاويةَ بند القائمة،

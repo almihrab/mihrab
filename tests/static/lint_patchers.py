@@ -2072,6 +2072,15 @@ def _glass_menu_hosts():
           if [" ".join(s.split()).rsplit(") ", 1)[-1] for s in _split_top_commas(x.group(1).strip())] == [".action-widget"]
           and re.search(r"--vscode-cornerRadius-small\s*:\s*var\(--mihrab-glass-menu-item-radius\)", x.group(2))]
     assert aw, "بنودُ القوائم الحديثة (‏.action-widget) بزاوية ‏cornerRadius-small المنبع (‎4px‎) لا زاويةِ بند القائمة"
+    # الحافّةُ للوحة المفاتيح لا للفأرة: البندُ المركَّزُ **تحت المؤشّر** وحده بلا حافّة، في القائمتين اللتين في الصفحة
+    # (قِيس: ‏:focus-visible يطابق عند المرور فلا تعمل قاعدةُ المنبع — مراجعةُ سالي). بلا ‏:hover تسقط حافّةُ لوحة المفاتيح كلُّها.
+    hv = [x for x in re.finditer(r"([^{}]+)\{([^{}]*)\}", body)
+          if re.search(r"outline\s*:\s*none\s*!important", x.group(2))
+          and ".action-menu-item" in x.group(1)]
+    hv_tails = sorted(" ".join(s.split()).rsplit(") ", 1)[-1] for x in hv for s in _split_top_commas(x.group(1).strip()))
+    assert hv_tails == sorted([".context-view.monaco-menu-container .monaco-menu .action-item.focused:hover > .action-menu-item",
+                               ".menubar-menu-items-holder .monaco-menu .action-item.focused:hover > .action-menu-item"]), (
+        f"حافّةُ البند تحت الفأرة: {hv_tails} — يجب أن تُخفى عن البند الذي تحت المؤشّر وحده (‏.focused:hover) في القائمتين")
 
 
 @check("mihrab-glass.css: نصُّ القوائم الزجاجيّة واختصاراتُها ‎≥4.5:1‎، وحافّةُ التحديد ‎≥3:1‎، فوق المحرّر والقشرة والتوهّج حتّى أدنى شفافيّة")

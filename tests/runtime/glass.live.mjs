@@ -274,11 +274,15 @@ async function checkMenus(cdp, tag, glass, opener = "context", kbOpacity = 0.7) 
   let hover = null;
   if (m && glass === true) {
     // المرورُ بالفأرة على أوّل بند: خلفيّتُه صبغةُ التمييز التي تضبطها الورقة (مراجعةُ مراد: حذفُ التجاوز كان يمرّ).
-    await cdp.cmd("Input.dispatchMouseEvent", { type: "mouseMoved", x: m.first.x, y: m.first.y });
-    await sleep(400);
-    hover = await cdp.evaluate(`(() => { const roots = [document, ...[...document.querySelectorAll(".shadow-root-host")].map(h => h.shadowRoot).filter(Boolean)];
-      for (const r of roots) { const f = r.querySelector(".monaco-menu .action-item.focused > .action-menu-item"); if (!f) continue;
-        const c = getComputedStyle(f); return { bg: c.backgroundColor, outline: c.outlineStyle }; } return null; })()`);
+    // ‏**محاولاتٌ ثلاث**: القائمةُ قد تتحرّك بُعيد ظهورها فيقع المؤشّرُ خارج البند (قِيس متقطّعًا: لا بندَ محدَّد) —
+    // يُعاد التحريكُ بإزاحة بكسلٍ كي يُطلَق ‏mouseover من جديد.
+    for (let t = 0; t < 3 && !hover; t++) {
+      await cdp.cmd("Input.dispatchMouseEvent", { type: "mouseMoved", x: m.first.x + t, y: m.first.y });
+      await sleep(400);
+      hover = await cdp.evaluate(`(() => { const roots = [document, ...[...document.querySelectorAll(".shadow-root-host")].map(h => h.shadowRoot).filter(Boolean)];
+        for (const r of roots) { const f = r.querySelector(".monaco-menu .action-item.focused > .action-menu-item"); if (!f) continue;
+          const c = getComputedStyle(f); return { bg: c.backgroundColor, outline: c.outlineStyle }; } return null; })()`);
+    }
     // تنقُّلُ لوحة المفاتيح (‏↓): البندُ المحدَّد بحافّةٍ بلون نصّ القائمة (‏menu.selectionBorder، ‏:focus-visible) — مؤشّرُ حالةٍ
     // ‎≥3:1‎ حيث الصبغةُ وحدها ‎1.6:1‎ (مراجعةُ سالي).
     await key(cdp, 40, "ArrowDown", 0);

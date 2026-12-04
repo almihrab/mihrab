@@ -5026,6 +5026,26 @@
       "new": "\t\t\t--vscode-cornerRadius-small: 4px;\n",
       "expect": "بنودُ القوائم الحديثة",
       "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] بنودُ ‏.action-widget بزاوية المنبع ‎4px‎ حولها قائمةٌ بـ‎14px‎: قاعدةُ ‏.modern-ui تغلب ‏medium (مراجعةُ سالي)."
+    },
+    {
+      "id": "menu-hover-edge-all-focused",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": " .menubar-menu-items-holder .monaco-menu .action-item.focused:hover > .action-menu-item {\n",
+      "new": " .menubar-menu-items-holder .monaco-menu .action-item.focused > .action-menu-item {\n",
+      "expect": "حافّةُ البند تحت الفأرة",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] بلا ‏:hover تُخفى الحافّةُ عن كلّ بندٍ مركَّز في شريط القوائم — يسقط مؤشّرُ لوحة المفاتيح كلُّه."
+    },
+    {
+      "id": "menu-hover-edge-rule-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t\toutline: none !important;\n",
+      "new": "\t\t\toutline: none;\n",
+      "expect": "حافّةُ البند تحت الفأرة",
+      "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] بلا ‏!important تغلب الحافّةُ المضمَّنةُ في البند فتظهر تحت الفأرة في قائمة المستكشف وشريط القوائم (مراجعةُ سالي)."
     }
   ]
 }
