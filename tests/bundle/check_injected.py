@@ -1037,7 +1037,7 @@ def _titlebar_card_shipped():
         "جهةُ الحبّة قبل أزرار النافذة (ورقةُ الاتّجاه، القاعدة 40) غائبةٌ عن الورقة المشحونة")
     assert re.search(r'html\[dir="?rtl"?\] \.monaco-workbench\[dir="?rtl"?\][^{}]*\.part\.titlebar\.mihrab-titlebar-card>\.titlebar-container>\.titlebar-left\{padding-right:calc\(', css_sq), (
         "حشوةُ محتوى الشريط عن طرف الحبّة (ورقةُ الاتّجاه، القاعدة 41) غائبةٌ عن الورقة المشحونة")
-    assert re.search(r":not\(\.modern-ui-compact\) ?\.part\.statusbar\.mihrab-statusbar-card\{[^{}]*border-width:0 var\(--modern-ui-floating-card-outer-margin\) var\(--modern-ui-floating-card-margin\)[^{}]*background-clip:padding-box", css_sq), (
+    assert re.search(r":not\(\.modern-ui-compact\) ?\.part\.statusbar\.mihrab-statusbar-card\{[^{}]*border-width:0 var\(--modern-ui-floating-card-outer-margin\) ?var\(--modern-ui-floating-card-margin\)[^{}]*background-clip:padding-box", css_sq), (
         "حبّةُ شريط الحالة (بالصنف، بفجوةٍ سفلى) غائبةٌ عن الورقة المشحونة")
     assert re.search(r"light-color-theme-json\)\{--modern-ui-glass-notifications-background: ?color-mix\(", css_sq), (
         "متغيّرُ زجاج الإشعارات ليس على القشرة في الورقة المشحونة — على العنصر شفّافٌ كلُّه")
