@@ -128,9 +128,19 @@ _INJECT_TEMPLATE = """
     done
     cp -f ../.mihrab-branding/code.ico resources/win32/code.ico
     cp -f ../.mihrab-branding/code.ico resources/win32/default.ico
+    cp -f ../.mihrab-branding/code.ico resources/win32/sessions.ico
     cp -f ../.mihrab-branding/code_150x150.png resources/win32/code_150x150.png
     cp -f ../.mihrab-branding/code_70x70.png resources/win32/code_70x70.png
     echo "محراب: طُبِّقت أيقونة التطبيق وبلاطات ويندوز"
+    # صورُ معالج التثبيت (‏code.iss يقرؤها من resources/win32 وقتَ التغليف) وبلاطةُ قائمة ابدأ (‏gulpfile يعيد
+    # تسميتَها <nameShort>.VisualElementsManifest.xml ويصيّر مجلّدَ الإصدار فيها). قاتلةٌ: مكانَها تُشحن صورُ VSCodium.
+    for _wasset in inno-big-100.bmp inno-big-125.bmp inno-big-150.bmp inno-big-175.bmp inno-big-200.bmp inno-big-225.bmp inno-big-250.bmp inno-small-100.bmp inno-small-125.bmp inno-small-150.bmp inno-small-175.bmp inno-small-200.bmp inno-small-225.bmp inno-small-250.bmp VisualElementsManifest.xml; do
+      [ -f "../.mihrab-branding/${_wasset}" ] || { echo "محراب: أصل ويندوز مفقود ../.mihrab-branding/${_wasset}" >&2; exit 1; }
+    done
+    for _wasset in inno-big-100.bmp inno-big-125.bmp inno-big-150.bmp inno-big-175.bmp inno-big-200.bmp inno-big-225.bmp inno-big-250.bmp inno-small-100.bmp inno-small-125.bmp inno-small-150.bmp inno-small-175.bmp inno-small-200.bmp inno-small-225.bmp inno-small-250.bmp VisualElementsManifest.xml; do
+      cp -f "../.mihrab-branding/${_wasset}" "resources/win32/${_wasset}"
+    done
+    echo "محراب: طُبِّقت صورُ المُثبِّت وبلاطةُ قائمة ابدأ"
     # أيقونتا لينكس وmacOS. **سقوط رشيق لا قاتل** (بخلاف أصول ويندوز أعلاه): تُولَّدان
     # في build.sh من mihrab-mark-color-256.png، وشجرةُ منبعٍ قديمة قد تسبق وجودهما.
     # وقاطعُ الغيابِ الحقيقيّ فحصُ ما بعد البناء لا هنا.

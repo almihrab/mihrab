@@ -3919,6 +3919,83 @@ def _branding_sessions_assets():
     # وربطُها بالحقن سطرًا سطرًا (وقاتلًا): _branding_inject_table.
 
 
+def _tile_errors(xml_text, name_long):
+    """أخطاءُ بلاطة قائمة ابدأ (‏VisualElementsManifest.xml). نصٌّ لا ملفّ، فتُختبر ذاتيًّا.
+    اسمُ محراب تحت البلاطة، وأرضيّةٌ غيرُ رماديّ VSCodium (البلاطتان شفّافتان في نحو 80% منهما، فالأرضيّةُ أكثرُ ما
+    يُرى)، ومسارا البلاطتين بـ‎`@@VERSIONFOLDER@@`‎ كما في المنبع (يصيّره gulpfile؛ نسخةُ VSCodium أسقطته)."""
+    import re
+    import xml.dom.minidom
+    try:
+        doc = xml.dom.minidom.parseString(xml_text.encode("utf-8"))
+    except Exception as e:  # noqa: BLE001
+        return [f"البلاطة ليست XML سليمًا: {e}"]
+    els = doc.getElementsByTagName("VisualElements")
+    if len(els) != 1:
+        return [f"البلاطة فيها {len(els)} عنصر VisualElements والمطلوب واحد"]
+    v = els[0]
+    errs = []
+    if v.getAttribute("ShortDisplayName") != name_long:
+        errs.append(f"اسمُ البلاطة {v.getAttribute('ShortDisplayName')!r} لا {name_long!r} (‏nameLong في product-overrides)")
+    bg = v.getAttribute("BackgroundColor")
+    if not re.fullmatch(r"#[0-9A-Fa-f]{6}", bg):
+        errs.append(f"أرضيّةُ البلاطة {bg!r} ليست بصيغة ‎#RRGGBB‎")
+    elif bg.upper() == "#2D2D30":
+        errs.append("أرضيّةُ البلاطة رماديُّ VSCodium (‏#2D2D30) — ضع لونَ محراب (تباينُ القوس عليها يقيسه check_icons.py)")
+    else:
+        # ‏ForegroundText لونُ الاسم تحت البلاطة: يوافق الأرضيّة (‏≥4.5:1 للنصّ).
+        def lum(h):
+            def ch(c):
+                c /= 255
+                return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+            r, g, b = (int(h[i:i + 2], 16) for i in (1, 3, 5))
+            return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b)
+        fg = {"light": 1.0, "dark": 0.0}.get(v.getAttribute("ForegroundText"))
+        if fg is not None:
+            hi, lo = sorted((fg, lum(bg)), reverse=True)
+            if (hi + 0.05) / (lo + 0.05) < 4.5:
+                errs.append(f"ForegroundText={v.getAttribute('ForegroundText')!r} على {bg}: تباينُ الاسم "
+                            f"{(hi + 0.05) / (lo + 0.05):.1f}:1 دون 4.5:1 — اسمُ محراب تحت البلاطة لا يُقرأ")
+    for attr, png in (("Square150x150Logo", "code_150x150.png"), ("Square70x70Logo", "code_70x70.png")):
+        want = "@@VERSIONFOLDER@@resources\\app\\resources\\win32\\" + png
+        if v.getAttribute(attr) != want:
+            errs.append(f"{attr} = {v.getAttribute(attr)!r} لا {want!r}")
+    if v.getAttribute("ShowNameOnSquare150x150Logo") != "on":
+        errs.append("ShowNameOnSquare150x150Logo ليس on: لا يظهر اسمُ محراب تحت البلاطة")
+    if v.getAttribute("ForegroundText") not in ("light", "dark"):
+        errs.append(f"ForegroundText = {v.getAttribute('ForegroundText')!r} لا light/dark")
+    return errs
+
+
+@check("صورُ المُثبِّت: أسماؤها = قائمتا code.iss في اللقطة = BRANDING_INSTALLER_FILES، وL2 يقيسها في البوّابة إلزامًا")
+def _branding_installer_names():
+    import re
+    iss = _read(os.path.join(ROOT, "tests", "apply", "snapshot", "build", "win32", "code.iss"))
+    names = []
+    for key in ("WizardImageFile", "WizardSmallImageFile"):
+        m = re.search(r'(?m)^' + key + r'="([^"]+)"', iss)
+        assert m, f"لا {key} في لقطة code.iss (تغيّر المنبع؟)"
+        names += [p.rsplit("\\", 1)[-1][:-len(".bmp")] for p in m.group(1).split(",")]
+    tree = sorted(t[:-len(".bmp")] for _s, t in M.BRANDING_WIN32_TREE if t.endswith(".bmp"))
+    files = sorted(os.path.basename(f)[:-len(".bmp")] for f in M.BRANDING_INSTALLER_FILES)
+    assert sorted(names) == sorted(M.BRANDING_INNO) == tree == files, (
+        f"صورُ المُثبِّت تفترق: code.iss {sorted(names)} · BRANDING_INNO {sorted(M.BRANDING_INNO)} · "
+        f"BRANDING_WIN32_TREE {tree} · BRANDING_INSTALLER_FILES {files} — مقياسٌ ساقط يُشحن مكانَه صورةُ VSCodium")
+    wf = _read(os.path.join(ROOT, ".github", "workflows", "build-matrix.yml"))
+    step = wf[wf.index("run: python tests/bundle/check_injected.py"):]
+    step = step[:step.index("\n      - ")] if "\n      - " in step else step
+    for need in ("MIHRAB_TREE_ROOT:", "MIHRAB_REQUIRE_TREE: '1'"):
+        assert need in step, f"خطوةُ L2 في build-matrix.yml بلا {need} — مِجسُّ صور المُثبِّت يتخطّى نفسَه في البوّابة"
+
+
+@check("بلاطةُ قائمة ابدأ (‏VisualElementsManifest.xml): اسمُ محراب، وأرضيّتُه، ومسارا البلاطتين بمجلّد الإصدار")
+def _branding_tile():
+    with open(os.path.join(ROOT, "product-overrides", "product.json"), encoding="utf-8") as f:
+        name = json.load(f)["nameLong"]
+    src = next(s_ for s_, t in M.BRANDING_WIN32_TREE if t == "VisualElementsManifest.xml")
+    errs = _tile_errors(_read(os.path.join(ROOT, src)), name)
+    assert not errs, " · ".join(errs) + f" ({src})"
+
+
 def _sh_block(text, start, end):
     """أسطرُ كتلة صدفةٍ بين علامتين، بلا أسطر التعليق، وأسطرُ الاستمرار (‎\\‎) مضمومة."""
     assert start in text, f"علامةُ بداية الكتلة «{start}» غائبة — تغيّر السطر؟ حدِّثها في tests/static/lint_patchers.py"
@@ -4145,7 +4222,7 @@ def _inject_table_errors(lines, table, outside=()):
         if echo_re.match(ln):
             continue
         if re.match(r'\[ -f "?\.\./\.mihrab-branding/[^$"\s]+"? \] \|\|', t):
-            errs.append(f"فحصٌ قاتلٌ باسمٍ حرفيّ خارج قائمة ‎`for _masset`/`_sasset`‎ — انقل الاسمَ إلى القائمة: {t}")
+            errs.append(f"فحصٌ قاتلٌ باسمٍ حرفيّ خارج قوائم ‎`for _…asset`‎ القاتلة (‏_masset/_sasset/_wasset) — انقل الاسمَ إلى إحداها: {t}")
         elif re.search(r"\b(exit|return)\b", t):
             errs.append(f"خروجٌ في كتلة الهويّة يتخطّى ما بعده: {t}")
         elif re.search(r"\[ -f[^\n]*\.mihrab-branding/\$\{?\w+", t):
@@ -4165,7 +4242,7 @@ def _inject_table_errors(lines, table, outside=()):
             ("سطرُ cp في الحقن بلا صفٍّ في BRANDING_INJECT", got - want)]))
     want_fatal = {n for n, _d, f in table if f}
     if fatal != want_fatal:
-        errs.append(_diff_msg("القوائمُ القاتلة (‏for _masset/_sasset) ≠ صفوفُ BRANDING_INJECT القاتلة", [
+        errs.append(_diff_msg("القوائمُ القاتلة (‏for _masset/_sasset/_wasset) ≠ صفوفُ BRANDING_INJECT القاتلة", [
             ("قاتلٌ في الجدول وغائبٌ عن قائمةٍ قاتلة", want_fatal - fatal),
             ("في قائمةٍ قاتلة وليس قاتلًا في الجدول", fatal - want_fatal)]))
     for n, d, f in table:
@@ -4269,9 +4346,9 @@ def _branding_consistency_errors(stage, inject, assets, svg, sessions, lm_src):
            if d.startswith("resources/win32/") and n in src_of}
     have = set(assets)
     if have != win:
-        errs.append(_diff_msg("BRANDING_ASSETS ≠ ما يحقنه الحقنُ في resources/win32", [
-            ("يُحقَن ولا صفَّ له في BRANDING_ASSETS (فلا يقيسه L2)", win - have),
-            ("في BRANDING_ASSETS ولا يُحقَن", have - win)], _TABLES_WHERE))
+        errs.append(_diff_msg("BRANDING_ASSETS + BRANDING_WIN32_TREE ≠ ما يحقنه الحقنُ في resources/win32", [
+            ("يُحقَن ولا صفَّ له في BRANDING_ASSETS أو BRANDING_WIN32_TREE (فلا يقيسه L2)", win - have),
+            ("في أحد الجدولين ولا يُحقَن", have - win)], _TABLES_WHERE))
     srcs = {(src_of[n], d) for n, d, _f in inject if d.startswith("src/") and n in src_of}
     have = set(svg) | set(sessions)
     if have != srcs:
@@ -4286,9 +4363,93 @@ def _branding_consistency_errors(stage, inject, assets, svg, sessions, lm_src):
     return errs
 
 
+def _win32_partition_errors(assets, tree):
+    """صفٌّ في الجدولين معًا لا يُعرف أيُقاس في التطبيق أم في الشجرة. جداولُ لا M، فتُختبر ذاتيًّا."""
+    both = sorted(set(assets) & set(tree))
+    return [f"صفٌّ في BRANDING_ASSETS وBRANDING_WIN32_TREE معًا (يُشحن في التطبيق أم يبقى في الشجرة؟): {both}"] if both else []
+
+
 def _branding_tables_args():
-    return (M.BRANDING_STAGE, M.BRANDING_INJECT, M.BRANDING_ASSETS, M.BRANDING_SVG_ASSETS,
-            M.BRANDING_SESSIONS_ASSETS, M.BRANDING_LINUX_MAC_SOURCE)
+    # وجهاتُ resources/win32 جدولان: ما يُشحن داخل التطبيق (‏BRANDING_ASSETS، يقيسه L2 في app/resources/win32)
+    # وما يبقى في الشجرة (‏BRANDING_WIN32_TREE: صورُ المُثبِّت والبلاطة). مجموعُهما = ما يحقنه الحقن هناك.
+    return (M.BRANDING_STAGE, M.BRANDING_INJECT, list(M.BRANDING_ASSETS) + list(M.BRANDING_WIN32_TREE),
+            M.BRANDING_SVG_ASSETS, M.BRANDING_SESSIONS_ASSETS, M.BRANDING_LINUX_MAC_SOURCE)
+
+
+@check("مِجَسّا L2 لويندوز (صورُ المُثبِّت في الشجرة، والبلاطةُ المشحونة) يعضّان على شجرةٍ وحزمةٍ وهميّتين")
+def _l2_win32_selftest():
+    import importlib.util
+    import shutil
+    import tempfile
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_w", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    tmp = tempfile.mkdtemp()
+
+    def verdict(fn):
+        import contextlib
+        import io
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                fn()
+            return "pass"
+        except L2._Skip:
+            return "skip"
+        except AssertionError:
+            return "fail"
+    try:
+        # صورُ المُثبِّت في الشجرة: غائبةٌ ⇒ تخطٍّ؛ مطابقةٌ ⇒ نجاح؛ واحدةٌ أخرى أو غائبة ⇒ فشل.
+        tree = os.path.join(tmp, "win32")
+        L2.TREE_WIN32, L2.TREE_FOREIGN, L2.TREE_REQUIRED = tree, False, False
+        assert verdict(L2._win32_tree_assets) == "skip", "مِجَسّ الشجرة لا يُعلن تخطّيًا حين لا شجرة"
+        L2.TREE_REQUIRED = True
+        assert verdict(L2._win32_tree_assets) == "fail", "مِجَسّ الشجرة يتخطّى والشجرةُ مطلوبة (‏MIHRAB_REQUIRE_TREE)"
+        L2.TREE_FOREIGN = True
+        assert verdict(L2._win32_tree_assets) == "fail", "مِجَسّ الشجرة يتخطّى شجرةً أجنبيّة والشجرةُ مطلوبة"
+        L2.TREE_REQUIRED, L2.TREE_FOREIGN = False, False
+        os.makedirs(tree)
+        for src, target in M.BRANDING_WIN32_TREE:
+            shutil.copy(os.path.join(ROOT, *src.split("/")), os.path.join(tree, target))
+        assert verdict(L2._win32_tree_assets) == "pass", "مِجَسّ الشجرة يرفض الشجرةَ السليمة"
+        # والشجرةُ الأجنبيّة (‏DIST مُجاوَزٌ بلا TREE) لا تُقاس **وهي موجودةٌ سليمة**: نتيجتُها لبناءٍ آخر.
+        L2.TREE_FOREIGN, L2.TREE_REQUIRED = True, False
+        assert verdict(L2._win32_tree_assets) == "skip", "مِجَسّ الشجرة يقيس شجرةً أجنبيّة (تُنسب إلى حزمةٍ أخرى)"
+        L2.TREE_REQUIRED = True
+        assert verdict(L2._win32_tree_assets) == "fail", "مِجَسّ الشجرة يقبل شجرةً أجنبيّة والشجرةُ مطلوبة"
+        L2.TREE_FOREIGN, L2.TREE_REQUIRED = False, False
+        first = os.path.join(tree, M.BRANDING_WIN32_TREE[0][1])
+        with open(first, "r+b") as f:
+            f.seek(100)
+            b = f.read(1)
+            f.seek(100)
+            f.write(bytes([b[0] ^ 0xFF]))
+        assert verdict(L2._win32_tree_assets) == "fail", "مِجَسّ الشجرة يقبل صورةً بمحتوًى آخر"
+        os.remove(first)
+        assert verdict(L2._win32_tree_assets) == "fail", "مِجَسّ الشجرة يقبل صورةً غائبة"
+        # البلاطةُ المشحونة: اسمُها من nameShort، ومجلّدُ الإصدار مصيَّر.
+        dist = os.path.join(tmp, "dist")
+        os.makedirs(os.path.join(dist, "resources", "app"))
+        with open(os.path.join(dist, "resources", "app", "product.json"), "w", encoding="utf-8") as f:
+            json.dump({"nameShort": "اسمٌ-قصير"}, f)
+        L2.DIST, L2.APP = dist, os.path.join(dist, "resources", "app")
+        src_tile = _read(os.path.join(ROOT, next(s_ for s_, t in M.BRANDING_WIN32_TREE
+                                                  if t == "VisualElementsManifest.xml")))
+        shipped = os.path.join(dist, "اسمٌ-قصير.VisualElementsManifest.xml")
+        for label, text, want in (("مصيَّرٌ فارغًا", src_tile.replace("@@VERSIONFOLDER@@", ""), "pass"),
+                                  ("مصيَّرٌ بمجلّد إصدار", src_tile.replace("@@VERSIONFOLDER@@", "0123abcdef\\"), "pass"),
+                                  ("مصيَّرٌ بلا فاصل", src_tile.replace("@@VERSIONFOLDER@@", "0123abcdef"), "fail"),
+                                  ("غيرُ مصيَّر", src_tile, "fail"),
+                                  ("بلاطةُ VSCodium", src_tile.replace("@@VERSIONFOLDER@@", "").replace(
+                                      'ShortDisplayName="', 'ShortDisplayName="VSCodium').replace("#0D1F1C", "#2D2D30"),
+                                   "fail")):
+            with open(shipped, "w", encoding="utf-8") as f:
+                f.write(text)
+            assert verdict(L2._start_tile) == want, f"مِجَسّ البلاطة: «{label}» ⇒ {want} متوقَّعًا"
+        os.remove(shipped)
+        assert verdict(L2._start_tile) == "fail", "مِجَسّ البلاطة يقبل حزمةً بلا بلاطة"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 @check("مِجَسُّ L2 لأيقونة لينكس/macOS يعضّ على حزمٍ وهميّة (سليمة · شعارٌ آخر · غائبة)")
@@ -4376,6 +4537,7 @@ def _branding_inject_table():
     spec.loader.exec_module(PB)
     errs += _inject_module_errors(PB._INJECT_TEMPLATE, PB.INJECT, PB.VERSION_MARK, body)
     errs += _branding_consistency_errors(*_branding_tables_args())
+    errs += _win32_partition_errors(M.BRANDING_ASSETS, M.BRANDING_WIN32_TREE)
     assert not errs, " · ".join(errs)
 
 
@@ -4728,6 +4890,7 @@ def _branding_coverage_errors(files, tables):
         ".ico": tables["ICO"],
         ".svg": tables["SVG"] | tables["SESSIONS"] | tables["LINUX_FILES"] | tables["SESSIONS_LOGOS"] | tables["REFERENCE"],
         ".ts": tables["SESSIONS"], ".py": tables["REFERENCE"], ".md": tables["REFERENCE"],
+        ".xml": tables["WIN32_TREE"],
     }
     errs = []
     for rel in sorted(files):
@@ -4751,6 +4914,7 @@ def _branding_tables():
         "SVG": {s for s, _d in M.BRANDING_SVG_ASSETS}, "SESSIONS": {s for s, _d in M.BRANDING_SESSIONS_ASSETS},
         "REFERENCE": set(M.BRANDING_REFERENCE_FILES),
         "FILETYPES": set(M.BRANDING_FILETYPES), "MAC_ONLY": set(M.BRANDING_FILETYPES_MAC_ONLY),
+        "WIN32_TREE": {s for s, _t in M.BRANDING_WIN32_TREE},
     }
 
 
@@ -5001,7 +5165,7 @@ def _branding_helpers_selftest():
         "echo بعلامة `": (inj + ['    echo "`rm -rf src`"'], NOFORM),
         "حلقةٌ بلا قيم": (wrap(first_cp, ["    for _o in  ; do"], ["    done"]), "حلقةٌ بلا قيم"),
         "فحصٌ قاتلٌ حرفيّ": (inj + ['    [ -f ../.mihrab-branding/code.ico ] || { echo "x" >&2; exit 1; }'],
-                             "خارج قائمة"),
+                             "خارج قوائم"),
     }
     for label, (lines, want) in (ibad.items() if inj_ok else ()):
         got_errs = _inject_table_errors(lines, M.BRANDING_INJECT, outside)
@@ -5137,6 +5301,35 @@ def _branding_helpers_selftest():
             assert any(want in x for x in e), \
                 f"_branding_behavior_errors لا يعضّ على «{label}» بخطئه المقصود «{want}» ({e[:2]})"
 
+    # تقسيمُ resources/win32: الجدولان المنفصلان يمرّان، وصفٌّ فيهما معًا يُحمِّر.
+    assert not _win32_partition_errors(M.BRANDING_ASSETS, M.BRANDING_WIN32_TREE), "_win32_partition_errors يرفض الجدولين"
+    assert _win32_partition_errors(M.BRANDING_ASSETS, list(M.BRANDING_WIN32_TREE) + [M.BRANDING_ASSETS[0]]), \
+        "_win32_partition_errors لا يعضّ على صفٍّ في الجدولين"
+
+    # البلاطة: الأصلُ سليم، وكلُّ طفرةٍ تُحمِّر بخطئها.
+    with open(os.path.join(ROOT, "product-overrides", "product.json"), encoding="utf-8") as f:
+        name_long = json.load(f)["nameLong"]
+    tile = _read(os.path.join(ROOT, next(s_ for s_, t in M.BRANDING_WIN32_TREE if t == "VisualElementsManifest.xml")))
+    assert not _tile_errors(tile, name_long), "_tile_errors يرفض البلاطةَ السليمة"
+    for label, bad, want in (
+            ("اسمُ VSCodium", tile.replace(f'ShortDisplayName="{name_long}"', 'ShortDisplayName="VSCodium"'), "اسمُ البلاطة"),
+            ("أرضيّةُ VSCodium", re.sub(r'BackgroundColor="#[0-9A-Fa-f]{6}"', 'BackgroundColor="#2D2D30"', tile),
+             "رماديُّ VSCodium"),
+            ("أرضيّةٌ بغير صيغة", re.sub(r'BackgroundColor="#[0-9A-Fa-f]{6}"', 'BackgroundColor="teal"', tile),
+             "ليست بصيغة"),
+            ("اسمٌ داكن على أرضيّةٍ داكنة", tile.replace('ForegroundText="light"', 'ForegroundText="dark"'),
+             "لا يُقرأ"),
+            ("بلا مجلّد الإصدار", tile.replace("@@VERSIONFOLDER@@", "", 1), "Square150x150Logo"),
+            ("بلا اسم تحتها", tile.replace('ShowNameOnSquare150x150Logo="on"', 'ShowNameOnSquare150x150Logo="off"'),
+             "ShowNameOnSquare150x150Logo"),
+            ("XML مكسور", tile.replace("</Application>", ""), "XML"),
+            ("ForegroundText مجهول", tile.replace('ForegroundText="light"', 'ForegroundText="x"'), "ForegroundText"),
+            ("70×70 بلا مجلّد الإصدار", tile.replace('Square70x70Logo="@@VERSIONFOLDER@@', 'Square70x70Logo="', 1),
+             "Square70x70Logo")):
+        assert bad != tile, f"طفرةُ البلاطة «{label}» لم تغيّر شيئًا"
+        e = _tile_errors(bad, name_long)
+        assert any(want in x for x in e), f"_tile_errors لا يعضّ على «{label}» بخطئه «{want}» ({e[:1]})"
+
     # قالبُ الوحدة: المطابقُ يمرّ، وكلُّ افتراقٍ (القالب، أو INJECT بعد التعريف) يُحمِّر.
     tpl0 = _inject_template(body)
     assert not _inject_module_errors(tpl0, tpl0.replace("{MARK}", "M1"), "M1", body), "_inject_module_errors يرفض المطابق"
@@ -5213,7 +5406,8 @@ def _branding_helpers_selftest():
                                                          sessions, lm), "أسماءُ BRANDING_STAGE"),
             "وجهةُ SVG خاطئة": ((stage, inject, assets, [(a_, d_ + "x") for a_, d_ in svg], sessions, lm),
                                  "BRANDING_SVG_ASSETS + BRANDING_SESSIONS_ASSETS"),
-            "صفٌّ ناقص في BRANDING_ASSETS": ((stage, inject, list(assets)[1:], svg, sessions, lm), "BRANDING_ASSETS ≠"),
+            "صفٌّ ناقص في BRANDING_ASSETS": ((stage, inject, list(assets)[1:], svg, sessions, lm),
+                                            "BRANDING_ASSETS + BRANDING_WIN32_TREE ≠"),
             "صفٌّ في الجدولين": ((stage, inject, assets, list(svg) + [list(sessions)[0]], sessions, lm),
                                  "في جدولَي SVG وsessions معًا"),
             "مصدرُ لينكس/macOS آخر": ((stage, inject, assets, svg, sessions,
@@ -5237,7 +5431,8 @@ def _branding_helpers_selftest():
         return  # الشجرةُ خارج الجداول ⇒ يُحمِّر حارسُ الاكتمال بسببها؛ لا يُختبر المساعدُ عليها هنا
     for extra in ("windows/x.txt", "filetypes/zzz.png", "filetypes/bat.ico", "web/x.png", "logo/x.svg"):
         assert _branding_coverage_errors(files + [extra], tables), f"الاكتمال لا يعضّ على ملفٍّ شارد {extra}"
-    for key in ("PNG_SIZES", "INSTALLER_FILES", "LINUX_FILES", "SESSIONS_LOGOS", "ICO", "SVG", "SESSIONS", "REFERENCE"):
+    for key in ("PNG_SIZES", "INSTALLER_FILES", "LINUX_FILES", "SESSIONS_LOGOS", "ICO", "SVG", "SESSIONS", "REFERENCE",
+                "WIN32_TREE"):
         t = dict(tables)
         t[key] = set(sorted(tables[key])[1:])
         assert _branding_coverage_errors(files, t), f"الاكتمال لا يعضّ على حذف مدخلٍ من {key}"
@@ -6945,6 +7140,14 @@ _URL_RENDERED = {
 # شكلُ الرمز لا صيغتُه الصارمة (‏`urls.TOKEN`): ‏`@@site|host@@` أو `@@Site@@` لا يطابق الصارمة، فلا
 # يمرّ على التصيير ولا يراه كنسٌ بها — ويُشحَن نصًّا.
 _URL_TOKEN_SHAPE = re.compile(r"@@[A-Za-z_]+(?:\|[A-Za-z_]+)?@@")
+# رموزُ تغليف المنبع نفسِه، لا رموزُ عناوين: يصيّرها gulpfile.vscode.ts لا build.sh (‏`@@VERSIONFOLDER@@` في
+# بلاطة قائمة ابدأ ⇐ ‏`replace('@@VERSIONFOLDER@@', …)`). بالاسم وبالملفّ الذي يمرّ على gulp، فرمزُ عنوانٍ جديد
+# لا يختبئ بينها، ولا يُشحن الرمزُ نصًّا من ملفٍّ لا يصيّره أحد.
+_UPSTREAM_PLACEHOLDERS = {
+    "assets/branding/windows/VisualElementsManifest.xml": frozenset({"@@VERSIONFOLDER@@"}),  # يصيّره gulpfile
+    "assets/branding/README.md": frozenset({"@@VERSIONFOLDER@@"}),        # يصفه للمساهم
+    "tests/bundle/check_injected.py": frozenset({"@@VERSIONFOLDER@@"}),   # يقارن ما بعده في البلاطة المشحونة
+}
 _URL_TOKEN_DESCRIBERS = ("urls.json", "build/lib/urls.py", "tests/static/test_urls.py",
                          "tests/static/lint_patchers.py", "tests/meta/mutants.json")
 
@@ -6967,7 +7170,7 @@ def _url_tokens_rendered():
             text = _read(os.path.join(ROOT, *rel.split("/")))
         except (OSError, UnicodeDecodeError):
             continue
-        n = len(_URL_TOKEN_SHAPE.findall(text))
+        n = len([t for t in _URL_TOKEN_SHAPE.findall(text) if t not in _UPSTREAM_PLACEHOLDERS.get(rel, ())])
         if n:
             found[rel] = n
     stray = sorted(set(found) - set(_URL_RENDERED))

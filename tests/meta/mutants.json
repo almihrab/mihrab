@@ -5484,6 +5484,56 @@
       "expect": "رابطٌ لا يُحلَّل في index.html",
       "why": "رابطٌ معطوبٌ في صفحة تنقّلٍ يمرّ بلا بلاغ إن ابتُلع خطأُ تحليله في حلقة الصفحات.",
       "sec": "s12_no_absolute_paths"
+    },
+    {
+      "id": "brand-tile-vscodium-name",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "assets/branding/windows/VisualElementsManifest.xml",
+      "old": "ShortDisplayName=\"محراب\"",
+      "new": "ShortDisplayName=\"VSCodium\"",
+      "expect": "اسمُ البلاطة",
+      "why": "بلاطةُ قائمة ابدأ كانت تكتب «VSCodium» تحت شعار محراب على رماديّ — أعلى ما رآه مستخدمُ ويندوز من بقايا الهويّة."
+    },
+    {
+      "id": "brand-tile-no-versionfolder",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "assets/branding/windows/VisualElementsManifest.xml",
+      "old": "Square150x150Logo=\"@@VERSIONFOLDER@@resources",
+      "new": "Square150x150Logo=\"resources",
+      "expect": "Square150x150Logo",
+      "why": "نسخةُ VSCodium أسقطت ‎@@VERSIONFOLDER@@‎ فينكسر مسارُ البلاطة في تخطيط الموارد ذي الإصدار."
+    },
+    {
+      "id": "brand-installer-not-injected",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "      cp -f \"../.mihrab-branding/${_wasset}\" \"resources/win32/${_wasset}\"",
+      "new": "      : cp -f \"../.mihrab-branding/${_wasset}\" \"resources/win32/${_wasset}\"",
+      "expect": "سطرُ نسخٍ بشكلٍ غير معروف",
+      "why": "صورُ المُثبِّت تُجهَّز ولا تُحقَن: يحمل مُثبِّتُ محراب لوحةَ VSCodium."
+    },
+    {
+      "id": "brand-tile-70-no-versionfolder",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "assets/branding/windows/VisualElementsManifest.xml",
+      "old": "Square70x70Logo=\"@@VERSIONFOLDER@@resources",
+      "new": "Square70x70Logo=\"resources",
+      "expect": "Square70x70Logo",
+      "why": "مسارُ البلاطة الصغيرة يُفحص كالكبيرة؛ والمُصابُ الأوّل يغطّي 150 وحدها فلا يُرى إسقاطُ فحص 70."
+    },
+    {
+      "id": "brand-installer-scale-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/patch_manifest.py",
+      "old": "BRANDING_INNO = [f\"inno-{k}-{s}\" for k in (\"big\", \"small\") for s in (100, 125, 150, 175, 200, 225, 250)]",
+      "new": "BRANDING_INNO = [f\"inno-{k}-{s}\" for k in (\"big\", \"small\") for s in (100, 125, 150, 175, 200, 225)]",
+      "expect": "صورُ المُثبِّت تفترق",
+      "why": "مقياسٌ ساقطٌ من القائمة كلِّها (الجداولُ والحقنُ والتجهيزُ متّسقة) يُشحن مكانَه صورةُ VSCodium؛ يمسكه ربطُ القائمة بـcode.iss في اللقطة."
     }
   ]
 }
