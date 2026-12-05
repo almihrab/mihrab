@@ -43,8 +43,8 @@ test("[AC-01] جدولُ السمتين في الوحدة يطابق ملفّا�
     // حبّةُ التبويب النشط بالاشتقاق نفسِه (‏gen_themes.py)، ونصُّها نصُّ السمة.
     assert.strictEqual(c["modernEditorTab.activeBackground"], A.tabPillOf(c.focusBorder, t));
     assert.strictEqual(c["modernEditorTab.activeForeground"], t.tabText);
-    // و«بلا مجلّد» لونُ التحويم في السمة كما في الامتداد — فالفيروزيُّ وغيرُه على اشتقاقٍ واحد، وحبرُه مقيسٌ بقيد ink.
-    assert.strictEqual(c["statusBar.noFolderBackground"], A.hoverOf(c.focusBorder, t), `${name}: بلا مجلّد`);
+    // و«بلا مجلّد» في السمة كما في الامتداد — فالفيروزيُّ وغيرُه على اشتقاقٍ واحد، وحبرُه مقيسٌ بقيد ink.
+    assert.strictEqual(c["statusBar.noFolderBackground"], A.noFolderOf(c.focusBorder, t), `${name}: بلا مجلّد`);
     // ولونُ التطبيق يكتبها مشتقّةً منه — وإلّا بقيت الحبّةُ فيروزيّةً تحت حافّةٍ بلونٍ آخر.
     for (const a of A.ACCENTS) {
       assert.strictEqual(A.customizationsFor(a[name], t)["modernEditorTab.activeBackground"], A.tabPillOf(a[name], t),
@@ -77,10 +77,11 @@ test("[AC-01] اللونُ المخصَّص يُقرَّب دائمًا إلى �
 });
 
 test("[AC-01] قيدُ حبّة التبويب يرفض وحدَه ما يجتاز سواه — فاللونُ المخصَّص لا يُطبَّق بحبّةٍ تذوب", () => {
-  // ‏#CC1122 في الداكنة: يجتاز التمييزَ والحبرَ والزجاجَ، وحبّتُه ‎1.11:1‎ عن الشريط وحافّتُه فوقها ‎2.7:1‎.
-  assert.deepStrictEqual(A.violations("#CC1122", A.THEMES.dark), ["tab"]);
-  const r = A.resolveAccent(A.CUSTOM_ID, "#CC1122");
-  assert.notStrictEqual(r.dark, "#CC1122", "قُرِّب إلى ما تجتاز حبّتُه");
+  // ‏#FF3333 في الداكنة: يجتاز التمييزَ والحبرَ والزجاجَ، وحبّتُه ‎1.23:1‎ عن الشريط (دون ‎1.3‎). وكان ‏#CC1122 —
+  // وصار يخرق الحبرَ أيضًا حين صار لونُ «بلا مجلّد» أفتح (الاختبارُ التالي).
+  assert.deepStrictEqual(A.violations("#FF3333", A.THEMES.dark), ["tab"]);
+  const r = A.resolveAccent(A.CUSTOM_ID, "#FF3333");
+  assert.notStrictEqual(r.dark, "#FF3333", "قُرِّب إلى ما تجتاز حبّتُه");
   assert.deepStrictEqual(A.violations(r.dark, A.THEMES.dark), []);
 });
 
@@ -131,7 +132,7 @@ test("[AC-01] تبديلُ لونٍ بلون يستبدل مفاتيحَنا ب�
 // (ما يخرقها يخرق غيرَها) — فإرخاؤها مكافئٌ اليومَ، ويُبقيها القيدُ لأنّ سمةً تتغيّر قد تفصلها.
 test("[AC-01] كلُّ قيدٍ يرفض وحدَه لونًا يجتاز سواه", () => {
   const D = A.THEMES.dark, L = A.THEMES.light;
-  const cases = [["#0088AA", D, "ink"], ["#00AA00", D, "glass"], ["#44AA88", D, "menu"], ["#CC1122", D, "tab"],
+  const cases = [["#0088AA", D, "ink"], ["#00AA00", D, "glass"], ["#44AA88", D, "menu"], ["#FF3333", D, "tab"],
     ["#008800", L, "ink"], ["#4466AA", L, "menu"], ["#AA44AA", L, "glass"]];
   for (const [hex, theme, only] of cases) assert.deepStrictEqual(A.violations(hex, theme), [only], `${hex} (${theme.label})`);
 });
@@ -158,6 +159,42 @@ test("[AC-01] لونٌ مخصَّصٌ يساوي الفيروزيَّ لا يك�
   const teal = A.ACCENTS.find((a) => a.id === "teal");
   assert.deepStrictEqual(A.desiredBlocks(A.CUSTOM_ID, teal.dark), { "[محراب الفاتحة]": A.customizationsFor(A.fitAccent(teal.dark, A.THEMES.light), A.THEMES.light) });
   assert.ok(!("[محراب الداكنة]" in A.desiredBlocks(A.CUSTOM_ID, teal.dark)));
+});
+
+// ── مراجعةُ التجربة: «بلا مجلّد» يُرى، والأسماءُ صادقة ──
+const lab = (h) => {
+  const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  const f = (t) => (t > 216 / 24389 ? Math.cbrt(t) : (24389 / 27 * t + 16) / 116);
+  const [X, Y, Z] = [(0.4124 * c[0] + 0.3576 * c[1] + 0.1805 * c[2]) / 0.95047, 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2],
+    (0.0193 * c[0] + 0.1192 * c[1] + 0.9505 * c[2]) / 1.08883].map(f);
+  return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)];
+};
+const deltaE = (a, b) => Math.hypot(...lab(a).map((v, i) => v - lab(b)[i]));
+
+test("[AC-01] «بلا مجلّد» يتميّز عن الشريط في لمحة (‏ΔE ≥ 10) بكلّ لون، وحبرُه مقيسٌ عليه", () => {
+  // كان لونَ التحويم (مزجُ ‎10%‎): ‏ΔE ‎4.1‎ في الفيروزيّ الداكن — حالةٌ لا تُرى.
+  for (const a of A.ACCENTS) for (const t of ["dark", "light"]) {
+    const nf = A.customizationsFor(a[t], A.THEMES[t])["statusBar.noFolderBackground"];
+    assert.ok(deltaE(a[t], nf) >= 10, `${a.id} ${t}: ΔE ${deltaE(a[t], nf).toFixed(1)}`);
+  }
+  // ‏#CC1122 في الداكنة: الحبرُ يجتاز على اللون وعلى التحويم، ويرسب على «بلا مجلّد» وحدَه — فقيدُ ink يقيسه.
+  const D = A.THEMES.dark, h = "#CC1122", ink = A.inkFor(h, D);
+  assert.ok(A.contrast(ink, h) >= 4.5 && A.contrast(ink, A.hoverOf(h, D)) >= 4.5);
+  assert.ok(A.contrast(ink, A.noFolderOf(h, D)) < 4.5);
+  assert.deepStrictEqual(A.violations(h, D), ["tab", "ink"]);
+});
+
+test("[AC-01] العقيقيُّ أحمرُ برتقاليّ لا ورديّ، والكهرمانيُّ ذهبيٌّ لا بنّيّ — في السمتين", () => {
+  const by = Object.fromEntries(A.ACCENTS.map((a) => [a.id, a]));
+  for (const t of ["dark", "light"]) {
+    const [hc] = hue(by.carnelian[t]);
+    assert.ok(hc >= 0 && hc <= 20, `carnelian ${t}: ${hc.toFixed(0)}° (كان ‎350°‎ فقُرئ ورديًّا)`);
+    // والبنّيُّ برتقاليٌّ معتم: إضاءةُ ‏HSL للكهرمانيّ ‎≥0.33‎ (كان الفاتحُ ‏#8F5E12 بإضاءة ‎0.316‎ فقُرئ برونزيًّا).
+    const [ha] = hue(by.amber[t]);
+    const rgb = [1, 3, 5].map((i) => parseInt(by.amber[t].slice(i, i + 2), 16) / 255);
+    const l = (Math.max(...rgb) + Math.min(...rgb)) / 2;
+    assert.ok(ha >= 30 && ha <= 45 && l >= 0.33, `amber ${t}: ${ha.toFixed(0)}° L${l.toFixed(3)}`);
+  }
 });
 
 // ── الاكتمال: كلُّ مفتاحٍ بصبغة التمييز في السمتين نكتبه، أو استثناءٌ بعلّته ──
@@ -201,6 +238,11 @@ test("[AC-01] قائمةُ الإعداد في package.json هي قائمةُ ا
   assert.deepStrictEqual(prop.enum, A.ACCENTS.map((a) => a.id).concat(A.CUSTOM_ID));
   assert.deepStrictEqual(prop.enumItemLabels.slice(0, -1), A.ACCENTS.map((a) => a.label));
   assert.strictEqual(prop.default, A.DEFAULT_ID);
+  // ما يراه المستخدم: لكلّ لونٍ وصفٌ عند التحويم، ولا وسمَ داخليًّا (‏[AC-01]) في النصّ — الوسمُ في ‏_comment.
+  assert.strictEqual(prop.enumDescriptions.length, prop.enum.length);
+  for (const d of prop.enumDescriptions) assert.ok(d.trim(), "وصفُ لونٍ فارغ");
+  const custom = pkg.contributes.configuration.properties[A.SECTION + "." + A.CUSTOM_KEY];
+  for (const p of [prop, custom]) assert.ok(!/\[[A-Z]{2}-\d{2}\]/.test(JSON.stringify(p)), "وسمٌ داخليٌّ يراه المستخدم");
   const themes = JSON.parse(fs.readFileSync(path.join(ROOT, "extensions", "mihrab-themes", "package.json"), "utf8")).contributes.themes;
   for (const [name, file] of [["dark", "mihrab-dark-color-theme.json"], ["light", "mihrab-light-color-theme.json"]]) {
     assert.strictEqual(themes.find((t) => t.path.endsWith(file)).label, A.THEMES[name].label, `${name}: لافتةُ السمة`);

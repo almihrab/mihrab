@@ -7694,10 +7694,20 @@
     {
       "id": "accent-ink-relaxed",
       "file": "extensions/mihrab-welcome/accent-color.js",
-      "old": "hoverOf(accent, theme))) < 4.5) out.push(\"ink\");",
-      "new": "hoverOf(accent, theme))) < 3) out.push(\"ink\");",
+      "old": "  if (inkContrast(ink, accent, theme) < 4.5) out.push(\"ink\");",
+      "new": "  if (inkContrast(ink, accent, theme) < 3) out.push(\"ink\");",
       "expect": "كلُّ قيدٍ يرفض وحدَه",
       "why": "[القسم 5 — لونُ التطبيق] حبرُ الأزرار وشريطِ الحالة يُرخى إلى ‎3:1‎ — ولا يحمرّ غيرُه (‏violations حكَمٌ على نفسه).",
+      "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+      "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+    },
+    {
+      "id": "accent-ink-no-nofolder",
+      "file": "extensions/mihrab-welcome/accent-color.js",
+      "old": "contrast(ink, hoverOf(accent, theme)), contrast(ink, noFolderOf(accent, theme)));",
+      "new": "contrast(ink, hoverOf(accent, theme)));",
+      "expect": "بلا مجلّد",
+      "why": "[القسم 5 — لونُ التطبيق] حبرُ الشريط لا يُقاس على «بلا مجلّد» — فلونٌ يُطبَّق ونصُّ شريطه بلا مجلّدٍ دون ‎4.5:1‎.",
       "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
       "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
     },
@@ -7864,10 +7874,60 @@
     {
       "id": "accent-nofolder-not-written",
       "file": "extensions/mihrab-welcome/accent-color.js",
-      "old": "    \"statusBar.noFolderBackground\": hoverOf(accent, theme),\n",
+      "old": "    \"statusBar.noFolderBackground\": noFolderOf(accent, theme),\n",
       "new": "",
       "expect": "اكتمال",
       "why": "[القسم 5 — لونُ التطبيق] شريطُ الحالة بلا مجلّدٍ يبقى فيروزيًّا مع كلّ لون.",
+      "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+      "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+    },
+    {
+      "id": "accent-nofolder-is-hover",
+      "file": "extensions/mihrab-welcome/accent-color.js",
+      "old": "const NOFOLDER_MIX = 0.25;",
+      "new": "const NOFOLDER_MIX = 0.1;",
+      "expect": "بلا مجلّد",
+      "why": "[القسم 5 — لونُ التطبيق] «بلا مجلّد» يعود لونَ التحويم: ‏ΔE ‎4.1‎ عن الشريط، حالةٌ لا تُرى.",
+      "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+      "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+    },
+    {
+      "id": "accent-carnelian-pink",
+      "file": "extensions/mihrab-welcome/accent-color.js",
+      "old": "dark: \"#E07A62\", light: \"#AE5240\"",
+      "new": "dark: \"#E37A86\", light: \"#AF4E5F\"",
+      "expect": "العقيقيُّ",
+      "why": "[القسم 5 — لونُ التطبيق] العقيقيُّ على قيمته السابقة (‎350°‎): يُقرأ ورديًّا لا عقيقًا.",
+      "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+      "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+    },
+    {
+      "id": "accent-amber-brown",
+      "file": "extensions/mihrab-welcome/accent-color.js",
+      "old": "dark: \"#BE8F3F\", light: \"#9A6410\"",
+      "new": "dark: \"#BE8F3F\", light: \"#8F5E12\"",
+      "expect": "العقيقيُّ",
+      "why": "[القسم 5 — لونُ التطبيق] الكهرمانيُّ الفاتح على قيمته السابقة: يُقرأ بنّيًّا برونزيًّا.",
+      "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+      "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+    },
+    {
+      "id": "accent-setting-tag-shown",
+      "file": "extensions/mihrab-welcome/package.json",
+      "old": "\"markdownDescription\": \"لونُ التمييز في سِمتَي محراب: ",
+      "new": "\"markdownDescription\": \"لونُ التمييز في سِمتَي محراب [AC-01]: ",
+      "expect": "وسمٌ داخليٌّ يراه",
+      "why": "[القسم 5 — لونُ التطبيق] وسمُ ‏[AC-01] يعود إلى الوصف الذي يراه المستخدم.",
+      "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+      "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+    },
+    {
+      "id": "accent-setting-empty-desc",
+      "file": "extensions/mihrab-welcome/package.json",
+      "old": "            \"ذهبيٌّ كهرمانيّ.\",\n",
+      "new": "            \"\",\n",
+      "expect": "وصفُ لونٍ فارغ",
+      "why": "[القسم 5 — لونُ التطبيق] لونٌ بلا وصفٍ عند التحويم في قائمة الإعداد.",
       "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
       "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
     },
@@ -7914,10 +7974,10 @@
     {
       "id": "accent-theme-nofolder-handpicked",
       "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
-      "old": "\"statusBar.noFolderBackground\": \"#46B0A0\"",
-      "new": "\"statusBar.noFolderBackground\": \"#2A8577\"",
+      "old": "\"statusBar.noFolderBackground\": \"#64BDB0\"",
+      "new": "\"statusBar.noFolderBackground\": \"#46B0A0\"",
       "expect": "بلا مجلّد",
-      "why": "[القسم 5 — لونُ التطبيق] «بلا مجلّد» في السمة على قيمته القديمة (‎3.7:1‎) لا على الاشتقاق.",
+      "why": "[القسم 5 — لونُ التطبيق] «بلا مجلّد» في السمة على قيمةٍ سابقة (لونُ التحويم، ‏ΔE ‎4.1‎) لا على الاشتقاق.",
       "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
       "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
     },

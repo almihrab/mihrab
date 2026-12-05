@@ -35,7 +35,7 @@
     "sideBarTitle.foreground": "#B2C3C6",
     "statusBar.background": "#31A796",
     "statusBar.foreground": "#062420",
-    "statusBar.noFolderBackground": "#46B0A0",
+    "statusBar.noFolderBackground": "#64BDB0",
     "statusBar.debuggingBackground": "#C0563B",
     "tab.activeBackground": "#0F1C24",
     "tab.inactiveBackground": "#152530",

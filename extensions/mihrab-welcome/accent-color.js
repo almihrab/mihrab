@@ -20,7 +20,7 @@
  * ## الألوانُ مقيسةٌ لا مختارةٌ بالعين
  * لكلّ لونٍ قيمتان (داكنةٌ وفاتحة)، وكلٌّ منها يجتاز القيودَ السبع (‏violations، بأسمائها):
  * ‏focus: الحافّةُ المركَّزة ‎≥ 3:1‎ على خلفيّة المحرّر (‏WCAG 1.4.11 لعناصر الواجهة)؛
- * ‏ink: نصُّ الأزرار وشريطِ الحالة ‎≥ 4.5:1‎ على اللون وعلى لون التحويم (وهو لونُ «بلا مجلّد» أيضًا)؛
+ * ‏ink: نصُّ الأزرار وشريطِ الحالة ‎≥ 4.5:1‎ على اللون وعلى لون التحويم وعلى لون «بلا مجلّد»؛
  * ‏selection: نصُّ التحديد في القوائم ‎≥ 4.5:1‎ على لون التحديد المشتقّ من اللون؛
  * ‏tab: حبّةُ التبويب النشط تتميّز عن الشريط ونصُّها مقروءٌ وحافّتُها ‎≥ 3:1‎؛
  * ‏glass و‏menu و‏popup: ما تقيسه حرّاسُ الزجاج في L0 كلُّه بهذا اللون — النصُّ فوق البطاقات وحبّةِ العنوان عند
@@ -160,16 +160,22 @@ for (const t of ["dark", "light"]) {
 }
 
 const HOVER_MIX = 0.1;
+// «بلا مجلّد» حالةٌ لا تحويم: مزجٌ أبعدُ يُميّزه عن الشريط في لمحة (‏ΔE‏ ‎≥10.8‎ في الألوان السبعة بالسمتين، وكان
+// بلون التحويم ‎4.1‎ في الفيروزيّ الداكن — لا يُرى). وحبرُ الشريط عليه مقيسٌ بقيد ‏ink.
+const NOFOLDER_MIX = 0.25;
 
 // قُرِّبت ثمانيةٌ من القيم الأصليّة بأصغر خطوة (‏fitAccent) لمّا اتّسع نموذجُ L0 في الأقسام 1–4 (التشبيعُ واللمعةُ
 // والقوائمُ المصبوغةُ باللون): بقيمها الأولى كانت ترسب في الزجاج أو القوائم بسمةٍ واحدةٍ على الأقلّ.
+// والعقيقيُّ أحمرُ برتقاليّ (تدرّجٌ ‎≈10°‎؛ كان ‎350°‎ فقُرئ ورديًّا)، والكهرمانيُّ الفاتحُ أكثرُ تشبّعًا (كان بنّيًّا):
+// ‏#E07A62 يجتاز كما هو، و‏#B04A36 قُرِّب إلى ‏#AE5240، و‏#9A6410 يجتاز كما هو (مراجعةُ التجربة).
+// ولمعانُ ألوان الداكنة متقاربٌ عمدًا (‎0.28–0.32‎، والفيروزيُّ ‎0.305‎): ما يبدو أسطعَ منها تشبّعٌ لا ضوء.
 const ACCENTS = [
   { id: "teal", label: "فيروزيّ", detail: "لونُ محراب — السمةُ كما هي", dark: "#31A796", light: "#0F7C6E" },
   { id: "emerald", label: "زمرّديّ", dark: "#48A669", light: "#1E7A46" },
   { id: "lapis", label: "لازورديّ", dark: "#5B95E5", light: "#3770B8" },
   { id: "amethyst", label: "بنفسجيّ", dark: "#9E84DB", light: "#795EBD" },
-  { id: "carnelian", label: "عقيقيّ", dark: "#E37A86", light: "#AF4E5F" },
-  { id: "amber", label: "كهرمانيّ", dark: "#BE8F3F", light: "#8F5E12" },
+  { id: "carnelian", label: "عقيقيّ", dark: "#E07A62", light: "#AE5240" },
+  { id: "amber", label: "كهرمانيّ", dark: "#BE8F3F", light: "#9A6410" },
   { id: "slate", label: "رصاصيّ", dark: "#8193A6", light: "#5C6E81" },
 ];
 
@@ -214,12 +220,18 @@ function hoverOf(accent, theme) {
   return mix(theme.hoverToward, accent, HOVER_MIX);
 }
 
-/** حبرُ النصّ على اللون: أعلى الحبرَين تباينًا — مع اللون ومع لون التحويم معًا. */
+function noFolderOf(accent, theme) {
+  return mix(theme.hoverToward, accent, NOFOLDER_MIX);
+}
+
+/** أدنى تباينٍ للحبر على أسطح الشريط والأزرار: اللون، ولونُ التحويم، ولونُ «بلا مجلّد». */
+function inkContrast(ink, accent, theme) {
+  return Math.min(contrast(ink, accent), contrast(ink, hoverOf(accent, theme)), contrast(ink, noFolderOf(accent, theme)));
+}
+
+/** حبرُ النصّ على اللون: أعلى الحبرَين تباينًا على الأسطح الثلاثة معًا. */
 function inkFor(accent, theme) {
-  const hover = hoverOf(accent, theme);
-  return theme.inks.reduce((best, ink) =>
-    Math.min(contrast(ink, accent), contrast(ink, hover)) >
-      Math.min(contrast(best, accent), contrast(best, hover)) ? ink : best);
+  return theme.inks.reduce((best, ink) => inkContrast(ink, accent, theme) > inkContrast(best, accent, theme) ? ink : best);
 }
 
 /** ‏`saturate()` بمصفوفة Filter Effects، في sRGB أو في الخطّيّ — يُحسَب الاثنان ويغلب الأسوأ (كما في L0). */
@@ -329,7 +341,7 @@ function violations(accent, theme) {
   if (contrast(pill, theme.editor) < 1.3 || contrast(theme.tabText, pill) < 4.5 ||
       contrast(accent, pill) < 3 || contrast(accent, sel.inactive) < 3) out.push("tab");
   const ink = inkFor(accent, theme);
-  if (Math.min(contrast(ink, accent), contrast(ink, hoverOf(accent, theme))) < 4.5) out.push("ink");
+  if (inkContrast(ink, accent, theme) < 4.5) out.push("ink");
   const g = glassChecks(accent, theme).margin;
   for (const k of ["glass", "menu", "popup"]) if (g[k] < 1) out.push(k);
   return out;
@@ -409,8 +421,8 @@ function customizationsFor(accent, theme) {
     "button.foreground": ink,
     "statusBar.background": accent,
     "statusBar.foreground": ink,
-    // «بلا مجلّد»: لونُ التحويم نفسُه — فحبرُ الشريط فوقه مقيسٌ بقيد ‏ink، والسمتان على الاشتقاق نفسِه.
-    "statusBar.noFolderBackground": hoverOf(accent, theme),
+    // «بلا مجلّد»: اشتقاقٌ أبعدُ من التحويم (‏NOFOLDER_MIX) — حبرُ الشريط فوقه مقيسٌ بقيد ‏ink، والسمتان على الاشتقاق نفسِه.
+    "statusBar.noFolderBackground": noFolderOf(accent, theme),
     "activityBarBadge.background": accent,
     "activityBarBadge.foreground": ink,
     "badge.background": accent,
@@ -680,6 +692,7 @@ module.exports = {
   contrast,
   inkFor,
   hoverOf,
+  noFolderOf,
   selectionOf,
   tabPillOf,
   glassContrast,
