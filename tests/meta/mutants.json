@@ -5836,6 +5836,36 @@
       "new": "\tleft: 7px;\n}",
       "expect": "القاعدة 45",
       "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] مركزُ الإشعارات على ‎7px‎ يبرز ‎3px‎ عن حافّة البطاقات والحبّة."
+    },
+    {
+      "id": "rtl-46-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-rtl.css",
+      "old": ".monaco-workbench[dir=\"rtl\"] > .notifications-center > .notifications-center-header {\n\tpadding-left: 5px;\n\tpadding-right: var(--mihrab-glass-menu-radius, 8px);\n}",
+      "new": "",
+      "expect": "القاعدة 46",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] عنوانُ مركز الإشعارات بحشوة المنبع الفيزيائيّة: على ‎2.8px‎ من الحافّة يلامس انحناءَ الزاوية (مراجعةُ التجربة)."
+    },
+    {
+      "id": "rtl-46-fixed-8px",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-rtl.css",
+      "old": "padding-left: var(--vscode-spacing-size20);\n\tpadding-right: var(--mihrab-glass-menu-radius, 8px);",
+      "new": "padding-left: var(--vscode-spacing-size20);\n\tpadding-right: 8px;",
+      "expect": "القاعدة 46",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] عنوانُ المركز على ‎8px‎ ثابتة لا بقدر زاوية القوائم (‎14px‎) في زجاج محراب (مراجعةُ التجربة)."
+    },
+    {
+      "id": "rtl-46-glass-logical",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t/* ── ٩)",
+      "new": "\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) > .notifications-center > .notifications-center-header { padding-inline-start: 2px; }\n\n\t\t/* ── ٩)",
+      "expect": "اتّجاهيّةٌ",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] حشوةٌ منطقيّةٌ داخل ورقة الزجاج تغلب القاعدة 46 بأخصّيّتها فيعود العنوانُ إلى الحافّة."
     }
   ]
 }

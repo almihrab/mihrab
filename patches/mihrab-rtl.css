@@ -1193,3 +1193,16 @@ html[dir="rtl"] .monaco-workbench[dir="rtl"].fullscreen.floating-panels.modern-u
 .monaco-workbench[dir="rtl"]:not(.nostatusbar):has(.part.statusbar.mihrab-statusbar-card) > .notifications-toasts:not(.bottom-left):not(.top-right) {
 	left: calc(var(--modern-ui-floating-card-outer-margin) - 4px);
 }
+
+/* ── 46. حشوةُ رأس مركز الإشعارات معكوسة. المنبعُ يكتبها فيزيائيّةً: ‏`padding-left: 8px` لجهة العنوان و‏`5px` (والواجهةُ
+   الحديثة ‏`--vscode-spacing-size20`) لجهة الأدوات — فيقع العنوانُ في القشرة اليمينيّة على ‎4–5px‎ من حافّة المركز ويلتصق
+   بانحناء زاويته (مراجعةُ التجربة). عامٌّ لكلّ السمات: خطأُ اتّجاه، لا تصميم. وبزجاج محراب يبدأ العنوانُ بقدر زاوية
+   المركز (‏`--mihrab-glass-menu-radius` = ‎14px‎، لا يُعرَّف إلّا بسمتَي محراب خلف البوّابة) — وإلّا فـ‎8px‎ المنبع. ── */
+.monaco-workbench[dir="rtl"] > .notifications-center > .notifications-center-header {
+	padding-left: 5px;
+	padding-right: var(--mihrab-glass-menu-radius, 8px);
+}
+.modern-ui-notifications-dialogs.monaco-workbench[dir="rtl"] > .notifications-center > .notifications-center-header {
+	padding-left: var(--vscode-spacing-size20);
+	padding-right: var(--mihrab-glass-menu-radius, 8px);
+}

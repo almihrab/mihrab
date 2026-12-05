@@ -1094,6 +1094,14 @@ def _titlebar_statusbar_pills():
                n45 + ".notifications-toasts:not(.bottom-left):not(.top-right)": {"left": "calc(var(--modern-ui-floating-card-outer-margin) - 4px)"}}
     got_45 = {sel: dict(ds) for sel, ds in rtl_rules if sel in want_45}
     assert got_45 == want_45, f"القاعدة 45 (الإشعاراتُ بحافّة البطاقات): {got_45}"
+    # القاعدة 46: حشوةُ رأس المركز معكوسة — وإلّا التصق العنوانُ بانحناء الزاوية (مراجعةُ التجربة).
+    h46 = '.monaco-workbench[dir="rtl"] > .notifications-center > .notifications-center-header'
+    # وبزجاج محراب بقدر زاوية المركز (متغيّرُه لا يُعرَّف إلّا بسمتَي محراب خلف البوّابة، وإلّا ‎8px‎ المنبع).
+    pr = "var(--mihrab-glass-menu-radius, 8px)"
+    want_46 = {h46: {"padding-left": "5px", "padding-right": pr},
+               ".modern-ui-notifications-dialogs" + h46: {"padding-left": "var(--vscode-spacing-size20)", "padding-right": pr}}
+    got_46 = [(sel, dict(ds)) for sel, ds in rtl_rules if sel.endswith(".notifications-center-header")]
+    assert sorted(got_46) == sorted(want_46.items()), f"القاعدة 46 (حشوةُ رأس مركز الإشعارات معكوسة): {got_46}"
 
 
 @check("mihrab-glass.css: شريطُ الأنشطة والصفوف ولوحةُ الأوامر والإشعارات (القسمان ٩ و١٠) بقيمها، والإشعاراتُ تُحسم على القشرة")
@@ -1137,7 +1145,7 @@ def _glass_activity_popups():
     # تُلغيها ولا تُرى (مراجعةُ الاختبارات).
     stray = [(tail.strip()[-60:], k) for tail, d in _gated_rules(body) if tail not in want and tail != ""
              and re.search(r"\.part\.activitybar \.action-item|\.quick-input-widget|notification", tail)
-             for k in d if re.match(r"border-radius|outline|--modern-ui-glass-", k)]
+             for k in d if re.match(r"border-radius|outline|padding|--modern-ui-glass-", k)]
     assert not stray, f"قاعدةٌ أخرى تمسّ قيمَ القسمين ٩ و١٠: {stray[:3]}"
     notif = "color-mix(in srgb, var(--vscode-notifications-background) calc(var(--modern-ui-glass-opacity, 80%) - 10%), transparent)"
     assert rules.get("", {}).get("--modern-ui-glass-notifications-background") == notif, (

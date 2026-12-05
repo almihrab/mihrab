@@ -581,6 +581,13 @@ async function checkNotificationsGlass(cdp, tag) {
     const p = m[1].split(/[ ,/]+/).filter(Boolean); return { bg, alpha: p.length > 3 ? parseFloat(p[3]) : 1 }; })()`);
   if (a.alpha !== null && a.alpha >= 0.5) ok(`${tag}زجاجُ مركز الإشعارات بلون`, a.bg);
   else bad(`${tag}زجاجُ مركز الإشعارات بلون`, `${a.bg} — شفّافٌ: النصُّ فوق التمويه بلا لون`);
+  // عنوانُ المركز يبدأ بقدر زاويته (‎14px‎، القاعدة 46): بحشوة المنبع الفيزيائيّة كان على ‎4–5px‎ يلامس الانحناء (مراجعةُ التجربة).
+  const h = await cdp.evaluate(`(() => { const c = document.querySelector(".notifications-center"), t = c && c.querySelector(".notifications-center-header-title");
+    if (!t) return null; return { rtl: getComputedStyle(c).direction === "rtl", gap: c.getBoundingClientRect().right - t.getBoundingClientRect().right }; })()`);
+  if (!h) bad(`${tag}عنوانُ مركز الإشعارات بعيدٌ عن الحافّة`, "لا عنوان");
+  else if (!h.rtl) ok(`${tag}عنوانُ مركز الإشعارات: واجهةٌ يساريّة — حشوةُ المنبع (حدٌّ موثَّق)`);
+  else if (h.gap >= 13.5) ok(`${tag}عنوانُ مركز الإشعارات بعيدٌ عن الحافّة`, `${h.gap.toFixed(1)}px`);
+  else bad(`${tag}عنوانُ مركز الإشعارات بعيدٌ عن الحافّة`, `${h.gap.toFixed(1)}px لا ‎≥14‎ — يلامس انحناءَ الزاوية`);
   // فوق حبّة شريط الحالة بفجوة البطاقات: المركزُ مرئيًّا، وحاويةُ المنبثقات بموضعها المحسوب (أدنى بـ‎4‎ لحشوتها) — كانت
   // بإزاحة المنبع لشريطٍ ‎22px‎ فتغطّي الحبّة (مراجعةُ الشيفرة).
   const pos = await cdp.evaluate(`(() => { const sb = document.querySelector(".part.statusbar"); if (!sb || !sb.classList.contains("mihrab-statusbar-card")) return null;
@@ -630,8 +637,10 @@ async function checkActivityFocusRing(cdp, tag) {
     const name = `${tag}إطارُ التركيز ${what}`.trim();
     if (!f) { bad(name, "لا زرّ"); continue; }
     // ‎2px‎ في الورقة، والمتصفّحُ يقرّبها إلى بكسلات الجهاز (تحجيمُ ‎125%‎: ‎2.5 → 2‎ = ‎1.6px‎) — فالحدُّ بكسلاتُ الجهاز لا ‎2px‎.
+    // حدٌّ موثَّق: تحت ‏dpr < 1‎ (تصغيرٌ على شاشة ‎100%‎) يتساوى ‎1px‎ و‎2px‎ بعد التقريب — والفحصُ يجري على التكبير ‎0‎ وحده.
     const minW = Math.max(1, Math.floor(2 * f.dpr)) / f.dpr - 0.01;
-    if (!f.fv || f.style !== "solid" || f.w < minW) { bad(name, `‏:focus-visible ${f.fv}، الإطار ${f.style} ${f.w}px`); continue; }
+    if (!f.fv || f.style !== "solid" || f.w < minW) { bad(name, `‏:focus-visible ${f.fv}، الإطار ${f.style} ${f.w}px لا ‎≥${minW.toFixed(2)}‎`); continue; }
+    ok(`${name}: عرضُه`, `${f.w}px ‎≥ ${minW.toFixed(2)}‎ (dpr ${f.dpr})`);
     if (f.color === f.fb && f.color !== "rgba(0, 0, 0, 0)") ok(`${name} بلون التركيز`, f.color);
     else bad(`${name} بلون التركيز`, `${f.color} لا ${f.fb} — إطارٌ غيرُ مرئيّ أو بغير لونه`);
     const ring = { l: f.label.l - f.e, t: f.label.t - f.e, r: f.label.r + f.e, b: f.label.b + f.e };
