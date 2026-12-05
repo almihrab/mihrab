@@ -287,10 +287,11 @@ function openPicker(vscode, { start, presets, fit, fitPreset, onPreview, onAccep
   let done = false;
   let queue = Promise.resolve();
   const enqueue = (f) => (queue = queue.then(f).catch((e) => console.error("[AC-02] أداةُ لون التطبيق:", e)));
-  // يقرأ رسالةَ الصفحة: لونٌ مخصَّصٌ بكودٍ نصّيّ، أو لونٌ جاهزٌ بمعرّفٍ معروف — وما سواهما لا يُصدَّق.
+  // يقرأ رسالةَ الصفحة: لونٌ مخصَّصٌ بكودٍ نصّيّ، أو لونٌ جاهزٌ بمعرّف — وما سواهما لا يُصدَّق. ومعرّفٌ مجهولٌ أو كودٌ
+  // تالفٌ قياسُه ‏null (‏fitPreset و‏fit هما الحَكَم)، فلا يُعايَن ولا يُعتمَد.
   const choiceOf = (m) => {
     if (typeof m.hex === "string" && !("id" in m)) return { hex: m.hex, fit: fit(m.hex) };
-    if (typeof m.id === "string" && !("hex" in m) && presets.some((p) => p.id === m.id)) return { id: m.id, fit: fitPreset(m.id) };
+    if (typeof m.id === "string" && !("hex" in m)) return { id: m.id, fit: fitPreset(m.id) };
     return null;
   };
   return new Promise((resolve) => {

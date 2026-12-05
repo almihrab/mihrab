@@ -8405,16 +8405,6 @@
       "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
     },
     {
-      "id": "picker-unknown-preset",
-      "file": "extensions/mihrab-welcome/accent-picker.js",
-      "old": " && presets.some((p) => p.id === m.id)) return",
-      "new": ") return",
-      "expect": "لا تُصدَّق",
-      "why": "[القسم 6أ — أداةُ الالتقاط] معرّفٌ مجهولٌ من الصفحة يُعامَل لونًا جاهزًا.",
-      "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
-      "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
-    },
-    {
       "id": "picker-hex-and-id",
       "file": "extensions/mihrab-welcome/accent-picker.js",
       "old": "if (typeof m.hex === \"string\" && !(\"id\" in m)) return",

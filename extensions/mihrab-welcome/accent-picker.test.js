@@ -170,6 +170,9 @@ test("[AC-02] رسائلُ الصفحة لا تُصدَّق: كودٌ تالفٌ
   await panel.send("cancel");
   assert.deepStrictEqual(h.writes, []);
   assert.ok(!panel.disposed);
+  // والأداةُ ما زالت تعمل بعدها: اعتمادٌ مرفوضٌ لا يُغلقها نصفَ إغلاقٍ فتُهمَل رسائلُها.
+  await panel.send({ type: "preview", hex: "#C04080" });
+  assert.equal(h.settings[ACCENT], "custom", "الأداةُ لا تستجيب بعد رسائلَ تالفة");
   panel.dispose();
 });
 
