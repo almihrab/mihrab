@@ -583,7 +583,14 @@ async function checkNotificationsGlass(cdp, tag) {
   else bad(`${tag}زجاجُ مركز الإشعارات بلون`, `${a.bg} — شفّافٌ: النصُّ فوق التمويه بلا لون`);
   // عنوانُ المركز يبدأ بقدر زاويته (‎14px‎، القاعدة 46): بحشوة المنبع الفيزيائيّة كان على ‎4–5px‎ يلامس الانحناء (مراجعةُ التجربة).
   const h = await cdp.evaluate(`(() => { const c = document.querySelector(".notifications-center"), t = c && c.querySelector(".notifications-center-header-title");
-    if (!t) return null; return { rtl: getComputedStyle(c).direction === "rtl", gap: c.getBoundingClientRect().right - t.getBoundingClientRect().right }; })()`);
+    if (!t) return null; const cr = c.getBoundingClientRect();
+    const btn = [...c.querySelectorAll(".notifications-center-header-toolbar .action-item")].filter(x => x.offsetParent).map(x => x.getBoundingClientRect().left - cr.left);
+    return { rtl: getComputedStyle(c).direction === "rtl", gap: cr.right - t.getBoundingClientRect().right, btn: btn.length ? Math.min(...btn) : null }; })()`);
+  // وأزرارُ الرأس بهوامش معكوسة: آخرُها يسارًا كان على ‎2.8px‎ تحت انحناء الزاوية (مراجعةُ الشيفرة) — ‎6.8‎ كالمنبع.
+  if (h && h.rtl) {
+    if (h.btn !== null && h.btn >= 6) ok(`${tag}أزرارُ رأس مركز الإشعارات بعيدةٌ عن الحافّة`, `${h.btn.toFixed(1)}px`);
+    else bad(`${tag}أزرارُ رأس مركز الإشعارات بعيدةٌ عن الحافّة`, `${h.btn === null ? "لا أزرار" : h.btn.toFixed(1) + "px"} لا ‎≥6‎ — تحت انحناء الزاوية`);
+  }
   if (!h) bad(`${tag}عنوانُ مركز الإشعارات بعيدٌ عن الحافّة`, "لا عنوان");
   else if (!h.rtl) ok(`${tag}عنوانُ مركز الإشعارات: واجهةٌ يساريّة — حشوةُ المنبع (حدٌّ موثَّق)`);
   else if (h.gap >= 13.5) ok(`${tag}عنوانُ مركز الإشعارات بعيدٌ عن الحافّة`, `${h.gap.toFixed(1)}px`);

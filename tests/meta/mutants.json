@@ -5866,6 +5866,26 @@
       "new": "\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) > .notifications-center > .notifications-center-header { padding-inline-start: 2px; }\n\n\t\t/* ── ٩)",
       "expect": "اتّجاهيّةٌ",
       "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] حشوةٌ منطقيّةٌ داخل ورقة الزجاج تغلب القاعدة 46 بأخصّيّتها فيعود العنوانُ إلى الحافّة."
+    },
+    {
+      "id": "rtl-46-toolbar-margins-upstream",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-rtl.css",
+      "old": ".notifications-center-header-toolbar .action-item {\n\tmargin-right: 0;\n\tmargin-left: 4px;\n}",
+      "new": ".notifications-center-header-toolbar .action-item {\n\tmargin-right: 4px;\n\tmargin-left: 0;\n}",
+      "expect": "هوامشُ أزرار الإشعارات",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] هوامشُ الأزرار بجهة المنبع: آخرُ زرٍّ يسارًا على ‎2.8px‎ من الحافّة تحت انحناء الزاوية (مراجعةُ الشيفرة)."
+    },
+    {
+      "id": "rtl-46-toolbar-first-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-rtl.css",
+      "old": ".notifications-center-header-toolbar .action-item:first-child {\n\tmargin-right: 4px;\n\tmargin-left: 4px;\n}",
+      "new": ".notifications-center-header-toolbar .action-item:first-child {\n\tmargin-left: 4px;\n}",
+      "expect": "هوامشُ أزرار الإشعارات",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] الزرُّ الأوّل بلا هامشه عن جهة العنوان: يلتصق بالعنوان الطويل (مراجعةُ الشيفرة)."
     }
   ]
 }

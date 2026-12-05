@@ -1102,6 +1102,13 @@ def _titlebar_statusbar_pills():
                ".modern-ui-notifications-dialogs" + h46: {"padding-left": "var(--vscode-spacing-size20)", "padding-right": pr}}
     got_46 = [(sel, dict(ds)) for sel, ds in rtl_rules if sel.endswith(".notifications-center-header")]
     assert sorted(got_46) == sorted(want_46.items()), f"القاعدة 46 (حشوةُ رأس مركز الإشعارات معكوسة): {got_46}"
+    # وهوامشُ أزرار الرأس والبنود معكوسة — وإلّا وقع آخرُ زرٍّ على ‎2.8px‎ من الحافّة تحت الانحناء (مراجعةُ الشيفرة).
+    t46 = ('.monaco-workbench[dir="rtl"] .notifications-list-container .notification-list-item .notification-list-item-toolbar-container .action-item{0}, '
+           '.monaco-workbench[dir="rtl"] > .notifications-center > .notifications-center-header > .notifications-center-header-toolbar .action-item{0}')
+    want_46b = [(t46.format(""), {"margin-right": "0", "margin-left": "4px"}),
+                (t46.format(":first-child"), {"margin-right": "4px", "margin-left": "4px"})]
+    got_46b = [(sel, dict(ds)) for sel, ds in rtl_rules if "toolbar .action-item" in sel and "notifications-center-header" in sel]
+    assert got_46b == want_46b, f"القاعدة 46 (هوامشُ أزرار الإشعارات معكوسة): {got_46b}"
 
 
 @check("mihrab-glass.css: شريطُ الأنشطة والصفوف ولوحةُ الأوامر والإشعارات (القسمان ٩ و١٠) بقيمها، والإشعاراتُ تُحسم على القشرة")

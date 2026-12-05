@@ -1206,3 +1206,15 @@ html[dir="rtl"] .monaco-workbench[dir="rtl"].fullscreen.floating-panels.modern-u
 	padding-left: var(--vscode-spacing-size20);
 	padding-right: var(--mihrab-glass-menu-radius, 8px);
 }
+/* وهوامشُ أزرار الرأس والبنود معكوسة: المنبعُ (‏notificationsActions.css) يضع ‏`margin-right: 4px` على كلّ زرٍّ و‏`margin-left`
+   على الأوّل — فكان آخرُ زرٍّ يسارًا على ‎2.8px‎ من حافّة المركز تحت انحناء زاويته (قِيس؛ مراجعةُ الشيفرة)، وصار ‎6.8‎ كالمنبع. */
+.monaco-workbench[dir="rtl"] .notifications-list-container .notification-list-item .notification-list-item-toolbar-container .action-item,
+.monaco-workbench[dir="rtl"] > .notifications-center > .notifications-center-header > .notifications-center-header-toolbar .action-item {
+	margin-right: 0;
+	margin-left: 4px;
+}
+.monaco-workbench[dir="rtl"] .notifications-list-container .notification-list-item .notification-list-item-toolbar-container .action-item:first-child,
+.monaco-workbench[dir="rtl"] > .notifications-center > .notifications-center-header > .notifications-center-header-toolbar .action-item:first-child {
+	margin-right: 4px;
+	margin-left: 4px;
+}

@@ -1061,6 +1061,8 @@ def _titlebar_card_shipped():
         "قاعدةُ الأخوّة المعكوسة (القاعدة 42، شريطُ التحديث) غائبةٌ عن الورقة المشحونة")
     assert re.search(r'\.modern-ui-notifications-dialogs\.monaco-workbench\[dir="?rtl"?\]>\.notifications-center>\.notifications-center-header\{padding-left:var\(--vscode-spacing-size20\);padding-right:var\(--mihrab-glass-menu-radius,8px\)', css_sq), (
         "حشوةُ رأس مركز الإشعارات المعكوسة (ورقةُ الاتّجاه، القاعدة 46) غائبةٌ عن الورقة المشحونة")
+    assert re.search(r'\.notifications-center-header-toolbar \.action-item\{margin-right:0;margin-left:4px', css_sq), (
+        "هوامشُ أزرار الإشعارات المعكوسة (ورقةُ الاتّجاه، القاعدة 46) غائبةٌ عن الورقة المشحونة")
     assert re.search(r"\.center-adjacent-toolbar-container:not\(\.has-no-actions\):not\(\.overflowing\)\+\.update-toolbar-container\{margin-right:0", css_sq), (
         "قاعدةُ الأخوّة المعكوسة (القاعدة 42، ما يجاور المركز) غائبةٌ عن الورقة المشحونة")
     assert re.search(r"light-color-theme-json\)\{--modern-ui-glass-notifications-background: ?color-mix\(", css_sq), (
