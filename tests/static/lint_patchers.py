@@ -2244,7 +2244,7 @@ def _glass_css_lint():
     # (٤) التعريفُ الواحد والاستعمالُ الفعليّ.
     # التوهّجان يُعرَّفان مرّتين عن قصد: القيمةُ المقيسة، وخفوتُها في النافذة غير النشطة — بشرط أن يكون الخفوتُ
     # أدنى (والحارسُ يقيس الأعلى). وما سواهما مرّةً واحدة.
-    for var in ("--mihrab-glow-teal", "--mihrab-glow-gold"):
+    for var in ("--mihrab-glow-teal", "--mihrab-glow-bottom"):
         vals = [float(x) for x in re.findall(re.escape(var) + r"\s*:\s*(\d+(?:\.\d+)?)%", body)]
         assert len(vals) == 2 and vals[1] < vals[0], (
             f"{var}: المتوقَّعُ تعريفٌ مقيسٌ ثمّ خفوتٌ أدنى للنافذة غير النشطة، والموجود {vals}")
@@ -2272,9 +2272,9 @@ def _glass_css_lint():
         m = re.match(r"\s*([^,]*?)\s+at\s+(\d+%)\s+(\d+%)\s*,(.*)$", g, re.S)
         assert m, f"توهّجٌ بلا موضعٍ صريح في {M.GLASS_CSS}: {g[:60]}"
         size, x, y, rest = m.groups()
-        assert re.match(r"\s*color-mix\(in srgb, var\(--vscode-(focusBorder|editorCursor-foreground)\) "
-                        r"var\(--mihrab-glow-(teal|gold)\), transparent\)", rest), (
-            f"توهّجٌ ليس من لونَي السمة بنسبتَي التوهّج المقيستين: {g[:80]} — يُرسَم ما لا يُقاس")
+        assert re.match(r"\s*color-mix\(in srgb, var\(--vscode-focusBorder\) "
+                        r"var\(--mihrab-glow-(teal|bottom)\), transparent\)", rest), (
+            f"توهّجٌ ليس من لون التمييز بنسبتَي التوهّج المقيستين: {g[:80]} — يُرسَم ما لا يُقاس")
         by_pos[(x, y)] = " ".join((size + "|" + rest).split())
     assert by_pos, f"لا توهّجاتٍ في {M.GLASS_CSS}"
     for (x, y), val in by_pos.items():
@@ -2310,7 +2310,7 @@ def _glass_css_lint():
             if prop == "background":
                 assert re.fullmatch(r"var\(--mihrab-glass-sheen\),\s*var\(--mihrab-glass-(sidebar|panel|activitybar|titlebar)\)", value), (
                     f"طبقةُ بطاقةٍ ترسم غيرَ متغيّرَي اللمعة والسطح: «{sel[-60:]}» ← {value}")
-    for var, color in (("--mihrab-glow-teal", "--vscode-focusBorder"), ("--mihrab-glow-gold", "--vscode-editorCursor-foreground")):
+    for var, color in (("--mihrab-glow-teal", "--vscode-focusBorder"), ("--mihrab-glow-bottom", "--vscode-focusBorder")):
         # **كلُّ** استعمالٍ للنسبة من اللون نفسِه — لا أحدُها: توهّجٌ واحدٌ بلونٍ آخر يكفي ليُرسَم ما لا يُقاس.
         uses = re.findall(r"color-mix\(\s*in\s+srgb\s*,\s*([^,]+?)\s+var\(" + re.escape(var) + r"\)", body)
         assert uses and all(u.strip() == f"var({color})" for u in uses), (
@@ -2322,7 +2322,7 @@ def _glow_inactive(body):
     for sel, decls in _css_rules_any_depth(body):
         if ".part.titlebar.inactive" in sel and "--mihrab-glow-teal" in decls:
             pct = lambda var: float(re.search(re.escape(var) + r"\s*:\s*(\d+(?:\.\d+)?)%", decls).group(1)) / 100
-            return {"teal_inactive": pct("--mihrab-glow-teal"), "gold_inactive": pct("--mihrab-glow-gold")}
+            return {"teal_inactive": pct("--mihrab-glow-teal"), "bottom_inactive": pct("--mihrab-glow-bottom")}
     raise AssertionError("لا قاعدةَ لتوهّج النافذة غير النشطة في الورقة — الحارسُ لا يدري ما يقيس")
 
 
@@ -2394,7 +2394,7 @@ def _glass_values():
     assert tb_tint, "--mihrab-glass-titlebar-tint ليس «كثافةَ البطاقات ناقصَ نسبة» — الحارسُ لا يدري ما يقيس"
     return {"tint": pct("--mihrab-glass-tint-base"), "teal": pct("--mihrab-glow-teal"),
             "titlebar_off": float(tb_tint.group(1)) / 100, **_glow_inactive(body),
-            "gold": pct("--mihrab-glow-gold"), "header": pct("--mihrab-glass-header-tint"), "sheen": sheen,
+            "bottom": pct("--mihrab-glow-bottom"), "header": pct("--mihrab-glass-header-tint"), "sheen": sheen,
             "saturate": sat}
 
 
@@ -2583,7 +2583,7 @@ def _glass_menu_contrast():
             if k in c:
                 grounds.append((k, c[k]))
                 grounds += [(f"توهّج {name}/{k}", _mix_hex(c[key], c[k], a))
-                            for name, key, a in (("الفيروزيّ", "focusBorder", v["teal"]), ("الذهبيّ", "editorCursor.foreground", v["gold"]))]
+                            for name, key, a in (("الفيروزيّ", "focusBorder", v["teal"]), ("السفليّ", "focusBorder", v["bottom"]))]
         for opacity in (0.80, 0.50):
             alpha = opacity - off
             for where, back in grounds:
@@ -2632,7 +2632,7 @@ def _glass_popup_contrast():
             if k in c:
                 grounds.append((k, c[k]))
                 grounds += [(f"توهّج {name}/{k}", _mix_hex(c[key], c[k], a))
-                            for name, key, a in (("الفيروزيّ", "focusBorder", v["teal"]), ("الذهبيّ", "editorCursor.foreground", v["gold"]))]
+                            for name, key, a in (("الفيروزيّ", "focusBorder", v["teal"]), ("السفليّ", "focusBorder", v["bottom"]))]
         for (name, bg, fg), off in zip(surfaces, offs):
             assert bg, f"[{fn}] لا لونَ لخلفيّة {name}"
             for opacity in (0.80, 0.50):
@@ -2671,19 +2671,19 @@ def _glass_contrast():
         peaks = [(f"{name}/{shell}/{space}", _saturate(_mix_hex(c[key], shell, a), v["saturate"][fn], space == "خطّيّ"))
                  for shell in shells
                  for name, key, a in (("الفيروزيّ", "focusBorder", v["teal"]),
-                                      ("الذهبيّ", "editorCursor.foreground", v["gold"]))
+                                      ("السفليّ", "focusBorder", v["bottom"]))
                  for space in ("sRGB", "خطّيّ")]
         surfaces = ("sideBar.background", "panel.background",
                     "modernActivityBar.background" if "modernActivityBar.background" in c else "activityBar.background")
         # حبّةُ شريط العنوان (القسم ٧): لونُ الشريط الجانبيّ بكثافة البطاقات ناقصَ نسبتها، ونصُّ الشريط فوقها نشطًا وغيرَ
         # نشط — فوق ذروة التوهّج أعلى النافذة حيث هي.
         # والنافذةُ غيرُ النشطة بقشرتها وتوهّجها الخافت (‏`:has(.part.titlebar.inactive)`)، لا بذروة النشطة.
-        states = [("titleBar.activeForeground", "modernUI.shellBackground", v["teal"], v["gold"]),
-                  ("titleBar.inactiveForeground", "modernUI.inactiveShellBackground", v["teal_inactive"], v["gold_inactive"])]
-        for k, shell_key, teal, gold in states:
+        states = [("titleBar.activeForeground", "modernUI.shellBackground", v["teal"], v["bottom"]),
+                  ("titleBar.inactiveForeground", "modernUI.inactiveShellBackground", v["teal_inactive"], v["bottom_inactive"])]
+        for k, shell_key, teal, bottom in states:
             shell = c.get(shell_key) or c["modernUI.shellBackground"]
             for glow, backdrop in [(f"{name}/{shell}/{space}", _saturate(_mix_hex(c[key], shell, a), v["saturate"][fn], space == "خطّيّ"))
-                                   for name, key, a in (("الفيروزيّ", "focusBorder", teal), ("الذهبيّ", "editorCursor.foreground", gold))
+                                   for name, key, a in (("الفيروزيّ", "focusBorder", teal), ("السفليّ", "focusBorder", bottom))
                                    for space in ("sRGB", "خطّيّ")]:
                 for sheen in (0.0, v["sheen"][fn]):
                     glass = _mix_hex("#FFFFFF", _mix_hex(c["sideBar.background"], backdrop, v["tint"] - v["titlebar_off"]), sheen)
