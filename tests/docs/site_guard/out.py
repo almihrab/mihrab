@@ -309,7 +309,13 @@ def s08_out03_nothing_foreign(c):
     # ملفٍّ في `public/assets` إمّا له مصدرٌ أو هو مولَّدٌ معلَن (‏`fonts.css`)، ولا CSS
     # مخرَجٌ يستورد (`@import`) أو يحمّل `url()` من أصلٍ آخر، ولا صفحةٌ تحمّل موردًا من غير
     # أصلها — فـ`@import url(https://…)` في مولَّدٍ معطوبٍ كان يُشحَن ويكذّب الخصوصيّة.
+    # والفيديو مصدرُه إصدارُ `docs-media` لا `site/assets`: معلَنٌ باسمه في `media.lock.json`، و[MEDIA-01]
+    # يطابق بصمتَه. وما ليس في القفل بائتٌ كغيره.
     _GENERATED = {"fonts.css"}
+    _lock = os.path.join(SITE, "data", "media.lock.json")
+    if os.path.isfile(_lock):
+        with open(_lock, encoding="utf-8") as _lf:
+            _GENERATED |= {"video/" + _e.get("file", "") for _e in json.load(_lf).get("videos", {}).values()}
     _src_root = os.path.join(SITE, "assets")
     for _dp, _dn, _fn in os.walk(os.path.join(OUT, "assets")):
         for _f in _fn:

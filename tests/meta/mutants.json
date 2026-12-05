@@ -108,6 +108,26 @@
       "section": "s49_img01_media",
       "expect": "ليس ملفًّا",
       "why": "مجلّدٌ في media/ لا يُنسَخ أصلًا (الناسخُ يتخطّى المجلّدات): فحصُ سلامةٍ يبدّل انهيارًا برسالة."
+    },
+    {
+      "section": "s50_media01_video",
+      "expect": "ميغابايت، والحدُّ",
+      "why": "ملفٌّ ثنائيٌّ فوق ‎20‎ ميغابايت لا يُزرَع باستبدال نصّ، والمولِّدُ يرفض مدخلَ القفل قبله (حالتا lock-size-over-cap وlock-size-at-cap)."
+    },
+    {
+      "section": "s50_media01_video",
+      "expect": "ليس PNG بأبعاد الفيديو",
+      "why": "المولِّدُ يرفض غلافًا بغير أبعاد الفيديو قبل الحارس (حالةُ vid-poster-dims)، والغلافُ ثنائيٌّ لا يُزرَع باستبدال نصّ."
+    },
+    {
+      "section": "s50_media01_video",
+      "expect": "ليست WebVTT",
+      "why": "المولِّدُ يرفض ترجمةً ليست WebVTT قبل الحارس (حالتا vid-bad-vtt وvid-vtt-bom)، فلا تصل المخرَج."
+    },
+    {
+      "section": "s50_media01_video",
+      "expect": "كيلوبايت — يُجلَب مع الصفحة",
+      "why": "غلافٌ ثنائيٌّ فوق السقف لا يُزرَع باستبدال نصّ، والمولِّدُ يرفضه قبل الحارس (حالتا vid-poster-big وvid-poster-at-cap)."
     }
   ],
   "mutants": [
@@ -8047,7 +8067,7 @@
     {
       "id": "img-name-free",
       "file": "site/sitegen/text.py",
-      "old": "    if not _IMG_NAME.match(name):\n",
+      "old": "    if not (_IMG_NAME.match(name) or _VID_NAME.match(name)):\n",
       "new": "    if False:\n",
       "expect": "img-path",
       "why": "[IMG-01] اسمٌ بمسارٍ يمرّ: `../` يخرج من `media/`، وصورةٌ في مجلّدٍ لا يُنسَخ تُكسر.",
@@ -8143,8 +8163,8 @@
     {
       "id": "img-media-not-copied",
       "file": "site/build.py",
-      "old": "    for sub in (\"shots\", \"media\"):",
-      "new": "    for sub in (\"shots\",):",
+      "old": "    for sub in (\"shots\", \"media\", \"video\"):",
+      "new": "    for sub in (\"shots\", \"video\"):",
       "expect": "رابطٌ داخليّ مكسور",
       "why": "[LNK-01] مجلّدُ `media/` لا يُنسَخ إلى المخرَج: كلُّ صورةٍ مستطيلٌ مكسور والبناءُ أخضر.",
       "sec": "s47_lnk01_internal_links",
@@ -8290,6 +8310,591 @@
       "why": "[BR-07] ‏--reh يقع في المسار الثابت: يكتب صفحةَ مضيفٍ في جذر شجرة الخادم ولا يمسّ resources/server/.",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "vid-autoplay",
+      "file": "site/sitegen/text.py",
+      "old": "    return ('<figure class=\"video\"><video controls preload=\"none\" playsinline width=\"%d\" height=\"%d\" poster=\"%s%s.png\">'\n",
+      "new": "    return ('<figure class=\"video\"><video controls autoplay preload=\"none\" playsinline width=\"%d\" height=\"%d\" poster=\"%s%s.png\">'\n",
+      "expect": "يبدأ وحدَه",
+      "why": "[MEDIA-01] الفيديو يبدأ وحدَه تحت القارئ.",
+      "sec": "s50_media01_video",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "vid-no-controls",
+      "file": "site/sitegen/text.py",
+      "old": "    return ('<figure class=\"video\"><video controls preload=\"none\" playsinline width=\"%d\" height=\"%d\" poster=\"%s%s.png\">'\n",
+      "new": "    return ('<figure class=\"video\"><video preload=\"none\" playsinline width=\"%d\" height=\"%d\" poster=\"%s%s.png\">'\n",
+      "expect": "بلا `controls`",
+      "why": "[MEDIA-01] فيديو بلا أزرار: لا يُشغَّل ولا يُوقَف.",
+      "sec": "s50_media01_video",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "vid-preload",
+      "file": "site/sitegen/text.py",
+      "old": "    return ('<figure class=\"video\"><video controls preload=\"none\" playsinline width=\"%d\" height=\"%d\" poster=\"%s%s.png\">'\n",
+      "new": "    return ('<figure class=\"video\"><video controls preload=\"auto\" playsinline width=\"%d\" height=\"%d\" poster=\"%s%s.png\">'\n",
+      "expect": "يُجلَب مع الصفحة",
+      "why": "[MEDIA-01] الفيديو يُجلَب كاملًا مع الصفحة ولو لم يُشغَّل.",
+      "sec": "s50_media01_video",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "vid-captions-off",
+      "file": "site/sitegen/text.py",
+      "old": "srclang=\"ar\" label=\"العربيّة\" default>'",
+      "new": "srclang=\"ar\" label=\"العربيّة\">'",
+      "expect": "ترجمةٍ نصّيّةٍ عربيّةٍ مفعَّلة",
+      "why": "[MEDIA-01] الترجمةُ النصّيّة غيرُ مفعَّلة: من لا يسمع لا يعرف أنّها موجودة.",
+      "sec": "s50_media01_video",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "vid-webm-type",
+      "file": "site/sitegen/text.py",
+      "old": "type=\"video/mp4\">'",
+      "new": "type=\"video/webm\">'",
+      "expect": "بغير مصدرٍ MP4 واحد",
+      "why": "[MEDIA-01] نوعُ المصدر غيرُ ما في الملفّ: متصفّحٌ يتخطّاه فلا يُشغَّل.",
+      "sec": "s50_media01_video",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "vid-wrong-dir",
+      "file": "site/sitegen/text.py",
+      "old": "    v = \"%s/assets/video/\" % base\n",
+      "new": "    v = \"%s/assets/media/\" % base\n",
+      "expect": "ليس ملفًّا من القفل",
+      "why": "[MEDIA-01] المشغّلُ يشير إلى مجلّدٍ لا فيديو فيه: ‎404‎ عند التشغيل.",
+      "sec": "s50_media01_video",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "vid-dims-swapped",
+      "file": "site/sitegen/text.py",
+      "old": "            % (e[\"width\"], e[\"height\"], v, stem,",
+      "new": "            % (e[\"height\"], e[\"width\"], v, stem,",
+      "expect": "أبعادُ الفيديو",
+      "why": "[MEDIA-01] أبعادُ المشغّل مقلوبة: الفيديو يُمطّ أو تقفز الصفحة.",
+      "sec": "s50_media01_video",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "vid-assets-not-copied",
+      "file": "site/build.py",
+      "old": "    for sub in (\"shots\", \"media\", \"video\"):",
+      "new": "    for sub in (\"shots\", \"media\"):",
+      "expect": "بلا غلافه",
+      "why": "[MEDIA-01] الغلافُ والترجمةُ لا يُنسَخان: مستطيلٌ أسودُ بلا ترجمة.",
+      "sec": "s50_media01_video",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "vid-copy-truncated",
+      "file": "site/build.py",
+      "old": "            f.write(data)\n\n\ndef _page_base",
+      "new": "            f.write(data[:-1])\n\n\ndef _page_base",
+      "expect": "غيرُ ما بُصم في القفل",
+      "why": "[MEDIA-01] الفيديو في المخرَج غيرُ ما بُصم: زائرٌ يرى ما لم يراجعه أحد.",
+      "sec": "s50_media01_video",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "vid-copy-misnamed",
+      "file": "site/build.py",
+      "old": "        with open(os.path.join(d_dir, e[\"file\"]), \"wb\") as f:",
+      "new": "        with open(os.path.join(d_dir, e[\"file\"] + \".bak\"), \"wb\") as f:",
+      "expect": "ليس فيديو من القفل",
+      "why": "[MEDIA-01] ملفٌّ غريبٌ في assets/video/ يُشحَن، والفيديو نفسُه غائب.",
+      "sec": "s50_media01_video",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "vid-unused",
+      "file": "site/dev/authoring.md",
+      "old": "\n![البحثُ في التوثيق: تُكتب «الطرفية» بلا شدّة في صندوق البحث فتظهر النتائج، ثمّ تُختار الأولى بالسهم فتُفتح صفحةُ الطرفيّة المدمجة](docs-search.mp4)\n",
+      "new": "\n",
+      "expect": "لا تعرضه صفحة",
+      "why": "[MEDIA-01] فيديو في القفل لا تعرضه صفحة: يُشحَن مع كلّ نشرٍ بلا مشاهد.",
+      "sec": "s50_media01_video",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "vid-csp-media",
+      "file": "site/sitegen/host.py",
+      "old": "    \"media-src 'self'\",\n",
+      "new": "",
+      "expect": "media-src",
+      "why": "[HOST-01] السياسةُ بلا media-src: يرتدّ إلى default-src 'none' فلا يُشغَّل فيديو ولا ترجمة.",
+      "sec": "s44_host01_headers",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "lock-size-bool",
+      "file": "site/sitegen/text.py",
+      "old": "              and all(type(e.get(k)) is int and e[k] > 0 for k in (\"size\", \"width\", \"height\"))",
+      "new": "              and all(isinstance(e.get(k), int) and e[k] > 0 for k in (\"size\", \"width\", \"height\"))",
+      "expect": "lock-size-bool",
+      "why": "[MEDIA-01] ‏`true` في القفل يمرّ عددًا: حجمُ ‎1‎ وأبعادُ ‎1x1‎.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "lock-cap-off",
+      "file": "site/sitegen/text.py",
+      "old": "              and e[\"size\"] <= VIDEO_MAX and max(e[\"width\"], e[\"height\"]) <= _VID_SIDE\n",
+      "new": "              and max(e[\"width\"], e[\"height\"]) <= _VID_SIDE\n",
+      "expect": "lock-size-over-cap",
+      "why": "[MEDIA-01] سقفُ الفيديو لا يُقاس: ملفٌّ فوق حدّ المضيف يُسقط النشر.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "lock-cap-exclusive",
+      "file": "site/sitegen/text.py",
+      "old": "e[\"size\"] <= VIDEO_MAX and max(",
+      "new": "e[\"size\"] < VIDEO_MAX and max(",
+      "expect": "lock-size-at-cap",
+      "why": "[MEDIA-01] فيديو على السقف تمامًا يُرفَض: الحدُّ المكتوب غيرُ ما يُطبَّق.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "lock-name-free",
+      "file": "site/sitegen/text.py",
+      "old": "              and e.get(\"file\") == \"%s-%s.mp4\" % (stem, e[\"sha256\"][:12])\n",
+      "new": "              and isinstance(e.get(\"file\"), str)\n",
+      "expect": "lock-file-not-hash",
+      "why": "[MEDIA-01] اسمُ الملفّ لا يحمل بصمتَه: فيديو جديدٌ باسمٍ قديم يُخدَم من مخبأ الزائر.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "vtt-any",
+      "file": "site/sitegen/text.py",
+      "old": "        if not re.match(rb\"WEBVTT(\\r?\\n| |\\t)\", f.read(8)):",
+      "new": "        if not f.read(6) == b\"WEBVTT\":",
+      "expect": "vid-bad-vtt",
+      "why": "[MEDIA-01] ‏`WEBVTTX` تمرّ ترجمةً: المتصفّحُ يرفضها صامتًا.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "poster-dims-off",
+      "file": "site/sitegen/text.py",
+      "old": "    if png_size(poster) != (e[\"width\"], e[\"height\"]):",
+      "new": "    if not png_size(poster):",
+      "expect": "vid-poster-dims",
+      "why": "[MEDIA-01] غلافٌ بغير أبعاد الفيديو يمرّ: يقفز المشغّلُ حين يبدأ.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "poster-cap-off",
+      "file": "site/sitegen/text.py",
+      "old": "    if os.path.getsize(poster) > MEDIA_MAX:",
+      "new": "    if False:",
+      "expect": "vid-poster-big",
+      "why": "[MEDIA-01] غلافٌ بميغابايتاتٍ يُجلَب مع الصفحة.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "vid-dur-trunc",
+      "file": "site/sitegen/text.py",
+      "old": "    secs = max(1, int(e[\"duration\"] + 0.5))",
+      "new": "    secs = max(1, int(e[\"duration\"]))",
+      "expect": "vid-duration-half-up",
+      "why": "[MEDIA-01] المدّةُ تُقصّ لا تُقرَّب: ‎74.5‎ ثانيةً تُكتب 1:14.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "vid-dur-secs",
+      "file": "site/sitegen/text.py",
+      "old": "               html.escape(alt), secs, secs // 60, secs % 60, \"\" if e[\"audio\"] else \"، بلا صوت\"))",
+      "new": "               html.escape(alt), secs, 0, secs, \"\" if e[\"audio\"] else \"، بلا صوت\"))",
+      "expect": "vid-duration-minutes",
+      "why": "[MEDIA-01] المدّةُ ثوانٍ بلا دقائق: ‎75‎ ثانيةً تُكتب 0:75.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "vid-alt-raw",
+      "file": "site/sitegen/text.py",
+      "old": "               html.escape(alt), secs, secs // 60, secs % 60, \"\" if e[\"audio\"] else \"، بلا صوت\"))",
+      "new": "               alt, secs, secs // 60, secs % 60, \"\" if e[\"audio\"] else \"، بلا صوت\"))",
+      "expect": "vid-alt-escaped",
+      "why": "[MEDIA-01] الوصفُ لا يُهرَّب: وسمٌ في الوصف يُحقَن في الصفحة.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "vid-copy-skipped",
+      "file": "site/build.py",
+      "old": "    _copy_videos(os.path.join(dst_assets, \"video\"))\n",
+      "new": "",
+      "expect": "غائبٌ عن المخرَج",
+      "why": "[MEDIA-01] الفيديو لا يُنسَخ إلى المخرَج: المشغّلُ يقود إلى ‎404‎.",
+      "sec": "s50_media01_video",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "vid-autoplay-attr",
+      "file": "site/sitegen/text.py",
+      "old": "    return ('<figure class=\"video\"><video controls preload=\"none\" playsinline width=\"%d\" height=\"%d\" poster=\"%s%s.png\">'\n",
+      "new": "    return ('<figure class=\"video\"><video controls autoplay=\"\" preload=\"none\" playsinline width=\"%d\" height=\"%d\" poster=\"%s%s.png\">'\n",
+      "expect": "يبدأ وحدَه",
+      "why": "[MEDIA-01] ‏`autoplay=\"\"` بقيمةٍ يبدأ الفيديو وحدَه كـ`autoplay` بلا قيمة.",
+      "sec": "s50_media01_video",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "vid-lock-duration-drift",
+      "file": "site/data/media.lock.json",
+      "old": "      \"duration\": 11.6,\n",
+      "new": "      \"duration\": 11.9,\n",
+      "expect": "مدّتُه",
+      "why": "[MEDIA-01] المدّةُ في القفل غيرُ مدّة الملفّ: المكتوبُ تحت المشغّل كذب.",
+      "sec": "s50_media01_video",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "lock-stem-free",
+      "file": "site/sitegen/text.py",
+      "old": "        ok = (isinstance(e, dict) and _VID_NAME.match(stem + \".mp4\")\n",
+      "new": "        ok = (isinstance(e, dict)\n",
+      "expect": "lock-stem-path",
+      "why": "[MEDIA-01] اسمُ المدخل `../x` يُقبل: الجلبُ والبناءُ يكتبان خارج المخبأ والمخرَج.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "sha-any-len",
+      "file": "site/sitegen/text.py",
+      "old": "_SHA = re.compile(r\"^[0-9a-f]{64}$\")",
+      "new": "_SHA = re.compile(r\"^[0-9a-f]+$\")",
+      "expect": "lock-sha-short",
+      "why": "[MEDIA-01] بصمةٌ مقطوعةٌ تُقبل: لا يطابقها ملفٌّ أبدًا، فيفشل الجلبُ دائمًا بدلَ أن يُرفض القفل.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "sha-no-end",
+      "file": "site/sitegen/text.py",
+      "old": "_SHA = re.compile(r\"^[0-9a-f]{64}$\")",
+      "new": "_SHA = re.compile(r\"^[0-9a-f]{64}\")",
+      "expect": "lock-sha-long",
+      "why": "[MEDIA-01] بصمةٌ بحرفٍ زائدٍ تُقبل.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "height-unchecked",
+      "file": "site/sitegen/text.py",
+      "old": "for k in (\"size\", \"width\", \"height\"))",
+      "new": "for k in (\"size\", \"width\"))",
+      "expect": "lock-height-float",
+      "why": "[MEDIA-01] ارتفاعٌ عشريٌّ في القفل يُكتب في الوسم `height=\"20.0\"`.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "vtt-crlf",
+      "file": "site/sitegen/text.py",
+      "old": "        if not re.match(rb\"WEBVTT(\\r?\\n| |\\t)\", f.read(8)):",
+      "new": "        if not re.match(rb\"WEBVTT(\\n| |\\t)\", f.read(8)):",
+      "expect": "vid-vtt-crlf",
+      "why": "[MEDIA-01] ترجمةٌ بنهايات CRLF (‏autocrlf على ويندوز) توقف البناء.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "poster-cap-ge",
+      "file": "site/sitegen/text.py",
+      "old": "    if os.path.getsize(poster) > MEDIA_MAX:",
+      "new": "    if os.path.getsize(poster) >= MEDIA_MAX:",
+      "expect": "vid-poster-at-cap",
+      "why": "[MEDIA-01] غلافٌ على السقف تمامًا يُرفض: الحدُّ المكتوب غيرُ ما يُطبَّق.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "dur-isinst",
+      "file": "site/sitegen/text.py",
+      "old": "type(e.get(\"duration\")) in (int, float)",
+      "new": "isinstance(e.get(\"duration\"), (int, float))",
+      "expect": "lock-duration-bool",
+      "why": "[MEDIA-01] ‏`true` مدّةً تمرّ: ثانيةٌ واحدة.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "dur-uncapped",
+      "file": "site/sitegen/text.py",
+      "old": "0 < e[\"duration\"] <= _VID_SECS",
+      "new": "0 < e[\"duration\"]",
+      "expect": "lock-duration-inf",
+      "why": "[MEDIA-01] ‏`Infinity` في القفل يمرّ ثمّ يُسقط البناءَ بتتبّعٍ لا برسالة.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "side-uncapped",
+      "file": "site/sitegen/text.py",
+      "old": " and max(e[\"width\"], e[\"height\"]) <= _VID_SIDE\n",
+      "new": "\n",
+      "expect": "lock-side-over-cap",
+      "why": "[MEDIA-01] أبعادٌ بلا حدٍّ أعلى: خطأُ كتابةٍ يحجز مكانًا هائلًا في الصفحة.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "audio-unchecked",
+      "file": "site/sitegen/text.py",
+      "old": "\n              and type(e.get(\"audio\")) is bool)\n",
+      "new": ")\n",
+      "expect": "lock-no-audio",
+      "why": "[MEDIA-01] قفلٌ بلا `audio` يُقبل، فيُكتب «بلا صوت» أو يُحذف بالتخمين.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "tag-free",
+      "file": "site/sitegen/text.py",
+      "old": "    if not (isinstance(tag, str) and _TAG.match(tag)):",
+      "new": "    if not isinstance(tag, str):",
+      "expect": "lock-tag-path",
+      "why": "[MEDIA-01] وسمُ الإصدار `../x` يُلصَق في رابط الجلب فيخرج من إصدارات المستودع.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "lock-root-unchecked",
+      "file": "site/sitegen/text.py",
+      "old": "    if not isinstance(lock, dict) or not isinstance(lock.get(\"videos\"), dict):",
+      "new": "    if False:",
+      "expect": "lock-videos-list",
+      "why": "[MEDIA-01] قفلٌ بشكلٍ آخرَ يُسقط البناءَ بتتبّعٍ لا برسالة.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "no-sound-label",
+      "file": "site/sitegen/text.py",
+      "old": "               html.escape(alt), secs, secs // 60, secs % 60, \"\" if e[\"audio\"] else \"، بلا صوت\"))",
+      "new": "               html.escape(alt), secs, secs // 60, secs % 60, \"\"))",
+      "expect": "vid-block",
+      "why": "[MEDIA-01] فيديو بلا صوتٍ لا يقول ذلك: من يرفع الصوتَ يظنّ أنّ شيئًا تعطّل.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "strip-keeps-video",
+      "file": "site/sitegen/text.py",
+      "old": "    s = re.sub(r'<video\\b.*?</video>|<span class=\"dur\">\\(.*?\\)</span>', \" \", s, flags=re.S)\n",
+      "new": "",
+      "expect": "strip-video",
+      "why": "[MEDIA-01] «نزّل الفيديو» والمدّةُ يدخلان فهرسَ البحث ومقتطفاتِه.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "fetch-size-only",
+      "file": "build/fetch_docs_media.py",
+      "old": "    return len(data) == e[\"size\"] and hashlib.sha256(data).hexdigest() == e[\"sha256\"]",
+      "new": "    return len(data) == e[\"size\"]",
+      "expect": "fetch-flipped",
+      "why": "[MEDIA-01] الجلبُ يطابق الحجمَ وحده: أصلٌ استُبدل في الإصدار بالحجم نفسِه يصل المخبأ.",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "mp4-codec-free",
+      "file": "build/lib/mp4info.py",
+      "old": "        if v[\"codec\"] != \"avc1\":",
+      "new": "        if False:",
+      "expect": "mp4-hevc",
+      "why": "[MEDIA-01] فيديو HEVC داخل `.mp4` يُقبل: لا يشغّله Firefox ولا Chrome بلا عتادٍ له.",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "mp4-faststart-free",
+      "file": "build/lib/mp4info.py",
+      "old": "    if not i[\"faststart\"]:",
+      "new": "    if False:",
+      "expect": "mp4-not-faststart",
+      "why": "[MEDIA-01] ملفٌّ بلا faststart يُقبل: لا يبدأ التشغيلُ قبل وصوله كلِّه.",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "mp4-duration-loose",
+      "file": "build/lib/mp4info.py",
+      "old": "    if abs(i[\"duration\"] - entry.get(\"duration\", 0)) > 0.05:",
+      "new": "    if abs(i[\"duration\"] - entry.get(\"duration\", 0)) > 0.5:",
+      "expect": "mp4-duration-off",
+      "why": "[MEDIA-01] مدّةٌ في القفل تخالف الملفّ بعُشرَي ثانيةٍ تمرّ.",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "mp4-tkhd-offset",
+      "file": "build/lib/mp4info.py",
+      "old": "(88 if ver == 1 else 76)",
+      "new": "(88 if ver == 1 else 80)",
+      "expect": "mp4-ok",
+      "why": "[MEDIA-01] أبعادُ المسار تُقرأ من موضعٍ خاطئ في tkhd: كلُّ فيديو يُرفض.",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "mp4-audio-free",
+      "file": "build/lib/mp4info.py",
+      "old": "    if audio != entry.get(\"audio\"):",
+      "new": "    if False:",
+      "expect": "mp4-audio-undeclared",
+      "why": "[MEDIA-01] صوتٌ في الملفّ والقفلُ يقول «بلا صوت».",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "mp4-no-largesize",
+      "file": "build/lib/mp4info.py",
+      "old": "        if size == 1:",
+      "new": "        if False:",
+      "expect": "mp4-largesize",
+      "why": "[MEDIA-01] صندوقٌ بحجمٍ ‎64‎-بتّ (‏mdat كبير) يكسر القراءة.",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "copy-sha-free",
+      "file": "site/build.py",
+      "old": "        if len(data) != e[\"size\"] or hashlib.sha256(data).hexdigest() != e[\"sha256\"]:",
+      "new": "        if len(data) != e[\"size\"]:",
+      "expect": "copy-flipped",
+      "why": "[MEDIA-01] البناءُ ينسخ من المخبأ ما يطابق حجمَه وحده.",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "add-wipes",
+      "file": "build/fetch_docs_media.py",
+      "old": "    lock[\"videos\"][stem] = entry\n",
+      "new": "    lock[\"videos\"] = {stem: entry}\n",
+      "expect": "add-keeps-others",
+      "why": "[MEDIA-01] ‏--add لفيديو ثانٍ يمحو ما قبله من القفل.",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "add-tag-reset",
+      "file": "build/fetch_docs_media.py",
+      "old": "    if os.path.isfile(LOCK):\n        with open(LOCK, encoding=\"utf-8\") as f:\n            lock = json.load(f)\n",
+      "new": "",
+      "expect": "add-keeps-others",
+      "why": "[MEDIA-01] ‏--add يبدأ قفلًا جديدًا: يُمحى ما فيه ويعود وسمُ الإصدار إلى قيمته الافتراضيّة.",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "add-never-commits",
+      "file": "build/fetch_docs_media.py",
+      "old": "    os.replace(tmp, LOCK)\n    os.makedirs(CACHE, exist_ok=True)\n",
+      "new": "    os.makedirs(CACHE, exist_ok=True)\n",
+      "expect": "add-ok",
+      "why": "[MEDIA-01] ‏--add يتحقّق ولا يعتمد القفلَ الجديد: يقول «في القفل» ولا شيءَ فيه.",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "add-dur-raw",
+      "file": "build/fetch_docs_media.py",
+      "old": "             \"duration\": round(info[\"duration\"], 3),",
+      "new": "             \"duration\": info[\"duration\"],",
+      "expect": "add-duration-rounded",
+      "why": "[MEDIA-01] المدّةُ تُكتب في القفل بكسرٍ طويلٍ لا يقرؤه أحد.",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "net-404-retried",
+      "file": "build/fetch_docs_media.py",
+      "old": "            if err.code == 404 or n == TRIES:",
+      "new": "            if n == TRIES:",
+      "expect": "net-404-once",
+      "why": "[MEDIA-01] أصلٌ لم يُرفَع يُطلَب ثلاثًا وينتظر بين كلّ مرّة: فشلٌ مؤكَّدٌ يُبطئ CI.",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "dur-noabs",
+      "file": "build/lib/mp4info.py",
+      "old": "    if abs(i[\"duration\"] - entry.get(\"duration\", 0)) > 0.05:",
+      "new": "    if i[\"duration\"] - entry.get(\"duration\", 0) > 0.05:",
+      "expect": "mp4-duration-short",
+      "why": "[MEDIA-01] فيديو أقصرُ من مدّته في القفل يمرّ.",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "scale-zero",
+      "file": "build/lib/mp4info.py",
+      "old": "    if not scale:\n        return None\n",
+      "new": "",
+      "expect": "mp4-scale-zero",
+      "why": "[MEDIA-01] ‏mvhd بمقياس زمنٍ صفرٍ يُسقط الحارسَ و--add بالقسمة على صفر بدل «ليس MP4».",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "one-video",
+      "file": "build/lib/mp4info.py",
+      "old": "    if len(video) != 1:",
+      "new": "    if not video:",
+      "expect": "mp4-two-video",
+      "why": "[MEDIA-01] ملفٌّ بمسارَي فيديو يُقبل: المتصفّحُ يشغّل أحدَهما، لا ندري أيَّهما.",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "size0-off",
+      "file": "build/lib/mp4info.py",
+      "old": "        elif size == 0:\n            size = end - i\n",
+      "new": "",
+      "expect": "mp4-size-zero-box",
+      "why": "[MEDIA-01] صندوقٌ حجمُه 0 (يمتدّ إلى آخر الملفّ، صيغةٌ صحيحة) يُرفض فيديو سليمًا.",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "add-commit-first",
+      "file": "build/fetch_docs_media.py",
+      "old": "    real = text.VIDEO_LOCK\n    text.VIDEO_LOCK = tmp\n",
+      "new": "    os.replace(tmp, LOCK)\n    real = text.VIDEO_LOCK\n    text.VIDEO_LOCK = LOCK\n",
+      "expect": "add-side-over",
+      "why": "[MEDIA-01] ‏--add يعتمد القفلَ قبل أن يتحقّق منه: رفضٌ يترك قفلًا معطوبًا يوقف كلَّ بناءٍ بعده.",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
     }
   ]
 }
