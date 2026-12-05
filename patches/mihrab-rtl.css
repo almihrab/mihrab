@@ -83,7 +83,7 @@
    **محتواه**: رقعةُ النواة ‎035‎ تجعل حقلَ `InputBox` يتبع أوّلَ محرفٍ قويٍّ في قيمته، وترتدّ عند غيابه
    إلى **اتّجاه المستند** (يمينًا في محراب) لا إلى اليسار كما يرتدّ `dir="auto"`. مقيسٌ بعدها:
    عربيٌّ ⇒ `rtl` وفيضٌ ‎200‎، ولاتينيٌّ ⇒ `ltr` وفيضٌ ‎242‎، و`^\d+(foo|bar)$` ⇒ `ltr` مرتَّبٌ
-   صحيحًا. (بلاغُ Sally.) */
+   صحيحًا. (بلاغُ مراجعة التجربة.) */
 
 /* ── 5) اختصارات المفاتيح تبقى LTR داخل سطر عربيّ (Ctrl+K لا تنقلب) ── */
 .monaco-workbench[dir="rtl"] .monaco-keybinding,
@@ -114,7 +114,7 @@
 
 /* ── 9) شريط الحالة: لا قاعدة — المصدر يضبط `flex-direction: row-reverse` عمدًا
    (لالتفاف العناصر اليساريّة أوّلًا)، و`dir=rtl` يتكفّل بالاتّجاه. دوسُه بـ`row` كان
-   تخمينًا يكسر الالتفاف (ملاحظة Amelia) ⇒ أُزيل، نثق بالمصدر. ── */
+   تخمينًا يكسر الالتفاف (ملاحظة مراجعة الشيفرة) ⇒ أُزيل، نثق بالمصدر. ── */
 
 /* ── 10) صفحة الترحيب وما شابه: نصّ منطقيّ، نمنع قلب الشيفرات المضمّنة ── */
 .monaco-workbench[dir="rtl"] code,
@@ -131,7 +131,7 @@
 /* ── 12) فاصل SplitView الأفقيّ المستقلّ في RTL: يُرسَم بـ`left:0` على العرض غير الأوّل
    (حافّته اليسرى = الحدّ في LTR). مع قلب العروض والمقبض لليمين (رُقعتا splitview+sash) صار
    الحدّ على اليمين ⇒ ننقل الفاصل إلى `right:0`. **يطابق منطق الرُقعتين**: `:not(.mihrab-grid-sv)`
-   يستثني splitview الشبكة (التي لا تنقلب عروضها) فلا يتنافر الفاصل معها (ملاحظة Amelia). ── */
+   يستثني splitview الشبكة (التي لا تنقلب عروضها) فلا يتنافر الفاصل معها (ملاحظة مراجعة الشيفرة). ── */
 .monaco-workbench[dir="rtl"] .monaco-split-view2.separator-border.horizontal:not(.mihrab-grid-sv) > .monaco-scrollable-element > .split-view-container > .split-view-view:not(:first-child)::before {
 	left: auto;
 	right: 0;
@@ -160,7 +160,7 @@
    تلقائيًّا. الإشعارات (نخب + مركز) مرساها الافتراضيّ `right:3px/7px` أسفل-اليمين — نعكسها
    أسفل-اليسار (يطابق صنف VSCode الشحنيّ `.bottom-left{right:auto;left:Npx}`).
 
-   **قصر مقصود على الموضع الافتراضيّ عبر `:not(.bottom-left):not(.top-right)`** (ملاحظة Amelia):
+   **قصر مقصود على الموضع الافتراضيّ عبر `:not(.bottom-left):not(.top-right)`** (ملاحظة مراجعة الشيفرة):
    محدّدنا يفوق أصناف الموضع الصريحة في الأولويّة فيدوسها؛ ولو عكسنا مرسى `.top-right` لانكسرت
    حركة انزلاقه الأفقيّة (`translate3d(100%,0,0)` تدخل من الحافّة اليمنى — تصير خطأً بعد نقل المرسى
    يسارًا). فنترك الأصناف الصريحة كما هي (النظام قد يبدّلها ديناميكيًّا)، ونمرئي الحالة الشائعة فقط.
@@ -1116,4 +1116,105 @@
 .monaco-workbench[dir="rtl"] .monaco-editor .find-widget > .replace-part .monaco-inputbox > .ibwrapper > .mirror {
 	padding-right: 0;
 	padding-left: 22px;
+}
+
+/* ── 40. حبّةُ شريط العنوان (تصميمُ الزجاج، ‏patches/mihrab-glass.css القسم ٧): **جهةُ** أزرار النافذة.
+   الحبّةُ هناك متماثلةٌ حول المحور (الهامشُ الخارجيّ من الجهتين)، وتنتهي قبل أزرار النافذة بفجوة — والأزرارُ
+   يرسمها النظامُ **يسارًا فيزيائيًّا** في القشرة اليمينيّة: على ويندوز ولينكس لأنّها آخرُ السطر (‏`.titlebar-right`)
+   والسطرُ ينقلب (قِيس: ‎[0, 138]‎ من ‎1444‎)، وفي macOS لأنّ إشاراتِ المرور يسارٌ دائمًا. فالإزاحةُ ‏`left`، وعرضُ
+   الأزرار (‏`--mihrab-titlebar-controls`) ووحدةُ التكبير من ورقة الزجاج. والمحدِّدُ يبدأ بـ`html[dir="rtl"]` (رقعةُ النواة تضعه على الجذر أيضًا)
+   كي يغلب تخصيصُه قاعدةَ الزجاج التي تُحمَّل بعد هذه الورقة؛ ولا يلزمه صنفا السمتين: الطبقةُ لا تُرسَم إلّا بهما. ── */
+html[dir="rtl"] .monaco-workbench[dir="rtl"].floating-panels.modern-ui-frosted-glass:not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container::before {
+	left: calc(var(--mihrab-titlebar-controls, 0px) + var(--modern-ui-floating-card-margin) * var(--mihrab-titlebar-unit, 1));
+}
+
+/* ── 41. محتوى شريط العنوان داخل حبّته (القاعدة 40): أيقونةُ التطبيق أوّلُ السطر عند الحافّة اليمنى (قِيس: ‎[1409, 1444]‎
+   والحبّةُ تنتهي عند ‎1434‎ بنصف قطرٍ ‎14‎ — فوق طرفها المقوَّس؛ مراجعةُ الشيفرة)، وشريطُ أدوات التخطيط يلتصق بأزرار
+   النافذة إن ضاقت النافذة. فحشوةٌ من الحافّة اليمنى، وهامشٌ يمينَ الأزرار (لا يُزيحها: هي آخرُ السطر)، كلٌّ فجوةٌ
+   و‎6px‎ — يبقى المحتوى خارج نصف القطر. ── */
+html[dir="rtl"] .monaco-workbench[dir="rtl"].floating-panels.modern-ui-frosted-glass:not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container > .titlebar-left {
+	padding-right: calc((var(--modern-ui-floating-card-outer-margin) + 6px) * var(--mihrab-titlebar-unit, 1));
+}
+html[dir="rtl"] .monaco-workbench[dir="rtl"].floating-panels.modern-ui-frosted-glass:not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container > .titlebar-right > .window-controls-container {
+	margin-right: calc((var(--modern-ui-floating-card-margin) + 6px) * var(--mihrab-titlebar-unit, 1));
+}
+
+/* ── 42. الهوامشُ التلقائيّة في ‏`.titlebar-right` معكوسة. المنبعُ (‏titlebarpart.css) يدفع شريطَ أدوات التخطيط وشريطَ
+   التحديث نحو أزرار النافذة بـ‏`margin-left: auto`، وشريطَ ما يجاور المركز نحوه بـ‏`margin-right: auto` — جهتان فيزيائيّتان
+   تصحّان في LTR وحده: في القشرة اليمينيّة الأزرارُ يسارًا فكان الشريطُ يُدفع **بعيدًا عنها** نحو المركز، وبينهما فراغٌ بعرض
+   الأزرار (قِيس: هامشٌ تلقائيّ ‎138.85px‎؛ ‎145px‎ من زجاجٍ فارغٍ في طرف الحبّة، و‎311‎ في الشاشة الكاملة — مراجعةُ التجربة).
+   عامٌّ لكلّ السمات: خطأُ اتّجاه، لا تصميم. ── */
+.monaco-workbench[dir="rtl"] .part.titlebar > .titlebar-container > .titlebar-right > .center-adjacent-toolbar-container {
+	margin-right: 0;
+	margin-left: auto;
+}
+.monaco-workbench[dir="rtl"] .part.titlebar > .titlebar-container > .titlebar-right > .update-toolbar-container {
+	margin-left: var(--vscode-spacing-size40);
+	margin-right: auto;
+}
+.monaco-workbench[dir="rtl"] .part.titlebar > .titlebar-container > .titlebar-right > .action-toolbar-container {
+	margin-left: 0;
+	margin-right: auto;
+}
+/* وقاعدتا الأخوّة في المنبع (‏titlebarpart.css) تصفّران الهامشَ التلقائيَّ للأخ التالي حين يظهر شريطُ ما يجاور المركز أو
+   شريطُ التحديث (‏margin-left: 0) — معكوستين، وإلّا اقتسم هامشان تلقائيّان الفراغَ فطفا زرُّ التحديث وسطَ الحبّة، وصفّرت
+   قاعدتُهما الأخصُّ فجوةَ ‎4px‎ أعلاه (مراجعةُ الشيفرة؛ المحدِّثُ معطَّلٌ اليوم في product.json). */
+.monaco-workbench[dir="rtl"] .part.titlebar > .titlebar-container > .titlebar-right > .center-adjacent-toolbar-container:not(.has-no-actions):not(.overflowing) + .update-toolbar-container {
+	margin-right: 0;
+	margin-left: var(--vscode-spacing-size40);
+}
+.monaco-workbench[dir="rtl"] .part.titlebar > .titlebar-container > .titlebar-right > .update-toolbar-container:not(.has-no-actions):not(.overflowing) + .action-toolbar-container {
+	margin-right: 0;
+	margin-left: 0;
+}
+
+/* ── 43. وفي **الشاشة الكاملة** يخفي المنبعُ أزرارَ النافذة (‏`display: none`) فيسقط هامشُها (القاعدة 41)، والحبّةُ تبدأ
+   بفجوةٍ من الحافّة (القاعدة 40، حجزُ الأزرار ‎0‎) — وشريطُ أدوات التخطيط أوّلُ ‏`.titlebar-right` بعد القاعدة 42 فيقع على حافّة
+   النافذة خارج الحبّة. فحشوةٌ يسرى بقدر هامش الأزرار: يبعد عن طرف الحبّة ما يبعده في النافذة العاديّة (‎6px‎). ── */
+html[dir="rtl"] .monaco-workbench[dir="rtl"].fullscreen.floating-panels.modern-ui-frosted-glass:not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container > .titlebar-right {
+	padding-left: calc((var(--modern-ui-floating-card-margin) + 6px) * var(--mihrab-titlebar-unit, 1));
+}
+
+/* ── 44. توسيطُ محتوى شريط الأنشطة في اللوحات العائمة معكوس. المنبعُ (‏modern UI) يزيحه ‏`left: (lane − 2px) / 2` — يصحّ
+   في LTR حيث يبدأ المحتوى (‎36px‎) من الحافّة اليسرى فيتوسّط. وفي القشرة اليمينيّة يبدأ من اليمنى فتدفعه الإزاحةُ خارج
+   الشريط (قِيس: ‎[1400.2, 1436.2]‎ في شريطٍ ‎[1390, 1434]‎) فتقصّ حافّةُ البطاقة الأزرارَ وإطارَ التركيز (مراجعةُ التجربة).
+   عامٌّ لكلّ السمات: خطأُ اتّجاه، لا تصميم. ── */
+.monaco-workbench[dir="rtl"].floating-panels .part.activitybar > .content {
+	left: auto;
+	right: calc((var(--modern-ui-activitybar-lane) - 2px) / 2);
+}
+
+/* ── 45. الإشعاراتُ فوق حبّة شريط الحالة بحافّة البطاقات. القاعدةُ أعلاه تضعها يسارًا على ‏`3px/7px` من حافّة النافذة،
+   والبطاقاتُ والحبّةُ على الهامش الخارجيّ (‎10px‎) — فكان المركزُ يبرز ‎3px‎ عنها (قِيس في اللقطة). المركزُ على الهامش،
+   والمنبثقاتُ أدنى بـ‎4px‎ كفرق المنبع بينهما (لحاويتها حشوة). بصنف الحبّة الذي تضعه الشيفرة، وخارج الأصناف الصريحة. ── */
+.monaco-workbench[dir="rtl"]:not(.nostatusbar):has(.part.statusbar.mihrab-statusbar-card) > .notifications-center:not(.bottom-left):not(.top-right) {
+	left: var(--modern-ui-floating-card-outer-margin);
+}
+.monaco-workbench[dir="rtl"]:not(.nostatusbar):has(.part.statusbar.mihrab-statusbar-card) > .notifications-toasts:not(.bottom-left):not(.top-right) {
+	left: calc(var(--modern-ui-floating-card-outer-margin) - 4px);
+}
+
+/* ── 46. حشوةُ رأس مركز الإشعارات معكوسة. المنبعُ يكتبها فيزيائيّةً: ‏`padding-left: 8px` لجهة العنوان و‏`5px` (والواجهةُ
+   الحديثة ‏`--vscode-spacing-size20`) لجهة الأدوات — فيقع العنوانُ في القشرة اليمينيّة على ‎4–5px‎ من حافّة المركز ويلتصق
+   بانحناء زاويته (مراجعةُ التجربة). عامٌّ لكلّ السمات: خطأُ اتّجاه، لا تصميم. وبزجاج محراب يبدأ العنوانُ بقدر زاوية
+   المركز (‏`--mihrab-glass-menu-radius` = ‎14px‎، لا يُعرَّف إلّا بسمتَي محراب خلف البوّابة) — وإلّا فـ‎8px‎ المنبع. ── */
+.monaco-workbench[dir="rtl"] > .notifications-center > .notifications-center-header {
+	padding-left: 5px;
+	padding-right: var(--mihrab-glass-menu-radius, 8px);
+}
+.modern-ui-notifications-dialogs.monaco-workbench[dir="rtl"] > .notifications-center > .notifications-center-header {
+	padding-left: var(--vscode-spacing-size20);
+	padding-right: var(--mihrab-glass-menu-radius, 8px);
+}
+/* وهوامشُ أزرار الرأس والبنود معكوسة: المنبعُ (‏notificationsActions.css) يضع ‏`margin-right: 4px` على كلّ زرٍّ و‏`margin-left`
+   على الأوّل — فكان آخرُ زرٍّ يسارًا على ‎2.8px‎ من حافّة المركز تحت انحناء زاويته (قِيس؛ مراجعةُ الشيفرة)، وصار ‎6.8‎ كالمنبع. */
+.monaco-workbench[dir="rtl"] .notifications-list-container .notification-list-item .notification-list-item-toolbar-container .action-item,
+.monaco-workbench[dir="rtl"] > .notifications-center > .notifications-center-header > .notifications-center-header-toolbar .action-item {
+	margin-right: 0;
+	margin-left: 4px;
+}
+.monaco-workbench[dir="rtl"] .notifications-list-container .notification-list-item .notification-list-item-toolbar-container .action-item:first-child,
+.monaco-workbench[dir="rtl"] > .notifications-center > .notifications-center-header > .notifications-center-header-toolbar .action-item:first-child {
+	margin-right: 4px;
+	margin-left: 4px;
 }

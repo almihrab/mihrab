@@ -23,7 +23,7 @@ import sys
 import urllib.parse
 
 # الفحصُ يستورد وحداتٍ من build/ (‏mihrab_brand · patch_extension_nls · المرقِّعات): لا `__pycache__` يُكتَب
-# فيه من فحصٍ للقراءة (مراجعةُ مراد، القسم 2).
+# فيه من فحصٍ للقراءة (مراجعةُ الاختبارات، القسم 2).
 sys.dont_write_bytecode = True
 
 for _s in (sys.stdout, sys.stderr):
@@ -188,7 +188,7 @@ BUNDLE_MARKERS = [
     *[(f"CSS [هويّة]: {cls}", CSS, cls, 1) for cls in M.IDENTITY_CLASSES],
     # ورقةُ الزجاج: شاهدان لا واحد. المتغيّرُ المسمّى لا يعرفه المنبع فيشهد أنّ الورقةَ دُمجت؛
     # وصنفُ السمة مشتقٌّ من **مانيفست الإضافة المشحونة** بخوارزميّة `toCSSSelector` (لا مكتوبٌ بأيدينا،
-    # فكان نصُّنا يُقارَن بنصّنا — مراجعةُ مراد): ناشرٌ أو مسارُ سمةٍ تغيّر في الحزمة يُسقطه. والخوارزميّةُ
+    # فكان نصُّنا يُقارَن بنصّنا — مراجعةُ الاختبارات): ناشرٌ أو مسارُ سمةٍ تغيّر في الحزمة يُسقطه. والخوارزميّةُ
     # نفسُها مِرساةُ L1 (‏UPSTREAM_CONTRACTS)؛ وأنّ VS Code يضعه على القشرة فعلًا لا يشهد عليه إلّا L3.
     ("CSS [زجاج]: متغيّرُ الشفافيّة", CSS, "--mihrab-glass-tint", 1),
     *[(f"CSS [زجاج]: صنفُ السمة {f}", CSS, cls, 1) for f, cls in _shipped_theme_classes()],
@@ -929,7 +929,7 @@ def _shell_defaults_shipped():
 
 def _floating_gap_px():
     """الرقمُ من المُرقِّع نفسِه لا مكتوبًا هنا: هذا المِجَسُّ يشهد أنّ **ما كتبه المرقِّعُ وصل** إلى الحزمة، لا أنّ
-    الرقمَ صحيح — ‏`GAP_PX = 12` يطلبه هنا ويجده. صحّةُ الرقم يحرسها L0 (‏`FLOATING_GAP_DESIGN_PX`، مراجعةُ مراد).
+    الرقمَ صحيح — ‏`GAP_PX = 12` يطلبه هنا ويجده. صحّةُ الرقم يحرسها L0 (‏`FLOATING_GAP_DESIGN_PX`، مراجعةُ الاختبارات).
     ويُحمَّل بلا `__pycache__` يُكتَب في build/."""
     import importlib.util
     _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True
@@ -1006,11 +1006,11 @@ def _floating_gap_shipped():
     for c in classes:
         assert f'"{c}"' in wb or f"'{c}'" in wb, f"صنفُ السمة {c} غائبٌ من الشيفرة — الشرطُ لا يطابق السمة"
     assert re.search(r"floatingGap:\s*[\w$]+\(", wb), "شاشةُ البدء لا تحفظ floatingGap في الشيفرة المشحونة"
-    # إعادةُ الرسم عند تبديل السمة: كان شاهدُها L3 وحده، وهو يدويّ (مراجعةُ مراد: حذفُ المستمع من الحزمة كان يمرّ هنا).
+    # إعادةُ الرسم عند تبديل السمة: كان شاهدُها L3 وحده، وهو يدويّ (مراجعةُ الاختبارات: حذفُ المستمع من الحزمة كان يمرّ هنا).
     # قِيس على بناءٍ حقيقيّ: `…isFloatingPanelsEnabled()&&queueMicrotask(()=>{this.disposed||(this.workbenchGrid.layout(…,1,1),this.layout())})`.
     relayout = re.findall(r"isFloatingPanelsEnabled\(\)\s*&&\s*queueMicrotask\(\s*\(\)\s*=>\s*\{[^{}]{0,300}?\.layout\([^()]*?,\s*1\s*,\s*1\s*\)\s*,\s*this\.layout\(\)", wb)
     assert len(relayout) == 1, f"إعادةُ رسم المنضدة عند تبديل السمة (إزاحةٌ ثمّ رسم) وُجدت {len(relayout)} مرّةً لا مرّةً واحدة"
-    # داخل جسم onThemeChange وحده (لا `}` قبل الإطلاق): لا يطابق إطلاقًا في دالّةٍ مجاورة (مراجعةُ مراد).
+    # داخل جسم onThemeChange وحده (لا `}` قبل الإطلاق): لا يطابق إطلاقًا في دالّةٍ مجاورة (مراجعةُ الاختبارات).
     assert re.search(r"super\.onThemeChange\([\w$]+\);[^}]{0,300}?\.floatingGap[^}]{0,300}?this\._onDidChange\.fire\(", wb), (
         "شريطُ الأنشطة لا يُبلغ الشبكةَ حين تتبدّل الفجوةُ مع السمة (‏onThemeChange → _onDidChange)")
 
@@ -1054,22 +1054,103 @@ def _activitybar_card_and_menus_shipped():
         assert sq(sel) in css_sq, f"قاعدةُ البطاقة غائبةٌ من الورقة المشحونة: {sel[:80]}…"
     assert "--mihrab-menu-item-height:" in css_sq.replace(" ", "") and ".shadow-root-host" in css_sq, (
         "قسمُ القوائم من ورقة الزجاج غائبٌ عن الورقة المشحونة")
-    # المضيفُ مجرّدًا: ‏:has() لا يرى القائمةَ داخل الظلّ فلا يطابق أبدًا، وكان الشرطُ أعلاه يمرّ معه (مراجعةُ مراد).
+    # المضيفُ مجرّدًا: ‏:has() لا يرى القائمةَ داخل الظلّ فلا يطابق أبدًا، وكان الشرطُ أعلاه يمرّ معه (مراجعةُ الاختبارات).
     assert ".shadow-root-host:has(" not in css_sq and ".shadow-root-host:host" not in css_sq, (
         "مضيفُ الظلّ في الورقة المشحونة بشرطٍ لا يرى داخل الظلّ — يسقط زجاجُ قائمة سياق المحرّر")
     # والقاعدتان اللتان لا يبلغهما متغيّر: الحافّةُ تُخفى عن البند تحت المؤشّر في القائمتين اللتين في الصفحة، وصفوفُ
-    # ‏.action-widget بزاوية بند القائمة (مراجعةُ مراد: L2 لم يتحقّق من وصولهما).
+    # ‏.action-widget بزاوية بند القائمة (مراجعةُ الاختبارات: L2 لم يتحقّق من وصولهما).
     for cont in (".context-view.monaco-menu-container", ".menubar-menu-items-holder"):
         assert sq(cont + " .monaco-menu .action-item.focused:hover>.action-menu-item") in css_sq, (
             f"حافّةُ البند تحت الفأرة: قاعدةُ {cont} غائبةٌ عن الورقة المشحونة")
     assert re.search(r"focused:hover>\.action-menu-item\s*\{\s*outline\s*:\s*none\s*!\s*important", css_sq), (
         "حافّةُ البند تحت الفأرة: ‏outline:none!important غائبٌ عن الورقة المشحونة — تغلبه الحافّةُ المضمَّنة")
-    # ودرجاتُ النافذة القصيرة (مراجعةُ أميليا): ‏‎840/792/760px‎ بهذا الترتيب.
+    # ودرجاتُ النافذة القصيرة (مراجعةُ الشيفرة): ‏‎848/804/756px‎ بهذا الترتيب.
     tiers = re.findall(r"@media ?\(max-height: ?(\d+)px\) ?\{[^{}]*\{ ?--mihrab-glass-menu-item-height: ?(\d+)px", css_sq)
-    assert [(int(h), int(v)) for h, v in tiers] == [(840, 28), (792, 26), (760, 24)], (
+    assert [(int(h), int(v)) for h, v in tiers] == [(848, 28), (804, 26), (756, 24)], (
         f"درجاتُ النافذة القصيرة في الورقة المشحونة: {tiers}")
     assert re.search(r"\.action-widget \.monaco-list \.monaco-list-row:not\(\.separator\)\s*\{\s*border-radius\s*:\s*var\(--mihrab-glass-menu-item-radius\)",
                      css_sq), "صفوفُ ‏.action-widget بلا زاوية بند القائمة في الورقة المشحونة"
+
+
+@check("القسم 4: شريطا العنوان والحالة حبّتان بسمتَي محراب — في الحزمة")
+def _titlebar_card_shipped():
+    """ما يُقرأ وقتَ التشغيل من رقعة القسم 4 وورقته وصل إلى الحزمة (بالمحتوى؛ الأسماءُ تتغيّر كلَّ بناء):
+    - الشيفرة: الارتفاعُ ‏`2 × فجوة + 28` بشرط «واجهةٌ حديثةٌ بغير المضغوطة وسمةُ محراب» — والثابتان في الحزمة ‎10‎ و‎28‎
+      (مراجعةُ الاختبارات: كانا يُلتقطان ولا يُفحصان) — يأخذه ‏minimumHeight الأكبرَ مع ارتفاع المنبع، للشريط الرئيسيّ وحده؛
+      والشبكةُ تُبلَّغ مع السمة والإعدادات؛ والصنفان على الجزأين؛ وشريطُ الحالة ‏`max(28 − ارتفاعه, 0) + فجوة`.
+    - الورقة: طبقةُ الحبّة كبسولةً بحوافّ البطاقات بالصنف، وجهتُها قبل أزرار النافذة وحشوةُ المحتوى من ورقة الاتّجاه،
+      وحبّةُ شريط الحالة حدًّا شفّافًا بفجوةٍ سفلى، ومتغيّرُ زجاج الإشعارات على القشرة.
+    الصحّةُ يحرسها L0، والمقاساتُ الحيّة يحرسها L3.
+    """
+    assert os.path.isfile(JS), f"لا شيفرةَ مجمَّعة: {JS}"
+    wb = open(JS, encoding="utf-8", errors="replace").read()
+    cond = re.findall(r"isFloatingPanelsEnabled\(\)\s*&&\s*!\s*[\w$]+\.isModernUICompact\(\)\s*&&\s*[\w$]+\(\s*[\w$]+\s*\)\s*\?\s*2\s*\*\s*([\w$.]+)\s*\+\s*([\w$.]+)\s*:\s*void 0", wb)
+    assert len(cond) == 1, f"شرطُ الشريط الأطول («واجهةٌ حديثةٌ بغير المضغوطة وسمةُ محراب ? 2×فجوة+حبّة») وُجد {len(cond)} مرّةً لا مرّةً واحدة"
+
+    def const(name):
+        """قيمةُ ثابتٍ في الحزمة: رقمٌ مطويٌّ، أو تعريفُه (‏`X=10` بعد var/let/const أو فاصلة)."""
+        if re.fullmatch(r"\d+", name):
+            return int(name)
+        m = re.findall(r"(?:\bvar|\blet|\bconst|,)\s*" + re.escape(name) + r"\s*=\s*(\d+)\s*[,;]", wb)
+        return int(m[0]) if len(set(m)) == 1 else None
+    gap, card = (const(x) for x in cond[0])
+    assert (gap, card) == (10, 28), f"ثابتا الشريط الأطول في الحزمة: الفجوة {gap} والحبّة {card} لا 10 و28"
+    assert re.search(r"Math\.max\(\s*[\w$]+\s*,\s*this\.[\w$]+\s*\?\?\s*0\s*\)", wb), (
+        "‏minimumHeight لا يأخذ الأكبرَ من ارتفاع المنبع وارتفاع محراب")
+    assert re.search(r"this\.[\w$]+\s*\?\s*void 0\s*:\s*[\w$]+\(\s*this\.layoutService\s*\)", wb), (
+        "الشريطُ الأطول لا يستثني النوافذَ المساعدة")
+    assert re.search(r"onDidColorThemeChange\(\s*([\w$]+)\s*\)\s*\)\s*,\s*this\._register\(\s*this\.configurationService\.onDidChangeConfiguration\(\s*\1\s*\)", wb), (
+        "الشريطُ لا يُبلغ الشبكةَ مع السمة والإعدادات معًا (المستمعُ نفسُه على الحدثين)")
+    for cls in ("mihrab-titlebar-card", "mihrab-statusbar-card"):
+        assert len(re.findall(r"classList\.toggle\(\s*[\"']" + cls + r"[\"']", wb)) >= 1, f"الشيفرةُ لا تضع الصنف {cls} — الورقةُ تتعلّق به"
+    assert re.search(r"Math\.max\(\s*[\w$.]+\s*-\s*[\w$]+\.HEIGHT\s*,\s*0\s*\)\s*\+\s*[\w$.]+", wb), (
+        "شريطُ الحالة بلا ارتفاع حبّته وفجوتها (‏max(28 − ارتفاعه, 0) + فجوة)")
+
+    assert os.path.isfile(CSS), f"لا ورقةَ مجمَّعة: {CSS}"
+    css = re.sub(r"\s+", " ", open(CSS, encoding="utf-8", errors="replace").read())
+    sq = lambda x: re.sub(r"\s*([,()>*+])\s*", r"\1", x)
+    css_sq = sq(css)
+    TB = r":not\(\.modern-ui-compact\) ?\.part\.titlebar\.mihrab-titlebar-card>\.titlebar-container"
+    assert re.search(TB + r"::?before\{[^{}]*inset:calc\(var\(--modern-ui-floating-card-margin\)\*var\(--mihrab-titlebar-unit\)\) ?calc\(var\(--modern-ui-floating-card-outer-margin\)\*var\(--mihrab-titlebar-unit\)\)[^{}]*border-radius:999px", css_sq), (
+        "طبقةُ حبّة شريط العنوان (بالصنف، بحوافّ البطاقات، كبسولةً) غائبةٌ عن الورقة المشحونة")
+    assert re.search(TB + r"\{[^{}]*--mihrab-titlebar-unit: ?1[;}]", css_sq) and re.search(TB + r"\.counter-zoom\{[^{}]*--mihrab-titlebar-unit: ?var\(--zoom-factor,1\)", css_sq), (
+        "وحدةُ الحبّة (‎1‎، وتكبيرُ الصفحة في «مضادّة التكبير» وحدَها) غائبةٌ عن الورقة المشحونة")
+    assert re.search(r'html\[dir="?rtl"?\] \.monaco-workbench\[dir="?rtl"?\][^{}]*\.part\.titlebar\.mihrab-titlebar-card>\.titlebar-container::?before\{left:calc\(var\(--mihrab-titlebar-controls,0px\)\+var\(--modern-ui-floating-card-margin\)\*var\(--mihrab-titlebar-unit,1\)\)', css_sq), (
+        "جهةُ الحبّة قبل أزرار النافذة (ورقةُ الاتّجاه، القاعدة 40) غائبةٌ عن الورقة المشحونة")
+    assert re.search(r'html\[dir="?rtl"?\] \.monaco-workbench\[dir="?rtl"?\][^{}]*\.part\.titlebar\.mihrab-titlebar-card>\.titlebar-container>\.titlebar-left\{padding-right:calc\(', css_sq), (
+        "حشوةُ محتوى الشريط عن طرف الحبّة (ورقةُ الاتّجاه، القاعدة 41) غائبةٌ عن الورقة المشحونة")
+    assert re.search(r":not\(\.modern-ui-compact\) ?\.part\.statusbar\.mihrab-statusbar-card\{[^{}]*border-width:0 var\(--modern-ui-floating-card-outer-margin\) ?var\(--modern-ui-floating-card-margin\)[^{}]*background-clip:padding-box", css_sq), (
+        "حبّةُ شريط الحالة (بالصنف، بفجوةٍ سفلى) غائبةٌ عن الورقة المشحونة")
+    assert re.search(r":not\(\.modern-ui-compact\) ?\.part\.statusbar\.mihrab-statusbar-card\{[^{}]*box-shadow: ?none ?!important", css_sq), (
+        "حبّةُ شريط الحالة بظلّ المنبع في الورقة المشحونة — قوسٌ خارجها عند زاويتي النافذة")
+    # خارج بوّابة الزجاج (بلا ‏.modern-ui-frosted-glass): ارتفاعُها من الشيفرة يقوم بلا زجاج، وزواياها تعوّض الحدّ.
+    assert re.search(r"\.monaco-workbench\.floating-panels:is\([^{}]*?\):not\(\.modern-ui-compact\) ?\.part\.statusbar\.mihrab-statusbar-card\{[^{}]*border-radius:calc\(var\(--modern-ui-floating-card-outer-margin\)\+var\(--mihrab-statusbar-r\)\) ?/", css_sq), (
+        "حبّةُ شريط الحالة ليست خارج بوّابة الزجاج بزواياها الإهليلجيّة في الورقة المشحونة — بلا زجاجٍ كتلةٌ ‎38px‎")
+    for part, px in (("toasts", 44), ("center", 48)):
+        assert re.search(r":has\(\.part\.statusbar\.mihrab-statusbar-card\)>\.notifications-" + part + r":not\(\.top-right\)\{bottom:" + str(px) + "px", css_sq), (
+            f"إزاحةُ الإشعارات ({part}) فوق حبّة شريط الحالة غائبةٌ عن الورقة المشحونة — تغطّي الحبّة")
+    assert re.search(r"\.linux:not\(\.web\) ?\.part\.titlebar\.mihrab-titlebar-card>\.titlebar-container:has\(>\.titlebar-right>\.window-controls-container\.wco-enabled\)\{--mihrab-titlebar-controls: ?calc\(100vw", css_sq), (
+        "حجزُ أزرار لينكس من البيئة لطبقة النظام وحدها (‏.wco-enabled) غائبٌ عن الورقة المشحونة")
+    assert re.search(r'\.monaco-workbench\[dir="?rtl"?\] \.part\.titlebar>\.titlebar-container>\.titlebar-right>\.action-toolbar-container\{margin-left:0;margin-right:auto', css_sq), (
+        "هوامشُ ‏.titlebar-right معكوسة (ورقةُ الاتّجاه، القاعدة 42) غائبةٌ عن الورقة المشحونة")
+    assert re.search(r'\.monaco-workbench\[dir="?rtl"?\]\.floating-panels \.part\.activitybar>\.content\{left:auto;right:calc\(', css_sq), (
+        "توسيطُ محتوى شريط الأنشطة معكوسًا (ورقةُ الاتّجاه، القاعدة 44) غائبٌ عن الورقة المشحونة")
+    assert re.search(r'\.monaco-workbench\[dir="?rtl"?\]:not\(\.nostatusbar\):has\(\.part\.statusbar\.mihrab-statusbar-card\)>\.notifications-center:not\(\.bottom-left\):not\(\.top-right\)\{left:var\(--modern-ui-floating-card-outer-margin\)', css_sq), (
+        "محاذاةُ الإشعارات بحافّة البطاقات (ورقةُ الاتّجاه، القاعدة 45) غائبةٌ عن الورقة المشحونة")
+    assert re.search(r"\.part\.activitybar \.action-item\.checked:focus-visible \.active-item-indicator\{box-shadow:none", css_sq), (
+        "إسقاطُ حافّة النشط تحت التركيز غائبٌ عن الورقة المشحونة — حلقتان بلونٍ واحد")
+    assert re.search(r"\.update-toolbar-container:not\(\.has-no-actions\):not\(\.overflowing\)\+\.action-toolbar-container\{margin-right:0", css_sq), (
+        "قاعدةُ الأخوّة المعكوسة (القاعدة 42، شريطُ التحديث) غائبةٌ عن الورقة المشحونة")
+    assert re.search(r'\.modern-ui-notifications-dialogs\.monaco-workbench\[dir="?rtl"?\]>\.notifications-center>\.notifications-center-header\{padding-left:var\(--vscode-spacing-size20\);padding-right:var\(--mihrab-glass-menu-radius,8px\)', css_sq), (
+        "حشوةُ رأس مركز الإشعارات المعكوسة (ورقةُ الاتّجاه، القاعدة 46) غائبةٌ عن الورقة المشحونة")
+    assert re.search(r'\.notifications-center-header-toolbar \.action-item\{margin-right:0;margin-left:4px', css_sq), (
+        "هوامشُ أزرار الإشعارات المعكوسة (ورقةُ الاتّجاه، القاعدة 46) غائبةٌ عن الورقة المشحونة")
+    assert re.search(r"\.part\.statusbar\.mihrab-statusbar-card>\.items-container>\.statusbar-item\.has-beak>\.status-bar-item-beak-container\{display:none", css_sq), (
+        "إخفاءُ منقار بند الحالة فوق الحبّة (الزجاج ٨د) غائبٌ عن الورقة المشحونة")
+    assert re.search(r"\.center-adjacent-toolbar-container:not\(\.has-no-actions\):not\(\.overflowing\)\+\.update-toolbar-container\{margin-right:0", css_sq), (
+        "قاعدةُ الأخوّة المعكوسة (القاعدة 42، ما يجاور المركز) غائبةٌ عن الورقة المشحونة")
+    assert re.search(r"light-color-theme-json\)\{--modern-ui-glass-notifications-background: ?color-mix\(", css_sq), (
+        "متغيّرُ زجاج الإشعارات ليس على القشرة في الورقة المشحونة — على العنصر شفّافٌ كلُّه")
 
 
 @check("خطّ AR-02: @font-face بملفٍّ مجاور في CSS المشحون (مشروط بتوريد الخطّ)")

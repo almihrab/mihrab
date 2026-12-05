@@ -6,7 +6,7 @@
 + أنواع رموز LSP الدلاليّة القياسيّة. أعِد التشغيل عند تعديل اللوحة:
     py -3 extensions/mihrab-themes/gen_themes.py
 
-قرارات (مراجعة Amelia):
+قرارات (مراجعة الشيفرة):
   • الألوان الفاتحة مُغمَّقة لتحقّق تباين WCAG AA (≥4.5:1) على الحجر الجيريّ #F5F0E4.
   • تعليق الداكنة مُفتَّح إلى ≥4.5:1 على الليل #0F1C24.
   • ‏constant.language (‏true/false/null) بلون الكلمة المفتاحيّة.
@@ -66,13 +66,13 @@ WB_DARK = {
     "editorIndentGuide.activeBackground1": "#3A5560", "editorBracketMatch.background": "#22463F",
     "editorBracketMatch.border": "#31A796", "focusBorder": "#31A796", "foreground": "#C4CFD1",
     "titleBar.activeBackground": "#0A161C", "titleBar.activeForeground": "#C4CFD1",
-    "titleBar.inactiveBackground": "#0D1A21", "titleBar.inactiveForeground": "#738489",
+    "titleBar.inactiveBackground": "#0D1A21", "titleBar.inactiveForeground": "#9BA9AC",
     "activityBar.background": "#142129", "activityBar.foreground": "#D4DEDF",
     "activityBar.inactiveForeground": "#93A0A5", "activityBar.activeBorder": "#31A796",
     "activityBarBadge.background": "#31A796", "activityBarBadge.foreground": "#062420",
     "sideBar.background": "#12212B", "sideBar.foreground": "#B7C2C4",
     # ‏#AFC0C4 لا #8CA0A6: الزجاجُ الأوضح (تعبئة 45% وتوهّج 55%) أنزل العنوانَ إلى 3.99:1 فوقه.
-    # ثمّ ‏#B2C3C6: حسابُ تشبيع ما خلف البطاقة (‏saturate(185%)) أنزله إلى ‎4.49:1‎ (مراجعةُ مراد).
+    # ثمّ ‏#B2C3C6: حسابُ تشبيع ما خلف البطاقة (‏saturate(185%)) أنزله إلى ‎4.49:1‎ (مراجعةُ الاختبارات).
     # والجديدُ ‎≥4.6:1‎ فوق الزجاج عند ذروة التوهّج مع التشبيع واللمعة، و‎9.0:1‎ على السطح المُصمَت.
     "sideBarSectionHeader.background": "#182A34", "sideBarTitle.foreground": "#B2C3C6",
     "statusBar.background": "#31A796", "statusBar.foreground": "#062420",
@@ -105,7 +105,7 @@ WB_LIGHT = {
     "editorIndentGuide.activeBackground1": "#C3B79C", "editorBracketMatch.background": "#D3E1D8",
     "editorBracketMatch.border": "#0F7C6E", "focusBorder": "#0F7C6E", "foreground": "#3A4940",
     "titleBar.activeBackground": "#E4DCC8", "titleBar.activeForeground": "#3E4E44",
-    "titleBar.inactiveBackground": "#E9E2D0", "titleBar.inactiveForeground": "#6C6353",
+    "titleBar.inactiveBackground": "#E9E2D0", "titleBar.inactiveForeground": "#57594C",
     "activityBar.background": "#EAE3D1", "activityBar.foreground": "#33474C",
     "activityBar.inactiveForeground": "#675F50", "activityBar.activeBorder": "#0F7C6E",
     "activityBarBadge.background": "#0F7C6E", "activityBarBadge.foreground": "#EAF6F2",
@@ -150,9 +150,9 @@ WB_LIGHT = {
 #   • وشريطُ العنوان **بلون القشرة نفسِه** (نشطًا وغيرَ نشط): المنبعُ يلوّن عنصرَ الشريط بـ
 #     ‏`titleBar.*Background` ويضع القشرةَ في متغيّرٍ منفصل (‏titlebarPart.ts)، فلونان مختلفان يرسمان
 #     شريطًا بلونين حيث يغيب الزجاج، وكتلةً تحت أزرار النافذة الأصليّة (تأخذ لونَ الشريط). مراجعةُ
-#     أميليا، والحارسُ `_titlebar_matches_shell` يمنع عودتَه.
+#     الشيفرة، والحارسُ `_titlebar_matches_shell` يمنع عودتَه.
 #   • أيقوناتُ شريط الأنشطة غيرُ النشطة ‎≥3:1‎ فوق الزجاج عند ذروة التوهّج (عناصرُ غيرُ نصّيّة،
-#     WCAG 1.4.11) — كانت ‎2.2:1‎ (مراجعةُ أميليا ومراد): ‏#93A0A5 في الداكنة و‏#675F50 في الفاتحة (مع التشبّع).
+#     WCAG 1.4.11) — كانت ‎2.2:1‎ (مراجعتا الشيفرة والاختبارات): ‏#93A0A5 في الداكنة و‏#675F50 في الفاتحة (مع التشبّع).
 #   • النشطُ فيروزيٌّ شفيف لا رماديّ: النبرةُ نفسُها التي يحملها `focusBorder`.
 #   • تبويبُ المحرّر النشط بلون المحرّر نفسِه حرفًا: «التبويبُ المتّصل» يلتحم بسطح المحرّر،
 #     وأيُّ فرقٍ في اللون يرسم درزًا حيث يجب ألّا يُرى شيء.
@@ -165,13 +165,13 @@ def _mix(a, b, t):
     return "#" + "".join(f"{round(x * t + y * (1 - t)):02X}" for x, y in zip(ca, cb))
 
 
-# لونُ نصّ القوائم مصدرًا واحدًا لحافّة البند المحدَّد أيضًا (مراجعةُ أميليا). الداكنةُ: افتراضُ المنبع لـ‏dropdown.foreground.
+# لونُ نصّ القوائم مصدرًا واحدًا لحافّة البند المحدَّد أيضًا (مراجعةُ الشيفرة). الداكنةُ: افتراضُ المنبع لـ‏dropdown.foreground.
 MENU_FG_DARK = "#F0F0F0"
 MENU_FG_LIGHT = "#2A3730"
 MODERN_DARK = {
     # حافّةُ البند المحدَّد في القوائم: يرسمها المنبعُ لِتنقُّل لوحة المفاتيح وحده (‏:focus-visible، ‏menu.ts)، فيرى من لا
     # يرى المؤشّرَ أين هو. صبغةُ التحديد (‎30%‎) لا تتجاوز ‎1.6:1‎ مع خلفيّة القائمة، وتقويتُها تُسقط تباينَ النصّ عليها؛
-    # والحافّةُ مؤشّرُ حالةٍ ‎≥3:1‎ (‏WCAG 1.4.11) — مراجعةُ سالي. **بلون نصّ القائمة لا بلون التمييز**: القائمةُ الزجاجيّة
+    # والحافّةُ مؤشّرُ حالةٍ ‎≥3:1‎ (‏WCAG 1.4.11) — مراجعةُ التجربة. **بلون نصّ القائمة لا بلون التمييز**: القائمةُ الزجاجيّة
     # فوق ذروة التوهّج الفيروزيّ تصير فيروزيّةً فتغيب فيها حافّةٌ فيروزيّة (قِيس: ‎1.9:1‎ في الفاتحة).
     "menu.selectionBorder": MENU_FG_DARK,
     "modernUI.shellBackground": "#0A161C", "modernUI.inactiveShellBackground": "#0D1A21",
@@ -182,7 +182,7 @@ MODERN_DARK = {
     "modernActivityBarItem.activeBackground": "#31A79638",
     "modernActivityBarItem.activeForeground": "#EDE6D6",
     # الحبّةُ النشطةُ لونُ المحرّر ممزوجًا بالتمييز ‎22%‎: بلونه حرفًا كانت في الداكنة نصًّا عائمًا لا زرًّا
-    # (مراجعةُ سالي). والتبويبُ المتّصلُ يعود إلى لون المحرّر في ورقة الزجاج.
+    # (مراجعةُ التجربة). والتبويبُ المتّصلُ يعود إلى لون المحرّر في ورقة الزجاج.
     "modernEditorTab.activeBackground": _mix(WB_DARK["focusBorder"], WB_DARK["editor.background"], 0.22),
     "modernEditorTab.activeForeground": WB_DARK["tab.activeForeground"],
     "modernSash.gripForeground": "#31A79699",
@@ -196,7 +196,7 @@ MODERN_LIGHT = {
     "modernActivityBarItem.activeBackground": "#0F7C6E40",
     "modernActivityBarItem.activeForeground": "#243B36",
     # الحبّةُ النشطةُ لونُ المحرّر ممزوجًا بالتمييز ‎22%‎: بلونه حرفًا كانت في الداكنة نصًّا عائمًا لا زرًّا
-    # (مراجعةُ سالي). والتبويبُ المتّصلُ يعود إلى لون المحرّر في ورقة الزجاج.
+    # (مراجعةُ التجربة). والتبويبُ المتّصلُ يعود إلى لون المحرّر في ورقة الزجاج.
     "modernEditorTab.activeBackground": _mix(WB_LIGHT["focusBorder"], WB_LIGHT["editor.background"], 0.22),
     "modernEditorTab.activeForeground": WB_LIGHT["tab.activeForeground"],
     "modernSash.gripForeground": "#0F7C6E80",

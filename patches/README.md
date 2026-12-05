@@ -35,7 +35,7 @@
 | 5 | اتّجاه SplitView الأفقيّ عامًّا RTL (م3، RTL-2) | `src/vs/base/browser/ui/splitview/splitview.ts` (`HorizontalViewItem` ← `right`) | **كلّ** SplitView أفقيّ مستقلّ (إعدادات، اختصارات، peek، master-detail) يتدفّق RTL. **باستثناء `.monaco-grid-view`** (شبكة القشرة تُدار بإعادة ترتيب العقد عبر إعداد موضع الشريط الجانبي؛ قلبها = قلب مزدوج). مرقِّعها `build/patch_splitview_rtl.py`. |
 | 6 | موضع المقبض العموديّ RTL (م3، RTL-2) | `src/vs/base/browser/ui/sash/sash.ts` (`Sash.layout` VERTICAL ← `right`) | مُرافِقة لـ#5: يقلب المقبض ليحاذي العروض المقلوبة (نفس القيد: rtl + خارج الشبكة). لولاه لوقع المقبض في مكان خطأ. فاصل SplitView يُقلَب في `mihrab-rtl.css` (قاعدة 12). مرقِّعها `build/patch_sash_rtl.py`. |
 
-| 7 | وسم splitview الشبكة RTL (م3، RTL-2 مساعِدة) | `src/vs/base/browser/ui/grid/gridview.ts` (`mihrab-grid-sv` على `splitview.el`) | يميّز splitview الذي يُنشئه gridview (شبكة القشرة **وشبكة المحرّر**) كي تستثنيه #5/#6 عبر «أقرب splitview بلا الوسم». يعالج أنّ `.monaco-grid-view` لا يميّز الشبكتين (محرّر الإعدادات داخل شبكة المحرّر — رصدته مراجعة Amelia). مرقِّعها `build/patch_gridview_marker.py`. |
+| 7 | وسم splitview الشبكة RTL (م3، RTL-2 مساعِدة) | `src/vs/base/browser/ui/grid/gridview.ts` (`mihrab-grid-sv` على `splitview.el`) | يميّز splitview الذي يُنشئه gridview (شبكة القشرة **وشبكة المحرّر**) كي تستثنيه #5/#6 عبر «أقرب splitview بلا الوسم». يعالج أنّ `.monaco-grid-view` لا يميّز الشبكتين (محرّر الإعدادات داخل شبكة المحرّر — رصدته مراجعة الشيفرة). مرقِّعها `build/patch_gridview_marker.py`. |
 
 ## رُقَعُ المنبع (diff) — دَينٌ في طريقه إلى السداد
 

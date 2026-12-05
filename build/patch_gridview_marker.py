@@ -27,7 +27,7 @@ _TAG = "\n\t\t\tthis.splitview.el.classList.add('mihrab-grid-sv'); /* mihrab: و
 
 # مساران لإنشاء splitview الشبكة في BranchNode: (429) طازج، و(447) استعادة/تسلسل
 # (يُستدعى عند فتح نافذة بمحرّر مقسوم محفوظ). نسِم كليهما وإلا انقلبت مجموعات المحرّر
-# المستعادة (قلب مزدوج كاسر — رصدته مراجعة Amelia). كلّ عنصر: (مرساة سطر-واحد، إضافة بعده).
+# المستعادة (قلب مزدوج كاسر — رصدته مراجعة الشيفرة). كلّ عنصر: (مرساة سطر-واحد، إضافة بعده).
 EDITS = [
     "\t\t\tthis.splitview = new SplitView(this.element, { orientation, styles, proportionalLayout: splitviewProportionalLayout });",
     "\t\t\tthis.splitview = new SplitView(this.element, { ...options, descriptor });",

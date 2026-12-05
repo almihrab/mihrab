@@ -47,7 +47,7 @@ CASES = [
      'echo "if then fi done {"\nMARK\n', 0),
     ("if false; then … fi متعدّدُ الأسطر",
      'if false; then\nMARK\nfi\n', 1),
-    # ── حالاتُ مراد (الجولة 4): ما أخطأ فيه محلِّلُ 41333e4 ──
+    # ── حالاتُ مراجعة الاختبارات (الجولة 4): ما أخطأ فيه محلِّلُ 41333e4 ──
     ("جسمُ heredoc فيه فاصلةٌ عليا لا يفتح اقتباسًا",
      "cat <<EOF\nDon't\nEOF\nif true; then\nMARK\nfi\n", 1),
     ("نصٌّ مقتبسٌ يذكر <<WORD ليس heredoc",
@@ -74,7 +74,7 @@ CASES = [
      'echo then fi { done\nif true; then\nMARK\nfi\n', 1),
     ("if { …; }; then: ما بعد if موضعُ أمر",
      'if { true; }; then\nMARK\nfi\n', 1),
-    # ── حالاتُ مراد (الجولة 6): كلُّ كلمةٍ في `_SH_LEADERS` يليها موضعُ أمرٍ مقيس ──
+    # ── حالاتُ مراجعة الاختبارات (الجولة 6): كلُّ كلمةٍ في `_SH_LEADERS` يليها موضعُ أمرٍ مقيس ──
     ("! { …; }: ما بعد ! موضعُ أمر",
      '! { :; }\nif true; then\nMARK\nfi\n', 1),
     ("time { …; }: ما بعد time موضعُ أمر",
