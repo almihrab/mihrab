@@ -98,6 +98,10 @@ def main():
             dst = os.path.join(root, rel)
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             shutil.copy2(src, dst)
+        # وفيديو التوثيق مدخلٌ للبناء خارج git (‏`site/.video-cache/`): يُنسَخ كما هو.
+        cache = os.path.join(ROOT, "site", ".video-cache")
+        if os.path.isdir(cache):
+            shutil.copytree(cache, os.path.join(root, "site", ".video-cache"))
         pub = os.path.join(root, "site", "public")
         rc, out = run(root)  # يبني المخرَجَ ويتحقّق أنّ الحارسَ أخضرُ أصلًا
         if rc:

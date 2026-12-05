@@ -83,6 +83,105 @@ def png_size(path):
     return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
 
 
+# ── الفيديو: سطرٌ كاملٌ `![وصف](اسم.mp4)`، والفيديو نفسُه ليس في المستودع ──
+# يُرفَع أصلًا في إصدار `docs-media` على GitHub، ويُسجَّل في `site/data/media.lock.json` باسم ملفّه
+# وبصمته وحجمه وأبعاده ومدّته؛ و`build/fetch_docs_media.py` يجلبه إلى `site/.video-cache/` ويطابق
+# البصمة، و`build.py` ينسخه من هناك إلى المخرَج فيُخدَم من أصل الموقع. وبجواره في `site/assets/video/`
+# ما يُراجَع في المستودع: الغلافُ `اسم.png` (أوّلُ ما يُرى، والفيديو لا يُجلَب قبل التشغيل)، والترجمةُ
+# النصّيّة `اسم.vtt` (من لا يسمع يقرؤها، ومن لا يرى يقرأ الوصف).
+_SITE_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+VIDEO_DIR = os.path.join(_SITE_ROOT, "assets", "video")
+VIDEO_LOCK = os.path.join(_SITE_ROOT, "data", "media.lock.json")
+VIDEO_MAX = 20 * 1024 * 1024   # حدُّ الفيديو الواحد بالبايت: المضيفُ يرفض ما فوق ‎25‎ ميغابايت للملفّ
+_VID_NAME = re.compile(r"^[a-z0-9][a-z0-9-]*\.mp4$")
+_SHA = re.compile(r"^[0-9a-f]{64}$")
+_TAG = re.compile(r"^[a-z0-9][a-z0-9.-]*$")   # وسمُ الإصدار يُلصَق في رابط الجلب: لا شرطةَ مائلةً ولا `..`
+_VID_SIDE = 7680                                # أطولُ ضلعٍ يُقبل (8K)، وأطولُ مدّةٍ ساعة: رقمٌ أكبرُ خطأُ كتابة
+_VID_SECS = 3600
+
+
+_LOCK_DEFAULT = VIDEO_LOCK
+
+
+def _lock_error(what):
+    # المسارُ كما يقرؤه القارئ: قفلُ المستودع باسمه المعروف، وغيرُه (‏`--lock`، أو قفلُ `--add` قبل اعتماده) كاملًا.
+    raise SystemExit("%s: %s" % ("site/data/media.lock.json" if VIDEO_LOCK == _LOCK_DEFAULT else VIDEO_LOCK, what))
+
+
+def read_video_lock():
+    """‏(وسمُ الإصدار، {اسم: مدخل}) من `media.lock.json` بعد التحقّق من كلّ شيءٍ فيه؛ وبلا ملفٍّ لا فيديو.
+
+    اسمُ الملفّ `<الاسم>-<أوّل ‎12‎ من البصمة>.mp4`: فيديو جديدٌ اسمٌ جديد، فلا يرى زائرٌ نسخةً
+    قديمةً من مخبئه، ولا يُستبدَل أصلٌ منشورٌ في الإصدار تحت قدمَي نشرٍ جارٍ. واسمُ المدخل نفسُه
+    مقيَّد: منه يُشتقّ اسمُ الملفّ الذي يُكتب في المخبأ وفي المخرَج، فـ`../x` يكتب خارجهما."""
+    if not os.path.isfile(VIDEO_LOCK):
+        return None, {}
+    with open(VIDEO_LOCK, encoding="utf-8") as f:
+        lock = json.load(f)
+    if not isinstance(lock, dict) or not isinstance(lock.get("videos"), dict):
+        _lock_error("الجذرُ كائنٌ فيه `videos` كائنًا {اسم: مدخل}")
+    tag = lock.get("tag")
+    if not (isinstance(tag, str) and _TAG.match(tag)):
+        _lock_error("`tag` وسمُ إصدارٍ بحروفٍ لاتينيّةٍ صغيرةٍ وأرقامٍ ونقاطٍ وشرطات: %r" % (tag,))
+    for stem, e in lock["videos"].items():
+        ok = (isinstance(e, dict) and _VID_NAME.match(stem + ".mp4")
+              and _SHA.match(str(e.get("sha256", "")))
+              and e.get("file") == "%s-%s.mp4" % (stem, e["sha256"][:12])
+              and all(type(e.get(k)) is int and e[k] > 0 for k in ("size", "width", "height"))
+              and e["size"] <= VIDEO_MAX and max(e["width"], e["height"]) <= _VID_SIDE
+              and type(e.get("duration")) in (int, float) and 0 < e["duration"] <= _VID_SECS
+              and type(e.get("audio")) is bool)
+        if not ok:
+            _lock_error("مدخلُ «%s» ناقصٌ أو معطوب — الاسمُ بحروفٍ لاتينيّةٍ صغيرةٍ وأرقامٍ وشرطات، وsha256 كاملة، "
+                        "وfile `%s-<أوّل ‎12‎ من البصمة>.mp4`، وsize ‏(≤ ‎%d‎ ميغابايت) وwidth وheight ‏(≤ ‎%d‎) "
+                        "أعدادٌ صحيحةٌ موجبة، وduration بالثواني ‏(≤ ‎%d‎)، وaudio ‏true أو false — "
+                        "و`python build/fetch_docs_media.py --add` يكتب المدخلَ من الملفّ نفسِه"
+                        % (stem, stem, VIDEO_MAX // (1024 * 1024), _VID_SIDE, _VID_SECS))
+    return tag, lock["videos"]
+
+
+def video_lock():
+    """‏{اسم: مدخل} من `media.lock.json`، كما في `read_video_lock`."""
+    return read_video_lock()[1]
+
+
+def _video(alt, name, path_hint, base):
+    stem = name[:-4]
+    e = video_lock().get(stem)
+    if not e:
+        raise SystemExit("%s: الفيديو «%s» ليس في site/data/media.lock.json" % (path_hint, stem))
+    poster = os.path.join(VIDEO_DIR, stem + ".png")
+    if not os.path.isfile(poster):
+        raise SystemExit("%s: غلافُ الفيديو غيرُ موجود: site/assets/video/%s.png" % (path_hint, stem))
+    if os.path.getsize(poster) > MEDIA_MAX:
+        raise SystemExit("%s: غلافُ الفيديو %s.png أكبرُ من %d كيلوبايت" % (path_hint, stem, MEDIA_MAX // 1024))
+    if png_size(poster) != (e["width"], e["height"]):
+        raise SystemExit("%s: غلافُ الفيديو site/assets/video/%s.png ليس PNG بأبعاد الفيديو ‎%dx%d‎"
+                         % (path_hint, stem, e["width"], e["height"]))
+    vtt = os.path.join(VIDEO_DIR, stem + ".vtt")
+    if not os.path.isfile(vtt):
+        raise SystemExit("%s: ترجمةُ الفيديو النصّيّة غيرُ موجودة: site/assets/video/%s.vtt" % (path_hint, stem))
+    with open(vtt, "rb") as f:
+        if not re.match(rb"WEBVTT(\r?\n| |\t)", f.read(8)):
+            raise SystemExit("%s: site/assets/video/%s.vtt ليست WebVTT (أوّلُها `WEBVTT`)" % (path_hint, stem))
+    v = "%s/assets/video/" % base
+    # المدّةُ بالثواني مقرَّبةً نصفًا إلى أعلى (‏`round` مصرفيٌّ: ‎74.5‎ ⇐ ‎74‎)، وأقلُّها ثانية.
+    secs = max(1, int(e["duration"] + 0.5))
+    # ‏`preload="none"`: لا يُجلَب بايتٌ قبل أن يضغط القارئُ تشغيل، والغلافُ يملأ المكان. ولا `autoplay`.
+    # والرابطُ داخل `<video>` لمتصفّحٍ لا يشغّل MP4: يُنزَّل الملفُّ بدلَ مستطيلٍ صامت.
+    # والوصفُ ظاهرٌ تحته، وهو اسمُ الـ`<figure>` لقارئ الشاشة؛ فلا `aria-label` على `<video>` يكرّره.
+    # والمدّةُ بين قوسين بعد الوصف لا ملاصقةً له، وقارئُ الشاشة يسمع «المدّة» قبل الرقم، ومعها «بلا صوت»
+    # لفيديو لا صوتَ فيه: من يرفع الصوتَ لا يظنّ أنّ شيئًا تعطّل.
+    return ('<figure class="video"><video controls preload="none" playsinline width="%d" height="%d" poster="%s%s.png">'
+            '<source src="%s%s" type="video/mp4">'
+            '<track kind="captions" src="%s%s.vtt" srclang="ar" label="العربيّة" default>'
+            '<a href="%s%s">نزّل الفيديو (MP4)</a></video>'
+            '<figcaption>%s <span class="dur">(<span class="sr-only">المدّة </span>'
+            '<time datetime="PT%dS" dir="ltr">%d:%02d</time>%s)</span></figcaption></figure>'
+            % (e["width"], e["height"], v, stem, v, e["file"], v, stem, v, e["file"],
+               html.escape(alt), secs, secs // 60, secs % 60, "" if e["audio"] else "، بلا صوت"))
+
+
 def _figure(line, path_hint, base):
     m = _IMG.match(line)
     if not m:
@@ -90,11 +189,14 @@ def _figure(line, path_hint, base):
     alt, name = m.group(1).strip(), m.group(2)
     if not alt:
         raise SystemExit("%s: صورةٌ بلا وصف — اكتب ما فيها بين القوسين المربّعين: %s" % (path_hint, line))
-    if not _IMG_NAME.match(name):
-        raise SystemExit("%s: اسمُ الصورة ملفُّ PNG في `site/assets/media/` بحروفٍ لاتينيّةٍ صغيرةٍ وأرقامٍ "
-                         "وشرطات، بلا مجلّد: %s" % (path_hint, name))
+    if not (_IMG_NAME.match(name) or _VID_NAME.match(name)):
+        raise SystemExit("%s: اسمُ الصورة ملفُّ PNG في `site/assets/media/` (أو اسمُ فيديو MP4 من "
+                         "`site/data/media.lock.json`) بحروفٍ لاتينيّةٍ صغيرةٍ وأرقامٍ وشرطات، بلا مجلّد: %s"
+                         % (path_hint, name))
     if base is None:
         raise SystemExit("%s: صورةٌ في نصٍّ لا يعرف موضعَ صفحته: %s" % (path_hint, line))
+    if name.endswith(".mp4"):
+        return _video(alt, name, path_hint, base)
     path = os.path.join(MEDIA_DIR, name)
     if not os.path.isfile(path):
         raise SystemExit("%s: الصورةُ غيرُ موجودة: site/assets/media/%s" % (path_hint, name))
@@ -349,6 +451,8 @@ def parse_front_matter(raw, path_hint):
 
 # ═════════════════════ فهرسُ البحث: النصُّ المجرَّد وبدائلُ المسرد ═════════════════════
 def strip_tags(s):
+    # المشغّلُ (رابطُ «نزّل الفيديو» الاحتياطيّ) ومدّتُه تحت الوصف لا يدخلان نصَّ فهرس البحث: ضجيجٌ في المقتطف.
+    s = re.sub(r'<video\b.*?</video>|<span class="dur">\(.*?\)</span>', " ", s, flags=re.S)
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", s)).strip()
 
 

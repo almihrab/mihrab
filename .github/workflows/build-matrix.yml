@@ -60,6 +60,10 @@ jobs:
         env: { PYTHONPYCACHEPREFIX: "${{ runner.temp }}/pyc" }
         run: python -m compileall -q build/ tests/ site/ && echo "✅ بايثون سليمة"
 
+      # فيديو التوثيق أصلٌ في إصدار docs-media لا في المستودع، والبناءُ بلا شبكة: يُجلَب ببصمته قبله [MEDIA-01].
+      - name: جلبُ فيديو التوثيق
+        run: python build/fetch_docs_media.py
+
       - name: بنيةُ الموقع
         run: python tests/docs/check_site.py
 
@@ -75,6 +79,7 @@ jobs:
           python tests/docs/test_det_check.py
           python tests/docs/test_strip.py
           python tests/docs/test_render_md.py
+          python tests/docs/test_media_tools.py
           python tests/docs/test_site_guard_names.py
           python tests/docs/test_checks_catalog.py
           node --test tests/meta/dump_norm.test.mjs
@@ -178,9 +183,14 @@ jobs:
           python tests/docs/test_det_check.py
           python tests/docs/test_strip.py
           python tests/docs/test_render_md.py
+          python tests/docs/test_media_tools.py
           python tests/docs/test_site_guard_names.py
           python tests/docs/test_checks_catalog.py
           node --test tests/meta/dump_norm.test.mjs
+
+      # فيديو التوثيق أصلٌ في إصدار docs-media لا في المستودع، والبناءُ بلا شبكة: يُجلَب ببصمته قبله [MEDIA-01].
+      - name: جلبُ فيديو التوثيق
+        run: python build/fetch_docs_media.py
 
       - name: بنيةُ الموقع
         run: python tests/docs/check_site.py

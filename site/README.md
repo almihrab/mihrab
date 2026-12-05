@@ -25,6 +25,7 @@
 ## بداية سريعة
 
 ```bash
+python build/fetch_docs_media.py          # مرّةً: يجلب فيديو التوثيق ببصمته (البناءُ بلا شبكة)
 python site/build.py                      # يبني الموقع في site/public/
 python site/build.py --check              # يتحقّق بلا كتابة
 python tests/docs/check_site.py           # يبني ثمّ يفحص؛ يحجب النشرَ وCI
@@ -43,6 +44,7 @@ python -m http.server -d site/public      # معاينةٌ على http://localho
 | `data/glossary.json` | المسرد: مصدرُ الحقيقة للمصطلحات |
 | `data/keybindings.json` | مصدرُ صفحة الاختصارات |
 | `data/releases.json` | المانيفستُ المخبوز، احتياطُ صفحة التنزيل |
+| `data/media.lock.json` | قفلُ فيديو التوثيق: اسمُ كلِّ ملفٍّ في إصدار `docs-media` وبصمتُه وحجمُه وأبعادُه ومدّتُه وهل فيه صوت |
 | `assets/mihrab-docs.css` | الرموزُ والأساسُ وصفحاتُ التوثيق |
 | `assets/mihrab-home.css` | الصفحةُ الأولى، مفصولةٌ كي لا يمسّ تعديلٌ تسويقيّ التوثيقَ |
 | `assets/docs.js` | السمة، والدرج، والبحث، وصفحةُ الاختصارات |
@@ -51,6 +53,8 @@ python -m http.server -d site/public      # معاينةٌ على http://localho
 | `assets/fonts/` | الخطوطُ المورَّدة ورخصتُها ([README](assets/fonts/README.md)) |
 | `assets/shots/editor.png` | لقطةُ الصفحة الأولى، اختياريّة: تغيب فيظهر رسمٌ بديل |
 | `assets/media/` | صورُ المتن، PNG تُدرَج بـ`![وصف](اسم.png)` ([كتابة المحتوى](dev/authoring.md)) |
+| `assets/video/` | غلافُ كلِّ فيديو (`اسم.png`) وترجمتُه النصّيّة (`اسم.vtt`)؛ والفيديو يُدرَج بـ`![وصف](اسم.mp4)` |
+| `.video-cache/` | الفيديو مجلوبًا ببصمته (`python build/fetch_docs_media.py`)، خارج المستودع |
 | `build.py` | نقطةُ الدخول: يجمع الصفحات، ويمحو المخرَج، ويكتبه |
 | `sitegen/data.py` | المسارات، وقراءةُ `data/`، والتنقّل (`NAV` لدليل المستخدم و`DEV_NAV` لدليل المساهم) |
 | `sitegen/text.py` | Markdown المضبوط، والترويسة، ونصُّ فهرس البحث، وبدائلُ المسرد |

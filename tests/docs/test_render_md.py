@@ -9,6 +9,7 @@
 المخرَجُ كتلةً أو سطرًا والحارسُ أخضر (قِيس: كتلُ الكود داخل الخطوات تختفي من خمس صفحات، وسطرُ
 التكملة يختفي، وكلمتان تلتصقان، والقائمةُ المتداخلة تُسطَّح — كلُّها خضراء). هنا يُقاس كلُّ فرعٍ بحالته.
 """
+import json
 import os
 import pathlib
 import sys
@@ -107,11 +108,148 @@ FIXTURES = [
 ]
 
 
+# الفيديو: قفلٌ وغلافٌ وترجمةٌ في مجلّدٍ مؤقّتٍ يُشار إليه بـ`VIDEO_LOCK`/`VIDEO_DIR` أثناءها.
+# ‏(تعديلٌ على مدخل القفل السليم، تعديلٌ على الملفّات، المدخل، المتوقَّع، الوسم) — `None` يحذف.
+_SHA = "ab" * 32
+_ENTRY = {"file": "v-%s.mp4" % _SHA[:12], "sha256": _SHA, "size": 1000, "width": 10, "height": 20,
+          "duration": 11.13, "audio": False}
+_VTT = b"WEBVTT\n\n00:00.000 --> 00:01.000\nx\n"
+_VID = ('<figure class="video"><video controls preload="none" playsinline width="10" height="20" '
+        'poster="../assets/video/v.png"><source src="../assets/video/v-abababababab.mp4" type="video/mp4">'
+        '<track kind="captions" src="../assets/video/v.vtt" srclang="ar" label="العربيّة" default>'
+        '<a href="../assets/video/v-abababababab.mp4">نزّل الفيديو (MP4)</a></video>'
+        '<figcaption>%s <span class="dur">(<span class="sr-only">المدّة </span>'
+        '<time datetime="PT%dS" dir="ltr">%d:%02d</time>%s)</span></figcaption></figure>')
+
+
+def VID(alt, secs=11, audio=False):
+    return _VID % (alt, secs, secs // 60, secs % 60, "" if audio else "، بلا صوت")
+
+
+VIDEO_CASES = [
+    ({}, {}, "![بحث](v.mp4)", VID("بحث"), "vid-block"),
+    ({}, {}, '![a "<b>"](v.mp4)', VID("a &quot;&lt;b&gt;&quot;"), "vid-alt-escaped"),
+    ({"duration": 75.5}, {}, "![x](v.mp4)", VID("x", 76), "vid-duration-minutes"),
+    ({"duration": 74.5}, {}, "![x](v.mp4)", VID("x", 75), "vid-duration-half-up"),
+    ({"duration": 4}, {}, "![x](v.mp4)", VID("x", 4), "vid-duration-int"),
+    ({"duration": 0.2}, {}, "![x](v.mp4)", VID("x", 1), "vid-duration-min-one"),
+    ({"audio": True}, {}, "![x](v.mp4)", VID("x", audio=True), "vid-audio"),
+    ({}, {}, "1. a\n   ![x](v.mp4)\n2. b", "<ol><li>a" + VID("x") + "</li><li>b</li></ol>", "vid-in-item"),
+    ({}, {}, "![](v.mp4)", REJ, "vid-no-alt"),
+    ({}, {}, "![x](w.mp4)", REJ, "vid-not-in-lock"),
+    ({}, {}, "a ![x](v.mp4)", REJ, "vid-inline"),
+    ({}, {}, "![x](V.mp4)", REJ, "vid-bad-name"),
+    ({}, {}, "![x](v.webm)", REJ, "vid-webm"),
+    ({}, {"v.png": None}, "![x](v.mp4)", REJ, "vid-no-poster"),
+    ({}, {"v.png": "dims:20x10"}, "![x](v.mp4)", REJ, "vid-poster-dims"),
+    ({}, {"v.png": "big"}, "![x](v.mp4)", REJ, "vid-poster-big"),
+    ({}, {"v.png": "cap"}, "![x](v.mp4)", VID("x"), "vid-poster-at-cap"),
+    ({}, {"v.vtt": None}, "![x](v.mp4)", REJ, "vid-no-vtt"),
+    ({}, {"v.vtt": b"WEBVTTX\n"}, "![x](v.mp4)", REJ, "vid-bad-vtt"),
+    ({}, {"v.vtt": b"\xef\xbb\xbfWEBVTT\n"}, "![x](v.mp4)", REJ, "vid-vtt-bom"),
+    ({}, {"v.vtt": b"WEBVTT \xd8\xb9\n"}, "![x](v.mp4)", VID("x"), "vid-vtt-header-text"),
+    # ‏`.vtt` مسحوبٌ على ويندوز بـ`autocrlf` نهاياتُه CRLF: لا يوقف بناءَ من يعمل عليه.
+    ({}, {"v.vtt": b"WEBVTT\r\n\r\n"}, "![x](v.mp4)", VID("x"), "vid-vtt-crlf"),
+    ({}, {"v.vtt": b"WEBVTT\tx\n"}, "![x](v.mp4)", VID("x"), "vid-vtt-tab"),
+    ({"file": "v-000000000000.mp4"}, {}, "![x](v.mp4)", REJ, "lock-file-not-hash"),
+    ({"file": "w-%s.mp4" % _SHA[:12]}, {}, "![x](v.mp4)", REJ, "lock-file-other-stem"),
+    ({"sha256": "AB" * 32, "file": "v-ABABABABABAB.mp4"}, {}, "![x](v.mp4)", REJ, "lock-sha-upper"),
+    ({"sha256": None}, {}, "![x](v.mp4)", REJ, "lock-no-sha"),
+    # بصمةٌ مقطوعةٌ يُشتقّ منها اسمُ ملفٍّ سليمُ الشكل، فلا يرفضها إلّا طولُها.
+    ({"sha256": "ab" * 6}, {}, "![x](v.mp4)", REJ, "lock-sha-short"),
+    ({"sha256": "ab" * 32 + "a"}, {}, "![x](v.mp4)", REJ, "lock-sha-long"),
+    ({"size": 20 * 1024 * 1024}, {}, "![x](v.mp4)", VID("x"), "lock-size-at-cap"),
+    ({"size": 20 * 1024 * 1024 + 1}, {}, "![x](v.mp4)", REJ, "lock-size-over-cap"),
+    ({"size": True}, {}, "![x](v.mp4)", REJ, "lock-size-bool"),
+    ({"width": 10.0}, {}, "![x](v.mp4)", REJ, "lock-width-float"),
+    # ‏‎20.0‎ تساوي ارتفاعَ الغلاف، فلا يرفضها إلّا فحصُ القفل (والصفرُ يرفضه الغلافُ أيضًا).
+    ({"height": 20.0}, {}, "![x](v.mp4)", REJ, "lock-height-float"),
+    ({"height": 0}, {}, "![x](v.mp4)", REJ, "lock-height-zero"),
+    ({"duration": 0}, {}, "![x](v.mp4)", REJ, "lock-duration-zero"),
+    ({"duration": "11"}, {}, "![x](v.mp4)", REJ, "lock-duration-str"),
+    ({"duration": True}, {}, "![x](v.mp4)", REJ, "lock-duration-bool"),
+    ({"duration": float("inf")}, {}, "![x](v.mp4)", REJ, "lock-duration-inf"),
+    ({"duration": 3600}, {}, "![x](v.mp4)", VID("x", 3600), "lock-duration-at-cap"),
+    ({"duration": 3600.5}, {}, "![x](v.mp4)", REJ, "lock-duration-over-cap"),
+    ({"audio": None}, {}, "![x](v.mp4)", REJ, "lock-no-audio"),
+    ({"audio": 0}, {}, "![x](v.mp4)", REJ, "lock-audio-int"),
+]
+
+# القفلُ كلُّه: (الكائن، يُقبَل؟، الوسم). اسمُ المدخل منه يُشتقّ اسمُ الملفّ الذي يُكتب في المخبأ والمخرَج.
+_GOOD = {"tag": "docs-media", "videos": {"v": _ENTRY}}
+LOCK_CASES = [
+    (_GOOD, True, "lock-ok"),
+    ({"tag": "docs-media", "videos": {"../v": dict(_ENTRY, file="../v-%s.mp4" % _SHA[:12])}}, False, "lock-stem-path"),
+    ({"tag": "docs-media", "videos": {"V": dict(_ENTRY, file="V-%s.mp4" % _SHA[:12])}}, False, "lock-stem-upper"),
+    ({"tag": "docs-media", "videos": {"v": "x"}}, False, "lock-entry-not-object"),
+    ({"tag": "docs-media", "videos": [_ENTRY]}, False, "lock-videos-list"),
+    ([_GOOD], False, "lock-root-list"),
+    ({"videos": {"v": _ENTRY}}, False, "lock-no-tag"),
+    ({"tag": "../evil", "videos": {"v": _ENTRY}}, False, "lock-tag-path"),
+    ({"tag": "docs/media", "videos": {"v": _ENTRY}}, False, "lock-tag-slash"),
+    ({"tag": "docs-media", "videos": {"v": dict(_ENTRY, width=7680)}}, True, "lock-side-at-cap"),
+    ({"tag": "docs-media", "videos": {"v": dict(_ENTRY, width=7681)}}, False, "lock-side-over-cap"),
+    ({"tag": "docs-media", "videos": {}}, True, "lock-empty"),
+]
+
+
+def _png(w, h):
+    return b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\x0dIHDR" + w.to_bytes(4, "big") + h.to_bytes(4, "big")
+
+
+def _write_lock(d, obj):
+    with open(os.path.join(d, "media.lock.json"), "w", encoding="utf-8") as f:
+        json.dump(obj, f)   # ‏`inf` يُكتب `Infinity`، وهكذا يقرؤه `json.load` من قفلٍ كُتب يدويًّا
+
+
+def _video_case(d, entry_mod, file_mod, src, want, tag, fails):
+    entry = dict(_ENTRY)
+    for k, v in entry_mod.items():
+        if v is None:
+            entry.pop(k, None)
+        else:
+            entry[k] = v
+    _write_lock(d, {"tag": "docs-media", "videos": {"v": entry}})
+    files = {"v.png": "dims:10x20", "v.vtt": _VTT}
+    files.update(file_mod)
+    for name in ("v.png", "v.vtt"):
+        p = os.path.join(d, name)
+        if os.path.exists(p):
+            os.remove(p)
+        data = files[name]
+        if data is None:
+            continue
+        if data in ("big", "cap"):
+            data = _png(10, 20).ljust(text.MEDIA_MAX + (data == "big"), b"\x00")
+        elif isinstance(data, str):
+            w, h = data[5:].split("x")
+            data = _png(int(w), int(h))
+        with open(p, "wb") as f:
+            f.write(data)
+    _check(src, want, tag, fails)
+
+
+def _lock_case(d, obj, ok, tag, fails):
+    _write_lock(d, obj)
+    try:
+        text.read_video_lock()
+        got = True
+    except SystemExit:
+        got = False
+    except Exception as e:  # noqa: BLE001   انهيارٌ بدلَ رسالةِ القفل عطبٌ كذلك
+        got = "انهار: %r" % e
+    if got is not ok:
+        fails.append("[MD-01/%s] read_video_lock(%r): %s، والمتوقَّع %s" % (
+            tag, obj, got if isinstance(got, str) else ("قُبل" if got else "رُفض"), "القبول" if ok else "الرفض"))
+
+
 def _run(src, tag):
     try:
         return render_md(src, "t", base=None if tag == "img-no-base" else DOCS_BASE)[0]
     except SystemExit:
         return REJ
+    except Exception as e:  # noqa: BLE001   انهيارٌ بدلَ رسالةٍ عطب، ويُرى في سطر الحالة بوسمها
+        return "انهار: %r" % e
 
 
 def _check(src, want, tag, fails):
@@ -136,6 +274,23 @@ def main():
                 _check("![x](%s)" % name, want, tag, fails)
         finally:
             text.MEDIA_DIR = real
+    real = text.VIDEO_DIR, text.VIDEO_LOCK
+    with tempfile.TemporaryDirectory() as d:
+        text.VIDEO_DIR, text.VIDEO_LOCK = d, os.path.join(d, "media.lock.json")
+        try:
+            for entry_mod, file_mod, src, want, tag in VIDEO_CASES:
+                _video_case(d, entry_mod, file_mod, src, want, tag, fails)
+            for obj, ok, tag in LOCK_CASES:
+                _lock_case(d, obj, ok, tag, fails)
+            # وبلا ملفّ قفلٍ أصلًا: لا فيديو، فاسمُ فيديو يُرفَض لا ينهار البناء.
+            os.remove(text.VIDEO_LOCK)
+            _check("![x](v.mp4)", REJ, "vid-no-lock", fails)
+        finally:
+            text.VIDEO_DIR, text.VIDEO_LOCK = real
+    # نصُّ فهرس البحث من صفحةٍ فيها فيديو: الوصفُ وحده، لا «نزّل الفيديو» ولا المدّة.
+    got = text.strip_tags("<p>a</p>" + VID("وصف") + "<p>b</p>")
+    if got != "a وصف b":
+        fails.append("[MD-01/strip-video] strip_tags على فيديو: %r، والمتوقَّع 'a وصف b'" % got)
     # رسالةُ الصورة داخل نصٍّ تسمّي الملفَّ وتقتبس النصَّ كما كُتب (لا علاماتِ الكود المخبوءة).
     try:
         render_md("`a` ![ b", "page.md", base=DOCS_BASE)
@@ -144,7 +299,7 @@ def main():
         msg = str(e)
     if not (msg and msg.startswith("page.md: ") and msg.endswith("`a` ![ b") and "\x00" not in msg):
         fails.append("[MD-01/img-inline-msg] رسالةُ الرفض لا تسمّي الملفَّ أو لا تقتبس النصَّ كما كُتب: %r" % msg)
-    total = len(CASES) + len(FIXTURES) + 1
+    total = len(CASES) + len(FIXTURES) + len(VIDEO_CASES) + len(LOCK_CASES) + 3
     if fails:
         print("❌ %d حالةً خاطئة من %d:" % (len(fails), total))
         for f in fails:
