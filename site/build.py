@@ -68,7 +68,7 @@ def main():
         return 0
 
     # ── والمخرَجُ يبدأ فارغًا: ما لم يُبنَ هذه المرّة لا يُنشَر ──
-    # ‏`docs-pages.yml` يرفع `site/public/` كلَّه إلى Pages (‏`upload-pages-artifact`)، فما فيه
+    # ‏`docs-pages.yml` ينشر `site/public/` كلَّه إلى Cloudflare Pages، فما فيه
     # يُنشَر. وكان البناءُ يَعِد «ما لم يُبنَ هذه المرّة ليس موجودًا هناك» كاذبًا: البناءُ يكتب فوق الموجود ولا يمحو
     # شيئًا، فصفحةٌ حُذفت من `content/` — أو أصلٌ أُعيدت تسميتُه — يبقى في
     # `public/` ويُنشَر إلى الأبد، بلا خطأٍ في أيّ طبقة.
@@ -223,9 +223,6 @@ def main():
     # إعدادُ المضيف الثابت: ترويساتُ الأمان وCORS، وتحويلات [HOST-01/02].
     write(os.path.join(OUT, "_headers"), build_headers())
     write(os.path.join(OUT, "_redirects"), build_redirects())
-
-    # .nojekyll — نحن نولّد HTML جاهزًا، ومعالجةُ Jekyll تحذف ما يبدأ بشرطةٍ سفليّة.
-    open(os.path.join(OUT, ".nojekyll"), "w", encoding="utf-8").close()
 
     print("✅ بُني الموقع: صفحةٌ أولى + تنزيل + مركزُ توثيق + %d صفحة + دليلُ المساهم %d صفحة → %s"
           % (len(pages), len(dev_pages), OUT))

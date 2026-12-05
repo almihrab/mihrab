@@ -10,7 +10,7 @@
 
 يحتاج شبكةً فلا يدخل `quick`؛ موطنُه الوظيفةُ المجدوَلةُ في `docs-pages.yml` وتشغيلٌ
 محلّيٌّ صريح. سبعةُ أسئلة:
-  ١) الشهادةُ تبقى ≥ ‎30‎ يومًا.
+  ١) الشهادةُ تبقى ≥ ‎14‎ يومًا (‏Cloudflare يجدّدها قبل نهايتها بنحو ثلاثين).
   ٢) `fonts.css` الحيّ = المبنيّ (أو، بلا مخرَجٍ محلّيّ، يعلن الأوجهَ التي تعد بها الشجرة).
   ٣) مسارٌ لا وجودَ له يردّ ‎404‎ **بصفحتنا** لا بصفحة nginx العارية — على الأصلين.
   ٤) كلُّ ملفٍّ في المانيفست الحيّ يُخدَم (‏200/206 على HEAD).
@@ -44,9 +44,9 @@ sys.path.insert(0, os.path.join(ROOT, "build", "lib"))
 import urls  # noqa: E402
 URLS = urls.load()
 ORIGIN = URLS["site"].rstrip("/")
-# المضيفُ وحده للشهادة: ‏`site` يحمل مسارًا (اسمُ المستودع على Pages).
+# المضيفُ وحده للشهادة: ‏`site` قد يحمل مسارًا.
 HOST = ORIGIN.split("//", 1)[-1].split("/", 1)[0]
-# من urls.json لا مشتقًّا من مضيف الموقع: «app.» + مضيفِ Pages عنوانٌ لا وجودَ له.
+# من urls.json لا مشتقًّا من مضيف الموقع: المحرِّرُ أصلٌ منفصلٌ قد لا يشارك الموقعَ مضيفَه.
 APP = URLS["app"]
 UA = "mihrab-live-probe/1 (+" + URLS["repo"] + ")"
 TIMEOUT = 20
@@ -87,7 +87,8 @@ try:
             cert = ss.getpeercert()
     exp = _dt.datetime.strptime(cert["notAfter"], "%b %d %H:%M:%S %Y %Z").replace(tzinfo=_dt.timezone.utc)
     days = (exp - _dt.datetime.now(_dt.timezone.utc)).days
-    check(days >= 30, "شهادةُ %s تنتهي بعد %d يومًا (%s) — التجديدُ يُفحَص على الخادم [LIVE-01]"
+    # ‏Cloudflare يجدّد قبل النهاية بنحو ثلاثين يومًا؛ وأقلُّ من 14 يعني أنّ التجديدَ تعطّل.
+    check(days >= 14, "شهادةُ %s تنتهي بعد %d يومًا (%s) — التجديدُ في Cloudflare تعطّل [LIVE-01]"
           % (HOST, days, exp.date()))
 except (OSError, ssl.SSLError, KeyError, ValueError) as e:
     fails.append("❌ تعذّر قراءةُ شهادة %s: %s [LIVE-01]" % (HOST, e))
@@ -155,7 +156,7 @@ except (OSError, subprocess.SubprocessError, ValueError, IndexError):
 
 # ── ٦) ما نُشر هو ما في الشجرة ──
 # كان `deploy_site.sh` يسأل بعد كلّ نشرٍ: أتحمل الصفحاتُ المنشورةُ منظّمتَنا في روابط المستودع؟
-# (بقيت صفحةُ التنزيل أسبوعًا على الاسم القديم لأنّ أحدًا لم يُعِد النشر.) والنشرُ اليومَ بـPages عند
+# (بقيت صفحةُ التنزيل أسبوعًا على الاسم القديم لأنّ أحدًا لم يُعِد النشر.) والنشرُ اليومَ بسير الموقع عند
 # كلّ دمج، فالعطبُ الباقي موقعٌ حيٌّ متأخّرٌ عن main (نشرٌ فشل أو تُخطّي): يُسأل هنا.
 try:
     with open(os.path.join(SITE, "data", "releases.json"), encoding="utf-8") as f:

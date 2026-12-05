@@ -107,11 +107,11 @@
 ## محرابٌ في المتصفّح — <https://app.mihrab.dev>
 
 محرابٌ يعمل الآن في متصفّحك **بلا تثبيتٍ ولا خادم**. (‏موقعُ التوثيق والتنزيل على
-<https://almihrab.github.io/mihrab/>، ومحرابُ المتصفّح أصلٌ منفصل.) `app.mihrab.dev` بناءٌ **ثابت**
+<https://mihrab.dev/>، ومحرابُ المتصفّح أصلٌ منفصل.) `app.mihrab.dev` بناءٌ **ثابت**
 (`gulp vscode-web-min`) يُخدَم ملفّاتٍ فقط: لا عمليّةَ خلف الصفحة، ولا نظامَ ملفّاتٍ
 مكشوف، ولا رمزَ دخول. وملفّاتُك تبقى على جهازك عبر File System Access.
 
-والموقعُ منشورٌ كاملًا على GitHub Pages (يبنيه `site/build.py` وينشره `docs-pages.yml` عند كلّ
+والموقعُ منشورٌ كاملًا على Cloudflare Pages (يبنيه `site/build.py` وينشره `docs-pages.yml` عند كلّ
 دمجٍ في main — انظر [`site/guide/deploy.md`](site/guide/deploy.md))، بصفحةِ ‎404‎ عربيّة.
 
 **وما لا يعمل هناك — قبل أن تجرّب:**
