@@ -26,7 +26,7 @@
       "kind": "record",
       "why": "سجلٌّ يكتبه `publish_release.sh` من إصدار GitHub (`origin` و`notes_url`)، لا إعداد"
     },
-    "site/guide/decisions.md": {
+    "site/dev/decisions.md": {
       "count": 2,
       "kind": "historical",
       "why": "قرارٌ مؤرَّخٌ عن مكان الموقع والمرآة"

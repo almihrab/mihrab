@@ -97,7 +97,7 @@ tests/
 **شرطُ النقل.** دفعةٌ واحدة: `git mv` ثمّ تحديثُ كلّ المراجع، في إيداعٍ واحد، بعد دمج الفروع
 المفتوحة التي تمسّ `tests/`. و`run.sh` الأخضر **لا يكفي**: لا يشغّل `docs/` ولا `static/test_*`
 ولا `live/` ولا L3، والمسارات مكتوبةٌ خارج `tests/` (مسارات CI، وصفحاتٌ منشورة في
-`site/guide/`، و`site/sitegen/strip.py`، و`build/`، و`extensions/mihrab-shell`،
+`site/dev/`، و`site/sitegen/strip.py`، و`build/`، و`extensions/mihrab-shell`،
 و`patches/mihrab-rtl.css`، و`assets/branding/README.md`)، وداخلها بصيغتين: نصّيّة
 (‏`tests/docs/…`) ومُجزّأة (‏`join(ROOT, "tests", "docs", …)`). فالشروطُ أربعة، أوّلُها يسبق النقل:
 

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""جداولُ الوسوم في `site/guide/checks.md` تُولَّد من الحارس نفسِه [GRD-03]
+"""جداولُ الوسوم في `site/dev/checks.md` تُولَّد من الحارس نفسِه [GRD-03]
 
 كانت مكتوبةً باليد، فقسمٌ جديدٌ أو وسمٌ نُقل لا يغيّر الجدولَ معه — أوّلُ ما يتقادم في الدليل.
 فالمصدرُ هنا: ‏`TAGS` في كلّ وحدة (الوسمُ وما يمسكه)، ووصفُ كلّ قسمٍ بلا وسم (سطرُه الأوّل؛ وما
@@ -43,7 +43,8 @@ def sections_of(mod, sections):
 def render(mod, sections):
     """جدولُ الوحدة وسطرُ «ومعها بلا وسم» بنصّ Markdown."""
     out = ["| الوسم | يمسك |", "| --- | --- |"]
-    out += ["| %s | %s |" % (t, d) for t, d in mod.TAGS.items()]
+    # الوسمُ كودٌ: هو ما يُبحث عنه من رسالة الفشل، ولا ينقسم عند شرطته (`td:first-child > code`).
+    out += ["| `%s` | %s |" % (t, d) for t, d in mod.TAGS.items()]
     plain = [doc_of(s) for s in sections_of(mod, sections) if tag_of(s.__name__) is None]
     plain = [p for p in plain if p and not p.startswith(PREP)]
     if plain:

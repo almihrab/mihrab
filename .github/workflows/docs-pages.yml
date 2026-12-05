@@ -77,7 +77,7 @@ jobs:
   cloudflare:
     # النشرُ إلى Cloudflare Pages بـwrangler (‏`pages deploy`: رفعٌ مباشرٌ بلا ربطٍ بالمستودع).
     # ‏main وحده: ‏`workflow_dispatch` يُشغَّل من أيّ فرع، و`--branch main` ينشر ما يُعطى على
-    # الإنتاج. والبيئةُ `cloudflare` تحمل قاعدةَ الفرع نفسِها والسرَّين (انظر site/guide/deploy.md).
+    # الإنتاج. والبيئةُ `cloudflare` تحمل قاعدةَ الفرع نفسِها والسرَّين (انظر site/dev/deploy.md).
     needs: build
     if: github.ref == 'refs/heads/main' && github.event_name != 'schedule'
     runs-on: ubuntu-latest

@@ -7470,7 +7470,7 @@ def _policy_link_points_to_site_page():
     الرابطَ نفسَه لا رابطَ المنبع.
 
     ‏**والصفحةُ تُنشَر قبل الإصدار**: هذا الحارسُ يقيس المصدر، والنشرُ خطوةٌ منفصلة
-    (`site/guide/deploy.md`). فإصدارٌ يُشحَن قبل نشر الموقع يحمل رابطًا إلى صفحةٍ لم تُرفَع بعد.
+    (`site/dev/deploy.md`). فإصدارٌ يُشحَن قبل نشر الموقع يحمل رابطًا إلى صفحةٍ لم تُرفَع بعد.
     """
     import importlib.util as _ilu
     spec = _ilu.spec_from_file_location("_policy_links", os.path.join(BUILD, "patch_policy_links.py"))
@@ -7556,7 +7556,7 @@ _URL_ALLOW_FROZEN = {
     "docs/architecture/لماذا-لا-خادم.md": ("historical", 2),
     "release-notes/v1_126.md": ("historical", 9),
     "site/data/releases.json": ("record", 2),
-    "site/guide/decisions.md": ("historical", 2),
+    "site/dev/decisions.md": ("historical", 2),
     "tests/meta/mutants.json": ("fixture", 23),
     "urls.json": ("owner", 3),
 }
@@ -7686,6 +7686,10 @@ _URL_RENDERED = {
     "site/content/terminal.md": _URL_SITE_CONTENT,
     # ودليلُ المساهم (‏`site/dev/`) يمرّ بالدالّة نفسِها (‏`_collect` في `build.py`): روابطُه إلى ملفّات المستودع.
     "site/dev/start.md": _URL_SITE_CONTENT,
+    "site/dev/authoring.md": _URL_SITE_CONTENT,
+    "site/dev/checks.md": _URL_SITE_CONTENT,
+    "site/dev/deploy.md": _URL_SITE_CONTENT,
+    "site/dev/decisions.md": _URL_SITE_CONTENT,
     # ملاحظاتُ الإصدار يبنيها المولِّدُ مُصيَّرةً؛ و`v1_126` سجلٌّ تاريخيٌّ حرفيّ (‏url_allowlist.json).
     "release-notes/v1_143.md": (
         ("site/sitegen/notes.py", "out[name] = render_urls(text)"),
