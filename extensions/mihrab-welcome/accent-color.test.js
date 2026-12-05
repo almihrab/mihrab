@@ -40,14 +40,24 @@ test("[AC-01] جدولُ السمتين في الوحدة يطابق ملفّا�
     assert.strictEqual(c["modernTab.activeBackground"], c.focusBorder + t.alpha.tab);
     assert.strictEqual(c["modernActivityBarItem.activeBackground"], c.focusBorder + t.alpha.activity);
     assert.strictEqual(c["modernSash.gripForeground"], c.focusBorder + t.alpha.sash);
+    // حبّةُ التبويب النشط بالاشتقاق نفسِه (‏gen_themes.py)، ونصُّها نصُّ السمة.
+    assert.strictEqual(c["modernEditorTab.activeBackground"], A.tabPillOf(c.focusBorder, t));
+    assert.strictEqual(c["modernEditorTab.activeForeground"], t.tabText);
+    // ولونُ التطبيق يكتبها مشتقّةً منه — وإلّا بقيت الحبّةُ فيروزيّةً تحت حافّةٍ بلونٍ آخر.
+    for (const a of A.ACCENTS) {
+      assert.strictEqual(A.customizationsFor(a[name], t)["modernEditorTab.activeBackground"], A.tabPillOf(a[name], t),
+        `${name}: ${a.id} لا يكتب حبّةَ التبويب`);
+    }
   }
 });
 
 test("[AC-01] نسبُ الزجاج في الوحدة هي نسبُ ورقة الزجاج", () => {
   const css = fs.readFileSync(path.join(ROOT, "patches", "mihrab-glass.css"), "utf8");
   const pct = (v) => Number(new RegExp(v + "\\s*:\\s*(\\d+(?:\\.\\d+)?)%").exec(css)[1]) / 100;
-  assert.strictEqual(A.GLASS.tint, pct("--mihrab-glass-tint"));
-  assert.strictEqual(A.GLASS.glow, pct("--mihrab-glow-teal"));
+  assert.strictEqual(A.MODEL.glass.tint, pct("--mihrab-glass-tint-base"));
+  assert.strictEqual(A.MODEL.glass.teal, pct("--mihrab-glow-teal"));
+  assert.strictEqual(A.MODEL.glass.bottom, pct("--mihrab-glow-bottom"));
+  // والتطابقُ كلُّه — ألوانُ السمتين في النموذج، ونسبُ الورقة، وأدنى التباين بنموذج L0 نفسِه — في L0 (‏_accent_model).
 });
 
 test("[AC-01] اللونُ المخصَّص يُقرَّب دائمًا إلى ما يجتاز — حتّى الأبيضُ والأسودُ والأصفرُ الفاقع", () => {
@@ -62,6 +72,14 @@ test("[AC-01] اللونُ المخصَّص يُقرَّب دائمًا إلى �
   }
   assert.strictEqual(A.resolveAccent(A.CUSTOM_ID, "أزرق"), null);
   assert.strictEqual(A.resolveAccent(A.CUSTOM_ID, "#12345"), null);
+});
+
+test("[AC-01] قيدُ حبّة التبويب يرفض وحدَه ما يجتاز سواه — فاللونُ المخصَّص لا يُطبَّق بحبّةٍ تذوب", () => {
+  // ‏#CC1122 في الداكنة: يجتاز التمييزَ والحبرَ والزجاجَ، وحبّتُه ‎1.11:1‎ عن الشريط وحافّتُه فوقها ‎2.7:1‎.
+  assert.deepStrictEqual(A.violations("#CC1122", A.THEMES.dark), ["tab"]);
+  const r = A.resolveAccent(A.CUSTOM_ID, "#CC1122");
+  assert.notStrictEqual(r.dark, "#CC1122", "قُرِّب إلى ما تجتاز حبّتُه");
+  assert.deepStrictEqual(A.violations(r.dark, A.THEMES.dark), []);
 });
 
 test("[AC-01] الفيروزيُّ لا يكتب شيئًا، وغيرُه يكتب في نطاق سِمتَي محراب وحدهما", () => {
@@ -81,7 +99,7 @@ test("[AC-01] الدمجُ لا يدهس ما كتبه المستخدم، ويح
   const dark = first.result["[محراب الداكنة]"];
   assert.strictEqual(dark["statusBar.background"], "#FF00FF", "قيمةُ المستخدم بقيت");
   assert.strictEqual(dark["tab.activeBackground"], "#111111");
-  assert.strictEqual(dark.focusBorder, "#E0A84A");
+  assert.strictEqual(dark.focusBorder, A.ACCENTS.find((x) => x.id === "amber").dark);
   assert.ok(!("statusBar.background" in first.owned["[محراب الداكنة]"]), "لا نملك ما لم نكتبه");
   assert.strictEqual(first.result["editor.background"], "#000000");
 

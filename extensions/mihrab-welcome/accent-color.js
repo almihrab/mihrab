@@ -18,9 +18,10 @@
  * ‏(١) الحافّةُ المركَّزة ‎≥ 3:1‎ على خلفيّة المحرّر (‏WCAG 1.4.11 لعناصر الواجهة)،
  * ‏(٢) نصُّ الأزرار وشريطِ الحالة ‎≥ 4.5:1‎ على اللون وعلى لون التحويم،
  * ‏(٣) نصُّ التحديد في القوائم ‎≥ 4.5:1‎ على لون التحديد المشتقّ من اللون،
- * ‏(٤) نصُّ اللوحات ‎≥ 4.5:1‎ فوق الزجاج عند ذروة التوهّج — **النموذجُ نفسُه** الذي يحرس به L0 ورقةَ
- *     الزجاج (‏`_glass_contrast`)، لأنّ التوهّجَ يُشتقّ من `focusBorder` الذي نغيّره هنا.
- * واللونُ المخصَّص يُقرَّب من الأبيض أو الأسود بأصغر خطوةٍ تجتاز الثلاثة معًا.
+ * ‏(٤) ما تقيسه حرّاسُ الزجاج في L0 كلُّه بهذا اللون — النصُّ فوق البطاقات وحبّةِ العنوان عند ذروة التوهّج،
+ *     والقوائمُ ولوحةُ الأوامر والإشعارات حتّى أدنى شفافيّة — **بالنموذج نفسِه** (‏MODEL أدناه)، لأنّ التوهّجَ
+ *     وصبغةَ القوائم يُشتقّان من `focusBorder` الذي نغيّره هنا. وL0 يطابق النموذجين.
+ * واللونُ المخصَّص يُقرَّب من الأبيض أو الأسود بأصغر خطوةٍ تجتاز القيودَ كلَّها معًا.
  */
 
 const SECTION = "mihrab.appearance";
@@ -39,13 +40,14 @@ const THEMES = {
     editor: "#0F1C24",
     surfaces: ["#12212B", "#12212B"], // sideBar.background · panel.background
     shell: "#0A161C",
-    text: ["#C4CFD1", "#B7C2C4", "#AFC0C4", "#D4DEDF", "#D4DEDF"],
+    text: ["#C4CFD1", "#B7C2C4", "#B2C3C6", "#D4DEDF", "#D4DEDF"],
     inks: ["#062420", "#F2F7F6"],
     hoverToward: "#FFFFFF",
     alpha: { tab: "33", activity: "38", sash: "99" },
     // التحديدُ في القوائم والأشجار: اللونُ ممزوجًا بسطح اللوحة، ونصُّه (النشِط · غيرُ النشِط).
     selection: { active: 0.28, inactive: 0.19 },
     selectionText: ["#EDE6D6", "#B7C2C4"],
+    tabText: "#EDE6D6", // modernEditorTab.activeForeground
   },
   light: {
     label: "محراب الفاتحة",
@@ -55,24 +57,115 @@ const THEMES = {
     text: ["#3A4940", "#3A4940", "#4A4336", "#33474C", "#33474C"],
     inks: ["#EAF6F2", "#10201C"],
     hoverToward: "#000000",
-    alpha: { tab: "24", activity: "26", sash: "80" },
+    alpha: { tab: "24", activity: "40", sash: "80" },
     selection: { active: 0.14, inactive: 0.09 },
     selectionText: ["#243B36", "#3A4940"],
+    tabText: "#2C3B40",
   },
 };
 
-// يُقرأ من patches/mihrab-glass.css (والاختبارُ يطابقهما).
-const GLASS = { tint: 0.45, glow: 0.55 };
+/*
+ * نموذجُ حرّاس الزجاج في L0 (‏tests/static/lint_patchers.py: ‏_glass_contrast و_glass_menu_contrast
+ * و_glass_popup_contrast) — لأنّ كلَّ ما يقيسونه يُشتقّ من ‏focusBorder، وهو ما يكتبه لونُ التطبيق.
+ * ‏**L0 يقرأ هذا الكائنَ** (بين العلامتين، ‏JSON خالص) ويطابقه بالسمتين وورقة الزجاج، ويقيس الألوانَ السبعة
+ * بنموذجه هو (وبحارس التبويبات ‏_glass_tabs_readable) فوق ما يكتبه ‏customizationsFor، ويشغّل نموذجَ هذه الوحدة
+ * ليطابق أدنى تباينٍ فيه أدناه هناك — فلا ينجرف أحدُهما عن الآخر.
+ */
+// MODEL-BEGIN
+const MODEL = {
+  "glass": {
+    "tint": 0.45,
+    "teal": 0.55,
+    "bottom": 0.3,
+    "tealInactive": 0.3,
+    "bottomInactive": 0.15,
+    "titlebarOff": 0.05,
+    "header": 0.4,
+    "menuTint": 0.18,
+    "menuSelection": 0.3,
+    "menuOff": 0.1,
+    "quickInputOff": 0.1,
+    "notificationsOff": 0.1
+  },
+  "dark": {
+    "sheen": 0.04,
+    "saturate": 1.85,
+    "keybindingOpacity": 0.7,
+    "colors": {
+      "editor": "#0F1C24",
+      "sideBar": "#12212B",
+      "panel": "#12212B",
+      "activityBar": "#142129",
+      "shell": "#0A161C",
+      "inactiveShell": "#0D1A21",
+      "sectionHeader": "#182A34",
+      "text": [
+        "#C4CFD1",
+        "#B7C2C4",
+        "#B2C3C6",
+        "#D4DEDF",
+        "#D4DEDF"
+      ],
+      "activityInactive": "#93A0A5",
+      "titleActive": "#C4CFD1",
+      "titleInactive": "#9BA9AC",
+      "menuBackground": "#152530",
+      "menuForeground": "#F0F0F0",
+      "menuEdge": "#F0F0F0",
+      "quickInputBackground": "#152530",
+      "quickInputForeground": "#C4CFD1",
+      "notificationsBackground": "#152530",
+      "notificationsForeground": "#C4CFD1"
+    }
+  },
+  "light": {
+    "sheen": 0.16,
+    "saturate": 1.25,
+    "keybindingOpacity": 0.85,
+    "colors": {
+      "editor": "#F5F0E4",
+      "sideBar": "#EFE8D8",
+      "panel": "#EFE8D8",
+      "activityBar": "#EAE3D1",
+      "shell": "#E4DCC8",
+      "inactiveShell": "#E9E2D0",
+      "sectionHeader": "#E7E0CE",
+      "text": [
+        "#3A4940",
+        "#3A4940",
+        "#4A4336",
+        "#33474C",
+        "#33474C"
+      ],
+      "activityInactive": "#675F50",
+      "titleActive": "#3E4E44",
+      "titleInactive": "#57594C",
+      "menuBackground": "#FBF7EC",
+      "menuForeground": "#2A3730",
+      "menuEdge": "#2A3730",
+      "quickInputBackground": "#EFE8D8",
+      "quickInputForeground": "#3A4940",
+      "notificationsBackground": "#EFE8D8",
+      "notificationsForeground": "#3A4940"
+    }
+  }
+};
+// MODEL-END
+THEMES.dark.model = MODEL.dark;
+THEMES.light.model = MODEL.light;
+
 const HOVER_MIX = 0.1;
 
+// قُرِّبت ثمانيةٌ من القيم الأصليّة بأصغر خطوة (‏fitAccent) لمّا اتّسع نموذجُ L0 في الأقسام 1–4 (التشبيعُ واللمعةُ
+// والقوائمُ المصبوغةُ باللون): بقيمها الأولى كانت ترسب في الزجاج أو القوائم بسمةٍ واحدةٍ على الأقلّ.
 const ACCENTS = [
   { id: "teal", label: "فيروزيّ", detail: "لونُ محراب — السمةُ كما هي", dark: "#31A796", light: "#0F7C6E" },
-  { id: "emerald", label: "زمرّديّ", dark: "#4CAF6E", light: "#1E7A46" },
-  { id: "lapis", label: "لازورديّ", dark: "#5B95E5", light: "#2160B0" },
-  { id: "amethyst", label: "بنفسجيّ", dark: "#A68BE6", light: "#6A4CB6" },
-  { id: "carnelian", label: "عقيقيّ", dark: "#E37A86", light: "#A63A4D" },
-  { id: "amber", label: "كهرمانيّ", dark: "#E0A84A", light: "#8F5E12" },
-  { id: "slate", label: "رصاصيّ", dark: "#8FA3B8", light: "#4A5E73" },
+  { id: "emerald", label: "زمرّديّ", dark: "#48A669", light: "#1E7A46" },
+  { id: "lapis", label: "لازورديّ", dark: "#5B95E5", light: "#3770B8" },
+  { id: "amethyst", label: "بنفسجيّ", dark: "#9E84DB", light: "#795EBD" },
+  { id: "carnelian", label: "عقيقيّ", dark: "#E37A86", light: "#AF4E5F" },
+  { id: "amber", label: "كهرمانيّ", dark: "#BE8F3F", light: "#8F5E12" },
+  { id: "slate", label: "رصاصيّ", dark: "#8193A6", light: "#5C6E81" },
 ];
 
 // ── حسابُ الألوان (sRGB كما يمزج المتصفّح في color-mix) ──
@@ -83,8 +176,16 @@ function parseHex(hex) {
   return [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16));
 }
 
+// التقريبُ إلى الزوجيّ عند النصف كما في ‏round() عند حرّاس L0 (‏_mix_hex): بـ‏Math.round اختلف لونُ الاختصار فوق
+// توهّج الفاتحة بقناةٍ واحدة (‎#3F4B44‎ مقابل ‎#3F4A44‎) فاختلف التباينُ ‎0.05‎ — والنموذجان يجب أن يتطابقا.
+function roundHalfEven(v) {
+  const f = Math.floor(v);
+  if (v - f !== 0.5) return Math.round(v);
+  return f % 2 === 0 ? f : f + 1;
+}
+
 function toHex(rgb) {
-  return "#" + rgb.map((v) => Math.round(v).toString(16).padStart(2, "0").toUpperCase()).join("");
+  return "#" + rgb.map((v) => roundHalfEven(v).toString(16).padStart(2, "0").toUpperCase()).join("");
 }
 
 /** `color-mix(in srgb, a t, b)` */
@@ -116,15 +217,91 @@ function inkFor(accent, theme) {
       Math.min(contrast(best, accent), contrast(best, hover)) ? ink : best);
 }
 
-/** أدنى تباينٍ لنصّ اللوحات فوق الزجاج عند ذروة التوهّج بهذا اللون. */
-function glassContrast(accent, theme) {
-  const backdrop = mix(accent, theme.shell, GLASS.glow);
-  let min = Infinity;
-  for (const surface of theme.surfaces) {
-    const glass = mix(surface, backdrop, GLASS.tint);
-    for (const t of theme.text) min = Math.min(min, contrast(t, glass));
+/** ‏`saturate()` بمصفوفة Filter Effects، في sRGB أو في الخطّيّ — يُحسَب الاثنان ويغلب الأسوأ (كما في L0). */
+function saturate(hex, s, linear) {
+  const m = [[0.213 + 0.787 * s, 0.715 - 0.715 * s, 0.072 - 0.072 * s],
+    [0.213 - 0.213 * s, 0.715 + 0.285 * s, 0.072 - 0.072 * s],
+    [0.213 - 0.213 * s, 0.715 - 0.715 * s, 0.072 + 0.928 * s]];
+  let c = parseHex(hex).map((x) => x / 255);
+  if (linear) c = c.map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
+  let out = m.map((row) => Math.min(1, Math.max(0, row[0] * c[0] + row[1] * c[1] + row[2] * c[2])));
+  if (linear) out = out.map((x) => (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055));
+  return toHex(out.map((x) => x * 255));
+}
+
+/**
+ * ما يقيسه L0 بهذا اللون: لكلّ مجموعةٍ أدنى «تباينٍ ÷ حدِّه» (‏‎≥1‎ يجتاز)، وأدنى تباينٍ خامٍ، وكلُّ تباينٍ قيس
+ * (‏seen — يطابق L0 مجموعتَها بعينها: حالةٌ يُسقطها النموذجُ تُرى ولو لم تكن الدنيا).
+ * ‏glass: النصُّ فوق البطاقات وحبّةِ العنوان عند ذروة التوهّج (والأيقوناتُ غيرُ النشطة ‎≥3‎)؛ ‏menu: نصُّ القوائم
+ * واختصاراتُها وحافّةُ التحديد ‎≥3‎ حتّى أدنى شفافيّة؛ ‏popup: لوحةُ الأوامر والإشعارات حتّى أدنى شفافيّة.
+ */
+function glassChecks(accent, theme) {
+  const G = MODEL.glass, T = theme.model, c = T.colors;
+  const margin = { glass: Infinity, menu: Infinity, popup: Infinity };
+  const raw = { glass: Infinity, menu: Infinity, popup: Infinity };
+  const seen = { glass: [], menu: [], popup: [] };
+  const note = (k, fg, bg, need) => {
+    const r = contrast(fg, bg);
+    seen[k].push(r);
+    if (r < raw[k]) raw[k] = r;
+    if (r / need < margin[k]) margin[k] = r / need;
+  };
+  const shells = [c.shell, c.inactiveShell];
+  const sat = (h, lin) => saturate(h, T.saturate, lin);
+  // حبّةُ شريط العنوان: نشطةً بقشرتها وذروتها، وغيرَ نشطةٍ بقشرتها وتوهّجها الخافت.
+  for (const [fg, shell, teal, bottom] of [[c.titleActive, c.shell, G.teal, G.bottom],
+    [c.titleInactive, c.inactiveShell, G.tealInactive, G.bottomInactive]]) {
+    for (const a of [teal, bottom]) for (const lin of [false, true]) {
+      const back = sat(mix(accent, shell, a), lin);
+      for (const sheen of [0, T.sheen]) note("glass", fg, mix("#FFFFFF", mix(c.sideBar, back, G.tint - G.titlebarOff), sheen), 4.5);
+    }
   }
-  return min;
+  // البطاقات: الشريطُ الجانبيّ (ورأسُ قسمه) واللوحةُ وشريطُ الأنشطة، فوق كلِّ ذروة.
+  const peaks = [];
+  for (const shell of shells) for (const a of [G.teal, G.bottom]) for (const lin of [false, true]) peaks.push(sat(mix(accent, shell, a), lin));
+  [c.sideBar, c.panel, c.activityBar].forEach((surface, i) => {
+    for (const back of peaks) for (const sheen of [0, T.sheen]) {
+      const glass = mix("#FFFFFF", mix(surface, back, G.tint), sheen);
+      const grounds = [glass];
+      if (i === 0 && c.sectionHeader) grounds.push(mix(c.sectionHeader, glass, G.header));
+      for (const g of grounds) {
+        for (const t of c.text) note("glass", t, g, 4.5);
+        if (i === 2) note("glass", c.activityInactive, g, 3);
+      }
+    }
+  });
+  // القوائمُ ولوحةُ الأوامر والإشعارات: فوق المحرّر والقشرتين وتوهّجهما (بلا تشبيع)، بالشفافيّة الافتراضيّة والدنيا.
+  const grounds = [c.editor];
+  for (const shell of shells) grounds.push(shell, mix(accent, shell, G.teal), mix(accent, shell, G.bottom));
+  const inner = mix(accent, c.menuBackground, G.menuTint);
+  for (const opacity of [0.8, 0.5]) {
+    for (const back of grounds) {
+      const bg = mix(inner, back, opacity - G.menuOff);
+      const sel = mix(accent, bg, G.menuSelection);
+      note("menu", c.menuForeground, bg, 4.5);
+      note("menu", c.menuForeground, sel, 4.5);
+      note("menu", mix(c.menuForeground, bg, T.keybindingOpacity), bg, 4.5);
+      note("menu", c.menuEdge, bg, 3);
+      note("menu", c.menuEdge, sel, 3);
+      for (const [pbg, pfg, off] of [[c.quickInputBackground, c.quickInputForeground, G.quickInputOff],
+        [c.notificationsBackground, c.notificationsForeground, G.notificationsOff]]) {
+        note("popup", pfg, mix(pbg, back, opacity - off), 4.5);
+      }
+    }
+  }
+  return { margin, raw, seen };
+}
+
+/** أدنى «تباينٍ ÷ حدِّه» للنصّ فوق الزجاج عند ذروة التوهّج بهذا اللون (‏‎≥1‎ يجتاز). */
+function glassContrast(accent, theme) {
+  return glassChecks(accent, theme).margin.glass;
+}
+
+// حبّةُ التبويب النشط: لونُ المحرّر ممزوجًا بالتمييز (‏gen_themes.py) — وإلّا بقيت فيروزيّةً مع كلّ لون.
+const TAB_MIX = 0.22;
+
+function tabPillOf(accent, theme) {
+  return mix(accent, theme.editor, TAB_MIX);
 }
 
 function selectionOf(accent, theme) {
@@ -141,9 +318,15 @@ function violations(accent, theme) {
   if (contrast(theme.selectionText[0], sel.active) < 4.5 ||
       contrast(theme.selectionText[1], sel.inactive) < 4.5) out.push("selection");
   if (contrast(accent, theme.editor) < 3) out.push("focus");
+  // حبّةُ التبويب النشط (‏_glass_tabs_readable في L0): تتميّز عن الشريط ‎≥1.3‎، ونصُّها ‎≥4.5‎، وحافّةُ الحالة
+  // بلون التمييز ‎≥3‎ فوقها وفوق الصفّ المحدَّد غيرِ النشط.
+  const pill = tabPillOf(accent, theme);
+  if (contrast(pill, theme.editor) < 1.3 || contrast(theme.tabText, pill) < 4.5 ||
+      contrast(accent, pill) < 3 || contrast(accent, sel.inactive) < 3) out.push("tab");
   const ink = inkFor(accent, theme);
   if (Math.min(contrast(ink, accent), contrast(ink, hoverOf(accent, theme))) < 4.5) out.push("ink");
-  if (glassContrast(accent, theme) < 4.5) out.push("glass");
+  const g = glassChecks(accent, theme).margin;
+  for (const k of ["glass", "menu", "popup"]) if (g[k] < 1) out.push(k);
   return out;
 }
 
@@ -205,6 +388,7 @@ function customizationsFor(accent, theme) {
     "modernTab.activeBackground": accent + theme.alpha.tab,
     "modernActivityBarItem.activeBackground": accent + theme.alpha.activity,
     "modernSash.gripForeground": accent + theme.alpha.sash,
+    "modernEditorTab.activeBackground": tabPillOf(accent, theme),
     "list.activeSelectionBackground": selectionOf(accent, theme).active,
     "list.inactiveSelectionBackground": selectionOf(accent, theme).inactive,
   };
@@ -363,14 +547,17 @@ module.exports = {
   CUSTOM_ID,
   DEFAULT_ID,
   THEMES,
-  GLASS,
+  MODEL,
   ACCENTS,
   mix,
   contrast,
   inkFor,
   hoverOf,
   selectionOf,
+  tabPillOf,
   glassContrast,
+  glassChecks,
+  saturate,
   violations,
   fitAccent,
   resolveAccent,
