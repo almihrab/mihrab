@@ -1040,6 +1040,9 @@ def _titlebar_statusbar_pills():
         assert r and r[1] == [] and {k: flat(x) for k, x in _css_decls(r[0])} == {"bottom": val}, (
             f"إزاحةُ «{tail[-40:]}» فوق حبّة شريط الحالة: {r and (r[1], r[0].strip())} لا bottom {val} في أعلى الورقة")
     assert {t for (g, t) in ctx} == set(_SHAPE_TAILS), f"قواعدُ شكلٍ خارج البوّابة غيرُ المكتوبة: {sorted(ctx)}"
+    r = ctx.get((_SHAPE_GATE, _SHAPE_TAILS[3]))
+    assert r and r[1] == [] and {k: flat(x) for k, x in _css_decls(r[0])} == {"display": "none"}, (
+        f"منقارُ بند الحالة فوق الحبّة: {r and (r[1], r[0].strip())} لا display none في أعلى الورقة")
     # ولا قاعدةَ أخرى في الورقة تمسّ حدودَ شريط الحالة أو قصَّ خلفيّته (قاعدةٌ لاحقةٌ تُلغي الحبّة — مراجعةُ الاختبارات).
     others = [(flat(sel)[-60:], k) for sel, d in _css_rules_any_depth(body) for k, _x in _css_decls(d)
               if ".part.statusbar" in sel and not flat(sel).endswith(SB) and re.match(r"border|background-clip|padding", k)]
@@ -2045,7 +2048,9 @@ _SHAPE_GATE = (".monaco-workbench.floating-panels:is(.mihrab-mihrab-themes-theme
                ".mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact)")
 _SHAPE_TAILS = (" .part.statusbar.mihrab-statusbar-card",
                 ":not(.nostatusbar):has(.part.statusbar.mihrab-statusbar-card) > .notifications-toasts:not(.top-right)",
-                ":not(.nostatusbar):has(.part.statusbar.mihrab-statusbar-card) > .notifications-center:not(.top-right)")
+                ":not(.nostatusbar):has(.part.statusbar.mihrab-statusbar-card) > .notifications-center:not(.top-right)",
+                # ولا منقارَ فوق بند الحالة: المركزُ فوق الحبّة بفجوة فيبقى نتوءًا معلَّقًا (مراجعةُ التجربة).
+                " .part.statusbar.mihrab-statusbar-card > .items-container > .statusbar-item.has-beak > .status-bar-item-beak-container")
 
 
 def _is_shape_rule(part):

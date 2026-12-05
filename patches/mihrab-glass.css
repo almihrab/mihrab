@@ -498,3 +498,10 @@
 .monaco-workbench.floating-panels:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.nostatusbar):has(.part.statusbar.mihrab-statusbar-card) > .notifications-center:not(.top-right) {
 	bottom: 48px;
 }
+
+/* ── ٨د) لا «منقارَ» فوق بند الحالة. المنبعُ يرسم مثلّثًا ‎10×5‎ فوق البند الذي فتح المركزَ (الجرس) يصله بالمركز الملاصق
+   للشريط — والمركزُ هنا فوق الحبّة بفجوة ‎10px‎، فيبقى المثلّثُ نتوءًا معلَّقًا على حافّة الحبّة (قِيس ‎2×3px‎ في اللقطة؛
+   مراجعةُ التجربة). ── */
+.monaco-workbench.floating-panels:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.statusbar.mihrab-statusbar-card > .items-container > .statusbar-item.has-beak > .status-bar-item-beak-container {
+	display: none;
+}

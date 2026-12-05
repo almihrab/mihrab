@@ -1063,6 +1063,8 @@ def _titlebar_card_shipped():
         "حشوةُ رأس مركز الإشعارات المعكوسة (ورقةُ الاتّجاه، القاعدة 46) غائبةٌ عن الورقة المشحونة")
     assert re.search(r'\.notifications-center-header-toolbar \.action-item\{margin-right:0;margin-left:4px', css_sq), (
         "هوامشُ أزرار الإشعارات المعكوسة (ورقةُ الاتّجاه، القاعدة 46) غائبةٌ عن الورقة المشحونة")
+    assert re.search(r"\.part\.statusbar\.mihrab-statusbar-card>\.items-container>\.statusbar-item\.has-beak>\.status-bar-item-beak-container\{display:none", css_sq), (
+        "إخفاءُ منقار بند الحالة فوق الحبّة (الزجاج ٨د) غائبٌ عن الورقة المشحونة")
     assert re.search(r"\.center-adjacent-toolbar-container:not\(\.has-no-actions\):not\(\.overflowing\)\+\.update-toolbar-container\{margin-right:0", css_sq), (
         "قاعدةُ الأخوّة المعكوسة (القاعدة 42، ما يجاور المركز) غائبةٌ عن الورقة المشحونة")
     assert re.search(r"light-color-theme-json\)\{--modern-ui-glass-notifications-background: ?color-mix\(", css_sq), (

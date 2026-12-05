@@ -586,6 +586,11 @@ async function checkNotificationsGlass(cdp, tag) {
     if (!t) return null; const cr = c.getBoundingClientRect();
     const btn = [...c.querySelectorAll(".notifications-center-header-toolbar .action-item")].filter(x => x.offsetParent).map(x => x.getBoundingClientRect().left - cr.left);
     return { rtl: getComputedStyle(c).direction === "rtl", gap: cr.right - t.getBoundingClientRect().right, btn: btn.length ? Math.min(...btn) : null }; })()`);
+  // ولا منقارَ فوق بند الحالة الذي فتح المركز: المركزُ فوق الحبّة بفجوة فيبقى نتوءًا معلَّقًا (مراجعةُ التجربة).
+  const beak = await cdp.evaluate(`(() => { const b = [...document.querySelectorAll(".part.statusbar .statusbar-item.has-beak > .status-bar-item-beak-container")];
+    return b.map(x => { const r = x.getBoundingClientRect(); return r.width * r.height; }); })()`);
+  if (beak.length && beak.every(a => a === 0)) ok(`${tag}لا منقارَ فوق حبّة الحالة`, `${beak.length} بند`);
+  else bad(`${tag}لا منقارَ فوق حبّة الحالة`, beak.length ? `مساحتُه ${beak.join("/")}` : "لا بندَ بمنقار والمركزُ مفتوح — تغيّر المنبع");
   // وأزرارُ الرأس بهوامش معكوسة: آخرُها يسارًا كان على ‎2.8px‎ تحت انحناء الزاوية (مراجعةُ الشيفرة) — ‎6.8‎ كالمنبع.
   if (h && h.rtl) {
     if (h.btn !== null && h.btn >= 6) ok(`${tag}أزرارُ رأس مركز الإشعارات بعيدةٌ عن الحافّة`, `${h.btn.toFixed(1)}px`);

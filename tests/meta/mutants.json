@@ -5886,6 +5886,16 @@
       "new": ".notifications-center-header-toolbar .action-item:first-child {\n\tmargin-left: 4px;\n}",
       "expect": "هوامشُ أزرار الإشعارات",
       "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] الزرُّ الأوّل بلا هامشه عن جهة العنوان: يلتصق بالعنوان الطويل (مراجعةُ الشيفرة)."
+    },
+    {
+      "id": "statusbar-beak-kept",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": ".status-bar-item-beak-container {\n\tdisplay: none;\n}",
+      "new": ".status-bar-item-beak-container {\n\tdisplay: block;\n}",
+      "expect": "منقارُ بند الحالة",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] المنقارُ ظاهرٌ فوق الجرس والمركزُ بعيدٌ بفجوة: نتوءٌ معلَّقٌ على حافّة الحبّة (مراجعةُ التجربة)."
     }
   ]
 }
