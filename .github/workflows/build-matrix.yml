@@ -115,6 +115,10 @@ jobs:
       - name: وظيفةُ نشر Cloudflare
         run: python tests/static/test_cloudflare_job.py
 
+      # ‏[WEB-12] محرابُ المتصفّح لا يُقلِع في إطار: ‏boot-early.js وboot.js يُشغَّلان على صفحةٍ مزيّفة.
+      - name: رفضُ الإطار في محراب المتصفّح
+        run: node tests/static/test_web_frame.mjs
+
       # [TST-03] شاهدُ التفعيل في lint_patchers يتتبّع الوحداتِ لا ملفَّه وحده: شرطُ تقسيم الملفّ.
       - name: شاهدُ التفعيل عبر الوحدات
         run: python tests/static/test_activation_witness.py
@@ -167,6 +171,7 @@ jobs:
           python tests/static/test_urls.py
           python tests/static/test_web_tree.py
           python tests/static/test_cloudflare_job.py
+          node tests/static/test_web_frame.mjs
           python tests/static/test_activation_witness.py
           python tests/static/test_lint_framework.py
           python tests/meta/mutant_anchors.py

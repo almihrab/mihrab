@@ -17,6 +17,40 @@
  *
  * ⚠️ مصدرُ الحقيقة هنا. `build/patch_web_host.py` ينسخه ويؤكّد تطابقَه بايتًا ببايت.
  */
+// ── لا إقلاعَ داخل إطار [WEB-12] ──
+// صفحةٌ في إطارٍ على موقعٍ آخر تُغطّى بطبقةٍ شفّافة، فيضغط الزائرُ «فتح مجلّد» أو «السماح» وهو
+// يظنّه زرًّا في ذلك الموقع (clickjacking). وسياسةُ المضيف (`frame-ancestors 'none'`) تمنعه حيث
+// تُرسَل، وهذا يمنعه حيث لا تُرسَل: مضيفٌ بلا ترويسات، أو نسخةٌ يستضيفها غيرُنا.
+// والصفحةُ مخفيّةٌ حتّى هنا (‏`html.mihrab-pending` في index.html)، فلا زرَّ يُرسَم قبل القرار.
+// ومقارنةُ `top` بأصلٍ آخر لا ترمي في المتصفّحات الحاليّة؛ فإن رمت فهو إطارٌ كذلك.
+// والعلَمُ `__mihrabFramed` يقرؤه `boot.js`، فلا يستورد الحزمةَ إلّا على `false` صريح.
+globalThis.__mihrabFramed = (function () {
+  var framed;
+  try { framed = window.self !== window.top; } catch (e) { framed = true; }
+  if (framed) {
+    var box = document.getElementById('mihrab-boot');
+    if (box) {
+      box.textContent = '';
+      var h = document.createElement('div'); h.className = 'name'; h.textContent = 'محراب';
+      var p = document.createElement('div'); p.className = 'lede';
+      p.textContent = 'محرابٌ لا يعمل داخل صفحةٍ أخرى. افتحه في نافذته، فتعرف أنّ ما تضغطه محرابٌ لا غيرُه.';
+      var nav = document.createElement('div'); nav.className = 'links';
+      var a = document.createElement('a');
+      // الصفحةُ بلا استعلامٍ ولا `#`: ذانك اختارهما من أطّرنا، والورشةُ تقرأ منهما (‏`?folder=`،
+      // ‏`?payload=`…). فرابطٌ نقدّمه نحن يفتح محرابًا لا ما رتّبه غيرُنا.
+      a.href = location.origin + location.pathname;
+      // نافذةٌ جديدةٌ لا تنقّلُ الإطار، و`noopener`: الصفحةُ الجديدةُ بلا مقبضٍ إلى من أطّرنا.
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = 'افتح محرابًا في نافذةٍ جديدة';
+      nav.appendChild(a);
+      box.appendChild(h); box.appendChild(p); box.appendChild(nav);
+    }
+  }
+  document.documentElement.classList.remove('mihrab-pending');
+  return framed;
+})();
+
 // لازمٌ **قبل** أيّ وحدة: الحزمةُ تحلّ مساراتِ العمّال والأصولِ منه.
 globalThis._VSCODE_FILE_ROOT = new URL('out/', document.baseURI).toString();
 // ولغةُ النواة: `out/nls.messages.js` مخبوزٌ عربيًّا، فليُعلَن ذلك. بدونه تعود
@@ -30,6 +64,9 @@ performance.mark('mihrab/willLoadWorkbench');
 // نوعُ MIME خاطئ). عندها لا يُنفَّذ `boot.js` إطلاقًا — فلو سكن المُلتقِطُ فيه لَما
 // وُجد من يبلّغ، ورأى الزائرُ شريطًا يدور إلى الأبد.
 (function () {
+  // في إطارٍ لا آلةَ حالة: مهلتُها ترسم شاشةَ فشلٍ فوق رسالة الإطار بعد دقيقتين، و`__mihrabBoot`
+  // الغائبُ يُبقي `boot.js` على بديله الصامت.
+  if (globalThis.__mihrabFramed) { return; }
   var hint = document.getElementById('mihrab-hint');
   var boot = document.getElementById('mihrab-boot');
   var done = false, failed = false;
