@@ -7838,6 +7838,96 @@
       "new": "      a.href = location.href;\n",
       "expect": "بلا استعلام المؤطِّر",
       "why": "[WEB-12] رابطُ «افتح محرابًا» يحمل استعلامَ من أطّرنا (‏`?payload=`، `?folder=`): نزكّي بصوتنا ما رتّبه غيرُنا."
+    },
+    {
+      "id": "l05-docs-url-dead",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "product-overrides/product.json",
+      "old": "\"documentationUrl\": \"@@site@@docs/\",",
+      "new": "\"documentationUrl\": \"@@site@@documentation/\",",
+      "expect": "رابطٌ ميّت في القائمة",
+      "why": "[L0-5] رابطُ «التوثيق» في القائمة يشير إلى صفحةٍ لا يولّدها الموقع: 404 من داخل محراب."
+    },
+    {
+      "id": "l05-config-folder-not-invoked",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "\"${_MIHRAB_PY}\" ../.mihrab-patch-config-folder.py . || { echo \"محراب: فشلت رُقعة مجلّد الإعدادات\" >&2; exit 1; }",
+      "new": ":",
+      "expect": "رقعة مجلّد الإعدادات",
+      "why": "[L0-5] كتلةُ الحقن تنسخ رقعةَ مجلّد الإعدادات ولا تشغّلها — صامتًا: لا خطأَ ولا رسالة، والبناءُ المشحون يبقى على .vscode."
+    },
+    {
+      "id": "l05-glossary-forbidden-term",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "site/content/editing.md",
+      "old": "استعمل لوحة الأوامر واكتب «طيّ»",
+      "new": "استعمل لوحة الأوامر السريعة واكتب «طيّ»",
+      "expect": "مصطلحاتٌ خارج المسرد",
+      "why": "[L0-5] التوثيقُ يقول «لوحة الأوامر السريعة» والواجهةُ «لوحة الأوامر»: يُشكِّك القارئَ في فهمه."
+    },
+    {
+      "id": "l05-langpack-declared-missing",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/language-pack-ar/package.json",
+      "old": "\"path\": \"./translations/extensions/vscode.bat.i18n.json\"",
+      "new": "\"path\": \"./translations/extensions/vscode.bat-x.i18n.json\"",
+      "expect": "ترجمة معلَنة مفقودة",
+      "why": "[L0-5] المانيفستُ يعلن ترجمةً لا ملفَّ لها: الحزمةُ تُرفض أو تسقط الترجمةُ صامتةً."
+    },
+    {
+      "id": "l05-config-folder-not-copied",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "[[ -f \"$ROOT/build/patch_config_folder.py\" ]] && cp -f \"$ROOT/build/patch_config_folder.py\" \"$UP/.mihrab-patch-config-folder.py\"\n",
+      "new": "",
+      "expect": "لا ينسخ patch_config_folder.py",
+      "why": "[L0-5] build.sh لا ينسخ الرقعةَ إلى شجرة المنبع، وكتلةُ الحقن تتخطّاها بـ`[ -f … ]` صامتةً."
+    },
+    {
+      "id": "l05-core-dir-not-copied",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "[[ -d \"$ROOT/patches/core\" ]] && { rm -rf \"$UP/.mihrab-core\"; cp -rf \"$ROOT/patches/core\" \"$UP/.mihrab-core\"; }\n",
+      "new": "",
+      "expect": "لا ينسخ patches/core",
+      "why": "[L0-5] وحدتا TS لمجلّد الإعدادات لا تُنسخان: استيرادٌ لملفٍّ غائب يُكتشف بعد أربعين دقيقةَ بناء."
+    },
+    {
+      "id": "l05-docs-origin-hardcoded",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "product-overrides/product.json",
+      "old": "  \"documentationUrl\": \"@@site@@docs/\",\n  \"keyboardShortcutsUrlWin\": \"@@site@@keyboard/\",\n  \"keyboardShortcutsUrlLinux\": \"@@site@@keyboard/\",\n  \"keyboardShortcutsUrlMac\": \"@@site@@keyboard/\",\n",
+      "new": "  \"documentationUrl\": \"https://old-host.invalid/docs/\",\n  \"keyboardShortcutsUrlWin\": \"https://old-host.invalid/keyboard/\",\n  \"keyboardShortcutsUrlLinux\": \"https://old-host.invalid/keyboard/\",\n  \"keyboardShortcutsUrlMac\": \"https://old-host.invalid/keyboard/\",\n",
+      "expect": "تبدأ بأصل الموقع",
+      "why": "[L0-5] روابطُ القائمة مكتوبةٌ على مضيفٍ ثابت لا على أصل الموقع (كما كانت على المضيف السابق): فحصُ «لا 404» لا يطابق شيئًا فيخضرّ على العدم."
+    },
+    {
+      "id": "l05-langpack-orphan",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/language-pack-ar/package.json",
+      "old": "\"path\": \"./translations/extensions/vscode.bat.i18n.json\"",
+      "new": "\"path\": \"./translations/extensions/vscode.clojure.i18n.json\"",
+      "expect": "غير معلَنة في المانيفست",
+      "why": "[L0-5] ملفُّ ترجمةٍ في الحزمة لا يعلنه المانيفست: لا يُحمَّل أبدًا ولا يشتكي شيء."
+    },
+    {
+      "id": "l05-glossary-quoted-not-screen",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "site/content/editing.md",
+      "old": "استعمل لوحة الأوامر واكتب «طيّ»",
+      "new": "استعمل «لوحة الأوامر السريعة» واكتب «طيّ»",
+      "expect": "مصطلحاتٌ خارج المسرد",
+      "why": "[L0-5] لفظٌ ممنوعٌ بين «» وليس نصًّا على الشاشة: الاقتباسُ وحده لا يُعفيه."
     }
   ]
 }
