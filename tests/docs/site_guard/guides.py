@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""الدليلان وروابطُ الموقع الداخليّة وما يُرسَم من Markdown [DEV-01] [LNK-01] [MD-01].
+"""الدليلان وروابطُ الموقع الداخليّة وما يُرسَم من Markdown وصورُه [DEV-01] [LNK-01] [MD-01] [IMG-01].
 
 للموقع دليلان: التوثيقُ على الجذر، ودليلُ المساهم تحت `/dev/`، ولكلٍّ فهرسُ بحثه يختاره `docs.js`
 من `data-index` على `<body>`. وعطوبُ هذا كلِّه لا ترمي خطأً: فهرسٌ خاطئٌ يُرجع نتائجَ الدليل الآخر،
@@ -18,6 +18,7 @@ TAGS = {
     "DEV-01": "صفحةً تبحث في فهرس الدليل الآخر أو في فهرسٍ غائب، أو «لا نتائج» لا تدلّ على الدليل الآخر باسمه، أو نتيجةَ بحثٍ إلى صفحةٍ غائبة أو في الدليل الخطأ، أو صفحةً في `site/dev/` بلا نتيجة، أو بابًا غائبًا عن الصفحة الأولى أو سطرَ المساهم تحت أزرارها، أو ترويسةً أو تذييلًا بلا رابط دليل المساهم، أو تذييلَ صفحة مساهمٍ يقود إلى التوثيق، أو سطرَ تبديلٍ ناقصًا في الدرج، أو رابطًا خارجيًّا في متن دليل المساهم بلا علامة «موقعٌ آخر»",
     "LNK-01": "رابطًا نسبيًّا أو سكربتًا أو صورةً أو ورقةً في أيّ صفحةٍ لا يجد هدفَه في المخرَج، أو مرساةً (‏`#…`) لا عنوانَ بها في صفحتها، أو رابطًا من جذر النطاق، أو حرفَ تحكّمٍ في صفحة",
     "MD-01": "تعليقَ HTML ظاهرًا نصًّا في صفحة، أو قائمةً مرقّمةً قطعتها كتلةُ كودٍ أو فقرة، أو معرِّفًا مكرَّرًا في صفحة",
+    "IMG-01": "صورةً بلا وصفٍ أو بلا عرضٍ وارتفاع، أو صورةَ متنٍ أبعادُها غيرُ أبعاد ملفّها أو تُحمَّل قبل أن يقترب منها القارئ، أو ملفًّا في `assets/media/` ليس PNG أو أكبرَ من ‎400‎ كيلوبايت أو لا تعرضه صفحة",
 }
 
 _BODY = re.compile(r"<body\b([^>]*)>")
@@ -216,3 +217,59 @@ def s48_md01_rendered_markdown(c):
         _dup = sorted(k for k, v in collections.Counter(_ID.findall(src)).items() if v > 1)
         if _dup:
             bad("[MD-01] معرِّفٌ مكرَّرٌ في %s: %s" % (page, "، ".join(_dup)))
+
+
+_IMG = re.compile(r"<img\b[^>]*>")
+_IMG_ATTR = re.compile(r'\b([a-z-]+)="([^"]*)"')
+_MEDIA_MAX = 400 * 1024   # مكتوبٌ هنا لا مستورَدٌ من المولِّد: حدٌّ يُرخى هناك يظهر هنا
+
+
+def _png_size(path):
+    with open(path, "rb") as f:
+        head = f.read(24)
+    if len(head) < 24 or head[:8] != b"\x89PNG\r\n\x1a\n" or head[12:16] != b"IHDR":
+        return None
+    return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
+
+
+def s49_img01_media(c):
+    # ── [IMG-01] الصورةُ تُقرأ بلا عين، وتحجز مكانَها، ولا تُثقل الصفحة ──
+    # ‏`render_md` يرسم `![وصف](اسم.png)` صورةً بأبعاد ملفّها. وعطوبُها كلُّها صامتة: صورةٌ بلا `alt`
+    # يقرؤها قارئُ الشاشة اسمَ ملف، وبلا `width`/`height` تقفز الصفحةُ تحت إصبع القارئ حين تصل،
+    # وأبعادٌ قديمةٌ بعد استبدال الملفّ تمطّ اللقطة، وصورةٌ بلا `loading="lazy"` تُجلَب ولو لم يبلغها
+    # أحد، وملفٌّ في `media/` لا تعرضه صفحةٌ يُشحَن مع كلّ نشر.
+    # والوصفُ والأبعادُ مطلوبةٌ من **كلّ** `<img>` في الموقع لا من صور المتن وحدَها، عمدًا: لا صورةَ
+    # زخرفيّةً اليوم، ومن يضيف واحدةً بـ`alt=""` يقرّر ذلك هنا صراحةً.
+    media = os.path.join(OUT, "assets", "media")
+    used = set()
+    for page in _pages():
+        for tag in _IMG.findall(read(page)):
+            a = dict(_IMG_ATTR.findall(tag))
+            if not a.get("alt", "").strip():
+                bad("[IMG-01] صورةٌ بلا وصفٍ في %s: %s" % (page, tag[:100]))
+            if not (a.get("width", "").isdigit() and a.get("height", "").isdigit()):
+                bad("[IMG-01] صورةٌ بلا عرضٍ وارتفاعٍ في %s — تقفز الصفحةُ حين تصل: %s" % (page, tag[:100]))
+                continue
+            rel = _target(page, a.get("src", "")) or ""
+            if not rel.startswith("assets/media/"):
+                continue
+            used.add(rel[len("assets/media/"):])
+            if a.get("loading") != "lazy" or a.get("decoding") != "async":
+                bad("[IMG-01] صورةُ متنٍ بلا `loading=\"lazy\" decoding=\"async\"` في %s: %s" % (page, a.get("src")))
+            full = os.path.join(OUT, *rel.split("/"))
+            size = _png_size(full) if os.path.isfile(full) else None
+            if size and size != (int(a["width"]), int(a["height"])):
+                bad("[IMG-01] أبعادُ %s في %s ‎%sx%s‎ وأبعادُ ملفّها ‎%dx%d‎"
+                    % (a.get("src"), page, a["width"], a["height"], size[0], size[1]))
+    if os.path.isdir(media):
+        for f in sorted(os.listdir(media)):
+            full = os.path.join(media, f)
+            if not os.path.isfile(full):
+                bad("[IMG-01] ‏`assets/media/%s` ليس ملفًّا — الصورُ بلا مجلّداتٍ فرعيّة" % f)
+                continue
+            if not _png_size(full):
+                bad("[IMG-01] ‏`assets/media/%s` ليس PNG" % f)
+            if os.path.getsize(full) > _MEDIA_MAX:
+                bad("[IMG-01] ‏`assets/media/%s` ‎%d‎ كيلوبايت، والحدُّ ‎%d‎" % (f, os.path.getsize(full) // 1024, _MEDIA_MAX // 1024))
+            if f not in used:
+                bad("[IMG-01] ‏`assets/media/%s` لا تعرضه صفحة — يُشحَن بلا قارئ" % f)

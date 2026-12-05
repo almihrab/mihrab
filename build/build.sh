@@ -967,6 +967,12 @@ if [[ -d "${_REH_DIRS[0]:-}" ]]; then
     echo "❌ فشل وصلُ الخطّ العربيّ في بناء الويب." >&2; exit 1; }
   "$PY_BIN" "$ROOT/build/bake_nls_arabic.py" "$WEB_DIR" || {
     echo "❌ فشل خبزُ العربيّة في بناء الويب." >&2; exit 1; }
+  # و`resources/server/` (‏favicon وأيقونتا PWA والمانيفست) يشحنها المنبعُ باسم VSCodium
+  # وأيقوناته — تُكتب هنا قبل التحزيم، وتُفحَص بايتيًّا في الحال.
+  "$PY_BIN" "$ROOT/build/patch_web_host.py" --reh "$WEB_DIR" || {
+    echo "❌ فشل فرضُ هويّة خادم الويب (resources/server)." >&2; exit 1; }
+  "$PY_BIN" "$ROOT/build/patch_web_host.py" --verify --reh "$WEB_DIR" || {
+    echo "❌ هويّةُ خادم الويب لا تطابق المصدر (resources/server)." >&2; exit 1; }
   assert_identity "$WEB_DIR" "الويب" || exit 1
 
   # ── (ط-0د1) والأثرُ يُحزَم — **حين تُطلَب السلسلة** [BR-05] ──

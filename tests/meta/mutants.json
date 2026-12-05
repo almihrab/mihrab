@@ -93,6 +93,21 @@
       "section": "s42_out01_fresh_output",
       "expect": "فشلٌ في منتصف المحو ترك المخرَجَ",
       "why": "يُقاس بمقبضٍ حابسٍ على ويندوز وحدَه؛ ومُصابُه أخضرُ على لينكس في CI."
+    },
+    {
+      "section": "s49_img01_media",
+      "expect": "ليس PNG",
+      "why": "ملفٌّ ثنائيّ لا يُزرَع باستبدال نصّ، والمولِّدُ يرفض غيرَ PNG قبله (حالةُ img-not-png في test_render_md.py)."
+    },
+    {
+      "section": "s49_img01_media",
+      "expect": "كيلوبايت، والحدُّ",
+      "why": "ملفٌّ ثنائيّ أكبرُ من السقف لا يُزرَع باستبدال نصّ، والمولِّدُ يرفضه قبله (حالتا img-too-big وimg-at-cap)."
+    },
+    {
+      "section": "s49_img01_media",
+      "expect": "ليس ملفًّا",
+      "why": "مجلّدٌ في media/ لا يُنسَخ أصلًا (الناسخُ يتخطّى المجلّدات): فحصُ سلامةٍ يبدّل انهيارًا برسالة."
     }
   ],
   "mutants": [
@@ -155,6 +170,86 @@
       "new": "| `030-simple-editor-rtl-input-XX.patch` |",
       "expect": "بلا مبرَّرٍ مكتوب",
       "why": "رقعةُ نواةٍ تُشحَن بلا سطرٍ يبرّرها هي دَينُ دمجٍ خفيّ — والحارسُ أمسك هذا فعلًا عند إضافة الرقعة ‎030‎."
+    },
+    {
+      "id": "l3-tree-missing-patcher",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/README.md",
+      "old": "patch_tabsdrop_rtl.py",
+      "new": "patch_tabsdrop_rtl_XX.py",
+      "expect": "غائبةٌ عن شجرة",
+      "why": "مرقِّعٌ يغيب عن شجرة الطبقة الثالثة لا يجده المطوّرُ إلّا بالبحث في المستودع — وجدولُ «السبع» السابقُ تجمّد هكذا."
+    },
+    {
+      "id": "l3-tree-name-only-in-prose",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/README.md",
+      "old": "│  │     patch_workbench_rtl.py\n",
+      "new": "",
+      "expect": "غائبةٌ عن شجرة",
+      "why": "الاسمُ يرد ثانيةً في نثر README تحت الشجرة؛ والبحثُ في الملفّ كلِّه كان يُبقي الفحصَ أخضرَ وقد حُذف من الشجرة."
+    },
+    {
+      "id": "l3-tree-missing-output-patcher",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/README.md",
+      "old": "      patch_web_host.py\n",
+      "new": "",
+      "expect": "غائبةٌ عن شجرة",
+      "why": "مرقِّعاتُ المخرَج في BUILD_PATCHERS لا PATCHERS؛ ولولا L3_BUILD_PATCHERS لغاب النوعُ الرابعُ عن الشجرة بلا حارس."
+    },
+    {
+      "id": "l3-build-patcher-unlisted",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/patch_manifest.py",
+      "old": "    \"patch_web_host.py\",\n]",
+      "new": "]",
+      "expect": "أضِفها إلى L3_BUILD_PATCHERS",
+      "why": "مرقِّعُ مخرَجٍ في الشجرة وفي BUILD_PATCHERS نُسي من L3_BUILD_PATCHERS: الرسالةُ تسمّي القائمةَ المنسيّة بدل «حُذف أو أُعيدت تسميتُه؟» المضلِّلة."
+    },
+    {
+      "id": "l3-build-patcher-not-called",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "\"$PY_BIN\" \"$ROOT/build/patch_web_host.py\" \"$_STATIC_DIR\" || {",
+      "new": "\"$PY_BIN\" \"$ROOT/build/patch_web_host_XX.py\" \"$_STATIC_DIR\" || {",
+      "expect": "لا يستدعيها build.sh للترقيع",
+      "why": "مرقِّعُ مخرَجٍ مسجَّلٌ لا يستدعيه build.sh يُشحَن المنتجُ بلا أثره؛ واستدعاءُ --verify الباقي وحدَه لا يُثبت أنّ أحدًا يرقّع."
+    },
+    {
+      "id": "l3-build-patcher-copy-not-call",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "\"$PY_BIN\" \"$ROOT/build/patch_web_host.py\" \"$_STATIC_DIR\" || {",
+      "new": "cp -f \"$ROOT/build/patch_web_host.py\" \"$_STATIC_DIR\" || {",
+      "expect": "لا يستدعيها build.sh للترقيع",
+      "why": "سطرُ نسخٍ يذكر المرقِّعَ لا يُشغّله: مرقِّعُ xterm يُنسَخ إلى المنبع في build.sh، فلو سقطت استدعاءاتُه بعد البناء لبقي اسمُه في سطر cp — وكان الحارسُ يعدّه استدعاءً."
+    },
+    {
+      "id": "l3-tree-name-only-in-arrow-comment",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/README.md",
+      "old": "│  │     patch_xterm_bidi.py             ← xterm",
+      "new": "│  │     (xterm)                         ← patch_xterm_bidi.py · xterm",
+      "expect": "غائبةٌ عن شجرة",
+      "why": "ما بعد «←» تعليقٌ لا مدخل: اسمٌ لا يرد إلّا فيه ليس في الشجرة، ولولا قصُّ التعليق لعُدّ حاضرًا."
+    },
+    {
+      "id": "l3-tree-stale-name",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/README.md",
+      "old": "│  │  mihrab-glass.css\n",
+      "new": "│  │  mihrab-glass-old.css\n",
+      "expect": "بلا مقابلٍ في المانيفست",
+      "why": "اسمٌ باقٍ في الشجرة بعد إعادة تسمية ملفّه يُرسِل المطوّرَ إلى ملفٍّ غير موجود — الخريطةُ الباليةُ كالناقصة."
     },
     {
       "id": "l0-check-measures-nothing",
@@ -7336,7 +7431,7 @@
     {
       "id": "dev-index-no-prefix",
       "file": "site/build.py",
-      "old": "_collect(DEV_CONTENT, DEV_SLUG_TITLE, DEV_SLUG_SECTION, \"dev/\", \"DEV_NAV\")",
+      "old": "_collect(DEV_CONTENT, DEV_SLUG_TITLE, DEV_SLUG_SECTION, GUIDES[\"dev\"][\"prefix\"], \"DEV_NAV\")",
       "new": "_collect(DEV_CONTENT, DEV_SLUG_TITLE, DEV_SLUG_SECTION, \"\", \"DEV_NAV\")",
       "expect": "نتيجةٌ في الدليل الخطأ",
       "why": "[DEV-01] نتائجُ دليل المساهم تقود إلى `/start/` في التوثيق أو إلى ‎404‎.",
@@ -8508,6 +8603,273 @@
       "new": "استعمل «لوحة الأوامر السريعة» واكتب «طيّ»",
       "expect": "مصطلحاتٌ خارج المسرد",
       "why": "[L0-5] لفظٌ ممنوعٌ بين «» وليس نصًّا على الشاشة: الاقتباسُ وحده لا يُعفيه."
+    },
+    {
+      "id": "img-alt-optional",
+      "file": "site/sitegen/text.py",
+      "old": "    if not alt:\n",
+      "new": "    if False:\n",
+      "expect": "img-no-alt",
+      "why": "[IMG-01] صورةٌ بلا وصفٍ تُرسَم: قارئُ الشاشة يقرأ اسمَ الملفّ بدلَ ما فيها.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "img-inline-allowed",
+      "file": "site/sitegen/text.py",
+      "old": "    if \"![\" in text:\n",
+      "new": "    if False:\n",
+      "expect": "img-inline",
+      "why": "[IMG-01] ‏`![` داخل جملةٍ يمرّ: يُرسَم «!» ورابطًا إلى الصورة، صامتًا.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "img-name-free",
+      "file": "site/sitegen/text.py",
+      "old": "    if not _IMG_NAME.match(name):\n",
+      "new": "    if False:\n",
+      "expect": "img-path",
+      "why": "[IMG-01] اسمٌ بمسارٍ يمرّ: `../` يخرج من `media/`، وصورةٌ في مجلّدٍ لا يُنسَخ تُكسر.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "img-para-swallows",
+      "file": "site/sitegen/text.py",
+      "old": "\\d+\\.\\s|>|!\\[)\", lines[i].strip()):",
+      "new": "\\d+\\.\\s|>)\", lines[i].strip()):",
+      "expect": "img-ends-para",
+      "why": "[IMG-01] الفقرةُ تبتلع سطرَ الصورة التالي فيصير نصًّا في جملتها (ويرفضه البناء) بدلَ أن يكون صورة.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "img-dims-swapped",
+      "file": "site/sitegen/text.py",
+      "old": "            'loading=\"lazy\" decoding=\"async\"></figure>' % (base, name, html.escape(alt), size[0], size[1]))\n",
+      "new": "            'loading=\"lazy\" decoding=\"async\"></figure>' % (base, name, html.escape(alt), size[1], size[0]))\n",
+      "expect": "وأبعادُ ملفّها",
+      "why": "[IMG-01] العرضُ والارتفاعُ مبدَّلان: اللقطةُ تُمطّ، والمكانُ المحجوزُ غيرُ مكانها.",
+      "sec": "s49_img01_media",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "img-alt-dropped",
+      "file": "site/sitegen/text.py",
+      "old": "            'loading=\"lazy\" decoding=\"async\"></figure>' % (base, name, html.escape(alt), size[0], size[1]))\n",
+      "new": "            'loading=\"lazy\" decoding=\"async\"></figure>' % (base, name, \"\", size[0], size[1]))\n",
+      "expect": "صورةٌ بلا وصف",
+      "why": "[IMG-01] المولِّدُ يُسقط الوصفَ من الوسم: الصورةُ صامتةٌ لقارئ الشاشة والمصدرُ سليم.",
+      "sec": "s49_img01_media",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "img-no-dims",
+      "file": "site/sitegen/text.py",
+      "old": "'<figure><img src=\"%s/assets/media/%s\" alt=\"%s\" width=\"%d\" height=\"%d\" '",
+      "new": "'<figure><img src=\"%s/assets/media/%s\" alt=\"%s\" data-w=\"%d\" data-h=\"%d\" '",
+      "expect": "بلا عرضٍ وارتفاع",
+      "why": "[IMG-01] صورةٌ بلا `width`/`height`: الصفحةُ تقفز تحت القارئ حين تصل.",
+      "sec": "s49_img01_media",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "img-eager",
+      "file": "site/sitegen/text.py",
+      "old": "            'loading=\"lazy\" decoding=\"async\"></figure>'",
+      "new": "            'decoding=\"async\"></figure>'",
+      "expect": "loading=",
+      "why": "[IMG-01] صورُ المتن تُجلَب مع الصفحة ولو لم يبلغها أحد.",
+      "sec": "s49_img01_media",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "img-cap-small",
+      "file": "site/sitegen/text.py",
+      "old": "MEDIA_MAX = 400 * 1024",
+      "new": "MEDIA_MAX = 1024",
+      "expect": "img-block",
+      "why": "[IMG-01] سقفُ حجم الصورة في المولِّد يُقاس: سقفٌ أصغرُ من اللقطة يرفض صورةً سليمة.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "img-orphan",
+      "file": "site/dev/authoring.md",
+      "old": "\n![أربعُ خطواتٍ مرقّمة: الثانيةُ تحتها كتلةُ JSON والثالثةُ تحتها ثلاثةُ أوامرَ sudo، والترقيمُ متّصلٌ من 1 إلى 4](steps-with-code.png)\n",
+      "new": "\n",
+      "expect": "لا تعرضه صفحة",
+      "why": "[IMG-01] صورةٌ في `media/` لا تعرضها صفحة: تُشحَن مع كلّ نشرٍ بلا قارئ.",
+      "sec": "s49_img01_media",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "img-base-fixed",
+      "file": "site/build.py",
+      "old": "base=_page_base(url_prefix + slug + \"/\"))",
+      "new": "base=\"..\")",
+      "expect": "رابطٌ داخليّ مكسور",
+      "why": "[LNK-01] أصلُ الصورة لا يُشتقّ من عمق الصفحة: صورُ دليل المساهم (‏`/dev/<slug>/`) تُكسر.",
+      "sec": "s47_lnk01_internal_links",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "img-media-not-copied",
+      "file": "site/build.py",
+      "old": "    for sub in (\"shots\", \"media\"):",
+      "new": "    for sub in (\"shots\",):",
+      "expect": "رابطٌ داخليّ مكسور",
+      "why": "[LNK-01] مجلّدُ `media/` لا يُنسَخ إلى المخرَج: كلُّ صورةٍ مستطيلٌ مكسور والبناءُ أخضر.",
+      "sec": "s47_lnk01_internal_links",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "img-cap-off",
+      "file": "site/sitegen/text.py",
+      "old": "    if os.path.getsize(path) > MEDIA_MAX:\n",
+      "new": "    if False:\n",
+      "expect": "img-too-big",
+      "why": "[IMG-01] سقفُ حجم الصورة لا يُقاس في المولِّد: لقطةٌ بميغابايتاتٍ تُشحَن في صفحة.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "img-cap-inclusive",
+      "file": "site/sitegen/text.py",
+      "old": "    if os.path.getsize(path) > MEDIA_MAX:\n",
+      "new": "    if os.path.getsize(path) >= MEDIA_MAX:\n",
+      "expect": "img-at-cap",
+      "why": "[IMG-01] صورةٌ على السقف تمامًا تُرفَض: الحدُّ المكتوب في الصفحة غيرُ ما يُطبَّق.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "img-alt-quote-raw",
+      "file": "site/sitegen/text.py",
+      "old": "            'loading=\"lazy\" decoding=\"async\"></figure>' % (base, name, html.escape(alt), size[0], size[1]))\n",
+      "new": "            'loading=\"lazy\" decoding=\"async\"></figure>' % (base, name, html.escape(alt, quote=False), size[0], size[1]))\n",
+      "expect": "img-alt-escaped",
+      "why": "[IMG-01] علامةُ تنصيصٍ في الوصف لا تُهرَّب: تُغلق السِّمةَ فيُقطع الوصفُ ويتسرّب باقيه وسمًا.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "img-msg-stashed",
+      "file": "site/sitegen/text.py",
+      "old": "                          \"تُكتب بين علامتَي كود: %s\" % orig)\n",
+      "new": "                          \"تُكتب بين علامتَي كود: %s\" % text)\n",
+      "expect": "img-inline-msg",
+      "why": "[IMG-01] رسالةُ الرفض تقتبس النصَّ بعد خبء الكود: الكاتبُ يقرأ حروفَ تحكّمٍ بدلَ ما كتب.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "web-reh-not-applied",
+      "file": "build/build.sh",
+      "old": "  \"$PY_BIN\" \"$ROOT/build/patch_web_host.py\" --reh \"$WEB_DIR\" || {\n",
+      "new": "  true || {\n",
+      "expect": "خادمُ الويب يُشحَن بأيقونة VSCodium",
+      "why": "[BR-07] شجرةُ الخادم تُحزَم بـresources/server/ المنبع: أيقونةُ VSCodium في التبويب وفي «تثبيتُ التطبيق».",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "web-reh-unverified",
+      "file": "build/build.sh",
+      "old": "  \"$PY_BIN\" \"$ROOT/build/patch_web_host.py\" --verify --reh \"$WEB_DIR\" || {\n",
+      "new": "  true || {\n",
+      "expect": "خادمُ الويب يُشحَن بأيقونة VSCodium",
+      "why": "[BR-07] هويّةُ الخادم تُكتب ولا تُفحَص قبل التحزيم: نسخٌ ساقطٌ يُشحَن صامتًا.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "web-reh-start-url-root",
+      "file": "build/patch_web_host.py",
+      "old": "REH_START_URL = \"../../../../\"\n",
+      "new": "REH_START_URL = \"/\"\n",
+      "expect": "start_url",
+      "why": "[BR-07] ‏start_url المنبع: التطبيقُ المثبَّت خلف --server-base-path أو وكيلٍ يفتح جذرَ النطاق لا محراب.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "web-reh-scope-kept",
+      "file": "build/patch_web_host.py",
+      "old": "REH_MANIFEST = dict({k: v for k, v in MANIFEST.items() if k != \"scope\"},\n",
+      "new": "REH_MANIFEST = dict(MANIFEST,\n",
+      "expect": "REH_MANIFEST فيه scope",
+      "why": "[BR-07] ‏scope النسبيّ «./» يُحَلّ إلى static/resources/server/ فيخرج المحرّرُ نفسُه من نطاق التطبيق.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "web-reh-static-description",
+      "file": "build/patch_web_host.py",
+      "old": "                    description=\"محرِّرُ شيفرةٍ عربيُّ الاتّجاه، يعمل على خادمك وتفتحه من متصفّحك.\")\n",
+      "new": "                    description=MANIFEST[\"description\"])\n",
+      "expect": "وصفُ الخادم = وصفُ المضيف الثابت",
+      "why": "[BR-07] من يثبّت serve-web يقرأ «يعمل كلُّه داخل متصفّحك» عن محرابٍ يعمل على خادمه.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "web-icon-prefix-only",
+      "file": "build/patch_web_host.py",
+      "old": "            if a.read() != b.read():\n",
+      "new": "            if a.read(4) != b.read(4):\n",
+      "expect": "بايتٌ مغيَّرٌ في أيقونةٍ يمرّ",
+      "why": "[BR-07] فحصُ التوقيع وحدَه يقبل أيقونةَ VSCodium (‏ICO وPNG صالحان) — وهي ما يُشحَن إن سقط النسخ.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "web-static-manifest-partial",
+      "file": "build/patch_web_host.py",
+      "old": "    if man and man != MANIFEST:\n",
+      "new": "    if False:\n",
+      "expect": "مانيفستٌ ثابتٌ قديمٌ يمرّ",
+      "why": "[BR-07] مانيفستُ الشجرة الثابتة يُطابَق باسمه ولغته واتّجاهه وحدَها: وصفٌ أو أيقوناتٌ قديمةٌ تُنشَر.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "web-reh-start-url-shallow",
+      "file": "build/patch_web_host.py",
+      "old": "REH_START_URL = \"../../../../\"\n",
+      "new": "REH_START_URL = \"../../../\"\n",
+      "expect": "لا https://h",
+      "why": "[BR-07] صعودٌ ناقصٌ مستوًى واحدًا: التطبيقُ المثبَّت يفتح {أساس}/{منتج}/ لا المحرّر. تمسكه حلقةُ حلّ start_url وحدها.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "web-static-icons-unchecked",
+      "file": "build/patch_web_host.py",
+      "old": "    errs += _icon_errors(web, \"\")\n",
+      "new": "    pass\n",
+      "expect": "verify الثابت لا يفحص أيقوناتِ الشجرة",
+      "why": "[BR-07] بوّابةُ الشجرة الثابتة بلا فحص أيقونات: أيقونةُ VSCodium تُنشَر إن سقط النسخ، وL2 [WEB-03] يستدعي البوّابةَ نفسَها.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "web-main-reh-unrouted",
+      "file": "build/patch_web_host.py",
+      "old": "    if \"--reh\" in argv:\n",
+      "new": "    if False:\n",
+      "expect": "main(--reh) لا يكتب هويّة الخادم",
+      "why": "[BR-07] ‏--reh يقع في المسار الثابت: يكتب صفحةَ مضيفٍ في جذر شجرة الخادم ولا يمسّ resources/server/.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
     }
   ]
 }
