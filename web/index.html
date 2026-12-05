@@ -15,7 +15,7 @@
   ⚠️ هذا الملفُّ مصدرُ الحقيقة. ‏`build/patch_web_host.py` ينسخه إلى شجرة `vscode-web`
      في كلّ بناء، ويؤكّد التطابقَ في `--verify`. لا يُحرَّر في الشجرة المبنيّة.
 -->
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" class="mihrab-pending">
 <head>
   <meta charset="utf-8">
   <!-- ‏`maximum-scale`/`user-scalable` محذوفان عمدًا: منعُ التكبير مخالفةُ WCAG 1.4.4،
@@ -74,6 +74,13 @@
         href="out/vs/workbench/kawkab-mono.woff2">
 
   <style>
+    /* ── لا رسمَ قبل فحص الإطار [WEB-12] ──
+       صفحةٌ تُرسَم داخل إطارٍ في موقعٍ آخر تُغطّى بطبقةٍ شفّافة، فيضغط الزائرُ أزرارَنا وهو
+       يظنّها أزرارَ ذلك الموقع (clickjacking). فلا يُرسَم شيءٌ حتّى يقرّر `boot-early.js`:
+       نافذةٌ عليا ⇒ يُزال الصنفُ ويمضي الإقلاع، وإطارٌ ⇒ رسالةٌ ورابطٌ إلى نافذةٍ مستقلّة.
+       والثمنُ مقبول: إن لم يُحمَّل `boot-early.js` بقيت الصفحةُ فارغة، وبلاه لا إقلاعَ أصلًا. */
+    html.mihrab-pending { visibility: hidden; }
+
     /* شاشةُ إقلاعٍ عربيّة: أوّلُ تحميلٍ بارد **نحو 4.6 م.ب تنزيلًا** (‏18.8 م.ب على
        القرص — وnginx يضغطها). فثوانٍ على اتّصالٍ متوسّط، وأكثرُ على متواضع.
        وصفحةٌ بيضاءُ صامتةٌ في تلك المدّة تُقرأ عطبًا. */
@@ -124,6 +131,9 @@
     }
     #mihrab-boot button:focus-visible { outline: 2px solid #cfe8e3; outline-offset: 2px; }
   </style>
+  <!-- وبلا جافاسكربت لا يُرفَع الصنف، فتُظهر هذه الصفحةَ لتقول رسالتَها: لا محرِّرَ يعمل
+       بلا جافاسكربت، فلا زرَّ يُخدَع فيه. -->
+  <noscript><style>html.mihrab-pending { visibility: visible; }</style></noscript>
 </head>
 
 <body aria-label="محراب">
