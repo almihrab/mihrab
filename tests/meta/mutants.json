@@ -1480,8 +1480,8 @@
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py",
       "file": "site/build.py",
-      "old": "open(os.path.join(CONTENT, fn), encoding=\"utf-8\").read()",
-      "new": "open(os.path.join(CONTENT, fn)).read()",
+      "old": "open(os.path.join(content_dir, fn), encoding=\"utf-8\").read()",
+      "new": "open(os.path.join(content_dir, fn)).read()",
       "expect": "[DET-01]",
       "why": "‏open() نصّيٌّ بلا ترميز يقرأ بمحلّيّة الجهاز — و`PYTHONUTF8` لا يكشفه على لينكس."
     },
