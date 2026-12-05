@@ -36,7 +36,9 @@ globalThis.__mihrabFramed = (function () {
       p.textContent = 'محرابٌ لا يعمل داخل صفحةٍ أخرى. افتحه في نافذته، فتعرف أنّ ما تضغطه محرابٌ لا غيرُه.';
       var nav = document.createElement('div'); nav.className = 'links';
       var a = document.createElement('a');
-      a.href = location.href;
+      // الصفحةُ بلا استعلامٍ ولا `#`: ذانك اختارهما من أطّرنا، والورشةُ تقرأ منهما (‏`?folder=`،
+      // ‏`?payload=`…). فرابطٌ نقدّمه نحن يفتح محرابًا لا ما رتّبه غيرُنا.
+      a.href = location.origin + location.pathname;
       // نافذةٌ جديدةٌ لا تنقّلُ الإطار، و`noopener`: الصفحةُ الجديدةُ بلا مقبضٍ إلى من أطّرنا.
       a.target = '_blank';
       a.rel = 'noopener noreferrer';

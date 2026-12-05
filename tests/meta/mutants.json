@@ -7756,7 +7756,7 @@
       "file": "web/boot-early.js",
       "old": "      a.rel = 'noopener noreferrer';\n",
       "new": "",
-      "expect": "بلا مقبضٍ إلى المؤطِّر",
+      "expect": "في نافذةٍ جديدة بلا مقبضٍ إليه",
       "why": "[WEB-12] رابطُ النافذة الجديدة بلا `noopener`: الصفحةُ المؤطِّرة تملك `window.opener` إلى نافذة محراب الجديدة."
     },
     {
@@ -7814,10 +7814,30 @@
       "guardFile": "tests/static/test_web_frame.mjs",
       "guard": "node tests/static/test_web_frame.mjs",
       "file": "web/index.html",
-      "old": "  <noscript><style>html.mihrab-pending { visibility: visible; }</style></noscript>\n",
+      "old": "html.mihrab-pending { visibility: visible; } ",
       "new": "",
       "expect": "يُظهر الصفحةَ بلا جافاسكربت",
       "why": "[WEB-12] بلا جافاسكربت تبقى الصفحةُ مخفيّة: زائرٌ يرى فراغًا لا رسالةَ «محرابٌ يحتاج جافاسكربت»."
+    },
+    {
+      "id": "web-frame-noscript-boot-shown",
+      "guardFile": "tests/static/test_web_frame.mjs",
+      "guard": "node tests/static/test_web_frame.mjs",
+      "file": "web/index.html",
+      "old": " #mihrab-boot { display: none; }</style></noscript>",
+      "new": "</style></noscript>",
+      "expect": "يُخفي شاشةَ الإقلاع",
+      "why": "[WEB-12] بلا سكربت (ومنه إطارٌ معزول) تظهر شاشةُ الإقلاع: شريطٌ يدور لإقلاعٍ لن يقع، وروابطُ داخل إطارِ غيرنا."
+    },
+    {
+      "id": "web-frame-link-keeps-query",
+      "guardFile": "tests/static/test_web_frame.mjs",
+      "guard": "node tests/static/test_web_frame.mjs",
+      "file": "web/boot-early.js",
+      "old": "      a.href = location.origin + location.pathname;\n",
+      "new": "      a.href = location.href;\n",
+      "expect": "بلا استعلام المؤطِّر",
+      "why": "[WEB-12] رابطُ «افتح محرابًا» يحمل استعلامَ من أطّرنا (‏`?payload=`، `?folder=`): نزكّي بصوتنا ما رتّبه غيرُنا."
     }
   ]
 }
