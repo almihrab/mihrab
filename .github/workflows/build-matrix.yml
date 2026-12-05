@@ -118,6 +118,14 @@ jobs:
       - name: شاهدُ التفعيل عبر الوحدات
         run: python tests/static/test_activation_witness.py
 
+      # [TST-04] إطارُ L0 المقسوم: ‏`patched()` يبدّل الاسمَ المشترك في كلّ وحدة، والفحصُ لا يُسجَّل مرّتين.
+      - name: إطارُ فحوص L0 المقسومة
+        run: python tests/static/test_lint_framework.py
+
+      # [TST-04] كلُّ طفرةٍ تجد وسمَها مرّةً واحدة: شيفرةٌ تُنقل يتبعها `file`/`old` (لا في L0: يحرس طفراته).
+      - name: وسومُ الطفرات في مواضعها
+        run: python tests/meta/mutant_anchors.py
+
       # منصّةٌ خاطئةٌ في السطر الأوّل أرخصُ اكتشافًا من فشلٍ في الدقيقة الأربعين.
       - name: كشفُ المنصّة في build.sh
         run: |
@@ -159,6 +167,8 @@ jobs:
           python tests/static/test_web_tree.py
           python tests/static/test_cloudflare_job.py
           python tests/static/test_activation_witness.py
+          python tests/static/test_lint_framework.py
+          python tests/meta/mutant_anchors.py
           python tests/docs/test_det_check.py
           python tests/docs/test_strip.py
           python tests/docs/test_site_guard_names.py
