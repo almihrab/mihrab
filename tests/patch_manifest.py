@@ -377,8 +377,9 @@ BRANDING_PNG_SIZES = {
     "assets/branding/web/mihrab-pwa-512.png": 512,
 }
 BRANDING_LINUX_FILES = ["assets/branding/linux/mihrab.svg", "assets/branding/linux/mihrab.xpm"]
-# أيقوناتُ مضيف الويب: (اسمُها في ‎resources/server/‎ للحزمة، مصدرُها). يطابقها جدولُ ICONS في
-# build/patch_web_host.py (يقرؤها من assets/branding مباشرةً بلا تجهيز)؛ L0 يقيس المقاسَ والبنية.
+# أيقوناتُ الويب: (اسمُها، مصدرُها) — في جذر مضيف الويب الثابت (‏vscode-web) وفي ‎resources/server/‎ لخادم
+# الويب (‏vscode-reh-web-*). يطابقها جدولُ ICONS في build/patch_web_host.py (يقرؤها من assets/branding مباشرةً
+# بلا تجهيز، ويكتبها في الشجرتين ويقارنها بها بايتيًّا)؛ L0 يقيس المقاسَ والبنية.
 BRANDING_WEB_ICONS = [
     ("favicon.ico", "assets/branding/windows/mihrab.ico"),
     ("code-192.png", "assets/branding/web/mihrab-pwa-192.png"),
