@@ -37,6 +37,7 @@ tests/
 │   ├── patchers/      ← static/lint_patchers.py وما يختبر منطقَه أو المرقِّعات:
 │   │                    test_sh_blocks · test_upstream_flag · test_org_name · test_policy_links
 │   │                    · test_activation_witness · test_lint_framework · lint_checks/
+│   │                    · test_web_frame.mjs (منعُ الإقلاع في إطار، web/)
 │   │                    · url_allowlist.json (يقرؤه [URL-01] في lint_patchers)
 │   ├── build-lib/     ← static/ لما يختبر build/lib:
 │   │                    test_urls · test_web_tree · fake_gh · test_curl_shim.sh · test_help_data
