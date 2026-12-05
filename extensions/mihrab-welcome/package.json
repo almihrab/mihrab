@@ -86,6 +86,11 @@
         "command": "mihrab.chooseAccentColor",
         "title": "محراب: اختر لونَ التطبيق",
         "shortTitle": "لونُ التطبيق"
+      },
+      {
+        "command": "mihrab.pickAccentColor",
+        "title": "محراب: التقط لونَ التطبيق بأداة الألوان",
+        "shortTitle": "التقط لونَ التطبيق"
       }
     ],
     "configuration": {

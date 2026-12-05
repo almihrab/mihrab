@@ -1,7 +1,8 @@
 "use strict";
 /**
- * [AC-01] لونُ التطبيق — يختار المستخدمُ لونَ التمييز (الحافّةَ المركَّزة، والأزرار، وشريطَ الحالة،
- * والشارات، والتبويبَ النشِط، وتوهّجَ الزجاج) من ألوانٍ مقيسةٍ أو لونٍ يكتبه بنفسه.
+ * [AC-01] لونُ التطبيق — يختار المستخدمُ لونَ التمييز (حافّةَ التركيز، والأزرار، وشريطَ الحالة،
+ * والشارات، والتبويبَ النشِط، وتوهّجَ الزجاج) من ألوانٍ مقيسةٍ أو لونٍ يلتقطه بنفسه بأداة الالتقاط
+ * ([AC-02]، ‏accent-picker.js).
  *
  * ## الآليّة: ‏`workbench.colorCustomizations` لا سماتٌ جديدة
  * سمةٌ لكلّ لونٍ تضاعف ملفّاتِ السمات سبعَ مرّات، وتُسقط ورقةَ الزجاج (المعلَّقةَ على صنفَي سِمتَي
@@ -30,10 +31,13 @@
  * واللونُ المخصَّص يُقرَّب بأصغر خطوةٍ تجتاز القيودَ كلَّها معًا (‏fitAccent).
  */
 
+const { openPicker } = require("./accent-picker.js");
+
 const SECTION = "mihrab.appearance";
 const ACCENT_KEY = "accentColor";
 const CUSTOM_KEY = "customAccentColor";
 const CHOOSE_CMD = "mihrab.chooseAccentColor";
+const PICK_CMD = "mihrab.pickAccentColor";
 const OWNED_STATE_KEY = "mihrab.accent.owned";
 const CUSTOM_ID = "custom";
 const DEFAULT_ID = "teal";
@@ -392,7 +396,7 @@ function fitSearch(base, theme) {
 
 /**
  * اللونُ المعتمَد لكلّ سمة، أو null لـ«الفيروزيّ» (السمةُ كما هي) أو لمدخلٍ لا يصلح. وشرطُ السمتين معًا دفاعيّ:
- * لم يوجد لونٌ يتعذّر تقريبُه في إحداهما (‏216‏ لونًا على شبكةٍ و‏54‏ عيّنة) — فهو ورسالةُ الخطأ في ‏askCustom
+ * لم يوجد لونٌ يتعذّر تقريبُه في إحداهما (‏216‏ لونًا على شبكةٍ و‏54‏ عيّنة) — فهو ورسالةُ «لا يمكن» في أداة الالتقاط
  * لا يبلغهما اختبار، ويبقيان لأنّ نموذجًا يتغيّر قد يجعل لونًا متعذّرًا.
  */
 function resolveAccent(id, customHex) {
@@ -571,30 +575,44 @@ async function setAccent(vscode, id) {
     .update(ACCENT_KEY, id, vscode.ConfigurationTarget.Global);
 }
 
-/** يسأل عن لونٍ مخصَّص بصيغة ‎#RRGGBB‎ ويخبر إن قُرِّب ليقرأ النصُّ فوقه. */
-async function askCustom(vscode) {
-  const conf = vscode.workspace.getConfiguration(SECTION);
-  const value = await vscode.window.showInputBox({
-    title: "لونٌ مخصَّص",
-    prompt: "اكتب اللونَ بصيغة ‎#RRGGBB‎ — يُقرَّب قليلًا إن لزم كي يبقى النصُّ فوقه مقروءًا.",
-    value: conf.get(CUSTOM_KEY, "") || "#31A796",
-    // الصيغةُ وحدها مع كلّ ضغطة: التقريبُ ثقيلٌ (‎≤0.45s‎) فيُحسَب مرّةً بعد الاعتماد لا مع كلّ حرف.
-    validateInput: (v) => (parseHex(v) ? null : "الصيغة: ‎#RRGGBB‎، مثل ‎#3A7BD5‎"),
+/**
+ * [AC-02] أداةُ الالتقاط (‏accent-picker.js): يختار المستخدمُ لونًا مخصَّصًا بيده، أو لونًا جاهزًا، ويعاينه حيًّا.
+ * تبدأ من اللون الحاليّ بقيمة السمة المفتوحة، والإغلاقُ بلا اعتمادٍ يعيد اللونَ السابقَ وقيمتَه المخصَّصة كما كانا.
+ * ‏`previousId`: اللونُ قبل قائمة الاختيار (‏choose) — فما عاينته القائمةُ قبل فتح الأداة يُعاد أوّلًا.
+ */
+async function pickCustom(vscode, previousId) {
+  const conf = () => vscode.workspace.getConfiguration(SECTION);
+  const prevId = previousId || conf().get(ACCENT_KEY, DEFAULT_ID);
+  const previousHex = conf().get(CUSTOM_KEY, "");
+  if (conf().get(ACCENT_KEY, DEFAULT_ID) !== prevId) await setAccent(vscode, prevId);
+  const kind = vscode.window.activeColorTheme && vscode.window.activeColorTheme.kind;
+  const side = kind === 1 || kind === 4 ? "light" : "dark"; // ‏ColorThemeKind: ‏Light = 1، ‏HighContrastLight = 4
+  const preset = ACCENTS.find((a) => a.id === prevId);
+  const start = prevId === CUSTOM_ID && parseHex(previousHex)
+    ? { hex: toHex(parseHex(previousHex)), preset: null }
+    : { hex: (preset || ACCENTS[0])[side], preset: (preset || ACCENTS[0]).id };
+  const write = async (choice) => {
+    if (choice.id) return setAccent(vscode, choice.id);
+    await conf().update(CUSTOM_KEY, toHex(parseHex(choice.hex)), vscode.ConfigurationTarget.Global);
+    if (conf().get(ACCENT_KEY, DEFAULT_ID) !== CUSTOM_ID) await setAccent(vscode, CUSTOM_ID);
+  };
+  return openPicker(vscode, {
+    start,
+    presets: ACCENTS.map((a) => ({ id: a.id, label: a.label, dark: a.dark, light: a.light })),
+    fit: (hex) => (parseHex(hex) ? resolveAccent(CUSTOM_ID, hex) : null),
+    fitPreset: (id) => {
+      const a = ACCENTS.find((x) => x.id === id);
+      return a ? { dark: a.dark, light: a.light } : null;
+    },
+    onPreview: write,
+    onAccept: write,
+    onCancel: async () => {
+      if (conf().get(CUSTOM_KEY, "") !== previousHex) {
+        await conf().update(CUSTOM_KEY, previousHex || undefined, vscode.ConfigurationTarget.Global);
+      }
+      if (conf().get(ACCENT_KEY, DEFAULT_ID) !== prevId) await setAccent(vscode, prevId);
+    },
   });
-  if (value === undefined) return false;
-  const hex = toHex(parseHex(value));
-  if (!resolveAccent(CUSTOM_ID, hex)) {
-    void vscode.window.showErrorMessage(`لا يمكن جعلُ ‎${hex}‎ مقروءًا في السمتين — بقي اللونُ السابق.`);
-    return false;
-  }
-  await conf.update(CUSTOM_KEY, hex, vscode.ConfigurationTarget.Global);
-  await setAccent(vscode, CUSTOM_ID);
-  const r = resolveAccent(CUSTOM_ID, hex);
-  if (r && (r.dark !== hex || r.light !== hex)) {
-    void vscode.window.showInformationMessage(
-      `قُرِّب اللونُ كي يبقى النصُّ مقروءًا: ‎${r.dark}‎ في الداكنة و‎${r.light}‎ في الفاتحة.`);
-  }
-  return true;
 }
 
 /** القائمةُ: معاينةٌ حيّةٌ وأنت تتنقّل، وتُعاد القيمةُ السابقة إن أُغلِقت بلا اختيار. */
@@ -632,11 +650,7 @@ async function choose(vscode) {
         await setAccent(vscode, previous);
         return resolve(false);
       }
-      if (it.id === CUSTOM_ID) {
-        const ok = await askCustom(vscode);
-        if (!ok) await setAccent(vscode, previous);
-        return resolve(ok);
-      }
+      if (it.id === CUSTOM_ID) return resolve(await pickCustom(vscode, previous));
       await setAccent(vscode, it.id);
       resolve(true);
     });
@@ -672,6 +686,7 @@ function activateAccent(vscode, context) {
   void run();
   return [
     vscode.commands.registerCommand(CHOOSE_CMD, () => choose(vscode)),
+    vscode.commands.registerCommand(PICK_CMD, () => pickCustom(vscode)),
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration(SECTION + "." + ACCENT_KEY) || e.affectsConfiguration(SECTION + "." + CUSTOM_KEY)) run();
     }),
@@ -679,6 +694,8 @@ function activateAccent(vscode, context) {
 }
 
 module.exports = {
+  PICK_CMD,
+  pickCustom,
   CHOOSE_CMD,
   SECTION,
   ACCENT_KEY,

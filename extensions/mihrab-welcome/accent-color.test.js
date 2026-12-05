@@ -318,11 +318,12 @@ test("[AC-01] حالةٌ غائبةٌ كلُّها تُستعاد من المل�
 // ── الربطُ بالمحرّر: كائنُ vscode مزيّف ──
 function fakeVscode(initial, opts = {}) {
   const cfg = { "mihrab.appearance.accentColor": "teal", "mihrab.appearance.customAccentColor": "", ...initial };
-  const listeners = [], infos = [], commands = {};
+  const listeners = [], infos = [], commands = {}, panels = [];
   const fire = (key) => listeners.forEach((l) => l({ affectsConfiguration: (s) => key === s || key.startsWith(s + ".") }));
   let writes = 0;
   const vs = {
     ConfigurationTarget: { Global: 1 },
+    ViewColumn: { Active: -1 },
     workspace: {
       getConfiguration: (sec) => ({
         get: (k, d) => {
@@ -347,13 +348,28 @@ function fakeVscode(initial, opts = {}) {
       showErrorMessage: (m) => { infos.push("خطأ: " + m); },
       showInputBox: async () => opts.input,
       createQuickPick: () => opts.quickPick,
+      activeColorTheme: { kind: opts.themeKind || 2 },
+      // لوحةُ ويبٍ مزيَّفة: ‏send يرسل رسالةً كأنّها من الصفحة وينتظر طابورَ الامتداد.
+      createWebviewPanel: () => {
+        const on = { msg: [], dispose: [] };
+        const panel = {
+          posted: [], disposed: false,
+          webview: { html: "", postMessage: async (m) => { panel.posted.push(m); return true; },
+            onDidReceiveMessage: (fn) => { on.msg.push(fn); return { dispose() {} }; } },
+          onDidDispose: (fn) => { on.dispose.push(fn); return { dispose() {} }; },
+          dispose: () => { if (!panel.disposed) { panel.disposed = true; on.dispose.forEach((fn) => fn()); } },
+          send: async (m) => { await Promise.all(on.msg.map((fn) => fn(m))); },
+        };
+        panels.push(panel);
+        return panel;
+      },
     },
   };
   const store = {};
   const synced = [];
   const context = { globalState: { get: (k) => store[k], update: async (k, v) => { store[k] = v; },
     setKeysForSync: (keys) => synced.push(...keys) } };
-  return { vs, cfg, fire, context, infos, commands, store, synced };
+  return { vs, cfg, fire, context, infos, commands, store, synced, panels };
 }
 const settle = () => new Promise((r) => setTimeout(r, 300));
 const dark = (f) => (f.cfg["workbench.colorCustomizations"] || {})["[محراب الداكنة]"];
@@ -466,28 +482,41 @@ test("[AC-01] القائمة: Enter والمرشِّحُ لا يطابق شيئ�
   assert.strictEqual(f.cfg["mihrab.appearance.accentColor"], "amber");
 });
 
-test("[AC-01] القائمة: لونٌ مخصَّصٌ يُقرَّب يُخبَر به المستخدم، والإلغاءُ يعيد السابق", async () => {
+test("[AC-02] القائمة: «لونٌ مخصَّص…» يفتح أداةَ الالتقاط — اعتمادُها يكتب، وإلغاؤها يعيد ما قبل معاينة القائمة", async () => {
   let qp = fakeQuickPick();
-  const f = fakeVscode({ "mihrab.appearance.accentColor": "amber" }, { quickPick: qp, input: "#FF0000" });
+  const f = fakeVscode({ "mihrab.appearance.accentColor": "amber" }, { quickPick: qp });
   A.activateAccent(f.vs, f.context); await settle();
   let done = f.commands[A.CHOOSE_CMD]();
   qp.selectedItems = [qp.items.find((i) => i.id === A.CUSTOM_ID)];
-  await qp.h.accept();
+  const first = qp.h.accept(); // يعود حين تُغلَق الأداة
+  await settle();
+  assert.strictEqual(f.panels.length, 1, "لم تُفتح الأداة");
+  await f.panels[0].send({ type: "preview", hex: "#FF0000" });
+  await f.panels[0].send({ type: "accept", hex: "#FF0000" });
+  await first;
   assert.strictEqual(await done, true);
   await settle();
   assert.strictEqual(f.cfg["mihrab.appearance.customAccentColor"], "#FF0000");
+  assert.strictEqual(f.cfg["mihrab.appearance.accentColor"], "custom");
   assert.strictEqual(dark(f).focusBorder, "#FC5454");
-  assert.ok(f.infos.some((m) => m.includes("#FC5454") && m.includes("#B0534F")), f.infos.join(" | "));
-  // ثمّ إلغاءُ صندوق الإدخال بعد معاينةِ لونٍ آخر: يعود اللونُ السابقُ نفسُه — لا لونُ المعاينة.
+  // القائمةُ عاينت البنفسجيّ ثمّ فُتحت الأداة: يعود اللازورديُّ قبل الأداة، وإلغاؤها يُبقيه.
   qp = fakeQuickPick();
-  const g = fakeVscode({ "mihrab.appearance.accentColor": "lapis" }, { quickPick: qp, input: undefined });
+  const g = fakeVscode({ "mihrab.appearance.accentColor": "lapis" }, { quickPick: qp });
   A.activateAccent(g.vs, g.context); await settle();
   done = g.commands[A.CHOOSE_CMD]();
   qp.h.active([qp.items.find((i) => i.id === "amethyst")]); await settle();
   assert.strictEqual(g.cfg["mihrab.appearance.accentColor"], "amethyst", "معاينة");
   qp.selectedItems = [qp.items.find((i) => i.id === A.CUSTOM_ID)];
-  await qp.h.accept();
+  const opened = qp.h.accept();
+  await settle();
+  assert.strictEqual(g.cfg["mihrab.appearance.accentColor"], "lapis", "معاينةُ القائمة تُعاد قبل الأداة");
+  assert.match(g.panels[0].webview.html, /"preset":"lapis"/, "الأداةُ تبدأ من اللون السابق");
+  await g.panels[0].send({ type: "preview", hex: "#00AA00" });
+  assert.strictEqual(g.cfg["mihrab.appearance.accentColor"], "custom");
+  await g.panels[0].send({ type: "cancel" });
+  await opened;
   assert.strictEqual(await done, false);
   await settle();
   assert.strictEqual(g.cfg["mihrab.appearance.accentColor"], "lapis");
+  assert.ok(!g.cfg["mihrab.appearance.customAccentColor"], "بقيت القيمةُ المخصَّصةُ بعد الإلغاء");
 });
