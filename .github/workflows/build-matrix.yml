@@ -120,6 +120,10 @@ jobs:
       - name: وظيفةُ نشر Cloudflare
         run: python tests/static/test_cloudflare_job.py
 
+      # ‏[DEP-03] نشرُ المحرِّر لا يجري إلّا على main وإصدارٍ يحمل `web`: المانيفستُ والأرشيفُ والمضيفُ هنا.
+      - name: نشرُ المحرِّر
+        run: python tests/static/test_app_deploy.py
+
       # ‏[WEB-12] محرابُ المتصفّح لا يُقلِع في إطار: ‏boot-early.js وboot.js يُشغَّلان على صفحةٍ مزيّفة.
       - name: رفضُ الإطار في محراب المتصفّح
         run: node tests/static/test_web_frame.mjs
@@ -181,6 +185,7 @@ jobs:
           python tests/static/test_urls.py
           python tests/static/test_web_tree.py
           python tests/static/test_cloudflare_job.py
+          python tests/static/test_app_deploy.py
           node tests/static/test_web_frame.mjs
           python tests/static/test_activation_witness.py
           python tests/static/test_lint_framework.py
