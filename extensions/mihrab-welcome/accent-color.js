@@ -316,7 +316,7 @@ function selectionOf(accent, theme) {
   };
 }
 
-/** القيودُ الأربعة؛ تُرجع قائمةَ ما خُرِق (فارغةً حين يجتاز). */
+/** القيودُ السبع (‏focus، ‏selection، ‏tab، ‏ink، ‏glass، ‏menu، ‏popup)؛ تُرجع قائمةَ ما خُرِق (فارغةً حين يجتاز). */
 function violations(accent, theme) {
   const out = [];
   const sel = selectionOf(accent, theme);
@@ -378,7 +378,11 @@ function fitSearch(base, theme) {
   return best;
 }
 
-/** اللونُ المعتمَد لكلّ سمة، أو null لـ«الفيروزيّ» (السمةُ كما هي) أو لمدخلٍ لا يصلح. */
+/**
+ * اللونُ المعتمَد لكلّ سمة، أو null لـ«الفيروزيّ» (السمةُ كما هي) أو لمدخلٍ لا يصلح. وشرطُ السمتين معًا دفاعيّ:
+ * لم يوجد لونٌ يتعذّر تقريبُه في إحداهما (‏216‏ لونًا على شبكةٍ و‏54‏ عيّنة) — فهو ورسالةُ الخطأ في ‏askCustom
+ * لا يبلغهما اختبار، ويبقيان لأنّ نموذجًا يتغيّر قد يجعل لونًا متعذّرًا.
+ */
 function resolveAccent(id, customHex) {
   if (!id || id === DEFAULT_ID) return null;
   if (id === CUSTOM_ID) {
@@ -456,9 +460,11 @@ function recoverOwned(current, customHex) {
 
 /**
  * يدمج ما نريده في تخصيصات المستخدم. نقيّةٌ: لا تمسّ إعدادًا، تُرجع الناتجَ وما صرنا نملكه.
- * ‏(١) يُحذف مفتاحٌ كتبناه سابقًا إن بقي على قيمتنا (وإلّا فقد صار للمستخدم فيُترَك).
+ * ‏(١) يُحذف مفتاحٌ كتبناه سابقًا إن بقي على قيمتنا (وإلّا فقد صار للمستخدم فيُترَك). وللمفتاح في الملكيّة قيمةٌ أو
+ *     قائمةُ قيم: أثناء الكتابة تُحفظ القديمةُ والجديدةُ معًا (‏unionOwned)، فكتابةٌ فشلت لا تُيتِّم مفاتيحَ اللون القديم.
  * ‏(٢) يُكتب مفتاحٌ نريده إلّا إن كان للمستخدم فيه قيمةٌ ليست لنا — **هو وشركاؤه في زوجه** (‏PAIRS): نصٌّ حُسب
- *     حبرُه على لوننا لا يُكتب فوق خلفيّةٍ اختارها المستخدم (قِيس: ‎1.11:1‎ على شريط حالةٍ أبيض).
+ *     حبرُه على لوننا لا يُكتب فوق خلفيّةٍ اختارها المستخدم (قِيس: ‎1.11:1‎ على شريط حالةٍ أبيض)، ولا خلفيّةٌ تحت
+ *     نصٍّ اختاره (نصُّ التحديد مثلًا — نحن لا نكتبه، فكتابتُه منه وحدَه).
  * ‏(٣) كتلةُ سمةٍ ليست كائنًا (قيمةٌ تالفةٌ في الملفّ) تُترك كما هي ولا يُكتب فيها.
  */
 const PAIRS = [
@@ -466,7 +472,24 @@ const PAIRS = [
   ["statusBar.background", "statusBar.noFolderBackground", "statusBar.foreground"],
   ["activityBarBadge.background", "activityBarBadge.foreground"],
   ["badge.background", "badge.foreground"],
+  ["list.activeSelectionBackground", "list.activeSelectionForeground"],
+  ["list.inactiveSelectionBackground", "list.inactiveSelectionForeground"],
+  ["editorSuggestWidget.selectedBackground", "editorSuggestWidget.selectedForeground"],
 ];
+
+/** اتّحادُ ملكيّتين: لكلّ مفتاحٍ كلُّ قيمه (يُحذف ما يساوي أيًّا منها). */
+function unionOwned(a, b) {
+  const out = {};
+  for (const src of [a || {}, b || {}]) {
+    for (const [block, keys] of Object.entries(src)) {
+      for (const [k, v] of Object.entries(keys)) {
+        const o = (out[block] = out[block] || {});
+        o[k] = [...new Set([].concat(o[k] === undefined ? [] : o[k], v))];
+      }
+    }
+  }
+  return out;
+}
 
 function mergeCustomizations(current, owned, desired) {
   const result = JSON.parse(JSON.stringify(current || {}));
@@ -474,7 +497,7 @@ function mergeCustomizations(current, owned, desired) {
   for (const [block, keys] of Object.entries(owned || {})) {
     const b = result[block];
     if (!b || typeof b !== "object") continue;
-    for (const [k, v] of Object.entries(keys)) if (b[k] === v) delete b[k];
+    for (const [k, v] of Object.entries(keys)) if ([].concat(v).includes(b[k])) delete b[k];
   }
   for (const [block, keys] of Object.entries(desired)) {
     if (block in result && (!result[block] || typeof result[block] !== "object" || Array.isArray(result[block]))) continue;
@@ -483,13 +506,13 @@ function mergeCustomizations(current, owned, desired) {
     for (const [k, v] of Object.entries(keys)) {
       if (users(k)) continue;
       const pair = PAIRS.find((g) => g.includes(k));
-      if (pair && pair.some((x) => x in keys && users(x))) continue;
+      if (pair && pair.some((x) => x !== k && (x in keys ? users(x) : x in b))) continue;
       b[k] = v;
       (nextOwned[block] = nextOwned[block] || {})[k] = v;
     }
   }
   for (const [block, b] of Object.entries(result)) {
-    if (block.startsWith("[") && b && typeof b === "object" && Object.keys(b).length === 0) delete result[block];
+    if (block.startsWith("[") && b && typeof b === "object" && !Array.isArray(b) && Object.keys(b).length === 0) delete result[block];
   }
   return { result, owned: nextOwned };
 }
@@ -518,14 +541,16 @@ async function apply(vscode, state) {
   const inspected = wb.inspect("colorCustomizations") || {};
   const current = inspected.globalValue || {};
   const saved = state.get(OWNED_STATE_KEY);
-  const { result, owned } = mergeCustomizations(current, saved === undefined ? recoverOwned(current, hex) : saved, desired);
-  // الحالةُ قبل الملفّ: انقطاعٌ بينهما يترك حالةً تدّعي مفاتيحَ لم تُكتب (يُحذف منها ما يساوي قيمتَنا فقط — لا ضرر)،
-  // لا ملفًّا فيه مفاتيحُنا وحالةً لا تعرفها.
-  await state.update(OWNED_STATE_KEY, owned);
+  const before = saved === undefined ? recoverOwned(current, hex) : saved;
+  const { result, owned } = mergeCustomizations(current, before, desired);
   if (JSON.stringify(result) !== JSON.stringify(current)) {
+    // أثناء الكتابة نملك القديمَ والجديدَ معًا: إن فشلت (ملفٌّ تالفٌ، أو نافذتان) بقي في الملفّ القديمُ والحالةُ تعرفه —
+    // لا مفاتيحُ يتيمةٌ تُعَدّ للمستخدم فيعلَق اللون. وبعد نجاحها الجديدُ وحدَه.
+    await state.update(OWNED_STATE_KEY, unionOwned(before, owned));
     const empty = Object.keys(result).length === 0;
     await wb.update("colorCustomizations", empty ? undefined : result, vscode.ConfigurationTarget.Global);
   }
+  await state.update(OWNED_STATE_KEY, owned);
   return { id, hex };
 }
 
@@ -613,8 +638,8 @@ async function choose(vscode) {
   });
 }
 
-/** يسجّل الأمرَ ومراقبةَ الإعداد، ويطبّق اللونَ عند الإقلاع (لا يكتب شيئًا إن لم يتغيّر). */
 /**
+ * يسجّل الأمرَ ومراقبةَ الإعداد، ويطبّق اللونَ عند الإقلاع (لا يكتب شيئًا إن لم يتغيّر).
  * لكلّ نافذةٍ مضيفُ امتداداتها، وكلُّها تطبّق: الطابورُ يرتّب داخل النافذة، و**آخرُ تطبيقٍ فيها يقرأ الإعدادَ من
  * جديد** فيُعيد إن تغيّر أثناءه (معاينةٌ كلَّ ‎120ms‎ ونافذةٌ ثانيةٌ متأخّرة) — فما يبقى في الملفّ هو الإعدادُ الأخير.
  * والخطأُ يُسجَّل في سجلّ مضيف الامتدادات لا يُبتلَع (ملفُّ إعداداتٍ تالفٌ يجعل الاختيارَ «لا يفعل شيئًا»).
@@ -662,6 +687,7 @@ module.exports = {
   saturate,
   seedFit,
   recoverOwned,
+  unionOwned,
   PAIRS,
   violations,
   fitAccent,

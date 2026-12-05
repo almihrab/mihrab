@@ -9,7 +9,7 @@ const ROOT = path.join(__dirname, "..", "..");
 const themeColors = (file) => JSON.parse(fs.readFileSync(
   path.join(ROOT, "extensions", "mihrab-themes", "themes", file), "utf8")).colors;
 
-test("[AC-01] كلُّ لونٍ في القائمة يجتاز القيودَ الأربعة في السمتين", () => {
+test("[AC-01] كلُّ لونٍ في القائمة يجتاز القيودَ السبع في السمتين", () => {
   for (const a of A.ACCENTS) {
     for (const [name, theme] of Object.entries(A.THEMES)) {
       const v = A.violations(a[name], theme);
@@ -127,6 +127,8 @@ test("[AC-01] تبديلُ لونٍ بلون يستبدل مفاتيحَنا ب�
 // ‏violations حَكَمٌ على ‏fitAccent في اختبار اللون المخصَّص — فلا يُكتفى به: هنا لكلّ قيدٍ لونٌ يخرقه **وحدَه**
 // (إرخاءُ قيدٍ أو إسقاطُه يُخضِر غيرُه)، وقيمٌ مرجعيّةٌ للتقريب. وحَكَمٌ مستقلّ في L0 (‏_accent_model) يقيس
 // عيّناتٍ مخصَّصةً بعد تقريبها بحرّاس Python.
+// و‏focus و‏selection و‏popup ليست في الجدول عمدًا: على شبكة ‎9³‎ لونًا في السمتين لا لونَ يخرق أيًّا منها **وحدَه**
+// (ما يخرقها يخرق غيرَها) — فإرخاؤها مكافئٌ اليومَ، ويُبقيها القيدُ لأنّ سمةً تتغيّر قد تفصلها.
 test("[AC-01] كلُّ قيدٍ يرفض وحدَه لونًا يجتاز سواه", () => {
   const D = A.THEMES.dark, L = A.THEMES.light;
   const cases = [["#0088AA", D, "ink"], ["#00AA00", D, "glass"], ["#44AA88", D, "menu"], ["#CC1122", D, "tab"],
@@ -212,12 +214,34 @@ test("[AC-01] من كتب خلفيّةً لا نكتب نصَّها ولا شر�
   assert.strictEqual(r["statusBar.background"], "#FFFFFF");
   assert.ok(!("statusBar.foreground" in r) && !("statusBar.noFolderBackground" in r), JSON.stringify(r));
   assert.strictEqual(r["button.background"], A.ACCENTS.find((a) => a.id === "lapis").light, "وما سواه يُكتب");
-  for (const g of A.PAIRS) for (const k of g) assert.ok(k in A.customizationsFor("#5B95E5", A.THEMES.dark), `${k} في زوجٍ ولا نكتبه`);
+  // قائمةٌ حرفيّة لا ‏A.PAIRS: زوجٌ يسقط من الوحدة كان يسقط من الاختبار معه (مُصابٌ نجا).
+  const PAIRS = [
+    ["button.background", "button.hoverBackground", "button.foreground"],
+    ["statusBar.background", "statusBar.noFolderBackground", "statusBar.foreground"],
+    ["activityBarBadge.background", "activityBarBadge.foreground"],
+    ["badge.background", "badge.foreground"],
+    ["list.activeSelectionBackground", "list.activeSelectionForeground"],
+    ["list.inactiveSelectionBackground", "list.inactiveSelectionForeground"],
+    ["editorSuggestWidget.selectedBackground", "editorSuggestWidget.selectedForeground"],
+  ];
+  assert.deepStrictEqual(A.PAIRS, PAIRS);
+  for (const g of PAIRS) {
+    assert.ok(g[0] in A.customizationsFor("#5B95E5", A.THEMES.dark), `${g[0]}: زوجٌ لا نكتب خلفيّتَه`);
+    // المستخدمُ كتب الخلفيّة: لا نكتب أيًّا من شركائها، وما سواهم يُكتب.
+    const out = A.mergeCustomizations({ "[محراب الداكنة]": { [g[0]]: "#FFFFFF" } }, {}, A.desiredBlocks("lapis", "")).result["[محراب الداكنة]"];
+    for (const x of g.slice(1)) assert.ok(!(x in out), `${g[0]} للمستخدم فـ${x} لا يُكتب`);
+    assert.strictEqual(out.focusBorder, "#5B95E5");
+  }
+  // ونصٌّ اختاره المستخدمُ ولا نكتبه نحن: لا نكتب خلفيّتَه.
+  const sel = A.mergeCustomizations({ "[محراب الداكنة]": { "list.activeSelectionForeground": "#FFFFFF" } }, {},
+    A.desiredBlocks("lapis", "")).result["[محراب الداكنة]"];
+  assert.ok(!("list.activeSelectionBackground" in sel) && "list.inactiveSelectionBackground" in sel, JSON.stringify(sel));
 });
 
 test("[AC-01] كتلةُ سمةٍ تالفةٌ (ليست كائنًا) تُترك كما هي", () => {
   const r = A.mergeCustomizations({ "[محراب الداكنة]": "oops" }, {}, A.desiredBlocks("amber", "")).result;
   assert.strictEqual(r["[محراب الداكنة]"], "oops");
+  assert.deepStrictEqual(A.mergeCustomizations({ "[محراب الداكنة]": [] }, {}, A.desiredBlocks("amber", "")).result["[محراب الداكنة]"], []);
   assert.strictEqual(r["[محراب الفاتحة]"].focusBorder, A.ACCENTS.find((a) => a.id === "amber").light);
 });
 
@@ -238,6 +262,15 @@ test("[AC-01] حالةٌ غائبةٌ كلُّها تُستعاد من المل�
   assert.strictEqual(r["editor.background"], "#000000");
   const back = A.mergeCustomizations(file, A.recoverOwned(file, ""), {}).result;
   assert.deepStrictEqual(back, { "[محراب الداكنة]": { "editor.background": "#000000" } });
+  // مفتاحٌ من مفاتيحنا عدّله المستخدمُ بعدنا: له، لا يُستعاد ولا يُحذف.
+  const edited = A.desiredBlocks("emerald", "");
+  edited["[محراب الداكنة]"]["badge.background"] = "#ABCDEF";
+  assert.ok(!("badge.background" in A.recoverOwned(edited, "")["[محراب الداكنة]"]));
+  assert.deepStrictEqual(A.mergeCustomizations(edited, A.recoverOwned(edited, ""), {}).result,
+    { "[محراب الداكنة]": { "badge.background": "#ABCDEF" } });
+  // ولونٌ مخصَّصٌ مطبَّقٌ ثمّ ضاعت الحالة: يُستعاد باللون المخصَّص الحاليّ فينظّفه الفيروزيّ.
+  const custom = A.desiredBlocks(A.CUSTOM_ID, "#123456");
+  assert.deepStrictEqual(A.mergeCustomizations(custom, A.recoverOwned(custom, "#123456"), {}).result, {});
 });
 
 // ── الربطُ بالمحرّر: كائنُ vscode مزيّف ──
@@ -258,6 +291,7 @@ function fakeVscode(initial, opts = {}) {
         inspect: (k) => ({ globalValue: cfg[sec + "." + k], workspaceValue: (opts.workspace || {})[sec + "." + k] }),
         update: async (k, v) => {
           await new Promise((r) => setTimeout(r, 5));
+          if (sec === "workbench" && opts.beforeWrite) opts.beforeWrite();
           if (v === undefined) delete cfg[sec + "." + k]; else cfg[sec + "." + k] = v;
           if (sec === "workbench" && opts.onWrite) opts.onWrite(++writes, cfg);
           fire(sec + "." + k);
@@ -290,9 +324,12 @@ test("[AC-01] التفعيل: الإقلاعُ يطبّق، وتغييرُ ال�
   assert.deepStrictEqual(f.synced, ["mihrab.accent.owned"], "الملكيّةُ تُزامَن مع الإعدادات");
   f.cfg["mihrab.appearance.accentColor"] = "custom"; f.cfg["mihrab.appearance.customAccentColor"] = "#3770B8";
   f.fire("mihrab.appearance.accentColor"); await settle();
+  assert.strictEqual(dark(f).focusBorder, "#5B89C4");
   f.cfg["mihrab.appearance.customAccentColor"] = "#9E84DB"; f.fire("mihrab.appearance.customAccentColor"); await settle();
-  assert.strictEqual(dark(f).focusBorder, A.fitAccent("#9E84DB", A.THEMES.dark));
-  assert.deepStrictEqual(f.store["mihrab.accent.fit"], { hex: "#9E84DB", dark: A.fitAccent("#9E84DB", A.THEMES.dark), light: A.fitAccent("#9E84DB", A.THEMES.light) });
+  // قيمٌ حرفيّة لا ‏fitAccent: ذاكرةٌ بُذرت بناتج اللون السابق كانت ستُخضِر الطرفين معًا.
+  assert.strictEqual(dark(f).focusBorder, "#9E84DB");
+  assert.strictEqual(f.cfg["workbench.colorCustomizations"]["[محراب الفاتحة]"].focusBorder, "#7663A4");
+  assert.deepStrictEqual(f.store["mihrab.accent.fit"], { hex: "#9E84DB", dark: "#9E84DB", light: "#7663A4" });
   f.cfg["mihrab.appearance.accentColor"] = "teal"; f.fire("mihrab.appearance.accentColor"); await settle();
   assert.strictEqual(f.cfg["workbench.colorCustomizations"], undefined);
 });
@@ -327,6 +364,29 @@ test("[AC-01] التفعيل: تخصيصاتُ مساحة العمل لا تُن
   A.activateAccent(f.vs, f.context); await settle();
   assert.strictEqual(dark(f).focusBorder, "#BE8F3F");
   assert.ok(!("editor.background" in dark(f)), JSON.stringify(dark(f)));
+});
+
+test("[AC-01] التفعيل: كتابةٌ فشلت مرّةً لا تُعلِق اللونَ القديم", async () => {
+  let fail = false;
+  const f = fakeVscode({ "mihrab.appearance.accentColor": "lapis" }, {
+    beforeWrite: () => { if (fail) { fail = false; throw new Error("settings.json تالف"); } },
+  });
+  const errors = [], orig = console.error;
+  console.error = (...a) => errors.push(a.join(" "));
+  try {
+    A.activateAccent(f.vs, f.context); await settle();
+    fail = true;
+    f.cfg["mihrab.appearance.accentColor"] = "emerald"; f.fire("mihrab.appearance.accentColor"); await settle();
+    assert.ok(errors.some((e) => e.includes("settings.json تالف")), "الخطأُ يُسجَّل");
+    f.fire("mihrab.appearance.accentColor"); await settle(); // إعادةٌ بعد إصلاح الملفّ
+    assert.strictEqual(dark(f).focusBorder, A.ACCENTS.find((a) => a.id === "emerald").dark);
+    // وبعد نجاح الكتابة تعود الملكيّةُ إلى الجديد وحده — لا اتّحادٌ يكبر مع كلّ تبديل.
+    assert.deepStrictEqual(f.store["mihrab.accent.owned"], A.desiredBlocks("emerald", ""));
+    f.cfg["mihrab.appearance.accentColor"] = "teal"; f.fire("mihrab.appearance.accentColor"); await settle();
+    assert.strictEqual(f.cfg["workbench.colorCustomizations"], undefined);
+  } finally {
+    console.error = orig;
+  }
 });
 
 function fakeQuickPick() {
