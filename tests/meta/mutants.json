@@ -8290,6 +8290,186 @@
       "why": "[BR-07] ‏--reh يقع في المسار الثابت: يكتب صفحةَ مضيفٍ في جذر شجرة الخادم ولا يمسّ resources/server/.",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "app-man-no-web-deploys",
+      "file": "build/lib/app_host.py",
+      "old": "        return [(\"web\", \"false\")], (\"::notice::",
+      "new": "        return [(\"web\", \"true\")], (\"::notice::",
+      "expect": "مانيفستٌ بلا `web`",
+      "why": "[DEP-03] مانيفستٌ بلا نسخة ويب يُطلق النشرَ فتسقط الوظيفةُ بلا ملفٍّ تنزّله.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-man-file-unchecked",
+      "file": "build/lib/app_host.py",
+      "old": "    if web.get(\"file\") != want:\n",
+      "new": "    if False:\n",
+      "expect": "ملفٌّ لإصدارٍ آخر",
+      "why": "[DEP-03] مانيفستٌ يسمّي أرشيفَ إصدارٍ آخر فيُنشر محرِّرٌ غيرُ المكتبيّ.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-man-sha-any-case",
+      "file": "build/lib/app_host.py",
+      "old": "re.fullmatch(r\"[0-9a-f]{64}\", web[\"sha256\"])",
+      "new": "re.fullmatch(r\"[0-9a-fA-F]{64}\", web[\"sha256\"])",
+      "expect": "بصمةٌ بغير صيغتها",
+      "why": "[DEP-03] بصمةٌ بحروفٍ كبيرة تمرّ ثمّ لا تطابق ما يحسبه hashlib أبدًا.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-man-size-bool",
+      "file": "build/lib/app_host.py",
+      "old": " or isinstance(web.get(\"size\"), bool)",
+      "new": "",
+      "expect": "حجمٌ منطقيّ",
+      "why": "[DEP-03] ‏true حجمٌ 1 في بايثون فيُقبل مانيفستٌ معطوب.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-unpack-no-size",
+      "file": "build/lib/app_host.py",
+      "old": "    if got != size:\n",
+      "new": "    if False:\n",
+      "expect": "حجمٌ يخالف المانيفست",
+      "why": "[DEP-03] أرشيفٌ بغير الحجم المكتوب يُفكّ.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-unpack-no-sha",
+      "file": "build/lib/app_host.py",
+      "old": "    if h != sha256:\n",
+      "new": "    if False:\n",
+      "expect": "بصمةٌ تخالف المانيفست",
+      "why": "[DEP-03] أرشيفٌ بُدِّل في الإصدار يُنشر على أصل المحرِّر.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-unpack-dotdot",
+      "file": "build/lib/app_host.py",
+      "old": "any(p in (\"\", \".\", \"..\") for p in parts)",
+      "new": "any(p in (\"\",) for p in parts)",
+      "expect": "عضوٌ يصعد خارج الشجرة",
+      "why": "[DEP-03] عضوٌ `../` يكتب خارج مجلّد العمل.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-unpack-symlink",
+      "file": "build/lib/app_host.py",
+      "old": "if not m.isfile() or m.name.startswith(\"/\")",
+      "new": "if m.name.startswith(\"/\")",
+      "expect": "وصلةٌ رمزيّة",
+      "why": "[DEP-03] وصلةٌ رمزيّةٌ تُفكّ ملفًّا فارغًا أو تُسقط الفكّ.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-unpack-404-overwrite",
+      "file": "build/lib/app_host.py",
+      "old": "        probs.append(\"404.html في الشجرة — صفحةُ الخطأ من الموقع تُكتب عند النشر\")\n",
+      "new": "        pass\n",
+      "expect": "شجرةٌ فيها 404.html",
+      "why": "[DEP-03] صفحةُ الموقع تُكتب فوق ملفٍّ من الشجرة بصمت.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-csp-on-out",
+      "file": "build/lib/app_host.py",
+      "old": "    (\"/\", (\n        (\"Content-Security-Policy\", CSP),",
+      "new": "    (\"/out/*\", (\n        (\"Content-Security-Policy\", CSP),",
+      "expect": "السياسةُ على `/`",
+      "why": "[DEP-03] السياسةُ على /out/ تقتل مضيفَ الامتدادات، والصفحةُ بلا سياسة.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-csp-no-site",
+      "file": "build/lib/app_host.py",
+      "old": "\"https://raw.githubusercontent.com \" + _SITE,",
+      "new": "\"https://raw.githubusercontent.com\",",
+      "expect": "السياسةُ على `/`",
+      "why": "[DEP-03] ملاحظاتُ الإصدار والمانيفستُ على site تحجبها connect-src.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-cfg-routes",
+      "file": "build/lib/app_host.py",
+      "old": "        \"preview_urls\": False,\n",
+      "new": "        \"preview_urls\": False,\n        \"routes\": [{\"pattern\": \"app.example\", \"custom_domain\": True}],\n",
+      "expect": "عاملٌ بلا شيفرةٍ ولا `routes`",
+      "why": "[DEP-03] ‏routes تحتاج صلاحيّةً على النطاق فيسقط النشرُ بمفتاح الحساب.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-wf-any-branch",
+      "file": ".github/workflows/app-deploy.yml",
+      "old": "    if: github.ref == 'refs/heads/main' && needs.prepare.outputs.web == 'true'\n",
+      "new": "    if: needs.prepare.outputs.web == 'true'\n",
+      "expect": "حين يحمل المانيفستُ",
+      "why": "[DEP-03] ‏workflow_dispatch من فرعٍ تجريبيّ ينشر المحرِّرَ على الإنتاج.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-wf-download-ungated",
+      "file": ".github/workflows/app-deploy.yml",
+      "old": "      - name: تنزيلُ نسخة الويب من الإصدار\n        if: steps.manifest.outputs.web == 'true'\n",
+      "new": "      - name: تنزيلُ نسخة الويب من الإصدار\n",
+      "expect": "التنزيلُ والفكُّ ورفعُ الأثر",
+      "why": "[DEP-03] مانيفستٌ بلا web يُحمِّر السيرَ بتنزيلٍ بلا اسم.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-verify-csp-ignored",
+      "file": ".github/workflows/app-deploy.yml",
+      "old": "            [ \"$have\" = \"$csp\" ] ||",
+      "new": "            true ||",
+      "expect": "سياسةٌ غيرُ المكتوبة على `/`",
+      "why": "[DEP-03] نشرٌ لم يقرأ _headers يخضرّ والمحرِّرُ بلا سياسة.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-verify-out-csp-ignored",
+      "file": ".github/workflows/app-deploy.yml",
+      "old": "            if grep -qi '^content-security-policy:' <<<\"$hdr\"; then",
+      "new": "            if false; then",
+      "expect": "سياسةُ الصفحة على `/out/`",
+      "why": "[DEP-03] سياسةٌ على /out/ تقتل مضيفَ الامتدادات ويخضرّ التحقّق.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-verify-nm-skipped",
+      "file": ".github/workflows/app-deploy.yml",
+      "old": "            for p in index.html product.web.js \"$nm\"; do",
+      "new": "            for p in index.html product.web.js; do",
+      "expect": "ملفٌّ تحت `node_modules/`",
+      "why": "[DEP-03] مضيفٌ يُسقط node_modules (كـPages) يخضرّ والمحرِّرُ بلا تلوين.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-verify-404-any-code",
+      "file": ".github/workflows/app-deploy.yml",
+      "old": "            [ \"$code\" = 404 ] && cmp -s \"$got\" \"$work/app/404.html\"",
+      "new": "            [ \"$code\" != 000 ] && cmp -s \"$got\" \"$work/app/404.html\"",
+      "expect": "مسارٌ مفقودٌ بـ",
+      "why": "[DEP-03] مسارٌ مفقودٌ بـ200 (‏single-page) يخضرّ.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
     }
   ]
 }
