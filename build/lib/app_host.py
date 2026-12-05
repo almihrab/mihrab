@@ -8,13 +8,20 @@
 
   app_host.py manifest <releases.json>             ⇒ ‏web=true|false وما يلزم التنزيلَ في $GITHUB_OUTPUT
   app_host.py unpack <الأرشيف> <sha256> <الحجم> <404.html> <مجلّد العمل>
-      ⇒ ‏<العمل>/app/ (الشجرة + ‏_headers + ‏404.html)، و<العمل>/wrangler.json، و<العمل>/csp.txt
+      ⇒ ‏<العمل>/app/ (الشجرة + ‏_headers + ‏_redirects + ‏404.html)، و<العمل>/wrangler.json، و<العمل>/csp.txt
 
 **Workers Static Assets لا Pages:** ‏`pages deploy` يُسقط `**/node_modules` صامتًا، وفيه ما يحتاجه
 المحرِّر (انظر `web_tree.py`). والعاملُ بلا شيفرة (لا `main`): ملفّاتٌ ثابتةٌ وإعدادُها فقط.
 ولا `routes`: ربطُ النطاق يدويٌّ في اللوحة، فالمفتاحُ لا يحتاج صلاحيّةً على النطاق.
 
-**السياسةُ (CSP) على `/` وحده:** هي سياسةُ الورشة التي قِيست بـ`Report-Only` في إدج نظيف
+**و`html_handling: none`:** الافتراضيُّ (‏`auto-trailing-slash`) يحوّل كلَّ `x.html` بـ‎307‎ إلى `x`، ومنها
+إطارُ مضيف الامتدادات (‏`webWorkerExtensionHostIframe.html`) وصفحةُ الـwebview (‏`pre/index.html`):
+كلُّ إطارٍ يمرّ بتحويلٍ ويُخدَم بعنوانٍ غيرِ الذي طلبته الورشة. وبلا معالجةٍ لا يُخدَم `/` إلّا بقاعدة
+‏`/ /index.html 200` في `_redirects` (إعادةُ كتابةٍ لا تحويل). قِيس الثلاثةُ بـ`wrangler dev` (‏4.171.0).
+⚠️ ومسارٌ فيه `@` (‏`node_modules/@xterm/…`) يحوّله المضيفُ بـ‎307‎ إلى `%40` أيًّا كان الإعداد: رحلةٌ زائدةٌ
+لكلّ ملفٍّ منها يتبعها المتصفّح، ولا إعدادَ يمنعها.
+
+**السياسةُ (CSP) على `/` و`/index.html` وحدهما** (كلاهما يخدم الصفحة): هي سياسةُ الورشة التي قِيست بـ`Report-Only` في إدج نظيف
 (صفرُ مخالفات، ومضيفُ الامتدادات حيّ). و`'unsafe-eval'` حدُّ منصّةٍ لا كسل (‏`new Function` آليّةُ
 تحميل الامتدادات)، و`'unsafe-inline'` في الأنماط كذلك (السماتُ تُبنى وقتَ التشغيل).
 **ولا تُرسَل على `/out/*`:** هناك مستندان (إطارُ مضيف الامتدادات وصفحةُ الـwebview) يحملان
@@ -23,6 +30,11 @@
 و`frame-ancestors 'none'`: لا تأطير، وما تحت الإطار يمسكه [WEB-12] حيث لا ترويسة.
 
 **وصفحةُ ‎404‎ من الموقع:** تحمّل أنماطَها وخطوطَها بعناوين `site` المطلقة، فتصلح من أي أصل.
+وتصل بلا سياسة: ‏`_headers` يطابق مسارَ الطلب لا الملفَّ المخدوم، فلا كتلةَ تخصّها. ثمنٌ مقبول: صفحةٌ
+ثابتةٌ بلا زرٍّ ولا نموذج.
+
+**وعنوانُ workers.dev أصلٌ ثانٍ دائمٌ للمحرِّر** (تخزينُه وأذوناتُ مجلّداته منفصلة): يسأله التحقّقُ بعد
+كلّ نشر، لأنّه موجودٌ قبل ربط النطاق وبعده، ولا يتبع خطأً في الربط. والسياسةُ و[WEB-12] عليه كما على `app`.
 """
 import hashlib
 import json
@@ -77,7 +89,16 @@ HEADERS = (
     ("/", (
         ("Content-Security-Policy", CSP),
     )),
+    ("/index.html", (
+        ("Content-Security-Policy", CSP),
+    )),
 )
+# ‏`/` بلا معالجة HTML لا يُخدَم، فيُعاد كتابتُه إلى الصفحة (‏200: ‏المحتوى لا التحويل).
+REDIRECTS = (("/", "/index.html", 200),)
+
+
+def build_redirects():
+    return "".join("%s %s %d\n" % r for r in REDIRECTS)
 
 
 def build_headers():
@@ -92,7 +113,7 @@ def build_config():
     return {
         "name": WORKER,
         "compatibility_date": COMPAT_DATE,
-        "assets": {"directory": "app", "not_found_handling": "404-page"},
+        "assets": {"directory": "app", "not_found_handling": "404-page", "html_handling": "none"},
         "workers_dev": True,           # عنوانُه على workers.dev يسأله التحقّقُ بعد النشر
         "preview_urls": False,
     }
@@ -150,7 +171,7 @@ def unpack(archive, sha256, size, not_found, work):
         members = tar.getmembers()
         for m in members:
             parts = m.name.split("/")
-            if not m.isfile() or m.name.startswith("/") or "\\" in m.name or any(p in ("", ".", "..") for p in parts):
+            if not m.isfile() or m.name.startswith("/") or "\\" in m.name or ":" in m.name or any(p in ("", ".", "..") for p in parts):
                 raise ValueError("%r في الأرشيف ليس ملفًّا نسبيًّا داخل الشجرة" % m.name)
         os.makedirs(app)
         for m in members:
@@ -166,6 +187,8 @@ def unpack(archive, sha256, size, not_found, work):
     shutil.copyfile(not_found, os.path.join(app, "404.html"))
     with open(os.path.join(app, "_headers"), "w", encoding="utf-8", newline="\n") as f:
         f.write(build_headers())
+    with open(os.path.join(app, "_redirects"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(build_redirects())
     with open(os.path.join(work, "wrangler.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(build_config(), f, ensure_ascii=False, indent=2)
         f.write("\n")
@@ -189,7 +212,7 @@ def main(argv):
         except (ValueError, OSError, tarfile.TarError) as e:
             print("::error::نسخةُ الويب [DEP-03]: %s" % e)
             return 1
-        print("   ✅ %d ملفًّا في %s، ومعها _headers و404.html وwrangler.json" % (n, os.path.join(argv[5], "app")))
+        print("   ✅ %d ملفًّا في %s، ومعها _headers و_redirects و404.html وwrangler.json" % (n, os.path.join(argv[5], "app")))
         return 0
     sys.stderr.write("الاستعمال: app_host.py manifest <releases.json> | "
                      "unpack <الأرشيف> <sha256> <الحجم> <404.html> <مجلّد العمل>\n")
