@@ -60,8 +60,8 @@ from sitegen.text import glossary_aliases, parse_front_matter, render_md, strip_
 def main():
     check_only = "--check" in sys.argv
 
-    pages, index = _collect(CONTENT, SLUG_TITLE, SLUG_SECTION, "", "NAV")
-    dev_pages, dev_index = _collect(DEV_CONTENT, DEV_SLUG_TITLE, DEV_SLUG_SECTION, "dev/", "DEV_NAV")
+    pages, index = _collect(CONTENT, SLUG_TITLE, SLUG_SECTION, GUIDES["user"]["prefix"], "NAV")
+    dev_pages, dev_index = _collect(DEV_CONTENT, DEV_SLUG_TITLE, DEV_SLUG_SECTION, GUIDES["dev"]["prefix"], "DEV_NAV")
 
     if check_only:
         print("✅ %d صفحة سليمة." % (len(pages) + len(dev_pages)))
@@ -144,7 +144,8 @@ def main():
     # ‏`shots/` مجلّد، والحلقةُ أعلاه تتخطّى المجلّدات — فكانت الصفحةُ الأولى تُشير
     # إلى لقطةٍ لا تُنسَخ: مستطيلٌ مكسورٌ فوق الطيّة، بلا خطأٍ في البناء.
     # ‏`fonts/` مستثنًى: `write_fonts_css` ينسخ الموجودَ منه وحده (انظر تعليلَه).
-    for sub in ("shots",):
+    # و`media/` صورُ المتن (‏`![…](…)` في `render_md`) بالقاعدة نفسِها.
+    for sub in ("shots", "media"):
         s_dir = os.path.join(ASSETS, sub)
         if not os.path.isdir(s_dir):
             continue
@@ -231,6 +232,11 @@ def main():
     return 0
 
 
+def _page_base(canon):
+    """أصلُ الموقع من صفحةٍ مسارُها `canon` (‏`start/` ⇐ `..`، و`dev/checks/` ⇐ `../..`)."""
+    return "/".join([".."] * canon.count("/"))
+
+
 def _write_page(slug, meta, body_html, headings, guide):
     """صفحةُ محتوى في دليلها `guide`: ‏`/<slug>/` للتوثيق و`/dev/<slug>/` لدليل المساهم.
 
@@ -238,7 +244,7 @@ def _write_page(slug, meta, body_html, headings, guide):
     """
     g = GUIDES[guide]
     canon = g["prefix"] + slug + "/"
-    base = "/".join([".."] * canon.count("/"))
+    base = _page_base(canon)
     title = (SLUG_TITLE if guide == "user" else DEV_SLUG_TITLE)[slug]
     article = (
         '<main class="content">'
@@ -334,7 +340,8 @@ def _collect(content_dir, titles, sections, url_prefix, nav_name):
         # ويُبحَث فيه هو ما يراه الزائر.
         raw = render_urls(open(os.path.join(content_dir, fn), encoding="utf-8").read())
         meta, body_md = parse_front_matter(raw, fn)
-        body_html, headings = render_md(body_md, fn)
+        # أصلُ الموقع من الصفحة لروابط الصور، بالدالّة التي يشتقّه بها `_write_page` لروابط التنقّل.
+        body_html, headings = render_md(body_md, fn, base=_page_base(url_prefix + slug + "/"))
         if content_dir == CONTENT and slug == "keyboard":
             kbd_html, kbd_heads = build_keyboard_page()
             body_html += kbd_html

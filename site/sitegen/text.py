@@ -33,9 +33,13 @@ def _chord_html(chord):
     return '<span class="keys">%s</span>' % "".join(out)
 
 
+class InlineImage(SystemExit):
+    """صورةٌ داخل نصّ: يرفعها `inline`، ويضيف `render_md` اسمَ الملفّ إلى رسالتها."""
+
+
 def inline(text):
     """يحوّل التعليم السطريّ. ترتيبُ العمليّات مقصود: الكودُ أوّلًا كي لا يُفسَّر ما بداخله."""
-    slots = []
+    slots, orig = [], text
 
     def stash(markup):
         slots.append(markup)
@@ -43,6 +47,11 @@ def inline(text):
 
     text = _INLINE_CODE.sub(lambda m: stash("<code>%s</code>" % html.escape(m.group(1))), text)
     text = _KBD.sub(lambda m: stash(_chord_html(m.group(1))), text)
+    # ‏`![` خارج الكود داخل جملةٍ أو خليّةٍ أو عنوانٍ أو اقتباسٍ أو نصِّ بند: كان يُرسَم «!» ورابطًا إلى
+    # الصورة، صامتًا. والرسالةُ تقتبس النصَّ كما كُتب، و`render_md` يضيف إليها اسمَ الملفّ.
+    if "![" in text:
+        raise InlineImage("الصورةُ سطرٌ وحدَه بصيغة `![وصف](اسم.png)` لا داخل نصّ، و`![` الحرفيّةُ "
+                          "تُكتب بين علامتَي كود: %s" % orig)
     text = html.escape(text)
     text = _BOLD.sub(r"<b>\1</b>", text)
     text = _LINK.sub(lambda m: '<a href="%s">%s</a>' % (m.group(2), m.group(1)), text)
@@ -56,8 +65,64 @@ def _indent(line):
     return len(line) - len(line.lstrip())
 
 
-def render_md(src, path_hint, _parts=False):
+# ── الصور: سطرٌ كاملٌ `![وصف](اسم.png)`، والملفُّ في `site/assets/media/` ──
+# سطرًا لا داخل جملة: الصورةُ كتلةٌ في المتن لا كلمة. والوصفُ شرطٌ (قارئُ الشاشة يقرؤه بدلَ الصورة)،
+# والأبعادُ من الملفّ نفسِه في `width`/`height` فلا تقفز الصفحةُ حين تصل الصورة. وPNG وحدَه الآن.
+MEDIA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "media")
+MEDIA_MAX = 400 * 1024   # حدُّ الصورة الواحدة بالبايت: لقطةُ شاشةٍ مضغوطةٌ دونه بكثير
+_IMG = re.compile(r"^!\[([^\]]*)\]\(([^)\s]*)\)$")
+_IMG_NAME = re.compile(r"^[a-z0-9][a-z0-9-]*\.png$")
+
+
+def png_size(path):
+    """(العرض، الارتفاع) من ترويسة IHDR، أو None إن لم يكن الملفُّ PNG."""
+    with open(path, "rb") as f:
+        head = f.read(24)
+    if len(head) < 24 or head[:8] != b"\x89PNG\r\n\x1a\n" or head[12:16] != b"IHDR":
+        return None
+    return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
+
+
+def _figure(line, path_hint, base):
+    m = _IMG.match(line)
+    if not m:
+        raise SystemExit("%s: الصورةُ سطرٌ كاملٌ بصيغة `![وصف](اسم.png)` لا غير: %s" % (path_hint, line))
+    alt, name = m.group(1).strip(), m.group(2)
+    if not alt:
+        raise SystemExit("%s: صورةٌ بلا وصف — اكتب ما فيها بين القوسين المربّعين: %s" % (path_hint, line))
+    if not _IMG_NAME.match(name):
+        raise SystemExit("%s: اسمُ الصورة ملفُّ PNG في `site/assets/media/` بحروفٍ لاتينيّةٍ صغيرةٍ وأرقامٍ "
+                         "وشرطات، بلا مجلّد: %s" % (path_hint, name))
+    if base is None:
+        raise SystemExit("%s: صورةٌ في نصٍّ لا يعرف موضعَ صفحته: %s" % (path_hint, line))
+    path = os.path.join(MEDIA_DIR, name)
+    if not os.path.isfile(path):
+        raise SystemExit("%s: الصورةُ غيرُ موجودة: site/assets/media/%s" % (path_hint, name))
+    if os.path.getsize(path) > MEDIA_MAX:
+        raise SystemExit("%s: الصورةُ %s أكبرُ من %d كيلوبايت — اضغطها أو قُصّها"
+                         % (path_hint, name, MEDIA_MAX // 1024))
+    size = png_size(path)
+    if not size:
+        raise SystemExit("%s: ليست PNG: site/assets/media/%s" % (path_hint, name))
+    return ('<figure><img src="%s/assets/media/%s" alt="%s" width="%d" height="%d" '
+            'loading="lazy" decoding="async"></figure>' % (base, name, html.escape(alt), size[0], size[1]))
+
+
+def render_md(src, path_hint, _parts=False, base=None):
     """Markdown → (html, headings) — headings تُستعمل لبناء الفهرس الجانبيّ.
+
+    و`base` أصلُ الموقع من الصفحة (‏`..` أو `../..`) لروابط الصور؛ وبلا قيمةٍ تُرفَض الصورة.
+    ورفضُ `inline` لصورةٍ داخل نصٍّ لا يعرف ملفَّه: يُضاف اسمُه هنا، في الاستدعاء الأعلى."""
+    try:
+        return _render_md(src, path_hint, _parts, base)
+    except InlineImage as e:
+        if _parts:
+            raise
+        raise SystemExit("%s: %s" % (path_hint, e))
+
+
+def _render_md(src, path_hint, _parts, base):
+    """جسمُ `render_md`.
 
     و`_parts` للاستدعاء من داخل بند قائمة: الكتلُ قائمةً لا نصًّا واحدًا، فتُضمّ الفقرةُ الأولى
     وحدَها إلى نصّ البند (ضمُّ «<p>…</p>» كلِّه كان يلتقط ما بين أوّل فقرةٍ وآخرها فيكسر الوسوم)."""
@@ -229,7 +294,7 @@ def render_md(src, path_hint, _parts=False):
                             widths.append(_indent(b))
                     cut = min(widths)
                     parts, heads = render_md("\n".join(b[min(cut, _indent(b)):] for b in block),
-                                             path_hint, _parts=True)
+                                             path_hint, _parts=True, base=base)
                     if heads:
                         raise SystemExit("%s: عنوانٌ داخل بند قائمة — أخرجه منها: %s"
                                          % (path_hint, heads[0][2]))
@@ -247,10 +312,16 @@ def render_md(src, path_hint, _parts=False):
                 "<li>%s%s</li>" % (txt, "\n".join(extra)) for txt, extra in items), tag))
             continue
 
+        # صورة: سطرٌ كاملٌ يبدأ بـ`![`
+        if stripped.startswith("!["):
+            out.append(_figure(stripped, path_hint, base))
+            i += 1
+            continue
+
         # فقرة
         para = []
         while i < n and lines[i].strip() and not re.match(
-                r"^(#{1,3}\s|```|\||[-*]\s|\d+\.\s|>)", lines[i].strip()):
+                r"^(#{1,3}\s|```|\||[-*]\s|\d+\.\s|>|!\[)", lines[i].strip()):
             para.append(lines[i].strip())
             i += 1
         out.append("<p>%s</p>" % inline(" ".join(para)))

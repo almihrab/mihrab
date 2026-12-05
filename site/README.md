@@ -50,6 +50,7 @@ python -m http.server -d site/public      # معاينةٌ على http://localho
 | `assets/icon.svg` | أيقونةُ الموقع |
 | `assets/fonts/` | الخطوطُ المورَّدة ورخصتُها ([README](assets/fonts/README.md)) |
 | `assets/shots/editor.png` | لقطةُ الصفحة الأولى، اختياريّة: تغيب فيظهر رسمٌ بديل |
+| `assets/media/` | صورُ المتن، PNG تُدرَج بـ`![وصف](اسم.png)` ([كتابة المحتوى](dev/authoring.md)) |
 | `build.py` | نقطةُ الدخول: يجمع الصفحات، ويمحو المخرَج، ويكتبه |
 | `sitegen/data.py` | المسارات، وقراءةُ `data/`، والتنقّل (`NAV` لدليل المستخدم و`DEV_NAV` لدليل المساهم) |
 | `sitegen/text.py` | Markdown المضبوط، والترويسة، ونصُّ فهرس البحث، وبدائلُ المسرد |

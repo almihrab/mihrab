@@ -243,6 +243,10 @@ p code, li code { overflow-wrap: break-word; }
 td:first-child > code:only-child, a[href*="checks/#"] { white-space: nowrap; }
 /* كتلةٌ داخل خطوة: هامشُ الكتلة المستقلّة يفصلها عن خطوتها أكثرَ ممّا يفصل الخطوات. */
 li > pre { margin: var(--s2) 0; }
+/* صورُ المتن (‏`![…](…)`): `width`/`height` في الوسم تحجز مكانَها، وهنا تصغر مع الشاشة بنسبتها. */
+figure { margin: var(--s5) 0; }
+figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; }
+li > figure { margin: var(--s3) 0; }
 
 /* زرُّ النسخ في الزاوية العلويّة **اليُسرى**: تابعٌ لاتّجاه الكتلة (LTR) لا اتّجاه
    الصفحة — الزرُّ ينتمي للمحتوى. */
