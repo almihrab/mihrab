@@ -2723,7 +2723,8 @@ def _accent_model():
     """لونُ التطبيق يكتب ‏focusBorder، ومنه يُشتقّ التوهّجُ وصبغةُ القوائم وحبّةُ التبويب — فكلُّ لونٍ يعرضه يجب أن يجتاز
     حرّاسَ الزجاج الثلاثة كما يجتازها الفيروزيّ. والامتدادُ يقرّب اللونَ المخصَّص بنموذجٍ منقولٍ عنها (‏MODEL في
     accent-color.js)؛ فهنا: ‏(١) قيمُ النموذج هي ما تقرؤه الحرّاسُ من السمتين والورقة، ‏(٢) الألوانُ السبعةُ تجتاز
-    الحرّاسَ أنفسَهم (والتبويبات) بالسمة وفوقها ما يكتبه الامتدادُ فعلًا (‏customizationsFor)، ‏(٣) أدنى تباينٍ في نموذج الامتداد (يُشغَّل بـnode) هو أدناه هنا بعينه
+    الحرّاسَ أنفسَهم (والتبويبات) بالسمة وفوقها ما يكتبه الامتدادُ فعلًا (‏customizationsFor) — ومعها عيّناتُ اللون المخصَّص
+    بعد تقريبها، ‏(٣) أدنى تباينٍ في نموذج الامتداد (يُشغَّل بـnode) هو أدناه هنا بعينه
     — وإلّا قرّب الامتدادُ لونًا مخصَّصًا بنموذجٍ غيرِ ما يُرسَم. (كان النموذجُ قد بقي على صيغة القسم 1 فرسبت ستّةٌ
     من السبعة لمّا اتّسعت الحرّاسُ.)"""
     rel = os.path.join("extensions", "mihrab-welcome", "accent-color.js")
@@ -2780,19 +2781,30 @@ def _accent_model():
             str({k: (model.get(name, {}).get("colors", {}).get(k), x) for k, x in want_t["colors"].items()
                  if model.get(name, {}).get("colors", {}).get(k) != x} or
                 {k: (model.get(name, {}).get(k), want_t[k]) for k in ("sheen", "saturate", "keybindingOpacity")}))
-    presets = re.findall(r'\{ id: "(\w+)", label: "[^"]*",(?: detail: "[^"]*",)? dark: "(#[0-9A-F]{6})", light: "(#[0-9A-F]{6})" \}', src)
-    assert len(presets) == 7 and presets[0][0] == "teal", f"ألوانُ التطبيق في {rel}: {presets}"
-    # ما يكتبه الامتدادُ لكلّ لونٍ في كلّ سمة، وأدنى تباينٍ يحسبه نموذجُه — من node.
-    script = ("const A=require(process.argv[1]);const o={};for(const a of A.ACCENTS){const r={},w={},v={};"
-              "for(const t of ['dark','light']){w[t]=A.customizationsFor(a[t],A.THEMES[t]);const g=A.glassChecks(a[t],A.THEMES[t]).raw;"
-              "const s=A.glassChecks(a[t],A.THEMES[t]).seen;for(const k in g){r[k]=Math.min(r[k]??Infinity,g[k]);(v[k]??=[]).push(...s[k].map(x=>x.toFixed(9)));}}o[a.id]={raw:r,seen:v,write:w};}console.log(JSON.stringify(o));")
+    # ما يكتبه الامتدادُ لكلّ لونٍ في كلّ سمة، وكلُّ تباينٍ يقيسه نموذجُه — من node: الألوانُ السبعةُ كما في ACCENTS،
+    # و**عيّناتٌ من اللون المخصَّص بعد تقريبها** (‏resolveAccent): ‏violations حَكَمٌ على ‏fitAccent في الامتداد، فهنا
+    # حَكَمٌ مستقلٌّ عنه — حرّاسُ Python — يقيس ما يُطبَّق لمن كتب لونًا فاقعًا (مراجعةُ الاختبارات).
+    # و‏node شرطٌ لا يُتخطّى: البناءُ نفسُه يحتاجه، ووظيفتا CI اللتان تشغّلان L0 تشغّلان ‏node --test في الخطوة نفسِها
+    # — فغيابُه عطبٌ في البيئة لا نسخةُ عملٍ نظيفة (خلافًا لـ‏.upstream الذي يُتخطّى بإعلان).
+    samples = ["#FF0000", "#FFFF00", "#00FF00", "#0000FF", "#FFFFFF", "#000000", "#808080", "#CC1122"]
+    script = ("const A=require(process.argv[1]);const S=JSON.parse(process.argv[2]);"
+              "const items=A.ACCENTS.map(a=>({id:a.id,dark:a.dark,light:a.light}));"
+              "for(const h of S){const r=A.resolveAccent(A.CUSTOM_ID,h);if(!r)throw new Error('لا يُقرَّب '+h);"
+              "items.push({id:'custom'+h,dark:r.dark,light:r.light});}"
+              "for(const it of items){const r={},w={},v={};for(const t of ['dark','light']){w[t]=A.customizationsFor(it[t],A.THEMES[t]);"
+              "const c=A.glassChecks(it[t],A.THEMES[t]);for(const k in c.raw){r[k]=Math.min(r[k]??Infinity,c.raw[k]);"
+              "(v[k]??=[]).push(...c.seen[k].map(x=>x.toFixed(9)));}}Object.assign(it,{raw:r,seen:v,write:w});}"
+              "console.log(JSON.stringify(items));")
     try:
-        out = subprocess.run(["node", "-e", script, os.path.join(ROOT, rel)], capture_output=True, text=True,
-                             encoding="utf-8", timeout=120)
+        out = subprocess.run(["node", "-e", script, os.path.join(ROOT, rel), json.dumps(samples)], capture_output=True, text=True,
+                             encoding="utf-8", timeout=300)
     except FileNotFoundError:
         raise AssertionError("لا node — نموذجُ لون التطبيق في الامتداد لا يُطابَق بحرّاس الزجاج")
     assert out.returncode == 0, f"تعذّر تشغيلُ نموذج الامتداد: {out.stderr[-300:]}"
-    js = json.loads(out.stdout)
+    js = {it["id"]: it for it in json.loads(out.stdout)}
+    presets = [(i, it["dark"], it["light"]) for i, it in js.items()]
+    assert presets[0][0] == "teal" and len(presets) == 7 + len(samples), (
+        f"ألوانُ التطبيق في {rel}: {[p[0] for p in presets]}")
     # (٢) كلُّ لونٍ يجتاز الحرّاسَ بما يكتبه الامتدادُ فوق السمة — ويُسجَّل أدنى تباينٍ في كلٍّ من الثلاثة.
     g = globals()
     orig = g["_contrast"]

@@ -33,7 +33,7 @@
 // ## العزل
 // ملفُّ تعريفٍ مؤقّت ومجلّدُ عملٍ مؤقّت لكلّ سمة؛ لا يُكتَب شيءٌ في محرّر.
 //
-// الاستعمال: node tests/runtime/glass.live.mjs [--exe <Mihrab.exe>] [--keep]
+// الاستعمال: node tests/runtime/glass.live.mjs [--exe <Mihrab.exe>] [--keep] [--only <themes|boot|accent|firstrun>]
 //   (أو MIHRAB_EXE). الافتراضيُّ الحزمةُ المشحونة في .upstream/VSCode-win32-x64.
 // خرج 0 = نجاح · 1 = توكيدٌ فشل · 2 = خطأ تشغيليّ.
 import { spawn, spawnSync } from "node:child_process";
@@ -49,6 +49,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, "upstream.json"), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })(); // جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
 const argv = process.argv.slice(2);
 const argVal = (f) => { const i = argv.indexOf(f); return i >= 0 ? argv[i + 1] : undefined; };
+const ONLY = argVal("--only"); // جولةٌ واحدة (للتشخيص) — والفحصُ الكاملُ بلاه
 const EXE = argVal("--exe") || process.env.MIHRAB_EXE || join(ROOT, ".upstream", "VSCode-win32-x64", "Mihrab.exe");
 // المنفذُ قابلٌ للتجاوز (‏MIHRAB_L3_PORT)، ويُرفَض إن كان مشغولًا: نافذةٌ أخرى عليه تجعل الفحصَ يقيسها ويرسل إليها
 // مفاتيح، والنافذةُ الجديدةُ تفشل في حجزه صامتةً (مراجعةُ الاختبارات: قِيس — تشغيلٌ متزامنٌ أفسد آخرَ بـ21 إخفاقًا زائفًا).
@@ -1161,11 +1162,14 @@ async function measureFirstRun() {
 }
 
 // لونُ التطبيق [AC-01] (القسم 5): الإعدادُ وحدَه يكفي — الامتدادُ يكتب تخصيصاتِه في نطاق سِمتَي محراب، فيتبعه لونُ التمييز
-// وحبّةُ التبويب وشريطُ الحالة في السمتين، والعودةُ إلى الفيروزيّ تُرجع ألوانَ السمة. الألوانُ المنتظرة من الوحدة نفسِها.
+// وحبّةُ التبويب وشريطُ الحالة في السمتين، واللونُ المخصَّص يُقرَّب، والعودةُ إلى الفيروزيّ تُرجع ألوانَ السمة. والمستخدمُ
+// كتب مسبقًا خلفيّةَ شريط الحالة في الداكنة: تبقى، ولا يُكتب نصُّها (زوجٌ). الألوانُ المنتظرة من الوحدة نفسِها.
+// (التوهّجُ نفسُه لا يُقرأ هنا: ‏L0 يربط كلَّ توهّجٍ بـ‏var(--vscode-focusBorder) — وهو ما يُقاس.)
 async function measureAccent() {
   console.log("── لونُ التطبيق ──");
   const A = createRequire(import.meta.url)(join(ROOT, "extensions", "mihrab-welcome", "accent-color.js"));
   const amber = A.ACCENTS.find(a => a.id === "amber"), teal = A.ACCENTS.find(a => a.id === "teal");
+  const USER_STATUS = "#7A2E8C";
   const tmp = mkdtempSync(join(tmpdir(), "mihrab-glass-"));
   const userData = join(tmp, "user-data"), ws = join(tmp, "مجلّد");
   mkdirSync(join(userData, "User"), { recursive: true });
@@ -1174,18 +1178,25 @@ async function measureAccent() {
   const settingsPath = join(userData, "User", "settings.json");
   writeFileSync(settingsPath, JSON.stringify({ "workbench.experimental.modernUI": true, "workbench.experimental.modernUIEditorTabStyle": "pill",
     "workbench.colorTheme": THEMES[0], "workbench.startupEditor": "none", "window.restoreWindows": "none",
-    "telemetry.telemetryLevel": "off", "update.mode": "none", "mihrab.appearance.accentColor": "amber" }, null, 1), "utf8");
+    "telemetry.telemetryLevel": "off", "update.mode": "none", "mihrab.appearance.accentColor": "amber",
+    "workbench.colorCustomizations": { [`[${THEMES[0]}]`]: { "statusBar.background": USER_STATUS } } }, null, 1), "utf8");
   // الامتدادُ يكتب في الملفّ نفسِه: كلُّ تعديلٍ هنا يقرؤه أوّلًا فلا يدهس ما كتبه.
   const setKey = (k, v) => writeFileSync(settingsPath, JSON.stringify({ ...JSON.parse(readFileSync(settingsPath, "utf8")), [k]: v }, null, 1), "utf8");
   const proc = spawn(EXE, [`--user-data-dir=${userData}`, "--skip-release-notes", "--disable-updates", "--disable-workspace-trust",
     `--remote-debugging-port=${PORT}`, "--remote-allow-origins=*", ws, join(ws, "مثال.txt")], { detached: false, stdio: "ignore", env: cleanEnv() });
   const rgb = h => `rgb(${[1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(", ")})`;
+  // الحبّةُ يرسمها ‏.tab-fill: خلفيّةُ ‏.tab نفسِها شفّافةٌ بـ‏!important في المنبع (‏modernUI/browser/media/tabs.css).
   const read = `(() => { const w = document.querySelector(".monaco-workbench");
-    const tab = document.querySelector(".part.editor .tab.active"), sb = document.querySelector(".part.statusbar");
+    const fill = document.querySelector(".part.editor .editor-group-container.active .tabs-container > .tab.active > .tab-fill");
+    const sb = document.querySelector(".part.statusbar");
+    // وحافّةُ الحبّة العليا: المنبعُ يرسم ‏tab.activeBorderTop خطًّا فوق الحبّة **إن كان تخصيصًا** لا لونَ سمة
+    // (‏modernTabColorCustomizations.ts) — والفيروزيُّ لونُ سمةٍ بلا خطّ؛ فلونٌ آخرُ يجب ألّا يضيف خطًّا.
+    const tab = fill && fill.parentElement, ts = tab && getComputedStyle(tab);
+    const top = ts && (parseFloat(ts.borderTopWidth) > 0 && ts.borderTopStyle !== "none" && !/rgba\\(.*, 0\\)$|transparent/.test(ts.borderTopColor) ? ts.borderTopColor : "none");
     return { focus: getComputedStyle(w).getPropertyValue("--vscode-focusBorder").trim().toUpperCase(),
-      tab: tab && getComputedStyle(tab).backgroundColor, status: sb && getComputedStyle(sb).backgroundColor }; })()`;
-  const expectState = async (tag, accent, theme) => {
-    const want = { focus: accent.toUpperCase(), tab: rgb(A.tabPillOf(accent, theme)), status: rgb(accent) };
+      tab: fill && getComputedStyle(fill).backgroundColor, status: sb && getComputedStyle(sb).backgroundColor, top }; })()`;
+  const expectState = async (tag, accent, theme, status = accent) => {
+    const want = { focus: accent.toUpperCase(), tab: rgb(A.tabPillOf(accent, theme)), status: rgb(status), top: "none" };
     await waitFor(cdp, `(${read}).focus === ${JSON.stringify(want.focus)}`, 30000);
     await sleep(1000);
     const got = await cdp.evaluate(read);
@@ -1198,14 +1209,22 @@ async function measureAccent() {
   try {
     cdp = await attach();
     if (!await waitFor(cdp, `!!document.querySelector(".part.editor .tab.active")`)) throw new Error("لم تكتمل المنضدة");
-    await expectState(`[كهرمانيّ · ${THEMES[0]}]`, amber.dark, A.THEMES.dark);
+    await expectState(`[كهرمانيّ · ${THEMES[0]}]`, amber.dark, A.THEMES.dark, USER_STATUS);
+    const darkBlock = () => (JSON.parse(readFileSync(settingsPath, "utf8"))["workbench.colorCustomizations"] || {})[`[${THEMES[0]}]`] || {};
+    if (!("statusBar.foreground" in darkBlock()) && darkBlock()["statusBar.background"] === USER_STATUS) {
+      ok("خلفيّةُ شريط الحالة التي كتبها المستخدمُ باقية، ونصُّها لا يُكتب فوقها");
+    } else bad("خلفيّةُ شريط الحالة التي كتبها المستخدم", JSON.stringify(darkBlock()).slice(0, 200));
     setKey("workbench.colorTheme", THEMES[1]);
     await expectState(`[كهرمانيّ · ${THEMES[1]}]`, amber.light, A.THEMES.light);
+    setKey("mihrab.appearance.customAccentColor", "#FF0000");
+    setKey("mihrab.appearance.accentColor", "custom");
+    await expectState(`[مخصَّص ‎#FF0000‎ مقرَّبًا · ${THEMES[1]}]`, A.fitAccent("#FF0000", A.THEMES.light), A.THEMES.light);
     setKey("mihrab.appearance.accentColor", "teal");
     await expectState(`[الفيروزيّ · ${THEMES[1]}]`, teal.light, A.THEMES.light);
     const left = JSON.parse(readFileSync(settingsPath, "utf8"))["workbench.colorCustomizations"];
-    if (!left || !Object.keys(left).length) ok("العودةُ إلى الفيروزيّ لا تُبقي تخصيصًا");
-    else bad("العودةُ إلى الفيروزيّ لا تُبقي تخصيصًا", JSON.stringify(left).slice(0, 200));
+    const userOnly = { [`[${THEMES[0]}]`]: { "statusBar.background": USER_STATUS } };
+    if (JSON.stringify(left) === JSON.stringify(userOnly)) ok("العودةُ إلى الفيروزيّ لا تُبقي إلّا ما كتبه المستخدم");
+    else bad("العودةُ إلى الفيروزيّ لا تُبقي إلّا ما كتبه المستخدم", JSON.stringify(left).slice(0, 200));
     cdp.close();
   } finally {
     if (process.platform === "win32") spawnSync("taskkill", ["/PID", String(proc.pid), "/T", "/F"], { stdio: "ignore" });
@@ -1222,10 +1241,12 @@ try {
     if (r.ok) { console.error(`❌ المنفذ ${PORT} مشغولٌ بنافذةٍ أخرى — أغلقها أو اضبط MIHRAB_L3_PORT`); process.exit(2); }
   } catch { /* فارغ: هذا المطلوب */ }
   console.log(`  الحزمة: ${EXE}`);
-  for (const t of THEMES) await measureTheme(t);
-  await measureBootOther();
-  await measureAccent();
-  try { await measureFirstRun(); }
+  const run = (name) => !ONLY || ONLY === name;
+  if (ONLY && !["themes", "boot", "accent", "firstrun"].includes(ONLY)) { console.error(`❌ --only ${ONLY}: جولةٌ مجهولة`); process.exit(2); }
+  if (run("themes")) for (const t of THEMES) await measureTheme(t);
+  if (run("boot")) await measureBootOther();
+  if (run("accent")) await measureAccent();
+  if (run("firstrun")) try { await measureFirstRun(); }
   catch (e) { if (e.message !== "MIHRAB_FIRSTRUN_LOST") throw e; console.log("    ⚠ [أُعيد] ضاع سجلُّ الإطارات بإعادة تحميل الصفحة — إن تكرّر فقد تكون إعادةُ التحميل هي الوميضَ نفسَه (مراجعةُ الشيفرة)"); await measureFirstRun(); }
   console.log(`─── ${failed ? "❌ " + failed + " فشل" : "✅ نجح كلُّه"} ───`);
 } catch (e) {

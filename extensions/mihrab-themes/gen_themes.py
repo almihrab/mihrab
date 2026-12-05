@@ -76,7 +76,9 @@ WB_DARK = {
     # والجديدُ ‎≥4.6:1‎ فوق الزجاج عند ذروة التوهّج مع التشبيع واللمعة، و‎9.0:1‎ على السطح المُصمَت.
     "sideBarSectionHeader.background": "#182A34", "sideBarTitle.foreground": "#B2C3C6",
     "statusBar.background": "#31A796", "statusBar.foreground": "#062420",
-    "statusBar.noFolderBackground": "#2A8577", "statusBar.debuggingBackground": "#C0563B",
+    # «بلا مجلّد» = لونُ التحويم (‏hoverOf في mihrab-welcome/accent-color.js: ‎10%‎ نحو الأبيض) — فيتبعه لونُ التطبيق
+    # [AC-01] باشتقاقٍ واحد. وكان ‏#2A8577 أغمقَ وحبرُ الشريط عليه ‎3.7:1‎ دون AA.
+    "statusBar.noFolderBackground": "#46B0A0", "statusBar.debuggingBackground": "#C0563B",
     "tab.activeBackground": "#0F1C24", "tab.inactiveBackground": "#152530",
     "tab.activeForeground": "#EDE6D6", "tab.inactiveForeground": "#7E9199",
     "tab.activeBorderTop": "#31A796", "tab.border": "#182A34",
@@ -115,7 +117,8 @@ WB_LIGHT = {
     # العنوانُ 3.86:1 — دون AA. والجديدُ فوق الزجاج الأوضح أعلى من 5:1، و8.01:1 على السطح المُصمَت.
     "sideBarSectionHeader.background": "#E7E0CE", "sideBarTitle.foreground": "#4A4336",
     "statusBar.background": "#0F7C6E", "statusBar.foreground": "#EAF6F2",
-    "statusBar.noFolderBackground": "#0E6A5F", "statusBar.debuggingBackground": "#BB552B",
+    # «بلا مجلّد» = لونُ التحويم (‎10%‎ نحو الأسود)، كما في الداكنة.
+    "statusBar.noFolderBackground": "#0E7063", "statusBar.debuggingBackground": "#BB552B",
     "tab.activeBackground": "#F5F0E4", "tab.inactiveBackground": "#E7E0CE",
     "tab.activeForeground": "#2C3B40", "tab.inactiveForeground": "#6E6453",
     "tab.activeBorderTop": "#0F7C6E", "tab.border": "#E7E0CE",

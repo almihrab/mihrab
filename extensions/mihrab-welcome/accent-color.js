@@ -10,18 +10,24 @@
  *
  * ## لا ندهس ما كتبه المستخدم
  * نحفظ في حالة الامتداد كلَّ مفتاحٍ كتبناه وقيمتَه. فعند التغيير نحذف مفتاحَنا **فقط إن بقي على ما
- * كتبناه** (لم يعدّله المستخدم بعدنا)، ولا نكتب مفتاحًا يملك المستخدمُ له قيمةً لم نكتبها نحن.
- * و«الفيروزيّ» هو السمةُ كما هي: اختيارُه يحذف مفاتيحَنا كلَّها ولا يكتب شيئًا.
+ * كتبناه** (لم يعدّله المستخدم بعدنا)، ولا نكتب مفتاحًا يملك المستخدمُ له قيمةً لم نكتبها نحن —
+ * ولا **شريكَه**: الخلفيّةُ ونصُّها زوجٌ (‏PAIRS)، فمن كتب خلفيّةَ شريط الحالة لا نكتب نصَّه بحبرٍ حُسب لغيرها.
+ * ومفتاحٌ قيمتُه ما نكتبه نحن نعدّه لنا: لا نميّزه عن مفتاحٍ كتبناه وضاعت حالتُنا (مزامنةُ الإعدادات دون
+ * حالة الامتداد، أو نسخُ settings.json) — وتركُه للمستخدم كان يُعلِق اللونَ القديم للأبد. وإن غابت الحالةُ
+ * كلُّها (‏undefined) استُعيدت من الملفّ: كلُّ مفتاحٍ يساوي ما يكتبه أيُّ لونٍ في القائمة أو اللونُ المخصَّص.
+ * و«الفيروزيّ» هو السمةُ كما هي: اختيارُه يحذف مفاتيحَنا كلَّها ولا يكتب شيئًا؛ وكذلك لونٌ مخصَّصٌ يساويه.
  *
  * ## الألوانُ مقيسةٌ لا مختارةٌ بالعين
- * لكلّ لونٍ قيمتان (داكنةٌ وفاتحة)، وكلٌّ منها يجتاز في الاختبار (‏accent-color.test.js):
- * ‏(١) الحافّةُ المركَّزة ‎≥ 3:1‎ على خلفيّة المحرّر (‏WCAG 1.4.11 لعناصر الواجهة)،
- * ‏(٢) نصُّ الأزرار وشريطِ الحالة ‎≥ 4.5:1‎ على اللون وعلى لون التحويم،
- * ‏(٣) نصُّ التحديد في القوائم ‎≥ 4.5:1‎ على لون التحديد المشتقّ من اللون،
- * ‏(٤) ما تقيسه حرّاسُ الزجاج في L0 كلُّه بهذا اللون — النصُّ فوق البطاقات وحبّةِ العنوان عند ذروة التوهّج،
- *     والقوائمُ ولوحةُ الأوامر والإشعارات حتّى أدنى شفافيّة — **بالنموذج نفسِه** (‏MODEL أدناه)، لأنّ التوهّجَ
- *     وصبغةَ القوائم يُشتقّان من `focusBorder` الذي نغيّره هنا. وL0 يطابق النموذجين.
- * واللونُ المخصَّص يُقرَّب من الأبيض أو الأسود بأصغر خطوةٍ تجتاز القيودَ كلَّها معًا.
+ * لكلّ لونٍ قيمتان (داكنةٌ وفاتحة)، وكلٌّ منها يجتاز القيودَ السبع (‏violations، بأسمائها):
+ * ‏focus: الحافّةُ المركَّزة ‎≥ 3:1‎ على خلفيّة المحرّر (‏WCAG 1.4.11 لعناصر الواجهة)؛
+ * ‏ink: نصُّ الأزرار وشريطِ الحالة ‎≥ 4.5:1‎ على اللون وعلى لون التحويم (وهو لونُ «بلا مجلّد» أيضًا)؛
+ * ‏selection: نصُّ التحديد في القوائم ‎≥ 4.5:1‎ على لون التحديد المشتقّ من اللون؛
+ * ‏tab: حبّةُ التبويب النشط تتميّز عن الشريط ونصُّها مقروءٌ وحافّتُها ‎≥ 3:1‎؛
+ * ‏glass و‏menu و‏popup: ما تقيسه حرّاسُ الزجاج في L0 كلُّه بهذا اللون — النصُّ فوق البطاقات وحبّةِ العنوان عند
+ *     ذروة التوهّج، والقوائمُ ولوحةُ الأوامر والإشعارات حتّى أدنى شفافيّة — **بالنموذج نفسِه** (‏MODEL أدناه)، لأنّ
+ *     التوهّجَ وصبغةَ القوائم يُشتقّان من `focusBorder` الذي نغيّره هنا. وL0 يطابق النموذجين، ويقيس بحرّاسه هو
+ *     الألوانَ السبعةَ وعيّناتٍ من اللون المخصَّص بعد تقريبها.
+ * واللونُ المخصَّص يُقرَّب بأصغر خطوةٍ تجتاز القيودَ كلَّها معًا (‏fitAccent).
  */
 
 const SECTION = "mihrab.appearance";
@@ -33,14 +39,12 @@ const CUSTOM_ID = "custom";
 const DEFAULT_ID = "teal";
 
 // قيمُ السمتين التي يقيس عليها الاختبار — ويتحقّق الاختبارُ نفسُه أنّها تطابق ملفّات السمات
-// وورقةَ الزجاج، فلا تنجرف صامتةً إن تغيّر لونٌ هناك.
+// وورقةَ الزجاج، فلا تنجرف صامتةً إن تغيّر لونٌ هناك. (‏editor و‏text تُؤخذ من MODEL أدناه.)
 const THEMES = {
   dark: {
     label: "محراب الداكنة",
-    editor: "#0F1C24",
     surfaces: ["#12212B", "#12212B"], // sideBar.background · panel.background
     shell: "#0A161C",
-    text: ["#C4CFD1", "#B7C2C4", "#B2C3C6", "#D4DEDF", "#D4DEDF"],
     inks: ["#062420", "#F2F7F6"],
     hoverToward: "#FFFFFF",
     alpha: { tab: "33", activity: "38", sash: "99" },
@@ -51,10 +55,8 @@ const THEMES = {
   },
   light: {
     label: "محراب الفاتحة",
-    editor: "#F5F0E4",
     surfaces: ["#EFE8D8", "#EFE8D8"],
     shell: "#E4DCC8",
-    text: ["#3A4940", "#3A4940", "#4A4336", "#33474C", "#33474C"],
     inks: ["#EAF6F2", "#10201C"],
     hoverToward: "#000000",
     alpha: { tab: "24", activity: "40", sash: "80" },
@@ -151,8 +153,11 @@ const MODEL = {
   }
 };
 // MODEL-END
-THEMES.dark.model = MODEL.dark;
-THEMES.light.model = MODEL.light;
+for (const t of ["dark", "light"]) {
+  THEMES[t].model = MODEL[t];
+  THEMES[t].editor = MODEL[t].colors.editor;
+  THEMES[t].text = MODEL[t].colors.text;
+}
 
 const HOVER_MIX = 0.1;
 
@@ -332,13 +337,29 @@ function violations(accent, theme) {
 
 /**
  * يقرّب لونًا مخصَّصًا بأصغر خطوةٍ تجتاز القيود: نحو الأبيض أو الأسود (يرفع تباينَ الحافّة؛ الأبيضُ
- * أوّلًا في الداكنة والأسودُ في الفاتحة) أو نحو القشرة وخلفيّة المحرّر (يُخفّف التشبّعَ). والأخيران
- * لازمان: الأحمرُ الفاقعُ في الفاتحة يحتاج غمقًا ليُقرأ النصُّ عليه، والغمقُ المشبَّعُ يُعتِم التوهّجَ
- * تحت الزجاج — فلا يجتاز بالأسود وحدَه أبدًا (قِيس: ‎#FF0000‎). يُرجع null إن تعذّر.
+ * أوّلًا في الداكنة والأسودُ في الفاتحة) ثمّ نحو لون نصّ السمة (‏theme.text[0]: رماديٌّ محايدٌ فيها يُخفّف
+ * التشبّع). والاثنان لازمان: الأحمرُ الفاقعُ في الفاتحة يحتاج غمقًا ليُقرأ النصُّ عليه، والغمقُ المشبَّعُ يُعتِم
+ * التوهّجَ تحت الزجاج — فلا يجتاز بالأسود وحدَه أبدًا (قِيس: ‎#FF0000‎). يُرجع null إن تعذّر.
+ * والبحثُ ثقيل (‎0.1–0.45s‎: مئاتُ النماذج الزجاجيّة)، فيُحفَظ ناتجُه لكلّ لونٍ وسمة: التحقّقُ في صندوق الإدخال،
+ * ثمّ الحفظُ، ثمّ التطبيقُ — ثلاثُ مرّاتٍ للّون نفسِه — بحسابٍ واحد. وعند الإقلاع يُبذَر من حالة الامتداد (‏seedFit).
  */
+const fitMemo = new Map();
+
 function fitAccent(hex, theme) {
   if (!parseHex(hex)) return null;
   const base = toHex(parseHex(hex));
+  const key = theme.label + base;
+  if (!fitMemo.has(key)) fitMemo.set(key, fitSearch(base, theme));
+  return fitMemo.get(key);
+}
+
+/** يبذر الذاكرةَ بناتجٍ محفوظ — لا يُقبَل إلّا إن اجتاز القيودَ الآن (فنموذجٌ تغيّر بتحديثٍ لا يُطبّق قديمًا). */
+function seedFit(hex, theme, fitted) {
+  const base = parseHex(hex) && toHex(parseHex(hex));
+  if (base && parseHex(fitted) && violations(fitted, theme).length === 0) fitMemo.set(theme.label + base, fitted);
+}
+
+function fitSearch(base, theme) {
   if (violations(base, theme).length === 0) return base;
   // بحثٌ ثنائيّ الأبعاد: خطوةٌ نحو الأبيض/الأسود (الإضاءة) ثمّ خطوةٌ نحو رماديّ السمة (التشبّع)،
   // ويُختار أقربُ ناجحٍ إلى الأصل (أصغرُ مجموع خطوتين). الرماديُّ لونُ نصّ السمة: محايدٌ فيها.
@@ -369,9 +390,14 @@ function resolveAccent(id, customHex) {
   return a ? { dark: a.dark, light: a.light } : null;
 }
 
-/** مفاتيحُ السمة التي يحملها لونُ التمييز — وكلُّها في السمتين اليومَ بالفيروزيّ نفسِه. */
+/**
+ * مفاتيحُ السمة التي يحملها لونُ التمييز (واختبارُ الاكتمال يسرد ما بصبغته في السمتين ولا نكتبه، بعلّته).
+ * التحويمُ والتحديدُ هنا **مشتقّةٌ** من اللون، وفي السمتين مختارةٌ باليد للفيروزيّ (‏#3BB9A8 مثلًا لا يُشتقّ) —
+ * فلا تطابقها بالفيروزيّ، ولذا لا يكتب الفيروزيُّ شيئًا (ولا لونٌ مخصَّصٌ يساويه: ‏desiredBlocks).
+ */
 function customizationsFor(accent, theme) {
   const ink = inkFor(accent, theme);
+  const sel = selectionOf(accent, theme);
   return {
     "focusBorder": accent,
     "button.background": accent,
@@ -379,18 +405,23 @@ function customizationsFor(accent, theme) {
     "button.foreground": ink,
     "statusBar.background": accent,
     "statusBar.foreground": ink,
+    // «بلا مجلّد»: لونُ التحويم نفسُه — فحبرُ الشريط فوقه مقيسٌ بقيد ‏ink، والسمتان على الاشتقاق نفسِه.
+    "statusBar.noFolderBackground": hoverOf(accent, theme),
     "activityBarBadge.background": accent,
     "activityBarBadge.foreground": ink,
     "badge.background": accent,
     "badge.foreground": ink,
     "activityBar.activeBorder": accent,
     "tab.activeBorderTop": accent,
+    "editorBracketMatch.border": accent,
     "modernTab.activeBackground": accent + theme.alpha.tab,
     "modernActivityBarItem.activeBackground": accent + theme.alpha.activity,
     "modernSash.gripForeground": accent + theme.alpha.sash,
     "modernEditorTab.activeBackground": tabPillOf(accent, theme),
-    "list.activeSelectionBackground": selectionOf(accent, theme).active,
-    "list.inactiveSelectionBackground": selectionOf(accent, theme).inactive,
+    "list.activeSelectionBackground": sel.active,
+    "list.inactiveSelectionBackground": sel.inactive,
+    // ونصُّ البند المحدَّد في الاقتراحات ‏list.activeSelectionForeground (افتراضُ المنبع) — مقيسٌ بقيد ‏selection.
+    "editorSuggestWidget.selectedBackground": sel.active,
   };
 }
 
@@ -398,17 +429,45 @@ function customizationsFor(accent, theme) {
 function desiredBlocks(id, customHex) {
   const r = resolveAccent(id, customHex);
   if (!r) return {};
-  return {
-    [`[${THEMES.dark.label}]`]: customizationsFor(r.dark, THEMES.dark),
-    [`[${THEMES.light.label}]`]: customizationsFor(r.light, THEMES.light),
-  };
+  const teal = ACCENTS.find((a) => a.id === DEFAULT_ID);
+  const out = {};
+  for (const t of ["dark", "light"]) {
+    if (r[t] !== teal[t]) out[`[${THEMES[t].label}]`] = customizationsFor(r[t], THEMES[t]);
+  }
+  return out;
+}
+
+/**
+ * ما نكتبه لأيّ لونٍ في القائمة أو للّون المخصَّص الحاليّ، لكلّ كتلة — لاستعادة الملكيّة حين تغيب حالتُنا كلُّها:
+ * كلُّ مفتاحٍ في الملفّ قيمتُه إحدى هذه نعدّه لنا (ولا يُستعاد ما عدّله المستخدم).
+ */
+function recoverOwned(current, customHex) {
+  const owned = {};
+  const ids = ACCENTS.map((a) => a.id).concat(parseHex(customHex) ? [CUSTOM_ID] : []);
+  for (const id of ids) {
+    for (const [block, keys] of Object.entries(desiredBlocks(id, customHex))) {
+      const b = current && current[block];
+      if (!b || typeof b !== "object") continue;
+      for (const [k, v] of Object.entries(keys)) if (b[k] === v) (owned[block] = owned[block] || {})[k] = v;
+    }
+  }
+  return owned;
 }
 
 /**
  * يدمج ما نريده في تخصيصات المستخدم. نقيّةٌ: لا تمسّ إعدادًا، تُرجع الناتجَ وما صرنا نملكه.
  * ‏(١) يُحذف مفتاحٌ كتبناه سابقًا إن بقي على قيمتنا (وإلّا فقد صار للمستخدم فيُترَك).
- * ‏(٢) يُكتب مفتاحٌ نريده إلّا إن كان للمستخدم فيه قيمةٌ ليست لنا.
+ * ‏(٢) يُكتب مفتاحٌ نريده إلّا إن كان للمستخدم فيه قيمةٌ ليست لنا — **هو وشركاؤه في زوجه** (‏PAIRS): نصٌّ حُسب
+ *     حبرُه على لوننا لا يُكتب فوق خلفيّةٍ اختارها المستخدم (قِيس: ‎1.11:1‎ على شريط حالةٍ أبيض).
+ * ‏(٣) كتلةُ سمةٍ ليست كائنًا (قيمةٌ تالفةٌ في الملفّ) تُترك كما هي ولا يُكتب فيها.
  */
+const PAIRS = [
+  ["button.background", "button.hoverBackground", "button.foreground"],
+  ["statusBar.background", "statusBar.noFolderBackground", "statusBar.foreground"],
+  ["activityBarBadge.background", "activityBarBadge.foreground"],
+  ["badge.background", "badge.foreground"],
+];
+
 function mergeCustomizations(current, owned, desired) {
   const result = JSON.parse(JSON.stringify(current || {}));
   const nextOwned = {};
@@ -418,9 +477,13 @@ function mergeCustomizations(current, owned, desired) {
     for (const [k, v] of Object.entries(keys)) if (b[k] === v) delete b[k];
   }
   for (const [block, keys] of Object.entries(desired)) {
-    const b = result[block] && typeof result[block] === "object" ? result[block] : (result[block] = {});
+    if (block in result && (!result[block] || typeof result[block] !== "object" || Array.isArray(result[block]))) continue;
+    const b = result[block] || (result[block] = {});
+    const users = (k) => k in b && b[k] !== keys[k]; // للمستخدم — لا ندهسه
     for (const [k, v] of Object.entries(keys)) {
-      if (k in b && b[k] !== v) continue; // للمستخدم — لا ندهسه
+      if (users(k)) continue;
+      const pair = PAIRS.find((g) => g.includes(k));
+      if (pair && pair.some((x) => x in keys && users(x))) continue;
       b[k] = v;
       (nextOwned[block] = nextOwned[block] || {})[k] = v;
     }
@@ -433,18 +496,37 @@ function mergeCustomizations(current, owned, desired) {
 
 // ── الربطُ بالمحرّر ──
 
+const FIT_STATE_KEY = "mihrab.accent.fit";
+
+/** ما يُطبَّق الآن: يُرجع المعرّفَ واللونَ المخصَّص اللذين طُبِّقا. */
 async function apply(vscode, state) {
   const conf = vscode.workspace.getConfiguration(SECTION);
-  const desired = desiredBlocks(conf.get(ACCENT_KEY, DEFAULT_ID), conf.get(CUSTOM_KEY, ""));
+  const id = conf.get(ACCENT_KEY, DEFAULT_ID), hex = conf.get(CUSTOM_KEY, "");
+  const fit = state.get(FIT_STATE_KEY);
+  if (id === CUSTOM_ID && fit && fit.hex === hex) {
+    seedFit(hex, THEMES.dark, fit.dark);
+    seedFit(hex, THEMES.light, fit.light);
+  }
+  const desired = desiredBlocks(id, hex);
+  if (id === CUSTOM_ID) {
+    const r = resolveAccent(CUSTOM_ID, hex);
+    if (r && !(fit && fit.hex === hex && fit.dark === r.dark && fit.light === r.light)) {
+      await state.update(FIT_STATE_KEY, { hex, dark: r.dark, light: r.light });
+    }
+  }
   const wb = vscode.workspace.getConfiguration("workbench");
   const inspected = wb.inspect("colorCustomizations") || {};
   const current = inspected.globalValue || {};
-  const { result, owned } = mergeCustomizations(current, state.get(OWNED_STATE_KEY) || {}, desired);
+  const saved = state.get(OWNED_STATE_KEY);
+  const { result, owned } = mergeCustomizations(current, saved === undefined ? recoverOwned(current, hex) : saved, desired);
+  // الحالةُ قبل الملفّ: انقطاعٌ بينهما يترك حالةً تدّعي مفاتيحَ لم تُكتب (يُحذف منها ما يساوي قيمتَنا فقط — لا ضرر)،
+  // لا ملفًّا فيه مفاتيحُنا وحالةً لا تعرفها.
+  await state.update(OWNED_STATE_KEY, owned);
   if (JSON.stringify(result) !== JSON.stringify(current)) {
     const empty = Object.keys(result).length === 0;
     await wb.update("colorCustomizations", empty ? undefined : result, vscode.ConfigurationTarget.Global);
   }
-  await state.update(OWNED_STATE_KEY, owned);
+  return { id, hex };
 }
 
 async function setAccent(vscode, id) {
@@ -459,13 +541,15 @@ async function askCustom(vscode) {
     title: "لونٌ مخصَّص",
     prompt: "اكتب اللونَ بصيغة ‎#RRGGBB‎ — يُقرَّب قليلًا إن لزم كي يبقى النصُّ فوقه مقروءًا.",
     value: conf.get(CUSTOM_KEY, "") || "#31A796",
-    validateInput: (v) => {
-      if (!parseHex(v)) return "الصيغة: ‎#RRGGBB‎، مثل ‎#3A7BD5‎";
-      return resolveAccent(CUSTOM_ID, v) ? null : "لا يمكن جعلُ هذا اللون مقروءًا في السمتين";
-    },
+    // الصيغةُ وحدها مع كلّ ضغطة: التقريبُ ثقيلٌ (‎≤0.45s‎) فيُحسَب مرّةً بعد الاعتماد لا مع كلّ حرف.
+    validateInput: (v) => (parseHex(v) ? null : "الصيغة: ‎#RRGGBB‎، مثل ‎#3A7BD5‎"),
   });
   if (value === undefined) return false;
   const hex = toHex(parseHex(value));
+  if (!resolveAccent(CUSTOM_ID, hex)) {
+    void vscode.window.showErrorMessage(`لا يمكن جعلُ ‎${hex}‎ مقروءًا في السمتين — بقي اللونُ السابق.`);
+    return false;
+  }
   await conf.update(CUSTOM_KEY, hex, vscode.ConfigurationTarget.Global);
   await setAccent(vscode, CUSTOM_ID);
   const r = resolveAccent(CUSTOM_ID, hex);
@@ -506,7 +590,11 @@ async function choose(vscode) {
       accepted = true;
       clearTimeout(previewTimer);
       qp.hide();
-      if (!it) return resolve(false);
+      if (!it) {
+        // Enter والمرشِّحُ لا يطابق شيئًا: لا اختيار — والمعاينةُ الأخيرة تُعاد إلى السابق.
+        await setAccent(vscode, previous);
+        return resolve(false);
+      }
       if (it.id === CUSTOM_ID) {
         const ok = await askCustom(vscode);
         if (!ok) await setAccent(vscode, previous);
@@ -526,10 +614,24 @@ async function choose(vscode) {
 }
 
 /** يسجّل الأمرَ ومراقبةَ الإعداد، ويطبّق اللونَ عند الإقلاع (لا يكتب شيئًا إن لم يتغيّر). */
+/**
+ * لكلّ نافذةٍ مضيفُ امتداداتها، وكلُّها تطبّق: الطابورُ يرتّب داخل النافذة، و**آخرُ تطبيقٍ فيها يقرأ الإعدادَ من
+ * جديد** فيُعيد إن تغيّر أثناءه (معاينةٌ كلَّ ‎120ms‎ ونافذةٌ ثانيةٌ متأخّرة) — فما يبقى في الملفّ هو الإعدادُ الأخير.
+ * والخطأُ يُسجَّل في سجلّ مضيف الامتدادات لا يُبتلَع (ملفُّ إعداداتٍ تالفٌ يجعل الاختيارَ «لا يفعل شيئًا»).
+ */
 function activateAccent(vscode, context) {
   const state = context.globalState;
+  // الملكيّةُ تُزامَن مع الإعدادات (‏Settings Sync)، فلا تصل التخصيصاتُ إلى جهازٍ آخر بلا مالكها.
+  if (typeof state.setKeysForSync === "function") state.setKeysForSync([OWNED_STATE_KEY]);
   let queue = Promise.resolve();
-  const run = () => (queue = queue.then(() => apply(vscode, state)).catch(() => {}));
+  const settled = async () => {
+    for (let i = 0; i < 3; i++) {
+      const done = await apply(vscode, state);
+      const conf = vscode.workspace.getConfiguration(SECTION);
+      if (conf.get(ACCENT_KEY, DEFAULT_ID) === done.id && conf.get(CUSTOM_KEY, "") === done.hex) return;
+    }
+  };
+  const run = () => (queue = queue.then(settled).catch((e) => console.error("[AC-01] تعذّر تطبيقُ لون التطبيق:", e)));
   void run();
   return [
     vscode.commands.registerCommand(CHOOSE_CMD, () => choose(vscode)),
@@ -558,6 +660,9 @@ module.exports = {
   glassContrast,
   glassChecks,
   saturate,
+  seedFit,
+  recoverOwned,
+  PAIRS,
   violations,
   fitAccent,
   resolveAccent,
