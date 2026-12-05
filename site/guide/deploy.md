@@ -33,7 +33,9 @@
   (قرأ `_headers`)، ويحوّل `/dl/` (قرأ `_redirects`)، ويخدم مانيفستَ هذا البناء بايتًا ببايت.
 - **النطاقُ مربوطٌ يدويًّا:** لوحةُ Cloudflare ← Workers & Pages ← `mihrab` ← Custom domains (الجذرُ و`www`)،
   وقاعدةُ تحويلٍ في النطاق ← Rules ← Redirect Rules تحوّل `www` إلى الجذر بـ‎301‎. والربطُ لا يغيّر
-  `site`: الهويّةُ و`rel=canonical` تتبع urls.json وحده.
+  `site`: الهويّةُ و`rel=canonical` تتبع urls.json وحده. ويسأل [LIVE-01] عن التحويل يوميًّا.
+- **GitHub Pages مُطفأ** ([ق-15](decisions.md#ق-15--الموقع-على-cloudflare-pages)): في إعدادات المستودع ← Pages ← Unpublish ثمّ
+  التعطيل، وتُحذف بيئةُ `github-pages`. حذفُ الوظيفة من السير وحده يُبقي آخرَ نشرٍ حيًّا.
 - **wrangler مقفَلٌ بشجرته** في `.github/cloudflare/` (يُثبَّت بـ`npm ci --ignore-scripts`). ولرفعه:
   غيّر الإصدارَ في `package.json` هناك، ثمّ `npm install --package-lock-only --ignore-scripts`.
 
