@@ -124,6 +124,17 @@ BUILD_PATCHERS = [
     "patch_undo_telemetry.py",
 ]
 
+# مرقِّعاتٌ من `BUILD_PATCHERS` تعدّل **شيفرةَ VS Code** (في مخرَجه المبنيّ، أو في حزمةٍ من شجرته
+# قبل التحزيم) فهي من الطبقة الثالثة لا من بناء محراب، وتذكرها شجرةُ `patches/README.md`.
+# والمعيارُ **الشيفرة**: حقنُ ترجمات محراب (‏`bake_nls_arabic.py` · `patch_extension_nls.py`) بياناتُ
+# بناءٍ لا تعديلُ شيفرة، وسكربتاتُ VSCodium وأدواتُ البناء كذلك — مكانُها كلِّها `build/`.
+# يحرس الشجرةَ `_l3_tree_matches_manifest`.
+L3_BUILD_PATCHERS = [
+    "patch_xterm_bidi.py",
+    "patch_workbench_font.py",
+    "patch_web_host.py",
+]
+
 # رُقَعُ **المنبع** (diff موحَّد لا مرقِّع بايثون): تعديلاتٌ مصوغةٌ للرفع إلى microsoft/vscode
 # ومحفوظةٌ هنا حتّى تُدمَج. تُطبَّق بـ`git apply --3way` داخل شجرة vscode بعد reset. لا مراسيَ
 # لها تُفحَص فرديًّا: الفحصُ أن تُطبَّق نظيفةً على المنبع المثبَّت (L1) — وهو أقوى من مرساة.
