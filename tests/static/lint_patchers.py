@@ -9650,6 +9650,8 @@ CLIMB_ALLOWED = {
         "يصعد من مجلّد git.exe المثبَّت إلى bash.exe بجواره، لا داخل المستودع",
     ("tests/static/test_cloudflare_job.py", '(os.pardir, "bin", "bash.exe"), (os.pardir, os.pardir, "bin", "bash.exe")'):
         "يصعد من مجلّد git.exe المثبَّت إلى bash.exe بجواره، لا داخل المستودع",
+    ("tests/static/test_app_deploy.py", '(os.pardir, "bin", "bash.exe"), (os.pardir, os.pardir, "bin", "bash.exe")'):
+        "يصعد من مجلّد git.exe المثبَّت إلى bash.exe بجواره، لا داخل المستودع",
     ("tests/static/lint_patchers.py", "os.path.dirname(os.path.dirname(os.path.realpath(git)))"):
         "يصعد من git.exe المثبَّت إلى جذر Git لإيجاد bash.exe، لا داخل المستودع",
 }
