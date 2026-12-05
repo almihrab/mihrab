@@ -2,14 +2,18 @@
 /**
  * [AC-02] أداةُ التقاط لون التطبيق — لوحةُ ويبٍ يختار فيها المستخدمُ اللونَ بيده بدل كتابة ‏‎#RRGGBB‎:
  * مربّعُ تشبّعٍ وإضاءة، وشريطُ درجة، وقطّارةٌ تلتقط لونًا من الشاشة (‏`EyeDropper` حيث يدعمه المضيف)،
- * وخانةُ الكود لمن يريد الكتابة، والألوانُ المقيسةُ جاهزة.
+ * وخانةُ الكود لمن يريد الكتابة، والألوانُ الجاهزة.
  *
  * ‏**المعاينةُ حيّة**: كلُّ تغييرٍ يُرسَل إلى الامتداد فيطبّقه على الواجهة، ويعيد اللونَ المعتمَد فعلًا في
  * السمتين بعد تقريبه فيراه المستخدم قبل الاعتماد. والإغلاقُ بلا «اعتماد» يعيد ما كان.
  *
- * ‏**الألوانُ الجاهزة تختار اللونَ نفسَه** لا كودَه: لكلّ لونٍ قيمتان مقيستان (داكنةٌ وفاتحة)، وكودُ إحداهما
- * لونًا مخصَّصًا يُقرَّب في السمة الأخرى إلى غير قيمتها المقيسة. فالضغطُ عليه يعاين اللونَ الجاهز، وأيُّ
- * تغييرٍ بعده (سحبٌ أو كودٌ أو قطّارة) يجعله مخصَّصًا.
+ * ‏**الألوانُ الجاهزة تختار اللونَ نفسَه** لا كودَه: لكلّ لونٍ قيمتان مضبوطتان (داكنةٌ وفاتحة)، وكودُ إحداهما
+ * لونًا مخصَّصًا يُقرَّب في السمة الأخرى إلى غير قيمتها. فالضغطُ عليه يعاين اللونَ الجاهز، وأيُّ تغييرٍ بعده
+ * (سحبٌ أو كودٌ أو قطّارة) يجعله مخصَّصًا.
+ *
+ * ‏**أداةٌ واحدة**: طلبُها وهي مفتوحةٌ يُبرزها ويُرجع وعدَها — أداتان تحفظ الثانيةُ معاينةَ الأولى «سابقًا» فيبقى
+ * لونٌ أُلغي مرّتين (مراجعةُ الشيفرة). ‏**وتحفظ حالَها حين يُخفى تبويبُها** (‏retainContextWhenHidden): كانت تُبنى من
+ * البداية فيُعتمَد غيرُ ما تراه الواجهة.
  *
  * الوحدةُ لا تعرف الإعدادات: الحسابُ والكتابةُ في accent-color.js، وهنا الواجهةُ والرسائلُ فقط.
  * ولا تستورد شيئًا من العقدة، فتعمل في مضيف المتصفّح كما على المكتب.
@@ -23,19 +27,32 @@ const PREVIEW_DELAY_MS = 150;
 
 const COPY = {
   title: "اختر لونَ التطبيق",
-  hint: "اسحب في المربّع والشريط، أو التقط لونًا من الشاشة — والواجهةُ تتلوّن وأنت تختار.",
+  hint: "اسحب في المربّع والشريط، أو التقط لونًا من الشاشة، أو اختر لونًا جاهزًا أو اكتب كودَه — والواجهةُ تتلوّن وأنت تختار.",
+  hintNoDropper: "اسحب في المربّع والشريط، أو اختر لونًا جاهزًا أو اكتب كودَه — والواجهةُ تتلوّن وأنت تختار.",
+  keys: "الأسهمُ الأفقيّةُ للتشبّع والعموديّةُ للإضاءة، وShift لخطوةٍ أكبر.",
   area: "التشبّعُ والإضاءة",
+  areaRole: "مربّعُ ألوان",
+  saturation: "التشبّع",
+  brightness: "الإضاءة",
   hue: "درجةُ اللون",
+  hueNames: ["أحمر", "برتقاليّ", "أصفر", "أخضرُ مصفرّ", "أخضر", "أخضرُ مزرقّ", "سماويّ", "أزرق", "نيليّ", "بنفسجيّ", "أرجوانيّ", "ورديّ"],
   hex: "الكود",
+  now: "النصفُ الأعلى ما اخترتَه، والأسفلُ ما سيظهر في السمة الحاليّة.",
   eyedropper: "التقط من الشاشة",
   presets: "ألوانٌ جاهزة",
+  result: "سيظهر هكذا",
   dark: "في الداكنة",
   light: "في الفاتحة",
-  preset: "لونٌ جاهزٌ مقيسٌ في السمتين.",
-  adjusted: "قُرِّب قليلًا كي يبقى النصُّ فوقه مقروءًا.",
-  exact: "يُعتمَد كما هو في السمتين.",
+  currentTheme: "(الحاليّة)",
+  preset: "لونٌ جاهز، مضبوطٌ مسبقًا للسمتين.",
+  exact: "يظهر كما اخترتَه في السمتين.",
+  adjustedIn: "عُدِّل {where} كي يبقى النصُّ فوقه مقروءًا.",
+  both: "في السمتين",
+  darker: "أغمق",
+  lighter: "أفتح",
   impossible: "لا يمكن جعلُ هذا اللون مقروءًا في السمتين — جرّب لونًا أفتح أو أقلَّ تشبّعًا.",
-  badHex: "الصيغة: ‎#RRGGBB‎، مثل ‎#3A7BD5‎",
+  badHex: "الصيغة: ‎#RRGGBB‎ أو ‎#RGB‎، مثل ‎#3A7BD5‎",
+  temporary: "ما تراه معاينة: «إلغاء» أو إغلاقُ التبويب يعيد ما كان.",
   accept: "اعتماد",
   cancel: "إلغاء",
 };
@@ -56,7 +73,7 @@ function buildPickerHtml(start, presets) {
   const csp = ["default-src 'none'", `style-src 'nonce-${nonce}'`, `script-src 'nonce-${nonce}'`].join("; ");
   const json = (v) => JSON.stringify(v).replace(/</g, "\\u003c");
   const swatches = presets.map((p, i) =>
-    `<button class="swatch" data-i="${i}" title="${esc(p.label)}" aria-label="${esc(p.label)}"></button>`).join("");
+    `<button class="swatch" role="radio" aria-checked="false" tabindex="-1" data-i="${i}" title="${esc(p.label)}" aria-label="${esc(p.label)}"></button>`).join("");
   return `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -66,8 +83,12 @@ function buildPickerHtml(start, presets) {
   body { margin: 0; padding: 20px 24px; font-family: var(--vscode-font-family); font-size: 13px;
          color: var(--vscode-foreground); background: var(--vscode-editor-background); }
   h1 { font-size: 1.2em; margin: 0 0 4px; }
-  .hint { margin: 0 0 16px; color: var(--vscode-descriptionForeground); }
-  .picker { display: grid; grid-template-columns: minmax(0, 320px); gap: 12px; }
+  .hint { margin: 0 0 16px; max-width: 680px; color: var(--vscode-descriptionForeground); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* عمودان على الشاشة العريضة: أدواتُ الالتقاط يمينًا، والجاهزةُ والنتيجةُ والزرّان يسارًا — كتلةٌ متماسكة. */
+  .layout { display: grid; grid-template-columns: minmax(0, 320px); gap: 16px 32px; align-items: start; }
+  @media (min-width: 720px) { .layout { grid-template-columns: 320px minmax(0, 320px); } }
+  .col { display: grid; gap: 12px; }
   /* المربّعُ والشريطُ بإحداثيّاتٍ فيزيائيّةٍ (يسار ⇐ يمين) مهما كان اتّجاه الصفحة: التشبّعُ يزيد يمينًا كما في
      كلّ أداة ألوان، والشريطُ يبدأ بالأحمر يسارًا — والأسهمُ تتبع ما تراه العينُ لا اتّجاهَ النصّ. */
   .area, .hue { position: relative; direction: ltr; border-radius: 10px; cursor: crosshair; touch-action: none;
@@ -80,9 +101,10 @@ function buildPickerHtml(start, presets) {
   .thumb { position: absolute; width: 14px; height: 14px; margin: -9px 0 0 -9px; border-radius: 50%;
            border: 2px solid #fff; box-shadow: 0 0 0 1px #0008, 0 1px 4px #0008; pointer-events: none; }
   .hue .thumb { top: 50%; }
-  .row { display: flex; gap: 8px; align-items: center; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .now { width: 34px; height: 34px; border-radius: 8px; flex: none; box-shadow: inset 0 0 0 1px #8886; }
-  input { width: 110px; padding: 6px 8px; font: inherit; font-family: var(--vscode-editor-font-family);
+  .field { display: flex; gap: 6px; align-items: center; }
+  input { width: 100px; padding: 6px 8px; font: inherit; font-family: var(--vscode-editor-font-family);
           direction: ltr; color: var(--vscode-input-foreground); background: var(--vscode-input-background);
           border: 1px solid var(--vscode-input-border, transparent); border-radius: 6px; }
   input:focus-visible { outline: 2px solid var(--vscode-focusBorder); outline-offset: -1px; }
@@ -95,42 +117,52 @@ function buildPickerHtml(start, presets) {
   .label { margin: 4px 0 6px; color: var(--vscode-descriptionForeground); }
   .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
   .swatch { width: 28px; height: 28px; padding: 0; border-radius: 50%; box-shadow: inset 0 0 0 1px #8886; }
-  .swatch[aria-pressed="true"] { outline: 2px solid var(--vscode-foreground); outline-offset: 2px; }
+  .swatch[aria-checked="true"] { outline: 2px solid var(--vscode-foreground); outline-offset: 2px; }
   .result { display: flex; gap: 16px; flex-wrap: wrap; }
   .chip { display: flex; gap: 6px; align-items: center; white-space: nowrap; }
-  .chip span:first-child { width: 16px; height: 16px; border-radius: 4px; box-shadow: inset 0 0 0 1px #8886; }
+  .chip .dot { width: 16px; height: 16px; border-radius: 4px; box-shadow: inset 0 0 0 1px #8886; }
+  .chip.current { font-weight: 600; }
   .code { direction: ltr; unicode-bidi: isolate; font-family: var(--vscode-editor-font-family); }
   .note { min-height: 1.3em; margin: 6px 0 0; color: var(--vscode-descriptionForeground); }
   .note.bad { color: var(--vscode-errorForeground); }
-  .actions { margin-top: 18px; display: flex; gap: 8px; }
+  .actions { display: flex; gap: 8px; }
+  .temp { margin: 0; color: var(--vscode-descriptionForeground); }
 </style>
 </head>
 <body>
-<h1>${esc(COPY.title)}</h1>
-<p class="hint">${esc(COPY.hint)}</p>
-<div class="picker">
-  <div id="area" class="area" role="slider" tabindex="0" aria-label="${esc(COPY.area)}"><div id="areaThumb" class="thumb"></div></div>
-  <div id="hue" class="hue" role="slider" tabindex="0" aria-label="${esc(COPY.hue)}" aria-valuemin="0" aria-valuemax="360"><div id="hueThumb" class="thumb"></div></div>
-  <div class="row">
-    <div id="now" class="now"></div>
-    <input id="hex" aria-label="${esc(COPY.hex)}" spellcheck="false" maxlength="7">
-    <button id="drop" hidden>${esc(COPY.eyedropper)}</button>
-  </div>
-  <div>
-    <div class="label">${esc(COPY.presets)}</div>
-    <div class="swatches">${swatches}</div>
-  </div>
-  <div>
-    <div class="result">
-      <div class="chip"><span id="darkChip"></span><span>${esc(COPY.dark)}</span> <span id="darkHex" class="code"></span></div>
-      <div class="chip"><span id="lightChip"></span><span>${esc(COPY.light)}</span> <span id="lightHex" class="code"></span></div>
+<h1 id="title">${esc(COPY.title)}</h1>
+<p id="hint" class="hint">${esc(COPY.hintNoDropper)}</p>
+<p id="keys" class="sr">${esc(COPY.keys)}</p>
+<div class="layout">
+  <div class="col">
+    <div id="area" class="area" role="slider" tabindex="0" aria-label="${esc(COPY.area)}" aria-roledescription="${esc(COPY.areaRole)}"
+         aria-describedby="hint keys" aria-valuemin="0" aria-valuemax="100"><div id="areaThumb" class="thumb"></div></div>
+    <div id="hue" class="hue" role="slider" tabindex="0" aria-label="${esc(COPY.hue)}" aria-valuemin="0" aria-valuemax="360"><div id="hueThumb" class="thumb"></div></div>
+    <div class="row">
+      <div id="now" class="now" title="${esc(COPY.now)}"></div>
+      <label class="field"><span>${esc(COPY.hex)}</span><input id="hex" spellcheck="false" maxlength="7" placeholder="#RRGGBB"></label>
+      <button id="drop" hidden>${esc(COPY.eyedropper)}</button>
     </div>
-    <p id="note" class="note" aria-live="polite"></p>
   </div>
-</div>
-<div class="actions">
-  <button id="accept" class="primary">${esc(COPY.accept)}</button>
-  <button id="cancel">${esc(COPY.cancel)}</button>
+  <div class="col">
+    <div>
+      <div id="presetsLabel" class="label">${esc(COPY.presets)}</div>
+      <div class="swatches" role="radiogroup" aria-labelledby="presetsLabel">${swatches}</div>
+    </div>
+    <div>
+      <div id="resultLabel" class="label">${esc(COPY.result)}</div>
+      <div class="result" role="group" aria-labelledby="resultLabel">
+        <div id="darkRow" class="chip"><span id="darkChip" class="dot"></span><span>${esc(COPY.dark)}</span> <span id="darkHex" class="code"></span> <span id="darkNow"></span></div>
+        <div id="lightRow" class="chip"><span id="lightChip" class="dot"></span><span>${esc(COPY.light)}</span> <span id="lightHex" class="code"></span> <span id="lightNow"></span></div>
+      </div>
+      <p id="note" class="note" aria-live="polite"></p>
+    </div>
+    <div class="actions">
+      <button id="accept" class="primary">${esc(COPY.accept)}</button>
+      <button id="cancel">${esc(COPY.cancel)}</button>
+    </div>
+    <p class="temp">${esc(COPY.temporary)}</p>
+  </div>
 </div>
 <script nonce="${nonce}">
   const vscode = acquireVsCodeApi();
@@ -140,12 +172,18 @@ function buildPickerHtml(start, presets) {
   const $ = (id) => document.getElementById(id);
   // apply: الفتحُ نفسُه لا يكتب إعدادًا — يُطلب القياسُ وحدَه حتّى يغيّر المستخدمُ شيئًا.
   // preset: معرّفُ اللون الجاهز ما دام لم يتغيّر شيءٌ بعد اختياره.
-  let h = 0, s = 0, v = 0, timer, fitOk = true, apply = false, preset = START.preset || null;
+  // invalid: الكودُ المكتوبُ لا يصلح — فلا يُفعِّل ردٌّ متأخّرٌ «اعتماد» على اللون السابق (مراجعةُ الشيفرة).
+  let h = 0, s = 0, v = 0, timer, fitOk = true, apply = false, preset = START.preset || null, invalid = false, lastFit = null;
 
   const light = () => document.body.classList.contains('vscode-light') || document.body.classList.contains('vscode-high-contrast-light');
   const presetHex = (p) => (light() ? p.light : p.dark);
-  const hexToRgb = (x) => { const m = /^#?([0-9a-f]{6})$/i.exec(String(x).trim()); return m ? [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)) : null; };
+  const hexToRgb = (x) => {
+    let m = /^#?([0-9a-f]{6})$/i.exec(String(x).trim());
+    if (!m) { const k = /^#?([0-9a-f]{3})$/i.exec(String(x).trim()); if (k) m = [0, k[1].replace(/./g, '$&$&')]; }
+    return m ? [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)) : null;
+  };
   const rgbToHex = (c) => '#' + c.map((x) => Math.round(x).toString(16).padStart(2, '0').toUpperCase()).join('');
+  const lum = (x) => { const c = hexToRgb(x).map((u) => { u /= 255; return u <= 0.03928 ? u / 12.92 : ((u + 0.055) / 1.055) ** 2.4; }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
   function hsvToRgb(h, s, v) {
     const f = (n) => { const k = (n + h / 60) % 6; return v * (1 - s * Math.max(0, Math.min(k, 4 - k, 1))) * 255; };
     return [f(5), f(3), f(1)];
@@ -160,24 +198,36 @@ function buildPickerHtml(start, presets) {
   // الكودُ الحاليّ: المكتوبُ أو الملتقَطُ كما هو (لا يمرّ بـHSV فيتغيّر بتقريبه)، وإلّا ما في المربّع.
   let exact = null;
   const current = () => exact || rgbToHex(hsvToRgb(h, s, v));
+  const pct = (x) => Math.round(x * 100) + '٪';
 
-  function render(fromInput) {
+  function paintNow() {
+    const hex = current(), applied = lastFit && lastFit.fit ? lastFit.fit[light() ? 'light' : 'dark'] : hex;
+    $('now').style.background = 'linear-gradient(' + hex + ' 50%, ' + applied + ' 50%)';
+  }
+  function render(fromInput, silent) {
     const hex = current();
     $('area').style.backgroundColor = rgbToHex(hsvToRgb(h, 1, 1));
     $('areaThumb').style.left = (s * 100) + '%';
     $('areaThumb').style.top = ((1 - v) * 100) + '%';
     $('hueThumb').style.left = (h / 360 * 100) + '%';
+    $('area').setAttribute('aria-valuenow', Math.round(s * 100));
+    $('area').setAttribute('aria-valuetext', COPY.saturation + ' ' + pct(s) + '، ' + COPY.brightness + ' ' + pct(v) + ' — ' + hex);
     $('hue').setAttribute('aria-valuenow', Math.round(h));
-    $('area').setAttribute('aria-valuetext', hex);
-    $('now').style.backgroundColor = hex;
-    document.querySelectorAll('.swatch').forEach((b) => b.setAttribute('aria-pressed', String(PRESETS[+b.dataset.i].id === preset)));
-    if (!fromInput) { $('hex').value = hex; $('hex').removeAttribute('aria-invalid'); }
+    $('hue').setAttribute('aria-valuetext', COPY.hueNames[Math.round(h / 30) % 12] + '، ' + Math.round(h) + '°');
+    paintNow();
+    document.querySelectorAll('.swatch').forEach((b) => {
+      const on = PRESETS[+b.dataset.i].id === preset;
+      b.setAttribute('aria-checked', String(on));
+    });
+    rovingTab();
+    if (!fromInput) { $('hex').value = hex; $('hex').removeAttribute('aria-invalid'); invalid = false; }
+    if (silent) return;
     clearTimeout(timer);
     const msg = preset ? { type: 'preset', id: preset, apply } : { type: 'preview', hex, apply };
     timer = setTimeout(() => vscode.postMessage(msg), ${PREVIEW_DELAY_MS});
     apply = true;
   }
-  function setHex(hex, fromInput, keepPreset) {
+  function setHex(hex, fromInput, keepPreset, silent) {
     const rgb = hexToRgb(hex);
     if (!rgb) return false;
     const [nh, ns, nv] = rgbToHsv(rgb);
@@ -185,20 +235,23 @@ function buildPickerHtml(start, presets) {
     if (ns > 0 && nv > 0) h = nh;
     s = ns; v = nv;
     exact = rgbToHex(rgb);
+    invalid = false;
     if (!keepPreset) preset = null;
-    render(fromInput);
+    render(fromInput, silent);
     return true;
   }
   const changed = () => { exact = null; preset = null; render(); };
 
+  // السحبُ بالزرّ الأيسر وحده، وينتهي إن ضاع الالتقاط — وإلّا تغيّر اللونُ بالتحويم وحده (مراجعةُ الشيفرة).
   function drag(el, onMove) {
     el.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
       el.setPointerCapture(e.pointerId);
       const move = (ev) => { const r = el.getBoundingClientRect();
         onMove(Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height))); };
       move(e);
       el.onpointermove = move;
-      el.onpointerup = () => { el.onpointermove = null; };
+      el.onpointerup = el.onlostpointercapture = el.onpointercancel = () => { el.onpointermove = null; };
     });
   }
   drag($('area'), (x, y) => { s = x; v = 1 - y; changed(); });
@@ -221,26 +274,51 @@ function buildPickerHtml(start, presets) {
     e.preventDefault(); changed();
   });
 
+  // الكود: ناقصٌ وهو يُكتب حالٌ محايدة (لا خطأ مع أوّل حرف)، والخطأُ لحرفٍ غيرِ ست عشريّ أو عند مغادرة الخانة.
+  const showBad = () => { $('hex').setAttribute('aria-invalid', 'true'); $('note').textContent = COPY.badHex; $('note').className = 'note bad'; };
   $('hex').addEventListener('input', () => {
+    const raw = $('hex').value.trim().replace(/^#/, '');
+    const ok = raw.length === 6 && setHex('#' + raw, true);
+    if (ok) { $('hex').setAttribute('aria-invalid', 'false'); return; }
+    clearTimeout(timer); invalid = true; fitOk = false; $('accept').disabled = true;
+    if (/[^0-9a-f]/i.test(raw) || raw.length > 6) showBad();
+    else { $('hex').removeAttribute('aria-invalid'); $('note').textContent = ''; $('note').className = 'note'; }
+  });
+  $('hex').addEventListener('change', () => {
+    if (!invalid) return;
     const raw = $('hex').value.trim();
-    const ok = setHex(raw.startsWith('#') ? raw : '#' + raw, true);
-    $('hex').setAttribute('aria-invalid', ok ? 'false' : 'true');
-    if (!ok) { clearTimeout(timer); fitOk = false; $('note').textContent = COPY.badHex; $('note').className = 'note bad'; $('accept').disabled = true; }
+    if (/^#?[0-9a-f]{3}$/i.test(raw) && setHex(raw)) return; // ‏#RGB يُوسَّع
+    showBad();
   });
 
-  document.querySelectorAll('.swatch').forEach((b) => {
-    const p = PRESETS[+b.dataset.i];
-    b.style.backgroundColor = presetHex(p);
-    b.addEventListener('click', () => { preset = p.id; setHex(presetHex(p), false, true); });
+  // الألوانُ الجاهزة: مجموعةُ اختيارٍ واحد — ‏Tab واحدةٌ إليها، والأسهمُ بينها (في اليمينيّ: الأيسرُ للتالي).
+  const swatchList = () => [...document.querySelectorAll('.swatch')];
+  function rovingTab() {
+    const list = swatchList(), on = list.find((b) => b.getAttribute('aria-checked') === 'true') || list[0];
+    list.forEach((b) => { b.tabIndex = b === on ? 0 : -1; });
+  }
+  const pick = (b) => { const p = PRESETS[+b.dataset.i]; preset = p.id; setHex(presetHex(p), false, true); };
+  swatchList().forEach((b, i, list) => {
+    b.addEventListener('click', () => pick(b));
+    b.addEventListener('keydown', (e) => {
+      const next = { ArrowLeft: 1, ArrowDown: 1, ArrowRight: -1, ArrowUp: -1 }[e.key];
+      if (!next) return;
+      e.preventDefault();
+      const t = list[(i + next + list.length) % list.length];
+      t.focus(); pick(t);
+    });
   });
+  function paintSwatches() { swatchList().forEach((b) => { b.style.backgroundColor = presetHex(PRESETS[+b.dataset.i]); }); }
 
   if ('EyeDropper' in window) {
     $('drop').hidden = false;
+    $('hint').textContent = COPY.hint;
     $('drop').addEventListener('click', async () => {
       try { const r = await new EyeDropper().open(); setHex(r.sRGBHex); } catch { /* أُلغي الالتقاط */ }
     });
   }
 
+  // ‏fitOk وحدَه: الكودُ التالفُ يُطفئه، ولا يُعيده إلّا ردٌّ يُهمَل ما دام تالفًا.
   const accept = () => { if (fitOk) vscode.postMessage(preset ? { type: 'accept', id: preset } : { type: 'accept', hex: current() }); };
   $('accept').addEventListener('click', accept);
   $('cancel').addEventListener('click', () => vscode.postMessage({ type: 'cancel' }));
@@ -250,21 +328,48 @@ function buildPickerHtml(start, presets) {
     else if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); accept(); }
   });
 
-  window.addEventListener('message', (e) => {
-    const m = e.data;
-    if (!m || m.type !== 'fit') return;
-    // ردٌّ قديمٌ تجاوزه السحب: لا يُعرَض إلّا ردُّ ما هو معروضٌ الآن.
-    if (preset ? m.id !== preset : (m.id || m.hex !== current())) return;
-    fitOk = !!m.fit;
-    $('accept').disabled = !fitOk;
-    const show = (k, x) => { $(k + 'Chip').style.backgroundColor = x || 'transparent'; $(k + 'Hex').textContent = x || '—'; };
+  function showFit(m) {
+    const cur = light() ? 'light' : 'dark';
+    const show = (k, x) => {
+      $(k + 'Chip').style.backgroundColor = x || 'transparent'; $(k + 'Hex').textContent = x || '—';
+      $(k + 'Row').classList.toggle('current', k === cur); $(k + 'Now').textContent = k === cur ? COPY.currentTheme : '';
+    };
     show('dark', m.fit && m.fit.dark);
     show('light', m.fit && m.fit.light);
     $('note').className = fitOk ? 'note' : 'note bad';
-    $('note').textContent = !fitOk ? COPY.impossible : m.id ? COPY.preset
-      : (m.fit.dark !== m.hex || m.fit.light !== m.hex) ? COPY.adjusted : COPY.exact;
+    if (!fitOk) { $('note').textContent = COPY.impossible; return; }
+    if (m.id) { $('note').textContent = COPY.preset; return; }
+    // أيُّ السمتين عُدِّل، وإلى أين: «قُرِّب» وحدَها لا تقول شيئًا (مراجعةُ التجربة).
+    const moved = ['dark', 'light'].filter((k) => m.fit[k] !== m.hex);
+    if (!moved.length) { $('note').textContent = COPY.exact; return; }
+    const dir = (k) => (lum(m.fit[k]) < lum(m.hex) ? COPY.darker : COPY.lighter);
+    const where = moved.length === 2
+      ? (dir('dark') === dir('light') ? COPY.both + ' (' + dir('dark') + ')' : COPY.dark + ' (' + dir('dark') + ') و' + COPY.light + ' (' + dir('light') + ')')
+      : (moved[0] === 'dark' ? COPY.dark : COPY.light) + ' (' + dir(moved[0]) + ')';
+    $('note').textContent = COPY.adjustedIn.replace('{where}', where);
+  }
+  window.addEventListener('message', (e) => {
+    const m = e.data;
+    if (!m || m.type !== 'fit' || invalid) return;
+    // ردٌّ قديمٌ تجاوزه السحب: لا يُعرَض إلّا ردُّ ما هو معروضٌ الآن.
+    if (preset ? m.id !== preset : (m.id || m.hex !== current())) return;
+    fitOk = !!m.fit;
+    lastFit = m;
+    $('accept').disabled = !fitOk;
+    showFit(m);
+    paintNow();
   });
 
+  // تبديلُ السمة والأداةُ مفتوحة: الجاهزةُ بقيمة السمة الجديدة، واللونُ الجاهزُ المختارُ معها — بلا كتابة.
+  new MutationObserver(() => {
+    paintSwatches();
+    const p = PRESETS.find((x) => x.id === preset);
+    if (p) setHex(presetHex(p), false, true, true);
+    if (lastFit) showFit(lastFit);
+    paintNow();
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
+  paintSwatches();
   setHex(START.hex, false, true);
   $('area').focus();
 </script>
@@ -272,20 +377,41 @@ function buildPickerHtml(start, presets) {
 </html>`;
 }
 
+let open = null; // ‏{ panel, promise } — أداةٌ واحدةٌ مفتوحة
+
+/** يُبرز الأداةَ المفتوحة ويُرجع وعدَها، أو ‏null إن لم تكن مفتوحة. */
+function revealOpenPicker() {
+  if (!open) return null;
+  open.panel.reveal();
+  return open.promise;
+}
+
 /**
  * يفتح الأداة ويُرجع وعدًا: ‏`true` إن اعتُمد لون، و`false` إن أُغلِقت بلا اعتماد.
  * ‏`fit(hex)` و‏`fitPreset(id)` ⇐ ‏`{ dark, light } | null`؛ ‏`onPreview(choice)` يطبّق المعاينة؛
  * ‏`onAccept(choice)` يعتمد؛ ‏`onCancel()` يعيد ما كان. والاختيارُ ‏`{ hex }` أو ‏`{ id }`.
- * ‏**الرسائلُ في طابورٍ واحد**: معاينةٌ متأخّرةٌ لا تُكتب بعد الإلغاء فتُبقي لونًا رُفض.
+ * ‏**الرسائلُ في طابورٍ واحد**: معاينةٌ متأخّرةٌ لا تُكتب بعد الإلغاء فتُبقي لونًا رُفض. ‏**والمعاينةُ المتقادمة تُهمَل**:
+ * إن وصلت بعدها معاينةٌ أخرى فلا تُقاس ولا تُكتب — القياسُ ثقيلٌ (حتّى ‎0.9s‎ لكلّ لونٍ جديد) فسحبٌ بطيءٌ كان يصفّ
+ * ثوانيَ من العمل المتأخّر أمام «اعتماد» (مراجعةُ الشيفرة).
+ * ‏**الكتابةُ الفاشلة تُقال ولا تُجمّد الأداة**: اعتمادٌ فشل يُبقيها مفتوحةً ليُعاد أو يُلغى، وإلغاءٌ فشل يُغلقها.
  */
-function openPicker(vscode, { start, presets, fit, fitPreset, onPreview, onAccept, onCancel }) {
+function openPicker(vscode, { start, presets, fit, fitPreset, onPreview, onAccept, onCancel, iconPath }) {
+  const existing = revealOpenPicker();
+  if (existing) return existing;
   const panel = vscode.window.createWebviewPanel(
     PANEL_TYPE, PANEL_TITLE,
     { viewColumn: vscode.ViewColumn.Active, preserveFocus: false },
-    { enableScripts: true, localResourceRoots: [] });
+    { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [] });
+  if (iconPath) panel.iconPath = iconPath;
   panel.webview.html = buildPickerHtml(start, presets);
   let done = false;
   let queue = Promise.resolve();
+  let previews = 0;
+  let warned = false;
+  const fail = (e) => {
+    console.error("[AC-02] أداةُ لون التطبيق:", e);
+    void vscode.window.showErrorMessage(`تعذّرت كتابةُ لون التطبيق في الإعدادات: ${(e && e.message) || e}`);
+  };
   const enqueue = (f) => (queue = queue.then(f).catch((e) => console.error("[AC-02] أداةُ لون التطبيق:", e)));
   // يقرأ رسالةَ الصفحة: لونٌ مخصَّصٌ بكودٍ نصّيّ، أو لونٌ جاهزٌ بمعرّف — وما سواهما لا يُصدَّق. ومعرّفٌ مجهولٌ أو كودٌ
   // تالفٌ قياسُه ‏null (‏fitPreset و‏fit هما الحَكَم)، فلا يُعايَن ولا يُعتمَد.
@@ -294,30 +420,45 @@ function openPicker(vscode, { start, presets, fit, fitPreset, onPreview, onAccep
     if (typeof m.id === "string" && !("hex" in m)) return { id: m.id, fit: fitPreset(m.id) };
     return null;
   };
-  return new Promise((resolve) => {
+  const promise = new Promise((resolve) => {
     const finish = async (accepted, choice) => {
       if (done) return;
       done = true;
-      if (accepted) await onAccept(choice); else await onCancel();
+      try {
+        if (accepted) await onAccept(choice); else await onCancel();
+      } catch (e) {
+        fail(e);
+        if (accepted) { done = false; return; } // تبقى مفتوحةً: يُعاد الاعتمادُ أو يُلغى
+      }
+      open = null;
       resolve(accepted);
       panel.dispose();
     };
-    panel.webview.onDidReceiveMessage((m) => enqueue(async () => {
-      if (done || !m || typeof m !== "object") return;
-      if (m.type === "preview" || m.type === "preset") {
-        const c = choiceOf(m.type === "preset" ? { id: m.id } : { hex: m.hex });
-        if (!c) return;
-        void panel.webview.postMessage(c.id ? { type: "fit", id: c.id, fit: c.fit } : { type: "fit", hex: c.hex, fit: c.fit });
-        if (c.fit && m.apply !== false) await onPreview(c.id ? { id: c.id } : { hex: c.hex });
-      } else if (m.type === "accept") {
-        const c = choiceOf(m);
-        if (c && c.fit) await finish(true, c.id ? { id: c.id } : { hex: c.hex });
-      } else if (m.type === "cancel") {
-        await finish(false);
-      }
-    }));
+    panel.webview.onDidReceiveMessage((m) => {
+      const isPreview = m && typeof m === "object" && (m.type === "preview" || m.type === "preset");
+      const n = isPreview ? ++previews : previews;
+      return enqueue(async () => {
+        if (done || !m || typeof m !== "object") return;
+        if (isPreview) {
+          if (n !== previews) return; // تجاوزتها معاينةٌ أحدث
+          const c = choiceOf(m.type === "preset" ? { id: m.id } : { hex: m.hex });
+          if (!c) return;
+          void panel.webview.postMessage(c.id ? { type: "fit", id: c.id, fit: c.fit } : { type: "fit", hex: c.hex, fit: c.fit });
+          if (c.fit && m.apply !== false) {
+            try { await onPreview(c.id ? { id: c.id } : { hex: c.hex }); } catch (e) { if (!warned) { warned = true; fail(e); } }
+          }
+        } else if (m.type === "accept") {
+          const c = choiceOf(m);
+          if (c && c.fit) await finish(true, c.id ? { id: c.id } : { hex: c.hex });
+        } else if (m.type === "cancel") {
+          await finish(false);
+        }
+      });
+    });
     panel.onDidDispose(() => enqueue(() => finish(false)));
   });
+  open = { panel, promise };
+  return promise;
 }
 
-module.exports = { PANEL_TYPE, PANEL_TITLE, COPY, buildPickerHtml, openPicker };
+module.exports = { PANEL_TYPE, PANEL_TITLE, COPY, buildPickerHtml, openPicker, revealOpenPicker };

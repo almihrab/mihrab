@@ -89,8 +89,8 @@
       },
       {
         "command": "mihrab.pickAccentColor",
-        "title": "محراب: التقط لونَ التطبيق بأداة الألوان",
-        "shortTitle": "التقط لونَ التطبيق"
+        "title": "محراب: لونٌ مخصَّصٌ للتطبيق بأداة الألوان",
+        "shortTitle": "أداةُ الألوان"
       }
     ],
     "configuration": {
@@ -108,6 +108,7 @@
         },
         "mihrab.appearance.accentColor": {
           "type": "string",
+          "scope": "application",
           "default": "teal",
           "enum": ["teal", "emerald", "lapis", "amethyst", "carnelian", "amber", "slate", "custom"],
           "enumItemLabels": ["فيروزيّ", "زمرّديّ", "لازورديّ", "بنفسجيّ", "عقيقيّ", "كهرمانيّ", "رصاصيّ", "مخصَّص"],
@@ -125,6 +126,7 @@
         },
         "mihrab.appearance.customAccentColor": {
           "type": "string",
+          "scope": "application",
           "default": "",
           "pattern": "^(#[0-9a-fA-F]{6})?$",
           "patternErrorMessage": "الصيغة: ‎#RRGGBB‎، مثل ‎#3A7BD5‎",
@@ -132,7 +134,7 @@
         }
       }
     },
-    "_comment_accentColor": "[AC-01] إعدادا لون التطبيق (‏mihrab.appearance.accentColor و‏customAccentColor): الوسمُ هنا لا في الوصف الذي يراه المستخدم (مراجعةُ التجربة).",
+    "_comment_accentColor": "[AC-01] إعدادا لون التطبيق (‏mihrab.appearance.accentColor و‏customAccentColor): الوسمُ هنا لا في الوصف الذي يراه المستخدم (مراجعةُ التجربة). ونطاقُهما ‏application: إعدادُ المستخدم وحدَه — اللونُ يُكتب في ‏colorCustomizations العامّة دائمًا، وقيمةٌ في مساحة العمل كانت تُخفي المعاينة ويرى الإلغاءُ أنْ لا شيءَ تغيّر فيبقى «مخصَّص» في الإعداد العامّ صامتًا [AC-02].",
     "_comment_viewsWelcome": "[ON-02] الحالات الفارغة سطحُ تعليمٍ لا فراغ: في المتصفّح تقول كتلةُ المستكشف ما لا تقوله كتلةُ المنبع — أنّ الملفّاتِ تبقى على الجهاز ولا يُرفَع شيء.",
     "viewsWelcome": [
       {

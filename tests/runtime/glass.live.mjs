@@ -1174,6 +1174,7 @@ async function measureFirstRun() {
 async function measurePicker(cdp, A, settingsPath, expectState) {
   const teal = A.ACCENTS.find(a => a.id === "teal"), lapis = A.ACCENTS.find(a => a.id === "lapis");
   const settings = () => JSON.parse(readFileSync(settingsPath, "utf8"));
+  // (القطّارةُ نفسُها — التقاطُ بكسلٍ من الشاشة — لا تُؤتمت: نافذةُ النظام خارج ‏CDP؛ يُقاس ظهورُ زرّها وحدَه.)
   // اللونُ المخصَّصُ من الخطوة السابقة يُحذف: الإلغاءُ يُقاس بعودة «لا قيمة».
   const { ["mihrab.appearance.customAccentColor"]: _, ...rest } = settings();
   writeFileSync(settingsPath, JSON.stringify(rest, null, 1), "utf8");
@@ -1201,19 +1202,39 @@ async function measurePicker(cdp, A, settingsPath, expectState) {
     const t0 = Date.now();
     for (;;) { const r = await inFrame("() => ({})"); if (want(r)) return r; if (Date.now() - t0 > ms) return r; await sleep(500); }
   };
+  // كلُّ فعلٍ في الصفحة يُقرّ ببلوغها: فعلٌ لم يبلغ إطارًا يُقال هنا لا في قياسٍ تالٍ يفشل بلا سبب.
+  const act = async (tag, body) => {
+    const r = await inFrame(body);
+    if (!r.ready) bad(`${tag}: لم يبلغ الأداة`, JSON.stringify(r));
+    return r;
+  };
+  const settingOf = async (k, want, ms = 10000) => {
+    const t0 = Date.now();
+    for (;;) { const v = settings()[k]; if (v === want || Date.now() - t0 > ms) return v; await sleep(300); }
+  };
+  const readChips = () => inFrame(`(d, w, $) => ({ darkHex: $('darkHex').textContent, lightHex: $('lightHex').textContent,
+    note: $('note').textContent, lightNow: $('lightNow').textContent, darkNow: $('darkNow').textContent, result: $('resultLabel').textContent })`);
+  const chipsFor = async (fit) => {
+    let c = await readChips();
+    for (let i = 0; i < 20 && c.lightHex !== fit.light; i++) { await sleep(500); c = await readChips(); }
+    return c;
+  };
   const open = async (tag) => {
+    // أداةٌ أُغلقت للتوّ يبقى هدفُها قليلًا: يُنتظر زوالُه كي لا يُحسب «جاهزًا» ما سيُغلق.
+    await waitFrame(x => !x.ready, 10000);
     // الأمرُ بعنوانه العربيّ: لا اسمَ إنجليزيًّا لأوامر محراب.
-    if (!await runCommand(cdp, "التقط لونَ التطبيق")) { bad(`${tag}: لوحةُ الأوامر`, "لم تُفتح"); return false; }
-    const r = await waitFrame(x => x.ready);
+    if (!await runCommand(cdp, "لونٌ مخصَّصٌ للتطبيق")) { bad(`${tag}: لوحةُ الأوامر`, "لم تُفتح"); return false; }
+    const r = await waitFrame(x => x.ready && x.open);
     if (!r.ready) { bad(`${tag}: الأداةُ تُفتح بالأمر`, JSON.stringify(r)); return false; }
     await sleep(800); // القياسُ الأوّلُ بلا تطبيق
     return true;
   };
 
+  const raw0 = readFileSync(settingsPath, "utf8");
   if (!await open("[الأداة]")) return;
   const first = await inFrame(`(d, w, $) => ({ dir: d.documentElement.dir, lang: d.documentElement.lang,
     swatches: d.querySelectorAll('.swatch').length,
-    pressed: [...d.querySelectorAll('.swatch[aria-pressed="true"]')].map(b => b.getAttribute('aria-label')),
+    pressed: [...d.querySelectorAll('.swatch[aria-checked="true"]')].map(b => b.getAttribute('aria-label')),
     hex: $('hex').value, light: d.body.classList.contains('vscode-light'), dropper: 'EyeDropper' in w, dropHidden: $('drop').hidden })`);
   if (first.dir === "rtl" && first.lang === "ar") ok("[الأداة] صفحةٌ عربيّةٌ يمينيّة"); else bad("[الأداة] الاتّجاه", JSON.stringify(first));
   if (first.swatches === A.ACCENTS.length && first.pressed.join() === teal.label && first.hex === teal.light) {
@@ -1221,50 +1242,65 @@ async function measurePicker(cdp, A, settingsPath, expectState) {
   } else bad("[الأداة] تبدأ من اللون الحاليّ", JSON.stringify(first));
   if (first.dropHidden === !first.dropper) ok("[الأداة] زرُّ القطّارة يظهر حيث يدعمها المضيفُ وحدَه", `EyeDropper=${first.dropper}`);
   else bad("[الأداة] زرُّ القطّارة", JSON.stringify(first));
-  if (JSON.stringify(settings()["workbench.colorCustomizations"]) === JSON.stringify({ [`[${THEMES[0]}]`]: { "statusBar.background": "#7A2E8C" } })
-      && settings()["mihrab.appearance.accentColor"] === "teal") ok("[الأداة] فتحُها وحده لا يكتب شيئًا");
-  else bad("[الأداة] فتحُها وحده لا يكتب شيئًا", JSON.stringify(settings()).slice(0, 300));
+  // الملفُّ نفسُه حرفًا بحرف: لا كتابةَ بقيمةٍ مساوية (ترتيبٌ أو مسافاتٌ تتغيّر).
+  if (readFileSync(settingsPath, "utf8") === raw0) ok("[الأداة] فتحُها وحده لا يكتب شيئًا");
+  else bad("[الأداة] فتحُها وحده لا يكتب شيئًا", readFileSync(settingsPath, "utf8").slice(0, 300));
 
   // اللونُ الجاهز: يعاين اللونَ نفسَه بقيمته المقيسة — لا كودَه لونًا مخصَّصًا يُقرَّب.
-  await inFrame(`(d) => { [...d.querySelectorAll('.swatch')].find(b => b.getAttribute('aria-label') === ${JSON.stringify(lapis.label)}).click(); }`);
+  await act("[الأداة · لازورديٌّ جاهز]", `(d) => { [...d.querySelectorAll('.swatch')].find(b => b.getAttribute('aria-label') === ${JSON.stringify(lapis.label)}).click(); }`);
   await expectState("[الأداة · لازورديٌّ جاهز]", lapis.light, A.THEMES.light);
   const s1 = settings();
   if (s1["mihrab.appearance.accentColor"] === "lapis" && !s1["mihrab.appearance.customAccentColor"]) ok("[الأداة] اللونُ الجاهزُ يُكتب معرّفُه لا كودُه");
   else bad("[الأداة] اللونُ الجاهزُ يُكتب معرّفُه", JSON.stringify(s1).slice(0, 300));
 
   // الكود: لونٌ مخصَّصٌ يُقرَّب، والأداةُ تعرض قيمتيه.
-  await inFrame(`(d, w, $) => { $('hex').value = '#FF0000'; $('hex').dispatchEvent(new w.Event('input')); }`);
+  await act("[الأداة · ‎#FF0000‎]", `(d, w, $) => { $('hex').value = '#FF0000'; $('hex').dispatchEvent(new w.Event('input')); }`);
   const red = A.resolveAccent("custom", "#FF0000");
   await expectState("[الأداة · ‎#FF0000‎ مكتوبًا]", red.light, A.THEMES.light);
-  const readChips = () => inFrame(`(d, w, $) => ({ darkHex: $('darkHex').textContent, lightHex: $('lightHex').textContent, note: $('note').textContent })`);
-  let chips = await readChips();
-  for (let i = 0; i < 20 && chips.lightHex !== red.light; i++) { await sleep(500); chips = await readChips(); }
-  if (chips.darkHex === red.dark && chips.lightHex === red.light && /قُرِّب/.test(chips.note)) ok("[الأداة] تعرض اللونَ المعتمَد في السمتين بعد تقريبه", `${chips.darkHex} · ${chips.lightHex}`);
-  else bad("[الأداة] تعرض اللونَ المعتمَد في السمتين", JSON.stringify(chips));
+  const chips = await chipsFor(red);
+  if (chips.darkHex === red.dark && chips.lightHex === red.light && /^عُدِّل /.test(chips.note) && chips.result === "سيظهر هكذا"
+      && chips.lightNow === "(الحاليّة)" && chips.darkNow === "") {
+    ok("[الأداة] تعرض اللونَ في السمتين بعد تقريبه، والفاتحةُ الحاليّة", `${chips.darkHex} · ${chips.lightHex} — ${chips.note}`);
+  } else bad("[الأداة] تعرض اللونَ في السمتين", JSON.stringify(chips));
 
   // ‏Enter على «إلغاء» لا يعتمد (والزرُّ لا يُضغط بحدثٍ مصطنع — فالأداةُ تبقى مفتوحة)، ثمّ ‏Escape يعيد كلَّ شيء.
-  await inFrame(`(d, w, $) => { $('cancel').focus(); $('cancel').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); }`);
+  await act("[الأداة · ‏Enter على «إلغاء»]", `(d, w, $) => { $('cancel').focus(); $('cancel').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); }`);
   await sleep(1500);
-  const still = await inFrame("() => ({})");
-  if (still.ready && settings()["mihrab.appearance.accentColor"] === "custom") ok("[الأداة] ‏Enter على «إلغاء» لا يعتمد");
-  else bad("[الأداة] ‏Enter على «إلغاء» لا يعتمد", JSON.stringify({ still, accent: settings()["mihrab.appearance.accentColor"] }));
-  await inFrame(`(d, w) => { d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); }`);
+  const still = await inFrame("() => ({})"), sE = settings();
+  if (still.ready && still.open && sE["mihrab.appearance.accentColor"] === "custom" && sE["mihrab.appearance.customAccentColor"] === "#FF0000") {
+    ok("[الأداة] ‏Enter على «إلغاء» لا يعتمد ولا يُلغي");
+  } else bad("[الأداة] ‏Enter على «إلغاء» لا يعتمد ولا يُلغي", JSON.stringify({ still, s: sE }).slice(0, 300));
+  await act("[الأداة · ‏Escape]", `(d, w) => { d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); }`);
   await expectState("[الأداة · ‏Escape]", teal.light, A.THEMES.light);
+  // المعرّفُ يُعاد أوّلًا ثمّ تُمحى القيمةُ المخصَّصة: تُنتظر الثانية.
+  await settingOf("mihrab.appearance.customAccentColor", undefined);
   const s2 = settings(), gone = await waitFrame(r => !r.open, 10000);
   if (!gone.open && s2["mihrab.appearance.accentColor"] === "teal" && !("mihrab.appearance.customAccentColor" in s2)) {
     ok("[الأداة] الإلغاءُ يغلقها ويعيد اللونَ السابقَ وقيمتَه المخصَّصة");
   } else bad("[الأداة] الإلغاءُ يعيد ما كان", JSON.stringify({ open: gone.open, s: s2 }).slice(0, 300));
 
-  // الاعتماد: كودٌ مكتوبٌ ثمّ «اعتماد».
-  if (!await open("[الأداة · اعتماد]")) return;
-  await inFrame(`(d, w, $) => { $('hex').value = '3A7BD5'; $('hex').dispatchEvent(new w.Event('input')); }`);
-  await waitFrame(r => r.ready, 3000);
-  await sleep(1500);
-  await inFrame(`(d, w, $) => { $('accept').click(); }`);
+  // الاعتماد: يبدأ من لونٍ مخصَّصٍ مكتوبٍ بحروفٍ صغيرة (يُعرض موحَّدًا ولا يُعاد كتابتُه)، ثمّ كودٌ آخرُ و«اعتماد».
+  writeFileSync(settingsPath, JSON.stringify({ ...settings(), "mihrab.appearance.accentColor": "custom",
+    "mihrab.appearance.customAccentColor": "#3a7bd5" }, null, 1), "utf8");
   const blue = A.resolveAccent("custom", "#3A7BD5");
-  await expectState("[الأداة · اعتمادُ ‎#3A7BD5‎]", blue.light, A.THEMES.light);
+  await expectState("[الأداة · ‎#3a7bd5‎ في الإعدادات]", blue.light, A.THEMES.light);
+  const raw1 = readFileSync(settingsPath, "utf8");
+  if (!await open("[الأداة · اعتماد]")) return;
+  const start = await act("[الأداة · البداية المخصَّصة]", `(d, w, $) => ({ hex: $('hex').value,
+    pressed: [...d.querySelectorAll('.swatch[aria-checked="true"]')].length })`);
+  await sleep(1500);
+  if (start.hex === "#3A7BD5" && start.pressed === 0 && readFileSync(settingsPath, "utf8") === raw1) {
+    ok("[الأداة] تبدأ من اللون المخصَّص موحَّدًا ولا تكتب شيئًا", start.hex);
+  } else bad("[الأداة] تبدأ من اللون المخصَّص", JSON.stringify({ start, raw: readFileSync(settingsPath, "utf8").slice(0, 300) }));
+  await act("[الأداة · ‎C04080‎]", `(d, w, $) => { $('hex').value = 'C04080'; $('hex').dispatchEvent(new w.Event('input')); }`);
+  const pink = A.resolveAccent("custom", "#C04080");
+  const pc = await chipsFor(pink); // الاعتمادُ ينتظر التقريب: قبله الزرُّ معطَّل
+  if (pc.lightHex !== pink.light) bad("[الأداة · ‎C04080‎] التقريبُ لم يصل", JSON.stringify(pc));
+  await act("[الأداة · اعتماد]", `(d, w, $) => { $('accept').click(); }`);
+  await expectState("[الأداة · اعتمادُ ‎#C04080‎]", pink.light, A.THEMES.light);
+  await settingOf("mihrab.appearance.customAccentColor", "#C04080");
   const s3 = settings(), closed = await waitFrame(r => !r.open, 10000);
-  if (!closed.open && s3["mihrab.appearance.accentColor"] === "custom" && s3["mihrab.appearance.customAccentColor"] === "#3A7BD5") {
+  if (!closed.open && s3["mihrab.appearance.accentColor"] === "custom" && s3["mihrab.appearance.customAccentColor"] === "#C04080") {
     ok("[الأداة] الاعتمادُ يكتب اللونَ ويغلقها");
   } else bad("[الأداة] الاعتمادُ يكتب اللون", JSON.stringify({ open: closed.open, s: s3 }).slice(0, 300));
 }

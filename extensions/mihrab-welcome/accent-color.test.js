@@ -238,6 +238,10 @@ test("[AC-01] قائمةُ الإعداد في package.json هي قائمةُ ا
   assert.deepStrictEqual(prop.enum, A.ACCENTS.map((a) => a.id).concat(A.CUSTOM_ID));
   assert.deepStrictEqual(prop.enumItemLabels.slice(0, -1), A.ACCENTS.map((a) => a.label));
   assert.strictEqual(prop.default, A.DEFAULT_ID);
+  // إعدادُ المستخدم وحدَه: قيمةٌ في مساحة العمل كانت تُخفي المعاينةَ ويرى الإلغاءُ أنْ لا شيءَ تغيّر [AC-02].
+  for (const k of [A.ACCENT_KEY, A.CUSTOM_KEY]) {
+    assert.strictEqual(pkg.contributes.configuration.properties[A.SECTION + "." + k].scope, "application", k);
+  }
   // ما يراه المستخدم: لكلّ لونٍ وصفٌ عند التحويم، ولا وسمَ داخليًّا (‏[AC-01]) في النصّ — الوسمُ في ‏_comment.
   assert.strictEqual(prop.enumDescriptions.length, prop.enum.length);
   for (const d of prop.enumDescriptions) assert.ok(d.trim(), "وصفُ لونٍ فارغ");
@@ -333,7 +337,7 @@ function fakeVscode(initial, opts = {}) {
         },
         inspect: (k) => ({ globalValue: cfg[sec + "." + k], workspaceValue: (opts.workspace || {})[sec + "." + k] }),
         update: async (k, v) => {
-          await new Promise((r) => setTimeout(r, 5));
+          await new Promise((r) => setTimeout(r, opts.writeDelay || 5));
           if (sec === "workbench" && opts.beforeWrite) opts.beforeWrite();
           if (v === undefined) delete cfg[sec + "." + k]; else cfg[sec + "." + k] = v;
           if (sec === "workbench" && opts.onWrite) opts.onWrite(++writes, cfg);
@@ -358,6 +362,7 @@ function fakeVscode(initial, opts = {}) {
             onDidReceiveMessage: (fn) => { on.msg.push(fn); return { dispose() {} }; } },
           onDidDispose: (fn) => { on.dispose.push(fn); return { dispose() {} }; },
           dispose: () => { if (!panel.disposed) { panel.disposed = true; on.dispose.forEach((fn) => fn()); } },
+          reveal: () => { panel.revealed = (panel.revealed || 0) + 1; },
           send: async (m) => { await Promise.all(on.msg.map((fn) => fn(m))); },
         };
         panels.push(panel);
@@ -518,5 +523,41 @@ test("[AC-02] القائمة: «لونٌ مخصَّص…» يفتح أداةَ �
   assert.strictEqual(await done, false);
   await settle();
   assert.strictEqual(g.cfg["mihrab.appearance.accentColor"], "lapis");
-  assert.ok(!g.cfg["mihrab.appearance.customAccentColor"], "بقيت القيمةُ المخصَّصةُ بعد الإلغاء");
+  assert.ok(!("mihrab.appearance.customAccentColor" in g.cfg), "بقيت القيمةُ المخصَّصةُ بعد الإلغاء");
+});
+
+test("[AC-02] معاينةُ أداةٍ لم تُعتمَد ولم تُلغَ (انهار المضيف) يعود ما قبلها عند الإقلاع", async () => {
+  const f = fakeVscode({ "mihrab.appearance.accentColor": "custom", "mihrab.appearance.customAccentColor": "#C04080" });
+  f.store[A.PICKER_PENDING_KEY] = { id: "lapis", hex: "" };
+  A.activateAccent(f.vs, f.context); await settle();
+  assert.strictEqual(f.cfg["mihrab.appearance.accentColor"], "lapis");
+  assert.ok(!("mihrab.appearance.customAccentColor" in f.cfg));
+  assert.ok(!(A.PICKER_PENDING_KEY in f.store) || f.store[A.PICKER_PENDING_KEY] === undefined);
+  assert.strictEqual(dark(f).focusBorder, "#5B95E5", "ويُطبَّق اللونُ المُعاد");
+  // وحالةٌ تالفةٌ لا تُكتب.
+  const g = fakeVscode({ "mihrab.appearance.accentColor": "amber" });
+  g.store[A.PICKER_PENDING_KEY] = "oops";
+  A.activateAccent(g.vs, g.context); await settle();
+  assert.strictEqual(g.cfg["mihrab.appearance.accentColor"], "amber");
+});
+
+test("[AC-02] القائمةُ تنتظر معاينتَها قبل فتح الأداة، وأداةٌ مفتوحةٌ تُبرَز بدل القائمة", async () => {
+  const qp = fakeQuickPick();
+  const f = fakeVscode({ "mihrab.appearance.accentColor": "lapis" }, { quickPick: qp, writeDelay: 60 });
+  A.activateAccent(f.vs, f.context); await settle();
+  const done = f.commands[A.CHOOSE_CMD]();
+  qp.h.active([qp.items.find((i) => i.id === "amethyst")]);
+  await new Promise((r) => setTimeout(r, 140)); // انطلقت المعاينةُ (‎120ms‎) وكتابتُها معلّقة (‎60ms‎)
+  qp.selectedItems = [qp.items.find((i) => i.id === A.CUSTOM_ID)];
+  void qp.h.accept();
+  await settle();
+  assert.strictEqual(f.cfg["mihrab.appearance.accentColor"], "lapis", "معاينةُ القائمة انتهت بعد أن قرأت الأداةُ «السابق»");
+  assert.strictEqual(f.panels.length, 1);
+  // القائمةُ وهي مفتوحة: تُبرَز الأداةُ ولا تُفتح قائمة.
+  const again = f.commands[A.CHOOSE_CMD]();
+  assert.strictEqual(f.panels[0].revealed, 1);
+  f.panels[0].dispose();
+  assert.strictEqual(await again, false);
+  assert.strictEqual(await done, false);
+  await settle();
 });

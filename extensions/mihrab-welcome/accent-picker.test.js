@@ -14,6 +14,8 @@ const CUSTOM = "mihrab.appearance.customAccentColor";
 function fakeHost(initial = {}, themeKind = 2) {
   const settings = { ...initial };
   const writes = [];
+  const errors = [];
+  const ctl = { fail: false, created: 0 }; // ‏fail: الكتابةُ ترمي كما يرمي ‏update مع settings.json تالف
   let panel;
   const vscode = {
     ConfigurationTarget: { Global: 1 },
@@ -23,14 +25,18 @@ function fakeHost(initial = {}, themeKind = 2) {
         get: (k, d) => (settings[section + "." + k] ?? d),
         update: async (k, v) => {
           await new Promise((r) => setTimeout(r, 5));
+          if (ctl.fail) throw new Error("Unable to write into user settings: the file has errors");
           writes.push([k, v]);
           if (v === undefined) delete settings[section + "." + k]; else settings[section + "." + k] = v;
         },
       }),
     },
+    Uri: { joinPath: (base, ...parts) => [base, ...parts].join("/") },
     window: {
       activeColorTheme: { kind: themeKind },
+      showErrorMessage: (m) => { errors.push(m); },
       createWebviewPanel: (type, title, show, options) => {
+        ctl.created++;
         const on = { msg: [], dispose: [] };
         panel = {
           type, title, options, posted: [], disposed: false,
@@ -41,6 +47,7 @@ function fakeHost(initial = {}, themeKind = 2) {
           },
           onDidDispose: (f) => on.dispose.push(f),
           dispose: () => { if (!panel.disposed) { panel.disposed = true; on.dispose.forEach((f) => f()); } },
+          reveal: () => { panel.revealed = (panel.revealed || 0) + 1; },
           // يُرجع وعدَ طابور الامتداد: انتظارُه انتظارُ معالجة الرسالة.
           send: (m) => Promise.all(on.msg.map((f) => f(m))),
         };
@@ -48,9 +55,10 @@ function fakeHost(initial = {}, themeKind = 2) {
       },
     },
   };
-  return { vscode, settings, writes, panel: () => panel };
+  return { vscode, settings, writes, errors, ctl, panel: () => panel };
 }
 const tick = () => new Promise((r) => setTimeout(r, 40));
+const fakeState = () => { const store = {}; return { store, get: (k) => store[k], update: async (k, v) => { if (v === undefined) delete store[k]; else store[k] = v; } }; };
 const startOf = (html) => JSON.parse(/const START = (\{[^\n]*\});/.exec(html)[1]);
 
 test("[AC-02] صفحةُ الأداة: CSP صارمٌ بـnonce، ولا نصَّ برمجيٍّ بلا nonce، والتسمياتُ مهروبة", () => {
@@ -73,6 +81,9 @@ test("[AC-02] صفحةُ الأداة: CSP صارمٌ بـnonce، ولا نصَ�
   for (const [, id] of html.matchAll(/\$\('([^']+)'\)/g)) assert.ok(ids.has(id), `#${id} مفقود`);
 });
 
+// قيمٌ حرفيّة لا ‏resolveAccent: الحَكَمُ مستقلٌّ عن الشيفرة المختبَرة (مراجعةُ الاختبارات).
+const FIT_C04080 = { dark: "#CD6699", light: "#AE4A7C" };
+
 test("[AC-02] المعاينةُ حيّةٌ والإلغاءُ يعيد اللونَ السابقَ وقيمتَه المخصَّصة", async () => {
   const h = fakeHost({ [ACCENT]: "lapis" });
   const done = A.pickCustom(h.vscode);
@@ -83,7 +94,7 @@ test("[AC-02] المعاينةُ حيّةٌ والإلغاءُ يعيد اللو
   assert.equal(h.settings[ACCENT], "custom");
   assert.equal(h.settings[CUSTOM], "#C04080");
   const fit = panel.posted.at(-1);
-  assert.deepStrictEqual(fit, { type: "fit", hex: "#C04080", fit: A.resolveAccent("custom", "#C04080") });
+  assert.deepStrictEqual(fit, { type: "fit", hex: "#C04080", fit: FIT_C04080 });
   await panel.send({ type: "cancel" });
   assert.equal(await done, false);
   assert.equal(h.settings[ACCENT], "lapis");
@@ -151,6 +162,7 @@ test("[AC-02] في السمة الفاتحة تبدأ الأداةُ بقيمة 
   const presets = JSON.parse(/const PRESETS = (\[[^\n]*\]);/.exec(h.panel().webview.html)[1]);
   assert.deepStrictEqual(presets, A.ACCENTS.map((a) => ({ id: a.id, label: a.label, dark: a.dark, light: a.light })));
   h.panel().dispose();
+  await tick(); // الإلغاءُ يُكمل قبل الاختبار التالي: الأداةُ واحدةٌ مفتوحة
 });
 
 test("[AC-02] رسائلُ الصفحة لا تُصدَّق: كودٌ تالفٌ أو لونٌ مجهولٌ لا يُكتب ولا يُعتمَد", async () => {
@@ -174,6 +186,7 @@ test("[AC-02] رسائلُ الصفحة لا تُصدَّق: كودٌ تالفٌ
   await panel.send({ type: "preview", hex: "#C04080" });
   assert.equal(h.settings[ACCENT], "custom", "الأداةُ لا تستجيب بعد رسائلَ تالفة");
   panel.dispose();
+  await tick();
 });
 
 test("[AC-02] الرسائلُ في طابور: معاينةٌ وإلغاءٌ متلاحقان لا يتركان لونَ المعاينة", async () => {
@@ -207,4 +220,167 @@ test("[AC-02] الأمرُ مُعلَنٌ في package.json ومسجَّل", () 
   };
   A.activateAccent(vs, { globalState: { get: () => ({}), update: async () => {} } });
   assert.ok(registered.includes(A.PICK_CMD), registered.join(","));
+});
+
+test("[AC-02] أداةٌ واحدة: طلبُها وهي مفتوحةٌ يُبرزها ويُرجع وعدَها، والقائمةُ كذلك", async () => {
+  const h = fakeHost({ [ACCENT]: "emerald" });
+  const state = fakeState();
+  const a = A.pickCustom(h.vscode, undefined, { state });
+  await tick();
+  await h.panel().send({ type: "preview", hex: "#C04080" });
+  const b = A.pickCustom(h.vscode, undefined, { state });
+  await tick();
+  assert.strictEqual(h.ctl.created, 1, "فُتحت أداةٌ ثانية");
+  assert.strictEqual(h.panel().revealed, 1);
+  assert.strictEqual(h.settings[ACCENT], "custom", "الثانيةُ لا تعيد «السابق» فوق معاينة الأولى");
+  assert.deepStrictEqual(state.store[A.PICKER_PENDING_KEY], { id: "emerald", hex: "" }, "الثانيةُ حفظت معاينةَ الأولى «سابقًا»");
+  await h.panel().send({ type: "cancel" });
+  assert.strictEqual(await a, false);
+  assert.strictEqual(await b, false);
+  assert.strictEqual(h.settings[ACCENT], "emerald");
+  // وبعد إغلاقها تُفتح من جديد.
+  void A.pickCustom(h.vscode);
+  await tick();
+  assert.strictEqual(h.ctl.created, 2);
+  h.panel().dispose();
+  await tick();
+});
+
+test("[AC-02] الكتابةُ الفاشلة تُقال ولا تُجمّد الأداة: الاعتمادُ يُعاد، والإلغاءُ يعمل", async () => {
+  const h = fakeHost({ [ACCENT]: "emerald" });
+  const done = A.pickCustom(h.vscode);
+  await tick();
+  h.ctl.fail = true;
+  await h.panel().send({ type: "accept", hex: "#3A7BD5" });
+  assert.strictEqual(h.errors.length, 1, h.errors.join(" | "));
+  assert.match(h.errors[0], /تعذّرت كتابةُ لون التطبيق/);
+  assert.ok(!h.panel().disposed, "اعتمادٌ فشل أغلق الأداة");
+  h.ctl.fail = false;
+  await h.panel().send({ type: "accept", hex: "#3A7BD5" });
+  assert.strictEqual(await done, true);
+  assert.strictEqual(h.settings[CUSTOM], "#3A7BD5");
+  // وإلغاءٌ يفشل يُغلقها ويُحلّ وعدُها.
+  const h2 = fakeHost({ [ACCENT]: "emerald" });
+  const done2 = A.pickCustom(h2.vscode);
+  await tick();
+  await h2.panel().send({ type: "preset", id: "lapis" });
+  h2.ctl.fail = true;
+  await h2.panel().send({ type: "cancel" });
+  assert.strictEqual(await done2, false);
+  assert.ok(h2.panel().disposed);
+  assert.strictEqual(h2.errors.length, 1);
+  // ومعاينةٌ تفشل تُقال مرّةً واحدة — لا رسالةَ لكلّ خطوة سحب — والأداةُ باقية.
+  const h3 = fakeHost({ [ACCENT]: "emerald" });
+  void A.pickCustom(h3.vscode);
+  await tick();
+  h3.ctl.fail = true;
+  await h3.panel().send({ type: "preview", hex: "#C04080" });
+  await h3.panel().send({ type: "preview", hex: "#3A7BD5" });
+  assert.strictEqual(h3.errors.length, 1, h3.errors.join(" | "));
+  assert.ok(!h3.panel().disposed);
+  h3.ctl.fail = false;
+  h3.panel().dispose();
+  await tick();
+});
+
+test("[AC-02] المعاينةُ المتقادمة تُهمَل: سحبٌ سريعٌ يُقاس ويُكتب آخرُه وحدَه", async () => {
+  const h = fakeHost({ [ACCENT]: "emerald" });
+  void A.pickCustom(h.vscode);
+  await tick();
+  const p = h.panel();
+  await Promise.all([p.send({ type: "preview", hex: "#C04080" }), p.send({ type: "preview", hex: "#C04081" }),
+    p.send({ type: "preset", id: "lapis" }), p.send({ type: "preview", hex: "#3A7BD5" })]);
+  assert.deepStrictEqual(p.posted.filter((m) => m.type === "fit").map((m) => m.hex || m.id), ["#3A7BD5"]);
+  assert.deepStrictEqual(h.writes.map(([k]) => k), ["customAccentColor", "accentColor"]);
+  assert.strictEqual(h.settings[CUSTOM], "#3A7BD5");
+  p.dispose();
+  await tick();
+});
+
+test("[AC-02] إغلاقُ التبويب أثناء كتابة معاينةٍ يُعيد ما كان — الإغلاقُ في الطابور بعدها", async () => {
+  const h = fakeHost({ [ACCENT]: "emerald" });
+  const done = A.pickCustom(h.vscode);
+  await tick();
+  const sent = h.panel().send({ type: "preview", hex: "#C04080" });
+  await new Promise((r) => setTimeout(r, 1));
+  h.panel().dispose();
+  await sent;
+  assert.strictEqual(await done, false);
+  await tick();
+  assert.strictEqual(h.settings[ACCENT], "emerald");
+  assert.ok(!(CUSTOM in h.settings));
+});
+
+test("[AC-02] الإلغاءُ يعيد المعرّفَ أوّلًا ثمّ القيمةَ المخصَّصة — لا وميضَ فيروزيٌّ بينهما", async () => {
+  const h = fakeHost({ [ACCENT]: "lapis" });
+  const done = A.pickCustom(h.vscode);
+  await tick();
+  await h.panel().send({ type: "preview", hex: "#C04080" });
+  h.writes.length = 0;
+  await h.panel().send({ type: "cancel" });
+  await done;
+  assert.deepStrictEqual(h.writes, [["accentColor", "lapis"], ["customAccentColor", undefined]]);
+});
+
+test("[AC-02] ما قبل الأداة يُحفَظ ما دامت مفتوحة ويُمحى بعد الاعتماد أو الإلغاء", async () => {
+  for (const end of ["accept", "cancel"]) {
+    const h = fakeHost({ [ACCENT]: "custom", [CUSTOM]: "#AA5500" });
+    const state = fakeState();
+    const done = A.pickCustom(h.vscode, undefined, { state });
+    await tick();
+    assert.deepStrictEqual(state.store[A.PICKER_PENDING_KEY], { id: "custom", hex: "#AA5500" });
+    await h.panel().send({ type: "preview", hex: "#3A7BD5" });
+    await h.panel().send(end === "accept" ? { type: "accept", hex: "#3A7BD5" } : { type: "cancel" });
+    await done;
+    assert.ok(!(A.PICKER_PENDING_KEY in state.store), `${end}: بقيت حالةُ ما قبل الأداة`);
+  }
+});
+
+test("[AC-02] البداية: الفاتحةُ عاليةُ التباين فاتحة، والكودُ المخصَّص موحَّدًا، والتالفُ يبدأ من الفيروزيّ", async () => {
+  const cases = [
+    [{ [ACCENT]: "emerald" }, 4, { hex: "#1E7A46", preset: "emerald" }],
+    [{ [ACCENT]: "emerald" }, 3, { hex: "#48A669", preset: "emerald" }],
+    [{ [ACCENT]: "custom", [CUSTOM]: "#aa5500" }, 2, { hex: "#AA5500", preset: null }],
+    [{ [ACCENT]: "custom", [CUSTOM]: "zz" }, 2, { hex: "#31A796", preset: "teal" }],
+  ];
+  for (const [init, kind, want] of cases) {
+    const h = fakeHost(init, kind);
+    void A.pickCustom(h.vscode);
+    await tick();
+    assert.deepStrictEqual(startOf(h.panel().webview.html), want, JSON.stringify(init) + " kind=" + kind);
+    h.panel().dispose();
+    await tick();
+  }
+});
+
+test("[AC-02] اللوحة: تحفظ حالَها حين تُخفى، وبلا موارد محلّيّة، وأيقونتُها للسمتين", async () => {
+  const h = fakeHost();
+  void A.pickCustom(h.vscode, undefined, { extensionUri: "EXT" });
+  await tick();
+  assert.deepStrictEqual(h.panel().options, { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [] });
+  assert.deepStrictEqual(h.panel().iconPath, { light: "EXT/media/accent-picker-light.svg", dark: "EXT/media/accent-picker-dark.svg" });
+  const fs = require("fs"), path = require("path");
+  for (const f of ["accent-picker-light.svg", "accent-picker-dark.svg"]) assert.ok(fs.existsSync(path.join(__dirname, "media", f)), f);
+  h.panel().dispose();
+  await tick();
+});
+
+test("[AC-02] ذاكرةُ التقريب محدودة: سحبٌ طويلٌ لا ينمّيها بلا حدّ", () => {
+  for (let i = 0; i < A.FIT_MEMO_MAX + 10; i++) A.fitAccent("#31A7" + (0x10 + i).toString(16).toUpperCase().padStart(2, "0"), A.THEMES.dark);
+  assert.ok(A.fitMemoSize() <= A.FIT_MEMO_MAX, String(A.fitMemoSize()));
+  assert.strictEqual(A.FIT_MEMO_MAX, 64);
+});
+
+test("[AC-02] ‏openPicker نفسُه لا يفتح ثانيةً: طلبٌ والأداةُ مفتوحةٌ يُبرزها ويُرجع وعدَها", async () => {
+  const h = fakeHost();
+  const opts = { start: { hex: "#31A796", preset: null }, presets: [], fit: () => ({ dark: "#000000", light: "#000000" }),
+    fitPreset: () => null, onPreview: async () => {}, onAccept: async () => {}, onCancel: async () => {} };
+  const a = P.openPicker(h.vscode, opts);
+  const b = P.openPicker(h.vscode, opts);
+  assert.strictEqual(h.ctl.created, 1);
+  assert.strictEqual(a, b);
+  assert.strictEqual(h.panel().revealed, 1);
+  h.panel().dispose();
+  assert.strictEqual(await a, false);
+  await tick();
 });
