@@ -1437,6 +1437,12 @@ export async function editorInkMetrics(cdp) {
     const extremes = ink('أٌإٍآً');
     const tashkeel = ink('مِصباحٌ مُرقَّعٌ الافتتاحيّة لِلمِحرابِ');
     const plain = ink('مصباح مرقع الافتتاحية للمحراب');
+    // عربيّةُ الكود بلا تشكيل **بطرفَيها**: قمّةُ همزة «أ» وذيلُ «ع» وهمزةُ «إ» — أرضيّةُ
+    // جذر الكود (‏plainInkEm). العيّنةُ أعلاه بلا همزةٍ فوق، فأرخى منها بثلاثة بكسلات.
+    const plainHamza = ink('أرجع إجمالي آخر ؤ ئ');
+    // ‏data-mode-id على **حاوية** المحرّر لا على ‎.monaco-editor‎ (codeEditorWidget.ts:1759).
+    const host = line.closest('[data-mode-id]');
+    const modeId = host ? host.getAttribute('data-mode-id') : null;
     const latin = ink('Editing evolved Mihrab gjpqy');
     const w = (s) => +ctx.measureText(s).width.toFixed(3);
     const widths = { M: w('M'), ا: w('ا'), م: w('م'), ص: w('ص') };
@@ -1445,8 +1451,9 @@ export async function editorInkMetrics(cdp) {
     return {
       present: true, fontFamily: cs.fontFamily, fontSizePx: size,
       lineHeightPx: +lh.toFixed(2), lineHeightEm: +(lh / size).toFixed(3),
-      extremes, tashkeel, plain, latin,
+      extremes, tashkeel, plain, plainHamza, latin, modeId,
       extremesRatio: +(extremes / lh).toFixed(3),
+      plainHamzaRatio: +(plainHamza / lh).toFixed(3),
       tashkeelRatio: +(tashkeel / lh).toFixed(3),
       tashkeelExtraPx: +(tashkeel - plain).toFixed(2),
       widths, monoSpread: spread,
