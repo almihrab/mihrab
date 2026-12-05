@@ -172,6 +172,16 @@
       "why": "رقعةُ نواةٍ تُشحَن بلا سطرٍ يبرّرها هي دَينُ دمجٍ خفيّ — والحارسُ أمسك هذا فعلًا عند إضافة الرقعة ‎030‎."
     },
     {
+      "id": "patchers-source-missing-from-readme-tree",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/README.md",
+      "old": "patch_tabsdrop_rtl.py",
+      "new": "patch_tabsdrop_rtl_XX.py",
+      "expect": "غيرُ مذكورةٍ في شجرة",
+      "why": "مرقِّعٌ يغيب عن شجرة الطبقة الثالثة لا يجده المطوّرُ إلّا بالبحث في المستودع — وجدولُ «السبع» السابقُ تجمّد هكذا والمرقِّعاتُ إحدى وعشرون."
+    },
+    {
       "id": "l0-check-measures-nothing",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
