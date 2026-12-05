@@ -137,8 +137,8 @@ with tempfile.TemporaryDirectory() as tmp:
         "import importlib.util, os, sys\n"
         "spec = importlib.util.spec_from_file_location('lp', %r)\n"
         "lp = importlib.util.module_from_spec(spec); spec.loader.exec_module(lp)\n"
-        "lp.ROOT, lp.BUILD = %r, os.path.join(%r, 'build')\n"
-        "lp._policy_link_points_to_site_page()\n"
+        "with lp.patched(ROOT=%r, BUILD=os.path.join(%r, 'build')):\n"
+        "    lp._policy_link_points_to_site_page()\n"
     ) % (os.path.join(HERE, "lint_patchers.py"), tmp, tmp)
     try:
         r = subprocess.run([sys.executable, "-c", probe], env=env, capture_output=True, text=True,

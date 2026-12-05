@@ -9,16 +9,18 @@
 لا يعتمد pytest (أسرار CI صفريّة) — إطار فحص بسيط داخليّ.
 """
 import ast
+import contextlib
 import glob
 import inspect
 import json
 import os
-import pathlib
 import py_compile
 import re
 import shutil
 import subprocess
 import sys
+import textwrap
+import types
 import urllib.parse
 
 for _s in (sys.stdout, sys.stderr):
@@ -28,9 +30,141 @@ for _s in (sys.stdout, sys.stderr):
         pass
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = next((str(p) for p in pathlib.Path(os.path.abspath(__file__)).parents if (p / "upstream.json").is_file()), None) or sys.exit(f"upstream.json غير موجود فوق {__file__}")  # جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
-BUILD = os.path.join(ROOT, "build")
+# ‏لا ‎__pycache__ لحزمة الفحوص: نقطةُ الدخول تُشغَّل سكربتًا فلا تُخزَّن، أمّا وحداتُ lint_checks فتُخزَّن
+# بختم الثانية والحجم — وطفرةٌ بالحجم نفسِه تُزرَع وتُزال في الثانية نفسِها كانت ستبقى بايتكودًا قديمًا.
+sys.dont_write_bytecode = True
+sys.path.insert(0, HERE)
+# ‏إطارُ الفحص المشترك في وحدته [TST-04]. الأسماءُ هنا نسخٌ منه: يبدّلها اختبارٌ بـ`patched(...)` لا بإسناد.
+from lint_checks import core  # noqa: E402,F401
+from lint_checks.core import (  # noqa: E402
+    BUILD, M, REQUIRE_UPSTREAM, ROOT, _checks, _product, _read, _upstream, _upstream_skips, _urls_mod, check)
 
+# ‏الحزمةُ تُخزَّن في العمليّة باسمها (‏`sys.modules["lint_checks.core"]`): نقطةُ دخولٍ من نسخة عملٍ أخرى
+# تُحمَّل في العمليّة نفسِها كانت ستقيس بإطار الأولى وجذرِها بلا كلمة.
+if os.path.normcase(os.path.dirname(os.path.abspath(core.__file__))) != os.path.normcase(
+        os.path.join(HERE, "lint_checks")):
+    raise ImportError(f"lint_checks محمَّلةٌ من {os.path.dirname(core.__file__)} لا من {HERE} — "
+                      "نسختا عملٍ في عمليّةٍ واحدة [TST-04]")
+
+
+_TOP_CACHE = {}
+
+
+def _top_names(path):
+    """⇒ (ما يُعرِّفه الملفُّ في مستواه الأعلى، {اسم: وحدةُ lint_checks التي يستورده منها}).
+
+    المُعرَّفُ: اسمٌ **مجرّد** هدفُ إسناد أو عنصرُ صفٍّ منه (لا `REG["k"] = …` ولا `os.environ[…] = …`)،
+    ودالّةٌ وصنف، وما يُستورد من خارج الحزمة (‏`import patch_manifest as M`) — في المستوى الأعلى وما تحته
+    من `if`/`try`/`with`/`for`، لا داخل دالّة. والمستوردُ من الحزمة مطلقٌ بلا اسمٍ مستعار (يفرضه
+    ‏`_lint_checks_wired`)، فمفتاحُه اسمُه نفسُه. يُخزَّن بالمسار وختمِ التعديل والحجم: ‏`patched` يسأل لكلّ اسم."""
+    st = os.stat(path)
+    key = (os.path.normcase(os.path.abspath(path)), st.st_mtime_ns, st.st_size)
+    if key in _TOP_CACHE:
+        return _TOP_CACHE[key]
+    defined, imported = set(), {}
+
+    def bare(t):
+        if isinstance(t, ast.Name):
+            defined.add(t.id)
+        elif isinstance(t, (ast.Tuple, ast.List)):
+            for e in t.elts:
+                bare(e)
+        elif isinstance(t, ast.Starred):
+            bare(t.value)
+
+    def walk(body):
+        for node in body:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                defined.add(node.name)
+            elif isinstance(node, ast.Assign):
+                for t in node.targets:
+                    bare(t)
+            elif isinstance(node, (ast.AnnAssign, ast.AugAssign)):
+                bare(node.target)
+            elif isinstance(node, ast.ImportFrom) and (node.module or "").split(".")[0] == "lint_checks":
+                for a in node.names:
+                    imported[a.asname or a.name] = node.module
+            elif isinstance(node, (ast.Import, ast.ImportFrom)):
+                defined.update((a.asname or a.name).split(".")[0] for a in node.names if a.name != "*")
+            else:
+                # ‏متغيّرُ الحلقة و`with … as` يُعرَّفان في المستوى الأعلى كالإسناد.
+                if isinstance(node, (ast.For, ast.AsyncFor)):
+                    bare(node.target)
+                elif isinstance(node, (ast.With, ast.AsyncWith)):
+                    for item in node.items:
+                        if item.optional_vars is not None:
+                            bare(item.optional_vars)
+                for field in ("body", "orelse", "finalbody", "handlers"):
+                    sub = getattr(node, field, None)
+                    if isinstance(sub, list):
+                        walk(sub)
+
+    walk(ast.parse(_read(path)).body)
+    _TOP_CACHE[key] = (defined, imported)
+    return defined, imported
+
+
+def _lint_spaces():
+    """⇒ [(اسمُ الوحدة، فضاءُ أسمائها، مسارُها)]: نقطةُ الدخول وكلُّ وحدةٍ محمَّلة من lint_checks."""
+    # ‏بلا إسنادٍ من `__file__`: ‏[TST-02] يعدّ المُسنَدَ منه أصلَ مسار، و`out` اسمٌ يتكرّر في الملفّ.
+    return [("lint_patchers", globals(), __file__)] + [
+        (n, vars(m), m.__file__) for n, m in list(sys.modules.items())
+        if n.startswith("lint_checks.") and getattr(m, "__file__", None)]
+
+
+def _sharers(name):
+    """⇒ (القيمةُ المشتركة، [فضاءاتُ الأسماء التي تحمل نسختَها]) — **بالمصدر لا بالهويّة**: مُعرِّفُ
+    الاسم (‏core إن عرَّفه، وإلّا وحدةُ الموضوع الوحيدة التي تُعرِّفه، وإلّا نقطةُ الدخول) ومَن يستورده
+    منه بـ`from lint_checks.<وحدة> import`. فـ`False` في وحدتين لا يصير اسمًا مشتركًا، ووحدةٌ تُعرِّف
+    ‏`ROOT` بنفسها لا تُمسّ. ونسخةٌ عند مستوردٍ لا تطابق المُعرِّف (أُسنِدت مباشرةً) تحمرّ: تبديلُها
+    وتركُها كلاهما يقيس غيرَ المقصود."""
+    spaces = _lint_spaces()
+    tops = {mod: _top_names(path) for mod, _, path in spaces}
+    pkg = [mod for mod, _, _ in spaces if mod != "lint_patchers" and name in tops[mod][0]]
+    if "lint_checks.core" in pkg:
+        owner = "lint_checks.core"
+    else:
+        assert len(pkg) <= 1, f"patched: ‏{name} تُعرِّفه وحداتٌ عدّة ({'، '.join(pkg)}) — أيُّها المقصود؟"
+        owner = pkg[0] if pkg else ("lint_patchers" if name in tops["lint_patchers"][0] else None)
+    assert owner, f"patched: ‏{name} غير معرَّفٍ في lint_patchers ولا في lint_checks"
+    ns = dict((mod, space) for mod, space, _ in spaces)
+    ref = ns[owner][name]
+    holders = [ns[owner]] + [space for mod, space, _ in spaces
+                             if mod != owner and tops[mod][1].get(name) == owner and name in space]
+    drift = [mod for mod, space, _ in spaces if any(space is h for h in holders) and space[name] is not ref]
+    assert not drift, (f"patched: نسخةُ {name} في {'، '.join(drift)} انجرفت عن {owner} (إسنادٌ مباشر؟) "
+                       "— لا يُعرَف أيُّها يُقاس [TST-04]")
+    return owner, ref, holders
+
+
+@contextlib.contextmanager
+def patched(**values):
+    """يبدّل اسمًا مشتركًا (‏`ROOT`، `BUILD`، `REQUIRE_UPSTREAM`، أو ثابتًا في وحدة موضوع) في **كلّ** وحدةٍ
+    تحمل نسختَه (‏`_sharers`)، ثمّ يعيده — ولو رُمي استثناء، وفي وحدةٍ استُوردت داخل الكتلة أيضًا.
+
+    الإسنادُ المباشر (‏`lp.ROOT = …`) يبدّل نسخةً واحدة ويترك الدالّةَ المنقولة على الجذر الحقيقيّ،
+    فيخضرّ الاختبارُ بلا قياس؛ ولذا يمنعه `_lint_checks_wired` في الاختبارات.
+
+    وتبديلُ `ROOT` يُفرغ ذاكرةَ `core._URLS_MOD` (‏`_urls_mod` يقرأ `ROOT` وحده): ‏`_product()` يقرأ urls.py من الجذر المبدَّل
+    لا ما حُمِّل قبله، ولا يبقى المؤقّتُ مخزونًا بعده. أمّا القيمُ المشتقّة عند التحميل (‏`BUILD` من
+    ‏`ROOT`، و`WITNESS_ROOTS`، و`_POLICY_LINKS_PY`…) فلا تُعاد حسابًا: مرِّرها صراحةً إن قاسها الفحص."""
+    if "ROOT" in values and "_URLS_MOD" not in values:
+        values = dict(values, _URLS_MOD=None)
+    saved = []
+    try:
+        for name, value in values.items():
+            owner, ref, holders = _sharers(name)
+            saved.append((name, owner, ref))
+            for ns in holders:
+                ns[name] = value
+        yield
+    finally:
+        for name, owner, ref in saved:
+            # ‏يُعاد في المُعرِّف وكلِّ مستوردٍ منه محمَّلٍ **الآن** — بالمصدر لا بالهويّة: وحدةٌ استُوردت داخل
+            # الكتلة أخذت المبدَّلَ نسخةً ولم تكن عند الدخول، ووحدةٌ تحمل `True` نفسَه لنفسها لا تُمسّ.
+            for mod, ns, path in _lint_spaces():
+                if name in ns and (mod == owner or _top_names(path)[1].get(name) == owner):
+                    ns[name] = ref
 
 
 # أوامرُ المنبع المسموحُ استدعاؤها من روابط `command:` في خطوات الجولة. تُسرَد بالاسم
@@ -43,75 +177,8 @@ UPSTREAM_CMDS_IN_WALKTHROUGH = (
     # المنبع المثبَّت: `workspaceActions.ts` ⇐ `AddRootFolderAction.ID`.
     "workbench.action.addRootFolder",
 )
-sys.path.insert(0, os.path.join(ROOT, "tests"))
-import patch_manifest as M  # noqa: E402
-
 # أصنافُ الهويّة المحقونة — من المانيفست لا نسخةً محلّيّة [VA-05].
 IDENTITY_CLASSES = M.IDENTITY_CLASSES
-
-_checks = []
-
-
-def check(name):
-    def deco(fn):
-        _checks.append((name, fn))
-        return fn
-    return deco
-
-
-def _read(path):
-    with open(path, "r", encoding="utf-8", newline="") as f:
-        return f.read()
-
-
-_URLS_MOD = None
-
-
-def _urls_mod():
-    """‏`build/lib/urls.py` يُحمَّل مرّةً، بلا `__pycache__` يكتبه في المستودع."""
-    global _URLS_MOD
-    if _URLS_MOD is None:
-        import importlib.util as _ilu
-        _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True
-        try:
-            spec = _ilu.spec_from_file_location(
-                "_mihrab_urls", os.path.join(ROOT, "build", "lib", "urls.py"))
-            mod = _ilu.module_from_spec(spec)
-            spec.loader.exec_module(mod)
-        finally:
-            sys.dont_write_bytecode = _dwb
-        _URLS_MOD = mod
-    return _URLS_MOD
-
-
-def _product():
-    """هويّةُ المنتج **مُصيَّرةً** — ما يُشحَن فعلًا [URL-02]. الخامُ يحمل `@@site@@docs/` لا
-    عنوانًا: فحصٌ يقرؤه خامًا يتخطّى ما «لا يبدأ بـhttp» أخضرَ، أو يحمرّ على ما ليس عطبًا."""
-    return _urls_mod().product()
-
-
-# ── غيابُ المنبع: تخطٍّ مُعلَنٌ لا صامت ──
-# بعضُ الفحوص تقيس `.upstream` (امتداداتِ المنبع، ورُقَعَ VSCodium، وملفّاتِه)، وهي غائبةٌ
-# غيابًا مشروعًا في نسخة عملٍ نظيفةٍ وفي فحص CI السريع. كان كلٌّ منها يكتب
-# ‏`if os.path.isdir(...):` فيتخطّى جزءَه **صامتًا** والفحصُ أخضر — فما قاسه CI قطّ،
-# ولا عرف أحدٌ أنّه لم يُقَس. وشاهدُ التفعيل لا يمسكه: الفحصُ نفّذ توكيداتٍ أخرى قبله.
-# فكلُّ جزءٍ يقرأ المنبعَ يمرّ من هنا: غيابُه يُطبَع في الملخّص، وتحت
-# ‏`MIHRAB_REQUIRE_UPSTREAM=1` (أو `--require-upstream`) يحمرّ — وذلك في وظيفة البناء بعد
-# ‏`build.sh`، حيث المنبعُ حاضرٌ فغيابُه عطب.
-REQUIRE_UPSTREAM = (os.environ.get("MIHRAB_REQUIRE_UPSTREAM", "").strip() == "1"
-                    or "--require-upstream" in sys.argv[1:])
-_upstream_skips = []
-
-
-def _upstream(rel, what):
-    """مسارٌ تحت `.upstream` إن وُجد، وإلّا None وسُجِّل التخطّي (أو حمِر إن طُلب المنبع)."""
-    p = os.path.join(ROOT, ".upstream", *rel.split("/"))
-    if os.path.exists(p):
-        return p
-    assert not REQUIRE_UPSTREAM, (
-        f"‏.upstream/{rel} غائب والمنبعُ مطلوب — لا يُقاس: {what}")
-    _upstream_skips.append(f"{what} (‏.upstream/{rel})")
-    return None
 
 
 # ── ملفّاتُ السياسة المؤسّسيّة في شجرةٍ مبنيّة [BR-05] ──
@@ -1149,85 +1216,8 @@ def _upstream_report_counts_match():
         "— اذكرها بلا رقمٍ أو اجعلها مشتقّة: " + " · ".join(unchecked))
 
 
-# ───────────────────── L0-4: صحّة JSON ─────────────────────
-@check("product.json و package.json صالحة JSON")
-def _json_valid():
-    paths = [os.path.join(ROOT, "product-overrides", "product.json")]
-    ext = os.path.join(ROOT, "extensions")
-    if os.path.isdir(ext):
-        for d in os.listdir(ext):
-            pj = os.path.join(ext, d, "package.json")
-            if os.path.isfile(pj):
-                paths.append(pj)
-    for p in paths:
-        with open(p, "r", encoding="utf-8") as f:
-            json.load(f)
-    # product.json: عربيّ افتراضيّ (انحدار تعريب)
-    prod = _product()
-    assert prod.get("defaultLocale") == "ar", "defaultLocale ليس 'ar' (انحدار تعريب)"
-
-
-# ───────── L0-4ب: هويّةُ التحديث والروابط — «حدِّث» يجب ألّا يجلب المنبع ─────────
-@check("هويّة المنتج: المُحدِّث معطَّل ولا رابطَ يشير إلى المنبع")
-def _product_identity_not_upstream():
-    """
-    ⚠️ عطبٌ حقيقيّ أبلغه المستخدم: زرُّ «تحديث التطبيق» كان يُنزِّل **المنبع** لا محرابًا.
-
-    السبب: `updateUrl` يُورَث من VSCodium إلى تغذيةِ إصداراته، و`commit` موجود — فالمُحدِّث
-    **يعمل** ويستبدل محرابًا بـVSCodium بلا أن يسأل. ولا تغذيةَ تحديثٍ لمحراب، فالصوابُ
-    تعطيلُه صراحةً (‏`updateUrl: null` ⇒ `State.Disabled(MissingConfiguration)`) لا توجيهُه
-    إلى عنوانٍ لا وجود له — وعنوانٌ ميّت يعطي «فشل التحديث» بدل «لا تحديث»، وهما ليسا سواء.
-
-    وروابطُ الهويّة (تنزيل/إبلاغ/رخصة/ملاحظات) من الصنف نفسه: رابطٌ يقود المستخدمَ إلى
-    منتجٍ آخر عطبُ هويّة، لا تجميل.
-    """
-    prod = _product()
-    assert "updateUrl" in prod and prod["updateUrl"] is None, \
-        "updateUrl ليس null — المُحدِّث سيعمل على تغذية المنبع ويستبدل محرابًا"
-    assert prod.get("serverDownloadUrlTemplate", "x") is None, \
-        "serverDownloadUrlTemplate ليس null — لا بناءَ خادمٍ لمحراب"
-    upstream = ("vscodium", "microsoft", "visualstudio")
-    for k, v in prod.items():
-        if k.startswith("_comment") or not isinstance(v, str):
-            continue
-        if k.endswith(("Url", "UrlTemplate")) or k.endswith(("UrlLinux", "UrlMac", "UrlWin")):
-            low = v.lower()
-            assert not any(u in low for u in upstream), f"{k} يشير إلى المنبع: {v}"
-
-
-# مفاتيحُ توثيقٍ **يجب** أن تكون مُصرَّحةً في التجاوزات — لا يكفي أن تكون سليمةً إن وُجدت.
-# القيمةُ: None ⇒ يجب تصفيرُها، "url" ⇒ يجب أن تكون سلسلةً غيرَ فارغة.
-MUST_DECLARE_URLS = {
-    "documentationUrl": "url",
-    "keyboardShortcutsUrlWin": "url",
-    "keyboardShortcutsUrlLinux": "url",
-    "keyboardShortcutsUrlMac": "url",
-    "tipsAndTricksUrl": None,
-    "introductoryVideosUrl": None,
-}
-
-
-@check("هويّة المنتج: مفاتيح التوثيق مُصرَّحة (لا وراثةَ صامتة من المنبع)")
-def _product_docs_urls_declared():
-    """
-    الفحصُ السابق يمنع أن **يشير** مفتاحٌ *موجود* إلى المنبع — لكنّه أعمى عن المفاتيح
-    **الموروثة**: مفتاحٌ لا نُصرّح به أصلًا لا يمرّ على الحلقة، فيبقى على قيمة المنبع
-    ويقود المستخدمَ إلى code.visualstudio.com. وهذا بالضبط موضعُ العطب الذي أُبلغ عنه:
-    «مرجع اختصارات لوحة المفاتيح» كان يفتح ملفَّ PDF إنجليزيًّا وLTR معًا.
-
-    فالحارسُ هنا معكوسُ ذاك: يُلزم **الحضور** لا يفحص القيمة وحدها. وما يُصفَّر يُصفَّر
-    عمدًا: `helpActions.ts` يشتقّ `AVAILABLE = !!product.X`، فالتصفيرُ يحذف بندَ القائمة
-    كلَّه — أشرفُ من وعدٍ بالعربيّة يُسلَّم إنجليزيّة.
-    """
-    prod = _product()
-    for key, want in MUST_DECLARE_URLS.items():
-        assert key in prod, (
-            f"{key} غير مُصرَّح في product-overrides — سيُورَث من المنبع ويقود إلى مايكروسوفت.")
-        if want is None:
-            assert prod[key] is None, (
-                f"{key} يجب أن يكون null حتّى يوجد بديلٌ عربيّ (التصفير يحذف بندَ القائمة).")
-        else:
-            assert isinstance(prod[key], str) and prod[key].strip(), f"{key} ليس عنوانًا صالحًا."
+# ───────── L0-4، L0-4ب: هويّةُ المنتج ← lint_checks/product.py (يُستورَد هنا ليبقى ترتيبُ الفحوص) ─────────
+from lint_checks import product  # noqa: E402,F401
 
 
 # ───────────── L0-5: مانيفست حزمة اللغة ↔ الملفّات (فحص Amelia مؤتمَتًا) ─────────────
@@ -9422,6 +9412,201 @@ def _tests_root_by_search():
                      "أو أضِف المسموحَ إلى CLIMB_ALLOWED بسببٍ مكتوب. ومثالٌ نثريّ في docstring أو قالب يُفحص "
                      "كالشيفرة: أعِد صياغتَه أو انقله إلى تعليق `#`/`//` [TST-02]")
 
+
+
+# ‏اختبارٌ يُفسد نسخَ الأسماء عمدًا ليقيس `patched()` نفسَه — بسببٍ مكتوب، ويحمرّ المدخلُ إن زال ملفُّه.
+PATCH_SCAN_EXEMPT = {
+    "tests/static/test_lint_framework.py": "يقيس patched(): يُفسد نسخةً عمدًا ليرى كشفَ الانجراف",
+}
+# ‏نداءاتٌ تُسنِد اسمًا بنصّه أو بكلمته المفتاحيّة: ‏`setattr(lp, "ROOT", …)`، و`lp.__setattr__("ROOT", …)`،
+# و`mock.patch.object(lp, "ROOT", …)`، و`mock.patch.dict(vars(lp), ROOT=…)`، و`vars(lp).update(ROOT=…)`.
+_SETTER_CALLS = {"setattr", "delattr", "__setattr__", "__delattr__", "object", "dict", "update", "setdefault"}
+
+
+def _shared_names():
+    """الأسماءُ المشتركة: ما تُعرِّفه وحدةٌ محمَّلة من lint_checks في مستواها الأعلى، وما تستورده نقطةُ الدخول
+    منها — ثابتٌ في وحدة موضوع (‏`MUST_DECLARE_URLS`) أو دالّةٌ تُستبدل (‏`lp._product = lambda: …`) يُبدَّل
+    بإسنادٍ فيبقى أثرُه حيث لا يُقرأ: الوحدةُ المنقولة تستدعي نسختَها، فيقيس الاختبارُ الحقيقيَّ ويخضرّ.
+    القيمُ كلُّها، والدوالُّ **الخاصّة** وحدها (اسمُها يبدأ بـ`_`): العامّةُ (‏`check`) أسماءٌ شائعةٌ
+    تُحمِّر ما لا علاقةَ له (‏`cfg.check = 1`). لا الوحداتُ (‏`os`، `M`). وثمنُ الخاصّة أنّ اسمًا عامًّا
+    منها (‏`self._read = open`) يحمرّ في اختبارٍ يذكر lint_patchers: رسالةُ الحارس تدلّ على `patched`،
+    والاسمُ الآخرُ للخاصّيّة يُصلحه. ولا يُرى اسمٌ يُركَّب وقتَ التشغيل (‏`"lp.%s = 1" % "ROOT"`): ذلك
+    تحايلٌ مقصود لا خطأٌ يقع."""
+    names = set()
+    for mod, space, path in _lint_spaces():
+        defined, imported = _top_names(path)
+        cand = set(imported) if mod == "lint_patchers" else defined
+        names |= {n for n in cand if n in space and not n.startswith("__")
+                  and (not callable(space[n]) or n.startswith("_"))
+                  and not isinstance(space[n], types.ModuleType)}
+    return names
+
+
+# ‏مسارُ اسمٍ مشتركٍ نصًّا: ‏`mock.patch("lint_checks.core.ROOT", …)` يبدّل نسخةَ core وحدها.
+_LINT_PATH = re.compile(r"\blint_checks\.\w+\.(\w+)\b")
+
+
+def _patch_assignments(text, shared):
+    """⇒ [(السطر، الوصف)] لكلّ إسنادٍ أو حذفٍ لاسمٍ مشترك على **أيّ** وحدة في شيفرة اختبار: هدفُ إسنادٍ
+    (‏`=`، و`+=` وأخواتها، والموسوم، والصفوف والقوائم، ومتغيّرُ `for` و`with … as`)، و`del`، و`vars(x)[…]`/`x.__dict__[…]`، ونداءُ
+    إسنادٍ بالنصّ أو بالكلمة (‏`_SETTER_CALLS`)، ومسارٌ نصّيٌّ إليه (‏`"lint_checks.core.ROOT"`)؛ و`setattr`
+    و`delattr` باسمٍ متغيّرٍ يحمرّ لأنّه لا يُتحقَّق منه. وكلُّ نصٍّ يُعرَب شيفرةً ويُقرأ بالقواعد نفسها
+    (مسبارُ ‏test_policy_links شيفرةٌ في نصّ، وقد يكون فيها `x=1; lp.ROOT = 2`)، وما لا يُعرَب (قالبٌ فيه
+    ‏`%r`) يُقرأ أسطرًا يسارُها أهدافُ إسنادٍ وحدها. ولا تُقرأ سلاسلُ التوثيق ولا التعليق."""
+    out = []
+
+    def target(t, no):
+        if isinstance(t, (ast.Tuple, ast.List)):
+            for e in t.elts:
+                target(e, no)
+        elif isinstance(t, ast.Starred):
+            target(t.value, no)
+        elif isinstance(t, ast.Attribute) and t.attr in shared:
+            out.append((no, f".{t.attr}"))
+        elif isinstance(t, ast.Subscript) and isinstance(t.slice, ast.Constant) and t.slice.value in shared:
+            v = t.value
+            if (isinstance(v, ast.Call) and isinstance(v.func, ast.Name) and v.func.id == "vars") or (
+                    isinstance(v, ast.Attribute) and v.attr == "__dict__"):
+                out.append((no, f"[{t.slice.value!r}]"))
+
+    lhs_only = re.compile(r"^\s*((?:[\w.]+\s*,\s*)*[\w.]+)\s*(?://|\*\*|<<|>>|[-+*/%|&^@])?=(?!=)")
+    queue = [(ast.parse(text), 0)]
+    while queue:
+        tree, off = queue.pop()
+        docs = {id(n.body[0].value) for n in ast.walk(tree)
+                if isinstance(n, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and n.body
+                and isinstance(n.body[0], ast.Expr) and isinstance(n.body[0].value, ast.Constant)}
+        for node in ast.walk(tree):
+            no = off + getattr(node, "lineno", 1)
+            if isinstance(node, ast.Assign):
+                for t in node.targets:
+                    target(t, no)
+            elif isinstance(node, (ast.AugAssign, ast.AnnAssign)):
+                target(node.target, no)
+            elif isinstance(node, ast.Delete):
+                for t in node.targets:
+                    target(t, no)
+            elif isinstance(node, (ast.For, ast.AsyncFor, ast.comprehension)):
+                # ‏`[0 for lp.ROOT in a]` يُسنِد كذلك (ولا سطرَ لـcomprehension فيُؤخذ من هدفه).
+                target(node.target, off + node.target.lineno)
+            elif isinstance(node, ast.withitem) and node.optional_vars is not None:
+                target(node.optional_vars, off + node.optional_vars.lineno)
+            elif isinstance(node, ast.Call):
+                f = node.func
+                fname = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else ""
+                # ‏`dict(os.environ, BUILD="1")` يبني قاموسًا جديدًا ولا يُسنِد شيئًا؛ ‏`mock.patch.dict` يُسنِد.
+                if fname not in _SETTER_CALLS or isinstance(f, ast.Name) and f.id == "dict":
+                    continue
+                said = [a.value for a in node.args if isinstance(a, ast.Constant) and isinstance(a.value, str)]
+                said += [k.arg for k in node.keywords if k.arg]
+                hit = [n for n in said if n in shared]
+                if hit:
+                    out.append((no, f"{fname}(…, {hit[0]!r})"))
+                elif fname in ("setattr", "delattr") and len(node.args) >= 2 and not isinstance(node.args[1], ast.Constant):
+                    out.append((no, f"{fname}(…, اسمٌ متغيّر)"))
+            elif isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in docs:
+                for m in _LINT_PATH.finditer(node.value):
+                    if m.group(1) in shared:
+                        out.append((no, f"«{m.group(0)}» (مسارٌ نصّيّ)"))
+                try:
+                    sub = ast.parse(textwrap.dedent(node.value))
+                except (SyntaxError, ValueError):
+                    for i, line in enumerate(node.value.splitlines()):
+                        m = lhs_only.match(line)
+                        if m:
+                            for name in re.findall(r"\.(\w+)", m.group(1)):
+                                if name in shared:
+                                    out.append((no + i, f".{name} (في نصّ)"))
+                else:
+                    queue.append((sub, no - 1))
+    return out
+
+
+@check("وحداتُ lint_checks موصولةٌ بترتيب أقسامها، ولا يُبدَّل اسمٌ مشتركٌ بإسنادٍ مباشر [TST-04]")
+def _lint_checks_wired():
+    """تقسيمُ هذا الملفّ يفتح عطوبًا صامتة:
+
+    - **وحدةُ موضوعٍ لا تُستورَد** (أو استُوردت ولم تسجّل شيئًا): فحوصُها لا تُشغَّل وL0 أخضرُ بفحوصٍ
+      أقلّ. فكلُّ ملفٍّ في `lint_checks/` سوى `core` يسجّل فحصًا، وتستورده نقطةُ الدخول بسطرٍ في مستواها
+      الأعلى؛ والمساعدُ المشترك بلا فحوصٍ يُسمّى بشرطةٍ سفليّة (‏`_helpers.py`) وتستورده وحداتُ الموضوع لا هي.
+    - **ترتيبٌ يتغيّر بلا أثر**: استيرادٌ نُقل، أو وحدةٌ حمّلتها وحدةٌ أخرى قبل موضعها. فيُقاس الترتيبُ
+      الفعليّ: فحوصُ نقطة الدخول بسطر تعريفها، وفحوصُ كلِّ وحدةٍ بسطر استيرادها فيها، متجاورةً.
+    - **استيرادٌ من الحزمة نسبيٌّ أو باسمٍ مستعار** (‏`from .core import ROOT`، `import ROOT as R`):
+      ‏`patched` يعرف حاملي الاسم من استيرادهم إيّاه بنصّه، فلا يراهما ويتركهما على الجذر الحقيقيّ.
+    - **إسنادٌ مباشرٌ لاسمٍ مشترك** في اختبار (‏`lp.ROOT = tmp`، `core.ROOT = …`، `mock.patch.object(lp,
+      "ROOT", …)`): يبدّل نسخةً واحدة والدالّةُ المنقولة تقرأ نسختَها، فيقيس الاختبارُ غيرَ المقصود ويخضرّ.
+      فالمشتركُ (‏`_shared_names`) يُبدَّل بـ`patched(...)` وحده، أيًّا كان اسمُ الوحدة في الاختبار. ويُقرأ
+      ما يذكر `lint_patchers` أو `lint_checks` نصًّا: اختبارٌ يبني المسارَ تركيبًا لا يُرى."""
+    pkg = os.path.join(HERE, "lint_checks")
+    mods = sorted(f[:-3] for f in os.listdir(pkg)
+                  if f.endswith(".py") and f not in ("__init__.py", "core.py") and not f.startswith("_"))
+    assert mods, "لا وحدةَ موضوعٍ في lint_checks/ — الحارسُ لا يرى شيئًا [TST-04]"
+    # ‏الوحدةُ التي سجّلت الفحصَ بنداء `check(...)` فيها، لا التي عرَّفت دالّتَه: فحصٌ يُسجَّل بدالّةٍ من
+    # مساعدٍ أو مصنع يُنسَب إلى موضع تسجيله.
+    registered = {core._REGISTERED_AT[n][0] for n, _ in _checks}
+    dead = [m for m in mods if "lint_checks." + m not in registered]
+    assert not dead, ("وحدةٌ في lint_checks/ لا تسجّل فحصًا (لم تستوردها lint_patchers.py في موضع "
+                      "قسمها؟): " + "، ".join(dead) + " [TST-04]")
+    helpers = sorted(m for m in registered if m.startswith("lint_checks._"))
+    assert not helpers, ("مساعدٌ (‏`_*.py`) يسجّل فحوصًا: لا تستورده نقطةُ الدخول فلا يُقاس موضعُه، ويُعفى من "
+                         "فحص الوحدة المهملة — انقل فحوصَه إلى وحدة موضوع: " + "، ".join(helpers) + " [TST-04]")
+
+    for path in [__file__] + [os.path.join(pkg, f) for f in sorted(os.listdir(pkg)) if f.endswith(".py")]:
+        for node in ast.walk(ast.parse(_read(path))):
+            if isinstance(node, ast.ImportFrom):
+                ours = node.level or (node.module or "").split(".")[0] == "lint_checks"
+                odd = node.level or any(a.asname for a in node.names)
+            elif isinstance(node, ast.Import):
+                ours = odd = any(a.name.split(".")[0] == "lint_checks" and a.asname for a in node.names)
+            else:
+                continue
+            assert not (ours and odd), (
+                f"{os.path.relpath(path, ROOT)}:{node.lineno}: استيرادٌ من lint_checks نسبيٌّ أو باسمٍ مستعار — "
+                "‏`patched` لا يرى حاملَه فيتركه على الجذر الحقيقيّ؛ استورد مطلقًا بالاسم نفسه [TST-04]")
+
+    at = {}
+    for node in ast.parse(_read(__file__)).body:
+        if isinstance(node, ast.ImportFrom) and node.module == "lint_checks":
+            for a in node.names:
+                if a.name != "core":
+                    at["lint_checks." + a.name] = node.lineno
+    assert sorted(m.split(".", 1)[1] for m in at) == mods, (
+        f"وحداتُ موضوعٍ لا تستوردها نقطةُ الدخول بسطرٍ في مستواها الأعلى: "
+        f"{sorted(set(mods) - {m.split('.', 1)[1] for m in at})} [TST-04]")
+
+    def anchor(name):
+        mod, line = core._REGISTERED_AT[name]
+        return line if mod == __name__ else at.get(mod, -1)
+    got = [n for n, _ in _checks]
+    want = [n for n, _ in sorted(_checks, key=lambda c: anchor(c[0]))]
+    assert got == want, ("ترتيبُ الفحوص ليس ترتيبَ أقسامها: أوّلُ افتراقٍ «%s» حيث يُنتظَر «%s» — وحدةٌ "
+                         "استُوردت في غير موضع قسمها، أو حمّلتها وحدةٌ أخرى قبله [TST-04]"
+                         % next((g, w) for g, w in zip(got, want) if g != w))
+
+    shared = _shared_names()
+    assert {"ROOT", "MUST_DECLARE_URLS"} <= shared, \
+        "أسماءُ lint_checks المشتركة لا تُرى — الحارسُ لا يرى شيئًا [TST-04]"
+    for rel in PATCH_SCAN_EXEMPT:
+        assert os.path.isfile(os.path.join(ROOT, *rel.split("/"))), \
+            f"مدخلٌ في PATCH_SCAN_EXEMPT لا ملفَّ له: {rel} — احذفه [TST-04]"
+    own = {os.path.normcase(os.path.abspath(__file__))}
+    bad = []
+    for d, dirs, files in os.walk(os.path.join(ROOT, "tests")):
+        # ‏نقطةُ الدخول وحزمتُها تُعرِّفان الأسماءَ ولا تُبدِّلانها.
+        dirs[:] = [x for x in dirs if x not in ("__pycache__", "node_modules")
+                   and os.path.normcase(os.path.join(d, x)) != os.path.normcase(pkg)]
+        for f in files:
+            p = os.path.join(d, f)
+            rel = os.path.relpath(p, ROOT).replace(os.sep, "/")
+            if not f.endswith(".py") or os.path.normcase(os.path.abspath(p)) in own or rel in PATCH_SCAN_EXEMPT:
+                continue
+            body = _read(p)
+            # ‏ملفٌّ لا يُحمِّل نقطةَ الدخول ولا حزمتَها لا يبدّل نسخَها: ‏`setattr` بمتغيّرٍ في أداةٍ أخرى ليس منها.
+            if "lint_patchers" not in body and "lint_checks" not in body:
+                continue
+            bad += [f"{rel}:{no}: {what}" for no, what in _patch_assignments(body, shared)]
+    assert not bad, ("إسنادٌ مباشرٌ لاسمٍ مشتركٍ من lint_checks — يبدّل نسخةً واحدة ويقيس غيرَ المقصود: "
+                     + " ؛ ".join(bad) + " — استعمل `with lp.patched(NAME=…)` [TST-04]")
 
 
 def _assert_lines(path):
