@@ -625,11 +625,13 @@ async function checkActivityFocusRing(cdp, tag) {
       const probe = ab.appendChild(document.createElement("div")); probe.style.color = "var(--vscode-focusBorder)";
       const fb = getComputedStyle(probe).color; probe.remove();
       const ind = it.querySelector(".active-item-indicator");
-      return { fv: it.matches(":focus-visible"), style: cs.outlineStyle, color: cs.outlineColor, fb, w: parseFloat(cs.outlineWidth),
+      return { dpr: devicePixelRatio, fv: it.matches(":focus-visible"), style: cs.outlineStyle, color: cs.outlineColor, fb, w: parseFloat(cs.outlineWidth),
         e: parseFloat(cs.outlineOffset) + parseFloat(cs.outlineWidth), label: r(l), ab: r(ab), ind: ind ? getComputedStyle(ind).boxShadow : null }; })()`);
     const name = `${tag}إطارُ التركيز ${what}`.trim();
     if (!f) { bad(name, "لا زرّ"); continue; }
-    if (!f.fv || f.style !== "solid" || f.w < 2) { bad(name, `‏:focus-visible ${f.fv}، الإطار ${f.style} ${f.w}px`); continue; }
+    // ‎2px‎ في الورقة، والمتصفّحُ يقرّبها إلى بكسلات الجهاز (تحجيمُ ‎125%‎: ‎2.5 → 2‎ = ‎1.6px‎) — فالحدُّ بكسلاتُ الجهاز لا ‎2px‎.
+    const minW = Math.max(1, Math.floor(2 * f.dpr)) / f.dpr - 0.01;
+    if (!f.fv || f.style !== "solid" || f.w < minW) { bad(name, `‏:focus-visible ${f.fv}، الإطار ${f.style} ${f.w}px`); continue; }
     if (f.color === f.fb && f.color !== "rgba(0, 0, 0, 0)") ok(`${name} بلون التركيز`, f.color);
     else bad(`${name} بلون التركيز`, `${f.color} لا ${f.fb} — إطارٌ غيرُ مرئيّ أو بغير لونه`);
     const ring = { l: f.label.l - f.e, t: f.label.t - f.e, r: f.label.r + f.e, b: f.label.b + f.e };
