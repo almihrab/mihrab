@@ -2,6 +2,8 @@
 """بنيةُ المخرَج وبناؤه: الحتميّة، وحدودُ المولِّد، والصفحاتُ الإلزاميّة، والمطابقةُ لبناءٍ نظيف [OUT-0x]، والتجريد [MIN-0x]، والمراسي، والمساراتُ والأصول.
 
 أقسامُ `main()` القديمة بنصّها، بترتيبها في `check_site.py` (‏`SECTIONS`)."""
+from urllib.parse import urlsplit
+
 from .core import *  # noqa: F401,F403
 
 # الوسومُ التي تحرسها أقسامُ هذه الوحدة، بما يمسكه كلٌّ منها — منها يُولَّد جدولُها في
@@ -170,7 +172,7 @@ def s02_gen01_sitegen_bounds(c):
             print("❌ فشل بناءُ الموقع (خرج %d):\n     %s" % (r.returncode, "\n     ".join(_tail) or "بلا خرج"))
             return 1
         check(not _survived, lambda: "بوائتُ في `site/public/` نجت البناءَ الحقيقيّ: %s — وهذا المجلّدُ بعينه "
-            "ما يرفعه `docs-pages.yml` إلى Pages [OUT-01]" % "، ".join(_survived))
+            "ما ينشره `docs-pages.yml` [OUT-01]" % "، ".join(_survived))
 
     with open(os.path.join(SITE, "data", "site.json"), encoding="utf-8") as f:
         data = json.load(f)
@@ -185,7 +187,10 @@ def s03_required_files(c):
     # ── الصفحاتُ الإلزاميّة ──
     required = ["index.html", "download/index.html", "docs/index.html",
                 "keyboard/index.html", "start/index.html",
-                "search-index.json", "dl/releases.json", ".nojekyll",
+                "search-index.json", "dl/releases.json", "_headers", "_redirects",
+                # دليلُ المساهم: صفحتُه الأولى (بابُه من الصفحة الأولى والترويسة) وصفحاتُه وفهرسُ بحثه.
+                "dev/index.html", "dev/start/index.html", "dev/layout/index.html",
+                "dev/search-index.json",
                 "assets/mihrab-docs.css", "assets/mihrab-home.css",
                 "assets/docs.js", "assets/site.js", "assets/fonts.css"]
     for rel in required:
@@ -225,8 +230,8 @@ def s04_out02_clean_build(c):
             _t = {}
             for _dp, _dn, _fs in os.walk(_root):
                 # **لا وصلةَ في المخرَج، مجلّدًا ولا ملفًّا**: ‏`os.walk` لا ينزل في وصلة مجلّد فتغيب
-                # عن الطرفين ويتطابقان، و`open` يتبع وصلةَ الملفّ فيطابق محتواها — و`upload-pages-artifact`
-                # يتبع الوصلةَ (‏`tar --dereference`) فيُنشَر ما وراءها. و`islink` لا يرى
+                # عن الطرفين ويتطابقان، و`open` يتبع وصلةَ الملفّ فيطابق محتواها — والرفعُ
+                # يتبع الوصلةَ فيُنشَر ما وراءها. و`islink` لا يرى
                 # junction ويندوز (والفحصُ يجري عليه محلّيًّا)، فـ`isjunction` معه.
                 for _d in list(_dn):
                     if _linked(os.path.join(_dp, _d)):
@@ -322,8 +327,8 @@ def s08_out03_nothing_foreign(c):
         for _cm in re.finditer(r"@import\b|url\(\s*['\"]?(?:https?:)?//", _ct, re.I):
             bad("[OUT-03] %s يحمّل من خارجه: «%s»" % (_cn, _ct[_cm.start():_cm.start() + 70].split("\n")[0]))
     _RES = re.compile(r"""<(script|link|img|iframe|source|video|audio|embed|object)\b[^>]*?\b(src|href|data)\s*=\s*["']((?:https?:)?//[^"'/]+)([^"']*)""", re.I)
-    # الأصلُ من urls.json لا مكتوبًا هنا — كما في [W404]: يُغيَّر في مكانٍ واحد. ومضيفُ Pages
-    # مشتركٌ بين مستودعات المنظّمة: موردٌ عليه خارجَ مسار `site` (‏`<المضيف>/<مستودعٌ آخر>/…`)
+    # الأصلُ من urls.json لا مكتوبًا هنا — كما في [W404]: يُغيَّر في مكانٍ واحد. و`site` قد يحمل مسارًا
+    # على مضيفٍ مشترك (المخرَجُ يصلح تحت بادئة، ق-02): موردٌ عليه خارجَ مسار `site` (‏`<المضيف>/<مستودعٌ آخر>/…`)
     # أصلٌ آخرُ فعلًا وإن طابق المضيف — فيُشترَط المسارُ كاملًا، كضلع [W404] ③ في كلّ صفحة.
     _SITE = URLS["site"]
     _SITE_ORIGIN = "/".join(_SITE.split("/", 3)[:3]).lower()
@@ -491,26 +496,68 @@ def s11_data_island(c):
                 bad("جزيرةُ بياناتٍ غيرُ صالحة (%s في %s): %s" % (isle, name, e))
 
 
+def _same_host(url, host):
+    """أيشير الرابطُ (مطلقًا أو بلا مخطّط ‎//‎) إلى المضيف نفسِه؟ اسمُ المضيف كاملًا، بلا حالة
+    الأحرف ولا المنفذ ولا النقطة الأخيرة (‏`host.` هو `host` عند المتصفّح). ورابطٌ لا يُحلَّل يرمي
+    ValueError ليُبلَّغ عنه، لا ليمرّ صامتًا."""
+    return _host_key(urlsplit(url).hostname) == _host_key(host)
+
+
+def _host_key(h):
+    return (h or "").lower().rstrip(".")
+
+
+_SAME_HOST_CASES = (
+    ("https://site.test/docs/", "site.test", True),
+    ("//site.test/docs/", "site.test", True),
+    ("https://SITE.test:443/", "site.test", True),
+    ("https://app.site.test", "site.test", False),
+    ("https://site.test.example.org/", "site.test", False),
+    ("./docs/", "site.test", False),
+    ("../site.test/x", "site.test", False),
+    ("https://site.test/", "SITE.test", True),
+    ("https://site.test./", "site.test", True),
+    ("https://x@site.test/", "site.test", True),
+    ("https://[bad/", "site.test", ValueError),
+)
+
+
 def s12_no_absolute_paths(c):
     """الروابطُ المطلقة إلى مضيفٍ بعينه"""
     # ── لا مساراتٍ مطلقةً إلى مضيفٍ بعينه ──
-    # المخرَجُ يُخدَم تحت بادئة (‏`site` في urls.json، مسارُها اسمُ المستودع على Pages)، وقد
-    # يُخدَم من غيرها (نطاقٌ مخصّص، أو نسخةٌ محلّيّة). رابطُ تنقّلٍ مطلقٌ إلى أصل الموقع يربط
-    # المخرَجَ بمضيفٍ واحدٍ ويرسل زوّارَ غيره بعيدًا.
+    # المخرَجُ يُخدَم على `site` في urls.json، وقد يُخدَم من غيره (بادئةٌ أخرى، أو نسخةٌ
+    # محلّيّة). رابطُ تنقّلٍ مطلقٌ إلى أصل الموقع يربط المخرَجَ بمضيفٍ واحدٍ ويرسل زوّارَ غيره بعيدًا.
     #
     # ‏`<link rel=canonical>` مستثنًى: هو **يجب** أن يكون مطلقًا ويشير إلى الأصل —
     # وهذا بالضبط ما يمنع محرّكات البحث من معاملة نسخةٍ أخرى كمحتوًى مكرّر.
     NAV = re.compile(r'<a\b[^>]*\bhref="([^"]+)"|<(?:img|script)\b[^>]*\bsrc="([^"]+)"')
     # المضيفُ من urls.json وحده (لا مسارُه): رابطٌ إليه بأيّ مسارٍ يربط المخرَجَ به.
-    _hosts = (URLS["site"].split("//", 1)[1].split("/", 1)[0],)
+    # ويُشتقّ بما تُشتقّ به الروابط (اسمُ المضيف بلا منفذ): ‏`site` بمنفذٍ صريح (نسخةٌ محلّيّة)
+    # لا يساويه اسمُ مضيفٍ أبدًا لو بقي المنفذ فيه، فيخضرّ الحارسُ بلا معنى.
+    _hosts = (urlsplit(URLS["site"]).hostname,)
+    # والمقارنةُ باسم المضيف لا بجزءٍ من النصّ: مضيفُ الموقع قد يكون لاحقةً لمضيف المحرِّر
+    # (موقعٌ على `example.org` ومحرِّرٌ على `app.example.org`)، فيصير كلُّ رابطٍ إلى المحرِّر «رابطًا مطلقًا». وجدولُ
+    # الحالات يُقاس هنا في كلّ تشغيل: الموقعُ الحاليّ لا يحوي الحالةَ التي تفرّق بين المقارنتين.
+    for url, host, want in _SAME_HOST_CASES:
+        try:
+            got = _same_host(url, host)
+        except ValueError:
+            got = ValueError
+        if got != want:
+            bad("مقارنةُ المضيف معطوبة: %s مقابل %s ⇒ %s، والمتوقَّع %s" % (url, host, got, want))
     for rel in ("index.html", "download/index.html", "docs/index.html",
-                "keyboard/index.html"):
+                "keyboard/index.html", "dev/index.html", "dev/start/index.html"):
         page = read(rel)
         for m in NAV.finditer(page):
             url = m.group(1) or m.group(2)
             # (‏أصلُ المحرِّر ومستودعُ GitHub مستثنيان: أصلان آخران فعلًا، والرابطُ إليهما مقصود.)
             for host in _hosts:
-                if host in url:
+                try:
+                    same = _same_host(url, host)
+                except ValueError as e:
+                    bad("رابطٌ لا يُحلَّل في %s: %s (%s)" % (rel, url, e))
+                    break
+                if same:
                     bad("رابطٌ مطلقٌ إلى مضيفٍ بعينه في %s: %s" % (rel, url))
 
 
@@ -541,7 +588,7 @@ def s13_local_assets_exist(c):
 
 def s42_out01_fresh_output(c):
     # ── المخرَجُ يبدأ فارغًا، ولا يُمحى ما ليس مخرَجًا [OUT-01] ──
-    # ‏`docs-pages.yml` يرفع `site/public/` كلَّه إلى Pages، والبناءُ يَعِد أنّ «ما لم يُبنَ هذه المرّة
+    # ‏`docs-pages.yml` ينشر `site/public/` كلَّه، والبناءُ يَعِد أنّ «ما لم يُبنَ هذه المرّة
     # ليس موجودًا هناك». والوعدُ يصدق فقط إن بدأ `public/` فارغًا — وكان لا
     # يبدأ: صفحةٌ حُذفت من `content/` بقيت تُنشَر بلا خطأ. ويُقاس هنا **بأربعة
     # بناءاتٍ حقيقيّة** في مجلّدٍ مؤقّت لا بقراءة المصدر: (١) مخرَجٌ سابقٌ فيه

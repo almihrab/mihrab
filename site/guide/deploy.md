@@ -7,17 +7,37 @@
 
 | | العنوان | مَن ينشر |
 | --- | --- | --- |
-| **الموقع** | `site` في [`urls.json`](../../urls.json)، على GitHub Pages ([ق-12](decisions.md#ق-12--الموقع-على-pages)) | السيرُ `.github/workflows/docs-pages.yml` عند كلّ دمجٍ في main |
+| **الموقع** | `site` في [`urls.json`](../../urls.json)، على Cloudflare Pages ([ق-15](decisions.md#ق-15--الموقع-على-cloudflare-pages)) | السيرُ `.github/workflows/docs-pages.yml` عند كلّ دمجٍ في main |
 | الثنائيّات | `downloads` في urls.json: إصداراتُ GitHub | `build/publish_release.sh` ([ارفع إصدارا](#ارفع-إصدارا)) |
 
-- **النطاق:** الموقعُ `site` بمساره (تحت اسم المستودع على Pages، وجذرُ المضيف ليس لنا)، و`app` (في urls.json) محرابُ المتصفّح، وهو أصلٌ منفصلٌ عمدًا.
+- **النطاق:** الموقعُ `site` (جذرُ النطاق، و`www` يحوّل إليه)، و`app` (في urls.json) محرابُ المتصفّح، وهو أصلٌ منفصلٌ عمدًا.
 - **الهويّة:** يشير `product-overrides/product.json` و`rel=canonical` في كلّ صفحةٍ إلى `site`.
-- **الخطوط:** Pages يرسل `Access-Control-Allow-Origin: *`، فصفحةُ 404 تجلب الخطَّ من الموقع إن قُدِّمت من أصلٍ آخر.
+- **الترويسات:** يكتبها المولِّدُ في `_headers` بجذر المخرَج (‏`site/sitegen/host.py`)، ويحرسها [HOST-01]: سياسةُ أمانٍ صارمة، و`Access-Control-Allow-Origin: *` على `/notes/*` و`/dl/*` و`/assets/fonts/*` (تُطلَب من أصلٍ آخر). والتحويلاتُ في `_redirects` [HOST-02].
+- **HSTS لا يُرسَل بعد، عمدًا:** يُفعَّل بعد أن يُتحقَّق من الموقع على نطاقه؛ قبل ذلك يصعب التراجعُ عنه إن أخطأ شيء.
 
 ## انشر الموقع
 
 ادمج في main. يبني `docs-pages.yml` الموقعَ، ويفحصه بـ`check_site.py`، ويزيل شاهدَ البناء
-(‏`.mihrab-site-build`)، ثمّ ينشره على Pages. وعطبٌ في الفحص يحجب النشر.
+(‏`.mihrab-site-build`)، ثمّ ينشر المخرَجَ نفسَه إلى Cloudflare Pages
+(مشروع `mihrab`، بـwrangler). وعطبٌ في الفحص يحجب النشر.
+
+- **قبل أوّل دمجٍ يمسّ الموقع، مرّةً واحدة** (وإلّا تحمرّ وظيفةُ `cloudflare` في كلّ دفعة):
+  1. مفتاحٌ مخصّص (Custom token) في Cloudflare لهذا الحساب وحده، بصلاحيّاتٍ على الحساب لا على
+     النطاق؛ ويكفي هذا السيرَ «Cloudflare Pages: Edit». لا قالبُ «Edit Cloudflare Workers» العامّ.
+  2. في إعدادات المستودع ← Environments ← `cloudflare`: قاعدةُ فروعٍ تسمح بـ`main` وحده، والسرّان
+     فيها: ‏`CLOUDFLARE_API_TOKEN` و`CLOUDFLARE_ACCOUNT_ID`. سرُّ المستودع يقرؤه كلُّ سيرٍ في كلّ فرع،
+     وسرُّ البيئة لا يصل إلّا إلى وظيفةٍ على `main`.
+- **أوّلُ نشرٍ ينشئ المشروع** (`mihrab`، بفرع إنتاجٍ `main`)، وعنوانُه على `pages.dev` يطبعه السيرُ
+  في خطوة «مشروعُ Cloudflare Pages»: قد لا يكون `mihrab.pages.dev` إن كان الاسمُ محجوزًا.
+- **والسيرُ يتحقّق بعد النشر من المضيف نفسِه:** نشرُ الإنتاج هو هذا الإيداع، والعنوانُ يرسل السياسة
+  (قرأ `_headers`)، ويحوّل `/dl/` (قرأ `_redirects`)، ويخدم مانيفستَ هذا البناء بايتًا ببايت.
+- **النطاقُ مربوطٌ يدويًّا:** لوحةُ Cloudflare ← Workers & Pages ← `mihrab` ← Custom domains (الجذرُ و`www`)،
+  وقاعدةُ تحويلٍ في النطاق ← Rules ← Redirect Rules تحوّل `www` إلى الجذر بـ‎301‎. والربطُ لا يغيّر
+  `site`: الهويّةُ و`rel=canonical` تتبع urls.json وحده. ويسأل [LIVE-01] عن التحويل يوميًّا.
+- **GitHub Pages مُطفأ** ([ق-15](decisions.md#ق-15--الموقع-على-cloudflare-pages)): في إعدادات المستودع ← Pages ← Unpublish ثمّ
+  التعطيل، وتُحذف بيئةُ `github-pages`. حذفُ الوظيفة من السير وحده يُبقي آخرَ نشرٍ حيًّا.
+- **wrangler مقفَلٌ بشجرته** في `.github/cloudflare/` (يُثبَّت بـ`npm ci --ignore-scripts`). ولرفعه:
+  غيّر الإصدارَ في `package.json` هناك، ثمّ `npm install --package-lock-only --ignore-scripts`.
 
 لا خطوةَ يدويّة: تحديثُ الإصدار نفسُه إيداعٌ في `site/data/releases.json` يُنشَر هكذا.
 
@@ -32,19 +52,23 @@
    ```bash
    build/package_assets.sh win-x64-zip win-x64-setup
    # ← dist/Mihrab-<الإصدار>-<المعرّف>.<الامتداد>
+   build/package_assets.sh web     # نسخةُ الويب، من بناء لينكس x64
+   # ← dist/Mihrab-<الإصدار>-web.tar.gz
    ```
 2. انشر الإصدار:
    ```bash
    build/publish_release.sh --target <بصمةُ الإيداع> <الإصدار> \
-     win-x64-zip:dist/Mihrab-<الإصدار>-win-x64-zip.zip win-x64-setup:dist/Mihrab-<الإصدار>-win-x64-setup.exe
+     win-x64-zip:dist/Mihrab-<الإصدار>-win-x64-zip.zip win-x64-setup:dist/Mihrab-<الإصدار>-win-x64-setup.exe \
+     web:dist/Mihrab-<الإصدار>-web.tar.gz
    ```
    ينشئ مسودّةَ `v<الإصدار>` على ذلك الإيداع، ويرفع الملفّات، ويقرأ حجمَ كلٍّ وبصمتَه من GitHub
    ويقابلها بالملفّ المحلّيّ، ثمّ يكتب `site/data/releases.json` وينشر الإصدار.
-3. أودِع `site/data/releases.json` في طلب دمج. عند الدمج ينشره Pages مع الموقع.
+3. أودِع `site/data/releases.json` في طلب دمج. عند الدمج يُنشَر مع الموقع.
 
 تحقّق: صفحةُ التنزيل (‏`download_page`) تعرض الإصدارَ الجديد، وروابطُه تنزّل.
 
 - **المعرّفات:** يستعمل `package_assets.sh` أسماءَ معرّفات `data/site.json` نفسَها، والسكربتُ يرفض غيرَها قبل أيّ شبكة.
+- **نسخةُ الويب:** المعرّفُ `web` خارجَ الجدول. تُرفع مع الإصدار وتُكتب في مفتاح `web` من المانيفست، ويجلبها نشرُ المحرِّر. وإصدارٌ بلا `web:` يُرفض قبل أيّ شبكة إلّا بـ`--no-web` قصدًا. وتُفحص قبل التحزيم حدودُ المضيف الثابت: عددُ الملفّات وحجمُ الملفّ الواحد ([WEB-11](checks.md#حراس-من-خارج-الموقع)).
 - **البصمة:** تُؤخذ من `digest` في GitHub بعد الرفع، فتصف ما وصل لا ما غادر. واختلافُها عن الملفّ المحلّيّ يوقف كلَّ شيء: لا مانيفستَ ولا نشر.
 - **إصدارٌ منشور** لا يُرفع فوقه. ومسودّةٌ قائمةٌ تُستأنف، فإعادةُ التشغيل بعد انقطاعٍ آمنة.
 - **إصدارٌ أقدم** من المانيفست الحاليّ يُرفض إلّا بـ`--force`.

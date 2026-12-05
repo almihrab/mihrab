@@ -7,6 +7,8 @@
 # كلُّ وسيطٍ `معرّف_المنصّة:مسار`. المعرّفاتُ المسموحة هي `id` في site/data/site.json
 # (win-x64-setup ‏· win-x64-zip ‏· linux-x64-deb …) — ومعرّفٌ خارجَها يوقف السكربت قبل أيّ
 # شبكة: أصلٌ بمعرّفٍ مجهول يظهر في الجدول بلا اسمِ منصّةٍ ولا نوع.
+# و`web:<Mihrab-…-web.tar.gz>` نسخةُ الويب (‏`package_assets.sh web`): تُرفع مع الإصدار وتُكتب في
+# مفتاح `web` من المانيفست لا في `assets` — يجلبها نشرُ المحرِّر، ولا صفَّ لها في الجدول [WEB-11].
 #
 # ‏`--target <sha>` **إلزاميّ**: الإيداعُ الذي بُنيت منه الثنائيّات (من سجلّ build-matrix). الوسمُ
 # ‏`v<الإصدار>` يُنشأ عليه هو لا على HEAD المحلّيّ، فلا يشير الإصدارُ إلى شيفرةٍ لم تُبنَ منها حزمُه.
@@ -18,10 +20,12 @@
 #   ٣) الحجمُ والبصمةُ يُقرآن **من GitHub بعد الرفع** (‏`size` و`digest`): البصمةُ تصف ما وصل لا ما
 #      غادر، وهذا كلُّ معنى نشرِها. وتُقابَل بالمحسوبة محلّيًّا: اختلافُهما رفعٌ فاسدٌ يوقف كلَّ شيء.
 #   ٤) يُكتب المانيفست محلّيًّا ذرّيًّا، ثمّ يُنشر الإصدار. **ولا git**: أنت تودع المانيفستَ في طلب
-#      دمج، وPages ينشره عند الدمج — فلا يرى الزائرُ الإصدارَ الجديد قبل أن يراجعه أحد.
+#      دمج، وسيرُ الموقع ينشره عند الدمج — فلا يرى الزائرُ الإصدارَ الجديد قبل أن يراجعه أحد.
 #
 #   --out <ملف>   يكتب المانيفستَ هناك لا في site/data/releases.json (للاختبار).
 #   --force       يقبل إصدارًا أقدمَ من المانيفست الحاليّ (تراجعٌ مقصود).
+#   --no-web      يُنشر بلا نسخة ويب، قصدًا. وبدونه يُرفض إصدارٌ بلا `web:` قبل أيّ شبكة: إصدارٌ بلا
+#                 نسخة ويب يترك المضيفَ الثابتَ على السابق ولا يراه أحد [WEB-11].
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -45,16 +49,18 @@ GH_R="${_REPO#https://github.com/}"
 OUT="$HERE/site/data/releases.json"
 TARGET=""
 FORCE=""
+NOWEB=""
 while [[ "${1:-}" == --* ]]; do
   case "$1" in
     --out)    OUT="${2:?‏--out بلا ملف}"; shift 2;;
     --target) TARGET="${2:?‏--target بلا إيداع}"; shift 2;;
     --force)  FORCE=1; shift;;
+    --no-web) NOWEB=1; shift;;
     *) echo "❌ خيارٌ مجهول: $1" >&2; exit 2;;
   esac
 done
 
-usage() { echo "الاستعمال: $0 --target <sha> [--out <ملف>] [--force] <الإصدار> <معرّف:مسار> [معرّف:مسار …]" >&2; exit 2; }
+usage() { echo "الاستعمال: $0 --target <sha> [--out <ملف>] [--force] [--no-web] <الإصدار> <معرّف:مسار> [معرّف:مسار …]" >&2; exit 2; }
 (( $# >= 2 )) || usage
 [[ -n "$TARGET" ]] || { echo "❌ ‏--target إلزاميّ: الإيداعُ الذي بُنيت منه الثنائيّات" >&2; usage; }
 [[ "$TARGET" =~ ^[0-9a-f]{40}$ ]] || { echo "❌ ‏--target ليس بصمةَ إيداعٍ كاملة (40 حرفًا): $TARGET" >&2; exit 2; }
@@ -67,6 +73,7 @@ import json, sys
 print(" ".join(p["id"] for p in json.load(open(sys.argv[1], encoding="utf-8"))["platforms"]))
 PY
 )
+VALID="$VALID web"
 
 # ── ١) كلُّ شيءٍ محلّيًّا قبل أيّ شبكة ──
 IDS=(); PATHS=(); SEEN=" "; SEENF=" "
@@ -75,6 +82,8 @@ for arg in "$@"; do
   [[ " $VALID " == *" $id "* ]] || { echo "❌ معرّفُ منصّةٍ مجهول: $id" >&2
                                      echo "   المسموح: $VALID" >&2; exit 1; }
   [[ "$SEEN" != *" $id "* ]] || { echo "❌ المعرّفُ $id مكرَّر" >&2; exit 1; }
+  [[ "$id" != web || "$base" == "Mihrab-$VERSION-web.tar.gz" ]] \
+    || { echo "❌ نسخةُ الويب اسمُها Mihrab-$VERSION-web.tar.gz لا $base" >&2; exit 1; }
   [[ -f "$path" ]] || { echo "❌ ملفٌّ غير موجود: $path" >&2; exit 1; }
   # GitHub يعيد تسميةَ ما فيه غيرُ هذه الأحرف، فيصير رابطُ المانيفست إلى اسمٍ لا وجودَ له.
   [[ "$base" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "❌ اسمُ ملفٍّ يغيّره GitHub: $base" >&2; exit 1; }
@@ -82,6 +91,8 @@ for arg in "$@"; do
   [[ "$SEENF" != *" $base "* ]] || { echo "❌ اسمُ الملفّ $base مكرَّر" >&2; exit 1; }
   SEEN+="$id "; SEENF+="$base "; IDS+=("$id"); PATHS+=("$path")
 done
+[[ "$SEEN" == *" web "* || -n "$NOWEB" ]] \
+  || { echo "❌ لا نسخةَ ويب (‏web:dist/Mihrab-$VERSION-web.tar.gz) — أو ‏--no-web قصدًا [WEB-11]" >&2; exit 1; }
 
 # إصدارٌ أقدمُ من المانيفست الحاليّ يُرجع صفحةَ التنزيل إلى الوراء: يُرفض إلّا بـ`--force`.
 "$PY_BIN" - "$OUT" "$VERSION" "$FORCE" <<'PY' || exit 1
@@ -178,7 +189,7 @@ while raw[pos:].strip():   # ‏--paginate يطبع مصفوفةً لكلّ صف
     pos += len(raw[pos:]) - len(raw[pos:].lstrip())
     page, pos = dec.raw_decode(raw, pos)
     got.update((a["name"], a) for a in page)
-assets, probs = [], []
+assets, probs, web = [], [], None
 # أصلٌ في الإصدار ليس من هذا التشغيل (بقيّةُ مسودّةٍ سابقة) يُنشر معه ولا يظهر في المانيفست.
 mine = {os.path.basename(pairs[i + 1]) for i in range(0, len(pairs), 2)}
 probs += ["%s: في الإصدار وليس من هذا التشغيل — gh release delete-asset" % n for n in sorted(set(got) - mine)]
@@ -202,7 +213,11 @@ for i in range(0, len(pairs), 2):
                      % (name, m.group(1)[:12], a["size"], h.hexdigest()[:12], os.path.getsize(path)))
         continue
     print("   %s · %d بايت · %s" % (name, a["size"], m.group(1)))
-    assets.append({"id": aid, "file": name, "size": a["size"], "sha256": m.group(1)})
+    entry = {"file": name, "size": a["size"], "sha256": m.group(1)}
+    if aid == "web":   # نسخةُ الويب خارجَ الجدول: مفتاحُها وحدَها
+        web = entry
+    else:
+        assets.append(dict(id=aid, **entry))
 if probs:
     sys.stderr.write("❌ لا مانيفستَ ولا نشر:\n" + "".join("   • %s\n" % p for p in probs))
     sys.exit(1)
@@ -210,6 +225,8 @@ comment = json.load(open(out if os.path.exists(out) else src, encoding="utf-8"))
 doc = {"_comment": comment} if comment else {}
 doc.update({"version": version, "date": datetime.date.today().isoformat(), "origin": origin,
             "notes_url": repo + "/releases", "base": "v%s/" % version, "assets": assets})
+if web:
+    doc["web"] = web
 text = json.dumps(doc, ensure_ascii=False, indent=2) + "\n"
 if comment:   # سطرٌ فارغٌ بعد التعليق كما في الملفّ المتعقَّب
     text = text.replace("\n  \"version\"", "\n\n  \"version\"", 1)
@@ -225,4 +242,4 @@ gh release edit "$TAG" -R "$GH_R" --draft=false "${LATEST[@]}" >/dev/null \
   || { echo "❌ كُتب $OUT ولم يُنشر $TAG — لا تودعه: روابطُه إلى مسودّة. أعِد التشغيل فيُستأنف" >&2; exit 1; }
 
 echo "✅ $TAG منشورٌ على $GH_R، وكُتب $OUT"
-echo "   أودِعه في طلب دمج: Pages ينشره عند الدمج، وصفحةُ التنزيل تبقى على الإصدار السابق حتّى ذلك."
+echo "   أودِعه في طلب دمج: سيرُ الموقع ينشره عند الدمج، وصفحةُ التنزيل تبقى على الإصدار السابق حتّى ذلك."

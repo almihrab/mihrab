@@ -8,7 +8,10 @@
 الاستعمال: python tests/static/lint_patchers.py   (خرج 0 = نجاح، 1 = فشل)
 لا يعتمد pytest (أسرار CI صفريّة) — إطار فحص بسيط داخليّ.
 """
+import ast
+import contextlib
 import glob
+import inspect
 import json
 import os
 import py_compile
@@ -16,6 +19,8 @@ import re
 import shutil
 import subprocess
 import sys
+import textwrap
+import types
 import urllib.parse
 
 for _s in (sys.stdout, sys.stderr):
@@ -25,9 +30,141 @@ for _s in (sys.stdout, sys.stderr):
         pass
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))  # جذر mihrab-ide
-BUILD = os.path.join(ROOT, "build")
+# ‏لا ‎__pycache__ لحزمة الفحوص: نقطةُ الدخول تُشغَّل سكربتًا فلا تُخزَّن، أمّا وحداتُ lint_checks فتُخزَّن
+# بختم الثانية والحجم — وطفرةٌ بالحجم نفسِه تُزرَع وتُزال في الثانية نفسِها كانت ستبقى بايتكودًا قديمًا.
+sys.dont_write_bytecode = True
+sys.path.insert(0, HERE)
+# ‏إطارُ الفحص المشترك في وحدته [TST-04]. الأسماءُ هنا نسخٌ منه: يبدّلها اختبارٌ بـ`patched(...)` لا بإسناد.
+from lint_checks import core  # noqa: E402,F401
+from lint_checks.core import (  # noqa: E402
+    BUILD, M, REQUIRE_UPSTREAM, ROOT, _checks, _product, _read, _upstream, _upstream_skips, _urls_mod, check)
 
+# ‏الحزمةُ تُخزَّن في العمليّة باسمها (‏`sys.modules["lint_checks.core"]`): نقطةُ دخولٍ من نسخة عملٍ أخرى
+# تُحمَّل في العمليّة نفسِها كانت ستقيس بإطار الأولى وجذرِها بلا كلمة.
+if os.path.normcase(os.path.dirname(os.path.abspath(core.__file__))) != os.path.normcase(
+        os.path.join(HERE, "lint_checks")):
+    raise ImportError(f"lint_checks محمَّلةٌ من {os.path.dirname(core.__file__)} لا من {HERE} — "
+                      "نسختا عملٍ في عمليّةٍ واحدة [TST-04]")
+
+
+_TOP_CACHE = {}
+
+
+def _top_names(path):
+    """⇒ (ما يُعرِّفه الملفُّ في مستواه الأعلى، {اسم: وحدةُ lint_checks التي يستورده منها}).
+
+    المُعرَّفُ: اسمٌ **مجرّد** هدفُ إسناد أو عنصرُ صفٍّ منه (لا `REG["k"] = …` ولا `os.environ[…] = …`)،
+    ودالّةٌ وصنف، وما يُستورد من خارج الحزمة (‏`import patch_manifest as M`) — في المستوى الأعلى وما تحته
+    من `if`/`try`/`with`/`for`، لا داخل دالّة. والمستوردُ من الحزمة مطلقٌ بلا اسمٍ مستعار (يفرضه
+    ‏`_lint_checks_wired`)، فمفتاحُه اسمُه نفسُه. يُخزَّن بالمسار وختمِ التعديل والحجم: ‏`patched` يسأل لكلّ اسم."""
+    st = os.stat(path)
+    key = (os.path.normcase(os.path.abspath(path)), st.st_mtime_ns, st.st_size)
+    if key in _TOP_CACHE:
+        return _TOP_CACHE[key]
+    defined, imported = set(), {}
+
+    def bare(t):
+        if isinstance(t, ast.Name):
+            defined.add(t.id)
+        elif isinstance(t, (ast.Tuple, ast.List)):
+            for e in t.elts:
+                bare(e)
+        elif isinstance(t, ast.Starred):
+            bare(t.value)
+
+    def walk(body):
+        for node in body:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                defined.add(node.name)
+            elif isinstance(node, ast.Assign):
+                for t in node.targets:
+                    bare(t)
+            elif isinstance(node, (ast.AnnAssign, ast.AugAssign)):
+                bare(node.target)
+            elif isinstance(node, ast.ImportFrom) and (node.module or "").split(".")[0] == "lint_checks":
+                for a in node.names:
+                    imported[a.asname or a.name] = node.module
+            elif isinstance(node, (ast.Import, ast.ImportFrom)):
+                defined.update((a.asname or a.name).split(".")[0] for a in node.names if a.name != "*")
+            else:
+                # ‏متغيّرُ الحلقة و`with … as` يُعرَّفان في المستوى الأعلى كالإسناد.
+                if isinstance(node, (ast.For, ast.AsyncFor)):
+                    bare(node.target)
+                elif isinstance(node, (ast.With, ast.AsyncWith)):
+                    for item in node.items:
+                        if item.optional_vars is not None:
+                            bare(item.optional_vars)
+                for field in ("body", "orelse", "finalbody", "handlers"):
+                    sub = getattr(node, field, None)
+                    if isinstance(sub, list):
+                        walk(sub)
+
+    walk(ast.parse(_read(path)).body)
+    _TOP_CACHE[key] = (defined, imported)
+    return defined, imported
+
+
+def _lint_spaces():
+    """⇒ [(اسمُ الوحدة، فضاءُ أسمائها، مسارُها)]: نقطةُ الدخول وكلُّ وحدةٍ محمَّلة من lint_checks."""
+    # ‏بلا إسنادٍ من `__file__`: ‏[TST-02] يعدّ المُسنَدَ منه أصلَ مسار، و`out` اسمٌ يتكرّر في الملفّ.
+    return [("lint_patchers", globals(), __file__)] + [
+        (n, vars(m), m.__file__) for n, m in list(sys.modules.items())
+        if n.startswith("lint_checks.") and getattr(m, "__file__", None)]
+
+
+def _sharers(name):
+    """⇒ (القيمةُ المشتركة، [فضاءاتُ الأسماء التي تحمل نسختَها]) — **بالمصدر لا بالهويّة**: مُعرِّفُ
+    الاسم (‏core إن عرَّفه، وإلّا وحدةُ الموضوع الوحيدة التي تُعرِّفه، وإلّا نقطةُ الدخول) ومَن يستورده
+    منه بـ`from lint_checks.<وحدة> import`. فـ`False` في وحدتين لا يصير اسمًا مشتركًا، ووحدةٌ تُعرِّف
+    ‏`ROOT` بنفسها لا تُمسّ. ونسخةٌ عند مستوردٍ لا تطابق المُعرِّف (أُسنِدت مباشرةً) تحمرّ: تبديلُها
+    وتركُها كلاهما يقيس غيرَ المقصود."""
+    spaces = _lint_spaces()
+    tops = {mod: _top_names(path) for mod, _, path in spaces}
+    pkg = [mod for mod, _, _ in spaces if mod != "lint_patchers" and name in tops[mod][0]]
+    if "lint_checks.core" in pkg:
+        owner = "lint_checks.core"
+    else:
+        assert len(pkg) <= 1, f"patched: ‏{name} تُعرِّفه وحداتٌ عدّة ({'، '.join(pkg)}) — أيُّها المقصود؟"
+        owner = pkg[0] if pkg else ("lint_patchers" if name in tops["lint_patchers"][0] else None)
+    assert owner, f"patched: ‏{name} غير معرَّفٍ في lint_patchers ولا في lint_checks"
+    ns = dict((mod, space) for mod, space, _ in spaces)
+    ref = ns[owner][name]
+    holders = [ns[owner]] + [space for mod, space, _ in spaces
+                             if mod != owner and tops[mod][1].get(name) == owner and name in space]
+    drift = [mod for mod, space, _ in spaces if any(space is h for h in holders) and space[name] is not ref]
+    assert not drift, (f"patched: نسخةُ {name} في {'، '.join(drift)} انجرفت عن {owner} (إسنادٌ مباشر؟) "
+                       "— لا يُعرَف أيُّها يُقاس [TST-04]")
+    return owner, ref, holders
+
+
+@contextlib.contextmanager
+def patched(**values):
+    """يبدّل اسمًا مشتركًا (‏`ROOT`، `BUILD`، `REQUIRE_UPSTREAM`، أو ثابتًا في وحدة موضوع) في **كلّ** وحدةٍ
+    تحمل نسختَه (‏`_sharers`)، ثمّ يعيده — ولو رُمي استثناء، وفي وحدةٍ استُوردت داخل الكتلة أيضًا.
+
+    الإسنادُ المباشر (‏`lp.ROOT = …`) يبدّل نسخةً واحدة ويترك الدالّةَ المنقولة على الجذر الحقيقيّ،
+    فيخضرّ الاختبارُ بلا قياس؛ ولذا يمنعه `_lint_checks_wired` في الاختبارات.
+
+    وتبديلُ `ROOT` يُفرغ ذاكرةَ `core._URLS_MOD` (‏`_urls_mod` يقرأ `ROOT` وحده): ‏`_product()` يقرأ urls.py من الجذر المبدَّل
+    لا ما حُمِّل قبله، ولا يبقى المؤقّتُ مخزونًا بعده. أمّا القيمُ المشتقّة عند التحميل (‏`BUILD` من
+    ‏`ROOT`، و`WITNESS_ROOTS`، و`_POLICY_LINKS_PY`…) فلا تُعاد حسابًا: مرِّرها صراحةً إن قاسها الفحص."""
+    if "ROOT" in values and "_URLS_MOD" not in values:
+        values = dict(values, _URLS_MOD=None)
+    saved = []
+    try:
+        for name, value in values.items():
+            owner, ref, holders = _sharers(name)
+            saved.append((name, owner, ref))
+            for ns in holders:
+                ns[name] = value
+        yield
+    finally:
+        for name, owner, ref in saved:
+            # ‏يُعاد في المُعرِّف وكلِّ مستوردٍ منه محمَّلٍ **الآن** — بالمصدر لا بالهويّة: وحدةٌ استُوردت داخل
+            # الكتلة أخذت المبدَّلَ نسخةً ولم تكن عند الدخول، ووحدةٌ تحمل `True` نفسَه لنفسها لا تُمسّ.
+            for mod, ns, path in _lint_spaces():
+                if name in ns and (mod == owner or _top_names(path)[1].get(name) == owner):
+                    ns[name] = ref
 
 
 # أوامرُ المنبع المسموحُ استدعاؤها من روابط `command:` في خطوات الجولة. تُسرَد بالاسم
@@ -40,75 +177,8 @@ UPSTREAM_CMDS_IN_WALKTHROUGH = (
     # المنبع المثبَّت: `workspaceActions.ts` ⇐ `AddRootFolderAction.ID`.
     "workbench.action.addRootFolder",
 )
-sys.path.insert(0, os.path.dirname(HERE))  # tests/
-import patch_manifest as M  # noqa: E402
-
 # أصنافُ الهويّة المحقونة — من المانيفست لا نسخةً محلّيّة [VA-05].
 IDENTITY_CLASSES = M.IDENTITY_CLASSES
-
-_checks = []
-
-
-def check(name):
-    def deco(fn):
-        _checks.append((name, fn))
-        return fn
-    return deco
-
-
-def _read(path):
-    with open(path, "r", encoding="utf-8", newline="") as f:
-        return f.read()
-
-
-_URLS_MOD = None
-
-
-def _urls_mod():
-    """‏`build/lib/urls.py` يُحمَّل مرّةً، بلا `__pycache__` يكتبه في المستودع."""
-    global _URLS_MOD
-    if _URLS_MOD is None:
-        import importlib.util as _ilu
-        _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True
-        try:
-            spec = _ilu.spec_from_file_location(
-                "_mihrab_urls", os.path.join(ROOT, "build", "lib", "urls.py"))
-            mod = _ilu.module_from_spec(spec)
-            spec.loader.exec_module(mod)
-        finally:
-            sys.dont_write_bytecode = _dwb
-        _URLS_MOD = mod
-    return _URLS_MOD
-
-
-def _product():
-    """هويّةُ المنتج **مُصيَّرةً** — ما يُشحَن فعلًا [URL-02]. الخامُ يحمل `@@site@@docs/` لا
-    عنوانًا: فحصٌ يقرؤه خامًا يتخطّى ما «لا يبدأ بـhttp» أخضرَ، أو يحمرّ على ما ليس عطبًا."""
-    return _urls_mod().product()
-
-
-# ── غيابُ المنبع: تخطٍّ مُعلَنٌ لا صامت ──
-# بعضُ الفحوص تقيس `.upstream` (امتداداتِ المنبع، ورُقَعَ VSCodium، وملفّاتِه)، وهي غائبةٌ
-# غيابًا مشروعًا في نسخة عملٍ نظيفةٍ وفي فحص CI السريع. كان كلٌّ منها يكتب
-# ‏`if os.path.isdir(...):` فيتخطّى جزءَه **صامتًا** والفحصُ أخضر — فما قاسه CI قطّ،
-# ولا عرف أحدٌ أنّه لم يُقَس. وشاهدُ التفعيل لا يمسكه: الفحصُ نفّذ توكيداتٍ أخرى قبله.
-# فكلُّ جزءٍ يقرأ المنبعَ يمرّ من هنا: غيابُه يُطبَع في الملخّص، وتحت
-# ‏`MIHRAB_REQUIRE_UPSTREAM=1` (أو `--require-upstream`) يحمرّ — وذلك في وظيفة البناء بعد
-# ‏`build.sh`، حيث المنبعُ حاضرٌ فغيابُه عطب.
-REQUIRE_UPSTREAM = (os.environ.get("MIHRAB_REQUIRE_UPSTREAM", "").strip() == "1"
-                    or "--require-upstream" in sys.argv[1:])
-_upstream_skips = []
-
-
-def _upstream(rel, what):
-    """مسارٌ تحت `.upstream` إن وُجد، وإلّا None وسُجِّل التخطّي (أو حمِر إن طُلب المنبع)."""
-    p = os.path.join(ROOT, ".upstream", *rel.split("/"))
-    if os.path.exists(p):
-        return p
-    assert not REQUIRE_UPSTREAM, (
-        f"‏.upstream/{rel} غائب والمنبعُ مطلوب — لا يُقاس: {what}")
-    _upstream_skips.append(f"{what} (‏.upstream/{rel})")
-    return None
 
 
 # ── ملفّاتُ السياسة المؤسّسيّة في شجرةٍ مبنيّة [BR-05] ──
@@ -169,13 +239,15 @@ import functools
 # رابطُ صفحة محراب كما يكتبه `patch_policy_links.py` — شاهدٌ إيجابيٌّ في ملفّات السياسة المشحونة.
 # ويُحمَّل حين يُطلَب لا عند استيراد هذه الوحدة: مرقِّعٌ معطوبٌ كان يُسقط الفحوصَ كلَّها عند
 # الاستيراد لا فحصَ [BR-05] وحده (قِيس).
+# ‏المسارُ يُثبَّت عند الاستيراد: الاختباراتُ تبدّل `ROOT` إلى مستودعٍ مُختلَقٍ بلا `build/`، والرابطُ
+# يُقرأ دائمًا من مرقِّع المستودع الحقيقيّ.
+_POLICY_LINKS_PY = os.path.join(ROOT, "build", "patch_policy_links.py")
+
+
 @functools.lru_cache(maxsize=None)
 def _policy_link():
     import importlib.util as _ilu
-    _spec = _ilu.spec_from_file_location("_policy_link_const",
-                                         os.path.join(os.path.dirname(os.path.dirname(
-                                             os.path.dirname(os.path.abspath(__file__)))),
-                                             "build", "patch_policy_links.py"))
+    _spec = _ilu.spec_from_file_location("_policy_link_const", _POLICY_LINKS_PY)
     _m = _ilu.module_from_spec(_spec)
     _spec.loader.exec_module(_m)
     return _m.LINK.encode("utf-8")
@@ -1519,85 +1591,8 @@ def _upstream_report_counts_match():
         "— اذكرها بلا رقمٍ أو اجعلها مشتقّة: " + " · ".join(unchecked))
 
 
-# ───────────────────── L0-4: صحّة JSON ─────────────────────
-@check("product.json و package.json صالحة JSON")
-def _json_valid():
-    paths = [os.path.join(ROOT, "product-overrides", "product.json")]
-    ext = os.path.join(ROOT, "extensions")
-    if os.path.isdir(ext):
-        for d in os.listdir(ext):
-            pj = os.path.join(ext, d, "package.json")
-            if os.path.isfile(pj):
-                paths.append(pj)
-    for p in paths:
-        with open(p, "r", encoding="utf-8") as f:
-            json.load(f)
-    # product.json: عربيّ افتراضيّ (انحدار تعريب)
-    prod = _product()
-    assert prod.get("defaultLocale") == "ar", "defaultLocale ليس 'ar' (انحدار تعريب)"
-
-
-# ───────── L0-4ب: هويّةُ التحديث والروابط — «حدِّث» يجب ألّا يجلب المنبع ─────────
-@check("هويّة المنتج: المُحدِّث معطَّل ولا رابطَ يشير إلى المنبع")
-def _product_identity_not_upstream():
-    """
-    ⚠️ عطبٌ حقيقيّ أبلغه المستخدم: زرُّ «تحديث التطبيق» كان يُنزِّل **المنبع** لا محرابًا.
-
-    السبب: `updateUrl` يُورَث من VSCodium إلى تغذيةِ إصداراته، و`commit` موجود — فالمُحدِّث
-    **يعمل** ويستبدل محرابًا بـVSCodium بلا أن يسأل. ولا تغذيةَ تحديثٍ لمحراب، فالصوابُ
-    تعطيلُه صراحةً (‏`updateUrl: null` ⇒ `State.Disabled(MissingConfiguration)`) لا توجيهُه
-    إلى عنوانٍ لا وجود له — وعنوانٌ ميّت يعطي «فشل التحديث» بدل «لا تحديث»، وهما ليسا سواء.
-
-    وروابطُ الهويّة (تنزيل/إبلاغ/رخصة/ملاحظات) من الصنف نفسه: رابطٌ يقود المستخدمَ إلى
-    منتجٍ آخر عطبُ هويّة، لا تجميل.
-    """
-    prod = _product()
-    assert "updateUrl" in prod and prod["updateUrl"] is None, \
-        "updateUrl ليس null — المُحدِّث سيعمل على تغذية المنبع ويستبدل محرابًا"
-    assert prod.get("serverDownloadUrlTemplate", "x") is None, \
-        "serverDownloadUrlTemplate ليس null — لا بناءَ خادمٍ لمحراب"
-    upstream = ("vscodium", "microsoft", "visualstudio")
-    for k, v in prod.items():
-        if k.startswith("_comment") or not isinstance(v, str):
-            continue
-        if k.endswith(("Url", "UrlTemplate")) or k.endswith(("UrlLinux", "UrlMac", "UrlWin")):
-            low = v.lower()
-            assert not any(u in low for u in upstream), f"{k} يشير إلى المنبع: {v}"
-
-
-# مفاتيحُ توثيقٍ **يجب** أن تكون مُصرَّحةً في التجاوزات — لا يكفي أن تكون سليمةً إن وُجدت.
-# القيمةُ: None ⇒ يجب تصفيرُها، "url" ⇒ يجب أن تكون سلسلةً غيرَ فارغة.
-MUST_DECLARE_URLS = {
-    "documentationUrl": "url",
-    "keyboardShortcutsUrlWin": "url",
-    "keyboardShortcutsUrlLinux": "url",
-    "keyboardShortcutsUrlMac": "url",
-    "tipsAndTricksUrl": None,
-    "introductoryVideosUrl": None,
-}
-
-
-@check("هويّة المنتج: مفاتيح التوثيق مُصرَّحة (لا وراثةَ صامتة من المنبع)")
-def _product_docs_urls_declared():
-    """
-    الفحصُ السابق يمنع أن **يشير** مفتاحٌ *موجود* إلى المنبع — لكنّه أعمى عن المفاتيح
-    **الموروثة**: مفتاحٌ لا نُصرّح به أصلًا لا يمرّ على الحلقة، فيبقى على قيمة المنبع
-    ويقود المستخدمَ إلى code.visualstudio.com. وهذا بالضبط موضعُ العطب الذي أُبلغ عنه:
-    «مرجع اختصارات لوحة المفاتيح» كان يفتح ملفَّ PDF إنجليزيًّا وLTR معًا.
-
-    فالحارسُ هنا معكوسُ ذاك: يُلزم **الحضور** لا يفحص القيمة وحدها. وما يُصفَّر يُصفَّر
-    عمدًا: `helpActions.ts` يشتقّ `AVAILABLE = !!product.X`، فالتصفيرُ يحذف بندَ القائمة
-    كلَّه — أشرفُ من وعدٍ بالعربيّة يُسلَّم إنجليزيّة.
-    """
-    prod = _product()
-    for key, want in MUST_DECLARE_URLS.items():
-        assert key in prod, (
-            f"{key} غير مُصرَّح في product-overrides — سيُورَث من المنبع ويقود إلى مايكروسوفت.")
-        if want is None:
-            assert prod[key] is None, (
-                f"{key} يجب أن يكون null حتّى يوجد بديلٌ عربيّ (التصفير يحذف بندَ القائمة).")
-        else:
-            assert isinstance(prod[key], str) and prod[key].strip(), f"{key} ليس عنوانًا صالحًا."
+# ───────── L0-4، L0-4ب: هويّةُ المنتج ← lint_checks/product.py (يُستورَد هنا ليبقى ترتيبُ الفحوص) ─────────
+from lint_checks import product  # noqa: E402,F401
 
 
 # ───────────── L0-5: مانيفست حزمة اللغة ↔ الملفّات (فحص مراجعة الشيفرة مؤتمَتًا) ─────────────
@@ -1780,10 +1775,12 @@ def _strip_css_comments(text):
 def _snapshot_matches_upstream():
     # يُغلق حلقيّة L1-في-CI: لو رُقِّي المنبع دون refresh_snapshot، يصير الفحص على لقطة
     # قديمة بلا معنى. نُلزِم أنّ وسم اللقطة = وسم upstream.json (وإلّا: حدِّث اللقطة).
-    tag_file = os.path.join(os.path.dirname(HERE), "apply", "snapshot", "SNAPSHOT_TAG.txt")
+    tag_file = os.path.join(ROOT, "tests", "apply", "snapshot", "SNAPSHOT_TAG.txt")
     up_file = os.path.join(ROOT, "upstream.json")
-    if not os.path.isfile(tag_file) or not os.path.isfile(up_file):
-        return  # لا لقطة/منبع في هذا الفرع — تخطٍّ
+    # ‏اللقطةُ متتبَّعة، فغيابُها مسارٌ خاطئ لا «فرعٌ بلا لقطة»: نقلُ `apply/` دون تحديث هذا السطر
+    # كان سيُحوِّل الفحصَ إلى نجاحٍ صامت [TST-02].
+    assert os.path.isfile(tag_file), "لا %s — هل نُقلت اللقطة؟" % os.path.relpath(tag_file, ROOT)
+    assert os.path.isfile(up_file), "لا upstream.json في الجذر %s" % ROOT
     up_tag = json.load(open(up_file, encoding="utf-8")).get("vscodium", {}).get("tag", "")
     snap_tag = ""
     for line in open(tag_file, encoding="utf-8"):
@@ -3132,7 +3129,7 @@ def _word_separators_prefix():
     REL = os.path.join("src", "vs", "editor", "common", "core", "wordHelper.ts")
     src_path = os.path.join(ROOT, ".upstream", "vscode", REL)
     if not os.path.isfile(src_path):
-        src_path = os.path.join(os.path.dirname(HERE), "apply", "snapshot", REL)
+        src_path = os.path.join(ROOT, "tests", "apply", "snapshot", REL)
     assert os.path.isfile(src_path), (
         "لا `wordHelper.ts` — لا في المنبع المثبَّت ولا في لقطة L1. شغّل "
         "`python tests/apply/refresh_snapshot.py` والتزِم اللقطة [IN-01]")
@@ -4327,6 +4324,38 @@ def _check_ico(path):
             f"{os.path.basename(path)}: إطار {w} بصيغة {fmt} (المنبع: 256 PNG وما دونه BMP)"
 
 
+def _icns_blocks(data):
+    """[(النوع، العرض، الارتفاع)] من كتل PNG في ‎.icns‎ — بلا Pillow (CI لا يثبّتها لـL0)."""
+    import struct
+    assert data[:4] == b"icns", "ليست ‎.icns‎ (لا توقيع icns)"
+    assert struct.unpack(">I", data[4:8])[0] == len(data), "طولُ ‎.icns‎ في ترويسته لا يطابق الملفّ"
+    out, i = [], 8
+    while i < len(data):
+        typ, n = data[i:i + 4].decode("latin1"), struct.unpack(">I", data[i + 4:i + 8])[0]
+        assert n >= 8 and i + n <= len(data), f"كتلةُ {typ} خارج حدود الملفّ (مبتور؟)"
+        png = data[i + 8:i + n]
+        assert png[:8] == b"\x89PNG\r\n\x1a\n" and png[12:16] == b"IHDR", f"كتلةُ {typ} ليست PNG"
+        out.append((typ,) + struct.unpack(">II", png[16:24]))
+        i += n
+    return out
+
+
+def _icns_errors(data):
+    """كتلُ ‎.icns‎ = BRANDING_ICNS_TYPES: كلُّ نوعٍ مرّةً بمقاسه المربّع، ولا نوعَ غيرها."""
+    import struct
+    try:
+        got = _icns_blocks(data)
+    except (AssertionError, struct.error) as e:    # ‏struct.error: بقيّةٌ أقصر من ترويسة كتلة
+        return [str(e) or type(e).__name__]
+    want = dict(M.BRANDING_ICNS_TYPES)
+    errs = [f"كتلةُ {t} بمقاس {w}×{h} والمطلوب {want[t]}×{want[t]}" for t, w, h in got
+            if t in want and (w, h) != (want[t], want[t])]
+    types = [t for t, _w, _h in got]
+    if sorted(types) != sorted(want):
+        errs.append(f"الكتل {sorted(types)} والمطلوب {sorted(want)} (BRANDING_ICNS_TYPES)")
+    return errs
+
+
 def _png_size(path):
     import struct
     with open(path, "rb") as f:
@@ -4399,6 +4428,83 @@ def _branding_sessions_assets():
             assert "M14 88" in body, f"{src} لا يحمل مسار قوس محراب (M14 88)"
             assert "M65.566" not in body, f"{src} ما زال يحمل مسار شعار VSCodium (M65.566)"
     # وربطُها بالحقن سطرًا سطرًا (وقاتلًا): _branding_inject_table.
+
+
+def _tile_errors(xml_text, name_long):
+    """أخطاءُ بلاطة قائمة ابدأ (‏VisualElementsManifest.xml). نصٌّ لا ملفّ، فتُختبر ذاتيًّا.
+    اسمُ محراب تحت البلاطة، وأرضيّةٌ غيرُ رماديّ VSCodium (البلاطتان شفّافتان في نحو 80% منهما، فالأرضيّةُ أكثرُ ما
+    يُرى)، ومسارا البلاطتين بـ‎`@@VERSIONFOLDER@@`‎ كما في المنبع (يصيّره gulpfile؛ نسخةُ VSCodium أسقطته)."""
+    import re
+    import xml.dom.minidom
+    try:
+        doc = xml.dom.minidom.parseString(xml_text.encode("utf-8"))
+    except Exception as e:  # noqa: BLE001
+        return [f"البلاطة ليست XML سليمًا: {e}"]
+    els = doc.getElementsByTagName("VisualElements")
+    if len(els) != 1:
+        return [f"البلاطة فيها {len(els)} عنصر VisualElements والمطلوب واحد"]
+    v = els[0]
+    errs = []
+    if v.getAttribute("ShortDisplayName") != name_long:
+        errs.append(f"اسمُ البلاطة {v.getAttribute('ShortDisplayName')!r} لا {name_long!r} (‏nameLong في product-overrides)")
+    bg = v.getAttribute("BackgroundColor")
+    if not re.fullmatch(r"#[0-9A-Fa-f]{6}", bg):
+        errs.append(f"أرضيّةُ البلاطة {bg!r} ليست بصيغة ‎#RRGGBB‎")
+    elif bg.upper() == "#2D2D30":
+        errs.append("أرضيّةُ البلاطة رماديُّ VSCodium (‏#2D2D30) — ضع لونَ محراب (تباينُ القوس عليها يقيسه check_icons.py)")
+    else:
+        # ‏ForegroundText لونُ الاسم تحت البلاطة: يوافق الأرضيّة (‏≥4.5:1 للنصّ).
+        def lum(h):
+            def ch(c):
+                c /= 255
+                return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+            r, g, b = (int(h[i:i + 2], 16) for i in (1, 3, 5))
+            return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b)
+        fg = {"light": 1.0, "dark": 0.0}.get(v.getAttribute("ForegroundText"))
+        if fg is not None:
+            hi, lo = sorted((fg, lum(bg)), reverse=True)
+            if (hi + 0.05) / (lo + 0.05) < 4.5:
+                errs.append(f"ForegroundText={v.getAttribute('ForegroundText')!r} على {bg}: تباينُ الاسم "
+                            f"{(hi + 0.05) / (lo + 0.05):.1f}:1 دون 4.5:1 — اسمُ محراب تحت البلاطة لا يُقرأ")
+    for attr, png in (("Square150x150Logo", "code_150x150.png"), ("Square70x70Logo", "code_70x70.png")):
+        want = "@@VERSIONFOLDER@@resources\\app\\resources\\win32\\" + png
+        if v.getAttribute(attr) != want:
+            errs.append(f"{attr} = {v.getAttribute(attr)!r} لا {want!r}")
+    if v.getAttribute("ShowNameOnSquare150x150Logo") != "on":
+        errs.append("ShowNameOnSquare150x150Logo ليس on: لا يظهر اسمُ محراب تحت البلاطة")
+    if v.getAttribute("ForegroundText") not in ("light", "dark"):
+        errs.append(f"ForegroundText = {v.getAttribute('ForegroundText')!r} لا light/dark")
+    return errs
+
+
+@check("صورُ المُثبِّت: أسماؤها = قائمتا code.iss في اللقطة = BRANDING_INSTALLER_FILES، وL2 يقيسها في البوّابة إلزامًا")
+def _branding_installer_names():
+    import re
+    iss = _read(os.path.join(ROOT, "tests", "apply", "snapshot", "build", "win32", "code.iss"))
+    names = []
+    for key in ("WizardImageFile", "WizardSmallImageFile"):
+        m = re.search(r'(?m)^' + key + r'="([^"]+)"', iss)
+        assert m, f"لا {key} في لقطة code.iss (تغيّر المنبع؟)"
+        names += [p.rsplit("\\", 1)[-1][:-len(".bmp")] for p in m.group(1).split(",")]
+    tree = sorted(t[:-len(".bmp")] for _s, t in M.BRANDING_WIN32_TREE if t.endswith(".bmp"))
+    files = sorted(os.path.basename(f)[:-len(".bmp")] for f in M.BRANDING_INSTALLER_FILES)
+    assert sorted(names) == sorted(M.BRANDING_INNO) == tree == files, (
+        f"صورُ المُثبِّت تفترق: code.iss {sorted(names)} · BRANDING_INNO {sorted(M.BRANDING_INNO)} · "
+        f"BRANDING_WIN32_TREE {tree} · BRANDING_INSTALLER_FILES {files} — مقياسٌ ساقط يُشحن مكانَه صورةُ VSCodium")
+    wf = _read(os.path.join(ROOT, ".github", "workflows", "build-matrix.yml"))
+    step = wf[wf.index("run: python tests/bundle/check_injected.py"):]
+    step = step[:step.index("\n      - ")] if "\n      - " in step else step
+    for need in ("MIHRAB_TREE_ROOT:", "MIHRAB_REQUIRE_TREE: '1'"):
+        assert need in step, f"خطوةُ L2 في build-matrix.yml بلا {need} — مِجسُّ صور المُثبِّت يتخطّى نفسَه في البوّابة"
+
+
+@check("بلاطةُ قائمة ابدأ (‏VisualElementsManifest.xml): اسمُ محراب، وأرضيّتُه، ومسارا البلاطتين بمجلّد الإصدار")
+def _branding_tile():
+    with open(os.path.join(ROOT, "product-overrides", "product.json"), encoding="utf-8") as f:
+        name = json.load(f)["nameLong"]
+    src = next(s_ for s_, t in M.BRANDING_WIN32_TREE if t == "VisualElementsManifest.xml")
+    errs = _tile_errors(_read(os.path.join(ROOT, src)), name)
+    assert not errs, " · ".join(errs) + f" ({src})"
 
 
 def _sh_block(text, start, end):
@@ -4627,7 +4733,7 @@ def _inject_table_errors(lines, table, outside=()):
         if echo_re.match(ln):
             continue
         if re.match(r'\[ -f "?\.\./\.mihrab-branding/[^$"\s]+"? \] \|\|', t):
-            errs.append(f"فحصٌ قاتلٌ باسمٍ حرفيّ خارج قائمة ‎`for _masset`/`_sasset`‎ — انقل الاسمَ إلى القائمة: {t}")
+            errs.append(f"فحصٌ قاتلٌ باسمٍ حرفيّ خارج قوائم ‎`for _…asset`‎ القاتلة (‏_masset/_sasset/_wasset) — انقل الاسمَ إلى إحداها: {t}")
         elif re.search(r"\b(exit|return)\b", t):
             errs.append(f"خروجٌ في كتلة الهويّة يتخطّى ما بعده: {t}")
         elif re.search(r"\[ -f[^\n]*\.mihrab-branding/\$\{?\w+", t):
@@ -4647,7 +4753,7 @@ def _inject_table_errors(lines, table, outside=()):
             ("سطرُ cp في الحقن بلا صفٍّ في BRANDING_INJECT", got - want)]))
     want_fatal = {n for n, _d, f in table if f}
     if fatal != want_fatal:
-        errs.append(_diff_msg("القوائمُ القاتلة (‏for _masset/_sasset) ≠ صفوفُ BRANDING_INJECT القاتلة", [
+        errs.append(_diff_msg("القوائمُ القاتلة (‏for _masset/_sasset/_wasset) ≠ صفوفُ BRANDING_INJECT القاتلة", [
             ("قاتلٌ في الجدول وغائبٌ عن قائمةٍ قاتلة", want_fatal - fatal),
             ("في قائمةٍ قاتلة وليس قاتلًا في الجدول", fatal - want_fatal)]))
     for n, d, f in table:
@@ -4744,16 +4850,16 @@ def _branding_consistency_errors(stage, inject, assets, svg, sessions, lm_src):
         errs.append(_diff_msg("أسماءُ BRANDING_STAGE ≠ أسماءُ BRANDING_INJECT", [
             ("يُجهَّز ولا يُحقَن", sn - inn), ("يُحقَن ولا يُجهَّز (ممّ يُجهَّز؟)", inn - sn)], _TABLES_WHERE))
     staged = {s for s, _n in stage}
-    declared = {s for s, _d in list(assets) + list(svg) + list(sessions)} | {lm_src}
+    declared = {s for s, _d in list(assets) + list(svg) + list(sessions)} | set(lm_src.values())
     if declared - staged:
         errs.append(f"مصادرُ معلَنةٌ لا يجهّزها build.sh (غائبةٌ عن BRANDING_STAGE): {sorted(declared - staged)}")
     win = {(src_of[n], d[len("resources/win32/"):]) for n, d, _f in inject
            if d.startswith("resources/win32/") and n in src_of}
     have = set(assets)
     if have != win:
-        errs.append(_diff_msg("BRANDING_ASSETS ≠ ما يحقنه الحقنُ في resources/win32", [
-            ("يُحقَن ولا صفَّ له في BRANDING_ASSETS (فلا يقيسه L2)", win - have),
-            ("في BRANDING_ASSETS ولا يُحقَن", have - win)], _TABLES_WHERE))
+        errs.append(_diff_msg("BRANDING_ASSETS + BRANDING_WIN32_TREE ≠ ما يحقنه الحقنُ في resources/win32", [
+            ("يُحقَن ولا صفَّ له في BRANDING_ASSETS أو BRANDING_WIN32_TREE (فلا يقيسه L2)", win - have),
+            ("في أحد الجدولين ولا يُحقَن", have - win)], _TABLES_WHERE))
     srcs = {(src_of[n], d) for n, d, _f in inject if d.startswith("src/") and n in src_of}
     have = set(svg) | set(sessions)
     if have != srcs:
@@ -4762,15 +4868,135 @@ def _branding_consistency_errors(stage, inject, assets, svg, sessions, lm_src):
             _TABLES_WHERE))
     if set(svg) & set(sessions):
         errs.append(f"صفٌّ في جدولَي SVG وsessions معًا: {sorted(set(svg) & set(sessions))}")
-    for name in ("code.png", "code.icns"):
-        if src_of.get(name) != lm_src:
-            errs.append(f"{name} يُجهَّز من {src_of.get(name)} لا من BRANDING_LINUX_MAC_SOURCE ({lm_src})")
+    for name, want in sorted(lm_src.items()):  # ‏{code.png: BRANDING_LINUX_SOURCE، code.icns: BRANDING_MAC_SOURCE}
+        if src_of.get(name) != want:
+            errs.append(f"{name} يُجهَّز من {src_of.get(name)} لا من مصدره المعلَن ({want})")
     return errs
 
 
+def _linux_tree_errors(stage, inject, tree):
+    """وجهاتُ الحقن في resources/linux/rpm = BRANDING_LINUX_TREE (يقيسها L2 في الشجرة). جداولُ لا M."""
+    src_of = {}
+    for s_, n in stage:
+        src_of.setdefault(n, s_)
+    got = {(src_of.get(n), d[len("resources/linux/"):]) for n, d, _f in inject if d.startswith("resources/linux/rpm/")}
+    if got != set(tree):
+        return [_diff_msg("BRANDING_LINUX_TREE ≠ ما يحقنه الحقنُ في resources/linux/rpm", [
+            ("يُحقَن ولا صفَّ له في BRANDING_LINUX_TREE (فلا يقيسه L2)", got - set(tree)),
+            ("في BRANDING_LINUX_TREE ولا يُحقَن", set(tree) - got)], _TABLES_WHERE)]
+    return []
+
+
+def _win32_partition_errors(assets, tree):
+    """صفٌّ في الجدولين معًا لا يُعرف أيُقاس في التطبيق أم في الشجرة. جداولُ لا M، فتُختبر ذاتيًّا."""
+    both = sorted(set(assets) & set(tree))
+    return [f"صفٌّ في BRANDING_ASSETS وBRANDING_WIN32_TREE معًا (يُشحن في التطبيق أم يبقى في الشجرة؟): {both}"] if both else []
+
+
 def _branding_tables_args():
-    return (M.BRANDING_STAGE, M.BRANDING_INJECT, M.BRANDING_ASSETS, M.BRANDING_SVG_ASSETS,
-            M.BRANDING_SESSIONS_ASSETS, M.BRANDING_LINUX_MAC_SOURCE)
+    # وجهاتُ resources/win32 جدولان: ما يُشحن داخل التطبيق (‏BRANDING_ASSETS، يقيسه L2 في app/resources/win32)
+    # وما يبقى في الشجرة (‏BRANDING_WIN32_TREE: صورُ المُثبِّت والبلاطة). مجموعُهما = ما يحقنه الحقن هناك.
+    return (M.BRANDING_STAGE, M.BRANDING_INJECT, list(M.BRANDING_ASSETS) + list(M.BRANDING_WIN32_TREE),
+            M.BRANDING_SVG_ASSETS, M.BRANDING_SESSIONS_ASSETS,
+            {"code.png": M.BRANDING_LINUX_SOURCE, "code.icns": M.BRANDING_MAC_SOURCE})
+
+
+@check("مِجَسّا L2 لويندوز (صورُ المُثبِّت في الشجرة، والبلاطةُ المشحونة) يعضّان على شجرةٍ وحزمةٍ وهميّتين")
+def _l2_win32_selftest():
+    import importlib.util
+    import shutil
+    import tempfile
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_w", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    tmp = tempfile.mkdtemp()
+
+    def verdict(fn):
+        import contextlib
+        import io
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                fn()
+            return "pass"
+        except L2._Skip:
+            return "skip"
+        except AssertionError:
+            return "fail"
+    try:
+        # صورُ المُثبِّت في الشجرة: غائبةٌ ⇒ تخطٍّ؛ مطابقةٌ ⇒ نجاح؛ واحدةٌ أخرى أو غائبة ⇒ فشل.
+        tree = os.path.join(tmp, "win32")
+        L2.TREE_WIN32, L2.TREE_FOREIGN, L2.TREE_REQUIRED = tree, False, False
+        assert verdict(L2._win32_tree_assets) == "skip", "مِجَسّ الشجرة لا يُعلن تخطّيًا حين لا شجرة"
+        L2.TREE_REQUIRED = True
+        assert verdict(L2._win32_tree_assets) == "fail", "مِجَسّ الشجرة يتخطّى والشجرةُ مطلوبة (‏MIHRAB_REQUIRE_TREE)"
+        L2.TREE_FOREIGN = True
+        assert verdict(L2._win32_tree_assets) == "fail", "مِجَسّ الشجرة يتخطّى شجرةً أجنبيّة والشجرةُ مطلوبة"
+        L2.TREE_REQUIRED, L2.TREE_FOREIGN = False, False
+        os.makedirs(tree)
+        for src, target in M.BRANDING_WIN32_TREE:
+            shutil.copy(os.path.join(ROOT, *src.split("/")), os.path.join(tree, target))
+        assert verdict(L2._win32_tree_assets) == "pass", "مِجَسّ الشجرة يرفض الشجرةَ السليمة"
+        # والشجرةُ الأجنبيّة (‏DIST مُجاوَزٌ بلا TREE) لا تُقاس **وهي موجودةٌ سليمة**: نتيجتُها لبناءٍ آخر.
+        L2.TREE_FOREIGN, L2.TREE_REQUIRED = True, False
+        assert verdict(L2._win32_tree_assets) == "skip", "مِجَسّ الشجرة يقيس شجرةً أجنبيّة (تُنسب إلى حزمةٍ أخرى)"
+        L2.TREE_REQUIRED = True
+        assert verdict(L2._win32_tree_assets) == "fail", "مِجَسّ الشجرة يقبل شجرةً أجنبيّة والشجرةُ مطلوبة"
+        L2.TREE_FOREIGN, L2.TREE_REQUIRED = False, False
+        first = os.path.join(tree, M.BRANDING_WIN32_TREE[0][1])
+        with open(first, "r+b") as f:
+            f.seek(100)
+            b = f.read(1)
+            f.seek(100)
+            f.write(bytes([b[0] ^ 0xFF]))
+        assert verdict(L2._win32_tree_assets) == "fail", "مِجَسّ الشجرة يقبل صورةً بمحتوًى آخر"
+        os.remove(first)
+        assert verdict(L2._win32_tree_assets) == "fail", "مِجَسّ الشجرة يقبل صورةً غائبة"
+        # أيقونةُ RPM في الشجرة: غائبةٌ ⇒ تخطٍّ (أو فشلٌ إن طُلبت)؛ مطابقةٌ ⇒ نجاح؛ مختلفةٌ ⇒ فشل.
+        lt = os.path.join(tmp, "linux")
+        L2.TREE_LINUX = lt
+        assert verdict(L2._linux_tree_assets) == "skip", "مِجَسّ RPM لا يُعلن تخطّيًا حين لا شجرة"
+        L2.TREE_REQUIRED = True
+        assert verdict(L2._linux_tree_assets) == "fail", "مِجَسّ RPM يتخطّى والشجرةُ مطلوبة"
+        L2.TREE_REQUIRED = False
+        for src, target in M.BRANDING_LINUX_TREE:
+            os.makedirs(os.path.dirname(os.path.join(lt, *target.split("/"))), exist_ok=True)
+            shutil.copy(os.path.join(ROOT, *src.split("/")), os.path.join(lt, *target.split("/")))
+        assert verdict(L2._linux_tree_assets) == "pass", "مِجَسّ RPM يرفض الشجرةَ السليمة"
+        L2.TREE_FOREIGN = True
+        assert verdict(L2._linux_tree_assets) == "skip", "مِجَسّ RPM يقيس شجرةً أجنبيّة (تُنسب إلى حزمةٍ أخرى)"
+        L2.TREE_REQUIRED = True
+        assert verdict(L2._linux_tree_assets) == "fail", "مِجَسّ RPM يقبل شجرةً أجنبيّة والشجرةُ مطلوبة"
+        L2.TREE_FOREIGN, L2.TREE_REQUIRED = False, False
+        xp = os.path.join(lt, *M.BRANDING_LINUX_TREE[-1][1].split("/"))
+        with open(xp, "a", encoding="ascii") as f:
+            f.write("/* x */")
+        assert verdict(L2._linux_tree_assets) == "fail", "مِجَسّ RPM يقبل أيقونةً بمحتوًى آخر"
+        os.remove(xp)
+        assert verdict(L2._linux_tree_assets) == "fail", "مِجَسّ RPM يقبل أيقونةً غائبةً والمجلّدُ موجود"
+        # البلاطةُ المشحونة: اسمُها من nameShort، ومجلّدُ الإصدار مصيَّر.
+        dist = os.path.join(tmp, "dist")
+        os.makedirs(os.path.join(dist, "resources", "app"))
+        with open(os.path.join(dist, "resources", "app", "product.json"), "w", encoding="utf-8") as f:
+            json.dump({"nameShort": "اسمٌ-قصير"}, f)
+        L2.DIST, L2.APP = dist, os.path.join(dist, "resources", "app")
+        src_tile = _read(os.path.join(ROOT, next(s_ for s_, t in M.BRANDING_WIN32_TREE
+                                                  if t == "VisualElementsManifest.xml")))
+        shipped = os.path.join(dist, "اسمٌ-قصير.VisualElementsManifest.xml")
+        for label, text, want in (("مصيَّرٌ فارغًا", src_tile.replace("@@VERSIONFOLDER@@", ""), "pass"),
+                                  ("مصيَّرٌ بمجلّد إصدار", src_tile.replace("@@VERSIONFOLDER@@", "0123abcdef\\"), "pass"),
+                                  ("مصيَّرٌ بلا فاصل", src_tile.replace("@@VERSIONFOLDER@@", "0123abcdef"), "fail"),
+                                  ("غيرُ مصيَّر", src_tile, "fail"),
+                                  ("بلاطةُ VSCodium", src_tile.replace("@@VERSIONFOLDER@@", "").replace(
+                                      'ShortDisplayName="', 'ShortDisplayName="VSCodium').replace("#0D1F1C", "#2D2D30"),
+                                   "fail")):
+            with open(shipped, "w", encoding="utf-8") as f:
+                f.write(text)
+            assert verdict(L2._start_tile) == want, f"مِجَسّ البلاطة: «{label}» ⇒ {want} متوقَّعًا"
+        os.remove(shipped)
+        assert verdict(L2._start_tile) == "fail", "مِجَسّ البلاطة يقبل حزمةً بلا بلاطة"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 @check("مِجَسُّ L2 لأيقونة لينكس/macOS يعضّ على حزمٍ وهميّة (سليمة · شعارٌ آخر · غائبة)")
@@ -4784,11 +5010,8 @@ def _l2_linux_mac_icon_selftest():
         "_mihrab_check_injected", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
     L2 = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(L2)
-    added = BUILD not in sys.path
-    if added:
-        sys.path.insert(0, BUILD)
-    import gen_icns
-    good = os.path.join(ROOT, *M.BRANDING_LINUX_MAC_SOURCE.split("/"))
+    good = os.path.join(ROOT, *M.BRANDING_LINUX_SOURCE.split("/"))
+    good_icns = os.path.join(ROOT, *M.BRANDING_MAC_SOURCE.split("/"))
     other = os.path.join(ROOT, "assets", "branding", "logo", "mihrab-mark-dark-256.png")
     real_system, tmp = platform.system, tempfile.mkdtemp()
     try:
@@ -4825,12 +5048,11 @@ def _l2_linux_mac_icon_selftest():
         with open(os.path.join(mac, "Info.plist"), "wb") as f:
             plistlib.dump({"CFBundleIconFile": "اسمٌ-من-plist.icns"}, f)
         icns = os.path.join(mac, "Resources", "اسمٌ-من-plist.icns")
-        for src, want in ((good, "pass"), (other, "fail")):
-            with open(src, "rb") as f, open(icns, "wb") as g:
-                g.write(gen_icns.build_icns(f.read()))
+        for src, want in ((good_icns, "pass"), (other, "fail")):
+            shutil.copy(src, icns)
             assert verdict("Darwin", mac) == want, f"مِجَسّ macOS: {os.path.basename(src)} ⇒ {want} متوقَّعًا"
-        with open(good, "rb") as f:
-            flip = bytearray(gen_icns.build_icns(f.read()))
+        with open(good_icns, "rb") as f:
+            flip = bytearray(f.read())
         flip[len(flip) // 2] ^= 0xFF
         with open(icns, "wb") as g:
             g.write(flip)
@@ -4842,8 +5064,6 @@ def _l2_linux_mac_icon_selftest():
     finally:
         platform.system = real_system
         shutil.rmtree(tmp, ignore_errors=True)
-        if added:
-            sys.path.remove(BUILD)
 
 
 @check("كتلةُ حقن الهويّة = BRANDING_INJECT سطرًا سطرًا (الاسم · الوجهة · القاتل · الشرط)، وجداولُ الوجهات مشتقّةٌ منه")
@@ -4858,6 +5078,8 @@ def _branding_inject_table():
     spec.loader.exec_module(PB)
     errs += _inject_module_errors(PB._INJECT_TEMPLATE, PB.INJECT, PB.VERSION_MARK, body)
     errs += _branding_consistency_errors(*_branding_tables_args())
+    errs += _win32_partition_errors(M.BRANDING_ASSETS, M.BRANDING_WIN32_TREE)
+    errs += _linux_tree_errors(M.BRANDING_STAGE, M.BRANDING_INJECT, M.BRANDING_LINUX_TREE)
     assert not errs, " · ".join(errs)
 
 
@@ -5052,8 +5274,6 @@ def _branding_behavior_run(body, build_sh, drop=None):
         root = os.path.join(tmp, "root")
         shutil.copytree(os.path.join(ROOT, "assets", "branding"), os.path.join(root, "assets", "branding"),
                         ignore=shutil.ignore_patterns("__pycache__"))
-        os.makedirs(os.path.join(root, "build"))
-        shutil.copy(os.path.join(BUILD, "gen_icns.py"), os.path.join(root, "build", "gen_icns.py"))
         vs = os.path.join(tmp, "up", "vscode")
         for _n, d, _f in M.BRANDING_INJECT:
             p = os.path.join(vs, *d.split("/"))
@@ -5083,16 +5303,8 @@ def _branding_behavior_run(body, build_sh, drop=None):
 
 
 def _branding_expected():
-    """{اسمُ التجهيز: البايتاتُ المتوقَّعة}: نسخةُ المصدر، و‎.icns‎ مولَّدةٌ منه بـbuild/gen_icns.py. المصدرُ
+    """{اسمُ التجهيز: البايتاتُ المتوقَّعة}: نسخةُ المصدر (و‎.icns‎ أصلٌ ملتزَمٌ يرسمه gen_ico.py). المصدرُ
     الغائب يُتخطّى هنا: يُبلغ عنه حارسُ التجهيز («غير موجود — شغّل gen_ico.py») لا خطأُ ملفٍّ خام."""
-    added = BUILD not in sys.path
-    if added:
-        sys.path.insert(0, BUILD)
-    try:
-        import gen_icns
-    finally:
-        if added:
-            sys.path.remove(BUILD)
     out = {}
     for src, name in M.BRANDING_STAGE:
         p = os.path.join(ROOT, *src.split("/"))
@@ -5100,7 +5312,7 @@ def _branding_expected():
             continue
         with open(p, "rb") as f:
             data = f.read()
-        out[name] = gen_icns.build_icns(data) if name.endswith(".icns") else data
+        out[name] = data
     return out
 
 
@@ -5210,6 +5422,7 @@ def _branding_coverage_errors(files, tables):
         ".ico": tables["ICO"],
         ".svg": tables["SVG"] | tables["SESSIONS"] | tables["LINUX_FILES"] | tables["SESSIONS_LOGOS"] | tables["REFERENCE"],
         ".ts": tables["SESSIONS"], ".py": tables["REFERENCE"], ".md": tables["REFERENCE"],
+        ".xml": tables["WIN32_TREE"], ".icns": tables["MAC"],
     }
     errs = []
     for rel in sorted(files):
@@ -5233,6 +5446,8 @@ def _branding_tables():
         "SVG": {s for s, _d in M.BRANDING_SVG_ASSETS}, "SESSIONS": {s for s, _d in M.BRANDING_SESSIONS_ASSETS},
         "REFERENCE": set(M.BRANDING_REFERENCE_FILES),
         "FILETYPES": set(M.BRANDING_FILETYPES), "MAC_ONLY": set(M.BRANDING_FILETYPES_MAC_ONLY),
+        "WIN32_TREE": {s for s, _t in M.BRANDING_WIN32_TREE},
+        "MAC": {M.BRANDING_MAC_SOURCE},
     }
 
 
@@ -5483,7 +5698,7 @@ def _branding_helpers_selftest():
         "echo بعلامة `": (inj + ['    echo "`rm -rf src`"'], NOFORM),
         "حلقةٌ بلا قيم": (wrap(first_cp, ["    for _o in  ; do"], ["    done"]), "حلقةٌ بلا قيم"),
         "فحصٌ قاتلٌ حرفيّ": (inj + ['    [ -f ../.mihrab-branding/code.ico ] || { echo "x" >&2; exit 1; }'],
-                             "خارج قائمة"),
+                             "خارج قوائم"),
     }
     for label, (lines, want) in (ibad.items() if inj_ok else ()):
         got_errs = _inject_table_errors(lines, M.BRANDING_INJECT, outside)
@@ -5619,6 +5834,40 @@ def _branding_helpers_selftest():
             assert any(want in x for x in e), \
                 f"_branding_behavior_errors لا يعضّ على «{label}» بخطئه المقصود «{want}» ({e[:2]})"
 
+    # ‏resources/linux/rpm: الجدولُ يمرّ، وجدولٌ فارغٌ أو بمصدرٍ آخر يُحمِّر.
+    assert not _linux_tree_errors(M.BRANDING_STAGE, M.BRANDING_INJECT, M.BRANDING_LINUX_TREE), "_linux_tree_errors يرفض الجدول"
+    for label, tbl in (("جدولٌ فارغ", []), ("مصدرٌ آخر", [("assets/branding/linux/mihrab.svg", "rpm/code.xpm")])):
+        assert _linux_tree_errors(M.BRANDING_STAGE, M.BRANDING_INJECT, tbl), f"_linux_tree_errors لا يعضّ على «{label}»"
+
+    # تقسيمُ resources/win32: الجدولان المنفصلان يمرّان، وصفٌّ فيهما معًا يُحمِّر.
+    assert not _win32_partition_errors(M.BRANDING_ASSETS, M.BRANDING_WIN32_TREE), "_win32_partition_errors يرفض الجدولين"
+    assert _win32_partition_errors(M.BRANDING_ASSETS, list(M.BRANDING_WIN32_TREE) + [M.BRANDING_ASSETS[0]]), \
+        "_win32_partition_errors لا يعضّ على صفٍّ في الجدولين"
+
+    # البلاطة: الأصلُ سليم، وكلُّ طفرةٍ تُحمِّر بخطئها.
+    with open(os.path.join(ROOT, "product-overrides", "product.json"), encoding="utf-8") as f:
+        name_long = json.load(f)["nameLong"]
+    tile = _read(os.path.join(ROOT, next(s_ for s_, t in M.BRANDING_WIN32_TREE if t == "VisualElementsManifest.xml")))
+    assert not _tile_errors(tile, name_long), "_tile_errors يرفض البلاطةَ السليمة"
+    for label, bad, want in (
+            ("اسمُ VSCodium", tile.replace(f'ShortDisplayName="{name_long}"', 'ShortDisplayName="VSCodium"'), "اسمُ البلاطة"),
+            ("أرضيّةُ VSCodium", re.sub(r'BackgroundColor="#[0-9A-Fa-f]{6}"', 'BackgroundColor="#2D2D30"', tile),
+             "رماديُّ VSCodium"),
+            ("أرضيّةٌ بغير صيغة", re.sub(r'BackgroundColor="#[0-9A-Fa-f]{6}"', 'BackgroundColor="teal"', tile),
+             "ليست بصيغة"),
+            ("اسمٌ داكن على أرضيّةٍ داكنة", tile.replace('ForegroundText="light"', 'ForegroundText="dark"'),
+             "لا يُقرأ"),
+            ("بلا مجلّد الإصدار", tile.replace("@@VERSIONFOLDER@@", "", 1), "Square150x150Logo"),
+            ("بلا اسم تحتها", tile.replace('ShowNameOnSquare150x150Logo="on"', 'ShowNameOnSquare150x150Logo="off"'),
+             "ShowNameOnSquare150x150Logo"),
+            ("XML مكسور", tile.replace("</Application>", ""), "XML"),
+            ("ForegroundText مجهول", tile.replace('ForegroundText="light"', 'ForegroundText="x"'), "ForegroundText"),
+            ("70×70 بلا مجلّد الإصدار", tile.replace('Square70x70Logo="@@VERSIONFOLDER@@', 'Square70x70Logo="', 1),
+             "Square70x70Logo")):
+        assert bad != tile, f"طفرةُ البلاطة «{label}» لم تغيّر شيئًا"
+        e = _tile_errors(bad, name_long)
+        assert any(want in x for x in e), f"_tile_errors لا يعضّ على «{label}» بخطئه «{want}» ({e[:1]})"
+
     # قالبُ الوحدة: المطابقُ يمرّ، وكلُّ افتراقٍ (القالب، أو INJECT بعد التعريف) يُحمِّر.
     tpl0 = _inject_template(body)
     assert not _inject_module_errors(tpl0, tpl0.replace("{MARK}", "M1"), "M1", body), "_inject_module_errors يرفض المطابق"
@@ -5642,6 +5891,14 @@ def _branding_helpers_selftest():
             out = list(st)
             out[k] = new
             return out
+        # فرعا ‎`if [[ -f ]]; then … fi`‎ وسطرِ gen_icns في المحلّل (لا يستعملهما build.sh اليوم، وقد يعودان):
+        # يُركَّبان في آخر الكتلة، فتُختبر بهما طفراتُهما.
+        st = st + ['if [[ -f "$BRAND_SRC/logo/mihrab-mark-color-256.png" ]]; then',
+                   '  cp -f "$BRAND_SRC/logo/mihrab-mark-color-256.png" "$BRAND_STAGE/x.png"',
+                   '  "$PY_BIN" "$ROOT/build/gen_icns.py" "$BRAND_SRC/logo/mihrab-mark-color-256.png"   '
+                   '"$BRAND_STAGE/x.icns" >/dev/null   || { echo "x" >&2; exit 1; }',
+                   'fi']
+        assert not _stage_errors(st)[0], "الكتلةُ الاصطناعيّة (‏if/gen_icns) مرفوضةٌ شكلًا"
         ones = [i for i, ln in enumerate(st)
                 if re.match(r'\[\[ -f "\$BRAND_SRC/[^"$]+" \]\] && cp -f', ln.strip())]
         assert len(ones) >= 2, "أقلُّ من سطرَي تجهيزٍ ثابتَين في build.sh (تغيّر شكلُ الكتلة؟)"
@@ -5695,12 +5952,13 @@ def _branding_helpers_selftest():
                                                          sessions, lm), "أسماءُ BRANDING_STAGE"),
             "وجهةُ SVG خاطئة": ((stage, inject, assets, [(a_, d_ + "x") for a_, d_ in svg], sessions, lm),
                                  "BRANDING_SVG_ASSETS + BRANDING_SESSIONS_ASSETS"),
-            "صفٌّ ناقص في BRANDING_ASSETS": ((stage, inject, list(assets)[1:], svg, sessions, lm), "BRANDING_ASSETS ≠"),
+            "صفٌّ ناقص في BRANDING_ASSETS": ((stage, inject, list(assets)[1:], svg, sessions, lm),
+                                            "BRANDING_ASSETS + BRANDING_WIN32_TREE ≠"),
             "صفٌّ في الجدولين": ((stage, inject, assets, list(svg) + [list(sessions)[0]], sessions, lm),
                                  "في جدولَي SVG وsessions معًا"),
-            "مصدرُ لينكس/macOS آخر": ((stage, inject, assets, svg, sessions,
-                                        "assets/branding/logo/mihrab-mark-dark-256.png"),
-                                       "لا من BRANDING_LINUX_MAC_SOURCE"),
+            "مصدرُ لينكس آخر": ((stage, inject, assets, svg, sessions,
+                                  dict(lm, **{"code.png": "assets/branding/logo/mihrab-mark-dark-256.png"})),
+                                 "لا من مصدره المعلَن"),
             "مصدرٌ معلَنٌ غيرُ مجهَّز": ((other_src, inject, assets, svg, sessions, lm), "مصادرُ معلَنةٌ لا يجهّزها"),
             "اسمُ تجهيزٍ مكرَّر": ((list(stage) + [("assets/branding/logo/mihrab-mark-dark-256.png", "code.png")],
                                    inject, assets, svg, sessions, lm), "اسمُ تجهيزٍ مكرَّر"),
@@ -5719,7 +5977,8 @@ def _branding_helpers_selftest():
         return  # الشجرةُ خارج الجداول ⇒ يُحمِّر حارسُ الاكتمال بسببها؛ لا يُختبر المساعدُ عليها هنا
     for extra in ("windows/x.txt", "filetypes/zzz.png", "filetypes/bat.ico", "web/x.png", "logo/x.svg"):
         assert _branding_coverage_errors(files + [extra], tables), f"الاكتمال لا يعضّ على ملفٍّ شارد {extra}"
-    for key in ("PNG_SIZES", "INSTALLER_FILES", "LINUX_FILES", "SESSIONS_LOGOS", "ICO", "SVG", "SESSIONS", "REFERENCE"):
+    for key in ("PNG_SIZES", "INSTALLER_FILES", "LINUX_FILES", "SESSIONS_LOGOS", "ICO", "SVG", "SESSIONS", "REFERENCE",
+                "WIN32_TREE", "MAC"):
         t = dict(tables)
         t[key] = set(sorted(tables[key])[1:])
         assert _branding_coverage_errors(files, t), f"الاكتمال لا يعضّ على حذف مدخلٍ من {key}"
@@ -5769,6 +6028,37 @@ def _branding_generated_assets():
         p = os.path.join(ROOT, src)
         assert os.path.isfile(p), f"أصلٌ نقطيّ مفقود: {src}"
         assert _png_size(p) == (px, px), f"{src}: مقاسه {_png_size(p)} لا {px}×{px}"
+    # أيقونةُ macOS: كتلُها = BRANDING_ICNS_TYPES (مواصفةُ Apple) — حذفُ كتلة 1024 أو قلبُ مقاسَي ‎@2x‎ في
+    # المولِّد مع إعادة التوليد يمرّ من حارس «= ناتج المولِّد»، فيُقاس هنا من الملفّ نفسه.
+    with open(os.path.join(ROOT, *M.BRANDING_MAC_SOURCE.split("/")), "rb") as f:
+        _icns = f.read()
+    errs = _icns_errors(_icns)
+    assert not errs, f"{M.BRANDING_MAC_SOURCE}: " + " · ".join(errs) + " — أعِد توليده بـgen_ico.py"
+
+    def _icns_of(blocks):
+        body = b"".join(t.encode("ascii") + struct.pack(">I", 32) + b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+                        + struct.pack(">II", w, w) for t, w in blocks)
+        return b"icns" + struct.pack(">I", len(body) + 8) + body
+
+    good = list(M.BRANDING_ICNS_TYPES)
+    assert not _icns_errors(_icns_of(good)), "_icns_errors يرفض الكتلَ السليمة"
+    for label, blocks, frag in (
+            ("بلا كتلة 1024", [b for b in good if b[1] != 1024], "والمطلوب"),
+            ("ic13 بمقاس 512", [(t, 512 if t == "ic13" else w) for t, w in good], "كتلةُ ic13 بمقاس 512"),
+            ("بكتلةٍ زائدة", good + [("TOC ", 16)], "والمطلوب")):
+        errs = _icns_errors(_icns_of(blocks))
+        assert any(frag in e for e in errs), f"_icns_errors يقبل ‎.icns‎ {label}: {errs}"
+    assert any("ترويسته" in e for e in _icns_errors(_icns[:-40])), "_icns_errors يقبل ‎.icns‎ بطولٍ لا يطابق ترويسته"
+    _cut = _icns[:-40]                                     # مبتورٌ وترويستُه مصحَّحة: يصل إلى فرع «خارج الحدود»
+    _cut = _cut[:4] + struct.pack(">I", len(_cut)) + _cut[8:]
+    assert any("خارج حدود" in e for e in _icns_errors(_cut)), "_icns_errors يقبل كتلةً مبتورةً خارج حدود الملفّ"
+    assert any("توقيع" in e for e in _icns_errors(b"icnz" + _icns[4:])), "_icns_errors يقبل ملفًّا بلا توقيع icns"
+    _np = b"ic07" + struct.pack(">I", 40) + b"\0" * 32
+    assert any("ليست PNG" in e for e in _icns_errors(b"icns" + struct.pack(">I", 8 + len(_np)) + _np)), \
+        "_icns_errors يقبل كتلةً ليست PNG"
+    _tail = _icns + b"TOC "                                # بقيّةٌ أقصر من ترويسة كتلة (‏struct.error)
+    _tail = _tail[:4] + struct.pack(">I", len(_tail)) + _tail[8:]
+    assert _icns_errors(_tail), "_icns_errors يقبل بقيّةً أقصر من ترويسة كتلة"
     # إصدارُ Pillow في CI وشكلُ خطوة الحارس: ‏_ci_icon_guard_errors (مختبَرةٌ ذاتيًّا أدناه).
     import re as _re
     _gen = _read(os.path.join(ROOT, "assets", "branding", "gen_ico.py"))
@@ -6862,6 +7152,8 @@ def _themes_are_generated_and_color_every_language():
 #
 # والإعفاءُ ممكنٌ **بسببٍ مكتوب** — بعقد `uncovered` و`known_absent` نفسِه: قائمةٌ تُقصَر
 # ولا تطول إلّا بالتزامٍ مرئيّ. وإعفاءٌ عن فحصٍ زائلٍ يُفشِل كذلك.
+# ‏وإعفاءُ فحصٍ يُنفّذ توكيدًا ❌ أيضًا (‏«إعفاءٌ عن فحصٍ مشهود»): فلا يُعفى فحصٌ لا يتوكّد إلّا بوجود
+# ‏`.upstream`، وإلّا اخضرّ L0 السريعُ واحمرّ L0 في وظيفة البناء — أضِف له توكيدًا يعمل في الحالين.
 ASSERT_FREE_WAIVERS = {
     # "اسمُ الفحص": "لماذا يصحّ أن يقيس صفرًا على شجرةٍ سليمة",
 }
@@ -7380,7 +7672,7 @@ def _project_urls_single_source():
 # ملفٍّ لا يصيّره أحدٌ يصل المستخدمَ نصًّا مكانَ رابط — والبناءُ أخضر.
 # صفحاتُ المحتوى: رابطُ محرابِ المتصفّح في ترويسة القيود، يصيّره المولِّدُ قبل التحليل.
 _URL_SITE_CONTENT = (
-    ("site/build.py", 'raw = render_urls(open(os.path.join(CONTENT, fn), encoding="utf-8").read())'),
+    ("site/build.py", 'raw = render_urls(open(os.path.join(content_dir, fn), encoding="utf-8").read())'),
     ("site/sitegen/data.py", "return _URLS_MOD.render(text, URLS)"),
 )
 _URL_RENDERED = {
@@ -7392,6 +7684,8 @@ _URL_RENDERED = {
     "site/content/policies.md": _URL_SITE_CONTENT,
     "site/content/start.md": _URL_SITE_CONTENT,
     "site/content/terminal.md": _URL_SITE_CONTENT,
+    # ودليلُ المساهم (‏`site/dev/`) يمرّ بالدالّة نفسِها (‏`_collect` في `build.py`): روابطُه إلى ملفّات المستودع.
+    "site/dev/start.md": _URL_SITE_CONTENT,
     # ملاحظاتُ الإصدار يبنيها المولِّدُ مُصيَّرةً؛ و`v1_126` سجلٌّ تاريخيٌّ حرفيّ (‏url_allowlist.json).
     "release-notes/v1_143.md": (
         ("site/sitegen/notes.py", "out[name] = render_urls(text)"),
@@ -7427,6 +7721,14 @@ _URL_RENDERED = {
 # شكلُ الرمز لا صيغتُه الصارمة (‏`urls.TOKEN`): ‏`@@site|host@@` أو `@@Site@@` لا يطابق الصارمة، فلا
 # يمرّ على التصيير ولا يراه كنسٌ بها — ويُشحَن نصًّا.
 _URL_TOKEN_SHAPE = re.compile(r"@@[A-Za-z_]+(?:\|[A-Za-z_]+)?@@")
+# رموزُ تغليف المنبع نفسِه، لا رموزُ عناوين: يصيّرها gulpfile.vscode.ts لا build.sh (‏`@@VERSIONFOLDER@@` في
+# بلاطة قائمة ابدأ ⇐ ‏`replace('@@VERSIONFOLDER@@', …)`). بالاسم وبالملفّ الذي يمرّ على gulp، فرمزُ عنوانٍ جديد
+# لا يختبئ بينها، ولا يُشحن الرمزُ نصًّا من ملفٍّ لا يصيّره أحد.
+_UPSTREAM_PLACEHOLDERS = {
+    "assets/branding/windows/VisualElementsManifest.xml": frozenset({"@@VERSIONFOLDER@@"}),  # يصيّره gulpfile
+    "assets/branding/README.md": frozenset({"@@VERSIONFOLDER@@"}),        # يصفه للمساهم
+    "tests/bundle/check_injected.py": frozenset({"@@VERSIONFOLDER@@"}),   # يقارن ما بعده في البلاطة المشحونة
+}
 _URL_TOKEN_DESCRIBERS = ("urls.json", "build/lib/urls.py", "tests/static/test_urls.py",
                          "tests/static/lint_patchers.py", "tests/meta/mutants.json")
 
@@ -7449,7 +7751,7 @@ def _url_tokens_rendered():
             text = _read(os.path.join(ROOT, *rel.split("/")))
         except (OSError, UnicodeDecodeError):
             continue
-        n = len(_URL_TOKEN_SHAPE.findall(text))
+        n = len([t for t in _URL_TOKEN_SHAPE.findall(text) if t not in _UPSTREAM_PLACEHOLDERS.get(rel, ())])
         if n:
             found[rel] = n
     stray = sorted(set(found) - set(_URL_RENDERED))
@@ -9135,10 +9437,24 @@ def _every_advertised_platform_is_actually_built():
         "منصّةٌ تُعلِنُها الصفحةُ ولا تبنيها مصفوفةُ البناء:\n       "
         + "\n       ".join(missing_ci)
         + "\n       الأثر: فرعُ تغليفٍ مكتوبٌ لا يُشغّلُه أحدٌ [PKG-01].")
-    stray = [d for d in sorted(declared) if d not in ids]
+    stray = [d for d in sorted(declared) if d not in ids and d != "web"]
     assert not stray, (
         "المصفوفةُ تبني معرّفًا لا تعرفه صفحةُ التنزيل: " + ", ".join(stray)
         + " — وظيفةُ ساعةٍ تُنتِج أصلًا لا يظهر في الجدول [PKG-01].")
+
+    # ── ٣ · ونسخةُ الويب أصلٌ خارجَ الجدول [WEB-11] ──
+    # لا صفَّ لها في الصفحة فلا يطلبها الضلعان أعلاه، ولا يراها أحدٌ إن سقطت: يبقى الإصدارُ بلا
+    # نسخة ويب، ويبقى المضيفُ الثابتُ على السابق. فتُطلَب في صفِّ لينكس x64 وحدَه — مرّتان
+    # أصلان بالاسم نفسِه يكتب ثانيهما فوق أوّلهما — وبفرعٍ يتحقّق من الشجرة قبل أن يحزمها.
+    _web_rows = [m.group(1).strip() for m in _re.finditer(
+        r"-\s*\{\s*name:\s*([^,]+),[^}]*?assets:\s*[^,}]*(?<![\w-])web(?![\w-])", wf)]
+    assert _web_rows == ["لينكس x64"], (
+        "نسخةُ الويب (‏`web` في `assets:`) تُحزَم من صفِّ «لينكس x64» وحدَه، ووُجدت في: %r — "
+        "فإمّا إصدارٌ بلا نسخة ويب، وإمّا أصلان بالاسم نفسِه [WEB-11]" % (_web_rows,))
+    for _need in ('want web', 'patch_web_host.py" --verify "$WEB"', 'web_tree.py" pack "$WEB" "$DIST/$STEM-web.tar.gz"'):
+        assert _need in pkg, (
+            "فرعُ نسخة الويب في `build/package_assets.sh` ينقصه `%s`: شجرةٌ لم تُتحقَّق تُحزَم كما هي، "
+            "أو لا تُحزَم أصلًا [WEB-11]" % _need)
 
 
 @check("سكربتاتُ البناء تطبع العربيّةَ بـUTF-8 لا بترميز الطرفيّة [ENC-01]")
@@ -9266,26 +9582,585 @@ def _l3_profiles_outside_repo():
                        + " — أضِفه إلى TESTS_IGNORED_OUTPUTS بسببٍ مكتوب [TST-01]")
 
 
-def _assert_lines():
-    return {i + 1 for i, line in enumerate(_read(__file__).splitlines())
-            if line.strip().startswith("assert ")}
+# صعودٌ بالعدّ مسموحٌ به تحت `tests/`، بسببٍ مكتوب. المفتاح (الملفّ، نصٌّ من السطر)، والإعفاءُ
+# للمقطع المطابَق **داخل** ذلك النصّ وحده، لا للسطر كلِّه: صعودٌ آخرُ في السطر نفسِه يُرى. والمدخلُ
+# الذي لم يعد يطابق شيئًا يُفشِل الفحص، فلا تبقى القائمةُ تغطّي ما زال.
+CLIMB_ALLOWED = {
+    ("tests/run.sh", '"$HERE/../.upstream/'):
+        "المشغّلُ في جذر tests/ ويبقى فيه بعد النقل؛ `..` منه هو جذرُ المستودع دائمًا",
+    ("tests/run.sh", '"$HERE/../extensions/'):
+        "المشغّلُ في جذر tests/ ويبقى فيه بعد النقل؛ `..` منه هو جذرُ المستودع دائمًا",
+    ("tests/bundle/check_injected.py", "os.path.dirname(os.path.dirname(_apps[0]))"):
+        "يصعد داخل حزمة التطبيق المبنيّة (‏resources/app ← الجذر المُوزَّع)، لا داخل المستودع",
+    ("tests/docs/site_guard/core.py", "DOCS_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))"):
+        "‏site_guard حزمةٌ فرعيّةٌ من docs/ تنتقل معها؛ أبوها هو docs/ أينما كانت",
+    ("tests/docs/dl_sandbox.js", "'data-base' ? '..'"):
+        "قيمةُ سِمةٍ في DOM وهميّ (‏data-base لصفحةٍ في مجلّدٍ فرعيّ)، لا مسارُ ملفّ",
+    ("tests/docs/site_guard/guides.py", 'if joined == ".." or joined.startswith("../"):'):
+        "يحلّ رابطَ href داخل مخرَج الموقع كما يحلّه المتصفّح ويرفض ما خرج منه، لا يصعد في المستودع",
+    ("tests/docs/site_guard/guides.py", 'if path.endswith("/") or path in ("", ".", ".."):'):
+        "رابطُ href ينتهي بمجلّدٍ فيُكمَل بـ index.html كما يفعل المضيف، لا مسارُ ملفٍّ في المستودع",
+    ("tests/meta/mutation.mjs", '!r.split("/").includes("..")'):
+        "يرفض `..` في مسارات الطفرات، لا يصعد بها",
+    ("tests/meta/mutation.mjs", '.replace("$HERE/../", "")'):
+        "يحوّل نصَّ run.sh (‏`$HERE/../extensions/…`) إلى مسارٍ من الجذر، لا يصعد بنفسه",
+    ("tests/static/test_urls.py", '(os.pardir, "bin", "bash.exe"), (os.pardir, os.pardir, "bin", "bash.exe")'):
+        "يصعد من مجلّد git.exe المثبَّت إلى bash.exe بجواره، لا داخل المستودع",
+    ("tests/static/test_cloudflare_job.py", '(os.pardir, "bin", "bash.exe"), (os.pardir, os.pardir, "bin", "bash.exe")'):
+        "يصعد من مجلّد git.exe المثبَّت إلى bash.exe بجواره، لا داخل المستودع",
+    ("tests/static/lint_patchers.py", "os.path.dirname(os.path.dirname(os.path.realpath(git)))"):
+        "يصعد من git.exe المثبَّت إلى جذر Git لإيجاد bash.exe، لا داخل المستودع",
+}
+
+
+@check("جذرُ المستودع بالبحث عن upstream.json لا بعدّ المستويات [TST-02]")
+def _tests_root_by_search():
+    """لا ملفَّ تحت `tests/` يبلغ جذرَ المستودع أو مجلّدًا شقيقًا بعدّ `..`.
+
+    نقلُ ملفٍّ مستوًى واحدًا (‏`static/` ← `L0-static/…`) يكسر كلَّ صعودٍ بالعدّ بصمت: المسارُ
+    يُحسَب، ويشير إلى مجلّدٍ آخر، وكثيرٌ من الفحوص يتخطّى حين لا يجد ملفَّه. فالجذرُ يُحسَب في كلّ
+    ملفٍّ بأوّل أبٍ فيه `upstream.json`، وكلُّ مسارٍ آخر يُبنى منه (‏`join(ROOT, "tests", …)`).
+    ولا ملفَّ مشتركًا لذلك عمدًا: استيرادُه نفسُه يحتاج مسارًا نسبيًّا، فيعود العدُّ في سطر الاستيراد.
+
+    شاهدُ التفعيل: كلُّ إسنادٍ لـ`ROOT` يُشتقّ من موضع الملفّ (‏`HERE`، `__file__`،
+    `import.meta`) يبحث عن `upstream.json` في **شيفرته** لا في تعليقه، ويُرى منها في `.py` و`.mjs`
+    كليهما، ويُرى بحثُ الصدفة في `.sh`: ماسحٌ يُسقط امتدادًا بعطبٍ يحمرّ. و`ROOT` الثابتُ في اختبار
+    وحدةٍ (‏`dump_norm.test.mjs`: مسارٌ مُختلَق) ليس صعودًا فلا يُعَدّ.
+
+    والبحثُ يقف عند أقرب `upstream.json`، وشجراتُ العمل تقع داخل نسخة المالك (‏`.claude/worktrees/`).
+    فشجرةٌ بلا العلامة كانت ستختبر نسخةَ المالك فوقها بلا خطأ؛ لذلك يُطابَق الجذرُ بجذر git.
+
+    سطورُ هذا الفحص نفسِه وقائمةِ `CLIMB_ALLOWED` تُستثنى من المسح: فيها الأنماطُ التي يبحث عنها.
+
+    **حدودُه** (صيغٌ معروفة لا برهان): يرى الجملةَ الملفوفة على أسطر، والاسمَ المُسنَد من موضع الملفّ
+    (‏`D = dirname(…)` ثمّ `dirname(D)`). ولا يرى ما يمرّ عبر ثابتٍ أو حسابٍ أو دالّة: ‏`UP = '../..'`
+    ثمّ `resolve(HERE, UP)`، ‏`list(…parents)[1]`، ‏`HERE.split(sep).slice(0, -2)`. مطاردتُها بأنماطٍ
+    أكثر تكلّف أكثرَ ممّا تنفع؛ والمراجعةُ تراها. وما داخل نصٍّ متعدّد الأسطر (‏`${…}` في قالبٍ ممتدّ)
+    يُفحص للصعود سطرًا سطرًا ولا يُضمّ. والنثرُ في docstring أو قالب يُفحص كالشيفرة، وكذلك جسمُ
+    heredoc في الصدفة: المثالُ التاريخيّ مكانُه تعليقُ `#`/`//`، والمقصودُ منه في CLIMB_ALLOWED.
+
+    **النطاقُ مجمَّد**: صيغةٌ جديدةٌ لا يراها الفحص تُضاف إلى «حدوده» أعلاه أو إلى CLIMB_ALLOWED، لا
+    إلى الماسح. كلُّ جولةٍ وسّعت الماسحَ أصلحت عطبًا وكشفت التالي (مراجعةُ الجولات ٣–٥).
+    """
+    # ‏أوّلًا جذرُ git: في الحالة التي وُضع لها (شجرةُ عملٍ بلا `upstream.json` داخل نسخة المالك) يمسح
+    # الفحصُ ملفّاتِ المالك، فلو جاء آخرًا لاختبأ السببُ وراء فشلٍ لا علاقةَ له به.
+    # ‏البحثُ يتجاوز شجرةً بلا علامةٍ إلى النسخة فوقها، فيُفحَص أنّ جذرَ git ليس **تحت** الجذر المحسوب.
+    # والعكسُ سليم: مستودعُنا مجلّدٌ داخل مستودعٍ أكبر (‏subtree) جذرُ git فيه **فوق** جذرنا. ولا يحمي
+    # هذا إلّا تشغيلاتِ L0؛ السكربتُ المُشغَّل وحده لا يُفحَص.
+    env = dict(os.environ, LC_ALL="C", LANGUAGE="C")
+    try:
+        top = subprocess.run(["git", "-C", HERE, "rev-parse", "--show-toplevel"],
+                             capture_output=True, text=True, env=env)
+    except FileNotFoundError:
+        top = None
+        print("       ⏭️  لا git على المسار: لم يُطابَق الجذرُ بشجرة العمل [TST-02]")
+    if top is not None and top.returncode != 0:
+        # خارجَ git (نسخةٌ مؤقّتة) لا شجرةَ تُطابَق. وأيُّ رفضٍ آخر (‏dubious ownership) يحمرّ لا يُتخطّى.
+        assert "not a git repository" in top.stderr, (
+            "git rev-parse رفض: %s — لم يُطابَق الجذرُ بشجرة العمل [TST-02]" % top.stderr.strip())
+        print("       ⏭️  خارج git: لم يُطابَق الجذرُ بشجرة العمل [TST-02]")
+    elif top is not None:
+        t = os.path.normcase(os.path.realpath(top.stdout.strip()))
+        r = os.path.normcase(os.path.realpath(ROOT))
+        # ‏قرصان مختلفان (‏subst، أو نقلٌ عبر junction): لا يكون أحدُهما تحت الآخر، و`commonpath` يرمي.
+        below = (t != r and os.path.splitdrive(t)[0] == os.path.splitdrive(r)[0]
+                 and os.path.commonpath([t, r]) == r)
+        assert not below, ("الجذرُ بالبحث %s ليس جذرَ git %s بل فوقه — شجرةُ عملٍ بلا upstream.json تختبر "
+                           "النسخةَ فوقها [TST-02]" % (ROOT, top.stdout.strip()))
+
+    # ‏أصولُ الموضع: أسماءٌ تحمل مجلّدَ الملفّ أو مسارَه. وكلُّ اسمٍ يُسنَد منها في الملفّ نفسِه
+    # (‏`const D = dirname(fileURLToPath(import.meta.url))`، `P = Path(__file__).parent`) يصير أصلًا
+    # هو الآخر، فلا يُفلت الصعودُ بتسمية المجلّد اسمًا غيرَ HERE. وما كان منها **مجلّدًا** (‏`dirname(`
+    # أو `.parent` في إسناده) فأبوه صعود: ‏`dirname(D)`، ‏`D.parent`.
+    BASE_ORIGIN = ("HERE", "__dirname", "__file__", "import.meta", "$0", "BASH_SOURCE")
+    BASE_DIRS = ("HERE", "__dirname")
+    ASSIGN = re.compile(r"^\s*(?:export\s+)?(?:(?:const|let|var)\s+)?([A-Za-z_$][\w$]*)\s*(?::\s*[\w.\[\]]+\s*)?=(?!=)(.*)$")
+    YIELDS_DIR = re.compile(r"dirname\(|\.parent\b")
+    LITERAL = re.compile(r"\"[^\"]*\"|'[^']*'|`[^`$]*`")
+    DOTDOT = r"""["'`](?:\./)*\.\./"""                                         # "../…" و"./../…"
+
+    def alt(names):
+        return "(?:%s)" % "|".join(r"(?<![\w.])" + re.escape(n) + r"(?![\w$])" for n in sorted(names))
+
+    def climbs_for(origin, dirs):
+        o, d = alt(origin), alt(dirs)
+        return [
+            re.compile(r"dirname\([^;\n]*dirname\("),                          # dirname(… dirname(…))
+            re.compile(r"dirname\((?:[\w.]+\()*\s*" + d + r"\s*\)"),            # dirname(HERE)، dirname(realpath(D))
+            re.compile(r"""(["'`])\.\.\1"""),                                   # ".." مكوِّنُ مسار
+            re.compile(r"new URL\(\s*" + DOTDOT),                               # new URL("../…")
+            re.compile(r"""^\s*(?:import|export)\b[^;\n]*\bfrom\s*""" + DOTDOT),  # import … from "../dx/…"
+            re.compile(r"\b(?:import|require)\(\s*" + DOTDOT),                  # import("../…")، require("../…")
+            # ‏نسبةً إلى مجلّد العمل لا إلى الملفّ: ينكسر بالنقل وبتغيير مجلّد التشغيل كليهما.
+            re.compile(r"\b(?:open|readFileSync|readFile|existsSync|statSync|readdirSync)\(\s*" + DOTDOT),
+            re.compile(o + r"""[^;\n]*?["'`/\\]\.\.(?![\w.])"""),              # HERE … "../…" و"\\..\\"
+            re.compile(r"\b(?:os\.(?:path\.)?)?pardir\b"),                    # os.pardir، os.path.pardir، pardir
+            re.compile(r"^\s*from\s+\.\."),                                    # from ..x import y
+            re.compile(r"\brsplit\(\s*os\.sep"),                                # HERE.rsplit(os.sep, 2)[0]
+            re.compile(r"\bsplit\(\s*" + d + r"\s*\)\s*\[\s*0"),               # os.path.split(HERE)[0]
+            re.compile(r"\.parent\s*\.parent\b|\.parents\[\s*-?\d+\s*\]|\bHERE\w*\.parent\b|"
+                       + d + r"\)?\.parent\b"),                                 # pathlib
+        ]
+    SH_CLIMBS = [
+        re.compile(r"/\.\.(?![\w.])"),                                      # …/.. أيًّا كان ما بعده
+        re.compile(r"\b(?:cd|pushd)\s+\.\.(?![\w.])"),
+        re.compile(r"""dirname\s+["']?\$\(\s*dirname"""),
+        re.compile(r"""(?:^|[;&|]\s*|\s)(?:source|\.)\s+["']?(?:\./)*\.\./"""),  # . ../lib.sh
+    ]
+    ROOT_DEF = re.compile(r"^\s*(?:export\s+)?(?:(?:const|let|var)\s+)?ROOT\s*(?::\s*[\w.\[\]]+\s*)?=(?!=)(.*)$")
+    FROM_HERE = re.compile(alt(BASE_ORIGIN))
+    # ‏التعليقُ الذيليّ يُحذف لفحص `ROOT` وحده (كي لا يكفيه `# upstream.json` في التعليق). أمّا أنماطُ
+    # الصعود فتجري على السطر كاملًا: الحذفُ يقطع ما بعد `" # "` أو `"https:// "` داخل نصٍّ فيُخفي شيفرةً.
+    TAIL = {".py": re.compile(r"(?:^|\s)#\s.*$"), ".sh": re.compile(r"(?:^|\s)#\s.*$")}
+    TAIL_JS = re.compile(r"(?:^|\s)//\s.*$")
+    SH_SEARCH = re.compile(r"""\[\s*!?\s*-f\s+["']?\$\w+/upstream\.json""")
+    JOIN_MAX = 12
+
+    TRIPLE = re.compile(r'"""[\s\S]*?"""|' + r"'''[\s\S]*?'''")
+    BARE_JS = re.compile(r"`[^`]*`")  # ‏قالبُ JS المُغلَق في سطره، بـ`${…}` أو بدونه
+    ESCAPED = re.compile(r"\\.")      # ‏`"'\""`: الاقتباسُ المُهرَّب لا يُغلق نصًّا ولا يفتحه
+    # ‏تعبيرٌ نمطيٌّ في JS (‏`/`/`): يُفرَّغ قبل البحث عن قالب، وإلّا ظُنّت علامتُه فتحًا.
+    REGEX_JS = re.compile(r"([=(,:!&|?;{}]\s*|^\s*|\breturn\s+)/(?![/*])(?:\[[^\]\n]*\]|[^/\n\[])+/[a-z]*")
+    JS_EXT = (".mjs", ".js", ".cjs")
+
+    def scan_line(s, quotes, comment, triples):
+        """⇒ (السطرُ بنصوصٍ مفرَّغة حتّى التعليق، فاتحُ نصٍّ متعدّد الأسطر أو None). يمرّ حرفًا حرفًا:
+        الاقتباسُ الثلاثيّ يُرى **قبل** أن يُفرَّغ المفرد (التعبيرُ النمطيّ كان يأكل الفاتحَ فلا يُتتبَّع docstring)،
+        و`#`/`//` داخل نصٍّ ليس تعليقًا. والقالبُ (‏`` ` ``) الذي لا يُغلق في سطره فاتح؛ والمفردُ غيرُ المُغلق
+        يُترك (خطأُ صياغةٍ لا نصٌّ ممتدّ)."""
+        out, i = [], 0
+        while i < len(s):
+            t = next((x for x in triples if s.startswith(x, i)), None)
+            if t:
+                return "".join(out), t
+            if s.startswith(comment, i):
+                break
+            c = s[i]
+            if c in quotes:
+                j = s.find(c, i + 1)
+                if j < 0:
+                    if c == "`":
+                        return "".join(out), "`"
+                    break
+                out.append('""')
+                i = j + 1
+                continue
+            out.append(c)
+            i += 1
+        return "".join(out), None
+
+    def physical(text, ext):
+        """⇒ [(رقمُ السطر، السطرُ كاملًا، شيفرتُه بلا تعليقٍ ذيليّ، شيفرتُه بنصوصٍ مفرَّغة، داخلَ نصّ؟)]
+        لكلّ سطرٍ غيرِ تعليق، و⇒ موضعَ نصٍّ متعدّد الأسطر لم يُغلق حتّى آخر الملفّ (أو None).
+
+        تتبُّعُ النصوص متعدّدة الأسطر (‏docstring بايثون، قالبُ JS) يخدم **عدَّ الأقواس وفحوصَ رأس
+        السطر وحدها**: سطرٌ داخل نصٍّ لا يفتح جملةً ولا يُسنِد ROOT. أمّا أنماطُ الصعود فتجري على كلّ
+        سطرٍ أيًّا كان الظنّ، فلا يُخفي خطأُ التتبّع صعودًا. وخطؤه يُرى: نصٌّ «مفتوح» حتّى آخر الملفّ
+        يحمرّ."""
+        tail = TAIL.get(ext, TAIL_JS)
+        out, open_by, opened_at = [], None, None
+        for no, ln in enumerate(text.splitlines(), 1):
+            rest, inside = ln, bool(open_by)
+            if open_by:  # داخلَ نصٍّ متعدّد الأسطر: ما بعد الإغلاق شيفرة
+                at = ESCAPED.sub("__", rest).find(open_by)
+                if at < 0:
+                    out.append((no, ln, "", "", True))
+                    continue
+                # ‏ما قبل الإغلاق داخلَ النصّ (‏`  ${join(HERE, "../x")}` ثمّ الإغلاق): يُفحص للصعود كذلك.
+                out.append((no, rest[:at + len(open_by)], "", "", True))
+                rest, open_by, inside = rest[at + len(open_by):], None, False
+            s = rest.lstrip()
+            # ‏التعليقُ بصيغة لغة الملفّ: ‏`**({} …)` في بايثون شيفرةٌ لا سطرُ تعليقِ JS. و`*/ const ROOT = …`
+            # في JS شيفرةٌ بعد إغلاق تعليق.
+            if ext in (".py", ".sh"):
+                comment = s.startswith("#")
+            else:
+                comment = s.startswith(("//", "/*")) or (s.startswith("*") and not s.startswith("*/"))
+            if comment:
+                continue
+            # ‏`bare`: الشيفرةُ والنصوصُ مفرَّغة، لعدّ الأقواس. المُهرَّبُ أوّلًا، ثمّ النصوصُ المُغلقة، ثمّ
+            # التعليقُ الذيليّ (فـ`# see """` لا يفتح نصًّا)، ثمّ يُبحث عن نصٍّ يُفتح ولا يُغلق: يُقطع عنده،
+            # فما بعده نصٌّ لا شيفرة، وقوسُه (‏`"""… url(`) لا يفتح جملة.
+            bare = ESCAPED.sub("__", rest)
+            if ext == ".py":
+                bare, open_by = scan_line(TRIPLE.sub('""', bare), ("'", '"'), "#", ('"""', "'''"))
+            elif ext in JS_EXT:
+                bare, open_by = scan_line(REGEX_JS.sub(r'\1""', bare), ("'", '"', "`"), "//", ())
+            else:
+                bare = tail.sub("", LITERAL.sub('""', bare))
+            if open_by:
+                opened_at = no
+            if s:
+                out.append((no, rest, tail.sub("", rest), bare, inside))
+        return out, (opened_at if open_by else None)
+
+    def statements(lines):
+        """⇒ [(السطرُ الأوّل، الجملةُ مضمومة، شيفرتُها مضمومة)]: الجملةُ الممتدّة على أسطرٍ ما دامت
+        أقواسُها مفتوحة (‏`dirname(⏎ dirname(…))` كما يلفّه black). الأقواسُ تُعدّ **بعد تفريغ النصوص**،
+        فـ`"url("` لا يفتح جملة؛ وحتّى JOIN_MAX سطرًا."""
+        out, buf, cbuf, start, n, depth = [], "", "", 0, 0, 0
+        for no, raw, code, bare, _inside in lines:
+            if not n:
+                start, buf, cbuf = no, raw, code
+            else:
+                buf += " " + raw.strip()
+                cbuf += " " + code.strip()
+            n += 1
+            depth += bare.count("(") - bare.count(")")
+            if depth > 0 and n < JOIN_MAX:
+                continue
+            out.append((start, buf, cbuf))
+            n, depth = 0, 0
+        if n:
+            out.append((start, buf, cbuf))
+        return out
+
+    own = os.path.abspath(__file__)
+    src = _read(own).splitlines()
+    a = src.index("CLIMB_ALLOWED = {")
+    own_skip = set(range(a + 1, src.index("}", a) + 2))
+    body, first = inspect.getsourcelines(sys._getframe().f_code)
+    own_skip.update(range(first, first + len(body)))
+
+    base = os.path.join(ROOT, "tests")
+    snapshot = os.path.join(base, "apply", "snapshot") + os.sep
+    bad, used, roots = {}, set(), {".py": 0, ".mjs": 0, ".sh": 0}
+    # ‏os.walk لا glob: ‏glob يُسقط المجلّداتِ المخفيّة (‏`tests/.x/`) بصمت. ولا تخطّيَ «للثنائيّ»:
+    # كلُّ ملفٍّ بهذه الامتدادات نصٌّ يُقرأ UTF-8 (‏regex-richness.cjs فيه NUL ويُقرأ)، وما لا يُقرأ يحمرّ.
+    for path in sorted(os.path.join(d, f) for d, _, fs in os.walk(base) for f in fs):
+        ext = os.path.splitext(path)[1]
+        if path.startswith(snapshot) or ext not in (".py", ".mjs", ".js", ".cjs", ".sh"):
+            continue
+        rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
+        keys = [k for k in CLIMB_ALLOWED if k[0] == rel]
+        lines, unclosed = physical(_read(path), ext)
+        lines = [x for x in lines if not (path == own and x[0] in own_skip)]
+        if unclosed and not (path == own and unclosed in own_skip):
+            bad[(rel, unclosed, "str")] = ("%s:%d: نصٌّ متعدّد الأسطر «مفتوح» حتّى آخر الملفّ — تتبُّعُ النصوص "
+                                           "ضلّ، ففحوصُ رأس السطر بعده عمياء" % (rel, unclosed))
+        code_lines = [x for x in lines if not x[4]]
+        # ‏فحصُ ROOT وتتبّعُ الأسماء على كلّ سطرٍ غيرِ تعليق كذلك: خطآن في تتبّع النصوص يتعادلان في آخر
+        # الملفّ فلا يراهما شاهدُ «المفتوح»، وما بينهما شيفرةٌ ظُنّت نصًّا. إصابةٌ زائدةٌ في docstring
+        # تحمرّ ظاهرةً، واسمٌ زائدٌ يزيد الأنماطَ فقط؛ فلا يُعمي خطأُ التتبّع فحصًا، بل يمسّ الضمَّ وحده.
+        any_lines = [(n_, c_ or r_) for n_, r_, c_, _b, _i in lines]
+
+        origin, dirs = set(BASE_ORIGIN), set(BASE_DIRS)
+        for _ in range(3):  # سلاسلُ الأسماء: D من import.meta، ثمّ E من D …
+            o = re.compile(alt(origin))
+            for _no, c in any_lines:
+                m = ASSIGN.match(c)
+                # ‏النصوصُ الحرفيّة تُفرَّغ: ‏`{ "$HERE": "tests" }` نصٌّ لا موضعُ ملفّ.
+                if m and m.group(1) != "ROOT" and o.search(LITERAL.sub('""', m.group(2))):
+                    origin.add(m.group(1))
+                    if YIELDS_DIR.search(m.group(2)) or re.fullmatch(r"\s*" + alt(dirs) + r"\s*;?\s*", m.group(2)):
+                        dirs.add(m.group(1))
+        pats = climbs_for(origin, dirs) + (SH_CLIMBS if ext == ".sh" else [])
+        joined = statements(code_lines)
+
+        # ‏إسنادُ ROOT: على الجملة المضمومة (‏`ROOT = next(⏎ …)` كما يلفّه black)، وعلى كلّ سطرٍ فعليّ
+        # كذلك (سطرٌ ضُمَّ خطأً إلى جملةٍ قبله لا يغيب). ويُعدّ الموضعُ مرّةً واحدة.
+        seen_roots = set()
+        if ext != ".sh":  # في الصدفة يُسنَد الجذرُ ثمّ تصعد به حلقةٌ يراها SH_SEARCH
+            for no, code in [(n_, c_) for n_, _r, c_ in joined] + any_lines:
+                m = ROOT_DEF.match(code)
+                if not (m and FROM_HERE.search(m.group(1))) or no in seen_roots:
+                    continue
+                seen_roots.add(no)
+                if "upstream.json" in m.group(1):
+                    roots[ext] = roots.get(ext, 0) + 1
+                else:
+                    bad[(rel, no, "root")] = "%s:%d: ROOT لا يبحث عن upstream.json" % (rel, no)
+        if ext == ".sh":
+            roots[".sh"] += sum(1 for _n, c in any_lines if SH_SEARCH.search(c))
+        # ‏أنماطُ الصعود على **كلّ** سطرٍ غيرِ تعليق (داخلَ نصٍّ أو لا) وعلى الجملة المضمومة: الأوّلُ يرى ما
+        # في رأس السطر (‏`from "../"`) ولا يعميه خطأُ تتبّع النصوص، والثاني ما لُفَّ على أسطر.
+        for no, text in [(n_, r_) for n_, r_, _c, _b, _i in lines] + [(n_, r_) for n_, r_, _c in joined]:
+            for pat in pats:
+                for hit in pat.finditer(text):
+                    # الإعفاءُ للمقطع المطابَق داخل **أيِّ** ظهورٍ للمفتاح في السطر، لا للسطر كلِّه.
+                    cover = [k for k in keys
+                             for at in (x.start() for x in re.finditer(re.escape(k[1]), text))
+                             if at <= hit.start() and hit.end() <= at + len(k[1])]
+                    if cover:
+                        used.update(cover)
+                    else:
+                        bad.setdefault((rel, no, "climb"), "%s:%d: %s" % (rel, no, text.strip()[:90]))
+    blind = [e for e, n in roots.items() if n < 1]
+    assert not blind, ("لا إسنادَ لـROOT يبحث عن upstream.json في %s تحت tests/ — البحثُ لا يرى شيئًا%s [TST-02]"
+                       % ("، ".join(blind),
+                          " (بحثُ الصدفة اليومَ في tests/static/test_curl_shim.sh وحده: هل أُعيدت كتابتُه؟)"
+                          if ".sh" in blind else ""))
+    stale = sorted(set(CLIMB_ALLOWED) - used)
+    assert not stale, ("مدخلٌ في CLIMB_ALLOWED لا يطابق شيئًا: "
+                       + " ؛ ".join("%s ‹%s›" % k for k in stale) + " — احذفه [TST-02]")
+    assert not bad, ("صعودٌ بعدّ المستويات تحت tests/ (ينكسر بصمتٍ حين يُنقل الملفّ): "
+                     + " ؛ ".join(bad.values()) + " — ابحث عن upstream.json: "
+                     "`ROOT = next((str(p) for p in …parents if (p / \"upstream.json\").is_file()), None) "
+                     "or sys.exit(…)` (وفي JS ‏`statSync(…)?.isFile()`) ثمّ join(ROOT, \"tests\", …)، "
+                     "أو أضِف المسموحَ إلى CLIMB_ALLOWED بسببٍ مكتوب. ومثالٌ نثريّ في docstring أو قالب يُفحص "
+                     "كالشيفرة: أعِد صياغتَه أو انقله إلى تعليق `#`/`//` [TST-02]")
+
+
+
+# ‏اختبارٌ يُفسد نسخَ الأسماء عمدًا ليقيس `patched()` نفسَه — بسببٍ مكتوب، ويحمرّ المدخلُ إن زال ملفُّه.
+PATCH_SCAN_EXEMPT = {
+    "tests/static/test_lint_framework.py": "يقيس patched(): يُفسد نسخةً عمدًا ليرى كشفَ الانجراف",
+}
+# ‏نداءاتٌ تُسنِد اسمًا بنصّه أو بكلمته المفتاحيّة: ‏`setattr(lp, "ROOT", …)`، و`lp.__setattr__("ROOT", …)`،
+# و`mock.patch.object(lp, "ROOT", …)`، و`mock.patch.dict(vars(lp), ROOT=…)`، و`vars(lp).update(ROOT=…)`.
+_SETTER_CALLS = {"setattr", "delattr", "__setattr__", "__delattr__", "object", "dict", "update", "setdefault"}
+
+
+def _shared_names():
+    """الأسماءُ المشتركة: ما تُعرِّفه وحدةٌ محمَّلة من lint_checks في مستواها الأعلى، وما تستورده نقطةُ الدخول
+    منها — ثابتٌ في وحدة موضوع (‏`MUST_DECLARE_URLS`) أو دالّةٌ تُستبدل (‏`lp._product = lambda: …`) يُبدَّل
+    بإسنادٍ فيبقى أثرُه حيث لا يُقرأ: الوحدةُ المنقولة تستدعي نسختَها، فيقيس الاختبارُ الحقيقيَّ ويخضرّ.
+    القيمُ كلُّها، والدوالُّ **الخاصّة** وحدها (اسمُها يبدأ بـ`_`): العامّةُ (‏`check`) أسماءٌ شائعةٌ
+    تُحمِّر ما لا علاقةَ له (‏`cfg.check = 1`). لا الوحداتُ (‏`os`، `M`). وثمنُ الخاصّة أنّ اسمًا عامًّا
+    منها (‏`self._read = open`) يحمرّ في اختبارٍ يذكر lint_patchers: رسالةُ الحارس تدلّ على `patched`،
+    والاسمُ الآخرُ للخاصّيّة يُصلحه. ولا يُرى اسمٌ يُركَّب وقتَ التشغيل (‏`"lp.%s = 1" % "ROOT"`): ذلك
+    تحايلٌ مقصود لا خطأٌ يقع."""
+    names = set()
+    for mod, space, path in _lint_spaces():
+        defined, imported = _top_names(path)
+        cand = set(imported) if mod == "lint_patchers" else defined
+        names |= {n for n in cand if n in space and not n.startswith("__")
+                  and (not callable(space[n]) or n.startswith("_"))
+                  and not isinstance(space[n], types.ModuleType)}
+    return names
+
+
+# ‏مسارُ اسمٍ مشتركٍ نصًّا: ‏`mock.patch("lint_checks.core.ROOT", …)` يبدّل نسخةَ core وحدها.
+_LINT_PATH = re.compile(r"\blint_checks\.\w+\.(\w+)\b")
+
+
+def _patch_assignments(text, shared):
+    """⇒ [(السطر، الوصف)] لكلّ إسنادٍ أو حذفٍ لاسمٍ مشترك على **أيّ** وحدة في شيفرة اختبار: هدفُ إسنادٍ
+    (‏`=`، و`+=` وأخواتها، والموسوم، والصفوف والقوائم، ومتغيّرُ `for` و`with … as`)، و`del`، و`vars(x)[…]`/`x.__dict__[…]`، ونداءُ
+    إسنادٍ بالنصّ أو بالكلمة (‏`_SETTER_CALLS`)، ومسارٌ نصّيٌّ إليه (‏`"lint_checks.core.ROOT"`)؛ و`setattr`
+    و`delattr` باسمٍ متغيّرٍ يحمرّ لأنّه لا يُتحقَّق منه. وكلُّ نصٍّ يُعرَب شيفرةً ويُقرأ بالقواعد نفسها
+    (مسبارُ ‏test_policy_links شيفرةٌ في نصّ، وقد يكون فيها `x=1; lp.ROOT = 2`)، وما لا يُعرَب (قالبٌ فيه
+    ‏`%r`) يُقرأ أسطرًا يسارُها أهدافُ إسنادٍ وحدها. ولا تُقرأ سلاسلُ التوثيق ولا التعليق."""
+    out = []
+
+    def target(t, no):
+        if isinstance(t, (ast.Tuple, ast.List)):
+            for e in t.elts:
+                target(e, no)
+        elif isinstance(t, ast.Starred):
+            target(t.value, no)
+        elif isinstance(t, ast.Attribute) and t.attr in shared:
+            out.append((no, f".{t.attr}"))
+        elif isinstance(t, ast.Subscript) and isinstance(t.slice, ast.Constant) and t.slice.value in shared:
+            v = t.value
+            if (isinstance(v, ast.Call) and isinstance(v.func, ast.Name) and v.func.id == "vars") or (
+                    isinstance(v, ast.Attribute) and v.attr == "__dict__"):
+                out.append((no, f"[{t.slice.value!r}]"))
+
+    lhs_only = re.compile(r"^\s*((?:[\w.]+\s*,\s*)*[\w.]+)\s*(?://|\*\*|<<|>>|[-+*/%|&^@])?=(?!=)")
+    queue = [(ast.parse(text), 0)]
+    while queue:
+        tree, off = queue.pop()
+        docs = {id(n.body[0].value) for n in ast.walk(tree)
+                if isinstance(n, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and n.body
+                and isinstance(n.body[0], ast.Expr) and isinstance(n.body[0].value, ast.Constant)}
+        for node in ast.walk(tree):
+            no = off + getattr(node, "lineno", 1)
+            if isinstance(node, ast.Assign):
+                for t in node.targets:
+                    target(t, no)
+            elif isinstance(node, (ast.AugAssign, ast.AnnAssign)):
+                target(node.target, no)
+            elif isinstance(node, ast.Delete):
+                for t in node.targets:
+                    target(t, no)
+            elif isinstance(node, (ast.For, ast.AsyncFor, ast.comprehension)):
+                # ‏`[0 for lp.ROOT in a]` يُسنِد كذلك (ولا سطرَ لـcomprehension فيُؤخذ من هدفه).
+                target(node.target, off + node.target.lineno)
+            elif isinstance(node, ast.withitem) and node.optional_vars is not None:
+                target(node.optional_vars, off + node.optional_vars.lineno)
+            elif isinstance(node, ast.Call):
+                f = node.func
+                fname = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else ""
+                # ‏`dict(os.environ, BUILD="1")` يبني قاموسًا جديدًا ولا يُسنِد شيئًا؛ ‏`mock.patch.dict` يُسنِد.
+                if fname not in _SETTER_CALLS or isinstance(f, ast.Name) and f.id == "dict":
+                    continue
+                said = [a.value for a in node.args if isinstance(a, ast.Constant) and isinstance(a.value, str)]
+                said += [k.arg for k in node.keywords if k.arg]
+                hit = [n for n in said if n in shared]
+                if hit:
+                    out.append((no, f"{fname}(…, {hit[0]!r})"))
+                elif fname in ("setattr", "delattr") and len(node.args) >= 2 and not isinstance(node.args[1], ast.Constant):
+                    out.append((no, f"{fname}(…, اسمٌ متغيّر)"))
+            elif isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in docs:
+                for m in _LINT_PATH.finditer(node.value):
+                    if m.group(1) in shared:
+                        out.append((no, f"«{m.group(0)}» (مسارٌ نصّيّ)"))
+                try:
+                    sub = ast.parse(textwrap.dedent(node.value))
+                except (SyntaxError, ValueError):
+                    for i, line in enumerate(node.value.splitlines()):
+                        m = lhs_only.match(line)
+                        if m:
+                            for name in re.findall(r"\.(\w+)", m.group(1)):
+                                if name in shared:
+                                    out.append((no + i, f".{name} (في نصّ)"))
+                else:
+                    queue.append((sub, no - 1))
+    return out
+
+
+@check("وحداتُ lint_checks موصولةٌ بترتيب أقسامها، ولا يُبدَّل اسمٌ مشتركٌ بإسنادٍ مباشر [TST-04]")
+def _lint_checks_wired():
+    """تقسيمُ هذا الملفّ يفتح عطوبًا صامتة:
+
+    - **وحدةُ موضوعٍ لا تُستورَد** (أو استُوردت ولم تسجّل شيئًا): فحوصُها لا تُشغَّل وL0 أخضرُ بفحوصٍ
+      أقلّ. فكلُّ ملفٍّ في `lint_checks/` سوى `core` يسجّل فحصًا، وتستورده نقطةُ الدخول بسطرٍ في مستواها
+      الأعلى؛ والمساعدُ المشترك بلا فحوصٍ يُسمّى بشرطةٍ سفليّة (‏`_helpers.py`) وتستورده وحداتُ الموضوع لا هي.
+    - **ترتيبٌ يتغيّر بلا أثر**: استيرادٌ نُقل، أو وحدةٌ حمّلتها وحدةٌ أخرى قبل موضعها. فيُقاس الترتيبُ
+      الفعليّ: فحوصُ نقطة الدخول بسطر تعريفها، وفحوصُ كلِّ وحدةٍ بسطر استيرادها فيها، متجاورةً.
+    - **استيرادٌ من الحزمة نسبيٌّ أو باسمٍ مستعار** (‏`from .core import ROOT`، `import ROOT as R`):
+      ‏`patched` يعرف حاملي الاسم من استيرادهم إيّاه بنصّه، فلا يراهما ويتركهما على الجذر الحقيقيّ.
+    - **إسنادٌ مباشرٌ لاسمٍ مشترك** في اختبار (‏`lp.ROOT = tmp`، `core.ROOT = …`، `mock.patch.object(lp,
+      "ROOT", …)`): يبدّل نسخةً واحدة والدالّةُ المنقولة تقرأ نسختَها، فيقيس الاختبارُ غيرَ المقصود ويخضرّ.
+      فالمشتركُ (‏`_shared_names`) يُبدَّل بـ`patched(...)` وحده، أيًّا كان اسمُ الوحدة في الاختبار. ويُقرأ
+      ما يذكر `lint_patchers` أو `lint_checks` نصًّا: اختبارٌ يبني المسارَ تركيبًا لا يُرى."""
+    pkg = os.path.join(HERE, "lint_checks")
+    mods = sorted(f[:-3] for f in os.listdir(pkg)
+                  if f.endswith(".py") and f not in ("__init__.py", "core.py") and not f.startswith("_"))
+    assert mods, "لا وحدةَ موضوعٍ في lint_checks/ — الحارسُ لا يرى شيئًا [TST-04]"
+    # ‏الوحدةُ التي سجّلت الفحصَ بنداء `check(...)` فيها، لا التي عرَّفت دالّتَه: فحصٌ يُسجَّل بدالّةٍ من
+    # مساعدٍ أو مصنع يُنسَب إلى موضع تسجيله.
+    registered = {core._REGISTERED_AT[n][0] for n, _ in _checks}
+    dead = [m for m in mods if "lint_checks." + m not in registered]
+    assert not dead, ("وحدةٌ في lint_checks/ لا تسجّل فحصًا (لم تستوردها lint_patchers.py في موضع "
+                      "قسمها؟): " + "، ".join(dead) + " [TST-04]")
+    helpers = sorted(m for m in registered if m.startswith("lint_checks._"))
+    assert not helpers, ("مساعدٌ (‏`_*.py`) يسجّل فحوصًا: لا تستورده نقطةُ الدخول فلا يُقاس موضعُه، ويُعفى من "
+                         "فحص الوحدة المهملة — انقل فحوصَه إلى وحدة موضوع: " + "، ".join(helpers) + " [TST-04]")
+
+    for path in [__file__] + [os.path.join(pkg, f) for f in sorted(os.listdir(pkg)) if f.endswith(".py")]:
+        for node in ast.walk(ast.parse(_read(path))):
+            if isinstance(node, ast.ImportFrom):
+                ours = node.level or (node.module or "").split(".")[0] == "lint_checks"
+                odd = node.level or any(a.asname for a in node.names)
+            elif isinstance(node, ast.Import):
+                ours = odd = any(a.name.split(".")[0] == "lint_checks" and a.asname for a in node.names)
+            else:
+                continue
+            assert not (ours and odd), (
+                f"{os.path.relpath(path, ROOT)}:{node.lineno}: استيرادٌ من lint_checks نسبيٌّ أو باسمٍ مستعار — "
+                "‏`patched` لا يرى حاملَه فيتركه على الجذر الحقيقيّ؛ استورد مطلقًا بالاسم نفسه [TST-04]")
+
+    at = {}
+    for node in ast.parse(_read(__file__)).body:
+        if isinstance(node, ast.ImportFrom) and node.module == "lint_checks":
+            for a in node.names:
+                if a.name != "core":
+                    at["lint_checks." + a.name] = node.lineno
+    assert sorted(m.split(".", 1)[1] for m in at) == mods, (
+        f"وحداتُ موضوعٍ لا تستوردها نقطةُ الدخول بسطرٍ في مستواها الأعلى: "
+        f"{sorted(set(mods) - {m.split('.', 1)[1] for m in at})} [TST-04]")
+
+    def anchor(name):
+        mod, line = core._REGISTERED_AT[name]
+        return line if mod == __name__ else at.get(mod, -1)
+    got = [n for n, _ in _checks]
+    want = [n for n, _ in sorted(_checks, key=lambda c: anchor(c[0]))]
+    assert got == want, ("ترتيبُ الفحوص ليس ترتيبَ أقسامها: أوّلُ افتراقٍ «%s» حيث يُنتظَر «%s» — وحدةٌ "
+                         "استُوردت في غير موضع قسمها، أو حمّلتها وحدةٌ أخرى قبله [TST-04]"
+                         % next((g, w) for g, w in zip(got, want) if g != w))
+
+    shared = _shared_names()
+    assert {"ROOT", "MUST_DECLARE_URLS"} <= shared, \
+        "أسماءُ lint_checks المشتركة لا تُرى — الحارسُ لا يرى شيئًا [TST-04]"
+    for rel in PATCH_SCAN_EXEMPT:
+        assert os.path.isfile(os.path.join(ROOT, *rel.split("/"))), \
+            f"مدخلٌ في PATCH_SCAN_EXEMPT لا ملفَّ له: {rel} — احذفه [TST-04]"
+    own = {os.path.normcase(os.path.abspath(__file__))}
+    bad = []
+    for d, dirs, files in os.walk(os.path.join(ROOT, "tests")):
+        # ‏نقطةُ الدخول وحزمتُها تُعرِّفان الأسماءَ ولا تُبدِّلانها.
+        dirs[:] = [x for x in dirs if x not in ("__pycache__", "node_modules")
+                   and os.path.normcase(os.path.join(d, x)) != os.path.normcase(pkg)]
+        for f in files:
+            p = os.path.join(d, f)
+            rel = os.path.relpath(p, ROOT).replace(os.sep, "/")
+            if not f.endswith(".py") or os.path.normcase(os.path.abspath(p)) in own or rel in PATCH_SCAN_EXEMPT:
+                continue
+            body = _read(p)
+            # ‏ملفٌّ لا يُحمِّل نقطةَ الدخول ولا حزمتَها لا يبدّل نسخَها: ‏`setattr` بمتغيّرٍ في أداةٍ أخرى ليس منها.
+            if "lint_patchers" not in body and "lint_checks" not in body:
+                continue
+            bad += [f"{rel}:{no}: {what}" for no, what in _patch_assignments(body, shared)]
+    assert not bad, ("إسنادٌ مباشرٌ لاسمٍ مشتركٍ من lint_checks — يبدّل نسخةً واحدة ويقيس غيرَ المقصود: "
+                     + " ؛ ".join(bad) + " — استعمل `with lp.patched(NAME=…)` [TST-04]")
+
+
+def _assert_lines(path):
+    """أسطرُ كلِّ عبارةِ `assert` في الملفّ، **كلُّها** من أوّلها إلى آخرها (‏`ast` لا بادئةُ السطر):
+    بايثون لا يُطلق حدثَ السطر على `assert (` المكسورة إلى أسطر بل على سطرٍ داخلها، و`assert(v)`
+    بلا مسافة توكيدٌ كغيره. والثمنُ أنّ سطرَ رسالة التوكيد يُحسب منه: دالّةٌ فيها تُنفَّذ بلا الشرط نادرةٌ
+    لا يُبنى عليها. ملفٌّ لا يُقرأ أو لا يُعرَب ⇒ لا توكيد فيه (يُعلَن الفحصُ صامتًا، لا ناجحًا)."""
+    try:
+        tree = ast.parse(_read(path), path)
+    except (OSError, SyntaxError, UnicodeDecodeError, ValueError):
+        return set()
+    return {n for node in ast.walk(tree) if isinstance(node, ast.Assert)
+            for n in range(node.lineno, node.end_lineno + 1)}
+
+
+# ‏ما يتتبّعه شاهدُ التفعيل: **كلُّ** ملفّ ‎.py تحت هذه الجذور، لا هذا الملفُّ وحده. فحصٌ يُنقل إلى وحدةٍ
+# أخرى (تقسيمُ هذا الملفّ حسب الموضوع)، أو يستدعي مساعدًا في وحدةٍ أخرى يُنفّذ التوكيد، يبقى مَشهودًا؛
+# وكان التتبّعُ على `__file__` وحده سيُعلنه «صامتًا» زورًا، أو يدفع إلى إعفاءٍ يُعمي الشاهد.
+# قائمةٌ لا ثابت: اختبارُ الشاهد (‏test_activation_witness.py) يضيف إليها مجلّدَ وحداته المؤقّتة،
+# ويتوكّد أنّ ‏`tests/` كلَّه فيها (لا ‏`tests/static` وحده).
+#
+# ‏وثمنُ الاتّساع مقصود: توكيدٌ في مساعدٍ مشترك تحت ‏`tests/` يشهد لكلّ فحصٍ يستدعيه — فليتوكّد المساعدُ
+# ما يخصّ مستدعيه (وجودَ ما يُفحص) لا ثابتًا عامًّا. وتوكيدٌ على مستوى وحدةٍ تُستورَد كسولًا داخل فحص
+# يشهد لأوّل فحصٍ يستوردها وحده، فيتعلّق بترتيب الفحوص: لا توكيداتٍ على مستوى الوحدات عند التقسيم.
+WITNESS_ROOTS = [os.path.join(ROOT, "tests")]
+
+
+def _witness_tracker():
+    """⇒ (هل يُتتبَّع ملفُّ الإطار؟، أسطرُ التوكيد فيه). كلاهما مُخزَّنٌ لكلّ `co_filename`، لأنّ المتتبِّع
+    يُستدعى عند كلّ نداء. وأسطرُ التوكيد تُقرأ **عند أوّل تتبُّعٍ للملفّ** لا بعد الفحص: فحصٌ يكتب وحدةً
+    مؤقّتةً ثمّ يحذفها يبقى مشهودًا بما نفّذ فيها. و‏`abspath` لـ`co_filename` نسبيٍّ (‏`-m` أو مدخلٌ نسبيّ
+    في ‏`sys.path`)، و‏`.py` شرطٌ يُسقط الأسماءَ الوهميّة (‏`<string>` و`<frozen …>`) التي يجعلها
+    ‏`abspath` تحت المجلّد الحاليّ. والمسارُ النسبيّ يُحَلّ من المجلّد الحاليّ عند أوّل رؤيةٍ ويُخزَّن:
+    فحصٌ يغيّر المجلّدَ (‏`os.chdir`) يُعيده قبل أن يعود."""
+    roots = [os.path.normcase(os.path.abspath(r)) + os.sep for r in WITNESS_ROOTS]
+    tracked, lines = {}, {}
+
+    def is_tracked(co_filename):
+        t = tracked.get(co_filename)
+        if t is None:
+            p = os.path.normcase(os.path.abspath(co_filename))
+            t = tracked[co_filename] = p.endswith(".py") and any(p.startswith(r) for r in roots)
+            if t:
+                lines[co_filename] = _assert_lines(co_filename)
+        return t
+
+    def asserts_of(co_filename):
+        return lines.get(co_filename, set())
+
+    return is_tracked, asserts_of
 
 
 # ───────────────────────── المشغّل ─────────────────────────
 def main():
     print("═══ L0: فحص ساكن لطبقة الرقعة ═══")
-    asserts = _assert_lines()
-    me = __file__
+    is_tracked, asserts_of = _witness_tracker()
     failed = 0
-    silent = []
+    silent, needless = [], []
     for name, fn in _checks:
-        hit = set()
+        hit = set()  # (الملفّ، السطر) لكلّ سطرٍ نُفِّذ في ملفٍّ متتبَّع
 
-        def _tr(frame, event, arg, _hit=hit, _me=me):
-            if frame.f_code.co_filename != _me:
+        def _tr(frame, event, arg, _hit=hit):
+            if not is_tracked(frame.f_code.co_filename):
                 return None
             if event == "line":
-                _hit.add(frame.f_lineno)
+                _hit.add((frame.f_code.co_filename, frame.f_lineno))
             return _tr
 
         sys.settrace(_tr)
@@ -9296,8 +10171,11 @@ def main():
             print(f"  ✅ {name}")
             for why in dict.fromkeys(_upstream_skips[before:]):
                 print(f"       ⏭️  لم يُقَس لغياب المنبع: {why}")
-            if not (hit & asserts) and name not in ASSERT_FREE_WAIVERS:
+            witnessed = any(n in asserts_of(f) for f, n in hit)
+            if not witnessed and name not in ASSERT_FREE_WAIVERS:
                 silent.append(name)
+            elif witnessed and name in ASSERT_FREE_WAIVERS:
+                needless.append(name)
         except Exception as e:  # noqa: BLE001
             sys.settrace(None)
             failed += 1
@@ -9315,7 +10193,9 @@ def main():
     stale = sorted(set(ASSERT_FREE_WAIVERS) - {n for n, _ in _checks})
     for name in stale:
         print(f"  ❌ إعفاءٌ عن فحصٍ زائل: «{name}» — احذف سطرَ الإعفاء.")
-    return 1 if (failed or silent or stale) else 0
+    for name in needless:
+        print(f"  ❌ إعفاءٌ عن فحصٍ مشهود: «{name}» نفّذ توكيدًا — احذف سطرَ الإعفاء.")
+    return 1 if (failed or silent or stale or needless) else 0
 
 
 if __name__ == "__main__":

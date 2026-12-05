@@ -31,13 +31,15 @@ def run(present, require):
     with tempfile.TemporaryDirectory() as root:
         if present:
             os.makedirs(os.path.join(root, ".upstream", "patches"))
-        lp.ROOT, lp.REQUIRE_UPSTREAM = root, require
         lp._upstream_skips.clear()
-        try:
-            got = lp._upstream("patches", "شيءٌ يُقاس")
-            err = None
-        except AssertionError as e:
-            got, err = None, str(e)
+        # ‏`patched` يبدّل الاسمَ في كلّ وحدةٍ تحمله (‏`_upstream` في lint_checks.core) ثمّ يعيده،
+        # فلا يبقى الجذرُ المؤقّت المحذوف مرجعًا لما بعد الحالة [TST-04].
+        with lp.patched(ROOT=root, REQUIRE_UPSTREAM=require):
+            try:
+                got = lp._upstream("patches", "شيءٌ يُقاس")
+                err = None
+            except AssertionError as e:
+                got, err = None, str(e)
         return got, err, len(lp._upstream_skips)
 
 

@@ -116,6 +116,16 @@ python tests/docs/check_drift.py --offline  # اكتمالُ الحقول فقط
 
 لماذا النصُّ ليس في بايثون؟ ← [ق-08](decisions.md#ق-08--النص-التسويقي-في-البيانات)
 
+## أضف صفحة لدليل المساهم
+
+متى: صفحةٌ لمن يبني محرابًا نفسَه، مكتوبةٌ لنا لا مترجَمة.
+
+1. أنشئ `site/dev/<الاسم>.md`. مسارُها على الشبكة `/dev/<الاسم>/`.
+2. الترويسةُ `description` وحده: لا `source_*`، فلا منبعَ تُترجَم عنه ولا يفحص `check_drift.py` هذا المجلّد.
+3. أضفها إلى `DEV_NAV` في `site/sitegen/data.py`. قسمٌ جديد يحتاج وصفَه في `DEV_SECTION_NOTE` بـ`sitegen/templates.py`.
+4. روابطُ ملفّات المستودع برمز المفتاح `repo` من `urls.json` (صيغةُ الرمز في `build/lib/urls.py`) يتبعه `/blob/main/<المسار>`. وكلُّ ملفٍّ فيه رمزٌ يُسجَّل في `_URL_RENDERED` بـ`tests/static/lint_patchers.py` ([URL-02]).
+5. ابنِ وافحص بـ`python tests/docs/check_site.py`.
+
 ## أضف صفحة مولدة أو أصلا
 
 متى: صفحةٌ لا تأتي من `content/`، أو ورقةُ أنماطٍ أو سكربتٌ جديد.

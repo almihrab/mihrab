@@ -30,6 +30,7 @@ import importlib.util
 import io
 import itertools
 import os
+import pathlib
 import subprocess
 import sys
 
@@ -40,7 +41,7 @@ for _s in (sys.stdout, sys.stderr):
         pass
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))
+ROOT = next((str(p) for p in pathlib.Path(os.path.abspath(__file__)).parents if (p / "upstream.json").is_file()), None) or sys.exit(f"upstream.json غير موجود فوق {__file__}")  # جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
 BRAND = os.path.join(ROOT, "assets", "branding")
 GEN = os.path.join(BRAND, "gen_ico.py")
 # في CI يُشترط Pillow دائمًا: بدونه يخرج الحارسُ أخضرَ عند فحص Pillow قبل أن يبلغ أيَّ فحصٍ آخر —
@@ -132,6 +133,8 @@ check("أنواعُ المولِّد = BRANDING_FILETYPES", set(G.FILETYPES) == 
       str(set(G.FILETYPES) ^ set(M.BRANDING_FILETYPES)))
 check("MAC_ONLY = BRANDING_FILETYPES_MAC_ONLY", sorted(G.MAC_ONLY) == sorted(M.BRANDING_FILETYPES_MAC_ONLY))
 check("SIZES = BRANDING_ICO_SIZES", list(G.SIZES) == list(M.BRANDING_ICO_SIZES))
+check("ICNS_TYPES = BRANDING_ICNS_TYPES", tuple(G.ICNS_TYPES) == tuple(M.BRANDING_ICNS_TYPES),
+      f"{G.ICNS_TYPES} ≠ {M.BRANDING_ICNS_TYPES}")
 check("INNO_BIG = BRANDING_INSTALLER_SIZES[big]", G.INNO_BIG == M.BRANDING_INSTALLER_SIZES["big"])
 check("INNO_SMALL = BRANDING_INSTALLER_SIZES[small]", G.INNO_SMALL == M.BRANDING_INSTALLER_SIZES["small"])
 
@@ -328,6 +331,28 @@ _old = dict(bands, script=(0xA1, 0x5C, 0x07), style=(0x7E, 0x22, 0xCE), compiled
 check("الاختبار الذاتيّ: لوحةُ العائلات السابقة تسقط تحت عتبة deutan",
       _worst_de(_old, "deutan")[0] < CVD_MIN["deutan"], f"{_worst_de(_old, 'deutan')[0]:.1f}")
 
+# 5ب) بلاطةُ قائمة ابدأ: البلاطتان شفّافتان في نحو 80% منهما، فأرضيّةُ VisualElementsManifest.xml تحت القوس.
+# علامةُ القوس عليها ‎≥3:1‎ (عنصرٌ غيرُ نصّيّ) **في كلّ بكسلٍ معتم** — حوافُّها تُرى، وREADME يَعِد بذلك.
+# (‏get_flattened_data لا getdata: تلك تُزال في Pillow 14.)
+import re as _re  # noqa: E402
+_tile_xml = open(os.path.join(BRAND, "windows", "VisualElementsManifest.xml"), encoding="utf-8").read()
+_m = _re.search(r'BackgroundColor="#([0-9A-Fa-f]{6})"', _tile_xml)
+check("البلاطة: أرضيّتُها لونٌ سداسيّ", bool(_m), "BackgroundColor")
+if _m:
+    _bg = tuple(int(_m.group(1)[i:i + 2], 16) for i in (0, 2, 4))
+    def _opaque(png):
+        im = Image.open(os.path.join(BRAND, "windows", png)).convert("RGBA")
+        return [p for p in im.get_flattened_data() if p[3] >= 200]
+    for _png in ("mihrab_150x150.png", "mihrab_70x70.png"):
+        _px = _opaque(_png)
+        _min = min((contrast(p[:3], _bg) for p in _px), default=0)
+        check(f"البلاطة {_png}: القوسُ على أرضيّتها ‎≥3:1‎ في كلّ بكسلٍ معتم", bool(_px) and _min >= 3.0, f"{_min:.2f}")
+    # اختبارٌ ذاتيّ: رماديُّ VSCodium يسقط تحت العتبة، ولونُ القوس نفسُه (‏#127C6E) يسقط.
+    _px150 = _opaque("mihrab_150x150.png")
+    for _nm, _bad in (("رماديّ VSCodium", (0x2D, 0x2D, 0x30)), ("فيروز القوس", (0x12, 0x7C, 0x6E))):
+        _c = min(contrast(p[:3], _bad) for p in _px150)
+        check(f"الاختبار الذاتيّ: أرضيّةُ {_nm} تسقط تحت عتبة البلاطة", _c < 3.0, f"{_c:.2f}")
+
 # 6) ‏PWA.
 check("PWA: العلامة ≤ 0.8 من الضلع (منطقة الأمان القناعيّة)", 0 < G.PWA_MARK_FRACTION <= 0.8,
       str(G.PWA_MARK_FRACTION))
@@ -349,11 +374,41 @@ if font_problems and REQUIRE_FONTS:
 
 
 def _decode(data):
-    """{المقاس: RGBA} من بايتات ICO/PNG/BMP."""
+    """{المقاس: RGBA} من بايتات ICO/ICNS/PNG/BMP."""
+    if data[:4] == b"icns":
+        return _decode_icns(data)
     im = Image.open(io.BytesIO(data))
     if im.format == "ICO":
         return {s[0]: im.ico.getimage(s).convert("RGBA") for s in sorted(im.ico.sizes())}
     return {im.size[0] if im.size[0] == im.size[1] else im.size: im.convert("RGBA")}
+
+
+def _decode_icns(data):
+    """{المقاس: RGBA} من كتل PNG في ‎.icns‎ بقراءةٍ صريحة (لا IcnsImagePlugin: يختار كتلةً واحدةً للمقاس).
+    كتلتا المقاس الواحد (‏ic08/ic13، ‏ic09/ic14) متطابقتان وإلّا فالملفُّ لا يُفكّ؛ والأنواعُ ومقاساتُها من
+    BRANDING_ICNS_TYPES في المانيفست (مواصفةُ Apple) لا من المولِّد، فخطأُ جدوله لا يمرّ بقراءته نفسه."""
+    import struct
+    if struct.unpack(">I", data[4:8])[0] != len(data):
+        raise ValueError("طولُ ‎.icns‎ في ترويسته لا يطابق الملفّ")
+    want = dict(M.BRANDING_ICNS_TYPES)
+    out, seen, i = {}, [], 8
+    while i < len(data):
+        typ, n = data[i:i + 4].decode("latin1"), struct.unpack(">I", data[i + 4:i + 8])[0]
+        if n < 8 or i + n > len(data):
+            raise ValueError(f"كتلةُ {typ} خارج حدود الملفّ (مبتور؟)")
+        if typ not in want:
+            raise ValueError(f"كتلةٌ غيرُ متوقَّعة {typ}")
+        im = Image.open(io.BytesIO(data[i + 8:i + n])).convert("RGBA")
+        if im.size != (want[typ], want[typ]):
+            raise ValueError(f"كتلةُ {typ} بمقاس {im.size} والمطلوب {want[typ]}")
+        if want[typ] in out and out[want[typ]].tobytes() != im.tobytes():
+            raise ValueError(f"كتلتا المقاس {want[typ]} تختلفان")
+        out[want[typ]] = im
+        seen.append(typ)
+        i += n
+    if sorted(seen) != sorted(want):
+        raise ValueError(f"الكتل {sorted(seen)} والمطلوب {sorted(want)}")
+    return out
 
 
 def _key(rel, size):
@@ -439,6 +494,39 @@ def _masked_diff(k, g, w):
     return []
 
 
+# ‏ImageDraw لا ينعِّم: إطارٌ كبيرٌ من الرسم الأمّ دون تصغيرٍ كافٍ حوافُّه مسنّنة (‏3 مستويات ألفا) ويطابق
+# المولِّدَ نفسَه، فلا تمسكه «= ناتج المولِّد». فيُقاس التنعيمُ في المرجع نفسه.
+MIN_ALPHA_LEVELS = 32
+
+
+def aliased(frames):
+    """[(المقاس، مستوياتُ الألفا)] لكلّ إطارٍ شفّافٍ بـ512 فأكثر حوافُّه بلا تنعيم."""
+    bad = []
+    for k, im in sorted(frames.items(), key=lambda kv: str(kv[0])):
+        if isinstance(k, int) and k >= 512:
+            levels = {i for i, n in enumerate(im.convert("RGBA").getchannel("A").histogram()) if n}
+            if 0 in levels and len(levels) < MIN_ALPHA_LEVELS:
+                bad.append((k, len(levels)))
+    return bad
+
+
+def icns_invariants(icns, ico, png1024, png256):
+    """ما يَعِد به ‎code.icns‎ بين الملفّات الملتزَمة نفسها (لا المولِّد): 16 و32 و64 = إطاراتُ ICO المُلمَّحة،
+    و1024 = صورةُ لينكس، و512 = تصغيرُها، و256 = الشعارُ 256. ‏«= ناتج المولِّد» لا يمسك تراجعًا أُعيد بعده
+    التوليد (تلميحٌ ضائع، أو 256 مكبَّرةٌ في الكتل الكبيرة)؛ هذه تمسكه."""
+    bad = []
+    for px in (16, 32, 64):
+        if icns.get(px) is None or ico.get(px) is None or icns[px].tobytes() != ico[px].tobytes():
+            bad.append(f"كتلةُ {px} ≠ إطار {px} من mihrab.ico (التلميح)")
+    want = {1024: png1024, 512: png1024.resize((512, 512), Image.LANCZOS), 256: png256}
+    for px, w in want.items():
+        if icns.get(px) is None or icns[px].tobytes() != w.convert("RGBA").tobytes():
+            bad.append(f"كتلةُ {px} ≠ " + ("mihrab-mark-color-1024.png" if px == 1024 else
+                                            "تصغيرُ mihrab-mark-color-1024.png" if px == 512 else
+                                            "mihrab-mark-color-256.png"))
+    return bad
+
+
 def bytes_problem(committed, data):
     """مطابقةُ البايتات (مع الخطّ فقط): البكسلات متطابقةٌ والترميزُ مختلف ⇒ كاتبٌ عُدِّل بلا إعادة توليد."""
     return None if committed == data else "البكسلات متطابقة والترميزُ يختلف — أُعيد التوليد بعد تعديل الكاتب؟"
@@ -447,6 +535,8 @@ def bytes_problem(committed, data):
 # اختبارٌ ذاتيّ: الحارسُ يُحمِّر فعلًا على عطبٍ ببكسلٍ واحد في كلّ صيغة، وفي كلّ إطارٍ من ICO لا
 # أكبرِها وحده، وعلى لونِ شريطٍ خاطئٍ في الوضع بلا خطّ. حارسٌ لا يُختبَر يُضعَف بصمت.
 try:
+    _icns_fr = {px: _color.resize((px, px), G.Image.LANCZOS)
+                for px in sorted({p for _t, p in M.BRANDING_ICNS_TYPES})}
     _st = {"windows/mihrab.ico": G._appicon_frames(_color),
            "web/mihrab-pwa-192.png": {192: G._pwa(G._render("dark"), 192)},
            "windows/installer/inno-small-100.bmp": {(55, 55): G._inno_small((55, 55))}}
@@ -463,6 +553,65 @@ try:
         fr[px] = _poke(fr[px])
         check(f"الاختبار الذاتيّ: بكسلٌ في إطار {px} من ICO يُمسَك",
               bool(compare("windows/mihrab.ico", G._ico_bytes(fr), _st["windows/mihrab.ico"])))
+    # ‏icns: بكسلٌ في كلّ مقاس يُمسَك، وكتلةٌ ناقصة، وكتلتا مقاسٍ واحدٍ مختلفتان، وكتلةٌ بمقاسٍ لا يطابق نوعَها،
+    # وكتلةٌ غريبة، وترويسةٌ بطولٍ خاطئ، وملفٌّ مبتور.
+    # (‏_dup أوّلُ نوعٍ يشارك نوعًا آخر مقاسَه.)
+    for px in sorted(_icns_fr):
+        fr = dict(_icns_fr)
+        fr[px] = _poke(fr[px])
+        check(f"الاختبار الذاتيّ: بكسلٌ في إطار {px} من ICNS يُمسَك",
+              bool(compare("logo/mihrab.icns", G._icns_bytes(fr), _icns_fr)))
+    check("الاختبار الذاتيّ: إطارٌ من الرسم الأمّ بلا تصغير يُمسَك مسنَّنًا", bool(aliased({1024: _color})))
+    check("الاختبار الذاتيّ: الإطارُ المصغَّر من الرسم عالي التنعيم يمرّ",
+          not aliased({512: G._render("color", G.HI_SS).resize((512, 512), G.Image.LANCZOS)}))
+    _ref = G.build_frames(text=False)
+    _ri, _rc = _ref["logo/mihrab.icns"], _ref["windows/mihrab.ico"]
+    _r1, _r2 = _ref["logo/mihrab-mark-color-1024.png"][1024], _ref["logo/mihrab-mark-color-256.png"][256]
+    check("الاختبار الذاتيّ: ثوابتُ ICNS تمرّ على ناتج المولِّد", not icns_invariants(_ri, _rc, _r1, _r2),
+          "؛ ".join(icns_invariants(_ri, _rc, _r1, _r2)))
+    check("الاختبار الذاتيّ: كتلةُ 32 بلا تلميح تُمسَك",
+          "كتلةُ 32" in " ".join(icns_invariants({**_ri, 32: _color.resize((32, 32), G.Image.LANCZOS)},
+                                                  _rc, _r1, _r2)))
+    _up = _r2.resize((1024, 1024), G.Image.LANCZOS)
+    check("الاختبار الذاتيّ: كتلٌ كبيرةٌ من 256 مكبَّرة تُمسَك",
+          "كتلةُ 1024" in " ".join(icns_invariants({**_ri, 1024: _up, 512: _up.resize((512, 512))},
+                                                    _rc, _r1, _r2)))
+    check("الاختبار الذاتيّ: ICNS السليمُ يمرّ", not compare("logo/mihrab.icns", G._icns_bytes(_icns_fr), _icns_fr))
+    _good_icns = G._icns_bytes(_icns_fr)
+    _n1 = int.from_bytes(_good_icns[12:16], "big")              # الكتلةُ الأولى تُحذف
+    _short = b"icns" + (len(_good_icns) - _n1).to_bytes(4, "big") + _good_icns[8 + _n1:]
+    check("الاختبار الذاتيّ: ICNS بكتلةٍ ناقصة يُمسَك", bool(compare("logo/mihrab.icns", _short, _icns_fr)))
+
+    def _icns_raw(blocks):
+        body = b"".join(t.encode("ascii") + (len(p) + 8).to_bytes(4, "big") + p for t, p in blocks)
+        return b"icns" + (len(body) + 8).to_bytes(4, "big") + body
+
+    def _blocks(swap=None):
+        """كتلُ الملفّ السليم، مع استبدال PNG كتلةٍ واحدة: swap = (النوع، الصورة)."""
+        return [(t, G._png_bytes(swap[1] if swap and swap[0] == t else _icns_fr[p], optimize=True))
+                for t, p in M.BRANDING_ICNS_TYPES]
+
+    check("الاختبار الذاتيّ: ICNS المبنيُّ يدويًّا يمرّ (أساسُ الحالات التالية)",
+          not compare("logo/mihrab.icns", _icns_raw(_blocks()), _icns_fr))
+    _dup = next(t for t, p in M.BRANDING_ICNS_TYPES if [q for _u, q in M.BRANDING_ICNS_TYPES].count(p) == 2)
+    _dpx = dict(M.BRANDING_ICNS_TYPES)[_dup]
+    check(f"الاختبار الذاتيّ: ICNS بكتلتَي مقاس {_dpx} مختلفتين يُمسَك",
+          "تختلفان" in " ".join(compare("logo/mihrab.icns", _icns_raw(_blocks((_dup, _poke(_icns_fr[_dpx])))),
+                                         _icns_fr)))
+    check("الاختبار الذاتيّ: ICNS بكتلةٍ بمقاسٍ لا يطابق نوعَها يُمسَك",
+          "والمطلوب" in " ".join(compare("logo/mihrab.icns", _icns_raw(_blocks(("ic13", _icns_fr[512]))),
+                                         _icns_fr)))
+    check("الاختبار الذاتيّ: ICNS بكتلةٍ غريبة يُمسَك",
+          "غيرُ متوقَّعة" in " ".join(compare("logo/mihrab.icns",
+                                              _icns_raw(_blocks() + [("TOC ", G._png_bytes(_icns_fr[32]))]),
+                                              _icns_fr)))
+    _raw = _icns_raw(_blocks())
+    check("الاختبار الذاتيّ: ICNS بطولٍ خاطئ في ترويسته يُمسَك",
+          "ترويسته" in " ".join(compare("logo/mihrab.icns",
+                                        _raw[:4] + (len(_raw) + 1).to_bytes(4, "big") + _raw[8:], _icns_fr)))
+    _cut = _raw[:-50]
+    check("الاختبار الذاتيّ: ICNS مبتورُ الآخر يُمسَك",
+          bool(compare("logo/mihrab.icns", _cut[:4] + len(_cut).to_bytes(4, "big") + _cut[8:], _icns_fr)))
     png = G._png_bytes(_poke(_st["web/mihrab-pwa-192.png"][192]))
     check("الاختبار الذاتيّ: بكسلٌ في PNG يُمسَك", bool(compare("web/mihrab-pwa-192.png", png,
                                                                      _st["web/mihrab-pwa-192.png"])))
@@ -558,6 +707,10 @@ for rel, expected in sorted(reference.items()):
         committed = fh.read()
     problems = compare(rel, committed, expected, text_masked=(not fonts and rel in labeled))
     check(f"{rel} = ناتج المولِّد", not problems, "؛ ".join(problems[:3]))
+    if not isinstance(expected, str):
+        rough = aliased(expected)
+        check(f"{rel}: حوافُّ ما فوق 512 منعَّمة (‏≥{MIN_ALPHA_LEVELS} مستوى ألفا)", not rough,
+              f"{rough} — من الرسم الأمّ بلا تصغير؟ ارسمه بـHI_SS في gen_ico.py")
 if fonts:
     # ومع الخطّ تُطابَق البايتاتُ أيضًا: تعديلُ كاتب ICO أو ضغطِ PNG دون إعادة التوليد يُبقي البكسلات
     # متطابقةً ويغيّر ما يُشحن. (بلا الخطّ لا: الضغطُ قد يختلف بين المنصّات، والبكسلاتُ هي العقد.)
@@ -573,6 +726,19 @@ else:
           f"48 فصاعدًا (إطاراتُ ≤32 كاملةً، ولونُ الشريط وما حوله)؛ "
           + ("والخطُّ مشروطٌ هنا، انظر الإخفاق أدناه" if REQUIRE_FONTS
              else "مشروطٌ على ويندوز افتراضًا، وبـMIHRAB_REQUIRE_FONTS=1 في غيره"))
+
+# ثوابتُ ‎code.icns‎ بين الملفّات الملتزَمة (تصمد لإعادة التوليد).
+try:
+    def _committed(rel):
+        with open(os.path.join(BRAND, *rel.split("/")), "rb") as fh:
+            return _decode(fh.read())
+    _inv = icns_invariants(_committed("logo/mihrab.icns"), _committed("windows/mihrab.ico"),
+                           _committed("logo/mihrab-mark-color-1024.png")[1024],
+                           _committed("logo/mihrab-mark-color-256.png")[256])
+    check("logo/mihrab.icns: ‏16/32/64 = إطاراتُ ICO، و256/512/1024 = الشعارُ وصورةُ لينكس", not _inv,
+          "؛ ".join(_inv) + " — تغيّر مصدرُ الكتل في gen_ico.py؟")
+except (OSError, ValueError, KeyError) as e:
+    check("logo/mihrab.icns: ثوابتُه تُقرأ", False, f"{type(e).__name__}: {e}")
 
 # ولا ملفَّ في نطاق المولِّد خارج ناتجه (أصلٌ يتيم أو نوعٌ حُذف من الجداول).
 committed_files = set()

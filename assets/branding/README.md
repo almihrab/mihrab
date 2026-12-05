@@ -10,10 +10,10 @@
 ```
 assets/branding/
 ├── gen_ico.py        المولِّد: يرسم كلَّ الأصول النقطيّة من هندسة الشعار
-├── logo/             الشعار الأمّ (متّجه) + نسختاه النقطيّتان 256 بكسل
+├── logo/             الشعار الأمّ (متّجه) + نسختاه النقطيّتان 256، ومصدرُ لينكس 1024، وأيقونةُ macOS (‎.icns‎)
 ├── workbench/        أسطح نافذة المحرّر: أيقونة رأس التطبيق وخلفيّة المحرّر الفارغ
 ├── sessions/         مساحة sessions (الوكلاء) التجريبيّة
-├── windows/          أيقونة التطبيق وبلاطتا قائمة ابدأ
+├── windows/          أيقونة التطبيق وبلاطتا قائمة ابدأ ووصفُها (VisualElementsManifest)
 │   └── installer/    صور معالج التثبيت (Inno) بسبعة مقاييس DPI
 ├── linux/            الأيقونة المتّجهة وأيقونة حزمة RPM
 ├── web/              أيقونتا تطبيق الويب (PWA)
@@ -26,9 +26,13 @@ assets/branding/
 
 | الأصل | الوجهة في شجرة vscode | أين يظهر |
 |---|---|---|
-| `windows/mihrab.ico` | `resources/win32/code.ico` · `default.ico` | أيقونة الـexe والمُثبِّت وشريط المهامّ، والمستند الافتراضيّ |
+| `windows/mihrab.ico` | `resources/win32/code.ico` · `default.ico` · `sessions.ico` | أيقونة الـexe والمُثبِّت وشريط المهامّ، والمستند الافتراضيّ، ونافذةُ الوكلاء في شريط المهامّ وقائمة القفز ³ |
 | `windows/mihrab_150x150.png` · `mihrab_70x70.png` | `resources/win32/code_*.png` | بلاطات قائمة ابدأ |
-| `logo/mihrab-mark-color-256.png` | `resources/linux/code.png` · `resources/darwin/code.icns` (مولَّد ²) | شريط مهامّ لينكس · Dock |
+| `windows/VisualElementsManifest.xml` | `resources/win32/` ← ‏`Mihrab.VisualElementsManifest.xml` في الحزمة | بلاطةُ قائمة ابدأ في ويندوز 10: «محراب» تحتها على ‎`#0D1F1C`‎ ⁴ |
+| `windows/installer/inno-{big,small}-*.bmp` (14) | `resources/win32/inno-*.bmp` | لوحة الترحيب وترويسة صفحات المُثبِّت |
+| `logo/mihrab-mark-color-1024.png` | `resources/linux/code.png` | شريط مهامّ لينكس وشبكةُ التطبيقات |
+| `logo/mihrab.icns` | `resources/darwin/code.icns` ² | Dock وFinder وLaunchpad |
+| `linux/mihrab.xpm` | `resources/linux/rpm/code.xpm` | أيقونة حزمة RPM |
 | `workbench/mihrab-appicon.svg` | `src/vs/workbench/browser/media/code-icon.svg` | رأس النافذة، الترحيب، الجولات |
 | `workbench/mihrab-letterpress-{dark,light,hcDark,hcLight}.svg` | `src/vs/workbench/browser/parts/editor/media/letterpress-*.svg` | خلفيّة المحرّر الفارغ |
 | `sessions/mihrab-sessions-icon.svg` | `src/vs/sessions/browser/media/vscode-icon.svg` | زرّ «افتح في المحرّر» |
@@ -43,10 +47,8 @@ assets/branding/
 
 | الأصل | الوجهة المقصودة | أين سيظهر |
 |---|---|---|
-| `windows/installer/inno-{big,small}-*.bmp` (14) | `resources/win32/inno-*.bmp` | لوحة الترحيب وترويسة صفحات المُثبِّت |
 | `filetypes/<نوع>.ico` (51) و`.png` (54)، سوى default | `resources/win32/<نوع>.ico` · `resources/darwin/<نوع>.icns` | أيقونات الملفّات المقترنة ¹ |
 | `filetypes/default.ico` · `default.png` | `resources/win32/default.ico` · `resources/darwin/default.icns` | المستند الافتراضيّ (اليومَ في ويندوز أيقونةُ التطبيق) |
-| `linux/mihrab.xpm` | `resources/linux/rpm/code.xpm` | أيقونة حزمة RPM |
 | `linux/mihrab.svg` | `src/stable/resources/linux/code.svg` في شجرة VSCodium | أيقونة AppImage — **لا نشحنه اليوم** (‏`build/package_assets.sh`)، فلا يراها أحد حتّى يُشحن |
 | `sessions/mihrab-sessions-logo-{dark,light}.svg` | `src/vs/sessions/browser/media/sessions-logo-*.svg` | تخطيط الجوّال، صفحة الحظر بالسياسة |
 
@@ -54,8 +56,20 @@ assets/branding/
 ويندوز، و`.ipynb` يقرنه المنبع بأيقونة Python (‏`MAC_ONLY` في `gen_ico.py`). والمنبعُ نفسُه لا
 يشحن `bat.ico` ولا `ipynb.ico` ولا `swift.ico`.
 
-² ‏`build/gen_icns.py` يضع الـPNG ذا 256 بكسل في كتل ‎`.icns`‎ الخمس (‏ic07 ic08 ic11 ic12 ic13)، فكتلةُ
-ic13 (‏256@2x، أي 512 بكسل) مكبَّرةٌ وتبدو أنعمَ على شاشات Retina، ولا كتلة 1024 (انظر «ما لم يُستبدل بعد»).
+² يرسمه `gen_ico.py` بكتلٍ بمقاساتها الحقيقيّة (مواصفةُ Apple، ‏`BRANDING_ICNS_TYPES`): ‏icp4/icp5 (‏16، 32)،
+ic11/ic12 (‏16@2x، 32@2x)، ‏ic07 (‏128)، ‏ic08/ic13 (‏256)، ‏ic09/ic14 (‏512)، ‏ic10 (‏1024) — لا 256 واحدةٌ
+مكبَّرةٌ في كلّ الكتل كما كان. و16 و32 و64 هي إطاراتُ `mihrab.ico` (‏16 و32 مُلمَّحتان و64 بألوان الجسر)
+لتبقى مقروءةً في قائمة Finder وSpotlight على الشاشات العاديّة وRetina؛ وما فوق 256 (ومعه `code.png` ذو 1024)
+من رسمٍ عالي التنعيم مصغَّر، فلا حوافَّ مسنّنة. يقارنه الحارسُ كتلةً كتلة ويقيس تنعيمَه، ويقرأ L0 كتلَه بلا Pillow.
+
+³ نافذةُ الوكلاء (شريطُ المهامّ، ومهمّةُ «Agents Window» في قائمة القفز) تأخذ شعارَ المحرّر نفسَه عمدًا: النوافذُ
+تُجمَع تحت زرٍّ واحد، وشعاران لمنتجٍ واحد أشدُّ إرباكًا (المنبعُ يميّزها بعلامةٍ أخرى). وزرُّ «Open in Agents» لم
+يُستبدل بعد (أدناه).
+
+⁴ في ويندوز 10 (ويندوز 11 لا يعرض البلاطات: يعرض أيقونةَ الـexe). البلاطتان شفّافتان في نحو 80% منهما، فالأرضيّةُ
+أكثرُ ما يُرى: القوسُ الخارجيّ عليها ‎3.36:1‎ وأغمقُ حوافّه ‎3.23:1‎ (رماديُّ VSCodium ‎2.7:1‎)، ويشترط `check_icons.py` ‎≥3:1‎
+في كلّ بكسلٍ معتم.
+ومسارا البلاطتين بـ‎`@@VERSIONFOLDER@@`‎ كما في المنبع (يصيّره gulpfile)، لا كنسخة VSCodium التي أسقطته.
 
 > **تنبيه في التسمية:** في `sessions-logo-*` يصف اسمُ المنبع لونَ الشعار لا لونَ الأرضيّة.
 > `-light` شعارٌ فاتحٌ يُعرَض على السمات الداكنة، و`-dark` شعارٌ داكنٌ يُعرَض على الفاتحة.
@@ -78,11 +92,9 @@ ic13 (‏256@2x، أي 512 بكسل) مكبَّرةٌ وتبدو أنعمَ عل
   الملفّات الشخصيّة.
 - **صفحةُ تسجيل الدخول بحساب Microsoft** (`microsoft-authentication/src/node/loopbackTemplate.ts`):
   شعارُ VS Code ونصُّ «Visual Studio Code» مضمَّنان في القالب.
-- **بلاطةُ قائمة ابدأ في ويندوز**: ‏`VisualElementsManifest.xml` من VSCodium يكتب تحتها «VSCodium»
-  على أرضيّةٍ رماديّة.
-- **أيقونةُ نافذة الوكلاء** (`src/vs/sessions/browser/media/sessions-icon.svg`): زرُّ «Open in Agents»
-  (‏`openInAgents.css`) ونافذةُ الوكلاء الصوتيّة (‏`agentsVoiceWindowService.ts`) يعرضان علامةَ VS Code.
-- **أيقونة macOS بدقّة Retina**: لا مصدرَ 1024 بكسل، فـ`code.icns` أقصاه 512 مكبَّرًا من 256 (الحاشية ²).
+- **زرُّ «Open in Agents» ونافذةُ الوكلاء الصوتيّة** (`src/vs/sessions/browser/media/sessions-icon.svg`، عبر
+  ‏`openInAgents.css` و`agentsVoiceWindowService.ts`) يعرضان علامةَ VS Code. (أيقونةُ النافذة نفسِها في شريط المهامّ
+  استُبدلت: ‏`sessions.ico` في الخريطة أعلاه.)
 - **تطبيقُ الويب لخادم REH** (`resources/server/manifest.json` و`favicon.ico` و`code-{192,512}.png`):
   اسمُه «VSCodium» (يكتبه `prepare_vscode.sh` فوق «Code - OSS» المنبعيّ) وأيقوناتُه أيقوناتُ VSCodium
   (‏`src/stable/resources/server/`). (مضيفُ الويب `vscode-web` في الجدول أعلاه شيءٌ آخر.)
@@ -165,7 +177,7 @@ SVG يُشحن يحمل المعرِّف `id="mihrab-arch"`، وفحوص L0 تش
 
 ## إضافة أصلٍ جديد
 
-1. ضعه في المجلّد الفرعيّ المناسب. **الأصلُ النقطيّ (PNG/ICO/BMP/XPM) يولّده `gen_ico.py`** — أضِف توليده
+1. ضعه في المجلّد الفرعيّ المناسب. **الأصلُ النقطيّ (PNG/ICO/ICNS/BMP/XPM) يولّده `gen_ico.py`** — أضِف توليده
    هناك، فالحارس `tests/brand/check_icons.py` يرفض أصلًا نقطيًّا ليس من ناتج المولِّد؛ أمّا SVG وملفّ `.ts`
    فيُكتبان يدويًّا.
 2. أضِف نسخه في `build/build.sh` (التجهيز) وفي `build/patch_bundle_extensions.py` (الحقن)،
@@ -176,8 +188,9 @@ SVG يُشحن يحمل المعرِّف `id="mihrab-arch"`، وفحوص L0 تش
      ‎`for _masset`‎ أو ‎`for _sasset`‎ فيُفشِل غيابُه البناء؛ و**غيرُ القاتل** سطرُه تحت
      ‎`if [ -f ../.mihrab-branding/<الاسم نفسه> ]; then`‎ مباشرةً.
    - جدولُ الوجهة: ‏`resources/win32/` ← `BRANDING_ASSETS` (و`BRANDING_PNG_SIZES` إن كان PNG)، ويقيسه L2
-     بايتيًّا في حزمة ويندوز؛ ‏`src/` ← `BRANDING_SVG_ASSETS` أو `BRANDING_SESSIONS_ASSETS`. أمّا وجهاتُ
-     لينكس وmacOS فيقيس L2 منها `code.png` و`code.icns` وحدهما.
+     بايتيًّا في حزمة ويندوز؛ ‏`src/` ← `BRANDING_SVG_ASSETS` أو `BRANDING_SESSIONS_ASSETS`؛ ‏`resources/linux/rpm/` ←
+     `BRANDING_LINUX_TREE` ويقيسه L2 في الشجرة بعد الحقن. ومن بقيّة وجهات لينكس وmacOS يقيس L2 في الحزمة
+     `code.png` و`code.icns`.
    - أصلُ مضيف الويب (جدول `ICONS`) لا يمرّ بالتجهيز ولا بالحقن: يكفيه `BRANDING_WEB_ICONS`.
 4. أضِف صفًّا إلى جدول هذا الملفّ (أو إلى جدول «لم تُوصَل بعد» إن ولّدتَه ولم تصله).
 5. شغّل `py -3 tests/static/lint_patchers.py` و`py -3 tests/brand/check_icons.py`.

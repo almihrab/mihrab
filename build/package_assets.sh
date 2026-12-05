@@ -4,6 +4,7 @@
 #   build/package_assets.sh win-x64-zip win-x64-setup
 #   build/package_assets.sh linux-x64-tar linux-x64-deb linux-x64-rpm
 #   build/package_assets.sh mac-arm64
+#   build/package_assets.sh web          # نسخةُ الويب: الشجرةُ الثابتة أرشيفًا [WEB-11]
 #
 # يُشغَّل **بعد** `build/build.sh` وفي المنصّة نفسِها (لا تغليفَ عابرَ منصّة: حزمةُ
 # دبيان تُبنى بأدوات دبيان، والمثبِّتُ بـInno على ويندوز).
@@ -60,6 +61,8 @@ import json, sys
 print(" ".join(p["id"] for p in json.load(open(sys.argv[1], encoding="utf-8"))["platforms"]))
 PY
 )"
+# و`web` أصلٌ خارجَ الجدول: نسخةُ الويب يجلبها نشرُ المحرِّر من الإصدار، ولا يُنزّلها زائرُ الصفحة.
+VALID="$VALID web"
 
 # ‏gulp داخل شجرة المنبع: المهامُّ تقرأ `product.json` المرقَّعَ هناك و`../VSCode-*`.
 gulp_task() {
@@ -205,6 +208,21 @@ if [[ "$OS_NAME" == "osx" ]]; then
     ( cd "$OUT" && zip -qry "$DIST/$STEM-mac-$VSCODE_ARCH.zip" . )
     echo "   ✅ $STEM-mac-$VSCODE_ARCH.zip"
   fi
+fi
+
+# ══════════════════════ نسخةُ الويب [WEB-11] ══════════════════════
+# الشجرةُ الثابتة (‏`vscode-web`) لا تخرج في `$OUT`، فلا يحملها أثرُ البناء: تُحزَم هنا أصلًا
+# في الإصدار، وينشرها المضيفُ الثابتُ من هناك. فنسخةُ الويب هي نسخةُ المكتب نفسُها.
+# ‏`--verify` أوّلًا: أرشيفٌ من شجرةٍ لم تُعرَّب أو بقيت فيها صفحةُ مضيفٍ قديمة يُنشَر كما هو.
+# والحدودُ قبل الرفع (‏`build/lib/web_tree.py`): ملفٌّ فوق حدّ المضيف يُرفض عند النشر بعد أن
+# صار الإصدارُ عامًّا. والأرشيفُ حتميٌّ بالأداة نفسِها، والمصفوفةُ تطلبه من لينكس x64 وحده.
+if want web; then
+  WEB="$UP/vscode-web"
+  [[ -d "$WEB" ]] || { echo "❌ لا شجرةَ ثابتةً في $WEB — بُني بـMIHRAB_BUILD_WEB=no؟" >&2; exit 1; }
+  "$PY_BIN" "$HERE/build/patch_web_host.py" --verify "$WEB" \
+    || { echo "❌ الشجرةُ الثابتةُ لا تجتاز تحقّقَ صفحة المضيف — لا تُحزَم" >&2; exit 1; }
+  echo "▶ نسخةُ الويب …"
+  "$PY_BIN" "$HERE/build/lib/web_tree.py" pack "$WEB" "$DIST/$STEM-web.tar.gz" || exit 1
 fi
 
 # ── وكلُّ أصلٍ طُلِب قد وُلِد فعلًا ──

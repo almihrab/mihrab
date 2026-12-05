@@ -1,5 +1,5 @@
 /* محراب — توثيق. سلوكُ الصفحة: سمة، درج، بحث، اختصارات.
-   بلا اعتماديّات: GitHub Pages يخدم ملفًّا ساكنًا، فلا مسوّغَ لحزمة. */
+   بلا اعتماديّات: المضيفُ يخدم ملفًّا ساكنًا، فلا مسوّغَ لحزمة. */
 (function () {
 	'use strict';
 
@@ -221,7 +221,8 @@
 	function loadIndex() {
 		if (index || indexPending) { return; }
 		indexPending = true;
-		fetch(base() + '/search-index.json')
+		/* لكلّ دليلٍ فهرسُه: ‏`data-index` يكتبه المولِّد (‏`GUIDES` في `sitegen/templates.py`). */
+		fetch(base() + '/' + (document.body.getAttribute('data-index') || 'search-index.json'))
 			.then(function (r) { return r.json(); })
 			.then(function (data) {
 				index = data;
@@ -313,6 +314,17 @@
 			none.className = 'dim no-hits';
 			none.textContent = 'لا نتائج';
 			resultsBox.appendChild(none);
+			/* والدليلُ الآخر بعدها: من بحث عن «الطرفيّة» في دليل المساهم كان يقف عند «لا نتائج»
+			   والصفحةُ في التوثيق. رابطٌ حقيقيّ إلى صفحته الأولى لا إلى `#`، فـEnter عليه ينقل
+			   ولا يقفز إلى رأس الصفحة. ‏`data-other` يكتبه المولِّد (‏`GUIDES` في `sitegen/templates.py`). */
+			var other = document.body.getAttribute('data-other');
+			if (other) {
+				var away = document.createElement('a');
+				away.className = 'other-guide';
+				away.href = base() + '/' + other;
+				away.textContent = 'ابحث في ' + (document.body.getAttribute('data-other-name') || '');
+				resultsBox.appendChild(away);
+			}
 			show(box, true);
 			announce(box, 'لا نتائج');
 			return;
@@ -496,6 +508,9 @@
 		var msg = q ? kbdWord(total) : '';
 		if (kbdStatus && kbdStatus.textContent !== msg) { kbdStatus.textContent = msg; }
 	}
+	/* الطباعةُ بمستمعٍ لا بـ`onclick` في الصفحة: سياسةُ الأمان تمنع المعالجاتِ المضمَّنة [HOST-01]. */
+	var printBtn = document.querySelector('.print-btn');
+	if (printBtn) { printBtn.addEventListener('click', function () { window.print(); }); }
 	if (filterInput) {
 		filterInput.addEventListener('input', function () { filterRows(this.value); });
 	}

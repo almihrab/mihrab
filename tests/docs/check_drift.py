@@ -17,6 +17,7 @@
 """
 import json
 import os
+import pathlib
 import re
 import subprocess
 import sys
@@ -28,7 +29,7 @@ for _s in (sys.stdout, sys.stderr):
     except (AttributeError, ValueError):
         pass
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = next((str(p) for p in pathlib.Path(os.path.abspath(__file__)).parents if (p / "upstream.json").is_file()), None) or sys.exit(f"upstream.json غير موجود فوق {__file__}")  # جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
 CONTENT = os.path.join(ROOT, "site", "content")
 REPO = "microsoft/vscode-docs"
 API = "https://api.github.com/repos/%s/contents/%%s?ref=main" % REPO

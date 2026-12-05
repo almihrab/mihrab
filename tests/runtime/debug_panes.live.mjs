@@ -21,14 +21,14 @@
 // الاستعمال: node tests/runtime/debug_panes.live.mjs [--keep]
 // خرج 0 = القياسُ تمّ (نجاحًا أو بفجوةٍ **معلَنة**) · 1 = تأكيدٌ فشل · 2 = خطأ تشغيليّ.
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CDP, sleep, key, MOD } from "./harness.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const ROOT = resolve(HERE, "..", "..");
+const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, "upstream.json"), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })(); // جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
 const EXE = join(ROOT, ".upstream", "VSCode-win32-x64", "Mihrab.exe");
 const PORT = 9337;
 const KEEP = process.argv.includes("--keep");
@@ -39,7 +39,7 @@ const EDITOR_FONT_SIZE = 15;
 // ‏[TY-02] الأرضيّةُ من المصدر الواحد المقيس، لا رقمًا منسوخًا (كان ‎1.88‎ مشتقًّا من
 // ‏كونتوراتٍ منفردةٍ لا تركّب علامةً على قاعدة — أنقصَ الحقيقةَ بـ‎0.885em‎).
 const INK_FLOOR_EM = JSON.parse(readFileSync(
-  new URL("../dx/arabic_ink.measured.json", import.meta.url), "utf8")).composedInkEm;
+  join(ROOT, "tests", "dx", "arabic_ink.measured.json"), "utf8")).composedInkEm;
 /** الشاهدُ الفريد: سلسلةٌ لا ينتجها سطحٌ فارغٌ ولا حالةٌ بائتة. */
 const SENTINEL = "مِجَسّ-٧٣١";
 

@@ -23,7 +23,12 @@
 	border-radius: 6px; white-space: nowrap;
 }
 .site-header .site-links a:hover { color: var(--text); background: var(--surface); text-decoration: none; }
-.site-header .site-links a[aria-current="true"] { color: var(--gold); }
+/* الحاليُّ لا يُعلَّم باللون وحدَه: «جرّبه في المتصفّح» ذهبيٌّ دائمًا، فمن على `/dev/` كان يرى رابطين
+   ذهبيّين لا يعرف أيّهما صفحتُه. وزنٌ كسطر التبديل في الدرج، وخطٌّ سفليٌّ فوقه. */
+.site-header .site-links a[aria-current="true"] {
+	color: var(--gold); font-weight: 600;
+	text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px;
+}
 .site-header .site-links a.cta {
 	color: var(--bg); background: var(--accent); font-weight: 600;
 	border: 1px solid var(--accent);
@@ -99,6 +104,7 @@
 .cta-meta { margin-top: var(--s3); font-size: 14px; color: var(--text-dim); }
 .cta-meta a { color: var(--text-dim); text-decoration: underline; text-underline-offset: 3px; }
 .cta-meta a:hover { color: var(--accent); }
+.cta-dev { margin-top: var(--s2); font-size: 14px; color: var(--text-dim); }
 
 /* شريطُ الثقة: ثلاثُ دعاوى قصيرة، لا أيقونات — الأيقونةُ هنا زينةٌ تُبطئ القراءة. */
 .trust {
@@ -186,6 +192,21 @@
 .step h3 { margin: 0 0 var(--s1); font-size: 17px; }
 .step p { margin: 0; font-size: 15px; color: var(--text-dim); line-height: 1.75; }
 .step a { font-size: 14px; }
+
+/* البابان: بطاقتان كلٌّ منها رابطٌ واحد، فالهدفُ البطاقةُ كلُّها لا كلمةٌ في آخرها. */
+.doors {
+	display: grid; grid-template-columns: repeat(auto-fit, minmax(max(280px, calc(50% - 12px)), 1fr));
+	gap: var(--s5);
+}
+.door {
+	display: block; text-decoration: none; color: inherit;
+	background: var(--bg-alt); border: 1px solid var(--border);
+	border-radius: 12px; padding: var(--s5);
+}
+.door:hover, .door:focus-visible { border-color: var(--gold); }
+.door h3 { margin: 0 0 var(--s2); font-size: 19px; color: var(--gold); }
+.door p { margin: 0 0 var(--s3); font-size: 15.5px; line-height: 1.8; color: var(--text-dim); }
+.door span { font-size: 14px; color: var(--accent); }
 
 /* ════════ الشريطُ الختاميّ ════════ */
 .closer {

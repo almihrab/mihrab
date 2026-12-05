@@ -44,12 +44,12 @@
 //
 // الخروج: 0 نجاح/تخطٍّ معلَن · 1 تجاوزُ ميزانيّة أو مكوّنٌ دون أرضيّته · 2 بناءٌ ناقص/غائب.
 
-import { existsSync, lstatSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { existsSync, lstatSync, readdirSync, readFileSync, writeFileSync, statSync } from "node:fs";
+import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const ROOT = resolve(HERE, "..", "..");
+const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, "upstream.json"), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })(); // جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
 const DIST = join(ROOT, ".upstream", "VSCode-win32-x64");
 const APP = join(DIST, "resources", "app");
 const BUDGET = join(HERE, "budget.json");

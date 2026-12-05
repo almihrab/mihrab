@@ -3,26 +3,30 @@
 """مجسُّ الحيّ [LIVE-01] — يسأل الخادمَ لا الشجرة.
 
 عشرُ جولاتٍ من الحرّاس قاست الشجرةَ، وأربعةٌ من أعطاب الجولة العاشرة كانت على سطوحٍ
-لا يقيسها أيُّ حارس: الخادمُ الحيّ (الخطوطُ ‎404‎، صفحةُ ‎404‎ nginx العارية)، والشهادةُ
+لا يقيسها أيُّ حارس: الخادمُ الحيّ (الخطوطُ ‎404‎، صفحةُ ‎404‎ الافتراضيّة للخادم)، والشهادةُ
 (تنتهي ‎2026-12-19‎ ومجسُّ التجديد يسأل عن نطاقٍ آخر)، وCI الحيّ (أحمرُ ثلاثَ عشرةَ
 دفعة). قياسُ المحلّل: ‎85%‎ من الوقائع وجدها وكيلٌ يقيس بيده لا حارس. وهذا المجسُّ هو
 الصنفُ الوحيد الذي يستحيل فيه التطابقُ الذاتيّ: شاهدُه الشبكةُ لا الشجرة.
 
 يحتاج شبكةً فلا يدخل `quick`؛ موطنُه الوظيفةُ المجدوَلةُ في `docs-pages.yml` وتشغيلٌ
-محلّيٌّ صريح. سبعةُ أسئلة:
-  ١) الشهادةُ تبقى ≥ ‎30‎ يومًا.
+محلّيٌّ صريح. ثمانيةُ أسئلة:
+  ١) الشهادةُ تبقى ≥ ‎14‎ يومًا (‏Cloudflare يجدّدها قبل نهايتها بنحو ثلاثين).
   ٢) `fonts.css` الحيّ = المبنيّ (أو، بلا مخرَجٍ محلّيّ، يعلن الأوجهَ التي تعد بها الشجرة).
-  ٣) مسارٌ لا وجودَ له يردّ ‎404‎ **بصفحتنا** لا بصفحة nginx العارية — على الأصلين.
+  ٣) مسارٌ لا وجودَ له يردّ ‎404‎ **بصفحتنا** لا بصفحة المضيف الافتراضيّة — على الأصلين.
   ٤) كلُّ ملفٍّ في المانيفست الحيّ يُخدَم (‏200/206 على HEAD).
   ٥) آخرُ تشغيلٍ لمصفوفة البناء على `main` ناجح (إن وُجد `gh`؛ وإلّا يُعلَن التخطّي).
   ٦) ما نُشر هو ما في الشجرة: المانيفستُ الحيّ = `site/data/releases.json`، وروابطُ المستودع في
      الصفحة الأولى والتنزيل والتوثيق على منظّمة `repo`.
   ٧) ملاحظاتُ الإصدار تُخدَم حيث يطلبها المحرِّر (‏`release_notes`): كلُّ `release-notes/v*.md` مُصيَّرًا كما
      في الشجرة، وبترويسة CORS — المحرِّرُ يجلب من أصل `vscode-file://vscode-app` [RN-01].
+  ٨) للموقع عنوانٌ واحد [ق-15]: ‏`www` يحوّل إلى الجذر بـ‎301‎ بمساره واستعلامه (قاعدةٌ يدويّةٌ في لوحة
+     Cloudflare لا يحرسها غيرُ هذا)، وموقعُ Pages القديم على مضيف المنظّمة يعيد ‎404‎ (إطفاؤه يدويٌّ في
+     إعدادات المستودع، فلا يبقى حيًّا بصمت).
 """
 import datetime as _dt
 import json
 import os
+import pathlib
 import re
 import socket
 import ssl
@@ -36,16 +40,16 @@ for _s in (sys.stdout, sys.stderr):
     except (AttributeError, ValueError):
         pass
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = next((str(p) for p in pathlib.Path(os.path.abspath(__file__)).parents if (p / "upstream.json").is_file()), None) or sys.exit(f"upstream.json غير موجود فوق {__file__}")  # جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
 SITE = os.path.join(ROOT, "site")
 sys.dont_write_bytecode = True   # لا `__pycache__` في build/lib
 sys.path.insert(0, os.path.join(ROOT, "build", "lib"))
 import urls  # noqa: E402
 URLS = urls.load()
 ORIGIN = URLS["site"].rstrip("/")
-# المضيفُ وحده للشهادة: ‏`site` يحمل مسارًا (اسمُ المستودع على Pages).
+# المضيفُ وحده للشهادة: ‏`site` قد يحمل مسارًا.
 HOST = ORIGIN.split("//", 1)[-1].split("/", 1)[0]
-# من urls.json لا مشتقًّا من مضيف الموقع: «app.» + مضيفِ Pages عنوانٌ لا وجودَ له.
+# من urls.json لا مشتقًّا من مضيف الموقع: المحرِّرُ أصلٌ منفصلٌ قد لا يشارك الموقعَ مضيفَه.
 APP = URLS["app"]
 UA = "mihrab-live-probe/1 (+" + URLS["repo"] + ")"
 TIMEOUT = 20
@@ -86,7 +90,8 @@ try:
             cert = ss.getpeercert()
     exp = _dt.datetime.strptime(cert["notAfter"], "%b %d %H:%M:%S %Y %Z").replace(tzinfo=_dt.timezone.utc)
     days = (exp - _dt.datetime.now(_dt.timezone.utc)).days
-    check(days >= 30, "شهادةُ %s تنتهي بعد %d يومًا (%s) — التجديدُ يُفحَص على الخادم [LIVE-01]"
+    # ‏Cloudflare يجدّد قبل النهاية بنحو ثلاثين يومًا؛ وأقلُّ من 14 يعني أنّ التجديدَ تعطّل.
+    check(days >= 14, "شهادةُ %s تنتهي بعد %d يومًا (%s) — التجديدُ في Cloudflare تعطّل [LIVE-01]"
           % (HOST, days, exp.date()))
 except (OSError, ssl.SSLError, KeyError, ValueError) as e:
     fails.append("❌ تعذّر قراءةُ شهادة %s: %s [LIVE-01]" % (HOST, e))
@@ -118,7 +123,7 @@ for base in (ORIGIN, APP):
     txt = b4.decode("utf-8", "replace")
     ours = "محراب" in txt and "<center>nginx</center>" not in txt
     check(s4 == 404, "‏%s: مسارٌ مفقودٌ يردّ %d [LIVE-01]" % (base, s4))
-    check(ours, "‏%s: صفحةُ 404 صفحتُنا لا nginx العارية [LIVE-01]" % base)
+    check(ours, "‏%s: صفحةُ 404 صفحتُنا لا صفحةُ المضيف [LIVE-01]" % base)
 
 # ── ٤) المانيفستُ الحيّ يُخدَم ──
 s5, _h5, b5 = get(ORIGIN + "/dl/releases.json")
@@ -154,7 +159,7 @@ except (OSError, subprocess.SubprocessError, ValueError, IndexError):
 
 # ── ٦) ما نُشر هو ما في الشجرة ──
 # كان `deploy_site.sh` يسأل بعد كلّ نشرٍ: أتحمل الصفحاتُ المنشورةُ منظّمتَنا في روابط المستودع؟
-# (بقيت صفحةُ التنزيل أسبوعًا على الاسم القديم لأنّ أحدًا لم يُعِد النشر.) والنشرُ اليومَ بـPages عند
+# (بقيت صفحةُ التنزيل أسبوعًا على الاسم القديم لأنّ أحدًا لم يُعِد النشر.) والنشرُ اليومَ بسير الموقع عند
 # كلّ دمج، فالعطبُ الباقي موقعٌ حيٌّ متأخّرٌ عن main (نشرٌ فشل أو تُخطّي): يُسأل هنا.
 try:
     with open(os.path.join(SITE, "data", "releases.json"), encoding="utf-8") as f:
@@ -189,6 +194,17 @@ for _n in sorted(f for f in os.listdir(_rn_dir) if f.startswith("v") and f.endsw
     check(s8 == 200 and b8.decode("utf-8", "replace") == _want and _acao in ("*", "vscode-file://vscode-app"),
           "‏%s/%s ⇒ %d، %s الشجرة، ACAO=%s [RN-01]"
           % (_rn, _n, s8, "يطابق" if b8.decode("utf-8", "replace") == _want else "يخالف", _acao))
+
+# ── ٨) للموقع عنوانٌ واحد [ق-15] ──
+# الاسمان من `repo` لا مكتوبَين: موقعُ Pages كان على ‹منظّمة›.github.io/‹مستودع›/.
+_old = "https://%s.github.io/%s/" % (_org.lower(), URLS["repo"].rstrip("/").rsplit("/", 1)[-1])
+s9, _h9, _ = get(_old, follow=False)
+check(s9 == 404, "‏%s ⇒ %d، والمتوقَّع 404: أُطفئ GitHub Pages؟ (الإعدادات ← Pages) [LIVE-01]" % (_old, s9))
+_www = "https://www.%s/mihrab-live-probe/?q=1" % HOST
+s10, h10, _ = get(_www, follow=False)
+_loc = {k.lower(): v for k, v in h10.items()}.get("location")
+check(s10 == 301 and _loc == ORIGIN + "/mihrab-live-probe/?q=1",
+      "‏%s ⇒ %d إلى %s [LIVE-01]" % (_www, s10, _loc))
 
 for n in notes:
     print("  " + n)

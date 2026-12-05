@@ -17,6 +17,7 @@
 import html
 import json
 import os
+import re
 import shutil
 import sys
 
@@ -35,14 +36,17 @@ _SITE_DIR = os.path.dirname(os.path.abspath(__file__))
 if _SITE_DIR not in sys.path:
     sys.path.insert(0, _SITE_DIR)
 
-from sitegen.data import (ASSETS, BUILD_MARK, CONTENT, NAV, OUT, RELEASES, SLUG_SECTION, SLUG_TITLE,
-                          render_urls)
+from sitegen.data import (ASSETS, BUILD_MARK, CONTENT, DEV_CONTENT, DEV_SLUG_SECTION, DEV_SLUG_TITLE,
+                          OUT, RELEASES, SLUG_SECTION, SLUG_TITLE, render_urls)
 from sitegen.fonts import write_fonts_css
+from sitegen.host import build_headers, build_redirects
 from sitegen.notes import NotesError, build_notes
 from sitegen.pages import build_download, build_keyboard_page, build_landing, build_not_found
 from sitegen.strip import StripError, strip_css, strip_js
 from sitegen.templates import (
+    DEV_SECTION_NOTE,
     DOCS_SECTION_NOTE,
+    GUIDES,
     MARK_SVG,
     drift_banner_html,
     nav_html,
@@ -55,53 +59,16 @@ from sitegen.text import glossary_aliases, parse_front_matter, render_md, strip_
 
 def main():
     check_only = "--check" in sys.argv
-    pages, index = [], []
 
-    for slug in SLUG_TITLE:
-        path = os.path.join(CONTENT, slug + ".md")
-        if not os.path.isfile(path):
-            raise SystemExit("صفحةٌ في التنقّل بلا ملفّ: %s.md" % slug)
-
-    for fn in sorted(os.listdir(CONTENT)):
-        if not fn.endswith(".md"):
-            continue
-        slug = fn[:-3]
-        if slug not in SLUG_TITLE:
-            raise SystemExit("ملفٌّ خارج التنقّل: %s — أضِفه إلى NAV أو احذفه." % fn)
-        # ‏[URL-02] المحتوى يحمل رموزَ عناوين (رابطُ محرابِ المتصفّح) تُصيَّر قبل كلّ شيء: ما يُحلَّل ويُفهرَس
-        # ويُبحَث فيه هو ما يراه الزائر.
-        raw = render_urls(open(os.path.join(CONTENT, fn), encoding="utf-8").read())
-        meta, body_md = parse_front_matter(raw, fn)
-        body_html, headings = render_md(body_md, fn)
-        if slug == "keyboard":
-            kbd_html, kbd_heads = build_keyboard_page()
-            body_html += kbd_html
-            headings += kbd_heads
-        pages.append((slug, meta, body_html, headings))
-        # ⚠️ **النصُّ كاملًا لا ‎1200‎ محرفًا.** كان القطعُ يُسقط ما بعد ‎1200‎ من كلّ صفحة:
-        # تسعٌ من ثلاثَ عشرةَ صفحةً أطولُ من ذلك (‏`folders` ‎2103‎، و`keyboard` ‎6107‎ —
-        # فجدولُ الاختصارات كلُّه، ‎80%‎ من الصفحة التي بُني الموقعُ لأجلها، لم يكن في
-        # بحث الموقع أصلًا). والفهرسُ كاملًا ‎24‎ ألفَ محرف ≈ ‎43‎ كيلوبايت، يُجلَب مرّةً
-        # عند أوّل تبئير (قِيس في الجولة الحاديةَ عشرة).
-        # و`alt` بدائلُ المسرد الممنوعة: حزمةُ اللغة المورَّدة تعرض على الشاشة «الإضافات»
-        # والمسردُ يعتمد «الامتداد» (‏`_gap` في `glossary.json`) — فمن قرأ الكلمةَ في
-        # المحرِّر وكتبها هنا كان يقرأ «لا نتائج» (قِيس: «الإضافة» صفرٌ، «الامتداد» ‎4‎).
-        # البدائلُ لا تظهر في المتن ولا في النتائج؛ يقرؤها البحثُ وحدَه، فلا تُناقض المسرد.
-        page_text = strip_tags(body_html)
-        index.append({
-            "url": slug + "/",
-            "title": SLUG_TITLE[slug],
-            "section": SLUG_SECTION[slug],
-            "text": page_text,
-            "alt": glossary_aliases(SLUG_TITLE[slug] + " " + page_text),
-        })
+    pages, index = _collect(CONTENT, SLUG_TITLE, SLUG_SECTION, "", "NAV")
+    dev_pages, dev_index = _collect(DEV_CONTENT, DEV_SLUG_TITLE, DEV_SLUG_SECTION, "dev/", "DEV_NAV")
 
     if check_only:
-        print("✅ %d صفحة سليمة." % len(pages))
+        print("✅ %d صفحة سليمة." % (len(pages) + len(dev_pages)))
         return 0
 
     # ── والمخرَجُ يبدأ فارغًا: ما لم يُبنَ هذه المرّة لا يُنشَر ──
-    # ‏`docs-pages.yml` يرفع `site/public/` كلَّه إلى Pages (‏`upload-pages-artifact`)، فما فيه
+    # ‏`docs-pages.yml` ينشر `site/public/` كلَّه إلى Cloudflare Pages، فما فيه
     # يُنشَر. وكان البناءُ يَعِد «ما لم يُبنَ هذه المرّة ليس موجودًا هناك» كاذبًا: البناءُ يكتب فوق الموجود ولا يمحو
     # شيئًا، فصفحةٌ حُذفت من `content/` — أو أصلٌ أُعيدت تسميتُه — يبقى في
     # `public/` ويُنشَر إلى الأبد، بلا خطأٍ في أيّ طبقة.
@@ -191,85 +158,44 @@ def main():
     write_fonts_css(dst_assets)
 
     for slug, meta, body_html, headings in pages:
-        base = ".."
-        title = SLUG_TITLE[slug]
-        article = (
-            '<main class="content">'
-            + drift_banner_html(meta)
-            + "<h1>%s</h1>" % html.escape(title)
-            + body_html
-            + src_note_html(meta)
-            + "</main>"
-        )
-        layout = ('<div class="layout"><nav class="site-nav" id="site-nav" '
-                  'aria-label="التنقّل">%s</nav>%s%s</div>'
-                  % (nav_html(slug, base), article, toc_html(headings)))
-        page = page_shell(title, layout, base, meta.get("description", ""),
-                          active="docs", canon_path=slug + "/", with_nav=True)
-        d = os.path.join(OUT, slug)
-        os.makedirs(d, exist_ok=True)
-        with open(os.path.join(d, "index.html"), "w", encoding="utf-8", newline="\n") as f:
-            f.write(page)
+        _write_page(slug, meta, body_html, headings, "user")
+    for slug, meta, body_html, headings in dev_pages:
+        _write_page(slug, meta, body_html, headings, "dev")
 
     # ── مركزُ التوثيق: `/docs/` ──
     # الجذرُ صار للمنتج، والتوثيقُ نزل درجةً. ومسارُ كلِّ صفحةِ توثيق **لم يتغيّر**
     # (`/start/` ‏· `/keyboard/`…) عمدًا: تلك المسارات مخبوزةٌ في product.json وفي
     # قائمة «مساعدة» داخل المحرّرات المشحونة سلفًا، ونقلُها يكسرها بلا فائدة.
-    docs_body = (
-        '<main class="home">' + (MARK_SVG % "mark-lg")
-        + "<h1>توثيق محراب</h1>"
-        + '<p class="tagline">للمِحرابِ اتّجاه، ولكودِك وِجهة.</p>'
-        + '<p class="tagline-sub">مكانٌ صافٍ تكتب فيه بالعربيّة كما تُفكّر بها.</p>'
-        # ── لا `autofocus` ──
-        # كان يخطف البؤرةَ إلى حقلٍ **لا يعمل بلا جافاسكربت**، فيصير أوّلَ ما
-        # يقع عليه قارئُ الشاشة ونقطةَ انطلاق التنقّل بلوحة المفاتيح: وعدٌ
-        # يُقدَّم قبل أن يكون قابلًا للوفاء. وعلى الجوّال يرفع لوحةَ المفاتيح
-        # فيحجب نصفَ الشاشة قبل أن يقرأ الزائرُ سطرًا. والفهرسُ الكامل أدناه
-        # هو الطريقُ الذي يعمل دائمًا، فلا حاجةَ إلى خطفِ البؤرة أصلًا.
-        # ⚠️ لا `id` هنا: صفحةُ `/docs/` تحمل صندوقَي بحثٍ — واحدًا في الترويسة
-        #    وهذا — وكانا يتقاسمان `id="site-search"` و`id="search-results"`.
-        #    و`getElementById` يردّ **الأوّلَ** أي حقلَ الترويسة، فالحقلُ الأوسطُ
-        #    الضخم — أبرزُ عنصرٍ تفاعليٍّ في الصفحة — يبتلع الكتابةَ ولا يردّ أبدًا.
-        #    و`docs.js` صار يربط كلَّ `.search-box` بنتائجه **المجاورة**.
-        + '<div class="home-search search-box">'
-          '<input type="search" class="search-input" '
-          'placeholder="ابحث في التوثيق…" aria-label="بحث" '
-          'role="combobox" aria-expanded="false" aria-autocomplete="list" '
-          'aria-controls="home-search-results">'
-          '<div class="search-results" id="home-search-results" hidden></div>'
-          '<div class="sr-only search-status" role="status" aria-live="polite">'
-          '</div></div>'
-        # ── سطرٌ واحدٌ بدل شبكةِ بطاقات ──
-        # كانت ثلاثُ بطاقاتٍ هي الطريقَ الوحيدَ إلى التوثيق قبل أن يُضاف الفهرسُ
-        # أدناه. وبعده صارت **تكرارًا مزخرفًا لأوّل ثلاثة سطورٍ ممّا تحتها**:
-        # «البدء في دقيقة» يظهر ثلاثَ مرّاتٍ في شاشةٍ واحدة — بطاقةً، وسطرًا في
-        # عمود «ابدأ»، وسطرًا في تذييل «ابدأ». فيُحتفَظ بالدعوة ويُلغى التكرار،
-        # وتُكسَب شاشةٌ كاملة.
-        + '<p class="docs-lede">جديدٌ على محراب؟ ابدأ من '
-          '<a href="../start/">البدء في دقيقة</a>.</p>'
-        # ── وسطرُ وصفٍ تحت كلّ قسم، لا تحت كلّ رابط ──
-        # الفهرسُ ثلاثةَ عشرَ **عنوانًا عاريًا**، وقد حلّ محلّ بطاقاتٍ كانت تحمل
-        # وصفًا. ومن لم يستعمل محرّرًا حديثًا لا يعرف ما «الإكمال والتلميحات»
-        # ولا «مصادر التحكّم». وصفٌ لكلّ رابطٍ يعيد ازدحامَ البطاقات، ووصفٌ
-        # لكلّ **قسمٍ** يكفي: ثلاثةُ أسطرٍ تُعطي الخريطةَ بلا ضجيج.
-        + '<div class="docs-index">'
-        + "".join(
-            '<section><h2>%s</h2><p class="sec-note">%s</p><ul>%s</ul></section>'
-            % (html.escape(section), html.escape(DOCS_SECTION_NOTE.get(section, "")),
-               "".join('<li><a href="../%s/">%s</a></li>' % (slug, html.escape(title))
-                       for slug, title in items))
-            for section, items in NAV)
-        + "</div>"
-        + '<p class="dim" style="margin-top:48px">التوثيقُ مترجَمٌ عن '
+    docs_body = _hub(
+        "user", "توثيق محراب", "للمِحرابِ اتّجاه، ولكودِك وِجهة.",
+        "مكانٌ صافٍ تكتب فيه بالعربيّة كما تُفكّر بها.",
+        'جديدٌ على محراب؟ ابدأ من <a href="../start/">البدء في دقيقة</a>.',
+        DOCS_SECTION_NOTE, "../%s/",
+        # والبابُ الآخر قبل سطر الترخيص لا بعده: من وصل هنا يبحث عن بناء محراب لا عن استعماله،
+        # وسطرٌ خافتٌ تحت سطرٍ خافتٍ في آخر الصفحة لا يُرى.
+        '<p class="dim" style="margin-top:48px">تبني محرابًا نفسَه؟ '
+        '<a href="../dev/">%s</a>.</p>' % html.escape(GUIDES["dev"]["name"])
+        + '<p class="dim">التوثيقُ مترجَمٌ عن '
           '<a href="https://github.com/microsoft/vscode-docs">vscode-docs</a> '
-          'بترخيص CC BY 3.0 US.</p>'
-        + "</main>"
-    )
+          'بترخيص CC BY 3.0 US.</p>')
     docs_home = page_shell(
         "توثيق محراب", docs_body, "..",
         "توثيقُ محرّر محراب بالعربيّة: البدء، المحرّر، الاختصارات، الطرفيّة.",
         active="docs", canon_path="docs/")
     write(os.path.join(OUT, "docs", "index.html"), docs_home)
+
+    # ── دليلُ المساهم: `/dev/` ──
+    # البابُ الثاني: لمن يبني محرابًا نفسَه — الرُّقَعُ والبناءُ والفحوص. بحثُه في فهرسه
+    # وحدَه (‏`dev/search-index.json`)، فلا تختلط نتائجُه بالتوثيق.
+    dev_body = _hub(
+        "dev", GUIDES["dev"]["name"], "كيف يُبنى محراب، ولماذا هو هكذا.",
+        'للمساهِم ومن يراجع طلبَ دمج. من يستعمل المحرّرَ فدليلُه <a href="../docs/">التوثيق</a>.',
+        'أوّلَ مرّة؟ اقرأ <a href="./start/">من أين تبدأ</a>.',
+        DEV_SECTION_NOTE, "./%s/", "")
+    write(os.path.join(OUT, "dev", "index.html"), page_shell(
+        GUIDES["dev"]["name"], dev_body, "..",
+        "دليلُ من يبني محرابًا: خريطةُ المستودع، والبناء، والرُّقَع، والفحوص.",
+        active="dev", canon_path="dev/", guide="dev"))
 
     # ── واجهةُ المنتج ──
     write(os.path.join(OUT, "index.html"), build_landing())
@@ -291,15 +217,153 @@ def main():
 
     write(os.path.join(OUT, "search-index.json"),
           json.dumps(index, ensure_ascii=False, separators=(",", ":")))
+    write(os.path.join(OUT, "dev", "search-index.json"),
+          json.dumps(dev_index, ensure_ascii=False, separators=(",", ":")))
 
-    # .nojekyll — نحن نولّد HTML جاهزًا، ومعالجةُ Jekyll تحذف ما يبدأ بشرطةٍ سفليّة.
-    open(os.path.join(OUT, ".nojekyll"), "w", encoding="utf-8").close()
+    # إعدادُ المضيف الثابت: ترويساتُ الأمان وCORS، وتحويلات [HOST-01/02].
+    write(os.path.join(OUT, "_headers"), build_headers())
+    write(os.path.join(OUT, "_redirects"), build_redirects())
 
-    print("✅ بُني الموقع: صفحةٌ أولى + تنزيل + مركزُ توثيق + %d صفحة → %s"
-          % (len(pages), OUT))
+    print("✅ بُني الموقع: صفحةٌ أولى + تنزيل + مركزُ توثيق + %d صفحة + دليلُ المساهم %d صفحة → %s"
+          % (len(pages), len(dev_pages), OUT))
     if not RELEASES.get("version"):
         print("  ℹ️  لا إصدارَ في releases.json — صفحةُ التنزيل تعرض حالةَ الفراغ.")
     return 0
+
+
+def _write_page(slug, meta, body_html, headings, guide):
+    """صفحةُ محتوى في دليلها `guide`: ‏`/<slug>/` للتوثيق و`/dev/<slug>/` لدليل المساهم.
+
+    ومسارُ الصفحة يحدّد أصلَها (‏`..` على عمقٍ واحد و`../..` على عمقين)، فيُشتقّ منه لا يُمرَّر.
+    """
+    g = GUIDES[guide]
+    canon = g["prefix"] + slug + "/"
+    base = "/".join([".."] * canon.count("/"))
+    title = (SLUG_TITLE if guide == "user" else DEV_SLUG_TITLE)[slug]
+    article = (
+        '<main class="content">'
+        + drift_banner_html(meta)
+        + "<h1>%s</h1>" % html.escape(title)
+        + body_html
+        + src_note_html(meta)
+        + "</main>"
+    )
+    layout = ('<div class="layout"><nav class="site-nav" id="site-nav" '
+              'aria-label="التنقّل">%s</nav>%s%s</div>'
+              % (nav_html(slug, base, guide), article, toc_html(headings)))
+    page = page_shell(title, layout, base, meta.get("description", ""),
+                      active="docs" if guide == "user" else "dev", canon_path=canon,
+                      with_nav=True, guide=guide)
+    write(os.path.join(OUT, *canon.strip("/").split("/"), "index.html"), page)
+
+
+def _hub(guide, h1, tagline, sub_html, lede_html, notes, item_href, tail_html):
+    """الصفحةُ الأولى لدليل: عنوانٌ، وصندوقُ بحثٍ في فهرسه، وسطرُ دعوة، وفهرسُ أقسامه.
+
+    ‏`sub_html` و`lede_html` و`tail_html` ترميزٌ جاهز (فيها روابط)، و`item_href` قالبُ
+    رابطِ الصفحة من موضع الصفحة الأولى (‏`../%s/` لـ`/docs/` و`./%s/` لـ`/dev/`).
+    """
+    return (
+        '<main class="home">' + (MARK_SVG % "mark-lg")
+        + "<h1>%s</h1>" % html.escape(h1)
+        + '<p class="tagline">%s</p>' % html.escape(tagline)
+        + '<p class="tagline-sub">%s</p>' % sub_html
+        # ── لا `autofocus` ──
+        # كان يخطف البؤرةَ إلى حقلٍ **لا يعمل بلا جافاسكربت**، فيصير أوّلَ ما
+        # يقع عليه قارئُ الشاشة ونقطةَ انطلاق التنقّل بلوحة المفاتيح: وعدٌ
+        # يُقدَّم قبل أن يكون قابلًا للوفاء. وعلى الجوّال يرفع لوحةَ المفاتيح
+        # فيحجب نصفَ الشاشة قبل أن يقرأ الزائرُ سطرًا. والفهرسُ الكامل أدناه
+        # هو الطريقُ الذي يعمل دائمًا، فلا حاجةَ إلى خطفِ البؤرة أصلًا.
+        # ⚠️ لا `id` هنا: الصفحةُ تحمل صندوقَي بحثٍ — واحدًا في الترويسة
+        #    وهذا — وكانا يتقاسمان `id="site-search"` و`id="search-results"`.
+        #    و`getElementById` يردّ **الأوّلَ** أي حقلَ الترويسة، فالحقلُ الأوسطُ
+        #    الضخم — أبرزُ عنصرٍ تفاعليٍّ في الصفحة — يبتلع الكتابةَ ولا يردّ أبدًا.
+        #    و`docs.js` صار يربط كلَّ `.search-box` بنتائجه **المجاورة**.
+        + '<div class="home-search search-box">'
+          '<input type="search" class="search-input" '
+          'placeholder="%s" aria-label="بحث" '
+          'role="combobox" aria-expanded="false" aria-autocomplete="list" '
+          'aria-controls="home-search-results">'
+          '<div class="search-results" id="home-search-results" hidden></div>'
+          '<div class="sr-only search-status" role="status" aria-live="polite">'
+          '</div></div>' % html.escape(GUIDES[guide]["placeholder"])
+        # ── سطرٌ واحدٌ بدل شبكةِ بطاقات ──
+        # كانت ثلاثُ بطاقاتٍ هي الطريقَ الوحيدَ إلى التوثيق قبل أن يُضاف الفهرسُ
+        # أدناه. وبعده صارت **تكرارًا مزخرفًا لأوّل ثلاثة سطورٍ ممّا تحتها**:
+        # «البدء في دقيقة» يظهر ثلاثَ مرّاتٍ في شاشةٍ واحدة — بطاقةً، وسطرًا في
+        # عمود «ابدأ»، وسطرًا في تذييل «ابدأ». فيُحتفَظ بالدعوة ويُلغى التكرار،
+        # وتُكسَب شاشةٌ كاملة.
+        + '<p class="docs-lede">%s</p>' % lede_html
+        # ── وسطرُ وصفٍ تحت كلّ قسم، لا تحت كلّ رابط ──
+        # الفهرسُ ثلاثةَ عشرَ **عنوانًا عاريًا**، وقد حلّ محلّ بطاقاتٍ كانت تحمل
+        # وصفًا. ومن لم يستعمل محرّرًا حديثًا لا يعرف ما «الإكمال والتلميحات»
+        # ولا «مصادر التحكّم». وصفٌ لكلّ رابطٍ يعيد ازدحامَ البطاقات، ووصفٌ
+        # لكلّ **قسمٍ** يكفي: ثلاثةُ أسطرٍ تُعطي الخريطةَ بلا ضجيج.
+        + '<div class="docs-index">'
+        + "".join(
+            '<section><h2>%s</h2><p class="sec-note">%s</p><ul>%s</ul></section>'
+            % (html.escape(section), html.escape(notes.get(section, "")),
+               "".join('<li><a href="%s">%s</a></li>' % (item_href % slug, html.escape(title))
+                       for slug, title in items))
+            for section, items in GUIDES[guide]["nav"])
+        + "</div>"
+        + tail_html
+        + "</main>"
+    )
+
+
+def _collect(content_dir, titles, sections, url_prefix, nav_name):
+    """صفحاتُ دليلٍ واحد وفهرسُ بحثه: ‏`content/` للتوثيق و`dev/` لدليل المساهم.
+
+    ‏`url_prefix` مسارُ الدليل من جذر الموقع كما يقرؤه `docs.js`: فارغٌ لدليل المستخدم
+    (مساراتُه على الجذر) و`dev/` لدليل المساهم. و`nav_name` اسمُ قائمة تنقّله في رسائل الخطأ.
+    """
+    pages, index = [], []
+    for slug in titles:
+        path = os.path.join(content_dir, slug + ".md")
+        if not os.path.isfile(path):
+            raise SystemExit("صفحةٌ في التنقّل بلا ملفّ: %s" % os.path.join(content_dir, slug + ".md"))
+
+    for fn in sorted(os.listdir(content_dir)):
+        if not fn.endswith(".md"):
+            continue
+        slug = fn[:-3]
+        if slug not in titles:
+            raise SystemExit("ملفٌّ خارج التنقّل: %s — أضِفه إلى %s أو احذفه." % (os.path.join(content_dir, fn), nav_name))
+        # ‏[URL-02] المحتوى يحمل رموزَ عناوين (رابطُ محرابِ المتصفّح) تُصيَّر قبل كلّ شيء: ما يُحلَّل ويُفهرَس
+        # ويُبحَث فيه هو ما يراه الزائر.
+        raw = render_urls(open(os.path.join(content_dir, fn), encoding="utf-8").read())
+        meta, body_md = parse_front_matter(raw, fn)
+        body_html, headings = render_md(body_md, fn)
+        if content_dir == CONTENT and slug == "keyboard":
+            kbd_html, kbd_heads = build_keyboard_page()
+            body_html += kbd_html
+            headings += kbd_heads
+        page_text = strip_tags(body_html)
+        if url_prefix:
+            # روابطُ دليل المساهم إلى ملفّات المستودع تخرج إلى GitHub: علامةُ «موقعٌ آخر» كرابط محرابِ
+            # المتصفّح في الدرج (السهمُ للعين، والنصُّ المخفيّ للأذن). وبعد نصّ الفهرس، فلا يُبحَث فيها.
+            body_html = re.sub(r'(<a href="https?://[^"]*"[^>]*>)(.*?)</a>',
+                               r'\1\2 <span aria-hidden="true">↗</span>'
+                               r'<span class="sr-only">(موقعٌ آخر)</span></a>', body_html)
+        pages.append((slug, meta, body_html, headings))
+        # ⚠️ **النصُّ كاملًا لا ‎1200‎ محرفًا.** كان القطعُ يُسقط ما بعد ‎1200‎ من كلّ صفحة:
+        # تسعٌ من ثلاثَ عشرةَ صفحةً أطولُ من ذلك (‏`folders` ‎2103‎، و`keyboard` ‎6107‎ —
+        # فجدولُ الاختصارات كلُّه، ‎80%‎ من الصفحة التي بُني الموقعُ لأجلها، لم يكن في
+        # بحث الموقع أصلًا). والفهرسُ كاملًا ‎24‎ ألفَ محرف ≈ ‎43‎ كيلوبايت، يُجلَب مرّةً
+        # عند أوّل تبئير (قِيس في الجولة الحاديةَ عشرة).
+        # و`alt` بدائلُ المسرد الممنوعة: حزمةُ اللغة المورَّدة تعرض على الشاشة «الإضافات»
+        # والمسردُ يعتمد «الامتداد» (‏`_gap` في `glossary.json`) — فمن قرأ الكلمةَ في
+        # المحرِّر وكتبها هنا كان يقرأ «لا نتائج» (قِيس: «الإضافة» صفرٌ، «الامتداد» ‎4‎).
+        # البدائلُ لا تظهر في المتن ولا في النتائج؛ يقرؤها البحثُ وحدَه، فلا تُناقض المسرد.
+        index.append({
+            "url": url_prefix + slug + "/",
+            "title": titles[slug],
+            "section": sections[slug],
+            "text": page_text,
+            "alt": glossary_aliases(titles[slug] + " " + page_text),
+        })
+    return pages, index
 
 
 def write(path, text):

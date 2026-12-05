@@ -44,7 +44,7 @@ def s39_w404_every_origin(c):
     #      حيث لا `assets/` ⇒ حلقةُ ‎404‎ مغلقة.
     #   ٢) وسياسةُ **كلّ** `location = /404.html` في إعداد nginx تسمح بذلك المضيف.
     nf = read("404.html")
-    # الأصلُ مخطّطٌ ومضيفٌ وحدهما: ‏`site` يحمل مسارًا (اسمُ المستودع على Pages).
+    # الأصلُ مخطّطٌ ومضيفٌ وحدهما: ‏`site` قد يحمل مسارًا (المخرَجُ يصلح تحت بادئة، ق-02).
     origin = "/".join(URLS["site"].split("/", 3)[:3])
     app = URLS["app"].rstrip("/")
 
@@ -73,8 +73,8 @@ def s39_w404_every_origin(c):
     extra = sorted(nf_hosts - ALLOW)
     check(not extra, lambda: "‏404.html تحمّل من مضيفٍ غيرِ أصل الموقع: %s — وهي تُقدَّم من أصلين، "
         "فكلُّ عنوانٍ فيها يجب أن يكون مطلقًا بأصل الموقع [W404]" % ", ".join(extra))
-    # ③ **وكلُّ عنوانٍ على مضيف الموقع تحت `site` بمساره.** الموقعُ تحت بادئة (اسمُ المستودع على
-    #    Pages)، والمضيفُ وحده يُخدَم لمستودعاتٍ أخرى: ‏`<المضيف>/assets/…` بلا البادئة مضيفٌ
+    # ③ **وكلُّ عنوانٍ على مضيف الموقع تحت `site` بمساره.** الموقعُ قد يكون تحت بادئة على
+    #    مضيفٍ مشترك، والمضيفُ وحده يُخدَم لغيره: ‏`<المضيف>/assets/…` بلا البادئة مضيفٌ
     #    صحيحٌ وملفٌّ لا وجودَ له، فتصل الصفحةُ عاريةً كما في ①. (والمسارُ نفسُه بلا شرطةٍ أخيرة
     #    سليم: ‏`data-base` يُلحَق به `/…`.)
     off = sorted({m.group(0) for m in re.finditer(r"https?://[^\s\"'<>)]+", nf)
@@ -160,6 +160,15 @@ def s40_manifest_platforms(c):
                 bad("أصل %r بلا %s — الصفحةُ ستعرض صفًّا ناقصًا." % (a.get("id"), k))
     if rel_data.get("assets") and not rel_data.get("version"):
         bad("releases.json فيه أصولٌ بلا `version` — الصفحةُ ستُخفيها كلَّها.")
+    # نسخةُ الويب خارجَ الجدول، في مفتاحها: يجلبها نشرُ المحرِّر بهذا الاسم ويقابل بصمتَها.
+    _web = rel_data.get("web")
+    if _web is not None:
+        if _web.get("file") != "Mihrab-%s-web.tar.gz" % rel_data.get("version"):
+            bad("نسخةُ الويب في releases.json ليست أصلَ هذا الإصدار: %r — ينشر المحرِّرُ غيرَ ما في الصفحة"
+                % _web.get("file"))
+        if not (isinstance(_web.get("size"), int) and _web["size"] > 0
+                and re.fullmatch(r"[0-9a-f]{64}", str(_web.get("sha256") or ""))):
+            bad("نسخةُ الويب في releases.json بلا حجمٍ أو بصمة — لا يُقابَل ما يُجلَب بما نُشر")
 
 
 def s41_identity_links(c):

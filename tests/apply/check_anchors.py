@@ -25,6 +25,7 @@ import base64
 import hashlib
 import json
 import os
+import pathlib
 import re
 import shutil
 import subprocess
@@ -38,11 +39,11 @@ for _s in (sys.stdout, sys.stderr):
         pass
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))
+ROOT = next((str(p) for p in pathlib.Path(os.path.abspath(__file__)).parents if (p / "upstream.json").is_file()), None) or sys.exit(f"upstream.json غير موجود فوق {__file__}")  # جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
 BUILD = os.path.join(ROOT, "build")
 UPSTREAM_VSCODE = os.path.join(ROOT, ".upstream", "vscode")
 SNAPSHOT = os.path.join(HERE, "snapshot")
-sys.path.insert(0, os.path.dirname(HERE))
+sys.path.insert(0, os.path.join(ROOT, "tests"))
 import patch_manifest as M  # noqa: E402
 
 
