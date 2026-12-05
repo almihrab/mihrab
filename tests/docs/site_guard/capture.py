@@ -5,7 +5,7 @@
 from .core import *  # noqa: F401,F403
 
 # الوسومُ التي تحرسها أقسامُ هذه الوحدة، بما يمسكه كلٌّ منها — منها يُولَّد جدولُها في
-# `site/guide/checks.md` (‏`python tests/docs/check_site.py --list`)، ويحرس التطابقَ [GRD-03].
+# `site/dev/checks.md` (‏`python tests/docs/check_site.py --list`)، ويحرس التطابقَ [GRD-03].
 TAGS = {
     "PRN-01": "طباعةً تُخفي متنَ صفحةٍ بدل مقدّمة صفحة الاختصارات وحدها",
     "CAP-01": "ترتيبَ معدِّلاتٍ في البيانات يخالف ما يبنيه الحدث",

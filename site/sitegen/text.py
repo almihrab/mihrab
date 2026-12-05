@@ -49,8 +49,18 @@ def inline(text):
     return re.sub(r"\x00(\d+)\x00", lambda m: slots[int(m.group(1))], text)
 
 
-def render_md(src, path_hint):
-    """Markdown → (html, headings) — headings تُستعمل لبناء الفهرس الجانبيّ."""
+_MARK = re.compile(r"^([-*]|\d+\.)\s+")   # علامةُ بندِ قائمة، وطولُ مطابقتها عرضُها مع المسافة
+
+
+def _indent(line):
+    return len(line) - len(line.lstrip())
+
+
+def render_md(src, path_hint, _parts=False):
+    """Markdown → (html, headings) — headings تُستعمل لبناء الفهرس الجانبيّ.
+
+    و`_parts` للاستدعاء من داخل بند قائمة: الكتلُ قائمةً لا نصًّا واحدًا، فتُضمّ الفقرةُ الأولى
+    وحدَها إلى نصّ البند (ضمُّ «<p>…</p>» كلِّه كان يلتقط ما بين أوّل فقرةٍ وآخرها فيكسر الوسوم)."""
     lines = src.split("\n")
     out, headings = [], []
     i, n = 0, len(lines)
@@ -134,15 +144,107 @@ def render_md(src, path_hint):
                        % ("<p>%s</p>" % inline(" ".join(q for q in quote if q))))
             continue
 
+        # ── تعليقُ HTML سطرًا كاملًا: علامةٌ للأدوات لا للقارئ ──
+        # علاماتُ الجداول المولَّدة في `dev/checks.md` (‏`--write` يكتب بينها). تُسقَط لا تُعرَض:
+        # تمريرُها فقرةً يُظهر للزائر «&lt;!-- مولَّد…». وتعليقٌ على أكثرَ من سطرٍ يوقف البناء.
+        if stripped.startswith("<!--"):
+            if not stripped.endswith("-->"):
+                raise SystemExit("%s: تعليقُ HTML في سطرٍ واحدٍ فقط: %s" % (path_hint, stripped))
+            i += 1
+            continue
+
         # قائمة
-        if re.match(r"^([-*]|\d+\.)\s+", stripped):
+        if _MARK.match(stripped):
             ordered = bool(re.match(r"^\d+\.\s", stripped))
-            items = []
-            while i < n and re.match(r"^([-*]|\d+\.)\s+", lines[i].strip()):
-                items.append(re.sub(r"^([-*]|\d+\.)\s+", "", lines[i].strip()))
-                i += 1
+            start = int(re.match(r"^(\d+)", stripped).group(1)) if ordered else 1
+            indent0 = _indent(line)
+            items, cin = [], indent0 + 1
+
+            def _next_text(k):
+                while k < n and not lines[k].strip():
+                    k += 1
+                return k
+
+            def _same_type(s):
+                return bool(re.match(r"^\d+\.\s", s)) == ordered
+
+            after_blank = False
+            while i < n:
+                cur = lines[i]
+                cs = cur.strip()
+                ind = _indent(cur)
+                # سطرٌ فارغ: يُتخطّى إن تلاه ما يخصّ القائمة (بندٌ شقيقٌ من نوعها، أو تكملةٌ بعرض المتن) —
+                # صيغةُ GitHub المألوفة «خطوة، سطرٌ فارغ، كتلةٌ مزاحة، سطرٌ فارغ، الخطوةُ التالية» — وإلّا
+                # انتهت القائمة. وما بعد السطر الفارغ أقلَّ من عرض المتن ليس من البند (كـCommonMark).
+                if not cs:
+                    k = _next_text(i)
+                    nxt = lines[k].strip() if k < n else ""
+                    if k < n and items and (_indent(lines[k]) >= cin or (
+                            _MARK.match(nxt) and _indent(lines[k]) < cin and _same_type(nxt))):
+                        i = k
+                        after_blank = True
+                        continue
+                    break
+                m = _MARK.match(cs)
+                # بندٌ شقيق: علامةٌ مزاحةٌ أقلَّ من بداية متن البند السابق (كـCommonMark)؛ وما بلغها متداخل.
+                # وعلامةٌ من النوع الآخر هناك تنهي القائمة: «- b» بمسافتين تحت «1. a» قائمةٌ نقطيّةٌ جديدة
+                # لا خطوةٌ مرقّمةٌ ثانية (كان يُرقَّم صامتًا).
+                if m and ind < cin:
+                    if not _same_type(cs):
+                        break
+                    items.append([inline(cs[m.end():]), []])
+                    cin = ind + m.end()
+                    after_blank = False
+                    i += 1
+                    continue
+                # ما أُزيح تحت البند جزءٌ منه: سطرٌ يكمله، أو كتلةُ كود، أو قائمةٌ متداخلة.
+                # وبلا هذا كانت كتلةُ الكود في خطوةٍ مرقّمة تقطع القائمة، فيبدأ ما بعدها من ١.
+                if ind > indent0:
+                    block, fence = [], False
+                    while i < n:
+                        b = lines[i]
+                        bs = b.strip()
+                        if not fence and not bs:
+                            k = _next_text(i)
+                            if k < n and _indent(lines[k]) >= cin:
+                                block.extend([""] * (k - i))
+                                i = k
+                                continue
+                            break
+                        if not fence and (_indent(b) <= indent0 or (_MARK.match(bs) and _indent(b) < cin)):
+                            break
+                        if bs.startswith("```"):
+                            fence = not fence
+                        block.append(b)
+                        i += 1
+                    # الإزاحةُ المنزوعة من أسطر البند خارج السياج وسطرَي السياج نفسِه: سطرٌ في العمود صفر داخل
+                    # الكود (نصُّ heredoc) لا يجعلها صفرًا فتبقى مسافاتُ الإزاحة في سائر الكود. ولا يُقصّ من
+                    # سطرٍ أقلّ إزاحةً منها إلّا مسافاتُه.
+                    widths, inside = [], False
+                    for b in block:
+                        if b.strip().startswith("```"):
+                            widths.append(_indent(b))
+                            inside = not inside
+                        elif b.strip() and not inside:
+                            widths.append(_indent(b))
+                    cut = min(widths)
+                    parts, heads = render_md("\n".join(b[min(cut, _indent(b)):] for b in block),
+                                             path_hint, _parts=True)
+                    if heads:
+                        raise SystemExit("%s: عنوانٌ داخل بند قائمة — أخرجه منها: %s"
+                                         % (path_hint, heads[0][2]))
+                    # الفقرةُ الأولى تكملةُ نصّ البند ما لم يسبقها شيءٌ ولا سطرٌ فارغ (السطرُ الفارغ يفصل
+                    # فقرتين كما في GitHub، وضمُّهما يلصق جملتين)؛ وما بعدها كتلٌ في البند كما هي.
+                    if parts and parts[0].startswith("<p>") and not items[-1][1] and not after_blank:
+                        items[-1][0] += " " + parts.pop(0)[3:-4]
+                    items[-1][1].extend(parts)
+                    after_blank = False
+                    continue
+                break
             tag = "ol" if ordered else "ul"
-            out.append("<%s>%s</%s>" % (tag, "".join("<li>%s</li>" % inline(x) for x in items), tag))
+            attr = ' start="%d"' % start if start != 1 else ""
+            out.append("<%s%s>%s</%s>" % (tag, attr, "".join(
+                "<li>%s%s</li>" % (txt, "\n".join(extra)) for txt, extra in items), tag))
             continue
 
         # فقرة
@@ -153,7 +255,7 @@ def render_md(src, path_hint):
             i += 1
         out.append("<p>%s</p>" % inline(" ".join(para)))
 
-    return "\n".join(out), headings
+    return (out if _parts else "\n".join(out)), headings
 
 
 # ═════════════════════ الترويسة (front-matter) ═════════════════════

@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 from .core import *  # noqa: F401,F403
 
 # الوسومُ التي تحرسها أقسامُ هذه الوحدة، بما يمسكه كلٌّ منها — منها يُولَّد جدولُها في
-# `site/guide/checks.md` (‏`python tests/docs/check_site.py --list`)، ويحرس التطابقَ [GRD-03].
+# `site/dev/checks.md` (‏`python tests/docs/check_site.py --list`)، ويحرس التطابقَ [GRD-03].
 TAGS = {
     "DET-01": "بناءً يقرأ اللحظةَ أو الجهازَ أو ترتيبَ القرص، أو بايثونَ آخرَ في جذر `site/`",
     "GEN-01": "وحدةً في `sitegen/` لا يبلغها البناء، أو حلقةَ استيراد، أو بايتكودًا في المصدر",
