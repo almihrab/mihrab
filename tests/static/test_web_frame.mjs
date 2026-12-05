@@ -19,7 +19,7 @@ const BOOT = readFileSync(join(WEB, "boot.js"), "utf8");
 const HTML = readFileSync(join(WEB, "index.html"), "utf8");
 
 let ran = 0, bad = 0;
-const TOTAL = 22;
+const TOTAL = 23;
 function report(ok, msg) {
   ran++;
   if (!ok) bad++;
@@ -64,7 +64,7 @@ function page(top) {
     URL,
     performance: { mark() {} },
     localStorage: { getItem() { return null; }, setItem() {} },
-    location: { href: "https://app.example.test/?x=1#y", origin: "https://app.example.test" },
+    location: { href: "https://app.example.test/web/?payload=x&folder=y#z", origin: "https://app.example.test", pathname: "/web/" },
     setTimeout(fn, ms) { timers.push([ms, fn]); return timers.length; },
     clearTimeout() {},
     addEventListener() {},
@@ -115,9 +115,9 @@ for (const top of ["other", "throw"]) {
   const a = p.boot.find((e) => e.tagName === "A");
   report(p.g.__mihrabFramed === true, `${what} ⇒ \`__mihrabFramed\` = true`);
   report(!p.pending.has("mihrab-pending"), `${what} ⇒ الرسالةُ تظهر`);
-  report(!!a && a.href === p.g.location.href && a.target === "_blank"
+  report(!!a && a.href === "https://app.example.test/web/" && a.target === "_blank"
     && /(^|\s)(noopener|noreferrer)(\s|$)/.test(a.rel),
-    `${what} ⇒ رابطٌ إلى الصفحة نفسِها في نافذةٍ جديدة بلا مقبضٍ إلى المؤطِّر (rel=${a && JSON.stringify(a.rel)})`);
+    `${what} ⇒ رابطٌ إلى الصفحة نفسِها بلا استعلام المؤطِّر، في نافذةٍ جديدة بلا مقبضٍ إليه (href=${a && a.href}، rel=${a && JSON.stringify(a.rel)})`);
   report(!p.g.__mihrabBoot && p.timers.length === 0,
     `${what} ⇒ لا آلةَ حالة: لا مهلةَ ترسم فشلًا فوق الرسالة (${p.timers.length} مؤقّت)`);
 }
@@ -163,8 +163,11 @@ const head = code.slice(0, code.indexOf("</head>"));
 report(/<html\b[^>]*\bclass="[^"]*\bmihrab-pending\b/.test(code), "‏<html> يبدأ بالصنف `mihrab-pending`");
 report(/<style>[\s\S]*html\.mihrab-pending\s*\{\s*visibility:\s*hidden;?\s*\}[\s\S]*?<\/style>/.test(head),
   "‏`html.mihrab-pending { visibility: hidden }` في ورقة الرأس");
-report(/<noscript>\s*<style>\s*html\.mihrab-pending\s*\{\s*visibility:\s*visible;?\s*\}\s*<\/style>\s*<\/noscript>/.test(head),
+const ns = (head.match(/<noscript>\s*<style>([\s\S]*?)<\/style>\s*<\/noscript>/) || [])[1] || "";
+report(/html\.mihrab-pending\s*\{\s*visibility:\s*visible;?\s*\}/.test(ns),
   "‏`<noscript>` في الرأس يُظهر الصفحةَ بلا جافاسكربت");
+report(/#mihrab-boot\s*\{\s*display:\s*none;?\s*\}/.test(ns),
+  "‏`<noscript>` يُخفي شاشةَ الإقلاع: لا شريطَ ولا روابطَ في إطارٍ معزولٍ بلا سكربت");
 
 report(ran + 1 === TOTAL, `عددُ الفحوص ثابت (${TOTAL})`);
 console.log(`─── ${ran - bad}/${ran} ───`);
