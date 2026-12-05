@@ -9604,6 +9604,8 @@ CLIMB_ALLOWED = {
         "يحلّ رابطَ href داخل مخرَج الموقع كما يحلّه المتصفّح ويرفض ما خرج منه، لا يصعد في المستودع",
     ("tests/docs/site_guard/guides.py", 'if path.endswith("/") or path in ("", ".", ".."):'):
         "رابطُ href ينتهي بمجلّدٍ فيُكمَل بـ index.html كما يفعل المضيف، لا مسارُ ملفٍّ في المستودع",
+    ("tests/docs/test_render_md.py", 'DOCS_BASE = ".."'):
+        "أصلُ الموقع من صفحةٍ في التوثيق كما يمرّره build.py إلى render_md لروابط الصور، لا مسارُ ملفّ",
     ("tests/meta/mutation.mjs", '!r.split("/").includes("..")'):
         "يرفض `..` في مسارات الطفرات، لا يصعد بها",
     ("tests/meta/mutation.mjs", '.replace("$HERE/../", "")'):

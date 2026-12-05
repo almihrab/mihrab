@@ -93,6 +93,21 @@
       "section": "s42_out01_fresh_output",
       "expect": "فشلٌ في منتصف المحو ترك المخرَجَ",
       "why": "يُقاس بمقبضٍ حابسٍ على ويندوز وحدَه؛ ومُصابُه أخضرُ على لينكس في CI."
+    },
+    {
+      "section": "s49_img01_media",
+      "expect": "ليس PNG",
+      "why": "ملفٌّ ثنائيّ لا يُزرَع باستبدال نصّ، والمولِّدُ يرفض غيرَ PNG قبله (حالةُ img-not-png في test_render_md.py)."
+    },
+    {
+      "section": "s49_img01_media",
+      "expect": "كيلوبايت، والحدُّ",
+      "why": "ملفٌّ ثنائيّ أكبرُ من السقف لا يُزرَع باستبدال نصّ، والمولِّدُ يرفضه قبله (حالتا img-too-big وimg-at-cap)."
+    },
+    {
+      "section": "s49_img01_media",
+      "expect": "ليس ملفًّا",
+      "why": "مجلّدٌ في media/ لا يُنسَخ أصلًا (الناسخُ يتخطّى المجلّدات): فحصُ سلامةٍ يبدّل انهيارًا برسالة."
     }
   ],
   "mutants": [
@@ -7336,7 +7351,7 @@
     {
       "id": "dev-index-no-prefix",
       "file": "site/build.py",
-      "old": "_collect(DEV_CONTENT, DEV_SLUG_TITLE, DEV_SLUG_SECTION, \"dev/\", \"DEV_NAV\")",
+      "old": "_collect(DEV_CONTENT, DEV_SLUG_TITLE, DEV_SLUG_SECTION, GUIDES[\"dev\"][\"prefix\"], \"DEV_NAV\")",
       "new": "_collect(DEV_CONTENT, DEV_SLUG_TITLE, DEV_SLUG_SECTION, \"\", \"DEV_NAV\")",
       "expect": "نتيجةٌ في الدليل الخطأ",
       "why": "[DEV-01] نتائجُ دليل المساهم تقود إلى `/start/` في التوثيق أو إلى ‎404‎.",
@@ -7728,6 +7743,173 @@
       "sec": "s48_md01_rendered_markdown",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "img-alt-optional",
+      "file": "site/sitegen/text.py",
+      "old": "    if not alt:\n",
+      "new": "    if False:\n",
+      "expect": "img-no-alt",
+      "why": "[IMG-01] صورةٌ بلا وصفٍ تُرسَم: قارئُ الشاشة يقرأ اسمَ الملفّ بدلَ ما فيها.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "img-inline-allowed",
+      "file": "site/sitegen/text.py",
+      "old": "    if \"![\" in text:\n",
+      "new": "    if False:\n",
+      "expect": "img-inline",
+      "why": "[IMG-01] ‏`![` داخل جملةٍ يمرّ: يُرسَم «!» ورابطًا إلى الصورة، صامتًا.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "img-name-free",
+      "file": "site/sitegen/text.py",
+      "old": "    if not _IMG_NAME.match(name):\n",
+      "new": "    if False:\n",
+      "expect": "img-path",
+      "why": "[IMG-01] اسمٌ بمسارٍ يمرّ: `../` يخرج من `media/`، وصورةٌ في مجلّدٍ لا يُنسَخ تُكسر.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "img-para-swallows",
+      "file": "site/sitegen/text.py",
+      "old": "\\d+\\.\\s|>|!\\[)\", lines[i].strip()):",
+      "new": "\\d+\\.\\s|>)\", lines[i].strip()):",
+      "expect": "img-ends-para",
+      "why": "[IMG-01] الفقرةُ تبتلع سطرَ الصورة التالي فيصير نصًّا في جملتها (ويرفضه البناء) بدلَ أن يكون صورة.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "img-dims-swapped",
+      "file": "site/sitegen/text.py",
+      "old": "            'loading=\"lazy\" decoding=\"async\"></figure>' % (base, name, html.escape(alt), size[0], size[1]))\n",
+      "new": "            'loading=\"lazy\" decoding=\"async\"></figure>' % (base, name, html.escape(alt), size[1], size[0]))\n",
+      "expect": "وأبعادُ ملفّها",
+      "why": "[IMG-01] العرضُ والارتفاعُ مبدَّلان: اللقطةُ تُمطّ، والمكانُ المحجوزُ غيرُ مكانها.",
+      "sec": "s49_img01_media",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "img-alt-dropped",
+      "file": "site/sitegen/text.py",
+      "old": "            'loading=\"lazy\" decoding=\"async\"></figure>' % (base, name, html.escape(alt), size[0], size[1]))\n",
+      "new": "            'loading=\"lazy\" decoding=\"async\"></figure>' % (base, name, \"\", size[0], size[1]))\n",
+      "expect": "صورةٌ بلا وصف",
+      "why": "[IMG-01] المولِّدُ يُسقط الوصفَ من الوسم: الصورةُ صامتةٌ لقارئ الشاشة والمصدرُ سليم.",
+      "sec": "s49_img01_media",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "img-no-dims",
+      "file": "site/sitegen/text.py",
+      "old": "'<figure><img src=\"%s/assets/media/%s\" alt=\"%s\" width=\"%d\" height=\"%d\" '",
+      "new": "'<figure><img src=\"%s/assets/media/%s\" alt=\"%s\" data-w=\"%d\" data-h=\"%d\" '",
+      "expect": "بلا عرضٍ وارتفاع",
+      "why": "[IMG-01] صورةٌ بلا `width`/`height`: الصفحةُ تقفز تحت القارئ حين تصل.",
+      "sec": "s49_img01_media",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "img-eager",
+      "file": "site/sitegen/text.py",
+      "old": "            'loading=\"lazy\" decoding=\"async\"></figure>'",
+      "new": "            'decoding=\"async\"></figure>'",
+      "expect": "loading=",
+      "why": "[IMG-01] صورُ المتن تُجلَب مع الصفحة ولو لم يبلغها أحد.",
+      "sec": "s49_img01_media",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "img-cap-small",
+      "file": "site/sitegen/text.py",
+      "old": "MEDIA_MAX = 400 * 1024",
+      "new": "MEDIA_MAX = 1024",
+      "expect": "img-block",
+      "why": "[IMG-01] سقفُ حجم الصورة في المولِّد يُقاس: سقفٌ أصغرُ من اللقطة يرفض صورةً سليمة.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "img-orphan",
+      "file": "site/dev/authoring.md",
+      "old": "\n![أربعُ خطواتٍ مرقّمة: الثانيةُ تحتها كتلةُ JSON والثالثةُ تحتها ثلاثةُ أوامرَ sudo، والترقيمُ متّصلٌ من 1 إلى 4](steps-with-code.png)\n",
+      "new": "\n",
+      "expect": "لا تعرضه صفحة",
+      "why": "[IMG-01] صورةٌ في `media/` لا تعرضها صفحة: تُشحَن مع كلّ نشرٍ بلا قارئ.",
+      "sec": "s49_img01_media",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "img-base-fixed",
+      "file": "site/build.py",
+      "old": "base=_page_base(url_prefix + slug + \"/\"))",
+      "new": "base=\"..\")",
+      "expect": "رابطٌ داخليّ مكسور",
+      "why": "[LNK-01] أصلُ الصورة لا يُشتقّ من عمق الصفحة: صورُ دليل المساهم (‏`/dev/<slug>/`) تُكسر.",
+      "sec": "s47_lnk01_internal_links",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "img-media-not-copied",
+      "file": "site/build.py",
+      "old": "    for sub in (\"shots\", \"media\"):",
+      "new": "    for sub in (\"shots\",):",
+      "expect": "رابطٌ داخليّ مكسور",
+      "why": "[LNK-01] مجلّدُ `media/` لا يُنسَخ إلى المخرَج: كلُّ صورةٍ مستطيلٌ مكسور والبناءُ أخضر.",
+      "sec": "s47_lnk01_internal_links",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "img-cap-off",
+      "file": "site/sitegen/text.py",
+      "old": "    if os.path.getsize(path) > MEDIA_MAX:\n",
+      "new": "    if False:\n",
+      "expect": "img-too-big",
+      "why": "[IMG-01] سقفُ حجم الصورة لا يُقاس في المولِّد: لقطةٌ بميغابايتاتٍ تُشحَن في صفحة.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "img-cap-inclusive",
+      "file": "site/sitegen/text.py",
+      "old": "    if os.path.getsize(path) > MEDIA_MAX:\n",
+      "new": "    if os.path.getsize(path) >= MEDIA_MAX:\n",
+      "expect": "img-at-cap",
+      "why": "[IMG-01] صورةٌ على السقف تمامًا تُرفَض: الحدُّ المكتوب في الصفحة غيرُ ما يُطبَّق.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "img-alt-quote-raw",
+      "file": "site/sitegen/text.py",
+      "old": "            'loading=\"lazy\" decoding=\"async\"></figure>' % (base, name, html.escape(alt), size[0], size[1]))\n",
+      "new": "            'loading=\"lazy\" decoding=\"async\"></figure>' % (base, name, html.escape(alt, quote=False), size[0], size[1]))\n",
+      "expect": "img-alt-escaped",
+      "why": "[IMG-01] علامةُ تنصيصٍ في الوصف لا تُهرَّب: تُغلق السِّمةَ فيُقطع الوصفُ ويتسرّب باقيه وسمًا.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "img-msg-stashed",
+      "file": "site/sitegen/text.py",
+      "old": "                          \"تُكتب بين علامتَي كود: %s\" % orig)\n",
+      "new": "                          \"تُكتب بين علامتَي كود: %s\" % text)\n",
+      "expect": "img-inline-msg",
+      "why": "[IMG-01] رسالةُ الرفض تقتبس النصَّ بعد خبء الكود: الكاتبُ يقرأ حروفَ تحكّمٍ بدلَ ما كتب.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
     }
   ]
 }
