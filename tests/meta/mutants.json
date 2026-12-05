@@ -8870,6 +8870,136 @@
       "why": "[BR-07] ‏--reh يقع في المسار الثابت: يكتب صفحةَ مضيفٍ في جذر شجرة الخادم ولا يمسّ resources/server/.",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "l03-manifest-patcher-missing",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/patch_manifest.py",
+      "old": "(\"patch_main_locale.py\", \"file\", [\"src/mainImpl.ts\"]),",
+      "new": "(\"patch_main_locales.py\", \"file\", [\"src/mainImpl.ts\"]),",
+      "expect": "مرقِّع مفقود",
+      "why": "[L0-3] المانيفستُ يسمّي مرقِّعًا لا ملفَّ له في build/: البناءُ ينسخ ما لا يوجد أو يتخطّاه."
+    },
+    {
+      "id": "l03-report-patcher-uncovered",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "docs/اقتراحات تعديلات المصدر/README.md",
+      "old": "| `dialog_style` | ١ ملفّ |",
+      "new": "| — | ١ ملفّ |",
+      "expect": "رُقَعٌ بلا بندٍ في الجدول الموجز",
+      "why": "[L0-3] رقعةٌ بلا مقترحٍ يُسقطها في تقرير المنبع: دَينٌ خفيٌّ والتقريرُ يبدو كاملًا."
+    },
+    {
+      "id": "l03-report-stale-row",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "docs/اقتراحات تعديلات المصدر/README.md",
+      "old": "| `dialog_style` | ١ ملفّ |",
+      "new": "| `dialog_style` · `gone_patch` | ١ ملفّ |",
+      "expect": "بلا ملفٍّ في build/",
+      "why": "[L0-3] التقريرُ يذكر رقعةً زالت: بندٌ ميّتٌ يوهم بدَينٍ لم يعد قائمًا."
+    },
+    {
+      "id": "l03-report-row-without-section",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "docs/اقتراحات تعديلات المصدر/README.md",
+      "old": "\n## م-٦)",
+      "new": "\n## م-٦٦)",
+      "expect": "(لا قسم)",
+      "why": "[L0-3] صفُّ م-٦ في الفهرس بلا قسمٍ بعنوانه: الفهرسُ يحيل إلى فراغ. (ويحمرّ معه فحصا «رقمُ البند مفتاح» والمراسي: القسمُ م-٦٦ بلا صفّ، ومرساةُ م-٦ ماتت.)"
+    },
+    {
+      "id": "l03-report-section-without-row",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "docs/اقتراحات تعديلات المصدر/README.md",
+      "old": "| [م-٧](#",
+      "new": "| [م-٧٧](#",
+      "expect": "أقسامُ بنودٍ بلا صفٍّ",
+      "why": "[L0-3] قسمُ م-٧ مكتوبٌ وصفُّه يحمل رقمًا آخر: البندُ موجودٌ ومحجوبٌ عن حارس التغطية. (ويحمرّ معه «لكلّ صفٍّ قسم»: الصفُّ م-٧٧ بلا قسم.)"
+    },
+    {
+      "id": "l03-report-anchor-dead",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "docs/اقتراحات تعديلات المصدر/README.md",
+      "old": "(#م-٧-حجبُ-الجولاتِ-المدمجة)",
+      "new": "(#م-٧-حجبُ-الجولات-المدمجة)",
+      "expect": "مراسٍ في الفهرس لا عنوانَ لها",
+      "why": "[L0-3] رابطٌ في الفهرس لا يحلّ إلى عنوان: لا يُكتشف بالقراءة في تقريرٍ من مئات الأسطر."
+    },
+    {
+      "id": "l03-report-count-stale",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "docs/اقتراحات تعديلات المصدر/README.md",
+      "old": "`config_folder` (١٦ ملفًّا)",
+      "new": "`config_folder` (15 ملفًّا)",
+      "expect": "رقمٌ متقادمٌ",
+      "why": "[L0-3] عددُ ملفّات المرقِّع في التقرير غيرُ ما في `FILES` — وبأرقامٍ لاتينيّة، وكان حصرُها في العربيّة يُمرِّرها خضراء."
+    },
+    {
+      "id": "l03-report-section-thin",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "docs/اقتراحات تعديلات المصدر/README.md",
+      "old": "\n## م-١٢) تسامحُ رقصة `.npmrc`\n\n**عطبٌ صريحٌ في VSCodium.** ‏`prepare_vscode.sh` يحفظ `.npmrc` إلى `.npmrc.bak` ثمّ\nيستعيده. تحت `set -e` يتوقّف البناءُ إن غابت النسخة — وهي حالةٌ متبقّيةٌ طبيعيّةٌ عند\nإعادة استعمال المصدر بـ`-s`.\n\n**المقترحُ.** جعلُ الحفظ/الاستعادة متسامحَين (`|| true` أو فحصُ وجودٍ صريح). سطران.\n\n**سُدِّدت.** VSCodium 1.143 حذف الحفظَ والاستعادةَ كليهما من `prepare_vscode.sh`، فلا رقصةَ\nتتعثّر؛ وتقاعد المرقِّع مع ترقية الأساس.\n",
+      "new": "\n## م-١٢) تسامحُ رقصة `.npmrc`\n\nسُدِّدت.\n",
+      "expect": "قسمٌ فارغ",
+      "why": "[L0-3] عنوانُ م-١٢ يليه سطرٌ ثمّ الفاصل: الصفُّ يحيل إلى قسمٍ موجودٍ بلا متن — الفرعُ الذي وُجد الفحصُ له (لا «لا قسم»)."
+    },
+    {
+      "id": "l03-report-count-unverifiable",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "docs/اقتراحات تعديلات المصدر/README.md",
+      "old": "| `dialog_style` | ١ ملفّ |",
+      "new": "| `dialog_style` (١ ملفّ) | ١ ملفّ |",
+      "expect": "لا مصدرَ يتحقّق منها",
+      "why": "[L0-3] عددُ ملفّاتٍ بجانب مرقِّعٍ ليس مرقِّعَ جذرٍ ذا `FILES`: يُعلَن لا يُتخطّى صامتًا."
+    },
+    {
+      "id": "l03-manifest-unknown-mode",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/patch_manifest.py",
+      "old": "(\"patch_config_folder.py\", \"root\", None),",
+      "new": "(\"patch_config_folder.py\", \"Root\", None),",
+      "expect": "وضع غير معروف",
+      "why": "[L0-3] وضعُ مرقِّعٍ مكتوبٌ خطأً: check_anchors وrefresh_snapshot يعاملان كلَّ ما ليس \"root\" وضعَ ملفٍّ فيتدهوران صامتين."
+    },
+    {
+      "id": "l03-manifest-build-patcher-missing",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/patch_manifest.py",
+      "old": "\"patch_xterm_bidi.py\",         # اتّجاهُ xterm",
+      "new": "\"patch_xterm_bidi2.py\",         # اتّجاهُ xterm",
+      "expect": "مرقِّع بناء مفقود",
+      "why": "[L0-3] مرقِّعُ بناءٍ في المانيفست لا ملفَّ له في build/."
+    },
+    {
+      "id": "l03-manifest-core-diff-missing",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/patch_manifest.py",
+      "old": "    \"patches/core/010-editor-text-direction.patch\",",
+      "new": "    \"patches/core/011-editor-text-direction.patch\",",
+      "expect": "رُقعةُ منبعٍ مفقودة",
+      "why": "[L0-3] رُقعةُ منبعٍ في المانيفست لا ملفَّ لها في patches/core/. يحرس العقدَ فحصان بالرسالة نفسها: `_core_diffs_shape` في lint_patchers.py وفحصُ manifest.py، فالطفرةُ تثبت العقدَ لا أحدَهما بعينه (توحيدُهما مؤجَّلٌ إلى طلبِ منطق)."
+    },
+    {
+      "id": "l03-report-table-renamed",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "docs/اقتراحات تعديلات المصدر/README.md",
+      "old": "## الجدول الموجز\n",
+      "new": "## الجدول المختصر\n",
+      "expect": "لا «## الجدول الموجز»",
+      "why": "[L0-3] عنوانُ الجدول الموجز تغيّر: حرّاسُ التغطية يقرؤونه بعنوانه، فبلا هذا الشاهد يقيسون الفراغ."
     }
   ]
 }
