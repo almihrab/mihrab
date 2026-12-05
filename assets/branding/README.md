@@ -39,6 +39,7 @@ assets/branding/
 | `sessions/mihrab-vscodeLogoPath.ts` | `src/vs/sessions/contrib/aquarium/browser/vscodeLogoPath.ts` | شعار الحوض |
 | `sessions/mihrab-letterpress-sessions-{dark,light}.svg` | `src/vs/sessions/contrib/chat/browser/media/` | خلفيّة المحادثة الفارغة |
 | `web/mihrab-pwa-{192,512}.png` · `windows/mihrab.ico` | `code-{192,512}.png` · `favicon.ico` في مضيف الويب | تثبيت محراب المتصفّح |
+| `web/mihrab-pwa-{192,512}.png` · `windows/mihrab.ico` | `resources/server/code-{192,512}.png` · `favicon.ico` في خادم الويب (‏`vscode-reh-web-*`) ⁵ | تبويبُ خادم الويب (`serve-web`، أو `bin/mihrab-server` مباشرةً) وتثبيتُه تطبيقًا |
 
 ### أصولٌ مولَّدة لم تُوصَل بالبناء بعد
 
@@ -71,6 +72,13 @@ ic11/ic12 (‏16@2x، 32@2x)، ‏ic07 (‏128)، ‏ic08/ic13 (‏256)، ‏ic0
 في كلّ بكسلٍ معتم.
 ومسارا البلاطتين بـ‎`@@VERSIONFOLDER@@`‎ كما في المنبع (يصيّره gulpfile)، لا كنسخة VSCodium التي أسقطته.
 
+⁵ يكتبها `build/patch_web_host.py --reh` في شجرة الخادم المبنيّة قبل تحزيم أثرها، ومعها `manifest.json`
+للخادم (‏`REH_MANIFEST`): الاسمُ واللغةُ والاتّجاهُ والأيقوناتُ كمانيفست مضيف الويب، والوصفُ للخادم
+(«…يعمل على خادمك وتفتحه من متصفّحك»)، و`start_url` نسبيٌّ يعود إلى جذر الخادم فيعمل خلف
+`--server-base-path` أو وكيلٍ بمسارٍ أساسيّ. ويفحصها `--verify --reh` بايتيًّا في البناء نفسه، ثمّ L2
+في شجرة الخادم المبنيّة. ولا `scope` فيه عمدًا: افتراضُه مجلّدُ `start_url`، أي جذرُ الخادم؛ و`"./"`
+المنسوخُ من مانيفست المضيف يحصر التطبيقَ في `static/resources/server/`.
+
 > **تنبيه في التسمية:** في `sessions-logo-*` يصف اسمُ المنبع لونَ الشعار لا لونَ الأرضيّة.
 > `-light` شعارٌ فاتحٌ يُعرَض على السمات الداكنة، و`-dark` شعارٌ داكنٌ يُعرَض على الفاتحة.
 
@@ -95,9 +103,6 @@ ic11/ic12 (‏16@2x، 32@2x)، ‏ic07 (‏128)، ‏ic08/ic13 (‏256)، ‏ic0
 - **زرُّ «Open in Agents» ونافذةُ الوكلاء الصوتيّة** (`src/vs/sessions/browser/media/sessions-icon.svg`، عبر
   ‏`openInAgents.css` و`agentsVoiceWindowService.ts`) يعرضان علامةَ VS Code. (أيقونةُ النافذة نفسِها في شريط المهامّ
   استُبدلت: ‏`sessions.ico` في الخريطة أعلاه.)
-- **تطبيقُ الويب لخادم REH** (`resources/server/manifest.json` و`favicon.ico` و`code-{192,512}.png`):
-  اسمُه «VSCodium» (يكتبه `prepare_vscode.sh` فوق «Code - OSS» المنبعيّ) وأيقوناتُه أيقوناتُ VSCodium
-  (‏`src/stable/resources/server/`). (مضيفُ الويب `vscode-web` في الجدول أعلاه شيءٌ آخر.)
 
 ## ما لا نستبدله عمدًا
 

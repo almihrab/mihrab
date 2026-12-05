@@ -17,7 +17,12 @@
 ولا حارسَ كان يمسك شيئًا من هذا: طبقةُ L2 تقيس `product.json`، ولا `product.json`
 في هذه الشجرة.
 
-    python patch_web_host.py <مسار vscode-web> [--verify]
+و`--reh` لشجرة الخادم (`vscode-reh-web-*`، أي ‏`serve-web`): صفحتُه يولّدها الخادمُ نفسُه
+من `product.json` (فلا صفحةَ مضيفٍ هنا)، لكنّه يخدم `resources/server/` كما يشحنه المنبع:
+‏favicon وأيقونتا PWA ومانيفستٌ باسم VSCodium بالإنجليزيّة. فيُكتب فيه الأربعةُ نفسُها
+بمانيفستٍ للخادم (‏`REH_MANIFEST`).
+
+    python patch_web_host.py [--verify] [--reh] <مسار vscode-web أو vscode-reh-web-*>
 """
 import json
 import os
@@ -97,7 +102,9 @@ ICONS = (
 MANIFEST = {
     "name": "محراب",
     "short_name": "محراب",
-    "description": "محرِّرُ شيفرةٍ عربيُّ الاتّجاه، يعمل في متصفّحك بلا تثبيت.",
+    # الوصفُ يظهر في واجهة التثبيت الموسَّعة (حين تُضاف `screenshots`) وفي معلومات التطبيق
+    # المثبَّت — فلا «بلا تثبيت» فيه.
+    "description": "محرِّرُ شيفرةٍ عربيُّ الاتّجاه، يعمل كلُّه داخل متصفّحك.",
     "lang": "ar",
     "dir": "rtl",
     "start_url": "./",
@@ -114,6 +121,25 @@ MANIFEST = {
          "purpose": "any maskable"},
     ],
 }
+
+# ── خادمُ الويب (‏`serve-web`): المانيفستُ والأيقوناتُ في `resources/server/` ──
+# يخدمها الخادمُ من `{أساس}/{منتج}/static/resources/server/` (‏`webClientServer.ts`:
+# ‏`WORKBENCH_WEB_BASE_URL = basePath + productPath + /static`، و`productPath` مقطعٌ واحد:
+# ‏`/${getServerProductSegment()}`)، والمحرّرُ نفسُه على `{أساس}/`. فـ`start_url` نسبيٌّ
+# يصعد أربعًا إلى `{أساس}/`: المنبعُ يكتب `/`، فالتطبيقُ المثبَّت خلف `--server-base-path`
+# أو وكيلٍ بـ`X-Forwarded-Prefix` يفتح جذرَ النطاق لا محراب. والنسبيُّ يُحَلّ من عنوان
+# المانيفست، وهو يحمل الأساسَ أيًّا كان. ولا `scope`: افتراضُه مجلّدُ `start_url`، أي `{أساس}/`
+# (و`"./"` المنسوخُ من مانيفست المضيف يحصر التطبيقَ في `static/resources/server/`).
+# حدٌّ معروف من المنبع: الرابطُ الذي يطبعه الخادم، وإعادةُ إدخال الرمز (`?tkn=`)، كلاهما يُحوِّل إلى
+# ‏`{أساس}` **بلا** شرطةٍ أخيرة (‏`_handleRoot`)، فيقع خارج النطاق `{أساس}/` ويظهر شريطُ العنوان حتّى
+# أوّلِ تنقّل؛ ولا نسبيَّ يعبّر عن الأساس بلا شرطة. يبقى أفضلَ كثيرًا من `/` المنبع الذي يخرج من الخادم كلِّه.
+# ويقرأ L0 من المنبع المواضعَ التي يقوم عليها هذا العمقُ (في أربعةِ ملفّات)، فترقيةٌ تغيّرها تحمرّ.
+REH_DIR = "resources/server"
+REH_START_URL = "../../../../"
+REH_MANIFEST = dict({k: v for k, v in MANIFEST.items() if k != "scope"},
+                    start_url=REH_START_URL,
+                    # محرابٌ مثبَّتٌ على جهازك أو خادمك، والمتصفّحُ واجهتُه — لا «داخل متصفّحك».
+                    description="محرِّرُ شيفرةٍ عربيُّ الاتّجاه، يعمل على خادمك وتفتحه من متصفّحك.")
 
 LEAKS = ("vscodium", "microsoft")
 
@@ -146,6 +172,97 @@ def _web_product(over):
     return {k: over[k] for k in WEB_PRODUCT_KEYS if k in over}
 
 
+def _manifest_bytes(manifest):
+    return (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+
+
+def _write_identity(dest, manifest):
+    """المانيفستُ والأيقوناتُ في `dest` — مشتركةٌ بين الشجرة الثابتة وشجرة الخادم."""
+    _write_atomic(os.path.join(dest, "manifest.json"), _manifest_bytes(manifest))
+    print("  ✓ manifest.json (محراب · ar · rtl)")
+    for name, src in ICONS:
+        if not os.path.isfile(src):
+            return fail("أصلُ الأيقونة مفقود: " + src +
+                        " — وَلِّدها بـ‏`py -3 assets/branding/gen_ico.py`")
+        with open(src, "rb") as f:
+            _write_atomic(os.path.join(dest, name), f.read())
+        print("  ✓ " + name + " ⟵ " + os.path.basename(src))
+    return 0
+
+
+def _rel(path):
+    """المسارُ نسبةً إلى المستودع للرسائل — ومطلقًا إن كان على قرصٍ آخر (‏`relpath` يرمي على ويندوز)."""
+    try:
+        return os.path.relpath(path, ROOT).replace(os.sep, "/")
+    except ValueError:
+        return path
+
+
+def _icon_errors(dest, where):
+    """كلُّ أيقونةٍ مشحونة = مصدرُها بايتيًّا. فحصُ التوقيع وحدَه كان يقبل أيقونةَ VSCodium
+    (‏ICO وPNG صالحان) — وهي ما يُشحَن إن سقط النسخ أو نجت شجرةٌ من بناءٍ سابق."""
+    errs = []
+    for name, src in ICONS:
+        p = os.path.join(dest, name)
+        if not os.path.isfile(p):
+            errs.append("أيقونةٌ مفقودة: " + where + name)
+            continue
+        if not os.path.isfile(src):
+            errs.append("أصلُ الأيقونة مفقود: " + _rel(src) +
+                        " — وَلِّدها بـ‏`py -3 assets/branding/gen_ico.py`")
+            continue
+        with open(p, "rb") as a, open(src, "rb") as b:
+            if a.read() != b.read():
+                errs.append(where + name + " ≠ " + _rel(src) +
+                            " بايتيًّا — أيقونةٌ ليست أيقونتَنا (أُسقِط النسخ، أو نجت من بناءٍ سابق)")
+    return errs
+
+
+def reh_errors(web):
+    """بوّابةُ شجرة الخادم: ‏`resources/server/` = مانيفستُ الخادم + أيقوناتُنا بايتيًّا."""
+    dest = os.path.join(web, *REH_DIR.split("/"))
+    where = REH_DIR + "/"
+    if not os.path.isdir(dest):
+        return ["لا " + where + " في " + os.path.basename(os.path.normpath(web)) +
+                " — شجرةٌ ليست شجرةَ خادم ويب (‏vscode-reh-web-*)"]
+    errs = []
+    mpath = os.path.join(dest, "manifest.json")
+    try:
+        with open(mpath, "rb") as f:
+            got = f.read()
+    except OSError as e:
+        errs.append("تعذّرت قراءةُ " + where + "manifest.json: " + str(e))
+    else:
+        if got != _manifest_bytes(REH_MANIFEST):
+            try:
+                man = json.loads(got.decode("utf-8"))
+                drift = sorted(k for k in set(man) | set(REH_MANIFEST) if man.get(k) != REH_MANIFEST.get(k))
+            except ValueError:
+                drift = ["(ليس JSON)"]
+            errs.append(where + "manifest.json ≠ REH_MANIFEST في: " + " · ".join(drift) +
+                        " — «تثبيتُ التطبيق» يعرض مانيفستَ المنبع أو مانيفستًا قديمًا")
+    errs += _icon_errors(dest, where)
+    return errs
+
+
+def apply_reh(web):
+    dest = os.path.join(web, *REH_DIR.split("/"))
+    if not os.path.isdir(dest):
+        return fail("لا " + REH_DIR + "/ في " + web + " — شجرةٌ ليست شجرةَ خادم ويب")
+    print("  هويّةُ خادم الويب (" + REH_DIR + "/):")
+    return _write_identity(dest, REH_MANIFEST)
+
+
+def verify_reh(web):
+    errs = reh_errors(web)
+    if errs:
+        for e in errs:
+            print("❌ " + e, file=sys.stderr)
+        return 1
+    print("  ✅ هويّةُ خادم الويب سليمة (" + REH_DIR + "/: المانيفست · الأيقونات = المصدر)")
+    return 0
+
+
 def apply(web):
     if not os.path.isfile(OVERRIDES):
         return fail("تجاوزاتُ الهويّة مفقودة: " + OVERRIDES)
@@ -161,17 +278,9 @@ def apply(web):
         _write_atomic(os.path.join(web, name), _page_bytes(name))
         print("  ✓ " + name)
 
-    _write_atomic(os.path.join(web, "manifest.json"),
-                  (json.dumps(MANIFEST, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
-    print("  ✓ manifest.json (محراب · ar · rtl)")
-
-    for name, src in ICONS:
-        if not os.path.isfile(src):
-            return fail("أصلُ الأيقونة مفقود: " + src +
-                        " — وَلِّدها بـ‏`py -3 assets/branding/gen_ico.py`")
-        with open(src, "rb") as f:
-            _write_atomic(os.path.join(web, name), f.read())
-        print("  ✓ " + name + " ⟵ " + os.path.basename(src))
+    rc = _write_identity(web, MANIFEST)
+    if rc:
+        return rc
 
     for rel in DEAD_WEIGHT:
         dead = os.path.join(web, *rel.split("/"))
@@ -276,17 +385,12 @@ def verify(web):
                     " فوق صفحةٍ تقول lang=\"ar\"")
     if man.get("dir") != "rtl":
         errs.append("manifest.dir = " + repr(man.get("dir")) + " لا rtl")
+    if man and man != MANIFEST:
+        errs.append("manifest.json ≠ MANIFEST في: " + " · ".join(
+            sorted(k for k in set(man) | set(MANIFEST) if man.get(k) != MANIFEST.get(k))) +
+            " — مانيفستٌ قديمٌ نجا من بناءٍ سابق")
 
-    for name, _src in ICONS:
-        p = os.path.join(web, name)
-        if not os.path.isfile(p):
-            errs.append("أيقونةٌ مفقودة: " + name)
-            continue
-        with open(p, "rb") as f:
-            head = f.read(8)
-        want = b"\x89PNG" if name.endswith(".png") else b"\x00\x00\x01\x00"
-        if not head.startswith(want):
-            errs.append(name + " ليس من نوعه المعلَن (توقيعٌ غيرُ مطابق)")
+    errs += _icon_errors(web, "")
 
     # ‏[URL-02] ولا رمزَ باقٍ فيما يُخدَم: ‏`@@…@@` في رابطٍ يصل الزائرَ نصًّا لا وجهة.
     for name in PAGE_FILES + ("manifest.json", PRODUCT_JS):
@@ -316,13 +420,15 @@ def verify(web):
 
 
 def main(argv):
-    args = [a for a in argv if a != "--verify"]
+    args = [a for a in argv if a not in ("--verify", "--reh")]
     if len(args) != 1:
         print(__doc__, file=sys.stderr)
         return 2
     web = args[0]
     if not os.path.isdir(web):
         return fail("ليس مجلّدًا: " + web)
+    if "--reh" in argv:
+        return verify_reh(web) if "--verify" in argv else apply_reh(web)
     if "--verify" in argv:
         return verify(web)
     return apply(web)
