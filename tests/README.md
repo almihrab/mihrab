@@ -37,6 +37,7 @@ tests/
 │   ├── patchers/      ← static/lint_patchers.py وما يختبر منطقَه أو المرقِّعات:
 │   │                    test_sh_blocks · test_upstream_flag · test_org_name · test_policy_links
 │   │                    · test_activation_witness · test_lint_framework · lint_checks/
+│   │                    · test_web_frame.mjs (منعُ الإقلاع في إطار، web/)
 │   │                    · url_allowlist.json (يقرؤه [URL-01] في lint_patchers)
 │   ├── build-lib/     ← static/ لما يختبر build/lib:
 │   │                    test_urls · test_web_tree · fake_gh · test_curl_shim.sh · test_help_data
@@ -87,7 +88,7 @@ tests/
 والطفرةُ التي تُصيب شيفرةً نُقلت يتبعها `file`/`old` في `meta/mutants.json`: يفرضه
 `meta/mutant_anchors.py` في CI — لا في L0، لأنّ L0 حارسُ مئتي طفرة، ووسمُ الطفرة المزروعة غائبٌ لحظتَها.
 
-نُقل حتّى الآن: هويّةُ المنتج (‏`product.py`). يقيس الإطارَ `static/test_lint_framework.py`.
+نُقل حتّى الآن: هويّةُ المنتج (‏`product.py`)، وحزمةُ اللغة وما يجاورها في قسم L0-5 (‏`langpack.py`). يقيس الإطارَ `static/test_lint_framework.py`.
 
 **المخرجات** مكانُها مجلّداتٌ مُتجاهَلة معلنة فقط، وملفُّ مستخدم Electron خارج المستودع كلّيًّا
 (يفرضهما الفحصُ [TST-01]: قائمةُ `TESTS_IGNORED_OUTPUTS` في `lint_patchers.py`، ومسارُ
