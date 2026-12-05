@@ -1156,6 +1156,17 @@ html[dir="rtl"] .monaco-workbench[dir="rtl"].floating-panels.modern-ui-frosted-g
 	margin-left: 0;
 	margin-right: auto;
 }
+/* وقاعدتا الأخوّة في المنبع (‏titlebarpart.css) تصفّران الهامشَ التلقائيَّ للأخ التالي حين يظهر شريطُ ما يجاور المركز أو
+   شريطُ التحديث (‏margin-left: 0) — معكوستين، وإلّا اقتسم هامشان تلقائيّان الفراغَ فطفا زرُّ التحديث وسطَ الحبّة، وصفّرت
+   قاعدتُهما الأخصُّ فجوةَ ‎4px‎ أعلاه (مراجعةُ الشيفرة؛ المحدِّثُ معطَّلٌ اليوم في product.json). */
+.monaco-workbench[dir="rtl"] .part.titlebar > .titlebar-container > .titlebar-right > .center-adjacent-toolbar-container:not(.has-no-actions):not(.overflowing) + .update-toolbar-container {
+	margin-right: 0;
+	margin-left: var(--vscode-spacing-size40);
+}
+.monaco-workbench[dir="rtl"] .part.titlebar > .titlebar-container > .titlebar-right > .update-toolbar-container:not(.has-no-actions):not(.overflowing) + .action-toolbar-container {
+	margin-right: 0;
+	margin-left: 0;
+}
 
 /* ── 43. وفي **الشاشة الكاملة** يخفي المنبعُ أزرارَ النافذة (‏`display: none`) فيسقط هامشُها (القاعدة 41)، والحبّةُ تبدأ
    بفجوةٍ من الحافّة (القاعدة 40، حجزُ الأزرار ‎0‎) — وشريطُ أدوات التخطيط أوّلُ ‏`.titlebar-right` بعد القاعدة 42 فيقع على حافّة
@@ -1171,4 +1182,14 @@ html[dir="rtl"] .monaco-workbench[dir="rtl"].fullscreen.floating-panels.modern-u
 .monaco-workbench[dir="rtl"].floating-panels .part.activitybar > .content {
 	left: auto;
 	right: calc((var(--modern-ui-activitybar-lane) - 2px) / 2);
+}
+
+/* ── 45. الإشعاراتُ فوق حبّة شريط الحالة بحافّة البطاقات. القاعدةُ أعلاه تضعها يسارًا على ‏`3px/7px` من حافّة النافذة،
+   والبطاقاتُ والحبّةُ على الهامش الخارجيّ (‎10px‎) — فكان المركزُ يبرز ‎3px‎ عنها (قِيس في اللقطة). المركزُ على الهامش،
+   والمنبثقاتُ أدنى بـ‎4px‎ كفرق المنبع بينهما (لحاويتها حشوة). بصنف الحبّة الذي تضعه الشيفرة، وخارج الأصناف الصريحة. ── */
+.monaco-workbench[dir="rtl"]:not(.nostatusbar):has(.part.statusbar.mihrab-statusbar-card) > .notifications-center:not(.bottom-left):not(.top-right) {
+	left: var(--modern-ui-floating-card-outer-margin);
+}
+.monaco-workbench[dir="rtl"]:not(.nostatusbar):has(.part.statusbar.mihrab-statusbar-card) > .notifications-toasts:not(.bottom-left):not(.top-right) {
+	left: calc(var(--modern-ui-floating-card-outer-margin) - 4px);
 }

@@ -1053,6 +1053,12 @@ def _titlebar_card_shipped():
         "هوامشُ ‏.titlebar-right معكوسة (ورقةُ الاتّجاه، القاعدة 42) غائبةٌ عن الورقة المشحونة")
     assert re.search(r'\.monaco-workbench\[dir="?rtl"?\]\.floating-panels \.part\.activitybar>\.content\{left:auto;right:calc\(', css_sq), (
         "توسيطُ محتوى شريط الأنشطة معكوسًا (ورقةُ الاتّجاه، القاعدة 44) غائبٌ عن الورقة المشحونة")
+    assert re.search(r'\.monaco-workbench\[dir="?rtl"?\]:not\(\.nostatusbar\):has\(\.part\.statusbar\.mihrab-statusbar-card\)>\.notifications-center:not\(\.bottom-left\):not\(\.top-right\)\{left:var\(--modern-ui-floating-card-outer-margin\)', css_sq), (
+        "محاذاةُ الإشعارات بحافّة البطاقات (ورقةُ الاتّجاه، القاعدة 45) غائبةٌ عن الورقة المشحونة")
+    assert re.search(r"\.part\.activitybar \.action-item\.checked:focus-visible \.active-item-indicator\{box-shadow:none", css_sq), (
+        "إسقاطُ حافّة النشط تحت التركيز غائبٌ عن الورقة المشحونة — حلقتان بلونٍ واحد")
+    assert re.search(r"\.update-toolbar-container:not\(\.has-no-actions\):not\(\.overflowing\)\+\.action-toolbar-container\{margin-right:0", css_sq), (
+        "قاعدةُ الأخوّة المعكوسة (القاعدة 42، شريطُ التحديث) غائبةٌ عن الورقة المشحونة")
     assert re.search(r"light-color-theme-json\)\{--modern-ui-glass-notifications-background: ?color-mix\(", css_sq), (
         "متغيّرُ زجاج الإشعارات ليس على القشرة في الورقة المشحونة — على العنصر شفّافٌ كلُّه")
 

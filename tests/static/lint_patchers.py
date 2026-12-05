@@ -997,15 +997,24 @@ def _titlebar_statusbar_pills():
           if tail == TB + " > .titlebar-center > .window-title > .command-center .action-item.command-center-center"]
     assert len(cc) == 1 and cc[0].get("border-radius") == "999px", "مركزُ الأوامر ليس كبسولةً داخل الكبسولة"
     # خارج بوّابة الزجاج (ارتفاعُه من الشيفرة يقوم بلا زجاج — مراجعةُ الشيفرة)، وتحت «لا ألوانَ مفروضة» وحدها.
-    ctx = {(t, sel_tail): (d, at) for sel, d, at in _css_rules_in_context(body) for part in _split_selector_list(sel)
-           for t, sel_tail in [(" ".join(part.split())[:len(_SHAPE_GATE)], " ".join(part.split())[len(_SHAPE_GATE):])]
-           if t == _SHAPE_GATE}
+    # قائمةٌ لا قاموس، وقاعدةٌ واحدةٌ بالضبط لكلّ ذيل: نسخةٌ بالمحدِّد نفسِه **قبل** الأصليّة (لونُ حدٍّ، زوايا ‎0‎) كانت تُطوى
+    # فيبقى الأخيرُ وحده (مراجعةُ الاختبارات).
+    shape = [(" ".join(part.split())[len(_SHAPE_GATE):], d, at) for sel, d, at in _css_rules_in_context(body)
+             for part in _split_selector_list(sel) if " ".join(part.split()).startswith(_SHAPE_GATE)]
+    dup = [t for t in set(t for t, _d, _a in shape) if sum(1 for x, _d, _a in shape if x == t) != 1]
+    assert not dup, f"قاعدةُ شكلٍ خارج البوّابة مكرَّرةٌ بمحدِّدها: {dup}"
+    ctx = {(_SHAPE_GATE, t): (d, at) for t, d, at in shape}
     sbr = ctx.get((_SHAPE_GATE, " .part.statusbar.mihrab-statusbar-card"))
     assert sbr, "حبّةُ شريط الحالة ليست خارج بوّابة الزجاج بمحدِّدها — بلا زجاجٍ تصير كتلةً ‎38px‎ بنودُها في أعلاها"
     assert sbr[1] == ["@media (forced-colors: none)"], (
         f"حبّةُ شريط الحالة داخل {sbr[1]} لا «@media (forced-colors: none)» وحدها — داخل بوّابة الزجاج تسقط بلا زجاج")
-    assert not [t for t, _d in rules if t.endswith(".part.statusbar.mihrab-statusbar-card")], (
-        "قاعدةٌ لحبّة شريط الحالة داخل بوّابة الزجاج أيضًا")
+    # ولا قاعدةَ داخل البوّابة على الحبّة أو ما فيها (هامشٌ على البنود يُزيحها عن الوسط — مراجعةُ الاختبارات).
+    inside = [t[-70:] for t, _d in rules if "mihrab-statusbar-card" in t]
+    assert not inside, f"قاعدةٌ لحبّة شريط الحالة أو ما فيها داخل بوّابة الزجاج: {inside[:2]}"
+    # ولا ‏bottom على الإشعارات في الورقة إلّا قاعدتا الشكل (‏.visible داخل البوّابة كان يعيدها فوق الحبّة).
+    nb = [flat(sel)[-70:] for sel, d in _css_rules_any_depth(body) if "notifications-" in sel and re.search(r"(^|;)\s*bottom\s*:", d)
+          and not all(_is_shape_rule(x) for x in _split_selector_list(sel))]
+    assert not nb, f"قاعدةٌ أخرى تُزيح الإشعاراتِ رأسيًّا: {nb[:2]}"
     sb = {k: flat(x) for k, x in _css_decls(sbr[0])}
     FS = "var(--vscode-workbench-statusbar-font-size, 12px)"
     RR = "var(--mihrab-statusbar-r)"
@@ -1046,11 +1055,15 @@ def _titlebar_statusbar_pills():
             ("padding-left", "calc((var(--modern-ui-floating-card-margin) + 6px) * var(--mihrab-titlebar-unit, 1))"),
     }
     # كلُّ تصريحات المحدِّد لا آخرُها: ‏right:0 قبل ‏left، أو هامشٌ سالبٌ قبل الحشوة، كان ينجو (مراجعةُ الاختبارات).
+    rtl_rules = [(flat(sel), [(k, flat(x)) for k, x in _css_decls(decls)]) for sel, decls in re.findall(r"([^{}]*)\{([^{}]*)\}", rtl)]
+    # وقاعدةٌ واحدةٌ لكلّ محدِّد: كتلةٌ ثانيةٌ قبلها بالمحدِّد نفسِه (هامشٌ سالب) كانت تُطوى في القاموس (مراجعةُ الاختبارات).
+    mine = lambda sel: ".part.titlebar" in sel or sel.endswith(".part.activitybar > .content") or "mihrab-statusbar-card" in sel
+    many = [sel[-60:] for sel in set(s for s, _d in rtl_rules if mine(s)) if sum(1 for x, _d in rtl_rules if x == sel) != 1]
+    assert not many, f"ورقةُ الاتّجاه: محدِّدٌ في أكثرَ من قاعدة: {many[:2]}"
     got_rtl = {}
-    for sel, decls in re.findall(r"([^{}]*)\{([^{}]*)\}", rtl):
+    for sel, ds in rtl_rules:
         if ".titlebar-container" in sel and "mihrab-titlebar" in sel:
-            ds = [(k, flat(x)) for k, x in _css_decls(decls)]
-            got_rtl[flat(sel)] = ds[0] if len(ds) == 1 else tuple(ds)
+            got_rtl[sel] = ds[0] if len(ds) == 1 else tuple(ds)
     assert got_rtl == want_rtl, (
         f"ورقةُ الاتّجاه (القاعدتان 40 و41): جهةُ الحبّة قبل أزرار النافذة وحشوةُ المحتوى عن طرفيها — "
         f"{[(k[-60:], v) for k, v in got_rtl.items() if want_rtl.get(k) != v][:2] or 'ناقصة'}")
@@ -1058,15 +1071,29 @@ def _titlebar_statusbar_pills():
     tr = ".monaco-workbench[dir=\"rtl\"] .part.titlebar > .titlebar-container > .titlebar-right > "
     want_42 = {tr + ".center-adjacent-toolbar-container": {"margin-right": "0", "margin-left": "auto"},
                tr + ".update-toolbar-container": {"margin-left": "var(--vscode-spacing-size40)", "margin-right": "auto"},
-               tr + ".action-toolbar-container": {"margin-left": "0", "margin-right": "auto"}}
-    got_42 = {flat(sel): {k: flat(x) for k, x in _css_decls(decls)} for sel, decls in re.findall(r"([^{}]*)\{([^{}]*)\}", rtl)
-              if flat(sel) in want_42}
+               tr + ".action-toolbar-container": {"margin-left": "0", "margin-right": "auto"},
+               # وقاعدتا الأخوّة معكوستين: يظهر شريطُ التحديث فلا يقتسم هامشان تلقائيّان الفراغ (مراجعةُ الشيفرة).
+               tr + ".center-adjacent-toolbar-container:not(.has-no-actions):not(.overflowing) + .update-toolbar-container":
+                   {"margin-right": "0", "margin-left": "var(--vscode-spacing-size40)"},
+               tr + ".update-toolbar-container:not(.has-no-actions):not(.overflowing) + .action-toolbar-container":
+                   {"margin-right": "0", "margin-left": "0"}}
+    got_42 = {sel: dict(ds) for sel, ds in rtl_rules if sel in want_42}
     assert got_42 == want_42, f"القاعدة 42 (هوامشُ ‏.titlebar-right التلقائيّة معكوسة): {got_42}"
     # القاعدة 44: توسيطُ محتوى شريط الأنشطة معكوس — بإزاحة المنبع اليسرى يخرج من الشريط فتُقصّ الأزرارُ وإطارُ التركيز.
     s44 = '.monaco-workbench[dir="rtl"].floating-panels .part.activitybar > .content'
-    got_44 = [{k: flat(x) for k, x in _css_decls(decls)} for sel, decls in re.findall(r"([^{}]*)\{([^{}]*)\}", rtl) if flat(sel) == s44]
+    # ولا قاعدةَ أخرى تمسّ جهةَ محتوى الشريط (أخصُّ منها تعيد إزاحةَ المنبع — مراجعةُ الاختبارات).
+    other44 = [sel[-70:] for sel, ds in rtl_rules if sel.endswith(".part.activitybar > .content") and sel != s44
+               and any(re.match(r"left|right|inset|margin", k) for k, _x in ds)]
+    assert not other44, f"قاعدةٌ أخرى تمسّ جهةَ محتوى شريط الأنشطة: {other44}"
+    got_44 = [dict(ds) for sel, ds in rtl_rules if sel == s44]
     assert got_44 == [{"left": "auto", "right": "calc((var(--modern-ui-activitybar-lane) - 2px) / 2)"}], (
         f"القاعدة 44 (توسيطُ محتوى شريط الأنشطة معكوس): {got_44}")
+    # القاعدة 45: الإشعاراتُ فوق الحبّة بحافّة البطاقات (كان المركزُ يبرز ‎3px‎ عنها).
+    n45 = '.monaco-workbench[dir="rtl"]:not(.nostatusbar):has(.part.statusbar.mihrab-statusbar-card) > '
+    want_45 = {n45 + ".notifications-center:not(.bottom-left):not(.top-right)": {"left": "var(--modern-ui-floating-card-outer-margin)"},
+               n45 + ".notifications-toasts:not(.bottom-left):not(.top-right)": {"left": "calc(var(--modern-ui-floating-card-outer-margin) - 4px)"}}
+    got_45 = {sel: dict(ds) for sel, ds in rtl_rules if sel in want_45}
+    assert got_45 == want_45, f"القاعدة 45 (الإشعاراتُ بحافّة البطاقات): {got_45}"
 
 
 @check("mihrab-glass.css: شريطُ الأنشطة والصفوف ولوحةُ الأوامر والإشعارات (القسمان ٩ و١٠) بقيمها، والإشعاراتُ تُحسم على القشرة")
@@ -1078,25 +1105,34 @@ def _glass_activity_popups():
     for var, val in (("--mihrab-glass-item-radius", "12px"), ("--mihrab-glass-row-radius", "8px"), ("--mihrab-glass-menu-radius", "14px")):
         got = re.findall(re.escape(var) + r"\s*:\s*([^;]+);", body)
         assert [flat(g) for g in got] == [val], f"{var} = {got} لا [{val}]"
-    rules = {}
+    rules, seen = {}, {}
     for tail, d in _gated_rules(body):
         rules.setdefault(tail, {}).update({k: flat(x) for k, x in d.items()})
+        seen[tail] = seen.get(tail, 0) + 1
     AB = " .part.activitybar .action-item"
     want = {
         AB + " :is(.action-label, .active-item-indicator)": {"border-radius": "var(--mihrab-glass-item-radius)"},
         AB + ".checked .active-item-indicator": {"box-shadow": "inset 0 0 0 1px var(--mihrab-glass-accent-edge)"},
+        # النشطُ تحت التركيز: الإطارُ وحده — حافّتُه بلونه نفسِه تحته (مراجعتا الشيفرة والتجربة).
+        AB + ".checked:focus-visible .active-item-indicator": {"box-shadow": "none"},
         AB + ":focus-visible .action-label": {"outline": "2px solid var(--vscode-focusBorder) !important",
                                               "outline-offset": "-2px !important", "border-radius": "var(--mihrab-glass-item-radius)"},
         " .part:is(.sidebar, .auxiliarybar, .panel) .monaco-list-row": {"border-radius": "var(--mihrab-glass-row-radius)"},
         " .quick-input-widget .monaco-list-row": {"border-radius": "var(--mihrab-glass-row-radius)"},
         " .quick-input-widget:not(.quick-input-widget-overlay)": {
             "--modern-ui-glass-quick-input-background": "color-mix(in srgb, var(--modern-ui-solid-quick-input-background) calc(var(--modern-ui-glass-opacity, 80%) - 10%), transparent)",
-            "border-radius": "var(--mihrab-glass-menu-radius)"},
-        " :is(.notification-toast, .notifications-center)": {"border-radius": "var(--mihrab-glass-menu-radius)"},
+            "border-radius": "var(--mihrab-glass-menu-radius)",
+            "box-shadow": "0 0 0 1px var(--vscode-menu-border, var(--mihrab-glass-accent-edge)), 0 18px 48px var(--vscode-widget-shadow)"},
+        " :is(.notification-toast, .notifications-center)": {
+            "border-radius": "var(--mihrab-glass-menu-radius)",
+            "box-shadow": "0 0 0 1px color-mix(in srgb, var(--vscode-focusBorder) 40%, transparent), 0 18px 48px var(--vscode-widget-shadow)"},
     }
+    # بالمساواة الكاملة وقاعدةٍ واحدةٍ لكلّ ذيل: ‏outline-color: transparent في قاعدة التركيز نفسِها كان ينجو فيصير الإطارُ
+    # غيرَ مرئيّ (مراجعةُ الاختبارات).
     for tail, decls in want.items():
         got = rules.get(tail, {})
-        assert {k: got.get(k) for k in decls} == decls, f"«{tail.strip()[:60]}»: {({k: got.get(k) for k in decls})} لا {decls}"
+        assert seen.get(tail) == 1 and got == decls, (
+            f"«{tail.strip()[:60]}» ({seen.get(tail, 0)} قاعدة): {got} لا {decls}")
     # ولا قاعدةَ أخرى (بذيلٍ غير المكتوب) تمسّ زوايا هذه العناصر أو إطارَها أو متغيّرَ زجاجها — قاعدةٌ لاحقةٌ بذيلٍ آخر كانت
     # تُلغيها ولا تُرى (مراجعةُ الاختبارات).
     stray = [(tail.strip()[-60:], k) for tail, d in _gated_rules(body) if tail not in want and tail != ""

@@ -413,7 +413,7 @@ async function checkShortWindow(cdp, height, tag = "", glass = true) {
 const TITLEBAR_CARD_PX = Number(/^CARD_PX\s*=\s*(\d+)\s*$/m.exec(readFileSync(join(ROOT, "build", "patch_titlebar_card.py"), "utf8"))?.[1]);
 const UPSTREAM_TITLEBAR_PX = 35; // ‏DEFAULT_CUSTOM_TITLEBAR_HEIGHT (window.ts)
 
-async function checkTitlebar(cdp, tag, mihrab) {
+async function checkTitlebar(cdp, tag, mihrab, glass = true) {
   const m = await cdp.evaluate(`(() => {
     const r = e => { if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
     const tb = document.querySelector(".part.titlebar"), tc = tb && tb.querySelector(":scope > .titlebar-container");
@@ -434,7 +434,9 @@ async function checkTitlebar(cdp, tag, mihrab) {
       // نصفُ القطر الخارجيّ لكلّ زاوية (أفقيّ، رأسيّ) وعرضُ الحدود — ليُحسب ما يُرسم فعلًا داخل الحدّ (مراجعةُ الاختبارات).
       radii: ["TopLeft", "TopRight", "BottomRight", "BottomLeft"].map(c => { const v = sbs["border" + c + "Radius"].split(" ").map(px); return [v[0], v[1] ?? v[0]]; }),
       bw: [sbs.borderTopWidth, sbs.borderRightWidth, sbs.borderBottomWidth, sbs.borderLeftWidth].map(px), shadow: sbs.boxShadow,
-      items: [...sb.querySelectorAll(":scope > .items-container")].filter(e => e.getBoundingClientRect().height > 0).map(r),
+      // البنودُ المرئيّةُ نفسُها: الحاويةُ ممدودةٌ بارتفاعٍ ثابت فلا يُزيحها هامشٌ على بندٍ (مراجعةُ الاختبارات).
+      items: [...sb.querySelectorAll(":scope > .items-container > .statusbar-item")].filter(e => e.getBoundingClientRect().height > 0 && e.offsetParent).map(r),
+      bc: [sbs.borderLeftColor, sbs.borderRightColor, sbs.borderBottomColor],
       cls: sb.classList.contains("mihrab-statusbar-card") };
     const wco = navigator.windowControlsOverlay;
     // ما يُرى من محتوى الشريط (أيقونةُ التطبيق، وشريطُ القوائم، وشريطُ الأدوات) — يجب أن يقع داخل الحبّة.
@@ -485,7 +487,11 @@ async function checkTitlebar(cdp, tag, mihrab) {
     else if (m.sbPad) bad(`${tag}لا حبّةَ لشريط الحالة`, "خلفيّتُه مقصوصةٌ خارج سمتَي محراب أو في المضغوطة");
     return;
   }
-  if (!m.pill) { bad(`${tag}حبّةُ شريط العنوان`, "غيرُ مرسومة"); return; }
+  if (!glass) {
+    // بلا زجاج: الارتفاعُ من الشيفرة باقٍ (‎48‎)، وطبقةُ الحبّة زجاجٌ فهي خلف بوّابته (حدٌّ موثَّق) — والحالةُ حبّةٌ أدناه.
+    if (!m.pill) ok(`${tag}بلا زجاج: لا طبقةَ حبّةٍ في شريط العنوان`);
+    else bad(`${tag}بلا زجاج: لا طبقةَ حبّةٍ في شريط العنوان`, "الطبقةُ مرسومةٌ خارج بوّابة الزجاج");
+  } else if (!m.pill) { bad(`${tag}حبّةُ شريط العنوان`, "غيرُ مرسومة"); return; } else {
   const p = m.pill, ctrlR = m.controls && m.controls.r > m.controls.l ? m.controls.r : m.wb.l;
   for (const [what, got, want] of [
     ["الفجوةُ فوقها", p.t - m.bar.t, GAP_PX],
@@ -520,6 +526,7 @@ async function checkTitlebar(cdp, tag, mihrab) {
     if (m.ccRadius >= (m.cc.b - m.cc.t) / 2 - 0.5) ok(`${tag}مركزُ الأوامر كبسولة`, `${m.ccRadius}px`);
     else bad(`${tag}مركزُ الأوامر كبسولة`, `نصفُ القطر ${m.ccRadius}px`);
   } else bad(`${tag}مركزُ الأوامر`, "غائب");
+  }
   // وحبّةُ شريط الحالة: ما يُرسَم منها (داخل الحدّ الشفّاف) بحوافّ البطاقات، بارتفاع حبّة العنوان، كبسولةٌ، وتحتها فجوةُ
   // البطاقات إلى حافّة النافذة (مراجعةُ التجربة: كانت ‎1px‎).
   if (m.sbPad) {
@@ -543,6 +550,9 @@ async function checkTitlebar(cdp, tag, mihrab) {
       ok(`${tag}حبّةُ شريط الحالة كبسولةٌ متماثلة`, `${inner.map(([x, y]) => `${x.toFixed(1)}×${y.toFixed(1)}`).join(" ")}`);
     else bad(`${tag}حبّةُ شريط الحالة كبسولةٌ متماثلة`, `زواياها المرسومة ${inner.map(([x, y]) => `${x.toFixed(1)}×${y.toFixed(1)}`).join(" ")} لا ${half.toFixed(1)}`);
     // بلا ظلّ المنبع (قوسٌ بلون الحالة خارج الحبّة عند زاويتي النافذة — مراجعةُ التجربة).
+    // والحدُّ شفّافٌ حقًّا (لونُ حدٍّ يرسم إطارًا ملوَّنًا ‎10px‎ حول الحبّة — مراجعةُ الاختبارات).
+    if (S.bc.every(c => c === "rgba(0, 0, 0, 0)" || c === "transparent")) ok(`${tag}حدُّ حبّة الحالة شفّاف`);
+    else bad(`${tag}حدُّ حبّة الحالة شفّاف`, S.bc.join(" · "));
     if (S.shadow === "none") ok(`${tag}حبّةُ شريط الحالة بلا ظلّ المنبع`);
     else bad(`${tag}حبّةُ شريط الحالة بلا ظلّ المنبع`, S.shadow);
     // البنودُ في وسطها (حشوةٌ زائدةٌ من جهةٍ تُزيحها ولا يراها غيرُ هذا — مراجعةُ الاختبارات).
@@ -560,7 +570,7 @@ async function checkNotificationsGlass(cdp, tag) {
   const isShown = `(() => { const c = document.querySelector(".notifications-center"); return !!c && c.classList.contains("visible"); })()`;
   let shown = false;
   for (let attempt = 0; attempt < 2 && !shown; attempt++) {
-    if (attempt) { await key(cdp, 27, "Escape", 0); await sleep(500); }
+    if (attempt) { console.log(`  ↻ ${tag}مركزُ الإشعارات: محاولةٌ ثانية`); await key(cdp, 27, "Escape", 0); await sleep(500); }
     await runCommand(cdp, "Notifications: Show Notifications");
     shown = await waitFor(cdp, isShown, 5000);
   }
@@ -577,15 +587,25 @@ async function checkNotificationsGlass(cdp, tag) {
     const s = getComputedStyle(sb), top = sb.getBoundingClientRect().top + parseFloat(s.borderTopWidth);
     // حاويةُ المنبثقات لا تُنشأ قبل أوّل إشعار: تُقاس قاعدتُها على حاويةٍ مؤقّتةٍ بصنفها في موضعها (ابنةُ المنضدة).
     const wb = document.querySelector(".monaco-workbench");
-    const tmp = wb.querySelector(":scope > .notifications-toasts") ? null : wb.appendChild(Object.assign(document.createElement("div"), { className: "notifications-toasts" }));
-    const t = wb.querySelector(":scope > .notifications-toasts");
-    return { top, center: document.querySelector(".notifications-center").getBoundingClientRect().bottom,
-      toasts: (() => { const v = innerHeight - parseFloat(getComputedStyle(t).bottom); if (tmp) tmp.remove(); return v; })() }; })()`);
+    // وبصنف ‏visible كالمنبثقة الظاهرة: قاعدةٌ على ‏.visible وحدها كانت تمرّ (مراجعةُ الاختبارات). يُقاس ما تقرّره الأوراقُ
+    // للحاوية، لا منبثقةٌ مرسومة (حدٌّ موثَّق).
+    const tmp = wb.querySelector(":scope > .notifications-toasts") ? null : wb.appendChild(Object.assign(document.createElement("div"), { className: "notifications-toasts visible" }));
+    const t = wb.querySelector(":scope > .notifications-toasts"), had = t.classList.contains("visible");
+    t.classList.add("visible");
+    const ts = getComputedStyle(t), toasts = innerHeight - parseFloat(ts.bottom), toastsL = parseFloat(ts.left);
+    if (tmp) tmp.remove(); else if (!had) t.classList.remove("visible");
+    const cards = [...document.querySelectorAll(".part:is(.sidebar, .editor, .activitybar, .auxiliarybar)")].filter(p => p.offsetParent);
+    return { top, center: document.querySelector(".notifications-center").getBoundingClientRect().bottom, toasts, toastsL,
+      centerL: document.querySelector(".notifications-center").getBoundingClientRect().left,
+      cardsL: Math.min(...cards.map(c => c.getBoundingClientRect().left)) }; })()`);
   if (pos) {
     if (near2(pos.top - pos.center, GAP_PX)) ok(`${tag}مركزُ الإشعارات فوق حبّة الحالة بفجوة`, `${(pos.top - pos.center).toFixed(1)}px`);
     else bad(`${tag}مركزُ الإشعارات فوق حبّة الحالة بفجوة`, `${(pos.top - pos.center).toFixed(1)}px لا ${GAP_PX} — يغطّيها أو بعيدٌ عنها`);
     if (pos.toasts !== null && near2(pos.top - pos.toasts, GAP_PX - 4)) ok(`${tag}المنبثقاتُ فوق حبّة الحالة`, `${(pos.top - pos.toasts).toFixed(1)}px`);
     else bad(`${tag}المنبثقاتُ فوق حبّة الحالة`, `${pos.toasts === null ? "لا حاوية" : (pos.top - pos.toasts).toFixed(1) + "px"} لا ${GAP_PX - 4}`);
+    // وبحافّة البطاقات (القاعدة 45): المركزُ عندها، والمنبثقاتُ أدنى بـ‎4‎ لحشوة حاويتها — كان يبرز ‎3px‎.
+    if (near2(pos.centerL, pos.cardsL) && near2(pos.toastsL + 4, pos.cardsL)) ok(`${tag}الإشعاراتُ بحافّة البطاقات`, `${pos.centerL.toFixed(1)} / ${(pos.toastsL + 4).toFixed(1)}`);
+    else bad(`${tag}الإشعاراتُ بحافّة البطاقات`, `المركز ${pos.centerL.toFixed(1)}، المنبثقات ${(pos.toastsL + 4).toFixed(1)} لا ${pos.cardsL.toFixed(1)}`);
   }
   await runCommand(cdp, "Notifications: Hide Notifications");
   await sleep(400);
@@ -595,18 +615,34 @@ async function checkNotificationsGlass(cdp, tag) {
 // إطارُ التركيز من لوحة المفاتيح على زرّ شريط الأنشطة داخلَ البطاقة: خارجَ الزرّ كانت حافّةُ البطاقة تقصّه فتنكسر الحلقة
 // (مراجعةُ التجربة). صندوقُ الحلقة = الزرُّ موسَّعًا بالإزاحة والعرض، ويجب أن يقع داخل شريط الأنشطة.
 async function checkActivityFocusRing(cdp, tag) {
-  await key(cdp, 16, "Shift", 0);   // تفاعلٌ من لوحة المفاتيح: التركيزُ البرمجيُّ بعده ‏:focus-visible
-  const f = await cdp.evaluate(`(() => { const ab = document.querySelector(".part.activitybar"), it = ab && ab.querySelector(".action-item:not(.checked)");
-    if (!it) return null; it.focus(); const l = it.querySelector(".action-label"), cs = getComputedStyle(l);
-    const r = e => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
-    return { fv: it.matches(":focus-visible"), style: cs.outlineStyle, e: parseFloat(cs.outlineOffset) + parseFloat(cs.outlineWidth), label: r(l), ab: r(ab) }; })()`);
-  if (!f) { bad(`${tag}إطارُ التركيز داخل شريط الأنشطة`, "لا زرّ"); return; }
-  if (!f.fv || f.style !== "solid") { bad(`${tag}إطارُ التركيز داخل شريط الأنشطة`, `‏:focus-visible ${f.fv}، الإطار ${f.style}`); return; }
-  const ring = { l: f.label.l - f.e, t: f.label.t - f.e, r: f.label.r + f.e, b: f.label.b + f.e };
-  if (ring.l >= f.ab.l - 0.5 && ring.r <= f.ab.r + 0.5 && ring.t >= f.ab.t - 0.5 && ring.b <= f.ab.b + 0.5)
-    ok(`${tag}إطارُ التركيز داخل شريط الأنشطة`, `${ring.l.toFixed(1)}–${ring.r.toFixed(1)} في ${f.ab.l.toFixed(1)}–${f.ab.r.toFixed(1)}`);
-  else bad(`${tag}إطارُ التركيز داخل شريط الأنشطة`, `${ring.l.toFixed(1)}–${ring.r.toFixed(1)} يتجاوز ${f.ab.l.toFixed(1)}–${f.ab.r.toFixed(1)} — تقصّه حافّةُ البطاقة`);
-  await cdp.evaluate(`document.activeElement && document.activeElement.blur(); true`);
+  for (const which of ["", ".checked"]) {
+    const what = which ? "على الزرّ النشط" : "";
+    await key(cdp, 16, "Shift", 0);   // تفاعلٌ من لوحة المفاتيح: التركيزُ البرمجيُّ بعده ‏:focus-visible
+    const f = await cdp.evaluate(`(() => { const ab = document.querySelector(".part.activitybar"), it = ab && ab.querySelector(".action-item${which || ":not(.checked)"}");
+      if (!it) return null; it.focus(); const l = it.querySelector(".action-label"), cs = getComputedStyle(l);
+      const r = e => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
+      // لونُ التركيز محلولًا بالطريقة نفسِها (عنصرٌ مؤقّتٌ بلونه): الإطارُ بلونه لا شفّاف (مراجعةُ الاختبارات).
+      const probe = ab.appendChild(document.createElement("div")); probe.style.color = "var(--vscode-focusBorder)";
+      const fb = getComputedStyle(probe).color; probe.remove();
+      const ind = it.querySelector(".active-item-indicator");
+      return { fv: it.matches(":focus-visible"), style: cs.outlineStyle, color: cs.outlineColor, fb, w: parseFloat(cs.outlineWidth),
+        e: parseFloat(cs.outlineOffset) + parseFloat(cs.outlineWidth), label: r(l), ab: r(ab), ind: ind ? getComputedStyle(ind).boxShadow : null }; })()`);
+    const name = `${tag}إطارُ التركيز ${what}`.trim();
+    if (!f) { bad(name, "لا زرّ"); continue; }
+    if (!f.fv || f.style !== "solid" || f.w < 2) { bad(name, `‏:focus-visible ${f.fv}، الإطار ${f.style} ${f.w}px`); continue; }
+    if (f.color === f.fb && f.color !== "rgba(0, 0, 0, 0)") ok(`${name} بلون التركيز`, f.color);
+    else bad(`${name} بلون التركيز`, `${f.color} لا ${f.fb} — إطارٌ غيرُ مرئيّ أو بغير لونه`);
+    const ring = { l: f.label.l - f.e, t: f.label.t - f.e, r: f.label.r + f.e, b: f.label.b + f.e };
+    if (ring.l >= f.ab.l - 0.5 && ring.r <= f.ab.r + 0.5 && ring.t >= f.ab.t - 0.5 && ring.b <= f.ab.b + 0.5)
+      ok(`${name} داخل شريط الأنشطة`, `${ring.l.toFixed(1)}–${ring.r.toFixed(1)} في ${f.ab.l.toFixed(1)}–${f.ab.r.toFixed(1)}`);
+    else bad(`${name} داخل شريط الأنشطة`, `${ring.l.toFixed(1)}–${ring.r.toFixed(1)} يتجاوز ${f.ab.l.toFixed(1)}–${f.ab.r.toFixed(1)} — تقصّه حافّةُ البطاقة`);
+    // النشطُ تحت التركيز: حافّتُه بلون التركيز تسقط فيبقى الإطارُ وحده (مراجعتا الشيفرة والتجربة).
+    if (which) {
+      if (f.ind === "none") ok(`${name}: الإطارُ وحده بلا حافّة النشط`);
+      else bad(`${name}: الإطارُ وحده بلا حافّة النشط`, `حافّةُ النشط ${f.ind} تحت الإطار بلونه — حلقتان لا تُميَّزان`);
+    }
+    await cdp.evaluate(`document.activeElement && document.activeElement.blur(); true`);
+  }
 }
 
 async function checkTitlebarMenuOnTop(cdp, tag) {
@@ -625,7 +661,11 @@ async function checkTitlebarMenuOnTop(cdp, tag) {
   if (hit.over && hit.inMenu) ok(`${tag}قائمةُ «ملف» فوق البطاقات`);
   else if (!hit.over) bad(`${tag}قائمةُ «ملف» فوق البطاقات`, `لا بندَ فوق بطاقةٍ يُقاس (${hit.n} بندًا) — أُغلقت القائمة؟`);
   else bad(`${tag}قائمةُ «ملف» فوق البطاقات`, `النقطةُ تُرجع «${hit.what}» — القائمةُ محبوسةٌ تحت البطاقات`);
-  await key(cdp, 27, "Escape"); await sleep(400);
+  // انتظارُ إغلاقها فعلًا لا نومٌ ثابت: ما بقي منها مفتوحًا كان يبتلع الأمرَ التالي من لوحة الأوامر (مراجعةُ الاختبارات).
+  await key(cdp, 27, "Escape");
+  if (!await waitFor(cdp, `![...document.querySelectorAll(".menubar-menu-items-holder")].some(e => e.offsetParent)`, 4000))
+    bad(`${tag}إغلاقُ قائمة «ملف»`, "بقيت مفتوحةً بعد Escape");
+  await sleep(200);
 }
 
 async function switchSettings(cdp, settingsPath, settings, extra, classTest) {
@@ -922,6 +962,12 @@ async function measureTheme(theme) {
       await checkGaps(cdp, GAP_PX, "[بعد المضغوطة] ");
       await checkTitlebar(cdp, "[بعد المضغوطة] ", true);
     } else bad("العودةُ من الكثافة المضغوطة", "لم يزل صنفُها");
+
+    // بلا زجاج (مراجعتا الشيفرة والاختبارات): ارتفاعُ الشيفرة باقٍ، فشريطُ الحالة حبّةٌ لا كتلةٌ ‎38px‎ بنودُها في أعلاها.
+    if (await switchSettings(cdp, settingsPath, settings, { "workbench.colorTheme": theme, "workbench.modernUIFrostedGlass": false }, `!c.includes("modern-ui-frosted-glass")`)) {
+      await checkTitlebar(cdp, "[بلا زجاج] ", true, false);
+    } else bad("بلا زجاج", "بقي صنفُ الزجاج على القشرة");
+    if (!await switchSettings(cdp, settingsPath, settings, { "workbench.colorTheme": theme }, `c.includes("modern-ui-frosted-glass")`)) bad("العودةُ إلى الزجاج", "لم يعد صنفُه");
 
     // التكبيرُ والتصغير (مراجعتا الشيفرة والاختبارات: الوحدةُ كانت تكبيرَ الصفحة دائمًا فتضاعف — حبّةٌ ‎24px‎ بتكبيرٍ واحد).
     const zoomIs = cmp => `(() => { const t = document.querySelector(".part.titlebar > .titlebar-container"); return !!t && parseFloat(getComputedStyle(t).getPropertyValue("--zoom-factor")) ${cmp}; })()`;

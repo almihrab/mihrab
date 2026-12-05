@@ -420,6 +420,12 @@
 			box-shadow: inset 0 0 0 1px var(--mihrab-glass-accent-edge);
 		}
 
+		/* والزرُّ النشطُ نفسُه تحت التركيز: حافّتُه بلون التركيز، فتحت الإطار لا يتغيّر إلّا الثخنُ من ‎1‎ إلى ‎2px‎ — حلقتان
+		   لا تُميَّز إحداهما (مراجعتا الشيفرة والتجربة). فتسقط الحافّةُ ويبقى الإطارُ وحده؛ والنشاطُ تقوله التعبئةُ والأيقونة. */
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .part.activitybar .action-item.checked:focus-visible .active-item-indicator {
+			box-shadow: none;
+		}
+
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .part.activitybar .action-item:focus-visible .action-label {
 			outline: 2px solid var(--vscode-focusBorder) !important;
 			outline-offset: -2px !important;

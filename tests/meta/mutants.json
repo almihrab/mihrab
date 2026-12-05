@@ -5706,6 +5706,136 @@
       "new": "\tleft: auto;\n",
       "expect": "القاعدة 44",
       "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] محتوى شريط الأنشطة بإزاحة المنبع اليسرى في القشرة اليمينيّة: يخرج ‎2px‎ من الشريط فتُقصّ الأزرارُ وإطارُ التركيز (مراجعةُ التجربة)."
+    },
+    {
+      "id": "activity-focus-transparent",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t\toutline-offset: -2px !important;\n",
+      "new": "\t\t\toutline-offset: -2px !important;\n\t\t\toutline-color: transparent !important;\n",
+      "expect": ":focus-visible .action-label",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] إطارُ التركيز شفّافٌ بتصريحٍ زائدٍ في قاعدته — كان ينجو لأنّ القيمَ تُقارَن احتواءً (إتاحة؛ مراجعةُ الاختبارات)."
+    },
+    {
+      "id": "activity-focus-width-zero",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t\toutline-offset: -2px !important;\n",
+      "new": "\t\t\toutline-offset: -2px !important;\n\t\t\toutline-width: 0 !important;\n",
+      "expect": ":focus-visible .action-label",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] إطارُ التركيز بعرض ‎0‎ بتصريحٍ زائد: لا إطارَ من لوحة المفاتيح (مراجعةُ الاختبارات)."
+    },
+    {
+      "id": "statusbar-item-margin-in-gate",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t/* ── ٩)",
+      "new": "\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.statusbar.mihrab-statusbar-card .statusbar-item { margin-top: 4px; }\n\n\t\t/* ── ٩)",
+      "expect": "أو ما فيها",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] هامشٌ على بنود الحالة داخل البوّابة يُزيحها عن وسط الحبّة — كان لا يراه L0 ولا L3 (مراجعةُ الاختبارات)."
+    },
+    {
+      "id": "statusbar-dup-border-color",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": ".monaco-workbench.floating-panels:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.statusbar.mihrab-statusbar-card {",
+      "new": ".monaco-workbench.floating-panels:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.statusbar.mihrab-statusbar-card { border-color: var(--vscode-statusBar-border, currentColor) !important; }\n\t.monaco-workbench.floating-panels:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.statusbar.mihrab-statusbar-card {",
+      "expect": "مكرَّرةٌ بمحدِّدها",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] نسخةٌ من قاعدة الحبّة قبلها تلوّن الحدَّ الشفّاف: إطارٌ ‎10px‎ حول الحبّة — كانت تُطوى في القاموس (مراجعةُ الاختبارات)."
+    },
+    {
+      "id": "statusbar-dup-radius-zero",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": ".monaco-workbench.floating-panels:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.statusbar.mihrab-statusbar-card {",
+      "new": ".monaco-workbench.floating-panels:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.statusbar.mihrab-statusbar-card { border-radius: 0 !important; }\n\t.monaco-workbench.floating-panels:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.statusbar.mihrab-statusbar-card {",
+      "expect": "مكرَّرةٌ بمحدِّدها",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] نسخةٌ من قاعدة الحبّة قبلها تُسقط الزوايا (مراجعةُ الاختبارات)."
+    },
+    {
+      "id": "toasts-dup-upstream-bottom",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": ".monaco-workbench.floating-panels:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.nostatusbar):has(.part.statusbar.mihrab-statusbar-card) > .notifications-toasts:not(.top-right) {",
+      "new": ".monaco-workbench.floating-panels:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.nostatusbar):has(.part.statusbar.mihrab-statusbar-card) > .notifications-toasts:not(.top-right) { bottom: 25px !important; }\n.monaco-workbench.floating-panels:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.nostatusbar):has(.part.statusbar.mihrab-statusbar-card) > .notifications-toasts:not(.top-right) {",
+      "expect": "مكرَّرةٌ بمحدِّدها",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] نسخةٌ من قاعدة المنبثقات تعيد إزاحةَ المنبع فتغطّي الحبّة (مراجعةُ الاختبارات)."
+    },
+    {
+      "id": "toasts-visible-in-gate",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t/* ── ٩)",
+      "new": "\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) > .notifications-toasts.visible:not(.top-right) { bottom: 25px !important; }\n\n\t\t/* ── ٩)",
+      "expect": "تُزيح الإشعاراتِ",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] قاعدةٌ داخل البوّابة على المنبثقات الظاهرة (‏.visible) تعيدها فوق الحبّة — كانت تنجو من الطبقات الثلاث (مراجعةُ الاختبارات)."
+    },
+    {
+      "id": "rtl-41-dup-negative-margin",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-rtl.css",
+      "old": "html[dir=\"rtl\"] .monaco-workbench[dir=\"rtl\"].floating-panels.modern-ui-frosted-glass:not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container > .titlebar-left {",
+      "new": "html[dir=\"rtl\"] .monaco-workbench[dir=\"rtl\"].floating-panels.modern-ui-frosted-glass:not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container > .titlebar-left { margin-right: -16px; }\nhtml[dir=\"rtl\"] .monaco-workbench[dir=\"rtl\"].floating-panels.modern-ui-frosted-glass:not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container > .titlebar-left {",
+      "expect": "أكثرَ من قاعدة",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] كتلةٌ ثانيةٌ بمحدِّد القاعدة 41 قبلها بهامشٍ سالب — كانت تُطوى في القاموس (مراجعةُ الاختبارات)."
+    },
+    {
+      "id": "rtl-42-dup-auto",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-rtl.css",
+      "old": ".monaco-workbench[dir=\"rtl\"] .part.titlebar > .titlebar-container > .titlebar-right > .action-toolbar-container {\n\tmargin-left: 0;",
+      "new": ".monaco-workbench[dir=\"rtl\"] .part.titlebar > .titlebar-container > .titlebar-right > .action-toolbar-container { margin-left: auto !important; }\n.monaco-workbench[dir=\"rtl\"] .part.titlebar > .titlebar-container > .titlebar-right > .action-toolbar-container {\n\tmargin-left: 0;",
+      "expect": "أكثرَ من قاعدة",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] كتلةٌ ثانيةٌ بمحدِّد القاعدة 42 تعيد الهامشَ التلقائيّ الفيزيائيّ (مراجعةُ الاختبارات)."
+    },
+    {
+      "id": "rtl-44-overridden",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-rtl.css",
+      "old": "\tleft: calc(var(--modern-ui-floating-card-outer-margin) - 4px);\n}\n",
+      "new": "\tleft: calc(var(--modern-ui-floating-card-outer-margin) - 4px);\n}\nhtml[dir=\"rtl\"] .monaco-workbench[dir=\"rtl\"].floating-panels .part.activitybar > .content {\n\tleft: calc((var(--modern-ui-activitybar-lane) - 2px) / 2);\n\tright: auto;\n}\n",
+      "expect": "جهةَ محتوى شريط الأنشطة",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] قاعدةٌ أخصُّ تعيد إزاحةَ المنبع فوق القاعدة 44 (مراجعةُ الاختبارات)."
+    },
+    {
+      "id": "activity-checked-focus-edge-kept",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-glass.css",
+      "old": ".action-item.checked:focus-visible .active-item-indicator {\n\t\t\tbox-shadow: none;",
+      "new": ".action-item.checked:focus-visible .active-item-indicator {\n\t\t\topacity: 1;",
+      "expect": "checked:focus-visible",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] النشطُ تحت التركيز بحافّته بلون الإطار نفسِه: حلقتان لا تُميَّزان (مراجعتا الشيفرة والتجربة)."
+    },
+    {
+      "id": "rtl-42-sibling-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-rtl.css",
+      "old": ".update-toolbar-container:not(.has-no-actions):not(.overflowing) + .action-toolbar-container {\n\tmargin-right: 0;",
+      "new": ".update-toolbar-container:not(.has-no-actions):not(.overflowing) + .action-toolbar-container {\n\tmargin-right: auto;",
+      "expect": "القاعدة 42",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] قاعدةُ الأخوّة غيرُ معكوسة: مع شريط التحديث يقتسم هامشان تلقائيّان الفراغَ فيطفو زرُّه وسطَ الحبّة (مراجعةُ الشيفرة)."
+    },
+    {
+      "id": "rtl-45-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/mihrab-rtl.css",
+      "old": "\tleft: var(--modern-ui-floating-card-outer-margin);\n}",
+      "new": "\tleft: 7px;\n}",
+      "expect": "القاعدة 45",
+      "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] مركزُ الإشعارات على ‎7px‎ يبرز ‎3px‎ عن حافّة البطاقات والحبّة."
     }
   ]
 }
