@@ -2143,7 +2143,7 @@ def _glass_css_lint():
     # (٤) التعريفُ الواحد والاستعمالُ الفعليّ.
     # التوهّجان يُعرَّفان مرّتين عن قصد: القيمةُ المقيسة، وخفوتُها في النافذة غير النشطة — بشرط أن يكون الخفوتُ
     # أدنى (والحارسُ يقيس الأعلى). وما سواهما مرّةً واحدة.
-    for var in ("--mihrab-glow-teal", "--mihrab-glow-gold"):
+    for var in ("--mihrab-glow-teal", "--mihrab-glow-bottom"):
         vals = [float(x) for x in re.findall(re.escape(var) + r"\s*:\s*(\d+(?:\.\d+)?)%", body)]
         assert len(vals) == 2 and vals[1] < vals[0], (
             f"{var}: المتوقَّعُ تعريفٌ مقيسٌ ثمّ خفوتٌ أدنى للنافذة غير النشطة، والموجود {vals}")
@@ -2171,9 +2171,9 @@ def _glass_css_lint():
         m = re.match(r"\s*([^,]*?)\s+at\s+(\d+%)\s+(\d+%)\s*,(.*)$", g, re.S)
         assert m, f"توهّجٌ بلا موضعٍ صريح في {M.GLASS_CSS}: {g[:60]}"
         size, x, y, rest = m.groups()
-        assert re.match(r"\s*color-mix\(in srgb, var\(--vscode-(focusBorder|editorCursor-foreground)\) "
-                        r"var\(--mihrab-glow-(teal|gold)\), transparent\)", rest), (
-            f"توهّجٌ ليس من لونَي السمة بنسبتَي التوهّج المقيستين: {g[:80]} — يُرسَم ما لا يُقاس")
+        assert re.match(r"\s*color-mix\(in srgb, var\(--vscode-focusBorder\) "
+                        r"var\(--mihrab-glow-(teal|bottom)\), transparent\)", rest), (
+            f"توهّجٌ ليس من لون التمييز بنسبتَي التوهّج المقيستين: {g[:80]} — يُرسَم ما لا يُقاس")
         by_pos[(x, y)] = " ".join((size + "|" + rest).split())
     assert by_pos, f"لا توهّجاتٍ في {M.GLASS_CSS}"
     for (x, y), val in by_pos.items():
@@ -2209,7 +2209,7 @@ def _glass_css_lint():
             if prop == "background":
                 assert re.fullmatch(r"var\(--mihrab-glass-sheen\),\s*var\(--mihrab-glass-(sidebar|panel|activitybar|titlebar)\)", value), (
                     f"طبقةُ بطاقةٍ ترسم غيرَ متغيّرَي اللمعة والسطح: «{sel[-60:]}» ← {value}")
-    for var, color in (("--mihrab-glow-teal", "--vscode-focusBorder"), ("--mihrab-glow-gold", "--vscode-editorCursor-foreground")):
+    for var, color in (("--mihrab-glow-teal", "--vscode-focusBorder"), ("--mihrab-glow-bottom", "--vscode-focusBorder")):
         # **كلُّ** استعمالٍ للنسبة من اللون نفسِه — لا أحدُها: توهّجٌ واحدٌ بلونٍ آخر يكفي ليُرسَم ما لا يُقاس.
         uses = re.findall(r"color-mix\(\s*in\s+srgb\s*,\s*([^,]+?)\s+var\(" + re.escape(var) + r"\)", body)
         assert uses and all(u.strip() == f"var({color})" for u in uses), (
@@ -2221,7 +2221,7 @@ def _glow_inactive(body):
     for sel, decls in _css_rules_any_depth(body):
         if ".part.titlebar.inactive" in sel and "--mihrab-glow-teal" in decls:
             pct = lambda var: float(re.search(re.escape(var) + r"\s*:\s*(\d+(?:\.\d+)?)%", decls).group(1)) / 100
-            return {"teal_inactive": pct("--mihrab-glow-teal"), "gold_inactive": pct("--mihrab-glow-gold")}
+            return {"teal_inactive": pct("--mihrab-glow-teal"), "bottom_inactive": pct("--mihrab-glow-bottom")}
     raise AssertionError("لا قاعدةَ لتوهّج النافذة غير النشطة في الورقة — الحارسُ لا يدري ما يقيس")
 
 
@@ -2293,7 +2293,7 @@ def _glass_values():
     assert tb_tint, "--mihrab-glass-titlebar-tint ليس «كثافةَ البطاقات ناقصَ نسبة» — الحارسُ لا يدري ما يقيس"
     return {"tint": pct("--mihrab-glass-tint-base"), "teal": pct("--mihrab-glow-teal"),
             "titlebar_off": float(tb_tint.group(1)) / 100, **_glow_inactive(body),
-            "gold": pct("--mihrab-glow-gold"), "header": pct("--mihrab-glass-header-tint"), "sheen": sheen,
+            "bottom": pct("--mihrab-glow-bottom"), "header": pct("--mihrab-glass-header-tint"), "sheen": sheen,
             "saturate": sat}
 
 
@@ -2431,7 +2431,7 @@ def _glass_menu_hosts():
 
 
 @check("mihrab-glass.css: نصُّ القوائم الزجاجيّة واختصاراتُها ‎≥4.5:1‎، وحافّةُ التحديد ‎≥3:1‎، فوق المحرّر والقشرة والتوهّج حتّى أدنى شفافيّة")
-def _glass_menu_contrast():
+def _glass_menu_contrast(over=None):
     """القائمةُ (القسم ٦) زجاجٌ مصبوغٌ بلون التمييز بكثافة «إعدادِ المستخدم ناقصَ عشر نقاط» — فوق ما يقع خلفها:
     المحرّرُ غالبًا، والقشرةُ وذروةُ توهّجها أحيانًا (قائمةُ شريط القوائم، وقائمةُ السياق قرب الحافّة). والإعدادُ
     ينزل إلى ‎50%‎ (‏ModernUIFrostedGlassOpacity.Minimum)، فالقائمةُ إلى ‎40%‎: يُقاس النصُّ عند الافتراضيّ وعند الأدنى،
@@ -2471,6 +2471,8 @@ def _glass_menu_contrast():
     for fn in M.GLASS_THEME_FILES:
         td = json.load(open(os.path.join(ext, fn), encoding="utf-8"))
         c = colors_of(td)
+        if over:
+            c = {**c, **over[fn]}
         kind = td.get("type", "dark")
         menu_bg = c.get("menu.background") or c.get("dropdown.background")
         assert menu_bg, f"[{fn}] لا menu.background ولا dropdown.background"
@@ -2482,7 +2484,7 @@ def _glass_menu_contrast():
             if k in c:
                 grounds.append((k, c[k]))
                 grounds += [(f"توهّج {name}/{k}", _mix_hex(c[key], c[k], a))
-                            for name, key, a in (("الفيروزيّ", "focusBorder", v["teal"]), ("الذهبيّ", "editorCursor.foreground", v["gold"]))]
+                            for name, key, a in (("الفيروزيّ", "focusBorder", v["teal"]), ("السفليّ", "focusBorder", v["bottom"]))]
         for opacity in (0.80, 0.50):
             alpha = opacity - off
             for where, back in grounds:
@@ -2509,7 +2511,7 @@ def _glass_menu_contrast():
 
 
 @check("mihrab-glass.css: نصُّ لوحة الأوامر والإشعارات ‎≥4.5:1‎ فوق المحرّر والقشرة والتوهّج حتّى أدنى شفافيّة")
-def _glass_popup_contrast():
+def _glass_popup_contrast(over=None):
     """لوحةُ الأوامر والإشعاراتُ (القسم ١٠) بكثافة «إعدادِ المستخدم ناقصَ عشر نقاط»: الإعدادُ ينزل إلى ‎50%‎ فهي إلى ‎40%‎
     (مراجعةُ الاختبارات: لم يكن يقيسها حارس). ألوانُها كما يشتقّها المنبع: ‏quickInput.*/notifications.* ← ‏editorWidget.* ← ‏foreground."""
     body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
@@ -2522,6 +2524,8 @@ def _glass_popup_contrast():
     for fn in M.GLASS_THEME_FILES:
         td = json.load(open(os.path.join(ext, fn), encoding="utf-8"))
         c = colors_of(td)
+        if over:
+            c = {**c, **over[fn]}
         widget_bg = c.get("editorWidget.background")
         widget_fg = c.get("editorWidget.foreground") or c["foreground"]
         surfaces = [("لوحة الأوامر", c.get("quickInput.background") or widget_bg, c.get("quickInput.foreground") or widget_fg),
@@ -2531,7 +2535,7 @@ def _glass_popup_contrast():
             if k in c:
                 grounds.append((k, c[k]))
                 grounds += [(f"توهّج {name}/{k}", _mix_hex(c[key], c[k], a))
-                            for name, key, a in (("الفيروزيّ", "focusBorder", v["teal"]), ("الذهبيّ", "editorCursor.foreground", v["gold"]))]
+                            for name, key, a in (("الفيروزيّ", "focusBorder", v["teal"]), ("السفليّ", "focusBorder", v["bottom"]))]
         for (name, bg, fg), off in zip(surfaces, offs):
             assert bg, f"[{fn}] لا لونَ لخلفيّة {name}"
             for opacity in (0.80, 0.50):
@@ -2545,7 +2549,7 @@ def _glass_popup_contrast():
 
 
 @check("mihrab-glass.css: تباين AA للنصّ فوق الزجاج عند ذروة التوهّج — لا فوق القشرة الهادئة")
-def _glass_contrast():
+def _glass_contrast(over=None):
     """يحسب ما يراه القارئ فعلًا، طبقةً فوق طبقة كما يرسمها المتصفّح:
 
       القشرةُ (النشطةُ وغيرُ النشطة) ← التوهّجُ بكامل شدّته عند ذروته ← تعبئةُ البطاقة بكثافتها
@@ -2563,6 +2567,8 @@ def _glass_contrast():
     for fn in M.GLASS_THEME_FILES:
         td = json.load(open(os.path.join(ext, fn), encoding="utf-8"))
         c = colors_of(td)
+        if over:
+            c = {**c, **over[fn]}
         label = td.get("name", fn)
         shells = [c[k] for k in ("modernUI.shellBackground", "modernUI.inactiveShellBackground") if k in c]
         assert shells, f"[{label}] لا لونَ قشرة"
@@ -2570,19 +2576,19 @@ def _glass_contrast():
         peaks = [(f"{name}/{shell}/{space}", _saturate(_mix_hex(c[key], shell, a), v["saturate"][fn], space == "خطّيّ"))
                  for shell in shells
                  for name, key, a in (("الفيروزيّ", "focusBorder", v["teal"]),
-                                      ("الذهبيّ", "editorCursor.foreground", v["gold"]))
+                                      ("السفليّ", "focusBorder", v["bottom"]))
                  for space in ("sRGB", "خطّيّ")]
         surfaces = ("sideBar.background", "panel.background",
                     "modernActivityBar.background" if "modernActivityBar.background" in c else "activityBar.background")
         # حبّةُ شريط العنوان (القسم ٧): لونُ الشريط الجانبيّ بكثافة البطاقات ناقصَ نسبتها، ونصُّ الشريط فوقها نشطًا وغيرَ
         # نشط — فوق ذروة التوهّج أعلى النافذة حيث هي.
         # والنافذةُ غيرُ النشطة بقشرتها وتوهّجها الخافت (‏`:has(.part.titlebar.inactive)`)، لا بذروة النشطة.
-        states = [("titleBar.activeForeground", "modernUI.shellBackground", v["teal"], v["gold"]),
-                  ("titleBar.inactiveForeground", "modernUI.inactiveShellBackground", v["teal_inactive"], v["gold_inactive"])]
-        for k, shell_key, teal, gold in states:
+        states = [("titleBar.activeForeground", "modernUI.shellBackground", v["teal"], v["bottom"]),
+                  ("titleBar.inactiveForeground", "modernUI.inactiveShellBackground", v["teal_inactive"], v["bottom_inactive"])]
+        for k, shell_key, teal, bottom in states:
             shell = c.get(shell_key) or c["modernUI.shellBackground"]
             for glow, backdrop in [(f"{name}/{shell}/{space}", _saturate(_mix_hex(c[key], shell, a), v["saturate"][fn], space == "خطّيّ"))
-                                   for name, key, a in (("الفيروزيّ", "focusBorder", teal), ("الذهبيّ", "editorCursor.foreground", gold))
+                                   for name, key, a in (("الفيروزيّ", "focusBorder", teal), ("السفليّ", "focusBorder", bottom))
                                    for space in ("sRGB", "خطّيّ")]:
                 for sheen in (0.0, v["sheen"][fn]):
                     glass = _mix_hex("#FFFFFF", _mix_hex(c["sideBar.background"], backdrop, v["tint"] - v["titlebar_off"]), sheen)
@@ -2609,6 +2615,126 @@ def _glass_contrast():
                                 f"[{label}] {k} = {c[k]} فوق {where} ({surface_key}) عند ذروة التوهّج {glow} "
                                 f"ولمعةٍ {sheen:.0%} ({ground}) تباينه {r:.2f}:1 < {need}:1 — أغمِق/فتِّح اللون في "
                                 f"gen_themes.py أو خفّف اللمعةَ أو ارفع --mihrab-glass-tint-base في {M.GLASS_CSS}")
+
+
+@check("[AC-01] لونُ التطبيق: نموذجُ الامتداد نموذجُ حرّاس الزجاج بقيمه، وألوانُه السبعة تجتازها بالنموذجين معًا")
+def _accent_model():
+    """لونُ التطبيق يكتب ‏focusBorder، ومنه يُشتقّ التوهّجُ وصبغةُ القوائم وحبّةُ التبويب — فكلُّ لونٍ يعرضه يجب أن يجتاز
+    حرّاسَ الزجاج الثلاثة كما يجتازها الفيروزيّ. والامتدادُ يقرّب اللونَ المخصَّص بنموذجٍ منقولٍ عنها (‏MODEL في
+    accent-color.js)؛ فهنا: ‏(١) قيمُ النموذج هي ما تقرؤه الحرّاسُ من السمتين والورقة، ‏(٢) الألوانُ السبعةُ تجتاز
+    الحرّاسَ أنفسَهم (والتبويبات) بالسمة وفوقها ما يكتبه الامتدادُ فعلًا (‏customizationsFor) — ومعها عيّناتُ اللون المخصَّص
+    بعد تقريبها، ‏(٣) أدنى تباينٍ في نموذج الامتداد (يُشغَّل بـnode) هو أدناه هنا بعينه
+    — وإلّا قرّب الامتدادُ لونًا مخصَّصًا بنموذجٍ غيرِ ما يُرسَم. (كان النموذجُ قد بقي على صيغة القسم 1 فرسبت ستّةٌ
+    من السبعة لمّا اتّسعت الحرّاسُ.)"""
+    rel = os.path.join("extensions", "mihrab-welcome", "accent-color.js")
+    src = _read(os.path.join(ROOT, rel))
+    m = re.search(r"// MODEL-BEGIN\nconst MODEL = (\{.*?\});\n// MODEL-END", src, re.S)
+    assert m, f"لا كتلةَ MODEL بين علامتيها في {rel}"
+    model = json.loads(m.group(1))
+    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    v = _glass_values()
+    num = lambda var: float(re.search(re.escape(var) + r"\s*:\s*(\d+(?:\.\d+)?)%", body).group(1)) / 100
+    off = lambda var: float(re.search(re.escape(var) + r"\s*:\s*color-mix\([^;]*?calc\(var\(--modern-ui-glass-opacity, 80%\) - (\d+)%\)",
+                                      body).group(1)) / 100
+    want = {"tint": v["tint"], "teal": v["teal"], "bottom": v["bottom"], "tealInactive": v["teal_inactive"],
+            "bottomInactive": v["bottom_inactive"], "titlebarOff": v["titlebar_off"], "header": v["header"],
+            "menuTint": num("--mihrab-glass-menu-tint"), "menuSelection": num("--mihrab-glass-menu-selection"),
+            "menuOff": off("--modern-ui-glass-menu-background"), "quickInputOff": off("--modern-ui-glass-quick-input-background"),
+            "notificationsOff": off("--modern-ui-glass-notifications-background")}
+    got = model["glass"]
+    assert set(got) == set(want) and all(abs(got[k] - want[k]) < 1e-9 for k in want), (
+        f"نسبُ الزجاج في {rel} غيرُ نسب الورقة: " + str({k: (got.get(k), want[k]) for k in want if got.get(k) != want[k]}))
+    kb_default = float(re.search(r'KB_OPACITY = "var\(--mihrab-menu-keybinding-opacity, ([\d.]+)\)"',
+                                 _read(os.path.join(ROOT, "build", "patch_menu_tokens.py"))).group(1))
+    theme_cls = _glass_theme_classes()
+    ext = os.path.join(ROOT, "extensions", "mihrab-themes", "themes")
+    TEXT = ("foreground", "sideBar.foreground", "sideBarTitle.foreground", "panelTitle.activeForeground",
+            "activityBar.foreground", "sideBarSectionHeader.foreground")
+    files = {"dark": "mihrab-dark-color-theme.json", "light": "mihrab-light-color-theme.json"}
+    assert set(files.values()) == set(M.GLASS_THEME_FILES), f"سمتا الزجاج تغيّرتا: {M.GLASS_THEME_FILES}"
+    for name, fn in files.items():
+        td = json.load(open(os.path.join(ext, fn), encoding="utf-8"))
+        c = colors_of(td)
+        kind = td.get("type", "dark")
+        kb = re.search(r"\." + re.escape(theme_cls[fn]) + r"\s*\{[^}]*--mihrab-menu-keybinding-opacity\s*:\s*([\d.]+)\s*;", body)
+        widget_bg, widget_fg = c.get("editorWidget.background"), c.get("editorWidget.foreground") or c["foreground"]
+        want_t = {"sheen": v["sheen"][fn], "saturate": v["saturate"][fn], "keybindingOpacity": float(kb.group(1)) if kb else kb_default,
+                  "colors": {
+                      "editor": c["editor.background"], "sideBar": c["sideBar.background"], "panel": c["panel.background"],
+                      "activityBar": c.get("modernActivityBar.background") or c["activityBar.background"],
+                      "shell": c["modernUI.shellBackground"],
+                      "inactiveShell": c.get("modernUI.inactiveShellBackground") or c["modernUI.shellBackground"],
+                      "sectionHeader": c.get("sideBarSectionHeader.background"),
+                      "text": [c[k] for k in TEXT if k in c], "activityInactive": c["activityBar.inactiveForeground"],
+                      "titleActive": c["titleBar.activeForeground"], "titleInactive": c["titleBar.inactiveForeground"],
+                      "menuBackground": c.get("menu.background") or c.get("dropdown.background"),
+                      "menuForeground": c.get("menu.foreground") or c.get("dropdown.foreground") or _MENU_FG_DEFAULT.get(
+                          "vs-dark" if kind == "dark" else "vs", None) or c.get("foreground"),
+                      "menuEdge": c["menu.selectionBorder"],
+                      "quickInputBackground": c.get("quickInput.background") or widget_bg,
+                      "quickInputForeground": c.get("quickInput.foreground") or widget_fg,
+                      "notificationsBackground": c.get("notifications.background") or widget_bg,
+                      "notificationsForeground": c.get("notifications.foreground") or widget_fg}}
+        assert model.get(name) == want_t, (
+            f"نموذجُ «{name}» في {rel} غيرُ ما تقرؤه الحرّاسُ: " +
+            str({k: (model.get(name, {}).get("colors", {}).get(k), x) for k, x in want_t["colors"].items()
+                 if model.get(name, {}).get("colors", {}).get(k) != x} or
+                {k: (model.get(name, {}).get(k), want_t[k]) for k in ("sheen", "saturate", "keybindingOpacity")}))
+    # ما يكتبه الامتدادُ لكلّ لونٍ في كلّ سمة، وكلُّ تباينٍ يقيسه نموذجُه — من node: الألوانُ السبعةُ كما في ACCENTS،
+    # و**عيّناتٌ من اللون المخصَّص بعد تقريبها** (‏resolveAccent): ‏violations حَكَمٌ على ‏fitAccent في الامتداد، فهنا
+    # حَكَمٌ مستقلٌّ عنه — حرّاسُ Python — يقيس ما يُطبَّق لمن كتب لونًا فاقعًا (مراجعةُ الاختبارات).
+    # و‏node شرطٌ لا يُتخطّى: البناءُ نفسُه يحتاجه، ووظيفتا CI اللتان تشغّلان L0 تشغّلان ‏node --test في الخطوة نفسِها
+    # — فغيابُه عطبٌ في البيئة لا نسخةُ عملٍ نظيفة (خلافًا لـ‏.upstream الذي يُتخطّى بإعلان).
+    samples = ["#FF0000", "#FFFF00", "#00FF00", "#0000FF", "#FFFFFF", "#000000", "#808080", "#CC1122"]
+    script = ("const A=require(process.argv[1]);const S=JSON.parse(process.argv[2]);"
+              "const items=A.ACCENTS.map(a=>({id:a.id,dark:a.dark,light:a.light}));"
+              "for(const h of S){const r=A.resolveAccent(A.CUSTOM_ID,h);if(!r)throw new Error('لا يُقرَّب '+h);"
+              "items.push({id:'custom'+h,dark:r.dark,light:r.light});}"
+              "for(const it of items){const r={},w={},v={};for(const t of ['dark','light']){w[t]=A.customizationsFor(it[t],A.THEMES[t]);"
+              "const c=A.glassChecks(it[t],A.THEMES[t]);for(const k in c.raw){r[k]=Math.min(r[k]??Infinity,c.raw[k]);"
+              "(v[k]??=[]).push(...c.seen[k].map(x=>x.toFixed(9)));}}Object.assign(it,{raw:r,seen:v,write:w});}"
+              "console.log(JSON.stringify(items));")
+    try:
+        out = subprocess.run(["node", "-e", script, os.path.join(ROOT, rel), json.dumps(samples)], capture_output=True, text=True,
+                             encoding="utf-8", timeout=300)
+    except FileNotFoundError:
+        raise AssertionError("لا node — نموذجُ لون التطبيق في الامتداد لا يُطابَق بحرّاس الزجاج")
+    assert out.returncode == 0, f"تعذّر تشغيلُ نموذج الامتداد: {out.stderr[-300:]}"
+    js = {it["id"]: it for it in json.loads(out.stdout)}
+    presets = [(i, it["dark"], it["light"]) for i, it in js.items()]
+    assert presets[0][0] == "teal" and len(presets) == 7 + len(samples), (
+        f"ألوانُ التطبيق في {rel}: {[p[0] for p in presets]}")
+    # (٢) كلُّ لونٍ يجتاز الحرّاسَ بما يكتبه الامتدادُ فوق السمة — ويُسجَّل أدنى تباينٍ في كلٍّ من الثلاثة.
+    g = globals()
+    orig = g["_contrast"]
+    py = {}
+    for pid, dark, light in presets:
+        over = {files[t]: js[pid]["write"][t] for t in files}
+        assert over[files["dark"]]["focusBorder"] == dark and over[files["light"]]["focusBorder"] == light, (
+            f"«{pid}»: الامتدادُ لا يكتب لونَه نفسَه في ‏focusBorder")
+        for group, fn_ in (("glass", _glass_contrast), ("menu", _glass_menu_contrast), ("popup", _glass_popup_contrast),
+                           ("tabs", _glass_tabs_readable)):
+            seen = []
+            g["_contrast"] = lambda a, b: seen.append(orig(a, b)) or seen[-1]
+            try:
+                fn_(over=over)
+            except AssertionError as e:
+                raise AssertionError(f"لونُ التطبيق «{pid}» ({dark} · {light}) يرسب في حارس {group}: {str(e)[:300]}")
+            finally:
+                g["_contrast"] = orig
+            py[(pid, group)] = (min(seen), {f"{x:.9f}" for x in seen})
+    # (٣) نموذجُ الامتداد يقيس الحالاتِ نفسَها ويحسب الأدنى نفسَه — مجموعةُ التباينات كلُّها لا الأدنى وحدَه: نموذجٌ
+    # أسقط التوهّجَ السفليَّ من القوائم بقي أدناه أدنى L0 في الألوان السبعة (مُصابٌ نجا) وهو يقبل لونًا مخصَّصًا يرسب.
+    # (والتبويباتُ يقيسها ‏violations() في الامتداد بقيودها، لا هنا.)
+    bad = []
+    for (pid, group), (low, cases) in py.items():
+        if group == "tabs":
+            continue
+        theirs = set(js[pid]["seen"][group])
+        if abs(js[pid]["raw"][group] - low) > 1e-9 or theirs != cases:
+            bad.append((pid, group, round(js[pid]["raw"][group], 3), round(low, 3),
+                        f"في L0 وحده: {sorted(cases - theirs)[:2]}", f"في الامتداد وحده: {sorted(theirs - cases)[:2]}"))
+    assert not bad, f"نموذجُ الامتداد يقيس غيرَ ما تقيسه الحرّاس (لون، حارس، أدنى الامتداد، أدنى L0، …): {bad[:3]}"
 
 
 @check("mihrab-glass.css: لا سياقَ تكديسٍ على اللوحات ولا فيها — ما يطفو منها لا يُحبَس خلف المحرّر")
@@ -2662,12 +2788,14 @@ def _glass_layer_paint_order():
 
 
 @check("سمتا الزجاج: التبويبُ النشطُ حبّةٌ تُرى ونصُّ التبويبات مقروء")
-def _glass_tabs_readable():
+def _glass_tabs_readable(over=None):
     """الحبّةُ النشطةُ بلون المحرّر حرفًا كانت نصًّا عائمًا لا زرًّا في الداكنة (مراجعةُ التجربة): تتميّز عن شريط
     التبويبات ‎≥1.3:1‎ ولها حافّةٌ بلون التمييز في الورقة، ونصُّها ونصُّ غيرِ النشطة ‎≥4.5:1‎."""
     ext = os.path.join(ROOT, "extensions", "mihrab-themes", "themes")
     for fn in M.GLASS_THEME_FILES:
         c = colors_of(json.load(open(os.path.join(ext, fn), encoding="utf-8")))
+        if over:
+            c = {**c, **over[fn]}
         strip = c["editor.background"]
         active = c["modernEditorTab.activeBackground"]
         assert _contrast(active, strip) >= 1.3, f"{fn}: الحبّةُ النشطة {active} لا تتميّز عن {strip}"
@@ -2684,6 +2812,8 @@ def _glass_tabs_readable():
     alpha = 1.0 if not m else int(m.group(1)) / 100
     for fn in M.GLASS_THEME_FILES:
         c = colors_of(json.load(open(os.path.join(ext, fn), encoding="utf-8")))
+        if over:
+            c = {**c, **over[fn]}
         for under in ("modernEditorTab.activeBackground", "list.inactiveSelectionBackground"):
             r = _contrast(_mix_hex(c["focusBorder"], c[under], alpha), c[under])
             assert r >= AA_NON_TEXT, f"{fn}: حافّةُ الحالة فوق {under} تباينها {r:.2f}:1 < {AA_NON_TEXT}:1"

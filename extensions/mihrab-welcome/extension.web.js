@@ -34,6 +34,8 @@ const bidiDecorate = require("./bidi-decorate.js");
 const clipboard = require("./clipboard-safety.js");
 const { activateNameGuard } = require("./name-guard.js");
 const diffNotice = require("./diff-notice.js");
+// [AC-01] لونُ التطبيق: إعداداتٌ وحسابٌ نقيّ — يعمل في المتصفّح كما على المكتب.
+const { activateAccent } = require("./accent-color.js");
 const { activateDiffNotice } = diffNotice;
 const {
   HelpPanel,
@@ -180,6 +182,8 @@ function activate(context) {
       { providedCodeActionKinds: [vscode.CodeActionKind.QuickFix] }
     )
   );
+
+  context.subscriptions.push(...activateAccent(vscode, context));
 
   new bidiGuard.BidiGuard(vscode, context);
   activateNameGuard(vscode, context);

@@ -1,0 +1,493 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert");
+const fs = require("node:fs");
+const path = require("node:path");
+const A = require("./accent-color.js");
+
+const ROOT = path.join(__dirname, "..", "..");
+const themeColors = (file) => JSON.parse(fs.readFileSync(
+  path.join(ROOT, "extensions", "mihrab-themes", "themes", file), "utf8")).colors;
+
+test("[AC-01] كلُّ لونٍ في القائمة يجتاز القيودَ السبع في السمتين", () => {
+  for (const a of A.ACCENTS) {
+    for (const [name, theme] of Object.entries(A.THEMES)) {
+      const v = A.violations(a[name], theme);
+      assert.deepStrictEqual(v, [], `${a.label} (${name} ${a[name]}) يخرق: ${v.join("، ")}`);
+    }
+  }
+});
+
+test("[AC-01] جدولُ السمتين في الوحدة يطابق ملفّاتِ السمات — لا يقيس على ألوانٍ انجرفت", () => {
+  const files = { dark: "mihrab-dark-color-theme.json", light: "mihrab-light-color-theme.json" };
+  for (const [name, file] of Object.entries(files)) {
+    const c = themeColors(file);
+    const t = A.THEMES[name];
+    assert.strictEqual(t.editor, c["editor.background"], `${name}: editor.background`);
+    assert.deepStrictEqual(t.surfaces, [c["sideBar.background"], c["panel.background"]], `${name}: الأسطح`);
+    assert.strictEqual(t.shell, c["modernUI.shellBackground"], `${name}: القشرة`);
+    assert.deepStrictEqual(t.text, ["foreground", "sideBar.foreground", "sideBarTitle.foreground",
+      "panelTitle.activeForeground", "activityBar.foreground"].map((k) => c[k]), `${name}: ألوانُ النصّ`);
+    assert.ok(t.inks.includes(c["button.foreground"]), `${name}: حبرُ السمة نفسُه بين المرشَّحين`);
+    assert.deepStrictEqual(t.selectionText, [c["list.activeSelectionForeground"], c["sideBar.foreground"]],
+      `${name}: نصُّ التحديد`);
+    // الفيروزيُّ هو السمةُ كما هي: قيمتُه في الوحدة = focusBorder في السمة.
+    assert.strictEqual(A.ACCENTS.find((x) => x.id === "teal")[name], c.focusBorder);
+    // ومفاتيحُنا كلُّها مفاتيحُ لونِ تمييزٍ فعلًا في السمة (فاستبدالُها لا يُسقط لونًا آخر).
+    for (const k of Object.keys(A.customizationsFor(c.focusBorder, t))) {
+      assert.ok(k in c, `${name}: ${k} ليس في السمة — مفتاحٌ لا نعرف ما يستبدل`);
+    }
+    assert.strictEqual(c["modernTab.activeBackground"], c.focusBorder + t.alpha.tab);
+    assert.strictEqual(c["modernActivityBarItem.activeBackground"], c.focusBorder + t.alpha.activity);
+    assert.strictEqual(c["modernSash.gripForeground"], c.focusBorder + t.alpha.sash);
+    // حبّةُ التبويب النشط بالاشتقاق نفسِه (‏gen_themes.py)، ونصُّها نصُّ السمة.
+    assert.strictEqual(c["modernEditorTab.activeBackground"], A.tabPillOf(c.focusBorder, t));
+    assert.strictEqual(c["modernEditorTab.activeForeground"], t.tabText);
+    // و«بلا مجلّد» في السمة كما في الامتداد — فالفيروزيُّ وغيرُه على اشتقاقٍ واحد، وحبرُه مقيسٌ بقيد ink.
+    assert.strictEqual(c["statusBar.noFolderBackground"], A.noFolderOf(c.focusBorder, t), `${name}: بلا مجلّد`);
+    // ولونُ التطبيق يكتبها مشتقّةً منه — وإلّا بقيت الحبّةُ فيروزيّةً تحت حافّةٍ بلونٍ آخر.
+    for (const a of A.ACCENTS) {
+      assert.strictEqual(A.customizationsFor(a[name], t)["modernEditorTab.activeBackground"], A.tabPillOf(a[name], t),
+        `${name}: ${a.id} لا يكتب حبّةَ التبويب`);
+    }
+  }
+});
+
+test("[AC-01] نسبُ الزجاج في الوحدة هي نسبُ ورقة الزجاج", () => {
+  const css = fs.readFileSync(path.join(ROOT, "patches", "mihrab-glass.css"), "utf8");
+  const pct = (v) => Number(new RegExp(v + "\\s*:\\s*(\\d+(?:\\.\\d+)?)%").exec(css)[1]) / 100;
+  assert.strictEqual(A.MODEL.glass.tint, pct("--mihrab-glass-tint-base"));
+  assert.strictEqual(A.MODEL.glass.teal, pct("--mihrab-glow-teal"));
+  assert.strictEqual(A.MODEL.glass.bottom, pct("--mihrab-glow-bottom"));
+  // والتطابقُ كلُّه — ألوانُ السمتين في النموذج، ونسبُ الورقة، وأدنى التباين بنموذج L0 نفسِه — في L0 (‏_accent_model).
+});
+
+test("[AC-01] اللونُ المخصَّص يُقرَّب دائمًا إلى ما يجتاز — حتّى الأبيضُ والأسودُ والأصفرُ الفاقع", () => {
+  const samples = ["#FFFFFF", "#000000", "#FFFF00", "#FF0000", "#00FF00", "#0000FF", "#808080",
+    "#123456", "#FEDCBA", "#31A796", "#E91E63", "#795548"];
+  for (let i = 0; i < 40; i++) samples.push("#" + ((i * 2654435761) >>> 8 & 0xFFFFFF).toString(16).padStart(6, "0"));
+  for (const hex of samples) {
+    const r = A.resolveAccent(A.CUSTOM_ID, hex);
+    assert.ok(r, `${hex}: تعذّر تقريبُه`);
+    assert.deepStrictEqual(A.violations(r.dark, A.THEMES.dark), [], `${hex} ⇐ ${r.dark} (داكنة)`);
+    assert.deepStrictEqual(A.violations(r.light, A.THEMES.light), [], `${hex} ⇐ ${r.light} (فاتحة)`);
+  }
+  assert.strictEqual(A.resolveAccent(A.CUSTOM_ID, "أزرق"), null);
+  assert.strictEqual(A.resolveAccent(A.CUSTOM_ID, "#12345"), null);
+});
+
+test("[AC-01] قيدُ حبّة التبويب يرفض وحدَه ما يجتاز سواه — فاللونُ المخصَّص لا يُطبَّق بحبّةٍ تذوب", () => {
+  // ‏#FF3333 في الداكنة: يجتاز التمييزَ والحبرَ والزجاجَ، وحبّتُه ‎1.23:1‎ عن الشريط (دون ‎1.3‎). وكان ‏#CC1122 —
+  // وصار يخرق الحبرَ أيضًا حين صار لونُ «بلا مجلّد» أفتح (الاختبارُ التالي).
+  assert.deepStrictEqual(A.violations("#FF3333", A.THEMES.dark), ["tab"]);
+  const r = A.resolveAccent(A.CUSTOM_ID, "#FF3333");
+  assert.notStrictEqual(r.dark, "#FF3333", "قُرِّب إلى ما تجتاز حبّتُه");
+  assert.deepStrictEqual(A.violations(r.dark, A.THEMES.dark), []);
+});
+
+test("[AC-01] الفيروزيُّ لا يكتب شيئًا، وغيرُه يكتب في نطاق سِمتَي محراب وحدهما", () => {
+  assert.deepStrictEqual(A.desiredBlocks("teal", ""), {});
+  assert.deepStrictEqual(A.desiredBlocks("لا-يوجد", ""), {});
+  const d = A.desiredBlocks("lapis", "");
+  assert.deepStrictEqual(Object.keys(d).sort(), ["[محراب الداكنة]", "[محراب الفاتحة]"].sort());
+  assert.strictEqual(d["[محراب الداكنة]"].focusBorder, "#5B95E5");
+});
+
+test("[AC-01] الدمجُ لا يدهس ما كتبه المستخدم، ويحذف ما كتبناه نحن وحدَه", () => {
+  const user = {
+    "editor.background": "#000000",
+    "[محراب الداكنة]": { "statusBar.background": "#FF00FF", "tab.activeBackground": "#111111" },
+  };
+  const first = A.mergeCustomizations(user, {}, A.desiredBlocks("amber", ""));
+  const dark = first.result["[محراب الداكنة]"];
+  assert.strictEqual(dark["statusBar.background"], "#FF00FF", "قيمةُ المستخدم بقيت");
+  assert.strictEqual(dark["tab.activeBackground"], "#111111");
+  assert.strictEqual(dark.focusBorder, A.ACCENTS.find((x) => x.id === "amber").dark);
+  assert.ok(!("statusBar.background" in first.owned["[محراب الداكنة]"]), "لا نملك ما لم نكتبه");
+  assert.strictEqual(first.result["editor.background"], "#000000");
+
+  // المستخدمُ عدّل مفتاحًا كتبناه ⇒ صار له، فالعودةُ إلى الفيروزيّ لا تحذفه.
+  first.result["[محراب الداكنة]"]["badge.background"] = "#ABCDEF";
+  const back = A.mergeCustomizations(first.result, first.owned, A.desiredBlocks("teal", ""));
+  assert.deepStrictEqual(back.result["[محراب الداكنة]"],
+    { "statusBar.background": "#FF00FF", "tab.activeBackground": "#111111", "badge.background": "#ABCDEF" });
+  assert.ok(!("[محراب الفاتحة]" in back.result), "الكتلةُ الفارغة تُحذف");
+  assert.deepStrictEqual(back.owned, {});
+  assert.strictEqual(back.result["editor.background"], "#000000");
+});
+
+test("[AC-01] تبديلُ لونٍ بلون يستبدل مفاتيحَنا بلا بقايا", () => {
+  const a = A.mergeCustomizations({}, {}, A.desiredBlocks("emerald", ""));
+  const b = A.mergeCustomizations(a.result, a.owned, A.desiredBlocks("carnelian", ""));
+  assert.deepStrictEqual(b.result, A.desiredBlocks("carnelian", ""));
+  const c = A.mergeCustomizations(b.result, b.owned, A.desiredBlocks("teal", ""));
+  assert.deepStrictEqual(c.result, {});
+});
+
+// ── القيود: كلُّ قيدٍ يرفض وحدَه، والتقريبُ بأصغر خطوة ──
+// ‏violations حَكَمٌ على ‏fitAccent في اختبار اللون المخصَّص — فلا يُكتفى به: هنا لكلّ قيدٍ لونٌ يخرقه **وحدَه**
+// (إرخاءُ قيدٍ أو إسقاطُه يُخضِر غيرُه)، وقيمٌ مرجعيّةٌ للتقريب. وحَكَمٌ مستقلّ في L0 (‏_accent_model) يقيس
+// عيّناتٍ مخصَّصةً بعد تقريبها بحرّاس Python.
+// و‏focus و‏selection و‏popup ليست في الجدول عمدًا: على شبكة ‎9³‎ لونًا في السمتين لا لونَ يخرق أيًّا منها **وحدَه**
+// (ما يخرقها يخرق غيرَها) — فإرخاؤها مكافئٌ اليومَ، ويُبقيها القيدُ لأنّ سمةً تتغيّر قد تفصلها.
+test("[AC-01] كلُّ قيدٍ يرفض وحدَه لونًا يجتاز سواه", () => {
+  const D = A.THEMES.dark, L = A.THEMES.light;
+  const cases = [["#0088AA", D, "ink"], ["#00AA00", D, "glass"], ["#44AA88", D, "menu"], ["#FF3333", D, "tab"],
+    ["#008800", L, "ink"], ["#4466AA", L, "menu"], ["#AA44AA", L, "glass"]];
+  for (const [hex, theme, only] of cases) assert.deepStrictEqual(A.violations(hex, theme), [only], `${hex} (${theme.label})`);
+});
+
+test("[AC-01] التقريب: اللونُ السليمُ لا يُمَسّ، والفاقعُ يُقرَّب بأصغر خطوةٍ إلى قيمٍ مرجعيّة", () => {
+  for (const a of A.ACCENTS) for (const t of ["dark", "light"]) assert.strictEqual(A.fitAccent(a[t], A.THEMES[t]), a[t]);
+  assert.strictEqual(A.fitAccent("#FF0000", A.THEMES.dark), "#FC5454");
+  assert.strictEqual(A.fitAccent("#FF0000", A.THEMES.light), "#B0534F");
+  assert.strictEqual(A.fitAccent("#FFFF00", A.THEMES.dark), "#999900");
+  // ولونٌ لا يُقرَّب في سمةٍ واحدة لا يُقبَل: ‏resolveAccent يشترط السمتين.
+  const fit = A.fitAccent;
+  assert.ok(A.resolveAccent(A.CUSTOM_ID, "#FF0000"));
+  assert.strictEqual(A.resolveAccent(A.CUSTOM_ID, "#GGGGGG"), null);
+  assert.strictEqual(fit("#GGGGGG", A.THEMES.dark), null);
+});
+
+test("[AC-01] ذاكرةُ التقريب لا تُبذَر بلونٍ يرسب (نموذجٌ تغيّر بتحديث)", () => {
+  A.seedFit("#123457", A.THEMES.dark, "#000000");
+  assert.notStrictEqual(A.fitAccent("#123457", A.THEMES.dark), "#000000");
+  assert.deepStrictEqual(A.violations(A.fitAccent("#123457", A.THEMES.dark), A.THEMES.dark), []);
+});
+
+test("[AC-01] لونٌ مخصَّصٌ يساوي الفيروزيَّ لا يكتب شيئًا — هو السمةُ كما هي", () => {
+  const teal = A.ACCENTS.find((a) => a.id === "teal");
+  assert.deepStrictEqual(A.desiredBlocks(A.CUSTOM_ID, teal.dark), { "[محراب الفاتحة]": A.customizationsFor(A.fitAccent(teal.dark, A.THEMES.light), A.THEMES.light) });
+  assert.ok(!("[محراب الداكنة]" in A.desiredBlocks(A.CUSTOM_ID, teal.dark)));
+});
+
+// ── مراجعةُ التجربة: «بلا مجلّد» يُرى، والأسماءُ صادقة ──
+const lab = (h) => {
+  const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  const f = (t) => (t > 216 / 24389 ? Math.cbrt(t) : (24389 / 27 * t + 16) / 116);
+  const [X, Y, Z] = [(0.4124 * c[0] + 0.3576 * c[1] + 0.1805 * c[2]) / 0.95047, 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2],
+    (0.0193 * c[0] + 0.1192 * c[1] + 0.9505 * c[2]) / 1.08883].map(f);
+  return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)];
+};
+const deltaE = (a, b) => Math.hypot(...lab(a).map((v, i) => v - lab(b)[i]));
+
+test("[AC-01] «بلا مجلّد» يتميّز عن الشريط في لمحة (‏ΔE ≥ 10) بكلّ لون، وحبرُه مقيسٌ عليه", () => {
+  // كان لونَ التحويم (مزجُ ‎10%‎): ‏ΔE ‎4.1‎ في الفيروزيّ الداكن — حالةٌ لا تُرى.
+  for (const a of A.ACCENTS) for (const t of ["dark", "light"]) {
+    const nf = A.customizationsFor(a[t], A.THEMES[t])["statusBar.noFolderBackground"];
+    assert.ok(deltaE(a[t], nf) >= 10, `${a.id} ${t}: ΔE ${deltaE(a[t], nf).toFixed(1)}`);
+  }
+  // ‏#CC1122 في الداكنة: الحبرُ يجتاز على اللون وعلى التحويم، ويرسب على «بلا مجلّد» وحدَه — فقيدُ ink يقيسه.
+  const D = A.THEMES.dark, h = "#CC1122", ink = A.inkFor(h, D);
+  assert.ok(A.contrast(ink, h) >= 4.5 && A.contrast(ink, A.hoverOf(h, D)) >= 4.5);
+  assert.ok(A.contrast(ink, A.noFolderOf(h, D)) < 4.5);
+  assert.deepStrictEqual(A.violations(h, D), ["tab", "ink"]);
+});
+
+test("[AC-01] العقيقيُّ أحمرُ برتقاليّ لا ورديّ، والكهرمانيُّ ذهبيٌّ لا بنّيّ — في السمتين", () => {
+  const by = Object.fromEntries(A.ACCENTS.map((a) => [a.id, a]));
+  for (const t of ["dark", "light"]) {
+    const [hc] = hue(by.carnelian[t]);
+    assert.ok(hc >= 0 && hc <= 20, `carnelian ${t}: ${hc.toFixed(0)}° (كان ‎350°‎ فقُرئ ورديًّا)`);
+    // والبنّيُّ برتقاليٌّ معتم: إضاءةُ ‏HSL للكهرمانيّ ‎≥0.33‎ (كان الفاتحُ ‏#8F5E12 بإضاءة ‎0.316‎ فقُرئ برونزيًّا).
+    const [ha] = hue(by.amber[t]);
+    const rgb = [1, 3, 5].map((i) => parseInt(by.amber[t].slice(i, i + 2), 16) / 255);
+    const l = (Math.max(...rgb) + Math.min(...rgb)) / 2;
+    assert.ok(ha >= 30 && ha <= 45 && l >= 0.33, `amber ${t}: ${ha.toFixed(0)}° L${l.toFixed(3)}`);
+  }
+});
+
+// ── الاكتمال: كلُّ مفتاحٍ بصبغة التمييز في السمتين نكتبه، أو استثناءٌ بعلّته ──
+const hue = (h) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2;
+  if (!d) return [0, 0];
+  const hh = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [(hh * 60 + 360) % 360, d / (1 - Math.abs(2 * l - 1))];
+};
+const NOT_ACCENT = {
+  "editor.selectionBackground": "ألوانُ المحرّر نفسِه — موزونةٌ على ألوان الصياغة؛ القسم 9 [AC-06]",
+  "editor.selectionHighlightBackground": "ألوانُ المحرّر نفسِه — القسم 9 [AC-06]",
+  "editorBracketMatch.background": "ألوانُ المحرّر نفسِه — القسم 9 [AC-06]",
+  "list.activeSelectionForeground": "حبرُ نصٍّ أخضرُ داكن يوافق الصبغةَ مصادفةً (‎#243B36‎) — نصٌّ لا تمييز",
+  "modernTab.activeForeground": "حبرُ النصّ نفسُه",
+  "modernActivityBarItem.activeForeground": "حبرُ النصّ نفسُه",
+  "modernTab.hoverBackground": "ظلٌّ داكنٌ بشفافيّة ‎6%‎ (‏#0F2A2C0F) لا يُرى لونُه",
+};
+test("[AC-01] اكتمال: كلُّ مفتاحٍ بصبغة لون التمييز في السمتين يكتبه لونُ التطبيق أو يُستثنى بعلّته", () => {
+  const files = { dark: "mihrab-dark-color-theme.json", light: "mihrab-light-color-theme.json" };
+  const used = new Set();
+  for (const [name, file] of Object.entries(files)) {
+    const c = themeColors(file);
+    const [fh] = hue(c.focusBorder);
+    const ours = A.customizationsFor(c.focusBorder, A.THEMES[name]);
+    for (const [k, v] of Object.entries(c)) {
+      if (!/^#[0-9A-Fa-f]{6}/.test(v)) continue;
+      const [h, s] = hue(v.slice(0, 7));
+      if (Math.abs(((h - fh + 540) % 360) - 180) >= 15 || s <= 0.2 || k in ours) continue;
+      assert.ok(k in NOT_ACCENT, `${name}: ${k} = ${v} بصبغة لون التمييز ولا يكتبه لونُ التطبيق — يبقى فيروزيًّا مع كلّ لون`);
+      used.add(k);
+    }
+  }
+  assert.deepStrictEqual([...Object.keys(NOT_ACCENT)].filter((k) => !used.has(k)), [], "استثناءٌ لا يحتاجه شيء");
+});
+
+test("[AC-01] قائمةُ الإعداد في package.json هي قائمةُ الألوان، ولافتتا السمتين لافتتا الامتداد", () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, "package.json"), "utf8"));
+  const prop = pkg.contributes.configuration.properties[A.SECTION + "." + A.ACCENT_KEY];
+  assert.deepStrictEqual(prop.enum, A.ACCENTS.map((a) => a.id).concat(A.CUSTOM_ID));
+  assert.deepStrictEqual(prop.enumItemLabels.slice(0, -1), A.ACCENTS.map((a) => a.label));
+  assert.strictEqual(prop.default, A.DEFAULT_ID);
+  // ما يراه المستخدم: لكلّ لونٍ وصفٌ عند التحويم، ولا وسمَ داخليًّا (‏[AC-01]) في النصّ — الوسمُ في ‏_comment.
+  assert.strictEqual(prop.enumDescriptions.length, prop.enum.length);
+  for (const d of prop.enumDescriptions) assert.ok(d.trim(), "وصفُ لونٍ فارغ");
+  const custom = pkg.contributes.configuration.properties[A.SECTION + "." + A.CUSTOM_KEY];
+  for (const p of [prop, custom]) assert.ok(!/\[[A-Z]{2}-\d{2}\]/.test(JSON.stringify(p)), "وسمٌ داخليٌّ يراه المستخدم");
+  const themes = JSON.parse(fs.readFileSync(path.join(ROOT, "extensions", "mihrab-themes", "package.json"), "utf8")).contributes.themes;
+  for (const [name, file] of [["dark", "mihrab-dark-color-theme.json"], ["light", "mihrab-light-color-theme.json"]]) {
+    assert.strictEqual(themes.find((t) => t.path.endsWith(file)).label, A.THEMES[name].label, `${name}: لافتةُ السمة`);
+  }
+});
+
+// ── الدمج: الأزواج، والكتلةُ التالفة، والملكيّةُ حين تضيع الحالة ──
+test("[AC-01] من كتب خلفيّةً لا نكتب نصَّها ولا شريكَها — حبرٌ حُسب للونٍ آخر", () => {
+  const user = { "[محراب الفاتحة]": { "statusBar.background": "#FFFFFF" } };
+  const r = A.mergeCustomizations(user, {}, A.desiredBlocks("lapis", "")).result["[محراب الفاتحة]"];
+  assert.strictEqual(r["statusBar.background"], "#FFFFFF");
+  assert.ok(!("statusBar.foreground" in r) && !("statusBar.noFolderBackground" in r), JSON.stringify(r));
+  assert.strictEqual(r["button.background"], A.ACCENTS.find((a) => a.id === "lapis").light, "وما سواه يُكتب");
+  // قائمةٌ حرفيّة لا ‏A.PAIRS: زوجٌ يسقط من الوحدة كان يسقط من الاختبار معه (مُصابٌ نجا).
+  const PAIRS = [
+    ["button.background", "button.hoverBackground", "button.foreground"],
+    ["statusBar.background", "statusBar.noFolderBackground", "statusBar.foreground"],
+    ["activityBarBadge.background", "activityBarBadge.foreground"],
+    ["badge.background", "badge.foreground"],
+    ["list.activeSelectionBackground", "list.activeSelectionForeground"],
+    ["list.inactiveSelectionBackground", "list.inactiveSelectionForeground"],
+    ["editorSuggestWidget.selectedBackground", "editorSuggestWidget.selectedForeground"],
+  ];
+  assert.deepStrictEqual(A.PAIRS, PAIRS);
+  for (const g of PAIRS) {
+    assert.ok(g[0] in A.customizationsFor("#5B95E5", A.THEMES.dark), `${g[0]}: زوجٌ لا نكتب خلفيّتَه`);
+    // المستخدمُ كتب الخلفيّة: لا نكتب أيًّا من شركائها، وما سواهم يُكتب.
+    const out = A.mergeCustomizations({ "[محراب الداكنة]": { [g[0]]: "#FFFFFF" } }, {}, A.desiredBlocks("lapis", "")).result["[محراب الداكنة]"];
+    for (const x of g.slice(1)) assert.ok(!(x in out), `${g[0]} للمستخدم فـ${x} لا يُكتب`);
+    assert.strictEqual(out.focusBorder, "#5B95E5");
+  }
+  // ونصٌّ اختاره المستخدمُ ولا نكتبه نحن: لا نكتب خلفيّتَه.
+  const sel = A.mergeCustomizations({ "[محراب الداكنة]": { "list.activeSelectionForeground": "#FFFFFF" } }, {},
+    A.desiredBlocks("lapis", "")).result["[محراب الداكنة]"];
+  assert.ok(!("list.activeSelectionBackground" in sel) && "list.inactiveSelectionBackground" in sel, JSON.stringify(sel));
+});
+
+test("[AC-01] كتلةُ سمةٍ تالفةٌ (ليست كائنًا) تُترك كما هي", () => {
+  const r = A.mergeCustomizations({ "[محراب الداكنة]": "oops" }, {}, A.desiredBlocks("amber", "")).result;
+  assert.strictEqual(r["[محراب الداكنة]"], "oops");
+  assert.deepStrictEqual(A.mergeCustomizations({ "[محراب الداكنة]": [] }, {}, A.desiredBlocks("amber", "")).result["[محراب الداكنة]"], []);
+  assert.strictEqual(r["[محراب الفاتحة]"].focusBorder, A.ACCENTS.find((a) => a.id === "amber").light);
+});
+
+test("[AC-01] الملكيّة: قيمةٌ تساوي ما نكتبه لنا (حالةٌ ضاعت بالمزامنة) — والفيروزيُّ ينظّفها", () => {
+  const d = A.desiredBlocks("amber", "");
+  const again = A.mergeCustomizations(JSON.parse(JSON.stringify(d)), {}, d);
+  assert.deepStrictEqual(again.owned, d);
+  assert.deepStrictEqual(A.mergeCustomizations(again.result, again.owned, {}).result, {});
+});
+
+test("[AC-01] حالةٌ غائبةٌ كلُّها تُستعاد من الملفّ: لونٌ قديمٌ لا يعلَق عند تبديله", () => {
+  const file = A.desiredBlocks("emerald", "");
+  file["[محراب الداكنة]"]["editor.background"] = "#000000"; // للمستخدم
+  const owned = A.recoverOwned(file, "");
+  assert.ok(!("editor.background" in owned["[محراب الداكنة]"]));
+  const r = A.mergeCustomizations(file, owned, A.desiredBlocks("carnelian", "")).result["[محراب الداكنة]"];
+  assert.strictEqual(r.focusBorder, A.ACCENTS.find((a) => a.id === "carnelian").dark);
+  assert.strictEqual(r["editor.background"], "#000000");
+  const back = A.mergeCustomizations(file, A.recoverOwned(file, ""), {}).result;
+  assert.deepStrictEqual(back, { "[محراب الداكنة]": { "editor.background": "#000000" } });
+  // مفتاحٌ من مفاتيحنا عدّله المستخدمُ بعدنا: له، لا يُستعاد ولا يُحذف.
+  const edited = A.desiredBlocks("emerald", "");
+  edited["[محراب الداكنة]"]["badge.background"] = "#ABCDEF";
+  assert.ok(!("badge.background" in A.recoverOwned(edited, "")["[محراب الداكنة]"]));
+  assert.deepStrictEqual(A.mergeCustomizations(edited, A.recoverOwned(edited, ""), {}).result,
+    { "[محراب الداكنة]": { "badge.background": "#ABCDEF" } });
+  // ولونٌ مخصَّصٌ مطبَّقٌ ثمّ ضاعت الحالة: يُستعاد باللون المخصَّص الحاليّ فينظّفه الفيروزيّ.
+  const custom = A.desiredBlocks(A.CUSTOM_ID, "#123456");
+  assert.deepStrictEqual(A.mergeCustomizations(custom, A.recoverOwned(custom, "#123456"), {}).result, {});
+});
+
+// ── الربطُ بالمحرّر: كائنُ vscode مزيّف ──
+function fakeVscode(initial, opts = {}) {
+  const cfg = { "mihrab.appearance.accentColor": "teal", "mihrab.appearance.customAccentColor": "", ...initial };
+  const listeners = [], infos = [], commands = {};
+  const fire = (key) => listeners.forEach((l) => l({ affectsConfiguration: (s) => key === s || key.startsWith(s + ".") }));
+  let writes = 0;
+  const vs = {
+    ConfigurationTarget: { Global: 1 },
+    workspace: {
+      getConfiguration: (sec) => ({
+        get: (k, d) => {
+          const ws = (opts.workspace || {})[sec + "." + k];
+          const g = (sec + "." + k) in cfg ? cfg[sec + "." + k] : d;
+          return ws && typeof ws === "object" ? { ...(g || {}), ...ws } : g;
+        },
+        inspect: (k) => ({ globalValue: cfg[sec + "." + k], workspaceValue: (opts.workspace || {})[sec + "." + k] }),
+        update: async (k, v) => {
+          await new Promise((r) => setTimeout(r, 5));
+          if (sec === "workbench" && opts.beforeWrite) opts.beforeWrite();
+          if (v === undefined) delete cfg[sec + "." + k]; else cfg[sec + "." + k] = v;
+          if (sec === "workbench" && opts.onWrite) opts.onWrite(++writes, cfg);
+          fire(sec + "." + k);
+        },
+      }),
+      onDidChangeConfiguration: (l) => { listeners.push(l); return { dispose() {} }; },
+    },
+    commands: { registerCommand: (id, fn) => { commands[id] = fn; return { dispose() {} }; } },
+    window: {
+      showInformationMessage: (m) => { infos.push(m); },
+      showErrorMessage: (m) => { infos.push("خطأ: " + m); },
+      showInputBox: async () => opts.input,
+      createQuickPick: () => opts.quickPick,
+    },
+  };
+  const store = {};
+  const synced = [];
+  const context = { globalState: { get: (k) => store[k], update: async (k, v) => { store[k] = v; },
+    setKeysForSync: (keys) => synced.push(...keys) } };
+  return { vs, cfg, fire, context, infos, commands, store, synced };
+}
+const settle = () => new Promise((r) => setTimeout(r, 300));
+const dark = (f) => (f.cfg["workbench.colorCustomizations"] || {})["[محراب الداكنة]"];
+
+test("[AC-01] التفعيل: الإقلاعُ يطبّق، وتغييرُ اللون المخصَّص يُعاد تطبيقُه، والفيروزيُّ ينظّف", async () => {
+  const f = fakeVscode({ "mihrab.appearance.accentColor": "amber" });
+  A.activateAccent(f.vs, f.context);
+  await settle();
+  assert.strictEqual(dark(f).focusBorder, "#BE8F3F");
+  assert.deepStrictEqual(f.synced, ["mihrab.accent.owned"], "الملكيّةُ تُزامَن مع الإعدادات");
+  f.cfg["mihrab.appearance.accentColor"] = "custom"; f.cfg["mihrab.appearance.customAccentColor"] = "#3770B8";
+  f.fire("mihrab.appearance.accentColor"); await settle();
+  assert.strictEqual(dark(f).focusBorder, "#5B89C4");
+  f.cfg["mihrab.appearance.customAccentColor"] = "#9E84DB"; f.fire("mihrab.appearance.customAccentColor"); await settle();
+  // قيمٌ حرفيّة لا ‏fitAccent: ذاكرةٌ بُذرت بناتج اللون السابق كانت ستُخضِر الطرفين معًا.
+  assert.strictEqual(dark(f).focusBorder, "#9E84DB");
+  assert.strictEqual(f.cfg["workbench.colorCustomizations"]["[محراب الفاتحة]"].focusBorder, "#7663A4");
+  assert.deepStrictEqual(f.store["mihrab.accent.fit"], { hex: "#9E84DB", dark: "#9E84DB", light: "#7663A4" });
+  f.cfg["mihrab.appearance.accentColor"] = "teal"; f.fire("mihrab.appearance.accentColor"); await settle();
+  assert.strictEqual(f.cfg["workbench.colorCustomizations"], undefined);
+});
+
+test("[AC-01] التفعيل: تغييران سريعان بالترتيب — الأخيرُ يغلب بلا بقايا", async () => {
+  const f = fakeVscode({});
+  A.activateAccent(f.vs, f.context); await settle();
+  f.cfg["mihrab.appearance.accentColor"] = "lapis"; f.fire("mihrab.appearance.accentColor");
+  f.cfg["mihrab.appearance.accentColor"] = "teal"; f.fire("mihrab.appearance.accentColor");
+  await settle();
+  assert.strictEqual(f.cfg["workbench.colorCustomizations"], undefined);
+});
+
+test("[AC-01] التفعيل: إعدادٌ تغيّر أثناء التطبيق بلا حدثٍ يصل (نافذةٌ أخرى) يُعاد له التطبيق", async () => {
+  const f = fakeVscode({ "mihrab.appearance.accentColor": "lapis" }, {
+    onWrite: (n, cfg) => { if (n === 1) cfg["mihrab.appearance.accentColor"] = "amethyst"; },
+  });
+  A.activateAccent(f.vs, f.context); await settle();
+  assert.strictEqual(dark(f).focusBorder, A.ACCENTS.find((a) => a.id === "amethyst").dark);
+});
+
+test("[AC-01] التفعيل: حالةٌ غائبةٌ والملفُّ بلونٍ قديم — يُستعاد ويُبدَّل", async () => {
+  const f = fakeVscode({ "mihrab.appearance.accentColor": "carnelian", "workbench.colorCustomizations": A.desiredBlocks("emerald", "") });
+  A.activateAccent(f.vs, f.context); await settle();
+  assert.strictEqual(dark(f).focusBorder, A.ACCENTS.find((a) => a.id === "carnelian").dark);
+  assert.deepStrictEqual(f.cfg["workbench.colorCustomizations"], A.desiredBlocks("carnelian", ""));
+});
+
+test("[AC-01] التفعيل: تخصيصاتُ مساحة العمل لا تُنسخ إلى الإعدادات العامّة", async () => {
+  const ws = { "workbench.colorCustomizations": { "[محراب الداكنة]": { "editor.background": "#111111" } } };
+  const f = fakeVscode({ "mihrab.appearance.accentColor": "amber" }, { workspace: ws });
+  A.activateAccent(f.vs, f.context); await settle();
+  assert.strictEqual(dark(f).focusBorder, "#BE8F3F");
+  assert.ok(!("editor.background" in dark(f)), JSON.stringify(dark(f)));
+});
+
+test("[AC-01] التفعيل: كتابةٌ فشلت مرّةً لا تُعلِق اللونَ القديم", async () => {
+  let fail = false;
+  const f = fakeVscode({ "mihrab.appearance.accentColor": "lapis" }, {
+    beforeWrite: () => { if (fail) { fail = false; throw new Error("settings.json تالف"); } },
+  });
+  const errors = [], orig = console.error;
+  console.error = (...a) => errors.push(a.join(" "));
+  try {
+    A.activateAccent(f.vs, f.context); await settle();
+    fail = true;
+    f.cfg["mihrab.appearance.accentColor"] = "emerald"; f.fire("mihrab.appearance.accentColor"); await settle();
+    assert.ok(errors.some((e) => e.includes("settings.json تالف")), "الخطأُ يُسجَّل");
+    f.fire("mihrab.appearance.accentColor"); await settle(); // إعادةٌ بعد إصلاح الملفّ
+    assert.strictEqual(dark(f).focusBorder, A.ACCENTS.find((a) => a.id === "emerald").dark);
+    // وبعد نجاح الكتابة تعود الملكيّةُ إلى الجديد وحده — لا اتّحادٌ يكبر مع كلّ تبديل.
+    assert.deepStrictEqual(f.store["mihrab.accent.owned"], A.desiredBlocks("emerald", ""));
+    f.cfg["mihrab.appearance.accentColor"] = "teal"; f.fire("mihrab.appearance.accentColor"); await settle();
+    assert.strictEqual(f.cfg["workbench.colorCustomizations"], undefined);
+  } finally {
+    console.error = orig;
+  }
+});
+
+function fakeQuickPick() {
+  const h = {};
+  return {
+    h, items: [], activeItems: [], selectedItems: [], shown: false,
+    onDidChangeActive: (fn) => { h.active = fn; }, onDidAccept: (fn) => { h.accept = fn; }, onDidHide: (fn) => { h.hide = fn; },
+    show() { this.shown = true; }, hide() { void h.hide(); }, dispose() {},
+  };
+}
+
+test("[AC-01] القائمة: الإغلاقُ بلا اختيار يعيد اللونَ السابق بعد المعاينة", async () => {
+  const qp = fakeQuickPick();
+  const f = fakeVscode({ "mihrab.appearance.accentColor": "amber" }, { quickPick: qp });
+  A.activateAccent(f.vs, f.context); await settle();
+  const done = f.commands[A.CHOOSE_CMD]();
+  qp.h.active([qp.items.find((i) => i.id === "lapis")]); await settle();
+  assert.strictEqual(f.cfg["mihrab.appearance.accentColor"], "lapis", "معاينة");
+  qp.hide();
+  assert.strictEqual(await done, false);
+  await settle();
+  assert.strictEqual(f.cfg["mihrab.appearance.accentColor"], "amber");
+});
+
+test("[AC-01] القائمة: Enter والمرشِّحُ لا يطابق شيئًا — يعود السابق", async () => {
+  const qp = fakeQuickPick();
+  const f = fakeVscode({ "mihrab.appearance.accentColor": "amber" }, { quickPick: qp });
+  A.activateAccent(f.vs, f.context); await settle();
+  const done = f.commands[A.CHOOSE_CMD]();
+  qp.h.active([qp.items.find((i) => i.id === "lapis")]); await settle();
+  qp.activeItems = []; qp.selectedItems = [];
+  await qp.h.accept();
+  assert.strictEqual(await done, false);
+  await settle();
+  assert.strictEqual(f.cfg["mihrab.appearance.accentColor"], "amber");
+});
+
+test("[AC-01] القائمة: لونٌ مخصَّصٌ يُقرَّب يُخبَر به المستخدم، والإلغاءُ يعيد السابق", async () => {
+  let qp = fakeQuickPick();
+  const f = fakeVscode({ "mihrab.appearance.accentColor": "amber" }, { quickPick: qp, input: "#FF0000" });
+  A.activateAccent(f.vs, f.context); await settle();
+  let done = f.commands[A.CHOOSE_CMD]();
+  qp.selectedItems = [qp.items.find((i) => i.id === A.CUSTOM_ID)];
+  await qp.h.accept();
+  assert.strictEqual(await done, true);
+  await settle();
+  assert.strictEqual(f.cfg["mihrab.appearance.customAccentColor"], "#FF0000");
+  assert.strictEqual(dark(f).focusBorder, "#FC5454");
+  assert.ok(f.infos.some((m) => m.includes("#FC5454") && m.includes("#B0534F")), f.infos.join(" | "));
+  // ثمّ إلغاءُ صندوق الإدخال بعد معاينةِ لونٍ آخر: يعود اللونُ السابقُ نفسُه — لا لونُ المعاينة.
+  qp = fakeQuickPick();
+  const g = fakeVscode({ "mihrab.appearance.accentColor": "lapis" }, { quickPick: qp, input: undefined });
+  A.activateAccent(g.vs, g.context); await settle();
+  done = g.commands[A.CHOOSE_CMD]();
+  qp.h.active([qp.items.find((i) => i.id === "amethyst")]); await settle();
+  assert.strictEqual(g.cfg["mihrab.appearance.accentColor"], "amethyst", "معاينة");
+  qp.selectedItems = [qp.items.find((i) => i.id === A.CUSTOM_ID)];
+  await qp.h.accept();
+  assert.strictEqual(await done, false);
+  await settle();
+  assert.strictEqual(g.cfg["mihrab.appearance.accentColor"], "lapis");
+});
