@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# تحضير بناء محراب (م0): استنسخ المنبع المثبَّت في upstream.json وطبّق رُقَع الطبقة الثالثة.
+# تحضير بناء محراب (م0): استنسخ المنبع المثبَّت في upstream.json.
 # لا يبني — يهيّئ شجرة المصدر فقط. البناء يتبع توثيق المنبع (راجع build/README.md).
 set -euo pipefail
 
@@ -38,18 +38,9 @@ else
   git clone --depth 1 --branch "$TAG" "$REPO" "$WORK"
 fi
 
-# طبّق رُقَع الطبقة الثالثة (إن وُجدت). م0 يبدأ بلا رُقَع — الهويّة/RTL في م1/م3.
-shopt -s nullglob
-PATCHES=("$ROOT"/patches/*.patch)
-if (( ${#PATCHES[@]} )); then
-  echo "▶ تطبيق ${#PATCHES[@]} رُقعة (الطبقة الثالثة)"
-  for p in "${PATCHES[@]}"; do
-    echo "  - $(basename "$p")"
-    git -C "$WORK" apply --3way "$p"
-  done
-else
-  echo "▶ لا رُقَع بعد (م0: بناء نظيف بلا تعديل نواة)."
-fi
+# لا رُقَع هنا: رُقَع الطبقة الثالثة تعدّل مصدر vscode، وتلك الشجرة يستنسخها build.sh
+# في VSCodium ويُعيد ضبطها (reset) لاحقًا — فيطبّقها حقنُ build/patch_bundle_extensions.py بعد
+# الـreset، لا هذا السكربت (الذي يرى شجرة VSCodium وحدها). راجع patches/README.md.
 
 echo "✅ شجرة المنبع جاهزة في: $WORK"
 echo "   التالي: اتبع توثيق بناء المنبع (راجع build/README.md)."

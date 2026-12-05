@@ -1444,6 +1444,19 @@ def _web_arabized():
         assert f.read(4) == b"wOF2", "ملفُّ خطِّ الويب ليس WOFF2 سليمًا"
 
 
+@check("هوية بصريّة: خادمُ الويب (‏resources/server/) — المانيفستُ وأيقوناتُ PWA والتبويب = مصدرُ محراب")
+def _web_server_identity():
+    # ما يراه من يفتح `serve-web` ويثبّته: أيقونةُ التبويب، وأيقونةُ التطبيق، واسمُه ووصفُه.
+    # البوّابةُ نفسُها التي يشغّلها البناء قبل التحزيم (‏`patch_web_host.py --verify --reh`).
+    web = _web_dir()
+    if web is None:
+        # غيابُ الشجرة يقيسه [WEB-01] أعلاه (فشلًا، أو تخطّيًا على ويندوز غيرِ x64) — لا ازدواج.
+        raise _Skip("لا مجلّدَ vscode-reh-web-* — غيابُه يقيسه [WEB-01]")
+    rc = subprocess.call([sys.executable, os.path.join(ROOT, "build", "patch_web_host.py"),
+                          "--verify", "--reh", web])
+    assert rc == 0, "بوّابةُ هويّة خادم الويب رفضت الشجرة (التفصيلُ أعلاه)"
+
+
 # ── [WEB-03] محرابٌ الثابت (`vscode-web`) — الشجرةُ التي تُنشَر فعلًا ──
 # بُنيت هذه الشجرةُ وعاشت خارجَ كلّ حارس: L2 يقيس `product.json`، ولا `product.json`
 # فيها. فكانت تُنشَر بواجهةٍ إنجليزيّةٍ كاملةٍ وأيقونةِ VSCodium ومانيفستٍ باسمه —

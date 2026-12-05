@@ -192,6 +192,86 @@
       "why": "رقعةُ نواةٍ تُشحَن بلا سطرٍ يبرّرها هي دَينُ دمجٍ خفيّ — والحارسُ أمسك هذا فعلًا عند إضافة الرقعة ‎030‎."
     },
     {
+      "id": "l3-tree-missing-patcher",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/README.md",
+      "old": "patch_tabsdrop_rtl.py",
+      "new": "patch_tabsdrop_rtl_XX.py",
+      "expect": "غائبةٌ عن شجرة",
+      "why": "مرقِّعٌ يغيب عن شجرة الطبقة الثالثة لا يجده المطوّرُ إلّا بالبحث في المستودع — وجدولُ «السبع» السابقُ تجمّد هكذا."
+    },
+    {
+      "id": "l3-tree-name-only-in-prose",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/README.md",
+      "old": "│  │     patch_workbench_rtl.py\n",
+      "new": "",
+      "expect": "غائبةٌ عن شجرة",
+      "why": "الاسمُ يرد ثانيةً في نثر README تحت الشجرة؛ والبحثُ في الملفّ كلِّه كان يُبقي الفحصَ أخضرَ وقد حُذف من الشجرة."
+    },
+    {
+      "id": "l3-tree-missing-output-patcher",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/README.md",
+      "old": "      patch_web_host.py\n",
+      "new": "",
+      "expect": "غائبةٌ عن شجرة",
+      "why": "مرقِّعاتُ المخرَج في BUILD_PATCHERS لا PATCHERS؛ ولولا L3_BUILD_PATCHERS لغاب النوعُ الرابعُ عن الشجرة بلا حارس."
+    },
+    {
+      "id": "l3-build-patcher-unlisted",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/patch_manifest.py",
+      "old": "    \"patch_web_host.py\",\n]",
+      "new": "]",
+      "expect": "أضِفها إلى L3_BUILD_PATCHERS",
+      "why": "مرقِّعُ مخرَجٍ في الشجرة وفي BUILD_PATCHERS نُسي من L3_BUILD_PATCHERS: الرسالةُ تسمّي القائمةَ المنسيّة بدل «حُذف أو أُعيدت تسميتُه؟» المضلِّلة."
+    },
+    {
+      "id": "l3-build-patcher-not-called",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "\"$PY_BIN\" \"$ROOT/build/patch_web_host.py\" \"$_STATIC_DIR\" || {",
+      "new": "\"$PY_BIN\" \"$ROOT/build/patch_web_host_XX.py\" \"$_STATIC_DIR\" || {",
+      "expect": "لا يستدعيها build.sh للترقيع",
+      "why": "مرقِّعُ مخرَجٍ مسجَّلٌ لا يستدعيه build.sh يُشحَن المنتجُ بلا أثره؛ واستدعاءُ --verify الباقي وحدَه لا يُثبت أنّ أحدًا يرقّع."
+    },
+    {
+      "id": "l3-build-patcher-copy-not-call",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "\"$PY_BIN\" \"$ROOT/build/patch_web_host.py\" \"$_STATIC_DIR\" || {",
+      "new": "cp -f \"$ROOT/build/patch_web_host.py\" \"$_STATIC_DIR\" || {",
+      "expect": "لا يستدعيها build.sh للترقيع",
+      "why": "سطرُ نسخٍ يذكر المرقِّعَ لا يُشغّله: مرقِّعُ xterm يُنسَخ إلى المنبع في build.sh، فلو سقطت استدعاءاتُه بعد البناء لبقي اسمُه في سطر cp — وكان الحارسُ يعدّه استدعاءً."
+    },
+    {
+      "id": "l3-tree-name-only-in-arrow-comment",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/README.md",
+      "old": "│  │     patch_xterm_bidi.py             ← xterm",
+      "new": "│  │     (xterm)                         ← patch_xterm_bidi.py · xterm",
+      "expect": "غائبةٌ عن شجرة",
+      "why": "ما بعد «←» تعليقٌ لا مدخل: اسمٌ لا يرد إلّا فيه ليس في الشجرة، ولولا قصُّ التعليق لعُدّ حاضرًا."
+    },
+    {
+      "id": "l3-tree-stale-name",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/README.md",
+      "old": "│  │  mihrab-glass.css\n",
+      "new": "│  │  mihrab-glass-old.css\n",
+      "expect": "بلا مقابلٍ في المانيفست",
+      "why": "اسمٌ باقٍ في الشجرة بعد إعادة تسمية ملفّه يُرسِل المطوّرَ إلى ملفٍّ غير موجود — الخريطةُ الباليةُ كالناقصة."
+    },
+    {
       "id": "l0-check-measures-nothing",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
@@ -8130,6 +8210,106 @@
       "why": "[IMG-01] رسالةُ الرفض تقتبس النصَّ بعد خبء الكود: الكاتبُ يقرأ حروفَ تحكّمٍ بدلَ ما كتب.",
       "guardFile": "tests/docs/test_render_md.py",
       "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "web-reh-not-applied",
+      "file": "build/build.sh",
+      "old": "  \"$PY_BIN\" \"$ROOT/build/patch_web_host.py\" --reh \"$WEB_DIR\" || {\n",
+      "new": "  true || {\n",
+      "expect": "خادمُ الويب يُشحَن بأيقونة VSCodium",
+      "why": "[BR-07] شجرةُ الخادم تُحزَم بـresources/server/ المنبع: أيقونةُ VSCodium في التبويب وفي «تثبيتُ التطبيق».",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "web-reh-unverified",
+      "file": "build/build.sh",
+      "old": "  \"$PY_BIN\" \"$ROOT/build/patch_web_host.py\" --verify --reh \"$WEB_DIR\" || {\n",
+      "new": "  true || {\n",
+      "expect": "خادمُ الويب يُشحَن بأيقونة VSCodium",
+      "why": "[BR-07] هويّةُ الخادم تُكتب ولا تُفحَص قبل التحزيم: نسخٌ ساقطٌ يُشحَن صامتًا.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "web-reh-start-url-root",
+      "file": "build/patch_web_host.py",
+      "old": "REH_START_URL = \"../../../../\"\n",
+      "new": "REH_START_URL = \"/\"\n",
+      "expect": "start_url",
+      "why": "[BR-07] ‏start_url المنبع: التطبيقُ المثبَّت خلف --server-base-path أو وكيلٍ يفتح جذرَ النطاق لا محراب.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "web-reh-scope-kept",
+      "file": "build/patch_web_host.py",
+      "old": "REH_MANIFEST = dict({k: v for k, v in MANIFEST.items() if k != \"scope\"},\n",
+      "new": "REH_MANIFEST = dict(MANIFEST,\n",
+      "expect": "REH_MANIFEST فيه scope",
+      "why": "[BR-07] ‏scope النسبيّ «./» يُحَلّ إلى static/resources/server/ فيخرج المحرّرُ نفسُه من نطاق التطبيق.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "web-reh-static-description",
+      "file": "build/patch_web_host.py",
+      "old": "                    description=\"محرِّرُ شيفرةٍ عربيُّ الاتّجاه، يعمل على خادمك وتفتحه من متصفّحك.\")\n",
+      "new": "                    description=MANIFEST[\"description\"])\n",
+      "expect": "وصفُ الخادم = وصفُ المضيف الثابت",
+      "why": "[BR-07] من يثبّت serve-web يقرأ «يعمل كلُّه داخل متصفّحك» عن محرابٍ يعمل على خادمه.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "web-icon-prefix-only",
+      "file": "build/patch_web_host.py",
+      "old": "            if a.read() != b.read():\n",
+      "new": "            if a.read(4) != b.read(4):\n",
+      "expect": "بايتٌ مغيَّرٌ في أيقونةٍ يمرّ",
+      "why": "[BR-07] فحصُ التوقيع وحدَه يقبل أيقونةَ VSCodium (‏ICO وPNG صالحان) — وهي ما يُشحَن إن سقط النسخ.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "web-static-manifest-partial",
+      "file": "build/patch_web_host.py",
+      "old": "    if man and man != MANIFEST:\n",
+      "new": "    if False:\n",
+      "expect": "مانيفستٌ ثابتٌ قديمٌ يمرّ",
+      "why": "[BR-07] مانيفستُ الشجرة الثابتة يُطابَق باسمه ولغته واتّجاهه وحدَها: وصفٌ أو أيقوناتٌ قديمةٌ تُنشَر.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "web-reh-start-url-shallow",
+      "file": "build/patch_web_host.py",
+      "old": "REH_START_URL = \"../../../../\"\n",
+      "new": "REH_START_URL = \"../../../\"\n",
+      "expect": "لا https://h",
+      "why": "[BR-07] صعودٌ ناقصٌ مستوًى واحدًا: التطبيقُ المثبَّت يفتح {أساس}/{منتج}/ لا المحرّر. تمسكه حلقةُ حلّ start_url وحدها.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "web-static-icons-unchecked",
+      "file": "build/patch_web_host.py",
+      "old": "    errs += _icon_errors(web, \"\")\n",
+      "new": "    pass\n",
+      "expect": "verify الثابت لا يفحص أيقوناتِ الشجرة",
+      "why": "[BR-07] بوّابةُ الشجرة الثابتة بلا فحص أيقونات: أيقونةُ VSCodium تُنشَر إن سقط النسخ، وL2 [WEB-03] يستدعي البوّابةَ نفسَها.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "web-main-reh-unrouted",
+      "file": "build/patch_web_host.py",
+      "old": "    if \"--reh\" in argv:\n",
+      "new": "    if False:\n",
+      "expect": "main(--reh) لا يكتب هويّة الخادم",
+      "why": "[BR-07] ‏--reh يقع في المسار الثابت: يكتب صفحةَ مضيفٍ في جذر شجرة الخادم ولا يمسّ resources/server/.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
     },
     {
       "id": "vid-autoplay",
