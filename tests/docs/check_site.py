@@ -80,10 +80,11 @@ SECTIONS = [
     host.s45_host02_redirects,
     guides.s46_dev01_guides,
     guides.s47_lnk01_internal_links,
+    guides.s48_md01_rendered_markdown,
 ]
 
 
-# وحداتُ الأقسام، بترتيب جداولها في `site/guide/checks.md`. ‏`_layout` يمسحها و`--list` يولّد منها.
+# وحداتُ الأقسام، بترتيب جداولها في `site/dev/checks.md`. ‏`_layout` يمسحها و`--list` يولّد منها.
 CATALOG = (out, priv, fonts, android, capture, release, host, guides)
 
 
@@ -166,7 +167,7 @@ def _run():
 
 def _list(keys, write=False):
     """‏`--list [وحدة…]`: جداولُ الوسوم كما تُكتب في `checks.md` [GRD-03]، ولا يُشغَّل الحارس.
-    و`--write` يكتبها في `site/guide/checks.md` بين علاماتها بدل طباعتها."""
+    و`--write` يكتبها في `site/dev/checks.md` بين علاماتها بدل طباعتها."""
     from site_guard import catalog
     mods = [m for m in CATALOG if not keys or m.__name__.rsplit(".", 1)[1] in keys]
     unknown = set(keys) - {m.__name__.rsplit(".", 1)[1] for m in CATALOG}
@@ -174,7 +175,7 @@ def _list(keys, write=False):
         print("❌ لا وحدةَ بهذا الاسم: %s" % "، ".join(sorted(unknown)))
         return 2
     if write:
-        path = os.path.join(ROOT, "site", "guide", "checks.md")
+        path = os.path.join(ROOT, "site", "dev", "checks.md")
         with open(path, encoding="utf-8") as f:
             md = f.read()
         for m in mods:
@@ -184,7 +185,7 @@ def _list(keys, write=False):
                 return 1
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(md)
-        print("▶ كُتبت جداولُ الوسوم في site/guide/checks.md")
+        print("▶ كُتبت جداولُ الوسوم في site/dev/checks.md")
         return 0
     for m in mods:
         key = m.__name__.rsplit(".", 1)[1]

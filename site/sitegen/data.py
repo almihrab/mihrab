@@ -97,6 +97,12 @@ DEV_NAV = [
         ("start", "من أين تبدأ"),
         ("layout", "خريطة المستودع"),
     ]),
+    ("موقع محراب", [
+        ("authoring", "كتابة المحتوى"),
+        ("checks", "فحوص الموقع"),
+        ("deploy", "النشر والإصدارات"),
+        ("decisions", "قرارات الموقع"),
+    ]),
 ]
 DEV_SLUG_SECTION = {slug: sec for sec, items in DEV_NAV for slug, _t in items}
 DEV_SLUG_TITLE = {slug: t for _s, items in DEV_NAV for slug, t in items}

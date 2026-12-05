@@ -2353,9 +2353,9 @@
     },
     {
       "id": "grd03-table-hand-edited",
-      "file": "site/guide/checks.md",
-      "old": "| W404 | أصولَ صفحة 404 غيرَ مطلقة وهي تُقدَّم من الأصلين،",
-      "new": "| W404 | أصولَ صفحة 404 غيرَ مطلقة،",
+      "file": "site/dev/checks.md",
+      "old": "| `W404` | أصولَ صفحة 404 غيرَ مطلقة وهي تُقدَّم من الأصلين،",
+      "new": "| `W404` | أصولَ صفحة 404 غيرَ مطلقة،",
       "expect": "جدولُ «release» في checks.md يخالف ما يُولَّد",
       "why": "[GRD-03] صفٌّ مولَّدٌ حُرِّر يدويًّا: يتباعد عن `TAGS` ويُمحى عند أوّل `--write`.",
       "guardFile": "tests/docs/test_checks_catalog.py",
@@ -2393,7 +2393,7 @@
     },
     {
       "id": "grd03-marker-missing",
-      "file": "site/guide/checks.md",
+      "file": "site/dev/checks.md",
       "old": "<!-- مولَّد: priv — من `python tests/docs/check_site.py --list priv`، لا يُحرَّر يدويًّا -->\n",
       "new": "",
       "expect": "لا علامتَي «priv» في checks.md",
@@ -3947,8 +3947,8 @@
     {
       "id": "url-allow-new-entry",
       "file": "tests/static/url_allowlist.json",
-      "old": "\"site/guide/decisions.md\": {",
-      "new": "\"site/sitegen/pages.py\": {\"count\": 1, \"kind\": \"historical\", \"why\": \"x\"},\n    \"site/guide/decisions.md\": {",
+      "old": "\"site/dev/decisions.md\": {",
+      "new": "\"site/sitegen/pages.py\": {\"count\": 1, \"kind\": \"historical\", \"why\": \"x\"},\n    \"site/dev/decisions.md\": {",
       "expect": "ليس في القائمة المجمَّدة",
       "why": "[URL-01] ملفٌّ يدخل القائمةَ بوسم `historical` بعددٍ مطابق: كان يُركَن نطاقٌ جديدٌ فيه بلا تعديلٍ مرئيّ.",
       "guardFile": "tests/static/lint_patchers.py",
@@ -7930,6 +7930,204 @@
       "why": "[القسم 5 — لونُ التطبيق] «بلا مجلّد» في السمة على قيمته القديمة (‎3.7:1‎) لا على الاشتقاق.",
       "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
       "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+    },
+    {
+      "id": "lnk-anchor-github-style",
+      "file": "site/dev/deploy.md",
+      "old": "(../decisions/#ق-03-مانيفستان-حي-ومخبوز)",
+      "new": "(../decisions/#ق-03--مانيفستان-حي-ومخبوز)",
+      "expect": "مرساةٌ بلا عنوان",
+      "why": "[LNK-01] مرساةٌ بصيغة GitHub (شرطتان مكان «·») في صفحةٍ نُقلت إلى الموقع: الرابطُ يفتح صفحةَ القرارات من أوّلها لا عند القرار.",
+      "sec": "s47_lnk01_internal_links",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "lnk-anchor-inpage",
+      "file": "site/dev/deploy.md",
+      "old": "([ارفع إصدارا](#ارفع-إصدارا))",
+      "new": "([ارفع إصدارا](#ارفع-إصدارًا))",
+      "expect": "مرساةٌ بلا عنوان",
+      "why": "[LNK-01] مرساةٌ في الصفحة نفسِها لا تطابق معرِّفَ العنوان (تنوينٌ زائد): كانت `#…` تُتخطّى كلُّها.",
+      "sec": "s47_lnk01_internal_links",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "md-comment-shown",
+      "file": "site/sitegen/text.py",
+      "old": "        if stripped.startswith(\"<!--\"):\n",
+      "new": "        if stripped.startswith(\"<!-- ؟\"):\n",
+      "expect": "تعليقُ HTML ظاهرٌ نصًّا",
+      "why": "[MD-01] المولِّدُ لا يُسقط التعليق: علاماتُ الجداول المولَّدة في صفحة الفحوص تظهر للزائر «&lt;!-- مولَّد…».",
+      "sec": "s48_md01_rendered_markdown",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "md-list-split-by-code",
+      "file": "site/sitegen/text.py",
+      "old": "                if ind > indent0:\n",
+      "new": "                if ind > indent0 and False:\n",
+      "expect": "قائمةٌ مرقّمةٌ قطعتها كتلةٌ",
+      "why": "[MD-01] كتلةُ الكود المزاحةُ تحت خطوةٍ تقطع القائمة: الكتلةُ تخرج من خطوتها وما بعدها قائمةٌ جديدة (وبلا `start` كانت خطواتُ «سياسات المؤسّسات» ١، ١، ١ منشورة).",
+      "sec": "s48_md01_rendered_markdown",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "md-subblock-dropped",
+      "file": "site/sitegen/text.py",
+      "old": "                    items[-1][1].extend(parts)\n",
+      "new": "                    pass\n",
+      "expect": "cont-code",
+      "why": "[MD-01] كتلُ ما تحت البند تُسقَط: الكودُ داخل الخطوات يختفي من خمس صفحاتٍ والحارسُ على المخرَج أخضر (قِيس).",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "md-cont-dropped",
+      "file": "site/sitegen/text.py",
+      "old": "                        items[-1][0] += \" \" + parts.pop(0)[3:-4]\n",
+      "new": "                        parts.pop(0)\n",
+      "expect": "cont-text",
+      "why": "[MD-01] سطرُ التكملة تحت البند يُسقَط صامتًا: جملةٌ من خطوة النشر تختفي والصفحةُ تبدو سليمة.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "md-cont-glued",
+      "file": "site/sitegen/text.py",
+      "old": "                        items[-1][0] += \" \" + parts.pop(0)[3:-4]\n",
+      "new": "                        items[-1][0] += parts.pop(0)[3:-4]\n",
+      "expect": "cont-text",
+      "why": "[MD-01] التكملةُ تُلصَق بلا مسافة: كلمتان تلتحمان («علىالنطاق»).",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "md-nested-flattened",
+      "file": "site/sitegen/text.py",
+      "old": "                if m and ind < cin:\n",
+      "new": "                if m:\n",
+      "expect": "nested",
+      "why": "[MD-01] القائمةُ المتداخلة تُسطَّح: خطواتٌ مرقّمةٌ تحت بندٍ نقطيّ تصير بنودًا شقيقة له.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "md-cut-zero",
+      "file": "site/sitegen/text.py",
+      "old": "                    cut = min(widths)\n",
+      "new": "                    cut = 0\n",
+      "expect": "cont-code",
+      "why": "[MD-01] الإزاحةُ لا تُنزع: ثلاثُ مسافاتٍ زائدةٌ أوّلَ كلّ سطرِ كودٍ في الخطوات، تُنسَخ مع الأمر.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "md-ol-start-dropped",
+      "file": "site/sitegen/text.py",
+      "old": "            attr = ' start=\"%d\"' % start if start != 1 else \"\"\n",
+      "new": "            attr = \"\"\n",
+      "expect": "ol-start",
+      "why": "[MD-01] قائمةٌ تبدأ برقمٍ غير ١ تُرقَّم من ١: لا محتوى اليوم يمرّنها، فالحارسُ على المخرَج لا يراها.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "md-heading-dedup-off",
+      "file": "site/sitegen/text.py",
+      "old": "        while hid in seen_ids:\n",
+      "new": "        while False:\n",
+      "expect": "heading-dedup",
+      "why": "[MD-01] عنوانان بالنصّ نفسِه بمعرِّفٍ واحد: المرساةُ الثانية لا تُبلَغ، و[LNK-01] يجد المعرِّفَ فيرضى.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "md-heading-in-item",
+      "file": "site/sitegen/text.py",
+      "old": "                    if heads:\n",
+      "new": "                    if False:\n",
+      "expect": "heading-in-item",
+      "why": "[MD-01] عنوانٌ داخل بندٍ يُرسَم خارج الفهرس الجانبيّ وبعدّاد معرِّفاتٍ جديد — يُرفَض بدلَ أن يمرّ.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "md-list-split-by-para",
+      "file": "site/dev/deploy.md",
+      "old": "   ```\n   `<sha>` بصمةُ الإيداع،",
+      "new": "   ```\n`<sha>` بصمةُ الإيداع،",
+      "expect": "قائمةٌ مرقّمةٌ قطعتها كتلةٌ",
+      "why": "[MD-01] فقرةٌ غيرُ مزاحةٍ بين خطوتين تنهي القائمة، والخطوةُ التالية قائمةٌ جديدةٌ تكمل الترقيم: القطعُ يمرّ على نمط `<pre>` وحده.",
+      "sec": "s48_md01_rendered_markdown",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "md-comment-code-exempt",
+      "file": "tests/docs/site_guard/guides.py",
+      "old": "        if \"&lt;!--\" in _CODE.sub(\" \", src):\n",
+      "new": "        if \"&lt;!--\" in src:\n",
+      "expect": "تعليقُ HTML ظاهرٌ نصًّا",
+      "why": "[MD-01] بلا استثناء الكود يحمرّ الحارسُ على صفحة الكتابة التي توثّق العلامةَ نفسَها كودًا (إيجابٌ كاذب): يُثبت أنّ الاستثناءَ يعمل على محتوى حقيقيّ.",
+      "sec": "s48_md01_rendered_markdown",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "lnk-anchor-noslash",
+      "file": "site/dev/deploy.md",
+      "old": "(../decisions/#ق-03-مانيفستان-حي-ومخبوز)",
+      "new": "(../decisions#ق-03--مانيفستان)",
+      "expect": "مرساةٌ بلا عنوان",
+      "why": "[LNK-01] رابطٌ بلا شرطةٍ أخيرة ومرساةٌ خاطئة: فرعُ «المجلّد ⇐ index.html» في فحص المرساة لا يمرّنه محتوى.",
+      "sec": "s47_lnk01_internal_links",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "md-type-switch-off",
+      "file": "site/sitegen/text.py",
+      "old": "                    if not _same_type(cs):\n",
+      "new": "                    if False:\n",
+      "expect": "type-switch",
+      "why": "[MD-01] «- b» بمسافتين تحت «1. a» يصير خطوةً مرقّمةً ثانيةً صامتًا، وما بعده يُعاد ترقيمه.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "md-loose-merged",
+      "file": "site/sitegen/text.py",
+      "old": "                    if parts and parts[0].startswith(\"<p>\") and not items[-1][1] and not after_blank:\n",
+      "new": "                    if parts and parts[0].startswith(\"<p>\") and not items[-1][1]:\n",
+      "expect": "cont-loose",
+      "why": "[MD-01] فقرةٌ بعد سطرٍ فارغ في البند تُلصَق بجملته: فقرتان تُقرآن جملةً واحدة.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "md-blank-below-content",
+      "file": "site/sitegen/text.py",
+      "old": "                    if k < n and items and (_indent(lines[k]) >= cin or (\n",
+      "new": "                    if k < n and items and (_indent(lines[k]) > 0 or (\n",
+      "expect": "blank-below-content",
+      "why": "[MD-01] فقرةٌ بعد سطرٍ فارغ مزاحةٌ أقلَّ من عرض المتن تُبتلع في البند، وهي خارج القائمة في GitHub.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "md-list-split-by-code-and-para",
+      "file": "site/dev/deploy.md",
+      "old": "   ```bash\n   build/publish_release.sh --target <sha> <version> \\\n     win-x64-zip:dist/Mihrab-<version>-win-x64-zip.zip win-x64-setup:dist/Mihrab-<version>-win-x64-setup.exe \\\n     web:dist/Mihrab-<version>-web.tar.gz\n   ```\n   `<sha>` بصمةُ الإيداع، و`<version>` الإصدار. ينشئ مسودّةَ `v<version>` على ذلك الإيداع، ويرفع الملفّات، ويقرأ حجمَ كلٍّ وبصمتَه من GitHub",
+      "new": "```bash\nbuild/publish_release.sh --target <sha> <version> \\\n  win-x64-zip:dist/Mihrab-<version>-win-x64-zip.zip win-x64-setup:dist/Mihrab-<version>-win-x64-setup.exe \\\n  web:dist/Mihrab-<version>-web.tar.gz\n```\n`<sha>` بصمةُ الإيداع، و`<version>` الإصدار. ينشئ مسودّةَ `v<version>` على ذلك الإيداع، ويرفع الملفّات، ويقرأ حجمَ كلٍّ وبصمتَه من GitHub",
+      "expect": "قائمةٌ مرقّمةٌ قطعتها كتلةٌ",
+      "why": "[MD-01] كتلةُ كودٍ وسطرُ شرحها غيرُ مزاحين بين خطوتين — أكثرُ أشكال «١، ١، ١» شيوعًا — كانا يمرّان لأنّ النمطَ يعرف كتلةً واحدة.",
+      "sec": "s48_md01_rendered_markdown",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
     }
   ]
 }

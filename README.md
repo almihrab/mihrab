@@ -112,7 +112,7 @@
 مكشوف، ولا رمزَ دخول. وملفّاتُك تبقى على جهازك عبر File System Access.
 
 والموقعُ منشورٌ كاملًا على Cloudflare Pages (يبنيه `site/build.py` وينشره `docs-pages.yml` عند كلّ
-دمجٍ في main — انظر [`site/guide/deploy.md`](site/guide/deploy.md))، بصفحةِ ‎404‎ عربيّة.
+دمجٍ في main — انظر [`site/dev/deploy.md`](site/dev/deploy.md))، بصفحةِ ‎404‎ عربيّة.
 
 **وما لا يعمل هناك — قبل أن تجرّب:**
 

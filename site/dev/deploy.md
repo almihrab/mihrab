@@ -1,18 +1,19 @@
-# النشر والإصدارات
+---
+description: أين يُنشَر الموقعُ والثنائيّات، وكيف تنشر الموقع وترفع إصدارًا وتضيف منصّة.
+---
 
 > لمن ينشر الموقع، أو يرفع إصدارًا جديدًا من محراب، أو يضيف منصّة.
-> ← [فهرس الموقع](../README.md)
 
 ## أين ينشر
 
 | | العنوان | مَن ينشر |
 | --- | --- | --- |
-| **الموقع** | `site` في [`urls.json`](../../urls.json)، على Cloudflare Pages ([ق-15](decisions.md#ق-15--الموقع-على-cloudflare-pages)) | السيرُ `.github/workflows/docs-pages.yml` عند كلّ دمجٍ في main |
+| **الموقع** | `site` في [`urls.json`](@@repo@@/blob/main/urls.json)، على Cloudflare Pages ([ق-15](../decisions/#ق-15-الموقع-على-Cloudflare-Pages)) | السيرُ `.github/workflows/docs-pages.yml` عند كلّ دمجٍ في main |
 | الثنائيّات | `downloads` في urls.json: إصداراتُ GitHub | `build/publish_release.sh` ([ارفع إصدارا](#ارفع-إصدارا)) |
 
 - **النطاق:** الموقعُ `site` (جذرُ النطاق، و`www` يحوّل إليه)، و`app` (في urls.json) محرابُ المتصفّح، وهو أصلٌ منفصلٌ عمدًا.
 - **الهويّة:** يشير `product-overrides/product.json` و`rel=canonical` في كلّ صفحةٍ إلى `site`.
-- **الترويسات:** يكتبها المولِّدُ في `_headers` بجذر المخرَج (‏`site/sitegen/host.py`)، ويحرسها [HOST-01]: سياسةُ أمانٍ صارمة، و`Access-Control-Allow-Origin: *` على `/notes/*` و`/dl/*` و`/assets/fonts/*` (تُطلَب من أصلٍ آخر). والتحويلاتُ في `_redirects` [HOST-02].
+- **الترويسات:** يكتبها المولِّدُ في `_headers` بجذر المخرَج (‏`site/sitegen/host.py`)، ويحرسها [HOST-01](../checks/#إعداد-المضيف): سياسةُ أمانٍ صارمة، و`Access-Control-Allow-Origin: *` على `/notes/*` و`/dl/*` و`/assets/fonts/*` (تُطلَب من أصلٍ آخر). والتحويلاتُ في `_redirects` ([HOST-02](../checks/#إعداد-المضيف)).
 - **HSTS لا يُرسَل بعد، عمدًا:** يُفعَّل بعد أن يُتحقَّق من الموقع على نطاقه؛ قبل ذلك يصعب التراجعُ عنه إن أخطأ شيء.
 
 ## انشر الموقع
@@ -33,8 +34,8 @@
   (قرأ `_headers`)، ويحوّل `/dl/` (قرأ `_redirects`)، ويخدم مانيفستَ هذا البناء بايتًا ببايت.
 - **النطاقُ مربوطٌ يدويًّا:** لوحةُ Cloudflare ← Workers & Pages ← `mihrab` ← Custom domains (الجذرُ و`www`)،
   وقاعدةُ تحويلٍ في النطاق ← Rules ← Redirect Rules تحوّل `www` إلى الجذر بـ‎301‎. والربطُ لا يغيّر
-  `site`: الهويّةُ و`rel=canonical` تتبع urls.json وحده. ويسأل [LIVE-01] عن التحويل يوميًّا.
-- **GitHub Pages مُطفأ** ([ق-15](decisions.md#ق-15--الموقع-على-cloudflare-pages)): في إعدادات المستودع ← Pages ← Unpublish ثمّ
+  `site`: الهويّةُ و`rel=canonical` مصدرُهما urls.json وحده. ويسأل `LIVE-01` عن التحويل يوميًّا.
+- **GitHub Pages مُطفأ** ([ق-15](../decisions/#ق-15-الموقع-على-Cloudflare-Pages)): في إعدادات المستودع ← Pages ← Unpublish ثمّ
   التعطيل، وتُحذف بيئةُ `github-pages`. حذفُ الوظيفة من السير وحده يُبقي آخرَ نشرٍ حيًّا.
 - **wrangler مقفَلٌ بشجرته** في `.github/cloudflare/` (يُثبَّت بـ`npm ci --ignore-scripts`). ولرفعه:
   غيّر الإصدارَ في `package.json` هناك، ثمّ `npm install --package-lock-only --ignore-scripts`.
@@ -51,24 +52,24 @@
 1. غلّف المخرَج:
    ```bash
    build/package_assets.sh win-x64-zip win-x64-setup
-   # ← dist/Mihrab-<الإصدار>-<المعرّف>.<الامتداد>
+   # ← dist/Mihrab-<version>-<id>.<ext>
    build/package_assets.sh web     # نسخةُ الويب، من بناء لينكس x64
-   # ← dist/Mihrab-<الإصدار>-web.tar.gz
+   # ← dist/Mihrab-<version>-web.tar.gz
    ```
 2. انشر الإصدار:
    ```bash
-   build/publish_release.sh --target <بصمةُ الإيداع> <الإصدار> \
-     win-x64-zip:dist/Mihrab-<الإصدار>-win-x64-zip.zip win-x64-setup:dist/Mihrab-<الإصدار>-win-x64-setup.exe \
-     web:dist/Mihrab-<الإصدار>-web.tar.gz
+   build/publish_release.sh --target <sha> <version> \
+     win-x64-zip:dist/Mihrab-<version>-win-x64-zip.zip win-x64-setup:dist/Mihrab-<version>-win-x64-setup.exe \
+     web:dist/Mihrab-<version>-web.tar.gz
    ```
-   ينشئ مسودّةَ `v<الإصدار>` على ذلك الإيداع، ويرفع الملفّات، ويقرأ حجمَ كلٍّ وبصمتَه من GitHub
+   `<sha>` بصمةُ الإيداع، و`<version>` الإصدار. ينشئ مسودّةَ `v<version>` على ذلك الإيداع، ويرفع الملفّات، ويقرأ حجمَ كلٍّ وبصمتَه من GitHub
    ويقابلها بالملفّ المحلّيّ، ثمّ يكتب `site/data/releases.json` وينشر الإصدار.
 3. أودِع `site/data/releases.json` في طلب دمج. عند الدمج يُنشَر مع الموقع.
 
 تحقّق: صفحةُ التنزيل (‏`download_page`) تعرض الإصدارَ الجديد، وروابطُه تنزّل.
 
 - **المعرّفات:** يستعمل `package_assets.sh` أسماءَ معرّفات `data/site.json` نفسَها، والسكربتُ يرفض غيرَها قبل أيّ شبكة.
-- **نسخةُ الويب:** المعرّفُ `web` خارجَ الجدول. تُرفع مع الإصدار وتُكتب في مفتاح `web` من المانيفست، ويجلبها نشرُ المحرِّر. وإصدارٌ بلا `web:` يُرفض قبل أيّ شبكة إلّا بـ`--no-web` قصدًا. وتُفحص قبل التحزيم حدودُ المضيف الثابت: عددُ الملفّات وحجمُ الملفّ الواحد ([WEB-11](checks.md#حراس-من-خارج-الموقع)).
+- **نسخةُ الويب:** المعرّفُ `web` خارجَ الجدول. تُرفع مع الإصدار وتُكتب في مفتاح `web` من المانيفست، ويجلبها نشرُ المحرِّر. وإصدارٌ بلا `web:` يُرفض قبل أيّ شبكة إلّا بـ`--no-web` قصدًا. وتُفحص قبل التحزيم حدودُ المضيف الثابت: عددُ الملفّات وحجمُ الملفّ الواحد ([WEB-11](../checks/#حراس-من-خارج-الموقع)).
 - **البصمة:** تُؤخذ من `digest` في GitHub بعد الرفع، فتصف ما وصل لا ما غادر. واختلافُها عن الملفّ المحلّيّ يوقف كلَّ شيء: لا مانيفستَ ولا نشر.
 - **إصدارٌ منشور** لا يُرفع فوقه. ومسودّةٌ قائمةٌ تُستأنف، فإعادةُ التشغيل بعد انقطاعٍ آمنة.
 - **إصدارٌ أقدم** من المانيفست الحاليّ يُرفض إلّا بـ`--force`.
@@ -83,7 +84,7 @@
 3. أضف معرّفَها إلى `assets:` في مصفوفة `.github/workflows/build-matrix.yml`.
 4. شغّل `python tests/static/lint_patchers.py` و`python tests/docs/check_site.py`.
 
-تحقّق: يمرّ الفحصان. منصّةٌ في الصفحة بلا فرع تغليفٍ تحمرّ بـ[PKG-01](checks.md#حراس-من-خارج-الموقع).
+تحقّق: يمرّ الفحصان. منصّةٌ في الصفحة بلا فرع تغليفٍ تحمرّ بـ[PKG-01](../checks/#حراس-من-خارج-الموقع).
 
 ## المانيفست
 
@@ -97,4 +98,4 @@
 - **الثنائيّات** في إصدارات GitHub: رابطُ كلٍّ منها `origin` + `base` + `file`. ولا مانيفستَ بجوارها: متصفّحٌ يجلب ملفًّا من إصدارات GitHub يحجبه CORS.
 - **حالةُ الفراغ:** تعني `version: null`، فتحيل الصفحةُ إلى البناء من المصدر.
 
-لماذا نسختان؟ ← [ق-03](decisions.md#ق-03--مانيفستان-حي-ومخبوز)
+لماذا نسختان؟ ← [ق-03](../decisions/#ق-03-مانيفستان-حي-ومخبوز)

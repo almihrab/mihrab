@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""[GRD-03] جداولُ الوسوم في `site/guide/checks.md` هي ما يُولَّد من الحارس — بلا تشغيله.
+"""[GRD-03] جداولُ الوسوم في `site/dev/checks.md` هي ما يُولَّد من الحارس — بلا تشغيله.
 
     python tests/docs/test_checks_catalog.py
 
@@ -27,7 +27,7 @@ from site_guard import catalog  # noqa: E402
 sys.argv = _argv
 
 ROOT = next((str(p) for p in pathlib.Path(os.path.abspath(__file__)).parents if (p / "upstream.json").is_file()), None) or sys.exit(f"upstream.json غير موجود فوق {__file__}")  # جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
-MD = os.path.join(ROOT, "site", "guide", "checks.md")
+MD = os.path.join(ROOT, "site", "dev", "checks.md")
 
 
 def main():
