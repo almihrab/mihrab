@@ -172,14 +172,84 @@
       "why": "رقعةُ نواةٍ تُشحَن بلا سطرٍ يبرّرها هي دَينُ دمجٍ خفيّ — والحارسُ أمسك هذا فعلًا عند إضافة الرقعة ‎030‎."
     },
     {
-      "id": "patchers-source-missing-from-readme-tree",
+      "id": "l3-tree-missing-patcher",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "patches/README.md",
       "old": "patch_tabsdrop_rtl.py",
       "new": "patch_tabsdrop_rtl_XX.py",
-      "expect": "غيرُ مذكورةٍ في شجرة",
-      "why": "مرقِّعٌ يغيب عن شجرة الطبقة الثالثة لا يجده المطوّرُ إلّا بالبحث في المستودع — وجدولُ «السبع» السابقُ تجمّد هكذا والمرقِّعاتُ إحدى وعشرون."
+      "expect": "غائبةٌ عن شجرة",
+      "why": "مرقِّعٌ يغيب عن شجرة الطبقة الثالثة لا يجده المطوّرُ إلّا بالبحث في المستودع — وجدولُ «السبع» السابقُ تجمّد هكذا."
+    },
+    {
+      "id": "l3-tree-name-only-in-prose",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/README.md",
+      "old": "│  │     patch_workbench_rtl.py\n",
+      "new": "",
+      "expect": "غائبةٌ عن شجرة",
+      "why": "الاسمُ يرد ثانيةً في نثر README تحت الشجرة؛ والبحثُ في الملفّ كلِّه كان يُبقي الفحصَ أخضرَ وقد حُذف من الشجرة."
+    },
+    {
+      "id": "l3-tree-missing-output-patcher",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/README.md",
+      "old": "      patch_web_host.py\n",
+      "new": "",
+      "expect": "غائبةٌ عن شجرة",
+      "why": "مرقِّعاتُ المخرَج في BUILD_PATCHERS لا PATCHERS؛ ولولا L3_BUILD_PATCHERS لغاب النوعُ الرابعُ عن الشجرة بلا حارس."
+    },
+    {
+      "id": "l3-build-patcher-unlisted",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/patch_manifest.py",
+      "old": "    \"patch_web_host.py\",\n]",
+      "new": "]",
+      "expect": "أضِفها إلى L3_BUILD_PATCHERS",
+      "why": "مرقِّعُ مخرَجٍ في الشجرة وفي BUILD_PATCHERS نُسي من L3_BUILD_PATCHERS: الرسالةُ تسمّي القائمةَ المنسيّة بدل «حُذف أو أُعيدت تسميتُه؟» المضلِّلة."
+    },
+    {
+      "id": "l3-build-patcher-not-called",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "\"$PY_BIN\" \"$ROOT/build/patch_web_host.py\" \"$_STATIC_DIR\" || {",
+      "new": "\"$PY_BIN\" \"$ROOT/build/patch_web_host_XX.py\" \"$_STATIC_DIR\" || {",
+      "expect": "لا يستدعيها build.sh للترقيع",
+      "why": "مرقِّعُ مخرَجٍ مسجَّلٌ لا يستدعيه build.sh يُشحَن المنتجُ بلا أثره؛ واستدعاءُ --verify الباقي وحدَه لا يُثبت أنّ أحدًا يرقّع."
+    },
+    {
+      "id": "l3-build-patcher-copy-not-call",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "\"$PY_BIN\" \"$ROOT/build/patch_web_host.py\" \"$_STATIC_DIR\" || {",
+      "new": "cp -f \"$ROOT/build/patch_web_host.py\" \"$_STATIC_DIR\" || {",
+      "expect": "لا يستدعيها build.sh للترقيع",
+      "why": "سطرُ نسخٍ يذكر المرقِّعَ لا يُشغّله: مرقِّعُ xterm يُنسَخ إلى المنبع في build.sh، فلو سقطت استدعاءاتُه بعد البناء لبقي اسمُه في سطر cp — وكان الحارسُ يعدّه استدعاءً."
+    },
+    {
+      "id": "l3-tree-name-only-in-arrow-comment",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/README.md",
+      "old": "│  │     patch_xterm_bidi.py             ← xterm",
+      "new": "│  │     (xterm)                         ← patch_xterm_bidi.py · xterm",
+      "expect": "غائبةٌ عن شجرة",
+      "why": "ما بعد «←» تعليقٌ لا مدخل: اسمٌ لا يرد إلّا فيه ليس في الشجرة، ولولا قصُّ التعليق لعُدّ حاضرًا."
+    },
+    {
+      "id": "l3-tree-stale-name",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/README.md",
+      "old": "│  │  mihrab-glass.css\n",
+      "new": "│  │  mihrab-glass-old.css\n",
+      "expect": "بلا مقابلٍ في المانيفست",
+      "why": "اسمٌ باقٍ في الشجرة بعد إعادة تسمية ملفّه يُرسِل المطوّرَ إلى ملفٍّ غير موجود — الخريطةُ الباليةُ كالناقصة."
     },
     {
       "id": "l0-check-measures-nothing",
