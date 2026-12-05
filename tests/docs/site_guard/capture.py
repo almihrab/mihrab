@@ -300,7 +300,9 @@ def s38_cap04_sandbox(c):
                "filter_row": _frow, "filter_query": _plain(_frow.split()[1]),
                "filter_query_raw": _frow.split()[1],
                "count_query": _save_all.split()[0],
-               "search_query": "محراب", "index": _sindex}
+               "search_query": "محراب", "index": _sindex,
+               # فهرسٌ غيرُ الذي تسمّيه الصفحة: يُثبِت أنّ `docs.js` يقرأ `data-index` [DEV-01]
+               "index_attr": "dev/search-index.json"}
         # الـfixture في مجلّدٍ مؤقّتٍ لا في `site/public`: ‏`docs-pages.yml` يرفع `public/` كلَّه،
         # وحارسٌ يُقتَل بين الكتابة والحذف كان يترك فيه ملفًّا يُشحَن ولا يراه [OUT-03]
         # (يفحص `public/assets` وحدَه).
@@ -328,6 +330,7 @@ def s38_cap04_sandbox(c):
         for _f in _sb["fails"]:
             bad(_f)
         # بلا فشلٍ مسارُ الصندوق واحدٌ لا يتفرّع (كلُّ تفرّعٍ فيه يمرّ بفشلٍ مُسمًّى)، فعددُه ثابت:
-        # ‎42‎. والأرضيّةُ هي العددُ نفسُه — ‎35‎ كانت تُسقط السيناريو (٣) أو (٤) كلَّه صامتًا.
-        if not _sb["fails"] and _sb["ran"] < 42:
-            bad("الصندوقُ قاس %d توقّعًا لا أقلَّ من ‎42‎ — سيناريو سقط صامتًا [CAP-04]" % _sb["ran"])
+        # ‎44‎ (‏‎42‎ ومعها فهرسُ `data-index` ورابطُ الدليل الآخر [DEV-01]). والأرضيّةُ هي العددُ نفسُه —
+        # ‎35‎ كانت تُسقط السيناريو (٣) أو (٤) كلَّه صامتًا.
+        if not _sb["fails"] and _sb["ran"] < 44:
+            bad("الصندوقُ قاس %d توقّعًا لا أقلَّ من ‎44‎ — سيناريو سقط صامتًا [CAP-04]" % _sb["ran"])

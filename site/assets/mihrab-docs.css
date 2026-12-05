@@ -313,6 +313,9 @@ input[type="search"]:focus { border-color: var(--accent); outline: none; }
    متقطّعة كأنّها بخطٍّ آخر. تقليدُ «الحروف الكبيرة المتباعدة» لاتينيٌّ لا يُترجَم؛
    الحجمُ الصغير واللونُ والوزنُ يكفون عنوانًا فرعيًّا. وكذا التذييلُ وعنوانُ
    الفهرس ورؤوسُ الجداول والبطل. يحرسه [AND-06]. */
+/* سطرُ التبديل بين الدليلين في الدرج: يُرى حيث يُخفى رابطاهما من الترويسة (‏‎≤900px‎) وحده. */
+.guide-switch { display: none; margin: 0 0 var(--s4); font-size: 14px; }
+.guide-switch a[aria-current="true"] { color: var(--gold); font-weight: 600; }
 .site-nav h2 {
 	font-size: 12px; color: var(--gold);
 	margin: var(--s5) 0 var(--s2); font-weight: 600;
@@ -577,6 +580,8 @@ kbd.chord {
 	.layout { display: block; padding: var(--s5) var(--s4) var(--s8); }
 	#nav-toggle { display: inline-block; }
 	.header-search { max-width: none; }
+	.guide-switch { display: block; }
+	.guide-switch a { display: inline-block; padding: 10px var(--s2); }
 
 	/* الدرجُ ينزلق **من اليمين**: اتّجاهُ الانزلاق يجب أن يطابق ضفّةَ المصدر
 	   وإلّا انكسر النموذجُ الذهنيّ. */

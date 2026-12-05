@@ -3,7 +3,7 @@
 import html
 import json
 
-from .data import APP, NAV, ORIGIN, REPO, SITE, UPSTREAM_DOCS
+from .data import APP, DEV_NAV, NAV, ORIGIN, REPO, SITE, UPSTREAM_DOCS
 
 # ═════════════════════ القوالب ═════════════════════
 MARK_SVG = (
@@ -23,8 +23,27 @@ DOCS_SECTION_NOTE = {
     "اضبط ووسّع": "اجعله لك: المظهرُ والإعداداتُ والامتداداتُ والتنقيح.",
 }
 
+# ووصفُ أقسام `/dev/` بالقاعدة نفسِها: مفاتيحُه أسماءُ أقسام `DEV_NAV`.
+DEV_SECTION_NOTE = {
+    "ابدأ المساهمة": "أين يقع كلُّ شيء، وأوّلُ بناءٍ وأوّلُ فحص.",
+}
 
-def nav_html(active, base):
+# الدليلان: لكلٍّ اسمٌ واحدٌ يُقال به في كلّ موضع (الترويسةُ والدرجُ والبابُ والتذييل)،
+# ومسارُه من الجذر، وفهرسُ بحثه ونصُّ حقله، وتنقّلُه. اسمٌ ثانٍ لدليلٍ واحد يترك الزائرَ يربط
+# بين «دليل المستخدم» على البطاقة و«التوثيق» في العنوان بنفسه. و«المساهم» لا «المطوّر»: كلُّ من
+# يستعمل محرّرَ أكوادٍ مطوّر، فـ«للمطوّرين» تُقرأ صفحةَ واجهاتٍ برمجيّة لا دليلَ بناء المحرّر.
+# ‏`data-index` و`data-other` على `<body>` يقرؤهما `docs.js`.
+GUIDES = {
+    "user": {"name": "التوثيق", "href": "docs/", "index": "search-index.json",
+             "placeholder": "ابحث في التوثيق…", "nav": NAV, "prefix": ""},
+    "dev": {"name": "دليل المساهم", "href": "dev/", "index": "dev/search-index.json",
+            "placeholder": "ابحث في دليل المساهم…", "nav": DEV_NAV, "prefix": "dev/"},
+}
+OTHER_GUIDE = {"user": "dev", "dev": "user"}
+
+
+def nav_html(active, base, guide="user"):
+    """درجُ الدليل `guide`: سطرُ التبديل بين الدليلين، ثمّ «جرّب»، ثمّ أقسامُه."""
     # ── ومحرابُ المتصفّح **أوّلَ عنصرٍ في الدرج** ──
     # رابطُ الترويسة إليه يُخفى تحت ‎560px‎ (‏انظر التعليلَ المقيسَ في
     # `mihrab-home.css`: الترويسةُ تفيض ‎143‎ بكسلًا على ‎320px‎ ولا يسع فيه
@@ -38,17 +57,29 @@ def nav_html(active, base):
     # والسهمُ للعين لا للأذن: قارئُ الشاشة كان ينطق «محرابُ المتصفّح سهمٌ إلى أعلى
     # اليمين» — فيُخفى عنه، ويُقال له بنصٍّ مخفيٍّ ما يعنيه السهم: موقعٌ آخر.
     # ولا «نافذةٌ جديدة»: الرابطُ بلا `target`، يفتح في التبويب نفسِه.
-    parts = ['<h2>%s</h2><ul><li><a class="nav-app" href="%s" rel="noopener">'
+    #
+    # ── وسطرُ التبديل بين الدليلين **أوّلًا** ──
+    # تحت ‎900px‎ يُخفى رابطا الدليلين من الترويسة، والدرجُ تنقّلُ الجوّال الوحيد: بلا هذا
+    # السطر لا طريقَ من صفحةٍ في دليلٍ إلى الدليل الآخر ولا إلى صفحته الأولى. وفوق ‎900px‎
+    # يُخفى (‏`.guide-switch` في `mihrab-docs.css`): الترويسةُ تحمل الرابطين نفسيهما.
+    def _sw(key):
+        cur = ' aria-current="true"' if key == guide else ""
+        return '<a href="%s/%s"%s>%s</a>' % (base, GUIDES[key]["href"], cur,
+                                            html.escape(GUIDES[key]["name"]))
+    parts = ['<p class="guide-switch">%s<span aria-hidden="true"> · </span>%s</p>'
+             % (_sw("user"), _sw("dev"))]
+    parts += ['<h2>%s</h2><ul><li><a class="nav-app" href="%s" rel="noopener">'
              '%s <span aria-hidden="true">↗</span>'
              '<span class="sr-only">(موقعٌ آخر)</span></a></li></ul>'
              % (html.escape("جرّب"), html.escape(APP),
                 html.escape("محرابُ المتصفّح"))]
-    for section, items in NAV:
+    nav, prefix = GUIDES[guide]["nav"], GUIDES[guide]["prefix"]
+    for section, items in nav:
         parts.append("<h2>%s</h2><ul>" % html.escape(section))
         for slug, title in items:
             cur = ' aria-current="page"' if slug == active else ""
-            parts.append('<li><a href="%s/%s/"%s>%s</a></li>'
-                         % (base, slug, cur, html.escape(title)))
+            parts.append('<li><a href="%s/%s%s/"%s>%s</a></li>'
+                         % (base, prefix, slug, cur, html.escape(title)))
         parts.append("</ul>")
     return "".join(parts)
 
@@ -102,19 +133,20 @@ FOOTER_LINKS = [
     ]),
     ("ابدأ", [
         ("{base}/start/", "البدء في دقيقة"),
-        ("{base}/interface/", "جولةٌ في الواجهة"),
+        ("{base}/interface/", "جولة في الواجهة"),
         ("{base}/settings/", "الإعدادات"),
         ("{base}/extensions/", "الامتدادات"),
     ]),
     ("المشروع", [
         (REPO, "المستودع على GitHub"),
         (REPO + "/issues/new", "أبلِغ عن عطب"),
+        ("{base}/dev/", GUIDES["dev"]["name"]),
         (REPO + "/blob/main/LICENSE", "الرخصة"),
     ]),
 ]
 
 
-def header_html(base, active, with_search, with_nav=False):
+def header_html(base, active, with_search, with_nav=False, guide="user"):
     """ترويسةٌ واحدة لكلّ الصفحات.
 
     البحثُ يظهر في صفحات التوثيق وحدها: حقلُ بحثٍ في صفحةٍ لا فهرسَ لها يَعِد
@@ -150,12 +182,12 @@ def header_html(base, active, with_search, with_nav=False):
 
     mid = (noscript_hide + '<div class="header-search search-box">'
            '<input type="search" id="site-search" class="search-input" '
-           'placeholder="ابحث في التوثيق…  /" aria-label="بحث" '
+           'placeholder="%s  /" aria-label="بحث" '
            'role="combobox" aria-expanded="false" aria-autocomplete="list" '
            'aria-controls="site-search-results">'
            '<div class="search-results" id="site-search-results" hidden></div>'
            '<div class="sr-only search-status" role="status" aria-live="polite">'
-           '</div></div>'
+           '</div></div>' % html.escape(GUIDES[guide]["placeholder"])
            if with_search else '<div class="header-spacer"></div>')
 
     def link(href, text, cls="", key=None):
@@ -172,8 +204,11 @@ def header_html(base, active, with_search, with_nav=False):
     #
     # ‏`rel="noopener"` لأنّه أصلٌ آخرُ فعلًا: عزلُ الأصل هو علّةُ الفصل كلِّه،
     # فلا يُمنَح المفتوحُ مرجعًا إلى نافذتنا.
-    links = ('<nav class="site-links" aria-label="أقسام الموقع">%s%s%s</nav>' % (
+    # ‏«ساهِم» بابُ الجمهور الثاني، فعلُ أمرٍ كـ«نزِّل». ويُخفى مع «التوثيق» تحت ‎900px‎ (الصنفُ
+    # نفسُه): الشريطُ لا يسعهما على الجوّال، فالبديلُ سطرُ التبديل في الدرج ورابطٌ تحت أزرار الصفحة الأولى.
+    links = ('<nav class="site-links" aria-label="أقسام الموقع">%s%s%s%s</nav>' % (
         link(base + "/docs/", "التوثيق", "docs-link", "docs"),
+        link(base + "/dev/", "ساهِم", "docs-link", "dev"),
         '<a class="app-link" href="%s" rel="noopener">جرّبه في المتصفّح</a>'
         % html.escape(APP),
         link(base + "/download/", "نزِّل", "cta", "download"),
@@ -200,9 +235,18 @@ def header_html(base, active, with_search, with_nav=False):
             '</header>' % (base, MARK_SVG % "mark", mid, links, nav_btn))
 
 
-def footer_html(base):
+# وعمودُ «ابدأ» في صفحات دليل المساهم يبدأ دليلَه هو: روابطُ «البدء في دقيقة» و«الإعدادات» هناك
+# تُخرج قارئَه إلى دليلٍ لم يأتِ له.
+DEV_FOOTER_START = ("ابدأ", [
+    ("{base}/dev/start/", "من أين تبدأ"),
+    ("{base}/dev/layout/", "خريطة المستودع"),
+])
+
+
+def footer_html(base, guide="user"):
     cols = []
-    for heading, items in FOOTER_LINKS:
+    cols_src = [DEV_FOOTER_START if guide == "dev" and h == "ابدأ" else (h, i) for h, i in FOOTER_LINKS]
+    for heading, items in cols_src:
         lis = "".join('<li><a href="%s">%s</a></li>'
                       % (href.format(base=base), html.escape(text))
                       for href, text in items)
@@ -224,7 +268,7 @@ def footer_html(base):
 
 
 def page_shell(title, body, base, description="", active=None, canon_path="",
-               with_search=True, extra_js=(), with_nav=False, icon=None):
+               with_search=True, extra_js=(), with_nav=False, icon=None, guide="user"):
     """قالبُ الصفحة.
 
     `product=True` يضيف ورقةَ أنماط المنتج ويحذف درجَ التوثيق. وفُصلت الورقتان
@@ -253,7 +297,7 @@ def page_shell(title, body, base, description="", active=None, canon_path="",
 <link rel="icon" href="{icon}" type="image/svg+xml">
 <link rel="canonical" href="{canon}">
 {css}
-<body data-base="{base}">
+<body data-base="{base}" data-index="{index}" data-other="{other}" data-other-name="{other_name}">
 {header}
 <div class="nav-scrim" hidden></div>
 {body}
@@ -264,8 +308,11 @@ def page_shell(title, body, base, description="", active=None, canon_path="",
            icon=html.escape(icon or base + "/assets/icon.svg"),
            canon=html.escape(ORIGIN + "/" + canon_path),
            css="\n".join(css),
-           header=header_html(base, active, with_search, with_nav),
-           body=body, footer=footer_html(base), scripts="\n".join(scripts))
+           index=html.escape(GUIDES[guide]["index"]),
+           other=html.escape(GUIDES[OTHER_GUIDE[guide]]["href"]),
+           other_name=html.escape(GUIDES[OTHER_GUIDE[guide]]["name"]),
+           header=header_html(base, active, with_search, with_nav, guide),
+           body=body, footer=footer_html(base, guide), scripts="\n".join(scripts))
 
 
 # ── جزيرةُ بيانات: لواجهة المنتج (`pages`) ──

@@ -7190,7 +7190,7 @@ def _project_urls_single_source():
 # ملفٍّ لا يصيّره أحدٌ يصل المستخدمَ نصًّا مكانَ رابط — والبناءُ أخضر.
 # صفحاتُ المحتوى: رابطُ محرابِ المتصفّح في ترويسة القيود، يصيّره المولِّدُ قبل التحليل.
 _URL_SITE_CONTENT = (
-    ("site/build.py", 'raw = render_urls(open(os.path.join(CONTENT, fn), encoding="utf-8").read())'),
+    ("site/build.py", 'raw = render_urls(open(os.path.join(content_dir, fn), encoding="utf-8").read())'),
     ("site/sitegen/data.py", "return _URLS_MOD.render(text, URLS)"),
 )
 _URL_RENDERED = {
@@ -7202,6 +7202,8 @@ _URL_RENDERED = {
     "site/content/policies.md": _URL_SITE_CONTENT,
     "site/content/start.md": _URL_SITE_CONTENT,
     "site/content/terminal.md": _URL_SITE_CONTENT,
+    # ودليلُ المساهم (‏`site/dev/`) يمرّ بالدالّة نفسِها (‏`_collect` في `build.py`): روابطُه إلى ملفّات المستودع.
+    "site/dev/start.md": _URL_SITE_CONTENT,
     # ملاحظاتُ الإصدار يبنيها المولِّدُ مُصيَّرةً؛ و`v1_126` سجلٌّ تاريخيٌّ حرفيّ (‏url_allowlist.json).
     "release-notes/v1_143.md": (
         ("site/sitegen/notes.py", "out[name] = render_urls(text)"),
@@ -9112,6 +9114,10 @@ CLIMB_ALLOWED = {
         "‏site_guard حزمةٌ فرعيّةٌ من docs/ تنتقل معها؛ أبوها هو docs/ أينما كانت",
     ("tests/docs/dl_sandbox.js", "'data-base' ? '..'"):
         "قيمةُ سِمةٍ في DOM وهميّ (‏data-base لصفحةٍ في مجلّدٍ فرعيّ)، لا مسارُ ملفّ",
+    ("tests/docs/site_guard/guides.py", 'if joined == ".." or joined.startswith("../"):'):
+        "يحلّ رابطَ href داخل مخرَج الموقع كما يحلّه المتصفّح ويرفض ما خرج منه، لا يصعد في المستودع",
+    ("tests/docs/site_guard/guides.py", 'if path.endswith("/") or path in ("", ".", ".."):'):
+        "رابطُ href ينتهي بمجلّدٍ فيُكمَل بـ index.html كما يفعل المضيف، لا مسارُ ملفٍّ في المستودع",
     ("tests/meta/mutation.mjs", '!r.split("/").includes("..")'):
         "يرفض `..` في مسارات الطفرات، لا يصعد بها",
     ("tests/meta/mutation.mjs", '.replace("$HERE/../", "")'):
