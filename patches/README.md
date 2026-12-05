@@ -1,41 +1,85 @@
-# رُقَع الطبقة الثالثة (Core Patches)
+# الطبقة الثالثة — كلُّ تغييرٍ في VS Code نفسِه
 
-هذا المجلّد يحوي **رُقَع وقت-البناء** التي تُطبَّق على شجرة المنبع (راجع
-[`../build/prepare.sh`](../build/prepare.sh)). كلّ رُقعة هنا = **دَيْن دمج**.
+هذا المجلّد بابُ **الطبقة الثالثة** (راجع
+[`../docs/architecture/three-layer-model.md`](../docs/architecture/three-layer-model.md)): ما
+يعدّل VS Code ولا يبلغه إعدادٌ ولا إضافة. أمّا بناءُ محراب نفسُه — سكربتاتُه، وترقيعُ سكربتات
+VSCodium، وأدواتُ البناء — فمكانُه [`../build/`](../build/).
 
-> **مؤشّر صحّة المشروع = عدد الملفّات هنا.** كلّما قلّ، قلّ دَيْن الصيانة. راجع
-> [`../docs/architecture/three-layer-model.md`](../docs/architecture/three-layer-model.md).
+## أنواعُ الرقعة الأربعة
 
-## متى تُسمح رُقعة نواة؟
+| # | النوع | كيف يُطبَّق | متى |
+|---|---|---|---|
+| 1 | **مرقِّعُ مصدر** (‏`source/`) | بايثون يبحث عن مِرساةٍ نصّيّة في ملفٍّ من مصدر vscode فيستبدلها أو يحقن بعدها. يُعاد تشغيلُه بلا أثر، ويحفظ نهاياتِ الأسطر | قبل التصريف، داخل `build.sh` المنبع |
+| 2 | **رقعةُ منبع** (‏`upstream/`) | diff موحَّد يُطبَّق بـ`git apply --3way`، مكتوبٌ بأسلوب المنبع ليُرفَع إلى microsoft/vscode، ويُحذَف حين يُقبَل | قبل التصريف |
+| 3 | **أصولُ القشرة** (‏`shell/`) | أوراقُ CSS وخطٌّ تُنسَخ إلى `media/`، ويحقن استيرادَها مرقِّعُ مصدر | قبل التصريف |
+| 4 | **مرقِّعُ مخرَج** (‏`output/`) | بايثون يعدّل VS Code **بعد** تصريفه وتصغيره | بعد البناء |
 
-فقط حين **يستحيل** تحقيق الهدف من الطبقة الأولى (إضافة محزومة) أو الثانية (تجاوز بناء).
-أمثلة مبرَّرة (تأتي في م3): اتّجاه القشرة (workbench dir=rtl)، اتّجاه Monaco، محارف
-تحكّم bidi (Trojan-Source)، التفاف الأسطر RTL، إزالة التتبّع.
+والملفُّ الذي **يملكه مرقِّعٌ واحد** (وحدةُ TS يُضيفها إلى الشجرة مثلًا) يسكن معه في مجلّدٍ
+باسمه؛ والمرقِّعُ الذي لا ملحقاتِ له ملفٌّ في مجلّد موضوعه. ولا أرقامَ في أسماء المرقِّعات:
+**ترتيبُ التطبيق مكانُه المانيفست**، فكتلةُ الحقن تخلط رقعَ المنبع بين المرقِّعات.
 
-## سياسة الرُقَع الذرّيّة
+## الشجرة المعتمدة
 
-- **رُقعة واحدة = غرض واحد** باسم وصفيّ: `NNN-وصف-موجز.patch`.
-- لكلّ رُقعة تعليق رأسيّ: **الغرض، الملفّات المنبعيّة، الطبقة، ولماذا تعذّرت طبقة أدنى**.
-- تُولَّد بـ`git diff` من شجرة المنبع وتُطبَّق بـ`git apply --3way` (تتسامح مع انجراف المنبع).
-- تُراجَع عند كلّ مزامنة منبع (م5): إن فشلت رُقعة ⇐ **أصلِحها أو ارفعها لطبقة أدنى**، لا تجمّد.
+> **النقلُ لم يقع بعد.** المرقِّعاتُ اليوم في `../build/`، ورقعُ المنبع ووحداتُ TS في
+> `core/`، والأوراقُ في جذر هذا المجلّد، والمانيفست في
+> [`../tests/patch_manifest.py`](../tests/patch_manifest.py). هذه الشجرةُ وجهتُها، ويسبقها أن
+> تُقرأ المساراتُ كلُّها من المانيفست — فلا يُسقِط مسارٌ منقولٌ خطأً رقعةً بصمت.
 
-## مؤشّر الصحّة — رُقَع النواة الحاليّة (الطبقة 3)
+```
+patches/
+│  README.md
+│  manifest.py                           ← الترتيب · المراحل · الملفّات المستهدفة
+│
+├─ source/                               ← النوع 1
+│  ├─ rtl/
+│  │     patch_workbench_rtl.py
+│  │     patch_menubar_rtl.py
+│  │     patch_menu_rtl.py
+│  │     patch_splitview_rtl.py
+│  │     patch_sash_rtl.py
+│  │     patch_gridview_marker.py
+│  │     patch_tabsdrop_rtl.py
+│  │     patch_xterm_bidi.py             ← ويعمل بعد البناء كذلك
+│  ├─ arabic/
+│  │  │  patch_main_locale.py
+│  │  │  patch_html_lang.py
+│  │  │  patch_dialog_style.py
+│  │  └─ settings_labels/
+│  │        patch_settings_labels.py
+│  │        mihrabSettingsLexicon.ts
+│  ├─ welcome/
+│  │     patch_welcome_rtl.py
+│  │     patch_walkthrough_dir.py
+│  │     patch_walkthroughs_drop.py
+│  │     patch_welcome_web_entries.py
+│  ├─ ui/
+│  │     patch_floating_gap.py
+│  │     patch_activitybar_card.py
+│  │     patch_menu_tokens.py
+│  └─ identity/
+│     │  patch_policy_links.py
+│     │  patch_win_metadata.py
+│     └─ config_folder/
+│           patch_config_folder.py
+│           mihrabConfigFolder.ts
+│           mihrabConfigFolderResolve.ts
+│
+├─ upstream/                             ← النوع 2
+│     010-editor-text-direction.patch … 036-release-notes-source.patch
+│
+├─ shell/                                ← النوع 3
+│  │  mihrab-rtl.css
+│  │  mihrab-identity.css
+│  │  mihrab-glass.css
+│  └─ fonts/
+│
+└─ output/                               ← النوع 4
+      patch_workbench_font.py
+      patch_web_host.py
+```
 
-> مصدر vscode يُستنسَخ ويُعاد ضبطه (`git reset`) داخل البناء، فرُقَعه تُطبَّق عبر **حقن
-> `build.sh` المنبع** (بعد `cd vscode`) من ملفّات مُجهَّزة تنجو من الـreset — لا من هذا
-> المجلّد (الذي يطبّقه `prepare.sh` على شجرة VSCodium، لا vscode). تُعدّ كلّها هنا للمؤشّر.
-
-| # | الرُقعة | الملفّ | المبرّر |
-|---|--------|--------|--------|
-| 1 | اللغة الافتراضيّة العربيّة | `src/mainImpl.ts` (`getUserDefinedLocale` ← `product.defaultLocale`) | لا سبيل لضبط لغة الواجهة الافتراضيّة من الطبقتين 1/2؛ الحلّ في النواة قبل تحميل الإضافات. مرقِّعها `build/patch_main_locale.py` (idempotent). |
-| 2 | اتّجاه القشرة RTL (م3، RTL-0) | `src/vs/workbench/browser/workbench.ts` (`dir="rtl"` على `.monaco-workbench` **و`documentElement`/`<html>`** + استيراد `media/mihrab-rtl.css`) | اتّجاه القشرة الجذر يتعذّر من إعداد/إضافة. ضبط `<html dir=rtl>` يورّث الاتّجاه لكلّ شيء — بما فيه مضيفو Shadow DOM (القوائم السياقيّة) والنوافذ المساعِدة (عبر `trackAttributes`). الكود يبقى LTR عبر `mihrab-rtl.css`. مرقِّعها `build/patch_workbench_rtl.py`. |
-| 3 | محاذاة منسدلة شريط القوائم RTL (م3، RTL-2) | `src/vs/base/browser/ui/menu/menubar.ts` (فرع RTL يثبّت الحافّة اليمنى للمنسدلة) | الموضع محسوب بـJS (`style.left`)؛ في RTL كانت المنسدلة تخرج من حافّة النافذة اليمنى. لا سبيل لإصلاحه من CSS/إعداد. مرقِّعها `build/patch_menubar_rtl.py` (idempotent، واعٍ بـCRLF). |
-| 4 | القوائم المنسدلة/السياقيّة RTL (م3، RTL-2) | `src/vs/base/browser/ui/menu/menu.ts` (تعديلان: `expandDirection`←Left، **وحقن CSS اتّجاهيّ في مولّد `getMenuWidgetCSS`**) | تعاقب الفرعيّة منطق JS. **الأهمّ**: القوائم السياقيّة تُصيَّر في **Shadow DOM** فلا يخترقها CSS المستند؛ لذا حُقنت قواعد RTL داخل مولّد CSS القائمة نفسه (محدِّد مزدوج `:host-context([dir=rtl])`+`.monaco-workbench[dir=rtl]`، `direction:rtl` صريحة لعكس ترتيب flex). مرقِّعها `build/patch_menu_rtl.py`. |
-
-| 5 | اتّجاه SplitView الأفقيّ عامًّا RTL (م3، RTL-2) | `src/vs/base/browser/ui/splitview/splitview.ts` (`HorizontalViewItem` ← `right`) | **كلّ** SplitView أفقيّ مستقلّ (إعدادات، اختصارات، peek، master-detail) يتدفّق RTL. **باستثناء `.monaco-grid-view`** (شبكة القشرة تُدار بإعادة ترتيب العقد عبر إعداد موضع الشريط الجانبي؛ قلبها = قلب مزدوج). مرقِّعها `build/patch_splitview_rtl.py`. |
-| 6 | موضع المقبض العموديّ RTL (م3، RTL-2) | `src/vs/base/browser/ui/sash/sash.ts` (`Sash.layout` VERTICAL ← `right`) | مُرافِقة لـ#5: يقلب المقبض ليحاذي العروض المقلوبة (نفس القيد: rtl + خارج الشبكة). لولاه لوقع المقبض في مكان خطأ. فاصل SplitView يُقلَب في `mihrab-rtl.css` (قاعدة 12). مرقِّعها `build/patch_sash_rtl.py`. |
-
-| 7 | وسم splitview الشبكة RTL (م3، RTL-2 مساعِدة) | `src/vs/base/browser/ui/grid/gridview.ts` (`mihrab-grid-sv` على `splitview.el`) | يميّز splitview الذي يُنشئه gridview (شبكة القشرة **وشبكة المحرّر**) كي تستثنيه #5/#6 عبر «أقرب splitview بلا الوسم». يعالج أنّ `.monaco-grid-view` لا يميّز الشبكتين (محرّر الإعدادات داخل شبكة المحرّر — رصدته مراجعة الشيفرة). مرقِّعها `build/patch_gridview_marker.py`. |
+وما يخرج من هنا: `patch_extension_nls.py` (حقنُ ترجمات الإضافات) إلى بناء محراب، و
+`directional-icons.json` (لا يقرؤه إلّا فحصُ L0) إلى `../tests/static/`.
 
 ## رُقَعُ المنبع (diff) — دَينٌ في طريقه إلى السداد
 
@@ -101,10 +145,9 @@
 المثبَّتة نفسِها. **لا يُحرَّر هذا الملفّ يدويًّا**: يُعدَّل في الشوكة ويُعاد توليدُه بـ
 `git diff <العقدة>..HEAD -- src/`. وحارسُ L1 يُطبِّقه على المنبع المثبَّت في كلّ تشغيل.
 
-**عدد رُقَع النواة = 7** (التعريب + RTL-0 + قوائم شريط + قوائم Shadow DOM + SplitView عامّ + المقبض + وسم الشبكة). كلّما قلّ، قلّ دَيْن الدمج. باقي RTL
-يُنجَز قدر الإمكان بالطبقتين 1/2 (إعداد `sideBar.location:right` في إضافة `mihrab-shell`،
-وورقة `mihrab-rtl.css`)؛ رُقَع النواة المتبقّية (قوائم سياقيّة، ترتيب أزرار الحوار) تأتي في
-RTL-2 حصرًا حيث تعجز CSS. الجرد الكامل: [`../docs/rtl/rtl-inventory.md`](../docs/rtl/rtl-inventory.md).
+باقي RTL يُنجَز قدر الإمكان بالطبقتين 1/2 (إعداد `sideBar.location:right` في إضافة
+`mihrab-shell`، وورقة `mihrab-rtl.css`). الجرد الكامل:
+[`../docs/rtl/rtl-inventory.md`](../docs/rtl/rtl-inventory.md).
 
 ## ⚠️ كمينٌ قبل أن تُكتَب رقعتُك: بصمةُ ‏CSP في مستضيف الـwebview
 

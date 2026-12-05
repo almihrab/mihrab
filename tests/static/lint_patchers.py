@@ -504,6 +504,22 @@ def _core_diffs_wired():
             f"‏{diff} غيرُ مذكورٍ في patches/README.md — رقعةٌ تُشحَن بلا مبرَّرٍ مكتوب")
 
 
+@check("كلُّ مرقِّعِ مصدرٍ مذكورٌ في شجرة patches/README.md")
+def _source_patchers_in_readme():
+    """شجرةُ `patches/README.md` خريطةُ المطوّر إلى الطبقة الثالثة: منها يعرف أين يسكن المرقِّع.
+
+    وجدولُها السابق تجمّد على «سبعِ رُقَع» والمرقِّعاتُ إحدى وعشرون — خريطةٌ تُسقِط ثلثَيها
+    تُرسِل القارئَ إلى البحث في المستودع، وهو ما وُضعت لتمنعه. فكلُّ مرقِّعٍ في المانيفست
+    يُذكَر فيها باسمه، ومرقِّعٌ جديدٌ لا يُضاف إليها يُفشِل L0.
+    """
+    readme = _read(os.path.join(ROOT, "patches/README.md"))
+    names = [n for n, _m, _t in M.PATCHERS]
+    assert names, "لا مرقِّعاتِ مصدرٍ في المانيفست — عمِيَ الفحص"
+    missing = [n for n in names if n not in readme]
+    assert not missing, (
+        f"مرقِّعاتٌ غيرُ مذكورةٍ في شجرة patches/README.md: {missing} — أضِفها في مجلّد موضوعها")
+
+
 # ───────────────────── L0-2ب: بنية FILES في مرقِّعات الجذر ─────────────────────
 @check("FILES في مرقِّعات الجذر سليمة (وسوم فريدة، عدّ موجب، شكل صحيح)")
 def _editor_files_shape():
