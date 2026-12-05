@@ -1480,8 +1480,8 @@
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py",
       "file": "site/build.py",
-      "old": "\".nojekyll\"), \"w\", encoding=\"utf-8\").close()",
-      "new": "\".nojekyll\"), \"w\").close()",
+      "old": "open(os.path.join(CONTENT, fn), encoding=\"utf-8\").read()",
+      "new": "open(os.path.join(CONTENT, fn)).read()",
       "expect": "[DET-01]",
       "why": "‏open() نصّيٌّ بلا ترميز يقرأ بمحلّيّة الجهاز — و`PYTHONUTF8` لا يكشفه على لينكس."
     },
@@ -1620,8 +1620,8 @@
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py",
       "file": "site/build.py",
-      "old": "    open(os.path.join(OUT, \".nojekyll\"), \"w\", encoding=\"utf-8\").close()\n",
-      "new": "    open(os.path.join(OUT, \".nojekyll\"), \"w\", encoding=\"utf-8\").close()\n    if not os.environ.get(\"MIHRAB_SITE_OUT\"):\n        with open(os.path.join(OUT, \"assets\", \"docs.js\"), \"a\", encoding=\"utf-8\") as _x:\n            _x.write(\" \")\n",
+      "old": "    write(os.path.join(OUT, \"_redirects\"), build_redirects())\n",
+      "new": "    write(os.path.join(OUT, \"_redirects\"), build_redirects())\n    if not os.environ.get(\"MIHRAB_SITE_OUT\"):\n        with open(os.path.join(OUT, \"assets\", \"docs.js\"), \"a\", encoding=\"utf-8\") as _x:\n            _x.write(\" \")\n",
       "expect": "يخالف البناءَ النظيفَ بالبايت",
       "why": "[OUT-02] البناءُ يكتب في `site/public/` (ما يحزمه النشر) شيئًا لا يكتبه في مجلّدٍ آخر: يُشحَن ما لم يُقَس. والمرجعُ بناءٌ نظيفٌ في مجلّدٍ مؤقّت لا مصدرُ الأصول.",
       "sec": "s04_out02_clean_build"
@@ -1901,14 +1901,14 @@
       "why": "قسمٌ لا يكتب في السياق اسمًا يقرؤه قسمٌ بعده (‏_css_get، محرّكُ CSS): التشغيلُ الأخضر لا يراه لأنّ القارئَ يقرؤه بشرط وجوده، ومسارُ الفشل يرمي NameError بدل رسالة العطب."
     },
     {
-      "id": "out-nojekyll-not-written",
+      "id": "out-required-file-not-written",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py",
       "file": "site/build.py",
-      "old": "    open(os.path.join(OUT, \".nojekyll\"), \"w\", encoding=\"utf-8\").close()\n",
+      "old": "    write(os.path.join(OUT, \"_redirects\"), build_redirects())\n",
       "new": "    pass\n",
-      "expect": "ملفٌّ إلزاميّ مفقود في المخرَج: .nojekyll",
-      "why": "المولِّدُ يكفّ عن كتابة `.nojekyll`: مرآةُ Pages تمرّر المخرَجَ على Jekyll فتحذف ما يبدأ بشرطةٍ سفليّة. ‏[الملفّات الإلزاميّة] لم يمرّ بمسار فشلها مُصاب.",
+      "expect": "ملفٌّ إلزاميّ مفقود في المخرَج: _redirects",
+      "why": "المولِّدُ يكفّ عن كتابة `_redirects`: تحويلاتُ المضيف تسقط ولا يقول شيء. ‏[الملفّات الإلزاميّة] لم يمرّ بمسار فشلها مُصاب.",
       "sec": "s03_required_files"
     },
     {
@@ -1939,7 +1939,7 @@
       "guard": "python tests/docs/check_site.py",
       "file": "site/sitegen/pages.py",
       "old": "<a class=\"btn btn-ghost\" href=\"./docs/\">",
-      "new": "<a class=\"btn btn-ghost\" href=\"https://almihrab.github.io/docs/\">",
+      "new": "<a class=\"btn btn-ghost\" href=\"https://mihrab.dev/docs/\">",
       "expect": "رابطٌ مطلقٌ إلى مضيفٍ بعينه في index.html",
       "why": "رابطٌ مطلقٌ إلى `https://mihrab.dev/` يُلصَق في الصفحة الأولى: يعمل على الأصل ويكسر أيَّ مرآةٍ تحت بادئة بصمت (ق-02).",
       "sec": "s12_no_absolute_paths"
@@ -3337,8 +3337,8 @@
     {
       "id": "urls-site-no-slash",
       "file": "urls.json",
-      "old": "\"site\": \"https://almihrab.github.io/mihrab/\",",
-      "new": "\"site\": \"https://almihrab.github.io/mihrab\",",
+      "old": "\"site\": \"https://mihrab.dev/\",",
+      "new": "\"site\": \"https://mihrab.dev\",",
       "expect": "ينتهي بـ`/`",
       "why": "[URL-01] ‏`site` بلا شرطةٍ أخيرة: كلُّ مسارٍ يُلحَق به يلتصق باسم النطاق.",
       "guardFile": "tests/static/lint_patchers.py",

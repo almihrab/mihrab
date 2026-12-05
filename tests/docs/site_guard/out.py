@@ -172,7 +172,7 @@ def s02_gen01_sitegen_bounds(c):
             print("❌ فشل بناءُ الموقع (خرج %d):\n     %s" % (r.returncode, "\n     ".join(_tail) or "بلا خرج"))
             return 1
         check(not _survived, lambda: "بوائتُ في `site/public/` نجت البناءَ الحقيقيّ: %s — وهذا المجلّدُ بعينه "
-            "ما يرفعه `docs-pages.yml` إلى Pages [OUT-01]" % "، ".join(_survived))
+            "ما ينشره `docs-pages.yml` [OUT-01]" % "، ".join(_survived))
 
     with open(os.path.join(SITE, "data", "site.json"), encoding="utf-8") as f:
         data = json.load(f)
@@ -187,7 +187,7 @@ def s03_required_files(c):
     # ── الصفحاتُ الإلزاميّة ──
     required = ["index.html", "download/index.html", "docs/index.html",
                 "keyboard/index.html", "start/index.html",
-                "search-index.json", "dl/releases.json", ".nojekyll", "_headers", "_redirects",
+                "search-index.json", "dl/releases.json", "_headers", "_redirects",
                 # دليلُ المساهم: صفحتُه الأولى (بابُه من الصفحة الأولى والترويسة) وصفحاتُه وفهرسُ بحثه.
                 "dev/index.html", "dev/start/index.html", "dev/layout/index.html",
                 "dev/search-index.json",
@@ -230,8 +230,8 @@ def s04_out02_clean_build(c):
             _t = {}
             for _dp, _dn, _fs in os.walk(_root):
                 # **لا وصلةَ في المخرَج، مجلّدًا ولا ملفًّا**: ‏`os.walk` لا ينزل في وصلة مجلّد فتغيب
-                # عن الطرفين ويتطابقان، و`open` يتبع وصلةَ الملفّ فيطابق محتواها — و`upload-pages-artifact`
-                # يتبع الوصلةَ (‏`tar --dereference`) فيُنشَر ما وراءها. و`islink` لا يرى
+                # عن الطرفين ويتطابقان، و`open` يتبع وصلةَ الملفّ فيطابق محتواها — والرفعُ
+                # يتبع الوصلةَ فيُنشَر ما وراءها. و`islink` لا يرى
                 # junction ويندوز (والفحصُ يجري عليه محلّيًّا)، فـ`isjunction` معه.
                 for _d in list(_dn):
                     if _linked(os.path.join(_dp, _d)):
@@ -327,8 +327,8 @@ def s08_out03_nothing_foreign(c):
         for _cm in re.finditer(r"@import\b|url\(\s*['\"]?(?:https?:)?//", _ct, re.I):
             bad("[OUT-03] %s يحمّل من خارجه: «%s»" % (_cn, _ct[_cm.start():_cm.start() + 70].split("\n")[0]))
     _RES = re.compile(r"""<(script|link|img|iframe|source|video|audio|embed|object)\b[^>]*?\b(src|href|data)\s*=\s*["']((?:https?:)?//[^"'/]+)([^"']*)""", re.I)
-    # الأصلُ من urls.json لا مكتوبًا هنا — كما في [W404]: يُغيَّر في مكانٍ واحد. ومضيفُ Pages
-    # مشتركٌ بين مستودعات المنظّمة: موردٌ عليه خارجَ مسار `site` (‏`<المضيف>/<مستودعٌ آخر>/…`)
+    # الأصلُ من urls.json لا مكتوبًا هنا — كما في [W404]: يُغيَّر في مكانٍ واحد. و`site` قد يحمل مسارًا
+    # على مضيفٍ مشترك (مرآةٌ تحت بادئة): موردٌ عليه خارجَ مسار `site` (‏`<المضيف>/<مستودعٌ آخر>/…`)
     # أصلٌ آخرُ فعلًا وإن طابق المضيف — فيُشترَط المسارُ كاملًا، كضلع [W404] ③ في كلّ صفحة.
     _SITE = URLS["site"]
     _SITE_ORIGIN = "/".join(_SITE.split("/", 3)[:3]).lower()
@@ -588,7 +588,7 @@ def s13_local_assets_exist(c):
 
 def s42_out01_fresh_output(c):
     # ── المخرَجُ يبدأ فارغًا، ولا يُمحى ما ليس مخرَجًا [OUT-01] ──
-    # ‏`docs-pages.yml` يرفع `site/public/` كلَّه إلى Pages، والبناءُ يَعِد أنّ «ما لم يُبنَ هذه المرّة
+    # ‏`docs-pages.yml` ينشر `site/public/` كلَّه، والبناءُ يَعِد أنّ «ما لم يُبنَ هذه المرّة
     # ليس موجودًا هناك». والوعدُ يصدق فقط إن بدأ `public/` فارغًا — وكان لا
     # يبدأ: صفحةٌ حُذفت من `content/` بقيت تُنشَر بلا خطأ. ويُقاس هنا **بأربعة
     # بناءاتٍ حقيقيّة** في مجلّدٍ مؤقّت لا بقراءة المصدر: (١) مخرَجٌ سابقٌ فيه

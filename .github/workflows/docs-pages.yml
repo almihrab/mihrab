@@ -1,15 +1,15 @@
-# نشرُ موقع توثيق محراب العربيّ: على Cloudflare Pages، وعلى GitHub Pages ما دام `site` فيه.
+# نشرُ موقع توثيق محراب العربيّ على Cloudflare Pages (‏`site` في urls.json، ق-15).
 #
 # المولِّدُ لنا (site/build.py) لا Jekyll: دعمُ RTL في القوالب الجاهزة طبقةٌ مضافة
 # تغطّي التخطيطَ ولا تغطّي عزلَ bidi ولا اتّجاهَ الدرج ولا تخطيطَ الطباعة — وهي
 # بالضبط الحالاتُ التي بُني الموقعُ لأجلها.
 #
 # ما يُنشَر هنا **هو الموقع** (‏`site` في urls.json)، وإليه تشير هويّةُ المنتج و`rel=canonical`
-# في كلّ صفحة. والثنائيّاتُ لا تسكنه: هي في إصدارات GitHub (‏`downloads`)، وPages ليس
+# في كلّ صفحة. والثنائيّاتُ لا تسكنه: هي في إصدارات GitHub (‏`downloads`)، والموقعُ ليس
 # مخزنَ ملفّات. والمانيفستُ (‏`dl/releases.json`) يُبنى معه من site/data/releases.json.
 #
-# بناءٌ واحدٌ وفحصٌ واحد، ثمّ نشرٌ إلى المضيفين من المخرَج نفسِه بايتًا بايتًا: وظيفةُ
-# `cloudflare` تنزّل ما رفعه `build` ولا تبني ثانية.
+# بناءٌ وفحصٌ في `build`، ثمّ نشرُ المخرَج نفسِه بايتًا بايتًا: وظيفةُ `cloudflare` تنزّل ما رفعه
+# `build` ولا تبني ثانية.
 name: الموقع — بناء ونشر
 
 on:
@@ -35,11 +35,9 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: site-deploy
   cancel-in-progress: false
 
 jobs:
@@ -61,35 +59,20 @@ jobs:
         run: python tests/docs/check_site.py
 
       # شاهدُ البناء `.mihrab-site-build` أثرٌ داخليٌّ لـ`build.py` (يأذن للبناء التالي
-      # بمحو المخرَج) لا جزءٌ من الموقع، و`upload-pages-artifact` يرفع المجلّدَ كلَّه
+      # بمحو المخرَج) لا جزءٌ من الموقع، والرفعُ يحمل المجلّدَ كلَّه
       # بلا استثناء. فيُزال هنا بعد الفحص لا قبله: الفحصُ يبني
       # ويقيس المخرَجَ كما يُنتجه `build.py`، والرفعُ ينشر الموقعَ لا أثرَه.
       - name: إزالةُ شاهد البناء قبل الرفع
         run: rm -f site/public/.mihrab-site-build
 
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site/public
-
-      # ونسخةٌ للنشر إلى Cloudflare: ‏`upload-pages-artifact` يحزمها tar لا يقرؤه غيرُ Pages.
-      # و`include-hidden-files` لأنّ المخرَجَ يُنشَر كما بُني (‏`.nojekyll` فيه).
+      # المخرَجُ أثرًا لوظيفة `cloudflare`. و`include-hidden-files` لأنّ المخرَجَ يُنشَر كما بُني:
+      # ملفٌّ يبدأ بنقطةٍ لا يسقط من الرفع صامتًا.
       - uses: actions/upload-artifact@v4
         with:
           name: site
           path: site/public
           include-hidden-files: true
           retention-days: 7
-
-  deploy:
-    needs: build
-    if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
 
   cloudflare:
     # النشرُ إلى Cloudflare Pages بـwrangler (‏`pages deploy`: رفعٌ مباشرٌ بلا ربطٍ بالمستودع).
@@ -100,7 +83,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: cloudflare
-    # ما يعمل هنا ومعه مفتاحُ Cloudflare لا يحتاج من GitHub إلّا القراءة: لا `pages` ولا `id-token`.
+    # ما يعمل هنا ومعه مفتاحُ Cloudflare لا يحتاج من GitHub إلّا القراءة.
     # والمفتاحُ نفسُه في الخطوات الثلاث التي تكلّم Cloudflare وحدها، لا في التثبيت.
     permissions:
       contents: read
