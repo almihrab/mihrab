@@ -39,7 +39,7 @@ import web_tree  # noqa: E402
 
 bad = ran = 0
 # العددُ ثابت: حالةٌ تسقط من الجدول، أو فرعٌ لا يُبلَغ، يُنقص `ran` والاختبارُ أخضر.
-TOTAL = 54
+TOTAL = 63
 
 
 def report(ok, label, detail=""):
@@ -109,6 +109,8 @@ TREE = {
     "product.web.js": b"globalThis._MIHRAB_PRODUCT={}",
     "node_modules/@xterm/xterm/lib/xterm.js": b"xterm",
     "out/vs/workbench/workbench.web.main.internal.css": b"css",
+    "out/vs/workbench/services/extensions/worker/webWorkerExtensionHostIframe.html": b"<html>iframe</html>",
+    "out/vs/workbench/contrib/webview/browser/pre/index.html": b"<html>webview</html>",
 }
 NOT_FOUND = b"<html>404</html>"
 
@@ -163,8 +165,9 @@ with tempfile.TemporaryDirectory() as tmp:
     app = os.path.join(work, "app")
     same = all(open(os.path.join(app, *k.split("/")), "rb").read() == v for k, v in TREE.items())
     report(err is None and n == len(TREE) and same, "أرشيفٌ سليم ⇒ الشجرةُ كما حُزمت", repr((n, err)))
-    report(os.path.isfile(os.path.join(app, "_headers")) and open(os.path.join(app, "404.html"), "rb").read() == NOT_FOUND,
-           "‏_headers وصفحةُ ‎404‎ في جذر ما يُرفع")
+    report(os.path.isfile(os.path.join(app, "_headers")) and open(os.path.join(app, "404.html"), "rb").read() == NOT_FOUND
+           and open(os.path.join(app, "_redirects"), encoding="utf-8").read() == ah.build_redirects(),
+           "‏_headers و_redirects وصفحةُ ‎404‎ في جذر ما يُرفع")
     cfg = json.load(open(os.path.join(work, "wrangler.json"), encoding="utf-8")) if err is None else {}
     report(cfg.get("assets", {}).get("directory") == "app" and not os.path.exists(os.path.join(app, "wrangler.json"))
            and open(os.path.join(work, "csp.txt"), encoding="utf-8").read() == ah.CSP + "\n",
@@ -185,6 +188,7 @@ with tempfile.TemporaryDirectory() as tmp:
             ([("index.html", "file", b"x"), ("../evil", "file", b"x")], "عضوٌ يصعد خارج الشجرة"),
             ([("index.html", "file", b"x"), ("/abs", "file", b"x")], "عضوٌ بمسارٍ مطلق"),
             ([("index.html", "file", b"x"), ("a/./b", "file", b"x")], "عضوٌ بمقطع `.`"),
+            ([("index.html", "file", b"x"), ("C:x", "file", b"x")], "عضوٌ بنقطتين (‏`C:x` على ويندوز خارج الشجرة)"),
             ([("index.html", "file", b"x"), ("link", "sym", "/etc/passwd")], "وصلةٌ رمزيّة")):
         a = os.path.join(tmp, "bad.tar.gz")
         raw_tar(a, members)
@@ -238,17 +242,22 @@ WANT = {
     "form-action": {"'none'"},
     "frame-ancestors": {"'none'"},
 }
-csp = {w[0]: set(w[1:]) for w in (p.split() for p in H.get("/", {}).get("content-security-policy", "").split(";")) if w}
-report(csp == WANT, "السياسةُ على `/` توجيهًا توجيهًا بقيمه كاملة (‏frame-ancestors 'none' وأصلُ site في connect-src)",
-       repr({k: (csp.get(k), WANT.get(k)) for k in set(csp) | set(WANT) if csp.get(k) != WANT.get(k)}))
-report(set(H) == {"/*", "/"} and not any("content-security-policy" in v for k, v in H.items() if k != "/"),
-       "لا سياسةَ إلّا على `/` (‏`/out/*` يحمل سياستَيه المنبعيّتين)", repr(H))
-report(not (set(H.get("/*", {})) & set(H.get("/", {}))) and H.get("/*", {}).get("x-content-type-options") == "nosniff",
+for _page in ("/", "/index.html"):   # كلاهما يخدم الصفحة (بلا معالجة HTML)
+    csp = {w[0]: set(w[1:]) for w in (p.split() for p in H.get(_page, {}).get("content-security-policy", "").split(";")) if w}
+    report(csp == WANT, "السياسةُ على `%s` توجيهًا توجيهًا بقيمه كاملة (‏frame-ancestors 'none' وأصلُ site في connect-src)" % _page,
+           repr({k: (csp.get(k), WANT.get(k)) for k in set(csp) | set(WANT) if csp.get(k) != WANT.get(k)}))
+report(set(H) == {"/*", "/", "/index.html"} and "content-security-policy" not in H.get("/*", {}),
+       "لا سياسةَ إلّا على الصفحة (‏`/out/*` يحمل سياستَيه المنبعيّتين)", repr(H))
+report(ah.build_redirects() == "/ /index.html 200\n",
+       "‏`/` يُعاد كتابتُه إلى الصفحة بـ‎200‎ (بلا معالجة HTML لا يُخدَم)", repr(ah.build_redirects()))
+report(not (set(H.get("/*", {})) & (set(H.get("/", {})) | set(H.get("/index.html", {}))))
+       and H.get("/*", {}).get("x-content-type-options") == "nosniff",
        "لا اسمَ في الكتلتين المتداخلتين (المضيفُ يجمعه بفاصلة)، و`nosniff` على كلّ ملفّ", repr(H))
 cfg = ah.build_config()
-report(cfg.get("assets") == {"directory": "app", "not_found_handling": "404-page"} and
+report(cfg.get("assets") == {"directory": "app", "not_found_handling": "404-page", "html_handling": "none"} and
        not {"main", "routes", "route"} & set(cfg) and cfg.get("workers_dev") is True,
-       "عاملٌ بلا شيفرةٍ ولا `routes` (النطاقُ يُربط يدويًّا)، وصفحةُ ‎404‎ لكلّ مسارٍ مفقود", repr(cfg))
+       "عاملٌ بلا شيفرةٍ ولا `routes` (النطاقُ يُربط يدويًّا)، وصفحةُ ‎404‎ لكلّ مسارٍ مفقود، و`.html` بلا تحويل",
+       repr(cfg))
 report(re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(cfg.get("compatibility_date"))) is not None,
        "تاريخُ التوافق ثابتٌ مكتوب", repr(cfg.get("compatibility_date")))
 
@@ -280,7 +289,8 @@ report(all(re.search(r"^    defaults:\n      run:\n(?:        .*\n)*?        she
 _jobenv = re.search(r"^    env:\n((?:      .*\n)+)", CF, re.M)
 _steps = re.findall(r"^      - name: (.*)\n        env:\n(?:          .*\n)*?          CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.", CF, re.M)
 report(_jobenv is not None and "secrets." not in _jobenv.group(1) and CF.count("secrets.CLOUDFLARE_API_TOKEN") == 2
-       and len(_steps) == 2, "المفتاحُ في خطوتي النشر والتحقّق وحدهما", repr(_steps))
+       and _steps == ["عنوانُ workers.dev للحساب", "النشرُ إلى Cloudflare Workers"],
+       "المفتاحُ في خطوتي العنوان والنشر وحدهما، والعنوانُ قبل النشر", repr(_steps))
 report("npm ci --ignore-scripts" in CF and "npx --yes" not in text and CF.count("npx --no-install wrangler") == 1
        and "sparse-checkout: .github/cloudflare/" in CF,
        "wrangler من القفل وحده، ولا شيءَ من الشجرة يُنفَّذ مع المفتاح")
@@ -314,24 +324,31 @@ def run_block(name):
 
 
 VERIFY_SH = run_block("تحقّقٌ ممّا يخدمه المضيف")
-report(bool(VERIFY_SH), "خطوةُ التحقّق تُستخرَج")
+SUB_SH = run_block("عنوانُ workers.dev للحساب")
+report(bool(VERIFY_SH) and bool(SUB_SH), "خطوتا العنوان والتحقّق تُستخرَجان")
 
 # المضيفُ يخدم من `$M_SERVED` (نسخةُ الشجرة)، والمفاتيحُ تعطب ما يُسأل عنه واحدًا واحدًا.
 CURL = r'''#!/bin/bash
-out=""; fmt=""; head=0; url=""
-while [ $# -gt 0 ]; do case "$1" in -o) out=$2; shift 2;; -w) fmt=$2; shift 2;; -H) shift 2;; -sSI|-I) head=1; shift;; -*) shift;; *) url=$1; shift;; esac; done
+out=""; fmt=""; head=0; url=""; follow=0
+while [ $# -gt 0 ]; do case "$1" in -o) out=$2; shift 2;; -w) fmt=$2; shift 2;; -H|--max-redirs) shift 2;; -sSI|-I) head=1; shift;; -L) follow=1; shift;; -*) shift;; *) url=$1; shift;; esac; done
 case "$url" in
-  https://api.cloudflare.com/*/workers/subdomain)
-    if [ "$M_SUB" = null ]; then echo '{"result":null}'; else echo "{\"result\":{\"subdomain\":\"${M_SUB:-acct}\"}}"; fi; exit 0;;
   https://$WORKER.acct.workers.dev/*) path=${url#https://$WORKER.acct.workers.dev/};;
   *) echo "curl: عنوانٌ لا يعرفه المضيفُ المزيَّف: $url" >&2; exit 7;;
 esac
 [ "$M_NET" = fail ] && { echo "curl: (35) TLS connect error" >&2; exit 35; }
+# ما قِيس بـ`wrangler dev`: ‏`@` يُحوَّل إلى `%40` بـ307 دائمًا، و`x.html` إلى `x` مع المعالجة الافتراضيّة.
+redir=0
+case "$path" in *@*) redir=1;; out/*.html) [ -n "$M_HTMLREDIR" ] && redir=1;; esac
 if [ "$head" = 1 ]; then
+  if [ "$redir" = 1 ]; then printf 'HTTP/2 307\r\n'; exit 0; fi
   printf 'HTTP/2 200\r\n'
-  if [ -z "$path" ] && [ "$M_CSP" != no ]; then printf 'content-security-policy: %s\r\n' "${M_CSPVAL:-$(tr -d '\r\n' < "$M_CSPFILE")}"; fi
+  if { [ -z "$path" ] && [ "$M_CSP" != no ]; } || { [ "$path" = index.html ] && [ "$M_IDXCSP" != no ]; }; then
+    printf 'content-security-policy: %s\r\n' "${M_CSPVAL:-$(tr -d '\r\n' < "$M_CSPFILE")}"; fi
   if [ "${path#out/}" != "$path" ] && [ -n "$M_OUTCSP" ]; then printf 'Content-Security-Policy: x\r\n'; fi
   exit 0
+fi
+if [ "$redir" = 1 ] && [ "$follow" = 0 ]; then
+  if [ -n "$out" ]; then : > "$out"; fi; [ -n "$fmt" ] && printf 307; exit 0
 fi
 [ -z "$path" ] && path=index.html
 code=200; file="$M_SERVED/$path"
@@ -339,22 +356,54 @@ if [ "$path" = index.html ]; then
   n=$(( $(cat "$M_STATE/root" 2>/dev/null || echo 0) + 1 )); echo $n > "$M_STATE/root"
   [ -n "$M_STALE" ] && [ "$n" -le "$M_STALE" ] && file="$M_STATE/old"
 fi
-case "$path" in node_modules/*) [ -n "$M_NM" ] && code=$M_NM;; esac
+case "$path" in node_modules/*) [ -n "$M_NM" ] && code=$M_NM;; out/*.html) [ -n "$M_FRAME" ] && code=$M_FRAME;; esac
 if [ ! -f "$file" ] || [ "$code" = 404 ]; then code=${M_404:-404}; file="$M_SERVED/404.html"; [ -n "$M_404BODY" ] && file="$M_STATE/old"; fi
 if [ -n "$out" ]; then cat "$file" > "$out"; else cat "$file"; fi
 [ -n "$fmt" ] && printf '%s' "$code"
 exit 0
 '''
 SLEEP = '#!/bin/bash\necho "$1" >> "$M_STATE/sleeps"\n'
-JQ = r'''#!/bin/bash
+BASH = _bash()
+
+# واجهةُ Cloudflare لخطوة العنوان: رمزُ ‏`M_CODE` وجسمُ `M_BODY`، و000 انقطاع.
+SUB_CURL = r'''#!/bin/bash
+out=""; fmt=""
+while [ $# -gt 0 ]; do case "$1" in -o) out=$2; shift 2;; -w) fmt=$2; shift 2;; -H) shift 2;; *) shift;; esac; done
+if [ "$M_CODE" = 000 ]; then echo "curl: (6) Could not resolve host" >&2; [ -n "$fmt" ] && printf 000; exit 6; fi
+printf '%s' "$M_BODY" > "$out"; printf '%s' "$M_CODE"
+'''
+JQF = r'''#!/bin/bash
 exec "$M_PY" -c '
 import json, sys
-v = json.load(sys.stdin)
+v = json.load(open(sys.argv[2], encoding="utf-8"))
 for k in sys.argv[1].lstrip(".").split("."):
     v = v.get(k) if isinstance(v, dict) else None
-print("null" if v is None else v)' "$2"
+print("null" if v is None else v)' "$2" "$3"
 '''
-BASH = _bash()
+
+
+def subdomain(**env):
+    """خطوةُ العنوان ⇒ (رمزُ الخروج، الإخراج، ما كُتب في GITHUB_ENV)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        b = os.path.join(tmp, "bin")
+        os.makedirs(b)
+        tools = {"curl": SUB_CURL}
+        if not shutil.which("jq"):
+            tools["jq"] = JQF
+        for n, body in tools.items():
+            with open(os.path.join(b, n), "w", encoding="utf-8", newline="\n") as f:
+                f.write(body)
+        sh = os.path.join(tmp, "step.sh")
+        with open(sh, "w", encoding="utf-8", newline="\n") as f:
+            f.write(SUB_SH)
+        genv = os.path.join(tmp, "github_env")
+        open(genv, "w").close()
+        e = dict(os.environ, RUNNER_TEMP=tmp, GITHUB_ENV=genv, CLOUDFLARE_API_TOKEN="t", CLOUDFLARE_ACCOUNT_ID="a",
+                 M_PY=sys.executable)
+        e.update(env)
+        r = subprocess.run([BASH, "-c", 'chmod +x "$1"/*; PATH="$(cygpath -u "$1" 2>/dev/null || echo "$1"):$PATH"; '
+                            'exec bash --noprofile --norc -eo pipefail "$2"', "_", b, sh], env=e, capture_output=True)
+        return r.returncode, (r.stdout + r.stderr).decode("utf-8", "replace"), open(genv, encoding="utf-8").read()
 
 
 def verify(**env):
@@ -369,18 +418,15 @@ def verify(**env):
             f.write(ah.CSP + "\n")
         with open(os.path.join(st, "old"), "wb") as f:
             f.write(b"old")
-        tools = {"curl": CURL, "sleep": SLEEP}
-        if not shutil.which("jq"):
-            tools["jq"] = JQ
-        for n, body in tools.items():
+        for n, body in (("curl", CURL), ("sleep", SLEEP)):
             with open(os.path.join(b, n), "w", encoding="utf-8", newline="\n") as f:
                 f.write(body)
         sh = os.path.join(tmp, "step.sh")
         with open(sh, "w", encoding="utf-8", newline="\n") as f:
             f.write(VERIFY_SH)
+        # بلا المفتاح: خطوةُ التحقّق لا تكلّم الواجهة، والعنوانُ (‏SUB) من خطوته.
         e = dict(os.environ, M_STATE=st, M_SERVED=app, M_CSPFILE=os.path.join(ws, "work", "csp.txt"), RUNNER_TEMP=st,
-                 GITHUB_WORKSPACE=ws, WORKER=ah.WORKER, CLOUDFLARE_API_TOKEN="t", CLOUDFLARE_ACCOUNT_ID="acct",
-                 M_PY=sys.executable, LC_ALL="C.UTF-8", TRIES="3")   # المهلةُ تُقاس نصًّا أعلاه، وتُشغَّل قصيرة
+                 GITHUB_WORKSPACE=ws, WORKER=ah.WORKER, LC_ALL="C.UTF-8", TRIES="3", SUB="acct")   # المهلةُ تُقاس نصًّا أعلاه، وتُشغَّل قصيرة
         e.update(env)
         r = subprocess.run([BASH, "-c", 'chmod +x "$1"/*; PATH="$(cygpath -u "$1" 2>/dev/null || echo "$1"):$PATH"; '
                             'exec bash --noprofile --norc -eo pipefail "$2"', "_", b, sh], env=e, capture_output=True)
@@ -398,21 +444,34 @@ elif VERIFY_SH:
            repr((rc, slept, out[-300:])))
     rc, out, slept = verify(M_STALE="2")
     report(rc == 0 and slept == 2, "انتشارٌ يتأخّر سؤالين ⇒ ينتظر ثمّ يخضرّ", repr((rc, slept, out[-300:])))
-    rc, out, slept = verify(M_SUB="null")
-    report(rc == 1 and "::error::" in out and "workers.dev" in out and slept == 0,
-           "لا عنوانَ workers.dev للحساب ⇒ يسقط فورًا برسالته", repr((rc, slept, out[-300:])))
     for env, why, label in (
             (dict(M_CSP="no"), "سياسةً غيرَ المكتوبة", "‏`/` بلا سياسة (لم يقرأ `_headers`)"),
             (dict(M_CSPVAL="default-src 'none'"), "سياسةً غيرَ المكتوبة", "سياسةٌ غيرُ المكتوبة على `/`"),
             (dict(M_STALE="99"), "أو غيرَ ما رُفع", "صفحةٌ من إصدارٍ سابق"),
             (dict(M_NM="404"), "node_modules", "ملفٌّ تحت `node_modules/` لم يُرفع"),
-            (dict(M_OUTCSP="1"), "/out/ يرسل سياسةَ الصفحة", "سياسةُ الصفحة على `/out/`"),
+            (dict(M_IDXCSP="no"), "index.html يرسل سياسةً غيرَ المكتوبة", "‏`/index.html` بلا سياسة (يخدم الصفحةَ نفسَها)"),
+            (dict(M_OUTCSP="1"), "يرسل سياسةَ الصفحة", "سياسةُ الصفحة على مستندَي الإطار تحت `/out/`"),
+            (dict(M_FRAME="404"), "webWorkerExtensionHostIframe.html أعاد 404", "مستندُ إطارٍ لم يُرفع"),
+            (dict(M_HTMLREDIR="1"), "webWorkerExtensionHostIframe.html أعاد 307", "مستندُ الإطار يُحوَّل (‏`html_handling` الافتراضيّ)"),
             (dict(M_404="200"), "مسارٌ مفقودٌ أعاد 200", "مسارٌ مفقودٌ بـ‎200‎"),
             (dict(M_404BODY="1"), "مسارٌ مفقودٌ أعاد 404 أو غيرَ صفحة 404", "صفحةُ ‎404‎ غيرُ صفحة الموقع"),
             (dict(M_NET="fail"), "لا يُتَّصل به", "عنوانٌ لا يُتَّصل به")):
         rc, out, slept = verify(**env)
-        report(rc == 1 and "::error::" in out and why in out and slept == 3,
-               label + " ⇒ يسقط بعد مهلته برسالته", repr((rc, slept, out[-300:])))
+        report(rc == 1 and "::error::" in out and why in out and slept == 3 and "wrangler rollback --name mihrab-app" in out,
+               label + " ⇒ يسقط بعد مهلته برسالته وأمرِ التراجع", repr((rc, slept, out[-300:])))
+
+    # ── خطوةُ العنوان: قبل الرفع، وكلُّ سببٍ برسالته ──
+    for env, ok_, why, label in (
+            (dict(M_CODE="200", M_BODY='{"success":true,"result":{"subdomain":"acct"}}'), True, "SUB=acct",
+             "عنوانٌ مفعَّل ⇒ يُصدَّر لخطوة التحقّق"),
+            (dict(M_CODE="200", M_BODY='{"success":true,"result":null}'), False, "فعِّله من اللوحة",
+             "لا عنوانَ workers.dev للحساب"),
+            (dict(M_CODE="403", M_BODY='{"success":false,"result":null}'), False, "Workers Scripts: Edit",
+             "مفتاحٌ بلا صلاحيّة Workers (403)"),
+            (dict(M_CODE="000", M_BODY=""), False, "لا يُتَّصل بها", "شبكةٌ منقطعة")):
+        rc, out, genv = subdomain(**env)
+        report((rc == 0 and why in genv) if ok_ else (rc == 1 and "::error::" in out and why in out and "SUB=" not in genv),
+               label + " ⇒ " + ("أخضر" if ok_ else "يسقط قبل الرفع برسالته"), repr((rc, out[-200:], genv)))
 
 report(ran + 1 == TOTAL, "عددُ الفحوص ثابت (%d)" % TOTAL, "جرى %d" % (ran + 1))
 print("─── %d/%d ───" % (ran - bad, ran))

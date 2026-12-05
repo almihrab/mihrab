@@ -15,8 +15,9 @@ on:
   push:
     branches: [main]
     paths:
-      - 'site/data/releases.json'
-      - 'site/sitegen/**'           # صفحةُ ‎404‎ تُبنى من الموقع
+      - 'site/sitegen/**'           # صفحةُ ‎404‎ تُبنى من الموقع: مولِّدُه وبياناتُه وأصولُه
+      - 'site/data/**'
+      - 'site/assets/**'
       - 'urls.json'
       - 'build/lib/app_host.py'
       - 'build/lib/web_tree.py'
@@ -117,50 +118,75 @@ jobs:
 
       # عاملٌ بلا شيفرة ولا `routes` (‏`wrangler.json` من app_host.py): أوّلُ نشرٍ ينشئه، والنطاقُ
       # يُربط يدويًّا. والمفتاحُ يحتاج «Workers Scripts: Edit» على الحساب.
+      # عنوانُ workers.dev للحساب **قبل** الرفع: يسأله التحقّقُ بعد النشر، وغيابُه بعد رفع النسخة يتركها
+      # حيّةً بلا تحقّق. والأسبابُ الثلاثة برسائلها: شبكة، أو مفتاحٌ بلا صلاحيّة Workers، أو عنوانٌ لم يُفعَّل.
+      - name: عنوانُ workers.dev للحساب
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          code=$(curl -sS -o "$RUNNER_TEMP/subdomain.json" -w '%{http_code}' \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain") || code=000
+          case "$code" in
+            200) ;;
+            000) echo "::error::واجهةُ Cloudflare لا يُتَّصل بها"; exit 1;;
+            401|403) echo "::error::واجهةُ Cloudflare أعادت $code — المفتاحُ يحتاج «Workers Scripts: Edit» على الحساب"; exit 1;;
+            *) echo "::error::واجهةُ Cloudflare أعادت $code لعنوان workers.dev"; exit 1;;
+          esac
+          sub=$(jq -r '.result.subdomain' "$RUNNER_TEMP/subdomain.json")
+          if [ -z "$sub" ] || [ "$sub" = null ]; then
+            echo "::error::لا عنوانَ workers.dev للحساب — فعِّله من اللوحة (Workers & Pages ← Overview)"
+            exit 1
+          fi
+          echo "SUB=$sub" >> "$GITHUB_ENV"
+
       - name: النشرُ إلى Cloudflare Workers
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx --no-install wrangler deploy --config "$GITHUB_WORKSPACE/work/wrangler.json"
 
-      # نشرٌ أخضرُ لا يكفي: يُسأل عنوانُ العامل على workers.dev. الصفحةُ وهويّتُها وملفٌّ تحت
-      # `node_modules/` هي ما رُفع بايتًا ببايت، والسياسةُ على `/` هي المكتوبةُ حرفيًّا، ولا سياسةَ
-      # على `/out/`، ومسارٌ مفقودٌ يعيد صفحةَ ‎404‎ برمزها. ومهلةٌ للانتشار: خمسُ دقائق (عاملٌ جديدٌ
+      # نشرٌ أخضرُ لا يكفي: يُسأل عنوانُ العامل على workers.dev. الصفحةُ وهويّتُها ومستندا الإطار
+      # وملفٌّ تحت `node_modules/` هي ما رُفع بايتًا ببايت، والسياسةُ على `/` و`/index.html` هي
+      # المكتوبةُ حرفيًّا، ولا سياسةَ على مستندَي الإطار، ومسارٌ مفقودٌ يعيد صفحةَ ‎404‎ برمزها. ومهلةٌ للانتشار: خمسُ دقائق (عاملٌ جديدٌ
       # ينتظر عنوانَه).
+      #
+      # ⚠️ وأحمرُ هنا يترك النسخةَ المرفوعة حيّة: التراجعُ يدويٌّ (انظر «انشر المحرر» في site/dev/deploy.md).
+      # وهذا يسأل workers.dev لا `app`: ما تفعله إعداداتُ النطاق المربوط يسأله مِجسُّ الحيّ.
       - name: تحقّقٌ ممّا يخدمه المضيف
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          sub=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" \
-            | jq -r '.result.subdomain') || true
-          if [ -z "$sub" ] || [ "$sub" = null ]; then
-            echo "::error::لا عنوانَ workers.dev للحساب — فعِّله من اللوحة أو أعطِ المفتاحَ قراءتَه"
-            exit 1
-          fi
-          base="https://$WORKER.$sub.workers.dev"
+          base="https://$WORKER.$SUB.workers.dev"
           work="$GITHUB_WORKSPACE/work"
           csp=$(tr -d '\r\n' < "$work/csp.txt")
           nm=$(cd "$work/app" && find node_modules -type f | LC_ALL=C sort | sed -n 1p)
           [ -n "$nm" ] || { echo "::error::لا ملفَّ تحت node_modules/ في الشجرة"; exit 1; }
+          # المستندان تحت `/out/` اللذان تُحمِّلهما الورشةُ في إطارٍ بسياستَيهما المنبعيّتين.
+          frames="out/vs/workbench/services/extensions/worker/webWorkerExtensionHostIframe.html
+          out/vs/workbench/contrib/webview/browser/pre/index.html"
           got="$RUNNER_TEMP/served"
           ok() {
-            hdr=$(curl -sSI "$base/") || { why="$base/ لا يُتَّصل به"; return 1; }
-            # ‏`sed -n 1p` لا `head` ولا `grep -q` في أنبوب: يخرجان مبكّرًا فيأخذ الكاتبُ SIGPIPE ومع pipefail يفشل.
-            have=$(grep -i '^content-security-policy:' <<<"$hdr" | sed -n 1p | cut -d: -f2- | tr -d '\r' | sed 's/^ *//') || true
-            [ "$have" = "$csp" ] || { why="$base/ يرسل سياسةً غيرَ المكتوبة: «$have»"; return 1; }
-            for p in index.html product.web.js "$nm"; do
+            for p in "" index.html; do
+              hdr=$(curl -sSI "$base/$p") || { why="$base/$p لا يُتَّصل به"; return 1; }
+              # ‏`sed -n 1p` لا `head` ولا `grep -q` في أنبوب: يخرجان مبكّرًا فيأخذ الكاتبُ SIGPIPE ومع pipefail يفشل.
+              have=$(grep -i '^content-security-policy:' <<<"$hdr" | sed -n 1p | cut -d: -f2- | tr -d '\r' | sed 's/^ *//') || true
+              [ "$have" = "$csp" ] || { why="$base/$p يرسل سياسةً غيرَ المكتوبة: «$have»"; return 1; }
+            done
+            # بلا `-L` إلّا لملفّ node_modules: المضيفُ يحوّل `@` إلى `%40` بـ307 ويتبعه المتصفّح. وتحويلٌ
+            # لغيره عطب: ‏`x.html` ⇒ `x` يعني أنّ `html_handling` عاد إلى الافتراضيّ.
+            for p in index.html product.web.js $frames "$nm"; do
               u="$base/$p"; [ "$p" = index.html ] && u="$base/"
-              code=$(curl -sS -o "$got" -w '%{http_code}' "$u") || code=000
+              follow=; [ "$p" = "$nm" ] && follow=-L
+              code=$(curl -sS $follow --max-redirs 1 -o "$got" -w '%{http_code}' "$u") || code=000
               [ "$code" = 200 ] && cmp -s "$got" "$work/app/$p" \
                 || { why="$u أعاد $code أو غيرَ ما رُفع"; return 1; }
             done
-            hdr=$(curl -sSI "$base/out/vs/workbench/workbench.web.main.internal.css") \
-              || { why="$base/out/ لا يُتَّصل به"; return 1; }
-            if grep -qi '^content-security-policy:' <<<"$hdr"; then
-              why="$base/out/ يرسل سياسةَ الصفحة — تقتل مضيفَ الامتدادات"; return 1
-            fi
+            for p in $frames; do
+              hdr=$(curl -sSI "$base/$p") || { why="$base/$p لا يُتَّصل به"; return 1; }
+              if grep -qi '^content-security-policy:' <<<"$hdr"; then
+                why="$base/$p يرسل سياسةَ الصفحة — تقتل مضيفَ الامتدادات"; return 1
+              fi
+            done
             code=$(curl -sS -o "$got" -w '%{http_code}' "$base/mihrab-deploy-probe/") || code=000
             [ "$code" = 404 ] && cmp -s "$got" "$work/app/404.html" \
               || { why="مسارٌ مفقودٌ أعاد $code أو غيرَ صفحة 404"; return 1; }
@@ -169,5 +195,5 @@ jobs:
             if ok; then echo "المضيفُ يخدم هذا الإصدار: $base"; exit 0; fi
             sleep 10
           done
-          echo "::error::$why"
+          echo "::error::$why — النسخةُ المرفوعة حيّة؛ للتراجع: npx wrangler rollback --name $WORKER -y -m <السبب>"
           exit 1

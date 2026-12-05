@@ -10409,9 +10409,9 @@
     {
       "id": "app-verify-out-csp-ignored",
       "file": ".github/workflows/app-deploy.yml",
-      "old": "            if grep -qi '^content-security-policy:' <<<\"$hdr\"; then",
-      "new": "            if false; then",
-      "expect": "سياسةُ الصفحة على `/out/`",
+      "old": "              if grep -qi '^content-security-policy:' <<<\"$hdr\"; then",
+      "new": "              if false; then",
+      "expect": "سياسةُ الصفحة على مستندَي الإطار",
       "why": "[DEP-03] سياسةٌ على /out/ تقتل مضيفَ الامتدادات ويخضرّ التحقّق.",
       "guardFile": "tests/static/test_app_deploy.py",
       "guard": "python tests/static/test_app_deploy.py"
@@ -10419,8 +10419,8 @@
     {
       "id": "app-verify-nm-skipped",
       "file": ".github/workflows/app-deploy.yml",
-      "old": "            for p in index.html product.web.js \"$nm\"; do",
-      "new": "            for p in index.html product.web.js; do",
+      "old": "            for p in index.html product.web.js $frames \"$nm\"; do",
+      "new": "            for p in index.html product.web.js $frames; do",
       "expect": "ملفٌّ تحت `node_modules/`",
       "why": "[DEP-03] مضيفٌ يُسقط node_modules (كـPages) يخضرّ والمحرِّرُ بلا تلوين.",
       "guardFile": "tests/static/test_app_deploy.py",
@@ -10433,6 +10433,96 @@
       "new": "            [ \"$code\" != 000 ] && cmp -s \"$got\" \"$work/app/404.html\"",
       "expect": "مسارٌ مفقودٌ بـ",
       "why": "[DEP-03] مسارٌ مفقودٌ بـ200 (‏single-page) يخضرّ.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-cfg-html-default",
+      "file": "build/lib/app_host.py",
+      "old": ", \"html_handling\": \"none\"}",
+      "new": "}",
+      "expect": "و`.html` بلا تحويل",
+      "why": "[DEP-03] المعالجةُ الافتراضيّة تحوّل مستندَي الإطار بـ307 إلى عنوانٍ غيرِ الذي طلبته الورشة.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-csp-index-dropped",
+      "file": "build/lib/app_host.py",
+      "old": "    (\"/index.html\", (\n        (\"Content-Security-Policy\", CSP),\n    )),\n",
+      "new": "",
+      "expect": "السياسةُ على `/index.html`",
+      "why": "[DEP-03] بلا معالجة HTML يُخدَم /index.html بلا سياسة: تأطيرٌ ممكن.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-redirects-not-written",
+      "file": "build/lib/app_host.py",
+      "old": "        f.write(build_redirects())\n",
+      "new": "        pass\n",
+      "expect": "‏_headers و_redirects",
+      "why": "[DEP-03] بلا إعادة الكتابة لا يُخدَم / فيصل الزائرُ إلى 404.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-unpack-colon",
+      "file": "build/lib/app_host.py",
+      "old": " or \":\" in m.name",
+      "new": "",
+      "expect": "عضوٌ بنقطتين",
+      "why": "[DEP-03] ‏C:x على ويندوز مسارٌ نسبيٌّ إلى القرص خارج الشجرة.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-verify-follow-all",
+      "file": ".github/workflows/app-deploy.yml",
+      "old": "              follow=; [ \"$p\" = \"$nm\" ] && follow=-L\n",
+      "new": "              follow=-L\n",
+      "expect": "مستندُ الإطار يُحوَّل",
+      "why": "[DEP-03] تحقّقٌ يتبع كلَّ تحويل لا يرى أنّ مستندَي الإطار صارا يُحوَّلان.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-verify-frames-skipped",
+      "file": ".github/workflows/app-deploy.yml",
+      "old": "            for p in index.html product.web.js $frames \"$nm\"; do",
+      "new": "            for p in index.html product.web.js \"$nm\"; do",
+      "expect": "مستندُ إطارٍ لم يُرفع",
+      "why": "[DEP-03] مستندا الإطار لا يُسألان: غيابُهما أو تحويلُهما يخضرّ.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-verify-index-csp-skipped",
+      "file": ".github/workflows/app-deploy.yml",
+      "old": "            for p in \"\" index.html; do\n",
+      "new": "            for p in \"\"; do\n",
+      "expect": "‏`/index.html` بلا سياسة",
+      "why": "[DEP-03] ‏/index.html يخدم الصفحةَ بلا سياسة ويخضرّ التحقّق.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-sub-403-generic",
+      "file": ".github/workflows/app-deploy.yml",
+      "old": "            401|403) echo \"::error::واجهةُ Cloudflare أعادت $code — المفتاحُ يحتاج «Workers Scripts: Edit» على الحساب\"; exit 1;;\n",
+      "new": "",
+      "expect": "مفتاحٌ بلا صلاحيّة Workers",
+      "why": "[DEP-03] مفتاحُ Pages وحده (أرجحُ أسباب أوّل تشغيل) يُرى عطبًا عامًّا بلا سببه.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-sub-null-accepted",
+      "file": ".github/workflows/app-deploy.yml",
+      "old": "          if [ -z \"$sub\" ] || [ \"$sub\" = null ]; then\n",
+      "new": "          if [ -z \"$sub\" ]; then\n",
+      "expect": "لا عنوانَ workers.dev للحساب",
+      "why": "[DEP-03] عنوانٌ لم يُفعَّل يمرّ فيُرفع العاملُ ثمّ يسقط التحقّقُ على null.workers.dev.",
       "guardFile": "tests/static/test_app_deploy.py",
       "guard": "python tests/static/test_app_deploy.py"
     }
