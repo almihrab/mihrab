@@ -39,7 +39,7 @@ import web_tree  # noqa: E402
 
 bad = ran = 0
 # العددُ ثابت: حالةٌ تسقط من الجدول، أو فرعٌ لا يُبلَغ، يُنقص `ran` والاختبارُ أخضر.
-TOTAL = 66
+TOTAL = 67
 
 
 def report(ok, label, detail=""):
@@ -314,6 +314,9 @@ report(bool(_w) and _w.group(1) == ah.WORKER, "اسمُ العامل في الس
        repr(_w.group(1) if _w else None))
 _gated = re.findall(r"^      - (?:name: .*\n        |uses: .*\n        )if: steps\.manifest\.outputs\.web == 'true'$", PREP, re.M)
 report(len(_gated) == 3, "التنزيلُ والفكُّ ورفعُ الأثر لا تعمل بلا `web`", "%d من 3" % len(_gated))
+_fetch, _build = PREP.find("python build/fetch_docs_media.py\n"), PREP.find("python site/build.py\n")
+report(0 <= _fetch < _build, "فيديو التوثيق يُجلَب قبل بناء الموقع (صفحةُ ‎404‎) [MEDIA-01]",
+       "%d، %d" % (_fetch, _build))
 
 
 # ── خطوةُ التحقّق على مضيفٍ مزيَّف ──

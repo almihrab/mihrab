@@ -10545,6 +10545,16 @@
       "why": "[DEP-03] التحقّقُ بلا مستندَي الإطار يحمرّ على frames.txt فارغ بعد الرفع.",
       "guardFile": "tests/static/test_app_deploy.py",
       "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-wf-media-unfetched",
+      "file": ".github/workflows/app-deploy.yml",
+      "old": "          python build/fetch_docs_media.py\n          python site/build.py\n",
+      "new": "          python site/build.py\n",
+      "expect": "فيديو التوثيق يُجلَب قبل بناء الموقع",
+      "why": "[DEP-03] بناءُ الموقع بلا الفيديو يسقط، فلا يُنشر المحرِّرُ أبدًا.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
     }
   ]
 }
