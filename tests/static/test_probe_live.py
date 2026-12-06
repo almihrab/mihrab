@@ -17,8 +17,10 @@ import io
 import json
 import os
 import pathlib
-import re
+import shutil
 import sys
+import tempfile
+import http.client
 import urllib.error
 from urllib.parse import urlsplit
 
@@ -33,7 +35,7 @@ spec.loader.exec_module(pl)   # بلا `__main__`: لا يسأل شيئًا حت
 
 bad = ran = 0
 # العددُ ثابت: حالةٌ تسقط من الجدول، أو فرعٌ لا يُبلَغ، يُنقص `ran` والاختبارُ أخضر.
-TOTAL = 25
+TOTAL = 31
 
 
 def report(ok, label, detail=""):
@@ -53,9 +55,19 @@ ORG, NAME = URLS["repo"].rstrip("/").rsplit("/", 2)[-2:]
 OURS_404 = "<html><title>محراب — الصفحة غير موجودة</title></html>".encode("utf-8")
 NGINX_404 = b"<html><center>nginx</center></html>"
 
-with open(os.path.join(ROOT, "site", "sitegen", "fonts.py"), encoding="utf-8") as f:
-    _fp = f.read()
-FACES = sorted(set(re.findall(r'"([^"]+\.woff2)"', _fp[_fp.index("FONT_FACES = ["):])))
+# ‏`fonts.css` من مولِّد الموقع نفسِه لا من قالبٍ يحاكي تعبيرَ المجسّ: لو غيّر المولِّدُ صياغتَه
+# لحمرّ المجسُّ الحيّ، فيحمرّ هنا قبله.
+sys.path.insert(0, os.path.join(ROOT, "site"))
+from sitegen.fonts import FONT_FACES, write_fonts_css  # noqa: E402
+_fd = tempfile.mkdtemp(prefix="probe-fonts-")
+try:
+    with contextlib.redirect_stdout(io.StringIO()):
+        write_fonts_css(_fd)
+    with open(os.path.join(_fd, "fonts.css"), "rb") as f:
+        FONTS_CSS = f.read()
+finally:
+    shutil.rmtree(_fd, ignore_errors=True)
+FACES = sorted({fn for fn, *_ in FONT_FACES})
 with open(os.path.join(ROOT, "site", "data", "releases.json"), "rb") as f:
     MANIFEST = f.read()
 NOTES = {}
@@ -67,7 +79,7 @@ for _n in sorted(os.listdir(os.path.join(ROOT, "release-notes"))):
 
 def healthy():
     """⇒ {الرابط: (الرمز، الترويسات، الجسم)}، والمضيفُ المجهولُ لا يُتَّصل به."""
-    r = {SITE + "/assets/fonts.css": (200, {}, "".join('@font-face{src:url("fonts/%s")}' % x for x in FACES).encode())}
+    r = {SITE + "/assets/fonts.css": (200, {}, FONTS_CSS)}
     for x in FACES:
         r[SITE + "/assets/fonts/" + x] = (200, {"Access-Control-Allow-Origin": "*"}, b"")
     r[SITE + "/dl/releases.json"] = (200, {"Access-Control-Allow-Origin": "*"}, MANIFEST)
@@ -94,6 +106,8 @@ def run(world):
         host = urlsplit(url).hostname
         if host not in world["hosts"]:
             raise urllib.error.URLError(OSError(11001, "getaddrinfo failed"))
+        if url in world.get("raise", {}):
+            raise world["raise"][url]
         st, hd, body = world["routes"].get(url, world["missing"])
         if st in (301, 302) and follow:   # كما يفعل urlopen: يرى الوجهةَ لا التحويل
             st, hd, body = 200, {}, b"<html>target</html>"
@@ -132,7 +146,8 @@ def app_down(w):
 
 
 rc, out, seen = run(broken(app_down))
-report(rc == 1 and "‏%s لا يُتَّصل به: " % urlsplit(APP).hostname in out and "getaddrinfo" in out,
+report(rc == 1 and "‏%s (أو وجهةُ تحويله) لا يُتَّصل به: URLError: " % urlsplit(APP).hostname in out
+       and "getaddrinfo" in out,
        "أصلُ المحرِّر لا يُحلّ ⇒ أحمرُ باسم مضيفه وسببه، لا سقوط", out[-600:])
 report(rc == 1 and any(u.startswith("https://www.") for u, _m, _f in seen) and "✅ ‏/dl/releases.json حيًّا" in out,
        "والأسئلةُ بعده تجري (المانيفست، والعنوانُ الواحد)", out[-600:])
@@ -185,20 +200,27 @@ def cert_unreadable(w):
     w["cert_error"] = OSError("connection reset")
 
 
+# رابطٌ على منظّمةٍ أخرى يُركَّب ولا يُكتب: [ORG-01] يرفض المرجعَ المكتوبَ إلى غير منظّمتنا.
+STALE = "/".join(("github.com", "old" + "-org", NAME))
+
 CASES = (
     (lambda w: w.update(cert_days=10), "شهادةُ %s تنتهي بعد 10 يومًا" % HOST, "شهادةٌ تنتهي بعد عشرة أيّام"),
     (cert_unreadable, "تعذّر قراءةُ شهادة %s" % HOST, "شهادةٌ لا تُقرأ"),
     (lambda w: w["routes"].update({SITE + "/assets/fonts.css": (200, {}, b"")}), "ينقص: " + FACES[0],
      "‏fonts.css الحيّ بلا الأوجه"),
     (font_acao_gone, "ترويسةُ CORS على الخطوط حيًّا = None", "خطوطٌ بلا CORS"),
+    (lambda w: w["routes"].pop(SITE + "/assets/fonts/" + FACES[-1]), "‏%s حيًّا ⇒ 404" % FACES[-1],
+     "خطٌّ تعلنه الورقةُ ولا يُخدَم"),
     (lambda w: w.update(missing=(404, {}, NGINX_404)), "‏%s: صفحةُ 404 صفحتُنا" % SITE, "صفحةُ 404 من المضيف"),
     (lambda w: w.update(missing=(200, {}, OURS_404)), "‏%s: مسارٌ مفقودٌ يردّ 200" % SITE, "مسارٌ مفقودٌ يردّ 200"),
     (dl_asset_gone, json.loads(MANIFEST)["assets"][0]["file"] + " ⇒ 404", "ملفٌّ في المانيفست لا يُخدَم"),
     (lambda w: w["routes"].update({SITE + "/dl/releases.json": (200, {}, b"<html>")}), "المانيفستُ الحيّ ليس JSON",
      "مانيفستٌ حيٌّ ليس JSON"),
     (manifest_other, "(0.0.1 حيًّا", "مانيفستٌ حيٌّ متأخّرٌ عن الشجرة"),
-    (lambda w: w["routes"].update({SITE + "/download/": (200, {}, b'<a href="https://github.com/old-org/mihrab">')}),
-     "غيرُها: github.com/old-org/mihrab", "صفحةُ التنزيل على منظّمةٍ قديمة"),
+    (lambda w: w["routes"].update({SITE + "/download/": (200, {}, ('<a href="https://%s">' % STALE).encode())}),
+     "غيرُها: " + STALE, "صفحةُ التنزيل على منظّمةٍ قديمة"),
+    (lambda w: w["routes"].update({SITE + "/download/": (404, {}, b"")}), "‏%s/download/ ⇒ 404" % SITE,
+     "صفحةُ التنزيل ساقطة"),
     (note_other, "يخالف الشجرة", "ملاحظاتُ إصدارٍ تخالف الشجرة"),
     (note_no_acao, "ACAO=None", "ملاحظاتُ إصدارٍ بلا CORS"),
     (lambda w: w["routes"].update({"https://%s.github.io/%s/" % (ORG.lower(), NAME): (200, {}, b"")}),
@@ -210,6 +232,34 @@ for change, why, label in CASES:
     rc, out, _ = run(broken(change))
     report(rc == 1 and any(why in l for l in out.splitlines() if "❌" in l), label + " ⇒ أحمرُ برسالته", out[-700:])
 
+
+def cut_mid_reply(w):
+    w["raise"] = {SITE + "/assets/fonts.css": http.client.IncompleteRead(b"")}
+
+
+rc, out, seen = run(broken(cut_mid_reply))
+report(rc == 1 and "سقط" not in out and "‏%s (أو وجهةُ تحويله) لا يُتَّصل به: IncompleteRead" % HOST in out
+       and any(u.startswith("https://www.") for u, _m, _f in seen),
+       "ردٌّ ينقطع في منتصفه (‏IncompleteRead) ⇒ أحمرُ باسم مضيفه، والأسئلةُ بعده تجري", out[-600:])
+
+
+def redirect_target_down(w):
+    m = json.loads(MANIFEST)
+    w["raise"] = {"%s/%s/%s" % (m["origin"].rstrip("/"), m["base"].strip("/"), m["assets"][0]["file"]):
+                  urllib.error.URLError(OSError(11001, "getaddrinfo failed"))}
+
+
+rc, out, _ = run(broken(redirect_target_down))
+report(rc == 1 and "‏github.com (أو وجهةُ تحويله) لا يُتَّصل به" in out,
+       "فشلٌ بعد تتبّع تحويلٍ لا يُنسب إلى مضيف الطلب وحده", out[-600:])
+
+for body, kind in ((b"[]", "list"), (b"null", "NoneType")):
+    w = healthy()
+    w["routes"][SITE + "/dl/releases.json"] = (200, {}, body)
+    rc, out, _ = run(w)
+    report(rc == 1 and "سقط" not in out and "المانيفستُ الحيّ ليس كائنًا JSON بل " + kind in out
+           and "المانيفستُ الحيّ = " not in out,
+           "مانيفستٌ حيٌّ %s ⇒ أحمرُ برسالته لا سقوط، ولا مقارنةَ بالشجرة" % body.decode(), out[-600:])
 
 # والمضيفُ المزيَّف يتبع التحويلَ لمن طلبه فيرى ‎200‎ الوجهة: سؤالٌ يتبعه يحمرّ والتحويلُ سليم.
 rc, out, seen = run(healthy())

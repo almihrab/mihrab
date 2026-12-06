@@ -29,6 +29,7 @@
 `tests/static/test_probe_live.py` بمضيفٍ مزيَّف.
 """
 import datetime as _dt
+import http.client
 import json
 import os
 import pathlib
@@ -93,8 +94,12 @@ def get(url, method="GET", follow=True):
     الأسماءُ صغيرةٌ لأنّ HTTP لا يفرّق بين حالاتها، والمضيفُ حرٌّ في كتابتها."""
     try:
         st, hd, body = _transport(url, method, follow)
-    except (urllib.error.URLError, OSError) as e:   # ‏HTTPError التُقط في `_transport`
-        unreachable.setdefault(urlsplit(url).hostname, str(getattr(e, "reason", e)))
+    # ‏HTTPError التُقط في `_transport`. و`HTTPException` ليس من OSError: ردٌّ انقطع في منتصفه
+    # (‏IncompleteRead) أو سطرُ حالةٍ معطوب.
+    except (urllib.error.URLError, OSError, http.client.HTTPException) as e:
+        # من يتبع التحويلَ قد يفشل عند وجهته لا عند مضيف الطلب، ولا يُعرف أيُّهما.
+        where = urlsplit(url).hostname + (" (أو وجهةُ تحويله)" if follow else "")
+        unreachable.setdefault(where, "%s: %s" % (type(e).__name__, getattr(e, "reason", e)))
         return 0, {}, b""
     return st, {k.lower(): v for k, v in hd.items()}, body
 
@@ -175,12 +180,15 @@ def q3_not_found():
 
 # ── ٤) المانيفستُ الحيّ يُخدَم ──
 def q4_manifest():
-    """⇒ (الرمز، الجسم) للمانيفست الحيّ: يقابله السؤالُ السادس بالشجرة."""
+    """⇒ المانيفستُ الحيّ كائنًا، أو None: يقابله السؤالُ السادس بالشجرة."""
     s5, _h5, b5 = get(ORIGIN + "/dl/releases.json")
     check(s5 == 200, "‏/dl/releases.json حيًّا ⇒ %d [LIVE-01]" % s5)
     if s5 == 200:
         try:
             man = json.loads(b5.decode("utf-8"))
+            if not isinstance(man, dict):
+                fails.append("❌ المانيفستُ الحيّ ليس كائنًا JSON بل %s [LIVE-01]" % type(man).__name__)
+                return None
             base = (man.get("base") or "dl/").strip("/")
             # الثنائيّاتُ تحت `origin` المانيفست (إصدارات GitHub تحوّل إلى مخزنها، فيُتبَع التحويل).
             root = (man.get("origin") or ORIGIN).rstrip("/")
@@ -189,9 +197,10 @@ def q4_manifest():
                     continue
                 s6, _h6, _ = get("%s/%s/%s" % (root, base, a["file"]), "HEAD", follow=True)
                 check(s6 in (200, 206), "‏%s ⇒ %d [LIVE-01]" % (a["file"], s6))
+            return man
         except ValueError as e:
             fails.append("❌ المانيفستُ الحيّ ليس JSON: %s [LIVE-01]" % e)
-    return s5, b5
+    return None
 
 
 # ── ٥) آخرُ مصفوفةِ بناءٍ على main ──
@@ -206,15 +215,15 @@ def q5_ci():
 
 
 # ── ٦) ما نُشر هو ما في الشجرة ──
-def q6_tree(s5, b5):
+def q6_tree(man):
     # كان `deploy_site.sh` يسأل بعد كلّ نشرٍ: أتحمل الصفحاتُ المنشورةُ منظّمتَنا في روابط المستودع؟
     # (بقيت صفحةُ التنزيل أسبوعًا على الاسم القديم لأنّ أحدًا لم يُعِد النشر.) والنشرُ اليومَ بسير الموقع عند
     # كلّ دمج، فالعطبُ الباقي موقعٌ حيٌّ متأخّرٌ عن main (نشرٌ فشل أو تُخطّي): يُسأل هنا.
     try:
         with open(os.path.join(SITE, "data", "releases.json"), encoding="utf-8") as f:
             _tree = {k: v for k, v in json.load(f).items() if k != "_comment"}
-        if s5 == 200:
-            _live = {k: v for k, v in json.loads(b5.decode("utf-8")).items() if k != "_comment"}
+        if man is not None:   # غيابُه أو عطبُه أحمرُ في السؤال الرابع
+            _live = {k: v for k, v in man.items() if k != "_comment"}
             check(_live == _tree, "المانيفستُ الحيّ = ‏site/data/releases.json ‏(%s حيًّا، %s في الشجرة) [LIVE-01]"
                   % (_live.get("version"), _tree.get("version")))
     except ValueError as e:
@@ -264,9 +273,9 @@ def main():
     q1_cert()
     q2_fonts()
     q3_not_found()
-    s5, b5 = q4_manifest()
+    man = q4_manifest()
     q5_ci()
-    q6_tree(s5, b5)
+    q6_tree(man)
     q7_notes()
     q8_one_address()
     for host, why in sorted(unreachable.items()):

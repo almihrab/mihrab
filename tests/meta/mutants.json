@@ -10669,8 +10669,8 @@
     {
       "id": "live-unreachable-raises",
       "file": "tests/live/probe_live.py",
-      "old": "    except (urllib.error.URLError, OSError) as e:   # ‏HTTPError التُقط في `_transport`\n",
-      "new": "    except urllib.error.HTTPError as e:\n",
+      "old": "    except (urllib.error.URLError, OSError, http.client.HTTPException) as e:\n",
+      "new": "    except (urllib.error.HTTPError, http.client.HTTPException) as e:\n",
       "expect": "أصلُ المحرِّر لا يُحلّ",
       "why": "[LIVE-01] أصلٌ لا يُحلّ يُسقط المجسَّ بـURLError فلا تُسأل الأسئلةُ بعده.",
       "guardFile": "tests/static/test_probe_live.py",
@@ -10729,10 +10729,60 @@
     {
       "id": "live-tree-question-skipped",
       "file": "tests/live/probe_live.py",
-      "old": "    q6_tree(s5, b5)\n",
+      "old": "    q6_tree(man)\n",
       "new": "    pass\n",
       "expect": "مانيفستٌ حيٌّ متأخّرٌ عن الشجرة",
       "why": "[LIVE-01] موقعٌ حيٌّ متأخّرٌ عن main لا يُسأل عنه.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-cut-reply-raises",
+      "file": "tests/live/probe_live.py",
+      "old": "    except (urllib.error.URLError, OSError, http.client.HTTPException) as e:\n",
+      "new": "    except (urllib.error.URLError, OSError) as e:\n",
+      "expect": "ردٌّ ينقطع في منتصفه",
+      "why": "[LIVE-01] ردٌّ ينقطع في منتصفه (‏IncompleteRead) يُسقط المجسَّ فلا تُسأل الأسئلةُ بعده.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-manifest-not-object",
+      "file": "tests/live/probe_live.py",
+      "old": "            if not isinstance(man, dict):\n",
+      "new": "            if False:\n",
+      "expect": "مانيفستٌ حيٌّ []",
+      "why": "[LIVE-01] مانيفستٌ حيٌّ صالحُ JSON ليس كائنًا يُسقط المجسَّ بـAttributeError.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-font-head-unchecked",
+      "file": "tests/live/probe_live.py",
+      "old": "        check(s2 == 200, \"‏%s حيًّا ⇒ %d [LIVE-01]\" % (fn, s2))\n",
+      "new": "        pass\n",
+      "expect": "خطٌّ تعلنه الورقةُ ولا يُخدَم",
+      "why": "[LIVE-01] خطٌّ تعلنه fonts.css ولا يُخدَم يمرّ أخضر (عطبُ الجولة العاشرة).",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-page-status-ignored",
+      "file": "tests/live/probe_live.py",
+      "old": "        if s7 != 200:\n",
+      "new": "        if False:\n",
+      "expect": "صفحةُ التنزيل ساقطة",
+      "why": "[LIVE-01] صفحةٌ تعيد 404 لا يُرى فيها رابطٌ قديم فتخضرّ.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-redirect-host-blamed",
+      "file": "tests/live/probe_live.py",
+      "old": "        where = urlsplit(url).hostname + (\" (أو وجهةُ تحويله)\" if follow else \"\")\n",
+      "new": "        where = urlsplit(url).hostname\n",
+      "expect": "فشلٌ بعد تتبّع تحويلٍ",
+      "why": "[LIVE-01] فشلُ وجهة التحويل يُنسب إلى مضيف الطلب فيُبحث عن العطب في غير موضعه.",
       "guardFile": "tests/static/test_probe_live.py",
       "guard": "python tests/static/test_probe_live.py"
     }
