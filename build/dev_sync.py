@@ -12,7 +12,7 @@
 
 الخطوات (كلّها idempotent — المرقِّعات تتخطّى إن وجدت وسمها):
   1. ورقة الأنماط  patches/mihrab-rtl.css → src/vs/workbench/browser/media/
-  2. أصول الهوية   (SVG الأسطح + sessions) → وجهاتها في src/
+  2. أصول الهوية   كلُّ صفٍّ في BRANDING_INJECT (‏resources/ وsrc/ وextensions/) من مصدره في BRANDING_STAGE
   3. المرقِّعات      كلّ مرقِّع في PATCHERS على أهدافه
   4. الامتدادات    extensions/mihrab-* + language-pack-ar → <منبع>/extensions/
   5. الهوية        product-overrides/product.json مدموجًا فوق product.json المنبع
@@ -67,11 +67,20 @@ def sync_css(up):
         log(f"ورقة الأنماط ← {os.path.relpath(dst, up)}")
 
 
+def asset_pairs():
+    """(مصدر، وجهة في شجرة vscode) لكلّ ما يحقنه البناء: صفوفُ BRANDING_INJECT ومصدرُ كلِّ اسمٍ من
+    BRANDING_STAGE — الجدولان اللذان يطابقهما L0 بكتلتَي التجهيز والحقن، فلا تنجرف المعاينةُ عن البناء."""
+    src_of = {}
+    for src, name in M.BRANDING_STAGE:
+        src_of.setdefault(name, src)
+    return [(src_of[name], dest) for name, dest, _fatal in M.BRANDING_INJECT]
+
+
 def sync_assets(up):
-    """أصول SVG للأسطح + مساحة sessions. غياب وجهة sessions ليس فشلًا (مساحة تجريبيّة
-    قد تغيب في وسوم منبع أقدم) — نُبلّغ ونتابع، خلافًا للبناء الحقيقيّ الذي يُفشِل."""
+    """أصول الهويّة كما يحقنها البناء (‏asset_pairs). غيابُ وجهةٍ ليس فشلًا (مساحةُ sessions تجريبيّة
+    قد تغيب في وسوم منبعٍ أقدم) — نُبلّغ ونتابع، خلافًا للبناء الحقيقيّ الذي يُفشِل."""
     n = 0
-    for src_rel, dst_rel in list(M.BRANDING_SVG_ASSETS) + list(M.BRANDING_SESSIONS_ASSETS):
+    for src_rel, dst_rel in asset_pairs():
         src, dst = os.path.join(ROOT, src_rel), os.path.join(up, *dst_rel.split("/"))
         if not os.path.isfile(src):
             print(f"  ⚠️ أصل مفقود (تخطٍّ): {src_rel}", file=sys.stderr)

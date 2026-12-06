@@ -35,9 +35,12 @@ assets/branding/
 | `linux/mihrab.xpm` | `resources/linux/rpm/code.xpm` | أيقونة حزمة RPM |
 | `workbench/mihrab-appicon.svg` | `src/vs/workbench/browser/media/code-icon.svg` | رأس النافذة، الترحيب، الجولات |
 | `workbench/mihrab-letterpress-{dark,light,hcDark,hcLight}.svg` | `src/vs/workbench/browser/parts/editor/media/letterpress-*.svg` | خلفيّة المحرّر الفارغ |
-| `sessions/mihrab-sessions-icon.svg` | `src/vs/sessions/browser/media/vscode-icon.svg` | زرّ «افتح في المحرّر» |
+| `sessions/mihrab-sessions-icon.svg` | `src/vs/sessions/browser/media/vscode-icon.svg` | زرّ «افتح في المحرّر» عند التشغيل من المصدر (الحزمةُ تعرض فيه `code-icon.svg`) |
 | `sessions/mihrab-vscodeLogoPath.ts` | `src/vs/sessions/contrib/aquarium/browser/vscodeLogoPath.ts` | شعار الحوض |
-| `sessions/mihrab-letterpress-sessions-{dark,light}.svg` | `src/vs/sessions/contrib/chat/browser/media/` | خلفيّة المحادثة الفارغة |
+| `sessions/mihrab-letterpress-sessions-{dark,light}.svg` | `src/vs/sessions/contrib/chat/browser/media/` | لا شيء اليوم: يُشحن ولا يقرؤه المنبع، ونحقنه كي لا يُشحن بعلامة VS Code إن عاد إليه قارئ |
+| `sessions/mihrab-sessions-logo-{dark,light}.svg` | `src/vs/sessions/browser/media/sessions-logo-*.svg` | شعارُ الوكلاء في تخطيط الجوّال، وفي بطاقة حالة نافذة الوكلاء (التحميل، والحظر بالسياسة، وطلب التحديث) |
+| `sessions/mihrab-sessions-icon.svg` | `src/vs/sessions/browser/media/sessions-icon.svg` | زرُّ «افتح في الوكلاء» في شريط عنوان المحرّر ³ |
+| `workbench/mihrab-appicon.svg` · `windows/mihrab.ico` | `extensions/github-authentication/media/code-icon.svg` · `favicon.ico` | صفحةُ إتمام الدخول بحساب GitHub في المتصفّح: شعارُها وأيقونةُ تبويبها ⁶ |
 | `web/mihrab-pwa-{192,512}.png` · `windows/mihrab.ico` | `code-{192,512}.png` · `favicon.ico` في مضيف الويب | تثبيت محراب المتصفّح |
 | `web/mihrab-pwa-{192,512}.png` · `windows/mihrab.ico` | `resources/server/code-{192,512}.png` · `favicon.ico` في خادم الويب (‏`vscode-reh-web-*`) ⁵ | تبويبُ خادم الويب (`serve-web`، أو `bin/mihrab-server` مباشرةً) وتثبيتُه تطبيقًا |
 
@@ -51,7 +54,6 @@ assets/branding/
 | `filetypes/<نوع>.ico` (51) و`.png` (54)، سوى default | `resources/win32/<نوع>.ico` · `resources/darwin/<نوع>.icns` | أيقونات الملفّات المقترنة ¹ |
 | `filetypes/default.ico` · `default.png` | `resources/win32/default.ico` · `resources/darwin/default.icns` | المستند الافتراضيّ (اليومَ في ويندوز أيقونةُ التطبيق) |
 | `linux/mihrab.svg` | `src/stable/resources/linux/code.svg` في شجرة VSCodium | أيقونة AppImage — **لا نشحنه اليوم** (‏`build/package_assets.sh`)، فلا يراها أحد حتّى يُشحن |
-| `sessions/mihrab-sessions-logo-{dark,light}.svg` | `src/vs/sessions/browser/media/sessions-logo-*.svg` | تخطيط الجوّال، صفحة الحظر بالسياسة |
 
 ¹ ‏`bat` و`ipynb` و`swift` على macOS وحده، فلا `.ico` لها: ‏`.bat` و`.swift` غيرُ مقترنَين في سجلّ
 ويندوز، و`.ipynb` يقرنه المنبع بأيقونة Python (‏`MAC_ONLY` في `gen_ico.py`). والمنبعُ نفسُه لا
@@ -64,8 +66,14 @@ ic11/ic12 (‏16@2x، 32@2x)، ‏ic07 (‏128)، ‏ic08/ic13 (‏256)، ‏ic0
 من رسمٍ عالي التنعيم مصغَّر، فلا حوافَّ مسنّنة. يقارنه الحارسُ كتلةً كتلة ويقيس تنعيمَه، ويقرأ L0 كتلَه بلا Pillow.
 
 ³ نافذةُ الوكلاء (شريطُ المهامّ، ومهمّةُ «Agents Window» في قائمة القفز) تأخذ شعارَ المحرّر نفسَه عمدًا: النوافذُ
-تُجمَع تحت زرٍّ واحد، وشعاران لمنتجٍ واحد أشدُّ إرباكًا (المنبعُ يميّزها بعلامةٍ أخرى). وزرُّ «Open in Agents» لم
-يُستبدل بعد (أدناه).
+تُجمَع تحت زرٍّ واحد، وشعاران لمنتجٍ واحد أشدُّ إرباكًا (المنبعُ يميّزها بعلامةٍ أخرى). أمّا زرُّ «افتح في الوكلاء»
+في شريط عنوان المحرّر (‏`sessions-icon.svg`) فيأخذ القوسَ **المملوء** (‏`sessions/mihrab-sessions-icon.svg`): يُعرض بعرض 16
+بكسل ورماديًّا في السكون، فيكاد القوسُ الخطّيّ يختفي، وهو في الشريط نفسِه الذي فيه أيقونةُ التطبيق فيبدو نسخةً منها.
+والقوسُ المملوء أصلًا بديلُ التطوير لزرّ «افتح في المحرّر» داخل نافذة الوكلاء؛ أمّا في الحزمة فذلك الزرُّ يأخذ
+‎`code-icon.svg`‎ (قاعدةُ ‎`data-product-quality`‎ في ‎`openInVSCode.css`‎).
+والملفُّ نفسُه تطلبه نافذةُ الوكلاء الصوتيّة (‏`agentsVoiceWindowService.ts`) بمساره في المصدر، والحزمةُ لا تشحنه هناك
+(بل في ‎`out/media/`‎ وحدها)، فصورتُها مكسورةٌ في الحزمة حتّى في المنبع؛ لا يراها شعارَ محراب إلّا التشغيلُ من المصدر،
+ولا يقيسها L2.
 
 ⁴ في ويندوز 10 (ويندوز 11 لا يعرض البلاطات: يعرض أيقونةَ الـexe). البلاطتان شفّافتان في نحو 80% منهما، فالأرضيّةُ
 أكثرُ ما يُرى: القوسُ الخارجيّ عليها ‎3.36:1‎ وأغمقُ حوافّه ‎3.23:1‎ (رماديُّ VSCodium ‎2.7:1‎)، ويشترط `check_icons.py` ‎≥3:1‎
@@ -78,6 +86,10 @@ ic11/ic12 (‏16@2x، 32@2x)، ‏ic07 (‏128)، ‏ic08/ic13 (‏256)، ‏ic0
 `--server-base-path` أو وكيلٍ بمسارٍ أساسيّ. ويفحصها `--verify --reh` بايتيًّا في البناء نفسه، ثمّ L2
 في شجرة الخادم المبنيّة. ولا `scope` فيه عمدًا: افتراضُه مجلّدُ `start_url`، أي جذرُ الخادم؛ و`"./"`
 المنسوخُ من مانيفست المضيف يحصر التطبيقَ في `static/resources/server/`.
+
+⁶ يخدم `authServer.ts` مجلّدَ `media/` كما هو: ‏`index.html` فيه ‎`<img src="code-icon.svg">`‎، والمتصفّحُ يطلب
+`favicon.ico` من تلقاء نفسه. فيُشحنان بلا تصغير ويقيسهما L2 بايتيًّا. أمّا صفحةُ Microsoft فقالبٌ مضمَّن في
+`loopbackTemplate.ts` لا يقرأ `media/`، فلا نحقن فيه شيئًا (وهي في «ما لم يُستبدل بعد»).
 
 > **تنبيه في التسمية:** في `sessions-logo-*` يصف اسمُ المنبع لونَ الشعار لا لونَ الأرضيّة.
 > `-light` شعارٌ فاتحٌ يُعرَض على السمات الداكنة، و`-dark` شعارٌ داكنٌ يُعرَض على الفاتحة.
@@ -100,16 +112,17 @@ ic11/ic12 (‏16@2x، 32@2x)، ‏ic07 (‏128)، ‏ic08/ic13 (‏256)، ‏ic0
   الملفّات الشخصيّة.
 - **صفحةُ تسجيل الدخول بحساب Microsoft** (`microsoft-authentication/src/node/loopbackTemplate.ts`):
   شعارُ VS Code ونصُّ «Visual Studio Code» مضمَّنان في القالب.
-- **زرُّ «Open in Agents» ونافذةُ الوكلاء الصوتيّة** (`src/vs/sessions/browser/media/sessions-icon.svg`، عبر
-  ‏`openInAgents.css` و`agentsVoiceWindowService.ts`) يعرضان علامةَ VS Code. (أيقونةُ النافذة نفسِها في شريط المهامّ
-  استُبدلت: ‏`sessions.ico` في الخريطة أعلاه.)
+- **بقيّةُ صفحة الدخول بحساب GitHub** (`github-authentication/media/index.html` و`auth.css`): نصُّها إنجليزيّ
+  باتّجاهٍ من اليسار («Launching محراب»)، وهالةُ الشعار المتحرّكة بأزرق VS Code، والتحويلُ يمرّ بـ`vscode.dev/redirect`
+  فيظهر في شريط عنوان المتصفّح. (الشعارُ وأيقونةُ التبويب استُبدلا: الخريطة أعلاه.)
 
 ## ما لا نستبدله عمدًا
 
 - **صور مُثبِّت MSI** (`build/windows/msi/resources/*/wix-*.bmp` في VSCodium): لا نشحن MSI
   (انظر `build/package_assets.sh`).
 - **أيقونات الامتدادات المدمجة** (`extensions/*/media/icon.png`): هويّة كلّ امتداد، لا هويّة المحرّر.
-  ومنها شعارا GitHub وMicrosoft لامتدادَي المصادقة: هما هويّة الحساب لا هويّة المحرّر.
+  ومنها شعارا GitHub وMicrosoft لامتدادَي المصادقة: هما هويّة الحساب لا هويّة المحرّر. أمّا ‎`code-icon.svg`‎
+  و‎`favicon.ico`‎ في ‎`media/`‎ امتداد GitHub فهويّةُ المحرّر في صفحة الدخول، فنستبدلهما (الخريطة ⁶).
   وأيقونات ملفّات الشجرة داخل المحرّر يتولّاها امتداد `extensions/mihrab-icons`.
 - **شعارات تسجيل الدخول** (`chatSetup/media/{apple,github,google,microsoft}*.svg`): علاماتُ أطرافٍ ثالثة.
 - **رسوم جولات الترحيب** (`welcomeGettingStarted/common/media/*`): رسومٌ توضيحيّة للواجهة، لا شعار.
@@ -194,8 +207,11 @@ SVG يُشحن يحمل المعرِّف `id="mihrab-arch"`، وفحوص L0 تش
      ‎`if [ -f ../.mihrab-branding/<الاسم نفسه> ]; then`‎ مباشرةً.
    - جدولُ الوجهة: ‏`resources/win32/` ← `BRANDING_ASSETS` (و`BRANDING_PNG_SIZES` إن كان PNG)، ويقيسه L2
      بايتيًّا في حزمة ويندوز؛ ‏`src/` ← `BRANDING_SVG_ASSETS` أو `BRANDING_SESSIONS_ASSETS`؛ ‏`resources/linux/rpm/` ←
-     `BRANDING_LINUX_TREE` ويقيسه L2 في الشجرة بعد الحقن. ومن بقيّة وجهات لينكس وmacOS يقيس L2 في الحزمة
-     `code.png` و`code.icns`.
+     `BRANDING_LINUX_TREE` ويقيسه L2 في الشجرة بعد الحقن؛ ‏`extensions/` ← `BRANDING_AUTH_ASSETS` ويقيسه L2 بايتيًّا
+     في الحزمة. ومن بقيّة وجهات لينكس وmacOS يقيس L2 في الحزمة `code.png` و`code.icns`. ووجهةٌ خارج هذه البادئات
+     يرفضها L0 حتّى يُضاف لها جدول. ووجهةٌ في sessions أو المصادقة تحتاج قارئَها في المنبع (‏`_INJECT_CONSUMERS`
+     في `tests/static/lint_patchers.py`) أو سببًا معلَنًا لغيابه. ومزامنةُ التطوير (`build/dev_sync.py`) تتبع
+     `BRANDING_INJECT`، فلا تحتاج تعديلًا.
    - أصلُ مضيف الويب (جدول `ICONS`) لا يمرّ بالتجهيز ولا بالحقن: يكفيه `BRANDING_WEB_ICONS`.
 4. أضِف صفًّا إلى جدول هذا الملفّ (أو إلى جدول «لم تُوصَل بعد» إن ولّدتَه ولم تصله).
 5. شغّل `py -3 tests/static/lint_patchers.py` و`py -3 tests/brand/check_icons.py`.

@@ -257,13 +257,32 @@ BRANDING_SVG_ASSETS = [
     ("assets/branding/workbench/mihrab-letterpress-hcLight.svg", "src/vs/workbench/browser/parts/editor/media/letterpress-hcLight.svg"),
 ]
 
-# أصول مساحة sessions التجريبيّة (شعار حوض الأسماك المطموس + أيقونة Open-in + خلفيّة فارغة).
-# (مصدر, وجهة داخل src/). vscodeLogoPath.ts مسار مطموس مملوء يُبنَى في sessions.desktop.main.js.
+# أصول مساحة sessions التجريبيّة (شعار حوض الأسماك المطموس + أيقونة Open-in + خلفيّة فارغة + شعارُها)،
+# وزرُّ الوكلاء في المحرّر. (مصدر, وجهة داخل src/). vscodeLogoPath.ts مسار مطموس مملوء يُبنَى في
+# sessions.desktop.main.js؛ وملفّاتُ ‎browser/media‎ يشحنها البناءُ في ‎out/media/‎ مُصغَّرةً (فيقيسها L2 بألوان القوس).
+#   • sessions-logo-{dark,light}.svg: شعارُ الوكلاء في تخطيط الجوّال (‏mobileChatShell.css) وفي بطاقة حالة نافذة
+#     الوكلاء (‏sessionsPolicyBlocked.css: التحميل، والحظر بالسياسة، وطلب التحديث). في اسمه يصف «dark» لونَ الشعار
+#     لا الأرضيّة.
+#   • sessions-icon.svg: زرُّ «افتح في الوكلاء» في شريط عنوان المحرّر (‏openInAgents.css، بعرض 16 بكسل ورماديٌّ في
+#     السكون): القوسُ المملوء (بديلُ التطوير لزرّ «افتح في المحرّر»؛ الحزمةُ تعرض هناك code-icon.svg): القوسُ
+#     الخطّيّ يكاد يختفي بهذا المقاس، ويكرّر أيقونةَ التطبيق في الشريط نفسه.
 BRANDING_SESSIONS_ASSETS = [
     ("assets/branding/sessions/mihrab-sessions-icon.svg", "src/vs/sessions/browser/media/vscode-icon.svg"),
     ("assets/branding/sessions/mihrab-vscodeLogoPath.ts", "src/vs/sessions/contrib/aquarium/browser/vscodeLogoPath.ts"),
     ("assets/branding/sessions/mihrab-letterpress-sessions-dark.svg", "src/vs/sessions/contrib/chat/browser/media/letterpress-sessions-dark.svg"),
     ("assets/branding/sessions/mihrab-letterpress-sessions-light.svg", "src/vs/sessions/contrib/chat/browser/media/letterpress-sessions-light.svg"),
+    ("assets/branding/sessions/mihrab-sessions-logo-dark.svg", "src/vs/sessions/browser/media/sessions-logo-dark.svg"),
+    ("assets/branding/sessions/mihrab-sessions-logo-light.svg", "src/vs/sessions/browser/media/sessions-logo-light.svg"),
+    ("assets/branding/sessions/mihrab-sessions-icon.svg", "src/vs/sessions/browser/media/sessions-icon.svg"),
+]
+
+# صفحةُ إتمام الدخول التي يفتحها امتدادُ GitHub للمصادقة في المتصفّح (‏authServer.ts يخدم ‎media/‎ كما هي:
+# ‏index.html فيها ‎<img src="code-icon.svg">‎، والمتصفّحُ يطلب ‎/favicon.ico‎ لتبويبها من تلقاء نفسه).
+# (مصدر, وجهة في شجرة vscode). تُشحن بلا تصغير، فيقيسها L2 بايتيًّا. امتدادُ Microsoft ليس هنا عمدًا:
+# صفحتُه قالبٌ مضمَّن في ‎loopbackTemplate.ts‎، و‎media/‎ فيه لا يقرؤها شيء.
+BRANDING_AUTH_ASSETS = [
+    ("assets/branding/workbench/mihrab-appicon.svg", "extensions/github-authentication/media/code-icon.svg"),
+    ("assets/branding/windows/mihrab.ico", "extensions/github-authentication/media/favicon.ico"),
 ]
 
 # مصدرا code.png (لينكس، 1024) وcode.icns (macOS، بمقاساته الحقيقيّة) — يرسمهما gen_ico.py ويُلتزَمان، فيُنسخان
@@ -303,6 +322,9 @@ BRANDING_STAGE = [
 ] + [
     (f"assets/branding/sessions/mihrab-letterpress-sessions-{v}.svg", f"letterpress-sessions-{v}.svg")
     for v in ("dark", "light")
+] + [
+    (f"assets/branding/sessions/mihrab-sessions-logo-{v}.svg", f"sessions-logo-{v}.svg")
+    for v in ("dark", "light")
 ]
 
 # كتلةُ حقن الهويّة في build/patch_bundle_extensions.py **سطرًا سطرًا**: (الاسمُ في مجلّد التجهيز،
@@ -335,6 +357,12 @@ BRANDING_INJECT = [
 ] + [
     (f"letterpress-sessions-{v}.svg", f"src/vs/sessions/contrib/chat/browser/media/letterpress-sessions-{v}.svg", True)
     for v in ("dark", "light")
+] + [
+    (f"sessions-logo-{v}.svg", f"src/vs/sessions/browser/media/sessions-logo-{v}.svg", True) for v in ("dark", "light")
+] + [
+    ("vscode-icon.svg", "src/vs/sessions/browser/media/sessions-icon.svg", True),
+    ("code-icon.svg", "extensions/github-authentication/media/code-icon.svg", True),
+    ("code.ico", "extensions/github-authentication/media/favicon.ico", True),
 ]
 
 # ── أصولٌ يولّدها assets/branding/gen_ico.py ويقيس L0 بنيتَها والحارسُ tests/brand/check_icons.py
@@ -394,11 +422,6 @@ BRANDING_REFERENCE_FILES = [
     "assets/branding/logo/mihrab-mark-dark.svg",
     "assets/branding/logo/mihrab-mark-mono.svg",
     "assets/branding/logo/mihrab-lockup.svg",
-]
-# شعارا مساحة sessions (مكتوبان يدويًّا كبقيّة SVG): يحملان مِجَسّ mihrab-arch.
-BRANDING_SESSIONS_LOGOS = [
-    "assets/branding/sessions/mihrab-sessions-logo-dark.svg",
-    "assets/branding/sessions/mihrab-sessions-logo-light.svg",
 ]
 
 
