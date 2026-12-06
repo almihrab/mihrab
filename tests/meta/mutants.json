@@ -122,7 +122,7 @@
     {
       "section": "s50_media01_video",
       "expect": "ليست WebVTT",
-      "why": "المولِّدُ يرفض ترجمةً ليست WebVTT قبل الحارس (حالتا vid-bad-vtt وvid-vtt-bom-bad)، فلا تصل المخرَج."
+      "why": "المولِّدُ يرفض ترجمةً ليست WebVTT قبل الحارس (حالتا vid-bad-vtt وvid-vtt-bom)، فلا تصل المخرَج."
     },
     {
       "section": "s50_media01_video",
@@ -10555,6 +10555,246 @@
       "why": "[DEP-03] بناءُ الموقع بلا الفيديو يسقط، فلا يُنشر المحرِّرُ أبدًا.",
       "guardFile": "tests/static/test_app_deploy.py",
       "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "l02a-mark-handwritten",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "VERSION_MARK = _derive_mark(_INJECT_TEMPLATE)\n",
+      "new": "VERSION_MARK = \"محراب: رُقَع النواة v33-0123456789ab\"\n",
+      "expect": "ليس مشتقًّا من القالب",
+      "why": "[L0-2أ] وسمٌ مكتوبٌ باليد لا مشتقّ: تغييرُ الحقن لا يحرّكه فيتخطّى الحاقنُ صامتًا (ما وقع في ‎1.126.05942‎)."
+    },
+    {
+      "id": "l02a-mark-not-injected",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "INJECT = _INJECT_TEMPLATE.replace(\"{MARK}\", VERSION_MARK)\n",
+      "new": "INJECT = _INJECT_TEMPLATE.replace(\"{MARK}\", \"\")\n",
+      "expect": "غير موجود في INJECT — حدّث التعليق",
+      "why": "[L0-2أ] الوسمُ لا يُحقَن في الكتلة: الحاقنُ يبحث عنه في build.sh فلا يجده أبدًا. (ويحمرّ معه فحصُ BRANDING_INJECT: «يغيّر _INJECT_TEMPLATE أو INJECT بعد تعريفه».)"
+    },
+    {
+      "id": "l02a-mark-slot-twice",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "  # {MARK} (+بيانات",
+      "new": "  # {MARK} {MARK} (+بيانات",
+      "expect": "موضعُ الوسم ليس واحدًا في القالب",
+      "why": "[L0-2أ] موضعان للوسم في القالب: الاشتقاقُ يفترض موضعًا واحدًا."
+    },
+    {
+      "id": "l02a-derive-dead",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "digest = hashlib.sha256(template.encode(\"utf-8\")).hexdigest()[:12]",
+      "new": "digest = hashlib.sha256(b\"\").hexdigest()[:12]",
+      "expect": "دالّةٌ ميّتة",
+      "why": "[L0-2أ] دالّةُ الاشتقاق لا تقرأ القالب: الوسمُ «مشتقٌّ» وثابت، فيعود بابُ الحقن المُتخطّى صامتًا."
+    },
+    {
+      "id": "l02a-build-asks-other-attr",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "print(m.CORE_PATCH_VERSION)\" \"$ROOT/build/patch_bundle_extensions.py\"",
+      "new": "print(m.CORE_PATCH_SERIES)\" \"$ROOT/build/patch_bundle_extensions.py\"",
+      "expect": "لا يشتقّ CORE_PATCH_VERSION من الوحدة",
+      "why": "[L0-2أ] build.sh يسأل الوحدةَ عن السلسلة لا الوسم: يحرس البناءُ وسمًا غيرَ الذي يُحقَن."
+    },
+    {
+      "id": "l02a-build-reads-text",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "[[ -z \"$CORE_PATCH_VERSION\" ]] && {",
+      "new": "CORE_PATCH_VERSION=\"$(sed -n 's/.*CORE_PATCH_VERSION = \"\\(.*\\)\"/\\1/p' \"$ROOT/build/patch_bundle_extensions.py\")\"\n[[ -z \"$CORE_PATCH_VERSION\" ]] && {",
+      "expect": "يقرأ CORE_PATCH_VERSION من نصّ الملفّ",
+      "why": "[L0-2أ] build.sh يعود إلى قراءة النصّ بـsed: الثابتُ مشتقٌّ لا مكتوب فيسقط البناءُ والطبقاتُ خضراء."
+    },
+    {
+      "id": "l02b-walkthroughs-accessibility-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_walkthroughs_drop.py",
+      "old": "DROPPED_IDS = [\"Setup\", \"SetupWeb\", \"Beginner\"]",
+      "new": "DROPPED_IDS = [\"Setup\", \"SetupWeb\", \"Beginner\", \"SetupAccessibility\"]",
+      "expect": "قائمة الجولات المُسقَطة انجرفت",
+      "why": "[L0-2ب · الجولات] إسقاطُ جولة أدوات الوصول: محتوًى لا بديلَ له في محراب يُحذَف بتوسيع قائمة."
+    },
+    {
+      "id": "l02b-walkthroughs-order-unfiltered",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_walkthroughs_drop.py",
+      "old": "\"\\t\\t\\t\\torder: mihrabWalkthroughs.length - index,\"",
+      "new": "\"\\t\\t\\t\\torder: walkthroughs.length - index,\"",
+      "expect": "لا يستعمل المصفوفة المُرشَّحة",
+      "why": "[L0-2ب · الجولات] الترتيبُ يُحسَب على المصفوفة غير المرشَّحة: تنزاح الجولاتُ الباقية."
+    },
+    {
+      "id": "l02b-walkthroughs-order-both",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_walkthroughs_drop.py",
+      "old": "\"\\t\\t\\t\\torder: mihrabWalkthroughs.length - index,\"",
+      "new": "\"\\t\\t\\t\\torder: mihrabWalkthroughs.length - index, // was order: walkthroughs.length - index\"",
+      "expect": "بقي مرجعٌ للمصفوفة غير المُرشَّحة",
+      "why": "[L0-2ب · الجولات] بقي المرجعُ القديم بجانب الجديد: الفحصُ يطابق نصًّا، فوجودُ الجديد لا يكفي."
+    },
+    {
+      "id": "l02b-walkthroughs-mark-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_walkthroughs_drop.py",
+      "old": "\"\\t\\t// mihrab-walkthroughs: ترشيح",
+      "new": "\"\\t\\t// ترشيح",
+      "expect": "الوسم غائب عن الاستبدال",
+      "why": "[L0-2ب · الجولات] الاستبدالُ بلا وسمه: المرقِّعُ لا يرى أنّه رقّع فيُعيد الترقيعَ كلَّ بناء."
+    },
+    {
+      "id": "l02a-mark-slot-unreplaced",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "INJECT = _INJECT_TEMPLATE.replace(\"{MARK}\", VERSION_MARK)\n",
+      "new": "INJECT = _INJECT_TEMPLATE.replace(\"{MARK}\", VERSION_MARK + \" {MARK}\")\n",
+      "expect": "موضعُ الوسم لم يُستبدَل",
+      "why": "[L0-2أ] الوسمُ يُحقَن ويبقى موضعُه بجانبه: يُكتَب `{MARK}` حرفيًّا في build.sh. (ويحمرّ معه فحصُ BRANDING_INJECT: «يغيّر _INJECT_TEMPLATE أو INJECT بعد تعريفه».)"
+    },
+    {
+      "id": "live-unreachable-raises",
+      "file": "tests/live/probe_live.py",
+      "old": "    except (urllib.error.URLError, OSError, http.client.HTTPException) as e:\n",
+      "new": "    except (urllib.error.HTTPError, http.client.HTTPException) as e:\n",
+      "expect": "أصلُ المحرِّر لا يُحلّ",
+      "why": "[LIVE-01] أصلٌ لا يُحلّ يُسقط المجسَّ بـURLError فلا تُسأل الأسئلةُ بعده.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-unreachable-unreported",
+      "file": "tests/live/probe_live.py",
+      "old": "    for host, why in sorted(unreachable.items()):\n",
+      "new": "    for host, why in sorted({}.items()):\n",
+      "expect": "أصلُ المحرِّر لا يُحلّ",
+      "why": "[LIVE-01] أصلٌ لا يُتَّصل به يُرى رموزًا صفريّةً بلا اسمه ولا سببه.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-headers-case",
+      "file": "tests/live/probe_live.py",
+      "old": "    return st, {k.lower(): v for k, v in hd.items()}, body\n",
+      "new": "    return st, hd, body\n",
+      "expect": "أسماءُ الترويسات بأيّ حالة",
+      "why": "[LIVE-01] مضيفٌ يكتب الترويسةَ بحالةٍ أخرى يُرى بلا CORS ولا تحويل.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-state-inherited",
+      "file": "tests/live/probe_live.py",
+      "old": "    unreachable.clear()\n",
+      "new": "",
+      "expect": "تشغيلٌ ثانٍ لا يرث",
+      "why": "[LIVE-01] تشغيلٌ ثانٍ في العمليّة نفسِها يرث مضيفًا معطوبًا من الأوّل.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-www-followed",
+      "file": "tests/live/probe_live.py",
+      "old": "    s10, h10, _ = get(_www, follow=False)\n",
+      "new": "    s10, h10, _ = get(_www)\n",
+      "expect": "بلا تتبّع التحويل",
+      "why": "[LIVE-01] يتبع تحويلَ www فيرى ‎200‎ الوجهة ويعمى عن `Location`.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-cert-threshold",
+      "file": "tests/live/probe_live.py",
+      "old": "        check(days >= 14,",
+      "new": "        check(days >= 7,",
+      "expect": "شهادةٌ تنتهي بعد عشرة أيّام",
+      "why": "[LIVE-01] شهادةٌ تنتهي بعد أيّامٍ تمرّ خضراء.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-tree-question-skipped",
+      "file": "tests/live/probe_live.py",
+      "old": "    q6_tree(man)\n",
+      "new": "    pass\n",
+      "expect": "مانيفستٌ حيٌّ متأخّرٌ عن الشجرة",
+      "why": "[LIVE-01] موقعٌ حيٌّ متأخّرٌ عن main لا يُسأل عنه.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-cut-reply-raises",
+      "file": "tests/live/probe_live.py",
+      "old": "    except (urllib.error.URLError, OSError, http.client.HTTPException) as e:\n",
+      "new": "    except (urllib.error.URLError, OSError) as e:\n",
+      "expect": "ردٌّ ينقطع في منتصفه",
+      "why": "[LIVE-01] ردٌّ ينقطع في منتصفه (‏IncompleteRead) يُسقط المجسَّ فلا تُسأل الأسئلةُ بعده.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-manifest-not-object",
+      "file": "tests/live/probe_live.py",
+      "old": "            if not isinstance(man, dict):\n",
+      "new": "            if False:\n",
+      "expect": "مانيفستٌ حيٌّ []",
+      "why": "[LIVE-01] مانيفستٌ حيٌّ صالحُ JSON ليس كائنًا يُسقط المجسَّ بـAttributeError.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-font-head-unchecked",
+      "file": "tests/live/probe_live.py",
+      "old": "        check(s2 == 200, \"‏%s حيًّا ⇒ %d [LIVE-01]\" % (fn, s2))\n",
+      "new": "        pass\n",
+      "expect": "خطٌّ تعلنه الورقةُ ولا يُخدَم",
+      "why": "[LIVE-01] خطٌّ تعلنه fonts.css ولا يُخدَم يمرّ أخضر (عطبُ الجولة العاشرة).",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-page-status-ignored",
+      "file": "tests/live/probe_live.py",
+      "old": "        if s7 != 200:\n",
+      "new": "        if False:\n",
+      "expect": "صفحةُ التنزيل ساقطة",
+      "why": "[LIVE-01] صفحةٌ تعيد 404 لا يُرى فيها رابطٌ قديم فتخضرّ.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-redirect-host-blamed",
+      "file": "tests/live/probe_live.py",
+      "old": "        where = urlsplit(_hop[\"url\"] or url).hostname\n",
+      "new": "        where = origin\n",
+      "expect": "فشلٌ عند وجهة تحويلٍ يُنسب إليها",
+      "why": "[LIVE-01] فشلُ وجهة التحويل يُنسب إلى مضيف الطلب فيُبحث عن العطب في غير موضعه.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-hop-unrecorded",
+      "file": "tests/live/probe_live.py",
+      "old": "        _hop[\"url\"] = newurl\n",
+      "new": "        pass\n",
+      "expect": "يتبع التحويلَ ويحفظ وجهتَه",
+      "why": "[LIVE-01] المعالجُ المتتبِّع لا يحفظ الوجهة، ففشلُها يُنسب إلى مضيف الطلب.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
     },
     {
       "id": "vtt-no-cue-ok",

@@ -42,6 +42,7 @@ tests/
 │   ├── build-lib/     ← static/ لما يختبر build/lib:
 │   │                    test_urls · test_web_tree · fake_gh · test_curl_shim.sh · test_help_data
 │   │                    · test_cloudflare_job (وظيفةُ النشر في docs-pages.yml) · test_app_deploy (نشرُ المحرِّر)
+│   │                    · test_probe_live (مجسُّ الحيّ على مضيفٍ مزيَّف)
 │   ├── site/          ← docs/ (‏check_drift: ‏--offline هنا، ووضعُ الشبكة من فئة live/)
 │   ├── brand/         ← brand/ (‏check_icons يتخطّى معلنًا بلا Pillow أو الخطّ المسجَّل)
 │   └── legibility/    ← dx/arabic_legibility.py + ‎*.measured.json
@@ -88,7 +89,7 @@ tests/
 والطفرةُ التي تُصيب شيفرةً نُقلت يتبعها `file`/`old` في `meta/mutants.json`: يفرضه
 `meta/mutant_anchors.py` في CI — لا في L0، لأنّ L0 حارسُ مئتي طفرة، ووسمُ الطفرة المزروعة غائبٌ لحظتَها.
 
-نُقل حتّى الآن، بترتيب الأقسام: سلامةُ رُقَع المنبع وبنيةُ `FILES` في مرقِّعات الجذر في L0-2 وL0-2ب (‏`patch_shape.py`)، واتّساقُ مانيفست الرُقَع وتقريرِ المنبع في L0-3 (‏`manifest.py`)، وهويّةُ المنتج في L0-4 (‏`product.py`)، وحزمةُ اللغة وما يجاورها في L0-5 (‏`langpack.py`). يقيس الإطارَ `static/test_lint_framework.py`.
+نُقل حتّى الآن، بترتيب الأقسام: سلامةُ رُقَع المنبع وبنيةُ `FILES` في مرقِّعات الجذر في L0-2 وL0-2ب (‏`patch_shape.py`)، ووسمُ إصدار الرُقَع في كتلة الحقن وقائمةُ الجولات المُسقَطة في L0-2أ وL0-2ب (الجولات) (‏`inject.py`)، واتّساقُ مانيفست الرُقَع وتقريرِ المنبع في L0-3 (‏`manifest.py`)، وهويّةُ المنتج في L0-4 (‏`product.py`)، وحزمةُ اللغة وما يجاورها في L0-5 (‏`langpack.py`). يقيس الإطارَ `static/test_lint_framework.py`.
 
 **المخرجات** مكانُها مجلّداتٌ مُتجاهَلة معلنة فقط، وملفُّ مستخدم Electron خارج المستودع كلّيًّا
 (يفرضهما الفحصُ [TST-01]: قائمةُ `TESTS_IGNORED_OUTPUTS` في `lint_patchers.py`، ومسارُ
