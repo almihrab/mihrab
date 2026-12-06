@@ -19,7 +19,7 @@ async function main() {
     cdp = await CDP.attach(PORT);
   } catch (e) {
     console.log(`  ⏭️  تعذّر الاتّصال: ${e.message}`);
-    console.log("     أطلق Mihrab بـ--remote-debugging-port=" + PORT + " وافتح fixtures/rtl_fixture.txt، ثمّ أعِد.");
+    console.log("     أطلق Mihrab بـ--remote-debugging-port=" + PORT + " وافتح fixtures/rtl_code_probe.py ثمّ fixtures/rtl_fixture.txt، ثمّ أعِد.");
     return 0; // لا نسخة = تخطٍّ غير حاجب (لا فشل زائف في CI بلا سطح مكتب)
   }
   let results;

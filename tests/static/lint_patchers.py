@@ -3092,7 +3092,8 @@ def _debug_console_defaults():
 
     والأرقامُ **مشدودةٌ إلى قياسِ المحرّر لا مكتوبةٌ بيد**: الحجمُ يساوي `editor.fontSize`
     (‏VA-04)، وارتفاعُ السطر يُقرأ بالبكسل هنا لا بالمضاعِف (‏`debug.console.lineHeight`
-    بكسلات، و‎0‎ تعني «احسبه بمعامِل ‎1.4‎») فيجب أن يبلغ حاصلَ الحجم × مضاعِف المحرّر —
+    بكسلات، و‎0‎ تعني «احسبه بمعامِل ‎1.4‎») فيجب أن يبلغ حاصلَ الحجم × مضاعِف **النثر** —
+    كتلةِ `[plaintext]` لا جذرِ الكود [TY-02]: الوحدةُ تعرض مخرَجًا ورسائلَ قد تُشكَّل —
     وإلّا انجرف أحدُهما وحدَه وسقطت الحجّةُ التي بُني عليها الآخر.
     """
     shell = os.path.join(ROOT, "extensions", "mihrab-shell", "package.json")
@@ -3116,10 +3117,13 @@ def _debug_console_defaults():
     assert isinstance(lh_px, (int, float)) and lh_px > 0, (
         "‏`debug.console.lineHeight` غائبٌ أو صفر — والصفرُ يعني في المنبع «احسبه بمعامِل "
         "‎1.4‎»، وهو دون أرضيّة الحبر المقيسة ‎2.683em‎ فيُقصّ التشكيل [DG-01 · TY-02]")
-    if isinstance(size, (int, float)) and isinstance(lh_em, (int, float)):
-        want = round(size * lh_em)
+    assert isinstance(lh_em, (int, float)), (
+        "لا `editor.lineHeight` في كتلة `[plaintext]` — ووحدةُ التصحيح تُشتقّ منها، فلا يُتخطّى "
+        "التطابقُ صامتًا [DG-01 · TY-02]")
+    if isinstance(size, (int, float)):
+        want = _upstream_round(size * lh_em)
         assert abs(lh_px - want) <= 1, (
-            f"‏`debug.console.lineHeight`={lh_px}px لا يطابق قياسَ المحرّر "
+            f"‏`debug.console.lineHeight`={lh_px}px لا يطابق قياسَ النثر "
             f"({size} × {lh_em} ≈ {want}px) — الرقمُ يُشتقّ ولا يُكتَب بيد [DG-01 · TY-02]")
 
 
@@ -3750,11 +3754,17 @@ def _delta_e(c1, c2):
     return sum((a - b) ** 2 for a, b in zip(_lab(c1), _lab(c2))) ** 0.5
 
 
+def _upstream_round(x):
+    """تقريبُ المنبع `Math.round` (‏fontInfo.ts:43): النصفُ إلى أعلى. و`round()` في بايثون
+    تقريبٌ مصرفيٌّ إلى الزوجيّ: ‏‎1.9×15 = 28.5‎ يصير ‎28‎ هنا و‎29px‎ في المحرّر."""
+    return int(x + 0.5)
+
+
 @check("طباعة السطر [TY-02 · DR-05]: سطرُ الكود يتّسع للهمزة وسطرُ النثر للتشكيل + قفل مسار GPU")
 def _line_height_and_gpu():
     """يحرس رقمين لكلٍّ منهما اشتقاقٌ مكتوب، لا ذوقٌ ولا نسخٌ يدويّ.
 
-    **‏`editor.lineHeight`** مشتقٌّ من مدى الحبر العربيّ **المركَّب**، ويُقرأ من المصدر
+    **‏`editor.lineHeight`** مشتقٌّ من مدى الحبر العربيّ المقيس، ويُقرأ من المصدر
     الواحد `tests/dx/arabic_ink.measured.json` لا من رقمٍ منسوخٍ هنا. والرقمُ السابق
     ‎1.798em‎ كان خطأً في الأساس: قِيس من كونتورات الرسوم منفردةً (‏«أ» U+0623 عند
     ‎+1.265‎ وتنوينُ الكسر U+064D عند ‎−0.533‎) فلم يركّب علامةً على قاعدةٍ قطّ، وGPOS
@@ -3778,6 +3788,19 @@ def _line_height_and_gpu():
     MIN_LINE_HEIGHT = ink["composedInkEm"]   # أرضيّةُ النثر المقيسة — تحتها اقتطاعٌ للتشكيل
     MIN_CODE_LINE_HEIGHT = ink["plainInkEm"]  # أرضيّةُ الكود: عربيّةٌ بلا تشكيل، بهمزاتها
     MAX_INK_HEADROOM = 1.10  # السقف: ‎10٪‎ فوق الحاجة المقيسة، فلا يُشترى الأمانُ بأسطر
+    # التقريبُ تقريبُ المنبع لا تقريبُ بايثون — والحالتان اللتان يفترقان عندهما:
+    assert (_upstream_round(28.5), _upstream_round(20.5)) == (29, 21), (
+        "‏`_upstream_round` لا يقرّب النصفَ إلى أعلى كـ`Math.round` (‏fontInfo.ts:43) — فيحكم "
+        "الحارسُ على ‎1.9×15‎ بـ‎28px‎ والمحرّرُ يرسم ‎29px‎ [TY-02]")
+    # والأرضيّتان مقيستان بالبكسل: الـem المكتوبُ يطابق حاصلَ القياس لا يُعدَّل باليد.
+    for em_key, px, size, where in (
+            ("plainInkEm", ink["_plain_measurement"]["plainInkPx"],
+             ink["_plain_measurement"]["atFontSizePx"], "_plain_measurement"),
+            ("composedInkEm", ink["_measurement"]["composedInkPx"],
+             ink["_measurement"]["atFontSizePx"], "_measurement")):
+        assert round(px / size, 3) == ink[em_key], (
+            f"‏`{em_key}` = {ink[em_key]} لا يطابق قياسَه في `{where}`: {px}px ÷ {size} = "
+            f"{round(px / size, 3)} — الأرضيّةُ تُقاس ولا تُكتب باليد [TY-02]")
     MAX_EM_VALUE = 8         # المنبع يقرأ ما دونها مضاعِفَ em (fontInfo.ts:37)
     FONT_SIZES = range(10, 21)  # مدى أحجام الخطّ العمليّ الذي يجب أن تصمد فيه القيمة
     shell = os.path.join(ROOT, "extensions", "mihrab-shell", "package.json")
@@ -3790,22 +3813,22 @@ def _line_height_and_gpu():
         """قيمةٌ واحدةٌ بين أرضيّتها وسقفها في كلّ حجمٍ عمليّ، **بعد** تقريب المنبع."""
         assert isinstance(lh, (int, float)), (
             f"لا `editor.lineHeight` في {where} — يُورَث افتراضُ المنبع ‎1.35‎ (ويندوز/لينكس) "
-            f"فتُقتطَع قمّةُ الهمزة نفسُها [TY-02]")
+            f"فتتداخل قمّةُ الهمزة نفسُها مع السطر فوقها [TY-02]")
         assert lh < MAX_EM_VALUE, (
             f"‏`editor.lineHeight` = {lh} في {where} ‏≥ {MAX_EM_VALUE} فيُقرأ **بكسلات** لا "
             f"مضاعِفَ em (fontInfo.ts:37) — فلا يتبع حجمَ خطّ المستخدم [TY-02]")
         # **الفحصُ بعد التقريب لا قبله.** المنبع يفعل `Math.round(lineHeight)` (fontInfo.ts:43)،
         # فقيمةٌ تساوي الأرضيّةَ بالضبط تنكسر عند أحجامٍ بعينها. والمطلوبُ قيمةٌ تصمد **في كلّ
         # حجمٍ عمليّ** — وهذا سببُ ‎2.8‎ للنثر و‎2.0‎ للكود دون الأرضيّتين نفسَيهما.
-        broken = [s for s in FONT_SIZES if round(lh * s) / s < floor]
+        broken = [s for s in FONT_SIZES if _upstream_round(lh * s) / s < floor]
         assert not broken, (
             f"‏`editor.lineHeight` = {lh} في {where} ينكسر بعد تقريب المنبع عند أحجام {broken} "
-            f"— ‏`Math.round(lh×size)/size` ينزل دون الأرضيّة المشتقّة {floor} فيُقتطَع الحبرُ "
-            f"العلويُّ للعربيّة (أعلاه ‎+1.265em‎ عند «أ») [TY-02]")
-        over = [s for s in FONT_SIZES if round(lh * s) / s > floor * MAX_INK_HEADROOM]
+            f"— ‏`Math.round(lh×size)/size` ينزل دون الأرضيّة المشتقّة {floor} فيتداخل الحبرُ "
+            f"مع السطر المجاور (أعلاه ‎+1.265em‎ عند «أ») [TY-02]")
+        over = [s for s in FONT_SIZES if _upstream_round(lh * s) / s > floor * MAX_INK_HEADROOM]
         assert not over, (
             f"‏`editor.lineHeight` = {lh} في {where} يتجاوز الحاجةَ المقيسة {floor}em بأكثرَ من "
-            f"‏{round((MAX_INK_HEADROOM - 1) * 100)}٪ عند أحجام {over} — الأمانُ من القصّ يُشترى "
+            f"‏{round((MAX_INK_HEADROOM - 1) * 100)}٪ عند أحجام {over} — الأمانُ من التداخل يُشترى "
             f"هنا بأسطرٍ تخرج من الشاشة. الحارسُ ذو حدّين قصدًا: لولا السقفُ لَما مَنَعَ شيئًا "
             f"إلّا في اتّجاهٍ واحد [TY-02]")
 
@@ -3820,6 +3843,19 @@ def _line_height_and_gpu():
     assert prose, "لا كتلةَ لغةٍ بـ`rtl` — فلا سطحَ نثرٍ يحمل أرضيّةَ التشكيل [TY-02 · DR-02]"
     for lang, block in prose.items():
         bounded(block.get("editor.lineHeight"), MIN_LINE_HEIGHT, f"{lang} (نثر)")
+    # **وكتلةُ لغةِ كودٍ تضبط ارتفاعَها** تحمل أرضيّةَ الكود على الأقلّ: تخفيفُ كثافة لغةٍ
+    # في الافتراضات انحدارٌ صامتٌ لا يمرّ على الجذر. بلا سقف: كودٌ مشكولٌ بطبعه (لغةٌ
+    # عربيّةُ المفردات مثلًا) قد يُعطى قيمةَ النثر عمدًا.
+    for lang, block in defaults.items():
+        if (lang.startswith("[") and isinstance(block, dict) and lang not in prose
+                and "editor.lineHeight" in block):
+            clh = block["editor.lineHeight"]
+            low = [s for s in FONT_SIZES
+                   if not isinstance(clh, (int, float)) or clh >= MAX_EM_VALUE
+                   or _upstream_round(clh * s) / s < MIN_CODE_LINE_HEIGHT]
+            assert not low, (
+                f"‏`editor.lineHeight` = {clh!r} في {lang} (كود) ينكسر عند أحجام {low} — دون "
+                f"أرضيّة الكود المقيسة {MIN_CODE_LINE_HEIGHT} فتتداخل قمّةُ الهمزة مع السطر فوقها [TY-02]")
     # الاشتقاقُ موثَّقٌ **بجانب القيمة وبمحتواه** لا بذكرِ رمزٍ: رقمٌ بلا سندٍ يصير ذوقًا
     # بعد ستّة أشهر، وتوكيدٌ يقنع بورودِ «TY-02» في أيّ مكانٍ لا يفحص شيئًا.
     note = str(defaults.get("_comment_line_height", ""))
@@ -3908,10 +3944,11 @@ def _font_size_measured():
     for lh, floor, where in ((defaults.get("editor.lineHeight"), ink["plainInkEm"], "الكود"),
                              ((defaults.get("[plaintext]") or {}).get("editor.lineHeight"),
                               ink["composedInkEm"], "النثر")):
-        if isinstance(lh, (int, float)):
-            assert round(lh * size) / size >= floor, (
-                f"‏`lineHeight`={lh} ({where}) مع `fontSize`={size} يعطي "
-                f"{round(lh * size) / size:.3f}em بعد تقريب المنبع — دون الأرضيّة {floor} [TY-02]")
+        assert isinstance(lh, (int, float)), (
+            f"لا `editor.lineHeight` لِـ{where} — فلا يُفحص صمودُه عند هذا الحجم [TY-02]")
+        assert _upstream_round(lh * size) / size >= floor, (
+            f"‏`lineHeight`={lh} ({where}) مع `fontSize`={size} يعطي "
+            f"{_upstream_round(lh * size) / size:.3f}em بعد تقريب المنبع — دون الأرضيّة {floor} [TY-02]")
     # **الطرفيّةُ تتبع**: حجّةُ VA-04 خاصّيّةُ **وجهٍ** لا خاصّيّةُ محرّر، والوجهُ نفسُه
     # مضبوطٌ للطرفيّة. فتركُها على ‎14‎ يجعل المخرجاتِ العربيّةَ أصغرَ ممّا قِيس أنّه كافٍ.
     tsize = defaults.get("terminal.integrated.fontSize")

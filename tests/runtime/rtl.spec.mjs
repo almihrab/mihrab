@@ -1,8 +1,9 @@
 // تأكيدات RTL الوقتيّة (L3) — مشتقّة من docs/rtl/rtl-inventory.md، هندسيّة حتميّة بسماحية.
 import { readFileSync, statSync } from "node:fs";
+import { proseModes, ty02Verdict } from "./ty02.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { editorGeometry, suggestGap, findWidget, welcomeHeader, titlebarAppicon, editorLetterpress, editorBidi, tabsDropRtl, chromeTypography, arabicInkMetrics, welcomePattern, langRuleProof, bidiLabels, bidiAudit, directionalGlyphs, unicodeHighlight, activateFixtureTab, activateWelcomeTab,
+import { activateTab, editorGeometry, suggestGap, findWidget, welcomeHeader, titlebarAppicon, editorLetterpress, editorBidi, tabsDropRtl, chromeTypography, arabicInkMetrics, welcomePattern, langRuleProof, bidiLabels, bidiAudit, directionalGlyphs, unicodeHighlight, activateFixtureTab, activateWelcomeTab,
          bidiPanels, glyphOrder, breadcrumbsBar, key, MOD, escape, sleep, insertText, focusEditor,
 openDiffFromScm, confirmDialog, walkthroughAlign, waitFor, resetWorkbench, editorHover,
 openExtensionDetails, dialogButtons, statusbarOrder, discardUntitled, pinActiveTab, recoverWelcomeTab,
@@ -23,16 +24,13 @@ const fail = (name, detail) => ({ name, status: "fail", detail });
 // bestEffort: تخطٍّ لا يُحجَب حتى في الوضع الصارم (مِجَسّ هشّ بطبيعته — إدخال CDP في RTL).
 const skip = (name, detail, bestEffort = false) => ({ name, status: "skip", detail, bestEffort });
 
-// [TY-02] لغاتُ النثر: كتلُ اللغات التي تمنح `rtl` في mihrab-shell — مشتقّةٌ من الملفّ نفسِه
-// كما يشتقّها حارسُ L0، فلا قائمةَ ثانيةً تنجرف عنه.
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, "upstream.json"), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })(); // جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
-function proseModes() {
-  const pkg = JSON.parse(readFileSync(join(ROOT, "extensions", "mihrab-shell", "package.json"), "utf8"));
-  const d = pkg.contributes.configurationDefaults;
-  return new Set(Object.keys(d).filter(k => k.startsWith("[") && d[k]["editor.textDirection"] === "rtl")
-    .map(k => k.slice(1, -1)));
-}
+// [TY-02] حكمُ الحبر دالّةٌ خالصةٌ في ty02.mjs، ولغاتُ النثر مشتقّةٌ من mihrab-shell نفسِه كما
+// يشتقّها حارسُ L0، فلا قائمةَ ثانيةً تنجرف عنه.
+const SHELL_DEFAULTS = () => JSON.parse(readFileSync(join(ROOT, "extensions", "mihrab-shell", "package.json"), "utf8"))
+  .contributes.configurationDefaults;
+const INK = () => JSON.parse(readFileSync(join(ROOT, "tests", "dx", "arabic_ink.measured.json"), "utf8"));
 
 // تأكيدات هندسيّة (بلا إدخال) — من قراءة تخطيط واحدة.
 export function geometryAssertions(geo) {
@@ -484,38 +482,31 @@ export async function designAssertions(cdp) {
   // تقيس السطحَ الصحيح، وتطلب **هامشًا** لا انعدامَ قصّ، وتقيس **الطرفَين الموثَّقَين في
   // الاشتقاق** (الألفُ بهمزةٍ فوق U+0623 عند ‎+1.265em‎، وتنوينُ الكسر U+064D عند ‎−0.533em‎)
   // لا عيّنةً أرخى منهما.
-  // **وأرضيّتان لسطحين** (‏`_two_floors` في ملفّ القياس): لغاتُ النثر — كتلُ `rtl` في
-  // ‏mihrab-shell — تُقاس بالتشكيل المركَّب، وسائرُ اللغات (الكود) بعربيّةٍ بلا تشكيل
-  // بهمزاتها. والحكمُ بلغة المحرّر المقيس (`data-mode-id`) لا بارتفاع سطره: الاستدلالُ
-  // بالارتفاع على الأرضيّة يُنجِح كلَّ رقمٍ بتعريفه.
-  try {
-    const m = await editorInkMetrics(cdp);
-    if (!m || !m.present) out.push(skip("TY-02: حبر العربيّة داخل سطر المحرّر", "لا سطرَ محرّرٍ ظاهر", true));
-    else {
-      // ‏MARGIN **بدلُ تفاوتِ المنصّات لا نصفُ هامشٍ نظريّ**: مقدارُ ما نسمح به لتفاوت
-      // التنعيم والتقريب بين المنصّات — وهو نفسُه المقسومُ عليه في الاشتقاقَين:
-      // ‏`2.683 ÷ 0.961 ⇒ 42px ⇒ 2.8` للنثر و`1.867 ÷ 0.961 ⇒ 30px ⇒ 2.0` للكود.
-      // ‏**والقياسُ بالأسوأ لا بالمتوسّط**: `tashkeel` أصغرُ بـ‎14٪‎ من `extremes`، ولا
-      // يُشتقُّ منه شيء — «مَبدأٌ» كلمةٌ عاديّةٌ والكسرتانِ عاديّة، وسطرٌ يسعُهما معًا.
-      const MARGIN = 0.039;
-      const prose = proseModes().has(m.modeId);
-      const ratio = prose ? Math.max(m.extremesRatio, m.tashkeelRatio) : m.plainHamzaRatio;
-      const floor = prose ? "2.683em للنثر" : "1.867em للكود";
-      const margin = 1 - ratio;
-      const d = `لغة «${m.modeId}» (${prose ? "نثر" : "كود"}) · سطرُ المحرّر ${m.lineHeightPx}px (${m.lineHeightEm}em) · ` +
-        (prose ? `حبرُ الأطراف ${m.extremes}px والمُشكَّلة ${m.tashkeel}px`
-               : `حبرُ العربيّة بلا تشكيل ${m.plainHamza}px`) +
-        ` ⇒ نسبة ${ratio} (هامش ${(margin * 100).toFixed(1)}٪، كلفة التشكيل +${m.tashkeelExtraPx}px)`;
-      if (ratio > 1) {
-        out.push(fail("TY-02: حبر العربيّة داخل سطر المحرّر",
-          d + ` — يتجاوز السطر ⇒ اقتطاعٌ واقع. ارفع editor.lineHeight (الأرضيّة المقيسة ${floor})`));
-      } else if (margin < MARGIN) {
-        out.push(fail("TY-02: حبر العربيّة داخل سطر المحرّر",
-          d + ` — الهامش دون ${(MARGIN * 100).toFixed(1)}٪: القصُّ لم يقع بعدُ ويقع بأوّل محرفٍ أطول.` +
-          ` ارفع editor.lineHeight في mihrab-shell (الأرضيّة المقيسة ${floor})`));
-      } else out.push(pass("TY-02: حبر العربيّة داخل سطر المحرّر", d));
+  // **وأرضيّتان لسطحين** (‏`_two_floors` في ملفّ القياس) — فيُقاس السطحان كلاهما: العيّنةُ
+  // النصّيّةُ (نثر) وعيّنةُ الكود `rtl_code_probe.py` (يفتحها launch.mjs). والحكمُ في
+  // ty02.mjs بلغة المحرّر لا بارتفاع سطره، ولغةٌ مجهولةٌ تُتخطّى ولا تُحسَب كودًا.
+  {
+    const prose = proseModes(SHELL_DEFAULTS()), ink = INK();
+    const surfaces = [
+      { name: "TY-02: حبر العربيّة داخل سطر المحرّر (نثر)", activate: activateFixtureTab },
+      { name: "TY-02: حبر العربيّة داخل سطر المحرّر (كود)", activate: c => activateTab(c, "rtl_code_probe") },
+    ];
+    for (const sf of surfaces) {
+      try {
+        const opened = await sf.activate(cdp);
+        if (opened === false || opened === null) {
+          out.push(skip(sf.name, "العيّنةُ غيرُ مفتوحة — أطلق بـlaunch.mjs أو افتح tests/runtime/fixtures/" +
+            (sf.name.endsWith("(كود)") ? "rtl_code_probe.py" : "rtl_fixture.txt")));
+          continue;
+        }
+        await sleep(400);
+        const v = ty02Verdict(await editorInkMetrics(cdp), prose, ink);
+        out.push(v.status === "pass" ? pass(sf.name, v.detail)
+          : v.status === "fail" ? fail(sf.name, v.detail) : skip(sf.name, v.detail));
+      } catch (e) { out.push(skip(sf.name, "تعذّر: " + e.message, true)); }
     }
-  } catch (e) { out.push(skip("TY-02: حبر العربيّة داخل سطر المحرّر", "تعذّر: " + e.message, true)); }
+    try { await activateFixtureTab(cdp); await sleep(300); } catch { /* */ }
+  }
 
   // [TY-03] أحاديّةُ العرض **مقيسةً في المحرّر** — من جهة الحارس.
   try {

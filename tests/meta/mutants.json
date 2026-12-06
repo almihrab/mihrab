@@ -1010,6 +1010,76 @@
       "why": "كتلةُ نثرٍ بلا ارتفاعٍ ترث جذرَ الكود فيُقصّ تشكيلُ رسالة الالتزام — وهي أطولُ نصٍّ عربيٍّ يكتبه المستخدم. الحارسُ يشتقّ لغاتِ النثر من `rtl` فلا قائمةَ تنجرف [TY-02 · DR-02]."
     },
     {
+      "id": "code-language-line-height-below-floor",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-shell/package.json",
+      "old": "\"[scminput]\": {",
+      "new": "\"[python]\": {\"editor.lineHeight\": 1.5},\n      \"[scminput]\": {",
+      "expect": "في [python] (كود) ينكسر",
+      "why": "كتلةُ لغةِ كودٍ تُخفّض ارتفاعَها دون أرضيّة الكود: انحدارٌ صامتٌ لا يمرّ على الجذر، فتتداخل قمّةُ الهمزة في كلّ معرِّفٍ عربيٍّ بتلك اللغة [TY-02]."
+    },
+    {
+      "id": "prose-line-height-to-code",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-shell/package.json",
+      "old": "\"[markdown]\": {\n        \"editor.unicodeHighlight.nonBasicASCII\": false,\n        \"editor.textDirection\": \"rtl\",\n        \"editor.lineHeight\": 2.8",
+      "new": "\"[markdown]\": {\n        \"editor.unicodeHighlight.nonBasicASCII\": false,\n        \"editor.textDirection\": \"rtl\",\n        \"editor.lineHeight\": 2.0",
+      "expect": "في [markdown] (نثر) ينكسر",
+      "why": "كتلةُ نثرٍ تأخذ قيمةَ الكود: يتداخل التشكيلُ المركَّب بين أسطر الدليل والملاحظات. وجودُ المفتاح لا يكفي، القيمةُ تُقاس على أرضيّة النثر [TY-02]."
+    },
+    {
+      "id": "code-line-height-in-pixels",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-shell/package.json",
+      "old": "\"editor.lineHeight\": 2.0,",
+      "new": "\"editor.lineHeight\": 30,",
+      "expect": "فيُقرأ **بكسلات**",
+      "why": "‎30‎ تساوي ‎2.0×15‎ اليوم، لكنّ ما فوق ‎8‎ يُقرأ بكسلاتٍ ثابتة (fontInfo.ts:37): من يكبّر خطَّه إلى ‎20‎ يبقى سطرُه ‎30px‎ فتتداخل الهمزة [TY-02]."
+    },
+    {
+      "id": "terminal-line-height-to-code",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-shell/package.json",
+      "old": "\"terminal.integrated.lineHeight\": 2.8,",
+      "new": "\"terminal.integrated.lineHeight\": 2.0,",
+      "expect": "دون الأرضيّة المشتقّة 2.683",
+      "why": "الطرفيّةُ تعرض مخرجاتٍ قد تحمل تشكيلًا، فأرضيّتُها أرضيّةُ النثر لا الكود. فصلُ الأرضيّتين لا يُنزل كلَّ سطحٍ إلى قيمة الجذر [TY-02]."
+    },
+    {
+      "id": "debug-console-follows-code-root",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-shell/package.json",
+      "old": "\"debug.console.lineHeight\": 42,",
+      "new": "\"debug.console.lineHeight\": 30,",
+      "expect": "لا يطابق قياسَ النثر",
+      "why": "وحدةُ التصحيح تقرأ بكسلات، فلا تتبع الجذرَ آليًّا؛ نزولُها إلى ‎30px‎ مع الكود يقصّ تشكيلَ رسائل الأخطاء العربيّة [TY-02 · DG-01]."
+    },
+    {
+      "id": "plain-ink-em-hand-edited",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/dx/arabic_ink.measured.json",
+      "old": "\"plainInkEm\": 1.867,",
+      "new": "\"plainInkEm\": 1.86,",
+      "expect": "لا يطابق قياسَه",
+      "why": "الأرضيّةُ تُشتقّ من البكسلات المقيسة؛ تعديلُ الـem باليد لتمرير قيمةٍ أكثف يكسر الصلةَ بالقياس دون أن يلاحظ أحد [TY-02]."
+    },
+    {
+      "id": "upstream-round-is-bankers",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_patchers.py",
+      "old": "return int(x + 0.5)",
+      "new": "return round(x)",
+      "expect": "لا يقرّب النصفَ",
+      "why": "‏`round` في بايثون تقرّب النصفَ إلى الزوجيّ (‎28.5→28‎) والمنبعُ إلى أعلى (‎29‎): فيحكم الحارسُ على بكسلٍ لا يرسمه المحرّر [TY-02]."
+    },
+    {
       "id": "download-url-drifts",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",

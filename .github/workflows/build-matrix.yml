@@ -78,6 +78,7 @@ jobs:
           python tests/docs/test_site_guard_names.py
           python tests/docs/test_checks_catalog.py
           node --test tests/meta/dump_norm.test.mjs
+          node --test tests/runtime/ty02.test.mjs
 
       # ‏[PKG-02] غلافُ curl لتغليف لينكس: بلا هذا لا يُرى يعمل إلّا في بناء لينكس بعد ساعة.
       - name: غلافُ curl للتغليف
@@ -181,6 +182,7 @@ jobs:
           python tests/docs/test_site_guard_names.py
           python tests/docs/test_checks_catalog.py
           node --test tests/meta/dump_norm.test.mjs
+          node --test tests/runtime/ty02.test.mjs
 
       - name: بنيةُ الموقع
         run: python tests/docs/check_site.py
