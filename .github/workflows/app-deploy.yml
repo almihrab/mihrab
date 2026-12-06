@@ -161,9 +161,9 @@ jobs:
           csp=$(tr -d '\r\n' < "$work/csp.txt")
           nm=$(cd "$work/app" && find node_modules -type f | LC_ALL=C sort | sed -n 1p)
           [ -n "$nm" ] || { echo "::error::لا ملفَّ تحت node_modules/ في الشجرة"; exit 1; }
-          # المستندان تحت `/out/` اللذان تُحمِّلهما الورشةُ في إطارٍ بسياستَيهما المنبعيّتين.
-          frames="out/vs/workbench/services/extensions/worker/webWorkerExtensionHostIframe.html
-          out/vs/workbench/contrib/webview/browser/pre/index.html"
+          # مستندا الإطار تحت `/out/` (‏FRAMES في app_host.py، ووجودُهما شرطٌ قبل الرفع).
+          frames=$(cat "$work/frames.txt")
+          [ -n "$frames" ] || { echo "::error::frames.txt فارغ"; exit 1; }
           got="$RUNNER_TEMP/served"
           ok() {
             for p in "" index.html; do

@@ -8,7 +8,7 @@
 
   app_host.py manifest <releases.json>             ⇒ ‏web=true|false وما يلزم التنزيلَ في $GITHUB_OUTPUT
   app_host.py unpack <الأرشيف> <sha256> <الحجم> <404.html> <مجلّد العمل>
-      ⇒ ‏<العمل>/app/ (الشجرة + ‏_headers + ‏_redirects + ‏404.html)، و<العمل>/wrangler.json، و<العمل>/csp.txt
+      ⇒ ‏<العمل>/app/ (الشجرة + ‏_headers + ‏_redirects + ‏404.html)، و<العمل>/wrangler.json، و<العمل>/csp.txt، و<العمل>/frames.txt
 
 **Workers Static Assets لا Pages:** ‏`pages deploy` يُسقط `**/node_modules` صامتًا، وفيه ما يحتاجه
 المحرِّر (انظر `web_tree.py`). والعاملُ بلا شيفرة (لا `main`): ملفّاتٌ ثابتةٌ وإعدادُها فقط.
@@ -93,6 +93,13 @@ HEADERS = (
         ("Content-Security-Policy", CSP),
     )),
 )
+# المستندان تحت `/out/` اللذان تُحمِّلهما الورشةُ في إطارٍ بسياستَيهما المنبعيّتين. غيابُ أحدهما
+# يُرفض قبل الرفع، والتحقّقُ بعد النشر يسألهما من frames.txt.
+FRAMES = (
+    "out/vs/workbench/services/extensions/worker/webWorkerExtensionHostIframe.html",
+    "out/vs/workbench/contrib/webview/browser/pre/index.html",
+)
+
 # ‏`/` بلا معالجة HTML لا يُخدَم، فيُعاد كتابتُه إلى الصفحة (‏200: ‏المحتوى لا التحويل).
 REDIRECTS = (("/", "/index.html", 200),)
 
@@ -182,6 +189,9 @@ def unpack(archive, sha256, size, not_found, work):
     probs = web_tree.problems(app)
     if os.path.exists(os.path.join(app, "404.html")):
         probs.append("404.html في الشجرة — صفحةُ الخطأ من الموقع تُكتب عند النشر")
+    for p in FRAMES:
+        if not os.path.isfile(os.path.join(app, *p.split("/"))):
+            probs.append("مستندُ إطارٍ غائب: " + p)
     if probs:
         raise ValueError("؛ ".join(probs))
     shutil.copyfile(not_found, os.path.join(app, "404.html"))
@@ -194,6 +204,8 @@ def unpack(archive, sha256, size, not_found, work):
         f.write("\n")
     with open(os.path.join(work, "csp.txt"), "w", encoding="utf-8", newline="\n") as f:
         f.write(CSP + "\n")
+    with open(os.path.join(work, "frames.txt"), "w", encoding="utf-8", newline="\n") as f:
+        f.write("".join(p + "\n" for p in FRAMES))
     return len(members)
 
 

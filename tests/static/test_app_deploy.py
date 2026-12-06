@@ -39,7 +39,7 @@ import web_tree  # noqa: E402
 
 bad = ran = 0
 # العددُ ثابت: حالةٌ تسقط من الجدول، أو فرعٌ لا يُبلَغ، يُنقص `ran` والاختبارُ أخضر.
-TOTAL = 63
+TOTAL = 66
 
 
 def report(ok, label, detail=""):
@@ -168,6 +168,10 @@ with tempfile.TemporaryDirectory() as tmp:
     report(os.path.isfile(os.path.join(app, "_headers")) and open(os.path.join(app, "404.html"), "rb").read() == NOT_FOUND
            and open(os.path.join(app, "_redirects"), encoding="utf-8").read() == ah.build_redirects(),
            "‏_headers و_redirects وصفحةُ ‎404‎ في جذر ما يُرفع")
+    FRAMES = ["out/vs/workbench/services/extensions/worker/webWorkerExtensionHostIframe.html",
+              "out/vs/workbench/contrib/webview/browser/pre/index.html"]
+    report(open(os.path.join(work, "frames.txt"), encoding="utf-8").read() == "".join(p + "\n" for p in FRAMES),
+           "‏frames.txt يسمّي مستندَي الإطار، والتحقّقُ يقرؤه")
     cfg = json.load(open(os.path.join(work, "wrangler.json"), encoding="utf-8")) if err is None else {}
     report(cfg.get("assets", {}).get("directory") == "app" and not os.path.exists(os.path.join(app, "wrangler.json"))
            and open(os.path.join(work, "csp.txt"), encoding="utf-8").read() == ah.CSP + "\n",
@@ -197,6 +201,15 @@ with tempfile.TemporaryDirectory() as tmp:
         report(err is not None and "ليس ملفًّا نسبيًّا" in err and not os.path.exists(os.path.join(w, "app"))
                and not os.path.exists(os.path.join(tmp, "evil")),
                label + " ⇒ يُرفض قبل أن يُكتب شيء", repr(err))
+        shutil.rmtree(w, ignore_errors=True)
+
+    for gone in FRAMES:
+        a = os.path.join(tmp, "f.tar.gz")
+        raw_tar(a, [(k, "file", v) for k, v in TREE.items() if k != gone])
+        w = os.path.join(tmp, "w-f")
+        n, err = unpack(a, w)
+        report(err is not None and "مستندُ إطارٍ غائب: " + gone in err and not os.path.exists(os.path.join(w, "wrangler.json")),
+               "شجرةٌ بلا " + gone.rsplit("/", 1)[-1] + " ⇒ تُرفض قبل الرفع", repr(err))
         shutil.rmtree(w, ignore_errors=True)
 
     for extra, why, label in (({"404.html": b"x"}, "404.html في الشجرة", "شجرةٌ فيها 404.html"),
@@ -416,6 +429,8 @@ def verify(**env):
         make_tree(app, dict(TREE, **{"404.html": NOT_FOUND}))
         with open(os.path.join(ws, "work", "csp.txt"), "w", encoding="utf-8", newline="\n") as f:
             f.write(ah.CSP + "\n")
+        with open(os.path.join(ws, "work", "frames.txt"), "w", encoding="utf-8", newline="\n") as f:
+            f.write("".join(p + "\n" for p in ah.FRAMES))
         with open(os.path.join(st, "old"), "wb") as f:
             f.write(b"old")
         for n, body in (("curl", CURL), ("sleep", SLEEP)):

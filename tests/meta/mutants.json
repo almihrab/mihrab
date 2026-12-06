@@ -10525,6 +10525,26 @@
       "why": "[DEP-03] عنوانٌ لم يُفعَّل يمرّ فيُرفع العاملُ ثمّ يسقط التحقّقُ على null.workers.dev.",
       "guardFile": "tests/static/test_app_deploy.py",
       "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-unpack-frames-unchecked",
+      "file": "build/lib/app_host.py",
+      "old": "            probs.append(\"مستندُ إطارٍ غائب: \" + p)\n",
+      "new": "            pass\n",
+      "expect": "تُرفض قبل الرفع",
+      "why": "[DEP-03] شجرةٌ بلا مستند إطار تُرفع ثمّ يحمرّ التحقّقُ والنسخةُ حيّة.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-frames-file-unwritten",
+      "file": "build/lib/app_host.py",
+      "old": "        f.write(\"\".join(p + \"\\n\" for p in FRAMES))\n",
+      "new": "        pass\n",
+      "expect": "‏frames.txt يسمّي مستندَي الإطار",
+      "why": "[DEP-03] التحقّقُ بلا مستندَي الإطار يحمرّ على frames.txt فارغ بعد الرفع.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
     }
   ]
 }
