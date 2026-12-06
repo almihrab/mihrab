@@ -1328,8 +1328,12 @@ async function measureLook(cdp, A, settingsPath, setKey, accentId, hex) {
     const i = img.indexOf("color("), j = i < 0 ? -1 : img.indexOf(")", i);
     const stop = i < 0 ? (img.startsWith("radial") ? img.slice(img.indexOf("rgba("), img.indexOf(")", img.indexOf("rgba(")) + 1) : "") : img.slice(i, j + 1);
     const r = (x) => x == null ? null : +x.toFixed(3);
+    const shadows = sb ? getComputedStyle(sb, "::before").boxShadow.split(" inset") : [];
     return { glow: getComputedStyle(w).getPropertyValue("--vscode-mihrab-glassGlow").trim().toUpperCase(),
-      alpha: r(alphaOf(bg)), stop: r(alphaOf(stop)), frosted: w.classList.contains("modern-ui-frosted-glass") }; })()`;
+      alpha: r(alphaOf(bg)), stop: r(alphaOf(stop)), ring: shadows.length > 2 ? r(alphaOf(shadows[1])) : null,
+      frosted: w.classList.contains("modern-ui-frosted-glass") }; })()`;
+  // [AC-03] إطارُ البطاقة مرسومٌ فعلًا على طبقتها (الظلُّ الداخليّ الثاني) بشفافيّة الورقة لكلّ سمة؛ وحَكَمُ تباينه L0.
+  const RING = { light: 0.3, dark: 0.2 };
   // المتغيّرُ يكتبه المنبع ‏rgba(r, g, b, a) بشفافيّةٍ مقرَّبةٍ إلى منزلتين، أو ‏#RRGGBB معتمًا: يُقارَن باللون المكتوب قناةً قناة.
   const channels = (css) => {
     if (css.startsWith("#")) return [1, 3, 5].map(i => parseInt(css.slice(i, i + 2), 16)).concat(css.length > 7 ? parseInt(css.slice(7, 9), 16) / 255 : 1);
@@ -1344,7 +1348,8 @@ async function measureLook(cdp, A, settingsPath, setKey, accentId, hex) {
     const peak = glow ? 0.55 * +(channels(glow)[3]).toFixed(2) : null;
     const good = (got) => (blockOf(t)["mihrab.glassGlow"] || undefined) === glow && got.frosted === frosted
       && (!glow || (same(got.glow, glow) && Math.abs(got.stop - peak) < 0.006))
-      && (alpha == null || Math.abs(got.alpha - alpha) < 0.006);
+      && (alpha == null || Math.abs(got.alpha - alpha) < 0.006)
+      && (!frosted || Math.abs(got.ring - RING[t]) < 0.006);
     const t0 = Date.now();
     let got;
     for (;;) {
@@ -1352,7 +1357,7 @@ async function measureLook(cdp, A, settingsPath, setKey, accentId, hex) {
       if (good(got) || Date.now() - t0 > 30000) break;
       await sleep(500);
     }
-    if (good(got)) ok(tag, `${glow || "بلا توهّجٍ مكتوب"} · ركنٌ ${got.stop} · كثافة ${got.alpha}`);
+    if (good(got)) ok(tag, `${glow || "بلا توهّجٍ مكتوب"} · ركنٌ ${got.stop} · كثافة ${got.alpha} · إطار ${got.ring}`);
     else bad(tag, JSON.stringify({ fileGlow: blockOf(t)["mihrab.glassGlow"], want: glow, peak, got }));
   };
   try {
