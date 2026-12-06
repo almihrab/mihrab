@@ -25,6 +25,7 @@ _CSP = {
     "style-src": {"'self'", "'unsafe-inline'", _SITE},
     "img-src": {"'self'", "data:", _SITE},
     "font-src": {"'self'", "data:", _SITE},
+    "media-src": {"'self'"},
     "connect-src": {"'self'", _SITE},
     "manifest-src": {"'self'"},
     "base-uri": {"'none'"},

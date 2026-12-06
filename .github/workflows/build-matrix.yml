@@ -60,6 +60,10 @@ jobs:
         env: { PYTHONPYCACHEPREFIX: "${{ runner.temp }}/pyc" }
         run: python -m compileall -q build/ tests/ site/ && echo "✅ بايثون سليمة"
 
+      # فيديو التوثيق أصلٌ في إصدار docs-media لا في المستودع، والبناءُ بلا شبكة: يُجلَب ببصمته قبله [MEDIA-01].
+      - name: جلبُ فيديو التوثيق
+        run: python build/fetch_docs_media.py
+
       - name: بنيةُ الموقع
         run: python tests/docs/check_site.py
 
@@ -75,6 +79,7 @@ jobs:
           python tests/docs/test_det_check.py
           python tests/docs/test_strip.py
           python tests/docs/test_render_md.py
+          python tests/docs/test_media_tools.py
           python tests/docs/test_site_guard_names.py
           python tests/docs/test_checks_catalog.py
           node --test tests/meta/dump_norm.test.mjs
@@ -115,6 +120,14 @@ jobs:
       - name: وظيفةُ نشر Cloudflare
         run: python tests/static/test_cloudflare_job.py
 
+      # ‏[DEP-03] نشرُ المحرِّر لا يجري إلّا على main وإصدارٍ يحمل `web`: المانيفستُ والأرشيفُ والمضيفُ هنا.
+      - name: نشرُ المحرِّر
+        run: python tests/static/test_app_deploy.py
+
+      # ‏[LIVE-01] مجسُّ الحيّ يسأل الشبكةَ فيجري مجدوَلًا وحده: قرارُه على مضيفٍ مزيَّف هنا.
+      - name: مجسُّ الحيّ على مضيفٍ مزيَّف
+        run: python tests/static/test_probe_live.py
+
       # ‏[WEB-12] محرابُ المتصفّح لا يُقلِع في إطار: ‏boot-early.js وboot.js يُشغَّلان على صفحةٍ مزيّفة.
       - name: رفضُ الإطار في محراب المتصفّح
         run: node tests/static/test_web_frame.mjs
@@ -154,6 +167,11 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
 
+      # فيديو التوثيق أصلٌ في إصدار docs-media لا في المستودع، والبناءُ بلا شبكة: يُجلَب ببصمته قبله [MEDIA-01]،
+      # وL0 يبني الموقع (SITE-01، WEB-10).
+      - name: جلبُ فيديو التوثيق
+        run: python build/fetch_docs_media.py
+
       - name: الحرّاسُ الساكنة (L0)
         run: python tests/static/lint_patchers.py
 
@@ -171,6 +189,8 @@ jobs:
           python tests/static/test_urls.py
           python tests/static/test_web_tree.py
           python tests/static/test_cloudflare_job.py
+          python tests/static/test_app_deploy.py
+          python tests/static/test_probe_live.py
           node tests/static/test_web_frame.mjs
           python tests/static/test_activation_witness.py
           python tests/static/test_lint_framework.py
@@ -178,6 +198,7 @@ jobs:
           python tests/docs/test_det_check.py
           python tests/docs/test_strip.py
           python tests/docs/test_render_md.py
+          python tests/docs/test_media_tools.py
           python tests/docs/test_site_guard_names.py
           python tests/docs/test_checks_catalog.py
           node --test tests/meta/dump_norm.test.mjs
@@ -306,6 +327,11 @@ jobs:
           # بـ403 بعد ١٠ محاولات، بينما نجح لينكس في نفس اللحظة: عطبٌ يبدو
           # «خاصًّا بالمنصّة» وليس منها في شيء. والرمزُ يرفع الحدَّ إلى ١٠٠٠.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # فيديو التوثيق أصلٌ في إصدار docs-media لا في المستودع، والبناءُ بلا شبكة: يُجلَب ببصمته قبله [MEDIA-01]،
+      # وL0 يبني الموقع (SITE-01، WEB-10).
+      - name: جلبُ فيديو التوثيق
+        run: python build/fetch_docs_media.py
 
       # ── الحرّاسُ الساكنة على المنبع الحاضر ──
       # بعضُ أجزاء L0 تقرأ `.upstream` (امتداداتِ المنبع لـ[DR-02]، ورُقَعَ VSCodium لـ[BR-05]،

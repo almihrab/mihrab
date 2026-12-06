@@ -14,6 +14,7 @@
 في `site/README.md`. ولا ملفَّ بايثون آخرَ في جذر `site/`: مجلّدُ السكربت أوّلُ `sys.path`،
 فـ`site/json.py` مثلًا يظلّل المكتبةَ القياسيّة لكلّ وحدة (يحرسه [DET-01]).
 """
+import hashlib
 import html
 import json
 import os
@@ -54,7 +55,7 @@ from sitegen.templates import (
     src_note_html,
     toc_html,
 )
-from sitegen.text import glossary_aliases, parse_front_matter, render_md, strip_tags
+from sitegen.text import glossary_aliases, parse_front_matter, render_md, strip_tags, video_lock
 
 
 def main():
@@ -145,7 +146,8 @@ def main():
     # إلى لقطةٍ لا تُنسَخ: مستطيلٌ مكسورٌ فوق الطيّة، بلا خطأٍ في البناء.
     # ‏`fonts/` مستثنًى: `write_fonts_css` ينسخ الموجودَ منه وحده (انظر تعليلَه).
     # و`media/` صورُ المتن (‏`![…](…)` في `render_md`) بالقاعدة نفسِها.
-    for sub in ("shots", "media"):
+    # و`video/` غلافُ كلِّ فيديو وترجمتُه النصّيّة؛ والفيديو نفسُه بعدها من `.video-cache/`.
+    for sub in ("shots", "media", "video"):
         s_dir = os.path.join(ASSETS, sub)
         if not os.path.isdir(s_dir):
             continue
@@ -156,6 +158,7 @@ def main():
             if os.path.isfile(src):
                 with open(src, "rb") as f_in, open(os.path.join(d_dir, fn), "wb") as f_out:
                     f_out.write(f_in.read())
+    _copy_videos(os.path.join(dst_assets, "video"))
     write_fonts_css(dst_assets)
 
     for slug, meta, body_html, headings in pages:
@@ -230,6 +233,30 @@ def main():
     if not RELEASES.get("version"):
         print("  ℹ️  لا إصدارَ في releases.json — صفحةُ التنزيل تعرض حالةَ الفراغ.")
     return 0
+
+
+VIDEO_CACHE = os.path.join(_SITE_DIR, ".video-cache")
+
+
+def _copy_videos(d_dir):
+    """كلُّ فيديو في `media.lock.json` من `.video-cache/` إلى المخرَج، ببصمته.
+
+    البناءُ لا يجلب (لا شبكةَ فيه [DET-01])، و`build/fetch_docs_media.py` يجلب. فيديو غائبٌ يوقف
+    البناءَ ولا يُتخطّى: صفحةٌ تُنشَر بمشغّلٍ يقود إلى ‎404‎ لا يراها البناءُ ولا الحارسُ بعده."""
+    videos = video_lock()
+    if videos:
+        os.makedirs(d_dir, exist_ok=True)
+    for stem, e in sorted(videos.items()):
+        src = os.path.join(VIDEO_CACHE, e["file"])
+        if not os.path.isfile(src):
+            raise SystemExit("❌ الفيديو %s غيرُ مجلوب — شغّل: python build/fetch_docs_media.py" % e["file"])
+        with open(src, "rb") as f:
+            data = f.read()
+        if len(data) != e["size"] or hashlib.sha256(data).hexdigest() != e["sha256"]:
+            raise SystemExit("❌ site/.video-cache/%s لا يطابق بصمتَه في media.lock.json — احذفه وأعد الجلب"
+                             % e["file"])
+        with open(os.path.join(d_dir, e["file"]), "wb") as f:
+            f.write(data)
 
 
 def _page_base(canon):

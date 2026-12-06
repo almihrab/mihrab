@@ -162,15 +162,26 @@ _INJECT_TEMPLATE = """
     done
     echo "محراب: طُبِّق شعار رأس التطبيق وخلفية المحرّر"
     # أصول مساحة sessions التجريبيّة: شعار حوض الأسماك (vscodeLogoPath.ts، مسار مطموس مملوء)،
-    # أيقونة Open-in-VSCode (بديل تطوير)، وخلفيّة sessions الفارغة.
-    for _sasset in vscode-icon.svg vscodeLogoPath.ts letterpress-sessions-dark.svg letterpress-sessions-light.svg; do
+    # أيقونة Open-in-VSCode (بديل تطوير)، وخلفيّة sessions الفارغة، وشعارُها (تخطيطُ الجوّال وبطاقةُ حالة نافذة الوكلاء).
+    for _sasset in vscode-icon.svg vscodeLogoPath.ts letterpress-sessions-dark.svg letterpress-sessions-light.svg sessions-logo-dark.svg sessions-logo-light.svg; do
       [ -f "../.mihrab-branding/${_sasset}" ] || { echo "محراب: أصل هوية sessions مفقود ../.mihrab-branding/${_sasset}" >&2; exit 1; }
     done
     cp -f ../.mihrab-branding/vscode-icon.svg src/vs/sessions/browser/media/vscode-icon.svg
     cp -f ../.mihrab-branding/vscodeLogoPath.ts src/vs/sessions/contrib/aquarium/browser/vscodeLogoPath.ts
     cp -f ../.mihrab-branding/letterpress-sessions-dark.svg src/vs/sessions/contrib/chat/browser/media/letterpress-sessions-dark.svg
     cp -f ../.mihrab-branding/letterpress-sessions-light.svg src/vs/sessions/contrib/chat/browser/media/letterpress-sessions-light.svg
-    echo "محراب: طُبِّقت أصول مساحة sessions (شعار الحوض + أيقونة + خلفية)"
+    cp -f ../.mihrab-branding/sessions-logo-dark.svg src/vs/sessions/browser/media/sessions-logo-dark.svg
+    cp -f ../.mihrab-branding/sessions-logo-light.svg src/vs/sessions/browser/media/sessions-logo-light.svg
+    # زرُّ «افتح في الوكلاء» في شريط عنوان المحرّر (‏openInAgents.css، ‎16px‎ رماديّ): القوسُ المملوء (بديلُ التطوير
+    # لزرّ «افتح في المحرّر»؛ الحزمةُ تعرض هناك code-icon.svg): القوسُ الخطّيّ يكاد يختفي بهذا المقاس، ويكرّر
+    # أيقونةَ التطبيق في الشريط نفسه.
+    cp -f ../.mihrab-branding/vscode-icon.svg src/vs/sessions/browser/media/sessions-icon.svg
+    echo "محراب: طُبِّقت أصول مساحة sessions (شعار الحوض + أيقونة + خلفية + شعار)"
+    # صفحةُ إتمام الدخول لامتداد GitHub في المتصفّح (‏authServer.ts يخدم media/): شعارُها code-icon.svg،
+    # وأيقونةُ تبويبها favicon.ico. (صفحةُ Microsoft قالبٌ مضمَّن لا يقرأ media/.)
+    cp -f ../.mihrab-branding/code-icon.svg extensions/github-authentication/media/code-icon.svg
+    cp -f ../.mihrab-branding/code.ico extensions/github-authentication/media/favicon.ico
+    echo "محراب: طُبِّقت هويّةُ صفحة الدخول بحساب GitHub"
   fi
   if [ -f ../.mihrab-patch-main-locale.py ]; then
     "${_MIHRAB_PY}" ../.mihrab-patch-main-locale.py src/mainImpl.ts || { echo "محراب: فشلت رُقعة اللغة الافتراضيّة" >&2; exit 1; }

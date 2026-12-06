@@ -108,6 +108,26 @@
       "section": "s49_img01_media",
       "expect": "ليس ملفًّا",
       "why": "مجلّدٌ في media/ لا يُنسَخ أصلًا (الناسخُ يتخطّى المجلّدات): فحصُ سلامةٍ يبدّل انهيارًا برسالة."
+    },
+    {
+      "section": "s50_media01_video",
+      "expect": "ميغابايت، والحدُّ",
+      "why": "ملفٌّ ثنائيٌّ فوق ‎20‎ ميغابايت لا يُزرَع باستبدال نصّ، والمولِّدُ يرفض مدخلَ القفل قبله (حالتا lock-size-over-cap وlock-size-at-cap)."
+    },
+    {
+      "section": "s50_media01_video",
+      "expect": "ليس PNG بأبعاد الفيديو",
+      "why": "المولِّدُ يرفض غلافًا بغير أبعاد الفيديو قبل الحارس (حالةُ vid-poster-dims)، والغلافُ ثنائيٌّ لا يُزرَع باستبدال نصّ."
+    },
+    {
+      "section": "s50_media01_video",
+      "expect": "ليست WebVTT",
+      "why": "المولِّدُ يرفض ترجمةً ليست WebVTT قبل الحارس (حالتا vid-bad-vtt وvid-vtt-bom)، فلا تصل المخرَج."
+    },
+    {
+      "section": "s50_media01_video",
+      "expect": "كيلوبايت — يُجلَب مع الصفحة",
+      "why": "غلافٌ ثنائيٌّ فوق السقف لا يُزرَع باستبدال نصّ، والمولِّدُ يرفضه قبل الحارس (حالتا vid-poster-big وvid-poster-at-cap)."
     }
   ],
   "mutants": [
@@ -166,10 +186,10 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "patches/README.md",
-      "old": "| `030-simple-editor-rtl-input.patch` |",
-      "new": "| `030-simple-editor-rtl-input-XX.patch` |",
+      "old": "| `032-scm-input-live-options.patch` |",
+      "new": "| `032-scm-input-live-options-XX.patch` |",
       "expect": "بلا مبرَّرٍ مكتوب",
-      "why": "رقعةُ نواةٍ تُشحَن بلا سطرٍ يبرّرها هي دَينُ دمجٍ خفيّ — والحارسُ أمسك هذا فعلًا عند إضافة الرقعة ‎030‎."
+      "why": "رقعةُ نواةٍ تُشحَن بلا سطرٍ يبرّرها هي دَينُ دمجٍ خفيّ — والحارسُ أمسك هذا فعلًا عند إضافة الرقعة ‎030‎. (كانت ترسو على ‎030‎، ثمّ ذكرها نثرٌ تحت الجدول [L3-01] فبقي الحارسُ أخضرَ والطفرةُ ميّتة: تُزرَع الآن في ‎032‎ التي لا يذكرها إلّا صفُّها.)"
     },
     {
       "id": "l3-tree-missing-patcher",
@@ -9057,7 +9077,7 @@
     {
       "id": "img-name-free",
       "file": "site/sitegen/text.py",
-      "old": "    if not _IMG_NAME.match(name):\n",
+      "old": "    if not (_IMG_NAME.match(name) or _VID_NAME.match(name)):\n",
       "new": "    if False:\n",
       "expect": "img-path",
       "why": "[IMG-01] اسمٌ بمسارٍ يمرّ: `../` يخرج من `media/`، وصورةٌ في مجلّدٍ لا يُنسَخ تُكسر.",
@@ -9153,8 +9173,8 @@
     {
       "id": "img-media-not-copied",
       "file": "site/build.py",
-      "old": "    for sub in (\"shots\", \"media\"):",
-      "new": "    for sub in (\"shots\",):",
+      "old": "    for sub in (\"shots\", \"media\", \"video\"):",
+      "new": "    for sub in (\"shots\", \"video\"):",
       "expect": "رابطٌ داخليّ مكسور",
       "why": "[LNK-01] مجلّدُ `media/` لا يُنسَخ إلى المخرَج: كلُّ صورةٍ مستطيلٌ مكسور والبناءُ أخضر.",
       "sec": "s47_lnk01_internal_links",
@@ -9419,7 +9439,7 @@
       "old": "    \"patches/core/010-editor-text-direction.patch\",",
       "new": "    \"patches/core/011-editor-text-direction.patch\",",
       "expect": "رُقعةُ منبعٍ مفقودة",
-      "why": "[L0-3] رُقعةُ منبعٍ في المانيفست لا ملفَّ لها في patches/core/. يحرس العقدَ فحصان بالرسالة نفسها: `_core_diffs_shape` في lint_patchers.py وفحصُ manifest.py، فالطفرةُ تثبت العقدَ لا أحدَهما بعينه (توحيدُهما مؤجَّلٌ إلى طلبِ منطق)."
+      "why": "[L0-3] رُقعةُ منبعٍ في المانيفست لا ملفَّ لها في patches/core/. يحرس العقدَ فحصان بالرسالة نفسها: `_core_diffs_shape` في lint_checks/patch_shape.py وفحصُ manifest.py، فالطفرةُ تثبت العقدَ لا أحدَهما بعينه (توحيدُهما مؤجَّلٌ إلى طلبِ منطق)."
     },
     {
       "id": "l03-report-table-renamed",
@@ -9430,6 +9450,1481 @@
       "new": "## الجدول المختصر\n",
       "expect": "لا «## الجدول الموجز»",
       "why": "[L0-3] عنوانُ الجدول الموجز تغيّر: حرّاسُ التغطية يقرؤونه بعنوانه، فبلا هذا الشاهد يقيسون الفراغ."
+    },
+    {
+      "id": "l02-diff-not-unified",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/core/010-editor-text-direction.patch",
+      "old": "diff --git a/src/vs/editor/browser/controller/mouseHandler.ts b/src/vs/editor/browser/controller/mouseHandler.ts\n",
+      "new": "Subject: [PATCH] editor text direction\ndiff --git a/src/vs/editor/browser/controller/mouseHandler.ts b/src/vs/editor/browser/controller/mouseHandler.ts\n",
+      "expect": "ليست diff موحَّدة",
+      "why": "[L0-2] رقعةُ منبعٍ بصيغة البريد (`git format-patch`) لا diff موحَّدة: يقرؤها `git apply` ويقرؤها L1 بلا رأسٍ مختلف، فلا يراها إلّا هذا الفحص."
+    },
+    {
+      "id": "l02-diff-outside-src",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/core/010-editor-text-direction.patch",
+      "old": "+++ b/src/vs/monaco.d.ts\n",
+      "new": "+++ b/vs/monaco.d.ts\n",
+      "expect": "تمسّ خارج src/",
+      "why": "[L0-2] رقعةُ منبعٍ تمسّ ملفًّا خارج src/: ما يُرفَع إلى المنبع مصدرُ المحرّر لا أدواتُه."
+    },
+    {
+      "id": "l02-diff-latin-brand",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/core/010-editor-text-direction.patch",
+      "old": "+\t\tconst options = this._context.configuration.options;\n",
+      "new": "+\t\tconst options = this._context.configuration.options; // Mihrab: RTL\n",
+      "expect": "تحوي «mihrab»",
+      "why": "[L0-2] وسمُ المنتج بالحروف اللاتينيّة وبحرفٍ كبير في رقعةٍ منبعيّة: الفحصُ يطابق بعد `lower()`."
+    },
+    {
+      "id": "l02-diff-arabic-brand",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/core/010-editor-text-direction.patch",
+      "old": "+\t\tconst options = this._context.configuration.options;\n",
+      "new": "+\t\tconst options = this._context.configuration.options; // محراب: اتّجاه\n",
+      "expect": "تحوي «محراب»",
+      "why": "[L0-2] وسمُ المنتج بالعربيّة في رقعةٍ منبعيّة: فرعُ المطابقة الحرفيّة لا `lower()`."
+    },
+    {
+      "id": "l02-diff-not-copied",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "[[ -f \"$ROOT/patches/core/010-editor-text-direction.patch\" ]] && cp -f \"$ROOT/patches/core/010-editor-text-direction.patch\"",
+      "new": "[[ -f \"$ROOT/patches/core/010-editor-text-dir.patch\" ]] && cp -f \"$ROOT/patches/core/010-editor-text-dir.patch\"",
+      "expect": "لا ينسخ رُقعةَ المنبع",
+      "why": "[L0-2] build.sh ينسخ اسمًا قديمًا للرقعة: `[[ -f ]]` يتخطّاه صامتًا والمنتجُ بلا الإصلاح."
+    },
+    {
+      "id": "l02-diff-copy-undotted",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "\"$UP/.mihrab-editor-text-direction.patch\"",
+      "new": "\"$UP/mihrab-editor-text-direction.patch\"",
+      "expect": "منقوطًا",
+      "why": "[L0-2] وجهةُ النسخ بلا نقطة: ملفٌّ ظاهرٌ في جذر المنبع، والحقنُ يطلب الاسمَ المنقوط فلا يجده."
+    },
+    {
+      "id": "l02-diff-not-in-inject",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "  if [ -f ../.mihrab-editor-text-direction.patch ]; then\n    _mihrab_apply ../.mihrab-editor-text-direction.patch",
+      "new": "  if [ -f ../.mihrab-editor-text-dir.patch ]; then\n    _mihrab_apply ../.mihrab-editor-text-dir.patch",
+      "expect": "يُنسَخ ولا يُطبَّق",
+      "why": "[L0-2] كتلةُ الحقن تطلب اسمًا غيرَ ما ينسخه build.sh: `[ -f ]` يتخطّاه والرقعةُ تُشحَن ولا تُطبَّق."
+    },
+    {
+      "id": "l02-diff-apply-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "    _mihrab_apply ../.mihrab-editor-text-direction.patch ||",
+      "new": "    true ../.mihrab-editor-text-direction.patch ||",
+      "expect": "بلا `git apply`/`_mihrab_apply`",
+      "why": "[L0-2] الرقعةُ مذكورةٌ في كتلة الحقن (`if [ -f`) ولا يطبّقها أمر: الذكرُ وحده لا يكفي."
+    },
+    {
+      "id": "l02-diff-apply-not-fatal",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "فشل تطبيق رُقعة اتّجاه المحرّر\" >&2; exit 1; }",
+      "new": "فشل تطبيق رُقعة اتّجاه المحرّر\" >&2; }",
+      "expect": "لا يُفشِل البناء عند الخطأ",
+      "why": "[L0-2] فشلُ تطبيق الرقعة يُطبَع ولا يوقف البناء: انجرافُ مرساةٍ يمرّ ويُشحَن المنتجُ بلا الإصلاح."
+    },
+    {
+      "id": "l02b-files-path-invalid",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_win_metadata.py",
+      "old": "        \"build/lib/electron.ts\",\n",
+      "new": "        \"lib/electron.ts\",\n",
+      "expect": "مسار غير صالح",
+      "why": "[L0-2ب] مسارُ FILES خارج جذور شجرة vscode: المرقِّعُ يبحث عن ملفٍّ لا وجودَ له."
+    },
+    {
+      "id": "l02b-files-empty-mark",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_win_metadata.py",
+      "old": "        \"build/lib/electron.ts\",\n        MARK,\n",
+      "new": "        \"build/lib/electron.ts\",\n        \"\",\n",
+      "expect": "وسم غير صالح",
+      "why": "[L0-2ب] وسمٌ فارغ: كلُّ ملفٍّ يحويه فيُعَدّ مرقَّعًا ويُتخطّى."
+    },
+    {
+      "id": "l02b-files-no-edits",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_win_metadata.py",
+      "old": "        \"build/lib/electron.ts\",\n        MARK,\n        [\n            (_CO_TS, \"companyName: '\" + COMPANY + \"', // \" + MARK, 1),\n            (_CP_TS, COPYRIGHT_TAIL + \"',\", 1),\n        ],\n",
+      "new": "        \"build/lib/electron.ts\",\n        MARK,\n        [],\n",
+      "expect": "لا تعديلات لـ",
+      "why": "[L0-2ب] ثلاثيّةٌ بلا تعديلات: يُعلَن الملفُّ مرقَّعًا ولا يمسّه شيء."
+    },
+    {
+      "id": "l02b-files-edit-not-triple",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_win_metadata.py",
+      "old": "(_CO_TS, \"companyName: '\" + COMPANY + \"', // \" + MARK, 1),",
+      "new": "(_CO_TS, \"companyName: '\" + COMPANY + \"', // \" + MARK),",
+      "expect": "تعديل ليس ثلاثيًّا",
+      "why": "[L0-2ب] تعديلٌ بلا عدد: المرقِّعُ يفكّه ثلاثيًّا فيسقط وقتَ البناء لا وقتَ الفحص."
+    },
+    {
+      "id": "l02b-files-anchor-is-replacement",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_win_metadata.py",
+      "old": "(_CO_TS, \"companyName: '\" + COMPANY + \"', // \" + MARK, 1),",
+      "new": "(\"companyName: 'VSCodium',\", \"companyName: 'VSCodium',\", 1),",
+      "expect": "مرساة == استبدال",
+      "why": "[L0-2ب] مرساةٌ نُسخت إلى الاستبدال ولم تُعدَّل: المرقِّعُ «ينجح» ولا يغيّر شيئًا. (‏`_CO_TS` صورٌ لا صورة، فالمساواةُ تُزرَع بنصٍّ واحدٍ في الموضعين.)"
+    },
+    {
+      "id": "l02b-files-count-zero",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_win_metadata.py",
+      "old": "(_CO_TS, \"companyName: '\" + COMPANY + \"', // \" + MARK, 1),",
+      "new": "(_CO_TS, \"companyName: '\" + COMPANY + \"', // \" + MARK, 0),",
+      "expect": "عدّ غير موجب",
+      "why": "[L0-2ب] عددُ مواضعَ صفر: لا يُطلَب استبدالٌ فلا يُكتشف غيابُ المرساة."
+    },
+    {
+      "id": "l02b-files-duplicate-path",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_win_metadata.py",
+      "old": "        \"build/gulpfile.reh.ts\",\n",
+      "new": "        \"build/gulpfile.vscode.ts\",\n",
+      "expect": "مساراتٌ مكرّرة",
+      "why": "[L0-2ب] ملفٌّ مذكورٌ مرّتين: الإدخالُ الثاني يرى وسمَ الأوّل فيُتخطّى صامتًا."
+    },
+    {
+      "id": "l02b-files-entry-not-triple",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_win_metadata.py",
+      "old": "        \"build/lib/electron.ts\",\n        MARK,\n",
+      "new": "        \"build/lib/electron.ts\",\n",
+      "expect": "إدخال FILES ليس ثلاثيًّا",
+      "why": "[L0-2ب] إدخالٌ سقط وسمُه فصار ثنائيًّا: المرقِّعُ يفكّه ثلاثيًّا فيسقط وقتَ البناء لا وقتَ الفحص. (ويسقط معه فحصُ [BR-05] بـValueError لأنّه يفكّ الإدخالَ نفسَه.)"
+    },
+    {
+      "id": "l02-core-diffs-empty",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/patch_manifest.py",
+      "old": "CORE_DIFFS = [\n",
+      "new": "CORE_DIFFS = [] and [\n",
+      "expect": "لا رُقَعَ منبعٍ في المانيفست",
+      "why": "[L0-2] قائمةُ رُقَع المنبع فارغةٌ وهي صالحةٌ نحوًا: كلُّ فحصٍ يدور عليها يمرّ أخضرَ على لا شيء — شاهدُ العمى."
+    },
+    {
+      "id": "l02b-files-bare-path-invalid",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_policy_links.py",
+      "old": "    \"build/lib/policies/policyData.jsonc\",\n    \"src/",
+      "new": "    \"lib/policies/policyData.jsonc\",\n    \"src/",
+      "expect": "مسار غير صالح: lib/policies",
+      "why": "[L0-2ب · PM-01] مسارٌ مجرَّدٌ خارج جذور vscode: فرعُ الإدخال النصّيّ لا الثلاثيّ — ولو حُذف لسقط الإدخالُ إلى فحص الثلاثيّة فاحمرّ برسالةٍ أخرى."
+    },
+    {
+      "id": "l02b-files-missing",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_policy_links.py",
+      "old": "\nFILES = [\n",
+      "new": "\nFILE_LIST = [\n",
+      "expect": "مفقودة/فارغة",
+      "why": "[L0-2ب] مرقِّعُ جذرٍ أعاد تسميةَ FILES: يخرج من L1 كلِّه صامتًا — العمى الذي وصفه [PM-01]."
+    },
+    {
+      "id": "l02b-files-anchor-empty",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_win_metadata.py",
+      "old": "(_CO_TS, \"companyName: '\" + COMPANY + \"', // \" + MARK, 1),",
+      "new": "(\"\", \"companyName: '\" + COMPANY + \"', // \" + MARK, 1),",
+      "expect": "مرساة فارغة",
+      "why": "[L0-2ب] مرساةٌ فارغة: `str.replace(\"\", …)` يُدرج النصَّ في رأس الملفّ بدل أن يفشل."
+    },
+    {
+      "id": "l02b-files-replacement-empty",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_win_metadata.py",
+      "old": "(_CO_TS, \"companyName: '\" + COMPANY + \"', // \" + MARK, 1),",
+      "new": "(_CO_TS, \"\", 1),",
+      "expect": "استبدال فارغ",
+      "why": "[L0-2ب] استبدالٌ فارغ: المرقِّعُ يحذف المرساةَ ويعدّ ذلك نجاحًا."
+    },
+    {
+      "id": "vid-autoplay",
+      "file": "site/sitegen/text.py",
+      "old": "    return ('<figure class=\"video\"><video controls preload=\"none\" playsinline width=\"%d\" height=\"%d\" poster=\"%s%s.png\">'\n",
+      "new": "    return ('<figure class=\"video\"><video controls autoplay preload=\"none\" playsinline width=\"%d\" height=\"%d\" poster=\"%s%s.png\">'\n",
+      "expect": "يبدأ وحدَه",
+      "why": "[MEDIA-01] الفيديو يبدأ وحدَه تحت القارئ.",
+      "sec": "s50_media01_video",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "vid-no-controls",
+      "file": "site/sitegen/text.py",
+      "old": "    return ('<figure class=\"video\"><video controls preload=\"none\" playsinline width=\"%d\" height=\"%d\" poster=\"%s%s.png\">'\n",
+      "new": "    return ('<figure class=\"video\"><video preload=\"none\" playsinline width=\"%d\" height=\"%d\" poster=\"%s%s.png\">'\n",
+      "expect": "بلا `controls`",
+      "why": "[MEDIA-01] فيديو بلا أزرار: لا يُشغَّل ولا يُوقَف.",
+      "sec": "s50_media01_video",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "vid-preload",
+      "file": "site/sitegen/text.py",
+      "old": "    return ('<figure class=\"video\"><video controls preload=\"none\" playsinline width=\"%d\" height=\"%d\" poster=\"%s%s.png\">'\n",
+      "new": "    return ('<figure class=\"video\"><video controls preload=\"auto\" playsinline width=\"%d\" height=\"%d\" poster=\"%s%s.png\">'\n",
+      "expect": "يُجلَب مع الصفحة",
+      "why": "[MEDIA-01] الفيديو يُجلَب كاملًا مع الصفحة ولو لم يُشغَّل.",
+      "sec": "s50_media01_video",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "vid-captions-off",
+      "file": "site/sitegen/text.py",
+      "old": "srclang=\"ar\" label=\"العربيّة\" default>'",
+      "new": "srclang=\"ar\" label=\"العربيّة\">'",
+      "expect": "ترجمةٍ نصّيّةٍ عربيّةٍ مفعَّلة",
+      "why": "[MEDIA-01] الترجمةُ النصّيّة غيرُ مفعَّلة: من لا يسمع لا يعرف أنّها موجودة.",
+      "sec": "s50_media01_video",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "vid-webm-type",
+      "file": "site/sitegen/text.py",
+      "old": "type=\"video/mp4\">'",
+      "new": "type=\"video/webm\">'",
+      "expect": "بغير مصدرٍ MP4 واحد",
+      "why": "[MEDIA-01] نوعُ المصدر غيرُ ما في الملفّ: متصفّحٌ يتخطّاه فلا يُشغَّل.",
+      "sec": "s50_media01_video",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "vid-wrong-dir",
+      "file": "site/sitegen/text.py",
+      "old": "    v = \"%s/assets/video/\" % base\n",
+      "new": "    v = \"%s/assets/media/\" % base\n",
+      "expect": "ليس ملفًّا من القفل",
+      "why": "[MEDIA-01] المشغّلُ يشير إلى مجلّدٍ لا فيديو فيه: ‎404‎ عند التشغيل.",
+      "sec": "s50_media01_video",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "vid-dims-swapped",
+      "file": "site/sitegen/text.py",
+      "old": "            % (e[\"width\"], e[\"height\"], v, stem,",
+      "new": "            % (e[\"height\"], e[\"width\"], v, stem,",
+      "expect": "أبعادُ الفيديو",
+      "why": "[MEDIA-01] أبعادُ المشغّل مقلوبة: الفيديو يُمطّ أو تقفز الصفحة.",
+      "sec": "s50_media01_video",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "vid-assets-not-copied",
+      "file": "site/build.py",
+      "old": "    for sub in (\"shots\", \"media\", \"video\"):",
+      "new": "    for sub in (\"shots\", \"media\"):",
+      "expect": "بلا غلافه",
+      "why": "[MEDIA-01] الغلافُ والترجمةُ لا يُنسَخان: مستطيلٌ أسودُ بلا ترجمة.",
+      "sec": "s50_media01_video",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "vid-copy-truncated",
+      "file": "site/build.py",
+      "old": "            f.write(data)\n\n\ndef _page_base",
+      "new": "            f.write(data[:-1])\n\n\ndef _page_base",
+      "expect": "غيرُ ما بُصم في القفل",
+      "why": "[MEDIA-01] الفيديو في المخرَج غيرُ ما بُصم: زائرٌ يرى ما لم يراجعه أحد.",
+      "sec": "s50_media01_video",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "vid-copy-misnamed",
+      "file": "site/build.py",
+      "old": "        with open(os.path.join(d_dir, e[\"file\"]), \"wb\") as f:",
+      "new": "        with open(os.path.join(d_dir, e[\"file\"] + \".bak\"), \"wb\") as f:",
+      "expect": "ليس فيديو من القفل",
+      "why": "[MEDIA-01] ملفٌّ غريبٌ في assets/video/ يُشحَن، والفيديو نفسُه غائب.",
+      "sec": "s50_media01_video",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "vid-unused",
+      "file": "site/dev/authoring.md",
+      "old": "\n![البحثُ في التوثيق: تُكتب «الطرفية» بلا شدّة في صندوق البحث فتظهر النتائج، ثمّ تُختار الأولى بالسهم فتُفتح صفحةُ الطرفيّة المدمجة](docs-search.mp4)\n",
+      "new": "\n",
+      "expect": "لا تعرضه صفحة",
+      "why": "[MEDIA-01] فيديو في القفل لا تعرضه صفحة: يُشحَن مع كلّ نشرٍ بلا مشاهد.",
+      "sec": "s50_media01_video",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "vid-csp-media",
+      "file": "site/sitegen/host.py",
+      "old": "    \"media-src 'self'\",\n",
+      "new": "",
+      "expect": "media-src",
+      "why": "[HOST-01] السياسةُ بلا media-src: يرتدّ إلى default-src 'none' فلا يُشغَّل فيديو ولا ترجمة.",
+      "sec": "s44_host01_headers",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "lock-size-bool",
+      "file": "site/sitegen/text.py",
+      "old": "              and all(type(e.get(k)) is int and e[k] > 0 for k in (\"size\", \"width\", \"height\"))",
+      "new": "              and all(isinstance(e.get(k), int) and e[k] > 0 for k in (\"size\", \"width\", \"height\"))",
+      "expect": "lock-size-bool",
+      "why": "[MEDIA-01] ‏`true` في القفل يمرّ عددًا: حجمُ ‎1‎ وأبعادُ ‎1x1‎.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "lock-cap-off",
+      "file": "site/sitegen/text.py",
+      "old": "              and e[\"size\"] <= VIDEO_MAX and max(e[\"width\"], e[\"height\"]) <= _VID_SIDE\n",
+      "new": "              and max(e[\"width\"], e[\"height\"]) <= _VID_SIDE\n",
+      "expect": "lock-size-over-cap",
+      "why": "[MEDIA-01] سقفُ الفيديو لا يُقاس: ملفٌّ فوق حدّ المضيف يُسقط النشر.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "lock-cap-exclusive",
+      "file": "site/sitegen/text.py",
+      "old": "e[\"size\"] <= VIDEO_MAX and max(",
+      "new": "e[\"size\"] < VIDEO_MAX and max(",
+      "expect": "lock-size-at-cap",
+      "why": "[MEDIA-01] فيديو على السقف تمامًا يُرفَض: الحدُّ المكتوب غيرُ ما يُطبَّق.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "lock-name-free",
+      "file": "site/sitegen/text.py",
+      "old": "              and e.get(\"file\") == \"%s-%s.mp4\" % (stem, e[\"sha256\"][:12])\n",
+      "new": "              and isinstance(e.get(\"file\"), str)\n",
+      "expect": "lock-file-not-hash",
+      "why": "[MEDIA-01] اسمُ الملفّ لا يحمل بصمتَه: فيديو جديدٌ باسمٍ قديم يُخدَم من مخبأ الزائر.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "vtt-any",
+      "file": "site/sitegen/text.py",
+      "old": "        if not re.match(rb\"WEBVTT(\\r?\\n| |\\t)\", f.read(8)):",
+      "new": "        if not f.read(6) == b\"WEBVTT\":",
+      "expect": "vid-bad-vtt",
+      "why": "[MEDIA-01] ‏`WEBVTTX` تمرّ ترجمةً: المتصفّحُ يرفضها صامتًا.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "poster-dims-off",
+      "file": "site/sitegen/text.py",
+      "old": "    if png_size(poster) != (e[\"width\"], e[\"height\"]):",
+      "new": "    if not png_size(poster):",
+      "expect": "vid-poster-dims",
+      "why": "[MEDIA-01] غلافٌ بغير أبعاد الفيديو يمرّ: يقفز المشغّلُ حين يبدأ.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "poster-cap-off",
+      "file": "site/sitegen/text.py",
+      "old": "    if os.path.getsize(poster) > MEDIA_MAX:",
+      "new": "    if False:",
+      "expect": "vid-poster-big",
+      "why": "[MEDIA-01] غلافٌ بميغابايتاتٍ يُجلَب مع الصفحة.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "vid-dur-trunc",
+      "file": "site/sitegen/text.py",
+      "old": "    secs = max(1, int(e[\"duration\"] + 0.5))",
+      "new": "    secs = max(1, int(e[\"duration\"]))",
+      "expect": "vid-duration-half-up",
+      "why": "[MEDIA-01] المدّةُ تُقصّ لا تُقرَّب: ‎74.5‎ ثانيةً تُكتب 1:14.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "vid-dur-secs",
+      "file": "site/sitegen/text.py",
+      "old": "               html.escape(alt), secs, secs // 60, secs % 60, \"\" if e[\"audio\"] else \"، بلا صوت\"))",
+      "new": "               html.escape(alt), secs, 0, secs, \"\" if e[\"audio\"] else \"، بلا صوت\"))",
+      "expect": "vid-duration-minutes",
+      "why": "[MEDIA-01] المدّةُ ثوانٍ بلا دقائق: ‎75‎ ثانيةً تُكتب 0:75.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "vid-alt-raw",
+      "file": "site/sitegen/text.py",
+      "old": "               html.escape(alt), secs, secs // 60, secs % 60, \"\" if e[\"audio\"] else \"، بلا صوت\"))",
+      "new": "               alt, secs, secs // 60, secs % 60, \"\" if e[\"audio\"] else \"، بلا صوت\"))",
+      "expect": "vid-alt-escaped",
+      "why": "[MEDIA-01] الوصفُ لا يُهرَّب: وسمٌ في الوصف يُحقَن في الصفحة.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "vid-copy-skipped",
+      "file": "site/build.py",
+      "old": "    _copy_videos(os.path.join(dst_assets, \"video\"))\n",
+      "new": "",
+      "expect": "غائبٌ عن المخرَج",
+      "why": "[MEDIA-01] الفيديو لا يُنسَخ إلى المخرَج: المشغّلُ يقود إلى ‎404‎.",
+      "sec": "s50_media01_video",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "vid-autoplay-attr",
+      "file": "site/sitegen/text.py",
+      "old": "    return ('<figure class=\"video\"><video controls preload=\"none\" playsinline width=\"%d\" height=\"%d\" poster=\"%s%s.png\">'\n",
+      "new": "    return ('<figure class=\"video\"><video controls autoplay=\"\" preload=\"none\" playsinline width=\"%d\" height=\"%d\" poster=\"%s%s.png\">'\n",
+      "expect": "يبدأ وحدَه",
+      "why": "[MEDIA-01] ‏`autoplay=\"\"` بقيمةٍ يبدأ الفيديو وحدَه كـ`autoplay` بلا قيمة.",
+      "sec": "s50_media01_video",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "vid-lock-duration-drift",
+      "file": "site/data/media.lock.json",
+      "old": "      \"duration\": 11.6,\n",
+      "new": "      \"duration\": 11.9,\n",
+      "expect": "مدّتُه",
+      "why": "[MEDIA-01] المدّةُ في القفل غيرُ مدّة الملفّ: المكتوبُ تحت المشغّل كذب.",
+      "sec": "s50_media01_video",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "lock-stem-free",
+      "file": "site/sitegen/text.py",
+      "old": "        ok = (isinstance(e, dict) and _VID_NAME.match(stem + \".mp4\")\n",
+      "new": "        ok = (isinstance(e, dict)\n",
+      "expect": "lock-stem-path",
+      "why": "[MEDIA-01] اسمُ المدخل `../x` يُقبل: الجلبُ والبناءُ يكتبان خارج المخبأ والمخرَج.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "sha-any-len",
+      "file": "site/sitegen/text.py",
+      "old": "_SHA = re.compile(r\"^[0-9a-f]{64}$\")",
+      "new": "_SHA = re.compile(r\"^[0-9a-f]+$\")",
+      "expect": "lock-sha-short",
+      "why": "[MEDIA-01] بصمةٌ مقطوعةٌ تُقبل: لا يطابقها ملفٌّ أبدًا، فيفشل الجلبُ دائمًا بدلَ أن يُرفض القفل.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "sha-no-end",
+      "file": "site/sitegen/text.py",
+      "old": "_SHA = re.compile(r\"^[0-9a-f]{64}$\")",
+      "new": "_SHA = re.compile(r\"^[0-9a-f]{64}\")",
+      "expect": "lock-sha-long",
+      "why": "[MEDIA-01] بصمةٌ بحرفٍ زائدٍ تُقبل.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "height-unchecked",
+      "file": "site/sitegen/text.py",
+      "old": "for k in (\"size\", \"width\", \"height\"))",
+      "new": "for k in (\"size\", \"width\"))",
+      "expect": "lock-height-float",
+      "why": "[MEDIA-01] ارتفاعٌ عشريٌّ في القفل يُكتب في الوسم `height=\"20.0\"`.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "vtt-crlf",
+      "file": "site/sitegen/text.py",
+      "old": "        if not re.match(rb\"WEBVTT(\\r?\\n| |\\t)\", f.read(8)):",
+      "new": "        if not re.match(rb\"WEBVTT(\\n| |\\t)\", f.read(8)):",
+      "expect": "vid-vtt-crlf",
+      "why": "[MEDIA-01] ترجمةٌ بنهايات CRLF (‏autocrlf على ويندوز) توقف البناء.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "poster-cap-ge",
+      "file": "site/sitegen/text.py",
+      "old": "    if os.path.getsize(poster) > MEDIA_MAX:",
+      "new": "    if os.path.getsize(poster) >= MEDIA_MAX:",
+      "expect": "vid-poster-at-cap",
+      "why": "[MEDIA-01] غلافٌ على السقف تمامًا يُرفض: الحدُّ المكتوب غيرُ ما يُطبَّق.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "dur-isinst",
+      "file": "site/sitegen/text.py",
+      "old": "type(e.get(\"duration\")) in (int, float)",
+      "new": "isinstance(e.get(\"duration\"), (int, float))",
+      "expect": "lock-duration-bool",
+      "why": "[MEDIA-01] ‏`true` مدّةً تمرّ: ثانيةٌ واحدة.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "dur-uncapped",
+      "file": "site/sitegen/text.py",
+      "old": "0 < e[\"duration\"] <= _VID_SECS",
+      "new": "0 < e[\"duration\"]",
+      "expect": "lock-duration-inf",
+      "why": "[MEDIA-01] ‏`Infinity` في القفل يمرّ ثمّ يُسقط البناءَ بتتبّعٍ لا برسالة.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "side-uncapped",
+      "file": "site/sitegen/text.py",
+      "old": " and max(e[\"width\"], e[\"height\"]) <= _VID_SIDE\n",
+      "new": "\n",
+      "expect": "lock-side-over-cap",
+      "why": "[MEDIA-01] أبعادٌ بلا حدٍّ أعلى: خطأُ كتابةٍ يحجز مكانًا هائلًا في الصفحة.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "audio-unchecked",
+      "file": "site/sitegen/text.py",
+      "old": "\n              and type(e.get(\"audio\")) is bool)\n",
+      "new": ")\n",
+      "expect": "lock-no-audio",
+      "why": "[MEDIA-01] قفلٌ بلا `audio` يُقبل، فيُكتب «بلا صوت» أو يُحذف بالتخمين.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "tag-free",
+      "file": "site/sitegen/text.py",
+      "old": "    if not (isinstance(tag, str) and _TAG.match(tag)):",
+      "new": "    if not isinstance(tag, str):",
+      "expect": "lock-tag-path",
+      "why": "[MEDIA-01] وسمُ الإصدار `../x` يُلصَق في رابط الجلب فيخرج من إصدارات المستودع.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "lock-root-unchecked",
+      "file": "site/sitegen/text.py",
+      "old": "    if not isinstance(lock, dict) or not isinstance(lock.get(\"videos\"), dict):",
+      "new": "    if False:",
+      "expect": "lock-videos-list",
+      "why": "[MEDIA-01] قفلٌ بشكلٍ آخرَ يُسقط البناءَ بتتبّعٍ لا برسالة.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "no-sound-label",
+      "file": "site/sitegen/text.py",
+      "old": "               html.escape(alt), secs, secs // 60, secs % 60, \"\" if e[\"audio\"] else \"، بلا صوت\"))",
+      "new": "               html.escape(alt), secs, secs // 60, secs % 60, \"\"))",
+      "expect": "vid-block",
+      "why": "[MEDIA-01] فيديو بلا صوتٍ لا يقول ذلك: من يرفع الصوتَ يظنّ أنّ شيئًا تعطّل.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "strip-keeps-video",
+      "file": "site/sitegen/text.py",
+      "old": "    s = re.sub(r'<video\\b.*?</video>|<span class=\"dur\">\\(.*?\\)</span>', \" \", s, flags=re.S)\n",
+      "new": "",
+      "expect": "strip-video",
+      "why": "[MEDIA-01] «نزّل الفيديو» والمدّةُ يدخلان فهرسَ البحث ومقتطفاتِه.",
+      "guardFile": "tests/docs/test_render_md.py",
+      "guard": "python tests/docs/test_render_md.py"
+    },
+    {
+      "id": "fetch-size-only",
+      "file": "build/fetch_docs_media.py",
+      "old": "    return len(data) == e[\"size\"] and hashlib.sha256(data).hexdigest() == e[\"sha256\"]",
+      "new": "    return len(data) == e[\"size\"]",
+      "expect": "fetch-flipped",
+      "why": "[MEDIA-01] الجلبُ يطابق الحجمَ وحده: أصلٌ استُبدل في الإصدار بالحجم نفسِه يصل المخبأ.",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "mp4-codec-free",
+      "file": "build/lib/mp4info.py",
+      "old": "        if v[\"codec\"] != \"avc1\":",
+      "new": "        if False:",
+      "expect": "mp4-hevc",
+      "why": "[MEDIA-01] فيديو HEVC داخل `.mp4` يُقبل: لا يشغّله Firefox ولا Chrome بلا عتادٍ له.",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "mp4-faststart-free",
+      "file": "build/lib/mp4info.py",
+      "old": "    if not i[\"faststart\"]:",
+      "new": "    if False:",
+      "expect": "mp4-not-faststart",
+      "why": "[MEDIA-01] ملفٌّ بلا faststart يُقبل: لا يبدأ التشغيلُ قبل وصوله كلِّه.",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "mp4-duration-loose",
+      "file": "build/lib/mp4info.py",
+      "old": "    if abs(i[\"duration\"] - entry.get(\"duration\", 0)) > 0.05:",
+      "new": "    if abs(i[\"duration\"] - entry.get(\"duration\", 0)) > 0.5:",
+      "expect": "mp4-duration-off",
+      "why": "[MEDIA-01] مدّةٌ في القفل تخالف الملفّ بعُشرَي ثانيةٍ تمرّ.",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "mp4-tkhd-offset",
+      "file": "build/lib/mp4info.py",
+      "old": "(88 if ver == 1 else 76)",
+      "new": "(88 if ver == 1 else 80)",
+      "expect": "mp4-ok",
+      "why": "[MEDIA-01] أبعادُ المسار تُقرأ من موضعٍ خاطئ في tkhd: كلُّ فيديو يُرفض.",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "mp4-audio-free",
+      "file": "build/lib/mp4info.py",
+      "old": "    if audio != entry.get(\"audio\"):",
+      "new": "    if False:",
+      "expect": "mp4-audio-undeclared",
+      "why": "[MEDIA-01] صوتٌ في الملفّ والقفلُ يقول «بلا صوت».",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "mp4-no-largesize",
+      "file": "build/lib/mp4info.py",
+      "old": "        if size == 1:",
+      "new": "        if False:",
+      "expect": "mp4-largesize",
+      "why": "[MEDIA-01] صندوقٌ بحجمٍ ‎64‎-بتّ (‏mdat كبير) يكسر القراءة.",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "copy-sha-free",
+      "file": "site/build.py",
+      "old": "        if len(data) != e[\"size\"] or hashlib.sha256(data).hexdigest() != e[\"sha256\"]:",
+      "new": "        if len(data) != e[\"size\"]:",
+      "expect": "copy-flipped",
+      "why": "[MEDIA-01] البناءُ ينسخ من المخبأ ما يطابق حجمَه وحده.",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "add-wipes",
+      "file": "build/fetch_docs_media.py",
+      "old": "    lock[\"videos\"][stem] = entry\n",
+      "new": "    lock[\"videos\"] = {stem: entry}\n",
+      "expect": "add-keeps-others",
+      "why": "[MEDIA-01] ‏--add لفيديو ثانٍ يمحو ما قبله من القفل.",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "add-tag-reset",
+      "file": "build/fetch_docs_media.py",
+      "old": "    if os.path.isfile(LOCK):\n        with open(LOCK, encoding=\"utf-8\") as f:\n            lock = json.load(f)\n",
+      "new": "",
+      "expect": "add-keeps-others",
+      "why": "[MEDIA-01] ‏--add يبدأ قفلًا جديدًا: يُمحى ما فيه ويعود وسمُ الإصدار إلى قيمته الافتراضيّة.",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "add-never-commits",
+      "file": "build/fetch_docs_media.py",
+      "old": "    os.replace(tmp, LOCK)\n    os.makedirs(CACHE, exist_ok=True)\n",
+      "new": "    os.makedirs(CACHE, exist_ok=True)\n",
+      "expect": "add-ok",
+      "why": "[MEDIA-01] ‏--add يتحقّق ولا يعتمد القفلَ الجديد: يقول «في القفل» ولا شيءَ فيه.",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "add-dur-raw",
+      "file": "build/fetch_docs_media.py",
+      "old": "             \"duration\": round(info[\"duration\"], 3),",
+      "new": "             \"duration\": info[\"duration\"],",
+      "expect": "add-duration-rounded",
+      "why": "[MEDIA-01] المدّةُ تُكتب في القفل بكسرٍ طويلٍ لا يقرؤه أحد.",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "net-404-retried",
+      "file": "build/fetch_docs_media.py",
+      "old": "            if err.code == 404 or n == TRIES:",
+      "new": "            if n == TRIES:",
+      "expect": "net-404-once",
+      "why": "[MEDIA-01] أصلٌ لم يُرفَع يُطلَب ثلاثًا وينتظر بين كلّ مرّة: فشلٌ مؤكَّدٌ يُبطئ CI.",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "dur-noabs",
+      "file": "build/lib/mp4info.py",
+      "old": "    if abs(i[\"duration\"] - entry.get(\"duration\", 0)) > 0.05:",
+      "new": "    if i[\"duration\"] - entry.get(\"duration\", 0) > 0.05:",
+      "expect": "mp4-duration-short",
+      "why": "[MEDIA-01] فيديو أقصرُ من مدّته في القفل يمرّ.",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "scale-zero",
+      "file": "build/lib/mp4info.py",
+      "old": "    if not scale:\n        return None\n",
+      "new": "",
+      "expect": "mp4-scale-zero",
+      "why": "[MEDIA-01] ‏mvhd بمقياس زمنٍ صفرٍ يُسقط الحارسَ و--add بالقسمة على صفر بدل «ليس MP4».",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "one-video",
+      "file": "build/lib/mp4info.py",
+      "old": "    if len(video) != 1:",
+      "new": "    if not video:",
+      "expect": "mp4-two-video",
+      "why": "[MEDIA-01] ملفٌّ بمسارَي فيديو يُقبل: المتصفّحُ يشغّل أحدَهما، لا ندري أيَّهما.",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "size0-off",
+      "file": "build/lib/mp4info.py",
+      "old": "        elif size == 0:\n            size = end - i\n",
+      "new": "",
+      "expect": "mp4-size-zero-box",
+      "why": "[MEDIA-01] صندوقٌ حجمُه 0 (يمتدّ إلى آخر الملفّ، صيغةٌ صحيحة) يُرفض فيديو سليمًا.",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "add-commit-first",
+      "file": "build/fetch_docs_media.py",
+      "old": "    real = text.VIDEO_LOCK\n    text.VIDEO_LOCK = tmp\n",
+      "new": "    os.replace(tmp, LOCK)\n    real = text.VIDEO_LOCK\n    text.VIDEO_LOCK = LOCK\n",
+      "expect": "add-side-over",
+      "why": "[MEDIA-01] ‏--add يعتمد القفلَ قبل أن يتحقّق منه: رفضٌ يترك قفلًا معطوبًا يوقف كلَّ بناءٍ بعده.",
+      "guardFile": "tests/docs/test_media_tools.py",
+      "guard": "python tests/docs/test_media_tools.py"
+    },
+    {
+      "id": "app-man-no-web-deploys",
+      "file": "build/lib/app_host.py",
+      "old": "        return [(\"web\", \"false\")], (\"::notice::",
+      "new": "        return [(\"web\", \"true\")], (\"::notice::",
+      "expect": "مانيفستٌ بلا `web`",
+      "why": "[DEP-03] مانيفستٌ بلا نسخة ويب يُطلق النشرَ فتسقط الوظيفةُ بلا ملفٍّ تنزّله.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-man-file-unchecked",
+      "file": "build/lib/app_host.py",
+      "old": "    if web.get(\"file\") != want:\n",
+      "new": "    if False:\n",
+      "expect": "ملفٌّ لإصدارٍ آخر",
+      "why": "[DEP-03] مانيفستٌ يسمّي أرشيفَ إصدارٍ آخر فيُنشر محرِّرٌ غيرُ المكتبيّ.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-man-sha-any-case",
+      "file": "build/lib/app_host.py",
+      "old": "re.fullmatch(r\"[0-9a-f]{64}\", web[\"sha256\"])",
+      "new": "re.fullmatch(r\"[0-9a-fA-F]{64}\", web[\"sha256\"])",
+      "expect": "بصمةٌ بغير صيغتها",
+      "why": "[DEP-03] بصمةٌ بحروفٍ كبيرة تمرّ ثمّ لا تطابق ما يحسبه hashlib أبدًا.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-man-size-bool",
+      "file": "build/lib/app_host.py",
+      "old": " or isinstance(web.get(\"size\"), bool)",
+      "new": "",
+      "expect": "حجمٌ منطقيّ",
+      "why": "[DEP-03] ‏true حجمٌ 1 في بايثون فيُقبل مانيفستٌ معطوب.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-unpack-no-size",
+      "file": "build/lib/app_host.py",
+      "old": "    if got != size:\n",
+      "new": "    if False:\n",
+      "expect": "حجمٌ يخالف المانيفست",
+      "why": "[DEP-03] أرشيفٌ بغير الحجم المكتوب يُفكّ.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-unpack-no-sha",
+      "file": "build/lib/app_host.py",
+      "old": "    if h != sha256:\n",
+      "new": "    if False:\n",
+      "expect": "بصمةٌ تخالف المانيفست",
+      "why": "[DEP-03] أرشيفٌ بُدِّل في الإصدار يُنشر على أصل المحرِّر.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-unpack-dotdot",
+      "file": "build/lib/app_host.py",
+      "old": "any(p in (\"\", \".\", \"..\") for p in parts)",
+      "new": "any(p in (\"\",) for p in parts)",
+      "expect": "عضوٌ يصعد خارج الشجرة",
+      "why": "[DEP-03] عضوٌ `../` يكتب خارج مجلّد العمل.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-unpack-symlink",
+      "file": "build/lib/app_host.py",
+      "old": "if not m.isfile() or m.name.startswith(\"/\")",
+      "new": "if m.name.startswith(\"/\")",
+      "expect": "وصلةٌ رمزيّة",
+      "why": "[DEP-03] وصلةٌ رمزيّةٌ تُفكّ ملفًّا فارغًا أو تُسقط الفكّ.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-unpack-404-overwrite",
+      "file": "build/lib/app_host.py",
+      "old": "        probs.append(\"404.html في الشجرة — صفحةُ الخطأ من الموقع تُكتب عند النشر\")\n",
+      "new": "        pass\n",
+      "expect": "شجرةٌ فيها 404.html",
+      "why": "[DEP-03] صفحةُ الموقع تُكتب فوق ملفٍّ من الشجرة بصمت.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-csp-on-out",
+      "file": "build/lib/app_host.py",
+      "old": "    (\"/\", (\n        (\"Content-Security-Policy\", CSP),",
+      "new": "    (\"/out/*\", (\n        (\"Content-Security-Policy\", CSP),",
+      "expect": "السياسةُ على `/`",
+      "why": "[DEP-03] السياسةُ على /out/ تقتل مضيفَ الامتدادات، والصفحةُ بلا سياسة.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-csp-no-site",
+      "file": "build/lib/app_host.py",
+      "old": "\"https://raw.githubusercontent.com \" + _SITE,",
+      "new": "\"https://raw.githubusercontent.com\",",
+      "expect": "السياسةُ على `/`",
+      "why": "[DEP-03] ملاحظاتُ الإصدار والمانيفستُ على site تحجبها connect-src.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-cfg-routes",
+      "file": "build/lib/app_host.py",
+      "old": "        \"preview_urls\": False,\n",
+      "new": "        \"preview_urls\": False,\n        \"routes\": [{\"pattern\": \"app.example\", \"custom_domain\": True}],\n",
+      "expect": "عاملٌ بلا شيفرةٍ ولا `routes`",
+      "why": "[DEP-03] ‏routes تحتاج صلاحيّةً على النطاق فيسقط النشرُ بمفتاح الحساب.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-wf-any-branch",
+      "file": ".github/workflows/app-deploy.yml",
+      "old": "    if: github.ref == 'refs/heads/main' && needs.prepare.outputs.web == 'true'\n",
+      "new": "    if: needs.prepare.outputs.web == 'true'\n",
+      "expect": "حين يحمل المانيفستُ",
+      "why": "[DEP-03] ‏workflow_dispatch من فرعٍ تجريبيّ ينشر المحرِّرَ على الإنتاج.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-wf-download-ungated",
+      "file": ".github/workflows/app-deploy.yml",
+      "old": "      - name: تنزيلُ نسخة الويب من الإصدار\n        if: steps.manifest.outputs.web == 'true'\n",
+      "new": "      - name: تنزيلُ نسخة الويب من الإصدار\n",
+      "expect": "التنزيلُ والفكُّ ورفعُ الأثر",
+      "why": "[DEP-03] مانيفستٌ بلا web يُحمِّر السيرَ بتنزيلٍ بلا اسم.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-verify-csp-ignored",
+      "file": ".github/workflows/app-deploy.yml",
+      "old": "            [ \"$have\" = \"$csp\" ] ||",
+      "new": "            true ||",
+      "expect": "سياسةٌ غيرُ المكتوبة على `/`",
+      "why": "[DEP-03] نشرٌ لم يقرأ _headers يخضرّ والمحرِّرُ بلا سياسة.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-verify-out-csp-ignored",
+      "file": ".github/workflows/app-deploy.yml",
+      "old": "              if grep -qi '^content-security-policy:' <<<\"$hdr\"; then",
+      "new": "              if false; then",
+      "expect": "سياسةُ الصفحة على مستندَي الإطار",
+      "why": "[DEP-03] سياسةٌ على /out/ تقتل مضيفَ الامتدادات ويخضرّ التحقّق.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-verify-nm-skipped",
+      "file": ".github/workflows/app-deploy.yml",
+      "old": "            for p in index.html product.web.js $frames \"$nm\"; do",
+      "new": "            for p in index.html product.web.js $frames; do",
+      "expect": "ملفٌّ تحت `node_modules/`",
+      "why": "[DEP-03] مضيفٌ يُسقط node_modules (كـPages) يخضرّ والمحرِّرُ بلا تلوين.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-verify-404-any-code",
+      "file": ".github/workflows/app-deploy.yml",
+      "old": "            [ \"$code\" = 404 ] && cmp -s \"$got\" \"$work/app/404.html\"",
+      "new": "            [ \"$code\" != 000 ] && cmp -s \"$got\" \"$work/app/404.html\"",
+      "expect": "مسارٌ مفقودٌ بـ",
+      "why": "[DEP-03] مسارٌ مفقودٌ بـ200 (‏single-page) يخضرّ.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-cfg-html-default",
+      "file": "build/lib/app_host.py",
+      "old": ", \"html_handling\": \"none\"}",
+      "new": "}",
+      "expect": "و`.html` بلا تحويل",
+      "why": "[DEP-03] المعالجةُ الافتراضيّة تحوّل مستندَي الإطار بـ307 إلى عنوانٍ غيرِ الذي طلبته الورشة.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-csp-index-dropped",
+      "file": "build/lib/app_host.py",
+      "old": "    (\"/index.html\", (\n        (\"Content-Security-Policy\", CSP),\n    )),\n",
+      "new": "",
+      "expect": "السياسةُ على `/index.html`",
+      "why": "[DEP-03] بلا معالجة HTML يُخدَم /index.html بلا سياسة: تأطيرٌ ممكن.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-redirects-not-written",
+      "file": "build/lib/app_host.py",
+      "old": "        f.write(build_redirects())\n",
+      "new": "        pass\n",
+      "expect": "‏_headers و_redirects",
+      "why": "[DEP-03] بلا إعادة الكتابة لا يُخدَم / فيصل الزائرُ إلى 404.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-unpack-colon",
+      "file": "build/lib/app_host.py",
+      "old": " or \":\" in m.name",
+      "new": "",
+      "expect": "عضوٌ بنقطتين",
+      "why": "[DEP-03] ‏C:x على ويندوز مسارٌ نسبيٌّ إلى القرص خارج الشجرة.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-verify-follow-all",
+      "file": ".github/workflows/app-deploy.yml",
+      "old": "              follow=; [ \"$p\" = \"$nm\" ] && follow=-L\n",
+      "new": "              follow=-L\n",
+      "expect": "مستندُ الإطار يُحوَّل",
+      "why": "[DEP-03] تحقّقٌ يتبع كلَّ تحويل لا يرى أنّ مستندَي الإطار صارا يُحوَّلان.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-verify-frames-skipped",
+      "file": ".github/workflows/app-deploy.yml",
+      "old": "            for p in index.html product.web.js $frames \"$nm\"; do",
+      "new": "            for p in index.html product.web.js \"$nm\"; do",
+      "expect": "مستندُ إطارٍ لم يُرفع",
+      "why": "[DEP-03] مستندا الإطار لا يُسألان: غيابُهما أو تحويلُهما يخضرّ.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-verify-index-csp-skipped",
+      "file": ".github/workflows/app-deploy.yml",
+      "old": "            for p in \"\" index.html; do\n",
+      "new": "            for p in \"\"; do\n",
+      "expect": "‏`/index.html` بلا سياسة",
+      "why": "[DEP-03] ‏/index.html يخدم الصفحةَ بلا سياسة ويخضرّ التحقّق.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-sub-403-generic",
+      "file": ".github/workflows/app-deploy.yml",
+      "old": "            401|403) echo \"::error::واجهةُ Cloudflare أعادت $code — المفتاحُ يحتاج «Workers Scripts: Edit» على الحساب\"; exit 1;;\n",
+      "new": "",
+      "expect": "مفتاحٌ بلا صلاحيّة Workers",
+      "why": "[DEP-03] مفتاحُ Pages وحده (أرجحُ أسباب أوّل تشغيل) يُرى عطبًا عامًّا بلا سببه.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-sub-null-accepted",
+      "file": ".github/workflows/app-deploy.yml",
+      "old": "          if [ -z \"$sub\" ] || [ \"$sub\" = null ]; then\n",
+      "new": "          if [ -z \"$sub\" ]; then\n",
+      "expect": "لا عنوانَ workers.dev للحساب",
+      "why": "[DEP-03] عنوانٌ لم يُفعَّل يمرّ فيُرفع العاملُ ثمّ يسقط التحقّقُ على null.workers.dev.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-unpack-frames-unchecked",
+      "file": "build/lib/app_host.py",
+      "old": "            probs.append(\"مستندُ إطارٍ غائب: \" + p)\n",
+      "new": "            pass\n",
+      "expect": "تُرفض قبل الرفع",
+      "why": "[DEP-03] شجرةٌ بلا مستند إطار تُرفع ثمّ يحمرّ التحقّقُ والنسخةُ حيّة.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-frames-file-unwritten",
+      "file": "build/lib/app_host.py",
+      "old": "        f.write(\"\".join(p + \"\\n\" for p in FRAMES))\n",
+      "new": "        pass\n",
+      "expect": "‏frames.txt يسمّي مستندَي الإطار",
+      "why": "[DEP-03] التحقّقُ بلا مستندَي الإطار يحمرّ على frames.txt فارغ بعد الرفع.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-wf-media-unfetched",
+      "file": ".github/workflows/app-deploy.yml",
+      "old": "          python build/fetch_docs_media.py\n          python site/build.py\n",
+      "new": "          python site/build.py\n",
+      "expect": "فيديو التوثيق يُجلَب قبل بناء الموقع",
+      "why": "[DEP-03] بناءُ الموقع بلا الفيديو يسقط، فلا يُنشر المحرِّرُ أبدًا.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "l02a-mark-handwritten",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "VERSION_MARK = _derive_mark(_INJECT_TEMPLATE)\n",
+      "new": "VERSION_MARK = \"محراب: رُقَع النواة v33-0123456789ab\"\n",
+      "expect": "ليس مشتقًّا من القالب",
+      "why": "[L0-2أ] وسمٌ مكتوبٌ باليد لا مشتقّ: تغييرُ الحقن لا يحرّكه فيتخطّى الحاقنُ صامتًا (ما وقع في ‎1.126.05942‎)."
+    },
+    {
+      "id": "l02a-mark-not-injected",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "INJECT = _INJECT_TEMPLATE.replace(\"{MARK}\", VERSION_MARK)\n",
+      "new": "INJECT = _INJECT_TEMPLATE.replace(\"{MARK}\", \"\")\n",
+      "expect": "غير موجود في INJECT — حدّث التعليق",
+      "why": "[L0-2أ] الوسمُ لا يُحقَن في الكتلة: الحاقنُ يبحث عنه في build.sh فلا يجده أبدًا. (ويحمرّ معه فحصُ BRANDING_INJECT: «يغيّر _INJECT_TEMPLATE أو INJECT بعد تعريفه».)"
+    },
+    {
+      "id": "l02a-mark-slot-twice",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "  # {MARK} (+بيانات",
+      "new": "  # {MARK} {MARK} (+بيانات",
+      "expect": "موضعُ الوسم ليس واحدًا في القالب",
+      "why": "[L0-2أ] موضعان للوسم في القالب: الاشتقاقُ يفترض موضعًا واحدًا."
+    },
+    {
+      "id": "l02a-derive-dead",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "digest = hashlib.sha256(template.encode(\"utf-8\")).hexdigest()[:12]",
+      "new": "digest = hashlib.sha256(b\"\").hexdigest()[:12]",
+      "expect": "دالّةٌ ميّتة",
+      "why": "[L0-2أ] دالّةُ الاشتقاق لا تقرأ القالب: الوسمُ «مشتقٌّ» وثابت، فيعود بابُ الحقن المُتخطّى صامتًا."
+    },
+    {
+      "id": "l02a-build-asks-other-attr",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "print(m.CORE_PATCH_VERSION)\" \"$ROOT/build/patch_bundle_extensions.py\"",
+      "new": "print(m.CORE_PATCH_SERIES)\" \"$ROOT/build/patch_bundle_extensions.py\"",
+      "expect": "لا يشتقّ CORE_PATCH_VERSION من الوحدة",
+      "why": "[L0-2أ] build.sh يسأل الوحدةَ عن السلسلة لا الوسم: يحرس البناءُ وسمًا غيرَ الذي يُحقَن."
+    },
+    {
+      "id": "l02a-build-reads-text",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "[[ -z \"$CORE_PATCH_VERSION\" ]] && {",
+      "new": "CORE_PATCH_VERSION=\"$(sed -n 's/.*CORE_PATCH_VERSION = \"\\(.*\\)\"/\\1/p' \"$ROOT/build/patch_bundle_extensions.py\")\"\n[[ -z \"$CORE_PATCH_VERSION\" ]] && {",
+      "expect": "يقرأ CORE_PATCH_VERSION من نصّ الملفّ",
+      "why": "[L0-2أ] build.sh يعود إلى قراءة النصّ بـsed: الثابتُ مشتقٌّ لا مكتوب فيسقط البناءُ والطبقاتُ خضراء."
+    },
+    {
+      "id": "l02b-walkthroughs-accessibility-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_walkthroughs_drop.py",
+      "old": "DROPPED_IDS = [\"Setup\", \"SetupWeb\", \"Beginner\"]",
+      "new": "DROPPED_IDS = [\"Setup\", \"SetupWeb\", \"Beginner\", \"SetupAccessibility\"]",
+      "expect": "قائمة الجولات المُسقَطة انجرفت",
+      "why": "[L0-2ب · الجولات] إسقاطُ جولة أدوات الوصول: محتوًى لا بديلَ له في محراب يُحذَف بتوسيع قائمة."
+    },
+    {
+      "id": "l02b-walkthroughs-order-unfiltered",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_walkthroughs_drop.py",
+      "old": "\"\\t\\t\\t\\torder: mihrabWalkthroughs.length - index,\"",
+      "new": "\"\\t\\t\\t\\torder: walkthroughs.length - index,\"",
+      "expect": "لا يستعمل المصفوفة المُرشَّحة",
+      "why": "[L0-2ب · الجولات] الترتيبُ يُحسَب على المصفوفة غير المرشَّحة: تنزاح الجولاتُ الباقية."
+    },
+    {
+      "id": "l02b-walkthroughs-order-both",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_walkthroughs_drop.py",
+      "old": "\"\\t\\t\\t\\torder: mihrabWalkthroughs.length - index,\"",
+      "new": "\"\\t\\t\\t\\torder: mihrabWalkthroughs.length - index, // was order: walkthroughs.length - index\"",
+      "expect": "بقي مرجعٌ للمصفوفة غير المُرشَّحة",
+      "why": "[L0-2ب · الجولات] بقي المرجعُ القديم بجانب الجديد: الفحصُ يطابق نصًّا، فوجودُ الجديد لا يكفي."
+    },
+    {
+      "id": "l02b-walkthroughs-mark-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_walkthroughs_drop.py",
+      "old": "\"\\t\\t// mihrab-walkthroughs: ترشيح",
+      "new": "\"\\t\\t// ترشيح",
+      "expect": "الوسم غائب عن الاستبدال",
+      "why": "[L0-2ب · الجولات] الاستبدالُ بلا وسمه: المرقِّعُ لا يرى أنّه رقّع فيُعيد الترقيعَ كلَّ بناء."
+    },
+    {
+      "id": "l02a-mark-slot-unreplaced",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "INJECT = _INJECT_TEMPLATE.replace(\"{MARK}\", VERSION_MARK)\n",
+      "new": "INJECT = _INJECT_TEMPLATE.replace(\"{MARK}\", VERSION_MARK + \" {MARK}\")\n",
+      "expect": "موضعُ الوسم لم يُستبدَل",
+      "why": "[L0-2أ] الوسمُ يُحقَن ويبقى موضعُه بجانبه: يُكتَب `{MARK}` حرفيًّا في build.sh. (ويحمرّ معه فحصُ BRANDING_INJECT: «يغيّر _INJECT_TEMPLATE أو INJECT بعد تعريفه».)"
+    },
+    {
+      "id": "live-unreachable-raises",
+      "file": "tests/live/probe_live.py",
+      "old": "    except (urllib.error.URLError, OSError, http.client.HTTPException) as e:\n",
+      "new": "    except (urllib.error.HTTPError, http.client.HTTPException) as e:\n",
+      "expect": "أصلُ المحرِّر لا يُحلّ",
+      "why": "[LIVE-01] أصلٌ لا يُحلّ يُسقط المجسَّ بـURLError فلا تُسأل الأسئلةُ بعده.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-unreachable-unreported",
+      "file": "tests/live/probe_live.py",
+      "old": "    for host, why in sorted(unreachable.items()):\n",
+      "new": "    for host, why in sorted({}.items()):\n",
+      "expect": "أصلُ المحرِّر لا يُحلّ",
+      "why": "[LIVE-01] أصلٌ لا يُتَّصل به يُرى رموزًا صفريّةً بلا اسمه ولا سببه.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-headers-case",
+      "file": "tests/live/probe_live.py",
+      "old": "    return st, {k.lower(): v for k, v in hd.items()}, body\n",
+      "new": "    return st, hd, body\n",
+      "expect": "أسماءُ الترويسات بأيّ حالة",
+      "why": "[LIVE-01] مضيفٌ يكتب الترويسةَ بحالةٍ أخرى يُرى بلا CORS ولا تحويل.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-state-inherited",
+      "file": "tests/live/probe_live.py",
+      "old": "    unreachable.clear()\n",
+      "new": "",
+      "expect": "تشغيلٌ ثانٍ لا يرث",
+      "why": "[LIVE-01] تشغيلٌ ثانٍ في العمليّة نفسِها يرث مضيفًا معطوبًا من الأوّل.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-www-followed",
+      "file": "tests/live/probe_live.py",
+      "old": "    s10, h10, _ = get(_www, follow=False)\n",
+      "new": "    s10, h10, _ = get(_www)\n",
+      "expect": "بلا تتبّع التحويل",
+      "why": "[LIVE-01] يتبع تحويلَ www فيرى ‎200‎ الوجهة ويعمى عن `Location`.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-cert-threshold",
+      "file": "tests/live/probe_live.py",
+      "old": "        check(days >= 14,",
+      "new": "        check(days >= 7,",
+      "expect": "شهادةٌ تنتهي بعد عشرة أيّام",
+      "why": "[LIVE-01] شهادةٌ تنتهي بعد أيّامٍ تمرّ خضراء.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-tree-question-skipped",
+      "file": "tests/live/probe_live.py",
+      "old": "    q6_tree(man)\n",
+      "new": "    pass\n",
+      "expect": "مانيفستٌ حيٌّ متأخّرٌ عن الشجرة",
+      "why": "[LIVE-01] موقعٌ حيٌّ متأخّرٌ عن main لا يُسأل عنه.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-cut-reply-raises",
+      "file": "tests/live/probe_live.py",
+      "old": "    except (urllib.error.URLError, OSError, http.client.HTTPException) as e:\n",
+      "new": "    except (urllib.error.URLError, OSError) as e:\n",
+      "expect": "ردٌّ ينقطع في منتصفه",
+      "why": "[LIVE-01] ردٌّ ينقطع في منتصفه (‏IncompleteRead) يُسقط المجسَّ فلا تُسأل الأسئلةُ بعده.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-manifest-not-object",
+      "file": "tests/live/probe_live.py",
+      "old": "            if not isinstance(man, dict):\n",
+      "new": "            if False:\n",
+      "expect": "مانيفستٌ حيٌّ []",
+      "why": "[LIVE-01] مانيفستٌ حيٌّ صالحُ JSON ليس كائنًا يُسقط المجسَّ بـAttributeError.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-font-head-unchecked",
+      "file": "tests/live/probe_live.py",
+      "old": "        check(s2 == 200, \"‏%s حيًّا ⇒ %d [LIVE-01]\" % (fn, s2))\n",
+      "new": "        pass\n",
+      "expect": "خطٌّ تعلنه الورقةُ ولا يُخدَم",
+      "why": "[LIVE-01] خطٌّ تعلنه fonts.css ولا يُخدَم يمرّ أخضر (عطبُ الجولة العاشرة).",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-page-status-ignored",
+      "file": "tests/live/probe_live.py",
+      "old": "        if s7 != 200:\n",
+      "new": "        if False:\n",
+      "expect": "صفحةُ التنزيل ساقطة",
+      "why": "[LIVE-01] صفحةٌ تعيد 404 لا يُرى فيها رابطٌ قديم فتخضرّ.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-redirect-host-blamed",
+      "file": "tests/live/probe_live.py",
+      "old": "        where = urlsplit(_hop[\"url\"] or url).hostname\n",
+      "new": "        where = origin\n",
+      "expect": "فشلٌ عند وجهة تحويلٍ يُنسب إليها",
+      "why": "[LIVE-01] فشلُ وجهة التحويل يُنسب إلى مضيف الطلب فيُبحث عن العطب في غير موضعه.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-hop-unrecorded",
+      "file": "tests/live/probe_live.py",
+      "old": "        _hop[\"url\"] = newurl\n",
+      "new": "        pass\n",
+      "expect": "يتبع التحويلَ ويحفظ وجهتَه",
+      "why": "[LIVE-01] المعالجُ المتتبِّع لا يحفظ الوجهة، ففشلُها يُنسب إلى مضيف الطلب.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "brand-sessions-logo-unstaged",
+      "file": "build/build.sh",
+      "old": "  [[ -f \"$BRAND_SRC/sessions/mihrab-sessions-logo-$_lps.svg\" ]] && cp -f \"$BRAND_SRC/sessions/mihrab-sessions-logo-$_lps.svg\" \"$BRAND_STAGE/sessions-logo-$_lps.svg\"\n",
+      "new": "",
+      "expect": "في BRANDING_STAGE ولا سطرَ تجهيزٍ له",
+      "why": "[BR-07] شعارا الوكلاء لا يُجهَّزان: قائمةُ ‎_sasset‎ القاتلة تُفشِل البناء بعد ساعات — يمسكه L0 ساكنًا.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "brand-sessions-icon-not-injected",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "    cp -f ../.mihrab-branding/vscode-icon.svg src/vs/sessions/browser/media/sessions-icon.svg\n",
+      "new": "",
+      "expect": "في BRANDING_INJECT ولا سطرَ cp له",
+      "why": "[BR-07] زرُّ «افتح في الوكلاء» يبقى بعلامة VS Code والبناءُ أخضر (لا قاتلَ على الوجهة).",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "brand-sessions-logo-swapped",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "    cp -f ../.mihrab-branding/sessions-logo-light.svg src/vs/sessions/browser/media/sessions-logo-light.svg\n",
+      "new": "    cp -f ../.mihrab-branding/sessions-logo-dark.svg src/vs/sessions/browser/media/sessions-logo-light.svg\n",
+      "expect": "الحقنُ ≠ BRANDING_INJECT",
+      "why": "[BR-07] الشعارُ الداكن على السمات الداكنة: تباينُ القوس ينحدر من ‎5.6:1‎ إلى ‎3.2:1‎ (‎2.7:1‎ بشفافيّة تخطيط الجوّال) — اسمُ المنبع يصف لونَ الشعار لا الأرضيّة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "brand-sessions-logo-nonfatal",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "    for _sasset in vscode-icon.svg vscodeLogoPath.ts letterpress-sessions-dark.svg letterpress-sessions-light.svg sessions-logo-dark.svg sessions-logo-light.svg; do\n",
+      "new": "    for _sasset in vscode-icon.svg vscodeLogoPath.ts letterpress-sessions-dark.svg letterpress-sessions-light.svg; do\n",
+      "expect": "قاتلٌ في الجدول وغائبٌ عن قائمةٍ قاتلة",
+      "why": "[BR-07] غيابُ شعارَي الوكلاء من التجهيز يتخطّى الفحصَ المسبق: يفشل البناءُ عند ‏cp تحت ‎set -e‎ بخطأ نسخٍ عامّ، لا برسالة «أصل هوية sessions مفقود» التي تسمّي الأصل.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "brand-auth-favicon-wrong-src",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "    cp -f ../.mihrab-branding/code.ico extensions/github-authentication/media/favicon.ico\n",
+      "new": "    cp -f ../.mihrab-branding/code_70x70.png extensions/github-authentication/media/favicon.ico\n",
+      "expect": "الحقنُ ≠ BRANDING_INJECT",
+      "why": "[BR-07] تبويبُ صفحة دخول GitHub يأخذ بلاطةَ قائمة ابدأ (PNG ‏70×70 باسم ICO) بدل mihrab.ico: تصغيرٌ ضبابيٌّ عند 16 بكسل بلا الإطارات المُلمَّحة — ولولا L0 لما كشفه إلّا L2 بعد البناء.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "brand-auth-table-row-dropped",
+      "file": "tests/patch_manifest.py",
+      "old": "    (\"assets/branding/windows/mihrab.ico\", \"extensions/github-authentication/media/favicon.ico\"),\n",
+      "new": "",
+      "expect": "يُحقَن ولا صفَّ له في BRANDING_AUTH_ASSETS",
+      "why": "[BR-07] وجهةٌ تُحقَن ولا يقيسها L2: انحدارُها إلى شعار VS Code يمرّ أخضر.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "dev-sync-old-list",
+      "file": "build/dev_sync.py",
+      "old": "    for src_rel, dst_rel in asset_pairs():\n",
+      "new": "    for src_rel, dst_rel in list(M.BRANDING_SVG_ASSETS) + list(M.BRANDING_SESSIONS_ASSETS):\n",
+      "expect": "dev_sync.py لا يكتب",
+      "why": "[BR-07] المعاينةُ الحيّة تفترق عن البناء: أيقونةُ النافذة وصفحةُ دخول GitHub من المنبع (القائمةُ القديمة).",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "brand-inject-wreck-in-early-fn",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "    git apply \"$1\" 2>/dev/null && return 0\n",
+      "new": "    git apply \"$1\" 2>/dev/null && return 0\n    git checkout -- . 2>/dev/null || true\n",
+      "expect": "أمرٌ هدّامٌ على مجلّدٍ فيه وجهاتٌ محقونة",
+      "why": "[BR-07] ‏_mihrab_apply معرَّفةٌ قبل كتلة الهويّة وتُستدعى بعدها في الرُقَع: تنظيفٌ «بريء» فيها عند فشل ‎--3way‎ يعيد أصولَ VSCodium كلَّها بعد الحقن. موضعُ السطر قبل الكتلة لا يعني أنّه يُنفَّذ قبلها.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "brand-inject-errexit-off",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "  for _mext in ../.mihrab-extensions/*/; do\n",
+      "new": "  set +e\n  for _mext in ../.mihrab-extensions/*/; do\n",
+      "expect": "يطفئ",
+      "why": "[BR-07] ‏`set +e` قبل الحقن: فشلُ نسخ أصلٍ (‏cp) إلى مجلّدٍ ممحوٍّ يصير صامتًا والبناءُ أخضر بأصل VSCodium — وعليه يقوم تمييزُ ما قبل الكتلة في الحارس.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "l2-sessions-media-filter-narrowed",
+      "file": "tests/bundle/check_injected.py",
+      "old": "            if d.startswith(_SESSIONS_MEDIA) and d.rsplit(\"/\", 1)[-1].startswith(\"sessions-\")]\n",
+      "new": "            if d.startswith(_SESSIONS_MEDIA) and d.rsplit(\"/\", 1)[-1].startswith(\"sessions-logo\")]\n",
+      "expect": "مِجَسّ L2 لأصول الوكلاء يقبل",
+      "why": "[BR-07] تضييقُ مرشِّح L2 يُسقط زرَّ «افتح في الوكلاء» من القياس: أصلُ VSCodium فيه يمرّ أخضر.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "l2-auth-rows-truncated",
+      "file": "tests/bundle/check_injected.py",
+      "old": "    for src, dest in M.BRANDING_AUTH_ASSETS:\n",
+      "new": "    for src, dest in M.BRANDING_AUTH_ASSETS[:1]:\n",
+      "expect": "مِجَسّ L2 لصفحة GitHub يقبل",
+      "why": "[BR-07] مِجَسُّ L2 يقيس الصفَّ الأوّل وحده: أيقونةُ تبويب صفحة GitHub تعود بعلامة VS Code والحزمةُ خضراء.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "l2-sessions-media-subset-only",
+      "file": "tests/bundle/check_injected.py",
+      "old": "        assert colors == got, (",
+      "new": "        assert colors <= got, (",
+      "expect": "أصلًا تشمل ألوانُه ألوانَ المصدر",
+      "why": "[BR-07] الاحتواءُ بدل التطابق: أيقونةُ التطبيق (‏#1E8A79 + الذهبيّ) في خانة زرّ «افتح في الوكلاء» تمرّ — وهو الخيارُ الذي رُفض؛ قِيس على حزمةٍ حقيقيّة قديمة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "brand-inject-oneline-fn-before",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "  for _mext in ../.mihrab-extensions/*/; do\n",
+      "new": "  _mihrab_reset() { git checkout -- . 2>/dev/null || true; }\n  for _mext in ../.mihrab-extensions/*/; do\n",
+      "expect": "أمرٌ هدّامٌ على مجلّدٍ فيه وجهاتٌ محقونة",
+      "why": "[BR-07] دالّةُ سطرٍ واحد تُعرَّف قبل كتلة الهويّة وتُستدعى بعدها: إعادةُ أصول VSCodium بعد الحقن. لا يُعدّ سطرٌ «قبل الكتلة» إلّا إن كانت سلسلةُ مالكيه بُنى تحكّم.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
     },
     {
       "id": "look-tint-floor-returns",

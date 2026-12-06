@@ -720,6 +720,50 @@ def _sessions_aquarium_logo():
     # لا مسار محراب ⇒ بناء أقدم من v18 (يُدخَل بإعادة البناء). L0 يضمن الربط ساكنًا.
     print("  ⏭️  شعار حوض sessions غير مشحون بعد — يحتاج إعادة بناء v18 (الربط مضمون بـL0).")
 
+
+# ملفّاتُ ‎src/vs/sessions/browser/media/‎ التي يقرؤها CSS يشحنها البناءُ في ‎out/media/‎ بعد تصغيرٍ يُسقط ترويسةَ
+# XML والمسافات، فلا تُقارَن بايتيًّا؛ تُقاس بألوان القوس كـ_surface_svgs (‏stroke للقوس الخطّيّ و‏fill للمملوء).
+# وبلا تخطٍّ: L0 يضمن أنّ المنبعَ يقرؤها وأنّها تُحقَن، فغيابُها أو لونٌ غيرُ لوننا في حزمةٍ مبنيّة انحدار (أو حزمةٌ
+# أقدم من الحقن: أعِد البناء). ويختبرهما L0 على حزمٍ وهميّة (‏_l2_sessions_auth_selftest).
+_SESSIONS_MEDIA = "src/vs/sessions/browser/media/"
+
+
+def _arch_colors(svg_text):
+    import re
+    return {c.lower() for c in re.findall(r'(?:stroke|fill)="(#[0-9A-Fa-f]{6})"', svg_text)}
+
+
+@check("هوية بصريّة: شعارا مساحة الوكلاء وزرُّ «افتح في الوكلاء» في الحزمة (‏out/media/) = شعارُ محراب")
+def _sessions_media_svgs():
+    rows = [(s_, d) for s_, d in M.BRANDING_SESSIONS_ASSETS
+            if d.startswith(_SESSIONS_MEDIA) and d.rsplit("/", 1)[-1].startswith("sessions-")]
+    assert rows, f"لا صفَّ ‎{_SESSIONS_MEDIA}sessions-*‎ في BRANDING_SESSIONS_ASSETS — تغيّر الجدول؟"
+    for src, dest in rows:
+        name = dest.rsplit("/", 1)[-1]
+        colors = _arch_colors(_readtext(os.path.join(ROOT, *src.split("/"))))
+        assert colors, f"لا لون stroke/fill في مصدر {src} (بنية SVG غير متوقَّعة؟)"
+        shipped = os.path.join(OUT_MEDIA, name)
+        assert os.path.isfile(shipped), (f"لا {name} في ‎out/media/‎ — إن كانت الحزمةُ أقدمَ من هذا التغيير فأعِد البناء؛ "
+                                         "وإلّا فقد كفّ CSS المنبع عن قراءته (يمسكه L0: _INJECT_CONSUMERS)")
+        got = _arch_colors(_readtext(shipped))
+        # تطابقٌ لا احتواء: التصغيرُ لا يضيف لونًا، وأصلٌ آخر من أصولنا يشمل ألوانَ المصدر (أيقونةُ التطبيق في خانة
+        # الزرّ) يمرّ بالاحتواء. ويبقى L2 هنا مميِّزًا لمحراب من VSCodium؛ وأيُّ أصلٍ لنا في أيّ وجهة يضمنه L0.
+        assert colors == got, (f"ألوانُ ‎out/media/{name}‎ {sorted(got)} ≠ ألوان {src} {sorted(colors)} — شعارُ "
+                               "VSCodium، أو أصلٌ آخر، أو حزمةٌ أقدم من الحقن (أعِد البناء)")
+    print("  ↳ " + " · ".join(d.rsplit("/", 1)[-1] for _s, d in rows) + " = ألوانُ قوس المصدر")
+
+
+@check("هوية بصريّة: صفحةُ الدخول بحساب GitHub (شعارُها وأيقونةُ تبويبها) في الحزمة = مصدرُ محراب (بايتيًّا)")
+def _github_auth_media():
+    # تُنسخ ‎extensions/github-authentication/media/‎ بلا تحويل، فالمقارنةُ بايتيّة. والبايتاتُ لا ‏filecmp.cmp
+    # (يخزّن نتيجتَه بمفتاح الحجم ووقت التعديل).
+    for src, dest in M.BRANDING_AUTH_ASSETS:
+        shipped = os.path.join(APP, *dest.split("/"))
+        assert os.path.isfile(shipped), f"لا {dest} في الحزمة — أُسقط امتدادُ المصادقة أو مجلّدُ media؟"
+        with open(os.path.join(ROOT, *src.split("/")), "rb") as f1, open(shipped, "rb") as f2:
+            assert f1.read() == f2.read(), f"{dest} المشحون ≠ {src} — شعارُ VS Code، أو حزمةٌ أقدم (أعِد البناء)"
+    print("  ↳ " + " · ".join(d.rsplit("/", 1)[-1] for _s, d in M.BRANDING_AUTH_ASSETS) + " = المصدر")
+
 @check("سمات محراب: مشحونة (داكنة + فاتحة) + الافتراضيّة معلَنة")
 def _themes_shipped():
     d = os.path.join(APP, "extensions", "mihrab-themes")

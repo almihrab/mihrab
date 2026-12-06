@@ -56,6 +56,9 @@ def make_repo(tmp, base):
     shutil.copyfile(os.path.join(so.ROOT, "upstream.json"), os.path.join(repo, "upstream.json"))
     so.place_inputs(os.path.join(repo, "site"))
     git(repo, "init", "-q")
+    # مخبأُ الفيديو (‏`site/.video-cache/`) مُهمَلٌ في المستودع الحقيقيّ، فكذلك هنا: لا يرى git شجرةً متّسخة.
+    with open(os.path.join(repo, ".git", "info", "exclude"), "a", encoding="utf-8") as f:
+        f.write("site/.video-cache/\n")
     # إعداداتُ هذا المستودع المؤقّت وحدَه: هويّةٌ للإيداع، وبلا تحويلِ نهايات أسطر.
     for k, v in (("user.name", "test"), ("user.email", "test@example.invalid"),
                  ("core.autocrlf", "false"), ("commit.gpgsign", "false")):

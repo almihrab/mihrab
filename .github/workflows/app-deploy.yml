@@ -1,0 +1,202 @@
+# نشرُ محراب المتصفّح على أصل `app` (في urls.json) [DEP-03].
+#
+# ما يُنشَر **نسخةُ الويب من الإصدار الحاليّ** لا بناءٌ جديد: ‏`web` في `site/data/releases.json`
+# يسمّي أرشيفَها في إصدار GitHub ببصمته وحجمه (يكتبه `build/publish_release.sh`). فالمحرِّرُ في
+# المتصفّح هو المكتبيُّ نفسُه في كلّ إصدار، ويتغيّر حين يتغيّر المانيفست.
+#
+# ومانيفستٌ بلا `web` (إصدارٌ رُفع بـ`--no-web`، أو قبل أن تُحزَم نسخةُ الويب) ⇒ إعلانٌ ولا نشر:
+# الوظيفةُ الثانية لا تعمل، والمنشورُ قبلها يبقى.
+#
+# ‏`prepare` بلا مفتاح: تقرأ وتنزّل وتقابل البصمة وتفكّ وتكتب إعدادَ المضيف (‏`build/lib/app_host.py`).
+# و`cloudflare` تنشر ما رفعته `prepare` بايتًا بايتًا بـwrangler المقفَل، ولا تنفّذ شيئًا من الشجرة.
+name: المحرِّر — نشر
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/sitegen/**'           # صفحةُ ‎404‎ تُبنى من الموقع: مولِّدُه وبياناتُه وأصولُه
+      - 'site/data/**'
+      - 'site/assets/**'
+      - 'urls.json'
+      - 'build/lib/app_host.py'
+      - 'build/lib/web_tree.py'
+      - 'build/lib/urls.py'
+      - 'build/fetch_docs_media.py'
+      - '.github/workflows/app-deploy.yml'
+      - '.github/cloudflare/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-deploy
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      web: ${{ steps.manifest.outputs.web }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: نسخةُ الويب في المانيفست
+        id: manifest
+        run: python build/lib/app_host.py manifest site/data/releases.json
+
+      - name: تنزيلُ نسخة الويب من الإصدار
+        if: steps.manifest.outputs.web == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.manifest.outputs.tag }}
+          FILE: ${{ steps.manifest.outputs.file }}
+        run: gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$FILE" --dir "$RUNNER_TEMP/dl"
+
+      # صفحةُ ‎404‎ من الموقع نفسِه، والبصمةُ والحجمُ من المانيفست المتعقَّب لا من الإصدار.
+      # وبناءُ الموقع بلا شبكة: فيديو التوثيق يُجلَب ببصمته قبله [MEDIA-01].
+      - name: المقابلةُ والفكُّ وإعدادُ المضيف
+        if: steps.manifest.outputs.web == 'true'
+        env:
+          FILE: ${{ steps.manifest.outputs.file }}
+          SHA256: ${{ steps.manifest.outputs.sha256 }}
+          SIZE: ${{ steps.manifest.outputs.size }}
+        run: |
+          python build/fetch_docs_media.py
+          python site/build.py
+          python build/lib/app_host.py unpack "$RUNNER_TEMP/dl/$FILE" "$SHA256" "$SIZE" \
+            site/public/404.html "$RUNNER_TEMP/work"
+
+      - uses: actions/upload-artifact@v4
+        if: steps.manifest.outputs.web == 'true'
+        with:
+          name: app
+          path: ${{ runner.temp }}/work
+          include-hidden-files: true
+          retention-days: 3
+
+  cloudflare:
+    # ‏main وحده: ‏`workflow_dispatch` يُشغَّل من أيّ فرع. والبيئةُ `cloudflare` تحمل قاعدةَ الفرع
+    # والسرَّين، كوظيفة الموقع (انظر site/dev/deploy.md).
+    needs: prepare
+    if: github.ref == 'refs/heads/main' && needs.prepare.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: cloudflare
+    permissions:
+      contents: read
+    env:
+      WORKER: mihrab-app              # ‏`WORKER` في build/lib/app_host.py
+      TRIES: 30                       # أسئلةُ التحقّق بعد النشر، بينها عشرُ ثوانٍ: خمسُ دقائق
+      WRANGLER_SEND_METRICS: "false"
+    defaults:
+      run:
+        shell: bash
+        working-directory: .github/cloudflare
+    steps:
+      # قفلُ wrangler وحده من الشجرة: لا شيءَ منها يُنفَّذ.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/cloudflare/
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+          path: work
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: تثبيتُ wrangler من القفل
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      # عاملٌ بلا شيفرة ولا `routes` (‏`wrangler.json` من app_host.py): أوّلُ نشرٍ ينشئه، والنطاقُ
+      # يُربط يدويًّا. والمفتاحُ يحتاج «Workers Scripts: Edit» على الحساب.
+      # عنوانُ workers.dev للحساب **قبل** الرفع: يسأله التحقّقُ بعد النشر، وغيابُه بعد رفع النسخة يتركها
+      # حيّةً بلا تحقّق. والأسبابُ الثلاثة برسائلها: شبكة، أو مفتاحٌ بلا صلاحيّة Workers، أو عنوانٌ لم يُفعَّل.
+      - name: عنوانُ workers.dev للحساب
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          code=$(curl -sS -o "$RUNNER_TEMP/subdomain.json" -w '%{http_code}' \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain") || code=000
+          case "$code" in
+            200) ;;
+            000) echo "::error::واجهةُ Cloudflare لا يُتَّصل بها"; exit 1;;
+            401|403) echo "::error::واجهةُ Cloudflare أعادت $code — المفتاحُ يحتاج «Workers Scripts: Edit» على الحساب"; exit 1;;
+            *) echo "::error::واجهةُ Cloudflare أعادت $code لعنوان workers.dev"; exit 1;;
+          esac
+          sub=$(jq -r '.result.subdomain' "$RUNNER_TEMP/subdomain.json")
+          if [ -z "$sub" ] || [ "$sub" = null ]; then
+            echo "::error::لا عنوانَ workers.dev للحساب — فعِّله من اللوحة (Workers & Pages ← Overview)"
+            exit 1
+          fi
+          echo "SUB=$sub" >> "$GITHUB_ENV"
+
+      - name: النشرُ إلى Cloudflare Workers
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --no-install wrangler deploy --config "$GITHUB_WORKSPACE/work/wrangler.json"
+
+      # نشرٌ أخضرُ لا يكفي: يُسأل عنوانُ العامل على workers.dev. الصفحةُ وهويّتُها ومستندا الإطار
+      # وملفٌّ تحت `node_modules/` هي ما رُفع بايتًا ببايت، والسياسةُ على `/` و`/index.html` هي
+      # المكتوبةُ حرفيًّا، ولا سياسةَ على مستندَي الإطار، ومسارٌ مفقودٌ يعيد صفحةَ ‎404‎ برمزها. ومهلةٌ للانتشار: خمسُ دقائق (عاملٌ جديدٌ
+      # ينتظر عنوانَه).
+      #
+      # ⚠️ وأحمرُ هنا يترك النسخةَ المرفوعة حيّة: التراجعُ يدويٌّ (انظر «انشر المحرر» في site/dev/deploy.md).
+      # وهذا يسأل workers.dev لا `app`: ما تفعله إعداداتُ النطاق المربوط يسأله مِجسُّ الحيّ.
+      - name: تحقّقٌ ممّا يخدمه المضيف
+        run: |
+          base="https://$WORKER.$SUB.workers.dev"
+          work="$GITHUB_WORKSPACE/work"
+          csp=$(tr -d '\r\n' < "$work/csp.txt")
+          nm=$(cd "$work/app" && find node_modules -type f | LC_ALL=C sort | sed -n 1p)
+          [ -n "$nm" ] || { echo "::error::لا ملفَّ تحت node_modules/ في الشجرة"; exit 1; }
+          # مستندا الإطار تحت `/out/` (‏FRAMES في app_host.py، ووجودُهما شرطٌ قبل الرفع).
+          frames=$(cat "$work/frames.txt")
+          [ -n "$frames" ] || { echo "::error::frames.txt فارغ"; exit 1; }
+          got="$RUNNER_TEMP/served"
+          ok() {
+            for p in "" index.html; do
+              hdr=$(curl -sSI "$base/$p") || { why="$base/$p لا يُتَّصل به"; return 1; }
+              # ‏`sed -n 1p` لا `head` ولا `grep -q` في أنبوب: يخرجان مبكّرًا فيأخذ الكاتبُ SIGPIPE ومع pipefail يفشل.
+              have=$(grep -i '^content-security-policy:' <<<"$hdr" | sed -n 1p | cut -d: -f2- | tr -d '\r' | sed 's/^ *//') || true
+              [ "$have" = "$csp" ] || { why="$base/$p يرسل سياسةً غيرَ المكتوبة: «$have»"; return 1; }
+            done
+            # بلا `-L` إلّا لملفّ node_modules: المضيفُ يحوّل `@` إلى `%40` بـ307 ويتبعه المتصفّح. وتحويلٌ
+            # لغيره عطب: ‏`x.html` ⇒ `x` يعني أنّ `html_handling` عاد إلى الافتراضيّ.
+            for p in index.html product.web.js $frames "$nm"; do
+              u="$base/$p"; [ "$p" = index.html ] && u="$base/"
+              follow=; [ "$p" = "$nm" ] && follow=-L
+              code=$(curl -sS $follow --max-redirs 1 -o "$got" -w '%{http_code}' "$u") || code=000
+              [ "$code" = 200 ] && cmp -s "$got" "$work/app/$p" \
+                || { why="$u أعاد $code أو غيرَ ما رُفع"; return 1; }
+            done
+            for p in $frames; do
+              hdr=$(curl -sSI "$base/$p") || { why="$base/$p لا يُتَّصل به"; return 1; }
+              if grep -qi '^content-security-policy:' <<<"$hdr"; then
+                why="$base/$p يرسل سياسةَ الصفحة — تقتل مضيفَ الامتدادات"; return 1
+              fi
+            done
+            code=$(curl -sS -o "$got" -w '%{http_code}' "$base/mihrab-deploy-probe/") || code=000
+            [ "$code" = 404 ] && cmp -s "$got" "$work/app/404.html" \
+              || { why="مسارٌ مفقودٌ أعاد $code أو غيرَ صفحة 404"; return 1; }
+          }
+          for i in $(seq "$TRIES"); do
+            if ok; then echo "المضيفُ يخدم هذا الإصدار: $base"; exit 0; fi
+            sleep 10
+          done
+          echo "::error::$why — النسخةُ المرفوعة حيّة؛ للتراجع: npx wrangler rollback --name $WORKER -y -m <السبب>"
+          exit 1
