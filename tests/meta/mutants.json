@@ -12118,6 +12118,16 @@
       "why": "[LIVE-01] نشرٌ لم يصل يترك الموقعَ بلا HSTS والمجسُّ أخضر.",
       "guardFile": "tests/static/test_probe_live.py",
       "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-http-unasked",
+      "file": "tests/live/probe_live.py",
+      "old": "    check(s11 in (301, 308) and _loc == ORIGIN + \"/mihrab-live-probe/?q=1\",\n",
+      "new": "    check(True or s11 in (301, 308) and _loc == ORIGIN + \"/mihrab-live-probe/?q=1\",\n",
+      "expect": "‏http يُخدَم بلا تحويلٍ إلى https",
+      "why": "[LIVE-01] «Always Use HTTPS» يُطفأ في اللوحة فتُخدَم الزيارةُ الأولى بلا تشفيرٍ ولا يُحفظ HSTS، والمجسُّ أخضر.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
     }
   ]
 }
