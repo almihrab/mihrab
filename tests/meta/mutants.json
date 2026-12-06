@@ -11545,6 +11545,126 @@
       "why": "[MEDIA-02] حقلٌ في الخطّة باسمٍ غيرِ ما تكتبه الأداة: ‏undefined، و`sleep(NaN)` صفرٌ بلا رسالة.",
       "guardFile": "tests/docs/test_video_gen.py",
       "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "live-app-ungated",
+      "file": "tests/live/probe_live.py",
+      "old": "    web = \"web\" in tree_manifest()\n",
+      "new": "    web = True\n",
+      "expect": "المحرِّرُ لا يُسأل",
+      "why": "[LIVE-01] المحرِّرُ يُسأل قبل أن يُنشر فيحمرّ المجسُّ كلَّ يومٍ على أصلٍ لا وجودَ له.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-app-skipped",
+      "file": "tests/live/probe_live.py",
+      "old": "    if web:\n        q10_app()\n",
+      "new": "    pass\n",
+      "expect": "ومحرِّرٌ سليم",
+      "why": "[LIVE-01] المحرِّرُ المنشورُ لا يُسأل عن صفحته وسياستها وإطارَيه.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-app-csp-unchecked",
+      "file": "tests/live/probe_live.py",
+      "old": "        _same(APP, path, hd, (\"content-security-policy\", \"x-content-type-options\"))\n",
+      "new": "        _same(APP, path, hd, (\"x-content-type-options\",))\n",
+      "expect": "سياسةُ المحرِّر غيرُ المكتوبة",
+      "why": "[LIVE-01] سياسةُ المحرِّر الحيّةُ لا تُقابَل بـapp_host.py.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-frame-csp-ignored",
+      "file": "tests/live/probe_live.py",
+      "old": "        check(st == 200 and \"content-security-policy\" not in hd,\n",
+      "new": "        check(st == 200,\n",
+      "expect": "مستندُ إطارٍ بسياسة الصفحة",
+      "why": "[LIVE-01] سياسةُ الصفحة على مستند الإطار تقتل مضيفَ الامتدادات ولا يُرى.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-frame-followed",
+      "file": "tests/live/probe_live.py",
+      "old": "        st, hd, _ = get(APP + \"/\" + f, follow=False)\n",
+      "new": "        st, hd, _ = get(APP + \"/\" + f)\n",
+      "expect": "مستندُ إطارٍ يُحوَّل",
+      "why": "[LIVE-01] تحويلُ x.html إلى x (‏html_handling الافتراضيّ) يُتبَع فلا يُرى.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-nm-hop-red",
+      "file": "tests/live/probe_live.py",
+      "old": "    if st in (301, 302, 307, 308) and \"%40\" in (hd.get(\"location\") or \"\"):\n",
+      "new": "    if False:\n",
+      "expect": "ومحرِّرٌ سليم",
+      "why": "[LIVE-01] تحويلُ `@` إلى `%40` الذي قيس في wrangler dev يُحمِّر المجسَّ وهو رحلةٌ يتبعها المتصفّح.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-app-cert-skipped",
+      "file": "tests/live/probe_live.py",
+      "old": "    q1_cert([HOST] + ([APP_HOST] if web else []))\n",
+      "new": "    q1_cert([HOST])\n",
+      "expect": "شهادةُ المحرِّر تقترب",
+      "why": "[LIVE-01] شهادةُ أصل المحرِّر لا تُسأل.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-404-headers-skipped",
+      "file": "tests/live/probe_live.py",
+      "old": "    _same(ORIGIN, miss, hd, keys)\n",
+      "new": "",
+      "expect": "صفحةُ 404 بلا سياسة",
+      "why": "[LIVE-01] صفحةُ ‎404‎ تُخدَم تحت أيّ مسار بلا سياسة ولا يُرى.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-redirect-any-location",
+      "file": "tests/live/probe_live.py",
+      "old": "        check(st == code and loc in (dst, ORIGIN + dst),\n",
+      "new": "        check(st == code,\n",
+      "expect": "يحوّل إلى غير صفحة التنزيل",
+      "why": "[LIVE-01] ‏/dl/ يحوّل إلى غير ما كُتب ويخضرّ.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-headers-exact-path",
+      "file": "tests/live/probe_live.py",
+      "old": "        if pat == path or (pat.endswith(\"/*\") and path.startswith(pat[:-1])):\n",
+      "new": "        if pat == path:\n",
+      "expect": "عالَمٌ سليمٌ مبنيٌّ من الشجرة",
+      "why": "[LIVE-01] ‏`/*` لا يطابق كلَّ مسار فيُتوقَّع غيرُ ما يرسله المضيف.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-ci-running-red",
+      "file": "tests/live/probe_live.py",
+      "old": "        if r.get(\"status\") != \"completed\":\n",
+      "new": "        if False:\n",
+      "expect": "تشغيلٌ جارٍ بعد أخضرَ منتهٍ",
+      "why": "[LIVE-01] تشغيلٌ جارٍ بلا نتيجةٍ بعد يُحمِّر المجسَّ كلَّ دمج.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-ci-running-hides-red",
+      "file": "tests/live/probe_live.py",
+      "old": "            continue\n        run = r\n",
+      "new": "            return\n        run = r\n",
+      "expect": "تشغيلٌ جارٍ بعد أحمرَ منتهٍ",
+      "why": "[LIVE-01] تشغيلٌ جارٍ يُخفي أحمرَ المنتهي قبله.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
     }
   ]
 }
