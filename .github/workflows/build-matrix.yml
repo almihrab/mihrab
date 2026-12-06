@@ -159,6 +159,11 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
 
+      # فيديو التوثيق أصلٌ في إصدار docs-media لا في المستودع، والبناءُ بلا شبكة: يُجلَب ببصمته قبله [MEDIA-01]،
+      # وL0 يبني الموقع (SITE-01، WEB-10).
+      - name: جلبُ فيديو التوثيق
+        run: python build/fetch_docs_media.py
+
       - name: الحرّاسُ الساكنة (L0)
         run: python tests/static/lint_patchers.py
 
@@ -187,10 +192,6 @@ jobs:
           python tests/docs/test_site_guard_names.py
           python tests/docs/test_checks_catalog.py
           node --test tests/meta/dump_norm.test.mjs
-
-      # فيديو التوثيق أصلٌ في إصدار docs-media لا في المستودع، والبناءُ بلا شبكة: يُجلَب ببصمته قبله [MEDIA-01].
-      - name: جلبُ فيديو التوثيق
-        run: python build/fetch_docs_media.py
 
       - name: بنيةُ الموقع
         run: python tests/docs/check_site.py
@@ -316,6 +317,11 @@ jobs:
           # بـ403 بعد ١٠ محاولات، بينما نجح لينكس في نفس اللحظة: عطبٌ يبدو
           # «خاصًّا بالمنصّة» وليس منها في شيء. والرمزُ يرفع الحدَّ إلى ١٠٠٠.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # فيديو التوثيق أصلٌ في إصدار docs-media لا في المستودع، والبناءُ بلا شبكة: يُجلَب ببصمته قبله [MEDIA-01]،
+      # وL0 يبني الموقع (SITE-01، WEB-10).
+      - name: جلبُ فيديو التوثيق
+        run: python build/fetch_docs_media.py
 
       # ── الحرّاسُ الساكنة على المنبع الحاضر ──
       # بعضُ أجزاء L0 تقرأ `.upstream` (امتداداتِ المنبع لـ[DR-02]، ورُقَعَ VSCodium لـ[BR-05]،

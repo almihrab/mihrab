@@ -58,6 +58,11 @@ jobs:
         with:
           python-version: "3.12"
 
+      # فيديو التوثيق أصلٌ في إصدار docs-media لا في المستودع، والبناءُ بلا شبكة: يُجلَب ببصمته قبله [MEDIA-01]،
+      # وL0 يبني الموقع (SITE-01، WEB-10).
+      - name: جلبُ فيديو التوثيق
+        run: python build/fetch_docs_media.py
+
       # L0 — فحص ساكن: صياغة المرقِّعات، بنية FILES، JSON، مانيفست حزمة اللغة، lint CSS.
       - name: L0 — فحص ساكن لطبقة الرقعة
         run: python tests/static/lint_patchers.py
