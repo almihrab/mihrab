@@ -8,11 +8,15 @@
 
   app_host.py manifest <releases.json>             ⇒ ‏web=true|false وما يلزم التنزيلَ في $GITHUB_OUTPUT
   app_host.py unpack <الأرشيف> <sha256> <الحجم> <404.html> <مجلّد العمل>
-      ⇒ ‏<العمل>/app/ (الشجرة + ‏_headers + ‏_redirects + ‏404.html)، و<العمل>/wrangler.json، و<العمل>/csp.txt، و<العمل>/frames.txt
+      ⇒ ‏<العمل>/app/ (الشجرة + ‏_headers + ‏_redirects + ‏404.html + ‏mihrab-web.json)، و<العمل>/wrangler.json، و<العمل>/csp.txt، و<العمل>/frames.txt
 
 **Workers Static Assets لا Pages:** ‏`pages deploy` يُسقط `**/node_modules` صامتًا، وفيه ما يحتاجه
 المحرِّر (انظر `web_tree.py`). والعاملُ بلا شيفرة (لا `main`): ملفّاتٌ ثابتةٌ وإعدادُها فقط.
 ولا `routes`: ربطُ النطاق يدويٌّ في اللوحة، فالمفتاحُ لا يحتاج صلاحيّةً على النطاق.
+
+**و`mihrab-web.json` شاهدُ الإصدار:** هو `web` المانيفست نفسُه (الملفُّ والحجمُ والبصمة). يسأله
+التحقّقُ بعد النشر ومجسُّ الحيّ كلَّ يوم: نشرٌ سقط أو تُخطّي بعد مانيفستٍ جديد يترك المحرِّرَ على إصدارٍ
+سابقٍ يجتاز كلَّ سؤالٍ آخر.
 
 **و`html_handling: none`:** الافتراضيُّ (‏`auto-trailing-slash`) يحوّل كلَّ `x.html` بـ‎307‎ إلى `x`، ومنها
 إطارُ مضيف الامتدادات (‏`webWorkerExtensionHostIframe.html`) وصفحةُ الـwebview (‏`pre/index.html`):
@@ -99,6 +103,8 @@ FRAMES = (
     "out/vs/workbench/services/extensions/worker/webWorkerExtensionHostIframe.html",
     "out/vs/workbench/contrib/webview/browser/pre/index.html",
 )
+
+WITNESS = "mihrab-web.json"   # في جذر ما يُرفع: ‏`web` المانيفست الذي نُشر منه
 
 # ‏`/` بلا معالجة HTML لا يُخدَم، فيُعاد كتابتُه إلى الصفحة (‏200: ‏المحتوى لا التحويل).
 REDIRECTS = (("/", "/index.html", 200),)
@@ -189,12 +195,17 @@ def unpack(archive, sha256, size, not_found, work):
     probs = web_tree.problems(app)
     if os.path.exists(os.path.join(app, "404.html")):
         probs.append("404.html في الشجرة — صفحةُ الخطأ من الموقع تُكتب عند النشر")
+    if os.path.exists(os.path.join(app, WITNESS)):
+        probs.append(WITNESS + " في الشجرة — شاهدُ الإصدار يُكتب عند النشر")
     for p in FRAMES:
         if not os.path.isfile(os.path.join(app, *p.split("/"))):
             probs.append("مستندُ إطارٍ غائب: " + p)
     if probs:
         raise ValueError("؛ ".join(probs))
     shutil.copyfile(not_found, os.path.join(app, "404.html"))
+    with open(os.path.join(app, WITNESS), "w", encoding="utf-8", newline="\n") as f:
+        json.dump({"file": os.path.basename(archive), "size": size, "sha256": sha256}, f, sort_keys=True)
+        f.write("\n")
     with open(os.path.join(app, "_headers"), "w", encoding="utf-8", newline="\n") as f:
         f.write(build_headers())
     with open(os.path.join(app, "_redirects"), "w", encoding="utf-8", newline="\n") as f:

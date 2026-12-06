@@ -35,10 +35,11 @@ ROOT = next((str(p) for p in pathlib.Path(os.path.abspath(__file__)).parents if 
 spec = importlib.util.spec_from_file_location("_probe_live", os.path.join(ROOT, "tests", "live", "probe_live.py"))
 pl = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pl)   # بلا `__main__`: لا يسأل شيئًا حتّى يُستدعى `main`
+REAL_TRANSPORT = pl._transport   # يُستبدل في `run`، ويُسأل وحده بلا شبكة في آخر الاختبار
 
 bad = ran = 0
 # العددُ ثابت: حالةٌ تسقط من الجدول، أو فرعٌ لا يُبلَغ، يُنقص `ran` والاختبارُ أخضر.
-TOTAL = 54
+TOTAL = 60
 
 
 def report(ok, label, detail=""):
@@ -135,6 +136,7 @@ def healthy():
         r[APP + "/" + f] = (200, {}, b"<html>frame</html>")
     r[APP + "/" + pl.APP_NM] = (307, {"Location": NM_AT}, b"")   # كما قِيس في wrangler dev
     r[APP + NM_AT] = (200, {}, b"xterm")
+    r[APP + "/" + pl.app_host.WITNESS] = (200, {}, json.dumps(WEB).encode())
     return {"routes": r, "hosts": {HOST, urlsplit(APP).hostname, "github.com", "%s.github.io" % ORG.lower(), "www." + HOST},
             "missing": (404, {}, OURS_404), "cert_days": 60, "cert_error": None, "cert_days_by_host": {},
             "tree": dict(TREE), "strip": {},
@@ -184,7 +186,7 @@ def run(world):
 
     pl._transport, pl.peercert, pl.now = transport, peercert, (lambda: NOW)
     pl.gh_runs = lambda: copy.deepcopy(world["ci"])
-    pl.tree_manifest = lambda: copy.deepcopy(world["tree"])
+    pl.tree_manifest = world.get("tree_fn") or (lambda: copy.deepcopy(world["tree"]))
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
         try:
@@ -365,6 +367,13 @@ CASES = (
      "ملفٌّ تحت node_modules/@ لا يُخدَم"),
     (web_and(lambda w: w["routes"].update({APP + "/": (200, {}, b"<p>parked</p>")})), "‏%s/ ⇒ 200" % APP,
      "أصلُ المحرِّر يخدم غيرَ صفحة HTML"),
+    (web_and(lambda w: w["routes"].update({APP + "/" + pl.app_host.WITNESS: (200, {}, json.dumps(
+        dict(WEB, file="Mihrab-0.0.1-web.tar.gz")).encode())})),
+     "حيًّا: Mihrab-0.0.1-web.tar.gz", "المحرِّرُ يخدم إصدارًا سابقًا (نشرٌ سقط بعد مانيفستٍ جديد)"),
+    (web_and(lambda w: w["routes"].pop(APP + "/" + pl.app_host.WITNESS)), "حيًّا: 404", "لا شاهدَ إصدارٍ على المحرِّر"),
+    (lambda w: w["routes"].update({SITE + "/": (200, {"Content-Security-Policy": pl.site_host.CSP + ", default-src *"},
+                                                 w["routes"][SITE + "/"][2])}),
+     "‏%s/: ‏content-security-policy كما كُتب — حيًّا" % SITE, "سطرُ سياسةٍ ثانٍ على الصفحة الأولى (مجموعًا)"),
     (web_and(lambda w: w["cert_days_by_host"].update({urlsplit(APP).hostname: 5})),
      "شهادةُ %s تنتهي بعد 5 يومًا" % urlsplit(APP).hostname, "شهادةُ المحرِّر تقترب من نهايتها"),
     (web_and(lambda w: w.update(missing=(404, {}, NGINX_404)) or w["routes"].update(
@@ -432,9 +441,61 @@ report(rc == 0 and "مصفوفةُ بناءٍ جاريةٌ على main ‏(bbbbb
        "تشغيلٌ جارٍ بعد أخضرَ منتهٍ ⇒ يُعلَن، والحكمُ للمنتهي", out[-400:])
 
 w = healthy()
+w["ci"] = [{"status": "completed", "conclusion": "cancelled", "headSha": "c" * 40, "createdAt": "2026-12-06T02:00:00Z"},
+           {"status": "completed", "conclusion": "skipped", "headSha": "d" * 40, "createdAt": "2026-12-06T01:30:00Z"}] + w["ci"]
+rc, out, _ = run(w)
+report(rc == 0 and "مصفوفةُ بناءٍ cancelled على main ‏(ccccccc" in out and "مصفوفةُ بناءٍ skipped" in out
+       and "آخرُ مصفوفةِ بناءٍ على main: success" in out,
+       "تشغيلٌ ألغاه الطابورُ أو تُخطّي ⇒ يُعلَن، والحكمُ لما قبله", out[-400:])
+
+
+def tree_broken(w):
+    def bad():
+        raise ValueError("Expecting value: line 1 column 1")
+    w["tree_fn"] = bad
+
+
+rc, out, seen = run(broken(tree_broken))
+report(rc == 1 and "سقط" not in out and "مانيفستُ الشجرة (site/data/releases.json) لا يُقرأ" in out
+       and any(u.startswith("https://www.") for u, _m, _f in seen),
+       "مانيفستُ شجرةٍ معطوب ⇒ أحمرُ برسالته لا سقوط، والأسئلةُ تمضي", out[-500:])
+
+w = healthy()
 w["ci"] = [{"status": "queued", "conclusion": "", "headSha": "b" * 40, "createdAt": "2026-12-06T01:00:00Z"}]
 rc, out, _ = run(w)
 report(rc == 0 and "لا تشغيلَ منتهيًا" in out, "لا تشغيلَ منتهيًا ⇒ تخطٍّ مُعلَن", out[-400:])
+
+# ‏`_transport` الحقيقيّ بلا شبكة: سطرا ترويسةٍ بالاسم نفسِه يُجمعان، لا يُختصران إلى أوّلهما.
+import email.parser  # noqa: E402
+
+
+class _Resp:
+    def __init__(self, raw):
+        self.status, self.headers = 200, email.parser.Parser(_class=http.client.HTTPMessage).parsestr(raw)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def read(self):
+        return b""
+
+
+class _Opener:
+    def open(self, req, timeout=None):
+        return _Resp("Content-Security-Policy: a\nX-Content-Type-Options: nosniff\nContent-Security-Policy: b\n\n")
+
+
+_saved = pl._NOFOLLOW
+pl._NOFOLLOW = _Opener()
+try:
+    _st, _hd, _ = REAL_TRANSPORT("https://example.invalid/", "HEAD", False)
+finally:
+    pl._NOFOLLOW = _saved
+report(_hd.get("Content-Security-Policy") == "a, b" and _hd.get("X-Content-Type-Options") == "nosniff",
+       "سطرا سياسةٍ في الردّ يُجمعان (‏a, b) لا يُختصران إلى أوّلهما", repr(_hd))
 
 report(ran + 1 == TOTAL, "عددُ الفحوص ثابت (%d)" % TOTAL, "جرى %d" % (ran + 1))
 print("─── %d/%d ───" % (ran - bad, ran))

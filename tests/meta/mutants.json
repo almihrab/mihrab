@@ -10419,8 +10419,8 @@
     {
       "id": "app-verify-nm-skipped",
       "file": ".github/workflows/app-deploy.yml",
-      "old": "            for p in index.html product.web.js $frames \"$nm\"; do",
-      "new": "            for p in index.html product.web.js $frames; do",
+      "old": "            for p in index.html product.web.js mihrab-web.json $frames \"$nm\"; do",
+      "new": "            for p in index.html product.web.js mihrab-web.json $frames; do",
       "expect": "ملفٌّ تحت `node_modules/`",
       "why": "[DEP-03] مضيفٌ يُسقط node_modules (كـPages) يخضرّ والمحرِّرُ بلا تلوين.",
       "guardFile": "tests/static/test_app_deploy.py",
@@ -10489,8 +10489,8 @@
     {
       "id": "app-verify-frames-skipped",
       "file": ".github/workflows/app-deploy.yml",
-      "old": "            for p in index.html product.web.js $frames \"$nm\"; do",
-      "new": "            for p in index.html product.web.js \"$nm\"; do",
+      "old": "            for p in index.html product.web.js mihrab-web.json $frames \"$nm\"; do",
+      "new": "            for p in index.html product.web.js mihrab-web.json \"$nm\"; do",
       "expect": "مستندُ إطارٍ لم يُرفع",
       "why": "[DEP-03] مستندا الإطار لا يُسألان: غيابُهما أو تحويلُهما يخضرّ.",
       "guardFile": "tests/static/test_app_deploy.py",
@@ -11549,8 +11549,8 @@
     {
       "id": "live-app-ungated",
       "file": "tests/live/probe_live.py",
-      "old": "    web = \"web\" in tree_manifest()\n",
-      "new": "    web = True\n",
+      "old": "        web = tree_manifest().get(\"web\")\n",
+      "new": "        web = {\"file\": \"x\"}\n",
       "expect": "المحرِّرُ لا يُسأل",
       "why": "[LIVE-01] المحرِّرُ يُسأل قبل أن يُنشر فيحمرّ المجسُّ كلَّ يومٍ على أصلٍ لا وجودَ له.",
       "guardFile": "tests/static/test_probe_live.py",
@@ -11559,7 +11559,7 @@
     {
       "id": "live-app-skipped",
       "file": "tests/live/probe_live.py",
-      "old": "    if web:\n        q10_app()\n",
+      "old": "    if web:\n        q10_app(web)\n",
       "new": "    pass\n",
       "expect": "ومحرِّرٌ سليم",
       "why": "[LIVE-01] المحرِّرُ المنشورُ لا يُسأل عن صفحته وسياستها وإطارَيه.",
@@ -11659,10 +11659,80 @@
     {
       "id": "live-ci-running-hides-red",
       "file": "tests/live/probe_live.py",
-      "old": "            continue\n        run = r\n",
-      "new": "            return\n        run = r\n",
+      "old": "            continue\n        if r.get(\"conclusion\") in (\"cancelled\", \"skipped\"):\n",
+      "new": "            return\n        if r.get(\"conclusion\") in (\"cancelled\", \"skipped\"):\n",
       "expect": "تشغيلٌ جارٍ بعد أحمرَ منتهٍ",
       "why": "[LIVE-01] تشغيلٌ جارٍ يُخفي أحمرَ المنتهي قبله.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-ci-cancelled-red",
+      "file": "tests/live/probe_live.py",
+      "old": "        if r.get(\"conclusion\") in (\"cancelled\", \"skipped\"):\n",
+      "new": "        if False:\n",
+      "expect": "تشغيلٌ ألغاه الطابورُ",
+      "why": "[LIVE-01] تشغيلٌ ألغته مجموعةُ التزامن يُحمِّر المجسَّ وmain سليم.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-tree-manifest-raises",
+      "file": "tests/live/probe_live.py",
+      "old": "    except (OSError, ValueError, AttributeError) as e:   # مانيفستُ الشجرة معطوب: أحمرُ، والأسئلةُ تمضي بلا محرِّر\n",
+      "new": "    except KeyError as e:\n",
+      "expect": "مانيفستُ شجرةٍ معطوب",
+      "why": "[LIVE-01] مانيفستُ شجرةٍ معطوبٌ يُسقط المجسَّ قبل أيّ سؤال.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "app-witness-unwritten",
+      "file": "build/lib/app_host.py",
+      "old": "        json.dump({\"file\": os.path.basename(archive), \"size\": size, \"sha256\": sha256}, f, sort_keys=True)\n",
+      "new": "        pass\n",
+      "expect": "شاهدُ الإصدار: الملفُّ والحجمُ والبصمة",
+      "why": "[DEP-03] لا شاهدَ للإصدار فلا يُعرف أيُّ إصدارٍ يخدمه المحرِّر.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-witness-overwrites",
+      "file": "build/lib/app_host.py",
+      "old": "        probs.append(WITNESS + \" في الشجرة — شاهدُ الإصدار يُكتب عند النشر\")\n",
+      "new": "        pass\n",
+      "expect": "شجرةٌ فيها شاهدُ إصدار",
+      "why": "[DEP-03] شاهدٌ في الأرشيف يُكتب فوقه صامتًا.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-verify-witness-skipped",
+      "file": ".github/workflows/app-deploy.yml",
+      "old": "            for p in index.html product.web.js mihrab-web.json $frames \"$nm\"; do\n",
+      "new": "            for p in index.html product.web.js $frames \"$nm\"; do\n",
+      "expect": "شاهدُ إصدارٍ سابق",
+      "why": "[DEP-03] التحقّقُ بعد النشر لا يسأل شاهدَ الإصدار.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "live-witness-unchecked",
+      "file": "tests/live/probe_live.py",
+      "old": "    check(live == web, ",
+      "new": "    check(True, ",
+      "expect": "المحرِّرُ يخدم إصدارًا سابقًا",
+      "why": "[LIVE-01] المحرِّرُ على إصدارٍ سابقٍ بعد نشرٍ سقط يمرّ أخضر.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-dup-headers-first",
+      "file": "tests/live/probe_live.py",
+      "old": "    return {k: \", \".join(msg.get_all(k)) for k in dict.fromkeys(msg.keys())}\n",
+      "new": "    return dict(msg)\n",
+      "expect": "سطرا سياسةٍ في الردّ يُجمعان",
+      "why": "[LIVE-01] سطرُ سياسةٍ ثانٍ يُختصر إلى الأوّل فيمرّ أخضر والمتصفّحُ يطبّقهما.",
       "guardFile": "tests/static/test_probe_live.py",
       "guard": "python tests/static/test_probe_live.py"
     }
