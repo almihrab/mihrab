@@ -124,6 +124,10 @@ jobs:
       - name: نشرُ المحرِّر
         run: python tests/static/test_app_deploy.py
 
+      # ‏[LIVE-01] مجسُّ الحيّ يسأل الشبكةَ فيجري مجدوَلًا وحده: قرارُه على مضيفٍ مزيَّف هنا.
+      - name: مجسُّ الحيّ على مضيفٍ مزيَّف
+        run: python tests/static/test_probe_live.py
+
       # ‏[WEB-12] محرابُ المتصفّح لا يُقلِع في إطار: ‏boot-early.js وboot.js يُشغَّلان على صفحةٍ مزيّفة.
       - name: رفضُ الإطار في محراب المتصفّح
         run: node tests/static/test_web_frame.mjs
@@ -186,6 +190,7 @@ jobs:
           python tests/static/test_web_tree.py
           python tests/static/test_cloudflare_job.py
           python tests/static/test_app_deploy.py
+          python tests/static/test_probe_live.py
           node tests/static/test_web_frame.mjs
           python tests/static/test_activation_witness.py
           python tests/static/test_lint_framework.py
