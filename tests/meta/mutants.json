@@ -11745,6 +11745,196 @@
       "why": "[LIVE-01] قيمةُ `web` غيرُ كائنٍ في مانيفست الشجرة تُسقط المجسَّ في سؤال المحرِّر.",
       "guardFile": "tests/static/test_probe_live.py",
       "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "l09-no-icon-themes",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/package.json",
+      "old": "\"iconThemes\": [",
+      "new": "\"iconThemez\": [",
+      "expect": "لا iconThemes في الحزمة",
+      "why": "[L0-9] الحزمةُ لا تعلن سمةَ أيقونات: المستكشفُ يرتدّ إلى الأيقونات العامّة وكلُّ ما بعده يقيس الفراغ."
+    },
+    {
+      "id": "l09-default-is-label",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/package.json",
+      "old": "\"workbench.iconTheme\": \"mihrab-icons\"",
+      "new": "\"workbench.iconTheme\": \"أيقونات محراب\"",
+      "expect": "سمة الأيقونات الافتراضيّة",
+      "why": "[L0-9] الافتراضيّةُ بالاسم المعروض لا بالمعرِّف: سماتُ الأيقونات تُفتَح بالـid، فلا تُفعَّل."
+    },
+    {
+      "id": "l09-contract-no-label",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/package.json",
+      "old": "        \"label\": \"أيقونات محراب\",\n",
+      "new": "",
+      "expect": "عقد سمة أيقونات ناقص",
+      "why": "[L0-9] سمةٌ بلا label: تظهر في منتقي السمات سطرًا فارغًا."
+    },
+    {
+      "id": "l09-theme-file-missing",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/package.json",
+      "old": "\"path\": \"./mihrab-icon-theme.json\"",
+      "new": "\"path\": \"./mihrab-icons-theme.json\"",
+      "expect": "ملفّ سمة الأيقونات مفقود",
+      "why": "[L0-9] الحزمةُ تشير إلى ملفّ سمةٍ لا يوجد: السمةُ تُعلَن ولا تُحمَّل."
+    },
+    {
+      "id": "l09-no-definitions",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/mihrab-icon-theme.json",
+      "old": "\"iconDefinitions\": {",
+      "new": "\"definitions\": {",
+      "expect": "لا iconDefinitions",
+      "why": "[L0-9] مفتاحُ التعريفات بغير اسمه: كلُّ أيقونةٍ بلا تعريف فتختفي."
+    },
+    {
+      "id": "l09-default-file-undefined",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/mihrab-icon-theme.json",
+      "old": "  \"file\": \"mihrab-file\",\n",
+      "new": "  \"file\": \"mihrab-files\",\n",
+      "expect": "لا أيقونة ملفّ افتراضيّة",
+      "why": "[L0-9] أيقونةُ الملفّ الافتراضيّة بلا تعريف: كلُّ ملفٍّ غيرِ مخرَّط بلا أيقونة."
+    },
+    {
+      "id": "l09-default-folder-undefined",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/mihrab-icon-theme.json",
+      "old": "  \"folder\": \"mihrab-folder\",\n",
+      "new": "  \"folder\": \"mihrab-folders\",\n",
+      "expect": "لا أيقونة مجلّد افتراضيّة",
+      "why": "[L0-9] أيقونةُ المجلّد الافتراضيّة بلا تعريف: الشجرةُ كلُّها بلا مجلّدات."
+    },
+    {
+      "id": "l09-ref-dangling",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/mihrab-icon-theme.json",
+      "old": "    \"py\": \"mihrab-code\",\n",
+      "new": "    \"py\": \"mihrab-python\",\n",
+      "expect": "«mihrab-python» بلا تعريف في iconDefinitions",
+      "why": "[L0-9] مرجعٌ إلى تعريفٍ غير موجود: يرتدّ صامتًا إلى الأيقونة العامّة."
+    },
+    {
+      "id": "l09-ref-dangling-expanded",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/mihrab-icon-theme.json",
+      "old": "  \"folderExpanded\": \"mihrab-folder-open\",\n",
+      "new": "  \"folderExpanded\": \"mihrab-folder-opened\",\n",
+      "expect": "«mihrab-folder-opened» بلا تعريف في iconDefinitions",
+      "why": "[L0-9] مرجعُ المجلّد المفتوح مكسور: مفتاحٌ من غير «الافتراضيَّين» يجمعه _refs."
+    },
+    {
+      "id": "l09-ref-dangling-light",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/mihrab-icon-theme.json",
+      "old": "      \"py\": \"mihrab-code-light\",\n",
+      "new": "      \"py\": \"mihrab-python-light\",\n",
+      "expect": "«mihrab-python-light» بلا تعريف في iconDefinitions",
+      "why": "[L0-9] مرجعٌ مكسورٌ في الأرضيّة الفاتحة وحدها: فرعُ المتغيّرات لا الكتلةُ الأساسيّة."
+    },
+    {
+      "id": "l09-definition-no-path",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/mihrab-icon-theme.json",
+      "old": "      \"iconPath\": \"./icons/code.svg\"",
+      "new": "      \"icon\": \"./icons/code.svg\"",
+      "expect": "بلا iconPath",
+      "why": "[L0-9] تعريفٌ بلا iconPath: الأيقونةُ معرَّفةٌ ولا ترسم شيئًا."
+    },
+    {
+      "id": "l09-svg-missing",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/mihrab-icon-theme.json",
+      "old": "      \"iconPath\": \"./icons/code.svg\"",
+      "new": "      \"iconPath\": \"./icons/code2.svg\"",
+      "expect": "أيقونة SVG مفقودة",
+      "why": "[L0-9] iconPath إلى ملفٍّ لا يوجد: أيقونةٌ فارغةٌ في المستكشف."
+    },
+    {
+      "id": "l09-svg-invalid",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/icons/code.svg",
+      "old": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n",
+      "new": "<!DOCTYPE html>\n",
+      "expect": "ليس SVG صالحًا",
+      "why": "[L0-9] ملفٌّ باسم svg ومحتوى صفحة: ما يُحفَظ من خطأ تنزيلٍ أو تحويل."
+    },
+    {
+      "id": "l09-coverage-shrunk",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/mihrab-icon-theme.json",
+      "old": "  \"fileExtensions\": {\n    \"py\": \"mihrab-code\",\n    \"js\": \"mihrab-code\",\n    \"mjs\": \"mihrab-code\",\n    \"cjs\": \"mihrab-code\",\n    \"ts\": \"mihrab-code\",\n    \"mts\": \"mihrab-code\",\n    \"cts\": \"mihrab-code\",\n    \"sh\": \"mihrab-code\",\n    \"bash\": \"mihrab-code\",\n    \"ps1\": \"mihrab-code\",\n    \"c\": \"mihrab-code\",\n    \"h\": \"mihrab-code\",\n    \"cpp\": \"mihrab-code\",\n    \"hpp\": \"mihrab-code\",\n    \"rs\": \"mihrab-code\",\n    \"go\": \"mihrab-code\",\n    \"java\": \"mihrab-code\",\n    \"rb\": \"mihrab-code\",\n    \"lua\": \"mihrab-code\",\n    \"json\": \"mihrab-data\",\n    \"jsonc\": \"mihrab-data\",\n    \"yaml\": \"mihrab-data\",\n    \"yml\": \"mihrab-data\",\n    \"toml\": \"mihrab-data\",\n    \"ini\": \"mihrab-data\",\n    \"cfg\": \"mihrab-data\",\n    \"conf\": \"mihrab-data\",\n    \"xml\": \"mihrab-data\",\n    \"csv\": \"mihrab-data\",\n    \"env\": \"mihrab-data\",\n    \"properties\": \"mihrab-data\",\n    \"md\": \"mihrab-doc\",\n    \"markdown\": \"mihrab-doc\",\n    \"txt\": \"mihrab-doc\",\n    \"rst\": \"mihrab-doc\",\n    \"adoc\": \"mihrab-doc\",\n    \"pdf\": \"mihrab-doc\",\n    \"html\": \"mihrab-doc\",\n    \"htm\": \"mihrab-doc\",\n    \"css\": \"mihrab-doc\",\n    \"svg\": \"mihrab-image\",\n    \"png\": \"mihrab-image\",\n    \"jpg\": \"mihrab-image\",\n    \"jpeg\": \"mihrab-image\",\n    \"gif\": \"mihrab-image\",\n    \"webp\": \"mihrab-image\",\n    \"ico\": \"mihrab-image\",\n    \"bmp\": \"mihrab-image\",\n    \"avif\": \"mihrab-image\",\n    \"log\": \"mihrab-meta\",\n    \"lock\": \"mihrab-meta\",\n    \"gitignore\": \"mihrab-meta\",\n    \"gitattributes\": \"mihrab-meta\",\n    \"editorconfig\": \"mihrab-meta\",\n    \"map\": \"mihrab-meta\"\n",
+      "new": "  \"fileExtensions\": {\n    \"py\": \"mihrab-code\",\n    \"json\": \"mihrab-data\",\n    \"md\": \"mihrab-doc\",\n    \"svg\": \"mihrab-image\",\n    \"log\": \"mihrab-meta\"\n",
+      "expect": "امتدادًا فقط (الحدّ",
+      "why": "[L0-9 · AR-06] التغطيةُ تنحسر إلى خمسة امتدادات: تعود الشجرةُ صفًّا من صفحاتٍ متطابقة."
+    },
+    {
+      "id": "l09-family-uncovered",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/mihrab-icon-theme.json",
+      "old": "    \"log\": \"mihrab-meta\",\n",
+      "new": "",
+      "expect": "امتداد «log» غير مخرَّط",
+      "why": "[L0-9 · AR-06] عائلةُ السجلّات بلا أيقونة."
+    },
+    {
+      "id": "l09-light-parity",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/mihrab-icon-theme.json",
+      "old": "      \"log\": \"mihrab-meta-light\",\n",
+      "new": "",
+      "expect": "في الداكنة وحدها",
+      "why": "[L0-9 · AR-06] امتدادٌ مخرَّطٌ في الداكنة وحدها: يسقط في الفاتحة إلى الأيقونة العامّة."
+    },
+    {
+      "id": "l09-generator-banner-renamed",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/gen_icons.py",
+      "old": "BANNER = \"مولَّد بـgen_icons.py — لا تحرّره يدويًّا\"",
+      "new": "BANNER = \"generated by gen_icons.py — do not edit\"",
+      "expect": "رأس المولَّد غير معرَّف",
+      "why": "[L0-9 · AR-06] المولِّدُ غيّر رأسَه: فحصُ الملفّات المشتقّة يبحث عن رأسٍ لم يعد يُكتب."
+    },
+    {
+      "id": "l09-svg-hand-edited",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/icons/code.svg",
+      "old": "<!-- مولَّد بـgen_icons.py — لا تحرّره يدويًّا | عائلة «code» على الأرضيّة الداكنة -->\n",
+      "new": "",
+      "expect": "بلا رأس المولَّد",
+      "why": "[L0-9 · AR-06] أيقونةٌ مشتقّةٌ بلا رأس المولِّد: حُرِّرت يدويًّا فتُدهَس عند أوّل توليد."
+    },
+    {
+      "id": "l09-ref-dangling-filenames",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/mihrab-icon-theme.json",
+      "old": "\"README.md\": \"mihrab-doc\",",
+      "new": "\"README.md\": \"mihrab-readme\",",
+      "expect": "«mihrab-readme» بلا تعريف في iconDefinitions",
+      "why": "[L0-9] مرجعٌ مكسورٌ تحت fileNames: الخريطةُ الثانية في حلقة _refs، فخطأٌ في اسم README/LICENSE يمرّ لولاها."
     }
   ]
 }
