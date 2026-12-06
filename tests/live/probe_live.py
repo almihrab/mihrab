@@ -74,13 +74,25 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 _NOFOLLOW = urllib.request.build_opener(_NoRedirect)
+_hop = {"url": None}   # آخرُ وجهة تحويلٍ في الطلب الجاري: فشلٌ بعدها يُنسب إليها لا إلى مضيف الطلب
+
+
+class _Follow(urllib.request.HTTPRedirectHandler):
+    """يتبع التحويلَ كالافتراضيّ، ويحفظ وجهتَه."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        _hop["url"] = newurl
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_FOLLOW = urllib.request.build_opener(_Follow)
 
 
 def _transport(url, method, follow):
     # ‏`follow=False` لمن يسأل عن التحويل نفسِه: `urlopen` يتبع ‎301‎ افتراضيًّا فيرى ‎200‎
     # الوجهةِ بدل التحويل — قِيس بخادمٍ محلّيٍّ يردّ ‎301‎ — فيعمى عن `Location`.
     req = urllib.request.Request(url, method=method, headers={"User-Agent": UA})
-    _open = urllib.request.urlopen if follow else _NOFOLLOW.open
+    _open = _FOLLOW.open if follow else _NOFOLLOW.open
     try:
         with _open(req, timeout=TIMEOUT) as r:
             return r.status, dict(r.headers), (r.read() if method == "GET" else b"")
@@ -92,13 +104,17 @@ def get(url, method="GET", follow=True):
     """⇒ (الرمز، الترويساتُ بأسماءٍ صغيرة، الجسم). فشلُ الاتّصال ⇒ ‎0‎ ويُسجَّل سببُه لمضيفه.
 
     الأسماءُ صغيرةٌ لأنّ HTTP لا يفرّق بين حالاتها، والمضيفُ حرٌّ في كتابتها."""
+    _hop["url"] = None
     try:
         st, hd, body = _transport(url, method, follow)
     # ‏HTTPError التُقط في `_transport`. و`HTTPException` ليس من OSError: ردٌّ انقطع في منتصفه
     # (‏IncompleteRead) أو سطرُ حالةٍ معطوب.
     except (urllib.error.URLError, OSError, http.client.HTTPException) as e:
-        # من يتبع التحويلَ قد يفشل عند وجهته لا عند مضيف الطلب، ولا يُعرف أيُّهما.
-        where = urlsplit(url).hostname + (" (أو وجهةُ تحويله)" if follow else "")
+        # فشلٌ بعد تحويلٍ يُنسب إلى وجهته، ومعه مضيفُ الطلب.
+        origin = urlsplit(url).hostname
+        where = urlsplit(_hop["url"] or url).hostname
+        if where != origin:
+            where += " (وجهةُ تحويلٍ من %s)" % origin
         unreachable.setdefault(where, "%s: %s" % (type(e).__name__, getattr(e, "reason", e)))
         return 0, {}, b""
     return st, {k.lower(): v for k, v in hd.items()}, body

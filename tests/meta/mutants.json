@@ -10779,10 +10779,20 @@
     {
       "id": "live-redirect-host-blamed",
       "file": "tests/live/probe_live.py",
-      "old": "        where = urlsplit(url).hostname + (\" (أو وجهةُ تحويله)\" if follow else \"\")\n",
-      "new": "        where = urlsplit(url).hostname\n",
-      "expect": "فشلٌ بعد تتبّع تحويلٍ",
+      "old": "        where = urlsplit(_hop[\"url\"] or url).hostname\n",
+      "new": "        where = origin\n",
+      "expect": "فشلٌ عند وجهة تحويلٍ يُنسب إليها",
       "why": "[LIVE-01] فشلُ وجهة التحويل يُنسب إلى مضيف الطلب فيُبحث عن العطب في غير موضعه.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-hop-unrecorded",
+      "file": "tests/live/probe_live.py",
+      "old": "        _hop[\"url\"] = newurl\n",
+      "new": "        pass\n",
+      "expect": "يتبع التحويلَ ويحفظ وجهتَه",
+      "why": "[LIVE-01] المعالجُ المتتبِّع لا يحفظ الوجهة، ففشلُها يُنسب إلى مضيف الطلب.",
       "guardFile": "tests/static/test_probe_live.py",
       "guard": "python tests/static/test_probe_live.py"
     }
