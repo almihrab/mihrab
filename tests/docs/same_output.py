@@ -25,6 +25,7 @@
 """
 import hashlib
 import io
+import json
 import os
 import pathlib
 import shutil
@@ -59,7 +60,44 @@ def env_for(i, seed):
     }
 
 
+VIDEO_CACHE = ".video-cache"
+
+
+def place_video_cache(site_dir):
+    """فيديو التوثيق مدخلٌ للبناء خارج git (‏`site/.video-cache/`، يجلبه `build/fetch_docs_media.py`)، فلا
+    تحمله نسخةُ `git archive` ولا `ls-files`. فلكلّ `site` منسوخٍ ما يسمّيه **قفلُه هو**: من مخبأ هذا
+    المستودع ما كان فيه (الاسمُ يحمل البصمة، فالملفُّ نفسُه يصلح لكلّ قفلٍ يسمّيه)، وما ليس فيه يُجلَب
+    بقفل ذلك الطرف — مرجعٌ يسمّي فيديو أقدمَ أو أحدثَ من شجرة العمل يُبنى به، لا يسقط بـ«غيرُ مجلوب».
+    والجالبُ جالبُ شجرة العمل، فيقرأ قفلَ المرجع بمخطّط اليوم: من يغيّر مخطّطَ القفل يُبقِ قارئَه
+    يقبل المخطّطَ القديم، وإلّا سقطت المقارنةُ مع كلِّ مرجعٍ أقدم بـ`OpError`."""
+    if os.path.abspath(site_dir) == os.path.join(ROOT, "site"):
+        return
+    lock = os.path.join(site_dir, "data", "media.lock.json")
+    if not os.path.isfile(lock):
+        return
+    with open(lock, encoding="utf-8") as f:
+        videos = json.load(f).get("videos", {})
+    dst = os.path.join(site_dir, VIDEO_CACHE)
+    os.makedirs(dst, exist_ok=True)
+    missing = False
+    for e in videos.values():
+        name = str(e.get("file", ""))
+        src = os.path.join(ROOT, "site", VIDEO_CACHE, os.path.basename(name))
+        if os.path.isfile(src) and not os.path.exists(os.path.join(dst, os.path.basename(name))):
+            shutil.copyfile(src, os.path.join(dst, os.path.basename(name)))
+        elif not os.path.isfile(os.path.join(dst, os.path.basename(name))):
+            missing = True
+    if missing:
+        r = subprocess.run([sys.executable, os.path.join(ROOT, "build", "fetch_docs_media.py"),
+                            "--lock", lock, "--cache", dst],
+                           capture_output=True, encoding="utf-8", errors="replace")
+        if r.returncode != 0:
+            raise OpError("قفلُ %s يسمّي فيديو ليس في المخبأ، وجلبُه فشل:\n%s"
+                          % (site_dir, (r.stdout + r.stderr)[-800:]))
+
+
 def build(site_dir, out, env_extra):
+    place_video_cache(site_dir)
     env = dict(os.environ, MIHRAB_SITE_OUT=out, PYTHONIOENCODING="utf-8", **env_extra)
     r = subprocess.run([sys.executable, os.path.join(site_dir, "build.py")], cwd=site_dir, env=env,
                        capture_output=True, encoding="utf-8", errors="replace")
@@ -172,6 +210,7 @@ def export_ref(ref, dest, paths=INPUTS):
             tf.extractall(dest, filter="data")
         except TypeError:
             raise OpError("‏`tarfile` بلا `filter=` — يلزم بايثون ≥ 3.12 (أو تصحيحٌ خلفيّ)")
+    place_video_cache(os.path.join(dest, "site"))
     return os.path.join(dest, "site"), sha
 
 
@@ -185,6 +224,7 @@ def export_work(dest, paths=INPUTS):
         dst = os.path.join(dest, rel)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copyfile(src, dst)
+    place_video_cache(os.path.join(dest, "site"))
     return os.path.join(dest, "site")
 
 

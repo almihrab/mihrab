@@ -82,6 +82,7 @@ SECTIONS = [
     guides.s47_lnk01_internal_links,
     guides.s48_md01_rendered_markdown,
     guides.s49_img01_media,
+    guides.s50_media01_video,
 ]
 
 

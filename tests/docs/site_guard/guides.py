@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""الدليلان وروابطُ الموقع الداخليّة وما يُرسَم من Markdown وصورُه [DEV-01] [LNK-01] [MD-01] [IMG-01].
+"""الدليلان وروابطُ الموقع الداخليّة وما يُرسَم من Markdown وصورُه وفيديوه [DEV-01] [LNK-01] [MD-01] [IMG-01] [MEDIA-01].
 
 للموقع دليلان: التوثيقُ على الجذر، ودليلُ المساهم تحت `/dev/`، ولكلٍّ فهرسُ بحثه يختاره `docs.js`
 من `data-index` على `<body>`. وعطوبُ هذا كلِّه لا ترمي خطأً: فهرسٌ خاطئٌ يُرجع نتائجَ الدليل الآخر،
@@ -18,6 +18,7 @@ TAGS = {
     "DEV-01": "صفحةً تبحث في فهرس الدليل الآخر أو في فهرسٍ غائب، أو «لا نتائج» لا تدلّ على الدليل الآخر باسمه، أو نتيجةَ بحثٍ إلى صفحةٍ غائبة أو في الدليل الخطأ، أو صفحةً في `site/dev/` بلا نتيجة، أو بابًا غائبًا عن الصفحة الأولى أو سطرَ المساهم تحت أزرارها، أو ترويسةً أو تذييلًا بلا رابط دليل المساهم، أو تذييلَ صفحة مساهمٍ يقود إلى التوثيق، أو سطرَ تبديلٍ ناقصًا في الدرج، أو رابطًا خارجيًّا في متن دليل المساهم بلا علامة «موقعٌ آخر»",
     "LNK-01": "رابطًا نسبيًّا أو سكربتًا أو صورةً أو ورقةً في أيّ صفحةٍ لا يجد هدفَه في المخرَج، أو مرساةً (‏`#…`) لا عنوانَ بها في صفحتها، أو رابطًا من جذر النطاق، أو حرفَ تحكّمٍ في صفحة",
     "MD-01": "تعليقَ HTML ظاهرًا نصًّا في صفحة، أو قائمةً مرقّمةً قطعتها كتلةُ كودٍ أو فقرة، أو معرِّفًا مكرَّرًا في صفحة",
+    "MEDIA-01": "فيديو بلا `controls` أو يبدأ وحدَه أو يُجلَب مع الصفحة، أو بلا غلافه أو بغلافٍ فوق ‎400‎ كيلوبايت أو بلا ترجمةٍ نصّيّةٍ عربيّةٍ مفعَّلة، أو مصدرًا ليس من `media.lock.json`، أو ملفًّا في المخرَج غيرَ ما بُصم في القفل أو فوق ‎20‎ ميغابايت أو بترميزٍ غيرِ H.264 أو بأبعادٍ أو مدّةٍ أو صوتٍ غيرِ ما في القفل أو بلا faststart، أو فيديو في القفل لا تعرضه صفحة، أو ملفًّا غريبًا في `assets/video/`",
     "IMG-01": "صورةً بلا وصفٍ أو بلا عرضٍ وارتفاع، أو صورةَ متنٍ أبعادُها غيرُ أبعاد ملفّها أو تُحمَّل قبل أن يقترب منها القارئ، أو ملفًّا في `assets/media/` ليس PNG أو أكبرَ من ‎400‎ كيلوبايت أو لا تعرضه صفحة",
 }
 
@@ -273,3 +274,97 @@ def s49_img01_media(c):
                 bad("[IMG-01] ‏`assets/media/%s` ‎%d‎ كيلوبايت، والحدُّ ‎%d‎" % (f, os.path.getsize(full) // 1024, _MEDIA_MAX // 1024))
             if f not in used:
                 bad("[IMG-01] ‏`assets/media/%s` لا تعرضه صفحة — يُشحَن بلا قارئ" % f)
+
+
+_VIDEO = re.compile(r"<video\b[^>]*>.*?</video>", re.S)
+_TAG_OPEN = re.compile(r"<(video|source|track)\b[^>]*>")
+_BOOL = re.compile(r"\s(autoplay|loop|muted|controls|default|playsinline)(?=[\s>/=])")
+_VIDEO_MAX = 20 * 1024 * 1024   # مكتوبٌ هنا لا مستورَدٌ من المولِّد، كحدّ الصورة
+
+
+def _mp4():
+    """‏`build/lib/mp4info.py`: قارئُ صناديق MP4 نفسُه الذي يكتب به `fetch_docs_media.py --add` مدخلَ القفل."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("mp4info", os.path.join(ROOT, "build", "lib", "mp4info.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def s50_media01_video(c):
+    # ── [MEDIA-01] الفيديو يُقرأ بلا صوتٍ وبلا عين، ولا يُجلَب قبل أن يُطلَب، وهو ما في القفل ──
+    # ‏`render_md` يرسم `![وصف](اسم.mp4)` مشغّلًا من `media.lock.json`. وعطوبُه صامتة: فيديو بلا ترجمةٍ
+    # نصّيّة لا يفهمه من لا يسمع، وبلا `preload="none"` يُجلَب مع الصفحة ولو لم يُشغَّل، وبـ`autoplay`
+    # يبدأ تحت القارئ، وبغلافٍ غائبٍ مستطيلٌ أسود، وملفٌّ في المخرَج غيرُ ما بُصم في القفل يصل زائرًا
+    # لم يراجعه أحد. والسياسةُ (‏[HOST-01]) تحمل `media-src 'self'`: فكلُّ مصدرٍ هنا من أصل الموقع.
+    lock = os.path.join(SITE, "data", "media.lock.json")
+    videos = {}
+    if os.path.isfile(lock):
+        with open(lock, encoding="utf-8") as f:
+            videos = json.load(f).get("videos", {})
+    vdir = os.path.join(OUT, "assets", "video")
+    used = set()
+    for page in _pages():
+        for block in _VIDEO.findall(read(page)):
+            tags = _TAG_OPEN.findall(block)
+            opens = [m.group(0) for m in _TAG_OPEN.finditer(block)]
+            v = dict(_IMG_ATTR.findall(opens[0]))
+            # والخاصّيّةُ المنطقيّةُ بقيمةٍ (‏`autoplay=""` و`loop="loop"`) كهي بلا قيمة.
+            flags = set(_BOOL.findall(opens[0])) | set(v)
+            if "controls" not in flags or flags & {"autoplay", "loop", "muted"}:
+                bad("[MEDIA-01] فيديو في %s بلا `controls` أو يبدأ وحدَه (‏autoplay/loop/muted): %s" % (page, opens[0][:120]))
+            if v.get("preload") != "none":
+                bad("[MEDIA-01] فيديو في %s بلا `preload=\"none\"` — يُجلَب مع الصفحة ولو لم يُشغَّل" % page)
+            src = [dict(_IMG_ATTR.findall(t)) for t, n in zip(opens, tags) if n == "source"]
+            trk = [(dict(_IMG_ATTR.findall(t)), set(_BOOL.findall(t)) | set(dict(_IMG_ATTR.findall(t)))) for t, n in zip(opens, tags) if n == "track"]
+            if len(src) != 1 or src[0].get("type") != "video/mp4":
+                bad("[MEDIA-01] فيديو في %s بغير مصدرٍ MP4 واحد" % page)
+                continue
+            rel = _target(page, src[0].get("src", "")) or ""
+            name = posixpath.basename(rel)
+            stem = next((k for k, e in videos.items() if e.get("file") == name), None)
+            if not rel.startswith("assets/video/") or stem is None:
+                bad("[MEDIA-01] فيديو في %s ليس ملفًّا من القفل في `assets/video/`: %s" % (page, src[0].get("src")))
+                continue
+            used.add(stem)
+            e = videos[stem]
+            if (v.get("width"), v.get("height")) != (str(e["width"]), str(e["height"])):
+                bad("[MEDIA-01] أبعادُ الفيديو %s في %s غيرُ أبعاده في القفل ‎%dx%d‎" % (stem, page, e["width"], e["height"]))
+            poster = _target(page, v.get("poster", "")) or ""
+            pfull = os.path.join(OUT, *poster.split("/")) if poster else ""
+            if poster != "assets/video/%s.png" % stem or not os.path.isfile(pfull):
+                bad("[MEDIA-01] فيديو %s في %s بلا غلافه `assets/video/%s.png`" % (stem, page, stem))
+            elif _png_size(pfull) != (e["width"], e["height"]):
+                bad("[MEDIA-01] غلافُ %s ليس PNG بأبعاد الفيديو" % stem)
+            elif os.path.getsize(pfull) > _MEDIA_MAX:
+                bad("[MEDIA-01] غلافُ %s فوق ‎%d‎ كيلوبايت — يُجلَب مع الصفحة" % (stem, _MEDIA_MAX // 1024))
+            caps = [a for a, fl in trk if a.get("kind") == "captions" and a.get("srclang") == "ar" and "default" in fl]
+            vtt = _target(page, caps[0].get("src", "")) if caps else ""
+            vfull = os.path.join(OUT, *vtt.split("/")) if vtt else ""
+            if vtt != "assets/video/%s.vtt" % stem or not os.path.isfile(vfull):
+                bad("[MEDIA-01] فيديو %s في %s بلا ترجمةٍ نصّيّةٍ عربيّةٍ مفعَّلة (‏`<track kind=\"captions\" srclang=\"ar\" default>`)" % (stem, page))
+            else:
+                with open(vfull, "rb") as f:
+                    if not re.match(rb"WEBVTT(\r?\n| |\t)", f.read(8)):
+                        bad("[MEDIA-01] ‏`%s` ليست WebVTT" % vtt)
+    for stem, e in sorted(videos.items()):
+        full = os.path.join(vdir, e.get("file", ""))
+        if not os.path.isfile(full):
+            bad("[MEDIA-01] ‏`assets/video/%s` من القفل غائبٌ عن المخرَج" % e.get("file"))
+            continue
+        with open(full, "rb") as f:
+            data = f.read()
+        if len(data) != e.get("size") or hashlib.sha256(data).hexdigest() != e.get("sha256"):
+            bad("[MEDIA-01] ‏`assets/video/%s` غيرُ ما بُصم في القفل" % e["file"])
+        # وما لا تراه البصمة: ترميزٌ غيرُ H.264، وأبعادٌ أو مدّةٌ أو صوتٌ غيرُ ما في القفل، و`moov` بعد `mdat`.
+        for why in _mp4().problems(data, e):
+            bad("[MEDIA-01] ‏`assets/video/%s`: %s" % (e["file"], why))
+        if len(data) > _VIDEO_MAX:
+            bad("[MEDIA-01] ‏`assets/video/%s` ‎%d‎ ميغابايت، والحدُّ ‎%d‎" % (e["file"], len(data) >> 20, _VIDEO_MAX >> 20))
+        if stem not in used:
+            bad("[MEDIA-01] الفيديو %s في القفل لا تعرضه صفحة — يُشحَن بلا مشاهد" % stem)
+    if os.path.isdir(vdir):
+        known = {e.get("file") for e in videos.values()} | {s + x for s in videos for x in (".png", ".vtt")}
+        for f in sorted(os.listdir(vdir)):
+            if f not in known:
+                bad("[MEDIA-01] ‏`assets/video/%s` ليس فيديو من القفل ولا غلافَه ولا ترجمتَه" % f)

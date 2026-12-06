@@ -245,8 +245,12 @@ td:first-child > code:only-child, a[href*="checks/#"] { white-space: nowrap; }
 li > pre { margin: var(--s2) 0; }
 /* صورُ المتن (‏`![…](…)`): `width`/`height` في الوسم تحجز مكانَها، وهنا تصغر مع الشاشة بنسبتها. */
 figure { margin: var(--s5) 0; }
-figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; }
+figure img, figure video { display: block; max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; }
 li > figure { margin: var(--s3) 0; }
+/* الفيديو: الوصفُ تحته ظاهرًا (لا خفيًّا كوصف الصورة) ومعه المدّة، فيعرف القارئُ ما يشغّل وكم يطول. */
+figure.video video { background: #000; }
+figcaption { margin-top: var(--s2); color: var(--text-dim); font-size: 14px; line-height: 1.6; }
+figcaption .dur { margin-inline-start: .4em; font-variant-numeric: tabular-nums; }
 
 /* زرُّ النسخ في الزاوية العلويّة **اليُسرى**: تابعٌ لاتّجاه الكتلة (LTR) لا اتّجاه
    الصفحة — الزرُّ ينتمي للمحتوى. */
