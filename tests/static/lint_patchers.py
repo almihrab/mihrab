@@ -3979,6 +3979,176 @@ def _branding_sessions_assets():
     # وربطُها بالحقن سطرًا سطرًا (وقاتلًا): _branding_inject_table.
 
 
+@check("مزامنةُ التطوير (‏dev_sync.py) تكتب كلَّ وجهةٍ يحقنها البناء ببايتات مصدرها (فحصٌ سلوكيّ على شجرةٍ وهميّة)")
+def _dev_sync_assets():
+    # المعاينةُ الحيّة تكتب ما يحقنه البناء، فلا تفترق عنه. المتوقَّعُ هنا من BRANDING_INJECT وBRANDING_STAGE
+    # مباشرةً، لا من ‏asset_pairs، فتحويرُ الدالّة أو استبدالُها في sync_assets يُرى.
+    import importlib.util
+    import io
+    import contextlib
+    import tempfile
+    saved_path, saved_dwb = list(sys.path), sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        spec = importlib.util.spec_from_file_location("_mihrab_dev_sync", os.path.join(BUILD, "dev_sync.py"))
+        DS = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(DS)
+    finally:
+        sys.path[:] = saved_path
+        sys.dont_write_bytecode = saved_dwb
+    src_of = {}
+    for src, name in M.BRANDING_STAGE:
+        src_of.setdefault(name, src)
+    want = {d: src_of[n] for n, d, _f in M.BRANDING_INJECT}
+    tmp = tempfile.mkdtemp()
+    try:
+        for d in want:
+            p = os.path.join(tmp, *d.split("/"))
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "wb") as f:
+                f.write(b"UPSTREAM-VSCODIUM")
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            DS.sync_assets(tmp)
+        bad = []
+        for d, src in sorted(want.items()):
+            with open(os.path.join(ROOT, *src.split("/")), "rb") as f1, open(os.path.join(tmp, *d.split("/")), "rb") as f2:
+                if f1.read() != f2.read():
+                    bad.append(d)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    assert not bad, (f"dev_sync.py لا يكتب {len(bad)} من {len(want)} وجهةً يحقنها البناء: {bad[:6]} — "
+                     "المعاينةُ تعرض أصلَ المنبع (‏sync_assets ← asset_pairs ← BRANDING_INJECT)")
+
+
+# مَن يقرأ وجهاتِ الحقن في المنبع: (وجهةُ الحقن، ملفٌّ تحت ‎.upstream/vscode‎، أنماطٌ يجب أن تبقى فيه). وجهةٌ لا
+# يقرؤها أحدٌ بعد ترقية ⇒ الحقنُ أخضرُ والشعارُ الظاهرُ آتٍ من مكانٍ آخر (كصفحة Microsoft: ‏media/ فيها لا يُقرأ).
+# ولكلّ وجهةٍ في جدولَي sessions والمصادقة صفٌّ هنا أو سببٌ في _INJECT_NO_READER (يفرضه _inject_reader_errors).
+_SM = "src/vs/sessions/browser/media/"
+_GH = "extensions/github-authentication/media/"
+_INJECT_CONSUMERS = (
+    (_SM + "sessions-logo-light.svg", "src/vs/sessions/browser/parts/mobile/mobileChatShell.css",
+     (r"url\('\.\./\.\./media/sessions-logo-light\.svg'\)",)),
+    (_SM + "sessions-logo-dark.svg", "src/vs/sessions/browser/parts/mobile/mobileChatShell.css",
+     (r"url\('\.\./\.\./media/sessions-logo-dark\.svg'\)",)),
+    (_SM + "sessions-logo-light.svg", "src/vs/sessions/contrib/policyBlocked/browser/media/sessionsPolicyBlocked.css",
+     (r"url\('(\.\./)+browser/media/sessions-logo-light\.svg'\)",)),
+    (_SM + "sessions-logo-dark.svg", "src/vs/sessions/contrib/policyBlocked/browser/media/sessionsPolicyBlocked.css",
+     (r"url\('(\.\./)+browser/media/sessions-logo-dark\.svg'\)",)),
+    # نافذةُ الوكلاء الصوتيّة (‏agentsVoiceWindowService.ts) تطلبه بمساره في المصدر، والحزمةُ لا تشحنه هناك (عطبُ
+    # منبع: صورتُها مكسورةٌ في الحزمة)، فلا تُعدّ قارئًا هنا ولا يقيسها L2.
+    (_SM + "sessions-icon.svg", "src/vs/workbench/contrib/chat/electron-browser/agentSessions/media/openInAgents.css",
+     (r"url\('(\.\./)+sessions/browser/media/sessions-icon\.svg'\)",)),
+    (_SM + "vscode-icon.svg", "src/vs/sessions/browser/media/openInVSCode.css", (r"url\('\./vscode-icon\.svg'\)",)),
+    ("src/vs/sessions/contrib/aquarium/browser/vscodeLogoPath.ts", "src/vs/sessions/contrib/aquarium/browser/fish.ts",
+     (r"import \{ VSCODE_LOGO_PATH \} from '\./vscodeLogoPath\.js';",)),
+    (_GH + "code-icon.svg", "extensions/github-authentication/media/index.html", (r'<img src="code-icon\.svg"',)),
+    # ‏flows يخدم ‎media/‎ بخادم الحلقة، و‏authServer يخدم ما تحته بمساره (فيصل ‎/favicon.ico‎ الذي يطلبه المتصفّح
+    # من تلقاء نفسه، و‎code-icon.svg‎ الذي تطلبه الصفحة).
+    (_GH + "favicon.ico", "extensions/github-authentication/src/flows.ts",
+     (r"new LoopbackAuthServer\(path\.join\(__dirname, '\.\./media'\)",)),
+    (_GH + "favicon.ico", "extensions/github-authentication/src/node/authServer.ts",
+     (r"sendFile\(res, path\.join\(serveRoot, reqUrl\.pathname\.substring\(1\)\)\)",)),
+    (_GH + "code-icon.svg", "extensions/github-authentication/src/node/authServer.ts",
+     (r"sendFile\(res, path\.join\(serveRoot, reqUrl\.pathname\.substring\(1\)\)\)",)),
+)
+# وجهاتٌ تُحقن ولا قارئَ لها في المنبع، بسببها. (‏build/next/resources.ts يشحن ‎contrib/chat/browser/media/*.svg‎،
+# ولا يذكرهما CSS ولا شيفرة: نحقنهما كي لا يُشحن أصلٌ بعلامة VS Code إن عاد إليهما قارئ.)
+_INJECT_NO_READER = {
+    "src/vs/sessions/contrib/chat/browser/media/letterpress-sessions-dark.svg": "يُشحن ولا يقرؤه شيءٌ في المنبع",
+    "src/vs/sessions/contrib/chat/browser/media/letterpress-sessions-light.svg": "يُشحن ولا يقرؤه شيءٌ في المنبع",
+}
+
+
+def _inject_reader_errors(dests, consumers, no_reader):
+    """كلُّ وجهةٍ في ‎`dests`‎ لها قارئٌ في ‎`consumers`‎ أو سببٌ في ‎`no_reader`‎، لا الاثنان، ولا صفَّ لوجهةٍ لا تُحقن.
+    جداولُ لا M، فتُختبر ذاتيًّا. (‏L0 بلا ‎.upstream‎: وجهةٌ جديدةٌ بلا قارئٍ مسجَّل تُرى في الفحص السريع.)"""
+    have = {d for d, _r, _p in consumers}
+    errs = []
+    none_ = sorted(set(dests) - have - set(no_reader))
+    if none_:
+        errs.append(f"وجهاتُ حقنٍ بلا قارئٍ في _INJECT_CONSUMERS ولا سببٍ في _INJECT_NO_READER: {none_} — أضِف "
+                    "الملفَّ الذي يقرؤها في المنبع ونمطَه (tests/static/lint_patchers.py)")
+    both = sorted(have & set(no_reader))
+    if both:
+        errs.append(f"وجهاتٌ لها قارئٌ وسببُ «لا قارئ» معًا: {both} — احذف أحدَهما: صفَّ القارئ من _INJECT_CONSUMERS "
+                    "أو السببَ من _INJECT_NO_READER")
+    stray = sorted((have | set(no_reader)) - set(dests))
+    if stray:
+        errs.append(f"صفوفُ قارئٍ لوجهاتٍ لا تُحقن: {stray} — أُزيلت من BRANDING_INJECT؟ فاحذف صفَّها هنا")
+    return errs
+
+
+def _reader_dests():
+    return [d for _s, d in list(M.BRANDING_SESSIONS_ASSETS) + list(M.BRANDING_AUTH_ASSETS)]
+
+
+@check("لكلّ وجهة حقنٍ في sessions والمصادقة قارئٌ مسجَّلٌ في المنبع (أو سببٌ معلَن)، والمساعدُ يعضّ")
+def _inject_readers_declared():
+    errs = _inject_reader_errors(_reader_dests(), _INJECT_CONSUMERS, _INJECT_NO_READER)
+    assert not errs, " · ".join(errs)
+    d0 = _INJECT_CONSUMERS[0][0]
+    for label, cons, nr, frag in (
+            ("وجهةٌ بلا قارئ", [c for c in _INJECT_CONSUMERS if c[0] != d0], _INJECT_NO_READER, "بلا قارئٍ"),
+            ("قارئٌ وسببٌ معًا", _INJECT_CONSUMERS, {**_INJECT_NO_READER, d0: "x"}, "معًا"),
+            ("صفٌّ لوجهةٍ لا تُحقن", list(_INJECT_CONSUMERS) + [(_SM + "x.svg", "a.css", ("x",))],
+             _INJECT_NO_READER, "لا تُحقن")):
+        e = _inject_reader_errors(_reader_dests(), cons, nr)
+        assert any(frag in x for x in e), f"_inject_reader_errors لا يعضّ على «{label}» ({e[:2]})"
+
+
+def _upstream_head(vs):
+    """(مجموعةُ ملفّات HEAD، قارئُ نصِّ ملفٍّ من HEAD) في ‎.upstream/vscode‎ — **من المنبع لا من القرص**: L0 في CI
+    يجري بعد build.sh، و‏`cp -f` الحقنِ يُنشئ الوجهةَ إن بقي مجلّدُها ولو حذفها المنبع. ومستودعٌ بلا git ⇒ القرص."""
+    import subprocess
+    r = subprocess.run(["git", "-C", vs, "ls-tree", "-r", "--name-only", "HEAD"], capture_output=True)
+    if r.returncode != 0:
+        files = {os.path.relpath(os.path.join(dp, f), vs).replace(os.sep, "/")
+                 for dp, _d, fs in os.walk(vs) for f in fs} if os.path.isdir(vs) else set()
+        return files, (lambda rel: _read(os.path.join(vs, *rel.split("/"))))
+    files = set(r.stdout.decode("utf-8", "replace").splitlines())
+
+    def show(rel):
+        return subprocess.run(["git", "-C", vs, "show", "HEAD:" + rel], capture_output=True,
+                              check=True).stdout.decode("utf-8", "replace")
+    return files, show
+
+
+@check("وجهاتُ حقن الهويّة في المنبع (‏HEAD)، ومَن يقرأ وجهاتِ sessions والمصادقة ما زال يقرؤها، و‎`set -e`‎ قائم")
+def _branding_inject_upstream():
+    import re
+    vs = _upstream("vscode", "وجهاتُ حقن الهويّة ومَن يقرؤها في المنبع")
+    if vs is None:
+        return
+    files, show = _upstream_head(vs)
+    missing = [d for _n, d, _f in M.BRANDING_INJECT if d not in files]
+    assert not missing, (f"وجهاتُ حقنٍ غائبةٌ عن المنبع (‏HEAD في ‎.upstream/vscode‎): {missing} — نقلها المنبع؟ "
+                         "حدِّث BRANDING_INJECT وكتلةَ الحقن وجدولَ وجهتها")
+    for _d, rel, pats in _INJECT_CONSUMERS:
+        assert rel in files, (f"‏.upstream/vscode/{rel} غائب — ابحث عن اسم الوجهة في ‎.upstream/vscode‎ وحدِّث "
+                              "_INJECT_CONSUMERS (tests/static/lint_patchers.py)")
+        body = show(rel)
+        for pat in pats:
+            assert re.search(pat, body), (
+                f"‏.upstream/vscode/{rel} لم يعد فيه /{pat}/ — إن نُقلت الوجهة فحدِّث BRANDING_INJECT وكتلةَ الحقن "
+                "وBRANDING_SESSIONS_ASSETS/BRANDING_AUTH_ASSETS؛ وإن تغيّرت الصياغةُ وحدها فحدِّث النمطَ في _INJECT_CONSUMERS")
+    # ‏`before=` في _inject_table_errors قائمٌ على ‎`set -e`‎ في build.sh المنبع (حيث يُحقن القالب).
+    bsh = _upstream("build.sh", "‎`set -e`‎ في build.sh المنبع الذي يُحقن فيه قالبُ الحقن")
+    if bsh is not None:
+        text = _read(bsh)
+        on = re.search(r"(?m)^set -[a-zA-Z]*e", text)
+        assert on, ("build.sh المنبع بلا سطر ‎`set -e`‎ — فشلُ نسخ أصلٍ في الحقن يصير صامتًا، وتمييزُ ما قبل كتلة "
+                    "الهويّة (‏before= في _inject_table_errors) يفقد أساسَه")
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("_mihrab_pbe_anchor", os.path.join(BUILD, "patch_bundle_extensions.py"))
+        PB = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(PB)
+        at = text.find(PB.ANCHOR)
+        assert at > on.start(), "مرساةُ الحقن (‏ANCHOR في patch_bundle_extensions.py) غائبةٌ عن build.sh المنبع أو قبل ‎`set -e`‎"
+        off = re.search(r"(?m)^\s*set\b[^\n#]*\s(?:\+[a-zA-Z]*e|\+o\s+errexit)", text[on.end():at])
+        assert not off, (f"build.sh المنبع يطفئ ‎`set -e`‎ قبل مرساة الحقن ({off.group(0).strip()}) — فشلُ نسخ أصلٍ "
+                         "في الحقن يصير صامتًا")
+
+
 def _tile_errors(xml_text, name_long):
     """أخطاءُ بلاطة قائمة ابدأ (‏VisualElementsManifest.xml). نصٌّ لا ملفّ، فتُختبر ذاتيًّا.
     اسمُ محراب تحت البلاطة، وأرضيّةٌ غيرُ رماديّ VSCodium (البلاطتان شفّافتان في نحو 80% منهما، فالأرضيّةُ أكثرُ ما
@@ -4125,9 +4295,11 @@ def _inject_template(body):
     raise AssertionError("لا `_INJECT_TEMPLATE` في build/patch_bundle_extensions.py (تغيّر اسمُ القالب؟)")
 
 
-def _inject_parts(body, with_prefix=False):
+def _inject_parts(body, with_prefix=False, split=False):
     """(أسطرُ كتلة الهويّة داخل شرطها، وبقيّةُ قالب الحقن) — بلا أسطر التعليق. نهايةُ الكتلة الـ`fi`
-    المطابقُ لشرط ‎`-d`‎ (بالعمق)، فسطرٌ بعده خارجها ولو سبق شرطَ locale."""
+    المطابقُ لشرط ‎`-d`‎ (بالعمق)، فسطرٌ بعده خارجها ولو سبق شرطَ locale. و‎`split`‎ يفصل البقيّةَ:
+    (الكتلة، ما بعدها، ما قبلها) — لـ‎`_inject_table_errors(…, before=)`‎. و«ما قبلها» ما يُنفَّذ قبلها:
+    جسمُ دالّةٍ معرَّفةٍ قبلها في «ما بعدها» (قد تُستدعى بعدها)."""
     import re
     head = "if [ -d ../.mihrab-branding ]; then"
     where = " (build/patch_bundle_extensions.py، ‎_INJECT_TEMPLATE‎)"
@@ -4143,7 +4315,7 @@ def _inject_parts(body, with_prefix=False):
     code = [(i, ln.strip()) for i, ln in enumerate(tl) if ln.strip() and not ln.lstrip().startswith("#")]
     # ولا شيءَ يلفّها في القالب: شرط، ‏`cond && {`، دالّةٌ لا تُستدعى، heredoc — كلُّها تتخطّاها بصمت.
     # ‏_sh_block_info محلّلُ الصدفة في هذا الملفّ نفسِه (يعرف المجموعاتِ والدوالَّ وheredoc).
-    _end, depths, _neg, _own = _sh_block_info("\n".join(tl))
+    _end, depths, _neg, owners = _sh_block_info("\n".join(tl))
     assert depths[a] == 0, (f"كتلةُ الهويّة ليست على عمق صفرٍ في قالب الحقن (عمقُها {depths[a]}: شرطٌ أو "
                             f"مجموعةٌ أو دالّةٌ أو heredoc يلفّها فيتخطّاها بصمت){where}")
     # ولا تغييرَ لسياقها في القالب كلِّه: ‏cd/pushd/popd على العمق صفر (فيكذب ‎`[ -d ../.mihrab-branding ]`‎)،
@@ -4163,6 +4335,13 @@ def _inject_parts(body, with_prefix=False):
     assert not shadow, (f"قالبُ الحقن يغيّر سياقَ كتلة الهويّة (‏alias، أو hash -p، أو PATH=، أو "
                         f"دالّةٌ تظلّل cp/test/echo/exit): {shadow[0]} — لُفَّ الانتقالَ في قشرةٍ فرعيّة "
                         f"‎`( cd …; … )`‎ أو انقله بعد كتلة الهويّة{where}")
+    # والتمييزُ بين ما قبل الكتلة وما بعدها (‏`split`) قائمٌ على ‎`set -e`‎ في build.sh المنبع: وجهةٌ مجلّدُها
+    # ممحوٌّ قبل الكتلة تُفشِل ‏cp بعدها البناءَ. ‏`set +e` في القالب يجعل ذلك الفشلَ صامتًا.
+    errexit_off = [ln.strip() for ln in tl if not ln.lstrip().startswith("#")
+                   and re.search(r"(?:^|[;&|({]\s*|\b(?:then|do|else)\s+)set\b[^;&|\n]*?\s"
+                                 r"(?:\+[a-zA-Z]*e[a-zA-Z]*|\+o\s+errexit)\b", ln.strip())]
+    assert not errexit_off, (f"قالبُ الحقن يطفئ ‎`set -e`‎ ({errexit_off[0]}): فشلُ نسخ أصلٍ يصير صامتًا "
+                             f"والبناءُ يُشحن بأصل VSCodium{where}")
     # ولا خروجَ قبلها على العمق صفر (‏`return 0` يتخطّى ما بعده كلَّه؛ ‏`exit 1` في فرع خطأٍ عمقُه > 0).
     early = [tl[i].strip() for i in range(a) if depths[i] == 0 and not tl[i].lstrip().startswith("#")
              and re.search(r"\b(?:return\b|exit\b(?!\s+[1-9]))", tl[i])]
@@ -4185,6 +4364,28 @@ def _inject_parts(body, with_prefix=False):
     assert b is not None, f"كتلةُ الهويّة بلا `fi` يغلقها{where}"
     inner = [ln for ln in tl[a + 1:b] if not ln.lstrip().startswith("#")]
     outside = [ln for ln in tl[:a] + tl[b + 1:] if not ln.lstrip().startswith("#")]
+    if split:
+        # «قبل الكتلة» زمنُ التنفيذ لا موضعُ السطر: جسمُ دالّةٍ معرَّفةٍ قبلها قد يُستدعى بعدها (‏_mihrab_apply
+        # تُستدعى في الرُقَع بعد الكتلة)، فيُقاس كما بعدها. والحكمُ **مغلق**: لا يُعدّ السطرُ قبلها إلّا إن كان كلُّ
+        # مالكٍ في سلسلته بنيةَ تحكّمٍ (‏for/while/until/if/case) ولم يكن هو تعريفَ دالّة — فدالّةُ السطر الواحد،
+        # و‎`{`‎ على سطرٍ تالٍ، وجسمُ القشرة الفرعيّة، كلُّها «بعدها».
+        ctl_re = re.compile(r"^\s*(?:for|while|until|if|elif|else|case)\b")
+        fn_re = re.compile(r"(?:^\s*|[;&|]\s*)(?:function\s+[\w-]+|[\w-]+\s*\(\s*\))")
+
+        def runs_before(i):
+            if fn_re.search(tl[i]):
+                return False
+            j, seen = owners[i], set()
+            while j is not None:
+                if j in seen or not ctl_re.match(tl[j]):
+                    return False
+                seen.add(j)
+                j = owners[j]
+            return True
+        code_ = [i for i in range(a) if not tl[i].lstrip().startswith("#")]
+        after = [tl[i] for i in code_ if not runs_before(i)] + \
+            [ln for ln in tl[b + 1:] if not ln.lstrip().startswith("#")]
+        return inner, after, [tl[i] for i in code_ if runs_before(i)]
     if with_prefix:
         # الكتلةُ نفسُها بشرطها وfi‌ها (ما يلفّها يرفضه فحصُ العمق أعلاه؛ وما قبلها في القالب يحتاج شجرةً حقيقيّة).
         return inner, outside, "\n".join(tl[a:b + 1])
@@ -4204,14 +4405,19 @@ def _diff_msg(head, parts, where=None):
     return f"{head} — {body}{_INJECT_WHERE if where is None else where}"
 
 
-def _inject_table_errors(lines, table, outside=()):
+def _inject_table_errors(lines, table, outside=(), before=()):
     """أخطاءُ كتلة حقن الهويّة مقابل BRANDING_INJECT (قائمةٌ فارغة = سليمة). أسطرٌ لا ملفّ، فتُختبر ذاتيًّا.
 
     ‏`lines` أسطرُ الكتلة **داخل** ‎`if [ -d ../.mihrab-branding ]`‎ (بلا سطره)، و`outside` بقيّةُ قالب الحقن.
     سطرُ النسخ يُطابَق **كاملًا** (‏`cp -f ../.mihrab-branding/<اسم> <وجهة>` ولا شيءَ قبله أو بعده)، فلا
     يمرّ سطرٌ معطَّل (‏`: # cp …`، ‏`echo cp …`). ويُتتبَّع التداخلُ (‏for…done، ‏if…fi): متغيّرُ الحلقة
     يُوسَّع في حلقته وحدها، والقاتلُ لا يقع تحت أيّ شرط، والمشروطُ تحت شرطٍ واحدٍ باسمه هو. ولا خروجَ
-    مبكّرٌ في الكتلة، ولا سطرَ في القالب يمسّ وجهةً غيرَ سطر نسخها."""
+    مبكّرٌ في الكتلة، ولا سطرَ في القالب يمسّ وجهةً غيرَ سطر نسخها.
+
+    و‎`before`‎ أسطرُ القالب **قبل** الكتلة: لا تُقاس على الوجهات، فالكتلةُ بعدها تكتب كلَّ وجهةٍ بـ‎`cp -f`‎
+    (والقالبُ تحت ‎`set -ex`‎ في build.sh المنبع: وجهةٌ مجلّدُها ممحوٌّ تُفشِل البناء لا تُشحن بأصل VSCodium).
+    كحلقة الإضافات المدمجة: ‎`rm -rf "extensions/${_mname}"`‎ ثمّ ‎`cp -r`‎. ويبقى عليها ما يخصّ مجلّدَ التجهيز
+    نفسَه (ذكرُه، أو أمرٌ هدّامٌ عليه)، فمحوُه قبل الكتلة يُسقطها كلَّها."""
     import re
     errs = []
     cp_re = re.compile(r'^\s*cp -f "?\.\./\.mihrab-branding/([^"\s]+)"?\s+"?([^"\s]+)"?\s*$')
@@ -4344,9 +4550,12 @@ def _inject_table_errors(lines, table, outside=()):
                 out.add(y)
         return out
 
-    def touches(tok):
+    def stage_tok(tok):
         last = tok.rsplit("/", 1)[-1]
-        if last.startswith(".m") and (fnmatch.fnmatchcase(".mihrab-branding", last.replace(VAR, "*"))):
+        return last.startswith(".m") and fnmatch.fnmatchcase(".mihrab-branding", last.replace(VAR, "*"))
+
+    def touches(tok):
+        if stage_tok(tok):
             return True  # ‏`../.mihrab-*` أو ‎`../.mihrab-${x}`‎: قد يكون مجلّدَ التجهيز فيُرفض احتياطًا  # ‏`rm -rf ../.mihrab-*`: مجلّدُ التجهيز يُمحى فيكذب شرطُ ‎-d‎ ويُتخطّى الحقنُ كلُّه
         if tok in ancestors:
             return True
@@ -4359,7 +4568,9 @@ def _inject_table_errors(lines, table, outside=()):
         tok = tok.replace(VAR, "*")
         return any(fnmatch.fnmatchcase(d, tok) for d in dests) or \
             any(fnmatch.fnmatchcase(a_, tok) for a_ in ancestors)
-    for ln, inside in [(x, True) for x in lines] + [(x, False) for x in outside]:
+    pre = set(range(len(lines) + len(outside), len(lines) + len(outside) + len(before)))
+    for k, (ln, inside) in enumerate([(x, True) for x in lines] + [(x, False) for x in outside]
+                                     + [(x, False) for x in before]):
         t = ln.strip()
         if not t:
             continue
@@ -4372,12 +4583,12 @@ def _inject_table_errors(lines, table, outside=()):
             continue
         if inside and (cp_re.match(ln) or ".mihrab-branding/" in t):
             continue  # سطرُ نسخٍ من مجلّد الهويّة داخل الكتلة: قاعدتُه في الحلقة أعلاه (لا يُوصف مرّتين)
-        if any(d in t for d in dests):
+        if k not in pre and any(d in t for d in dests):
             errs.append(f"سطرٌ يمسّ وجهةً محقونة غيرَ سطر نسخها: {t}")
             continue
         if not wreck.search(t):
             continue
-        hit = sorted(x for x in toks_of(t) if touches(x))
+        hit = sorted(x for x in toks_of(t) if touches(x) and (k not in pre or stage_tok(x)))
         if hit:
             errs.append(f"أمرٌ هدّامٌ على مجلّدٍ فيه وجهاتٌ محقونة ({hit}): {t}")
     return [e if "(الكتلة:" in e or "(الجدول:" in e else e + _INJECT_WHERE for e in errs]
@@ -4434,6 +4645,32 @@ def _linux_tree_errors(stage, inject, tree):
             ("يُحقَن ولا صفَّ له في BRANDING_LINUX_TREE (فلا يقيسه L2)", got - set(tree)),
             ("في BRANDING_LINUX_TREE ولا يُحقَن", set(tree) - got)], _TABLES_WHERE)]
     return []
+
+
+# وجهاتُ الحقن ومَن يقيسها: كلُّ بادئةٍ لها جدولٌ يقيسه L2 (أو مصدرٌ معلَنٌ لأيقونتَي لينكس/macOS).
+_INJECT_DEST_TABLES = (("resources/win32/", "BRANDING_ASSETS أو BRANDING_WIN32_TREE"), ("src/", "BRANDING_SVG_ASSETS أو BRANDING_SESSIONS_ASSETS"),
+                       ("resources/linux/rpm/", "BRANDING_LINUX_TREE"), ("extensions/", "BRANDING_AUTH_ASSETS"))
+_INJECT_DEST_LM = ("resources/linux/code.png", "resources/darwin/code.icns")
+
+
+def _auth_tree_errors(stage, inject, auth):
+    """وجهاتُ الحقن في extensions/ = BRANDING_AUTH_ASSETS (يقيسها L2 بايتيًّا في الحزمة)، ولا وجهةَ حقنٍ
+    خارج بادئةٍ لها جدول (وجهةٌ جديدةٌ بلا جدولٍ لا يقيسها L2 فتنحدر بصمت). جداولُ لا M."""
+    src_of = {}
+    for s_, n in stage:
+        src_of.setdefault(n, s_)
+    errs = []
+    got = {(src_of.get(n), d) for n, d, _f in inject if d.startswith("extensions/")}
+    if got != set(auth):
+        errs.append(_diff_msg("BRANDING_AUTH_ASSETS ≠ ما يحقنه الحقنُ في extensions/", [
+            ("يُحقَن ولا صفَّ له في BRANDING_AUTH_ASSETS (فلا يقيسه L2)", got - set(auth)),
+            ("في BRANDING_AUTH_ASSETS ولا يُحقَن", set(auth) - got)], _TABLES_WHERE))
+    stray = sorted(d for _n, d, _f in inject
+                   if d not in _INJECT_DEST_LM and not any(d.startswith(p) for p, _t in _INJECT_DEST_TABLES))
+    if stray:
+        errs.append(f"وجهاتُ حقنٍ بلا جدولٍ يقيسها L2: {stray} — البادئاتُ المعروفة: "
+                    + " · ".join(f"{p} ← {t}" for p, t in _INJECT_DEST_TABLES) + _TABLES_WHERE)
+    return errs
 
 
 def _win32_partition_errors(assets, tree):
@@ -4548,6 +4785,85 @@ def _l2_win32_selftest():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+@check("مِجَسّا L2 لأصول الوكلاء وصفحة GitHub يعضّان على حزمٍ وهميّة، صفًّا صفًّا (سليمة · أصلُ VSCodium · تبديل · غياب)")
+def _l2_sessions_auth_selftest():
+    import contextlib
+    import importlib.util
+    import io
+    import shutil
+    import tempfile
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    # أصلُ VSCodium: علامةٌ مملوءةٌ بأزرق VS Code (لا لونَ من ألوان قوسنا).
+    upstream = b'<svg xmlns="http://www.w3.org/2000/svg"><path fill="#0065A9" d="M0 0h16v16z"/></svg>'
+    rows = [(s_, d) for s_, d in M.BRANDING_SESSIONS_ASSETS
+            if d.startswith(L2._SESSIONS_MEDIA) and d.rsplit("/", 1)[-1].startswith("sessions-")]
+    tmp = tempfile.mkdtemp()
+    try:
+        app = os.path.join(tmp, "resources", "app")
+        media = os.path.join(app, "out", "media")
+        os.makedirs(media)
+        L2.APP, L2.OUT_MEDIA = app, media
+
+        def ok(fn):
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    fn()
+                return True
+            except AssertionError:
+                return False
+
+        def put(src, dest_path):
+            os.makedirs(os.path.dirname(dest_path), exist_ok=True)
+            shutil.copy(os.path.join(ROOT, *src.split("/")), dest_path)
+
+        def sessions_good():
+            for s_, d in rows:
+                put(s_, os.path.join(media, d.rsplit("/", 1)[-1]))
+
+        def auth_good():
+            for s_, d in M.BRANDING_AUTH_ASSETS:
+                put(s_, os.path.join(app, *d.split("/")))
+        sessions_good()
+        auth_good()
+        assert ok(L2._sessions_media_svgs), "مِجَسّ L2 لأصول الوكلاء يرفض الحزمةَ السليمة"
+        assert ok(L2._github_auth_media), "مِجَسّ L2 لصفحة GitHub يرفض الحزمةَ السليمة"
+        srcs = [s_ for s_, _d in rows]
+        for s_, d in rows:
+            name = d.rsplit("/", 1)[-1]
+            tp = os.path.join(media, name)
+            other = next(x for x in srcs if L2._arch_colors(L2._readtext(os.path.join(ROOT, *x.split("/"))))
+                         != L2._arch_colors(L2._readtext(os.path.join(ROOT, *s_.split("/")))))
+            src_text = L2._readtext(os.path.join(ROOT, *s_.split("/")))
+            c0 = sorted(L2._arch_colors(src_text))[0]
+            # أصلٌ يشمل ألوانَ المصدر ويزيد (أيقونةُ التطبيق في خانة الزرّ)، والمصدرُ نفسُه بلونٍ واحدٍ مغيَّر.
+            wider = src_text + '<path fill="#A87A22" d="M0 0"/>'
+            recolored = src_text.replace(c0, "#123456").replace(c0.upper(), "#123456")
+            for label, act in (("أصلَ VSCodium", lambda: open(tp, "wb").write(upstream)),
+                               ("أصلًا آخر من أصولنا", lambda: put(other, tp)),
+                               ("أصلًا تشمل ألوانُه ألوانَ المصدر", lambda: open(tp, "w", encoding="utf-8").write(wider)),
+                               ("المصدرَ بلونٍ مغيَّر", lambda: open(tp, "w", encoding="utf-8").write(recolored)),
+                               ("غيابَه", lambda: os.remove(tp))):
+                sessions_good()
+                act()
+                assert not ok(L2._sessions_media_svgs), f"مِجَسّ L2 لأصول الوكلاء يقبل في {name} {label}"
+        sessions_good()
+        for s_, d in M.BRANDING_AUTH_ASSETS:
+            tp = os.path.join(app, *d.split("/"))
+            with open(os.path.join(ROOT, *s_.split("/")), "rb") as f:
+                flip = bytearray(f.read())
+            flip[len(flip) // 2] ^= 0xFF
+            for label, act in (("بايتًا مغيَّرًا", lambda: open(tp, "wb").write(bytes(flip))),
+                               ("غيابَه", lambda: os.remove(tp))):
+                auth_good()
+                act()
+                assert not ok(L2._github_auth_media), f"مِجَسّ L2 لصفحة GitHub يقبل في {d} {label}"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 @check("مِجَسُّ L2 لأيقونة لينكس/macOS يعضّ على حزمٍ وهميّة (سليمة · شعارٌ آخر · غائبة)")
 def _l2_linux_mac_icon_selftest():
     import importlib.util
@@ -4618,8 +4934,8 @@ def _l2_linux_mac_icon_selftest():
 @check("كتلةُ حقن الهويّة = BRANDING_INJECT سطرًا سطرًا (الاسم · الوجهة · القاتل · الشرط)، وجداولُ الوجهات مشتقّةٌ منه")
 def _branding_inject_table():
     body = _read(os.path.join(BUILD, "patch_bundle_extensions.py"))
-    lines, outside = _inject_parts(body)
-    errs = _inject_table_errors(lines, M.BRANDING_INJECT, outside)
+    lines, outside, before = _inject_parts(body, split=True)
+    errs = _inject_table_errors(lines, M.BRANDING_INJECT, outside, before)
     # والقالبُ الذي يكتبه المرقِّع هو المقروءُ هنا: تعديلُه في بايثون بعد تعريفه (‏replace…) لا يُرى في المصدر.
     import importlib.util
     spec = importlib.util.spec_from_file_location("_mihrab_pbe", os.path.join(BUILD, "patch_bundle_extensions.py"))
@@ -4629,6 +4945,7 @@ def _branding_inject_table():
     errs += _branding_consistency_errors(*_branding_tables_args())
     errs += _win32_partition_errors(M.BRANDING_ASSETS, M.BRANDING_WIN32_TREE)
     errs += _linux_tree_errors(M.BRANDING_STAGE, M.BRANDING_INJECT, M.BRANDING_LINUX_TREE)
+    errs += _auth_tree_errors(M.BRANDING_STAGE, M.BRANDING_INJECT, M.BRANDING_AUTH_ASSETS)
     assert not errs, " · ".join(errs)
 
 
@@ -4969,7 +5286,7 @@ def _branding_coverage_errors(files, tables):
     want = {
         ".png": tables["PNG_SIZES"], ".bmp": tables["INSTALLER_FILES"], ".xpm": tables["LINUX_FILES"],
         ".ico": tables["ICO"],
-        ".svg": tables["SVG"] | tables["SESSIONS"] | tables["LINUX_FILES"] | tables["SESSIONS_LOGOS"] | tables["REFERENCE"],
+        ".svg": tables["SVG"] | tables["SESSIONS"] | tables["LINUX_FILES"] | tables["REFERENCE"],
         ".ts": tables["SESSIONS"], ".py": tables["REFERENCE"], ".md": tables["REFERENCE"],
         ".xml": tables["WIN32_TREE"], ".icns": tables["MAC"],
     }
@@ -4990,7 +5307,7 @@ def _branding_coverage_errors(files, tables):
 def _branding_tables():
     return {
         "PNG_SIZES": set(M.BRANDING_PNG_SIZES), "INSTALLER_FILES": set(M.BRANDING_INSTALLER_FILES),
-        "LINUX_FILES": set(M.BRANDING_LINUX_FILES), "SESSIONS_LOGOS": set(M.BRANDING_SESSIONS_LOGOS),
+        "LINUX_FILES": set(M.BRANDING_LINUX_FILES),
         "ICO": {s for s, _t in M.BRANDING_ASSETS if s.endswith(".ico")},
         "SVG": {s for s, _d in M.BRANDING_SVG_ASSETS}, "SESSIONS": {s for s, _d in M.BRANDING_SESSIONS_ASSETS},
         "REFERENCE": set(M.BRANDING_REFERENCE_FILES),
@@ -5258,10 +5575,10 @@ def _branding_helpers_selftest():
     body = _read(os.path.join(BUILD, "patch_bundle_extensions.py"))
     # الكتلةُ الحاليّة معطوبة ⇒ يُحمِّر «كتلةُ حقن الهويّة» بسببها؛ لا يُختبر المساعدُ عليها هنا (ولا يُكرَّر خطؤها).
     try:
-        inj, outside = _inject_parts(body)
-        inj_ok = not _inject_table_errors(inj, M.BRANDING_INJECT, outside)
+        inj, outside, before = _inject_parts(body, split=True)
+        inj_ok = not _inject_table_errors(inj, M.BRANDING_INJECT, outside, before)
     except AssertionError:
-        inj, outside, inj_ok = [""], [], False
+        inj, outside, before, inj_ok = [""], [], [], False
 
     def idx(target):
         k = next((i for i, ln in enumerate(inj) if target in ln), None)
@@ -5412,6 +5729,44 @@ def _branding_helpers_selftest():
             assert any("يمسّ" in e or "هدّام" in e or "يذكر مجلّدَها" in e
                        for e in _inject_table_errors(inj, M.BRANDING_INJECT, outside + [extra])), \
                 f"_inject_table_errors لا يرى سطرًا خارج الكتلة يمسّ وجهةً محقونة: {extra.strip()}"
+        # الترتيب: ما **قبل** الكتلة لا يُقاس على الوجهات (تكتبها الكتلةُ بعده)، وما يمسّ مجلّدَ التجهيز
+        # يُرفض قبلها وبعدها؛ والسطرُ نفسُه بعد الكتلة يُرفض.
+        _reinstall = '  rm -rf "extensions/${_mname}"'
+        assert not _inject_table_errors(inj, M.BRANDING_INJECT, outside, list(before) + [_reinstall]), \
+            "_inject_table_errors يرفض إعادةَ تثبيت إضافةٍ قبل الكتلة (الكتلةُ تكتب وجهاتِها بعدها)"
+        assert any("هدّام" in e for e in _inject_table_errors(inj, M.BRANDING_INJECT, outside + [_reinstall], before)), \
+            "_inject_table_errors لا يرى محوَ مجلّد إضافةٍ فيها وجهةٌ محقونة بعد الكتلة"
+        for extra in ("  rm -rf ../.mihrab-*", '  rm -rf "../.mihrab-${x}"', "  mv ../.mihrab-b* /tmp/",
+                      "  cp -f ../.mihrab-branding/code.ico resources/win32/code.ico"):
+            assert any("هدّام" in e or "يذكر مجلّدَها" in e
+                       for e in _inject_table_errors(inj, M.BRANDING_INJECT, outside, list(before) + [extra])), \
+                           f"_inject_table_errors لا يرى سطرًا قبل الكتلة يمسّ مجلّدَ التجهيز: {extra.strip()}"
+        # وجسمُ دالّةٍ معرَّفةٍ قبل الكتلة ويُستدعى بعدها يُقاس كما بعدها، و‎`set +e`‎ في القالب مرفوض.
+        _fn_head = '    git apply "$1" 2>/dev/null && return 0\n'
+        assert _fn_head in body, "مرساةُ _mihrab_apply تغيّرت في الاختبار الذاتيّ — حدِّث _fn_head"
+        _b = body.replace(_fn_head, _fn_head + "    git checkout -- resources/win32 || true\n", 1)
+        _i, _o, _p = _inject_parts(_b, split=True)
+        assert any("هدّام" in e for e in _inject_table_errors(_i, M.BRANDING_INJECT, _o, _p)), \
+            "_inject_parts لا يعامل جسمَ _mihrab_apply (تُستدعى بعد الكتلة) معاملةَ ما بعدها"
+        _HEAD_LINE = "  if [ -d ../.mihrab-branding ]; then\n"
+        _MEXT_LINE = "  for _mext in ../.mihrab-extensions/*/; do\n"
+        for _fn in ("  _x() { git checkout -- resources/win32; }\n",
+                    "  _x()\n  {\n    git checkout -- resources/win32\n  }\n",
+                    "  _x() (\n    git checkout -- resources/win32\n  )\n"):
+            _b = body.replace(_MEXT_LINE, _fn + _MEXT_LINE, 1)
+            assert _b != body, "مرساةُ حلقة الإضافات المدمجة تغيّرت في الاختبار الذاتيّ — حدِّث _MEXT_LINE"
+            _i, _o, _p = _inject_parts(_b, split=True)
+            assert any("هدّام" in e for e in _inject_table_errors(_i, M.BRANDING_INJECT, _o, _p)), \
+                f"_inject_parts يعدّ جسمَ دالّةٍ «قبل الكتلة»: {_fn.strip().splitlines()[0]}"
+        for _off in ("  set +e", "  set +ex", "  set +o errexit", "  true; set +e", "  if true; then set +e; fi",
+                     "  { set +e; }", "  set -x +e", "  set +o pipefail +o errexit"):
+            _b = body.replace(_HEAD_LINE, _off + "\n" + _HEAD_LINE, 1)
+            assert _b != body, "مرساةُ رأس كتلة الهويّة تغيّرت في الاختبار الذاتيّ"
+            try:
+                _inject_parts(_b, split=True)
+                raise AssertionError(f"_inject_parts يقبل ‎`{_off.strip()}`‎ في القالب")
+            except AssertionError as e:
+                assert "يطفئ" in str(e), f"_inject_parts يقبل ‎`{_off.strip()}`‎ في القالب ({str(e)[:80]})"
         # والكتلةُ كلُّها تحت شرطٍ يلفّها، أو بشرطٍ محرَّف، أو سياقٌ يتغيّر قبلها: _inject_parts يرفضها بخطئه
         # المقصود. الأسطرُ تُدرَج **قبل** السطر القاتل على مجلّد التجهيز: بينه وبين الرأس يُسقطها شرطُ التلاصق
         # أوّلًا فيحجب إضعافَ فحص العمق أو السياق.
@@ -5524,6 +5879,18 @@ def _branding_helpers_selftest():
     assert not _linux_tree_errors(M.BRANDING_STAGE, M.BRANDING_INJECT, M.BRANDING_LINUX_TREE), "_linux_tree_errors يرفض الجدول"
     for label, tbl in (("جدولٌ فارغ", []), ("مصدرٌ آخر", [("assets/branding/linux/mihrab.svg", "rpm/code.xpm")])):
         assert _linux_tree_errors(M.BRANDING_STAGE, M.BRANDING_INJECT, tbl), f"_linux_tree_errors لا يعضّ على «{label}»"
+
+    # ‏extensions/: الجدولُ يمرّ؛ وجدولٌ ناقص، أو بمصدرٍ آخر، أو وجهةُ حقنٍ بلا بادئةٍ معروفة تُحمِّر.
+    assert not _auth_tree_errors(M.BRANDING_STAGE, M.BRANDING_INJECT, M.BRANDING_AUTH_ASSETS), "_auth_tree_errors يرفض الجدول"
+    _ico_swap = [("assets/branding/web/mihrab-favicon.ico" if d.endswith("favicon.ico") else s_, d)
+                 for s_, d in M.BRANDING_AUTH_ASSETS]
+    for label, inj, tbl, frag in (
+            ("جدولٌ ناقص", M.BRANDING_INJECT, M.BRANDING_AUTH_ASSETS[1:], "يُحقَن ولا صفَّ له في BRANDING_AUTH_ASSETS"),
+            ("مصدرٌ آخر", M.BRANDING_INJECT, _ico_swap, "في BRANDING_AUTH_ASSETS ولا يُحقَن"),
+            ("وجهةٌ بلا جدول", list(M.BRANDING_INJECT) + [("code.ico", "resources/server/favicon.ico", True)],
+             M.BRANDING_AUTH_ASSETS, "وجهاتُ حقنٍ بلا جدولٍ يقيسها L2: ['resources/server/favicon.ico']")):
+        e = _auth_tree_errors(M.BRANDING_STAGE, inj, tbl)
+        assert any(frag in x for x in e), f"_auth_tree_errors لا يعضّ على «{label}» ({e[:2]})"
 
     # تقسيمُ resources/win32: الجدولان المنفصلان يمرّان، وصفٌّ فيهما معًا يُحمِّر.
     assert not _win32_partition_errors(M.BRANDING_ASSETS, M.BRANDING_WIN32_TREE), "_win32_partition_errors يرفض الجدولين"
@@ -5663,14 +6030,16 @@ def _branding_helpers_selftest():
         return  # الشجرةُ خارج الجداول ⇒ يُحمِّر حارسُ الاكتمال بسببها؛ لا يُختبر المساعدُ عليها هنا
     for extra in ("windows/x.txt", "filetypes/zzz.png", "filetypes/bat.ico", "web/x.png", "logo/x.svg"):
         assert _branding_coverage_errors(files + [extra], tables), f"الاكتمال لا يعضّ على ملفٍّ شارد {extra}"
-    for key in ("PNG_SIZES", "INSTALLER_FILES", "LINUX_FILES", "SESSIONS_LOGOS", "ICO", "SVG", "SESSIONS", "REFERENCE",
+    for key in ("PNG_SIZES", "INSTALLER_FILES", "LINUX_FILES", "ICO", "SVG", "SESSIONS", "REFERENCE",
                 "WIN32_TREE", "MAC"):
-        t = dict(tables)
-        t[key] = set(sorted(tables[key])[1:])
-        assert _branding_coverage_errors(files, t), f"الاكتمال لا يعضّ على حذف مدخلٍ من {key}"
+        # حذفُ مدخلٍ ما يُعرّي ملفَّه: لا الأوّلُ بالضرورة، فشعارُ التطبيق في SVG وSESSIONS معًا وحذفُه من أحدهما
+        # لا يُعرّيه. فالشرطُ أن يحرس الجدولُ ملفًّا واحدًا على الأقلّ لا يحرسه غيرُه.
+        bites = [x for x in sorted(tables[key])
+                 if _branding_coverage_errors(files, {**tables, key: set(tables[key]) - {x}})]
+        assert bites, f"الاكتمال لا يعضّ على حذف أيِّ مدخلٍ من {key}"
 
 
-@check("أصولٌ مولَّدة (المُثبِّت · أنواع الملفّات · لينكس · PWA · sessions): موجودة وسليمةُ البنية، وPillow في CI ثابت")
+@check("أصولٌ مولَّدة (المُثبِّت · أنواع الملفّات · لينكس · PWA): موجودة وسليمةُ البنية، وPillow في CI ثابت")
 def _branding_generated_assets():
     import struct
     import xml.dom.minidom
@@ -5764,8 +6133,8 @@ def _branding_generated_assets():
     assert _re.search(r'(?m)^REQUIRE_FONTS = require_fonts\(os\.environ\.get\("MIHRAB_REQUIRE_FONTS"\), os\.name == "nt"\)\s*$',
                       _read(os.path.join(ROOT, "tests", "brand", "check_icons.py"))), \
         "check_icons.py لا يستدعي require_fonts بـ`os.name == \"nt\"` (أُبطلت سياسةُ الخطّ على ويندوز؟)"
-    # لينكس وشعارا sessions: SVG سليمٌ يحمل المِجَسّ، وXPM سليمُ البنية.
-    for src in M.BRANDING_LINUX_FILES + M.BRANDING_SESSIONS_LOGOS:
+    # لينكس: SVG سليمٌ يحمل المِجَسّ، وXPM سليمُ البنية. (وشعارا sessions في _branding_sessions_assets.)
+    for src in M.BRANDING_LINUX_FILES:
         p = os.path.join(ROOT, src)
         assert os.path.isfile(p), f"أصلٌ مفقود: {src}"
         body = _read(p)

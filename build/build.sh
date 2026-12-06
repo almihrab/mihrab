@@ -563,11 +563,12 @@ done
 for _lp in dark light hcDark hcLight; do
   [[ -f "$BRAND_SRC/workbench/mihrab-letterpress-$_lp.svg" ]] && cp -f "$BRAND_SRC/workbench/mihrab-letterpress-$_lp.svg" "$BRAND_STAGE/letterpress-$_lp.svg"
 done
-# أصول مساحة sessions التجريبيّة (شعار الحوض + أيقونة Open-in + خلفيّتها الفارغة).
+# أصول مساحة sessions التجريبيّة (شعار الحوض + أيقونة Open-in + خلفيّتها الفارغة + شعارُها).
 [[ -f "$BRAND_SRC/sessions/mihrab-sessions-icon.svg" ]] && cp -f "$BRAND_SRC/sessions/mihrab-sessions-icon.svg" "$BRAND_STAGE/vscode-icon.svg"
 [[ -f "$BRAND_SRC/sessions/mihrab-vscodeLogoPath.ts" ]] && cp -f "$BRAND_SRC/sessions/mihrab-vscodeLogoPath.ts" "$BRAND_STAGE/vscodeLogoPath.ts"
 for _lps in dark light; do
   [[ -f "$BRAND_SRC/sessions/mihrab-letterpress-sessions-$_lps.svg" ]] && cp -f "$BRAND_SRC/sessions/mihrab-letterpress-sessions-$_lps.svg" "$BRAND_STAGE/letterpress-sessions-$_lps.svg"
+  [[ -f "$BRAND_SRC/sessions/mihrab-sessions-logo-$_lps.svg" ]] && cp -f "$BRAND_SRC/sessions/mihrab-sessions-logo-$_lps.svg" "$BRAND_STAGE/sessions-logo-$_lps.svg"
 done
 BSH="$UP/build.sh"
 # مصدر حقيقة واحد لإصدار الرُقَع: يُشتَقّ CORE_PATCH_VERSION من patch_bundle_extensions.py
