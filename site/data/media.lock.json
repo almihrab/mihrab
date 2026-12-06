@@ -3,13 +3,13 @@
   "tag": "docs-media",
   "videos": {
     "docs-search": {
-      "file": "docs-search-0473a9a0862e.mp4",
-      "sha256": "0473a9a0862eb7a5ee591cdf78ed5558efe20c931f588e3366d2b21c59086b26",
-      "size": 98782,
+      "file": "docs-search-4431322f0940.mp4",
+      "sha256": "4431322f0940182a50ec3206ee1bea6a94ffcb6fb70706bb1730f84a4df21273",
+      "size": 198415,
       "width": 960,
       "height": 600,
-      "duration": 11.6,
-      "audio": false
+      "duration": 17.078,
+      "audio": true
     }
   }
 }

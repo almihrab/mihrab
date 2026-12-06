@@ -345,7 +345,7 @@ def s50_media01_video(c):
                 bad("[MEDIA-01] فيديو %s في %s بلا ترجمةٍ نصّيّةٍ عربيّةٍ مفعَّلة (‏`<track kind=\"captions\" srclang=\"ar\" default>`)" % (stem, page))
             else:
                 with open(vfull, "rb") as f:
-                    if not re.match(rb"WEBVTT(\r?\n| |\t)", f.read(8)):
+                    if not re.match(rb"(?:\xef\xbb\xbf)?WEBVTT[\r\n \t]", f.read(11)):
                         bad("[MEDIA-01] ‏`%s` ليست WebVTT" % vtt)
     for stem, e in sorted(videos.items()):
         full = os.path.join(vdir, e.get("file", ""))
