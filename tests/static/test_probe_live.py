@@ -22,6 +22,7 @@ import sys
 import tempfile
 import http.client
 import urllib.error
+import urllib.request
 from urllib.parse import urlsplit
 
 for _s in (sys.stdout, sys.stderr):
@@ -35,7 +36,7 @@ spec.loader.exec_module(pl)   # بلا `__main__`: لا يسأل شيئًا حت
 
 bad = ran = 0
 # العددُ ثابت: حالةٌ تسقط من الجدول، أو فرعٌ لا يُبلَغ، يُنقص `ran` والاختبارُ أخضر.
-TOTAL = 31
+TOTAL = 32
 
 
 def report(ok, label, detail=""):
@@ -107,6 +108,9 @@ def run(world):
         if host not in world["hosts"]:
             raise urllib.error.URLError(OSError(11001, "getaddrinfo failed"))
         if url in world.get("raise", {}):
+            hop = world.get("hop", {}).get(url)
+            if hop and follow:   # كما يفعل `_Follow`: يحفظ الوجهةَ ثمّ يفشل عندها
+                pl._hop["url"] = hop
             raise world["raise"][url]
         st, hd, body = world["routes"].get(url, world["missing"])
         if st in (301, 302) and follow:   # كما يفعل urlopen: يرى الوجهةَ لا التحويل
@@ -146,8 +150,8 @@ def app_down(w):
 
 
 rc, out, seen = run(broken(app_down))
-report(rc == 1 and "‏%s (أو وجهةُ تحويله) لا يُتَّصل به: URLError: " % urlsplit(APP).hostname in out
-       and "getaddrinfo" in out,
+report(rc == 1 and "‏%s لا يُتَّصل به: URLError: " % urlsplit(APP).hostname in out
+       and "getaddrinfo" in out and "وجهةُ تحويل" not in out,
        "أصلُ المحرِّر لا يُحلّ ⇒ أحمرُ باسم مضيفه وسببه، لا سقوط", out[-600:])
 report(rc == 1 and any(u.startswith("https://www.") for u, _m, _f in seen) and "✅ ‏/dl/releases.json حيًّا" in out,
        "والأسئلةُ بعده تجري (المانيفست، والعنوانُ الواحد)", out[-600:])
@@ -238,20 +242,32 @@ def cut_mid_reply(w):
 
 
 rc, out, seen = run(broken(cut_mid_reply))
-report(rc == 1 and "سقط" not in out and "‏%s (أو وجهةُ تحويله) لا يُتَّصل به: IncompleteRead" % HOST in out
+report(rc == 1 and "سقط" not in out and "‏%s لا يُتَّصل به: IncompleteRead" % HOST in out
        and any(u.startswith("https://www.") for u, _m, _f in seen),
        "ردٌّ ينقطع في منتصفه (‏IncompleteRead) ⇒ أحمرُ باسم مضيفه، والأسئلةُ بعده تجري", out[-600:])
 
 
+STORE = "objects.example"   # مخزنُ الأصول الذي تحوّل إليه إصداراتُ GitHub
+
+
 def redirect_target_down(w):
     m = json.loads(MANIFEST)
-    w["raise"] = {"%s/%s/%s" % (m["origin"].rstrip("/"), m["base"].strip("/"), m["assets"][0]["file"]):
-                  urllib.error.URLError(OSError(11001, "getaddrinfo failed"))}
+    u = "%s/%s/%s" % (m["origin"].rstrip("/"), m["base"].strip("/"), m["assets"][0]["file"])
+    w["raise"] = {u: urllib.error.URLError(OSError(11001, "getaddrinfo failed"))}
+    w["hop"] = {u: "https://%s/asset?sig=1" % STORE}
 
 
 rc, out, _ = run(broken(redirect_target_down))
-report(rc == 1 and "‏github.com (أو وجهةُ تحويله) لا يُتَّصل به" in out,
-       "فشلٌ بعد تتبّع تحويلٍ لا يُنسب إلى مضيف الطلب وحده", out[-600:])
+report(rc == 1 and "‏%s (وجهةُ تحويلٍ من github.com) لا يُتَّصل به" % STORE in out
+       and "‏github.com لا يُتَّصل به" not in out,
+       "فشلٌ عند وجهة تحويلٍ يُنسب إليها، ومعه مضيفُ الطلب", out[-600:])
+
+# والمعالجُ الحقيقيّ يحفظ الوجهة: يُستدعى بلا شبكة (يبني الطلبَ التالي ولا يرسله).
+pl._hop["url"] = None
+_req = urllib.request.Request("https://github.com/x", method="HEAD")
+_nxt = pl._Follow().redirect_request(_req, None, 302, "Found", {}, "https://%s/y" % STORE)
+report(pl._hop["url"] == "https://%s/y" % STORE and _nxt is not None and _nxt.full_url == pl._hop["url"],
+       "‏`_Follow` يتبع التحويلَ ويحفظ وجهتَه", repr((pl._hop, _nxt)))
 
 for body, kind in ((b"[]", "list"), (b"null", "NoneType")):
     w = healthy()
