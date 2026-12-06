@@ -251,6 +251,14 @@ li > figure { margin: var(--s3) 0; }
 figure.video video { background: #000; }
 figcaption { margin-top: var(--s2); color: var(--text-dim); font-size: 14px; line-height: 1.6; }
 figcaption .dur { margin-inline-start: .4em; font-variant-numeric: tabular-nums; }
+/* نصُّ الفيديو بعد الشكل مطويًّا: جملُ الترجمة نفسُها، ومعها نسبةُ الصوت [MEDIA-02]. هامشُه السالبُ
+   يندمج بهامش الشكل فيقترب منه بقدر --s2، وحدُّه في جهة البداية يفصل جملَه عن متن الصفحة: ليست تعليماتِها. */
+figure.video + .transcript { margin: calc(var(--s2) - var(--s5)) 0 var(--s5); font-size: 14px; line-height: 1.8; }
+li > figure.video + .transcript { margin: calc(var(--s2) - var(--s3)) 0 var(--s3); }
+.transcript summary { cursor: pointer; width: max-content; }
+.transcript[open] { border-inline-start: 2px solid var(--border); padding-inline-start: var(--s3); }
+.transcript p { margin: var(--s2) 0 0; }
+.transcript .credit { color: var(--text-dim); font-size: 13px; }
 
 /* زرُّ النسخ في الزاوية العلويّة **اليُسرى**: تابعٌ لاتّجاه الكتلة (LTR) لا اتّجاه
    الصفحة — الزرُّ ينتمي للمحتوى. */
