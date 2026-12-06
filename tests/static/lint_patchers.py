@@ -1365,288 +1365,8 @@ def _walkthroughs_drop_scope():
     assert mod.MARK in mod.REPLACEMENT, "الوسم غائب عن الاستبدال — يسقط idempotency."
 
 
-# ───────────────────── L0-3: اتّساق مانيفست الرُقَع ─────────────────────
-@check("مانيفست الرُقَع متّسق (كلّ مرقِّع موجود على القرص)")
-def _manifest_consistency():
-    for name, mode, _targets in M.PATCHERS:
-        assert os.path.isfile(os.path.join(BUILD, name)), f"مرقِّع مفقود: {name}"
-        assert mode in ("file", "root"), f"وضع غير معروف لـ{name}: {mode}"
-    for name in M.BUILD_PATCHERS:
-        assert os.path.isfile(os.path.join(BUILD, name)), f"مرقِّع بناء مفقود: {name}"
-    # رُقَعُ المنبع موجودةٌ وملفّاتُها قابلةٌ للاشتقاق:
-    for diff in getattr(M, "CORE_DIFFS", []):
-        assert os.path.isfile(os.path.join(ROOT, diff.replace("/", os.sep))), f"رُقعةُ منبعٍ مفقودة: {diff}"
-        assert M.core_diff_files(ROOT, diff), f"رُقعةٌ بلا ملفّات: {diff}"
-
-
-@check("شجرةُ patches/README.md تطابق المانيفست في الاتّجاهين (مرقِّعات · وحدات TS · أوراق)")
-def _l3_tree_matches_manifest():
-    """شجرةُ `patches/README.md` خريطةُ المطوّر إلى الطبقة الثالثة: منها يعرف أين يسكن المرقِّع.
-
-    وجدولُها السابق تجمّد على «سبعِ رُقَع» والمرقِّعاتُ أكثرُ منها بكثير — خريطةٌ ناقصةٌ تُرسِل
-    القارئَ إلى البحث في المستودع، وهو ما وُضعت لتمنعه؛ وخريطةٌ باليةٌ (اسمٌ حُذف مرقِّعُه أو
-    أُعيدت تسميتُه) تُرسِله إلى ملفٍّ غير موجود. فيُقاس الاتّجاهان معًا.
-
-    ويُقرأ **ما بين سورَي الكتلة تحت عنوان الشجرة وحدَه**، وتُطابَق الأسماءُ كاملةً: البحثُ في
-    الملفّ كلِّه كان يُبقي الفحصَ أخضرَ لاسمٍ حُذف من الشجرة وبقي في النثر تحتها.
-    """
-    readme = _read(os.path.join(ROOT, "patches/README.md"))
-    m = re.search(r"^## الشجرة المعتمدة\r?\n.*?^```\r?\n(.*?)^```", readme, re.S | re.M)
-    assert m, "لا كتلةَ شجرةٍ تحت «## الشجرة المعتمدة» في patches/README.md — عمِيَ الفحص"
-    # ما بعد «←» تعليقٌ للقارئ لا اسمُ ملفّ: «← يمسّ workbench.ts» لا يُعدّ مدخلًا في الشجرة.
-    names = "\n".join(ln.split("←")[0] for ln in m.group(1).splitlines())
-    in_tree = set(re.findall(r"(?<![\w.-])([\w-]+\.(?:py|ts|css))(?![\w.-])", names))
-    l3_build = set(M.L3_BUILD_PATCHERS)
-    assert l3_build <= set(M.BUILD_PATCHERS), (
-        f"L3_BUILD_PATCHERS خارج BUILD_PATCHERS: {sorted(l3_build - set(M.BUILD_PATCHERS))}")
-    core_dir = os.path.join(ROOT, "patches", "core")  # موضعُ وحدات TS اليوم — يُحدَّث مع النقل
-    expected = ({n for n, _m, _t in M.PATCHERS} | l3_build
-                | {f for f in os.listdir(core_dir) if f.endswith(".ts")}
-                | {os.path.basename(p) for p in (M.CSS_PATCH, M.IDENTITY_CSS, M.GLASS_CSS)}
-                | {"manifest.py"})  # الاسمُ القادم لـtests/patch_manifest.py في جذر الشجرة
-    assert len(expected) > 20, f"المتوقَّعُ في الشجرة {len(expected)} اسمًا فقط — عمِيَ الفحص"
-    missing, extra = sorted(expected - in_tree), sorted(in_tree - expected)
-    # مرقِّعُ بناءٍ في الشجرة لم يُعلَن من الطبقة الثالثة: الأرجحُ نسيانُ L3_BUILD_PATCHERS لا إعادةُ تسمية.
-    unlisted = sorted(set(extra) & set(M.BUILD_PATCHERS))
-    assert not unlisted, (
-        f"في الشجرة وفي BUILD_PATCHERS لا في L3_BUILD_PATCHERS: {unlisted} — أضِفها إلى L3_BUILD_PATCHERS")
-    assert not missing and not extra, (
-        (f"غائبةٌ عن شجرة patches/README.md: {missing} — أضِفها في مجلّد موضوعها. " if missing else "")
-        + (f"في الشجرة بلا مقابلٍ في المانيفست: {extra} — حُذف أو أُعيدت تسميتُه؟" if extra else ""))
-
-
-@check("كلُّ مرقِّعٍ في L3_BUILD_PATCHERS يُستدعى من build.sh لا للتحقّق وحدَه")
-def _l3_build_patchers_called():
-    """مرقِّعُ المخرَج لا يُنسَخ ولا يُحقَن: يُستدعى من `build.sh` بعد البناء، وهذا وحدَه ما يجعله يعمل.
-
-    والفحوصُ القائمة خاصّةٌ بمرقِّعٍ واحدٍ كلٌّ منها، فمرقِّعٌ جديدٌ يُسجَّل في المانيفست ولا يُستدعى
-    كان يبقى أخضرَ ويُشحَن المنتجُ بلا أثره. ويُطلَب استدعاءٌ **يعدّل** بالمفسِّر
-    (‏`"$PY_BIN" "$ROOT/build/<name>" "…`): لا استدعاءُ `--verify` وحدَه — التحقّقُ من ترقيعٍ لم يقع
-    يفشل لكنّه لا يُثبت أنّ أحدًا يرقّع — ولا سطرُ `cp` الذي ينسخ مرقِّعًا ذا مرحلتين إلى المنبع.
-
-    وحدٌّ معروف: يكفي استدعاءٌ واحد، فلا يُشترَط لكلّ مجلّد هدف (سطحُ المكتب · الويب · الثابت) —
-    ذاك يحتاج أن يعرف المانيفستُ أهدافَ كلّ مرقِّع، وموضعُه المانيفستُ الكامل.
-    """
-    build_sh = _read(os.path.join(ROOT, "build/build.sh"))
-    live = [ln for ln in build_sh.splitlines() if not ln.lstrip().startswith("#")]
-    names = list(M.L3_BUILD_PATCHERS)
-    assert names, "L3_BUILD_PATCHERS فارغة — عمِيَ الفحص"
-    uncalled = [n for n in names
-                if not any(f'"$PY_BIN" "$ROOT/build/{n}" "' in ln for ln in live)]
-    assert not uncalled, (
-        f"مرقِّعاتُ L3_BUILD_PATCHERS لا يستدعيها build.sh للترقيع: {uncalled} — تُسجَّل ولا تعمل")
-
-
-# ──────── L0-3ب: تقريرُ المنبع يواكب الرُقَع ────────
-UPSTREAM_REPORT = os.path.join(ROOT, "docs", "اقتراحات تعديلات المصدر", "README.md")
-
-
-def _report_drop_column():
-    """عمودُ «الرُقَع التي يُسقطها» من الجدول الموجز وحده — لا كلُّ التقرير ولا كلُّ الجدول.
-
-    قصرُ الفحص على هذا العمود مقصود من الطرفين: ذِكرُ الرقعة عَرَضًا في فقرةٍ لا يعني أنّ
-    لها مقترحًا مقابلًا (فيمرّ الفحصُ كذبًا)، و`dir` و`nameShort` في عمود الوصف أسماءُ
-    خصائصَ لا رُقَعٍ (فيُخفق كذبًا). العمودُ الثالث وحده هو الربطُ رقعةً↔مقترحًا.
-    """
-    text = _read(UPSTREAM_REPORT)
-    i = text.find("## الجدول الموجز")
-    assert i >= 0, "لا «## الجدول الموجز» في تقرير المنبع — تغيّرت بنيتُه فعمِيَ الفحص."
-    j = text.find("\n## ", i + 1)
-    rows = [ln for ln in text[i:j if j > 0 else len(text)].splitlines()
-            if ln.lstrip().startswith("|")]
-    assert len(rows) >= 5, f"الجدول الموجز شبهُ فارغ ({len(rows)} سطرًا) — عمِيَ الفحص."
-    cells = []
-    for ln in rows:
-        parts = ln.split("|")
-        assert len(parts) >= 6, f"صفٌّ بأعمدةٍ غيرِ متوقَّعة في الجدول الموجز: {ln[:60]}"
-        cells.append(parts[3])
-    return "\n".join(cells)
-
-
-@check("تقريرُ المنبع يغطّي كلّ رقعة (رقعةٌ بلا مقترحٍ = دَينٌ خفيّ)")
-def _upstream_report_covers_patchers():
-    """طلبُ المستخدم: «التقرير يُحدَّث بعد كلّ إضافةِ رقعةٍ في محراب».
-
-    بلا حارسٍ يبقى ذلك وعدًا يعتمد على الذاكرة: تُضاف رقعةٌ، ويُنسى بندُها، فيبدو
-    التقريرُ كاملًا وهو ناقص — وهذا أسوأ من غيابه، لأنّه يُطمئن. القائمةُ تُشتقّ من
-    **القرص** لا من المانيفست: `patch_cli_macapp` مثلًا ليس في المانيفست (يرقّع
-    VSCodium لا vscode) ومع ذلك يستحقّ بندًا (م-١٠).
-    """
-    assert os.path.isfile(UPSTREAM_REPORT), (
-        "تقريرُ اقتراحات المنبع مفقود: docs/اقتراحات تعديلات المصدر/README.md")
-    table = _report_drop_column()
-
-    stems = {f[len("patch_"):-3] for f in os.listdir(BUILD)
-             if f.startswith("patch_") and f.endswith(".py")}
-    stems |= {f[:-3] for f in M.BUILD_PATCHERS if not f.startswith("patch_")}
-    missing = sorted(s for s in stems if f"`{s}`" not in table)
-    assert not missing, (
-        "رُقَعٌ بلا بندٍ في الجدول الموجز — أضِف لكلٍّ مقترحَ المنبع الذي يُسقطها: "
-        + " · ".join(missing))
-
-
-@check("تقريرُ المنبع لا يذكر رقعةً زائلة (بندٌ ميّت يوهم بدَينٍ لم يعد قائمًا)")
-def _upstream_report_has_no_stale_rows():
-    table = _report_drop_column()
-    known = set(os.listdir(BUILD))
-    stale = []
-    for tok in re.findall(r"`([^`]+)`", table):
-        if "." in tok or "/" in tok:   # ملفّاتٌ ومساراتٌ لا أسماءُ رُقَع
-            continue
-        if f"patch_{tok}.py" not in known and f"{tok}.py" not in known:
-            stale.append(tok)
-    assert not stale, (
-        "أسماءُ رُقَعٍ في الجدول الموجز بلا ملفٍّ في build/ — أُزيلت الرقعةُ ولم يُحدَّث "
-        "التقرير، أو أُخطئ الاسم: " + " · ".join(sorted(set(stale))))
-
-
-def _report_proposal_heads(text):
-    """عناوينُ البنود: `[(الرقم، المحرفُ الذي يليه مباشرةً، الموضع)]`.
-
-    **مستخرِجٌ واحدٌ يستهلكه حارسان** عمدًا. كانا يعرّفان الصيغةَ مرّتين — أحدُهما
-    `find("## م-N)")` نصًّا والآخرُ تعبيرًا نمطيًّا — فانجرفا: عنوانٌ بشَرطةٍ سقط من
-    الأوّل بصمت. تعريفان لعرفٍ واحدٍ ينجرفان حتمًا؛ فليكن التعريفُ هنا وحدَه.
-
-    و**لا `\\s*` بين الرقم والمحرف**: `## م-٢٥ ) عنوان` بمسافةٍ واحدة كان يمرّ من فحص
-    الصيغة (المسافةُ تُبتلَع فيُرى القوس) ولا يطابقه `find` — أي عينُ الثقب. و`(.?)`
-    لا `(.)` كي يُلتقَط عنوانٌ عارٍ في آخر السطر بدل أن يفلت من الفحصين معًا.
-    """
-    return [(m.group(1), m.group(2), m.start())
-            for m in re.finditer(r"(?m)^##[ \t]+م-([٠-٩]+)(.?)", text)]
-
-
-def _report_table_nums(text):
-    """أرقامُ البنود في الجدول الموجز، بترتيب ورودها (التكرارُ محفوظٌ عمدًا)."""
-    i = text.find("## الجدول الموجز")
-    j = text.find("\n## ", i + 1)
-    rows = [ln for ln in text[i:j if j > 0 else len(text)].splitlines()
-            if ln.lstrip().startswith("|")]
-    return [m.group(1) for ln in rows for m in [re.search(r"\[م-([٠-٩]+)\]", ln)] if m]
-
-
-@check("تقريرُ المنبع: لكلّ صفٍّ في الجدول قسمٌ مكتوب (لا فهرسَ يحيل إلى فراغ)")
-def _upstream_report_rows_have_sections():
-    """الصفُّ وحده ليس بندًا. حذفُ قسم «م-13» كاملًا مع إبقاء صفّه كان يمرّ أخضرَ —
-    فيبدو التقريرُ مغطّيًا وهو فهرسٌ يحيل إلى لا شيء. (رصدَته مراجعةٌ هندسيّة بطفرة.)
-    """
-    text = _read(UPSTREAM_REPORT)
-    nums = _report_table_nums(text)
-    assert len(nums) >= 10, f"لم أستخرج أرقامَ البنود من الجدول ({len(nums)}) — عمِيَ الفحص."
-    pos = {n: k for n, nxt, k in _report_proposal_heads(text) if nxt == ")"}
-    thin = []
-    for n in nums:
-        k = pos.get(n, -1)
-        if k < 0:
-            thin.append(f"م-{n} (لا قسم)")
-            continue
-        end = text.find("\n## ", k + 1)
-        body = [ln for ln in text[k:end if end > 0 else len(text)].splitlines()[1:]
-                if ln.strip() and ln.strip() != "---"]
-        # المقياسُ **الفراغُ** لا الطول: حدُّ 400 محرفٍ جرّبناه فأخفق على م-12 وم-14 وهما
-        # قسمان تامّان قصيران (عطبُ سطرين لا يحتاج صفحة). ثلاثةُ أسطرٍ ومئةُ محرفٍ تفصل
-        # «قسمٌ مكتوب» عن «عنوانٌ يليه فاصل» بلا حكمٍ على الإسهاب.
-        if len(body) < 3 or len(" ".join(body)) < 100:
-            thin.append(f"م-{n} (قسمٌ فارغ)")
-    assert not thin, (
-        "بنودٌ في الفهرس بلا متنٍ مكتوب — مقترحٌ بلا نصٍّ لا يُرفَع ولا يُسقِط رقعة: "
-        + " · ".join(thin))
-
-
-@check("تقريرُ المنبع: مراسي الفهرس تحلّ إلى عناوينَ موجودة")
-def _upstream_report_anchors_resolve():
-    """رابطٌ ميّتٌ في فهرسٍ من ٥٠٠ سطرٍ لا يُكتشَف بالقراءة. المرساةُ تُشتقّ من العنوان
-    بقاعدة GitHub: خفضُ الحالة، حذفُ الترقيم، والمسافةُ شَرطة."""
-    text = _read(UPSTREAM_REPORT)
-    # كلُّ مستويات العناوين لا `## ` وحدَها: أوّلُ عنوانٍ فرعيٍّ برابطٍ **صحيح** كان
-    # يُسقِط الفحصَ أحمرَ كاذبًا. ولاحقةُ التكرار (`-1`) كما تفعل GitHub.
-    heads, seen = set(), {}
-    for ln in text.splitlines():
-        m = re.match(r"(#{2,6})\s+(.*)", ln)
-        if not m:
-            continue
-        slug = re.sub(r"[^\w؀-ۿ\s-]", "", m.group(2).strip().lower(), flags=re.UNICODE)
-        slug = re.sub(r"\s+", "-", slug.strip())
-        n = seen.get(slug, 0)
-        seen[slug] = n + 1
-        heads.add(slug if n == 0 else f"{slug}-{n}")
-    dead = sorted({a for a in re.findall(r"\]\(#([^)]+)\)", text) if a not in heads})
-    assert not dead, "مراسٍ في الفهرس لا عنوانَ لها: " + " · ".join(dead)
-
-
-@check("تقريرُ المنبع: رقمُ البند مفتاحٌ — لا تكرارَ ولا صيغةَ عنوانٍ شاذّة")
-def _upstream_report_numbers_are_keys():
-    """‏رقمُ البند هو ما نُحيل به إليه من الوثائق ومن رسائل الالتزام ومن الرُقَع. فإن
-    حمَله بندان صار المرجعُ ملتبسًا، **والأسوأُ أنّ الحارسَ القائمَ يعمى عنده**:
-    `_upstream_report_rows_have_sections` يبحث عن `## م-{n})` فيجد أوّلَ صاحبِ الرقم
-    ويمرّ أخضرَ، بينما البندُ الثاني قد يكون بلا قسمٍ أصلًا. وهذا ما وقع فعلًا: بندان
-    برقم `م-١٨`، وأحدُهما عنوانُه بشَرطةٍ لا بقوس (`## م-١٨ — …`) فما طابقه فحصُ
-    المتن قطُّ — ومع ذلك كان اللوحُ كلُّه أخضر.
-
-    ولذلك يؤكِّد هذا الفحصُ **الصيغةَ** كذلك لا التكرارَ وحدَه: عنوانُ بندٍ لا ينتهي
-    رقمُه بقوسٍ هو عنوانٌ خارجَ مدى كلِّ حارسٍ يعتمد `## م-N)`، أي ثقبٌ صامتٌ في
-    التغطية لا مسألةَ ذوقٍ في التنسيق.
-    """
-    text = _read(UPSTREAM_REPORT)
-    # شاهدُ تفعيلٍ موجَب قبل أيّ توكيدٍ سالب: لو تغيّرت بنيةُ العناوين فلم نستخرج شيئًا
-    # لصار «لا تكرار» صادقًا على الفراغ — وهو أخضرُ كاذبٌ من الصنف الذي نطارده هنا.
-    # وشاهدان لأنّ العَرَضَ كان في **الجدول والعناوين معًا**؛ فحصُ العناوين وحدَه كان
-    # يترك صفَّين برقمٍ واحدٍ يمرّان خضراوين، وهما نصفُ ما بُلِّغ.
-    heads = _report_proposal_heads(text)
-    table = _report_table_nums(text)
-    assert len(heads) >= 10, (
-        f"لم أستخرج عناوينَ البنود ({len(heads)}) — تغيّرت بنيةُ التقرير فعمِيَ الفحص.")
-    assert len(table) >= 10, (
-        f"لم أستخرج صفوفَ الجدول ({len(table)}) — تغيّرت بنيتُه فعمِيَ نصفُ الفحص.")
-
-    odd = sorted({f"م-{n}" for n, nxt, _ in heads if nxt != ")"})
-    assert not odd, (
-        "عناوينُ بنودٍ بصيغةٍ لا تُطابِق `## م-N)` — وهي الصيغةُ التي تبحث عنها حرّاسُ "
-        "التغطية، فالبندُ يبقى بلا فحصِ متنٍ وهو يبدو مغطّى: " + " · ".join(odd))
-
-    nums = [n for n, _, _ in heads]
-    dup = sorted({f"م-{n}" for n in nums if nums.count(n) > 1}
-                 | {f"م-{n}" for n in table if table.count(n) > 1})
-    assert not dup, (
-        "رقمُ بندٍ يحمله عنوانان أو صفّان — المرجعُ يصير ملتبسًا وفحصُ المتن يعمى عن "
-        "الثاني: " + " · ".join(dup))
-
-    # والاتّجاهُ المعاكس: قسمٌ لا صفَّ له. `rows_have_sections` يمشي جدولًا ⇐ قسمًا وحده،
-    # فبندٌ يُكتَب متنُه ويُنسى صفُّه يبقى غيرَ مذكورٍ في الجدول الموجز — وهو الجدولُ الذي
-    # يقرؤه حارسُ تغطية الرُقَع. فيصير البندُ موجودًا ومحجوبًا في آن.
-    orphan = sorted({f"م-{n}" for n in nums} - {f"م-{n}" for n in table})
-    assert not orphan, (
-        "أقسامُ بنودٍ بلا صفٍّ في الجدول الموجز — المتنُ مكتوبٌ والفهرسُ لا يذكره: "
-        + " · ".join(orphan))
-
-
-@check("تقريرُ المنبع: أعدادُ الملفّات في الجدول = ما يمسّه المرقِّع فعلًا")
-def _upstream_report_counts_match():
-    """‏«٩ ملفّات» و«١٦ ملفًّا» أرقامٌ منسوخةٌ يدويًّا تتقادم بصمتٍ عند تغيّر `FILES` —
-    فيُرفَع إلى المنبع مقترحٌ يَعِد بإسقاط تسعةٍ وهي أحدَ عشر. (رصدَته مراجعةٌ هندسيّة.)
-    """
-    ARABIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
-    table = _report_drop_column()
-    # أرقامٌ عربيّةٌ **ولاتينيّة**: حصرُها في `[٠-٩]` كان يُمرِّر «(11 ملفًّا)» أخضرَ.
-    # و«ملف» بلا شدّةٍ ولا تنوين ليطابق «ملفّات» و«ملفًّا» معًا.
-    pairs = [(s, n) for cell in table.splitlines()
-             for s, n in re.findall(r"`([a-z_]+)`\s*\(([٠-٩\d]+)\s*ملف", cell)]
-    assert pairs, "لا عددَ ملفّاتٍ في عمود الرُقَع — تغيّرت صياغةُ الجدول فعمِيَ الفحص."
-    unchecked = []
-    for stem, num in pairs:
-        patcher = f"patch_{stem}.py"
-        # لا تخطٍّ صامت: رقمٌ لمرقِّعٍ لا نعرف كيف نتحقّق منه يُعلَن، لا يُبتلَع — وهو
-        # عينُ «التخطّي الصامت» الذي أُزيل من L2. (رصدَته مراجعةٌ هندسيّة.)
-        if patcher not in M.ROOT_PATCHER_FILES_ATTR:
-            unchecked.append(f"{stem} ({num})")
-            continue
-        actual = len(M.root_target_files(BUILD, patcher))
-        claimed = int(num.translate(ARABIC_DIGITS))
-        assert claimed == actual, (
-            f"التقرير يقول إنّ `{stem}` يمسّ {claimed} ملفًّا، و`FILES` تقول {actual} "
-            "— رقمٌ متقادمٌ في مقترحٍ يُرفَع إلى المنبع")
-    assert not unchecked, (
-        "أعدادُ ملفّاتٍ في الجدول لا مصدرَ يتحقّق منها (المرقِّعُ ليس مرقِّعَ جذرٍ ذا `FILES`) "
-        "— اذكرها بلا رقمٍ أو اجعلها مشتقّة: " + " · ".join(unchecked))
+# ───────────────────── L0-3: اتّساق مانيفست الرُقَع ← lint_checks/manifest.py (يُستورَد هنا ليبقى ترتيبُ الفحوص) ─────────────
+from lint_checks import manifest  # noqa: E402,F401
 
 
 # ───────── L0-4، L0-4ب: هويّةُ المنتج ← lint_checks/product.py (يُستورَد هنا ليبقى ترتيبُ الفحوص) ─────────
@@ -2143,7 +1863,7 @@ def _glass_css_lint():
     # (٤) التعريفُ الواحد والاستعمالُ الفعليّ.
     # التوهّجان يُعرَّفان مرّتين عن قصد: القيمةُ المقيسة، وخفوتُها في النافذة غير النشطة — بشرط أن يكون الخفوتُ
     # أدنى (والحارسُ يقيس الأعلى). وما سواهما مرّةً واحدة.
-    for var in ("--mihrab-glow-teal", "--mihrab-glow-gold"):
+    for var in ("--mihrab-glow-teal", "--mihrab-glow-bottom"):
         vals = [float(x) for x in re.findall(re.escape(var) + r"\s*:\s*(\d+(?:\.\d+)?)%", body)]
         assert len(vals) == 2 and vals[1] < vals[0], (
             f"{var}: المتوقَّعُ تعريفٌ مقيسٌ ثمّ خفوتٌ أدنى للنافذة غير النشطة، والموجود {vals}")
@@ -2171,9 +1891,9 @@ def _glass_css_lint():
         m = re.match(r"\s*([^,]*?)\s+at\s+(\d+%)\s+(\d+%)\s*,(.*)$", g, re.S)
         assert m, f"توهّجٌ بلا موضعٍ صريح في {M.GLASS_CSS}: {g[:60]}"
         size, x, y, rest = m.groups()
-        assert re.match(r"\s*color-mix\(in srgb, var\(--vscode-(focusBorder|editorCursor-foreground)\) "
-                        r"var\(--mihrab-glow-(teal|gold)\), transparent\)", rest), (
-            f"توهّجٌ ليس من لونَي السمة بنسبتَي التوهّج المقيستين: {g[:80]} — يُرسَم ما لا يُقاس")
+        assert re.match(r"\s*color-mix\(in srgb, var\(--vscode-focusBorder\) "
+                        r"var\(--mihrab-glow-(teal|bottom)\), transparent\)", rest), (
+            f"توهّجٌ ليس من لون التمييز بنسبتَي التوهّج المقيستين: {g[:80]} — يُرسَم ما لا يُقاس")
         by_pos[(x, y)] = " ".join((size + "|" + rest).split())
     assert by_pos, f"لا توهّجاتٍ في {M.GLASS_CSS}"
     for (x, y), val in by_pos.items():
@@ -2209,7 +1929,7 @@ def _glass_css_lint():
             if prop == "background":
                 assert re.fullmatch(r"var\(--mihrab-glass-sheen\),\s*var\(--mihrab-glass-(sidebar|panel|activitybar|titlebar)\)", value), (
                     f"طبقةُ بطاقةٍ ترسم غيرَ متغيّرَي اللمعة والسطح: «{sel[-60:]}» ← {value}")
-    for var, color in (("--mihrab-glow-teal", "--vscode-focusBorder"), ("--mihrab-glow-gold", "--vscode-editorCursor-foreground")):
+    for var, color in (("--mihrab-glow-teal", "--vscode-focusBorder"), ("--mihrab-glow-bottom", "--vscode-focusBorder")):
         # **كلُّ** استعمالٍ للنسبة من اللون نفسِه — لا أحدُها: توهّجٌ واحدٌ بلونٍ آخر يكفي ليُرسَم ما لا يُقاس.
         uses = re.findall(r"color-mix\(\s*in\s+srgb\s*,\s*([^,]+?)\s+var\(" + re.escape(var) + r"\)", body)
         assert uses and all(u.strip() == f"var({color})" for u in uses), (
@@ -2221,7 +1941,7 @@ def _glow_inactive(body):
     for sel, decls in _css_rules_any_depth(body):
         if ".part.titlebar.inactive" in sel and "--mihrab-glow-teal" in decls:
             pct = lambda var: float(re.search(re.escape(var) + r"\s*:\s*(\d+(?:\.\d+)?)%", decls).group(1)) / 100
-            return {"teal_inactive": pct("--mihrab-glow-teal"), "gold_inactive": pct("--mihrab-glow-gold")}
+            return {"teal_inactive": pct("--mihrab-glow-teal"), "bottom_inactive": pct("--mihrab-glow-bottom")}
     raise AssertionError("لا قاعدةَ لتوهّج النافذة غير النشطة في الورقة — الحارسُ لا يدري ما يقيس")
 
 
@@ -2293,7 +2013,7 @@ def _glass_values():
     assert tb_tint, "--mihrab-glass-titlebar-tint ليس «كثافةَ البطاقات ناقصَ نسبة» — الحارسُ لا يدري ما يقيس"
     return {"tint": pct("--mihrab-glass-tint-base"), "teal": pct("--mihrab-glow-teal"),
             "titlebar_off": float(tb_tint.group(1)) / 100, **_glow_inactive(body),
-            "gold": pct("--mihrab-glow-gold"), "header": pct("--mihrab-glass-header-tint"), "sheen": sheen,
+            "bottom": pct("--mihrab-glow-bottom"), "header": pct("--mihrab-glass-header-tint"), "sheen": sheen,
             "saturate": sat}
 
 
@@ -2431,7 +2151,7 @@ def _glass_menu_hosts():
 
 
 @check("mihrab-glass.css: نصُّ القوائم الزجاجيّة واختصاراتُها ‎≥4.5:1‎، وحافّةُ التحديد ‎≥3:1‎، فوق المحرّر والقشرة والتوهّج حتّى أدنى شفافيّة")
-def _glass_menu_contrast():
+def _glass_menu_contrast(over=None):
     """القائمةُ (القسم ٦) زجاجٌ مصبوغٌ بلون التمييز بكثافة «إعدادِ المستخدم ناقصَ عشر نقاط» — فوق ما يقع خلفها:
     المحرّرُ غالبًا، والقشرةُ وذروةُ توهّجها أحيانًا (قائمةُ شريط القوائم، وقائمةُ السياق قرب الحافّة). والإعدادُ
     ينزل إلى ‎50%‎ (‏ModernUIFrostedGlassOpacity.Minimum)، فالقائمةُ إلى ‎40%‎: يُقاس النصُّ عند الافتراضيّ وعند الأدنى،
@@ -2471,6 +2191,8 @@ def _glass_menu_contrast():
     for fn in M.GLASS_THEME_FILES:
         td = json.load(open(os.path.join(ext, fn), encoding="utf-8"))
         c = colors_of(td)
+        if over:
+            c = {**c, **over[fn]}
         kind = td.get("type", "dark")
         menu_bg = c.get("menu.background") or c.get("dropdown.background")
         assert menu_bg, f"[{fn}] لا menu.background ولا dropdown.background"
@@ -2482,7 +2204,7 @@ def _glass_menu_contrast():
             if k in c:
                 grounds.append((k, c[k]))
                 grounds += [(f"توهّج {name}/{k}", _mix_hex(c[key], c[k], a))
-                            for name, key, a in (("الفيروزيّ", "focusBorder", v["teal"]), ("الذهبيّ", "editorCursor.foreground", v["gold"]))]
+                            for name, key, a in (("الفيروزيّ", "focusBorder", v["teal"]), ("السفليّ", "focusBorder", v["bottom"]))]
         for opacity in (0.80, 0.50):
             alpha = opacity - off
             for where, back in grounds:
@@ -2509,7 +2231,7 @@ def _glass_menu_contrast():
 
 
 @check("mihrab-glass.css: نصُّ لوحة الأوامر والإشعارات ‎≥4.5:1‎ فوق المحرّر والقشرة والتوهّج حتّى أدنى شفافيّة")
-def _glass_popup_contrast():
+def _glass_popup_contrast(over=None):
     """لوحةُ الأوامر والإشعاراتُ (القسم ١٠) بكثافة «إعدادِ المستخدم ناقصَ عشر نقاط»: الإعدادُ ينزل إلى ‎50%‎ فهي إلى ‎40%‎
     (مراجعةُ الاختبارات: لم يكن يقيسها حارس). ألوانُها كما يشتقّها المنبع: ‏quickInput.*/notifications.* ← ‏editorWidget.* ← ‏foreground."""
     body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
@@ -2522,6 +2244,8 @@ def _glass_popup_contrast():
     for fn in M.GLASS_THEME_FILES:
         td = json.load(open(os.path.join(ext, fn), encoding="utf-8"))
         c = colors_of(td)
+        if over:
+            c = {**c, **over[fn]}
         widget_bg = c.get("editorWidget.background")
         widget_fg = c.get("editorWidget.foreground") or c["foreground"]
         surfaces = [("لوحة الأوامر", c.get("quickInput.background") or widget_bg, c.get("quickInput.foreground") or widget_fg),
@@ -2531,7 +2255,7 @@ def _glass_popup_contrast():
             if k in c:
                 grounds.append((k, c[k]))
                 grounds += [(f"توهّج {name}/{k}", _mix_hex(c[key], c[k], a))
-                            for name, key, a in (("الفيروزيّ", "focusBorder", v["teal"]), ("الذهبيّ", "editorCursor.foreground", v["gold"]))]
+                            for name, key, a in (("الفيروزيّ", "focusBorder", v["teal"]), ("السفليّ", "focusBorder", v["bottom"]))]
         for (name, bg, fg), off in zip(surfaces, offs):
             assert bg, f"[{fn}] لا لونَ لخلفيّة {name}"
             for opacity in (0.80, 0.50):
@@ -2545,7 +2269,7 @@ def _glass_popup_contrast():
 
 
 @check("mihrab-glass.css: تباين AA للنصّ فوق الزجاج عند ذروة التوهّج — لا فوق القشرة الهادئة")
-def _glass_contrast():
+def _glass_contrast(over=None):
     """يحسب ما يراه القارئ فعلًا، طبقةً فوق طبقة كما يرسمها المتصفّح:
 
       القشرةُ (النشطةُ وغيرُ النشطة) ← التوهّجُ بكامل شدّته عند ذروته ← تعبئةُ البطاقة بكثافتها
@@ -2563,6 +2287,8 @@ def _glass_contrast():
     for fn in M.GLASS_THEME_FILES:
         td = json.load(open(os.path.join(ext, fn), encoding="utf-8"))
         c = colors_of(td)
+        if over:
+            c = {**c, **over[fn]}
         label = td.get("name", fn)
         shells = [c[k] for k in ("modernUI.shellBackground", "modernUI.inactiveShellBackground") if k in c]
         assert shells, f"[{label}] لا لونَ قشرة"
@@ -2570,19 +2296,19 @@ def _glass_contrast():
         peaks = [(f"{name}/{shell}/{space}", _saturate(_mix_hex(c[key], shell, a), v["saturate"][fn], space == "خطّيّ"))
                  for shell in shells
                  for name, key, a in (("الفيروزيّ", "focusBorder", v["teal"]),
-                                      ("الذهبيّ", "editorCursor.foreground", v["gold"]))
+                                      ("السفليّ", "focusBorder", v["bottom"]))
                  for space in ("sRGB", "خطّيّ")]
         surfaces = ("sideBar.background", "panel.background",
                     "modernActivityBar.background" if "modernActivityBar.background" in c else "activityBar.background")
         # حبّةُ شريط العنوان (القسم ٧): لونُ الشريط الجانبيّ بكثافة البطاقات ناقصَ نسبتها، ونصُّ الشريط فوقها نشطًا وغيرَ
         # نشط — فوق ذروة التوهّج أعلى النافذة حيث هي.
         # والنافذةُ غيرُ النشطة بقشرتها وتوهّجها الخافت (‏`:has(.part.titlebar.inactive)`)، لا بذروة النشطة.
-        states = [("titleBar.activeForeground", "modernUI.shellBackground", v["teal"], v["gold"]),
-                  ("titleBar.inactiveForeground", "modernUI.inactiveShellBackground", v["teal_inactive"], v["gold_inactive"])]
-        for k, shell_key, teal, gold in states:
+        states = [("titleBar.activeForeground", "modernUI.shellBackground", v["teal"], v["bottom"]),
+                  ("titleBar.inactiveForeground", "modernUI.inactiveShellBackground", v["teal_inactive"], v["bottom_inactive"])]
+        for k, shell_key, teal, bottom in states:
             shell = c.get(shell_key) or c["modernUI.shellBackground"]
             for glow, backdrop in [(f"{name}/{shell}/{space}", _saturate(_mix_hex(c[key], shell, a), v["saturate"][fn], space == "خطّيّ"))
-                                   for name, key, a in (("الفيروزيّ", "focusBorder", teal), ("الذهبيّ", "editorCursor.foreground", gold))
+                                   for name, key, a in (("الفيروزيّ", "focusBorder", teal), ("السفليّ", "focusBorder", bottom))
                                    for space in ("sRGB", "خطّيّ")]:
                 for sheen in (0.0, v["sheen"][fn]):
                     glass = _mix_hex("#FFFFFF", _mix_hex(c["sideBar.background"], backdrop, v["tint"] - v["titlebar_off"]), sheen)
@@ -2609,6 +2335,126 @@ def _glass_contrast():
                                 f"[{label}] {k} = {c[k]} فوق {where} ({surface_key}) عند ذروة التوهّج {glow} "
                                 f"ولمعةٍ {sheen:.0%} ({ground}) تباينه {r:.2f}:1 < {need}:1 — أغمِق/فتِّح اللون في "
                                 f"gen_themes.py أو خفّف اللمعةَ أو ارفع --mihrab-glass-tint-base في {M.GLASS_CSS}")
+
+
+@check("[AC-01] لونُ التطبيق: نموذجُ الامتداد نموذجُ حرّاس الزجاج بقيمه، وألوانُه السبعة تجتازها بالنموذجين معًا")
+def _accent_model():
+    """لونُ التطبيق يكتب ‏focusBorder، ومنه يُشتقّ التوهّجُ وصبغةُ القوائم وحبّةُ التبويب — فكلُّ لونٍ يعرضه يجب أن يجتاز
+    حرّاسَ الزجاج الثلاثة كما يجتازها الفيروزيّ. والامتدادُ يقرّب اللونَ المخصَّص بنموذجٍ منقولٍ عنها (‏MODEL في
+    accent-color.js)؛ فهنا: ‏(١) قيمُ النموذج هي ما تقرؤه الحرّاسُ من السمتين والورقة، ‏(٢) الألوانُ السبعةُ تجتاز
+    الحرّاسَ أنفسَهم (والتبويبات) بالسمة وفوقها ما يكتبه الامتدادُ فعلًا (‏customizationsFor) — ومعها عيّناتُ اللون المخصَّص
+    بعد تقريبها، ‏(٣) أدنى تباينٍ في نموذج الامتداد (يُشغَّل بـnode) هو أدناه هنا بعينه
+    — وإلّا قرّب الامتدادُ لونًا مخصَّصًا بنموذجٍ غيرِ ما يُرسَم. (كان النموذجُ قد بقي على صيغة القسم 1 فرسبت ستّةٌ
+    من السبعة لمّا اتّسعت الحرّاسُ.)"""
+    rel = os.path.join("extensions", "mihrab-welcome", "accent-color.js")
+    src = _read(os.path.join(ROOT, rel))
+    m = re.search(r"// MODEL-BEGIN\nconst MODEL = (\{.*?\});\n// MODEL-END", src, re.S)
+    assert m, f"لا كتلةَ MODEL بين علامتيها في {rel}"
+    model = json.loads(m.group(1))
+    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    v = _glass_values()
+    num = lambda var: float(re.search(re.escape(var) + r"\s*:\s*(\d+(?:\.\d+)?)%", body).group(1)) / 100
+    off = lambda var: float(re.search(re.escape(var) + r"\s*:\s*color-mix\([^;]*?calc\(var\(--modern-ui-glass-opacity, 80%\) - (\d+)%\)",
+                                      body).group(1)) / 100
+    want = {"tint": v["tint"], "teal": v["teal"], "bottom": v["bottom"], "tealInactive": v["teal_inactive"],
+            "bottomInactive": v["bottom_inactive"], "titlebarOff": v["titlebar_off"], "header": v["header"],
+            "menuTint": num("--mihrab-glass-menu-tint"), "menuSelection": num("--mihrab-glass-menu-selection"),
+            "menuOff": off("--modern-ui-glass-menu-background"), "quickInputOff": off("--modern-ui-glass-quick-input-background"),
+            "notificationsOff": off("--modern-ui-glass-notifications-background")}
+    got = model["glass"]
+    assert set(got) == set(want) and all(abs(got[k] - want[k]) < 1e-9 for k in want), (
+        f"نسبُ الزجاج في {rel} غيرُ نسب الورقة: " + str({k: (got.get(k), want[k]) for k in want if got.get(k) != want[k]}))
+    kb_default = float(re.search(r'KB_OPACITY = "var\(--mihrab-menu-keybinding-opacity, ([\d.]+)\)"',
+                                 _read(os.path.join(ROOT, "build", "patch_menu_tokens.py"))).group(1))
+    theme_cls = _glass_theme_classes()
+    ext = os.path.join(ROOT, "extensions", "mihrab-themes", "themes")
+    TEXT = ("foreground", "sideBar.foreground", "sideBarTitle.foreground", "panelTitle.activeForeground",
+            "activityBar.foreground", "sideBarSectionHeader.foreground")
+    files = {"dark": "mihrab-dark-color-theme.json", "light": "mihrab-light-color-theme.json"}
+    assert set(files.values()) == set(M.GLASS_THEME_FILES), f"سمتا الزجاج تغيّرتا: {M.GLASS_THEME_FILES}"
+    for name, fn in files.items():
+        td = json.load(open(os.path.join(ext, fn), encoding="utf-8"))
+        c = colors_of(td)
+        kind = td.get("type", "dark")
+        kb = re.search(r"\." + re.escape(theme_cls[fn]) + r"\s*\{[^}]*--mihrab-menu-keybinding-opacity\s*:\s*([\d.]+)\s*;", body)
+        widget_bg, widget_fg = c.get("editorWidget.background"), c.get("editorWidget.foreground") or c["foreground"]
+        want_t = {"sheen": v["sheen"][fn], "saturate": v["saturate"][fn], "keybindingOpacity": float(kb.group(1)) if kb else kb_default,
+                  "colors": {
+                      "editor": c["editor.background"], "sideBar": c["sideBar.background"], "panel": c["panel.background"],
+                      "activityBar": c.get("modernActivityBar.background") or c["activityBar.background"],
+                      "shell": c["modernUI.shellBackground"],
+                      "inactiveShell": c.get("modernUI.inactiveShellBackground") or c["modernUI.shellBackground"],
+                      "sectionHeader": c.get("sideBarSectionHeader.background"),
+                      "text": [c[k] for k in TEXT if k in c], "activityInactive": c["activityBar.inactiveForeground"],
+                      "titleActive": c["titleBar.activeForeground"], "titleInactive": c["titleBar.inactiveForeground"],
+                      "menuBackground": c.get("menu.background") or c.get("dropdown.background"),
+                      "menuForeground": c.get("menu.foreground") or c.get("dropdown.foreground") or _MENU_FG_DEFAULT.get(
+                          "vs-dark" if kind == "dark" else "vs", None) or c.get("foreground"),
+                      "menuEdge": c["menu.selectionBorder"],
+                      "quickInputBackground": c.get("quickInput.background") or widget_bg,
+                      "quickInputForeground": c.get("quickInput.foreground") or widget_fg,
+                      "notificationsBackground": c.get("notifications.background") or widget_bg,
+                      "notificationsForeground": c.get("notifications.foreground") or widget_fg}}
+        assert model.get(name) == want_t, (
+            f"نموذجُ «{name}» في {rel} غيرُ ما تقرؤه الحرّاسُ: " +
+            str({k: (model.get(name, {}).get("colors", {}).get(k), x) for k, x in want_t["colors"].items()
+                 if model.get(name, {}).get("colors", {}).get(k) != x} or
+                {k: (model.get(name, {}).get(k), want_t[k]) for k in ("sheen", "saturate", "keybindingOpacity")}))
+    # ما يكتبه الامتدادُ لكلّ لونٍ في كلّ سمة، وكلُّ تباينٍ يقيسه نموذجُه — من node: الألوانُ السبعةُ كما في ACCENTS،
+    # و**عيّناتٌ من اللون المخصَّص بعد تقريبها** (‏resolveAccent): ‏violations حَكَمٌ على ‏fitAccent في الامتداد، فهنا
+    # حَكَمٌ مستقلٌّ عنه — حرّاسُ Python — يقيس ما يُطبَّق لمن كتب لونًا فاقعًا (مراجعةُ الاختبارات).
+    # و‏node شرطٌ لا يُتخطّى: البناءُ نفسُه يحتاجه، ووظيفتا CI اللتان تشغّلان L0 تشغّلان ‏node --test في الخطوة نفسِها
+    # — فغيابُه عطبٌ في البيئة لا نسخةُ عملٍ نظيفة (خلافًا لـ‏.upstream الذي يُتخطّى بإعلان).
+    samples = ["#FF0000", "#FFFF00", "#00FF00", "#0000FF", "#FFFFFF", "#000000", "#808080", "#CC1122"]
+    script = ("const A=require(process.argv[1]);const S=JSON.parse(process.argv[2]);"
+              "const items=A.ACCENTS.map(a=>({id:a.id,dark:a.dark,light:a.light}));"
+              "for(const h of S){const r=A.resolveAccent(A.CUSTOM_ID,h);if(!r)throw new Error('لا يُقرَّب '+h);"
+              "items.push({id:'custom'+h,dark:r.dark,light:r.light});}"
+              "for(const it of items){const r={},w={},v={};for(const t of ['dark','light']){w[t]=A.customizationsFor(it[t],A.THEMES[t]);"
+              "const c=A.glassChecks(it[t],A.THEMES[t]);for(const k in c.raw){r[k]=Math.min(r[k]??Infinity,c.raw[k]);"
+              "(v[k]??=[]).push(...c.seen[k].map(x=>x.toFixed(9)));}}Object.assign(it,{raw:r,seen:v,write:w});}"
+              "console.log(JSON.stringify(items));")
+    try:
+        out = subprocess.run(["node", "-e", script, os.path.join(ROOT, rel), json.dumps(samples)], capture_output=True, text=True,
+                             encoding="utf-8", timeout=300)
+    except FileNotFoundError:
+        raise AssertionError("لا node — نموذجُ لون التطبيق في الامتداد لا يُطابَق بحرّاس الزجاج")
+    assert out.returncode == 0, f"تعذّر تشغيلُ نموذج الامتداد: {out.stderr[-300:]}"
+    js = {it["id"]: it for it in json.loads(out.stdout)}
+    presets = [(i, it["dark"], it["light"]) for i, it in js.items()]
+    assert presets[0][0] == "teal" and len(presets) == 7 + len(samples), (
+        f"ألوانُ التطبيق في {rel}: {[p[0] for p in presets]}")
+    # (٢) كلُّ لونٍ يجتاز الحرّاسَ بما يكتبه الامتدادُ فوق السمة — ويُسجَّل أدنى تباينٍ في كلٍّ من الثلاثة.
+    g = globals()
+    orig = g["_contrast"]
+    py = {}
+    for pid, dark, light in presets:
+        over = {files[t]: js[pid]["write"][t] for t in files}
+        assert over[files["dark"]]["focusBorder"] == dark and over[files["light"]]["focusBorder"] == light, (
+            f"«{pid}»: الامتدادُ لا يكتب لونَه نفسَه في ‏focusBorder")
+        for group, fn_ in (("glass", _glass_contrast), ("menu", _glass_menu_contrast), ("popup", _glass_popup_contrast),
+                           ("tabs", _glass_tabs_readable)):
+            seen = []
+            g["_contrast"] = lambda a, b: seen.append(orig(a, b)) or seen[-1]
+            try:
+                fn_(over=over)
+            except AssertionError as e:
+                raise AssertionError(f"لونُ التطبيق «{pid}» ({dark} · {light}) يرسب في حارس {group}: {str(e)[:300]}")
+            finally:
+                g["_contrast"] = orig
+            py[(pid, group)] = (min(seen), {f"{x:.9f}" for x in seen})
+    # (٣) نموذجُ الامتداد يقيس الحالاتِ نفسَها ويحسب الأدنى نفسَه — مجموعةُ التباينات كلُّها لا الأدنى وحدَه: نموذجٌ
+    # أسقط التوهّجَ السفليَّ من القوائم بقي أدناه أدنى L0 في الألوان السبعة (مُصابٌ نجا) وهو يقبل لونًا مخصَّصًا يرسب.
+    # (والتبويباتُ يقيسها ‏violations() في الامتداد بقيودها، لا هنا.)
+    bad = []
+    for (pid, group), (low, cases) in py.items():
+        if group == "tabs":
+            continue
+        theirs = set(js[pid]["seen"][group])
+        if abs(js[pid]["raw"][group] - low) > 1e-9 or theirs != cases:
+            bad.append((pid, group, round(js[pid]["raw"][group], 3), round(low, 3),
+                        f"في L0 وحده: {sorted(cases - theirs)[:2]}", f"في الامتداد وحده: {sorted(theirs - cases)[:2]}"))
+    assert not bad, f"نموذجُ الامتداد يقيس غيرَ ما تقيسه الحرّاس (لون، حارس، أدنى الامتداد، أدنى L0، …): {bad[:3]}"
 
 
 @check("mihrab-glass.css: لا سياقَ تكديسٍ على اللوحات ولا فيها — ما يطفو منها لا يُحبَس خلف المحرّر")
@@ -2662,12 +2508,14 @@ def _glass_layer_paint_order():
 
 
 @check("سمتا الزجاج: التبويبُ النشطُ حبّةٌ تُرى ونصُّ التبويبات مقروء")
-def _glass_tabs_readable():
+def _glass_tabs_readable(over=None):
     """الحبّةُ النشطةُ بلون المحرّر حرفًا كانت نصًّا عائمًا لا زرًّا في الداكنة (مراجعةُ التجربة): تتميّز عن شريط
     التبويبات ‎≥1.3:1‎ ولها حافّةٌ بلون التمييز في الورقة، ونصُّها ونصُّ غيرِ النشطة ‎≥4.5:1‎."""
     ext = os.path.join(ROOT, "extensions", "mihrab-themes", "themes")
     for fn in M.GLASS_THEME_FILES:
         c = colors_of(json.load(open(os.path.join(ext, fn), encoding="utf-8")))
+        if over:
+            c = {**c, **over[fn]}
         strip = c["editor.background"]
         active = c["modernEditorTab.activeBackground"]
         assert _contrast(active, strip) >= 1.3, f"{fn}: الحبّةُ النشطة {active} لا تتميّز عن {strip}"
@@ -2684,6 +2532,8 @@ def _glass_tabs_readable():
     alpha = 1.0 if not m else int(m.group(1)) / 100
     for fn in M.GLASS_THEME_FILES:
         c = colors_of(json.load(open(os.path.join(ext, fn), encoding="utf-8")))
+        if over:
+            c = {**c, **over[fn]}
         for under in ("modernEditorTab.activeBackground", "list.inactiveSelectionBackground"):
             r = _contrast(_mix_hex(c["focusBorder"], c[under], alpha), c[under])
             assert r >= AA_NON_TEXT, f"{fn}: حافّةُ الحالة فوق {under} تباينها {r:.2f}:1 < {AA_NON_TEXT}:1"

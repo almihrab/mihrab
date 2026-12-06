@@ -18,6 +18,8 @@ const { activateTerminalNotice } = terminalNotice;
 const diffNotice = require("./diff-notice.js");
 const { activateDiffNotice } = diffNotice;
 const importSettings = require("./import-settings.js");
+// [AC-01] لونُ التطبيق — يُكتب في تخصيصات الألوان بنطاق سِمتَي محراب، ولا يدهس ما كتبه المستخدم.
+const { activateAccent } = require("./accent-color.js");
 
 // معرّف الجولة التي تُفتَح أوّلَ مرّة (id في contributes.walkthroughs)؛ المعرّف الكامل يُشتَقّ وقت
 // التشغيل من context.extension.id (publisher.name) كي لا ينكسر لو تغيّرت الهوية. [M4]
@@ -167,6 +169,9 @@ function activate(context) {
   // الاستيرادَ متّسقًا مع موقف محرابٍ من الخصوصيّة لا ناقضًا له. والوحدةُ تُسجّل أمرَيها معًا:
   // ميزةٌ تُدخِل شيئًا ولا تملك إخراجَه ميزةٌ نصفُها فخّ (سابقةُ «أزِل عزل النشر»).
   context.subscriptions.push(...importSettings.activateImport(vscode, context));
+
+  // [AC-01] لونُ التطبيق: الأمرُ ومراقبةُ الإعداد، وتطبيقٌ عند الإقلاع لا يكتب شيئًا إن لم يتغيّر.
+  context.subscriptions.push(...activateAccent(vscode, context));
 
   // [BS-04] **والدخولُ بلاغٌ لا اعتراض**: اللصقُ أكثرُ عمليّةٍ تكرارًا في المحرّر، فتدخُّلٌ
   // يعترضه ضريبةٌ على كلّ عمل. مرّةً في الجلسة، وحين يكون في الملصوق قالبٌ غيرُ متوازن

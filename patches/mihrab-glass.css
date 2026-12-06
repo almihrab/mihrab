@@ -3,7 +3,7 @@
  *
  *  ## ماذا تفعل
  *  في الواجهة الحديثة تطفو اللوحاتُ بطاقاتٍ فوق «قشرة». هنا نجعل القشرةَ **حيّةً** (توهّجٌ
- *  فيروزيٌّ وذهبيٌّ من ألوان السمة) ونجعل البطاقاتِ **زجاجًا** يُرى من خلاله ذلك
+ *  بلون التمييز في السمة) ونجعل البطاقاتِ **زجاجًا** يُرى من خلاله ذلك
  *  كلُّه مموَّهًا: الشريطان الجانبيّان، واللوحة السفليّة، وشريط الأنشطة. والمحرّرُ يبقى
  *  **مُصمَتًا** عمدًا: Monaco يصيّر النصَّ بتنعيمٍ لا يصحّ فوق خلفيّةٍ شفّافة، والكودُ أوّلُ
  *  ما يُقرأ فلا يُدفَع ثمنُ الجمال من وضوحه.
@@ -17,8 +17,8 @@
  *  أطفأه هنا أيضًا. وبلا ذلك الصنف تسقط الورقةُ كلُّها إلى البطاقات المُصمَتة كما هي.
  *
  *  ## ولماذا بسِمتَي محراب وحدهما
- *  التوهّجُ يُشتقّ من ألوان السمة (‏`focusBorder` للفيروزيّ و`editorCursor.foreground`
- *  للذهبيّ)، وهي ألوانُ هويّةٍ في سِمتَي محراب لا في غيرهما. وسمةُ طرفٍ ثالثٍ لم تُصمَّم
+ *  التوهّجُ يُشتقّ من لون التمييز في السمة (‏`focusBorder`، ولونُ التطبيق [AC-01] يكتبه)،
+ *  وهو لونُ هويّةٍ في سِمتَي محراب لا في غيرهما. وسمةُ طرفٍ ثالثٍ لم تُصمَّم
  *  ألوانُها لتُرى عبر زجاج، فلا نفرضه عليها. والصنفان أدناه يشتقّهما VS Code من مُعرِّف
  *  الإضافة ومسار ملفّ السمة (‏`colorThemeData.ts: toCSSSelector`)، وحارسُ L0 يعيد اشتقاقهما
  *  من `extensions/mihrab-themes/package.json` فلا ينجرفان صامتَين إن تغيّر اسمُ ملفّ.
@@ -47,7 +47,9 @@
 			   فيروزيٍّ إلى أصفرَ بجوار محرّرٍ كريميٍّ هادئ (مراجعةُ التجربة) — والسمتان عائلةٌ واحدة. */
 			--mihrab-glass-saturate: 185%;
 			--mihrab-glow-teal: 55%;
-			--mihrab-glow-gold: 40%;
+			/* الركنان السفليّان بلون التمييز نفسِه وأخفّ: كان فيهما توهّجٌ ذهبيٌّ (لونُ المؤشّر) يُعكِّر اللوحةَ
+			   السفلى وشريطَ الحالة ببنّيٍّ (‏#2f382e‏) ولا يزيد الوضوح — فأُزيل بطلب المالك، ويتبع لونَ التطبيق. */
+			--mihrab-glow-bottom: 30%;
 			--mihrab-glass-sidebar: color-mix(in srgb, var(--vscode-sideBar-background) var(--mihrab-glass-tint), transparent);
 			--mihrab-glass-panel: color-mix(in srgb, var(--vscode-panel-background) var(--mihrab-glass-tint), transparent);
 			--mihrab-glass-activitybar: color-mix(in srgb, var(--vscode-modernActivityBar-background, var(--vscode-activityBar-background)) var(--mihrab-glass-tint), transparent);
@@ -132,7 +134,7 @@
 		   القيم النشطة (الأعلى)، فالخفوتُ لا ينقص منه. */
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):has(.part.titlebar.inactive) {
 			--mihrab-glow-teal: 30%;
-			--mihrab-glow-gold: 20%;
+			--mihrab-glow-bottom: 15%;
 		}
 
 		/* ── ٢) القشرةُ الحيّة: توهّجاتٌ من ألوان السمة فوق لون القشرة الذي يرسمه المنبع
@@ -142,16 +144,16 @@
 		   البطاقات ‎10px‎، فلا يظهر من النجمة إلّا طرفٌ مقصوصٌ يبدو سهمًا أو مقبضَ سحب — في الفجوات الداخليّة،
 		   ثمّ على حافّتَي النافذة لمّا حُصرت في الإطار (مراجعتا التجربة والشيفرة). والنجمةُ تعود حيث تتّسع لها.
 
-		   **التوهّجاتُ متناظرةٌ عمدًا** — فيروزيٌّ في الركنين العلويّين وذهبيٌّ في السفليّين.
+		   **التوهّجاتُ متناظرةٌ عمدًا** — بلون التمييز في الأركان الأربعة، وأخفُّ في السفليّين.
 		   المحرّرُ مُصمَتٌ فيحجب ما خلفه، والشريطُ الجانبيّ يمينٌ في RTL ويسارٌ لمن قلب الاتّجاه؛
-		   وتوهّجٌ في ركنٍ واحدٍ كان سيختفي خلف المحرّر عند نصف المستخدمين. (قِيس: الذهبيُّ في
+		   وتوهّجٌ في ركنٍ واحدٍ كان سيختفي خلف المحرّر عند نصف المستخدمين. (قِيس: توهّجُ
 		   الركن السفليّ الأيسر وحدَه لم يظهر قطّ في نافذةٍ ذات شريطٍ أيمن.) ── */
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) > .monaco-grid-view {
 			background-image:
 				radial-gradient(48% 75% at 100% 0%, color-mix(in srgb, var(--vscode-focusBorder) var(--mihrab-glow-teal), transparent) 0%, transparent 75%),
 				radial-gradient(48% 75% at 0% 0%, color-mix(in srgb, var(--vscode-focusBorder) var(--mihrab-glow-teal), transparent) 0%, transparent 75%),
-				radial-gradient(44% 70% at 100% 100%, color-mix(in srgb, var(--vscode-editorCursor-foreground) var(--mihrab-glow-gold), transparent) 0%, transparent 75%),
-				radial-gradient(44% 70% at 0% 100%, color-mix(in srgb, var(--vscode-editorCursor-foreground) var(--mihrab-glow-gold), transparent) 0%, transparent 75%);
+				radial-gradient(44% 70% at 100% 100%, color-mix(in srgb, var(--vscode-focusBorder) var(--mihrab-glow-bottom), transparent) 0%, transparent 75%),
+				radial-gradient(44% 70% at 0% 100%, color-mix(in srgb, var(--vscode-focusBorder) var(--mihrab-glow-bottom), transparent) 0%, transparent 75%);
 		}
 
 		/* شريطُ العنوان يكشف القشرةَ تحته بدل أن يغطّيها بلونها نفسِه: فيمتدّ التوهّجُ إلى
