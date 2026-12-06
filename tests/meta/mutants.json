@@ -166,10 +166,10 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "patches/README.md",
-      "old": "| `030-simple-editor-rtl-input.patch` |",
-      "new": "| `030-simple-editor-rtl-input-XX.patch` |",
+      "old": "| `032-scm-input-live-options.patch` |",
+      "new": "| `032-scm-input-live-options-XX.patch` |",
       "expect": "بلا مبرَّرٍ مكتوب",
-      "why": "رقعةُ نواةٍ تُشحَن بلا سطرٍ يبرّرها هي دَينُ دمجٍ خفيّ — والحارسُ أمسك هذا فعلًا عند إضافة الرقعة ‎030‎."
+      "why": "رقعةُ نواةٍ تُشحَن بلا سطرٍ يبرّرها هي دَينُ دمجٍ خفيّ — والحارسُ أمسك هذا فعلًا عند إضافة الرقعة ‎030‎. (كانت ترسو على ‎030‎، ثمّ ذكرها نثرٌ تحت الجدول [L3-01] فبقي الحارسُ أخضرَ والطفرةُ ميّتة: تُزرَع الآن في ‎032‎ التي لا يذكرها إلّا صفُّها.)"
     },
     {
       "id": "l3-tree-missing-patcher",
@@ -9419,7 +9419,7 @@
       "old": "    \"patches/core/010-editor-text-direction.patch\",",
       "new": "    \"patches/core/011-editor-text-direction.patch\",",
       "expect": "رُقعةُ منبعٍ مفقودة",
-      "why": "[L0-3] رُقعةُ منبعٍ في المانيفست لا ملفَّ لها في patches/core/. يحرس العقدَ فحصان بالرسالة نفسها: `_core_diffs_shape` في lint_patchers.py وفحصُ manifest.py، فالطفرةُ تثبت العقدَ لا أحدَهما بعينه (توحيدُهما مؤجَّلٌ إلى طلبِ منطق)."
+      "why": "[L0-3] رُقعةُ منبعٍ في المانيفست لا ملفَّ لها في patches/core/. يحرس العقدَ فحصان بالرسالة نفسها: `_core_diffs_shape` في lint_checks/patch_shape.py وفحصُ manifest.py، فالطفرةُ تثبت العقدَ لا أحدَهما بعينه (توحيدُهما مؤجَّلٌ إلى طلبِ منطق)."
     },
     {
       "id": "l03-report-table-renamed",
@@ -9430,6 +9430,226 @@
       "new": "## الجدول المختصر\n",
       "expect": "لا «## الجدول الموجز»",
       "why": "[L0-3] عنوانُ الجدول الموجز تغيّر: حرّاسُ التغطية يقرؤونه بعنوانه، فبلا هذا الشاهد يقيسون الفراغ."
+    },
+    {
+      "id": "l02-diff-not-unified",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/core/010-editor-text-direction.patch",
+      "old": "diff --git a/src/vs/editor/browser/controller/mouseHandler.ts b/src/vs/editor/browser/controller/mouseHandler.ts\n",
+      "new": "Subject: [PATCH] editor text direction\ndiff --git a/src/vs/editor/browser/controller/mouseHandler.ts b/src/vs/editor/browser/controller/mouseHandler.ts\n",
+      "expect": "ليست diff موحَّدة",
+      "why": "[L0-2] رقعةُ منبعٍ بصيغة البريد (`git format-patch`) لا diff موحَّدة: يقرؤها `git apply` ويقرؤها L1 بلا رأسٍ مختلف، فلا يراها إلّا هذا الفحص."
+    },
+    {
+      "id": "l02-diff-outside-src",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/core/010-editor-text-direction.patch",
+      "old": "+++ b/src/vs/monaco.d.ts\n",
+      "new": "+++ b/vs/monaco.d.ts\n",
+      "expect": "تمسّ خارج src/",
+      "why": "[L0-2] رقعةُ منبعٍ تمسّ ملفًّا خارج src/: ما يُرفَع إلى المنبع مصدرُ المحرّر لا أدواتُه."
+    },
+    {
+      "id": "l02-diff-latin-brand",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/core/010-editor-text-direction.patch",
+      "old": "+\t\tconst options = this._context.configuration.options;\n",
+      "new": "+\t\tconst options = this._context.configuration.options; // Mihrab: RTL\n",
+      "expect": "تحوي «mihrab»",
+      "why": "[L0-2] وسمُ المنتج بالحروف اللاتينيّة وبحرفٍ كبير في رقعةٍ منبعيّة: الفحصُ يطابق بعد `lower()`."
+    },
+    {
+      "id": "l02-diff-arabic-brand",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/core/010-editor-text-direction.patch",
+      "old": "+\t\tconst options = this._context.configuration.options;\n",
+      "new": "+\t\tconst options = this._context.configuration.options; // محراب: اتّجاه\n",
+      "expect": "تحوي «محراب»",
+      "why": "[L0-2] وسمُ المنتج بالعربيّة في رقعةٍ منبعيّة: فرعُ المطابقة الحرفيّة لا `lower()`."
+    },
+    {
+      "id": "l02-diff-not-copied",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "[[ -f \"$ROOT/patches/core/010-editor-text-direction.patch\" ]] && cp -f \"$ROOT/patches/core/010-editor-text-direction.patch\"",
+      "new": "[[ -f \"$ROOT/patches/core/010-editor-text-dir.patch\" ]] && cp -f \"$ROOT/patches/core/010-editor-text-dir.patch\"",
+      "expect": "لا ينسخ رُقعةَ المنبع",
+      "why": "[L0-2] build.sh ينسخ اسمًا قديمًا للرقعة: `[[ -f ]]` يتخطّاه صامتًا والمنتجُ بلا الإصلاح."
+    },
+    {
+      "id": "l02-diff-copy-undotted",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "\"$UP/.mihrab-editor-text-direction.patch\"",
+      "new": "\"$UP/mihrab-editor-text-direction.patch\"",
+      "expect": "منقوطًا",
+      "why": "[L0-2] وجهةُ النسخ بلا نقطة: ملفٌّ ظاهرٌ في جذر المنبع، والحقنُ يطلب الاسمَ المنقوط فلا يجده."
+    },
+    {
+      "id": "l02-diff-not-in-inject",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "  if [ -f ../.mihrab-editor-text-direction.patch ]; then\n    _mihrab_apply ../.mihrab-editor-text-direction.patch",
+      "new": "  if [ -f ../.mihrab-editor-text-dir.patch ]; then\n    _mihrab_apply ../.mihrab-editor-text-dir.patch",
+      "expect": "يُنسَخ ولا يُطبَّق",
+      "why": "[L0-2] كتلةُ الحقن تطلب اسمًا غيرَ ما ينسخه build.sh: `[ -f ]` يتخطّاه والرقعةُ تُشحَن ولا تُطبَّق."
+    },
+    {
+      "id": "l02-diff-apply-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "    _mihrab_apply ../.mihrab-editor-text-direction.patch ||",
+      "new": "    true ../.mihrab-editor-text-direction.patch ||",
+      "expect": "بلا `git apply`/`_mihrab_apply`",
+      "why": "[L0-2] الرقعةُ مذكورةٌ في كتلة الحقن (`if [ -f`) ولا يطبّقها أمر: الذكرُ وحده لا يكفي."
+    },
+    {
+      "id": "l02-diff-apply-not-fatal",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "فشل تطبيق رُقعة اتّجاه المحرّر\" >&2; exit 1; }",
+      "new": "فشل تطبيق رُقعة اتّجاه المحرّر\" >&2; }",
+      "expect": "لا يُفشِل البناء عند الخطأ",
+      "why": "[L0-2] فشلُ تطبيق الرقعة يُطبَع ولا يوقف البناء: انجرافُ مرساةٍ يمرّ ويُشحَن المنتجُ بلا الإصلاح."
+    },
+    {
+      "id": "l02b-files-path-invalid",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_win_metadata.py",
+      "old": "        \"build/lib/electron.ts\",\n",
+      "new": "        \"lib/electron.ts\",\n",
+      "expect": "مسار غير صالح",
+      "why": "[L0-2ب] مسارُ FILES خارج جذور شجرة vscode: المرقِّعُ يبحث عن ملفٍّ لا وجودَ له."
+    },
+    {
+      "id": "l02b-files-empty-mark",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_win_metadata.py",
+      "old": "        \"build/lib/electron.ts\",\n        MARK,\n",
+      "new": "        \"build/lib/electron.ts\",\n        \"\",\n",
+      "expect": "وسم غير صالح",
+      "why": "[L0-2ب] وسمٌ فارغ: كلُّ ملفٍّ يحويه فيُعَدّ مرقَّعًا ويُتخطّى."
+    },
+    {
+      "id": "l02b-files-no-edits",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_win_metadata.py",
+      "old": "        \"build/lib/electron.ts\",\n        MARK,\n        [\n            (_CO_TS, \"companyName: '\" + COMPANY + \"', // \" + MARK, 1),\n            (_CP_TS, COPYRIGHT_TAIL + \"',\", 1),\n        ],\n",
+      "new": "        \"build/lib/electron.ts\",\n        MARK,\n        [],\n",
+      "expect": "لا تعديلات لـ",
+      "why": "[L0-2ب] ثلاثيّةٌ بلا تعديلات: يُعلَن الملفُّ مرقَّعًا ولا يمسّه شيء."
+    },
+    {
+      "id": "l02b-files-edit-not-triple",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_win_metadata.py",
+      "old": "(_CO_TS, \"companyName: '\" + COMPANY + \"', // \" + MARK, 1),",
+      "new": "(_CO_TS, \"companyName: '\" + COMPANY + \"', // \" + MARK),",
+      "expect": "تعديل ليس ثلاثيًّا",
+      "why": "[L0-2ب] تعديلٌ بلا عدد: المرقِّعُ يفكّه ثلاثيًّا فيسقط وقتَ البناء لا وقتَ الفحص."
+    },
+    {
+      "id": "l02b-files-anchor-is-replacement",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_win_metadata.py",
+      "old": "(_CO_TS, \"companyName: '\" + COMPANY + \"', // \" + MARK, 1),",
+      "new": "(\"companyName: 'VSCodium',\", \"companyName: 'VSCodium',\", 1),",
+      "expect": "مرساة == استبدال",
+      "why": "[L0-2ب] مرساةٌ نُسخت إلى الاستبدال ولم تُعدَّل: المرقِّعُ «ينجح» ولا يغيّر شيئًا. (‏`_CO_TS` صورٌ لا صورة، فالمساواةُ تُزرَع بنصٍّ واحدٍ في الموضعين.)"
+    },
+    {
+      "id": "l02b-files-count-zero",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_win_metadata.py",
+      "old": "(_CO_TS, \"companyName: '\" + COMPANY + \"', // \" + MARK, 1),",
+      "new": "(_CO_TS, \"companyName: '\" + COMPANY + \"', // \" + MARK, 0),",
+      "expect": "عدّ غير موجب",
+      "why": "[L0-2ب] عددُ مواضعَ صفر: لا يُطلَب استبدالٌ فلا يُكتشف غيابُ المرساة."
+    },
+    {
+      "id": "l02b-files-duplicate-path",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_win_metadata.py",
+      "old": "        \"build/gulpfile.reh.ts\",\n",
+      "new": "        \"build/gulpfile.vscode.ts\",\n",
+      "expect": "مساراتٌ مكرّرة",
+      "why": "[L0-2ب] ملفٌّ مذكورٌ مرّتين: الإدخالُ الثاني يرى وسمَ الأوّل فيُتخطّى صامتًا."
+    },
+    {
+      "id": "l02b-files-entry-not-triple",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_win_metadata.py",
+      "old": "        \"build/lib/electron.ts\",\n        MARK,\n",
+      "new": "        \"build/lib/electron.ts\",\n",
+      "expect": "إدخال FILES ليس ثلاثيًّا",
+      "why": "[L0-2ب] إدخالٌ سقط وسمُه فصار ثنائيًّا: المرقِّعُ يفكّه ثلاثيًّا فيسقط وقتَ البناء لا وقتَ الفحص. (ويسقط معه فحصُ [BR-05] بـValueError لأنّه يفكّ الإدخالَ نفسَه.)"
+    },
+    {
+      "id": "l02-core-diffs-empty",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/patch_manifest.py",
+      "old": "CORE_DIFFS = [\n",
+      "new": "CORE_DIFFS = [] and [\n",
+      "expect": "لا رُقَعَ منبعٍ في المانيفست",
+      "why": "[L0-2] قائمةُ رُقَع المنبع فارغةٌ وهي صالحةٌ نحوًا: كلُّ فحصٍ يدور عليها يمرّ أخضرَ على لا شيء — شاهدُ العمى."
+    },
+    {
+      "id": "l02b-files-bare-path-invalid",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_policy_links.py",
+      "old": "    \"build/lib/policies/policyData.jsonc\",\n    \"src/",
+      "new": "    \"lib/policies/policyData.jsonc\",\n    \"src/",
+      "expect": "مسار غير صالح: lib/policies",
+      "why": "[L0-2ب · PM-01] مسارٌ مجرَّدٌ خارج جذور vscode: فرعُ الإدخال النصّيّ لا الثلاثيّ — ولو حُذف لسقط الإدخالُ إلى فحص الثلاثيّة فاحمرّ برسالةٍ أخرى."
+    },
+    {
+      "id": "l02b-files-missing",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_policy_links.py",
+      "old": "\nFILES = [\n",
+      "new": "\nFILE_LIST = [\n",
+      "expect": "مفقودة/فارغة",
+      "why": "[L0-2ب] مرقِّعُ جذرٍ أعاد تسميةَ FILES: يخرج من L1 كلِّه صامتًا — العمى الذي وصفه [PM-01]."
+    },
+    {
+      "id": "l02b-files-anchor-empty",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_win_metadata.py",
+      "old": "(_CO_TS, \"companyName: '\" + COMPANY + \"', // \" + MARK, 1),",
+      "new": "(\"\", \"companyName: '\" + COMPANY + \"', // \" + MARK, 1),",
+      "expect": "مرساة فارغة",
+      "why": "[L0-2ب] مرساةٌ فارغة: `str.replace(\"\", …)` يُدرج النصَّ في رأس الملفّ بدل أن يفشل."
+    },
+    {
+      "id": "l02b-files-replacement-empty",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_win_metadata.py",
+      "old": "(_CO_TS, \"companyName: '\" + COMPANY + \"', // \" + MARK, 1),",
+      "new": "(_CO_TS, \"\", 1),",
+      "expect": "استبدال فارغ",
+      "why": "[L0-2ب] استبدالٌ فارغ: المرقِّعُ يحذف المرساةَ ويعدّ ذلك نجاحًا."
     }
   ]
 }
