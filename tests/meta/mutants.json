@@ -10665,6 +10665,76 @@
       "new": "INJECT = _INJECT_TEMPLATE.replace(\"{MARK}\", VERSION_MARK + \" {MARK}\")\n",
       "expect": "موضعُ الوسم لم يُستبدَل",
       "why": "[L0-2أ] الوسمُ يُحقَن ويبقى موضعُه بجانبه: يُكتَب `{MARK}` حرفيًّا في build.sh. (ويحمرّ معه فحصُ BRANDING_INJECT: «يغيّر _INJECT_TEMPLATE أو INJECT بعد تعريفه».)"
+    },
+    {
+      "id": "live-unreachable-raises",
+      "file": "tests/live/probe_live.py",
+      "old": "    except (urllib.error.URLError, OSError) as e:   # ‏HTTPError التُقط في `_transport`\n",
+      "new": "    except urllib.error.HTTPError as e:\n",
+      "expect": "أصلُ المحرِّر لا يُحلّ",
+      "why": "[LIVE-01] أصلٌ لا يُحلّ يُسقط المجسَّ بـURLError فلا تُسأل الأسئلةُ بعده.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-unreachable-unreported",
+      "file": "tests/live/probe_live.py",
+      "old": "    for host, why in sorted(unreachable.items()):\n",
+      "new": "    for host, why in sorted({}.items()):\n",
+      "expect": "أصلُ المحرِّر لا يُحلّ",
+      "why": "[LIVE-01] أصلٌ لا يُتَّصل به يُرى رموزًا صفريّةً بلا اسمه ولا سببه.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-headers-case",
+      "file": "tests/live/probe_live.py",
+      "old": "    return st, {k.lower(): v for k, v in hd.items()}, body\n",
+      "new": "    return st, hd, body\n",
+      "expect": "أسماءُ الترويسات بأيّ حالة",
+      "why": "[LIVE-01] مضيفٌ يكتب الترويسةَ بحالةٍ أخرى يُرى بلا CORS ولا تحويل.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-state-inherited",
+      "file": "tests/live/probe_live.py",
+      "old": "    unreachable.clear()\n",
+      "new": "",
+      "expect": "تشغيلٌ ثانٍ لا يرث",
+      "why": "[LIVE-01] تشغيلٌ ثانٍ في العمليّة نفسِها يرث مضيفًا معطوبًا من الأوّل.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-www-followed",
+      "file": "tests/live/probe_live.py",
+      "old": "    s10, h10, _ = get(_www, follow=False)\n",
+      "new": "    s10, h10, _ = get(_www)\n",
+      "expect": "بلا تتبّع التحويل",
+      "why": "[LIVE-01] يتبع تحويلَ www فيرى ‎200‎ الوجهة ويعمى عن `Location`.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-cert-threshold",
+      "file": "tests/live/probe_live.py",
+      "old": "        check(days >= 14,",
+      "new": "        check(days >= 7,",
+      "expect": "شهادةٌ تنتهي بعد عشرة أيّام",
+      "why": "[LIVE-01] شهادةٌ تنتهي بعد أيّامٍ تمرّ خضراء.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-tree-question-skipped",
+      "file": "tests/live/probe_live.py",
+      "old": "    q6_tree(s5, b5)\n",
+      "new": "    pass\n",
+      "expect": "مانيفستٌ حيٌّ متأخّرٌ عن الشجرة",
+      "why": "[LIVE-01] موقعٌ حيٌّ متأخّرٌ عن main لا يُسأل عنه.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
     }
   ]
 }
