@@ -10797,6 +10797,136 @@
       "guard": "python tests/static/test_probe_live.py"
     },
     {
+      "id": "brand-sessions-logo-unstaged",
+      "file": "build/build.sh",
+      "old": "  [[ -f \"$BRAND_SRC/sessions/mihrab-sessions-logo-$_lps.svg\" ]] && cp -f \"$BRAND_SRC/sessions/mihrab-sessions-logo-$_lps.svg\" \"$BRAND_STAGE/sessions-logo-$_lps.svg\"\n",
+      "new": "",
+      "expect": "في BRANDING_STAGE ولا سطرَ تجهيزٍ له",
+      "why": "[BR-07] شعارا الوكلاء لا يُجهَّزان: قائمةُ ‎_sasset‎ القاتلة تُفشِل البناء بعد ساعات — يمسكه L0 ساكنًا.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "brand-sessions-icon-not-injected",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "    cp -f ../.mihrab-branding/vscode-icon.svg src/vs/sessions/browser/media/sessions-icon.svg\n",
+      "new": "",
+      "expect": "في BRANDING_INJECT ولا سطرَ cp له",
+      "why": "[BR-07] زرُّ «افتح في الوكلاء» يبقى بعلامة VS Code والبناءُ أخضر (لا قاتلَ على الوجهة).",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "brand-sessions-logo-swapped",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "    cp -f ../.mihrab-branding/sessions-logo-light.svg src/vs/sessions/browser/media/sessions-logo-light.svg\n",
+      "new": "    cp -f ../.mihrab-branding/sessions-logo-dark.svg src/vs/sessions/browser/media/sessions-logo-light.svg\n",
+      "expect": "الحقنُ ≠ BRANDING_INJECT",
+      "why": "[BR-07] الشعارُ الداكن على السمات الداكنة: تباينُ القوس ينحدر من ‎5.6:1‎ إلى ‎3.2:1‎ (‎2.7:1‎ بشفافيّة تخطيط الجوّال) — اسمُ المنبع يصف لونَ الشعار لا الأرضيّة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "brand-sessions-logo-nonfatal",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "    for _sasset in vscode-icon.svg vscodeLogoPath.ts letterpress-sessions-dark.svg letterpress-sessions-light.svg sessions-logo-dark.svg sessions-logo-light.svg; do\n",
+      "new": "    for _sasset in vscode-icon.svg vscodeLogoPath.ts letterpress-sessions-dark.svg letterpress-sessions-light.svg; do\n",
+      "expect": "قاتلٌ في الجدول وغائبٌ عن قائمةٍ قاتلة",
+      "why": "[BR-07] غيابُ شعارَي الوكلاء من التجهيز يتخطّى الفحصَ المسبق: يفشل البناءُ عند ‏cp تحت ‎set -e‎ بخطأ نسخٍ عامّ، لا برسالة «أصل هوية sessions مفقود» التي تسمّي الأصل.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "brand-auth-favicon-wrong-src",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "    cp -f ../.mihrab-branding/code.ico extensions/github-authentication/media/favicon.ico\n",
+      "new": "    cp -f ../.mihrab-branding/code_70x70.png extensions/github-authentication/media/favicon.ico\n",
+      "expect": "الحقنُ ≠ BRANDING_INJECT",
+      "why": "[BR-07] تبويبُ صفحة دخول GitHub يأخذ بلاطةَ قائمة ابدأ (PNG ‏70×70 باسم ICO) بدل mihrab.ico: تصغيرٌ ضبابيٌّ عند 16 بكسل بلا الإطارات المُلمَّحة — ولولا L0 لما كشفه إلّا L2 بعد البناء.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "brand-auth-table-row-dropped",
+      "file": "tests/patch_manifest.py",
+      "old": "    (\"assets/branding/windows/mihrab.ico\", \"extensions/github-authentication/media/favicon.ico\"),\n",
+      "new": "",
+      "expect": "يُحقَن ولا صفَّ له في BRANDING_AUTH_ASSETS",
+      "why": "[BR-07] وجهةٌ تُحقَن ولا يقيسها L2: انحدارُها إلى شعار VS Code يمرّ أخضر.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "dev-sync-old-list",
+      "file": "build/dev_sync.py",
+      "old": "    for src_rel, dst_rel in asset_pairs():\n",
+      "new": "    for src_rel, dst_rel in list(M.BRANDING_SVG_ASSETS) + list(M.BRANDING_SESSIONS_ASSETS):\n",
+      "expect": "dev_sync.py لا يكتب",
+      "why": "[BR-07] المعاينةُ الحيّة تفترق عن البناء: أيقونةُ النافذة وصفحةُ دخول GitHub من المنبع (القائمةُ القديمة).",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "brand-inject-wreck-in-early-fn",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "    git apply \"$1\" 2>/dev/null && return 0\n",
+      "new": "    git apply \"$1\" 2>/dev/null && return 0\n    git checkout -- . 2>/dev/null || true\n",
+      "expect": "أمرٌ هدّامٌ على مجلّدٍ فيه وجهاتٌ محقونة",
+      "why": "[BR-07] ‏_mihrab_apply معرَّفةٌ قبل كتلة الهويّة وتُستدعى بعدها في الرُقَع: تنظيفٌ «بريء» فيها عند فشل ‎--3way‎ يعيد أصولَ VSCodium كلَّها بعد الحقن. موضعُ السطر قبل الكتلة لا يعني أنّه يُنفَّذ قبلها.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "brand-inject-errexit-off",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "  for _mext in ../.mihrab-extensions/*/; do\n",
+      "new": "  set +e\n  for _mext in ../.mihrab-extensions/*/; do\n",
+      "expect": "يطفئ",
+      "why": "[BR-07] ‏`set +e` قبل الحقن: فشلُ نسخ أصلٍ (‏cp) إلى مجلّدٍ ممحوٍّ يصير صامتًا والبناءُ أخضر بأصل VSCodium — وعليه يقوم تمييزُ ما قبل الكتلة في الحارس.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "l2-sessions-media-filter-narrowed",
+      "file": "tests/bundle/check_injected.py",
+      "old": "            if d.startswith(_SESSIONS_MEDIA) and d.rsplit(\"/\", 1)[-1].startswith(\"sessions-\")]\n",
+      "new": "            if d.startswith(_SESSIONS_MEDIA) and d.rsplit(\"/\", 1)[-1].startswith(\"sessions-logo\")]\n",
+      "expect": "مِجَسّ L2 لأصول الوكلاء يقبل",
+      "why": "[BR-07] تضييقُ مرشِّح L2 يُسقط زرَّ «افتح في الوكلاء» من القياس: أصلُ VSCodium فيه يمرّ أخضر.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "l2-auth-rows-truncated",
+      "file": "tests/bundle/check_injected.py",
+      "old": "    for src, dest in M.BRANDING_AUTH_ASSETS:\n",
+      "new": "    for src, dest in M.BRANDING_AUTH_ASSETS[:1]:\n",
+      "expect": "مِجَسّ L2 لصفحة GitHub يقبل",
+      "why": "[BR-07] مِجَسُّ L2 يقيس الصفَّ الأوّل وحده: أيقونةُ تبويب صفحة GitHub تعود بعلامة VS Code والحزمةُ خضراء.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "l2-sessions-media-subset-only",
+      "file": "tests/bundle/check_injected.py",
+      "old": "        assert colors == got, (",
+      "new": "        assert colors <= got, (",
+      "expect": "أصلًا تشمل ألوانُه ألوانَ المصدر",
+      "why": "[BR-07] الاحتواءُ بدل التطابق: أيقونةُ التطبيق (‏#1E8A79 + الذهبيّ) في خانة زرّ «افتح في الوكلاء» تمرّ — وهو الخيارُ الذي رُفض؛ قِيس على حزمةٍ حقيقيّة قديمة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "brand-inject-oneline-fn-before",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "  for _mext in ../.mihrab-extensions/*/; do\n",
+      "new": "  _mihrab_reset() { git checkout -- . 2>/dev/null || true; }\n  for _mext in ../.mihrab-extensions/*/; do\n",
+      "expect": "أمرٌ هدّامٌ على مجلّدٍ فيه وجهاتٌ محقونة",
+      "why": "[BR-07] دالّةُ سطرٍ واحد تُعرَّف قبل كتلة الهويّة وتُستدعى بعدها: إعادةُ أصول VSCodium بعد الحقن. لا يُعدّ سطرٌ «قبل الكتلة» إلّا إن كانت سلسلةُ مالكيه بُنى تحكّم.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
       "id": "vtt-no-cue-ok",
       "file": "site/sitegen/text.py",
       "old": "    if not cues:\n        raise SystemExit(\"%s: site/assets/video/%s.vtt بلا جملة، ومنها يُكتب نصُّ الفيديو تحته\" % (path_hint, stem))\n",
