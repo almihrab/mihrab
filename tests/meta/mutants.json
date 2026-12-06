@@ -1000,6 +1000,146 @@
       "why": "قلبُ الافتراض بلا منحٍ صريحٍ يسلب العربيّةَ اتّجاهَها — وهو الانحدارُ الذي يقابل العطبَ الأصليّ. سقوطُ كتلةٍ واحدةٍ من القائمة المغلقة يجب أن يحمرّ [DR-02]."
     },
     {
+      "id": "code-line-height-below-plain-floor",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-shell/package.json",
+      "old": "\"editor.lineHeight\": 2.0,",
+      "new": "\"editor.lineHeight\": 1.8,",
+      "expect": "الجذر (الكود) ينكسر",
+      "why": "سطرُ الكود دون أرضيّة العربيّة بلا تشكيل (‏1.867em): قمّةُ همزة «أ» تلامس السطرَ فوقها في كلّ معرِّفٍ عربيّ. خفضُ الكثافة لا يُشترى بالهمزة [TY-02]."
+    },
+    {
+      "id": "code-line-height-back-to-prose",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-shell/package.json",
+      "old": "\"editor.lineHeight\": 2.0,",
+      "new": "\"editor.lineHeight\": 2.8,",
+      "expect": "الجذر (الكود) يتجاوز",
+      "why": "عودةُ أرضيّة النثر إلى الجذر هي العطبُ الذي فُصِلت الأرضيّتان لأجله: سطرُ كودٍ 42px وعمودُ أرقامٍ يتّسع معه لحالةٍ نادرةٍ في الكود [TY-02]."
+    },
+    {
+      "id": "prose-line-height-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-shell/package.json",
+      "old": "\"[git-commit]\": {\n        \"editor.unicodeHighlight.nonBasicASCII\": false,\n        \"editor.textDirection\": \"rtl\",\n        \"editor.lineHeight\": 2.8",
+      "new": "\"[git-commit]\": {\n        \"editor.unicodeHighlight.nonBasicASCII\": false,\n        \"editor.textDirection\": \"rtl\"",
+      "expect": "لا `editor.lineHeight` في [git-commit]",
+      "why": "كتلةُ نثرٍ بلا ارتفاعٍ ترث جذرَ الكود فيُقصّ تشكيلُ رسالة الالتزام — وهي أطولُ نصٍّ عربيٍّ يكتبه المستخدم. الحارسُ يشتقّ لغاتِ النثر من `rtl` فلا قائمةَ تنجرف [TY-02 · DR-02]."
+    },
+    {
+      "id": "code-language-line-height-below-floor",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-shell/package.json",
+      "old": "\"[scminput]\": {",
+      "new": "\"[python]\": {\"editor.lineHeight\": 1.5},\n      \"[scminput]\": {",
+      "expect": "في [python] (كود) ينكسر",
+      "why": "كتلةُ لغةِ كودٍ تُخفّض ارتفاعَها دون أرضيّة الكود: انحدارٌ صامتٌ لا يمرّ على الجذر، فتتداخل قمّةُ الهمزة في كلّ معرِّفٍ عربيٍّ بتلك اللغة [TY-02]."
+    },
+    {
+      "id": "prose-line-height-to-code",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-shell/package.json",
+      "old": "\"[markdown]\": {\n        \"editor.unicodeHighlight.nonBasicASCII\": false,\n        \"editor.textDirection\": \"rtl\",\n        \"editor.lineHeight\": 2.8",
+      "new": "\"[markdown]\": {\n        \"editor.unicodeHighlight.nonBasicASCII\": false,\n        \"editor.textDirection\": \"rtl\",\n        \"editor.lineHeight\": 2.0",
+      "expect": "في [markdown] (نثر) ينكسر",
+      "why": "كتلةُ نثرٍ تأخذ قيمةَ الكود: يتداخل التشكيلُ المركَّب بين أسطر الدليل والملاحظات. وجودُ المفتاح لا يكفي، القيمةُ تُقاس على أرضيّة النثر [TY-02]."
+    },
+    {
+      "id": "code-line-height-in-pixels",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-shell/package.json",
+      "old": "\"editor.lineHeight\": 2.0,",
+      "new": "\"editor.lineHeight\": 30,",
+      "expect": "فيُقرأ **بكسلات**",
+      "why": "‎30‎ تساوي ‎2.0×15‎ اليوم، لكنّ ما فوق ‎8‎ يُقرأ بكسلاتٍ ثابتة (fontInfo.ts:37): من يكبّر خطَّه إلى ‎20‎ يبقى سطرُه ‎30px‎ فتتداخل الهمزة [TY-02]."
+    },
+    {
+      "id": "terminal-line-height-to-code",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-shell/package.json",
+      "old": "\"terminal.integrated.lineHeight\": 2.8,",
+      "new": "\"terminal.integrated.lineHeight\": 2.0,",
+      "expect": "terminal.integrated.lineHeight` = 2.0",
+      "why": "الطرفيّةُ تعرض مخرجاتٍ قد تحمل تشكيلًا، فأرضيّتُها أرضيّةُ النثر لا الكود. فصلُ الأرضيّتين لا يُنزل كلَّ سطحٍ إلى قيمة الجذر [TY-02]."
+    },
+    {
+      "id": "debug-console-follows-code-root",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-shell/package.json",
+      "old": "\"debug.console.lineHeight\": 42,",
+      "new": "\"debug.console.lineHeight\": 30,",
+      "expect": "لا يطابق قياسَ النثر",
+      "why": "وحدةُ التصحيح تقرأ بكسلات، فلا تتبع الجذرَ آليًّا؛ نزولُها إلى ‎30px‎ مع الكود يقصّ تشكيلَ رسائل الأخطاء العربيّة [TY-02 · DG-01]."
+    },
+    {
+      "id": "plain-ink-em-hand-edited",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/dx/arabic_ink.measured.json",
+      "old": "\"plainInkEm\": 1.867,",
+      "new": "\"plainInkEm\": 1.86,",
+      "expect": "لا يطابق قياسَه",
+      "why": "الأرضيّةُ تُشتقّ من البكسلات المقيسة؛ تعديلُ الـem باليد لتمرير قيمةٍ أكثف يكسر الصلةَ بالقياس دون أن يلاحظ أحد [TY-02]."
+    },
+    {
+      "id": "upstream-round-is-bankers",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_patchers.py",
+      "old": "return int(x + 0.5)",
+      "new": "return round(x)",
+      "expect": "لا يقرّب النصفَ",
+      "why": "‏`round` في بايثون تقرّب النصفَ إلى الزوجيّ (‎28.5→28‎) والمنبعُ إلى أعلى (‎29‎): فيحكم الحارسُ على بكسلٍ لا يرسمه المحرّر [TY-02]."
+    },
+    {
+      "id": "scm-input-line-height-loses-override",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/core/030-simple-editor-rtl-input.patch",
+      "old": "getValue<number>('editor.lineHeight', { overrideIdentifier: 'scminput' });",
+      "new": "getValue<number>('editor.lineHeight');",
+      "expect": "بلا `overrideIdentifier: 'scminput'`",
+      "why": "رقعةٌ أُعيد توليدُها عند مزامنة المنبع تُسقط المعرِّف، فيأخذ صندوقُ الالتزام قيمةَ الكود ‎2.0‎ ويتداخل تشكيلُ رسالته. ولا يمسكه حيًّا إلّا مِجَسٌّ يدويّ [SC-01 · TY-02]."
+    },
+    {
+      "id": "ty02-verdict-by-line-height",
+      "guardFile": "tests/runtime/ty02.test.mjs",
+      "guard": "node --test tests/runtime/ty02.test.mjs",
+      "file": "tests/runtime/ty02.mjs",
+      "old": "const isProse = prose.has(m.modeId);",
+      "new": "const isProse = m.lineHeightEm >= 2.5;",
+      "expect": "سقطت كتلتُه",
+      "why": "الحكمُ بارتفاع السطر لا بلغة المحرّر يُنجح كلَّ رقمٍ بتعريفه: نثرٌ سقطت كتلتُه يُقاس بأرضيّة الكود فيخضرّ [TY-02]."
+    },
+    {
+      "id": "ty02-unknown-mode-as-code",
+      "guardFile": "tests/runtime/ty02.test.mjs",
+      "guard": "node --test tests/runtime/ty02.test.mjs",
+      "file": "tests/runtime/ty02.mjs",
+      "old": "  if (!m.modeId) return { status: \"skip\", detail: \"لا data-mode-id على حاوية المحرّر — لا يُعرَف السطح\" };\n",
+      "new": "",
+      "expect": "لغةٌ مجهولةٌ تُتخطّى",
+      "why": "محرّرٌ بلا لغةٍ معروفةٍ يُحسَب كودًا فيُقاس بالأرضيّة الأرخى: سطرُ نثرٍ ضيّقٌ ينجح [TY-02]."
+    },
+    {
+      "id": "ty02-margin-ignored",
+      "guardFile": "tests/runtime/ty02.test.mjs",
+      "guard": "node --test tests/runtime/ty02.test.mjs",
+      "file": "tests/runtime/ty02.mjs",
+      "old": "  if (margin < MARGIN) return",
+      "new": "  if (margin < 0) return",
+      "expect": "بهامشٍ ضيّق",
+      "why": "بلا هامشٍ لتفاوت المنصّات ينجح ‎29px‎ للكود و‎41px‎ للنثر — والتداخلُ يقع على جهازٍ آخرَ بأوّل محرفٍ أطول [TY-02]."
+    },
+    {
       "id": "download-url-drifts",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",

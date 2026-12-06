@@ -159,7 +159,7 @@ node tests/runtime/launch.mjs --welcome --spec        # تشغيلة صفحة ا
 #   ‏--folder لازم لأسطح الشجرة (المستكشف/الإعدادات/Git)، و--tabs لمِجَسّ إفلات التبويبات.
 
 # L3 الوقتيّ — (ب) نسخة مُطلَقة يدويًّا (كما كان):
-Mihrab.exe --remote-debugging-port=9222 --remote-allow-origins=* tests/runtime/fixtures/rtl_fixture.txt
+Mihrab.exe --remote-debugging-port=9222 --remote-allow-origins=* tests/runtime/fixtures/rtl_code_probe.py tests/runtime/fixtures/rtl_fixture.txt
 node tests/runtime/run.mjs                   # Node ≥ 22
 MIHRAB_L3_STRICT=1 node tests/runtime/run.mjs  # صارم: التخطّي = فشل (للحجب)
 ```
