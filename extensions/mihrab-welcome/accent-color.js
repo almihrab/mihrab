@@ -1,7 +1,8 @@
 "use strict";
 /**
- * [AC-01] لونُ التطبيق — يختار المستخدمُ لونَ التمييز (الحافّةَ المركَّزة، والأزرار، وشريطَ الحالة،
- * والشارات، والتبويبَ النشِط، وتوهّجَ الزجاج) من ألوانٍ مقيسةٍ أو لونٍ يكتبه بنفسه.
+ * [AC-01] لونُ التطبيق — يختار المستخدمُ لونَ التمييز (حافّةَ التركيز، والأزرار، وشريطَ الحالة،
+ * والشارات، والتبويبَ النشِط، وتوهّجَ الزجاج) من ألوانٍ مقيسةٍ أو لونٍ يلتقطه بنفسه بأداة الالتقاط
+ * ([AC-02]، ‏accent-picker.js).
  *
  * ## الآليّة: ‏`workbench.colorCustomizations` لا سماتٌ جديدة
  * سمةٌ لكلّ لونٍ تضاعف ملفّاتِ السمات سبعَ مرّات، وتُسقط ورقةَ الزجاج (المعلَّقةَ على صنفَي سِمتَي
@@ -30,11 +31,17 @@
  * واللونُ المخصَّص يُقرَّب بأصغر خطوةٍ تجتاز القيودَ كلَّها معًا (‏fitAccent).
  */
 
+const { openPicker, revealOpenPicker } = require("./accent-picker.js");
+
 const SECTION = "mihrab.appearance";
 const ACCENT_KEY = "accentColor";
 const CUSTOM_KEY = "customAccentColor";
 const CHOOSE_CMD = "mihrab.chooseAccentColor";
+const PICK_CMD = "mihrab.pickAccentColor";
 const OWNED_STATE_KEY = "mihrab.accent.owned";
+// [AC-02] ما كان قبل أداة الالتقاط ما دامت مفتوحة: معاينتُها تُكتب في الإعدادات، فانهيارُ المضيف أو إعادةُ تحميل
+// النافذة قبل الاعتماد كانت تُبقي المعاينةَ كأنّها اعتُمدت — فتُعاد هذه عند الإقلاع التالي (مراجعةُ التجربة).
+const PICKER_PENDING_KEY = "mihrab.accent.pickerPending";
 const CUSTOM_ID = "custom";
 const DEFAULT_ID = "teal";
 
@@ -356,12 +363,17 @@ function violations(accent, theme) {
  * ثمّ الحفظُ، ثمّ التطبيقُ — ثلاثُ مرّاتٍ للّون نفسِه — بحسابٍ واحد. وعند الإقلاع يُبذَر من حالة الامتداد (‏seedFit).
  */
 const fitMemo = new Map();
+// حدُّ الذاكرة: كلُّ لونٍ تعاينه أداةُ الالتقاط يُحفَظ، فسحبٌ طويلٌ كان ينمّيها بلا حدّ (مراجعةُ الشيفرة).
+const FIT_MEMO_MAX = 64;
 
 function fitAccent(hex, theme) {
   if (!parseHex(hex)) return null;
   const base = toHex(parseHex(hex));
   const key = theme.label + base;
-  if (!fitMemo.has(key)) fitMemo.set(key, fitSearch(base, theme));
+  if (!fitMemo.has(key)) {
+    if (fitMemo.size >= FIT_MEMO_MAX) fitMemo.delete(fitMemo.keys().next().value);
+    fitMemo.set(key, fitSearch(base, theme));
+  }
   return fitMemo.get(key);
 }
 
@@ -392,7 +404,7 @@ function fitSearch(base, theme) {
 
 /**
  * اللونُ المعتمَد لكلّ سمة، أو null لـ«الفيروزيّ» (السمةُ كما هي) أو لمدخلٍ لا يصلح. وشرطُ السمتين معًا دفاعيّ:
- * لم يوجد لونٌ يتعذّر تقريبُه في إحداهما (‏216‏ لونًا على شبكةٍ و‏54‏ عيّنة) — فهو ورسالةُ الخطأ في ‏askCustom
+ * لم يوجد لونٌ يتعذّر تقريبُه في إحداهما (‏216‏ لونًا على شبكةٍ و‏54‏ عيّنة) — فهو ورسالةُ «لا يمكن» في أداة الالتقاط
  * لا يبلغهما اختبار، ويبقيان لأنّ نموذجًا يتغيّر قد يجعل لونًا متعذّرًا.
  */
 function resolveAccent(id, customHex) {
@@ -571,34 +583,67 @@ async function setAccent(vscode, id) {
     .update(ACCENT_KEY, id, vscode.ConfigurationTarget.Global);
 }
 
-/** يسأل عن لونٍ مخصَّص بصيغة ‎#RRGGBB‎ ويخبر إن قُرِّب ليقرأ النصُّ فوقه. */
-async function askCustom(vscode) {
-  const conf = vscode.workspace.getConfiguration(SECTION);
-  const value = await vscode.window.showInputBox({
-    title: "لونٌ مخصَّص",
-    prompt: "اكتب اللونَ بصيغة ‎#RRGGBB‎ — يُقرَّب قليلًا إن لزم كي يبقى النصُّ فوقه مقروءًا.",
-    value: conf.get(CUSTOM_KEY, "") || "#31A796",
-    // الصيغةُ وحدها مع كلّ ضغطة: التقريبُ ثقيلٌ (‎≤0.45s‎) فيُحسَب مرّةً بعد الاعتماد لا مع كلّ حرف.
-    validateInput: (v) => (parseHex(v) ? null : "الصيغة: ‎#RRGGBB‎، مثل ‎#3A7BD5‎"),
+/**
+ * [AC-02] أداةُ الالتقاط (‏accent-picker.js): يختار المستخدمُ لونًا مخصَّصًا بيده، أو لونًا جاهزًا، ويعاينه حيًّا.
+ * تبدأ من اللون الحاليّ بقيمة السمة المفتوحة، والإغلاقُ بلا اعتمادٍ يعيد اللونَ السابقَ وقيمتَه المخصَّصة كما كانا.
+ * ‏`previousId`: اللونُ قبل قائمة الاختيار (‏choose) — فما عاينته القائمةُ قبل فتح الأداة يُعاد أوّلًا.
+ * ‏`ctx`: ‏`{ state, extensionUri }` من التفعيل — حالةُ «ما قبل الأداة» تُحفَظ ما دامت مفتوحة، وأيقونةُ تبويبها.
+ * وأداةٌ مفتوحةٌ تُبرَز ولا تُفتح ثانية: الثانيةُ كانت تحفظ معاينةَ الأولى «سابقًا» (مراجعةُ الشيفرة).
+ */
+async function pickCustom(vscode, previousId, ctx = {}) {
+  const existing = revealOpenPicker();
+  if (existing) return existing;
+  const conf = () => vscode.workspace.getConfiguration(SECTION);
+  const prevId = previousId || conf().get(ACCENT_KEY, DEFAULT_ID);
+  const previousHex = conf().get(CUSTOM_KEY, "");
+  if (conf().get(ACCENT_KEY, DEFAULT_ID) !== prevId) await setAccent(vscode, prevId);
+  const kind = vscode.window.activeColorTheme && vscode.window.activeColorTheme.kind;
+  const side = kind === 1 || kind === 4 ? "light" : "dark"; // ‏ColorThemeKind: ‏Light = 1، ‏HighContrastLight = 4
+  const preset = ACCENTS.find((a) => a.id === prevId);
+  const start = prevId === CUSTOM_ID && parseHex(previousHex)
+    ? { hex: toHex(parseHex(previousHex)), preset: null }
+    : { hex: (preset || ACCENTS[0])[side], preset: (preset || ACCENTS[0]).id };
+  const write = async (choice) => {
+    if (choice.id) return setAccent(vscode, choice.id);
+    await conf().update(CUSTOM_KEY, toHex(parseHex(choice.hex)), vscode.ConfigurationTarget.Global);
+    if (conf().get(ACCENT_KEY, DEFAULT_ID) !== CUSTOM_ID) await setAccent(vscode, CUSTOM_ID);
+  };
+  const state = ctx.state;
+  if (state) await state.update(PICKER_PENDING_KEY, { id: prevId, hex: previousHex });
+  const clearPending = async () => { if (state) await state.update(PICKER_PENDING_KEY, undefined); };
+  const icon = (n) => vscode.Uri.joinPath(ctx.extensionUri, "media", `accent-picker-${n}.svg`);
+  return openPicker(vscode, {
+    start,
+    presets: ACCENTS.map((a) => ({ id: a.id, label: a.label, dark: a.dark, light: a.light })),
+    fit: (hex) => (parseHex(hex) ? resolveAccent(CUSTOM_ID, hex) : null),
+    fitPreset: (id) => {
+      const a = ACCENTS.find((x) => x.id === id);
+      return a ? { dark: a.dark, light: a.light } : null;
+    },
+    iconPath: ctx.extensionUri && vscode.Uri ? { light: icon("light"), dark: icon("dark") } : undefined,
+    onPreview: write,
+    onAccept: async (choice) => { await write(choice); await clearPending(); },
+    onCancel: async () => {
+      await restoreAccent(vscode, prevId, previousHex);
+      await clearPending();
+    },
   });
-  if (value === undefined) return false;
-  const hex = toHex(parseHex(value));
-  if (!resolveAccent(CUSTOM_ID, hex)) {
-    void vscode.window.showErrorMessage(`لا يمكن جعلُ ‎${hex}‎ مقروءًا في السمتين — بقي اللونُ السابق.`);
-    return false;
-  }
-  await conf.update(CUSTOM_KEY, hex, vscode.ConfigurationTarget.Global);
-  await setAccent(vscode, CUSTOM_ID);
-  const r = resolveAccent(CUSTOM_ID, hex);
-  if (r && (r.dark !== hex || r.light !== hex)) {
-    void vscode.window.showInformationMessage(
-      `قُرِّب اللونُ كي يبقى النصُّ مقروءًا: ‎${r.dark}‎ في الداكنة و‎${r.light}‎ في الفاتحة.`);
-  }
-  return true;
+}
+
+/**
+ * يعيد اللونَ ثمّ قيمتَه المخصَّصة، ولا يكتب ما لم يتغيّر. المعرّفُ أوّلًا: حذفُ المخصَّص والمعرّفُ ما زال «مخصَّصًا»
+ * كان يُطبّق الفيروزيَّ لحظةً ثمّ اللونَ السابق — وميضٌ وكتابتان (مراجعةُ الشيفرة).
+ */
+async function restoreAccent(vscode, id, hex) {
+  const conf = () => vscode.workspace.getConfiguration(SECTION);
+  if (conf().get(ACCENT_KEY, DEFAULT_ID) !== id) await setAccent(vscode, id);
+  if (conf().get(CUSTOM_KEY, "") !== hex) await conf().update(CUSTOM_KEY, hex || undefined, vscode.ConfigurationTarget.Global);
 }
 
 /** القائمةُ: معاينةٌ حيّةٌ وأنت تتنقّل، وتُعاد القيمةُ السابقة إن أُغلِقت بلا اختيار. */
-async function choose(vscode) {
+async function choose(vscode, ctx) {
+  const open = revealOpenPicker();
+  if (open) return open; // الأداةُ مفتوحة: تُبرَز — قائمةٌ فوقها كانت تعاين لونًا تحسبه الأداةُ «سابقًا»
   const conf = vscode.workspace.getConfiguration(SECTION);
   const previous = conf.get(ACCENT_KEY, DEFAULT_ID);
   const items = ACCENTS.map((a) => ({
@@ -607,7 +652,7 @@ async function choose(vscode) {
     description: `${a.dark} · ${a.light}`,
     detail: a.detail,
   }));
-  items.push({ id: CUSTOM_ID, label: "لونٌ مخصَّص…", description: conf.get(CUSTOM_KEY, "") || "" });
+  items.push({ id: CUSTOM_ID, label: "لونٌ مخصَّص…", description: conf.get(CUSTOM_KEY, "") || "", detail: "مربّعُ ألوانٍ وشريطُ درجةٍ وقطّارة" });
   const qp = vscode.window.createQuickPick();
   qp.title = "لونُ التطبيق";
   qp.placeholder = "تنقّل لتعاين اللون، ثمّ Enter لاعتماده";
@@ -615,11 +660,12 @@ async function choose(vscode) {
   qp.activeItems = items.filter((i) => i.id === previous);
   let accepted = false;
   let previewTimer;
+  let previewing = Promise.resolve(); // آخرُ معاينةٍ تُكتب — تُنتظر قبل فتح الأداة فلا تنتهي بعد أن تقرأ «السابق»
   qp.onDidChangeActive((active) => {
     const it = active[0];
     if (!it || it.id === CUSTOM_ID) return;
     clearTimeout(previewTimer);
-    previewTimer = setTimeout(() => void setAccent(vscode, it.id), 120);
+    previewTimer = setTimeout(() => { previewing = setAccent(vscode, it.id); }, 120);
   });
   return new Promise((resolve) => {
     qp.onDidAccept(async () => {
@@ -633,9 +679,8 @@ async function choose(vscode) {
         return resolve(false);
       }
       if (it.id === CUSTOM_ID) {
-        const ok = await askCustom(vscode);
-        if (!ok) await setAccent(vscode, previous);
-        return resolve(ok);
+        await previewing.catch(() => {});
+        return resolve(await pickCustom(vscode, previous, ctx));
       }
       await setAccent(vscode, it.id);
       resolve(true);
@@ -660,6 +705,7 @@ function activateAccent(vscode, context) {
   const state = context.globalState;
   // الملكيّةُ تُزامَن مع الإعدادات (‏Settings Sync)، فلا تصل التخصيصاتُ إلى جهازٍ آخر بلا مالكها.
   if (typeof state.setKeysForSync === "function") state.setKeysForSync([OWNED_STATE_KEY]);
+  const ctx = { state, extensionUri: context.extensionUri };
   let queue = Promise.resolve();
   const settled = async () => {
     for (let i = 0; i < 3; i++) {
@@ -669,9 +715,19 @@ function activateAccent(vscode, context) {
     }
   };
   const run = () => (queue = queue.then(settled).catch((e) => console.error("[AC-01] تعذّر تطبيقُ لون التطبيق:", e)));
+  // معاينةُ أداةٍ لم تُعتمَد ولم تُلغَ (انهار المضيفُ أو أُعيد تحميلُ النافذة): يعود ما كان قبلها، ثمّ يُطبَّق.
+  // ونافذةٌ ثانيةٌ تُفتح والأداةُ مفتوحةٌ في الأولى تعيده أيضًا — والمعاينةُ التالية فيها تُكتب من جديد.
+  const pending = state.get(PICKER_PENDING_KEY);
+  queue = queue.then(async () => {
+    if (pending && typeof pending === "object" && typeof pending.id === "string") {
+      await restoreAccent(vscode, pending.id, typeof pending.hex === "string" ? pending.hex : "");
+      await state.update(PICKER_PENDING_KEY, undefined);
+    }
+  }).catch((e) => console.error("[AC-02] تعذّرت إعادةُ ما قبل أداة الالتقاط:", e));
   void run();
   return [
-    vscode.commands.registerCommand(CHOOSE_CMD, () => choose(vscode)),
+    vscode.commands.registerCommand(CHOOSE_CMD, () => choose(vscode, ctx)),
+    vscode.commands.registerCommand(PICK_CMD, () => pickCustom(vscode, undefined, ctx)),
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration(SECTION + "." + ACCENT_KEY) || e.affectsConfiguration(SECTION + "." + CUSTOM_KEY)) run();
     }),
@@ -679,6 +735,11 @@ function activateAccent(vscode, context) {
 }
 
 module.exports = {
+  PICK_CMD,
+  PICKER_PENDING_KEY,
+  pickCustom,
+  FIT_MEMO_MAX,
+  fitMemoSize: () => fitMemo.size,
   CHOOSE_CMD,
   SECTION,
   ACCENT_KEY,
