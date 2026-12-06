@@ -22,6 +22,7 @@ on:
       - 'build/lib/app_host.py'
       - 'build/lib/web_tree.py'
       - 'build/lib/urls.py'
+      - 'build/fetch_docs_media.py'
       - '.github/workflows/app-deploy.yml'
       - '.github/cloudflare/**'
   workflow_dispatch:
@@ -60,6 +61,7 @@ jobs:
         run: gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$FILE" --dir "$RUNNER_TEMP/dl"
 
       # صفحةُ ‎404‎ من الموقع نفسِه، والبصمةُ والحجمُ من المانيفست المتعقَّب لا من الإصدار.
+      # وبناءُ الموقع بلا شبكة: فيديو التوثيق يُجلَب ببصمته قبله [MEDIA-01].
       - name: المقابلةُ والفكُّ وإعدادُ المضيف
         if: steps.manifest.outputs.web == 'true'
         env:
@@ -67,6 +69,7 @@ jobs:
           SHA256: ${{ steps.manifest.outputs.sha256 }}
           SIZE: ${{ steps.manifest.outputs.size }}
         run: |
+          python build/fetch_docs_media.py
           python site/build.py
           python build/lib/app_host.py unpack "$RUNNER_TEMP/dl/$FILE" "$SHA256" "$SIZE" \
             site/public/404.html "$RUNNER_TEMP/work"
