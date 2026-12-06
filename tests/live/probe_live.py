@@ -350,7 +350,7 @@ def _same(base, path, hd, keys):
 
 # ── ٩) المضيفُ يرسل ما كتبه إعدادُ الموقع ──
 def q9_site_host():
-    keys = ("content-security-policy", "x-content-type-options", "referrer-policy")
+    keys = ("content-security-policy", "x-content-type-options", "referrer-policy", "strict-transport-security")
     st, hd, _ = get(ORIGIN + "/", follow=False)
     check(st == 200, "‏%s/ ⇒ %d [LIVE-01]" % (ORIGIN, st))
     _same(ORIGIN, "/", hd, keys)

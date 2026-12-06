@@ -12075,6 +12075,49 @@
       "new": "\"README.md\": \"mihrab-readme\",",
       "expect": "«mihrab-readme» بلا تعريف في iconDefinitions",
       "why": "[L0-9] مرجعٌ مكسورٌ تحت fileNames: الخريطةُ الثانية في حلقة _refs، فخطأٌ في اسم README/LICENSE يمرّ لولاها."
+    },
+    {
+      "id": "host-no-hsts",
+      "file": "site/sitegen/host.py",
+      "old": "        (\"Strict-Transport-Security\", HSTS),\n",
+      "new": "",
+      "expect": "Strict-Transport-Security = ''",
+      "why": "[HOST-01] الموقعُ بلا HSTS: الطلبُ الأوّل بـhttp يُعترض فيُخدَم زائرُ صفحة التنزيل نسخةً مزوَّرة.",
+      "sec": "s44_host01_headers",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "host-hsts-subdomains",
+      "file": "site/sitegen/host.py",
+      "old": "HSTS = \"max-age=1200\"",
+      "new": "HSTS = \"max-age=1200; includeSubDomains\"",
+      "expect": "includeSubDomains وpreload قرارٌ مستقلّ",
+      "why": "[HOST-01] ‏includeSubDomains يُلزم كلَّ نطاقٍ فرعيٍّ بـHTTPS دون قرار، ويصعب عكسُه.",
+      "sec": "s44_host01_headers",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "host-hsts-too-short",
+      "file": "site/sitegen/host.py",
+      "old": "HSTS = \"max-age=1200\"",
+      "new": "HSTS = \"max-age=0\"",
+      "expect": "Strict-Transport-Security = 'max-age=0'",
+      "why": "[HOST-01] ‏max-age=0 يمحو السياسةَ من المتصفّح: ترويسةٌ حاضرةٌ لا تحمي شيئًا.",
+      "sec": "s44_host01_headers",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "live-hsts-unasked",
+      "file": "tests/live/probe_live.py",
+      "old": "    keys = (\"content-security-policy\", \"x-content-type-options\", \"referrer-policy\", \"strict-transport-security\")\n",
+      "new": "    keys = (\"content-security-policy\", \"x-content-type-options\", \"referrer-policy\")\n",
+      "expect": "الصفحةُ الأولى بلا HSTS",
+      "why": "[LIVE-01] نشرٌ لم يصل يترك الموقعَ بلا HSTS والمجسُّ أخضر.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
     }
   ]
 }
