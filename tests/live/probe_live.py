@@ -29,7 +29,8 @@
   ١٠) المحرِّرُ على أصله كما رفعه `app-deploy.yml` [DEP-03]، **حين يحمل مانيفستُ الشجرة `web`** (وإلّا لم
      يُنشر بعد، فأسئلتُه وأسئلةُ أصله في ١ و٣ متخطّاةٌ مُعلَنة): سياسةُ `app_host.py` حرفيًّا على `/`
      و`/index.html`، ومستندا الإطار ‎200‎ بلا تحويلٍ ولا سياسة، وملفٌّ تحت `node_modules/@…` يُخدَم — والتحويلُ
-     إلى `%40` (قِيس في `wrangler dev` وحده) يُعلَن إن وقع.
+     إلى `%40` (قِيس في `wrangler dev` وحده) يُعلَن إن وقع. وشاهدُ الإصدار (‏`mihrab-web.json`) هو `web`
+     مانيفستِ الشجرة: نشرٌ سقط أو تُخطّي بعد مانيفستٍ جديد يترك إصدارًا سابقًا يجتاز كلَّ ما سواه.
 
 **أصلٌ لا يُتَّصل به سؤالٌ أحمرُ لا سقوط:** كلُّ طلبٍ يمرّ بـ`get`، وفشلُ الاتّصال (اسمٌ لا يُحلّ، مهلة،
 اتّصالٌ مرفوض) يعود رمزَ ‎0‎ فتُكمل الأسئلةُ الباقية، ويُذكر سببُه مرّةً لكلّ مضيفٍ في آخر التقرير.
@@ -102,6 +103,14 @@ class _Follow(urllib.request.HTTPRedirectHandler):
 _FOLLOW = urllib.request.build_opener(_Follow)
 
 
+def _headers(msg):
+    """سطرا ترويسةٍ بالاسم نفسِه يُجمعان بفاصلةٍ كما يطبّقهما المتصفّح، لا يُختصران إلى أوّلهما كما
+    يفعل `dict()` على `HTTPMessage`: سطرُ سياسةٍ ثانٍ (قاعدةُ تحويلٍ في اللوحة) يُرى عدمَ مطابقة."""
+    if msg is None:
+        return {}
+    return {k: ", ".join(msg.get_all(k)) for k in dict.fromkeys(msg.keys())}
+
+
 def _transport(url, method, follow):
     # ‏`follow=False` لمن يسأل عن التحويل نفسِه: `urlopen` يتبع ‎301‎ افتراضيًّا فيرى ‎200‎
     # الوجهةِ بدل التحويل — قِيس بخادمٍ محلّيٍّ يردّ ‎301‎ — فيعمى عن `Location`.
@@ -109,9 +118,9 @@ def _transport(url, method, follow):
     _open = _FOLLOW.open if follow else _NOFOLLOW.open
     try:
         with _open(req, timeout=TIMEOUT) as r:
-            return r.status, dict(r.headers), (r.read() if method == "GET" else b"")
+            return r.status, _headers(r.headers), (r.read() if method == "GET" else b"")
     except urllib.error.HTTPError as e:
-        return e.code, dict(e.headers), (e.read() if method == "GET" else b"")
+        return e.code, _headers(e.headers), (e.read() if method == "GET" else b"")
 
 
 def get(url, method="GET", follow=True):
@@ -247,11 +256,16 @@ def q5_ci():
     if runs is None:
         notes.append("⏭️  gh غيرُ متاح أو بلا صلاحيّة — سؤالُ CI متخطًّى مُعلَنًا [LIVE-01]")
         return
-    # تشغيلٌ جارٍ لا حكمَ له بعد: يُعلَن، ويُحكَم على آخرِ منتهٍ قبله.
+    # تشغيلٌ جارٍ لا حكمَ له بعد، والمُلغى لا حكمَ له أبدًا: مجموعةُ التزامن في build-matrix.yml تُلغي
+    # المنتظِرَ حين تصل دفعةٌ ثالثة. كلاهما يُعلَن، ويُحكَم على آخرِ منتهٍ بنتيجةٍ قبلهما.
     for r in runs:
         if r.get("status") != "completed":
             notes.append("⏳ مصفوفةُ بناءٍ جاريةٌ على main ‏(%s، %s) — يُحكَم على آخرِ منتهٍ [LIVE-01]"
                          % (r.get("headSha", "")[:7], r.get("createdAt", "")[:10]))
+            continue
+        if r.get("conclusion") in ("cancelled", "skipped"):
+            notes.append("⏭️  مصفوفةُ بناءٍ %s على main ‏(%s، %s) — يُحكَم على ما قبلها [LIVE-01]"
+                         % (r.get("conclusion"), r.get("headSha", "")[:7], r.get("createdAt", "")[:10]))
             continue
         run = r
         break
@@ -358,7 +372,7 @@ def q9_site_host():
 
 
 # ── ١٠) المحرِّرُ على أصله ──
-def q10_app():
+def q10_app(web):
     for path in ("/", "/index.html"):
         st, hd, body = get(APP + path, follow=False)
         check(st == 200 and b"<html" in body.lower(), "‏%s%s ⇒ %d [DEP-03]" % (APP, path, st))
@@ -373,12 +387,23 @@ def q10_app():
         notes.append("ℹ️  ‏`@` في المسار يحوّله المضيفُ إلى `%%40` (‏%d) — رحلةٌ يتبعها المتصفّح [DEP-03]" % st)
         st, hd, _ = get(APP + "/" + APP_NM, "HEAD")
     check(st == 200, "‏%s ⇒ %d [DEP-03]" % (APP_NM, st))
+    st, _hd, body = get(APP + "/" + app_host.WITNESS, follow=False)
+    try:
+        live = json.loads(body.decode("utf-8")) if st == 200 else None
+    except ValueError:
+        live = None
+    check(live == web, "‏%s/%s = `web` مانيفستِ الشجرة (حيًّا: %s، في الشجرة: %s) — نشرٌ سقط أو تُخطّي؟ [DEP-03]"
+          % (APP, app_host.WITNESS, live.get("file") if isinstance(live, dict) else "%d" % st, web.get("file")))
 
 
 def main():
     del fails[:], notes[:]
     unreachable.clear()
-    web = "web" in tree_manifest()
+    try:
+        web = tree_manifest().get("web")
+    except (OSError, ValueError, AttributeError) as e:   # مانيفستُ الشجرة معطوب: أحمرُ، والأسئلةُ تمضي بلا محرِّر
+        fails.append("❌ مانيفستُ الشجرة (site/data/releases.json) لا يُقرأ: %s [LIVE-01]" % e)
+        web = None
     if not web:
         notes.append("⏭️  مانيفستُ الشجرة بلا `web`: المحرِّرُ لم يُنشر، فأسئلةُ %s متخطّاةٌ مُعلَنة [DEP-03]" % APP)
     q1_cert([HOST] + ([APP_HOST] if web else []))
@@ -391,7 +416,7 @@ def main():
     q8_one_address()
     q9_site_host()
     if web:
-        q10_app()
+        q10_app(web)
     for host, why in sorted(unreachable.items()):
         fails.append("❌ ‏%s لا يُتَّصل به: %s — أسئلتُه أعلاه ‎0‎ [LIVE-01]" % (host, why))
     for n in notes:
