@@ -54,6 +54,9 @@ const FIXTURE = join(HERE, "fixtures", "rtl_fixture.txt");
 // كلّ تشغيلة لا في التشغيلات التي تذكرها يدويًّا. وهي كذلك التبويبُ الثاني الذي يحتاجه
 // مِجَسّ إفلات التبويبات (كان يُتخطّى بلا `--tabs`).
 const NOTES_PROBE = join(HERE, "fixtures", "release_notes_probe.md");
+// عيّنةُ كودٍ (‏python) لمِجَسّ ‎TY-02 (كود)‎: أرضيّةُ الكود لا يقيسها سطرُ العيّنة النصّيّة، فهي
+// كتلةُ نثر. تُفتَح في تبويبٍ خلفيٍّ قبل العيّنة كي تبقى العيّنةُ النشطة.
+const CODE_PROBE = join(HERE, "fixtures", "rtl_code_probe.py");
 
 const argv = process.argv.slice(2);
 const has = f => argv.includes(f);
@@ -236,6 +239,7 @@ function launch() {
     const extra = val("--tabs", "");
     if (extra) for (const f of extra.split(",")) if (f.trim()) args.push(resolve(f.trim()));
     args.push(NOTES_PROBE);
+    args.push(CODE_PROBE);
     args.push(FIXTURE);
   }
   // ‏--folder <مسار>: يفتح مجلّدًا معه. لازمٌ لأسطح **الشجرة** (المستكشف، الإعدادات، Git):
