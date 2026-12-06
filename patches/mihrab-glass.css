@@ -51,9 +51,13 @@
 			   السفلى وشريطَ الحالة ببنّيٍّ (‏#2f382e‏) ولا يزيد الوضوح — فأُزيل بطلب المالك، ويتبع لونَ التطبيق. */
 			--mihrab-glow-bottom: 30%;
 			/* [AC-03] لونُ التوهّج: لونُ التطبيق نفسُه، وشفافيّتُه «قوّةُ التوهّج» — لونٌ يساهم به امتدادُ الترحيب
-			   (‏mihrab.glassGlow، افتراضُه ‏focusBorder كاملًا) ويكتبه حين يخفّ التوهّج: بيد المستخدم، أو لأنّ الزجاجَ
-			   أشفُّ من أن يُقرأ النصُّ فوق توهّجٍ كامل. فالنسبتان أعلاه هما الذروة، وشفافيّتُه تضرب فيهما. */
-			--mihrab-glow-color: var(--vscode-mihrab-glassGlow, var(--vscode-focusBorder));
+			   (‏mihrab.glassGlow، افتراضُه ‏focusBorder كاملًا) ويكتبه حين يخفّ التوهّج (بيد المستخدم، أو لأنّ الزجاجَ
+			   أشفُّ من أن يُقرأ النصُّ فوق توهّجٍ كامل) وكلّما شفَّ الزجاجُ عن الافتراض. فالنسبتان أعلاه هما الذروة،
+			   وشفافيّتُه تضرب فيهما.
+			   ‏**واحتياطُه لمن عطّل الامتداد** (فلا لونَ مساهَمًا ولا مَن يخفّف): لونُ التمييز يخفّ نقطتين لكلّ نقطةٍ تشفّ
+			   تحت الافتراض (‎50 ⇐ 40%‎) — تحت أدنى ما يُقرأ مع الألوان السبعة عند كلّ كثافة، يقيسه L0 (مراجعةُ الشيفرة:
+			   الحدُّ الأدنى في الورقة كان يحمي القراءةَ بلا امتداد، فصار الاحتياطُ يحميها). */
+			--mihrab-glow-color: var(--vscode-mihrab-glassGlow, color-mix(in srgb, var(--vscode-focusBorder) calc(100% - max(0%, 80% - var(--modern-ui-glass-opacity, 80%)) * 2), transparent));
 			--mihrab-glass-sidebar: color-mix(in srgb, var(--vscode-sideBar-background) var(--mihrab-glass-tint), transparent);
 			--mihrab-glass-panel: color-mix(in srgb, var(--vscode-panel-background) var(--mihrab-glass-tint), transparent);
 			--mihrab-glass-activitybar: color-mix(in srgb, var(--vscode-modernActivityBar-background, var(--vscode-activityBar-background)) var(--mihrab-glass-tint), transparent);
@@ -67,6 +71,11 @@
 			--mihrab-glass-sheen-bottom: 7%;
 			--mihrab-glass-sheen: linear-gradient(180deg, color-mix(in srgb, white var(--mihrab-glass-sheen-top), transparent) 0%, transparent 40%, transparent 70%, color-mix(in srgb, white var(--mihrab-glass-sheen-bottom), transparent) 100%);
 			--mihrab-glass-edge: color-mix(in srgb, white 24%, transparent);
+			/* [AC-03] إطارُ البطاقة: بلا توهّجٍ (قوّةُ ‏0) أو بزجاجٍ أشفّ لا يُميّز البطاقةَ عن القشرة شيء — ‎1.02–1.07:1‎ في
+			   الداكنة، و‎1.03:1‎ في الفاتحة، وحافّةٌ بيضاءُ شعريّةٌ أعلاها وحدَه (مراجعةُ التجربة، وحارسُ L0 في الداكنة). إطارٌ
+			   من لون الأيقونات غير النشطة يُميّزها ‎≥1.3:1‎ عن القشرة وعن البطاقة نفسِها عند كلّ كثافة (‎15–65%‎) — يقيسه L0؛
+			   ‎20%‎ في الداكنة، وفي الفاتحة أدناه أكثر (السطحان الكريميّان أقرب). */
+			--mihrab-glass-ring: color-mix(in srgb, var(--vscode-activityBar-inactiveForeground) 20%, transparent);
 			--mihrab-glass-radius: 18px;
 			--mihrab-glass-tab-radius: 10px;
 			/* حافّةُ الحالة (الحبّةُ النشطة · الصفُّ المحدَّد): مؤشّرُ حالةٍ غيرُ نصّيّ، ‎≥3:1‎ مع ما حوله (WCAG 1.4.11)
@@ -131,11 +140,13 @@
 			   للقائمة كانت ‎3.3:1‎ (مراجعةُ التجربة). ‏0.85 أدنى ما يجتاز ‎4.5:1‎ ويُبقي الاختصارَ أخفَّ من التسمية؛ تقرؤه ورقةُ
 			   القائمة المولَّدة بعد ‏build/patch_menu_tokens.py، ويعبر حدَّ الظلّ بالوراثة. والداكنةُ تجتاز بـ0.7. */
 			--mihrab-menu-keybinding-opacity: 0.85;
+			/* [AC-03] إطارُ البطاقة في الفاتحة أقوى (انظر تعريفَه العامّ). */
+			--mihrab-glass-ring: color-mix(in srgb, var(--vscode-activityBar-inactiveForeground) 30%, transparent);
 		}
 
 		/* النافذةُ غيرُ النشطة يخفت توهّجُها — كما تخفت النوافذُ الخلفيّةُ في النظام؛ بقاؤه كاملًا كان يجعلها تبدو
 		   نشطة (مراجعةُ التجربة). المنبعُ يعلّم شريطَ العنوان بـ`.inactive` (‏titlebarPart.ts). والتباينُ يُقاس عند
-		   القيم النشطة (الأعلى)، فالخفوتُ لا ينقص منه. */
+		   القيمتين (‏titleInactive فوق هذا الخفوت)، وكلتاهما تُضرَب في شفافيّة لون التوهّج كالنشطة. */
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):has(.part.titlebar.inactive) {
 			--mihrab-glow-teal: 30%;
 			--mihrab-glow-bottom: 15%;
@@ -212,7 +223,7 @@
 			border-radius: inherit;
 			pointer-events: none;
 			background: var(--mihrab-glass-sheen), var(--mihrab-glass-sidebar);
-			box-shadow: inset 0 1px 0 var(--mihrab-glass-edge);
+			box-shadow: inset 0 1px 0 var(--mihrab-glass-edge), inset 0 0 0 1px var(--mihrab-glass-ring);
 			backdrop-filter: blur(var(--mihrab-glass-blur)) saturate(var(--mihrab-glass-saturate));
 		}
 

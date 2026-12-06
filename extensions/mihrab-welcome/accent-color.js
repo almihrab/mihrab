@@ -325,39 +325,51 @@ function glassChecks(accent, theme, G = MODEL.glass) {
 }
 
 /**
- * [AC-03/04] نموذجُ الزجاج بمظهرٍ غيرِ الافتراضيّ: الكثافةُ تتبع ‏modernUIFrostedGlassOpacity نقطةً بنقطة (كمعادلة
- * ‏--mihrab-glass-tint في الورقة)، والتوهّجاتُ الأربعُ (النشطةُ وغيرُ النشطة) تُضرَب في شفافيّة لون التوهّج — بايتًا
- * كما يُكتب (‏alpha ‎0–255‎)، فيُقاس ما يُرسَم لا تقريبُه.
+ * [AC-03/04] نموذجُ الزجاج بالمظهر: الكثافةُ تتبع ‏modernUIFrostedGlassOpacity كما هي (كمعادلة ‏--mihrab-glass-tint في
+ * الورقة، بلا تقريب: المنبعُ يقصرها على مداها ولا يقرّبها)، والتوهّجاتُ الأربعُ (النشطةُ وغيرُ النشطة) تُضرَب في
+ * شفافيّة لون التوهّج ‏`k` ‏(‎0–1‎).
  */
-function glassFor(opacity, alpha) {
-  const G = MODEL.glass, k = alpha / 255;
+function glassFor(opacity, k) {
+  const G = MODEL.glass;
   return { ...G, tint: G.tint + (opacity - OPACITY_DEFAULT) / 100,
     teal: G.teal * k, bottom: G.bottom * k, tealInactive: G.tealInactive * k, bottomInactive: G.bottomInactive * k };
 }
 
-/** حدودُ الإعدادات: قيمةٌ تالفةٌ أو خارجَ المدى تُقصَر عليه (المنبعُ يفعل ذلك بالكثافة)، وغيرُ العدد افتراضُها. */
+/** حدودُ الإعدادات: قيمةٌ تالفةٌ أو خارجَ المدى تُقصَر عليه، وغيرُ العدد افتراضُها. والقوّةُ عددٌ صحيح، والكثافةُ كما هي. */
 function lookOf(frosted, opacity, glow) {
-  const clamp = (x, lo, hi, d) => (typeof x === "number" && Number.isFinite(x) ? Math.min(hi, Math.max(lo, Math.round(x))) : d);
-  return { frosted: frosted !== false, opacity: clamp(opacity, OPACITY_MIN, OPACITY_MAX, OPACITY_DEFAULT), glow: clamp(glow, 0, 100, 100) };
+  const num = (x) => typeof x === "number" && Number.isFinite(x);
+  return { frosted: frosted !== false,
+    opacity: num(opacity) ? Math.min(OPACITY_MAX, Math.max(OPACITY_MIN, opacity)) : OPACITY_DEFAULT,
+    glow: num(glow) ? Math.min(100, Math.max(0, Math.round(glow))) : 100 };
 }
 
 /**
- * [AC-04] أقوى توهّجٍ (بايتُ الشفافيّة ‎0–255‎) لا يتجاوز ما طلبه المستخدم ويُقرأ معه النصُّ بهذا اللون وهذه الكثافة:
- * زجاجٌ أشفُّ يُظهر التوهّجَ من خلف البطاقات فينخفض التباين، فالكثافةُ تُطبَّق كما اختيرت ويُخفَّف التوهّجُ وحدَه
- * (بحثٌ ثنائيّ: أخفُّ توهّجٍ أسهل). وبلا توهّجٍ تجتاز الألوانُ كلُّها أدنى كثافة — يحرسه L0 لكلّ لون، فـ‎0‎ ملاذٌ أخير.
+ * [AC-04] قوّةُ التوهّج المكتوبة: نسبةٌ صحيحةٌ ‏‎0–100‎ — لأنّ المنبع يرسم شفافيّةَ اللون مقرَّبةً إلى منزلتين (‏formatRGBA:
+ * ‏toFixed(2))، فالمستوياتُ المرسومةُ مئةٌ وواحد لا ‏256. ‏`alphaByte(p)` بايتٌ يعود إلى ‏p/100 نفسِها حين يُرسَم (يحرسه
+ * اختبار): فما يقيسه النموذجُ هو المرسومُ لا تقريبُه — كان البايتُ يُرسَم أقوى بنحو ‏1.3‏ فيرسب ‎17%‎ ممّا خُفِّف (مراجعتا
+ * الشيفرة والاختبارات).
+ */
+function alphaByte(p) {
+  return Math.round(p * 2.55);
+}
+
+/**
+ * [AC-04] أقوى توهّجٍ (نسبةٌ ‏‎0–100‎) لا يتجاوز ما طلبه المستخدم **ولا يرسب ما دونه**، بهذا اللون وهذه الكثافة: زجاجٌ أشفُّ
+ * يُظهر التوهّجَ من خلف البطاقات فينخفض التباين، فالكثافةُ تُطبَّق كما اختيرت ويُخفَّف التوهّجُ وحدَه. صعودٌ من الصفر حتّى
+ * أوّل رسوب: الرسوبُ ليس رتيبًا تمامًا بالتوهّج (تقريبُ ‏mix إلى ‎8‎ بتّات يترك قيمًا ناجحةً معزولةً فوق أوّل رسوب)، والبحثُ
+ * الثنائيّ كان يقع على إحداها أو دونها بحسب مساره (مراجعةُ الشيفرة). وبلا توهّجٍ تجتاز الألوانُ أدنى كثافة (يحرسه L0
+ * للألوان السبعة وعيّنات)؛ ولونٌ لا يجتاز حتّى بلا توهّجٍ يُقال في سجلّ المضيف ويُكتب بلا توهّج.
  */
 const glowMemo = new Map();
 function glowFor(accent, theme, look) {
-  const want = Math.round(look.glow * 2.55);
-  const key = `${theme.label}${accent}|${look.opacity}|${want}`;
+  const key = `${theme.label}|${accent}|${look.opacity}|${look.glow}`;
   if (glowMemo.has(key)) return glowMemo.get(key);
-  const ok = (a) => Object.values(glassChecks(accent, theme, glassFor(look.opacity, a)).margin).every((m) => m >= 1);
-  let best = 0;
-  if (ok(want)) best = want;
-  else {
-    let lo = 0, hi = want; // ‏hi لا يُقرأ؛ ‏lo يُقرأ أو صفر
-    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (ok(m)) lo = m; else hi = m; }
-    best = lo;
+  const ok = (p) => Object.values(glassChecks(accent, theme, glassFor(look.opacity, p / 100)).margin).every((m) => m >= 1);
+  let best = -1;
+  while (best < look.glow && ok(best + 1)) best++;
+  if (best < 0) {
+    console.error(`[AC-04] ${accent} لا يُقرأ فوق زجاج ${theme.label} بكثافة ${look.opacity} حتّى بلا توهّج`);
+    best = 0;
   }
   if (glowMemo.size >= FIT_MEMO_MAX) glowMemo.delete(glowMemo.keys().next().value);
   glowMemo.set(key, best);
@@ -518,9 +530,11 @@ function desiredBlocks(id, customHex, look = DEFAULT_LOOK) {
   for (const t of ["dark", "light"]) {
     const accent = r ? r[t] : teal[t];
     const keys = r && r[t] !== teal[t] ? customizationsFor(accent, THEMES[t]) : {};
+    // يُكتب حين يخفّ التوهّج، **وحين يشفّ الزجاجُ عن الافتراض ولو لم يخفّ**: بلا قيمةٍ مكتوبةٍ ترسم الورقةُ احتياطَها
+    // المخفَّفَ بالكثافة (لمن عطّل الامتداد) — وهو أخفُّ ممّا يُقرأ فعلًا بهذا اللون.
     if (look.frosted) {
-      const a = glowFor(accent, THEMES[t], look);
-      if (a < 255) keys[GLOW_COLOR] = accent + alphaHex(a);
+      const p = glowFor(accent, THEMES[t], look);
+      if (p < 100 || look.opacity < OPACITY_DEFAULT) keys[GLOW_COLOR] = accent + alphaHex(alphaByte(p));
     }
     if (Object.keys(keys).length) out[`[${THEMES[t].label}]`] = keys;
   }
@@ -547,6 +561,15 @@ function recoverOwned(current, customHex, look = DEFAULT_LOOK) {
       if (!b || typeof b !== "object") continue;
       for (const [k, v] of Object.entries(keys)) if (b[k] === v) (owned[block] = owned[block] || {})[k] = v;
     }
+  }
+  // ‏[AC-04] ولونُ التوهّج بأيّ شفافيّة: كتبناه بمظهرٍ تغيّر منذ ذلك (كثافةٌ أو قوّة) — فلا يطابق ما نريده الآن، وكان
+  // يُعَدّ للمستخدم فيبقى توهّجٌ مخفَّفٌ لا يُمحى (مراجعتا الشيفرة والاختبارات). لنا إن كان لونُه لوناً نكتبه في هذه السمة.
+  for (const t of ["dark", "light"]) {
+    const block = `[${THEMES[t].label}]`, b = current && current[block];
+    const v = b && typeof b === "object" && b[GLOW_COLOR];
+    if (typeof v !== "string" || !/^#[0-9A-F]{8}$/.test(v)) continue;
+    const ours = ids.map((id) => (resolveAccent(id, customHex) || ACCENTS.find((a) => a.id === DEFAULT_ID))[t]);
+    if (ours.includes(v.slice(0, 7))) (owned[block] = owned[block] || {})[GLOW_COLOR] = v;
   }
   return owned;
 }
@@ -598,6 +621,9 @@ function mergeCustomizations(current, owned, desired) {
     const users = (k) => k in b && b[k] !== keys[k]; // للمستخدم — لا ندهسه
     for (const [k, v] of Object.entries(keys)) {
       if (users(k)) continue;
+      // ‏[AC-03] التوهّجُ بلون التمييز: إن كتب المستخدمُ ‏focusBorder بنفسه فالتوهّجُ يتبعه (افتراضُ اللون المساهَم) —
+      // ولونُنا بشفافيّةٍ كان يقلب لونَ التوهّج إلى لوننا حين يخفّ (مراجعةُ الشيفرة).
+      if (k === GLOW_COLOR && users("focusBorder")) continue;
       const pair = PAIRS.find((g) => g.includes(k));
       if (pair && pair.some((x) => x !== k && (x in keys ? users(x) : x in b))) continue;
       b[k] = v;
@@ -833,6 +859,7 @@ module.exports = {
   glassChecks,
   glassFor,
   glowFor,
+  alphaByte,
   lookOf,
   readLook,
   alphaHex,

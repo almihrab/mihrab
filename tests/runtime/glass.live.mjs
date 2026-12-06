@@ -1306,58 +1306,72 @@ async function measurePicker(cdp, A, settingsPath, expectState) {
 }
 
 /**
- * [AC-03/04] مظهرُ الزجاج في التطبيق نفسِه (السمةُ الفاتحة، واللونُ المخصَّصُ من الأداة): كثافةٌ ‏50 تجعل البطاقاتِ
- * ‎15%‎ ويكتب الامتدادُ توهّجًا مخفَّفًا تقرؤه الورقة؛ وقوّةٌ يختارها المستخدمُ تُكتب كما هي؛ وبلا زجاجٍ لا توهّجَ يُكتب؛
- * والعودةُ إلى الافتراض تمحو ما كتبه. القيمُ المنتظرة من الوحدة نفسِها (وحارسُ L0 ‏_accent_look حَكَمُها المستقلّ).
+ * [AC-03/04] مظهرُ الزجاج في التطبيق نفسِه، باللون المخصَّص من الأداة: كثافةٌ ‏50 تجعل البطاقاتِ ‎15%‎ ويكتب الامتدادُ
+ * توهّجًا مخفَّفًا **يُرسَم في ركن القشرة** (شفافيّةُ أوّل توقّفٍ في التدرّج = ‎0.55‎ × شفافيّةِ اللون المكتوب)، في الفاتحة
+ * ثمّ في الداكنة؛ وقوّةٌ يختارها المستخدمُ تُكتب كما هي؛ وبلا زجاجٍ لا توهّج؛ والعودةُ إلى الافتراض تمحو ما كتبه.
+ * القيمُ المنتظرة من الوحدة نفسِها (وحارسُ L0 ‏_accent_look حَكَمُها المستقلّ). (توهّجُ النافذة غير النشطة لا يُقاس هنا:
+ * المنبعُ يعلّمها من حدث ‏blur في النافذة نفسِها، وCDP لا يُطلقه — ومعادلتُه في الورقة والنموذج يحرسهما L0.)
  */
 async function measureLook(cdp, A, settingsPath, setKey, accentId, hex) {
-  const label = A.THEMES.light.label, block = () => ((JSON.parse(readFileSync(settingsPath, "utf8"))["workbench.colorCustomizations"] || {})[`[${label}]`] || {});
-  const del = (k) => { const { [k]: _, ...rest } = JSON.parse(readFileSync(settingsPath, "utf8")); writeFileSync(settingsPath, JSON.stringify(rest, null, 1), "utf8"); };
-  const want = (op, g, frosted = true) => A.desiredBlocks(accentId, hex, A.lookOf(frosted, op, g))[`[${label}]`]?.["mihrab.glassGlow"];
-  // ما تراه الورقة: لونُ التوهّج المحسوب، وكثافةُ بطاقة الشريط (شفافيّةُ خلفيّة طبقتها)، وبوّابةُ الزجاج.
+  const settings = () => JSON.parse(readFileSync(settingsPath, "utf8"));
+  const blockOf = (t) => ((settings()["workbench.colorCustomizations"] || {})[`[${A.THEMES[t].label}]`] || {});
+  const del = (k) => { const { [k]: _, ...rest } = settings(); writeFileSync(settingsPath, JSON.stringify(rest, null, 1), "utf8"); };
+  const want = (t, op, g, frosted = true) => A.desiredBlocks(accentId, hex, A.lookOf(frosted, op, g))[`[${A.THEMES[t].label}]`]?.["mihrab.glassGlow"];
+  // ما تراه الورقة: لونُ التوهّج المحسوب، وأوّلُ توقّفٍ في توهّج الركن العلويّ (المرسوم)، وكثافةُ بطاقة الشريط، والبوّابة.
+  // (بلا تعابيرَ نمطيّة: القالبُ يأكل خطوطَها المائلة.) والشفافيّةُ كما يكتبها المتصفّح: ‏color(srgb r g b / a) أو ‏rgba(…, a).
   const read = `(() => { const w = document.querySelector(".monaco-workbench"), sb = document.querySelector(".part.sidebar");
+    const grid = document.querySelector(".monaco-workbench > .monaco-grid-view");
+    const alphaOf = (c) => { if (!c) return null; const inner = c.slice(c.indexOf("(") + 1, c.lastIndexOf(")"));
+      return inner.includes("/") ? parseFloat(inner.split("/").pop()) : c.startsWith("rgba") ? parseFloat(inner.split(",").pop()) : 1; };
     const bg = sb ? getComputedStyle(sb, "::before").backgroundColor : "";
-    // شفافيّةُ اللون كما يكتبه المتصفّح: ‏color(srgb r g b / a) أو ‏rgba(r, g, b, a)، وبلا شفافيّةٍ ‎1‎ (بلا تعبيرٍ نمطيٍّ: القالبُ يأكل خطوطَه المائلة).
-    const inner = bg.slice(bg.indexOf("(") + 1, bg.lastIndexOf(")"));
-    const alpha = !bg ? null : inner.includes("/") ? parseFloat(inner.split("/").pop())
-      : bg.startsWith("rgba") ? parseFloat(inner.split(",").pop()) : 1;
+    const img = grid ? getComputedStyle(grid).backgroundImage : "";
+    const i = img.indexOf("color("), j = i < 0 ? -1 : img.indexOf(")", i);
+    const stop = i < 0 ? (img.startsWith("radial") ? img.slice(img.indexOf("rgba("), img.indexOf(")", img.indexOf("rgba(")) + 1) : "") : img.slice(i, j + 1);
+    const r = (x) => x == null ? null : +x.toFixed(3);
     return { glow: getComputedStyle(w).getPropertyValue("--vscode-mihrab-glassGlow").trim().toUpperCase(),
-      alpha: alpha == null ? null : +alpha.toFixed(3), bg, frosted: w.classList.contains("modern-ui-frosted-glass") }; })()`;
-  // المتغيّرُ يكتبه المنبع ‏rgba(r, g, b, a) بشفافيّةٍ مقرَّبةٍ إلى منزلتين: يُقارَن باللون المكتوب قناةً قناة.
-  const same = (css, hex) => {
+      alpha: r(alphaOf(bg)), stop: r(alphaOf(stop)), frosted: w.classList.contains("modern-ui-frosted-glass") }; })()`;
+  // المتغيّرُ يكتبه المنبع ‏rgba(r, g, b, a) بشفافيّةٍ مقرَّبةٍ إلى منزلتين، أو ‏#RRGGBB معتمًا: يُقارَن باللون المكتوب قناةً قناة.
+  const channels = (css) => {
+    if (css.startsWith("#")) return [1, 3, 5].map(i => parseInt(css.slice(i, i + 2), 16)).concat(css.length > 7 ? parseInt(css.slice(7, 9), 16) / 255 : 1);
     const n = css.slice(css.indexOf("(") + 1, css.lastIndexOf(")")).split(",").map(parseFloat);
-    const want = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).concat(parseInt(hex.slice(7, 9) || "FF", 16) / 255);
-    return n.length >= 3 && n.slice(0, 3).every((x, i) => x === want[i]) && Math.abs((n[3] ?? 1) - want[3]) < 0.006;
+    return n.length >= 3 ? [n[0], n[1], n[2], n[3] ?? 1] : null;
   };
-  const step = async (tag, glow, alpha, frosted = true) => {
+  const same = (css, hexA) => {
+    const g = channels(css), w = channels(hexA);
+    return !!g && g.slice(0, 3).every((x, i) => x === w[i]) && Math.abs(g[3] - w[3]) < 0.006;
+  };
+  const step = async (tag, t, glow, alpha, frosted = true) => {
+    const peak = glow ? 0.55 * +(channels(glow)[3]).toFixed(2) : null;
+    const good = (got) => (blockOf(t)["mihrab.glassGlow"] || undefined) === glow && got.frosted === frosted
+      && (!glow || (same(got.glow, glow) && Math.abs(got.stop - peak) < 0.006))
+      && (alpha == null || Math.abs(got.alpha - alpha) < 0.006);
     const t0 = Date.now();
     let got;
     for (;;) {
       got = await cdp.evaluate(read);
-      const fileOk = (block()["mihrab.glassGlow"] || undefined) === glow;
-      if (fileOk && got.frosted === frosted && (glow ? same(got.glow, glow) : true) && (alpha == null || Math.abs(got.alpha - alpha) < 0.006)) break;
-      if (Date.now() - t0 > 30000) break;
+      if (good(got) || Date.now() - t0 > 30000) break;
       await sleep(500);
     }
-    const fileGlow = block()["mihrab.glassGlow"];
-    if (fileGlow === glow && got.frosted === frosted && (!glow || same(got.glow, glow)) && (alpha == null || Math.abs(got.alpha - alpha) < 0.006)) {
-      ok(tag, `${glow || "بلا توهّجٍ مكتوب"} · كثافة ${got.alpha}`);
-    } else bad(tag, JSON.stringify({ fileGlow, want: glow, got }));
+    if (good(got)) ok(tag, `${glow || "بلا توهّجٍ مكتوب"} · ركنٌ ${got.stop} · كثافة ${got.alpha}`);
+    else bad(tag, JSON.stringify({ fileGlow: blockOf(t)["mihrab.glassGlow"], want: glow, peak, got }));
   };
-  await step("[المظهر] الافتراض: لا توهّجَ مكتوب، والبطاقةُ ‎45%‎", undefined, 0.45);
-  setKey("workbench.modernUIFrostedGlassOpacity", 50);
-  const capped = want(50, 100);
-  if (capped && parseInt(capped.slice(7), 16) < 255) ok("[المظهر] كثافةٌ ‏50: التوهّجُ يُخفَّف", capped);
-  else bad("[المظهر] كثافةٌ ‏50: التوهّجُ يُخفَّف", String(capped));
-  await step("[المظهر] كثافةٌ ‏50: البطاقةُ ‎15%‎ والتوهّجُ المخفَّفُ يُكتب ويُرسَم", capped, 0.15);
-  setKey("mihrab.appearance.glowStrength", 40);
-  await step("[المظهر] قوّةُ ‏40: تُكتب كما هي (أخفُّ من الحدّ)", want(50, 40), 0.15);
-  setKey("workbench.modernUIFrostedGlass", false);
-  await step("[المظهر] بلا زجاج: لا توهّجَ يُكتب، والبوّابةُ مطفأة", undefined, null, false);
-  del("workbench.modernUIFrostedGlass");
-  del("mihrab.appearance.glowStrength");
-  del("workbench.modernUIFrostedGlassOpacity");
-  await step("[المظهر] العودةُ إلى الافتراض تمحو ما كتبه", undefined, 0.45);
+  try {
+    await step("[المظهر] الافتراض: لا توهّجَ مكتوب، والبطاقةُ ‎45%‎", "light", undefined, 0.45);
+    setKey("workbench.modernUIFrostedGlassOpacity", 50);
+    await step("[المظهر · الفاتحة] كثافةٌ ‏50: البطاقةُ ‎15%‎ والتوهّجُ المخفَّفُ يُكتب ويُرسَم في الركن", "light", want("light", 50, 100), 0.15);
+    setKey("mihrab.appearance.glowStrength", 40);
+    await step("[المظهر] قوّةُ ‏40: تُكتب كما هي (أخفُّ من الحدّ)", "light", want("light", 50, 40), 0.15);
+    del("mihrab.appearance.glowStrength");
+    setKey("workbench.colorTheme", THEMES[0]);
+    await step("[المظهر · الداكنة] كثافةٌ ‏50: التوهّجُ المخفَّفُ بقدر الداكنة يُكتب ويُرسَم", "dark", want("dark", 50, 100), 0.15);
+    setKey("workbench.modernUIFrostedGlass", false);
+    await step("[المظهر] بلا زجاج: لا توهّجَ يُكتب، والبوّابةُ مطفأة", "dark", undefined, null, false);
+  } finally {
+    del("workbench.modernUIFrostedGlass");
+    del("mihrab.appearance.glowStrength");
+    del("workbench.modernUIFrostedGlassOpacity");
+  }
+  await step("[المظهر] العودةُ إلى الافتراض تمحو ما كتبه", "dark", undefined, 0.45);
 }
 
 async function measureAccent() {

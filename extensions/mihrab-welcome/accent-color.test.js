@@ -567,28 +567,56 @@ test("[AC-02] القائمةُ تنتظر معاينتَها قبل فتح ال�
 });
 
 // ── [AC-03/04] مظهرُ الزجاج: قوّةُ التوهّج وكثافةُ الزجاج ──
-// القيمُ حرفيّة (بايتُ الشفافيّة): الحَكَمُ المستقلُّ عن ‏glowFor هو حارسُ L0 ‏_accent_look بنموذج Python.
+// القيمُ حرفيّة (نسبةٌ ‏‎0–100‎ وبايتُها): الحَكَمُ المستقلُّ عن ‏glowFor هو حارسُ L0 ‏_accent_look بنموذج Python
+// (‏_glass_contrast وأخواتُه — تنفيذٌ آخرُ للمزج والتباين، لا هذه الوحدة).
 
 test("[AC-03] المظهر: الإعداداتُ تُقصَر على مداها، وغيرُ العدد افتراضُه", () => {
   assert.deepStrictEqual(A.lookOf(undefined, undefined, undefined), { frosted: true, opacity: 80, glow: 100 });
   assert.deepStrictEqual(A.lookOf(false, 10, 150), { frosted: false, opacity: 50, glow: 100 });
   assert.deepStrictEqual(A.lookOf(true, 120, -5), { frosted: true, opacity: 100, glow: 0 });
   assert.deepStrictEqual(A.lookOf("x", "70", NaN), { frosted: true, opacity: 80, glow: 100 });
-  assert.deepStrictEqual(A.lookOf(true, 64.6, 39.5), { frosted: true, opacity: 65, glow: 40 });
+  // الكثافةُ كما هي (المنبعُ لا يقرّبها)، والقوّةُ عددٌ صحيح.
+  assert.deepStrictEqual(A.lookOf(true, 64.6, 39.5), { frosted: true, opacity: 64.6, glow: 40 });
   assert.deepStrictEqual(A.DEFAULT_LOOK, { frosted: true, opacity: 80, glow: 100 });
 });
 
 test("[AC-04] نموذجُ الزجاج بالمظهر: الكثافةُ نقطةً بنقطة، والتوهّجاتُ الأربعُ تُضرَب في الشفافيّة", () => {
-  const G = A.glassFor(80, 255);
+  const G = A.glassFor(80, 1);
   for (const [k, v] of Object.entries({ tint: 0.45, teal: 0.55, bottom: 0.3, tealInactive: 0.3, bottomInactive: 0.15 })) {
     assert.ok(Math.abs(G[k] - v) < 1e-12, `${k}: ${G[k]}`);
   }
   const L = A.glassFor(50, 0);
   assert.ok(Math.abs(L.tint - 0.15) < 1e-12 && L.teal === 0 && L.bottom === 0 && L.tealInactive === 0 && L.bottomInactive === 0);
-  const H = A.glassFor(100, 102);
+  const H = A.glassFor(100, 0.4);
   assert.ok(Math.abs(H.tint - 0.65) < 1e-12 && Math.abs(H.teal - 0.22) < 1e-12 && Math.abs(H.bottomInactive - 0.06) < 1e-12);
   assert.strictEqual(H.header, 0.4, "ما سوى الكثافة والتوهّج كما هو");
   assert.strictEqual(A.alphaHex(0), "00"); assert.strictEqual(A.alphaHex(179), "B3"); assert.strictEqual(A.alphaHex(300), "FF");
+});
+
+test("[AC-04] كلُّ نسبةٍ تُكتب بايتًا يُرسَم بها نفسِها: المنبعُ يقرّب الشفافيّةَ إلى منزلتين (‏formatRGBA)", () => {
+  for (let p = 0; p <= 100; p++) {
+    const b = A.alphaByte(p);
+    assert.strictEqual(+(b / 255).toFixed(2), p / 100, `${p}% ⇐ ${b}`);
+  }
+});
+
+test("[AC-04] التخفيفُ أقوى نسبةٍ لا يرسب ما دونها، والكثافةُ الكسريّةُ تُقاس كما هي", () => {
+  const ok = (accent, theme, op, p) => Object.values(A.glassChecks(accent, theme, A.glassFor(op, p / 100)).margin).every((m) => m >= 1);
+  for (const [accent, t, op] of [["#31A796", "dark", 50], ["#0F7C6E", "light", 50], ["#3770B8", "light", 50], ["#31A796", "dark", 64.6]]) {
+    const th = A.THEMES[t], p = A.glowFor(accent, th, A.lookOf(true, op, 100));
+    for (let q = 0; q <= p; q++) assert.ok(ok(accent, th, op, q), `${accent} ${t} ${op}: ${q}% دون ${p}% يرسب`);
+    assert.ok(p === 100 || !ok(accent, th, op, p + 1), `${accent} ${t} ${op}: ${p + 1}% يجتاز`);
+  }
+  assert.strictEqual(A.glowFor("#31A796", A.THEMES.dark, A.lookOf(true, 64.6, 100)), 83);
+  assert.strictEqual(A.glowFor("#31A796", A.THEMES.dark, A.lookOf(true, 64, 100)), 81);
+  // الرسوبُ ليس رتيبًا (الشفافيّةُ تُقرَّب إلى منزلتين): اللازورديُّ في الداكنة بكثافة ‏55 يجتاز ‏79 ويرسب ‏78 — فالبحثُ
+  // من الأعلى يقع على ‏79 المعزولة، والصحيحُ ‏77 (آخرُ ما قبل أوّل رسوب).
+  const lapis = "#5B95E5", dk = A.THEMES.dark;
+  assert.ok(ok(lapis, dk, 55, 79) && !ok(lapis, dk, 55, 78), "حالةُ الرسوب غير الرتيب تغيّرت — اختر غيرها");
+  assert.strictEqual(A.glowFor(lapis, dk, A.lookOf(true, 55, 100)), 77, "لا يرسب ما دونها: اللازورديُّ الداكن بكثافة ‏55");
+  // السمةُ جزءٌ من الذاكرة: اللونُ نفسُه في السمتين يُخفَّف بقدرين.
+  const same = "#3770B8";
+  assert.notStrictEqual(A.glowFor(same, A.THEMES.dark, A.lookOf(true, 50, 100)), A.glowFor(same, A.THEMES.light, A.lookOf(true, 50, 100)));
 });
 
 test("[AC-04] زجاجٌ أشفّ: يُخفَّف التوهّجُ لكلّ سمةٍ بقدر ما يلزم، والفيروزيُّ يكتب توهّجَه وحدَه", () => {
@@ -598,11 +626,14 @@ test("[AC-04] زجاجٌ أشفّ: يُخفَّف التوهّجُ لكلّ سم
     "[محراب الفاتحة]": { "mihrab.glassGlow": "#0F7C6E9C" },
   });
   const lapis = A.desiredBlocks("lapis", "", A.lookOf(true, 50, 100));
-  assert.strictEqual(lapis["[محراب الداكنة]"]["mihrab.glassGlow"], "#5B95E5BE");
-  assert.strictEqual(lapis["[محراب الفاتحة]"]["mihrab.glassGlow"], "#3770B8A5");
+  assert.strictEqual(lapis["[محراب الداكنة]"]["mihrab.glassGlow"], "#5B95E5BD");
+  assert.strictEqual(lapis["[محراب الفاتحة]"]["mihrab.glassGlow"], "#3770B8A3");
   assert.strictEqual(lapis["[محراب الداكنة]"].focusBorder, "#5B95E5", "ومفاتيحُ اللون كما هي");
-  // أكثفُ من الافتراض: لا تخفيف.
+  // أكثفُ من الافتراض: لا تخفيف ولا كتابة.
   assert.deepStrictEqual(A.desiredBlocks("teal", "", A.lookOf(true, 100, 100)), {});
+  // أشفُّ من الافتراض ولم يخفّ (أو خفّ قليلًا): يُكتب — فلا ترسم الورقةُ احتياطَها المخفَّفَ لمن عطّل الامتداد.
+  assert.deepStrictEqual(A.desiredBlocks("teal", "", A.lookOf(true, 79, 100)), {
+    "[محراب الداكنة]": { "mihrab.glassGlow": "#31A796FF" }, "[محراب الفاتحة]": { "mihrab.glassGlow": "#0F7C6EFC" } });
 });
 
 test("[AC-03] قوّةُ التوهّج بيد المستخدم، وبلا زجاجٍ لا يُكتب توهّج", () => {
@@ -650,5 +681,24 @@ test("[AC-04] التفعيل: كثافةٌ تغيّرت أثناء التطبي�
     onWrite: (n, cfg) => { if (n === 1) cfg["workbench.modernUIFrostedGlassOpacity"] = 50; },
   });
   A.activateAccent(f.vs, f.context); await settle();
-  assert.strictEqual(dark(f)["mihrab.glassGlow"], "#5B95E5BE");
+  assert.strictEqual(dark(f)["mihrab.glassGlow"], "#5B95E5BD");
+});
+
+test("[AC-04] حالةٌ غائبةٌ ومظهرٌ تغيّر بعد كتابتنا: توهّجُنا القديمُ يُعرَف بلونه ويُمحى", async () => {
+  const old = A.desiredBlocks("teal", "", A.lookOf(true, 50, 100));
+  const f = fakeVscode({ "mihrab.appearance.accentColor": "teal", "workbench.colorCustomizations": old });
+  A.activateAccent(f.vs, f.context); await settle();
+  assert.strictEqual(f.cfg["workbench.colorCustomizations"], undefined, JSON.stringify(f.cfg["workbench.colorCustomizations"]));
+  // ولونُ توهّجٍ ليس من ألواننا يبقى للمستخدم.
+  const g = fakeVscode({ "mihrab.appearance.accentColor": "teal",
+    "workbench.colorCustomizations": { "[محراب الداكنة]": { "mihrab.glassGlow": "#FF000080" } } });
+  A.activateAccent(g.vs, g.context); await settle();
+  assert.strictEqual(dark(g)["mihrab.glassGlow"], "#FF000080");
+});
+
+test("[AC-03] المستخدمُ كتب ‏focusBorder بنفسه: التوهّجُ يتبعه ولا يُكتب لونُنا", () => {
+  const user = { "[محراب الداكنة]": { focusBorder: "#FF8800" } };
+  const { result } = A.mergeCustomizations(user, {}, A.desiredBlocks("teal", "", A.lookOf(true, 50, 100)));
+  assert.deepStrictEqual(result["[محراب الداكنة]"], { focusBorder: "#FF8800" });
+  assert.strictEqual(result["[محراب الفاتحة]"]["mihrab.glassGlow"], "#0F7C6E9C");
 });
