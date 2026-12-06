@@ -39,7 +39,7 @@ REAL_TRANSPORT = pl._transport   # يُستبدل في `run`، ويُسأل وح
 
 bad = ran = 0
 # العددُ ثابت: حالةٌ تسقط من الجدول، أو فرعٌ لا يُبلَغ، يُنقص `ran` والاختبارُ أخضر.
-TOTAL = 60
+TOTAL = 61
 
 
 def report(ok, label, detail=""):
@@ -459,6 +459,12 @@ rc, out, seen = run(broken(tree_broken))
 report(rc == 1 and "سقط" not in out and "مانيفستُ الشجرة (site/data/releases.json) لا يُقرأ" in out
        and any(u.startswith("https://www.") for u, _m, _f in seen),
        "مانيفستُ شجرةٍ معطوب ⇒ أحمرُ برسالته لا سقوط، والأسئلةُ تمضي", out[-500:])
+
+w = healthy()
+w["tree"]["web"] = "Mihrab-0.0.2-web.tar.gz"
+rc, out, seen = run(w)
+report(rc == 1 and "سقط" not in out and "`web` ليس كائنًا" in out and not any(u.startswith(APP) for u, _m, _f in seen),
+       "‏`web` نصٌّ لا كائن في مانيفست الشجرة ⇒ أحمرُ برسالته، والمحرِّرُ لا يُسأل", out[-500:])
 
 w = healthy()
 w["ci"] = [{"status": "queued", "conclusion": "", "headSha": "b" * 40, "createdAt": "2026-12-06T01:00:00Z"}]

@@ -401,6 +401,8 @@ def main():
     unreachable.clear()
     try:
         web = tree_manifest().get("web")
+        if web is not None and not isinstance(web, dict):
+            raise ValueError("`web` ليس كائنًا: %r" % (web,))
     except (OSError, ValueError, AttributeError) as e:   # مانيفستُ الشجرة معطوب: أحمرُ، والأسئلةُ تمضي بلا محرِّر
         fails.append("❌ مانيفستُ الشجرة (site/data/releases.json) لا يُقرأ: %s [LIVE-01]" % e)
         web = None
