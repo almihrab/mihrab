@@ -11735,6 +11735,16 @@
       "why": "[LIVE-01] سطرُ سياسةٍ ثانٍ يُختصر إلى الأوّل فيمرّ أخضر والمتصفّحُ يطبّقهما.",
       "guardFile": "tests/static/test_probe_live.py",
       "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-tree-web-not-object",
+      "file": "tests/live/probe_live.py",
+      "old": "        if web is not None and not isinstance(web, dict):\n",
+      "new": "        if False:\n",
+      "expect": "`web` نصٌّ لا كائن",
+      "why": "[LIVE-01] قيمةُ `web` غيرُ كائنٍ في مانيفست الشجرة تُسقط المجسَّ في سؤال المحرِّر.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
     }
   ]
 }
