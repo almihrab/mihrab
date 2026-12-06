@@ -47,7 +47,34 @@ test("الكودُ دون الأرضيّة أو بهامشٍ ضيّق يحمرّ
 test("قياسٌ حيٌّ يبتعد عن الملفّ يحمرّ", () => {
   const m = at(30, "python");
   m.plainHamza = 25; m.plainHamzaRatio = +(25 / 30).toFixed(3);
-  assert.match(ty02Verdict(m, prose, ink).detail, /أعد القياس/);
+  const v = ty02Verdict(m, prose, ink);
+  assert.equal(v.status, "fail");
+  assert.match(v.detail, /أعد القياس/);
+  const p = at(42, "markdown");
+  p.extremes = 36; p.extremesRatio = +(36 / 42).toFixed(3);
+  const vp = ty02Verdict(p, prose, ink);
+  assert.equal(vp.status, "fail");
+  assert.match(vp.detail, /أعد القياس/);
+});
+
+test("النثرُ بهامشٍ ضيّق يحمرّ", () => {
+  assert.equal(ty02Verdict(at(41, "markdown"), prose, ink).status, "fail"); // هامش ‎1.8٪‎
+});
+
+test("سطحٌ غيرُ المطلوب يحمرّ ولو نجح بأرضيّته", () => {
+  // العيّنةُ النصّيّةُ بقيت نشطةً، أو فُتح ملفُّ .py بلغة plaintext: نجاحٌ باسمٍ خطأ.
+  assert.equal(ty02Verdict(at(42, "plaintext"), prose, ink, "code").status, "fail");
+  assert.equal(ty02Verdict(at(30, "python"), prose, ink, "prose").status, "fail");
+  assert.equal(ty02Verdict(at(30, "python"), prose, ink, "code").status, "pass");
+  assert.equal(ty02Verdict(at(42, "markdown"), prose, ink, "prose").status, "pass");
+});
+
+test("قياسٌ ليس رقمًا يحمرّ ولا ينجح", () => {
+  const m = at(30, "python");
+  m.plainHamzaRatio = NaN; m.plainHamza = NaN;
+  assert.equal(ty02Verdict(m, prose, ink).status, "fail");
+  const n = at(30, "python"); n.lineHeightPx = NaN;
+  assert.equal(ty02Verdict(n, prose, ink).status, "fail");
 });
 
 test("لا سطرَ ⇒ تخطٍّ", () => {

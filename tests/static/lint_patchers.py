@@ -4082,6 +4082,13 @@ def _editor_direction_defaults_to_ltr():
         "‏`getSimpleEditorOptions` يقرأ `editor.textDirection` بلا `overrideIdentifier` — "
         "فيسري الجذرُ (ltr) وتُهمَل تجاوزاتُ اللغة، ويصير قلبُ الافتراض سَلبًا "
         "لصندوق الالتزام ولحقل الدردشة [SC-01 · DR-02]")
+    # وارتفاعُ السطر يُقرأ بالمعرِّف نفسِه [TY-02]: الجذرُ ‎2.0‎ للكود وكتلةُ `[scminput]` ‎2.8‎،
+    # فقراءةٌ بلا معرِّفٍ (رقعةٌ أُعيد توليدُها عند مزامنة المنبع) تُنزل الصندوقَ إلى قيمة الكود.
+    lh_reads = [ln for ln in body.splitlines()
+                if ln.startswith("+") and "getValue<number>('editor.lineHeight'" in ln]
+    assert lh_reads and all("overrideIdentifier: 'scminput'" in ln for ln in lh_reads), (
+        "رقعةُ ٠٣٠ تقرأ `editor.lineHeight` لصندوق الالتزام بلا `overrideIdentifier: 'scminput'` — "
+        "فيأخذ الصندوقُ قيمةَ الكود ‎2.0‎ لا قيمةَ النثر ‎2.8‎ ويتداخل تشكيلُ رسالة الالتزام [SC-01 · TY-02]")
     assert "getSimpleEditorOptions(this.configurationService, 'scminput')" in body, (
         "صندوقُ الالتزام لا يمرّر معرِّفَه — فكتلةُ `[scminput]` ميّتةٌ بلا أثر "
         "[SC-01 · DR-02]")

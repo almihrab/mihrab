@@ -29,14 +29,19 @@ export function proseModes(defaults) {
  * @param m   قياسُ `editorInkMetrics`
  * @param prose  مجموعةُ لغات النثر
  * @param ink    محتوى `arabic_ink.measured.json` (‏plainInkEm · composedInkEm)
+ * @param expect «code» أو «prose»: السطحُ الذي فُتحت عيّنتُه. تبويبٌ لم يتبدّل أو ملفُّ كودٍ
+ *               فُتح بلغة plaintext يُقاس سطحًا آخرَ فيُنجح السطرَ الخطأ باسم الصحيح.
  */
-export function ty02Verdict(m, prose, ink) {
+export function ty02Verdict(m, prose, ink, expect) {
   if (!m || !m.present) return { status: "skip", detail: "لا سطرَ محرّرٍ ظاهر" };
   // ‏**لغةٌ مجهولةٌ لا تُحسَب كودًا.** المنبعُ يحذف `data-mode-id` حين يُفصَل النموذج
   // (‏codeEditorWidget.ts:2029)، ولو عُدَّ المحرّرُ كودًا لقِيس سطرُ نثرٍ سقطت كتلتُه
   // بأرضيّة الكود الأرخى فخضرّ — وهو بعينه الانحدارُ الذي يُراد إمساكه.
   if (!m.modeId) return { status: "skip", detail: "لا data-mode-id على حاوية المحرّر — لا يُعرَف السطح" };
   const isProse = prose.has(m.modeId);
+  if (expect && expect !== (isProse ? "prose" : "code")) return { status: "fail",
+    detail: `قِيس محرّرٌ بلغة «${m.modeId}» (${isProse ? "نثر" : "كود"}) والمطلوبُ سطحُ ${expect === "prose" ? "النثر" : "الكود"} — ` +
+      "لم يتبدّل التبويب، أو فُتحت العيّنةُ بلغةٍ غيرِ لغتها" };
   const ratio = isProse ? Math.max(m.extremesRatio, m.tashkeelRatio) : m.plainHamzaRatio;
   const floor = isProse ? `${ink.composedInkEm}em للنثر` : `${ink.plainInkEm}em للكود`;
   const margin = 1 - ratio;
@@ -44,6 +49,8 @@ export function ty02Verdict(m, prose, ink) {
     `حبرُ العربيّة بلا تشكيل ${m.plainHamza}px` +
     (isProse ? ` · الأطراف ${m.extremes}px والمُشكَّلة ${m.tashkeel}px (كلفة التشكيل +${m.tashkeelExtraPx}px)` : "") +
     ` ⇒ نسبة ${ratio} (هامش ${(margin * 100).toFixed(1)}٪)`;
+  if (!Number.isFinite(ratio) || !Number.isFinite(m.lineHeightPx)) return { status: "fail",
+    detail: d + " — قياسٌ ليس رقمًا: المِجَسُّ لم يقرأ السطرَ أو الحبر، فلا حكم" };
   if (ratio > 1) return { status: "fail",
     detail: d + ` — يتجاوز السطر ⇒ يتداخل الحبرُ مع السطر المجاور. ارفع editor.lineHeight (الأرضيّة المقيسة ${floor})` };
   if (margin < MARGIN) return { status: "fail",
@@ -52,7 +59,7 @@ export function ty02Verdict(m, prose, ink) {
   // ‏**والقياسُ الحيُّ يطابق الملفّ** — وإلّا فالأرضيّةُ المكتوبةُ لم تعد قياسًا.
   const em = isProse ? m.extremes / m.fontSizePx : m.plainHamza / m.fontSizePx;
   const want = isProse ? ink.composedInkEm : ink.plainInkEm;
-  if (Math.abs(em - want) > want * MARGIN) return { status: "fail",
+  if (!(Math.abs(em - want) <= want * MARGIN)) return { status: "fail",
     detail: d + ` — الحبرُ المقيس ${em.toFixed(3)}em يبتعد عن ${want}em في arabic_ink.measured.json أكثرَ من ` +
       `${(MARGIN * 100).toFixed(1)}٪: أعد القياس وحدّث الملفّ` };
   return { status: "pass", detail: d };

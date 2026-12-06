@@ -1046,7 +1046,7 @@
       "file": "extensions/mihrab-shell/package.json",
       "old": "\"terminal.integrated.lineHeight\": 2.8,",
       "new": "\"terminal.integrated.lineHeight\": 2.0,",
-      "expect": "دون الأرضيّة المشتقّة 2.683",
+      "expect": "terminal.integrated.lineHeight` = 2.0",
       "why": "الطرفيّةُ تعرض مخرجاتٍ قد تحمل تشكيلًا، فأرضيّتُها أرضيّةُ النثر لا الكود. فصلُ الأرضيّتين لا يُنزل كلَّ سطحٍ إلى قيمة الجذر [TY-02]."
     },
     {
@@ -1078,6 +1078,46 @@
       "new": "return round(x)",
       "expect": "لا يقرّب النصفَ",
       "why": "‏`round` في بايثون تقرّب النصفَ إلى الزوجيّ (‎28.5→28‎) والمنبعُ إلى أعلى (‎29‎): فيحكم الحارسُ على بكسلٍ لا يرسمه المحرّر [TY-02]."
+    },
+    {
+      "id": "scm-input-line-height-loses-override",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/core/030-simple-editor-rtl-input.patch",
+      "old": "getValue<number>('editor.lineHeight', { overrideIdentifier: 'scminput' });",
+      "new": "getValue<number>('editor.lineHeight');",
+      "expect": "بلا `overrideIdentifier: 'scminput'`",
+      "why": "رقعةٌ أُعيد توليدُها عند مزامنة المنبع تُسقط المعرِّف، فيأخذ صندوقُ الالتزام قيمةَ الكود ‎2.0‎ ويتداخل تشكيلُ رسالته. ولا يمسكه حيًّا إلّا مِجَسٌّ يدويّ [SC-01 · TY-02]."
+    },
+    {
+      "id": "ty02-verdict-by-line-height",
+      "guardFile": "tests/runtime/ty02.test.mjs",
+      "guard": "node --test tests/runtime/ty02.test.mjs",
+      "file": "tests/runtime/ty02.mjs",
+      "old": "const isProse = prose.has(m.modeId);",
+      "new": "const isProse = m.lineHeightEm >= 2.5;",
+      "expect": "سقطت كتلتُه",
+      "why": "الحكمُ بارتفاع السطر لا بلغة المحرّر يُنجح كلَّ رقمٍ بتعريفه: نثرٌ سقطت كتلتُه يُقاس بأرضيّة الكود فيخضرّ [TY-02]."
+    },
+    {
+      "id": "ty02-unknown-mode-as-code",
+      "guardFile": "tests/runtime/ty02.test.mjs",
+      "guard": "node --test tests/runtime/ty02.test.mjs",
+      "file": "tests/runtime/ty02.mjs",
+      "old": "  if (!m.modeId) return { status: \"skip\", detail: \"لا data-mode-id على حاوية المحرّر — لا يُعرَف السطح\" };\n",
+      "new": "",
+      "expect": "لغةٌ مجهولةٌ تُتخطّى",
+      "why": "محرّرٌ بلا لغةٍ معروفةٍ يُحسَب كودًا فيُقاس بالأرضيّة الأرخى: سطرُ نثرٍ ضيّقٌ ينجح [TY-02]."
+    },
+    {
+      "id": "ty02-margin-ignored",
+      "guardFile": "tests/runtime/ty02.test.mjs",
+      "guard": "node --test tests/runtime/ty02.test.mjs",
+      "file": "tests/runtime/ty02.mjs",
+      "old": "  if (margin < MARGIN) return",
+      "new": "  if (margin < 0) return",
+      "expect": "بهامشٍ ضيّق",
+      "why": "بلا هامشٍ لتفاوت المنصّات ينجح ‎29px‎ للكود و‎41px‎ للنثر — والتداخلُ يقع على جهازٍ آخرَ بأوّل محرفٍ أطول [TY-02]."
     },
     {
       "id": "download-url-drifts",

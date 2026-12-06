@@ -479,7 +479,7 @@ export async function designAssertions(cdp) {
 
   // [TY-02] حبرُ العربيّة داخل سطر **المحرّر** — حيث يسري `editor.lineHeight` فعلًا.
   // كانت العتبةُ القديمةُ `tashkeelRatio > 1` تقيس **القشرة** وترصد القصَّ بعد وقوعه؛ وهذه
-  // تقيس السطحَ الصحيح، وتطلب **هامشًا** لا انعدامَ قصّ، وتقيس **الطرفَين الموثَّقَين في
+  // تقيس السطحَ الصحيح، وتطلب **هامشًا** لا انعدامَ قصّ، وتقيس في النثر **الطرفَين الموثَّقَين في
   // الاشتقاق** (الألفُ بهمزةٍ فوق U+0623 عند ‎+1.265em‎، وتنوينُ الكسر U+064D عند ‎−0.533em‎)
   // لا عيّنةً أرخى منهما.
   // **وأرضيّتان لسطحين** (‏`_two_floors` في ملفّ القياس) — فيُقاس السطحان كلاهما: العيّنةُ
@@ -488,8 +488,8 @@ export async function designAssertions(cdp) {
   {
     const prose = proseModes(SHELL_DEFAULTS()), ink = INK();
     const surfaces = [
-      { name: "TY-02: حبر العربيّة داخل سطر المحرّر (نثر)", activate: activateFixtureTab },
-      { name: "TY-02: حبر العربيّة داخل سطر المحرّر (كود)", activate: c => activateTab(c, "rtl_code_probe") },
+      { name: "TY-02: حبر العربيّة داخل سطر المحرّر (نثر)", activate: activateFixtureTab, expect: "prose" },
+      { name: "TY-02: حبر العربيّة داخل سطر المحرّر (كود)", activate: c => activateTab(c, "rtl_code_probe"), expect: "code" },
     ];
     for (const sf of surfaces) {
       try {
@@ -500,7 +500,7 @@ export async function designAssertions(cdp) {
           continue;
         }
         await sleep(400);
-        const v = ty02Verdict(await editorInkMetrics(cdp), prose, ink);
+        const v = ty02Verdict(await editorInkMetrics(cdp), prose, ink, sf.expect);
         out.push(v.status === "pass" ? pass(sf.name, v.detail)
           : v.status === "fail" ? fail(sf.name, v.detail) : skip(sf.name, v.detail));
       } catch (e) { out.push(skip(sf.name, "تعذّر: " + e.message, true)); }
