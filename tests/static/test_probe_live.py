@@ -39,7 +39,7 @@ REAL_TRANSPORT = pl._transport   # يُستبدل في `run`، ويُسأل وح
 
 bad = ran = 0
 # العددُ ثابت: حالةٌ تسقط من الجدول، أو فرعٌ لا يُبلَغ، يُنقص `ran` والاختبارُ أخضر.
-TOTAL = 61
+TOTAL = 62
 
 
 def report(ok, label, detail=""):
@@ -348,6 +348,8 @@ CASES = (
      "‏%s%s: ‏content-security-policy كما كُتب — حيًّا: None" % (SITE, MISS), "صفحةُ 404 بلا سياسة"),
     (lambda w: w["strip"].update({"/": ("X-Content-Type-Options",)}),
      "‏%s/: ‏x-content-type-options كما كُتب" % SITE, "الصفحةُ الأولى بلا nosniff"),
+    (lambda w: w["strip"].update({"/": ("Strict-Transport-Security",)}),
+     "‏%s/: ‏strict-transport-security كما كُتب — حيًّا: None" % SITE, "الصفحةُ الأولى بلا HSTS (نشرٌ لم يصل)"),
     (notes_type_appended, "‏content-type كما كُتب — حيًّا: 'text/markdown; charset=utf-8, text/plain'",
      "نوعُ ملاحظات الإصدار مضافٌ إليه لا مستبدَل"),
     (lambda w: w["routes"].update({SITE + "/dl": (200, {}, b"")}), "‏%s/dl ⇒ 200 إلى None" % SITE,

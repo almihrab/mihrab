@@ -11,7 +11,7 @@ from .core import *  # noqa: F401,F403
 # الوسومُ التي تحرسها أقسامُ هذه الوحدة، بما يمسكه كلٌّ منها — منها يُولَّد جدولُها في
 # `site/dev/checks.md` (‏`python tests/docs/check_site.py --list`)، ويحرس التطابقَ [GRD-03].
 TAGS = {
-    "HOST-01": "سياسةَ أمانٍ (CSP) في `_headers` تخالف المكتوبةَ في `host.py` توجيهًا توجيهًا، أو ترويسةً مكرَّرةً في كتلة، أو ترويسةَ CORS غائبةً عن ملفٍّ يُطلَب من أصلٍ آخر، أو سكربتًا أو معالجَ حدثٍ أو رابطَ `javascript:` في صفحةٍ تمنعه السياسة",
+    "HOST-01": "سياسةَ أمانٍ (CSP) في `_headers` تخالف المكتوبةَ في `host.py` توجيهًا توجيهًا، أو ترويسةً مكرَّرةً في كتلة، أو ترويسةَ CORS غائبةً عن ملفٍّ يُطلَب من أصلٍ آخر، أو سكربتًا أو معالجَ حدثٍ أو رابطَ `javascript:` في صفحةٍ تمنعه السياسة؛ أو HSTS غائبًا، أو بمدّةٍ دون خمس دقائق، أو بـ`includeSubDomains`/`preload` قبل قرارهما",
     "HOST-02": "تحويلًا في `_redirects` بصيغةٍ لا يقرؤها المضيف، أو إلى صفحةٍ ليست في المخرَج، أو يحجب ملفًّا فيه",
 }
 
@@ -82,6 +82,7 @@ def _csp(value):
 # ما يمنعه `script-src` بلا `'unsafe-inline'` ويُكتب في الصفحة: وسمُ `<script>` بلا `src` وبنوعٍ غيرِ
 # البيانات، ومعالجُ حدث، ورابطُ `javascript:`.
 _SCRIPT_TAG = re.compile(r"<script\b([^>]*)>", re.I)
+_HSTS = re.compile(r"max-age=(\d+)")
 _SRC_ATTR = re.compile(r"(?<![\w-])src\s*=", re.I)
 _JSON_TYPE = re.compile(r"""(?<![\w-])type\s*=\s*["']application/(?:ld\+)?json["']""", re.I)
 _HANDLER = re.compile(r"<[a-z][^>]*?\son[a-z]+\s*=", re.I)
@@ -107,6 +108,10 @@ def s44_host01_headers(c):
     check(every.get("x-content-type-options", "").lower() == "nosniff",
           "[HOST-01] ‏`/*` بلا X-Content-Type-Options: nosniff")
     check(every.get("referrer-policy"), "[HOST-01] ‏`/*` بلا Referrer-Policy")
+    hsts = every.get("strict-transport-security", "")
+    check(_HSTS.fullmatch(hsts) and int(_HSTS.fullmatch(hsts).group(1)) >= 300,
+          lambda: "[HOST-01] ‏`/*`: ‏Strict-Transport-Security = %r، والمطلوب `max-age=<ثوانٍ ≥ 300>` وحده — "
+                  "‏includeSubDomains وpreload قرارٌ مستقلّ يصعب عكسُه" % hsts)
 
     for p in _CORS:
         check(blocks.get(p, {}).get("access-control-allow-origin") == "*",
