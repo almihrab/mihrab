@@ -12,8 +12,12 @@ import sys
 ROOT = next((str(p) for p in pathlib.Path(os.path.abspath(__file__)).parents if (p / "upstream.json").is_file()), None) or sys.exit(f"upstream.json غير موجود فوق {__file__}")  # جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
 BUILD = os.path.join(ROOT, "build")
 
-sys.path.insert(0, os.path.join(ROOT, "tests"))
-import patch_manifest as M  # noqa: E402
+sys.path.insert(0, os.path.join(ROOT, "build", "lib"))
+_dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True   # لا `__pycache__` في build/lib
+import manifests  # noqa: E402
+sys.dont_write_bytecode = _dwb
+M = manifests.patches(ROOT)
+B = manifests.branding(ROOT)
 
 _checks = []
 # ‏اسمُ الفحص ⇒ (الوحدةُ التي نادت `check(...)`، سطرُ النداء): موضعُ تسجيله لا موضعُ تعريف دالّته —

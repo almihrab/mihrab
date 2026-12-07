@@ -58,7 +58,7 @@ jobs:
       # البايتكودُ خارج الشجرة: ‏`site/__pycache__` بجانب المصدر يُحمِّر [GEN-01] في الخطوة التالية.
       - name: صياغةُ المرقِّعات
         env: { PYTHONPYCACHEPREFIX: "${{ runner.temp }}/pyc" }
-        run: python -m compileall -q build/ tests/ site/ && echo "✅ بايثون سليمة"
+        run: python -m compileall -q build/ tests/ site/ patches/ assets/branding/ && echo "✅ بايثون سليمة"
 
       # فيديو التوثيق أصلٌ في إصدار docs-media لا في المستودع، والبناءُ بلا شبكة: يُجلَب ببصمته قبله [MEDIA-01].
       - name: جلبُ فيديو التوثيق

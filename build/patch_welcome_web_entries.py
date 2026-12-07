@@ -35,7 +35,7 @@ REL = os.path.join("src", "vs", "workbench", "contrib", "welcomeGettingStarted",
 # الشجرة (لا مسارَ ملفّ)، فلا سبيلَ لـL1 أن يعرف ما يمسّه إلّا بإعلانٍ منه — وبلا
 # الإعلان لا يدخل L1 أصلًا. وهذا بالضبط ما وقع: بقي خارجَ القياس حتّى كسر بناءَ
 # ويندوز بمِرساةٍ فيها `\n` حرفيًّا. الصيغةُ `FILES` هي التي يقرأها
-# `ROOT_PATCHER_FILES_ATTR` في `tests/patch_manifest.py`.
+# `ROOT_PATCHER_FILES_ATTR` في `patches/manifest.py`.
 FILES = (REL.replace(os.sep, "/"),)
 
 # المِرساةُ **بمعرّف البند** لا بالشرط وحدَه: الشرطُ `workspacePlatform == 'webworker'`
