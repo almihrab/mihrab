@@ -11,7 +11,7 @@
      رمزُ تصميم 256 (ومنه 48…128) يحتاج Segoe UI Bold بنسخته المسجّلة. بدونه (CI على لينكس)
      تُقارَن إطاراتُ ≤32 كاملةً (خطٌّ نقطيّ)، وما فوقها بمرجعٍ بلا رمز يُقبَل فيه الفرقُ داخل الشريط
      إن كان خليطًا بين لونه والأبيض فقط؛ ويكون ذلك إخفاقًا على ويندوز افتراضًا أو بـ‏`MIHRAB_REQUIRE_FONTS=1` (‏require_fonts).
-  2. تطابقُ جداول المولِّد مع tests/patch_manifest.py (الأنواع، وMAC_ONLY، ومقاسات ICO والمثبِّت).
+  2. تطابقُ جداول المولِّد مع assets/branding/manifest.py (الأنواع، وMAC_ONLY، ومقاسات ICO والمثبِّت).
   3. عقدُ ما تحت 32: المقاساتُ **التي يطلبها المولِّد فعلًا** (تُسجَّل باعتراض _hinted_mark لا تُعاد
      صياغتُها) بلا قوسٍ داخليّ، وبسُمكٍ صحيح، وعلى شبكة البكسل، ومؤشّرٍ متمركز. وقوسُ DOC_SMALL على
      أنصاف البكسل.
@@ -121,22 +121,24 @@ try:
 except (Exception, SystemExit) as e:                  # noqa: BLE001 — عقدٌ مكسور عند التحميل
     fails.append(f"تحميل gen_ico.py انهار: {type(e).__name__}: {e}")
     finish()
-spec = importlib.util.spec_from_file_location("patch_manifest", os.path.join(ROOT, "tests", "patch_manifest.py"))
-M = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(M)
+sys.path.insert(0, os.path.join(ROOT, "build", "lib"))
+_dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True   # لا `__pycache__` في build/lib
+import manifests  # noqa: E402
+sys.dont_write_bytecode = _dwb
+B = manifests.branding(ROOT)
 
 # 2) جداول المولِّد = المانيفست الذي يحرس به L0 الشحنَ.
 if PIL.__version__ != G.PILLOW_REF:
     print(f"  ⚠️  Pillow {PIL.__version__} والأصولُ وُلِّدت بـ{G.PILLOW_REF} — إعادةُ التحجيم قد تختلف في بكسل، "
           f"فإخفاقاتُ «= ناتج المولِّد» أدناه قد تكون من الإصدار لا من الأصول (pip install \"Pillow=={G.PILLOW_REF}\")")
-check("أنواعُ المولِّد = BRANDING_FILETYPES", set(G.FILETYPES) == set(M.BRANDING_FILETYPES),
-      str(set(G.FILETYPES) ^ set(M.BRANDING_FILETYPES)))
-check("MAC_ONLY = BRANDING_FILETYPES_MAC_ONLY", sorted(G.MAC_ONLY) == sorted(M.BRANDING_FILETYPES_MAC_ONLY))
-check("SIZES = BRANDING_ICO_SIZES", list(G.SIZES) == list(M.BRANDING_ICO_SIZES))
-check("ICNS_TYPES = BRANDING_ICNS_TYPES", tuple(G.ICNS_TYPES) == tuple(M.BRANDING_ICNS_TYPES),
-      f"{G.ICNS_TYPES} ≠ {M.BRANDING_ICNS_TYPES}")
-check("INNO_BIG = BRANDING_INSTALLER_SIZES[big]", G.INNO_BIG == M.BRANDING_INSTALLER_SIZES["big"])
-check("INNO_SMALL = BRANDING_INSTALLER_SIZES[small]", G.INNO_SMALL == M.BRANDING_INSTALLER_SIZES["small"])
+check("أنواعُ المولِّد = BRANDING_FILETYPES", set(G.FILETYPES) == set(B.BRANDING_FILETYPES),
+      str(set(G.FILETYPES) ^ set(B.BRANDING_FILETYPES)))
+check("MAC_ONLY = BRANDING_FILETYPES_MAC_ONLY", sorted(G.MAC_ONLY) == sorted(B.BRANDING_FILETYPES_MAC_ONLY))
+check("SIZES = BRANDING_ICO_SIZES", list(G.SIZES) == list(B.BRANDING_ICO_SIZES))
+check("ICNS_TYPES = BRANDING_ICNS_TYPES", tuple(G.ICNS_TYPES) == tuple(B.BRANDING_ICNS_TYPES),
+      f"{G.ICNS_TYPES} ≠ {B.BRANDING_ICNS_TYPES}")
+check("INNO_BIG = BRANDING_INSTALLER_SIZES[big]", G.INNO_BIG == B.BRANDING_INSTALLER_SIZES["big"])
+check("INNO_SMALL = BRANDING_INSTALLER_SIZES[small]", G.INNO_SMALL == B.BRANDING_INSTALLER_SIZES["small"])
 
 # 3) عقدُ ما تحت 32 — المقاساتُ التي يطلبها المولِّد فعلًا، مسجَّلةً باعتراض _hinted_mark.
 requested = set()
@@ -390,7 +392,7 @@ def _decode_icns(data):
     import struct
     if struct.unpack(">I", data[4:8])[0] != len(data):
         raise ValueError("طولُ ‎.icns‎ في ترويسته لا يطابق الملفّ")
-    want = dict(M.BRANDING_ICNS_TYPES)
+    want = dict(B.BRANDING_ICNS_TYPES)
     out, seen, i = {}, [], 8
     while i < len(data):
         typ, n = data[i:i + 4].decode("latin1"), struct.unpack(">I", data[i + 4:i + 8])[0]
@@ -536,7 +538,7 @@ def bytes_problem(committed, data):
 # أكبرِها وحده، وعلى لونِ شريطٍ خاطئٍ في الوضع بلا خطّ. حارسٌ لا يُختبَر يُضعَف بصمت.
 try:
     _icns_fr = {px: _color.resize((px, px), G.Image.LANCZOS)
-                for px in sorted({p for _t, p in M.BRANDING_ICNS_TYPES})}
+                for px in sorted({p for _t, p in B.BRANDING_ICNS_TYPES})}
     _st = {"windows/mihrab.ico": G._appicon_frames(_color),
            "web/mihrab-pwa-192.png": {192: G._pwa(G._render("dark"), 192)},
            "windows/installer/inno-small-100.bmp": {(55, 55): G._inno_small((55, 55))}}
@@ -589,12 +591,12 @@ try:
     def _blocks(swap=None):
         """كتلُ الملفّ السليم، مع استبدال PNG كتلةٍ واحدة: swap = (النوع، الصورة)."""
         return [(t, G._png_bytes(swap[1] if swap and swap[0] == t else _icns_fr[p], optimize=True))
-                for t, p in M.BRANDING_ICNS_TYPES]
+                for t, p in B.BRANDING_ICNS_TYPES]
 
     check("الاختبار الذاتيّ: ICNS المبنيُّ يدويًّا يمرّ (أساسُ الحالات التالية)",
           not compare("logo/mihrab.icns", _icns_raw(_blocks()), _icns_fr))
-    _dup = next(t for t, p in M.BRANDING_ICNS_TYPES if [q for _u, q in M.BRANDING_ICNS_TYPES].count(p) == 2)
-    _dpx = dict(M.BRANDING_ICNS_TYPES)[_dup]
+    _dup = next(t for t, p in B.BRANDING_ICNS_TYPES if [q for _u, q in B.BRANDING_ICNS_TYPES].count(p) == 2)
+    _dpx = dict(B.BRANDING_ICNS_TYPES)[_dup]
     check(f"الاختبار الذاتيّ: ICNS بكتلتَي مقاس {_dpx} مختلفتين يُمسَك",
           "تختلفان" in " ".join(compare("logo/mihrab.icns", _icns_raw(_blocks((_dup, _poke(_icns_fr[_dpx])))),
                                          _icns_fr)))
