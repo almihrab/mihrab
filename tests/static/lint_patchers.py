@@ -3351,11 +3351,10 @@ def _all_positions(hay, needle):
 
 # ───────── L0-8ب: تباين السمتين وتمايز لوحتهما (أرقام لا ذوق) ─────────
 # عتبتان تحرسان قرارَي تصميمٍ سبق أن انكسرا صامتين، فصارا مُلزَمَين عدديًّا:
-#   AA_MIN  — WCAG 2.1 معيار 1.4.3 لنصّ عاديّ صغير (كود المحرّر كلّه كذلك).
+#   AA_MIN  — في lint_checks/_contrast.py مع حساب التباين، لأنّ L0-6 يقيس بهما أيضًا.
 #   DE_MIN  — أدنى فارق ΔE76 مقبول بين فئتين دلاليّتين. اللوحة السابقة جعلت «مفتاح» و«رقم»
 #             على بُعد 9.4 فقط (ذهبان متطابقان عمليًّا) و«نصّ» و«دالّة» على بُعد 11.6؛ عتبة 25
 #             هي أدنى فارق يبقى مُدرَكًا على شاشة مكتبيّة مع تفاوت المعايرة.
-AA_MIN = 4.5
 DE_MIN = 25.0
 # سمتا التباين العالي تُلزَمان بعتبة **AAA (‏1.4.6)** لا AA: من يختارهما يختارهما لحاجة بصريّة،
 # فالوفاء بالحدّ الأدنى العامّ فيهما يُفرِغهما من معناهما. تُشتقّ العتبة من `type` في ملفّ السمة.
@@ -3366,26 +3365,8 @@ HC_TYPES = ("hcDark", "hcLight")
 SEMANTIC_KINDS = ("keyword", "type", "function", "string", "number")
 
 
-def _srgb_to_lin(c):
-    c /= 255.0
-    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
-
-
-def _parse_hex(h):
-    """‏#RRGGBB → (r,g,b) بايتات. يرفض ما عداه (الشفافيّة #RRGGBBAA غير مدعومة هنا)."""
-    h = h.lstrip("#")
-    assert len(h) == 6, f"لون غير سداسيّ صريح: #{h}"
-    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
-
-
-def _luminance(h):
-    r, g, b = (_srgb_to_lin(c) for c in _parse_hex(h))
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b
-
-
-def _contrast(fg, bg):
-    a, b = sorted((_luminance(fg), _luminance(bg)), reverse=True)
-    return (a + 0.05) / (b + 0.05)
+# ‏حسابُ التباين مشتركٌ مع L0-6 فيسكن مساعدًا [TST-04]؛ يبقى هنا ما يخصّ هذا القسم.
+from lint_checks._contrast import AA_MIN, _contrast, _parse_hex, _srgb_to_lin, colors_of  # noqa: E402
 
 
 def _lab(h):
@@ -3399,10 +3380,6 @@ def _lab(h):
         return t ** (1 / 3) if t > 0.008856 else 7.787 * t + 16 / 116
     fx, fy, fz = f(x), f(y), f(z)
     return (116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz))
-
-
-def colors_of(td):
-    return td.get("colors", {})
 
 
 def _delta_e(c1, c2):
@@ -10207,7 +10184,8 @@ def _lint_checks_wired():
 
     - **وحدةُ موضوعٍ لا تُستورَد** (أو استُوردت ولم تسجّل شيئًا): فحوصُها لا تُشغَّل وL0 أخضرُ بفحوصٍ
       أقلّ. فكلُّ ملفٍّ في `lint_checks/` سوى `core` يسجّل فحصًا، وتستورده نقطةُ الدخول بسطرٍ في مستواها
-      الأعلى؛ والمساعدُ المشترك بلا فحوصٍ يُسمّى بشرطةٍ سفليّة (‏`_helpers.py`) وتستورده وحداتُ الموضوع لا هي.
+      الأعلى؛ والمساعدُ المشترك بلا فحوصٍ يُسمّى بشرطةٍ سفليّة (‏`_helpers.py`) وتستورده وحداتُ الموضوع،
+      وتستورده هي ما دام فيها قسمٌ يستعمله.
     - **ترتيبٌ يتغيّر بلا أثر**: استيرادٌ نُقل، أو وحدةٌ حمّلتها وحدةٌ أخرى قبل موضعها. فيُقاس الترتيبُ
       الفعليّ: فحوصُ نقطة الدخول بسطر تعريفها، وفحوصُ كلِّ وحدةٍ بسطر استيرادها فيها، متجاورةً.
     - **استيرادٌ من الحزمة نسبيٌّ أو باسمٍ مستعار** (‏`from .core import ROOT`، `import ROOT as R`):
@@ -10227,7 +10205,7 @@ def _lint_checks_wired():
     assert not dead, ("وحدةٌ في lint_checks/ لا تسجّل فحصًا (لم تستوردها lint_patchers.py في موضع "
                       "قسمها؟): " + "، ".join(dead) + " [TST-04]")
     helpers = sorted(m for m in registered if m.startswith("lint_checks._"))
-    assert not helpers, ("مساعدٌ (‏`_*.py`) يسجّل فحوصًا: لا تستورده نقطةُ الدخول فلا يُقاس موضعُه، ويُعفى من "
+    assert not helpers, ("مساعدٌ (‏`_*.py`) يسجّل فحوصًا: لا موضعَ قسمٍ له فلا يُقاس ترتيبُه، ويُعفى من "
                          "فحص الوحدة المهملة — انقل فحوصَه إلى وحدة موضوع: " + "، ".join(helpers) + " [TST-04]")
 
     for path in [__file__] + [os.path.join(pkg, f) for f in sorted(os.listdir(pkg)) if f.endswith(".py")]:
@@ -10243,8 +10221,18 @@ def _lint_checks_wired():
                 f"{os.path.relpath(path, ROOT)}:{node.lineno}: استيرادٌ من lint_checks نسبيٌّ أو باسمٍ مستعار — "
                 "‏`patched` لا يرى حاملَه فيتركه على الجذر الحقيقيّ؛ استورد مطلقًا بالاسم نفسه [TST-04]")
 
+    # ‏ونقطةُ الدخول تستورد من مساعدٍ ما تستعمله وحدَه: حين يُنقَل آخرُ قسمٍ يستعمل اسمًا يسقط استيرادُه،
+    # ولا يبقى سطرٌ يوهم أنّ في نقطة الدخول مستهلكًا. (‏`noqa: F401` كان سيُسكت المدقّق، وCI لا يشغّله.)
+    entry = ast.parse(_read(__file__))
+    loads = {n.id for n in ast.walk(entry) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}
+    unused = [f"{a.name} ({node.module}:{node.lineno})" for node in entry.body
+              if isinstance(node, ast.ImportFrom) and (node.module or "").startswith("lint_checks._")
+              for a in node.names if a.name not in loads]
+    assert not unused, ("نقطةُ الدخول تستورد من مساعدٍ اسمًا لا تستعمله — نُقل مستهلكُه فاحذف استيرادَه: "
+                        + "، ".join(unused) + " [TST-04]")
+
     at = {}
-    for node in ast.parse(_read(__file__)).body:
+    for node in entry.body:
         if isinstance(node, ast.ImportFrom) and node.module == "lint_checks":
             for a in node.names:
                 if a.name != "core":

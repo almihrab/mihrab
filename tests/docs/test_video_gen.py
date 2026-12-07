@@ -6,7 +6,9 @@
 
 ‏`build/make_docs_video.py` يلمس أدواتٍ لا تكون في CI (‏Piper ونموذجُه، ومتصفّحٌ خفيّ، وffmpeg)، فيُقاس هنا
 ما يقرّره هو لا ما تفعله هي:
-  · سيناريو يُرفض قبل أن يُولَّد صوت، وكلُّ جملةٍ يقبلها تعود من الترجمة المكتوبة كما هي.
+  · سيناريو يُرفض قبل أن يُولَّد صوت، وكلُّ جملةٍ يقبلها تعود من الترجمة المكتوبة كما هي. والفقرةُ (‏narration)
+    تُقسَم قِطَعًا عند علاماتها وأواخر جملها.
+  · الصوت: ‏SSML لـAzure بعلامةٍ بين كلّ قطعتين، وقطعُ صوته عندها، والنفَس، واختيارُ Azure أو Piper.
   · خطّةُ المسجِّل، وقائمةُ الإطارات، والترجمةُ، وخيوطُ الصوت، وأعلامُ الترميز.
   · ‏`make()` بأدواتٍ مزيّفة: الصوتُ والترجمةُ يأخذان أوقاتَ الخطوات نفسَها من التسجيل، والأبعادُ من السيناريو،
     ورفضُ `--add` لا يكتب في المستودع شيئًا.
@@ -14,7 +16,9 @@
 ومعها المستودعُ نفسُه: كلُّ سيناريو في `site/videos/` يُقرأ، وجملُه جملُ ترجمته المنشورة بترتيبها،
 وأوقاتُها متزايدةٌ لا تتجاوز مدّةَ الفيديو في القفل — سيناريو عُدِّل ولم يُولَّد فيديوه يُرى هنا لا في الصفحة.
 """
+import argparse
 import contextlib
+import datetime
 import importlib.util
 import io
 import json
@@ -25,6 +29,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import wave
+import xml.etree.ElementTree as ET
 
 sys.dont_write_bytecode = True   # لا `__pycache__` في site/sitegen ولا build/ — [GEN-01]
 ROOT = next((str(p) for p in pathlib.Path(os.path.abspath(__file__)).parents if (p / "upstream.json").is_file()), None) or sys.exit(f"upstream.json غير موجود فوق {__file__}")  # جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
@@ -62,6 +68,14 @@ def _step(*do, say="أ", **extra):
 
 def _say(s):
     return _with(steps=[{"say": s}])
+
+
+_AT = {"1": [{"key": "/"}], "2": [{"key": "Enter"}]}
+
+
+def _narr(text="أ{1} ب.{2}", at=_AT, **kw):
+    return _with(**dict({"steps": None, "narration": text, "at": json.loads(json.dumps(at)) if at is not None else None},
+                        **kw))
 
 
 # ‏(السيناريو، يُقبَل؟، الوسم)
@@ -134,7 +148,68 @@ SCENARIO_CASES = [
     (_step({"type": "x", "every": 2}), True, "scn-every-at-cap"),
     (_step({"type": "x", "every": 2.5}), False, "scn-every-over-cap"),
     (_step({"key": "/", "every": 1}), False, "scn-every-not-type"),
+    # الفقرة: علاماتٌ بترتيبها، وأفعالٌ لكلٍّ منها لا أكثر ولا أقلّ، وكلُّ قطعةٍ سطرٌ يعود من الترجمة.
+    (_narr(), True, "narr-ok"),
+    (_narr("{1}أ.{2}"), True, "narr-mark-first"),
+    (_narr(steps=GOOD["steps"]), False, "narr-and-steps"),
+    (_with(at=_AT), False, "narr-at-without-narration"),
+    (_narr(at=None), False, "narr-no-at"),
+    (_narr(at=dict(_AT, **{"3": []})), False, "narr-at-extra"),
+    (_narr(at={"1": []}), False, "narr-at-missing"),
+    (_narr("أ{2} ب.{1}"), False, "narr-marks-order"),
+    (_narr("أ{1} ب.{1}", at={"1": []}), False, "narr-mark-twice"),
+    (_narr("أ{0} ب.", at={"0": []}), False, "narr-mark-zero"),
+    (_narr("أ{1} ب.{3}", at={"1": [], "3": []}), False, "narr-mark-gap"),
+    (_narr(" "), False, "narr-blank"),
+    (_narr(1), False, "narr-not-str"),
+    (_narr("أ < ب{1} ج.{2}"), False, "narr-lt"),
+    (_narr("أ  ب{1} ج.{2}"), False, "narr-two-spaces"),
+    (_narr("أ\nب{1} ج.{2}"), False, "narr-newline"),
+    (_narr(at={"1": [{"key": "F5"}], "2": []}), False, "narr-bad-action"),
+    (_narr(at={"1": {"key": "/"}, "2": []}), False, "narr-at-not-list"),
+    (_narr("كت{1}اب.{2}"), False, "narr-mark-in-word"),
+    (_narr("كلمةً{1}كلمة.{2}"), False, "narr-mark-in-word-tashkeel"),   # الحركةُ ليست \w
+    (_narr("أ {x} ب{1} ج.{2}"), False, "narr-stray-brace"),
+    (_narr("{1}{2}"), False, "narr-no-speech"),
+    (_narr("أ.{1} - .{2}"), False, "narr-punct-piece"),
+    (_narr("اكتب «الطرفية{1}» ثمّ انتظر.{2}"), True, "narr-quote-close"),
 ]
+
+# ‏(الفقرة، القطعُ: [(النص، العلامة)]، الوسم)
+SPLIT_CASES = [
+    ("أ{1} ب.", [("أ", None), ("ب.", 1)], "split-mid"),
+    ("{1}أ", [("أ", 1)], "split-first"),
+    # الترقيمُ بعد العلامة لآخر الجملة، والعلامةُ بعده: قطعةٌ فارغةٌ أفعالُها بعد آخر كلمة.
+    ("أ{1}.", [("أ.", None), ("", 1)], "split-mark-end"),
+    ("أ{1}، ب", [("أ،", None), ("ب", 1)], "split-mark-comma"),
+    ("أ. ب؟ ج! د", [("أ.", None), ("ب؟", None), ("ج!", None), ("د", None)], "split-sentences"),
+    ("أ{1}{2} ب", [("أ", None), ("", 1), ("ب", 2)], "split-adjacent"),
+    ("أ.ب", [("أ.ب", None)], "split-no-space"),   # ‏«v1.2» لا يُقطع: آخرُ الجملة نقطةٌ ثمّ مسافة
+    ("أ{1}؟ ب", [("أ؟", None), ("ب", 1)], "split-mark-qmark"),
+    ("أ{1}؛ ب", [("أ؛", None), ("ب", 1)], "split-mark-semicolon"),
+    ("أ{1}! ب", [("أ!", None), ("ب", 1)], "split-mark-bang"),
+    ("أ{1}… ب", [("أ…", None), ("ب", 1)], "split-mark-ellipsis"),
+    ("أ{1}!? ب", [("أ!?", None), ("ب", 1)], "split-mark-latin"),
+    ("اكتب «ب{1}» ج", [("اكتب «ب»", None), ("ج", 1)], "split-mark-guillemet"),
+    ("اضغط (ج{1}). د", [("اضغط (ج).", None), ("د", 1)], "split-mark-paren"),
+    ("أ{1}{2}.", [("أ.", None), ("", 1), ("", 2)], "split-marks-before-dot"),
+    ("أ {1}.", [("أ.", None), ("", 1)], "split-space-before-mark"),
+    # سطرٌ أطولُ من CAPTION_MAX يُقسَم عند الفاصلة الأقربِ إلى وسطه، والعلامةُ للنصف الأوّل.
+    # والفاصلةُ الأولى بعيدةٌ عن الوسط: الأقربُ لا الأولى.
+    ("{1}" + "ا" * 10 + "، " + "ب" * 50 + "، " + "ج" * 30 + ".",
+     [("ا" * 10 + "، " + "ب" * 50 + "،", 1), ("ج" * 30 + ".", None)], "split-long-caption"),
+    # ونصفٌ أطولُ من CAPTION_MAX يُقسَم هو أيضًا.
+    ("ا" * 60 + "، " + "ب" * 60 + "، " + "ج" * 60 + ".",
+     [("ا" * 60 + "،", None), ("ب" * 60 + "،", None), ("ج" * 60 + ".", None)], "split-long-recursive"),
+    # فاصلةٌ لا كلمةَ قبلها ليست موضعَ قطع: نصفٌ هو «،» وحدَها.
+    ("، " + "ا" * 85 + "، ب", [("، " + "ا" * 85 + "،", None), ("ب", None)], "split-long-lead-comma"),
+    # الاقتباسُ المستقيم يفتح: لا تُنقل العلامةُ بعده.
+    ('قال {1}"نعم" هنا.', [("قال", None), ('"نعم" هنا.', 1)], "split-quote-opens"),
+    # آخرُ الجملة داخلَ إغلاق: «انتهى.» آخرُ جملة.
+    ("قال «انتهى.» ثمّ (ب.) ج", [("قال «انتهى.»", None), ("ثمّ (ب.)", None), ("ج", None)], "split-end-in-quote"),
+    ("ا" * 90, [("ا" * 90, None)], "split-long-no-comma"),
+]
+
 
 
 def _load(obj, d):
@@ -161,8 +236,19 @@ def scenario_cases(fails, d):
             # كلُّ سيناريو مقبول: جملُه تعود من ترجمة الأداة كما هي، وإلّا لا يتّفق فحصُ المستودع معها أبدًا.
             says = [st["say"] for st in s["steps"]]
             cues, _ = text.read_vtt(gen.vtt(says, list(range(len(says))), len(says)).encode("utf-8"))
+            says = [x for x in says if x]   # قطعةٌ بلا كلامٍ لا سطرَ لها
             if cues != says:
                 fails.append("[MEDIA-02/%s-roundtrip] الجملُ لا تعود من الترجمة: %r ⇐ %r" % (tag, says, cues))
+    for src, want, tag in SPLIT_CASES:
+        got = gen.split_narration(src)
+        if got != want:
+            fails.append("[MEDIA-02/%s] ‏split_narration(%r) = %r، والمتوقَّع %r" % (tag, src, got, want))
+    # الفقرةُ خطواتٌ بأفعال علاماتها، وما ليس بعد علامةٍ بلا أفعال.
+    s = _load(_narr(), d)
+    want = [{"say": "أ", "do": [], "flow": True}, {"say": "ب.", "do": _AT["1"], "flow": True},
+            {"say": "", "do": _AT["2"], "flow": True}]
+    if s["steps"] != want:
+        fails.append("[MEDIA-02/narr-steps] خطواتُ الفقرة %r، والمتوقَّع %r" % (s["steps"], want))
     with open(os.path.join(d, "s.json"), "w", encoding="utf-8") as f:
         f.write("{")
     try:
@@ -193,6 +279,18 @@ def plan_cases(fails, d):
     if not floor < gen.record_budget(long) <= floor + 120:
         fails.append("[MEDIA-02/plan-budget-acts] مهلةُ التسجيل ‎%d‎ لا تسع أفعالًا أطولَ من جملها (‎%.1f‎)"
                      % (gen.record_budget(long), floor))
+
+
+def silence_cases(fails):
+    """سكتةٌ في وسط جملةٍ (أفعالُ قطعتها أطولُ من كلامها) تُحذَّر منها؛ وبعد آخر الجملة أو في الخطوات لا."""
+    steps = [{"say": "أ", "flow": True}, {"say": "ب.", "flow": True}, {"say": "«ج.»", "flow": True},
+             {"say": "د", "flow": True}, {"say": "هـ"}]
+    pl = {"steps": [{"hold": 1.0}] * 5}
+    # علامةٌ لكلّ خطوة: الأولى طالت ثانية، والثانيةُ والثالثةُ بعد آخر جملتهما، والرابعةُ ‎0.1‎ فقط.
+    tl = {"marks": [0.0, 2.0, 4.0, 6.0, 7.1]}
+    got = gen.silences(steps, pl, tl)
+    if len(got) != 1 or "«أ»" not in got[0] or "انقل علامتَها" not in got[0]:
+        fails.append("[MEDIA-02/silences] التحذيرُ من سكتةٍ في وسط الكلام: %r" % got)
 
 
 def concat_cases(fails):
@@ -237,6 +335,10 @@ def ffmpeg_cases(fails):
             "[a0][a1]amix=inputs=2:normalize=0:dropout_transition=0,apad[aout]")
     if af != want:
         fails.append("[MEDIA-02/audio-filter] %r، والمتوقَّع %r" % (af, want))
+    # بالمدد: طرفا كلِّ قطعةٍ يخفتان ‎10ms‎ قبل موضعها، فلا نقرةَ حيث قُطع الكلام.
+    af = gen.audio_filter([0.6], durs=[1.5])
+    if "[1:a]afade=t=in:d=0.01,afade=t=out:st=1.490:d=0.01,adelay=600|600[a0]" not in af:
+        fails.append("[MEDIA-02/audio-fade] طرفا القطعة بلا خفوت: %r" % af)
     args = gen.encode_args("ff", "l.txt", ["a.wav", "b.wav"], [0.6, 2.0], 9.5, 960, 600, "o.mp4")
     flat = " ".join(args)
     for need in ENCODE_NEEDS:
@@ -259,9 +361,232 @@ class _Srv:
         pass
 
 
-def _fake_make(d, scenario, marks, end, add_ok=True, keep=True):
+def _wav(secs, rate, mute=(), channels=1, width=2):
+    """صوتٌ WAV بطول secs، عيّناتُه كلامٌ (‏±3000) إلّا ما بين (من، إلى) في mute فصمت: ضجيجٌ ‏±100 كوقفات
+    الصوت الحقيقيّ، لا أصفار."""
+    n = int(round(secs * rate))
+    loud = (3000).to_bytes(width, "little", signed=True)
+    hush = [(v).to_bytes(width, "little", signed=True) for v in (100, -100)]
+    body = bytearray()
+    for i in range(n):
+        quiet = any(a * rate <= i < b * rate for a, b in mute)
+        body += (hush[i % 2] if quiet else loud) * channels
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(channels)
+        w.setsampwidth(width)
+        w.setframerate(rate)
+        w.writeframes(bytes(body))
+    return buf.getvalue()
+
+
+def _fake_sdk(marks_ticks, secs, reason="done", duration=None):
+    """وحدةُ azure.cognitiveservices.speech مزيّفة: ‏SpeechSynthesizer يُطلق bookmark_reached بالـticks ثمّ يُرجع صوتًا."""
+    import types
+    sdk = types.ModuleType("azure.cognitiveservices.speech")
+    sdk.ResultReason = types.SimpleNamespace(SynthesizingAudioCompleted="done", Canceled="canceled")
+    sdk.SpeechSynthesisOutputFormat = types.SimpleNamespace(Riff24Khz16BitMonoPcm="fmt")
+    seen = {}
+
+    class Config:
+        def __init__(self, subscription, region):
+            seen["key"], seen["region"] = subscription, region
+
+        def set_speech_synthesis_output_format(self, f):
+            seen["format"] = f
+
+    class Event:
+        def __init__(self):
+            self.handlers = []
+
+        def connect(self, h):
+            self.handlers.append(h)
+
+    class Synth:
+        def __init__(self, speech_config, audio_config):
+            self.bookmark_reached = Event()
+
+        def speak_ssml_async(self, doc):
+            seen["doc"] = doc
+            for name, ticks in marks_ticks.items():
+                for h in self.bookmark_reached.handlers:
+                    h(types.SimpleNamespace(text=name, audio_offset=ticks))
+            res = types.SimpleNamespace(
+                reason=reason, audio_data=_wav(secs, 1000),
+                audio_duration=datetime.timedelta(seconds=secs if duration is None else duration),
+                cancellation_details=types.SimpleNamespace(error_details="401 مفتاحٌ خاطئ"))
+            return types.SimpleNamespace(get=lambda: res)
+
+    sdk.SpeechConfig, sdk.SpeechSynthesizer = Config, Synth
+    return sdk, seen
+
+
+def _with_sdk(sdk, fn):
+    names = ("azure", "azure.cognitiveservices", "azure.cognitiveservices.speech")
+    saved = {n: sys.modules.get(n) for n in names}
+    for n in names[:2]:
+        sys.modules[n] = types_module(n)
+    sys.modules[names[2]] = sdk
+    if sdk is None:
+        sys.modules[names[2]] = None   # ‏import يرفع ImportError
+    try:
+        return fn()
+    finally:
+        for n, v in saved.items():
+            if v is None:
+                sys.modules.pop(n, None)
+            else:
+                sys.modules[n] = v
+
+
+def types_module(name):
+    import types
+    return types.ModuleType(name)
+
+
+def voice_cases(fails, d):
+    # ‏SSML: نصٌّ سليمُ البنية، والقطعُ بترتيبها، وعلامةٌ قبل كلّ قطعةٍ بعد الأولى، والصوتُ المسمّى.
+    texts = ["أ & ب", "ج", ""]
+    doc = gen.ssml(texts, "ar-SA-HamedNeural")
+    try:
+        root = ET.fromstring(doc)
+    except ET.ParseError as e:
+        fails.append("[MEDIA-02/ssml-xml] ‏SSML غيرُ سليم البنية: %s\n%s" % (e, doc))
+        root = None
+    if root is not None:
+        ns = "{http://www.w3.org/2001/10/synthesis}"
+        voice = root.find(ns + "voice")
+        marks = [b.get("mark") for b in root.iter(ns + "bookmark")]
+        said = "".join(voice.itertext()) if voice is not None else ""
+        if voice is None or voice.get("name") != "ar-SA-HamedNeural" or root.get(
+                "{http://www.w3.org/XML/1998/namespace}lang") != "ar-SA":
+            fails.append("[MEDIA-02/ssml-voice] الصوتُ أو اللغةُ في SSML: %s" % doc)
+        if marks != ["b1", "b2"]:
+            fails.append("[MEDIA-02/ssml-marks] علاماتُ SSML %r، والمتوقَّع b1 وb2 بين القطع" % marks)
+        if said.split() != "أ & ب ج".split():
+            fails.append("[MEDIA-02/ssml-text] ما يُقرأ من SSML: %r" % said)
+    # القطع: من الصفر إلى أوّل علامة، وبين كلّ علامتين، وإلى النهاية؛ والفارغةُ لا ملفّ، والعلامةُ بعد النهاية تُقصّ.
+    got = gen.cut_wav(_wav(1.0, 1000), [0.25, 0.25, 0.75, 9], d)
+    secs = [round(t, 3) for _, t in got]
+    if secs != [0.25, 0.0, 0.5, 0.25, 0.0] or [p is None for p, _ in got] != [False, True, False, False, True]:
+        fails.append("[MEDIA-02/cut-wav] قطعُ الصوت %r" % got)
+    elif [round(gen.wav_seconds(p), 3) for p, _ in got if p] != [0.25, 0.5, 0.25]:
+        fails.append("[MEDIA-02/cut-wav-files] ملفّاتُ القطع ليست بأطوالها")
+    # صمتٌ في أوّل قطعةٍ يُترك لآخر التي قبلها: العلامةُ عند آخر الجملة قبل وقفتها، والحدثُ يبدأ مع الكلام.
+    got = gen.cut_wav(_wav(1.0, 1000, mute=[(0.4, 0.6)]), [0.4], d)
+    if [round(t, 3) for _, t in got] != [0.6, 0.4]:
+        fails.append("[MEDIA-02/cut-trim] الصمتُ في أوّل القطعة لم يُترك للتي قبلها: %r" % got)
+    # مجسَّمٌ ‏24 بت: القطعُ على حدود الإطارات (عرضُ العيّنة × القنوات)، فالأطوالُ كما هي.
+    got = gen.cut_wav(_wav(1.0, 1000, channels=2, width=3), [0.25], d)
+    if [round(gen.wav_seconds(p), 3) for p, _ in got if p] != [0.25, 0.75]:
+        fails.append("[MEDIA-02/cut-stereo] قطعُ صوتٍ مجسَّمٍ ‏24 بت: %r" % got)
+    # ‏Azure: علامةٌ غائبة، أو بعد آخر الصوت، أو قبل سابقتها، أو صوتٌ يقول رأسُه غيرَ طوله، أو قطعةٌ بنصٍّ بلا صوت:
+    # كلٌّ يُرفض بصوت، لا قطعٌ صامتةٌ أو مكرَّرة.
+    three = [{"say": "أ"}, {"say": "ب"}, {"say": "ج"}]
+    saved = gen._azure_speak
+    # وكلٌّ برسالته: الترتيبُ والنهايةُ يُكشفان قبل القطع، لا «قطعٌ بلا صوت» بعده تخفي سببَها.
+    for tag, ret, why in (
+            ("azure-missing-mark", (_wav(1.0, 1000), {"b1": 0.5}, 1.0), "لم يُبلغ"),
+            ("azure-mark-past-end", (_wav(1.0, 1000), {"b1": 0.5, "b2": 500.0}, 1.0), "خارجَ الصوت"),
+            ("azure-marks-unsorted", (_wav(1.0, 1000), {"b1": 0.7, "b2": 0.3}, 1.0), "بغير ترتيبها"),
+            ("azure-duration-mismatch", (_wav(1.0, 1000), {"b1": 0.3, "b2": 0.6}, 2.0), "طولُ الصوت"),
+            ("azure-mute-piece", (_wav(1.0, 1000, mute=[(0.3, 0.6)]), {"b1": 0.3, "b2": 0.6}, 1.0), "بلا صوت"),
+            # والحدود: طولٌ يختلف ‎0.15‎، وعلامةٌ قبل الصفر، وأخرى بعد النهاية بـ‎0.1‎؛ وما ليس WAV.
+            ("azure-duration-edge", (_wav(1.0, 1000), {"b1": 0.3, "b2": 0.6}, 1.15), "طولُ الصوت"),
+            ("azure-mark-negative", (_wav(1.0, 1000), {"b1": -0.1, "b2": 0.6}, 1.0), "خارجَ الصوت"),
+            ("azure-mark-just-past", (_wav(1.0, 1000), {"b1": 0.3, "b2": 1.1}, 1.0), "خارجَ الصوت"),
+            ("azure-not-wav", (b"junk-not-a-wave-file", {"b1": 0.3, "b2": 0.6}, 1.0), "ليس WAV")):
+        gen._azure_speak = lambda key, region, doc, ret=ret: ret
+        try:
+            gen.Azure("k", "r").speak(three, d)
+            fails.append("[MEDIA-02/%s] صوتُ Azure المعطوبُ مرّ" % tag)
+        except SystemExit as e:
+            if why not in str(e):
+                fails.append("[MEDIA-02/%s] رُفض برسالةٍ لا تسمّي سببَه («%s»): %s" % (tag, why, e))
+        except Exception as e:  # noqa: BLE001   انهيارٌ بدلَ رسالة
+            fails.append("[MEDIA-02/%s] صوتُ Azure المعطوبُ أسقط الأداةَ بلا رسالة: %r" % (tag, e))
+        finally:
+            gen._azure_speak = saved
+    # وداخلَ الحدود يُقبل: طولٌ يختلف ‎0.08‎ ثانية.
+    gen._azure_speak = lambda key, region, doc: (_wav(1.0, 1000), {"b1": 0.3, "b2": 0.6}, 1.08)
+    try:
+        if len(gen.Azure("k", "r").speak(three, d)) != 3:
+            fails.append("[MEDIA-02/azure-edges-ok] صوتٌ سليمٌ داخلَ الحدود لم يُقطع ثلاثًا")
+    except SystemExit as e:
+        fails.append("[MEDIA-02/azure-edges-ok] صوتٌ سليمٌ داخلَ الحدود رُفض: %s" % e)
+    finally:
+        gen._azure_speak = saved
+    # ‏speak يُقرأ بـAzure أيضًا بدلَ say: النطقُ المصحَّح لا يضيع على الصوت المدفوع.
+    docs = []
+    gen._azure_speak = lambda key, region, doc: (docs.append(doc), (_wav(1.0, 1000), {"b1": 0.5}, 1.0))[1]
+    try:
+        gen.Azure("k", "r").speak([{"say": "أ"}, {"say": "ب", "speak": "بيه"}], d)
+    except SystemExit as e:
+        docs.append(str(e))
+    finally:
+        gen._azure_speak = saved
+    if not docs or "بيه" not in docs[0] or ">ب<" in docs[0]:
+        fails.append("[MEDIA-02/azure-speak] ‏Azure لم يقرأ speak بدلَ say: %r" % docs)
+    # ‏_azure_speak مع SDK مزيّف: المواضعُ بالـticks (‏‎100ns‎)، والإلغاءُ رسالةٌ لا WAV فارغ، وغيابُ الحزمة رسالة.
+    sdk, seen = _fake_sdk({"b1": 5000000, "b2": 15000000}, 2.0)
+    data, marks, dur = _with_sdk(sdk, lambda: gen._azure_speak("k", "westeurope", "<speak/>"))
+    if marks != {"b1": 0.5, "b2": 1.5} or dur != 2.0 or seen.get("key") != "k" or seen.get("doc") != "<speak/>" \
+            or seen.get("region") != "westeurope" or seen.get("format") != "fmt":
+        fails.append("[MEDIA-02/azure-sdk] ‏_azure_speak: ‏%r %r %r" % (marks, dur, seen))
+    sdk, _ = _fake_sdk({}, 1.0, reason="canceled")
+    try:
+        _with_sdk(sdk, lambda: gen._azure_speak("k", "r", "<speak/>"))
+        fails.append("[MEDIA-02/azure-sdk-canceled] إلغاءٌ من Azure مرّ")
+    except SystemExit as e:
+        if "401" not in str(e):
+            fails.append("[MEDIA-02/azure-sdk-canceled] الإلغاءُ بلا سببه: %s" % e)
+    try:
+        _with_sdk(None, lambda: gen._azure_speak("k", "r", "<speak/>"))
+        fails.append("[MEDIA-02/azure-sdk-missing] غيابُ الحزمة مرّ")
+    except SystemExit as e:
+        if "azure-cognitiveservices-speech" not in str(e):
+            fails.append("[MEDIA-02/azure-sdk-missing] غيابُ الحزمة بلا اسمها: %s" % e)
+    # النفَس: ‏Piper بعد آخر الجملة (‏«.» و«؟») وفي الخطوات، لا في وسط الفقرة ولا في القطعة الفارغة؛
+    # وAzure في الخطوات وحدَها: وقفاتُ الفقرة في صوته.
+    steps = [{"say": "أ", "flow": True}, {"say": "ب.", "flow": True}, {"say": "", "flow": True}, {"say": "ج"},
+             {"say": "د؟", "flow": True}, {"say": "«هـ.»", "flow": True}]
+    if gen.Piper([], "").gaps(steps) != [0.0, gen.GAP, 0.0, gen.GAP, gen.GAP, gen.GAP] or \
+            gen.Azure("k", "r").gaps(steps) != [0.0, 0.0, 0.0, gen.GAP, 0.0, 0.0]:
+        fails.append("[MEDIA-02/gaps] النفَسُ بعد القطع: ‏Piper %r، وAzure %r"
+                     % (gen.Piper([], "").gaps(steps), gen.Azure("k", "r").gaps(steps)))
+    # اختيارُ الصوت: المطلوبُ يُستعمل أو يُرفض بصوت، لا يُستبدل بغيره خلسة.
+    model = os.path.join(d, "m.onnx")
+    with open(model, "w") as f:
+        f.write("")
+    key = {"MIHRAB_AZURE_SPEECH_KEY": "k", "MIHRAB_AZURE_SPEECH_REGION": "westeurope"}
+
+    def ns(tts="auto", voice=model, azure_voice=gen.AZURE_VOICE):
+        return argparse.Namespace(tts=tts, piper="piper", voice=voice, azure_voice=azure_voice)
+
+    for tag, a, env, want in (
+            ("tts-auto-azure", ns(), key, gen.Azure),
+            ("tts-auto-piper", ns(), {}, gen.Piper),
+            ("tts-piper-forced", ns("piper"), key, gen.Piper),
+            ("tts-azure-no-key", ns("azure"), {}, None),
+            ("tts-key-no-region", ns(), {"MIHRAB_AZURE_SPEECH_KEY": "k"}, None),
+            ("tts-auto-region-only", ns(), {"MIHRAB_AZURE_SPEECH_REGION": "westeurope"}, gen.Piper),
+            ("tts-no-voice", ns(voice=os.path.join(d, "no.onnx")), {}, None),
+            ("tts-azure-bad-voice", ns(azure_voice="Hamed; rm"), key, None)):
+        try:
+            got = type(gen.pick_tts(a, env))
+        except SystemExit:
+            got = None
+        if got is not want:
+            fails.append("[MEDIA-02/%s] اختيارُ الصوت %s، والمتوقَّع %s" % (
+                tag, got and got.__name__, want and want.__name__))
+
+
+LAST_STDERR = [""]
+
+
+def _fake_make(d, scenario, marks, end, add_ok=True, keep=True, tts=None, page=True):
     """يشغّل make() على سيناريو بأدواتٍ مزيّفة؛ يعيد (الأوامر، الجمل المنطوقة، ما في VIDEO_DIR، الخطأ).
-    ‏keep=False: بلا `--keep`، ومجلّدُ العمل المؤقّت هو `work` نفسُه ليُرى أحُذف."""
+    ‏keep=False: بلا `--keep`، ومجلّدُ العمل المؤقّت هو `work` نفسُه ليُرى أحُذف. والصوتُ Piper إلّا أن يُعطى."""
     names = ("SCENARIOS", "VIDEO_DIR", "synth", "_run", "_serve", "_browser_path", "_start_browser", "_stop_browser")
     saved = {n: getattr(gen, n) for n in names}
     calls, spoken = [], []
@@ -278,7 +603,12 @@ def _fake_make(d, scenario, marks, end, add_ok=True, keep=True):
 
     def run(args, what, timeout=600, **kw):
         calls.append((what, args, timeout))
-        if what == "التسجيل":
+        if what == "بناءُ الموقع" and page:
+            p = os.path.join(kw["env"]["MIHRAB_SITE_OUT"], *scenario["page"].split("/"))
+            os.makedirs(p, exist_ok=True)
+            with open(os.path.join(p, "index.html"), "w") as f:
+                f.write("")
+        elif what == "التسجيل":
             fr = args[-1]
             os.makedirs(fr, exist_ok=True)
             with open(os.path.join(fr, "timeline.json"), "w", encoding="utf-8") as f:
@@ -297,13 +627,14 @@ def _fake_make(d, scenario, marks, end, add_ok=True, keep=True):
     gen._stop_browser = lambda proc: None
     mkdtemp = gen.tempfile.mkdtemp
     gen.tempfile.mkdtemp = lambda **kw: work
-    err = None
+    err, stderr = None, io.StringIO()
     try:
-        with contextlib.redirect_stdout(io.StringIO()):
-            gen.make("t", ["piper"], "v.onnx", "ff", None, keep=work if keep else None)
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(stderr):
+            gen.make("t", tts or gen.Piper(["piper"], "v.onnx"), "ff", None, keep=work if keep else None)
     except SystemExit as e:
         err = str(e)
     finally:
+        LAST_STDERR[0] = stderr.getvalue()
         gen.tempfile.mkdtemp = mkdtemp
         for n, v in saved.items():
             setattr(gen, n, v)
@@ -365,6 +696,74 @@ def make_cases(fails, d):
     _, _, _, err = _fake_make(d, _with(**dict(scn, poster=6.9)), marks, end)
     if err:
         fails.append("[MEDIA-02/make-poster-inside] ‏poster قبل النهاية بأكثر من إطارٍ رُفض: %s" % err)
+
+    # صفحةٌ ليست في الموقع المبنيّ: تُرفض قبل أن يُولَّد صوت (‏Azure مدفوع) أو يُفتح متصفّح.
+    calls, spoken, _, err = _fake_make(d, scn, marks, end, page=False)
+    if not err or spoken or any(w == "التسجيل" for w, _, _ in calls):
+        fails.append("[MEDIA-02/make-page-missing] صفحةٌ غائبةٌ: صوتٌ %r أو تسجيلٌ قبل الرفض (%s)" % (spoken, err))
+
+    # علامتان متجاورتان في وسط الفقرة: القطعةُ الفارغةُ بينهما، وكلُّ صوتٍ في موضع خطوته هو لا التي قبلها.
+    calls, spoken, _, err = _fake_make(d, _narr("أ{1}{2} ب.", viewport=[480, 300], scale=2, poster=3),
+                                       marks, end)
+    enc = dict((w, a) for w, a, _ in calls).get("الترميز", [])
+    wav_at = {}
+    for i, a in enumerate(enc):
+        if a.endswith(".wav"):
+            wav_at[os.path.basename(a)] = len(wav_at) + 1
+    fc = enc[enc.index("-filter_complex") + 1] if "-filter_complex" in enc else ""
+    delay = {n: re.search(r"\[%d:a\][^;]*adelay=(\d+)\|" % k, fc) for n, k in wav_at.items()}
+    got = {n: int(m.group(1)) if m else None for n, m in delay.items()}
+    if err or got != {"say00.wav": 600, "say02.wav": 4500} or fc.count("afade=t=in") != 2:
+        fails.append("[MEDIA-02/make-narr-place] مواضعُ الأصوات %r، والمتوقَّع «أ» عند ‎600‎ و«ب.» عند ‎4500‎ (%s)"
+                     % (got, err))
+
+    # الفقرةُ بـPiper: ‏«أ» ثمّ «ب.» بعد {1}، ثمّ {2} في آخرها بلا كلام. ‏ثلاثُ خطوات، وصوتان لا ثلاثة.
+    nar = _narr(viewport=[480, 300], scale=2, poster=3)
+    calls, spoken, _, err = _fake_make(d, nar, marks, end)
+    by = {what: (args, t) for what, args, t in calls}
+    enc = by.get("الترميز", ([], 0))[0]
+    if err or spoken != ["أ", "ب."]:
+        fails.append("[MEDIA-02/make-narr-speak] ما يُنطَق من الفقرة: %r (%s)" % (spoken, err))
+    flat = " ".join(enc)
+    if "adelay=4500" in flat or sum(1 for a in enc if a.endswith(".wav")) != 2 or "adelay=2250|2250" not in flat:
+        fails.append("[MEDIA-02/make-narr-audio] القطعةُ بلا كلامٍ لها صوتٌ في الترميز، أو غاب صوتُ غيرها: %s" % flat)
+    with open(os.path.join(d, "video", "t.vtt"), encoding="utf-8") as f:
+        cues, _ = text.read_vtt(f.read().encode("utf-8"))
+    if cues != ["أ", "ب."]:
+        fails.append("[MEDIA-02/make-narr-vtt] سطورُ الترجمة من الفقرة: %r" % cues)
+    with open(os.path.join(d, "work", "plan.json"), encoding="utf-8") as f:
+        holds = [st["hold"] for st in json.load(f)["steps"]]
+    # في وسط الجملة لا نفَس (‏«أ» ثمّ «ب.» كلامٌ واحد)، وبعد آخرها نفَس، والقطعةُ الفارغةُ لا تُمسك شيئًا.
+    if holds != [2.0, round(3.0 + gen.GAP, 3), 0.0]:
+        fails.append("[MEDIA-02/make-narr-hold] مددُ قطع الفقرة بـPiper: %r" % holds)
+
+    # الفقرةُ بـAzure: طلبٌ واحد، ويُقطَع الصوتُ عند علاماته، ولا نفَسَ يُضاف، والنسبةُ لـAzure.
+    seen = []
+
+    def speak(key, region, doc):
+        seen.append(doc)
+        return _wav(2.0, 1000), {"b1": 0.5, "b2": 2.0}, 2.0
+
+    saved, gen._azure_speak = gen._azure_speak, speak
+    try:
+        calls, spoken, _, err = _fake_make(d, nar, marks, end, tts=gen.Azure("k", "westeurope", "ar-SA-HamedNeural"))
+    finally:
+        gen._azure_speak = saved
+    if err or spoken or len(seen) != 1:
+        fails.append("[MEDIA-02/make-azure-one] ‏Azure: طلبٌ واحدٌ ولا Piper — طلبات %d، وPiper %r (%s)"
+                     % (len(seen), spoken, err))
+        return
+    with open(os.path.join(d, "work", "plan.json"), encoding="utf-8") as f:
+        holds = [st["hold"] for st in json.load(f)["steps"]]
+    if holds != [0.5, 1.5, 0.0]:
+        fails.append("[MEDIA-02/make-azure-hold] مددُ القطع من مواضع العلامات بلا نفَس: %r" % holds)
+    # «أ» ‎0.5‎ ثانية وأفعالُها حتّى ‎2.25‎: سكتةٌ في وسط الجملة يُحذَّر منها.
+    if "سكتةٌ" not in LAST_STDERR[0] or "«أ»" not in LAST_STDERR[0]:
+        fails.append("[MEDIA-02/make-azure-silence] ‏make() لم يحذّر من سكتةٍ في وسط الكلام: %r" % LAST_STDERR[0])
+    with open(os.path.join(d, "video", "t.vtt"), encoding="utf-8") as f:
+        _, notes = text.read_vtt(f.read().encode("utf-8"))
+    if notes != [gen.AZURE_NOTE % "ar-SA-HamedNeural"]:
+        fails.append("[MEDIA-02/make-azure-note] نسبةُ الصوت في ترجمة Azure: %r" % notes)
 
 
 def browser_cases(fails, d):
@@ -447,7 +846,7 @@ def repo_cases(fails):
         with open(os.path.join(text.VIDEO_DIR, n + ".vtt"), "rb") as f:
             data = f.read()
         cues, _ = text.read_vtt(data)
-        says = [st["say"] for st in s["steps"]]
+        says = [st["say"] for st in s["steps"] if st["say"]]   # القطعةُ بلا كلامٍ لا سطرَ لها
         if cues != says:
             fails.append("[MEDIA-02/repo-sync] جملُ site/videos/%s.json غيرُ جمل ترجمته المنشورة — عُدِّل السيناريو "
                          "ولم يُولَّد الفيديو من جديد:\n      %r\n      %r" % (n, says, cues))
@@ -474,17 +873,22 @@ def main():
         scenario_cases(fails, d)
         plan_cases(fails, d)
         make_cases(fails, d)
+        voice_cases(fails, d)
         browser_cases(fails, d)
     concat_cases(fails)
+    silence_cases(fails)
     vtt_cases(fails)
     ffmpeg_cases(fails)
     recorder_cases(fails)
     n = repo_cases(fails)
     accepted = sum(1 for _, ok, _ in SCENARIO_CASES if ok)
-    # السيناريو (ومعه عودةُ جمل كلِّ مقبولٍ منه) والـJSON المعطوب، والخطّةُ ٤، و‏make() ‏١٥، والقائمةُ ٣،
-    # والترجمةُ ٢ و٣ للنسبة، والصوتُ ١ والترميزُ بأعلامه وأوّلِه وآخرِه، والمتصفّحُ ٤، والمسجِّلُ ٥،
-    # والمستودعُ ٦ لكلّ سيناريو.
-    total = (len(SCENARIO_CASES) + accepted + 1 + 4 + 15 + 3 + 2 + 3 + 1 + len(ENCODE_NEEDS) + 1 + 4 + 5 + 6 * n)
+    # السيناريو (ومعه عودةُ جمل كلِّ مقبولٍ منه) وتقطيعُ الفقرة وخطواتُها والـJSON المعطوب، والخطّةُ ٤،
+    # و‏make() ‏٢٥، والصوتُ ٣٢ (‏SSML ٤، والقطعُ ٤، وAzure المعطوبُ ٩ والسليمُ عند الحدود وspeak، والـSDK ‏٣،
+    # والنفَس، والاختيارُ ٨)،
+    # والسكتةُ ١، والقائمةُ ٣، والترجمةُ ٢ و٣ للنسبة، وخيوطُ الصوت ٢ والترميزُ بأعلامه وأوّلِه وآخرِه،
+    # والمتصفّحُ ٤، والمسجِّلُ ٥، والمستودعُ ٦ لكلّ سيناريو.
+    total = (len(SCENARIO_CASES) + accepted + len(SPLIT_CASES) + 1 + 1 + 4 + 25 + 32 + 1 + 3 + 2 + 3 + 2
+             + len(ENCODE_NEEDS) + 1 + 4 + 5 + 6 * n)
     if fails:
         print("❌ %d حالةً خاطئة من %d:" % (len(fails), total))
         for f in fails:

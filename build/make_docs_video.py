@@ -4,16 +4,21 @@
 
     python build/make_docs_video.py docs-search          # من site/videos/docs-search.json
 
-السيناريو قائمةُ خطوات، لكلٍّ جملةٌ تُقال (`say`) وأفعالٌ في الصفحة (`do`). فالأداة:
-  ١. تولّد صوتَ كلّ جملةٍ بـPiper، فتعرف طولَها.
-  ٢. تبني الموقعَ في مجلّدٍ مؤقّت وتخدمه محلّيًّا، وتفتح متصفّحًا خفيًّا بالسمة المطلوبة.
-  ٣. تسجّل الصفحةَ (‏build/lib/record_page.mjs): كلُّ خطوةٍ تدوم ما دامت أفعالُها أو جملتُها، أيُّهما أطول.
-  ٤. تجمع بـffmpeg الإطاراتِ والجملَ كلًّا في موضع خطوتها: H.264 وAAC وfaststart.
-  ٥. تكتب `site/assets/video/<الاسم>.vtt` من الجمل نفسِها بأوقاتها، والغلافَ من الفيديو عند `poster`.
+السيناريو فقرةٌ تُقال (`narration`) فيها علاماتُ `{1}` و`{2}`… حيث يحدث شيءٌ في الصفحة، وأفعالُ كلِّ علامةٍ
+في `at`؛ أو قائمةُ خطواتٍ لكلٍّ جملةٌ (`say`) وأفعال (`do`). والفقرةُ تُقسَم عند العلامات وأواخر الجمل قِطَعًا،
+لكلّ قطعةٍ سطرُها في الترجمة، والتي تبدأ بعلامةٍ تبدأ معها أفعالُها. فالأداة:
+  ١. تبني الموقعَ في مجلّدٍ مؤقّت وتتحقّق من الصفحة، قبل أن تطلب صوتًا.
+  ٢. تولّد الصوت: ‏Azure Speech يقرأ الفقرةَ كلَّها مرّةً واحدة فيبقى الكلامُ متّصلًا، ويقول أين وقعت كلُّ قطعةٍ منه
+     (‏`<bookmark>` في SSML) فيُقطَع عندها؛ وPiper (بلا مفتاح Azure) يقرأ كلَّ قطعةٍ وحدَها.
+  ٣. تخدم الموقعَ محلّيًّا وتسجّل الصفحةَ بمتصفّحٍ خفيّ (‏build/lib/record_page.mjs): كلُّ قطعةٍ تدوم ما دام
+     كلامُها أو أفعالُها، أيُّهما أطول.
+  ٤. تجمع بـffmpeg الإطاراتِ والقطعَ كلًّا في موضعها من التسجيل: H.264 وAAC وfaststart.
+  ٥. تكتب `site/assets/video/<الاسم>.vtt` من القطع نفسِها بأوقاتها، والغلافَ من الفيديو عند `poster`.
   ٦. تسجّله في القفل وتنسخه إلى المخبأ (‏`fetch_docs_media.py --add`)، ثمّ يبقى رفعُه إلى الإصدار.
 
 فالجملةُ تُكتب مرّةً واحدة: منها الصوتُ والترجمةُ ونصُّ الفيديو تحت المشغّل. والأدواتُ من البيئة أو الأعلام:
-  ‏MIHRAB_PIPER (أمرُ piper)، وMIHRAB_PIPER_VOICE (ملفُّ النموذج ‎.onnx‎)، وMIHRAB_FFMPEG، وMIHRAB_BROWSER.
+  ‏MIHRAB_AZURE_SPEECH_KEY وMIHRAB_AZURE_SPEECH_REGION (ومعهما MIHRAB_AZURE_VOICE اختيارًا)، أو
+  ‏MIHRAB_PIPER (أمرُ piper) وMIHRAB_PIPER_VOICE (ملفُّ النموذج ‎.onnx‎)؛ وMIHRAB_FFMPEG، وMIHRAB_BROWSER.
 """
 import argparse
 import http.server
@@ -29,6 +34,7 @@ import threading
 import time
 import urllib.request
 import wave
+from xml.sax.saxutils import escape as _xml
 
 for _s in (sys.stdout, sys.stderr):
     try:
@@ -50,10 +56,26 @@ FPS = 30
 # رخصةُ ClArTTS ‏(CC BY 4.0) تطلب المصدرَ ورابطَ الرخصة، والمولِّدُ يجعل `[نص](https://…)` رابطًا.
 VOICE_NOTE = ("الصوت: مولَّدٌ آليًّا بـPiper، نموذجُ ar_JO-clartts المدرَّب على [ClArTTS](https://arxiv.org/abs/2303.00069) "
               "(‏[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))، لا صوتُ إنسانٍ يقرأ.")
+AZURE_VOICE = "ar-SA-HamedNeural"
+AZURE_NOTE = ("الصوت: مولَّدٌ آليًّا بخدمة [Azure Speech](https://learn.microsoft.com/azure/ai-services/speech-service/) "
+              "من Microsoft (‏%s)، لا صوتُ إنسانٍ يقرأ.")
 
 _ACTIONS = {"focus": str, "click": str, "type": str, "key": str, "wait": (int, float)}
 _KEYS = ("Enter", "ArrowDown", "ArrowUp", "Escape", "Tab", "/")   # وهي `KEYS` في record_page.mjs
 _SAY = re.compile(r"^[^\s<>&]+(?: [^\s<>&]+)*$")   # كلماتٌ بينها مسافةٌ واحدة
+_MARK = re.compile(r"\{(\d+)\}")
+_ENDS = ".؟!?…"   # آخرُ الجملة: عنده يبدأ سطرٌ جديدٌ في الترجمة، وبعده نفَسٌ في صوت Piper
+_CLOSE = "»)]"    # إغلاقٌ بعد آخر الجملة لا يقطعها عنه: «انتهى.» آخرُ جملة
+_PUNCT = _ENDS + "،؛:,;" + _CLOSE   # ما يُنقل قبله العلامة: ترقيمٌ أو إغلاقٌ يختم ما قبلها؛ لا `"` و`'`: يفتحان أيضًا
+_END = re.compile(r"[%s][%s]*$" % (re.escape(_ENDS), re.escape(_CLOSE)))
+CAPTION_MAX = 80   # حروفُ سطر الترجمة: سطران على الهاتف
+FADE = 0.01        # ثانية: خفوتُ طرفَي كلِّ قطعة صوت
+SILENT = 327       # ‏|عيّنة| ‏16 بت دونها صمت (‎1%‎ من المدى)
+
+
+def _ends(say):
+    """القطعةُ آخرُ جملة: ترقيمُ نهايةٍ، وبعده إغلاقٌ إن كان (‏«…انتهى.»)."""
+    return bool(_END.search(say))
 
 
 def _num(v):
@@ -77,7 +99,7 @@ def load_scenario(path):
 
     if not isinstance(s, dict):
         bad("السيناريو كائنُ JSON")
-    extra = set(s) - {"_comment", "page", "start", "viewport", "scale", "theme", "poster", "steps"}
+    extra = set(s) - {"_comment", "page", "start", "viewport", "scale", "theme", "poster", "steps", "narration", "at"}
     if extra:
         bad("مفاتيحُ مجهولة: %s" % "، ".join(sorted(extra)))
     page = s.get("page")
@@ -97,28 +119,18 @@ def load_scenario(path):
         bad("‏viewport × scale أبعادٌ صحيحةٌ زوجيّة (‏H.264)، وهي هنا ‎%gx%g‎" % (vp[0] * sc, vp[1] * sc))
     if s.get("theme") not in ("dark", "light"):
         bad("‏theme ‏\"dark\" أو \"light\"")
-    steps = s.get("steps")
-    if not (isinstance(steps, list) and steps):
-        bad("‏steps قائمةُ خطواتٍ لا تخلو")
-    for n, st in enumerate(steps, 1):
-        if not isinstance(st, dict) or set(st) - {"say", "speak", "do"}:
-            bad("الخطوة %d: ‏{\"say\": جملة، \"speak\": نطقُها إن خالف، \"do\": [أفعال]} لا غير" % n)
-        say = st.get("say")
-        # الجملةُ تُكتب في الترجمة كما هي، ويقرؤها المولِّدُ منها كما هي: فلا ما يغيّره الطريق
-        # (‏`<` و`&` وسمٌ وكيانٌ في WebVTT، و`>` يكتب `-->` توقيتًا زائفًا، وفاصلُ سطرٍ يقطع الجملة،
-        # ومسافتان تُضمّان).
-        if not (isinstance(say, str) and _SAY.match(say)):
-            bad("الخطوة %d: ‏say جملةٌ في سطرٍ واحد، بلا `<` ولا `>` ولا `&` ولا مسافتين متتاليتين" % n)
-        if "speak" in st and not (isinstance(st["speak"], str) and _SAY.match(st["speak"])):
-            bad("الخطوة %d: ‏speak نطقُ الجملة في سطرٍ واحد" % n)
-        if not isinstance(st.get("do", []), list):
-            bad("الخطوة %d: ‏do قائمة" % n)
-        for a in st.get("do", []):
+    if ("steps" in s) == ("narration" in s) or ("at" in s and "narration" not in s):
+        bad("السيناريو إمّا فقرةٌ (‏narration ومعها at) وإمّا خطوات (‏steps)، لا الاثنان ولا لا شيء")
+
+    def actions(where, do):
+        if not isinstance(do, list):
+            bad("%s: الأفعالُ قائمة" % where)
+        for a in do:
             keys = set(a) if isinstance(a, dict) else set()
             main = keys & set(_ACTIONS)
             if len(main) != 1 or keys - main - ({"every"} if main == {"type"} else set()):
-                bad("الخطوة %d: فعلٌ واحدٌ من %s في كلّ عنصر: %s"
-                    % (n, "، ".join(_ACTIONS), json.dumps(a, ensure_ascii=False)))
+                bad("%s: فعلٌ واحدٌ من %s في كلّ عنصر: %s"
+                    % (where, "، ".join(_ACTIONS), json.dumps(a, ensure_ascii=False)))
             k = main.pop()
             v = a[k]
             ok = (_num(v) and 0 < v <= 30) if k == "wait" else (isinstance(v, str) and v)
@@ -127,21 +139,105 @@ def load_scenario(path):
             if k == "type" and "every" in a:
                 ok = ok and _num(a["every"]) and 0 < a["every"] <= 2
             if not ok:
-                bad("الخطوة %d: قيمةُ «%s» لا تصلح: %s" % (n, k, json.dumps(a, ensure_ascii=False)))
+                bad("%s: قيمةُ «%s» لا تصلح: %s" % (where, k, json.dumps(a, ensure_ascii=False)))
+
+    if "narration" in s:
+        text, at = s["narration"], s.get("at")
+        if not (isinstance(text, str) and text.strip()):
+            bad("‏narration فقرةُ التعليق نصًّا")
+        nums = [int(m) for m in _MARK.findall(text)]
+        if nums != list(range(1, len(nums) + 1)):
+            bad("علاماتُ narration ‏{1} ثمّ {2}… بترتيبها، كلٌّ مرّةً واحدة: %s" % nums)
+        if not (isinstance(at, dict) and set(at) == {str(n) for n in nums}):
+            bad("‏at أفعالُ كلِّ علامةٍ في narration، بمفاتيحها \"1\" و\"2\"… لا أكثر ولا أقلّ")
+        for k in sorted(at, key=int):
+            actions("العلامة {%s}" % k, at[k])
+        if re.search(r"[{}]", _MARK.sub("", text)):
+            bad("‏narration: ‏`{` أو `}` ليست علامةً ‏{رقم}")
+        # علامةٌ بين حرفين تشقّ الكلمة: ‏Piper ينطق نصفَيها، وAzure يقرؤهما كلمتين
+        if re.search(r"[\w\u064B-\u0652](?:\{\d+\})+\w", text):
+            bad("‏narration: علامةٌ في وسط كلمة — ضعها بين كلمتين")
+        steps = []
+        for say, mark in split_narration(text):
+            # كلُّ قطعةٍ سطرٌ في الترجمة كما هي (انظر `say` في الخطوات أدناه). والفارغةُ علامةٌ في آخر الفقرة
+            # أو علامتان متجاورتان: أفعالٌ بلا كلام.
+            if say and not _SAY.match(say):
+                bad("‏narration: «%s» — سطرٌ واحد، بلا `<` ولا `>` ولا `&` ولا مسافتين متتاليتين" % say)
+            if say and not re.search(r"\w", say):
+                bad("‏narration: «%s» قطعةٌ بلا كلمة: ترقيمٌ يتيمٌ يُنطق ويُكتب سطرًا وحدَه" % say)
+            steps.append({"say": say, "do": at[str(mark)] if mark else [], "flow": True})
+        if not any(st["say"] for st in steps):
+            bad("‏narration بلا كلام: علاماتٌ وحدَها")
+        s["steps"] = steps
+    else:
+        steps = s.get("steps")
+        if not (isinstance(steps, list) and steps):
+            bad("‏steps قائمةُ خطواتٍ لا تخلو")
+        for n, st in enumerate(steps, 1):
+            if not isinstance(st, dict) or set(st) - {"say", "speak", "do"}:
+                bad("الخطوة %d: ‏{\"say\": جملة، \"speak\": نطقُها إن خالف، \"do\": [أفعال]} لا غير" % n)
+            say = st.get("say")
+            # الجملةُ تُكتب في الترجمة كما هي، ويقرؤها المولِّدُ منها كما هي: فلا ما يغيّره الطريق
+            # (‏`<` و`&` وسمٌ وكيانٌ في WebVTT، و`>` يكتب `-->` توقيتًا زائفًا، وفاصلُ سطرٍ يقطع الجملة،
+            # ومسافتان تُضمّان).
+            if not (isinstance(say, str) and _SAY.match(say)):
+                bad("الخطوة %d: ‏say جملةٌ في سطرٍ واحد، بلا `<` ولا `>` ولا `&` ولا مسافتين متتاليتين" % n)
+            if "speak" in st and not (isinstance(st["speak"], str) and _SAY.match(st["speak"])):
+                bad("الخطوة %d: ‏speak نطقُ الجملة في سطرٍ واحد" % n)
+            actions("الخطوة %d" % n, st.get("do", []))
+            st.setdefault("do", [])
     poster = s.get("poster")
     if not (_num(poster) and poster >= 0):
         bad("‏poster ثانيةُ الغلاف في الفيديو")
     s.setdefault("_comment", "")
-    for st in steps:
-        st.setdefault("do", [])
     return s
 
 
-def plan(s, durations):
-    """ما يُعطى للمسجِّل: السيناريو، ولكلّ خطوةٍ أقلُّ مدّةٍ لها = طولُ جملتها والنفَسُ بعدها."""
+def split_narration(text):
+    """الفقرةُ قِطَعًا: ‏[(النص، رقمُ العلامة التي تبدأ بها أو None)]. تُقطَع عند كلّ علامةٍ وبعد كلّ آخرِ جملة،
+    والقطعةُ الأطولُ من CAPTION_MAX عند فاصلتها الأقربِ إلى وسطها: سطرُ ترجمةٍ لا يغطّي الصفحة.
+    وعلاماتٌ قبل ترقيمٍ أو إغلاقٍ تُنقل بعده (‏«عنه{2}.» ⇐ «عنه.{2}»، و«الطرفية{1}»» ⇐ «الطرفية»{1}»):
+    الترقيمُ لآخر قطعته، والحدثُ بعد أن يُقال."""
+    text = re.sub(r"\s*((?:\{\d+\})+)([%s]+)" % re.escape(_PUNCT), r"\2\1", text.strip())
+    out, buf, mark = [], "", None
+    for tok in re.split(r"(\{\d+\})", text):
+        m = _MARK.fullmatch(tok)
+        if m:
+            if buf.strip() or mark is not None:
+                out.append((buf.strip(), mark))
+            buf, mark = "", int(m.group(1))
+            continue
+        parts = re.sub(r"([%s][%s]*)\s+" % (re.escape(_ENDS), re.escape(_CLOSE)), "\\1\0", tok).split("\0")
+        for i, p in enumerate(parts):
+            if i:
+                if buf.strip() or mark is not None:
+                    out.append((buf.strip(), mark))
+                buf, mark = "", None
+            buf += p
+    if buf.strip() or mark is not None:
+        out.append((buf.strip(), mark))
+    return [q for say, mark in out for q in _split_long(say, mark)]
+
+
+def _split_long(say, mark):
+    """قطعةٌ أطولُ من CAPTION_MAX تُقسَم عند الفاصلة الأقربِ إلى وسطها، والعلامةُ للنصف الأوّل.
+    ولا تنقطع جملةٌ عند Azure: علامةٌ بين القطعتين في الطلب نفسِه."""
+    if len(say) <= CAPTION_MAX:
+        return [(say, mark)]
+    cuts = [m.end() for m in re.finditer(r"[،,؛;] ", say)
+            if re.search(r"\w", say[:m.start()]) and re.search(r"\w", say[m.end():])]
+    if not cuts:
+        return [(say, mark)]
+    at = min(cuts, key=lambda i: abs(i - len(say) / 2))
+    return _split_long(say[:at].strip(), mark) + _split_long(say[at:].strip(), None)
+
+
+def plan(s, durations, gaps=None):
+    """ما يُعطى للمسجِّل: السيناريو، ولكلّ خطوةٍ أقلُّ مدّةٍ لها = طولُ جملتها والنفَسُ بعدها (‏GAP إلّا أن يُعطى)."""
+    gaps = [GAP] * len(durations) if gaps is None else gaps
     return {"viewport": s["viewport"], "scale": s["scale"], "theme": s["theme"], "start": s.get("start"),
             "lead": LEAD, "tail": TAIL,
-            "steps": [{"do": st["do"], "hold": round(d + GAP, 3)} for st, d in zip(s["steps"], durations)]}
+            "steps": [{"do": st["do"], "hold": round(d + g, 3)} for st, d, g in zip(s["steps"], durations, gaps)]}
 
 
 def concat_list(timeline, frame_dir):
@@ -174,28 +270,32 @@ def vtt(says, marks, end, note=VOICE_NOTE):
     و`NOTE الصوت:` لا يعرضه المشغّل، ويُكتب تحت نصّ الفيديو في الصفحة نسبةً للصوت."""
     parts = ["WEBVTT", "NOTE " + note] if note else ["WEBVTT"]
     for i, say in enumerate(says):
+        if not say.strip():   # قطعةٌ بلا كلام (علامةٌ في آخر الفقرة): أفعالٌ لا سطر
+            continue
         stop = marks[i + 1] if i + 1 < len(marks) else end
         parts.append("%s --> %s\n%s" % (_ts(marks[i]), _ts(stop), say.strip()))
     return "\n\n".join(parts) + "\n"
 
 
-def audio_filter(marks, n_video_inputs=1):
-    """كلُّ جملةٍ في موضع خطوتها (‏adelay بالمللي ثانية)، ثمّ تُمزج بلا تطبيعٍ يخفض صوتَها."""
+def audio_filter(marks, n_video_inputs=1, durs=None):
+    """كلُّ جملةٍ في موضع خطوتها (‏adelay بالمللي ثانية)، ثمّ تُمزج بلا تطبيعٍ يخفض صوتَها.
+    ومع durs يُخفَت طرفا كلِّ قطعةٍ ‎10ms‎: قطعُ Azure في وسط الكلام لا يقع على صفرٍ فيُسمع نقرة."""
     chains, labels = [], []
     for i, t in enumerate(marks):
         ms = int(round(t * 1000))
-        chains.append("[%d:a]adelay=%d|%d[a%d]" % (i + n_video_inputs, ms, ms, i))
+        fade = ("afade=t=in:d=%g,afade=t=out:st=%.3f:d=%g," % (FADE, max(0.0, durs[i] - FADE), FADE)) if durs else ""
+        chains.append("[%d:a]%sadelay=%d|%d[a%d]" % (i + n_video_inputs, fade, ms, ms, i))
         labels.append("[a%d]" % i)
     chains.append("%samix=inputs=%d:normalize=0:dropout_transition=0,apad[aout]" % ("".join(labels), len(marks)))
     return ";".join(chains)
 
 
-def encode_args(ffmpeg, list_path, wavs, marks, end, w, h, out):
+def encode_args(ffmpeg, list_path, wavs, marks, end, w, h, out, durs=None):
     vf = "[0:v]scale=%d:%d:flags=lanczos,fps=%d,format=yuv420p[v]" % (w, h, FPS)
     args = [ffmpeg, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", list_path]
     for p in wavs:
         args += ["-i", p]
-    return args + ["-filter_complex", vf + ";" + audio_filter(marks),
+    return args + ["-filter_complex", vf + ";" + audio_filter(marks, durs=durs),
                    "-map", "[v]", "-map", "[aout]", "-t", "%.3f" % end,
                    "-c:v", "libx264", "-preset", "veryslow", "-crf", "30",
                    "-c:a", "aac", "-b:a", "64k", "-ac", "1",
@@ -225,6 +325,150 @@ def wav_seconds(path):
 def synth(piper, voice, text, out):
     _run(piper + ["-m", voice, "-f", out], "Piper", input=text.encode("utf-8"))
     return wav_seconds(out)
+
+
+class Piper:
+    """كلُّ قطعةٍ تُقرأ وحدَها. ونفَسٌ بعد آخر الجملة فقط: في وسطها (علامةٌ قبل «فينتقل») يُكمل الكلام."""
+
+    def __init__(self, cmd, model):
+        self.cmd, self.model = cmd, model
+        self.note = VOICE_NOTE
+
+    def speak(self, steps, work):
+        out = []
+        for i, st in enumerate(steps):
+            text = st.get("speak", st["say"])
+            if not text:
+                out.append((None, 0.0))
+                continue
+            p = os.path.join(work, "say%02d.wav" % i)
+            out.append((p, synth(self.cmd, self.model, text, p)))
+        return out
+
+    def gaps(self, steps):
+        return [GAP if not st.get("flow") or _ends(st["say"]) else 0.0 for st in steps]
+
+
+def ssml(texts, voice):
+    """النصُّ كلُّه في طلبٍ واحد، و`<bookmark mark="bN"/>` قبل القطعة N: ‏Azure يقول أين وقعت من الصوت."""
+    body = "".join(('<bookmark mark="b%d"/>' % i if i else "") + _xml(t) + " " for i, t in enumerate(texts))
+    return ('<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="ar-SA">'
+            '<voice name="%s">%s</voice></speak>' % (_xml(voice), body.strip()))
+
+
+def cut_wav(data, offsets, work):
+    """يقطع صوتَ Azure (‏WAV) عند مواضع العلامات بالثواني: قطعةٌ لكلّ ما بين علامتين، والأولى من الصفر.
+    والصمتُ في أوّل قطعةٍ يُترك لآخر التي قبلها: علامةٌ بعد آخر الجملة تقع قبل وقفتها أو بعدها، والقطعةُ
+    تبدأ بكلامها فيبدأ حدثُها معه، كما يعد التوثيق."""
+    import array
+    import io
+    with wave.open(io.BytesIO(data), "rb") as w:
+        params, rate = w.getparams(), w.getframerate()
+        frames = w.readframes(w.getnframes())
+    width = params.sampwidth * params.nchannels
+    total = len(frames) // width
+    cuts = [0] + [min(total, max(0, int(round(t * rate)))) for t in offsets] + [total]
+    if params.sampwidth == 2:   # ‏PCM ‏16 بت: صيغةُ Azure هنا
+        s = array.array("h")
+        s.frombytes(frames[:total * width])
+        if sys.byteorder == "big":
+            s.byteswap()
+        ch = params.nchannels
+        for k in range(1, len(cuts) - 1):
+            c, stop = cuts[k], max(cuts[k], cuts[k + 1])
+            while c < stop and all(abs(s[c * ch + j]) <= SILENT for j in range(ch)):
+                c += 1
+            cuts[k] = c
+    out = []
+    for i in range(len(cuts) - 1):
+        a, b = cuts[i], max(cuts[i], cuts[i + 1])
+        if b == a:
+            out.append((None, 0.0))
+            continue
+        p = os.path.join(work, "say%02d.wav" % i)
+        with wave.open(p, "wb") as o:
+            o.setparams(params)
+            o.writeframes(frames[a * width:b * width])
+        out.append((p, (b - a) / float(rate)))
+    return out
+
+
+def _azure_speak(key, region, doc):
+    """‏(WAV، {علامة: ثانية}) من Azure Speech. ‏SDK لا REST: ‏REST لا يُرجع مواضعَ `<bookmark>`."""
+    try:
+        import azure.cognitiveservices.speech as sdk
+    except ImportError:
+        raise SystemExit("❌ ‏Azure Speech يحتاج ‏`pip install azure-cognitiveservices-speech`")
+    cfg = sdk.SpeechConfig(subscription=key, region=region)
+    cfg.set_speech_synthesis_output_format(sdk.SpeechSynthesisOutputFormat.Riff24Khz16BitMonoPcm)
+    syn = sdk.SpeechSynthesizer(speech_config=cfg, audio_config=None)
+    marks = {}
+    syn.bookmark_reached.connect(lambda e: marks.__setitem__(e.text, e.audio_offset / 1e7))   # بوحدة ‎100ns‎
+    r = syn.speak_ssml_async(doc).get()
+    if r.reason != sdk.ResultReason.SynthesizingAudioCompleted:
+        d = getattr(r, "cancellation_details", None)
+        raise SystemExit("❌ ‏Azure Speech: %s %s\n   تحقّق من المفتاح والمنطقة (مثل `westeurope`)، "
+                         "أو ولِّد بـPiper: ‏`--tts piper`" % (r.reason, getattr(d, "error_details", "") or ""))
+    dur = getattr(r, "audio_duration", None)
+    return r.audio_data, marks, dur.total_seconds() if dur is not None else None
+
+
+class Azure:
+    """الفقرةُ كلُّها في طلبٍ واحد فيبقى الكلامُ متّصلًا، ثمّ تُقطَع عند العلامات. ولا نفَسَ يُضاف بين قطع الفقرة:
+    الوقفاتُ في الصوت؛ وخطواتُ `steps` جملٌ منفصلةٌ فبينها نفَس."""
+
+    def __init__(self, key, region, voice=AZURE_VOICE):
+        self.key, self.region, self.voice = key, region, voice
+        self.note = AZURE_NOTE % voice
+
+    def speak(self, steps, work):
+        import io
+        texts = [st.get("speak", st["say"]) for st in steps]
+        data, marks, dur = _azure_speak(self.key, self.region, ssml(texts, self.voice))
+        want = ["b%d" % i for i in range(1, len(texts))]
+        missing = [m for m in want if m not in marks]
+        if missing:
+            raise SystemExit("❌ ‏Azure Speech لم يُبلغ عن موضع القطع قبل %s — أعد المحاولة، فإن تكرّر "
+                             "فولِّد بـPiper: ‏`--tts piper`"
+                             % "، ".join("«%s»" % texts[int(m[1:])] for m in missing))
+        # ما يُقطَع يُتحقَّق منه قبلُ: صوتٌ رأسُه يقول غيرَ طوله، أو علامةٌ بعد آخره أو قبل سابقتها،
+        # تُخرج قطعًا صامتةً أو مكرَّرةً بلا خطأ.
+        try:
+            with wave.open(io.BytesIO(data), "rb") as w:
+                secs = w.getnframes() / float(w.getframerate())
+        except (wave.Error, EOFError) as err:
+            raise SystemExit("❌ ‏Azure Speech: الصوتُ ليس WAV: %s" % err)
+        if dur is not None and abs(secs - dur) > 0.1:
+            raise SystemExit("❌ ‏Azure Speech: طولُ الصوت ‎%.2f‎ ثانية والخدمةُ تقول ‎%.2f‎" % (secs, dur))
+        offsets = [marks[m] for m in want]
+        if offsets != sorted(offsets) or any(t < 0 or t > secs + 0.05 for t in offsets):
+            raise SystemExit("❌ ‏Azure Speech: مواضعُ القطع خارجَ الصوت (‎%.2f‎ ثانية) أو بغير ترتيبها: %s "
+                             "— أعد المحاولة، فإن تكرّر فولِّد بـPiper: ‏`--tts piper`"
+                             % (secs, ", ".join("%.2f" % t for t in offsets)))
+        out = cut_wav(data, offsets, work)
+        mute = [t for t, (p, _) in zip(texts, out) if t and not p]
+        if mute:
+            raise SystemExit("❌ ‏Azure Speech: قطعٌ بلا صوت: %s — أعد صياغتها أو ادمجها بما قبلها"
+                             % "، ".join("«%s»" % t for t in mute))
+        return out
+
+    def gaps(self, steps):
+        return [0.0 if st.get("flow") else GAP for st in steps]
+
+
+def silences(steps, pl, tl):
+    """قطعٌ في وسط جملةٍ طالت أفعالُها عن كلامها: الصوتُ يسكت بينها وبين التي بعدها، والكلامُ لم يتمّ.
+    تحذيرٌ لا رفض: الفيديو صحيح، والعلاجُ في السيناريو (علامةُ الفعل الطويل قبل كلامٍ أطول)."""
+    out = []
+    marks = tl["marks"]
+    for i, st in enumerate(steps[:len(marks) - 1]):
+        if not (st.get("flow") and st["say"]) or _ends(st["say"]):
+            continue
+        over = marks[i + 1] - marks[i] - pl["steps"][i]["hold"]
+        if over > 0.25:
+            out.append("سكتةٌ ‎%.1f‎ ثانية في وسط الكلام بعد «%s»: أفعالُ القطعة أطولُ منها — "
+                       "انقل علامتَها إلى ما قبل كلامٍ أطول، أو قصّر `every` و`wait`" % (over, st["say"]))
+    return out
 
 
 def record_budget(p):
@@ -318,7 +562,7 @@ def _rmtree(path):
     print("⚠️  بقي مجلّدُ العمل %s — احذفه بيدك" % path, file=sys.stderr)
 
 
-def make(name, piper, voice, ffmpeg, browser, keep=None):
+def make(name, tts, ffmpeg, browser, keep=None):
     path = os.path.join(SCENARIOS, name + ".json")
     s = load_scenario(path)
     w, h = round(s["viewport"][0] * s["scale"]), round(s["viewport"][1] * s["scale"])
@@ -327,20 +571,20 @@ def make(name, piper, voice, ffmpeg, browser, keep=None):
     proc = srv = None
     try:
         says = [st["say"] for st in s["steps"]]
-        wavs, durs = [], []
-        for i, st in enumerate(s["steps"]):
-            p = os.path.join(work, "say%02d.wav" % i)
-            durs.append(synth(piper, voice, st.get("speak", st["say"]), p))
-            wavs.append(p)
-        print("✅ الصوت: %d جملة، ‎%.1f‎ ثانية" % (len(says), sum(durs)))
-
+        # الموقعُ قبل الصوت: صفحةٌ غيرُ موجودةٍ يُسجَّل بدلَها 404 بلا خطأ، ويُكتشف هنا قبل طلب Azure المدفوع.
         site = os.path.join(work, "site")
         _run([sys.executable, os.path.join(ROOT, "site", "build.py")], "بناءُ الموقع",
              env=dict(os.environ, MIHRAB_SITE_OUT=site, PYTHONDONTWRITEBYTECODE="1"))
+        if not os.path.isfile(os.path.join(site, *s["page"].split("/"), "index.html")):
+            raise SystemExit("❌ ‏page «%s» ليست صفحةً في الموقع المبنيّ" % s["page"])
+
+        spoken = tts.speak(s["steps"], work)
+        wavs, durs = [p for p, _ in spoken], [d for _, d in spoken]
+        print("✅ الصوت: %d قطعة، ‎%.1f‎ ثانية" % (len([p for p in wavs if p]), sum(durs)))
         srv = _serve(site)
         url = "http://127.0.0.1:%d/%s" % (srv.server_address[1], s["page"])
 
-        pl = plan(s, durs)
+        pl = plan(s, durs, tts.gaps(s["steps"]))
         plan_path = os.path.join(work, "plan.json")
         with open(plan_path, "w", encoding="utf-8") as f:
             json.dump(pl, f, ensure_ascii=False)
@@ -352,6 +596,8 @@ def make(name, piper, voice, ffmpeg, browser, keep=None):
         with open(os.path.join(frames, "timeline.json"), encoding="utf-8") as f:
             tl = json.load(f)
         print("✅ التسجيل: %d إطارًا في ‎%.1f‎ ثانية" % (len(tl["frames"]), tl["end"]))
+        for warn in silences(s["steps"], pl, tl):
+            print("⚠️  " + warn, file=sys.stderr)
         # الغلافُ إطارٌ قبل النهاية بإطارٍ على الأقلّ: ‏`-ss` على النهاية لا يجد ما يكتب.
         if s["poster"] > tl["end"] - 1.0 / FPS:
             raise SystemExit("❌ ‏poster ‎%g‎ لا يقع في الفيديو (‎%.2f‎ ثانية)" % (s["poster"], tl["end"]))
@@ -360,7 +606,10 @@ def make(name, piper, voice, ffmpeg, browser, keep=None):
         with open(lst, "w", encoding="utf-8") as f:
             f.write(concat_list(tl, frames))
         out = os.path.join(work, name + ".mp4")
-        _run(encode_args(ffmpeg, lst, wavs, tl["marks"], tl["end"], w, h, out), "الترميز")
+        # القطعةُ بلا كلامٍ لا صوتَ لها يُمزج: أفعالُها في الصورة وحدَها
+        heard = [(p, t, d) for p, t, d in zip(wavs, tl["marks"], durs) if p]
+        _run(encode_args(ffmpeg, lst, [p for p, _, _ in heard], [t for _, t, _ in heard], tl["end"], w, h, out,
+                         durs=[d for _, _, d in heard]), "الترميز")
 
         # الغلافُ والترجمةُ يُكتبان في مجلّد العمل، ولا يحلّان محلَّ ما في المستودع إلّا بعد أن يقبل `--add`
         # الفيديو: رفضٌ لا يترك ترجمةً جديدةً بجوار فيديو قديمٍ يقول غيرَها.
@@ -371,7 +620,7 @@ def make(name, piper, voice, ffmpeg, browser, keep=None):
             raise SystemExit("❌ لم يُكتب الغلاف عند ‎%g‎" % s["poster"])
         captions = os.path.join(work, name + ".vtt")
         with open(captions, "w", encoding="utf-8", newline="\n") as f:
-            f.write(vtt(says, tl["marks"], tl["end"]))
+            f.write(vtt(says, tl["marks"], tl["end"], note=tts.note))
         r = _run([sys.executable, os.path.join(HERE, "fetch_docs_media.py"), "--add", out, "--name", name],
                  "التسجيلُ في القفل")
         os.makedirs(VIDEO_DIR, exist_ok=True)
@@ -392,17 +641,39 @@ def make(name, piper, voice, ffmpeg, browser, keep=None):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("name", help="اسمُ الفيديو: site/videos/<الاسم>.json")
+    ap.add_argument("--tts", choices=("auto", "azure", "piper"), default="auto",
+                    help="الصوت: ‏auto = ‏Azure إن وُجد مفتاحُه وإلّا Piper")
     ap.add_argument("--piper", default=os.environ.get("MIHRAB_PIPER", "piper"), help="أمرُ piper")
-    ap.add_argument("--voice", default=os.environ.get("MIHRAB_PIPER_VOICE"), help="نموذجُ الصوت ‎.onnx‎")
+    ap.add_argument("--voice", default=os.environ.get("MIHRAB_PIPER_VOICE"), help="نموذجُ صوت Piper ‎.onnx‎")
+    ap.add_argument("--azure-voice", default=os.environ.get("MIHRAB_AZURE_VOICE") or AZURE_VOICE,
+                    help="صوتُ Azure، مثل %s" % AZURE_VOICE)
     ap.add_argument("--ffmpeg", default=os.environ.get("MIHRAB_FFMPEG", "ffmpeg"))
     ap.add_argument("--browser", help="متصفّحُ Chromium (‏Edge أو Chrome)")
     ap.add_argument("--keep", metavar="DIR", help="يُبقي الإطاراتِ والصوتَ في DIR للمراجعة")
     a = ap.parse_args(argv)
     if not _NAME.match(a.name):
         raise SystemExit("❌ الاسمُ بحروفٍ لاتينيّةٍ صغيرةٍ وأرقامٍ وشرطات")
-    if not (a.voice and os.path.isfile(a.voice)):
-        raise SystemExit("❌ نموذجُ الصوت: ‏--voice أو MIHRAB_PIPER_VOICE ملفُّ ‎.onnx‎ (‏ar_JO-clartts-medium)")
-    return make(a.name, [a.piper], a.voice, a.ffmpeg, a.browser, a.keep and os.path.abspath(a.keep))
+    return make(a.name, pick_tts(a), a.ffmpeg, a.browser, a.keep and os.path.abspath(a.keep))
+
+
+def pick_tts(a, env=None):
+    """‏Azure إن طُلب أو وُجد مفتاحُه ومنطقتُه، وإلّا Piper. والمطلوبُ بالاسم يُستعمل أو يُرفض بصوت، لا يُستبدل."""
+    env = os.environ if env is None else env
+    key, region = env.get("MIHRAB_AZURE_SPEECH_KEY"), env.get("MIHRAB_AZURE_SPEECH_REGION")
+    if a.tts == "azure" or (a.tts == "auto" and key):
+        if not (key and region):
+            raise SystemExit("❌ ‏Azure Speech يحتاج MIHRAB_AZURE_SPEECH_KEY وMIHRAB_AZURE_SPEECH_REGION معًا، "
+                             "أو ولِّد بـPiper: ‏`--tts piper`")
+        if not re.match(r"^[a-zA-Z]{2}-[a-zA-Z]{2,4}-\w+Neural$", a.azure_voice):
+            raise SystemExit("❌ صوتُ Azure اسمٌ مثل %s ‏(`--azure-voice` أو MIHRAB_AZURE_VOICE): «%s»"
+                             % (AZURE_VOICE, a.azure_voice))
+        return Azure(key, region, a.azure_voice)
+    if a.voice and not os.path.isfile(a.voice):
+        raise SystemExit("❌ نموذجُ Piper «%s» غيرُ موجود (‏--voice أو MIHRAB_PIPER_VOICE)" % a.voice)
+    if not a.voice:
+        raise SystemExit("❌ لا صوت: مفتاحُ Azure ‏(MIHRAB_AZURE_SPEECH_KEY وMIHRAB_AZURE_SPEECH_REGION)، أو نموذجُ "
+                         "Piper ‏(--voice أو MIHRAB_PIPER_VOICE: ملفُّ ‎.onnx‎ لـar_JO-clartts-medium)")
+    return Piper([a.piper], a.voice)
 
 
 if __name__ == "__main__":
