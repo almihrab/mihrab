@@ -12170,6 +12170,36 @@
       "guard": "python tests/static/test_probe_live.py"
     },
     {
+      "id": "port-busy-always-free",
+      "guardFile": "tests/runtime/ports.test.mjs",
+      "guard": "node --test tests/runtime/ports.test.mjs",
+      "file": "tests/runtime/ports.mjs",
+      "old": "  if (await probe(port)) return \"LISTENING\";\n  for (const host of [\"127.0.0.1\", \"0.0.0.0\"]) {",
+      "new": "  return null;\n  for (const host of [\"127.0.0.1\", \"0.0.0.0\"]) {",
+      "expect": "خادمٌ صامتٌ",
+      "why": "مِجَسٌّ يحسب كلَّ منفذٍ حرًّا يُطلق حزمتَه على منفذٍ يشغله متصفّح، فيتّصل CDP بالمتصفّح ويُبلَّغ «لا صفحة workbench» بعد دقيقتين — العطبُ الذي وقع على 9335 [SC-01]."
+    },
+    {
+      "id": "flag-value-swallows-next-flag",
+      "guardFile": "tests/runtime/ports.test.mjs",
+      "guard": "node --test tests/runtime/ports.test.mjs",
+      "file": "tests/runtime/ports.mjs",
+      "old": "  if (v === undefined || v.startsWith(\"--\"))",
+      "new": "  if (v === undefined)",
+      "expect": "--exe بلا قيمة يُسمّي الشكلَ الصحيح",
+      "why": "‏`--exe --keep` يقرأ «--keep» مسارًا للحزمة فيُبلَّغ «مسارُ --exe غيرُ موجود» بدل أن يُقال إنّ القيمةَ ناقصة [SC-01]."
+    },
+    {
+      "id": "port-busy-skips-reservation",
+      "guardFile": "tests/runtime/ports.test.mjs",
+      "guard": "node --test tests/runtime/ports.test.mjs",
+      "file": "tests/runtime/ports.mjs",
+      "old": "  for (const host of [\"127.0.0.1\", \"0.0.0.0\"]) {",
+      "new": "  for (const host of []) {",
+      "expect": "الحجزُ وحدَه يكشف المنفذَ المشغول",
+      "why": "بلا الحجز يُحكَم بالاتّصال وحده، فمُصغٍ لا يقبل (جدارٌ ناريّ، مقبسٌ صامت) يُقرأ منفذًا حرًّا وتُطلَق الحزمةُ عليه [SC-01]."
+    },
+    {
       "id": "narr-order-free",
       "file": "build/make_docs_video.py",
       "old": "if nums != list(range(1, len(nums) + 1)):",
