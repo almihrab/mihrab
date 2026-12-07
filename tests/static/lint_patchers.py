@@ -3994,19 +3994,19 @@ def _icns_blocks(data):
     return out
 
 
-def _icns_errors(data):
-    """كتلُ ‎.icns‎ = BRANDING_ICNS_TYPES: كلُّ نوعٍ مرّةً بمقاسه المربّع، ولا نوعَ غيرها."""
+def _icns_errors(data, types=None):
+    """كتلُ ‎.icns‎ = ‏types (افتراضًا BRANDING_ICNS_TYPES): كلُّ نوعٍ مرّةً بمقاسه المربّع، ولا نوعَ غيرها."""
     import struct
     try:
         got = _icns_blocks(data)
     except (AssertionError, struct.error) as e:    # ‏struct.error: بقيّةٌ أقصر من ترويسة كتلة
         return [str(e) or type(e).__name__]
-    want = dict(B.BRANDING_ICNS_TYPES)
+    want = dict(types or B.BRANDING_ICNS_TYPES)
     errs = [f"كتلةُ {t} بمقاس {w}×{h} والمطلوب {want[t]}×{want[t]}" for t, w, h in got
             if t in want and (w, h) != (want[t], want[t])]
     types = [t for t, _w, _h in got]
     if sorted(types) != sorted(want):
-        errs.append(f"الكتل {sorted(types)} والمطلوب {sorted(want)} (BRANDING_ICNS_TYPES)")
+        errs.append(f"الكتل {sorted(types)} والمطلوب {sorted(want)} (BRANDING_ICNS_TYPES/DOC_TYPES)")
     return errs
 
 
@@ -4529,7 +4529,8 @@ def _inject_table_errors(lines, table, outside=(), before=()):
     for_re = re.compile(r"^\s*for (\w+) in ([\w. -]+?);\s*do\s*$")
     if_re = re.compile(r"^\s*if (.+?);\s*then\s*$")
     if_f = re.compile(r'^\[ -f "?\.\./\.mihrab-branding/([^"\s]+)"? \]$')
-    fatal_re = re.compile(r'^\s*\[ -f "\.\./\.mihrab-branding/\$\{(\w+)\}" \] \|\| '
+    # ‏`${_x}` وحده، أو بسابقةٍ ولاحقةٍ حرفيّتين (‏`ft-${_ft}.ico`): الاسمُ القاتلُ = السابقة + القيمة + اللاحقة.
+    fatal_re = re.compile(r'^\s*\[ -f "\.\./\.mihrab-branding/([\w.-]*)\$\{(\w+)\}([\w.-]*)" \] \|\| '
                           r'\{ echo "[^"]*" >&2; exit 1; \}\s*$')
     stack = []          # [("for", المتغيّر, القيم) | ("if", اسمُ الأصل أو None)]
     got, guards, fatal = set(), {}, set()
@@ -4569,13 +4570,13 @@ def _inject_table_errors(lines, table, outside=(), before=()):
             continue
         m = fatal_re.match(ln)
         if m:
-            loop = next((f for f in reversed(stack) if f[0] == "for" and f[1] == m.group(1)), None)
+            loop = next((f for f in reversed(stack) if f[0] == "for" and f[1] == m.group(2)), None)
             if loop is None:
-                errs.append(f"فحصٌ قاتل بـ${m.group(1)} خارج حلقته: {t}")
+                errs.append(f"فحصٌ قاتل بـ${m.group(2)} خارج حلقته: {t}")
             elif any(f[0] == "if" for f in stack):
-                errs.append(f"قائمةُ ${m.group(1)} القاتلة تحت شرط — قد لا تُفحص: {t}")
+                errs.append(f"قائمةُ ${m.group(2)} القاتلة تحت شرط — قد لا تُفحص: {t}")
             else:
-                fatal.update(loop[2])
+                fatal.update(m.group(1) + v + m.group(3) for v in loop[2])
             continue
         m = cp_re.match(ln)
         if m:
@@ -4754,7 +4755,8 @@ def _linux_tree_errors(stage, inject, tree):
 
 # وجهاتُ الحقن ومَن يقيسها: كلُّ بادئةٍ لها جدولٌ يقيسه L2 (أو مصدرٌ معلَنٌ لأيقونتَي لينكس/macOS).
 _INJECT_DEST_TABLES = (("resources/win32/", "BRANDING_ASSETS أو BRANDING_WIN32_TREE"), ("src/", "BRANDING_SVG_ASSETS أو BRANDING_SESSIONS_ASSETS"),
-                       ("resources/linux/rpm/", "BRANDING_LINUX_TREE"), ("extensions/", "BRANDING_AUTH_ASSETS"))
+                       ("resources/linux/rpm/", "BRANDING_LINUX_TREE"), ("extensions/", "BRANDING_AUTH_ASSETS"),
+                       ("resources/darwin/", "BRANDING_MAC_FILETYPES"))
 _INJECT_DEST_LM = ("resources/linux/code.png", "resources/darwin/code.icns")
 
 
@@ -4776,6 +4778,22 @@ def _auth_tree_errors(stage, inject, auth):
         errs.append(f"وجهاتُ حقنٍ بلا جدولٍ يقيسها L2: {stray} — البادئاتُ المعروفة: "
                     + " · ".join(f"{p} ← {t}" for p, t in _INJECT_DEST_TABLES) + _TABLES_WHERE)
     return errs
+
+
+def _mac_tree_errors(stage, inject, mac):
+    """وجهاتُ الحقن في resources/darwin/ (سوى code.icns، أيقونةِ التطبيق) = BRANDING_MAC_FILETYPES: (مصدرُ PNG،
+    اسمٌ هناك) — يقيسها L2 في حزمة macOS بايتيًّا. جداولُ لا M، فتُختبر ذاتيًّا."""
+    src_of = {}
+    for s_, n in stage:
+        src_of.setdefault(n, s_)
+    p = "resources/darwin/"
+    got = {(src_of.get(n), d[len(p):]) for n, d, _f in inject
+           if d.startswith(p) and d not in _INJECT_DEST_LM}
+    if got == set(mac):
+        return []
+    return [_diff_msg("BRANDING_MAC_FILETYPES ≠ ما يحقنه الحقنُ في resources/darwin/", [
+        ("يُحقَن ولا صفَّ له في BRANDING_MAC_FILETYPES (فلا يقيسه L2)", got - set(mac)),
+        ("في BRANDING_MAC_FILETYPES ولا يُحقَن", set(mac) - got)], _TABLES_WHERE)]
 
 
 def _win32_partition_errors(assets, tree):
@@ -4886,6 +4904,106 @@ def _l2_win32_selftest():
             assert verdict(L2._start_tile) == want, f"مِجَسّ البلاطة: «{label}» ⇒ {want} متوقَّعًا"
         os.remove(shipped)
         assert verdict(L2._start_tile) == "fail", "مِجَسّ البلاطة يقبل حزمةً بلا بلاطة"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _upstream_filetypes(gulpfile, electron):
+    """(أيقوناتُ ويندوز، أيقوناتُ macOS) التي يشحنها المنبع، من نصّ gulpfile.vscode.ts وelectron.ts: كلُّ
+    ‎'resources/win32/<اسم>.ico'‎ في قائمة التحزيم سوى code وsessions (أيقونتا التطبيق ونافذة الوكلاء)، وكلُّ أيقونةٍ
+    يمرّرها ‎darwinBundleDocumentType(s)‎ بحروفٍ صغيرة (‏electron.ts: ‏`icon.toLowerCase()`). نصٌّ لا ملفّ."""
+    import re
+    win = set(re.findall(r"'resources/win32/([\w-]+)\.ico'", gulpfile)) - {"code", "sessions"}
+    # التعليقاتُ أولًا: أمثلةُ JSDoc في electron.ts (‏`darwinBundleDocumentTypes({…}, 'react')`) ليست استدعاءات.
+    electron = re.sub(r"(?m)^\s*//.*$", "", re.sub(r"/\*.*?\*/", "", electron, flags=re.S))
+    mac = {m.lower() for m in re.findall(r"darwinBundleDocumentType\(\s*\[[^\]]*\]\s*,\s*'([^']+)'", electron)}
+    mac |= {m.lower() for m in re.findall(r"darwinBundleDocumentTypes\(\s*\{.*?\}\s*,\s*'([^']+)'\s*\)", electron, re.S)}
+    return win, mac
+
+
+def _filetypes_upstream_errors(win, mac):
+    errs = []
+    for label, got, want in (("ويندوز", win, set(B.BRANDING_FILETYPES_WIN)), ("macOS", mac, set(B.BRANDING_FILETYPES_MAC))):
+        if got != want:
+            errs.append(_diff_msg(f"أيقوناتُ أنواع الملفّات في {label}: المنبع ≠ BRANDING_FILETYPES_{'WIN' if label == 'ويندوز' else 'MAC'}", [
+                ("يشحنها المنبع ولا نستبدلها (تُشحن أيقونةُ VSCodium بجوار أيقوناتنا)", got - want),
+                ("نستبدلها ولا يشحنها المنبع (حقنٌ ميّت أو وجهةٌ غائبة)", want - got)],
+                " (اللقطة: tests/apply/snapshot/build/{gulpfile.vscode.ts,lib/electron.ts} · الجدول: assets/branding/manifest.py)"))
+    return errs
+
+
+@check("أنواعُ الملفّات التي نستبدل أيقوناتِها = ما يشحنه المنبع بأسمائه (قائمةُ التحزيم في gulpfile وأنواعُ Info.plist في electron.ts)")
+def _filetypes_match_upstream():
+    snap = os.path.join(ROOT, "tests", "apply", "snapshot", "build")
+    gulp = _read(os.path.join(snap, "gulpfile.vscode.ts"))
+    elec = _read(os.path.join(snap, "lib", "electron.ts"))
+    win, mac = _upstream_filetypes(gulp, elec)
+    assert win and mac, "لا أيقونةَ نوعٍ في لقطتَي المنبع — تغيّر شكلُ gulpfile.vscode.ts أو electron.ts؟"
+    errs = _filetypes_upstream_errors(win, mac)
+    assert not errs, " · ".join(errs)
+    # اختبارٌ ذاتيّ: أيقونةٌ زائدةٌ في كلٍّ من اللقطتين، وصفٌّ ناقص، تُحمِّر.
+    gulp2 = gulp.replace("'resources/win32/c.ico',", "'resources/win32/c.ico',\n\t\t\t\t'resources/win32/rust.ico',", 1)
+    elec2 = elec.replace("darwinBundleDocumentType(['bat', 'cmd'], 'bat', 'Windows command script'),",
+                         "darwinBundleDocumentType(['bat', 'cmd'], 'bat', 'Windows command script'),\n\t\tdarwinBundleDocumentType(['rs'], 'Rust', 'Rust source code'),", 1)
+    assert gulp2 != gulp and elec2 != elec, "مرساتا الاختبار الذاتيّ تغيّرتا في اللقطة — حدِّثهما"
+    w2, m2 = _upstream_filetypes(gulp2, elec2)
+    assert "rust" in w2 and "rust" in m2, "المحلّلُ لا يرى أيقونةً مضافة"
+    assert len(_filetypes_upstream_errors(w2, m2)) == 2, "أيقونةُ نوعٍ جديدةٌ في المنبع تمرّ بلا إنذار"
+    assert _filetypes_upstream_errors(win - {"yaml"}, mac), "نوعٌ يسقط من قائمة المنبع يمرّ بلا إنذار"
+    react = "darwinBundleDocumentType(['tsx', 'jsx'], 'React', 'source code'),"
+    assert react in elec, "مرساةُ React في لقطة electron.ts تغيّرت — حدِّث الاختبارَ الذاتيّ"
+    _w3, m3 = _upstream_filetypes(gulp, elec.replace(react, "", 1))
+    assert "react" not in m3, "المحلّلُ يقرأ مثالَ JSDoc في electron.ts استدعاءً: نوعٌ يسقط من المنبع يمرّ بلا إنذار"
+    print(f"  ↳ {len(win)} أيقونةً في ويندوز و{len(mac)} في macOS = الجدولان")
+
+
+@check("مِجَسُّ L2 لأيقونات أنواع الملفّات في macOS يعضّ على حزمٍ وهميّة (سليمة · غيرُ مقروءة · VSCodium · أيقونةُ نوعٍ آخر · غياب)")
+def _l2_mac_filetypes_selftest():
+    import contextlib
+    import importlib.util
+    import io
+    import plistlib
+    import shutil
+    import tempfile
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    rows = list(B.BRANDING_MAC_FILETYPES)
+    tmp = tempfile.mkdtemp()
+    try:
+        res = os.path.join(tmp, "Resources")
+        os.makedirs(res)
+        plist = os.path.join(tmp, "Info.plist")
+
+        def write_plist(names):
+            with open(plist, "wb") as f:
+                plistlib.dump({"CFBundleDocumentTypes": [{"CFBundleTypeIconFile": n} for n in names]}, f)
+
+        def good():
+            write_plist([n for _s, n in rows])
+            for s_, n in rows:
+                shutil.copy(os.path.join(ROOT, *s_.split("/")), os.path.join(res, n))
+
+        def ok():
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    L2._mac_doc_icons(plist, res, rows)
+                return True
+            except AssertionError:
+                return False
+        good()
+        assert ok(), "مِجَسّ L2 لأيقونات macOS يرفض الحزمةَ السليمة"
+        for (s_, n), (other, _o) in ((rows[0], rows[-1]), (rows[-1], rows[0])):
+            tp = os.path.join(res, n)
+            for label, act in (
+                    ("أيقونةً لا يقرؤها Info.plist", lambda: write_plist([x for _s, x in rows if x != n])),
+                    ("أصلَ VSCodium", lambda: open(tp, "wb").write(b"icns\x00\x00\x00\x08")),
+                    ("أيقونةَ نوعٍ آخر", lambda: shutil.copy(os.path.join(ROOT, *other.split("/")), tp)),
+                    ("غيابَها", lambda: os.remove(tp))):
+                good()
+                act()
+                assert not ok(), f"مِجَسّ L2 لأيقونات macOS يقبل في {n} {label}"
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -5051,6 +5169,7 @@ def _branding_inject_table():
     errs += _win32_partition_errors(B.BRANDING_ASSETS, B.BRANDING_WIN32_TREE)
     errs += _linux_tree_errors(B.BRANDING_STAGE, B.BRANDING_INJECT, B.BRANDING_LINUX_TREE)
     errs += _auth_tree_errors(B.BRANDING_STAGE, B.BRANDING_INJECT, B.BRANDING_AUTH_ASSETS)
+    errs += _mac_tree_errors(B.BRANDING_STAGE, B.BRANDING_INJECT, B.BRANDING_MAC_FILETYPES)
     assert not errs, " · ".join(errs)
 
 
@@ -5062,15 +5181,13 @@ def _stage_errors(lines):
     """(أخطاء، المفحوصُ بـ[[ -f ]]، أزواجُ (مصدر، اسم)) لكتلة التجهيز في build.sh. أسطرٌ لا ملفّ.
 
     كلُّ سطرٍ يذكر `$BRAND_SRC` أو `$BRAND_STAGE` يُطابَق **كاملًا** بأحد أشكالٍ معروفة، فلا يمرّ سطرٌ
-    معطَّل (‏`: …`، ‏`echo cp …`) ولا `|| true` على المولِّد. ومجلّدُ التجهيز هو الذي يقرؤه الحقن
+    معطَّل (‏`: …`، ‏`echo cp …`) ولا `|| true`. ومجلّدُ التجهيز هو الذي يقرؤه الحقن
     (‏`.mihrab-branding`) ويُنشأ قبل النسخ. والمشروطُ تحت شرطٍ واحدٍ بمصدره هو."""
     import re
     errs, tested, pairs = [], set(), set()
     one = re.compile(r'^\[\[ -f "\$BRAND_SRC/([^"]+)" \]\] && cp -f "\$BRAND_SRC/([^"]+)" "\$BRAND_STAGE/([^"]+)"$')
     ifl = re.compile(r'^if \[\[ -f "\$BRAND_SRC/([^"]+)" \]\]; then$')
     cpl = re.compile(r'^cp -f "\$BRAND_SRC/([^"]+)" "\$BRAND_STAGE/([^"]+)"$')
-    icns = re.compile(r'^"\$PY_BIN" "\$ROOT/build/gen_icns\.py" "\$BRAND_SRC/([^"]+)"\s+"\$BRAND_STAGE/([^"]+)"'
-                      r'\s+>/dev/null\s+\|\| \{ echo "[^"]*" >&2; exit 1; \}$')
     for_re = re.compile(r"^for (\w+) in ([\w. -]+?);\s*do$")
     stack, fixed, assigns, order = [], {f: 0 for f in _STAGE_FIXED}, [], []
     for ln in lines:
@@ -5111,10 +5228,10 @@ def _stage_errors(lines):
                 tested.add(x)
                 pairs.add((x, y))
             continue
-        m = cpl.match(t) or icns.match(t)
+        m = cpl.match(t)
         if m:
             if ifs != [m.group(1)]:
-                errs.append(f"نسخٌ/توليدٌ من {m.group(1)} تحت الشروط {ifs} لا تحت ‎[[ -f ]]‎ مصدرِه وحده: {t}")
+                errs.append(f"نسخٌ من {m.group(1)} تحت الشروط {ifs} لا تحت ‎[[ -f ]]‎ مصدرِه وحده: {t}")
             for x, y in _sh_expand(loops, m.group(1), m.group(2)):
                 tested.add(x)
                 pairs.add((x, y))
@@ -5166,7 +5283,7 @@ def _stage_all_errors(lines, outside=()):
             errs.append(f"سطرٌ خارج كتلة التجهيز يمسّ مجلّدَها أو متغيّراتها: {t} (build/build.sh خارج الكتلة "
                         f"من BRAND_SRC= إلى BSH=: انقله داخلها أو أزِل ذكرَ المجلّد)")
     if not pairs:
-        errs.append("build.sh: لا سطر cp/gen_icns من $BRAND_SRC إلى $BRAND_STAGE (تغيّر شكلُ كتلة التجهيز؟)")
+        errs.append("build.sh: لا سطر cp من $BRAND_SRC إلى $BRAND_STAGE (تغيّر شكلُ كتلة التجهيز؟)")
     for rel in sorted(tested | {s for s, _n in pairs}):
         if not os.path.isfile(os.path.join(ROOT, "assets", "branding", rel)):
             errs.append(f"build.sh يجهّز assets/branding/{rel} وهو غير موجود — يتخطّاه [[ -f ]] بصمت")
@@ -5274,7 +5391,7 @@ def _branding_behavior_run(body, build_sh, drop=None):
 
 
 def _branding_expected():
-    """{اسمُ التجهيز: البايتاتُ المتوقَّعة}: نسخةُ المصدر (و‎.icns‎ أصلٌ ملتزَمٌ يرسمه gen_ico.py). المصدرُ
+    """{اسمُ التجهيز: البايتاتُ المتوقَّعة}: نسخةُ المصدر (و‎.icns‎ أصولٌ ملتزَمةٌ يرسمها gen_ico.py). المصدرُ
     الغائب يُتخطّى هنا: يُبلغ عنه حارسُ التجهيز («غير موجود — شغّل gen_ico.py») لا خطأُ ملفٍّ خام."""
     out = {}
     for src, name in B.BRANDING_STAGE:
@@ -5282,8 +5399,7 @@ def _branding_expected():
         if name in out or not os.path.isfile(p):
             continue
         with open(p, "rb") as f:
-            data = f.read()
-        out[name] = data
+            out[name] = f.read()
     return out
 
 
@@ -5400,7 +5516,7 @@ def _branding_coverage_errors(files, tables):
         src = "assets/branding/" + rel
         if rel.startswith("filetypes/"):
             stem, ext = os.path.splitext(rel[len("filetypes/"):])
-            ok = (stem in tables["FILETYPES"] and ext in (".png", ".ico")
+            ok = (stem in tables["FILETYPES"] and ext in (".png", ".ico", ".icns")
                   and not (ext == ".ico" and stem in tables["MAC_ONLY"]))
         else:
             ok = src in want.get(os.path.splitext(rel)[1], set())
@@ -5997,6 +6113,17 @@ def _branding_helpers_selftest():
         e = _auth_tree_errors(B.BRANDING_STAGE, inj, tbl)
         assert any(frag in x for x in e), f"_auth_tree_errors لا يعضّ على «{label}» ({e[:2]})"
 
+    # ‏resources/darwin/: الجدولُ يمرّ؛ وجدولٌ ناقص، أو بمصدرٍ آخر (‏‎.png‎ لا ‎.icns‎)، أو وجهةٌ زائدة تُحمِّر.
+    assert not _mac_tree_errors(B.BRANDING_STAGE, B.BRANDING_INJECT, B.BRANDING_MAC_FILETYPES), "_mac_tree_errors يرفض الجدول"
+    _mac_swap = [(s_.replace(".icns", ".png"), n) if n == "c.icns" else (s_, n) for s_, n in B.BRANDING_MAC_FILETYPES]
+    for label, inj, tbl, frag in (
+            ("جدولٌ ناقص", B.BRANDING_INJECT, B.BRANDING_MAC_FILETYPES[1:], "يُحقَن ولا صفَّ له في BRANDING_MAC_FILETYPES"),
+            ("مصدرٌ آخر", B.BRANDING_INJECT, _mac_swap, "في BRANDING_MAC_FILETYPES ولا يُحقَن"),
+            ("وجهةٌ زائدة", list(B.BRANDING_INJECT) + [("ft-c.icns", "resources/darwin/swift.icns", True)],
+             B.BRANDING_MAC_FILETYPES, "يُحقَن ولا صفَّ له في BRANDING_MAC_FILETYPES")):
+        e = _mac_tree_errors(B.BRANDING_STAGE, inj, tbl)
+        assert any(frag in x for x in e), f"_mac_tree_errors لا يعضّ على «{label}» ({e[:2]})"
+
     # تقسيمُ resources/win32: الجدولان المنفصلان يمرّان، وصفٌّ فيهما معًا يُحمِّر.
     assert not _win32_partition_errors(B.BRANDING_ASSETS, B.BRANDING_WIN32_TREE), "_win32_partition_errors يرفض الجدولين"
     assert _win32_partition_errors(B.BRANDING_ASSETS, list(B.BRANDING_WIN32_TREE) + [B.BRANDING_ASSETS[0]]), \
@@ -6049,28 +6176,24 @@ def _branding_helpers_selftest():
             out = list(st)
             out[k] = new
             return out
-        # فرعا ‎`if [[ -f ]]; then … fi`‎ وسطرِ gen_icns في المحلّل (لا يستعملهما build.sh اليوم، وقد يعودان):
-        # يُركَّبان في آخر الكتلة، فتُختبر بهما طفراتُهما.
+        # فرعُ ‎`if [[ -f ]]; then … fi`‎ في المحلّل (لا يستعمله build.sh اليوم، وقد يعود):
+        # يُركَّب في آخر الكتلة، فتُختبر به طفراتُه.
         st = st + ['if [[ -f "$BRAND_SRC/logo/mihrab-mark-color-256.png" ]]; then',
                    '  cp -f "$BRAND_SRC/logo/mihrab-mark-color-256.png" "$BRAND_STAGE/x.png"',
-                   '  "$PY_BIN" "$ROOT/build/gen_icns.py" "$BRAND_SRC/logo/mihrab-mark-color-256.png"   '
-                   '"$BRAND_STAGE/x.icns" >/dev/null   || { echo "x" >&2; exit 1; }',
                    'fi']
-        assert not _stage_errors(st)[0], "الكتلةُ الاصطناعيّة (‏if/gen_icns) مرفوضةٌ شكلًا"
+        assert not _stage_errors(st)[0], "الكتلةُ الاصطناعيّة (‏if) مرفوضةٌ شكلًا"
         ones = [i for i, ln in enumerate(st)
                 if re.match(r'\[\[ -f "\$BRAND_SRC/[^"$]+" \]\] && cp -f', ln.strip())]
         assert len(ones) >= 2, "أقلُّ من سطرَي تجهيزٍ ثابتَين في build.sh (تغيّر شكلُ الكتلة؟)"
         src2 = re.search(r'cp -f "\$BRAND_SRC/([^"]+)"', st[ones[1]]).group(1)
-        k_gen = at(lambda t: t.startswith('"$PY_BIN" "$ROOT/build/gen_icns.py"'), "gen_icns")
         k_cp = at(lambda t: t.startswith('cp -f "$BRAND_SRC/'), "cp تحت شرط")
         k_if = at(lambda t: t.startswith('if [[ -f "$BRAND_SRC/'), "if [[ -f ]]")
         k_dir = at(lambda t: t == _STAGE_FIXED[1], "BRAND_STAGE=")
         UNK = "سطرُ تجهيزٍ بشكلٍ غير معروف"
         sbad = {
-            "مولِّدٌ معطَّل بـ:": (edit_line(k_gen, ": " + st[k_gen].lstrip()), UNK),
+            "نسخٌ معطَّل بـ:": (edit_line(ones[0], ": " + st[ones[0]].lstrip()), UNK),
             "echo cp": (edit_line(k_cp, "echo " + st[k_cp].lstrip()), UNK),
-            "مولِّدٌ بـ|| true": (edit_line(k_gen, re.sub(r'\|\| \{ echo "[^"]*" >&2; exit 1; \}', "|| true", st[k_gen])),
-                                UNK),
+            "نسخٌ بـ|| true": (edit_line(k_cp, st[k_cp] + " || true"), UNK),
             "مجلّدٌ محرَّف": (edit_line(k_dir, 'BRAND_STAGE="$UP/.mihrab-brandng"'), "BRAND_STAGE يجب أن يكون"),
             "rm بعد التجهيز": (st + ['rm -rf "$BRAND_STAGE"'], UNK),
             "BRAND_SRC ثانٍ": (st + ['BRAND_SRC="$ROOT/assets/brandingX"'], UNK),
@@ -6167,14 +6290,19 @@ def _branding_generated_assets():
         off = struct.unpack("<I", head[10:14])[0]
         need = off + ((w * 3 + 3) // 4 * 4) * abs(h)
         assert os.path.getsize(p) >= need, f"{src}: {os.path.getsize(p)} بايت والمطلوب {need} (مبتور؟)"
-    # أنواع الملفّات: ‎.png‎ (256، مصدرُ ‎.icns‎) لكلّ نوع، و‎.ico‎ لما له اقترانٌ في ويندوز وحده —
-    # ‎.ico‎ لنوعٍ macOS وحده ملفٌّ ميّتٌ في الحزمة لا يشير إليه سجلّ.
+    # أنواع الملفّات: ‎.png‎ (256) و‎.icns‎ (كتلُ BRANDING_ICNS_DOC_TYPES بمقاساتها) لكلّ نوع، و‎.ico‎ لما له
+    # اقترانٌ في ويندوز وحده — ‎.ico‎ لنوعٍ macOS وحده ملفٌّ ميّتٌ في الحزمة لا يشير إليه سجلّ.
     ftdir = os.path.join(ROOT, "assets", "branding", "filetypes")
     assert set(B.BRANDING_FILETYPES_MAC_ONLY) <= set(B.BRANDING_FILETYPES), "MAC_ONLY خارج BRANDING_FILETYPES"
     for ft in B.BRANDING_FILETYPES:
         png = os.path.join(ftdir, ft + ".png")
         assert os.path.isfile(png), f"أيقونة النوع «{ft}» ناقصة (png)"
         assert _png_size(png) == (256, 256), f"filetypes/{ft}.png ليست 256×256"
+        icns = os.path.join(ftdir, ft + ".icns")
+        assert os.path.isfile(icns), f"أيقونة النوع «{ft}» ناقصة (icns)"
+        with open(icns, "rb") as f:
+            ierr = _icns_errors(f.read(), B.BRANDING_ICNS_DOC_TYPES)
+        assert not ierr, f"filetypes/{ft}.icns: " + "؛ ".join(ierr[:3])
         ico = os.path.join(ftdir, ft + ".ico")
         if ft in B.BRANDING_FILETYPES_MAC_ONLY:
             assert not os.path.exists(ico), f"filetypes/{ft}.ico يُشحن ولا اقترانَ له في ويندوز"

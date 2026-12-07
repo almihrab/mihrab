@@ -116,8 +116,7 @@ _INJECT_TEMPLATE = """
   done
   # {MARK} (+بيانات
   # أيقونة التطبيق وبلاطتا ويندوز: استبدل resources/win32/ (electron.ts:winIcon=resources/win32/code.ico
-  # ⇒ أيقونة الـexe؛ code.iss:SetupIconFile ⇒ المُثبِّت؛ code_*x*.png ⇒ بلاطات ابدأ؛ default.ico
-  # ⇒ أيقونة المستند). فشل قاتل (لا تخطٍّ صامت) إن غاب أصلٌ متوقَّع كي لا تُشحَن هوية VSCodium
+  # ⇒ أيقونة الـexe؛ code.iss:SetupIconFile ⇒ المُثبِّت؛ code_*x*.png ⇒ بلاطات ابدأ). فشل قاتل (لا تخطٍّ صامت) إن غاب أصلٌ متوقَّع كي لا تُشحَن هوية VSCodium
   # زورًا مع إعلان نجاح — على غرار رُقَع RTL/اللغة القاتلة.
   # ومجلّدُ التجهيز نفسُه قاتلٌ: build.sh ينشئه دائمًا، فغيابُه هنا يعني أنّ المجلّدَ الحاليّ تغيّر (‏cd في فرعٍ
   # قبلها) أو أنّ التجهيز لم يجرِ — وكلاهما كان يتخطّى الكتلةَ كلَّها بصمت والبناءُ أخضر.
@@ -127,7 +126,6 @@ _INJECT_TEMPLATE = """
       [ -f "../.mihrab-branding/${_masset}" ] || { echo "محراب: أصل هوية مفقود ../.mihrab-branding/${_masset}" >&2; exit 1; }
     done
     cp -f ../.mihrab-branding/code.ico resources/win32/code.ico
-    cp -f ../.mihrab-branding/code.ico resources/win32/default.ico
     cp -f ../.mihrab-branding/code.ico resources/win32/sessions.ico
     cp -f ../.mihrab-branding/code_150x150.png resources/win32/code_150x150.png
     cp -f ../.mihrab-branding/code_70x70.png resources/win32/code_70x70.png
@@ -143,6 +141,22 @@ _INJECT_TEMPLATE = """
       cp -f "../.mihrab-branding/${_wasset}" "resources/win32/${_wasset}"
     done
     echo "محراب: طُبِّقت صورُ المُثبِّت وبلاطةُ قائمة ابدأ"
+    # أيقوناتُ أنواع الملفّات التي يرسمها المنبع: ويندوز (‏code.iss يقرن الامتدادَ بـresources/win32/<نوع>.ico،
+    # ويشحنها gulpfile.vscode.ts) وmacOS (‏electron.ts يكتب <نوع>.icns في Info.plist). و‏default.ico ورقةُ
+    # مستندٍ بقوس محراب بلا شريطِ نوع. قاتلةٌ: بغيابها تُشحن أيقوناتُ VSCodium مكانَها.
+    for _ft in bower c config cpp csharp css default go html jade java javascript json less markdown php powershell python react ruby sass shell sql typescript vue xml yaml; do
+      [ -f "../.mihrab-branding/ft-${_ft}.ico" ] || { echo "محراب: أيقونةُ نوع ملفٍّ مفقودة ../.mihrab-branding/ft-${_ft}.ico" >&2; exit 1; }
+    done
+    for _ft in bat bower c config cpp csharp css default go html jade java javascript json less markdown php powershell python react ruby sass shell sql typescript vue xml yaml; do
+      [ -f "../.mihrab-branding/ft-${_ft}.icns" ] || { echo "محراب: أيقونةُ نوع ملفٍّ مفقودة ../.mihrab-branding/ft-${_ft}.icns" >&2; exit 1; }
+    done
+    for _ft in bower c config cpp csharp css default go html jade java javascript json less markdown php powershell python react ruby sass shell sql typescript vue xml yaml; do
+      cp -f "../.mihrab-branding/ft-${_ft}.ico" "resources/win32/${_ft}.ico"
+    done
+    for _ft in bat bower c config cpp csharp css default go html jade java javascript json less markdown php powershell python react ruby sass shell sql typescript vue xml yaml; do
+      cp -f "../.mihrab-branding/ft-${_ft}.icns" "resources/darwin/${_ft}.icns"
+    done
+    echo "محراب: طُبِّقت أيقوناتُ أنواع الملفّات"
     # أيقونتا لينكس وmacOS. **سقوط رشيق لا قاتل** (بخلاف أصول ويندوز أعلاه): ينسخهما build.sh
     # من الأصلَين الملتزَمين logo/mihrab-mark-color-1024.png وlogo/mihrab.icns، وشجرةُ منبعٍ قديمة قد تسبق وجودهما.
     # وقاطعُ الغيابِ الحقيقيّ فحصُ ما بعد البناء لا هنا.

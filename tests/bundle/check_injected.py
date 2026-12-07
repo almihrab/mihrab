@@ -11,7 +11,6 @@ L1 يضمن أنّ الرُقَع **طبَّقت على المصدر**؛ L2 يض
 
 الاستعمال: python tests/bundle/check_injected.py   (يتطلّب بناءً؛ يتخطّى بلطف إن غاب)
 """
-import filecmp
 import glob
 import json
 import os
@@ -500,8 +499,10 @@ def _app_icon():
         tp = os.path.join(WIN32_OUT, target)
         assert os.path.isfile(sp), f"لا أصل مصدر: {src} (شغّل assets/branding/gen_ico.py)"
         assert os.path.isfile(tp), f"لا {target} في الحزمة (لم تُحقَن الهوية؟)"
-        assert filecmp.cmp(sp, tp, shallow=False), \
-            f"{target} المشحون ≠ {src} (رجعت هوية VSCodium؟)"
+        # البايتاتُ مباشرةً لا ‏filecmp.cmp (تخزينُه بمفتاح الحجم ووقت التعديل تقلّب — انظر _linux_mac_icon).
+        with open(sp, "rb") as f1, open(tp, "rb") as f2:
+            same = f1.read() == f2.read()
+        assert same, f"{target} المشحون ≠ {src} (رجعت هوية VSCodium؟)"
 
 
 @check("هوية بصريّة: أيقونةُ التطبيق في حزمة لينكس (code.png) وmacOS (‎.icns‎) = مصدرُ محراب")
@@ -546,6 +547,39 @@ def _linux_mac_icon():
         print(f"  ↳ macOS: Contents/Resources/{icon} = مصدر محراب (‏logo/mihrab.icns)")
     else:
         raise _Skip(f"تُقاس في وظيفتَي لينكس وmacOS، لا على {sysname}")
+
+
+def _mac_doc_icons(plist_path, resources, rows):
+    """أيقوناتُ أنواع الملفّات في حزمة macOS. ‏electron.ts يكتب لكلّ نوعٍ ‎`CFBundleTypeIconFile`‎ في Info.plist،
+    و@vscode/gulp-electron ينسخ ‎resources/darwin/<أيقونة>.icns‎ إلى ‎Contents/Resources/‎. فلكلّ صفّ: الاسمُ
+    يُقرأ في Info.plist (وإلّا فالأيقونةُ ميّتة)، والملفُّ = مصدرُه الملتزَم بايتيًّا. ⇒ عددُ ما قِيس."""
+    import plistlib
+    with open(plist_path, "rb") as f:
+        types = plistlib.load(f).get("CFBundleDocumentTypes") or []
+    used = {t.get("CFBundleTypeIconFile") for t in types if isinstance(t, dict)}
+    assert used - {None}, f"{plist_path} بلا CFBundleDocumentTypes بأيقونات — تغيّر تغليفُ macOS؟"
+    for src, name in rows:
+        assert name in used, (f"لا نوعَ في Info.plist يقرأ {name} — أيقونةٌ ميّتة (تغيّر electron.ts في المنبع؟)؛ "
+                              "أزِل صفَّها من BRANDING_FILETYPES_MAC أو أعِد ربطَه")
+        shipped = os.path.join(resources, name)
+        assert os.path.isfile(shipped), f"لا {name} في Contents/Resources — لم يُحقَن؟ أعِد البناء"
+        with open(os.path.join(ROOT, *src.split("/")), "rb") as f:
+            want = f.read()
+        with open(shipped, "rb") as f:
+            assert f.read() == want, (f"{name} في الحزمة ≠ {src}: أيقونةُ VSCodium، أو حزمةٌ أقدم — "
+                                      "تحقّق من حلقة ft-*.icns في build.sh والحقن، أو أعِد البناء")
+    return len(rows)
+
+
+@check("هوية بصريّة: أيقوناتُ أنواع الملفّات في حزمة macOS = ‎.icns‎ مصدر محراب، ويقرؤها Info.plist")
+def _mac_filetype_icons():
+    import platform
+    if platform.system() != "Darwin":
+        raise _Skip(f"تُقاس في وظيفة macOS، لا على {platform.system()}")
+    plist = os.path.join(DIST, "Info.plist")
+    assert os.path.isfile(plist), f"لا Info.plist في حزمة macOS: {plist} — حزمةٌ ناقصة؟ أعِد البناء"
+    n = _mac_doc_icons(plist, os.path.join(DIST, "Resources"), B.BRANDING_MAC_FILETYPES)
+    print(f"  ↳ {n} أيقونةَ نوعٍ = المصدر، وكلٌّ يقرؤه Info.plist")
 
 
 # شجرةُ vscode بعد الحقن: ما لا يُشحن داخل التطبيق (صورُ المُثبِّت يقرؤها code.iss منها وقتَ التغليف).
