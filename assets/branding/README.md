@@ -26,12 +26,14 @@ assets/branding/
 
 | الأصل | الوجهة في شجرة vscode | أين يظهر |
 |---|---|---|
-| `windows/mihrab.ico` | `resources/win32/code.ico` · `default.ico` · `sessions.ico` | أيقونة الـexe والمُثبِّت وشريط المهامّ، والمستند الافتراضيّ، ونافذةُ الوكلاء في شريط المهامّ وقائمة القفز ³ |
+| `windows/mihrab.ico` | `resources/win32/code.ico` · `sessions.ico` | أيقونة الـexe والمُثبِّت وشريط المهامّ، ونافذةُ الوكلاء في شريط المهامّ وقائمة القفز ³ |
 | `windows/mihrab_150x150.png` · `mihrab_70x70.png` | `resources/win32/code_*.png` | بلاطات قائمة ابدأ |
 | `windows/VisualElementsManifest.xml` | `resources/win32/` ← ‏`Mihrab.VisualElementsManifest.xml` في الحزمة | بلاطةُ قائمة ابدأ في ويندوز 10: «محراب» تحتها على ‎`#0D1F1C`‎ ⁴ |
 | `windows/installer/inno-{big,small}-*.bmp` (14) | `resources/win32/inno-*.bmp` | لوحة الترحيب وترويسة صفحات المُثبِّت |
 | `logo/mihrab-mark-color-1024.png` | `resources/linux/code.png` | شريط مهامّ لينكس وشبكةُ التطبيقات |
 | `logo/mihrab.icns` | `resources/darwin/code.icns` ² | Dock وFinder وLaunchpad |
+| `filetypes/<نوع>.ico` (27، منها default) | `resources/win32/<نوع>.ico` | أيقونةُ الملفّ المقترن في مستكشف ويندوز ⁷ |
+| `filetypes/<نوع>.icns` (28: الـ27 و`bat`) | `resources/darwin/<نوع>.icns` | أيقونةُ الملفّ المقترن في Finder ⁷ |
 | `linux/mihrab.xpm` | `resources/linux/rpm/code.xpm` | أيقونة حزمة RPM |
 | `workbench/mihrab-appicon.svg` | `src/vs/workbench/browser/media/code-icon.svg` | رأس النافذة، الترحيب، الجولات |
 | `workbench/mihrab-letterpress-{dark,light,hcDark,hcLight}.svg` | `src/vs/workbench/browser/parts/editor/media/letterpress-*.svg` | خلفيّة المحرّر الفارغ |
@@ -51,8 +53,7 @@ assets/branding/
 
 | الأصل | الوجهة المقصودة | أين سيظهر |
 |---|---|---|
-| `filetypes/<نوع>.ico` (51) و`.png` (54)، سوى default | `resources/win32/<نوع>.ico` · `resources/darwin/<نوع>.icns` | أيقونات الملفّات المقترنة ¹ |
-| `filetypes/default.ico` · `default.png` | `resources/win32/default.ico` · `resources/darwin/default.icns` | المستند الافتراضيّ (اليومَ في ويندوز أيقونةُ التطبيق) |
+| `filetypes/<نوع>.ico` (25) و`.icns` (27) للأنواع التي يرسمها المنبع بـdefault (Rust وLua وDart…) | `resources/win32/<نوع>.ico` · `resources/darwin/<نوع>.icns` | أيقوناتُها، بعد رقعةِ اقترانٍ في `code.iss` و`electron.ts` وقائمةِ التحزيم في `gulpfile.vscode.ts` ¹ |
 | `linux/mihrab.svg` | `src/stable/resources/linux/code.svg` في شجرة VSCodium | أيقونة AppImage — **لا نشحنه اليوم** (‏`build/package_assets.sh`)، فلا يراها أحد حتّى يُشحن |
 
 ¹ ‏`bat` و`ipynb` و`swift` على macOS وحده، فلا `.ico` لها: ‏`.bat` و`.swift` غيرُ مقترنَين في سجلّ
@@ -90,6 +91,14 @@ ic11/ic12 (‏16@2x، 32@2x)، ‏ic07 (‏128)، ‏ic08/ic13 (‏256)، ‏ic0
 ⁶ يخدم `authServer.ts` مجلّدَ `media/` كما هو: ‏`index.html` فيه ‎`<img src="code-icon.svg">`‎، والمتصفّحُ يطلب
 `favicon.ico` من تلقاء نفسه. فيُشحنان بلا تصغير ويقيسهما L2 بايتيًّا. أمّا صفحةُ Microsoft فقالبٌ مضمَّن في
 `loopbackTemplate.ts` لا يقرأ `media/`، فلا نحقن فيه شيئًا (وهي في «ما لم يُستبدل بعد»).
+
+⁷ الأسماءُ التي يشحنها المنبعُ نفسُه (‏`BRANDING_FILETYPES_WIN` و`BRANDING_FILETYPES_MAC` في
+`assets/branding/manifest.py`، ويطابقهما L0 بقائمة التحزيم في `gulpfile.vscode.ts` وأنواعِ `electron.ts` في لقطة المنبع):
+نستبدل أيقوناتِها ولا نمسّ اقترانَ الامتدادات. و`default` ورقةُ مستندٍ بقوس محراب بلا شريطِ نوع، يأخذها
+كلُّ امتدادٍ مقترنٍ بلا أيقونةٍ خاصّة؛ وكانت في ويندوز شعارَ التطبيق، فبدا ملفُّ Rust نسخةً من المحرّر نفسه.
+و‎`.icns`‎ يرسمه `gen_ico.py` كـ`mihrab.icns` بكتلٍ بمقاساتها (‏`BRANDING_ICNS_DOC_TYPES`): ‏16 و32 و64 و128 و256 هي
+إطاراتُ `.ico` نفسُها، فيبقى شريطُ النوع ورمزُه مقروءَين في قائمة Finder على الشاشات العاديّة. ولا كتلةَ 512/1024:
+رسمُ المستند 256، فيكبّره macOS في عرض الأيقونات الكبير (ناعمٌ قليلًا، لا تفصيلَ مفقود).
 
 > **تنبيه في التسمية:** في `sessions-logo-*` يصف اسمُ المنبع لونَ الشعار لا لونَ الأرضيّة.
 > `-light` شعارٌ فاتحٌ يُعرَض على السمات الداكنة، و`-dark` شعارٌ داكنٌ يُعرَض على الفاتحة.
@@ -203,10 +212,12 @@ SVG يُشحن يحمل المعرِّف `id="mihrab-arch"`، وفحوص L0 تش
 3. سجِّله في [`manifest.py`](manifest.py)، فيطابق L0 الجداولَ بأسطر `build.sh` والحقن:
    - ‏`BRANDING_STAGE`: زوجُ (مصدره، اسمُه في مجلّد التجهيز) لكلّ سطر تجهيزٍ في `build.sh`.
    - ‏`BRANDING_INJECT`: صفُّ (الاسم، الوجهة، قاتل؟) لكلّ سطر `cp` في الحقن. **القاتل** اسمُه في قائمة
-     ‎`for _masset`‎ أو ‎`for _sasset`‎ فيُفشِل غيابُه البناء؛ و**غيرُ القاتل** سطرُه تحت
+     ‎`for _masset`‎ أو ‎`for _sasset`‎ (أو ‎`for _ft`‎ بسابقةٍ ولاحقةٍ حرفيّتين حول المتغيّر: ‎`ft-${_ft}.ico`‎)
+     فيُفشِل غيابُه البناء؛ و**غيرُ القاتل** سطرُه تحت
      ‎`if [ -f ../.mihrab-branding/<الاسم نفسه> ]; then`‎ مباشرةً.
    - جدولُ الوجهة: ‏`resources/win32/` ← `BRANDING_ASSETS` (و`BRANDING_PNG_SIZES` إن كان PNG)، ويقيسه L2
-     بايتيًّا في حزمة ويندوز؛ ‏`src/` ← `BRANDING_SVG_ASSETS` أو `BRANDING_SESSIONS_ASSETS`؛ ‏`resources/linux/rpm/` ←
+     بايتيًّا في حزمة ويندوز؛ ‏`resources/darwin/` (سوى `code.icns`) ← `BRANDING_MAC_FILETYPES`، ويقيسه L2 بايتيًّا
+     في حزمة macOS ويشترط أن يقرأه Info.plist؛ ‏`src/` ← `BRANDING_SVG_ASSETS` أو `BRANDING_SESSIONS_ASSETS`؛ ‏`resources/linux/rpm/` ←
      `BRANDING_LINUX_TREE` ويقيسه L2 في الشجرة بعد الحقن؛ ‏`extensions/` ← `BRANDING_AUTH_ASSETS` ويقيسه L2 بايتيًّا
      في الحزمة. ومن بقيّة وجهات لينكس وmacOS يقيس L2 في الحزمة `code.png` و`code.icns`. ووجهةٌ خارج هذه البادئات
      يرفضها L0 حتّى يُضاف لها جدول. ووجهةٌ في sessions أو المصادقة تحتاج قارئَها في المنبع (‏`_INJECT_CONSUMERS`

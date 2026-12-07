@@ -137,6 +137,8 @@ check("MAC_ONLY = BRANDING_FILETYPES_MAC_ONLY", sorted(G.MAC_ONLY) == sorted(B.B
 check("SIZES = BRANDING_ICO_SIZES", list(G.SIZES) == list(B.BRANDING_ICO_SIZES))
 check("ICNS_TYPES = BRANDING_ICNS_TYPES", tuple(G.ICNS_TYPES) == tuple(B.BRANDING_ICNS_TYPES),
       f"{G.ICNS_TYPES} ≠ {B.BRANDING_ICNS_TYPES}")
+check("ICNS_DOC_TYPES = BRANDING_ICNS_DOC_TYPES", tuple(G.ICNS_DOC_TYPES) == tuple(B.BRANDING_ICNS_DOC_TYPES),
+      f"{G.ICNS_DOC_TYPES} ≠ {B.BRANDING_ICNS_DOC_TYPES}")
 check("INNO_BIG = BRANDING_INSTALLER_SIZES[big]", G.INNO_BIG == B.BRANDING_INSTALLER_SIZES["big"])
 check("INNO_SMALL = BRANDING_INSTALLER_SIZES[small]", G.INNO_SMALL == B.BRANDING_INSTALLER_SIZES["small"])
 
@@ -375,24 +377,25 @@ if font_problems and REQUIRE_FONTS:
                  "MIHRAB_REQUIRE_FONTS=0 tests/run.sh · تعيد توليدها؟ انظر «البيئة» في assets/branding/README.md")
 
 
-def _decode(data):
-    """{المقاس: RGBA} من بايتات ICO/ICNS/PNG/BMP."""
+def _decode(data, rel=""):
+    """{المقاس: RGBA} من بايتات ICO/ICNS/PNG/BMP. ‏‎.icns‎ أيقونات الأنواع (‏filetypes/) كتلُها حتّى 256
+    (‏BRANDING_ICNS_DOC_TYPES)، وأيقونةُ التطبيق كلُّ BRANDING_ICNS_TYPES."""
     if data[:4] == b"icns":
-        return _decode_icns(data)
+        return _decode_icns(data, B.BRANDING_ICNS_DOC_TYPES if rel.startswith("filetypes/") else None)
     im = Image.open(io.BytesIO(data))
     if im.format == "ICO":
         return {s[0]: im.ico.getimage(s).convert("RGBA") for s in sorted(im.ico.sizes())}
     return {im.size[0] if im.size[0] == im.size[1] else im.size: im.convert("RGBA")}
 
 
-def _decode_icns(data):
+def _decode_icns(data, types=None):
     """{المقاس: RGBA} من كتل PNG في ‎.icns‎ بقراءةٍ صريحة (لا IcnsImagePlugin: يختار كتلةً واحدةً للمقاس).
     كتلتا المقاس الواحد (‏ic08/ic13، ‏ic09/ic14) متطابقتان وإلّا فالملفُّ لا يُفكّ؛ والأنواعُ ومقاساتُها من
     BRANDING_ICNS_TYPES في المانيفست (مواصفةُ Apple) لا من المولِّد، فخطأُ جدوله لا يمرّ بقراءته نفسه."""
     import struct
     if struct.unpack(">I", data[4:8])[0] != len(data):
         raise ValueError("طولُ ‎.icns‎ في ترويسته لا يطابق الملفّ")
-    want = dict(B.BRANDING_ICNS_TYPES)
+    want = dict(types or B.BRANDING_ICNS_TYPES)
     out, seen, i = {}, [], 8
     while i < len(data):
         typ, n = data[i:i + 4].decode("latin1"), struct.unpack(">I", data[i + 4:i + 8])[0]
@@ -439,7 +442,7 @@ def compare(rel, committed, expected, text_masked=False):
     if isinstance(expected, str):
         return [] if committed == expected.encode("ascii") else ["نصُّ XPM يختلف"]
     try:
-        got = _decode(committed)
+        got = _decode(committed, rel)
     except Exception as e:                            # noqa: BLE001 — ملفٌّ لا يُفكّ إخفاقٌ لا انهيار
         return [f"لا يُفكّ: {e}"]
     want = {_key(rel, k): v.convert("RGBA") for k, v in expected.items()}

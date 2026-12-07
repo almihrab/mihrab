@@ -243,6 +243,9 @@ REFERENCE_FILES = [
     "src/vs/base/common/strings.ts",
     "src/vs/editor/common/core/wordHelper.ts",
     "src/vs/workbench/contrib/webview/browser/pre/index.html",
+    # ‏قائمةُ التحزيم وأنواعُ Info.plist: يشتقّ منها L0 أنواعَ الملفّات التي نستبدل أيقوناتِها (BRANDING_FILETYPES_*).
+    "build/gulpfile.vscode.ts",
+    "build/lib/electron.ts",
 ]
 
 # ‏**عقودُ المنبع التي تعتمد عليها ورقةُ الزجاج** (patches/mihrab-glass.css) ولا يرقّعها مرقِّع: أسماءُ
