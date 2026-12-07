@@ -81,6 +81,7 @@ jobs:
           python tests/docs/test_render_md.py
           python tests/docs/test_media_tools.py
           python tests/docs/test_video_gen.py
+          python tests/docs/test_docs_media_ci.py
           python tests/docs/test_site_guard_names.py
           python tests/docs/test_checks_catalog.py
           node --test tests/meta/dump_norm.test.mjs
@@ -203,6 +204,7 @@ jobs:
           python tests/docs/test_render_md.py
           python tests/docs/test_media_tools.py
           python tests/docs/test_video_gen.py
+          python tests/docs/test_docs_media_ci.py
           python tests/docs/test_site_guard_names.py
           python tests/docs/test_checks_catalog.py
           node --test tests/meta/dump_norm.test.mjs
