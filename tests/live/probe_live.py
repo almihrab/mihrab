@@ -328,6 +328,13 @@ def q8_one_address():
     _loc = h10.get("location")
     check(s10 == 301 and _loc == ORIGIN + "/mihrab-live-probe/?q=1",
           "‏%s ⇒ %d إلى %s [LIVE-01]" % (_www, s10, _loc))
+    # ‏`http://` يحوّل إلى `https://` بمساره واستعلامه: HSTS لا يُحفظ إلّا من ردٍّ بـHTTPS، فالزيارةُ الأولى
+    # تعتمد على «Always Use HTTPS» في اللوحة، وهي إعدادٌ يدويٌّ خارج المستودع كقاعدة `www`.
+    _http = "http://%s/mihrab-live-probe/?q=1" % HOST
+    s11, h11, _ = get(_http, follow=False)
+    _loc = h11.get("location")
+    check(s11 in (301, 308) and _loc == ORIGIN + "/mihrab-live-probe/?q=1",
+          "‏%s ⇒ %d إلى %s: «Always Use HTTPS» في اللوحة؟ [LIVE-01]" % (_http, s11, _loc))
 
 
 
@@ -350,7 +357,7 @@ def _same(base, path, hd, keys):
 
 # ── ٩) المضيفُ يرسل ما كتبه إعدادُ الموقع ──
 def q9_site_host():
-    keys = ("content-security-policy", "x-content-type-options", "referrer-policy")
+    keys = ("content-security-policy", "x-content-type-options", "referrer-policy", "strict-transport-security")
     st, hd, _ = get(ORIGIN + "/", follow=False)
     check(st == 200, "‏%s/ ⇒ %d [LIVE-01]" % (ORIGIN, st))
     _same(ORIGIN, "/", hd, keys)

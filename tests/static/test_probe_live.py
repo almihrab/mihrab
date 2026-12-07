@@ -39,7 +39,7 @@ REAL_TRANSPORT = pl._transport   # يُستبدل في `run`، ويُسأل وح
 
 bad = ran = 0
 # العددُ ثابت: حالةٌ تسقط من الجدول، أو فرعٌ لا يُبلَغ، يُنقص `ran` والاختبارُ أخضر.
-TOTAL = 61
+TOTAL = 63
 
 
 def report(ok, label, detail=""):
@@ -126,6 +126,7 @@ def healthy():
     for n, body in NOTES.items():
         r[URLS["release_notes"] + "/" + n] = (200, {"Access-Control-Allow-Origin": "*"}, body)
     r["https://%s.github.io/%s/" % (ORG.lower(), NAME)] = (404, {}, b"")
+    r["http://%s/mihrab-live-probe/?q=1" % HOST] = (301, {"Location": SITE + "/mihrab-live-probe/?q=1"}, b"")
     r["https://www.%s/mihrab-live-probe/?q=1" % HOST] = (301, {"Location": SITE + "/mihrab-live-probe/?q=1"}, b"")
     for src, dst, code in SITE_REDIRECTS:
         r[SITE + src] = (int(code), {"Location": dst}, b"")
@@ -339,6 +340,8 @@ CASES = (
     (lambda w: w["routes"].update({"https://%s.github.io/%s/" % (ORG.lower(), NAME): (200, {}, b"")}),
      "أُطفئ GitHub Pages؟", "موقعُ Pages القديم حيّ"),
     (www_no_query, "إلى %s/mihrab-live-probe/ " % SITE, "‏www يحوّل بلا الاستعلام"),
+    (lambda w: w["routes"].update({"http://%s/mihrab-live-probe/?q=1" % HOST: (200, {}, b"<html>")}),
+     "‏http://%s/mihrab-live-probe/?q=1 ⇒ 200 إلى None: «Always Use HTTPS»" % HOST, "‏http يُخدَم بلا تحويلٍ إلى https"),
     (lambda w: w["ci"][0].update(conclusion="failure"), "آخرُ مصفوفةِ بناءٍ على main: failure", "مصفوفةُ البناء حمراء"),
     (ci_running_after_red, "آخرُ مصفوفةِ بناءٍ على main: failure", "تشغيلٌ جارٍ بعد أحمرَ منتهٍ"),
     # ── ٩) المضيفُ يرسل ما كتبه إعدادُ الموقع ──
@@ -348,6 +351,8 @@ CASES = (
      "‏%s%s: ‏content-security-policy كما كُتب — حيًّا: None" % (SITE, MISS), "صفحةُ 404 بلا سياسة"),
     (lambda w: w["strip"].update({"/": ("X-Content-Type-Options",)}),
      "‏%s/: ‏x-content-type-options كما كُتب" % SITE, "الصفحةُ الأولى بلا nosniff"),
+    (lambda w: w["strip"].update({"/": ("Strict-Transport-Security",)}),
+     "‏%s/: ‏strict-transport-security كما كُتب — حيًّا: None" % SITE, "الصفحةُ الأولى بلا HSTS (نشرٌ لم يصل)"),
     (notes_type_appended, "‏content-type كما كُتب — حيًّا: 'text/markdown; charset=utf-8, text/plain'",
      "نوعُ ملاحظات الإصدار مضافٌ إليه لا مستبدَل"),
     (lambda w: w["routes"].update({SITE + "/dl": (200, {}, b"")}), "‏%s/dl ⇒ 200 إلى None" % SITE,
@@ -426,8 +431,9 @@ for body, kind in ((b"[]", "list"), (b"null", "NoneType")):
 
 # والمضيفُ المزيَّف يتبع التحويلَ لمن طلبه فيرى ‎200‎ الوجهة: سؤالٌ يتبعه يحمرّ والتحويلُ سليم.
 rc, out, seen = run(healthy())
-report(all(not f for u, _m, f in seen if u.startswith("https://www.") or ".github.io/" in u),
-       "‏www وموقعُ Pages القديم يُسألان بلا تتبّع التحويل", repr([x for x in seen if "www." in x[0]]))
+report(all(not f for u, _m, f in seen if u.startswith(("https://www.", "http://")) or ".github.io/" in u)
+       and any(u.startswith("http://") for u, _m, _f in seen),
+       "‏www وhttp وموقعُ Pages القديم يُسألان بلا تتبّع التحويل", repr([x for x in seen if "www." in x[0]]))
 
 w = healthy()
 w["ci"] = None
