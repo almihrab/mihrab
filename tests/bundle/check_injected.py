@@ -1120,6 +1120,41 @@ def _activitybar_card_and_menus_shipped():
                      css_sq), "صفوفُ ‏.action-widget بلا زاوية بند القائمة في الورقة المشحونة"
 
 
+@check("[AC-05] نافذةٌ يُرى ما خلفها: الرقعةُ في العمليّة الرئيسة، والافتراضُ في الشيفرة، وكتلةُ القشرة في الورقة — في الحزمة")
+def _window_backdrop_shipped():
+    """ما يجعل النافذةَ شفّافةً (‏build/patch_window_backdrop.py) وصل إلى الحزمة بالمحتوى — والأسماءُ تتغيّر كلَّ بناء:
+    - العمليّةُ الرئيسة (‏out/mainImpl.js): الإعدادُ يُقرأ، والنافذةُ تُنشأ ‏transparent (‏clear) أو بمادّة ‏acrylic (‏blur) بلونٍ
+      شفّاف، و‏updateBackgroundColor يتخطّاها فلا يعيدها مُصمَتة، والصفحةُ تُعلَم بـ‏--mihrab-window-backdrop بعد كلّ تحميل،
+      وافتراضُ ‏window.systemColorTheme ‏auto.
+    - الشيفرةُ (‏workbench): افتراضُ ‏window.systemColorTheme ‏auto كذلك (وإلّا خالفت الواجهةُ العمليّةَ الرئيسة).
+    - الورقة: كتلةُ ‏@container style() بالنوعين، والقشرةُ بكثافتها، والبطاقاتُ بأرضيّتها.
+    الصحّةُ والتباينُ يحرسهما L0 (‏_glass_window_backdrop)، والنافذةُ الحيّة L3."""
+    main = _bundle_pair(("mainImpl.js",))
+    assert os.path.isfile(main), f"لا شيفرةَ للعمليّة الرئيسة: {main}"
+    mj = open(main, encoding="utf-8", errors="replace").read()
+    assert len(re.findall(r'getValue\(\s*"mihrab\.appearance\.windowBackdrop"\s*\)', mj)) == 1, "الإعدادُ لا يُقرأ في العمليّة الرئيسة"
+    assert re.search(r'\.backgroundMaterial\s*=\s*"acrylic"\s*,\s*[\w$]+\.backgroundColor\s*=\s*"#00000000"', mj), "‏blur: لا مادّةَ acrylic بلونٍ شفّاف"
+    assert re.search(r'\.transparent\s*=\s*!0\s*,\s*[\w$]+\.backgroundColor\s*=\s*"#00000000"', mj), "‏clear: النافذةُ لا تُنشأ شفّافة"
+    assert re.search(r'release\(\)\.split\("\."\)\[2\]\)\s*>=\s*22621', mj), "‏blur بلا شرط ويندوز ١١ ‏22H2 — نافذةٌ سوداء قبله"
+    assert "--mihrab-window-backdrop: ${" in mj and re.search(r'"dom-ready"\s*,\s*\(\)\s*=>\s*\{\s*(?:void\s+)?[\w$]+\.webContents\.insertCSS\(', mj), (
+        "الصفحةُ لا تُعلَم بـ--mihrab-window-backdrop بعد كلّ تحميل")
+    upd = re.search(r"updateBackgroundColor\([\w$]+,[\w$]+\)\{(.{0,200}?)setBackgroundColor\(", mj)
+    assert upd and re.search(r"\.has\(\s*[\w$]+\s*\)", upd.group(1)), "‏updateBackgroundColor يعيد النافذةَ الشفّافةَ مُصمَتة"
+    assert re.search(r'"window\.systemColorTheme"\s*,\s*"auto"', mj), "افتراضُ window.systemColorTheme في العمليّة الرئيسة ليس auto"
+    assert os.path.isfile(JS), f"لا شيفرةَ مجمَّعة: {JS}"
+    wb = open(JS, encoding="utf-8", errors="replace").read()
+    assert re.search(r'"window\.systemColorTheme"\s*:\s*\{\s*type\s*:\s*"string"\s*,\s*enum\s*:\s*\[[^\]]*\]\s*,[^{}]*?default\s*:\s*"auto"', wb), (
+        "افتراضُ window.systemColorTheme في الواجهة ليس auto — يخالف العمليّةَ الرئيسة")
+    css = open(CSS, encoding="utf-8", errors="replace").read()
+    q = re.search(r"@container\s+style\(\s*--mihrab-window-backdrop:\s*clear\s*\)\s+or\s+style\(\s*--mihrab-window-backdrop:\s*blur\s*\)\s*\{", css)
+    assert q, "كتلةُ النافذة الشفّافة (‏@container style) ليست في الورقة المشحونة"
+    tail = css[q.end():q.end() + 4000]
+    assert re.search(r"--mihrab-window-shell:\s*80%", tail) and re.search(
+        r"background-color:\s*color-mix\(in srgb,\s*var\(--modern-ui-shell-background\)\s+var\(--mihrab-window-shell\),\s*transparent\)", tail), (
+        "القشرةُ في الكتلة المشحونة ليست بكثافتها")
+    assert re.search(r"--mihrab-glass-tint:\s*max\(75%", tail), "البطاقاتُ في الكتلة المشحونة بلا أرضيّتها"
+
+
 @check("القسم 4: شريطا العنوان والحالة حبّتان بسمتَي محراب — في الحزمة")
 def _titlebar_card_shipped():
     """ما يُقرأ وقتَ التشغيل من رقعة القسم 4 وورقته وصل إلى الحزمة (بالمحتوى؛ الأسماءُ تتغيّر كلَّ بناء):

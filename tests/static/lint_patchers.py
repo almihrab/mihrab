@@ -890,7 +890,7 @@ def _titlebar_statusbar_pills():
       تمسّ حدوده.
     - كلُّها بالصنف الذي تضعه الشيفرة (لا النوافذ المساعدة) وخارجَ الكثافة المضغوطة.
     - وفي ورقة الاتّجاه: جهةُ الحبّة قبل الأزرار (القاعدة 40)، وحشوةُ المحتوى عن طرفيها (القاعدة 41)."""
-    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    body = _glass_body()
     flat = lambda x: " ".join(x.split())
     rules = _gated_rules(body)
     TB = ":not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container"
@@ -1069,7 +1069,7 @@ def _titlebar_statusbar_pills():
 def _glass_activity_popups():
     """القسمان ٩ و١٠ كانا بلا حارس (مراجعةُ الاختبارات). والإشعاراتُ: المنبعُ يُصفّر ‏`--vscode-notifications-background` على
     العنصر نفسِه، فمتغيّرُ زجاجها يُعرَّف على القشرة **وحدها** — على العنصر كان شفّافًا كلَّه (مراجعتا الشيفرة والاختبارات)."""
-    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    body = _glass_body()
     flat = lambda x: " ".join(x.split())
     for var, val in (("--mihrab-glass-item-radius", "12px"), ("--mihrab-glass-row-radius", "8px"), ("--mihrab-glass-menu-radius", "14px")):
         got = re.findall(re.escape(var) + r"\s*:\s*([^;]+);", body)
@@ -1402,6 +1402,33 @@ def _identity_css_wired():
             f"مِجَسُّ «{cls}» سقط من توكيدات L2 — لا دليلَ على وصول ورقة الهويّة [VA-05]")
 
 
+BACKDROP_QUERY = "@container style(--mihrab-window-backdrop: clear) or style(--mihrab-window-backdrop: blur)"
+
+
+def _glass_backdrop_split():
+    """ورقةُ الزجاج بلا تعليقاتٍ قسمين [AC-05]: النافذةُ المُصمَتة (كلُّ شيءٍ إلّا كتلةَ ‏`@container style(--mihrab-window-backdrop…)`)،
+    وجسمُ تلك الكتلة. حرّاسُ التباين تقيس المُصمَتةَ كما كانت، وحارسُ النافذة الشفّافة (‏_glass_window_backdrop) يقيس
+    الكتلةَ بأرضيّاتها فوق الأسود والأبيض — وإلّا عدّت الحرّاسُ تعريفَي الكثافة اثنين فلم تدرِ أيَّهما تقيس."""
+    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    i = body.find(BACKDROP_QUERY)
+    if i < 0:
+        return body, None
+    assert body.count(BACKDROP_QUERY) == 1, f"كتلةُ النافذة الشفّافة مكرَّرة في {M.GLASS_CSS}"
+    open_ = body.index("{", i)
+    depth, j = 0, open_
+    while True:
+        depth += {"{": 1, "}": -1}.get(body[j], 0)
+        if depth == 0:
+            break
+        j += 1
+    return body[:i] + body[j + 1:], body[open_ + 1:j]
+
+
+def _glass_body():
+    """ورقةُ الزجاج بلا تعليقاتٍ كما تُرسَم في نافذةٍ مُصمَتة (بلا كتلة النافذة الشفّافة)."""
+    return _glass_backdrop_split()[0]
+
+
 def _glass_theme_classes():
     """أصنافُ سمتَي الزجاج كما يضعها VS Code على القشرة — **مشتقّةٌ لا منسوخة**.
 
@@ -1669,6 +1696,8 @@ def _glass_css_lint():
             f"{var}: المتوقَّعُ تعريفٌ مقيسٌ ثمّ خفوتٌ أدنى للنافذة غير النشطة، والموجود {vals}")
         inactive = [d for s_, d in _css_rules_any_depth(body) if ".part.titlebar.inactive" in s_ and var in d]
         assert len(inactive) == 1, f"{var}: خفوتُه ليس في قاعدة النافذة غير النشطة وحدَها"
+    # التعريفُ الواحد في النافذة المُصمَتة؛ وكتلةُ النافذة الشفّافة تعيد تعريفَ الكثافة بأرضيّتها ويقيسها حارسُها.
+    body = _glass_body()
     defs = re.findall(r"(--mihrab-[\w-]+)\s*:", body)
     for var in ("--mihrab-glass-tint-base", "--mihrab-glass-tint",
                 "--mihrab-glass-header-tint", "--mihrab-glass-sidebar", "--mihrab-glass-panel",
@@ -1762,7 +1791,7 @@ def _glow_inactive(body):
 def _glass_values():
     """القيمُ التي يقيسها حارسُ التباين، مقروءةً من الورقة: الكثافةُ الدنيا، والتوهّجان، وكثافةُ الرأس،
     واللمعةُ لكلّ سمة (تعريفُها العامّ، وما تتجاوزه قاعدةٌ تخصّ سمةً بعينها)."""
-    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    body = _glass_body()
 
     def pct(var, text=body):
         return float(re.search(re.escape(var) + r"\s*:\s*(\d+(?:\.\d+)?)%", text).group(1)) / 100
@@ -1876,7 +1905,7 @@ def _glass_shell_no_tile():
     (مراجعتا التجربة والشيفرة)؛ فحُذفت بقرار المالك. وهذا الحارسُ يمنع عودتَها أو بلاطةً غيرَها إلى القشرة:
     كلُّ طبقاتها تدرّجاتٌ بمقاس النافذة، بلا صورةٍ ولا مقاسِ بلاطة.
     """
-    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    body = _glass_body()
     rules = [d for sel, d in _css_rules_any_depth(body) if sel.rstrip().endswith("> .monaco-grid-view")]
     assert len(rules) == 1, f"قاعدةُ القشرة وُجدت {len(rules)} مرّة"
     decls = dict(_css_decls(rules[0]))
@@ -1914,7 +1943,7 @@ def _glass_menu_hosts():
     """متغيّراتُ القوائم تعبر حدَّ الظلّ بالوراثة من المضيف — فالمضيفُ يُطابَق **مجرّدًا**: القائمةُ داخل ظلّه لا في
     ذرّيّته، و`:has(.monaco-menu-container)` لا يرى داخل الظلّ فلا يطابق أبدًا (سقط بها زجاجُ قائمة سياق المحرّر
     كلُّه، ولم يمسكه إلّا L3 — مراجعتا الشيفرة والاختبارات). ويُمسَك هنا ثابتًا بلا بناء."""
-    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    body = _glass_body()
     m = re.search(r"([^{}]+)\{[^{}]*--mihrab-menu-item-height\s*:\s*var\(--mihrab-glass-menu-item-height\)", body)
     assert m, "لا قاعدةَ تضبط --mihrab-menu-item-height من --mihrab-glass-menu-item-height"
     sels = [" ".join(s.split()) for s in _split_top_commas(m.group(1).strip())]
@@ -1965,13 +1994,13 @@ def _glass_menu_hosts():
 
 
 @check("mihrab-glass.css: نصُّ القوائم الزجاجيّة واختصاراتُها ‎≥4.5:1‎، وحافّةُ التحديد ‎≥3:1‎، فوق المحرّر والقشرة والتوهّج حتّى أدنى شفافيّة")
-def _glass_menu_contrast(over=None):
+def _glass_menu_contrast(over=None, floor=None):
     """القائمةُ (القسم ٦) زجاجٌ مصبوغٌ بلون التمييز بكثافة «إعدادِ المستخدم ناقصَ عشر نقاط» — فوق ما يقع خلفها:
     المحرّرُ غالبًا، والقشرةُ وذروةُ توهّجها أحيانًا (قائمةُ شريط القوائم، وقائمةُ السياق قرب الحافّة). والإعدادُ
     ينزل إلى ‎50%‎ (‏ModernUIFrostedGlassOpacity.Minimum)، فالقائمةُ إلى ‎40%‎: يُقاس النصُّ عند الافتراضيّ وعند الأدنى،
     على خلفيّة القائمة وعلى البند المحدَّد (‏list.hoverBackground بلون التمييز). والتمويهُ لا يُحسَب (متشائم).
     """
-    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    body = _glass_body()
     num = lambda var: float(re.search(re.escape(var) + r"\s*:\s*(\d+(?:\.\d+)?)%", body).group(1)) / 100
     tint, selection = num("--mihrab-glass-menu-tint"), num("--mihrab-glass-menu-selection")
     m = re.search(r"--modern-ui-glass-menu-background:\s*color-mix\(in srgb,\s*color-mix\(in srgb,\s*var\(--vscode-focusBorder\)\s*"
@@ -2022,7 +2051,7 @@ def _glass_menu_contrast(over=None):
                 grounds += [(f"توهّج {name}/{k}", _mix_hex(c[key], c[k], a))
                             for name, key, a in (("الفيروزيّ", "focusBorder", vf["teal"]), ("السفليّ", "focusBorder", vf["bottom"]))]
         for opacity in (0.80, 0.50):
-            alpha = opacity - off
+            alpha = max(floor, opacity - off) if floor is not None else opacity - off
             for where, back in grounds:
                 bg = _mix_hex(inner, back, alpha)
                 sel = _mix_hex(c["focusBorder"], bg, selection)
@@ -2047,10 +2076,10 @@ def _glass_menu_contrast(over=None):
 
 
 @check("mihrab-glass.css: نصُّ لوحة الأوامر والإشعارات ‎≥4.5:1‎ فوق المحرّر والقشرة والتوهّج حتّى أدنى شفافيّة")
-def _glass_popup_contrast(over=None):
+def _glass_popup_contrast(over=None, floor=None):
     """لوحةُ الأوامر والإشعاراتُ (القسم ١٠) بكثافة «إعدادِ المستخدم ناقصَ عشر نقاط»: الإعدادُ ينزل إلى ‎50%‎ فهي إلى ‎40%‎
     (مراجعةُ الاختبارات: لم يكن يقيسها حارس). ألوانُها كما يشتقّها المنبع: ‏quickInput.*/notifications.* ← ‏editorWidget.* ← ‏foreground."""
-    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    body = _glass_body()
     offs = [float(x) / 100 for x in re.findall(r"--modern-ui-glass-(?:quick-input|notifications)-background\s*:\s*color-mix\([^;]*?"
                                                r"calc\(var\(--modern-ui-glass-opacity, 80%\) - (\d+)%\)", body)]
     assert len(offs) == 2, f"صيغتا زجاج لوحة الأوامر والإشعارات: وُجد {len(offs)}"
@@ -2078,7 +2107,7 @@ def _glass_popup_contrast(over=None):
             assert bg, f"[{fn}] لا لونَ لخلفيّة {name}"
             for opacity in (0.80, 0.50):
                 for where, back in grounds:
-                    ground = _mix_hex(bg, back, opacity - off)
+                    ground = _mix_hex(bg, back, max(floor, opacity - off) if floor is not None else opacity - off)
                     r = _contrast(fg, ground)
                     worst.append((r, f"[{td.get('name', fn)}] {name} فوق {where} بشفافيّة {round(opacity * 100)}%: {fg} على {ground} = {r:.2f}"))
     worst.sort()
@@ -2157,6 +2186,83 @@ def _glass_contrast(over=None):
                                 f"gen_themes.py أو خفّف اللمعةَ أو ارفع --mihrab-glass-tint-base في {M.GLASS_CSS}")
 
 
+@check("[AC-05] نافذةٌ يُرى ما خلفها: القشرةُ وحدها تشفّ، والبطاقاتُ والقوائمُ ولوحةُ الأوامر تُقرأ ‎≥4.5:1‎ فوق الأسود والأبيض")
+def _glass_window_backdrop():
+    """على ويندوز تُنشأ النافذةُ شفّافة (‏build/patch_window_backdrop.py) فيقع خلف القشرة ما لا نعرفه: صورةٌ، أو مستندٌ أبيض،
+    أو نافذةٌ أخرى. فتشفّ القشرةُ وحدها بقدر ‏--mihrab-window-shell، وتُحمى الأسطحُ بكثافةٍ دنيا. وهنا: ‏(١) الرقعةُ تُعلِم
+    الصفحةَ بالنوعين اللذين تسألهما الورقةُ بأعيانهما، ‏(٢) الكتلةُ بصيغها المقيسة — أرضيّاتٌ فوق صيغ النافذة المُصمَتة نفسِها
+    لا مكانَها، والقشرةُ على العنصر والشبكةُ شفّافة، ‏(٣) **حرّاسُ التباين الأربعة أنفسُهم** بالقشرة كما تصير فوق الأسود وفوق
+    الأبيض (وكلُّ ما خلفها بينهما)، وبكثافة البطاقات الدنيا، وبأرضيّتَي القوائم ولوحة الأوامر — عند كلّ قوّة توهّجٍ من ‏0
+    إلى الكاملة (التباينُ ليس رتيبًا فيها). والتمويهُ لا يبلغ ما خلف النافذة فلا يُحسَب."""
+    solid, block = _glass_backdrop_split()
+    assert block, f"لا كتلةَ نافذةٍ شفّافة في {M.GLASS_CSS} («{BACKDROP_QUERY}»)"
+    patcher = _read(os.path.join(ROOT, "build", "patch_window_backdrop.py"))
+    modes = re.search(r"mihrabBackdropCss\(mode: ((?:'\w+'(?: \| )?)+)\)", patcher)
+    assert modes and "--mihrab-window-backdrop: ${mode};" in patcher, "الرقعةُ لا تُعلِم الصفحةَ بـ--mihrab-window-backdrop"
+    sent = set(re.findall(r"'(\w+)'", modes.group(1)))
+    asked = set(re.findall(r"style\(--mihrab-window-backdrop: (\w+)\)", BACKDROP_QUERY))
+    assert sent == asked, f"الرقعةُ تُعلِم بـ{sorted(sent)} والورقةُ تسأل {sorted(asked)} — نوعٌ لا تشفّ معه القشرة أو لا يُحمى"
+
+    G = r"\.monaco-workbench\.floating-panels\.modern-ui-frosted-glass:is\([^)]*\)"
+    rules = _css_rules_any_depth(block)
+    shell_rule = [d for sel, d in rules if re.fullmatch(G, sel.strip())]
+    assert len(shell_rule) == 1, f"قاعدةُ القشرة في كتلة النافذة الشفّافة: {len(shell_rule)}"
+    d = shell_rule[0]
+    shell = re.search(r"--mihrab-window-shell\s*:\s*(\d+(?:\.\d+)?)%", d)
+    assert shell, "لا --mihrab-window-shell بنسبةٍ حرفيّة"
+    shell = float(shell.group(1)) / 100
+    assert 0 < shell < 1, f"كثافةُ القشرة {shell:.0%} — لا تشفّ أو لا تُرى"
+    assert re.search(r"background-color\s*:\s*color-mix\(in srgb, var\(--modern-ui-shell-background\) var\(--mihrab-window-shell\), transparent\)", d), (
+        "القشرةُ لا تُرسَم بكثافة --mihrab-window-shell من لونها")
+    assert any(re.fullmatch(G + r"\s*>\s*\.monaco-grid-view", sel.strip()) and re.search(r"background-color\s*:\s*transparent", dd)
+               for sel, dd in rules), "الشبكةُ ترسم القشرةَ ثانيةً — طبقتان شفّافتان تكثفان"
+    OP = r"calc\(var\(--modern-ui-glass-opacity, 80%\) - (\d+)%\)"
+    tint = re.search(r"--mihrab-glass-tint\s*:\s*max\((\d+)%, calc\(var\(--mihrab-glass-tint-base\) \+ var\(--modern-ui-glass-opacity, 80%\) - 80%\)\)", d)
+    assert tint, "كثافةُ البطاقات في النافذة الشفّافة ليست أرضيّةً فوق صيغة المُصمَتة"
+    tint = float(tint.group(1)) / 100
+    floors = {}
+    for name, pat in (("القوائم", r"--modern-ui-glass-menu-background\s*:\s*color-mix\(in srgb, color-mix\(in srgb, var\(--vscode-focusBorder\) "
+                                    r"var\(--mihrab-glass-menu-tint\), var\(--modern-ui-solid-menu-background\)\) max\((\d+)%, " + OP + r"\), transparent\)"),
+                      ("لوحة الأوامر", r"--modern-ui-glass-quick-input-background\s*:\s*color-mix\(in srgb, var\(--modern-ui-solid-quick-input-background\) "
+                                         r"max\((\d+)%, " + OP + r"\), transparent\)"),
+                      ("الإشعارات", r"--modern-ui-glass-notifications-background\s*:\s*color-mix\(in srgb, var\(--vscode-notifications-background\) "
+                                      r"max\((\d+)%, " + OP + r"\), transparent\)")):
+        m = re.search(pat, block)
+        assert m, f"كثافةُ {name} في النافذة الشفّافة ليست أرضيّةً فوق صيغة المُصمَتة"
+        floors[name] = (float(m.group(1)) / 100, m.group(2))
+    # الأرضيّةُ فوق الصيغة **نفسِها**: نقصانُ الإعداد كما في المُصمَتة، وإلّا تباعدتا.
+    for name, var in (("القوائم", "--modern-ui-glass-menu-background"), ("لوحة الأوامر", "--modern-ui-glass-quick-input-background"),
+                      ("الإشعارات", "--modern-ui-glass-notifications-background")):
+        off = re.search(re.escape(var) + r"\s*:\s*color-mix\([^;]*?" + OP, solid)
+        assert off and off.group(1) == floors[name][1], f"نقصانُ {name} في النافذة الشفّافة غيرُ نقصانها في المُصمَتة"
+    assert floors["لوحة الأوامر"][0] == floors["الإشعارات"][0], "لوحةُ الأوامر والإشعاراتُ بأرضيّتين — حارسُهما يقيس واحدة"
+
+    ext = os.path.join(ROOT, "extensions", "mihrab-themes", "themes")
+    cols = {fn: colors_of(json.load(open(os.path.join(ext, fn), encoding="utf-8"))) for fn in M.GLASS_THEME_FILES}
+    g = globals()
+    base_values = g["_glass_values"]
+    base = base_values()
+    for desk, desk_name in (("#000000", "الأسود"), ("#FFFFFF", "الأبيض")):
+        over = {fn: {k: _mix_hex(c[k], desk, shell) for k in ("modernUI.shellBackground", "modernUI.inactiveShellBackground") if k in c}
+                for fn, c in cols.items()}
+        for k10 in range(0, 11):
+            k = k10 / 10
+            v = {**base, "tint": tint, "teal": base["teal"] * k, "bottom": base["bottom"] * k,
+                 "teal_inactive": base["teal_inactive"] * k, "bottom_inactive": base["bottom_inactive"] * k}
+            g["_glass_values"] = lambda: v
+            try:
+                for fn_, kw in ((_glass_contrast, {}), (_glass_tabs_readable, {}),
+                                (_glass_menu_contrast, {"floor": floors["القوائم"][0]}),
+                                (_glass_popup_contrast, {"floor": floors["لوحة الأوامر"][0]})):
+                    try:
+                        fn_(over=over, **kw)
+                    except AssertionError as e:
+                        raise AssertionError(f"نافذةٌ شفّافةٌ ‎{1 - shell:.0%}‎ فوق {desk_name}، توهّجٌ ‎{k:.0%}‎، بطاقاتٌ ‎{tint:.0%}‎، "
+                                             f"قوائمُ ‎{floors['القوائم'][0]:.0%}‎، لوحةُ الأوامر ‎{floors['لوحة الأوامر'][0]:.0%}‎: {e}") from None
+            finally:
+                g["_glass_values"] = base_values
+
+
 @check("[AC-01] لونُ التطبيق: نموذجُ الامتداد نموذجُ حرّاس الزجاج بقيمه، وألوانُه السبعة تجتازها بالنموذجين معًا")
 def _accent_model():
     """لونُ التطبيق يكتب ‏focusBorder، ومنه يُشتقّ التوهّجُ وصبغةُ القوائم وحبّةُ التبويب — فكلُّ لونٍ يعرضه يجب أن يجتاز
@@ -2171,7 +2277,7 @@ def _accent_model():
     m = re.search(r"// MODEL-BEGIN\nconst MODEL = (\{.*?\});\n// MODEL-END", src, re.S)
     assert m, f"لا كتلةَ MODEL بين علامتيها في {rel}"
     model = json.loads(m.group(1))
-    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    body = _glass_body()
     v = _glass_values()
     num = lambda var: float(re.search(re.escape(var) + r"\s*:\s*(\d+(?:\.\d+)?)%", body).group(1)) / 100
     off = lambda var: float(re.search(re.escape(var) + r"\s*:\s*color-mix\([^;]*?calc\(var\(--modern-ui-glass-opacity, 80%\) - (\d+)%\)",
@@ -2283,7 +2389,7 @@ def _glass_card_ring():
     يُقرأ الإطارُ من الورقة لكلّ سمة (لونُ سمةٍ بنسبة: التعريفُ العامّ، وما تتجاوزه قاعدةُ السمة — آخرُها يغلب كما في
     المتصفّح)، ويُركَّب فوق البطاقة بكثافتها الدنيا والافتراضيّة والعليا (‎15/45/65%‎) فوق القشرتين، ويُقاس ‎≥1.3:1‎ مع
     القشرة خارجه ومع البطاقة داخله."""
-    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    body = _glass_body()
     cls = _glass_theme_classes()
     pat = r"--mihrab-glass-ring\s*:\s*color-mix\(in srgb, var\(--vscode-([\w-]+)\) (\d+(?:\.\d+)?)%, transparent\)"
     assert re.search(r"inset 0 0 0 1px var\(--mihrab-glass-ring\)", body), "الإطارُ معرَّفٌ ولا يُرسَم على طبقة البطاقة"
@@ -2400,7 +2506,7 @@ def _glass_no_stacking_context():
     في أيّ قاعدةٍ تمسّ لوحةً أو ما فيها (مراجعةُ الاختبارات: كان يفحص ذيلَ `.part` وحده فمرّ `z-index` على الأبناء
     و`isolation` على المحتوى و`scale` على اللوحة). المستثنى: الطبقاتُ الزخرفيّة (‏`::before` بلا أبناء)،
     والرأسُ اللاصق (‏`.monaco-tree-sticky-container`: يموّه ما يمرّ تحته، ولا يطفو منه شيء)."""
-    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    body = _glass_body()
     STACKING = {"isolation", "z-index", "transform", "translate", "rotate", "scale", "filter", "backdrop-filter",
                 "opacity", "will-change", "contain", "mix-blend-mode", "perspective", "clip-path", "mask",
                 "mask-image", "container-type", "content-visibility"}
@@ -2421,7 +2527,7 @@ def _glass_no_stacking_context():
 def _glass_layer_paint_order():
     """بلا سياق تكديسٍ على اللوحة، طبقةٌ بـ`z-index` سالبٍ تسقط إلى سياق الشبكة فلا يموّه Chromium ما خلفها
     (قِيس: الزخرفةُ حادّةٌ خلف اللوحة). فالطبقةُ ‏`z-index: auto` وأبناءُ اللوحة المباشرون مموضَعون نسبيًّا."""
-    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    body = _glass_body()
     for sel, decls in _css_rules_any_depth(body):
         if ".part" in sel and "::before" in sel:
             for prop, value in _css_decls(decls):
@@ -2458,7 +2564,7 @@ def _glass_tabs_readable(over=None):
         for fg, bg in (("modernEditorTab.activeForeground", active), ("tab.inactiveForeground", strip)):
             r = _contrast(c[fg], bg)
             assert r >= AA_MIN, f"{fn}: {fg} = {c[fg]} فوق {bg} تباينه {r:.2f}:1 < {AA_MIN}:1"
-    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    body = _glass_body()
     assert re.search(r"\.tab\.active\s*\{[^}]*box-shadow\s*:\s*inset 0 0 0 1px var\(--mihrab-glass-accent-edge\)", body), (
         "الحبّةُ النشطةُ بلا حافّةٍ بلون التمييز في الورقة")
     # والحافّةُ مؤشّرُ حالةٍ غيرُ نصّيّ: ‎≥3:1‎ مع الحبّة ومع الصفّ المحدَّد (WCAG 1.4.11 — مراجعةُ الاختبارات).

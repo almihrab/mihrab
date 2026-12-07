@@ -5297,8 +5297,8 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "patches/mihrab-glass.css",
-      "old": ".monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .shadow-root-host,\n",
-      "new": ".monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .shadow-root-host:has(.monaco-menu-container),\n",
+      "old": "\n\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .shadow-root-host,\n",
+      "new": "\n\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .shadow-root-host:has(.monaco-menu-container),\n",
       "expect": "مضيفُ الظلّ بشرطٍ",
       "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] ‏:has() على مضيف الظلّ لا يرى القائمةَ داخل ظلّه فلا يطابق أبدًا: سقط زجاجُ قائمة سياق المحرّر كلُّه (مراجعتا الشيفرة والاختبارات)."
     },

@@ -1,0 +1,232 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""رُقعة نواة محراب: نافذةٌ **يُرى ما خلفها** [AC-05] — الطبقة 3.
+
+## لماذا
+
+نافذةُ المنبع مُصمَتةٌ في ثلاثة مواضعَ لا تبلغها ورقةُ CSS: (١) لونُ خلفيّة النافذة عند إنشائها
+(‏`defaultBrowserWindowOptions`)، (٢) ثمّ يعيده المنبعُ مُصمَتًا كلّما حُفظت لقطةُ الألوان
+(‏`themeMainServiceImpl.updateBackgroundColor`) — وهذا ما أطفأ أوّلَ تجربةٍ بصمت (قِيس: بقيت النافذةُ مُصمَتة)،
+(٣) والقشرةُ نفسُها في الصفحة. فتُنشأ النافذةُ شفّافة، ويبقى لونُها شفّافًا، وتُعلَم الصفحةُ بمتغيّرٍ
+(‏`--mihrab-window-backdrop: clear | blur`) فتجعل ورقةُ الزجاج القشرةَ وحدها شفّافةً بقدرٍ، وتحمي البطاقاتِ والقوائمَ
+بكثافةٍ دنيا يُقرأ نصُّها معها فوق أيّ سطح مكتب (‏patches/mihrab-glass.css، ويقيسه L0). ‏insertCSS لا يمرّ بسياسة
+أمان الصفحة، ويُعاد بعد كلّ تحميل (‏`dom-ready`).
+
+## الأنواع — الإعداد ‏`mihrab.appearance.windowBackdrop`
+
+- ‏`clear` (**الافتراض**، قرارُ المستخدم): نافذةٌ ‏`transparent` يُرى ما خلفها صافيًا — على كلّ ويندوز.
+- ‏`blur`: زجاجُ النظام (‏Acrylic) يموّه ما خلفها — ويندوز ١١ ‏22H2 فأحدث وحده (البناء ‎22621‎): قبله لا مادّةَ، ولونٌ
+  شفّافٌ بلا مادّة نافذةٌ سوداء، فيسقط إلى مُصمَتة.
+- ‏`none`: مُصمَتةٌ كالمنبع.
+
+ويلزم تغييرَه إعادةُ تشغيل: النوعُ يُحدَّد عند إنشاء النافذة.
+
+## الحدود (تُقال)
+
+بشريط عنوانٍ مخصَّص وحده (الأصليُّ إطارٌ يرسمه النظام)، ولا لنافذة الوكلاء ولا للنوافذ المساعدة: الورقةُ لا تعرف
+قشرتَها. وعلى ماك ولينكس والويب لا شيء — والمتغيّرُ غائبٌ فتبقى القشرةُ مُصمَتةً كما هي. وزجاجُ النظام يتبع وضعَ
+النافذة لا السمة (قِيس)، فافتراضُ ‏`window.systemColorTheme` هنا ‏`auto`: وضعُ النافذة وضعُ السمة.
+
+idempotent عبر الوسم mihrab-window-backdrop. كتابة ذرّيّة. Python 3.12-آمن.
+الاستعمال: python patch_window_backdrop.py <جذر مصدر vscode>
+"""
+import os
+import sys
+
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8")
+    except (AttributeError, ValueError):
+        pass
+
+MARK = "mihrab-window-backdrop"
+
+_W = "src/vs/platform/windows/electron-main/"
+
+FILES = [
+    (
+        _W + "windows.ts",
+        MARK,
+        [
+            (
+                "import electron, { Display, Rectangle } from 'electron';\n",
+                "import electron, { Display, Rectangle } from 'electron';\n"
+                "import { release } from 'os'; // " + MARK + "\n",
+                1,
+            ),
+            (
+                "export function getAllWindowsExcludingOffscreen() {\n",
+                "// " + MARK + ": نوافذُ محراب التي يُرى ما خلفها. يتخطّاها `updateBackgroundColor` كي لا يعيدها\n"
+                "// مُصمَتة، وتُعلَم صفحتُها بمتغيّرٍ تقرؤه ورقةُ الزجاج (patches/mihrab-glass.css).\n"
+                "export const mihrabBackdropWindows = new WeakSet<electron.BrowserWindow>();\n"
+                "export function mihrabBackdropCss(mode: 'blur' | 'clear'): string {\n"
+                "	return `:root { --mihrab-window-backdrop: ${mode}; } html, body { background: transparent !important; }`;\n"
+                "}\n"
+                "\n"
+                "/**\n"
+                " * `mihrab.appearance.windowBackdrop`: `clear` (افتراضًا) نافذةٌ شفّافةٌ يُرى ما خلفها صافيًا — كلُّ ويندوز؛\n"
+                " * و`blur` زجاجُ النظام (Acrylic) — ويندوز ١١ 22H2+ وحده؛ و`none` مُصمَتة. وبشريط عنوانٍ مخصَّص وحده.\n"
+                " */\n"
+                "export function mihrabWindowBackdrop(configurationService: IConfigurationService): 'blur' | 'clear' | undefined {\n"
+                "	if (!isWindows || hasNativeTitlebar(configurationService)) {\n"
+                "		return undefined;\n"
+                "	}\n"
+                "	const value = configurationService.getValue<unknown>('mihrab.appearance.windowBackdrop');\n"
+                "	if (value === 'none') {\n"
+                "		return undefined;\n"
+                "	}\n"
+                "	if (value === 'blur') {\n"
+                "		return Number(release().split('.')[2]) >= 22621 ? 'blur' : undefined;\n"
+                "	}\n"
+                "	return 'clear';\n"
+                "}\n"
+                "\n"
+                "export function getAllWindowsExcludingOffscreen() {\n",
+                1,
+            ),
+        ],
+    ),
+    (
+        _W + "windowImpl.ts",
+        MARK,
+        [
+            (
+                "import { defaultBrowserWindowOptions, getAllWindowsExcludingOffscreen, IWindowsMainService, OpenContext, WindowStateValidator } from './windows.js';\n",
+                "import { defaultBrowserWindowOptions, getAllWindowsExcludingOffscreen, IWindowsMainService, OpenContext, WindowStateValidator, mihrabBackdropCss, mihrabBackdropWindows, mihrabWindowBackdrop } from './windows.js'; // " + MARK + "\n",
+                1,
+            ),
+            (
+                "			const options = instantiationService.invokeFunction(defaultBrowserWindowOptions, this.windowState, undefined, webPreferences);\n",
+                "			const options = instantiationService.invokeFunction(defaultBrowserWindowOptions, this.windowState, undefined, webPreferences);\n"
+                "			// " + MARK + ": نافذةٌ يُرى ما خلفها — صافيًا أو مموَّهًا بزجاج النظام (انظر windows.ts).\n"
+                "			const mihrabBackdrop = !config.isSessionsWindow && options.frame === false ? mihrabWindowBackdrop(configurationService) : undefined;\n"
+                "			if (mihrabBackdrop === 'blur') {\n"
+                "				options.backgroundMaterial = 'acrylic';\n"
+                "				options.backgroundColor = '#00000000';\n"
+                "			} else if (mihrabBackdrop === 'clear') {\n"
+                "				options.transparent = true;\n"
+                "				options.backgroundColor = '#00000000';\n"
+                "			}\n",
+                1,
+            ),
+            (
+                "			this._win = new electron.BrowserWindow(options);\n"
+                "			mark('code/didCreateCodeBrowserWindow');\n",
+                "			this._win = new electron.BrowserWindow(options);\n"
+                "			mark('code/didCreateCodeBrowserWindow');\n"
+                "			if (mihrabBackdrop) {\n"
+                "				const win = this._win;\n"
+                "				mihrabBackdropWindows.add(win);\n"
+                "				win.webContents.on('dom-ready', () => { void win.webContents.insertCSS(mihrabBackdropCss(mihrabBackdrop)); });\n"
+                "			}\n",
+                1,
+            ),
+        ],
+    ),
+    (
+        "src/vs/platform/theme/electron-main/themeMainServiceImpl.ts",
+        MARK,
+        [
+            # زجاجُ النظام يتبع وضعَ النافذة (فاتحًا/داكنًا) لا السمة: قِيس خلف السمة الفاتحة والنظامُ داكن
+            # فكان داكنًا (‎#363636–#929292‎) — نصٌّ داكنٌ فوق زجاجٍ داكن. و`auto` يجعل وضعَ النافذة وضعَ
+            # السمة. ومن كتب غيرَه بقي له.
+            (
+                "('window.systemColorTheme', 'default');\n",
+                "('window.systemColorTheme', 'auto'); // " + MARK + ": زجاجُ النظام بوضع السمة\n",
+                1,
+            ),
+            (
+                "import { getAllWindowsExcludingOffscreen } from '../../windows/electron-main/windows.js';\n",
+                "import { getAllWindowsExcludingOffscreen, mihrabBackdropWindows } from '../../windows/electron-main/windows.js'; // " + MARK + "\n",
+                1,
+            ),
+            (
+                "				window.setBackgroundColor(splash.colorInfo.background);\n",
+                "				// " + MARK + ": نافذةٌ يُرى ما خلفها تبقى شفّافةَ اللون — وإلّا غطّى اللونُ ما خلفها بصمت.\n"
+                "				if (!mihrabBackdropWindows.has(window)) {\n"
+                "					window.setBackgroundColor(splash.colorInfo.background);\n"
+                "				}\n",
+                1,
+            ),
+        ],
+    ),
+    (
+        "src/vs/workbench/services/themes/electron-browser/themes.contribution.ts",
+        MARK,
+        [
+            (
+                "\t\t\tdefault: 'default',\n\t\t\tincluded: !isLinux,\n",
+                "\t\t\tdefault: 'auto', // " + MARK + ": يطابق افتراضَ themeMainServiceImpl (زجاجُ النظام بوضع السمة)\n\t\t\tincluded: !isLinux,\n",
+                1,
+            ),
+        ],
+    ),
+]
+
+
+def _read(path):
+    with open(path, "r", encoding="utf-8", newline="") as f:
+        return f.read()
+
+
+def _write_atomic(path, text):
+    tmp = path + ".tmp"
+    try:
+        with open(tmp, "w", encoding="utf-8", newline="") as f:
+            f.write(text)
+        os.replace(tmp, path)
+    except OSError:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def _apply(root, relpath, mark, edits):
+    """يطبّق تعديلات ملفٍّ واحد. يعيد True نجاحًا (أو تخطّيًا)، False إخفاقًا."""
+    path = os.path.join(root, relpath.replace("/", os.sep))
+    try:
+        text = _read(path)
+    except OSError as e:
+        print(f"⚠️ تعذّر فتح {relpath}: {e}", file=sys.stderr)
+        return False
+
+    if mark in text:
+        print(f"  ⏭️  {relpath} — مُرقَّع مسبقًا.")
+        return True
+
+    nl = "\r\n" if "\r\n" in text else "\n"
+    for old, new, count in edits:
+        old_nl = old.replace("\n", nl)
+        found = text.count(old_nl)
+        if found != count:
+            print(f"⚠️ {relpath}: المرساة وُجدت {found} مرّة والمتوقَّع {count} — "
+                  f"تغيّر المنبع؟\n   المرساة: {old.splitlines()[0][:100]}", file=sys.stderr)
+            return False
+        text = text.replace(old_nl, new.replace("\n", nl), count)
+
+    try:
+        _write_atomic(path, text)
+    except OSError as e:
+        print(f"⚠️ تعذّر كتابة {relpath}: {e}", file=sys.stderr)
+        return False
+    print(f"  ✅ {relpath}")
+    return True
+
+
+def main() -> int:
+    if len(sys.argv) != 2:
+        print("الاستعمال: python patch_window_backdrop.py <جذر مصدر vscode>", file=sys.stderr)
+        return 2
+    root = sys.argv[1]
+    ok = all([_apply(root, relpath, mark, edits) for relpath, mark, edits in FILES])
+    if not ok:
+        print("❌ رقعة شفافيّة النافذة لم تكتمل.", file=sys.stderr)
+        return 1
+    print("✅ رُقِّعت شفافيّةُ النافذة (صافيةٌ افتراضًا على ويندوز).")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

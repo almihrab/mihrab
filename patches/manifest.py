@@ -72,6 +72,9 @@ PATCHERS = [
     # شريطُ العنوان يتّسع لحبّةٍ زجاجيّةٍ بفجوة البطاقات فوقها وتحتها مع سمتَي محراب (القسم 4): ‏minimumHeight في
     # الجزأين، وإشاراتُ المرور في macOS — بشرط الفجوة نفسِه (‏isMihrabFloatingGap)، فتتطلّب رقعةَ الفجوة قبلها.
     ("patch_titlebar_card.py", "root", None),
+    # نافذةٌ يُرى ما خلفها على ويندوز [AC-05] (القسم 8): تُنشأ شفّافة (‏`clear` افتراضًا، أو زجاجُ النظام ‏`blur`)، ولا
+    # يعيدها المنبعُ مُصمَتةً عند حفظ الألوان، وتُعلَم الصفحةُ بمتغيّرٍ تقرؤه ورقةُ الزجاج — أربعةُ ملفّاتٍ في العمليّة الرئيسة.
+    ("patch_window_backdrop.py", "root", None),
     # ارتفاعُ بنود القوائم وقوّةُ تمويهها متغيّران (بقيم المنبع افتراضًا): الورقةُ المولَّدة تُحقَن في
     # shadow DOM فلا تبلغها قاعدة، والمتغيّرُ يعبر الظلَّ بالوراثة.
     ("patch_menu_tokens.py", "file", ["src/vs/base/browser/ui/menu/menu.ts"]),
@@ -99,6 +102,7 @@ ROOT_PATCHER_FILES_ATTR = {
     "patch_floating_gap.py": "FILES",
     "patch_activitybar_card.py": "FILES",
     "patch_titlebar_card.py": "FILES",
+    "patch_window_backdrop.py": "FILES",
 }
 
 # مرقِّعات بناء لا تُطبَّق على مصدر vscode مباشرةً (تُستثنى من فحص المراسي L1، لكنّها

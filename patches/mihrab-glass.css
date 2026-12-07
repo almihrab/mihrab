@@ -474,6 +474,40 @@
 			border-radius: var(--mihrab-glass-menu-radius);
 			box-shadow: 0 0 0 1px color-mix(in srgb, var(--vscode-focusBorder) 40%, transparent), 0 18px 48px var(--vscode-widget-shadow);
 		}
+
+		/* ── ١١) [AC-05] نافذةٌ يُرى ما خلفها (القسم 8). على ويندوز تُنشئ رقعةُ النواة ‏`build/patch_window_backdrop.py` النافذةَ
+		   شفّافةً (‏`clear` افتراضًا، أو زجاجَ النظام ‏`blur`) وتُعلِم الصفحةَ بـ‏`--mihrab-window-backdrop`؛ فتشفّ **القشرةُ وحدها**
+		   بقدر ‏`--mihrab-window-shell` (كثافتُها: ‎80%‎ ⇐ شفافيّةٌ ‎20%‎ — قرارُ المستخدم بتوصية مراجعة التجربة بعد لقطاتٍ فوق
+		   ثلاثة أسطح مكتب). وما خلف النافذة مجهول — صورةٌ أو مستندٌ أبيض أو نافذةٌ أخرى — فتُحمى البطاقاتُ والقوائمُ
+		   ولوحةُ الأوامر بكثافةٍ دنيا يُقرأ نصُّها معها ‎≥4.5:1‎ فوق الأسود والأبيض معًا (وكلُّ ما خلفها بينهما)، ويقيسها L0
+		   (‏`_glass_window_backdrop`) بحرّاس التباين أنفسِهم: البطاقاتُ ‎75%‎ (وحبّةُ العنوان ‎70%‎ منها)، والقوائمُ ‎65%‎، ولوحةُ
+		   الأوامر والإشعاراتُ ‎45%‎ — فوق ما يختاره المستخدمُ في «كثافة الزجاج» لا مكانه. ‏`backdrop-filter` لا يبلغ ما خلف
+		   النافذة، فالأرضيّةُ تُقاس بلا تمويه (متشائمة). والسؤالُ بـ‏`@container style()`: المتغيّرُ يُورَث من الجذر، فكلُّ عنصرٍ
+		   يسأل أباه. ‏**وبلا المتغيّر** (ماك ولينكس والويب، وشريطُ العنوان الأصليّ، و‏`none`) لا يطابق شيءٌ فلا يتغيّر شيء. ── */
+		@container style(--mihrab-window-backdrop: clear) or style(--mihrab-window-backdrop: blur) {
+			.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {
+				--mihrab-window-shell: 80%;
+				--mihrab-glass-tint: max(75%, calc(var(--mihrab-glass-tint-base) + var(--modern-ui-glass-opacity, 80%) - 80%));
+				--modern-ui-glass-notifications-background: color-mix(in srgb, var(--vscode-notifications-background) max(45%, calc(var(--modern-ui-glass-opacity, 80%) - 10%)), transparent);
+				background-color: color-mix(in srgb, var(--modern-ui-shell-background) var(--mihrab-window-shell), transparent);
+			}
+
+			/* المنبعُ يرسم القشرةَ على الشبكة أيضًا (‏`floatingPanels.css`)؛ طبقتان شفّافتان تتراكبان فتكثفان. */
+			.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) > .monaco-grid-view {
+				background-color: transparent;
+			}
+
+			.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .context-view.monaco-menu-container,
+			.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .shadow-root-host,
+			.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .menubar-menu-items-holder,
+			.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .action-widget {
+				--modern-ui-glass-menu-background: color-mix(in srgb, color-mix(in srgb, var(--vscode-focusBorder) var(--mihrab-glass-menu-tint), var(--modern-ui-solid-menu-background)) max(65%, calc(var(--modern-ui-glass-opacity, 80%) - 10%)), transparent);
+			}
+
+			.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .quick-input-widget:not(.quick-input-widget-overlay) {
+				--modern-ui-glass-quick-input-background: color-mix(in srgb, var(--modern-ui-solid-quick-input-background) max(45%, calc(var(--modern-ui-glass-opacity, 80%) - 10%)), transparent);
+			}
+		}
 	}
 }
 
