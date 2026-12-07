@@ -125,6 +125,8 @@ BUILD_PATCHERS = [
     "patch_cli_endpoints.py",
     # ‏`undo_telemetry.sh` (سكربتُ VSCodium) يبتلع فشلَ `rg` في البناء المتقاطع [UNDO-01].
     "patch_undo_telemetry.py",
+    # ‏`get_repo.sh` (سكربتُ VSCodium) يجلب vscode مرّةً بلا إعادة، فيُسقط 429 عابرٌ البناءَ [NET-01].
+    "patch_get_repo_retry.py",
 ]
 
 # مرقِّعاتٌ من `BUILD_PATCHERS` تعدّل **شيفرةَ VS Code** (في مخرَجه المبنيّ، أو في حزمةٍ من شجرته

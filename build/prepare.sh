@@ -28,14 +28,31 @@ fi
 
 echo "▶ المنبع المثبَّت: $REPO @ $TAG"
 
+# [NET-01] GitHub يردّ أحيانًا بـ429 أو 504 على العدّاءات المشتركة، وجلبٌ واحدٌ بلا إعادةٍ يُسقط
+# بناءً لا عطبَ فيه (‏#107: ‎429‎ على ويندوز x64). أربعُ محاولاتٍ بانتظارٍ يطول، والأخيرةُ فشلٌ.
+NET_TRIES=4
+NET_WAIT=30   # ثوانٍ × رقمِ المحاولة
+net_retry() {
+  local n
+  for (( n = 1; ; n++ )); do
+    "$@" && return 0
+    if (( n >= NET_TRIES )); then
+      echo "❌ [NET-01] فشل بعد $NET_TRIES محاولات: $*" >&2
+      return 1
+    fi
+    echo "⚠️ [NET-01] فشلت المحاولة $n — إعادةٌ بعد $(( n * NET_WAIT )) ثانية" >&2
+    sleep $(( n * NET_WAIT ))
+  done
+}
+clone_fresh() { rm -rf "$WORK" && git clone --depth 1 --branch "$TAG" "$REPO" "$WORK"; }
+
 if [[ -d "$WORK/.git" ]]; then
   echo "▶ تحديث شجرة المنبع الموجودة إلى $TAG"
-  git -C "$WORK" fetch --depth 1 origin "refs/tags/$TAG:refs/tags/$TAG"
+  net_retry git -C "$WORK" fetch --depth 1 origin "refs/tags/$TAG:refs/tags/$TAG"
   git -C "$WORK" checkout -f "$TAG"
 else
   echo "▶ استنساخ المنبع (depth=1) عند $TAG"
-  rm -rf "$WORK"
-  git clone --depth 1 --branch "$TAG" "$REPO" "$WORK"
+  net_retry clone_fresh
 fi
 
 # لا رُقَع هنا: رُقَع الطبقة الثالثة تعدّل مصدر vscode، وتلك الشجرة يستنسخها build.sh
