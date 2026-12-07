@@ -13288,6 +13288,36 @@
       "new": "        return",
       "expect": "فشلان ثمّ نجاح ⇒ 1 نداءً ورميٌ=False",
       "why": "[NET-01] رمزُ خروج git لا يُسأل فيمضي التحضيرُ «جاهزًا» بعد استنساخٍ فشل."
+    },
+    {
+      "id": "net-get-repo-no-wait",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_get_repo_retry.py",
+      "old": "WAIT = 30   #",
+      "new": "WAIT = 0   #",
+      "expect": "get_repo.sh: انتظارٌ 0 ثانيةً",
+      "why": "[NET-01] المحاولاتُ الأربع تُعاد فورًا خلال ثوانٍ، فلا تنفع مع 429 أو 504 العابر الذي وُضعت له."
+    },
+    {
+      "id": "net-prepare-no-wait",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/prepare.sh",
+      "old": "NET_WAIT=30   #",
+      "new": "NET_WAIT=0   #",
+      "expect": "prepare.sh: انتظارٌ 0 ثانيةً",
+      "why": "[NET-01] المحاولاتُ الأربع تُعاد فورًا خلال ثوانٍ، فلا تنفع مع 429 أو 504 العابر الذي وُضعت له."
+    },
+    {
+      "id": "net-prepare-ps1-no-wait",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/prepare.ps1",
+      "old": "        Start-Sleep -Seconds ($n * $wait)",
+      "new": "        $null = $n * $wait",
+      "expect": "prepare.ps1: انتظارٌ 0 ثانيةً",
+      "why": "[NET-01] المحاولاتُ الأربع تُعاد فورًا خلال ثوانٍ، فلا تنفع مع 429 أو 504 العابر الذي وُضعت له."
     }
   ]
 }
