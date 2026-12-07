@@ -12,7 +12,7 @@
     windows/    mihrab.ico · mihrab_{150x150,70x70}.png · installer/inno-{big,small}-*.bmp
     linux/      mihrab.xpm
     web/        mihrab-pwa-{192,512}.png
-    filetypes/  <نوع>.png لكلّ نوع، و<نوع>.ico لما له اقترانٌ في ويندوز (‎.icns يُولَّد في البناء)
+    filetypes/  <نوع>.png و<نوع>.icns لكلّ نوع، و<نوع>.ico لما له اقترانٌ في ويندوز
 
 **البيئة:** ‏Pillow ‏12.1.1 (‏PILLOW_REF؛ يعمل بـ≥10.1 لكنّ الأصول المرجعيّة به)، وخطّ ويندوز Segoe UI Bold (‏segoeuib.ttf) **بنسخته المسجّلة في
 FONT_SHA256** لرموز الإطارات من 48 فصاعدًا. أمّا رموز 16 و24 و32 فبخطّين نقطيّين مرسومَين هنا
@@ -832,6 +832,9 @@ def build_frames(text=True):
         out[f"filetypes/{name}.png"] = {256: frames[256]}
         if name not in MAC_ONLY:
             out[f"filetypes/{name}.ico"] = frames
+        # ‏macOS: كتلٌ بمقاساتها حتّى 256 من إطارات ICO نفسِها (‏16 و32 مُلمَّحة، فيبقى شريطُ النوع مقروءًا في
+        # قائمة Finder على الشاشات العاديّة). لا كتلةَ 512/1024: رسمُ المستند 256، وتكبيرُه تنعيمٌ لا تفصيل.
+        out[f"filetypes/{name}.icns"] = {px: frames[px] for _t, px in ICNS_DOC_TYPES}
     return out
 
 
@@ -846,13 +849,15 @@ def build_all(text=True):
 # تحمل صورةَ نظيرتها بالبكسل نفسِها (ic11 = icp5، ‏ic13 = ic08، ‏ic14 = ic09). الجدولُ = BRANDING_ICNS_TYPES.
 ICNS_TYPES = (("icp4", 16), ("icp5", 32), ("ic11", 32), ("ic12", 64), ("ic07", 128), ("ic08", 256),
               ("ic13", 256), ("ic09", 512), ("ic14", 512), ("ic10", 1024))
+# كتلُ ‎.icns‎ أيقونات الأنواع: ما حتّى 256 من الجدول نفسِه (= BRANDING_ICNS_DOC_TYPES).
+ICNS_DOC_TYPES = tuple((t, px) for t, px in ICNS_TYPES if px <= 256)
 
 
-def _icns_bytes(frames):
+def _icns_bytes(frames, types=None):
     """‏icns بكتل PNG (‏ic07 فما فوق تحمل PNG كما هو). الترتيبُ ثابت، فالبايتاتُ حتميّة."""
     import struct
     chunks = b""
-    for typ, px in ICNS_TYPES:
+    for typ, px in (types or ICNS_TYPES):
         if px not in frames:
             raise GenError(f"لا إطارَ {px} لكتلة {typ}")
         png = _png_bytes(frames[px], optimize=True)
@@ -867,7 +872,7 @@ def encode_all(frames_by_rel):
         if rel.endswith(".xpm"):
             out[rel] = frames.encode("ascii")
         elif rel.endswith(".icns"):
-            out[rel] = _icns_bytes(frames)
+            out[rel] = _icns_bytes(frames, ICNS_DOC_TYPES if rel.startswith("filetypes/") else ICNS_TYPES)
         elif rel.endswith(".ico"):
             out[rel] = _ico_bytes(frames)
         elif rel.endswith(".bmp"):

@@ -5427,8 +5427,8 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "build/patch_bundle_extensions.py",
-      "old": "    cp -f ../.mihrab-branding/code.ico resources/win32/default.ico",
-      "new": "    cp -f ../.mihrab-branding/code_70x70.png resources/win32/default.ico",
+      "old": "    cp -f ../.mihrab-branding/code.ico resources/win32/sessions.ico",
+      "new": "    cp -f ../.mihrab-branding/code_70x70.png resources/win32/sessions.ico",
       "expect": "الحقنُ ≠ BRANDING_INJECT",
       "why": "مصدرٌ خاطئ لوجهةٍ صحيحة. الحارسُ القديم كان يشترط أن تظهر `cp -f ../.mihrab-branding/` و`resources/win32/default.ico` **في أيّ مكانٍ من الملفّ**، فمرّ هذا ومرّ تبديلُ مصدرَي البلاطتين."
     },
@@ -5467,7 +5467,7 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "assets/branding/manifest.py",
-      "old": "    (\"assets/branding/windows/mihrab.ico\", \"default.ico\"),\n",
+      "old": "    (\"assets/branding/windows/mihrab.ico\", \"sessions.ico\"),\n",
       "new": "",
       "expect": "BRANDING_ASSETS",
       "why": "حذفُ صفٍّ من جدول الوجهات الذي يقرؤه L2 كان يمرّ: L2 يقيس ما في الجدول، فيسكت عن الوجهة المحذوفة. الجدولُ صار مشتقًّا من الحقن ومطابَقًا له."
@@ -13028,6 +13028,176 @@
       "why": "[القسم 6ب — مظهرُ الزجاج] الداكنةُ بلا إطار.",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "brand-ft-ico-unstaged",
+      "file": "build/build.sh",
+      "old": "for _ft in bower c config cpp csharp css default go html jade java javascript json less markdown php powershell python react ruby sass shell sql typescript vue xml yaml; do\n  [[ -f \"$BRAND_SRC/filetypes/$_ft.ico\" ]]",
+      "new": "for _ft in bower c config cpp csharp css default go html jade java javascript json less markdown php powershell python react ruby sass shell sql typescript vue xml; do\n  [[ -f \"$BRAND_SRC/filetypes/$_ft.ico\" ]]",
+      "expect": "في BRANDING_STAGE ولا سطرَ تجهيزٍ له",
+      "why": "[BR-07] أيقونةُ YAML لا تُجهَّز، فيُفشِل الحقنُ القاتلُ البناءَ بعد ساعة — أو، لو لم يكن قاتلًا، تبقى أيقونةُ VSCodium لملفّات YAML في المستكشف.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "brand-ft-icns-copied-raw",
+      "file": "build/build.sh",
+      "old": "  [[ -f \"$BRAND_SRC/filetypes/$_ft.icns\" ]] && cp -f \"$BRAND_SRC/filetypes/$_ft.icns\" \"$BRAND_STAGE/ft-$_ft.icns\"",
+      "new": "  [[ -f \"$BRAND_SRC/filetypes/$_ft.png\" ]] && cp -f \"$BRAND_SRC/filetypes/$_ft.png\" \"$BRAND_STAGE/ft-$_ft.icns\"",
+      "expect": "في BRANDING_STAGE ولا سطرَ تجهيزٍ له",
+      "why": "[BR-07] ‏PNG خامٌ باسم ‎.icns‎ يُجهَّز مكانَ الأيقونة: يُشحن ملفٌّ لا يقرؤه Finder، فتظهر ملفّاتُ النوع بأيقونةٍ عامّة بيضاء.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "brand-ft-default-app-icon",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "    cp -f ../.mihrab-branding/code.ico resources/win32/code.ico\n",
+      "new": "    cp -f ../.mihrab-branding/code.ico resources/win32/code.ico\n    cp -f ../.mihrab-branding/code.ico resources/win32/default.ico\n",
+      "expect": "سطرُ cp في الحقن بلا صفٍّ في BRANDING_INJECT",
+      "why": "[BR-07] ‏default.ico يعود شعارَ التطبيق: كلُّ ملفٍّ مقترنٍ بلا أيقونةٍ خاصّة يبدو نسخةً من المحرّر في المستكشف.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "brand-ft-fatal-prefix-dropped",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "      [ -f \"../.mihrab-branding/ft-${_ft}.ico\" ] ||",
+      "new": "      [ -f \"../.mihrab-branding/${_ft}.ico\" ] ||",
+      "expect": "قاتلٌ في الجدول وغائبٌ عن قائمةٍ قاتلة",
+      "why": "[BR-07] الفحصُ القاتلُ يسأل عن ‎bower.ico‎ والتجهيزُ يكتب ‎ft-bower.ico‎: يُفشِل كلَّ بناءٍ سليم، ولو وُجد ملفٌّ بالاسم الخطأ لمرّ والأصلُ الحقيقيّ غائب.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "brand-ft-mac-row-dropped",
+      "file": "assets/branding/manifest.py",
+      "old": "BRANDING_MAC_FILETYPES = [(f\"assets/branding/filetypes/{t}.icns\", f\"{t}.icns\") for t in BRANDING_FILETYPES_MAC]",
+      "new": "BRANDING_MAC_FILETYPES = [(f\"assets/branding/filetypes/{t}.icns\", f\"{t}.icns\") for t in BRANDING_FILETYPES_MAC[1:]]",
+      "expect": "يُحقَن ولا صفَّ له في BRANDING_MAC_FILETYPES",
+      "why": "[BR-07] صفٌّ ساقطٌ من جدول L2: أيقونةُ ملفّات ‎.bat‎ في Finder تعود VSCodium والحزمةُ خضراء.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "l2-mac-ft-unread-icon",
+      "file": "tests/bundle/check_injected.py",
+      "old": "        assert name in used, (",
+      "new": "        assert name in used or True, (",
+      "expect": "مِجَسّ L2 لأيقونات macOS يقبل",
+      "why": "[BR-07] أيقونةٌ لم يعد Info.plist يقرؤها تمرّ: نحقن ملفًّا ميّتًا ونظنّ النوعَ مرسومًا بأيقونتنا.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "l2-mac-ft-rows-truncated",
+      "file": "tests/bundle/check_injected.py",
+      "old": "    for src, name in rows:\n        assert name in used, (",
+      "new": "    for src, name in rows[:1]:\n        assert name in used, (",
+      "expect": "مِجَسّ L2 لأيقونات macOS يقبل",
+      "why": "[BR-07] ‏L2 يقيس الصفَّ الأوّل وحده: أيقوناتُ بقيّة الأنواع في Finder تعود VSCodium والحزمةُ خضراء.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "filetypes-upstream-new-icon-ignored",
+      "file": "tests/static/lint_patchers.py",
+      "old": "        if got != want:\n            errs.append(_diff_msg(f\"أيقوناتُ أنواع الملفّات في {label}",
+      "new": "        if want - got:\n            errs.append(_diff_msg(f\"أيقوناتُ أنواع الملفّات في {label}",
+      "expect": "أيقونةُ نوعٍ جديدةٌ في المنبع تمرّ بلا إنذار",
+      "why": "[BR-07] الفحصُ يرى ما نقص من قائمة المنبع ولا يرى ما زاد: أيقونةُ نوعٍ يضيفها المنبع (‏Rust) تُشحن بأيقونة VSCodium بجوار أيقوناتنا والحارسُ أخضر.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "gen-ico-doc-icns-no-256",
+      "file": "assets/branding/gen_ico.py",
+      "old": "ICNS_DOC_TYPES = tuple((t, px) for t, px in ICNS_TYPES if px <= 256)\n",
+      "new": "ICNS_DOC_TYPES = tuple((t, px) for t, px in ICNS_TYPES if px <= 128)\n",
+      "expect": "ICNS_DOC_TYPES = BRANDING_ICNS_DOC_TYPES",
+      "why": "[BR-07] المولِّدُ يُسقط كتلتَي 256 من ‎.icns‎ الأنواع: يكبّر Finder إطارَ 128 في كلّ عرضٍ كبير فتتضبّب أيقوناتُ الملفّات على Retina.",
+      "guardFile": "tests/brand/check_icons.py",
+      "guard": "python tests/brand/check_icons.py"
+    },
+    {
+      "id": "filetypes-upstream-jsdoc-read",
+      "file": "tests/static/lint_patchers.py",
+      "old": "    electron = re.sub(r\"(?m)^\\s*//.*$\", \"\", re.sub(r\"/\\*.*?\\*/\", \"\", electron, flags=re.S))\n",
+      "new": "",
+      "expect": "المحلّلُ يقرأ مثالَ JSDoc في electron.ts استدعاءً",
+      "why": "[BR-07] مثالا JSDoc في electron.ts يُقرآن استدعاءً: يُسقط المنبعُ نوعَ React أو C فيبقى L0 أخضر، ولا يظهر العطبُ إلا في بناء macOS كامل.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "css-theme-class-derivation",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_css.py",
+      "old": "cls = re.sub(r\"[^_a-zA-Z0-9-]\", \"-\", ext_id + \"-\" + path)",
+      "new": "cls = re.sub(r\"[^_a-zA-Z0-9-]\", \"_\", ext_id + \"-\" + path)",
+      "expect": "لا أصنافُ سمتَي الزجاج",
+      "why": "[TST-04 · _css] ‏_glass_theme_classes يشتقّ الصنفَ بغير قاعدة toCSSSelector: فجوةُ البطاقات وقواعدُ الزجاج تُقاس على أصنافٍ لا يضعها VS Code. (الرسالةُ نفسُها تنتظرها gap-hc-themes-included من جهة المُرقِّع؛ هذه من جهة الاشتقاق.)"
+    },
+    {
+      "id": "css-shape-rule-never",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_css.py",
+      "old": "    return part.startswith(_SHAPE_GATE) and part[len(_SHAPE_GATE):] in _SHAPE_TAILS\n",
+      "new": "    return False\n",
+      "expect": "خارج بوّابة الزجاج",
+      "why": "[TST-04 · _css] ‏_is_shape_rule لا يعرف قواعدَ الشكل القائمة بلا زجاج، فتُعدّ تسرّبًا خارج البوّابة. (النصُّ المنتظَر في رسائلَ عدّة: الطفرةُ في المساعد نفسِه، فأيُّ مستهلكٍ يحمرّ يكفي.)"
+    },
+    {
+      "id": "css-comments-not-stripped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_css.py",
+      "old": "            i = (j + 2) if j != -1 else n\n",
+      "new": "            i = i + 2\n",
+      "expect": "جزء محدّد غير مقصور على RTL",
+      "why": "[TST-04 · _css] ‏_strip_css_comments يُبقي نصَّ التعليق، فيُقرأ محدِّداتٍ وتحمرّ فحوصُ الأوراق على نثر."
+    },
+    {
+      "id": "css-selector-split-ignores-parens",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_css.py",
+      "old": "        if ch == \",\" and depth == 0:\n",
+      "new": "        if ch == \",\":\n",
+      "expect": "يُنشئ سياقَ تكديسٍ يحبس",
+      "why": "[TST-04 · _css] ‏_split_selector_list يقسم على فاصلةٍ داخل ‎:is(…)‎، فيتشظّى المحدِّدُ وتُفقد بوّابتُه."
+    },
+    {
+      "id": "css-rules-top-level-only",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_css.py",
+      "old": "        elif ch == \"}\":\n            sel, _ = stack.pop()\n            if sel and",
+      "new": "        elif ch == \"}\":\n            sel, _ = stack.pop()\n            if not stack and sel and",
+      "expect": "قاعدةً فقط حُلِّلت من",
+      "why": "[TST-04 · _css] ‏_css_rules_any_depth يقرأ المستوى الأعلى وحده، فتغيب قواعدُ الزجاج داخل ‎@supports‎/‎@media‎."
+    },
+    {
+      "id": "css-context-drops-wrappers",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_css.py",
+      "old": "[x for x in stack if x.startswith(\"@\")]",
+      "new": "[]",
+      "expect": "وحدها — داخل بوّابة الزجاج تسقط بلا زجاج",
+      "why": "[TST-04 · _css] ‏_css_rules_in_context يُسقط الكتلَ المحيطة، فلا يُعرف أهي القاعدةُ داخل بوّابة الزجاج أم خارجها."
+    },
+    {
+      "id": "css-decls-value-unnormalised",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_css.py",
+      "old": "\" \".join(v.split()).strip()",
+      "new": "v",
+      "expect": "طبقةُ بطاقةٍ ترسم غيرَ متغيّرَي اللمعة والسطح",
+      "why": "[TST-04 · _css] ‏_css_decls يُبقي القيمةَ بمسافاتها، فلا تطابق قيمةٌ منتظَرة."
     },
     {
       "id": "mci-changed-subdir",

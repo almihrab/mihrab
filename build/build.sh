@@ -570,6 +570,14 @@ for _lps in dark light; do
   [[ -f "$BRAND_SRC/sessions/mihrab-letterpress-sessions-$_lps.svg" ]] && cp -f "$BRAND_SRC/sessions/mihrab-letterpress-sessions-$_lps.svg" "$BRAND_STAGE/letterpress-sessions-$_lps.svg"
   [[ -f "$BRAND_SRC/sessions/mihrab-sessions-logo-$_lps.svg" ]] && cp -f "$BRAND_SRC/sessions/mihrab-sessions-logo-$_lps.svg" "$BRAND_STAGE/sessions-logo-$_lps.svg"
 done
+# أيقوناتُ أنواع الملفّات التي يشحنها المنبع بأسمائها (‏BRANDING_FILETYPES_WIN/MAC): ‎.ico‎ لويندوز و‎.icns‎ لـmacOS،
+# ملتزَمتان يرسمهما gen_ico.py. وغيابُهما هنا يُفشِل الحقنَ القاتل.
+for _ft in bower c config cpp csharp css default go html jade java javascript json less markdown php powershell python react ruby sass shell sql typescript vue xml yaml; do
+  [[ -f "$BRAND_SRC/filetypes/$_ft.ico" ]] && cp -f "$BRAND_SRC/filetypes/$_ft.ico" "$BRAND_STAGE/ft-$_ft.ico"
+done
+for _ft in bat bower c config cpp csharp css default go html jade java javascript json less markdown php powershell python react ruby sass shell sql typescript vue xml yaml; do
+  [[ -f "$BRAND_SRC/filetypes/$_ft.icns" ]] && cp -f "$BRAND_SRC/filetypes/$_ft.icns" "$BRAND_STAGE/ft-$_ft.icns"
+done
 BSH="$UP/build.sh"
 # مصدر حقيقة واحد لإصدار الرُقَع: يُشتَقّ CORE_PATCH_VERSION من patch_bundle_extensions.py
 # فيبقى الحارس هنا والوسم في المرقِّع متّسقين تلقائيًّا (رفع الإصدار في موضع واحد يكفي).
