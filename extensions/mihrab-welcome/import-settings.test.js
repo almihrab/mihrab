@@ -23,9 +23,22 @@ test("mihrabOwnedKeys يلتقط المفاتيحَ داخلَ كتلِ نطاق
   assert.strictEqual(owned.get("editor.fontSize"), 15);
   // الكتلةُ نفسُها مملوكة…
   assert.ok(owned.has("[python]"));
-  // …ومعها كلُّ مفتاحٍ فيها: قيمةُ المستخدم **العالميّة** تغلب نطاقَنا اللغويّ.
+  // …ومعها كلُّ مفتاحٍ فيها: كتابتُه في جذر المستخدم تمسّ كلَّ لغةٍ لا كتلةَ لها عندنا.
   assert.strictEqual(owned.get("editor.wordWrap"), "on");
   assert.strictEqual(owned.get("editor.fontLigatures"), true);
+});
+
+test("mihrabOwnedKeys: قيمةُ الجذر تُعرَض لا قيمةُ كتلة لغة، أيًّا كان الترتيب [TY-02]", () => {
+  // الجذرُ بعد الكتلة وقبلها: الترتيبُ في package.json لا يغيّر ما يُعرَض للمستخدم.
+  for (const defaults of [
+    { "editor.lineHeight": 2.0, "[markdown]": { "editor.lineHeight": 2.8 } },
+    { "[markdown]": { "editor.lineHeight": 2.8 }, "editor.lineHeight": 2.0 },
+  ]) {
+    assert.strictEqual(imp.mihrabOwnedKeys(defaults).get("editor.lineHeight"), 2.0);
+  }
+  // وبلا جذرٍ تبقى قيمةُ الكتلة: المفتاحُ مملوكٌ وإن لم يكن لنا جذرٌ له.
+  assert.strictEqual(imp.mihrabOwnedKeys({ "[markdown]": { "editor.wordWrap": "on" } })
+    .get("editor.wordWrap"), "on");
 });
 
 test("mihrabOwnedKeys يستبعد مفاتيحَ التعليق — توثيقٌ لا إعداد", () => {

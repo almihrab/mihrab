@@ -39,7 +39,7 @@ import web_tree  # noqa: E402
 
 bad = ran = 0
 # العددُ ثابت: حالةٌ تسقط من الجدول، أو فرعٌ لا يُبلَغ، يُنقص `ran` والاختبارُ أخضر.
-TOTAL = 67
+TOTAL = 70
 
 
 def report(ok, label, detail=""):
@@ -168,6 +168,12 @@ with tempfile.TemporaryDirectory() as tmp:
     report(os.path.isfile(os.path.join(app, "_headers")) and open(os.path.join(app, "404.html"), "rb").read() == NOT_FOUND
            and open(os.path.join(app, "_redirects"), encoding="utf-8").read() == ah.build_redirects(),
            "‏_headers و_redirects وصفحةُ ‎404‎ في جذر ما يُرفع")
+    try:   # شاهدٌ فارغٌ أو معطوبٌ يُرى فحصًا أحمرَ لا سقوطًا للاختبار
+        _wit = json.load(open(os.path.join(app, "mihrab-web.json"), encoding="utf-8")) if err is None else None
+    except (OSError, ValueError) as e:
+        _wit = "%s: %s" % (type(e).__name__, e)
+    report(_wit == {"file": "web.tar.gz", "size": os.path.getsize(arc), "sha256": sha(arc)},
+           "‏mihrab-web.json شاهدُ الإصدار: الملفُّ والحجمُ والبصمة كما في `web` المانيفست", repr(_wit))
     FRAMES = ["out/vs/workbench/services/extensions/worker/webWorkerExtensionHostIframe.html",
               "out/vs/workbench/contrib/webview/browser/pre/index.html"]
     report(open(os.path.join(work, "frames.txt"), encoding="utf-8").read() == "".join(p + "\n" for p in FRAMES),
@@ -213,7 +219,8 @@ with tempfile.TemporaryDirectory() as tmp:
         shutil.rmtree(w, ignore_errors=True)
 
     for extra, why, label in (({"404.html": b"x"}, "404.html في الشجرة", "شجرةٌ فيها 404.html"),
-                              ({"_headers": b"x"}, "_headers", "شجرةٌ فيها إعدادُ مضيف [WEB-11]")):
+                              ({"_headers": b"x"}, "_headers", "شجرةٌ فيها إعدادُ مضيف [WEB-11]"),
+                              ({"mihrab-web.json": b"{}"}, "mihrab-web.json في الشجرة", "شجرةٌ فيها شاهدُ إصدار")):
         a = os.path.join(tmp, "x.tar.gz")
         raw_tar(a, [(k, "file", v) for k, v in dict(TREE, **extra).items()])
         w = os.path.join(tmp, "w-x")
@@ -372,6 +379,7 @@ if [ "$path" = index.html ]; then
   n=$(( $(cat "$M_STATE/root" 2>/dev/null || echo 0) + 1 )); echo $n > "$M_STATE/root"
   [ -n "$M_STALE" ] && [ "$n" -le "$M_STALE" ] && file="$M_STATE/old"
 fi
+[ "$path" = mihrab-web.json ] && [ -n "$M_WITNESS" ] && file="$M_STATE/old"
 case "$path" in node_modules/*) [ -n "$M_NM" ] && code=$M_NM;; out/*.html) [ -n "$M_FRAME" ] && code=$M_FRAME;; esac
 if [ ! -f "$file" ] || [ "$code" = 404 ]; then code=${M_404:-404}; file="$M_SERVED/404.html"; [ -n "$M_404BODY" ] && file="$M_STATE/old"; fi
 if [ -n "$out" ]; then cat "$file" > "$out"; else cat "$file"; fi
@@ -429,7 +437,7 @@ def verify(**env):
         for d in (b, st):
             os.makedirs(d)
         app = os.path.join(ws, "work", "app")
-        make_tree(app, dict(TREE, **{"404.html": NOT_FOUND}))
+        make_tree(app, dict(TREE, **{"404.html": NOT_FOUND, "mihrab-web.json": b'{"file": "x"}\n'}))
         with open(os.path.join(ws, "work", "csp.txt"), "w", encoding="utf-8", newline="\n") as f:
             f.write(ah.CSP + "\n")
         with open(os.path.join(ws, "work", "frames.txt"), "w", encoding="utf-8", newline="\n") as f:
@@ -467,6 +475,7 @@ elif VERIFY_SH:
             (dict(M_CSPVAL="default-src 'none'"), "سياسةً غيرَ المكتوبة", "سياسةٌ غيرُ المكتوبة على `/`"),
             (dict(M_STALE="99"), "أو غيرَ ما رُفع", "صفحةٌ من إصدارٍ سابق"),
             (dict(M_NM="404"), "node_modules", "ملفٌّ تحت `node_modules/` لم يُرفع"),
+            (dict(M_WITNESS="old"), "mihrab-web.json أعاد 200 أو غيرَ ما رُفع", "شاهدُ إصدارٍ سابق (نشرٌ لم يصل)"),
             (dict(M_IDXCSP="no"), "index.html يرسل سياسةً غيرَ المكتوبة", "‏`/index.html` بلا سياسة (يخدم الصفحةَ نفسَها)"),
             (dict(M_OUTCSP="1"), "يرسل سياسةَ الصفحة", "سياسةُ الصفحة على مستندَي الإطار تحت `/out/`"),
             (dict(M_FRAME="404"), "webWorkerExtensionHostIframe.html أعاد 404", "مستندُ إطارٍ لم يُرفع"),

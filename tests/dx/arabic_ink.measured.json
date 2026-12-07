@@ -4,6 +4,7 @@
   "composedInkEm": 2.683,
   "tashkeelInkEm": 2.307,
   "isolatedContourEm": 1.798,
+  "plainInkEm": 1.867,
   "_measurement": {
     "how": "tests/runtime/rtl.spec.mjs ⇐ editorInkMetrics عبر CDP على سطر محرّرٍ حقيقيّ في الحزمة المشحونة (لا في وضع التطوير).",
     "when": "2026-08-29",
@@ -18,5 +19,19 @@
     "precondition": "لا يصحّ إلّا بعد وصلِ الخطّ بملفٍّ مجاور (build/patch_workbench_font.py): قبلَه لم يكن Kawkab Mono يُحمَّل في الحزمة أصلًا (CSP font-src بلا data:)، فكان المقيسُ حبرَ Cascadia Mono."
   },
   "_floor_vs_ceiling": "الأرضيّةُ composedInkEm تمنع القصّ. والسقفُ MAX_INK_HEADROOM في الحارس يمنع الاتّجاهَ الآخر: حارسٌ أُحاديٌّ يدفع الرقمَ صعودًا بلا ثمنٍ مرئيّ، وكلُّ زيادةٍ فوق الحاجة أسطرٌ تخرج من الشاشة.",
-  "_measure_the_extremes_not_the_average": "tashkeelInkEm أصغرُ بـ14٪، ولا يُشتقُّ منه الارتفاع: «مَبدأٌ» كلمةٌ عاديّةٌ والكسرتانِ عاديّة، وسطرٌ واحدٌ يسعُهما معًا — وارتفاعُ السطر يُقاس بأسوأ ما فيه لا بمتوسّطه."
+  "_measure_the_extremes_not_the_average": "tashkeelInkEm أصغرُ بـ14٪، ولا يُشتقُّ منه الارتفاع: «مَبدأٌ» كلمةٌ عاديّةٌ والكسرتانِ عاديّة، وسطرٌ واحدٌ يسعُهما معًا — وارتفاعُ السطر يُقاس بأسوأ ما فيه لا بمتوسّطه.",
+  "_plain_measurement": {
+    "how": "TY-02 (كود) في tests/runtime/rtl.spec.mjs: editorInkMetrics (tests/runtime/harness.mjs) على سطر محرّرٍ بلغة python من العيّنة tests/runtime/fixtures/rtl_code_probe.py، ويطبع التفصيلُ plainHamza بالبكسل. والقيمةُ هنا plainInkPx ÷ atFontSizePx مقرَّبةً إلى ثلاث خانات، ويطابقها الحارس.",
+    "when": "2026-12-06",
+    "atFontSizePx": 15,
+    "plainInkPx": 28,
+    "ascentPx": 19,
+    "descentPx": 9,
+    "strings": {
+      "plain": "أرجع إجمالي آخر ؤ ئ — عربيّةٌ بلا تشكيل: أعلاها قمّةُ همزة «أ» وأدناها ذيلُ «ع» وهمزةُ «إ»",
+      "lamAlef": "لأ ‎19/0‎ · لإ ‎14/9‎ · لآ ‎16/0‎ — لامُ الألف بهمزتها لا تتجاوز «أ» ولا «إ» في هذا الوجه"
+    },
+    "builds": "Windows، ‏devicePixelRatio ‎1.25‎: الحزمةُ ‎1.143.17878‎ (‏2026-12-05) وبناءُ main ‎1.143.18163‎ بالواجهة الزجاجيّة (‏2026-12-06) — الرقمان متطابقان."
+  },
+  "_two_floors": "أرضيّتان لسطحين: plainInkEm أرضيّةُ **الكود** (جذرُ editor.lineHeight): معرّفاتٌ وكلماتٌ عربيّةٌ بلا تشكيل، فيتّسع لها السطرُ كلُّها. وcomposedInkEm أرضيّةُ **النثر** (اللغاتُ التي اتّجاهُها rtl: markdown · plaintext · git-commit · git-rebase · scminput) والطرفيّة ووحدة التصحيح. وثمنُ الأولى مقبول ومكتوب: تشكيلٌ متطرّفٌ في تعليق كودٍ («أٌإٍ») ينزل على السطر المجاور ولا يُقصّ."
 }

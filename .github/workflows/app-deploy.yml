@@ -177,7 +177,7 @@ jobs:
             done
             # بلا `-L` إلّا لملفّ node_modules: المضيفُ يحوّل `@` إلى `%40` بـ307 ويتبعه المتصفّح. وتحويلٌ
             # لغيره عطب: ‏`x.html` ⇒ `x` يعني أنّ `html_handling` عاد إلى الافتراضيّ.
-            for p in index.html product.web.js $frames "$nm"; do
+            for p in index.html product.web.js mihrab-web.json $frames "$nm"; do
               u="$base/$p"; [ "$p" = index.html ] && u="$base/"
               follow=; [ "$p" = "$nm" ] && follow=-L
               code=$(curl -sS $follow --max-redirs 1 -o "$got" -w '%{http_code}' "$u") || code=000

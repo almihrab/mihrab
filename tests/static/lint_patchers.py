@@ -2748,7 +2748,8 @@ def _debug_console_defaults():
 
     والأرقامُ **مشدودةٌ إلى قياسِ المحرّر لا مكتوبةٌ بيد**: الحجمُ يساوي `editor.fontSize`
     (‏VA-04)، وارتفاعُ السطر يُقرأ بالبكسل هنا لا بالمضاعِف (‏`debug.console.lineHeight`
-    بكسلات، و‎0‎ تعني «احسبه بمعامِل ‎1.4‎») فيجب أن يبلغ حاصلَ الحجم × مضاعِف المحرّر —
+    بكسلات، و‎0‎ تعني «احسبه بمعامِل ‎1.4‎») فيجب أن يبلغ حاصلَ الحجم × مضاعِف **النثر** —
+    كتلةِ `[plaintext]` لا جذرِ الكود [TY-02]: الوحدةُ تعرض مخرَجًا ورسائلَ قد تُشكَّل —
     وإلّا انجرف أحدُهما وحدَه وسقطت الحجّةُ التي بُني عليها الآخر.
     """
     shell = os.path.join(ROOT, "extensions", "mihrab-shell", "package.json")
@@ -2767,14 +2768,18 @@ def _debug_console_defaults():
         f"‏`debug.console.fontSize`={size} لا يساوي `editor.fontSize`={editor_size} — "
         f"قياسُ VA-04 خاصّيّةُ وجهٍ لا خاصّيّةُ سطح [DG-01]")
     lh_px = defaults.get("debug.console.lineHeight")
-    lh_em = defaults.get("editor.lineHeight")
+    # يتبع **النثرَ** لا جذرَ الكود [TY-02]: الوحدةُ تعرض مخرَجًا ورسائلَ قد تُشكَّل كالطرفيّة.
+    lh_em = (defaults.get("[plaintext]") or {}).get("editor.lineHeight")
     assert isinstance(lh_px, (int, float)) and lh_px > 0, (
         "‏`debug.console.lineHeight` غائبٌ أو صفر — والصفرُ يعني في المنبع «احسبه بمعامِل "
         "‎1.4‎»، وهو دون أرضيّة الحبر المقيسة ‎2.683em‎ فيُقصّ التشكيل [DG-01 · TY-02]")
-    if isinstance(size, (int, float)) and isinstance(lh_em, (int, float)):
-        want = round(size * lh_em)
+    assert isinstance(lh_em, (int, float)), (
+        "لا `editor.lineHeight` في كتلة `[plaintext]` — ووحدةُ التصحيح تُشتقّ منها، فلا يُتخطّى "
+        "التطابقُ صامتًا [DG-01 · TY-02]")
+    if isinstance(size, (int, float)):
+        want = _upstream_round(size * lh_em)
         assert abs(lh_px - want) <= 1, (
-            f"‏`debug.console.lineHeight`={lh_px}px لا يطابق قياسَ المحرّر "
+            f"‏`debug.console.lineHeight`={lh_px}px لا يطابق قياسَ النثر "
             f"({size} × {lh_em} ≈ {want}px) — الرقمُ يُشتقّ ولا يُكتَب بيد [DG-01 · TY-02]")
 
 
@@ -3405,16 +3410,27 @@ def _delta_e(c1, c2):
     return sum((a - b) ** 2 for a, b in zip(_lab(c1), _lab(c2))) ** 0.5
 
 
-@check("طباعة السطر [TY-02 · DR-05]: ارتفاع سطرٍ يتّسع للتشكيل + قفل مسار GPU")
+def _upstream_round(x):
+    """تقريبُ المنبع `Math.round` (‏fontInfo.ts:43): النصفُ إلى أعلى. و`round()` في بايثون
+    تقريبٌ مصرفيٌّ إلى الزوجيّ: ‏‎1.9×15 = 28.5‎ يصير ‎28‎ هنا و‎29px‎ في المحرّر."""
+    return int(x + 0.5)
+
+
+@check("طباعة السطر [TY-02 · DR-05]: سطرُ الكود يتّسع للهمزة وسطرُ النثر للتشكيل + قفل مسار GPU")
 def _line_height_and_gpu():
     """يحرس رقمين لكلٍّ منهما اشتقاقٌ مكتوب، لا ذوقٌ ولا نسخٌ يدويّ.
 
-    **‏`editor.lineHeight`** مشتقٌّ من مدى الحبر العربيّ **المركَّب**، ويُقرأ من المصدر
+    **‏`editor.lineHeight`** مشتقٌّ من مدى الحبر العربيّ المقيس، ويُقرأ من المصدر
     الواحد `tests/dx/arabic_ink.measured.json` لا من رقمٍ منسوخٍ هنا. والرقمُ السابق
     ‎1.798em‎ كان خطأً في الأساس: قِيس من كونتورات الرسوم منفردةً (‏«أ» U+0623 عند
     ‎+1.265‎ وتنوينُ الكسر U+064D عند ‎−0.533‎) فلم يركّب علامةً على قاعدةٍ قطّ، وGPOS
     يرفعها فوق ذلك. والمقيسُ حيًّا ‎2.683em‎. وافتراضُ المنبع ‎1.35‎ (ويندوز/لينكس) دونه
     بمرّتين. فالحدُّ **محسوبٌ لا مختار**.
+
+    **وله أرضيّتان لسطحين** (‏`_two_floors` في ملفّ القياس): الجذرُ للكود، وأرضيّتُه
+    العربيّةُ بلا تشكيل (‏`plainInkEm` ‏‎1.867em‎: قمّةُ «أ» وذيلُ «ع»)؛ وكتلُ اللغات التي
+    تمنح `rtl` للنثر، وأرضيّتُها التشكيلُ المركَّب. كان ‎2.8‎ للجذر كلِّه، فصار سطرُ الكود
+    ‎42px‎ وعمودُ الأرقام يتّسع معه، لحالةٍ نادرةٍ في الكود.
 
     والحارسُ **ذو حدّين**: أرضيّةٌ تمنع القصّ، وسقفٌ يمنع الاتّجاهَ الآخر. حارسٌ أُحاديٌّ
     يدفع الرقمَ صعودًا بلا ثمنٍ مرئيّ، وكلُّ زيادةٍ فوق الحاجة أسطرٌ تخرج من الشاشة.
@@ -3425,8 +3441,22 @@ def _line_height_and_gpu():
     """
     ink = json.load(open(os.path.join(ROOT, "tests", "dx", "arabic_ink.measured.json"),
                         encoding="utf-8"))
-    MIN_LINE_HEIGHT = ink["composedInkEm"]   # الأرضيّة المقيسة — تحتها اقتطاعٌ مؤكَّد
+    MIN_LINE_HEIGHT = ink["composedInkEm"]   # أرضيّةُ النثر المقيسة — تحتها اقتطاعٌ للتشكيل
+    MIN_CODE_LINE_HEIGHT = ink["plainInkEm"]  # أرضيّةُ الكود: عربيّةٌ بلا تشكيل، بهمزاتها
     MAX_INK_HEADROOM = 1.10  # السقف: ‎10٪‎ فوق الحاجة المقيسة، فلا يُشترى الأمانُ بأسطر
+    # التقريبُ تقريبُ المنبع لا تقريبُ بايثون — والحالتان اللتان يفترقان عندهما:
+    assert (_upstream_round(28.5), _upstream_round(20.5)) == (29, 21), (
+        "‏`_upstream_round` لا يقرّب النصفَ إلى أعلى كـ`Math.round` (‏fontInfo.ts:43) — فيحكم "
+        "الحارسُ على ‎1.9×15‎ بـ‎28px‎ والمحرّرُ يرسم ‎29px‎ [TY-02]")
+    # والأرضيّتان مقيستان بالبكسل: الـem المكتوبُ يطابق حاصلَ القياس لا يُعدَّل باليد.
+    for em_key, px, size, where in (
+            ("plainInkEm", ink["_plain_measurement"]["plainInkPx"],
+             ink["_plain_measurement"]["atFontSizePx"], "_plain_measurement"),
+            ("composedInkEm", ink["_measurement"]["composedInkPx"],
+             ink["_measurement"]["atFontSizePx"], "_measurement")):
+        assert round(px / size, 3) == ink[em_key], (
+            f"‏`{em_key}` = {ink[em_key]} لا يطابق قياسَه في `{where}`: {px}px ÷ {size} = "
+            f"{round(px / size, 3)} — الأرضيّةُ تُقاس ولا تُكتب باليد [TY-02]")
     MAX_EM_VALUE = 8         # المنبع يقرأ ما دونها مضاعِفَ em (fontInfo.ts:37)
     FONT_SIZES = range(10, 21)  # مدى أحجام الخطّ العمليّ الذي يجب أن تصمد فيه القيمة
     shell = os.path.join(ROOT, "extensions", "mihrab-shell", "package.json")
@@ -3434,31 +3464,60 @@ def _line_height_and_gpu():
         return
     defaults = json.load(open(shell, encoding="utf-8")).get("contributes", {}).get(
         "configurationDefaults", {})
+
+    def bounded(lh, floor, where):
+        """قيمةٌ واحدةٌ بين أرضيّتها وسقفها في كلّ حجمٍ عمليّ، **بعد** تقريب المنبع."""
+        assert isinstance(lh, (int, float)), (
+            f"لا `editor.lineHeight` في {where} — يُورَث افتراضُ المنبع ‎1.35‎ (ويندوز/لينكس) "
+            f"فتتداخل قمّةُ الهمزة نفسُها مع السطر فوقها [TY-02]")
+        assert lh < MAX_EM_VALUE, (
+            f"‏`editor.lineHeight` = {lh} في {where} ‏≥ {MAX_EM_VALUE} فيُقرأ **بكسلات** لا "
+            f"مضاعِفَ em (fontInfo.ts:37) — فلا يتبع حجمَ خطّ المستخدم [TY-02]")
+        # **الفحصُ بعد التقريب لا قبله.** المنبع يفعل `Math.round(lineHeight)` (fontInfo.ts:43)،
+        # فقيمةٌ تساوي الأرضيّةَ بالضبط تنكسر عند أحجامٍ بعينها. والمطلوبُ قيمةٌ تصمد **في كلّ
+        # حجمٍ عمليّ** — وهذا سببُ ‎2.8‎ للنثر و‎2.0‎ للكود دون الأرضيّتين نفسَيهما.
+        broken = [s for s in FONT_SIZES if _upstream_round(lh * s) / s < floor]
+        assert not broken, (
+            f"‏`editor.lineHeight` = {lh} في {where} ينكسر بعد تقريب المنبع عند أحجام {broken} "
+            f"— ‏`Math.round(lh×size)/size` ينزل دون الأرضيّة المشتقّة {floor} فيتداخل الحبرُ "
+            f"مع السطر المجاور (أعلاه ‎+1.265em‎ عند «أ») [TY-02]")
+        over = [s for s in FONT_SIZES if _upstream_round(lh * s) / s > floor * MAX_INK_HEADROOM]
+        assert not over, (
+            f"‏`editor.lineHeight` = {lh} في {where} يتجاوز الحاجةَ المقيسة {floor}em بأكثرَ من "
+            f"‏{round((MAX_INK_HEADROOM - 1) * 100)}٪ عند أحجام {over} — الأمانُ من التداخل يُشترى "
+            f"هنا بأسطرٍ تخرج من الشاشة. الحارسُ ذو حدّين قصدًا: لولا السقفُ لَما مَنَعَ شيئًا "
+            f"إلّا في اتّجاهٍ واحد [TY-02]")
+
+    # **الجذرُ للكود**، وأرضيّتُه العربيّةُ بلا تشكيل: كان ‎2.8‎ للجذر كلِّه فدُفع ثمنُ
+    # التشكيل المتطرّف (‏«أٌإٍ») في كلّ سطرٍ من كلّ ملفّ: 42px للسطر، ضعفُ افتراض المنبع.
     lh = defaults.get("editor.lineHeight")
-    assert isinstance(lh, (int, float)), (
-        "لا `editor.lineHeight` افتراضيّ — يُورَث افتراضُ المنبع ‎1.35‎ (ويندوز/لينكس) "
-        "فيُقتطَع التشكيلُ في التعليقات والسلاسل والتوثيق [TY-02]")
-    assert lh < MAX_EM_VALUE, (
-        f"‏`editor.lineHeight` = {lh} ‏≥ {MAX_EM_VALUE} فيُقرأ **بكسلات** لا مضاعِفَ em "
-        f"(fontInfo.ts:37) — فلا يتبع حجمَ خطّ المستخدم [TY-02]")
-    # **الفحصُ بعد التقريب لا قبله.** المنبع يفعل `Math.round(lineHeight)` (fontInfo.ts:43)،
-    # فقيمةٌ تساوي الأرضيّةَ بالضبط تنكسر عند أحجامٍ بعينها. والمطلوبُ قيمةٌ تصمد **في كلّ
-    # حجمٍ عمليّ** — وهذا سببُ اختيار ‎2.8‎ (‏= 42px عند ‎15‎ بلا كسر) دون ‎2.683‎ نفسِها.
-    broken = [s for s in FONT_SIZES if round(lh * s) / s < MIN_LINE_HEIGHT]
-    assert not broken, (
-        f"‏`editor.lineHeight` = {lh} ينكسر بعد تقريب المنبع عند أحجام {broken} — "
-        f"‏`Math.round(lh×size)/size` ينزل دون الأرضيّة المشتقّة {MIN_LINE_HEIGHT} فيُقتطَع "
-        f"الحبرُ العلويُّ للعربيّة (أعلاه ‎+1.265em‎ عند «أ») [TY-02]")
-    over = [s for s in FONT_SIZES if round(lh * s) / s > MIN_LINE_HEIGHT * MAX_INK_HEADROOM]
-    assert not over, (
-        f"‏`editor.lineHeight` = {lh} يتجاوز الحاجةَ المقيسة {MIN_LINE_HEIGHT}em بأكثرَ من "
-        f"‏{round((MAX_INK_HEADROOM - 1) * 100)}٪ عند أحجام {over} — الأمانُ من القصّ يُشترى "
-        f"هنا بأسطرٍ تخرج من الشاشة. الحارسُ ذو حدّين قصدًا: لولا السقفُ لَما مَنَعَ شيئًا "
-        f"إلّا في اتّجاهٍ واحد [TY-02]")
+    bounded(lh, MIN_CODE_LINE_HEIGHT, "الجذر (الكود)")
+    # **والنثرُ مشتقٌّ لا مسرود**: كلُّ كتلة لغةٍ تمنح `rtl` [DR-02] مضمونُها عربيٌّ بطبعه،
+    # فتحمل أرضيّةَ التشكيل المركَّب. كتلةٌ جديدةٌ بـ`rtl` بلا ارتفاعٍ ترث الجذرَ فيُرسِبها هذا.
+    prose = {k: v for k, v in defaults.items()
+             if k.startswith("[") and isinstance(v, dict) and v.get("editor.textDirection") == "rtl"}
+    assert prose, "لا كتلةَ لغةٍ بـ`rtl` — فلا سطحَ نثرٍ يحمل أرضيّةَ التشكيل [TY-02 · DR-02]"
+    for lang, block in prose.items():
+        bounded(block.get("editor.lineHeight"), MIN_LINE_HEIGHT, f"{lang} (نثر)")
+    # **وكتلةُ لغةِ كودٍ تضبط ارتفاعَها** تحمل أرضيّةَ الكود على الأقلّ: تخفيفُ كثافة لغةٍ
+    # في الافتراضات انحدارٌ صامتٌ لا يمرّ على الجذر. بلا سقف: كودٌ مشكولٌ بطبعه (لغةٌ
+    # عربيّةُ المفردات مثلًا) قد يُعطى قيمةَ النثر عمدًا.
+    for lang, block in defaults.items():
+        if (lang.startswith("[") and isinstance(block, dict) and lang not in prose
+                and "editor.lineHeight" in block):
+            clh = block["editor.lineHeight"]
+            low = [s for s in FONT_SIZES
+                   if not isinstance(clh, (int, float)) or clh >= MAX_EM_VALUE
+                   or _upstream_round(clh * s) / s < MIN_CODE_LINE_HEIGHT]
+            assert not low, (
+                f"‏`editor.lineHeight` = {clh!r} في {lang} (كود) ينكسر عند أحجام {low} — دون "
+                f"أرضيّة الكود المقيسة {MIN_CODE_LINE_HEIGHT} فتتداخل قمّةُ الهمزة مع السطر فوقها [TY-02]")
     # الاشتقاقُ موثَّقٌ **بجانب القيمة وبمحتواه** لا بذكرِ رمزٍ: رقمٌ بلا سندٍ يصير ذوقًا
     # بعد ستّة أشهر، وتوكيدٌ يقنع بورودِ «TY-02» في أيّ مكانٍ لا يفحص شيئًا.
     note = str(defaults.get("_comment_line_height", ""))
-    missing_note = [t for t in ("TY-02", str(MIN_LINE_HEIGHT), str(lh), "1.265", "1.35")
+    prose_lh = {str(b.get("editor.lineHeight")) for b in prose.values()}
+    missing_note = [t for t in ("TY-02", str(MIN_LINE_HEIGHT), str(MIN_CODE_LINE_HEIGHT), str(lh),
+                                *sorted(prose_lh), "1.265", "1.35")
                     if t not in note]
     assert not missing_note, (
         "‏`_comment_line_height` لا يحمل الاشتقاقَ كاملًا (ينقصه: " + " · ".join(missing_note) +
@@ -3536,13 +3595,16 @@ def _font_size_measured():
         f"‏`editor.fontSize` = {size} دون أرضيّة الوضوح المقيسة {m['floorLegiblePx']}px — "
         f"الفارقُ المميِّزُ ({m['solidEm']}em) ينزل تحت ‎1.5px‎ فتلتبس عائلاتُ الرسم [VA-04]")
     # وارتفاعُ السطر يجب أن يصمد **عند هذا الحجم بالذات** بعد تقريب المنبع.
-    lh = defaults.get("editor.lineHeight")
-    if isinstance(lh, (int, float)):
-        floor = json.load(open(os.path.join(ROOT, "tests", "dx", "arabic_ink.measured.json"),
-                              encoding="utf-8"))["composedInkEm"]
-        assert round(lh * size) / size >= floor, (
-            f"‏`lineHeight`={lh} مع `fontSize`={size} يعطي "
-            f"{round(lh * size) / size:.3f}em بعد تقريب المنبع — دون الأرضيّة {floor} [TY-02]")
+    ink = json.load(open(os.path.join(ROOT, "tests", "dx", "arabic_ink.measured.json"),
+                         encoding="utf-8"))
+    for lh, floor, where in ((defaults.get("editor.lineHeight"), ink["plainInkEm"], "الكود"),
+                             ((defaults.get("[plaintext]") or {}).get("editor.lineHeight"),
+                              ink["composedInkEm"], "النثر")):
+        assert isinstance(lh, (int, float)), (
+            f"لا `editor.lineHeight` لِـ{where} — فلا يُفحص صمودُه عند هذا الحجم [TY-02]")
+        assert _upstream_round(lh * size) / size >= floor, (
+            f"‏`lineHeight`={lh} ({where}) مع `fontSize`={size} يعطي "
+            f"{_upstream_round(lh * size) / size:.3f}em بعد تقريب المنبع — دون الأرضيّة {floor} [TY-02]")
     # **الطرفيّةُ تتبع**: حجّةُ VA-04 خاصّيّةُ **وجهٍ** لا خاصّيّةُ محرّر، والوجهُ نفسُه
     # مضبوطٌ للطرفيّة. فتركُها على ‎14‎ يجعل المخرجاتِ العربيّةَ أصغرَ ممّا قِيس أنّه كافٍ.
     tsize = defaults.get("terminal.integrated.fontSize")
@@ -3676,6 +3738,13 @@ def _editor_direction_defaults_to_ltr():
         "‏`getSimpleEditorOptions` يقرأ `editor.textDirection` بلا `overrideIdentifier` — "
         "فيسري الجذرُ (ltr) وتُهمَل تجاوزاتُ اللغة، ويصير قلبُ الافتراض سَلبًا "
         "لصندوق الالتزام ولحقل الدردشة [SC-01 · DR-02]")
+    # وارتفاعُ السطر يُقرأ بالمعرِّف نفسِه [TY-02]: الجذرُ ‎2.0‎ للكود وكتلةُ `[scminput]` ‎2.8‎،
+    # فقراءةٌ بلا معرِّفٍ (رقعةٌ أُعيد توليدُها عند مزامنة المنبع) تُنزل الصندوقَ إلى قيمة الكود.
+    lh_reads = [ln for ln in body.splitlines()
+                if ln.startswith("+") and "getValue<number>('editor.lineHeight'" in ln]
+    assert lh_reads and all("overrideIdentifier: 'scminput'" in ln for ln in lh_reads), (
+        "رقعةُ ٠٣٠ تقرأ `editor.lineHeight` لصندوق الالتزام بلا `overrideIdentifier: 'scminput'` — "
+        "فيأخذ الصندوقُ قيمةَ الكود ‎2.0‎ لا قيمةَ النثر ‎2.8‎ ويتداخل تشكيلُ رسالة الالتزام [SC-01 · TY-02]")
     assert "getSimpleEditorOptions(this.configurationService, 'scminput')" in body, (
         "صندوقُ الالتزام لا يمرّر معرِّفَه — فكتلةُ `[scminput]` ميّتةٌ بلا أثر "
         "[SC-01 · DR-02]")
@@ -3877,85 +3946,8 @@ def _theme_contrast():
                     f"القشرة منجرفة عن اللوحة؛ اشتقّها في gen_themes.py")
 
 
-# ───────────── L0-9: سمة أيقونات محراب ─────────────
-@check("سمة أيقونات محراب: JSON صالح، خرائط مجلّد/عامّ، SVG موجود، مُعرّف افتراضيّ")
-def _icon_theme():
-    ext = os.path.join(ROOT, "extensions", "mihrab-icons")
-    if not os.path.isdir(ext):
-        return  # لا إضافة أيقونات في هذا الفرع — تخطٍّ
-    pkg = json.load(open(os.path.join(ext, "package.json"), encoding="utf-8"))
-    contrib = pkg.get("contributes", {})
-    icons = contrib.get("iconThemes", [])
-    assert icons, "لا iconThemes في الحزمة"
-    ids = {i.get("id") for i in icons}
-    # الافتراضيّة (سمات الأيقونات تُفتَّح بالـid لا الـlabel):
-    default = contrib.get("configurationDefaults", {}).get("workbench.iconTheme")
-    assert default in ids, f"سمة الأيقونات الافتراضيّة «{default}» ليست من ids {ids}"
-    for it in icons:
-        assert it.get("id") and it.get("label") and it.get("path"), f"عقد سمة أيقونات ناقص: {it}"
-        tp = os.path.join(ext, *it["path"].lstrip("./").split("/"))
-        assert os.path.isfile(tp), f"ملفّ سمة الأيقونات مفقود: {it['path']}"
-        td = json.load(open(tp, encoding="utf-8"))
-        defs = td.get("iconDefinitions", {})
-        assert defs, "لا iconDefinitions"
-        # الافتراضات الأساسيّة موجودة (ملفّ + مجلّد) وإلّا فالملفّات غير المعرّفة بلا أيقونة:
-        assert td.get("file") in defs, "لا أيقونة ملفّ افتراضيّة (file)"
-        assert td.get("folder") in defs, "لا أيقونة مجلّد افتراضيّة (folder)"
-
-        # **كلّ** مرجع أيقونة (base + light + highContrast، بما فيه folderExpanded) له تعريف —
-        # يمنع مرجعًا مكسورًا يمرّ صامتًا (يرتدّ لأيقونة أخرى/يختفي).
-        def _refs(block):
-            r = set()
-            for k in ("file", "folder", "folderExpanded", "rootFolder", "rootFolderExpanded"):
-                if block.get(k):
-                    r.add(block[k])
-            for m in ("fileExtensions", "fileNames", "folderNames",
-                      "folderNamesExpanded", "languageIds"):
-                r.update((block.get(m) or {}).values())
-            return r
-        refs = _refs(td)
-        for variant in ("light", "highContrast"):
-            if isinstance(td.get(variant), dict):
-                refs |= _refs(td[variant])
-        for r in refs:
-            assert r in defs, f"مرجع أيقونة «{r}» بلا تعريف في iconDefinitions ({it['path']})"
-        # كلّ iconPath يشير لملفّ SVG موجود وصالح الترويسة:
-        for name, d in defs.items():
-            ip = d.get("iconPath")
-            assert ip, f"iconDefinition «{name}» بلا iconPath"
-            svg = os.path.join(ext, *ip.lstrip("./").split("/"))
-            assert os.path.isfile(svg), f"أيقونة SVG مفقودة: {ip}"
-            head = _read(svg).lstrip()
-            assert head.startswith("<?xml") or head.startswith("<svg"), f"ليس SVG صالحًا: {ip}"
-
-        # ── [AR-06] اتّساع التغطية: السمة **افتراضيّة**، فتغطيتها الضيّقة تجعل مستكشف محراب
-        # أقلّ إفادةً من المحرّر القياسيّ (‏seti). كانت تُخرِّط نوعًا واحدًا فتصير الشجرة
-        # صفًّا من صفحاتٍ متطابقة. هذا الحدّ الأدنى يمنع الارتداد إلى تلك الحال.
-        MIN_EXTENSIONS = 30
-        MUST_COVER = ("json", "md", "py", "svg", "log")   # عائلة واحدة على الأقلّ من كلٍّ
-        fe = td.get("fileExtensions", {})
-        assert len(fe) >= MIN_EXTENSIONS, (
-            f"سمة الأيقونات تُخرِّط {len(fe)} امتدادًا فقط (الحدّ {MIN_EXTENSIONS}) — الشجرة "
-            f"تصير صفحاتٍ متطابقة وتضيع أسرع إشارة بصريّة في المستكشف [AR-06]")
-        for e in MUST_COVER:
-            assert e in fe, f"امتداد «{e}» غير مخرَّط — عائلة كاملة بلا أيقونة [AR-06]"
-        # تكافؤ الأرضيّتين: كلّ ما تخرّطه الداكنة تخرّطه الفاتحة (وإلّا سقطت الفاتحة للعامّ).
-        lfe = (td.get("light") or {}).get("fileExtensions", {})
-        if lfe:
-            missing_light = set(fe) - set(lfe)
-            assert not missing_light, \
-                f"امتدادات مخرَّطة في الداكنة وحدها: {sorted(missing_light)[:6]} [AR-06]"
-
-    # ── المولّد مصدر الحقيقة: الملفّات المشتقّة تحمل رأسه، ولا تُحرَّر يدويًّا.
-    gen = os.path.join(ext, "gen_icons.py")
-    assert os.path.isfile(gen), "‏gen_icons.py مفقود — الملفّاتُ المشتقّةُ بلا مولِّدٍ يُقاس رأسُه [AR-06]"
-    BANNER = "مولَّد بـgen_icons.py"
-    assert BANNER in _read(gen), "رأس المولَّد غير معرَّف في gen_icons.py [AR-06]"
-    for fn in sorted(os.listdir(os.path.join(ext, "icons"))):
-        if fn.startswith("file") or fn.startswith("folder"):
-            continue  # أصولٌ يدويّة سابقة للمولّد (الافتراضيّان)
-        assert BANNER in _read(os.path.join(ext, "icons", fn)), \
-            f"‏{fn} بلا رأس المولَّد — حُرِّر يدويًّا فسيُدهَس عند أوّل توليد [AR-06]"
+# ───────────── L0-9: سمة أيقونات محراب ← lint_checks/icon_theme.py (يُستورَد هنا ليبقى ترتيبُ الفحوص) ─────────────
+from lint_checks import icon_theme  # noqa: E402,F401
 
 
 # ───────────── L0-7: أصول الهوية البصريّة (أيقونة التطبيق) ─────────────

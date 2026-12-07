@@ -1000,6 +1000,146 @@
       "why": "قلبُ الافتراض بلا منحٍ صريحٍ يسلب العربيّةَ اتّجاهَها — وهو الانحدارُ الذي يقابل العطبَ الأصليّ. سقوطُ كتلةٍ واحدةٍ من القائمة المغلقة يجب أن يحمرّ [DR-02]."
     },
     {
+      "id": "code-line-height-below-plain-floor",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-shell/package.json",
+      "old": "\"editor.lineHeight\": 2.0,",
+      "new": "\"editor.lineHeight\": 1.8,",
+      "expect": "الجذر (الكود) ينكسر",
+      "why": "سطرُ الكود دون أرضيّة العربيّة بلا تشكيل (‏1.867em): قمّةُ همزة «أ» تلامس السطرَ فوقها في كلّ معرِّفٍ عربيّ. خفضُ الكثافة لا يُشترى بالهمزة [TY-02]."
+    },
+    {
+      "id": "code-line-height-back-to-prose",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-shell/package.json",
+      "old": "\"editor.lineHeight\": 2.0,",
+      "new": "\"editor.lineHeight\": 2.8,",
+      "expect": "الجذر (الكود) يتجاوز",
+      "why": "عودةُ أرضيّة النثر إلى الجذر هي العطبُ الذي فُصِلت الأرضيّتان لأجله: سطرُ كودٍ 42px وعمودُ أرقامٍ يتّسع معه لحالةٍ نادرةٍ في الكود [TY-02]."
+    },
+    {
+      "id": "prose-line-height-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-shell/package.json",
+      "old": "\"[git-commit]\": {\n        \"editor.unicodeHighlight.nonBasicASCII\": false,\n        \"editor.textDirection\": \"rtl\",\n        \"editor.lineHeight\": 2.8",
+      "new": "\"[git-commit]\": {\n        \"editor.unicodeHighlight.nonBasicASCII\": false,\n        \"editor.textDirection\": \"rtl\"",
+      "expect": "لا `editor.lineHeight` في [git-commit]",
+      "why": "كتلةُ نثرٍ بلا ارتفاعٍ ترث جذرَ الكود فيُقصّ تشكيلُ رسالة الالتزام — وهي أطولُ نصٍّ عربيٍّ يكتبه المستخدم. الحارسُ يشتقّ لغاتِ النثر من `rtl` فلا قائمةَ تنجرف [TY-02 · DR-02]."
+    },
+    {
+      "id": "code-language-line-height-below-floor",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-shell/package.json",
+      "old": "\"[scminput]\": {",
+      "new": "\"[python]\": {\"editor.lineHeight\": 1.5},\n      \"[scminput]\": {",
+      "expect": "في [python] (كود) ينكسر",
+      "why": "كتلةُ لغةِ كودٍ تُخفّض ارتفاعَها دون أرضيّة الكود: انحدارٌ صامتٌ لا يمرّ على الجذر، فتتداخل قمّةُ الهمزة في كلّ معرِّفٍ عربيٍّ بتلك اللغة [TY-02]."
+    },
+    {
+      "id": "prose-line-height-to-code",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-shell/package.json",
+      "old": "\"[markdown]\": {\n        \"editor.unicodeHighlight.nonBasicASCII\": false,\n        \"editor.textDirection\": \"rtl\",\n        \"editor.lineHeight\": 2.8",
+      "new": "\"[markdown]\": {\n        \"editor.unicodeHighlight.nonBasicASCII\": false,\n        \"editor.textDirection\": \"rtl\",\n        \"editor.lineHeight\": 2.0",
+      "expect": "في [markdown] (نثر) ينكسر",
+      "why": "كتلةُ نثرٍ تأخذ قيمةَ الكود: يتداخل التشكيلُ المركَّب بين أسطر الدليل والملاحظات. وجودُ المفتاح لا يكفي، القيمةُ تُقاس على أرضيّة النثر [TY-02]."
+    },
+    {
+      "id": "code-line-height-in-pixels",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-shell/package.json",
+      "old": "\"editor.lineHeight\": 2.0,",
+      "new": "\"editor.lineHeight\": 30,",
+      "expect": "فيُقرأ **بكسلات**",
+      "why": "‎30‎ تساوي ‎2.0×15‎ اليوم، لكنّ ما فوق ‎8‎ يُقرأ بكسلاتٍ ثابتة (fontInfo.ts:37): من يكبّر خطَّه إلى ‎20‎ يبقى سطرُه ‎30px‎ فتتداخل الهمزة [TY-02]."
+    },
+    {
+      "id": "terminal-line-height-to-code",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-shell/package.json",
+      "old": "\"terminal.integrated.lineHeight\": 2.8,",
+      "new": "\"terminal.integrated.lineHeight\": 2.0,",
+      "expect": "terminal.integrated.lineHeight` = 2.0",
+      "why": "الطرفيّةُ تعرض مخرجاتٍ قد تحمل تشكيلًا، فأرضيّتُها أرضيّةُ النثر لا الكود. فصلُ الأرضيّتين لا يُنزل كلَّ سطحٍ إلى قيمة الجذر [TY-02]."
+    },
+    {
+      "id": "debug-console-follows-code-root",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-shell/package.json",
+      "old": "\"debug.console.lineHeight\": 42,",
+      "new": "\"debug.console.lineHeight\": 30,",
+      "expect": "لا يطابق قياسَ النثر",
+      "why": "وحدةُ التصحيح تقرأ بكسلات، فلا تتبع الجذرَ آليًّا؛ نزولُها إلى ‎30px‎ مع الكود يقصّ تشكيلَ رسائل الأخطاء العربيّة [TY-02 · DG-01]."
+    },
+    {
+      "id": "plain-ink-em-hand-edited",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/dx/arabic_ink.measured.json",
+      "old": "\"plainInkEm\": 1.867,",
+      "new": "\"plainInkEm\": 1.86,",
+      "expect": "لا يطابق قياسَه",
+      "why": "الأرضيّةُ تُشتقّ من البكسلات المقيسة؛ تعديلُ الـem باليد لتمرير قيمةٍ أكثف يكسر الصلةَ بالقياس دون أن يلاحظ أحد [TY-02]."
+    },
+    {
+      "id": "upstream-round-is-bankers",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_patchers.py",
+      "old": "return int(x + 0.5)",
+      "new": "return round(x)",
+      "expect": "لا يقرّب النصفَ",
+      "why": "‏`round` في بايثون تقرّب النصفَ إلى الزوجيّ (‎28.5→28‎) والمنبعُ إلى أعلى (‎29‎): فيحكم الحارسُ على بكسلٍ لا يرسمه المحرّر [TY-02]."
+    },
+    {
+      "id": "scm-input-line-height-loses-override",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/core/030-simple-editor-rtl-input.patch",
+      "old": "getValue<number>('editor.lineHeight', { overrideIdentifier: 'scminput' });",
+      "new": "getValue<number>('editor.lineHeight');",
+      "expect": "بلا `overrideIdentifier: 'scminput'`",
+      "why": "رقعةٌ أُعيد توليدُها عند مزامنة المنبع تُسقط المعرِّف، فيأخذ صندوقُ الالتزام قيمةَ الكود ‎2.0‎ ويتداخل تشكيلُ رسالته. ولا يمسكه حيًّا إلّا مِجَسٌّ يدويّ [SC-01 · TY-02]."
+    },
+    {
+      "id": "ty02-verdict-by-line-height",
+      "guardFile": "tests/runtime/ty02.test.mjs",
+      "guard": "node --test tests/runtime/ty02.test.mjs",
+      "file": "tests/runtime/ty02.mjs",
+      "old": "const isProse = prose.has(m.modeId);",
+      "new": "const isProse = m.lineHeightEm >= 2.5;",
+      "expect": "سقطت كتلتُه",
+      "why": "الحكمُ بارتفاع السطر لا بلغة المحرّر يُنجح كلَّ رقمٍ بتعريفه: نثرٌ سقطت كتلتُه يُقاس بأرضيّة الكود فيخضرّ [TY-02]."
+    },
+    {
+      "id": "ty02-unknown-mode-as-code",
+      "guardFile": "tests/runtime/ty02.test.mjs",
+      "guard": "node --test tests/runtime/ty02.test.mjs",
+      "file": "tests/runtime/ty02.mjs",
+      "old": "  if (!m.modeId) return { status: \"skip\", detail: \"لا data-mode-id على حاوية المحرّر — لا يُعرَف السطح\" };\n",
+      "new": "",
+      "expect": "لغةٌ مجهولةٌ تُتخطّى",
+      "why": "محرّرٌ بلا لغةٍ معروفةٍ يُحسَب كودًا فيُقاس بالأرضيّة الأرخى: سطرُ نثرٍ ضيّقٌ ينجح [TY-02]."
+    },
+    {
+      "id": "ty02-margin-ignored",
+      "guardFile": "tests/runtime/ty02.test.mjs",
+      "guard": "node --test tests/runtime/ty02.test.mjs",
+      "file": "tests/runtime/ty02.mjs",
+      "old": "  if (margin < MARGIN) return",
+      "new": "  if (margin < 0) return",
+      "expect": "بهامشٍ ضيّق",
+      "why": "بلا هامشٍ لتفاوت المنصّات ينجح ‎29px‎ للكود و‎41px‎ للنثر — والتداخلُ يقع على جهازٍ آخرَ بأوّل محرفٍ أطول [TY-02]."
+    },
+    {
       "id": "download-url-drifts",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
@@ -10419,8 +10559,8 @@
     {
       "id": "app-verify-nm-skipped",
       "file": ".github/workflows/app-deploy.yml",
-      "old": "            for p in index.html product.web.js $frames \"$nm\"; do",
-      "new": "            for p in index.html product.web.js $frames; do",
+      "old": "            for p in index.html product.web.js mihrab-web.json $frames \"$nm\"; do",
+      "new": "            for p in index.html product.web.js mihrab-web.json $frames; do",
       "expect": "ملفٌّ تحت `node_modules/`",
       "why": "[DEP-03] مضيفٌ يُسقط node_modules (كـPages) يخضرّ والمحرِّرُ بلا تلوين.",
       "guardFile": "tests/static/test_app_deploy.py",
@@ -10489,8 +10629,8 @@
     {
       "id": "app-verify-frames-skipped",
       "file": ".github/workflows/app-deploy.yml",
-      "old": "            for p in index.html product.web.js $frames \"$nm\"; do",
-      "new": "            for p in index.html product.web.js \"$nm\"; do",
+      "old": "            for p in index.html product.web.js mihrab-web.json $frames \"$nm\"; do",
+      "new": "            for p in index.html product.web.js mihrab-web.json \"$nm\"; do",
       "expect": "مستندُ إطارٍ لم يُرفع",
       "why": "[DEP-03] مستندا الإطار لا يُسألان: غيابُهما أو تحويلُهما يخضرّ.",
       "guardFile": "tests/static/test_app_deploy.py",
@@ -11545,6 +11685,396 @@
       "why": "[MEDIA-02] حقلٌ في الخطّة باسمٍ غيرِ ما تكتبه الأداة: ‏undefined، و`sleep(NaN)` صفرٌ بلا رسالة.",
       "guardFile": "tests/docs/test_video_gen.py",
       "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "live-app-ungated",
+      "file": "tests/live/probe_live.py",
+      "old": "        web = tree_manifest().get(\"web\")\n",
+      "new": "        web = {\"file\": \"x\"}\n",
+      "expect": "المحرِّرُ لا يُسأل",
+      "why": "[LIVE-01] المحرِّرُ يُسأل قبل أن يُنشر فيحمرّ المجسُّ كلَّ يومٍ على أصلٍ لا وجودَ له.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-app-skipped",
+      "file": "tests/live/probe_live.py",
+      "old": "    if web:\n        q10_app(web)\n",
+      "new": "    pass\n",
+      "expect": "ومحرِّرٌ سليم",
+      "why": "[LIVE-01] المحرِّرُ المنشورُ لا يُسأل عن صفحته وسياستها وإطارَيه.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-app-csp-unchecked",
+      "file": "tests/live/probe_live.py",
+      "old": "        _same(APP, path, hd, (\"content-security-policy\", \"x-content-type-options\"))\n",
+      "new": "        _same(APP, path, hd, (\"x-content-type-options\",))\n",
+      "expect": "سياسةُ المحرِّر غيرُ المكتوبة",
+      "why": "[LIVE-01] سياسةُ المحرِّر الحيّةُ لا تُقابَل بـapp_host.py.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-frame-csp-ignored",
+      "file": "tests/live/probe_live.py",
+      "old": "        check(st == 200 and \"content-security-policy\" not in hd,\n",
+      "new": "        check(st == 200,\n",
+      "expect": "مستندُ إطارٍ بسياسة الصفحة",
+      "why": "[LIVE-01] سياسةُ الصفحة على مستند الإطار تقتل مضيفَ الامتدادات ولا يُرى.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-frame-followed",
+      "file": "tests/live/probe_live.py",
+      "old": "        st, hd, _ = get(APP + \"/\" + f, follow=False)\n",
+      "new": "        st, hd, _ = get(APP + \"/\" + f)\n",
+      "expect": "مستندُ إطارٍ يُحوَّل",
+      "why": "[LIVE-01] تحويلُ x.html إلى x (‏html_handling الافتراضيّ) يُتبَع فلا يُرى.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-nm-hop-red",
+      "file": "tests/live/probe_live.py",
+      "old": "    if st in (301, 302, 307, 308) and \"%40\" in (hd.get(\"location\") or \"\"):\n",
+      "new": "    if False:\n",
+      "expect": "ومحرِّرٌ سليم",
+      "why": "[LIVE-01] تحويلُ `@` إلى `%40` الذي قيس في wrangler dev يُحمِّر المجسَّ وهو رحلةٌ يتبعها المتصفّح.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-app-cert-skipped",
+      "file": "tests/live/probe_live.py",
+      "old": "    q1_cert([HOST] + ([APP_HOST] if web else []))\n",
+      "new": "    q1_cert([HOST])\n",
+      "expect": "شهادةُ المحرِّر تقترب",
+      "why": "[LIVE-01] شهادةُ أصل المحرِّر لا تُسأل.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-404-headers-skipped",
+      "file": "tests/live/probe_live.py",
+      "old": "    _same(ORIGIN, miss, hd, keys)\n",
+      "new": "",
+      "expect": "صفحةُ 404 بلا سياسة",
+      "why": "[LIVE-01] صفحةُ ‎404‎ تُخدَم تحت أيّ مسار بلا سياسة ولا يُرى.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-redirect-any-location",
+      "file": "tests/live/probe_live.py",
+      "old": "        check(st == code and loc in (dst, ORIGIN + dst),\n",
+      "new": "        check(st == code,\n",
+      "expect": "يحوّل إلى غير صفحة التنزيل",
+      "why": "[LIVE-01] ‏/dl/ يحوّل إلى غير ما كُتب ويخضرّ.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-headers-exact-path",
+      "file": "tests/live/probe_live.py",
+      "old": "        if pat == path or (pat.endswith(\"/*\") and path.startswith(pat[:-1])):\n",
+      "new": "        if pat == path:\n",
+      "expect": "عالَمٌ سليمٌ مبنيٌّ من الشجرة",
+      "why": "[LIVE-01] ‏`/*` لا يطابق كلَّ مسار فيُتوقَّع غيرُ ما يرسله المضيف.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-ci-running-red",
+      "file": "tests/live/probe_live.py",
+      "old": "        if r.get(\"status\") != \"completed\":\n",
+      "new": "        if False:\n",
+      "expect": "تشغيلٌ جارٍ بعد أخضرَ منتهٍ",
+      "why": "[LIVE-01] تشغيلٌ جارٍ بلا نتيجةٍ بعد يُحمِّر المجسَّ كلَّ دمج.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-ci-running-hides-red",
+      "file": "tests/live/probe_live.py",
+      "old": "            continue\n        if r.get(\"conclusion\") in (\"cancelled\", \"skipped\"):\n",
+      "new": "            return\n        if r.get(\"conclusion\") in (\"cancelled\", \"skipped\"):\n",
+      "expect": "تشغيلٌ جارٍ بعد أحمرَ منتهٍ",
+      "why": "[LIVE-01] تشغيلٌ جارٍ يُخفي أحمرَ المنتهي قبله.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-ci-cancelled-red",
+      "file": "tests/live/probe_live.py",
+      "old": "        if r.get(\"conclusion\") in (\"cancelled\", \"skipped\"):\n",
+      "new": "        if False:\n",
+      "expect": "تشغيلٌ ألغاه الطابورُ",
+      "why": "[LIVE-01] تشغيلٌ ألغته مجموعةُ التزامن يُحمِّر المجسَّ وmain سليم.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-tree-manifest-raises",
+      "file": "tests/live/probe_live.py",
+      "old": "    except (OSError, ValueError, AttributeError) as e:   # مانيفستُ الشجرة معطوب: أحمرُ، والأسئلةُ تمضي بلا محرِّر\n",
+      "new": "    except KeyError as e:\n",
+      "expect": "مانيفستُ شجرةٍ معطوب",
+      "why": "[LIVE-01] مانيفستُ شجرةٍ معطوبٌ يُسقط المجسَّ قبل أيّ سؤال.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "app-witness-unwritten",
+      "file": "build/lib/app_host.py",
+      "old": "        json.dump({\"file\": os.path.basename(archive), \"size\": size, \"sha256\": sha256}, f, sort_keys=True)\n",
+      "new": "        pass\n",
+      "expect": "شاهدُ الإصدار: الملفُّ والحجمُ والبصمة",
+      "why": "[DEP-03] لا شاهدَ للإصدار فلا يُعرف أيُّ إصدارٍ يخدمه المحرِّر.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-witness-overwrites",
+      "file": "build/lib/app_host.py",
+      "old": "        probs.append(WITNESS + \" في الشجرة — شاهدُ الإصدار يُكتب عند النشر\")\n",
+      "new": "        pass\n",
+      "expect": "شجرةٌ فيها شاهدُ إصدار",
+      "why": "[DEP-03] شاهدٌ في الأرشيف يُكتب فوقه صامتًا.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "app-verify-witness-skipped",
+      "file": ".github/workflows/app-deploy.yml",
+      "old": "            for p in index.html product.web.js mihrab-web.json $frames \"$nm\"; do\n",
+      "new": "            for p in index.html product.web.js $frames \"$nm\"; do\n",
+      "expect": "شاهدُ إصدارٍ سابق",
+      "why": "[DEP-03] التحقّقُ بعد النشر لا يسأل شاهدَ الإصدار.",
+      "guardFile": "tests/static/test_app_deploy.py",
+      "guard": "python tests/static/test_app_deploy.py"
+    },
+    {
+      "id": "live-witness-unchecked",
+      "file": "tests/live/probe_live.py",
+      "old": "    check(live == web, ",
+      "new": "    check(True, ",
+      "expect": "المحرِّرُ يخدم إصدارًا سابقًا",
+      "why": "[LIVE-01] المحرِّرُ على إصدارٍ سابقٍ بعد نشرٍ سقط يمرّ أخضر.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-dup-headers-first",
+      "file": "tests/live/probe_live.py",
+      "old": "    return {k: \", \".join(msg.get_all(k)) for k in dict.fromkeys(msg.keys())}\n",
+      "new": "    return dict(msg)\n",
+      "expect": "سطرا سياسةٍ في الردّ يُجمعان",
+      "why": "[LIVE-01] سطرُ سياسةٍ ثانٍ يُختصر إلى الأوّل فيمرّ أخضر والمتصفّحُ يطبّقهما.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "live-tree-web-not-object",
+      "file": "tests/live/probe_live.py",
+      "old": "        if web is not None and not isinstance(web, dict):\n",
+      "new": "        if False:\n",
+      "expect": "`web` نصٌّ لا كائن",
+      "why": "[LIVE-01] قيمةُ `web` غيرُ كائنٍ في مانيفست الشجرة تُسقط المجسَّ في سؤال المحرِّر.",
+      "guardFile": "tests/static/test_probe_live.py",
+      "guard": "python tests/static/test_probe_live.py"
+    },
+    {
+      "id": "l09-no-icon-themes",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/package.json",
+      "old": "\"iconThemes\": [",
+      "new": "\"iconThemez\": [",
+      "expect": "لا iconThemes في الحزمة",
+      "why": "[L0-9] الحزمةُ لا تعلن سمةَ أيقونات: المستكشفُ يرتدّ إلى الأيقونات العامّة وكلُّ ما بعده يقيس الفراغ."
+    },
+    {
+      "id": "l09-default-is-label",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/package.json",
+      "old": "\"workbench.iconTheme\": \"mihrab-icons\"",
+      "new": "\"workbench.iconTheme\": \"أيقونات محراب\"",
+      "expect": "سمة الأيقونات الافتراضيّة",
+      "why": "[L0-9] الافتراضيّةُ بالاسم المعروض لا بالمعرِّف: سماتُ الأيقونات تُفتَح بالـid، فلا تُفعَّل."
+    },
+    {
+      "id": "l09-contract-no-label",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/package.json",
+      "old": "        \"label\": \"أيقونات محراب\",\n",
+      "new": "",
+      "expect": "عقد سمة أيقونات ناقص",
+      "why": "[L0-9] سمةٌ بلا label: تظهر في منتقي السمات سطرًا فارغًا."
+    },
+    {
+      "id": "l09-theme-file-missing",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/package.json",
+      "old": "\"path\": \"./mihrab-icon-theme.json\"",
+      "new": "\"path\": \"./mihrab-icons-theme.json\"",
+      "expect": "ملفّ سمة الأيقونات مفقود",
+      "why": "[L0-9] الحزمةُ تشير إلى ملفّ سمةٍ لا يوجد: السمةُ تُعلَن ولا تُحمَّل."
+    },
+    {
+      "id": "l09-no-definitions",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/mihrab-icon-theme.json",
+      "old": "\"iconDefinitions\": {",
+      "new": "\"definitions\": {",
+      "expect": "لا iconDefinitions",
+      "why": "[L0-9] مفتاحُ التعريفات بغير اسمه: كلُّ أيقونةٍ بلا تعريف فتختفي."
+    },
+    {
+      "id": "l09-default-file-undefined",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/mihrab-icon-theme.json",
+      "old": "  \"file\": \"mihrab-file\",\n",
+      "new": "  \"file\": \"mihrab-files\",\n",
+      "expect": "لا أيقونة ملفّ افتراضيّة",
+      "why": "[L0-9] أيقونةُ الملفّ الافتراضيّة بلا تعريف: كلُّ ملفٍّ غيرِ مخرَّط بلا أيقونة."
+    },
+    {
+      "id": "l09-default-folder-undefined",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/mihrab-icon-theme.json",
+      "old": "  \"folder\": \"mihrab-folder\",\n",
+      "new": "  \"folder\": \"mihrab-folders\",\n",
+      "expect": "لا أيقونة مجلّد افتراضيّة",
+      "why": "[L0-9] أيقونةُ المجلّد الافتراضيّة بلا تعريف: الشجرةُ كلُّها بلا مجلّدات."
+    },
+    {
+      "id": "l09-ref-dangling",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/mihrab-icon-theme.json",
+      "old": "    \"py\": \"mihrab-code\",\n",
+      "new": "    \"py\": \"mihrab-python\",\n",
+      "expect": "«mihrab-python» بلا تعريف في iconDefinitions",
+      "why": "[L0-9] مرجعٌ إلى تعريفٍ غير موجود: يرتدّ صامتًا إلى الأيقونة العامّة."
+    },
+    {
+      "id": "l09-ref-dangling-expanded",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/mihrab-icon-theme.json",
+      "old": "  \"folderExpanded\": \"mihrab-folder-open\",\n",
+      "new": "  \"folderExpanded\": \"mihrab-folder-opened\",\n",
+      "expect": "«mihrab-folder-opened» بلا تعريف في iconDefinitions",
+      "why": "[L0-9] مرجعُ المجلّد المفتوح مكسور: مفتاحٌ من غير «الافتراضيَّين» يجمعه _refs."
+    },
+    {
+      "id": "l09-ref-dangling-light",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/mihrab-icon-theme.json",
+      "old": "      \"py\": \"mihrab-code-light\",\n",
+      "new": "      \"py\": \"mihrab-python-light\",\n",
+      "expect": "«mihrab-python-light» بلا تعريف في iconDefinitions",
+      "why": "[L0-9] مرجعٌ مكسورٌ في الأرضيّة الفاتحة وحدها: فرعُ المتغيّرات لا الكتلةُ الأساسيّة."
+    },
+    {
+      "id": "l09-definition-no-path",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/mihrab-icon-theme.json",
+      "old": "      \"iconPath\": \"./icons/code.svg\"",
+      "new": "      \"icon\": \"./icons/code.svg\"",
+      "expect": "بلا iconPath",
+      "why": "[L0-9] تعريفٌ بلا iconPath: الأيقونةُ معرَّفةٌ ولا ترسم شيئًا."
+    },
+    {
+      "id": "l09-svg-missing",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/mihrab-icon-theme.json",
+      "old": "      \"iconPath\": \"./icons/code.svg\"",
+      "new": "      \"iconPath\": \"./icons/code2.svg\"",
+      "expect": "أيقونة SVG مفقودة",
+      "why": "[L0-9] iconPath إلى ملفٍّ لا يوجد: أيقونةٌ فارغةٌ في المستكشف."
+    },
+    {
+      "id": "l09-svg-invalid",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/icons/code.svg",
+      "old": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n",
+      "new": "<!DOCTYPE html>\n",
+      "expect": "ليس SVG صالحًا",
+      "why": "[L0-9] ملفٌّ باسم svg ومحتوى صفحة: ما يُحفَظ من خطأ تنزيلٍ أو تحويل."
+    },
+    {
+      "id": "l09-coverage-shrunk",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/mihrab-icon-theme.json",
+      "old": "  \"fileExtensions\": {\n    \"py\": \"mihrab-code\",\n    \"js\": \"mihrab-code\",\n    \"mjs\": \"mihrab-code\",\n    \"cjs\": \"mihrab-code\",\n    \"ts\": \"mihrab-code\",\n    \"mts\": \"mihrab-code\",\n    \"cts\": \"mihrab-code\",\n    \"sh\": \"mihrab-code\",\n    \"bash\": \"mihrab-code\",\n    \"ps1\": \"mihrab-code\",\n    \"c\": \"mihrab-code\",\n    \"h\": \"mihrab-code\",\n    \"cpp\": \"mihrab-code\",\n    \"hpp\": \"mihrab-code\",\n    \"rs\": \"mihrab-code\",\n    \"go\": \"mihrab-code\",\n    \"java\": \"mihrab-code\",\n    \"rb\": \"mihrab-code\",\n    \"lua\": \"mihrab-code\",\n    \"json\": \"mihrab-data\",\n    \"jsonc\": \"mihrab-data\",\n    \"yaml\": \"mihrab-data\",\n    \"yml\": \"mihrab-data\",\n    \"toml\": \"mihrab-data\",\n    \"ini\": \"mihrab-data\",\n    \"cfg\": \"mihrab-data\",\n    \"conf\": \"mihrab-data\",\n    \"xml\": \"mihrab-data\",\n    \"csv\": \"mihrab-data\",\n    \"env\": \"mihrab-data\",\n    \"properties\": \"mihrab-data\",\n    \"md\": \"mihrab-doc\",\n    \"markdown\": \"mihrab-doc\",\n    \"txt\": \"mihrab-doc\",\n    \"rst\": \"mihrab-doc\",\n    \"adoc\": \"mihrab-doc\",\n    \"pdf\": \"mihrab-doc\",\n    \"html\": \"mihrab-doc\",\n    \"htm\": \"mihrab-doc\",\n    \"css\": \"mihrab-doc\",\n    \"svg\": \"mihrab-image\",\n    \"png\": \"mihrab-image\",\n    \"jpg\": \"mihrab-image\",\n    \"jpeg\": \"mihrab-image\",\n    \"gif\": \"mihrab-image\",\n    \"webp\": \"mihrab-image\",\n    \"ico\": \"mihrab-image\",\n    \"bmp\": \"mihrab-image\",\n    \"avif\": \"mihrab-image\",\n    \"log\": \"mihrab-meta\",\n    \"lock\": \"mihrab-meta\",\n    \"gitignore\": \"mihrab-meta\",\n    \"gitattributes\": \"mihrab-meta\",\n    \"editorconfig\": \"mihrab-meta\",\n    \"map\": \"mihrab-meta\"\n",
+      "new": "  \"fileExtensions\": {\n    \"py\": \"mihrab-code\",\n    \"json\": \"mihrab-data\",\n    \"md\": \"mihrab-doc\",\n    \"svg\": \"mihrab-image\",\n    \"log\": \"mihrab-meta\"\n",
+      "expect": "امتدادًا فقط (الحدّ",
+      "why": "[L0-9 · AR-06] التغطيةُ تنحسر إلى خمسة امتدادات: تعود الشجرةُ صفًّا من صفحاتٍ متطابقة."
+    },
+    {
+      "id": "l09-family-uncovered",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/mihrab-icon-theme.json",
+      "old": "    \"log\": \"mihrab-meta\",\n",
+      "new": "",
+      "expect": "امتداد «log» غير مخرَّط",
+      "why": "[L0-9 · AR-06] عائلةُ السجلّات بلا أيقونة."
+    },
+    {
+      "id": "l09-light-parity",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/mihrab-icon-theme.json",
+      "old": "      \"log\": \"mihrab-meta-light\",\n",
+      "new": "",
+      "expect": "في الداكنة وحدها",
+      "why": "[L0-9 · AR-06] امتدادٌ مخرَّطٌ في الداكنة وحدها: يسقط في الفاتحة إلى الأيقونة العامّة."
+    },
+    {
+      "id": "l09-generator-banner-renamed",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/gen_icons.py",
+      "old": "BANNER = \"مولَّد بـgen_icons.py — لا تحرّره يدويًّا\"",
+      "new": "BANNER = \"generated by gen_icons.py — do not edit\"",
+      "expect": "رأس المولَّد غير معرَّف",
+      "why": "[L0-9 · AR-06] المولِّدُ غيّر رأسَه: فحصُ الملفّات المشتقّة يبحث عن رأسٍ لم يعد يُكتب."
+    },
+    {
+      "id": "l09-svg-hand-edited",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/icons/code.svg",
+      "old": "<!-- مولَّد بـgen_icons.py — لا تحرّره يدويًّا | عائلة «code» على الأرضيّة الداكنة -->\n",
+      "new": "",
+      "expect": "بلا رأس المولَّد",
+      "why": "[L0-9 · AR-06] أيقونةٌ مشتقّةٌ بلا رأس المولِّد: حُرِّرت يدويًّا فتُدهَس عند أوّل توليد."
+    },
+    {
+      "id": "l09-ref-dangling-filenames",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "extensions/mihrab-icons/mihrab-icon-theme.json",
+      "old": "\"README.md\": \"mihrab-doc\",",
+      "new": "\"README.md\": \"mihrab-readme\",",
+      "expect": "«mihrab-readme» بلا تعريف في iconDefinitions",
+      "why": "[L0-9] مرجعٌ مكسورٌ تحت fileNames: الخريطةُ الثانية في حلقة _refs، فخطأٌ في اسم README/LICENSE يمرّ لولاها."
     },
     {
       "id": "look-tint-floor-returns",

@@ -165,7 +165,7 @@ index 6adf03c6..d3df283c 100644
  			...this.getEditorOptions(),
  			dragAndDrop: true,
  			dropIntoEditor: { enabled: true },
-@@ -341,6 +342,24 @@ class SCMInputWidgetEditorOptions {
+@@ -341,6 +342,26 @@ class SCMInputWidgetEditorOptions {
  	}
  
  	private _getEditorLineHeight(fontSize: number): number {
@@ -178,7 +178,9 @@ index 6adf03c6..d3df283c 100644
 +		// baseline need more, so at the default the top of a fatha and the tail of a kasra are
 +		// clipped. Users can already raise `editor.lineHeight` for the editor; this box was the
 +		// one place that ignored them, and it is where they write the most prose.
-+		const lineHeight = this.configurationService.getValue<number>('editor.lineHeight');
++		// Read with the box's own language id, like `textDirection` above: products that ship a
++		// taller line for prose through a `[scminput]` block would otherwise get the code value.
++		const lineHeight = this.configurationService.getValue<number>('editor.lineHeight', { overrideIdentifier: 'scminput' });
 +		if (typeof lineHeight === 'number' && lineHeight > 0) {
 +			const resolved = Math.round(lineHeight < MINIMUM_LINE_HEIGHT ? fontSize * lineHeight : lineHeight);
 +			// The result is handed to `BareFontInfo`, which applies the same convention again:

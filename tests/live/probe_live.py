@@ -9,12 +9,13 @@
 الصنفُ الوحيد الذي يستحيل فيه التطابقُ الذاتيّ: شاهدُه الشبكةُ لا الشجرة.
 
 يحتاج شبكةً فلا يدخل `quick`؛ موطنُه الوظيفةُ المجدوَلةُ في `docs-pages.yml` وتشغيلٌ
-محلّيٌّ صريح. ثمانيةُ أسئلة:
-  ١) الشهادةُ تبقى ≥ ‎14‎ يومًا (‏Cloudflare يجدّدها قبل نهايتها بنحو ثلاثين).
+محلّيٌّ صريح. عشرةُ أسئلة:
+  ١) الشهادةُ تبقى ≥ ‎14‎ يومًا (‏Cloudflare يجدّدها قبل نهايتها بنحو ثلاثين) — للموقع، وللمحرِّر حين يُنشر.
   ٢) `fonts.css` الحيّ = المبنيّ (أو، بلا مخرَجٍ محلّيّ، يعلن الأوجهَ التي تعد بها الشجرة).
-  ٣) مسارٌ لا وجودَ له يردّ ‎404‎ **بصفحتنا** لا بصفحة المضيف الافتراضيّة — على الأصلين.
+  ٣) مسارٌ لا وجودَ له يردّ ‎404‎ **بصفحتنا** لا بصفحة المضيف الافتراضيّة — على الموقع، وعلى المحرِّر حين يُنشر.
   ٤) كلُّ ملفٍّ في المانيفست الحيّ يُخدَم (‏200/206 على HEAD).
-  ٥) آخرُ تشغيلٍ لمصفوفة البناء على `main` ناجح (إن وُجد `gh`؛ وإلّا يُعلَن التخطّي).
+  ٥) آخرُ تشغيلٍ **منتهٍ** لمصفوفة البناء على `main` ناجح، وتشغيلٌ جارٍ بعده يُعلَن (إن وُجد `gh`؛
+     وإلّا يُعلَن التخطّي).
   ٦) ما نُشر هو ما في الشجرة: المانيفستُ الحيّ = `site/data/releases.json`، وروابطُ المستودع في
      الصفحة الأولى والتنزيل والتوثيق على منظّمة `repo`.
   ٧) ملاحظاتُ الإصدار تُخدَم حيث يطلبها المحرِّر (‏`release_notes`): كلُّ `release-notes/v*.md` مُصيَّرًا كما
@@ -22,10 +23,18 @@
   ٨) للموقع عنوانٌ واحد [ق-15]: ‏`www` يحوّل إلى الجذر بـ‎301‎ بمساره واستعلامه (قاعدةٌ يدويّةٌ في لوحة
      Cloudflare لا يحرسها غيرُ هذا)، وموقعُ Pages القديم على مضيف المنظّمة يعيد ‎404‎ (إطفاؤه يدويٌّ في
      إعدادات المستودع، فلا يبقى حيًّا بصمت).
+  ٩) المضيفُ يرسل ما كتبه `site/sitegen/host.py` [HOST-01/02]: السياسةُ وnosniff وReferrer-Policy على الصفحة
+     الأولى **وعلى صفحة ‎404‎**، ونوعُ ملاحظات الإصدار كما كُتب لا مضافًا إليه، و`/dl` و`/dl/` تحويلٌ لا ملفّ.
+     (قِيس على Cloudflare Pages في ‎2026-12-06‎: كلُّ ذلك كما كُتب.)
+  ١٠) المحرِّرُ على أصله كما رفعه `app-deploy.yml` [DEP-03]، **حين يحمل مانيفستُ الشجرة `web`** (وإلّا لم
+     يُنشر بعد، فأسئلتُه وأسئلةُ أصله في ١ و٣ متخطّاةٌ مُعلَنة): سياسةُ `app_host.py` حرفيًّا على `/`
+     و`/index.html`، ومستندا الإطار ‎200‎ بلا تحويلٍ ولا سياسة، وملفٌّ تحت `node_modules/@…` يُخدَم — والتحويلُ
+     إلى `%40` (قِيس في `wrangler dev` وحده) يُعلَن إن وقع. وشاهدُ الإصدار (‏`mihrab-web.json`) هو `web`
+     مانيفستِ الشجرة: نشرٌ سقط أو تُخطّي بعد مانيفستٍ جديد يترك إصدارًا سابقًا يجتاز كلَّ ما سواه.
 
 **أصلٌ لا يُتَّصل به سؤالٌ أحمرُ لا سقوط:** كلُّ طلبٍ يمرّ بـ`get`، وفشلُ الاتّصال (اسمٌ لا يُحلّ، مهلة،
 اتّصالٌ مرفوض) يعود رمزَ ‎0‎ فتُكمل الأسئلةُ الباقية، ويُذكر سببُه مرّةً لكلّ مضيفٍ في آخر التقرير.
-والشبكةُ في ثلاثة منافذَ وحدها (‏`_transport` و`peercert` و`gh_last_run`) يستبدلها
+والشبكةُ في ثلاثة منافذَ وحدها (‏`_transport` و`peercert` و`gh_runs`) يستبدلها
 `tests/static/test_probe_live.py` بمضيفٍ مزيَّف.
 """
 import datetime as _dt
@@ -53,12 +62,18 @@ SITE = os.path.join(ROOT, "site")
 sys.dont_write_bytecode = True   # لا `__pycache__` في build/lib
 sys.path.insert(0, os.path.join(ROOT, "build", "lib"))
 import urls  # noqa: E402
+import app_host  # noqa: E402
+sys.path.insert(0, SITE)
+from sitegen import host as site_host  # noqa: E402
 URLS = urls.load()
 ORIGIN = URLS["site"].rstrip("/")
 # المضيفُ وحده للشهادة: ‏`site` قد يحمل مسارًا.
 HOST = ORIGIN.split("//", 1)[-1].split("/", 1)[0]
 # من urls.json لا مشتقًّا من مضيف الموقع: المحرِّرُ أصلٌ منفصلٌ قد لا يشارك الموقعَ مضيفَه.
-APP = URLS["app"]
+APP = URLS["app"].rstrip("/")
+APP_HOST = urlsplit(APP).hostname
+# ملفٌّ تحت `node_modules/@…` في كلّ نسخة ويب: المضيفُ يحوّل `@` في المسار (قِيس في wrangler dev).
+APP_NM = "node_modules/@xterm/xterm/lib/xterm.js"
 ORG = URLS["repo"].rstrip("/").rsplit("/", 2)[-2]
 UA = "mihrab-live-probe/1 (+" + URLS["repo"] + ")"
 TIMEOUT = 20
@@ -88,6 +103,14 @@ class _Follow(urllib.request.HTTPRedirectHandler):
 _FOLLOW = urllib.request.build_opener(_Follow)
 
 
+def _headers(msg):
+    """سطرا ترويسةٍ بالاسم نفسِه يُجمعان بفاصلةٍ كما يطبّقهما المتصفّح، لا يُختصران إلى أوّلهما كما
+    يفعل `dict()` على `HTTPMessage`: سطرُ سياسةٍ ثانٍ (قاعدةُ تحويلٍ في اللوحة) يُرى عدمَ مطابقة."""
+    if msg is None:
+        return {}
+    return {k: ", ".join(msg.get_all(k)) for k in dict.fromkeys(msg.keys())}
+
+
 def _transport(url, method, follow):
     # ‏`follow=False` لمن يسأل عن التحويل نفسِه: `urlopen` يتبع ‎301‎ افتراضيًّا فيرى ‎200‎
     # الوجهةِ بدل التحويل — قِيس بخادمٍ محلّيٍّ يردّ ‎301‎ — فيعمى عن `Location`.
@@ -95,9 +118,9 @@ def _transport(url, method, follow):
     _open = _FOLLOW.open if follow else _NOFOLLOW.open
     try:
         with _open(req, timeout=TIMEOUT) as r:
-            return r.status, dict(r.headers), (r.read() if method == "GET" else b"")
+            return r.status, _headers(r.headers), (r.read() if method == "GET" else b"")
     except urllib.error.HTTPError as e:
-        return e.code, dict(e.headers), (e.read() if method == "GET" else b"")
+        return e.code, _headers(e.headers), (e.read() if method == "GET" else b"")
 
 
 def get(url, method="GET", follow=True):
@@ -127,17 +150,24 @@ def peercert(host):
             return ss.getpeercert()
 
 
-def gh_last_run():
-    """⇒ آخرُ تشغيلٍ لمصفوفة البناء على main، أو None حين لا `gh` أو لا صلاحيّة."""
+def gh_runs():
+    """⇒ آخرُ تشغيلاتِ مصفوفة البناء على main (الأحدثُ أوّلًا)، أو None حين لا `gh` أو لا صلاحيّة."""
     try:
         r = subprocess.run(["gh", "run", "list", "--workflow", "build-matrix.yml", "--branch", "main",
-                            "--limit", "1", "--json", "conclusion,headSha,createdAt"],
+                            "--limit", "10", "--json", "status,conclusion,headSha,createdAt"],
                            capture_output=True, timeout=60, cwd=ROOT)
         if r.returncode == 0 and r.stdout.strip():
-            return json.loads(r.stdout)[0]
-    except (OSError, subprocess.SubprocessError, ValueError, IndexError):
+            runs = json.loads(r.stdout)
+            return runs if isinstance(runs, list) else None
+    except (OSError, subprocess.SubprocessError, ValueError):
         pass
     return None
+
+
+def tree_manifest():
+    """⇒ ‏`site/data/releases.json` بلا تعليقه: ما نُشر يُقابَل به، و`web` فيه يقول إنّ المحرِّرَ نُشر."""
+    with open(os.path.join(SITE, "data", "releases.json"), encoding="utf-8") as f:
+        return {k: v for k, v in json.load(f).items() if k != "_comment"}
 
 
 def now():
@@ -149,16 +179,17 @@ def check(cond, msg):
 
 
 # ── ١) الشهادة ──
-def q1_cert():
-    try:
-        cert = peercert(HOST)
-        exp = _dt.datetime.strptime(cert["notAfter"], "%b %d %H:%M:%S %Y %Z").replace(tzinfo=_dt.timezone.utc)
-        days = (exp - now()).days
-        # ‏Cloudflare يجدّد قبل النهاية بنحو ثلاثين يومًا؛ وأقلُّ من 14 يعني أنّ التجديدَ تعطّل.
-        check(days >= 14, "شهادةُ %s تنتهي بعد %d يومًا (%s) — التجديدُ في Cloudflare تعطّل [LIVE-01]"
-              % (HOST, days, exp.date()))
-    except (OSError, ssl.SSLError, KeyError, ValueError) as e:
-        fails.append("❌ تعذّر قراءةُ شهادة %s: %s [LIVE-01]" % (HOST, e))
+def q1_cert(hosts):
+    for host in hosts:
+        try:
+            cert = peercert(host)
+            exp = _dt.datetime.strptime(cert["notAfter"], "%b %d %H:%M:%S %Y %Z").replace(tzinfo=_dt.timezone.utc)
+            days = (exp - now()).days
+            # ‏Cloudflare يجدّد قبل النهاية بنحو ثلاثين يومًا؛ وأقلُّ من 14 يعني أنّ التجديدَ تعطّل.
+            check(days >= 14, "شهادةُ %s تنتهي بعد %d يومًا (%s) — التجديدُ في Cloudflare تعطّل [LIVE-01]"
+                  % (host, days, exp.date()))
+        except (OSError, ssl.SSLError, KeyError, ValueError) as e:
+            fails.append("❌ تعذّر قراءةُ شهادة %s: %s [LIVE-01]" % (host, e))
 
 
 # ── ٢) fonts.css الحيّ مقابل الشجرة ──
@@ -185,8 +216,8 @@ def q2_fonts():
 
 
 # ── ٣) صفحةُ 404 صفحتُنا على الأصلين ──
-def q3_not_found():
-    for base in (ORIGIN, APP):
+def q3_not_found(bases):
+    for base in bases:
         s4, h4, b4 = get(base + "/mihrab-live-probe-no-such-page-%d/" % int(now().timestamp()))
         txt = b4.decode("utf-8", "replace")
         ours = "محراب" in txt and "<center>nginx</center>" not in txt
@@ -221,9 +252,25 @@ def q4_manifest():
 
 # ── ٥) آخرُ مصفوفةِ بناءٍ على main ──
 def q5_ci():
-    run = gh_last_run()
-    if run is None:
+    runs = gh_runs()
+    if runs is None:
         notes.append("⏭️  gh غيرُ متاح أو بلا صلاحيّة — سؤالُ CI متخطًّى مُعلَنًا [LIVE-01]")
+        return
+    # تشغيلٌ جارٍ لا حكمَ له بعد، والمُلغى لا حكمَ له أبدًا: مجموعةُ التزامن في build-matrix.yml تُلغي
+    # المنتظِرَ حين تصل دفعةٌ ثالثة. كلاهما يُعلَن، ويُحكَم على آخرِ منتهٍ بنتيجةٍ قبلهما.
+    for r in runs:
+        if r.get("status") != "completed":
+            notes.append("⏳ مصفوفةُ بناءٍ جاريةٌ على main ‏(%s، %s) — يُحكَم على آخرِ منتهٍ [LIVE-01]"
+                         % (r.get("headSha", "")[:7], r.get("createdAt", "")[:10]))
+            continue
+        if r.get("conclusion") in ("cancelled", "skipped"):
+            notes.append("⏭️  مصفوفةُ بناءٍ %s على main ‏(%s، %s) — يُحكَم على ما قبلها [LIVE-01]"
+                         % (r.get("conclusion"), r.get("headSha", "")[:7], r.get("createdAt", "")[:10]))
+            continue
+        run = r
+        break
+    else:
+        notes.append("⏭️  لا تشغيلَ منتهيًا لمصفوفة البناء على main — سؤالُ CI متخطًّى مُعلَنًا [LIVE-01]")
         return
     check(run.get("conclusion") == "success",
           "آخرُ مصفوفةِ بناءٍ على main: %s (%s، %s) [LIVE-01]"
@@ -236,8 +283,7 @@ def q6_tree(man):
     # (بقيت صفحةُ التنزيل أسبوعًا على الاسم القديم لأنّ أحدًا لم يُعِد النشر.) والنشرُ اليومَ بسير الموقع عند
     # كلّ دمج، فالعطبُ الباقي موقعٌ حيٌّ متأخّرٌ عن main (نشرٌ فشل أو تُخطّي): يُسأل هنا.
     try:
-        with open(os.path.join(SITE, "data", "releases.json"), encoding="utf-8") as f:
-            _tree = {k: v for k, v in json.load(f).items() if k != "_comment"}
+        _tree = tree_manifest()
         if man is not None:   # غيابُه أو عطبُه أحمرُ في السؤال الرابع
             _live = {k: v for k, v in man.items() if k != "_comment"}
             check(_live == _tree, "المانيفستُ الحيّ = ‏site/data/releases.json ‏(%s حيًّا، %s في الشجرة) [LIVE-01]"
@@ -283,17 +329,96 @@ def q8_one_address():
     check(s10 == 301 and _loc == ORIGIN + "/mihrab-live-probe/?q=1",
           "‏%s ⇒ %d إلى %s [LIVE-01]" % (_www, s10, _loc))
 
+
+
+def _expected(headers, path):
+    """⇒ ‹اسمٌ صغير: قيمة› ممّا كُتب لمسارٍ في `HEADERS`: ‏`/*` يطابق كلَّ مسار، و`/x/*` ما تحته."""
+    out = {}
+    for pat, pairs in headers:
+        if pat == path or (pat.endswith("/*") and path.startswith(pat[:-1])):
+            out.update((k.lower(), v) for k, v in pairs)
+    return out
+
+
+def _same(base, path, hd, keys):
+    """ترويساتُ `keys` الحيّةُ هي المكتوبةُ حرفيًّا لذلك المسار."""
+    want = _expected(site_host.HEADERS if base == ORIGIN else app_host.HEADERS, path)
+    for k in keys:
+        check(hd.get(k) == want.get(k), "‏%s%s: ‏%s كما كُتب%s [LIVE-01]"
+              % (base, path, k, "" if hd.get(k) == want.get(k) else " — حيًّا: %r" % hd.get(k)))
+
+
+# ── ٩) المضيفُ يرسل ما كتبه إعدادُ الموقع ──
+def q9_site_host():
+    keys = ("content-security-policy", "x-content-type-options", "referrer-policy")
+    st, hd, _ = get(ORIGIN + "/", follow=False)
+    check(st == 200, "‏%s/ ⇒ %d [LIVE-01]" % (ORIGIN, st))
+    _same(ORIGIN, "/", hd, keys)
+    # صفحةُ ‎404‎ تُخدَم تحت أيّ مسار: `_headers` يطابق مسارَ الطلب، فـ`/*` يحملها.
+    miss = "/mihrab-live-probe-headers-%d/" % int(now().timestamp())
+    st, hd, _ = get(ORIGIN + miss, follow=False)
+    check(st == 404, "‏%s%s ⇒ %d [LIVE-01]" % (ORIGIN, miss, st))
+    _same(ORIGIN, miss, hd, keys)
+    notes_dir = urlsplit(URLS["release_notes"]).path.rstrip("/")
+    md = sorted(f for f in os.listdir(os.path.join(ROOT, "release-notes")) if f.startswith("v") and f.endswith(".md"))
+    if md:
+        st, hd, _ = get(URLS["release_notes"] + "/" + md[-1], "HEAD", follow=False)
+        _same(ORIGIN, notes_dir + "/" + md[-1], hd, ("content-type",))
+    for src, dst, code in site_host.REDIRECTS:
+        st, hd, _ = get(ORIGIN + src, "HEAD", follow=False)
+        loc = hd.get("location")
+        check(st == code and loc in (dst, ORIGIN + dst),
+              "‏%s%s ⇒ %d إلى %s، والمكتوب %d إلى %s [LIVE-01]" % (ORIGIN, src, st, loc, code, dst))
+
+
+# ── ١٠) المحرِّرُ على أصله ──
+def q10_app(web):
+    for path in ("/", "/index.html"):
+        st, hd, body = get(APP + path, follow=False)
+        check(st == 200 and b"<html" in body.lower(), "‏%s%s ⇒ %d [DEP-03]" % (APP, path, st))
+        _same(APP, path, hd, ("content-security-policy", "x-content-type-options"))
+    for f in app_host.FRAMES:
+        st, hd, _ = get(APP + "/" + f, follow=False)
+        check(st == 200 and "content-security-policy" not in hd,
+              "‏%s ⇒ %d%s، والمتوقَّع 200 بلا تحويلٍ ولا سياسة [DEP-03]"
+              % (f.rsplit("/", 1)[-1], st, "، بسياسة" if "content-security-policy" in hd else ""))
+    st, hd, _ = get(APP + "/" + APP_NM, "HEAD", follow=False)
+    if st in (301, 302, 307, 308) and "%40" in (hd.get("location") or ""):
+        notes.append("ℹ️  ‏`@` في المسار يحوّله المضيفُ إلى `%%40` (‏%d) — رحلةٌ يتبعها المتصفّح [DEP-03]" % st)
+        st, hd, _ = get(APP + "/" + APP_NM, "HEAD")
+    check(st == 200, "‏%s ⇒ %d [DEP-03]" % (APP_NM, st))
+    st, _hd, body = get(APP + "/" + app_host.WITNESS, follow=False)
+    try:
+        live = json.loads(body.decode("utf-8")) if st == 200 else None
+    except ValueError:
+        live = None
+    check(live == web, "‏%s/%s = `web` مانيفستِ الشجرة (حيًّا: %s، في الشجرة: %s) — نشرٌ سقط أو تُخطّي؟ [DEP-03]"
+          % (APP, app_host.WITNESS, live.get("file") if isinstance(live, dict) else "%d" % st, web.get("file")))
+
+
 def main():
     del fails[:], notes[:]
     unreachable.clear()
-    q1_cert()
+    try:
+        web = tree_manifest().get("web")
+        if web is not None and not isinstance(web, dict):
+            raise ValueError("`web` ليس كائنًا: %r" % (web,))
+    except (OSError, ValueError, AttributeError) as e:   # مانيفستُ الشجرة معطوب: أحمرُ، والأسئلةُ تمضي بلا محرِّر
+        fails.append("❌ مانيفستُ الشجرة (site/data/releases.json) لا يُقرأ: %s [LIVE-01]" % e)
+        web = None
+    if not web:
+        notes.append("⏭️  مانيفستُ الشجرة بلا `web`: المحرِّرُ لم يُنشر، فأسئلةُ %s متخطّاةٌ مُعلَنة [DEP-03]" % APP)
+    q1_cert([HOST] + ([APP_HOST] if web else []))
     q2_fonts()
-    q3_not_found()
+    q3_not_found([ORIGIN] + ([APP] if web else []))
     man = q4_manifest()
     q5_ci()
     q6_tree(man)
     q7_notes()
     q8_one_address()
+    q9_site_host()
+    if web:
+        q10_app(web)
     for host, why in sorted(unreachable.items()):
         fails.append("❌ ‏%s لا يُتَّصل به: %s — أسئلتُه أعلاه ‎0‎ [LIVE-01]" % (host, why))
     for n in notes:
