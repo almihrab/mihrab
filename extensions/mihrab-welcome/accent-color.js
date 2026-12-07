@@ -44,6 +44,14 @@ const OWNED_STATE_KEY = "mihrab.accent.owned";
 const PICKER_PENDING_KEY = "mihrab.accent.pickerPending";
 const CUSTOM_ID = "custom";
 const DEFAULT_ID = "teal";
+// [AC-03/04] مظهرُ الزجاج: قوّةُ التوهّج (إعدادُنا)، وكثافةُ الزجاج و«الزجاجُ» نفسُه (إعدادا المنبع). ولونُ التوهّج
+// يساهم به الامتداد (‏package.json ‏colors) وافتراضُه ‏focusBorder كاملًا — فلا يُكتب إلّا حين يخفّ.
+const GLOW_KEY = "glowStrength";
+const OPACITY_KEY = "modernUIFrostedGlassOpacity";
+const FROSTED_KEY = "modernUIFrostedGlass";
+const GLOW_COLOR = "mihrab.glassGlow";
+const OPACITY_DEFAULT = 80, OPACITY_MIN = 50, OPACITY_MAX = 100;
+const DEFAULT_LOOK = Object.freeze({ frosted: true, opacity: OPACITY_DEFAULT, glow: 100 });
 
 // قيمُ السمتين التي يقيس عليها الاختبار — ويتحقّق الاختبارُ نفسُه أنّها تطابق ملفّات السمات
 // وورقةَ الزجاج، فلا تنجرف صامتةً إن تغيّر لونٌ هناك. (‏editor و‏text تُؤخذ من MODEL أدناه.)
@@ -259,8 +267,8 @@ function saturate(hex, s, linear) {
  * ‏glass: النصُّ فوق البطاقات وحبّةِ العنوان عند ذروة التوهّج (والأيقوناتُ غيرُ النشطة ‎≥3‎)؛ ‏menu: نصُّ القوائم
  * واختصاراتُها وحافّةُ التحديد ‎≥3‎ حتّى أدنى شفافيّة؛ ‏popup: لوحةُ الأوامر والإشعارات حتّى أدنى شفافيّة.
  */
-function glassChecks(accent, theme) {
-  const G = MODEL.glass, T = theme.model, c = T.colors;
+function glassChecks(accent, theme, G = MODEL.glass) {
+  const T = theme.model, c = T.colors;
   const margin = { glass: Infinity, menu: Infinity, popup: Infinity };
   const raw = { glass: Infinity, menu: Infinity, popup: Infinity };
   const seen = { glass: [], menu: [], popup: [] };
@@ -314,6 +322,63 @@ function glassChecks(accent, theme) {
     }
   }
   return { margin, raw, seen };
+}
+
+/**
+ * [AC-03/04] نموذجُ الزجاج بالمظهر: الكثافةُ تتبع ‏modernUIFrostedGlassOpacity كما هي (كمعادلة ‏--mihrab-glass-tint في
+ * الورقة، بلا تقريب: المنبعُ يقصرها على مداها ولا يقرّبها)، والتوهّجاتُ الأربعُ (النشطةُ وغيرُ النشطة) تُضرَب في
+ * شفافيّة لون التوهّج ‏`k` ‏(‎0–1‎).
+ */
+function glassFor(opacity, k) {
+  const G = MODEL.glass;
+  return { ...G, tint: G.tint + (opacity - OPACITY_DEFAULT) / 100,
+    teal: G.teal * k, bottom: G.bottom * k, tealInactive: G.tealInactive * k, bottomInactive: G.bottomInactive * k };
+}
+
+/** حدودُ الإعدادات: قيمةٌ تالفةٌ أو خارجَ المدى تُقصَر عليه، وغيرُ العدد افتراضُها. والقوّةُ عددٌ صحيح، والكثافةُ كما هي. */
+function lookOf(frosted, opacity, glow) {
+  const num = (x) => typeof x === "number" && Number.isFinite(x);
+  return { frosted: frosted !== false,
+    opacity: num(opacity) ? Math.min(OPACITY_MAX, Math.max(OPACITY_MIN, opacity)) : OPACITY_DEFAULT,
+    glow: num(glow) ? Math.min(100, Math.max(0, Math.round(glow))) : 100 };
+}
+
+/**
+ * [AC-04] قوّةُ التوهّج المكتوبة: نسبةٌ صحيحةٌ ‏‎0–100‎ — لأنّ المنبع يرسم شفافيّةَ اللون مقرَّبةً إلى منزلتين (‏formatRGBA:
+ * ‏toFixed(2))، فالمستوياتُ المرسومةُ مئةٌ وواحد لا ‏256. ‏`alphaByte(p)` بايتٌ يعود إلى ‏p/100 نفسِها حين يُرسَم (يحرسه
+ * اختبار): فما يقيسه النموذجُ هو المرسومُ لا تقريبُه — كان البايتُ يُرسَم أقوى بنحو ‏1.3‏ فيرسب ‎17%‎ ممّا خُفِّف (مراجعتا
+ * الشيفرة والاختبارات).
+ */
+function alphaByte(p) {
+  return Math.round(p * 2.55);
+}
+
+/**
+ * [AC-04] أقوى توهّجٍ (نسبةٌ ‏‎0–100‎) لا يتجاوز ما طلبه المستخدم **ولا يرسب ما دونه**، بهذا اللون وهذه الكثافة: زجاجٌ أشفُّ
+ * يُظهر التوهّجَ من خلف البطاقات فينخفض التباين، فالكثافةُ تُطبَّق كما اختيرت ويُخفَّف التوهّجُ وحدَه. صعودٌ من الصفر حتّى
+ * أوّل رسوب: الرسوبُ ليس رتيبًا تمامًا بالتوهّج (تقريبُ ‏mix إلى ‎8‎ بتّات يترك قيمًا ناجحةً معزولةً فوق أوّل رسوب)، والبحثُ
+ * الثنائيّ كان يقع على إحداها أو دونها بحسب مساره (مراجعةُ الشيفرة). وبلا توهّجٍ تجتاز الألوانُ أدنى كثافة (يحرسه L0
+ * للألوان السبعة وعيّنات)؛ ولونٌ لا يجتاز حتّى بلا توهّجٍ يُقال في سجلّ المضيف ويُكتب بلا توهّج.
+ */
+const glowMemo = new Map();
+function glowFor(accent, theme, look) {
+  const key = `${theme.label}|${accent}|${look.opacity}|${look.glow}`;
+  if (glowMemo.has(key)) return glowMemo.get(key);
+  const ok = (p) => Object.values(glassChecks(accent, theme, glassFor(look.opacity, p / 100)).margin).every((m) => m >= 1);
+  let best = -1;
+  while (best < look.glow && ok(best + 1)) best++;
+  if (best < 0) {
+    console.error(`[AC-04] ${accent} لا يُقرأ فوق زجاج ${theme.label} بكثافة ${look.opacity} حتّى بلا توهّج`);
+    best = 0;
+  }
+  if (glowMemo.size >= FIT_MEMO_MAX) glowMemo.delete(glowMemo.keys().next().value);
+  glowMemo.set(key, best);
+  return best;
+}
+
+/** شفافيّةٌ ‎0–255‎ بايتًا ست عشريًّا يُلحَق بـ‎#RRGGBB‎. */
+function alphaHex(a) {
+  return Math.min(255, Math.max(0, Math.round(a))).toString(16).padStart(2, "0").toUpperCase();
 }
 
 /** أدنى «تباينٍ ÷ حدِّه» للنصّ فوق الزجاج عند ذروة التوهّج بهذا اللون (‏‎≥1‎ يجتاز). */
@@ -453,31 +518,58 @@ function customizationsFor(accent, theme) {
   };
 }
 
-/** ما ينبغي أن نملكه: `{ "[لافتة السمة]": { مفتاح: قيمة } }`، فارغٌ للفيروزيّ. */
-function desiredBlocks(id, customHex) {
+/**
+ * ما ينبغي أن نملكه: `{ "[لافتة السمة]": { مفتاح: قيمة } }`، فارغٌ للفيروزيّ بالمظهر الافتراضيّ. ولونُ التوهّج
+ * (‏mihrab.glassGlow) يُكتب حين يخفّ عن الكامل وحدَه — بلونها في كلّ سمة، والفيروزيُّ معه بقيمة السمة —
+ * ولا يُكتب بلا زجاج (البوّابةُ مطفأةٌ فلا توهّجَ يُرسَم).
+ */
+function desiredBlocks(id, customHex, look = DEFAULT_LOOK) {
   const r = resolveAccent(id, customHex);
-  if (!r) return {};
   const teal = ACCENTS.find((a) => a.id === DEFAULT_ID);
   const out = {};
   for (const t of ["dark", "light"]) {
-    if (r[t] !== teal[t]) out[`[${THEMES[t].label}]`] = customizationsFor(r[t], THEMES[t]);
+    const accent = r ? r[t] : teal[t];
+    const keys = r && r[t] !== teal[t] ? customizationsFor(accent, THEMES[t]) : {};
+    // يُكتب حين يخفّ التوهّج، **وحين يشفّ الزجاجُ عن الافتراض ولو لم يخفّ**: بلا قيمةٍ مكتوبةٍ ترسم الورقةُ احتياطَها
+    // المخفَّفَ بالكثافة (لمن عطّل الامتداد) — وهو أخفُّ ممّا يُقرأ فعلًا بهذا اللون.
+    if (look.frosted) {
+      const p = glowFor(accent, THEMES[t], look);
+      if (p < 100 || look.opacity < OPACITY_DEFAULT) keys[GLOW_COLOR] = accent + alphaHex(alphaByte(p));
+    }
+    if (Object.keys(keys).length) out[`[${THEMES[t].label}]`] = keys;
   }
   return out;
+}
+
+/** المظهرُ الحاليّ من الإعدادات. */
+function readLook(vscode) {
+  const wb = vscode.workspace.getConfiguration("workbench");
+  return lookOf(wb.get(FROSTED_KEY, true), wb.get(OPACITY_KEY, OPACITY_DEFAULT),
+    vscode.workspace.getConfiguration(SECTION).get(GLOW_KEY, 100));
 }
 
 /**
  * ما نكتبه لأيّ لونٍ في القائمة أو للّون المخصَّص الحاليّ، لكلّ كتلة — لاستعادة الملكيّة حين تغيب حالتُنا كلُّها:
  * كلُّ مفتاحٍ في الملفّ قيمتُه إحدى هذه نعدّه لنا (ولا يُستعاد ما عدّله المستخدم).
  */
-function recoverOwned(current, customHex) {
+function recoverOwned(current, customHex, look = DEFAULT_LOOK) {
   const owned = {};
   const ids = ACCENTS.map((a) => a.id).concat(parseHex(customHex) ? [CUSTOM_ID] : []);
   for (const id of ids) {
-    for (const [block, keys] of Object.entries(desiredBlocks(id, customHex))) {
+    for (const [block, keys] of Object.entries(desiredBlocks(id, customHex, look))) {
       const b = current && current[block];
       if (!b || typeof b !== "object") continue;
       for (const [k, v] of Object.entries(keys)) if (b[k] === v) (owned[block] = owned[block] || {})[k] = v;
     }
+  }
+  // ‏[AC-04] ولونُ التوهّج بأيّ شفافيّة: كتبناه بمظهرٍ تغيّر منذ ذلك (كثافةٌ أو قوّة) — فلا يطابق ما نريده الآن، وكان
+  // يُعَدّ للمستخدم فيبقى توهّجٌ مخفَّفٌ لا يُمحى (مراجعتا الشيفرة والاختبارات). لنا إن كان لونُه لوناً نكتبه في هذه السمة.
+  for (const t of ["dark", "light"]) {
+    const block = `[${THEMES[t].label}]`, b = current && current[block];
+    const v = b && typeof b === "object" && b[GLOW_COLOR];
+    if (typeof v !== "string" || !/^#[0-9A-F]{8}$/.test(v)) continue;
+    const ours = ids.map((id) => (resolveAccent(id, customHex) || ACCENTS.find((a) => a.id === DEFAULT_ID))[t]);
+    if (ours.includes(v.slice(0, 7))) (owned[block] = owned[block] || {})[GLOW_COLOR] = v;
   }
   return owned;
 }
@@ -529,6 +621,9 @@ function mergeCustomizations(current, owned, desired) {
     const users = (k) => k in b && b[k] !== keys[k]; // للمستخدم — لا ندهسه
     for (const [k, v] of Object.entries(keys)) {
       if (users(k)) continue;
+      // ‏[AC-03] التوهّجُ بلون التمييز: إن كتب المستخدمُ ‏focusBorder بنفسه فالتوهّجُ يتبعه (افتراضُ اللون المساهَم) —
+      // ولونُنا بشفافيّةٍ كان يقلب لونَ التوهّج إلى لوننا حين يخفّ (مراجعةُ الشيفرة).
+      if (k === GLOW_COLOR && users("focusBorder")) continue;
       const pair = PAIRS.find((g) => g.includes(k));
       if (pair && pair.some((x) => x !== k && (x in keys ? users(x) : x in b))) continue;
       b[k] = v;
@@ -554,7 +649,8 @@ async function apply(vscode, state) {
     seedFit(hex, THEMES.dark, fit.dark);
     seedFit(hex, THEMES.light, fit.light);
   }
-  const desired = desiredBlocks(id, hex);
+  const look = readLook(vscode);
+  const desired = desiredBlocks(id, hex, look);
   if (id === CUSTOM_ID) {
     const r = resolveAccent(CUSTOM_ID, hex);
     if (r && !(fit && fit.hex === hex && fit.dark === r.dark && fit.light === r.light)) {
@@ -565,7 +661,7 @@ async function apply(vscode, state) {
   const inspected = wb.inspect("colorCustomizations") || {};
   const current = inspected.globalValue || {};
   const saved = state.get(OWNED_STATE_KEY);
-  const before = saved === undefined ? recoverOwned(current, hex) : saved;
+  const before = saved === undefined ? recoverOwned(current, hex, look) : saved;
   const { result, owned } = mergeCustomizations(current, before, desired);
   if (JSON.stringify(result) !== JSON.stringify(current)) {
     // أثناء الكتابة نملك القديمَ والجديدَ معًا: إن فشلت (ملفٌّ تالفٌ، أو نافذتان) بقي في الملفّ القديمُ والحالةُ تعرفه —
@@ -575,7 +671,7 @@ async function apply(vscode, state) {
     await wb.update("colorCustomizations", empty ? undefined : result, vscode.ConfigurationTarget.Global);
   }
   await state.update(OWNED_STATE_KEY, owned);
-  return { id, hex };
+  return { id, hex, look };
 }
 
 async function setAccent(vscode, id) {
@@ -711,7 +807,8 @@ function activateAccent(vscode, context) {
     for (let i = 0; i < 3; i++) {
       const done = await apply(vscode, state);
       const conf = vscode.workspace.getConfiguration(SECTION);
-      if (conf.get(ACCENT_KEY, DEFAULT_ID) === done.id && conf.get(CUSTOM_KEY, "") === done.hex) return;
+      if (conf.get(ACCENT_KEY, DEFAULT_ID) === done.id && conf.get(CUSTOM_KEY, "") === done.hex &&
+          JSON.stringify(readLook(vscode)) === JSON.stringify(done.look)) return;
     }
   };
   const run = () => (queue = queue.then(settled).catch((e) => console.error("[AC-01] تعذّر تطبيقُ لون التطبيق:", e)));
@@ -729,7 +826,9 @@ function activateAccent(vscode, context) {
     vscode.commands.registerCommand(CHOOSE_CMD, () => choose(vscode, ctx)),
     vscode.commands.registerCommand(PICK_CMD, () => pickCustom(vscode, undefined, ctx)),
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration(SECTION + "." + ACCENT_KEY) || e.affectsConfiguration(SECTION + "." + CUSTOM_KEY)) run();
+      // ‏[AC-03/04] والمظهرُ: قوّةُ التوهّج، وكثافةُ الزجاج (يُخفَّف التوهّجُ بها)، والزجاجُ نفسُه (بلا زجاجٍ لا توهّج).
+      if ([SECTION + "." + ACCENT_KEY, SECTION + "." + CUSTOM_KEY, SECTION + "." + GLOW_KEY,
+        "workbench." + OPACITY_KEY, "workbench." + FROSTED_KEY].some((k) => e.affectsConfiguration(k))) run();
     }),
   ];
 }
@@ -758,6 +857,18 @@ module.exports = {
   tabPillOf,
   glassContrast,
   glassChecks,
+  glassFor,
+  glowFor,
+  alphaByte,
+  lookOf,
+  readLook,
+  alphaHex,
+  GLOW_KEY,
+  OPACITY_KEY,
+  FROSTED_KEY,
+  GLOW_COLOR,
+  DEFAULT_LOOK,
+  OPACITY_MIN,
   saturate,
   seedFit,
   recoverOwned,

@@ -7929,7 +7929,7 @@
     {
       "id": "glass-glow-bottom-orange-returns",
       "file": "patches/mihrab-glass.css",
-      "old": "at 100% 100%, color-mix(in srgb, var(--vscode-focusBorder) var(--mihrab-glow-bottom)",
+      "old": "at 100% 100%, color-mix(in srgb, var(--mihrab-glow-color) var(--mihrab-glow-bottom)",
       "new": "at 100% 100%, color-mix(in srgb, #E0A84A var(--mihrab-glow-bottom)",
       "expect": "توهّجٌ ليس من لون التمييز",
       "why": "[القسم 5 — لونُ التطبيق] التوهّجُ البرتقاليُّ يعود في زاويةٍ واحدة — وطلبُ المالك إزالتُه.",
@@ -8019,8 +8019,8 @@
     {
       "id": "accent-act-custom-event-ignored",
       "file": "extensions/mihrab-welcome/accent-color.js",
-      "old": " || e.affectsConfiguration(SECTION + \".\" + CUSTOM_KEY)) run();",
-      "new": ") run();",
+      "old": "SECTION + \".\" + CUSTOM_KEY, SECTION + \".\" + GLOW_KEY,",
+      "new": "SECTION + \".\" + GLOW_KEY,",
       "expect": "التفعيل: الإقلاعُ يطبّق",
       "why": "[القسم 5 — لونُ التطبيق] تغييرُ اللون المخصَّص و«مخصَّص» مختارٌ أصلًا لا يُطبَّق.",
       "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
@@ -8039,8 +8039,8 @@
     {
       "id": "accent-act-no-recheck",
       "file": "extensions/mihrab-welcome/accent-color.js",
-      "old": "if (conf.get(ACCENT_KEY, DEFAULT_ID) === done.id && conf.get(CUSTOM_KEY, \"\") === done.hex) return;",
-      "new": "return;",
+      "old": "if (conf.get(ACCENT_KEY, DEFAULT_ID) === done.id && conf.get(CUSTOM_KEY, \"\") === done.hex &&",
+      "new": "if (true ||",
       "expect": "إعدادٌ تغيّر أثناء التطبيق",
       "why": "[القسم 5 — لونُ التطبيق] نافذةٌ متأخّرةٌ تكتب لونًا قديمًا بعد الجديد ولا يصلها حدثٌ يصحّحه.",
       "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
@@ -8079,7 +8079,7 @@
     {
       "id": "accent-apply-no-recover",
       "file": "extensions/mihrab-welcome/accent-color.js",
-      "old": "saved === undefined ? recoverOwned(current, hex) : saved",
+      "old": "saved === undefined ? recoverOwned(current, hex, look) : saved",
       "new": "saved || {}",
       "expect": "حالةٌ غائبةٌ والملفُّ بلونٍ قديم",
       "why": "[القسم 5 — لونُ التطبيق] حالةٌ ضاعت (إعادةُ تثبيت): اللونُ القديمُ يعلَق للأبد.",
@@ -8119,8 +8119,8 @@
     {
       "id": "accent-custom-teal-writes",
       "file": "extensions/mihrab-welcome/accent-color.js",
-      "old": "    if (r[t] !== teal[t]) out[",
-      "new": "    out[",
+      "old": "const keys = r && r[t] !== teal[t] ? customizationsFor(accent, THEMES[t]) : {};",
+      "new": "const keys = r ? customizationsFor(accent, THEMES[t]) : {};",
       "expect": "لونٌ مخصَّصٌ يساوي الفيروزيَّ",
       "why": "[القسم 5 — لونُ التطبيق] «مخصَّص ‎#31A796‎» يكتب تحويمًا وتحديدًا غيرَ ما في السمة فيبدو غيرَ الفيروزيّ.",
       "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
@@ -12718,6 +12718,286 @@
       "new": "from lint_checks._contrast import AA_MIN, _contrast, _luminance, _parse_hex, _srgb_to_lin, colors_of  # noqa: E402\n",
       "expect": "تستورد من مساعدٍ اسمًا لا تستعمله",
       "why": "[TST-04] نقطةُ الدخول تستورد من المساعد اسمًا لا يستعمله فيها شيء: هكذا يبقى الاستيرادُ بعد نقل آخر مستهلكيه."
+    },
+    {
+      "id": "look-tint-floor-returns",
+      "file": "patches/mihrab-glass.css",
+      "old": "--mihrab-glass-tint: calc(var(--mihrab-glass-tint-base) + var(--modern-ui-glass-opacity, 80%) - 80%);",
+      "new": "--mihrab-glass-tint: max(var(--mihrab-glass-tint-base), calc(var(--mihrab-glass-tint-base) + var(--modern-ui-glass-opacity, 80%) - 80%));",
+      "expect": "معادلةُ --mihrab-glass-tint تغيّرت",
+      "why": "[القسم 6ب — مظهرُ الزجاج] الكثافةُ لا تنزل عن ‎45%‎: منزلقُ الشفافيّة يتحرّك ولا يتغيّر شيء.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "look-glow-color-ignored",
+      "file": "patches/mihrab-glass.css",
+      "old": "--mihrab-glow-color: var(--vscode-mihrab-glassGlow, color-mix(in srgb, var(--vscode-focusBorder) calc(100% - max(0%, 80% - var(--modern-ui-glass-opacity, 80%)) * 2), transparent));",
+      "new": "--mihrab-glow-color: var(--vscode-focusBorder);",
+      "expect": "--mihrab-glow-color ليس بالصيغة",
+      "why": "[القسم 6ب — مظهرُ الزجاج] التوهّجُ لا يقرأ ما يكتبه الامتداد: قوّتُه وتخفيفُه لا يُرسَمان.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "look-pkg-default-teal",
+      "file": "extensions/mihrab-welcome/package.json",
+      "old": "\"defaults\": { \"dark\": \"focusBorder\",",
+      "new": "\"defaults\": { \"dark\": \"#31A796\",",
+      "expect": "mihrab.glassGlow غيرُ مساهَمٍ",
+      "why": "[القسم 6ب — مظهرُ الزجاج] افتراضُ لون التوهّج فيروزيٌّ ثابت: كلُّ لونٍ آخر يتوهّج فيروزيًّا.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "look-js-tint-fixed",
+      "file": "extensions/mihrab-welcome/accent-color.js",
+      "old": "tint: G.tint + (opacity - OPACITY_DEFAULT) / 100,",
+      "new": "tint: G.tint,",
+      "expect": "يرسب في حرّاس الزجاج",
+      "why": "[القسم 6ب — مظهرُ الزجاج] نموذجُ الامتداد يقيس الكثافةَ الافتراضيّة دائمًا فلا يُخفّف التوهّجَ فوق زجاجٍ أشفّ.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "look-overcapped",
+      "file": "extensions/mihrab-welcome/accent-color.js",
+      "old": "  while (best < look.glow && ok(best + 1)) best++;\n",
+      "new": "  while (best < look.glow && ok(best + 1)) best++;\n  if (best > 0 && best < look.glow) best--;\n",
+      "expect": "تخفيفٌ بلا داع",
+      "why": "[القسم 6ب — مظهرُ الزجاج] التوهّجُ يُخفَّف أكثرَ ممّا يلزم.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "look-no-cap",
+      "file": "extensions/mihrab-welcome/accent-color.js",
+      "old": "  while (best < look.glow && ok(best + 1)) best++;\n",
+      "new": "  best = look.glow;\n",
+      "expect": "زجاجٌ أشفّ",
+      "why": "[القسم 6ب — مظهرُ الزجاج] لا تخفيف: النصُّ فوق زجاجٍ أشفّ وتوهّجٍ كاملٍ لا يُقرأ.",
+      "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+      "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+    },
+    {
+      "id": "look-inactive-unscaled",
+      "file": "extensions/mihrab-welcome/accent-color.js",
+      "old": "tealInactive: G.tealInactive * k, bottomInactive: G.bottomInactive * k",
+      "new": "tealInactive: G.tealInactive, bottomInactive: G.bottomInactive",
+      "expect": "نموذجُ الزجاج بالمظهر",
+      "why": "[القسم 6ب — مظهرُ الزجاج] توهّجُ النافذة غير النشطة لا يتبع القوّة.",
+      "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+      "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+    },
+    {
+      "id": "look-solid-writes",
+      "file": "extensions/mihrab-welcome/accent-color.js",
+      "old": "    if (look.frosted) {\n",
+      "new": "    if (true) {\n",
+      "expect": "بلا زجاجٍ لا يُكتب توهّج",
+      "why": "[القسم 6ب — مظهرُ الزجاج] بلا زجاجٍ يُكتب توهّجٌ لا يُرسَم.",
+      "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+      "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+    },
+    {
+      "id": "look-opacity-event-ignored",
+      "file": "extensions/mihrab-welcome/accent-color.js",
+      "old": "\"workbench.\" + OPACITY_KEY, ",
+      "new": "",
+      "expect": "التطبيق: تغييرُ القوّة أو الكثافة",
+      "why": "[القسم 6ب — مظهرُ الزجاج] تغييرُ الكثافة لا يُعيد الحساب فيبقى توهّجٌ كاملٌ فوق زجاجٍ أشفّ.",
+      "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+      "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+    },
+    {
+      "id": "look-recheck-ignores-look",
+      "file": "extensions/mihrab-welcome/accent-color.js",
+      "old": " &&\n          JSON.stringify(readLook(vscode)) === JSON.stringify(done.look)) return;",
+      "new": ") return;",
+      "expect": "كثافةٌ تغيّرت أثناء التطبيق",
+      "why": "[القسم 6ب — مظهرُ الزجاج] كثافةٌ غيّرتها نافذةٌ أخرى أثناء التطبيق لا يُعاد لها.",
+      "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+      "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+    },
+    {
+      "id": "look-memo-ignores-opacity",
+      "file": "extensions/mihrab-welcome/accent-color.js",
+      "old": "`${theme.label}|${accent}|${look.opacity}|${look.glow}`",
+      "new": "`${theme.label}|${accent}|${look.glow}`",
+      "expect": "زجاجٌ أشفّ",
+      "why": "[القسم 6ب — مظهرُ الزجاج] ذاكرةُ التخفيف لا تعرف الكثافة: تخفيفُ كثافةٍ يُطبَّق على أخرى.",
+      "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+      "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+    },
+    {
+      "id": "look-clamp-missing",
+      "file": "extensions/mihrab-welcome/accent-color.js",
+      "old": "opacity: num(opacity) ? Math.min(OPACITY_MAX, Math.max(OPACITY_MIN, opacity)) : OPACITY_DEFAULT,",
+      "new": "opacity: num(opacity) ? opacity : OPACITY_DEFAULT,",
+      "expect": "الإعداداتُ تُقصَر على مداها",
+      "why": "[القسم 6ب — مظهرُ الزجاج] كثافةٌ خارجَ المدى تُحسَب كما هي.",
+      "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+      "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+    },
+    {
+      "id": "look-pkg-scope",
+      "file": "extensions/mihrab-welcome/package.json",
+      "old": "\"mihrab.appearance.glowStrength\": {\n          \"type\": \"integer\",\n          \"scope\": \"application\",",
+      "new": "\"mihrab.appearance.glowStrength\": {\n          \"type\": \"integer\",\n          \"scope\": \"window\",",
+      "expect": "glowStrength",
+      "why": "[القسم 6ب — مظهرُ الزجاج] قوّةُ التوهّج في مساحة العمل تُخفي ما تكتبه الأداة.",
+      "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+      "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+    },
+    {
+      "id": "look-fallback-full",
+      "file": "patches/mihrab-glass.css",
+      "old": "calc(100% - max(0%, 80% - var(--modern-ui-glass-opacity, 80%)) * 2)",
+      "new": "100%",
+      "expect": "--mihrab-glow-color ليس بالصيغة",
+      "why": "[القسم 6ب — مظهرُ الزجاج] بلا امتدادٍ يُرسَم توهّجٌ كاملٌ فوق زجاجٍ ‎15%‎.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "look-fallback-too-weak-slope",
+      "file": "patches/mihrab-glass.css",
+      "old": "var(--modern-ui-glass-opacity, 80%)) * 2), transparent));",
+      "new": "var(--modern-ui-glass-opacity, 80%)) * 1), transparent));",
+      "expect": "--mihrab-glow-color ليس بالصيغة",
+      "why": "[القسم 6ب — مظهرُ الزجاج] احتياطُ الورقة يخفّ أقلَّ ممّا يلزم.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "look-css-sets-glow",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t\t--mihrab-glow-bottom: 30%;\n\t\t\t/* [AC-03]",
+      "new": "\t\t\t--mihrab-glow-bottom: 30%;\n\t\t\t--vscode-mihrab-glassGlow: var(--vscode-focusBorder);\n\t\t\t/* [AC-03]",
+      "expect": "الورقةُ تضبط",
+      "why": "[القسم 6ب — مظهرُ الزجاج] الورقةُ تغلب ما يكتبه الامتداد.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "look-byte-unrounded",
+      "file": "extensions/mihrab-welcome/accent-color.js",
+      "old": "  return Math.round(p * 2.55);\n",
+      "new": "  return Math.ceil(p * 2.55 + 1);\n",
+      "expect": "يُرسَم بها نفسِها",
+      "why": "[القسم 6ب — مظهرُ الزجاج] البايتُ المكتوبُ يُرسَم أقوى ممّا قيس.",
+      "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+      "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+    },
+    {
+      "id": "look-binary-search-returns",
+      "file": "extensions/mihrab-welcome/accent-color.js",
+      "old": "  while (best < look.glow && ok(best + 1)) best++;\n",
+      "new": "  best = look.glow; while (best > 0 && !ok(best)) best--;\n",
+      "expect": "لا يرسب ما دونها",
+      "why": "[القسم 6ب — مظهرُ الزجاج] بحثٌ من الأعلى يقع على قيمةٍ ناجحةٍ معزولةٍ فوق أوّل رسوب.",
+      "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+      "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+    },
+    {
+      "id": "look-write-only-when-capped",
+      "file": "extensions/mihrab-welcome/accent-color.js",
+      "old": "if (p < 100 || look.opacity < OPACITY_DEFAULT) keys[GLOW_COLOR]",
+      "new": "if (p < 100) keys[GLOW_COLOR]",
+      "expect": "زجاجٌ أشفّ: يُخفَّف التوهّجُ لكلّ سمة",
+      "why": "[القسم 6ب — مظهرُ الزجاج] زجاجٌ أشفُّ لم يخفّ توهّجُه لا يُكتب فترسم الورقةُ احتياطَها الأخفّ.",
+      "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+      "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+    },
+    {
+      "id": "look-recover-current-only",
+      "file": "extensions/mihrab-welcome/accent-color.js",
+      "old": "    if (ours.includes(v.slice(0, 7))) (owned[block] = owned[block] || {})[GLOW_COLOR] = v;\n",
+      "new": "",
+      "expect": "توهّجُنا القديمُ يُعرَف بلونه",
+      "why": "[القسم 6ب — مظهرُ الزجاج] توهّجٌ كتبناه بمظهرٍ تغيّر يُعَدّ للمستخدم فلا يُمحى.",
+      "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+      "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+    },
+    {
+      "id": "look-glow-over-user-focus",
+      "file": "extensions/mihrab-welcome/accent-color.js",
+      "old": "      if (k === GLOW_COLOR && users(\"focusBorder\")) continue;\n",
+      "new": "",
+      "expect": "التوهّجُ يتبعه",
+      "why": "[القسم 6ب — مظهرُ الزجاج] توهّجٌ بلوننا فوق ‏focusBorder كتبه المستخدم.",
+      "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+      "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+    },
+    {
+      "id": "look-glow-event-ignored",
+      "file": "extensions/mihrab-welcome/accent-color.js",
+      "old": "SECTION + \".\" + GLOW_KEY,\n",
+      "new": "\n",
+      "expect": "التطبيق: تغييرُ القوّة أو الكثافة",
+      "why": "[القسم 6ب — مظهرُ الزجاج] تغييرُ قوّة التوهّج لا يُعيد الكتابة.",
+      "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+      "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+    },
+    {
+      "id": "look-frosted-event-ignored",
+      "file": "extensions/mihrab-welcome/accent-color.js",
+      "old": ", \"workbench.\" + FROSTED_KEY]",
+      "new": "]",
+      "expect": "التطبيق: تغييرُ القوّة أو الكثافة",
+      "why": "[القسم 6ب — مظهرُ الزجاج] إطفاءُ الزجاج لا يمحو التوهّجَ المكتوب.",
+      "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+      "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+    },
+    {
+      "id": "look-memo-ignores-theme",
+      "file": "extensions/mihrab-welcome/accent-color.js",
+      "old": "`${theme.label}|${accent}|${look.opacity}|${look.glow}`",
+      "new": "`${accent}|${look.opacity}|${look.glow}`",
+      "expect": "لا يرسب ما دونها",
+      "why": "[القسم 6ب — مظهرُ الزجاج] اللونُ نفسُه في السمتين يأخذ تخفيفَ أوّلهما.",
+      "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+      "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+    },
+    {
+      "id": "ring-not-drawn",
+      "file": "patches/mihrab-glass.css",
+      "old": "inset 0 1px 0 var(--mihrab-glass-edge), inset 0 0 0 1px var(--mihrab-glass-ring);",
+      "new": "inset 0 1px 0 var(--mihrab-glass-edge);",
+      "expect": "لا يُرسَم على طبقة البطاقة",
+      "why": "[القسم 6ب — مظهرُ الزجاج] الإطارُ معرَّفٌ ولا يُرسَم فتذوب البطاقةُ بلا توهّج.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "ring-dark-faint",
+      "file": "patches/mihrab-glass.css",
+      "old": "var(--vscode-activityBar-inactiveForeground) 20%, transparent);",
+      "new": "var(--vscode-activityBar-inactiveForeground) 8%, transparent);",
+      "expect": "تذوب البطاقةُ بلا توهّج",
+      "why": "[القسم 6ب — مظهرُ الزجاج] إطارُ الداكنة أخفتُ من أن يُرى.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "ring-light-faint",
+      "file": "patches/mihrab-glass.css",
+      "old": "var(--vscode-activityBar-inactiveForeground) 30%, transparent);",
+      "new": "var(--vscode-activityBar-inactiveForeground) 10%, transparent);",
+      "expect": "تذوب البطاقةُ بلا توهّج",
+      "why": "[القسم 6ب — مظهرُ الزجاج] إطارُ الفاتحة أخفتُ من أن يُرى بين سطحين كريميّين.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "ring-dark-none",
+      "file": "patches/mihrab-glass.css",
+      "old": "--mihrab-glass-ring: color-mix(in srgb, var(--vscode-activityBar-inactiveForeground) 20%, transparent);",
+      "new": "--mihrab-glass-ring: transparent;",
+      "expect": "لا إطارَ للبطاقة",
+      "why": "[القسم 6ب — مظهرُ الزجاج] الداكنةُ بلا إطار.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
     }
   ]
 }
