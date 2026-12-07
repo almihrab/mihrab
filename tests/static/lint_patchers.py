@@ -9572,26 +9572,29 @@ def _net_get_repo_run(fails):
     assert bash, "لا bash لتشغيل get_repo.sh المرقَّع [NET-01]"
     rc, out = _net_patched(_GET_REPO)
     assert rc == 0
-    head = ("set -e\nn=0\ntrap 'echo calls=$n' EXIT\n"
+    head = ("set -e\nn=0\ns=0\ntrap 'echo calls=$n slept=$s' EXIT\n"
             "git() { [ \"$1\" = fetch ] || return 0; n=$((n+1)); [ \"$n\" -gt %d ]; }\n"
-            "sleep() { :; }\nMS_COMMIT=abc\n" % fails)
+            "sleep() { s=$((s+$1)); }\nMS_COMMIT=abc\n" % fails)
     with _tf.TemporaryDirectory() as d:
         sp = os.path.join(d, "s.sh")
         with open(sp, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(head + out)
         r = subprocess.run([bash, sp.replace("\\", "/")], capture_output=True, timeout=60)
-    m = _re.search(rb"calls=(\d+)", r.stdout)
-    return r.returncode, int(m.group(1)) if m else -1   # محاولاتُ الجلب وحدَها
+    m = _re.search(rb"calls=(\d+) slept=(\d+)", r.stdout)
+    # محاولاتُ الجلب وحدَها، وثواني الانتظار التي طُلبت بينها
+    return (r.returncode,) + ((int(m.group(1)), int(m.group(2))) if m else (-1, -1))
 
 
 @check("جلبُ vscode يُعاد بعد فشلٍ عابر، والفشلُ الأخيرُ يُسقط [NET-01]")
 def _get_repo_retry_behaviour():
     """يُشغَّل الناتجُ نفسُه في bash: فشلان ثمّ نجاحٌ ⇒ خروجٌ بصفرٍ بعد ثلاث محاولات؛ وفشلٌ دائمٌ
     ⇒ خروجٌ غيرُ صفريٍّ بعد أربع — لا حلقةٌ تنتهي فيمضي السكربتُ بلا شجرة."""
-    rc, calls = _net_get_repo_run(2)
+    rc, calls, slept = _net_get_repo_run(2)
     assert rc == 0 and calls == 3, "فشلان عابران ثمّ نجاح ⇒ خروجٌ %d بعد %d محاولة، والمطلوب 0 بعد 3 [NET-01]" % (rc, calls)
-    rc, calls = _net_get_repo_run(99)
+    assert slept == 90, "get_repo.sh: انتظارٌ %d ثانيةً بين فشلَين ونجاح، والمطلوب 30+60 — إعادةٌ فوريّة لا تنفع مع 429 [NET-01]" % slept
+    rc, calls, slept = _net_get_repo_run(99)
     assert rc != 0 and calls == 4, "فشلٌ دائم ⇒ خروجٌ %d بعد %d محاولة، والمطلوب غيرُ صفريٍّ بعد 4 [NET-01]" % (rc, calls)
+    assert slept == 180, "get_repo.sh: انتظارٌ %d ثانيةً قبل الفشل الأخير، والمطلوب 30+60+90 [NET-01]" % slept
 
 
 @check("build.sh يرقّع get_repo.sh قبل أن يبدأ dev/build.sh [NET-01]")
@@ -9626,30 +9629,36 @@ def _net_prepare_run(fails, existing):
             fh.write('#!/usr/bin/env bash\nn=$(( $(cat "%s" 2>/dev/null || echo 0) + 1 )); echo "$n" > "%s"\n'
                      '[ "$n" -le %d ] && exit 128\n'
                      '[ "$1" = clone ] && mkdir -p "${@: -1}/.git"\nexit 0\n' % (cnt, cnt, fails))
+        slept = _posix(os.path.join(d, "slept"))
         with open(os.path.join(fake, "sleep"), "w", encoding="utf-8", newline="\n") as fh:
-            fh.write("#!/usr/bin/env bash\nexit 0\n")
+            fh.write('#!/usr/bin/env bash\necho $(( $(cat "%s" 2>/dev/null || echo 0) + $1 )) > "%s"\n' % (slept, slept))
         for f in ("git", "sleep"):
             os.chmod(os.path.join(fake, f), 0o755)
         cmd = 'export PATH="%s:$PATH"; bash "%s/build/prepare.sh"' % (_posix(fake), _posix(d))
         r = subprocess.run([bash, "-c", cmd], capture_output=True, timeout=60)
-        try:
-            with open(os.path.join(d, "count"), encoding="utf-8") as fh:
-                calls = int(fh.read().strip())
-        except (OSError, ValueError):
-            calls = 0
-    return r.returncode, calls
+        vals = []
+        for name in ("count", "slept"):
+            try:
+                with open(os.path.join(d, name), encoding="utf-8") as fh:
+                    vals.append(int(fh.read().strip()))
+            except (OSError, ValueError):
+                vals.append(0)
+    return (r.returncode,) + tuple(vals)   # رمزُ الخروج، ونداءاتُ git، وثواني الانتظار
 
 
 @check("prepare.sh يعيد الاستنساخَ والجلبَ بعد فشلٍ عابر، والفشلُ الأخيرُ يُسقط [NET-01]")
 def _prepare_sh_retry_behaviour():
     """استنساخٌ يفشل مرّتين ثمّ ينجح ⇒ صفرٌ بعد ثلاث؛ ويفشل دائمًا ⇒ غيرُ صفريٍّ بعد أربع. وشجرةٌ
     موجودة: جلبٌ يفشل مرّةً ثمّ ينجح ثمّ `checkout` ⇒ صفرٌ بعد ثلاثة استدعاءات."""
-    rc, calls = _net_prepare_run(2, existing=False)
+    rc, calls, slept = _net_prepare_run(2, existing=False)
     assert rc == 0 and calls == 3, "استنساخٌ يفشل مرّتين ⇒ خروجٌ %d بعد %d، والمطلوب 0 بعد 3 [NET-01]" % (rc, calls)
-    rc, calls = _net_prepare_run(99, existing=False)
+    assert slept == 90, "prepare.sh: انتظارٌ %d ثانيةً بين فشلَين ونجاح، والمطلوب 30+60 — إعادةٌ فوريّة لا تنفع مع 429 [NET-01]" % slept
+    rc, calls, slept = _net_prepare_run(99, existing=False)
     assert rc != 0 and calls == 4, "استنساخٌ يفشل دائمًا ⇒ خروجٌ %d بعد %d، والمطلوب غيرُ صفريٍّ بعد 4 [NET-01]" % (rc, calls)
-    rc, calls = _net_prepare_run(1, existing=True)
+    assert slept == 180, "prepare.sh: انتظارٌ %d ثانيةً قبل الفشل الأخير، والمطلوب 30+60+90 [NET-01]" % slept
+    rc, calls, slept = _net_prepare_run(1, existing=True)
     assert rc == 0 and calls == 3, "جلبٌ يفشل مرّةً في شجرةٍ موجودة ⇒ خروجٌ %d بعد %d، والمطلوب 0 بعد 3 [NET-01]" % (rc, calls)
+    assert slept == 30, "prepare.sh: انتظارٌ %d ثانيةً بعد جلبٍ فشل مرّة، والمطلوب 30 [NET-01]" % slept
 
 
 def _net_ps1_run(fails):
@@ -9666,19 +9675,19 @@ def _net_ps1_run(fails):
     m = _re.search(r"^function Invoke-NetRetry\b.*?^}", src, _re.M | _re.S)
     assert m, "prepare.ps1 بلا `function Invoke-NetRetry` — الاستنساخُ بلا إعادة [NET-01]"
     body = ("$ErrorActionPreference = 'Stop'\n" + m.group(0) + "\n"
-            "function Start-Sleep { param($Seconds) }\n$global:n = 0\n"
+            "function Start-Sleep { param($Seconds) $global:s += $Seconds }\n$global:n = 0\n$global:s = 0\n"
             "try { Invoke-NetRetry { $global:n++; if ($global:n -le %d) { $global:LASTEXITCODE = 128 } "
             "else { $global:LASTEXITCODE = 0 } } 'x'; $t = 0 } catch { $t = 1 }\n"
-            "Write-Output \"calls=$($global:n) threw=$t\"\n" % fails)
+            "Write-Output \"calls=$($global:n) threw=$t slept=$($global:s)\"\n" % fails)
     with _tf.TemporaryDirectory() as d:
         sp = os.path.join(d, "t.ps1")
         with open(sp, "w", encoding="utf-8-sig", newline="\n") as fh:   # ‏BOM: PowerShell 5.1 يقرأ بلاه بترميز النظام
             fh.write(body)
         r = subprocess.run([ps, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", sp],
                            capture_output=True, timeout=120)
-    got = _re.search(rb"calls=(\d+) threw=(\d)", r.stdout)
+    got = _re.search(rb"calls=(\d+) threw=(\d) slept=(\d+)", r.stdout)
     assert got, "تشغيلُ Invoke-NetRetry لم يُخرج نتيجته: %r" % (r.stdout + r.stderr)[-300:]
-    return int(got.group(1)), got.group(2) == b"1"
+    return int(got.group(1)), got.group(2) == b"1", int(got.group(3))
 
 
 @check("prepare.ps1 يعيد الاستنساخَ بعد فشلٍ عابر، والفشلُ الأخيرُ يرمي [NET-01]")
@@ -9692,9 +9701,11 @@ def _prepare_ps1_retry_behaviour():
         assert os.environ.get("GITHUB_ACTIONS") != "true", "لا pwsh على عدّاء CI — prepare.ps1 لم يُقَس [NET-01]"
         print("  ⏭️ لا PowerShell هنا — prepare.ps1 لم يُقَس [NET-01]")
         return
-    assert r == (3, False), "فشلان ثمّ نجاح ⇒ %d نداءً ورميٌ=%s، والمطلوب 3 بلا رمي [NET-01]" % r
+    assert r[:2] == (3, False), "فشلان ثمّ نجاح ⇒ %d نداءً ورميٌ=%s، والمطلوب 3 بلا رمي [NET-01]" % r[:2]
+    assert r[2] == 90, "prepare.ps1: انتظارٌ %d ثانيةً بين فشلَين ونجاح، والمطلوب 30+60 — إعادةٌ فوريّة لا تنفع مع 429 [NET-01]" % r[2]
     r = _net_ps1_run(99)
-    assert r == (4, True), "فشلٌ دائم ⇒ %d نداءً ورميٌ=%s، والمطلوب 4 ورمي [NET-01]" % r
+    assert r[:2] == (4, True), "فشلٌ دائم ⇒ %d نداءً ورميٌ=%s، والمطلوب 4 ورمي [NET-01]" % r[:2]
+    assert r[2] == 180, "prepare.ps1: انتظارٌ %d ثانيةً قبل الفشل الأخير، والمطلوب 30+60+90 [NET-01]" % r[2]
 
 
 @check("كلُّ منصّةٍ تُعلِنُها الصفحةُ تُبنى وتُغلَّف [PKG-01]")
