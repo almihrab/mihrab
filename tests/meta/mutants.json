@@ -13128,6 +13128,76 @@
       "why": "[BR-07] مثالا JSDoc في electron.ts يُقرآن استدعاءً: يُسقط المنبعُ نوعَ React أو C فيبقى L0 أخضر، ولا يظهر العطبُ إلا في بناء macOS كامل.",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "css-theme-class-derivation",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_css.py",
+      "old": "cls = re.sub(r\"[^_a-zA-Z0-9-]\", \"-\", ext_id + \"-\" + path)",
+      "new": "cls = re.sub(r\"[^_a-zA-Z0-9-]\", \"_\", ext_id + \"-\" + path)",
+      "expect": "لا أصنافُ سمتَي الزجاج",
+      "why": "[TST-04 · _css] ‏_glass_theme_classes يشتقّ الصنفَ بغير قاعدة toCSSSelector: فجوةُ البطاقات وقواعدُ الزجاج تُقاس على أصنافٍ لا يضعها VS Code. (الرسالةُ نفسُها تنتظرها gap-hc-themes-included من جهة المُرقِّع؛ هذه من جهة الاشتقاق.)"
+    },
+    {
+      "id": "css-shape-rule-never",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_css.py",
+      "old": "    return part.startswith(_SHAPE_GATE) and part[len(_SHAPE_GATE):] in _SHAPE_TAILS\n",
+      "new": "    return False\n",
+      "expect": "خارج بوّابة الزجاج",
+      "why": "[TST-04 · _css] ‏_is_shape_rule لا يعرف قواعدَ الشكل القائمة بلا زجاج، فتُعدّ تسرّبًا خارج البوّابة. (النصُّ المنتظَر في رسائلَ عدّة: الطفرةُ في المساعد نفسِه، فأيُّ مستهلكٍ يحمرّ يكفي.)"
+    },
+    {
+      "id": "css-comments-not-stripped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_css.py",
+      "old": "            i = (j + 2) if j != -1 else n\n",
+      "new": "            i = i + 2\n",
+      "expect": "جزء محدّد غير مقصور على RTL",
+      "why": "[TST-04 · _css] ‏_strip_css_comments يُبقي نصَّ التعليق، فيُقرأ محدِّداتٍ وتحمرّ فحوصُ الأوراق على نثر."
+    },
+    {
+      "id": "css-selector-split-ignores-parens",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_css.py",
+      "old": "        if ch == \",\" and depth == 0:\n",
+      "new": "        if ch == \",\":\n",
+      "expect": "يُنشئ سياقَ تكديسٍ يحبس",
+      "why": "[TST-04 · _css] ‏_split_selector_list يقسم على فاصلةٍ داخل ‎:is(…)‎، فيتشظّى المحدِّدُ وتُفقد بوّابتُه."
+    },
+    {
+      "id": "css-rules-top-level-only",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_css.py",
+      "old": "        elif ch == \"}\":\n            sel, _ = stack.pop()\n            if sel and",
+      "new": "        elif ch == \"}\":\n            sel, _ = stack.pop()\n            if not stack and sel and",
+      "expect": "قاعدةً فقط حُلِّلت من",
+      "why": "[TST-04 · _css] ‏_css_rules_any_depth يقرأ المستوى الأعلى وحده، فتغيب قواعدُ الزجاج داخل ‎@supports‎/‎@media‎."
+    },
+    {
+      "id": "css-context-drops-wrappers",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_css.py",
+      "old": "[x for x in stack if x.startswith(\"@\")]",
+      "new": "[]",
+      "expect": "وحدها — داخل بوّابة الزجاج تسقط بلا زجاج",
+      "why": "[TST-04 · _css] ‏_css_rules_in_context يُسقط الكتلَ المحيطة، فلا يُعرف أهي القاعدةُ داخل بوّابة الزجاج أم خارجها."
+    },
+    {
+      "id": "css-decls-value-unnormalised",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_css.py",
+      "old": "\" \".join(v.split()).strip()",
+      "new": "v",
+      "expect": "طبقةُ بطاقةٍ ترسم غيرَ متغيّرَي اللمعة والسطح",
+      "why": "[TST-04 · _css] ‏_css_decls يُبقي القيمةَ بمسافاتها، فلا تطابق قيمةٌ منتظَرة."
     }
   ]
 }
