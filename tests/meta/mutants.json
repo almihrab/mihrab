@@ -13268,6 +13268,26 @@
       "new": "      return 0\n",
       "expect": "استنساخٌ يفشل دائمًا",
       "why": "[NET-01] الفشلُ الأخيرُ يُبلَّغ نجاحًا فيمضي البناءُ بلا شجرة منبع."
+    },
+    {
+      "id": "net-prepare-ps1-once",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/prepare.ps1",
+      "old": "    $tries = 4; $wait = 30",
+      "new": "    $tries = 1; $wait = 30",
+      "expect": "فشلان ثمّ نجاح ⇒ 1 نداءً",
+      "why": "[NET-01] prepare.ps1 يستنسخ مرّةً بلا إعادة."
+    },
+    {
+      "id": "net-prepare-ps1-exitcode-ignored",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/prepare.ps1",
+      "old": "        if ($LASTEXITCODE -eq 0) { return }",
+      "new": "        return",
+      "expect": "فشلان ثمّ نجاح ⇒ 1 نداءً ورميٌ=False",
+      "why": "[NET-01] رمزُ خروج git لا يُسأل فيمضي التحضيرُ «جاهزًا» بعد استنساخٍ فشل."
     }
   ]
 }
