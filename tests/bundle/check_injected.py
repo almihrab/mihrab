@@ -34,8 +34,12 @@ for _s in (sys.stdout, sys.stderr):
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = next((str(p) for p in pathlib.Path(os.path.abspath(__file__)).parents if (p / "upstream.json").is_file()), None) or sys.exit(f"upstream.json غير موجود فوق {__file__}")  # جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
-sys.path.insert(0, os.path.join(ROOT, "tests"))
-import patch_manifest as M  # noqa: E402
+sys.path.insert(0, os.path.join(ROOT, "build", "lib"))
+_dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True   # لا `__pycache__` في build/lib
+import manifests  # noqa: E402
+sys.dont_write_bytecode = _dwb
+M = manifests.patches(ROOT)
+B = manifests.branding(ROOT)
 # وجهة التوزيع. الافتراضيّ هو ما ينتجه build/build.sh؛ و`MIHRAB_DIST_ROOT` يسمح بفحص
 # حزمةٍ غُلِّفت في مجلّد آخر — لزِمنا حين حجب قفلُ نظام ملفّات (مقبض مُسرَّب لا تملكه أيّ
 # عمليّة) المجلّدَ المعتاد، فغلّفنا جانبًا. لا يغيّر ما يُفحَص، بل أين يُقرأ.
@@ -100,7 +104,7 @@ def _bundle_pair(rel):
 JS = _bundle_pair(("vs", "workbench", "workbench.desktop.main.js"))
 CSS = _bundle_pair(("vs", "workbench", "workbench.desktop.main.css"))
 EXE = os.path.join(DIST, "Mihrab.exe")
-# هوية بصريّة: مجلّد أصول win32 في الحزمة المشحونة (يُقارَن بالمصدر عبر M.BRANDING_ASSETS).
+# هوية بصريّة: مجلّد أصول win32 في الحزمة المشحونة (يُقارَن بالمصدر عبر B.BRANDING_ASSETS).
 WIN32_OUT = os.path.join(APP, "resources", "win32")
 
 # (وصف، ملفّ، سلسلة يجب وجودها، أدنى عدد)
@@ -491,7 +495,7 @@ def _binary_publisher():
 
 @check("هوية بصريّة: كلّ أصول win32 في الحزمة = مصدر محراب (بايتيًّا)", win_only=True)
 def _app_icon():
-    for src, target in M.BRANDING_ASSETS:
+    for src, target in B.BRANDING_ASSETS:
         sp = os.path.join(ROOT, *src.split("/"))
         tp = os.path.join(WIN32_OUT, target)
         assert os.path.isfile(sp), f"لا أصل مصدر: {src} (شغّل assets/branding/gen_ico.py)"
@@ -505,8 +509,8 @@ def _linux_mac_icon():
     """الحقنُ ينسخهما بسقوطٍ رشيق (‏`if [ -f … ]`)، فغيابُهما في التجهيز لا يُفشِل البناء ويُشحن
     شعارُ VSCodium. هذا المِجَسُّ قاطعُ ذلك الغياب: يقيس الحزمةَ على منصّتها، بايتًا ببايت."""
     import platform
-    src = os.path.join(ROOT, *M.BRANDING_LINUX_SOURCE.split("/"))
-    assert os.path.isfile(src), f"لا أصل مصدر: {M.BRANDING_LINUX_SOURCE}"
+    src = os.path.join(ROOT, *B.BRANDING_LINUX_SOURCE.split("/"))
+    assert os.path.isfile(src), f"لا أصل مصدر: {B.BRANDING_LINUX_SOURCE}"
     sysname = platform.system()
     if sysname == "Linux":
         # ‏gulpfile.vscode.ts يضمّ ‎`resources/linux/code.png`‎ إلى التطبيق (‏base: '.').
@@ -518,7 +522,7 @@ def _linux_mac_icon():
         with open(src, "rb") as f1, open(shipped, "rb") as f2:
             same = f1.read() == f2.read()
         assert same, (
-            f"{shipped} ≠ {M.BRANDING_LINUX_SOURCE}: شعارُ VSCodium، أو حزمةٌ أقدم من المصدر، أو تجهيزٌ "
+            f"{shipped} ≠ {B.BRANDING_LINUX_SOURCE}: شعارُ VSCodium، أو حزمةٌ أقدم من المصدر، أو تجهيزٌ "
             "تخطّاه ‎[[ -f ]]‎ — تحقّق من سطر تجهيز code.png في build.sh، أو أعِد البناء")
         print("  ↳ لينكس: resources/linux/code.png = مصدر محراب")
     elif sysname == "Darwin":
@@ -533,11 +537,11 @@ def _linux_mac_icon():
         shipped = os.path.join(DIST, "Resources", icon if icon.endswith(".icns") else icon + ".icns")
         assert os.path.isfile(shipped), f"لا {icon} في حزمة macOS: {shipped} — تحقّق من سطر تجهيز code.icns في build.sh وسطرها في الحقن، أو أعِد البناء"
         # ‏.icns أصلٌ ملتزَمٌ يرسمه gen_ico.py بمقاساته (لا يُولَّد في البناء): الحزمةُ تحمله كما هو.
-        with open(os.path.join(ROOT, *M.BRANDING_MAC_SOURCE.split("/")), "rb") as f:
+        with open(os.path.join(ROOT, *B.BRANDING_MAC_SOURCE.split("/")), "rb") as f:
             want = f.read()
         with open(shipped, "rb") as f:
             assert f.read() == want, (
-                f"{shipped} ≠ {M.BRANDING_MAC_SOURCE}: شعارُ VSCodium، أو حزمةٌ أقدم، "
+                f"{shipped} ≠ {B.BRANDING_MAC_SOURCE}: شعارُ VSCodium، أو حزمةٌ أقدم، "
                 "أو تجهيزٌ تخطّاه ‎[[ -f ]]‎ — تحقّق من سطر تجهيز code.icns في build.sh، أو أعِد البناء")
         print(f"  ↳ macOS: Contents/Resources/{icon} = مصدر محراب (‏logo/mihrab.icns)")
     else:
@@ -565,7 +569,7 @@ def _win32_tree_assets():
         assert not TREE_REQUIRED, why + " — والشجرةُ مطلوبة (‏MIHRAB_REQUIRE_TREE=1)"
         raise _Skip(why + " — تُقاس في وظائف البناء (‏MIHRAB_REQUIRE_TREE=1 يجعل غيابَها فشلًا)")
     bad = []
-    for src, target in M.BRANDING_WIN32_TREE:
+    for src, target in B.BRANDING_WIN32_TREE:
         with open(os.path.join(ROOT, *src.split("/")), "rb") as f:
             want = f.read()
         p = os.path.join(TREE_WIN32, target)
@@ -574,7 +578,7 @@ def _win32_tree_assets():
             bad.append(target + (" غائب" if got is None else " ≠ مصدره"))
     assert not bad, ("في resources/win32 بعد الحقن: " + " · ".join(bad)
                      + " — صورُ VSCodium في المُثبِّت؟ تحقّق من حلقة ‎_wasset‎ في build/patch_bundle_extensions.py")
-    print(f"  ↳ {len(M.BRANDING_WIN32_TREE)} أصلًا في resources/win32 = مصدر محراب")
+    print(f"  ↳ {len(B.BRANDING_WIN32_TREE)} أصلًا في resources/win32 = مصدر محراب")
 
 
 @check("هوية بصريّة: أيقونةُ حزمة RPM في شجرة vscode بعد الحقن = مصدرُ محراب (بايتيًّا)")
@@ -587,7 +591,7 @@ def _linux_tree_assets():
         assert not TREE_REQUIRED, why + " — والشجرةُ مطلوبة (‏MIHRAB_REQUIRE_TREE=1)"
         raise _Skip(why + " — تُقاس في وظائف البناء (‏MIHRAB_REQUIRE_TREE=1 يجعل غيابَها فشلًا)")
     bad = []
-    for src, target in M.BRANDING_LINUX_TREE:
+    for src, target in B.BRANDING_LINUX_TREE:
         with open(os.path.join(ROOT, *src.split("/")), "rb") as f:
             want = f.read()
         p = os.path.join(TREE_LINUX, *target.split("/"))
@@ -596,7 +600,7 @@ def _linux_tree_assets():
             bad.append(target + (" غائب" if got is None else " ≠ مصدره"))
     assert not bad, ("في resources/linux بعد الحقن: " + " · ".join(bad)
                      + " — أيقونةُ VSCodium في حزمة RPM؟ تحقّق من سطر code.xpm في build/patch_bundle_extensions.py")
-    print(f"  ↳ {len(M.BRANDING_LINUX_TREE)} أصلًا في resources/linux = مصدر محراب")
+    print(f"  ↳ {len(B.BRANDING_LINUX_TREE)} أصلًا في resources/linux = مصدر محراب")
 
 
 @check("هوية بصريّة: بلاطةُ قائمة ابدأ المشحونة (‏<nameShort>.VisualElementsManifest.xml) = بلاطةُ محراب", win_only=True)
@@ -606,7 +610,7 @@ def _start_tile():
         short = json.load(f)["nameShort"]
     shipped = os.path.join(DIST, short + ".VisualElementsManifest.xml")
     assert os.path.isfile(shipped), f"لا {os.path.basename(shipped)} في الحزمة: {shipped}"
-    src = next(s_ for s_, t in M.BRANDING_WIN32_TREE if t == "VisualElementsManifest.xml")
+    src = next(s_ for s_, t in B.BRANDING_WIN32_TREE if t == "VisualElementsManifest.xml")
 
     def attrs(path):
         with open(path, "rb") as f:
@@ -684,7 +688,7 @@ def _stroke_colors(svg_text):
 @check("هوية بصريّة: أصول SVG للأسطح (رأس التطبيق + خلفية المحرّر) في الحزمة = شعار محراب")
 def _surface_svgs():
     matched, pending = [], []
-    for src, dest in M.BRANDING_SVG_ASSETS:
+    for src, dest in B.BRANDING_SVG_ASSETS:
         sp = os.path.join(ROOT, *src.split("/"))
         tp = os.path.join(OUT_MEDIA, os.path.basename(dest))
         assert os.path.isfile(sp), f"لا أصل مصدر: {src}"
@@ -735,7 +739,7 @@ def _arch_colors(svg_text):
 
 @check("هوية بصريّة: شعارا مساحة الوكلاء وزرُّ «افتح في الوكلاء» في الحزمة (‏out/media/) = شعارُ محراب")
 def _sessions_media_svgs():
-    rows = [(s_, d) for s_, d in M.BRANDING_SESSIONS_ASSETS
+    rows = [(s_, d) for s_, d in B.BRANDING_SESSIONS_ASSETS
             if d.startswith(_SESSIONS_MEDIA) and d.rsplit("/", 1)[-1].startswith("sessions-")]
     assert rows, f"لا صفَّ ‎{_SESSIONS_MEDIA}sessions-*‎ في BRANDING_SESSIONS_ASSETS — تغيّر الجدول؟"
     for src, dest in rows:
@@ -757,12 +761,12 @@ def _sessions_media_svgs():
 def _github_auth_media():
     # تُنسخ ‎extensions/github-authentication/media/‎ بلا تحويل، فالمقارنةُ بايتيّة. والبايتاتُ لا ‏filecmp.cmp
     # (يخزّن نتيجتَه بمفتاح الحجم ووقت التعديل).
-    for src, dest in M.BRANDING_AUTH_ASSETS:
+    for src, dest in B.BRANDING_AUTH_ASSETS:
         shipped = os.path.join(APP, *dest.split("/"))
         assert os.path.isfile(shipped), f"لا {dest} في الحزمة — أُسقط امتدادُ المصادقة أو مجلّدُ media؟"
         with open(os.path.join(ROOT, *src.split("/")), "rb") as f1, open(shipped, "rb") as f2:
             assert f1.read() == f2.read(), f"{dest} المشحون ≠ {src} — شعارُ VS Code، أو حزمةٌ أقدم (أعِد البناء)"
-    print("  ↳ " + " · ".join(d.rsplit("/", 1)[-1] for _s, d in M.BRANDING_AUTH_ASSETS) + " = المصدر")
+    print("  ↳ " + " · ".join(d.rsplit("/", 1)[-1] for _s, d in B.BRANDING_AUTH_ASSETS) + " = المصدر")
 
 @check("سمات محراب: مشحونة (داكنة + فاتحة) + الافتراضيّة معلَنة")
 def _themes_shipped():

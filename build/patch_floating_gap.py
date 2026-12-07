@@ -87,7 +87,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 THEMES_PKG = os.path.join(os.path.dirname(HERE), "extensions", "mihrab-themes", "package.json")
 # سمتا الزجاج وحدهما — لا سمتا التباين العالي من الإضافة نفسها: الزجاجُ مطفأٌ فيهما، والحدودُ
 # الواضحةُ أنسبُ لهما من فجوةٍ واسعة. (قِيس: اشتقاقُ «كلّ سمات الإضافة» أدخلهما؛ أمسكه حارسُ L0.)
-# وهي قائمةُ `GLASS_THEME_FILES` في مانيفست الاختبارات، وحارسُ L0 يقابل الأصنافَ الناتجة بها.
+# وهي قائمةُ `GLASS_THEME_FILES` في `patches/manifest.py`، وحارسُ L0 يقابل الأصنافَ الناتجة بها.
 GLASS_THEME_FILES = ("mihrab-dark-color-theme.json", "mihrab-light-color-theme.json")
 
 

@@ -200,7 +200,7 @@ SVG يُشحن يحمل المعرِّف `id="mihrab-arch"`، وفحوص L0 تش
    فيُكتبان يدويًّا.
 2. أضِف نسخه في `build/build.sh` (التجهيز) وفي `build/patch_bundle_extensions.py` (الحقن)،
    أو في جدول `ICONS` في `build/patch_web_host.py` إن كان لمضيف الويب.
-3. سجِّله في `tests/patch_manifest.py`، فيطابق L0 الجداولَ بأسطر `build.sh` والحقن:
+3. سجِّله في [`manifest.py`](manifest.py)، فيطابق L0 الجداولَ بأسطر `build.sh` والحقن:
    - ‏`BRANDING_STAGE`: زوجُ (مصدره، اسمُه في مجلّد التجهيز) لكلّ سطر تجهيزٍ في `build.sh`.
    - ‏`BRANDING_INJECT`: صفُّ (الاسم، الوجهة، قاتل؟) لكلّ سطر `cp` في الحقن. **القاتل** اسمُه في قائمة
      ‎`for _masset`‎ أو ‎`for _sasset`‎ فيُفشِل غيابُه البناء؛ و**غيرُ القاتل** سطرُه تحت

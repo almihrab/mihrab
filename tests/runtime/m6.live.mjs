@@ -50,10 +50,10 @@ const CEILING = Math.round(14 / MEASURED.bandRatio);
 const FLOOR = MEASURED.floorLegiblePx;
 
 // أصنافُ الهويّة الثلاثة ‏[VA-05] — تُقرأ من المانيفست لا تُكتب.
-const MANIFEST = readFileSync(join(ROOT, "tests", "patch_manifest.py"), "utf8");
+const MANIFEST = readFileSync(join(ROOT, "patches", "manifest.py"), "utf8");
 const IDENTITY_CLASSES = (() => {
   const m = MANIFEST.match(/IDENTITY_CLASSES\s*=\s*\(([\s\S]*?)\)/);
-  if (!m) throw new Error("تعذّر اشتقاق IDENTITY_CLASSES من tests/patch_manifest.py");
+  if (!m) throw new Error("تعذّر اشتقاق IDENTITY_CLASSES من patches/manifest.py");
   return [...m[1].matchAll(/"([^"]+)"/g)].map(x => x[1]);
 })();
 

@@ -37,7 +37,7 @@ sys.path.insert(0, HERE)
 # ‏إطارُ الفحص المشترك في وحدته [TST-04]. الأسماءُ هنا نسخٌ منه: يبدّلها اختبارٌ بـ`patched(...)` لا بإسناد.
 from lint_checks import core  # noqa: E402,F401
 from lint_checks.core import (  # noqa: E402
-    BUILD, M, REQUIRE_UPSTREAM, ROOT, _checks, _product, _read, _upstream, _upstream_skips, _urls_mod, check)
+    BUILD, B, M, REQUIRE_UPSTREAM, ROOT, _checks, _product, _read, _upstream, _upstream_skips, _urls_mod, check)
 
 # ‏الحزمةُ تُخزَّن في العمليّة باسمها (‏`sys.modules["lint_checks.core"]`): نقطةُ دخولٍ من نسخة عملٍ أخرى
 # تُحمَّل في العمليّة نفسِها كانت ستقيس بإطار الأولى وجذرِها بلا كلمة.
@@ -54,7 +54,7 @@ def _top_names(path):
     """⇒ (ما يُعرِّفه الملفُّ في مستواه الأعلى، {اسم: وحدةُ lint_checks التي يستورده منها}).
 
     المُعرَّفُ: اسمٌ **مجرّد** هدفُ إسناد أو عنصرُ صفٍّ منه (لا `REG["k"] = …` ولا `os.environ[…] = …`)،
-    ودالّةٌ وصنف، وما يُستورد من خارج الحزمة (‏`import patch_manifest as M`) — في المستوى الأعلى وما تحته
+    ودالّةٌ وصنف، وما يُستورد من خارج الحزمة (‏مانيفستا `M` و`B` من `build/lib/manifests.py`) — في المستوى الأعلى وما تحته
     من `if`/`try`/`with`/`for`، لا داخل دالّة. والمستوردُ من الحزمة مطلقٌ بلا اسمٍ مستعار (يفرضه
     ‏`_lint_checks_wired`)، فمفتاحُه اسمُه نفسُه. يُخزَّن بالمسار وختمِ التعديل والحجم: ‏`patched` يسأل لكلّ اسم."""
     st = os.stat(path)
@@ -3994,8 +3994,8 @@ def _check_ico(path):
     """إطاراتُ ICO كلُّها بمقاساتها، وبصيغة المنبع: الـ256 بـPNG وما دونه BMP."""
     frames = _ico_frames(path)
     got = sorted(w for w, _f in frames)
-    assert got == sorted(M.BRANDING_ICO_SIZES), \
-        f"{os.path.basename(path)}: إطارات {got} والمتوقَّع {list(M.BRANDING_ICO_SIZES)}"
+    assert got == sorted(B.BRANDING_ICO_SIZES), \
+        f"{os.path.basename(path)}: إطارات {got} والمتوقَّع {list(B.BRANDING_ICO_SIZES)}"
     for w, fmt in frames:
         assert fmt == ("png" if w == 256 else "bmp"), \
             f"{os.path.basename(path)}: إطار {w} بصيغة {fmt} (المنبع: 256 PNG وما دونه BMP)"
@@ -4024,7 +4024,7 @@ def _icns_errors(data):
         got = _icns_blocks(data)
     except (AssertionError, struct.error) as e:    # ‏struct.error: بقيّةٌ أقصر من ترويسة كتلة
         return [str(e) or type(e).__name__]
-    want = dict(M.BRANDING_ICNS_TYPES)
+    want = dict(B.BRANDING_ICNS_TYPES)
     errs = [f"كتلةُ {t} بمقاس {w}×{h} والمطلوب {want[t]}×{want[t]}" for t, w, h in got
             if t in want and (w, h) != (want[t], want[t])]
     types = [t for t, _w, _h in got]
@@ -4063,14 +4063,14 @@ def _check_xpm(path):
 @check("أصول resources/win32 (أيقونة التطبيق والمستند وبلاطات ابدأ) موجودة وسليمة البنية")
 def _branding_assets():
     # كلّ أصل معلَن موجود وسليمُ البنية (دليلُ ICO كاملًا، ومقاسُ PNG) — دون اعتماد PIL في CI.
-    for src in {s for s, _t in M.BRANDING_ASSETS}:
+    for src in {s for s, _t in B.BRANDING_ASSETS}:
         p = os.path.join(ROOT, src)
         assert os.path.isfile(p), f"أصل هوية مفقود: {src} (شغّل assets/branding/gen_ico.py)"
         if src.endswith(".ico"):
             _check_ico(p)
         elif src.endswith(".png"):
-            assert src in M.BRANDING_PNG_SIZES, f"{src}: أضِف مقاسَه إلى BRANDING_PNG_SIZES (tests/patch_manifest.py)"
-            px = M.BRANDING_PNG_SIZES[src]
+            assert src in B.BRANDING_PNG_SIZES, f"{src}: أضِف مقاسَه إلى BRANDING_PNG_SIZES (assets/branding/manifest.py)"
+            px = B.BRANDING_PNG_SIZES[src]
             assert _png_size(p) == (px, px), f"{src}: مقاسه {_png_size(p)} لا {px}×{px}"
     # وربطُها بالحقن سطرًا سطرًا: _branding_inject_table.
 
@@ -4079,7 +4079,7 @@ def _branding_assets():
 def _branding_svg_assets():
     import xml.dom.minidom
     q = chr(34)
-    for src, dest in M.BRANDING_SVG_ASSETS:
+    for src, dest in B.BRANDING_SVG_ASSETS:
         ap = os.path.join(ROOT, src)
         assert os.path.isfile(ap), f"أصل SVG مفقود: {src}"
         body = _read(ap)
@@ -4094,7 +4094,7 @@ def _branding_svg_assets():
 def _branding_sessions_assets():
     import xml.dom.minidom
     q = chr(34)
-    for src, _dest in M.BRANDING_SESSIONS_ASSETS:
+    for src, _dest in B.BRANDING_SESSIONS_ASSETS:
         ap = os.path.join(ROOT, src)
         assert os.path.isfile(ap), f"أصل sessions مفقود: {src}"
         body = _read(ap)
@@ -4125,9 +4125,9 @@ def _dev_sync_assets():
         sys.path[:] = saved_path
         sys.dont_write_bytecode = saved_dwb
     src_of = {}
-    for src, name in M.BRANDING_STAGE:
+    for src, name in B.BRANDING_STAGE:
         src_of.setdefault(name, src)
-    want = {d: src_of[n] for n, d, _f in M.BRANDING_INJECT}
+    want = {d: src_of[n] for n, d, _f in B.BRANDING_INJECT}
     tmp = tempfile.mkdtemp()
     try:
         for d in want:
@@ -4207,7 +4207,7 @@ def _inject_reader_errors(dests, consumers, no_reader):
 
 
 def _reader_dests():
-    return [d for _s, d in list(M.BRANDING_SESSIONS_ASSETS) + list(M.BRANDING_AUTH_ASSETS)]
+    return [d for _s, d in list(B.BRANDING_SESSIONS_ASSETS) + list(B.BRANDING_AUTH_ASSETS)]
 
 
 @check("لكلّ وجهة حقنٍ في sessions والمصادقة قارئٌ مسجَّلٌ في المنبع (أو سببٌ معلَن)، والمساعدُ يعضّ")
@@ -4248,7 +4248,7 @@ def _branding_inject_upstream():
     if vs is None:
         return
     files, show = _upstream_head(vs)
-    missing = [d for _n, d, _f in M.BRANDING_INJECT if d not in files]
+    missing = [d for _n, d, _f in B.BRANDING_INJECT if d not in files]
     assert not missing, (f"وجهاتُ حقنٍ غائبةٌ عن المنبع (‏HEAD في ‎.upstream/vscode‎): {missing} — نقلها المنبع؟ "
                          "حدِّث BRANDING_INJECT وكتلةَ الحقن وجدولَ وجهتها")
     for _d, rel, pats in _INJECT_CONSUMERS:
@@ -4333,10 +4333,10 @@ def _branding_installer_names():
         m = re.search(r'(?m)^' + key + r'="([^"]+)"', iss)
         assert m, f"لا {key} في لقطة code.iss (تغيّر المنبع؟)"
         names += [p.rsplit("\\", 1)[-1][:-len(".bmp")] for p in m.group(1).split(",")]
-    tree = sorted(t[:-len(".bmp")] for _s, t in M.BRANDING_WIN32_TREE if t.endswith(".bmp"))
-    files = sorted(os.path.basename(f)[:-len(".bmp")] for f in M.BRANDING_INSTALLER_FILES)
-    assert sorted(names) == sorted(M.BRANDING_INNO) == tree == files, (
-        f"صورُ المُثبِّت تفترق: code.iss {sorted(names)} · BRANDING_INNO {sorted(M.BRANDING_INNO)} · "
+    tree = sorted(t[:-len(".bmp")] for _s, t in B.BRANDING_WIN32_TREE if t.endswith(".bmp"))
+    files = sorted(os.path.basename(f)[:-len(".bmp")] for f in B.BRANDING_INSTALLER_FILES)
+    assert sorted(names) == sorted(B.BRANDING_INNO) == tree == files, (
+        f"صورُ المُثبِّت تفترق: code.iss {sorted(names)} · BRANDING_INNO {sorted(B.BRANDING_INNO)} · "
         f"BRANDING_WIN32_TREE {tree} · BRANDING_INSTALLER_FILES {files} — مقياسٌ ساقط يُشحن مكانَه صورةُ VSCodium")
     wf = _read(os.path.join(ROOT, ".github", "workflows", "build-matrix.yml"))
     step = wf[wf.index("run: python tests/bundle/check_injected.py"):]
@@ -4349,7 +4349,7 @@ def _branding_installer_names():
 def _branding_tile():
     with open(os.path.join(ROOT, "product-overrides", "product.json"), encoding="utf-8") as f:
         name = json.load(f)["nameLong"]
-    src = next(s_ for s_, t in M.BRANDING_WIN32_TREE if t == "VisualElementsManifest.xml")
+    src = next(s_ for s_, t in B.BRANDING_WIN32_TREE if t == "VisualElementsManifest.xml")
     errs = _tile_errors(_read(os.path.join(ROOT, src)), name)
     assert not errs, " · ".join(errs) + f" ({src})"
 
@@ -4520,11 +4520,11 @@ def _inject_parts(body, with_prefix=False, split=False):
     return inner, outside
 
 
-_INJECT_WHERE = " (الكتلة: build/patch_bundle_extensions.py · الجدول: tests/patch_manifest.py)"
+_INJECT_WHERE = " (الكتلة: build/patch_bundle_extensions.py · الجدول: assets/branding/manifest.py)"
 
 
-_TABLES_WHERE = " (الجدول: tests/patch_manifest.py)"
-_STAGE_WHERE = " (الكتلة: build/build.sh · الجدول: tests/patch_manifest.py BRANDING_STAGE)"
+_TABLES_WHERE = " (الجدول: assets/branding/manifest.py)"
+_STAGE_WHERE = " (الكتلة: build/build.sh · الجدول: assets/branding/manifest.py BRANDING_STAGE)"
 
 
 def _diff_msg(head, parts, where=None):
@@ -4810,9 +4810,9 @@ def _win32_partition_errors(assets, tree):
 def _branding_tables_args():
     # وجهاتُ resources/win32 جدولان: ما يُشحن داخل التطبيق (‏BRANDING_ASSETS، يقيسه L2 في app/resources/win32)
     # وما يبقى في الشجرة (‏BRANDING_WIN32_TREE: صورُ المُثبِّت والبلاطة). مجموعُهما = ما يحقنه الحقن هناك.
-    return (M.BRANDING_STAGE, M.BRANDING_INJECT, list(M.BRANDING_ASSETS) + list(M.BRANDING_WIN32_TREE),
-            M.BRANDING_SVG_ASSETS, M.BRANDING_SESSIONS_ASSETS,
-            {"code.png": M.BRANDING_LINUX_SOURCE, "code.icns": M.BRANDING_MAC_SOURCE})
+    return (B.BRANDING_STAGE, B.BRANDING_INJECT, list(B.BRANDING_ASSETS) + list(B.BRANDING_WIN32_TREE),
+            B.BRANDING_SVG_ASSETS, B.BRANDING_SESSIONS_ASSETS,
+            {"code.png": B.BRANDING_LINUX_SOURCE, "code.icns": B.BRANDING_MAC_SOURCE})
 
 
 @check("مِجَسّا L2 لويندوز (صورُ المُثبِّت في الشجرة، والبلاطةُ المشحونة) يعضّان على شجرةٍ وحزمةٍ وهميّتين")
@@ -4848,7 +4848,7 @@ def _l2_win32_selftest():
         assert verdict(L2._win32_tree_assets) == "fail", "مِجَسّ الشجرة يتخطّى شجرةً أجنبيّة والشجرةُ مطلوبة"
         L2.TREE_REQUIRED, L2.TREE_FOREIGN = False, False
         os.makedirs(tree)
-        for src, target in M.BRANDING_WIN32_TREE:
+        for src, target in B.BRANDING_WIN32_TREE:
             shutil.copy(os.path.join(ROOT, *src.split("/")), os.path.join(tree, target))
         assert verdict(L2._win32_tree_assets) == "pass", "مِجَسّ الشجرة يرفض الشجرةَ السليمة"
         # والشجرةُ الأجنبيّة (‏DIST مُجاوَزٌ بلا TREE) لا تُقاس **وهي موجودةٌ سليمة**: نتيجتُها لبناءٍ آخر.
@@ -4857,7 +4857,7 @@ def _l2_win32_selftest():
         L2.TREE_REQUIRED = True
         assert verdict(L2._win32_tree_assets) == "fail", "مِجَسّ الشجرة يقبل شجرةً أجنبيّة والشجرةُ مطلوبة"
         L2.TREE_FOREIGN, L2.TREE_REQUIRED = False, False
-        first = os.path.join(tree, M.BRANDING_WIN32_TREE[0][1])
+        first = os.path.join(tree, B.BRANDING_WIN32_TREE[0][1])
         with open(first, "r+b") as f:
             f.seek(100)
             b = f.read(1)
@@ -4873,7 +4873,7 @@ def _l2_win32_selftest():
         L2.TREE_REQUIRED = True
         assert verdict(L2._linux_tree_assets) == "fail", "مِجَسّ RPM يتخطّى والشجرةُ مطلوبة"
         L2.TREE_REQUIRED = False
-        for src, target in M.BRANDING_LINUX_TREE:
+        for src, target in B.BRANDING_LINUX_TREE:
             os.makedirs(os.path.dirname(os.path.join(lt, *target.split("/"))), exist_ok=True)
             shutil.copy(os.path.join(ROOT, *src.split("/")), os.path.join(lt, *target.split("/")))
         assert verdict(L2._linux_tree_assets) == "pass", "مِجَسّ RPM يرفض الشجرةَ السليمة"
@@ -4882,7 +4882,7 @@ def _l2_win32_selftest():
         L2.TREE_REQUIRED = True
         assert verdict(L2._linux_tree_assets) == "fail", "مِجَسّ RPM يقبل شجرةً أجنبيّة والشجرةُ مطلوبة"
         L2.TREE_FOREIGN, L2.TREE_REQUIRED = False, False
-        xp = os.path.join(lt, *M.BRANDING_LINUX_TREE[-1][1].split("/"))
+        xp = os.path.join(lt, *B.BRANDING_LINUX_TREE[-1][1].split("/"))
         with open(xp, "a", encoding="ascii") as f:
             f.write("/* x */")
         assert verdict(L2._linux_tree_assets) == "fail", "مِجَسّ RPM يقبل أيقونةً بمحتوًى آخر"
@@ -4894,7 +4894,7 @@ def _l2_win32_selftest():
         with open(os.path.join(dist, "resources", "app", "product.json"), "w", encoding="utf-8") as f:
             json.dump({"nameShort": "اسمٌ-قصير"}, f)
         L2.DIST, L2.APP = dist, os.path.join(dist, "resources", "app")
-        src_tile = _read(os.path.join(ROOT, next(s_ for s_, t in M.BRANDING_WIN32_TREE
+        src_tile = _read(os.path.join(ROOT, next(s_ for s_, t in B.BRANDING_WIN32_TREE
                                                   if t == "VisualElementsManifest.xml")))
         shipped = os.path.join(dist, "اسمٌ-قصير.VisualElementsManifest.xml")
         for label, text, want in (("مصيَّرٌ فارغًا", src_tile.replace("@@VERSIONFOLDER@@", ""), "pass"),
@@ -4926,7 +4926,7 @@ def _l2_sessions_auth_selftest():
     spec.loader.exec_module(L2)
     # أصلُ VSCodium: علامةٌ مملوءةٌ بأزرق VS Code (لا لونَ من ألوان قوسنا).
     upstream = b'<svg xmlns="http://www.w3.org/2000/svg"><path fill="#0065A9" d="M0 0h16v16z"/></svg>'
-    rows = [(s_, d) for s_, d in M.BRANDING_SESSIONS_ASSETS
+    rows = [(s_, d) for s_, d in B.BRANDING_SESSIONS_ASSETS
             if d.startswith(L2._SESSIONS_MEDIA) and d.rsplit("/", 1)[-1].startswith("sessions-")]
     tmp = tempfile.mkdtemp()
     try:
@@ -4952,7 +4952,7 @@ def _l2_sessions_auth_selftest():
                 put(s_, os.path.join(media, d.rsplit("/", 1)[-1]))
 
         def auth_good():
-            for s_, d in M.BRANDING_AUTH_ASSETS:
+            for s_, d in B.BRANDING_AUTH_ASSETS:
                 put(s_, os.path.join(app, *d.split("/")))
         sessions_good()
         auth_good()
@@ -4978,7 +4978,7 @@ def _l2_sessions_auth_selftest():
                 act()
                 assert not ok(L2._sessions_media_svgs), f"مِجَسّ L2 لأصول الوكلاء يقبل في {name} {label}"
         sessions_good()
-        for s_, d in M.BRANDING_AUTH_ASSETS:
+        for s_, d in B.BRANDING_AUTH_ASSETS:
             tp = os.path.join(app, *d.split("/"))
             with open(os.path.join(ROOT, *s_.split("/")), "rb") as f:
                 flip = bytearray(f.read())
@@ -5003,8 +5003,8 @@ def _l2_linux_mac_icon_selftest():
         "_mihrab_check_injected", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
     L2 = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(L2)
-    good = os.path.join(ROOT, *M.BRANDING_LINUX_SOURCE.split("/"))
-    good_icns = os.path.join(ROOT, *M.BRANDING_MAC_SOURCE.split("/"))
+    good = os.path.join(ROOT, *B.BRANDING_LINUX_SOURCE.split("/"))
+    good_icns = os.path.join(ROOT, *B.BRANDING_MAC_SOURCE.split("/"))
     other = os.path.join(ROOT, "assets", "branding", "logo", "mihrab-mark-dark-256.png")
     real_system, tmp = platform.system, tempfile.mkdtemp()
     try:
@@ -5063,7 +5063,7 @@ def _l2_linux_mac_icon_selftest():
 def _branding_inject_table():
     body = _read(os.path.join(BUILD, "patch_bundle_extensions.py"))
     lines, outside, before = _inject_parts(body, split=True)
-    errs = _inject_table_errors(lines, M.BRANDING_INJECT, outside, before)
+    errs = _inject_table_errors(lines, B.BRANDING_INJECT, outside, before)
     # والقالبُ الذي يكتبه المرقِّع هو المقروءُ هنا: تعديلُه في بايثون بعد تعريفه (‏replace…) لا يُرى في المصدر.
     import importlib.util
     spec = importlib.util.spec_from_file_location("_mihrab_pbe", os.path.join(BUILD, "patch_bundle_extensions.py"))
@@ -5071,9 +5071,9 @@ def _branding_inject_table():
     spec.loader.exec_module(PB)
     errs += _inject_module_errors(PB._INJECT_TEMPLATE, PB.INJECT, PB.VERSION_MARK, body)
     errs += _branding_consistency_errors(*_branding_tables_args())
-    errs += _win32_partition_errors(M.BRANDING_ASSETS, M.BRANDING_WIN32_TREE)
-    errs += _linux_tree_errors(M.BRANDING_STAGE, M.BRANDING_INJECT, M.BRANDING_LINUX_TREE)
-    errs += _auth_tree_errors(M.BRANDING_STAGE, M.BRANDING_INJECT, M.BRANDING_AUTH_ASSETS)
+    errs += _win32_partition_errors(B.BRANDING_ASSETS, B.BRANDING_WIN32_TREE)
+    errs += _linux_tree_errors(B.BRANDING_STAGE, B.BRANDING_INJECT, B.BRANDING_LINUX_TREE)
+    errs += _auth_tree_errors(B.BRANDING_STAGE, B.BRANDING_INJECT, B.BRANDING_AUTH_ASSETS)
     assert not errs, " · ".join(errs)
 
 
@@ -5193,7 +5193,7 @@ def _stage_all_errors(lines, outside=()):
     for rel in sorted(tested | {s for s, _n in pairs}):
         if not os.path.isfile(os.path.join(ROOT, "assets", "branding", rel)):
             errs.append(f"build.sh يجهّز assets/branding/{rel} وهو غير موجود — يتخطّاه [[ -f ]] بصمت")
-    want = {(s[len("assets/branding/"):], n) for s, n in M.BRANDING_STAGE}
+    want = {(s[len("assets/branding/"):], n) for s, n in B.BRANDING_STAGE}
     if pairs != want:
         errs.append(_diff_msg("build.sh ≠ BRANDING_STAGE", [
             ("في BRANDING_STAGE ولا سطرَ تجهيزٍ له", want - pairs),
@@ -5269,7 +5269,7 @@ def _branding_behavior_run(body, build_sh, drop=None):
         shutil.copytree(os.path.join(ROOT, "assets", "branding"), os.path.join(root, "assets", "branding"),
                         ignore=shutil.ignore_patterns("__pycache__"))
         vs = os.path.join(tmp, "up", "vscode")
-        for _n, d, _f in M.BRANDING_INJECT:
+        for _n, d, _f in B.BRANDING_INJECT:
             p = os.path.join(vs, *d.split("/"))
             os.makedirs(os.path.dirname(p), exist_ok=True)
             with open(p, "wb") as f:
@@ -5285,7 +5285,7 @@ def _branding_behavior_run(body, build_sh, drop=None):
             f.write(script)
         r = subprocess.run([bash, fwd(sp)], capture_output=True, timeout=300)
         got = {}
-        for _n, d, _f in M.BRANDING_INJECT:
+        for _n, d, _f in B.BRANDING_INJECT:
             p = os.path.join(vs, *d.split("/"))
             got[d] = open(p, "rb").read() if os.path.isfile(p) else None
         lst = os.path.join(tmp, "up", ".staged")
@@ -5300,7 +5300,7 @@ def _branding_expected():
     """{اسمُ التجهيز: البايتاتُ المتوقَّعة}: نسخةُ المصدر (و‎.icns‎ أصلٌ ملتزَمٌ يرسمه gen_ico.py). المصدرُ
     الغائب يُتخطّى هنا: يُبلغ عنه حارسُ التجهيز («غير موجود — شغّل gen_ico.py») لا خطأُ ملفٍّ خام."""
     out = {}
-    for src, name in M.BRANDING_STAGE:
+    for src, name in B.BRANDING_STAGE:
         p = os.path.join(ROOT, *src.split("/"))
         if name in out or not os.path.isfile(p):
             continue
@@ -5323,7 +5323,7 @@ def _branding_behavior_errors(body=None, build_sh=None, fatal_check=True):
         stage_side = str(e).startswith("التجهيزُ معطوبٌ") or "build.sh" in str(e)
         which = "build.sh يجهّز كلَّ أصلٍ معلَن" if stage_side else "كتلةُ حقن الهويّة"
         return [f"متخطًّى: أصلِح أوّلًا ما يقوله حارسُ «{which}…» أعلاه"]
-    names = sorted({n for n, _d, _f in M.BRANDING_INJECT})
+    names = sorted({n for n, _d, _f in B.BRANDING_INJECT})
     unstaged = [n for n in names if n not in staged]
     if unstaged:
         # التجهيزُ هو الخلل: مجلّدٌ غائب يتخطّى كتلةَ الحقن كلَّها، فتعدادُ الوجهات ضجيجٌ يدلّ على الملفّ الخطأ.
@@ -5331,19 +5331,19 @@ def _branding_behavior_errors(body=None, build_sh=None, fatal_check=True):
                 f"{_STAGE_WHERE}"]
     want = _branding_expected()
     bad = []
-    for n, d, _f in M.BRANDING_INJECT:
+    for n, d, _f in B.BRANDING_INJECT:
         if n in want and got.get(d) != want[n]:
             state = "لم يُمسّ (أصلُ المنبع)" if got.get(d) == b"UPSTREAM-VSCODIUM" else \
                 "غائب" if got.get(d) is None else "بمحتوًى آخر"
             bad.append(f"{d} {state} لا {n}")
-    if bad and len(bad) == len(M.BRANDING_INJECT):
+    if bad and len(bad) == len(B.BRANDING_INJECT):
         return [f"جُهِّز كلُّ شيءٍ ولم تصل أيُّ وجهة — كتلةُ الهويّة لم تُنفَّذ (المخرَج: {tail}){_INJECT_WHERE}"]
     errs = []
     if bad:
         errs.append("جُهِّز ولم يُحقَن كما ينبغي: " + " · ".join(bad) + _INJECT_WHERE)
     elif rc != 0:
         errs.append(f"التجهيزُ ثمّ الحقنُ خرجا بـ{rc} على شجرةٍ وهميّة سليمة: {tail}{_INJECT_WHERE}")
-    fatal = next((n for n, _d, f in M.BRANDING_INJECT if f), None)
+    fatal = next((n for n, _d, f in B.BRANDING_INJECT if f), None)
     if fatal and fatal_check and not errs:
         rc2, _g, tail2, _s = _branding_behavior_run(body, build_sh, drop=fatal)
         if rc2 == 0:
@@ -5434,14 +5434,14 @@ def _branding_coverage_errors(files, tables):
 
 def _branding_tables():
     return {
-        "PNG_SIZES": set(M.BRANDING_PNG_SIZES), "INSTALLER_FILES": set(M.BRANDING_INSTALLER_FILES),
-        "LINUX_FILES": set(M.BRANDING_LINUX_FILES),
-        "ICO": {s for s, _t in M.BRANDING_ASSETS if s.endswith(".ico")},
-        "SVG": {s for s, _d in M.BRANDING_SVG_ASSETS}, "SESSIONS": {s for s, _d in M.BRANDING_SESSIONS_ASSETS},
-        "REFERENCE": set(M.BRANDING_REFERENCE_FILES),
-        "FILETYPES": set(M.BRANDING_FILETYPES), "MAC_ONLY": set(M.BRANDING_FILETYPES_MAC_ONLY),
-        "WIN32_TREE": {s for s, _t in M.BRANDING_WIN32_TREE},
-        "MAC": {M.BRANDING_MAC_SOURCE},
+        "PNG_SIZES": set(B.BRANDING_PNG_SIZES), "INSTALLER_FILES": set(B.BRANDING_INSTALLER_FILES),
+        "LINUX_FILES": set(B.BRANDING_LINUX_FILES),
+        "ICO": {s for s, _t in B.BRANDING_ASSETS if s.endswith(".ico")},
+        "SVG": {s for s, _d in B.BRANDING_SVG_ASSETS}, "SESSIONS": {s for s, _d in B.BRANDING_SESSIONS_ASSETS},
+        "REFERENCE": set(B.BRANDING_REFERENCE_FILES),
+        "FILETYPES": set(B.BRANDING_FILETYPES), "MAC_ONLY": set(B.BRANDING_FILETYPES_MAC_ONLY),
+        "WIN32_TREE": {s for s, _t in B.BRANDING_WIN32_TREE},
+        "MAC": {B.BRANDING_MAC_SOURCE},
     }
 
 
@@ -5462,16 +5462,16 @@ def _branding_web_icons():
     assert m, "patch_web_host.py: لا جدولَ ICONS"
     got = [(name, "assets/branding/" + "/".join(re.findall(r'"([^"]+)"', parts)))
            for name, parts in re.findall(r'\(\s*"([^"]+)",\s*os\.path\.join\(BRAND,\s*([^)]*)\)\s*\)', m.group(1))]
-    assert got == M.BRANDING_WEB_ICONS, f"ICONS في patch_web_host.py {got} ≠ BRANDING_WEB_ICONS {M.BRANDING_WEB_ICONS}"
+    assert got == B.BRANDING_WEB_ICONS, f"ICONS في patch_web_host.py {got} ≠ BRANDING_WEB_ICONS {B.BRANDING_WEB_ICONS}"
     # والجدولُ كاملٌ لا متطابقٌ فقط: favicon وكلُّ أيقونةٍ يذكرها manifest (حذفُها من الجدولين معًا يُبقي أيقونةَ VSCodium).
     srcs = set(re.findall(r'\{"src": "([^"]+)"', body))
     assert srcs, "patch_web_host.py: لا أيقونات في MANIFEST"
-    assert {n for n, _s in M.BRANDING_WEB_ICONS} == {"favicon.ico"} | srcs, \
-        f"BRANDING_WEB_ICONS {sorted(n for n, _s in M.BRANDING_WEB_ICONS)} ≠ favicon.ico + أيقونات manifest {sorted(srcs)}"
+    assert {n for n, _s in B.BRANDING_WEB_ICONS} == {"favicon.ico"} | srcs, \
+        f"BRANDING_WEB_ICONS {sorted(n for n, _s in B.BRANDING_WEB_ICONS)} ≠ favicon.ico + أيقونات manifest {sorted(srcs)}"
     code = "\n".join(ln for ln in body.splitlines() if not ln.lstrip().startswith("#"))
     assert re.search(r"(?m)^\s+for name, src in ICONS:\s*$", code), \
         "patch_web_host.py: حلقةُ النسخ لا تمرّ على ICONS كلِّه (`for name, src in ICONS:`)"
-    for name, src in M.BRANDING_WEB_ICONS:
+    for name, src in B.BRANDING_WEB_ICONS:
         p = os.path.join(ROOT, src)
         assert os.path.isfile(p), f"أيقونةُ الويب {name}: مصدرُها {src} مفقود"
         if name.endswith(".ico"):
@@ -5479,7 +5479,7 @@ def _branding_web_icons():
         else:
             px = int(re.fullmatch(r"code-(\d+)\.png", name).group(1))
             assert _png_size(p) == (px, px), f"{name} ← {src}: مقاسه {_png_size(p)} لا {px}×{px}"
-            assert M.BRANDING_PNG_SIZES.get(src) == px, f"{src} غائبٌ عن BRANDING_PNG_SIZES بمقاس {px}"
+            assert B.BRANDING_PNG_SIZES.get(src) == px, f"{src} غائبٌ عن BRANDING_PNG_SIZES بمقاس {px}"
 
 
 def _web_host_mod():
@@ -5704,7 +5704,7 @@ def _branding_helpers_selftest():
     # الكتلةُ الحاليّة معطوبة ⇒ يُحمِّر «كتلةُ حقن الهويّة» بسببها؛ لا يُختبر المساعدُ عليها هنا (ولا يُكرَّر خطؤها).
     try:
         inj, outside, before = _inject_parts(body, split=True)
-        inj_ok = not _inject_table_errors(inj, M.BRANDING_INJECT, outside, before)
+        inj_ok = not _inject_table_errors(inj, B.BRANDING_INJECT, outside, before)
     except AssertionError:
         inj, outside, before, inj_ok = [""], [], [], False
 
@@ -5745,7 +5745,7 @@ def _branding_helpers_selftest():
 
     def add_fatal():
         k = first_for(True)
-        extra = next(n for n, _d, f in M.BRANDING_INJECT if not f)
+        extra = next(n for n, _d, f in B.BRANDING_INJECT if not f)
         out = list(inj)
         out[k] = re.sub(r"(\bin )", r"\g<1>" + extra + " ", inj[k], count=1)
         return out
@@ -5762,7 +5762,7 @@ def _branding_helpers_selftest():
 
     def drop_fatal():
         # أوّلُ اسمٍ قاتلٍ في الجدول يُحذف من قائمته (من الجدول لا من نصٍّ ثابت: إضافةُ أصلٍ لا تكسرها).
-        name = next(n for n, _d, f in M.BRANDING_INJECT if f)
+        name = next(n for n, _d, f in B.BRANDING_INJECT if f)
         pat = re.compile(r"(?<![\w.-])" + re.escape(name) + r"(?![\w.-]) ?")
         out = [pat.sub("", ln, 1) if re.match(r"\s*for \w+ in ", ln) and pat.search(ln) else ln for ln in inj]
         assert out != inj, f"الاسمُ القاتل {name} غائبٌ عن قوائم الحقن"
@@ -5781,7 +5781,7 @@ def _branding_helpers_selftest():
 
     def src_swap():
         # أوّلُ سطر cp لصفٍّ قاتلٍ ثابت (بلا متغيّر) يأخذ مصدرًا قاتلًا آخر — من الجدول لا من نصٍّ ثابت.
-        fat = [n for n, _d, f in M.BRANDING_INJECT if f and "$" not in n]
+        fat = [n for n, _d, f in B.BRANDING_INJECT if f and "$" not in n]
         pat = re.compile(r'^(\s*cp -f "?\.\./\.mihrab-branding/)([^"\s$]+)("?\s+.*)$')
         for k, ln in enumerate(inj):
             m = pat.match(ln)
@@ -5832,7 +5832,7 @@ def _branding_helpers_selftest():
                              "خارج قوائم"),
     }
     for label, (lines, want) in (ibad.items() if inj_ok else ()):
-        got_errs = _inject_table_errors(lines, M.BRANDING_INJECT, outside)
+        got_errs = _inject_table_errors(lines, B.BRANDING_INJECT, outside)
         assert any(want in e for e in got_errs), \
             f"_inject_table_errors لا يعضّ على «{label}» بخطئه المقصود «{want}» (أعاد: {got_errs[:2]})"
     if inj_ok:
@@ -5855,26 +5855,26 @@ def _branding_helpers_selftest():
                       '  rm -rf "../.mihrab-${x}"',
                       "  mv ../.mihrab-b* /tmp/"):
             assert any("يمسّ" in e or "هدّام" in e or "يذكر مجلّدَها" in e
-                       for e in _inject_table_errors(inj, M.BRANDING_INJECT, outside + [extra])), \
+                       for e in _inject_table_errors(inj, B.BRANDING_INJECT, outside + [extra])), \
                 f"_inject_table_errors لا يرى سطرًا خارج الكتلة يمسّ وجهةً محقونة: {extra.strip()}"
         # الترتيب: ما **قبل** الكتلة لا يُقاس على الوجهات (تكتبها الكتلةُ بعده)، وما يمسّ مجلّدَ التجهيز
         # يُرفض قبلها وبعدها؛ والسطرُ نفسُه بعد الكتلة يُرفض.
         _reinstall = '  rm -rf "extensions/${_mname}"'
-        assert not _inject_table_errors(inj, M.BRANDING_INJECT, outside, list(before) + [_reinstall]), \
+        assert not _inject_table_errors(inj, B.BRANDING_INJECT, outside, list(before) + [_reinstall]), \
             "_inject_table_errors يرفض إعادةَ تثبيت إضافةٍ قبل الكتلة (الكتلةُ تكتب وجهاتِها بعدها)"
-        assert any("هدّام" in e for e in _inject_table_errors(inj, M.BRANDING_INJECT, outside + [_reinstall], before)), \
+        assert any("هدّام" in e for e in _inject_table_errors(inj, B.BRANDING_INJECT, outside + [_reinstall], before)), \
             "_inject_table_errors لا يرى محوَ مجلّد إضافةٍ فيها وجهةٌ محقونة بعد الكتلة"
         for extra in ("  rm -rf ../.mihrab-*", '  rm -rf "../.mihrab-${x}"', "  mv ../.mihrab-b* /tmp/",
                       "  cp -f ../.mihrab-branding/code.ico resources/win32/code.ico"):
             assert any("هدّام" in e or "يذكر مجلّدَها" in e
-                       for e in _inject_table_errors(inj, M.BRANDING_INJECT, outside, list(before) + [extra])), \
+                       for e in _inject_table_errors(inj, B.BRANDING_INJECT, outside, list(before) + [extra])), \
                            f"_inject_table_errors لا يرى سطرًا قبل الكتلة يمسّ مجلّدَ التجهيز: {extra.strip()}"
         # وجسمُ دالّةٍ معرَّفةٍ قبل الكتلة ويُستدعى بعدها يُقاس كما بعدها، و‎`set +e`‎ في القالب مرفوض.
         _fn_head = '    git apply "$1" 2>/dev/null && return 0\n'
         assert _fn_head in body, "مرساةُ _mihrab_apply تغيّرت في الاختبار الذاتيّ — حدِّث _fn_head"
         _b = body.replace(_fn_head, _fn_head + "    git checkout -- resources/win32 || true\n", 1)
         _i, _o, _p = _inject_parts(_b, split=True)
-        assert any("هدّام" in e for e in _inject_table_errors(_i, M.BRANDING_INJECT, _o, _p)), \
+        assert any("هدّام" in e for e in _inject_table_errors(_i, B.BRANDING_INJECT, _o, _p)), \
             "_inject_parts لا يعامل جسمَ _mihrab_apply (تُستدعى بعد الكتلة) معاملةَ ما بعدها"
         _HEAD_LINE = "  if [ -d ../.mihrab-branding ]; then\n"
         _MEXT_LINE = "  for _mext in ../.mihrab-extensions/*/; do\n"
@@ -5884,7 +5884,7 @@ def _branding_helpers_selftest():
             _b = body.replace(_MEXT_LINE, _fn + _MEXT_LINE, 1)
             assert _b != body, "مرساةُ حلقة الإضافات المدمجة تغيّرت في الاختبار الذاتيّ — حدِّث _MEXT_LINE"
             _i, _o, _p = _inject_parts(_b, split=True)
-            assert any("هدّام" in e for e in _inject_table_errors(_i, M.BRANDING_INJECT, _o, _p)), \
+            assert any("هدّام" in e for e in _inject_table_errors(_i, B.BRANDING_INJECT, _o, _p)), \
                 f"_inject_parts يعدّ جسمَ دالّةٍ «قبل الكتلة»: {_fn.strip().splitlines()[0]}"
         for _off in ("  set +e", "  set +ex", "  set +o errexit", "  true; set +e", "  if true; then set +e; fi",
                      "  { set +e; }", "  set -x +e", "  set +o pipefail +o errexit"):
@@ -5952,7 +5952,7 @@ def _branding_helpers_selftest():
         }
         for label, lines in benign.items():
             assert lines != inj, f"تنسيقُ «{label}» لم يغيّر شيئًا"
-            e = _inject_table_errors(lines, M.BRANDING_INJECT, outside)
+            e = _inject_table_errors(lines, B.BRANDING_INJECT, outside)
             assert not e, f"_inject_table_errors يرفض تنسيقًا بريئًا «{label}»: {e[:1]}"
 
     # الفحصُ السلوكيّ: يعضّ على مصدرٍ آخر لوجهة، وعلى التجهيز المعطَّل (لا يعرف الأشكالَ، يرى الأثر).
@@ -5960,7 +5960,7 @@ def _branding_helpers_selftest():
         bsh = _read(os.path.join(BUILD, "build.sh"))
         src_line = next(x for x in inj if x.strip().startswith("cp -f ../.mihrab-branding/"))
         m_ = re.match(r'^(\s*cp -f \.\./\.mihrab-branding/)(\S+)(\s.*)$', src_line)
-        fat = [n for n, _d, f in M.BRANDING_INJECT if f and n != m_.group(2) and "$" not in n]
+        fat = [n for n, _d, f in B.BRANDING_INJECT if f and n != m_.group(2) and "$" not in n]
         staged_line = next(x for x in bsh.splitlines() if re.match(r'\[\[ -f "\$BRAND_SRC/[^"$]+" \]\] && cp', x))
         staged_name = re.search(r'"\$BRAND_STAGE/([^"]+)"', staged_line).group(1)
         for label, b_, s_, want in (
@@ -6004,31 +6004,31 @@ def _branding_helpers_selftest():
                 f"_branding_behavior_errors لا يعضّ على «{label}» بخطئه المقصود «{want}» ({e[:2]})"
 
     # ‏resources/linux/rpm: الجدولُ يمرّ، وجدولٌ فارغٌ أو بمصدرٍ آخر يُحمِّر.
-    assert not _linux_tree_errors(M.BRANDING_STAGE, M.BRANDING_INJECT, M.BRANDING_LINUX_TREE), "_linux_tree_errors يرفض الجدول"
+    assert not _linux_tree_errors(B.BRANDING_STAGE, B.BRANDING_INJECT, B.BRANDING_LINUX_TREE), "_linux_tree_errors يرفض الجدول"
     for label, tbl in (("جدولٌ فارغ", []), ("مصدرٌ آخر", [("assets/branding/linux/mihrab.svg", "rpm/code.xpm")])):
-        assert _linux_tree_errors(M.BRANDING_STAGE, M.BRANDING_INJECT, tbl), f"_linux_tree_errors لا يعضّ على «{label}»"
+        assert _linux_tree_errors(B.BRANDING_STAGE, B.BRANDING_INJECT, tbl), f"_linux_tree_errors لا يعضّ على «{label}»"
 
     # ‏extensions/: الجدولُ يمرّ؛ وجدولٌ ناقص، أو بمصدرٍ آخر، أو وجهةُ حقنٍ بلا بادئةٍ معروفة تُحمِّر.
-    assert not _auth_tree_errors(M.BRANDING_STAGE, M.BRANDING_INJECT, M.BRANDING_AUTH_ASSETS), "_auth_tree_errors يرفض الجدول"
+    assert not _auth_tree_errors(B.BRANDING_STAGE, B.BRANDING_INJECT, B.BRANDING_AUTH_ASSETS), "_auth_tree_errors يرفض الجدول"
     _ico_swap = [("assets/branding/web/mihrab-favicon.ico" if d.endswith("favicon.ico") else s_, d)
-                 for s_, d in M.BRANDING_AUTH_ASSETS]
+                 for s_, d in B.BRANDING_AUTH_ASSETS]
     for label, inj, tbl, frag in (
-            ("جدولٌ ناقص", M.BRANDING_INJECT, M.BRANDING_AUTH_ASSETS[1:], "يُحقَن ولا صفَّ له في BRANDING_AUTH_ASSETS"),
-            ("مصدرٌ آخر", M.BRANDING_INJECT, _ico_swap, "في BRANDING_AUTH_ASSETS ولا يُحقَن"),
-            ("وجهةٌ بلا جدول", list(M.BRANDING_INJECT) + [("code.ico", "resources/server/favicon.ico", True)],
-             M.BRANDING_AUTH_ASSETS, "وجهاتُ حقنٍ بلا جدولٍ يقيسها L2: ['resources/server/favicon.ico']")):
-        e = _auth_tree_errors(M.BRANDING_STAGE, inj, tbl)
+            ("جدولٌ ناقص", B.BRANDING_INJECT, B.BRANDING_AUTH_ASSETS[1:], "يُحقَن ولا صفَّ له في BRANDING_AUTH_ASSETS"),
+            ("مصدرٌ آخر", B.BRANDING_INJECT, _ico_swap, "في BRANDING_AUTH_ASSETS ولا يُحقَن"),
+            ("وجهةٌ بلا جدول", list(B.BRANDING_INJECT) + [("code.ico", "resources/server/favicon.ico", True)],
+             B.BRANDING_AUTH_ASSETS, "وجهاتُ حقنٍ بلا جدولٍ يقيسها L2: ['resources/server/favicon.ico']")):
+        e = _auth_tree_errors(B.BRANDING_STAGE, inj, tbl)
         assert any(frag in x for x in e), f"_auth_tree_errors لا يعضّ على «{label}» ({e[:2]})"
 
     # تقسيمُ resources/win32: الجدولان المنفصلان يمرّان، وصفٌّ فيهما معًا يُحمِّر.
-    assert not _win32_partition_errors(M.BRANDING_ASSETS, M.BRANDING_WIN32_TREE), "_win32_partition_errors يرفض الجدولين"
-    assert _win32_partition_errors(M.BRANDING_ASSETS, list(M.BRANDING_WIN32_TREE) + [M.BRANDING_ASSETS[0]]), \
+    assert not _win32_partition_errors(B.BRANDING_ASSETS, B.BRANDING_WIN32_TREE), "_win32_partition_errors يرفض الجدولين"
+    assert _win32_partition_errors(B.BRANDING_ASSETS, list(B.BRANDING_WIN32_TREE) + [B.BRANDING_ASSETS[0]]), \
         "_win32_partition_errors لا يعضّ على صفٍّ في الجدولين"
 
     # البلاطة: الأصلُ سليم، وكلُّ طفرةٍ تُحمِّر بخطئها.
     with open(os.path.join(ROOT, "product-overrides", "product.json"), encoding="utf-8") as f:
         name_long = json.load(f)["nameLong"]
-    tile = _read(os.path.join(ROOT, next(s_ for s_, t in M.BRANDING_WIN32_TREE if t == "VisualElementsManifest.xml")))
+    tile = _read(os.path.join(ROOT, next(s_ for s_, t in B.BRANDING_WIN32_TREE if t == "VisualElementsManifest.xml")))
     assert not _tile_errors(tile, name_long), "_tile_errors يرفض البلاطةَ السليمة"
     for label, bad, want in (
             ("اسمُ VSCodium", tile.replace(f'ShortDisplayName="{name_long}"', 'ShortDisplayName="VSCodium"'), "اسمُ البلاطة"),
@@ -6173,9 +6173,9 @@ def _branding_generated_assets():
     import xml.dom.minidom
     # صور Inno: ‏BMP بلا ألفا (‎24‎ بت) وبمقاس صورة المنبع نفسِه — Inno يمطّ ما عداه فيُضبِّبه.
     # والحجمُ كاملٌ (ترويسة + صفوفٌ محشوّةٌ إلى 4 بايتات): ملفٌّ مبتورٌ ترويستُه سليمة لا يمرّ.
-    for kind, table in M.BRANDING_INSTALLER_SIZES.items():
-        assert sorted(table) == sorted(M.BRANDING_INSTALLER_SCALES), f"مقاييس inno-{kind} ناقصة"
-    for src in M.BRANDING_INSTALLER_FILES:
+    for kind, table in B.BRANDING_INSTALLER_SIZES.items():
+        assert sorted(table) == sorted(B.BRANDING_INSTALLER_SCALES), f"مقاييس inno-{kind} ناقصة"
+    for src in B.BRANDING_INSTALLER_FILES:
         p = os.path.join(ROOT, src)
         assert os.path.isfile(p), f"صورة مُثبِّت مفقودة: {src} (شغّل assets/branding/gen_ico.py)"
         with open(p, "rb") as f:
@@ -6185,45 +6185,45 @@ def _branding_generated_assets():
         bpp = struct.unpack("<H", head[28:30])[0]
         assert bpp == 24, f"{src} ليست 24 بت (Inno يرفض الألفا)"
         kind, scale = os.path.basename(src)[len("inno-"):-len(".bmp")].split("-")
-        assert (w, abs(h)) == M.BRANDING_INSTALLER_SIZES[kind][int(scale)], \
-            f"{src}: مقاسه {w}×{abs(h)} والمنبع {M.BRANDING_INSTALLER_SIZES[kind][int(scale)]}"
+        assert (w, abs(h)) == B.BRANDING_INSTALLER_SIZES[kind][int(scale)], \
+            f"{src}: مقاسه {w}×{abs(h)} والمنبع {B.BRANDING_INSTALLER_SIZES[kind][int(scale)]}"
         off = struct.unpack("<I", head[10:14])[0]
         need = off + ((w * 3 + 3) // 4 * 4) * abs(h)
         assert os.path.getsize(p) >= need, f"{src}: {os.path.getsize(p)} بايت والمطلوب {need} (مبتور؟)"
     # أنواع الملفّات: ‎.png‎ (256، مصدرُ ‎.icns‎) لكلّ نوع، و‎.ico‎ لما له اقترانٌ في ويندوز وحده —
     # ‎.ico‎ لنوعٍ macOS وحده ملفٌّ ميّتٌ في الحزمة لا يشير إليه سجلّ.
     ftdir = os.path.join(ROOT, "assets", "branding", "filetypes")
-    assert set(M.BRANDING_FILETYPES_MAC_ONLY) <= set(M.BRANDING_FILETYPES), "MAC_ONLY خارج BRANDING_FILETYPES"
-    for ft in M.BRANDING_FILETYPES:
+    assert set(B.BRANDING_FILETYPES_MAC_ONLY) <= set(B.BRANDING_FILETYPES), "MAC_ONLY خارج BRANDING_FILETYPES"
+    for ft in B.BRANDING_FILETYPES:
         png = os.path.join(ftdir, ft + ".png")
         assert os.path.isfile(png), f"أيقونة النوع «{ft}» ناقصة (png)"
         assert _png_size(png) == (256, 256), f"filetypes/{ft}.png ليست 256×256"
         ico = os.path.join(ftdir, ft + ".ico")
-        if ft in M.BRANDING_FILETYPES_MAC_ONLY:
+        if ft in B.BRANDING_FILETYPES_MAC_ONLY:
             assert not os.path.exists(ico), f"filetypes/{ft}.ico يُشحن ولا اقترانَ له في ويندوز"
         else:
             assert os.path.isfile(ico), f"أيقونة النوع «{ft}» ناقصة (ico)"
             _check_ico(ico)
-    stray = {f.rsplit(".", 1)[0] for f in os.listdir(ftdir)} - set(M.BRANDING_FILETYPES)
+    stray = {f.rsplit(".", 1)[0] for f in os.listdir(ftdir)} - set(B.BRANDING_FILETYPES)
     assert not stray, f"أيقوناتُ أنواعٍ خارج BRANDING_FILETYPES (تُشحن بلا حارس): {sorted(stray)}"
     # البلاطات والشعار وPWA: مقاسُها من ترويسة PNG.
-    for src, px in M.BRANDING_PNG_SIZES.items():
+    for src, px in B.BRANDING_PNG_SIZES.items():
         p = os.path.join(ROOT, src)
         assert os.path.isfile(p), f"أصلٌ نقطيّ مفقود: {src}"
         assert _png_size(p) == (px, px), f"{src}: مقاسه {_png_size(p)} لا {px}×{px}"
     # أيقونةُ macOS: كتلُها = BRANDING_ICNS_TYPES (مواصفةُ Apple) — حذفُ كتلة 1024 أو قلبُ مقاسَي ‎@2x‎ في
     # المولِّد مع إعادة التوليد يمرّ من حارس «= ناتج المولِّد»، فيُقاس هنا من الملفّ نفسه.
-    with open(os.path.join(ROOT, *M.BRANDING_MAC_SOURCE.split("/")), "rb") as f:
+    with open(os.path.join(ROOT, *B.BRANDING_MAC_SOURCE.split("/")), "rb") as f:
         _icns = f.read()
     errs = _icns_errors(_icns)
-    assert not errs, f"{M.BRANDING_MAC_SOURCE}: " + " · ".join(errs) + " — أعِد توليده بـgen_ico.py"
+    assert not errs, f"{B.BRANDING_MAC_SOURCE}: " + " · ".join(errs) + " — أعِد توليده بـgen_ico.py"
 
     def _icns_of(blocks):
         body = b"".join(t.encode("ascii") + struct.pack(">I", 32) + b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
                         + struct.pack(">II", w, w) for t, w in blocks)
         return b"icns" + struct.pack(">I", len(body) + 8) + body
 
-    good = list(M.BRANDING_ICNS_TYPES)
+    good = list(B.BRANDING_ICNS_TYPES)
     assert not _icns_errors(_icns_of(good)), "_icns_errors يرفض الكتلَ السليمة"
     for label, blocks, frag in (
             ("بلا كتلة 1024", [b for b in good if b[1] != 1024], "والمطلوب"),
@@ -6262,7 +6262,7 @@ def _branding_generated_assets():
                       _read(os.path.join(ROOT, "tests", "brand", "check_icons.py"))), \
         "check_icons.py لا يستدعي require_fonts بـ`os.name == \"nt\"` (أُبطلت سياسةُ الخطّ على ويندوز؟)"
     # لينكس: SVG سليمٌ يحمل المِجَسّ، وXPM سليمُ البنية. (وشعارا sessions في _branding_sessions_assets.)
-    for src in M.BRANDING_LINUX_FILES:
+    for src in B.BRANDING_LINUX_FILES:
         p = os.path.join(ROOT, src)
         assert os.path.isfile(p), f"أصلٌ مفقود: {src}"
         body = _read(p)

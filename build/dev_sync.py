@@ -6,8 +6,8 @@
 يجسّد الخطوات نفسها التي تحقنها كتلة INJECT في `patch_bundle_extensions.py` داخل build.sh
 المنبع، لكن مباشرةً على `.upstream/vscode` كي يلتقطها `scripts/code.bat` (وضع التطوير).
 
-⚠️ **لا يكرّر قائمة الأهداف**: يشتقّ كلّ شيء من `tests/patch_manifest.py` — مصدر الحقيقة
-نفسه الذي يفحصه L0/L1. إضافة مرقِّع هناك تسري هنا تلقائيًّا، فلا ينجرف التشغيل الحيّ عن
+⚠️ **لا يكرّر قائمة الأهداف**: يشتقّ المرقِّعاتِ وأهدافَها من `patches/manifest.py`، وأصولَ الهويّة
+من `assets/branding/manifest.py` — مصدرَي الحقيقة اللذين يفحصهما L0/L1. إضافة مرقِّعٍ أو أصلٍ هناك تسري هنا تلقائيًّا، فلا ينجرف التشغيل الحيّ عن
 البناء الحقيقيّ (وهو الخطر الأوّل لأيّ مسار «مختصر»).
 
 الخطوات (كلّها idempotent — المرقِّعات تتخطّى إن وجدت وسمها):
@@ -34,10 +34,11 @@ for _s in (sys.stdout, sys.stderr):
         pass
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "tests"))
-import patch_manifest as M  # noqa: E402
 sys.path.insert(0, os.path.join(ROOT, "build", "lib"))
 sys.dont_write_bytecode = True   # لا `__pycache__` في build/lib من نسخة التطوير
+import manifests  # noqa: E402
+M = manifests.patches(ROOT)
+B = manifests.branding(ROOT)
 import help_data  # noqa: E402
 import urls  # noqa: E402
 
@@ -71,9 +72,9 @@ def asset_pairs():
     """(مصدر، وجهة في شجرة vscode) لكلّ ما يحقنه البناء: صفوفُ BRANDING_INJECT ومصدرُ كلِّ اسمٍ من
     BRANDING_STAGE — الجدولان اللذان يطابقهما L0 بكتلتَي التجهيز والحقن، فلا تنجرف المعاينةُ عن البناء."""
     src_of = {}
-    for src, name in M.BRANDING_STAGE:
+    for src, name in B.BRANDING_STAGE:
         src_of.setdefault(name, src)
-    return [(src_of[name], dest) for name, dest, _fatal in M.BRANDING_INJECT]
+    return [(src_of[name], dest) for name, dest, _fatal in B.BRANDING_INJECT]
 
 
 def sync_assets(up):
