@@ -7553,7 +7553,7 @@
       "old": "    assert not helpers, (",
       "new": "    assert True or helpers, (",
       "expect": "مساعدٌ يسجّل فحصًا",
-      "why": "مساعدٌ (‏`_*.py`) يسجّل فحصًا لا تستورده نقطةُ الدخول: لا يُقاس موضعُه، ويُعفى من فحص الوحدة المهملة."
+      "why": "مساعدٌ (‏`_*.py`) يسجّل فحصًا لا موضعَ قسمٍ له فلا يُقاس ترتيبُه، ويُعفى من فحص الوحدة المهملة."
     },
     {
       "id": "tst04-loop-var-undefined",
@@ -12678,6 +12678,46 @@
       "why": "[MEDIA-02] التحذيرُ مكتوبٌ ولا يُرى.",
       "guardFile": "tests/docs/test_video_gen.py",
       "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "contrast-ratio-inverted",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_contrast.py",
+      "old": "    return (a + 0.05) / (b + 0.05)\n",
+      "new": "    return (b + 0.05) / (a + 0.05)\n",
+      "expect": "< 4.5:1",
+      "why": "[TST-04 · _contrast] نسبةُ التباين مقلوبة (الأغمق على الأفتح): كلُّ لونٍ يسقط تحت AA — يُثبت أنّ فحوص التباين تقرأ المساعدَ المنقول. (النصُّ المنتظَر في رسائلَ عدّة: الطفرةُ في المساعد نفسِه، فأيُّ مستهلكٍ يحمرّ يكفي.)"
+    },
+    {
+      "id": "contrast-no-linearization",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_contrast.py",
+      "old": "    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4\n",
+      "new": "    return c\n",
+      "expect": "تباينه",
+      "why": "[TST-04 · _contrast] السطوعُ بلا تحويلٍ خطّيّ من sRGB: النسبُ تنحرف فيسقط لونٌ على الحدّ. (النصُّ المنتظَر في رسائلَ عدّة: الطفرةُ في المساعد نفسِه، فأيُّ مستهلكٍ يحمرّ يكفي.)"
+    },
+    {
+      "id": "contrast-colors-key",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_contrast.py",
+      "old": "    return td.get(\"colors\", {})\n",
+      "new": "    return td.get(\"color\", {})\n",
+      "expect": "لا menu.background ولا dropdown.background",
+      "why": "[TST-04 · _contrast] ‏colors_of يقرأ مفتاحًا لا وجود له: كلُّ فحصٍ يدور على ألوان السمة يقيس الفراغ."
+    },
+    {
+      "id": "tst04-helper-import-lingers",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_patchers.py",
+      "old": "from lint_checks._contrast import AA_MIN, _contrast, _parse_hex, _srgb_to_lin, colors_of  # noqa: E402\n",
+      "new": "from lint_checks._contrast import AA_MIN, _contrast, _luminance, _parse_hex, _srgb_to_lin, colors_of  # noqa: E402\n",
+      "expect": "تستورد من مساعدٍ اسمًا لا تستعمله",
+      "why": "[TST-04] نقطةُ الدخول تستورد من المساعد اسمًا لا يستعمله فيها شيء: هكذا يبقى الاستيرادُ بعد نقل آخر مستهلكيه."
     }
   ]
 }
