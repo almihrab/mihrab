@@ -13198,6 +13198,76 @@
       "new": "v",
       "expect": "طبقةُ بطاقةٍ ترسم غيرَ متغيّرَي اللمعة والسطح",
       "why": "[TST-04 · _css] ‏_css_decls يُبقي القيمةَ بمسافاتها، فلا تطابق قيمةٌ منتظَرة."
+    },
+    {
+      "id": "net-get-repo-one-try",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_get_repo_retry.py",
+      "old": "TRIES = 4\n",
+      "new": "TRIES = 1\n",
+      "expect": "فشلان عابران ثمّ نجاح",
+      "why": "[NET-01] حلقةٌ بمحاولةٍ واحدة: 429 عابرٌ يُسقط البناءَ كما قبل المرقِّع."
+    },
+    {
+      "id": "net-get-repo-last-not-fatal",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_get_repo_retry.py",
+      "old": "        \"    exit 1\",\n",
+      "new": "",
+      "expect": "فشلٌ دائم ⇒ خروجٌ 0",
+      "why": "[NET-01] الحلقةُ تنتهي بعد الرابعة فيمضي السكربتُ بلا شجرة vscode، والخطأُ يظهر بعيدًا عن سببه."
+    },
+    {
+      "id": "net-get-repo-crlf-swallowed",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_get_repo_retry.py",
+      "old": "(?=\\r?$)', re.M)\n",
+      "new": "\\r?$', re.M)\n",
+      "expect": "مختلطَ النهايات",
+      "why": "[NET-01] مِرساةٌ تستهلك محرفَ الإرجاع فيخرج get_repo.sh مختلطَ النهايات على ويندوز [CRLF-02]."
+    },
+    {
+      "id": "net-build-sh-not-called",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "\"$PY_BIN\" \"$ROOT/build/patch_get_repo_retry.py\" \"$UP/get_repo.sh\" || {\n",
+      "new": "true || {\n",
+      "expect": "build.sh لا يستدعي patch_get_repo_retry.py",
+      "why": "[NET-01] مرقِّعٌ لا يُستدعى لا يحمي شيئًا."
+    },
+    {
+      "id": "net-prepare-clone-once",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/prepare.sh",
+      "old": "  net_retry clone_fresh\n",
+      "new": "  clone_fresh\n",
+      "expect": "استنساخٌ يفشل مرّتين",
+      "why": "[NET-01] استنساخُ VSCodium بلا إعادة: 429 عابرٌ يُسقط البناء (#107، ويندوز x64)."
+    },
+    {
+      "id": "net-prepare-fetch-once",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/prepare.sh",
+      "old": "  net_retry git -C \"$WORK\" fetch --depth 1 origin \"refs/tags/$TAG:refs/tags/$TAG\"\n",
+      "new": "  git -C \"$WORK\" fetch --depth 1 origin \"refs/tags/$TAG:refs/tags/$TAG\"\n",
+      "expect": "جلبٌ يفشل مرّةً في شجرةٍ موجودة",
+      "why": "[NET-01] تحديثُ شجرةٍ موجودة بلا إعادة."
+    },
+    {
+      "id": "net-prepare-last-not-fatal",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/prepare.sh",
+      "old": "      return 1\n",
+      "new": "      return 0\n",
+      "expect": "استنساخٌ يفشل دائمًا",
+      "why": "[NET-01] الفشلُ الأخيرُ يُبلَّغ نجاحًا فيمضي البناءُ بلا شجرة منبع."
     }
   ]
 }

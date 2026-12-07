@@ -698,6 +698,13 @@ if [[ "${SKIP_SOURCE:-no}" == "yes" ]]; then BUILD_ARGS+=("-s"); fi
   echo "   شغّله وحدَه لترى سببَه:  \"$PY_BIN\" \"$ROOT/build/patch_undo_telemetry.py\" \"$UP/undo_telemetry.sh\"" >&2
   exit 1; }
 
+# ── [NET-01] ‏`get_repo.sh` يجلب vscode مرّةً واحدة ──────────────────────────────
+# و429 أو 504 عابرٌ من GitHub يُسقط بناءً لا عطبَ فيه (‏b1b87f9، c6b8027). أربعُ محاولاتٍ بانتظارٍ يطول.
+"$PY_BIN" "$ROOT/build/patch_get_repo_retry.py" "$UP/get_repo.sh" || {
+  echo "❌ فشل ترقيعُ get_repo.sh — [NET-01]: جلبُ vscode بلا إعادة محاولة." >&2
+  echo "   شغّله وحدَه لترى سببَه:  \"$PY_BIN\" \"$ROOT/build/patch_get_repo_retry.py\" \"$UP/get_repo.sh\"" >&2
+  exit 1; }
+
 # ── (و-4ب) وجهةُ خادمِ النفق: **مُجمَّدةٌ حتّى يُرفَع الأثر** [BR-05] ──
 # ‏bin/mihrab-tunnel.exe يحتاج وجهتَين مخبوزتَين وقتَ الترجمة (option_env!):
 #   • VSCODE_CLI_UPDATE_ENDPOINT   ⇒ {قاعدة}/{جودة}/{نظام}/{معماريّة}/<لاحقة>

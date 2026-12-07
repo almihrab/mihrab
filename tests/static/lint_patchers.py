@@ -9519,6 +9519,139 @@ def _undo_telemetry_patcher_keeps_exec_bit():
             "`prepare_vscode.sh` يُنفّذه فيسقط بـPermission denied [UNDO-01]")
 
 
+def _posix(p):
+    """مسارٌ لـPATH في bash: على ويندوز ‏`C:/x` ⇒ ‏`/c/x` (فاصلُ PATH هناك `:` لا يحتمل حرفَ القرص)."""
+    p = p.replace("\\", "/")
+    return ("/" + p[0].lower() + p[2:]) if len(p) > 1 and p[1] == ":" else p
+
+
+def _net_patched(text):
+    """⇒ نصُّ `get_repo.sh` بعد المرقِّع، أو يرفع إن فشل."""
+    import importlib.util as _ilu
+    import tempfile as _tf
+    spec = _ilu.spec_from_file_location("_pgr", os.path.join(ROOT, "build", "patch_get_repo_retry.py"))
+    mod = _ilu.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    with _tf.TemporaryDirectory() as d:
+        p = os.path.join(d, "get_repo.sh")
+        with open(p, "w", encoding="utf-8", newline="") as fh:
+            fh.write(text)
+        rc = mod.main(p)
+        with open(p, encoding="utf-8", newline="") as fh:
+            return rc, fh.read()
+
+
+_GET_REPO = 'git init -q\ngit fetch --depth 1 origin "${MS_COMMIT}"\ngit checkout FETCH_HEAD\n'
+
+
+@check("مرقِّعُ get_repo يلفّ الجلبَ في حلقةٍ مرّةً واحدة، على النهايتَين [NET-01]")
+def _get_repo_retry_patcher_shape():
+    """المِرساةُ سطرُ الجلب وحدَه؛ والمرقِّعُ يُطبَّق مرّةً (الثانيةُ تخطٍّ)، ويحفظ نهايةَ السطر
+    [CRLF-02]، ويرفض بنيةً لم تُقَس (المِرساةُ غائبةٌ أو مكرَّرة) بدل أن يرقّع موضعًا لم يُقرأ."""
+    for nl in ("\n", "\r\n"):
+        rc, out = _net_patched(_GET_REPO.replace("\n", nl))
+        assert rc == 0, "المرقِّعُ فشل على مِرساته [NET-01]"
+        assert "# [NET-01] محراب" in out and out.count('git fetch --depth 1 origin "${MS_COMMIT}"') == 1, (
+            "المرقِّعُ لم يلفّ سطرَ الجلب [NET-01]")
+        if nl == "\r\n":
+            assert out.count("\r\n") == out.count("\n"), "ملفٌّ CRLF خرج مختلطَ النهايات [CRLF-02]"
+        rc2, out2 = _net_patched(out)
+        assert rc2 == 0 and out2 == out, "التطبيقُ الثاني غيّر الملفّ — المرقِّعُ ليس متساويَ القوى [NET-01]"
+    for bad in ('git init -q\n', _GET_REPO + 'git fetch --depth 1 origin "${MS_COMMIT}"\n'):
+        rc, _ = _net_patched(bad)
+        assert rc == 1, "مِرساةٌ غائبةٌ أو مكرَّرة رُقِّعت بدل أن تُرفض [NET-01]"
+
+
+def _net_get_repo_run(fails):
+    """⇒ (رمزُ الخروج، عددُ استدعاءات git) لـ`get_repo.sh` المرقَّع تحت `set -e` كما يُلقَّم من
+    `dev/build.sh`، و`git` يفشل أوّلَ `fails` مرّة، و`sleep` لا ينتظر."""
+    import re as _re
+    import subprocess
+    import tempfile as _tf
+    bash = _bash()
+    assert bash, "لا bash لتشغيل get_repo.sh المرقَّع [NET-01]"
+    rc, out = _net_patched(_GET_REPO)
+    assert rc == 0
+    head = ("set -e\nn=0\ntrap 'echo calls=$n' EXIT\n"
+            "git() { [ \"$1\" = fetch ] || return 0; n=$((n+1)); [ \"$n\" -gt %d ]; }\n"
+            "sleep() { :; }\nMS_COMMIT=abc\n" % fails)
+    with _tf.TemporaryDirectory() as d:
+        sp = os.path.join(d, "s.sh")
+        with open(sp, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(head + out)
+        r = subprocess.run([bash, sp.replace("\\", "/")], capture_output=True, timeout=60)
+    m = _re.search(rb"calls=(\d+)", r.stdout)
+    return r.returncode, int(m.group(1)) if m else -1   # محاولاتُ الجلب وحدَها
+
+
+@check("جلبُ vscode يُعاد بعد فشلٍ عابر، والفشلُ الأخيرُ يُسقط [NET-01]")
+def _get_repo_retry_behaviour():
+    """يُشغَّل الناتجُ نفسُه في bash: فشلان ثمّ نجاحٌ ⇒ خروجٌ بصفرٍ بعد ثلاث محاولات؛ وفشلٌ دائمٌ
+    ⇒ خروجٌ غيرُ صفريٍّ بعد أربع — لا حلقةٌ تنتهي فيمضي السكربتُ بلا شجرة."""
+    rc, calls = _net_get_repo_run(2)
+    assert rc == 0 and calls == 3, "فشلان عابران ثمّ نجاح ⇒ خروجٌ %d بعد %d محاولة، والمطلوب 0 بعد 3 [NET-01]" % (rc, calls)
+    rc, calls = _net_get_repo_run(99)
+    assert rc != 0 and calls == 4, "فشلٌ دائم ⇒ خروجٌ %d بعد %d محاولة، والمطلوب غيرُ صفريٍّ بعد 4 [NET-01]" % (rc, calls)
+
+
+@check("build.sh يرقّع get_repo.sh قبل أن يبدأ dev/build.sh [NET-01]")
+def _build_sh_runs_get_repo_retry():
+    """مرقِّعٌ لا يُستدعى لا يحمي شيئًا، ومرقِّعٌ يُستدعى بعد `dev/build.sh` يرقّع ملفًّا قد لُقِّم."""
+    b = _read(os.path.join(BUILD, "build.sh"))
+    call = b.find('"$ROOT/build/patch_get_repo_retry.py" "$UP/get_repo.sh"')
+    start = b.find("bash dev/build.sh")
+    assert call != -1, "build.sh لا يستدعي patch_get_repo_retry.py [NET-01]"
+    assert start != -1 and call < start, "build.sh يرقّع get_repo.sh بعد أن يبدأ dev/build.sh [NET-01]"
+
+
+def _net_prepare_run(fails, existing):
+    """⇒ (رمزُ الخروج، عددُ استدعاءات git) لنسخةٍ من `prepare.sh` في جذرٍ مؤقّت (لا يمسّ
+    `.upstream` الحقيقيّ)، و`git` مزيَّفٌ في PATH يفشل أوّلَ `fails` مرّة، و`sleep` لا ينتظر."""
+    import shutil
+    import subprocess
+    import tempfile as _tf
+    bash = _bash()
+    assert bash, "لا bash لتشغيل prepare.sh [NET-01]"
+    with _tf.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, "build"))
+        shutil.copy(os.path.join(BUILD, "prepare.sh"), os.path.join(d, "build", "prepare.sh"))
+        with open(os.path.join(d, "upstream.json"), "w", encoding="utf-8") as fh:
+            fh.write('{"vscodium": {"repo": "https://example.invalid/r", "tag": "1.0"}}\n')
+        if existing:
+            os.makedirs(os.path.join(d, ".upstream", ".git"))
+        fake = os.path.join(d, "fakebin")
+        os.makedirs(fake)
+        cnt = _posix(os.path.join(d, "count"))
+        with open(os.path.join(fake, "git"), "w", encoding="utf-8", newline="\n") as fh:
+            fh.write('#!/usr/bin/env bash\nn=$(( $(cat "%s" 2>/dev/null || echo 0) + 1 )); echo "$n" > "%s"\n'
+                     '[ "$n" -le %d ] && exit 128\n'
+                     '[ "$1" = clone ] && mkdir -p "${@: -1}/.git"\nexit 0\n' % (cnt, cnt, fails))
+        with open(os.path.join(fake, "sleep"), "w", encoding="utf-8", newline="\n") as fh:
+            fh.write("#!/usr/bin/env bash\nexit 0\n")
+        for f in ("git", "sleep"):
+            os.chmod(os.path.join(fake, f), 0o755)
+        cmd = 'export PATH="%s:$PATH"; bash "%s/build/prepare.sh"' % (_posix(fake), _posix(d))
+        r = subprocess.run([bash, "-c", cmd], capture_output=True, timeout=60)
+        try:
+            with open(os.path.join(d, "count"), encoding="utf-8") as fh:
+                calls = int(fh.read().strip())
+        except (OSError, ValueError):
+            calls = 0
+    return r.returncode, calls
+
+
+@check("prepare.sh يعيد الاستنساخَ والجلبَ بعد فشلٍ عابر، والفشلُ الأخيرُ يُسقط [NET-01]")
+def _prepare_sh_retry_behaviour():
+    """استنساخٌ يفشل مرّتين ثمّ ينجح ⇒ صفرٌ بعد ثلاث؛ ويفشل دائمًا ⇒ غيرُ صفريٍّ بعد أربع. وشجرةٌ
+    موجودة: جلبٌ يفشل مرّةً ثمّ ينجح ثمّ `checkout` ⇒ صفرٌ بعد ثلاثة استدعاءات."""
+    rc, calls = _net_prepare_run(2, existing=False)
+    assert rc == 0 and calls == 3, "استنساخٌ يفشل مرّتين ⇒ خروجٌ %d بعد %d، والمطلوب 0 بعد 3 [NET-01]" % (rc, calls)
+    rc, calls = _net_prepare_run(99, existing=False)
+    assert rc != 0 and calls == 4, "استنساخٌ يفشل دائمًا ⇒ خروجٌ %d بعد %d، والمطلوب غيرُ صفريٍّ بعد 4 [NET-01]" % (rc, calls)
+    rc, calls = _net_prepare_run(1, existing=True)
+    assert rc == 0 and calls == 3, "جلبٌ يفشل مرّةً في شجرةٍ موجودة ⇒ خروجٌ %d بعد %d، والمطلوب 0 بعد 3 [NET-01]" % (rc, calls)
+
+
 @check("كلُّ منصّةٍ تُعلِنُها الصفحةُ تُبنى وتُغلَّف [PKG-01]")
 def _every_advertised_platform_is_actually_built():
     """صفحةُ التنزيل تُعلِن ثمانيَ منصّاتٍ ولا يُبنى منها إلّا ثلاث.
