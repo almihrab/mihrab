@@ -9652,6 +9652,51 @@ def _prepare_sh_retry_behaviour():
     assert rc == 0 and calls == 3, "جلبٌ يفشل مرّةً في شجرةٍ موجودة ⇒ خروجٌ %d بعد %d، والمطلوب 0 بعد 3 [NET-01]" % (rc, calls)
 
 
+def _net_ps1_run(fails):
+    """⇒ (عددُ النداءات، هل رمى) لـ`Invoke-NetRetry` مستخرَجةً من `prepare.ps1`، بكتلةٍ تفشل أوّلَ
+    `fails` مرّة و`Start-Sleep` لا ينتظر؛ أو None إن لم توجد PowerShell."""
+    import re as _re
+    import shutil
+    import subprocess
+    import tempfile as _tf
+    ps = shutil.which("pwsh") or (shutil.which("powershell") if os.name == "nt" else None)
+    if not ps:
+        return None
+    src = _read(os.path.join(BUILD, "prepare.ps1"))
+    m = _re.search(r"^function Invoke-NetRetry\b.*?^}", src, _re.M | _re.S)
+    assert m, "prepare.ps1 بلا `function Invoke-NetRetry` — الاستنساخُ بلا إعادة [NET-01]"
+    body = ("$ErrorActionPreference = 'Stop'\n" + m.group(0) + "\n"
+            "function Start-Sleep { param($Seconds) }\n$global:n = 0\n"
+            "try { Invoke-NetRetry { $global:n++; if ($global:n -le %d) { $global:LASTEXITCODE = 128 } "
+            "else { $global:LASTEXITCODE = 0 } } 'x'; $t = 0 } catch { $t = 1 }\n"
+            "Write-Output \"calls=$($global:n) threw=$t\"\n" % fails)
+    with _tf.TemporaryDirectory() as d:
+        sp = os.path.join(d, "t.ps1")
+        with open(sp, "w", encoding="utf-8-sig", newline="\n") as fh:   # ‏BOM: PowerShell 5.1 يقرأ بلاه بترميز النظام
+            fh.write(body)
+        r = subprocess.run([ps, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", sp],
+                           capture_output=True, timeout=120)
+    got = _re.search(rb"calls=(\d+) threw=(\d)", r.stdout)
+    assert got, "تشغيلُ Invoke-NetRetry لم يُخرج نتيجته: %r" % (r.stdout + r.stderr)[-300:]
+    return int(got.group(1)), got.group(2) == b"1"
+
+
+@check("prepare.ps1 يعيد الاستنساخَ بعد فشلٍ عابر، والفشلُ الأخيرُ يرمي [NET-01]")
+def _prepare_ps1_retry_behaviour():
+    """‏`Invoke-NetRetry` نفسُها تُشغَّل في PowerShell: فشلان ثمّ نجاحٌ ⇒ لا رميَ بعد ثلاثة نداءات؛
+    وفشلٌ دائم ⇒ رميٌ بعد أربعة. وأمرُ git لا يرمي في PowerShell، فدالّةٌ لا تسأل `$LASTEXITCODE`
+    تمضي «جاهزةً» بعد استنساخٍ فشل. صورُ GitHub (لينكس وويندوز) تحمل pwsh، فغيابُها في CI أحمر؛
+    ومحلّيًّا يُعلَن التخطّي ولا يمرّ صامتًا."""
+    r = _net_ps1_run(2)
+    if r is None:
+        assert os.environ.get("GITHUB_ACTIONS") != "true", "لا pwsh على عدّاء CI — prepare.ps1 لم يُقَس [NET-01]"
+        print("  ⏭️ لا PowerShell هنا — prepare.ps1 لم يُقَس [NET-01]")
+        return
+    assert r == (3, False), "فشلان ثمّ نجاح ⇒ %d نداءً ورميٌ=%s، والمطلوب 3 بلا رمي [NET-01]" % r
+    r = _net_ps1_run(99)
+    assert r == (4, True), "فشلٌ دائم ⇒ %d نداءً ورميٌ=%s، والمطلوب 4 ورمي [NET-01]" % r
+
+
 @check("كلُّ منصّةٍ تُعلِنُها الصفحةُ تُبنى وتُغلَّف [PKG-01]")
 def _every_advertised_platform_is_actually_built():
     """صفحةُ التنزيل تُعلِن ثمانيَ منصّاتٍ ولا يُبنى منها إلّا ثلاث.
