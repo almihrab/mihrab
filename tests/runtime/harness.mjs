@@ -18,6 +18,8 @@
 // (‏25 بلاغًا كاذبًا)، و‎\p{L}‎ ⇒ ‎p{L}‎ فمات **فرعُ كشفٍ كامل** والفحص أخضر.
 // حارسُ L0: «لا هروب نمطيّ بشرطةٍ واحدة داخل قالب نصّيّ».
 
+import { flagValue, parsePortArg, portBusy } from "./ports.mjs";
+
 export async function listTargets(port = 9222) {
   const res = await fetch(`http://127.0.0.1:${port}/json/list`);
   return res.json();
@@ -2314,4 +2316,42 @@ export async function discardUntitled(cdp) {
     await escape(cdp); await sleep(200);
   }
   return true;
+}
+
+// ‏**وسائطُ المجسّات الحيّة ومنفذُها**: المنطقُ في ports.mjs (دوالُّ خالصةٌ مختبَرة)، وهنا
+// الأغلفةُ التي تطبع وتخرج بـ2 — «خطأٌ تشغيليّ» في عقد الخروج (0 قِيس · 1 تأكيدٌ فشل · 2 تشغيل).
+
+/** قيمةُ عَلَمٍ أو خروجٌ بـ2 برسالةٍ تسمّي الشكلَ الصحيح. */
+export function flagOrExit(argv, flag, fallback, example) {
+  const r = flagValue(argv, flag, fallback, example);
+  if (r.error) { console.error(`❌ ${r.error}`); process.exit(2); }
+  return r.value;
+}
+
+/** رقمُ المنفذ من `--port` أو خروجٌ بـ2. يُقرأ أوّلَ المجسّ، ويُسأل عن حرّيّته قبل الإطلاق مباشرة. */
+export function portArgOrExit(argv, fallback) {
+  const r = parsePortArg(argv, fallback);
+  if (r.error) { console.error(`❌ ${r.error}`); process.exit(2); }
+  return r.port;
+}
+
+/**
+ * المنفذُ حرٌّ **الآن** أو خروجٌ بـ2. يُستدعى قبيل `spawn` لا أوّلَ المجسّ: بينهما ثوانٍ من
+ * عمليّات git قد يأخذ فيها غيرُنا المنفذ. ويبقى ضمانٌ ثانٍ بعده: `CDP.attach` يرمي «لا صفحة
+ * workbench» إن اتّصل بدخيل.
+ */
+export async function assertPortFree(port, cleanup = () => {}) {
+  const busy = await portBusy(port);
+  if (busy) {
+    cleanup(); // ما صنعه المجسُّ قبل السؤال (مستودعٌ زائل) لا يبقى بعد الخروج
+    console.error(`❌ المنفذ ${port} غيرُ متاح (${busy}).
+` +
+      (busy === "EACCES"
+        ? `   غالبًا نطاقٌ يحجزه ويندوز (Hyper-V): netsh interface ipv4 show excludedportrange protocol=tcp
+`
+        : `   مَن يشغله: netstat -ano | findstr :${port}
+`) +
+      `   أعِد التشغيل بمنفذٍ آخر، مثلًا: --port ${port + 10}`);
+    process.exit(2);
+  }
 }

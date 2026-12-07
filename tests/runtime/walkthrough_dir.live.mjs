@@ -14,19 +14,19 @@
 //
 // **العزل:** ملفُّ تعريفٍ مؤقّت — إعداداتُ المستخدم لا تُمسّ.
 //
-// الاستعمال: node tests/runtime/walkthrough_dir.live.mjs [--keep]
+// الاستعمال: node tests/runtime/walkthrough_dir.live.mjs [--keep] [--port N]   (‏--exe غيرُ مدعومٍ هنا بعد)
 // خرج 0 = نجح · 1 = فشل تأكيد · 2 = خطأ تشغيليّ (لا حزمة/لا إقلاع/لا جولة).
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CDP, sleep } from "./harness.mjs";
+import { CDP, sleep, portArgOrExit, assertPortFree } from "./harness.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, "upstream.json"), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })(); // جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
 const EXE = join(ROOT, ".upstream", "VSCode-win32-x64", "Mihrab.exe");
-const PORT = 9335;
+const PORT = portArgOrExit(process.argv.slice(2), 9335);
 const KEEP = process.argv.includes("--keep");
 
 const log = m => console.log(`▶ ${m}`);
@@ -132,6 +132,7 @@ const expandStep = (cdp, n) => cdp.evaluate(`(() => {
 })()`, 30000);
 
 try {
+  await assertPortFree(PORT);
   log("إطلاق النسخة المشحونة بملفّ تعريفٍ معزول…");
   proc = spawn(EXE, [
     `--remote-debugging-port=${PORT}`, "--remote-allow-origins=*",
