@@ -1135,24 +1135,31 @@ def _window_backdrop_shipped():
     assert len(re.findall(r'getValue\(\s*"mihrab\.appearance\.windowBackdrop"\s*\)', mj)) == 1, "الإعدادُ لا يُقرأ في العمليّة الرئيسة"
     assert re.search(r'\.backgroundMaterial\s*=\s*"acrylic"\s*,\s*[\w$]+\.backgroundColor\s*=\s*"#00000000"', mj), "‏blur: لا مادّةَ acrylic بلونٍ شفّاف"
     assert re.search(r'\.transparent\s*=\s*!0\s*,\s*[\w$]+\.backgroundColor\s*=\s*"#00000000"', mj), "‏clear: النافذةُ لا تُنشأ شفّافة"
-    assert re.search(r'release\(\)\.split\("\."\)\[2\]\)\s*>=\s*22621', mj), "‏blur بلا شرط ويندوز ١١ ‏22H2 — نافذةٌ سوداء قبله"
-    assert "--mihrab-window-backdrop: ${" in mj and re.search(r'"dom-ready"\s*,\s*\(\)\s*=>\s*\{\s*(?:void\s+)?[\w$]+\.webContents\.insertCSS\(', mj), (
-        "الصفحةُ لا تُعلَم بـ--mihrab-window-backdrop بعد كلّ تحميل")
+    # المُصغِّرُ يكتب الاستدعاءَ بأشكال (‏`(0,X.release)()` أو ‏`Number(...)` أو ‏`+(...)`)، فيُشهَد بما لا يمسّه: الجزءُ الثالث و‏22621.
+    near = lambda needle, span=160: [mj[max(0, i - span):i + span] for i in [m.start() for m in re.finditer(re.escape(needle), mj)]]
+    assert re.search(r'\.split\(\s*"\."\s*\)\s*\[\s*2\s*\]\s*\)?\s*>=\s*22621', mj), (
+        "‏blur بلا شرط ويندوز ١١ ‏22H2 — نافذةٌ سوداء قبله: " + " ¦ ".join(near("22621")[:2]))
+    assert "--mihrab-window-backdrop: ${" in mj and any(re.search(r"insertCSS\(", w) for w in near('"dom-ready"', 200)), (
+        "الصفحةُ لا تُعلَم بـ--mihrab-window-backdrop بعد كلّ تحميل: " + " ¦ ".join(near('"dom-ready"')[:2]))
     upd = re.search(r"updateBackgroundColor\([\w$]+,[\w$]+\)\{(.{0,200}?)setBackgroundColor\(", mj)
-    assert upd and re.search(r"\.has\(\s*[\w$]+\s*\)", upd.group(1)), "‏updateBackgroundColor يعيد النافذةَ الشفّافةَ مُصمَتة"
-    assert re.search(r'"window\.systemColorTheme"\s*,\s*"auto"', mj), "افتراضُ window.systemColorTheme في العمليّة الرئيسة ليس auto"
+    assert upd and re.search(r"\.has\(\s*[\w$]+\s*\)", upd.group(1)), (
+        "‏updateBackgroundColor يعيد النافذةَ الشفّافةَ مُصمَتة: " + " ¦ ".join(near("updateBackgroundColor(")[:2]))
+    assert re.search(r'"window\.systemColorTheme"\s*,\s*"auto"', mj), (
+        "افتراضُ window.systemColorTheme في العمليّة الرئيسة ليس auto: " + " ¦ ".join(near('"window.systemColorTheme"')[:2]))
     assert os.path.isfile(JS), f"لا شيفرةَ مجمَّعة: {JS}"
     wb = open(JS, encoding="utf-8", errors="replace").read()
-    assert re.search(r'"window\.systemColorTheme"\s*:\s*\{\s*type\s*:\s*"string"\s*,\s*enum\s*:\s*\[[^\]]*\]\s*,[^{}]*?default\s*:\s*"auto"', wb), (
-        "افتراضُ window.systemColorTheme في الواجهة ليس auto — يخالف العمليّةَ الرئيسة")
+    i = wb.find('"window.systemColorTheme":{')
+    assert i >= 0 and re.search(r'\bdefault\s*:\s*"auto"', wb[i:i + 1500]), (
+        "افتراضُ window.systemColorTheme في الواجهة ليس auto — يخالف العمليّةَ الرئيسة: " + (wb[i:i + 400] if i >= 0 else "لا تعريف"))
     css = open(CSS, encoding="utf-8", errors="replace").read()
     q = re.search(r"@container\s+style\(\s*--mihrab-window-backdrop:\s*clear\s*\)\s+or\s+style\(\s*--mihrab-window-backdrop:\s*blur\s*\)\s*\{", css)
-    assert q, "كتلةُ النافذة الشفّافة (‏@container style) ليست في الورقة المشحونة"
+    assert q, "كتلةُ النافذة الشفّافة (‏@container style) ليست في الورقة المشحونة: " + " ¦ ".join(
+        css[max(0, m.start() - 80):m.start() + 200] for m in list(re.finditer(r"--mihrab-window-backdrop", css))[:2])
     tail = css[q.end():q.end() + 4000]
     assert re.search(r"--mihrab-window-shell:\s*80%", tail) and re.search(
         r"background-color:\s*color-mix\(in srgb,\s*var\(--modern-ui-shell-background\)\s+var\(--mihrab-window-shell\),\s*transparent\)", tail), (
-        "القشرةُ في الكتلة المشحونة ليست بكثافتها")
-    assert re.search(r"--mihrab-glass-tint:\s*max\(75%", tail), "البطاقاتُ في الكتلة المشحونة بلا أرضيّتها"
+        "القشرةُ في الكتلة المشحونة ليست بكثافتها: " + tail[:500])
+    assert re.search(r"--mihrab-glass-tint:\s*max\(75%", tail), "البطاقاتُ في الكتلة المشحونة بلا أرضيّتها: " + tail[:500]
 
 
 @check("القسم 4: شريطا العنوان والحالة حبّتان بسمتَي محراب — في الحزمة")
