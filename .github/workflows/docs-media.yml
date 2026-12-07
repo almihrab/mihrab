@@ -1,0 +1,188 @@
+# توليدُ فيديو التوثيق على GitHub من سيناريوه [MEDIA-03].
+#
+# السيناريو (‏site/videos/<الاسم>.json) يُدفع إلى فرعٍ في هذا المستودع يبدأ بـ`video/`، فيولّد هذا السيرُ فيديوه
+# بالأداة نفسِها التي تعمل محلّيًّا (‏build/make_docs_video.py)، ويرفعه إلى إصدار `docs-media`، ويودع في الفرع
+# نفسِه القفلَ والغلافَ والترجمة، ثمّ يطبع في ملخّص التشغيل رابطَ فتح الطلب. والطلبُ يفتحه إنسان: طلبٌ يفتحه
+# `GITHUB_TOKEN` لا تجري عليه الفحوص. ولا يجري السيرُ ثانيةً على دفعه هو (فلا حلقة)، ولا تجري عليه فحوصُ طلبٍ
+# مفتوح: فإن كان الطلبُ مفتوحًا قبل التوليد فليُغلَق ويُفتح لتجري (‏site/dev/authoring.md).
+#
+# ولا يجري على main: الفيديو يصلها بطلبٍ تُفحَص فيه الترجمةُ مع السيناريو، لا بدفعٍ مباشر.
+#
+# ما يُولَّد: كلُّ سيناريو غيّره الفرعُ عن main ولم يُولَّد من نسخته هذه — وإيداعُ السير يكتب بصمةَ كلِّ سيناريو
+# وُلِّد منه (‏build/docs_media_ci.py). والفرعُ كلُّه يُقاس من رأسه لا من الإيداع الذي أطلق التشغيل، فدفعٌ
+# بالإجبار أو تشغيلٌ أُلغي أو إيداعٌ لم يُدفع لا يترك سيناريو بلا فيديو.
+#
+# الصوت: ‏Azure Speech إن كان السرّان MIHRAB_AZURE_SPEECH_KEY وMIHRAB_AZURE_SPEECH_REGION، وإلّا Piper بنموذجٍ
+# مثبَّتٍ ببصمته، والملخّصُ يقول أيَّهما. والمفتاحُ في خطوة التوليد وحدَها.
+name: فيديو التوثيق — توليد
+
+on:
+  push:
+    branches: ['video/**']
+    paths: ['site/videos/*.json']
+  workflow_dispatch:
+    inputs:
+      names:
+        description: 'أسماءُ الفيديو بمسافةٍ بينها، مثل docs-search (بلا ‎.json‎)؛ أو all لكلّها، وكلُّها تكلّف Azure إن كان سرّاه. ويُولَّد معها ما يحتاجه الفرع'
+        required: true
+        type: string
+      publish:
+        description: 'يرفع الفيديو إلى الإصدار ويودع القفلَ والغلافَ والترجمةَ في الفرع؛ وإن أُطفئ بقي الفيديو أثرًا للمعاينة'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-media-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    # ‏`shell: bash` صراحةً ⇒ ‏`-eo pipefail`: فشلُ أمرٍ قبل أنبوبٍ لا يضيع.
+    shell: bash
+
+jobs:
+  generate:
+    if: github.ref != 'refs/heads/main' && startsWith(github.ref, 'refs/heads/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write   # رفعُ الأصل إلى الإصدار، ودفعُ القفل إلى الفرع نفسِه
+    env:
+      # ‏`publish` غائبٌ في الدفع: يُنشَر.
+      PUBLISH: ${{ github.event_name == 'push' || inputs.publish }}
+    steps:
+      # رأسُ الفرع الآن لا الإيداعُ الذي أطلق التشغيل: تشغيلٌ انتظر في الطابور يولّد من الأحدث. والتاريخُ كلُّه:
+      # ما يُولَّد يُقاس من نقطة افتراق الفرع عن main.
+      - name: الفرع
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+      - name: بايثون
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # المدخلاتُ في البيئة لا في نصّ الأمر: اسمٌ من مُدخَلٍ لا يصير شيفرةً في الطرفية.
+      - name: أيُّ فيديو يُولَّد
+        id: which
+        env:
+          NAMES: ${{ inputs.names }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          echo "GEN_SHA=$sha" >> "$GITHUB_ENV"
+          python build/docs_media_ci.py names --sha "$sha" --input "$NAMES" >> "$GITHUB_OUTPUT"
+          if ! grep -q '^names=.' "$GITHUB_OUTPUT"; then
+            echo "لا سيناريو في site/videos/ يحتاج توليدًا: ما غيّره الفرعُ وُلِّد من نسخته هذه، أو لم يتغيّر عن main." \
+              >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: الأدوات
+        if: steps.which.outputs.names != ''
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq ffmpeg
+          command -v google-chrome
+
+      # النموذجُ من إيداعٍ مثبَّتٍ في piper-voices، ويُطابَق ببصمته قبل أن يقرأ حرفًا.
+      - name: الصوت
+        if: steps.which.outputs.names != ''
+        env:
+          HAS_AZURE: ${{ secrets.MIHRAB_AZURE_SPEECH_KEY != '' && secrets.MIHRAB_AZURE_SPEECH_REGION != '' }}
+          VOICES: https://huggingface.co/rhasspy/piper-voices/resolve/613b6e5ad36ddca4e70e171957291483dc244d9f/ar/ar_JO/clartts/medium
+        run: |
+          if [ "$HAS_AZURE" = true ]; then
+            pip install -q 'azure-cognitiveservices-speech==1.53.1'
+            echo "TTS=azure" >> "$GITHUB_ENV"
+            echo "الصوت: Azure Speech." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          pip install -q 'piper-tts==1.9.0'
+          dir="$RUNNER_TEMP/piper"
+          mkdir -p "$dir"
+          for f in ar_JO-clartts-medium.onnx ar_JO-clartts-medium.onnx.json; do
+            curl -fsSL --retry 3 -o "$dir/$f" "$VOICES/$f"
+          done
+          printf '%s  %s\n' \
+            51b34b7b88800a6c76ec6e7ea9a6f968b7c8a76803ca7cf4410b0fc801bc8a09 "$dir/ar_JO-clartts-medium.onnx" \
+            45a33261eefcb92547bda8a2dd3b3071dc3be1b55a9bdaed266a0dd2deb189bd "$dir/ar_JO-clartts-medium.onnx.json" \
+            | sha256sum -c -
+          {
+            echo "TTS=piper"
+            echo "MIHRAB_PIPER=$(command -v piper)"
+            echo "MIHRAB_PIPER_VOICE=$dir/ar_JO-clartts-medium.onnx"
+          } >> "$GITHUB_ENV"
+          echo "الصوت: Piper — ينقص المستودعَ سرٌّ من سرَّي Azure أو كلاهما. قل ذلك في الطلب، ويُعاد توليدُه بـAzure قبل الدمج." \
+            >> "$GITHUB_STEP_SUMMARY"
+
+      # فيديو القفل يُجلَب أوّلًا: الأداةُ تبني الموقعَ كلَّه.
+      - name: التوليد
+        if: steps.which.outputs.names != ''
+        env:
+          MIHRAB_AZURE_SPEECH_KEY: ${{ secrets.MIHRAB_AZURE_SPEECH_KEY }}
+          MIHRAB_AZURE_SPEECH_REGION: ${{ secrets.MIHRAB_AZURE_SPEECH_REGION }}
+          MIHRAB_FFMPEG: ffmpeg
+          MIHRAB_BROWSER: google-chrome
+          NAMES: ${{ steps.which.outputs.names }}
+        run: |
+          python build/fetch_docs_media.py
+          for n in $NAMES; do
+            python build/make_docs_video.py "$n" --tts "$TTS"
+          done
+
+      # للمعاينة في كلّ تشغيل: ما وُلِّد هنا وحدَه، لا كلُّ ما في المخبأ.
+      - name: المعاينة
+        if: steps.which.outputs.names != ''
+        env:
+          NAMES: ${{ steps.which.outputs.names }}
+        run: python build/docs_media_ci.py preview "$RUNNER_TEMP/preview" $NAMES
+      - name: أثرُ المعاينة
+        if: steps.which.outputs.names != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: docs-media-preview
+          path: ${{ runner.temp }}/preview/
+          retention-days: 7
+
+      - name: الرفعُ إلى الإصدار
+        if: steps.which.outputs.names != '' && env.PUBLISH == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAMES: ${{ steps.which.outputs.names }}
+        run: python build/docs_media_ci.py upload $NAMES
+
+      # الإيداعُ يُكتب ولو لم يتغيّر ملفّ: فيه بصمةُ كلِّ سيناريو وُلِّد منه. ودفعٌ رُفض لأنّ الفرعَ تقدّم أثناء
+      # التوليد: إن تغيّر فيه سيناريو تُرك للتشغيل الذي ينتظر (يولّد من الأحدث)، وإلّا يُبنى عليه ويُعاد مرّة.
+      - name: القفلُ في الفرع
+        if: steps.which.outputs.names != '' && env.PUBLISH == 'true'
+        env:
+          NAMES: ${{ steps.which.outputs.names }}
+        run: |
+          link="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$GITHUB_REF_NAME?expand=1"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          python build/docs_media_ci.py files $NAMES | xargs git add --
+          python build/docs_media_ci.py message --sha "$GEN_SHA" $NAMES | git commit -q --allow-empty -F -
+          if ! git push origin "HEAD:$GITHUB_REF_NAME"; then
+            git fetch -q origin "$GITHUB_REF_NAME"
+            if ! git diff --quiet "$GEN_SHA" FETCH_HEAD -- 'site/videos/*.json'; then
+              echo "تغيّر سيناريو في الفرع أثناء التوليد، فلم يُودَع هذا: التشغيلُ الذي ينتظر يولّد من الأحدث؛ فإن لم يجرِ بعده تشغيلٌ ناجح فشغّله بيدك." \
+                >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            # إيداعُ السير وحدَه يُنقل، لا ما قبله: دفعٌ بالإجبار حذف إيداعًا لا يعود به. وإن صار فارغًا بقي ببصمته.
+            if ! git rebase -q --empty=keep --onto FETCH_HEAD "$GEN_SHA" || ! git push origin "HEAD:$GITHUB_REF_NAME"; then
+              echo "لم يُدفع الإيداع: تقدّم الفرعُ ثانيةً أو تعارض. اسحب فرعَك، ثمّ أعِد المهمّة (‏Re-run jobs)." \
+                >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+          fi
+          echo "### افتح الطلب (وإن كان مفتوحًا فأغلقه وأعِد فتحَه لتجري فحوصُه): $link" >> "$GITHUB_STEP_SUMMARY"
