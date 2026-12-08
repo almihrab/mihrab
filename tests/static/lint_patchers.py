@@ -2202,6 +2202,17 @@ def _glass_window_backdrop():
     sent = set(re.findall(r"'(\w+)'", modes.group(1)))
     asked = set(re.findall(r"style\(--mihrab-window-backdrop: (\w+)\)", BACKDROP_QUERY))
     assert sent == asked, f"الرقعةُ تُعلِم بـ{sorted(sent)} والورقةُ تسأل {sorted(asked)} — نوعٌ لا تشفّ معه القشرة أو لا يُحمى"
+    # الإعدادُ: قيمُه ما تفهمه الرقعة، وافتراضُه ما تفعله حين يغيب المفتاح — والعمليّةُ الرئيسةُ لا تعرف افتراضاتِ الامتداد،
+    # فالغيابُ عندها هو الافتراض (قرارُ المستخدم: ‏blur، و‏clear اختيار).
+    pkg = json.load(open(os.path.join(ROOT, "extensions", "mihrab-welcome", "package.json"), encoding="utf-8"))
+    setting = pkg["contributes"]["configuration"]["properties"]["mihrab.appearance.windowBackdrop"]
+    assert set(setting["enum"]) == sent | {"none"} and setting["default"] == "blur", (
+        f"الإعداد: القيم {setting['enum']} والافتراض {setting['default']} — والرقعةُ تفهم {sorted(sent | {'none'})} وافتراضُها blur")
+    fn = patcher[patcher.index("export function mihrabWindowBackdrop"):]
+    fn = fn[:fn.index(r'"}\n"')]
+    assert re.search(r"if \(value === 'none'\)[^}]*return undefined;", fn) and re.search(r"if \(value === 'clear'\)[^}]*return 'clear';", fn) and (
+        fn.rstrip().endswith("return Number(release().split('.')[2]) >= 22621 ? 'blur' : undefined;\\n\"")), (
+        "‏mihrabWindowBackdrop: ‏none مُصمَتة، و‏clear بطلبه، وما سواهما (والغيابُ) زجاجُ النظام بشرط ويندوز ١١ ‏22H2")
 
     G = r"\.monaco-workbench\.floating-panels\.modern-ui-frosted-glass:is\([^)]*\)"
     rules = _css_rules_any_depth(block)

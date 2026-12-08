@@ -14,9 +14,12 @@
 
 ## الأنواع — الإعداد ‏`mihrab.appearance.windowBackdrop`
 
-- ‏`clear` (**الافتراض**، قرارُ المستخدم): نافذةٌ ‏`transparent` يُرى ما خلفها صافيًا — على كلّ ويندوز.
-- ‏`blur`: زجاجُ النظام (‏Acrylic) يموّه ما خلفها — ويندوز ١١ ‏22H2 فأحدث وحده (البناء ‎22621‎): قبله لا مادّةَ، ولونٌ
-  شفّافٌ بلا مادّة نافذةٌ سوداء، فيسقط إلى مُصمَتة.
+- ‏`blur` (**الافتراض**، قرارُ المستخدم بعد القياس): زجاجُ النظام (‏Acrylic) يموّه ما خلفها — ويندوز ١١ ‏22H2 فأحدث وحده
+  (البناء ‎22621‎): قبله لا مادّةَ، ولونٌ شفّافٌ بلا مادّة نافذةٌ سوداء، فيسقط إلى مُصمَتة. وتبقى النافذةُ بإطارها (‏thickFrame):
+  تُحجَّم بالسحب، وتُكبَّر بالنقر المزدوج، ولها ظلّ، وF11 يدخل ويخرج (قِيس).
+- ‏`clear` (اختيار): نافذةٌ ‏`transparent` يُرى ما خلفها صافيًا — على كلّ ويندوز. **وقيودُها من Electron** (قِيست ووثّقها):
+  بلا إطار ‏thickFrame، فلا تحجيمَ بسحب الحوافّ، ولا تكبيرَ بالنقر المزدوج أو قائمة النظام، ولا ظلّ؛ والشاشةُ الكاملةُ
+  يحاكيها Electron بتغيير الحجم فيقول ‏`isFullScreen()` ‏false — فكان F11 يدخل ولا يخرج؛ فتحفظ الرقعةُ الحالَ بنفسها.
 - ‏`none`: مُصمَتةٌ كالمنبع.
 
 ويلزم تغييرَه إعادةُ تشغيل: النوعُ يُحدَّد عند إنشاء النافذة.
@@ -64,8 +67,8 @@ FILES = [
                 "}\n"
                 "\n"
                 "/**\n"
-                " * `mihrab.appearance.windowBackdrop`: `clear` (افتراضًا) نافذةٌ شفّافةٌ يُرى ما خلفها صافيًا — كلُّ ويندوز؛\n"
-                " * و`blur` زجاجُ النظام (Acrylic) — ويندوز ١١ 22H2+ وحده؛ و`none` مُصمَتة. وبشريط عنوانٍ مخصَّص وحده.\n"
+                " * `mihrab.appearance.windowBackdrop`: `blur` (افتراضًا) زجاجُ النظام (Acrylic) — ويندوز ١١ 22H2+ وحده، وقبله مُصمَتة؛\n"
+                " * و`clear` نافذةٌ شفّافةٌ يُرى ما خلفها صافيًا — كلُّ ويندوز، بقيود Electron؛ و`none` مُصمَتة. وبشريط عنوانٍ مخصَّص وحده.\n"
                 " */\n"
                 "export function mihrabWindowBackdrop(configurationService: IConfigurationService): 'blur' | 'clear' | undefined {\n"
                 "	if (!isWindows || hasNativeTitlebar(configurationService)) {\n"
@@ -75,10 +78,10 @@ FILES = [
                 "	if (value === 'none') {\n"
                 "		return undefined;\n"
                 "	}\n"
-                "	if (value === 'blur') {\n"
-                "		return Number(release().split('.')[2]) >= 22621 ? 'blur' : undefined;\n"
+                "	if (value === 'clear') {\n"
+                "		return 'clear';\n"
                 "	}\n"
-                "	return 'clear';\n"
+                "	return Number(release().split('.')[2]) >= 22621 ? 'blur' : undefined;\n"
                 "}\n"
                 "\n"
                 "export function getAllWindowsExcludingOffscreen() {\n",
@@ -117,8 +120,41 @@ FILES = [
                 "			if (mihrabBackdrop) {\n"
                 "				const win = this._win;\n"
                 "				mihrabBackdropWindows.add(win);\n"
+                "				if (mihrabBackdrop === 'clear') {\n"
+                "					this.mihrabEmulatedFullScreen = false;\n"
+                "				}\n"
                 "				win.webContents.on('dom-ready', () => { void win.webContents.insertCSS(mihrabBackdropCss(mihrabBackdrop)); });\n"
                 "			}\n",
+                1,
+            ),
+            # الشاشةُ الكاملةُ لنافذةٍ شفّافة: Electron يحاكيها على ويندوز بتغيير الحجم (لا إطارَ ‏thickFrame) فيقول
+            # ‏`isFullScreen()` ‏false وهي كاملة — فكان «تبديلُ الشاشة الكاملة» يطلب الدخولَ ثانيةً: F11 يدخل ولا يخرج (قِيس).
+            # فالحالُ تُحفَظ عند طلبها وتُقرأ منها لهذه النوافذ وحدها؛ وغيرُها كما في المنبع.
+            (
+                "	private joinNativeFullScreenTransition: DeferredPromise<boolean> | undefined = undefined;\n",
+                "	private joinNativeFullScreenTransition: DeferredPromise<boolean> | undefined = undefined;\n"
+                "	// " + MARK + ": حالُ الشاشة الكاملة لنافذةٍ شفّافة (‏clear) — Electron يحاكيها فلا يعرفها.\n"
+                "	protected mihrabEmulatedFullScreen: boolean | undefined = undefined;\n",
+                1,
+            ),
+            (
+                "		// Set fullscreen state\n",
+                "		if (typeof this.mihrabEmulatedFullScreen === 'boolean') {\n"
+                "			this.mihrabEmulatedFullScreen = fullscreen; // " + MARK + "\n"
+                "		}\n"
+                "\n"
+                "		// Set fullscreen state\n",
+                1,
+            ),
+            (
+                "			return this.transientIsNativeFullScreen;\n"
+                "		}\n",
+                "			return this.transientIsNativeFullScreen;\n"
+                "		}\n"
+                "\n"
+                "		if (typeof this.mihrabEmulatedFullScreen === 'boolean') {\n"
+                "			return this.mihrabEmulatedFullScreen; // " + MARK + "\n"
+                "		}\n",
                 1,
             ),
         ],
@@ -224,7 +260,7 @@ def main() -> int:
     if not ok:
         print("❌ رقعة شفافيّة النافذة لم تكتمل.", file=sys.stderr)
         return 1
-    print("✅ رُقِّعت شفافيّةُ النافذة (صافيةٌ افتراضًا على ويندوز).")
+    print("✅ رُقِّعت شفافيّةُ النافذة (زجاجُ النظام افتراضًا على ويندوز ١١).")
     return 0
 
 

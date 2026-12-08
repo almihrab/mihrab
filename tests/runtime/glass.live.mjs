@@ -33,7 +33,7 @@
 // ## العزل
 // ملفُّ تعريفٍ مؤقّت ومجلّدُ عملٍ مؤقّت لكلّ سمة؛ لا يُكتَب شيءٌ في محرّر.
 //
-// الاستعمال: node tests/runtime/glass.live.mjs [--exe <Mihrab.exe>] [--keep] [--only <themes|boot|accent|firstrun>]
+// الاستعمال: node tests/runtime/glass.live.mjs [--exe <Mihrab.exe>] [--keep] [--only <themes|boot|accent|firstrun|window>] [--foreground]
 //   (أو MIHRAB_EXE). الافتراضيُّ الحزمةُ المشحونة في .upstream/VSCode-win32-x64.
 // خرج 0 = نجاح · 1 = توكيدٌ فشل · 2 = خطأ تشغيليّ.
 import { spawn, spawnSync } from "node:child_process";
@@ -55,6 +55,8 @@ const EXE = argVal("--exe") || process.env.MIHRAB_EXE || join(ROOT, ".upstream",
 // مفاتيح، والنافذةُ الجديدةُ تفشل في حجزه صامتةً (مراجعةُ الاختبارات: قِيس — تشغيلٌ متزامنٌ أفسد آخرَ بـ21 إخفاقًا زائفًا).
 const PORT = Number(process.env.MIHRAB_L3_PORT) || 9336;
 const KEEP = argv.includes("--keep");
+// [AC-05] الشفافيّةُ المركَّبةُ بالبكسل تُظهر محرابَ فوق نوافذ المستخدم ثوانيَ: لا تُقاس إلّا بطلبه.
+const FOREGROUND = argv.includes("--foreground");
 const THEMES = ["محراب الداكنة", "محراب الفاتحة"];
 // متوسّطُ الفرق المطلق في الإضاءة (‎0–255‎) بين البكسلات المتجاورة في منطقةٍ فارغة. قِيس على تطبيق المراجعة فوق
 // خطوط الاختبار (القسم 2): خلف بطاقةٍ تموِّه ‎0.11–0.13‎ في السمتين؛ وبلا تمويه (‏z-index سالب، أو طبقةٌ مخفيّة، أو
@@ -1393,6 +1395,9 @@ async function measureAccent() {
   writeFileSync(settingsPath, JSON.stringify({ "workbench.experimental.modernUI": true, "workbench.experimental.modernUIEditorTabStyle": "pill",
     "workbench.colorTheme": THEMES[0], "workbench.startupEditor": "none", "window.restoreWindows": "none",
     "telemetry.telemetryLevel": "off", "update.mode": "none", "mihrab.appearance.accentColor": "amber",
+    // نموذجُ المظهر (‏measureLook) نموذجُ النافذة المُصمَتة: كثافةُ البطاقات تتبع «كثافةَ الزجاج» ‎15–65%‎. وفي النافذة التي يُرى ما
+    // خلفها ترفعها أرضيّةٌ إلى ‎75%‎ — تقيسها جولةُ ‏window [AC-05].
+    "mihrab.appearance.windowBackdrop": "none",
     "workbench.colorCustomizations": { [`[${THEMES[0]}]`]: { "statusBar.background": USER_STATUS } } }, null, 1), "utf8");
   // الامتدادُ يكتب في الملفّ نفسِه: كلُّ تعديلٍ هنا يقرؤه أوّلًا فلا يدهس ما كتبه.
   const setKey = (k, v) => writeFileSync(settingsPath, JSON.stringify({ ...JSON.parse(readFileSync(settingsPath, "utf8")), [k]: v }, null, 1), "utf8");
@@ -1450,6 +1455,126 @@ async function measureAccent() {
   }
 }
 
+/**
+ * [AC-05] نافذةٌ يُرى ما خلفها (القسم 8) — على ويندوز وحده: الرقعةُ تُنشئ النافذةَ بزجاج النظام (‏blur، الافتراض) أو شفّافةً
+ * (‏clear، اختيار)، والورقةُ تُشفّ القشرةَ وحدها وتحمي البطاقات. وما لا تراه الصفحةُ عن نافذتها يُسأل عنه مديرُ النوافذ
+ * (‏tests/runtime/window_probe.ps1) بلا إظهارها فوق نوافذ المستخدم: إطارُها (‏thickFrame) وحوافُّها (‏WM_NCHITTEST)، وتكبيرُها
+ * وإرجاعُها، والشاشةُ الكاملةُ تدخل **وتخرج** (كانت «صافية» تحبس فيها — Electron يحاكيها فلا يعرفها)، والشفافيّةُ تبقى بعد
+ * تبديل السمة (يحفظ المنبعُ الألوانَ فكان يعيدها مُصمَتة). و«صافية» بلا إطارٍ يُسحَب — قيدُ Electron الموثَّق يُقال ولا يُخفى.
+ * والشفافيّةُ المركَّبةُ نفسُها بالبكسل (‏--foreground وحده: محرابُ فوق عمل المستخدم ثوانيَ، ولونان خلفه): الفجوةُ ‎20%‎، وبطاقةُ
+ * الشريط ‎5%‎ (‏0.25 × 0.2)، والمحرّرُ ‎0‎.
+ */
+async function measureWindow() {
+  console.log("── نافذةٌ يُرى ما خلفها ──");
+  if (process.platform !== "win32") { console.log("    ⏭️  ويندوز وحده"); return; }
+  const PS = join(ROOT, "tests", "runtime", "window_probe.ps1");
+  const cases = [
+    { tag: "الافتراض (مموَّهة)", theme: THEMES[1], extra: {}, mode: "blur", frame: true, switchTo: THEMES[0] },
+    { tag: "صافية", theme: THEMES[0], extra: { "mihrab.appearance.windowBackdrop": "clear" }, mode: "clear", frame: false, switchTo: THEMES[1] },
+    { tag: "بلا شفافيّة", theme: THEMES[0], extra: { "mihrab.appearance.windowBackdrop": "none" }, mode: "", frame: true },
+  ];
+  for (const c of cases) {
+    const tmp = mkdtempSync(join(tmpdir(), "mihrab-window-"));
+    const userData = join(tmp, "user-data"), ws = join(tmp, "مجلّد");
+    mkdirSync(join(userData, "User"), { recursive: true });
+    mkdirSync(ws, { recursive: true });
+    writeFileSync(join(ws, "مثال.txt"), "x\n", "utf8");
+    const settingsPath = join(userData, "User", "settings.json");
+    writeFileSync(settingsPath, JSON.stringify({ "workbench.experimental.modernUI": true, "workbench.colorTheme": c.theme,
+      "workbench.startupEditor": "none", "window.restoreWindows": "none", "telemetry.telemetryLevel": "off", "update.mode": "none", ...c.extra }, null, 1), "utf8");
+    const proc = spawn(EXE, [`--user-data-dir=${userData}`, "--skip-release-notes", "--disable-updates", "--disable-workspace-trust",
+      `--remote-debugging-port=${PORT}`, "--remote-allow-origins=*", ws, join(ws, "مثال.txt")], { detached: false, stdio: "ignore", env: cleanEnv() });
+    const probe = (op, more = []) => {
+      const r = spawnSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", PS, "-ProcessId", String(proc.pid), "-Op", op, ...more], { encoding: "utf8", timeout: 60000 });
+      if (r.status !== 0) throw new Error(`مِجَسُّ النافذة (${op}): ${(r.stderr || r.stdout || "").slice(0, 300)}`);
+      return JSON.parse(r.stdout.trim());
+    };
+    const want = c.mode ? { shell: 0.8, card: 0.75, gap: 0.2, side: 0.05 } : { shell: 1, card: 0.45, gap: 0, side: 0 };
+    const near = (x, y, tol = 0.006) => x != null && Math.abs(x - y) <= tol;
+    const read = `(() => { const alphaOf = (c) => { if (!c) return null; const inner = c.slice(c.indexOf("(") + 1, c.lastIndexOf(")"));
+        return inner.includes("/") ? parseFloat(inner.split("/").pop()) : c.startsWith("rgba") ? parseFloat(inner.split(",").pop()) : 1; };
+      const w = document.querySelector(".monaco-workbench"), sb = document.querySelector(".part.sidebar"), ed = document.querySelector(".part.editor");
+      const grid = document.querySelector(".monaco-workbench > .monaco-grid-view");
+      const r = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; };
+      return { mode: getComputedStyle(document.documentElement).getPropertyValue("--mihrab-window-backdrop").trim(),
+        shell: alphaOf(getComputedStyle(w).backgroundColor), grid: alphaOf(getComputedStyle(grid).backgroundColor),
+        card: alphaOf(getComputedStyle(sb, "::before").backgroundColor), fs: w.classList.contains("fullscreen"),
+        dpr: devicePixelRatio, side: r(sb), editor: r(ed) }; })()`;
+    let cdp;
+    const pageCheck = async (tag) => {
+      const page = await cdp.evaluate(read);
+      if (page.mode === c.mode && near(page.shell, want.shell) && near(page.card, want.card) && (!c.mode || page.grid === 0))
+        ok(`${tag} الصفحة: النوعُ «${c.mode || "بلا"}»، والقشرةُ ${page.shell}، والبطاقةُ ${page.card}`);
+      else bad(`${tag} الصفحة`, JSON.stringify({ got: page, want: { mode: c.mode, ...want } }));
+      return page;
+    };
+    // الشفافيّةُ المركَّبةُ بالبكسل: لونان خلف النافذة، والفرقُ بين اللقطتين ÷ فرقِهما. النقاط: منتصفُ الفجوة بين الشريط والمحرّر
+    // عند منتصف الارتفاع (بعيدًا عن التوهّجات في الأركان)، وأسفلُ بطاقة الشريط (لا نصَّ فيه)، ووسطُ المحرّر.
+    const composite = async (tag) => {
+      if (!FOREGROUND) return;
+      const p = await cdp.evaluate(read);
+      const [sl, st, sr, sb] = p.side, [el, et, er, eb] = p.editor, d = p.dpr;
+      const gapX = sl > er ? (er + sl) / 2 : (sr + el) / 2;
+      const pts = [[gapX, (st + sb) / 2], [(sl + sr) / 2, sb - 40], [(el + er) / 2, (et + eb) / 2]]
+        .map(([x, y]) => `${Math.round(x * d)},${Math.round(y * d)}`).join(";");
+      const m = probe("behind", ["-Color", "#FF00FF", "-Points", pts]), g = probe("behind", ["-Color", "#00FF00", "-Points", pts]);
+      const t = m.pixels.map((pm, i) => +(((pm[0] - g.pixels[i][0]) + (g.pixels[i][1] - pm[1]) + (pm[2] - g.pixels[i][2])) / 765).toFixed(3));
+      // ‏blur: زجاجُ النظام يموّه ما خلفه ويصبغه، فالنسبةُ أدنى من ‎20%‎ وليست صفرًا؛ و‏clear بعينها.
+      const okGap = c.mode === "blur" ? t[0] > 0.03 && t[0] <= want.gap + 0.03 : near(t[0], want.gap, 0.03);
+      if (okGap && t[1] <= want.side + 0.03 && t[2] <= 0.01) ok(tag, `يُرى ما خلفها: الفجوة ${t[0]} · البطاقة ${t[1]} · المحرّر ${t[2]}`);
+      else bad(tag, JSON.stringify({ got: t, want, m: m.pixels, g: g.pixels }));
+    };
+    try {
+      cdp = await attach();
+      if (!await waitFor(cdp, `!!document.querySelector(".part.sidebar .monaco-list-row") && !!document.querySelector(".part.editor .view-line")`)) throw new Error("لم تكتمل المنضدة");
+      await sleep(3000);
+      await pageCheck(`[${c.tag}]`);
+      await composite(`[${c.tag}] بالبكسل`);
+      const info = probe("info"), hit = probe("hittest");
+      // ‏HTLEFT 10 · HTRIGHT 11 · HTBOTTOM 15 · HTBOTTOMRIGHT 17. و«صافية» بلا إطارٍ يُسحَب — قيدُ Electron (‏thickFrame: false).
+      if (c.frame) {
+        if (info.thickFrame && hit.left === 10 && hit.right === 11 && hit.bottom === 15 && hit.corner === 17) ok(`[${c.tag}] بإطارٍ يُحجَّم من حوافّه`, JSON.stringify(hit));
+        else bad(`[${c.tag}] بإطارٍ يُحجَّم من حوافّه`, JSON.stringify({ thickFrame: info.thickFrame, hit }));
+      } else if (!info.thickFrame) ok(`[${c.tag}] بلا إطارٍ يُسحَب — قيدُ Electron الموثَّق في وصف الإعداد`);
+      else bad(`[${c.tag}] بلا إطارٍ يُسحَب`, "صار لها إطار — حدِّث وصفَ الإعداد وهذا الفحص");
+      const max = probe("maximize");
+      if (max.zoomed && max.rect[0] <= max.work[0] && max.rect[1] <= max.work[1] && max.rect[2] >= max.work[2] && max.rect[3] >= max.work[3])
+        ok(`[${c.tag}] التكبيرُ يملأ مساحةَ العمل`, JSON.stringify(max.rect));
+      else bad(`[${c.tag}] التكبيرُ يملأ مساحةَ العمل`, JSON.stringify({ max, before: info.rect }));
+      await sleep(1500);
+      await pageCheck(`[${c.tag}] مكبَّرةً:`);
+      const back = probe("restore");
+      if (!back.zoomed && back.rect.every((v, i) => Math.abs(v - info.rect[i]) <= 2)) ok(`[${c.tag}] الإرجاعُ يعيد المستطيل`, JSON.stringify(back.rect));
+      else bad(`[${c.tag}] الإرجاعُ يعيد المستطيل`, JSON.stringify({ back: back.rect, before: info.rect, zoomed: back.zoomed }));
+      // الشاشةُ الكاملة تدخل وتخرج (‏F11 مرّتين) — وتعود النافذةُ إلى مستطيلها.
+      const fs = (on) => `document.querySelector(".monaco-workbench").classList.contains("fullscreen") === ${on}`;
+      await key(cdp, 122, "F11", 0);
+      const entered = await waitFor(cdp, fs(true), 8000);
+      await sleep(1500);
+      await key(cdp, 122, "F11", 0);
+      const left = await waitFor(cdp, fs(false), 8000);
+      await sleep(1500);
+      const after = probe("info");
+      if (entered && left && after.rect.every((v, i) => Math.abs(v - info.rect[i]) <= 2)) ok(`[${c.tag}] الشاشةُ الكاملةُ تدخل وتخرج إلى المستطيل نفسِه`);
+      else bad(`[${c.tag}] الشاشةُ الكاملةُ تدخل وتخرج`, JSON.stringify({ entered, left, rect: after.rect, before: info.rect }));
+      if (c.switchTo) {
+        writeFileSync(settingsPath, JSON.stringify({ ...JSON.parse(readFileSync(settingsPath, "utf8")), "workbench.colorTheme": c.switchTo }, null, 1), "utf8");
+        const cls = c.switchTo === THEMES[0] ? "mihrab-dark" : "mihrab-light";
+        if (!await waitFor(cdp, `document.querySelector(".monaco-workbench").className.includes(${JSON.stringify(cls)})`, 20000)) bad(`[${c.tag}] تبديلُ السمة`, "لم تتبدّل");
+        await sleep(3000);
+        await pageCheck(`[${c.tag} ← ${c.switchTo}] بعد حفظ الألوان:`);
+        await composite(`[${c.tag} ← ${c.switchTo}] بعد حفظ الألوان بالبكسل`);
+      }
+      cdp.close();
+    } finally {
+      spawnSync("taskkill", ["/PID", String(proc.pid), "/T", "/F"], { stdio: "ignore" });
+      await sleep(2500);
+      if (!KEEP) try { rmSync(tmp, { recursive: true, force: true }); } catch { /* */ }
+    }
+  }
+  if (!FOREGROUND) console.log("    ⏭️  الشفافيّةُ المركَّبةُ بالبكسل: ‏--foreground (يُظهر محرابَ فوق عملك ثوانيَ، بإذنك)");
+}
+
 try {
   console.log("═══ L3: الزجاجُ يُرسَم ويموِّه ولا يحبس ما يطفو ═══");
   try {
@@ -1458,10 +1583,11 @@ try {
   } catch { /* فارغ: هذا المطلوب */ }
   console.log(`  الحزمة: ${EXE}`);
   const run = (name) => !ONLY || ONLY === name;
-  if (ONLY && !["themes", "boot", "accent", "firstrun"].includes(ONLY)) { console.error(`❌ --only ${ONLY}: جولةٌ مجهولة`); process.exit(2); }
+  if (ONLY && !["themes", "boot", "accent", "firstrun", "window"].includes(ONLY)) { console.error(`❌ --only ${ONLY}: جولةٌ مجهولة`); process.exit(2); }
   if (run("themes")) for (const t of THEMES) await measureTheme(t);
   if (run("boot")) await measureBootOther();
   if (run("accent")) await measureAccent();
+  if (run("window")) await measureWindow();
   if (run("firstrun")) try { await measureFirstRun(); }
   catch (e) { if (e.message !== "MIHRAB_FIRSTRUN_LOST") throw e; console.log("    ⚠ [أُعيد] ضاع سجلُّ الإطارات بإعادة تحميل الصفحة — إن تكرّر فقد تكون إعادةُ التحميل هي الوميضَ نفسَه (مراجعةُ الشيفرة)"); await measureFirstRun(); }
   console.log(`─── ${failed ? "❌ " + failed + " فشل" : "✅ نجح كلُّه"} ───`);

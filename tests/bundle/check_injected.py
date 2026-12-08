@@ -1144,6 +1144,10 @@ def _window_backdrop_shipped():
     upd = re.search(r"updateBackgroundColor\([\w$]+,[\w$]+\)\{(.{0,200}?)setBackgroundColor\(", mj)
     assert upd and re.search(r"\.has\(\s*[\w$]+\s*\)", upd.group(1)), (
         "‏updateBackgroundColor يعيد النافذةَ الشفّافةَ مُصمَتة: " + " ¦ ".join(near("updateBackgroundColor(")[:2]))
+    # ‏clear: Electron يحاكي الشاشةَ الكاملةَ لنافذةٍ بلا إطار فيقول ‏isFullScreen() ‏false — فالحالُ محفوظةٌ ومقروءةٌ منها.
+    assert len(re.findall(r"mihrabEmulatedFullScreen", mj)) >= 4 and re.search(
+        r'typeof this\.mihrabEmulatedFullScreen\s*==\s*"boolean"\s*\)\s*return this\.mihrabEmulatedFullScreen', mj), (
+        "‏clear: حالُ الشاشة الكاملة تُسأل عن Electron — F11 يدخل ولا يخرج: " + " ¦ ".join(near("mihrabEmulatedFullScreen")[:2]))
     assert re.search(r'"window\.systemColorTheme"\s*,\s*"auto"', mj), (
         "افتراضُ window.systemColorTheme في العمليّة الرئيسة ليس auto: " + " ¦ ".join(near('"window.systemColorTheme"')[:2]))
     assert os.path.isfile(JS), f"لا شيفرةَ مجمَّعة: {JS}"
