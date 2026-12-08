@@ -312,6 +312,51 @@ UPSTREAM_CONTRACTS = [
      "if (this.cachedWidth === width && this.cachedHeight === height && this.cachedTop === top && this.cachedLeft === left) {",
      "خبيئةُ الشبكة تشمل الموضع (إعادةُ الرسم بالإزاحة)"),
 ]
+# ── مؤشّرُ «يعمل…» في المحادثة بلا علامة VS Code: ‏`chat.experimental.persistentProgress` = `drawMonochromeNoIcon`
+# في extensions/mihrab-shell/package.json. لا مرقِّعَ يمسّه، فلو أعاد المنبعُ تسميةَ المفتاح أو القيمة، أو كفَّ القارئُ
+# عن قبولها، أو صارت القيمةُ ترسم العلامة، لعادت علامةُ VS Code بصمت. ويقيس L0 (‏_chat_progress_default) الافتراضَ
+# بالمفتاح والقيمة وقبولِ المنبع افتراضَ امتدادٍ له (النطاق وdisallowConfigurationDefault) في اللقطة نفسِها.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/workbench/contrib/chat/common/constants.ts",
+     "PersistentProgress = 'chat.experimental.persistentProgress',", "مؤشّرُ «يعمل…»: اسمُ المفتاح في قشرة محراب"),
+    ("src/vs/workbench/contrib/chat/common/constants.ts",
+     "DrawMonochromeNoIcon = 'drawMonochromeNoIcon',", "مؤشّرُ «يعمل…»: قيمةُ «بلا علامة» في قشرة محراب"),
+    ("src/vs/workbench/contrib/chat/browser/widget/chatWorkingLogo.ts",
+     "\t\tcase ChatProgressAnimation.DrawMonochromeNoIcon:\n\t\t\treturn animation;",
+     "مؤشّرُ «يعمل…»: القارئُ يقبل «بلا علامة» كما هي (لا يردّها إلى off)"),
+    ("src/vs/workbench/contrib/chat/browser/widget/chatWorkingLogo.ts",
+     "return animation === ChatProgressAnimation.Draw || animation === ChatProgressAnimation.DrawMonochrome;",
+     "مؤشّرُ «يعمل…»: «بلا علامة» ليست رسمًا — علامةُ VS Code لا تُرسم"),
+    ("src/vs/workbench/contrib/chat/browser/widget/media/chatWorkingLogo.css",
+     ".chat-working-logo-no-icon {\n\t/* Preserve the text gutter shared with thinking and tool rows. */\n\tvisibility: hidden;",
+     "مؤشّرُ «يعمل…»: موضعُ العلامة مخفيٌّ ويبقى هامشُه"),
+    ("src/vs/workbench/contrib/chat/browser/chatProgressConfiguration.ts",
+     "[ChatConfiguration.PersistentProgress]: {\n\t\ttype: 'string',\n\t\tdefault: ChatProgressAnimation.Draw,",
+     "مؤشّرُ «يعمل…»: افتراضُ المنبع الذي نغيّره (ويقيس L0 نطاقَ الكتلة)"),
+    # وجهُ VS Code يُبنى دائمًا داخل الخانة ولو لم يُرسم، والخانةُ بلا تسميةٍ لقارئ الشاشة: إخفاؤه تابعٌ لإخفائها
+    # (‏visibility على الأب)، وكلُّ رسمٍ لقوس محراب في الخانة لاحقًا يجب أن يُخفي هذا الوجهَ صراحةً.
+    # والسطرُ الذي يضع صنفَ الإخفاء: قاعدةُ CSS وحدَها لا تُخفي شيئًا إن كفّ القارئُ عن وضع الصنف.
+    ("src/vs/workbench/contrib/chat/browser/widget/chatWorkingLogo.ts",
+     "const noIcon = animation === ChatProgressAnimation.DrawMonochromeNoIcon;",
+     "مؤشّرُ «يعمل…»: «بلا علامة» تُعرَف من القيمة"),
+    ("src/vs/workbench/contrib/chat/browser/widget/chatWorkingLogo.ts",
+     "this.domNode.classList.toggle('chat-working-logo-no-icon', noIcon);",
+     "مؤشّرُ «يعمل…»: صنفُ الإخفاء يوضع على الخانة"),
+    # وقبولُ افتراضات الامتدادات (يقرؤه L0 ‏_chat_progress_default): نطاقاتُه المسموحة وحذفُ ما يمنع الافتراض.
+    ("src/vs/workbench/api/common/configurationExtensionPoint.ts",
+     "const allowedScopes = [ConfigurationScope.MACHINE_OVERRIDABLE, ConfigurationScope.WINDOW, "
+     "ConfigurationScope.RESOURCE, ConfigurationScope.LANGUAGE_OVERRIDABLE];",
+     "مؤشّرُ «يعمل…»: نطاقاتُ افتراضات الامتدادات المقبولة"),
+    ("src/vs/workbench/api/common/configurationExtensionPoint.ts",
+     "if (registeredPropertyScheme?.disallowConfigurationDefault) {",
+     "مؤشّرُ «يعمل…»: ‏disallowConfigurationDefault يحذف افتراضَ الامتداد"),
+    ("src/vs/workbench/contrib/chat/browser/widget/chatWorkingLogo.ts",
+     "this.domNode = $('span.chat-working-logo', { 'aria-hidden': 'true' });",
+     "مؤشّرُ «يعمل…»: الخانةُ مخفيّةٌ عن قارئ الشاشة"),
+    ("src/vs/workbench/contrib/chat/browser/widget/chatWorkingLogo.ts",
+     "const wrapper = append(this.domNode, $('span.chat-working-logo-face'));",
+     "مؤشّرُ «يعمل…»: وجهُ VS Code داخل الخانة (يخفيه إخفاؤها)"),
+]
 REFERENCE_FILES += sorted({rel for rel, _n, _w in UPSTREAM_CONTRACTS} - set(REFERENCE_FILES))
 
 # الملفُّ الذي يفحصه حارسُ بصمةِ CSP (‏L1) — مُسمًّى مرّةً ليقرأه الحارسُ والوثائقُ معًا.
