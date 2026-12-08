@@ -50,7 +50,7 @@ def _l3_tree_matches_manifest():
     expected = ({n for n, _m, _t in M.PATCHERS} | l3_build
                 | {f for f in os.listdir(core_dir) if f.endswith(".ts")}
                 | {os.path.basename(p) for p in (M.CSS_PATCH, M.IDENTITY_CSS, M.GLASS_CSS)}
-                | {"manifest.py"})  # المانيفست نفسُه، في جذر الشجرة
+                | {"manifest.py", "apply.py"})  # المانيفست ومنفِّذُه، في جذر الشجرة
     assert len(expected) > 20, f"المتوقَّعُ في الشجرة {len(expected)} اسمًا فقط — عمِيَ الفحص"
     missing, extra = sorted(expected - in_tree), sorted(in_tree - expected)
     # مرقِّعُ بناءٍ في الشجرة لم يُعلَن من الطبقة الثالثة: الأرجحُ نسيانُ L3_BUILD_PATCHERS لا إعادةُ تسمية.
