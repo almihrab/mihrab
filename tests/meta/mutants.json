@@ -15597,6 +15597,76 @@
       "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] سياقُ تكديسٍ في كتلة النافذة الشفّافة — حرّاسُ البنية لا تقرأ الكتلة (مراجعةُ الاختبارات).",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "dev-sync-executor-build-mode",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/dev_sync.py",
+      "old": "    return A.run(list(M.APPLY_STEPS), M, ROOT, up, \"dev\")\n",
+      "new": "    return A.run(list(M.APPLY_STEPS), M, ROOT, up, \"build\")\n",
+      "expect": "dev_sync لم يطبّق الطبقةَ الثالثة بوضع dev",
+      "why": "[L3-03] التشغيلُ الحيّ يُعاد على الشجرة نفسها مرارًا: بوضع build تفشل كلُّ مزامنةٍ ثانية عند أوّل رقعة منبعٍ مطبَّقة، فيظنّ المطوّرُ أنّ المنبعَ انجرف."
+    },
+    {
+      "id": "dev-sync-plan-without-diffs",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/dev_sync.py",
+      "old": "    return A.run(list(M.APPLY_STEPS), M, ROOT, up, \"dev\")\n",
+      "new": "    return A.run([s for s in M.APPLY_STEPS if s[0] != \"diff\"], M, ROOT, up, \"dev\")\n",
+      "expect": "بترتيبها وعددها",
+      "why": "[L3-03] خطّةٌ مُرشَّحة في التشغيل الحيّ: المعاينةُ بلا رُقَع المنبع، فيُحكَم على تصميمٍ غيرِ ما يُبنى."
+    },
+    {
+      "id": "dev-sync-skips-layer3",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/dev_sync.py",
+      "old": "    rc = apply_layer3(up)\n",
+      "new": "    rc = 0\n",
+      "expect": "dev_sync.main والطبقةُ الثالثة",
+      "why": "[L3-03] main لا يستدعي الطبقةَ الثالثة: المزامنةُ «تنجح» والشجرةُ بلا ترقيع، والمعاينةُ واجهةُ VS Code."
+    },
+    {
+      "id": "dev-sync-continues-after-l3-failure",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/dev_sync.py",
+      "old": "        return rc\n    sync_extensions(up)\n",
+      "new": "        pass\n    sync_extensions(up)\n",
+      "expect": "فشلُها يوقف المزامنة",
+      "why": "[L3-03] الطبقةُ الثالثة فشلت في منتصفها والمزامنةُ تكمل إلى الامتدادات: شجرةٌ نصفُ مرقَّعةٍ تُطلَق كأنّها جاهزة، وسطرُ الفشل يضيع فوق ما بعده."
+    },
+    {
+      "id": "dev-sync-plan-reordered",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/dev_sync.py",
+      "old": "    return A.run(list(M.APPLY_STEPS), M, ROOT, up, \"dev\")\n",
+      "new": "    return A.run(sorted(M.APPLY_STEPS, key=lambda s: s[0] != \"diff\"), M, ROOT, up, \"dev\")\n",
+      "expect": "بترتيبها وعددها",
+      "why": "[L3-03] عودةُ ترتيب dev_sync القديم (الرُّقَعُ أوّلًا): المعاينةُ ترقّع بترتيبٍ غيرِ ترتيب البناء، فمرقِّعٌ يعتمد على ناتج آخرَ يُرى سليمًا هنا ويفشل في البناء أو العكس."
+    },
+    {
+      "id": "dev-sync-plan-without-xterm",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/dev_sync.py",
+      "old": "    return A.run(list(M.APPLY_STEPS), M, ROOT, up, \"dev\")\n",
+      "new": "    return A.run([s for s in M.APPLY_STEPS if \"xterm\" not in s[1]], M, ROOT, up, \"dev\")\n",
+      "expect": "بترتيبها وعددها",
+      "why": "[L3-03 · DR-08] مطوّرٌ ضاق برفض «npm ci» فرشّح مرقِّعَ xterm من المزامنة: الطرفيّةُ في المعاينة بلا اتّجاه، والبناءُ بها — فيُحكَم على الطرفيّة بما لا يُشحن."
+    },
+    {
+      "id": "dev-sync-refusal-continues",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/dev_sync.py",
+      "old": "        return rc\n    if rc:\n",
+      "new": "        pass\n    if rc == 1:\n",
+      "expect": "فشلُها يوقف المزامنة",
+      "why": "[L3-03] رفضُ المنفِّذ قبل أيّ خطوة (خطّةٌ معطوبة، شجرةٌ ليست جذرًا، node_modules غائب) لا يوقف المزامنة: فرعُه يطبع ولا يعود، والفرعُ العامّ ضاق إلى rc == 1 — فتكمل إلى الامتدادات وتخرج بـ0 والمطوّرُ لم يُجرِ npm ci."
     }
   ]
 }
