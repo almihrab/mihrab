@@ -312,9 +312,12 @@ def _hub(guide, h1, tagline, sub_html, lede_html, notes, item_href, tail_html):
         #    و`getElementById` يردّ **الأوّلَ** أي حقلَ الترويسة، فالحقلُ الأوسطُ
         #    الضخم — أبرزُ عنصرٍ تفاعليٍّ في الصفحة — يبتلع الكتابةَ ولا يردّ أبدًا.
         #    و`docs.js` صار يربط كلَّ `.search-box` بنتائجه **المجاورة**.
+        # ── ويحمل تلميحَ «/» كحقل الترويسة ──
+        # «/» يركّز هذا الصندوقَ ما دام ظاهرًا (‏`docs.js`)، فتلميحُه هنا لا هناك وحدَه:
+        # كان الحقلُ الذي يستقبل الاختصارَ صامتًا عنه، والذي يعلنه لا يستقبله.
         + '<div class="home-search search-box">'
           '<input type="search" class="search-input" '
-          'placeholder="%s" aria-label="بحث" '
+          'placeholder="%s  /" aria-label="بحث" aria-keyshortcuts="/" '
           'role="combobox" aria-expanded="false" aria-autocomplete="list" '
           'aria-controls="home-search-results">'
           '<div class="search-results" id="home-search-results" hidden></div>'
