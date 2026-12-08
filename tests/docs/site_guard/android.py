@@ -14,7 +14,7 @@ TAGS = {
     "AND-05": "أرقامَ أوّل إقلاعٍ في الوثائق غيرَ المقيسة",
     "AND-06": "`letter-spacing` غيرَ صفرٍ في أيّ CSS يصل الزائر",
     "AND-07": "حجمًا معروضًا غيرَ عشريّ في المانيفست المخبوز أو `site.js`",
-    "AND-08": "أسهمًا أو Escape لا تعمل في نتائج البحث، أو ترشيحًا لا يُنطَق",
+    "AND-08": "أسهمًا أو Escape لا تعمل في نتائج البحث، أو ترشيحًا لا يُنطَق، أو حقلًا يستقبل «/» ولا يعلنه (‏«  /» آخرَ تلميحه و`aria-keyshortcuts`)",
 }
 
 def s23_and01_measured(c):
@@ -672,6 +672,34 @@ process.stdout.write(JSON.stringify([out, log]));
     with open(os.path.join(OUT, "assets", "mihrab-home.css"), encoding="utf-8") as _hf2:
         check(re.search(r"\.sr-only\s*\{", css_strip_comments(_hf2.read(), "mihrab-home.css")), lambda: "لا قاعدةَ `.sr-only` في الورقة التي تصل صفحةَ الاختصارات — سطرُ الحالة يُرى لا يُنطَق وحدَه [AND-08]")
     check("assets/mihrab-home.css" in _kb_html, lambda: "صفحةُ الاختصارات لا تحمّل `mihrab-home.css` حيث `.sr-only` [AND-08]")
+
+    # ── «/» يُعلَن على كلّ حقلٍ قد يستقبله: «  /» آخرَ التلميح للعين، و`aria-keyshortcuts` للأذن ──
+    # والحقولُ: كلُّ `.search-box` (الترويسة، وصندوقُ الصفحة الرئيسيّة)، وحقلُ الترشيح في صفحة الاختصارات.
+    # و`docs.js` يرفعه حيث لا يصدق (الترويسةُ في صفحة الاختصارات، وكلُّ حقلٍ على جهاز لمس) — يقيسه
+    # صندوقُ [CAP-04]. وكلُّ صفحةٍ تُقاس وحدَها: صندوقٌ لا يُطابَق ترميزُه يُعدّ، لا يمرّ صامتًا.
+    _slash_box = re.compile(r'<div\b[^>]*\bclass="[^"]*\bsearch-box\b[^"]*"[^>]*>\s*(<input\b[^>]*>)')
+    _seen_home = set()
+    for _dir, _sub, _files in os.walk(OUT):
+        for _f in sorted(_files):
+            if not _f.endswith(".html"):
+                continue
+            _rel = os.path.relpath(os.path.join(_dir, _f), OUT).replace(os.sep, "/")
+            _src = read(_rel)
+            _wraps = len(re.findall(r'<div\b[^>]*\bclass="[^"]*\bsearch-box\b', _src))
+            _ins = _slash_box.findall(_src)
+            check(len(_ins) == _wraps, lambda: "%s: ‏%d صندوقَ بحث، ولم يُقرأ حقلُ «/» إلّا في %d — تغيّر ترميزُ صندوقٍ "
+                  "فلم يُقَس تلميحُه [AND-08]" % (_rel, _wraps, len(_ins)))
+            _ins += re.findall(r'<input\b[^>]*\bid="kbd-filter"[^>]*>', _src)
+            if re.search(r'<div\b[^>]*\bclass="[^"]*\bhome-search\b[^"]*"[^>]*>\s*<input\b', _src):
+                _seen_home.add(_rel)
+            for _inp in _ins:
+                check(re.search(r'\splaceholder="[^"]*\S  /"', _inp) and re.search(r'\saria-keyshortcuts="/"', _inp),
+                      lambda: "%s: حقلٌ يستقبل «/» ولا يعلنه — تلميحُه بلا «  /» في آخره أو بلا "
+                      "`aria-keyshortcuts=\"/\"`: %s [AND-08]" % (_rel, _inp[:120]))
+    check(_seen_home == {"docs/index.html", "dev/index.html"}, lambda: "صندوقُ الصفحة الرئيسيّة لم يُقرأ إلّا في %r — "
+          "لا في `/docs/` و`/dev/` كليهما، فلم يُقَس تلميحُه [AND-08]" % sorted(_seen_home))
+    check(re.search(r'<input\b[^>]*\bid="kbd-filter"', _kb_html), lambda: "صفحةُ الاختصارات بلا `#kbd-filter` — "
+          "فلم يُقَس تلميحُ «/» على ما يستقبله فيها [AND-08]")
     _l = locals()
     for _n in ('_kb_html',):
         if _n in _l:

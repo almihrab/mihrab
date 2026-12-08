@@ -41,6 +41,7 @@ class El {
 	get innerHTML() { return ''; }
 	getAttribute(n) { return n in this.attrs ? this.attrs[n] : null; }
 	setAttribute(n, v) { this.attrs[n] = String(v); }
+	removeAttribute(n) { delete this.attrs[n]; }
 	appendChild(c) { if (c.parentNode) c.parentNode.removeChild(c); c.parentNode = this; this.children.push(c); return c; }
 	insertBefore(c, ref) { c.parentNode = this; const i = this.children.indexOf(ref); this.children.splice(i < 0 ? this.children.length : i, 0, c); return c; }
 	removeChild(c) { this.children = this.children.filter(x => x !== c); c.parentNode = null; return c; }

@@ -418,6 +418,24 @@
 		   والحقلُ لاصقٌ أمام عينيه على كلّ عرض، بينما حقلُ الترويسة مخفيٌّ تحت
 		   ‎560px‎ فكان `/` هناك ميتًا (قِيس على ‎360‎: البؤرةُ تبقى على `body`). */
 		var kbdFilter = document.getElementById('kbd-filter');
+		/* ⚠️ **والتلميحُ على ما يستقبل «/» وحدَه.** الترميزُ يعلن «/» على كلّ حقلٍ قد يستقبله
+		   («  /» آخرَ التلميح للعين، و`aria-keyshortcuts` للأذن)، وهنا يُرفَع حيث لا يصدق: عن
+		   حقل الترويسة في صفحة الاختصارات (حقلُ الترشيح يأخذه دائمًا)، وعن كلّ حقلٍ في جهازٍ لا
+		   مؤشّرَ دقيقًا فيه — لوحةُ اللمس لا «/» فيها اختصارًا، فـ«  /» يُقرأ شرطةً شاردة. وفي
+		   الصفحة الرئيسيّة يبقى على الصندوقين: كلٌّ يستقبله بحسب موضع التمرير. */
+		function unhint(el) {
+			if (!el) { return; }
+			var ph = el.getAttribute('placeholder');
+			if (ph) { el.setAttribute('placeholder', ph.replace(/\s+\/$/, '')); }
+			el.removeAttribute('aria-keyshortcuts');
+		}
+		var fine = !window.matchMedia || window.matchMedia('(any-pointer: fine)').matches;
+		if (!fine) {
+			unhint(kbdFilter);
+			boxes.forEach(function (b) { unhint(b.input); });
+		} else if (kbdFilter) {
+			unhint(searchInput);
+		}
 		function inView(el) {
 			var r = el.getBoundingClientRect();
 			var top = header ? header.getBoundingClientRect().bottom : 0;

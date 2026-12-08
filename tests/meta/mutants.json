@@ -14728,6 +14728,145 @@
       "guardFile": "tests/docs/test_video_gen.py",
       "guard": "python tests/docs/test_video_gen.py",
       "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "hint-home-placeholder",
+      "file": "site/build.py",
+      "old": "placeholder=\"%s  /\" aria-label=\"بحث\" aria-keyshortcuts=\"/\" ",
+      "new": "placeholder=\"%s\" aria-label=\"بحث\" aria-keyshortcuts=\"/\" ",
+      "expect": "يستقبل «/» ولا يعلنه",
+      "why": "[AND-08] صندوقُ الصفحة الرئيسيّة يستقبل «/» ولا يعلنه: التلميحُ على حقل الترويسة الذي لا يستقبله.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-home-keyshortcuts",
+      "file": "site/build.py",
+      "old": "aria-label=\"بحث\" aria-keyshortcuts=\"/\" ",
+      "new": "aria-label=\"بحث\" ",
+      "expect": "يستقبل «/» ولا يعلنه",
+      "why": "[AND-08] قارئُ الشاشة لا يسمع أنّ «/» يبلغ صندوقَ الصفحة الرئيسيّة.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-header-keyshortcuts",
+      "file": "site/sitegen/templates.py",
+      "old": "aria-label=\"بحث\" aria-keyshortcuts=\"/\" ",
+      "new": "aria-label=\"بحث\" ",
+      "expect": "يستقبل «/» ولا يعلنه",
+      "why": "[AND-08] قارئُ الشاشة لا يسمع أنّ «/» يبلغ حقلَ الترويسة.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-header-placeholder",
+      "file": "site/sitegen/templates.py",
+      "old": "placeholder=\"%s  /\" aria-label",
+      "new": "placeholder=\"%s\" aria-label",
+      "expect": "يستقبل «/» ولا يعلنه",
+      "why": "[AND-08] حقلُ الترويسة يستقبل «/» في كلّ صفحةٍ ولا يعلنه.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-header-one-space",
+      "file": "site/sitegen/templates.py",
+      "old": "placeholder=\"%s  /\" aria-label",
+      "new": "placeholder=\"%s /\" aria-label",
+      "expect": "يستقبل «/» ولا يعلنه",
+      "why": "[AND-08] «/» بمسافةٍ واحدة يلتصق بآخر التلميح فيُقرأ جزءًا منه لا مفتاحًا.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-kbd-filter-keyshortcuts",
+      "file": "site/sitegen/pages.py",
+      "old": " aria-keyshortcuts=\"/\"></div>",
+      "new": "></div>",
+      "expect": "يستقبل «/» ولا يعلنه",
+      "why": "[AND-08] حقلُ الترشيح يستقبل «/» في صفحة الاختصارات ولا يُسمع ذلك.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-kbd-filter-placeholder",
+      "file": "site/sitegen/pages.py",
+      "old": "بالمفتاح…  /\"",
+      "new": "بالمفتاح…\"",
+      "expect": "يستقبل «/» ولا يعلنه",
+      "why": "[AND-08] حقلُ الترشيح يستقبل «/» في صفحة الاختصارات ولا يُرى ذلك.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-home-unseen",
+      "file": "site/build.py",
+      "old": "'<div class=\"home-search search-box\">'",
+      "new": "'<div class=\"home-search search-box\"><span></span>'",
+      "expect": "فلم يُقَس تلميحُه",
+      "why": "[AND-08] ترميزٌ تغيّر حول صندوق الصفحة الرئيسيّة يُفلت من فحص التلميح فيمرّ فارغًا.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-header-unseen",
+      "file": "site/sitegen/templates.py",
+      "old": "'<div class=\"header-search search-box\">'",
+      "new": "'<div class=\"header-search search-box\"><span></span>'",
+      "expect": "فلم يُقَس تلميحُه",
+      "why": "[AND-08] ترميزٌ تغيّر حول حقل الترويسة يُفلت من فحص التلميح فيمرّ فارغًا.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-touch-kept",
+      "file": "site/assets/docs.js",
+      "old": "\t\tif (!fine) {\n\t\t\tunhint(kbdFilter);",
+      "new": "\t\tif (false) {\n\t\t\tunhint(kbdFilter);",
+      "expect": "على جهاز لمسٍ",
+      "why": "[CAP-04] الهاتفُ يعرض «  /» ويعلن اختصارًا لا مفتاحَ له.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-kbd-header-kept",
+      "file": "site/assets/docs.js",
+      "old": "\t\t\tunhint(searchInput);\n",
+      "new": "",
+      "expect": "حقلُ الترويسة في صفحة الاختصارات يعلن",
+      "why": "[CAP-04] حقلُ الترويسة في صفحة الاختصارات يعلن «/» وحقلُ الترشيح هو ما يستقبله.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-unhint-placeholder",
+      "file": "site/assets/docs.js",
+      "old": "ph.replace(/\\s+\\/$/, '')",
+      "new": "ph",
+      "expect": "على جهاز لمسٍ",
+      "why": "[CAP-04] الإعلانُ يُرفَع والتلميحُ باقٍ: «  /» يُرى على حقلٍ لا يستقبله.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-unhint-aria",
+      "file": "site/assets/docs.js",
+      "old": "\t\t\tel.removeAttribute('aria-keyshortcuts');\n",
+      "new": "",
+      "expect": "على جهاز لمسٍ",
+      "why": "[CAP-04] التلميحُ يُرفَع والإعلانُ باقٍ: قارئُ الشاشة يسمع اختصارًا لا يعمل.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
     }
   ]
 }
