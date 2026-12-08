@@ -4113,6 +4113,16 @@ def _upstream_head(vs):
     return files, show
 
 
+def _filetype_created_dests():
+    """وجهاتُ حقنٍ يُنشئها البناءُ لا يستبدلها: أيقوناتُ الأنواع التي يضيفها build/patch_filetype_icons.py إلى قائمة
+    التحزيم (ويندوز) وإلى Info.plist (macOS) — ما في لقطة المنبع المُرقَّعة وليس في الخام. مشتقّةٌ من المرقِّع لا مكتوبة."""
+    snap = os.path.join(ROOT, "tests", "apply", "snapshot", "build")
+    patched = _filetype_patched_snapshot()
+    w0, m0 = _upstream_filetypes(_read(os.path.join(snap, "gulpfile.vscode.ts")), _read(os.path.join(snap, "lib", "electron.ts")))
+    w1, m1 = _upstream_filetypes(patched["build/gulpfile.vscode.ts"], patched["build/lib/electron.ts"])
+    return {f"resources/win32/{i}.ico" for i in w1 - w0} | {f"resources/darwin/{i}.icns" for i in m1 - m0}
+
+
 @check("وجهاتُ حقن الهويّة في المنبع (‏HEAD)، ومَن يقرأ وجهاتِ sessions والمصادقة ما زال يقرؤها، و‎`set -e`‎ قائم")
 def _branding_inject_upstream():
     import re
@@ -4120,7 +4130,9 @@ def _branding_inject_upstream():
     if vs is None:
         return
     files, show = _upstream_head(vs)
-    missing = [d for _n, d, _f in B.BRANDING_INJECT if d not in files]
+    # أيقوناتُ الأنواع التي يضيفها patch_filetype_icons.py لا يشحنها المنبع: الحقنُ يُنشئها ولا يستبدلها.
+    created = _filetype_created_dests()
+    missing = [d for _n, d, _f in B.BRANDING_INJECT if d not in files and d not in created]
     assert not missing, (f"وجهاتُ حقنٍ غائبةٌ عن المنبع (‏HEAD في ‎.upstream/vscode‎): {missing} — نقلها المنبع؟ "
                          "حدِّث BRANDING_INJECT وكتلةَ الحقن وجدولَ وجهتها")
     for _d, rel, pats in _INJECT_CONSUMERS:
@@ -4922,7 +4934,17 @@ def _filetypes_match_upstream():
     assert react in elec, "مرساةُ React في لقطة electron.ts تغيّرت — حدِّث الاختبارَ الذاتيّ"
     _w3, m3 = _upstream_filetypes(gulp, elec.replace(react, "", 1))
     assert "react" not in m3, "المحلّلُ يقرأ مثالَ JSDoc في electron.ts استدعاءً: نوعٌ يسقط من المنبع يمرّ بلا إنذار"
-    print(f"  ↳ {len(win)} أيقونةً في ويندوز و{len(mac)} في macOS = الجدولان")
+    created = _filetype_created_dests()
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("_ft_icons_cd", os.path.join(BUILD, "patch_filetype_icons.py"))
+    ft = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ft)
+    want = {f"resources/win32/{i}.ico" for i in ft.GULP_ICONS} | {f"resources/darwin/{i}.icns" for i in mac - m0}
+    assert created == want and len(created) == len(ft.GULP_ICONS) + len(mac - m0), (
+        f"الوجهاتُ التي يُنشئها الحقنُ ≠ ما يضيفه المرقِّع: {sorted(created ^ want)[:6]}")
+    dests = {d for _n, d, _f in B.BRANDING_INJECT}
+    assert created <= dests, f"وجهاتٌ «يُنشئها» الحقنُ ولا يحقنها: {sorted(created - dests)[:6]}"
+    print(f"  ↳ {len(win)} أيقونةً في ويندوز و{len(mac)} في macOS = الجدولان؛ {len(created)} وجهةً يُنشئها الحقن")
 
 
 def _mac_ext_icons(electron):
