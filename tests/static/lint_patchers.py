@@ -557,6 +557,106 @@ def _gated_rules(body):
     return out
 
 
+@check("أزرارُ النافذة: ‏getWindowControlsStyle المرقَّعةُ تُشغَّل بجدول حالات — custom ما لم يضبطها المستخدم، بقرارٍ واحدٍ في العمليّة الرئيسيّة والمحرّر، وطلبُ إعادة التشغيل يتبع النمطَ الفعليّ")
+def _glass_window_controls_output():
+    """يُشغَّل المُرقِّعُ على نسخةٍ من اللقطة، ثمّ **تُنفَّذ** الدالّةُ المرقَّعة نفسُها في node (بعد نزع أنواعها) بإعداداتٍ
+    مزيّفةٍ بطبقاتٍ (افتراض/تطبيق/مستخدم) يُشتقّ منها ‏`getValue` و‏`inspect` معًا: فالحارسُ يقيس السلوكَ لا نصًّا يُقرأ.
+
+    والقرارُ يُقرأ في طرفين يجب ألّا يفترقا (وإلّا رُسمت الأزرارُ مرّتين أو لم تُرسم): العمليّةُ الرئيسيّة ترى
+    ‏`settings.json` الافتراضيَّ طبقةَ مستخدم، والمحرّرُ في ملفٍّ شخصيٍّ غيرِ افتراضيّ يرى الملفَّ نفسَه طبقةَ تطبيق
+    (‏`window.controlsStyle` بنطاق APPLICATION). فكلُّ قيمةٍ في الملفّ تُجرَّب بالرؤيتين وتُطلب منهما نتيجةٌ واحدة — وبقيمٍ
+    مختلفةٍ لـ‏`workbench.experimental.modernUI` التي لا تراها العمليّةُ الرئيسيّة (افتراضُها في المحرّر وحده)."""
+    import shutil
+    import tempfile
+    wc = _load_build_module("patch_glass_window_controls.py", "_mihrab_window_controls")
+    assert sorted(rel for rel, _m, _e in wc.FILES) == sorted([wc.WINDOW_REL, wc.RELAUNCHER_REL])
+    snap = os.path.join(ROOT, "tests", "apply", "snapshot")
+    tmp = tempfile.mkdtemp(prefix="mihrab-wco-")
+    try:
+        for rel, _m, _e in wc.FILES:
+            dst = os.path.join(tmp, *rel.split("/"))
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copyfile(os.path.join(snap, *rel.split("/")), dst)
+        r = subprocess.run([sys.executable, "-B", os.path.join(ROOT, "build", "patch_glass_window_controls.py"), tmp],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+        assert r.returncode == 0, f"مُرقِّعُ أزرار النافذة خرج {r.returncode}: {(r.stderr or r.stdout).strip()[:300]}"
+        win = _read(os.path.join(tmp, *wc.WINDOW_REL.split("/")))
+        rel_src = _read(os.path.join(tmp, *wc.RELAUNCHER_REL.split("/")))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    for rel, text in ((wc.WINDOW_REL, win), (wc.RELAUNCHER_REL, rel_src)):
+        before = set(_read(os.path.join(snap, *rel.split("/"))).splitlines())
+        added = [ln for ln in text.splitlines() if ln not in before]  # كلُّ سطرٍ مُضاف، لا ما فيه الوسمُ وحده
+        assert added, f"{rel}: لم يُضِف المُرقِّعُ سطرًا"
+        bad = [ln for ln in added if not ln.isascii()]
+        assert not bad, f"{rel}: سطرٌ مُضافٌ غيرُ ASCII (يُسقط hygiene المنبع): {bad[0][:80]!r}"
+    # القرارُ يقرأ طبقتين من ‏IConfigurationValue: اسمٌ يتغيّر في المنبع لا يُصرَّف — يُكتشَف هنا لا بعد ساعاتٍ من البناء.
+    cfg = _read(os.path.join(snap, "src", "vs", "platform", "configuration", "common", "configuration.ts"))
+    iface = re.search(r"export interface IConfigurationValue<T> \{(.*?)\n\}", cfg.replace("\r\n", "\n"), re.S)
+    assert iface, "IConfigurationValue غيرُ موجودةٍ في configuration.ts (اللقطة)"
+    for field in ("userValue", "applicationValue"):
+        assert re.search(rf"\breadonly {field}\?: T;", iface.group(1)), (
+            f"IConfigurationValue بلا {field}: الرقعةُ تقرؤها ولا تُصرَّف")
+
+    m = re.search(r"export function getWindowControlsStyle\(configurationService: IConfigurationService\): WindowControlsStyle \{\n(.*?)\n\}\n",
+                  win.replace("\r\n", "\n"), re.S)
+    assert m, "لم تُعثَر getWindowControlsStyle في window.ts المرقَّع"
+    assert wc.MARK in m.group(1), "getWindowControlsStyle المستخرَجةُ بلا وسم الرقعة — يُختبَر جسمُ المنبع لا المرقَّع"
+    body = re.sub(r"\b(getValue|inspect)<[^>()]*>\(", r"\1(", m.group(1))
+    assert "<" not in re.sub(r"//.*", "", body), f"بقي نوعٌ لم يُنزَع من الدالّة: {body[:200]}"
+    script = r"""
+const [body, cases] = [process.argv[1], JSON.parse(process.argv[2])];
+const WindowControlsStyle = { NATIVE: 'native', CUSTOM: 'custom', HIDDEN: 'hidden' };
+const TitlebarStyle = { NATIVE: 'native', CUSTOM: 'custom' };
+const KEY = 'window.controlsStyle';
+const out = cases.map(c => {
+  // layers of window.controlsStyle: application (non-default profile), user; default 'native'
+  const layers = { defaultValue: 'native', applicationValue: c.application ?? undefined, userValue: c.user ?? undefined };  // JSON null = not set
+  const value = c.user ?? c.application ?? 'native';
+  const svc = {
+    getValue: k => k === 'window' ? { controlsStyle: value } : k === KEY ? value : (k in c.settings ? c.settings[k] : undefined),
+    inspect: k => k === KEY ? { ...layers, value } : { value: k in c.settings ? c.settings[k] : undefined },
+  };
+  const f = new Function('configurationService', 'isWeb', 'isMacintosh', 'getTitleBarStyle', 'WindowControlsStyle', 'TitlebarStyle', body);
+  return f(svc, !!c.web, !!c.mac, () => c.titleBar ?? TitlebarStyle.CUSTOM, WindowControlsStyle, TitlebarStyle);
+});
+console.log(JSON.stringify(out));
+"""
+    MUI = "workbench.experimental.modernUI"
+    cases = []  # (الوصف، الحالة، المتوقَّع)
+    for in_file, want in ((None, "custom"), ("native", "native"), ("custom", "custom"), ("hidden", "hidden")):
+        for mui in (None, True, False):  # الرئيسيّةُ لا ترى افتراضَ المحرّر؛ والتجاربُ تغيّره فيه
+            st = {} if mui is None else {MUI: mui}
+            label = f"الملفّ {in_file or 'بلا قيمة'}، الواجهةُ الحديثة {mui}"
+            cases.append((f"{label} — كما تراه العمليّةُ الرئيسيّة", {"settings": st, "user": in_file}, want))
+            cases.append((f"{label} — كما يراه محرّرُ ملفٍّ شخصيٍّ آخر", {"settings": st, "application": in_file}, want))
+    cases += [
+        ("macOS بلا قيمة", {"settings": {}, "mac": True}, "native"),
+        ("الويب بلا قيمة", {"settings": {}, "web": True}, "native"),
+        ("شريطُ عنوان النظام بلا قيمة", {"settings": {}, "titleBar": "native"}, "native"),
+    ]
+    node = shutil.which("node")
+    assert node, "node غيرُ موجود — الحارسُ يُنفِّذ الدالّةَ المرقَّعة ولا يكتفي بقراءتها"
+    res = subprocess.run([node, "-e", script, body, json.dumps([c for _d, c, _w in cases])],
+                         capture_output=True, text=True, encoding="utf-8", errors="replace")
+    assert res.returncode == 0, f"تنفيذُ getWindowControlsStyle فشل: {res.stderr.strip()[:300]}"
+    got = json.loads(res.stdout)
+    wrong = [f"{d}: {g} لا {w}" for (d, _c, w), g in zip(cases, got) if g != w]
+    assert not wrong, "getWindowControlsStyle المرقَّعة: " + " · ".join(wrong[:4])
+
+    rl = rel_src.replace("\r\n", "\n")
+    imp = re.search(r"import \{([^}]*)\} from '\.\./\.\./\.\./\.\./platform/window/common/window\.js';", rl)
+    assert imp and re.search(r"\bgetWindowControlsStyle\b", imp.group(1)), (
+        "relauncher يستدعي getWindowControlsStyle ولا يستوردها — لا يُصرَّف (يُكتشَف بعد ساعاتٍ من البناء)")
+    settings = re.search(r"private static SETTINGS = \[(.*?)\];", rl, re.S)
+    assert settings and "'window.controlsStyle'" in settings.group(1), "لم تُعثَر SETTINGS في relauncher"
+    assert "modernUI" not in settings.group(1), (
+        "طلبُ إعادة التشغيل يُصغي إلى الواجهة الحديثة: تبديلُها يسأل عن إعادة تشغيلٍ لا تغيّر الأزرار")
+    obs = re.findall(r"this\.controlsStyle\.handleChange\(([^;]*)\)\);", rl)
+    assert obs == ["getWindowControlsStyle(this.configurationService)"], (
+        f"طلبُ إعادة التشغيل يراقب {obs} لا النمطَ الفعليّ (‏getWindowControlsStyle): كتابةُ custom وهو الفعليُّ تسأل بلا داعٍ")
+
+
 @check("حبّتا شريط العنوان وشريط الحالة: بحوافّ البطاقات، خارجَ المضغوطة، وجهةُ أزرار النافذة في ورقة الاتّجاه")
 def _titlebar_statusbar_pills():
     """القسم ٧ و٨، كلُّ قاعدةٍ بمحدِّدها **كاملًا** (مُصابٌ يغيّر صنفًا في المحدِّد فيُميت القاعدة لا يمرّ — مراجعةُ الاختبارات):

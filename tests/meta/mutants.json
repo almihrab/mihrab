@@ -5543,6 +5543,76 @@
       "why": "السطرُ القاتل على مجلّد التجهيز قبل كتلة الهويّة هو ما يمسك ‏cd (أو تجهيزًا لم يجرِ) بأيّ شكلٍ وفي أيّ عمق؛ بدونه يكذب شرطُ ‎-d‎ فتُتخطّى الكتلةُ كلُّها بصمت والبناءُ أخضر."
     },
     {
+      "id": "window-controls-ignore-user-choice",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_glass_window_controls.py",
+      "old": "if (userChoice.userValue === undefined && userChoice.applicationValue === undefined) {",
+      "new": "if (true) {",
+      "expect": "أزرارُ النافذة",
+      "why": "[أزرار النافذة] الافتراضُ يدهس اختيارَ المستخدم: من كتب ‏`window.controlsStyle: native` صراحةً يفقد أزرارَ النظام وقائمةَ ترتيب النوافذ."
+    },
+    {
+      "id": "window-controls-profile-blind",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_glass_window_controls.py",
+      "old": "userChoice.userValue === undefined && userChoice.applicationValue === undefined",
+      "new": "userChoice.userValue === undefined",
+      "expect": "أزرارُ النافذة",
+      "why": "[أزرار النافذة] في ملفٍّ شخصيٍّ غيرِ افتراضيّ يرى المحرّرُ اختيارَ المستخدم طبقةَ تطبيق: يرسم أزرارَه والعمليّةُ الرئيسيّة طلبت طبقةَ النظام — زوجان من الأزرار."
+    },
+    {
+      "id": "window-controls-only-with-modern-ui",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_glass_window_controls.py",
+      "old": "userChoice.applicationValue === undefined) {",
+      "new": "userChoice.applicationValue === undefined && configurationService.getValue<boolean>('workbench.experimental.modernUI') === true) {",
+      "expect": "أزرارُ النافذة",
+      "why": "[أزرار النافذة] القرارُ يتبع إعدادًا افتراضُه في المحرّر وحده: المحرّرُ يرسم أزرارَه والعمليّةُ الرئيسيّة لا ترى الافتراضَ فتطلب طبقةَ النظام — زوجان من الأزرار عند من لم يكتبه."
+    },
+    {
+      "id": "window-controls-before-backdrop",
+      "file": "patches/manifest.py",
+      "old": "    (\"patcher\", \"build/patch_window_backdrop.py\", \".\"),\n    # أزرارُ النافذة يرسمها المحرّرُ ما لم يضبط المستخدمُ ‏`window.controlsStyle` (لا شرطَ بالواجهة الحديثة: لا تراها الرئيسيّة):\n    # طبقةُ النظام مصمتةٌ لا تبلغها ورقةُ الزجاج. ‏`getWindowControlsStyle` (تقرؤها العمليّةُ الرئيسيّة أيضًا) وطلبُ\n    # إعادة التشغيل يتبع النمطَ الفعليّ.\n    (\"patcher\", \"build/patch_glass_window_controls.py\", \".\"),\n",
+      "new": "    # أزرارُ النافذة يرسمها المحرّرُ ما لم يضبط المستخدمُ ‏`window.controlsStyle` (لا شرطَ بالواجهة الحديثة: لا تراها الرئيسيّة):\n    # طبقةُ النظام مصمتةٌ لا تبلغها ورقةُ الزجاج. ‏`getWindowControlsStyle` (تقرؤها العمليّةُ الرئيسيّة أيضًا) وطلبُ\n    # إعادة التشغيل يتبع النمطَ الفعليّ.\n    (\"patcher\", \"build/patch_glass_window_controls.py\", \".\"),\n    (\"patcher\", \"build/patch_window_backdrop.py\", \".\"),\n",
+      "expect": "قبل متطلَّبه",
+      "why": "[WCO-01] أزرارُ النافذة تُطبَّق قبل AC-05 فتعيد كتابةَ السطر الذي يُرسي عليه، فيسقط البناءُ بعد دقائق بدل أن يحمرّ L0.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "window-controls-relaunch-setting-value",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_glass_window_controls.py",
+      "old": "this.controlsStyle.handleChange(getWindowControlsStyle(this.configurationService)));",
+      "new": "this.controlsStyle.handleChange(config.window?.controlsStyle));",
+      "expect": "أزرارُ النافذة",
+      "why": "[أزرار النافذة] طلبُ إعادة التشغيل يراقب قيمةَ الإعداد لا النمطَ الفعليّ: كتابةُ custom وهو الفعليُّ أصلًا تسأل عن إعادة تشغيلٍ لا تغيّر شيئًا."
+    },
+    {
+      "id": "window-controls-relaunch-no-import",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_glass_window_controls.py",
+      "old": "TitlebarStyle, getWindowControlsStyle }",
+      "new": "TitlebarStyle }",
+      "expect": "أزرارُ النافذة",
+      "why": "[أزرار النافذة] relauncher يستدعي getWindowControlsStyle بلا استيراد: لا يُصرَّف، ويُكتشَف بعد ساعاتٍ من البناء."
+    },
+    {
+      "id": "window-controls-non-ascii-comment",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_glass_window_controls.py",
+      "old": "can style them (the OS overlay is opaque).",
+      "new": "can style them (طبقةُ النظام مصمتة).",
+      "expect": "أزرارُ النافذة",
+      "why": "[أزرار النافذة] تتمّةُ تعليقٍ بالعربيّة في سطرٍ مُضافٍ بلا الوسم: يمرّ L0 ويُسقط فحصَ hygiene في المنبع."
+    },
+    {
       "id": "titlebar-height-all-themes",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
