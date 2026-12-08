@@ -14828,6 +14828,36 @@
       "new": "[[ \"$base\" == \"Mihrab-\"*\"-$id.\"* ]]",
       "expect": "أصلٌ برقم إصدارٍ آخر مرفوضٌ قبل أيّ شبكة",
       "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
+    },
+    {
+      "id": "ver-build-author-date",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "log -1 --format=%ct",
+      "new": "log -1 --format=%at",
+      "expect": "الرقمُ من ساعة الإيداع لا ساعةِ البناء",
+      "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
+    },
+    {
+      "id": "ver-build-no-pad",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "print(\"%04d\" % (t.tm_yday",
+      "new": "print(\"%d\" % (t.tm_yday",
+      "expect": "الساعةُ أربعُ خاناتٍ محشوّةٌ بالأصفار",
+      "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
+    },
+    {
+      "id": "ver-build-local-time",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "t=time.gmtime(int(sys.argv[1]))",
+      "new": "t=time.localtime(int(sys.argv[1]))",
+      "expect": "الرقمُ من ساعة الإيداع لا ساعةِ البناء",
+      "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
     }
   ]
 }
