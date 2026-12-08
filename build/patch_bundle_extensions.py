@@ -141,19 +141,20 @@ _INJECT_TEMPLATE = """
       cp -f "../.mihrab-branding/${_wasset}" "resources/win32/${_wasset}"
     done
     echo "محراب: طُبِّقت صورُ المُثبِّت وبلاطةُ قائمة ابدأ"
-    # أيقوناتُ أنواع الملفّات التي يرسمها المنبع: ويندوز (‏code.iss يقرن الامتدادَ بـresources/win32/<نوع>.ico،
-    # ويشحنها gulpfile.vscode.ts) وmacOS (‏electron.ts يكتب <نوع>.icns في Info.plist). و‏default.ico ورقةُ
+    # أيقوناتُ أنواع الملفّات: ويندوز (‏code.iss يقرن الامتدادَ بـresources/win32/<نوع>.ico، ويشحنها
+    # gulpfile.vscode.ts) وmacOS (‏electron.ts يكتب <نوع>.icns في Info.plist)؛ ومراجعُ الأنواع الجديدة فيها
+    # الثلاثةِ تكتبها رقعةُ أيقونات الأنواع أدناه. و‏default.ico ورقةُ
     # مستندٍ بقوس محراب بلا شريطِ نوع. قاتلةٌ: بغيابها تُشحن أيقوناتُ VSCodium مكانَها.
-    for _ft in bower c config cpp csharp css default go html jade java javascript json less markdown php powershell python react ruby sass shell sql typescript vue xml yaml; do
+    for _ft in bower c clojure cmake coffee config cpp csharp css csv dart default diff docker dot fsharp go groovy handlebars html jade java javascript json less log lua makefile markdown objc ocaml perl php powershell python r react rst ruby rust sass shell sql svg tex toml txt typescript vb vue xml yaml; do
       [ -f "../.mihrab-branding/ft-${_ft}.ico" ] || { echo "محراب: أيقونةُ نوع ملفٍّ مفقودة ../.mihrab-branding/ft-${_ft}.ico" >&2; exit 1; }
     done
-    for _ft in bat bower c config cpp csharp css default go html jade java javascript json less markdown php powershell python react ruby sass shell sql typescript vue xml yaml; do
+    for _ft in bat bower c clojure cmake coffee config cpp csharp css csv dart default diff docker dot fsharp go groovy handlebars html ipynb jade java javascript json less log lua makefile markdown objc ocaml perl php powershell python r react rst ruby rust sass shell sql svg swift tex toml txt typescript vb vue xml yaml; do
       [ -f "../.mihrab-branding/ft-${_ft}.icns" ] || { echo "محراب: أيقونةُ نوع ملفٍّ مفقودة ../.mihrab-branding/ft-${_ft}.icns" >&2; exit 1; }
     done
-    for _ft in bower c config cpp csharp css default go html jade java javascript json less markdown php powershell python react ruby sass shell sql typescript vue xml yaml; do
+    for _ft in bower c clojure cmake coffee config cpp csharp css csv dart default diff docker dot fsharp go groovy handlebars html jade java javascript json less log lua makefile markdown objc ocaml perl php powershell python r react rst ruby rust sass shell sql svg tex toml txt typescript vb vue xml yaml; do
       cp -f "../.mihrab-branding/ft-${_ft}.ico" "resources/win32/${_ft}.ico"
     done
-    for _ft in bat bower c config cpp csharp css default go html jade java javascript json less markdown php powershell python react ruby sass shell sql typescript vue xml yaml; do
+    for _ft in bat bower c clojure cmake coffee config cpp csharp css csv dart default diff docker dot fsharp go groovy handlebars html ipynb jade java javascript json less log lua makefile markdown objc ocaml perl php powershell python r react rst ruby rust sass shell sql svg swift tex toml txt typescript vb vue xml yaml; do
       cp -f "../.mihrab-branding/ft-${_ft}.icns" "resources/darwin/${_ft}.icns"
     done
     echo "محراب: طُبِّقت أيقوناتُ أنواع الملفّات"
@@ -415,6 +416,12 @@ _INJECT_TEMPLATE = """
   # التصريفَ والتحزيمَ لأنّ الحقول تُكتَب وقتَ حزمِ Electron وrcedit وبناءِ CLI.
   if [ -f ../.mihrab-patch-win-metadata.py ]; then
     "${_MIHRAB_PY}" ../.mihrab-patch-win-metadata.py . || { echo "محراب: فشلت رُقعة بيانات نسخة ويندوز" >&2; exit 1; }
+  fi
+  # أيقوناتُ أنواع الملفّات: كلُّ لغةٍ يرسمها المنبع بـdefault تُوجَّه إلى أيقونتها في سجلّ ويندوز (‏code.iss) وفي
+  # Info.plist (‏electron.ts)، وتُضمّ أيقوناتُ ويندوز الجديدة إلى قائمة التحزيم. تسبق التحزيم. فشلٌ قاتل: بلاها
+  # تُشحن الأيقوناتُ ولا يشير إليها شيء، أو يشير السجلُّ إلى أيقونةٍ لم تُشحن.
+  if [ -f ../.mihrab-patch-filetype-icons.py ]; then
+    "${_MIHRAB_PY}" ../.mihrab-patch-filetype-icons.py . || { echo "محراب: فشلت رُقعة أيقونات أنواع الملفّات" >&2; exit 1; }
   fi"""
 
 # الوسمُ يُشتقّ من القالب (وهو خالٍ منه) ثمّ يُحقَن فيه. فأيُّ تغييرٍ في الحقن
