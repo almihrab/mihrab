@@ -1225,7 +1225,7 @@ def _identity_css_wired():
 
     فالفصلُ لا يكتمل بإنشاء ملفّ، بل بأن يبلغ الحزمةَ. والمواضعُ الأربعةُ هي المسارُ كلُّه:
     التهيئة (‏`build.sh`) ← الحقن (‏`patch_bundle_extensions.py`) ← الاستيراد
-    (‏`patch_workbench_rtl.py`) ← ومزامنةُ التطوير (‏`dev_sync.py`).
+    (‏`patch_workbench_rtl.py`) ← ومزامنةُ التطوير (‏`dev_sync.py` بمنفِّذ البناء: يقيسه `_dev_sync_uses_executor`).
     """
     base = os.path.basename(M.IDENTITY_CSS)
     # المِجَسُّ **جذرُ الاسم** لا المسارُ الكامل: التهيئةُ والحقنُ يمرّان على الورقتين
@@ -1240,9 +1240,8 @@ def _identity_css_wired():
     for rel, needle, what in wiring:
         text = _read(os.path.join(ROOT, rel))
         assert needle in text, f"{what}: لا ذكرَ لـ«{needle}» في {rel} — ورقةُ الهويّة يتيمة [VA-05]"
-    # dev_sync يشتقّ الاسمَ من المانيفست لا يكتبه — فالفحصُ على المرجع لا على النصّ.
-    dev = _read(os.path.join(ROOT, "build/dev_sync.py"))
-    assert "IDENTITY_CSS" in dev, "dev_sync.py لا يزامن ورقةَ الهويّة — بيئةُ التطوير تفقد الشعار"
+    # ‏dev_sync لا ينسخ الأوراقَ بنفسه: يطبّق APPLY_STEPS بمنفِّذ البناء، فينسخها `shell_assets` كما في البناء
+    # (‏lint_checks/apply_plan.py: ‏_apply_shell_assets و_dev_sync_uses_executor).
     # **وترتيبُ الاستيراد جزءٌ من العقد لا تفصيل**: ورقةُ الهويّة تأتي ثانيةً كي تفوز عند
     # تساوي الخصوصيّة. وعكسُ السطرين تغييرٌ صامتٌ لا يُسقِط بناءً ولا مِجَسًّا.
     wb = _read(os.path.join(ROOT, "build/patch_workbench_rtl.py"))
@@ -2548,8 +2547,7 @@ def _glass_css_wired():
         loops = re.findall(r"for _sheet in ([^;]+);", _read(os.path.join(ROOT, rel)))
         assert loops and all(base[:-len(".css")] in l.split() for l in loops), (
             f"{rel}: حلقةُ `for _sheet in` لا تنسخ ورقةَ الزجاج: {loops}")
-    assert re.search(r"for rel in \([^)]*M\.GLASS_CSS[^)]*\)", _read(os.path.join(ROOT, "build/dev_sync.py"))), (
-        "dev_sync.py لا يزامن ورقةَ الزجاج — بيئةُ التطوير تُرى بلا زجاج")
+    # ومزامنةُ التطوير تنسخها بمنفِّذ البناء (‏apply_plan.py: ‏_dev_sync_uses_executor).
     assert "--mihrab-glass-tint" in _read(os.path.join(ROOT, "tests/bundle/check_injected.py")), (
         "مِجَسُّ ورقة الزجاج سقط من توكيدات L2 — لا دليلَ على وصولها إلى الحزمة")
 

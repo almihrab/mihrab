@@ -149,6 +149,7 @@ python tests/bundle/check_injected.py
 python tests/apply/executor_equivalence.py --xterm <مجلّد package من npm pack @xterm/xterm@<الإصدار>>
 
 # L3 الوقتيّ — (أ) تشغيل حيّ مؤتمَت: يُصرِّف ويُطلق ويلتقط بنفسه (لا إطلاق يدويّ)
+(cd .upstream/vscode && npm ci)                       # مرّةً قبل أوّل مزامنة: مرقِّعُ xterm يرقّع node_modules
 python build/dev_sync.py                              # زامِن الطبقتين 2/3 مع .upstream/vscode
 node tests/runtime/launch.mjs --build --spec          # صرِّف + أطلق + تأكيدات
 node tests/runtime/launch.mjs --shot welcome --keep   # لقطة PNG وأبقِ النسخة مفتوحة
@@ -208,11 +209,12 @@ node tests/runtime/scm_input.live.mjs [--keep] [--port N] [--exe D:/…/Mihrab.e
 
 | الأداة | ماذا تفعل | الكلفة |
 |--------|-----------|--------|
-| `build/dev_sync.py` | يزامن الطبقتين 2/3 (‏CSS + مرقِّعات + امتدادات + هوية) مع `.upstream/vscode` | ثوانٍ |
+| `build/dev_sync.py` | يزامن الطبقتين 2/3 مع `.upstream/vscode`: الثالثةُ بمنفِّذ البناء (‏`patches/apply.py` بوضع dev)، ثمّ الامتداداتُ والهويّة | ثوانٍ |
 | `tests/runtime/launch.mjs` | يصرّف (‏`--build`) ثمّ يُطلق Electron من المصدر، ينتظر CDP، يلتقط/يقيس/يؤكّد | دقائق (أوّل مرّة)، ثوانٍ بعدها |
 
-‏`dev_sync.py` **يشتقّ المرقِّعاتِ وأهدافَها من `patches/manifest.py`، وأصولَ الهويّة من `assets/branding/manifest.py`** — مصدرَي الحقيقة اللذين يفحصهما
-L0/L1 — فلا ينجرف المسار المختصر عن البناء الحقيقيّ (الخطر الأوّل لأيّ «تشغيل سريع»).
+‏`dev_sync.py` **يطبّق `APPLY_STEPS` من `patches/manifest.py` بمنفِّذ البناء نفسِه، ويشتقّ أصولَ الهويّة من `assets/branding/manifest.py`** — مصدرَي الحقيقة اللذين يفحصهما
+L0/L1 — فلا ينجرف المسار المختصر عن البناء الحقيقيّ (الخطر الأوّل لأيّ «تشغيل سريع»). وأوّلُ فشلٍ في الطبقة الثالثة
+يوقف المزامنة ويسمّي خطوتَه، ومرقِّعُ xterm يحتاج `npm ci` في الشجرة أوّلًا (كما يحتاجه التشغيلُ الحيّ).
 
 **ما لا يُغني عنه:** التشغيل الحيّ يستعمل مخرَج التصريف (‏`out/`) لا الحزمة المُصغَّرة، فلا
 يُغني عن L2 (نجاة العلامات بعد `esbuild`) ولا عن بناء التوزيع الكامل.
