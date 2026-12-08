@@ -744,6 +744,8 @@ async function measureTheme(theme) {
     "window.restoreWindows": "none",
     "telemetry.telemetryLevel": "off",
     "update.mode": "none",
+    // نوعُ النافذة مثبَّتٌ «بلا شفافيّة»: وإلّا قاست الجولةُ «مموَّهة» على ويندوز ١١ ‏22H2 ومُصمَتةً على غيره — والنوعُ تقيسه جولةُ ‏window.
+    "mihrab.appearance.windowBackdrop": "none",
   };
   writeFileSync(settingsPath, JSON.stringify(settings, null, 1), "utf8");
   const proc = spawn(EXE, [
@@ -1065,7 +1067,7 @@ async function measureBootOther() {
   writeFileSync(join(ws, "مثال.txt"), "x\n", "utf8");
   const settingsPath = join(userData, "User", "settings.json");
   const settings = { "workbench.experimental.modernUI": true, "workbench.colorTheme": OTHER_THEME, "workbench.startupEditor": "none",
-    "window.restoreWindows": "none", "telemetry.telemetryLevel": "off", "update.mode": "none" };
+    "window.restoreWindows": "none", "telemetry.telemetryLevel": "off", "update.mode": "none", "mihrab.appearance.windowBackdrop": "none" };
   writeFileSync(settingsPath, JSON.stringify(settings, null, 1), "utf8");
   const proc = spawn(EXE, [`--user-data-dir=${userData}`, "--skip-release-notes", "--disable-updates", "--disable-workspace-trust",
     `--remote-debugging-port=${PORT}`, "--remote-allow-origins=*", ws, join(ws, "مثال.txt")], { detached: false, stdio: "ignore", env: cleanEnv() });
@@ -1129,7 +1131,7 @@ async function measureFirstRun() {
   writeFileSync(join(ws, "مثال.txt"), "x\n", "utf8");
   // بلا workbench.colorTheme: سمةُ المنتج الافتراضيّة (‏configurationDefaults في mihrab-themes).
   writeFileSync(join(userData, "User", "settings.json"), JSON.stringify({ "workbench.experimental.modernUI": true,
-    "workbench.startupEditor": "none", "telemetry.telemetryLevel": "off", "update.mode": "none" }, null, 1), "utf8");
+    "workbench.startupEditor": "none", "telemetry.telemetryLevel": "off", "update.mode": "none", "mihrab.appearance.windowBackdrop": "none" }, null, 1), "utf8");
   const proc = spawn(EXE, [`--user-data-dir=${userData}`, "--skip-release-notes", "--disable-updates", "--disable-workspace-trust",
     `--remote-debugging-port=${PORT}`, "--remote-allow-origins=*", ws], { detached: false, stdio: "ignore", env: cleanEnv() });
   try {
@@ -1505,12 +1507,14 @@ async function measureWindow() {
       return { mode: getComputedStyle(document.documentElement).getPropertyValue("--mihrab-window-backdrop").trim(),
         shell: alphaOf(getComputedStyle(w).backgroundColor), grid: alphaOf(getComputedStyle(grid).backgroundColor),
         card: alphaOf(getComputedStyle(sb, "::before").backgroundColor), fs: w.classList.contains("fullscreen"),
+        page: Math.max(alphaOf(getComputedStyle(document.documentElement).backgroundColor), alphaOf(getComputedStyle(document.body).backgroundColor)),
         dpr: devicePixelRatio, side: r(sb), editor: r(ed) }; })()`;
     let cdp;
     const pageCheck = async (tag) => {
       const page = await cdp.evaluate(read);
-      if (page.mode === c.mode && near(page.shell, want.shell) && near(page.card, want.card) && (!c.mode || page.grid === 0))
-        ok(`${tag} الصفحة: النوعُ «${c.mode || "بلا"}»، والقشرةُ ${page.shell}، والبطاقةُ ${page.card}`);
+      // و‏html وbody شفّافان حيث يُرى ما خلف النافذة (يحقنهما ‏mihrabBackdropCss) — وإلّا غطّى لونُ الصفحة ما خلف القشرة.
+      if (page.mode === c.mode && near(page.shell, want.shell) && near(page.card, want.card) && (!c.mode || (page.grid === 0 && page.page === 0)))
+        ok(`${tag} الصفحة: النوعُ «${c.mode || "بلا"}»، والقشرةُ ${page.shell}، والبطاقةُ ${page.card}${c.mode ? "، وhtml وbody شفّافان" : ""}`);
       else bad(`${tag} الصفحة`, JSON.stringify({ got: page, want: { mode: c.mode, ...want } }));
       return page;
     };
@@ -1525,6 +1529,10 @@ async function measureWindow() {
         else bad(tag.replace("بالبكسل", "مادّةُ النظام"), `${b} لا 3 (Acrylic)`);
         return;
       }
+      // وما ليس ‏blur لا مادّةَ نظامٍ له: ‏clear صافيةٌ لا مموَّهة، و‏none مُصمَتة.
+      const b = probe("info").backdrop;
+      if (b !== 3) ok(tag.replace("بالبكسل", "بلا مادّة نظام"), `DWMWA_SYSTEMBACKDROP_TYPE = ${b}`);
+      else bad(tag.replace("بالبكسل", "بلا مادّة نظام"), "Acrylic في نوعٍ ليس blur");
       if (!FOREGROUND) return;
       const p = await cdp.evaluate(read);
       const [sl, st, sr, sb] = p.side, [el, et, er, eb] = p.editor, d = p.dpr;
@@ -1578,6 +1586,14 @@ async function measureWindow() {
         await pageCheck(`[${c.tag} ← ${c.switchTo}] بعد حفظ الألوان:`);
         await composite(`[${c.tag} ← ${c.switchTo}] بعد حفظ الألوان بالبكسل`);
       }
+      // إعادةُ التحميل: الصفحةُ الجديدةُ تُعلَم ثانيةً (‏dom-ready) — وإلّا عادت مُصمَتةً في نافذةٍ شفّافة.
+      await cdp.evaluate("setTimeout(() => location.reload(), 50), true");
+      cdp.close();
+      await sleep(2500);
+      cdp = await attach();
+      if (!await waitFor(cdp, `!!document.querySelector(".part.editor .view-line")`)) bad(`[${c.tag}] بعد إعادة التحميل`, "لم تكتمل المنضدة");
+      await sleep(2000);
+      await pageCheck(`[${c.tag}] بعد إعادة التحميل:`);
       cdp.close();
     } finally {
       spawnSync("taskkill", ["/PID", String(proc.pid), "/T", "/F"], { stdio: "ignore" });

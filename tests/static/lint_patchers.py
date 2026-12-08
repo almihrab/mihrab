@@ -1423,6 +1423,59 @@ def _glass_body():
     return _glass_backdrop_split()[0]
 
 
+def _backdrop_patch_texts():
+    """ما تكتبه ‏build/patch_window_backdrop.py في كلّ ملفّ (نصوصُها الجديدة موصولة) — من الوحدة نفسِها لا من مصدرها نصًّا."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("_mihrab_patch_window_backdrop", os.path.join(ROOT, "build", "patch_window_backdrop.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return {rel.rsplit("/", 1)[1]: "\n".join(new for _old, new, _n in edits) for rel, _mark, edits in mod.FILES}
+
+
+BACKDROP_RELEASES = ("10.0.19045", "10.0.22000", "10.0.22621", "10.0.26300")
+BACKDROP_VALUES = ("none", "clear", "blur", None, "acrylic")
+
+
+def _backdrop_expected(win, native, value, rel):
+    """النوعُ الذي يجب أن تعيده ‏mihrabWindowBackdrop: ويندوز بشريطٍ مخصَّص وحده؛ ‏none مُصمَتة؛ ‏clear بطلبه؛ وما سواهما
+    (الغيابُ وقيمةٌ غريبة) زجاجُ النظام على ويندوز ١١ ‏22H2 (البناء ‎22621‎) فأحدث، وقبله مُصمَتة."""
+    if not win or native or value == "none":
+        return None
+    if value == "clear":
+        return "clear"
+    return "blur" if int(rel.split(".")[2]) >= 22621 else None
+
+
+_BACKDROP_TABLE = []
+
+
+def _backdrop_table():
+    """يُشغِّل ‏mihrabWindowBackdrop كما تكتبها الرقعةُ (بلا أنواعها) بـnode على كلّ (ويندوز، أصليّ، القيمة، الإصدار) — مرّةً واحدة."""
+    if _BACKDROP_TABLE:
+        return _BACKDROP_TABLE[0]
+    wt = _backdrop_patch_texts()["windows.ts"]
+    i = wt.index("export function mihrabWindowBackdrop(")
+    fn = wt[i:wt.index("\n}\n", i) + 2]
+    js = re.sub(r"^export function mihrabWindowBackdrop\(configurationService: IConfigurationService\): [^{]+\{",
+                "function mihrabWindowBackdrop(configurationService) {", fn)
+    js = js.replace("getValue<unknown>(", "getValue(")
+    assert js.startswith("function mihrabWindowBackdrop(configurationService) {") and "<" not in js, (
+        f"توقيعُ mihrabWindowBackdrop تغيّر فلا يُشغَّل: {fn[:120]}")
+    cases = [[w, n, v, r] for w in (True, False) for n in (False, True) for v in BACKDROP_VALUES for r in BACKDROP_RELEASES]
+    script = ("const C=JSON.parse(process.argv[1]);const out={};for(const [w,n,v,r] of C){"
+              "const isWindows=w;const hasNativeTitlebar=()=>n;const release=()=>r;"
+              "const configurationService={getValue:k=>k==='mihrab.appearance.windowBackdrop'?(v??undefined):undefined};"
+              "const f=eval('('+process.argv[2]+')');const x=f(configurationService);"
+              "out[JSON.stringify([w,n,v,r])]=x===undefined?null:x;}console.log(JSON.stringify(out));")
+    try:
+        res = subprocess.run(["node", "-e", script, json.dumps(cases), js], capture_output=True, text=True, encoding="utf-8", timeout=120)
+    except FileNotFoundError:
+        raise AssertionError("لا node — جدولُ mihrabWindowBackdrop لا يُشغَّل")
+    assert res.returncode == 0, f"تعذّر تشغيلُ mihrabWindowBackdrop: {res.stderr[-300:]}"
+    _BACKDROP_TABLE.append(json.loads(res.stdout))
+    return _BACKDROP_TABLE[0]
+
+
 def _strip_not(selector):
     """يحذف `:not(…)` بما فيها: صنفٌ داخلها **نفيٌ** لا شرط — `.x:not(.gate)` خارج البوّابة."""
     out, i = [], 0
@@ -2092,9 +2145,13 @@ def _glass_window_backdrop():
     solid, block = _glass_backdrop_split()
     assert block, f"لا كتلةَ نافذةٍ شفّافة في {M.GLASS_CSS} («{BACKDROP_QUERY}»)"
     patcher = _read(os.path.join(ROOT, "build", "patch_window_backdrop.py"))
-    modes = re.search(r"mihrabBackdropCss\(mode: ((?:'\w+'(?: \| )?)+)\)", patcher)
-    assert modes and "--mihrab-window-backdrop: ${mode};" in patcher, "الرقعةُ لا تُعلِم الصفحةَ بـ--mihrab-window-backdrop"
-    sent = set(re.findall(r"'(\w+)'", modes.group(1)))
+    assert "--mihrab-window-backdrop: ${mode};" in patcher, "الرقعةُ لا تُعلِم الصفحةَ بـ--mihrab-window-backdrop"
+    wrong = {k: v for k, v in _backdrop_table().items() if v != _backdrop_expected(*json.loads(k))}
+    assert not wrong, ("‏mihrabWindowBackdrop: خارج ويندوز وبشريط العنوان الأصليّ لا شيء؛ و‏none مُصمَتة، و‏clear بطلبه، وما سواهما "
+                       "(والغيابُ) زجاجُ النظام بشرط ويندوز ١١ ‏22H2 — خالف الجدولَ في (ويندوز، أصليّ، القيمة، الإصدار): "
+                       + "؛ ".join(f"{k} ⇐ {v}" for k, v in list(wrong.items())[:4]))
+    # ما تُعلِم به الرقعةُ يُستنتج من سلوك ‏mihrabWindowBackdrop نفسِها (جدولٌ يُشغَّل بـnode) لا من تعليق النوع.
+    sent = {r for r in _backdrop_table().values() if r is not None}
     asked = set(re.findall(r"style\(--mihrab-window-backdrop: (\w+)\)", BACKDROP_QUERY))
     assert sent == asked, f"الرقعةُ تُعلِم بـ{sorted(sent)} والورقةُ تسأل {sorted(asked)} — نوعٌ لا تشفّ معه القشرة أو لا يُحمى"
     # الإعدادُ: قيمُه ما تفهمه الرقعة، وافتراضُه ما تفعله حين يغيب المفتاح — والعمليّةُ الرئيسةُ لا تعرف افتراضاتِ الامتداد،
@@ -2103,11 +2160,24 @@ def _glass_window_backdrop():
     setting = pkg["contributes"]["configuration"]["properties"]["mihrab.appearance.windowBackdrop"]
     assert set(setting["enum"]) == sent | {"none"} and setting["default"] == "blur", (
         f"الإعداد: القيم {setting['enum']} والافتراض {setting['default']} — والرقعةُ تفهم {sorted(sent | {'none'})} وافتراضُها blur")
-    fn = patcher[patcher.index("export function mihrabWindowBackdrop"):]
-    fn = fn[:fn.index(r'"}\n"')]
-    assert re.search(r"if \(value === 'none'\)[^}]*return undefined;", fn) and re.search(r"if \(value === 'clear'\)[^}]*return 'clear';", fn) and (
-        fn.rstrip().endswith("return Number(release().split('.')[2]) >= 22621 ? 'blur' : undefined;\\n\"")), (
-        "‏mihrabWindowBackdrop: ‏none مُصمَتة، و‏clear بطلبه، وما سواهما (والغيابُ) زجاجُ النظام بشرط ويندوز ١١ ‏22H2")
+    # والنافذةُ تُنشأ بما يقوله النوعُ، وتُسجَّل فيتخطّاها حفظُ الألوان، وتُعلَم صفحتُها بعد كلّ تحميل — والصفحةُ شفّافةُ الخلفيّة.
+    texts = _backdrop_patch_texts()
+    wi, wt = texts["windowImpl.ts"], texts["windows.ts"]
+    shape = {
+        "تُسأل للنافذة الرئيسة بشريطٍ مخصَّص وحدها": r"const mihrabBackdrop = !config\.isSessionsWindow && options\.frame === false \? "
+                                                      r"mihrabWindowBackdrop\(configurationService\) : undefined;",
+        "‏acrylic لـblur وtransparent لـclear": r"if \(mihrabBackdrop === 'blur'\) \{\s*options\.backgroundMaterial = 'acrylic';\s*"
+                                               r"options\.backgroundColor = '#00000000';\s*\} else if \(mihrabBackdrop === 'clear'\) \{\s*"
+                                               r"options\.transparent = true;\s*options\.backgroundColor = '#00000000';\s*\}",
+        "تُضاف النافذةُ إلى mihrabBackdropWindows": r"new electron\.BrowserWindow\(options\);[^}]*?if \(mihrabBackdrop\) \{\s*"
+                                                     r"const win = this\._win;\s*mihrabBackdropWindows\.add\(win\);",
+        "تُعلَم الصفحةُ بعد كلّ تحميل": r"win\.webContents\.on\('dom-ready', \(\) => \{ void win\.webContents\.insertCSS\("
+                                        r"mihrabBackdropCss\(mihrabBackdrop\)\); \}\);",
+    }
+    missing = [k for k, pat in shape.items() if not re.search(pat, wi)]
+    assert not missing, f"إنشاءُ النافذة: ليس {'، ولا '.join(missing)}"
+    assert ("return `:root { --mihrab-window-backdrop: ${mode}; } html, body { background: transparent !important; }`;" in wt), (
+        "‏mihrabBackdropCss: الصفحةُ تبقى مُصمَتةً (بلا html, body شفّافين) أو لا تُعلَم بالنوع")
     # ما قيس على البناء ويُصلَح في الرقعة نفسِها: (أ) حفظُ الألوان لا يعيد النافذةَ مُصمَتة، (ب) الشاشةُ الكاملةُ في ‏clear —
     # Electron يحاكيها فيقول ‏isFullScreen() ‏false فكان F11 يدخل ولا يخرج: الحالُ تُبدَأ عند الإنشاء، وتُحفَظ عند طلبها، وتُقرأ منها.
     assert "if (!mihrabBackdropWindows.has(window)) {" in patcher, "حفظُ الألوان (updateBackgroundColor) يعيد النافذةَ الشفّافةَ مُصمَتة"
@@ -2116,9 +2186,47 @@ def _glass_window_backdrop():
                 "تُقرأ منها": r"if \(typeof this\.mihrabEmulatedFullScreen === 'boolean'\) \{\\n\"\s*\"\t+return this\.mihrabEmulatedFullScreen;"}
     missing = [k for k, pat in fs_parts.items() if not re.search(pat, patcher)]
     assert not missing, f"حالُ الشاشة الكاملة لنافذة clear لا {'، ولا '.join(missing)} — F11 يدخل ولا يخرج"
+    # وما يدخلها أو يخرجها من غير ‏setFullScreen (فيديو في صفحة، أو النظام) يُحفَظ من حدثَي Electron — وإلّا كذبت الحالُ عكسًا.
+    for ev, val in (("enter-full-screen", "true"), ("leave-full-screen", "false")):
+        assert re.search(r"win\.on\('" + ev + r"', \(\) => \{ this\.mihrabEmulatedFullScreen = " + val + r"; \}\);", patcher), (
+            f"حالُ الشاشة الكاملة لنافذة clear لا تُحفَظ من «{ev}» — شاشةٌ كاملةٌ من غير F11 تُبقيها قديمةً فيحتاج F11 ضغطتين")
+    # (ج) مراجعةُ الشيفرة: افتراضُ ‏window.systemColorTheme يتغيّر على ويندوز وحده (ماك ولينكس كالمنبع)، وفي الموضعين معًا.
+    assert patcher.count("isWindows ? 'auto' : 'default'") == 2 and "'auto'); //" not in patcher and "default: 'auto'," not in patcher, (
+        "افتراضُ window.systemColorTheme ‏auto خارج ويندوز أيضًا، أو في موضعٍ دون الآخر — حواراتُ ماك تتبع السمةَ لا النظام")
+    # (د) مراجعةُ التجربة: تغييرُ النوع يسأل أن يُعاد التشغيل (relauncher)، وغيابُه افتراضُه — وإلّا غيّره المستخدمُ فلم يرَ شيئًا.
+    rl = {"في قائمة المراقَبة": "'mihrab.appearance.windowBackdrop', // ",
+          "بمراقِبٍ نصّيّ": "private readonly mihrabWindowBackdrop = new ChangeObserver('string');",
+          "يُسأل عند تغيّره بافتراضه": "this.mihrabWindowBackdrop.handleChange(this.configurationService.getValue<string>('mihrab.appearance.windowBackdrop') ?? '"
+                                     + setting["default"] + "')"}
+    missing = [k for k, s in rl.items() if s not in patcher]
+    assert not missing, f"تغييرُ نوع النافذة لا يسأل إعادةَ التشغيل: ليس {'، ولا '.join(missing)}"
+    # والإعدادُ يُوجَد بالبحث بلا تشكيل — هو طريقُ العودة من «صافية».
+    kws = setting.get("keywords", [])
+    assert {"شفافية", "transparent"} <= set(kws), f"الإعدادُ بلا كلماتٍ يُبحَث بها عنه (شفافية، transparent): {kws}"
 
     G = r"\.monaco-workbench\.floating-panels\.modern-ui-frosted-glass:is\([^)]*\)"
     rules = _css_rules_any_depth(block)
+    # الكتلةُ محصورةٌ في قواعدها الأربع وخواصّها بأعيانها: حرّاسُ البنية (سياقُ التكديس، ترتيبُ الطبقات، البلاط) تقرأ الورقةَ بلا
+    # الكتلة (‏_glass_body)، فما يُزاد فيها لا يراه غيرُ هذا الحارس (مراجعةُ الاختبارات: ‏z-index وصورةُ خلفيّةٍ نجتا).
+    allowed = {"": {"--mihrab-window-shell", "--mihrab-glass-tint", "--modern-ui-glass-notifications-background", "background-color"},
+               " > .monaco-grid-view": {"background-color"},
+               " .context-view.monaco-menu-container": {"--modern-ui-glass-menu-background"},
+               " .shadow-root-host": {"--modern-ui-glass-menu-background"},
+               " .menubar-menu-items-holder": {"--modern-ui-glass-menu-background"},
+               " .action-widget": {"--modern-ui-glass-menu-background"},
+               " .quick-input-widget:not(.quick-input-widget-overlay)": {"--modern-ui-glass-quick-input-background"}}
+    seen_tails = []
+    for sel, decls in rules:
+        props = {k for k, _ in _css_decls(decls)}
+        for part in _split_selector_list(sel):
+            part = " ".join(part.split())
+            m = re.match(G, part)
+            tail = part[m.end():] if m else None
+            assert tail in allowed, f"قاعدةٌ في كتلة النافذة الشفّافة خارج ما يُقاس: «{part[-80:]}»"
+            assert props <= allowed[tail], (
+                f"خاصّيّةٌ في كتلة النافذة الشفّافة لا يراها حارسٌ غيرُ هذا: {sorted(props - allowed[tail])} على «{tail or 'القشرة'}»")
+            seen_tails.append(tail)
+    assert sorted(seen_tails) == sorted(allowed), f"قواعدُ كتلة النافذة الشفّافة: {seen_tails}"
     shell_rule = [d for sel, d in rules if re.fullmatch(G, sel.strip())]
     assert len(shell_rule) == 1, f"قاعدةُ القشرة في كتلة النافذة الشفّافة: {len(shell_rule)}"
     d = shell_rule[0]

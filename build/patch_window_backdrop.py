@@ -28,7 +28,12 @@
 
 بشريط عنوانٍ مخصَّص وحده (الأصليُّ إطارٌ يرسمه النظام)، ولا لنافذة الوكلاء ولا للنوافذ المساعدة: الورقةُ لا تعرف
 قشرتَها. وعلى ماك ولينكس والويب لا شيء — والمتغيّرُ غائبٌ فتبقى القشرةُ مُصمَتةً كما هي. وزجاجُ النظام يتبع وضعَ
-النافذة لا السمة (قِيس)، فافتراضُ ‏`window.systemColorTheme` هنا ‏`auto`: وضعُ النافذة وضعُ السمة.
+النافذة لا السمة (قِيس)، فافتراضُ ‏`window.systemColorTheme` على ويندوز ‏`auto`: وضعُ النافذة وضعُ السمة —
+ويشمل حواراتِ النظام وقوائمَه في كلّ نوع (وعلى ماك ولينكس يبقى افتراضَ المنبع). وتغييرُ النوع يسأل أن يُعاد التشغيل
+(‏relauncher)، كتغيير شريط العنوان.
+
+والنافذةُ تُنشأ بلونٍ شفّافٍ في الأنواع كلّها ولو بسمةٍ غير سمتَي محراب أو زجاجٍ مُطفأ: الصفحةُ عندئذٍ مُصمَتة (القشرةُ
+لا تشفّ إلّا بورقة الزجاج)، فلا يُرى ما خلف النافذة إلّا لحظةَ الإقلاع قبل أوّل رسم، وفي الحافّة المكشوفة أثناء التحجيم.
 
 idempotent عبر الوسم mihrab-window-backdrop. كتابة ذرّيّة. Python 3.12-آمن.
 الاستعمال: python patch_window_backdrop.py <جذر مصدر vscode>
@@ -122,6 +127,9 @@ FILES = [
                 "				mihrabBackdropWindows.add(win);\n"
                 "				if (mihrabBackdrop === 'clear') {\n"
                 "					this.mihrabEmulatedFullScreen = false;\n"
+                "					// وما يدخلها أو يخرجها من غير طريقنا (ملءُ الشاشة لفيديو في صفحة، أو النظام) يُحفَظ أيضًا.\n"
+                "					win.on('enter-full-screen', () => { this.mihrabEmulatedFullScreen = true; });\n"
+                "					win.on('leave-full-screen', () => { this.mihrabEmulatedFullScreen = false; });\n"
                 "				}\n"
                 "				win.webContents.on('dom-ready', () => { void win.webContents.insertCSS(mihrabBackdropCss(mihrabBackdrop)); });\n"
                 "			}\n",
@@ -168,7 +176,7 @@ FILES = [
             # السمة. ومن كتب غيرَه بقي له.
             (
                 "('window.systemColorTheme', 'default');\n",
-                "('window.systemColorTheme', 'auto'); // " + MARK + ": زجاجُ النظام بوضع السمة\n",
+                "('window.systemColorTheme', isWindows ? 'auto' : 'default'); // " + MARK + ": زجاجُ النظام بوضع السمة — ويندوز وحده\n",
                 1,
             ),
             (
@@ -191,8 +199,41 @@ FILES = [
         MARK,
         [
             (
+                "import { isLinux } from '../../../../base/common/platform.js';\n",
+                "import { isLinux, isWindows } from '../../../../base/common/platform.js'; // " + MARK + "\n",
+                1,
+            ),
+            (
                 "\t\t\tdefault: 'default',\n\t\t\tincluded: !isLinux,\n",
-                "\t\t\tdefault: 'auto', // " + MARK + ": يطابق افتراضَ themeMainServiceImpl (زجاجُ النظام بوضع السمة)\n\t\t\tincluded: !isLinux,\n",
+                "\t\t\tdefault: isWindows ? 'auto' : 'default', // " + MARK + ": يطابق افتراضَ themeMainServiceImpl (زجاجُ النظام بوضع السمة — ويندوز وحده)\n\t\t\tincluded: !isLinux,\n",
+                1,
+            ),
+        ],
+    ),
+    # تغييرُ النوع يُسري عند إنشاء النافذة: فيُسأل المستخدمُ أن يعيد التشغيل كما يُسأل عن شريط العنوان —
+    # وإلّا غيّر الخيارَ فلم يرَ شيئًا، ثمّ تغيّرت النافذةُ في تشغيلٍ لاحقٍ لا يربطه باختياره.
+    (
+        "src/vs/workbench/contrib/relauncher/browser/relauncher.contribution.ts",
+        MARK,
+        [
+            (
+                "\t\t'window.controlsStyle',\n",
+                "\t\t'window.controlsStyle',\n"
+                "\t\t'mihrab.appearance.windowBackdrop', // " + MARK + "\n",
+                1,
+            ),
+            (
+                "\tprivate readonly controlsStyle = new ChangeObserver('string');\n",
+                "\tprivate readonly controlsStyle = new ChangeObserver('string');\n"
+                "\tprivate readonly mihrabWindowBackdrop = new ChangeObserver('string'); // " + MARK + "\n",
+                1,
+            ),
+            (
+                "\t\t\tprocessChanged(!isMacintosh && this.controlsStyle.handleChange(config.window?.controlsStyle));\n",
+                "\t\t\tprocessChanged(!isMacintosh && this.controlsStyle.handleChange(config.window?.controlsStyle));\n"
+                "\n"
+                "\t\t\t// " + MARK + ": Windows: نوعُ النافذة (يُحدَّد عند إنشائها). وغيابُه افتراضُه.\n"
+                "\t\t\tprocessChanged(!isMacintosh && !isLinux && this.mihrabWindowBackdrop.handleChange(this.configurationService.getValue<string>('mihrab.appearance.windowBackdrop') ?? 'blur'));\n",
                 1,
             ),
         ],

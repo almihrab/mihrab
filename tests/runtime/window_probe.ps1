@@ -29,6 +29,7 @@ public static class MihrabWin {
 	[DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
 	[DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
 	[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+	[DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr c);
 	[DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
 	[DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int i);
 	[DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h);
@@ -37,9 +38,7 @@ public static class MihrabWin {
 	[DllImport("user32.dll")] public static extern IntPtr MonitorFromWindow(IntPtr h, uint f);
 	[DllImport("user32.dll")] public static extern bool GetMonitorInfo(IntPtr m, ref MONITORINFO i);
 	[DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint f);
-	[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
 	[DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int size);
-	[DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
 	[StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
 	[StructLayout(LayoutKind.Sequential)] public struct MONITORINFO { public int Size; public RECT Monitor; public RECT Work; public int Flags; }
 	public static IntPtr Largest(uint pid) {
@@ -57,7 +56,8 @@ public static class MihrabWin {
 	}
 }
 "@
-[void][MihrabWin]::SetProcessDPIAware()
+# وعيٌ بكثافة كلّ شاشة (‏PER_MONITOR_AWARE_V2 = -4): بوعي النظام وحده يُمسَخ المستطيلُ واللقطةُ على شاشةٍ ثانيةٍ بكثافةٍ أخرى.
+if (-not [MihrabWin]::SetProcessDpiAwarenessContext([IntPtr](-4))) { [void][MihrabWin]::SetProcessDPIAware() }
 
 $deadline = (Get-Date).AddSeconds(30)
 do { $h = [MihrabWin]::Largest([uint32]$ProcessId); if ($h -eq [IntPtr]::Zero) { Start-Sleep -Milliseconds 300 } } while ($h -eq [IntPtr]::Zero -and (Get-Date) -lt $deadline)
@@ -101,10 +101,8 @@ switch ($Op) {
 		# محرابُ فوق الكلّ ثمّ يعود عاديًّا (‏HWND_TOPMOST ثمّ ‏HWND_NOTOPMOST، بلا تحريكٍ ولا تحجيم).
 		[void][MihrabWin]::SetWindowPos($h, [IntPtr](-1), 0, 0, 0, 0, 0x0043)
 		[void][MihrabWin]::SetWindowPos($h, [IntPtr](-2), 0, 0, 0, 0, 0x0043)
-		# ونشطةً: زجاجُ النظام (‏Acrylic) يصير لونًا مُصمَتًا في النافذة غير النشطة (سلوكُ ويندوز — قِيس: ‎0‎ بلا تنشيط). ويندوز لا يُسلم
-		# المقدّمةَ لعمليّةٍ ليست فيها إلّا بعد ضغطة مفتاح؛ ‏Alt وحدها لا تفعل شيئًا في محراب.
-		[MihrabWin]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [MihrabWin]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
-		[void][MihrabWin]::SetForegroundWindow($h)
+		# بلا تنشيط: يُقاس به ‏clear وحده (شفافيّتُها لا تتبع التنشيط)، و‏blur تُسأل عن مادّتها (‏info). فلا يُرسَل مفتاحٌ إلى نافذة
+		# المستخدم الأماميّة (مراجعةُ الاختبارات).
 		$f = New-Object System.Windows.Forms.Form
 		$f.FormBorderStyle = "None"; $f.ShowInTaskbar = $false; $f.StartPosition = "Manual"
 		$f.BackColor = [System.Drawing.ColorTranslator]::FromHtml($Color)

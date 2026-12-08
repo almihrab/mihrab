@@ -14154,7 +14154,7 @@
       "file": "patches/mihrab-glass.css",
       "old": "max(65%, calc(var(--modern-ui-glass-opacity, 80%) - 10%)), transparent);\n\t\t\t}",
       "new": "max(55%, calc(var(--modern-ui-glass-opacity, 80%) - 10%)), transparent);\n\t\t\t}",
-      "expect": "نافذةٌ شفّافة",
+      "expect": "قوائمُ ‎55%‎",
       "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] القوائمُ ‎55%‎ فوق الأبيض في الداكنة دون ‎4.5:1‎.",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py"
@@ -14162,10 +14162,10 @@
     {
       "id": "backdrop-popup-floor-low",
       "file": "patches/mihrab-glass.css",
-      "old": "var(--modern-ui-solid-quick-input-background) max(45%,",
-      "new": "var(--modern-ui-solid-quick-input-background) max(35%,",
-      "expect": "بأرضيّتين",
-      "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] لوحةُ الأوامر بأرضيّةٍ غيرِ أرضيّة الإشعارات — والحارسُ يقيس واحدة.",
+      "old": "var(--vscode-notifications-background) max(45%, calc(var(--modern-ui-glass-opacity, 80%) - 10%)), transparent);\n\t\t\t\tbackground-color: color-mix(in srgb, var(--modern-ui-shell-background) var(--mihrab-window-shell), transparent);\n\t\t\t}\n\n\t\t\t/* المنبعُ يرسم القشرةَ على الشبكة أيضًا (‏`floatingPanels.css`)؛ طبقتان شفّافتان تتراكبان فتكثفان. */\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) > .monaco-grid-view {\n\t\t\t\tbackground-color: transparent;\n\t\t\t}\n\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .context-view.monaco-menu-container,\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .shadow-root-host,\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .menubar-menu-items-holder,\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .action-widget {\n\t\t\t\t--modern-ui-glass-menu-background: color-mix(in srgb, color-mix(in srgb, var(--vscode-focusBorder) var(--mihrab-glass-menu-tint), var(--modern-ui-solid-menu-background)) max(65%, calc(var(--modern-ui-glass-opacity, 80%) - 10%)), transparent);\n\t\t\t}\n\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .quick-input-widget:not(.quick-input-widget-overlay) {\n\t\t\t\t--modern-ui-glass-quick-input-background: color-mix(in srgb, var(--modern-ui-solid-quick-input-background) max(45%,",
+      "new": "var(--vscode-notifications-background) max(40%, calc(var(--modern-ui-glass-opacity, 80%) - 10%)), transparent);\n\t\t\t\tbackground-color: color-mix(in srgb, var(--modern-ui-shell-background) var(--mihrab-window-shell), transparent);\n\t\t\t}\n\n\t\t\t/* المنبعُ يرسم القشرةَ على الشبكة أيضًا (‏`floatingPanels.css`)؛ طبقتان شفّافتان تتراكبان فتكثفان. */\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) > .monaco-grid-view {\n\t\t\t\tbackground-color: transparent;\n\t\t\t}\n\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .context-view.monaco-menu-container,\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .shadow-root-host,\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .menubar-menu-items-holder,\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .action-widget {\n\t\t\t\t--modern-ui-glass-menu-background: color-mix(in srgb, color-mix(in srgb, var(--vscode-focusBorder) var(--mihrab-glass-menu-tint), var(--modern-ui-solid-menu-background)) max(65%, calc(var(--modern-ui-glass-opacity, 80%) - 10%)), transparent);\n\t\t\t}\n\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .quick-input-widget:not(.quick-input-widget-overlay) {\n\t\t\t\t--modern-ui-glass-quick-input-background: color-mix(in srgb, var(--modern-ui-solid-quick-input-background) max(40%,",
+      "expect": "لوحةُ الأوامر ‎40%‎",
+      "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] لوحةُ الأوامر والإشعاراتُ معًا ‎40%‎: حارسُ التباين نفسُه يرسب فوق الأبيض.",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py"
     },
@@ -14201,11 +14201,11 @@
     },
     {
       "id": "backdrop-mode-renamed",
-      "file": "build/patch_window_backdrop.py",
-      "old": "export function mihrabBackdropCss(mode: 'blur' | 'clear'): string {",
-      "new": "export function mihrabBackdropCss(mode: 'acrylic' | 'clear'): string {",
-      "expect": "والورقةُ تسأل",
-      "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] الرقعةُ تُعلِم بنوعٍ لا تسأله الورقةُ فلا تشفّ القشرةُ معه.",
+      "file": "patches/mihrab-glass.css",
+      "old": "or style(--mihrab-window-backdrop: blur) {",
+      "new": "or style(--mihrab-window-backdrop: acrylic) {",
+      "expect": "لا كتلةَ نافذةٍ شفّافة",
+      "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] الورقةُ تسأل نوعًا لا تُعلِم به الرقعةُ (‏acrylic لا blur) — فلا تشفّ القشرةُ في «مموَّهة».",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py"
     },
@@ -14256,6 +14256,116 @@
       "new": "\"\t\t\t// \" + MARK + \"\\n\"",
       "expect": "F11 يدخل ولا يخرج",
       "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] الحالُ لا تُحفَظ عند طلبها — تبقى ‏false فيطلب F11 الدخولَ أبدًا.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "backdrop-not-registered",
+      "file": "build/patch_window_backdrop.py",
+      "old": "\"\t\t\t\tmihrabBackdropWindows.add(win);\\n\"\n",
+      "new": "",
+      "expect": "تُضاف النافذةُ إلى mihrabBackdropWindows",
+      "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] النافذةُ لا تُسجَّل فيعيدها حفظُ الألوان مُصمَتة — ونجا هذا من الحرّاس كلّها.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "backdrop-page-solid",
+      "file": "build/patch_window_backdrop.py",
+      "old": " html, body { background: transparent !important; }`;",
+      "new": "`;",
+      "expect": "الصفحةُ تبقى مُصمَتةً",
+      "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] الصفحةُ تُعلَم بالنوع وتبقى خلفيّتُها مُصمَتةً تغطّي ما خلف القشرة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "backdrop-branch-swapped",
+      "file": "build/patch_window_backdrop.py",
+      "old": "if (mihrabBackdrop === 'blur') {",
+      "new": "if (mihrabBackdrop === 'clear') {",
+      "expect": "لـblur وtransparent لـclear",
+      "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] فرعا الإنشاء متبادلان: «صافية» بمادّة النظام و«مموَّهة» بلا شيء.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "backdrop-not-windows-only",
+      "file": "build/patch_window_backdrop.py",
+      "old": "if (!isWindows || hasNativeTitlebar(",
+      "new": "if (hasNativeTitlebar(",
+      "expect": "خالف الجدولَ",
+      "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] النوعُ يُطلب على ماك ولينكس — نافذةٌ شفّافةٌ لا تعرفها ورقةٌ هناك.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "backdrop-dom-ready-removed",
+      "file": "build/patch_window_backdrop.py",
+      "old": "\"\t\t\t\twin.webContents.on('dom-ready', () => { void win.webContents.insertCSS(mihrabBackdropCss(mihrabBackdrop)); });\\n\"\n",
+      "new": "",
+      "expect": "تُعلَم الصفحةُ بعد كلّ تحميل",
+      "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] النافذةُ شفّافةٌ والصفحةُ لا تعلم — قشرةٌ مُصمَتةٌ في نافذةٍ بلا إطار.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "backdrop-any-window",
+      "file": "build/patch_window_backdrop.py",
+      "old": "!config.isSessionsWindow && options.frame === false ? ",
+      "new": "",
+      "expect": "تُسأل للنافذة الرئيسة",
+      "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] نافذةُ الوكلاء وشريطُ العنوان الأصليّ يصيران شفّافين ولا ورقةَ تحمي قشرتَهما.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "backdrop-syscolor-everywhere",
+      "file": "build/patch_window_backdrop.py",
+      "old": "isWindows ? 'auto' : 'default'); //",
+      "new": "'auto'); //",
+      "expect": "خارج ويندوز أيضًا",
+      "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] افتراضُ ‏systemColorTheme ‏auto على ماك أيضًا — حواراتُه تتبع السمةَ لا النظام (مراجعةُ الشيفرة).",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "backdrop-no-relaunch",
+      "file": "build/patch_window_backdrop.py",
+      "old": "                \"\\t\\t'mihrab.appearance.windowBackdrop', // \" + MARK + \"\\n\",\n",
+      "new": "                \"\",\n",
+      "expect": "لا يسأل إعادةَ التشغيل",
+      "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] تغييرُ النوع لا يسأل أن يُعاد التشغيل — يغيّره المستخدمُ فلا يرى شيئًا (مراجعةُ التجربة).",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "backdrop-fs-event-missing",
+      "file": "build/patch_window_backdrop.py",
+      "old": "\"\t\t\t\t\twin.on('enter-full-screen', () => { this.mihrabEmulatedFullScreen = true; });\\n\"\n",
+      "new": "",
+      "expect": "لا تُحفَظ من «enter-full-screen»",
+      "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] شاشةٌ كاملةٌ من غير F11 (فيديو في صفحة) لا تُحفَظ — فيحتاج F11 ضغطتين.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "backdrop-no-keywords",
+      "file": "extensions/mihrab-welcome/package.json",
+      "old": "\"keywords\": [\"شفافية\", ",
+      "new": "\"keywords\": [",
+      "expect": "بلا كلماتٍ يُبحَث بها",
+      "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] الإعدادُ لا يُوجَد ببحث «شفافية» بلا تشكيل — وهو طريقُ العودة من «صافية».",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "backdrop-block-zindex",
+      "file": "patches/mihrab-glass.css",
+      "old": "> .monaco-grid-view {\n\t\t\t\tbackground-color: transparent;\n\t\t\t}",
+      "new": "> .monaco-grid-view {\n\t\t\t\tbackground-color: transparent;\n\t\t\t\tz-index: 0;\n\t\t\t}",
+      "expect": "لا يراها حارسٌ غيرُ هذا",
+      "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] سياقُ تكديسٍ في كتلة النافذة الشفّافة — حرّاسُ البنية لا تقرأ الكتلة (مراجعةُ الاختبارات).",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py"
     }
