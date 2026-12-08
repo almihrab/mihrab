@@ -43,7 +43,8 @@ async function main() {
 		requestAnimationFrame() {}, setTimeout: setTimeout_, clearTimeout: clearTimeout_, fetch: fetch_,
 		Promise, Array, Object, String, Number, JSON, Set, RegExp, Math, parseFloat,
 	};
-	ctx.window = { matchMedia: () => ({ matches: false }), addEventListener() {}, innerHeight: 800, scrollBy() {} };
+	// مؤشّرٌ دقيق (فأرة) ولا شيءَ غيرُه: لا سمةً فاتحة، ولا لمسًا أوّلَ.
+	ctx.window = { matchMedia: q => ({ matches: q === '(any-pointer: fine)' }), addEventListener() {}, innerHeight: 800, scrollBy() {} };
 	vm.runInNewContext(src, ctx, { filename: 'docs.js' });
 
 	const fails = [];
@@ -183,6 +184,58 @@ async function main() {
 				expect(!ev.defaultPrevented, 'Escape الثانية والقائمةُ مطويّةٌ تُمنَع — الحقلُ لا يُمسَح كما اعتاد الزائر');
 			}
 		}],
+		['«/» يركّز حقلَ الترشيح بأيّ لغةٍ للوحة، ولا يخطف ما معه معدِّل', async function () {
+			const d = getDocument();
+			// وهو وحدَه يعلن «/» فيها: حقلُ الترويسة لا يستقبله هنا، فلا يعلنه.
+			expect(says(P.filter), 'حقلُ الترشيح يستقبل «/» في صفحة الاختصارات ولا يعلنه: ' + JSON.stringify(P.filter.attrs));
+			expect(silent(d.getElementById('site-search')), 'حقلُ الترويسة في صفحة الاختصارات يعلن «/» وهو لا يستقبله: '
+				+ JSON.stringify(d.getElementById('site-search') && d.getElementById('site-search').attrs));
+			const from = (k, mods) => { d._focus(d.body); const e = key(d.body, k, Object.assign({ code: 'Slash' }, mods || {})); return e; };
+			ev = from('/');
+			expect(ev.defaultPrevented && d.activeElement === P.filter, '«/» لا يركّز حقلَ الترشيح في صفحة الاختصارات');
+			ev = from('ظ');
+			expect(ev.defaultPrevented && d.activeElement === P.filter,
+				'«/» على لوحةٍ عربيّة (يكتب «ظ»، وموضعُه Slash) لا يركّز البحث — الاختصارُ ميّتٌ عند قارئ هذا التوثيق');
+			for (const [k, mods, what] of [['ظ', { ctrlKey: true }, 'Ctrl'], ['؟', { shiftKey: true }, 'Shift'],
+				['ظ', { altKey: true }, 'Alt'], ['ظ', { metaKey: true }, 'Meta']]) {
+				ev = from(k, mods);
+				expect(!ev.defaultPrevented && d.activeElement === d.body, 'موضعُ «/» مع ' + what + ' يُخطَف إلى البحث');
+			}
+			ev = from('ظ', { code: 'KeyA' });
+			expect(!ev.defaultPrevented && d.activeElement === d.body, 'حرفٌ في غير موضع «/» يُخطَف إلى البحث');
+			// «/» من موضعٍ آخر: ‏Shift+7 في QWERTZ والشماليّة، وShift+Period في AZERTY — يلتقطه `e.key`.
+			for (const [code, what] of [['Digit7', 'QWERTZ'], ['Period', 'AZERTY']]) {
+				ev = from('/', { code, shiftKey: true });
+				expect(ev.defaultPrevented && d.activeElement === P.filter, '«/» في ' + what + ' (موضعُه ' + code + ') لا يركّز البحث');
+			}
+			// وموضعُ «/» في تخطيطٍ لاتينيٍّ آخر يكتب رمزًا لا يُخطف: «-» في QWERTZ و«!» في AZERTY.
+			for (const k of ['-', '!']) {
+				ev = from(k);
+				expect(!ev.defaultPrevented && d.activeElement === d.body, '«' + k + '» في موضع «/» من تخطيطٍ لاتينيٍّ يُخطَف إلى البحث');
+			}
+			// «/» مع Ctrl أو Meta لا يُخطف، ومع AltGr (‏Ctrl+Alt على ويندوز) يُقبل؛ وAltGr على لينكس لا يُعلن Ctrl ولا Alt.
+			for (const [mods, what] of [[{ ctrlKey: true }, 'Ctrl'], [{ metaKey: true }, 'Meta']]) {
+				ev = from('/', mods);
+				expect(!ev.defaultPrevented && d.activeElement === d.body, '«/» مع ' + what + ' يُخطَف إلى البحث');
+			}
+			ev = from('/', { ctrlKey: true, altKey: true, code: 'KeyQ' });
+			expect(ev.defaultPrevented && d.activeElement === P.filter, '«/» بـAltGr (‏Ctrl+Alt) لا يركّز البحث');
+			ev = from('ظ', { getModifierState: m => m === 'AltGraph' });
+			expect(!ev.defaultPrevented && d.activeElement === d.body, 'موضعُ «/» مع AltGr على لينكس يُخطَف إلى البحث');
+			// وما يُكتب فيه لا يُخطف منه.
+			const sel = d.createElement('select');
+			d.body.appendChild(sel);
+			d._focus(sel);
+			ev = key(sel, '/', { code: 'Slash' });
+			expect(!ev.defaultPrevented && d.activeElement === sel, '«/» في قائمة اختيارٍ يُخطَف إلى البحث');
+			const ed = d.createElement('div');
+			ed.isContentEditable = true;
+			d.body.appendChild(ed);
+			d._focus(ed);
+			ev = key(ed, '/', { code: 'Slash' });
+			expect(!ev.defaultPrevented && d.activeElement === ed, '«/» في نصٍّ قابلٍ للتحرير يُخطَف إلى البحث');
+			d._focus(d.body);
+		}],
 		['البحث: «لا نتائج» تدلّ على الدليل الآخر', async function () {
 			input(P.sInput, 'لاشيءيطابقهذاقطعا');
 			await new Promise(r => setImmediate(r));
@@ -198,6 +251,74 @@ async function main() {
 	for (const [name, run] of SCENARIOS) {
 		try { await run(); } catch (e) { fails.push('انهار سيناريو «' + name + '»: ' + (e && e.stack || e) + ' [CAP-04]'); }
 	}
+	try { homeCases(fx, ctx, src, expect); } catch (e) {
+		fails.push('انهار سيناريو «الصفحة الرئيسيّة»: ' + (e && e.stack || e) + ' [CAP-04]');
+	}
+	try { touchCases(fx, ctx, src, expect); } catch (e) {
+		fails.push('انهار سيناريو «جهاز اللمس»: ' + (e && e.stack || e) + ' [CAP-04]');
+	}
 	process.stdout.write(JSON.stringify({ ran, fails }));
+}
+
+// حقلٌ يعلن «/»: «  /» آخرَ تلميحه، و`aria-keyshortcuts`. وحقلٌ لا يعلنه: لا هذا ولا ذاك، وتلميحُه باقٍ.
+const says = el => !!el && el.getAttribute('aria-keyshortcuts') === '/' && /\S {2}\/$/.test(el.getAttribute('placeholder') || '');
+const silent = el => !!el && el.getAttribute('aria-keyshortcuts') === null && /\S$/.test(el.getAttribute('placeholder') || '')
+	&& !/\/$/.test(el.getAttribute('placeholder'));
+
+// صفحةٌ رئيسيّة: الصفحةُ نفسُها بلا حقل الترشيح، ومعها صندوقُ `.home-search` كما في `/docs/`.
+function homeTree(fx) {
+	const tree = JSON.parse(JSON.stringify(fx.tree));
+	(function strip(n) {
+		if (typeof n === 'string') return;
+		if (n[1].id === 'kbd-filter') delete n[1].id;
+		if (n[0] === 'body') {
+			n[2].push(['div', { class: 'home-search search-box' }, [['input', { class: 'search-input', type: 'search',
+				placeholder: 'ابحث في التوثيق…  /', 'aria-keyshortcuts': '/' }, []],
+				['div', { class: 'search-results', hidden: '' }, []], ['div', { class: 'search-status' }, []]]]);
+		}
+		n[2].forEach(strip);
+	})(tree);
+	return tree;
+}
+
+// «/» يركّز الصندوقَ الكبير ما دام في الشاشة، وحقلَ الترويسة إن مُرِّر عنه.
+function homeCases(fx, ctx, src, expect) {
+	buildPage(Object.assign({}, fx, { tree: homeTree(fx) }));
+	const d = getDocument();
+	const home = d.querySelector('.home-search .search-input');
+	const header = d.getElementById('site-search');
+	const bar = d.querySelector('.site-header');
+	vm.runInNewContext(src, Object.assign({}, ctx, { document: d }), { filename: 'docs.js' });
+	// وكلاهما يعلن «/»: كلٌّ يستقبله بحسب موضع التمرير.
+	expect(says(home) && says(header), 'في الصفحة الرئيسيّة حقلٌ يستقبل «/» ولا يعلنه: الصندوقُ '
+		+ JSON.stringify(home && home.attrs) + ' والترويسةُ ' + JSON.stringify(header && header.attrs));
+	// المنظارُ ‎800‎ (‏`innerHeight` في الصندوق)، والترويسةُ اللاصقةُ إلى ‎65‎.
+	if (bar) { bar.getBoundingClientRect = () => ({ top: 0, bottom: 65 }); }
+	const at = (rect, want, msg) => {
+		home.getBoundingClientRect = () => rect;
+		d._focus(d.body);
+		key(d.body, '/', { code: 'Slash' });
+		expect(d.activeElement === want, msg);
+	};
+	at({ top: 200, bottom: 250 }, home, '«/» في الصفحة الرئيسيّة لا يركّز صندوقَها الكبيرَ وهو أمام العين');
+	at({ top: -80, bottom: -20 }, header, '«/» وقد مُرِّر عن صندوق الصفحة الرئيسيّة لا يركّز حقلَ الترويسة');
+	at({ top: 30, bottom: 80 }, header, '«/» والصندوقُ تحت الترويسة اللاصقة يركّزه مغطًّى لا حقلَ الترويسة');
+	at({ top: 820, bottom: 870 }, header, '«/» والصندوقُ تحت أسفل الشاشة يركّزه فتقفز الصفحة، لا حقلَ الترويسة');
+	at({ top: 780, bottom: 830 }, header, '«/» والصندوقُ نصفُه تحت أسفل الشاشة يركّزه، لا حقلَ الترويسة');
+}
+
+// جهازٌ بلا مؤشّرٍ دقيق (هاتفٌ أو لوحيٌّ باللمس): لا مفتاحَ «/» يُضغط، فلا حقلَ يعلنه — في صفحة
+// الاختصارات (الترويسةُ وحقلُ الترشيح) ولا في الصفحة الرئيسيّة (الترويسةُ والصندوق).
+function touchCases(fx, ctx, src, expect) {
+	const touch = Object.assign({}, ctx, { window: Object.assign({}, ctx.window, { matchMedia: () => ({ matches: false }) }) });
+	for (const [tree, where, sel] of [[JSON.parse(JSON.stringify(fx.tree)), 'صفحة الاختصارات', '#kbd-filter'],
+		[homeTree(fx), 'الصفحة الرئيسيّة', '.home-search .search-input']]) {
+		buildPage(Object.assign({}, fx, { tree }));
+		const d = getDocument();
+		vm.runInNewContext(src, Object.assign({}, touch, { document: d }), { filename: 'docs.js' });
+		const fields = [d.getElementById('site-search'), d.querySelector(sel)];
+		expect(fields.every(silent), 'على جهاز لمسٍ في ' + where + ' حقلٌ يعلن «/» ولا مفتاحَ يضغطه: '
+			+ JSON.stringify(fields.map(f => f && f.attrs)));
+	}
 }
 main().catch(e => { process.stdout.write(JSON.stringify({ ran: 0, fails: ['انهار الصندوق: ' + (e && e.stack || e) + ' [CAP-04]'] })); });

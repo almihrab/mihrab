@@ -829,6 +829,28 @@ else
   fi
 fi
 
+# ── [VER-01] رقمٌ واحدٌ للإصدار على كلّ المنصّات ──────────────────────────────────
+# ‏`get_repo.sh` يختم الإصدارَ بساعة البناء (يومُ السنة × 24 + الساعة، UTC)، فمنصّتان من الإيداع
+# نفسِه تفترقان إن عبر أحدُهما حدَّ الساعة (‏0989e19: macOS arm64 ‏1.143.18205، والبقيّةُ 18204).
+# والختمُ هنا من ساعة **الإيداع** بالصيغة نفسِها، فكلُّ بناءٍ له يعطي الرقمَ نفسَه أينما ومتى بُني.
+# و`get_repo.sh` يقبل `RELEASE_VERSION` جاهزًا: يأخذ منه الوسم، ومن `upstream/stable.json` الإيداع.
+# وقيمةٌ مضبوطةٌ قبل build.sh تُحترم؛ وبلا git (شجرةٌ من أرشيف) يبقى ختمُ المنبع.
+# ووسمٌ رقمُه الثالث غيرُ خانةٍ من 0–5 (‏1.143.6، ‏1.143.10) لا يقرؤه تعبيرُ get_repo.sh من رقمٍ
+# جاهز فيُسقط البناء؛ فيُترك له ختمُ ساعة البناء كما كان.
+# ومع `-s` (‏SKIP_SOURCE=yes) لا يُشغَّل get_repo.sh: ‏dev/build.sh يقرأ الرقمَ من dev/build.env المحفوظ.
+if [[ "${SKIP_SOURCE:-no}" == "yes" ]]; then
+  log "الإصدار: من dev/build.env (‏SKIP_SOURCE=yes)"
+elif [[ -z "${RELEASE_VERSION:-}" ]] && _CT="$(git -C "$ROOT" log -1 --format=%ct 2>/dev/null)" && [[ -n "$_CT" ]]; then
+  _MS_TAG="$(jq -r '.tag' upstream/stable.json)"
+  if [[ "$_MS_TAG" =~ ^[0-9]+\.[0-9]+\.[0-5]$ ]]; then
+    _PATCH="$("$PY_BIN" -c 'import sys,time; t=time.gmtime(int(sys.argv[1])); print("%04d" % (t.tm_yday*24+t.tm_hour))' "$_CT")"
+    export RELEASE_VERSION="${_MS_TAG}${_PATCH}"
+  else
+    log "وسمُ المنبع $_MS_TAG لا يُختَم من ساعة الإيداع — يبقى ختمُ ساعة البناء [VER-01]"
+  fi
+fi
+[[ "${SKIP_SOURCE:-no}" == "yes" ]] || log "الإصدار: ${RELEASE_VERSION:-<ساعةُ البناء>}"
+
 log "بدء dev/build.sh ${BUILD_ARGS[*]:-}"
 # "${BUILD_ARGS[@]:-}" يمنع خطأ unbound تحت set -u عند مصفوفة فارغة في إصدارات bash الأقدم.
 bash dev/build.sh "${BUILD_ARGS[@]:-}"

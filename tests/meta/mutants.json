@@ -3201,7 +3201,7 @@
     },
     {
       "id": "sh-blank-dquote-cmdsub-ignored",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "        if top == '\"':\n            if ch == '\"':\n                stack.pop()\n                out.append(\"x\")\n            elif text.startswith(\"$(\", i) or text.startswith(\"${\", i):",
       "new": "        if top == '\"':\n            if ch == '\"':\n                stack.pop()\n                out.append(\"x\")\n            elif False:",
       "expect": "$(…) مباشرةً",
@@ -3211,7 +3211,7 @@
     },
     {
       "id": "sh-heredoc-in-comment",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "        elif ch == \"#\" and (i == 0 or text[i - 1] in \" \\t;\\n(|&\"):",
       "new": "        elif False:",
       "expect": "تعليقٌ يذكر",
@@ -3221,7 +3221,7 @@
     },
     {
       "id": "sh-brace-not-closing",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "_SH_CLOSERS = {\"fi\", \"done\", \"esac\", \"}\"}",
       "new": "_SH_CLOSERS = {\"fi\", \"done\", \"esac\"}",
       "expect": "دالّة",
@@ -3231,7 +3231,7 @@
     },
     {
       "id": "sh-heredoc-body-not-skipped",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "pending.append((m.group(3) or m.group(4), bool(m.group(1))))",
       "new": "pass",
       "expect": "heredoc",
@@ -3241,7 +3241,7 @@
     },
     {
       "id": "sh-arith-shift-as-heredoc",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": " and \"$((\" not in stack:",
       "new": ":",
       "expect": "إزاحةٌ",
@@ -3251,7 +3251,7 @@
     },
     {
       "id": "sh-subshell-not-block",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "stack.append((\"(\" if (cmdpos and not in_arr) else \"arr\", n))",
       "new": "stack.append((\"arr\", n))",
       "expect": "قوقعةٌ فرعيّة",
@@ -3261,7 +3261,7 @@
     },
     {
       "id": "sh-array-is-block",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "stack.append((\"(\" if (cmdpos and not in_arr) else \"arr\", n))",
       "new": "stack.append((\"(\", n))",
       "expect": "مصفوفةٌ",
@@ -3271,7 +3271,7 @@
     },
     {
       "id": "sh-case-pattern-no-cmdpos",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "                elif top == \"case\":                                # `pat)`\n                    cmdpos = True",
       "new": "                elif top == \"case\":                                # `pat)`\n                    cmdpos = False",
       "expect": "ذراعُ case",
@@ -3281,7 +3281,7 @@
     },
     {
       "id": "sh-function-keyword-ignored",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "                    expect_fname = True",
       "new": "                    expect_fname = False",
       "expect": "function name",
@@ -3291,7 +3291,7 @@
     },
     {
       "id": "sh-continuation-ignored",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "        cont = (r.endswith(",
       "new": "        cont = False and (r.endswith(",
       "expect": "مكمَّلٌ",
@@ -3301,7 +3301,7 @@
     },
     {
       "id": "sh-ansi-c-ignored",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "        if text.startswith(\"$'\", i):",
       "new": "        if False:",
       "expect": "مُهرَّبة",
@@ -3311,7 +3311,7 @@
     },
     {
       "id": "sh-leader-not-at-cmdpos",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "            cmdpos = cmdpos and (w in _SH_LEADERS) and not in_arr",
       "new": "            cmdpos = (w in _SH_LEADERS) and not in_arr",
       "expect": "echo then fi",
@@ -3321,7 +3321,7 @@
     },
     {
       "id": "sh-if-not-leader",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", ",
       "new": "_SH_LEADERS = {\"{\", ",
       "expect": "if { …; }; then",
@@ -3361,7 +3361,7 @@
     },
     {
       "id": "sh-leader-while-dropped",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
       "new": "_SH_LEADERS = {\"{\", \"if\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
       "expect": "while { …; }; do",
@@ -3371,7 +3371,7 @@
     },
     {
       "id": "sh-leader-until-dropped",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
       "new": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
       "expect": "until { …; }; do",
@@ -3381,7 +3381,7 @@
     },
     {
       "id": "sh-leader-time-dropped",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
       "new": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\"}",
       "expect": "time { …; }",
@@ -3391,7 +3391,7 @@
     },
     {
       "id": "sh-leader-bang-dropped",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
       "new": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"time\"}",
       "expect": "! { …; }",
@@ -3401,7 +3401,7 @@
     },
     {
       "id": "sh-leader-elif-dropped",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
       "new": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"!\", \"time\"}",
       "expect": "elif { …; }; then",
@@ -3411,7 +3411,7 @@
     },
     {
       "id": "sh-leader-then-dropped",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
       "new": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
       "expect": "then { على السطر نفسِه",
@@ -3421,7 +3421,7 @@
     },
     {
       "id": "sh-leader-do-dropped",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
       "new": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"else\", \"elif\", \"!\", \"time\"}",
       "expect": "do { على السطر نفسِه",
@@ -3431,7 +3431,7 @@
     },
     {
       "id": "sh-leader-else-dropped",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
       "new": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"elif\", \"!\", \"time\"}",
       "expect": "else { على السطر نفسِه",
@@ -3441,7 +3441,7 @@
     },
     {
       "id": "sh-leader-brace-dropped",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
       "new": "_SH_LEADERS = {\"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
       "expect": "دالّةٌ على سطرٍ واحدٍ وفيها if",
@@ -10108,8 +10108,8 @@
     {
       "id": "vid-lock-duration-drift",
       "file": "site/data/media.lock.json",
-      "old": "      \"duration\": 17.078,\n",
-      "new": "      \"duration\": 17.478,\n",
+      "old": "      \"duration\": 17.042,\n",
+      "new": "      \"duration\": 17.442,\n",
       "expect": "مدّتُه",
       "why": "[MEDIA-01] المدّةُ في القفل غيرُ مدّة الملفّ: المكتوبُ تحت المشغّل كذب.",
       "sec": "s50_media01_video",
@@ -11519,20 +11519,10 @@
     {
       "id": "viewport-floor",
       "file": "build/make_docs_video.py",
-      "old": "240 <= x <= 1920",
-      "new": "200 <= x <= 1920",
+      "old": "1280 <= vp[0]",
+      "new": "1278 <= vp[0]",
       "expect": "scn-viewport-under-floor",
       "why": "[MEDIA-02] الحدُّ الأدنى المكتوب غيرُ ما يُطبَّق.",
-      "guardFile": "tests/docs/test_video_gen.py",
-      "guard": "python tests/docs/test_video_gen.py"
-    },
-    {
-      "id": "scale-cap",
-      "file": "build/make_docs_video.py",
-      "old": "1 <= sc <= 3",
-      "new": "1 <= sc <= 9",
-      "expect": "scn-scale-over-cap",
-      "why": "[MEDIA-02] تكبيرٌ بلا سقفٍ معقول: فيديو بأبعادٍ هائلةٍ يُرفض بعد التوليد كلِّه.",
       "guardFile": "tests/docs/test_video_gen.py",
       "guard": "python tests/docs/test_video_gen.py"
     },
@@ -11629,7 +11619,7 @@
     {
       "id": "rec-key-missing",
       "file": "build/lib/record_page.mjs",
-      "old": ", \"/\": [\"Slash\", 191] };",
+      "old": ", \"/\": [\"Slash\", 191, \"/\", \"الشرطة المائلة\"] };",
       "new": " };",
       "expect": "rec-keys",
       "why": "[MEDIA-02] مفتاحٌ يقبله السيناريو ولا يعرفه المسجِّل يُسقط التسجيلَ بعد توليد الصوت.",
@@ -11699,7 +11689,7 @@
     {
       "id": "budget-no-acts",
       "file": "build/make_docs_video.py",
-      "old": "        t = sum(a.get(\"wait\", 0) + len(a.get(\"type\", \"\")) * a.get(\"every\", 0.25) for a in st[\"do\"])\n",
+      "old": "        t = sum(a.get(\"wait\", 0) + len(a.get(\"type\", \"\")) * a.get(\"every\", 0.25)\n                + (p[\"keycap\"][\"lead\"] if \"key\" in a else 0) for a in st[\"do\"])\n",
       "new": "        t = 0\n",
       "expect": "plan-budget-acts",
       "why": "[MEDIA-02] مهلةُ التسجيل من الجمل وحدَها: انتظارٌ طويلٌ يُقطع برسالة «عالق؟» مضلِّلة.",
@@ -11709,8 +11699,8 @@
     {
       "id": "lock-width-drift",
       "file": "site/data/media.lock.json",
-      "old": "      \"width\": 960,\n",
-      "new": "      \"width\": 962,\n",
+      "old": "      \"width\": 1280,\n",
+      "new": "      \"width\": 1282,\n",
       "expect": "repo-dims",
       "why": "[MEDIA-02] ‏viewport أو scale تغيّر في السيناريو ولم يُولَّد الفيديو: الفحصُ أخضر.",
       "guardFile": "tests/docs/test_video_gen.py",
@@ -14138,6 +14128,875 @@
       "why": "[BR-07] امتدادٌ مُصحَّفٌ في _DARWIN_ADD: ‎.fsscript‎ يُنزع من مصفوفة default ولا يعود — سكربتاتُ F# بلا اقترانٍ بمحراب في Finder، والعددُ لم يتغيّر.",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "chat-progress-default-draw",
+      "file": "extensions/mihrab-shell/package.json",
+      "old": "\"chat.experimental.persistentProgress\": \"drawMonochromeNoIcon\",",
+      "new": "\"chat.experimental.persistentProgress\": \"draw\",",
+      "expect": "يعود المؤشّرُ يرسم علامةَ VS Code",
+      "why": "[BR-07] القشرةُ تضبط المؤشّرَ على draw: علامةُ VS Code الملوّنة متحرّكةً أسفل الردّ الجاري حتّى يكتمل.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "chat-progress-l0-only-presence",
+      "file": "tests/static/lint_patchers.py",
+      "old": "    if got != _CHAT_PROGRESS_VALUE:\n",
+      "new": "    if got is None:\n",
+      "expect": "لا يعضّ على «افتراضُ المنبع draw»",
+      "why": "[BR-07] الفحصُ يكتفي بوجود المفتاح: قيمةٌ ترسم علامةَ VS Code تمرّ.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "chat-progress-l0-scope-ignored",
+      "file": "tests/static/lint_patchers.py",
+      "old": "        if scope and allowed and scope.group(1) not in allowed:\n",
+      "new": "        if False:\n",
+      "expect": "لا يعضّ على «نطاقُ APPLICATION»",
+      "why": "[BR-07] المنبعُ يجعل الإعدادَ بنطاقٍ لا تُقبل فيه افتراضاتُ الامتدادات ولا يُنذر أحد: يُحذف افتراضُنا بتحذيرٍ في السجلّ وحده، والعلامةُ تعود.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "chat-progress-l0-disallow-ignored",
+      "file": "tests/static/lint_patchers.py",
+      "old": "        if re.search(r\"\\bdisallowConfigurationDefault:\\s*true\", block.group(1)):\n",
+      "new": "        if False:\n",
+      "expect": "لا يعضّ على «disallowConfigurationDefault»",
+      "why": "[BR-07] المنبعُ يمنع افتراضاتِ الامتدادات لإعداد المؤشّر ولا يُنذر أحد: يُحذف افتراضُنا بتحذيرٍ في السجلّ، والعلامةُ تعود.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "chat-progress-snapshot-class-dropped",
+      "file": "tests/apply/snapshot/src/vs/workbench/contrib/chat/browser/widget/chatWorkingLogo.ts",
+      "old": "\t\tthis.domNode.classList.toggle('chat-working-logo-no-icon', noIcon);\n",
+      "new": "\t\tthis.domNode.dataset.noIcon = String(noIcon);\n",
+      "expect": "صنفُ الإخفاء يوضع على الخانة صار خاملًا",
+      "why": "[BR-07] المنبعُ يكفّ عن وضع صنف الإخفاء (يصير سمةَ data-*): قاعدةُ visibility:hidden باقيةٌ ولا تُطبَّق، وعلامةُ VS Code الرماديّة تظهر في الخانة.",
+      "guardFile": "tests/apply/check_anchors.py",
+      "guard": "python tests/apply/check_anchors.py --snapshot"
+    },
+    {
+      "id": "source-line-comment-kept",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_source.py",
+      "old": "        if c == \"/\" and nxt == \"/\":\n",
+      "new": "        if False:\n",
+      "expect": "على مُلتقِط الأخطاء يحرقه",
+      "why": "[TST-04 · _source] ‏_code يُبقي تعليقَ السطر `//`، فتُعدّ كلماتُ التوثيق شيفرة: حارسُ صفحة المضيف [WEB-04] يقرأ المساعدَ المنقول."
+    },
+    {
+      "id": "sh-owner-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
+      "old": "        owners.append(stack[-1][1] if stack else None)\n",
+      "new": "        owners.append(None)\n",
+      "expect": "يُحقَن داخلَ كتلةٍ في القالب",
+      "why": "[TST-04 · _sh] ‏_sh_block_info لا يعرف صاحبَ السطر، فيُرى نداءُ المرقِّع خارج كتلته. يحمرّ أيضًا الاختبارُ الذاتيّ لمساعدات L0-7: المستهلكان في نقطة الدخول يقرآن المساعدَ المنقول. (الرسالةُ نفسُها تنتظرها policy-links-inject-in-dead-if من جهة القالب؛ هذه من جهة تتبّع صاحب السطر في المساعد.)"
+    },
+    {
+      "id": "source-block-comment-kept",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_source.py",
+      "old": "        if c == \"/\" and nxt == \"*\":\n",
+      "new": "        if False:\n",
+      "expect": "تبلغ مدخلَ المتصفّح",
+      "why": "[TST-04 · _source] ‏_code يُبقي تعليقَ الكتلة، فسطرُ توثيقٍ يذكر `require(\"fs\")` يُعدّ استيرادًا [WEB-06]: الحالةُ التي تصفها كتلةُ تعليقه."
+    },
+    {
+      "id": "site-slash-key-only",
+      "old": "return e.code === 'Slash' && /",
+      "new": "return false && /",
+      "expect": "لوحةٍ عربيّة",
+      "why": "[CAP-04] ‏«/» بـ`e.key` وحدَه: المفتاحُ نفسُه يكتب «ظ» في التخطيط العربيّ، فالاختصارُ ميّتٌ عند من لوحتُه على العربيّة.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-shift",
+      "old": "\t\t\t\t&& !e.shiftKey && !e.ctrlKey",
+      "new": "\t\t\t\t&& !e.ctrlKey",
+      "expect": "مع Shift",
+      "why": "[CAP-04] ‏Shift مع موضع «/» هو «؟»: يُخطَف إلى البحث من يكتب علامةَ استفهام خارج حقل.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-header-first",
+      "old": "\t\t\t\tif (b.input.closest('.home-search') && inView(b.input)) { cands.push(b.input); }\n",
+      "new": "",
+      "expect": "صندوقَها الكبير",
+      "why": "[CAP-04] في `/docs/` يركّز «/» حقلَ الترويسة الصغيرَ في الزاوية، والصندوقُ الكبيرُ أمام العين لا يتغيّر.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-home-scrolled",
+      "old": "return r.top >= top && r.bottom",
+      "new": "return r.bottom",
+      "expect": "مُرِّر عن صندوق",
+      "why": "[CAP-04] صندوقُ الصفحة الرئيسيّة يُركَّز وقد مُرِّر عنه: الصفحةُ تقفز إليه بدل حقل الترويسة الظاهر.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-code-only",
+      "old": "if (e.key === '/') { return !(e.ctrlKey && !e.altKey); }",
+      "new": "",
+      "expect": "QWERTZ",
+      "why": "[CAP-04] ‏«/» بموضع المفتاح وحدَه: من يكتبه بـShift+7 (‏QWERTZ) أو Shift+Period (‏AZERTY) يفقد الاختصار.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-home-below",
+      "old": " && r.bottom <= (document.documentElement.clientHeight || window.innerHeight)",
+      "new": "",
+      "expect": "تحت أسفل الشاشة",
+      "why": "[CAP-04] صندوقُ الصفحة الرئيسيّة تحت أسفل الشاشة يُركَّز فتقفز الصفحةُ إليه بدل حقل الترويسة الظاهر.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-under-header",
+      "old": "var top = header ? header.getBoundingClientRect().bottom : 0;",
+      "new": "var top = 0;",
+      "expect": "تحت الترويسة اللاصقة",
+      "why": "[CAP-04] صندوقٌ خلف الترويسة اللاصقة يُعدّ ظاهرًا فيُركَّز مغطًّى، و`focus()` لا يمرّر إليه.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-code-latin",
+      "old": "e.code === 'Slash' && /[^\\x00-\\x7f]/.test(e.key)",
+      "new": "e.code === 'Slash'",
+      "expect": "تخطيطٍ لاتينيٍّ",
+      "why": "[CAP-04] موضعُ «/» يكتب «-» في QWERTZ و«!» في AZERTY: يُخطف رمزٌ لا يقصد صاحبُه البحث.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-ctrl",
+      "old": "if (e.key === '/') { return !(e.ctrlKey && !e.altKey); }",
+      "new": "if (e.key === '/') { return true; }",
+      "expect": "مع Ctrl",
+      "why": "[CAP-04] ‏Ctrl+/ وCmd+/ تُخطفان من المتصفّح (‏Cmd+/ في Safari يُظهر شريطَ الحالة).",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-meta",
+      "old": "\t\t\tif (e.metaKey) { return false; }\n",
+      "new": "",
+      "expect": "مع Meta",
+      "why": "[CAP-04] ‏Cmd+/ يُخطف: ‏macOS يُبلغ «/» بطبقة QWERTY مع Cmd في تخطيطاتٍ غيرِ لاتينيّة.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-altgr",
+      "old": "&& !e.altKey && !altGr;",
+      "new": "&& !e.altKey;",
+      "expect": "AltGr على لينكس",
+      "why": "[CAP-04] ‏AltGr على لينكس لا يُعلن Ctrl ولا Alt: يُخطف ما يكتبه بموضع «/».",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-typing-select",
+      "old": "/^(INPUT|TEXTAREA|SELECT)$/",
+      "new": "/^(INPUT|TEXTAREA)$/",
+      "expect": "قائمة اختيار",
+      "why": "[CAP-04] «/» يُخطف من قائمة اختيارٍ مركَّزة.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-typing-editable",
+      "old": " || el.isContentEditable === true",
+      "new": "",
+      "expect": "قابلٍ للتحرير",
+      "why": "[CAP-04] «/» يُخطف ممّن يكتب في نصٍّ قابلٍ للتحرير.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "scale-floor",
+      "file": "build/make_docs_video.py",
+      "old": "_num(sc) and sc >= 1",
+      "new": "_num(sc) and sc > 0",
+      "expect": "scn-scale-small",
+      "why": "[MEDIA-02] تكبيرٌ دون ‎1‎ يصغّر الموقعَ في الفيديو عمّا يراه المشاهدُ على شاشته.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "viewport-width-cap",
+      "file": "build/make_docs_video.py",
+      "old": "1280 <= vp[0] <= 1920",
+      "new": "1280 <= vp[0] <= 1922",
+      "expect": "scn-viewport-over-cap",
+      "why": "[MEDIA-02] نافذةٌ أعرضُ من ‎1920‎ تُقبل.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "viewport-height-floor",
+      "file": "build/make_docs_video.py",
+      "old": "720 <= vp[1]",
+      "new": "718 <= vp[1]",
+      "expect": "scn-viewport-under-floor-h",
+      "why": "[MEDIA-02] نافذةٌ أقصرُ من سطح المكتب تُقبل.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "viewport-height-cap",
+      "file": "build/make_docs_video.py",
+      "old": "vp[1] <= 1200",
+      "new": "vp[1] <= 1202",
+      "expect": "scn-viewport-over-cap-h",
+      "why": "[MEDIA-02] نافذةٌ أطولُ من ‎1200‎ تُقبل.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "dims-over-4k",
+      "file": "build/make_docs_video.py",
+      "old": "    if w > 3840 or h > 2400:\n",
+      "new": "    if False:\n",
+      "expect": "scn-dims-over-4k",
+      "why": "[MEDIA-02] فيديو فوق ‎4K‎ لا يفكّه عتادُ أغلب المتصفّحات.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "plan-keycap-missing",
+      "file": "build/make_docs_video.py",
+      "old": "\"tail\": TAIL, \"keycap\": dict(KEYCAP),",
+      "new": "\"tail\": TAIL,",
+      "expect": "plan",
+      "why": "[MEDIA-02] توقيتُ زرّ المفتاح لا يصل المسجِّل.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "budget-keycap-ignored",
+      "file": "build/make_docs_video.py",
+      "old": "(p[\"keycap\"][\"lead\"] if \"key\" in a else 0)",
+      "new": "0",
+      "expect": "plan-budget-keys",
+      "why": "[MEDIA-02] انتظارُ زرّ كلِّ مفتاح خارجَ مهلة التسجيل: سيناريو بمفاتيح كثيرة ينقطع.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keycap-label-missing",
+      "file": "build/lib/record_page.mjs",
+      "old": "Escape: [\"Escape\", 27, \"Esc\", \"مفتاح الهروب\"]",
+      "new": "Escape: [\"Escape\", 27, \"مفتاح الهروب\"]",
+      "expect": "rec-keycap-label",
+      "why": "[MEDIA-02] مفتاحٌ بلا ما يُكتب على زرّه.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keycap-label-blank",
+      "file": "build/lib/record_page.mjs",
+      "old": "Tab: [\"Tab\", 9, \"Tab ⇥\", \"مفتاح الجدولة\"]",
+      "new": "Tab: [\"Tab\", 9, \" \", \"مفتاح الجدولة\"]",
+      "expect": "rec-keycap-label",
+      "why": "[MEDIA-02] زرٌّ فارغٌ لا يقول أيَّ مفتاحٍ ضُغط.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keycap-dropped",
+      "file": "build/lib/record_page.mjs",
+      "old": "    await keycap(cap, name);\n",
+      "new": "",
+      "expect": "rec-keycap-first",
+      "why": "[MEDIA-02] المفتاحُ يُضغط ولا يُرى على الشاشة.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keycap-commented",
+      "file": "build/lib/record_page.mjs",
+      "old": "    await keycap(cap, name);\n",
+      "new": "    // await keycap(cap, name);\n",
+      "expect": "rec-keycap-first",
+      "why": "[MEDIA-02] سطرُ الزرّ معلَّق: الفحصُ يجد نصَّه ولا يجري.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keycap-wrong-label",
+      "file": "build/lib/record_page.mjs",
+      "old": "const [code, vk, cap, name] = KEYS[a.key];",
+      "new": "const [code, cap, vk, name] = KEYS[a.key];",
+      "expect": "rec-keycap-first",
+      "why": "[MEDIA-02] يُكتب على الزرّ رقمُ المفتاح (‏13) لا رمزُه.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keycap-unregistered",
+      "file": "build/lib/record_page.mjs",
+      "old": "  await send(\"Page.addScriptToEvaluateOnNewDocument\", { source: KEYCAP_JS });\n",
+      "new": "",
+      "expect": "rec-keycap-every-page",
+      "why": "[MEDIA-02] الزرُّ لا يُعرَّف في الصفحة: لا يُرسم أبدًا.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keycap-js-not-called",
+      "file": "build/lib/record_page.mjs",
+      "old": "const KEYCAP_JS = `(${installKeycap})()`;",
+      "new": "const KEYCAP_JS = `${installKeycap}`;",
+      "expect": "rec-keycap-page",
+      "why": "[MEDIA-02] الدالّةُ تُعرَّف في الصفحة ولا تُستدعى.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keycap-clickable",
+      "file": "build/lib/record_page.mjs",
+      "old": "z-index:2147483647;pointer-events:none",
+      "new": "z-index:2147483647",
+      "expect": "rec-keycap-page",
+      "why": "[MEDIA-02] الزرُّ يأخذ النقرات فوق الصفحة.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keycap-read-aloud",
+      "file": "build/lib/record_page.mjs",
+      "old": "    host.setAttribute(\"aria-hidden\", \"true\");\n",
+      "new": "",
+      "expect": "rec-keycap-page",
+      "why": "[MEDIA-02] قارئُ الشاشة يقرأ زرَّ التسجيل.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keycap-open-shadow",
+      "file": "build/lib/record_page.mjs",
+      "old": "attachShadow({ mode: \"closed\" })",
+      "new": "attachShadow({ mode: \"open\" })",
+      "expect": "rec-keycap-page",
+      "why": "[MEDIA-02] ظلٌّ مفتوحٌ تصل إليه شيفرةُ الصفحة.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keycap-thin-arrow",
+      "file": "build/lib/record_page.mjs",
+      "old": "cap.classList.toggle(\"arrow\", /^[←↑→↓]$/.test(label));",
+      "new": "cap.classList.toggle(\"arrow\", false);",
+      "expect": "rec-keycap-page",
+      "why": "[MEDIA-02] السهمُ بخطٍّ رفيعٍ لا يُقرأ حين يصغر الفيديو.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keycap-lead-hardcoded",
+      "file": "build/lib/record_page.mjs",
+      "old": "const { lead, show } = plan.keycap;",
+      "new": "const { lead, show } = { lead: 4, show: 1.6 };",
+      "expect": "rec-plan-fields",
+      "why": "[MEDIA-02] توقيتُ الزرّ ثابتٌ في المسجِّل لا تعرفه مهلةُ الأداة.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keycap-name-latin",
+      "file": "build/lib/record_page.mjs",
+      "old": "ArrowDown: [\"ArrowDown\", 40, \"↓\", \"السهم السفليّ\"]",
+      "new": "ArrowDown: [\"ArrowDown\", 40, \"↓\", \"ArrowDown\"]",
+      "expect": "rec-keycap-label",
+      "why": "[MEDIA-02] اسمُ المفتاح تحت الزرّ ليس بالعربيّة التي يسمعها المشاهد.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keycap-name-dropped",
+      "file": "build/lib/record_page.mjs",
+      "old": "    host.__name.textContent = name;\n",
+      "new": "",
+      "expect": "rec-keycap-page",
+      "why": "[MEDIA-02] الزرُّ بلا اسمه تحته.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keyring-not-called",
+      "file": "build/lib/record_page.mjs",
+      "old": "    ring();\n    return;",
+      "new": "    return;",
+      "expect": "rec-keyring-after",
+      "why": "[MEDIA-02] لا حلقةَ حول ما تغيّر: العينُ لا تعرف أين حدث.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keyring-on-body",
+      "file": "build/lib/record_page.mjs",
+      "old": "    if (!el || el === document.body || !document.body) return false;\n",
+      "new": "    if (!el || !document.body) return false;\n",
+      "expect": "rec-keyring-page",
+      "why": "[MEDIA-02] حلقةٌ حول الصفحة كلِّها حين لا بؤرة.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keyring-stays",
+      "file": "build/lib/record_page.mjs",
+      "old": "    setTimeout(() => host.remove(), 950);\n",
+      "new": "",
+      "expect": "rec-keyring-page",
+      "why": "[MEDIA-02] الحلقةُ تبقى على الصفحة بعد أن تخبو.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keyring-misplaced",
+      "file": "build/lib/record_page.mjs",
+      "old": "left:${r.left - 6}px;top:${r.top - 6}px",
+      "new": "left:${r.left}px;top:${r.top}px",
+      "expect": "rec-keyring-page",
+      "why": "[MEDIA-02] الحلقةُ في غير موضع العنصر.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keycap-units",
+      "old": "const first = call(lead * 1000, show * 1000);",
+      "new": "const first = call(lead, show);",
+      "expect": "rec-keycap-node",
+      "why": "[MEDIA-02] الزرُّ يُرسم بالثواني والصفحةُ تعدّها ملّي ثانية: يُضغط ويختفي في أقلّ من إطار.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "rec-keycap-no-lead-sleep",
+      "old": "  await sleep(lead);\n  const until = now() + show;",
+      "new": "  const until = now() + show;",
+      "expect": "rec-keycap-node",
+      "why": "[MEDIA-02] المفتاحُ يُضغط مع ظهور زرّه لا بعده: يرى المشاهدُ النتيجةَ قبل الزرّ.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "rec-keycap-no-follow",
+      "old": "    while (recording && g === capGen && now() < until - 0.2) {",
+      "new": "    while (false && recording && g === capGen && now() < until - 0.2) {",
+      "expect": "rec-keycap-node",
+      "why": "[MEDIA-02] صفحةٌ فتحها المفتاح (‏Enter على نتيجة) بلا زرّ: يختفي الزرُّ لحظةَ ما يُشرح.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "rec-keycap-stale-gen",
+      "old": "    while (recording && g === capGen && now() < until - 0.2) {\n      await sleep(0.1);\n      if (!(recording && g === capGen)) break;",
+      "new": "    while (recording && now() < until - 0.2) {\n      await sleep(0.1);\n      if (!recording) break;",
+      "expect": "rec-keycap-node",
+      "why": "[MEDIA-02] متابعةُ مفتاحٍ سابقٍ ترسم رمزَه القديمَ على صفحة مفتاحٍ لاحق.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "rec-keycap-field-renamed",
+      "old": "  if (!(lead >= 0 && show > 0)) throw",
+      "new": "  if (false) throw",
+      "expect": "rec-keycap-node",
+      "why": "[MEDIA-02] حقلٌ تغيّر اسمُه في الخطّة وحدَها: الزرُّ يُطلب بمدّةٍ ‎NaN‎ فلا يُرى، والتسجيلُ يمرّ صامتًا.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "rec-keycap-count-any",
+      "old": "try { if (await evaluate(first) === true) capsDrawn++; }",
+      "new": "try { await evaluate(first); capsDrawn++; }",
+      "expect": "rec-keycap-node",
+      "why": "[MEDIA-02] زرٌّ لم يُرسم يُعدّ مرسومًا: فيديو بلا زرٍّ واحدٍ يمرّ.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "rec-keyring-after-stop",
+      "old": "    await sleep(0.06);\n    if (!recording) return;\n",
+      "new": "    await sleep(0.06);\n",
+      "expect": "rec-keycap-node",
+      "why": "[MEDIA-02] حلقةٌ تُطلب بعد انتهاء التسجيل من صفحةٍ تُغلق.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "rec-keycap-none-drawn",
+      "old": "  if (keysPressed && !capsDrawn) throw new Error(",
+      "new": "  if (false) throw new Error(",
+      "expect": "rec-keycap-none-drawn",
+      "why": "[MEDIA-02] تسجيلٌ ضُغطت فيه مفاتيح ولم يُرسم زرٌّ واحدٌ يُنتج فيديو بلا زرّ.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "rec-keycap-no-press",
+      "old": "      timers.push(setTimeout(() => w.classList.add(\"down\"), lead));\n",
+      "new": "",
+      "expect": "rec-keycap-page",
+      "why": "[MEDIA-02] الزرُّ يظهر ولا يُضغط: لا يرى المشاهدُ لحظةَ الضغط.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "rec-keycap-timers-leak",
+      "old": "    timers.forEach(clearTimeout);\n",
+      "new": "",
+      "expect": "rec-keycap-page",
+      "why": "[MEDIA-02] مؤقّتُ إخفاءِ مفتاحٍ سابقٍ يُخفي زرَّ المفتاح التالي قبل وقته.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "rec-keycap-top",
+      "old": "position:fixed;left:0;right:0;bottom:12px;",
+      "new": "position:fixed;left:0;right:0;top:12px;",
+      "expect": "rec-keycap-page",
+      "why": "[MEDIA-02] الزرُّ أعلى الصفحة فوق حقل البحث الذي تنظر إليه العين.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "rec-keycap-not-drawn",
+      "old": "    return true;\n  };\n  const ring = () => {",
+      "new": "  };\n  const ring = () => {",
+      "expect": "rec-keycap-page",
+      "why": "[MEDIA-02] الصفحةُ لا تقول إنّ الزرَّ رُسم، فيُعدّ كلُّ تسجيلٍ بلا زرّ.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "rec-keycap-name-mixed",
+      "old": "\"مفتاح الإدخال\"]",
+      "new": "\"مفتاح Enter\"]",
+      "expect": "rec-keycap-label",
+      "why": "[MEDIA-02] اسمٌ تحت الزرّ يخلط العربيّةَ باللاتينيّة فيتقطّع اتّجاهُه.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "rec-keyring-no-follow",
+      "old": "      requestAnimationFrame(follow);\n    };\n    requestAnimationFrame(follow);\n",
+      "new": "      requestAnimationFrame(follow);\n    };\n",
+      "expect": "rec-keyring-page",
+      "why": "[MEDIA-02] ‏↓ يركّز نتيجةً تحت حدّ القائمة فتتمرّر، والحلقةُ تبقى حيث كانت.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "l01-backtick-in-template-comment",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/runtime/harness.mjs",
+      "old": "// **نختار الأكبر مساحةً لا الأوّل في DOM.**",
+      "new": "// **نختار الأكبر مساحةً لا الأوّل في `DOM`.**",
+      "expect": "شاهدة خلفيّة في تعليقٍ داخل قالب نصّيّ عند",
+      "why": "[TST-04 · L0-1] شاهدةٌ خلفيّة في تعليقٍ داخل قالب ‎evaluate(`…`)‎ تُنهي القالب فيسقط harness.mjs بـSyntaxError: الفخُّ الذي وقع مرّتين."
+    },
+    {
+      "id": "l01-single-escape-in-template",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/runtime/harness.mjs",
+      "old": "trim().split(/\\\\s+/).filter(Boolean).slice(0, 2)",
+      "new": "trim().split(/\\s+/).filter(Boolean).slice(0, 2)",
+      "expect": "هروبٌ بشرطةٍ واحدة داخل قالب نصّيّ",
+      "why": "[TST-04 · L0-1] ‏‎\\s‎ بشرطةٍ واحدة داخل القالب يصل الصفحةَ حرفَ s: ‏split شطر أسماءَ الأصناف على «s»، وهو ما وقع فعلًا."
+    },
+    {
+      "id": "l01-patcher-not-compiling",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_menu_tokens.py",
+      "old": "def main() -> int:\n",
+      "new": "def main() -> int\n",
+      "expect": "PyCompileError",
+      "why": "[TST-04 · L0-1] مرقِّعٌ في build/ لا يُصرَّف. يحمرّ معه ما يشغّل هذا المرقِّع بعينه، أمّا فحصُ التصريف فيقيس كلَّ ملفٍّ في build/ ولو لم يشغّله فحصٌ آخر."
+    },
+    {
+      "id": "l01-backtick-in-rtl-spec",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/runtime/rtl.spec.mjs",
+      "old": "      const el = document.querySelector(\".suggest-input-container .native-edit-context,\"\n",
+      "new": "      // يُركَّز `el` قبل قياس الاتّجاه\n      const el = document.querySelector(\".suggest-input-container .native-edit-context,\"\n",
+      "expect": "rtl.spec.mjs: شاهدة خلفيّة في تعليقٍ",
+      "why": "[TST-04 · L0-1] الشاهدةُ في تعليقٍ داخل قالب ‎evaluate(`…`)‎ في rtl.spec.mjs: نصُّ الرسالة يحمل اسمَ الملفّ، فيثبت أنّ الفحصَ يمسح ملفًّا آخر في قائمته لا harness.mjs وحده."
+    },
+    {
+      "id": "ver-build-clock",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "t=time.gmtime(int(sys.argv[1]))",
+      "new": "t=time.gmtime()",
+      "expect": "الرقمُ من ساعة الإيداع لا ساعةِ البناء",
+      "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
+    },
+    {
+      "id": "ver-build-not-exported",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "    export RELEASE_VERSION=\"${_MS_TAG}${_PATCH}\"",
+      "new": "    RELEASE_VERSION=\"${_MS_TAG}${_PATCH}\"",
+      "expect": "الرقمُ من ساعة الإيداع لا ساعةِ البناء",
+      "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
+    },
+    {
+      "id": "ver-build-preset-overwritten",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "elif [[ -z \"${RELEASE_VERSION:-}\" ]] && _CT=",
+      "new": "elif _CT=",
+      "expect": "يُحترم ولا يُكتب فوقه",
+      "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
+    },
+    {
+      "id": "ver-build-any-tag",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "  if [[ \"$_MS_TAG\" =~ ^[0-9]+\\.[0-9]+\\.[0-5]$ ]]; then",
+      "new": "  if true; then",
+      "expect": "يرفضه get_repo.sh فيسقط البناء",
+      "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
+    },
+    {
+      "id": "ver-build-skip-source-ignored",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "if [[ \"${SKIP_SOURCE:-no}\" == \"yes\" ]]; then\n  log \"الإصدار: من dev/build.env",
+      "new": "if false; then\n  log \"الإصدار: من dev/build.env",
+      "expect": "dev/build.env هو المصدر",
+      "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
+    },
+    {
+      "id": "ver-publish-any-version",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py",
+      "file": "build/publish_release.sh",
+      "old": "[[ \"$base\" == \"Mihrab-$VERSION-$id.\"* ]]",
+      "new": "[[ \"$base\" == \"Mihrab-\"*\"-$id.\"* ]]",
+      "expect": "أصلٌ برقم إصدارٍ آخر مرفوضٌ قبل أيّ شبكة",
+      "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
+    },
+    {
+      "id": "ver-build-author-date",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "log -1 --format=%ct",
+      "new": "log -1 --format=%at",
+      "expect": "الرقمُ من ساعة الإيداع لا ساعةِ البناء",
+      "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
+    },
+    {
+      "id": "ver-build-no-pad",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "print(\"%04d\" % (t.tm_yday",
+      "new": "print(\"%d\" % (t.tm_yday",
+      "expect": "الساعةُ أربعُ خاناتٍ محشوّةٌ بالأصفار",
+      "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
+    },
+    {
+      "id": "ver-build-local-time",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "t=time.gmtime(int(sys.argv[1]))",
+      "new": "t=time.localtime(int(sys.argv[1]))",
+      "expect": "الرقمُ من ساعة الإيداع لا ساعةِ البناء",
+      "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
+    },
+    {
+      "id": "hint-home-placeholder",
+      "file": "site/build.py",
+      "old": "placeholder=\"%s  /\" aria-label=\"بحث\" aria-keyshortcuts=\"/\" ",
+      "new": "placeholder=\"%s\" aria-label=\"بحث\" aria-keyshortcuts=\"/\" ",
+      "expect": "يستقبل «/» ولا يعلنه",
+      "why": "[AND-08] صندوقُ الصفحة الرئيسيّة يستقبل «/» ولا يعلنه: التلميحُ على حقل الترويسة الذي لا يستقبله.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-home-keyshortcuts",
+      "file": "site/build.py",
+      "old": "aria-label=\"بحث\" aria-keyshortcuts=\"/\" ",
+      "new": "aria-label=\"بحث\" ",
+      "expect": "يستقبل «/» ولا يعلنه",
+      "why": "[AND-08] قارئُ الشاشة لا يسمع أنّ «/» يبلغ صندوقَ الصفحة الرئيسيّة.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-header-keyshortcuts",
+      "file": "site/sitegen/templates.py",
+      "old": "aria-label=\"بحث\" aria-keyshortcuts=\"/\" ",
+      "new": "aria-label=\"بحث\" ",
+      "expect": "يستقبل «/» ولا يعلنه",
+      "why": "[AND-08] قارئُ الشاشة لا يسمع أنّ «/» يبلغ حقلَ الترويسة.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-header-placeholder",
+      "file": "site/sitegen/templates.py",
+      "old": "placeholder=\"%s  /\" aria-label",
+      "new": "placeholder=\"%s\" aria-label",
+      "expect": "يستقبل «/» ولا يعلنه",
+      "why": "[AND-08] حقلُ الترويسة يستقبل «/» في كلّ صفحةٍ ولا يعلنه.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-header-one-space",
+      "file": "site/sitegen/templates.py",
+      "old": "placeholder=\"%s  /\" aria-label",
+      "new": "placeholder=\"%s /\" aria-label",
+      "expect": "يستقبل «/» ولا يعلنه",
+      "why": "[AND-08] «/» بمسافةٍ واحدة يلتصق بآخر التلميح فيُقرأ جزءًا منه لا مفتاحًا.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-kbd-filter-keyshortcuts",
+      "file": "site/sitegen/pages.py",
+      "old": " aria-keyshortcuts=\"/\"></div>",
+      "new": "></div>",
+      "expect": "يستقبل «/» ولا يعلنه",
+      "why": "[AND-08] حقلُ الترشيح يستقبل «/» في صفحة الاختصارات ولا يُسمع ذلك.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-kbd-filter-placeholder",
+      "file": "site/sitegen/pages.py",
+      "old": "بالمفتاح…  /\"",
+      "new": "بالمفتاح…\"",
+      "expect": "يستقبل «/» ولا يعلنه",
+      "why": "[AND-08] حقلُ الترشيح يستقبل «/» في صفحة الاختصارات ولا يُرى ذلك.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-home-unseen",
+      "file": "site/build.py",
+      "old": "'<div class=\"home-search search-box\">'",
+      "new": "'<div class=\"home-search search-box\"><span></span>'",
+      "expect": "فلم يُقَس تلميحُه",
+      "why": "[AND-08] ترميزٌ تغيّر حول صندوق الصفحة الرئيسيّة يُفلت من فحص التلميح فيمرّ فارغًا.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-header-unseen",
+      "file": "site/sitegen/templates.py",
+      "old": "'<div class=\"header-search search-box\">'",
+      "new": "'<div class=\"header-search search-box\"><span></span>'",
+      "expect": "فلم يُقَس تلميحُه",
+      "why": "[AND-08] ترميزٌ تغيّر حول حقل الترويسة يُفلت من فحص التلميح فيمرّ فارغًا.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-touch-kept",
+      "file": "site/assets/docs.js",
+      "old": "\t\tif (!fine) {\n\t\t\tunhint(kbdFilter);",
+      "new": "\t\tif (false) {\n\t\t\tunhint(kbdFilter);",
+      "expect": "على جهاز لمسٍ",
+      "why": "[CAP-04] الهاتفُ يعرض «  /» ويعلن اختصارًا لا مفتاحَ له.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-kbd-header-kept",
+      "file": "site/assets/docs.js",
+      "old": "\t\t\tunhint(searchInput);\n",
+      "new": "",
+      "expect": "حقلُ الترويسة في صفحة الاختصارات يعلن",
+      "why": "[CAP-04] حقلُ الترويسة في صفحة الاختصارات يعلن «/» وحقلُ الترشيح هو ما يستقبله.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-unhint-placeholder",
+      "file": "site/assets/docs.js",
+      "old": "ph.replace(/\\s+\\/$/, '')",
+      "new": "ph",
+      "expect": "على جهاز لمسٍ",
+      "why": "[CAP-04] الإعلانُ يُرفَع والتلميحُ باقٍ: «  /» يُرى على حقلٍ لا يستقبله.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-unhint-aria",
+      "file": "site/assets/docs.js",
+      "old": "\t\t\tel.removeAttribute('aria-keyshortcuts');\n",
+      "new": "",
+      "expect": "على جهاز لمسٍ",
+      "why": "[CAP-04] التلميحُ يُرفَع والإعلانُ باقٍ: قارئُ الشاشة يسمع اختصارًا لا يعمل.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
     },
     {
       "id": "backdrop-card-floor-low",

@@ -181,9 +181,12 @@ def header_html(base, active, with_search, with_nav=False, guide="user"):
                      '.site-header .site-links{margin-inline-start:auto}'
                      '</style></noscript>')
 
+    # ── و«/» يُعلَن على كلّ حقلٍ قد يستقبله: «  /» آخرَ التلميح للعين، و`aria-keyshortcuts` للأذن ──
+    # (قارئُ الشاشة يسمّي الحقلَ من `aria-label`، والتلميحُ إن قرأه قرأ «/» مجرّدًا لا اختصارًا).
+    # و`docs.js` يرفعه حيث لا يصدق: عن هذا الحقل في صفحة الاختصارات، وعن كلّ حقلٍ على جهاز لمس.
     mid = (noscript_hide + '<div class="header-search search-box">'
            '<input type="search" id="site-search" class="search-input" '
-           'placeholder="%s  /" aria-label="بحث" '
+           'placeholder="%s  /" aria-label="بحث" aria-keyshortcuts="/" '
            'role="combobox" aria-expanded="false" aria-autocomplete="list" '
            'aria-controls="site-search-results">'
            '<div class="search-results" id="site-search-results" hidden></div>'

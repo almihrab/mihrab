@@ -52,6 +52,8 @@ _NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 LEAD = 0.6     # ثانيةٌ قبل أوّل خطوة: الصفحةُ كما هي قبل أن يتغيّر شيء
 GAP = 0.5      # بعد كلّ جملة: نفَسٌ قبل التي تليها
 TAIL = 1.2     # بعد آخر خطوة: النتيجةُ تُرى قبل أن ينتهي
+# زرُّ المفتاح على الشاشة (‏record_page.mjs): يظهر قبل الضغط بـ`lead` فيُرى وهو يُضغط، ويبقى بعده `show`.
+KEYCAP = {"lead": 0.4, "show": 1.6}
 FPS = 30
 # رخصةُ ClArTTS ‏(CC BY 4.0) تطلب المصدرَ ورابطَ الرخصة، والمولِّدُ يجعل `[نص](https://…)` رابطًا.
 VOICE_NOTE = ("الصوت: مولَّدٌ آليًّا بـPiper، نموذجُ ar_JO-clartts المدرَّب على [ClArTTS](https://arxiv.org/abs/2303.00069) "
@@ -109,12 +111,17 @@ def load_scenario(path):
     if "start" in s and not (isinstance(s["start"], str) and s["start"].strip()):
         bad("‏start مُحدِّدُ CSS لعنصرٍ يُمرَّر إليه قبل أن يبدأ التسجيل")
     vp = s.get("viewport")
-    if not (isinstance(vp, list) and len(vp) == 2 and all(type(x) is int and 240 <= x <= 1920 for x in vp)):
-        bad("‏viewport عرضٌ وارتفاعٌ صحيحان بين ‎240‎ و‎1920‎، مثل [480, 300]")
+    # نافذةُ سطح مكتبٍ كاملة: الموقعُ بتخطيطه الذي يراه المستخدم، لا نافذةٌ ضيّقةٌ مكبَّرة بتخطيط الهاتف.
+    if not (isinstance(vp, list) and len(vp) == 2 and all(type(x) is int for x in vp)
+            and 1280 <= vp[0] <= 1920 and 720 <= vp[1] <= 1200):
+        bad("‏viewport نافذةُ سطح مكتب: عرضٌ صحيحٌ بين ‎1280‎ و‎1920‎ وارتفاعٌ بين ‎720‎ و‎1200‎، مثل [1280, 800]")
     sc = s.get("scale")
-    if not (_num(sc) and 1 <= sc <= 3):
-        bad("‏scale تكبيرٌ بين ‎1‎ و‎3‎")
+    if not (_num(sc) and sc >= 1):
+        bad("‏scale تكبيرٌ من ‎1‎ فصاعدًا، وسقفُه أبعادُ ‎4K‎ تحته")
     w, h = round(vp[0] * sc), round(vp[1] * sc)
+    # ‏‎4K‎ أقصى: فوقه لا يفكّه عتادُ أغلب المتصفّحات، ولا يسعه مستوى H.264 ‏5.2.
+    if w > 3840 or h > 2400:
+        bad("‏viewport × scale أكبرُ من ‎3840×2400‎ (‏‎%gx%g‎): صغّر scale" % (vp[0] * sc, vp[1] * sc))
     if w % 2 or h % 2 or abs(w - vp[0] * sc) > 1e-9 or abs(h - vp[1] * sc) > 1e-9:
         bad("‏viewport × scale أبعادٌ صحيحةٌ زوجيّة (‏H.264)، وهي هنا ‎%gx%g‎" % (vp[0] * sc, vp[1] * sc))
     if s.get("theme") not in ("dark", "light"):
@@ -236,7 +243,7 @@ def plan(s, durations, gaps=None):
     """ما يُعطى للمسجِّل: السيناريو، ولكلّ خطوةٍ أقلُّ مدّةٍ لها = طولُ جملتها والنفَسُ بعدها (‏GAP إلّا أن يُعطى)."""
     gaps = [GAP] * len(durations) if gaps is None else gaps
     return {"viewport": s["viewport"], "scale": s["scale"], "theme": s["theme"], "start": s.get("start"),
-            "lead": LEAD, "tail": TAIL,
+            "lead": LEAD, "tail": TAIL, "keycap": dict(KEYCAP),
             "steps": [{"do": st["do"], "hold": round(d + g, 3)} for st, d, g in zip(s["steps"], durations, gaps)]}
 
 
@@ -475,7 +482,8 @@ def record_budget(p):
     """أقصى ما يحتاجه التسجيل بالثواني: الخطواتُ كلُّها بأطول احتمالَيها، وتحميلُ الصفحة، وهامش."""
     acts = 0.0
     for st in p["steps"]:
-        t = sum(a.get("wait", 0) + len(a.get("type", "")) * a.get("every", 0.25) for a in st["do"])
+        t = sum(a.get("wait", 0) + len(a.get("type", "")) * a.get("every", 0.25)
+                + (p["keycap"]["lead"] if "key" in a else 0) for a in st["do"])
         acts += max(t + 1, st["hold"])
     return int(p["lead"] + p["tail"] + acts + 60)
 

@@ -89,6 +89,10 @@ for arg in "$@"; do
   [[ "$base" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "❌ اسمُ ملفٍّ يغيّره GitHub: $base" >&2; exit 1; }
   # الأصلُ يُسمّى باسم الملفّ وحده: اسمان متطابقان من مجلّدين يكتب ثانيهما فوق أوّلهما (‏--clobber).
   [[ "$SEENF" != *" $base "* ]] || { echo "❌ اسمُ الملفّ $base مكرَّر" >&2; exit 1; }
+  # ‏[VER-01] الإصدارُ في اسم الأصل يقرؤه `package_assets.sh` من product.json المشحون: أصلٌ باسم
+  # إصدارٍ آخر بُني برقمٍ آخر، و«حول» فيه غيرُ رقم الإصدار المنشور.
+  [[ "$base" == "Mihrab-$VERSION-$id."* ]] \
+    || { echo "❌ الأصلُ $id اسمُه $base لا Mihrab-$VERSION-$id.* — بُني برقم إصدارٍ آخر [VER-01]" >&2; exit 1; }
   SEEN+="$id "; SEENF+="$base "; IDS+=("$id"); PATHS+=("$path")
 done
 [[ "$SEEN" == *" web "* || -n "$NOWEB" ]] \
