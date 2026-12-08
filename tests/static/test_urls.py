@@ -400,6 +400,13 @@ if BASH:
                 f.write(_body)
             _files[_id] = (_p.replace(os.sep, "/"), _n, len(_body), _hl.sha256(_body).hexdigest())
         _zip = _files["win-x64-zip"][0]
+        # ‏[VER-01] الإصدارُ في اسم الأصل: حالتا «أقدم» و‏--force بملفّاتٍ باسم 0.1، فيُرفض كلٌّ لسببه.
+        _old = {}
+        for _id, (_pth, _n, _sz, _sh) in _files.items():
+            _q = os.path.join(_rt, _n.replace("9.9.9", "0.1"))
+            with open(_q, "wb") as f:
+                f.write(open(_pth, "rb").read())
+            _old[_id] = _q.replace(os.sep, "/")
         # ‏[WEB-11] نسخةُ الويب في كلّ نشرٍ إلّا بـ--no-web.
         _wb = b"web-9.9.9\n" * 300
         _wp = os.path.join(_rt, "Mihrab-9.9.9-web.tar.gz")
@@ -484,8 +491,8 @@ if BASH:
         _tr = open(_TRACKED, encoding="utf-8").read()
         with open(os.path.join(_rt, "r.json"), "w", encoding="utf-8") as f:
             f.write(_tr)
-        r, calls, man = _rel(_rt, ["--force", "--no-web"] + [x.replace("9.9.9", "0.1") if x == "9.9.9" else x
-                                                            for x in _ok if x != _web], keep=True)
+        r, calls, man = _rel(_rt, ["--force", "--no-web", "--target", _SHA, "--out", _out, "0.1"]
+                             + ["%s:%s" % (i, q) for i, q in _old.items()], keep=True)
         _ed = [c for c in calls if c[:2] == ["release", "edit"]]
         report(r.returncode == 0 and (man or {}).get("version") == "0.1" and _ed and "--latest=false" in _ed[-1]
                and _latest and "--latest=false" not in _latest[-1],
@@ -499,7 +506,7 @@ if BASH:
         # ‏--no-web في كلّ حالةٍ لا تخصّ نسخةَ الويب: يُرفض كلٌّ لسببه وحده.
         for name, argv in (("معرّفٌ مجهول", ["--no-web", "--target", _SHA, "--out", _out, "9.9.9", "nowhere:" + _zip]),
                            ("بلا --target", ["--no-web", "--out", _out, "9.9.9", "win-x64-zip:" + _zip]),
-                           ("إصدارٌ أقدم", ["--no-web", "--target", _SHA, "--out", _out, "0.1", "win-x64-zip:" + _zip]),
+                           ("إصدارٌ أقدم", ["--no-web", "--target", _SHA, "--out", _out, "0.1", "win-x64-zip:" + _old["win-x64-zip"]]),
                            ("اسمٌ مكرَّر", ["--no-web", "--target", _SHA, "--out", _out, "9.9.9", "win-x64-zip:" + _zip,
                                           "win-x64-setup:" + _zip]),
                            ("نسخةُ ويبٍ بغير اسمها", ["--target", _SHA, "--out", _out, "9.9.9", "web:" + _zip]),
@@ -509,6 +516,12 @@ if BASH:
             if r.returncode == 0 or calls:
                 _rej.append("%s: خروج %s و%d نداء" % (name, r.returncode, len(calls)))
         report(not _rej, "[REL-01] مدخلٌ مرفوضٌ قبل أيّ شبكة", " ؛ ".join(_rej))
+        # ‏[VER-01] أصلٌ بُني برقمٍ آخر (اسمُه يحمل غيرَ الإصدار) يوقف كلَّ شيءٍ قبل أيّ شبكة.
+        r, calls, _m = _rel(_rt, ["--target", _SHA, "--out", _out, "9.9.9", "win-x64-zip:" + _zip,
+                                  "linux-x64-tar:" + _old["linux-x64-tar"], _web], keep=True)
+        report(r.returncode != 0 and not calls and "[VER-01]" in r.stderr,
+               "[REL-01][VER-01] أصلٌ برقم إصدارٍ آخر مرفوضٌ قبل أيّ شبكة",
+               repr((r.returncode, len(calls), r.stderr[-300:])))
         report(open(_TRACKED, "rb").read() == _before, "[REL-01] ‏--out لا يمسّ المانيفستَ المتعقَّب",
                "site/data/releases.json تغيّر")
 
@@ -522,7 +535,7 @@ if BASH:
                repr((r.returncode, (man or {}).get("web"), _got(man), r.stderr[-300:])))
 else:
     for _l in ("أصلُه downloads", "ممّا وصل", "الترتيب", "تُستأنف", "رفعٌ فاسد", "منشورٌ", "لا تودعه", "فارغ", "--force",
-               "قبل أيّ شبكة", "المتعقَّب", "نسخةُ الويب"):
+               "قبل أيّ شبكة", "المتعقَّب", "نسخةُ الويب", "برقم إصدارٍ آخر"):
         report(False, "[REL-01] " + _l, "لا bash في PATH")
 
 # ولا خادمَ ولا git في السكربت: الإصدارُ في GitHub، والمانيفستُ يودعه إنسانٌ في طلب دمج.
@@ -532,7 +545,7 @@ _rel_bad = sorted(set(re.findall(r"\b(?:scp|ssh|rsync|MIHRAB_SITE_HOST|git\s+(?:
                                  _rel_code)))
 report(not _rel_bad, "[REL-01] لا خادمَ ولا git في السكربت", ", ".join(_rel_bad))
 
-TOTAL = 57
+TOTAL = 58
 if ran != TOTAL:
     print(f"  ❌ شُغِّلت {ran} حالةً لا {TOTAL} — حالةٌ سقطت من الجدول")
     bad += 1
