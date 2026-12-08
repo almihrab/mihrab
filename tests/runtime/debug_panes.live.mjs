@@ -18,19 +18,19 @@
 //     الامتدادات)، فيبقى node معلَّقًا ماسكًا cwd داخل tmp فيفشل الحذفُ بـEBUSY. تُقتَل
 //     الشجرةُ، **ويُقَرّ عددُ اليتامى بالقياس** لا بالافتراض.
 //
-// الاستعمال: node tests/runtime/debug_panes.live.mjs [--keep]
+// الاستعمال: node tests/runtime/debug_panes.live.mjs [--keep] [--port N]
 // خرج 0 = القياسُ تمّ (نجاحًا أو بفجوةٍ **معلَنة**) · 1 = تأكيدٌ فشل · 2 = خطأ تشغيليّ.
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CDP, sleep, key, MOD } from "./harness.mjs";
+import { CDP, sleep, key, MOD, portArgOrExit, assertPortFree } from "./harness.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, "upstream.json"), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })(); // جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
 const EXE = join(ROOT, ".upstream", "VSCode-win32-x64", "Mihrab.exe");
-const PORT = 9337;
+const PORT = portArgOrExit(process.argv.slice(2), 9337);
 const KEEP = process.argv.includes("--keep");
 
 /** المقيسُ في VA-04 — يُقرأ هنا **للمقارنة** لا لإعادة اشتقاقه. */
@@ -519,6 +519,7 @@ try {
   buildWorkspace();
 
   log("إطلاق النسخة المشحونة بملفّ تعريفٍ ومجلّدِ امتداداتٍ معزولَين…");
+  await assertPortFree(PORT, () => { if (!KEEP) try { rmSync(tmp, { recursive: true, force: true, maxRetries: 4, retryDelay: 300 }); } catch { /* */ } });
   launch();
   cdp = await attach();
   await sleep(9000);

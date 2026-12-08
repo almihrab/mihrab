@@ -21,13 +21,16 @@ export function flagValue(argv, flag, fallback, example) {
   return { value: v };
 }
 
-/** رقمُ المنفذ من `--port` ⇒ `{ port }` أو `{ error }`. */
-export function parsePortArg(argv, fallback) {
+/**
+ * رقمُ المنفذ من `--port` ⇒ `{ port }` أو `{ error }`. و`max` لمجسَّي النسختين: ‏65534، فـN+1
+ * لا يتجاوز 65535 (وإلّا رمى `listen` خارجَ الوعد وخرج المجسُّ بـ1 كأنّه تأكيدٌ فشل).
+ */
+export function parsePortArg(argv, fallback, max = 65535) {
   const r = flagValue(argv, "--port", String(fallback), EXAMPLE_PORT);
   if (r.error) return r;
   const port = Number(r.value);
-  if (!Number.isInteger(port) || port < 1 || port > 65535)
-    return { error: `\`--port\` يحتاج رقمَ منفذٍ بين 1 و65535، لا «${r.value}» — مثال: \`--port ${EXAMPLE_PORT}\`` };
+  if (!Number.isInteger(port) || port < 1 || port > max)
+    return { error: `\`--port\` يحتاج رقمَ منفذٍ بين 1 و${max}، لا «${r.value}» — مثال: \`--port ${EXAMPLE_PORT}\`` };
   return { port };
 }
 
@@ -60,5 +63,24 @@ export async function portBusy(port, { probe = accepts } = {}) {
     const code = await tryListen(port, host);
     if (code) return code;
   }
+  return null;
+}
+
+/** سببُ الانشغال بالعربيّة، لا رمزُ النظام. */
+export const BUSY_REASON = {
+  LISTENING: "يُصغي عليه برنامجٌ آخر",
+  EADDRINUSE: "محجوزٌ لبرنامجٍ آخر",
+  EACCES: "يحجزه ويندوز",
+};
+
+/**
+ * منفذٌ حرٌّ **الآن** يُقترح في رسالة الخطأ ⇒ رقمٌ أو null. يبدأ من 9400، خارجَ منافذ المجسّات
+ * الافتراضيّة (‏9333–9344) وما رُصد عليه متصفّحٌ بلا واجهة (‏9335–9351)؛ فاقتراحُ «المنفذ+10»
+ * كان يقع عليها (‏9334+10 منفذُ word_boundaries). ويُشترط أن يكون **التالي حرًّا أيضًا**: مجسّا
+ * النسختين يأخذان N وN+1.
+ */
+export async function suggestFreePort({ from = 9400, span = 60, busy = portBusy } = {}) {
+  for (let p = from; p < from + span; p += 2)
+    if (!(await busy(p)) && !(await busy(p + 1))) return p;
   return null;
 }

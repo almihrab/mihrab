@@ -18,7 +18,7 @@
 // (‏25 بلاغًا كاذبًا)، و‎\p{L}‎ ⇒ ‎p{L}‎ فمات **فرعُ كشفٍ كامل** والفحص أخضر.
 // حارسُ L0: «لا هروب نمطيّ بشرطةٍ واحدة داخل قالب نصّيّ».
 
-import { flagValue, parsePortArg, portBusy } from "./ports.mjs";
+import { flagValue, parsePortArg, portBusy, suggestFreePort, BUSY_REASON } from "./ports.mjs";
 
 export async function listTargets(port = 9222) {
   const res = await fetch(`http://127.0.0.1:${port}/json/list`);
@@ -2329,8 +2329,8 @@ export function flagOrExit(argv, flag, fallback, example) {
 }
 
 /** رقمُ المنفذ من `--port` أو خروجٌ بـ2. يُقرأ أوّلَ المجسّ، ويُسأل عن حرّيّته قبل الإطلاق مباشرة. */
-export function portArgOrExit(argv, fallback) {
-  const r = parsePortArg(argv, fallback);
+export function portArgOrExit(argv, fallback, max) {
+  const r = parsePortArg(argv, fallback, max);
   if (r.error) { console.error(`❌ ${r.error}`); process.exit(2); }
   return r.port;
 }
@@ -2340,18 +2340,22 @@ export function portArgOrExit(argv, fallback) {
  * عمليّات git قد يأخذ فيها غيرُنا المنفذ. ويبقى ضمانٌ ثانٍ بعده: `CDP.attach` يرمي «لا صفحة
  * workbench» إن اتّصل بدخيل.
  */
-export async function assertPortFree(port, cleanup = () => {}) {
+export async function assertPortFree(port, cleanup = () => {}, role = "") {
   const busy = await portBusy(port);
   if (busy) {
     cleanup(); // ما صنعه المجسُّ قبل السؤال (مستودعٌ زائل) لا يبقى بعد الخروج
-    console.error(`❌ المنفذ ${port} غيرُ متاح (${busy}).
-` +
-      (busy === "EACCES"
-        ? `   غالبًا نطاقٌ يحجزه ويندوز (Hyper-V): netsh interface ipv4 show excludedportrange protocol=tcp
-`
-        : `   مَن يشغله: netstat -ano | findstr :${port}
-`) +
-      `   أعِد التشغيل بمنفذٍ آخر، مثلًا: --port ${port + 10}`);
+    const free = await suggestFreePort();
+    const lines = [`❌ المنفذ ${port}${role ? ` (${role})` : ""} غيرُ متاح: ${BUSY_REASON[busy] || busy}.`];
+    if (busy === "EACCES") {
+      lines.push("   النطاقاتُ التي يحجزها ويندوز (Hyper-V): netsh interface ipv4 show excludedportrange protocol=tcp");
+      lines.push("   واختر منفذًا خارجها.");
+    } else {
+      lines.push(`   لمعرفة مَن يشغله: netstat -ano | findstr ":${port} "`);
+    }
+    lines.push(free
+      ? `   أعِد التشغيل بمنفذٍ حرٍّ الآن (والتالي له حرٌّ أيضًا): --port ${free}`
+      : "   أعِد التشغيل بمنفذٍ حرّ: --port N (لم يُعثَر على منفذٍ حرٍّ بين 9400 و9460)");
+    console.error(lines.join("\n"));
     process.exit(2);
   }
 }
