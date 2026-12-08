@@ -4803,53 +4803,222 @@ def _l2_win32_selftest():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def _strip_ts_comments(electron):
+    """نصُّ TS بلا تعليقات: أمثلةُ JSDoc في electron.ts (‏`darwinBundleDocumentTypes({…}, 'react')`) ليست استدعاءات."""
+    import re
+    electron = re.sub(r"(?m)^\s*//.*$", "", re.sub(r"/\*.*?\*/", "", electron, flags=re.S))
+    return electron
+
+
 def _upstream_filetypes(gulpfile, electron):
     """(أيقوناتُ ويندوز، أيقوناتُ macOS) التي يشحنها المنبع، من نصّ gulpfile.vscode.ts وelectron.ts: كلُّ
     ‎'resources/win32/<اسم>.ico'‎ في قائمة التحزيم سوى code وsessions (أيقونتا التطبيق ونافذة الوكلاء)، وكلُّ أيقونةٍ
     يمرّرها ‎darwinBundleDocumentType(s)‎ بحروفٍ صغيرة (‏electron.ts: ‏`icon.toLowerCase()`). نصٌّ لا ملفّ."""
     import re
     win = set(re.findall(r"'resources/win32/([\w-]+)\.ico'", gulpfile)) - {"code", "sessions"}
-    # التعليقاتُ أولًا: أمثلةُ JSDoc في electron.ts (‏`darwinBundleDocumentTypes({…}, 'react')`) ليست استدعاءات.
-    electron = re.sub(r"(?m)^\s*//.*$", "", re.sub(r"/\*.*?\*/", "", electron, flags=re.S))
+    electron = _strip_ts_comments(electron)
     mac = {m.lower() for m in re.findall(r"darwinBundleDocumentType\(\s*\[[^\]]*\]\s*,\s*'([^']+)'", electron)}
     mac |= {m.lower() for m in re.findall(r"darwinBundleDocumentTypes\(\s*\{.*?\}\s*,\s*'([^']+)'\s*\)", electron, re.S)}
     return win, mac
 
 
-def _filetypes_upstream_errors(win, mac):
+def _filetypes_upstream_errors(win, mac, iss=None):
+    """أخطاءُ (أيقوناتِ ويندوز وmacOS في المنبع المُرقَّع) مقابلَ الجدولين؛ و‏iss (إن مُرِّر): أيقوناتُ سجلّ ويندوز
+    في code.iss = المشحونةُ في قائمة التحزيم (سوى code.ico): أيقونةٌ يشير إليها ولا تُشحن ترسم الملفَّ بلا أيقونةٍ
+    أصلًا، وأيقونةٌ تُشحن ولا يشير إليها ملفٌّ ميّتٌ في الحزمة (امتدادٌ أُعيد إلى default مثلًا)."""
     errs = []
     for label, got, want in (("ويندوز", win, set(B.BRANDING_FILETYPES_WIN)), ("macOS", mac, set(B.BRANDING_FILETYPES_MAC))):
         if got != want:
-            errs.append(_diff_msg(f"أيقوناتُ أنواع الملفّات في {label}: المنبع ≠ BRANDING_FILETYPES_{'WIN' if label == 'ويندوز' else 'MAC'}", [
+            errs.append(_diff_msg(f"أيقوناتُ أنواع الملفّات في {label}: المنبعُ المُرقَّع ≠ BRANDING_FILETYPES_{'WIN' if label == 'ويندوز' else 'MAC'}", [
                 ("يشحنها المنبع ولا نستبدلها (تُشحن أيقونةُ VSCodium بجوار أيقوناتنا)", got - want),
                 ("نستبدلها ولا يشحنها المنبع (حقنٌ ميّت أو وجهةٌ غائبة)", want - got)],
-                " (اللقطة: tests/apply/snapshot/build/{gulpfile.vscode.ts,lib/electron.ts} · الجدول: assets/branding/manifest.py)"))
+                " (اللقطة: tests/apply/snapshot/build/{gulpfile.vscode.ts,lib/electron.ts} بعد build/patch_filetype_icons.py"
+                " · الجدول: assets/branding/manifest.py)"))
+    if iss is not None and iss - win - {"code"}:
+        errs.append("سجلُّ ويندوز (‏code.iss) يقرن امتداداتٍ بأيقوناتٍ لا تُشحن في قائمة التحزيم: "
+                    + ", ".join(sorted(iss - win - {"code"})) + " — يظهر الملفُّ في المستكشف بلا أيقونة"
+                    " (أضِفها إلى GULP_ICONS في build/patch_filetype_icons.py)")
+    if iss is not None and win - iss:
+        errs.append("أيقوناتٌ تُشحن في قائمة التحزيم ولا يقرنها سجلُّ ويندوز (‏code.iss) بامتداد: "
+                    + ", ".join(sorted(win - iss)) + " — ملفٌّ ميّتٌ في الحزمة، وملفّاتُ لغتها بأيقونةٍ أخرى"
+                    " — أضِف امتدادَها إلى WIN_ICONS في build/patch_filetype_icons.py، أو أزِلها من GULP_ICONS"
+                    " وBRANDING_FILETYPES_WIN")
     return errs
 
 
-@check("أنواعُ الملفّات التي نستبدل أيقوناتِها = ما يشحنه المنبع بأسمائه (قائمةُ التحزيم في gulpfile وأنواعُ Info.plist في electron.ts)")
+_FT_PATCHED_CACHE = {}
+
+
+def _filetype_patched_snapshot(patcher=None):
+    """{المسار: النصّ} لملفّات FILES في build/patch_filetype_icons.py من لقطة المنبع بعد ترقيعها بالمرقِّع نفسِه
+    (‏`_apply` على نسخةٍ مؤقّتة — كما في البناء). ‏patcher: وحدةٌ بديلة للاختبار الذاتيّ."""
+    import importlib.util
+    import io
+    import shutil
+    import tempfile
+    if patcher is None and _FT_PATCHED_CACHE:
+        return dict(_FT_PATCHED_CACHE)
+    cache = patcher is None
+    if patcher is None:
+        spec = importlib.util.spec_from_file_location("_ft_icons", os.path.join(BUILD, "patch_filetype_icons.py"))
+        patcher = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(patcher)
+    snap = os.path.join(ROOT, "tests", "apply", "snapshot")
+    tmp = tempfile.mkdtemp(prefix="mihrab-ft-")
+    try:
+        for rel, _m, _e in patcher.FILES:
+            dst = os.path.join(tmp, *rel.split("/"))
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copyfile(os.path.join(snap, *rel.split("/")), dst)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            ok = all([patcher._apply(tmp, rel, mark, edits) for rel, mark, edits in patcher.FILES])
+        assert ok, ("build/patch_filetype_icons.py لا ينطبق على لقطة المنبع: " + out.getvalue().strip()[-400:]
+                    + " — حدِّث المرساةَ المذكورة في المرقِّع لتطابق اللقطة (tests/apply/snapshot/build/…)")
+        got = {rel: _read(os.path.join(tmp, *rel.split("/"))) for rel, _m, _e in patcher.FILES}
+        if cache:
+            _FT_PATCHED_CACHE.update(got)
+        return got
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _iss_icons(iss):
+    """أيقوناتُ ‎resources\\win32\\<اسم>.ico‎ التي يقرنها سجلُّ ويندوز (‏DefaultIcon) في code.iss. نصٌّ لا ملفّ."""
+    import re
+    return set(re.findall(r'resources\\win32\\([\w-]+)\.ico"; Tasks: associatewithfiles', iss))
+
+
+@check("أنواعُ الملفّات التي نستبدل أيقوناتِها = ما يشحنه المنبعُ مُرقَّعًا بـpatch_filetype_icons.py (قائمةُ التحزيم في gulpfile، وأنواعُ Info.plist في electron.ts، وسجلُّ code.iss)")
 def _filetypes_match_upstream():
     snap = os.path.join(ROOT, "tests", "apply", "snapshot", "build")
-    gulp = _read(os.path.join(snap, "gulpfile.vscode.ts"))
-    elec = _read(os.path.join(snap, "lib", "electron.ts"))
+    gulp0 = _read(os.path.join(snap, "gulpfile.vscode.ts"))
+    patched = _filetype_patched_snapshot()
+    gulp, elec = patched["build/gulpfile.vscode.ts"], patched["build/lib/electron.ts"]
+    iss = _iss_icons(patched["build/win32/code.iss"])
     win, mac = _upstream_filetypes(gulp, elec)
-    assert win and mac, "لا أيقونةَ نوعٍ في لقطتَي المنبع — تغيّر شكلُ gulpfile.vscode.ts أو electron.ts؟"
-    errs = _filetypes_upstream_errors(win, mac)
+    assert win and mac and iss, "لا أيقونةَ نوعٍ في لقطة المنبع — تغيّر شكلُ gulpfile.vscode.ts أو electron.ts أو code.iss؟"
+    errs = _filetypes_upstream_errors(win, mac, iss)
     assert not errs, " · ".join(errs)
     # اختبارٌ ذاتيّ: أيقونةٌ زائدةٌ في كلٍّ من اللقطتين، وصفٌّ ناقص، تُحمِّر.
-    gulp2 = gulp.replace("'resources/win32/c.ico',", "'resources/win32/c.ico',\n\t\t\t\t'resources/win32/rust.ico',", 1)
+    gulp2 = gulp.replace("'resources/win32/c.ico',", "'resources/win32/c.ico',\n\t\t\t\t'resources/win32/zig.ico',", 1)
     elec2 = elec.replace("darwinBundleDocumentType(['bat', 'cmd'], 'bat', 'Windows command script'),",
-                         "darwinBundleDocumentType(['bat', 'cmd'], 'bat', 'Windows command script'),\n\t\tdarwinBundleDocumentType(['rs'], 'Rust', 'Rust source code'),", 1)
+                         "darwinBundleDocumentType(['bat', 'cmd'], 'bat', 'Windows command script'),\n\t\tdarwinBundleDocumentType(['zig'], 'Zig', 'Zig source code'),", 1)
     assert gulp2 != gulp and elec2 != elec, "مرساتا الاختبار الذاتيّ تغيّرتا في اللقطة — حدِّثهما"
     w2, m2 = _upstream_filetypes(gulp2, elec2)
-    assert "rust" in w2 and "rust" in m2, "المحلّلُ لا يرى أيقونةً مضافة"
+    assert "zig" in w2 and "zig" in m2, "المحلّلُ لا يرى أيقونةً مضافة"
     assert len(_filetypes_upstream_errors(w2, m2)) == 2, "أيقونةُ نوعٍ جديدةٌ في المنبع تمرّ بلا إنذار"
     assert _filetypes_upstream_errors(win - {"yaml"}, mac), "نوعٌ يسقط من قائمة المنبع يمرّ بلا إنذار"
+    # والسجلُّ: امتدادٌ يشير إلى أيقونةٍ لم تُضمّ إلى قائمة التحزيم يُحمِّر — وهو ما تمنعه GULP_ICONS.
+    assert _filetypes_upstream_errors(win - {"rust"}, mac, iss) and any(
+        "code.iss" in e for e in _filetypes_upstream_errors(win - {"rust"}, mac, iss)), (
+        "سجلُّ ويندوز يشير إلى أيقونةٍ لا تُشحن ويمرّ بلا إنذار")
+    assert any("ميّت" in e for e in _filetypes_upstream_errors(win, mac, iss - {"rust"})), (
+        "أيقونةٌ تُشحن ولا يقرنها السجلُّ بامتدادٍ تمرّ بلا إنذار")
+    # والمرقِّعُ مقيسٌ لا مفترَض: لقطةٌ غيرُ مُرقَّعة تُحمِّر بأنواعها التي يرسمها المنبع بـdefault.
+    w0, m0 = _upstream_filetypes(gulp0, _read(os.path.join(snap, "lib", "electron.ts")))
+    assert _filetypes_upstream_errors(w0, m0), "الجدولان يطابقان المنبعَ غيرَ المُرقَّع — المرقِّعُ لا يُقاس"
     react = "darwinBundleDocumentType(['tsx', 'jsx'], 'React', 'source code'),"
     assert react in elec, "مرساةُ React في لقطة electron.ts تغيّرت — حدِّث الاختبارَ الذاتيّ"
     _w3, m3 = _upstream_filetypes(gulp, elec.replace(react, "", 1))
     assert "react" not in m3, "المحلّلُ يقرأ مثالَ JSDoc في electron.ts استدعاءً: نوعٌ يسقط من المنبع يمرّ بلا إنذار"
     print(f"  ↳ {len(win)} أيقونةً في ويندوز و{len(mac)} في macOS = الجدولان")
+
+
+def _mac_ext_icons(electron):
+    """{امتداد: {أيقونات}} من استدعاءات ‎darwinBundleDocumentType(s)‎ في electron.ts (بعد نزع التعليقات). نصٌّ لا ملفّ."""
+    import re
+    electron = _strip_ts_comments(electron)
+    out = {}
+    for exts, icon in re.findall(r"darwinBundleDocumentType\(\s*\[([^\]]*)\]\s*,\s*'([^']+)'", electron):
+        for x in re.findall(r"'([^']+)'", exts):
+            out.setdefault(x.lower(), set()).add(icon.lower())
+    for body, icon in re.findall(r"darwinBundleDocumentTypes\(\s*\{(.*?)\}\s*,\s*'([^']+)'\s*\)", electron, re.S):
+        for v in re.findall(r"'[^']+'\s*:\s*(\[[^\]]*\]|'[^']+')", body):
+            for x in re.findall(r"'([^']+)'", v):
+                out.setdefault(x.lower(), set()).add(icon.lower())
+    return out
+
+
+def _iss_ext_icons(iss):
+    """{امتداد بلا نقطة: أيقونة} من أسطر DefaultIcon في code.iss. نصٌّ لا ملفّ."""
+    import re
+    return {e.lower(): i for e, i in re.findall(
+        r'Software\\Classes\\\{#RegValueName\}\.([\w.+-]+)\\DefaultIcon"; ValueType: string; '
+        r'ValueName: ""; ValueData: "[^"]*\\resources\\win32\\([\w-]+)\.ico"', iss)}
+
+
+# فروقٌ من المنبع نفسِه بين المنصّتين، بزوجها بالضبط (أيُّ تغيّرٍ فيها يُحمِّر): ملفُّ مساحة العمل بشعار التطبيق في
+# ويندوز، و‎.ipynb‎ بأيقونة Python في ويندوز لأنّ المنبعَ لا يشحن ipynb.ico (‏BRANDING_FILETYPES_MAC وحدَه فيه ipynb).
+_EXT_ICON_PLATFORM_DIFF = {"code-workspace": ("code", "default"), "ipynb": ("python", "ipynb")}
+
+
+def _ext_icon_errors(iss_map, mac_map, allow=_EXT_ICON_PLATFORM_DIFF):
+    """امتدادٌ في نوعين على macOS (يختار LaunchServices أحدَهما اعتباطًا)، وامتدادٌ يقرنه ويندوز بأيقونةٍ وmacOS بأخرى
+    (جدولان كُتبا مستقلَّين في build/patch_filetype_icons.py: ‏WIN_ICONS و_DARWIN_ADD — كلٌّ رقيبُ الآخر)."""
+    errs = [f"‎.{e}‎ في macOS بأيقونتين: {'/'.join(sorted(i))}" for e, i in sorted(mac_map.items()) if len(i) > 1]
+    errs += [f"‎.{e}‎ ⇐ ويندوز {w} وmacOS {next(iter(mac_map[e]))}" for e, w in sorted(iss_map.items())
+             if len(mac_map.get(e, ())) == 1 and w not in mac_map[e] and allow.get(e) != (w, next(iter(mac_map[e])))]
+    errs += [f"استثناءٌ لم يعد قائمًا: ‎.{e}‎ ⇐ ويندوز {iss_map.get(e)} وmacOS {'/'.join(sorted(mac_map.get(e, ())))} "
+             f"(المتوقَّع {w}/{m}) — حدِّث _EXT_ICON_PLATFORM_DIFF" for e, (w, m) in sorted(allow.items())
+             if (iss_map.get(e), mac_map.get(e)) != (w, {m})]
+    return errs
+
+
+@check("كلُّ امتدادٍ بأيقونةٍ واحدة: لا امتدادَ في نوعين على macOS، ولا امتدادَ يقرنه ويندوز بأيقونةٍ وmacOS بأخرى (اللقطة المُرقَّعة)")
+def _filetype_ext_icons_agree():
+    patched = _filetype_patched_snapshot()
+    iss_map = _iss_ext_icons(patched["build/win32/code.iss"])
+    mac_map = _mac_ext_icons(patched["build/lib/electron.ts"])
+    shared = set(iss_map) & set(mac_map)
+    assert len(shared) > 100, f"المحلّلان لا يريان إلّا {len(shared)} امتدادًا مشتركًا — تغيّر شكلُ code.iss أو electron.ts؟"
+    errs = _ext_icon_errors(iss_map, mac_map)
+    assert not errs, ("أيقونةُ امتدادٍ متناقضة: " + " · ".join(errs[:6])
+                      + (f" …و{len(errs) - 6} غيرُها" if len(errs) > 6 else "")
+                      + " — صحِّح WIN_ICONS أو _DARWIN_ADD أو تعديلاتِ مصفوفة default في build/patch_filetype_icons.py")
+    # اختبارٌ ذاتيّ: أيقونةٌ مشحونةٌ لكنّها خطأ (‏.pm ⇐ php) تُحمِّر، وامتدادٌ بقي في مصفوفة default يُحمِّر.
+    assert iss_map.get("pm") == "perl", "مرساةُ ‎.pm‎ في الاختبار الذاتيّ تغيّرت — حدِّثها"
+    assert any(".pm" in e for e in _ext_icon_errors({**iss_map, "pm": "php"}, mac_map)), (
+        "امتدادٌ بأيقونةٍ مشحونةٍ خاطئة (‏.pm ⇐ php) يمرّ بلا إنذار")
+    dup = {**mac_map, "hbs": mac_map["hbs"] | {"default"}}
+    assert any("بأيقونتين" in e for e in _ext_icon_errors(iss_map, dup)), "امتدادٌ في نوعين على macOS يمرّ بلا إنذار"
+    raw = _read(os.path.join(ROOT, "tests", "apply", "snapshot", "build", "lib", "electron.ts"))
+    before = set(_mac_ext_icons(raw))
+    assert before == set(mac_map), (
+        "امتداداتُ Info.plist بعد الترقيع غيرُ امتداداتِه قبله: أسقط " + (", ".join(sorted(before - set(mac_map))) or "—")
+        + " · أضاف " + (", ".join(sorted(set(mac_map) - before)) or "—")
+        + " — راجِع _DARWIN_MOVE و_DARWIN_ADD في build/patch_filetype_icons.py (خطأٌ إملائيٌّ في امتداد؟)")
+    typo = _mac_ext_icons(patched["build/lib/electron.ts"].replace("['fsx', 'fsscript'], 'fsharp'", "['fsx', 'fscript'], 'fsharp'", 1))
+    assert set(typo) != set(mac_map) and len(typo) == len(mac_map), (
+        "مرساةُ F# script في الاختبار الذاتيّ تغيّرت — حدِّثها (امتدادٌ مُصحَّفٌ يُبقي العددَ ويُسقط اقترانًا)")
+    print(f"  ↳ {len(shared)} امتدادًا مشتركًا بأيقونةٍ واحدة")
+
+
+@check("مِجَسُّ L2 لسجلّ ويندوز (code.iss) يعضّ: لقطةٌ غيرُ مُرقَّعة · امتدادٌ يعود إلى default · أيقونةٌ لا تُشحن")
+def _l2_iss_registry_selftest():
+    import importlib.util
+    import io
+    spec = importlib.util.spec_from_file_location("_l2_ci_iss", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    with contextlib.redirect_stdout(io.StringIO()):
+        spec.loader.exec_module(L2)
+    spec = importlib.util.spec_from_file_location("_ft_icons_l2", os.path.join(BUILD, "patch_filetype_icons.py"))
+    ft = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ft)
+    shipped = set(B.BRANDING_FILETYPES_WIN) | {"code"}
+    iss = _filetype_patched_snapshot()["build/win32/code.iss"]
+    assert not L2._iss_registry_errors(iss, ft.WIN_ICONS, shipped), (
+        "مِجَسُّ L2 يرفض سجلَّ ويندوز في لقطة المنبع المُرقَّعة: " + " · ".join(L2._iss_registry_errors(iss, ft.WIN_ICONS, shipped)[:3]))
+    raw = _read(os.path.join(ROOT, "tests", "apply", "snapshot", "build", "win32", "code.iss"))
+    assert len(L2._iss_registry_errors(raw, ft.WIN_ICONS, shipped)) == len(ft.WIN_ICONS), (
+        "مِجَسُّ L2 لا يرى كلَّ امتدادٍ في code.iss غيرِ المُرقَّع على default")
+    rs = "}.rs\\DefaultIcon"
+    k = iss.index(rs)
+    back = iss[:k] + iss[k:].replace("\\win32\\rust.ico", "\\win32\\default.ico", 1)
+    assert back != iss and L2._iss_registry_errors(back, ft.WIN_ICONS, shipped), "امتدادٌ عاد إلى default يمرّ في مِجَسّ L2"
+    gone = L2._iss_registry_errors(iss, ft.WIN_ICONS, shipped - {"rust"})
+    assert any("لا تُشحن" in e for e in gone), "سجلٌّ يشير إلى أيقونةٍ لا تُشحن يمرّ في مِجَسّ L2"
+    print(f"  ↳ {len(ft.WIN_ICONS)} امتدادًا في اللقطة المُرقَّعة")
 
 
 @check("مِجَسُّ L2 لأيقونات أنواع الملفّات في macOS يعضّ على حزمٍ وهميّة (سليمة · غيرُ مقروءة · VSCodium · أيقونةُ نوعٍ آخر · غياب)")

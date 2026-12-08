@@ -57,6 +57,9 @@ PATCHERS = [
     # مواضعَ (‏حزمةُ Electron · rcedit للوحدات الأصليّة · بناءُ الخادم · مواردُ CLI)،
     # فكان المشحونُ ينسب نفسَه إلى VSCodium وإلى Microsoft Corporation.
     ("patch_win_metadata.py", "root", None),
+    # أيقوناتُ أنواع الملفّات [BR-07]: كلُّ لغةٍ يرسمها المنبع بـdefault (Rust وLua…) تُوجَّه إلى أيقونتها في سجلّ
+    # ويندوز (‏code.iss) وفي Info.plist (‏electron.ts)، وتُضمّ أيقوناتُ ويندوز الجديدة إلى قائمة التحزيم (‏gulpfile).
+    ("patch_filetype_icons.py", "root", None),
     # بنودُ لوح الترحيب في المتصفّح [م-٢٨]: يُطفِئ «فتح المستودع…» (أمرُه من إضافةِ
     # مايكروسوفت المِلكيّة التي لا نشحنها) ويضع مكانَه «فتح مجلّداً…» بشرط
     # `hasWebFileSystemAccess`. **وكان خارجَ هذه القائمة**، أي خارجَ L1 كلِّه — حتّى
@@ -94,6 +97,7 @@ ROOT_PATCHER_FILES_ATTR = {
     "patch_config_folder.py": "FILES",
     "patch_settings_labels.py": "FILES",
     "patch_win_metadata.py": "FILES",
+    "patch_filetype_icons.py": "FILES",
     "patch_welcome_web_entries.py": "FILES",
     "patch_policy_links.py": "FILES",
     "patch_floating_gap.py": "FILES",

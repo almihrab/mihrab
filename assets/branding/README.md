@@ -32,8 +32,8 @@ assets/branding/
 | `windows/installer/inno-{big,small}-*.bmp` (14) | `resources/win32/inno-*.bmp` | لوحة الترحيب وترويسة صفحات المُثبِّت |
 | `logo/mihrab-mark-color-1024.png` | `resources/linux/code.png` | شريط مهامّ لينكس وشبكةُ التطبيقات |
 | `logo/mihrab.icns` | `resources/darwin/code.icns` ² | Dock وFinder وLaunchpad |
-| `filetypes/<نوع>.ico` (27، منها default) | `resources/win32/<نوع>.ico` | أيقونةُ الملفّ المقترن في مستكشف ويندوز ⁷ |
-| `filetypes/<نوع>.icns` (28: الـ27 و`bat`) | `resources/darwin/<نوع>.icns` | أيقونةُ الملفّ المقترن في Finder ⁷ |
+| `filetypes/<نوع>.ico` (52، منها default) | `resources/win32/<نوع>.ico` | أيقونةُ الملفّ المقترن في مستكشف ويندوز ⁷ |
+| `filetypes/<نوع>.icns` (55: الـ52 و`bat` و`ipynb` و`swift` ¹) | `resources/darwin/<نوع>.icns` | أيقونةُ الملفّ المقترن في Finder ⁷ |
 | `linux/mihrab.xpm` | `resources/linux/rpm/code.xpm` | أيقونة حزمة RPM |
 | `workbench/mihrab-appicon.svg` | `src/vs/workbench/browser/media/code-icon.svg` | رأس النافذة، الترحيب، الجولات |
 | `workbench/mihrab-letterpress-{dark,light,hcDark,hcLight}.svg` | `src/vs/workbench/browser/parts/editor/media/letterpress-*.svg` | خلفيّة المحرّر الفارغ |
@@ -53,7 +53,6 @@ assets/branding/
 
 | الأصل | الوجهة المقصودة | أين سيظهر |
 |---|---|---|
-| `filetypes/<نوع>.ico` (25) و`.icns` (27) للأنواع التي يرسمها المنبع بـdefault (Rust وLua وDart…) | `resources/win32/<نوع>.ico` · `resources/darwin/<نوع>.icns` | أيقوناتُها، بعد رقعةِ اقترانٍ في `code.iss` و`electron.ts` وقائمةِ التحزيم في `gulpfile.vscode.ts` ¹ |
 | `linux/mihrab.svg` | `src/stable/resources/linux/code.svg` في شجرة VSCodium | أيقونة AppImage — **لا نشحنه اليوم** (‏`build/package_assets.sh`)، فلا يراها أحد حتّى يُشحن |
 
 ¹ ‏`bat` و`ipynb` و`swift` على macOS وحده، فلا `.ico` لها: ‏`.bat` و`.swift` غيرُ مقترنَين في سجلّ
@@ -92,10 +91,12 @@ ic11/ic12 (‏16@2x، 32@2x)، ‏ic07 (‏128)، ‏ic08/ic13 (‏256)، ‏ic0
 `favicon.ico` من تلقاء نفسه. فيُشحنان بلا تصغير ويقيسهما L2 بايتيًّا. أمّا صفحةُ Microsoft فقالبٌ مضمَّن في
 `loopbackTemplate.ts` لا يقرأ `media/`، فلا نحقن فيه شيئًا (وهي في «ما لم يُستبدل بعد»).
 
-⁷ الأسماءُ التي يشحنها المنبعُ نفسُه (‏`BRANDING_FILETYPES_WIN` و`BRANDING_FILETYPES_MAC` في
-`assets/branding/manifest.py`، ويطابقهما L0 بقائمة التحزيم في `gulpfile.vscode.ts` وأنواعِ `electron.ts` في لقطة المنبع):
-نستبدل أيقوناتِها ولا نمسّ اقترانَ الامتدادات. و`default` ورقةُ مستندٍ بقوس محراب بلا شريطِ نوع، يأخذها
-كلُّ امتدادٍ مقترنٍ بلا أيقونةٍ خاصّة؛ وكانت في ويندوز شعارَ التطبيق، فبدا ملفُّ Rust نسخةً من المحرّر نفسه.
+⁷ كلُّ نوعٍ يقرنه المحرّر بنفسه (‏`BRANDING_FILETYPES_WIN` و`BRANDING_FILETYPES_MAC` في `assets/branding/manifest.py`):
+ما يرسمه المنبعُ بأيقونته نستبدلها، وما يرسمه بـ`default` (‏Rust وLua وDart وF#…) يوجّهه `build/patch_filetype_icons.py`
+إلى أيقونته في سجلّ ويندوز (‏`code.iss`) وفي Info.plist (‏`electron.ts`)، ويضمّ أيقوناتِ ويندوز الجديدة إلى قائمة
+التحزيم (‏`gulpfile.vscode.ts`). لا اقترانَ جديدًا ولا محذوفًا (وعلى macOS يتغيّر اسمُ «النوع» في Finder لما نُقل من مصفوفة default — ‏‎.pl‎ و‎.ml‎ و‎.hbs‎… — من «محراب document» إلى اسم لغته)، ويبقى على `default` ما لا لغةَ له (‏`.pp` و`.rt`…). ويطابق
+L0 الجدولين بلقطة المنبع مُرقَّعةً بالمرقِّع نفسِه، ويقيس L2 السجلَّ في شجرة البناء. و`default` ورقةُ مستندٍ بقوس محراب بلا شريطِ نوع، يأخذها
+كلُّ امتدادٍ مقترنٍ بلا أيقونةٍ خاصّة؛ وكانت في ويندوز شعارَ التطبيق، فبدا كلُّ ملفٍّ بلا أيقونةٍ خاصّة (‏‎.pp‎ مثلًا، وRust قبل هذه الرقعة) نسخةً من المحرّر نفسه.
 و‎`.icns`‎ يرسمه `gen_ico.py` كـ`mihrab.icns` بكتلٍ بمقاساتها (‏`BRANDING_ICNS_DOC_TYPES`): ‏16 و32 و64 و128 و256 هي
 إطاراتُ `.ico` نفسُها، فيبقى شريطُ النوع ورمزُه مقروءَين في قائمة Finder على الشاشات العاديّة. ولا كتلةَ 512/1024:
 رسمُ المستند 256، فيكبّره macOS في عرض الأيقونات الكبير (ناعمٌ قليلًا، لا تفصيلَ مفقود).

@@ -13122,8 +13122,8 @@
     {
       "id": "brand-ft-ico-unstaged",
       "file": "build/build.sh",
-      "old": "for _ft in bower c config cpp csharp css default go html jade java javascript json less markdown php powershell python react ruby sass shell sql typescript vue xml yaml; do\n  [[ -f \"$BRAND_SRC/filetypes/$_ft.ico\" ]]",
-      "new": "for _ft in bower c config cpp csharp css default go html jade java javascript json less markdown php powershell python react ruby sass shell sql typescript vue xml; do\n  [[ -f \"$BRAND_SRC/filetypes/$_ft.ico\" ]]",
+      "old": "for _ft in bower c clojure cmake coffee config cpp csharp css csv dart default diff docker dot fsharp go groovy handlebars html jade java javascript json less log lua makefile markdown objc ocaml perl php powershell python r react rst ruby rust sass shell sql svg tex toml txt typescript vb vue xml yaml; do\n  [[ -f \"$BRAND_SRC/filetypes/$_ft.ico\" ]]",
+      "new": "for _ft in bower c clojure cmake coffee config cpp csharp css csv dart default diff docker dot fsharp go groovy handlebars html jade java javascript json less log lua makefile markdown objc ocaml perl php powershell python r react rst ruby rust sass shell sql svg tex toml txt typescript vb vue xml; do\n  [[ -f \"$BRAND_SRC/filetypes/$_ft.ico\" ]]",
       "expect": "في BRANDING_STAGE ولا سطرَ تجهيزٍ له",
       "why": "[BR-07] أيقونةُ YAML لا تُجهَّز، فيُفشِل الحقنُ القاتلُ البناءَ بعد ساعة — أو، لو لم يكن قاتلًا، تبقى أيقونةُ VSCodium لملفّات YAML في المستكشف.",
       "guardFile": "tests/static/lint_patchers.py",
@@ -14048,6 +14048,96 @@
       "why": "[MEDIA-03] ‏`names` بالمُدخَل لا يسأل الفرعَ ما يحتاجه.",
       "guardFile": "tests/docs/test_docs_media_ci.py",
       "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "ft-icons-gulp-icon-dropped",
+      "file": "build/patch_filetype_icons.py",
+      "old": "              \"handlebars\", \"log\", \"lua\", \"makefile\", \"objc\", \"ocaml\", \"perl\", \"r\", \"rst\", \"rust\", \"svg\",\n",
+      "new": "              \"handlebars\", \"log\", \"lua\", \"makefile\", \"objc\", \"ocaml\", \"perl\", \"r\", \"rst\", \"svg\",\n",
+      "expect": "يقرن امتداداتٍ بأيقوناتٍ لا تُشحن",
+      "why": "[BR-07] أيقونةُ Rust لا تُضمّ إلى قائمة التحزيم والسجلُّ يشير إليها: ملفّاتُ ‎.rs‎ في مستكشف ويندوز بلا أيقونةٍ أصلًا.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "ft-icons-win-ext-back-to-default",
+      "file": "build/patch_filetype_icons.py",
+      "old": "    \".r\": \"r\", \".rs\": \"rust\", \".rst\": \"rst\",",
+      "new": "    \".r\": \"r\", \".rs\": \"default\", \".rst\": \"rst\",",
+      "expect": "ولا يقرنها سجلُّ ويندوز",
+      "why": "[BR-07] امتدادُ ‎.rs‎ يبقى على default في سجلّ ويندوز: أيقونةُ Rust تُشحن ميّتةً، وملفّاتُ Rust أوراقُ default.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "ft-icons-darwin-row-dropped",
+      "file": "build/patch_filetype_icons.py",
+      "old": "\t\tdarwinBundleDocumentType(['rs'], 'rust', 'Rust source code'),\n",
+      "new": "",
+      "expect": "المنبعُ المُرقَّع ≠ BRANDING_FILETYPES_MAC",
+      "why": "[BR-07] نوعُ Rust يُنزع من كتلة default في Info.plist ولا يُعاد بأيقونته: ملفّاتُ ‎.rs‎ في Finder بلا اقترانٍ بمحراب.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "ft-icons-inject-run-dropped",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "    \"${_MIHRAB_PY}\" ../.mihrab-patch-filetype-icons.py . || { echo \"محراب: فشلت رُقعة أيقونات أنواع الملفّات\" >&2; exit 1; }\n",
+      "new": "    : ../.mihrab-patch-filetype-icons.py . || { echo \"محراب: فشلت رُقعة أيقونات أنواع الملفّات\" >&2; exit 1; }\n",
+      "expect": "يُنسَخ ولا يُحقَن حقنًا قاتلًا",
+      "why": "[BR-07] المرقِّعُ يُنسَخ ولا يُشغَّل: تُشحن أيقوناتُ الأنواع الجديدة (25 في ويندوز و27 في macOS) لا يشير إليها شيء، وملفّاتُ Rust وLua أوراقُ default.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "l2-iss-ext-default-accepted",
+      "file": "tests/bundle/check_injected.py",
+      "old": "            if rows.get(ext) != icon]\n",
+      "new": "            if ext not in rows]\n",
+      "expect": "مِجَسُّ L2 لا يرى كلَّ امتدادٍ في code.iss غيرِ المُرقَّع على default",
+      "why": "[BR-07] مِجَسُّ L2 يكتفي بوجود سطر الامتداد في code.iss: رقعةٌ لم تُطبَّق تمرّ، ويُشحن المُثبِّتُ بأيقونة default لكلّ لغة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "l2-iss-unshipped-accepted",
+      "file": "tests/bundle/check_injected.py",
+      "old": "    errs += [f\"{ext} ⇐ {icon}.ico لا تُشحن\" for ext, icon in sorted(rows.items()) if icon not in shipped]\n",
+      "new": "",
+      "expect": "سجلٌّ يشير إلى أيقونةٍ لا تُشحن يمرّ في مِجَسّ L2",
+      "why": "[BR-07] مِجَسُّ L2 لا يسأل هل الأيقونةُ التي يشير إليها السجلُّ مشحونة: ملفٌّ مقترنٌ بلا أيقونةٍ في المستكشف والحزمةُ خضراء.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "ft-icons-ext-wrong-shipped-icon",
+      "file": "build/patch_filetype_icons.py",
+      "old": "\".pm\": \"perl\"",
+      "new": "\".pm\": \"php\"",
+      "expect": "ويندوز php وmacOS perl",
+      "why": "[BR-07] ‎.pm‎ يُقرن في ويندوز بأيقونة PHP: الأيقونةُ مشحونة وPerl ما زال له امتداداتٌ أخرى، فلا ميّتَ ولا غائب — وملفّاتُ وحدات Perl في المستكشف بأيقونة لغةٍ أخرى.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "ft-icons-mac-default-array-kept",
+      "file": "build/patch_filetype_icons.py",
+      "old": "        ((\"'containerfile', 'ctp', 'dot', 'edn', 'handlebars', 'hbs', 'ml', 'mli',\",),\n         \"// \" + MARK + \": containerfile ctp dot edn handlebars hbs ml mli ⇐ أيقوناتُها أعلاه\", 1),\n",
+      "new": "",
+      "expect": "في macOS بأيقونتين",
+      "why": "[BR-07] ‎.hbs‎ و‎.ml‎ وأخواتُها تبقى في مصفوفة default وتُضاف بأيقوناتها: امتدادٌ في نوعين في Info.plist، ويختار LaunchServices أحدَهما اعتباطًا فقد تبقى أيقونةُ default.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "ft-icons-darwin-ext-typo",
+      "file": "build/patch_filetype_icons.py",
+      "old": "darwinBundleDocumentType(['fsx', 'fsscript'], 'fsharp', 'F# script'),",
+      "new": "darwinBundleDocumentType(['fsx', 'fscript'], 'fsharp', 'F# script'),",
+      "expect": "أسقط fsscript",
+      "why": "[BR-07] امتدادٌ مُصحَّفٌ في _DARWIN_ADD: ‎.fsscript‎ يُنزع من مصفوفة default ولا يعود — سكربتاتُ F# بلا اقترانٍ بمحراب في Finder، والعددُ لم يتغيّر.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
     }
   ]
 }
