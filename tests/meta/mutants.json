@@ -5613,6 +5613,136 @@
       "why": "[أزرار النافذة] تتمّةُ تعليقٍ بالعربيّة في سطرٍ مُضافٍ بلا الوسم: يمرّ L0 ويُسقط فحصَ hygiene في المنبع."
     },
     {
+      "id": "window-controls-declared-default-native",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_glass_window_controls.py",
+      "old": "'default': isMacintosh ? 'native' : 'custom', // ",
+      "new": "'default': 'native', // ",
+      "expect": "أزرارُ النافذة",
+      "why": "[أزرار النافذة] الافتراضُ المعلَن يبقى native والفعليُّ custom: محرّرُ الإعدادات يعرض خلافَ ما يُرسم، واختيارُ native منه يُحذف بدل أن يُكتب فلا يرجع المستخدمُ إلى أزرار النظام."
+    },
+    {
+      "id": "window-controls-description-upstream-key",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_glass_window_controls.py",
+      "old": "localize('\" + KEY_CONTROLS_STYLE + \"'",
+      "new": "localize('controlsStyle'",
+      "expect": "أسماءُ أزرار النافذة",
+      "why": "[أزرار النافذة] الوصفُ الجديد بمفتاح المنبع: المفتاحُ يفوز على النصّ في الخَبز، فيظهر بالعربيّة وصفُ المنبع القديم («أصلية أو مخصصة») لا الافتراضُ وطريقُ الرجوع."
+    },
+    {
+      "id": "window-controls-maximize-label-stale",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_glass_window_controls.py",
+      "old": "maximized ? localize('\" + KEY_RESTORE + \"'",
+      "new": "maximized ? localize('\" + KEY_MAXIMIZE + \"'",
+      "expect": "أسماءُ أزرار النافذة",
+      "why": "[أزرار النافذة] اسمُ زرّ التكبير لا يتبع الحال: النافذةُ مكبَّرةٌ وقارئُ الشاشة يقول «تكبير»."
+    },
+    {
+      "id": "window-controls-no-aria-label",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_glass_window_controls.py",
+      "old": "\".setAttribute('aria-label', \" + var + \".title); // \"",
+      "new": "\"// \"",
+      "expect": "أسماءُ أزرار النافذة",
+      "why": "[أزرار النافذة] تلميحٌ بلا ‏aria-label: قارئُ الشاشة لا يجد اسمَ زرَّي التصغير والإغلاق."
+    },
+    {
+      "id": "window-controls-no-localize-import",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_glass_window_controls.py",
+      "old": "(TITLEBAR_REL, [nls] + _labels())",
+      "new": "(TITLEBAR_REL, _labels())",
+      "expect": "أسماءُ أزرار النافذة",
+      "why": "[أزرار النافذة] شريطُ المحرّر يستدعي localize بلا استيراد: لا يُصرَّف، ويُكتشَف بعد ساعاتٍ من البناء."
+    },
+    {
+      "id": "window-controls-agents-window-unnamed",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_glass_window_controls.py",
+      "old": ", (SESSIONS_TITLEBAR_REL, _labels())]",
+      "new": "]",
+      "expect": "أزرارُ النافذة",
+      "why": "[أزرار النافذة] نافذةُ الوكلاء تبني الأزرارَ نفسَها ولا تُسمّى: يفقد قارئُ الشاشة أسماءَها هناك."
+    },
+    {
+      "id": "window-controls-arabic-missing",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/mihrab_ar_supplement.json",
+      "old": "\"Minimize\": \"تصغير\",",
+      "new": "\"Minimize\": \"Minimize\",",
+      "expect": "أسماءُ أزرار النافذة",
+      "why": "[أزرار النافذة] اسمُ الزرّ بلا عربيّة في الملفّ التكميليّ: يظهر التلميحُ وقارئُ الشاشة بالإنجليزيّة في واجهةٍ عربيّة."
+    },
+    {
+      "id": "window-controls-label-outside-guard",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_glass_window_controls.py",
+      "old": "\"\\t\\t\\t}\\n\")",
+      "new": "\"\\t\\t\\t}\\n\\t\\t}\\n\")",
+      "expect": "أسماءُ أزرار النافذة",
+      "why": "[أزرار النافذة] اسمُ زرّ التكبير بعد إغلاق حارس maxRestoreControl: كلُّ نافذةٍ بأزرار النظام (شريطُ عنوانٍ أصليّ، native) يرمي معالجُ تكبيرها، فيسقط المقبضُ معه."
+    },
+    {
+      "id": "window-controls-maximize-unnamed-at-creation",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_glass_window_controls.py",
+      "old": "this.maxRestoreControl.setAttribute('aria-label', \"\n         \"this.maxRestoreControl.title); // \"",
+      "new": "this.maxRestoreControl.setAttribute('data-x', \"\n         \"this.maxRestoreControl.title); // \"",
+      "expect": "أسماءُ أزرار النافذة",
+      "why": "[أزرار النافذة] زرُّ التكبير بلا اسمٍ لقارئ الشاشة عند إنشائه: يتّكل على أنّ المنبعَ يستدعي المعالجَ أوّلَ مرّة."
+    },
+    {
+      "id": "window-controls-name-line-commented",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_glass_window_controls.py",
+      "old": "return (\"\\t\\t\\t\" + var + \".title",
+      "new": "return (\"\\t\\t\\t// \" + var + \".title",
+      "expect": "أسماءُ أزرار النافذة",
+      "why": "[أزرار النافذة] سطرُ اسم الزرّ معطَّلٌ بتعليق (دمجٌ يدويّ): النصُّ موجودٌ والزرُّ بلا اسم."
+    },
+    {
+      "id": "window-controls-enum-descriptions-misordered",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_glass_window_controls.py",
+      "old": "(\"mihrab.controlsStyle.native\", \"The operating system",
+      "new": "(\"mihrab.controlsStyle.custom\", \"The operating system",
+      "expect": "أسماءُ أزرار النافذة",
+      "why": "[أزرار النافذة] شروحُ القيم لا تقابل enum بترتيبه: يُشرح native بشرح custom في القائمة المنسدلة."
+    },
+    {
+      "id": "window-controls-site-return-missing",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "site/content/interface.md",
+      "old": "ولتعود إلى أزرار النظام: افتح الإعدادات، وابحث عن `window.controlsStyle`، واختر `native`، ثمّ أعد تشغيل محراب.",
+      "new": "ولتعود إلى أزرار النظام: افتح الإعدادات وأعد تشغيل محراب.",
+      "expect": "أزرارُ النافذة",
+      "why": "[أزرار النافذة] الموقعُ لا يقول كيف يعود المستخدمُ إلى أزرار النظام، والافتراضُ custom لكلّ مستخدم: ملاحظةُ الإصدار وحدها وعدٌ لا يُفحص."
+    },
+    {
+      "id": "window-controls-enum-descriptions-twice",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_glass_window_controls.py",
+      "old": "\"\\t\\t\\t\\t'enumDescriptions': [ // \"",
+      "new": "\"\\t\\t\\t\\t'markdownEnumDescriptions': [],\\n\\t\\t\\t\\t'enumDescriptions': [ // \"",
+      "expect": "أسماءُ أزرار النافذة",
+      "why": "[أزرار النافذة] مفتاحا شروحٍ في كتلة window.controlsStyle (المنبعُ أضاف شروحَه): خطأُ تصريف TS1117 يُكتشَف بعد ساعاتٍ من البناء."
+    },
+    {
       "id": "titlebar-height-all-themes",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
