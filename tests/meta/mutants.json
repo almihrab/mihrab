@@ -15289,6 +15289,86 @@
       "why": "[L3-03 · AR-02] خطُّ build.sh الافتراضيُّ يفترق عن ARABIC_FONT: يحقن الطريقان خطَّين مختلفين، أو يغيب الخطُّ من البناء بتحذيرٍ لا يُقرأ."
     },
     {
+      "id": "chat-arch-face-shown",
+      "file": "patches/mihrab-identity.css",
+      "old": ".chat-working-logo.chat-working-logo-no-icon > .chat-working-logo-face {\n\tdisplay: none;\n}\n",
+      "new": "",
+      "expect": "وجهُ VS Code داخل الخانة لا يُخفى صراحةً",
+      "why": "[BR-07] الخانةُ تُظهَر ووجهُ VS Code المبنيُّ داخلها لا يُخفى: علامةُ VS Code الملوّنة (أزالت قاعدتُنا مرشِّحَ الرماديّ) متراكبةً مع قوس محراب أسفل الردّ الجاري.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "chat-arch-l0-face-unchecked",
+      "file": "tests/static/lint_patchers.py",
+      "old": "    if face.get(\"display\") != \"none\":\n",
+      "new": "    if False:\n",
+      "expect": "لا يعضّ على «الوجهُ غيرُ مخفيّ»",
+      "why": "[BR-07] الفحصُ لا يسأل عن وجه VS Code داخل الخانة: قاعدةٌ تُظهر الخانةَ وحدَها تمرّ، والعلامةُ تعود.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "identity-upstream-target-unpinned",
+      "file": "patches/manifest.py",
+      "old": "    (\"chat-working-logo-no-icon\", \"M14 88 L14 52 A68 68 0 0 1 48 8\",",
+      "new": "    (\"chat-working-logo-noicon\", \"M14 88 L14 52 A68 68 0 0 1 48 8\",",
+      "expect": "بلا عقدٍ في UPSTREAM_CONTRACTS",
+      "why": "[VA-05] صنفٌ منبعيٌّ تستهدفه ورقةُ الهويّة بلا عقد L1: إن أعاد المنبعُ تسميتَه خمدت القاعدةُ بصمت، وعادت الخانةُ فارغة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "identity-upstream-l2-witness-dropped",
+      "file": "tests/bundle/check_injected.py",
+      "old": "    *[(f\"CSS [هويّة على صنفٍ منبعيّ]: {what}\", CSS, witness, _IDENTITY_SRC.count(witness))\n      for _c, witness, what in M.IDENTITY_UPSTREAM_TARGETS],\n",
+      "new": "",
+      "expect": "شواهدُ قواعد الهويّة على أصنافٍ منبعيّة سقطت",
+      "why": "[VA-05] لا شاهدَ في L2 على وصول قاعدة القوس إلى الحزمة: يسقط الاستيرادُ أو تُصغَّر القاعدةُ بعيدًا والحزمةُ خضراء، والخانةُ فارغة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "chat-arch-forced-colors-dropped",
+      "file": "patches/mihrab-identity.css",
+      "old": "\t\tforced-color-adjust: none;\n\t\tbackground-color: CanvasText;\n",
+      "new": "",
+      "expect": "forced-colors",
+      "why": "[BR-07] لا قاعدةَ ألوانٍ قسريّة للقوس: في «سمات التباين» في ويندوز يصير القوسُ بلون الخلفيّة فيختفي، وتبقى الخانةُ فارغةً بجوار «يعمل…».",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "identity-nested-directional",
+      "file": "patches/mihrab-identity.css",
+      "old": "\t\tforced-color-adjust: none;\n",
+      "new": "\t\tleft: 0;\n\t\tforced-color-adjust: none;\n",
+      "expect": "خاصّيّةٌ اتّجاهيّةٌ «left»",
+      "why": "[VA-05] خاصّيّةٌ اتّجاهيّةٌ داخل ‏@media في ورقة الهويّة: حارسٌ يقرأ المستوى الأعلى وحده يُعفيها، فتنجو قاعدةُ اتّجاهٍ من قصر [dir=rtl] بتغليفها بشرط.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "identity-css-nesting",
+      "file": "patches/mihrab-identity.css",
+      "old": ".chat-working-logo.chat-working-logo-no-icon > .chat-working-logo-face {\n\tdisplay: none;\n}\n",
+      "new": ".chat-working-logo.chat-working-logo-no-icon {\n\tmargin-left: 0;\n\t& > .chat-working-logo-face {\n\t\tdisplay: none;\n\t}\n}\n",
+      "expect": "تداخلُ CSS",
+      "why": "[VA-05] تداخلٌ أصليٌّ في ورقة الهويّة: الإعلانُ قبل القاعدة الداخليّة يُقرأ جزءًا من محدِّدها، فتمرّ خاصّيّةٌ اتّجاهيّةٌ (‏margin-left) من قصر [dir=rtl] بلا إنذار.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "identity-upstream-web-witness-dropped",
+      "file": "tests/bundle/check_injected.py",
+      "old": "        assert css.count(witness) >= _IDENTITY_SRC.count(witness), (\n",
+      "new": "        assert True, (\n",
+      "expect": "ورقة الويب الثابتة",
+      "why": "[VA-05] لا شاهدَ في L2 على وصول قوس مؤشّر «يعمل…» إلى ورقة الويب: يُبنى محرابُ المتصفّح بلا ورقة الهويّة والحزمةُ خضراء، والخانةُ فارغةٌ في الويب.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
       "id": "backdrop-card-floor-low",
       "file": "patches/mihrab-glass.css",
       "old": "--mihrab-glass-tint: max(75%,",
