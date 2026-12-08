@@ -14048,6 +14048,136 @@
       "why": "[MEDIA-03] ‏`names` بالمُدخَل لا يسأل الفرعَ ما يحتاجه.",
       "guardFile": "tests/docs/test_docs_media_ci.py",
       "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "site-slash-key-only",
+      "old": "return e.code === 'Slash' && /",
+      "new": "return false && /",
+      "expect": "لوحةٍ عربيّة",
+      "why": "[CAP-04] ‏«/» بـ`e.key` وحدَه: المفتاحُ نفسُه يكتب «ظ» في التخطيط العربيّ، فالاختصارُ ميّتٌ عند من لوحتُه على العربيّة.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-shift",
+      "old": "\t\t\t\t&& !e.shiftKey && !e.ctrlKey",
+      "new": "\t\t\t\t&& !e.ctrlKey",
+      "expect": "مع Shift",
+      "why": "[CAP-04] ‏Shift مع موضع «/» هو «؟»: يُخطَف إلى البحث من يكتب علامةَ استفهام خارج حقل.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-header-first",
+      "old": "\t\t\t\tif (b.input.closest('.home-search') && inView(b.input)) { cands.push(b.input); }\n",
+      "new": "",
+      "expect": "صندوقَها الكبير",
+      "why": "[CAP-04] في `/docs/` يركّز «/» حقلَ الترويسة الصغيرَ في الزاوية، والصندوقُ الكبيرُ أمام العين لا يتغيّر.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-home-scrolled",
+      "old": "return r.top >= top && r.bottom",
+      "new": "return r.bottom",
+      "expect": "مُرِّر عن صندوق",
+      "why": "[CAP-04] صندوقُ الصفحة الرئيسيّة يُركَّز وقد مُرِّر عنه: الصفحةُ تقفز إليه بدل حقل الترويسة الظاهر.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-code-only",
+      "old": "if (e.key === '/') { return !(e.ctrlKey && !e.altKey); }",
+      "new": "",
+      "expect": "QWERTZ",
+      "why": "[CAP-04] ‏«/» بموضع المفتاح وحدَه: من يكتبه بـShift+7 (‏QWERTZ) أو Shift+Period (‏AZERTY) يفقد الاختصار.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-home-below",
+      "old": " && r.bottom <= (document.documentElement.clientHeight || window.innerHeight)",
+      "new": "",
+      "expect": "تحت أسفل الشاشة",
+      "why": "[CAP-04] صندوقُ الصفحة الرئيسيّة تحت أسفل الشاشة يُركَّز فتقفز الصفحةُ إليه بدل حقل الترويسة الظاهر.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-under-header",
+      "old": "var top = header ? header.getBoundingClientRect().bottom : 0;",
+      "new": "var top = 0;",
+      "expect": "تحت الترويسة اللاصقة",
+      "why": "[CAP-04] صندوقٌ خلف الترويسة اللاصقة يُعدّ ظاهرًا فيُركَّز مغطًّى، و`focus()` لا يمرّر إليه.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-code-latin",
+      "old": "e.code === 'Slash' && /[^\\x00-\\x7f]/.test(e.key)",
+      "new": "e.code === 'Slash'",
+      "expect": "تخطيطٍ لاتينيٍّ",
+      "why": "[CAP-04] موضعُ «/» يكتب «-» في QWERTZ و«!» في AZERTY: يُخطف رمزٌ لا يقصد صاحبُه البحث.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-ctrl",
+      "old": "if (e.key === '/') { return !(e.ctrlKey && !e.altKey); }",
+      "new": "if (e.key === '/') { return true; }",
+      "expect": "مع Ctrl",
+      "why": "[CAP-04] ‏Ctrl+/ وCmd+/ تُخطفان من المتصفّح (‏Cmd+/ في Safari يُظهر شريطَ الحالة).",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-meta",
+      "old": "\t\t\tif (e.metaKey) { return false; }\n",
+      "new": "",
+      "expect": "مع Meta",
+      "why": "[CAP-04] ‏Cmd+/ يُخطف: ‏macOS يُبلغ «/» بطبقة QWERTY مع Cmd في تخطيطاتٍ غيرِ لاتينيّة.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-altgr",
+      "old": "&& !e.altKey && !altGr;",
+      "new": "&& !e.altKey;",
+      "expect": "AltGr على لينكس",
+      "why": "[CAP-04] ‏AltGr على لينكس لا يُعلن Ctrl ولا Alt: يُخطف ما يكتبه بموضع «/».",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-typing-select",
+      "old": "/^(INPUT|TEXTAREA|SELECT)$/",
+      "new": "/^(INPUT|TEXTAREA)$/",
+      "expect": "قائمة اختيار",
+      "why": "[CAP-04] «/» يُخطف من قائمة اختيارٍ مركَّزة.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-typing-editable",
+      "old": " || el.isContentEditable === true",
+      "new": "",
+      "expect": "قابلٍ للتحرير",
+      "why": "[CAP-04] «/» يُخطف ممّن يكتب في نصٍّ قابلٍ للتحرير.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
     }
   ]
 }
