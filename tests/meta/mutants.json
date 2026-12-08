@@ -14728,6 +14728,46 @@
       "guardFile": "tests/docs/test_video_gen.py",
       "guard": "python tests/docs/test_video_gen.py",
       "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "l01-backtick-in-template-comment",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/runtime/harness.mjs",
+      "old": "// **نختار الأكبر مساحةً لا الأوّل في DOM.**",
+      "new": "// **نختار الأكبر مساحةً لا الأوّل في `DOM`.**",
+      "expect": "شاهدة خلفيّة في تعليقٍ داخل قالب نصّيّ عند",
+      "why": "[TST-04 · L0-1] شاهدةٌ خلفيّة في تعليقٍ داخل قالب ‎evaluate(`…`)‎ تُنهي القالب فيسقط harness.mjs بـSyntaxError: الفخُّ الذي وقع مرّتين."
+    },
+    {
+      "id": "l01-single-escape-in-template",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/runtime/harness.mjs",
+      "old": "trim().split(/\\\\s+/).filter(Boolean).slice(0, 2)",
+      "new": "trim().split(/\\s+/).filter(Boolean).slice(0, 2)",
+      "expect": "هروبٌ بشرطةٍ واحدة داخل قالب نصّيّ",
+      "why": "[TST-04 · L0-1] ‏‎\\s‎ بشرطةٍ واحدة داخل القالب يصل الصفحةَ حرفَ s: ‏split شطر أسماءَ الأصناف على «s»، وهو ما وقع فعلًا."
+    },
+    {
+      "id": "l01-patcher-not-compiling",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_menu_tokens.py",
+      "old": "def main() -> int:\n",
+      "new": "def main() -> int\n",
+      "expect": "PyCompileError",
+      "why": "[TST-04 · L0-1] مرقِّعٌ في build/ لا يُصرَّف. يحمرّ معه ما يشغّل هذا المرقِّع بعينه، أمّا فحصُ التصريف فيقيس كلَّ ملفٍّ في build/ ولو لم يشغّله فحصٌ آخر."
+    },
+    {
+      "id": "l01-backtick-in-rtl-spec",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/runtime/rtl.spec.mjs",
+      "old": "      const el = document.querySelector(\".suggest-input-container .native-edit-context,\"\n",
+      "new": "      // يُركَّز `el` قبل قياس الاتّجاه\n      const el = document.querySelector(\".suggest-input-container .native-edit-context,\"\n",
+      "expect": "rtl.spec.mjs: شاهدة خلفيّة في تعليقٍ",
+      "why": "[TST-04 · L0-1] الشاهدةُ في تعليقٍ داخل قالب ‎evaluate(`…`)‎ في rtl.spec.mjs: نصُّ الرسالة يحمل اسمَ الملفّ، فيثبت أنّ الفحصَ يمسح ملفًّا آخر في قائمته لا harness.mjs وحده."
     }
   ]
 }
