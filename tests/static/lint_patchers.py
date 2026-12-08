@@ -9621,6 +9621,82 @@ def _prepare_ps1_retry_behaviour():
     assert r[2] == 180, "prepare.ps1: انتظارٌ %d ثانيةً قبل الفشل الأخير، والمطلوب 30+60+90 [NET-01]" % r[2]
 
 
+# إيداعٌ ساعتُه معروفة: 2026-12-07 ‏20:51 UTC، يومُ السنة 341 ⇒ ‏341×24+20 = 8204 (‏0989e19 بُني بـ1.143.18204).
+_VER_AT = "2026-12-07T20:51:36Z"
+
+
+def _ver_block_run(tag="1.143.1", git=True, **env):
+    """⇒ (رمزُ الخروج، الرقمُ كما يراه أمرٌ ابنٌ كـ`dev/build.sh`، السجلّ) لكتلة [VER-01] من build.sh
+    مستخرَجةً، تحت `set -euo pipefail`، في جذرٍ مؤقّت: `jq` مزيَّفٌ يعيد `tag`، و`ROOT` مستودعٌ بإيداعٍ
+    ساعتُه `_VER_AT` (أو مجلّدٌ بلا git)."""
+    import subprocess
+    import tempfile as _tf
+    bash = _bash()
+    assert bash, "لا bash لتشغيل كتلة الإصدار [VER-01]"
+    b = _read(os.path.join(BUILD, "build.sh"))
+    i = b.find("# ── [VER-01]")
+    j = b.find('log "الإصدار: ${RELEASE_VERSION', i)
+    assert i != -1 and j != -1, "كتلةُ [VER-01] غائبةٌ من build.sh"
+    block = b[i:b.index("\n", j) + 1]
+    with _tf.TemporaryDirectory() as d:
+        up, tools, root = (os.path.join(d, x) for x in ("up", "bin", "root"))
+        for x in (os.path.join(up, "upstream"), tools, root):
+            os.makedirs(x)
+        with open(os.path.join(up, "upstream", "stable.json"), "w", encoding="utf-8") as fh:
+            fh.write('{"tag": "%s"}\n' % tag)
+        with open(os.path.join(tools, "jq"), "w", encoding="utf-8", newline="\n") as fh:
+            fh.write("#!/bin/sh\necho %s\n" % tag)
+        os.chmod(os.path.join(tools, "jq"), 0o755)
+        genv = dict(os.environ, GIT_CEILING_DIRECTORIES=d.replace("\\", "/"))
+        for k in ("RELEASE_VERSION", "SKIP_SOURCE"):
+            genv.pop(k, None)
+        if git:
+            ge = dict(genv, GIT_COMMITTER_DATE=_VER_AT, GIT_AUTHOR_DATE=_VER_AT)
+            for cmd in (["init", "-q"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q",
+                                         "--allow-empty", "-m", "t"]):
+                subprocess.run(["git", "-C", root] + cmd, env=ge, check=True, capture_output=True)
+        sp = os.path.join(d, "s.sh")
+        # ‏PATH يُمدّ داخل bash: على ويندوز فاصلُ PATH الخارجيّ `;` لا يحتمل `/c/…`
+        with open(sp, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write("set -euo pipefail\nPATH=\"$2:$PATH\"\nlog() { echo \"$*\"; }\ncd \"$1\"\n" + block
+                     + "bash -c 'echo \"RV=${RELEASE_VERSION:-}\"'\n")
+        e = dict(genv, ROOT=root.replace("\\", "/"), PY_BIN=sys.executable.replace("\\", "/"), **env)
+        r = subprocess.run([bash, sp.replace("\\", "/"), up.replace("\\", "/"), _posix(tools)], env=e, capture_output=True,
+                           text=True, encoding="utf-8", errors="replace", timeout=60)
+    m = re.search(r"^RV=(.*)$", r.stdout, re.M)
+    return r.returncode, (m.group(1) if m else None), r.stdout + r.stderr
+
+
+@check("رقمُ الإصدار من ساعة الإيداع، ويصل إلى dev/build.sh [VER-01]")
+def _release_version_from_commit():
+    """المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة: رقمٌ من ساعة البناء يفترق (‏0989e19:
+    ‏macOS arm64 ‏18205 والبقيّةُ 18204). والرقمُ يُصدَّر، فيراه `dev/build.sh` ثمّ `get_repo.sh`."""
+    rc, rv, log = _ver_block_run()
+    assert rc == 0 and rv == "1.143.18204", (
+        "إيداعٌ في %s ⇒ الرقمُ %r (خروج %d)، والمطلوب 1.143.18204 — الرقمُ من ساعة الإيداع لا ساعةِ البناء "
+        "[VER-01]\n%s" % (_VER_AT, rv, rc, log[-300:]))
+    rc, rv, _ = _ver_block_run(RELEASE_VERSION="1.143.10001")
+    assert rc == 0 and rv == "1.143.10001", "رقمٌ مضبوطٌ سلفًا صار %r — يُحترم ولا يُكتب فوقه [VER-01]" % rv
+    b = _read(os.path.join(BUILD, "build.sh"))
+    assert -1 < b.find("# ── [VER-01]") < b.find("bash dev/build.sh"), "كتلةُ [VER-01] بعد dev/build.sh — لا تصله [VER-01]"
+
+
+@check("رقمُ الإصدار يبقى لختم المنبع حيث لا يصحّ ختمُ الإيداع [VER-01]")
+def _release_version_fallbacks():
+    """بلا git لا ساعةَ إيداع؛ ووسمٌ رقمُه الثالث غيرُ خانةٍ من 0–5 يرفضه تعبيرُ `get_repo.sh` من رقمٍ
+    جاهز فيُسقط البناء؛ ومع SKIP_SOURCE=yes الرقمُ من dev/build.env والسجلُّ يقول ذلك."""
+    rc, rv, _ = _ver_block_run(git=False)
+    assert rc == 0 and rv == "", "بلا git ⇒ الرقمُ %r (خروج %d)، والمطلوب ألّا يُضبط [VER-01]" % (rv, rc)
+    for tag in ("1.143.6", "1.143.10"):
+        rc, rv, _ = _ver_block_run(tag=tag)
+        assert rc == 0 and rv == "", (
+            "الوسم %s ⇒ الرقمُ %r — يرفضه get_repo.sh فيسقط البناء، والمطلوب ألّا يُضبط [VER-01]" % (tag, rv))
+    rc, rv, log = _ver_block_run(SKIP_SOURCE="yes")
+    assert rc == 0 and rv == "" and "dev/build.env" in log and "1.143.1" not in log, (
+        "SKIP_SOURCE=yes ⇒ الرقمُ %r والسجلّ %r — dev/build.env هو المصدر، ولا يُطبع رقمٌ لا يُبنى به "
+        "[VER-01]" % (rv, log[-200:]))
+
+
 @check("كلُّ منصّةٍ تُعلِنُها الصفحةُ تُبنى وتُغلَّف [PKG-01]")
 def _every_advertised_platform_is_actually_built():
     """صفحةُ التنزيل تُعلِن ثمانيَ منصّاتٍ ولا يُبنى منها إلّا ثلاث.
