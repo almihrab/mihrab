@@ -81,6 +81,7 @@ patches/
 │  └─ identity/
 │     │  patch_policy_links.py
 │     │  patch_win_metadata.py
+│     │  patch_filetype_icons.py
 │     └─ config_folder/
 │           patch_config_folder.py
 │           mihrabConfigFolder.ts

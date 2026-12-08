@@ -57,6 +57,9 @@ PATCHERS = [
     # مواضعَ (‏حزمةُ Electron · rcedit للوحدات الأصليّة · بناءُ الخادم · مواردُ CLI)،
     # فكان المشحونُ ينسب نفسَه إلى VSCodium وإلى Microsoft Corporation.
     ("patch_win_metadata.py", "root", None),
+    # أيقوناتُ أنواع الملفّات [BR-07]: كلُّ لغةٍ يرسمها المنبع بـdefault (Rust وLua…) تُوجَّه إلى أيقونتها في سجلّ
+    # ويندوز (‏code.iss) وفي Info.plist (‏electron.ts)، وتُضمّ أيقوناتُ ويندوز الجديدة إلى قائمة التحزيم (‏gulpfile).
+    ("patch_filetype_icons.py", "root", None),
     # بنودُ لوح الترحيب في المتصفّح [م-٢٨]: يُطفِئ «فتح المستودع…» (أمرُه من إضافةِ
     # مايكروسوفت المِلكيّة التي لا نشحنها) ويضع مكانَه «فتح مجلّداً…» بشرط
     # `hasWebFileSystemAccess`. **وكان خارجَ هذه القائمة**، أي خارجَ L1 كلِّه — حتّى
@@ -97,6 +100,7 @@ ROOT_PATCHER_FILES_ATTR = {
     "patch_config_folder.py": "FILES",
     "patch_settings_labels.py": "FILES",
     "patch_win_metadata.py": "FILES",
+    "patch_filetype_icons.py": "FILES",
     "patch_welcome_web_entries.py": "FILES",
     "patch_policy_links.py": "FILES",
     "patch_floating_gap.py": "FILES",
@@ -129,6 +133,8 @@ BUILD_PATCHERS = [
     "patch_cli_endpoints.py",
     # ‏`undo_telemetry.sh` (سكربتُ VSCodium) يبتلع فشلَ `rg` في البناء المتقاطع [UNDO-01].
     "patch_undo_telemetry.py",
+    # ‏`get_repo.sh` (سكربتُ VSCodium) يجلب vscode مرّةً بلا إعادة، فيُسقط 429 عابرٌ البناءَ [NET-01].
+    "patch_get_repo_retry.py",
 ]
 
 # مرقِّعاتٌ من `BUILD_PATCHERS` تعدّل **شيفرةَ VS Code** (في مخرَجه المبنيّ، أو في حزمةٍ من شجرته
@@ -247,6 +253,9 @@ REFERENCE_FILES = [
     "src/vs/base/common/strings.ts",
     "src/vs/editor/common/core/wordHelper.ts",
     "src/vs/workbench/contrib/webview/browser/pre/index.html",
+    # ‏قائمةُ التحزيم وأنواعُ Info.plist: يشتقّ منها L0 أنواعَ الملفّات التي نستبدل أيقوناتِها (BRANDING_FILETYPES_*).
+    "build/gulpfile.vscode.ts",
+    "build/lib/electron.ts",
 ]
 
 # ‏**عقودُ المنبع التي تعتمد عليها ورقةُ الزجاج** (patches/mihrab-glass.css) ولا يرقّعها مرقِّع: أسماءُ

@@ -33,7 +33,7 @@
 // ## العزل
 // ملفُّ تعريفٍ مؤقّت ومجلّدُ عملٍ مؤقّت لكلّ سمة؛ لا يُكتَب شيءٌ في محرّر.
 //
-// الاستعمال: node tests/runtime/glass.live.mjs [--exe <Mihrab.exe>] [--keep] [--only <themes|boot|accent|firstrun|window>] [--foreground]
+// الاستعمال: node tests/runtime/glass.live.mjs [--exe <Mihrab.exe>] [--keep] [--port N] [--only <themes|boot|accent|firstrun|window>] [--foreground]
 //   (أو MIHRAB_EXE). الافتراضيُّ الحزمةُ المشحونة في .upstream/VSCode-win32-x64.
 // خرج 0 = نجاح · 1 = توكيدٌ فشل · 2 = خطأ تشغيليّ.
 import { spawn, spawnSync } from "node:child_process";
@@ -43,7 +43,8 @@ import { dirname, join } from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { inflateSync } from "node:zlib";
-import { CDP, sleep, key, insertText, activateTab, listTargets } from "./harness.mjs";
+import { CDP, sleep, key, insertText, activateTab, listTargets, portArgOrExit, assertPortFree } from "./harness.mjs";
+import { parsePortArg } from "./ports.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, "upstream.json"), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })(); // جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
@@ -51,9 +52,14 @@ const argv = process.argv.slice(2);
 const argVal = (f) => { const i = argv.indexOf(f); return i >= 0 ? argv[i + 1] : undefined; };
 const ONLY = argVal("--only"); // جولةٌ واحدة (للتشخيص) — والفحصُ الكاملُ بلاه
 const EXE = argVal("--exe") || process.env.MIHRAB_EXE || join(ROOT, ".upstream", "VSCode-win32-x64", "Mihrab.exe");
-// المنفذُ قابلٌ للتجاوز (‏MIHRAB_L3_PORT)، ويُرفَض إن كان مشغولًا: نافذةٌ أخرى عليه تجعل الفحصَ يقيسها ويرسل إليها
+// المنفذُ قابلٌ للتجاوز (‏--port، ثمّ MIHRAB_L3_PORT)، ويُرفَض إن كان مشغولًا: نافذةٌ أخرى عليه تجعل الفحصَ يقيسها ويرسل إليها
 // مفاتيح، والنافذةُ الجديدةُ تفشل في حجزه صامتةً (مراجعةُ الاختبارات: قِيس — تشغيلٌ متزامنٌ أفسد آخرَ بـ21 إخفاقًا زائفًا).
-const PORT = Number(process.env.MIHRAB_L3_PORT) || 9336;
+const ENV_PORT = process.env.MIHRAB_L3_PORT;
+// قيمةٌ فاسدةٌ في المتغيّر (و`--port` غائبٌ يغلبه) تُسمّيه هو: لو مُرِّرت افتراضًا لـportArgOrExit لَلامت الرسالةُ `--port`.
+if (ENV_PORT && !argv.includes("--port") && parsePortArg(["--port", ENV_PORT], 0).error) {
+  console.error(`❌ MIHRAB_L3_PORT=«${ENV_PORT}» ليس رقمَ منفذٍ بين 1 و65535`); process.exit(2);
+}
+const PORT = portArgOrExit(argv, Number(ENV_PORT) || 9336);
 const KEEP = argv.includes("--keep");
 // [AC-05] الشفافيّةُ المركَّبةُ بالبكسل تُظهر محرابَ فوق نوافذ المستخدم ثوانيَ: لا تُقاس إلّا بطلبه.
 const FOREGROUND = argv.includes("--foreground");
@@ -1584,10 +1590,9 @@ async function measureWindow() {
 
 try {
   console.log("═══ L3: الزجاجُ يُرسَم ويموِّه ولا يحبس ما يطفو ═══");
-  try {
-    const r = await fetch(`http://127.0.0.1:${PORT}/json/version`, { signal: AbortSignal.timeout(1500) });
-    if (r.ok) { console.error(`❌ المنفذ ${PORT} مشغولٌ بنافذةٍ أخرى — أغلقها أو اضبط MIHRAB_L3_PORT`); process.exit(2); }
-  } catch { /* فارغ: هذا المطلوب */ }
+  // أوّلَ المجسّ لا قبيلَ كلِّ إطلاق: الإطلاقاتُ الأربعةُ تعيد المنفذَ نفسَه بعد إغلاق سابقتها.
+  // وبالحجز لا بسؤال ‏/json/version: خادمٌ ليس CDP يشغله كذلك.
+  await assertPortFree(PORT);
   console.log(`  الحزمة: ${EXE}`);
   const run = (name) => !ONLY || ONLY === name;
   if (ONLY && !["themes", "boot", "accent", "firstrun", "window"].includes(ONLY)) { console.error(`❌ --only ${ONLY}: جولةٌ مجهولة`); process.exit(2); }

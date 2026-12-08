@@ -11,7 +11,6 @@ L1 يضمن أنّ الرُقَع **طبَّقت على المصدر**؛ L2 يض
 
 الاستعمال: python tests/bundle/check_injected.py   (يتطلّب بناءً؛ يتخطّى بلطف إن غاب)
 """
-import filecmp
 import glob
 import json
 import os
@@ -500,8 +499,10 @@ def _app_icon():
         tp = os.path.join(WIN32_OUT, target)
         assert os.path.isfile(sp), f"لا أصل مصدر: {src} (شغّل assets/branding/gen_ico.py)"
         assert os.path.isfile(tp), f"لا {target} في الحزمة (لم تُحقَن الهوية؟)"
-        assert filecmp.cmp(sp, tp, shallow=False), \
-            f"{target} المشحون ≠ {src} (رجعت هوية VSCodium؟)"
+        # البايتاتُ مباشرةً لا ‏filecmp.cmp (تخزينُه بمفتاح الحجم ووقت التعديل تقلّب — انظر _linux_mac_icon).
+        with open(sp, "rb") as f1, open(tp, "rb") as f2:
+            same = f1.read() == f2.read()
+        assert same, f"{target} المشحون ≠ {src} (رجعت هوية VSCodium؟)"
 
 
 @check("هوية بصريّة: أيقونةُ التطبيق في حزمة لينكس (code.png) وmacOS (‎.icns‎) = مصدرُ محراب")
@@ -548,6 +549,39 @@ def _linux_mac_icon():
         raise _Skip(f"تُقاس في وظيفتَي لينكس وmacOS، لا على {sysname}")
 
 
+def _mac_doc_icons(plist_path, resources, rows):
+    """أيقوناتُ أنواع الملفّات في حزمة macOS. ‏electron.ts يكتب لكلّ نوعٍ ‎`CFBundleTypeIconFile`‎ في Info.plist،
+    و@vscode/gulp-electron ينسخ ‎resources/darwin/<أيقونة>.icns‎ إلى ‎Contents/Resources/‎. فلكلّ صفّ: الاسمُ
+    يُقرأ في Info.plist (وإلّا فالأيقونةُ ميّتة)، والملفُّ = مصدرُه الملتزَم بايتيًّا. ⇒ عددُ ما قِيس."""
+    import plistlib
+    with open(plist_path, "rb") as f:
+        types = plistlib.load(f).get("CFBundleDocumentTypes") or []
+    used = {t.get("CFBundleTypeIconFile") for t in types if isinstance(t, dict)}
+    assert used - {None}, f"{plist_path} بلا CFBundleDocumentTypes بأيقونات — تغيّر تغليفُ macOS؟"
+    for src, name in rows:
+        assert name in used, (f"لا نوعَ في Info.plist يقرأ {name} — أيقونةٌ ميّتة (تغيّر electron.ts في المنبع؟)؛ "
+                              "أزِل صفَّها من BRANDING_FILETYPES_MAC أو أعِد ربطَه")
+        shipped = os.path.join(resources, name)
+        assert os.path.isfile(shipped), f"لا {name} في Contents/Resources — لم يُحقَن؟ أعِد البناء"
+        with open(os.path.join(ROOT, *src.split("/")), "rb") as f:
+            want = f.read()
+        with open(shipped, "rb") as f:
+            assert f.read() == want, (f"{name} في الحزمة ≠ {src}: أيقونةُ VSCodium، أو حزمةٌ أقدم — "
+                                      "تحقّق من حلقة ft-*.icns في build.sh والحقن، أو أعِد البناء")
+    return len(rows)
+
+
+@check("هوية بصريّة: أيقوناتُ أنواع الملفّات في حزمة macOS = ‎.icns‎ مصدر محراب، ويقرؤها Info.plist")
+def _mac_filetype_icons():
+    import platform
+    if platform.system() != "Darwin":
+        raise _Skip(f"تُقاس في وظيفة macOS، لا على {platform.system()}")
+    plist = os.path.join(DIST, "Info.plist")
+    assert os.path.isfile(plist), f"لا Info.plist في حزمة macOS: {plist} — حزمةٌ ناقصة؟ أعِد البناء"
+    n = _mac_doc_icons(plist, os.path.join(DIST, "Resources"), B.BRANDING_MAC_FILETYPES)
+    print(f"  ↳ {n} أيقونةَ نوعٍ = المصدر، وكلٌّ يقرؤه Info.plist")
+
+
 # شجرةُ vscode بعد الحقن: ما لا يُشحن داخل التطبيق (صورُ المُثبِّت يقرؤها code.iss منها وقتَ التغليف).
 # ‏MIHRAB_TREE_ROOT يجاوزها (مثلُ MIHRAB_DIST_ROOT للحزمة)؛ وإن جووزت الحزمةُ وحدها فالشجرةُ المحلّيّة من بناءٍ
 # آخر — لا تُقاس (تخطٍّ معلَن) كي لا تُنسب نتيجتُها إلى الحزمة المفحوصة.
@@ -579,6 +613,41 @@ def _win32_tree_assets():
     assert not bad, ("في resources/win32 بعد الحقن: " + " · ".join(bad)
                      + " — صورُ VSCodium في المُثبِّت؟ تحقّق من حلقة ‎_wasset‎ في build/patch_bundle_extensions.py")
     print(f"  ↳ {len(B.BRANDING_WIN32_TREE)} أصلًا في resources/win32 = مصدر محراب")
+
+
+def _iss_registry_errors(iss, win_icons, shipped):
+    """أخطاءُ سجلّ ويندوز في code.iss بعد الترقيع: كلُّ امتدادٍ في ‏win_icons (‏patch_filetype_icons.WIN_ICONS) يشير
+    ‏DefaultIcon فيه إلى أيقونته، ولا يشير امتدادٌ إلى أيقونةٍ خارج ‏shipped (‏BRANDING_FILETYPES_WIN وcode). نصٌّ لا ملفّ."""
+    import re
+    rows = dict(re.findall(r'Software\\Classes\\\{#RegValueName\}(\.[\w.+-]+)\\DefaultIcon"; ValueType: string; '
+                           r'ValueName: ""; ValueData: "[^"]*\\resources\\win32\\([\w-]+)\.ico"', iss))
+    errs = [f"{ext} ⇐ {rows.get(ext, 'لا سطر')} (المتوقَّع {icon})" for ext, icon in sorted(win_icons.items())
+            if rows.get(ext) != icon]
+    errs += [f"{ext} ⇐ {icon}.ico لا تُشحن" for ext, icon in sorted(rows.items()) if icon not in shipped]
+    return errs
+
+
+@check("هوية بصريّة: سجلُّ ويندوز في code.iss بعد الحقن يقرن كلَّ لغةٍ بأيقونتها، ولا يشير إلى أيقونةٍ لا تُشحن")
+def _win32_tree_registry():
+    """‏code.iss لا يُشحن في التطبيق: يقرؤه Inno وقتَ التغليف، فيُقاس في الشجرة كصور المُثبِّت. وأثرُ
+    ‏build/patch_filetype_icons.py فيه هو ما يراه المستخدم: أيقونةُ ملفّ Rust في المستكشف."""
+    iss_path = os.path.join(_TREE_ROOT, "build", "win32", "code.iss")
+    why = ("MIHRAB_DIST_ROOT بلا MIHRAB_TREE_ROOT: الشجرةُ المحلّيّة ليست شجرةَ هذه الحزمة" if TREE_FOREIGN else
+           f"لا شجرةَ vscode بعد الحقن ({iss_path})" if not os.path.isfile(iss_path) else None)
+    if why:
+        assert not TREE_REQUIRED, why + " — والشجرةُ مطلوبة (‏MIHRAB_REQUIRE_TREE=1)"
+        raise _Skip(why + " — تُقاس في وظائف البناء (‏MIHRAB_REQUIRE_TREE=1 يجعل غيابَها فشلًا)")
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("_ft_icons", os.path.join(ROOT, "build", "patch_filetype_icons.py"))
+    ft = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ft)
+    with open(iss_path, encoding="utf-8") as f:
+        iss = f.read()
+    errs = _iss_registry_errors(iss, ft.WIN_ICONS, set(B.BRANDING_FILETYPES_WIN) | {"code"})
+    assert not errs, ("سجلُّ ويندوز في build/win32/code.iss: " + " · ".join(errs[:6])
+                      + (f" …و{len(errs) - 6} غيرُها" if len(errs) > 6 else "")
+                      + " — رقعةُ أيقونات الأنواع لم تُطبَّق؟ تحقّق من .mihrab-patch-filetype-icons.py في الحقن")
+    print(f"  ↳ {len(ft.WIN_ICONS)} امتدادًا بأيقونتها في سجلّ ويندوز")
 
 
 @check("هوية بصريّة: أيقونةُ حزمة RPM في شجرة vscode بعد الحقن = مصدرُ محراب (بايتيًّا)")

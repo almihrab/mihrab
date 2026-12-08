@@ -7,19 +7,42 @@
 مانيفست الرُّقَع، وفي `tests/static/lint_checks/` وحدةُ فحصٍ بالاسم نفسه.
 """
 
+# أيقوناتُ أنواع الملفّات التي نشحنها بأيقونات محراب: ما في ‎resources/win32/*.ico‎ (قائمةُ التحزيم الصريحة في
+# gulpfile.vscode.ts، ويقرنها code.iss بامتداداتها) وما في ‎resources/darwin/*.icns‎ (يقرنها electron.ts في
+# Info.plist) — **بعد** build/patch_filetype_icons.py: يوجّه إلى أيقونتها كلَّ لغةٍ كان المنبعُ يرسمها بـdefault
+# (Rust وLua…)، ويضمّ أيقوناتِ ويندوز الجديدة إلى قائمة التحزيم. ‏bat وipynb وswift على macOS وحدها (لا اقترانَ لها
+# في سجلّ ويندوز). يطابقها L0 بلقطة المنبع مُرقَّعةً بالمرقِّع نفسِه.
+BRANDING_FILETYPES_WIN = (
+    "bower", "c", "clojure", "cmake", "coffee", "config", "cpp", "csharp", "css", "csv", "dart", "default",
+    "diff", "docker", "dot", "fsharp", "go", "groovy", "handlebars", "html", "jade", "java", "javascript", "json",
+    "less", "log", "lua", "makefile", "markdown", "objc", "ocaml", "perl", "php", "powershell", "python", "r",
+    "react", "rst", "ruby", "rust", "sass", "shell", "sql", "svg", "tex", "toml", "txt", "typescript",
+    "vb", "vue", "xml", "yaml",
+)
+BRANDING_FILETYPES_MAC = (
+    "bat", "bower", "c", "clojure", "cmake", "coffee", "config", "cpp", "csharp", "css", "csv", "dart",
+    "default", "diff", "docker", "dot", "fsharp", "go", "groovy", "handlebars", "html", "ipynb", "jade", "java",
+    "javascript", "json", "less", "log", "lua", "makefile", "markdown", "objc", "ocaml", "perl", "php", "powershell",
+    "python", "r", "react", "rst", "ruby", "rust", "sass", "shell", "sql", "svg", "swift", "tex",
+    "toml", "txt", "typescript", "vb", "vue", "xml", "yaml",
+)
+
 # أصول الهوية البصريّة: يجهّزها build.sh في .mihrab-branding ويحقنها patch_bundle_extensions
 # فوق resources/win32/ (electron.ts:winIcon='resources/win32/code.ico' ⇒ أيقونة الـexe؛
-# code.iss:SetupIconFile ⇒ المُثبِّت؛ code_*x*.png ⇒ بلاطات ابدأ؛ default.ico ⇒ أيقونة
-# المستند الافتراضيّة في المستكشف). تُفحَص في L0 (وجود) وL2 (تطابق بايتيّ مع الحزمة).
+# code.iss:SetupIconFile ⇒ المُثبِّت؛ code_*x*.png ⇒ بلاطات ابدأ؛ و<نوع>.ico ومنها default.ico ⇒ أيقوناتُ
+# الملفّات المقترنة في المستكشف، من filetypes/ في آخر الجدول). تُفحَص في L0 (وجود) وL2 (تطابق بايتيّ مع الحزمة).
 # قائمة أزواج (مصدر، هدف في resources/win32/) — الأصل الواحد قد يُنسَخ لهدفين.
 BRANDING_ASSETS = [
     ("assets/branding/windows/mihrab.ico", "code.ico"),
-    ("assets/branding/windows/mihrab.ico", "default.ico"),
     # نافذةُ الوكلاء (Agents): أيقونةُ شريط المهامّ وقائمةُ القفز (‏windowImpl.ts ⇐ resources/win32/sessions.ico،
     # ويشحنها gulpfile.vscode.ts في قائمته الصريحة). الشعارُ نفسُه عمدًا، كأيقونة المحرّر.
     ("assets/branding/windows/mihrab.ico", "sessions.ico"),
     ("assets/branding/windows/mihrab_150x150.png", "code_150x150.png"),
     ("assets/branding/windows/mihrab_70x70.png", "code_70x70.png"),
+] + [
+    # أيقوناتُ أنواع الملفّات (‏default.ico ورقةُ مستندٍ بقوس محراب بلا شريطِ نوع: كانت شعارَ التطبيق، فبدا كلُّ ملفٍّ مقترنٍ
+    # بلا أيقونةٍ خاصّة نسخةً من المحرّر نفسه).
+    (f"assets/branding/filetypes/{t}.ico", f"{t}.ico") for t in BRANDING_FILETYPES_WIN
 ]
 
 # صورُ معالج التثبيت Inno بأسمائها في code.iss (‏WizardImageFile/WizardSmallImageFile): كبيرةٌ وصغيرة بسبعة
@@ -78,17 +101,23 @@ BRANDING_AUTH_ASSETS = [
 # في التجهيز. لا يفحص الحقنُ غيابَهما فحصًا قاتلًا، فيحرسهما L0 عبر BRANDING_STAGE، وL2 على الحزمة.
 BRANDING_LINUX_SOURCE = "assets/branding/logo/mihrab-mark-color-1024.png"   # ‏resources/linux/code.png
 BRANDING_MAC_SOURCE = "assets/branding/logo/mihrab.icns"                     # ‏resources/darwin/code.icns
+# أيقوناتُ أنواع الملفّات في macOS: (مصدرٌ ملتزَم، اسمٌ في resources/darwin/). يرسمه gen_ico.py بكتلٍ بمقاساتها
+# حتّى 256 (‏BRANDING_ICNS_DOC_TYPES)، فيُنسخ ويقيسه L2 في الحزمة بايتيًّا.
+BRANDING_MAC_FILETYPES = [(f"assets/branding/filetypes/{t}.icns", f"{t}.icns") for t in BRANDING_FILETYPES_MAC]
 # كتلُ ‎code.icns‎ (النوع، المقاسُ بالبكسل) — مواصفةُ Apple، مستقلّةً عن المولِّد: ‏icp4 = 16، ‏icp5 = 32،
 # ‏ic11 = ‏16@2x، ‏ic12 = ‏32@2x، ‏ic07 = 128، ‏ic08 = 256، ‏ic13 = ‏128@2x، ‏ic09 = 512، ‏ic14 = ‏256@2x،
 # ‏ic10 = ‏512@2x. يطابقها ICNS_TYPES في gen_ico.py (الحارس)، ويقرأ L0 الملفَّ الملتزَم بلا Pillow فيطابقه بها.
 BRANDING_ICNS_TYPES = (("icp4", 16), ("icp5", 32), ("ic11", 32), ("ic12", 64), ("ic07", 128), ("ic08", 256),
                        ("ic13", 256), ("ic09", 512), ("ic14", 512), ("ic10", 1024))
+# كتلُ ‎.icns‎ أيقونات الأنواع: ما حتّى 256 (رسمُ المستند 256، فكتلةُ 512 تكبيرٌ لا تفصيل). ‏16 و32 من إطارات
+# ‎.ico‎ المُلمَّحة، فيبقى شريطُ النوع مقروءًا في قائمة Finder على الشاشات العاديّة.
+BRANDING_ICNS_DOC_TYPES = tuple((t, px) for t, px in BRANDING_ICNS_TYPES if px <= 256)
 # أصولٌ لينكسيّة لا تُشحن داخل التطبيق: أيقونةُ RPM يقرؤها gulpfile.vscode.linux.ts من الشجرة وقتَ بناء الحزمة.
 # (مصدر، هدف في resources/linux/) — يقيسها L2 في الشجرة بعد الحقن.
 BRANDING_LINUX_TREE = [("assets/branding/linux/mihrab.xpm", "rpm/code.xpm")]
 
 # ما يجهّزه build.sh في ‎.upstream/.mihrab-branding/‎: (مصدر ← اسمُه في مجلّد التجهيز). يطابقه L0
-# **زوجًا زوجًا** في الاتّجاهين (‏سطورُ cp، وgen_icns إن عاد)، ويشترط أن تقرأ كتلةُ الحقن كلَّ اسم. فلا يمرّ
+# **زوجًا زوجًا** في الاتّجاهين (‏سطورُ cp)، ويشترط أن تقرأ كتلةُ الحقن كلَّ اسم. فلا يمرّ
 # مسارٌ خاطئ ولا اسمُ وجهةٍ خاطئ ولا سطرٌ محذوف — وكلُّها يتخطّاها ‎[[ -f ]]‎ بصمت.
 BRANDING_STAGE = [
     ("assets/branding/windows/mihrab.ico", "code.ico"),
@@ -114,6 +143,10 @@ BRANDING_STAGE = [
 ] + [
     (f"assets/branding/sessions/mihrab-sessions-logo-{v}.svg", f"sessions-logo-{v}.svg")
     for v in ("dark", "light")
+] + [
+    (f"assets/branding/filetypes/{t}.ico", f"ft-{t}.ico") for t in BRANDING_FILETYPES_WIN
+] + [
+    (f"assets/branding/filetypes/{t}.icns", f"ft-{t}.icns") for t in BRANDING_FILETYPES_MAC
 ]
 
 # كتلةُ حقن الهويّة في build/patch_bundle_extensions.py **سطرًا سطرًا**: (الاسمُ في مجلّد التجهيز،
@@ -125,7 +158,6 @@ BRANDING_STAGE = [
 # وتشتقّ منه جداولُ الوجهات أعلاه (‏L0 يشترط اتّساقها)، وأسماؤه = أسماءُ BRANDING_STAGE.
 BRANDING_INJECT = [
     ("code.ico", "resources/win32/code.ico", True),
-    ("code.ico", "resources/win32/default.ico", True),
     ("code.ico", "resources/win32/sessions.ico", True),
     ("code_150x150.png", "resources/win32/code_150x150.png", True),
     ("code_70x70.png", "resources/win32/code_70x70.png", True),
@@ -152,6 +184,10 @@ BRANDING_INJECT = [
     ("vscode-icon.svg", "src/vs/sessions/browser/media/sessions-icon.svg", True),
     ("code-icon.svg", "extensions/github-authentication/media/code-icon.svg", True),
     ("code.ico", "extensions/github-authentication/media/favicon.ico", True),
+] + [
+    (f"ft-{t}.ico", f"resources/win32/{t}.ico", True) for t in BRANDING_FILETYPES_WIN
+] + [
+    (f"ft-{t}.icns", f"resources/darwin/{t}.icns", True) for t in BRANDING_FILETYPES_MAC
 ]
 
 # ── أصولٌ يولّدها assets/branding/gen_ico.py ويقيس L0 بنيتَها والحارسُ tests/brand/check_icons.py

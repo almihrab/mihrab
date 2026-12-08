@@ -5427,8 +5427,8 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "build/patch_bundle_extensions.py",
-      "old": "    cp -f ../.mihrab-branding/code.ico resources/win32/default.ico",
-      "new": "    cp -f ../.mihrab-branding/code_70x70.png resources/win32/default.ico",
+      "old": "    cp -f ../.mihrab-branding/code.ico resources/win32/sessions.ico",
+      "new": "    cp -f ../.mihrab-branding/code_70x70.png resources/win32/sessions.ico",
       "expect": "الحقنُ ≠ BRANDING_INJECT",
       "why": "مصدرٌ خاطئ لوجهةٍ صحيحة. الحارسُ القديم كان يشترط أن تظهر `cp -f ../.mihrab-branding/` و`resources/win32/default.ico` **في أيّ مكانٍ من الملفّ**، فمرّ هذا ومرّ تبديلُ مصدرَي البلاطتين."
     },
@@ -5467,7 +5467,7 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "assets/branding/manifest.py",
-      "old": "    (\"assets/branding/windows/mihrab.ico\", \"default.ico\"),\n",
+      "old": "    (\"assets/branding/windows/mihrab.ico\", \"sessions.ico\"),\n",
       "new": "",
       "expect": "BRANDING_ASSETS",
       "why": "حذفُ صفٍّ من جدول الوجهات الذي يقرؤه L2 كان يمرّ: L2 يقيس ما في الجدول، فيسكت عن الوجهة المحذوفة. الجدولُ صار مشتقًّا من الحقن ومطابَقًا له."
@@ -12170,6 +12170,126 @@
       "guard": "python tests/static/test_probe_live.py"
     },
     {
+      "id": "port-busy-always-free",
+      "guardFile": "tests/runtime/ports.test.mjs",
+      "guard": "node --test tests/runtime/ports.test.mjs",
+      "file": "tests/runtime/ports.mjs",
+      "old": "  if (await probe(port)) return \"LISTENING\";\n  for (const host of [\"127.0.0.1\", \"0.0.0.0\"]) {",
+      "new": "  return null;\n  for (const host of [\"127.0.0.1\", \"0.0.0.0\"]) {",
+      "expect": "خادمٌ صامتٌ",
+      "why": "مِجَسٌّ يحسب كلَّ منفذٍ حرًّا يُطلق حزمتَه على منفذٍ يشغله متصفّح، فيتّصل CDP بالمتصفّح ويُبلَّغ «لا صفحة workbench» بعد دقيقتين — العطبُ الذي وقع على 9335 [SC-01]."
+    },
+    {
+      "id": "flag-value-swallows-next-flag",
+      "guardFile": "tests/runtime/ports.test.mjs",
+      "guard": "node --test tests/runtime/ports.test.mjs",
+      "file": "tests/runtime/ports.mjs",
+      "old": "  if (v === undefined || v.startsWith(\"--\"))",
+      "new": "  if (v === undefined)",
+      "expect": "--exe بلا قيمة يُسمّي الشكلَ الصحيح",
+      "why": "‏`--exe --keep` يقرأ «--keep» مسارًا للحزمة فيُبلَّغ «مسارُ --exe غيرُ موجود» بدل أن يُقال إنّ القيمةَ ناقصة [SC-01]."
+    },
+    {
+      "id": "port-busy-skips-reservation",
+      "guardFile": "tests/runtime/ports.test.mjs",
+      "guard": "node --test tests/runtime/ports.test.mjs",
+      "file": "tests/runtime/ports.mjs",
+      "old": "  for (const host of [\"127.0.0.1\", \"0.0.0.0\"]) {",
+      "new": "  for (const host of []) {",
+      "expect": "الحجزُ وحدَه يكشف المنفذَ المشغول",
+      "why": "بلا الحجز يُحكَم بالاتّصال وحده، فمُصغٍ لا يقبل (جدارٌ ناريّ، مقبسٌ صامت) يُقرأ منفذًا حرًّا وتُطلَق الحزمةُ عليه [SC-01]."
+    },
+    {
+      "id": "live-probe-skips-port-check",
+      "guardFile": "tests/runtime/ports.test.mjs",
+      "guard": "node --test tests/runtime/ports.test.mjs",
+      "file": "tests/runtime/m6.live.mjs",
+      "old": "  await assertPortFree(PORT, () =>",
+      "new": "  void (PORT, () =>",
+      "expect": "لا يسأل عن حرّيّة المنفذ",
+      "why": "مجسٌّ يُطلق حزمتَه بلا سؤال: متصفّحٌ يشغل منفذَه يجعل CDP يتّصل به، فيُبلَّغ «لا صفحة workbench» بعد دقيقتين ويُقرأ عطبًا في الحزمة [SC-01]."
+    },
+    {
+      "id": "live-probe-fixed-port",
+      "guardFile": "tests/runtime/ports.test.mjs",
+      "guard": "node --test tests/runtime/ports.test.mjs",
+      "file": "tests/runtime/glass.live.mjs",
+      "old": "const PORT = portArgOrExit(argv, Number(ENV_PORT) || 9336);",
+      "new": "const PORT = Number(ENV_PORT) || 9336;",
+      "expect": "المنفذُ ثابتٌ لا يُقرأ من --port",
+      "why": "منفذٌ ثابتٌ بلا `--port`: حين يشغله غيرُنا لا سبيلَ لتشغيل المجسّ إلّا بتعديل الشيفرة [SC-01]."
+    },
+    {
+      "id": "live-probe-default-port-collision",
+      "guardFile": "tests/runtime/ports.test.mjs",
+      "guard": "node --test tests/runtime/ports.test.mjs",
+      "file": "tests/runtime/word_boundaries.live.mjs",
+      "old": "portArgOrExit(process.argv.slice(2), 9344)",
+      "new": "portArgOrExit(process.argv.slice(2), 9337)",
+      "expect": "على 9337",
+      "why": "مجسّان على منفذٍ افتراضيٍّ واحد (كان word_boundaries وdebug_panes على 9337): تشغيلُهما معًا يجعل الثانيَ يخرج بـ2 أو يقيس نسخةَ الأوّل [SC-01]."
+    },
+    {
+      "id": "live-probe-port-check-after-launch",
+      "guardFile": "tests/runtime/ports.test.mjs",
+      "guard": "node --test tests/runtime/ports.test.mjs",
+      "file": "tests/runtime/m6.live.mjs",
+      "old": "  await assertPortFree(PORT, () => { if (!KEEP) try { rmSync(tmp, { recursive: true, force: true, maxRetries: 4, retryDelay: 300 }); } catch { /* */ } });\n  launch();",
+      "new": "  launch();\n  await assertPortFree(PORT, () => { if (!KEEP) try { rmSync(tmp, { recursive: true, force: true, maxRetries: 4, retryDelay: 300 }); } catch { /* */ } });",
+      "expect": "يسأل عن المنفذ بعد الإطلاق",
+      "why": "سؤالٌ بعد الإطلاق لا يمنع شيئًا: الحزمةُ أُطلقت على منفذٍ مشغولٍ قبل أن يُسأل عنه [SC-01]."
+    },
+    {
+      "id": "live-probe-port-check-commented",
+      "guardFile": "tests/runtime/ports.test.mjs",
+      "guard": "node --test tests/runtime/ports.test.mjs",
+      "file": "tests/runtime/m6.live.mjs",
+      "old": "  await assertPortFree(PORT, () =>",
+      "new": "  // await assertPortFree(PORT, () =>",
+      "expect": "لا يسأل عن حرّيّة المنفذ",
+      "why": "سؤالٌ عُلِّق أثناء التشخيص ونُسي: النصُّ باقٍ في الملفّ فلا يكفي البحثُ عنه نصًّا [SC-01]."
+    },
+    {
+      "id": "live-probe-literal-second-port",
+      "guardFile": "tests/runtime/ports.test.mjs",
+      "guard": "node --test tests/runtime/ports.test.mjs",
+      "file": "tests/runtime/unicode_script_mixing.live.mjs",
+      "old": "measure(fSym, PORT + 1)",
+      "new": "measure(fSym, 9339)",
+      "expect": "رقمُ منفذٍ حرفيٌّ 9339",
+      "why": "منفذُ النسخة الثانية حرفيًّا: ‏--port لا يحرّكه، وحارسُ التصادم لا يراه — كما كان قبل [SC-01]."
+    },
+    {
+      "id": "live-probe-witness-port-unchecked",
+      "guardFile": "tests/runtime/ports.test.mjs",
+      "guard": "node --test tests/runtime/ports.test.mjs",
+      "file": "tests/runtime/wrapping_strategy.live.mjs",
+      "old": "if (!has(\"--witness-only\")) await assertPortFree(PORT + 1, undefined, \"N+1 لشاهد الكناري؛ --port يضبط N ويأخذ معه N+1\");\n",
+      "new": "",
+      "expect": "PORT + 1 يُستعمل ولا يُسأل عنه",
+      "why": "منفذُ الشاهد مشغول: يسقط الشاهدُ بعد قياسٍ كاملٍ ويُقرأ «لم يقع القياس» لسببٍ لا علاقةَ له بالمقيس [SC-01]."
+    },
+    {
+      "id": "live-probe-busy-port-leaves-tmp",
+      "guardFile": "tests/runtime/ports.test.mjs",
+      "guard": "node --test tests/runtime/ports.test.mjs",
+      "file": "tests/runtime/walkthrough_dir.live.mjs",
+      "old": "  await assertPortFree(PORT, () => { if (!KEEP) try { rmSync(tmp, { recursive: true, force: true, maxRetries: 4, retryDelay: 300 }); } catch { /* */ } });",
+      "new": "  await assertPortFree(PORT);",
+      "expect": "بلا تنظيف",
+      "why": "‏process.exit(2) يتخطّى finally، فتبقى المساحةُ الزائلة (‏mihrab-m16-*) في tmp كلّما كان المنفذُ مشغولًا [SC-01]."
+    },
+    {
+      "id": "live-probe-two-ports-no-max",
+      "guardFile": "tests/runtime/ports.test.mjs",
+      "guard": "node --test tests/runtime/ports.test.mjs",
+      "file": "tests/runtime/unicode_script_mixing.live.mjs",
+      "old": "portArgOrExit(process.argv.slice(2), 9338, 65534);",
+      "new": "portArgOrExit(process.argv.slice(2), 9338);",
+      "expect": "وحدُّ --port غائب",
+      "why": "مجسٌّ بنسختين بلا حدٍّ لـ--port: ‏`--port 65535` يجعل N+1 = 65536 فيرمي listen خارجَ الوعد ويخرج المجسُّ بـ1 كأنّه تأكيدٌ فشل [SC-01]."
+    },
+    {
       "id": "narr-order-free",
       "file": "build/make_docs_video.py",
       "old": "if nums != list(range(1, len(nums) + 1)):",
@@ -12996,6 +13116,1026 @@
       "new": "--mihrab-glass-ring: transparent;",
       "expect": "لا إطارَ للبطاقة",
       "why": "[القسم 6ب — مظهرُ الزجاج] الداكنةُ بلا إطار.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "brand-ft-ico-unstaged",
+      "file": "build/build.sh",
+      "old": "for _ft in bower c clojure cmake coffee config cpp csharp css csv dart default diff docker dot fsharp go groovy handlebars html jade java javascript json less log lua makefile markdown objc ocaml perl php powershell python r react rst ruby rust sass shell sql svg tex toml txt typescript vb vue xml yaml; do\n  [[ -f \"$BRAND_SRC/filetypes/$_ft.ico\" ]]",
+      "new": "for _ft in bower c clojure cmake coffee config cpp csharp css csv dart default diff docker dot fsharp go groovy handlebars html jade java javascript json less log lua makefile markdown objc ocaml perl php powershell python r react rst ruby rust sass shell sql svg tex toml txt typescript vb vue xml; do\n  [[ -f \"$BRAND_SRC/filetypes/$_ft.ico\" ]]",
+      "expect": "في BRANDING_STAGE ولا سطرَ تجهيزٍ له",
+      "why": "[BR-07] أيقونةُ YAML لا تُجهَّز، فيُفشِل الحقنُ القاتلُ البناءَ بعد ساعة — أو، لو لم يكن قاتلًا، تبقى أيقونةُ VSCodium لملفّات YAML في المستكشف.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "brand-ft-icns-copied-raw",
+      "file": "build/build.sh",
+      "old": "  [[ -f \"$BRAND_SRC/filetypes/$_ft.icns\" ]] && cp -f \"$BRAND_SRC/filetypes/$_ft.icns\" \"$BRAND_STAGE/ft-$_ft.icns\"",
+      "new": "  [[ -f \"$BRAND_SRC/filetypes/$_ft.png\" ]] && cp -f \"$BRAND_SRC/filetypes/$_ft.png\" \"$BRAND_STAGE/ft-$_ft.icns\"",
+      "expect": "في BRANDING_STAGE ولا سطرَ تجهيزٍ له",
+      "why": "[BR-07] ‏PNG خامٌ باسم ‎.icns‎ يُجهَّز مكانَ الأيقونة: يُشحن ملفٌّ لا يقرؤه Finder، فتظهر ملفّاتُ النوع بأيقونةٍ عامّة بيضاء.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "brand-ft-default-app-icon",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "    cp -f ../.mihrab-branding/code.ico resources/win32/code.ico\n",
+      "new": "    cp -f ../.mihrab-branding/code.ico resources/win32/code.ico\n    cp -f ../.mihrab-branding/code.ico resources/win32/default.ico\n",
+      "expect": "سطرُ cp في الحقن بلا صفٍّ في BRANDING_INJECT",
+      "why": "[BR-07] ‏default.ico يعود شعارَ التطبيق: كلُّ ملفٍّ مقترنٍ بلا أيقونةٍ خاصّة يبدو نسخةً من المحرّر في المستكشف.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "brand-ft-fatal-prefix-dropped",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "      [ -f \"../.mihrab-branding/ft-${_ft}.ico\" ] ||",
+      "new": "      [ -f \"../.mihrab-branding/${_ft}.ico\" ] ||",
+      "expect": "قاتلٌ في الجدول وغائبٌ عن قائمةٍ قاتلة",
+      "why": "[BR-07] الفحصُ القاتلُ يسأل عن ‎bower.ico‎ والتجهيزُ يكتب ‎ft-bower.ico‎: يُفشِل كلَّ بناءٍ سليم، ولو وُجد ملفٌّ بالاسم الخطأ لمرّ والأصلُ الحقيقيّ غائب.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "brand-ft-mac-row-dropped",
+      "file": "assets/branding/manifest.py",
+      "old": "BRANDING_MAC_FILETYPES = [(f\"assets/branding/filetypes/{t}.icns\", f\"{t}.icns\") for t in BRANDING_FILETYPES_MAC]",
+      "new": "BRANDING_MAC_FILETYPES = [(f\"assets/branding/filetypes/{t}.icns\", f\"{t}.icns\") for t in BRANDING_FILETYPES_MAC[1:]]",
+      "expect": "يُحقَن ولا صفَّ له في BRANDING_MAC_FILETYPES",
+      "why": "[BR-07] صفٌّ ساقطٌ من جدول L2: أيقونةُ ملفّات ‎.bat‎ في Finder تعود VSCodium والحزمةُ خضراء.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "l2-mac-ft-unread-icon",
+      "file": "tests/bundle/check_injected.py",
+      "old": "        assert name in used, (",
+      "new": "        assert name in used or True, (",
+      "expect": "مِجَسّ L2 لأيقونات macOS يقبل",
+      "why": "[BR-07] أيقونةٌ لم يعد Info.plist يقرؤها تمرّ: نحقن ملفًّا ميّتًا ونظنّ النوعَ مرسومًا بأيقونتنا.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "l2-mac-ft-rows-truncated",
+      "file": "tests/bundle/check_injected.py",
+      "old": "    for src, name in rows:\n        assert name in used, (",
+      "new": "    for src, name in rows[:1]:\n        assert name in used, (",
+      "expect": "مِجَسّ L2 لأيقونات macOS يقبل",
+      "why": "[BR-07] ‏L2 يقيس الصفَّ الأوّل وحده: أيقوناتُ بقيّة الأنواع في Finder تعود VSCodium والحزمةُ خضراء.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "filetypes-upstream-new-icon-ignored",
+      "file": "tests/static/lint_patchers.py",
+      "old": "        if got != want:\n            errs.append(_diff_msg(f\"أيقوناتُ أنواع الملفّات في {label}",
+      "new": "        if want - got:\n            errs.append(_diff_msg(f\"أيقوناتُ أنواع الملفّات في {label}",
+      "expect": "أيقونةُ نوعٍ جديدةٌ في المنبع تمرّ بلا إنذار",
+      "why": "[BR-07] الفحصُ يرى ما نقص من قائمة المنبع ولا يرى ما زاد: أيقونةُ نوعٍ يضيفها المنبع (‏Rust) تُشحن بأيقونة VSCodium بجوار أيقوناتنا والحارسُ أخضر.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "gen-ico-doc-icns-no-256",
+      "file": "assets/branding/gen_ico.py",
+      "old": "ICNS_DOC_TYPES = tuple((t, px) for t, px in ICNS_TYPES if px <= 256)\n",
+      "new": "ICNS_DOC_TYPES = tuple((t, px) for t, px in ICNS_TYPES if px <= 128)\n",
+      "expect": "ICNS_DOC_TYPES = BRANDING_ICNS_DOC_TYPES",
+      "why": "[BR-07] المولِّدُ يُسقط كتلتَي 256 من ‎.icns‎ الأنواع: يكبّر Finder إطارَ 128 في كلّ عرضٍ كبير فتتضبّب أيقوناتُ الملفّات على Retina.",
+      "guardFile": "tests/brand/check_icons.py",
+      "guard": "python tests/brand/check_icons.py"
+    },
+    {
+      "id": "filetypes-upstream-jsdoc-read",
+      "file": "tests/static/lint_patchers.py",
+      "old": "    electron = re.sub(r\"(?m)^\\s*//.*$\", \"\", re.sub(r\"/\\*.*?\\*/\", \"\", electron, flags=re.S))\n",
+      "new": "",
+      "expect": "المحلّلُ يقرأ مثالَ JSDoc في electron.ts استدعاءً",
+      "why": "[BR-07] مثالا JSDoc في electron.ts يُقرآن استدعاءً: يُسقط المنبعُ نوعَ React أو C فيبقى L0 أخضر، ولا يظهر العطبُ إلا في بناء macOS كامل.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "css-theme-class-derivation",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_css.py",
+      "old": "cls = re.sub(r\"[^_a-zA-Z0-9-]\", \"-\", ext_id + \"-\" + path)",
+      "new": "cls = re.sub(r\"[^_a-zA-Z0-9-]\", \"_\", ext_id + \"-\" + path)",
+      "expect": "لا أصنافُ سمتَي الزجاج",
+      "why": "[TST-04 · _css] ‏_glass_theme_classes يشتقّ الصنفَ بغير قاعدة toCSSSelector: فجوةُ البطاقات وقواعدُ الزجاج تُقاس على أصنافٍ لا يضعها VS Code. (الرسالةُ نفسُها تنتظرها gap-hc-themes-included من جهة المُرقِّع؛ هذه من جهة الاشتقاق.)"
+    },
+    {
+      "id": "css-shape-rule-never",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_css.py",
+      "old": "    return part.startswith(_SHAPE_GATE) and part[len(_SHAPE_GATE):] in _SHAPE_TAILS\n",
+      "new": "    return False\n",
+      "expect": "خارج بوّابة الزجاج",
+      "why": "[TST-04 · _css] ‏_is_shape_rule لا يعرف قواعدَ الشكل القائمة بلا زجاج، فتُعدّ تسرّبًا خارج البوّابة. (النصُّ المنتظَر في رسائلَ عدّة: الطفرةُ في المساعد نفسِه، فأيُّ مستهلكٍ يحمرّ يكفي.)"
+    },
+    {
+      "id": "css-comments-not-stripped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_css.py",
+      "old": "            i = (j + 2) if j != -1 else n\n",
+      "new": "            i = i + 2\n",
+      "expect": "جزء محدّد غير مقصور على RTL",
+      "why": "[TST-04 · _css] ‏_strip_css_comments يُبقي نصَّ التعليق، فيُقرأ محدِّداتٍ وتحمرّ فحوصُ الأوراق على نثر."
+    },
+    {
+      "id": "css-selector-split-ignores-parens",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_css.py",
+      "old": "        if ch == \",\" and depth == 0:\n",
+      "new": "        if ch == \",\":\n",
+      "expect": "يُنشئ سياقَ تكديسٍ يحبس",
+      "why": "[TST-04 · _css] ‏_split_selector_list يقسم على فاصلةٍ داخل ‎:is(…)‎، فيتشظّى المحدِّدُ وتُفقد بوّابتُه."
+    },
+    {
+      "id": "css-rules-top-level-only",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_css.py",
+      "old": "        elif ch == \"}\":\n            sel, _ = stack.pop()\n            if sel and",
+      "new": "        elif ch == \"}\":\n            sel, _ = stack.pop()\n            if not stack and sel and",
+      "expect": "قاعدةً فقط حُلِّلت من",
+      "why": "[TST-04 · _css] ‏_css_rules_any_depth يقرأ المستوى الأعلى وحده، فتغيب قواعدُ الزجاج داخل ‎@supports‎/‎@media‎."
+    },
+    {
+      "id": "css-context-drops-wrappers",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_css.py",
+      "old": "[x for x in stack if x.startswith(\"@\")]",
+      "new": "[]",
+      "expect": "وحدها — داخل بوّابة الزجاج تسقط بلا زجاج",
+      "why": "[TST-04 · _css] ‏_css_rules_in_context يُسقط الكتلَ المحيطة، فلا يُعرف أهي القاعدةُ داخل بوّابة الزجاج أم خارجها."
+    },
+    {
+      "id": "css-decls-value-unnormalised",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_css.py",
+      "old": "\" \".join(v.split()).strip()",
+      "new": "v",
+      "expect": "طبقةُ بطاقةٍ ترسم غيرَ متغيّرَي اللمعة والسطح",
+      "why": "[TST-04 · _css] ‏_css_decls يُبقي القيمةَ بمسافاتها، فلا تطابق قيمةٌ منتظَرة."
+    },
+    {
+      "id": "net-get-repo-one-try",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_get_repo_retry.py",
+      "old": "TRIES = 4\n",
+      "new": "TRIES = 1\n",
+      "expect": "فشلان عابران ثمّ نجاح",
+      "why": "[NET-01] حلقةٌ بمحاولةٍ واحدة: 429 عابرٌ يُسقط البناءَ كما قبل المرقِّع."
+    },
+    {
+      "id": "net-get-repo-last-not-fatal",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_get_repo_retry.py",
+      "old": "        \"    exit 1\",\n",
+      "new": "",
+      "expect": "فشلٌ دائم ⇒ خروجٌ 0",
+      "why": "[NET-01] الحلقةُ تنتهي بعد الرابعة فيمضي السكربتُ بلا شجرة vscode، والخطأُ يظهر بعيدًا عن سببه."
+    },
+    {
+      "id": "net-get-repo-crlf-swallowed",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_get_repo_retry.py",
+      "old": "(?=\\r?$)', re.M)\n",
+      "new": "\\r?$', re.M)\n",
+      "expect": "مختلطَ النهايات",
+      "why": "[NET-01] مِرساةٌ تستهلك محرفَ الإرجاع فيخرج get_repo.sh مختلطَ النهايات على ويندوز [CRLF-02]."
+    },
+    {
+      "id": "net-build-sh-not-called",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "\"$PY_BIN\" \"$ROOT/build/patch_get_repo_retry.py\" \"$UP/get_repo.sh\" || {\n",
+      "new": "true || {\n",
+      "expect": "build.sh لا يستدعي patch_get_repo_retry.py",
+      "why": "[NET-01] مرقِّعٌ لا يُستدعى لا يحمي شيئًا."
+    },
+    {
+      "id": "net-prepare-clone-once",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/prepare.sh",
+      "old": "  net_retry clone_fresh\n",
+      "new": "  clone_fresh\n",
+      "expect": "استنساخٌ يفشل مرّتين",
+      "why": "[NET-01] استنساخُ VSCodium بلا إعادة: 429 عابرٌ يُسقط البناء (#107، ويندوز x64)."
+    },
+    {
+      "id": "net-prepare-fetch-once",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/prepare.sh",
+      "old": "  net_retry git -C \"$WORK\" fetch --depth 1 origin \"refs/tags/$TAG:refs/tags/$TAG\"\n",
+      "new": "  git -C \"$WORK\" fetch --depth 1 origin \"refs/tags/$TAG:refs/tags/$TAG\"\n",
+      "expect": "جلبٌ يفشل مرّةً في شجرةٍ موجودة",
+      "why": "[NET-01] تحديثُ شجرةٍ موجودة بلا إعادة."
+    },
+    {
+      "id": "net-prepare-last-not-fatal",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/prepare.sh",
+      "old": "      return 1\n",
+      "new": "      return 0\n",
+      "expect": "استنساخٌ يفشل دائمًا",
+      "why": "[NET-01] الفشلُ الأخيرُ يُبلَّغ نجاحًا فيمضي البناءُ بلا شجرة منبع."
+    },
+    {
+      "id": "net-prepare-ps1-once",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/prepare.ps1",
+      "old": "    $tries = 4; $wait = 30",
+      "new": "    $tries = 1; $wait = 30",
+      "expect": "فشلان ثمّ نجاح ⇒ 1 نداءً",
+      "why": "[NET-01] prepare.ps1 يستنسخ مرّةً بلا إعادة."
+    },
+    {
+      "id": "net-prepare-ps1-exitcode-ignored",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/prepare.ps1",
+      "old": "        if ($LASTEXITCODE -eq 0) { return }",
+      "new": "        return",
+      "expect": "فشلان ثمّ نجاح ⇒ 1 نداءً ورميٌ=False",
+      "why": "[NET-01] رمزُ خروج git لا يُسأل فيمضي التحضيرُ «جاهزًا» بعد استنساخٍ فشل."
+    },
+    {
+      "id": "net-get-repo-no-wait",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_get_repo_retry.py",
+      "old": "WAIT = 30   #",
+      "new": "WAIT = 0   #",
+      "expect": "get_repo.sh: انتظارٌ 0 ثانيةً",
+      "why": "[NET-01] المحاولاتُ الأربع تُعاد فورًا خلال ثوانٍ، فلا تنفع مع 429 أو 504 العابر الذي وُضعت له."
+    },
+    {
+      "id": "net-prepare-no-wait",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/prepare.sh",
+      "old": "NET_WAIT=30   #",
+      "new": "NET_WAIT=0   #",
+      "expect": "prepare.sh: انتظارٌ 0 ثانيةً",
+      "why": "[NET-01] المحاولاتُ الأربع تُعاد فورًا خلال ثوانٍ، فلا تنفع مع 429 أو 504 العابر الذي وُضعت له."
+    },
+    {
+      "id": "net-prepare-ps1-no-wait",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/prepare.ps1",
+      "old": "        Start-Sleep -Seconds ($n * $wait)",
+      "new": "        $null = $n * $wait",
+      "expect": "prepare.ps1: انتظارٌ 0 ثانيةً",
+      "why": "[NET-01] المحاولاتُ الأربع تُعاد فورًا خلال ثوانٍ، فلا تنفع مع 429 أو 504 العابر الذي وُضعت له."
+    },
+    {
+      "id": "mci-changed-subdir",
+      "file": "build/docs_media_ci.py",
+      "old": "r\"site/videos/([^/]+)\\.json\"",
+      "new": "r\"site/videos/(.+)\\.json\"",
+      "expect": "changed",
+      "why": "[MEDIA-03] سيناريو في مجلّدٍ فرعيّ يصير اسمًا فيه شرطةٌ مائلة.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mci-unknown-free",
+      "file": "build/docs_media_ci.py",
+      "old": "        if n not in known:\n",
+      "new": "        if False:\n",
+      "expect": "pick-unknown",
+      "why": "[MEDIA-03] اسمٌ بلا سيناريو يصل إلى الأداة بعد أن يُثبَّت الصوت.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mci-name-free",
+      "file": "build/docs_media_ci.py",
+      "old": "        if not valid(n):\n",
+      "new": "        if False:\n",
+      "expect": "pick-bad-name",
+      "why": "[MEDIA-03] اسمٌ فيه `;` أو `..` يصل إلى أمرٍ في الطرفية.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mci-dup",
+      "file": "build/docs_media_ci.py",
+      "old": "        if n not in seen:\n",
+      "new": "        if True:\n",
+      "expect": "pick-given",
+      "why": "[MEDIA-03] اسمٌ مكرَّرٌ في المُدخَل يُولَّد مرّتين ويُدفع صوتُه مرّتين.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mci-sha-free",
+      "file": "build/docs_media_ci.py",
+      "old": "    if not _SHA.fullmatch(sha or \"\"):\n",
+      "new": "    if False:\n",
+      "expect": "branch-bad-sha",
+      "why": "[MEDIA-03] بصمةٌ غيرُ صالحة تصل إلى git وسيطًا.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mci-deleted",
+      "file": "build/docs_media_ci.py",
+      "old": "\"--diff-filter=AM\", ",
+      "new": "",
+      "expect": "branch-diff",
+      "why": "[MEDIA-03] سيناريو محذوفٌ يُطلب توليدُه فيسقط السير.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mci-reupload",
+      "file": "build/docs_media_ci.py",
+      "old": "    return [f for f in files if f not in have]",
+      "new": "    return list(files)",
+      "expect": "to-upload",
+      "why": "[MEDIA-03] القائمُ في الإصدار يُعاد رفعُه فيسقط gh على الاسم المكرَّر.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mci-clobber",
+      "file": "build/docs_media_ci.py",
+      "old": "_gh(\"release\", \"upload\", tag, path)",
+      "new": "_gh(\"release\", \"upload\", tag, path, \"--clobber\")",
+      "expect": "upload",
+      "why": "[MEDIA-03] أصلٌ تُبنى به إيداعاتٌ سابقةٌ يُستبدل.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mci-uncached-free",
+      "file": "build/docs_media_ci.py",
+      "old": "        if not os.path.isfile(path):\n",
+      "new": "        if False:\n",
+      "expect": "upload-not-cached",
+      "why": "[MEDIA-03] يُطلب رفعُ ما لم يُولَّد هنا فيسقط gh بلا سببه.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-on-main",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "branches: ['video/**']",
+      "new": "branches: ['video/**', main]",
+      "expect": "wf-trigger",
+      "why": "[MEDIA-03] يجري على كلّ دفعٍ إلى main.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-if-main",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "    if: github.ref != 'refs/heads/main' && startsWith",
+      "new": "    if: startsWith",
+      "expect": "wf-not-main",
+      "why": "[MEDIA-03] تشغيلٌ يدويٌّ من main يدفع إليها مباشرةً بلا طلب.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-write-top",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "permissions:\n  contents: read\n",
+      "new": "permissions:\n  contents: write\n",
+      "expect": "wf-permissions",
+      "why": "[MEDIA-03] كلُّ وظيفةٍ بعدُ تكتب في المستودع.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-key-voice",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "          HAS_AZURE: ${{ secrets.MIHRAB_AZURE_SPEECH_KEY != '' && secrets.MIHRAB_AZURE_SPEECH_REGION != '' }}\n",
+      "new": "          HAS_AZURE: ${{ secrets.MIHRAB_AZURE_SPEECH_KEY != '' && secrets.MIHRAB_AZURE_SPEECH_REGION != '' }}\n          MIHRAB_AZURE_SPEECH_KEY: ${{ secrets.MIHRAB_AZURE_SPEECH_KEY }}\n",
+      "expect": "wf-secrets",
+      "why": "[MEDIA-03] المفتاحُ في خطوة pip وcurl: حزمةٌ مثبَّتةٌ تقرؤه.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-injection",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "--input \"$NAMES\" >> \"$GITHUB_OUTPUT\"",
+      "new": "--input \"${{ inputs.names }}\" >> \"$GITHUB_OUTPUT\"",
+      "expect": "wf-no-injection",
+      "why": "[MEDIA-03] اسمٌ من المُدخَل يصير شيفرةً في الطرفية قبل أن يُفحص.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-model-main",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "piper-voices/resolve/613b6e5ad36ddca4e70e171957291483dc244d9f/",
+      "new": "piper-voices/resolve/main/",
+      "expect": "wf-model-pinned",
+      "why": "[MEDIA-03] النموذجُ ما في main اليوم، لا ما جُرِّب.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-no-sha-check",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "            | sha256sum -c -\n",
+      "new": "            | cat\n",
+      "expect": "wf-model-pinned",
+      "why": "[MEDIA-03] نموذجٌ مستبدَلٌ يُقرأ بلا مطابقة.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-pip-loose",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "'piper-tts==1.9.0'",
+      "new": "'piper-tts'",
+      "expect": "wf-pip-pinned",
+      "why": "[MEDIA-03] إصدارٌ جديدٌ من piper يغيّر واجهته فيسقط السيرُ أو يتغيّر الصوت.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-publish-ignored",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "      - name: الرفعُ إلى الإصدار\n        if: steps.which.outputs.names != '' && env.PUBLISH == 'true'\n",
+      "new": "      - name: الرفعُ إلى الإصدار\n        if: steps.which.outputs.names != ''\n",
+      "expect": "wf-publish",
+      "why": "[MEDIA-03] معاينةٌ بلا نشرٍ ترفع إلى الإصدار أصلًا لا يُحذف.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-publish-dispatch-only",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "PUBLISH: ${{ github.event_name == 'push' || inputs.publish }}",
+      "new": "PUBLISH: ${{ inputs.publish }}",
+      "expect": "wf-publish-push",
+      "why": "[MEDIA-03] الدفعُ إلى `video/` يولّد ولا ينشر.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-force-push",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "if ! git push origin \"HEAD:$GITHUB_REF_NAME\"; then",
+      "new": "if ! git push --force origin \"HEAD:$GITHUB_REF_NAME\"; then",
+      "expect": "wf-push-branch",
+      "why": "[MEDIA-03] دفعٌ بالإجبار يمحو ما أودعه الكاتبُ أثناء التوليد.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-no-bash",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "    shell: bash\n",
+      "new": "    shell: sh\n",
+      "expect": "wf-bash",
+      "why": "[MEDIA-03] فشلُ git diff قبل أنبوبٍ يضيع.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-fetch-later",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "          python build/fetch_docs_media.py\n          for n in $NAMES; do\n            python build/make_docs_video.py \"$n\" --tts \"$TTS\"\n          done\n",
+      "new": "          for n in $NAMES; do\n            python build/make_docs_video.py \"$n\" --tts \"$TTS\"\n          done\n          python build/fetch_docs_media.py\n",
+      "expect": "wf-fetch-first",
+      "why": "[MEDIA-03] الموقعُ يُبنى بلا فيديو القفل فيسقط فحصُه.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mci-renames",
+      "file": "build/docs_media_ci.py",
+      "old": "\"--no-renames\", ",
+      "new": "",
+      "expect": "branch-real-git",
+      "why": "[MEDIA-03] سيناريو منقولٌ باسمٍ جديد يظهر «R» فيسقط من AM: لا فيديو للاسم الجديد.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mci-base-head",
+      "file": "build/docs_media_ci.py",
+      "old": "_git(\"merge-base\", \"origin/main\", sha)",
+      "new": "_git(\"merge-base\", \"HEAD\", sha)",
+      "expect": "branch-diff",
+      "why": "[MEDIA-03] يُقاس من رأس الفرع لا من main: لا شيء يتغيّر فلا شيء يُولَّد.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mci-race-off",
+      "file": "build/docs_media_ci.py",
+      "old": "        except SystemExit:\n",
+      "new": "        except ValueError:\n",
+      "expect": "upload-race",
+      "why": "[MEDIA-03] فرعان رفعا البايتاتِ نفسَها: الثاني يسقط على أصلٍ هو هو.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mci-race-swallow",
+      "file": "build/docs_media_ci.py",
+      "old": "            if name not in assets():\n                raise\n",
+      "new": "            pass\n",
+      "expect": "upload-fails",
+      "why": "[MEDIA-03] رفعٌ فشل لمفتاحٍ خاطئ يمرّ أخضرَ والأصلُ غائب.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mci-preview-no-lock",
+      "file": "build/docs_media_ci.py",
+      "old": "    shutil.copyfile(LOCK, os.path.join(out, os.path.basename(LOCK)))\n",
+      "new": "",
+      "expect": "preview",
+      "why": "[MEDIA-03] المعاينةُ بلا قفل: لا تُعرف بصمتُها.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mci-main-key",
+      "file": "build/docs_media_ci.py",
+      "old": "print(\"names=%s\"",
+      "new": "print(\"name=%s\"",
+      "expect": "main-names",
+      "why": "[MEDIA-03] ‏`steps.which.outputs.names` فارغٌ دائمًا: لا شيء يُولَّد والتشغيلُ أخضر.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mci-main-recheck",
+      "file": "build/docs_media_ci.py",
+      "old": "    names = pick(\" \".join(a.names), [], known)\n",
+      "new": "    names = a.names\n",
+      "expect": "main-recheck",
+      "why": "[MEDIA-03] ‏`upload` و`files` يأخذان اسمًا بلا فحص.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mci-files-sep",
+      "file": "build/docs_media_ci.py",
+      "old": "print(\"\\n\".join(branch_files(names)))",
+      "new": "print(\" \".join(branch_files(names)))",
+      "expect": "main-files",
+      "why": "[MEDIA-03] ‏xargs يأخذ المساراتِ كلمةً واحدة.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mci-name-prefix",
+      "file": "build/docs_media_ci.py",
+      "old": "return bool(_NAME.fullmatch(name))",
+      "new": "return bool(_NAME.match(name))",
+      "expect": "name-newline",
+      "why": "[MEDIA-03] اسمٌ بسطرٍ جديدٍ يضيف سطرًا إلى $GITHUB_OUTPUT.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-no-retry",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "            if ! git rebase -q --empty=keep --onto FETCH_HEAD \"$GEN_SHA\" || ! git push origin \"HEAD:$GITHUB_REF_NAME\"; then",
+      "new": "            if ! git push origin \"HEAD:$GITHUB_REF_NAME\"; then",
+      "expect": "wf-push-branch",
+      "why": "[MEDIA-03] دفعٌ رُفض لأنّ الفرعَ تقدّم يُعاد كما هو فيُرفض ثانيةً.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-depth",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "          fetch-depth: 0\n",
+      "new": "          fetch-depth: 1\n",
+      "expect": "wf-branch-tip",
+      "why": "[MEDIA-03] بلا التاريخ لا نقطةَ افتراقٍ عن main: يسقط كلُّ تشغيل.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-tag-run",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "github.ref != 'refs/heads/main' && startsWith(github.ref, 'refs/heads/')",
+      "new": "github.ref != 'refs/heads/main'",
+      "expect": "wf-not-main",
+      "why": "[MEDIA-03] تشغيلٌ من وسمٍ يدفع فرعًا باسم الوسم.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-preview-cache",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "path: ${{ runner.temp }}/preview/",
+      "new": "path: site/.video-cache/",
+      "expect": "wf-publish",
+      "why": "[MEDIA-03] المعاينةُ كلُّ فيديو في المخبأ لا ما وُلِّد.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-nothing-silent",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "              >> \"$GITHUB_STEP_SUMMARY\"\n          fi\n\n      - name: الأدوات",
+      "new": "              >> /dev/null\n          fi\n\n      - name: الأدوات",
+      "expect": "wf-nothing-summary",
+      "why": "[MEDIA-03] تشغيلٌ بلا ما يُولَّد أخضرُ صامت.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-voice-silent",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "قبل الدمج.\" \\\n            >> \"$GITHUB_STEP_SUMMARY\"",
+      "new": "قبل الدمج.\" \\\n            >> /dev/null",
+      "expect": "wf-voice-summary",
+      "why": "[MEDIA-03] فيديو بـPiper يُرفع ولا يُعرف أنّه Piper.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-secrets-json",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "HAS_AZURE: ${{ secrets.MIHRAB_AZURE_SPEECH_KEY != '' && secrets.MIHRAB_AZURE_SPEECH_REGION != '' }}",
+      "new": "HAS_AZURE: ${{ toJSON(secrets) }}",
+      "expect": "wf-secrets",
+      "why": "[MEDIA-03] الأسرارُ كلُّها في خطوة pip وcurl.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-unnamed-step",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "      - name: المعاينة\n        if: steps.which.outputs.names != ''\n",
+      "new": "      - if: steps.which.outputs.names != ''\n",
+      "expect": "wf-steps-named",
+      "why": "[MEDIA-03] خطوةٌ بلا اسمٍ تفوت فحوصَ الأسرار والحقن.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-step-shell",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "      - name: الأدوات\n        if: steps.which.outputs.names != ''\n",
+      "new": "      - name: الأدوات\n        if: steps.which.outputs.names != ''\n        shell: sh\n",
+      "expect": "wf-bash",
+      "why": "[MEDIA-03] خطوةٌ تغيّر الصدفةَ فيضيع pipefail.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-pip-third",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "          pip install -q 'piper-tts==1.9.0'\n",
+      "new": "          pip install -q 'piper-tts==1.9.0'\n          pip install -q onnxruntime\n",
+      "expect": "wf-pip-pinned",
+      "why": "[MEDIA-03] حزمةٌ بلا إصدارٍ مثبَّت تغيّر الصوتَ أو تُسقطه.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-job-perm",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "      contents: write   #",
+      "new": "      contents: write\n      actions: write   #",
+      "expect": "wf-permissions",
+      "why": "[MEDIA-03] مفتاحُ السير يكتب في Actions أيضًا.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mci-trailer-name-only",
+      "file": "build/docs_media_ci.py",
+      "old": "    return [n for n in cand if done.get(n) != blob(sha, n)]",
+      "new": "    return [n for n in cand if n not in done]",
+      "expect": "branch-stale",
+      "why": "[MEDIA-03] سيناريو عُدِّل بعد توليده يُحسب مولَّدًا لأنّ اسمَه في إيداعٍ قديم.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mci-trailer-anywhere",
+      "file": "build/docs_media_ci.py",
+      "old": "_TRAILER = re.compile(r\"(?m)^Mihrab-Scenario:",
+      "new": "_TRAILER = re.compile(r\"(?m)Mihrab-Scenario:",
+      "expect": "branch-stale",
+      "why": "[MEDIA-03] سطرٌ يذكر البصمةَ في وسطه (اقتباسٌ في رسالة إنسان) يُحسب توليدًا.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mci-log-range",
+      "file": "build/docs_media_ci.py",
+      "old": "\"%s..%s\" % (base, sha)",
+      "new": "sha",
+      "expect": "branch-diff",
+      "why": "[MEDIA-03] إيداعاتُ main كلُّها تُقرأ: بصمةٌ من فرعٍ قديمٍ دُمج تُخفي سيناريو لم يُولَّد هنا.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mci-message-no-trailer",
+      "file": "build/docs_media_ci.py",
+      "old": "    out += [\"Mihrab-Scenario: %s %s\" % (n, blob(sha, n)) for n in names]\n",
+      "new": "",
+      "expect": "message",
+      "why": "[MEDIA-03] إيداعُ السير بلا بصمة: كلُّ دفعٍ يولّد كلَّ شيءٍ ثانيةً.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mci-message-sha-free",
+      "file": "build/docs_media_ci.py",
+      "old": "        if not _SHA.fullmatch(a.sha):\n",
+      "new": "        if False:\n",
+      "expect": "main-message-sha",
+      "why": "[MEDIA-03] بصمةٌ غيرُ صالحة تصل إلى git rev-parse.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mci-preview-video-only",
+      "file": "build/docs_media_ci.py",
+      "old": "        for src in (os.path.join(CACHE, f), os.path.join(VIDEO_DIR, n + \".png\"), os.path.join(VIDEO_DIR, n + \".vtt\")):",
+      "new": "        for src in (os.path.join(CACHE, f),):",
+      "expect": "preview",
+      "why": "[MEDIA-03] المعاينةُ بلا غلافٍ ولا ترجمة.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-rebase-over-scenario",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "            if ! git diff --quiet \"$GEN_SHA\" FETCH_HEAD -- 'site/videos/*.json'; then",
+      "new": "            if false; then",
+      "expect": "wf-push-branch",
+      "why": "[MEDIA-03] فيديو من نسخةٍ قديمة يُبنى فوق تعديلٍ أحدث ويُحسب مولَّدًا منه.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-no-allow-empty",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "git commit -q --allow-empty -F -",
+      "new": "git commit -q -F -",
+      "expect": "wf-commit-trailer",
+      "why": "[MEDIA-03] توليدٌ لم يغيّر ملفًّا لا يُكتب: يُعاد مع كلّ دفع.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-sha-trigger",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "          ref: ${{ github.ref }}\n",
+      "new": "",
+      "expect": "wf-branch-tip",
+      "why": "[MEDIA-03] تشغيلٌ انتظر في الطابور يولّد من إيداعٍ قديم فيخسر سباقَ الدفع.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-fail-silent",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "(‏Re-run jobs).\" \\\n                >> \"$GITHUB_STEP_SUMMARY\"",
+      "new": "(‏Re-run jobs).\" \\\n                >> /dev/null",
+      "expect": "wf-push-summary",
+      "why": "[MEDIA-03] دفعٌ فشل والملخّصُ صامت.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-key-env",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "          python build/fetch_docs_media.py\n          for n in $NAMES; do\n",
+      "new": "          echo \"K=$MIHRAB_AZURE_SPEECH_KEY\" >> \"$GITHUB_ENV\"\n          python build/fetch_docs_media.py\n          for n in $NAMES; do\n",
+      "expect": "wf-secrets",
+      "why": "[MEDIA-03] المفتاحُ يخرج من خطوة التوليد إلى ما بعدها.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-run-folded",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "        run: python build/docs_media_ci.py upload $NAMES",
+      "new": "        run: >\n          python build/docs_media_ci.py upload $NAMES",
+      "expect": "wf-run-forms",
+      "why": "[MEDIA-03] صيغةٌ لا تقرؤها الفحوص: ما فيها يفوت فحصَ الحقن.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-not-main-or",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "startsWith(github.ref, 'refs/heads/')",
+      "new": "startsWith(github.ref, 'refs/heads/') || true",
+      "expect": "wf-not-main",
+      "why": "[MEDIA-03] شرطٌ يصدق دائمًا: يجري على main.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-curl-extra",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "          pip install -q 'piper-tts==1.9.0'\n",
+      "new": "          pip install -q 'piper-tts==1.9.0'\n          curl -fsSL -o \"$RUNNER_TEMP/x\" https://example.com/x\n",
+      "expect": "wf-model-pinned",
+      "why": "[MEDIA-03] ملفٌّ يُجلَب بلا بصمة.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-sha-or-true",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "            | sha256sum -c -\n",
+      "new": "            | sha256sum -c - || true\n",
+      "expect": "wf-model-pinned",
+      "why": "[MEDIA-03] بصمةٌ لا تطابق ويمضي.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-guard-polarity",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "            if ! git diff --quiet \"$GEN_SHA\" FETCH_HEAD -- 'site/videos/*.json'; then",
+      "new": "            if git diff --quiet \"$GEN_SHA\" FETCH_HEAD -- 'site/videos/*.json'; then",
+      "expect": "wf-push-branch",
+      "why": "[MEDIA-03] الشرطُ مقلوب: يُترك ما يجب نقلُه، ويُبنى فيديو قديمٌ فوق سيناريو تغيّر.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mci-trailer-oldest",
+      "file": "build/docs_media_ci.py",
+      "old": "        done.setdefault(name, b)",
+      "new": "        done[name] = b",
+      "expect": "branch-stale",
+      "why": "[MEDIA-03] أقدمُ توليدٍ يُحسب لا أحدثُه: سيناريو أُعيد إلى نسخةٍ وُلِّدت قبلُ يبقى بفيديو نسخةٍ بعدها.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mci-log-unordered",
+      "file": "build/docs_media_ci.py",
+      "old": "_git(\"log\", \"--topo-order\", \"--format=%B\"",
+      "new": "_git(\"log\", \"--format=%B\"",
+      "expect": "branch-diff",
+      "why": "[MEDIA-03] ترتيبُ الوقت لا الشجرة: فرعٌ جانبيٌّ دُمج قد يسبق توليدًا بعده.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-rebase-all",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "git rebase -q --empty=keep --onto FETCH_HEAD \"$GEN_SHA\" ||",
+      "new": "git rebase -q --empty=keep FETCH_HEAD ||",
+      "expect": "wf-push-branch",
+      "why": "[MEDIA-03] يُعاد كلُّ ما في الفرع لا إيداعُ السير وحدَه: ما حذفه دفعٌ بالإجبار يعود.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mwf-rebase-drop-empty",
+      "file": ".github/workflows/docs-media.yml",
+      "old": "git rebase -q --empty=keep --onto",
+      "new": "git rebase -q --onto",
+      "expect": "wf-push-branch",
+      "why": "[MEDIA-03] إيداعُ السير الفارغُ يسقط في النقل فتسقط بصمتُه: يُعاد التوليدُ مع كلّ دفع.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mci-dispatch-replaces",
+      "file": "build/docs_media_ci.py",
+      "old": "    names = names + list(branch_names)",
+      "new": "    names = names or list(branch_names)",
+      "expect": "pick-given",
+      "why": "[MEDIA-03] تشغيلٌ بيدك يُسقط ما يحتاجه الفرع: حلّ محلَّ تشغيلٍ ينتظر فبقي سيناريو بلا فيديو.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "mci-main-dispatch-no-branch",
+      "file": "build/docs_media_ci.py",
+      "old": "        names = pick(given, branch_names(a.sha), known)",
+      "new": "        names = pick(given, [] if given else branch_names(a.sha), known)",
+      "expect": "main-input",
+      "why": "[MEDIA-03] ‏`names` بالمُدخَل لا يسأل الفرعَ ما يحتاجه.",
+      "guardFile": "tests/docs/test_docs_media_ci.py",
+      "guard": "python tests/docs/test_docs_media_ci.py"
+    },
+    {
+      "id": "ft-icons-gulp-icon-dropped",
+      "file": "build/patch_filetype_icons.py",
+      "old": "              \"handlebars\", \"log\", \"lua\", \"makefile\", \"objc\", \"ocaml\", \"perl\", \"r\", \"rst\", \"rust\", \"svg\",\n",
+      "new": "              \"handlebars\", \"log\", \"lua\", \"makefile\", \"objc\", \"ocaml\", \"perl\", \"r\", \"rst\", \"svg\",\n",
+      "expect": "يقرن امتداداتٍ بأيقوناتٍ لا تُشحن",
+      "why": "[BR-07] أيقونةُ Rust لا تُضمّ إلى قائمة التحزيم والسجلُّ يشير إليها: ملفّاتُ ‎.rs‎ في مستكشف ويندوز بلا أيقونةٍ أصلًا.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "ft-icons-win-ext-back-to-default",
+      "file": "build/patch_filetype_icons.py",
+      "old": "    \".r\": \"r\", \".rs\": \"rust\", \".rst\": \"rst\",",
+      "new": "    \".r\": \"r\", \".rs\": \"default\", \".rst\": \"rst\",",
+      "expect": "ولا يقرنها سجلُّ ويندوز",
+      "why": "[BR-07] امتدادُ ‎.rs‎ يبقى على default في سجلّ ويندوز: أيقونةُ Rust تُشحن ميّتةً، وملفّاتُ Rust أوراقُ default.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "ft-icons-darwin-row-dropped",
+      "file": "build/patch_filetype_icons.py",
+      "old": "\t\tdarwinBundleDocumentType(['rs'], 'rust', 'Rust source code'),\n",
+      "new": "",
+      "expect": "المنبعُ المُرقَّع ≠ BRANDING_FILETYPES_MAC",
+      "why": "[BR-07] نوعُ Rust يُنزع من كتلة default في Info.plist ولا يُعاد بأيقونته: ملفّاتُ ‎.rs‎ في Finder بلا اقترانٍ بمحراب.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "ft-icons-inject-run-dropped",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "    \"${_MIHRAB_PY}\" ../.mihrab-patch-filetype-icons.py . || { echo \"محراب: فشلت رُقعة أيقونات أنواع الملفّات\" >&2; exit 1; }\n",
+      "new": "    : ../.mihrab-patch-filetype-icons.py . || { echo \"محراب: فشلت رُقعة أيقونات أنواع الملفّات\" >&2; exit 1; }\n",
+      "expect": "يُنسَخ ولا يُحقَن حقنًا قاتلًا",
+      "why": "[BR-07] المرقِّعُ يُنسَخ ولا يُشغَّل: تُشحن أيقوناتُ الأنواع الجديدة (25 في ويندوز و27 في macOS) لا يشير إليها شيء، وملفّاتُ Rust وLua أوراقُ default.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "l2-iss-ext-default-accepted",
+      "file": "tests/bundle/check_injected.py",
+      "old": "            if rows.get(ext) != icon]\n",
+      "new": "            if ext not in rows]\n",
+      "expect": "مِجَسُّ L2 لا يرى كلَّ امتدادٍ في code.iss غيرِ المُرقَّع على default",
+      "why": "[BR-07] مِجَسُّ L2 يكتفي بوجود سطر الامتداد في code.iss: رقعةٌ لم تُطبَّق تمرّ، ويُشحن المُثبِّتُ بأيقونة default لكلّ لغة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "l2-iss-unshipped-accepted",
+      "file": "tests/bundle/check_injected.py",
+      "old": "    errs += [f\"{ext} ⇐ {icon}.ico لا تُشحن\" for ext, icon in sorted(rows.items()) if icon not in shipped]\n",
+      "new": "",
+      "expect": "سجلٌّ يشير إلى أيقونةٍ لا تُشحن يمرّ في مِجَسّ L2",
+      "why": "[BR-07] مِجَسُّ L2 لا يسأل هل الأيقونةُ التي يشير إليها السجلُّ مشحونة: ملفٌّ مقترنٌ بلا أيقونةٍ في المستكشف والحزمةُ خضراء.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "ft-icons-ext-wrong-shipped-icon",
+      "file": "build/patch_filetype_icons.py",
+      "old": "\".pm\": \"perl\"",
+      "new": "\".pm\": \"php\"",
+      "expect": "ويندوز php وmacOS perl",
+      "why": "[BR-07] ‎.pm‎ يُقرن في ويندوز بأيقونة PHP: الأيقونةُ مشحونة وPerl ما زال له امتداداتٌ أخرى، فلا ميّتَ ولا غائب — وملفّاتُ وحدات Perl في المستكشف بأيقونة لغةٍ أخرى.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "ft-icons-mac-default-array-kept",
+      "file": "build/patch_filetype_icons.py",
+      "old": "        ((\"'containerfile', 'ctp', 'dot', 'edn', 'handlebars', 'hbs', 'ml', 'mli',\",),\n         \"// \" + MARK + \": containerfile ctp dot edn handlebars hbs ml mli ⇐ أيقوناتُها أعلاه\", 1),\n",
+      "new": "",
+      "expect": "في macOS بأيقونتين",
+      "why": "[BR-07] ‎.hbs‎ و‎.ml‎ وأخواتُها تبقى في مصفوفة default وتُضاف بأيقوناتها: امتدادٌ في نوعين في Info.plist، ويختار LaunchServices أحدَهما اعتباطًا فقد تبقى أيقونةُ default.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "ft-icons-darwin-ext-typo",
+      "file": "build/patch_filetype_icons.py",
+      "old": "darwinBundleDocumentType(['fsx', 'fsscript'], 'fsharp', 'F# script'),",
+      "new": "darwinBundleDocumentType(['fsx', 'fscript'], 'fsharp', 'F# script'),",
+      "expect": "أسقط fsscript",
+      "why": "[BR-07] امتدادٌ مُصحَّفٌ في _DARWIN_ADD: ‎.fsscript‎ يُنزع من مصفوفة default ولا يعود — سكربتاتُ F# بلا اقترانٍ بمحراب في Finder، والعددُ لم يتغيّر.",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py"
     },

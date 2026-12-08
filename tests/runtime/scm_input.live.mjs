@@ -43,19 +43,22 @@
 // المستخدم أبدًا: يُصنَع مستودعٌ زائلٌ في `tmp`، ويُمحى بعد القياس. وملفُّ التعريف معزولٌ
 // كذلك (‏`--user-data-dir` مؤقّت) — القاعدةُ نفسُها المكتوبةُ في `unicode_guard.live.mjs`.
 //
-// الاستعمال: node tests/runtime/scm_input.live.mjs [--keep]
+// الاستعمال: node tests/runtime/scm_input.live.mjs [--keep] [--port N] [--exe مسار/Mihrab.exe]
+//   ‏`--exe` لقياس حزمةٍ غيرِ `.upstream` (حزمةِ CI مثلًا)، و`--port` حين يشغل المنفذَ غيرُنا.
 // خرج 0 = القياسُ تمّ (نجاحًا أو بفجوةٍ **معلَنة**) · 1 = تأكيدٌ فشل · 2 = خطأ تشغيليّ.
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CDP, sleep, key, MOD } from "./harness.mjs";
+import { CDP, sleep, key, MOD, flagOrExit, portArgOrExit, assertPortFree } from "./harness.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, "upstream.json"), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })(); // جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
-const EXE = join(ROOT, ".upstream", "VSCode-win32-x64", "Mihrab.exe");
-const PORT = 9335;
+const argv = process.argv.slice(2);
+const EXE_DEFAULT = join(ROOT, ".upstream", "VSCode-win32-x64", "Mihrab.exe");
+const EXE = flagOrExit(argv, "--exe", EXE_DEFAULT, "D:/…/Mihrab.exe");
+const PORT = portArgOrExit(argv, 9335);
 const KEEP = process.argv.includes("--keep");
 
 /** المقيسُ في VA-04 و TY-02 — يُقرآن هنا **للمقارنة** لا لإعادة اشتقاقهما. */
@@ -66,15 +69,21 @@ const INK_FLOOR_EM = JSON.parse(readFileSync(
   join(ROOT, "tests", "dx", "arabic_ink.measured.json"), "utf8")).composedInkEm;
 
 const log = m => console.log(`▶ ${m}`);
-let failed = 0;
+let failed = 0, passed = 0, gaps = 0;
 const ok = (cond, name, detail = "") => {
-  if (cond) console.log(`  ✅ ${name}${detail ? " — " + detail : ""}`);
+  if (cond) { passed++; console.log(`  ✅ ${name}${detail ? " — " + detail : ""}`); }
   else { failed++; console.log(`  ❌ ${name}${detail ? "\n       " + detail : ""}`); }
 };
 /** فجوةٌ **معلَنة**: لم يُقَس، ويُقال إنّه لم يُقَس. لا `pass` ولا دفنٌ في «لم ينفتح». */
-const gap = (name, why) => console.log(`  ⏭️  ${name} — غير مقيس (فجوة معلَنة): ${why}`);
+const gap = (name, why) => { gaps++; console.log(`  ⏭️  ${name} — غير مقيس (فجوة معلَنة): ${why}`); };
 
-if (!existsSync(EXE)) { console.error(`❌ لا حزمة مشحونة: ${EXE}`); process.exit(2); }
+if (!existsSync(EXE)) {
+  console.error(EXE === EXE_DEFAULT
+    ? `❌ لا حزمةَ في .upstream: ${EXE}
+   ابنِها بـ bash build/build.sh، أو مرِّر حزمةً جاهزة: --exe D:/…/Mihrab.exe`
+    : `❌ مسارُ --exe غيرُ موجود: ${EXE}`);
+  process.exit(2);
+}
 
 // ───────────────────────── المستودعُ الزائل ─────────────────────────
 const tmp = mkdtempSync(join(tmpdir(), "mihrab-sc01-"));
@@ -113,6 +122,9 @@ function buildRepo() {
 // «الاستعادةُ» تغييرًا ثانيًا يُقرأ انتقالًا.
 const BASE_SETTINGS = {
   "window.restoreWindows": "none",
+  // صفحةُ الترحيب تُفتَح أمامَ الملفّ في الحزمة المشحونة فلا يبقى سطرُ محرّرٍ ظاهرٌ ضابطًا،
+  // فتُبلَّغ فجواتٌ في الأشكال السياقيّة والتجدّد الحيّ لا سببَ لها — كما في glass.live.mjs.
+  "workbench.startupEditor": "none",
   "git.mergeEditor": true,
   "git.openRepositoryInParentFolders": "always",
 };
@@ -139,6 +151,13 @@ const launch = () => {
   ], { detached: false, stdio: "ignore", env: cleanEnv() });
 };
 const kill = () => { try { proc && proc.kill(); } catch { /* */ } };
+// ‏محوُ المستودع الزائل **لا يغيّر حكمَ القياس**: عمليّاتُ Electron الفرعيّة قد تُمسك ملفّاتِ
+// الذاكرة بعد خروج الرئيسة (EBUSY على ويندوز)، فيُعاد المحوُ ثمّ يُنبَّه ولا يُرمى — وإلّا خرج
+// قياسٌ سليمٌ بـ1 («تأكيدٌ فشل»).
+const wipeTmp = () => {
+  try { rmSync(tmp, { recursive: true, force: true, maxRetries: 8, retryDelay: 500 }); }
+  catch (e) { console.warn(`⚠️ تعذّر محوُ ${tmp} (${e.code || e.message}، تُمسكه عمليّةٌ فرعيّة) — حكمُ القياس لم يتأثّر؛ امحه يدويًّا بعد إغلاق Mihrab`); }
+};
 
 async function attach(timeoutMs = 120000) {
   const t0 = Date.now();
@@ -168,6 +187,31 @@ async function openScm(cdp) {
     await key(cdp, 71, "KeyG", 0); await sleep(1500);
   }
   return false;
+}
+
+/** الجملةُ المحقونة: مشكولةٌ بحبرٍ حدّيّ. والمقارنةُ بعد تطبيع الفراغات (Monaco يرسم ‎U+00A0‎). */
+const INJECTED = "أصلِحُ اتّجاهَ العدسةِ في مِحرابٍ";
+const norm = s => String(s ?? "").replace(/[\u00a0\u200b]/g, " ").replace(/\s+/g, " ").trim();
+
+/** هل التركيزُ داخل صندوق رسالة الالتزام؟ المستلِمُ `.native-edit-context` (‏editContext افتراضُه
+ *  true على المنصّات الأصليّة، editorOptions.ts) أو `textarea` حين يُطفأ — والحكمُ بالحاوية يشملهما. */
+const SCM_FOCUSED = `!!document.activeElement?.closest('.scm-view .scm-editor-container')`;
+
+/**
+ * يركّز الصندوق ⇒ «click» أو «fallback» إن **صار التركيزُ فيه فعلًا**، وإلّا false. النقرةُ على `.view-lines` (سطحُ
+ * الكتابة) لا على `.monaco-editor` كلِّه: وسطُ الحاوية قد يقع على عنصرٍ يعلوها فتُرفض
+ * النقرة. وإن لم تكفِ النقرةُ يُركَّز مستلِمُ الإدخال مباشرة (أيُّهما وُجد)، ثمّ يُسأل ثانيةً.
+ */
+async function focusScmInput(cdp) {
+  await clickSelector(cdp, ".scm-view .scm-editor-container .view-lines");
+  if (await cdp.evaluate(SCM_FOCUSED)) return "click";
+  await cdp.evaluate(`document.querySelector('.scm-view .scm-editor-container .native-edit-context, .scm-view .scm-editor-container textarea')?.focus()`);
+  await sleep(300);
+  if (!(await cdp.evaluate(SCM_FOCUSED))) return false;
+  // ‏**الاحتياطُ يُعلَن**: نجاحُه والنقرةُ فاشلةٌ قد يعني عنصرًا يغطّي الصندوقَ في طريق المستخدم
+  // الفعليّ، أو مُحدِّدًا انكسر مع تحديث المنبع — إنذارٌ مبكرٌ لا فشل.
+  log("ℹ️  النقرُ لم يُركّز الصندوق، فرُكِّز برمجيًّا (focus) — افحص ما يعلو .scm-editor-container");
+  return "fallback";
 }
 
 /** ينقر مركزَ عنصرٍ بإحداثيّةٍ محسوبةٍ **بعد التحقّق من إصابته** (لا إحداثيّةَ ثابتة). */
@@ -347,6 +391,7 @@ try {
   const mergeOut = buildRepo();
   log(`git merge: ${mergeOut.trim().split("\n").slice(-1)[0]}`);
 
+  await assertPortFree(PORT, () => { if (!KEEP) wipeTmp(); }); // قبيل الإطلاق: بينهما ثوانٍ من git
   log("إطلاق النسخة المشحونة بملفّ تعريفٍ معزول…");
   launch();
   const cdp = await attach();
@@ -355,9 +400,22 @@ try {
   // **الضابطُ أوّلًا:** يُفتَح ملفٌّ في جزء المحرّر بـ`Ctrl+P` واسمِ الملفّ — لا باسم أمرٍ
   // مترجَم. بلا سطرِ محرّرٍ مُصيَّرٍ لا ضابطَ لقياس الأشكال السياقيّة، فيُبلَّغ «غير مقيس»
   // بلا سببٍ حقيقيّ — وهو تخطٍّ يُخفي نتيجةً كانت ستُقاس.
-  await key(cdp, 80, "KeyP", MOD.CTRL); await sleep(1200);
-  await cdp.cmd("Input.insertText", { text: "ثانٍ" }); await sleep(1500);
-  await key(cdp, 13, "Enter"); await sleep(2500);
+  // والكتابةُ **بعد التحقّق من ظهور الفتح السريع**: وإلّا ذهبت «ثانٍ» ثمّ Enter إلى الملفّ الضابط.
+  // والسؤالُ **بالتركيز** كما في SCM_FOCUSED، وبحلقةٍ لا بانتظارٍ ثابت. وإن لم يظهر يُقال ذلك
+  // ويُغلَق بـEscape، كي لا تذهب ضغطاتُ openScm إلى نافذةٍ ظهرت متأخّرة.
+  await key(cdp, 80, "KeyP", MOD.CTRL);
+  let quickOpen = false;
+  for (let i = 0; i < 10 && !quickOpen; i++) {
+    await sleep(300);
+    quickOpen = await cdp.evaluate(`!!document.activeElement?.closest('.quick-input-widget')`);
+  }
+  if (quickOpen) {
+    await cdp.cmd("Input.insertText", { text: "ثانٍ" }); await sleep(1500);
+    await key(cdp, 13, "Enter"); await sleep(2500);
+  } else {
+    await key(cdp, 27, "Escape"); await sleep(300);
+    log("ℹ️  الفتحُ السريع لم يستلم التركيزَ بعد Ctrl+P — الضابطُ من سطر الأوامر وحده (ثانٍ.txt)");
+  }
 
   // ═══ (أ) SC-01 — قياسُ صندوق رسالة الالتزام ═══
   const opened = await openScm(cdp);
@@ -367,18 +425,30 @@ try {
     // الصندوقُ الفارغُ لا مقامَ فيه يُقاس: نحقن جملةً **مشكولةً** (حبرٌ حدّيٌّ فعلًا)
     // ونقرؤها استرجاعًا بنزع `​`. ولا نعتمد على قيمةٍ يعيدها الإدخال: الصندوقُ
     // محرّرُ Monaco فلا حقلَ يُقَرّ.
-    await clickSelector(cdp, ".scm-view .scm-editor-container .monaco-editor");
-    await sleep(400);
+    // ‏**التركيزُ يُتحقَّق منه قبل أيّ ضغطة.** نقرةٌ لا تصيب الصندوق تترك التركيزَ في المحرّر
+    // الرئيس، فيمحو Ctrl+A ثمّ Delete ملفًّا مفتوحًا ويُكتب النصُّ فيه، ثمّ يجد القياسُ
+    // الصندوقَ فارغًا فيُبلِّغ فجوةً لا سببَ لها — وقع ذلك على حزمة CI ‎1.143.18172‎.
+    const focused = await focusScmInput(cdp);
     // ‏**git يملأ الصندوقَ برسالة الدمج** («‏Merge branch…») في مستودعٍ متعارض. فلولا
     // التفريغُ لَقِسنا سلسلةً إنجليزيّةً ظنًّا أنّها جملتُنا العربيّة — قياسٌ صحيحُ الرقم
     // خاطئُ الموضوع. ‏(Ctrl+A داخل صندوقٍ **نملكه** لا في محرّر المستخدم.)
-    await key(cdp, 65, "KeyA", MOD.CTRL); await sleep(200);
-    await key(cdp, 46, "Delete"); await sleep(300);
-    await cdp.cmd("Input.insertText", { text: "أصلِحُ اتّجاهَ العدسةِ في مِحرابٍ" });
-    await sleep(1200);
-    const m = await cdp.evaluate(MEASURE);
+    if (focused) {
+      await key(cdp, 65, "KeyA", MOD.CTRL); await sleep(200);
+      await key(cdp, 46, "Delete"); await sleep(300);
+      await cdp.cmd("Input.insertText", { text: INJECTED });
+      await sleep(1200);
+    }
+    const m = focused ? await cdp.evaluate(MEASURE) : null;
     if (!m || !m.present) {
-      gap("SC-01: صندوق رسالة الالتزام", m ? m.why : "تعذّر التقييم");
+      gap("SC-01: صندوق رسالة الالتزام", !focused
+        ? "لم يستلم الصندوقُ التركيزَ (لا بالنقر على .view-lines ولا بـfocus المباشر)، فلم يُكتب فيه شيء — أعِد بـ--keep وافحص ما يعلو .scm-editor-container"
+        : m ? m.why : "تعذّر التقييم");
+    } else if (norm(m.text).length < 4 || !norm(INJECTED).startsWith(norm(m.text))) {
+      // ‏**القياسُ على الجملة المحقونة لا على ما بقي في الصندوق**: التركيزُ في الصندوق لا يُثبت أنّ
+      // التفريغَ والكتابةَ وقعا. رسالةُ الدمج الإنجليزيّة تمرّ على توكيدات الاتّجاه والسطر والوجه
+      // فيخضرّ قياسٌ صحيحُ الرقم خاطئُ الموضوع. والمقيسُ **السطرُ المرئيُّ الأوّل** (الصندوقُ ضيّقٌ
+      // فيلفّ الجملة)، فالشرطُ أن يكون بدايتَها لا أن يساويها.
+      gap("SC-01: صندوق رسالة الالتزام", `الصندوقُ لا يحوي الجملةَ المحقونة بل «${m.text.slice(0, 60)}»`);
     } else {
       console.log(`  · المقيس: خطّ «${m.fontFamily}» ${m.fontSizePx}px · سطر ${m.lineHeightPx}px ` +
                   `(${m.lineHeightEm}em) · تفاوت ${(m.monoSpread * 100).toFixed(1)}٪`);
@@ -631,11 +701,13 @@ try {
 } catch (e) {
   console.error(`❌ خطأ تشغيليّ: ${e.message}`);
   kill();
-  if (!KEEP) rmSync(tmp, { recursive: true, force: true });
+  if (!KEEP) wipeTmp();
   process.exit(2);
 }
 
 await sleep(1000);
-if (!KEEP) rmSync(tmp, { recursive: true, force: true });
-console.log(failed ? `─── ${failed} تأكيدًا فشل ───` : "─── قياسُ SC-01/SC-02 تمّ ───");
+if (!KEEP) wipeTmp();
+// ‏**الختامُ يعدّ الفجوات**: «تمّ» وحدَها كانت تجمع «قِيس كلُّه» و«كلُّه فجوات» في الخروج 0،
+// فلم تُكشف الفجوةُ الصامتةُ على حزمة CI إلّا لمن قرأ السجلَّ سطرًا سطرًا.
+console.log(`─── ${passed} نجح · ${gaps} فجوة معلَنة · ${failed} فشل ───`);
 process.exit(failed ? 1 : 0);

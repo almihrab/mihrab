@@ -1178,16 +1178,10 @@ from lint_checks import langpack  # noqa: E402,F401
 
 
 # ───────────────────── L0-6: lint طبقة CSS ─────────────────────
-def _strip_css_comments(text):
-    out, i, n = [], 0, len(text)
-    while i < n:
-        if text[i:i + 2] == "/*":
-            j = text.find("*/", i + 2)
-            i = (j + 2) if j != -1 else n
-        else:
-            out.append(text[i])
-            i += 1
-    return "".join(out)
+# ‏قراءةُ CSS ومحدِّداتُ الزجاج مشتركةٌ مع فجوة وبطاقة وL0-8 فتسكن مساعدًا [TST-04]؛ يبقى هنا ما يخصّ هذا القسم.
+from lint_checks._css import (  # noqa: E402
+    _SHAPE_GATE, _SHAPE_TAILS, _css_decls, _css_rules_any_depth, _css_rules_in_context, _glass_theme_classes,
+    _is_shape_rule, _split_selector_list, _strip_css_comments)
 
 
 @check("لقطة L1 مواكِبة لوسم المنبع المثبَّت (upstream.json)")
@@ -1429,95 +1423,6 @@ def _glass_body():
     return _glass_backdrop_split()[0]
 
 
-def _glass_theme_classes():
-    """أصنافُ سمتَي الزجاج كما يضعها VS Code على القشرة — **مشتقّةٌ لا منسوخة**.
-
-    المنبعُ يبنيها في `colorThemeData.ts: toCSSSelector`: مُعرِّفُ الإضافة (`publisher.name`)
-    ثمّ مسارُ ملفّ السمة بلا `./`، وكلُّ محرفٍ خارج `[_a-zA-Z0-9-]` يصير `-`. فاسمُ ملفٍّ
-    يتغيّر، أو ناشرٌ يتغيّر، يغيّر الصنفَ — والمحدِّدُ القديم يبقى صالحًا نحويًّا ولا يطابق شيئًا.
-    """
-    ext = os.path.join(ROOT, "extensions", "mihrab-themes")
-    pkg = json.load(open(os.path.join(ext, "package.json"), encoding="utf-8"))
-    ext_id = pkg["publisher"] + "." + pkg["name"]
-    out = {}
-    for t in pkg["contributes"]["themes"]:
-        path = t["path"][2:] if t["path"].startswith("./") else t["path"]
-        if os.path.basename(path) in M.GLASS_THEME_FILES:
-            cls = re.sub(r"[^_a-zA-Z0-9-]", "-", ext_id + "-" + path)
-            # وفرعُ البادئة: صنفٌ يبدأ برقمٍ أو `-` يُسبَق بـ`_` (‏toCSSSelector) — لا يقع لنا اليوم.
-            out[os.path.basename(path)] = "_" + cls if re.match(r"[0-9-]", cls) else cls
-    missing = set(M.GLASS_THEME_FILES) - set(out)
-    assert not missing, f"سمةُ زجاجٍ معلَنةٌ في المانيفست وغائبةٌ عن package.json: {sorted(missing)}"
-    return out
-
-
-def _css_rules_any_depth(body):
-    """(محدّد، متن) لكلّ قاعدةٍ عاديّةٍ في أيّ عمق — قواعدُ الزجاج داخل `@supports`/`@media`."""
-    rules, stack, buf = [], [], []
-    for ch in body:
-        if ch == "{":
-            stack.append(("".join(buf).strip(), len(rules)))
-            buf = []
-        elif ch == "}":
-            sel, _ = stack.pop()
-            if sel and not sel.startswith("@"):
-                rules.append((sel, "".join(buf)))
-            buf = []
-        else:
-            buf.append(ch)
-    return rules
-
-
-def _css_rules_in_context(body):
-    """(محدّد، متن، [مقدّماتُ الكتل المحيطة من الخارج]) لكلّ قاعدةٍ عاديّة — ليُعرف أهي داخل بوّابة الزجاج أم خارجها."""
-    rules, stack, buf = [], [], []
-    for ch in body:
-        if ch == "{":
-            stack.append(" ".join("".join(buf).split()))
-            buf = []
-        elif ch == "}":
-            sel = stack.pop()
-            if sel and not sel.startswith("@"):
-                rules.append((sel, "".join(buf), [x for x in stack if x.startswith("@")]))
-            buf = []
-        else:
-            buf.append(ch)
-    return rules
-
-
-# ما يقوم بلا زجاج: ارتفاعُ شريط الحالة من الشيفرة (‏.mihrab-statusbar-card) لا من الزجاج، فشكلُه وإزاحةُ الإشعارات فوقه
-# خارج البوّابة (مراجعةُ الشيفرة: بلا زجاجٍ كان كتلةً ‎38px‎). بادئتُها السمتان والفجوة بلا صنف الزجاج، وذيولُها هذه بعينها.
-_SHAPE_GATE = (".monaco-workbench.floating-panels:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, "
-               ".mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact)")
-_SHAPE_TAILS = (" .part.statusbar.mihrab-statusbar-card",
-                ":not(.nostatusbar):has(.part.statusbar.mihrab-statusbar-card) > .notifications-toasts:not(.top-right)",
-                ":not(.nostatusbar):has(.part.statusbar.mihrab-statusbar-card) > .notifications-center:not(.top-right)",
-                # ولا منقارَ فوق بند الحالة: المركزُ فوق الحبّة بفجوة فيبقى نتوءًا معلَّقًا (مراجعةُ التجربة).
-                " .part.statusbar.mihrab-statusbar-card > .items-container > .statusbar-item.has-beak > .status-bar-item-beak-container")
-
-
-def _is_shape_rule(part):
-    part = " ".join(part.split())
-    return part.startswith(_SHAPE_GATE) and part[len(_SHAPE_GATE):] in _SHAPE_TAILS
-
-
-def _split_selector_list(sel):
-    """فاصلةٌ في المستوى الأعلى وحده: `:is(a, b)` جزءٌ واحدٌ لا جزءان."""
-    parts, depth, cur = [], 0, []
-    for ch in sel:
-        if ch == "(":
-            depth += 1
-        elif ch == ")":
-            depth -= 1
-        if ch == "," and depth == 0:
-            parts.append("".join(cur).strip())
-            cur = []
-        else:
-            cur.append(ch)
-    parts.append("".join(cur).strip())
-    return [p for p in parts if p]
-
-
 def _strip_not(selector):
     """يحذف `:not(…)` بما فيها: صنفٌ داخلها **نفيٌ** لا شرط — `.x:not(.gate)` خارج البوّابة."""
     out, i = [], 0
@@ -1631,16 +1536,6 @@ def _directional_violation(prop, value):
         if not (len(vals) in (1, 2, 3) or (len(vals) == 4 and vals[1] == vals[3])):
             return "inset غيرُ متماثل: " + value
     return None
-
-
-def _css_decls(decls):
-    """(خاصّيّة، قيمة) لكلّ إعلانٍ في متنٍ واحد (القيمُ قد تحمل `;` داخل `url()`… لا عندنا)."""
-    out = []
-    for d in decls.split(";"):
-        if ":" in d:
-            k, v = d.split(":", 1)
-            out.append((k.strip().lower(), " ".join(v.split()).strip()))
-    return out
 
 
 @check("mihrab-glass.css: كلُّ قاعدةٍ خلف بوّابة الزجاج المنبعيّة وسمتَي محراب، وبلا اتّجاه")
@@ -4119,19 +4014,19 @@ def _icns_blocks(data):
     return out
 
 
-def _icns_errors(data):
-    """كتلُ ‎.icns‎ = BRANDING_ICNS_TYPES: كلُّ نوعٍ مرّةً بمقاسه المربّع، ولا نوعَ غيرها."""
+def _icns_errors(data, types=None):
+    """كتلُ ‎.icns‎ = ‏types (افتراضًا BRANDING_ICNS_TYPES): كلُّ نوعٍ مرّةً بمقاسه المربّع، ولا نوعَ غيرها."""
     import struct
     try:
         got = _icns_blocks(data)
     except (AssertionError, struct.error) as e:    # ‏struct.error: بقيّةٌ أقصر من ترويسة كتلة
         return [str(e) or type(e).__name__]
-    want = dict(B.BRANDING_ICNS_TYPES)
+    want = dict(types or B.BRANDING_ICNS_TYPES)
     errs = [f"كتلةُ {t} بمقاس {w}×{h} والمطلوب {want[t]}×{want[t]}" for t, w, h in got
             if t in want and (w, h) != (want[t], want[t])]
     types = [t for t, _w, _h in got]
     if sorted(types) != sorted(want):
-        errs.append(f"الكتل {sorted(types)} والمطلوب {sorted(want)} (BRANDING_ICNS_TYPES)")
+        errs.append(f"الكتل {sorted(types)} والمطلوب {sorted(want)} (BRANDING_ICNS_TYPES/DOC_TYPES)")
     return errs
 
 
@@ -4343,6 +4238,16 @@ def _upstream_head(vs):
     return files, show
 
 
+def _filetype_created_dests():
+    """وجهاتُ حقنٍ يُنشئها البناءُ لا يستبدلها: أيقوناتُ الأنواع التي يضيفها build/patch_filetype_icons.py إلى قائمة
+    التحزيم (ويندوز) وإلى Info.plist (macOS) — ما في لقطة المنبع المُرقَّعة وليس في الخام. مشتقّةٌ من المرقِّع لا مكتوبة."""
+    snap = os.path.join(ROOT, "tests", "apply", "snapshot", "build")
+    patched = _filetype_patched_snapshot()
+    w0, m0 = _upstream_filetypes(_read(os.path.join(snap, "gulpfile.vscode.ts")), _read(os.path.join(snap, "lib", "electron.ts")))
+    w1, m1 = _upstream_filetypes(patched["build/gulpfile.vscode.ts"], patched["build/lib/electron.ts"])
+    return {f"resources/win32/{i}.ico" for i in w1 - w0} | {f"resources/darwin/{i}.icns" for i in m1 - m0}
+
+
 @check("وجهاتُ حقن الهويّة في المنبع (‏HEAD)، ومَن يقرأ وجهاتِ sessions والمصادقة ما زال يقرؤها، و‎`set -e`‎ قائم")
 def _branding_inject_upstream():
     import re
@@ -4350,7 +4255,9 @@ def _branding_inject_upstream():
     if vs is None:
         return
     files, show = _upstream_head(vs)
-    missing = [d for _n, d, _f in B.BRANDING_INJECT if d not in files]
+    # أيقوناتُ الأنواع التي يضيفها patch_filetype_icons.py لا يشحنها المنبع: الحقنُ يُنشئها ولا يستبدلها.
+    created = _filetype_created_dests()
+    missing = [d for _n, d, _f in B.BRANDING_INJECT if d not in files and d not in created]
     assert not missing, (f"وجهاتُ حقنٍ غائبةٌ عن المنبع (‏HEAD في ‎.upstream/vscode‎): {missing} — نقلها المنبع؟ "
                          "حدِّث BRANDING_INJECT وكتلةَ الحقن وجدولَ وجهتها")
     for _d, rel, pats in _INJECT_CONSUMERS:
@@ -4654,7 +4561,8 @@ def _inject_table_errors(lines, table, outside=(), before=()):
     for_re = re.compile(r"^\s*for (\w+) in ([\w. -]+?);\s*do\s*$")
     if_re = re.compile(r"^\s*if (.+?);\s*then\s*$")
     if_f = re.compile(r'^\[ -f "?\.\./\.mihrab-branding/([^"\s]+)"? \]$')
-    fatal_re = re.compile(r'^\s*\[ -f "\.\./\.mihrab-branding/\$\{(\w+)\}" \] \|\| '
+    # ‏`${_x}` وحده، أو بسابقةٍ ولاحقةٍ حرفيّتين (‏`ft-${_ft}.ico`): الاسمُ القاتلُ = السابقة + القيمة + اللاحقة.
+    fatal_re = re.compile(r'^\s*\[ -f "\.\./\.mihrab-branding/([\w.-]*)\$\{(\w+)\}([\w.-]*)" \] \|\| '
                           r'\{ echo "[^"]*" >&2; exit 1; \}\s*$')
     stack = []          # [("for", المتغيّر, القيم) | ("if", اسمُ الأصل أو None)]
     got, guards, fatal = set(), {}, set()
@@ -4694,13 +4602,13 @@ def _inject_table_errors(lines, table, outside=(), before=()):
             continue
         m = fatal_re.match(ln)
         if m:
-            loop = next((f for f in reversed(stack) if f[0] == "for" and f[1] == m.group(1)), None)
+            loop = next((f for f in reversed(stack) if f[0] == "for" and f[1] == m.group(2)), None)
             if loop is None:
-                errs.append(f"فحصٌ قاتل بـ${m.group(1)} خارج حلقته: {t}")
+                errs.append(f"فحصٌ قاتل بـ${m.group(2)} خارج حلقته: {t}")
             elif any(f[0] == "if" for f in stack):
-                errs.append(f"قائمةُ ${m.group(1)} القاتلة تحت شرط — قد لا تُفحص: {t}")
+                errs.append(f"قائمةُ ${m.group(2)} القاتلة تحت شرط — قد لا تُفحص: {t}")
             else:
-                fatal.update(loop[2])
+                fatal.update(m.group(1) + v + m.group(3) for v in loop[2])
             continue
         m = cp_re.match(ln)
         if m:
@@ -4879,7 +4787,8 @@ def _linux_tree_errors(stage, inject, tree):
 
 # وجهاتُ الحقن ومَن يقيسها: كلُّ بادئةٍ لها جدولٌ يقيسه L2 (أو مصدرٌ معلَنٌ لأيقونتَي لينكس/macOS).
 _INJECT_DEST_TABLES = (("resources/win32/", "BRANDING_ASSETS أو BRANDING_WIN32_TREE"), ("src/", "BRANDING_SVG_ASSETS أو BRANDING_SESSIONS_ASSETS"),
-                       ("resources/linux/rpm/", "BRANDING_LINUX_TREE"), ("extensions/", "BRANDING_AUTH_ASSETS"))
+                       ("resources/linux/rpm/", "BRANDING_LINUX_TREE"), ("extensions/", "BRANDING_AUTH_ASSETS"),
+                       ("resources/darwin/", "BRANDING_MAC_FILETYPES"))
 _INJECT_DEST_LM = ("resources/linux/code.png", "resources/darwin/code.icns")
 
 
@@ -4901,6 +4810,22 @@ def _auth_tree_errors(stage, inject, auth):
         errs.append(f"وجهاتُ حقنٍ بلا جدولٍ يقيسها L2: {stray} — البادئاتُ المعروفة: "
                     + " · ".join(f"{p} ← {t}" for p, t in _INJECT_DEST_TABLES) + _TABLES_WHERE)
     return errs
+
+
+def _mac_tree_errors(stage, inject, mac):
+    """وجهاتُ الحقن في resources/darwin/ (سوى code.icns، أيقونةِ التطبيق) = BRANDING_MAC_FILETYPES: (مصدرُ PNG،
+    اسمٌ هناك) — يقيسها L2 في حزمة macOS بايتيًّا. جداولُ لا M، فتُختبر ذاتيًّا."""
+    src_of = {}
+    for s_, n in stage:
+        src_of.setdefault(n, s_)
+    p = "resources/darwin/"
+    got = {(src_of.get(n), d[len(p):]) for n, d, _f in inject
+           if d.startswith(p) and d not in _INJECT_DEST_LM}
+    if got == set(mac):
+        return []
+    return [_diff_msg("BRANDING_MAC_FILETYPES ≠ ما يحقنه الحقنُ في resources/darwin/", [
+        ("يُحقَن ولا صفَّ له في BRANDING_MAC_FILETYPES (فلا يقيسه L2)", got - set(mac)),
+        ("في BRANDING_MAC_FILETYPES ولا يُحقَن", set(mac) - got)], _TABLES_WHERE)]
 
 
 def _win32_partition_errors(assets, tree):
@@ -5011,6 +4936,285 @@ def _l2_win32_selftest():
             assert verdict(L2._start_tile) == want, f"مِجَسّ البلاطة: «{label}» ⇒ {want} متوقَّعًا"
         os.remove(shipped)
         assert verdict(L2._start_tile) == "fail", "مِجَسّ البلاطة يقبل حزمةً بلا بلاطة"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _strip_ts_comments(electron):
+    """نصُّ TS بلا تعليقات: أمثلةُ JSDoc في electron.ts (‏`darwinBundleDocumentTypes({…}, 'react')`) ليست استدعاءات."""
+    import re
+    electron = re.sub(r"(?m)^\s*//.*$", "", re.sub(r"/\*.*?\*/", "", electron, flags=re.S))
+    return electron
+
+
+def _upstream_filetypes(gulpfile, electron):
+    """(أيقوناتُ ويندوز، أيقوناتُ macOS) التي يشحنها المنبع، من نصّ gulpfile.vscode.ts وelectron.ts: كلُّ
+    ‎'resources/win32/<اسم>.ico'‎ في قائمة التحزيم سوى code وsessions (أيقونتا التطبيق ونافذة الوكلاء)، وكلُّ أيقونةٍ
+    يمرّرها ‎darwinBundleDocumentType(s)‎ بحروفٍ صغيرة (‏electron.ts: ‏`icon.toLowerCase()`). نصٌّ لا ملفّ."""
+    import re
+    win = set(re.findall(r"'resources/win32/([\w-]+)\.ico'", gulpfile)) - {"code", "sessions"}
+    electron = _strip_ts_comments(electron)
+    mac = {m.lower() for m in re.findall(r"darwinBundleDocumentType\(\s*\[[^\]]*\]\s*,\s*'([^']+)'", electron)}
+    mac |= {m.lower() for m in re.findall(r"darwinBundleDocumentTypes\(\s*\{.*?\}\s*,\s*'([^']+)'\s*\)", electron, re.S)}
+    return win, mac
+
+
+def _filetypes_upstream_errors(win, mac, iss=None):
+    """أخطاءُ (أيقوناتِ ويندوز وmacOS في المنبع المُرقَّع) مقابلَ الجدولين؛ و‏iss (إن مُرِّر): أيقوناتُ سجلّ ويندوز
+    في code.iss = المشحونةُ في قائمة التحزيم (سوى code.ico): أيقونةٌ يشير إليها ولا تُشحن ترسم الملفَّ بلا أيقونةٍ
+    أصلًا، وأيقونةٌ تُشحن ولا يشير إليها ملفٌّ ميّتٌ في الحزمة (امتدادٌ أُعيد إلى default مثلًا)."""
+    errs = []
+    for label, got, want in (("ويندوز", win, set(B.BRANDING_FILETYPES_WIN)), ("macOS", mac, set(B.BRANDING_FILETYPES_MAC))):
+        if got != want:
+            errs.append(_diff_msg(f"أيقوناتُ أنواع الملفّات في {label}: المنبعُ المُرقَّع ≠ BRANDING_FILETYPES_{'WIN' if label == 'ويندوز' else 'MAC'}", [
+                ("يشحنها المنبع ولا نستبدلها (تُشحن أيقونةُ VSCodium بجوار أيقوناتنا)", got - want),
+                ("نستبدلها ولا يشحنها المنبع (حقنٌ ميّت أو وجهةٌ غائبة)", want - got)],
+                " (اللقطة: tests/apply/snapshot/build/{gulpfile.vscode.ts,lib/electron.ts} بعد build/patch_filetype_icons.py"
+                " · الجدول: assets/branding/manifest.py)"))
+    if iss is not None and iss - win - {"code"}:
+        errs.append("سجلُّ ويندوز (‏code.iss) يقرن امتداداتٍ بأيقوناتٍ لا تُشحن في قائمة التحزيم: "
+                    + ", ".join(sorted(iss - win - {"code"})) + " — يظهر الملفُّ في المستكشف بلا أيقونة"
+                    " (أضِفها إلى GULP_ICONS في build/patch_filetype_icons.py)")
+    if iss is not None and win - iss:
+        errs.append("أيقوناتٌ تُشحن في قائمة التحزيم ولا يقرنها سجلُّ ويندوز (‏code.iss) بامتداد: "
+                    + ", ".join(sorted(win - iss)) + " — ملفٌّ ميّتٌ في الحزمة، وملفّاتُ لغتها بأيقونةٍ أخرى"
+                    " — أضِف امتدادَها إلى WIN_ICONS في build/patch_filetype_icons.py، أو أزِلها من GULP_ICONS"
+                    " وBRANDING_FILETYPES_WIN")
+    return errs
+
+
+_FT_PATCHED_CACHE = {}
+
+
+def _filetype_patched_snapshot(patcher=None):
+    """{المسار: النصّ} لملفّات FILES في build/patch_filetype_icons.py من لقطة المنبع بعد ترقيعها بالمرقِّع نفسِه
+    (‏`_apply` على نسخةٍ مؤقّتة — كما في البناء). ‏patcher: وحدةٌ بديلة للاختبار الذاتيّ."""
+    import importlib.util
+    import io
+    import shutil
+    import tempfile
+    if patcher is None and _FT_PATCHED_CACHE:
+        return dict(_FT_PATCHED_CACHE)
+    cache = patcher is None
+    if patcher is None:
+        spec = importlib.util.spec_from_file_location("_ft_icons", os.path.join(BUILD, "patch_filetype_icons.py"))
+        patcher = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(patcher)
+    snap = os.path.join(ROOT, "tests", "apply", "snapshot")
+    tmp = tempfile.mkdtemp(prefix="mihrab-ft-")
+    try:
+        for rel, _m, _e in patcher.FILES:
+            dst = os.path.join(tmp, *rel.split("/"))
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copyfile(os.path.join(snap, *rel.split("/")), dst)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            ok = all([patcher._apply(tmp, rel, mark, edits) for rel, mark, edits in patcher.FILES])
+        assert ok, ("build/patch_filetype_icons.py لا ينطبق على لقطة المنبع: " + out.getvalue().strip()[-400:]
+                    + " — حدِّث المرساةَ المذكورة في المرقِّع لتطابق اللقطة (tests/apply/snapshot/build/…)")
+        got = {rel: _read(os.path.join(tmp, *rel.split("/"))) for rel, _m, _e in patcher.FILES}
+        if cache:
+            _FT_PATCHED_CACHE.update(got)
+        return got
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _iss_icons(iss):
+    """أيقوناتُ ‎resources\\win32\\<اسم>.ico‎ التي يقرنها سجلُّ ويندوز (‏DefaultIcon) في code.iss. نصٌّ لا ملفّ."""
+    import re
+    return set(re.findall(r'resources\\win32\\([\w-]+)\.ico"; Tasks: associatewithfiles', iss))
+
+
+@check("أنواعُ الملفّات التي نستبدل أيقوناتِها = ما يشحنه المنبعُ مُرقَّعًا بـpatch_filetype_icons.py (قائمةُ التحزيم في gulpfile، وأنواعُ Info.plist في electron.ts، وسجلُّ code.iss)")
+def _filetypes_match_upstream():
+    snap = os.path.join(ROOT, "tests", "apply", "snapshot", "build")
+    gulp0 = _read(os.path.join(snap, "gulpfile.vscode.ts"))
+    patched = _filetype_patched_snapshot()
+    gulp, elec = patched["build/gulpfile.vscode.ts"], patched["build/lib/electron.ts"]
+    iss = _iss_icons(patched["build/win32/code.iss"])
+    win, mac = _upstream_filetypes(gulp, elec)
+    assert win and mac and iss, "لا أيقونةَ نوعٍ في لقطة المنبع — تغيّر شكلُ gulpfile.vscode.ts أو electron.ts أو code.iss؟"
+    errs = _filetypes_upstream_errors(win, mac, iss)
+    assert not errs, " · ".join(errs)
+    # اختبارٌ ذاتيّ: أيقونةٌ زائدةٌ في كلٍّ من اللقطتين، وصفٌّ ناقص، تُحمِّر.
+    gulp2 = gulp.replace("'resources/win32/c.ico',", "'resources/win32/c.ico',\n\t\t\t\t'resources/win32/zig.ico',", 1)
+    elec2 = elec.replace("darwinBundleDocumentType(['bat', 'cmd'], 'bat', 'Windows command script'),",
+                         "darwinBundleDocumentType(['bat', 'cmd'], 'bat', 'Windows command script'),\n\t\tdarwinBundleDocumentType(['zig'], 'Zig', 'Zig source code'),", 1)
+    assert gulp2 != gulp and elec2 != elec, "مرساتا الاختبار الذاتيّ تغيّرتا في اللقطة — حدِّثهما"
+    w2, m2 = _upstream_filetypes(gulp2, elec2)
+    assert "zig" in w2 and "zig" in m2, "المحلّلُ لا يرى أيقونةً مضافة"
+    assert len(_filetypes_upstream_errors(w2, m2)) == 2, "أيقونةُ نوعٍ جديدةٌ في المنبع تمرّ بلا إنذار"
+    assert _filetypes_upstream_errors(win - {"yaml"}, mac), "نوعٌ يسقط من قائمة المنبع يمرّ بلا إنذار"
+    # والسجلُّ: امتدادٌ يشير إلى أيقونةٍ لم تُضمّ إلى قائمة التحزيم يُحمِّر — وهو ما تمنعه GULP_ICONS.
+    assert _filetypes_upstream_errors(win - {"rust"}, mac, iss) and any(
+        "code.iss" in e for e in _filetypes_upstream_errors(win - {"rust"}, mac, iss)), (
+        "سجلُّ ويندوز يشير إلى أيقونةٍ لا تُشحن ويمرّ بلا إنذار")
+    assert any("ميّت" in e for e in _filetypes_upstream_errors(win, mac, iss - {"rust"})), (
+        "أيقونةٌ تُشحن ولا يقرنها السجلُّ بامتدادٍ تمرّ بلا إنذار")
+    # والمرقِّعُ مقيسٌ لا مفترَض: لقطةٌ غيرُ مُرقَّعة تُحمِّر بأنواعها التي يرسمها المنبع بـdefault.
+    w0, m0 = _upstream_filetypes(gulp0, _read(os.path.join(snap, "lib", "electron.ts")))
+    assert _filetypes_upstream_errors(w0, m0), "الجدولان يطابقان المنبعَ غيرَ المُرقَّع — المرقِّعُ لا يُقاس"
+    react = "darwinBundleDocumentType(['tsx', 'jsx'], 'React', 'source code'),"
+    assert react in elec, "مرساةُ React في لقطة electron.ts تغيّرت — حدِّث الاختبارَ الذاتيّ"
+    _w3, m3 = _upstream_filetypes(gulp, elec.replace(react, "", 1))
+    assert "react" not in m3, "المحلّلُ يقرأ مثالَ JSDoc في electron.ts استدعاءً: نوعٌ يسقط من المنبع يمرّ بلا إنذار"
+    created = _filetype_created_dests()
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("_ft_icons_cd", os.path.join(BUILD, "patch_filetype_icons.py"))
+    ft = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ft)
+    want = {f"resources/win32/{i}.ico" for i in ft.GULP_ICONS} | {f"resources/darwin/{i}.icns" for i in mac - m0}
+    assert created == want and len(created) == len(ft.GULP_ICONS) + len(mac - m0), (
+        f"الوجهاتُ التي يُنشئها الحقنُ ≠ ما يضيفه المرقِّع: {sorted(created ^ want)[:6]}")
+    dests = {d for _n, d, _f in B.BRANDING_INJECT}
+    assert created <= dests, f"وجهاتٌ «يُنشئها» الحقنُ ولا يحقنها: {sorted(created - dests)[:6]}"
+    print(f"  ↳ {len(win)} أيقونةً في ويندوز و{len(mac)} في macOS = الجدولان؛ {len(created)} وجهةً يُنشئها الحقن")
+
+
+def _mac_ext_icons(electron):
+    """{امتداد: {أيقونات}} من استدعاءات ‎darwinBundleDocumentType(s)‎ في electron.ts (بعد نزع التعليقات). نصٌّ لا ملفّ."""
+    import re
+    electron = _strip_ts_comments(electron)
+    out = {}
+    for exts, icon in re.findall(r"darwinBundleDocumentType\(\s*\[([^\]]*)\]\s*,\s*'([^']+)'", electron):
+        for x in re.findall(r"'([^']+)'", exts):
+            out.setdefault(x.lower(), set()).add(icon.lower())
+    for body, icon in re.findall(r"darwinBundleDocumentTypes\(\s*\{(.*?)\}\s*,\s*'([^']+)'\s*\)", electron, re.S):
+        for v in re.findall(r"'[^']+'\s*:\s*(\[[^\]]*\]|'[^']+')", body):
+            for x in re.findall(r"'([^']+)'", v):
+                out.setdefault(x.lower(), set()).add(icon.lower())
+    return out
+
+
+def _iss_ext_icons(iss):
+    """{امتداد بلا نقطة: أيقونة} من أسطر DefaultIcon في code.iss. نصٌّ لا ملفّ."""
+    import re
+    return {e.lower(): i for e, i in re.findall(
+        r'Software\\Classes\\\{#RegValueName\}\.([\w.+-]+)\\DefaultIcon"; ValueType: string; '
+        r'ValueName: ""; ValueData: "[^"]*\\resources\\win32\\([\w-]+)\.ico"', iss)}
+
+
+# فروقٌ من المنبع نفسِه بين المنصّتين، بزوجها بالضبط (أيُّ تغيّرٍ فيها يُحمِّر): ملفُّ مساحة العمل بشعار التطبيق في
+# ويندوز، و‎.ipynb‎ بأيقونة Python في ويندوز لأنّ المنبعَ لا يشحن ipynb.ico (‏BRANDING_FILETYPES_MAC وحدَه فيه ipynb).
+_EXT_ICON_PLATFORM_DIFF = {"code-workspace": ("code", "default"), "ipynb": ("python", "ipynb")}
+
+
+def _ext_icon_errors(iss_map, mac_map, allow=_EXT_ICON_PLATFORM_DIFF):
+    """امتدادٌ في نوعين على macOS (يختار LaunchServices أحدَهما اعتباطًا)، وامتدادٌ يقرنه ويندوز بأيقونةٍ وmacOS بأخرى
+    (جدولان كُتبا مستقلَّين في build/patch_filetype_icons.py: ‏WIN_ICONS و_DARWIN_ADD — كلٌّ رقيبُ الآخر)."""
+    errs = [f"‎.{e}‎ في macOS بأيقونتين: {'/'.join(sorted(i))}" for e, i in sorted(mac_map.items()) if len(i) > 1]
+    errs += [f"‎.{e}‎ ⇐ ويندوز {w} وmacOS {next(iter(mac_map[e]))}" for e, w in sorted(iss_map.items())
+             if len(mac_map.get(e, ())) == 1 and w not in mac_map[e] and allow.get(e) != (w, next(iter(mac_map[e])))]
+    errs += [f"استثناءٌ لم يعد قائمًا: ‎.{e}‎ ⇐ ويندوز {iss_map.get(e)} وmacOS {'/'.join(sorted(mac_map.get(e, ())))} "
+             f"(المتوقَّع {w}/{m}) — حدِّث _EXT_ICON_PLATFORM_DIFF" for e, (w, m) in sorted(allow.items())
+             if (iss_map.get(e), mac_map.get(e)) != (w, {m})]
+    return errs
+
+
+@check("كلُّ امتدادٍ بأيقونةٍ واحدة: لا امتدادَ في نوعين على macOS، ولا امتدادَ يقرنه ويندوز بأيقونةٍ وmacOS بأخرى (اللقطة المُرقَّعة)")
+def _filetype_ext_icons_agree():
+    patched = _filetype_patched_snapshot()
+    iss_map = _iss_ext_icons(patched["build/win32/code.iss"])
+    mac_map = _mac_ext_icons(patched["build/lib/electron.ts"])
+    shared = set(iss_map) & set(mac_map)
+    assert len(shared) > 100, f"المحلّلان لا يريان إلّا {len(shared)} امتدادًا مشتركًا — تغيّر شكلُ code.iss أو electron.ts؟"
+    errs = _ext_icon_errors(iss_map, mac_map)
+    assert not errs, ("أيقونةُ امتدادٍ متناقضة: " + " · ".join(errs[:6])
+                      + (f" …و{len(errs) - 6} غيرُها" if len(errs) > 6 else "")
+                      + " — صحِّح WIN_ICONS أو _DARWIN_ADD أو تعديلاتِ مصفوفة default في build/patch_filetype_icons.py")
+    # اختبارٌ ذاتيّ: أيقونةٌ مشحونةٌ لكنّها خطأ (‏.pm ⇐ php) تُحمِّر، وامتدادٌ بقي في مصفوفة default يُحمِّر.
+    assert iss_map.get("pm") == "perl", "مرساةُ ‎.pm‎ في الاختبار الذاتيّ تغيّرت — حدِّثها"
+    assert any(".pm" in e for e in _ext_icon_errors({**iss_map, "pm": "php"}, mac_map)), (
+        "امتدادٌ بأيقونةٍ مشحونةٍ خاطئة (‏.pm ⇐ php) يمرّ بلا إنذار")
+    dup = {**mac_map, "hbs": mac_map["hbs"] | {"default"}}
+    assert any("بأيقونتين" in e for e in _ext_icon_errors(iss_map, dup)), "امتدادٌ في نوعين على macOS يمرّ بلا إنذار"
+    raw = _read(os.path.join(ROOT, "tests", "apply", "snapshot", "build", "lib", "electron.ts"))
+    before = set(_mac_ext_icons(raw))
+    assert before == set(mac_map), (
+        "امتداداتُ Info.plist بعد الترقيع غيرُ امتداداتِه قبله: أسقط " + (", ".join(sorted(before - set(mac_map))) or "—")
+        + " · أضاف " + (", ".join(sorted(set(mac_map) - before)) or "—")
+        + " — راجِع _DARWIN_MOVE و_DARWIN_ADD في build/patch_filetype_icons.py (خطأٌ إملائيٌّ في امتداد؟)")
+    typo = _mac_ext_icons(patched["build/lib/electron.ts"].replace("['fsx', 'fsscript'], 'fsharp'", "['fsx', 'fscript'], 'fsharp'", 1))
+    assert set(typo) != set(mac_map) and len(typo) == len(mac_map), (
+        "مرساةُ F# script في الاختبار الذاتيّ تغيّرت — حدِّثها (امتدادٌ مُصحَّفٌ يُبقي العددَ ويُسقط اقترانًا)")
+    print(f"  ↳ {len(shared)} امتدادًا مشتركًا بأيقونةٍ واحدة")
+
+
+@check("مِجَسُّ L2 لسجلّ ويندوز (code.iss) يعضّ: لقطةٌ غيرُ مُرقَّعة · امتدادٌ يعود إلى default · أيقونةٌ لا تُشحن")
+def _l2_iss_registry_selftest():
+    import importlib.util
+    import io
+    spec = importlib.util.spec_from_file_location("_l2_ci_iss", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    with contextlib.redirect_stdout(io.StringIO()):
+        spec.loader.exec_module(L2)
+    spec = importlib.util.spec_from_file_location("_ft_icons_l2", os.path.join(BUILD, "patch_filetype_icons.py"))
+    ft = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ft)
+    shipped = set(B.BRANDING_FILETYPES_WIN) | {"code"}
+    iss = _filetype_patched_snapshot()["build/win32/code.iss"]
+    assert not L2._iss_registry_errors(iss, ft.WIN_ICONS, shipped), (
+        "مِجَسُّ L2 يرفض سجلَّ ويندوز في لقطة المنبع المُرقَّعة: " + " · ".join(L2._iss_registry_errors(iss, ft.WIN_ICONS, shipped)[:3]))
+    raw = _read(os.path.join(ROOT, "tests", "apply", "snapshot", "build", "win32", "code.iss"))
+    assert len(L2._iss_registry_errors(raw, ft.WIN_ICONS, shipped)) == len(ft.WIN_ICONS), (
+        "مِجَسُّ L2 لا يرى كلَّ امتدادٍ في code.iss غيرِ المُرقَّع على default")
+    rs = "}.rs\\DefaultIcon"
+    k = iss.index(rs)
+    back = iss[:k] + iss[k:].replace("\\win32\\rust.ico", "\\win32\\default.ico", 1)
+    assert back != iss and L2._iss_registry_errors(back, ft.WIN_ICONS, shipped), "امتدادٌ عاد إلى default يمرّ في مِجَسّ L2"
+    gone = L2._iss_registry_errors(iss, ft.WIN_ICONS, shipped - {"rust"})
+    assert any("لا تُشحن" in e for e in gone), "سجلٌّ يشير إلى أيقونةٍ لا تُشحن يمرّ في مِجَسّ L2"
+    print(f"  ↳ {len(ft.WIN_ICONS)} امتدادًا في اللقطة المُرقَّعة")
+
+
+@check("مِجَسُّ L2 لأيقونات أنواع الملفّات في macOS يعضّ على حزمٍ وهميّة (سليمة · غيرُ مقروءة · VSCodium · أيقونةُ نوعٍ آخر · غياب)")
+def _l2_mac_filetypes_selftest():
+    import contextlib
+    import importlib.util
+    import io
+    import plistlib
+    import shutil
+    import tempfile
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    rows = list(B.BRANDING_MAC_FILETYPES)
+    tmp = tempfile.mkdtemp()
+    try:
+        res = os.path.join(tmp, "Resources")
+        os.makedirs(res)
+        plist = os.path.join(tmp, "Info.plist")
+
+        def write_plist(names):
+            with open(plist, "wb") as f:
+                plistlib.dump({"CFBundleDocumentTypes": [{"CFBundleTypeIconFile": n} for n in names]}, f)
+
+        def good():
+            write_plist([n for _s, n in rows])
+            for s_, n in rows:
+                shutil.copy(os.path.join(ROOT, *s_.split("/")), os.path.join(res, n))
+
+        def ok():
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    L2._mac_doc_icons(plist, res, rows)
+                return True
+            except AssertionError:
+                return False
+        good()
+        assert ok(), "مِجَسّ L2 لأيقونات macOS يرفض الحزمةَ السليمة"
+        for (s_, n), (other, _o) in ((rows[0], rows[-1]), (rows[-1], rows[0])):
+            tp = os.path.join(res, n)
+            for label, act in (
+                    ("أيقونةً لا يقرؤها Info.plist", lambda: write_plist([x for _s, x in rows if x != n])),
+                    ("أصلَ VSCodium", lambda: open(tp, "wb").write(b"icns\x00\x00\x00\x08")),
+                    ("أيقونةَ نوعٍ آخر", lambda: shutil.copy(os.path.join(ROOT, *other.split("/")), tp)),
+                    ("غيابَها", lambda: os.remove(tp))):
+                good()
+                act()
+                assert not ok(), f"مِجَسّ L2 لأيقونات macOS يقبل في {n} {label}"
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -5176,6 +5380,7 @@ def _branding_inject_table():
     errs += _win32_partition_errors(B.BRANDING_ASSETS, B.BRANDING_WIN32_TREE)
     errs += _linux_tree_errors(B.BRANDING_STAGE, B.BRANDING_INJECT, B.BRANDING_LINUX_TREE)
     errs += _auth_tree_errors(B.BRANDING_STAGE, B.BRANDING_INJECT, B.BRANDING_AUTH_ASSETS)
+    errs += _mac_tree_errors(B.BRANDING_STAGE, B.BRANDING_INJECT, B.BRANDING_MAC_FILETYPES)
     assert not errs, " · ".join(errs)
 
 
@@ -5187,15 +5392,13 @@ def _stage_errors(lines):
     """(أخطاء، المفحوصُ بـ[[ -f ]]، أزواجُ (مصدر، اسم)) لكتلة التجهيز في build.sh. أسطرٌ لا ملفّ.
 
     كلُّ سطرٍ يذكر `$BRAND_SRC` أو `$BRAND_STAGE` يُطابَق **كاملًا** بأحد أشكالٍ معروفة، فلا يمرّ سطرٌ
-    معطَّل (‏`: …`، ‏`echo cp …`) ولا `|| true` على المولِّد. ومجلّدُ التجهيز هو الذي يقرؤه الحقن
+    معطَّل (‏`: …`، ‏`echo cp …`) ولا `|| true`. ومجلّدُ التجهيز هو الذي يقرؤه الحقن
     (‏`.mihrab-branding`) ويُنشأ قبل النسخ. والمشروطُ تحت شرطٍ واحدٍ بمصدره هو."""
     import re
     errs, tested, pairs = [], set(), set()
     one = re.compile(r'^\[\[ -f "\$BRAND_SRC/([^"]+)" \]\] && cp -f "\$BRAND_SRC/([^"]+)" "\$BRAND_STAGE/([^"]+)"$')
     ifl = re.compile(r'^if \[\[ -f "\$BRAND_SRC/([^"]+)" \]\]; then$')
     cpl = re.compile(r'^cp -f "\$BRAND_SRC/([^"]+)" "\$BRAND_STAGE/([^"]+)"$')
-    icns = re.compile(r'^"\$PY_BIN" "\$ROOT/build/gen_icns\.py" "\$BRAND_SRC/([^"]+)"\s+"\$BRAND_STAGE/([^"]+)"'
-                      r'\s+>/dev/null\s+\|\| \{ echo "[^"]*" >&2; exit 1; \}$')
     for_re = re.compile(r"^for (\w+) in ([\w. -]+?);\s*do$")
     stack, fixed, assigns, order = [], {f: 0 for f in _STAGE_FIXED}, [], []
     for ln in lines:
@@ -5236,10 +5439,10 @@ def _stage_errors(lines):
                 tested.add(x)
                 pairs.add((x, y))
             continue
-        m = cpl.match(t) or icns.match(t)
+        m = cpl.match(t)
         if m:
             if ifs != [m.group(1)]:
-                errs.append(f"نسخٌ/توليدٌ من {m.group(1)} تحت الشروط {ifs} لا تحت ‎[[ -f ]]‎ مصدرِه وحده: {t}")
+                errs.append(f"نسخٌ من {m.group(1)} تحت الشروط {ifs} لا تحت ‎[[ -f ]]‎ مصدرِه وحده: {t}")
             for x, y in _sh_expand(loops, m.group(1), m.group(2)):
                 tested.add(x)
                 pairs.add((x, y))
@@ -5291,7 +5494,7 @@ def _stage_all_errors(lines, outside=()):
             errs.append(f"سطرٌ خارج كتلة التجهيز يمسّ مجلّدَها أو متغيّراتها: {t} (build/build.sh خارج الكتلة "
                         f"من BRAND_SRC= إلى BSH=: انقله داخلها أو أزِل ذكرَ المجلّد)")
     if not pairs:
-        errs.append("build.sh: لا سطر cp/gen_icns من $BRAND_SRC إلى $BRAND_STAGE (تغيّر شكلُ كتلة التجهيز؟)")
+        errs.append("build.sh: لا سطر cp من $BRAND_SRC إلى $BRAND_STAGE (تغيّر شكلُ كتلة التجهيز؟)")
     for rel in sorted(tested | {s for s, _n in pairs}):
         if not os.path.isfile(os.path.join(ROOT, "assets", "branding", rel)):
             errs.append(f"build.sh يجهّز assets/branding/{rel} وهو غير موجود — يتخطّاه [[ -f ]] بصمت")
@@ -5399,7 +5602,7 @@ def _branding_behavior_run(body, build_sh, drop=None):
 
 
 def _branding_expected():
-    """{اسمُ التجهيز: البايتاتُ المتوقَّعة}: نسخةُ المصدر (و‎.icns‎ أصلٌ ملتزَمٌ يرسمه gen_ico.py). المصدرُ
+    """{اسمُ التجهيز: البايتاتُ المتوقَّعة}: نسخةُ المصدر (و‎.icns‎ أصولٌ ملتزَمةٌ يرسمها gen_ico.py). المصدرُ
     الغائب يُتخطّى هنا: يُبلغ عنه حارسُ التجهيز («غير موجود — شغّل gen_ico.py») لا خطأُ ملفٍّ خام."""
     out = {}
     for src, name in B.BRANDING_STAGE:
@@ -5407,8 +5610,7 @@ def _branding_expected():
         if name in out or not os.path.isfile(p):
             continue
         with open(p, "rb") as f:
-            data = f.read()
-        out[name] = data
+            out[name] = f.read()
     return out
 
 
@@ -5525,7 +5727,7 @@ def _branding_coverage_errors(files, tables):
         src = "assets/branding/" + rel
         if rel.startswith("filetypes/"):
             stem, ext = os.path.splitext(rel[len("filetypes/"):])
-            ok = (stem in tables["FILETYPES"] and ext in (".png", ".ico")
+            ok = (stem in tables["FILETYPES"] and ext in (".png", ".ico", ".icns")
                   and not (ext == ".ico" and stem in tables["MAC_ONLY"]))
         else:
             ok = src in want.get(os.path.splitext(rel)[1], set())
@@ -6122,6 +6324,17 @@ def _branding_helpers_selftest():
         e = _auth_tree_errors(B.BRANDING_STAGE, inj, tbl)
         assert any(frag in x for x in e), f"_auth_tree_errors لا يعضّ على «{label}» ({e[:2]})"
 
+    # ‏resources/darwin/: الجدولُ يمرّ؛ وجدولٌ ناقص، أو بمصدرٍ آخر (‏‎.png‎ لا ‎.icns‎)، أو وجهةٌ زائدة تُحمِّر.
+    assert not _mac_tree_errors(B.BRANDING_STAGE, B.BRANDING_INJECT, B.BRANDING_MAC_FILETYPES), "_mac_tree_errors يرفض الجدول"
+    _mac_swap = [(s_.replace(".icns", ".png"), n) if n == "c.icns" else (s_, n) for s_, n in B.BRANDING_MAC_FILETYPES]
+    for label, inj, tbl, frag in (
+            ("جدولٌ ناقص", B.BRANDING_INJECT, B.BRANDING_MAC_FILETYPES[1:], "يُحقَن ولا صفَّ له في BRANDING_MAC_FILETYPES"),
+            ("مصدرٌ آخر", B.BRANDING_INJECT, _mac_swap, "في BRANDING_MAC_FILETYPES ولا يُحقَن"),
+            ("وجهةٌ زائدة", list(B.BRANDING_INJECT) + [("ft-c.icns", "resources/darwin/swift.icns", True)],
+             B.BRANDING_MAC_FILETYPES, "يُحقَن ولا صفَّ له في BRANDING_MAC_FILETYPES")):
+        e = _mac_tree_errors(B.BRANDING_STAGE, inj, tbl)
+        assert any(frag in x for x in e), f"_mac_tree_errors لا يعضّ على «{label}» ({e[:2]})"
+
     # تقسيمُ resources/win32: الجدولان المنفصلان يمرّان، وصفٌّ فيهما معًا يُحمِّر.
     assert not _win32_partition_errors(B.BRANDING_ASSETS, B.BRANDING_WIN32_TREE), "_win32_partition_errors يرفض الجدولين"
     assert _win32_partition_errors(B.BRANDING_ASSETS, list(B.BRANDING_WIN32_TREE) + [B.BRANDING_ASSETS[0]]), \
@@ -6174,28 +6387,24 @@ def _branding_helpers_selftest():
             out = list(st)
             out[k] = new
             return out
-        # فرعا ‎`if [[ -f ]]; then … fi`‎ وسطرِ gen_icns في المحلّل (لا يستعملهما build.sh اليوم، وقد يعودان):
-        # يُركَّبان في آخر الكتلة، فتُختبر بهما طفراتُهما.
+        # فرعُ ‎`if [[ -f ]]; then … fi`‎ في المحلّل (لا يستعمله build.sh اليوم، وقد يعود):
+        # يُركَّب في آخر الكتلة، فتُختبر به طفراتُه.
         st = st + ['if [[ -f "$BRAND_SRC/logo/mihrab-mark-color-256.png" ]]; then',
                    '  cp -f "$BRAND_SRC/logo/mihrab-mark-color-256.png" "$BRAND_STAGE/x.png"',
-                   '  "$PY_BIN" "$ROOT/build/gen_icns.py" "$BRAND_SRC/logo/mihrab-mark-color-256.png"   '
-                   '"$BRAND_STAGE/x.icns" >/dev/null   || { echo "x" >&2; exit 1; }',
                    'fi']
-        assert not _stage_errors(st)[0], "الكتلةُ الاصطناعيّة (‏if/gen_icns) مرفوضةٌ شكلًا"
+        assert not _stage_errors(st)[0], "الكتلةُ الاصطناعيّة (‏if) مرفوضةٌ شكلًا"
         ones = [i for i, ln in enumerate(st)
                 if re.match(r'\[\[ -f "\$BRAND_SRC/[^"$]+" \]\] && cp -f', ln.strip())]
         assert len(ones) >= 2, "أقلُّ من سطرَي تجهيزٍ ثابتَين في build.sh (تغيّر شكلُ الكتلة؟)"
         src2 = re.search(r'cp -f "\$BRAND_SRC/([^"]+)"', st[ones[1]]).group(1)
-        k_gen = at(lambda t: t.startswith('"$PY_BIN" "$ROOT/build/gen_icns.py"'), "gen_icns")
         k_cp = at(lambda t: t.startswith('cp -f "$BRAND_SRC/'), "cp تحت شرط")
         k_if = at(lambda t: t.startswith('if [[ -f "$BRAND_SRC/'), "if [[ -f ]]")
         k_dir = at(lambda t: t == _STAGE_FIXED[1], "BRAND_STAGE=")
         UNK = "سطرُ تجهيزٍ بشكلٍ غير معروف"
         sbad = {
-            "مولِّدٌ معطَّل بـ:": (edit_line(k_gen, ": " + st[k_gen].lstrip()), UNK),
+            "نسخٌ معطَّل بـ:": (edit_line(ones[0], ": " + st[ones[0]].lstrip()), UNK),
             "echo cp": (edit_line(k_cp, "echo " + st[k_cp].lstrip()), UNK),
-            "مولِّدٌ بـ|| true": (edit_line(k_gen, re.sub(r'\|\| \{ echo "[^"]*" >&2; exit 1; \}', "|| true", st[k_gen])),
-                                UNK),
+            "نسخٌ بـ|| true": (edit_line(k_cp, st[k_cp] + " || true"), UNK),
             "مجلّدٌ محرَّف": (edit_line(k_dir, 'BRAND_STAGE="$UP/.mihrab-brandng"'), "BRAND_STAGE يجب أن يكون"),
             "rm بعد التجهيز": (st + ['rm -rf "$BRAND_STAGE"'], UNK),
             "BRAND_SRC ثانٍ": (st + ['BRAND_SRC="$ROOT/assets/brandingX"'], UNK),
@@ -6292,14 +6501,19 @@ def _branding_generated_assets():
         off = struct.unpack("<I", head[10:14])[0]
         need = off + ((w * 3 + 3) // 4 * 4) * abs(h)
         assert os.path.getsize(p) >= need, f"{src}: {os.path.getsize(p)} بايت والمطلوب {need} (مبتور؟)"
-    # أنواع الملفّات: ‎.png‎ (256، مصدرُ ‎.icns‎) لكلّ نوع، و‎.ico‎ لما له اقترانٌ في ويندوز وحده —
-    # ‎.ico‎ لنوعٍ macOS وحده ملفٌّ ميّتٌ في الحزمة لا يشير إليه سجلّ.
+    # أنواع الملفّات: ‎.png‎ (256) و‎.icns‎ (كتلُ BRANDING_ICNS_DOC_TYPES بمقاساتها) لكلّ نوع، و‎.ico‎ لما له
+    # اقترانٌ في ويندوز وحده — ‎.ico‎ لنوعٍ macOS وحده ملفٌّ ميّتٌ في الحزمة لا يشير إليه سجلّ.
     ftdir = os.path.join(ROOT, "assets", "branding", "filetypes")
     assert set(B.BRANDING_FILETYPES_MAC_ONLY) <= set(B.BRANDING_FILETYPES), "MAC_ONLY خارج BRANDING_FILETYPES"
     for ft in B.BRANDING_FILETYPES:
         png = os.path.join(ftdir, ft + ".png")
         assert os.path.isfile(png), f"أيقونة النوع «{ft}» ناقصة (png)"
         assert _png_size(png) == (256, 256), f"filetypes/{ft}.png ليست 256×256"
+        icns = os.path.join(ftdir, ft + ".icns")
+        assert os.path.isfile(icns), f"أيقونة النوع «{ft}» ناقصة (icns)"
+        with open(icns, "rb") as f:
+            ierr = _icns_errors(f.read(), B.BRANDING_ICNS_DOC_TYPES)
+        assert not ierr, f"filetypes/{ft}.icns: " + "؛ ".join(ierr[:3])
         ico = os.path.join(ftdir, ft + ".ico")
         if ft in B.BRANDING_FILETYPES_MAC_ONLY:
             assert not os.path.exists(ico), f"filetypes/{ft}.ico يُشحن ولا اقترانَ له في ويندوز"
@@ -9619,6 +9833,195 @@ def _undo_telemetry_patcher_keeps_exec_bit():
         assert after == before, (
             f"أذوناتُ undo_telemetry.sh صارت {after:o} وكانت {before:o} — "
             "`prepare_vscode.sh` يُنفّذه فيسقط بـPermission denied [UNDO-01]")
+
+
+def _posix(p):
+    """مسارٌ لـPATH في bash: على ويندوز ‏`C:/x` ⇒ ‏`/c/x` (فاصلُ PATH هناك `:` لا يحتمل حرفَ القرص)."""
+    p = p.replace("\\", "/")
+    return ("/" + p[0].lower() + p[2:]) if len(p) > 1 and p[1] == ":" else p
+
+
+def _net_patched(text):
+    """⇒ نصُّ `get_repo.sh` بعد المرقِّع، أو يرفع إن فشل."""
+    import importlib.util as _ilu
+    import tempfile as _tf
+    spec = _ilu.spec_from_file_location("_pgr", os.path.join(ROOT, "build", "patch_get_repo_retry.py"))
+    mod = _ilu.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    with _tf.TemporaryDirectory() as d:
+        p = os.path.join(d, "get_repo.sh")
+        with open(p, "w", encoding="utf-8", newline="") as fh:
+            fh.write(text)
+        rc = mod.main(p)
+        with open(p, encoding="utf-8", newline="") as fh:
+            return rc, fh.read()
+
+
+_GET_REPO = 'git init -q\ngit fetch --depth 1 origin "${MS_COMMIT}"\ngit checkout FETCH_HEAD\n'
+
+
+@check("مرقِّعُ get_repo يلفّ الجلبَ في حلقةٍ مرّةً واحدة، على النهايتَين [NET-01]")
+def _get_repo_retry_patcher_shape():
+    """المِرساةُ سطرُ الجلب وحدَه؛ والمرقِّعُ يُطبَّق مرّةً (الثانيةُ تخطٍّ)، ويحفظ نهايةَ السطر
+    [CRLF-02]، ويرفض بنيةً لم تُقَس (المِرساةُ غائبةٌ أو مكرَّرة) بدل أن يرقّع موضعًا لم يُقرأ."""
+    for nl in ("\n", "\r\n"):
+        rc, out = _net_patched(_GET_REPO.replace("\n", nl))
+        assert rc == 0, "المرقِّعُ فشل على مِرساته [NET-01]"
+        assert "# [NET-01] محراب" in out and out.count('git fetch --depth 1 origin "${MS_COMMIT}"') == 1, (
+            "المرقِّعُ لم يلفّ سطرَ الجلب [NET-01]")
+        if nl == "\r\n":
+            assert out.count("\r\n") == out.count("\n"), "ملفٌّ CRLF خرج مختلطَ النهايات [CRLF-02]"
+        rc2, out2 = _net_patched(out)
+        assert rc2 == 0 and out2 == out, "التطبيقُ الثاني غيّر الملفّ — المرقِّعُ ليس متساويَ القوى [NET-01]"
+    for bad in ('git init -q\n', _GET_REPO + 'git fetch --depth 1 origin "${MS_COMMIT}"\n'):
+        rc, _ = _net_patched(bad)
+        assert rc == 1, "مِرساةٌ غائبةٌ أو مكرَّرة رُقِّعت بدل أن تُرفض [NET-01]"
+
+
+def _net_get_repo_run(fails):
+    """⇒ (رمزُ الخروج، عددُ استدعاءات git) لـ`get_repo.sh` المرقَّع تحت `set -e` كما يُلقَّم من
+    `dev/build.sh`، و`git` يفشل أوّلَ `fails` مرّة، و`sleep` لا ينتظر."""
+    import re as _re
+    import subprocess
+    import tempfile as _tf
+    bash = _bash()
+    assert bash, "لا bash لتشغيل get_repo.sh المرقَّع [NET-01]"
+    rc, out = _net_patched(_GET_REPO)
+    assert rc == 0
+    head = ("set -e\nn=0\ns=0\ntrap 'echo calls=$n slept=$s' EXIT\n"
+            "git() { [ \"$1\" = fetch ] || return 0; n=$((n+1)); [ \"$n\" -gt %d ]; }\n"
+            "sleep() { s=$((s+$1)); }\nMS_COMMIT=abc\n" % fails)
+    with _tf.TemporaryDirectory() as d:
+        sp = os.path.join(d, "s.sh")
+        with open(sp, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(head + out)
+        r = subprocess.run([bash, sp.replace("\\", "/")], capture_output=True, timeout=60)
+    m = _re.search(rb"calls=(\d+) slept=(\d+)", r.stdout)
+    # محاولاتُ الجلب وحدَها، وثواني الانتظار التي طُلبت بينها
+    return (r.returncode,) + ((int(m.group(1)), int(m.group(2))) if m else (-1, -1))
+
+
+@check("جلبُ vscode يُعاد بعد فشلٍ عابر، والفشلُ الأخيرُ يُسقط [NET-01]")
+def _get_repo_retry_behaviour():
+    """يُشغَّل الناتجُ نفسُه في bash: فشلان ثمّ نجاحٌ ⇒ خروجٌ بصفرٍ بعد ثلاث محاولات؛ وفشلٌ دائمٌ
+    ⇒ خروجٌ غيرُ صفريٍّ بعد أربع — لا حلقةٌ تنتهي فيمضي السكربتُ بلا شجرة."""
+    rc, calls, slept = _net_get_repo_run(2)
+    assert rc == 0 and calls == 3, "فشلان عابران ثمّ نجاح ⇒ خروجٌ %d بعد %d محاولة، والمطلوب 0 بعد 3 [NET-01]" % (rc, calls)
+    assert slept == 90, "get_repo.sh: انتظارٌ %d ثانيةً بين فشلَين ونجاح، والمطلوب 30+60 — إعادةٌ فوريّة لا تنفع مع 429 [NET-01]" % slept
+    rc, calls, slept = _net_get_repo_run(99)
+    assert rc != 0 and calls == 4, "فشلٌ دائم ⇒ خروجٌ %d بعد %d محاولة، والمطلوب غيرُ صفريٍّ بعد 4 [NET-01]" % (rc, calls)
+    assert slept == 180, "get_repo.sh: انتظارٌ %d ثانيةً قبل الفشل الأخير، والمطلوب 30+60+90 [NET-01]" % slept
+
+
+@check("build.sh يرقّع get_repo.sh قبل أن يبدأ dev/build.sh [NET-01]")
+def _build_sh_runs_get_repo_retry():
+    """مرقِّعٌ لا يُستدعى لا يحمي شيئًا، ومرقِّعٌ يُستدعى بعد `dev/build.sh` يرقّع ملفًّا قد لُقِّم."""
+    b = _read(os.path.join(BUILD, "build.sh"))
+    call = b.find('"$ROOT/build/patch_get_repo_retry.py" "$UP/get_repo.sh"')
+    start = b.find("bash dev/build.sh")
+    assert call != -1, "build.sh لا يستدعي patch_get_repo_retry.py [NET-01]"
+    assert start != -1 and call < start, "build.sh يرقّع get_repo.sh بعد أن يبدأ dev/build.sh [NET-01]"
+
+
+def _net_prepare_run(fails, existing):
+    """⇒ (رمزُ الخروج، عددُ استدعاءات git) لنسخةٍ من `prepare.sh` في جذرٍ مؤقّت (لا يمسّ
+    `.upstream` الحقيقيّ)، و`git` مزيَّفٌ في PATH يفشل أوّلَ `fails` مرّة، و`sleep` لا ينتظر."""
+    import shutil
+    import subprocess
+    import tempfile as _tf
+    bash = _bash()
+    assert bash, "لا bash لتشغيل prepare.sh [NET-01]"
+    with _tf.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, "build"))
+        shutil.copy(os.path.join(BUILD, "prepare.sh"), os.path.join(d, "build", "prepare.sh"))
+        with open(os.path.join(d, "upstream.json"), "w", encoding="utf-8") as fh:
+            fh.write('{"vscodium": {"repo": "https://example.invalid/r", "tag": "1.0"}}\n')
+        if existing:
+            os.makedirs(os.path.join(d, ".upstream", ".git"))
+        fake = os.path.join(d, "fakebin")
+        os.makedirs(fake)
+        cnt = _posix(os.path.join(d, "count"))
+        with open(os.path.join(fake, "git"), "w", encoding="utf-8", newline="\n") as fh:
+            fh.write('#!/usr/bin/env bash\nn=$(( $(cat "%s" 2>/dev/null || echo 0) + 1 )); echo "$n" > "%s"\n'
+                     '[ "$n" -le %d ] && exit 128\n'
+                     '[ "$1" = clone ] && mkdir -p "${@: -1}/.git"\nexit 0\n' % (cnt, cnt, fails))
+        slept = _posix(os.path.join(d, "slept"))
+        with open(os.path.join(fake, "sleep"), "w", encoding="utf-8", newline="\n") as fh:
+            fh.write('#!/usr/bin/env bash\necho $(( $(cat "%s" 2>/dev/null || echo 0) + $1 )) > "%s"\n' % (slept, slept))
+        for f in ("git", "sleep"):
+            os.chmod(os.path.join(fake, f), 0o755)
+        cmd = 'export PATH="%s:$PATH"; bash "%s/build/prepare.sh"' % (_posix(fake), _posix(d))
+        r = subprocess.run([bash, "-c", cmd], capture_output=True, timeout=60)
+        vals = []
+        for name in ("count", "slept"):
+            try:
+                with open(os.path.join(d, name), encoding="utf-8") as fh:
+                    vals.append(int(fh.read().strip()))
+            except (OSError, ValueError):
+                vals.append(0)
+    return (r.returncode,) + tuple(vals)   # رمزُ الخروج، ونداءاتُ git، وثواني الانتظار
+
+
+@check("prepare.sh يعيد الاستنساخَ والجلبَ بعد فشلٍ عابر، والفشلُ الأخيرُ يُسقط [NET-01]")
+def _prepare_sh_retry_behaviour():
+    """استنساخٌ يفشل مرّتين ثمّ ينجح ⇒ صفرٌ بعد ثلاث؛ ويفشل دائمًا ⇒ غيرُ صفريٍّ بعد أربع. وشجرةٌ
+    موجودة: جلبٌ يفشل مرّةً ثمّ ينجح ثمّ `checkout` ⇒ صفرٌ بعد ثلاثة استدعاءات."""
+    rc, calls, slept = _net_prepare_run(2, existing=False)
+    assert rc == 0 and calls == 3, "استنساخٌ يفشل مرّتين ⇒ خروجٌ %d بعد %d، والمطلوب 0 بعد 3 [NET-01]" % (rc, calls)
+    assert slept == 90, "prepare.sh: انتظارٌ %d ثانيةً بين فشلَين ونجاح، والمطلوب 30+60 — إعادةٌ فوريّة لا تنفع مع 429 [NET-01]" % slept
+    rc, calls, slept = _net_prepare_run(99, existing=False)
+    assert rc != 0 and calls == 4, "استنساخٌ يفشل دائمًا ⇒ خروجٌ %d بعد %d، والمطلوب غيرُ صفريٍّ بعد 4 [NET-01]" % (rc, calls)
+    assert slept == 180, "prepare.sh: انتظارٌ %d ثانيةً قبل الفشل الأخير، والمطلوب 30+60+90 [NET-01]" % slept
+    rc, calls, slept = _net_prepare_run(1, existing=True)
+    assert rc == 0 and calls == 3, "جلبٌ يفشل مرّةً في شجرةٍ موجودة ⇒ خروجٌ %d بعد %d، والمطلوب 0 بعد 3 [NET-01]" % (rc, calls)
+    assert slept == 30, "prepare.sh: انتظارٌ %d ثانيةً بعد جلبٍ فشل مرّة، والمطلوب 30 [NET-01]" % slept
+
+
+def _net_ps1_run(fails):
+    """⇒ (عددُ النداءات، هل رمى) لـ`Invoke-NetRetry` مستخرَجةً من `prepare.ps1`، بكتلةٍ تفشل أوّلَ
+    `fails` مرّة و`Start-Sleep` لا ينتظر؛ أو None إن لم توجد PowerShell."""
+    import re as _re
+    import shutil
+    import subprocess
+    import tempfile as _tf
+    ps = shutil.which("pwsh") or (shutil.which("powershell") if os.name == "nt" else None)
+    if not ps:
+        return None
+    src = _read(os.path.join(BUILD, "prepare.ps1"))
+    m = _re.search(r"^function Invoke-NetRetry\b.*?^}", src, _re.M | _re.S)
+    assert m, "prepare.ps1 بلا `function Invoke-NetRetry` — الاستنساخُ بلا إعادة [NET-01]"
+    body = ("$ErrorActionPreference = 'Stop'\n" + m.group(0) + "\n"
+            "function Start-Sleep { param($Seconds) $global:s += $Seconds }\n$global:n = 0\n$global:s = 0\n"
+            "try { Invoke-NetRetry { $global:n++; if ($global:n -le %d) { $global:LASTEXITCODE = 128 } "
+            "else { $global:LASTEXITCODE = 0 } } 'x'; $t = 0 } catch { $t = 1 }\n"
+            "Write-Output \"calls=$($global:n) threw=$t slept=$($global:s)\"\n" % fails)
+    with _tf.TemporaryDirectory() as d:
+        sp = os.path.join(d, "t.ps1")
+        with open(sp, "w", encoding="utf-8-sig", newline="\n") as fh:   # ‏BOM: PowerShell 5.1 يقرأ بلاه بترميز النظام
+            fh.write(body)
+        r = subprocess.run([ps, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", sp],
+                           capture_output=True, timeout=120)
+    got = _re.search(rb"calls=(\d+) threw=(\d) slept=(\d+)", r.stdout)
+    assert got, "تشغيلُ Invoke-NetRetry لم يُخرج نتيجته: %r" % (r.stdout + r.stderr)[-300:]
+    return int(got.group(1)), got.group(2) == b"1", int(got.group(3))
+
+
+@check("prepare.ps1 يعيد الاستنساخَ بعد فشلٍ عابر، والفشلُ الأخيرُ يرمي [NET-01]")
+def _prepare_ps1_retry_behaviour():
+    """‏`Invoke-NetRetry` نفسُها تُشغَّل في PowerShell: فشلان ثمّ نجاحٌ ⇒ لا رميَ بعد ثلاثة نداءات؛
+    وفشلٌ دائم ⇒ رميٌ بعد أربعة. وأمرُ git لا يرمي في PowerShell، فدالّةٌ لا تسأل `$LASTEXITCODE`
+    تمضي «جاهزةً» بعد استنساخٍ فشل. صورُ GitHub (لينكس وويندوز) تحمل pwsh، فغيابُها في CI أحمر؛
+    ومحلّيًّا يُعلَن التخطّي ولا يمرّ صامتًا."""
+    r = _net_ps1_run(2)
+    if r is None:
+        assert os.environ.get("GITHUB_ACTIONS") != "true", "لا pwsh على عدّاء CI — prepare.ps1 لم يُقَس [NET-01]"
+        print("  ⏭️ لا PowerShell هنا — prepare.ps1 لم يُقَس [NET-01]")
+        return
+    assert r[:2] == (3, False), "فشلان ثمّ نجاح ⇒ %d نداءً ورميٌ=%s، والمطلوب 3 بلا رمي [NET-01]" % r[:2]
+    assert r[2] == 90, "prepare.ps1: انتظارٌ %d ثانيةً بين فشلَين ونجاح، والمطلوب 30+60 — إعادةٌ فوريّة لا تنفع مع 429 [NET-01]" % r[2]
+    r = _net_ps1_run(99)
+    assert r[:2] == (4, True), "فشلٌ دائم ⇒ %d نداءً ورميٌ=%s، والمطلوب 4 ورمي [NET-01]" % r[:2]
+    assert r[2] == 180, "prepare.ps1: انتظارٌ %d ثانيةً قبل الفشل الأخير، والمطلوب 30+60+90 [NET-01]" % r[2]
 
 
 @check("كلُّ منصّةٍ تُعلِنُها الصفحةُ تُبنى وتُغلَّف [PKG-01]")
