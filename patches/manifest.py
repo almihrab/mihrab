@@ -1,90 +1,165 @@
 # -*- coding: utf-8 -*-
 """مانيفست رُقَع محراب (الطبقة الثالثة) — مصدر الحقيقة الذي يقيس عليه L0 وL1.
 
-لكلّ مرقِّع يُطبَّق على مصدر المنبع (VSCode داخل VSCodium): كيف يُستدعى (ملفّ مفرد أم
-جذر)، وأيّ ملفّات المنبع يمسّها. **مشتقّ حرفيًّا من كتلة الحقن في patch_bundle_extensions.py**
-(الأوامر التي يشغّلها build.sh المنبع). حين تُغيّر أهداف مرقِّع، حدّث هنا — واختبار L0
-يتحقّق أنّ المانيفست متّسق مع المرقِّعات الفعليّة.
+**`APPLY_STEPS` هو الجدولُ الوحيد** لما يُطبَّق على مصدر المنبع (VSCode داخل VSCodium) وبأيّ ترتيب:
+المرقِّعاتُ وأهدافُها، ورُقَعُ المنبع، وأصولُ القشرة. ينفّذه `patches/apply.py`، و`PATCHERS` و`CORE_DIFFS`
+مشتقّان منه لقرّاء L0 وL1. وكتلةُ الحقن في `build/patch_bundle_extensions.py` ما زالت تُطبِّق بنفسها حتّى
+ينتقل البناءُ إلى المنفِّذ، ويقيس L0 أنّها تطابق هذا الجدول خطوةً بخطوة (‏`_apply_plan_matches_inject`).
 
-الأوضاع:
+أوضاعُ `PATCHERS` المشتقّة:
   - "file": يُستدعى `python <patcher> <target.ts>` — target واحد.
-  - "root": يُستدعى `python <patcher> <root>` — يشتقّ ملفّاته من قائمة FILES داخله.
+  - "root": يُستدعى `python <patcher> .` — يشتقّ ملفّاته من قائمة FILES داخله.
 
 وجداولُ أصول الهويّة (‏`BRANDING_*`) ليست هنا: أصولٌ تُنسَخ لا شيفرةٌ تُرقَّع، فمكانُها
 `assets/branding/manifest.py` بجانب ما تصفه. ويحمّل الاثنين كلُّ قارئٍ عبر `build/lib/manifests.py`.
 """
 
-# (اسم المرقِّع، الوضع، [ملفّات المنبع النسبيّة التي يمسّها])
-# ملاحظة: نسخُ ورقتَي الأنماط إلى media/ ليس من عمل `patch_workbench_rtl` (كما كان مكتوبًا
-# هنا خطأً) — يفعله `build.sh` تهيئةً و`patch_bundle_extensions` حقنًا. والمرقِّعُ يحقن
-# **استيرادَهما** وحدَه. وفحصُ المراسي يحتاج workbench.ts فقط.
-PATCHERS = [
-    ("patch_main_locale.py", "file", ["src/mainImpl.ts"]),
-    ("patch_workbench_rtl.py", "file", ["src/vs/workbench/browser/workbench.ts"]),
-    ("patch_menubar_rtl.py", "file", ["src/vs/base/browser/ui/menu/menubar.ts"]),
-    ("patch_menu_rtl.py", "file", ["src/vs/base/browser/ui/menu/menu.ts"]),
-    ("patch_gridview_marker.py", "file", ["src/vs/base/browser/ui/grid/gridview.ts"]),
-    ("patch_splitview_rtl.py", "file", ["src/vs/base/browser/ui/splitview/splitview.ts"]),
-    ("patch_sash_rtl.py", "file", ["src/vs/base/browser/ui/sash/sash.ts"]),
-    ("patch_tabsdrop_rtl.py", "file",
-     ["src/vs/workbench/browser/parts/editor/multiEditorTabsControl.ts"]),
-    ("patch_welcome_rtl.py", "file",
-     ["src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts"]),
+# ── خطّةُ التطبيق: **الجدولُ الوحيد** لما يُطبَّق على مصدر المنبع وبأيّ ترتيب ─────────────────
+# ينفّذه `patches/apply.py` خطوةً خطوة، ويطبع `apply.py --dry-run` الخطّةَ كما ستجري. وكلُّ خطوة:
+#   ("patcher", <مسار المرقِّع من جذر المستودع>, <وسيطُه>)  ⇐ `python <المرقِّع> <الوسيط>` من جذر شجرة vscode.
+#        الوسيطُ ملفٌّ نسبيّ («مرقِّعُ ملفّ»)، أو "." («مرقِّعُ جذر» يشتقّ ملفّاتِه من FILES داخله).
+#   ("diff", <مسار الرقعة>, None)  ⇐ رقعةُ منبعٍ (diff موحَّد): `git apply`؛ فإن رُدّ وكانت مطبَّقةً سلفًا
+#        (‏`--check --reverse`) ففشلٌ في build وتخطٍّ مُعلَنٌ باسمها في dev، وإلّا `--3way` احتياطًا.
+#   ("shell", <اسمُ خطوةٍ في apply.py>, None)  ⇐ أصولُ القشرة، ودالّتُها في المنفِّذ باسمها.
+# **الترتيبُ ملزِم**: خطوةٌ تستعمل ما أدرجته سابقتُها تأتي بعدها (‏PATCHER_PREREQUISITES يقيسه L0). ولا
+# تخطّيَ صامتًا لشيء: ملفٌّ مفقودٌ في الخطّة يوقف التطبيقَ قبل أن يمسّ الشجرة.
+# ومنه يُشتقّ `PATCHERS` و`CORE_DIFFS` أدناه — فلا نسخةَ ثانيةً من الأسماء تنجرف عنه.
+APPLY_STEPS = [
+    ("patcher", "build/patch_main_locale.py", "src/mainImpl.ts"),
+    # الأوراقُ الثلاث (‏CSS_PATCH · IDENTITY_CSS · GLASS_CSS) تُنسَخ إلى media/، والخطُّ العربيُّ (‏ARABIC_FONT)
+    # يُقدَّم إليها `@font-face` بمصدر data:. **قبل** `patch_workbench_rtl`: هو يحقن استيرادَ الأوراق، فغيابُها
+    # يُسقِط esbuild بعد دقائق. والمرقِّعُ يحقن **الاستيرادَ** وحدَه، لا يَنسخ الأوراق.
+    ("shell", "shell_assets", None),
+    ("patcher", "build/patch_workbench_rtl.py", "src/vs/workbench/browser/workbench.ts"),
+    ("patcher", "build/patch_menubar_rtl.py", "src/vs/base/browser/ui/menu/menubar.ts"),
+    ("patcher", "build/patch_menu_rtl.py", "src/vs/base/browser/ui/menu/menu.ts"),
+    ("patcher", "build/patch_gridview_marker.py", "src/vs/base/browser/ui/grid/gridview.ts"),
+    # ‏[DR-08] xterm المكتبيّ يُحزَم في node_modules.asar، فيُرقَّع في شجرة vscode قبل التحزيم (بعد npm ci).
+    # وهو من مرقِّعات المخرَج أيضًا (‏L3_BUILD_PATCHERS) فلا يقيسه L1: لا `node_modules` في المنبع النظيف.
+    ("patcher", "build/patch_xterm_bidi.py", "."),
+    ("patcher", "build/patch_splitview_rtl.py", "src/vs/base/browser/ui/splitview/splitview.ts"),
+    ("patcher", "build/patch_sash_rtl.py", "src/vs/base/browser/ui/sash/sash.ts"),
+    ("patcher", "build/patch_tabsdrop_rtl.py", "src/vs/workbench/browser/parts/editor/multiEditorTabsControl.ts"),
+    # ── رُقَعُ **المنبع** (diff موحَّد لا مرقِّع بايثون): تعديلاتٌ مصوغةٌ للرفع إلى microsoft/vscode ومحفوظةٌ
+    # هنا حتّى تُدمَج. لا مراسيَ لها تُفحَص فرديًّا: الفحصُ أن تُطبَّق نظيفةً على المنبع المثبَّت (L1) — وهو
+    # أقوى من مرساة.
+    # ‏010 ⇐ المقترح م-٢ (خيار editor.textDirection). وُلِّد من شوكةٍ نظيفة على العقدة نفسها؛ لا يُحرَّر
+    # يدويًّا بل يُعاد توليده منها.
+    ("diff", "patches/core/010-editor-text-direction.patch", None),
+    # ‏020 ⇐ المقترح م-١٥/ب (حدُّ الكلمة بعد أداة التعريف في المطابقة الضبابيّة). أثرُه مقيسٌ في
+    # tests/dx/completion_rank.mjs — قبلَه وبعدَه.
+    ("diff", "patches/core/020-nonlatin-word-start.patch", None),
+    # صناديقُ الإدخال البسيطة (رسالةُ الالتزام · وحدةُ التصحيح · شرطُ نقطة التوقّف · الدردشة):
+    # `getSimpleEditorOptions` يقرأ ستّةَ مفاتيحَ من الإعدادات ولا يقرأ `textDirection` ولا
+    # `fontLigatures` — فكلُّ صندوقِ كتابةٍ في المنضدة فقرةٌ LTR بأحرفٍ مفكَّكة. وموضعُ الإصلاح
+    # اختير هنا لا في `scmInput.ts` وحدَه: أحدَ عشرَ مستهلكًا يعبرون منه دفعةً واحدة.
+    ("diff", "patches/core/030-simple-editor-rtl-input.patch", None),
+    # شجرةُ التنقيح تُحجَّم نصفَ تحجيم [DG-01]: ارتفاعُ الصفّ يتبع
+    # `workbench.sideBar.experimental.fontSize` (‏`VariablesDelegate.getHeight` ⇐ `FONT.sidebarSize22`)
+    # والحبرُ داخلَه مثبَّتٌ ‎13px‎ في الورقة. فمن كبّر خطَّ شريطه الجانبيّ كبُر صفُّه وبقي حرفُه —
+    # وهو السطحُ الوحيدُ في الشريط الذي لا يجيب المفتاحَ الموضوعَ لتحجيمه. والرقعةُ **لا تُنشئ
+    # مفتاحًا**: تربط الورقةَ بالمتغيّر الذي يضعه `sidebarPart.ts` سلفًا ويستهلكه بقيّةُ التنقيح.
+    ("diff", "patches/core/031-debug-tree-font-size.patch", None),
+    # صندوقُ الالتزام يلتقط الاتّجاهَ والأشكالَ السياقيّةَ وارتفاعَ السطر **عند الإنشاء ولا
+    # يتجدّد** [SC-01 · م-١٧]: المفاتيحُ الثلاثةُ ليست في مُرشِّح تغيّر الإعدادات، ومفتاحان
+    # منها ليسا في حمولة `getEditorOptions()` أصلًا — فالمرشِّحُ وحدَه إصلاحٌ فارغٌ لاثنين من
+    # ثلاثة. والصندوقُ يعمّر عمرَ الجلسة (‏`RowCache` يُعيد الصفوفَ إلى مخبأ)، فمن غيّر ثمّ
+    # أظهر مستودعًا ثانيًا رأى **صندوقَين يختلفان في الاتّجاه** — خللٌ لا تأخير.
+    ("diff", "patches/core/032-scm-input-live-options.patch", None),
+    # بندُ هروبِ إبراز يونيكود يعدّ **أيَّ** محرف ASCII خلطَ كتابتَين [AR-05 · م-١٣/ب]:
+    # تعليقُ المنبع نفسُه يقول «لا تخلط الغريبَ بـASCII» — والمقصودُ خلطُ **كتابتَين**، لا
+    # وجودُ غِراءِ معرّفات. فالشَرطةُ السفليّةُ في `حقل_اسم` كانت تُسقِط الإعفاءَ فتُصنَّد كلُّ
+    # ألفٍ وهاءٍ في المعرّفات العربيّة. والقياسُ على بلاغِ مستخدمٍ حقيقيّ
+    # (‏مفردات.yaml): ‎622‎ إبرازًا مرسومًا ⇐ ‎0‎، و‎1567‎ في كلّ ملفّات yaml ⇐ ‎7‎. **وصفرُ
+    # حمايةٍ تسقط**: الكلمةُ التي تخلط كتابتَين حقًّا فيها حرفُ ASCII فتبقى مُشخَّصة.
+    # والبديلُ المرفوض — رفعُ `allowedCharacters` إلى الجذر — كان يُسقِط الفحصَ الثلاثيَّ
+    # كلَّه لتلك النقاط في كلّ لغة، ويمنعه توكيدٌ قائمٌ في AR-04.
+    ("diff", "patches/core/033-unicode-word-script-mixing.patch", None),
+    # الطرفيّةُ حيث لا طرفيّة [WEB-05]: بناؤنا الثابت بلا خادم ⇒ `processSupported` كاذب،
+    # وكلُّ أوامر الطرفيّة مُقيَّدةٌ به سلفًا. لكنّ **وصفَ العرض** غيرُ مقيَّد، ومنه يشتقّ
+    # `viewsService` لسانَ اللوحة وأمرَ الفتح (‏Ctrl+Backquote) وبندَ قائمة العرض — ثلاثةُ
+    # مداخلَ من إغفالٍ واحد. والرابعُ قاعدةُ Ctrl+Shift+C في `terminal.web.contribution.ts`:
+    # تُسجَّل على سجلّ الاختصارات مباشرةً فتتخطّى `precondition` الذي يحرس الأمرَ في كلّ
+    # مكانٍ آخر. والخامسُ بندُ «طرفيّة جديدة» في قائمة الطرفيّة — إخوتُه الأربعةُ في الكتلة
+    # نفسِها يحملون الشرطَ وهو وحدَه لا يحمله. والوعدُ الذي لا خلفيّةَ له أسوأُ من غياب
+    # الميزة: لوحٌ يُفتَح ولا يُنتج شيئًا يُقرأ عطبًا في جهاز المستخدم لا حدًّا في المنتَج.
+    ("diff", "patches/core/034-terminal-unavailable-in-web.patch", None),
+    # ‏**اتّجاهُ حقول الإدخال يتبع محتواها، وافتراضُه اتّجاهُ التطبيق.** الطبقةُ الثانية لا تكفي:
+    # ‏`unicode-bidi: plaintext` يضبط **تصييرَ** النصّ ولا يمسّ `direction` العنصر، وذاك ما يقرّر
+    # **جهةَ الفيض** — وفيضُ اليسار في صندوقٍ يساريٍّ لا يُمرَّر أصلًا، فاستعلامٌ عربيٌّ طويل يخرج
+    # من الصندوق ولا يلاحقه المؤشّر (مقيس: `scrollWidth = clientWidth`). وقلبُ الاتّجاه بالـCSS
+    # يقلب العطبَ إلى اللاتينيّ ولا يزيله. و`dir="auto"` وحدَه لا يكفي كذلك: ارتدادُه المنصوصُ
+    # عليه في HTML هو **اليسار** حين لا يجد محرفًا قويًّا، فحقلٌ فارغٌ أو `123` أو `-->` يصير
+    # يساريًّا في تطبيقٍ عربيّ. فالرقعةُ تحسب أوّلَ محرفٍ قويٍّ بنفسها وترتدّ إلى اتّجاه المستند.
+    ("diff", "patches/core/035-inputbox-content-direction.patch", None),
+    # عنوانُ نصّ الملاحظات كان حرفيًّا في `releaseNotesEditor.ts`، فلا يبلغه مفتاحٌ في
+    # الهويّة: بلا الرقعة يقرأ مستخدمُ محرابٍ ملاحظاتِ إصدارِ VS Code — إنجليزيّةً،
+    # ويساريّةً، وتصف بناءً غيرَ الذي بين يديه ولا تذكر تعديلَ محرابٍ واحدًا. وتُورِث
+    # الرقعةُ مستندَ العرضِ اتّجاهَ القشرة: الـwebview مستندٌ مستقلٌّ لا يرث شيئًا.
+    ("diff", "patches/core/036-release-notes-source.patch", None),
+    ("patcher", "build/patch_welcome_rtl.py",
+     "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts"),
     # اتّجاهُ لوح شرح الجولة: مستندُ webview مستقلٌّ لا يرث dir القشرة (والمطهِّر ينزع dir
     # من محتوانا، فلا مَخرجَ من L1). يشتقّ dir/lang من مستند المضيف.
-    ("patch_walkthrough_dir.py", "file",
-     ["src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStartedDetailsRenderer.ts"]),
+    ("patcher", "build/patch_walkthrough_dir.py",
+     "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStartedDetailsRenderer.ts"),
     # إسقاط جولات المنبع التعريفيّة كي تتصدّر جولة محراب صفحةَ الترحيب.
-    ("patch_walkthroughs_drop.py", "file",
-     ["src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStartedService.ts"]),
-    # تصريح <html lang> من product.defaultLocale (يُفعّل :lang(ar) ويُصلح نطق قارئات الشاشة).
-    ("patch_html_lang.py", "file",
-     ["src/vs/code/electron-browser/workbench/workbench.ts"]),
-    # افتراضُ الحوار المشروط = custom: بدونه يعرض ويندوز حوارَه بلغته وباتّجاه LTR.
-    ("patch_dialog_style.py", "file",
-     ["src/vs/workbench/electron-browser/desktop.contribution.ts"]),
-    # جذر: رابطُ «الامتدادات المسموحة» [BR-05] إلى صفحة محراب لا إلى aka.ms، في مصدر المولِّد
-    # (`policyData.jsonc`، ملفٌّ مولَّدٌ مودَعٌ في المنبع) وفي وصف الإعداد (`extensionManagement.ts`).
-    ("patch_policy_links.py", "root", None),
-    # جذر: مجلّد إعدادات المشروع `.محراب` بتوافقٍ خلفيّ. ستّةَ عشرَ ملفًّا لأنّ المنبع
-    # يكتب '.vscode' حرفيًّا خارج ثابته — تبديلُ الثابت وحده يجعل المحرّر يقرأ من
-    # مكانٍ ويكتب في آخر بلا خطأٍ ولا سجلّ. يُضيف كذلك وحدتَي TS من patches/core/.
-    ("patch_config_folder.py", "root", None),
-    # عناوين لوحة الإعدادات: مشتقّةٌ حسابيًّا من اسم المفتاح وقت التشغيل، فلا مدخلَ لها
-    # في NLS ولا يبلغها خبزُ العربيّة. تُعرَّب بإلحاق استدعاءٍ بمخرَج wordifyKey.
-    ("patch_settings_labels.py", "root", None),
-    # بياناتُ نسخةِ ويندوز في الثنائيّات المشحونة: المنبعُ يكتب ناشرَه في أربعة
-    # مواضعَ (‏حزمةُ Electron · rcedit للوحدات الأصليّة · بناءُ الخادم · مواردُ CLI)،
-    # فكان المشحونُ ينسب نفسَه إلى VSCodium وإلى Microsoft Corporation.
-    ("patch_win_metadata.py", "root", None),
-    # أيقوناتُ أنواع الملفّات [BR-07]: كلُّ لغةٍ يرسمها المنبع بـdefault (Rust وLua…) تُوجَّه إلى أيقونتها في سجلّ
-    # ويندوز (‏code.iss) وفي Info.plist (‏electron.ts)، وتُضمّ أيقوناتُ ويندوز الجديدة إلى قائمة التحزيم (‏gulpfile).
-    ("patch_filetype_icons.py", "root", None),
+    ("patcher", "build/patch_walkthroughs_drop.py",
+     "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStartedService.ts"),
     # بنودُ لوح الترحيب في المتصفّح [م-٢٨]: يُطفِئ «فتح المستودع…» (أمرُه من إضافةِ
     # مايكروسوفت المِلكيّة التي لا نشحنها) ويضع مكانَه «فتح مجلّداً…» بشرط
-    # `hasWebFileSystemAccess`. **وكان خارجَ هذه القائمة**، أي خارجَ L1 كلِّه — حتّى
+    # `hasWebFileSystemAccess`. **وكان خارجَ PATCHERS**، أي خارجَ L1 كلِّه — حتّى
     # كسر بناءَ ويندوز بمِرساةٍ فيها `\n` حرفيًّا لا تُطابِق `\r\n` [CRLF-01].
-    ("patch_welcome_web_entries.py", "root", None),
+    ("patcher", "build/patch_welcome_web_entries.py", "."),
+    # تصريح <html lang> من product.defaultLocale (يُفعّل :lang(ar) ويُصلح نطق قارئات الشاشة).
+    ("patcher", "build/patch_html_lang.py", "src/vs/code/electron-browser/workbench/workbench.ts"),
+    # افتراضُ الحوار المشروط = custom: بدونه يعرض ويندوز حوارَه بلغته وباتّجاه LTR.
+    ("patcher", "build/patch_dialog_style.py", "src/vs/workbench/electron-browser/desktop.contribution.ts"),
+    # رابطُ «الامتدادات المسموحة» [BR-05] إلى صفحة محراب لا إلى aka.ms، في مصدر المولِّد
+    # (`policyData.jsonc`، ملفٌّ مولَّدٌ مودَعٌ في المنبع) وفي وصف الإعداد (`extensionManagement.ts`).
+    # يسبق `policyGenerator.ts` في خطوة التغليف — بعدها تكون الملفّاتُ قد كُتبت.
+    ("patcher", "build/patch_policy_links.py", "."),
+    # مجلّد إعدادات المشروع `.محراب` بتوافقٍ خلفيّ. ستّةَ عشرَ ملفًّا لأنّ المنبع
+    # يكتب '.vscode' حرفيًّا خارج ثابته — تبديلُ الثابت وحده يجعل المحرّر يقرأ من
+    # مكانٍ ويكتب في آخر بلا خطأٍ ولا سجلّ. يُضيف كذلك وحدتَي TS من patches/core/.
+    ("patcher", "build/patch_config_folder.py", "."),
+    # عناوين لوحة الإعدادات: مشتقّةٌ حسابيًّا من اسم المفتاح وقت التشغيل، فلا مدخلَ لها
+    # في NLS ولا يبلغها خبزُ العربيّة. تُعرَّب بإلحاق استدعاءٍ بمخرَج wordifyKey.
+    ("patcher", "build/patch_settings_labels.py", "."),
     # فجوةُ البطاقات العائمة ‎10px‎ مع سمتَي محراب و‎4px‎ مع غيرهما (تصميمُ الزجاج السائل، القسم 2ب):
     # دالّتا الهامش وكتلةُ CSS بأصناف السمتين، وإعادةُ الرسم عند تبديل السمة، وشاشةُ البدء — سبعةُ
     # ملفّات تُغيَّر معًا أو لا تُغيَّر.
-    ("patch_floating_gap.py", "root", None),
+    ("patcher", "build/patch_floating_gap.py", "."),
     # شريطُ الأنشطة بطاقةٌ مستقلّةٌ مع سمتَي محراب (تصميمُ الزجاج السائل، القسم 3): شروطُ الالتصاق الثلاثةُ في
     # الشيفرة وقواعدُه في الورقة تُبوَّب بشرط الفجوة نفسِه (‏isMihrabFloatingGap) — فتتطلّب رقعةَ الفجوة قبلها.
-    ("patch_activitybar_card.py", "root", None),
+    ("patcher", "build/patch_activitybar_card.py", "."),
     # شريطُ العنوان يتّسع لحبّةٍ زجاجيّةٍ بفجوة البطاقات فوقها وتحتها مع سمتَي محراب (القسم 4): ‏minimumHeight في
     # الجزأين، وإشاراتُ المرور في macOS — بشرط الفجوة نفسِه (‏isMihrabFloatingGap)، فتتطلّب رقعةَ الفجوة قبلها.
-    ("patch_titlebar_card.py", "root", None),
+    ("patcher", "build/patch_titlebar_card.py", "."),
     # نافذةٌ يُرى ما خلفها على ويندوز [AC-05] (القسم 8): تُنشأ شفّافة (زجاجُ النظام ‏`blur` افتراضًا، أو صافيةً ‏`clear`)، ولا
-    # يعيدها المنبعُ مُصمَتةً عند حفظ الألوان، وتُعلَم الصفحةُ بمتغيّرٍ تقرؤه ورقةُ الزجاج — أربعةُ ملفّاتٍ في العمليّة الرئيسة.
-    ("patch_window_backdrop.py", "root", None),
+    # يعيدها المنبعُ مُصمَتةً عند حفظ الألوان، وتُعلَم الصفحةُ بمتغيّرٍ تقرؤه ورقةُ الزجاج، وتغييرُه يسأل إعادةَ التشغيل — ثلاثةُ ملفّاتٍ في العمليّة الرئيسة واثنان في الواجهة.
+    ("patcher", "build/patch_window_backdrop.py", "."),
     # ارتفاعُ بنود القوائم وقوّةُ تمويهها متغيّران (بقيم المنبع افتراضًا): الورقةُ المولَّدة تُحقَن في
-    # shadow DOM فلا تبلغها قاعدة، والمتغيّرُ يعبر الظلَّ بالوراثة.
-    ("patch_menu_tokens.py", "file", ["src/vs/base/browser/ui/menu/menu.ts"]),
+    # shadow DOM فلا تبلغها قاعدة، والمتغيّرُ يعبر الظلَّ بالوراثة. يمسّ menu.ts بعد `patch_menu_rtl` ولا
+    # يتطلّبه: مراسيه في المنبع النظيف (‏L1 يقيسه عليه)، فليس في PATCHER_PREREQUISITES.
+    ("patcher", "build/patch_menu_tokens.py", "src/vs/base/browser/ui/menu/menu.ts"),
+    # بياناتُ نسخةِ ويندوز في الثنائيّات المشحونة: المنبعُ يكتب ناشرَه في أربعة
+    # مواضعَ (‏حزمةُ Electron · rcedit للوحدات الأصليّة · بناءُ الخادم · مواردُ CLI)،
+    # فكان المشحونُ ينسب نفسَه إلى VSCodium وإلى Microsoft Corporation. يسبق التصريفَ والتحزيم.
+    ("patcher", "build/patch_win_metadata.py", "."),
+    # أيقوناتُ أنواع الملفّات [BR-07]: كلُّ لغةٍ يرسمها المنبع بـdefault (Rust وLua…) تُوجَّه إلى أيقونتها في سجلّ
+    # ويندوز (‏code.iss) وفي Info.plist (‏electron.ts)، وتُضمّ أيقوناتُ ويندوز الجديدة إلى قائمة التحزيم (‏gulpfile).
+    ("patcher", "build/patch_filetype_icons.py", "."),
     # ‏`patch_esbuild_fileurl.py` [م-٣٢] تقاعد مع ترقية 1.143: المنبعُ اعتمد الإصلاحَ
     # نفسَه حرفيًّا (`fileURLToPath(import.meta.resolve('typescript'))`)، فصار المرقِّعُ
     # لا يغيّر شيئًا — وأمسك L1 ذلك («لم يتغيّر أيّ ملفّ»).
 ]
+
+# الخطُّ العربيُّ المحزوم (Kawkab Mono، ‏OFL) الذي تُقدِّمه خطوةُ `shell_assets` إلى ورقة الاتّجاه.
+# **غيابُه — أو فراغُه — قاتلٌ في المنفِّذ** قبل أن تُمسّ الشجرة: إصدارٌ بلا خطٍّ عربيٍّ كان يخرج أخضرَ وسطرٌ في
+# السجلّ وحدَه يشهد. وكتلةُ الحقن ما زالت تتخطّاه بتحذير حتّى ينتقل البناءُ إلى المنفِّذ (‏2ب-3). ويُبدَّل
+# بـ`MIHRAB_ARABIC_FONT`، وغيابُ ما يشير إليه قاتلٌ كذلك.
+ARABIC_FONT = "patches/fonts/kawkab-mono.woff2"
 
 # ‏**مرقِّعٌ يتطلّب آخرَ قبله**: يستعمل ما يُدرجه ذاك في المنبع (دالّةً، صنفًا). وL1 يطبّق المتطلَّبَ على
 # الشجرة نفسِها أوّلًا ثمّ يقيس المرقِّعَ على ناتجه — كما في البناء. وبلا هذا الجدول كان L1 يقيسه على منبعٍ
@@ -148,65 +223,18 @@ L3_BUILD_PATCHERS = [
     "patch_web_host.py",
 ]
 
-# رُقَعُ **المنبع** (diff موحَّد لا مرقِّع بايثون): تعديلاتٌ مصوغةٌ للرفع إلى microsoft/vscode
-# ومحفوظةٌ هنا حتّى تُدمَج. تُطبَّق بـ`git apply --3way` داخل شجرة vscode بعد reset. لا مراسيَ
-# لها تُفحَص فرديًّا: الفحصُ أن تُطبَّق نظيفةً على المنبع المثبَّت (L1) — وهو أقوى من مرساة.
-#   • 010-editor-text-direction.patch ⇐ المقترح م-٢ (خيار editor.textDirection). وُلِّد من
-#     شوكةٍ نظيفة على العقدة نفسها؛ لا يُحرَّر يدويًّا بل يُعاد توليده منها.
-#   • 020-nonlatin-word-start.patch ⇐ المقترح م-١٥/ب (حدُّ الكلمة بعد أداة التعريف في
-#     المطابقة الضبابيّة). أثرُه مقيسٌ في tests/dx/completion_rank.mjs — قبلَه وبعدَه.
-CORE_DIFFS = [
-    "patches/core/010-editor-text-direction.patch",
-    "patches/core/020-nonlatin-word-start.patch",
-    # صناديقُ الإدخال البسيطة (رسالةُ الالتزام · وحدةُ التصحيح · شرطُ نقطة التوقّف · الدردشة):
-    # `getSimpleEditorOptions` يقرأ ستّةَ مفاتيحَ من الإعدادات ولا يقرأ `textDirection` ولا
-    # `fontLigatures` — فكلُّ صندوقِ كتابةٍ في المنضدة فقرةٌ LTR بأحرفٍ مفكَّكة. وموضعُ الإصلاح
-    # اختير هنا لا في `scmInput.ts` وحدَه: أحدَ عشرَ مستهلكًا يعبرون منه دفعةً واحدة.
-    "patches/core/030-simple-editor-rtl-input.patch",
-    # شجرةُ التنقيح تُحجَّم نصفَ تحجيم [DG-01]: ارتفاعُ الصفّ يتبع
-    # `workbench.sideBar.experimental.fontSize` (‏`VariablesDelegate.getHeight` ⇐ `FONT.sidebarSize22`)
-    # والحبرُ داخلَه مثبَّتٌ ‎13px‎ في الورقة. فمن كبّر خطَّ شريطه الجانبيّ كبُر صفُّه وبقي حرفُه —
-    # وهو السطحُ الوحيدُ في الشريط الذي لا يجيب المفتاحَ الموضوعَ لتحجيمه. والرقعةُ **لا تُنشئ
-    # مفتاحًا**: تربط الورقةَ بالمتغيّر الذي يضعه `sidebarPart.ts` سلفًا ويستهلكه بقيّةُ التنقيح.
-    "patches/core/031-debug-tree-font-size.patch",
-    # صندوقُ الالتزام يلتقط الاتّجاهَ والأشكالَ السياقيّةَ وارتفاعَ السطر **عند الإنشاء ولا
-    # يتجدّد** [SC-01 · م-١٧]: المفاتيحُ الثلاثةُ ليست في مُرشِّح تغيّر الإعدادات، ومفتاحان
-    # منها ليسا في حمولة `getEditorOptions()` أصلًا — فالمرشِّحُ وحدَه إصلاحٌ فارغٌ لاثنين من
-    # ثلاثة. والصندوقُ يعمّر عمرَ الجلسة (‏`RowCache` يُعيد الصفوفَ إلى مخبأ)، فمن غيّر ثمّ
-    # أظهر مستودعًا ثانيًا رأى **صندوقَين يختلفان في الاتّجاه** — خللٌ لا تأخير.
-    "patches/core/032-scm-input-live-options.patch",
-    # بندُ هروبِ إبراز يونيكود يعدّ **أيَّ** محرف ASCII خلطَ كتابتَين [AR-05 · م-١٣/ب]:
-    # تعليقُ المنبع نفسُه يقول «لا تخلط الغريبَ بـASCII» — والمقصودُ خلطُ **كتابتَين**، لا
-    # وجودُ غِراءِ معرّفات. فالشَرطةُ السفليّةُ في `حقل_اسم` كانت تُسقِط الإعفاءَ فتُصنَّد كلُّ
-    # ألفٍ وهاءٍ في المعرّفات العربيّة. والقياسُ على بلاغِ مستخدمٍ حقيقيّ
-    # (‏مفردات.yaml): ‎622‎ إبرازًا مرسومًا ⇐ ‎0‎، و‎1567‎ في كلّ ملفّات yaml ⇐ ‎7‎. **وصفرُ
-    # حمايةٍ تسقط**: الكلمةُ التي تخلط كتابتَين حقًّا فيها حرفُ ASCII فتبقى مُشخَّصة.
-    # والبديلُ المرفوض — رفعُ `allowedCharacters` إلى الجذر — كان يُسقِط الفحصَ الثلاثيَّ
-    # كلَّه لتلك النقاط في كلّ لغة، ويمنعه توكيدٌ قائمٌ في AR-04.
-    "patches/core/033-unicode-word-script-mixing.patch",
-    # الطرفيّةُ حيث لا طرفيّة [WEB-05]: بناؤنا الثابت بلا خادم ⇒ `processSupported` كاذب،
-    # وكلُّ أوامر الطرفيّة مُقيَّدةٌ به سلفًا. لكنّ **وصفَ العرض** غيرُ مقيَّد، ومنه يشتقّ
-    # `viewsService` لسانَ اللوحة وأمرَ الفتح (‏Ctrl+Backquote) وبندَ قائمة العرض — ثلاثةُ
-    # مداخلَ من إغفالٍ واحد. والرابعُ قاعدةُ Ctrl+Shift+C في `terminal.web.contribution.ts`:
-    # تُسجَّل على سجلّ الاختصارات مباشرةً فتتخطّى `precondition` الذي يحرس الأمرَ في كلّ
-    # مكانٍ آخر. والخامسُ بندُ «طرفيّة جديدة» في قائمة الطرفيّة — إخوتُه الأربعةُ في الكتلة
-    # نفسِها يحملون الشرطَ وهو وحدَه لا يحمله. والوعدُ الذي لا خلفيّةَ له أسوأُ من غياب
-    # الميزة: لوحٌ يُفتَح ولا يُنتج شيئًا يُقرأ عطبًا في جهاز المستخدم لا حدًّا في المنتَج.
-    "patches/core/034-terminal-unavailable-in-web.patch",
-    # ‏**اتّجاهُ حقول الإدخال يتبع محتواها، وافتراضُه اتّجاهُ التطبيق.** الطبقةُ الثانية لا تكفي:
-    # ‏`unicode-bidi: plaintext` يضبط **تصييرَ** النصّ ولا يمسّ `direction` العنصر، وذاك ما يقرّر
-    # **جهةَ الفيض** — وفيضُ اليسار في صندوقٍ يساريٍّ لا يُمرَّر أصلًا، فاستعلامٌ عربيٌّ طويل يخرج
-    # من الصندوق ولا يلاحقه المؤشّر (مقيس: `scrollWidth = clientWidth`). وقلبُ الاتّجاه بالـCSS
-    # يقلب العطبَ إلى اللاتينيّ ولا يزيله. و`dir="auto"` وحدَه لا يكفي كذلك: ارتدادُه المنصوصُ
-    # عليه في HTML هو **اليسار** حين لا يجد محرفًا قويًّا، فحقلٌ فارغٌ أو `123` أو `-->` يصير
-    # يساريًّا في تطبيقٍ عربيّ. فالرقعةُ تحسب أوّلَ محرفٍ قويٍّ بنفسها وترتدّ إلى اتّجاه المستند.
-    "patches/core/035-inputbox-content-direction.patch",
-    # عنوانُ نصّ الملاحظات كان حرفيًّا في `releaseNotesEditor.ts`، فلا يبلغه مفتاحٌ في
-    # الهويّة: بلا الرقعة يقرأ مستخدمُ محرابٍ ملاحظاتِ إصدارِ VS Code — إنجليزيّةً،
-    # ويساريّةً، وتصف بناءً غيرَ الذي بين يديه ولا تذكر تعديلَ محرابٍ واحدًا. وتُورِث
-    # الرقعةُ مستندَ العرضِ اتّجاهَ القشرة: الـwebview مستندٌ مستقلٌّ لا يرث شيئًا.
-    "patches/core/036-release-notes-source.patch",
+# ‏(اسم المرقِّع، الوضع، [ملفّات المنبع النسبيّة التي يمسّها] أو None للجذر) — **مشتقٌّ من APPLY_STEPS** لقرّاء
+# L0 وL1 بترتيب التطبيق. يُستثنى منه ما في L3_BUILD_PATCHERS (‏xterm_bidi): هدفُه `node_modules` المثبَّتة
+# لا مصدرُ المنبع، فلا يقيسه L1. وملفّاتُ مرقِّع الجذر تُقرأ من FILES داخله (‏root_target_files) لا تُسرَد.
+PATCHERS = [
+    (path.rsplit("/", 1)[-1], "root" if arg == "." else "file", None if arg == "." else [arg])
+    for kind, path, arg in APPLY_STEPS
+    if kind == "patcher" and path.rsplit("/", 1)[-1] not in L3_BUILD_PATCHERS
 ]
+
+# رُقَعُ **المنبع** بترتيب تطبيقها — مشتقّةٌ من APPLY_STEPS (وتعليلُ كلٍّ منها هناك). تُطبَّق داخل شجرة vscode
+# بعد reset: ‏`git apply`، ثمّ `--3way` احتياطًا لانجراف المنبع (‏`patches/apply.py`).
+CORE_DIFFS = [path for kind, path, _arg in APPLY_STEPS if kind == "diff"]
 
 # طبقة الأنماط (تُفحَص في L0/L2 لا L1):
 CSS_PATCH = "patches/mihrab-rtl.css"

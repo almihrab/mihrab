@@ -727,7 +727,7 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "patches/manifest.py",
-      "old": "    (\"patch_welcome_web_entries.py\", \"root\", None),\n",
+      "old": "    (\"patcher\", \"build/patch_welcome_web_entries.py\", \".\"),\n",
       "new": "",
       "expect": "خارجَ المانيفست",
       "why": "المانيفستُ كان يُقرأ في اتّجاهٍ واحد: مسجَّلٌ ⇐ موجودٌ على القرص. والاتّجاهُ الآخرُ هو المؤذي — مُرقِّعٌ يُكتَب ويُوصَل بالبناء ولا يُسجَّل **لا يدخل L1 إطلاقًا**: لا مرساةَ تُفحَص ولا idempotency ولا نهاياتُ سطر، ولا رسالةَ تقول ذلك (الغائبُ غائبٌ عن العدّ أيضًا). وهكذا مرّت مِرساةُ `patch_welcome_web_entries.py` ذاتُ الـ`\n` الحرفيّ من كلّ طبقة وكسرت بناءَ ويندوز. وخمسةُ مرقِّعاتٍ كانت خارج القائمة يومَ كُتِب الحارس."
@@ -9506,8 +9506,8 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "patches/manifest.py",
-      "old": "(\"patch_main_locale.py\", \"file\", [\"src/mainImpl.ts\"]),",
-      "new": "(\"patch_main_locales.py\", \"file\", [\"src/mainImpl.ts\"]),",
+      "old": "(\"patcher\", \"build/patch_main_locale.py\", \"src/mainImpl.ts\"),",
+      "new": "(\"patcher\", \"build/patch_main_locales.py\", \"src/mainImpl.ts\"),",
       "expect": "مرقِّع مفقود",
       "why": "[L0-3] المانيفستُ يسمّي مرقِّعًا لا ملفَّ له في build/: البناءُ ينسخ ما لا يوجد أو يتخطّاه."
     },
@@ -9596,8 +9596,8 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "patches/manifest.py",
-      "old": "(\"patch_config_folder.py\", \"root\", None),",
-      "new": "(\"patch_config_folder.py\", \"Root\", None),",
+      "old": "\"root\" if arg == \".\" else \"file\"",
+      "new": "\"Root\" if arg == \".\" else \"file\"",
       "expect": "وضع غير معروف",
       "why": "[L0-3] وضعُ مرقِّعٍ مكتوبٌ خطأً: check_anchors وrefresh_snapshot يعاملان كلَّ ما ليس \"root\" وضعَ ملفٍّ فيتدهوران صامتين."
     },
@@ -9616,8 +9616,8 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "patches/manifest.py",
-      "old": "    \"patches/core/010-editor-text-direction.patch\",",
-      "new": "    \"patches/core/011-editor-text-direction.patch\",",
+      "old": "    (\"diff\", \"patches/core/010-editor-text-direction.patch\", None),",
+      "new": "    (\"diff\", \"patches/core/011-editor-text-direction.patch\", None),",
       "expect": "رُقعةُ منبعٍ مفقودة",
       "why": "[L0-3] رُقعةُ منبعٍ في المانيفست لا ملفَّ لها في patches/core/. يحرس العقدَ فحصان بالرسالة نفسها: `_core_diffs_shape` في lint_checks/patch_shape.py وفحصُ manifest.py، فالطفرةُ تثبت العقدَ لا أحدَهما بعينه (توحيدُهما مؤجَّلٌ إلى طلبِ منطق)."
     },
@@ -9806,8 +9806,8 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "patches/manifest.py",
-      "old": "CORE_DIFFS = [\n",
-      "new": "CORE_DIFFS = [] and [\n",
+      "old": "CORE_DIFFS = [path for kind",
+      "new": "CORE_DIFFS = [] and [path for kind",
       "expect": "لا رُقَعَ منبعٍ في المانيفست",
       "why": "[L0-2] قائمةُ رُقَع المنبع فارغةٌ وهي صالحةٌ نحوًا: كلُّ فحصٍ يدور عليها يمرّ أخضرَ على لا شيء — شاهدُ العمى."
     },
@@ -14997,6 +14997,296 @@
       "why": "[CAP-04] التلميحُ يُرفَع والإعلانُ باقٍ: قارئُ الشاشة يسمع اختصارًا لا يعمل.",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "apply-plan-step-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/manifest.py",
+      "old": "    (\"patcher\", \"build/patch_xterm_bidi.py\", \".\"),\n",
+      "new": "",
+      "expect": "APPLY_STEPS لا يطابق كتلةَ الحقن",
+      "why": "[L3-03] خطوةٌ في كتلة الحقن ليست في الجدول: ما دام البناءُ يطبّق من الكتلة، فالجدولُ الذي سيحلّ محلَّها ناقصٌ صامتًا — يوم ينتقل البناءُ إليه يخرج xterm بلا رقعة."
+    },
+    {
+      "id": "apply-preflight-ignores-missing",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/apply.py",
+      "old": "        if not os.path.isfile(os.path.join(root, *path.split(\"/\"))):",
+      "new": "        if False and not os.path.isfile(os.path.join(root, *path.split(\"/\"))):",
+      "expect": "مرقِّعٌ مفقود لم يوقف التطبيقَ قبل أيّ خطوة",
+      "why": "[L3-03] الفحصُ المسبق لا يرى ملفًّا مفقودًا: تعمل الخطواتُ قبله ثمّ يسقط التطبيقُ في منتصفه على شجرةٍ نصفُها مرقَّع — أو يعود التخطّي الصامتُ الذي وُجد المنفِّذُ لإنهائه."
+    },
+    {
+      "id": "apply-continues-after-failure",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/apply.py",
+      "old": "            print(f\"محراب: فشلت الخطوةُ {_label(i, n, step)}\\n   {e}\", file=sys.stderr)\n            return 1\n",
+      "new": "            print(f\"محراب: فشلت الخطوةُ {_label(i, n, step)}\\n   {e}\", file=sys.stderr)\n            continue\n",
+      "expect": "ولم يُفشِل التطبيق",
+      "why": "[L3-03] فشلُ مرقِّعٍ يُطبَع ويمضي التطبيق: بناءٌ أخضرُ بلا الرقعة — ما كانت كتلةُ الحقن تمنعه بـ`exit 1`."
+    },
+    {
+      "id": "apply-3way-without-index",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/apply.py",
+      "old": "        _git(tree, \"add\", \"--\", rel)",
+      "new": "        pass",
+      "expect": "احتياطُ --3way لم يُنقذ",
+      "why": "[L3-03] الاحتياطُ بلا تسجيل المسارات في الفهرس يسقط بـ«does not match index» على كلّ ملفٍّ مسّته رُقَعُ VSCodium — وهو بالضبط ما أسقط 036 في ثلاثَ عشرةَ دفعة."
+    },
+    {
+      "id": "apply-build-skips-applied-diff",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/apply.py",
+      "old": "        if mode == \"dev\":\n",
+      "new": "        if True:\n",
+      "expect": "تخطّى رقعةً مطبَّقةً سلفًا",
+      "why": "[L3-03] البناءُ يتخطّى رقعةً يجدها مطبَّقة: شجرةٌ غيرُ نظيفة، أو منبعٌ تبنّى الرقعةَ فصارت ميّتة — يمرّان أخضرَين بلا كلمة."
+    },
+    {
+      "id": "apply-dev-skip-silent",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/apply.py",
+      "old": "            log(f\"   ⏭️ {name}: مطبَّقةٌ سلفًا في هذه الشجرة فتُخطّيت (وضع dev)\")\n",
+      "new": "            pass\n",
+      "expect": "لم يُعلِن تخطّي الرقعة المطبَّقة باسمها",
+      "why": "[L3-03] التخطّي في dev مقبولٌ لأنّه يُعلَن باسم الرقعة؛ بلا سطره يصير التخطّيَ الصامتَ نفسَه."
+    },
+    {
+      "id": "apply-order-reversed",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/apply.py",
+      "old": "    n = len(steps)\n    for i, step in enumerate(steps, 1):\n        kind, path, arg = step\n        log(f\"محراب: ",
+      "new": "    n = len(steps)\n    for i, step in enumerate(reversed(steps), 1):\n        kind, path, arg = step\n        log(f\"محراب: ",
+      "expect": "بترتيب الجدول ووسائطه",
+      "why": "[L3-03] المنفِّذ لا يحترم ترتيبَ الجدول: البطاقةُ قبل الفجوة التي تستعملها، وmenu_tokens قبل menu_rtl."
+    },
+    {
+      "id": "apply-font-missing-not-fatal",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/apply.py",
+      "old": "                if size is None:\n",
+      "new": "                if False:\n",
+      "expect": "غيابُ الخطّ لم يوقف التطبيق",
+      "why": "[L3-03 · قرارُ المالك] غيابُ الخطّ العربيّ يُكتشف بعد أن مُسّت الشجرة أو لا يُكتشف: كان الإصدارُ يخرج بلا خطٍّ عربيٍّ وسطرٌ في السجلّ وحدَه يشهد."
+    },
+    {
+      "id": "apply-font-bytes-drift",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/apply.py",
+      "old": "'src:url(\"data:font/woff2;base64,%s\") format(\"woff2\");}\\n')",
+      "new": "'src:url(\"data:font/woff2;base64,%s\") format(\"woff2\");}')",
+      "expect": "تختلف عن كتلة الحقن",
+      "why": "[L3-03 · AR-02] بايتاتُ قاعدة الخطّ تنجرف عن كتلة الحقن: أوّلُ قاعدةٍ في الورقة تلتصق بالـ@font-face فتتغيّر الحزمةُ المبنيّةُ بلا قصد."
+    },
+    {
+      "id": "apply-diff-failure-silent",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/apply.py",
+      "old": "    raise StepError(f\"لم تُطبَّق {name}: ",
+      "new": "    return log(f\"لم تُطبَّق {name}: ",
+      "expect": "رقعةٌ لا تنطبق لم تُفشِل التطبيق",
+      "why": "[L3-03] رقعةٌ انجرف المنبعُ تحتها فلا تنطبق بأيّ طريق تُطبَع ويمضي التطبيق: إصدارٌ بلا التعديل."
+    },
+    {
+      "id": "apply-patcher-cwd-root",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/apply.py",
+      "old": "rc = subprocess.run(cmd, cwd=tree, env=env).returncode",
+      "new": "rc = subprocess.run(cmd, cwd=root, env=env).returncode",
+      "expect": "من جذر الشجرة",
+      "why": "[L3-03] المرقِّعُ يعمل من جذر المستودع لا الشجرة: أهدافُه النسبيّة (‏src/…) لا تُوجد فيسقط كلُّ مرقِّع، أو يرقّع مرقِّعُ جذرٍ ملفّاتِ المستودع نفسِه."
+    },
+    {
+      "id": "apply-empty-font-passes",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/apply.py",
+      "old": "                elif size == 0:\n",
+      "new": "                elif False:\n",
+      "expect": "خطٌّ فارغ لم يوقف التطبيقَ قبل أن تُمسّ الشجرة",
+      "why": "[L3-03 · قرارُ المالك] خطٌّ فارغ (تنزيلٌ مبتور، أو LFS لم يُجلَب) يُكتشف بعد نسخ الأوراق: شجرةٌ مُمَسّة وورقةٌ بلا خطّ."
+    },
+    {
+      "id": "apply-dev-skip-unnamed",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/apply.py",
+      "old": "log(f\"   ⏭️ {name}: مطبَّقةٌ سلفًا",
+      "new": "log(f\"   ⏭️ رقعةٌ مطبَّقةٌ سلفًا",
+      "expect": "لم يُعلِن تخطّي الرقعة المطبَّقة باسمها",
+      "why": "[L3-03] سطرُ التخطّي بلا اسم الرقعة لا يقول ما تُخطّي — والتخطّي مقبولٌ في dev لأنّه يُسمّى."
+    },
+    {
+      "id": "apply-diff-paths-crlf",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/apply.py",
+      "old": ".rstrip(\"\\r\\n\").split(\"\\t\")[0]",
+      "new": ".rstrip(\"\\n\").split(\"\\t\")[0]",
+      "expect": "مساراتُ الرقعة تحمل",
+      "why": "[L3-03] رقعةٌ بنهايات CRLF تعطي مسارًا ينتهي بمحرف CR فلا يُسجَّل في الفهرس، فيسقط احتياطُ --3way بـ«does not match index»."
+    },
+    {
+      "id": "apply-font-override-ignored",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/apply.py",
+      "old": "    alt = os.environ.get(\"MIHRAB_ARABIC_FONT\")\n",
+      "new": "    alt = None\n",
+      "expect": "MIHRAB_ARABIC_FONT لم يُبدِّل الخطّ المحقون",
+      "why": "[L3-03] ‏MIHRAB_ARABIC_FONT يُهمَل: من يبني بخطٍّ آخر يشحن Kawkab Mono وهو يظنّ غيرَه."
+    },
+    {
+      "id": "apply-shell-inputs-no-font",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/apply.py",
+      "old": " for rel in (m.CSS_PATCH, m.IDENTITY_CSS, m.GLASS_CSS)] + [\n        font_source(m, root)]",
+      "new": " for rel in (m.CSS_PATCH, m.IDENTITY_CSS, m.GLASS_CSS)] + []",
+      "expect": "خطٌّ فارغ لم يوقف التطبيقَ قبل أن تُمسّ الشجرة",
+      "why": "[L3-03 · قرارُ المالك] الخطُّ يخرج من الفحص المسبق: غيابُه يُكتشف بعد نسخ الأوراق، والشجرةُ مُمَسّة."
+    },
+    {
+      "id": "apply-nested-tree-accepted",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/apply.py",
+      "old": "        if not root_ok:\n",
+      "new": "        if False:\n",
+      "expect": "شجرةٌ ليست جذرَ مستودعها لم توقف التطبيق",
+      "why": "[L3-03] شجرةٌ داخل مستودعٍ أكبر: ‏git apply يرقّع نسبةً إلى جذرٍ آخر، أو يتخطّى المساراتِ «خارجه» بلا كلمة."
+    },
+    {
+      "id": "apply-dev-accepts-drift",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/apply.py",
+      "old": "    if _git(tree, \"apply\", \"--check\", \"--reverse\", patch).returncode == 0:",
+      "new": "    if mode == \"dev\" or _git(tree, \"apply\", \"--check\", \"--reverse\", patch).returncode == 0:",
+      "expect": "وضعُ dev تخطّى رقعةً لا تنطبق",
+      "why": "[L3-03] ‏dev يتسامح مع كلِّ رقعةٍ لا تنطبق لا مع المطبَّقة سلفًا وحدَها: التشغيلُ الحيُّ يعرض واجهةً بلا التعديل ويظنّه المطوّرُ مطبَّقًا."
+    },
+    {
+      "id": "apply-git-env-inherited",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/apply.py",
+      "old": "    env = {k: v for k, v in os.environ.items() if k not in _GIT_LOCATION_ENV}\n",
+      "new": "    env = dict(os.environ)\n",
+      "expect": "GIT_DIR الموروث وجّه git apply",
+      "why": "[L3-03] ‏GIT_DIR موروثٌ من خطّاف git يوجّه git apply إلى مستودعٍ آخر: تُرقَّع شجرةٌ غيرُ التي بُنيت."
+    },
+    {
+      "id": "apply-mode-default-dev",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/apply.py",
+      "old": "choices=(\"build\", \"dev\"), default=\"build\",",
+      "new": "choices=(\"build\", \"dev\"), default=\"dev\",",
+      "expect": "سطرُ الأوامر لا يمرّر الوضع",
+      "why": "[L3-03] افتراضُ سطر الأوامر dev: بناءٌ نسي --mode يتخطّى رقعةً مطبَّقةً سلفًا بدل أن يفشل."
+    },
+    {
+      "id": "apply-main-mode-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/apply.py",
+      "old": "    return run(steps, m, ROOT, tree, a.mode)\n",
+      "new": "    return run(steps, m, ROOT, tree, \"build\")\n",
+      "expect": "سطرُ الأوامر لا يمرّر الوضع",
+      "why": "[L3-03] ‏--mode dev يُقرأ ولا يُمرَّر: ‏dev_sync يسقط عند كلّ مزامنةٍ ثانية على رقعةٍ مطبَّقة."
+    },
+    {
+      "id": "apply-tree-needs-ignored",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/apply.py",
+      "old": "    if missing:\n        for p, need, how in missing:",
+      "new": "    if False:\n        for p, need, how in missing:",
+      "expect": "مرقِّعُ xterm بلا node_modules",
+      "why": "[L3-03] شجرةٌ بلا npm ci: يسقط مرقِّعُ xterm بعد ستّ خطواتٍ مسّت الشجرة، بدل رفضٍ قبلها يقول ما الناقص."
+    },
+    {
+      "id": "apply-conflict-unnamed",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/apply.py",
+      "old": "    conflicted = _git(tree, \"diff\", \"--name-only\", \"--diff-filter=U\").stdout.split()\n",
+      "new": "    conflicted = []\n",
+      "expect": "ترك تعارضًا ولم يُسمِّ ملفَّه",
+      "why": "[L3-03] ‏--3way الفاشل يترك علاماتِ تعارضٍ في المصدر بلا اسم: كلُّ مزامنةٍ تاليةٍ تفشل ولا يُعرف أين."
+    },
+    {
+      "id": "apply-quoted-path-ignored",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/apply.py",
+      "old": "            if line.startswith('+++ \"'):\n",
+      "new": "            if False:\n",
+      "expect": "مسارٌ مقتبَس في الرقعة تُجوهِل",
+      "why": "[L3-03] مسارٌ يقتبسه git لا يُسجَّل في الفهرس فيسقط احتياطُ --3way بـ«does not match index» بلا سببٍ ظاهر."
+    },
+    {
+      "id": "apply-media-unnamed",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/apply.py",
+      "old": "    if not os.path.isdir(media):\n",
+      "new": "    if False:\n",
+      "expect": "شجرةٌ بلا مجلّد media لم تُسمِّه",
+      "why": "[L3-03] منبعٌ نقل مجلّدَ media: يسقط النسخُ باستثناءٍ خام لا يقول إنّ MEDIA هو ما يُعدَّل."
+    },
+    {
+      "id": "apply-patcher-no-target-passes",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/apply.py",
+      "old": "        if kind == \"patcher\" and not arg:\n",
+      "new": "        if False:\n",
+      "expect": "مرقِّعٌ بلا هدف لم يوقف التطبيق",
+      "why": "[L3-03] صفُّ مرقِّعٍ بلا هدف يُكتشف عند تشغيله بعد أن مُسّت الشجرة، لا في الفحص المسبق."
+    },
+    {
+      "id": "apply-diff-with-target-passes",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/apply.py",
+      "old": "        if kind == \"diff\" and arg is not None:\n",
+      "new": "        if False:\n",
+      "expect": "رقعةُ منبعٍ بهدفٍ لم توقف التطبيق",
+      "why": "[L3-03] صفُّ رقعةٍ بهدفٍ يُقبَل: خلطٌ بين نوعَي الصفّ يمرّ ويُقرأ الجدولُ على غير ما كُتب."
+    },
+    {
+      "id": "apply-build-copy-renumbered",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "[[ -f \"$ROOT/patches/core/031-debug-tree-font-size.patch\" ]] && cp -f \"$ROOT/patches/core/031-debug-tree-font-size.patch\"",
+      "new": "[[ -f \"$ROOT/patches/core/037-debug-tree-font-size.patch\" ]] && cp -f \"$ROOT/patches/core/037-debug-tree-font-size.patch\"",
+      "expect": "build.sh لا ينسخ هذه الخطواتِ من مسارها",
+      "why": "[L3-03] رقعةٌ أُعيد ترقيمُها ونُسي سطرُ نسخها: يتخطّاها الحقنُ صامتًا (‏`[ -f ]`) والمطابقةُ بالاسم بلا رقمه خضراء — إصدارٌ بلا الرقعة."
+    },
+    {
+      "id": "apply-build-font-default-drift",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "kawkab-mono.woff2}\"",
+      "new": "kawkab.woff2}\"",
+      "expect": "خطُّ build.sh الافتراضيّ ليس ARABIC_FONT",
+      "why": "[L3-03 · AR-02] خطُّ build.sh الافتراضيُّ يفترق عن ARABIC_FONT: يحقن الطريقان خطَّين مختلفين، أو يغيب الخطُّ من البناء بتحذيرٍ لا يُقرأ."
     },
     {
       "id": "backdrop-card-floor-low",

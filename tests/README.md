@@ -145,6 +145,9 @@ python tests/static/lint_patchers.py
 python tests/apply/check_anchors.py          # أو MIHRAB_L1_SOURCE=snapshot (كـCI)
 python tests/bundle/check_injected.py
 
+# تكافؤُ منفِّذ الطبقة الثالثة وكتلةِ الحقن بايتًا ببايت (محلّيّ؛ يحتاج @xterm/xterm نظيفةً — انظر رأسَه):
+python tests/apply/executor_equivalence.py --xterm <مجلّد package من npm pack @xterm/xterm@<الإصدار>>
+
 # L3 الوقتيّ — (أ) تشغيل حيّ مؤتمَت: يُصرِّف ويُطلق ويلتقط بنفسه (لا إطلاق يدويّ)
 python build/dev_sync.py                              # زامِن الطبقتين 2/3 مع .upstream/vscode
 node tests/runtime/launch.mjs --build --spec          # صرِّف + أطلق + تأكيدات

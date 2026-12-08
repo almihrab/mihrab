@@ -92,3 +92,19 @@ def _upstream(rel, what):
         f"‏.upstream/{rel} غائب والمنبعُ مطلوب — لا يُقاس: {what}")
     _upstream_skips.append(f"{what} (‏.upstream/{rel})")
     return None
+
+
+def _bash():
+    """‏bash لتشغيل كتل الصدفة: على ويندوز Git Bash (لا bash‏ WSL في System32 الذي لا يفهم مسارات C:/)."""
+    import shutil
+    if os.name == "nt":
+        cands = [r"C:\Program Files\Git\bin\bash.exe", r"C:\Program Files\Git\usr\bin\bash.exe"]
+        git = shutil.which("git")
+        if git:  # ‏<Git>/cmd/git.exe أو <Git>/bin/git.exe (‏scoop، قرصٌ آخر) ⇒ <Git>/bin/bash.exe
+            base = os.path.dirname(os.path.dirname(os.path.realpath(git)))
+            cands += [os.path.join(base, "bin", "bash.exe"), os.path.join(base, "usr", "bin", "bash.exe")]
+        for c in cands:
+            if os.path.isfile(c):
+                return c
+    b = shutil.which("bash")
+    return None if b and os.name == "nt" and "system32" in b.lower() else b
