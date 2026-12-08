@@ -14138,6 +14138,56 @@
       "why": "[BR-07] امتدادٌ مُصحَّفٌ في _DARWIN_ADD: ‎.fsscript‎ يُنزع من مصفوفة default ولا يعود — سكربتاتُ F# بلا اقترانٍ بمحراب في Finder، والعددُ لم يتغيّر.",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "chat-progress-default-draw",
+      "file": "extensions/mihrab-shell/package.json",
+      "old": "\"chat.experimental.persistentProgress\": \"drawMonochromeNoIcon\",",
+      "new": "\"chat.experimental.persistentProgress\": \"draw\",",
+      "expect": "يعود المؤشّرُ يرسم علامةَ VS Code",
+      "why": "[BR-07] القشرةُ تضبط المؤشّرَ على draw: علامةُ VS Code الملوّنة متحرّكةً أسفل الردّ الجاري حتّى يكتمل.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "chat-progress-l0-only-presence",
+      "file": "tests/static/lint_patchers.py",
+      "old": "    if got != _CHAT_PROGRESS_VALUE:\n",
+      "new": "    if got is None:\n",
+      "expect": "لا يعضّ على «افتراضُ المنبع draw»",
+      "why": "[BR-07] الفحصُ يكتفي بوجود المفتاح: قيمةٌ ترسم علامةَ VS Code تمرّ.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "chat-progress-l0-scope-ignored",
+      "file": "tests/static/lint_patchers.py",
+      "old": "        if scope and allowed and scope.group(1) not in allowed:\n",
+      "new": "        if False:\n",
+      "expect": "لا يعضّ على «نطاقُ APPLICATION»",
+      "why": "[BR-07] المنبعُ يجعل الإعدادَ بنطاقٍ لا تُقبل فيه افتراضاتُ الامتدادات ولا يُنذر أحد: يُحذف افتراضُنا بتحذيرٍ في السجلّ وحده، والعلامةُ تعود.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "chat-progress-l0-disallow-ignored",
+      "file": "tests/static/lint_patchers.py",
+      "old": "        if re.search(r\"\\bdisallowConfigurationDefault:\\s*true\", block.group(1)):\n",
+      "new": "        if False:\n",
+      "expect": "لا يعضّ على «disallowConfigurationDefault»",
+      "why": "[BR-07] المنبعُ يمنع افتراضاتِ الامتدادات لإعداد المؤشّر ولا يُنذر أحد: يُحذف افتراضُنا بتحذيرٍ في السجلّ، والعلامةُ تعود.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "chat-progress-snapshot-class-dropped",
+      "file": "tests/apply/snapshot/src/vs/workbench/contrib/chat/browser/widget/chatWorkingLogo.ts",
+      "old": "\t\tthis.domNode.classList.toggle('chat-working-logo-no-icon', noIcon);\n",
+      "new": "\t\tthis.domNode.dataset.noIcon = String(noIcon);\n",
+      "expect": "صنفُ الإخفاء يوضع على الخانة صار خاملًا",
+      "why": "[BR-07] المنبعُ يكفّ عن وضع صنف الإخفاء (يصير سمةَ data-*): قاعدةُ visibility:hidden باقيةٌ ولا تُطبَّق، وعلامةُ VS Code الرماديّة تظهر في الخانة.",
+      "guardFile": "tests/apply/check_anchors.py",
+      "guard": "python tests/apply/check_anchors.py --snapshot"
     }
   ]
 }

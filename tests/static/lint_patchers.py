@@ -7237,6 +7237,97 @@ def _terminal_gpu_is_off():
         "للسطحين، وانفرادُ الطرفيّة بالقفل يعني أنّ المحرّرَ سقط بلا قرار [DR-05].")
 
 
+_CHAT_PROGRESS_KEY, _CHAT_PROGRESS_VALUE = "chat.experimental.persistentProgress", "drawMonochromeNoIcon"
+
+
+def _chat_progress_errors(defaults, constants_ts, config_ts, ext_point_ts):
+    """أخطاءُ افتراض مؤشّر «يعمل…» في قشرة محراب مقابلَ المنبع: المفتاحُ مضبوطٌ على «بلا علامة»، والمفتاحُ والقيمةُ
+    معرَّفان في constants.ts (‏ChatConfiguration.PersistentProgress وChatProgressAnimation)، وكتلةُ الإعداد في
+    chatProgressConfiguration.ts يقبل المنبعُ افتراضَ امتدادٍ لها: نطاقُها (إن وُجد) من ‏allowedScopes في
+    configurationExtensionPoint.ts، وبلا ‏disallowConfigurationDefault — وإلّا حذف المنبعُ افتراضَنا بتحذيرٍ في السجلّ
+    وحده. نصٌّ لا ملفّ."""
+    import re
+    errs = []
+    got = defaults.get(_CHAT_PROGRESS_KEY)
+    if got != _CHAT_PROGRESS_VALUE:
+        errs.append(f"`{_CHAT_PROGRESS_KEY}` = {got!r} لا {_CHAT_PROGRESS_VALUE!r} — يعود المؤشّرُ يرسم علامةَ VS Code "
+                    "أسفل الردّ الجاري (extensions/mihrab-shell/package.json)")
+    key = re.search(r"\bPersistentProgress = '([^']+)'", constants_ts)
+    if not key or key.group(1) != _CHAT_PROGRESS_KEY:
+        errs.append(f"المنبعُ سمّى المفتاحَ {repr(key.group(1)) if key else 'اسمًا آخر'} لا {_CHAT_PROGRESS_KEY!r} — "
+                    "افتراضُ القشرة يقع على مفتاحٍ لا يقرؤه أحد؛ حدِّث المفتاحَ في extensions/mihrab-shell/package.json "
+                    "و_CHAT_PROGRESS_KEY")
+    enum = re.search(r"export enum ChatProgressAnimation \{(.*?)\}", constants_ts, re.S)
+    values = set(re.findall(r"=\s*'([^']+)'", enum.group(1))) if enum else set()
+    if _CHAT_PROGRESS_VALUE not in values:
+        errs.append(f"{_CHAT_PROGRESS_VALUE!r} ليست من قيم ChatProgressAnimation في المنبع ({sorted(values)}) — "
+                    "القارئُ يردّها إلى off أو يُنذر؛ اختر القيمةَ الجديدة التي تُخفي العلامة، وحدِّث القشرةَ "
+                    "و_CHAT_PROGRESS_VALUE وعقودَ patches/manifest.py")
+    allowed = re.search(r"const allowedScopes = \[(.*?)\];", ext_point_ts)
+    allowed = set(re.findall(r"ConfigurationScope\.(\w+)", allowed.group(1))) if allowed else set()
+    if not allowed:
+        errs.append("لا ‏allowedScopes في configurationExtensionPoint.ts — تغيّر قبولُ افتراضات الامتدادات في المنبع؟ "
+                    "اقرأه وحدِّث هذا الفحصَ وعقدَه")
+    block = re.search(r"\[ChatConfiguration\.PersistentProgress\]: \{(.*?)\n\t\},", config_ts, re.S)
+    if not block:
+        errs.append("لا كتلةَ [ChatConfiguration.PersistentProgress] في chatProgressConfiguration.ts — نُقل الإعداد؟ "
+                    "ابحث عن ChatConfiguration.PersistentProgress في المنبع وحدِّث مسارَ اللقطة وعقدَها")
+    else:
+        scope = re.search(r"\bscope:\s*ConfigurationScope\.(\w+)", block.group(1))
+        if scope and allowed and scope.group(1) not in allowed:
+            errs.append(f"إعدادُ المؤشّر صار بنطاق {scope.group(1)} وافتراضاتُ الامتدادات لا تُقبل إلّا لـ{sorted(allowed)} — "
+                        "يحذف المنبعُ افتراضَنا بتحذيرٍ في السجلّ، فتعود العلامة (الافتراضُ يحتاج رقعةً لا configurationDefaults)")
+        if re.search(r"\bdisallowConfigurationDefault:\s*true", block.group(1)):
+            errs.append("إعدادُ المؤشّر صار ‏disallowConfigurationDefault — يحذف المنبعُ افتراضَنا بتحذيرٍ في السجلّ، "
+                        "فتعود العلامة (الافتراضُ يحتاج رقعةً لا configurationDefaults)")
+    return errs
+
+
+@check("مؤشّرُ «يعمل…» في المحادثة بلا علامة VS Code: افتراضُ القشرة = مفتاحُ المنبع وقيمتُه، ويقبله المنبعُ من امتداد [BR-07]")
+def _chat_progress_default():
+    """‏`chat.experimental.persistentProgress` افتراضُه في المنبع `draw`: علامةُ VS Code الملوّنة تُرسم متحرّكةً أسفل الردّ
+    الجاري حتّى يكتمل. وقشرةُ محراب تضبطه `drawMonochromeNoIcon`. ولا مرقِّعَ يمسّه، فلو انجرف المنبعُ عادت العلامةُ
+    بصمت: عقودُ L1 (‏patches/manifest.py) تقيس أنّ القيمةَ لا تُرسَم وتُخفي الخانة، وهنا يُقاس أنّ القشرةَ تقول القيمةَ
+    التي يعرفها المنبع وأنّ المنبعَ يقبلها من امتداد."""
+    shell = os.path.join(ROOT, "extensions", "mihrab-shell", "package.json")
+    defaults = json.load(open(shell, encoding="utf-8")).get("contributes", {}).get("configurationDefaults", {})
+    vs = os.path.join(ROOT, "tests", "apply", "snapshot", "src", "vs", "workbench")
+    snap = os.path.join(vs, "contrib", "chat")
+    constants_ts = _read(os.path.join(snap, "common", "constants.ts")).replace("\r\n", "\n")
+    config_ts = _read(os.path.join(snap, "browser", "chatProgressConfiguration.ts")).replace("\r\n", "\n")
+    ext_point_ts = _read(os.path.join(vs, "api", "common", "configurationExtensionPoint.ts")).replace("\r\n", "\n")
+    base = (defaults, constants_ts, config_ts, ext_point_ts)
+    errs = _chat_progress_errors(*base)
+    assert not errs, " · ".join(errs)
+    # اختبارٌ ذاتيّ: كلُّ عطبٍ واقعيٍّ يُحمِّر.
+    head = "\t\ttype: 'string',\n\t\tdefault: ChatProgressAnimation.Draw,"
+
+    def with_line(line):
+        return config_ts.replace(head, "\t\ttype: 'string',\n\t\t" + line + "\n\t\tdefault: ChatProgressAnimation.Draw,", 1)
+    for label, args, frag in (
+            ("افتراضُ المنبع draw", ({**defaults, _CHAT_PROGRESS_KEY: "draw"},) + base[1:], "يرسم علامةَ"),
+            ("المفتاحُ محذوف", ({k: v for k, v in defaults.items() if k != _CHAT_PROGRESS_KEY},) + base[1:], "يرسم علامةَ"),
+            ("المنبعُ أعاد تسمية المفتاح", (defaults, constants_ts.replace(
+                "'chat.experimental.persistentProgress'", "'chat.progress.animation'", 1), config_ts, ext_point_ts),
+             "سمّى المفتاحَ"),
+            ("المنبعُ أسقط القيمة", (defaults, constants_ts.replace(
+                "DrawMonochromeNoIcon = 'drawMonochromeNoIcon',", "", 1), config_ts, ext_point_ts), "ليست من قيم"),
+            ("نطاقُ APPLICATION", (defaults, constants_ts, with_line("scope: ConfigurationScope.APPLICATION,"),
+                                   ext_point_ts), "بنطاق APPLICATION"),
+            ("نطاقُ APPLICATION_MACHINE", (defaults, constants_ts, with_line("scope: ConfigurationScope.APPLICATION_MACHINE,"),
+                                           ext_point_ts), "بنطاق APPLICATION_MACHINE"),
+            ("disallowConfigurationDefault", (defaults, constants_ts, with_line("disallowConfigurationDefault: true,"),
+                                              ext_point_ts), "disallowConfigurationDefault"),
+            ("المنبعُ غيّر قبولَ الافتراضات", (defaults, constants_ts, config_ts, ext_point_ts.replace(
+                "const allowedScopes = [", "const permittedScopes = [", 1)), "allowedScopes")):
+        assert args != base, f"مرساةُ الاختبار الذاتيّ «{label}» تغيّرت في اللقطة — حدِّثها"
+        e = _chat_progress_errors(*args)
+        assert any(frag in x for x in e), f"_chat_progress_errors لا يعضّ على «{label}» ({e[:2]})"
+    # ونطاقٌ مسموحٌ لا يُحمِّر (القائمةُ مسموحةٌ لا محظورة).
+    assert not _chat_progress_errors(defaults, constants_ts, with_line("scope: ConfigurationScope.WINDOW,"), ext_point_ts), (
+        "_chat_progress_errors يرفض نطاقَ WINDOW المسموح")
+
+
 @check("خلطُ الكتابتَين [AR-05]: الرقعةُ تُحاكى فتُقاس — لا يكفي وجودُها")
 def _unicode_script_mixing_patch_behaves():
     """يشتقّ مُسنَدَ «هذا خلطُ كتابتَين» **من نصّ الرقعة** ثمّ يشغّله على عيّناتٍ مسمّاة.
