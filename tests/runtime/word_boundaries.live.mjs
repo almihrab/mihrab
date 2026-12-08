@@ -25,19 +25,21 @@
 // ## العزل
 // مساحةٌ زائلةٌ في `tmp` وملفُّ تعريفٍ معزول — لا يُمسّ شيءٌ للمستخدم.
 //
-// الاستعمال: node tests/runtime/word_boundaries.live.mjs [--keep]
+// الاستعمال: node tests/runtime/word_boundaries.live.mjs [--keep] [--port N]
 // خرج 0 = القياسُ تمّ (نجاحًا أو بفجوةٍ **معلَنة**) · 1 = تأكيدٌ فشل · 2 = خطأ تشغيليّ.
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CDP, sleep, MOD, bringToFront } from "./harness.mjs";
+import { CDP, sleep, MOD, bringToFront, portArgOrExit, assertPortFree } from "./harness.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, "upstream.json"), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })(); // جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
 const EXE = join(ROOT, ".upstream", "VSCode-win32-x64", "Mihrab.exe");
-const PORT = 9337;
+// ‏9344 لا 9337: كان يتصادم مع debug_panes فلا يُشغَّلان معًا. و9342 شاهدُ wrapping_strategy (‏9341+1)،
+// و9345 مثالُ رسالة الخطأ.
+const PORT = portArgOrExit(process.argv.slice(2), 9344);
 const KEEP = process.argv.includes("--keep");
 
 const log = m => console.log(`▶ ${m}`);
@@ -333,6 +335,7 @@ async function measureCase(cdp, c) {
 (async () => {
   log(`مساحةٌ زائلة: ${tmp}`);
   log(`القيمةُ في المصدر: ${SOURCE_SEPS === null ? "تعذّرت قراءتُها" : JSON.stringify(SOURCE_SEPS)}`);
+  await assertPortFree(PORT, () => { if (!KEEP) try { rmSync(tmp, { recursive: true, force: true, maxRetries: 4, retryDelay: 300 }); } catch { /* */ } });
   launch();
   const cdp = await attach();
   try {

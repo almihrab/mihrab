@@ -12200,6 +12200,96 @@
       "why": "بلا الحجز يُحكَم بالاتّصال وحده، فمُصغٍ لا يقبل (جدارٌ ناريّ، مقبسٌ صامت) يُقرأ منفذًا حرًّا وتُطلَق الحزمةُ عليه [SC-01]."
     },
     {
+      "id": "live-probe-skips-port-check",
+      "guardFile": "tests/runtime/ports.test.mjs",
+      "guard": "node --test tests/runtime/ports.test.mjs",
+      "file": "tests/runtime/m6.live.mjs",
+      "old": "  await assertPortFree(PORT, () =>",
+      "new": "  void (PORT, () =>",
+      "expect": "لا يسأل عن حرّيّة المنفذ",
+      "why": "مجسٌّ يُطلق حزمتَه بلا سؤال: متصفّحٌ يشغل منفذَه يجعل CDP يتّصل به، فيُبلَّغ «لا صفحة workbench» بعد دقيقتين ويُقرأ عطبًا في الحزمة [SC-01]."
+    },
+    {
+      "id": "live-probe-fixed-port",
+      "guardFile": "tests/runtime/ports.test.mjs",
+      "guard": "node --test tests/runtime/ports.test.mjs",
+      "file": "tests/runtime/glass.live.mjs",
+      "old": "const PORT = portArgOrExit(argv, Number(ENV_PORT) || 9336);",
+      "new": "const PORT = Number(ENV_PORT) || 9336;",
+      "expect": "المنفذُ ثابتٌ لا يُقرأ من --port",
+      "why": "منفذٌ ثابتٌ بلا `--port`: حين يشغله غيرُنا لا سبيلَ لتشغيل المجسّ إلّا بتعديل الشيفرة [SC-01]."
+    },
+    {
+      "id": "live-probe-default-port-collision",
+      "guardFile": "tests/runtime/ports.test.mjs",
+      "guard": "node --test tests/runtime/ports.test.mjs",
+      "file": "tests/runtime/word_boundaries.live.mjs",
+      "old": "portArgOrExit(process.argv.slice(2), 9344)",
+      "new": "portArgOrExit(process.argv.slice(2), 9337)",
+      "expect": "على 9337",
+      "why": "مجسّان على منفذٍ افتراضيٍّ واحد (كان word_boundaries وdebug_panes على 9337): تشغيلُهما معًا يجعل الثانيَ يخرج بـ2 أو يقيس نسخةَ الأوّل [SC-01]."
+    },
+    {
+      "id": "live-probe-port-check-after-launch",
+      "guardFile": "tests/runtime/ports.test.mjs",
+      "guard": "node --test tests/runtime/ports.test.mjs",
+      "file": "tests/runtime/m6.live.mjs",
+      "old": "  await assertPortFree(PORT, () => { if (!KEEP) try { rmSync(tmp, { recursive: true, force: true, maxRetries: 4, retryDelay: 300 }); } catch { /* */ } });\n  launch();",
+      "new": "  launch();\n  await assertPortFree(PORT, () => { if (!KEEP) try { rmSync(tmp, { recursive: true, force: true, maxRetries: 4, retryDelay: 300 }); } catch { /* */ } });",
+      "expect": "يسأل عن المنفذ بعد الإطلاق",
+      "why": "سؤالٌ بعد الإطلاق لا يمنع شيئًا: الحزمةُ أُطلقت على منفذٍ مشغولٍ قبل أن يُسأل عنه [SC-01]."
+    },
+    {
+      "id": "live-probe-port-check-commented",
+      "guardFile": "tests/runtime/ports.test.mjs",
+      "guard": "node --test tests/runtime/ports.test.mjs",
+      "file": "tests/runtime/m6.live.mjs",
+      "old": "  await assertPortFree(PORT, () =>",
+      "new": "  // await assertPortFree(PORT, () =>",
+      "expect": "لا يسأل عن حرّيّة المنفذ",
+      "why": "سؤالٌ عُلِّق أثناء التشخيص ونُسي: النصُّ باقٍ في الملفّ فلا يكفي البحثُ عنه نصًّا [SC-01]."
+    },
+    {
+      "id": "live-probe-literal-second-port",
+      "guardFile": "tests/runtime/ports.test.mjs",
+      "guard": "node --test tests/runtime/ports.test.mjs",
+      "file": "tests/runtime/unicode_script_mixing.live.mjs",
+      "old": "measure(fSym, PORT + 1)",
+      "new": "measure(fSym, 9339)",
+      "expect": "رقمُ منفذٍ حرفيٌّ 9339",
+      "why": "منفذُ النسخة الثانية حرفيًّا: ‏--port لا يحرّكه، وحارسُ التصادم لا يراه — كما كان قبل [SC-01]."
+    },
+    {
+      "id": "live-probe-witness-port-unchecked",
+      "guardFile": "tests/runtime/ports.test.mjs",
+      "guard": "node --test tests/runtime/ports.test.mjs",
+      "file": "tests/runtime/wrapping_strategy.live.mjs",
+      "old": "if (!has(\"--witness-only\")) await assertPortFree(PORT + 1, undefined, \"N+1 لشاهد الكناري؛ --port يضبط N ويأخذ معه N+1\");\n",
+      "new": "",
+      "expect": "PORT + 1 يُستعمل ولا يُسأل عنه",
+      "why": "منفذُ الشاهد مشغول: يسقط الشاهدُ بعد قياسٍ كاملٍ ويُقرأ «لم يقع القياس» لسببٍ لا علاقةَ له بالمقيس [SC-01]."
+    },
+    {
+      "id": "live-probe-busy-port-leaves-tmp",
+      "guardFile": "tests/runtime/ports.test.mjs",
+      "guard": "node --test tests/runtime/ports.test.mjs",
+      "file": "tests/runtime/walkthrough_dir.live.mjs",
+      "old": "  await assertPortFree(PORT, () => { if (!KEEP) try { rmSync(tmp, { recursive: true, force: true, maxRetries: 4, retryDelay: 300 }); } catch { /* */ } });",
+      "new": "  await assertPortFree(PORT);",
+      "expect": "بلا تنظيف",
+      "why": "‏process.exit(2) يتخطّى finally، فتبقى المساحةُ الزائلة (‏mihrab-m16-*) في tmp كلّما كان المنفذُ مشغولًا [SC-01]."
+    },
+    {
+      "id": "live-probe-two-ports-no-max",
+      "guardFile": "tests/runtime/ports.test.mjs",
+      "guard": "node --test tests/runtime/ports.test.mjs",
+      "file": "tests/runtime/unicode_script_mixing.live.mjs",
+      "old": "portArgOrExit(process.argv.slice(2), 9338, 65534);",
+      "new": "portArgOrExit(process.argv.slice(2), 9338);",
+      "expect": "وحدُّ --port غائب",
+      "why": "مجسٌّ بنسختين بلا حدٍّ لـ--port: ‏`--port 65535` يجعل N+1 = 65536 فيرمي listen خارجَ الوعد ويخرج المجسُّ بـ1 كأنّه تأكيدٌ فشل [SC-01]."
+    },
+    {
       "id": "narr-order-free",
       "file": "build/make_docs_video.py",
       "old": "if nums != list(range(1, len(nums) + 1)):",

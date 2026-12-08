@@ -22,16 +22,13 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CDP, sleep, activateFixtureTab } from "./harness.mjs";
+import { CDP, sleep, activateFixtureTab, portArgOrExit, assertPortFree } from "./harness.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, "upstream.json"), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })(); // جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
 const EXE = join(ROOT, ".upstream", "VSCode-win32-x64", "Mihrab.exe");
 const KEEP = process.argv.includes("--keep");
-const PORT = (() => {
-  const i = process.argv.indexOf("--port");
-  return i >= 0 && process.argv[i + 1] ? parseInt(process.argv[i + 1], 10) : 9334;
-})();
+const PORT = portArgOrExit(process.argv.slice(2), 9334);
 
 // ── مصادرُ الحقيقة: لا رقمَ يُكتب هنا مرّتين ────────────────────────────────────────
 // حجمُ الخطّ يُقرأ من الإضافة نفسِها، والحدُّ يُشتقّ من ملفّ القياس. لو كُتب «15» حرفيًّا
@@ -521,6 +518,7 @@ async function main() {
   console.log("═══ L3 حيّ: بنودُ م6 المؤجَّلة على الحزمة المشحونة ═══");
   log(`الحزمة: ${EXE}`);
   log(`ملفُّ مستخدمٍ مؤقّت: ${userData}`);
+  await assertPortFree(PORT, () => { if (!KEEP) try { rmSync(tmp, { recursive: true, force: true, maxRetries: 4, retryDelay: 300 }); } catch { /* */ } });
   launch();
   let cdp;
   try {

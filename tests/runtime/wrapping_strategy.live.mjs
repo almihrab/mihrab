@@ -60,7 +60,8 @@
 //
 // العزل: ملفُّ تعريفٍ ومساحةٌ زائلان في tmp — لا يُمسّ شيءٌ للمستخدم.
 // الاستعمال: node tests/runtime/wrapping_strategy.live.mjs [--case pure|marks|mixed|canary]
-//                                                    [--pairs 5] [--lines 3000] [--keep]
+//                                                    [--pairs 5] [--lines 3000] [--keep] [--port N]
+// ‏`--port N` يأخذ N، وشاهدُ الكناري N+1 — يُسأل عن الاثنين قبل الإطلاق.
 // خرج 0 = القياسُ تمّ (نجاحًا أو بفجوةٍ **معلَنة**) · 1 = تأكيدٌ فشل · 2 = **لم يقع القياس**.
 //
 // و«لم يقع القياس» حالةٌ متوقّعةٌ لا عطب: في `--case pure` تتّفق المِسطرتان على مواضع
@@ -73,7 +74,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, statSync } f
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CDP, sleep, activateFixtureTab } from "./harness.mjs";
+import { CDP, sleep, activateFixtureTab, portArgOrExit, assertPortFree } from "./harness.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, "upstream.json"), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })(); // جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
@@ -85,7 +86,8 @@ const val = (f, d) => { const i = argv.indexOf(f); return i >= 0 && argv[i + 1] 
 // قائمة. وبمنفذٍ ثابتٍ كان الابنُ يعثر على منضدة **الأب** في `/json/list` فيقيس مستندَ
 // الحالة الأصليّة لا الكناري — ويكتب إعداداتِه في مجلّدِ مستخدمٍ آخرَ لا أثرَ له فيما
 // يقيس. فكان الشاهدُ يسقط دائمًا ويُبطِل قياسًا صحيحًا: **أحمرُ كاذبٌ في حارسِ حارس**.
-const PORT = Number(val("--port", "9341"));
+// الحدُّ 65534 للأب (يأخذ N وN+1)، والشاهدُ يأخذ منفذًا واحدًا هو N+1 الذي سُئل عنه: حدُّه 65535.
+const PORT = portArgOrExit(argv, 9341, has("--witness-only") ? 65535 : 65534);
 const PAIRS = parseInt(val("--pairs", "5"), 10);
 const LINES = parseInt(val("--lines", "3000"), 10);
 const KEEP = has("--keep");
@@ -175,6 +177,10 @@ const cleanup = () => {
 process.on("exit", cleanup);
 
 // ── الإطلاق ───────────────────────────────────────────────────────────────────────
+// منفذُ الشاهد (‏PORT+1) يُسأل هنا أيضًا: مشغولًا يُسقط الشاهدَ بعد قياسٍ كاملٍ ويُقرأ «لم يقع».
+// والشاهدُ نفسُه (‏--witness-only) لا يُطلق شاهدًا، فيسأل عن منفذه وحده.
+await assertPortFree(PORT);
+if (!has("--witness-only")) await assertPortFree(PORT + 1, undefined, "N+1 لشاهد الكناري؛ --port يضبط N ويأخذ معه N+1");
 log(`إطلاقُ محراب على عيّنةٍ من ${LINES} سطرًا عربيًّا طويلًا…`);
 proc = spawn(EXE, [
   `--remote-debugging-port=${PORT}`, "--remote-allow-origins=*",
@@ -354,7 +360,7 @@ if (sameBreaks) {
   });
   if (witness.code !== 0) {
     console.log(`  ❌ شاهدُ المِسطرة سقط (خرج ${witness.code}) — فـ«اتّفقتا» غيرُ مقروء.`);
-    console.log("       " + (witness.out.split("\n").filter(l => l.includes("WITNESS") || l.includes("❌")).slice(-2).join("\n       ") || "(بلا مخرَج)"));
+    console.log("       " + (witness.out.split("\n").filter(l => l.includes("WITNESS") || l.includes("❌") || l.includes("--port")).slice(-3).join("\n       ") || "(بلا مخرَج)"));
     console.log("\n╚══ ⚠️ لم يقع القياس (لا نجاحَ ولا فشلَ تأكيد) ══╝");
     process.exit(2);
   }
