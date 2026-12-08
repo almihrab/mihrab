@@ -86,6 +86,7 @@ patches/
 │  │     patch_floating_gap.py
 │  │     patch_activitybar_card.py
 │  │     patch_titlebar_card.py
+│  │     patch_window_backdrop.py
 │  │     patch_menu_tokens.py
 │  └─ identity/
 │     │  patch_policy_links.py

@@ -1198,6 +1198,77 @@ def _activitybar_card_and_menus_shipped():
                      css_sq), "صفوفُ ‏.action-widget بلا زاوية بند القائمة في الورقة المشحونة"
 
 
+@check("[AC-05] نافذةٌ يُرى ما خلفها: الرقعةُ في العمليّة الرئيسة، والافتراضُ في الشيفرة، وكتلةُ القشرة في الورقة — في الحزمة")
+def _window_backdrop_shipped():
+    """ما يجعل النافذةَ شفّافةً (‏build/patch_window_backdrop.py) وصل إلى الحزمة بالمحتوى — والأسماءُ تتغيّر كلَّ بناء:
+    - العمليّةُ الرئيسة (‏out/mainImpl.js): الإعدادُ يُقرأ، والنافذةُ تُنشأ ‏transparent (‏clear) أو بمادّة ‏acrylic (‏blur) بلونٍ
+      شفّاف، و‏updateBackgroundColor يتخطّاها فلا يعيدها مُصمَتة، والصفحةُ تُعلَم بـ‏--mihrab-window-backdrop بعد كلّ تحميل،
+      وحالُ الشاشة الكاملة لـ‏clear محفوظة، وافتراضُ ‏window.systemColorTheme ‏auto على ويندوز وحده.
+    - الشيفرةُ (‏workbench): افتراضُ ‏window.systemColorTheme كذلك، وتغييرُ النوع يسأل إعادةَ التشغيل (وإلّا خالفت الواجهةُ العمليّةَ الرئيسة).
+    - الورقة: كتلةُ ‏@container style() بالنوعين، والقشرةُ بكثافتها، والبطاقاتُ بأرضيّتها.
+    الصحّةُ والتباينُ يحرسهما L0 (‏_glass_window_backdrop)، والنافذةُ الحيّة L3."""
+    main = _bundle_pair(("mainImpl.js",))
+    assert os.path.isfile(main), f"لا شيفرةَ للعمليّة الرئيسة: {main}"
+    mj = open(main, encoding="utf-8", errors="replace").read()
+    near = lambda needle, span=160: [mj[max(0, i - span):i + span] for i in [m.start() for m in re.finditer(re.escape(needle), mj)]]
+    show = lambda needle: " ¦ ".join(near(needle)[:2]) or "لا أثر"
+    # الأسماءُ يغيّرها المُصغِّرُ كلَّ بناء، فتُلتقط ويُشترط بها ما بعدها: الدالّةُ نفسُها تُستدعى، والمجموعةُ نفسُها تُسأل
+    # (مراجعةُ الاختبارات: كانت التعابيرُ تشترط الوجودَ وحده فنجت عشرُ طفراتٍ دلاليّة).
+    fn = re.findall(r'function ([\w$]+)\(([\w$]+)\)\{if\(![\w$]+\|\|[\w$]+\(\2\)\)return;let ([\w$]+)=\2\.getValue\("mihrab\.appearance\.windowBackdrop"\);'
+                    r'if\(\3!=="none"\)return \3==="clear"\?"clear":[^;]{0,40}?\.split\("\."\)\[2\]\)?>=22621\?"blur":void 0\}', mj)
+    assert len(fn) == 1, ("‏mihrabWindowBackdrop في الحزمة ليست: خارجَ ويندوز وبشريطٍ أصليّ لا شيء، و‏none مُصمَتة، و‏clear بطلبه، "
+                          "وما سواهما ‏blur بشرط ‎22621‎: " + show("mihrab.appearance.windowBackdrop"))
+    pick = fn[0][0]
+    css_fn = re.findall(r'function ([\w$]+)\([\w$]+\)\{return`:root \{ --mihrab-window-backdrop: \$\{[\w$]+\}; \} '
+                        r'html, body \{ background: transparent !important; \}`\}', mj)
+    assert len(css_fn) == 1, "‏mihrabBackdropCss في الحزمة لا تُعلِم بالنوع أو تُبقي الصفحةَ مُصمَتة: " + show("--mihrab-window-backdrop")
+    make = re.search(r'([\w$]+)=![\w$]+\.isSessionsWindow&&([\w$]+)\.frame===!1\?' + re.escape(pick) + r'\([\w$]+\):void 0;'
+                     r'\1==="blur"\?\(\2\.backgroundMaterial="acrylic",\2\.backgroundColor="#00000000"\):'
+                     r'\1==="clear"&&\(\2\.transparent=!0,\2\.backgroundColor="#00000000"\)', mj)
+    assert make, "إنشاءُ النافذة: ليس ‏acrylic لـblur و‏transparent لـclear، للنافذة الرئيسة بشريطٍ مخصَّص: " + show('"acrylic"')
+    mode = make.group(1)
+    reg = re.search(r'"code/didCreateCodeBrowserWindow"\),' + re.escape(mode) + r'\)\{let ([\w$]+)=this\._win;([\w$]+)\.add\(\1\)', mj)
+    assert reg, "النافذةُ الشفّافةُ لا تُضاف إلى mihrabBackdropWindows بعد إنشائها: " + show('"code/didCreateCodeBrowserWindow"')
+    win, wset = reg.group(1), reg.group(2)
+    tail = mj[reg.end():reg.end() + 600]
+    assert re.search(re.escape(win) + r'\.webContents\.on\("dom-ready",\(\)=>\{' + re.escape(win) + r'\.webContents\.insertCSS\('
+                     + re.escape(css_fn[0]) + r'\(' + re.escape(mode) + r'\)\)\}\)', tail), (
+        "الصفحةُ لا تُعلَم بـ--mihrab-window-backdrop بعد كلّ تحميل: " + tail[:300])
+    assert re.search(r'updateBackgroundColor\([\w$]+,[\w$]+\)\{for\(let ([\w$]+) of [\w$]+\(\)\)if\(\1\.id===[\w$]+\)\{'
+                     + re.escape(wset) + r'\.has\(\1\)\|\|\1\.setBackgroundColor\(', mj), (
+        "‏updateBackgroundColor يعيد النافذةَ الشفّافةَ مُصمَتة: " + show("updateBackgroundColor("))
+    # ‏clear: Electron يحاكي الشاشةَ الكاملةَ لنافذةٍ بلا إطار فيقول ‏isFullScreen() ‏false — فالحالُ تُبدَأ وتُحفَظ وتُقرأ منها.
+    fs = {"تُبدَأ لنافذة clear": re.escape(mode) + r'==="clear"&&\(this\.mihrabEmulatedFullScreen=!1',
+          "تُحفَظ من enter-full-screen": re.escape(win) + r'\.on\("enter-full-screen",\(\)=>\{this\.mihrabEmulatedFullScreen=!0\}\)',
+          "تُحفَظ من leave-full-screen": re.escape(win) + r'\.on\("leave-full-screen",\(\)=>\{this\.mihrabEmulatedFullScreen=!1\}\)',
+          "تُحفَظ عند طلبها": r'setFullScreen\(([\w$]+),[\w$]+\)\{typeof this\.mihrabEmulatedFullScreen=="boolean"&&\(this\.mihrabEmulatedFullScreen=\1\)',
+          "تُقرأ منها": r'typeof this\.mihrabEmulatedFullScreen=="boolean"\)return this\.mihrabEmulatedFullScreen;'}
+    missing = [k for k, pat in fs.items() if not re.search(pat, mj)]
+    assert not missing, f"‏clear: حالُ الشاشة الكاملة لا {'، ولا '.join(missing)} — F11 يدخل ولا يخرج: " + show("mihrabEmulatedFullScreen")
+    assert re.search(r'"window\.systemColorTheme",[\w$]+\?"auto":"default"\)', mj), (
+        "افتراضُ window.systemColorTheme في العمليّة الرئيسة ليس auto على ويندوز وحده: " + show('"window.systemColorTheme"'))
+    assert os.path.isfile(JS), f"لا شيفرةَ مجمَّعة: {JS}"
+    wb = open(JS, encoding="utf-8", errors="replace").read()
+    i = wb.find('"window.systemColorTheme":{')
+    j = wb.find("}", i)
+    assert i >= 0 and re.search(r'\bdefault:[\w$]+\?"auto":"default"', wb[i:j]), (
+        "افتراضُ window.systemColorTheme في الواجهة ليس auto على ويندوز وحده — يخالف العمليّةَ الرئيسة: " + (wb[i:i + 400] if i >= 0 else "لا تعريف"))
+    # تغييرُ النوع يسأل أن يُعاد التشغيل (‏relauncher): في قائمة المراقَبة، ويُسأل عنه بافتراضه.
+    assert re.search(r'"window\.controlsStyle","mihrab\.appearance\.windowBackdrop"', wb) and re.search(
+        r'handleChange\(this\.configurationService\.getValue\("mihrab\.appearance\.windowBackdrop"\)\?\?"blur"\)', wb), (
+        "تغييرُ نوع النافذة لا يسأل إعادةَ التشغيل: " + " ¦ ".join(
+            wb[max(0, m.start() - 120):m.start() + 160] for m in list(re.finditer(r"mihrab\.appearance\.windowBackdrop", wb))[:2]))
+    css = open(CSS, encoding="utf-8", errors="replace").read()
+    q = re.search(r"@container\s+style\(\s*--mihrab-window-backdrop:\s*clear\s*\)\s+or\s+style\(\s*--mihrab-window-backdrop:\s*blur\s*\)\s*\{", css)
+    assert q, "كتلةُ النافذة الشفّافة (‏@container style) ليست في الورقة المشحونة: " + " ¦ ".join(
+        css[max(0, m.start() - 80):m.start() + 200] for m in list(re.finditer(r"--mihrab-window-backdrop", css))[:2])
+    tail = css[q.end():q.end() + 4000]
+    assert re.search(r"--mihrab-window-shell:\s*80%", tail) and re.search(
+        r"background-color:\s*color-mix\(in srgb,\s*var\(--modern-ui-shell-background\)\s+var\(--mihrab-window-shell\),\s*transparent\)", tail), (
+        "القشرةُ في الكتلة المشحونة ليست بكثافتها: " + tail[:500])
+    assert re.search(r"--mihrab-glass-tint:\s*max\(75%", tail), "البطاقاتُ في الكتلة المشحونة بلا أرضيّتها: " + tail[:500]
+
+
 @check("القسم 4: شريطا العنوان والحالة حبّتان بسمتَي محراب — في الحزمة")
 def _titlebar_card_shipped():
     """ما يُقرأ وقتَ التشغيل من رقعة القسم 4 وورقته وصل إلى الحزمة (بالمحتوى؛ الأسماءُ تتغيّر كلَّ بناء):
