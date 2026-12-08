@@ -10108,8 +10108,8 @@
     {
       "id": "vid-lock-duration-drift",
       "file": "site/data/media.lock.json",
-      "old": "      \"duration\": 17.078,\n",
-      "new": "      \"duration\": 17.478,\n",
+      "old": "      \"duration\": 17.042,\n",
+      "new": "      \"duration\": 17.442,\n",
       "expect": "مدّتُه",
       "why": "[MEDIA-01] المدّةُ في القفل غيرُ مدّة الملفّ: المكتوبُ تحت المشغّل كذب.",
       "sec": "s50_media01_video",
@@ -11519,20 +11519,10 @@
     {
       "id": "viewport-floor",
       "file": "build/make_docs_video.py",
-      "old": "240 <= x <= 1920",
-      "new": "200 <= x <= 1920",
+      "old": "1280 <= vp[0]",
+      "new": "1278 <= vp[0]",
       "expect": "scn-viewport-under-floor",
       "why": "[MEDIA-02] الحدُّ الأدنى المكتوب غيرُ ما يُطبَّق.",
-      "guardFile": "tests/docs/test_video_gen.py",
-      "guard": "python tests/docs/test_video_gen.py"
-    },
-    {
-      "id": "scale-cap",
-      "file": "build/make_docs_video.py",
-      "old": "1 <= sc <= 3",
-      "new": "1 <= sc <= 9",
-      "expect": "scn-scale-over-cap",
-      "why": "[MEDIA-02] تكبيرٌ بلا سقفٍ معقول: فيديو بأبعادٍ هائلةٍ يُرفض بعد التوليد كلِّه.",
       "guardFile": "tests/docs/test_video_gen.py",
       "guard": "python tests/docs/test_video_gen.py"
     },
@@ -11629,7 +11619,7 @@
     {
       "id": "rec-key-missing",
       "file": "build/lib/record_page.mjs",
-      "old": ", \"/\": [\"Slash\", 191] };",
+      "old": ", \"/\": [\"Slash\", 191, \"/\", \"الشرطة المائلة\"] };",
       "new": " };",
       "expect": "rec-keys",
       "why": "[MEDIA-02] مفتاحٌ يقبله السيناريو ولا يعرفه المسجِّل يُسقط التسجيلَ بعد توليد الصوت.",
@@ -11699,7 +11689,7 @@
     {
       "id": "budget-no-acts",
       "file": "build/make_docs_video.py",
-      "old": "        t = sum(a.get(\"wait\", 0) + len(a.get(\"type\", \"\")) * a.get(\"every\", 0.25) for a in st[\"do\"])\n",
+      "old": "        t = sum(a.get(\"wait\", 0) + len(a.get(\"type\", \"\")) * a.get(\"every\", 0.25)\n                + (p[\"keycap\"][\"lead\"] if \"key\" in a else 0) for a in st[\"do\"])\n",
       "new": "        t = 0\n",
       "expect": "plan-budget-acts",
       "why": "[MEDIA-02] مهلةُ التسجيل من الجمل وحدَها: انتظارٌ طويلٌ يُقطع برسالة «عالق؟» مضلِّلة.",
@@ -11709,8 +11699,8 @@
     {
       "id": "lock-width-drift",
       "file": "site/data/media.lock.json",
-      "old": "      \"width\": 960,\n",
-      "new": "      \"width\": 962,\n",
+      "old": "      \"width\": 1280,\n",
+      "new": "      \"width\": 1282,\n",
       "expect": "repo-dims",
       "why": "[MEDIA-02] ‏viewport أو scale تغيّر في السيناريو ولم يُولَّد الفيديو: الفحصُ أخضر.",
       "guardFile": "tests/docs/test_video_gen.py",
@@ -14348,6 +14338,396 @@
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py",
       "file": "site/assets/docs.js"
+    },
+    {
+      "id": "scale-floor",
+      "file": "build/make_docs_video.py",
+      "old": "_num(sc) and sc >= 1",
+      "new": "_num(sc) and sc > 0",
+      "expect": "scn-scale-small",
+      "why": "[MEDIA-02] تكبيرٌ دون ‎1‎ يصغّر الموقعَ في الفيديو عمّا يراه المشاهدُ على شاشته.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "viewport-width-cap",
+      "file": "build/make_docs_video.py",
+      "old": "1280 <= vp[0] <= 1920",
+      "new": "1280 <= vp[0] <= 1922",
+      "expect": "scn-viewport-over-cap",
+      "why": "[MEDIA-02] نافذةٌ أعرضُ من ‎1920‎ تُقبل.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "viewport-height-floor",
+      "file": "build/make_docs_video.py",
+      "old": "720 <= vp[1]",
+      "new": "718 <= vp[1]",
+      "expect": "scn-viewport-under-floor-h",
+      "why": "[MEDIA-02] نافذةٌ أقصرُ من سطح المكتب تُقبل.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "viewport-height-cap",
+      "file": "build/make_docs_video.py",
+      "old": "vp[1] <= 1200",
+      "new": "vp[1] <= 1202",
+      "expect": "scn-viewport-over-cap-h",
+      "why": "[MEDIA-02] نافذةٌ أطولُ من ‎1200‎ تُقبل.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "dims-over-4k",
+      "file": "build/make_docs_video.py",
+      "old": "    if w > 3840 or h > 2400:\n",
+      "new": "    if False:\n",
+      "expect": "scn-dims-over-4k",
+      "why": "[MEDIA-02] فيديو فوق ‎4K‎ لا يفكّه عتادُ أغلب المتصفّحات.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "plan-keycap-missing",
+      "file": "build/make_docs_video.py",
+      "old": "\"tail\": TAIL, \"keycap\": dict(KEYCAP),",
+      "new": "\"tail\": TAIL,",
+      "expect": "plan",
+      "why": "[MEDIA-02] توقيتُ زرّ المفتاح لا يصل المسجِّل.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "budget-keycap-ignored",
+      "file": "build/make_docs_video.py",
+      "old": "(p[\"keycap\"][\"lead\"] if \"key\" in a else 0)",
+      "new": "0",
+      "expect": "plan-budget-keys",
+      "why": "[MEDIA-02] انتظارُ زرّ كلِّ مفتاح خارجَ مهلة التسجيل: سيناريو بمفاتيح كثيرة ينقطع.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keycap-label-missing",
+      "file": "build/lib/record_page.mjs",
+      "old": "Escape: [\"Escape\", 27, \"Esc\", \"مفتاح الهروب\"]",
+      "new": "Escape: [\"Escape\", 27, \"مفتاح الهروب\"]",
+      "expect": "rec-keycap-label",
+      "why": "[MEDIA-02] مفتاحٌ بلا ما يُكتب على زرّه.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keycap-label-blank",
+      "file": "build/lib/record_page.mjs",
+      "old": "Tab: [\"Tab\", 9, \"Tab ⇥\", \"مفتاح الجدولة\"]",
+      "new": "Tab: [\"Tab\", 9, \" \", \"مفتاح الجدولة\"]",
+      "expect": "rec-keycap-label",
+      "why": "[MEDIA-02] زرٌّ فارغٌ لا يقول أيَّ مفتاحٍ ضُغط.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keycap-dropped",
+      "file": "build/lib/record_page.mjs",
+      "old": "    await keycap(cap, name);\n",
+      "new": "",
+      "expect": "rec-keycap-first",
+      "why": "[MEDIA-02] المفتاحُ يُضغط ولا يُرى على الشاشة.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keycap-commented",
+      "file": "build/lib/record_page.mjs",
+      "old": "    await keycap(cap, name);\n",
+      "new": "    // await keycap(cap, name);\n",
+      "expect": "rec-keycap-first",
+      "why": "[MEDIA-02] سطرُ الزرّ معلَّق: الفحصُ يجد نصَّه ولا يجري.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keycap-wrong-label",
+      "file": "build/lib/record_page.mjs",
+      "old": "const [code, vk, cap, name] = KEYS[a.key];",
+      "new": "const [code, cap, vk, name] = KEYS[a.key];",
+      "expect": "rec-keycap-first",
+      "why": "[MEDIA-02] يُكتب على الزرّ رقمُ المفتاح (‏13) لا رمزُه.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keycap-unregistered",
+      "file": "build/lib/record_page.mjs",
+      "old": "  await send(\"Page.addScriptToEvaluateOnNewDocument\", { source: KEYCAP_JS });\n",
+      "new": "",
+      "expect": "rec-keycap-every-page",
+      "why": "[MEDIA-02] الزرُّ لا يُعرَّف في الصفحة: لا يُرسم أبدًا.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keycap-js-not-called",
+      "file": "build/lib/record_page.mjs",
+      "old": "const KEYCAP_JS = `(${installKeycap})()`;",
+      "new": "const KEYCAP_JS = `${installKeycap}`;",
+      "expect": "rec-keycap-page",
+      "why": "[MEDIA-02] الدالّةُ تُعرَّف في الصفحة ولا تُستدعى.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keycap-clickable",
+      "file": "build/lib/record_page.mjs",
+      "old": "z-index:2147483647;pointer-events:none",
+      "new": "z-index:2147483647",
+      "expect": "rec-keycap-page",
+      "why": "[MEDIA-02] الزرُّ يأخذ النقرات فوق الصفحة.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keycap-read-aloud",
+      "file": "build/lib/record_page.mjs",
+      "old": "    host.setAttribute(\"aria-hidden\", \"true\");\n",
+      "new": "",
+      "expect": "rec-keycap-page",
+      "why": "[MEDIA-02] قارئُ الشاشة يقرأ زرَّ التسجيل.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keycap-open-shadow",
+      "file": "build/lib/record_page.mjs",
+      "old": "attachShadow({ mode: \"closed\" })",
+      "new": "attachShadow({ mode: \"open\" })",
+      "expect": "rec-keycap-page",
+      "why": "[MEDIA-02] ظلٌّ مفتوحٌ تصل إليه شيفرةُ الصفحة.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keycap-thin-arrow",
+      "file": "build/lib/record_page.mjs",
+      "old": "cap.classList.toggle(\"arrow\", /^[←↑→↓]$/.test(label));",
+      "new": "cap.classList.toggle(\"arrow\", false);",
+      "expect": "rec-keycap-page",
+      "why": "[MEDIA-02] السهمُ بخطٍّ رفيعٍ لا يُقرأ حين يصغر الفيديو.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keycap-lead-hardcoded",
+      "file": "build/lib/record_page.mjs",
+      "old": "const { lead, show } = plan.keycap;",
+      "new": "const { lead, show } = { lead: 4, show: 1.6 };",
+      "expect": "rec-plan-fields",
+      "why": "[MEDIA-02] توقيتُ الزرّ ثابتٌ في المسجِّل لا تعرفه مهلةُ الأداة.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keycap-name-latin",
+      "file": "build/lib/record_page.mjs",
+      "old": "ArrowDown: [\"ArrowDown\", 40, \"↓\", \"السهم السفليّ\"]",
+      "new": "ArrowDown: [\"ArrowDown\", 40, \"↓\", \"ArrowDown\"]",
+      "expect": "rec-keycap-label",
+      "why": "[MEDIA-02] اسمُ المفتاح تحت الزرّ ليس بالعربيّة التي يسمعها المشاهد.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keycap-name-dropped",
+      "file": "build/lib/record_page.mjs",
+      "old": "    host.__name.textContent = name;\n",
+      "new": "",
+      "expect": "rec-keycap-page",
+      "why": "[MEDIA-02] الزرُّ بلا اسمه تحته.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keyring-not-called",
+      "file": "build/lib/record_page.mjs",
+      "old": "    ring();\n    return;",
+      "new": "    return;",
+      "expect": "rec-keyring-after",
+      "why": "[MEDIA-02] لا حلقةَ حول ما تغيّر: العينُ لا تعرف أين حدث.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keyring-on-body",
+      "file": "build/lib/record_page.mjs",
+      "old": "    if (!el || el === document.body || !document.body) return false;\n",
+      "new": "    if (!el || !document.body) return false;\n",
+      "expect": "rec-keyring-page",
+      "why": "[MEDIA-02] حلقةٌ حول الصفحة كلِّها حين لا بؤرة.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keyring-stays",
+      "file": "build/lib/record_page.mjs",
+      "old": "    setTimeout(() => host.remove(), 950);\n",
+      "new": "",
+      "expect": "rec-keyring-page",
+      "why": "[MEDIA-02] الحلقةُ تبقى على الصفحة بعد أن تخبو.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keyring-misplaced",
+      "file": "build/lib/record_page.mjs",
+      "old": "left:${r.left - 6}px;top:${r.top - 6}px",
+      "new": "left:${r.left}px;top:${r.top}px",
+      "expect": "rec-keyring-page",
+      "why": "[MEDIA-02] الحلقةُ في غير موضع العنصر.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py"
+    },
+    {
+      "id": "rec-keycap-units",
+      "old": "const first = call(lead * 1000, show * 1000);",
+      "new": "const first = call(lead, show);",
+      "expect": "rec-keycap-node",
+      "why": "[MEDIA-02] الزرُّ يُرسم بالثواني والصفحةُ تعدّها ملّي ثانية: يُضغط ويختفي في أقلّ من إطار.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "rec-keycap-no-lead-sleep",
+      "old": "  await sleep(lead);\n  const until = now() + show;",
+      "new": "  const until = now() + show;",
+      "expect": "rec-keycap-node",
+      "why": "[MEDIA-02] المفتاحُ يُضغط مع ظهور زرّه لا بعده: يرى المشاهدُ النتيجةَ قبل الزرّ.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "rec-keycap-no-follow",
+      "old": "    while (recording && g === capGen && now() < until - 0.2) {",
+      "new": "    while (false && recording && g === capGen && now() < until - 0.2) {",
+      "expect": "rec-keycap-node",
+      "why": "[MEDIA-02] صفحةٌ فتحها المفتاح (‏Enter على نتيجة) بلا زرّ: يختفي الزرُّ لحظةَ ما يُشرح.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "rec-keycap-stale-gen",
+      "old": "    while (recording && g === capGen && now() < until - 0.2) {\n      await sleep(0.1);\n      if (!(recording && g === capGen)) break;",
+      "new": "    while (recording && now() < until - 0.2) {\n      await sleep(0.1);\n      if (!recording) break;",
+      "expect": "rec-keycap-node",
+      "why": "[MEDIA-02] متابعةُ مفتاحٍ سابقٍ ترسم رمزَه القديمَ على صفحة مفتاحٍ لاحق.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "rec-keycap-field-renamed",
+      "old": "  if (!(lead >= 0 && show > 0)) throw",
+      "new": "  if (false) throw",
+      "expect": "rec-keycap-node",
+      "why": "[MEDIA-02] حقلٌ تغيّر اسمُه في الخطّة وحدَها: الزرُّ يُطلب بمدّةٍ ‎NaN‎ فلا يُرى، والتسجيلُ يمرّ صامتًا.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "rec-keycap-count-any",
+      "old": "try { if (await evaluate(first) === true) capsDrawn++; }",
+      "new": "try { await evaluate(first); capsDrawn++; }",
+      "expect": "rec-keycap-node",
+      "why": "[MEDIA-02] زرٌّ لم يُرسم يُعدّ مرسومًا: فيديو بلا زرٍّ واحدٍ يمرّ.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "rec-keyring-after-stop",
+      "old": "    await sleep(0.06);\n    if (!recording) return;\n",
+      "new": "    await sleep(0.06);\n",
+      "expect": "rec-keycap-node",
+      "why": "[MEDIA-02] حلقةٌ تُطلب بعد انتهاء التسجيل من صفحةٍ تُغلق.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "rec-keycap-none-drawn",
+      "old": "  if (keysPressed && !capsDrawn) throw new Error(",
+      "new": "  if (false) throw new Error(",
+      "expect": "rec-keycap-none-drawn",
+      "why": "[MEDIA-02] تسجيلٌ ضُغطت فيه مفاتيح ولم يُرسم زرٌّ واحدٌ يُنتج فيديو بلا زرّ.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "rec-keycap-no-press",
+      "old": "      timers.push(setTimeout(() => w.classList.add(\"down\"), lead));\n",
+      "new": "",
+      "expect": "rec-keycap-page",
+      "why": "[MEDIA-02] الزرُّ يظهر ولا يُضغط: لا يرى المشاهدُ لحظةَ الضغط.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "rec-keycap-timers-leak",
+      "old": "    timers.forEach(clearTimeout);\n",
+      "new": "",
+      "expect": "rec-keycap-page",
+      "why": "[MEDIA-02] مؤقّتُ إخفاءِ مفتاحٍ سابقٍ يُخفي زرَّ المفتاح التالي قبل وقته.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "rec-keycap-top",
+      "old": "position:fixed;left:0;right:0;bottom:12px;",
+      "new": "position:fixed;left:0;right:0;top:12px;",
+      "expect": "rec-keycap-page",
+      "why": "[MEDIA-02] الزرُّ أعلى الصفحة فوق حقل البحث الذي تنظر إليه العين.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "rec-keycap-not-drawn",
+      "old": "    return true;\n  };\n  const ring = () => {",
+      "new": "  };\n  const ring = () => {",
+      "expect": "rec-keycap-page",
+      "why": "[MEDIA-02] الصفحةُ لا تقول إنّ الزرَّ رُسم، فيُعدّ كلُّ تسجيلٍ بلا زرّ.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "rec-keycap-name-mixed",
+      "old": "\"مفتاح الإدخال\"]",
+      "new": "\"مفتاح Enter\"]",
+      "expect": "rec-keycap-label",
+      "why": "[MEDIA-02] اسمٌ تحت الزرّ يخلط العربيّةَ باللاتينيّة فيتقطّع اتّجاهُه.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "rec-keyring-no-follow",
+      "old": "      requestAnimationFrame(follow);\n    };\n    requestAnimationFrame(follow);\n",
+      "new": "      requestAnimationFrame(follow);\n    };\n",
+      "expect": "rec-keyring-page",
+      "why": "[MEDIA-02] ‏↓ يركّز نتيجةً تحت حدّ القائمة فتتمرّر، والحلقةُ تبقى حيث كانت.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
     }
   ]
 }
