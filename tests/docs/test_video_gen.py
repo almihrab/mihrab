@@ -47,7 +47,7 @@ _spec = importlib.util.spec_from_file_location("make_docs_video", os.path.join(R
 gen = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(gen)
 
-GOOD = {"page": "docs/", "viewport": [640, 400], "scale": 1.5, "theme": "dark", "poster": 2,
+GOOD = {"page": "docs/", "viewport": [1280, 800], "scale": 1, "theme": "dark", "poster": 2,
         "steps": [{"say": "أ", "do": [{"key": "/"}]}, {"say": "ب", "do": [{"type": "ab", "every": 0.2}]},
                   {"say": "ج"}]}
 
@@ -93,19 +93,27 @@ SCENARIO_CASES = [
     (_with(start=".home-search input"), True, "scn-start"),
     (_with(start=" "), False, "scn-start-blank"),
     (_with(start=1), False, "scn-start-not-str"),
-    (_with(viewport=[640]), False, "scn-viewport-one"),
-    (_with(viewport=[640.0, 400]), False, "scn-viewport-float"),
-    (_with(viewport=[240, 240], scale=2), True, "scn-viewport-at-floor"),
-    (_with(viewport=[239, 400], scale=2), False, "scn-viewport-under-floor"),
-    (_with(viewport=[1920, 1080], scale=1), True, "scn-viewport-at-cap"),
-    (_with(viewport=[1921, 1080], scale=1), False, "scn-viewport-over-cap"),
+    (_with(viewport=[1280]), False, "scn-viewport-one"),
+    (_with(viewport=[1280.0, 800]), False, "scn-viewport-float"),
+    # نافذةُ سطح مكتب: الهاتفُ المكبَّر (‏‎480×300‎ ×2) يُرفض ولو كان فيديوه ‎960×600‎.
+    (_with(viewport=[480, 300], scale=2), False, "scn-viewport-phone"),
+    (_with(viewport=[1280, 720]), True, "scn-viewport-at-floor"),
+    (_with(viewport=[1278, 800]), False, "scn-viewport-under-floor"),
+    (_with(viewport=[1280, 718]), False, "scn-viewport-under-floor-h"),
+    (_with(viewport=[1920, 1200]), True, "scn-viewport-at-cap"),
+    (_with(viewport=[1922, 1080]), False, "scn-viewport-over-cap"),
+    (_with(viewport=[1280, 1202]), False, "scn-viewport-over-cap-h"),
     (_with(scale=0.5), False, "scn-scale-small"),
     (_with(scale=3), True, "scn-scale-at-cap"),
+    # ‏‎4K‎ أقصى للفيديو: ‎1920×1200‎ بتكبير ‎2‎ ‏= ‎3840×2400‎، وبتكبير ‎3‎ فوقه.
+    (_with(viewport=[1920, 1200], scale=2), True, "scn-dims-at-4k"),
+    (_with(viewport=[1920, 1200], scale=3), False, "scn-dims-over-4k"),
+    (_with(viewport=[1920, 800], scale=2.5), False, "scn-dims-over-4k-w"),
     (_with(scale=3.5), False, "scn-scale-over-cap"),
     (_with(scale=True), False, "scn-scale-bool"),
-    # ‏H.264 بـyuv420p يحتاج أبعادًا زوجيّة: ‎641×1.5‎ كسرٌ، و‎642×1.5‎ = ‎963‎ فرديّ.
-    (_with(viewport=[641, 400]), False, "scn-dims-fraction"),
-    (_with(viewport=[642, 400]), False, "scn-dims-odd"),
+    # ‏H.264 بـyuv420p يحتاج أبعادًا زوجيّة: ‎1281×1.5‎ كسرٌ، و‎1282×1.5‎ = ‎1923‎ فرديّ.
+    (_with(viewport=[1281, 800], scale=1.5), False, "scn-dims-fraction"),
+    (_with(viewport=[1282, 800], scale=1.5), False, "scn-dims-odd"),
     (_with(theme="blue"), False, "scn-theme"),
     (_with(poster=0), True, "scn-poster-zero"),
     (_with(poster=-1), False, "scn-poster-negative"),
@@ -261,7 +269,8 @@ def scenario_cases(fails, d):
 def plan_cases(fails, d):
     s = _load(GOOD, d)   # من load_scenario كما يُعطاه `plan` في الأداة: خطوةٌ بلا `do` تصير بأفعالٍ فارغة
     got = gen.plan(s, [1.0, 2.25, 0.5])
-    want = {"viewport": [640, 400], "scale": 1.5, "theme": "dark", "start": None, "lead": gen.LEAD, "tail": gen.TAIL,
+    want = {"viewport": [1280, 800], "scale": 1, "theme": "dark", "start": None, "lead": gen.LEAD, "tail": gen.TAIL,
+            "keycap": {"lead": 0.4, "show": 1.6},
             "steps": [{"do": [{"key": "/"}], "hold": round(1.0 + gen.GAP, 3)},
                       {"do": [{"type": "ab", "every": 0.2}], "hold": round(2.25 + gen.GAP, 3)},
                       {"do": [], "hold": round(0.5 + gen.GAP, 3)}]}
@@ -279,6 +288,12 @@ def plan_cases(fails, d):
     if not floor < gen.record_budget(long) <= floor + 120:
         fails.append("[MEDIA-02/plan-budget-acts] مهلةُ التسجيل ‎%d‎ لا تسع أفعالًا أطولَ من جملها (‎%.1f‎)"
                      % (gen.record_budget(long), floor))
+    # وكلُّ مفتاحٍ ينتظر زرَّه قبل أن يُضغط: ‎150‎ سهمًا في خطوةٍ قصيرةِ الجملة.
+    keys = dict(want, steps=[{"do": [{"key": "ArrowDown"}] * 150, "hold": 1.0}])
+    floor = keys["lead"] + keys["tail"] + 150 * want["keycap"]["lead"]
+    if not floor + 30 < gen.record_budget(keys) <= floor + 120:
+        fails.append("[MEDIA-02/plan-budget-keys] مهلةُ التسجيل ‎%d‎ لا تسع انتظارَ زرّ كلِّ مفتاح (‎%.1f‎)"
+                     % (gen.record_budget(keys), floor))
 
 
 def silence_cases(fails):
@@ -642,7 +657,7 @@ def _fake_make(d, scenario, marks, end, add_ok=True, keep=True, tts=None, page=T
 
 
 def make_cases(fails, d):
-    scn = _with(viewport=[480, 300], scale=2, poster=3,
+    scn = _with(viewport=[1280, 800], scale=1, poster=3,
                 steps=[{"say": "أ"}, {"say": "ب", "speak": "بيه"}, {"say": "ج"}])
     marks, end = [0.6, 2.25, 4.5], 7.0
     calls, spoken, files, err = _fake_make(d, scn, marks, end)
@@ -652,7 +667,7 @@ def make_cases(fails, d):
     by = {what: (args, t) for what, args, t in calls}
     enc = " ".join(by.get("الترميز", ([], 0))[0])
     # الصوتُ في موضع خطوته من التسجيل نفسِه، والأبعادُ من viewport × scale، والطولُ نهايةُ التسجيل.
-    for need in ("adelay=600|600", "adelay=2250|2250", "adelay=4500|4500", "scale=960:600", "-t 7.000"):
+    for need in ("adelay=600|600", "adelay=2250|2250", "adelay=4500|4500", "scale=1280:800", "-t 7.000"):
         if need not in enc:
             fails.append("[MEDIA-02/make-sync] أمرُ الترميز بلا «%s»: %s" % (need, enc))
     with open(os.path.join(d, "video", "t.vtt"), encoding="utf-8") as f:
@@ -703,7 +718,7 @@ def make_cases(fails, d):
         fails.append("[MEDIA-02/make-page-missing] صفحةٌ غائبةٌ: صوتٌ %r أو تسجيلٌ قبل الرفض (%s)" % (spoken, err))
 
     # علامتان متجاورتان في وسط الفقرة: القطعةُ الفارغةُ بينهما، وكلُّ صوتٍ في موضع خطوته هو لا التي قبلها.
-    calls, spoken, _, err = _fake_make(d, _narr("أ{1}{2} ب.", viewport=[480, 300], scale=2, poster=3),
+    calls, spoken, _, err = _fake_make(d, _narr("أ{1}{2} ب.", viewport=[1280, 800], scale=1, poster=3),
                                        marks, end)
     enc = dict((w, a) for w, a, _ in calls).get("الترميز", [])
     wav_at = {}
@@ -718,7 +733,7 @@ def make_cases(fails, d):
                      % (got, err))
 
     # الفقرةُ بـPiper: ‏«أ» ثمّ «ب.» بعد {1}، ثمّ {2} في آخرها بلا كلام. ‏ثلاثُ خطوات، وصوتان لا ثلاثة.
-    nar = _narr(viewport=[480, 300], scale=2, poster=3)
+    nar = _narr(viewport=[1280, 800], scale=1, poster=3)
     calls, spoken, _, err = _fake_make(d, nar, marks, end)
     by = {what: (args, t) for what, args, t in calls}
     enc = by.get("الترميز", ([], 0))[0]
@@ -809,6 +824,28 @@ def recorder_cases(fails):
     keys = set(re.findall(r'(?:^|[{,])\s*"?([A-Za-z]+|/)"?:\s*\[', m.group(1), re.M)) if m else set()
     if keys != set(gen._KEYS):
         fails.append("[MEDIA-02/rec-keys] ‏KEYS في المسجِّل %r، والسيناريو يقبل %r" % (sorted(keys), sorted(gen._KEYS)))
+    # كلُّ مفتاحٍ بما يُكتب على زرّه واسمِه بالعربيّة تحته، والزرُّ يُرسم قبل أن يُضغط المفتاح، وفي كلّ صفحةٍ تُفتح بعدُ.
+    caps = re.findall(r'(?:^|[{,])\s*"?([A-Za-z]+|/)"?:\s*\["\w+", \d+, "([^"]+)", "([^"]+)"\]', m.group(1), re.M) if m else []
+    if sorted(k for k, _, _ in caps) != sorted(keys) or not all(c.strip() and re.fullmatch("[\u0621-\u065f\u0670 ]+", n)
+                                                                for _, c, n in caps):
+        fails.append("[MEDIA-02/rec-keycap-label] مفتاحٌ بلا ما يُكتب على زرّه أو بلا اسمه بالعربيّة في KEYS: %r" % (caps,))
+    # الرمزُ والاسمُ ثالثُ العناصر ورابعُها، ويُرسمان في سطرٍ يجري (لا تعليق) قبل أن يُضغط المفتاح.
+    kb = src[src.find('if ("key" in a) {'):]
+    first = re.search(r"^ *const \[code, vk, cap, name\] = KEYS\[a\.key\];\n *await keycap\(cap, name\);$", kb, re.M)
+    if not (first and first.end() < kb.find("Input.dispatchKeyEvent")):
+        fails.append("[MEDIA-02/rec-keycap-first] زرُّ المفتاح لا يُرسم قبل أن يُضغط، أو برمزٍ أو اسمٍ غيرِ رمزه واسمه")
+    # والحلقةُ حول ما صار في البؤرة بعد أن يُرفع المفتاح، لا قبل أن يُضغط.
+    after = re.search(r'type: "keyUp"[^\n]*\n *ring\(\);\n *return;', kb)
+    if not (after and after.start() < kb.find("\n  }")):
+        fails.append("[MEDIA-02/rec-keyring-after] لا حلقةَ حول ما تغيّر بعد ضغط المفتاح")
+    keycap_page_cases(fails, node, src)
+    keycap_node_cases(fails, node, src)
+    loop_end = src.find("  await sleep(plan.tail);")
+    if not 0 <= src.find("  if (keysPressed && !capsDrawn) throw new Error(") < loop_end:
+        fails.append("[MEDIA-02/rec-keycap-none-drawn] تسجيلٌ ضُغطت فيه مفاتيح ولم يُرسم زرٌّ واحدٌ لا يسقط")
+    reg = src.find('send("Page.addScriptToEvaluateOnNewDocument", { source: KEYCAP_JS })')
+    if not 0 <= reg < src.find('send("Page.navigate"'):
+        fails.append("[MEDIA-02/rec-keycap-every-page] الزرُّ لا يُعرَّف في كلّ صفحةٍ قبل فتح الأولى")
     acts = set(re.findall(r'"(\w+)" in a', src))
     if acts != set(gen._ACTIONS):
         fails.append("[MEDIA-02/rec-actions] أفعالُ المسجِّل %r، والسيناريو يقبل %r" % (sorted(acts), sorted(gen._ACTIONS)))
@@ -818,6 +855,199 @@ def recorder_cases(fails):
         used = set(re.findall(r"\b%s\.(?!json\b)(\w+)" % obj, src))   # لا «plan.json» في التعليقات
         if used != have:
             fails.append("[MEDIA-02/rec-plan-fields] المسجِّلُ يقرأ %s.%r، والأداةُ تكتب %r" % (obj, sorted(used), sorted(have)))
+    kc = re.search(r"const \{([^}]*)\} = plan\.keycap;", src)
+    kc_used = {x.strip() for x in kc.group(1).split(",")} if kc else set()
+    if kc_used != set(pl["keycap"]):
+        fails.append("[MEDIA-02/rec-plan-fields] المسجِّلُ يقرأ plan.keycap.%r، والأداةُ تكتب %r"
+                     % (sorted(kc_used), sorted(pl["keycap"])))
+
+
+_KEYCAP_PROBE = r"""
+const fn = require("fs").readFileSync(0, "utf8");
+const KEYCAP_JS = new Function(fn + "\nreturn KEYCAP_JS;")();
+const byId = {};
+let timers = [], raf = [], tid = 0;
+function el(tag) {
+  const cls = new Set();
+  return { tag, attrs: {}, style: {}, kids: [],
+    classList: { add: c => cls.add(c), remove: c => cls.delete(c), toggle: (c, f) => f ? cls.add(c) : cls.delete(c),
+                 has: c => cls.has(c) },
+    setAttribute(k, v) { this.attrs[k] = v; }, append(...c) { this.kids.push(...c); },
+    appendChild(c) { this.kids.push(c); if (c.id) byId[c.id] = c; return c; },
+    remove() { if (byId[this.id] === this) delete byId[this.id]; this.isConnected = false; },
+    attachShadow(o) { this.shadowMode = o.mode; return el("#shadow"); } };
+}
+const document = { body: el("body"), documentElement: el("html"), createElement: el,
+                   getElementById: id => byId[id] || null, addEventListener() {} };
+document.activeElement = document.body;
+document.body.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1280, height: 800 });
+const window = {};
+require("vm").runInNewContext(KEYCAP_JS, { window, document, requestAnimationFrame: f => raf.push(f),
+  setTimeout: (f, ms) => { timers.push([ms, f, ++tid]); return tid; },
+  clearTimeout: id => { timers = timers.filter(t => t[2] !== id); } });
+const frames = () => { for (let i = 0; i < 100 && raf.length; i++) raf.splice(0).forEach(f => f()); };
+const run = each => timers.splice(0).sort((a, b) => a[0] - b[0]).forEach(t => { t[1](); if (each) each(); });
+const look = h => ({ css: h ? h.style.cssText : "", hidden: h ? h.attrs["aria-hidden"] : null,
+                     shadow: h ? h.shadowMode : null, inBody: document.body.kids.includes(h) });
+const out = { defined: typeof window.__mihrabKeycap === "function" && typeof window.__mihrabRing === "function" };
+if (out.defined) {
+  out.drawn = window.__mihrabKeycap("↓", "السهم السفليّ", 400, 1600);
+  frames();
+  const host = byId["mihrab-keycap"], w = host && host.__w, cap = host && host.__cap;
+  Object.assign(out, { cap: look(host), label: cap ? cap.textContent : null,
+    name: host && host.__name ? host.__name.textContent : null,
+    on: w ? w.classList.has("on") : false, arrow: cap ? cap.classList.has("arrow") : false,
+    times: timers.map(t => t[0]).sort((a, b) => a - b), down: [] });
+  run(() => out.down.push(w ? w.classList.has("down") : null));
+  out.offAfter = w ? !w.classList.has("on") : false;
+  // مفتاحان متتاليان: مؤقّتاتُ الأوّل تُلغى، فلا يُخفي إخفاؤه الثاني قبل وقته.
+  window.__mihrabKeycap("↓", "السهم السفليّ", 400, 1600);
+  window.__mihrabKeycap("Enter ↵", "مفتاح الإدخال", 400, 1600);
+  frames();
+  out.pendingAfterTwo = timers.map(t => t[0]).sort((a, b) => a - b);
+  out.secondLabel = cap ? cap.textContent : null;
+  timers = [];
+  // صفحةٌ فتحها المفتاح (قبلَ الضغط سالب): ظاهرٌ من فوره، ولا ضغطَ ثانٍ، ويختفي بعد بقيّة مدّته.
+  w.classList.remove("on");
+  window.__mihrabKeycap("Enter ↵", "مفتاح الإدخال", -1, 800);
+  out.reopened = { on: w.classList.has("on"), times: timers.map(t => t[0]), down: [] };
+  run(() => out.reopened.down.push(w.classList.has("down")));
+  // الحلقة: لا شيءَ حين البؤرةُ على الصفحة، وحول العنصر المركَّز، وتتبعه إن تمرّر، ثمّ تزول.
+  out.ringOnBody = window.__mihrabRing();
+  const field = el("input");
+  let fieldTop = 50;
+  field.getBoundingClientRect = () => ({ left: 100, top: fieldTop, width: 200, height: 40 });
+  document.activeElement = field;
+  out.ringed = window.__mihrabRing();
+  const rh = byId["mihrab-keyring"];
+  out.ring = look(rh);
+  fieldTop = 20;
+  frames();
+  out.ringTop = rh ? rh.style.top : null;
+  out.ringTimes = timers.map(t => t[0]);
+  run();
+  out.ringGone = !byId["mihrab-keyring"];
+}
+console.log(JSON.stringify(out));
+"""
+
+
+def keycap_page_cases(fails, node, src):
+    """الزرُّ والحلقةُ كما يُحقَنان في الصفحة: ‏`KEYCAP_JS` يعرّفهما فعلًا، ويُرسمان في ظلٍّ مغلق لا يأخذ نقرةً ولا
+    يقرؤه قارئُ الشاشة. الزرُّ أسفلَ الصفحة برمز المفتاح واسمِه تحته، يُضغط ثمّ يُرفع ثمّ يختفي في وقته، ومفتاحٌ بعده
+    يلغي مؤقّتاتِه؛ وعلى صفحةٍ فتحها المفتاح يظهر بلا ضغطٍ ثانٍ. والحلقةُ حول ما في البؤرة وحدَه، تتبعه إن تمرّر، ثمّ
+    تزول. يجري في ‏node بصفحةٍ مزيَّفة صغيرة، والإطاراتُ والمؤقّتاتُ تُدار باليد."""
+    m = re.search(r"^function installKeycap\(\) \{\n.*?^\}\nconst KEYCAP_JS = [^\n]*\n", src, re.S | re.M)
+    if not m:
+        fails.append("[MEDIA-02/rec-keycap-page] لا `installKeycap` ثمّ `KEYCAP_JS` في المسجِّل")
+        return
+    r = subprocess.run([node, "-e", _KEYCAP_PROBE], input=m.group(0).encode("utf-8"), capture_output=True)
+    try:
+        got = json.loads(r.stdout.decode("utf-8"))
+    except ValueError:
+        fails.append("[MEDIA-02/rec-keycap-page] الزرُّ لا يُحقَن: %s" % r.stderr.decode("utf-8", "replace")[-300:])
+        return
+
+    def layer_ok(x, *more):
+        css = (x or {}).get("css", "").replace(" ", "")
+        return (x or {}).get("hidden") == "true" and x.get("shadow") == "closed" and x.get("inBody") \
+            and all(k in css for k in ("pointer-events:none", "position:fixed") + more)
+
+    want = {"defined": True, "drawn": True, "label": "↓", "name": "السهم السفليّ", "on": True, "arrow": True,
+            "times": [400, 560, 2000], "down": [True, False, False], "offAfter": True,
+            "pendingAfterTwo": [400, 560, 2000], "secondLabel": "Enter ↵",
+            "reopened": {"on": True, "times": [800], "down": [False]}}
+    bad = {k: got.get(k) for k, v in want.items() if got.get(k) != v}
+    if bad or not layer_ok(got.get("cap"), "bottom:12px"):
+        fails.append("[MEDIA-02/rec-keycap-page] الزرُّ في الصفحة غيرُ ما يُنتظر: %r (‏%r)" % (bad, got.get("cap")))
+    ring_css = (got.get("ring") or {}).get("css", "").replace(" ", "")
+    if not (got.get("ringOnBody") is False and got.get("ringed") is True and layer_ok(got.get("ring"))
+            and "left:94px;top:44px;width:212px;height:52px" in ring_css and got.get("ringTop") == "14px"
+            and got.get("ringTimes") == [950] and got.get("ringGone")):
+        fails.append("[MEDIA-02/rec-keyring-page] الحلقةُ حول ما في البؤرة غيرُ ما يُنتظر: %r" % (
+            {k: got.get(k) for k in ("ringOnBody", "ringed", "ring", "ringTop", "ringTimes", "ringGone")},))
+
+
+_KEYCAP_NODE_PROBE = r"""
+const code = require("fs").readFileSync(0, "utf8");
+const log = [];
+let t = 0;
+const ctx = { JSON, Error, Promise, plan: { keycap: { lead: 0.4, show: 1.6 } }, recording: true, draw: true, fail: false,
+  now: () => t,
+  sleep: s => { log.push(["sleep", Math.round(s * 1000) / 1000]); t += Math.max(0, s); return Promise.resolve(); },
+  evaluate: async e => { log.push(["eval", e]); if (ctx.fail) throw new Error("context destroyed"); return ctx.draw; } };
+require("vm").runInNewContext(code + "\nthis.keycap = keycap; this.ring = ring; this.stats = () => [keysPressed, capsDrawn];", ctx);
+const tick = async n => { for (let i = 0; i < n; i++) await new Promise(r => setImmediate(r)); };
+const evals = re => log.filter(x => x[0] === "eval" && re.test(x[1]));
+(async () => {
+  const out = {};
+  await ctx.keycap("↓", "السهم السفليّ");
+  out.first = log.slice(0, 2);
+  await tick(60);
+  out.remaining = evals(/, -1, \d+\)/).map(x => +x[1].match(/, -1, (\d+)\)/)[1]);
+  log.length = 0;
+  await ctx.keycap("↓", "السهم السفليّ");
+  const mark = log.length;
+  await ctx.keycap("Enter ↵", "مفتاح الإدخال");
+  await tick(60);
+  out.staleAfter = log.slice(mark).filter(x => x[0] === "eval" && x[1].includes('"↓"')).length;
+  log.length = 0;
+  ctx.recording = false;
+  await ctx.keycap("↓", "السهم السفليّ");
+  ctx.ring();
+  await tick(60);
+  out.whenStopped = evals(/, -1, |__mihrabRing/).length;
+  ctx.recording = true;
+  log.length = 0;
+  ctx.ring();
+  await tick(20);
+  out.ringLog = log.slice();
+  out.stats = ctx.stats();
+  ctx.draw = undefined;
+  await ctx.keycap("↓", "السهم السفليّ");
+  out.statsNoDraw = ctx.stats();
+  ctx.fail = true;
+  out.failThrew = await ctx.keycap("↓", "السهم السفليّ").then(() => false, () => true);
+  ctx.fail = false;
+  ctx.plan.keycap = { lead: 0.4, hold: 1.6 };
+  out.badPlanThrew = await ctx.keycap("↓", "السهم السفليّ").then(() => false, () => true);
+  ctx.recording = false;
+  await tick(60);
+  console.log(JSON.stringify(out));
+})();
+"""
+
+
+def keycap_node_cases(fails, node, src):
+    """‏`keycap()` و`ring()` في المسجِّل نفسِه بساعةٍ مزيّفة: الزرُّ بالملّي ثانية ثمّ انتظارُ الضغط، ومتابعتُه بعد الضغط
+    ببقيّة مدّته، ومفتاحٌ بعده يُنهيها، وانتهاءُ التسجيل يوقفها ويوقف الحلقة، والحلقةُ بعد ‎0.06‎ ثانية؛ وزرٌّ لم يُرسم
+    يُعدّ، وصفحةٌ تتبدّل تُعذَر، وتوقيتٌ ليس رقمًا يُسقط."""
+    m = re.search(r"^let capGen = 0.*?^function ring\(\) \{\n.*?^\}\n", src, re.S | re.M)
+    if not m:
+        fails.append("[MEDIA-02/rec-keycap-node] لا `capGen` و`keycap` و`ring` في المسجِّل")
+        return
+    r = subprocess.run([node, "-e", _KEYCAP_NODE_PROBE], input=m.group(0).encode("utf-8"), capture_output=True)
+    try:
+        got = json.loads(r.stdout.decode("utf-8"))
+    except ValueError:
+        fails.append("[MEDIA-02/rec-keycap-node] المسبارُ لا يجري: %s" % r.stderr.decode("utf-8", "replace")[-300:])
+        return
+    first = got.get("first") or [[None, ""], [None, None]]
+    rem = got.get("remaining") or []
+    ok = {
+        "first": first[0][0] == "eval" and first[0][1].endswith('"↓", "السهم السفليّ", 400, 1600)')
+        and first[1] == ["sleep", 0.4],
+        "follow": len(rem) >= 5 and all(0 < x < 1600 for x in rem) and rem == sorted(rem, reverse=True),
+        "stale": got.get("staleAfter") == 0,
+        "stopped": got.get("whenStopped") == 0,
+        "ring": got.get("ringLog") == [["sleep", 0.06], ["eval", "window.__mihrabRing && window.__mihrabRing()"]],
+        "counts": got.get("stats") == [4, 4] and got.get("statsNoDraw") == [5, 4],
+        "page-excused": got.get("failThrew") is False,
+        "bad-plan": got.get("badPlanThrew") is True,
+    }
+    bad = sorted(k for k, v in ok.items() if not v)
+    if bad:
+        fails.append("[MEDIA-02/rec-keycap-node] ‏keycap/ring في المسجِّل: %s — %r" % ("، ".join(bad), got))
 
 
 _TIME = re.compile(r"^(\d\d):(\d\d):(\d\d)\.(\d{3}) --> (\d\d):(\d\d):(\d\d)\.(\d{3})$", re.M)
