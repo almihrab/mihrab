@@ -1159,35 +1159,46 @@ def _identity_css_lint():
           والحشواتُ والإزاحاتُ **الفيزيائيّةُ الجانبيّة** (`left`/`right`). أمّا `margin: 0 auto`
           فمتماثلٌ حول المحور ⇒ لا اتّجاه فيه، ويُقبَل.
     """
+    import re
     path = os.path.join(ROOT, M.IDENTITY_CSS)
     text = _read(path)
     assert text.count("{") == text.count("}"), "أقواس CSS غير متوازنة في ورقة الهويّة"
+    # الاستثناءُ المنبعيُّ ضيّقٌ ومحروس: كلُّ صنفٍ فيه مثبَّتٌ بعقد L1 (وإلّا صارت قاعدتُه خاملةً بصمت إن أعاد
+    # المنبعُ تسميتَه)، ولا يدخله صنفٌ نملكه.
+    _IDENTITY_UPSTREAM = [t for t, _w, _d in getattr(M, "IDENTITY_UPSTREAM_TARGETS", ())]
+    for t in _IDENTITY_UPSTREAM:
+        assert any(t in needle for _r, needle, _w in M.UPSTREAM_CONTRACTS), (
+            f"الصنفُ المنبعيّ «{t}» في IDENTITY_UPSTREAM_TARGETS بلا عقدٍ في UPSTREAM_CONTRACTS — قاعدتُه في "
+            f"{M.IDENTITY_CSS} تخمد بصمت إن أعاد المنبعُ تسميتَه؛ أضِف عقدًا [VA-05]")
+        assert t not in IDENTITY_CLASSES, f"«{t}» مملوكٌ ومنبعيٌّ معًا — احذفه من أحد الجدولين [VA-05]"
     body = _strip_css_comments(text)
-    selectors, depth, buf = [], 0, []
-    decls = []
-    for ch in body:
-        if ch == "{":
-            if depth == 0:
-                selectors.append("".join(buf).strip())
-                buf = []
-            depth += 1
-        elif ch == "}":
-            depth -= 1
-            if depth == 0:
-                decls.append("".join(buf))
-            buf = []
-        else:
-            buf.append(ch)
-    selectors = [s for s in selectors if s]
+    # القواعدُ في **كلّ عمق**: قراءةُ المستوى الأعلى وحده كانت تُعفي ما تحت ‏@media من الشرطَين كليهما
+    # (محدِّدًا وخاصّيّاتٍ). ولا يُقبل من قواعد @ إلّا الشرطيّة (‏@media و‏@supports)؛ أمّا ‏@font-face و‏@keyframes
+    # و‏@import فلا تستهدف صنفًا، فتفلت من الشرط الأوّل.
+    rules = _css_rules_in_context(body)
+    selectors = [s for s, _d, _a in rules if s]
+    decls = [d for _s, d, _a in rules]
+    # ولا تداخلَ أصليًّا (‏`.a { margin-left: 4px; & .b {…} }`): الإعلانُ قبل القاعدة الداخليّة يصير جزءًا من نصّ
+    # محدِّدها فيفلت من فحص الخاصّيّات (مراجعةُ الاختبارات). الورقةُ مسطّحة، والشرطُ يُكتَب بـ@media.
+    nested = [" ".join(s.split())[:60] for s in selectors if ";" in s or "&" in s]
+    assert not nested, (
+        f"تداخلُ CSS في {M.IDENTITY_CSS}: «{nested[0]}» — اكتب القاعدةَ الداخليّة مسطّحةً بمحدِّدها الكامل، "
+        "فالإعلانُ قبلها يفلت من فحص الخاصّيّات الاتّجاهيّة [VA-05]")
+    at_rules = sorted(set(re.findall(r"@[\w-]+", body)) - {"@media", "@supports"})
+    assert not at_rules, (
+        f"قاعدةُ @ غيرُ شرطيّةٍ في {M.IDENTITY_CSS}: {', '.join(at_rules)} — الورقةُ لا تحمل إلّا قواعدَ "
+        "على أصنافٍ معلَنة، مغلَّفةً بـ@media/@supports عند الحاجة [VA-05]")
     assert selectors, f"{M.IDENTITY_CSS} بلا قواعد — الفصلُ بلا محتوًى فصلٌ صوريّ"
     for sel in selectors:
         for part in sel.split(","):
             part = part.strip()
             if not part:
                 continue
-            assert any(idc in part for idc in IDENTITY_CLASSES), (
+            assert any(idc in part for idc in IDENTITY_CLASSES) or any(
+                    re.search(r"\." + re.escape(t) + r"(?![\w-])", part) for t in _IDENTITY_UPSTREAM), (
                 f"محدّدٌ في {M.IDENTITY_CSS} لا يستهدف صنفَ هويّةٍ مملوكًا: «{part[:60]}» — "
-                f"أصنافُ الهويّة المعلَنة: {', '.join(IDENTITY_CLASSES)}")
+                f"أصنافُ الهويّة المعلَنة: {', '.join(IDENTITY_CLASSES)}، والمنبعيّةُ المعلَنة: "
+                f"{', '.join(_IDENTITY_UPSTREAM) or '—'} (‏IDENTITY_UPSTREAM_TARGETS)")
             assert "[dir=" not in part, (
                 f"محدّدٌ مقصورٌ على اتّجاهٍ في ورقة الهويّة: «{part[:60]}» — مكانُه {M.CSS_PATCH}")
     # الخاصّيّاتُ الاتّجاهيّة المحظورة. `margin`/`padding` تُفحَص بالاختصار الجانبيّ وحدَه:
@@ -1251,6 +1262,15 @@ def _identity_css_wired():
     for cls in IDENTITY_CLASSES:
         assert cls in inj, (
             f"مِجَسُّ «{cls}» سقط من توكيدات L2 — لا دليلَ على وصول ورقة الهويّة [VA-05]")
+    # كلُّ مِجَسٍّ باسمه لا الجدولُ وحده: الجدولُ يُذكَر في مِجَسَّي سطح المكتب والويب معًا، فسقوطُ أحدهما يخفى.
+    for probe, where in (('CSS, witness, _IDENTITY_SRC.count(witness))', "حزمة سطح المكتب"),
+                         ("css.count(witness) >= _IDENTITY_SRC.count(witness)", "ورقة الويب الثابتة")):
+        assert probe in inj, (
+            f"شواهدُ قواعد الهويّة على أصنافٍ منبعيّة سقطت من توكيدات L2 في {where} — لا دليلَ على وصولها [VA-05]")
+    ident = _read(os.path.join(ROOT, M.IDENTITY_CSS))
+    for cls, witness, what in M.IDENTITY_UPSTREAM_TARGETS:
+        assert witness in ident, (
+            f"شاهدُ L2 «{witness}» ({what}) ليس في {M.IDENTITY_CSS} — مِجَسٌّ يبحث عمّا لا نشحنه [VA-05]")
 
 
 def _strip_not(selector):
@@ -7167,6 +7187,115 @@ def _chat_progress_default():
     # ونطاقٌ مسموحٌ لا يُحمِّر (القائمةُ مسموحةٌ لا محظورة).
     assert not _chat_progress_errors(defaults, constants_ts, with_line("scope: ConfigurationScope.WINDOW,"), ext_point_ts), (
         "_chat_progress_errors يرفض نطاقَ WINDOW المسموح")
+
+
+def _css_rules(css, nested=False):
+    """[(المحدِّد، {خاصّيّة: قيمة})] للقواعد **العليا** في نصّ CSS (القيمُ مطبَّعةُ الفراغ). نصٌّ لا ملفّ.
+    قاعدةٌ داخل ‏@media/‏@supports مشروطةٌ فلا تُعَدّ عليا (مراجعةُ الاختبارات)؛ ‏nested=True يُعيدها كلَّها."""
+    import re
+    out = []
+    for sel, decls, ats in _css_rules_in_context(_strip_css_comments(css)):
+        if ats and not nested:
+            continue
+        props = {}
+        for decl in re.split(r";(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)", decls):
+            if ":" in decl:
+                k, v = decl.split(":", 1)
+                props[k.strip()] = " ".join(v.split())
+        out.append((" ".join(sel.split()), props))
+    return out
+
+
+_CHAT_ARCH_SLOT = ".chat-working-logo.chat-working-logo-no-icon"
+
+
+def _chat_arch_errors(css, arch_subpaths):
+    """أخطاءُ قوس محراب في خانة مؤشّر «يعمل…» في ورقة الهويّة: الخانةُ ظاهرةٌ بلا مرشِّح، ووجهُ VS Code داخلها
+    مخفيٌّ صراحةً، والقوسُ قناعٌ بلون descriptionForeground مسارُه = ‏arch_subpaths (من الأصل)، ولا حركةَ فيه."""
+    import re
+    import urllib.parse
+    rules = dict(_css_rules(css))
+    errs = []
+    slot = rules.get(_CHAT_ARCH_SLOT, {})
+    if slot.get("visibility") != "visible":
+        errs.append("الخانةُ لا تُظهَر (visibility: visible) — يبقى المنبعُ يخفيها فلا قوس")
+    if slot.get("filter") != "none":
+        errs.append("مرشِّحُ المنبع الرماديّ (filter: grayscale) باقٍ على الخانة — اكتب filter: none")
+    face = rules.get(_CHAT_ARCH_SLOT + " > .chat-working-logo-face", {})
+    if face.get("display") != "none":
+        errs.append("وجهُ VS Code داخل الخانة لا يُخفى صراحةً (display: none) — إظهارُ الخانة يُظهر علامةَ VS Code")
+    mark = rules.get(_CHAT_ARCH_SLOT + "::before", {})
+    if mark.get("background-color") != "var(--vscode-descriptionForeground)":
+        errs.append(f"لونُ القوس {mark.get('background-color')!r} لا var(--vscode-descriptionForeground) — لونٌ ثانويٌّ "
+                    "يتبع السمة ويصمد في التباين العالي")
+    for prop in ("mask", "-webkit-mask"):
+        m = re.search(r'url\("data:image/svg\+xml,([^"]+)"\)', mark.get(prop, ""))
+        d = re.search(r"\bd='([^']+)'", urllib.parse.unquote(m.group(1))) if m else None
+        if not d:
+            errs.append(f"لا قناعَ ‏{prop} بمسار SVG في قاعدة القوس — انسخ مسارَ #mihrab-arch من الأصل")
+        elif " ".join(d.group(1).split()) != " ".join(arch_subpaths):
+            errs.append(f"مسارُ القوس في ‏{prop} ≠ القوسِ المملوء في assets/branding/sessions/mihrab-sessions-icon.svg "
+                        "كاملًا بعموده — حدِّث القاعدةَ من الأصل")
+    forced = [dict(_css_decls(d)) for sel, d, ats in _css_rules_in_context(_strip_css_comments(css))
+              if " ".join(sel.split()) == _CHAT_ARCH_SLOT + "::before" and "@media (forced-colors: active)" in ats]
+    if not any(f.get("forced-color-adjust") == "none" and f.get("background-color", "").lower() == "canvastext"
+               for f in forced):
+        errs.append("لا قاعدةَ ‏@media (forced-colors: active) للقوس (‏forced-color-adjust: none؛ background-color: "
+                    "CanvasText) — في ألوان ويندوز القسريّة يصير القوسُ بلون الخلفيّة فيختفي")
+    # الحركةُ في أيّ عمق (‏@media أيضًا)، على القواعد التي تمسّ الخانةَ وحدها: ‏@keyframes بريئةٌ في قسمٍ آخر لا تُحمِّر.
+    for sel, props in _css_rules(css, nested=True):
+        if "chat-working-logo" in sel and any(k in props for k in ("animation", "animation-name", "transition")):
+            errs.append(f"حركةٌ في «{sel}» — القوسُ ساكنٌ بقرار المالك (لمعانُ النصّ هو إشارةُ «يعمل»)")
+    return errs
+
+
+def _mihrab_arch_subpaths():
+    """المساراتُ الفرعيّةُ للقوس المملوء (‏#mihrab-arch) في أصل sessions كلُّها: [خارجٌ، فتحة، عمود]."""
+    import re
+    svg = _read(os.path.join(ROOT, "assets", "branding", "sessions", "mihrab-sessions-icon.svg"))
+    d = re.search(r'id="mihrab-arch"[^>]*\sd="([^"]+)"', svg).group(1)
+    subs = ["M" + " ".join(x.split()) for x in d.split("M") if x.strip()]
+    assert len(subs) == 3, f"القوسُ المملوء في الأصل ليس خارجًا وفتحةً وعمودًا ({len(subs)} مسارات) — راجِع الحارس"
+    return subs
+
+
+@check("قوسُ محراب في خانة مؤشّر «يعمل…»: ساكنٌ بمسار الأصل ولونِ السمة، ووجهُ VS Code مخفيٌّ صراحةً [BR-07]")
+def _chat_arch_css():
+    css = _read(os.path.join(ROOT, M.IDENTITY_CSS))
+    arch = _mihrab_arch_subpaths()
+    errs = _chat_arch_errors(css, arch)
+    assert not errs, " · ".join(errs) + f" ({M.IDENTITY_CSS}، القسم 34)"
+    # اختبارٌ ذاتيّ: كلُّ عطبٍ واقعيٍّ يُحمِّر.
+    slot = _CHAT_ARCH_SLOT + " {\n\tvisibility: visible;\n\tfilter: none;\n}"
+    for label, bad, frag in (
+            ("الوجهُ غيرُ مخفيّ", css.replace(_CHAT_ARCH_SLOT + " > .chat-working-logo-face {", ".x-unused {", 1),
+             "وجهُ VS Code"),
+            ("الخانةُ مخفيّة", css.replace(slot, slot.replace("visibility: visible;", "visibility: hidden;"), 1),
+             "لا تُظهَر"),
+            ("المرشِّحُ الرماديّ", css.replace(slot, slot.replace("filter: none;", "filter: grayscale(1);"), 1), "مرشِّحُ"),
+            ("لونٌ ثابت", css.replace("background-color: var(--vscode-descriptionForeground);\n\t-webkit-mask",
+                                      "background-color: #1E8A79;\n\t-webkit-mask", 1), "لونُ القوس"),
+            ("مسارٌ آخر", css.replace("A40 40 0 0 1 48 30", "A40 40 0 0 1 48 31"), "مسارُ القوس"),
+            ("نبض", css.replace("\tbackground-color: var(--vscode-descriptionForeground);\n\t-webkit-mask",
+                                "\tanimation: mihrab-pulse 1.6s infinite;\n\tbackground-color: var(--vscode-descriptionForeground);"
+                                "\n\t-webkit-mask", 1), "حركةٌ"),
+            ("الوجهُ مشروطٌ بـ‏@media", css.replace(_CHAT_ARCH_SLOT + " > .chat-working-logo-face {\n\tdisplay: none;\n}",
+                                                  "@media (max-width: 1px) {\n" + _CHAT_ARCH_SLOT
+                                                  + " > .chat-working-logo-face {\n\tdisplay: none;\n}\n}", 1),
+             "وجهُ VS Code"),
+            ("بلا ألوانٍ قسريّة", css.replace("forced-color-adjust: none;", "forced-color-adjust: auto;", 1),
+             "forced-colors"),
+            ("ألوانٌ قسريّةٌ معكوسة", css.replace("@media (forced-colors: active)",
+                                                   "@media not (forced-colors: active)", 1), "forced-colors"),
+            ("ألوانٌ قسريّةٌ مطفأة", css.replace("@media (forced-colors: active)", "@media (forced-colors: none)", 1),
+             "forced-colors"),
+            ("نبضٌ تحت ‏@media", css + "\n@media (min-width: 1px) {\n" + _CHAT_ARCH_SLOT
+             + "::before {\n\tanimation: mihrab-pulse 1.6s infinite;\n}\n}\n", "حركةٌ")):
+        assert bad != css, f"مرساةُ الاختبار الذاتيّ «{label}» تغيّرت في {M.IDENTITY_CSS} — حدِّثها"
+        e = _chat_arch_errors(bad, arch)
+        assert any(frag in x for x in e), f"_chat_arch_errors لا يعضّ على «{label}» ({e[:2]})"
+    calm = "@keyframes mihrab-unrelated {\n\tfrom { opacity: 0; }\n\tto { opacity: 1; }\n}\n" + css
+    assert not _chat_arch_errors(calm, arch), "_chat_arch_errors يُحمِّر على ‏@keyframes بريئةٍ في قسمٍ آخر"
 
 
 @check("خلطُ الكتابتَين [AR-05]: الرقعةُ تُحاكى فتُقاس — لا يكفي وجودُها")

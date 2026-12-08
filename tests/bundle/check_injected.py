@@ -107,6 +107,10 @@ EXE = os.path.join(DIST, "Mihrab.exe")
 WIN32_OUT = os.path.join(APP, "resources", "win32")
 
 # (وصف، ملفّ، سلسلة يجب وجودها، أدنى عدد)
+# ورقةُ الهويّة في المصدر **بلا تعليقات** (المصغِّرُ يحذفها): منها يُعدّ الحدُّ الأدنى لشواهد قواعدها على أصنافٍ منبعيّة.
+with open(os.path.join(ROOT, M.IDENTITY_CSS), encoding="utf-8") as _f:
+    _IDENTITY_SRC = re.sub(r"/\*.*?\*/", "", _f.read(), flags=re.S)
+
 BUNDLE_MARKERS = [
     # JS — طبقة النواة (الطبقة 3)
     ("workbench dir=rtl (القشرة عربيّة الاتّجاه)", JS, 'setAttribute("dir","rtl")', 1),
@@ -189,6 +193,11 @@ BUNDLE_MARKERS = [
     # **مشتقّةٌ من `M.IDENTITY_CLASSES` لا مكتوبةً**: صنفُ هويّةٍ رابعٌ يُضاف إلى المانيفست
     # ولا يُضاف هنا يبقى بلا شاهدٍ على وصوله إلى الحزمة. (الترتيبُ ثابتٌ فالوصفُ مطابق.)
     *[(f"CSS [هويّة]: {cls}", CSS, cls, 1) for cls in M.IDENTITY_CLASSES],
+    # وقواعدُ الهويّة على أصنافٍ منبعيّة (‏IDENTITY_UPSTREAM_TARGETS): الصنفُ نفسُه في CSS المنبع فلا يشهد؛
+    # الشاهدُ نصٌّ من قاعدتنا لا يعرفه المنبع (مسارُ القوس في القناع).
+    # والحدُّ الأدنى لعدد الشاهد في الحزمة عددُه في ورقة المصدر (القناعان ‎-webkit-mask‎ وmask): مصغِّرٌ يُسقط أحدهما يُحمِّر.
+    *[(f"CSS [هويّة على صنفٍ منبعيّ]: {what}", CSS, witness, _IDENTITY_SRC.count(witness))
+      for _c, witness, what in M.IDENTITY_UPSTREAM_TARGETS],
     # ورقةُ الزجاج: شاهدان لا واحد. المتغيّرُ المسمّى لا يعرفه المنبع فيشهد أنّ الورقةَ دُمجت؛
     # وصنفُ السمة مشتقٌّ من **مانيفست الإضافة المشحونة** بخوارزميّة `toCSSSelector` (لا مكتوبٌ بأيدينا،
     # فكان نصُّنا يُقارَن بنصّنا — مراجعةُ الاختبارات): ناشرٌ أو مسارُ سمةٍ تغيّر في الحزمة يُسقطه. والخوارزميّةُ
@@ -1630,6 +1639,11 @@ def _static_arabized():
     assert os.path.isfile(woff), f"القاعدةُ تشير إلى ملفٍّ غيرِ موجود: {woff}"
     with open(woff, "rb") as f:
         assert f.read(4) == b"wOF2", "ملفُّ خطِّ الشجرة الثابتة ليس WOFF2 سليمًا"
+    # وقواعدُ الهويّة على أصنافٍ منبعيّة (قوسُ مؤشّر «يعمل…») في ورقة الويب أيضًا، لا في حزمة سطح المكتب وحدها.
+    for _c, witness, what in M.IDENTITY_UPSTREAM_TARGETS:
+        assert css.count(witness) >= _IDENTITY_SRC.count(witness), (
+            f"ورقةُ الويب الثابتة فيها شاهدُ «{what}» {css.count(witness)} مرّةً، وفي {M.IDENTITY_CSS} "
+            f"{_IDENTITY_SRC.count(witness)} — أسقطه المصغِّر، أو لم تُحقن ورقةُ الهويّة في مضيف الويب [VA-05]")
 
     # (4) وأصولُ الـwebview مشحونةٌ معنا — `boot.js` يوجّه إليها بدل شبكة المنبع،
     # ووجهةٌ فارغةٌ تعني إطارًا أبيضَ في كلّ معاينة.
