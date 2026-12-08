@@ -7,16 +7,25 @@
 مانيفست الرُّقَع، وفي `tests/static/lint_checks/` وحدةُ فحصٍ بالاسم نفسه.
 """
 
-# أيقوناتُ أنواع الملفّات التي **يشحنها المنبع بأسمائها** فنستبدلها بأيقونات محراب (لا اقترانَ جديد): ما في
-# ‎resources/win32/*.ico‎ (يشحنها gulpfile.vscode.ts في قائمته الصريحة، ويقرنها code.iss بامتداداتها) وما في
-# ‎resources/darwin/*.icns‎ (يقرنها electron.ts في Info.plist). ‏bat على macOS وحده (لا اقترانَ له في سجلّ ويندوز).
-# والأنواعُ التي يرسمها المنبع بـdefault (Rust وLua…) تحتاج رقعةَ اقتران — خارجَ هذه القائمة عمدًا.
+# أيقوناتُ أنواع الملفّات التي نشحنها بأيقونات محراب: ما في ‎resources/win32/*.ico‎ (قائمةُ التحزيم الصريحة في
+# gulpfile.vscode.ts، ويقرنها code.iss بامتداداتها) وما في ‎resources/darwin/*.icns‎ (يقرنها electron.ts في
+# Info.plist) — **بعد** build/patch_filetype_icons.py: يوجّه إلى أيقونتها كلَّ لغةٍ كان المنبعُ يرسمها بـdefault
+# (Rust وLua…)، ويضمّ أيقوناتِ ويندوز الجديدة إلى قائمة التحزيم. ‏bat وipynb وswift على macOS وحدها (لا اقترانَ لها
+# في سجلّ ويندوز). يطابقها L0 بلقطة المنبع مُرقَّعةً بالمرقِّع نفسِه.
 BRANDING_FILETYPES_WIN = (
-    "bower", "c", "config", "cpp", "csharp", "css", "default", "go", "html", "jade", "java", "javascript",
-    "json", "less", "markdown", "php", "powershell", "python", "react", "ruby", "sass", "shell", "sql",
-    "typescript", "vue", "xml", "yaml",
+    "bower", "c", "clojure", "cmake", "coffee", "config", "cpp", "csharp", "css", "csv", "dart", "default",
+    "diff", "docker", "dot", "fsharp", "go", "groovy", "handlebars", "html", "jade", "java", "javascript", "json",
+    "less", "log", "lua", "makefile", "markdown", "objc", "ocaml", "perl", "php", "powershell", "python", "r",
+    "react", "rst", "ruby", "rust", "sass", "shell", "sql", "svg", "tex", "toml", "txt", "typescript",
+    "vb", "vue", "xml", "yaml",
 )
-BRANDING_FILETYPES_MAC = ("bat",) + BRANDING_FILETYPES_WIN
+BRANDING_FILETYPES_MAC = (
+    "bat", "bower", "c", "clojure", "cmake", "coffee", "config", "cpp", "csharp", "css", "csv", "dart",
+    "default", "diff", "docker", "dot", "fsharp", "go", "groovy", "handlebars", "html", "ipynb", "jade", "java",
+    "javascript", "json", "less", "log", "lua", "makefile", "markdown", "objc", "ocaml", "perl", "php", "powershell",
+    "python", "r", "react", "rst", "ruby", "rust", "sass", "shell", "sql", "svg", "swift", "tex",
+    "toml", "txt", "typescript", "vb", "vue", "xml", "yaml",
+)
 
 # أصول الهوية البصريّة: يجهّزها build.sh في .mihrab-branding ويحقنها patch_bundle_extensions
 # فوق resources/win32/ (electron.ts:winIcon='resources/win32/code.ico' ⇒ أيقونة الـexe؛

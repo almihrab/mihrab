@@ -132,7 +132,7 @@ const expandStep = (cdp, n) => cdp.evaluate(`(() => {
 })()`, 30000);
 
 try {
-  await assertPortFree(PORT);
+  await assertPortFree(PORT, () => { if (!KEEP) try { rmSync(tmp, { recursive: true, force: true, maxRetries: 4, retryDelay: 300 }); } catch { /* */ } });
   log("إطلاق النسخة المشحونة بملفّ تعريفٍ معزول…");
   proc = spawn(EXE, [
     `--remote-debugging-port=${PORT}`, "--remote-allow-origins=*",

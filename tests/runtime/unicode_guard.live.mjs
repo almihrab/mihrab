@@ -8,19 +8,19 @@
 // **العزل:** يُطلَق بـ`--user-data-dir` مؤقّت. إعداداتُ المستخدم الحقيقيّة لا تُمسّ —
 // والاختبارُ يكتب في `settings.json` ويمسحه، فلا يجوز أن يقع ذلك على ملفٍّ يملكه أحد.
 //
-// الاستعمال: node tests/runtime/unicode_guard.live.mjs [--keep]
+// الاستعمال: node tests/runtime/unicode_guard.live.mjs [--keep] [--port N]
 // خرج 0 = كلّ التأكيدات نجحت · 1 = فشل تأكيد · 2 = خطأ تشغيليّ (لا حزمة/لا إقلاع).
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CDP, sleep, key, MOD, insertText } from "./harness.mjs";
+import { CDP, sleep, key, MOD, insertText, portArgOrExit, assertPortFree } from "./harness.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, "upstream.json"), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })(); // جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
 const EXE = join(ROOT, ".upstream", "VSCode-win32-x64", "Mihrab.exe");
-const PORT = 9333;
+const PORT = portArgOrExit(process.argv.slice(2), 9333);
 const KEEP = process.argv.includes("--keep");
 const CMD_TITLE = "أزِل الإطارات الصفراء";
 const SETTING = "editor.unicodeHighlight.nonBasicASCII";
@@ -132,6 +132,8 @@ try {
   // ═══ (١) حالةٌ نظيفة: لا إعدادَ يُظلِّل ⇒ الأمرُ يُبلِّغ بالسلامة ولا يخترع عطبًا ═══
   writeUserSettings({ "window.restoreWindows": "none" });
   log("إطلاق النسخة المشحونة بملفّ تعريفٍ معزول…");
+  // يُسأل قبل الإطلاق الأوّل وحده: الثاني يعيد المنفذَ نفسَه بعد إغلاق الأوّل.
+  await assertPortFree(PORT, () => { if (!KEEP) try { rmSync(tmp, { recursive: true, force: true, maxRetries: 4, retryDelay: 300 }); } catch { /* */ } });
   launch();
   let cdp = await attach();
   await sleep(6000);   // مهلةُ تنشيط الامتدادات (onStartupFinished)

@@ -19,7 +19,8 @@
 // مجلّدٌ موثوقٌ، و`includeStrings` افتراضُه `true` (‏editorOptions.ts:4387) فالسلاسلُ تُبرَز
 // والتعليقاتُ وحدَها تُخفى — ولذلك **لا محرفَ ملتبسٌ في تعليقات العيّنتين**.
 //
-// الاستعمال: node tests/runtime/unicode_script_mixing.live.mjs
+// الاستعمال: node tests/runtime/unicode_script_mixing.live.mjs [--keep] [--port N]
+// ‏`--port N` يأخذ N لذراع الحماية وN+1 لذراع العَرَض — يُسأل عن الاثنين قبل الإطلاق.
 //   ‏MIHRAB_EXE=<مسار> يوجّهه إلى حزمةٍ أخرى (لقياس ذراع «قبل» على المثبَّت).
 // خرج 0 = نجح · 1 = فشل تأكيد · 2 = خطأ تشغيليّ (لا حزمة/لا إقلاع).
 import { spawn } from "node:child_process";
@@ -27,13 +28,15 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, statSync } f
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { sleep, attachAllPages } from "./harness.mjs";
+import { sleep, attachAllPages, portArgOrExit, assertPortFree } from "./harness.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, "upstream.json"), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })(); // جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
 const EXE = process.env.MIHRAB_EXE
   || join(ROOT, ".upstream", "VSCode-win32-x64", "Mihrab.exe");
 const KEEP = process.argv.includes("--keep");
+// نسختان متتاليتان: ذراعُ الحماية على PORT، وذراعُ العَرَض على PORT+1.
+const PORT = portArgOrExit(process.argv.slice(2), 9338, 65534);
 
 let failed = 0;
 const ok = (cond, name, detail = "") => {
@@ -82,8 +85,13 @@ function cleanEnv() {
   return env;
 }
 
+const wipeTmp = () => { if (!KEEP) try { rmSync(tmp, { recursive: true, force: true, maxRetries: 4, retryDelay: 300 }); } catch { /* */ } };
+const ROLE = { [PORT]: "ذراعُ الحماية", [PORT + 1]: "N+1 لذراع العَرَض؛ --port يضبط N ويأخذ معه N+1" };
+
 /** يفتح ملفًّا في حزمةٍ جديدة ويعيد `{أسطر، نص، إطارات}` بعد استقرار العدد. */
 async function measure(file, port) {
+  // قبيل كلّ إطلاق: بين الذراعين دقائقُ قياسٍ قد يأخذ فيها برنامجٌ آخرُ منفذَ الثانية.
+  await assertPortFree(port, wipeTmp, ROLE[port]);
   const proc = spawn(EXE, [
     `--remote-debugging-port=${port}`, "--remote-allow-origins=*",
     `--user-data-dir=${userData}`, "--skip-release-notes", "--disable-updates",
@@ -129,7 +137,9 @@ async function measure(file, port) {
   writeFileSync(fSym, ARM_SYMPTOM, "utf8");
   writeFileSync(fGuard, ARM_GUARD, "utf8");
 
-  const guard = await measure(fGuard, 9338);
+  // ‏N+1 يُسأل أوّلًا: مشغولًا كان يُكتشَف بعد قياس الذراع الأولى كاملًا. (وN يسأله measure.)
+  await assertPortFree(PORT + 1, wipeTmp, ROLE[PORT + 1]);
+  const guard = await measure(fGuard, PORT);
   // (١) شاهدُ التفعيل الموجَب — يسبق كلَّ توكيدٍ سالب.
   ok(guard.أسطر > 0, "ذراعُ الحماية مُصيَّرة", JSON.stringify(guard));
   ok(guard.إطارات >= 1,
@@ -137,7 +147,7 @@ async function measure(file, port) {
      "صفرٌ هنا يعني إمّا إبرازًا مُطفأً كلَّه فالتوكيدُ التالي بلا معنى، وإمّا رقعةً "
      + "وُسِّعت فأسقطت كشفَ الانتحال. الأسطرُ: " + guard.نص);
 
-  const sym = await measure(fSym, 9339);
+  const sym = await measure(fSym, PORT + 1);
   // (٢) العَرَضُ المُبلَّغ عنه.
   ok(sym.أسطر > 0, "ذراعُ العَرَض مُصيَّرة", JSON.stringify(sym));
   ok(sym.إطارات === 0,
