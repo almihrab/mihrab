@@ -295,55 +295,8 @@ def _policy_tree_problems(up):
 
 
 # ───────────────────────── L0-1: صياغة المرقِّعات ─────────────────────────
-# ── مُجرِّدُ التعليقات — **مصدرُ حقيقةٍ واحدٌ لكلّ حارسٍ يقرأ شيفرة** ───────────
-# كان محلّيًّا في حارسِ صفحةِ المضيف، فوُلِد حارسُ [WEB-06] بتعبيرٍ نمطيٍّ خاصٍّ به —
-# وسقط في أوّل قراءة: سطرُ توثيقٍ يشرح `require("fs")` بحرفيّته أُحصي استيرادًا.
-# ونسختان من مُجرِّدٍ واحدٍ تتباعدان صامتتين، وإحداهما تكون دائمًا الأضعف.
-# ── التعليقاتُ تُجرَّد **مرّةً واحدةً في الأعلى** ──
-# كانت تُجرَّد لفحصٍ واحدٍ (`once: true`) والباقي يقرأ الملفَّ خامًا. فأربعُ مراسٍ
-# كانت تقبل تعليقًا مكانَ شيفرة: تعليقُ `// webviewEndpoint: …` يُرضي الحارسَ
-# والحقلُ معطَّلٌ ⇒ ارتدادٌ صامتٌ إلى `vscode-cdn.net`. والتعليقاتُ في هذين
-# الملفّين **تشرح هذه المفاتيحَ بالذات** بحكم موضوعها، فالخطرُ ليس نظريًّا.
-# وهو **ماشٍ بالمحارف لا تعبيرٌ نمطيّ**. والفرقُ ليس أناقة: الصياغةُ النمطيّةُ
-# الأولى كان فيها ثقبان قِيسا.
-#   • `//[^\n\"']*$` يشترط خلوَّ بقيّة السطر من علامة اقتباس، فتعليقٌ مثل
-#     `// كان webviewEndpoint: 'https://x' معطَّلًا` **ينجو** ويُرضي المِرساة.
-#     وتعليقاتُ هذين الملفّين تكتب العناوينَ بين علامتَي اقتباس بحكم موضوعها.
-#   • و`/\*.*?\*/` مع `re.S` يبتلع شيفرةً حقيقيّة: نمطُ glob مثل `'**/*.md'`
-#     يفتح كتلةً وهميّةً تلتهم كلَّ شيءٍ حتّى `*/` التالي — فتختفي مِرساةٌ سليمة.
-# فالمشيُ يعرف أنّ ما داخل السلسلة نصٌّ لا بناء.
-def _code(text, html_mode=False):
-    out, i, n = [], 0, len(text)
-    quote = None            # ' أو " أو ` حين نكون داخل سلسلة
-    while i < n:
-        c = text[i]
-        nxt = text[i + 1] if i + 1 < n else ""
-        if quote:
-            out.append(c)
-            if c == "\\" and i + 1 < n:       # هروبٌ داخل سلسلة
-                out.append(nxt); i += 2; continue
-            if c == quote:
-                quote = None
-            i += 1
-            continue
-        if c in "'\"`":
-            quote = c; out.append(c); i += 1; continue
-        if c == "/" and nxt == "*":
-            j = text.find("*/", i + 2)
-            i = n if j < 0 else j + 2
-            out.append(" ")
-            continue
-        if c == "/" and nxt == "/":
-            j = text.find("\n", i)
-            i = n if j < 0 else j
-            continue
-        if html_mode and text.startswith("<!--", i):
-            j = text.find("-->", i + 4)
-            i = n if j < 0 else j + 3
-            out.append(" ")
-            continue
-        out.append(c); i += 1
-    return "".join(out)
+# ‏مُجرِّدُ التعليقات يقرأ به L0-7 وL0-15 أيضًا فيسكن مساعدًا [TST-04].
+from lint_checks._source import _code  # noqa: E402
 
 
 @check("كلّ مرقِّعات build/ تُصرَّف (Python)")
@@ -7237,6 +7190,97 @@ def _terminal_gpu_is_off():
         "للسطحين، وانفرادُ الطرفيّة بالقفل يعني أنّ المحرّرَ سقط بلا قرار [DR-05].")
 
 
+_CHAT_PROGRESS_KEY, _CHAT_PROGRESS_VALUE = "chat.experimental.persistentProgress", "drawMonochromeNoIcon"
+
+
+def _chat_progress_errors(defaults, constants_ts, config_ts, ext_point_ts):
+    """أخطاءُ افتراض مؤشّر «يعمل…» في قشرة محراب مقابلَ المنبع: المفتاحُ مضبوطٌ على «بلا علامة»، والمفتاحُ والقيمةُ
+    معرَّفان في constants.ts (‏ChatConfiguration.PersistentProgress وChatProgressAnimation)، وكتلةُ الإعداد في
+    chatProgressConfiguration.ts يقبل المنبعُ افتراضَ امتدادٍ لها: نطاقُها (إن وُجد) من ‏allowedScopes في
+    configurationExtensionPoint.ts، وبلا ‏disallowConfigurationDefault — وإلّا حذف المنبعُ افتراضَنا بتحذيرٍ في السجلّ
+    وحده. نصٌّ لا ملفّ."""
+    import re
+    errs = []
+    got = defaults.get(_CHAT_PROGRESS_KEY)
+    if got != _CHAT_PROGRESS_VALUE:
+        errs.append(f"`{_CHAT_PROGRESS_KEY}` = {got!r} لا {_CHAT_PROGRESS_VALUE!r} — يعود المؤشّرُ يرسم علامةَ VS Code "
+                    "أسفل الردّ الجاري (extensions/mihrab-shell/package.json)")
+    key = re.search(r"\bPersistentProgress = '([^']+)'", constants_ts)
+    if not key or key.group(1) != _CHAT_PROGRESS_KEY:
+        errs.append(f"المنبعُ سمّى المفتاحَ {repr(key.group(1)) if key else 'اسمًا آخر'} لا {_CHAT_PROGRESS_KEY!r} — "
+                    "افتراضُ القشرة يقع على مفتاحٍ لا يقرؤه أحد؛ حدِّث المفتاحَ في extensions/mihrab-shell/package.json "
+                    "و_CHAT_PROGRESS_KEY")
+    enum = re.search(r"export enum ChatProgressAnimation \{(.*?)\}", constants_ts, re.S)
+    values = set(re.findall(r"=\s*'([^']+)'", enum.group(1))) if enum else set()
+    if _CHAT_PROGRESS_VALUE not in values:
+        errs.append(f"{_CHAT_PROGRESS_VALUE!r} ليست من قيم ChatProgressAnimation في المنبع ({sorted(values)}) — "
+                    "القارئُ يردّها إلى off أو يُنذر؛ اختر القيمةَ الجديدة التي تُخفي العلامة، وحدِّث القشرةَ "
+                    "و_CHAT_PROGRESS_VALUE وعقودَ patches/manifest.py")
+    allowed = re.search(r"const allowedScopes = \[(.*?)\];", ext_point_ts)
+    allowed = set(re.findall(r"ConfigurationScope\.(\w+)", allowed.group(1))) if allowed else set()
+    if not allowed:
+        errs.append("لا ‏allowedScopes في configurationExtensionPoint.ts — تغيّر قبولُ افتراضات الامتدادات في المنبع؟ "
+                    "اقرأه وحدِّث هذا الفحصَ وعقدَه")
+    block = re.search(r"\[ChatConfiguration\.PersistentProgress\]: \{(.*?)\n\t\},", config_ts, re.S)
+    if not block:
+        errs.append("لا كتلةَ [ChatConfiguration.PersistentProgress] في chatProgressConfiguration.ts — نُقل الإعداد؟ "
+                    "ابحث عن ChatConfiguration.PersistentProgress في المنبع وحدِّث مسارَ اللقطة وعقدَها")
+    else:
+        scope = re.search(r"\bscope:\s*ConfigurationScope\.(\w+)", block.group(1))
+        if scope and allowed and scope.group(1) not in allowed:
+            errs.append(f"إعدادُ المؤشّر صار بنطاق {scope.group(1)} وافتراضاتُ الامتدادات لا تُقبل إلّا لـ{sorted(allowed)} — "
+                        "يحذف المنبعُ افتراضَنا بتحذيرٍ في السجلّ، فتعود العلامة (الافتراضُ يحتاج رقعةً لا configurationDefaults)")
+        if re.search(r"\bdisallowConfigurationDefault:\s*true", block.group(1)):
+            errs.append("إعدادُ المؤشّر صار ‏disallowConfigurationDefault — يحذف المنبعُ افتراضَنا بتحذيرٍ في السجلّ، "
+                        "فتعود العلامة (الافتراضُ يحتاج رقعةً لا configurationDefaults)")
+    return errs
+
+
+@check("مؤشّرُ «يعمل…» في المحادثة بلا علامة VS Code: افتراضُ القشرة = مفتاحُ المنبع وقيمتُه، ويقبله المنبعُ من امتداد [BR-07]")
+def _chat_progress_default():
+    """‏`chat.experimental.persistentProgress` افتراضُه في المنبع `draw`: علامةُ VS Code الملوّنة تُرسم متحرّكةً أسفل الردّ
+    الجاري حتّى يكتمل. وقشرةُ محراب تضبطه `drawMonochromeNoIcon`. ولا مرقِّعَ يمسّه، فلو انجرف المنبعُ عادت العلامةُ
+    بصمت: عقودُ L1 (‏patches/manifest.py) تقيس أنّ القيمةَ لا تُرسَم وتُخفي الخانة، وهنا يُقاس أنّ القشرةَ تقول القيمةَ
+    التي يعرفها المنبع وأنّ المنبعَ يقبلها من امتداد."""
+    shell = os.path.join(ROOT, "extensions", "mihrab-shell", "package.json")
+    defaults = json.load(open(shell, encoding="utf-8")).get("contributes", {}).get("configurationDefaults", {})
+    vs = os.path.join(ROOT, "tests", "apply", "snapshot", "src", "vs", "workbench")
+    snap = os.path.join(vs, "contrib", "chat")
+    constants_ts = _read(os.path.join(snap, "common", "constants.ts")).replace("\r\n", "\n")
+    config_ts = _read(os.path.join(snap, "browser", "chatProgressConfiguration.ts")).replace("\r\n", "\n")
+    ext_point_ts = _read(os.path.join(vs, "api", "common", "configurationExtensionPoint.ts")).replace("\r\n", "\n")
+    base = (defaults, constants_ts, config_ts, ext_point_ts)
+    errs = _chat_progress_errors(*base)
+    assert not errs, " · ".join(errs)
+    # اختبارٌ ذاتيّ: كلُّ عطبٍ واقعيٍّ يُحمِّر.
+    head = "\t\ttype: 'string',\n\t\tdefault: ChatProgressAnimation.Draw,"
+
+    def with_line(line):
+        return config_ts.replace(head, "\t\ttype: 'string',\n\t\t" + line + "\n\t\tdefault: ChatProgressAnimation.Draw,", 1)
+    for label, args, frag in (
+            ("افتراضُ المنبع draw", ({**defaults, _CHAT_PROGRESS_KEY: "draw"},) + base[1:], "يرسم علامةَ"),
+            ("المفتاحُ محذوف", ({k: v for k, v in defaults.items() if k != _CHAT_PROGRESS_KEY},) + base[1:], "يرسم علامةَ"),
+            ("المنبعُ أعاد تسمية المفتاح", (defaults, constants_ts.replace(
+                "'chat.experimental.persistentProgress'", "'chat.progress.animation'", 1), config_ts, ext_point_ts),
+             "سمّى المفتاحَ"),
+            ("المنبعُ أسقط القيمة", (defaults, constants_ts.replace(
+                "DrawMonochromeNoIcon = 'drawMonochromeNoIcon',", "", 1), config_ts, ext_point_ts), "ليست من قيم"),
+            ("نطاقُ APPLICATION", (defaults, constants_ts, with_line("scope: ConfigurationScope.APPLICATION,"),
+                                   ext_point_ts), "بنطاق APPLICATION"),
+            ("نطاقُ APPLICATION_MACHINE", (defaults, constants_ts, with_line("scope: ConfigurationScope.APPLICATION_MACHINE,"),
+                                           ext_point_ts), "بنطاق APPLICATION_MACHINE"),
+            ("disallowConfigurationDefault", (defaults, constants_ts, with_line("disallowConfigurationDefault: true,"),
+                                              ext_point_ts), "disallowConfigurationDefault"),
+            ("المنبعُ غيّر قبولَ الافتراضات", (defaults, constants_ts, config_ts, ext_point_ts.replace(
+                "const allowedScopes = [", "const permittedScopes = [", 1)), "allowedScopes")):
+        assert args != base, f"مرساةُ الاختبار الذاتيّ «{label}» تغيّرت في اللقطة — حدِّثها"
+        e = _chat_progress_errors(*args)
+        assert any(frag in x for x in e), f"_chat_progress_errors لا يعضّ على «{label}» ({e[:2]})"
+    # ونطاقٌ مسموحٌ لا يُحمِّر (القائمةُ مسموحةٌ لا محظورة).
+    assert not _chat_progress_errors(defaults, constants_ts, with_line("scope: ConfigurationScope.WINDOW,"), ext_point_ts), (
+        "_chat_progress_errors يرفض نطاقَ WINDOW المسموح")
+
+
 @check("خلطُ الكتابتَين [AR-05]: الرقعةُ تُحاكى فتُقاس — لا يكفي وجودُها")
 def _unicode_script_mixing_patch_behaves():
     """يشتقّ مُسنَدَ «هذا خلطُ كتابتَين» **من نصّ الرقعة** ثمّ يشغّله على عيّناتٍ مسمّاة.
@@ -8683,229 +8727,8 @@ def _tunnel_server_chain_is_one_url():
         "توزيعٍ ثانيةٌ غيرُ موصوفةٍ في سياسة التوقيع [BR-05]")
 
 
-# ── عمقُ الكتل في سكربت bash [SRC-01] ──
-# سطرُ نسخٍ داخلَ `if false; then … fi` أو داخلَ دالّةٍ لا تُنادى نصُّه سليمٌ وأثرُه غائب، وكلُّ
-# فحصٍ يقرأ سطرًا سطرًا يراه أخضر. فيُحسَب لكلّ سطرٍ عمقُه في الكتل: `if`/`for`/`while`/`until`/
-# `case`/`select`/`{` و`(` القوقعة الفرعيّة في موضع الأمر تفتح، و`fi`/`done`/`esac`/`}`/`)`
-# تُغلق، ولكلّ سطرٍ «صاحبُه»: الكتلةُ الأعمق المفتوحة عنده. وما بين علامات الاقتباس (ومنه
-# `$'…'` و`$(…)` و`${…}` متداخلةً) والتعليقاتُ يُطمَس على الملفّ كلِّه — الاقتباسُ يعبر الأسطر:
-# `"$(…\` ثمّ `…)" || {` — وأجسامُ الـheredoc تُتخطّى، والمصفوفاتُ و`[[ ( ) ]]` سياقٌ بلا أوامر.
-# والمحلِّلُ تقريبٌ لا bash: **شاهدُه أن ينتهي الملفُّ على عمقِ صفرٍ لا يهبط تحته** — وإلّا
-# فهو أعمى ويقول ذلك. قِيس: ‏build.sh والقالبُ المحقون وأربعةٌ وخمسون سكربتًا (لنا ولـVSCodium)
-# تنتهي كلُّها على صفر، وtest_sh_blocks.py يقيسه على كلّ صيغةٍ أخطأ فيها.
-# **حدّان معلَنان**، ولا يمرّ أيٌّ منهما صامتًا (يختلّ التوازنُ فيحمرّ الحارسُ «أعمى»): ‏`case`
-# داخل `$( … )`، على سطرٍ واحدٍ أو أكثر (`$(case $x in a) …;; esac)`)، يُغلق `$(` عند أوّل `)` من
-# أنماطه، والنمطُ المقوَّس `(a)` يسلم؛ والتنفيذُ بعلامة `` ` `` لا يُقرأ سياقًا: ‏`)` فيه يُعدّ كودًا.
-_SH_OPENERS = {"if", "for", "while", "until", "case", "select", "{"}
-_SH_CLOSERS = {"fi", "done", "esac", "}"}
-# كلماتٌ يليها موضعُ أمر — **إن وقعت هي في موضع أمر**: ‏`echo then fi` وسيطان لا كلمتان محجوزتان.
-# و`if`/`while`/`until` منها: ما بعدها قائمةُ أوامر (‏`if { …; }; then`). أمّا `(` والفواصلُ
-# (`;` و`&&` و`||` و`|` و`&`) فتُعيد موضعَ الأمر في المعالجة نفسِها قبل أن تُسأل هذه المجموعة، فلا
-# تُكتَب فيها — وكلُّ كلمةٍ هنا لها حالةٌ في test_sh_blocks.py تحمرّ إن حُذفت.
-_SH_LEADERS = {"{", "if", "while", "until", "then", "do", "else", "elif", "!", "time"}
-_SH_HEREDOC_AT = re.compile(r'<<(-?)[ \t]*(?:([\'"])([A-Za-z_][A-Za-z0-9_]*)\2|\\?([A-Za-z_][A-Za-z0-9_]*))')
-_SH_HEREDOC_BODY = "\x01"   # علامةُ سطرٍ من جسم heredoc (أو سطرِ ختامه) في الناتج المطموس
-
-
-def _sh_blank(text):
-    """يُبقي كودَ المستوى الأعلى ويطمس ما سواه، ويحفظ الأسطر. سطرُ جسمِ heredoc يصير `\\x01`.
-
-    سياقاتٌ في مكدّس: `'` و`$'` و`"` و`$(` و`${` و`(` داخل `$(`. والـheredoc يُكشَف في الكود
-    وحده (المستوى الأعلى أو داخل `$(…)`)، وجسمُه يُتخطّى سطرًا سطرًا فلا يمسّ المكدّس.
-    """
-    out, stack, i, n = [], [], 0, len(text)
-    pending = []                       # [(الخاتمة، أبشرطة)] لِما فُتح في السطر الجاري
-    while i < n:
-        ch = text[i]
-        top = stack[-1] if stack else None
-        if ch == "\n":
-            out.append("\n")
-            i += 1
-            for term, dash in pending:  # أجسامُ الـheredoc بالترتيب
-                while i < n:
-                    j = text.find("\n", i)
-                    j = n if j < 0 else j
-                    line = text[i:j]
-                    line = line[:-1] if line.endswith("\r") else line
-                    out.append(_SH_HEREDOC_BODY + ("\n" if j < n else ""))
-                    i = j + 1
-                    if (line.lstrip("\t") if dash else line) == term:
-                        break
-            pending = []
-            continue
-        if top == "'":
-            if ch == "'":
-                stack.pop()
-            out.append("x")
-            i += 1
-            continue
-        if top == "$'":
-            if ch == "\\" and i + 1 < n and text[i + 1] != "\n":
-                out.append("xx")
-                i += 2
-                continue
-            if ch == "'":
-                stack.pop()
-            out.append("x")
-            i += 1
-            continue
-        if ch == "\\" and i + 1 < n:
-            out.append(("x" if stack else " ") + ("\n" if text[i + 1] == "\n" else ("x" if stack else " ")))
-            i += 2
-            continue
-        if top == '"':
-            if ch == '"':
-                stack.pop()
-                out.append("x")
-            elif text.startswith("$(", i) or text.startswith("${", i):
-                stack.append(text[i:i + 2])
-                out.append("xx")
-                i += 2
-                continue
-            else:
-                out.append("x")
-            i += 1
-            continue
-        if top == "${":
-            if ch == "}":
-                stack.pop()
-                out.append("x")
-            elif ch in "'\"":
-                stack.append(ch)
-                out.append("x")
-            elif text.startswith("$(", i) or text.startswith("${", i):
-                stack.append(text[i:i + 2])
-                out.append("xx")
-                i += 2
-                continue
-            else:
-                out.append("x")
-            i += 1
-            continue
-        # كود: المستوى الأعلى (يُبقى) أو داخل `$(…)` (يُطمَس)
-        keep = not stack
-        if text.startswith("$((", i):                 # حسابٌ: `<<` فيه إزاحةٌ لا heredoc
-            stack += ["$((", "("]
-            out.append("xxx")
-            i += 3
-            continue
-        if text.startswith("<<", i) and not text.startswith("<<<", i) and "$((" not in stack:
-            m = _SH_HEREDOC_AT.match(text, i)
-            if m:
-                pending.append((m.group(3) or m.group(4), bool(m.group(1))))
-                out.append((m.group(0) if keep else "x" * len(m.group(0))).replace("'", "x").replace('"', "x"))
-                i = m.end()
-                continue
-            out.append("<<" if keep else "xx")
-            i += 2
-            continue
-        if text.startswith("$'", i):
-            stack.append("$'")
-            out.append("$'" if keep else "xx")
-            i += 2
-            continue
-        if ch in "'\"":
-            stack.append(ch)
-            out.append(ch if keep else "x")
-        elif text.startswith("$(", i) or text.startswith("${", i):
-            stack.append(text[i:i + 2])
-            out.append("xx")
-            i += 2
-            continue
-        elif ch == "(" and top in ("$(", "(", "$(("):
-            stack.append("(")
-            out.append("x")
-        elif ch == ")" and top in ("$(", "(", "$(("):
-            stack.pop()
-            out.append("x")
-        elif ch == "#" and (i == 0 or text[i - 1] in " \t;\n(|&"):
-            while i < n and text[i] != "\n":
-                out.append(" ")
-                i += 1
-            continue
-        else:
-            out.append(ch if keep else "x")
-        i += 1
-    return "".join(out)
-
-
-def _sh_block_info(text):
-    """⇒ (عمقُ النهاية، [عمقُ كلّ سطرٍ أو None في heredoc]، أوّلُ سطرٍ هبط تحت الصفر،
-    [صاحبُ كلّ سطر: فهرسُ سطرِ الكتلة الأعمق المفتوحة عند بدايته، أو None]).
-
-    المكدّسُ عناصرُه (النوع، فهرسُ السطر). النوعُ `arr` سياقُ أقواسٍ لا أوامرَ فيه (مصفوفة،
-    `[[ ( … ) ]]`، `<(…)`)، فلا تُعدّ كلماتُه فاتحةً ولا خاتمة.
-    """
-    raw_lines = text.split(chr(10))
-    code_lines = _sh_blank(text).split(chr(10))
-    stack, depths, owners, first_neg = [], [], [], None
-    cont, cmdpos = False, True
-    tok = re.compile(r';;&?|;&|;|&&|\|\||\||&|\(|\)|[^\s;&|()]+')
-    for n, (raw, code) in enumerate(zip(raw_lines, code_lines)):
-        if code.startswith(_SH_HEREDOC_BODY):
-            depths.append(None)
-            owners.append(None)
-            continue
-        depths.append(len(stack))
-        owners.append(stack[-1][1] if stack else None)
-        if not cont:
-            cmdpos = not (stack and stack[-1][0] == "arr")
-        expect_fname = False
-        toks = tok.findall(code)
-        for k, w in enumerate(toks):
-            top = stack[-1][0] if stack else None
-            in_arr = top == "arr"
-            if expect_fname:                       # `function NAME` ثمّ `()` اختياريّ ثمّ الجسم
-                expect_fname = False
-                cmdpos = True
-                continue
-            if w in (";", ";;", ";;&", ";&", "&&", "||", "|", "&"):
-                cmdpos = not in_arr
-                continue
-            if w == "(":
-                if k + 1 < len(toks) and toks[k + 1] == ")":      # `name() {`
-                    continue
-                if top == "case":                                  # `(pat)` في case
-                    stack.append(("pat", n))
-                else:
-                    stack.append(("(" if (cmdpos and not in_arr) else "arr", n))
-                continue
-            if w == ")":
-                if k > 0 and toks[k - 1] == "(":
-                    cmdpos = True
-                    continue
-                if top in ("(", "arr", "pat"):
-                    stack.pop()
-                    cmdpos = top == "pat"                          # بعد `(pat)` يبدأ أمر
-                elif top == "case":                                # `pat)`
-                    cmdpos = True
-                elif first_neg is None:
-                    first_neg = n + 1
-                continue
-            if cmdpos and not in_arr:
-                if w == "function":
-                    expect_fname = True
-                    continue
-                if w in _SH_OPENERS:
-                    stack.append((w, n))
-                elif w in _SH_CLOSERS:
-                    if stack and stack[-1][0] not in ("(", "arr", "pat"):
-                        stack.pop()
-                    elif first_neg is None:
-                        first_neg = n + 1
-            cmdpos = cmdpos and (w in _SH_LEADERS) and not in_arr
-        # سطرٌ ينتهي بشرطةٍ مائلةٍ في الكود (لا في اقتباس) يكمل الأمرَ في التالي: لا موضعَ أمرٍ جديد.
-        r = raw.rstrip(chr(13))
-        cont = (r.endswith("\\") and (len(r) - len(r.rstrip("\\"))) % 2 == 1
-                and code.rstrip(chr(13))[-1:] == " ")
-    end = len(stack) if first_neg is None else -1
-    return end, depths, first_neg, owners
-
-
-def _sh_block_depths(text):
-    """⇒ (عمقُ النهاية، [عمقُ كلّ سطرٍ أو None]، أوّلُ سطرٍ هبط تحت الصفر) — كما كان."""
-    end, depths, neg, _owners = _sh_block_info(text)
-    return end, depths, neg
+# ‏محلِّلُ عمق الكتل في bash يقرأ به L0-7 أيضًا، ويقيسه test_sh_blocks.py، فيسكن مساعدًا [TST-04].
+from lint_checks._sh import _sh_blank, _sh_block_depths, _sh_block_info  # noqa: E402
 
 
 @check("مرقِّعُ مصدرِ vscode يُحقَن بعد الـreset [SRC-01]")

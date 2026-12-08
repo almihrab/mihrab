@@ -404,6 +404,11 @@
 		});
 		/* «/» يركّز البحث — عادةٌ راسخة عند من يقرأ توثيقًا تقنيًّا.
 		   ويقصد حقلَ الترويسة لأنّه ثابتٌ في كلّ صفحة؛ فإن غاب فأوّلُ صندوق. */
+		/* ⚠️ **إلّا صندوقَ الصفحة الرئيسيّة وهو أمام العين.** في `/docs/` صندوقٌ كبيرٌ وسطَ الصفحة
+		   هو ما ينظر إليه الزائر، فكان `/` يركّز حقلَ الترويسة الصغيرَ في الزاوية ولا يتغيّر
+		   ما ينظر إليه شيء. فإن كان حقلُ `.home-search` كلُّه ظاهرًا — تحت الترويسة اللاصقة
+		   (حقلٌ خلفها في المنظار لكنّه مغطًّى، و`focus()` لا يمرّر إليه) وفوق أسفل المنظار —
+		   فهو الهدف؛ وإن مُرِّر عنه فوقًا أو تحتًا فحقلُ الترويسة كما كان. */
 		/* ⚠️ **ويُختار الهدفُ عند الضغطة لا عند التحميل، وظاهرًا.** حقلُ الترويسة
 		   `display:none` تحت ‎560px‎، و`focus()` على المخفيّ لا يفعل شيئًا ولا
 		   يشكو — فكان `/` يُبتلَع (‏`preventDefault`) بلا أثر، وفي `/docs/`
@@ -413,8 +418,16 @@
 		   والحقلُ لاصقٌ أمام عينيه على كلّ عرض، بينما حقلُ الترويسة مخفيٌّ تحت
 		   ‎560px‎ فكان `/` هناك ميتًا (قِيس على ‎360‎: البؤرةُ تبقى على `body`). */
 		var kbdFilter = document.getElementById('kbd-filter');
+		function inView(el) {
+			var r = el.getBoundingClientRect();
+			var top = header ? header.getBoundingClientRect().bottom : 0;
+			return r.top >= top && r.bottom <= (document.documentElement.clientHeight || window.innerHeight);
+		}
 		function visibleSearch() {
 			var cands = kbdFilter ? [kbdFilter] : [];
+			boxes.forEach(function (b) {
+				if (b.input.closest('.home-search') && inView(b.input)) { cands.push(b.input); }
+			});
 			if (searchInput) { cands.push(searchInput); }
 			boxes.forEach(function (b) { cands.push(b.input); });
 			for (var i = 0; i < cands.length; i++) {
@@ -422,8 +435,26 @@
 			}
 			return null;
 		}
+		/* ⚠️ **وبلوحةٍ على العربيّة.** موضعُ «/» يكتب «ظ» في تخطيط العربيّة (101) على ويندوز، فكان
+		   `e.key` وحدَه يجعل الاختصارَ ميّتًا عند من لوحتُه على العربيّة — وهو قارئُ هذا التوثيق.
+		   فموضعُ المفتاح (`e.code`) يكفي **إن كتب حرفًا غيرَ لاتينيّ**: في تخطيطاتٍ لاتينيّةٍ يكتب
+		   الموضعُ نفسُه «-» أو «!» أو «.»، وأصحابُها يصلون إلى «/» بمفتاحٍ آخر يلتقطه `e.key`. وبلا
+		   Shift (‏«؟») ولا Ctrl ولا Alt ولا AltGr ولا Meta.
+		   ⚠️ **ولا يُخطف «/» مع Ctrl أو Meta** (‏Cmd+/ في Safari يُظهر شريطَ الحالة)، ويُقبل مع
+		   AltGr (‏Ctrl+Alt على ويندوز) لأنّ تخطيطاتٍ تكتب «/» به. */
+		function isSlash(e) {
+			if (e.metaKey) { return false; }
+			if (e.key === '/') { return !(e.ctrlKey && !e.altKey); }
+			var altGr = !!(e.getModifierState && e.getModifierState('AltGraph'));
+			return e.code === 'Slash' && /[^\x00-\x7f]/.test(e.key)
+				&& !e.shiftKey && !e.ctrlKey && !e.altKey && !altGr;
+		}
+		/* وما يُكتب فيه لا يُخطف منه: حقلٌ أو قائمةُ اختيارٍ أو نصٌّ قابلٌ للتحرير. */
+		function typing(el) {
+			return /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable === true;
+		}
 		document.addEventListener('keydown', function (e) {
-			if (e.key !== '/' || /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) { return; }
+			if (!isSlash(e) || typing(document.activeElement)) { return; }
 			var target = visibleSearch();
 			if (!target || document.activeElement === target) { return; }
 			e.preventDefault();

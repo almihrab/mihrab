@@ -3201,7 +3201,7 @@
     },
     {
       "id": "sh-blank-dquote-cmdsub-ignored",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "        if top == '\"':\n            if ch == '\"':\n                stack.pop()\n                out.append(\"x\")\n            elif text.startswith(\"$(\", i) or text.startswith(\"${\", i):",
       "new": "        if top == '\"':\n            if ch == '\"':\n                stack.pop()\n                out.append(\"x\")\n            elif False:",
       "expect": "$(…) مباشرةً",
@@ -3211,7 +3211,7 @@
     },
     {
       "id": "sh-heredoc-in-comment",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "        elif ch == \"#\" and (i == 0 or text[i - 1] in \" \\t;\\n(|&\"):",
       "new": "        elif False:",
       "expect": "تعليقٌ يذكر",
@@ -3221,7 +3221,7 @@
     },
     {
       "id": "sh-brace-not-closing",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "_SH_CLOSERS = {\"fi\", \"done\", \"esac\", \"}\"}",
       "new": "_SH_CLOSERS = {\"fi\", \"done\", \"esac\"}",
       "expect": "دالّة",
@@ -3231,7 +3231,7 @@
     },
     {
       "id": "sh-heredoc-body-not-skipped",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "pending.append((m.group(3) or m.group(4), bool(m.group(1))))",
       "new": "pass",
       "expect": "heredoc",
@@ -3241,7 +3241,7 @@
     },
     {
       "id": "sh-arith-shift-as-heredoc",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": " and \"$((\" not in stack:",
       "new": ":",
       "expect": "إزاحةٌ",
@@ -3251,7 +3251,7 @@
     },
     {
       "id": "sh-subshell-not-block",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "stack.append((\"(\" if (cmdpos and not in_arr) else \"arr\", n))",
       "new": "stack.append((\"arr\", n))",
       "expect": "قوقعةٌ فرعيّة",
@@ -3261,7 +3261,7 @@
     },
     {
       "id": "sh-array-is-block",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "stack.append((\"(\" if (cmdpos and not in_arr) else \"arr\", n))",
       "new": "stack.append((\"(\", n))",
       "expect": "مصفوفةٌ",
@@ -3271,7 +3271,7 @@
     },
     {
       "id": "sh-case-pattern-no-cmdpos",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "                elif top == \"case\":                                # `pat)`\n                    cmdpos = True",
       "new": "                elif top == \"case\":                                # `pat)`\n                    cmdpos = False",
       "expect": "ذراعُ case",
@@ -3281,7 +3281,7 @@
     },
     {
       "id": "sh-function-keyword-ignored",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "                    expect_fname = True",
       "new": "                    expect_fname = False",
       "expect": "function name",
@@ -3291,7 +3291,7 @@
     },
     {
       "id": "sh-continuation-ignored",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "        cont = (r.endswith(",
       "new": "        cont = False and (r.endswith(",
       "expect": "مكمَّلٌ",
@@ -3301,7 +3301,7 @@
     },
     {
       "id": "sh-ansi-c-ignored",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "        if text.startswith(\"$'\", i):",
       "new": "        if False:",
       "expect": "مُهرَّبة",
@@ -3311,7 +3311,7 @@
     },
     {
       "id": "sh-leader-not-at-cmdpos",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "            cmdpos = cmdpos and (w in _SH_LEADERS) and not in_arr",
       "new": "            cmdpos = (w in _SH_LEADERS) and not in_arr",
       "expect": "echo then fi",
@@ -3321,7 +3321,7 @@
     },
     {
       "id": "sh-if-not-leader",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", ",
       "new": "_SH_LEADERS = {\"{\", ",
       "expect": "if { …; }; then",
@@ -3361,7 +3361,7 @@
     },
     {
       "id": "sh-leader-while-dropped",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
       "new": "_SH_LEADERS = {\"{\", \"if\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
       "expect": "while { …; }; do",
@@ -3371,7 +3371,7 @@
     },
     {
       "id": "sh-leader-until-dropped",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
       "new": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
       "expect": "until { …; }; do",
@@ -3381,7 +3381,7 @@
     },
     {
       "id": "sh-leader-time-dropped",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
       "new": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\"}",
       "expect": "time { …; }",
@@ -3391,7 +3391,7 @@
     },
     {
       "id": "sh-leader-bang-dropped",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
       "new": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"time\"}",
       "expect": "! { …; }",
@@ -3401,7 +3401,7 @@
     },
     {
       "id": "sh-leader-elif-dropped",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
       "new": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"!\", \"time\"}",
       "expect": "elif { …; }; then",
@@ -3411,7 +3411,7 @@
     },
     {
       "id": "sh-leader-then-dropped",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
       "new": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
       "expect": "then { على السطر نفسِه",
@@ -3421,7 +3421,7 @@
     },
     {
       "id": "sh-leader-do-dropped",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
       "new": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"else\", \"elif\", \"!\", \"time\"}",
       "expect": "do { على السطر نفسِه",
@@ -3431,7 +3431,7 @@
     },
     {
       "id": "sh-leader-else-dropped",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
       "new": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"elif\", \"!\", \"time\"}",
       "expect": "else { على السطر نفسِه",
@@ -3441,7 +3441,7 @@
     },
     {
       "id": "sh-leader-brace-dropped",
-      "file": "tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
       "old": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
       "new": "_SH_LEADERS = {\"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
       "expect": "دالّةٌ على سطرٍ واحدٍ وفيها if",
@@ -14128,6 +14128,216 @@
       "why": "[BR-07] امتدادٌ مُصحَّفٌ في _DARWIN_ADD: ‎.fsscript‎ يُنزع من مصفوفة default ولا يعود — سكربتاتُ F# بلا اقترانٍ بمحراب في Finder، والعددُ لم يتغيّر.",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "chat-progress-default-draw",
+      "file": "extensions/mihrab-shell/package.json",
+      "old": "\"chat.experimental.persistentProgress\": \"drawMonochromeNoIcon\",",
+      "new": "\"chat.experimental.persistentProgress\": \"draw\",",
+      "expect": "يعود المؤشّرُ يرسم علامةَ VS Code",
+      "why": "[BR-07] القشرةُ تضبط المؤشّرَ على draw: علامةُ VS Code الملوّنة متحرّكةً أسفل الردّ الجاري حتّى يكتمل.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "chat-progress-l0-only-presence",
+      "file": "tests/static/lint_patchers.py",
+      "old": "    if got != _CHAT_PROGRESS_VALUE:\n",
+      "new": "    if got is None:\n",
+      "expect": "لا يعضّ على «افتراضُ المنبع draw»",
+      "why": "[BR-07] الفحصُ يكتفي بوجود المفتاح: قيمةٌ ترسم علامةَ VS Code تمرّ.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "chat-progress-l0-scope-ignored",
+      "file": "tests/static/lint_patchers.py",
+      "old": "        if scope and allowed and scope.group(1) not in allowed:\n",
+      "new": "        if False:\n",
+      "expect": "لا يعضّ على «نطاقُ APPLICATION»",
+      "why": "[BR-07] المنبعُ يجعل الإعدادَ بنطاقٍ لا تُقبل فيه افتراضاتُ الامتدادات ولا يُنذر أحد: يُحذف افتراضُنا بتحذيرٍ في السجلّ وحده، والعلامةُ تعود.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "chat-progress-l0-disallow-ignored",
+      "file": "tests/static/lint_patchers.py",
+      "old": "        if re.search(r\"\\bdisallowConfigurationDefault:\\s*true\", block.group(1)):\n",
+      "new": "        if False:\n",
+      "expect": "لا يعضّ على «disallowConfigurationDefault»",
+      "why": "[BR-07] المنبعُ يمنع افتراضاتِ الامتدادات لإعداد المؤشّر ولا يُنذر أحد: يُحذف افتراضُنا بتحذيرٍ في السجلّ، والعلامةُ تعود.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "chat-progress-snapshot-class-dropped",
+      "file": "tests/apply/snapshot/src/vs/workbench/contrib/chat/browser/widget/chatWorkingLogo.ts",
+      "old": "\t\tthis.domNode.classList.toggle('chat-working-logo-no-icon', noIcon);\n",
+      "new": "\t\tthis.domNode.dataset.noIcon = String(noIcon);\n",
+      "expect": "صنفُ الإخفاء يوضع على الخانة صار خاملًا",
+      "why": "[BR-07] المنبعُ يكفّ عن وضع صنف الإخفاء (يصير سمةَ data-*): قاعدةُ visibility:hidden باقيةٌ ولا تُطبَّق، وعلامةُ VS Code الرماديّة تظهر في الخانة.",
+      "guardFile": "tests/apply/check_anchors.py",
+      "guard": "python tests/apply/check_anchors.py --snapshot"
+    },
+    {
+      "id": "source-line-comment-kept",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_source.py",
+      "old": "        if c == \"/\" and nxt == \"/\":\n",
+      "new": "        if False:\n",
+      "expect": "على مُلتقِط الأخطاء يحرقه",
+      "why": "[TST-04 · _source] ‏_code يُبقي تعليقَ السطر `//`، فتُعدّ كلماتُ التوثيق شيفرة: حارسُ صفحة المضيف [WEB-04] يقرأ المساعدَ المنقول."
+    },
+    {
+      "id": "sh-owner-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_sh.py",
+      "old": "        owners.append(stack[-1][1] if stack else None)\n",
+      "new": "        owners.append(None)\n",
+      "expect": "يُحقَن داخلَ كتلةٍ في القالب",
+      "why": "[TST-04 · _sh] ‏_sh_block_info لا يعرف صاحبَ السطر، فيُرى نداءُ المرقِّع خارج كتلته. يحمرّ أيضًا الاختبارُ الذاتيّ لمساعدات L0-7: المستهلكان في نقطة الدخول يقرآن المساعدَ المنقول. (الرسالةُ نفسُها تنتظرها policy-links-inject-in-dead-if من جهة القالب؛ هذه من جهة تتبّع صاحب السطر في المساعد.)"
+    },
+    {
+      "id": "source-block-comment-kept",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "tests/static/lint_checks/_source.py",
+      "old": "        if c == \"/\" and nxt == \"*\":\n",
+      "new": "        if False:\n",
+      "expect": "تبلغ مدخلَ المتصفّح",
+      "why": "[TST-04 · _source] ‏_code يُبقي تعليقَ الكتلة، فسطرُ توثيقٍ يذكر `require(\"fs\")` يُعدّ استيرادًا [WEB-06]: الحالةُ التي تصفها كتلةُ تعليقه."
+    },
+    {
+      "id": "site-slash-key-only",
+      "old": "return e.code === 'Slash' && /",
+      "new": "return false && /",
+      "expect": "لوحةٍ عربيّة",
+      "why": "[CAP-04] ‏«/» بـ`e.key` وحدَه: المفتاحُ نفسُه يكتب «ظ» في التخطيط العربيّ، فالاختصارُ ميّتٌ عند من لوحتُه على العربيّة.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-shift",
+      "old": "\t\t\t\t&& !e.shiftKey && !e.ctrlKey",
+      "new": "\t\t\t\t&& !e.ctrlKey",
+      "expect": "مع Shift",
+      "why": "[CAP-04] ‏Shift مع موضع «/» هو «؟»: يُخطَف إلى البحث من يكتب علامةَ استفهام خارج حقل.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-header-first",
+      "old": "\t\t\t\tif (b.input.closest('.home-search') && inView(b.input)) { cands.push(b.input); }\n",
+      "new": "",
+      "expect": "صندوقَها الكبير",
+      "why": "[CAP-04] في `/docs/` يركّز «/» حقلَ الترويسة الصغيرَ في الزاوية، والصندوقُ الكبيرُ أمام العين لا يتغيّر.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-home-scrolled",
+      "old": "return r.top >= top && r.bottom",
+      "new": "return r.bottom",
+      "expect": "مُرِّر عن صندوق",
+      "why": "[CAP-04] صندوقُ الصفحة الرئيسيّة يُركَّز وقد مُرِّر عنه: الصفحةُ تقفز إليه بدل حقل الترويسة الظاهر.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-code-only",
+      "old": "if (e.key === '/') { return !(e.ctrlKey && !e.altKey); }",
+      "new": "",
+      "expect": "QWERTZ",
+      "why": "[CAP-04] ‏«/» بموضع المفتاح وحدَه: من يكتبه بـShift+7 (‏QWERTZ) أو Shift+Period (‏AZERTY) يفقد الاختصار.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-home-below",
+      "old": " && r.bottom <= (document.documentElement.clientHeight || window.innerHeight)",
+      "new": "",
+      "expect": "تحت أسفل الشاشة",
+      "why": "[CAP-04] صندوقُ الصفحة الرئيسيّة تحت أسفل الشاشة يُركَّز فتقفز الصفحةُ إليه بدل حقل الترويسة الظاهر.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-under-header",
+      "old": "var top = header ? header.getBoundingClientRect().bottom : 0;",
+      "new": "var top = 0;",
+      "expect": "تحت الترويسة اللاصقة",
+      "why": "[CAP-04] صندوقٌ خلف الترويسة اللاصقة يُعدّ ظاهرًا فيُركَّز مغطًّى، و`focus()` لا يمرّر إليه.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-code-latin",
+      "old": "e.code === 'Slash' && /[^\\x00-\\x7f]/.test(e.key)",
+      "new": "e.code === 'Slash'",
+      "expect": "تخطيطٍ لاتينيٍّ",
+      "why": "[CAP-04] موضعُ «/» يكتب «-» في QWERTZ و«!» في AZERTY: يُخطف رمزٌ لا يقصد صاحبُه البحث.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-ctrl",
+      "old": "if (e.key === '/') { return !(e.ctrlKey && !e.altKey); }",
+      "new": "if (e.key === '/') { return true; }",
+      "expect": "مع Ctrl",
+      "why": "[CAP-04] ‏Ctrl+/ وCmd+/ تُخطفان من المتصفّح (‏Cmd+/ في Safari يُظهر شريطَ الحالة).",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-meta",
+      "old": "\t\t\tif (e.metaKey) { return false; }\n",
+      "new": "",
+      "expect": "مع Meta",
+      "why": "[CAP-04] ‏Cmd+/ يُخطف: ‏macOS يُبلغ «/» بطبقة QWERTY مع Cmd في تخطيطاتٍ غيرِ لاتينيّة.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-altgr",
+      "old": "&& !e.altKey && !altGr;",
+      "new": "&& !e.altKey;",
+      "expect": "AltGr على لينكس",
+      "why": "[CAP-04] ‏AltGr على لينكس لا يُعلن Ctrl ولا Alt: يُخطف ما يكتبه بموضع «/».",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-typing-select",
+      "old": "/^(INPUT|TEXTAREA|SELECT)$/",
+      "new": "/^(INPUT|TEXTAREA)$/",
+      "expect": "قائمة اختيار",
+      "why": "[CAP-04] «/» يُخطف من قائمة اختيارٍ مركَّزة.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "site-slash-typing-editable",
+      "old": " || el.isContentEditable === true",
+      "new": "",
+      "expect": "قابلٍ للتحرير",
+      "why": "[CAP-04] «/» يُخطف ممّن يكتب في نصٍّ قابلٍ للتحرير.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
     },
     {
       "id": "scale-floor",
