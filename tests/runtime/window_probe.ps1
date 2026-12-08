@@ -1,6 +1,7 @@
 # [AC-05] مِجَسُّ نافذة محراب على ويندوز لـL3 (tests/runtime/glass.live.mjs): ما لا تراه الصفحةُ عن نافذتها.
 #
-#   -Op info      مستطيلُ النافذة (بكسلاتٌ فعليّة)، ونمطُها (إطارٌ يُسحَب للتحجيم؟)، ومستطيلُ العمل في شاشتها، وأمكبَّرةٌ هي
+#   -Op info      مستطيلُ النافذة (بكسلاتٌ فعليّة)، ونمطُها (إطارٌ يُسحَب للتحجيم؟)، ومستطيلُ العمل في شاشتها، وأمكبَّرةٌ هي،
+#                 ومادّةُ النظام خلفها (‏Acrylic في «مموَّهة»)
 #   -Op hittest   ما تقوله النافذةُ عن نقاطٍ على حوافّها (‏WM_NCHITTEST): أيُحجَّم منها — بلا تحريك الفأرة
 #   -Op maximize  تكبيرٌ، و‏-Op restore إرجاع (‏ShowWindow) — ويعيدان info بعدهما
 #   -Op behind    **يُظهر محرابَ فوق كلّ النوافذ** ثمّ يضع خلفه مباشرةً نافذةً بلونٍ مُصمَتٍ بمستطيله، ويلتقط من الشاشة نقاطًا داخل
@@ -36,6 +37,9 @@ public static class MihrabWin {
 	[DllImport("user32.dll")] public static extern IntPtr MonitorFromWindow(IntPtr h, uint f);
 	[DllImport("user32.dll")] public static extern bool GetMonitorInfo(IntPtr m, ref MONITORINFO i);
 	[DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint f);
+	[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+	[DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int size);
+	[DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
 	[StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
 	[StructLayout(LayoutKind.Sequential)] public struct MONITORINFO { public int Size; public RECT Monitor; public RECT Work; public int Flags; }
 	public static IntPtr Largest(uint pid) {
@@ -66,12 +70,15 @@ function Get-Info {
 	$mi.Size = [Runtime.InteropServices.Marshal]::SizeOf($mi)
 	[void][MihrabWin]::GetMonitorInfo([MihrabWin]::MonitorFromWindow($h, 2), [ref]$mi)
 	$style = [MihrabWin]::GetWindowLong($h, -16)
+	$bdt = 0
 	[ordered]@{
 		rect = @($r.L, $r.T, $r.R, $r.B)
 		work = @($mi.Work.L, $mi.Work.T, $mi.Work.R, $mi.Work.B)
 		thickFrame = [bool]($style -band 0x00040000)
 		maximizeBox = [bool]($style -band 0x00010000)
 		zoomed = [MihrabWin]::IsZoomed($h)
+		# مادّةُ النظام خلف النافذة (‏DWMWA_SYSTEMBACKDROP_TYPE ‏38): ‏0 تلقائيّ · ‏1 بلا · ‏2 ‏Mica · ‏3 ‏Acrylic · ‏4 مبوَّبة.
+		backdrop = $(if ([MihrabWin]::DwmGetWindowAttribute($h, 38, [ref]$bdt, 4) -eq 0) { $bdt } else { -1 })
 	}
 }
 
@@ -94,6 +101,10 @@ switch ($Op) {
 		# محرابُ فوق الكلّ ثمّ يعود عاديًّا (‏HWND_TOPMOST ثمّ ‏HWND_NOTOPMOST، بلا تحريكٍ ولا تحجيم).
 		[void][MihrabWin]::SetWindowPos($h, [IntPtr](-1), 0, 0, 0, 0, 0x0043)
 		[void][MihrabWin]::SetWindowPos($h, [IntPtr](-2), 0, 0, 0, 0, 0x0043)
+		# ونشطةً: زجاجُ النظام (‏Acrylic) يصير لونًا مُصمَتًا في النافذة غير النشطة (سلوكُ ويندوز — قِيس: ‎0‎ بلا تنشيط). ويندوز لا يُسلم
+		# المقدّمةَ لعمليّةٍ ليست فيها إلّا بعد ضغطة مفتاح؛ ‏Alt وحدها لا تفعل شيئًا في محراب.
+		[MihrabWin]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [MihrabWin]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
+		[void][MihrabWin]::SetForegroundWindow($h)
 		$f = New-Object System.Windows.Forms.Form
 		$f.FormBorderStyle = "None"; $f.ShowInTaskbar = $false; $f.StartPosition = "Manual"
 		$f.BackColor = [System.Drawing.ColorTranslator]::FromHtml($Color)

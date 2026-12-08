@@ -2213,6 +2213,14 @@ def _glass_window_backdrop():
     assert re.search(r"if \(value === 'none'\)[^}]*return undefined;", fn) and re.search(r"if \(value === 'clear'\)[^}]*return 'clear';", fn) and (
         fn.rstrip().endswith("return Number(release().split('.')[2]) >= 22621 ? 'blur' : undefined;\\n\"")), (
         "‏mihrabWindowBackdrop: ‏none مُصمَتة، و‏clear بطلبه، وما سواهما (والغيابُ) زجاجُ النظام بشرط ويندوز ١١ ‏22H2")
+    # ما قيس على البناء ويُصلَح في الرقعة نفسِها: (أ) حفظُ الألوان لا يعيد النافذةَ مُصمَتة، (ب) الشاشةُ الكاملةُ في ‏clear —
+    # Electron يحاكيها فيقول ‏isFullScreen() ‏false فكان F11 يدخل ولا يخرج: الحالُ تُبدَأ عند الإنشاء، وتُحفَظ عند طلبها، وتُقرأ منها.
+    assert "if (!mihrabBackdropWindows.has(window)) {" in patcher, "حفظُ الألوان (updateBackgroundColor) يعيد النافذةَ الشفّافةَ مُصمَتة"
+    fs_parts = {"تُبدَأ عند إنشاء نافذة clear": r"if \(mihrabBackdrop === 'clear'\) \{\\n\"\s*\"\t+this\.mihrabEmulatedFullScreen = false;",
+                "تُحفَظ عند طلبها": r"if \(typeof this\.mihrabEmulatedFullScreen === 'boolean'\) \{\\n\"\s*\"\t+this\.mihrabEmulatedFullScreen = fullscreen;",
+                "تُقرأ منها": r"if \(typeof this\.mihrabEmulatedFullScreen === 'boolean'\) \{\\n\"\s*\"\t+return this\.mihrabEmulatedFullScreen;"}
+    missing = [k for k, pat in fs_parts.items() if not re.search(pat, patcher)]
+    assert not missing, f"حالُ الشاشة الكاملة لنافذة clear لا {'، ولا '.join(missing)} — F11 يدخل ولا يخرج"
 
     G = r"\.monaco-workbench\.floating-panels\.modern-ui-frosted-glass:is\([^)]*\)"
     rules = _css_rules_any_depth(block)

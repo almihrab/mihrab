@@ -1461,8 +1461,8 @@ async function measureAccent() {
  * (‏tests/runtime/window_probe.ps1) بلا إظهارها فوق نوافذ المستخدم: إطارُها (‏thickFrame) وحوافُّها (‏WM_NCHITTEST)، وتكبيرُها
  * وإرجاعُها، والشاشةُ الكاملةُ تدخل **وتخرج** (كانت «صافية» تحبس فيها — Electron يحاكيها فلا يعرفها)، والشفافيّةُ تبقى بعد
  * تبديل السمة (يحفظ المنبعُ الألوانَ فكان يعيدها مُصمَتة). و«صافية» بلا إطارٍ يُسحَب — قيدُ Electron الموثَّق يُقال ولا يُخفى.
- * والشفافيّةُ المركَّبةُ نفسُها بالبكسل (‏--foreground وحده: محرابُ فوق عمل المستخدم ثوانيَ، ولونان خلفه): الفجوةُ ‎20%‎، وبطاقةُ
- * الشريط ‎5%‎ (‏0.25 × 0.2)، والمحرّرُ ‎0‎.
+ * والشفافيّةُ المركَّبةُ نفسُها بالبكسل في «صافية» (‏--foreground وحده: محرابُ فوق عمل المستخدم ثوانيَ، ولونان خلفه): الفجوةُ ‎20%‎
+ * (قِيس ‎19.2%‎)، وبطاقةُ الشريط ≤ ‎5%‎، والمحرّرُ ‎0‎. و«مموَّهة» يُسأل مديرُ النوافذ عن مادّتها (‏Acrylic) — بلا إظهارها.
  */
 async function measureWindow() {
   console.log("── نافذةٌ يُرى ما خلفها ──");
@@ -1508,19 +1508,26 @@ async function measureWindow() {
       else bad(`${tag} الصفحة`, JSON.stringify({ got: page, want: { mode: c.mode, ...want } }));
       return page;
     };
-    // الشفافيّةُ المركَّبةُ بالبكسل: لونان خلف النافذة، والفرقُ بين اللقطتين ÷ فرقِهما. النقاط: منتصفُ الفجوة بين الشريط والمحرّر
-    // عند منتصف الارتفاع (بعيدًا عن التوهّجات في الأركان)، وأسفلُ بطاقة الشريط (لا نصَّ فيه)، ووسطُ المحرّر.
+    // الشفافيّةُ المركَّبةُ بالبكسل: لونان خلف النافذة، والفرقُ بين اللقطتين ÷ فرقِهما. النقاط: الفجوةُ بين الشريط والمحرّر عند ثلث
+    // الارتفاع (لا منتصفِه: هناك نقاطُ مقبض التحجيم — قِيس ‎8%‎ بدل ‎20%‎؛ وبعيدًا عن التوهّجات في الأركان)، ووسطُ قائمة الشريط الفارغ
+    // (لا رؤوسَ الأقسام المطويّة في أسفله: أكثفُ — قِيس ‎0‎)، ووسطُ المحرّر.
     const composite = async (tag) => {
+      // ‏blur: زجاجُ النظام يموّه ما خلفه ويصبغه ويخبّئه — فرقُ لونين خلفه لا يقيسه (قِيس: ‎0‎ ومادّتُه ظاهرة)؛ فيُسأل مديرُ النوافذ عن مادّتها.
+      if (c.mode === "blur") {
+        const b = probe("info").backdrop;
+        if (b === 3) ok(tag.replace("بالبكسل", "مادّةُ النظام"), "Acrylic (‏DWMWA_SYSTEMBACKDROP_TYPE = 3)");
+        else bad(tag.replace("بالبكسل", "مادّةُ النظام"), `${b} لا 3 (Acrylic)`);
+        return;
+      }
       if (!FOREGROUND) return;
       const p = await cdp.evaluate(read);
       const [sl, st, sr, sb] = p.side, [el, et, er, eb] = p.editor, d = p.dpr;
       const gapX = sl > er ? (er + sl) / 2 : (sr + el) / 2;
-      const pts = [[gapX, (st + sb) / 2], [(sl + sr) / 2, sb - 40], [(el + er) / 2, (et + eb) / 2]]
+      const pts = [[gapX, st + (sb - st) / 3], [(sl + sr) / 2, (st + sb) / 2], [(el + er) / 2, (et + eb) / 2]]
         .map(([x, y]) => `${Math.round(x * d)},${Math.round(y * d)}`).join(";");
       const m = probe("behind", ["-Color", "#FF00FF", "-Points", pts]), g = probe("behind", ["-Color", "#00FF00", "-Points", pts]);
       const t = m.pixels.map((pm, i) => +(((pm[0] - g.pixels[i][0]) + (g.pixels[i][1] - pm[1]) + (pm[2] - g.pixels[i][2])) / 765).toFixed(3));
-      // ‏blur: زجاجُ النظام يموّه ما خلفه ويصبغه، فالنسبةُ أدنى من ‎20%‎ وليست صفرًا؛ و‏clear بعينها.
-      const okGap = c.mode === "blur" ? t[0] > 0.03 && t[0] <= want.gap + 0.03 : near(t[0], want.gap, 0.03);
+      const okGap = near(t[0], want.gap, 0.03);
       if (okGap && t[1] <= want.side + 0.03 && t[2] <= 0.01) ok(tag, `يُرى ما خلفها: الفجوة ${t[0]} · البطاقة ${t[1]} · المحرّر ${t[2]}`);
       else bad(tag, JSON.stringify({ got: t, want, m: m.pixels, g: g.pixels }));
     };

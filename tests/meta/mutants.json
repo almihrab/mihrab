@@ -12998,6 +12998,126 @@
       "why": "[القسم 6ب — مظهرُ الزجاج] الداكنةُ بلا إطار.",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "backdrop-card-floor-low",
+      "file": "patches/mihrab-glass.css",
+      "old": "--mihrab-glass-tint: max(75%,",
+      "new": "--mihrab-glass-tint: max(70%,",
+      "expect": "فوق الأبيض",
+      "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] البطاقاتُ ‎70%‎: نصُّها فوق سطح مكتبٍ أبيض دون ‎4.5:1‎.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "backdrop-menu-floor-low",
+      "file": "patches/mihrab-glass.css",
+      "old": "max(65%, calc(var(--modern-ui-glass-opacity, 80%) - 10%)), transparent);\n\t\t\t}",
+      "new": "max(55%, calc(var(--modern-ui-glass-opacity, 80%) - 10%)), transparent);\n\t\t\t}",
+      "expect": "نافذةٌ شفّافة",
+      "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] القوائمُ ‎55%‎ فوق الأبيض في الداكنة دون ‎4.5:1‎.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "backdrop-popup-floor-low",
+      "file": "patches/mihrab-glass.css",
+      "old": "var(--modern-ui-solid-quick-input-background) max(45%,",
+      "new": "var(--modern-ui-solid-quick-input-background) max(35%,",
+      "expect": "بأرضيّتين",
+      "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] لوحةُ الأوامر بأرضيّةٍ غيرِ أرضيّة الإشعارات — والحارسُ يقيس واحدة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "backdrop-shell-more-transparent",
+      "file": "patches/mihrab-glass.css",
+      "old": "--mihrab-window-shell: 80%;",
+      "new": "--mihrab-window-shell: 50%;",
+      "expect": "نافذةٌ شفّافة",
+      "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] قشرةٌ شفّافةٌ ‎50%‎ ببطاقاتٍ ‎75%‎: لا يُقرأ النصُّ فوق الأسود أو الأبيض.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "backdrop-grid-solid",
+      "file": "patches/mihrab-glass.css",
+      "old": "> .monaco-grid-view {\n\t\t\t\tbackground-color: transparent;\n\t\t\t}",
+      "new": "> .monaco-grid-view {\n\t\t\t\tbackground-color: var(--modern-ui-shell-background);\n\t\t\t}",
+      "expect": "الشبكةُ ترسم القشرةَ ثانيةً",
+      "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] الشبكةُ ترسم القشرةَ مُصمَتةً فوق الشفّافة فلا يُرى شيء.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "backdrop-floor-replaces-setting",
+      "file": "patches/mihrab-glass.css",
+      "old": "--mihrab-glass-tint: max(75%, calc(var(--mihrab-glass-tint-base) + var(--modern-ui-glass-opacity, 80%) - 80%));",
+      "new": "--mihrab-glass-tint: 75%;",
+      "expect": "ليست أرضيّةً فوق صيغة المُصمَتة",
+      "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] الأرضيّةُ تحلّ محلَّ إعداد المستخدم فلا يكثّف البطاقاتِ فوقها.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "backdrop-mode-renamed",
+      "file": "build/patch_window_backdrop.py",
+      "old": "export function mihrabBackdropCss(mode: 'blur' | 'clear'): string {",
+      "new": "export function mihrabBackdropCss(mode: 'acrylic' | 'clear'): string {",
+      "expect": "والورقةُ تسأل",
+      "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] الرقعةُ تُعلِم بنوعٍ لا تسأله الورقةُ فلا تشفّ القشرةُ معه.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "backdrop-default-clear",
+      "file": "build/patch_window_backdrop.py",
+      "old": "\"\treturn Number(release().split('.')[2]) >= 22621 ? 'blur' : undefined;\\n\"\n                \"}\\n\"",
+      "new": "\"\treturn 'clear';\\n\"\n                \"}\\n\"",
+      "expect": "وما سواهما (والغيابُ) زجاجُ النظام",
+      "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] غيابُ المفتاح «صافية» — نافذةٌ بلا إطارٍ يُسحَب لكلّ مستخدم.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "backdrop-pkg-default-clear",
+      "file": "extensions/mihrab-welcome/package.json",
+      "old": "\"default\": \"blur\",",
+      "new": "\"default\": \"clear\",",
+      "expect": "وافتراضُها blur",
+      "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] الإعدادُ يقول «صافية» والعمليّةُ الرئيسةُ تفعل «مموَّهة».",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "backdrop-solid-on-save",
+      "file": "build/patch_window_backdrop.py",
+      "old": "\"\t\t\t\tif (!mihrabBackdropWindows.has(window)) {\\n\"",
+      "new": "\"\t\t\t\tif (true) {\\n\"",
+      "expect": "يعيد النافذةَ الشفّافةَ مُصمَتة",
+      "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] حفظُ الألوان يعيد النافذةَ مُصمَتةً بصمت.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "backdrop-fullscreen-asks-electron",
+      "file": "build/patch_window_backdrop.py",
+      "old": "\"\t\t\treturn this.mihrabEmulatedFullScreen; // \" + MARK + \"\\n\"",
+      "new": "\"\t\t\t// \" + MARK + \"\\n\"",
+      "expect": "F11 يدخل ولا يخرج",
+      "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] حالُ الشاشة الكاملة تُسأل عن Electron — F11 في «صافية» يدخل ولا يخرج.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "backdrop-fullscreen-not-recorded",
+      "file": "build/patch_window_backdrop.py",
+      "old": "\"\t\t\tthis.mihrabEmulatedFullScreen = fullscreen; // \" + MARK + \"\\n\"",
+      "new": "\"\t\t\t// \" + MARK + \"\\n\"",
+      "expect": "F11 يدخل ولا يخرج",
+      "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] الحالُ لا تُحفَظ عند طلبها — تبقى ‏false فيطلب F11 الدخولَ أبدًا.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
     }
   ]
 }
