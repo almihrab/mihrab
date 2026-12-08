@@ -36,7 +36,8 @@ sys.path.insert(0, HERE)
 # ‏إطارُ الفحص المشترك في وحدته [TST-04]. الأسماءُ هنا نسخٌ منه: يبدّلها اختبارٌ بـ`patched(...)` لا بإسناد.
 from lint_checks import core  # noqa: E402,F401
 from lint_checks.core import (  # noqa: E402
-    BUILD, B, M, REQUIRE_UPSTREAM, ROOT, _checks, _product, _read, _upstream, _upstream_skips, _urls_mod, check)
+    BUILD, B, M, REQUIRE_UPSTREAM, ROOT, _bash, _checks, _product, _read, _upstream, _upstream_skips, _urls_mod,
+    check)
 
 # ‏الحزمةُ تُخزَّن في العمليّة باسمها (‏`sys.modules["lint_checks.core"]`): نقطةُ دخولٍ من نسخة عملٍ أخرى
 # تُحمَّل في العمليّة نفسِها كانت ستقيس بإطار الأولى وجذرِها بلا كلمة.
@@ -1019,6 +1020,10 @@ from lint_checks import inject  # noqa: E402,F401
 
 # ───────────────────── L0-3: اتّساق مانيفست الرُقَع ← lint_checks/manifest.py (يُستورَد هنا ليبقى ترتيبُ الفحوص) ─────────────
 from lint_checks import manifest  # noqa: E402,F401
+
+
+# ───────── L0-3ب: خطّةُ التطبيق (APPLY_STEPS) ومنفِّذُها ← lint_checks/apply_plan.py (يُستورَد هنا ليبقى ترتيبُ الفحوص) ─────────
+from lint_checks import apply_plan  # noqa: E402,F401
 
 
 # ───────── L0-4، L0-4ب: هويّةُ المنتج ← lint_checks/product.py (يُستورَد هنا ليبقى ترتيبُ الفحوص) ─────────
@@ -5240,22 +5245,6 @@ def _branding_stage_sources():
     # واتّساقُ الجداول (أسماءُ التجهيز = أسماءُ الحقن …) في _branding_inject_table.
     errs = _stage_all_errors(_stage_lines(), _stage_outside())
     assert not errs, " · ".join(errs)
-
-
-def _bash():
-    """‏bash لتشغيل كتل الصدفة: على ويندوز Git Bash (لا bash‏ WSL في System32 الذي لا يفهم مسارات C:/)."""
-    import shutil
-    if os.name == "nt":
-        cands = [r"C:\Program Files\Git\bin\bash.exe", r"C:\Program Files\Git\usr\bin\bash.exe"]
-        git = shutil.which("git")
-        if git:  # ‏<Git>/cmd/git.exe أو <Git>/bin/git.exe (‏scoop، قرصٌ آخر) ⇒ <Git>/bin/bash.exe
-            base = os.path.dirname(os.path.dirname(os.path.realpath(git)))
-            cands += [os.path.join(base, "bin", "bash.exe"), os.path.join(base, "usr", "bin", "bash.exe")]
-        for c in cands:
-            if os.path.isfile(c):
-                return c
-    b = shutil.which("bash")
-    return None if b and os.name == "nt" and "system32" in b.lower() else b
 
 
 def _run_bash_snippet(text):
@@ -9834,13 +9823,14 @@ def _every_advertised_platform_is_actually_built():
 
 @check("سكربتاتُ البناء تطبع العربيّةَ بـUTF-8 لا بترميز الطرفيّة [ENC-01]")
 def _scripts_print_utf8():
-    """كلُّ بايثون في `build/` و`tests/bundle/` يطبع نصًّا غيرَ ASCII يحوّل خرجَه إلى UTF-8.
+    """كلُّ بايثون في `build/` و`tests/bundle/` و`patches/` و`tests/apply/` يطبع نصًّا غيرَ ASCII يحوّل خرجَه إلى UTF-8.
 
     على ويندوز في CI خرجُ بايثون أنبوبٌ بترميز النظام (cp1252) لا يحمل العربيّة: سقط
     `build/lib/help_data.py` بعد أن كتب بياناته، فأسقط بناءَي ويندوز (#51) وماك ولينكس خضراء.
     والإصلاحُ في كلّ سكربت: ‏`reconfigure(encoding="utf-8")` — استدعاءً في الشيفرة لا كلمةً في تعليق.
     و`tests/bundle/` معها لأنّ L2 يُشغَّل على المنصّات الخمس. وما يرث التحويلَ باستيراد وحدةٍ
-    (‏`tests/docs/`) لا يُفحَص ساكنًا هنا، بل تشغيلًا في `quick-windows`."""
+    (‏`tests/docs/`) لا يُفحَص ساكنًا هنا، بل تشغيلًا في `quick-windows`. و`patches/` (المنفِّذ) و`tests/apply/`
+    (‏L1 وأداةُ التكافؤ) يُشغَّلان من البناء والطرفيّة كذلك — ويُحلَّلان هنا، فخطأُ صياغةٍ فيهما يُحمِّر الفحص."""
     import ast as _ast
 
     def _reconfigures(tree):
@@ -9850,7 +9840,9 @@ def _scripts_print_utf8():
                            and str(k.value.value).lower().replace("-", "") == "utf8" for k in n.keywords)
                    for n in _ast.walk(tree))
     files = sorted(glob.glob(os.path.join(ROOT, "build", "**", "*.py"), recursive=True)
-                   + glob.glob(os.path.join(ROOT, "tests", "bundle", "**", "*.py"), recursive=True))
+                   + glob.glob(os.path.join(ROOT, "tests", "bundle", "**", "*.py"), recursive=True)
+                   + glob.glob(os.path.join(ROOT, "patches", "*.py"))
+                   + glob.glob(os.path.join(ROOT, "tests", "apply", "*.py")))
     assert files, "لا بايثون في build/ ولا tests/bundle/ — الفحصُ يقيس الهواء [ENC-01]"
     bad = []
     for f in files:
@@ -9967,6 +9959,8 @@ CLIMB_ALLOWED = {
         "المشغّلُ في جذر tests/ ويبقى فيه بعد النقل؛ `..` منه هو جذرُ المستودع دائمًا",
     ("tests/bundle/check_injected.py", "os.path.dirname(os.path.dirname(_apps[0]))"):
         "يصعد داخل حزمة التطبيق المبنيّة (‏resources/app ← الجذر المُوزَّع)، لا داخل المستودع",
+    ("tests/apply/executor_equivalence.py", "os.path.dirname(os.path.dirname(os.path.realpath(git)))"):
+        "يصعد داخل تثبيت Git (‏<Git>/cmd/git.exe ← <Git>) ليجد bash.exe، لا داخل المستودع — كـ`lint_checks/core._bash`",
     ("tests/docs/site_guard/core.py", "DOCS_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))"):
         "‏site_guard حزمةٌ فرعيّةٌ من docs/ تنتقل معها؛ أبوها هو docs/ أينما كانت",
     ("tests/docs/dl_sandbox.js", "'data-base' ? '..'"):
@@ -9987,7 +9981,7 @@ CLIMB_ALLOWED = {
         "يصعد من مجلّد git.exe المثبَّت إلى bash.exe بجواره، لا داخل المستودع",
     ("tests/static/test_app_deploy.py", '(os.pardir, "bin", "bash.exe"), (os.pardir, os.pardir, "bin", "bash.exe")'):
         "يصعد من مجلّد git.exe المثبَّت إلى bash.exe بجواره، لا داخل المستودع",
-    ("tests/static/lint_patchers.py", "os.path.dirname(os.path.dirname(os.path.realpath(git)))"):
+    ("tests/static/lint_checks/core.py", "os.path.dirname(os.path.dirname(os.path.realpath(git)))"):
         "يصعد من git.exe المثبَّت إلى جذر Git لإيجاد bash.exe، لا داخل المستودع",
 }
 
