@@ -1511,9 +1511,12 @@ async function measureWindow() {
         dpr: devicePixelRatio, side: r(sb), editor: r(ed) }; })()`;
     let cdp;
     const pageCheck = async (tag) => {
-      const page = await cdp.evaluate(read);
       // و‏html وbody شفّافان حيث يُرى ما خلف النافذة (يحقنهما ‏mihrabBackdropCss) — وإلّا غطّى لونُ الصفحة ما خلف القشرة.
-      if (page.mode === c.mode && near(page.shell, want.shell) && near(page.card, want.card) && (!c.mode || (page.grid === 0 && page.page === 0)))
+      const good = (p) => p.mode === c.mode && near(p.shell, want.shell) && near(p.card, want.card) && (!c.mode || (p.grid === 0 && p.page === 0));
+      // تحت الحِمل تُقرأ الصفحةُ قبل أن تسري ورقةُ الزجاج (قِيس: القشرةُ ‎1‎ والنوعُ مُعلَمٌ بعد ‎3‎ ثوانٍ) — فتُنتظَر حتّى ‎10‎ ثوانٍ، والحكمُ لآخر قراءة.
+      let page = await cdp.evaluate(read);
+      for (let t = Date.now(); !good(page) && Date.now() - t < 10000; page = await cdp.evaluate(read)) await sleep(500);
+      if (good(page))
         ok(`${tag} الصفحة: النوعُ «${c.mode || "بلا"}»، والقشرةُ ${page.shell}، والبطاقةُ ${page.card}${c.mode ? "، وhtml وbody شفّافان" : ""}`);
       else bad(`${tag} الصفحة`, JSON.stringify({ got: page, want: { mode: c.mode, ...want } }));
       return page;
@@ -1591,7 +1594,9 @@ async function measureWindow() {
       cdp.close();
       await sleep(2500);
       cdp = await attach();
-      if (!await waitFor(cdp, `!!document.querySelector(".part.editor .view-line")`)) bad(`[${c.tag}] بعد إعادة التحميل`, "لم تكتمل المنضدة");
+      // بعد التحميل لم يظهر ‏.view-line في ‎60‎ ثانيةً في جولتين (الملفُّ المفتوحُ من سطر الأوامر لا يُعاد) — فالمنضدةُ تُعرَف بقائمة الشريط،
+      // والحكمُ لفحص الصفحة بعدها.
+      if (!await waitFor(cdp, `!!document.querySelector(".part.sidebar .monaco-list-row")`, 30000)) bad(`[${c.tag}] بعد إعادة التحميل`, "لم تكتمل المنضدة");
       await sleep(2000);
       await pageCheck(`[${c.tag}] بعد إعادة التحميل:`);
       cdp.close();
