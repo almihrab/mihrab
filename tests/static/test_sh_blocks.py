@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""[SRC-01] محلِّلُ عمق الكتل في lint_patchers.py على الحالات التي أخطأ فيها.
+"""[SRC-01] محلِّلُ عمق الكتل (‏lint_checks/_sh.py) على الحالات التي أخطأ فيها.
 
 شاهدُه في الحارس أن ينتهيَ `build.sh` على عمقِ صفر. وأوّلُ صياغةٍ له كانت تنتهي على صفرٍ
 **وهي عمياء**: اقتباسٌ متداخل (`"${V:-$(grep '"node"' f)}"`) قلب حالتَها فطمست ستَّمئة سطر،
@@ -7,7 +7,6 @@
 
     python tests/static/test_sh_blocks.py
 """
-import importlib.util
 import os
 import sys
 
@@ -15,9 +14,11 @@ for _s in (sys.stdout, sys.stderr):
     _s.reconfigure(encoding="utf-8")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-spec = importlib.util.spec_from_file_location("_lint_patchers", os.path.join(HERE, "lint_patchers.py"))
-lp = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(lp)
+# ‏بلا ‎__pycache__‎ للمساعد، كنقطة الدخول (‏lint_patchers.py): طفراتُ `sh-*` تُزرَع في _sh.py، وبايتكودٌ
+# مختومٌ بالثانية والحجم كان سيُبقي طفرةً بالحجم نفسِه تُزال في الثانية نفسِها.
+sys.dont_write_bytecode = True
+sys.path.insert(0, HERE)
+from lint_checks import _sh  # noqa: E402
 
 # (الوصف، النصّ، العمقُ المنتظَر لسطر «MARK»). والعمقُ عند بداية السطر.
 CASES = [
@@ -96,11 +97,11 @@ CASES = [
 bad = ran = 0
 for label, text, want in CASES:
     ran += 1
-    end, depths, neg = lp._sh_block_depths(text)
+    end, depths, neg = _sh._sh_block_depths(text)
     lines = text.split("\n")
     idx = [i for i, l in enumerate(lines) if "MARK" in l]
     got = depths[idx[0]] if idx else "؟"
-    visible = bool(idx) and "MARK" in lp._sh_blank(text).split("\n")[idx[0]]
+    visible = bool(idx) and "MARK" in _sh._sh_blank(text).split("\n")[idx[0]]
     ok = end == 0 and neg is None and got == want and visible
     print(("  ✅ " if ok else "  ❌ ") + label
           + ("" if ok else f" — عمق {got} لا {want}، النهاية {end}، الهبوط {neg}، مرئيّ {visible}"))
