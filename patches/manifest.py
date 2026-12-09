@@ -157,6 +157,9 @@ APPLY_STEPS = [
     # أيقوناتُ أنواع الملفّات [BR-07]: كلُّ لغةٍ يرسمها المنبع بـdefault (Rust وLua…) تُوجَّه إلى أيقونتها في سجلّ
     # ويندوز (‏code.iss) وفي Info.plist (‏electron.ts)، وتُضمّ أيقوناتُ ويندوز الجديدة إلى قائمة التحزيم (‏gulpfile).
     ("patcher", "build/patch_filetype_icons.py", "."),
+    # مثبِّتُ ويندوز بالعربيّة [INS-01]: ‏code.iss يسرد ثلاثَ عشرةَ لغةً ليس فيها العربيّة، فكان المعالجُ إنجليزيًّا
+    # على كلّ جهاز. العربيّةُ أوّلًا بلا سؤال، ورسائلُ المنبع الخاصّة معرَّبةٌ في السكربت نفسِه.
+    ("patcher", "build/patch_installer_arabic.py", "."),
     # ‏`patch_esbuild_fileurl.py` [م-٣٢] تقاعد مع ترقية 1.143: المنبعُ اعتمد الإصلاحَ
     # نفسَه حرفيًّا (`fileURLToPath(import.meta.resolve('typescript'))`)، فصار المرقِّعُ
     # لا يغيّر شيئًا — وأمسك L1 ذلك («لم يتغيّر أيّ ملفّ»).
@@ -187,6 +190,7 @@ ROOT_PATCHER_FILES_ATTR = {
     "patch_settings_labels.py": "FILES",
     "patch_win_metadata.py": "FILES",
     "patch_filetype_icons.py": "FILES",
+    "patch_installer_arabic.py": "FILES",
     "patch_welcome_web_entries.py": "FILES",
     "patch_policy_links.py": "FILES",
     "patch_floating_gap.py": "FILES",
@@ -317,6 +321,8 @@ REFERENCE_FILES = [
     # ‏قائمةُ التحزيم وأنواعُ Info.plist: يشتقّ منها L0 أنواعَ الملفّات التي نستبدل أيقوناتِها (BRANDING_FILETYPES_*).
     "build/gulpfile.vscode.ts",
     "build/lib/electron.ts",
+    # ‏رسائلُ المثبِّت التي يدهس بها المنبعُ ترجمةَ Inno [INS-01]: يشتقّ منها test_installer_arabic ما يلزمه عربيّة.
+    "build/win32/i18n/messages.en.isl",
 ]
 
 # ‏**عقودُ المنبع التي تعتمد عليها ورقةُ الزجاج** (patches/mihrab-glass.css) ولا يرقّعها مرقِّع: أسماءُ

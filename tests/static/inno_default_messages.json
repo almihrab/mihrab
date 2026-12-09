@@ -1,0 +1,537 @@
+{
+ "_comment": "[INS-01] مفاتيحُ [Messages] في Default.isl من innosetup 6.4.1 ورموزُ كلٍّ منها (%1…%9 و%n و[name]). ISCC يتجاهل مفتاحًا مجهولًا بتحذيرٍ ويخرج 0، فيُشحَن النصُّ الرسميُّ صامتًا: هذا الجدولُ يمسكه في CI. يُولَّد من Default.isl ويقارنه به test_installer_arabic حين يحضر innosetup.",
+ "innosetup": "6.4.1",
+ "messages": {
+  "SetupAppTitle": [],
+  "SetupWindowTitle": [
+   "%1"
+  ],
+  "UninstallAppTitle": [],
+  "UninstallAppFullTitle": [
+   "%1"
+  ],
+  "InformationTitle": [],
+  "ConfirmTitle": [],
+  "ErrorTitle": [],
+  "SetupLdrStartupMessage": [
+   "%1"
+  ],
+  "LdrCannotCreateTemp": [],
+  "LdrCannotExecTemp": [],
+  "HelpTextNote": [],
+  "LastErrorMessage": [
+   "%1",
+   "%2",
+   "%3",
+   "%n",
+   "%n"
+  ],
+  "SetupFileMissing": [
+   "%1"
+  ],
+  "SetupFileCorrupt": [],
+  "SetupFileCorruptOrWrongVer": [],
+  "InvalidParameter": [
+   "%1",
+   "%n",
+   "%n"
+  ],
+  "SetupAlreadyRunning": [],
+  "WindowsVersionNotSupported": [],
+  "WindowsServicePackRequired": [
+   "%1",
+   "%2"
+  ],
+  "NotOnThisPlatform": [
+   "%1"
+  ],
+  "OnlyOnThisPlatform": [
+   "%1"
+  ],
+  "OnlyOnTheseArchitectures": [
+   "%1",
+   "%n",
+   "%n"
+  ],
+  "WinVersionTooLowError": [
+   "%1",
+   "%2"
+  ],
+  "WinVersionTooHighError": [
+   "%1",
+   "%2"
+  ],
+  "AdminPrivilegesRequired": [],
+  "PowerUserPrivilegesRequired": [],
+  "SetupAppRunningError": [
+   "%1",
+   "%n",
+   "%n"
+  ],
+  "UninstallAppRunningError": [
+   "%1",
+   "%n",
+   "%n"
+  ],
+  "PrivilegesRequiredOverrideTitle": [],
+  "PrivilegesRequiredOverrideInstruction": [],
+  "PrivilegesRequiredOverrideText1": [
+   "%1"
+  ],
+  "PrivilegesRequiredOverrideText2": [
+   "%1"
+  ],
+  "PrivilegesRequiredOverrideAllUsers": [],
+  "PrivilegesRequiredOverrideAllUsersRecommended": [],
+  "PrivilegesRequiredOverrideCurrentUser": [],
+  "PrivilegesRequiredOverrideCurrentUserRecommended": [],
+  "ErrorCreatingDir": [
+   "%1"
+  ],
+  "ErrorTooManyFilesInDir": [
+   "%1"
+  ],
+  "ExitSetupTitle": [],
+  "ExitSetupMessage": [
+   "%n",
+   "%n",
+   "%n",
+   "%n"
+  ],
+  "AboutSetupMenuItem": [],
+  "AboutSetupTitle": [],
+  "AboutSetupMessage": [
+   "%1",
+   "%1",
+   "%2",
+   "%3",
+   "%4",
+   "%n",
+   "%n",
+   "%n",
+   "%n"
+  ],
+  "AboutSetupNote": [],
+  "TranslatorNote": [],
+  "ButtonBack": [],
+  "ButtonNext": [],
+  "ButtonInstall": [],
+  "ButtonOK": [],
+  "ButtonCancel": [],
+  "ButtonYes": [],
+  "ButtonYesToAll": [],
+  "ButtonNo": [],
+  "ButtonNoToAll": [],
+  "ButtonFinish": [],
+  "ButtonBrowse": [],
+  "ButtonWizardBrowse": [],
+  "ButtonNewFolder": [],
+  "SelectLanguageTitle": [],
+  "SelectLanguageLabel": [],
+  "ClickNext": [],
+  "BeveledLabel": [],
+  "BrowseDialogTitle": [],
+  "BrowseDialogLabel": [],
+  "NewFolderName": [],
+  "WelcomeLabel1": [
+   "[name]"
+  ],
+  "WelcomeLabel2": [
+   "%n",
+   "%n"
+  ],
+  "WizardPassword": [],
+  "PasswordLabel1": [],
+  "PasswordLabel3": [],
+  "PasswordEditLabel": [],
+  "IncorrectPassword": [],
+  "WizardLicense": [],
+  "LicenseLabel": [],
+  "LicenseLabel3": [],
+  "LicenseAccepted": [],
+  "LicenseNotAccepted": [],
+  "WizardInfoBefore": [],
+  "InfoBeforeLabel": [],
+  "InfoBeforeClickLabel": [],
+  "WizardInfoAfter": [],
+  "InfoAfterLabel": [],
+  "InfoAfterClickLabel": [],
+  "WizardUserInfo": [],
+  "UserInfoDesc": [],
+  "UserInfoName": [],
+  "UserInfoOrg": [],
+  "UserInfoSerial": [],
+  "UserInfoNameRequired": [],
+  "WizardSelectDir": [],
+  "SelectDirDesc": [
+   "[name]"
+  ],
+  "SelectDirLabel3": [
+   "[name]"
+  ],
+  "SelectDirBrowseLabel": [],
+  "DiskSpaceGBLabel": [
+   "[gb]"
+  ],
+  "DiskSpaceMBLabel": [
+   "[mb]"
+  ],
+  "CannotInstallToNetworkDrive": [],
+  "CannotInstallToUNCPath": [],
+  "InvalidPath": [
+   "%n",
+   "%n",
+   "%n",
+   "%n",
+   "%n",
+   "%n"
+  ],
+  "InvalidDrive": [],
+  "DiskSpaceWarningTitle": [],
+  "DiskSpaceWarning": [
+   "%1",
+   "%2",
+   "%n",
+   "%n"
+  ],
+  "DirNameTooLong": [],
+  "InvalidDirName": [],
+  "BadDirName32": [
+   "%1",
+   "%n",
+   "%n"
+  ],
+  "DirExistsTitle": [],
+  "DirExists": [
+   "%1",
+   "%n",
+   "%n",
+   "%n",
+   "%n"
+  ],
+  "DirDoesntExistTitle": [],
+  "DirDoesntExist": [
+   "%1",
+   "%n",
+   "%n",
+   "%n",
+   "%n"
+  ],
+  "WizardSelectComponents": [],
+  "SelectComponentsDesc": [],
+  "SelectComponentsLabel2": [],
+  "FullInstallation": [],
+  "CompactInstallation": [],
+  "CustomInstallation": [],
+  "NoUninstallWarningTitle": [],
+  "NoUninstallWarning": [
+   "%1",
+   "%n",
+   "%n",
+   "%n",
+   "%n",
+   "%n",
+   "%n"
+  ],
+  "ComponentSize1": [
+   "%1"
+  ],
+  "ComponentSize2": [
+   "%1"
+  ],
+  "ComponentsDiskSpaceGBLabel": [
+   "[gb]"
+  ],
+  "ComponentsDiskSpaceMBLabel": [
+   "[mb]"
+  ],
+  "WizardSelectTasks": [],
+  "SelectTasksDesc": [],
+  "SelectTasksLabel2": [
+   "[name]"
+  ],
+  "WizardSelectProgramGroup": [],
+  "SelectStartMenuFolderDesc": [],
+  "SelectStartMenuFolderLabel3": [],
+  "SelectStartMenuFolderBrowseLabel": [],
+  "MustEnterGroupName": [],
+  "GroupNameTooLong": [],
+  "InvalidGroupName": [],
+  "BadGroupName": [
+   "%1",
+   "%n",
+   "%n"
+  ],
+  "NoProgramGroupCheck2": [],
+  "WizardReady": [],
+  "ReadyLabel1": [
+   "[name]"
+  ],
+  "ReadyLabel2a": [],
+  "ReadyLabel2b": [],
+  "ReadyMemoUserInfo": [],
+  "ReadyMemoDir": [],
+  "ReadyMemoType": [],
+  "ReadyMemoComponents": [],
+  "ReadyMemoGroup": [],
+  "ReadyMemoTasks": [],
+  "DownloadingLabel": [],
+  "ButtonStopDownload": [],
+  "StopDownload": [],
+  "ErrorDownloadAborted": [],
+  "ErrorDownloadFailed": [
+   "%1",
+   "%2"
+  ],
+  "ErrorDownloadSizeFailed": [
+   "%1",
+   "%2"
+  ],
+  "ErrorFileHash1": [
+   "%1"
+  ],
+  "ErrorFileHash2": [
+   "%1",
+   "%2"
+  ],
+  "ErrorProgress": [
+   "%1",
+   "%2"
+  ],
+  "ErrorFileSize": [
+   "%1",
+   "%2"
+  ],
+  "ExtractionLabel": [],
+  "ButtonStopExtraction": [],
+  "StopExtraction": [],
+  "ErrorExtractionAborted": [],
+  "ErrorExtractionFailed": [
+   "%1"
+  ],
+  "WizardPreparing": [],
+  "PreparingDesc": [
+   "[name]"
+  ],
+  "PreviousInstallNotCompleted": [
+   "%n",
+   "%n",
+   "[name]"
+  ],
+  "CannotContinue": [],
+  "ApplicationsFound": [],
+  "ApplicationsFound2": [],
+  "CloseApplications": [],
+  "DontCloseApplications": [],
+  "ErrorCloseApplications": [],
+  "PrepareToInstallNeedsRestart": [
+   "%n",
+   "%n",
+   "[name]"
+  ],
+  "WizardInstalling": [],
+  "InstallingLabel": [
+   "[name]"
+  ],
+  "FinishedHeadingLabel": [
+   "[name]"
+  ],
+  "FinishedLabelNoIcons": [
+   "[name]"
+  ],
+  "FinishedLabel": [
+   "[name]"
+  ],
+  "ClickFinish": [],
+  "FinishedRestartLabel": [
+   "[name]"
+  ],
+  "FinishedRestartMessage": [
+   "%n",
+   "%n",
+   "[name]"
+  ],
+  "ShowReadmeCheck": [],
+  "YesRadio": [],
+  "NoRadio": [],
+  "RunEntryExec": [
+   "%1"
+  ],
+  "RunEntryShellExec": [
+   "%1"
+  ],
+  "ChangeDiskTitle": [],
+  "SelectDiskLabel2": [
+   "%1",
+   "%n",
+   "%n"
+  ],
+  "PathLabel": [],
+  "FileNotInDir2": [
+   "%1",
+   "%2"
+  ],
+  "SelectDirectoryLabel": [],
+  "SetupAborted": [
+   "%n",
+   "%n"
+  ],
+  "AbortRetryIgnoreSelectAction": [],
+  "AbortRetryIgnoreRetry": [],
+  "AbortRetryIgnoreIgnore": [],
+  "AbortRetryIgnoreCancel": [],
+  "StatusClosingApplications": [],
+  "StatusCreateDirs": [],
+  "StatusExtractFiles": [],
+  "StatusCreateIcons": [],
+  "StatusCreateIniEntries": [],
+  "StatusCreateRegistryEntries": [],
+  "StatusRegisterFiles": [],
+  "StatusSavingUninstall": [],
+  "StatusRunProgram": [],
+  "StatusRestartingApplications": [],
+  "StatusRollback": [],
+  "ErrorInternal2": [
+   "%1"
+  ],
+  "ErrorFunctionFailedNoCode": [
+   "%1"
+  ],
+  "ErrorFunctionFailed": [
+   "%1",
+   "%2"
+  ],
+  "ErrorFunctionFailedWithMessage": [
+   "%1",
+   "%2",
+   "%3",
+   "%n"
+  ],
+  "ErrorExecutingProgram": [
+   "%1",
+   "%n"
+  ],
+  "ErrorRegOpenKey": [
+   "%1",
+   "%2",
+   "%n"
+  ],
+  "ErrorRegCreateKey": [
+   "%1",
+   "%2",
+   "%n"
+  ],
+  "ErrorRegWriteKey": [
+   "%1",
+   "%2",
+   "%n"
+  ],
+  "ErrorIniEntry": [
+   "%1"
+  ],
+  "FileAbortRetryIgnoreSkipNotRecommended": [],
+  "FileAbortRetryIgnoreIgnoreNotRecommended": [],
+  "SourceIsCorrupted": [],
+  "SourceDoesntExist": [
+   "%1"
+  ],
+  "ExistingFileReadOnly2": [],
+  "ExistingFileReadOnlyRetry": [],
+  "ExistingFileReadOnlyKeepExisting": [],
+  "ErrorReadingExistingDest": [],
+  "FileExistsSelectAction": [],
+  "FileExists2": [],
+  "FileExistsOverwriteExisting": [],
+  "FileExistsKeepExisting": [],
+  "FileExistsOverwriteOrKeepAll": [],
+  "ExistingFileNewerSelectAction": [],
+  "ExistingFileNewer2": [],
+  "ExistingFileNewerOverwriteExisting": [],
+  "ExistingFileNewerKeepExisting": [],
+  "ExistingFileNewerOverwriteOrKeepAll": [],
+  "ErrorChangingAttr": [],
+  "ErrorCreatingTemp": [],
+  "ErrorReadingSource": [],
+  "ErrorCopying": [],
+  "ErrorReplacingExistingFile": [],
+  "ErrorRestartReplace": [],
+  "ErrorRenamingTemp": [],
+  "ErrorRegisterServer": [
+   "%1"
+  ],
+  "ErrorRegSvr32Failed": [
+   "%1"
+  ],
+  "ErrorRegisterTypeLib": [
+   "%1"
+  ],
+  "UninstallDisplayNameMark": [
+   "%1",
+   "%2"
+  ],
+  "UninstallDisplayNameMarks": [
+   "%1",
+   "%2",
+   "%3"
+  ],
+  "UninstallDisplayNameMark32Bit": [],
+  "UninstallDisplayNameMark64Bit": [],
+  "UninstallDisplayNameMarkAllUsers": [],
+  "UninstallDisplayNameMarkCurrentUser": [],
+  "ErrorOpeningReadme": [],
+  "ErrorRestartingComputer": [],
+  "UninstallNotFound": [
+   "%1"
+  ],
+  "UninstallOpenError": [
+   "%1"
+  ],
+  "UninstallUnsupportedVer": [
+   "%1"
+  ],
+  "UninstallUnknownEntry": [
+   "%1"
+  ],
+  "ConfirmUninstall": [
+   "%1"
+  ],
+  "UninstallOnlyOnWin64": [],
+  "OnlyAdminCanUninstall": [],
+  "UninstallStatusLabel": [
+   "%1"
+  ],
+  "UninstalledAll": [
+   "%1"
+  ],
+  "UninstalledMost": [
+   "%1",
+   "%n",
+   "%n"
+  ],
+  "UninstalledAndNeedsRestart": [
+   "%1",
+   "%n",
+   "%n"
+  ],
+  "UninstallDataCorrupted": [
+   "%1"
+  ],
+  "ConfirmDeleteSharedFileTitle": [],
+  "ConfirmDeleteSharedFile2": [
+   "%n",
+   "%n"
+  ],
+  "SharedFileNameLabel": [],
+  "SharedFileLocationLabel": [],
+  "WizardUninstalling": [],
+  "StatusUninstalling": [
+   "%1"
+  ],
+  "ShutdownBlockReasonInstallingApp": [
+   "%1"
+  ],
+  "ShutdownBlockReasonUninstallingApp": [
+   "%1"
+  ]
+ }
+}

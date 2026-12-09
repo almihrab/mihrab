@@ -659,6 +659,57 @@ def _win32_tree_registry():
     print(f"  ↳ {len(ft.WIN_ICONS)} امتدادًا بأيقونتها في سجلّ ويندوز")
 
 
+def _iss_arabic_errors(iss, ar):
+    """أخطاءُ المثبِّت العربيّ [INS-01] في code.iss بعد الترقيع، و‏ar وحدةُ build/patch_installer_arabic.py. نصٌّ لا ملفّ:
+    العربيّةُ أوّلُ لغة، و‏[Setup] لا يسأل ولا يقرأ لغةَ ويندوز ولا يعيد لغةَ التثبيت السابق، وكلُّ رسالةٍ في
+    المرقِّع مكتوبةٌ بادئتُها ‏`arabic.`، ونافذتا ‏[Code] تقرآن ‏`CustomMessage` ولهما سطرٌ بلا بادئة (بلاه يرمي
+    ‏`/LANG=english` «Unknown custom message» وقتَ التشغيل لا التصريف). يُقرأ الملفُّ نصًّا فالنهاياتُ LF."""
+    import re
+    errs = []
+    sec = re.search(r"^\[Setup\]\n(.*?)(?=^\[)", iss, re.S | re.M)
+    setup = sec.group(1) if sec else ""
+    for want in ("ShowLanguageDialog=no", "LanguageDetectionMethod=none", "UsePreviousLanguage=no"):
+        if not re.search(r"^" + re.escape(want) + r"$", setup, re.M):
+            errs.append("[Setup] بلا " + want)
+    sec = re.search(r"^\[Languages\]\n(.*?)(?=^\[)", iss, re.S | re.M)
+    langs = re.findall(r'^Name: "([^"]+)"', sec.group(1) if sec else "", re.M)
+    if langs[:1] != [ar.LANGUAGE]:
+        errs.append("أوّلُ لغةٍ " + (langs[0] if langs else "لا شيء") + " لا " + ar.LANGUAGE)
+    keys = [k for k, _v in ar.MESSAGES + ar.CUSTOM_MESSAGES] + [m[0] for m in ar.CODE_MESSAGES]
+    lost = [k for k in keys if not re.search(r"^" + ar.LANGUAGE + r"\." + k + "=", iss, re.M)]
+    if lost:
+        errs.append("بلا عربيّة: " + ", ".join(lost[:5]) + (f" …و{len(lost) - 5}" if len(lost) > 5 else ""))
+    code = [m[0] for m in ar.CODE_MESSAGES]
+    bare = [k for k in code if not re.search(r"^" + k + "=", iss, re.M)]
+    if bare:
+        errs.append("بلا سطرٍ لكلّ اللغات: " + ", ".join(bare))
+    if re.search(r"MsgBox\('[A-Z{]", iss) or sum(iss.count("CustomMessage('" + k + "')") for k in code) != len(code):
+        errs.append("نافذةُ رسالةٍ في [Code] ما زالت بالإنجليزيّة")
+    return errs
+
+
+@check("المثبِّت: code.iss بعد الحقن عربيٌّ — العربيّةُ أوّلًا بلا سؤالٍ ولا لغةٍ سابقة، ورسائلُه معرَّبة [INS-01]")
+def _win32_tree_installer_arabic():
+    """‏code.iss لا يُشحن في التطبيق: يقرؤه Inno وقتَ التغليف، فيُقاس في الشجرة. وأثرُ build/patch_installer_arabic.py فيه
+    هو أوّلُ ما يراه المستخدم: لغةُ معالج التثبيت."""
+    iss_path = os.path.join(_TREE_ROOT, "build", "win32", "code.iss")
+    why = ("MIHRAB_DIST_ROOT بلا MIHRAB_TREE_ROOT: الشجرةُ المحلّيّة ليست شجرةَ هذه الحزمة" if TREE_FOREIGN else
+           f"لا شجرةَ vscode بعد الحقن ({iss_path})" if not os.path.isfile(iss_path) else None)
+    if why:
+        assert not TREE_REQUIRED, why + " — والشجرةُ مطلوبة (‏MIHRAB_REQUIRE_TREE=1)"
+        raise _Skip(why + " — تُقاس في وظائف البناء (‏MIHRAB_REQUIRE_TREE=1 يجعل غيابَها فشلًا)")
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("_installer_ar", os.path.join(ROOT, "build", "patch_installer_arabic.py"))
+    ar = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ar)
+    with open(iss_path, encoding="utf-8") as f:
+        iss = f.read()
+    errs = _iss_arabic_errors(iss, ar)
+    assert not errs, ("المثبِّت في build/win32/code.iss: " + " · ".join(errs)
+                      + " — رقعةُ المثبِّت العربيّ لم تُطبَّق؟ تحقّق من صفّه في APPLY_STEPS (patches/manifest.py)")
+    print(f"  ↳ العربيّةُ أوّلُ لغة، و{len(ar.MESSAGES) + len(ar.CUSTOM_MESSAGES) + len(ar.CODE_MESSAGES)} رسالةً معرَّبة")
+
+
 @check("هوية بصريّة: أيقونةُ حزمة RPM في شجرة vscode بعد الحقن = مصدرُ محراب (بايتيًّا)")
 def _linux_tree_assets():
     """‏resources/linux/rpm/code.xpm لا تُشحن في التطبيق: يضمّها gulpfile.vscode.linux.ts إلى رأس spec. فتُقاس في
