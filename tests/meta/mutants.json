@@ -402,26 +402,6 @@
       "why": "أخطرُ حالةٍ في DR-08 ليست غيابَ الطرفين بل **وجودَ الورقة بلا الرقعة**: نصٌّ يُقرأ صحيحًا ويُحدَّد خطأً. فالمُصابُ يفصل الرقعةَ عن البناء ويُبقي الورقة."
     },
     {
-      "id": "terminal-bidi-asar-copy-dropped",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py",
-      "file": "build/build.sh",
-      "old": "[[ -f \"$ROOT/build/patch_xterm_bidi.py\" ]] && cp -f \"$ROOT/build/patch_xterm_bidi.py\" \"$UP/.mihrab-patch-xterm-bidi.py\"",
-      "new": ": # xterm-before-packaging dropped",
-      "expect": "اقترانُ [DR-08] قبل التحزيم مكسور",
-      "why": "منذ 1.143 لا يبلغ ترقيعُ ما بعد البناء xterm المكتبيَّ: هو داخل node_modules.asar، فيُرقَّع في شجرة vscode قبل التحزيم. فصلُ تلك الخطوة لا يكسر شيئًا حتّى يحمرّ الشاهدُ داخل الأرشيف بعد بناءٍ كامل — والمُصابُ يُثبت أنّ L0 يُمسكه قبل ذلك [DR-08]."
-    },
-    {
-      "id": "terminal-bidi-asar-inject-dropped",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py",
-      "file": "build/patch_bundle_extensions.py",
-      "old": "\"${_MIHRAB_PY}\" ../.mihrab-patch-xterm-bidi.py . ||",
-      "new": "true ||",
-      "expect": "اقترانُ [DR-08] قبل التحزيم مكسور",
-      "why": "منذ 1.143 لا يبلغ ترقيعُ ما بعد البناء xterm المكتبيَّ: هو داخل node_modules.asar، فيُرقَّع في شجرة vscode قبل التحزيم. فصلُ تلك الخطوة لا يكسر شيئًا حتّى يحمرّ الشاهدُ داخل الأرشيف بعد بناءٍ كامل — والمُصابُ يُثبت أنّ L0 يُمسكه قبل ذلك [DR-08]."
-    },
-    {
       "id": "unicode-script-mixing-reverted",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
@@ -741,16 +721,6 @@
       "new": "DL = re.compile(r'^([ \\t]*)export VSCODE_CLI_DOWNLOAD_ENDPOINT=\"([^\"$]+)\"\\r?$', re.M)",
       "expect": "تستهلك نهايةَ السطر",
       "why": "‏**المُصابُ هو الخطأُ الذي وقع فعلًا مرّتين.** `\\r?$` يستهلك محرفَ الإرجاع، والبديلُ لا يُعيده — فيخرج الملفُّ بسطرٍ بـLF وسطَ ملفٍّ كلُّه CRLF. ولا يُسقِط بناءً ولا يُحمِّر نحوًا.\nوأوّلُ حارسٍ اخترتُه له كان L1 — **وهو لا يراه أصلًا**: المرقِّعُ في `BUILD_PATCHERS` وL1 يتخطّاها بحكم تعريفه. فبقي المُصابُ أخضرَ وكشف أنّ الحارسَ المُختار لا يحرس. ومثلُه `patch_dev_build_env.py` قبله: تعليقُه كان يقول «يُجرَّب على النهايتَين في L1» وهو ادّعاءُ تغطيةٍ لا وجودَ لها — وقِيس بتشغيلٍ فعليٍّ على نسخةٍ CRLF غيرِ مُرقَّعة فظهر العطبُ فيه كذلك. فصار الحارسُ ساكنًا [CRLF-02] يسري على كلّ مرقِّع."
-    },
-    {
-      "id": "src-patcher-called-before-reset",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py",
-      "file": "build/build.sh",
-      "old": "[[ -f \"$ROOT/build/patch_welcome_web_entries.py\" ]] && cp -f \"$ROOT/build/patch_welcome_web_entries.py\" \"$UP/.mihrab-patch-welcome-web-entries.py\"",
-      "new": "\"$PY_BIN\" \"$ROOT/build/patch_welcome_web_entries.py\" \"$UP/vscode\"",
-      "expect": "SRC-01",
-      "why": "‏**المُصابُ هو الخطأُ الذي أسقط بناءَين.** المرقِّعُ يُنادى مباشرةً بدل أن يُنسَخ ويُحقَن، فيعمل **قبل** `git add . ; git reset --hard` الذي يُجريه `dev/build.sh` — ويزول أثرُه. والعطبُ صامتٌ مضاعَف: وجد الملفَّ مُرقَّعًا من تجربةٍ يدويّةٍ سابقة فطبع «مُرقَّعٌ سلفًا» في السطر 18 من السجلّ، والملفُّ غيرُ مُرقَّعٍ في السطر 22 — **شهادةُ نجاحٍ لملفٍّ يُمحى بعد سطور**، ثمّ سقط `vscode-web-min` بالعطب نفسِه بعد 6.7 دقيقة. والتعليقُ في `build/build.sh` يصف هذا الفخَّ حرفيًّا: قُرِئ ثمّ وقع. فصار بنيويًّا: من كانت `FILES` له في شجرة vscode فطريقُه `.mihrab-patch-*`، ولا يُنادى مباشرةً."
     },
     {
       "id": "tunnel-server-base-drifts",
@@ -1769,6 +1739,46 @@
       "new": "const ANCHOR = \"\";",
       "expect": "المرساة",
       "why": "‏/tmp يُطبَّع داخل أيّ مسارٍ على لينكس."
+    },
+    {
+      "id": "timeout-zero-accepted",
+      "guardFile": "tests/meta/dump_norm.test.mjs",
+      "guard": "node --test tests/meta/dump_norm.test.mjs",
+      "file": "tests/meta/dump_norm.mjs",
+      "old": "  if (!/^[1-9][0-9]*$/.test(raw)) return",
+      "new": "  if (!/^[0-9]+$/.test(raw)) return",
+      "expect": "«0» قُبل",
+      "why": "[PF-03] ‏`--timeout 0` يُقبَل، و`spawnSync` بمهلة صفرٍ بلا مهلة: حارسٌ علِق يعلّق التشغيلَ كلَّه بصمت."
+    },
+    {
+      "id": "timeout-default-not-600",
+      "guardFile": "tests/meta/dump_norm.test.mjs",
+      "guard": "node --test tests/meta/dump_norm.test.mjs",
+      "file": "tests/meta/dump_norm.mjs",
+      "old": "export const GUARD_TIMEOUT_DEFAULT_S = 600;",
+      "new": "export const GUARD_TIMEOUT_DEFAULT_S = 60;",
+      "expect": "مهلةُ الحارس الافتراضيّة ليست 600 ثانية",
+      "why": "[PF-03] تشغيلٌ بلا `--timeout` يتغيّر سلوكُه صامتًا: مهلةٌ أقصرُ تقطع L0 على الشجرة السليمة في كلّ مُصاب."
+    },
+    {
+      "id": "timeout-wiring-dropped",
+      "guardFile": "tests/meta/dump_norm.test.mjs",
+      "guard": "node --test tests/meta/dump_norm.test.mjs",
+      "file": "tests/meta/mutation.mjs",
+      "old": "timeout: TIMEOUT.seconds * 1000,",
+      "new": "timeout: 600_000,",
+      "expect": "runGuard لا يمرّر مهلةَ --timeout إلى spawnSync",
+      "why": "[PF-03] ‏runGuard يعود إلى مهلةٍ ثابتة: ‏`--timeout` يُقبَل ويُتجاهَل، ورسالةُ الانقطاع تقول «بعد 1800 ثانية» وقد قطعت عند 600 (مراجعةُ الاختبارات)."
+    },
+    {
+      "id": "timeout-message-fixed",
+      "guardFile": "tests/meta/dump_norm.test.mjs",
+      "guard": "node --test tests/meta/dump_norm.test.mjs",
+      "file": "tests/meta/mutation.mjs",
+      "old": "why: `ETIMEDOUT بعد ${TIMEOUT.seconds} ثانية",
+      "new": "why: `ETIMEDOUT بعد 600 ثانية",
+      "expect": "رسالةُ الانقطاع لا تسمّي المهلةَ المقروءة",
+      "why": "[PF-03] رسالةُ الانقطاع تذكر رقمًا ثابتًا لا المهلةَ المقروءة، فتكذب حين يُرفع `--timeout` (مراجعةُ الاختبارات)."
     },
     {
       "id": "det-open-noenc",
@@ -3040,96 +3050,6 @@
       "guard": "python tests/apply/check_anchors.py --snapshot"
     },
     {
-      "id": "policy-links-not-copied",
-      "file": "build/build.sh",
-      "old": "[[ -f \"$ROOT/build/patch_policy_links.py\" ]] && cp -f \"$ROOT/build/patch_policy_links.py\" \"$UP/.mihrab-patch-policy-links.py\"\n",
-      "new": "",
-      "expect": "patch_policy_links.py يعدّل شجرةَ vscode",
-      "why": "[SRC-01] المرقِّعُ لا يُنسَخ إلى `$UP`: يمحوه `git reset --hard`، والرابطُ يُشحَن. ومرقِّعاتُ الملفّ المفرد كلُّها كانت خارجَ الفحص.",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py"
-    },
-    {
-      "id": "policy-links-not-injected",
-      "file": "build/patch_bundle_extensions.py",
-      "old": "    \"${_MIHRAB_PY}\" ../.mihrab-patch-policy-links.py . ||",
-      "new": "    \"${_MIHRAB_PY}\" ../.mihrab-patch-policy-link.py . ||",
-      "expect": "patch_policy_links.py يُنسَخ ولا يُحقَن حقنًا قاتلًا",
-      "why": "[SRC-01] يُنسَخ ولا يُشغَّل: الملفُّ يُنقَل والرابطُ يُشحَن.",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py"
-    },
-    {
-      "id": "policy-links-copy-misnamed",
-      "file": "build/build.sh",
-      "old": "cp -f \"$ROOT/build/patch_policy_links.py\" \"$UP/.mihrab-patch-policy-links.py\"",
-      "new": "cp -f \"$ROOT/build/patch_policy_links.py\" \"$UP/.mihrab-patch-policy-link.py\"",
-      "expect": "patch_policy_links.py يعدّل شجرةَ vscode",
-      "why": "[SRC-01] يُنسَخ باسمٍ غيرِ الذي يناديه الحقن: شرطُ `if [ -f … ]` يتخطّاه بلا كلمة، والرابطُ يُشحَن.",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py"
-    },
-    {
-      "id": "src01-table-patcher-not-copied",
-      "file": "build/build.sh",
-      "old": "[[ -f \"$ROOT/build/patch_win_metadata.py\" ]] && cp -f \"$ROOT/build/patch_win_metadata.py\" \"$UP/.mihrab-patch-win-metadata.py\"\n",
-      "new": "",
-      "expect": "patch_win_metadata.py يعدّل شجرةَ vscode",
-      "why": "[SRC-01] مرقِّعُ جدولٍ (`FILES` ثلاثيّات) لا يُنسَخ: كان الفحصُ لا يقرأ إلّا المساراتِ المجرّدة، فيمرّ أخضر وبياناتُ `Mihrab.exe` تعود إلى VSCodium.",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py"
-    },
-    {
-      "id": "policy-links-copy-commented",
-      "file": "build/build.sh",
-      "old": "[[ -f \"$ROOT/build/patch_policy_links.py\" ]] && cp",
-      "new": "# [[ -f \"$ROOT/build/patch_policy_links.py\" ]] && cp",
-      "expect": "patch_policy_links.py يعدّل شجرةَ vscode",
-      "why": "[SRC-01] سطرُ النسخ معلَّق: النصُّ موجودٌ والشيفرةُ غائبة.",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py"
-    },
-    {
-      "id": "policy-links-copy-guard-drift",
-      "file": "build/build.sh",
-      "old": "[[ -f \"$ROOT/build/patch_policy_links.py\" ]] && cp",
-      "new": "[[ -f \"$ROOT/build/patch_policy_link.py\" ]] && cp",
-      "expect": "patch_policy_links.py يعدّل شجرةَ vscode",
-      "why": "[SRC-01] شرطُ النسخ يسأل عن ملفٍّ لا يوجد: يُتخطّى النسخُ بلا كلمة، ثمّ يتخطّى شرطُ الحقن التشغيلَ، والرابطُ يُشحَن.",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py"
-    },
-    {
-      "id": "policy-links-guard-drift",
-      "file": "build/patch_bundle_extensions.py",
-      "old": "if [ -f ../.mihrab-patch-policy-links.py ]; then",
-      "new": "if [ -f ../.mihrab-patch-policy_links.py ]; then",
-      "expect": "patch_policy_links.py يُنسَخ ولا يُحقَن حقنًا قاتلًا",
-      "why": "[SRC-01] الشرطُ يسأل عن ملفٍّ لا يوجد: يُتخطّى المرقِّعُ صامتًا والرابطُ يُشحَن.",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py"
-    },
-    {
-      "id": "policy-links-invocation-commented",
-      "file": "build/patch_bundle_extensions.py",
-      "old": "    \"${_MIHRAB_PY}\" ../.mihrab-patch-policy-links.py",
-      "new": "    # \"${_MIHRAB_PY}\" ../.mihrab-patch-policy-links.py",
-      "expect": "patch_policy_links.py يُنسَخ ولا يُحقَن حقنًا قاتلًا",
-      "why": "[SRC-01] سطرُ التشغيل معلَّق ويبقى نصُّه.",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py"
-    },
-    {
-      "id": "policy-links-not-fatal",
-      "file": "build/patch_bundle_extensions.py",
-      "old": "../.mihrab-patch-policy-links.py . || { echo \"محراب: فشلت رُقعة روابط ملفّات السياسة\" >&2; exit 1; }",
-      "new": "../.mihrab-patch-policy-links.py . || true",
-      "expect": "patch_policy_links.py يُنسَخ ولا يُحقَن حقنًا قاتلًا",
-      "why": "[SRC-01] فشلُ المرقِّع يُبلَع: انجرافُ المرساة يمرّ والبناءُ أخضر والرابطُ يُشحَن.",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py"
-    },
-    {
       "id": "policy-links-anchor-twice-accepted",
       "file": "build/patch_policy_links.py",
       "old": "    if n != count:\n",
@@ -3160,40 +3080,10 @@
       "guard": "python tests/apply/check_anchors.py --snapshot"
     },
     {
-      "id": "policy-links-copy-in-dead-if",
-      "file": "build/build.sh",
-      "old": "[[ -f \"$ROOT/build/patch_policy_links.py\" ]] && cp -f \"$ROOT/build/patch_policy_links.py\" \"$UP/.mihrab-patch-policy-links.py\"\n",
-      "new": "if false; then\n[[ -f \"$ROOT/build/patch_policy_links.py\" ]] && cp -f \"$ROOT/build/patch_policy_links.py\" \"$UP/.mihrab-patch-policy-links.py\"\nfi\n",
-      "expect": "يُنسَخ داخلَ كتلةٍ في build.sh",
-      "why": "[SRC-01] سطرُ النسخ داخلَ `if false; then … fi`: نصُّه سليمٌ والنسخُ لا يقع، فيتخطّى الحقنُ المرقِّعَ صامتًا. وكلُّ فحصٍ سطريٍّ كان يراه أخضر.",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py"
-    },
-    {
-      "id": "policy-links-copy-in-function",
-      "file": "build/build.sh",
-      "old": "[[ -f \"$ROOT/build/patch_policy_links.py\" ]] && cp -f \"$ROOT/build/patch_policy_links.py\" \"$UP/.mihrab-patch-policy-links.py\"\n",
-      "new": "_mihrab_unused() {\n[[ -f \"$ROOT/build/patch_policy_links.py\" ]] && cp -f \"$ROOT/build/patch_policy_links.py\" \"$UP/.mihrab-patch-policy-links.py\"\n}\n",
-      "expect": "يُنسَخ داخلَ كتلةٍ في build.sh",
-      "why": "[SRC-01] سطرُ النسخ في دالّةٍ لا تُنادى: النصُّ حاضرٌ والنسخُ غائب.",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py"
-    },
-    {
-      "id": "policy-links-inject-in-dead-if",
-      "file": "build/patch_bundle_extensions.py",
-      "old": "  if [ -f ../.mihrab-patch-policy-links.py ]; then\n    \"${_MIHRAB_PY}\" ../.mihrab-patch-policy-links.py . || { echo \"محراب: فشلت رُقعة روابط ملفّات السياسة\" >&2; exit 1; }\n  fi\n",
-      "new": "  if false; then\n  if [ -f ../.mihrab-patch-policy-links.py ]; then\n    \"${_MIHRAB_PY}\" ../.mihrab-patch-policy-links.py . || { echo \"محراب: فشلت رُقعة روابط ملفّات السياسة\" >&2; exit 1; }\n  fi\n  fi\n",
-      "expect": "يُحقَن داخلَ كتلةٍ في القالب",
-      "why": "[SRC-01] كتلةُ الحقن داخلَ `if false`: الشرطُ والنداءُ والذيلُ القاتلُ كلُّها حاضرةٌ نصًّا ولا يُشغَّل شيء.",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py"
-    },
-    {
       "id": "sh-block-tracker-unbalanced",
       "file": "build/build.sh",
-      "old": "[[ -f \"$ROOT/build/patch_policy_links.py\" ]] && cp -f \"$ROOT/build/patch_policy_links.py\" \"$UP/.mihrab-patch-policy-links.py\"\n",
-      "new": "if true; then\n[[ -f \"$ROOT/build/patch_policy_links.py\" ]] && cp -f \"$ROOT/build/patch_policy_links.py\" \"$UP/.mihrab-patch-policy-links.py\"\n",
+      "old": "export MIHRAB_ROOT=\"$ROOT\"\n",
+      "new": "if true; then\nexport MIHRAB_ROOT=\"$ROOT\"\n",
       "expect": "محلِّلُ الكتل أعمى",
       "why": "[SRC-01] شاهدُ المحلِّل: كتلةٌ لا تُغلَق تجعل كلَّ عمقٍ بعدها خاطئًا، فيُقال أعمى لا يُقاس عليه.",
       "guardFile": "tests/static/lint_patchers.py",
@@ -3328,36 +3218,6 @@
       "why": "[SRC-01] ما بعد `if`/`while`/`until` ليس موضعَ أمرٍ عنده: `{` في `if { …; }; then` لا تُفتح و`}` تُغلق الـif فيعمى المحلِّل.",
       "guardFile": "tests/static/test_sh_blocks.py",
       "guard": "python tests/static/test_sh_blocks.py"
-    },
-    {
-      "id": "policy-links-copy-in-subshell",
-      "file": "build/build.sh",
-      "old": "[[ -f \"$ROOT/build/patch_policy_links.py\" ]] && cp -f \"$ROOT/build/patch_policy_links.py\" \"$UP/.mihrab-patch-policy-links.py\"\n",
-      "new": "false && (\n[[ -f \"$ROOT/build/patch_policy_links.py\" ]] && cp -f \"$ROOT/build/patch_policy_links.py\" \"$UP/.mihrab-patch-policy-links.py\"\n)\n",
-      "expect": "يُنسَخ داخلَ كتلةٍ",
-      "why": "[SRC-01] سطرُ النسخ داخلَ `false && ( … )`: نصُّه سليمٌ والنسخُ لا يقع، فيتخطّى الحقنُ المرقِّعَ صامتًا.",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py"
-    },
-    {
-      "id": "policy-links-copy-in-subshell-function",
-      "file": "build/build.sh",
-      "old": "[[ -f \"$ROOT/build/patch_policy_links.py\" ]] && cp -f \"$ROOT/build/patch_policy_links.py\" \"$UP/.mihrab-patch-policy-links.py\"\n",
-      "new": "_unused() (\n[[ -f \"$ROOT/build/patch_policy_links.py\" ]] && cp -f \"$ROOT/build/patch_policy_links.py\" \"$UP/.mihrab-patch-policy-links.py\"\n)\n",
-      "expect": "يُنسَخ داخلَ كتلةٍ",
-      "why": "[SRC-01] سطرُ النسخ في دالّةٍ جسمُها قوقعةٌ فرعيّة `name() ( … )` لا تُنادى.",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py"
-    },
-    {
-      "id": "policy-links-inject-other-block",
-      "file": "build/patch_bundle_extensions.py",
-      "old": "  if [ -f ../.mihrab-patch-policy-links.py ]; then\n",
-      "new": "  if [ -f ../.mihrab-patch-policy-links.py ]; then\n    :; fi; if false; then\n",
-      "expect": "يُحقَن داخلَ كتلةٍ",
-      "why": "[SRC-01] بين الشرط والنداء يُدرَج `:; fi; if false; then`: العمقُ 0 ثمّ 1 كما يُنتظَر، لكنّ صاحبَ النداء كتلةٌ ميّتةٌ أخرى. فيُطلَب أن يكون صاحبُه شرطَه نفسَه.",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py"
     },
     {
       "id": "sh-leader-while-dropped",
@@ -3910,26 +3770,6 @@
       "guard": "python tests/static/lint_patchers.py"
     },
     {
-      "id": "urls-lib-not-exported",
-      "file": "build/build.sh",
-      "old": "export MIHRAB_URLS_LIB=\"$ROOT/build/lib\"",
-      "new": "MIHRAB_URLS_LIB=\"$ROOT/build/lib\"",
-      "expect": "لا يُصدَّر قبل نسخ المرقِّعات",
-      "why": "[URL-04] بلا `export` لا يرث سكربتُ المنبع المتغيّرَ: المرقِّعان المنسوخان يسقطان هناك بعد دقائقَ من البناء.",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py"
-    },
-    {
-      "id": "patcher-copy-no-env",
-      "file": "build/patch_win_metadata.py",
-      "old": "os.environ.get(\"MIHRAB_URLS_LIB\", \"\")",
-      "new": "\"\"",
-      "expect": "المرقِّعاتُ المنسوخة: تستورد urls من MIHRAB_URLS_LIB",
-      "why": "[URL-04] مرقِّعٌ منسوخٌ إلى شجرة المنبع يبحث عن `build/lib` بجواره وحدَه: لا يجده هناك.",
-      "guardFile": "tests/static/test_urls.py",
-      "guard": "python tests/static/test_urls.py"
-    },
-    {
       "id": "policy-link-copy-no-env",
       "file": "build/patch_policy_links.py",
       "old": "os.environ.get(\"MIHRAB_URLS_LIB\", \"\")",
@@ -4020,16 +3860,6 @@
       "guard": "python tests/static/lint_patchers.py"
     },
     {
-      "id": "urls-lib-export-commented",
-      "file": "build/build.sh",
-      "old": "export MIHRAB_URLS_LIB=\"$ROOT/build/lib\"",
-      "new": "# export MIHRAB_URLS_LIB=\"$ROOT/build/lib\"",
-      "expect": "لا يُصدَّر قبل نسخ المرقِّعات",
-      "why": "[URL-04] تصديرٌ معلَّقٌ لا يُصدِّر: الحارسُ يقرأ الأسطرَ غيرَ المعلَّقة.",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py"
-    },
-    {
       "id": "policy-link-copy-no-parent",
       "file": "build/patch_policy_links.py",
       "old": ",\n                         os.path.join(_HERE, os.pardir, \"build\", \"lib\"))",
@@ -4038,26 +3868,6 @@
       "why": "[URL-04] من يعيد بناءَ المنبع بيده داخل `.upstream` بلا build.sh: كان يعمل قبل urls، فلا يُكسَر.",
       "guardFile": "tests/static/test_policy_links.py",
       "guard": "python tests/static/test_policy_links.py"
-    },
-    {
-      "id": "win-metadata-copy-env-dead",
-      "file": "build/patch_win_metadata.py",
-      "old": "os.environ.get(\"MIHRAB_URLS_LIB\", \"\")",
-      "new": "os.environ.get(\"MIHRAB_URLS_LIB\", \"\") and \"\"",
-      "expect": "المرقِّعاتُ المنسوخة: تستورد urls من MIHRAB_URLS_LIB",
-      "why": "[URL-04] النصُّ يحمل اسمَ المتغيّر والقراءةُ ميّتة: يمرّ حارسٌ نصّيّ، ويسقط المرقِّعُ في البناء.",
-      "guardFile": "tests/static/test_urls.py",
-      "guard": "python tests/static/test_urls.py"
-    },
-    {
-      "id": "win-metadata-copy-writes-pycache",
-      "file": "build/patch_win_metadata.py",
-      "old": "_dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True",
-      "new": "_dwb = sys.dont_write_bytecode",
-      "expect": "المرقِّعاتُ المنسوخة: تستورد urls من MIHRAB_URLS_LIB ولا تترك __pycache__",
-      "why": "[URL-04] استيرادُ urls من مرقِّع ويندوز يكتب `__pycache__` في build/lib.",
-      "guardFile": "tests/static/test_urls.py",
-      "guard": "python tests/static/test_urls.py"
     },
     {
       "id": "win-publisher-other-key",
@@ -4970,16 +4780,6 @@
       "why": "[القسم 2ب — الفجوةُ تتبع السمة] تعليقٌ عربيٌّ في ملفّ منبعٍ يُسقط فحصَ hygiene فيه."
     },
     {
-      "id": "gap-inject-swallowed",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py",
-      "file": "build/patch_bundle_extensions.py",
-      "old": "../.mihrab-patch-floating-gap.py . || { echo \"محراب: فشلت رُقعة فجوة البطاقات العائمة\" >&2; exit 1; }",
-      "new": "../.mihrab-patch-floating-gap.py . || true",
-      "expect": "[SRC-01]",
-      "why": "[القسم 2 — فجوةُ البطاقات] فشلُ الرقعة يُبتلَع فيُبنى محرابُ بنصف رقعة (M16)."
-    },
-    {
       "id": "l1-target-silently-skipped",
       "guardFile": "tests/apply/check_anchors.py",
       "guard": "python tests/apply/check_anchors.py --snapshot",
@@ -5283,16 +5083,6 @@
       "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] بلا حافّةٍ للبند المحدَّد يُعرف بصبغة التحديد وحدها (‎1.6:1‎) — دون مؤشّر الحالة ‎3:1‎ لمن يتنقّل بلوحة المفاتيح (مراجعةُ التجربة)."
     },
     {
-      "id": "inject-card-before-gap",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py",
-      "file": "build/patch_bundle_extensions.py",
-      "old": "  if [ -f ../.mihrab-patch-floating-gap.py ]; then\n    \"${_MIHRAB_PY}\" ../.mihrab-patch-floating-gap.py . || { echo \"محراب: فشلت رُقعة فجوة البطاقات العائمة\" >&2; exit 1; }\n  fi\n  # شريطُ الأنشطة بطاقةٌ مستقلّةٌ مع سمتَي محراب — **بعد** رقعة الفجوة (يستعمل isMihrabFloatingGap). فشلٌ قاتل.\n  if [ -f ../.mihrab-patch-activitybar-card.py ]; then\n    \"${_MIHRAB_PY}\" ../.mihrab-patch-activitybar-card.py . || { echo \"محراب: فشلت رُقعة بطاقة شريط الأنشطة\" >&2; exit 1; }\n  fi\n",
-      "new": "  # شريطُ الأنشطة بطاقةٌ مستقلّةٌ مع سمتَي محراب — **بعد** رقعة الفجوة (يستعمل isMihrabFloatingGap). فشلٌ قاتل.\n  if [ -f ../.mihrab-patch-activitybar-card.py ]; then\n    \"${_MIHRAB_PY}\" ../.mihrab-patch-activitybar-card.py . || { echo \"محراب: فشلت رُقعة بطاقة شريط الأنشطة\" >&2; exit 1; }\n  fi\n  if [ -f ../.mihrab-patch-floating-gap.py ]; then\n    \"${_MIHRAB_PY}\" ../.mihrab-patch-floating-gap.py . || { echo \"محراب: فشلت رُقعة فجوة البطاقات العائمة\" >&2; exit 1; }\n  fi\n",
-      "expect": "يُحقَن قبل متطلَّبه",
-      "why": "[القسم 3] رقعةُ البطاقة تُحقَن قبل رقعة الفجوة: L1 يطبّقهما بالترتيب الصحيح فيخضرّ، والبناءُ يسقط بعد دقائق (مراجعةُ الاختبارات K14)."
-    },
-    {
       "id": "menu-light-fg-reverted",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
@@ -5579,6 +5369,136 @@
       "new": "    # أزرارُ النافذة يرسمها المحرّرُ ما لم يضبط المستخدمُ ‏`window.controlsStyle` (لا شرطَ بالواجهة الحديثة: لا تراها الرئيسيّة):\n    # طبقةُ النظام مصمتةٌ لا تبلغها ورقةُ الزجاج. ‏`getWindowControlsStyle` (تقرؤها العمليّةُ الرئيسيّة أيضًا) وطلبُ\n    # إعادة التشغيل يتبع النمطَ الفعليّ.\n    (\"patcher\", \"build/patch_glass_window_controls.py\", \".\"),\n    (\"patcher\", \"build/patch_window_backdrop.py\", \".\"),\n",
       "expect": "قبل متطلَّبه",
       "why": "[WCO-01] أزرارُ النافذة تُطبَّق قبل AC-05 فتعيد كتابةَ السطر الذي يُرسي عليه، فيسقط البناءُ بعد دقائق بدل أن يحمرّ L0.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-pill-reserve-138",
+      "file": "patches/mihrab-glass.css",
+      "old": "--mihrab-titlebar-controls: calc(112px / var(--zoom-factor, 1) + var",
+      "new": "--mihrab-titlebar-controls: calc(138px / var(--zoom-factor, 1) + var",
+      "expect": "وحدةُ الحبّة وعرضُ أزرار النافذة",
+      "why": "[GP-01] حجزُ الحبّة المرسومة ‎138‎ والحبّةُ ‎112‎: فراغٌ ‎26px‎ بين حبّتَي الشريط.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-pill-width-138",
+      "file": "patches/mihrab-glass.css",
+      "old": "width: calc(112px / var(--zoom-factor, 1));",
+      "new": "width: calc(138px / var(--zoom-factor, 1));",
+      "expect": "حبّةُ الأزرار المرسومة ليست ‎112",
+      "why": "[GP-01] الحبّةُ بعرض طبقة النظام فتتجاوز حجزَها وتدخل حبّةَ الشريط.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-pill-glass-on-container",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t\tposition: relative;\n\t\t\talign-self: center;\n",
+      "new": "\t\t\tposition: relative;\n\t\t\tbackdrop-filter: blur(var(--mihrab-glass-blur));\n\t\t\talign-self: center;\n",
+      "expect": "يُنشئ سياقَ تكديسٍ",
+      "why": "[GP-01] الزجاجُ على الحاوية لا على طبقتها: سياقُ تكديس.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-pill-icon-46",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t\twidth: 36px;\n",
+      "new": "\t\t\twidth: 46px;\n",
+      "expect": "الأزرارُ ليست كبسولاتٍ",
+      "why": "[GP-01] أزرارٌ بعرض المنبع في حبّة ‎112‎: تفيض عنها.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-pill-close-upstream-red",
+      "file": "patches/mihrab-glass.css",
+      "old": "background-color: #c42b1c;",
+      "new": "background-color: rgba(232, 17, 35, 0.9);",
+      "expect": "الإغلاقُ ليس أحمرَ ويندوز",
+      "why": "[GP-01] أحمرُ المنبع الشفّاف فوق الزجاج يتلوّن بما خلفه.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-pill-hover-fixed-white",
+      "file": "patches/mihrab-glass.css",
+      "old": "currentColor 14%",
+      "new": "white 14%",
+      "expect": "مرورُ الفأرة على زرٍّ",
+      "why": "[GP-01] مرورٌ أبيضُ لا يُرى في السمة الفاتحة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-pill-counter-width-138",
+      "file": "patches/mihrab-glass.css",
+      "old": "width: 112px;\n\t\t\tpadding: 0 2px;",
+      "new": "width: 138px;\n\t\t\tpadding: 0 2px;",
+      "expect": "الحاوية المضادّة للتكبير ليست",
+      "why": "[GP-01] بشريط القوائم مضادِّ التكبير تعود الحبّةُ ‎138‎ فتدخل حبّةَ الشريط.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-pill-corner-no-left",
+      "file": "patches/mihrab-rtl.css",
+      "old": "\tleft: -200px;\n",
+      "new": "\tleft: 0;\n",
+      "expect": "القاعدة 47: الإغلاقُ في المكبَّرة لا يبلغ حافّةَ النافذة",
+      "why": "[GP-01] منطقةُ الإغلاق لا تبلغ حافّةَ النافذة: زاويةُ الشاشة تعود شريطَ عنوانٍ يُسحَب.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-pill-corner-draggable",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t\t-webkit-app-region: no-drag;\n\t\t\tinset: -200px 0 0;\n",
+      "new": "\t\t\tinset: -200px 0 0;\n",
+      "expect": "الأزرارُ في المكبَّرة لا تبلغ أعلى الشاشة",
+      "why": "[GP-01] الطبقةُ بلا no-drag: يأخذ ويندوز الزاويةَ سحبًا (‏HTCAPTION) لا نقرًا.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-pill-corner-any-window",
+      "file": "patches/mihrab-glass.css",
+      "old": ":has(> .window-max-restore.codicon-chrome-restore) > .window-icon::after {",
+      "new": " > .window-icon::after {",
+      "expect": "الأزرارُ في المكبَّرة لا تبلغ أعلى الشاشة",
+      "why": "[GP-01] الطبقةُ في كلّ حال: في النافذة العائمة تسرق حافّةَ التحجيم والسحب فوق الأزرار.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-pill-margin-symmetric",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t\tpadding: 0 calc(2px / var(--zoom-factor, 1));\n",
+      "new": "\t\t\tpadding: 0 calc(2px / var(--zoom-factor, 1));\n\t\t\tmargin: 0 calc(var(--modern-ui-floating-card-outer-margin) * var(--mihrab-titlebar-unit));\n",
+      "expect": "حبّةُ الأزرار المرسومة ليست ‎112",
+      "why": "[GP-01] هامشٌ متماثلٌ يغلب هامشَ القاعدة 41: شريطُ أدوات التخطيط على طرف حبّة الشريط المقوَّس.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-pill-outer-margin-missing",
+      "file": "patches/mihrab-rtl.css",
+      "old": "\tmargin-left: calc(var(--modern-ui-floating-card-outer-margin) * var(--mihrab-titlebar-unit, 1));\n}\n",
+      "new": "\tmargin-left: 0;\n}\n",
+      "expect": "ورقةُ الاتّجاه (القواعد 40 و41 و47 و48)",
+      "why": "[GP-01] حبّةُ الأزرار ملاصقةٌ لحافّة النافذة، والحجزُ يحسب هامشًا ليس هناك.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-pill-no-active",
+      "file": "patches/mihrab-glass.css",
+      "old": "currentColor 22%",
+      "new": "currentColor 14%",
+      "expect": "لا حالةَ ضغطٍ للأزرار",
+      "why": "[GP-01] الضغطُ لا يُرى: الزرُّ كما عند المرور.",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py"
     },
@@ -5877,8 +5797,8 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "patches/mihrab-glass.css",
-      "old": ":not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container:has(",
-      "new": ":not(.modern-ui-compact):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container:has(",
+      "old": ":not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container:has(> .titlebar-right > .window-controls-container) {\n\t\t\t--mihrab-titlebar-controls: calc(138px",
+      "new": ":not(.modern-ui-compact):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container:has(> .titlebar-right > .window-controls-container) {\n\t\t\t--mihrab-titlebar-controls: calc(138px",
       "expect": "وحدةُ الحبّة",
       "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] في الشاشة الكاملة يحجز الشريطُ ‎138px‎ لأزرارٍ أخفاها المنبع: فراغٌ بلا شيء عند طرف الحبّة."
     },
@@ -5997,8 +5917,8 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "patches/mihrab-glass.css",
-      "old": "var(--mihrab-glass-titlebar);\n\t\t\tbox-shadow: inset 0 1px 0 var(--mihrab-glass-edge);\n\t\t\tbackdrop-filter: blur(var(--mihrab-glass-blur)) saturate(var(--mihrab-glass-saturate));\n",
-      "new": "var(--mihrab-glass-titlebar);\n\t\t\tbox-shadow: inset 0 1px 0 var(--mihrab-glass-edge);\n",
+      "old": "\t\t\tinset: calc(var(--modern-ui-floating-card-margin) * var(--mihrab-titlebar-unit)) calc(var(--modern-ui-floating-card-outer-margin) * var(--mihrab-titlebar-unit));\n\t\t\tborder-radius: 999px;\n\t\t\tpointer-events: none;\n\t\t\tbackground: var(--mihrab-glass-sheen), var(--mihrab-glass-titlebar);\n\t\t\tbox-shadow: inset 0 1px 0 var(--mihrab-glass-edge);\n\t\t\tbackdrop-filter: blur(var(--mihrab-glass-blur)) saturate(var(--mihrab-glass-saturate));\n",
+      "new": "\t\t\tinset: calc(var(--modern-ui-floating-card-margin) * var(--mihrab-titlebar-unit)) calc(var(--modern-ui-floating-card-outer-margin) * var(--mihrab-titlebar-unit));\n\t\t\tborder-radius: 999px;\n\t\t\tpointer-events: none;\n\t\t\tbackground: var(--mihrab-glass-sheen), var(--mihrab-glass-titlebar);\n\t\t\tbox-shadow: inset 0 1px 0 var(--mihrab-glass-edge);\n",
       "expect": "بلا تمويه",
       "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] حبّةُ شريط العنوان بلا تمويه: لونٌ شفّافٌ فوق التوهّج لا زجاج (مراجعةُ الاختبارات)."
     },
@@ -7170,8 +7090,8 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "tests/meta/dump_norm.test.mjs",
-      "old": "import { dumpText, failureText, makeNorm } from \"./dump_norm.mjs\";",
-      "new": "import { dumpText, failureText, makeNorm } from \"../meta/dump_norm.mjs\";",
+      "old": "import { GUARD_TIMEOUT_DEFAULT_S, dumpText, failureText, makeNorm, parseTimeout } from \"./dump_norm.mjs\";",
+      "new": "import { GUARD_TIMEOUT_DEFAULT_S, dumpText, failureText, makeNorm, parseTimeout } from \"../meta/dump_norm.mjs\";",
       "expect": "[TST-02]",
       "why": "[TST-02] استيرادُ ESM من مجلّدٍ شقيق (‏`from \"../…\"`): أرجحُ ما ينكسر حين تنفصل الموضوعاتُ في طبقات، ولا `HERE` فيه ولا `ROOT` (مراجعةُ الجولة الأولى)."
     },
@@ -9385,16 +9305,6 @@
       "why": "[L0-5] رابطُ «التوثيق» في القائمة يشير إلى صفحةٍ لا يولّدها الموقع: 404 من داخل محراب."
     },
     {
-      "id": "l05-config-folder-not-invoked",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py",
-      "file": "build/patch_bundle_extensions.py",
-      "old": "\"${_MIHRAB_PY}\" ../.mihrab-patch-config-folder.py . || { echo \"محراب: فشلت رُقعة مجلّد الإعدادات\" >&2; exit 1; }",
-      "new": ":",
-      "expect": "رقعة مجلّد الإعدادات",
-      "why": "[L0-5] كتلةُ الحقن تنسخ رقعةَ مجلّد الإعدادات ولا تشغّلها — صامتًا: لا خطأَ ولا رسالة، والبناءُ المشحون يبقى على .vscode."
-    },
-    {
       "id": "l05-glossary-forbidden-term",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
@@ -9413,26 +9323,6 @@
       "new": "\"path\": \"./translations/extensions/vscode.bat-x.i18n.json\"",
       "expect": "ترجمة معلَنة مفقودة",
       "why": "[L0-5] المانيفستُ يعلن ترجمةً لا ملفَّ لها: الحزمةُ تُرفض أو تسقط الترجمةُ صامتةً."
-    },
-    {
-      "id": "l05-config-folder-not-copied",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py",
-      "file": "build/build.sh",
-      "old": "[[ -f \"$ROOT/build/patch_config_folder.py\" ]] && cp -f \"$ROOT/build/patch_config_folder.py\" \"$UP/.mihrab-patch-config-folder.py\"\n",
-      "new": "",
-      "expect": "لا ينسخ patch_config_folder.py",
-      "why": "[L0-5] build.sh لا ينسخ الرقعةَ إلى شجرة المنبع، وكتلةُ الحقن تتخطّاها بـ`[ -f … ]` صامتةً."
-    },
-    {
-      "id": "l05-core-dir-not-copied",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py",
-      "file": "build/build.sh",
-      "old": "[[ -d \"$ROOT/patches/core\" ]] && { rm -rf \"$UP/.mihrab-core\"; cp -rf \"$ROOT/patches/core\" \"$UP/.mihrab-core\"; }\n",
-      "new": "",
-      "expect": "لا ينسخ patches/core",
-      "why": "[L0-5] وحدتا TS لمجلّد الإعدادات لا تُنسخان: استيرادٌ لملفٍّ غائب يُكتشف بعد أربعين دقيقةَ بناء."
     },
     {
       "id": "l05-docs-origin-hardcoded",
@@ -9900,56 +9790,6 @@
       "new": "+\t\tconst options = this._context.configuration.options; // محراب: اتّجاه\n",
       "expect": "تحوي «محراب»",
       "why": "[L0-2] وسمُ المنتج بالعربيّة في رقعةٍ منبعيّة: فرعُ المطابقة الحرفيّة لا `lower()`."
-    },
-    {
-      "id": "l02-diff-not-copied",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py",
-      "file": "build/build.sh",
-      "old": "[[ -f \"$ROOT/patches/core/010-editor-text-direction.patch\" ]] && cp -f \"$ROOT/patches/core/010-editor-text-direction.patch\"",
-      "new": "[[ -f \"$ROOT/patches/core/010-editor-text-dir.patch\" ]] && cp -f \"$ROOT/patches/core/010-editor-text-dir.patch\"",
-      "expect": "لا ينسخ رُقعةَ المنبع",
-      "why": "[L0-2] build.sh ينسخ اسمًا قديمًا للرقعة: `[[ -f ]]` يتخطّاه صامتًا والمنتجُ بلا الإصلاح."
-    },
-    {
-      "id": "l02-diff-copy-undotted",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py",
-      "file": "build/build.sh",
-      "old": "\"$UP/.mihrab-editor-text-direction.patch\"",
-      "new": "\"$UP/mihrab-editor-text-direction.patch\"",
-      "expect": "منقوطًا",
-      "why": "[L0-2] وجهةُ النسخ بلا نقطة: ملفٌّ ظاهرٌ في جذر المنبع، والحقنُ يطلب الاسمَ المنقوط فلا يجده."
-    },
-    {
-      "id": "l02-diff-not-in-inject",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py",
-      "file": "build/patch_bundle_extensions.py",
-      "old": "  if [ -f ../.mihrab-editor-text-direction.patch ]; then\n    _mihrab_apply ../.mihrab-editor-text-direction.patch",
-      "new": "  if [ -f ../.mihrab-editor-text-dir.patch ]; then\n    _mihrab_apply ../.mihrab-editor-text-dir.patch",
-      "expect": "يُنسَخ ولا يُطبَّق",
-      "why": "[L0-2] كتلةُ الحقن تطلب اسمًا غيرَ ما ينسخه build.sh: `[ -f ]` يتخطّاه والرقعةُ تُشحَن ولا تُطبَّق."
-    },
-    {
-      "id": "l02-diff-apply-dropped",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py",
-      "file": "build/patch_bundle_extensions.py",
-      "old": "    _mihrab_apply ../.mihrab-editor-text-direction.patch ||",
-      "new": "    true ../.mihrab-editor-text-direction.patch ||",
-      "expect": "بلا `git apply`/`_mihrab_apply`",
-      "why": "[L0-2] الرقعةُ مذكورةٌ في كتلة الحقن (`if [ -f`) ولا يطبّقها أمر: الذكرُ وحده لا يكفي."
-    },
-    {
-      "id": "l02-diff-apply-not-fatal",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py",
-      "file": "build/patch_bundle_extensions.py",
-      "old": "فشل تطبيق رُقعة اتّجاه المحرّر\" >&2; exit 1; }",
-      "new": "فشل تطبيق رُقعة اتّجاه المحرّر\" >&2; }",
-      "expect": "لا يُفشِل البناء عند الخطأ",
-      "why": "[L0-2] فشلُ تطبيق الرقعة يُطبَع ولا يوقف البناء: انجرافُ مرساةٍ يمرّ ويُشحَن المنتجُ بلا الإصلاح."
     },
     {
       "id": "l02b-files-path-invalid",
@@ -11279,10 +11119,10 @@
     {
       "id": "brand-inject-wreck-in-early-fn",
       "file": "build/patch_bundle_extensions.py",
-      "old": "    git apply \"$1\" 2>/dev/null && return 0\n",
-      "new": "    git apply \"$1\" 2>/dev/null && return 0\n    git checkout -- . 2>/dev/null || true\n",
+      "old": "  # محراب: حقن الإضافات المدمجة المُجهَّزة في ../.mihrab-extensions (الطبقة 1).\n",
+      "new": "  _mihrab_reset() { git checkout -- resources/win32 || true; }\n  # محراب: حقن الإضافات المدمجة المُجهَّزة في ../.mihrab-extensions (الطبقة 1).\n",
       "expect": "أمرٌ هدّامٌ على مجلّدٍ فيه وجهاتٌ محقونة",
-      "why": "[BR-07] ‏_mihrab_apply معرَّفةٌ قبل كتلة الهويّة وتُستدعى بعدها في الرُقَع: تنظيفٌ «بريء» فيها عند فشل ‎--3way‎ يعيد أصولَ VSCodium كلَّها بعد الحقن. موضعُ السطر قبل الكتلة لا يعني أنّه يُنفَّذ قبلها.",
+      "why": "[BR-07] دالّةٌ معرَّفةٌ قبل كتلة الهويّة تُستدعى بعدها: تنظيفٌ «بريء» فيها يعيد أصولَ VSCodium كلَّها بعد الحقن. موضعُ السطر قبل الكتلة وزمنُ تنفيذه بعدها.",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py"
     },
@@ -14300,16 +14140,6 @@
       "guard": "python tests/static/lint_patchers.py"
     },
     {
-      "id": "ft-icons-inject-run-dropped",
-      "file": "build/patch_bundle_extensions.py",
-      "old": "    \"${_MIHRAB_PY}\" ../.mihrab-patch-filetype-icons.py . || { echo \"محراب: فشلت رُقعة أيقونات أنواع الملفّات\" >&2; exit 1; }\n",
-      "new": "    : ../.mihrab-patch-filetype-icons.py . || { echo \"محراب: فشلت رُقعة أيقونات أنواع الملفّات\" >&2; exit 1; }\n",
-      "expect": "يُنسَخ ولا يُحقَن حقنًا قاتلًا",
-      "why": "[BR-07] المرقِّعُ يُنسَخ ولا يُشغَّل: تُشحن أيقوناتُ الأنواع الجديدة (25 في ويندوز و27 في macOS) لا يشير إليها شيء، وملفّاتُ Rust وLua أوراقُ default.",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py"
-    },
-    {
       "id": "l2-iss-ext-default-accepted",
       "file": "tests/bundle/check_injected.py",
       "old": "            if rows.get(ext) != icon]\n",
@@ -14356,6 +14186,186 @@
       "new": "darwinBundleDocumentType(['fsx', 'fscript'], 'fsharp', 'F# script'),",
       "expect": "أسقط fsscript",
       "why": "[BR-07] امتدادٌ مُصحَّفٌ في _DARWIN_ADD: ‎.fsscript‎ يُنزع من مصفوفة default ولا يعود — سكربتاتُ F# بلا اقترانٍ بمحراب في Finder، والعددُ لم يتغيّر.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-shell-false",
+      "file": "extensions/mihrab-shell/package.json",
+      "old": "\"workbench.experimental.modernUI\": true,",
+      "new": "\"workbench.experimental.modernUI\": false,",
+      "expect": "لا true",
+      "why": "[GD-01] القشرةُ تطفئ الواجهةَ الحديثة: تعود النافذةُ بلا بطاقاتٍ ولا زجاج كما تشحنها رقعةُ VSCodium.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-shell-removed",
+      "file": "extensions/mihrab-shell/package.json",
+      "old": "      \"workbench.experimental.modernUI\": true,\n",
+      "new": "",
+      "expect": "لا true",
+      "why": "[GD-01] سطرُ الافتراض محذوفٌ من القشرة: يسري افتراضُ VSCodium ‏false فلا زجاج.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-site-section-missing",
+      "file": "site/content/themes.md",
+      "old": "## المظهر الزجاجيّ\n",
+      "new": "## مظهر النافذة\n",
+      "expect": "لا قسمَ «## المظهر الزجاجيّ»",
+      "why": "[GD-01] قسمُ الموقع أُعيدت تسميتُه أو حُذف: الزجاجُ افتراضٌ ولا يجد المستخدمُ طريقَ الرجوع إلى مظهر VS Code.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-l0-only-presence",
+      "file": "tests/static/lint_patchers.py",
+      "old": "    if got is not True:\n",
+      "new": "    if got is None:\n",
+      "expect": "لا يعضّ على «افتراضُ VSCodium false»",
+      "why": "[GD-01] الفحصُ يكتفي بوجود المفتاح: false في القشرة يمرّ.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-l0-scope-ignored",
+      "file": "tests/static/lint_patchers.py",
+      "old": "        if mscope and scopes_ok and mscope.group(1) not in scopes_ok:\n",
+      "new": "        if False:\n",
+      "expect": "لا يعضّ على «نطاقُ APPLICATION»",
+      "why": "[GD-01] المنبعُ يجعل الإعدادَ بنطاقٍ لا تُقبل فيه افتراضاتُ الامتدادات: يُحذف افتراضُنا بتحذيرٍ في السجلّ وحده.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-site-key-missing",
+      "file": "site/content/themes.md",
+      "old": "`@id:workbench.experimental.modernUI`، ثمّ ألغِ تحديدَ المربّع. يتغيّر المظهرُ فورًا بلا إعادة تشغيل. أو اكتب في ملفّ الإعدادات `\"workbench.experimental.modernUI\": false`.",
+      "new": "«الواجهة الحديثة»، ثمّ ألغِ تحديدَ المربّع. يتغيّر المظهرُ فورًا بلا إعادة تشغيل.",
+      "expect": "لا يذكر `workbench.experimental.modernUI`",
+      "why": "[GD-01] الموقعُ يصف الرجوعَ بلا اسم الإعداد: البحثُ عن «الواجهة الحديثة» يُرجع أكثرَ من بندٍ أو لا شيء.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-site-wrong-direction",
+      "file": "site/content/themes.md",
+      "old": "ثمّ ألغِ تحديدَ المربّع. يتغيّر المظهرُ فورًا بلا إعادة تشغيل. أو اكتب في ملفّ الإعدادات `\"workbench.experimental.modernUI\": false`.",
+      "new": "ثمّ حدِّد المربّع. يتغيّر المظهرُ فورًا بلا إعادة تشغيل.",
+      "expect": "لا يقول طريقَ الرجوع",
+      "why": "[GD-01] الموقعُ يقول «حدِّد» والمربّعُ محدَّدٌ أصلًا: لا يجد المستخدمُ طريقَ الرجوع.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-site-frosted-key-stale",
+      "file": "site/content/themes.md",
+      "old": "ألغِ تحديدَ `workbench.modernUIFrostedGlass` بالطريقة نفسها",
+      "new": "ألغِ تحديدَ `workbench.experimental.modernUIFrostedGlass` بالطريقة نفسها",
+      "expect": "مفتاحُ الزجاج في صفحة السمات",
+      "why": "[GD-01] الموقعُ يسمّي مفتاحَ الزجاج باسمه القديم الذي رحّله المنبع: البحثُ عنه لا يجد شيئًا.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-l0-site-unchecked",
+      "file": "tests/static/lint_patchers.py",
+      "old": "        if not keyed:\n",
+      "new": "        if False:\n",
+      "expect": "لا يعضّ على «قسمُ الموقع بلا المفتاح»",
+      "why": "[GD-01] قسمُ الموقع يُقبل بلا اسم الإعداد.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-l0-scope-unquoted-only",
+      "file": "tests/static/lint_patchers.py",
+      "old": "        mscope = re.search(r\"['\\\"]?\\bscope['\\\"]?\\s*:\\s*ConfigurationScope\\.(\\w+)\", setting.group(1))\n",
+      "new": "        mscope = re.search(r\"\\bscope:\\s*ConfigurationScope\\.(\\w+)\", setting.group(1))\n",
+      "expect": "لا يعضّ على «نطاقُ APPLICATION مقتبسًا»",
+      "why": "[GD-01] الكتلةُ مكتوبةٌ بمفاتيح مقتبسة: 'scope': APPLICATION بأسلوبها يمرّ أخضر ويُحذف افتراضُنا بتحذيرٍ في السجلّ وحده.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-l0-rename-unchecked",
+      "file": "tests/static/lint_patchers.py",
+      "old": "    if not mkey or mkey.group(1) != _MODERN_UI_KEY:\n",
+      "new": "    if False:\n",
+      "expect": "لا يعضّ على «المنبعُ أعاد تسمية المفتاح»",
+      "why": "[GD-01] المنبعُ يعيد تسمية المفتاح فيقع افتراضُنا على مفتاحٍ لا يقرؤه أحد.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-l0-disallow-unchecked",
+      "file": "tests/static/lint_patchers.py",
+      "old": "        if re.search(r\"\\bdisallowConfigurationDefault['\\\"]?:\\s*true\", setting.group(1)):\n",
+      "new": "        if False:\n",
+      "expect": "لا يعضّ على «disallowConfigurationDefault»",
+      "why": "[GD-01] المنبعُ يمنع افتراضاتِ الامتدادات لهذا الإعداد فيُحذف افتراضُنا بصمت.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-l0-frosted-unchecked",
+      "file": "tests/static/lint_patchers.py",
+      "old": "        if fg and (named - known or fg.group(1) not in named):\n",
+      "new": "        if False:\n",
+      "expect": "لا يعضّ على «مفتاحُ الزجاج في الموقع قديم»",
+      "why": "[GD-01] مفتاحُ الزجاج في الموقع يُقبل بأيّ اسم.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-l0-direction-unchecked",
+      "file": "tests/static/lint_patchers.py",
+      "old": "        elif not back:\n",
+      "new": "        elif False:\n",
+      "expect": "لا يعضّ على «قسمُ الموقع بلا VS Code»",
+      "why": "[GD-01] الموقعُ يقول «حدِّد» والمربّعُ محدَّدٌ أصلًا: يُقبل بلا طريق رجوع.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-l0-key-prefix",
+      "file": "tests/static/lint_patchers.py",
+      "old": "        own = re.escape(_MODERN_UI_KEY) + r\"(?![\\w.])\"\n",
+      "new": "        own = re.escape(_MODERN_UI_KEY)\n",
+      "expect": "لا يعضّ على «قسمُ الموقع بمفتاحٍ أطول»",
+      "why": "[GD-01] مفتاحٌ أطولُ يبدأ بالمفتاح (‏modernUIEditorTabStyle) يُحسَب ذكرًا له.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-l0-frosted-absent-ok",
+      "file": "tests/static/lint_patchers.py",
+      "old": "        if fg and (named - known or fg.group(1) not in named):\n",
+      "new": "        if fg and named - known:\n",
+      "expect": "لا يعضّ على «مفتاحُ الزجاج غائبٌ عن الموقع»",
+      "why": "[GD-01] الموقعُ يَعِد بإطفاء الزجاج وحدَه ولا يسمّي المفتاح.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-l0-frosted-only-base",
+      "file": "tests/static/lint_patchers.py",
+      "old": "        known = set(re.findall(r\"\\bMODERN_UI_FROSTED_GLASS\\w* = '([^']+)'\", layout_service_ts))\n",
+      "new": "        known = {fg.group(1)} if fg else set()\n",
+      "expect": "يرفض مفتاحَ كثافة الزجاج الحقيقيّ",
+      "why": "[GD-01] الفحصُ يقبل مفتاحَ الزجاج الأساسَ وحدَه: جملةٌ صحيحةٌ تذكر كثافتَه (‏workbench.modernUIFrostedGlassOpacity) تُحمِّر برسالةٍ مضلِّلة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-l0-frosted-whole-span",
+      "file": "tests/static/lint_patchers.py",
+      "old": "                 for n in re.findall(r\"[\\w.]*[Ff]rosted\\w*\", span)}\n",
+      "new": "                 for n in [span] if \"frosted\" in span.lower()}\n",
+      "expect": "يرفض مفتاحَ الزجاج بصيغة",
+      "why": "[GD-01] الفحصُ يأخذ ما بين العلامتين كلَّه: ‏`@id:workbench.modernUIFrostedGlass` أو صيغةُ JSON تُحمِّر برسالةٍ مضلِّلة.",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py"
     },
@@ -14426,7 +14436,7 @@
       "file": "tests/static/lint_checks/_sh.py",
       "old": "        owners.append(stack[-1][1] if stack else None)\n",
       "new": "        owners.append(None)\n",
-      "expect": "يُحقَن داخلَ كتلةٍ في القالب",
+      "expect": "يعدّ جسمَ دالّةٍ «قبل الكتلة»",
       "why": "[TST-04 · _sh] ‏_sh_block_info لا يعرف صاحبَ السطر، فيُرى نداءُ المرقِّع خارج كتلته. يحمرّ أيضًا الاختبارُ الذاتيّ لمساعدات L0-7: المستهلكان في نقطة الدخول يقرآن المساعدَ المنقول. (الرسالةُ نفسُها تنتظرها policy-links-inject-in-dead-if من جهة القالب؛ هذه من جهة تتبّع صاحب السطر في المساعد.)"
     },
     {
@@ -15090,17 +15100,6 @@
       "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
     },
     {
-      "id": "hint-home-placeholder",
-      "file": "site/build.py",
-      "old": "placeholder=\"%s  /\" aria-label=\"بحث\" aria-keyshortcuts=\"/\" ",
-      "new": "placeholder=\"%s\" aria-label=\"بحث\" aria-keyshortcuts=\"/\" ",
-      "expect": "يستقبل «/» ولا يعلنه",
-      "why": "[AND-08] صندوقُ الصفحة الرئيسيّة يستقبل «/» ولا يعلنه: التلميحُ على حقل الترويسة الذي لا يستقبله.",
-      "sec": "s33_and08_search_arrows_filter",
-      "guardFile": "tests/docs/check_site.py",
-      "guard": "python tests/docs/check_site.py"
-    },
-    {
       "id": "hint-home-keyshortcuts",
       "file": "site/build.py",
       "old": "aria-label=\"بحث\" aria-keyshortcuts=\"/\" ",
@@ -15123,45 +15122,12 @@
       "guard": "python tests/docs/check_site.py"
     },
     {
-      "id": "hint-header-placeholder",
-      "file": "site/sitegen/templates.py",
-      "old": "placeholder=\"%s  /\" aria-label",
-      "new": "placeholder=\"%s\" aria-label",
-      "expect": "يستقبل «/» ولا يعلنه",
-      "why": "[AND-08] حقلُ الترويسة يستقبل «/» في كلّ صفحةٍ ولا يعلنه.",
-      "sec": "s33_and08_search_arrows_filter",
-      "guardFile": "tests/docs/check_site.py",
-      "guard": "python tests/docs/check_site.py"
-    },
-    {
-      "id": "hint-header-one-space",
-      "file": "site/sitegen/templates.py",
-      "old": "placeholder=\"%s  /\" aria-label",
-      "new": "placeholder=\"%s /\" aria-label",
-      "expect": "يستقبل «/» ولا يعلنه",
-      "why": "[AND-08] «/» بمسافةٍ واحدة يلتصق بآخر التلميح فيُقرأ جزءًا منه لا مفتاحًا.",
-      "sec": "s33_and08_search_arrows_filter",
-      "guardFile": "tests/docs/check_site.py",
-      "guard": "python tests/docs/check_site.py"
-    },
-    {
       "id": "hint-kbd-filter-keyshortcuts",
       "file": "site/sitegen/pages.py",
-      "old": " aria-keyshortcuts=\"/\"></div>",
-      "new": "></div>",
+      "old": " aria-keyshortcuts=\"/\">",
+      "new": ">",
       "expect": "يستقبل «/» ولا يعلنه",
       "why": "[AND-08] حقلُ الترشيح يستقبل «/» في صفحة الاختصارات ولا يُسمع ذلك.",
-      "sec": "s33_and08_search_arrows_filter",
-      "guardFile": "tests/docs/check_site.py",
-      "guard": "python tests/docs/check_site.py"
-    },
-    {
-      "id": "hint-kbd-filter-placeholder",
-      "file": "site/sitegen/pages.py",
-      "old": "بالمفتاح…  /\"",
-      "new": "بالمفتاح…\"",
-      "expect": "يستقبل «/» ولا يعلنه",
-      "why": "[AND-08] حقلُ الترشيح يستقبل «/» في صفحة الاختصارات ولا يُرى ذلك.",
       "sec": "s33_and08_search_arrows_filter",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py"
@@ -15172,7 +15138,7 @@
       "old": "'<div class=\"home-search search-box\">'",
       "new": "'<div class=\"home-search search-box\"><span></span>'",
       "expect": "فلم يُقَس تلميحُه",
-      "why": "[AND-08] ترميزٌ تغيّر حول صندوق الصفحة الرئيسيّة يُفلت من فحص التلميح فيمرّ فارغًا.",
+      "why": "[AND-08] ترميزٌ تغيّر حول صندوق الصفحة الرئيسيّة يُفلت من الفحص فيمرّ فارغًا.",
       "sec": "s33_and08_search_arrows_filter",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py"
@@ -15183,7 +15149,7 @@
       "old": "'<div class=\"header-search search-box\">'",
       "new": "'<div class=\"header-search search-box\"><span></span>'",
       "expect": "فلم يُقَس تلميحُه",
-      "why": "[AND-08] ترميزٌ تغيّر حول حقل الترويسة يُفلت من فحص التلميح فيمرّ فارغًا.",
+      "why": "[AND-08] ترميزٌ تغيّر حول حقل الترويسة يُفلت من الفحص فيمرّ فارغًا.",
       "sec": "s33_and08_search_arrows_filter",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py"
@@ -15194,7 +15160,7 @@
       "old": "\t\tif (!fine) {\n\t\t\tunhint(kbdFilter);",
       "new": "\t\tif (false) {\n\t\t\tunhint(kbdFilter);",
       "expect": "على جهاز لمسٍ",
-      "why": "[CAP-04] الهاتفُ يعرض «  /» ويعلن اختصارًا لا مفتاحَ له.",
+      "why": "[CAP-04] الهاتفُ يعلن اختصارًا لا مفتاحَ له.",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py"
     },
@@ -15209,22 +15175,12 @@
       "guard": "python tests/docs/check_site.py"
     },
     {
-      "id": "hint-unhint-placeholder",
-      "file": "site/assets/docs.js",
-      "old": "ph.replace(/\\s+\\/$/, '')",
-      "new": "ph",
-      "expect": "على جهاز لمسٍ",
-      "why": "[CAP-04] الإعلانُ يُرفَع والتلميحُ باقٍ: «  /» يُرى على حقلٍ لا يستقبله.",
-      "guardFile": "tests/docs/check_site.py",
-      "guard": "python tests/docs/check_site.py"
-    },
-    {
       "id": "hint-unhint-aria",
       "file": "site/assets/docs.js",
       "old": "\t\t\tel.removeAttribute('aria-keyshortcuts');\n",
       "new": "",
       "expect": "على جهاز لمسٍ",
-      "why": "[CAP-04] التلميحُ يُرفَع والإعلانُ باقٍ: قارئُ الشاشة يسمع اختصارًا لا يعمل.",
+      "why": "[CAP-04] المفتاحُ يُخفى والإعلانُ باقٍ: قارئُ الشاشة يسمع اختصارًا لا يعمل.",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py"
     },
@@ -15233,10 +15189,10 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "patches/manifest.py",
-      "old": "    (\"patcher\", \"build/patch_xterm_bidi.py\", \".\"),\n",
+      "old": "    (\"patcher\", \"build/patch_menu_tokens.py\", \"src/vs/base/browser/ui/menu/menu.ts\"),\n",
       "new": "",
-      "expect": "APPLY_STEPS لا يطابق كتلةَ الحقن",
-      "why": "[L3-03] خطوةٌ في كتلة الحقن ليست في الجدول: ما دام البناءُ يطبّق من الكتلة، فالجدولُ الذي سيحلّ محلَّها ناقصٌ صامتًا — يوم ينتقل البناءُ إليه يخرج xterm بلا رقعة."
+      "expect": "مرقِّعاتٌ على القرص خارجَ المانيفست",
+      "why": "[L3-03] صفٌّ يسقط من الخطّة: لا يطبّقه البناءُ ولا dev_sync ولا يقيسه L1 — متغيّراتُ القوائم بقيم المنبع وورقةُ الزجاج تضبطها بلا أثر."
     },
     {
       "id": "apply-preflight-ignores-missing",
@@ -15315,8 +15271,8 @@
       "file": "patches/apply.py",
       "old": "'src:url(\"data:font/woff2;base64,%s\") format(\"woff2\");}\\n')",
       "new": "'src:url(\"data:font/woff2;base64,%s\") format(\"woff2\");}')",
-      "expect": "تختلف عن كتلة الحقن",
-      "why": "[L3-03 · AR-02] بايتاتُ قاعدة الخطّ تنجرف عن كتلة الحقن: أوّلُ قاعدةٍ في الورقة تلتصق بالـ@font-face فتتغيّر الحزمةُ المبنيّةُ بلا قصد."
+      "expect": "تختلف عن القاعدة المثبَّتة",
+      "why": "[L3-03 · AR-02] بايتاتُ قاعدة الخطّ تنجرف عن المثبَّت: أوّلُ قاعدةٍ في الورقة تلتصق بالـ@font-face فتتغيّر الحزمةُ المبنيّةُ بلا قصد."
     },
     {
       "id": "apply-diff-failure-silent",
@@ -15499,23 +15455,13 @@
       "why": "[L3-03] صفُّ رقعةٍ بهدفٍ يُقبَل: خلطٌ بين نوعَي الصفّ يمرّ ويُقرأ الجدولُ على غير ما كُتب."
     },
     {
-      "id": "apply-build-copy-renumbered",
-      "guardFile": "tests/static/lint_patchers.py",
-      "guard": "python tests/static/lint_patchers.py",
-      "file": "build/build.sh",
-      "old": "[[ -f \"$ROOT/patches/core/031-debug-tree-font-size.patch\" ]] && cp -f \"$ROOT/patches/core/031-debug-tree-font-size.patch\"",
-      "new": "[[ -f \"$ROOT/patches/core/037-debug-tree-font-size.patch\" ]] && cp -f \"$ROOT/patches/core/037-debug-tree-font-size.patch\"",
-      "expect": "build.sh لا ينسخ هذه الخطواتِ من مسارها",
-      "why": "[L3-03] رقعةٌ أُعيد ترقيمُها ونُسي سطرُ نسخها: يتخطّاها الحقنُ صامتًا (‏`[ -f ]`) والمطابقةُ بالاسم بلا رقمه خضراء — إصدارٌ بلا الرقعة."
-    },
-    {
       "id": "apply-build-font-default-drift",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "build/build.sh",
       "old": "kawkab-mono.woff2}\"",
       "new": "kawkab.woff2}\"",
-      "expect": "خطُّ build.sh الافتراضيّ ليس ARABIC_FONT",
+      "expect": "ليس ARABIC_FONT",
       "why": "[L3-03 · AR-02] خطُّ build.sh الافتراضيُّ يفترق عن ARABIC_FONT: يحقن الطريقان خطَّين مختلفين، أو يغيب الخطُّ من البناء بتحذيرٍ لا يُقرأ."
     },
     {
@@ -16025,6 +15971,601 @@
       "new": "                pass\n",
       "expect": "لا يعضّ على «سلسلةُ أسماء»",
       "why": "[BR-07] اسمٌ يسمّي اسمًا لرمز VS Code (‏b ← a ← vscode) يرسم الحرفَ نفسه تحت صنفٍ لا قاعدةَ له، والحرّاسُ خضر.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "hint-home-key",
+      "file": "site/build.py",
+      "old": "\n          '<kbd class=\"search-key\" aria-hidden=\"true\">/</kbd>'",
+      "new": "",
+      "expect": "يستقبل «/» ولا يعلنه",
+      "why": "[AND-08] صندوقُ الصفحة الرئيسيّة يستقبل «/» ولا مفتاحَ يقوله للعين.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-header-key",
+      "file": "site/sitegen/templates.py",
+      "old": "\n           '<kbd class=\"search-key\" aria-hidden=\"true\">/</kbd>'",
+      "new": "",
+      "expect": "يستقبل «/» ولا يعلنه",
+      "why": "[AND-08] حقلُ الترويسة يستقبل «/» ولا مفتاحَ يقوله للعين.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-kbd-filter-key",
+      "file": "site/sitegen/pages.py",
+      "old": "'<kbd class=\"search-key\" aria-hidden=\"true\">/</kbd></div>'",
+      "new": "'</div>'",
+      "expect": "يستقبل «/» ولا يعلنه",
+      "why": "[AND-08] حقلُ الترشيح يستقبل «/» ولا مفتاحَ يقوله للعين.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-key-not-aria-hidden",
+      "file": "site/sitegen/templates.py",
+      "old": "<kbd class=\"search-key\" aria-hidden=\"true\">",
+      "new": "<kbd class=\"search-key\">",
+      "expect": "يستقبل «/» ولا يعلنه",
+      "why": "[AND-08] قارئُ الشاشة يقرأ «شرطة مائلة» بعد الحقل فوق إعلان `aria-keyshortcuts`.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-placeholder-slash",
+      "file": "site/sitegen/templates.py",
+      "old": "'placeholder=\"%s\" aria-label=\"بحث\"",
+      "new": "'placeholder=\"%s  /\" aria-label=\"بحث\"",
+      "expect": "يستقبل «/» ولا يعلنه",
+      "why": "[AND-08] «/» تعود إلى آخر التلميح بجوار المفتاح: تُقرأ شرطةً وتُرى مرّتين.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-key-on-focus",
+      "file": "site/assets/mihrab-docs.css",
+      "old": "input:focus ~ .search-key,\n",
+      "new": "",
+      "expect": "مفتاحُ «/» يبقى ظاهرًا",
+      "why": "[AND-08] المفتاحُ يبقى على الحقل وقد ركّزته الضغطةُ، فيبدو أنّها لم تصل.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-key-over-text",
+      "file": "site/assets/mihrab-docs.css",
+      "old": "input:not(:placeholder-shown) ~ .search-key,\n",
+      "new": "",
+      "expect": "مفتاحُ «/» يبقى ظاهرًا",
+      "why": "[AND-08] المفتاحُ يبقى فوق ما يُكتب في الحقل.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-key-hidden-attr",
+      "file": "site/assets/mihrab-docs.css",
+      "old": ",\n.search-key[hidden] { display: none; }",
+      "new": " { display: none; }",
+      "expect": "مفتاحُ «/» يبقى ظاهرًا",
+      "why": "[AND-08] حارسٌ لما يأتي: `.search-key` بلا `display` اليوم فـ`[hidden]` المتصفّحِ يخفيه، لكنّ `display` يُعطى له يومًا يغلب تلك القاعدة فيبقى ظاهرًا وقد رفعه `docs.js`.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-key-touch",
+      "file": "site/assets/mihrab-docs.css",
+      "old": "@media not all and (any-pointer: fine) { .search-key { display: none; } }\n",
+      "new": "",
+      "expect": "على جهاز لمسٍ لا «/» فيه",
+      "why": "[AND-08] مفتاحُ «/» يظهر على الهاتف ولا مفتاحَ «/» فيه.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-key-clicks",
+      "file": "site/assets/mihrab-docs.css",
+      "old": "\tpointer-events: none; box-sizing: border-box; min-width: 22px;",
+      "new": "\tbox-sizing: border-box; min-width: 22px;",
+      "expect": "يأخذ النقرة",
+      "why": "[AND-08] نقرةٌ على المفتاح لا تبلغ الحقلَ تحته.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-key-noscript",
+      "file": "site/sitegen/templates.py",
+      "old": ".search-box,.search-key{display:none}",
+      "new": ".search-box{display:none}",
+      "expect": "بلا جافاسكربت",
+      "why": "[AND-08] بلا جافاسكربت يبقى المفتاحُ على حقل الترشيح ولا اختصارَ يعمل.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-unhint-key",
+      "file": "site/assets/docs.js",
+      "old": "\t\t\tif (key) { key.hidden = true; }\n",
+      "new": "",
+      "expect": "على جهاز لمسٍ",
+      "why": "[CAP-04] الإعلانُ يُرفَع والمفتاحُ باقٍ: يُرى على حقلٍ لا يستقبله.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-key-logical-side",
+      "file": "site/assets/mihrab-docs.css",
+      "old": "\tposition: absolute; left: var(--s2); top: 50%;",
+      "new": "\tposition: absolute; inset-inline-end: var(--s2); top: 50%;",
+      "expect": "لا يقع على يسار الحقل",
+      "why": "[AND-08] المفتاحُ يقع يمينًا فوق أوّل التلميح: `kbd` LTR فـ«آخرُ السطر» المنطقيّ يمين.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-key-filter-focus",
+      "old": "input:focus ~ .search-key,\n",
+      "new": ".search-input:focus ~ .search-key,\n",
+      "expect": "والحقلُ مركَّز",
+      "why": "[AND-08] مفتاحُ حقل الترشيح (بلا صنف `.search-input`) يبقى ظاهرًا وقد ركّزته الضغطة.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/mihrab-docs.css"
+    },
+    {
+      "id": "hint-grow-late-relative",
+      "old": "@media not all and (any-pointer: fine) { .search-key { display: none; } }\n",
+      "new": "@media not all and (any-pointer: fine) { .search-key { display: none; } }\n.kbd-toolbar .grow { position: relative; }\n",
+      "expect": "فقد حقلُ الترشيح لصوقَه",
+      "why": "[AND-08] قاعدةُ `relative` بعد قاعدة الجوّال تغلب `sticky`: حقلُ الترشيح لا يلتصق على الهاتف.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/mihrab-docs.css"
+    },
+    {
+      "id": "hint-grow-no-relative",
+      "old": "min-width: 200px; position: relative; }",
+      "new": "min-width: 200px; }",
+      "expect": "يضع `position`",
+      "why": "[AND-08] مفتاحُ حقل الترشيح يتموضع في الشريط كلِّه فيقع بجوار أزراره لا على حافّة الحقل.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/mihrab-docs.css"
+    },
+    {
+      "id": "hint-key-padding-always",
+      "old": ".home-search:has(> .search-key:not([hidden])) > .search-input:not(:focus):placeholder-shown,",
+      "new": ".home-search > .search-input:not(:focus):placeholder-shown,",
+      "expect": "فسحةُ مفتاح «/»",
+      "why": "[AND-08] حقلٌ رُفع مفتاحُه (الترويسةُ في صفحة الاختصارات) يحتفظ بفسحته فيُقصّ تلميحُه على ‎600‎.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/mihrab-docs.css"
+    },
+    {
+      "id": "hint-key-print",
+      "old": ".src-note, .search-key { display: none !important; }",
+      "new": ".src-note { display: none !important; }",
+      "expect": "يُطبع مع صندوق",
+      "why": "[AND-08] مفتاحُ «/» يظهر في نسخة الطباعة ولا لوحةَ فيها.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/mihrab-docs.css"
+    },
+    {
+      "id": "hint-key-faint",
+      "old": "\tpadding: 3px 6px; border-radius: 5px;\n\tbackground: var(--surface); color: var(--text);\n",
+      "new": "\tpadding: 3px 6px; border-radius: 5px;\n\tbackground: var(--surface); color: var(--text-dim);\n",
+      "expect": "باهتٌ في السمة الفاتحة",
+      "why": "[AND-08] المفتاحُ باهتٌ على الحقل الفاتح: يُقرأ بحدّه وحدَه.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/mihrab-docs.css"
+    },
+    {
+      "id": "hint-hdr-key-narrow",
+      "old": "@media (width <= 640px) { .header-search .search-key { display: none; } }\n",
+      "new": "",
+      "expect": "حقل الترويسة الضيّق",
+      "why": "[AND-08] مفتاحُ حقل الترويسة يبقى بين ‎561‎ و‎640‎ فيُقصّ تلميحُه وسطَ كلمة.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/mihrab-docs.css"
+    },
+    {
+      "id": "hint-hdr-pad-narrow",
+      "old": "@media (any-pointer: fine) and (width > 640px) {",
+      "new": "@media (any-pointer: fine) {",
+      "expect": "فسحةُ مفتاح «/»",
+      "why": "[AND-08] فسحةُ حقل الترويسة تبقى على الضيّق وقد أُخفي مفتاحُه.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/mihrab-docs.css"
+    },
+    {
+      "id": "hint-key-hidden-wide",
+      "old": "@media not all and (any-pointer: fine) { .search-key { display: none; } }\n",
+      "new": "@media not all and (any-pointer: fine) { .search-key { display: none; } }\n@media (max-width: 1200px) { .search-key { display: none; } }\n",
+      "expect": "خارجَ ما يُعرف",
+      "why": "[AND-08] قاعدةٌ عريضةٌ تخفي المفتاحَ على كلّ شاشةٍ دون ‎1200‎ فلا يُرى أبدًا تقريبًا.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/mihrab-docs.css"
+    },
+    {
+      "id": "hint-key-desc-hide",
+      "old": "@media not all and (any-pointer: fine) { .search-key { display: none; } }\n",
+      "new": "@media not all and (any-pointer: fine) { .search-key { display: none; } }\n.search-box .search-key { display: none; }\n",
+      "expect": "خارجَ ما يُعرف",
+      "why": "[AND-08] قاعدةٌ بمحدِّدٍ أطول تخفي مفتاحَي الترويسة والصفحة الرئيسيّة دائمًا.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/mihrab-docs.css"
+    },
+    {
+      "id": "hint-key-second-block",
+      "old": "@media not all and (any-pointer: fine) { .search-key { display: none; } }\n",
+      "new": "@media not all and (any-pointer: fine) { .search-key { display: none; } }\n.search-key { right: 8px; }\n",
+      "expect": "خارجَ ما يُعرف",
+      "why": "[AND-08] كتلةُ `.search-key` ثانيةٌ تنقل المفتاحَ يمينًا فوق أوّل التلميح.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/mihrab-docs.css"
+    },
+    {
+      "id": "hint-key-pad-focused",
+      "old": "> .search-input:not(:focus):placeholder-shown,",
+      "new": "> .search-input,",
+      "expect": "فسحةُ مفتاح «/»",
+      "why": "[AND-08] الحقلُ المركَّزُ يحتفظ بفسحة مفتاحٍ مخفيٍّ فيضيق ما يُكتب.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/mihrab-docs.css"
+    },
+    {
+      "id": "hint-hdr-gap",
+      "old": "@media (any-pointer: fine) and (width > 640px) {",
+      "new": "@media (any-pointer: fine) and (min-width: 641px) {",
+      "expect": "فسحةُ مفتاح «/»",
+      "why": "[AND-08] بين ‎640‎ و‎641‎ عرضٌ كسريٌّ عند التكبير يظهر فيه المفتاحُ بلا فسحته.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/mihrab-docs.css"
+    },
+    {
+      "id": "inject-executor-call-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "  \"${_MIHRAB_PY}\" \"${MIHRAB_ROOT}/patches/apply.py\" --mode build --tree . || { echo \"محراب: فشلت الطبقةُ الثالثة — الخطوةُ وسببُها أعلاه\" >&2; exit 1; }\"\"\"",
+      "new": "  true\"\"\"",
+      "expect": "استدعت المنفِّذَ بغير",
+      "why": "[L3-03] نداءُ المنفِّذ يسقط من كتلة الحقن: البناءُ يُكمل إلى التصريف بشجرةٍ بلا طبقةٍ ثالثة — واجهةُ VS Code تُشحن باسم محراب، ولا يفشل شيء."
+    },
+    {
+      "id": "inject-executor-not-fatal",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "--tree . || { echo \"محراب: فشلت الطبقةُ الثالثة — الخطوةُ وسببُها أعلاه\" >&2; exit 1; }",
+      "new": "--tree . || true",
+      "expect": "فشلُ المنفِّذ لم يوقف كتلةَ الحقن",
+      "why": "[L3-03] فشلُ المنفِّذ يُبلَع: رقعةٌ انجرفت مرساتُها تُسقطه في منتصف الخطّة، والبناءُ يُكمل بشجرةٍ نصفِ مرقَّعة ويُشحن."
+    },
+    {
+      "id": "inject-executor-dev-mode",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "apply.py\" --mode build --tree .",
+      "new": "apply.py\" --mode dev --tree .",
+      "expect": "بغير «--mode build",
+      "why": "[L3-03] البناءُ بوضع dev: رقعةُ منبعٍ مطبَّقةٌ سلفًا (شجرةٌ غيرُ نظيفة، أو منبعٌ تبنّاها) تُتخطّى بسطرٍ لا يقرؤه أحدٌ في سجلّ CI بدل أن توقف البناء."
+    },
+    {
+      "id": "inject-executor-in-dead-if",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "  \"${_MIHRAB_PY}\" \"${MIHRAB_ROOT}/patches/apply.py\" --mode build --tree . || { echo \"محراب: فشلت الطبقةُ الثالثة — الخطوةُ وسببُها أعلاه\" >&2; exit 1; }\"\"\"",
+      "new": "  if false; then\n  \"${_MIHRAB_PY}\" \"${MIHRAB_ROOT}/patches/apply.py\" --mode build --tree . || { echo \"محراب: فشلت الطبقةُ الثالثة — الخطوةُ وسببُها أعلاه\" >&2; exit 1; }\n  fi\"\"\"",
+      "expect": "استدعت المنفِّذَ بغير",
+      "why": "[L3-03 · SRC-01] نداءُ المنفِّذ داخلَ `if false; then … fi`: نصُّه وذيلُه القاتلُ حاضران ولا يُشغَّل شيء — كلُّ فحصٍ سطريٍّ يراه أخضر."
+    },
+    {
+      "id": "inject-root-guard-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "  if [ -z \"${MIHRAB_ROOT:-}\" ] || [ ! -f \"${MIHRAB_ROOT}/patches/apply.py\" ]; then\n    echo \"محراب: لا منفِّذَ للطبقة الثالثة في MIHRAB_ROOT=«${MIHRAB_ROOT:-}» — يصدّره build/build.sh؛ شغِّله لا build.sh المنبع وحده\" >&2\n    exit 1\n  fi\n",
+      "new": "",
+      "expect": "بلا MIHRAB_ROOT لم تتوقّف",
+      "why": "[L3-03] لا شرطَ على MIHRAB_ROOT: من يشغّل build.sh المنبع وحده يرى «فشلت الطبقةُ الثالثة» وخطأَ بايثون عن «/patches/apply.py» — لا ما ينقصه."
+    },
+    {
+      "id": "inject-l3-inside-branding",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "    cp -f ../.mihrab-branding/code-icon.svg extensions/github-authentication/media/code-icon.svg\n    cp -f ../.mihrab-branding/code.ico extensions/github-authentication/media/favicon.ico\n    echo \"محراب: طُبِّقت هويّةُ صفحة الدخول بحساب GitHub\"\n  fi\n  # محراب: الطبقةُ الثالثة — منفِّذُ `patches/apply.py` بوضع build على هذه الشجرة، من المستودع نفسِه\n  # (‏build.sh يصدّر MIHRAB_ROOT). خطّتُه ‏APPLY_STEPS في patches/manifest.py: المرقِّعاتُ ورُقَعُ المنبع\n  # وأوراقُ القشرة بترتيبها، وأوّلُ فشلٍ يوقفه ويسمّي خطوتَه برقمها. لا نسخَ إلى جوار الشجرة.\n  if [ -z \"${MIHRAB_ROOT:-}\" ] || [ ! -f \"${MIHRAB_ROOT}/patches/apply.py\" ]; then\n    echo \"محراب: لا منفِّذَ للطبقة الثالثة في MIHRAB_ROOT=«${MIHRAB_ROOT:-}» — يصدّره build/build.sh؛ شغِّله لا build.sh المنبع وحده\" >&2\n    exit 1\n  fi\n  \"${_MIHRAB_PY}\" \"${MIHRAB_ROOT}/patches/apply.py\" --mode build --tree . || { echo \"محراب: فشلت الطبقةُ الثالثة — الخطوةُ وسببُها أعلاه\" >&2; exit 1; }",
+      "new": "  # محراب: الطبقةُ الثالثة — منفِّذُ `patches/apply.py` بوضع build على هذه الشجرة، من المستودع نفسِه\n  # (‏build.sh يصدّر MIHRAB_ROOT). خطّتُه ‏APPLY_STEPS في patches/manifest.py: المرقِّعاتُ ورُقَعُ المنبع\n  # وأوراقُ القشرة بترتيبها، وأوّلُ فشلٍ يوقفه ويسمّي خطوتَه برقمها. لا نسخَ إلى جوار الشجرة.\n  if [ -z \"${MIHRAB_ROOT:-}\" ] || [ ! -f \"${MIHRAB_ROOT}/patches/apply.py\" ]; then\n    echo \"محراب: لا منفِّذَ للطبقة الثالثة في MIHRAB_ROOT=«${MIHRAB_ROOT:-}» — يصدّره build/build.sh؛ شغِّله لا build.sh المنبع وحده\" >&2\n    exit 1\n  fi\n  \"${_MIHRAB_PY}\" \"${MIHRAB_ROOT}/patches/apply.py\" --mode build --tree . || { echo \"محراب: فشلت الطبقةُ الثالثة — الخطوةُ وسببُها أعلاه\" >&2; exit 1; }\n    cp -f ../.mihrab-branding/code-icon.svg extensions/github-authentication/media/code-icon.svg\n    cp -f ../.mihrab-branding/code.ico extensions/github-authentication/media/favicon.ico\n    echo \"محراب: طُبِّقت هويّةُ صفحة الدخول بحساب GitHub\"\n  fi\n",
+      "expect": "تسبق أصولَ الهويّة",
+      "why": "[L3-03 · BR-07] الطبقةُ الثالثة تُنقل قبل آخر أصول الهويّة وداخلَ شرطها: مرقِّعٌ يمسّ ملفًّا تنسخه الهويّةُ بعده يُمحى أثرُه، وغيابُ مجلّد التجهيز يُسقط الترقيعَ كلَّه معه."
+    },
+    {
+      "id": "inject-old-copy-residue",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_bundle_extensions.py",
+      "old": "  \"${_MIHRAB_PY}\" \"${MIHRAB_ROOT}/patches/apply.py\" --mode build --tree . || { echo \"محراب: فشلت الطبقةُ الثالثة — الخطوةُ وسببُها أعلاه\" >&2; exit 1; }\"\"\"",
+      "new": "  \"${_MIHRAB_PY}\" \"${MIHRAB_ROOT}/patches/apply.py\" --mode build --tree . || { echo \"محراب: فشلت الطبقةُ الثالثة — الخطوةُ وسببُها أعلاه\" >&2; exit 1; }\n  if [ -f ../.mihrab-patch-foo.py ]; then\n    \"${_MIHRAB_PY}\" ../.mihrab-patch-foo.py . || exit 1\n  fi\"\"\"",
+      "expect": "بقايا الطريق القديم",
+      "why": "[L3-03] مرقِّعٌ جديدٌ يُوصَل بالطريق القديم (نسخةٌ بجوار الشجرة ونداءٌ في الحقن): لا build.sh ينسخه فيتخطّاه `[ -f ]` صامتًا، وصفُّه غائبٌ من الخطّة فلا يراه dev_sync ولا L1."
+    },
+    {
+      "id": "build-root-not-exported",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "export MIHRAB_ROOT=\"$ROOT\"\n",
+      "new": "MIHRAB_ROOT=\"$ROOT\"\n",
+      "expect": "لا يصدّر MIHRAB_ROOT",
+      "why": "[L3-03] MIHRAB_ROOT بلا export: build.sh المنبع لا يرثه، فتتوقّف كتلةُ الحقن بعد جلب المنبع ودقائقِ npm ci."
+    },
+    {
+      "id": "build-dryrun-not-fatal",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "--dry-run >/dev/null \\\n  || {",
+      "new": "--dry-run >/dev/null \\\n  || true || {",
+      "expect": "فشلُ --dry-run في build.sh لا يوقف البناء",
+      "why": "[L3-03] فحصُ الخطّة الجافّ يُبلَع: ورقةٌ أو خطٌّ غائبٌ يُكتشف بعد جلب المنبع لا في ثانية التهيئة."
+    },
+    {
+      "id": "build-dryrun-disabled",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "\n\"$PY_BIN\" \"$ROOT/patches/apply.py\" --dry-run",
+      "new": "\n: \"$PY_BIN\" \"$ROOT/patches/apply.py\" --dry-run",
+      "expect": "لا يفحص الخطّةَ بـapply.py --dry-run",
+      "why": "[L3-03] `: ` قبل الأمر يجعله لا شيء ونصُّه باقٍ: الخطّةُ المعطوبة تُكتشف بعد دقائقَ من البناء."
+    },
+    {
+      "id": "build-font-export-relative",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "export MIHRAB_ARABIC_FONT=\"$(winpath \"$(CDPATH= cd -- \"$(dirname \"$MIHRAB_ARABIC_FONT\")\" >/dev/null && pwd)/$(basename \"$MIHRAB_ARABIC_FONT\")\")\"",
+      "new": "export MIHRAB_ARABIC_FONT=\"$(winpath \"$MIHRAB_ARABIC_FONT\")\"",
+      "expect": "لم يُصدَّر مطلقًا",
+      "why": "[AR-02] خطٌّ بديلٌ بمسارٍ نسبيّ يُصدَّر كما هو: المنفِّذُ يقرؤه من شجرة المنبع فلا يجده، ويسقط البناءُ بعد جلب المنبع وهو موجودٌ عند من شغّله."
+    },
+    {
+      "id": "build-root-export-in-dead-if",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "export MIHRAB_ROOT=\"$ROOT\"\n",
+      "new": "if [[ -n \"${MIHRAB_LEGACY_COPY:-}\" ]]; then\nexport MIHRAB_ROOT=\"$ROOT\"\nfi\n",
+      "expect": "ليس سطرًا واحدًا في عمق صفر",
+      "why": "[L3-03] تصديرُ MIHRAB_ROOT تحت شرطٍ لا يتحقّق: السطرُ باقٍ والنصُّ يطابق، والحقنُ لا يجد المنفِّذ فيسقط البناءُ بعد جلب المنبع ودقائقِ npm ci لا في ثانية التهيئة."
+    },
+    {
+      "id": "build-font-missing-not-fatal",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "    || { echo \"❌ MIHRAB_ARABIC_FONT يشير إلى ما لا يوجد: $MIHRAB_ARABIC_FONT [AR-02]\" >&2; exit 1; }",
+      "new": "    || echo \"❌ MIHRAB_ARABIC_FONT يشير إلى ما لا يوجد: $MIHRAB_ARABIC_FONT [AR-02]\" >&2",
+      "expect": "غائب لم يوقف build.sh",
+      "why": "[AR-02] خطٌّ بديلٌ غائبٌ يُطبع ولا يوقف: يُصدَّر مسارٌ لا ملفَّ فيه، ويقف المنفِّذُ عنده بعد جلب المنبع."
+    },
+    {
+      "id": "build-copy-resurrected",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "export MIHRAB_ROOT=\"$ROOT\"\n",
+      "new": "export MIHRAB_ROOT=\"$ROOT\"\ncp -f \"$ROOT/build/patch_policy_links.py\" \"$UP/.mihrab-patch-policy-links.py\"\n",
+      "expect": "ما زال ينسخ الطبقةَ الثالثة",
+      "why": "[L3-03] سطرُ نسخٍ يعود: طريقٌ ثانٍ لا يقرؤه أحد، يُظَنّ أنّه المطبَّق فيُعدَّل هو والمنفِّذُ يطبّق غيرَه."
+    },
+    {
+      "id": "src-patcher-called-directly",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/build.sh",
+      "old": "export MIHRAB_ROOT=\"$ROOT\"\n",
+      "new": "export MIHRAB_ROOT=\"$ROOT\"\n\"$PY_BIN\" \"$ROOT/build/patch_welcome_web_entries.py\" \"$UP/vscode\" || exit 1\n",
+      "expect": "يُذكَر في شيفرة build.sh",
+      "why": "‏**المُصابُ هو الخطأُ الذي أسقط بناءَين** [SRC-01]: مرقِّعُ مصدرٍ يُنادى من build.sh قبل `git add . ; git reset --hard` في dev/build.sh — يطبع نجاحَه ثمّ يُمحى أثرُه."
+    },
+    {
+      "id": "plan-diff-row-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/manifest.py",
+      "old": "    (\"diff\", \"patches/core/010-editor-text-direction.patch\", None),\n",
+      "new": "",
+      "expect": "بلا خطوةٍ في APPLY_STEPS",
+      "why": "[L0-2] رقعةُ منبعٍ في patches/core/ بلا صفّ: لا يطبّقها أحد، والمنتجُ يُشحن بلا الإصلاح ولا يفشل شيء."
+    },
+    {
+      "id": "plan-config-folder-row-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/manifest.py",
+      "old": "    (\"patcher\", \"build/patch_config_folder.py\", \".\"),\n",
+      "new": "",
+      "expect": "رقعةُ مجلّد الإعدادات ليست خطوةً",
+      "why": "[L0-5] رقعةُ مجلّد الإعدادات بلا صفّ: سليمةٌ في L1 ولا تُطبَّق، والبناءُ المشحون يبقى على .vscode."
+    },
+    {
+      "id": "plan-policy-links-row-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/manifest.py",
+      "old": "    (\"patcher\", \"build/patch_policy_links.py\", \".\"),\n",
+      "new": "",
+      "expect": "patch_policy_links.py يعدّل شجرةَ vscode",
+      "why": "[SRC-01] مرقِّعُ روابط السياسة بلا صفّ: لا يطبّقه أحدٌ بعد الـreset، والرابطُ إلى aka.ms يُشحن."
+    },
+    {
+      "id": "plan-win-metadata-row-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/manifest.py",
+      "old": "    (\"patcher\", \"build/patch_win_metadata.py\", \".\"),\n",
+      "new": "",
+      "expect": "patch_win_metadata.py يعدّل شجرةَ vscode",
+      "why": "[SRC-01] مرقِّعُ جدولٍ (`FILES` ثلاثيّات) بلا صفّ: بياناتُ Mihrab.exe تعود إلى VSCodium."
+    },
+    {
+      "id": "plan-filetype-icons-row-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/manifest.py",
+      "old": "    (\"patcher\", \"build/patch_filetype_icons.py\", \".\"),\n",
+      "new": "",
+      "expect": "patch_filetype_icons.py يعدّل شجرةَ vscode",
+      "why": "[BR-07] مرقِّعُ أيقونات الأنواع بلا صفّ: تُشحن الأيقوناتُ ولا يشير إليها شيء، وملفّاتُ Rust وLua أوراقُ default."
+    },
+    {
+      "id": "plan-card-before-gap",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/manifest.py",
+      "old": "    (\"patcher\", \"build/patch_floating_gap.py\", \".\"),\n    # شريطُ الأنشطة بطاقةٌ مستقلّةٌ مع سمتَي محراب (تصميمُ الزجاج السائل، القسم 3): شروطُ الالتصاق الثلاثةُ في\n    # الشيفرة وقواعدُه في الورقة تُبوَّب بشرط الفجوة نفسِه (‏isMihrabFloatingGap) — فتتطلّب رقعةَ الفجوة قبلها.\n    (\"patcher\", \"build/patch_activitybar_card.py\", \".\"),\n",
+      "new": "    (\"patcher\", \"build/patch_activitybar_card.py\", \".\"),\n    # شريطُ الأنشطة بطاقةٌ مستقلّةٌ مع سمتَي محراب (تصميمُ الزجاج السائل، القسم 3): شروطُ الالتصاق الثلاثةُ في\n    # الشيفرة وقواعدُه في الورقة تُبوَّب بشرط الفجوة نفسِه (‏isMihrabFloatingGap) — فتتطلّب رقعةَ الفجوة قبلها.\n    (\"patcher\", \"build/patch_floating_gap.py\", \".\"),\n",
+      "expect": "يُطبَّق قبل متطلَّبه",
+      "why": "[القسم 3] رقعةُ البطاقة قبل رقعة الفجوة في الخطّة: «لا isMihrabFloatingGap» بعد دقائقَ من البناء."
+    },
+    {
+      "id": "plan-xterm-row-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/manifest.py",
+      "old": "    (\"patcher\", \"build/patch_xterm_bidi.py\", \".\"),\n",
+      "new": "",
+      "expect": "اقترانُ [DR-08] قبل التحزيم مكسور",
+      "why": "منذ 1.143 لا يبلغ ترقيعُ ما بعد البناء xterm المكتبيَّ: هو داخل node_modules.asar، فيُرقَّع في شجرة vscode قبل التحزيم. صفُّه الغائبُ لا يكسر شيئًا حتّى يحمرّ الشاهدُ داخل الأرشيف بعد بناءٍ كامل."
+    },
+    {
+      "id": "apply-3way-first",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/apply.py",
+      "old": "    first = _git(tree, \"apply\", patch)\n",
+      "new": "    first = _git(tree, \"apply\", \"--3way\", patch)\n",
+      "expect": "[APPLY-01]",
+      "why": "[APPLY-01] ‏--3way أوّلًا: ملفٌّ عدّلته رقعُ VSCodium بلا تسجيل يُرفض بـ«does not match index» مهما صحّ سياقُ الرقعة — أسقط ‎036‎ ثلاثَ عشرةَ دفعة."
+    },
+    {
+      "id": "apply-patcher-rc-signal-only",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/apply.py",
+      "old": "    if rc != 0:\n        raise StepError(f\"خرج المرقِّعُ",
+      "new": "    if rc < 0:\n        raise StepError(f\"خرج المرقِّعُ",
+      "expect": "ولم يُفشِل التطبيق",
+      "why": "[L3-03] المنفِّذ يقبل خروجَ المرقِّع بغير الصفر ما لم يقتله إشارة: مرساةٌ مفقودة (خروجٌ بـ1) تمرّ والبناءُ يكمل بشجرةٍ نصفِ مرقَّعة."
+    },
+    {
+      "id": "sessions-identity-step-dropped",
+      "file": "patches/manifest.py",
+      "old": "    (\"patcher\", \"build/patch_sessions_identity.py\", \"src/vs/sessions/browser/workbench.ts\"),\n",
+      "new": "",
+      "expect": "ورقةُ الهويّة لا تبلغ نافذةَ الوكلاء",
+      "why": "[VA-05 · BR-07] الخطوةُ تسقط من الخطّة فلا يُحقن الاستيرادُ في نافذة الوكلاء، ويبقى فيها رمزُ VS Code وعلامةُ «يعمل…» الأصليّة، والبناءُ أخضر.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "sessions-identity-import-before",
+      "file": "build/patch_sessions_identity.py",
+      "old": "    text = text.replace(ANCHOR, ANCHOR + IMPORT, 1)\n",
+      "new": "    text = text.replace(ANCHOR, IMPORT.lstrip(\"\\n\") + \"\\n\" + ANCHOR, 1)\n",
+      "expect": "ليس بعد أوراق نافذة الوكلاء",
+      "why": "[VA-05] ورقةُ الهويّة قبل آخر أوراق النافذة تخسر عند تساوي الخصوصيّة، فقاعدةٌ منبعيّةٌ بعدها تُعيد ما تستبدله.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "sessions-identity-path-wrong",
+      "file": "build/patch_sessions_identity.py",
+      "old": "IMPORT = \"\\nimport '../../workbench/browser/media/mihrab-identity.css'; /* mihrab-identity */\"\n",
+      "new": "IMPORT = \"\\nimport './media/mihrab-identity.css'; /* mihrab-identity */\"\n",
+      "expect": "حيث تنسخها shell_assets",
+      "why": "[VA-05] الاستيرادُ يشير إلى ملفٍّ لا تنسخه shell_assets: يمرّ L1 (المرساةُ في مكانها) ويسقط esbuild بعد دقائق من البناء.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "sessions-identity-not-idempotent",
+      "file": "build/patch_sessions_identity.py",
+      "old": "    if MARK in text:\n",
+      "new": "    if False:\n",
+      "expect": "وقع 2 مرّةً لا مرّةً واحدة",
+      "why": "[VA-05] تشغيلٌ ثانٍ على شجرةٍ مرقَّعة (مزامنةُ التطوير) يكرّر الاستيراد.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "sessions-identity-l2-dropped",
+      "file": "tests/bundle/check_injected.py",
+      "old": "        assert cls in sheet, (\n",
+      "new": "        assert True or cls in sheet, (\n",
+      "expect": "شاهدُ L2 على ورقة نافذة الوكلاء",
+      "why": "[VA-05] شاهدُ L2 على ورقة نافذة الوكلاء يسقط: استيرادٌ يُسقطه المنبعُ أو المصغِّر لا يراه أحدٌ بعد التحزيم.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "sessions-identity-l2-root-split",
+      "file": "tests/bundle/check_injected.py",
+      "old": "    css_path = os.path.join(root, *_SESSIONS_DIR, _SESSIONS_ENTRY + \".css\")\n",
+      "new": "    css_path = _bundle_pair((*_SESSIONS_DIR, _SESSIONS_ENTRY + \".css\"))\n",
+      "expect": "يقبل حالةَ «JS في الحزمة والورقةُ في ناتج التصغير وحدَه»",
+      "why": "[VA-05] الورقةُ تُحلّ وحدَها فتُقرأ نسخةُ ناتج التصغير السليمة لحزمةٍ مشحونةٍ بلا ورقة: نافذةٌ بلا أنماط والحارسُ أخضر.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "sessions-identity-l2-skip-lenient",
+      "file": "tests/bundle/check_injected.py",
+      "old": "        assert not os.path.isfile(JS) and not TREE_REQUIRED, (\n",
+      "new": "        assert True or not os.path.isfile(JS) and not TREE_REQUIRED, (\n",
+      "expect": "يقبل حالةَ «حزمةُ المحرّر بلا حزمة الوكلاء»",
+      "why": "[VA-05] المنبعُ يغيّر اسمَ حزمة الوكلاء فيتخطّى الحارسُ في كلّ بناءٍ كامل، والنافذةُ بهويّة VS Code.",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py"
     },

@@ -14,7 +14,7 @@ TAGS = {
     "AND-05": "أرقامَ أوّل إقلاعٍ في الوثائق غيرَ المقيسة",
     "AND-06": "`letter-spacing` غيرَ صفرٍ في أيّ CSS يصل الزائر",
     "AND-07": "حجمًا معروضًا غيرَ عشريّ في المانيفست المخبوز أو `site.js`",
-    "AND-08": "أسهمًا أو Escape لا تعمل في نتائج البحث، أو ترشيحًا لا يُنطَق، أو حقلًا يستقبل «/» ولا يعلنه (‏«  /» آخرَ تلميحه و`aria-keyshortcuts`)",
+    "AND-08": "أسهمًا أو Escape لا تعمل في نتائج البحث، أو ترشيحًا لا يُنطَق، أو حقلًا يستقبل «/» ولا يعلنه (مفتاحٌ مرسومٌ بجواره و`aria-keyshortcuts`)، أو مفتاحًا يبقى ظاهرًا والحقلُ مركَّزٌ أو فيه نصٌّ أو على جهاز لمس",
 }
 
 def s23_and01_measured(c):
@@ -673,11 +673,12 @@ process.stdout.write(JSON.stringify([out, log]));
         check(re.search(r"\.sr-only\s*\{", css_strip_comments(_hf2.read(), "mihrab-home.css")), lambda: "لا قاعدةَ `.sr-only` في الورقة التي تصل صفحةَ الاختصارات — سطرُ الحالة يُرى لا يُنطَق وحدَه [AND-08]")
     check("assets/mihrab-home.css" in _kb_html, lambda: "صفحةُ الاختصارات لا تحمّل `mihrab-home.css` حيث `.sr-only` [AND-08]")
 
-    # ── «/» يُعلَن على كلّ حقلٍ قد يستقبله: «  /» آخرَ التلميح للعين، و`aria-keyshortcuts` للأذن ──
+    # ── «/» يُعلَن على كلّ حقلٍ قد يستقبله: مفتاحٌ مرسومٌ بجواره للعين، و`aria-keyshortcuts` للأذن ──
     # والحقولُ: كلُّ `.search-box` (الترويسة، وصندوقُ الصفحة الرئيسيّة)، وحقلُ الترشيح في صفحة الاختصارات.
     # و`docs.js` يرفعه حيث لا يصدق (الترويسةُ في صفحة الاختصارات، وكلُّ حقلٍ على جهاز لمس) — يقيسه
     # صندوقُ [CAP-04]. وكلُّ صفحةٍ تُقاس وحدَها: صندوقٌ لا يُطابَق ترميزُه يُعدّ، لا يمرّ صامتًا.
-    _slash_box = re.compile(r'<div\b[^>]*\bclass="[^"]*\bsearch-box\b[^"]*"[^>]*>\s*(<input\b[^>]*>)')
+    _SEARCH_KEY = '<kbd class="search-key" aria-hidden="true">/</kbd>'
+    _slash_box = re.compile(r'<div\b[^>]*\bclass="[^"]*\bsearch-box\b[^"]*"[^>]*>\s*(<input\b[^>]*>\s*(?:<kbd\b[^>]*>[^<]*</kbd>)?)')
     _seen_home = set()
     for _dir, _sub, _files in os.walk(OUT):
         for _f in sorted(_files):
@@ -689,17 +690,93 @@ process.stdout.write(JSON.stringify([out, log]));
             _ins = _slash_box.findall(_src)
             check(len(_ins) == _wraps, lambda: "%s: ‏%d صندوقَ بحث، ولم يُقرأ حقلُ «/» إلّا في %d — تغيّر ترميزُ صندوقٍ "
                   "فلم يُقَس تلميحُه [AND-08]" % (_rel, _wraps, len(_ins)))
-            _ins += re.findall(r'<input\b[^>]*\bid="kbd-filter"[^>]*>', _src)
+            _ins += re.findall(r'<input\b[^>]*\bid="kbd-filter"[^>]*>\s*(?:<kbd\b[^>]*>[^<]*</kbd>)?', _src)
             if re.search(r'<div\b[^>]*\bclass="[^"]*\bhome-search\b[^"]*"[^>]*>\s*<input\b', _src):
                 _seen_home.add(_rel)
             for _inp in _ins:
-                check(re.search(r'\splaceholder="[^"]*\S  /"', _inp) and re.search(r'\saria-keyshortcuts="/"', _inp),
-                      lambda: "%s: حقلٌ يستقبل «/» ولا يعلنه — تلميحُه بلا «  /» في آخره أو بلا "
-                      "`aria-keyshortcuts=\"/\"`: %s [AND-08]" % (_rel, _inp[:120]))
+                # المفتاحُ وحدَه يقول «/» للعين: لا «/» في آخر التلميح (‏«  /» القديمة تُقرأ شرطة).
+                check(re.search(r'\saria-keyshortcuts="/"', _inp) and _inp.rstrip().endswith(_SEARCH_KEY)
+                      and not re.search(r'\splaceholder="[^"]*/\s*"', _inp),
+                      lambda: "%s: حقلٌ يستقبل «/» ولا يعلنه — بلا `aria-keyshortcuts=\"/\"`، أو بلا `%s` بعده، "
+                      "أو «/» في آخر تلميحه: %s [AND-08]" % (_rel, _SEARCH_KEY, _inp[:160]))
     check(_seen_home == {"docs/index.html", "dev/index.html"}, lambda: "صندوقُ الصفحة الرئيسيّة لم يُقرأ إلّا في %r — "
           "لا في `/docs/` و`/dev/` كليهما، فلم يُقَس تلميحُه [AND-08]" % sorted(_seen_home))
     check(re.search(r'<input\b[^>]*\bid="kbd-filter"', _kb_html), lambda: "صفحةُ الاختصارات بلا `#kbd-filter` — "
           "فلم يُقَس تلميحُ «/» على ما يستقبله فيها [AND-08]")
+    # والمفتاحُ يختفي حين لا يصدق — قواعدُ `mihrab-docs.css` المشحونة، وبلا جافاسكربت في `<noscript>`.
+    with open(os.path.join(OUT, "assets", "mihrab-docs.css"), encoding="utf-8") as _kf:
+        _kcss = re.sub(r"\s+", " ", css_strip_comments(_kf.read(), "mihrab-docs.css"))
+    _hide = re.search(r"([^{}]*)\{ ?display: none; ?\}", _kcss[_kcss.find("} .search-key {"):] if "} .search-key {" in _kcss else "")
+    _hidden_when = {s.strip() for s in _hide.group(1).split(",")} if _hide else set()
+    # ‏`input` لا `.search-input`: حقلُ الترشيح بلا الصنف، فقاعدةٌ بالصنف لا تخفي مفتاحَه.
+    for _sel, _why in (("input:focus ~ .search-key", "والحقلُ مركَّز"),
+                       ("input:not(:placeholder-shown) ~ .search-key", "وفي الحقل نصّ"),
+                       (".search-key[hidden]", "وقد رفعه `docs.js`")):
+        check(_sel in _hidden_when, lambda: "مفتاحُ «/» يبقى ظاهرًا %s: لا `%s` في قاعدة `display: none` بعد "
+              "`.search-key` [AND-08]" % (_why, _sel))
+    check(re.search(r"@media not all and \(any-pointer: fine\) ?\{ ?\.search-key ?\{ ?display: none; ?\} ?\}", _kcss),
+          lambda: "مفتاحُ «/» يظهر على جهاز لمسٍ لا «/» فيه: لا `@media not all and (any-pointer: fine)` يخفيه [AND-08]")
+    _kblock = re.search(r"\} ?\.search-key \{([^}]*)\}", _kcss)
+    check(_kblock and "pointer-events: none" in _kblock.group(1) and "position: absolute" in _kblock.group(1),
+          lambda: "مفتاحُ «/» يأخذ النقرةَ أو يدفع الحقل: `.search-key` بلا `position: absolute` أو `pointer-events: none` [AND-08]")
+    # ويسارًا صراحةً: `kbd` LTR في هذا الموقع، فـ`inset-inline-end` تُحسب يمينًا فيقع المفتاحُ فوق أوّل التلميح.
+    check(_kblock and re.search(r"(?:^|;) ?left: ", _kblock.group(1)) and "inset-inline" not in _kblock.group(1)
+          and not re.search(r"(?:^|;) ?right: ", _kblock.group(1)),
+          lambda: "مفتاحُ «/» لا يقع على يسار الحقل (آخرِ السطر في RTL): `.search-key` بلا `left` أو بخاصّيّةٍ منطقيّة "
+          "تُحسب باتّجاه `kbd` LTR فتقع يمينًا فوق التلميح [AND-08]")
+    check(_kblock and re.search(r"(?:^|;) ?color: var\(--text\);", _kblock.group(1)),
+          lambda: "مفتاحُ «/» باهتٌ في السمة الفاتحة: لونُه غيرُ `var(--text)` كمفاتيح الموقع (‏`kbd.chord`) [AND-08]")
+    # والفسحةُ للمفتاح حيث يظهر وحدَه: حقلٌ رُفع مفتاحُه يستعيد عرضَ تلميحه.
+    # ومركَّزًا أو فيه نصٌّ لا فسحة: المفتاحُ مخفيٌّ حينها، فما يُكتب يأخذ الحقلَ كلَّه.
+    _vis = r"\:not\(\:focus\)\:placeholder-shown"
+    check(re.search(r"@media \(any-pointer: fine\) ?\{ ?\.home-search:has\(> \.search-key:not\(\[hidden\]\)\) > \.search-input"
+                    + _vis + r", ?\.grow:has\(> \.search-key:not\(\[hidden\]\)\) > #kbd-filter" + _vis
+                    + r" ?\{ ?padding-inline-end: 40px; ?\} ?\}", _kcss)
+          and re.search(r"@media \(any-pointer: fine\) and \(width > 640px\) ?\{ ?\.header-search:has\(> \.search-key:not"
+                        r"\(\[hidden\]\)\) > \.search-input" + _vis + r" ?\{ ?padding-inline-end: 40px; ?\} ?\}", _kcss),
+          lambda: "فسحةُ مفتاح «/» في الحقل غيرُ مشروطةٍ بظهوره: حقلٌ رُفع مفتاحُه (أو مركَّزٌ أو فيه نصّ) يُقصّ ما فيه "
+          "بلا سبب، أو لا فسحةَ فيمرّ التلميحُ تحت المفتاح، أو حدُّ ‎640‎ بصيغةٍ تترك فجوةً كسريّة [AND-08]")
+    # وحقلُ الترويسة الضيّقُ (‏‎561…640‎) بلا مفتاح: فسحتُه تقصّ تلميحَه وسطَ كلمة.
+    check(re.search(r"@media \(width <= 640px\) ?\{ ?\.header-search \.search-key ?\{ ?display: none; ?\} ?\}", _kcss),
+          lambda: "مفتاحُ «/» يبقى على حقل الترويسة الضيّق (‏‎561…640‎) فتقصّ فسحتُه تلميحَه وسطَ كلمة [AND-08]")
+    # ولا قاعدةَ غيرُ هذه موضوعُها المفتاح: قاعدةٌ تخفيه في كلّ مكانٍ (‏`.search-box .search-key{display:none}`، أو
+    # ‏`@media` عريضٌ)، أو كتلةُ `.search-key` ثانيةٌ تبدّل جانبَه أو تُعيد إليه النقرة، تمرّ من الفحوص أعلاه كلِّها.
+    # المسموحُ: (سياقُ `@media`، المحدِّد) ← هل جسمُه `display: none` وحدَه.
+    _key_ok = {((), ".search-key"): False,
+               ((), "input:focus ~ .search-key"): True, ((), "input:not(:placeholder-shown) ~ .search-key"): True,
+               ((), ".search-key[hidden]"): True,
+               (("@media not all and (any-pointer: fine)",), ".search-key"): True,
+               (("@media (width <= 640px)",), ".header-search .search-key"): True,
+               (("@media print",), ".search-key"): True}
+    _stack, _buf, _key_rules = [], "", []
+    for _ch in _kcss:
+        if _ch == "{":
+            _stack.append(_buf.strip())
+            _buf = ""
+        elif _ch == "}":
+            _sel = _stack.pop() if _stack else ""
+            if _buf.strip() and not _sel.startswith("@"):
+                for _part in _sel.split(","):
+                    if re.search(r"\.search-key(?![\w-])", re.split(r"[\s>+~]+", _part.strip())[-1]):
+                        _key_rules.append((tuple(_stack), _part.strip(), _buf.strip()))
+            _buf = ""
+        else:
+            _buf += _ch
+    _key_bad = [r for r in _key_rules if (r[0], r[1]) not in _key_ok
+                or (_key_ok[(r[0], r[1])] and not re.fullmatch(r"display: none(?: !important)?;?", r[2]))]
+    _key_main = [r for r in _key_rules if (r[0], r[1]) == ((), ".search-key")]
+    check(not _key_bad and len(_key_main) == 1, lambda: "قاعدةٌ لمفتاح «/» خارجَ ما يُعرف (تخفيه حيث يصدق، أو تبدّل "
+          "جانبَه أو نقرتَه بعد كتلته)، أو كتلةُ `.search-key` ليست واحدة: %r [AND-08]" % (_key_bad or _key_main,))
+    # وحقلُ الترشيح يبقى لاصقًا على الهاتف: آخرُ قاعدةٍ تضع `position` لـ`.kbd-toolbar .grow` هي `sticky` قاعدةِ الجوّال،
+    # و`relative` للمفتاح قبلها لا بعدها (بالخصوصيّة نفسِها يغلب الأخيرُ).
+    _grow_pos = re.findall(r"\.kbd-toolbar \.grow \{[^}]*?position: (\w+)", _kcss)
+    check(_grow_pos[:1] == ["relative"] and _grow_pos[-1:] == ["sticky"], lambda: "‏`.kbd-toolbar .grow` يضع `position` "
+          "بالترتيب %r — المنتظَر `relative` أوّلًا (مفتاحُ «/» يتموضع فيه) و`sticky` الجوّالِ آخرًا (وإلّا فقد حقلُ "
+          "الترشيح لصوقَه على الهاتف) [AND-08]" % _grow_pos)
+    check(re.search(r"@media print ?\{[^@]*\.search-key[^{]*\{ ?display: none !important", _kcss),
+          lambda: "مفتاحُ «/» يُطبع مع صندوق الصفحة الرئيسيّة: `.search-key` ليس في إخفاء الطباعة [AND-08]")
+    check(re.search(r"<noscript><style>[^<]*\.search-key[^{<]*\{display:none\}", _kb_html), lambda: "بلا جافاسكربت يبقى "
+          "مفتاحُ «/» ظاهرًا على حقلٍ لا يستقبله: `.search-key` ليس في `<noscript>` [AND-08]")
     _l = locals()
     for _n in ('_kb_html',):
         if _n in _l:

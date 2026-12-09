@@ -31,6 +31,9 @@ APPLY_STEPS = [
     # يُسقِط esbuild بعد دقائق. والمرقِّعُ يحقن **الاستيرادَ** وحدَه، لا يَنسخ الأوراق.
     ("shell", "shell_assets", None),
     ("patcher", "build/patch_workbench_rtl.py", "src/vs/workbench/browser/workbench.ts"),
+    # نافذةُ الوكلاء حزمةٌ مستقلّةٌ لا تستورد workbench.ts أعلاه: يُحقَن فيها استيرادُ ورقة الهويّة وحدَها
+    # [VA-05 · BR-07]. بعد `shell_assets`: الاستيرادُ يشير إلى نسخة media/ التي ينسخها.
+    ("patcher", "build/patch_sessions_identity.py", "src/vs/sessions/browser/workbench.ts"),
     ("patcher", "build/patch_menubar_rtl.py", "src/vs/base/browser/ui/menu/menubar.ts"),
     ("patcher", "build/patch_menu_rtl.py", "src/vs/base/browser/ui/menu/menu.ts"),
     ("patcher", "build/patch_gridview_marker.py", "src/vs/base/browser/ui/grid/gridview.ts"),
@@ -447,6 +450,23 @@ UPSTREAM_CONTRACTS += [
     ("src/vs/workbench/contrib/chat/browser/widget/chatWorkingLogo.ts",
      "const wrapper = append(this.domNode, $('span.chat-working-logo-face'));",
      "مؤشّرُ «يعمل…»: وجهُ VS Code داخل الخانة (يخفيه إخفاؤها)"),
+]
+# ── المظهرُ الزجاجيّ افتراضُ محراب [GD-01]: ‏`workbench.experimental.modernUI` = true في extensions/mihrab-shell/package.json
+# (رقعةُ VSCodium تجعل افتراضَ المنبع false). لا مرقِّعَ يمسّه، فلو أعاد المنبعُ تسميةَ المفتاح عادت النافذةُ بلا بطاقاتٍ
+# ولا زجاج بصمت. ويقيس L0 (‏_modern_ui_default) الافتراضَ والمفتاحَ وقبولَ المنبع افتراضَ امتدادٍ له في اللقطة نفسِها.
+# واللقطةُ منبعٌ نظيفٌ لا تمسّه رقعُ VSCodium: رقعةُ 00-ui-disable-modernui.patch تغيّر 'default' وحدَه اليوم؛ فلو أضافت
+# يومًا scope أو disallowConfigurationDefault لما رآه هذا العقد — اقرأها عند كلّ ترقيةٍ لـVSCodium.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/workbench/services/layout/browser/layoutService.ts",
+     "MODERN_UI = 'workbench.experimental.modernUI',", "المظهرُ الزجاجيّ: اسمُ المفتاح في قشرة محراب"),
+    ("src/vs/workbench/services/layout/browser/layoutService.ts",
+     "MODERN_UI_FROSTED_GLASS = 'workbench.modernUIFrostedGlass',", "المظهرُ الزجاجيّ: مفتاحُ الزجاج في صفحة السمات"),
+    ("src/vs/workbench/browser/workbench.contribution.ts",
+     "[LayoutSettings.MODERN_UI]: {\n\t\t\t\t'type': 'boolean',",
+     "المظهرُ الزجاجيّ: كتلةُ الإعداد الذي نغيّر افتراضَه (ويقيس L0 نطاقَها)"),
+    ("src/vs/workbench/browser/layout.ts",
+     "if (e.affectsConfiguration(LayoutSettings.MODERN_UI) || e.affectsConfiguration(LayoutSettings.MODERN_UI_DENSITY)) {\n\t\t\t\tthis.updateFloatingPanels();",
+     "المظهرُ الزجاجيّ: يتغيّر حيًّا بلا إعادة تشغيل (كما يقول الموقع)"),
 ]
 REFERENCE_FILES += sorted({rel for rel, _n, _w in UPSTREAM_CONTRACTS} - set(REFERENCE_FILES))
 

@@ -778,18 +778,21 @@ def _titlebar_statusbar_pills():
     """القسم ٧ و٨، كلُّ قاعدةٍ بمحدِّدها **كاملًا** (مُصابٌ يغيّر صنفًا في المحدِّد فيُميت القاعدة لا يمرّ — مراجعةُ الاختبارات):
     - الحبّةُ متماثلةٌ في ورقة الزجاج (فجوةٌ فوقها وتحتها، والهامشُ الخارجيّ من الجهتين)، كبسولةٌ مموَّهة، لا تلتقط الفأرة.
     - وحدتُها ‎1‎، و‏`--zoom-factor` في الحاوية «مضادّة التكبير» وحدَها — دائمًا كانت تضاعف التكبير (مراجعةُ الشيفرة).
-    - عرضُ أزرار النافذة لكلّ منصّةٍ من المنبع (‎138‎ ويندوز، و‏env على لينكس، و‎70‎ macOS)، ولا حجزَ في الشاشة الكاملة.
+    - عرضُ أزرار النافذة لكلّ منصّةٍ من المنبع (‎138‎ ويندوز، و‏env على لينكس، و‎70‎ macOS)، ولا حجزَ في الشاشة الكاملة؛
+      والأزرارُ المرسومة حبّةٌ ‎112‎ (القسم ٧أ) حجزُها عرضُها والهامش، وأزرارُها كبسولات، والإغلاقُ أحمر.
     - المناطقُ الثلاث مموضَعةٌ بلا ‏z-index (عنوانُ النافذة النصّيُّ فوق الطبقة)، ومركزُ الأوامر كبسولة.
     - شريطُ الحالة حدٌّ شفّافٌ على الطرفين **والأسفل** (فجوةُ الحافّة)، كبسولةٌ بحشوةٍ تتوسّط بها البنود، ولا قاعدةَ غيرُها
       تمسّ حدوده.
     - كلُّها بالصنف الذي تضعه الشيفرة (لا النوافذ المساعدة) وخارجَ الكثافة المضغوطة.
-    - وفي ورقة الاتّجاه: جهةُ الحبّة قبل الأزرار (القاعدة 40)، وحشوةُ المحتوى عن طرفيها (القاعدة 41)."""
+    - وفي ورقة الاتّجاه: جهةُ الحبّة قبل الأزرار (القاعدة 40)، وحشوةُ المحتوى عن طرفيها (القاعدة 41)، والإغلاقُ يبلغ زاويةَ
+      الشاشة في المكبَّرة (القاعدة 47)، وهامشُ حبّة الأزرار الخارجيّ (القاعدة 48)."""
     body = _glass_body()
     flat = lambda x: " ".join(x.split())
     rules = _gated_rules(body)
     TB = ":not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container"
     SB = ":not(.modern-ui-compact) .part.statusbar.mihrab-statusbar-card"
     has_ctl = ":has(> .titlebar-right > .window-controls-container)"
+    has_icons = ":has(> .titlebar-right > .window-controls-container > .window-icon)"
     want_vars = {
         TB: {"--mihrab-titlebar-unit": "1", "--mihrab-titlebar-controls": "0px"},
         TB + ".counter-zoom": {"--mihrab-titlebar-unit": "var(--zoom-factor, 1)"},
@@ -804,6 +807,11 @@ def _titlebar_statusbar_pills():
             {"--mihrab-titlebar-controls": "calc(100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px))"},
         TB.replace(":not(.modern-ui-compact)", ":not(.modern-ui-compact):not(.fullscreen).mac:not(.web)") + ":has(.window-controls-container)":
             {"--mihrab-titlebar-controls": "70px"},
+        # ‏٧أ: الأزرارُ المرسومة حبّةٌ ‎112px‎ بهامشٍ خارجيّ — الحجزُ عرضُها والهامش؛ ومع أزرار النظام (الحاويةُ فارغة) ‎138‎ كالمنبع.
+        TB.replace(":not(.modern-ui-compact)", ":not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web)") + has_icons:
+            {"--mihrab-titlebar-controls": "calc(112px / var(--zoom-factor, 1) + var(--modern-ui-floating-card-outer-margin) * var(--mihrab-titlebar-unit))"},
+        TB.replace(":not(.modern-ui-compact)", ":not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web)") + ".counter-zoom" + has_icons:
+            {"--mihrab-titlebar-controls": "calc(112px + var(--modern-ui-floating-card-outer-margin) * var(--mihrab-titlebar-unit))"},
     }
     got_vars = {}
     for tail, d in rules:
@@ -838,6 +846,35 @@ def _titlebar_statusbar_pills():
     regions = [d for tail, d in rules if tail == TB + " > :is(.titlebar-left, .titlebar-center, .titlebar-right)"]
     assert len(regions) == 1 and flat(regions[0].get("position", "")) == "relative" and "z-index" not in regions[0], (
         "المناطقُ الثلاث ليست مموضَعةً بلا z-index — عنوانُ النافذة النصّيُّ (مركزُ الأوامر مطفأ) يقع تحت طبقة الحبّة")
+    # ‏٧أ: حبّةُ الأزرار المرسومة — كلُّ قاعدةٍ بتصريحاتها كلِّها (تصريحٌ زائدٌ كـ‏margin يغلب هامشَ القاعدة 41؛ مراجعةُ الشيفرة).
+    WP = TB.replace(":not(.modern-ui-compact)", ":not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web)")
+    WC = WP + " > .titlebar-right > .window-controls-container"
+    one = lambda tail: [{k: flat(x) for k, x in d.items()} for t, d in rules if t == tail]
+    pill = one(WC + ":has(> .window-icon)")
+    want_pill = {"box-sizing": "border-box", "width": "calc(112px / var(--zoom-factor, 1))",
+                 "height": "calc(100% - 2 * var(--modern-ui-floating-card-margin) * var(--mihrab-titlebar-unit))",
+                 "padding": "0 calc(2px / var(--zoom-factor, 1))",
+                 "position": "relative", "align-self": "center", "align-items": "center"}
+    assert pill == [want_pill], f"حبّةُ الأزرار المرسومة ليست ‎112‎ بحوافّ حبّة الشريط: {pill}"
+    assert one(WC.replace(".titlebar-container >", ".titlebar-container.counter-zoom >", 1)
+               + ":has(> .window-icon)") == [{"width": "112px", "padding": "0 2px"}], "حبّةُ الأزرار في الحاوية المضادّة للتكبير ليست ‎112px‎"
+    glass = one(WC + ":has(> .window-icon)::before")
+    assert len(glass) == 1 and glass[0].get("backdrop-filter") == L.get("backdrop-filter") and glass[0].get("background") == L.get("background") and glass[0].get("inset") == "0" and glass[0].get("border-radius") == "999px" and glass[0].get("pointer-events") == "none", (
+        f"حبّةُ الأزرار ليست طبقةَ زجاجٍ كحبّة الشريط: {glass}")
+    assert one(WC + " > .window-icon") == [{"position": "relative", "width": "36px", "height": "24px", "border-radius": "999px"}], (
+        "الأزرارُ ليست كبسولاتٍ ‎36×24‎ مموضَعةً فوق طبقة الزجاج")
+    assert one(WC + " > .window-icon:hover") == [{"background-color": "color-mix(in srgb, currentColor 14%, transparent)"}], (
+        "مرورُ الفأرة على زرٍّ لا يتبع لونَ النصّ في السمة")
+    assert one(WC + " > .window-icon.window-close:hover") == [{"background-color": "#c42b1c", "color": "#fff"}], (
+        "الإغلاقُ ليس أحمرَ ويندوز بعلامةٍ بيضاء عند مرور الفأرة")
+    assert one(WC + " > .window-icon:active") == [{"background-color": "color-mix(in srgb, currentColor 22%, transparent)"}] \
+        and one(WC + " > .window-icon.window-close:active") == [{"background-color": "color-mix(in srgb, #c42b1c 85%, transparent)"}], (
+        "لا حالةَ ضغطٍ للأزرار (‎22%‎، والإغلاقُ أخفُّ حمرة)")
+    # في المكبَّرة (حالُ هذه النافذة من زرّها، لا ‏.maximized على القشرة) تبلغ الأزرارُ أعلى الشاشة: ‎200px‎ تُقصّ بلا وحدات تكبير.
+    corner = one(WC + ":has(> .window-max-restore.codicon-chrome-restore) > .window-icon::after")
+    assert corner == [{"content": "''", "position": "absolute", "-webkit-app-region": "no-drag", "inset": "-200px 0 0"}], (
+        f"الأزرارُ في المكبَّرة لا تبلغ أعلى الشاشة (طبقةٌ بلا رسمٍ ‎200px‎ لا تُسحَب، بحال هذه النافذة): {corner}")
+    assert not [t for t, _d in rules if ".maximized" in t], "قاعدةٌ بـ‏.maximized على القشرة — يتبع آخرَ نافذةٍ كُبِّرت لا هذه"
     cc = [d for tail, d in rules
           if tail == TB + " > .titlebar-center > .window-title > .command-center .action-item.command-center-center"]
     assert len(cc) == 1 and cc[0].get("border-radius") == "999px", "مركزُ الأوامر ليس كبسولةً داخل الكبسولة"
@@ -894,6 +931,9 @@ def _titlebar_statusbar_pills():
     assert not others, f"قاعدةٌ أخرى تمسّ حدودَ حبّة شريط الحالة: {others[:2]}"
     rtl = _strip_css_comments(_read(os.path.join(ROOT, M.CSS_PATCH)))
     pre = 'html[dir="rtl"] .monaco-workbench[dir="rtl"].floating-panels.modern-ui-frosted-glass' + TB
+    R47 = (pre.replace(":not(.modern-ui-compact)", ":not(.modern-ui-compact):not(.fullscreen):not(.web)")
+           + " > .titlebar-right > .window-controls-container:has(> .window-max-restore.codicon-chrome-restore)"
+           + " > .window-icon.window-close.codicon-chrome-close::after")
     want_rtl = {
         pre + "::before": ("left", "calc(var(--mihrab-titlebar-controls, 0px) + var(--modern-ui-floating-card-margin) * var(--mihrab-titlebar-unit, 1))"),
         pre + " > .titlebar-left": ("padding-right", "calc((var(--modern-ui-floating-card-outer-margin) + 6px) * var(--mihrab-titlebar-unit, 1))"),
@@ -901,6 +941,10 @@ def _titlebar_statusbar_pills():
         # القاعدة 43: في الشاشة الكاملة لا أزرارَ ولا هامشَها — حشوةٌ بقدره وإلّا وقع شريطُ الأدوات خارج الحبّة.
         pre.replace('[dir="rtl"].floating-panels', '[dir="rtl"].fullscreen.floating-panels') + " > .titlebar-right":
             ("padding-left", "calc((var(--modern-ui-floating-card-margin) + 6px) * var(--mihrab-titlebar-unit, 1))"),
+        # القاعدة 47: في المكبَّرة يبلغ الإغلاقُ حافّةَ النافذة (يسارًا في القشرة اليمينيّة)، والقاعدة 48: هامشُ حبّة الأزرار الخارجيّ.
+        R47: ("left", "-200px"),
+        pre + " > .titlebar-right > .window-controls-container:has(> .window-icon)":
+            ("margin-left", "calc(var(--modern-ui-floating-card-outer-margin) * var(--mihrab-titlebar-unit, 1))"),
     }
     # كلُّ تصريحات المحدِّد لا آخرُها: ‏right:0 قبل ‏left، أو هامشٌ سالبٌ قبل الحشوة، كان ينجو (مراجعةُ الاختبارات).
     rtl_rules = [(flat(sel), [(k, flat(x)) for k, x in _css_decls(decls)]) for sel, decls in re.findall(r"([^{}]*)\{([^{}]*)\}", rtl)]
@@ -908,12 +952,15 @@ def _titlebar_statusbar_pills():
     mine = lambda sel: ".part.titlebar" in sel or sel.endswith(".part.activitybar > .content") or "mihrab-statusbar-card" in sel
     many = [sel[-60:] for sel in set(s for s, _d in rtl_rules if mine(s)) if sum(1 for x, _d in rtl_rules if x == sel) != 1]
     assert not many, f"ورقةُ الاتّجاه: محدِّدٌ في أكثرَ من قاعدة: {many[:2]}"
+    r47 = [ds for sel, ds in rtl_rules if sel.endswith(".window-close.codicon-chrome-close::after")]
+    assert r47 == [[("left", "-200px")]], (
+        f"القاعدة 47: الإغلاقُ في المكبَّرة لا يبلغ حافّةَ النافذة (‏left: -200px بمحدِّدٍ يغلب طبقةَ الزجاج): {r47}")
     got_rtl = {}
     for sel, ds in rtl_rules:
         if ".titlebar-container" in sel and "mihrab-titlebar" in sel:
             got_rtl[sel] = ds[0] if len(ds) == 1 else tuple(ds)
     assert got_rtl == want_rtl, (
-        f"ورقةُ الاتّجاه (القاعدتان 40 و41): جهةُ الحبّة قبل أزرار النافذة وحشوةُ المحتوى عن طرفيها — "
+        f"ورقةُ الاتّجاه (القواعد 40 و41 و47 و48): جهةُ الحبّة قبل أزرار النافذة وحشوةُ المحتوى عن طرفيها والإغلاقُ إلى الحافّة وهامشُ الحبّة — "
         f"{[(k[-60:], v) for k, v in got_rtl.items() if want_rtl.get(k) != v][:2] or 'ناقصة'}")
     # القاعدة 42: هوامشُ ‏.titlebar-right التلقائيّة معكوسة — وإلّا دُفع شريطُ أدوات التخطيط بعيدًا عن أزرار النافذة (فراغٌ بعرضها).
     tr = ".monaco-workbench[dir=\"rtl\"] .part.titlebar > .titlebar-container > .titlebar-right > "
@@ -1038,21 +1085,8 @@ def _menu_tokens_output():
     assert all(a.isascii() for a in adds), "سطرٌ مُضافٌ غيرُ ASCII"
 
 
-@check("ترتيبُ الحقن: كلُّ مُرقِّعٍ يُطبَّق بعد متطلَّباته (‏PATCHER_PREREQUISITES) في قالب الحقن")
-def _inject_order_follows_prerequisites():
-    """L1 يطبّق المتطلَّبَ قبل تابعه، والبناءُ يطبّقهما بترتيب سطورهما في قالب الحقن (‏patch_bundle_extensions.py).
-    فلو سبق التابعُ متطلَّبَه هناك لخضرّ L0 وL1، ولسقط البناءُ بعد دقائق («لا isMihrabFloatingGap»). — مراجعةُ الاختبارات.
-    اسمُ النسخة في البناء مشتقٌّ كما ينسخها build.sh: ‏`patch_a_b.py` ⇐ `.mihrab-patch-a-b.py`.
-    """
-    text = _read(os.path.join(ROOT, "build", "patch_bundle_extensions.py"))
-    copy = lambda name: ".mihrab-patch-" + name[len("patch_"):-len(".py")].replace("_", "-") + ".py"
-    for dependent, prereqs in getattr(M, "PATCHER_PREREQUISITES", {}).items():
-        d = text.find(" ../" + copy(dependent) + " ")
-        assert d >= 0, f"{dependent}: لا سطرَ حقنٍ لـ{copy(dependent)}"
-        for pre in prereqs:
-            p_ = text.find(" ../" + copy(pre) + " ")
-            assert p_ >= 0, f"{pre} (متطلَّبُ {dependent}): لا سطرَ حقنٍ لـ{copy(pre)}"
-            assert p_ < d, f"{dependent} يُحقَن قبل متطلَّبه {pre} — يسقط البناءُ عنده"
+# ترتيبُ المرقِّعات بعد متطلَّباتها (‏PATCHER_PREREQUISITES) يقيسه `_apply_plan_shape` على APPLY_STEPS — وهي ما
+# يطبّقه البناءُ والتشغيلُ الحيّ وL1 معًا، فلا نسخةَ ثانيةً للترتيب تُقاس هنا.
 
 
 # ───────── L0-2أ، L0-2ب (الجولات): وسمُ إصدار الرُقَع في كتلة الحقن وقائمةُ الجولات المُسقَطة ← lint_checks/inject.py (يُستورَد هنا ليبقى ترتيبُ الفحوص) ─────────────
@@ -1292,29 +1326,87 @@ def _identity_css_lint():
                 f"ورقةُ الهويّة لا تحمل اتّجاهًا؛ مكانُها {M.CSS_PATCH} [VA-05]")
 
 
+_SESSIONS_WB = "src/vs/sessions/browser/workbench.ts"
+_SESSIONS_PATCHER = "build/patch_sessions_identity.py"
+
+
+def _sessions_identity_errors(patched, base):
+    """أخطاءُ استيراد ورقة الهويّة في workbench.ts لنافذة الوكلاء بعد الترقيع: سطرٌ واحد، يشير إلى نسخة media/
+    التي تنسخها `shell_assets` (‏apply.py: ‏MEDIA)، وبعد كلّ أوراق النافذة نفسِها كي تفوز عند تساوي الخصوصيّة."""
+    import posixpath
+    errs = []
+    lines = patched.replace("\r\n", "\n").split("\n")
+    ours = [i for i, ln in enumerate(lines) if re.match(r"import '[^']*/" + re.escape(base) + r"';", ln)]
+    if len(ours) != 1:
+        return [f"استيرادُ «{base}» في {_SESSIONS_WB} وقع {len(ours)} مرّةً لا مرّةً واحدة"]
+    spec = re.match(r"import '([^']+)'", lines[ours[0]]).group(1)
+    media = re.search(r'^MEDIA = "([^"]+)"', _read(os.path.join(ROOT, "patches", "apply.py")), re.M).group(1)
+    target = posixpath.normpath(posixpath.join(posixpath.dirname(_SESSIONS_WB), spec))
+    if target != f"{media}/{base}":
+        errs.append(f"الاستيرادُ يشير إلى {target} لا إلى {media}/{base} حيث تنسخها shell_assets — esbuild "
+                    "لن يجدها")
+    own = [i for i, ln in enumerate(lines) if re.match(r"import '\./media/[^']+\.css';", ln)]
+    if not own or ours[0] < max(own):
+        errs.append("استيرادُ ورقة الهويّة ليس بعد أوراق نافذة الوكلاء — لا تفوز عند تساوي الخصوصيّة")
+    return errs
+
+
+def _sessions_identity_wired(base, inj):
+    """ورقةُ الهويّة تبلغ نافذةَ الوكلاء [VA-05 · BR-07]: حزمتُها مستقلّةٌ لا تستورد workbench.ts المحرّر.
+    خطوةٌ في الخطّة بعد `shell_assets` (ينفّذها `patches/apply.py` في البناء) ← سلوكُه على اللقطة
+    (‏مكانُ الاستيراد ومسارُه، وidempotent) ← وشاهدُ L2 على ‏sessions.desktop.main.css."""
+    import tempfile
+    step = ("patcher", _SESSIONS_PATCHER, _SESSIONS_WB)
+    steps = list(M.APPLY_STEPS)
+    assert step in steps, f"لا خطوةَ {step} في APPLY_STEPS — ورقةُ الهويّة لا تبلغ نافذةَ الوكلاء [VA-05]"
+    assert steps.index(("shell", "shell_assets", None)) < steps.index(step), (
+        "خطوةُ نافذة الوكلاء قبل shell_assets — الاستيرادُ يشير إلى ورقةٍ لم تُنسَخ بعد [VA-05]")
+    snap = _read(os.path.join(ROOT, "tests", "apply", "snapshot", *_SESSIONS_WB.split("/")))
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "workbench.ts")
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            f.write(snap)
+        runs = [subprocess.run([sys.executable, "-B", os.path.join(ROOT, _SESSIONS_PATCHER), path],
+                               capture_output=True) for _ in range(2)]
+        patched = _read(path)
+    assert all(r.returncode == 0 for r in runs), (
+        f"{_SESSIONS_PATCHER} فشل على اللقطة: {runs[0].stderr.decode('utf-8', 'replace')[:200]}")
+    errs = _sessions_identity_errors(patched, base)
+    assert not errs, "؛ ".join(errs) + " [VA-05]"
+    # الحارسُ يعضّ: استيرادٌ قبل أوراق النافذة، ومسارٌ لا تنسخ إليه shell_assets، واستيرادٌ مكرَّر.
+    good = re.search(r"\nimport '[^']*/" + re.escape(base) + r"';[^\n]*", patched.replace("\r\n", "\n")).group(0)
+    clean = patched.replace("\r\n", "\n").replace(good, "", 1)
+    first = clean.index("\nimport './media/")
+    for label, bad, frag in (
+            ("قبل أوراق النافذة", clean[:first] + good + clean[first:], "ليس بعد أوراق"),
+            ("مسارٌ آخر", patched.replace("/workbench/browser/media/", "/sessions/browser/media/"), "لا إلى"),
+            ("مكرَّر", patched.replace(good, good + good), "مرّةً لا مرّةً واحدة")):
+        assert any(frag in e for e in _sessions_identity_errors(bad, base)), (
+            f"_sessions_identity_errors لا يعضّ على «{label}»")
+    for probe in ("def _sessions_identity_css", "sheet.count(witness) >= _IDENTITY_SRC.count(witness)",
+                  "assert cls in sheet"):
+        assert probe in inj, (
+            f"شاهدُ L2 على ورقة نافذة الوكلاء («{probe}») سقط من check_injected.py — لا دليلَ على وصولها [VA-05]")
+
+
 @check("ورقة الهويّة [VA-05]: محقونةٌ في مسار البناء كلِّه — لا ملفًّا يتيمًا")
 def _identity_css_wired():
     """ملفٌّ مُنشأٌ ولا يُنسَخ ولا يُستورَد **أسوأُ من عدمه**: يُقرأ في المستودع كأنّه يعمل.
 
-    فالفصلُ لا يكتمل بإنشاء ملفّ، بل بأن يبلغ الحزمةَ. والمواضعُ الأربعةُ هي المسارُ كلُّه:
-    التهيئة (‏`build.sh`) ← الحقن (‏`patch_bundle_extensions.py`) ← الاستيراد
-    (‏`patch_workbench_rtl.py`) ← ومزامنةُ التطوير (‏`dev_sync.py` بمنفِّذ البناء: يقيسه `_dev_sync_uses_executor`).
+    فالفصلُ لا يكتمل بإنشاء ملفّ، بل بأن يبلغ الحزمةَ. والمسارُ كلُّه: خطوةُ `shell_assets` في APPLY_STEPS
+    (يطبّقها المنفِّذ في البناء والتشغيل الحيّ) ← المنفِّذُ ينسخ ‏`M.IDENTITY_CSS` إلى media/ (بايتاتُه يقيسها
+    `_apply_shell_assets`) ← الاستيراد (‏`patch_workbench_rtl.py`).
     """
     base = os.path.basename(M.IDENTITY_CSS)
-    # المِجَسُّ **جذرُ الاسم** لا المسارُ الكامل: التهيئةُ والحقنُ يمرّان على الورقتين
-    # بحلقةٍ (`for _sheet in mihrab-rtl mihrab-identity`) فلا يَرِد المسارُ حرفيًّا —
-    # ومِجَسٌّ على نصٍّ حرفيٍّ كان سيُفشِل صياغةً **أصحَّ** من التي كتبناه لأجلها.
-    stem = base[:-len(".css")] if base.endswith(".css") else base
+    assert ("shell", "shell_assets", None) in [tuple(x) for x in M.APPLY_STEPS], (
+        "لا خطوةَ shell_assets في APPLY_STEPS — لا تُنسَخ الأوراقُ إلى media/ فورقةُ الهويّة يتيمة [VA-05]")
     wiring = [
-        ("build/build.sh", stem, "تهيئةُ الورقة في مجلّد المنبع"),
-        ("build/patch_bundle_extensions.py", stem, "نسخُها إلى media/ في كتلة الحقن"),
+        ("patches/apply.py", "m.IDENTITY_CSS", "نسخُها إلى media/ في المنفِّذ"),
         ("build/patch_workbench_rtl.py", "media/" + base, "استيرادُها في workbench.ts"),
     ]
     for rel, needle, what in wiring:
         text = _read(os.path.join(ROOT, rel))
         assert needle in text, f"{what}: لا ذكرَ لـ«{needle}» في {rel} — ورقةُ الهويّة يتيمة [VA-05]"
-    # ‏dev_sync لا ينسخ الأوراقَ بنفسه: يطبّق APPLY_STEPS بمنفِّذ البناء، فينسخها `shell_assets` كما في البناء
-    # (‏lint_checks/apply_plan.py: ‏_apply_shell_assets و_dev_sync_uses_executor).
     # **وترتيبُ الاستيراد جزءٌ من العقد لا تفصيل**: ورقةُ الهويّة تأتي ثانيةً كي تفوز عند
     # تساوي الخصوصيّة. وعكسُ السطرين تغييرٌ صامتٌ لا يُسقِط بناءً ولا مِجَسًّا.
     wb = _read(os.path.join(ROOT, "build/patch_workbench_rtl.py"))
@@ -1339,6 +1431,7 @@ def _identity_css_wired():
                          ("css.count(witness) >= _IDENTITY_SRC.count(witness)", "ورقة الويب الثابتة")):
         assert probe in inj, (
             f"شواهدُ قواعد الهويّة على أصنافٍ منبعيّة سقطت من توكيدات L2 في {where} — لا دليلَ على وصولها [VA-05]")
+    _sessions_identity_wired(base, inj)
     ident = _read(os.path.join(ROOT, M.IDENTITY_CSS))
     for cls, witness, what in M.IDENTITY_UPSTREAM_TARGETS:
         assert witness in ident, (
@@ -2615,12 +2708,11 @@ def _glass_css_wired():
             rc, done = _patch_workbench_tree(tmp, old)
             assert rc == 0, f"{label}: فشل الإكمال"
             assert_order(done, label)
-    # والنسخُ: السطرُ الذي يدور على الأوراق نفسُه، لا ذكرُ الاسم في أيّ موضع (تعليقٌ يكفي ذاك).
-    for rel in ("build/build.sh", "build/patch_bundle_extensions.py"):
-        loops = re.findall(r"for _sheet in ([^;]+);", _read(os.path.join(ROOT, rel)))
-        assert loops and all(base[:-len(".css")] in l.split() for l in loops), (
-            f"{rel}: حلقةُ `for _sheet in` لا تنسخ ورقةَ الزجاج: {loops}")
-    # ومزامنةُ التطوير تنسخها بمنفِّذ البناء (‏apply_plan.py: ‏_dev_sync_uses_executor).
+    # والنسخُ: المنفِّذُ يدور على الأوراق الثلاث بثوابت المانيفست في خطوة shell_assets (بايتاتُها يقيسها
+    # ‏`_apply_shell_assets`)، والبناءُ والتشغيلُ الحيّ يطبّقانها منه. فيُقاس أنّ الحلقةَ تذكر ثابتَ الزجاج.
+    loops = re.findall(r"for rel in \(([^)]*)\):", _read(os.path.join(ROOT, "patches", "apply.py")))
+    assert loops and all("m.GLASS_CSS" in l for l in loops), (
+        f"patches/apply.py: حلقةُ نسخ الأوراق لا تنسخ ورقةَ الزجاج ({base}): {loops}")
     assert "--mihrab-glass-tint" in _read(os.path.join(ROOT, "tests/bundle/check_injected.py")), (
         "مِجَسُّ ورقة الزجاج سقط من توكيدات L2 — لا دليلَ على وصولها إلى الحزمة")
 
@@ -2695,7 +2787,6 @@ def _unicode_highlight_scoped():
 def _arabic_font():
     # قيم متوقَّعة (بيانات فحص تطابق مصدر الإعداد؛ استثناء literal مقبول للاختبارات).
     BUNDLED_FONT_FAMILY = "Kawkab Mono"  # الخطّ المحزوم (OFL)، أوّل المكدّس
-    STAGED_FONT = ".mihrab-kawkab-mono.woff2"  # المُجهَّز في .upstream/ لاشتقاق base64
     shell = os.path.join(ROOT, "extensions", "mihrab-shell", "package.json")
     if not os.path.isfile(shell):
         return  # لا قشرة في هذا الفرع — تخطٍّ
@@ -2720,17 +2811,14 @@ def _arabic_font():
     assert "woff2" not in css_body, \
         f"مرجع woff2 عاد إلى {M.CSS_PATCH} الساكنة — url() نسبيّ يكسر بناء esbuild؛ استعمل حقن data:URI [AR-02]"
 
-    # وصل البناء: build.sh يجهّز المصدر (MIHRAB_ARABIC_FONT→staged)، وpatch_bundle يحقن @font-face
-    # بمصدر data: URI (base64) مشتقّ من الملفّ المُجهَّز — لا loader ولا رُقعة نواة (يتركه esbuild حرفيًّا).
+    # وصل البناء: المنفِّذُ (‏patches/apply.py، خطوةُ shell_assets) يحقن @font-face بمصدر data: URI (base64)
+    # من ARABIC_FONT أو MIHRAB_ARABIC_FONT — لا loader ولا رُقعة نواة (يتركه esbuild حرفيًّا). بايتاتُه يقيسها
+    # ‏`_apply_shell_assets`، وتصديرُ build.sh للخطّ البديل `_build_sh_prepares_executor`؛ وهنا أنّ الصيغةَ data:.
     build_sh = _read(os.path.join(ROOT, "build", "build.sh"))
-    assert "MIHRAB_ARABIC_FONT" in build_sh and STAGED_FONT in build_sh, \
-        f"build.sh لا يجهّز الخطّ العربيّ المحزوم (MIHRAB_ARABIC_FONT/{STAGED_FONT}) [AR-02]"
-    bundle_py = _read(os.path.join(ROOT, "build", "patch_bundle_extensions.py"))
-    assert STAGED_FONT in bundle_py, \
-        f"patch_bundle_extensions لا يشتقّ الخطّ من الملفّ المُجهَّز ({STAGED_FONT}) [AR-02]"
+    apply_py = _read(os.path.join(ROOT, "patches", "apply.py"))
     for needle in ("@font-face", BUNDLED_FONT_FAMILY, "data:font/woff2", "base64"):
-        assert needle in bundle_py, \
-            f"patch_bundle_extensions لا يحقن @font-face بـdata:URI base64 (ينقص «{needle}») — قد يعود url() الكاسر [AR-02]"
+        assert needle in apply_py, \
+            f"المنفِّذ لا يحقن @font-face بـdata:URI base64 (ينقص «{needle}») — قد يعود url() الكاسر [AR-02]"
 
     # [PR-01↔AR-02] التصديرُ للطباعة يُضمِّن الخطّ المحزوم data:URI من media/ ليطبع به عينه
     # لا بخطٍّ نظاميّ: build.sh ينسخه إلى welcome/media، وprint-command.js يقرؤه ويبنيه.
@@ -4558,8 +4646,8 @@ def _inject_parts(body, with_prefix=False, split=False):
     inner = [ln for ln in tl[a + 1:b] if not ln.lstrip().startswith("#")]
     outside = [ln for ln in tl[:a] + tl[b + 1:] if not ln.lstrip().startswith("#")]
     if split:
-        # «قبل الكتلة» زمنُ التنفيذ لا موضعُ السطر: جسمُ دالّةٍ معرَّفةٍ قبلها قد يُستدعى بعدها (‏_mihrab_apply
-        # تُستدعى في الرُقَع بعد الكتلة)، فيُقاس كما بعدها. والحكمُ **مغلق**: لا يُعدّ السطرُ قبلها إلّا إن كان كلُّ
+        # «قبل الكتلة» زمنُ التنفيذ لا موضعُ السطر: جسمُ دالّةٍ معرَّفةٍ قبلها قد يُستدعى بعدها، فيُقاس
+        # كما بعدها. والحكمُ **مغلق**: لا يُعدّ السطرُ قبلها إلّا إن كان كلُّ
         # مالكٍ في سلسلته بنيةَ تحكّمٍ (‏for/while/until/if/case) ولم يكن هو تعريفَ دالّة — فدالّةُ السطر الواحد،
         # و‎`{`‎ على سطرٍ تالٍ، وجسمُ القشرة الفرعيّة، كلُّها «بعدها».
         ctl_re = re.compile(r"^\s*(?:for|while|until|if|elif|else|case)\b")
@@ -5271,6 +5359,57 @@ def _l2_mac_filetypes_selftest():
                 good()
                 act()
                 assert not ok(), f"مِجَسّ L2 لأيقونات macOS يقبل في {n} {label}"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+@check("مِجَسُّ L2 لورقة الهويّة في نافذة الوكلاء يعضّ على حزمٍ وهميّة (ورقةٌ من جذرٍ آخر · حزمةٌ غائبة · بلا ورقة)")
+def _l2_sessions_identity_selftest():
+    import contextlib
+    import importlib.util
+    import io
+    import shutil
+    import tempfile
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_sid", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    good_css = ".a{}" + L2._IDENTITY_SRC
+    tmp = tempfile.mkdtemp()
+    try:
+        out, mout = os.path.join(tmp, "out"), os.path.join(tmp, "min")
+        L2.OUT, L2.MIN_OUT, L2.JS, L2.TREE_REQUIRED = out, mout, os.path.join(out, "editor.js"), False
+
+        def put(root, name, text="x"):
+            p = os.path.join(root, *L2._SESSIONS_DIR, name) if name != "editor" else L2.JS
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(text)
+
+        def ok():
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    L2._sessions_identity_css()
+                return True
+            except AssertionError:
+                return False
+        e = L2._SESSIONS_ENTRY
+        cases = (
+            ("سليمة", True, [(out, e + ".js"), (out, e + ".css", good_css)]),
+            ("بلا ورقة الهويّة", False, [(out, e + ".js"), (out, e + ".css", ".a{}")]),
+            ("JS في الحزمة والورقةُ في ناتج التصغير وحدَه", False, [(out, e + ".js"), (mout, e + ".css", good_css)]),
+            ("حزمةُ المحرّر بلا حزمة الوكلاء", False, [(out, "editor")]),
+            ("لا حزمةَ أصلًا", True, []),
+        )
+        for label, want, files in cases:
+            shutil.rmtree(out, ignore_errors=True)
+            shutil.rmtree(mout, ignore_errors=True)
+            for f in files:
+                put(*f)
+            assert ok() == want, f"مِجَسُّ L2 لورقة الهويّة في نافذة الوكلاء {'يرفض' if want else 'يقبل'} حالةَ «{label}»"
+        shutil.rmtree(out, ignore_errors=True)
+        L2.TREE_REQUIRED = True
+        assert not ok(), "مِجَسُّ L2 لورقة الهويّة في نافذة الوكلاء يتخطّى مع MIHRAB_REQUIRE_TREE=1"
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -6214,12 +6353,6 @@ def _branding_helpers_selftest():
                        for e in _inject_table_errors(inj, B.BRANDING_INJECT, outside, list(before) + [extra])), \
                            f"_inject_table_errors لا يرى سطرًا قبل الكتلة يمسّ مجلّدَ التجهيز: {extra.strip()}"
         # وجسمُ دالّةٍ معرَّفةٍ قبل الكتلة ويُستدعى بعدها يُقاس كما بعدها، و‎`set +e`‎ في القالب مرفوض.
-        _fn_head = '    git apply "$1" 2>/dev/null && return 0\n'
-        assert _fn_head in body, "مرساةُ _mihrab_apply تغيّرت في الاختبار الذاتيّ — حدِّث _fn_head"
-        _b = body.replace(_fn_head, _fn_head + "    git checkout -- resources/win32 || true\n", 1)
-        _i, _o, _p = _inject_parts(_b, split=True)
-        assert any("هدّام" in e for e in _inject_table_errors(_i, B.BRANDING_INJECT, _o, _p)), \
-            "_inject_parts لا يعامل جسمَ _mihrab_apply (تُستدعى بعد الكتلة) معاملةَ ما بعدها"
         _HEAD_LINE = "  if [ -d ../.mihrab-branding ]; then\n"
         _MEXT_LINE = "  for _mext in ../.mihrab-extensions/*/; do\n"
         for _fn in ("  _x() { git checkout -- resources/win32; }\n",
@@ -6243,7 +6376,8 @@ def _branding_helpers_selftest():
         # المقصود. الأسطرُ تُدرَج **قبل** السطر القاتل على مجلّد التجهيز: بينه وبين الرأس يُسقطها شرطُ التلاصق
         # أوّلًا فيحجب إضعافَ فحص العمق أو السياق.
         head = "  if [ -d ../.mihrab-branding ]; then"
-        tail = "  if [ -f ../.mihrab-patch-main-locale.py ]"
+        tail = "  # محراب: الطبقةُ الثالثة — منفِّذُ"
+        assert body.count(tail) == 1, "لا سطرَ واحدًا يلي كتلةَ الهويّة في القالب (تغيّر شكلُها؟)"
         F = next((x + "\n" for x in body.split("\n") if _STAGE_DIR_FATAL.match(x)), None)
         assert F, "لا سطرَ قاتلًا على مجلّد التجهيز في القالب (يقولها حارسُ «كتلةُ حقن الهويّة»)"
 
@@ -6318,8 +6452,8 @@ def _branding_helpers_selftest():
         fatal_dir = next((x for x in body.split("\n") if _STAGE_DIR_FATAL.match(x)), None)
         assert fatal_dir, "لا سطرَ قاتلًا على مجلّد التجهيز في القالب (يقولها حارسُ «كتلةُ حقن الهويّة»)"
         for label, b_ in (("( cd … ) قبل الكتلة", body.replace(fatal_dir, "  ( cd extensions && ls )\n" + fatal_dir, 1)),
-                          ("cd بعد الكتلة", body.replace("  if [ -f ../.mihrab-patch-main-locale.py ]",
-                                                          "  cd .\n  if [ -f ../.mihrab-patch-main-locale.py ]", 1))):
+                          ("cd بعد الكتلة", body.replace("  # محراب: الطبقةُ الثالثة — منفِّذُ",
+                                                          "  cd .\n  # محراب: الطبقةُ الثالثة — منفِّذُ", 1))):
             assert b_ != body, f"تنسيقُ «{label}» لم يغيّر شيئًا"
             try:
                 _inject_parts(b_)
@@ -7268,14 +7402,10 @@ def _settings_lexicon_sound():
     assert "function joinPreposition" in lex, (
         "joinPreposition مفقودة — قواعدُ Allow/For ستُنتج «بـالدفع».")
 
-    # ── الوصل: نسخٌ في build.sh، واستدعاءٌ في كتلة الحقن ──
-    build_sh = _read(os.path.join(BUILD, "build.sh"))
-    assert "patch_settings_labels.py" in build_sh, (
-        "build.sh لا ينسخ patch_settings_labels.py إلى شجرة المنبع.")
-    bundle = _read(os.path.join(BUILD, "patch_bundle_extensions.py"))
-    assert ".mihrab-patch-settings-labels.py ." in bundle, (
-        "كتلة الحقن لا **تستدعي** رقعة عناوين الإعدادات — نسخٌ بلا تشغيل: كلّ الفحوص "
-        "خضراء وعناوينُ الإعدادات تبقى إنجليزيّة.")
+    # ── الوصل: خطوةٌ في خطّة التطبيق (يطبّقها المنفِّذ في البناء والتشغيل الحيّ) ──
+    assert ("patcher", "build/patch_settings_labels.py", ".") in [tuple(x) for x in M.APPLY_STEPS], (
+        "رقعةُ عناوين الإعدادات ليست خطوةً («patcher»، «build/patch_settings_labels.py»، «.») في APPLY_STEPS — "
+        "لا يطبّقها أحد: كلّ الفحوص خضراء وعناوينُ الإعدادات تبقى إنجليزيّة.")
 
     src = _read(patcher)
     assert "arabizeSettingText" in src and "wordifyKey" in src, (
@@ -7438,7 +7568,7 @@ def _chat_progress_errors(defaults, constants_ts, config_ts, ext_point_ts):
         errs.append("لا كتلةَ [ChatConfiguration.PersistentProgress] في chatProgressConfiguration.ts — نُقل الإعداد؟ "
                     "ابحث عن ChatConfiguration.PersistentProgress في المنبع وحدِّث مسارَ اللقطة وعقدَها")
     else:
-        scope = re.search(r"\bscope:\s*ConfigurationScope\.(\w+)", block.group(1))
+        scope = re.search(r"['\"]?\bscope['\"]?\s*:\s*ConfigurationScope\.(\w+)", block.group(1))
         if scope and allowed and scope.group(1) not in allowed:
             errs.append(f"إعدادُ المؤشّر صار بنطاق {scope.group(1)} وافتراضاتُ الامتدادات لا تُقبل إلّا لـ{sorted(allowed)} — "
                         "يحذف المنبعُ افتراضَنا بتحذيرٍ في السجلّ، فتعود العلامة (الافتراضُ يحتاج رقعةً لا configurationDefaults)")
@@ -7491,6 +7621,139 @@ def _chat_progress_default():
     # ونطاقٌ مسموحٌ لا يُحمِّر (القائمةُ مسموحةٌ لا محظورة).
     assert not _chat_progress_errors(defaults, constants_ts, with_line("scope: ConfigurationScope.WINDOW,"), ext_point_ts), (
         "_chat_progress_errors يرفض نطاقَ WINDOW المسموح")
+
+
+_MODERN_UI_KEY = "workbench.experimental.modernUI"
+
+
+def _modern_ui_errors(defaults, layout_service_ts, contrib_ts, ext_point_ts, themes_md):
+    """أخطاءُ افتراض المظهر الزجاجيّ في قشرة محراب [GD-01]: ‏`workbench.experimental.modernUI` = true (رقعةُ VSCodium
+    تجعل افتراضَ المنبع false)، والمفتاحُ هو ما يسمّيه المنبعُ ‏LayoutSettings.MODERN_UI، وكتلتُه في workbench.contribution.ts
+    يقبل المنبعُ افتراضَ امتدادٍ لها (النطاق وdisallowConfigurationDefault)، وصفحةُ السمات على الموقع تقول طريقَ الرجوع إلى
+    مظهر VS Code ما دام الزجاجُ افتراضًا. نصٌّ لا ملفّ."""
+    import re
+    errs = []
+    got = defaults.get(_MODERN_UI_KEY)
+    if got is not True:
+        errs.append(f"`{_MODERN_UI_KEY}` = {got!r} لا true — رقعةُ VSCodium تطفئ الواجهةَ الحديثة، فتعود النافذةُ بلا "
+                    "بطاقاتٍ ولا زجاج (extensions/mihrab-shell/package.json)")
+    mkey = re.search(r"\bMODERN_UI = '([^']+)'", layout_service_ts)
+    if not mkey or mkey.group(1) != _MODERN_UI_KEY:
+        errs.append(f"المنبعُ سمّى المفتاحَ {repr(mkey.group(1)) if mkey else 'اسمًا آخر'} لا {_MODERN_UI_KEY!r} — "
+                    "افتراضُ القشرة يقع على مفتاحٍ لا يقرؤه أحد؛ حدِّث المفتاحَ في extensions/mihrab-shell/package.json "
+                    "و_MODERN_UI_KEY وصفحةَ السمات")
+    scopes_ok = re.search(r"const allowedScopes = \[(.*?)\];", ext_point_ts)
+    scopes_ok = set(re.findall(r"ConfigurationScope\.(\w+)", scopes_ok.group(1))) if scopes_ok else set()
+    if not scopes_ok:
+        errs.append("لا ‏allowedScopes في configurationExtensionPoint.ts — تغيّر قبولُ افتراضات الامتدادات في المنبع؟ "
+                    "اقرأه وحدِّث هذا الفحصَ وعقدَه")
+    setting = re.search(r"\[LayoutSettings\.MODERN_UI\]: \{(.*?)\n\t\t\t\},", contrib_ts, re.S)
+    if not setting:
+        errs.append("لا كتلةَ [LayoutSettings.MODERN_UI] في workbench.contribution.ts — نُقل الإعداد؟ ابحث عن "
+                    "LayoutSettings.MODERN_UI في المنبع وحدِّث مسارَ اللقطة وعقدَها")
+    else:
+        mscope = re.search(r"['\"]?\bscope['\"]?\s*:\s*ConfigurationScope\.(\w+)", setting.group(1))
+        if mscope and scopes_ok and mscope.group(1) not in scopes_ok:
+            errs.append(f"الواجهةُ الحديثة صارت بنطاق {mscope.group(1)} وافتراضاتُ الامتدادات لا تُقبل إلّا لـ{sorted(scopes_ok)} — "
+                        "يحذف المنبعُ افتراضَنا بتحذيرٍ في السجلّ فيعود مظهرُ VS Code (الافتراضُ يحتاج رقعةً لا configurationDefaults)")
+        if re.search(r"\bdisallowConfigurationDefault['\"]?:\s*true", setting.group(1)):
+            errs.append("الواجهةُ الحديثة صارت ‏disallowConfigurationDefault — يحذف المنبعُ افتراضَنا بتحذيرٍ في السجلّ "
+                        "فيعود مظهرُ VS Code (الافتراضُ يحتاج رقعةً لا configurationDefaults)")
+    sec = re.search(r"^## المظهر الزجاجيّ[^\n]*\n(.*?)(?=^## |\Z)", themes_md, re.M | re.S)
+    if not sec:
+        errs.append("لا قسمَ «## المظهر الزجاجيّ» في site/content/themes.md — الزجاجُ افتراضٌ ولا يجد المستخدمُ طريقَ الرجوع "
+                    "إلى مظهر VS Code")
+    else:
+        # التشكيلُ يُنزع قبل المقارنة: «ألغِ» و«ألغ» تعليمةٌ واحدة.
+        bare = re.sub("[\u064B-\u0652]", "", sec.group(1))
+        own = re.escape(_MODERN_UI_KEY) + r"(?![\w.])"
+        keyed = [p for p in bare.split("\n\n") if re.search(own, p)]
+        back = [p for p in keyed if "VS Code" in p and ("ألغ تحديد" in p or "أزل العلامة" in p
+                                                    or re.search(own + r"\"?:\s*false", p))]
+        if not keyed:
+            errs.append(f"قسمُ «المظهر الزجاجيّ» في صفحة السمات لا يذكر `{_MODERN_UI_KEY}` — البحثُ في الإعدادات عن غيره "
+                        "لا يجد الإعدادَ الذي يعيد مظهرَ VS Code")
+        elif not back:
+            errs.append("قسمُ «المظهر الزجاجيّ» لا يقول طريقَ الرجوع إلى مظهر VS Code: لا فقرةَ فيها المفتاحُ و«VS Code» "
+                        "و«ألغِ تحديد» (أو «أزل العلامة» أو «: false»)")
+        fg = re.search(r"\bMODERN_UI_FROSTED_GLASS = '([^']+)'", layout_service_ts)
+        # الاسمُ من داخل العلامتين لا ما بينهما كلُّه: ‏`@id:…` و`"…": false` صيغتان صحيحتان.
+        named = {n for span in re.findall(r"`([^`]+)`", sec.group(1))
+                 for n in re.findall(r"[\w.]*[Ff]rosted\w*", span)}
+        # مفاتيحُ الزجاج كما يسمّيها المنبع (الأساسُ وكثافتُه…): يُقبل أيٌّ منها، ويُشترط الأساسُ.
+        known = set(re.findall(r"\bMODERN_UI_FROSTED_GLASS\w* = '([^']+)'", layout_service_ts))
+        if fg and (named - known or fg.group(1) not in named):
+            errs.append(f"مفتاحُ الزجاج في صفحة السمات {sorted(named - known) or 'غائب'} لا {fg.group(1)!r} كما يسمّيه "
+                        "المنبع — من يبحث عنه في الإعدادات لا يجده")
+    return errs
+
+
+@check("المظهرُ الزجاجيّ افتراضُ محراب: القشرةُ تشغّل الواجهةَ الحديثة بمفتاح المنبع، ويقبله المنبعُ من امتداد، والموقعُ يقول طريقَ الرجوع [GD-01]")
+def _modern_ui_default():
+    """‏`workbench.experimental.modernUI` افتراضُه true في المنبع وfalse بعد رقعة VSCodium، وبه وحدَه تظهر البطاقاتُ العائمة
+    وورقةُ الزجاج (صنفُ floating-panels بوّابتُها). وقشرةُ محراب تضبطه true. ولا مرقِّعَ يمسّه، فلو انجرف المنبعُ عادت النافذةُ
+    بلا زجاجٍ بصمت: عقودُ L1 (‏patches/manifest.py) تقيس المفتاحَ والكتلةَ والتطبيقَ الحيّ، وهنا يُقاس أنّ القشرةَ تقول المفتاحَ
+    الذي يعرفه المنبع، وأنّ المنبعَ يقبله من امتداد، وأنّ الموقعَ يقول طريقَ الرجوع."""
+    shell = os.path.join(ROOT, "extensions", "mihrab-shell", "package.json")
+    defaults = json.load(open(shell, encoding="utf-8")).get("contributes", {}).get("configurationDefaults", {})
+    vs = os.path.join(ROOT, "tests", "apply", "snapshot", "src", "vs", "workbench")
+    layout_service_ts = _read(os.path.join(vs, "services", "layout", "browser", "layoutService.ts")).replace("\r\n", "\n")
+    contrib_ts = _read(os.path.join(vs, "browser", "workbench.contribution.ts")).replace("\r\n", "\n")
+    ext_point_ts = _read(os.path.join(vs, "api", "common", "configurationExtensionPoint.ts")).replace("\r\n", "\n")
+    themes_md = _read(os.path.join(ROOT, "site", "content", "themes.md")).replace("\r\n", "\n")
+    base = (defaults, layout_service_ts, contrib_ts, ext_point_ts, themes_md)
+    errs = _modern_ui_errors(*base)
+    assert not errs, " · ".join(errs)
+    # اختبارٌ ذاتيّ: كلُّ عطبٍ واقعيٍّ يُحمِّر.
+    head = "[LayoutSettings.MODERN_UI]: {\n\t\t\t\t'type': 'boolean',"
+
+    def with_line(line):
+        return contrib_ts.replace(head, head + "\n\t\t\t\t" + line, 1)
+    sec_start = themes_md.index("## المظهر الزجاجيّ")
+    sec_end = themes_md.find("\n## ", sec_start)
+    sec_end = len(themes_md) - 1 if sec_end < 0 else sec_end
+    for label, args, frag in (
+            ("افتراضُ VSCodium false", ({**defaults, _MODERN_UI_KEY: False},) + base[1:], "لا true"),
+            ("السلسلةُ \"true\"", ({**defaults, _MODERN_UI_KEY: "true"},) + base[1:], "لا true"),
+            ("المفتاحُ محذوف", ({k: v for k, v in defaults.items() if k != _MODERN_UI_KEY},) + base[1:], "لا true"),
+            ("المنبعُ أعاد تسمية المفتاح", (defaults, layout_service_ts.replace(
+                "'workbench.experimental.modernUI'", "'workbench.modernUI'", 1), contrib_ts, ext_point_ts, themes_md),
+             "سمّى المفتاحَ"),
+            ("الكتلةُ نُقلت", (defaults, layout_service_ts, contrib_ts.replace(head, "[LayoutSettings.MODERN_UI_V2]: {", 1),
+                               ext_point_ts, themes_md), "لا كتلةَ"),
+            ("نطاقُ APPLICATION", (defaults, layout_service_ts, with_line("scope: ConfigurationScope.APPLICATION,"),
+                                   ext_point_ts, themes_md), "بنطاق APPLICATION"),
+            ("disallowConfigurationDefault", (defaults, layout_service_ts, with_line("'disallowConfigurationDefault': true,"),
+                                              ext_point_ts, themes_md), "disallowConfigurationDefault"),
+            ("المنبعُ غيّر قبولَ الافتراضات", (defaults, layout_service_ts, contrib_ts, ext_point_ts.replace(
+                "const allowedScopes = [", "const permittedScopes = [", 1), themes_md), "allowedScopes"),
+            ("قسمُ الموقع محذوف", base[:4] + (themes_md[:sec_start] + themes_md[sec_end + 1:],), "لا قسمَ"),
+            ("نطاقُ APPLICATION مقتبسًا", (defaults, layout_service_ts, with_line("'scope': ConfigurationScope.APPLICATION,"),
+                                         ext_point_ts, themes_md), "بنطاق APPLICATION"),
+            ("قسمُ الموقع بلا المفتاح", base[:4] + (themes_md.replace(_MODERN_UI_KEY, "الواجهة الحديثة"),), "لا يذكر"),
+            ("قسمُ الموقع بلا VS Code", base[:4] + (themes_md.replace("VS Code", "المنبع"),), "طريقَ الرجوع"),
+            ("قسمُ الموقع يقول الاتّجاهَ المعاكس", base[:4] + (themes_md.replace("ألغِ تحديدَ المربّع", "حدِّد المربّع")
+                                                     .replace(": false`", ": true`"),), "طريقَ الرجوع"),
+            ("قسمُ الموقع بمفتاحٍ أطول", base[:4] + (themes_md.replace(
+                _MODERN_UI_KEY + "`", _MODERN_UI_KEY + "EditorTabStyle`").replace(
+                _MODERN_UI_KEY + "\": false", _MODERN_UI_KEY + "EditorTabStyle\": false"),), "لا يذكر"),
+            ("مفتاحُ الزجاج في الموقع قديم", base[:4] + (themes_md.replace(
+                "`workbench.modernUIFrostedGlass`", "`workbench.experimental.modernUIFrostedGlass`"),), "مفتاحُ الزجاج"),
+            ("مفتاحُ الزجاج في الموقع مختصر", base[:4] + (themes_md.replace(
+                "`workbench.modernUIFrostedGlass`", "`workbench.frostedGlass`"),), "مفتاحُ الزجاج"),
+            ("مفتاحُ الزجاج غائبٌ عن الموقع", base[:4] + (themes_md.replace(
+                "`workbench.modernUIFrostedGlass`", "إعدادِ الزجاج"),), "مفتاحُ الزجاج")):
+        assert args != base, f"مرساةُ الاختبار الذاتيّ «{label}» تغيّرت في اللقطة — حدِّثها"
+        e = _modern_ui_errors(*args)
+        assert any(frag in x for x in e), f"_modern_ui_errors لا يعضّ على «{label}» ({e[:2]})"
+    assert not _modern_ui_errors(*base[:4], themes_md.replace("بالطريقة نفسها،", "بالطريقة نفسها (وكثافتُه `workbench.modernUIFrostedGlassOpacity`)،")), "_modern_ui_errors يرفض مفتاحَ كثافة الزجاج الحقيقيّ في المنبع"
+    for form in ("`@id:workbench.modernUIFrostedGlass`", "`\"workbench.modernUIFrostedGlass\":false`"):
+        assert not _modern_ui_errors(*base[:4], themes_md.replace("`workbench.modernUIFrostedGlass`", form)), \
+            f"_modern_ui_errors يرفض مفتاحَ الزجاج بصيغة {form}"
+    assert not _modern_ui_errors(*base[:4], themes_md.replace("ألغِ تحديدَ المربّع", "ألغ تحديد المربع")
+                                 .replace(": false`", "`")), "_modern_ui_errors يرفض «ألغ تحديد» بلا تشكيل"
+    assert not _modern_ui_errors(defaults, layout_service_ts, with_line("scope: ConfigurationScope.WINDOW,"),
+                                 ext_point_ts, themes_md), "_modern_ui_errors يرفض نطاقَ WINDOW المسموح"
 
 
 def _css_rules(css, nested=False):
@@ -7919,18 +8182,15 @@ def _terminal_direction_sheet_and_patch_are_paired():
             "رقعةُ xterm لا تشترط وقوعَ كلّ مِرساةٍ مرّةً واحدة — قد تُرقّع موضعًا لم يُقرأ.")
         # ‏**ومنذ 1.143 يُحزَم xterm المكتبيُّ في node_modules.asar**، فلا يبلغه نداءُ
         # ‏"$APP_DIR" أعلاه (يبقى لشجرةٍ تشحنه مجلّدًا مفتوحًا). الطريقُ الحقيقيُّ قبل
-        # التحزيم، وحلقاتُه ثلاث: نسخُ المرقِّع إلى ما ينجو من reset، ونداؤه في كتلة الحقن،
-        # والشاهدُ داخل الأرشيف بعد البناء. سقوطُ الأولى أو الثانية يمرّ هنا أخضرَ ولا
-        # يحمرّ إلّا في (ط-0أ2) بعد بناءٍ كامل — والحارسُ الرخيصُ يُمسكه قبل ذلك.
+        # التحزيم، وحلقتاه: خطوتُه في APPLY_STEPS (يطبّقها المنفِّذ من كتلة الحقن بعد npm ci، فينجو من reset)،
+        # والشاهدُ داخل الأرشيف بعد البناء. سقوطُ الأولى يمرّ هنا أخضرَ ولا يحمرّ إلّا في (ط-0أ2) بعد بناءٍ
+        # كامل — والحارسُ الرخيصُ يُمسكه قبل ذلك.
         def _code(txt):
             return "\n".join(ln for ln in txt.splitlines() if not ln.lstrip().startswith("#"))
         _bsh_code = _code(_bsh)
-        _inj_code = _code(_read(os.path.join(BUILD, "patch_bundle_extensions.py")))
         _asar_missing = [what for what, ok in (
-            ("نسخُ المرقِّع إلى .mihrab-patch-xterm-bidi.py في build.sh",
-             '"$UP/.mihrab-patch-xterm-bidi.py"' in _bsh_code),
-            ("نداؤه قبل التحزيم في كتلة الحقن (patch_bundle_extensions.py)",
-             "../.mihrab-patch-xterm-bidi.py ." in _inj_code),
+            ("خطوتُه («patcher»، «build/patch_xterm_bidi.py»، «.») في APPLY_STEPS قبل التحزيم",
+             ("patcher", "build/patch_xterm_bidi.py", ".") in [tuple(x) for x in M.APPLY_STEPS]),
             ("الشاهدُ داخل الأرشيف (--verify-asar) في build.sh",
              'patch_xterm_bidi.py" --verify-asar "$APP_DIR"' in _bsh_code),
         ) if not ok]
@@ -8678,7 +8938,7 @@ _URL_GET_LINE = re.compile(
 _URL_READ = re.compile(r'url_get [A-Za-z_]+|urls\.py"?\s+(?:get|product)\b')
 
 
-@check("bash والمرقِّعاتُ المنسوخة تقرأ urls.json بصيغةٍ لا تُخفي الفشل [URL-04]")
+@check("bash والمرقِّعاتُ تقرأ urls.json بصيغةٍ لا تُخفي الفشل [URL-04]")
 def _url_get_readers():
     keys = set(_urls_mod().load())
     bad, users = [], set()
@@ -8725,21 +8985,14 @@ def _url_get_readers():
         if need not in users:
             bad.append(need + ": لا يقرأ عنوانَه من urls.json — الكنسُ لا يراه")
 
-    # على الأسطر غير المعلَّقة: تصديرٌ في تعليقٍ قبل النسخ لا يُصدِّر شيئًا.
-    b = "\n".join(ln for ln in _read(os.path.join(ROOT, "build", "build.sh")).splitlines()
-                  if not ln.lstrip().startswith("#"))
-    exp = b.find('export MIHRAB_URLS_LIB="$ROOT/build/lib"')
-    copied = re.findall(r'cp -f "\$ROOT/build/(patch_\w+\.py)" "\$UP/', b)
+    # والمرقِّعاتُ في خطّة التطبيق يشغّلها المنفِّذُ من مكانها في المستودع، فتجد build/lib بجوارها.
     readers = []
-    for f in copied:
-        t = _read(os.path.join(BUILD, f))
+    for kind, path, _arg in M.APPLY_STEPS:
+        if kind != "patcher":
+            continue
+        t = _read(os.path.join(ROOT, *path.split("/")))
         if re.search(r"^\s*(?:import|from)\s+urls\b", t, re.M):
-            readers.append(f)
-            if 'os.environ.get("MIHRAB_URLS_LIB"' not in t:
-                bad.append("build/" + f + ": يُنسَخ إلى شجرة المنبع ويستورد urls ولا يقرأ MIHRAB_URLS_LIB")
-    first = min((b.find('cp -f "$ROOT/build/' + f) for f in readers), default=-1)
-    if readers and not (0 <= exp < first):
-        bad.append("build/build.sh: ‏MIHRAB_URLS_LIB لا يُصدَّر قبل نسخ المرقِّعات — تسقط في شجرة المنبع")
+            readers.append(path.rsplit("/", 1)[-1])
     for need in ("patch_policy_links.py", "patch_win_metadata.py"):
         if need not in readers:
             bad.append("build/" + need + ": لا يستورد urls — العنوانُ مكتوبٌ فيه")
@@ -9186,31 +9439,28 @@ def _tunnel_server_chain_is_one_url():
 from lint_checks._sh import _sh_blank, _sh_block_depths, _sh_block_info  # noqa: E402
 
 
-@check("مرقِّعُ مصدرِ vscode يُحقَن بعد الـreset [SRC-01]")
+@check("مرقِّعُ مصدرِ vscode يُطبَّق بعد الـreset [SRC-01]")
 def _vscode_source_patchers_survive_reset():
     """‏[SRC-01] رُقعةٌ تُطبَّق قبل `dev/build.sh` تُمحى ولا يُقال.
 
     ‏`dev/build.sh` يُجري `git add . ; git reset --hard` داخل شجرة vscode، فكلُّ
-    تعديلٍ على `src/**` أو `extensions/**` سبقه **يزول**. ولهذا وُضِعت آليّةُ
-    `.mihrab-patch-*.py`: تُنسَخ الرُقعةُ إلى `$UP` ويحقنها `patch_bundle_extensions.py`
-    داخل `build.sh` المنبع **بعد** `cd vscode`.
+    تعديلٍ على `src/**` أو `extensions/**` سبقه **يزول**. ولهذا يُطبِّق المنفِّذُ (‏patches/apply.py)
+    الطبقةَ الثالثة من كتلة الحقن داخل `build.sh` المنبع **بعد** `cd vscode`.
 
     والعطبُ صامتٌ مضاعَف: المرقِّعُ يُنادى مبكّرًا، ويجد الملفَّ مُرقَّعًا من تجربةٍ
     يدويّةٍ سابقة، فيطبع «مُرقَّعٌ سلفًا» — **شهادةُ نجاحٍ لملفٍّ يُمحى بعد سطور**.
     وقع فعلًا في `patch_esbuild_fileurl.py`: السجلُّ يقول «مُرقَّعٌ سلفًا» في السطر 18،
     والملفُّ غيرُ مُرقَّعٍ في السطر 22، وسقط بناءُ الويب بالعطب نفسِه بعد 6.7 دقيقة.
-    والتعليقُ في `build/build.sh` يصف هذا الفخَّ حرفيًّا — قُرِئ ثمّ وقع.
 
-    فالقاعدةُ بنيويّة: من كانت `FILES` له في شجرة vscode فطريقُه `.mihrab-patch-*`،
-    ولا يُنادى من `build.sh` مباشرةً.
+    فالقاعدةُ بنيويّة: من كانت `FILES` له في شجرة vscode فطريقُه صفٌّ في APPLY_STEPS، ولا يُنادى من
+    `build.sh` مباشرةً. ونداءُ المنفِّذ في القالب على عمقِ الصفر وفشلُه قاتل.
     """
     build_sh = _read(os.path.join(BUILD, "build.sh"))
-    inject = _read(os.path.join(BUILD, "patch_bundle_extensions.py"))
     # وأهدافُ مرقِّعات «الملفّ المفرد» من المانيفست: لا `FILES` لها، فكانت كلُّها خارجَ هذا
-    # الفحص — حذفُ نسخِ `patch_policy_links.py` أو حقنِه كان يمرّ أخضر (قِيس). ومسارُها في
-    # شجرة vscode كلِّها لا في `src/` وحدها: `git reset --hard` يمحو `build/` و`cli/` كذلك.
+    # الفحص — ومسارُها في شجرة vscode كلِّها لا في `src/` وحدها: `git reset --hard` يمحو `build/` و`cli/` كذلك.
     manifest_targets = {n: list(t) for n, m, t in M.PATCHERS if m == "file"}
     in_tree = ("src/", "extensions/", "build/", "cli/")
+    steps = {p.rsplit("/", 1)[-1]: arg for k, p, arg in M.APPLY_STEPS if k == "patcher"}
 
     # والعمقُ في الكتل: سطرٌ داخلَ `if false; then … fi` أو دالّةٍ لا تُنادى نصُّه سليمٌ وأثرُه غائب
     # (قِيس: كان يمرّ أخضر). وشاهدُ المحلِّل أن ينتهيَ النصّان على صفرٍ لا يهبطان تحته.
@@ -9218,26 +9468,32 @@ def _vscode_source_patchers_survive_reset():
     _spec = _ilu.spec_from_file_location("_src01_pbe", os.path.join(BUILD, "patch_bundle_extensions.py"))
     _pbe = _ilu.module_from_spec(_spec)
     _spec.loader.exec_module(_pbe)
-    sh_lines, inj_lines = build_sh.split("\n"), _pbe.INJECT.split("\n")
     for label, text in (("build.sh", build_sh), ("قالبُ الحقن INJECT", _pbe.INJECT)):
         end, _d, neg = _sh_block_depths(text)
         assert end == 0 and neg is None, (
             "‏[SRC-01] محلِّلُ الكتل أعمى على " + label + ": ينتهي على عمق " + str(end)
             + (" ويهبط تحت الصفر في السطر " + str(neg) if neg else "")
-            + " — كتلُه غيرُ متوازنةٍ عنده، فلا يُقاس موضعُ النسخ والحقن.")
-    sh_depths = _sh_block_depths(build_sh)[1]
-    sh_seen = _sh_blank(build_sh).split("\n")   # ما يراه المحلِّلُ كودًا لا نصًّا مطموسًا
-    _inj = _sh_block_info(_pbe.INJECT)
-    inj_depths, inj_owner = _inj[1], _inj[3]
+            + " — كتلُه غيرُ متوازنةٍ عنده، فلا يُقاس موضعُ نداء المنفِّذ.")
+    inj_lines = _pbe.INJECT.split("\n")
+    inj_depths = _sh_block_depths(_pbe.INJECT)[1]
+    inj_seen = _sh_blank(_pbe.INJECT).split("\n")
+    call = [i for i, l in enumerate(inj_lines)
+            if re.match(r'^\s*"\$\{_MIHRAB_PY\}" "\$\{MIHRAB_ROOT\}/patches/apply\.py" --mode build --tree \. '
+                        r'\|\| \{[^\n}]*exit 1; \}$', l)]
+    assert len(call) == 1, (
+        "‏[SRC-01] لا نداءَ واحدًا للمنفِّذ في قالب الحقن بصيغة "
+        "`\"${_MIHRAB_PY}\" \"${MIHRAB_ROOT}/patches/apply.py\" --mode build --tree . || { …; exit 1; }` — "
+        "نداءٌ يُبلَع فشلُه أو غائبٌ يترك الشجرةَ بلا ترقيع.")
+    assert "|| {" in inj_seen[call[0]] and inj_depths[call[0]] == 0, (
+        "‏[SRC-01] نداءُ المنفِّذ في القالب داخلَ كتلة (عمقُه " + str(inj_depths[call[0]]) + ") أو يراه المحلِّلُ "
+        "نصًّا مقتبسًا — `if false` حولَه يُبقي النصَّ ويُغيِّب الترقيع.")
 
     wired = 0
     for name in sorted(os.listdir(BUILD)):
         if not (name.startswith("patch_") and name.endswith(".py")):
             continue
-        # مرقِّعاتُ البناء ترقّع سكربتاتِ VSCodium أو المخرَج لا شجرةَ vscode. ولا أثرَ لهذا
-        # التخطّي اليوم (أهدافُ `FILES` فيها لا تبدأ بـ`in_tree`)، لكنّ `build/` اسمٌ لمجلّدين:
-        # ‏`vscode/build` و`build/` في VSCodium نفسِه — فمرقِّعُ بناءٍ يرقّع الثاني كان سيُطالَب
-        # بحقنٍ بعد `cd vscode` لا يخصّه. والفاصلُ هو تصنيفُ المانيفست لا بادئةُ المسار.
+        # مرقِّعاتُ البناء ترقّع سكربتاتِ VSCodium أو المخرَج لا شجرةَ vscode. والفاصلُ تصنيفُ المانيفست لا
+        # بادئةُ المسار: ‏`build/` اسمٌ لمجلّدين (‏`vscode/build` و`build/` في VSCodium نفسِه).
         if name in M.BUILD_PATCHERS:
             continue
         import importlib.util
@@ -9248,8 +9504,7 @@ def _vscode_source_patchers_survive_reset():
         files = getattr(mod, "FILES", None) or ()
         if isinstance(files, str):
             files = (files,)
-        # ‏`FILES` في مرقِّعات الجداول ثلاثيّاتُ (مسار، وسم، تعديلات) لا مسارات: كانت تُسقَط
-        # هنا فبقي `config_folder` و`settings_labels` و`win_metadata` خارجَ الفحص (قِيس).
+        # ‏`FILES` في مرقِّعات الجداول ثلاثيّاتُ (مسار، وسم، تعديلات) لا مسارات.
         files = [f if isinstance(f, str) else f[0] for f in files
                  if isinstance(f, str) or (isinstance(f, (tuple, list)) and f)]
         targets = [f for f in files + manifest_targets.get(name, [])
@@ -9257,77 +9512,22 @@ def _vscode_source_patchers_survive_reset():
         if not targets:
             continue
         wired += 1
-
-        # ‏(أ) يُنسَخ إلى `$UP/.mihrab-patch-<stem>.py` كي ينجوَ من الـreset — **بالاسم الذي
-        # يناديه الحقن**: الحقنُ تحت `if [ -f … ]`، فنسخةٌ باسمٍ آخرَ تُتخطّى بلا كلمة
-        # (قِيس بمُصاب policy-links-copy-misnamed). و**على الشيفرة لا النصّ**: سطرٌ معلَّقٌ
-        # بـ`#` يبقى نصُّه ويغيب أثرُه (قِيس بمُصاب policy-links-copy-commented).
-        stem = name[len("patch_"):-3].replace("_", "-")
-        dest = ".mihrab-patch-" + stem + ".py"
-        sh_code = "\n".join(l for l in build_sh.splitlines() if not l.lstrip().startswith("#"))
-        inj_code = "\n".join(l for l in inject.splitlines() if not l.lstrip().startswith("#"))
-        # والسطرُ كلُّه لا ذيلُه: شرطُ `[[ -f … ]] &&` قبله يسأل عن الملفّ نفسِه أو لا شرط، فشرطٌ
-        # أُخطئ اسمُه يتخطّى النسخَ بلا كلمة (قِيس بمُصاب policy-links-copy-guard-drift).
-        src = r'"\$ROOT/build/' + re.escape(name) + '"'
-        assert re.search(r'^[ \t]*(?:\[\[ -f ' + src + r' \]\] && )?cp -f ' + src + r' "\$UP/'
-                         + re.escape(dest) + r'"[ \t]*$', sh_code, re.M), (
-            "‏[SRC-01] " + name + " يعدّل شجرةَ vscode (" + targets[0] + ") ولا يُنسَخ "
-            "إلى `$UP/" + dest + "` في سطرٍ غيرِ معلَّق (ولا شرطَ قبله إلّا `[[ -f` على الملفّ "
-            "نفسِه) — فأثرُه يزول مع `git reset --hard` في `dev/build.sh`، أو يتخطّاه شرطُ "
-            "`if [ -f ../" + dest + " ]` صامتًا.")
-
-        cp_re = re.compile(r'^[ \t]*(?:\[\[ -f "\$ROOT/build/' + re.escape(name) + r'" \]\] && )?cp -f "\$ROOT/build/'
-                           + re.escape(name) + r'" "\$UP/' + re.escape(dest) + r'"')
-        cp_idx = [i for i, l in enumerate(sh_lines) if cp_re.match(l)]
-        # والسطرُ **مرئيٌّ للمحلِّل** لا مطموسٌ في اقتباسٍ ظنَّه مفتوحًا — وإلّا فعمقُه لا يُصدَّق.
-        assert all("cp -f" in sh_seen[i] for i in cp_idx), (
-            "‏[SRC-01] محلِّلُ الكتل يرى سطرَ نسخ " + name + " نصًّا مقتبسًا لا كودًا (السطر "
-            + ", ".join(str(i + 1) for i in cp_idx) + ") — اقتباسٌ قبله لم يُغلَق عنده، فهو أعمى هناك.")
-        assert cp_idx and all(sh_depths[i] == 0 for i in cp_idx), (
-            "‏[SRC-01] " + name + " يُنسَخ داخلَ كتلةٍ في build.sh (السطر "
-            + ", ".join(str(i + 1) for i in cp_idx) + "، عمقُه "
-            + ", ".join(str(sh_depths[i]) for i in cp_idx) + ") — `if false` أو دالّةٌ لا تُنادى "
-            "تُبقي النصَّ وتُغيِّب النسخ، فيتخطّى الحقنُ المرقِّعَ صامتًا.")
-
-        # ‏(ب) ولا يُنادى مباشرةً: النداءُ المبكّر يطبع نجاحًا ثمّ يُمحى أثرُه.
+        # ‏(أ) خطوةٌ في الخطّة — يطبّقها المنفِّذ بعد الـreset — بوسيطها: هدفُ المانيفست لمرقِّع الملفّ المفرد
+        # (‏L1 يقيس ملفًّا والبناءُ يرقّع غيرَه إن افترقا)، و`.` لمن يرقّع قائمته FILES من جذر الشجرة.
+        assert name in steps, (
+            "‏[SRC-01] " + name + " يعدّل شجرةَ vscode (" + targets[0] + ") وليس خطوةً في APPLY_STEPS — "
+            "لا يطبّقه أحدٌ بعد `git reset --hard`. أضِف صفَّه (patches/README.md «أضفتَ مرقِّعًا؟»).")
+        if name in manifest_targets:
+            assert (steps[name] or "").split() == manifest_targets[name], (
+                "‏[SRC-01] " + name + " وسيطُه في APPLY_STEPS «" + str(steps[name]) + "» والمانيفستُ يقول «"
+                + " ".join(manifest_targets[name]) + "» — L1 يقيس ملفًّا والبناءُ يرقّع غيرَه.")
+        # ‏(ب) ولا يُنادى مباشرةً من build.sh: النداءُ المبكّر يطبع نجاحًا ثمّ يُمحى أثرُه.
         for i, line in enumerate(build_sh.splitlines(), 1):
             code = line.split("#", 1)[0]
-            if '"$ROOT/build/' + name + '"' not in code:
-                continue
-            assert "cp -f" in code, (
-                "‏[SRC-01] " + name + " يُنادى مباشرةً في build.sh:" + str(i)
-                + " — وهو يعدّل شجرةَ vscode، فيُمحى أثرُه بـ`git reset --hard` في "
-                "`dev/build.sh` **بعد أن يطبع نجاحَه**. حقنُه بعد `cd vscode` عبر "
-                "`patch_bundle_extensions.py` هو الطريق.")
-
-        # ‏(ج) والحقنُ مقيسٌ لا مفترَض، **على الشيفرة لا النصّ**. خمسةُ تعطيلاتٍ كانت تمرّ
-        # (قِيست في مراجعة): نداءٌ أُخطئ اسمُه تحت شرطٍ صحيح، وشرطٌ يسأل عن ملفٍّ لا يوجد،
-        # وسطرُ تشغيلٍ معلَّق، وفشلٌ يُبلَع بـ`|| true`، وهدفٌ غيرُ ما يقيسه L1. فيُطلَب: شرطُ
-        # `if [ -f ../<dest> ]` ثمّ سطرُ تشغيلٍ ذيلُه `|| { …; exit 1; }`، ولمرقِّع الملفّ المفرد
-        # معاملاتٌ تساوي أهدافَ المانيفست. والنداءُ بلا وسيطٍ نداءٌ صحيح.
-        guard = re.search(r'^\s*if \[ -f \.\./' + re.escape(dest) + r' \]; then$', inj_code, re.M)
-        blk = re.search(r'^\s*"\$\{_MIHRAB_PY\}" \.\./' + re.escape(dest)
-                        + r'((?: [^\n|]*?)?) \|\| \{[^\n}]*exit 1; \}$', inj_code, re.M)
-        # والترتيبُ (الشرطُ قبل النداء) لا يُطلَب: نداءٌ خارجَ شرطه يكسر صياغةَ bash أو يفشل
-        # صاخبًا حين يغيب الملفّ — لا ضررَ صامتٌ يحرسه شيء.
-        assert guard and blk, (
-            "‏[SRC-01] " + name + " يُنسَخ ولا يُحقَن حقنًا قاتلًا: لا `if [ -f ../" + dest
-            + " ]` يليه `\"${_MIHRAB_PY}\" ../" + dest + " … || { …; exit 1; }` في سطورٍ غيرِ "
-            "معلَّقة في patch_bundle_extensions.py — ملفٌّ يُنقَل ولا يُشغَّل، أو يفشل ولا يُقال.")
-        g_idx = [i for i, l in enumerate(inj_lines)
-                 if re.match(r'^\s*if \[ -f \.\./' + re.escape(dest) + r' \]; then$', l)]
-        r_idx = [i for i, l in enumerate(inj_lines)
-                 if re.match(r'^\s*"\$\{_MIHRAB_PY\}" \.\./' + re.escape(dest) + r'(?=[ \t]|$)', l)]
-        assert (g_idx and r_idx and all(inj_depths[i] == 0 for i in g_idx)
-                and all(inj_depths[i] == 1 and inj_owner[i] in g_idx for i in r_idx)), (
-            "‏[SRC-01] " + name + " يُحقَن داخلَ كتلةٍ في القالب: شرطُه في العمق "
-            + ", ".join(str(inj_depths[i]) for i in g_idx) + " ونداؤه في "
-            + ", ".join(str(inj_depths[i]) for i in r_idx) + " — المنتظَرُ 0 و1، فـ`if false` "
-            "حولَ الكتلة يُبقي النصَّ ويُغيِّب التشغيل.")
-        if name in manifest_targets:
-            assert blk.group(1).split() == manifest_targets[name], (
-                "‏[SRC-01] " + name + " يُحقَن على `" + blk.group(1).strip() + "` والمانيفستُ يقول `"
-                + " ".join(manifest_targets[name]) + "` — L1 يقيس ملفًّا والبناءُ يرقّع غيرَه.")
+            assert "build/" + name not in code, (
+                "‏[SRC-01] " + name + " يُذكَر في شيفرة build.sh:" + str(i)
+                + " — وهو يعدّل شجرةَ vscode، فنداؤه هنا يُمحى أثرُه بـ`git reset --hard` في "
+                "`dev/build.sh` **بعد أن يطبع نجاحَه**، ونسخُه طريقٌ ثانٍ لا يقرؤه أحد. يطبّقه المنفِّذ من صفّه.")
 
     # والغرضُ ألّا يمرّ الفحصُ وهو يقيس صفرًا: كلُّ مرقِّعِ ملفٍّ مفردٍ في المانيفست يُقاس هنا
     # حتمًا (أهدافُه في شجرة vscode)، فأقلُّ من عددها يعني أنّ أحدَها سقط من الحلقة.
@@ -9571,61 +9771,7 @@ def _glossary_gap_with_langpack_measured():
         + " [GLS-02]")
 
 
-@check("رُقَعُ النواة تُطبَّق عاديًّا قبل --3way [APPLY-01]")
-def _core_patches_apply_plain_first():
-    """‏`git apply --3way` وحدَه يرفض ملفًّا عدّلته رقعُ VSCodium بلا تهيئة.
-
-    الرقعةُ ‎036‎ (مصدرُ ملاحظات الإصدار) سقطت على CI في ثلاثَ عشرةَ دفعةً متتاليةً
-    بـ«does not match index» — لا لأنّ سياقَها انجرف، بل لأنّ `--3way` يشترط مطابقةَ
-    شجرةِ العمل للفهرس، ورقعُ VSCodium (‏`00-brand-remove-branding`،
-    `12-update-add-cooldown`) تمسّ `product.ts` و`update.config.contribution.ts`
-    قبلها **بلا `git add`**. ومرّت رُقَعُنا التسعُ الأخرى لأنّ ملفّاتها لم يمسّها أحد —
-    فبدا العطبُ خاصًّا بـ‎036‎ وهو عامٌّ ينتظر أوّلَ رقعةٍ تشترك في ملفٍّ مع المنبع.
-
-    والحارسُ المحلّيّ `check_anchors` لم يره: يقيس الرقعةَ على منبعٍ **نظيفٍ**، والعطبُ
-    لا يظهر إلّا فوق شجرةٍ عدّلها VSCodium. قِيس في مستودعٍ مؤقّت: الأربعةُ من HEAD +
-    رقعتا VSCodium بلا تهيئة ⇒ `git apply --check` يمرّ و`--3way --check` يرفض.
-
-    فيُشترَط: دالّةٌ `_mihrab_apply` تجرّب `git apply` العاديَّ أوّلًا ثمّ `--3way`،
-    ولا `git apply --3way ../.mihrab-*.patch` مباشرًا في أيّ موضع.
-    """
-    src = _read(os.path.join(ROOT, "build", "patch_bundle_extensions.py"))
-    body = src.replace("\r\n", "\n")
-    fn = re.search(r"_mihrab_apply\(\) \{\n(.*?)\n  \}", body, re.S)
-    assert fn, "لا دالّةَ `_mihrab_apply` في `patch_bundle_extensions.py` — رُقَعُ النواة تُطبَّق بـ`--3way` وحدَه فتسقط فوق ملفٍّ مسّته رقعةُ VSCodium"
-    # التعليقاتُ خارجَ القياس: سطرُ شرحٍ يذكر `--3way` ليس احتياطًا ولا يُقاس موضعُه.
-    lines = [l.strip() for l in fn.group(1).splitlines()
-             if l.strip() and not l.strip().startswith("#")]
-    assert lines and lines[0].startswith('git apply "$1"') and "--3way" not in lines[0], (
-        "‏`_mihrab_apply` لا تجرّب `git apply` العاديَّ أوّلًا — و`--3way` أوّلًا يرفض ملفًّا "
-        "عدّلته رقعُ VSCodium بلا تهيئة مهما صحّ سياقُه")
-    assert any("--3way" in l for l in lines[1:]), (
-        "‏`_mihrab_apply` بلا احتياط `--3way` — انجرافُ المنبع يُسقِط رقعةً كان يمكن دمجُها")
-    # ── و`git add` لمسارات الرقعة **بين** العاديّ و`--3way` — لا قبلهما ولا بعدهما ──
-    # هذه الخطوةُ هي الإصلاحُ نفسُه: `--3way` يشترط أن يطابق ملفُّ الشجرة الفهرسَ، والتهيئةُ
-    # هي ما يجعلهما يتطابقان. طفرةٌ حذفت حلقةَ `git add` مرّت **خضراء** على الحارس
-    # الأوّل (الجولة ١١) — فيعود CI أحمرَ بـ«does not match index» والحارسُ راضٍ.
-    # وقبل العاديّ لا معنى لها (العاديُّ لا يقرأ الفهرس)، وبعد `--3way` لا تُنفَّذ.
-    _i3 = next(i for i, l in enumerate(lines) if "--3way" in l)
-    assert any(re.search(r"git add --? ", l) for l in lines[1:_i3]), (
-        "‏`_mihrab_apply` لا تهيّئ مساراتِ الرقعة بـ`git add` قبل `--3way` — فالاحتياطُ يسقط "
-        "بـ«does not match index» على كلّ ملفٍّ مسّته رقعةُ VSCodium (عطبُ ‎036‎ بعينه)")
-    assert re.search(r"\+\+\+ b/", fn.group(1)), (
-        "المساراتُ المهيَّأة لا تُشتقّ من ترويسات `+++ b/` في الرقعة — قائمةٌ مكتوبةٌ بيدٍ "
-        "تترك رقعةً جديدةً بلا تهيئة")
-    bare = [m.group(0) for m in re.finditer(r"git apply --3way \.\./\.mihrab-[\w-]+\.patch", body)]
-    assert not bare, (
-        "رُقعةُ نواةٍ تُطبَّق بـ`--3way` مباشرةً (تسقط فوق ملفٍّ مسّته رقعةُ VSCodium):\n       "
-        + "\n       ".join(bare))
-    used = re.findall(r"_mihrab_apply \.\./\.mihrab-([\w-]+)\.patch", body)
-    assert len(used) >= 9, f"‏{len(used)} رقعةً فقط تمرّ بـ`_mihrab_apply` — الصيغةُ تغيّرت؛ يُحدَّث الحارس"
-    # وكلُّ رقعةِ نواةٍ في `patches/core/` لها موضعُ تطبيقٍ — رقعةٌ تُنسَخ ولا تُطبَّق صامتة.
-    copied = re.findall(r'cp -f "\$ROOT/patches/core/\d+-([\w-]+)\.patch" "\$UP/\.mihrab-([\w-]+)\.patch"',
-                        _read(os.path.join(ROOT, "build", "build.sh")))
-    for _src_name, _dst_name in copied:
-        assert _dst_name in used, (
-            f"‏`patches/core/*-{_src_name}.patch` تُنسَخ إلى `.mihrab-{_dst_name}.patch` ولا يطبّقها "
-            "`_mihrab_apply` في `patch_bundle_extensions.py` — رقعةٌ تُشحَن ولا تعمل")
+# ‏[APPLY-01] رُقَعُ النواة تُطبَّق عاديًّا قبل --3way: يقيسه المنفِّذ سلوكًا في lint_checks/apply_plan.py (‏_core_patches_apply_plain_first).
 
 
 @check("ملاحظاتُ الإصدار: العقدُ الخماسيّ [RN-01]")
@@ -10397,7 +10543,7 @@ def _scripts_print_utf8():
     والإصلاحُ في كلّ سكربت: ‏`reconfigure(encoding="utf-8")` — استدعاءً في الشيفرة لا كلمةً في تعليق.
     و`tests/bundle/` معها لأنّ L2 يُشغَّل على المنصّات الخمس. وما يرث التحويلَ باستيراد وحدةٍ
     (‏`tests/docs/`) لا يُفحَص ساكنًا هنا، بل تشغيلًا في `quick-windows`. و`patches/` (المنفِّذ) و`tests/apply/`
-    (‏L1 وأداةُ التكافؤ) يُشغَّلان من البناء والطرفيّة كذلك — ويُحلَّلان هنا، فخطأُ صياغةٍ فيهما يُحمِّر الفحص."""
+    (‏L1) يُشغَّلان من البناء والطرفيّة كذلك — ويُحلَّلان هنا، فخطأُ صياغةٍ فيهما يُحمِّر الفحص."""
     import ast as _ast
 
     def _reconfigures(tree):
@@ -10526,8 +10672,6 @@ CLIMB_ALLOWED = {
         "المشغّلُ في جذر tests/ ويبقى فيه بعد النقل؛ `..` منه هو جذرُ المستودع دائمًا",
     ("tests/bundle/check_injected.py", "os.path.dirname(os.path.dirname(_apps[0]))"):
         "يصعد داخل حزمة التطبيق المبنيّة (‏resources/app ← الجذر المُوزَّع)، لا داخل المستودع",
-    ("tests/apply/executor_equivalence.py", "os.path.dirname(os.path.dirname(os.path.realpath(git)))"):
-        "يصعد داخل تثبيت Git (‏<Git>/cmd/git.exe ← <Git>) ليجد bash.exe، لا داخل المستودع — كـ`lint_checks/core._bash`",
     ("tests/docs/site_guard/core.py", "DOCS_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))"):
         "‏site_guard حزمةٌ فرعيّةٌ من docs/ تنتقل معها؛ أبوها هو docs/ أينما كانت",
     ("tests/docs/dl_sandbox.js", "'data-base' ? '..'"):

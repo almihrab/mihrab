@@ -1,12 +1,13 @@
 # -*- coding: utf-8 -*-
 """L0-3ب: خطّةُ التطبيق (‏`APPLY_STEPS`) ومنفِّذُها (‏`patches/apply.py`) [L3-03].
 
-الجدولُ هو ما سيقرؤه البناء، فيُقاس هنا من ثلاث جهات:
-  - **أنّه يطابق كتلةَ الحقن** التي ما زالت تُطبِّق اليوم، خطوةً بخطوة وبالترتيب والوسائط.
+الجدولُ هو ما يطبّقه البناء، فيُقاس هنا من ثلاث جهات:
+  - **أنّ البناء يطبّقه بالمنفِّذ**: كتلةُ الحقن تستدعيه بوضع build، وbuild.sh يهيّئه ولا ينسخ شيئًا.
   - **أنّه سليم**: كلُّ ملفٍّ فيه موجود، وكلُّ متطلَّبٍ يسبق تابعَه.
   - **أنّ المنفِّذ يفعل ما يقول**: على شجرةٍ وهميّة — يتوقّف عند الغياب والفشل، ويحتاط بـ`--3way`، ويتخطّى في
-    ‏dev رقعةً مطبَّقةً باسمها، ويكتب بايتاتِ الخطّ التي تكتبها كتلةُ الحقن.
+    ‏dev رقعةً مطبَّقةً باسمها، ويكتب بايتاتِ الخطّ المثبَّتة.
 """
+import base64
 import contextlib
 import importlib.util
 import io
@@ -20,6 +21,7 @@ import tempfile
 import types
 
 from lint_checks.core import BUILD, M, ROOT, _bash, check
+from lint_checks._sh import _sh_block_depths
 
 
 def _apply_mod():
@@ -49,61 +51,84 @@ def _pbe_mod():
     return _load_path(os.path.join(BUILD, "patch_bundle_extensions.py"), "_pbe_plan")
 
 
-def _load_tool(name):
-    """أداةٌ من tests/apply/ محمَّلةً وحدةً (لا تُشغَّل: ‏main خلف `__name__`)."""
-    return _load_path(os.path.join(ROOT, "tests", "apply", name + ".py"), "_mihrab_" + name)
-
-
 def _inject_template():
     return _pbe_mod()._INJECT_TEMPLATE
 
 
-_INJECT_PATCHER = re.compile(r'"\$\{_MIHRAB_PY\}" \.\./\.mihrab-patch-([a-z0-9-]+)\.py (\S+) \|\|')
-_INJECT_DIFF = re.compile(r'_mihrab_apply \.\./\.mihrab-([a-z0-9-]+)\.patch \|\|')
-_INJECT_SHELL = "for _sheet in mihrab-rtl mihrab-identity mihrab-glass; do"
-# عدّادا عمى المحلِّل: كلُّ استدعاءٍ في الكتلة يجب أن يلتقطه تعبيرُه — سطرٌ تغيّرت صيغتُه فلم يُلتقط يُسقِط
-# خطوةً من المقارنة بلا كلمة، فيتطابق الطرفان وكلاهما ناقص.
-_INJECT_PATCHER_CALLS = '"${_MIHRAB_PY}" ../.mihrab-patch-'
-_INJECT_DIFF_CALLS = "_mihrab_apply ../"
+# سطرُ البداية الذي تبدأ به الطبقةُ الثالثة في كتلة الحقن، وآخرُ ما قبله: أصولُ الهويّة.
+_INJECT_L3_HEAD = "  # محراب: الطبقةُ الثالثة — منفِّذُ `patches/apply.py`"
+_INJECT_BRANDING_LAST = 'echo "محراب: طُبِّقت هويّةُ صفحة الدخول بحساب GitHub"'
+# بقايا الطريق القديم: نسخٌ بجوار الشجرة يشغّلها الحقن. أيٌّ منها في القالب يعني طريقًا ثانيًا للطبقة الثالثة.
+_INJECT_RESIDUE = (".mihrab-patch-", "_mihrab_apply", ".mihrab-core", ".mihrab-kawkab-mono", "for _sheet in")
+
+_FAKE_EXECUTOR = (
+    "import os, sys\n"
+    "with open(os.environ['FAKE_LOG'], 'w', encoding='utf-8') as f:\n"
+    "    f.write(repr((sys.argv[1:], os.path.basename(os.getcwd()))))\n"
+    "sys.exit(int(os.environ.get('FAKE_RC', '0')))\n")
 
 
-def _inject_steps(text):
-    """خطواتُ الطبقة الثالثة كما تُطبِّقها كتلةُ الحقن، بترتيب ظهورها، بصيغة APPLY_STEPS."""
-    diffs = {p.rsplit("/", 1)[-1].split("-", 1)[1][:-len(".patch")]: p for p in M.CORE_DIFFS}
-    found = []
-    for mt in _INJECT_PATCHER.finditer(text):
-        found.append((mt.start(), ("patcher", "build/patch_" + mt.group(1).replace("-", "_") + ".py", mt.group(2))))
-    for mt in _INJECT_DIFF.finditer(text):
-        stem = mt.group(1)
-        found.append((mt.start(), ("diff", diffs.get(stem, "<رقعةٌ ليست في CORE_DIFFS: " + stem + ">"), None)))
-    pos = text.find(_INJECT_SHELL)
-    if pos >= 0:
-        found.append((pos, ("shell", "shell_assets", None)))
-    return [s for _p, s in sorted(found)]
-
-
-@check("خطّةُ التطبيق (APPLY_STEPS) تطابق كتلةَ الحقن خطوةً بخطوة: النوعُ والملفُّ والوسيطُ والترتيب [L3-03]")
-def _apply_plan_matches_inject():
-    """ما دام البناءُ يُطبِّق من كتلة الحقن والمنفِّذُ ينتظر دورَه، فالجدولُ نسخةٌ ثانية — وهذا الحارسُ يمنعها أن
-    تنجرف. يُحذف مع كتلة الحقن حين ينتقل البناءُ إلى المنفِّذ: يومَها يصير الجدولُ هو ما يُطبَّق."""
+@check("كتلةُ الحقن تطبّق الطبقةَ الثالثة بالمنفِّذ: بوضع build على الشجرة بعد أصول الهويّة، وتفشل إن غاب أو فشل [L3-03]")
+def _inject_runs_executor():
+    """البناءُ يطبّق الطبقةَ الثالثة من كتلة الحقن (داخل build.sh المنبع بعد `cd vscode`). يُشغَّل نصُّها نفسُه في
+    bash بمنفِّذٍ وهميٍّ يسجّل ما استُدعي به: الوسائط، ومن أيّ مجلّد. وMIHRAB_ROOT غائبًا أو فشلُ المنفِّذ يوقفان
+    الكتلةَ برسالتها — لا تُكمل إلى التصريف بشجرةٍ نصفِ مرقَّعة."""
     text = _inject_template()
-    got = _inject_steps(text)
-    want = [tuple(s) for s in M.APPLY_STEPS]
-    assert len(got) >= 30, f"قرأتُ من كتلة الحقن {len(got)} خطوة فقط — تغيّرت صيغةُ سطورها فعمِيَ الفحص"
-    for calls, rx, what in ((_INJECT_PATCHER_CALLS, _INJECT_PATCHER, "مرقِّع"), (_INJECT_DIFF_CALLS, _INJECT_DIFF, "رقعة")):
-        assert text.count(calls) == len(rx.findall(text)), (
-            f"في كتلة الحقن {text.count(calls)} استدعاءَ {what} ويلتقط المحلِّلُ {len(rx.findall(text))} — "
-            f"سطرٌ بصيغةٍ أخرى يغيب عن المقارنة؛ وسِّع التعبيرَ في lint_checks/apply_plan.py")
-    if got != want:
-        lines = []
-        for i in range(max(len(got), len(want))):
-            g = got[i] if i < len(got) else None
-            w = want[i] if i < len(want) else None
-            if g != w:
-                lines.append(f"   {i + 1:02d}: الحقن {g} · الجدول {w}")
-        raise AssertionError("APPLY_STEPS لا يطابق كتلةَ الحقن — ما دام البناءُ يطبّق من الكتلة، فكلُّ خطوةٍ "
-                             "تُضاف أو تُنقَل في الاثنين معًا، بالموضع نفسِه (patches/README.md «أضفتَ مرقِّعًا؟»):\n"
-                             + "\n".join(lines[:8]))
+    left = [r for r in _INJECT_RESIDUE if r in text]
+    assert not left, (f"في كتلة الحقن بقايا الطريق القديم {left} — الطبقةُ الثالثة تُطبَّق بالمنفِّذ وحده، "
+                      f"فصفُّ المرقِّع في APPLY_STEPS (patches/manifest.py) لا سطرٌ في الحقن")
+    assert text.count(_INJECT_L3_HEAD) == 1, "لا سطرَ بدايةٍ واحدًا للطبقة الثالثة في كتلة الحقن"
+    a = text.index(_INJECT_L3_HEAD)
+    assert text.count(_INJECT_BRANDING_LAST) == 1, (
+        f"آخرُ سطرٍ في كتلة الهويّة ({_INJECT_BRANDING_LAST}) ليس في القالب مرّةً واحدة — تغيّر؟ "
+        "حدِّث _INJECT_BRANDING_LAST في lint_checks/apply_plan.py وإلّا لم يُقَس ترتيبُ الطبقة الثالثة بعدها")
+    assert text.index(_INJECT_BRANDING_LAST) < a, (
+        "الطبقةُ الثالثة تسبق أصولَ الهويّة في كتلة الحقن — مرقِّعاتٌ ترقّع ما تنسخه الهويّة (code-icon.svg …)")
+    snippet = text[a:]
+    bash = _bash()
+    assert bash, "لا bash لتشغيل كتلة الحقن — ثبّت Git for Windows"
+    tmp = tempfile.mkdtemp(prefix="mihrab-l0-inject-")
+    try:
+        root = os.path.join(tmp, "repo")
+        os.makedirs(os.path.join(root, "patches"))
+        with open(os.path.join(root, "patches", "apply.py"), "w", encoding="utf-8") as f:
+            f.write(_FAKE_EXECUTOR)
+        tree = os.path.join(tmp, "up", "vscode")
+        os.makedirs(tree)
+        script = os.path.join(tmp, "up", "inject.sh")
+        with open(script, "w", encoding="utf-8", newline="\n") as f:
+            f.write('set -e\ncd "$(dirname "$0")/vscode" || exit 97\n_MIHRAB_PY="$L0_PY"\n' + snippet + "\nexit 0\n")
+        logf = os.path.join(tmp, "log")
+        py = sys.executable.replace("\\", "/")
+
+        def run(**kv):
+            env = {k: v for k, v in os.environ.items() if k not in ("MIHRAB_ROOT", "FAKE_RC")}
+            env.update(L0_PY=py, FAKE_LOG=logf, PYTHONDONTWRITEBYTECODE="1")
+            env.update({k: v for k, v in kv.items() if v is not None})
+            if os.path.exists(logf):
+                os.remove(logf)
+            r = subprocess.run([bash, script.replace("\\", "/")], capture_output=True, env=env)
+            called = None
+            if os.path.exists(logf):
+                with open(logf, encoding="utf-8") as f:
+                    called = f.read()
+            return r.returncode, r.stderr.decode("utf-8", "replace"), called
+
+        rc, err, called = run(MIHRAB_ROOT=root.replace("\\", "/"))
+        assert rc == 0, f"كتلةُ الحقن لم تنجح بمنفِّذٍ ناجح (rc={rc}): {err[-300:]}"
+        assert called == repr((["--mode", "build", "--tree", "."], "vscode")), (
+            f"كتلةُ الحقن استدعت المنفِّذَ بغير «--mode build --tree .» من جذر الشجرة: {called}")
+        rc, err, called = run(MIHRAB_ROOT=root.replace("\\", "/"), FAKE_RC="1")
+        assert rc == 1 and "فشلت الطبقةُ الثالثة" in err, (
+            f"فشلُ المنفِّذ لم يوقف كتلةَ الحقن برسالتها (rc={rc}): {err[-300:]}")
+        rc, err, called = run()
+        assert rc == 1 and called is None and "MIHRAB_ROOT" in err, (
+            f"كتلةُ الحقن بلا MIHRAB_ROOT لم تتوقّف قبل أيّ تطبيق برسالةٍ تسمّيه (rc={rc}): {err[-300:]}")
+        rc, err, called = run(MIHRAB_ROOT=os.path.join(tmp, "nowhere").replace("\\", "/"))
+        assert rc == 1 and called is None and "MIHRAB_ROOT" in err and "فشلت الطبقةُ الثالثة" not in err, (
+            f"MIHRAB_ROOT بلا patches/apply.py لم يوقفه حارسُ الجذر برسالته (rc={rc}): {err[-300:]}")
+    finally:
+        _rmtree(tmp)
 
 
 @check("خطّةُ التطبيق سليمة: ملفّاتُها موجودة، ولا تكرار، وكلُّ متطلَّبٍ يسبق تابعَه، والمشتقّاتُ منها [L3-03]")
@@ -121,8 +146,7 @@ def _apply_plan_shape():
                                     f"الجدول أو احذفه من PATCHER_PREREQUISITES")
         for pre in prereqs:
             assert pre in order and order.index(pre) < order.index(dependent), (
-                f"{dependent} يُطبَّق قبل متطلَّبه {pre} — يسقط البناءُ عنده. انقل صفَّه بعد {pre} في APPLY_STEPS "
-                f"وفي كتلة الحقن معًا")
+                f"{dependent} يُطبَّق قبل متطلَّبه {pre} — يسقط البناءُ عنده. انقل صفَّه بعد {pre} في APPLY_STEPS")
     # المشتقّان يقرؤهما L0 وL1: كلُّ مرقِّعِ مصدرٍ في PATCHERS إلّا مرقِّعاتِ المخرَج، وكلُّ رقعةٍ في CORE_DIFFS.
     assert [n for n, _m, _t in M.PATCHERS] == [n for n in order if n not in M.L3_BUILD_PATCHERS], (
         "PATCHERS ليس مشتقًّا من APPLY_STEPS — لا يُحرَّر PATCHERS يدويًّا: أضِف الصفَّ إلى APPLY_STEPS")
@@ -140,36 +164,81 @@ def _apply_plan_shape():
         f"‏apply.py --dry-run لم يطبع الخطّةَ سليمة (rc={r.returncode}):\n{(r.stdout + r.stderr)[-600:]}")
 
 
-def _staged_name(kind, path):
-    """اسمُ النسخة التي يضعها build.sh بجوار الشجرة ويقرؤها الحقن."""
-    base = path.rsplit("/", 1)[-1]
-    if kind == "patcher":
-        return ".mihrab-patch-" + base[len("patch_"):-len(".py")].replace("_", "-") + ".py"
-    return ".mihrab-" + base.split("-", 1)[1]
-
-
-@check("كلُّ خطوةٍ في APPLY_STEPS ينسخها build.sh من مسارها الحرفيّ، وخطُّه الافتراضيّ هو ARABIC_FONT [L3-03]")
-def _apply_plan_staged_by_build():
-    """مطابقةُ الجدول للحقن تقرأ الرقعةَ باسمها بلا رقمها، والحقنُ يتخطّى ما لم يُنسخ (‏`[ -f ]`): رقعةٌ أُعيد ترقيمُها
-    في الجدول وفي patches/core/ ونُسي سطرُ نسخها كانت تخرج من البناء بلا كلمة وL0 أخضر. وخطُّ build.sh الافتراضيّ
-    نسخةٌ ثانية من ARABIC_FONT: إن افترقا حقن الطريقان خطَّين مختلفين."""
+def _build_sh_live():
     with open(os.path.join(BUILD, "build.sh"), encoding="utf-8") as f:
-        live = "".join(ln for ln in f if not ln.lstrip().startswith("#"))
-    missing = []
-    for kind, path, _arg in M.APPLY_STEPS:
-        if kind in ("patcher", "diff"):
-            line = f'cp -f "$ROOT/{path}" "$UP/{_staged_name(kind, path)}"'
-            if line not in live:
-                missing.append(line)
-    assert len(M.APPLY_STEPS) >= 30, "APPLY_STEPS أقصرُ من أن يُقاس"
-    assert not missing, ("build.sh لا ينسخ هذه الخطواتِ من مسارها في APPLY_STEPS — فيتخطّاها الحقنُ صامتًا. أضِف "
-                         "سطرَ النسخ (patches/README.md «أضفتَ مرقِّعًا؟»):\n   " + "\n   ".join(missing))
+        return [ln for ln in f.read().split("\n") if not ln.lstrip().startswith("#")]
+
+
+def _font_export_block(lines):
+    """كتلةُ تصدير MIHRAB_ARABIC_FONT من build.sh: من شرطها إلى `fi` الذي يغلقها."""
+    a = lines.index('if [[ -n "${MIHRAB_ARABIC_FONT:-}" ]]; then')
+    b = lines.index("fi", a)
+    return "\n".join(lines[a:b + 1])
+
+
+@check("build.sh يهيّئ المنفِّذ: يصدّر MIHRAB_ROOT، ويفحص الخطّةَ قبل المنبع، والخطُّ البديلُ مطلقٌ وغيابُه قاتل، ولا نسخ [L3-03]")
+def _build_sh_prepares_executor():
+    """الحقنُ يجد المنفِّذَ بـMIHRAB_ROOT، ويشغّله في شجرة المنبع: مسارُ خطٍّ نسبيٌّ إلى مجلّد التشغيل يُحَلّ هناك
+    إلى غيره، فيُصدَّر مطلقًا. والخطّةُ المعطوبة تُكتشف في ثانية التهيئة لا بعد جلب المنبع. وسطرُ نسخٍ إلى جوار
+    الشجرة طريقٌ ثانٍ لا يقرؤه أحد — يُظَنّ أنّه المطبَّق."""
+    lines = _build_sh_live()
+    live = "\n".join(lines)
+    assert 'export MIHRAB_ROOT="$ROOT"' in lines, "build.sh لا يصدّر MIHRAB_ROOT — كتلةُ الحقن لا تجد المنفِّذ"
+    # السطرُ يبدأ بالأمر نفسِه (لا `: ` ولا `true &&` قبله)، وتاليه فرعُ فشلٍ قاتلٌ وحده (لا `|| true ||`).
+    dry = [i for i, ln in enumerate(lines) if re.match(r'"\$PY_BIN" "\$ROOT/patches/apply\.py" --dry-run\b', ln)]
+    assert len(dry) == 1, f"build.sh لا يفحص الخطّةَ بـapply.py --dry-run مرّةً واحدة في مطلع سطر ({len(dry)})"
+    assert lines[dry[0]].rstrip().endswith("\\") and re.match(r"\s*\|\| \{[^{}]*exit 1; \}\s*$", lines[dry[0] + 1]), (
+        "فشلُ --dry-run في build.sh لا يوقف البناء — المنتظَر سطرُه ثمّ `|| { …; exit 1; }` وحده")
+    upstream = next((i for i, ln in enumerate(lines) if "patch_bundle_extensions.py" in ln and "$PY_BIN" in ln), None)
+    assert upstream is not None and dry[0] < upstream, (
+        "فحصُ الخطّة في build.sh يأتي بعد ترقيع build.sh المنبع — يُكتشف العطبُ بعد جلب المنبع لا قبله")
+    # ‏وكلاهما والتصديرُ في عمق صفر قبل ترقيع build.sh المنبع: داخلَ `if false` أو دالّةٍ لا تُستدعى
+    # يبقى السطرُ ولا يعمل، فيُكتشف الغيابُ في كتلة الحقن بعد جلب المنبع.
+    with open(os.path.join(BUILD, "build.sh"), encoding="utf-8") as f:
+        full = f.read().split("\n")
+    _end, depths, _neg = _sh_block_depths("\n".join(full))
+    up_full = next(i for i, ln in enumerate(full) if "patch_bundle_extensions.py" in ln and "$PY_BIN" in ln)
+    for label, pred in (("export MIHRAB_ROOT", lambda ln: ln == 'export MIHRAB_ROOT="$ROOT"'),
+                        ("apply.py --dry-run", lambda ln: ln.startswith('"$PY_BIN" "$ROOT/patches/apply.py" --dry-run'))):
+        at = [i for i, ln in enumerate(full) if pred(ln)]
+        assert len(at) == 1 and depths[at[0]] == 0 and at[0] < up_full, (
+            f"‏{label} في build.sh ليس سطرًا واحدًا في عمق صفر قبل ترقيع build.sh المنبع "
+            f"(مواضع {at}، أعماق {[depths[i] for i in at]}) — داخلَ شرطٍ أو دالّة لا يعمل")
+    copies = [ln.strip() for ln in lines if re.search(r'cp -[a-z]*f? "\$ROOT/(build/patch_|patches/core|patches/mihrab-)', ln)
+              and '"$UP/.mihrab-' in ln]
+    assert not copies, ("build.sh ما زال ينسخ الطبقةَ الثالثة إلى جوار الشجرة — لا يقرؤها أحد بعد المنفِّذ:\n   "
+                        + "\n   ".join(copies[:5]))
     font = '"${MIHRAB_ARABIC_FONT:-$ROOT/' + M.ARABIC_FONT + '}"'
-    assert font in live, f"خطُّ build.sh الافتراضيّ ليس ARABIC_FONT ({M.ARABIC_FONT}) — وحِّدهما: ‏{font}"
-    # وأداةُ التكافؤ تستخرج نصَّ الحقن بمراسٍ فيه: إن انجرفت عمِيت الأداةُ يومَ يحتاجها 2ب-3.
-    eq = _load_tool("executor_equivalence")
-    text = eq.inject_script(_pbe_mod())
-    assert "_mihrab_apply() {" in text and "main-locale" in text, "أداةُ التكافؤ لم تعد تجد كتلةَ الحقن"
+    assert font in live, f"خطُّ build.sh الافتراضيّ (للترحيب) ليس ARABIC_FONT ({M.ARABIC_FONT}) — وحِّدهما: ‏{font}"
+
+    bash = _bash()
+    assert bash, "لا bash لتشغيل كتلة الخطّ من build.sh"
+    block = _font_export_block(lines)
+    tmp = tempfile.mkdtemp(prefix="mihrab-l0-font-")
+    try:
+        os.makedirs(os.path.join(tmp, "fonts"))
+        with open(os.path.join(tmp, "fonts", "alt.woff2"), "wb") as f:
+            f.write(b"ALT")
+        script = os.path.join(tmp, "font.sh")
+        with open(script, "w", encoding="utf-8", newline="\n") as f:
+            f.write("set -e\nwinpath() { printf '%s' \"$1\"; }\n" + block + '\nprintf "%s" "${MIHRAB_ARABIC_FONT:-}"\n')
+
+        def run(val):
+            env = {k: v for k, v in os.environ.items() if k != "MIHRAB_ARABIC_FONT"}
+            if val is not None:
+                env["MIHRAB_ARABIC_FONT"] = val
+            r = subprocess.run([bash, script.replace("\\", "/")], capture_output=True, cwd=tmp, env=env)
+            return r.returncode, r.stdout.decode("utf-8", "replace"), r.stderr.decode("utf-8", "replace")
+
+        rc, out, err = run("fonts/alt.woff2")
+        assert rc == 0 and out.endswith("/fonts/alt.woff2") and out != "fonts/alt.woff2", (
+            f"خطٌّ بديلٌ بمسارٍ نسبيّ لم يُصدَّر مطلقًا (rc={rc}): «{out}» {err[-200:]}")
+        rc, out, err = run("fonts/none.woff2")
+        assert rc != 0 and "MIHRAB_ARABIC_FONT" in err, f"خطٌّ بديلٌ غائب لم يوقف build.sh (rc={rc})"
+        rc, out, err = run(None)
+        assert rc == 0 and out == "", f"بلا MIHRAB_ARABIC_FONT صدّرت الكتلةُ شيئًا: «{out}»"
+    finally:
+        _rmtree(tmp)
 
 
 # ── المنفِّذ على شجرةٍ وهميّة ──────────────────────────────────────────────────────────
@@ -430,18 +499,46 @@ def _apply_executor_behaviour():
         _rmtree(tmp)
 
 
-def _inject_font_block(text):
-    """كتلةُ الخطّ من الحقن: من شرط وجود الملفّ إلى `fi` الذي يسبق استدعاءَ مرقِّع الاتّجاه."""
-    a = text.index("    if [ -f ../.mihrab-kawkab-mono.woff2 ]; then")
-    b = text.index('    "${_MIHRAB_PY}" ../.mihrab-patch-workbench-rtl.py', a)
-    return text[a:b]
+@check("رُقَعُ النواة تُطبَّق عاديًّا قبل --3way: ملفٌّ عدّله VSCodium بلا تسجيل لا يُسقطها [APPLY-01]")
+def _core_patches_apply_plain_first():
+    """‏`git apply --3way` وحدَه يرفض ملفًّا عدّلته رقعُ VSCodium بلا تهيئة.
+
+    الرقعةُ ‎036‎ (مصدرُ ملاحظات الإصدار) سقطت على CI في ثلاثَ عشرةَ دفعةً متتاليةً
+    بـ«does not match index» — لا لأنّ سياقَها انجرف، بل لأنّ `--3way` يشترط مطابقةَ
+    شجرةِ العمل للفهرس، ورقعُ VSCodium (‏`00-brand-remove-branding`، `12-update-add-cooldown`)
+    تمسّ `product.ts` و`update.config.contribution.ts` قبلها **بلا `git add`**. والحارسُ
+    المحلّيّ `check_anchors` لم يره: يقيس الرقعةَ على منبعٍ **نظيف**.
+
+    فيُعاد المشهدُ على المنفِّذ: سطرٌ **بعيدٌ عن سياق الرقعة** في الملفّ نفسِه تغيّر بلا تسجيل. الشاهدُ أنّ
+    ‏`--3way --check` يرفضها هنا فعلًا؛ والمنفِّذُ يطبّقها عاديًّا بلا احتياط، ويبقى التعديلان. (والاحتياطُ حين
+    يُرَدّ العاديّ — سياقٌ تغيّر — يقيسه `_apply_executor_behaviour` (5).)
+    """
+    ap = _apply_mod()
+    tmp = tempfile.mkdtemp(prefix="mihrab-l0-plain-")
+    try:
+        f = _Fake(os.path.join(tmp, "plain"))
+        patch = _diff_repo(f)
+        with open(os.path.join(f.tree, "x.txt"), encoding="utf-8") as h:
+            lines = h.readlines()
+        lines[19] = "line 20 — VSCodium\n"
+        with open(os.path.join(f.tree, "x.txt"), "w", encoding="utf-8", newline="\n") as h:
+            h.writelines(lines)
+        pf = os.path.join(f.root, *patch.split("/"))
+        assert _git(f.tree, "apply", "--3way", "--check", pf, check_rc=False).returncode, (
+            "المِجَسُّ أعمى: ‏--3way يقبل الرقعةَ هنا، فلا يُقاس أنّ العاديَّ أوّلًا")
+        rc, out = f.run(ap, [("diff", patch, None)])
+        assert rc == 0, f"رقعةٌ ملفُّها عدّله VSCodium بلا تسجيل سقطت — ‏--3way قبل العاديّ؟ [APPLY-01]:\n{out}"
+        assert "--3way" not in out, f"المنفِّذ احتاط بـ--3way والعاديُّ ينطبق — العاديُّ أوّلًا [APPLY-01]:\n{out}"
+        with open(os.path.join(f.tree, "x.txt"), encoding="utf-8") as h:
+            body = h.read()
+        assert "line 10 — محراب" in body and "line 20 — VSCodium" in body, "سقط أحدُ التعديلين"
+    finally:
+        _rmtree(tmp)
 
 
-@check("أصولُ القشرة في المنفِّذ: الأوراقُ الثلاث، وبايتاتُ الخطّ كما تكتبها كتلةُ الحقن، وغيابُ الخطّ قاتل [L3-03 · AR-02]")
+@check("أصولُ القشرة في المنفِّذ: الأوراقُ الثلاث، وبايتاتُ الخطّ كما ثُبِّتت، وغيابُ الخطّ قاتل [L3-03 · AR-02]")
 def _apply_shell_assets():
     ap = _apply_mod()
-    bash = _bash()
-    assert bash, "لا bash لتشغيل كتلة الخطّ من الحقن — ثبّت Git for Windows"
     tmp = tempfile.mkdtemp(prefix="mihrab-l0-shell-")
     try:
         with _env(MIHRAB_ARABIC_FONT=None):
@@ -456,24 +553,15 @@ def _apply_shell_assets():
             with open(os.path.join(media, "mihrab-rtl.css"), "rb") as h:
                 got = h.read()
 
-            # الشاهد: كتلةُ الخطّ من الحقن نفسِها في bash، على الورقة والخطّ أنفسِهما.
-            side = os.path.join(tmp, "inject")
-            os.makedirs(os.path.join(side, "vscode", "src", "vs", "workbench", "browser", "media"))
-            shutil.copyfile(os.path.join(f.root, "patches", "mihrab-rtl.css"),
-                            os.path.join(side, "vscode", "src", "vs", "workbench", "browser", "media", "mihrab-rtl.css"))
-            shutil.copyfile(os.path.join(f.root, "patches", "fonts", "f.woff2"),
-                            os.path.join(side, ".mihrab-kawkab-mono.woff2"))
-            script = os.path.join(side, "font.sh")
-            with open(script, "w", encoding="utf-8", newline="\n") as h:
-                h.write('cd "$(dirname "$0")/vscode" || exit 97\n' + _inject_font_block(_inject_template()) + "\nexit 0\n")
-            r = subprocess.run([bash, script.replace("\\", "/")], capture_output=True)
-            assert r.returncode == 0, f"كتلةُ الخطّ من الحقن فشلت: {r.stderr[-300:]!r}"
-            with open(os.path.join(side, "vscode", "src", "vs", "workbench", "browser", "media", "mihrab-rtl.css"),
-                      "rb") as h:
-                want = h.read()
-            assert want.startswith(b"@font-face"), "الشاهدُ أعمى: كتلةُ الحقن لم تحقن الخطّ"
+            # الشاهد: القاعدةُ التي كانت تكتبها كتلةُ الحقن قبل المنفِّذ، مكتوبةً هنا حرفًا بحرف لا مستورَدةً منه —
+            # ‏printf بلا مسافة، ثمّ `\n`، ثمّ الورقةُ كما هي. تغييرُها تغييرٌ في المشحون يُقرَّر هنا عمدًا.
+            with open(os.path.join(f.root, "patches", "fonts", "f.woff2"), "rb") as h:
+                b64 = base64.b64encode(h.read())
+            with open(os.path.join(f.root, "patches", "mihrab-rtl.css"), "rb") as h:
+                want = (b'@font-face{font-family:"Kawkab Mono";font-style:normal;font-weight:400;font-display:swap;'
+                        b'src:url("data:font/woff2;base64,' + b64 + b'") format("woff2");}\n' + h.read())
             at = next((i for i, (x, y) in enumerate(zip(got, want)) if x != y), min(len(got), len(want)))
-            assert got == want, (f"بايتاتُ ورقة الاتّجاه تختلف عن كتلة الحقن ({len(got)} · {len(want)} بايت) — "
+            assert got == want, (f"بايتاتُ ورقة الاتّجاه تختلف عن القاعدة المثبَّتة ({len(got)} · {len(want)} بايت) — "
                                  f"أوّلُ فرقٍ عند البايت {at}")
 
             # خطٌّ فارغ (تنزيلٌ مبتور) قاتلٌ كذلك، قبل أن تُمسّ الشجرة.

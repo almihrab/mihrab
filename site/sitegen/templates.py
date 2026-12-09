@@ -177,18 +177,20 @@ def header_html(base, active, with_search, with_nav=False, guide="user"):
     # التي لا بديلَ فيها إلّا الدرجُ الجانبيّ. وهو العلاجُ عينُه يُطبَّق نصفَ
     # تطبيق. و`.site-links` تُدفَع إلى الحافّة بدلَ الحقل الذاهب كي لا تلتصقَ
     # بالعلامة.
-    noscript_hide = ('<noscript><style>.search-box{display:none}'
+    noscript_hide = ('<noscript><style>.search-box,.search-key{display:none}'
                      '.site-header .site-links{margin-inline-start:auto}'
                      '</style></noscript>')
 
-    # ── و«/» يُعلَن على كلّ حقلٍ قد يستقبله: «  /» آخرَ التلميح للعين، و`aria-keyshortcuts` للأذن ──
-    # (قارئُ الشاشة يسمّي الحقلَ من `aria-label`، والتلميحُ إن قرأه قرأ «/» مجرّدًا لا اختصارًا).
-    # و`docs.js` يرفعه حيث لا يصدق: عن هذا الحقل في صفحة الاختصارات، وعن كلّ حقلٍ على جهاز لمس.
+    # ── و«/» يُعلَن على كلّ حقلٍ قد يستقبله: مفتاحٌ مرسومٌ على حافّة الحقل للعين، و`aria-keyshortcuts` للأذن ──
+    # والمفتاحُ `aria-hidden` (الإعلانُ للأذن هو `aria-keyshortcuts`)، ولا يُكتب في التلميح: «/» في آخر نصٍّ
+    # عربيٍّ تُقرأ شرطةً لا مفتاحًا. و`.search-key` في `mihrab-docs.css` يخفيه حين يُكتب في الحقل أو
+    # يُركَّز وعلى جهاز لمس؛ و`docs.js` يرفعه حيث لا يصدق: عن هذا الحقل في صفحة الاختصارات وعلى اللمس.
     mid = (noscript_hide + '<div class="header-search search-box">'
            '<input type="search" id="site-search" class="search-input" '
-           'placeholder="%s  /" aria-label="بحث" aria-keyshortcuts="/" '
+           'placeholder="%s" aria-label="بحث" aria-keyshortcuts="/" '
            'role="combobox" aria-expanded="false" aria-autocomplete="list" '
            'aria-controls="site-search-results">'
+           '<kbd class="search-key" aria-hidden="true">/</kbd>'
            '<div class="search-results" id="site-search-results" hidden></div>'
            '<div class="sr-only search-status" role="status" aria-live="polite">'
            '</div></div>' % html.escape(GUIDES[guide]["placeholder"])

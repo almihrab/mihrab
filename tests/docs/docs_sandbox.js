@@ -260,10 +260,10 @@ async function main() {
 	process.stdout.write(JSON.stringify({ ran, fails }));
 }
 
-// حقلٌ يعلن «/»: «  /» آخرَ تلميحه، و`aria-keyshortcuts`. وحقلٌ لا يعلنه: لا هذا ولا ذاك، وتلميحُه باقٍ.
-const says = el => !!el && el.getAttribute('aria-keyshortcuts') === '/' && /\S {2}\/$/.test(el.getAttribute('placeholder') || '');
-const silent = el => !!el && el.getAttribute('aria-keyshortcuts') === null && /\S$/.test(el.getAttribute('placeholder') || '')
-	&& !/\/$/.test(el.getAttribute('placeholder'));
+// حقلٌ يعلن «/»: مفتاحُه المرسومُ ظاهرٌ بجواره، و`aria-keyshortcuts`. وحقلٌ لا يعلنه: لا هذا ولا ذاك.
+const keyOf = el => el && el.parentNode ? el.parentNode.querySelector('.search-key') : null;
+const says = el => !!el && el.getAttribute('aria-keyshortcuts') === '/' && !!keyOf(el) && !keyOf(el).hidden;
+const silent = el => !!el && el.getAttribute('aria-keyshortcuts') === null && !!keyOf(el) && keyOf(el).hidden === true;
 
 // صفحةٌ رئيسيّة: الصفحةُ نفسُها بلا حقل الترشيح، ومعها صندوقُ `.home-search` كما في `/docs/`.
 function homeTree(fx) {
@@ -273,7 +273,8 @@ function homeTree(fx) {
 		if (n[1].id === 'kbd-filter') delete n[1].id;
 		if (n[0] === 'body') {
 			n[2].push(['div', { class: 'home-search search-box' }, [['input', { class: 'search-input', type: 'search',
-				placeholder: 'ابحث في التوثيق…  /', 'aria-keyshortcuts': '/' }, []],
+				placeholder: 'ابحث في التوثيق…', 'aria-keyshortcuts': '/' }, []],
+				['kbd', { class: 'search-key', 'aria-hidden': 'true' }, ['/']],
 				['div', { class: 'search-results', hidden: '' }, []], ['div', { class: 'search-status' }, []]]]);
 		}
 		n[2].forEach(strip);

@@ -48,7 +48,7 @@ import urls  # noqa: E402
 BUNDLED_EXTENSIONS = ("mihrab-shell", "mihrab-themes", "mihrab-icons", "mihrab-welcome",
                       "language-pack-ar")
 PRODUCT_BACKUP = "product.json.mihrab-orig"
-# منفِّذُ الطبقة الثالثة — هو نفسُه الذي سيطبّق به البناء.
+# منفِّذُ الطبقة الثالثة — هو نفسُه الذي يطبّق به البناء.
 APPLY_PY = os.path.join(ROOT, "patches", "apply.py")
 
 

@@ -366,9 +366,9 @@ if [[ -f "$OVERRIDES" ]]; then
   mv -f "$UP/product.json.tmp" "$UP/product.json"
 fi
 
-# ── (ز-2ب) حزم إضافات محراب المدمجة (م2-أ، الطبقة 1) + رُقَع نواة محراب (الطبقة 3):
-#         جهّزها في .mihrab-* (تنجو من git reset في وضع -s) ورقّع build.sh المنبع
-#         ليحقنها بعد cd vscode (لا قبل dev/build.sh لأنّ «git add . ; git reset
+# ── (ز-2ب) حزم إضافات محراب المدمجة (م2-أ، الطبقة 1) وأصول الهويّة، ونداءُ منفِّذ الطبقة 3:
+#         جهّز الإضافات والهويّة في .mihrab-* (تنجو من git reset في وضع -s) ورقّع build.sh المنبع
+#         ليحقنها ويستدعي patches/apply.py بعد cd vscode (لا قبل dev/build.sh لأنّ «git add . ; git reset
 #         --hard» يحذف غير المتعقَّب). يشمل التعريب (إضافة لغة عربيّة + لغة افتراضيّة). ──
 # جرّد مصنوعات التوليد غير الوقتيّة من نسخةٍ مشحونةٍ من إضافة (cp -r لا يحترم
 # .vscodeignore): سكربتات مولِّدات السمات/الأيقونات (*.py) و__pycache__ ليست جزءًا من
@@ -416,8 +416,9 @@ fi
 # فارغٍ تمرّ صامتةً بدل أن تُفشِل البناء.
 shopt -u nullglob
 
-# [AR-02] مصدر الخطّ العربيّ المحزوم (Kawkab Mono، OFL). يُستهلَك مرّتين: (١) media/ امتداد الترحيب
-# (تصديرُ الطباعة [PR-01] يُضمّنه data:URI)، (٢) @font-face وثيقة الـworkbench (تجهيز أدناه). MIHRAB_ARABIC_FONT أو الافتراضيّ.
+# [AR-02] مصدر الخطّ العربيّ المحزوم (Kawkab Mono، OFL) لِـmedia/ امتداد الترحيب وحده (تصديرُ الطباعة [PR-01]
+# يُضمّنه data:URI). و@font-face وثيقة الـworkbench يحقنها المنفِّذ (‏shell_assets) من MIHRAB_ARABIC_FONT أو
+# ‏ARABIC_FONT في المانيفست، ويُفحَص وجودُه أدناه (كتلةُ الطبقة الثالثة) فمسارٌ معطوبٌ هنا يوقف البناء بعد أسطر.
 ARABIC_FONT_SRC="${MIHRAB_ARABIC_FONT:-$ROOT/patches/fonts/kawkab-mono.woff2}"
 if [[ -d "$STAGE_EXT/mihrab-welcome" ]]; then
   # [AR-02] الخطّ العربيّ المحزوم في media/ امتداد الترحيب: يُضمّنه تصديرُ الطباعة [PR-01] كـdata:URI
@@ -430,120 +431,23 @@ if [[ -d "$STAGE_EXT/mihrab-welcome" ]]; then
   fi
 fi
 
-# جهّز رُقَع النواة + أصولها (تُطبَّق داخل build.sh المنبع بعد cd vscode، فتنجو من reset).
-[[ -f "$ROOT/build/patch_main_locale.py" ]] && cp -f "$ROOT/build/patch_main_locale.py" "$UP/.mihrab-patch-main-locale.py"
-[[ -f "$ROOT/build/patch_workbench_rtl.py" ]] && cp -f "$ROOT/build/patch_workbench_rtl.py" "$UP/.mihrab-patch-workbench-rtl.py"
-[[ -f "$ROOT/build/patch_menubar_rtl.py" ]] && cp -f "$ROOT/build/patch_menubar_rtl.py" "$UP/.mihrab-patch-menubar-rtl.py"
-[[ -f "$ROOT/build/patch_menu_rtl.py" ]] && cp -f "$ROOT/build/patch_menu_rtl.py" "$UP/.mihrab-patch-menu-rtl.py"
-[[ -f "$ROOT/build/patch_splitview_rtl.py" ]] && cp -f "$ROOT/build/patch_splitview_rtl.py" "$UP/.mihrab-patch-splitview-rtl.py"
-[[ -f "$ROOT/build/patch_sash_rtl.py" ]] && cp -f "$ROOT/build/patch_sash_rtl.py" "$UP/.mihrab-patch-sash-rtl.py"
-[[ -f "$ROOT/build/patch_tabsdrop_rtl.py" ]] && cp -f "$ROOT/build/patch_tabsdrop_rtl.py" "$UP/.mihrab-patch-tabsdrop-rtl.py"
-[[ -f "$ROOT/build/patch_gridview_marker.py" ]] && cp -f "$ROOT/build/patch_gridview_marker.py" "$UP/.mihrab-patch-gridview-marker.py"
-# ‏xterm المكتبيّ يُرقَّع **قبل** التحزيم [DR-08]: منذ 1.143 يُشحَن داخل `node_modules.asar`
-# لا مجلّدًا مفتوحًا، فلا يبلغه الترقيعُ بعد البناء. يُرقَّع في `vscode/node_modules` بعد
-# ‏`npm ci` فيدخل الأرشيفَ مُرقَّعًا؛ وبعد البناء يُتحقَّق من الوسم داخل الأرشيف (ط-0أ2).
-[[ -f "$ROOT/build/patch_xterm_bidi.py" ]] && cp -f "$ROOT/build/patch_xterm_bidi.py" "$UP/.mihrab-patch-xterm-bidi.py"
-# محرّر Monaco RTL: لم تعد رُقعةً خاصّة بمحراب بل **تعديلٌ منبعيٌّ كامل** (خيار
-# `editor.textDirection`) مُصاغٌ للرفع إلى microsoft/vscode ومحفوظٌ هنا ملفَّ diff واحدًا.
-# يُطبَّق بـ`git apply --3way` داخل شجرة vscode بعد reset (يتسامح مع انجراف المنبع).
-# يسقط كلّه يوم يُدمَج المقترح م-٢ — لا تُحدَّث مراسيه يدويًّا: يُعاد توليده من الشوكة.
-[[ -f "$ROOT/patches/core/010-editor-text-direction.patch" ]] && cp -f "$ROOT/patches/core/010-editor-text-direction.patch" "$UP/.mihrab-editor-text-direction.patch"
-# بدايةُ الكلمة بعد أداة التعريف [م-١٥/ب]: تعديلٌ منبعيٌّ آخرُ لا رُقعةَ هويّة — المطابقةُ
-# الضبابيّةُ تعرف حدَّ الكلمة اللاتينيَّ (حرفٌ كبير) ولا تعرف نظيرَه العربيَّ (أداةُ التعريف)،
-# فتسقط «فضة» عن `نصاب_الفضة` إسقاطًا لا إضعافَ رتبة. يسقط كلُّه يوم يُدمَج المقترح.
-[[ -f "$ROOT/patches/core/020-nonlatin-word-start.patch" ]] && cp -f "$ROOT/patches/core/020-nonlatin-word-start.patch" "$UP/.mihrab-nonlatin-word-start.patch"
-# صناديقُ الإدخال البسيطة [SC-01 + م-١٧]: `getSimpleEditorOptions` يقرأ ستّةَ مفاتيحَ من
-# الإعدادات ولا يقرأ `textDirection` ولا `fontLigatures`. فرسالةُ الالتزام — وهي **أطولُ
-# نصٍّ عربيٍّ متّصلٍ يكتبه المستخدم في المحرِّر** — فقرةٌ LTR بأحرفٍ مفكَّكة، وكذلك حقلُ وحدة
-# التصحيح وشرطُ نقطة التوقّف. تعديلٌ منبعيٌّ لا رقعةُ هويّة: يسقط يومَ يُدمَج.
-[[ -f "$ROOT/patches/core/030-simple-editor-rtl-input.patch" ]] && cp -f "$ROOT/patches/core/030-simple-editor-rtl-input.patch" "$UP/.mihrab-simple-editor-rtl-input.patch"
-# حجمُ خطّ شجرة التنقيح [DG-01 + م-٢١]: ارتفاعُ الصفّ يتبع مفتاحَ حجم خطّ الشريط الجانبيّ
-# والحبرُ لا يتبعه — فالتكبيرُ يزيد الفراغَ ولا يزيد المقروء. تعديلٌ منبعيٌّ بحتٌ (سطرا CSS
-# مربوطان بمتغيّرٍ منبعيٍّ قائم، بلا مفتاحٍ جديد ولا واجهةٍ عامّة): يسقط يومَ يُدمَج.
-[[ -f "$ROOT/patches/core/031-debug-tree-font-size.patch" ]] && cp -f "$ROOT/patches/core/031-debug-tree-font-size.patch" "$UP/.mihrab-debug-tree-font-size.patch"
-# تجدُّدُ خيارات صندوق الالتزام حيًّا [SC-01 + م-١٧]: الاتّجاهُ والأشكالُ السياقيّةُ وارتفاعُ
-# السطر تُلتقَط عند الإنشاء ولا تتبع تغيُّرَ الإعداد. تعديلٌ منبعيٌّ بحتٌ بلا مفتاحٍ جديد:
-# ‏`affectsConfiguration` للثلاثة، ودفعُ مفتاحَين في حمولة `updateOptions`. يسقط يومَ يُدمَج.
-[[ -f "$ROOT/patches/core/032-scm-input-live-options.patch" ]] && cp -f "$ROOT/patches/core/032-scm-input-live-options.patch" "$UP/.mihrab-scm-input-live-options.patch"
-# خلطُ الكتابتَين في إبراز يونيكود [AR-05 · م-١٣/ب]: المنبع يسأل «أفي الكلمة محرفُ
-# ASCII؟» ويقصد «أتخلط كتابتَين؟» — والشَرطةُ السفليّةُ والأرقامُ ليست كتابةً بل غِراءُ
-# معرّفاتٍ في كلّ كتابة. فمعرّفٌ عربيٌّ مثل `حقل_اسم` كان يُقرأ خلطًا فتُصنَّد كلُّ ألفٍ فيه:
-# ‏622 إبرازًا مرسومًا في ملفٍّ واحد، ولا واحدَ منها انتحال. تعديلٌ منبعيٌّ لا رقعةُ
-# هويّة: يسقط يومَ يُدمَج م-١٣/ب. فشلٌ قاتلٌ كسابقاتها.
-[[ -f "$ROOT/patches/core/033-unicode-word-script-mixing.patch" ]] && cp -f "$ROOT/patches/core/033-unicode-word-script-mixing.patch" "$UP/.mihrab-unicode-word-script-mixing.patch"
-# الطرفيّةُ في المتصفّح بلا خادم [WEB-05]: أربعةُ مداخلَ تفتح لوحًا لا خلفيّةَ له —
-# لسانُ اللوحة، وCtrl+Backquote، وبندُ «طرفيّة جديدة» في قائمة الطرفيّة، وCtrl+Shift+C.
-# كلُّ أوامر الطرفيّة مُقيَّدةٌ بـ`processSupported` أصلًا، لكنّ **وصفَ العرض** لم يكن
-# مُقيَّدًا، وقاعدةَ الاختصار في `terminal.web.contribution.ts` تُسجَّل مباشرةً فتتخطّى
-# القيدَ، وبندَ القائمة الأوّلَ نسي المنبعُ شرطَه الذي تحمله إخوتُه الأربعة. تعديلٌ
-# منبعيٌّ بحتٌ يسقط يومَ يُدمَج. فشلٌ قاتلٌ كسابقاته.
-[[ -f "$ROOT/patches/core/034-terminal-unavailable-in-web.patch" ]] && cp -f "$ROOT/patches/core/034-terminal-unavailable-in-web.patch" "$UP/.mihrab-terminal-unavailable-in-web.patch"
-# اتّجاهُ حقول الإدخال يتبع محتواها [SC-03]: `unicode-bidi: plaintext` يضبط تصييرَ النصّ
-# ولا يمسّ `direction` العنصر — وذاك ما يقرّر جهةَ الفيض. وفيضُ اليسار في صندوقٍ يساريٍّ
-# لا يُمرَّر، فاستعلامٌ عربيٌّ طويل يخرج من حقل البحث ولا يلاحقه المؤشّر (مقيس:
-# `scrollWidth = clientWidth`). والحقلُ يتبع أوّلَ محرفٍ قويٍّ في قيمته، وحين لا يجد
-# محرفًا قويًّا يرتدّ إلى **اتّجاه المستند** — يمينًا في محراب — لا إلى اليسار كما يرتدّ
-# `dir="auto"` المنصوصُ عليه في HTML. فشلٌ قاتلٌ كسابقاته.
-[[ -f "$ROOT/patches/core/035-inputbox-content-direction.patch" ]] && cp -f "$ROOT/patches/core/035-inputbox-content-direction.patch" "$UP/.mihrab-inputbox-content-direction.patch"
-# مصدرُ نصّ ملاحظات الإصدار: كان عنوانُ الجلب **مكتوبًا حرفيًّا** في
-# `releaseNotesEditor.ts` فلا يبلغه مفتاحٌ في الهويّة — يقرأ مستخدمُ محرابٍ ملاحظاتِ
-# إصدارِ VS Code: إنجليزيّةً، يساريّةً، وتصف بناءً غيرَ الذي بين يديه. الرقعةُ تُخرِجه
-# إلى `releaseNotesBaseUrl`، وتُورِث مستندَ العرضِ اتّجاهَ القشرة ولغتَها. فشلٌ قاتلٌ كسابقاته.
-[[ -f "$ROOT/patches/core/036-release-notes-source.patch" ]] && cp -f "$ROOT/patches/core/036-release-notes-source.patch" "$UP/.mihrab-release-notes-source.patch"
-[[ -f "$ROOT/build/patch_welcome_rtl.py" ]] && cp -f "$ROOT/build/patch_welcome_rtl.py" "$UP/.mihrab-patch-welcome-rtl.py"
-[[ -f "$ROOT/build/patch_walkthrough_dir.py" ]] && cp -f "$ROOT/build/patch_walkthrough_dir.py" "$UP/.mihrab-patch-walkthrough-dir.py"
-[[ -f "$ROOT/build/patch_walkthroughs_drop.py" ]] && cp -f "$ROOT/build/patch_walkthroughs_drop.py" "$UP/.mihrab-patch-walkthroughs-drop.py"
-# لوحُ الترحيب لا يَعِد بما لا خلفيّةَ له: بندُ «فتح المستودع» شرطُه `webworker` —
-# وهو متحقّقٌ في بنائنا الثابت — وأمرُه من إضافةِ مايكروسوفت المِلكيّة التي لا نشحنها.
-[[ -f "$ROOT/build/patch_welcome_web_entries.py" ]] && cp -f "$ROOT/build/patch_welcome_web_entries.py" "$UP/.mihrab-patch-welcome-web-entries.py"
-[[ -f "$ROOT/build/patch_html_lang.py" ]] && cp -f "$ROOT/build/patch_html_lang.py" "$UP/.mihrab-patch-html-lang.py"
-[[ -f "$ROOT/build/patch_dialog_style.py" ]] && cp -f "$ROOT/build/patch_dialog_style.py" "$UP/.mihrab-patch-dialog-style.py"
-# رابطُ «الامتدادات المسموحة» إلى صفحة محراب لا إلى aka.ms: في ملفّ ADML وبيان ماك ووصف الإعداد [BR-05].
-[[ -f "$ROOT/build/patch_policy_links.py" ]] && cp -f "$ROOT/build/patch_policy_links.py" "$UP/.mihrab-patch-policy-links.py"
-# مجلّد إعدادات المشروع `.محراب` (بتوافقٍ خلفيّ مع `.vscode`). ينسخ معه وحدتَي TS
-# جديدتَين — فالرقعةُ تُضيف ملفّات لا تعدّل قائمًا وحسب.
-[[ -f "$ROOT/build/patch_config_folder.py" ]] && cp -f "$ROOT/build/patch_config_folder.py" "$UP/.mihrab-patch-config-folder.py"
-# تعريب عناوين لوحة الإعدادات (تُشتَقّ حسابيًّا فلا تصلها ترجمةُ NLS). ينسخ معه وحدةَ
-# TS واحدة عبر .mihrab-core أدناه.
-[[ -f "$ROOT/build/patch_settings_labels.py" ]] && cp -f "$ROOT/build/patch_settings_labels.py" "$UP/.mihrab-patch-settings-labels.py"
-# بياناتُ نسخةِ ويندوز في الثنائيّات (‏CompanyName/LegalCopyright). قِيس على المشحون:
-# ‏Mihrab.exe كان ينسب نفسَه إلى VSCodium، وmihrab-tunnel.exe إلى Microsoft Corporation.
-[[ -f "$ROOT/build/patch_win_metadata.py" ]] && cp -f "$ROOT/build/patch_win_metadata.py" "$UP/.mihrab-patch-win-metadata.py"
-# أيقوناتُ أنواع الملفّات: كلُّ لغةٍ يرسمها المنبع بـdefault تُوجَّه إلى أيقونتها (‏code.iss وelectron.ts)،
-# وتُضمّ أيقوناتُ ويندوز الجديدة إلى قائمة التحزيم (‏gulpfile.vscode.ts).
-[[ -f "$ROOT/build/patch_filetype_icons.py" ]] && cp -f "$ROOT/build/patch_filetype_icons.py" "$UP/.mihrab-patch-filetype-icons.py"
-# فجوةُ البطاقات العائمة في الواجهة الحديثة ‎10px‎ لتصميم الزجاج: ثابتٌ في الشيفرة ومتغيّرٌ في
-# الورقة يُغيَّران معًا، وإلّا فاض المحتوى عن بطاقته.
-[[ -f "$ROOT/build/patch_floating_gap.py" ]] && cp -f "$ROOT/build/patch_floating_gap.py" "$UP/.mihrab-patch-floating-gap.py"
-# شريطُ الأنشطة بطاقةٌ مستقلّةٌ مع سمتَي محراب (يتطلّب رقعةَ الفجوة قبله: يستعمل isMihrabFloatingGap).
-[[ -f "$ROOT/build/patch_activitybar_card.py" ]] && cp -f "$ROOT/build/patch_activitybar_card.py" "$UP/.mihrab-patch-activitybar-card.py"
-# شريطُ العنوان يتّسع لحبّةٍ بفجوة البطاقات مع سمتَي محراب (يتطلّب رقعةَ الفجوة قبله).
-[[ -f "$ROOT/build/patch_titlebar_card.py" ]] && cp -f "$ROOT/build/patch_titlebar_card.py" "$UP/.mihrab-patch-titlebar-card.py"
-# [AC-05] نافذةٌ يُرى ما خلفها على ويندوز: تُنشأ شفّافةً ويبقى لونُها شفّافًا، وتُعلَم الصفحةُ فتشفّ القشرةُ وحدها.
-[[ -f "$ROOT/build/patch_window_backdrop.py" ]] && cp -f "$ROOT/build/patch_window_backdrop.py" "$UP/.mihrab-patch-window-backdrop.py"
-# أزرارُ النافذة يرسمها المحرّرُ ما لم يختر المستخدمُ أزرارَ النظام: طبقةُ النظام مصمتةٌ لا تبلغها ورقةُ الزجاج.
-[[ -f "$ROOT/build/patch_glass_window_controls.py" ]] && cp -f "$ROOT/build/patch_glass_window_controls.py" "$UP/.mihrab-patch-glass-window-controls.py"
-# ارتفاعُ بنود القوائم وتمويهُها متغيّران بقيم المنبع افتراضًا: ورقةُ الزجاج تضبطهما عبر حدّ الظلّ.
-[[ -f "$ROOT/build/patch_menu_tokens.py" ]] && cp -f "$ROOT/build/patch_menu_tokens.py" "$UP/.mihrab-patch-menu-tokens.py"
-[[ -d "$ROOT/patches/core" ]] && { rm -rf "$UP/.mihrab-core"; cp -rf "$ROOT/patches/core" "$UP/.mihrab-core"; }
-# أوراقُ الأنماط [VA-05]: الاتّجاه والهويّة والزجاج. **كلُّها إلزاميّةٌ وغيابُ أيٍّ منها يُفشِل هنا**.
-#
-# ولماذا `if` صريحةٌ لا `[[ -f X ]] && cp` كالسطور المجاورة: تحت `set -euo pipefail` تكون
-# قائمةُ `&&` التي يفشل طرفُها الأوّل **فشلًا للسكربت كلِّه** — أي أنّ النمطَ المجاور
-# يُسقِط البناءَ بلا رسالةٍ واحدة (فخٌّ موثَّقٌ في هذا الملفّ نفسِه أدناه). فالصياغةُ هنا
-# تقول ما نقص **بالعربيّة وفي ثانيةِ التهيئة الأولى**، قبل جلبِ شجرة المنبع ودقائقِ البناء.
-for _sheet in mihrab-rtl mihrab-identity mihrab-glass; do
-  if [[ -f "$ROOT/patches/${_sheet}.css" ]]; then
-    cp -f "$ROOT/patches/${_sheet}.css" "$UP/.${_sheet}.css"
-  else
-    echo "محراب: ورقة الأنماط patches/${_sheet}.css مفقودة — والاستيرادُ محقونٌ في workbench.ts" >&2
-    exit 1
-  fi
-done
-# [AR-02] جهّز الخطّ العربيّ المحزوم لوثيقة الـworkbench: patch_bundle يشتقّ منه base64 ويحقن
-# @font-face بمصدر data: URI في نسخة media من mihrab-rtl.css (لا url() نسبيّ: يكسر بناء esbuild —
-# لا loader لـ.woff2). المصدر ARABIC_FONT_SRC معرَّف أعلى الملفّ. سقوط رشيق: غيابه ⇒ لا حقن.
-[[ -f "$ARABIC_FONT_SRC" ]] && cp -f "$ARABIC_FONT_SRC" "$UP/.mihrab-kawkab-mono.woff2"
+# ── الطبقةُ الثالثة [L3-03] ─────────────────────────────────────────────────────
+# يطبّقها منفِّذُ `patches/apply.py` من داخل build.sh المنبع (كتلةُ الحقن، بعد cd vscode فتنجو من reset)
+# على الشجرة في مكانها، بخطّة ‏APPLY_STEPS في patches/manifest.py: المرقِّعاتُ ورُقَعُ المنبع (‏patches/core)
+# وأوراقُ القشرة الثلاث والخطُّ العربيّ. لا يُنسَخ شيءٌ منها إلى جوار الشجرة، فلا سطرَ نسخٍ يُنسى لمرقِّعٍ جديد:
+# يكفي صفُّه في الخطّة. والحقنُ يجده بـ`MIHRAB_ROOT`.
+export MIHRAB_ROOT="$ROOT"
+# ‏MIHRAB_ARABIC_FONT يقرؤه المنفِّذُ في شجرة المنبع لا هنا: مسارٌ نسبيٌّ إلى مجلّد التشغيل يُحَلّ هناك إلى
+# مكانٍ آخر، فيُصدَّر مطلقًا (وبصيغة ويندوز لبايثون ويندوز). وغيابُه قاتل: خطُّ القشرة لا يُشحن بديلًا صامتًا.
+if [[ -n "${MIHRAB_ARABIC_FONT:-}" ]]; then
+  [[ -f "$MIHRAB_ARABIC_FONT" ]] \
+    || { echo "❌ MIHRAB_ARABIC_FONT يشير إلى ما لا يوجد: $MIHRAB_ARABIC_FONT [AR-02]" >&2; exit 1; }
+  export MIHRAB_ARABIC_FONT="$(winpath "$(CDPATH= cd -- "$(dirname "$MIHRAB_ARABIC_FONT")" >/dev/null && pwd)/$(basename "$MIHRAB_ARABIC_FONT")")"
+fi
+# الخطّةُ تُفحَص هنا جافّةً — كلُّ ملفٍّ فيها موجودٌ وغيرُ فارغ، والأوراقُ والخطّ — في ثانيةِ التهيئة الأولى،
+# لا بعد جلب شجرة المنبع ودقائقِ npm ci.
+"$PY_BIN" "$ROOT/patches/apply.py" --dry-run >/dev/null \
+  || { echo "❌ خطّةُ الطبقة الثالثة معطوبة — السببُ أعلاه (patches/manifest.py: APPLY_STEPS) [L3-03]" >&2; exit 1; }
 # جهّز أصول هوية محراب البصريّة (أيقونة التطبيق + بلاطتا ويندوز) في مجلّد ينجو من reset،
 # ليحقنها build.sh المنبع فوق resources/win32/ بعد cd vscode (تستبدل هوية VSCodium).
 # الخريطةُ الكاملة (أصل ← اسمُه المنبعيّ ← وجهتُه) في assets/branding/README.md.

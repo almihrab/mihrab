@@ -10,11 +10,13 @@
     python patches/apply.py --mode dev   --tree .upstream/vscode
 
 أنواعُ الخطوات:
-  - **مرقِّع**: `python -B <المرقِّع> <الوسيط>` من جذر الشجرة، كما كان يُستدعى من كتلة الحقن.
+  - **مرقِّع**: `python -B <المرقِّع> <الوسيط>` من جذر الشجرة.
   - **رقعةُ منبع**: `git apply` إن انطبقت. وإلّا سُئل: أمطبَّقةٌ سلفًا؟ (‏`--check --reverse`) — فشلٌ في build،
     وتخطٍّ مُعلَنٌ باسمها في dev. وإلّا سُجِّلت مساراتُ الرقعة في الفهرس ثمّ `git apply --3way`:
     ‏`--3way` يشترط أن يطابق الملفُّ الفهرسَ، ورُقَعُ VSCodium تعدّل الشجرةَ بلا تسجيل — فكان الاحتياطُ
-    نفسُه يسقط بـ«does not match index» على ملفٍّ مسّته (انظر `_mihrab_apply` في patch_bundle_extensions.py).
+    نفسُه يسقط بـ«does not match index» على ملفٍّ مسّته. ولا يُبدأ بـ`--3way`: قِيس أنّ ‎036‎ (‏`product.ts` و
+    ‏`update.config.contribution.ts` تمسّهما ‎00-brand-remove-branding‎ و‎12-update-add-cooldown‎) سقطت به ثلاثَ
+    عشرةَ دفعةً متتالية ولم تُطبَّق على CI قطّ، والتطبيقُ العاديّ يمرّ عليها [APPLY-01].
   - **أصولُ القشرة** (‏`shell_assets`): الأوراقُ الثلاث إلى media/، والخطُّ العربيُّ `@font-face` بمصدر data:
     مُقدَّمًا إلى ورقة الاتّجاه — لا `url()` نسبيّ: esbuild بلا مُحمِّلٍ لـ`.woff2` فيُسقِط البناء.
 
@@ -23,10 +25,9 @@
   - `dev`: للتشغيل الحيّ على شجرةٍ تُزامَن مرارًا. رقعةُ منبعٍ مطبَّقةٌ سلفًا تُتخطّى **باسمها في السجلّ**؛
     وكلُّ ما سواها كالبناء. والمرقِّعاتُ تتخطّى بنفسها ما وجدت وسمَه.
 
-مَن يستدعيه: `build/dev_sync.py` بوضع `dev` (التشغيلُ الحيّ). والبناءُ ما زال يطبّق من كتلة الحقن حتّى ينتقل إليه،
-ويطابقها L0 بهذه الخطّة خطوةً بخطوة.
-وفرقٌ واحدٌ مقصود: كتلةُ الحقن تُكمل البناءَ بلا الخطّ العربيّ إن غاب (يسقط إلى بقيّة مكدّس الخطوط)، والمنفِّذُ يتوقّف
-— قرارٌ يسري على البناء يومَ ينتقل إليه.
+مَن يستدعيه: البناءُ بوضع `build` — كتلةُ الحقن في build.sh المنبع (‏`build/patch_bundle_extensions.py`) بعد
+‏`cd vscode`، و`build/build.sh` يفحص الخطّةَ قبلها بـ`--dry-run` — والتشغيلُ الحيّ (‏`build/dev_sync.py`) بوضع `dev`.
+والخطُّ العربيّ إن غاب يوقف البناء: لا تُشحن قشرةٌ بخطٍّ بديلٍ صامت.
 
 **لا تخطّيَ صامتًا في أيّ وضع.** قبل أن تُمسّ الشجرة يُتحقَّق أنّ كلَّ ملفٍّ في الخطّة موجود (المرقِّعات
 والرُّقَع والأوراق والخطّ، والخطُّ غيرُ فارغ)، وإلّا توقّف التطبيقُ برسالةٍ تذكر الخطوةَ ورقمها. وكلُّ فشلٍ بعدها يوقفه كذلك.
@@ -57,7 +58,7 @@ _GIT_LOCATION_ENV = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_D
 MEDIA = "src/vs/workbench/browser/media"
 # ما يحتاجه مرقِّعٌ في **الشجرة** لا في المستودع: يُفحص قبل أن تُمسّ، فلا يسقط التطبيقُ عنده بعد خطواتٍ عمِلت.
 TREE_NEEDS = {"patch_xterm_bidi.py": ("node_modules/@xterm/xterm/package.json", "شغّل npm ci في الشجرة أوّلًا")}
-# قاعدةُ الخطّ كما كانت تكتبها كتلةُ الحقن حرفًا بحرف (‏printf ثمّ `\n`) — والبايتاتُ يقيسها L0.
+# قاعدةُ الخطّ كما كتبتها كتلةُ الحقن قبل المنفِّذ حرفًا بحرف (‏printf ثمّ `\n`) — والبايتاتُ يقيسها L0.
 FONT_FACE = ('@font-face{font-family:"Kawkab Mono";font-style:normal;font-weight:400;font-display:swap;'
              'src:url("data:font/woff2;base64,%s") format("woff2");}\n')
 
@@ -207,7 +208,7 @@ def apply_diff(root, tree, path, _arg, mode):
             return
         raise StepError(f"{name} مطبَّقةٌ سلفًا في الشجرة. إمّا أنّ الشجرةَ ليست نظيفة — أعِد تجهيزَ المنبع ثمّ "
                         f"شغّل من جديد — وإمّا أنّ المنبعَ تبنّى الرقعة: احذف صفَّها من APPLY_STEPS، وملفَّها من "
-                        f"patches/core/، وسطرَيها من build.sh وكتلة الحقن، وصفَّها من جدول «النوع 2» في patches/README.md.")
+                        f"patches/core/، وصفَّها من جدول «النوع 2» في patches/README.md.")
     for rel in diff_paths(patch):
         _git(tree, "add", "--", rel)
     second = _git(tree, "apply", "--3way", patch)
@@ -303,7 +304,7 @@ def run(steps, m, root, tree, mode):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="منفِّذُ الطبقة الثالثة: يطبّق APPLY_STEPS على شجرة vscode "
-                                             "(البناءُ ما زال يطبّق من كتلة الحقن حتّى ينتقل إليه)")
+                                             "(يستدعيه البناءُ من كتلة الحقن، والتشغيلُ الحيّ من dev_sync)")
     ap.add_argument("--mode", choices=("build", "dev"), default="build",
                     help="build (الافتراضيّ): صارم، والرقعةُ المطبَّقةُ سلفًا فشل · "
                          "dev: تُتخطّى مُعلَنةً باسمها (لشجرةٍ تُزامَن مرارًا)")
@@ -319,7 +320,7 @@ def main(argv=None):
         for e in errs:
             print("   ❌ " + e, file=sys.stderr)
         log(f"الخطّة: {len(steps)} خطوة" + (" — معطوبة" if errs else " — ملفّاتُها كلُّها موجودة"))
-        log("(لم يُنفَّذ شيء · البناءُ يطبّق اليوم من كتلة الحقن، ويطابقها L0 بهذه الخطّة)")
+        log("(لم يُنفَّذ شيء)")
         return 2 if errs else 0
     if not a.tree:
         ap.error("--tree مطلوبٌ إلّا مع --dry-run")
