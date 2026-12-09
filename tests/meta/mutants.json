@@ -15645,6 +15645,136 @@
       "why": "[L3-03] رفضُ المنفِّذ قبل أيّ خطوة (خطّةٌ معطوبة، شجرةٌ ليست جذرًا، node_modules غائب) لا يوقف المزامنة: فرعُه يطبع ولا يعود، والفرعُ العامّ ضاق إلى rc == 1 — فتكمل إلى الامتدادات وتخرج بـ0 والمطوّرُ لم يُجرِ npm ci."
     },
     {
+      "id": "codicon-arch-insiders-dropped",
+      "file": "patches/mihrab-identity.css",
+      "old": ".codicon.codicon-vscode::before,\n.codicon.codicon-vscode-insiders::before,\n",
+      "new": ".codicon.codicon-vscode::before,\n",
+      "expect": "لا قاعدةَ في المستوى الأعلى (لا داخل @media) على «.codicon.codicon-vscode-insiders::before»",
+      "why": "[BR-07] إضافةٌ تكتب $(vscode-insiders) تُظهر علامةَ VS Code Insiders في نافذة المحرّر.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "codicon-arch-glyph-kept",
+      "file": "patches/mihrab-identity.css",
+      "old": ".codicon.codicon-vscode-insiders-outline::before {\n\tcontent: \"\";\n",
+      "new": ".codicon.codicon-vscode-insiders-outline::before {\n",
+      "expect": "حرفُ VS Code يبقى تحت القناع",
+      "why": "[BR-07] المحتوى لا يُفرَغ: حرفُ VS Code من خطّ الأيقونات يبقى، مقصوصًا بقناع القوس، فيظهر شكلٌ مكسور لا هذا ولا ذاك.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "codicon-pin-template-dropped",
+      "file": "patches/manifest.py",
+      "old": "     \"rules.push(css.inline`.codicon-${css.className(contribution.id)}:before { content: ${css.stringValue(definition.fontCharacter)}; }`);\",\n",
+      "new": "     \"rules.push(css.inline`.codicon-${css.className(contribution.id)}::before { content: ${css.stringValue(definition.fontCharacter)}; }`);\",\n",
+      "expect": "بلا عقدٍ في UPSTREAM_CONTRACTS",
+      "why": "[VA-05] صنفُ الرمز لا يُثبَّت بقالب توليده: إن غيّر المنبعُ القالبَ (صنفًا أو خصوصيّةً) خمدت قاعدتُنا بصمت وعادت علامةُ VS Code.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "codicon-l0-currentcolor-unchecked",
+      "file": "tests/static/lint_patchers.py",
+      "old": "            if p.get(\"background-color\") != \"currentColor\":\n",
+      "new": "            if False:\n",
+      "expect": "لا يعضّ على «لونٌ ثابت»",
+      "why": "[BR-07] الفحصُ لا يسأل عن لون القوس: لونٌ ثابتٌ يمرّ، فيبقى القوسُ بلونٍ واحدٍ في العنصر المحدَّد والسمة الفاتحة والداكنة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "codicon-tab-rule-dropped",
+      "file": "patches/mihrab-identity.css",
+      "old": ".predefined-file-icon.codicon-vscode::before,\n",
+      "new": "",
+      "expect": "يبقى رمزُ VS Code في تبويب المحرّر ومنتقياته",
+      "why": "[BR-07] تبويبُ «ملاحظات الإصدار» ومنتقياتُ المحرّرات (‏Ctrl+Tab، والمحرّراتُ المفتوحة) تُظهر علامةَ VS Code: الرمزُ هناك بلا صنف codicon.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "codicon-forced-none",
+      "file": "patches/mihrab-identity.css",
+      "old": "\tmargin: 0 auto;\n\tbackground-color: currentColor;\n\tforced-color-adjust: preserve-parent-color;\n",
+      "new": "\tmargin: 0 auto;\n\tbackground-color: currentColor;\n\tforced-color-adjust: none;\n",
+      "expect": "لا preserve-parent-color",
+      "why": "[BR-07] في ألوان ويندوز القسريّة يُرسم القوسُ بلون المؤلِّف لا بلون النصّ القسريّ: تباينٌ ضعيفٌ، ولا يتبع HighlightText في الصفّ المحدَّد.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "codicon-alias-unchecked",
+      "file": "tests/static/lint_patchers.py",
+      "old": "    drawers = {i: cp for i, cp in all_regs if cp.lower() in ours}\n",
+      "new": "    drawers = {i: cp for i, cp in all_regs if cp.lower() in ours and f\"codicon-{i}\" in _CODICON_ARCH_CLASSES}\n",
+      "expect": "لا يعضّ على «اسمٌ آخر للحرف»",
+      "why": "[BR-07] اسمٌ جديدٌ يسجّله المنبعُ لحرف VS Code يُظهر العلامةَ تحت صنفٍ لا قاعدةَ له، والحرّاسُ خضر.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "identity-pin-substring",
+      "file": "tests/static/lint_patchers.py",
+      "old": "        bound = re.compile(r\"(?<![\\w-])\" + re.escape(t) + r\"(?![\\w-])\")\n",
+      "new": "        bound = re.compile(re.escape(t))\n",
+      "expect": "_pinned يثبّت صنفًا بجزءٍ من صنفٍ أطول",
+      "why": "[VA-05] عقدٌ على «codicon-vscode-insiders» يثبّت «codicon-vscode» زورًا: تُعاد تسميةُ الثاني فتخمد قاعدتُه بصمت.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "identity-pin-any-file",
+      "file": "tests/static/lint_patchers.py",
+      "old": "        return (t.startswith(\"codicon-\") and has(\"src/vs/base/common/codiconsLibrary.ts\", f\"register('{ident}', \")\n",
+      "new": "        return (t.startswith(\"codicon-\") and any(f\"register('{ident}', \" in n for _r, n, _w in contracts)\n",
+      "expect": "_pinned يقبل سطرَ تسجيلٍ من ملفٍّ آخر",
+      "why": "[VA-05] سطرُ تسجيلٍ من سجلٍّ آخر يثبّت صنفَ الرمز زورًا: يتغيّر سجلُّ الرموز فتخمد القاعدةُ بصمت.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "codicon-alias-named-unchecked",
+      "file": "tests/static/lint_patchers.py",
+      "old": "            if target in drawers and i not in drawers:\n",
+      "new": "            if False:\n",
+      "expect": "لا يعضّ على «اسمٌ مشتقٌّ بالاسم»",
+      "why": "[BR-07] اسمٌ يشتقّه المنبعُ بالاسم (‏register('chat-vscode', 'vscode')) يُظهر علامةَ VS Code تحت صنفٍ لا قاعدةَ له، والحرّاسُ خضر.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "identity-predefined-alone",
+      "file": "tests/static/lint_patchers.py",
+      "old": "            if any(t != \"predefined-file-icon\" for t in hits):\n",
+      "new": "            if hits:\n",
+      "expect": "VA-05 يقبل «.predefined-file-icon» وحده",
+      "why": "[VA-05] قاعدةٌ على ‏.predefined-file-icon وحده تُفرغ رموزَ كلّ المحرّرات في التبويب (الطرفيّةُ وغيرُها) وتمرّ حارسَ ورقة الهويّة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "codicon-alias-rawcp-unchecked",
+      "file": "tests/static/lint_patchers.py",
+      "old": "    all_regs = regs + re.findall(r\"register\\('([\\w-]+)',\\s*(0x[0-9a-fA-F]+)\\)\", named_ts)\n",
+      "new": "    all_regs = regs\n",
+      "expect": "لا يعضّ على «حرفٌ صريحٌ في codicons.ts»",
+      "why": "[BR-07] رمزٌ منفردٌ يضيفه المنبعُ في codicons.ts على حرف VS Code (‏register('vscode-mark', 0xec29)) يُظهر العلامةَ تحت صنفٍ لا قاعدةَ له، والحرّاسُ خضر.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "codicon-alias-chain-unchecked",
+      "file": "tests/static/lint_patchers.py",
+      "old": "                grew = True\n",
+      "new": "                pass\n",
+      "expect": "لا يعضّ على «سلسلةُ أسماء»",
+      "why": "[BR-07] اسمٌ يسمّي اسمًا لرمز VS Code (‏b ← a ← vscode) يرسم الحرفَ نفسه تحت صنفٍ لا قاعدةَ له، والحرّاسُ خضر.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
       "id": "hint-home-key",
       "file": "site/build.py",
       "old": "\n          '<kbd class=\"search-key\" aria-hidden=\"true\">/</kbd>'",
