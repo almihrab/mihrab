@@ -5173,6 +5173,36 @@
       "why": "[القسم 2ب — الفجوةُ تتبع السمة] شريطُ الأنشطة يُبلغ الشبكةَ حتّى والواجهةُ الحديثةُ مطفأة — إعادةُ تخطيطٍ بلا داعٍ، وخلافُ حارس layout.ts (مراجعةُ الشيفرة)."
     },
     {
+      "id": "gap-target-dropped",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_floating_gap.py",
+      "old": "        (\"src/vs/platform/theme/common/themeService.ts\", splash_iface),\n",
+      "new": "",
+      "expect": "لا المواضعُ السبعة",
+      "why": "[TST-04] المُرقِّعُ يُسقط موضعًا من أهدافه (واجهةَ themeService.ts)، فلا يحمل الحافظُ الفجوةَ إلى شاشة البدء — فحصُ L0-فجوة يقرأ أهدافَه ولا يُحصيها فقط (مراجعةُ الاختبارات)."
+    },
+    {
+      "id": "gap-upstream-line-deleted",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_floating_gap.py",
+      "old": "        \"\\t\\tmodernUICompact: boolean;\\n\"\n        \"\\t\\tfloatingGap?: number;",
+      "new": "        \"\\t\\tfloatingGap?: number;",
+      "expect": "themeService.ts: حُذف",
+      "why": "[TST-04] المُرقِّعُ يستبدل سطرَ المنبع بدل أن يُلحق به، فيسقط modernUICompact من واجهة الحافظ — الفحصُ يقيس ما حُذف لا ما أُضيف وحده (مراجعةُ الاختبارات)."
+    },
+    {
+      "id": "gap-patcher-fails-on-snapshot",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_floating_gap.py",
+      "old": "(follows the colour theme)\\n\", 1)]",
+      "new": "(follows the colour theme)\\n\", 2)]",
+      "expect": "مرساةٌ وقعت 1 مرّةً لا 2 في src/vs/platform/theme/common/themeService.ts",
+      "why": "[TST-04] مرساةٌ تَعُدّ مرّتين ولا تقع على اللقطة إلّا مرّةً، فيخرج المُرقِّعُ بخطأ — الفحصُ يُظهر سببَ الخروج لا رمزَه وحده (مراجعةُ الاختبارات)."
+    },
+    {
       "id": "card-all-themes",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
