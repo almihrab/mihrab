@@ -101,8 +101,14 @@ function installKeycap() {
     }
     let host = document.getElementById("mihrab-keycap");
     if (!host) {
-      host = layer("mihrab-keycap", "position:fixed;left:0;right:0;bottom:12px;display:flex;justify-content:center",
-        ".w{display:flex;flex-direction:column;align-items:center;gap:12px;opacity:0}" +
+      // ‎24px‎ فوق حافّة الإطار: أقربُ منها يزحم اللوحَ إلى الحافّة ويقع تحت أزرار المشغّل.
+      host = layer("mihrab-keycap", "position:fixed;left:0;right:0;bottom:24px;display:flex;justify-content:center",
+        // لوحٌ داكنٌ نصفُ شفّافٍ خلف الزرّ واسمِه: الزرُّ فاتحٌ، فعلى صفحةٍ فاتحةٍ (‏`theme: light`) كان
+        // يذوب فيها ولا يُرى منه إلّا ظلُّه، وعلى الداكنة يفصله عمّا تحته من نصّ.
+        ".w{display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0;padding:16px 22px 12px;" +
+        "border-radius:20px;background:rgba(6,12,16,.8);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);" +
+        "border:1px solid rgba(255,255,255,.08);" +
+        "box-shadow:0 10px 30px rgba(0,0,0,.35)}" +
         ".w.on{opacity:1}" +
         ".k{direction:ltr;min-width:72px;height:72px;padding:0 22px;box-sizing:border-box;display:flex;" +
         "align-items:center;justify-content:center;font:600 28px/1 'Segoe UI',system-ui,sans-serif;color:#1f2328;" +
@@ -112,8 +118,8 @@ function installKeycap() {
         ".k.arrow{font-size:42px;font-weight:700}" +
         ".w.on .k{transform:none}" +
         ".w.down .k{transform:translateY(5px);box-shadow:inset 0 -3px 0 #c7ccd3,0 1px 0 #5f6670,0 6px 14px rgba(0,0,0,.45)}" +
-        ".n{direction:rtl;font:600 18px/1.5 var(--font-ar,system-ui),sans-serif;color:#f1f4f5;padding:2px 14px;" +
-        "border-radius:999px;background:rgba(0,0,0,.72);border:1px solid rgba(255,255,255,.12)}");
+        // والاسمُ على اللوح نفسِه بلا شريطٍ له: شريطٌ داكنٌ في لوحٍ داكنٍ صندوقٌ في صندوق.
+        ".n{direction:rtl;font:600 18px/1.5 var(--font-ar,system-ui),sans-serif;color:#f1f4f5;padding:0 4px}");
       const w = document.createElement("div");
       w.className = "w";
       const cap = document.createElement("div");
