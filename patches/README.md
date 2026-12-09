@@ -89,6 +89,7 @@ patches/
 │  │     patch_glass_window_controls.py
 │  │     patch_menu_tokens.py
 │  └─ identity/
+│     │  patch_sessions_identity.py      ← ورقةُ الهويّة في نافذة الوكلاء (حزمةٌ مستقلّة)
 │     │  patch_policy_links.py
 │     │  patch_win_metadata.py
 │     │  patch_filetype_icons.py
@@ -301,6 +302,8 @@ CSP بسطره ‎8‎.** وإلّا حجب المتصفّحُ البرنامج�
 تبلغ الحزمةَ فعلًا: خطوةُ `shell_assets` في `APPLY_STEPS` ← المنفِّذُ ينسخها إلى media/ ←
 `patch_workbench_rtl.py` يستوردها. **وملفٌّ مُنشأٌ لا يبلغ الحزمةَ أسوأُ من عدمه**:
 يُقرأ في المستودع كأنّه يعمل.
+ونافذةُ الوكلاء حزمةٌ مستقلّةٌ لا تستورد `workbench.ts` المحرّر، فيحقن فيها `patch_sessions_identity.py`
+استيرادَ ورقة الهويّة وحدَها، بعد أوراقها هي (والحارسُ نفسُه يقيسه، وL2 يشهد له في `sessions.desktop.main.css`).
 
 الاستيرادُ في `workbench.ts` **مرتَّب**: الاتّجاه أوّلًا ثمّ الهويّة — فتفوز الثانيةُ عند تساوي
 الخصوصيّة. وغيابُ ورقة الهويّة **يُفشِل البناءَ صراحةً** بالعربيّة قبل جلب المنبع (‏`apply.py --dry-run`)، بدل خطأ
