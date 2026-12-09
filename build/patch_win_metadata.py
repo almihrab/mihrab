@@ -56,8 +56,8 @@
 
 ## ولا «All rights reserved»
 
-محرابٌ تحت MIT، و«كلُّ الحقوق محفوظة» نقيضُ ما ترخّصه. النصُّ الجديد يقول الرخصةَ
-باسمها — والملفُّ التنفيذيُّ أوّلُ ما يقرؤه من يسأل «لمن هذا البرنامج؟».
+محرابٌ تحت MIT، و«كلُّ الحقوق محفوظة» نقيضُ ما ترخّصه. النصُّ الجديد يقول صاحبَ الحقوق
+كما في `LICENSE` ‏(‏`The Mihrab contributors`) والرخصةَ باسمها — والملفُّ التنفيذيُّ أوّلُ ما يقرؤه من يسأل «لمن هذا البرنامج؟».
 
 يُشغَّل **بعد** `prepare_vscode.sh` (مثلَ بقيّة مرقِّعاتنا) فيرى نصَّ VSCodium لا نصَّ
 مايكروسوفت في الثلاثة الأولى. idempotent عبر الوسم `mihrab-win-metadata`. كتابة ذرّيّة.
@@ -86,6 +86,7 @@ _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True
 sys.path.insert(0, _LIB)
 try:
     import urls  # noqa: E402
+    import licensing  # noqa: E402  ‏[LIC-01] صاحبُ الحقوق والرخصةُ من المصدر الواحد
 finally:
     sys.dont_write_bytecode = _dwb
     sys.path.remove(_LIB)
@@ -112,7 +113,8 @@ MARK = "mihrab-win-metadata"
 # على macOS — فلا يُغيَّران إلّا في لحظةٍ تُدفَع كلفتُها عمدًا، وقد دُفعت مرّةً وحدةً
 # بإصدارٍ واحدٍ منشور. **ولا يُغيَّران ثانيةً بعد اليوم.**
 COMPANY = "Mihrab"
-COPYRIGHT_TAIL = " Mihrab — MIT License"
+# ‏`LegalCopyright` بصيغة الرخصة نفسِها في كلّ مكان [LIC-01]: صاحبُها كما في سطر LICENSE الأوّل، واسمُها.
+COPYRIGHT_TAIL = " " + licensing.HOLDER + " — " + licensing.SPDX + " License"
 
 # **ولكلّ مرساةٍ صورتان، لأنّ للملفّ حالتين.** يُشغَّل هذا المرقِّعُ في البناء **بعد**
 # ‏`prepare_vscode.sh` فيجد نصَّ VSCodium؛ ويُشغَّل في `dev_sync.py` وفي L1 على شجرةٍ

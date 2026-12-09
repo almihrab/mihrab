@@ -160,6 +160,10 @@ APPLY_STEPS = [
     # مثبِّتُ ويندوز بالعربيّة [INS-01]: ‏code.iss يسرد ثلاثَ عشرةَ لغةً ليس فيها العربيّة، فكان المعالجُ إنجليزيًّا
     # على كلّ جهاز. العربيّةُ أوّلًا بلا سؤال، ورسائلُ المنبع الخاصّة معرَّبةٌ في السكربت نفسِه.
     ("patcher", "build/patch_installer_arabic.py", "."),
+    # رخصةُ محراب [LIC-01]: ‏`prepare_vscode.sh` ينسخ رخصةَ VSCodium إلى `LICENSE.txt` (المشحونِ في التطبيق ومصدرِ صفحة
+    # المثبِّت)، فلا يذكر محرابًا. ينسخ `LICENSE` المستودع فوقه — ويرفض إن سقط منه صاحبُ حقٍّ في رخصة المنبع —
+    # ويكتب صفحةَ المثبِّت RTF بعربيّةٍ سليمة، ويوجّه `code.iss` إليها لكلّ لغة.
+    ("patcher", "build/patch_license.py", "."),
     # ‏`patch_esbuild_fileurl.py` [م-٣٢] تقاعد مع ترقية 1.143: المنبعُ اعتمد الإصلاحَ
     # نفسَه حرفيًّا (`fileURLToPath(import.meta.resolve('typescript'))`)، فصار المرقِّعُ
     # لا يغيّر شيئًا — وأمسك L1 ذلك («لم يتغيّر أيّ ملفّ»).
@@ -191,6 +195,7 @@ ROOT_PATCHER_FILES_ATTR = {
     "patch_win_metadata.py": "FILES",
     "patch_filetype_icons.py": "FILES",
     "patch_installer_arabic.py": "FILES",
+    "patch_license.py": "FILES",
     "patch_welcome_web_entries.py": "FILES",
     "patch_policy_links.py": "FILES",
     "patch_floating_gap.py": "FILES",

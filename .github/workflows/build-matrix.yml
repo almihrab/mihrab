@@ -108,6 +108,10 @@ jobs:
       - name: مثبِّتُ ويندوز بالعربيّة
         run: python tests/static/test_installer_arabic.py
 
+      # ‏[LIC-01] رخصةُ محراب بصيغةٍ واحدة: ‏LICENSE في التطبيق وصفحةِ المثبِّت، وأصحابُ المنبع فيها.
+      - name: الرخصة
+        run: python tests/static/test_license.py
+
       # ‏[BR-05] مرقِّعُ روابط السياسة: العددُ الزائدُ والناقصُ يُفشِل، وانجرافُ الرابط يُفشِل، والتكرارُ لا يغيّر.
       - name: روابطُ ملفّات السياسة
         run: python tests/static/test_policy_links.py
@@ -193,6 +197,7 @@ jobs:
           python tests/static/test_upstream_flag.py
           python tests/static/test_org_name.py
           python tests/static/test_installer_arabic.py
+          python tests/static/test_license.py
           python tests/static/test_policy_links.py
           python tests/static/test_sh_blocks.py
           python tests/static/test_urls.py

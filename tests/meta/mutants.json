@@ -17268,6 +17268,86 @@
       "new": "CORE = os.path.join(HERE, \".mihrab-core\")\n",
       "expect": "لا من patches/core",
       "why": "[L3-03] مصدرُ وحدات TS يعود إلى مجلّد النسخ القديم: لا يوجد بعد المنفِّذ، فتسقط رقعةُ مجلّد الإعدادات في البناء بعد جلب المنبع."
+    },
+    {
+      "id": "license-holder-guard-off",
+      "file": "build/patch_license.py",
+      "old": "    if lost:\n        print(\"⚠️ في رخصة المنبع صاحبُ حقٍّ",
+      "new": "    if False:\n        print(\"⚠️ في رخصة المنبع صاحبُ حقٍّ",
+      "expect": "صاحبُ حقٍّ جديدٌ في المنبع",
+      "why": "[LIC-01] صاحبُ حقٍّ في رخصة المنبع يسقط صامتًا من المشحون: مخالفةٌ لشرط MIT نفسِه.",
+      "guardFile": "tests/static/test_license.py",
+      "guard": "python tests/static/test_license.py"
+    },
+    {
+      "id": "license-mit-guard-off",
+      "file": "build/patch_license.py",
+      "old": "    if not licensing.is_mit(text):",
+      "new": "    if False:",
+      "expect": "رخصةُ المنبع ليست MIT",
+      "why": "[LIC-01] المنبعُ غيّر رخصتَه ورخصتُنا تُنسخ فوقها بلا سؤال.",
+      "guardFile": "tests/static/test_license.py",
+      "guard": "python tests/static/test_license.py"
+    },
+    {
+      "id": "license-eol-lost",
+      "file": "build/patch_license.py",
+      "old": "        _write_atomic(path, ours, _eol(raw))",
+      "new": "        _write_atomic(path, ours)",
+      "expect": "CRLF: نهاياتُ الملفّين كما وُجدت",
+      "why": "[LIC-01] LICENSE.txt يُكتب LF في شجرةٍ استُنسخت CRLF: فرقُ الملفّ كلّه في كلّ مراجعة.",
+      "guardFile": "tests/static/test_license.py",
+      "guard": "python tests/static/test_license.py"
+    },
+    {
+      "id": "license-rtf-raw-arabic",
+      "file": "build/lib/licensing.py",
+      "old": "    return \"\".join(out)\n",
+      "new": "    return s\n",
+      "expect": "صفحةُ المثبِّت ASCII",
+      "why": "[LIC-01] العربيّةُ بايتاتٌ تحت \\ansi — عطبُ make.sh نفسُه: رموزٌ في صفحة الترخيص.",
+      "guardFile": "tests/static/test_license.py",
+      "guard": "python tests/static/test_license.py"
+    },
+    {
+      "id": "license-upstream-holder-dropped",
+      "file": "LICENSE",
+      "old": "Copyright (c) 2015-present Microsoft Corporation\n",
+      "new": "",
+      "expect": "كلُّ صاحبِ حقٍّ في رخصة المنبع",
+      "why": "[LIC-01] سطرُ Microsoft يُحذف من LICENSE: الإشعارُ الذي تشترطه MIT يغيب عن كلّ نسخة.",
+      "guardFile": "tests/static/test_license.py",
+      "guard": "python tests/static/test_license.py"
+    },
+    {
+      "id": "license-exe-copyright-drift",
+      "file": "build/patch_win_metadata.py",
+      "old": "COPYRIGHT_TAIL = \" \" + licensing.HOLDER + \" — \" + licensing.SPDX + \" License\"",
+      "new": "COPYRIGHT_TAIL = \" Mihrab — MIT License\"",
+      "expect": "LegalCopyright في Mihrab.exe",
+      "why": "[LIC-01] خصائصُ Mihrab.exe تعود إلى صيغةٍ غيرِ صيغة LICENSE.",
+      "guardFile": "tests/static/test_license.py",
+      "guard": "python tests/static/test_license.py"
+    },
+    {
+      "id": "license-name-inherited",
+      "file": "product-overrides/product.json",
+      "old": "  \"licenseName\": \"MIT\",\n",
+      "new": "",
+      "expect": "licenseName في الهويّة",
+      "why": "[LIC-01] licenseName يعود موروثًا صامتًا من VSCodium (RPM وappdata).",
+      "guardFile": "tests/static/test_license.py",
+      "guard": "python tests/static/test_license.py"
+    },
+    {
+      "id": "license-readme-drift",
+      "file": "README.md",
+      "old": "محراب برمجية حرة ومفتوحة المصدر بترخيص MIT. النصُّ",
+      "new": "محراب برمجيّةٌ حرّة بترخيص MIT. النصُّ",
+      "expect": "README «الرخصة»",
+      "why": "[LIC-01] جملةُ README تفترق عن جملة المثبِّت: صيغتان للرخصة.",
+      "guardFile": "tests/static/test_license.py",
+      "guard": "python tests/static/test_license.py"
     }
   ]
 }
