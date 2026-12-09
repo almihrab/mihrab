@@ -14360,6 +14360,186 @@
       "guard": "python tests/static/lint_patchers.py"
     },
     {
+      "id": "glass-default-shell-false",
+      "file": "extensions/mihrab-shell/package.json",
+      "old": "\"workbench.experimental.modernUI\": true,",
+      "new": "\"workbench.experimental.modernUI\": false,",
+      "expect": "لا true",
+      "why": "[GD-01] القشرةُ تطفئ الواجهةَ الحديثة: تعود النافذةُ بلا بطاقاتٍ ولا زجاج كما تشحنها رقعةُ VSCodium.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-shell-removed",
+      "file": "extensions/mihrab-shell/package.json",
+      "old": "      \"workbench.experimental.modernUI\": true,\n",
+      "new": "",
+      "expect": "لا true",
+      "why": "[GD-01] سطرُ الافتراض محذوفٌ من القشرة: يسري افتراضُ VSCodium ‏false فلا زجاج.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-site-section-missing",
+      "file": "site/content/themes.md",
+      "old": "## المظهر الزجاجيّ\n",
+      "new": "## مظهر النافذة\n",
+      "expect": "لا قسمَ «## المظهر الزجاجيّ»",
+      "why": "[GD-01] قسمُ الموقع أُعيدت تسميتُه أو حُذف: الزجاجُ افتراضٌ ولا يجد المستخدمُ طريقَ الرجوع إلى مظهر VS Code.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-l0-only-presence",
+      "file": "tests/static/lint_patchers.py",
+      "old": "    if got is not True:\n",
+      "new": "    if got is None:\n",
+      "expect": "لا يعضّ على «افتراضُ VSCodium false»",
+      "why": "[GD-01] الفحصُ يكتفي بوجود المفتاح: false في القشرة يمرّ.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-l0-scope-ignored",
+      "file": "tests/static/lint_patchers.py",
+      "old": "        if mscope and scopes_ok and mscope.group(1) not in scopes_ok:\n",
+      "new": "        if False:\n",
+      "expect": "لا يعضّ على «نطاقُ APPLICATION»",
+      "why": "[GD-01] المنبعُ يجعل الإعدادَ بنطاقٍ لا تُقبل فيه افتراضاتُ الامتدادات: يُحذف افتراضُنا بتحذيرٍ في السجلّ وحده.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-site-key-missing",
+      "file": "site/content/themes.md",
+      "old": "`@id:workbench.experimental.modernUI`، ثمّ ألغِ تحديدَ المربّع. يتغيّر المظهرُ فورًا بلا إعادة تشغيل. أو اكتب في ملفّ الإعدادات `\"workbench.experimental.modernUI\": false`.",
+      "new": "«الواجهة الحديثة»، ثمّ ألغِ تحديدَ المربّع. يتغيّر المظهرُ فورًا بلا إعادة تشغيل.",
+      "expect": "لا يذكر `workbench.experimental.modernUI`",
+      "why": "[GD-01] الموقعُ يصف الرجوعَ بلا اسم الإعداد: البحثُ عن «الواجهة الحديثة» يُرجع أكثرَ من بندٍ أو لا شيء.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-site-wrong-direction",
+      "file": "site/content/themes.md",
+      "old": "ثمّ ألغِ تحديدَ المربّع. يتغيّر المظهرُ فورًا بلا إعادة تشغيل. أو اكتب في ملفّ الإعدادات `\"workbench.experimental.modernUI\": false`.",
+      "new": "ثمّ حدِّد المربّع. يتغيّر المظهرُ فورًا بلا إعادة تشغيل.",
+      "expect": "لا يقول طريقَ الرجوع",
+      "why": "[GD-01] الموقعُ يقول «حدِّد» والمربّعُ محدَّدٌ أصلًا: لا يجد المستخدمُ طريقَ الرجوع.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-site-frosted-key-stale",
+      "file": "site/content/themes.md",
+      "old": "ألغِ تحديدَ `workbench.modernUIFrostedGlass` بالطريقة نفسها",
+      "new": "ألغِ تحديدَ `workbench.experimental.modernUIFrostedGlass` بالطريقة نفسها",
+      "expect": "مفتاحُ الزجاج في صفحة السمات",
+      "why": "[GD-01] الموقعُ يسمّي مفتاحَ الزجاج باسمه القديم الذي رحّله المنبع: البحثُ عنه لا يجد شيئًا.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-l0-site-unchecked",
+      "file": "tests/static/lint_patchers.py",
+      "old": "        if not keyed:\n",
+      "new": "        if False:\n",
+      "expect": "لا يعضّ على «قسمُ الموقع بلا المفتاح»",
+      "why": "[GD-01] قسمُ الموقع يُقبل بلا اسم الإعداد.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-l0-scope-unquoted-only",
+      "file": "tests/static/lint_patchers.py",
+      "old": "        mscope = re.search(r\"['\\\"]?\\bscope['\\\"]?\\s*:\\s*ConfigurationScope\\.(\\w+)\", setting.group(1))\n",
+      "new": "        mscope = re.search(r\"\\bscope:\\s*ConfigurationScope\\.(\\w+)\", setting.group(1))\n",
+      "expect": "لا يعضّ على «نطاقُ APPLICATION مقتبسًا»",
+      "why": "[GD-01] الكتلةُ مكتوبةٌ بمفاتيح مقتبسة: 'scope': APPLICATION بأسلوبها يمرّ أخضر ويُحذف افتراضُنا بتحذيرٍ في السجلّ وحده.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-l0-rename-unchecked",
+      "file": "tests/static/lint_patchers.py",
+      "old": "    if not mkey or mkey.group(1) != _MODERN_UI_KEY:\n",
+      "new": "    if False:\n",
+      "expect": "لا يعضّ على «المنبعُ أعاد تسمية المفتاح»",
+      "why": "[GD-01] المنبعُ يعيد تسمية المفتاح فيقع افتراضُنا على مفتاحٍ لا يقرؤه أحد.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-l0-disallow-unchecked",
+      "file": "tests/static/lint_patchers.py",
+      "old": "        if re.search(r\"\\bdisallowConfigurationDefault['\\\"]?:\\s*true\", setting.group(1)):\n",
+      "new": "        if False:\n",
+      "expect": "لا يعضّ على «disallowConfigurationDefault»",
+      "why": "[GD-01] المنبعُ يمنع افتراضاتِ الامتدادات لهذا الإعداد فيُحذف افتراضُنا بصمت.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-l0-frosted-unchecked",
+      "file": "tests/static/lint_patchers.py",
+      "old": "        if fg and (named - known or fg.group(1) not in named):\n",
+      "new": "        if False:\n",
+      "expect": "لا يعضّ على «مفتاحُ الزجاج في الموقع قديم»",
+      "why": "[GD-01] مفتاحُ الزجاج في الموقع يُقبل بأيّ اسم.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-l0-direction-unchecked",
+      "file": "tests/static/lint_patchers.py",
+      "old": "        elif not back:\n",
+      "new": "        elif False:\n",
+      "expect": "لا يعضّ على «قسمُ الموقع بلا VS Code»",
+      "why": "[GD-01] الموقعُ يقول «حدِّد» والمربّعُ محدَّدٌ أصلًا: يُقبل بلا طريق رجوع.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-l0-key-prefix",
+      "file": "tests/static/lint_patchers.py",
+      "old": "        own = re.escape(_MODERN_UI_KEY) + r\"(?![\\w.])\"\n",
+      "new": "        own = re.escape(_MODERN_UI_KEY)\n",
+      "expect": "لا يعضّ على «قسمُ الموقع بمفتاحٍ أطول»",
+      "why": "[GD-01] مفتاحٌ أطولُ يبدأ بالمفتاح (‏modernUIEditorTabStyle) يُحسَب ذكرًا له.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-l0-frosted-absent-ok",
+      "file": "tests/static/lint_patchers.py",
+      "old": "        if fg and (named - known or fg.group(1) not in named):\n",
+      "new": "        if fg and named - known:\n",
+      "expect": "لا يعضّ على «مفتاحُ الزجاج غائبٌ عن الموقع»",
+      "why": "[GD-01] الموقعُ يَعِد بإطفاء الزجاج وحدَه ولا يسمّي المفتاح.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-l0-frosted-only-base",
+      "file": "tests/static/lint_patchers.py",
+      "old": "        known = set(re.findall(r\"\\bMODERN_UI_FROSTED_GLASS\\w* = '([^']+)'\", layout_service_ts))\n",
+      "new": "        known = {fg.group(1)} if fg else set()\n",
+      "expect": "يرفض مفتاحَ كثافة الزجاج الحقيقيّ",
+      "why": "[GD-01] الفحصُ يقبل مفتاحَ الزجاج الأساسَ وحدَه: جملةٌ صحيحةٌ تذكر كثافتَه (‏workbench.modernUIFrostedGlassOpacity) تُحمِّر برسالةٍ مضلِّلة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-default-l0-frosted-whole-span",
+      "file": "tests/static/lint_patchers.py",
+      "old": "                 for n in re.findall(r\"[\\w.]*[Ff]rosted\\w*\", span)}\n",
+      "new": "                 for n in [span] if \"frosted\" in span.lower()}\n",
+      "expect": "يرفض مفتاحَ الزجاج بصيغة",
+      "why": "[GD-01] الفحصُ يأخذ ما بين العلامتين كلَّه: ‏`@id:workbench.modernUIFrostedGlass` أو صيغةُ JSON تُحمِّر برسالةٍ مضلِّلة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
       "id": "chat-progress-default-draw",
       "file": "extensions/mihrab-shell/package.json",
       "old": "\"chat.experimental.persistentProgress\": \"drawMonochromeNoIcon\",",
