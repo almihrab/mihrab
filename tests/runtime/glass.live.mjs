@@ -457,6 +457,24 @@ async function checkTitlebar(cdp, tag, mihrab, glass = true) {
       cls: tb.classList.contains("mihrab-titlebar-card"), counterZoom: tc.classList.contains("counter-zoom"),
       fullscreen: document.querySelector(".monaco-workbench").classList.contains("fullscreen"), content, vh: innerHeight,
       controls: ri(document.querySelector(".part.titlebar .window-controls-container")),
+      // ‏٧أ: الأزرارُ المرسومة (الافتراضُ على ويندوز ولينكس) — حبّتُها وأزرارُها، ومَن تحت زاوية الشاشة في المكبَّرة (القاعدة 47).
+      // حالُ المكبَّرة من زرّ هذه النافذة (‏.codicon-chrome-restore) يُبدَّل لحظةً ويعود — تكبيرُ النافذة حقًّا يغيّر حجمَها تحت
+      // القياس (وتكبيرُها الحقيقيّ يُسأل عنه نظامُ التشغيل في قسم النافذة). والزرُّ يُلغى عنه تكبيرُ الصفحة خارج «مضادّة التكبير»
+      // فمستطيلُه بإحداثيّاته هو (قِيس: ‎36×24‎ بتكبيرٍ ‎+1‎) — فيُضرب في ‏zoom المحسوب ليصير بإحداثيّات الصفحة، وحجمُه من ‏offset.
+      drawn: (() => {
+        const wc = tb.querySelector(".window-controls-container"), icons = wc ? [...wc.querySelectorAll(":scope > .window-icon")] : [];
+        if (!icons.length) return null;
+        const b = getComputedStyle(wc, "::before"), mx = wc.querySelector(".window-max-restore");
+        if (!mx) return { missingMax: true };
+        const hit = (x, y) => { const e = document.elementFromPoint(x, y); return e ? (e.closest(".window-icon")?.classList.contains("window-close") ? "close" : e.className.toString().split(" ")[0]) : null; };
+        const was = mx.classList.contains("codicon-chrome-restore"), at = {};
+        mx.classList.remove("codicon-chrome-restore"); at.normal = hit(0.5, 0.5);
+        mx.classList.add("codicon-chrome-restore"); at.max = hit(0.5, 0.5); at.maxSide = hit(0.5, tb.getBoundingClientRect().height / 2);
+        if (!was) mx.classList.remove("codicon-chrome-restore");
+        const page = e => { const x = ri(e), z = parseFloat(getComputedStyle(e).zoom) || 1; return { l: x.l * z, t: x.t * z, r: x.r * z, b: x.b * z }; };
+        return { pill: ri(wc), glass: b.content !== "none" && b.backdropFilter !== "none", radius: parseFloat(b.borderTopLeftRadius) / k,
+          icons: icons.map(e => ({ close: e.classList.contains("window-close"), w: e.offsetWidth, h: e.offsetHeight, ...page(e) })), at };
+      })(),
       cardsTop: cards.length ? Math.min(...cards.map(x => x.t)) : null,
       cardsL: cards.length ? Math.min(...cards.map(x => x.l)) : null, cardsR: cards.length ? Math.max(...cards.map(x => x.r)) : null,
       wb, sbPad, wco: wco && wco.visible ? wco.getTitlebarAreaRect().height : null, zoom: zf };
@@ -483,7 +501,12 @@ async function checkTitlebar(cdp, tag, mihrab, glass = true) {
   }
   // أزرارُ النافذة الأصليّة تتبع الارتفاع (العمليّةُ الرئيسيّة تطرح بكسلًا للإطار: ‏`height - 1`، ‏windowImpl.ts).
   // وعلى ويندوز بشريطٍ مخصَّص تُرسَم دائمًا (‏WCO) — غيابُها هنا فشلٌ لا تخطٍّ (مراجعةُ الاختبارات)، إلّا في الشاشة الكاملة.
-  if (m.wco === null && process.platform === "win32" && !m.fullscreen) bad(`${tag}أزرارُ النافذة بارتفاع الشريط`, "‏windowControlsOverlay غائبٌ أو غيرُ مرئيّ");
+  // ‏[WCO-01]: الافتراضُ أزرارٌ يرسمها المحرّر — لا طبقةُ النظام. فعلى ويندوز غيابُها فشل: عودةُ أزرار النظام افتراضًا كانت
+  // تمرّ صامتةً لأنّ فحوصَ الحبّة مشروطةٌ بها (مراجعةُ الاختبارات).
+  if (process.platform === "win32" && !m.fullscreen) {
+    if (m.drawn && m.wco === null) ok(`${tag}أزرارُ النافذة يرسمها المحرّر (الافتراض)`);
+    else bad(`${tag}أزرارُ النافذة يرسمها المحرّر (الافتراض)`, m.drawn ? "وطبقةُ النظام مرئيّةٌ أيضًا — زوجان من الأزرار" : "لا أزرارَ مرسومة — عاد افتراضُ أزرار النظام");
+  }
   if (m.wco !== null) {
     // ‏getTitlebarAreaRect بنقاط الصفحة المكبَّرة (قِيس: ‎48‎ بتكبيرٍ واحدٍ لأزرارٍ ‎57px‎ فعليًّا) — فتُقارَن بالبكسلات الفعليّة.
     const want = Math.round(wantH * m.zoom) - 1, got = m.wco * m.zoom;
@@ -536,6 +559,33 @@ async function checkTitlebar(cdp, tag, mihrab, glass = true) {
     if (m.ccRadius >= (m.cc.b - m.cc.t) / 2 - 0.5) ok(`${tag}مركزُ الأوامر كبسولة`, `${m.ccRadius}px`);
     else bad(`${tag}مركزُ الأوامر كبسولة`, `نصفُ القطر ${m.ccRadius}px`);
   } else bad(`${tag}مركزُ الأوامر`, "غائب");
+  // ‏٧أ: الأزرارُ المرسومة حبّةٌ ثانية بحوافّ الأولى: فوقها وتحتها مثلُها، وعن حافّة النافذة الهامشُ الخارجيّ كالبطاقات،
+  // وعرضُها ‎112px‎ فعليًّا (أزرارٌ ‎36×24‎ لا يكبُرها تكبيرُ الصفحة وحشوةٌ ‎2px‎)، والإغلاقُ أقربُها إلى الحافّة؛ وفي المكبَّرة
+  // زاويةُ الشاشة له (القاعدة 47) وفي العائمة لا.
+  if (m.drawn && m.drawn.missingMax) bad(`${tag}زرُّ التكبير بين الأزرار المرسومة`, "غائب — لا تُعرف حالُ المكبَّرة");
+  else if (m.drawn && !m.fullscreen) {
+    const d = m.drawn, q = d.pill, z = m.zoom;
+    for (const [what, got, want] of [
+      ["فوقها كالحبّة", q.t, p.t], ["تحتها كالحبّة", q.b, p.b],
+      ["الهامشُ الخارجيّ عن حافّة النافذة كالبطاقات", q.l - m.wb.l, m.wb.r - m.cardsR],
+      ["عرضُها ‎112px‎ فعليًّا", (q.r - q.l) * z, 112],
+    ]) {
+      if (near(got, want)) ok(`${tag}حبّةُ الأزرار المرسومة: ${what}`, `${got.toFixed(1)}px`);
+      else bad(`${tag}حبّةُ الأزرار المرسومة: ${what}`, `${got.toFixed(1)}px لا ${want.toFixed(1)}`);
+    }
+    if (d.glass && d.radius >= (q.b - q.t) / 2 - 0.5) ok(`${tag}حبّةُ الأزرار المرسومة كبسولةٌ زجاجيّة`, `${d.radius.toFixed(1)}px`);
+    else bad(`${tag}حبّةُ الأزرار المرسومة كبسولةٌ زجاجيّة`, `زجاج ${d.glass}، نصفُ القطر ${d.radius}`);
+    const sz = d.icons.map(i => `${i.w}×${i.h}`);
+    if (d.icons.length === 3 && d.icons.every(i => i.w === 36 && i.h === 24 && near((i.t + i.b) / 2, (q.t + q.b) / 2, 0.75)))
+      ok(`${tag}الأزرارُ الثلاثة كبسولاتٌ ‎36×24‎ في وسط حبّتها`, sz.join(" "));
+    else bad(`${tag}الأزرارُ الثلاثة كبسولاتٌ ‎36×24‎ في وسط حبّتها`, sz.join(" "));
+    const close = d.icons.find(i => i.close), edge = Math.min(...d.icons.map(i => i.l));
+    if (close && near(close.l, edge, 0.5)) ok(`${tag}الإغلاقُ أقربُ الأزرار إلى حافّة النافذة`);
+    else bad(`${tag}الإغلاقُ أقربُ الأزرار إلى حافّة النافذة`, `${close && close.l.toFixed(1)} لا ${edge.toFixed(1)}`);
+    if (d.at.max === "close" && d.at.maxSide === "close" && d.at.normal !== "close")
+      ok(`${tag}زاويةُ الشاشة للإغلاق في المكبَّرة وحدها`, `مكبَّرة: ${d.at.max}/${d.at.maxSide} · عائمة: ${d.at.normal}`);
+    else bad(`${tag}زاويةُ الشاشة للإغلاق في المكبَّرة وحدها`, `مكبَّرة: ${d.at.max}/${d.at.maxSide} · عائمة: ${d.at.normal}`);
+  }
   }
   // وحبّةُ شريط الحالة: ما يُرسَم منها (داخل الحدّ الشفّاف) بحوافّ البطاقات، بارتفاع حبّة العنوان، كبسولةٌ، وتحتها فجوةُ
   // البطاقات إلى حافّة النافذة (مراجعةُ التجربة: كانت ‎1px‎).
@@ -1567,6 +1617,18 @@ async function measureWindow() {
       else bad(`[${c.tag}] التكبيرُ يملأ مساحةَ العمل`, JSON.stringify({ max, before: info.rect }));
       await sleep(1500);
       await pageCheck(`[${c.tag}] مكبَّرةً:`);
+      // ‏٧أ والقاعدة 47: زاويةُ الشاشة للإغلاق كما يراها **نظامُ التشغيل** (‏WM_NCHITTEST): منطقةُ عميلٍ ‏HTCLIENT 1 لا شريطُ عنوانٍ
+      // يُسحَب ‏HTCAPTION 2 — ‏elementFromPoint لا يرى مناطقَ السحب، وطبقةٌ بلا رسمٍ قد لا يحترم Electron فيها ‏no-drag (مراجعتا
+      // الشيفرة والاختبارات). ونقطةُ ضبطٍ أعلى منتصف الشريط شريطُ عنوان — فيُعرف أنّ المِجَسّ يفرّق بينهما.
+      if (await cdp.evaluate(`!!document.querySelector(".part.titlebar .window-controls-container > .window-icon")`)) {
+        // المكبَّرةُ تفيض عن الشاشة بإطارها المخفيّ (قِيس: ‏[-9, -9]‎ ومساحةُ العمل من ‎0‎) — فالنقاطُ من ركن مساحة العمل لا النافذة.
+        const ox = max.work[0] - max.rect[0], oy = max.work[1] - max.rect[1], W = max.work[2] - max.work[0];
+        // ونقطةٌ ثالثةٌ على الحافّة العليا فوق زرّ التصغير: الأزرارُ كلُّها تبلغ أعلى الشاشة لا الإغلاقُ وحده (مراجعةُ الاختبارات).
+        const minX = Math.round(await cdp.evaluate(`(() => { const e = document.querySelector(".part.titlebar .window-icon.window-minimize"), b = e.getBoundingClientRect(), z = parseFloat(getComputedStyle(e).zoom) || 1; return (b.left + b.right) / 2 * z * devicePixelRatio; })()`));
+        const h = probe("hittest", ["-Points", `${ox},${oy};${ox + Math.round(W / 2)},${oy + 1};${ox + minX},${oy}`]);
+        if (h.points && h.points[0] === 1 && h.points[1] === 2 && h.points[2] === 1) ok(`[${c.tag}] مكبَّرةً: زاويةُ الشاشة وأعلى الأزرار للنقر لا للسحب`, JSON.stringify(h.points)); // قِيس: ‎[1, 2, 1]‎
+        else bad(`[${c.tag}] مكبَّرةً: زاويةُ الشاشة وأعلى الأزرار للنقر لا للسحب`, `${JSON.stringify(h.points)} لا [1, 2, 1] (‏HTCLIENT · HTCAPTION · HTCLIENT)`);
+      }
       const back = probe("restore");
       if (!back.zoomed && back.rect.every((v, i) => Math.abs(v - info.rect[i]) <= 2)) ok(`[${c.tag}] الإرجاعُ يعيد المستطيل`, JSON.stringify(back.rect));
       else bad(`[${c.tag}] الإرجاعُ يعيد المستطيل`, JSON.stringify({ back: back.rect, before: info.rect, zoomed: back.zoomed }));

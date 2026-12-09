@@ -5373,6 +5373,136 @@
       "guard": "python tests/static/lint_patchers.py"
     },
     {
+      "id": "glass-pill-reserve-138",
+      "file": "patches/mihrab-glass.css",
+      "old": "--mihrab-titlebar-controls: calc(112px / var(--zoom-factor, 1) + var",
+      "new": "--mihrab-titlebar-controls: calc(138px / var(--zoom-factor, 1) + var",
+      "expect": "وحدةُ الحبّة وعرضُ أزرار النافذة",
+      "why": "[GP-01] حجزُ الحبّة المرسومة ‎138‎ والحبّةُ ‎112‎: فراغٌ ‎26px‎ بين حبّتَي الشريط.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-pill-width-138",
+      "file": "patches/mihrab-glass.css",
+      "old": "width: calc(112px / var(--zoom-factor, 1));",
+      "new": "width: calc(138px / var(--zoom-factor, 1));",
+      "expect": "حبّةُ الأزرار المرسومة ليست ‎112",
+      "why": "[GP-01] الحبّةُ بعرض طبقة النظام فتتجاوز حجزَها وتدخل حبّةَ الشريط.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-pill-glass-on-container",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t\tposition: relative;\n\t\t\talign-self: center;\n",
+      "new": "\t\t\tposition: relative;\n\t\t\tbackdrop-filter: blur(var(--mihrab-glass-blur));\n\t\t\talign-self: center;\n",
+      "expect": "يُنشئ سياقَ تكديسٍ",
+      "why": "[GP-01] الزجاجُ على الحاوية لا على طبقتها: سياقُ تكديس.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-pill-icon-46",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t\twidth: 36px;\n",
+      "new": "\t\t\twidth: 46px;\n",
+      "expect": "الأزرارُ ليست كبسولاتٍ",
+      "why": "[GP-01] أزرارٌ بعرض المنبع في حبّة ‎112‎: تفيض عنها.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-pill-close-upstream-red",
+      "file": "patches/mihrab-glass.css",
+      "old": "background-color: #c42b1c;",
+      "new": "background-color: rgba(232, 17, 35, 0.9);",
+      "expect": "الإغلاقُ ليس أحمرَ ويندوز",
+      "why": "[GP-01] أحمرُ المنبع الشفّاف فوق الزجاج يتلوّن بما خلفه.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-pill-hover-fixed-white",
+      "file": "patches/mihrab-glass.css",
+      "old": "currentColor 14%",
+      "new": "white 14%",
+      "expect": "مرورُ الفأرة على زرٍّ",
+      "why": "[GP-01] مرورٌ أبيضُ لا يُرى في السمة الفاتحة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-pill-counter-width-138",
+      "file": "patches/mihrab-glass.css",
+      "old": "width: 112px;\n\t\t\tpadding: 0 2px;",
+      "new": "width: 138px;\n\t\t\tpadding: 0 2px;",
+      "expect": "الحاوية المضادّة للتكبير ليست",
+      "why": "[GP-01] بشريط القوائم مضادِّ التكبير تعود الحبّةُ ‎138‎ فتدخل حبّةَ الشريط.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-pill-corner-no-left",
+      "file": "patches/mihrab-rtl.css",
+      "old": "\tleft: -200px;\n",
+      "new": "\tleft: 0;\n",
+      "expect": "القاعدة 47: الإغلاقُ في المكبَّرة لا يبلغ حافّةَ النافذة",
+      "why": "[GP-01] منطقةُ الإغلاق لا تبلغ حافّةَ النافذة: زاويةُ الشاشة تعود شريطَ عنوانٍ يُسحَب.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-pill-corner-draggable",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t\t-webkit-app-region: no-drag;\n\t\t\tinset: -200px 0 0;\n",
+      "new": "\t\t\tinset: -200px 0 0;\n",
+      "expect": "الأزرارُ في المكبَّرة لا تبلغ أعلى الشاشة",
+      "why": "[GP-01] الطبقةُ بلا no-drag: يأخذ ويندوز الزاويةَ سحبًا (‏HTCAPTION) لا نقرًا.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-pill-corner-any-window",
+      "file": "patches/mihrab-glass.css",
+      "old": ":has(> .window-max-restore.codicon-chrome-restore) > .window-icon::after {",
+      "new": " > .window-icon::after {",
+      "expect": "الأزرارُ في المكبَّرة لا تبلغ أعلى الشاشة",
+      "why": "[GP-01] الطبقةُ في كلّ حال: في النافذة العائمة تسرق حافّةَ التحجيم والسحب فوق الأزرار.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-pill-margin-symmetric",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t\tpadding: 0 calc(2px / var(--zoom-factor, 1));\n",
+      "new": "\t\t\tpadding: 0 calc(2px / var(--zoom-factor, 1));\n\t\t\tmargin: 0 calc(var(--modern-ui-floating-card-outer-margin) * var(--mihrab-titlebar-unit));\n",
+      "expect": "حبّةُ الأزرار المرسومة ليست ‎112",
+      "why": "[GP-01] هامشٌ متماثلٌ يغلب هامشَ القاعدة 41: شريطُ أدوات التخطيط على طرف حبّة الشريط المقوَّس.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-pill-outer-margin-missing",
+      "file": "patches/mihrab-rtl.css",
+      "old": "\tmargin-left: calc(var(--modern-ui-floating-card-outer-margin) * var(--mihrab-titlebar-unit, 1));\n}\n",
+      "new": "\tmargin-left: 0;\n}\n",
+      "expect": "ورقةُ الاتّجاه (القواعد 40 و41 و47 و48)",
+      "why": "[GP-01] حبّةُ الأزرار ملاصقةٌ لحافّة النافذة، والحجزُ يحسب هامشًا ليس هناك.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "glass-pill-no-active",
+      "file": "patches/mihrab-glass.css",
+      "old": "currentColor 22%",
+      "new": "currentColor 14%",
+      "expect": "لا حالةَ ضغطٍ للأزرار",
+      "why": "[GP-01] الضغطُ لا يُرى: الزرُّ كما عند المرور.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
       "id": "window-controls-relaunch-setting-value",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
@@ -5667,8 +5797,8 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "patches/mihrab-glass.css",
-      "old": ":not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container:has(",
-      "new": ":not(.modern-ui-compact):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container:has(",
+      "old": ":not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container:has(> .titlebar-right > .window-controls-container) {\n\t\t\t--mihrab-titlebar-controls: calc(138px",
+      "new": ":not(.modern-ui-compact):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container:has(> .titlebar-right > .window-controls-container) {\n\t\t\t--mihrab-titlebar-controls: calc(138px",
       "expect": "وحدةُ الحبّة",
       "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] في الشاشة الكاملة يحجز الشريطُ ‎138px‎ لأزرارٍ أخفاها المنبع: فراغٌ بلا شيء عند طرف الحبّة."
     },
@@ -5787,8 +5917,8 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "patches/mihrab-glass.css",
-      "old": "var(--mihrab-glass-titlebar);\n\t\t\tbox-shadow: inset 0 1px 0 var(--mihrab-glass-edge);\n\t\t\tbackdrop-filter: blur(var(--mihrab-glass-blur)) saturate(var(--mihrab-glass-saturate));\n",
-      "new": "var(--mihrab-glass-titlebar);\n\t\t\tbox-shadow: inset 0 1px 0 var(--mihrab-glass-edge);\n",
+      "old": "\t\t\tinset: calc(var(--modern-ui-floating-card-margin) * var(--mihrab-titlebar-unit)) calc(var(--modern-ui-floating-card-outer-margin) * var(--mihrab-titlebar-unit));\n\t\t\tborder-radius: 999px;\n\t\t\tpointer-events: none;\n\t\t\tbackground: var(--mihrab-glass-sheen), var(--mihrab-glass-titlebar);\n\t\t\tbox-shadow: inset 0 1px 0 var(--mihrab-glass-edge);\n\t\t\tbackdrop-filter: blur(var(--mihrab-glass-blur)) saturate(var(--mihrab-glass-saturate));\n",
+      "new": "\t\t\tinset: calc(var(--modern-ui-floating-card-margin) * var(--mihrab-titlebar-unit)) calc(var(--modern-ui-floating-card-outer-margin) * var(--mihrab-titlebar-unit));\n\t\t\tborder-radius: 999px;\n\t\t\tpointer-events: none;\n\t\t\tbackground: var(--mihrab-glass-sheen), var(--mihrab-glass-titlebar);\n\t\t\tbox-shadow: inset 0 1px 0 var(--mihrab-glass-edge);\n",
       "expect": "بلا تمويه",
       "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] حبّةُ شريط العنوان بلا تمويه: لونٌ شفّافٌ فوق التوهّج لا زجاج (مراجعةُ الاختبارات)."
     },

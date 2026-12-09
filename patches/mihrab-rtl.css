@@ -1121,8 +1121,8 @@
 /* ── 40. حبّةُ شريط العنوان (تصميمُ الزجاج، ‏patches/mihrab-glass.css القسم ٧): **جهةُ** أزرار النافذة.
    الحبّةُ هناك متماثلةٌ حول المحور (الهامشُ الخارجيّ من الجهتين)، وتنتهي قبل أزرار النافذة بفجوة — والأزرارُ
    تُرسم **يسارًا فيزيائيًّا** في القشرة اليمينيّة. يرسمها المحرّرُ (‏build/patch_glass_window_controls.py) أو النظامُ
-   (‏`window.controlsStyle: native`)، والجهةُ واحدة: قِيست مع أزرار النظام، واستُنتجت للمرسومة (حاويتُها داخل
-   ‏`.titlebar-right`، وعرضُها ‎3×46‎ كطبقة النظام). على ويندوز ولينكس لأنّها آخرُ السطر (‏`.titlebar-right`)
+   (‏`window.controlsStyle: native`)، والجهةُ واحدة: قِيست مع الاثنين (المرسومةُ ‎[0, 138]‎ والإغلاقُ ‎[0, 46]‎ عند الحافّة؛
+   وفي حبّتها، القسم ٧أ، ‎≈[10, 122]‎ والحبّةُ من ‎132‎). على ويندوز ولينكس لأنّها آخرُ السطر (‏`.titlebar-right`)
    والسطرُ ينقلب (قِيس: ‎[0, 138]‎ من ‎1444‎)، وفي macOS لأنّ إشاراتِ المرور يسارٌ دائمًا. فالإزاحةُ ‏`left`، وعرضُ
    الأزرار (‏`--mihrab-titlebar-controls`) ووحدةُ التكبير من ورقة الزجاج. والمحدِّدُ يبدأ بـ`html[dir="rtl"]` (رقعةُ النواة تضعه على الجذر أيضًا)
    كي يغلب تخصيصُه قاعدةَ الزجاج التي تُحمَّل بعد هذه الورقة؛ ولا يلزمه صنفا السمتين: الحبّةُ لا تُرسَم إلّا بهما. ── */
@@ -1219,4 +1219,20 @@ html[dir="rtl"] .monaco-workbench[dir="rtl"].fullscreen.floating-panels.modern-u
 .monaco-workbench[dir="rtl"] > .notifications-center > .notifications-center-header > .notifications-center-header-toolbar .action-item:first-child {
 	margin-right: 4px;
 	margin-left: 4px;
+}
+
+/* ── 47. زرُّ الإغلاق يبلغ زاويةَ الشاشة في النافذة المكبَّرة (‏patches/mihrab-glass.css القسم ٧أ). هناك طبقةٌ بلا رسمٍ على
+   كلّ زرٍّ تمدّ منطقةَ نقره إلى أعلى الشاشة، وهنا جهتُها للإغلاق: آخرُ السطر، فيقع **يسارًا** في القشرة اليمينيّة (قِيس:
+   ‏‎[0, 46]‎ قبل الحبّة، والزاويةُ ‏`.titlebar-right` بعدها) — فتمتدّ إلى حافّة النافذة. ‎200px‎ لا حساب: ما خرج عن النافذة
+   يُقصّ. ولا أثرَ لها بلا قاعدة الزجاج: تلك تعطي الطبقةَ محتواها، فلا تُرسَم في غير الحبّة. وتلك أطولُ محدِّدًا، فهنا
+   ‏`:not(.fullscreen):not(.web)` وصنفُ رمز الإغلاق كي يغلب تخصيصُها (قِيس: بدونها بقيت الزاويةُ ‏`.titlebar-right`). ── */
+html[dir="rtl"] .monaco-workbench[dir="rtl"].floating-panels.modern-ui-frosted-glass:not(.modern-ui-compact):not(.fullscreen):not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container > .titlebar-right > .window-controls-container:has(> .window-max-restore.codicon-chrome-restore) > .window-icon.window-close.codicon-chrome-close::after {
+	left: -200px;
+}
+
+/* ── 48. حبّةُ الأزرار المرسومة بالهامش الخارجيّ عن حافّة النافذة (‏patches/mihrab-glass.css القسم ٧أ) — **يسارًا**، والجهةُ
+   الأخرى فجوةُ القاعدة 41. هامشٌ متماثلٌ في ورقة الزجاج كان يغلب هامشَ 41 تخصيصًا، فيقع شريطُ أدوات التخطيط على طرف حبّة
+   الشريط المقوَّس (مراجعةُ الشيفرة). بالأزرار المرسومة وحدها: مع أزرار النظام الحاويةُ مكانُ طبقتها بعرض ‎138‎ عند الحافّة. ── */
+html[dir="rtl"] .monaco-workbench[dir="rtl"].floating-panels.modern-ui-frosted-glass:not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container > .titlebar-right > .window-controls-container:has(> .window-icon) {
+	margin-left: calc(var(--modern-ui-floating-card-outer-margin) * var(--mihrab-titlebar-unit, 1));
 }
