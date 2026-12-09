@@ -367,7 +367,9 @@ function fakeVscode(initial, opts = {}) {
           onDidDispose: (fn) => { on.dispose.push(fn); return { dispose() {} }; },
           dispose: () => { if (!panel.disposed) { panel.disposed = true; on.dispose.forEach((fn) => fn()); } },
           reveal: () => { panel.revealed = (panel.revealed || 0) + 1; },
-          send: async (m) => { await Promise.all(on.msg.map((fn) => fn(m))); },
+          // رسالةُ الصفحة تحمل المظهرَ دائمًا (‏[AC-03/04]): ما لم يذكره الاختبارُ فالمظهرُ الافتراضيّ.
+          send: async (m) => { await Promise.all(on.msg.map((fn) => fn(m && ["preview", "preset", "accept"].includes(m.type) && !("look" in m)
+            ? { ...m, look: { frosted: true, opacity: 80, glow: 100 } } : m))); },
         };
         panels.push(panel);
         return panel;
@@ -543,6 +545,21 @@ test("[AC-02] معاينةُ أداةٍ لم تُعتمَد ولم تُلغَ (�
   g.store[A.PICKER_PENDING_KEY] = "oops";
   A.activateAccent(g.vs, g.context); await settle();
   assert.strictEqual(g.cfg["mihrab.appearance.accentColor"], "amber");
+});
+
+test("[AC-03/04] والمظهرُ الذي عاينته الأداةُ يعود عند الإقلاع: المكتوبُ كما كان، وغيرُ المكتوب يُمحى", async () => {
+  const f = fakeVscode({ "mihrab.appearance.accentColor": "lapis", "workbench.modernUIFrostedGlass": false,
+    "workbench.modernUIFrostedGlassOpacity": 50, "mihrab.appearance.glowStrength": 20 });
+  f.store[A.PICKER_PENDING_KEY] = { id: "lapis", hex: "", look: { frosted: null, opacity: 90, glow: null } };
+  A.activateAccent(f.vs, f.context); await settle();
+  assert.strictEqual(f.cfg["workbench.modernUIFrostedGlassOpacity"], 90);
+  assert.ok(!("workbench.modernUIFrostedGlass" in f.cfg), "الزجاجُ المُطفأُ في المعاينة بقي");
+  assert.ok(!("mihrab.appearance.glowStrength" in f.cfg), "قوّةُ المعاينة بقيت");
+  // وحالةٌ من قبل هذا الحقل (بلا ‏look) لا تمسّ المظهر.
+  const g = fakeVscode({ "mihrab.appearance.accentColor": "lapis", "mihrab.appearance.glowStrength": 20 });
+  g.store[A.PICKER_PENDING_KEY] = { id: "lapis", hex: "" };
+  A.activateAccent(g.vs, g.context); await settle();
+  assert.strictEqual(g.cfg["mihrab.appearance.glowStrength"], 20);
 });
 
 test("[AC-02] القائمةُ تنتظر معاينتَها قبل فتح الأداة، وأداةٌ مفتوحةٌ تُبرَز بدل القائمة", async () => {

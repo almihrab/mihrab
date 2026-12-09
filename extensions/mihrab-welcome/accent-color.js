@@ -549,6 +549,61 @@ function readLook(vscode) {
 }
 
 /**
+ * ‏[AC-03/04] مدى المظهر لأداة الالتقاط: الشفافيّةُ المعروضة ‏`offset − opacity` ‏= ‎100‎ − كثافةِ البطاقة، والكثافةُ
+ * ‏`tint + opacity − 80` (‏glassFor) — فالإزاحةُ من النموذج لا رقمٌ يُنسى حين تتغيّر الكثافة.
+ */
+const LOOK_MODEL = Object.freeze({ min: OPACITY_MIN, max: OPACITY_MAX, offset: Math.round(100 - MODEL.glass.tint * 100 + OPACITY_DEFAULT) });
+
+/** مفاتيحُ المظهر الثلاثة: ‏`[حقل، قسم، مفتاح، افتراض]`. */
+const LOOK_KEYS = [["frosted", "workbench", FROSTED_KEY, true], ["opacity", "workbench", OPACITY_KEY, OPACITY_DEFAULT],
+  ["glow", SECTION, GLOW_KEY, 100]];
+
+/** يصدّق مظهرًا آتيًا من الصفحة: الأنواعُ والمدى كما يكتبها الإعداد — وما سواه ‏null (لا يُقصَر على المدى فيُكتب ما لم يُطلب). */
+function checkLook(l) {
+  if (!l || typeof l !== "object" || typeof l.frosted !== "boolean") return null;
+  const { opacity, glow } = l;
+  if (typeof opacity !== "number" || !Number.isFinite(opacity) || opacity < OPACITY_MIN || opacity > OPACITY_MAX) return null;
+  if (!Number.isInteger(glow) || glow < 0 || glow > 100) return null;
+  return { frosted: l.frosted, opacity, glow };
+}
+
+/** القيمُ المكتوبةُ في إعدادات المستخدم كما هي (‏null: غيرُ مكتوبة) — ما يُعاد إليه عند الإلغاء. */
+function lookGlobals(vscode) {
+  const out = {};
+  for (const [f, section, key] of LOOK_KEYS) {
+    const ins = vscode.workspace.getConfiguration(section).inspect(key);
+    out[f] = ins && ins.globalValue !== undefined ? ins.globalValue : null;
+  }
+  return out;
+}
+
+/** يكتب المظهرَ: ما تغيّر وحدَه، والقيمةُ التي تساوي الافتراضَ تُمحى بدل أن تُكتب. */
+async function writeLook(vscode, look) {
+  for (const [f, section, key, def] of LOOK_KEYS) {
+    const conf = vscode.workspace.getConfiguration(section);
+    if (conf.get(key, def) === look[f]) continue;
+    const ins = conf.inspect(key);
+    const d = ins && ins.defaultValue !== undefined ? ins.defaultValue : def;
+    await conf.update(key, look[f] === d ? undefined : look[f], vscode.ConfigurationTarget.Global);
+  }
+}
+
+/** يعيد القيمَ المكتوبةَ كما كانت (‏lookGlobals)، ولا يكتب ما لم يتغيّر. */
+async function restoreLook(vscode, prev) {
+  for (const [f, section, key] of LOOK_KEYS) {
+    const conf = vscode.workspace.getConfiguration(section);
+    const was = prev && prev[f] !== null && prev[f] !== undefined ? prev[f] : undefined;
+    const ins = conf.inspect(key);
+    if ((ins ? ins.globalValue : undefined) !== was) await conf.update(key, was, vscode.ConfigurationTarget.Global);
+  }
+}
+
+/** التوهّجُ الذي يُرسَم فعلًا بهذا اللون المقرَّب وهذا المظهر في كلّ سمة (‏glowFor) — أو ‏null بلا زجاج. */
+function glowOf(fit, look) {
+  return look.frosted ? { dark: glowFor(fit.dark, THEMES.dark, look), light: glowFor(fit.light, THEMES.light, look) } : null;
+}
+
+/**
  * ما نكتبه لأيّ لونٍ في القائمة أو للّون المخصَّص الحاليّ، لكلّ كتلة — لاستعادة الملكيّة حين تغيب حالتُنا كلُّها:
  * كلُّ مفتاحٍ في الملفّ قيمتُه إحدى هذه نعدّه لنا (ولا يُستعاد ما عدّله المستخدم).
  */
@@ -699,17 +754,26 @@ async function pickCustom(vscode, previousId, ctx = {}) {
   const start = prevId === CUSTOM_ID && parseHex(previousHex)
     ? { hex: toHex(parseHex(previousHex)), preset: null }
     : { hex: (preset || ACCENTS[0])[side], preset: (preset || ACCENTS[0]).id };
+  // ‏[AC-03/04] والمظهرُ معه: تبدأ الأداةُ به، ويُعاد ما كان مكتوبًا منه عند الإلغاء.
+  start.look = readLook(vscode);
+  const previousLook = lookGlobals(vscode);
   const write = async (choice) => {
-    if (choice.id) return setAccent(vscode, choice.id);
-    await conf().update(CUSTOM_KEY, toHex(parseHex(choice.hex)), vscode.ConfigurationTarget.Global);
-    if (conf().get(ACCENT_KEY, DEFAULT_ID) !== CUSTOM_ID) await setAccent(vscode, CUSTOM_ID);
+    if (choice.id) await setAccent(vscode, choice.id);
+    else {
+      await conf().update(CUSTOM_KEY, toHex(parseHex(choice.hex)), vscode.ConfigurationTarget.Global);
+      if (conf().get(ACCENT_KEY, DEFAULT_ID) !== CUSTOM_ID) await setAccent(vscode, CUSTOM_ID);
+    }
+    if (choice.look) await writeLook(vscode, choice.look);
   };
   const state = ctx.state;
-  if (state) await state.update(PICKER_PENDING_KEY, { id: prevId, hex: previousHex });
+  if (state) await state.update(PICKER_PENDING_KEY, { id: prevId, hex: previousHex, look: previousLook });
   const clearPending = async () => { if (state) await state.update(PICKER_PENDING_KEY, undefined); };
   const icon = (n) => vscode.Uri.joinPath(ctx.extensionUri, "media", `accent-picker-${n}.svg`);
   return openPicker(vscode, {
     start,
+    model: LOOK_MODEL,
+    checkLook,
+    glowOf,
     presets: ACCENTS.map((a) => ({ id: a.id, label: a.label, dark: a.dark, light: a.light })),
     fit: (hex) => (parseHex(hex) ? resolveAccent(CUSTOM_ID, hex) : null),
     fitPreset: (id) => {
@@ -721,6 +785,7 @@ async function pickCustom(vscode, previousId, ctx = {}) {
     onAccept: async (choice) => { await write(choice); await clearPending(); },
     onCancel: async () => {
       await restoreAccent(vscode, prevId, previousHex);
+      await restoreLook(vscode, previousLook);
       await clearPending();
     },
   });
@@ -818,6 +883,8 @@ function activateAccent(vscode, context) {
   queue = queue.then(async () => {
     if (pending && typeof pending === "object" && typeof pending.id === "string") {
       await restoreAccent(vscode, pending.id, typeof pending.hex === "string" ? pending.hex : "");
+      // ‏[AC-03/04] والمظهرُ الذي عاينته (حالةٌ قبل هذا الحقل لا ‏look فيها: لم تُعايِن مظهرًا).
+      if (pending.look && typeof pending.look === "object") await restoreLook(vscode, pending.look);
       await state.update(PICKER_PENDING_KEY, undefined);
     }
   }).catch((e) => console.error("[AC-02] تعذّرت إعادةُ ما قبل أداة الالتقاط:", e));
@@ -862,6 +929,13 @@ module.exports = {
   alphaByte,
   lookOf,
   readLook,
+  LOOK_MODEL,
+  LOOK_KEYS,
+  checkLook,
+  lookGlobals,
+  writeLook,
+  restoreLook,
+  glowOf,
   alphaHex,
   GLOW_KEY,
   OPACITY_KEY,
