@@ -457,6 +457,9 @@ async function checkTitlebar(cdp, tag, mihrab, glass = true) {
       cls: tb.classList.contains("mihrab-titlebar-card"), counterZoom: tc.classList.contains("counter-zoom"),
       fullscreen: document.querySelector(".monaco-workbench").classList.contains("fullscreen"), content, vh: innerHeight,
       controls: ri(document.querySelector(".part.titlebar .window-controls-container")),
+      // ‏[WCO-01] الأزرارُ التي يرسمها المحرّرُ نفسُه (افتراضُ محراب على ويندوز ولينكس) — المرئيّةُ منها.
+      cbox: r(document.querySelector(".part.titlebar .window-controls-container")),
+      icons: [...document.querySelectorAll(".part.titlebar .window-controls-container > .window-icon")].filter(e => e.getBoundingClientRect().width > 0).map(r),
       cardsTop: cards.length ? Math.min(...cards.map(x => x.t)) : null,
       cardsL: cards.length ? Math.min(...cards.map(x => x.l)) : null, cardsR: cards.length ? Math.max(...cards.map(x => x.r)) : null,
       wb, sbPad, wco: wco && wco.visible ? wco.getTitlebarAreaRect().height : null, zoom: zf };
@@ -482,8 +485,16 @@ async function checkTitlebar(cdp, tag, mihrab, glass = true) {
     else bad(`${tag}البطاقاتُ تبدأ عند حافّة الشريط`, `${m.cardsTop.toFixed(1)} ≠ ${m.bar.b.toFixed(1)} — الشبكةُ لم تُعِد التوزيع`);
   }
   // أزرارُ النافذة الأصليّة تتبع الارتفاع (العمليّةُ الرئيسيّة تطرح بكسلًا للإطار: ‏`height - 1`، ‏windowImpl.ts).
-  // وعلى ويندوز بشريطٍ مخصَّص تُرسَم دائمًا (‏WCO) — غيابُها هنا فشلٌ لا تخطٍّ (مراجعةُ الاختبارات)، إلّا في الشاشة الكاملة.
-  if (m.wco === null && process.platform === "win32" && !m.fullscreen) bad(`${tag}أزرارُ النافذة بارتفاع الشريط`, "‏windowControlsOverlay غائبٌ أو غيرُ مرئيّ");
+  // وعلى ويندوز بشريطٍ مخصَّص تُرسَم دائمًا — غيابُها هنا فشلٌ لا تخطٍّ (مراجعةُ الاختبارات)، إلّا في الشاشة الكاملة.
+  // ومنذ ‏[WCO-01] يرسمها المحرّرُ نفسُه افتراضًا (لا طبقةَ نظام): ثلاثةُ أزرارٍ مرئيّةٍ في حاويةٍ بارتفاع الشريط كلِّه.
+  // يُقاس طرفا الحاوية لا صندوقُ كلّ زرّ: بالتكبير (+1) يطول الصندوقُ إلى ‏57.6 في شريطٍ ‏48 (قِيس، والرمزُ في وسط الشريط) —
+  // فيضُ خلفيّة المرور هذا من عمل أزرار النافذة (‏#131) ومؤجَّلٌ إليه، لا من هذا المسبار.
+  if (m.wco === null && process.platform === "win32" && !m.fullscreen) {
+    // ‏r لا ‏ri؛ ومع «مضادّة التكبير» (التصغير) تُقرأ الحاويةُ بوحدات العنصر المكبَّر: طرفا الشريط × التكبير (قِيس: ‏48 = 57.6 × 0.83).
+    const c = m.cbox, f = m.counterZoom ? m.zoom : 1;
+    if (m.icons.length === 3 && c && near(c.t, m.bar.t * f) && near(c.b, m.bar.b * f)) ok(`${tag}أزرارُ النافذة بارتفاع الشريط`, `يرسمها المحرّر: ${(c.b - c.t).toFixed(1)}px`);
+    else bad(`${tag}أزرارُ النافذة بارتفاع الشريط`, `لا طبقةَ نظامٍ ولا ثلاثةُ أزرارٍ يرسمها المحرّرُ في حاويةٍ بطرفَي الشريط — ${m.icons.length} زرًّا، ${JSON.stringify(c)}`);
+  }
   if (m.wco !== null) {
     // ‏getTitlebarAreaRect بنقاط الصفحة المكبَّرة (قِيس: ‎48‎ بتكبيرٍ واحدٍ لأزرارٍ ‎57px‎ فعليًّا) — فتُقارَن بالبكسلات الفعليّة.
     const want = Math.round(wantH * m.zoom) - 1, got = m.wco * m.zoom;
