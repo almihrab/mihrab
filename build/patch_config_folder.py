@@ -53,14 +53,9 @@ for _s in (sys.stdout, sys.stderr):
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-# مصدرُ ملفّات الـTS الجديدة. المرقِّع يعمل في موضعين: من مستودع محراب (build/)،
-# ومن داخل شجرة المنبع بعد أن ينسخه build.sh (‏.mihrab-core بجانبه). فالبحثُ لا
-# الافتراض: مسارٌ ثابتٌ واحد كان سيعمل محلّيًّا ويخفق في البناء الحقيقيّ وحده.
-_CORE_CANDIDATES = [
-    os.path.join(os.path.dirname(HERE), "patches", "core"),
-    os.path.join(HERE, ".mihrab-core"),
-]
-CORE = next((p for p in _CORE_CANDIDATES if os.path.isdir(p)), _CORE_CANDIDATES[0])
+# مصدرُ ملفّات الـTS الجديدة: ‏patches/core في المستودع نفسِه — المنفِّذُ يشغّل المرقِّعَ من مكانه في البناء
+# والتشغيلِ الحيّ معًا، فلا نسخةَ له في موضعٍ آخر [L3-03].
+CORE = os.path.join(os.path.dirname(HERE), "patches", "core")
 
 # ملفّاتٌ جديدة تُنسَخ إلى شجرة المنبع (لا مراسي لها — تُفحَص بالوجود في L0/L2).
 NEW_FILES = [

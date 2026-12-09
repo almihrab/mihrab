@@ -75,17 +75,13 @@ for _s in (sys.stdout, sys.stderr):
         pass
 
 
-# عناوينُ المشروع من urls.json. من المستودع: ‏`build/lib` بجواره. ومن نسخته في شجرة المنبع
-# (‏build.sh ينسخه `.mihrab-patch-*.py` إلى `$ROOT/.upstream` ويشغّله سكربتُ المنبع هناك):
-# ‏`MIHRAB_URLS_LIB` يصدّره build.sh، و`../build/lib` لمن يعيد بناءَ المنبع بيده بلا build.sh
-# [URL-04]. ويُستورَد بلا بايتكود: لا يترك المرقِّعُ `__pycache__` في build/lib.
+# عناوينُ المشروع من urls.json عبر ‏`build/lib` بجوار المرقِّع: المنفِّذُ يشغّله من مكانه في المستودع
+# [URL-04 · L3-03]. ويُستورَد بلا بايتكود: لا يترك المرقِّعُ `__pycache__` في build/lib.
 _HERE = os.path.dirname(os.path.abspath(__file__))
-_LIB = next((d for d in (os.path.join(_HERE, "lib"), os.environ.get("MIHRAB_URLS_LIB", ""),
-                         os.path.join(_HERE, os.pardir, "build", "lib"))
-             if d and os.path.isfile(os.path.join(d, "urls.py"))), None)
-if _LIB is None:
-    sys.exit("❌ لا build/lib/urls.py بجوار المرقِّع ولا في MIHRAB_URLS_LIB ولا في ../build/lib — "
-             "عناوينُ المشروع منه [URL-04]")
+_LIB = os.path.join(_HERE, "lib")
+if not os.path.isfile(os.path.join(_LIB, "urls.py")):
+    sys.exit("❌ لا build/lib/urls.py بجوار المرقِّع (" + _HERE + ") — يُشغَّل من build/ في المستودع "
+             "(‏patches/apply.py)، لا من نسخةٍ في موضعٍ آخر [URL-04]")
 _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True
 sys.path.insert(0, _LIB)
 try:

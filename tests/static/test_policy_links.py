@@ -151,15 +151,23 @@ report(r.returncode == 0 and not cache,
        "حارسُ الرابط لا يكتب __pycache__ في site/sitegen ولا build/lib ولو سُمح بالبايتكود",
        f"خرج {r.returncode}، و__pycache__ {'موجود' if cache else 'غائب'}، {r.stderr.strip()[-300:]!r}")
 
-# ‏[URL-04] المرقِّعُ يُنسَخ إلى شجرة المنبع (‏`.mihrab-patch-policy-links.py`) ويُشغَّل هناك، فلا
-# ‏`build/lib` بجواره: يقرؤه من `MIHRAB_URLS_LIB`، وبلاه يسقط برسالته لا برابطٍ ناقص.
+# ‏[URL-04 · L3-03] المرقِّعُ يقرأ urls.py من build/lib بجواره وحده: المنفِّذُ يشغّله من مكانه في المستودع.
+# من build/ يُرقِّع ولا يترك ‏`__pycache__` في build/lib ولو سُمح بالبايتكود؛ ونسخةٌ خارجَه تسقط برسالتها
+# ولا تمسّ ملفًّا — لا بحثَ في متغيّرٍ أو مجلّدٍ أبٍ يجعلها تعمل بعنوانٍ من غير مكانه. فالنسخةُ في
+# ‏`<جذر>/.upstream` (‏`../build/lib` موجود) ومع `MIHRAB_URLS_LIB` مضبوطًا: لو عاد أيُّ البحثين لعملت.
 with tempfile.TemporaryDirectory() as tmp:
-    up = os.path.join(tmp, "up")
-    os.makedirs(up)
-    copy = os.path.join(up, ".mihrab-patch-policy-links.py")
-    shutil.copy(os.path.join(ROOT, "build", "patch_policy_links.py"), copy)
+    r_root = os.path.join(tmp, "r")
+    lib = os.path.join(r_root, "build", "lib")
+    os.makedirs(lib)
+    shutil.copy(os.path.join(ROOT, "build", "lib", "urls.py"), lib)
+    shutil.copy(os.path.join(ROOT, "urls.json"), r_root)
+    in_repo = os.path.join(r_root, "build", "patch_policy_links.py")
+    shutil.copy(os.path.join(ROOT, "build", "patch_policy_links.py"), in_repo)
+    stray = os.path.join(r_root, ".upstream", "patch_policy_links.py")
+    os.makedirs(os.path.dirname(stray))
+    shutil.copy(in_repo, stray)
 
-    def run_copy(env_lib):
+    def run_from(script, **extra):
         src = os.path.join(tmp, "src")
         shutil.rmtree(src, ignore_errors=True)
         for rel, text in clean.items():
@@ -168,11 +176,9 @@ with tempfile.TemporaryDirectory() as tmp:
             with open(p, "w", encoding="utf-8", newline="") as f:
                 f.write(text)
         # ولا راياتِ بايتكودٍ موروثة: حزامُ المُصابات يشغّل بلا بايتكود فيُخفي ما يُقاس هنا.
-        env = {k: v for k, v in os.environ.items()
-               if k not in ("MIHRAB_URLS_LIB", "PYTHONDONTWRITEBYTECODE", "PYTHONPYCACHEPREFIX")}
-        if env_lib:
-            env["MIHRAB_URLS_LIB"] = env_lib
-        rr = subprocess.run([sys.executable, copy, src], env=env, capture_output=True, text=True,
+        env = {k: v for k, v in os.environ.items() if k not in ("PYTHONDONTWRITEBYTECODE", "PYTHONPYCACHEPREFIX")}
+        env.update(extra)
+        rr = subprocess.run([sys.executable, script, src], env=env, capture_output=True, text=True,
                             encoding="utf-8", timeout=60)
         got = {}
         for rel in clean:
@@ -180,33 +186,17 @@ with tempfile.TemporaryDirectory() as tmp:
                 got[rel] = f.read()
         return rr, got
 
-    # محمِّلٌ في جذرٍ مؤقّت (‏urls.py يجد urls.json فوقه بمستويين): يُقاس أنّ الاستيرادَ لا يكتب
-    # ‏`__pycache__` بجواره، بمعزلٍ عن غيره ممّن يستورده في الشجرة الحقيقيّة.
-    lib = os.path.join(tmp, "r", "build", "lib")
-    os.makedirs(lib)
-    shutil.copy(os.path.join(ROOT, "build", "lib", "urls.py"), lib)
-    shutil.copy(os.path.join(ROOT, "urls.json"), os.path.join(tmp, "r"))
-    r1, got1 = run_copy(lib)
-    r2, got2 = run_copy("")
+    r1, got1 = run_from(in_repo)
     leak = os.path.isdir(os.path.join(lib, "__pycache__"))
-    # وفي موضعه الحقيقيّ (‏`<جذر>/.upstream`) بلا متغيّر: من يعيد بناءَ المنبع بيده.
-    up_real = os.path.join(tmp, "r", ".upstream")
-    os.makedirs(up_real)
-    shutil.copy(copy, up_real)
-    copy_saved, copy = copy, os.path.join(up_real, ".mihrab-patch-policy-links.py")
-    r3, got3 = run_copy("")
-    copy = copy_saved
+    r2, got2 = run_from(stray, MIHRAB_URLS_LIB=lib)
 report(r1.returncode == 0 and got1 == done and not leak,
-       "نسخةُ شجرة المنبع: تقرأ urls.json من MIHRAB_URLS_LIB وتُرقِّع بالرابط",
-       f"خرج {r1.returncode}، {r1.stderr.strip()[-200:]!r}")
-report(r2.returncode != 0 and got2 == clean and "MIHRAB_URLS_LIB" in r2.stderr,
-       "نسخةٌ في مجلّدٍ غريبٍ بلا MIHRAB_URLS_LIB: تسقط برسالتها ولا تمسّ ملفًّا",
+       "من build/ في المستودع: تقرأ urls.json عبر build/lib بجوارها وتُرقِّع بالرابط، بلا __pycache__",
+       f"خرج {r1.returncode}، و__pycache__ {'موجود' if leak else 'غائب'}، {r1.stderr.strip()[-200:]!r}")
+report(r2.returncode != 0 and got2 == clean and "build/lib/urls.py" in r2.stderr,
+       "نسخةٌ خارجَ build/ (في .upstream، ومع MIHRAB_URLS_LIB): تسقط برسالتها ولا تمسّ ملفًّا",
        f"خرج {r2.returncode}، {r2.stderr.strip()[-200:]!r}")
-report(r3.returncode == 0 and got3 == done,
-       "نسخةٌ في <جذر>/.upstream بلا MIHRAB_URLS_LIB: تجد ../build/lib وتُرقِّع",
-       f"خرج {r3.returncode}، {r3.stderr.strip()[-200:]!r}")
 
-TOTAL = 12
+TOTAL = 11
 if ran != TOTAL:
     print(f"  ❌ شُغِّلت {ran} حالةً لا {TOTAL} — حالةٌ سقطت من الجدول")
     bad += 1
