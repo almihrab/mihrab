@@ -5483,6 +5483,76 @@
       "guard": "python tests/static/lint_patchers.py"
     },
     {
+      "id": "hc-outline-other-color",
+      "file": "patches/core/037-window-controls-hover-outline.patch",
+      "old": "+\toutline: 1px dashed var(--vscode-toolbar-hoverOutline);",
+      "new": "+\toutline: 1px dashed var(--vscode-focusBorder);",
+      "expect": "لا تضيف الإطارَ المنقَّط بلون toolbar.hoverOutline",
+      "why": "[HC-01] إطارٌ بلون التمييز يُرسَم في كلّ السمات، فوق حبّة الزجاج.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "hc-outline-not-applied",
+      "file": "patches/manifest.py",
+      "old": "    (\"diff\", \"patches/core/037-window-controls-hover-outline.patch\", None),\n",
+      "new": "",
+      "expect": "ليست في APPLY_STEPS",
+      "why": "[HC-01] الرقعةُ في المستودع ولا تُطبَّق في البناء.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "hc-outline-normal-theme-outline",
+      "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+      "old": "    \"titleBar.activeBackground\": \"#0A161C\",\n",
+      "new": "    \"titleBar.activeBackground\": \"#0A161C\",\n    \"toolbar.hoverOutline\": \"#31A796\",\n",
+      "expect": "تعطي toolbar.hoverOutline لونًا",
+      "why": "[HC-01] إطارٌ منقَّطٌ فوق حبّة الأزرار الزجاجيّة في السمة الداكنة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "hc-outline-hc-transparent",
+      "file": "extensions/mihrab-themes/themes/mihrab-hc-dark-color-theme.json",
+      "old": "    \"contrastActiveBorder\": \"#FFD479\",\n",
+      "new": "    \"contrastActiveBorder\": \"#FFD479\",\n    \"toolbar.hoverOutline\": \"#00000000\",\n",
+      "expect": "غائبٌ أو شفّاف",
+      "why": "[HC-01] إطارٌ شفّافٌ في التباين العالي: الرقعةُ تُطبَّق ولا يُرى شيء.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "hc-outline-second-hunk",
+      "file": "patches/core/037-window-controls-hover-outline.patch",
+      "old": " .monaco-workbench .part.titlebar.light .window-controls-container > .window-icon:hover {\n",
+      "new": " .monaco-workbench .part.titlebar.light .window-controls-container > .window-icon:hover {\n@@ -400,3 +402,4 @@\n .monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-close:hover {\n \tbackground-color: rgba(232, 17, 35, 0.9);\n+\toutline: none;\n }\n",
+      "expect": "ليست ملفًّا واحدًا بكتلةٍ واحدة",
+      "why": "[HC-01] كتلةٌ ثانيةٌ تلغي الإطارَ على الإغلاق والأولى سليمة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "hc-outline-wrong-rule",
+      "file": "patches/core/037-window-controls-hover-outline.patch",
+      "old": " .monaco-workbench .part.titlebar .window-controls-container > .window-icon:hover {\n",
+      "new": " .monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-close:hover {\n",
+      "expect": "لا قاعدةِ المرور على أزرار النافذة",
+      "why": "[HC-01] الإطارُ على الإغلاق وحده.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "hc-outline-sheet-override",
+      "file": "patches/mihrab-glass.css",
+      "old": "\t\t\tbackground-color: color-mix(in srgb, currentColor 14%, transparent);\n",
+      "new": "\t\t\tbackground-color: color-mix(in srgb, currentColor 14%, transparent);\n\t\t\toutline: none;\n",
+      "expect": "قاعدةٌ في أوراقنا تمسّ إطارَ أزرار النافذة",
+      "why": "[HC-01] قاعدةٌ في أوراقنا تُحمَّل بعد المنبع فتلغي الإطار.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
       "id": "window-controls-relaunch-setting-value",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
