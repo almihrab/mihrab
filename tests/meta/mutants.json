@@ -1771,6 +1771,46 @@
       "why": "‏/tmp يُطبَّع داخل أيّ مسارٍ على لينكس."
     },
     {
+      "id": "timeout-zero-accepted",
+      "guardFile": "tests/meta/dump_norm.test.mjs",
+      "guard": "node --test tests/meta/dump_norm.test.mjs",
+      "file": "tests/meta/dump_norm.mjs",
+      "old": "  if (!/^[1-9][0-9]*$/.test(raw)) return",
+      "new": "  if (!/^[0-9]+$/.test(raw)) return",
+      "expect": "«0» قُبل",
+      "why": "[PF-03] ‏`--timeout 0` يُقبَل، و`spawnSync` بمهلة صفرٍ بلا مهلة: حارسٌ علِق يعلّق التشغيلَ كلَّه بصمت."
+    },
+    {
+      "id": "timeout-default-not-600",
+      "guardFile": "tests/meta/dump_norm.test.mjs",
+      "guard": "node --test tests/meta/dump_norm.test.mjs",
+      "file": "tests/meta/dump_norm.mjs",
+      "old": "export const GUARD_TIMEOUT_DEFAULT_S = 600;",
+      "new": "export const GUARD_TIMEOUT_DEFAULT_S = 60;",
+      "expect": "مهلةُ الحارس الافتراضيّة ليست 600 ثانية",
+      "why": "[PF-03] تشغيلٌ بلا `--timeout` يتغيّر سلوكُه صامتًا: مهلةٌ أقصرُ تقطع L0 على الشجرة السليمة في كلّ مُصاب."
+    },
+    {
+      "id": "timeout-wiring-dropped",
+      "guardFile": "tests/meta/dump_norm.test.mjs",
+      "guard": "node --test tests/meta/dump_norm.test.mjs",
+      "file": "tests/meta/mutation.mjs",
+      "old": "timeout: TIMEOUT.seconds * 1000,",
+      "new": "timeout: 600_000,",
+      "expect": "runGuard لا يمرّر مهلةَ --timeout إلى spawnSync",
+      "why": "[PF-03] ‏runGuard يعود إلى مهلةٍ ثابتة: ‏`--timeout` يُقبَل ويُتجاهَل، ورسالةُ الانقطاع تقول «بعد 1800 ثانية» وقد قطعت عند 600 (مراجعةُ الاختبارات)."
+    },
+    {
+      "id": "timeout-message-fixed",
+      "guardFile": "tests/meta/dump_norm.test.mjs",
+      "guard": "node --test tests/meta/dump_norm.test.mjs",
+      "file": "tests/meta/mutation.mjs",
+      "old": "why: `ETIMEDOUT بعد ${TIMEOUT.seconds} ثانية",
+      "new": "why: `ETIMEDOUT بعد 600 ثانية",
+      "expect": "رسالةُ الانقطاع لا تسمّي المهلةَ المقروءة",
+      "why": "[PF-03] رسالةُ الانقطاع تذكر رقمًا ثابتًا لا المهلةَ المقروءة، فتكذب حين يُرفع `--timeout` (مراجعةُ الاختبارات)."
+    },
+    {
       "id": "det-open-noenc",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py",
@@ -7170,8 +7210,8 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "tests/meta/dump_norm.test.mjs",
-      "old": "import { dumpText, failureText, makeNorm } from \"./dump_norm.mjs\";",
-      "new": "import { dumpText, failureText, makeNorm } from \"../meta/dump_norm.mjs\";",
+      "old": "import { GUARD_TIMEOUT_DEFAULT_S, dumpText, failureText, makeNorm, parseTimeout } from \"./dump_norm.mjs\";",
+      "new": "import { GUARD_TIMEOUT_DEFAULT_S, dumpText, failureText, makeNorm, parseTimeout } from \"../meta/dump_norm.mjs\";",
       "expect": "[TST-02]",
       "why": "[TST-02] استيرادُ ESM من مجلّدٍ شقيق (‏`from \"../…\"`): أرجحُ ما ينكسر حين تنفصل الموضوعاتُ في طبقات، ولا `HERE` فيه ولا `ROOT` (مراجعةُ الجولة الأولى)."
     },
