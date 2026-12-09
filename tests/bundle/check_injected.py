@@ -655,7 +655,7 @@ def _win32_tree_registry():
     errs = _iss_registry_errors(iss, ft.WIN_ICONS, set(B.BRANDING_FILETYPES_WIN) | {"code"})
     assert not errs, ("سجلُّ ويندوز في build/win32/code.iss: " + " · ".join(errs[:6])
                       + (f" …و{len(errs) - 6} غيرُها" if len(errs) > 6 else "")
-                      + " — رقعةُ أيقونات الأنواع لم تُطبَّق؟ تحقّق من .mihrab-patch-filetype-icons.py في الحقن")
+                      + " — رقعةُ أيقونات الأنواع لم تُطبَّق؟ تحقّق من خطوة patch_filetype_icons.py في سجلّ المنفِّذ")
     print(f"  ↳ {len(ft.WIN_ICONS)} امتدادًا بأيقونتها في سجلّ ويندوز")
 
 
@@ -1350,26 +1350,21 @@ def _titlebar_card_shipped():
         "متغيّرُ زجاج الإشعارات ليس على القشرة في الورقة المشحونة — على العنصر شفّافٌ كلُّه")
 
 
-@check("خطّ AR-02: @font-face بملفٍّ مجاور في CSS المشحون (مشروط بتوريد الخطّ)")
+@check("خطّ AR-02: @font-face بملفٍّ مجاور في CSS المشحون")
 def _arabic_font_shipped():
-    # الحقن مشروط بتوريد بايتات الخطّ (سقوط رشيق)؛ لا يمكن جعله غير مشروط وإلّا فشل حين لا خطّ.
-    # الإشارة: الملفّ المُجهَّز في .upstream/ (ما نسخه build.sh فعلًا حين وُجد المصدر).
+    # الخطُّ إلزاميٌّ في البناء: المنفِّذُ (‏patches/apply.py) يتوقّف إن غاب قبل أن يمسّ الشجرة، وbuild.sh يفحص
+    # الخطّةَ جافّةً قبل المنبع — فحزمةٌ بلا @font-face عطبٌ لا «سقوطٌ رشيق».
     if not os.path.isfile(CSS):
         return  # لا حزمة — يتخطّى الإطار العامّ أصلًا، وهذا احتياط
-    staged = os.path.join(ROOT, ".upstream", ".mihrab-kawkab-mono.woff2")
-    src_default = os.path.join(ROOT, "patches", "fonts", "kawkab-mono.woff2")
-    if not (os.path.isfile(staged) or os.path.isfile(src_default) or os.environ.get("MIHRAB_ARABIC_FONT")):
-        print("  ⏭️  خطّ Kawkab Mono غير مورَّد — @font-face غير محقون (سقوط رشيق مقصود؛ L0 يضمن الوصل).")
-        return
     css = _readtext(CSS)
-    # **المصدرُ ملفٌّ مجاورٌ لا data: — تصحيحُ عطبٍ مقيسٍ لا تفضيلُ صياغة.** الحقنُ زمنَ
-    # البناء (patch_bundle_extensions.py) يكتب data:font/woff2 لأنّ esbuild بلا مُحمِّلٍ
+    # **المصدرُ ملفٌّ مجاورٌ لا data: — تصحيحُ عطبٍ مقيسٍ لا تفضيلُ صياغة.** الترقيعُ زمنَ
+    # البناء (المنفِّذ، خطوةُ shell_assets) يكتب data:font/woff2 لأنّ esbuild بلا مُحمِّلٍ
     # لـ.woff2؛ وسياسةُ أمانِ محتوى القشرة لا تسمح بـdata: في font-src — فكان الوجهُ
     # **يُعلَن ولا يُحمَّل** (قِيس حيًّا: document.fonts تردّ «Kawkab Mono:error» و
     # securitypolicyviolation تقول «font-src data»). فصار build/patch_workbench_font.py
     # يكتب الوجهَ ملفًّا بجانب CSS ويعيد كتابة القاعدة ⇒ المصدرُ self بلا توسيعِ CSP [م-٢٥].
     assert "@font-face" in css and "Kawkab Mono" in css, (
-        "الخطّ مورَّد لكن @font-face/Kawkab Mono غائب عن CSS المشحون (فشل الحقن زمن البناء؟)")
+        "@font-face/Kawkab Mono غائب عن CSS المشحون — لم تُطبَّق خطوةُ shell_assets زمن البناء؟")
     assert "kawkab-mono.woff2" in css, (
         "قاعدةُ @font-face لا تشير إلى الملفّ المجاور — لم يعمل patch_workbench_font.py [م-٢٥]")
     assert "data:font/woff2" not in css, (

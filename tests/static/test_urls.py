@@ -236,45 +236,6 @@ else:
     report(False, "bash: ‏url_get", "لا bash في PATH")
     report(False, "bash: ‏url_get يُخفق", "لا bash في PATH")
 
-# ‏[URL-04] كلُّ مرقِّعٍ يُنسَخ إلى شجرة المنبع ويستورد urls — يُجمَع من build.sh لا يُكتَب هنا — يُشغَّل
-# من نسخته `.mihrab-patch-*.py` في مجلّدٍ بلا build/lib: مع `MIHRAB_URLS_LIB` يستورد ولا يترك
-# ‏`__pycache__`، وبلاه يسقط برسالته. ‏`run_name` غيرُ `__main__` فلا يُرقِّع شيئًا.
-import re as _re
-_bsh = open(os.path.join(ROOT, "build", "build.sh"), encoding="utf-8").read()
-_copied = _re.findall(r'cp -f "\$ROOT/build/(patch_\w+\.py)" "\$UP/', _bsh)
-readers = [f for f in _copied if _re.search(r"^\s*(?:import|from)\s+urls\b",
-                                            open(os.path.join(ROOT, "build", f), encoding="utf-8").read(), _re.M)]
-with_env, without_env = [], []
-with tempfile.TemporaryDirectory() as tmp:
-    lib = os.path.join(tmp, "r", "build", "lib")
-    os.makedirs(lib)
-    _sh.copy(LOADER, lib)
-    _sh.copy(os.path.join(ROOT, "urls.json"), os.path.join(tmp, "r"))
-    up = os.path.join(tmp, "up")
-    os.makedirs(up)
-    env0 = {k: v for k, v in os.environ.items()
-            if k not in ("MIHRAB_URLS_LIB", "PYTHONDONTWRITEBYTECODE", "PYTHONPYCACHEPREFIX")}
-    for f in readers:
-        copy = os.path.join(up, ".mihrab-" + f.replace("_", "-"))
-        _sh.copy(os.path.join(ROOT, "build", f), copy)
-        probe = "import runpy, sys; runpy.run_path(sys.argv[1], run_name='_probe')"
-        a = subprocess.run([sys.executable, "-c", probe, copy], env=dict(env0, MIHRAB_URLS_LIB=lib),
-                           capture_output=True, text=True, encoding="utf-8", timeout=60)
-        leak = os.path.isdir(os.path.join(lib, "__pycache__"))
-        if a.returncode != 0 or leak:
-            with_env.append(f + ": خرج " + str(a.returncode) + (" وترك __pycache__" if leak else "")
-                            + " " + a.stderr.strip()[-160:])
-        b = subprocess.run([sys.executable, "-c", probe, copy], env=env0,
-                           capture_output=True, text=True, encoding="utf-8", timeout=60)
-        if b.returncode == 0 or "MIHRAB_URLS_LIB" not in b.stderr:
-            without_env.append(f + ": خرج " + str(b.returncode))
-need = {"patch_policy_links.py", "patch_win_metadata.py"} - set(readers)
-report(not with_env and not need,
-       "المرقِّعاتُ المنسوخة: تستورد urls من MIHRAB_URLS_LIB ولا تترك __pycache__",
-       " ؛ ".join(with_env) + (" ؛ لم تُجمَع: " + " ".join(sorted(need)) if need else ""))
-report(not without_env and bool(readers),
-       "المرقِّعاتُ المنسوخة بلا MIHRAB_URLS_LIB: تسقط برسالتها", " ؛ ".join(without_env) or "لا مرقِّع")
-
 # ‏[URL-02] مزامنةُ التطوير تصيّر `package.json` فعلًا: تُشغَّل على شجرةٍ مؤقّتة ويُقرأ ما كتبته.
 # إبرةُ lint تقيس النصّ؛ وسطرُ `urls.render` يرد في الملفّ مرّتين، فحذفُ أحدهما يبقيهما معًا.
 import importlib.util as _ilu
@@ -545,7 +506,7 @@ _rel_bad = sorted(set(re.findall(r"\b(?:scp|ssh|rsync|MIHRAB_SITE_HOST|git\s+(?:
                                  _rel_code)))
 report(not _rel_bad, "[REL-01] لا خادمَ ولا git في السكربت", ", ".join(_rel_bad))
 
-TOTAL = 58
+TOTAL = 56
 if ran != TOTAL:
     print(f"  ❌ شُغِّلت {ran} حالةً لا {TOTAL} — حالةٌ سقطت من الجدول")
     bad += 1
