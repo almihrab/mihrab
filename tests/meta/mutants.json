@@ -14860,12 +14860,56 @@
       "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
     },
     {
-      "id": "hint-home-placeholder",
+      "id": "hint-home-key",
       "file": "site/build.py",
-      "old": "placeholder=\"%s  /\" aria-label=\"بحث\" aria-keyshortcuts=\"/\" ",
-      "new": "placeholder=\"%s\" aria-label=\"بحث\" aria-keyshortcuts=\"/\" ",
+      "old": "\n          '<kbd class=\"search-key\" aria-hidden=\"true\">/</kbd>'",
+      "new": "",
       "expect": "يستقبل «/» ولا يعلنه",
-      "why": "[AND-08] صندوقُ الصفحة الرئيسيّة يستقبل «/» ولا يعلنه: التلميحُ على حقل الترويسة الذي لا يستقبله.",
+      "why": "[AND-08] صندوقُ الصفحة الرئيسيّة يستقبل «/» ولا مفتاحَ يقوله للعين.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-header-key",
+      "file": "site/sitegen/templates.py",
+      "old": "\n           '<kbd class=\"search-key\" aria-hidden=\"true\">/</kbd>'",
+      "new": "",
+      "expect": "يستقبل «/» ولا يعلنه",
+      "why": "[AND-08] حقلُ الترويسة يستقبل «/» ولا مفتاحَ يقوله للعين.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-kbd-filter-key",
+      "file": "site/sitegen/pages.py",
+      "old": "'<kbd class=\"search-key\" aria-hidden=\"true\">/</kbd></div>'",
+      "new": "'</div>'",
+      "expect": "يستقبل «/» ولا يعلنه",
+      "why": "[AND-08] حقلُ الترشيح يستقبل «/» ولا مفتاحَ يقوله للعين.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-key-not-aria-hidden",
+      "file": "site/sitegen/templates.py",
+      "old": "<kbd class=\"search-key\" aria-hidden=\"true\">",
+      "new": "<kbd class=\"search-key\">",
+      "expect": "يستقبل «/» ولا يعلنه",
+      "why": "[AND-08] قارئُ الشاشة يقرأ «شرطة مائلة» بعد الحقل فوق إعلان `aria-keyshortcuts`.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-placeholder-slash",
+      "file": "site/sitegen/templates.py",
+      "old": "'placeholder=\"%s\" aria-label=\"بحث\"",
+      "new": "'placeholder=\"%s  /\" aria-label=\"بحث\"",
+      "expect": "يستقبل «/» ولا يعلنه",
+      "why": "[AND-08] «/» تعود إلى آخر التلميح بجوار المفتاح: تُقرأ شرطةً وتُرى مرّتين.",
       "sec": "s33_and08_search_arrows_filter",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py"
@@ -14893,45 +14937,12 @@
       "guard": "python tests/docs/check_site.py"
     },
     {
-      "id": "hint-header-placeholder",
-      "file": "site/sitegen/templates.py",
-      "old": "placeholder=\"%s  /\" aria-label",
-      "new": "placeholder=\"%s\" aria-label",
-      "expect": "يستقبل «/» ولا يعلنه",
-      "why": "[AND-08] حقلُ الترويسة يستقبل «/» في كلّ صفحةٍ ولا يعلنه.",
-      "sec": "s33_and08_search_arrows_filter",
-      "guardFile": "tests/docs/check_site.py",
-      "guard": "python tests/docs/check_site.py"
-    },
-    {
-      "id": "hint-header-one-space",
-      "file": "site/sitegen/templates.py",
-      "old": "placeholder=\"%s  /\" aria-label",
-      "new": "placeholder=\"%s /\" aria-label",
-      "expect": "يستقبل «/» ولا يعلنه",
-      "why": "[AND-08] «/» بمسافةٍ واحدة يلتصق بآخر التلميح فيُقرأ جزءًا منه لا مفتاحًا.",
-      "sec": "s33_and08_search_arrows_filter",
-      "guardFile": "tests/docs/check_site.py",
-      "guard": "python tests/docs/check_site.py"
-    },
-    {
       "id": "hint-kbd-filter-keyshortcuts",
       "file": "site/sitegen/pages.py",
-      "old": " aria-keyshortcuts=\"/\"></div>",
-      "new": "></div>",
+      "old": " aria-keyshortcuts=\"/\">",
+      "new": ">",
       "expect": "يستقبل «/» ولا يعلنه",
       "why": "[AND-08] حقلُ الترشيح يستقبل «/» في صفحة الاختصارات ولا يُسمع ذلك.",
-      "sec": "s33_and08_search_arrows_filter",
-      "guardFile": "tests/docs/check_site.py",
-      "guard": "python tests/docs/check_site.py"
-    },
-    {
-      "id": "hint-kbd-filter-placeholder",
-      "file": "site/sitegen/pages.py",
-      "old": "بالمفتاح…  /\"",
-      "new": "بالمفتاح…\"",
-      "expect": "يستقبل «/» ولا يعلنه",
-      "why": "[AND-08] حقلُ الترشيح يستقبل «/» في صفحة الاختصارات ولا يُرى ذلك.",
       "sec": "s33_and08_search_arrows_filter",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py"
@@ -14942,7 +14953,7 @@
       "old": "'<div class=\"home-search search-box\">'",
       "new": "'<div class=\"home-search search-box\"><span></span>'",
       "expect": "فلم يُقَس تلميحُه",
-      "why": "[AND-08] ترميزٌ تغيّر حول صندوق الصفحة الرئيسيّة يُفلت من فحص التلميح فيمرّ فارغًا.",
+      "why": "[AND-08] ترميزٌ تغيّر حول صندوق الصفحة الرئيسيّة يُفلت من الفحص فيمرّ فارغًا.",
       "sec": "s33_and08_search_arrows_filter",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py"
@@ -14953,7 +14964,73 @@
       "old": "'<div class=\"header-search search-box\">'",
       "new": "'<div class=\"header-search search-box\"><span></span>'",
       "expect": "فلم يُقَس تلميحُه",
-      "why": "[AND-08] ترميزٌ تغيّر حول حقل الترويسة يُفلت من فحص التلميح فيمرّ فارغًا.",
+      "why": "[AND-08] ترميزٌ تغيّر حول حقل الترويسة يُفلت من الفحص فيمرّ فارغًا.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-key-on-focus",
+      "file": "site/assets/mihrab-docs.css",
+      "old": "input:focus ~ .search-key,\n",
+      "new": "",
+      "expect": "مفتاحُ «/» يبقى ظاهرًا",
+      "why": "[AND-08] المفتاحُ يبقى على الحقل وقد ركّزته الضغطةُ، فيبدو أنّها لم تصل.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-key-over-text",
+      "file": "site/assets/mihrab-docs.css",
+      "old": "input:not(:placeholder-shown) ~ .search-key,\n",
+      "new": "",
+      "expect": "مفتاحُ «/» يبقى ظاهرًا",
+      "why": "[AND-08] المفتاحُ يبقى فوق ما يُكتب في الحقل.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-key-hidden-attr",
+      "file": "site/assets/mihrab-docs.css",
+      "old": ",\n.search-key[hidden] { display: none; }",
+      "new": " { display: none; }",
+      "expect": "مفتاحُ «/» يبقى ظاهرًا",
+      "why": "[AND-08] حارسٌ لما يأتي: `.search-key` بلا `display` اليوم فـ`[hidden]` المتصفّحِ يخفيه، لكنّ `display` يُعطى له يومًا يغلب تلك القاعدة فيبقى ظاهرًا وقد رفعه `docs.js`.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-key-touch",
+      "file": "site/assets/mihrab-docs.css",
+      "old": "@media not all and (any-pointer: fine) { .search-key { display: none; } }\n",
+      "new": "",
+      "expect": "على جهاز لمسٍ لا «/» فيه",
+      "why": "[AND-08] مفتاحُ «/» يظهر على الهاتف ولا مفتاحَ «/» فيه.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-key-clicks",
+      "file": "site/assets/mihrab-docs.css",
+      "old": "\tpointer-events: none; box-sizing: border-box; min-width: 22px;",
+      "new": "\tbox-sizing: border-box; min-width: 22px;",
+      "expect": "يأخذ النقرة",
+      "why": "[AND-08] نقرةٌ على المفتاح لا تبلغ الحقلَ تحته.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-key-noscript",
+      "file": "site/sitegen/templates.py",
+      "old": ".search-box,.search-key{display:none}",
+      "new": ".search-box{display:none}",
+      "expect": "بلا جافاسكربت",
+      "why": "[AND-08] بلا جافاسكربت يبقى المفتاحُ على حقل الترشيح ولا اختصارَ يعمل.",
       "sec": "s33_and08_search_arrows_filter",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py"
@@ -14964,7 +15041,7 @@
       "old": "\t\tif (!fine) {\n\t\t\tunhint(kbdFilter);",
       "new": "\t\tif (false) {\n\t\t\tunhint(kbdFilter);",
       "expect": "على جهاز لمسٍ",
-      "why": "[CAP-04] الهاتفُ يعرض «  /» ويعلن اختصارًا لا مفتاحَ له.",
+      "why": "[CAP-04] الهاتفُ يعلن اختصارًا لا مفتاحَ له.",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py"
     },
@@ -14979,12 +15056,12 @@
       "guard": "python tests/docs/check_site.py"
     },
     {
-      "id": "hint-unhint-placeholder",
+      "id": "hint-unhint-key",
       "file": "site/assets/docs.js",
-      "old": "ph.replace(/\\s+\\/$/, '')",
-      "new": "ph",
+      "old": "\t\t\tif (key) { key.hidden = true; }\n",
+      "new": "",
       "expect": "على جهاز لمسٍ",
-      "why": "[CAP-04] الإعلانُ يُرفَع والتلميحُ باقٍ: «  /» يُرى على حقلٍ لا يستقبله.",
+      "why": "[CAP-04] الإعلانُ يُرفَع والمفتاحُ باقٍ: يُرى على حقلٍ لا يستقبله.",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py"
     },
@@ -14994,9 +15071,163 @@
       "old": "\t\t\tel.removeAttribute('aria-keyshortcuts');\n",
       "new": "",
       "expect": "على جهاز لمسٍ",
-      "why": "[CAP-04] التلميحُ يُرفَع والإعلانُ باقٍ: قارئُ الشاشة يسمع اختصارًا لا يعمل.",
+      "why": "[CAP-04] المفتاحُ يُخفى والإعلانُ باقٍ: قارئُ الشاشة يسمع اختصارًا لا يعمل.",
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-key-logical-side",
+      "file": "site/assets/mihrab-docs.css",
+      "old": "\tposition: absolute; left: var(--s2); top: 50%;",
+      "new": "\tposition: absolute; inset-inline-end: var(--s2); top: 50%;",
+      "expect": "لا يقع على يسار الحقل",
+      "why": "[AND-08] المفتاحُ يقع يمينًا فوق أوّل التلميح: `kbd` LTR فـ«آخرُ السطر» المنطقيّ يمين.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hint-key-filter-focus",
+      "old": "input:focus ~ .search-key,\n",
+      "new": ".search-input:focus ~ .search-key,\n",
+      "expect": "والحقلُ مركَّز",
+      "why": "[AND-08] مفتاحُ حقل الترشيح (بلا صنف `.search-input`) يبقى ظاهرًا وقد ركّزته الضغطة.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/mihrab-docs.css"
+    },
+    {
+      "id": "hint-grow-late-relative",
+      "old": "@media not all and (any-pointer: fine) { .search-key { display: none; } }\n",
+      "new": "@media not all and (any-pointer: fine) { .search-key { display: none; } }\n.kbd-toolbar .grow { position: relative; }\n",
+      "expect": "فقد حقلُ الترشيح لصوقَه",
+      "why": "[AND-08] قاعدةُ `relative` بعد قاعدة الجوّال تغلب `sticky`: حقلُ الترشيح لا يلتصق على الهاتف.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/mihrab-docs.css"
+    },
+    {
+      "id": "hint-grow-no-relative",
+      "old": "min-width: 200px; position: relative; }",
+      "new": "min-width: 200px; }",
+      "expect": "يضع `position`",
+      "why": "[AND-08] مفتاحُ حقل الترشيح يتموضع في الشريط كلِّه فيقع بجوار أزراره لا على حافّة الحقل.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/mihrab-docs.css"
+    },
+    {
+      "id": "hint-key-padding-always",
+      "old": ".home-search:has(> .search-key:not([hidden])) > .search-input:not(:focus):placeholder-shown,",
+      "new": ".home-search > .search-input:not(:focus):placeholder-shown,",
+      "expect": "فسحةُ مفتاح «/»",
+      "why": "[AND-08] حقلٌ رُفع مفتاحُه (الترويسةُ في صفحة الاختصارات) يحتفظ بفسحته فيُقصّ تلميحُه على ‎600‎.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/mihrab-docs.css"
+    },
+    {
+      "id": "hint-key-print",
+      "old": ".src-note, .search-key { display: none !important; }",
+      "new": ".src-note { display: none !important; }",
+      "expect": "يُطبع مع صندوق",
+      "why": "[AND-08] مفتاحُ «/» يظهر في نسخة الطباعة ولا لوحةَ فيها.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/mihrab-docs.css"
+    },
+    {
+      "id": "hint-key-faint",
+      "old": "\tpadding: 3px 6px; border-radius: 5px;\n\tbackground: var(--surface); color: var(--text);\n",
+      "new": "\tpadding: 3px 6px; border-radius: 5px;\n\tbackground: var(--surface); color: var(--text-dim);\n",
+      "expect": "باهتٌ في السمة الفاتحة",
+      "why": "[AND-08] المفتاحُ باهتٌ على الحقل الفاتح: يُقرأ بحدّه وحدَه.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/mihrab-docs.css"
+    },
+    {
+      "id": "hint-hdr-key-narrow",
+      "old": "@media (width <= 640px) { .header-search .search-key { display: none; } }\n",
+      "new": "",
+      "expect": "حقل الترويسة الضيّق",
+      "why": "[AND-08] مفتاحُ حقل الترويسة يبقى بين ‎561‎ و‎640‎ فيُقصّ تلميحُه وسطَ كلمة.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/mihrab-docs.css"
+    },
+    {
+      "id": "hint-hdr-pad-narrow",
+      "old": "@media (any-pointer: fine) and (width > 640px) {",
+      "new": "@media (any-pointer: fine) {",
+      "expect": "فسحةُ مفتاح «/»",
+      "why": "[AND-08] فسحةُ حقل الترويسة تبقى على الضيّق وقد أُخفي مفتاحُه.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/mihrab-docs.css"
+    },
+    {
+      "id": "hint-key-hidden-wide",
+      "old": "@media not all and (any-pointer: fine) { .search-key { display: none; } }\n",
+      "new": "@media not all and (any-pointer: fine) { .search-key { display: none; } }\n@media (max-width: 1200px) { .search-key { display: none; } }\n",
+      "expect": "خارجَ ما يُعرف",
+      "why": "[AND-08] قاعدةٌ عريضةٌ تخفي المفتاحَ على كلّ شاشةٍ دون ‎1200‎ فلا يُرى أبدًا تقريبًا.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/mihrab-docs.css"
+    },
+    {
+      "id": "hint-key-desc-hide",
+      "old": "@media not all and (any-pointer: fine) { .search-key { display: none; } }\n",
+      "new": "@media not all and (any-pointer: fine) { .search-key { display: none; } }\n.search-box .search-key { display: none; }\n",
+      "expect": "خارجَ ما يُعرف",
+      "why": "[AND-08] قاعدةٌ بمحدِّدٍ أطول تخفي مفتاحَي الترويسة والصفحة الرئيسيّة دائمًا.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/mihrab-docs.css"
+    },
+    {
+      "id": "hint-key-second-block",
+      "old": "@media not all and (any-pointer: fine) { .search-key { display: none; } }\n",
+      "new": "@media not all and (any-pointer: fine) { .search-key { display: none; } }\n.search-key { right: 8px; }\n",
+      "expect": "خارجَ ما يُعرف",
+      "why": "[AND-08] كتلةُ `.search-key` ثانيةٌ تنقل المفتاحَ يمينًا فوق أوّل التلميح.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/mihrab-docs.css"
+    },
+    {
+      "id": "hint-key-pad-focused",
+      "old": "> .search-input:not(:focus):placeholder-shown,",
+      "new": "> .search-input,",
+      "expect": "فسحةُ مفتاح «/»",
+      "why": "[AND-08] الحقلُ المركَّزُ يحتفظ بفسحة مفتاحٍ مخفيٍّ فيضيق ما يُكتب.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/mihrab-docs.css"
+    },
+    {
+      "id": "hint-hdr-gap",
+      "old": "@media (any-pointer: fine) and (width > 640px) {",
+      "new": "@media (any-pointer: fine) and (min-width: 641px) {",
+      "expect": "فسحةُ مفتاح «/»",
+      "why": "[AND-08] بين ‎640‎ و‎641‎ عرضٌ كسريٌّ عند التكبير يظهر فيه المفتاحُ بلا فسحته.",
+      "sec": "s33_and08_search_arrows_filter",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/mihrab-docs.css"
     }
   ]
 }
