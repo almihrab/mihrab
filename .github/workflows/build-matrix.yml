@@ -104,6 +104,10 @@ jobs:
       - name: اسمُ المؤسّسة في الرُقَع
         run: python tests/static/test_org_name.py
 
+      # ‏[INS-01] المثبِّتُ العربيّ: كلُّ رسالةٍ يستعملها code.iss لها عربيّة، والعربيّةُ أوّلُ لغةٍ بلا سؤال.
+      - name: مثبِّتُ ويندوز بالعربيّة
+        run: python tests/static/test_installer_arabic.py
+
       # ‏[BR-05] مرقِّعُ روابط السياسة: العددُ الزائدُ والناقصُ يُفشِل، وانجرافُ الرابط يُفشِل، والتكرارُ لا يغيّر.
       - name: روابطُ ملفّات السياسة
         run: python tests/static/test_policy_links.py
@@ -188,6 +192,7 @@ jobs:
           python tests/static/test_help_data.py
           python tests/static/test_upstream_flag.py
           python tests/static/test_org_name.py
+          python tests/static/test_installer_arabic.py
           python tests/static/test_policy_links.py
           python tests/static/test_sh_blocks.py
           python tests/static/test_urls.py
@@ -349,6 +354,12 @@ jobs:
         run: python tests/static/lint_patchers.py
         env:
           MIHRAB_REQUIRE_UPSTREAM: '1'
+
+      # ‏[INS-01] جدولُ مفاتيح Inno المُلتزَم على Default.isl نفسِه: ‏innosetup (‏`^6.4.1` في المنبع) لا يحضر
+      # إلّا بعد البناء، على كلّ المنصّات (حزمةُ npm بلا قيد منصّة)، فترقيتُه تُمسَك هنا لا في الفحص السريع.
+      - name: مثبِّتُ ويندوز بالعربيّة على innosetup الحاضر
+        run: python tests/static/test_installer_arabic.py
+        env: { MIHRAB_REQUIRE_UPSTREAM: '1' }
 
       # ── الطبقةُ الثانية على المشحون ──
       # ‏`check_injected.py` خمسةٌ وسبعون حارسًا **كُتبت ولم تكن تعمل في البوّابة**:

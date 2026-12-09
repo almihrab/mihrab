@@ -16760,6 +16760,456 @@
       "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
     },
     {
+      "id": "installer-ar-cm-dropped",
+      "file": "build/patch_installer_arabic.py",
+      "old": "    (\"AddToPath\", \"إضافة \" + NAME + \" إلى PATH (يتطلب إعادة تشغيل الطرفية)\"),\n",
+      "new": "",
+      "expect": "بلا عربيّة: AddToPath",
+      "why": "[INS-01] رسالةٌ يستعملها code.iss تسقط من العربيّة: تظهر إنجليزيّةً من messages.en.isl في معالجٍ عربيّ.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-builtin-dropped",
+      "file": "build/patch_installer_arabic.py",
+      "old": "    (\"CreateDesktopIcon\", \"إنشاء اختصار على سطح ال&مكتب\"),\n",
+      "new": "",
+      "expect": "بلا عربيّة: CreateDesktopIcon",
+      "why": "[INS-01] رسالةٌ يعرّفها Inno ويدهسها messages.en.isl تسقط: «Create a desktop icon» في صفحة المهامّ.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-messages-dropped",
+      "file": "build/patch_installer_arabic.py",
+      "old": "    (\"FinishedLabel\", \"[name] جاهز على جهازك. يمكنك تشغيله من اختصاراته.\"),\n",
+      "new": "",
+      "expect": "بلا عربيّة: FinishedLabel",
+      "why": "[INS-01] messages.en.isl يدهس FinishedLabel في Arabic.isl: صفحةُ الإنهاء إنجليزيّة.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-uninstall-arg-dropped",
+      "file": "build/patch_installer_arabic.py",
+      "old": "(\"ConfirmUninstall\", \"هل تريد إزالة %1 وكل مكوناته إزالة تامة؟\")",
+      "new": "(\"ConfirmUninstall\", \"هل تريد إزالة محراب وكل مكوناته إزالة تامة؟\")",
+      "expect": "تخالف: ConfirmUninstall",
+      "why": "[INS-01] تأكيدُ الإزالة يُسقط %1: اسمُ ما يُزال مكتوبٌ لا يتبع التطبيق.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-source-arg-dropped",
+      "file": "build/patch_installer_arabic.py",
+      "old": "(\"SourceFile\", \"ملف مصدر %1\")",
+      "new": "(\"SourceFile\", \"ملف مصدر\")",
+      "expect": "تخالف: SourceFile",
+      "why": "[INS-01] نوعُ الملفّ في المستكشف بلا لغته: «ملف مصدر» لكلّ امتداد.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-name-latin",
+      "file": "build/patch_installer_arabic.py",
+      "old": "    (\"RunAfter\", \"تشغيل \" + NAME + \" بعد التثبيت\"),",
+      "new": "    (\"RunAfter\", \"تشغيل %1 بعد التثبيت\"),",
+      "expect": "تخالف: RunAfter",
+      "why": "[INS-01] اسمُ التطبيق يعود %1 = NameShort اللاتينيّ: «تشغيل Mihrab» في جملةٍ عربيّة.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-amp-dropped",
+      "file": "build/patch_installer_arabic.py",
+      "old": "\"فتح في &\" + NAME",
+      "new": "\"فتح في \" + NAME",
+      "expect": "تخالف: OpenWithCodeContextMenu",
+      "why": "[INS-01] بندُ «فتح في محراب» في قائمة المستكشف بلا مفتاح اختصار.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-accel-clash",
+      "file": "build/patch_installer_arabic.py",
+      "old": "\"إنشاء اختصار على سطح ال&مكتب\"",
+      "new": "\"إنشاء اختصار على &سطح المكتب\"",
+      "expect": "تصطدم: CreateDesktopIcon",
+      "why": "[INS-01] Alt+س في صفحة المهامّ لزرّ «السابق» ومربّع سطح المكتب معًا: يدور التركيزُ ولا يحدث شيء.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-harakat",
+      "file": "build/patch_installer_arabic.py",
+      "old": "(\"Other\", \"أخرى:\")",
+      "new": "(\"Other\", \"أخرى:ً\")",
+      "expect": "مشكولة: ['Other']",
+      "why": "[INS-01] تشكيلٌ في رسائلنا يجاور رسائل Inno غيرَ المشكولة ويزاحم خطَّ مفتاح الاختصار.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-english-left",
+      "file": "build/patch_installer_arabic.py",
+      "old": "(\"Other\", \"أخرى:\")",
+      "new": "(\"Other\", \"Other:\")",
+      "expect": "بلا عربيّة: ['Other']",
+      "why": "[INS-01] رسالةٌ تبقى إنجليزيّةً في القائمة.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-dialog-auto",
+      "file": "build/patch_installer_arabic.py",
+      "old": "\"ShowLanguageDialog=no\\nLanguageDetectionMethod=none\\nUsePreviousLanguage=no\", 1),",
+      "new": "\"ShowLanguageDialog=auto\\nLanguageDetectionMethod=none\\nUsePreviousLanguage=no\", 1),",
+      "expect": "في [Setup] ما يختار غيرَ العربيّة",
+      "why": "[INS-01] ShowLanguageDialog يبقى auto: يُسأل المستخدمُ عن اللغة حين لا يطابق شيء.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-detect-uilanguage",
+      "file": "build/patch_installer_arabic.py",
+      "old": "\"ShowLanguageDialog=no\\nLanguageDetectionMethod=none\\nUsePreviousLanguage=no\", 1),",
+      "new": "\"ShowLanguageDialog=no\\nLanguageDetectionMethod=uilanguage\\nUsePreviousLanguage=no\", 1),",
+      "expect": "في [Setup] ما يختار غيرَ العربيّة",
+      "why": "[INS-01] كشفُ لغة ويندوز يبقى: على ويندوز إنجليزيّ يُختار ما يطابقه قبل العربيّة الأولى.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-previous-language",
+      "file": "build/patch_installer_arabic.py",
+      "old": "\"ShowLanguageDialog=no\\nLanguageDetectionMethod=none\\nUsePreviousLanguage=no\", 1),",
+      "new": "\"ShowLanguageDialog=no\\nLanguageDetectionMethod=none\", 1),",
+      "expect": "في [Setup] ما يختار غيرَ العربيّة",
+      "why": "[INS-01] UsePreviousLanguage يبقى افتراضَه yes: كلُّ تحديثٍ لتثبيتٍ سابقٍ إنجليزيّ يبقى إنجليزيًّا.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-lang-last",
+      "file": "build/patch_installer_arabic.py",
+      "old": "((\"[Languages]\",), \"[Languages]\\n\" + _LANG_LINE, 1),",
+      "new": "((\"[InstallDelete]\",), _LANG_LINE + \"\\n[InstallDelete]\", 1),",
+      "expect": "اللغات [",
+      "why": "[INS-01] العربيّةُ آخرَ [Languages]: مع LanguageDetectionMethod=none تُختار الأولى، الإنجليزيّة.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-chain-default",
+      "file": "build/patch_installer_arabic.py",
+      "old": "MessagesFile: \"compiler:Languages\\\\Arabic.isl,'",
+      "new": "MessagesFile: \"compiler:Default.isl,'",
+      "expect": "سلسلةُ العربيّة",
+      "why": "[INS-01] العربيّةُ برسائل Default.isl: معالجٌ إنجليزيٌّ من اليسار لا تُعرّبه إلّا رسائلُنا.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-chain-no-fallback",
+      "file": "build/patch_installer_arabic.py",
+      "old": "'{#RepoDir}\\\\build\\\\win32\\\\i18n\\\\messages.en.isl\" {#LocalizedLanguageFile}')",
+      "new": "'\" {#LocalizedLanguageFile}')",
+      "expect": "سلسلةُ العربيّة",
+      "why": "[INS-01] بلا messages.en.isl احتياطًا: رسالةٌ يضيفها المنبعُ ولا نترجمها تُسقط التصريف.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-cm-no-prefix",
+      "file": "build/patch_installer_arabic.py",
+      "old": "+ \"\".join(LANGUAGE + \".\" + k + \"=\" + v + \"\\n\" for k, v in CUSTOM_MESSAGES)",
+      "new": "+ \"\".join(k + \"=\" + v + \"\\n\" for k, v in CUSTOM_MESSAGES)",
+      "expect": "بالبادئة `arabic.` بالضبط",
+      "why": "[INS-01] رسائلُنا بلا بادئة: تغلب كلَّ اللغات، فيصير /LANG=english عربيًّا.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-msg-wrong-prefix",
+      "file": "build/patch_installer_arabic.py",
+      "old": "+ \"\".join(LANGUAGE + \".\" + k + \"=\" + v + \"\\n\" for k, v in MESSAGES)",
+      "new": "+ \"\".join(\"english.\" + k + \"=\" + v + \"\\n\" for k, v in MESSAGES)",
+      "expect": "بالبادئة `arabic.` بالضبط",
+      "why": "[INS-01] رسائلُ [Messages] لغيرِ العربيّة: المعالجُ العربيّ بأخطاء Arabic.isl والإنجليزيُّ بالعربيّة.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-installdelete-lost",
+      "file": "build/patch_installer_arabic.py",
+      "old": "             + \"\\n[InstallDelete]\")",
+      "new": "             + \"\\n\")",
+      "expect": "ولا يضيع قسم",
+      "why": "[INS-01] قسمُ [InstallDelete] يضيع: سطورُه تُبتلَع في [CustomMessages] ويرفضها ISCC بعد ساعة.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-code-msgbox-left",
+      "file": "build/patch_installer_arabic.py",
+      "old": "        + [(forms, \"MsgBox(FmtMessage(CustomMessage('\" + k + \"'), ['{#NameShort}'])\" + tail, 1)\n           for k, forms, _en, _ar, tail in CODE_MESSAGES]\n",
+      "new": "",
+      "expect": "لا نافذةَ رسالةٍ مكتوبةً بالإنجليزيّة",
+      "why": "[INS-01] نافذتا [Code] تبقيان بالإنجليزيّة في معالجٍ عربيّ.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-crlf-not-normalised",
+      "file": "build/patch_installer_arabic.py",
+      "old": "    if _crlf > text.count(\"\\n\") - _crlf:",
+      "new": "    if False:",
+      "expect": "مختلط=True",
+      "why": "[INS-01] [CRLF-01] المُدرَجُ يبقى LF في شجرةٍ CRLF (core.autocrlf): نهاياتٌ مختلطة.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-partial-write",
+      "file": "build/patch_installer_arabic.py",
+      "old": "            return False\n        text = text.replace(hit, new, count)",
+      "new": "            _write_atomic(path, text)\n            return False\n        text = text.replace(hit, new, count)",
+      "expect": "يُفشِل والملفُّ كما كان",
+      "why": "[INS-01] مرساةٌ غائبةٌ تكتب ما سبقها: نصفُ رقعة على القرص.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-adopted-ignored",
+      "file": "build/patch_installer_arabic.py",
+      "old": "    if _UPSTREAM_ADOPTED.search(text):",
+      "new": "    if False:",
+      "expect": "لغةٌ عربيّةٌ في المنبع",
+      "why": "[INS-01] المنبعُ يضيف العربيّة (م-٤٥) فنضيف سطرًا ثانيًا باسمها: يرفضه ISCC بعد ساعة.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-main-swallows",
+      "file": "build/patch_installer_arabic.py",
+      "old": "            ok = False\n\n    if not ok:",
+      "new": "            ok = True\n\n    if not ok:",
+      "expect": "خرج 0",
+      "why": "[INS-01] main() يبتلع الإخفاق: `|| exit 1` في الحقن لا يرى شيئًا، والمعالجُ يُشحَن إنجليزيًّا.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-mark-ignored",
+      "file": "build/patch_installer_arabic.py",
+      "old": "    if mark in text:",
+      "new": "    if False:",
+      "expect": "ومرّةً ثانيةً لا يغيّر",
+      "why": "[INS-01] الوسمُ لا يُقرأ: المرّةُ الثانيةُ لا تجد مراسيها فتُفشِل البناءَ المُعاد.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-lf-to-crlf",
+      "file": "build/patch_installer_arabic.py",
+      "old": "    if _crlf > text.count(\"\\n\") - _crlf:",
+      "new": "    if True:",
+      "expect": "تحوّلت نهاياتُه",
+      "why": "[INS-01] [CRLF-01] ملفُّ LF يُكتب CRLF كلُّه: كلُّ سطرٍ يتغيّر.",
+      "guardFile": "tests/apply/check_anchors.py",
+      "guard": "python tests/apply/check_anchors.py --snapshot"
+    },
+    {
+      "id": "installer-ar-l2-previous-blind",
+      "file": "tests/bundle/check_injected.py",
+      "old": "    for want in (\"ShowLanguageDialog=no\", \"LanguageDetectionMethod=none\", \"UsePreviousLanguage=no\"):",
+      "new": "    for want in (\"ShowLanguageDialog=no\", \"LanguageDetectionMethod=none\"):",
+      "expect": "مِجَسُّ L2 يقبل",
+      "why": "[INS-01] مِجَسُّ L2 لا يرى UsePreviousLanguage: بناءٌ يعيد لغةَ التثبيت السابق يمرّ أخضر.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-msg-key-typo",
+      "file": "build/patch_installer_arabic.py",
+      "old": "    (\"ReadyLabel2a\",",
+      "new": "    (\"ReadyLable2a\",",
+      "expect": "مجهولة ['ReadyLable2a']",
+      "why": "[INS-01] مفتاحُ [Messages] مُصحَّف: ISCC يتجاهله بتحذيرٍ ويخرج 0، فيُشحَن نصُّ Arabic.isl الرسميُّ صامتًا.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-vscodium-form-dropped",
+      "file": "build/patch_installer_arabic.py",
+      "old": "for url in (\"https://vscodium.com\", \"https://code.visualstudio.com\")",
+      "new": "for url in (\"https://code.visualstudio.com\",)",
+      "expect": "صورةُ VSCodium",
+      "why": "[INS-01] صورةُ النافذة بعد sed في prepare_vscode.sh تسقط: البناءُ الحقيقيُّ وحدَه يراها، فيفشل على ويندوز بعد ساعة.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-appname-overreach",
+      "file": "build/patch_installer_arabic.py",
+      "old": "\"MihrabInstalledForAllUsers\", \"SetupWindowTitle\",",
+      "new": "\"MihrabInstalledForAllUsers\", \"SetupWindowTitle\", \"SourceFile\",",
+      "expect": "SourceFile",
+      "why": "[INS-01] رسالةٌ وسيطُها ليس اسمَ التطبيق تُعامَل كأنّه هو: «ملف مصدر محراب» لكلّ نوع ملفّ.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-mostly-english",
+      "file": "build/patch_installer_arabic.py",
+      "old": "     NAME + \" مثبت على هذا الجهاز لكل المستخدمين. ننصح بإزالة تلك النسخة قبل تثبيت هذه. هل تريد متابعة التثبيت؟\",",
+      "new": "     NAME + \" is already installed for all users. مثبت\",",
+      "expect": "MihrabInstalledForAllUsers",
+      "why": "[INS-01] رسالةٌ أغلبُها إنجليزيّ يمرّ لأنّ فيها حرفًا عربيًّا.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-en-arg-hardcoded",
+      "file": "build/patch_installer_arabic.py",
+      "old": "\"If you continue, %1 will be installed",
+      "new": "\"If you continue, Mihrab will be installed",
+      "expect": "MihrabUserInstallerAsAdmin",
+      "why": "[INS-01] إنجليزيّةُ النافذة لبقيّة اللغات تكتب الاسمَ ولا تأخذه من FmtMessage.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-msgbox-type",
+      "file": "build/patch_installer_arabic.py",
+      "old": "     + \" على حساب المسؤول. هل تريد المتابعة؟\",\n     \", mbError\"),",
+      "new": "     + \" على حساب المسؤول. هل تريد المتابعة؟\",\n     \", mbInformation\"),",
+      "expect": "أيقونتُها وأزرارُها",
+      "why": "[INS-01] نافذةُ التحذير تصير معلومة: يتغيّر منطقُ [Code] مع نصّه.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-quicklaunch-clash",
+      "file": "build/patch_installer_arabic.py",
+      "old": "\"إن&شاء اختصار في شريط التشغيل السريع\"",
+      "new": "\"إنشاء اختصار في شريط التشغيل ال&سريع\"",
+      "expect": "CreateQuickLaunchIcon",
+      "why": "[INS-01] مفتاحُ اختصارٍ س كزرّ «السابق»: Alt+س يدور ولا يضغط.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-browse-clash",
+      "file": "build/patch_installer_arabic.py",
+      "old": "    (\"ButtonWizardBrowse\", \"استعرا&ض...\"),\n",
+      "new": "    (\"ButtonWizardBrowse\", \"اس&تعراض...\"),\n",
+      "expect": "تصطدم: ButtonWizardBrowse",
+      "why": "[INS-01] «استعراض» ت كزرّ «التالي» في صفحة المجلّد: Alt+ت يدور ولا يضغط.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-tmp-left",
+      "file": "build/patch_installer_arabic.py",
+      "old": "        if os.path.exists(tmp):\n            os.remove(tmp)\n",
+      "new": "        pass\n",
+      "expect": "بقي mihrab-tmp=True",
+      "why": "[INS-01] كتابةٌ تفشل تترك .mihrab-tmp في شجرة المنبع.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-brand-drift",
+      "file": "build/patch_installer_arabic.py",
+      "old": "NAME = \"محراب\"",
+      "new": "NAME = \"المحراب\"",
+      "expect": "build/mihrab_brand.py",
+      "why": "[INS-01] اسمُ التطبيق في المثبِّت يفترق عن nameLong في المنتج.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-l2-code-blind",
+      "file": "tests/bundle/check_injected.py",
+      "old": "    keys = [k for k, _v in ar.MESSAGES + ar.CUSTOM_MESSAGES] + [m[0] for m in ar.CODE_MESSAGES]",
+      "new": "    keys = [k for k, _v in ar.MESSAGES + ar.CUSTOM_MESSAGES]",
+      "expect": "MihrabUserInstallerAsAdmin",
+      "why": "[INS-01] مِجَسُّ L2 لا يرى عربيّةَ نافذتَي [Code].",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-l2-bare-blind",
+      "file": "tests/bundle/check_injected.py",
+      "old": "    bare = [k for k in code if not re.search(r\"^\" + k + \"=\", iss, re.M)]",
+      "new": "    bare = []",
+      "expect": "بلا سطر",
+      "why": "[INS-01] مِجَسُّ L2 لا يرى غيابَ السطر الإنجليزيّ: /LANG=english يرمي «Unknown custom message» وقتَ التشغيل.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-finish-clash",
+      "file": "build/patch_installer_arabic.py",
+      "old": "(\"YesRadio\", \"نعم، أعد تشغيل ال&جهاز الآن\"),",
+      "new": "(\"YesRadio\", \"&نعم، أعد تشغيل الجهاز الآن\"),",
+      "expect": "تصطدم: YesRadio",
+      "why": "[INS-01] «&نعم» وزرُّ «إ&نهاء» على حرف ن في صفحة إعادة التشغيل: ‏Alt+ن يتردّد بينهما.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-l2-order-blind",
+      "file": "tests/bundle/check_injected.py",
+      "old": "    if langs[:1] != [ar.LANGUAGE]:",
+      "new": "    if not langs:",
+      "expect": "مِجَسُّ L2 يقبل",
+      "why": "[INS-01] مِجَسُّ L2 يقبل العربيّةَ بعد الإنجليزيّة: ‏Inno يبدأ بأوّل لغة، فيُشحَن المعالجُ إنجليزيًّا.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-l2-dialog-blind",
+      "file": "tests/bundle/check_injected.py",
+      "old": "    for want in (\"ShowLanguageDialog=no\", \"LanguageDetectionMethod=none\", \"UsePreviousLanguage=no\"):",
+      "new": "    for want in (\"LanguageDetectionMethod=none\", \"UsePreviousLanguage=no\"):",
+      "expect": "مِجَسُّ L2 يقبل",
+      "why": "[INS-01] مِجَسُّ L2 لا يرى عودةَ ShowLanguageDialog: يسأل المعالجُ عن اللغة من جديد.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-l2-detect-blind",
+      "file": "tests/bundle/check_injected.py",
+      "old": "    for want in (\"ShowLanguageDialog=no\", \"LanguageDetectionMethod=none\", \"UsePreviousLanguage=no\"):",
+      "new": "    for want in (\"ShowLanguageDialog=no\", \"UsePreviousLanguage=no\"):",
+      "expect": "مِجَسُّ L2 يقبل",
+      "why": "[INS-01] مِجَسُّ L2 لا يرى غيابَ LanguageDetectionMethod=none: يتبع المعالجُ لغةَ ويندوز.",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-l2-msgbox-regex-blind",
+      "file": "tests/bundle/check_injected.py",
+      "old": "    if re.search(r\"MsgBox\\('[A-Z{]\", iss) or",
+      "new": "    if False or",
+      "expect": "مِجَسُّ L2 يقبل",
+      "why": "[INS-01] مِجَسُّ L2 لا يرى نافذةً إنجليزيّةً جديدةً يضيفها المنبع إلى [Code].",
+      "guardFile": "tests/static/test_installer_arabic.py",
+      "guard": "python tests/static/test_installer_arabic.py"
+    },
+    {
+      "id": "installer-ar-plan-row-dropped",
+      "file": "patches/manifest.py",
+      "old": "    (\"patcher\", \"build/patch_installer_arabic.py\", \".\"),\n",
+      "new": "",
+      "expect": "patch_installer_arabic.py يعدّل شجرةَ vscode",
+      "why": "[INS-01] [L3-03] صفُّ المرقِّع يسقط من APPLY_STEPS: لا ينفّذه المنفِّذ، والمعالجُ يُشحَن إنجليزيًّا.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
       "id": "editor-fit-one-path",
       "file": "extensions/mihrab-welcome/accent-color.js",
       "old": "    for (const toward of [theme.editorToward, theme.editor]) {",
