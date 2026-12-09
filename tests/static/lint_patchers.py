@@ -7438,7 +7438,7 @@ def _chat_progress_errors(defaults, constants_ts, config_ts, ext_point_ts):
         errs.append("لا كتلةَ [ChatConfiguration.PersistentProgress] في chatProgressConfiguration.ts — نُقل الإعداد؟ "
                     "ابحث عن ChatConfiguration.PersistentProgress في المنبع وحدِّث مسارَ اللقطة وعقدَها")
     else:
-        scope = re.search(r"\bscope:\s*ConfigurationScope\.(\w+)", block.group(1))
+        scope = re.search(r"['\"]?\bscope['\"]?\s*:\s*ConfigurationScope\.(\w+)", block.group(1))
         if scope and allowed and scope.group(1) not in allowed:
             errs.append(f"إعدادُ المؤشّر صار بنطاق {scope.group(1)} وافتراضاتُ الامتدادات لا تُقبل إلّا لـ{sorted(allowed)} — "
                         "يحذف المنبعُ افتراضَنا بتحذيرٍ في السجلّ، فتعود العلامة (الافتراضُ يحتاج رقعةً لا configurationDefaults)")
@@ -7491,6 +7491,139 @@ def _chat_progress_default():
     # ونطاقٌ مسموحٌ لا يُحمِّر (القائمةُ مسموحةٌ لا محظورة).
     assert not _chat_progress_errors(defaults, constants_ts, with_line("scope: ConfigurationScope.WINDOW,"), ext_point_ts), (
         "_chat_progress_errors يرفض نطاقَ WINDOW المسموح")
+
+
+_MODERN_UI_KEY = "workbench.experimental.modernUI"
+
+
+def _modern_ui_errors(defaults, layout_service_ts, contrib_ts, ext_point_ts, themes_md):
+    """أخطاءُ افتراض المظهر الزجاجيّ في قشرة محراب [GD-01]: ‏`workbench.experimental.modernUI` = true (رقعةُ VSCodium
+    تجعل افتراضَ المنبع false)، والمفتاحُ هو ما يسمّيه المنبعُ ‏LayoutSettings.MODERN_UI، وكتلتُه في workbench.contribution.ts
+    يقبل المنبعُ افتراضَ امتدادٍ لها (النطاق وdisallowConfigurationDefault)، وصفحةُ السمات على الموقع تقول طريقَ الرجوع إلى
+    مظهر VS Code ما دام الزجاجُ افتراضًا. نصٌّ لا ملفّ."""
+    import re
+    errs = []
+    got = defaults.get(_MODERN_UI_KEY)
+    if got is not True:
+        errs.append(f"`{_MODERN_UI_KEY}` = {got!r} لا true — رقعةُ VSCodium تطفئ الواجهةَ الحديثة، فتعود النافذةُ بلا "
+                    "بطاقاتٍ ولا زجاج (extensions/mihrab-shell/package.json)")
+    mkey = re.search(r"\bMODERN_UI = '([^']+)'", layout_service_ts)
+    if not mkey or mkey.group(1) != _MODERN_UI_KEY:
+        errs.append(f"المنبعُ سمّى المفتاحَ {repr(mkey.group(1)) if mkey else 'اسمًا آخر'} لا {_MODERN_UI_KEY!r} — "
+                    "افتراضُ القشرة يقع على مفتاحٍ لا يقرؤه أحد؛ حدِّث المفتاحَ في extensions/mihrab-shell/package.json "
+                    "و_MODERN_UI_KEY وصفحةَ السمات")
+    scopes_ok = re.search(r"const allowedScopes = \[(.*?)\];", ext_point_ts)
+    scopes_ok = set(re.findall(r"ConfigurationScope\.(\w+)", scopes_ok.group(1))) if scopes_ok else set()
+    if not scopes_ok:
+        errs.append("لا ‏allowedScopes في configurationExtensionPoint.ts — تغيّر قبولُ افتراضات الامتدادات في المنبع؟ "
+                    "اقرأه وحدِّث هذا الفحصَ وعقدَه")
+    setting = re.search(r"\[LayoutSettings\.MODERN_UI\]: \{(.*?)\n\t\t\t\},", contrib_ts, re.S)
+    if not setting:
+        errs.append("لا كتلةَ [LayoutSettings.MODERN_UI] في workbench.contribution.ts — نُقل الإعداد؟ ابحث عن "
+                    "LayoutSettings.MODERN_UI في المنبع وحدِّث مسارَ اللقطة وعقدَها")
+    else:
+        mscope = re.search(r"['\"]?\bscope['\"]?\s*:\s*ConfigurationScope\.(\w+)", setting.group(1))
+        if mscope and scopes_ok and mscope.group(1) not in scopes_ok:
+            errs.append(f"الواجهةُ الحديثة صارت بنطاق {mscope.group(1)} وافتراضاتُ الامتدادات لا تُقبل إلّا لـ{sorted(scopes_ok)} — "
+                        "يحذف المنبعُ افتراضَنا بتحذيرٍ في السجلّ فيعود مظهرُ VS Code (الافتراضُ يحتاج رقعةً لا configurationDefaults)")
+        if re.search(r"\bdisallowConfigurationDefault['\"]?:\s*true", setting.group(1)):
+            errs.append("الواجهةُ الحديثة صارت ‏disallowConfigurationDefault — يحذف المنبعُ افتراضَنا بتحذيرٍ في السجلّ "
+                        "فيعود مظهرُ VS Code (الافتراضُ يحتاج رقعةً لا configurationDefaults)")
+    sec = re.search(r"^## المظهر الزجاجيّ[^\n]*\n(.*?)(?=^## |\Z)", themes_md, re.M | re.S)
+    if not sec:
+        errs.append("لا قسمَ «## المظهر الزجاجيّ» في site/content/themes.md — الزجاجُ افتراضٌ ولا يجد المستخدمُ طريقَ الرجوع "
+                    "إلى مظهر VS Code")
+    else:
+        # التشكيلُ يُنزع قبل المقارنة: «ألغِ» و«ألغ» تعليمةٌ واحدة.
+        bare = re.sub("[\u064B-\u0652]", "", sec.group(1))
+        own = re.escape(_MODERN_UI_KEY) + r"(?![\w.])"
+        keyed = [p for p in bare.split("\n\n") if re.search(own, p)]
+        back = [p for p in keyed if "VS Code" in p and ("ألغ تحديد" in p or "أزل العلامة" in p
+                                                    or re.search(own + r"\"?:\s*false", p))]
+        if not keyed:
+            errs.append(f"قسمُ «المظهر الزجاجيّ» في صفحة السمات لا يذكر `{_MODERN_UI_KEY}` — البحثُ في الإعدادات عن غيره "
+                        "لا يجد الإعدادَ الذي يعيد مظهرَ VS Code")
+        elif not back:
+            errs.append("قسمُ «المظهر الزجاجيّ» لا يقول طريقَ الرجوع إلى مظهر VS Code: لا فقرةَ فيها المفتاحُ و«VS Code» "
+                        "و«ألغِ تحديد» (أو «أزل العلامة» أو «: false»)")
+        fg = re.search(r"\bMODERN_UI_FROSTED_GLASS = '([^']+)'", layout_service_ts)
+        # الاسمُ من داخل العلامتين لا ما بينهما كلُّه: ‏`@id:…` و`"…": false` صيغتان صحيحتان.
+        named = {n for span in re.findall(r"`([^`]+)`", sec.group(1))
+                 for n in re.findall(r"[\w.]*[Ff]rosted\w*", span)}
+        # مفاتيحُ الزجاج كما يسمّيها المنبع (الأساسُ وكثافتُه…): يُقبل أيٌّ منها، ويُشترط الأساسُ.
+        known = set(re.findall(r"\bMODERN_UI_FROSTED_GLASS\w* = '([^']+)'", layout_service_ts))
+        if fg and (named - known or fg.group(1) not in named):
+            errs.append(f"مفتاحُ الزجاج في صفحة السمات {sorted(named - known) or 'غائب'} لا {fg.group(1)!r} كما يسمّيه "
+                        "المنبع — من يبحث عنه في الإعدادات لا يجده")
+    return errs
+
+
+@check("المظهرُ الزجاجيّ افتراضُ محراب: القشرةُ تشغّل الواجهةَ الحديثة بمفتاح المنبع، ويقبله المنبعُ من امتداد، والموقعُ يقول طريقَ الرجوع [GD-01]")
+def _modern_ui_default():
+    """‏`workbench.experimental.modernUI` افتراضُه true في المنبع وfalse بعد رقعة VSCodium، وبه وحدَه تظهر البطاقاتُ العائمة
+    وورقةُ الزجاج (صنفُ floating-panels بوّابتُها). وقشرةُ محراب تضبطه true. ولا مرقِّعَ يمسّه، فلو انجرف المنبعُ عادت النافذةُ
+    بلا زجاجٍ بصمت: عقودُ L1 (‏patches/manifest.py) تقيس المفتاحَ والكتلةَ والتطبيقَ الحيّ، وهنا يُقاس أنّ القشرةَ تقول المفتاحَ
+    الذي يعرفه المنبع، وأنّ المنبعَ يقبله من امتداد، وأنّ الموقعَ يقول طريقَ الرجوع."""
+    shell = os.path.join(ROOT, "extensions", "mihrab-shell", "package.json")
+    defaults = json.load(open(shell, encoding="utf-8")).get("contributes", {}).get("configurationDefaults", {})
+    vs = os.path.join(ROOT, "tests", "apply", "snapshot", "src", "vs", "workbench")
+    layout_service_ts = _read(os.path.join(vs, "services", "layout", "browser", "layoutService.ts")).replace("\r\n", "\n")
+    contrib_ts = _read(os.path.join(vs, "browser", "workbench.contribution.ts")).replace("\r\n", "\n")
+    ext_point_ts = _read(os.path.join(vs, "api", "common", "configurationExtensionPoint.ts")).replace("\r\n", "\n")
+    themes_md = _read(os.path.join(ROOT, "site", "content", "themes.md")).replace("\r\n", "\n")
+    base = (defaults, layout_service_ts, contrib_ts, ext_point_ts, themes_md)
+    errs = _modern_ui_errors(*base)
+    assert not errs, " · ".join(errs)
+    # اختبارٌ ذاتيّ: كلُّ عطبٍ واقعيٍّ يُحمِّر.
+    head = "[LayoutSettings.MODERN_UI]: {\n\t\t\t\t'type': 'boolean',"
+
+    def with_line(line):
+        return contrib_ts.replace(head, head + "\n\t\t\t\t" + line, 1)
+    sec_start = themes_md.index("## المظهر الزجاجيّ")
+    sec_end = themes_md.find("\n## ", sec_start)
+    sec_end = len(themes_md) - 1 if sec_end < 0 else sec_end
+    for label, args, frag in (
+            ("افتراضُ VSCodium false", ({**defaults, _MODERN_UI_KEY: False},) + base[1:], "لا true"),
+            ("السلسلةُ \"true\"", ({**defaults, _MODERN_UI_KEY: "true"},) + base[1:], "لا true"),
+            ("المفتاحُ محذوف", ({k: v for k, v in defaults.items() if k != _MODERN_UI_KEY},) + base[1:], "لا true"),
+            ("المنبعُ أعاد تسمية المفتاح", (defaults, layout_service_ts.replace(
+                "'workbench.experimental.modernUI'", "'workbench.modernUI'", 1), contrib_ts, ext_point_ts, themes_md),
+             "سمّى المفتاحَ"),
+            ("الكتلةُ نُقلت", (defaults, layout_service_ts, contrib_ts.replace(head, "[LayoutSettings.MODERN_UI_V2]: {", 1),
+                               ext_point_ts, themes_md), "لا كتلةَ"),
+            ("نطاقُ APPLICATION", (defaults, layout_service_ts, with_line("scope: ConfigurationScope.APPLICATION,"),
+                                   ext_point_ts, themes_md), "بنطاق APPLICATION"),
+            ("disallowConfigurationDefault", (defaults, layout_service_ts, with_line("'disallowConfigurationDefault': true,"),
+                                              ext_point_ts, themes_md), "disallowConfigurationDefault"),
+            ("المنبعُ غيّر قبولَ الافتراضات", (defaults, layout_service_ts, contrib_ts, ext_point_ts.replace(
+                "const allowedScopes = [", "const permittedScopes = [", 1), themes_md), "allowedScopes"),
+            ("قسمُ الموقع محذوف", base[:4] + (themes_md[:sec_start] + themes_md[sec_end + 1:],), "لا قسمَ"),
+            ("نطاقُ APPLICATION مقتبسًا", (defaults, layout_service_ts, with_line("'scope': ConfigurationScope.APPLICATION,"),
+                                         ext_point_ts, themes_md), "بنطاق APPLICATION"),
+            ("قسمُ الموقع بلا المفتاح", base[:4] + (themes_md.replace(_MODERN_UI_KEY, "الواجهة الحديثة"),), "لا يذكر"),
+            ("قسمُ الموقع بلا VS Code", base[:4] + (themes_md.replace("VS Code", "المنبع"),), "طريقَ الرجوع"),
+            ("قسمُ الموقع يقول الاتّجاهَ المعاكس", base[:4] + (themes_md.replace("ألغِ تحديدَ المربّع", "حدِّد المربّع")
+                                                     .replace(": false`", ": true`"),), "طريقَ الرجوع"),
+            ("قسمُ الموقع بمفتاحٍ أطول", base[:4] + (themes_md.replace(
+                _MODERN_UI_KEY + "`", _MODERN_UI_KEY + "EditorTabStyle`").replace(
+                _MODERN_UI_KEY + "\": false", _MODERN_UI_KEY + "EditorTabStyle\": false"),), "لا يذكر"),
+            ("مفتاحُ الزجاج في الموقع قديم", base[:4] + (themes_md.replace(
+                "`workbench.modernUIFrostedGlass`", "`workbench.experimental.modernUIFrostedGlass`"),), "مفتاحُ الزجاج"),
+            ("مفتاحُ الزجاج في الموقع مختصر", base[:4] + (themes_md.replace(
+                "`workbench.modernUIFrostedGlass`", "`workbench.frostedGlass`"),), "مفتاحُ الزجاج"),
+            ("مفتاحُ الزجاج غائبٌ عن الموقع", base[:4] + (themes_md.replace(
+                "`workbench.modernUIFrostedGlass`", "إعدادِ الزجاج"),), "مفتاحُ الزجاج")):
+        assert args != base, f"مرساةُ الاختبار الذاتيّ «{label}» تغيّرت في اللقطة — حدِّثها"
+        e = _modern_ui_errors(*args)
+        assert any(frag in x for x in e), f"_modern_ui_errors لا يعضّ على «{label}» ({e[:2]})"
+    assert not _modern_ui_errors(*base[:4], themes_md.replace("بالطريقة نفسها،", "بالطريقة نفسها (وكثافتُه `workbench.modernUIFrostedGlassOpacity`)،")), "_modern_ui_errors يرفض مفتاحَ كثافة الزجاج الحقيقيّ في المنبع"
+    for form in ("`@id:workbench.modernUIFrostedGlass`", "`\"workbench.modernUIFrostedGlass\":false`"):
+        assert not _modern_ui_errors(*base[:4], themes_md.replace("`workbench.modernUIFrostedGlass`", form)), \
+            f"_modern_ui_errors يرفض مفتاحَ الزجاج بصيغة {form}"
+    assert not _modern_ui_errors(*base[:4], themes_md.replace("ألغِ تحديدَ المربّع", "ألغ تحديد المربع")
+                                 .replace(": false`", "`")), "_modern_ui_errors يرفض «ألغ تحديد» بلا تشكيل"
+    assert not _modern_ui_errors(defaults, layout_service_ts, with_line("scope: ConfigurationScope.WINDOW,"),
+                                 ext_point_ts, themes_md), "_modern_ui_errors يرفض نطاقَ WINDOW المسموح"
 
 
 def _css_rules(css, nested=False):
