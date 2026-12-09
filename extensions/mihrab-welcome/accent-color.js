@@ -361,6 +361,7 @@ function alphaByte(p) {
  * للألوان السبعة وعيّنات)؛ ولونٌ لا يجتاز حتّى بلا توهّجٍ يُقال في سجلّ المضيف ويُكتب بلا توهّج.
  */
 const glowMemo = new Map();
+const glowWarned = new Set(); // سطرٌ واحدٌ لكلّ لونٍ وسمة: منزلقُ الأداة يمرّ بكثافاتٍ كثيرة (مراجعةُ الشيفرة)
 function glowFor(accent, theme, look) {
   const key = `${theme.label}|${accent}|${look.opacity}|${look.glow}`;
   if (glowMemo.has(key)) return glowMemo.get(key);
@@ -368,7 +369,10 @@ function glowFor(accent, theme, look) {
   let best = -1;
   while (best < look.glow && ok(best + 1)) best++;
   if (best < 0) {
-    console.error(`[AC-04] ${accent} لا يُقرأ فوق زجاج ${theme.label} بكثافة ${look.opacity} حتّى بلا توهّج`);
+    if (!glowWarned.has(theme.label + accent)) {
+      glowWarned.add(theme.label + accent);
+      console.error(`[AC-04] ${accent} لا يُقرأ فوق زجاج ${theme.label} بكثافة ${look.opacity} حتّى بلا توهّج`);
+    }
     best = 0;
   }
   if (glowMemo.size >= FIT_MEMO_MAX) glowMemo.delete(glowMemo.keys().next().value);
@@ -577,10 +581,36 @@ function lookGlobals(vscode) {
   return out;
 }
 
-/** يكتب المظهرَ: ما تغيّر وحدَه، والقيمةُ التي تساوي الافتراضَ تُمحى بدل أن تُكتب. */
-async function writeLook(vscode, look) {
+/**
+ * المظهرُ كما تعرضه الأداة: المنزلقان بخطوة ‏1 فالقيمُ تُقرَّب كما يقرّبها المتصفّح (‏`72.5` ⇐ شفافيّةُ ‏63 ⇐ ‏72). هو ما تبدأ
+ * به الصفحة، وما يُقارَن به ما تُرسله: الحقلُ المساوي له لم يمسّه المستخدم.
+ */
+function pageLook(look) {
+  return { frosted: look.frosted, opacity: LOOK_MODEL.offset - Math.round(LOOK_MODEL.offset - look.opacity), glow: Math.round(look.glow) };
+}
+
+/** حقولُ المظهر التي يضبطها إعدادُ مساحة العمل: كتابتُنا العامّةُ لا تظهر تحتها، فتُطفأ في الأداة. */
+function lockedLook(vscode) {
+  return LOOK_KEYS.filter(([, section, key]) => {
+    const ins = vscode.workspace.getConfiguration(section).inspect(key);
+    return !!ins && (ins.workspaceValue !== undefined || ins.workspaceFolderValue !== undefined);
+  }).map(([f]) => f);
+}
+
+/**
+ * يكتب المظهرَ: ما غيّره المستخدمُ وحدَه (‏`base`: ما بدأت به الصفحة). والحقلُ الذي عاد إلى ما بدأ به يُعاد إلى المكتوب قبل
+ * الأداة (‏`prev` من lookGlobals) — لا تُكتب قيمتُه المقرَّبةُ أو المقصورةُ على المدى (‏72.5 لا تصير 72 بالاعتماد — مراجعةُ
+ * الشيفرة). والقيمةُ التي تساوي الافتراضَ تُمحى بدل أن تُكتب.
+ */
+async function writeLook(vscode, look, base, prev) {
   for (const [f, section, key, def] of LOOK_KEYS) {
     const conf = vscode.workspace.getConfiguration(section);
+    if (base && look[f] === base[f]) {
+      const was = prev && prev[f] !== null && prev[f] !== undefined ? prev[f] : undefined;
+      const ins = conf.inspect(key);
+      if ((ins ? ins.globalValue : undefined) !== was) await conf.update(key, was, vscode.ConfigurationTarget.Global);
+      continue;
+    }
     if (conf.get(key, def) === look[f]) continue;
     const ins = conf.inspect(key);
     const d = ins && ins.defaultValue !== undefined ? ins.defaultValue : def;
@@ -754,16 +784,30 @@ async function pickCustom(vscode, previousId, ctx = {}) {
   const start = prevId === CUSTOM_ID && parseHex(previousHex)
     ? { hex: toHex(parseHex(previousHex)), preset: null }
     : { hex: (preset || ACCENTS[0])[side], preset: (preset || ACCENTS[0]).id };
-  // ‏[AC-03/04] والمظهرُ معه: تبدأ الأداةُ به، ويُعاد ما كان مكتوبًا منه عند الإلغاء.
-  start.look = readLook(vscode);
+  // ‏[AC-03/04] والمظهرُ معه: تبدأ الأداةُ به كما تعرضه، ويُعاد ما كان مكتوبًا منه عند الإلغاء. وما يضبطه إعدادُ مساحة
+  // العمل يُطفأ فيها، والتوهّجُ المقيسُ بقيمته الفعليّة لا بقيمة الصفحة (مراجعةُ الشيفرة).
+  start.look = pageLook(readLook(vscode));
+  const locked = lockedLook(vscode);
+  if (locked.length) start.locked = locked;
+  // الزجاجُ لا يُرسَم إلّا مع سِمتَي محراب والواجهةِ الحديثة: يُقال ذلك ولا يُخفى ما يُحفَظ لهما.
+  const theme = vscode.workspace.getConfiguration("workbench").get("colorTheme", "");
+  if (vscode.workspace.getConfiguration("workbench").get("experimental.modernUI", true) === false ||
+      ![THEMES.dark.label, THEMES.light.label].includes(theme)) start.glassOff = true;
+  // شفافيّةُ النافذة نفسِها [AC-05] إعدادٌ آخرُ على ويندوز وحده: رابطٌ إليه، لا منزلقٌ هنا (يحتاج إعادةَ تشغيل).
+  if (typeof process !== "undefined" && process.platform === "win32") start.windowLink = true;
   const previousLook = lookGlobals(vscode);
+  const effective = (look) => {
+    const now = readLook(vscode);
+    return { ...look, ...Object.fromEntries(locked.map((f) => [f, now[f]])) };
+  };
   const write = async (choice) => {
+    // المظهرُ قبل اللون: كتابتُه بعد اللون كانت تطبّق اللونَ الجديدَ بالمظهر القديم ثمّ تعيد (مراجعةُ الشيفرة).
+    if (choice.look) await writeLook(vscode, choice.look, start.look, previousLook);
     if (choice.id) await setAccent(vscode, choice.id);
     else {
       await conf().update(CUSTOM_KEY, toHex(parseHex(choice.hex)), vscode.ConfigurationTarget.Global);
       if (conf().get(ACCENT_KEY, DEFAULT_ID) !== CUSTOM_ID) await setAccent(vscode, CUSTOM_ID);
     }
-    if (choice.look) await writeLook(vscode, choice.look);
   };
   const state = ctx.state;
   if (state) await state.update(PICKER_PENDING_KEY, { id: prevId, hex: previousHex, look: previousLook });
@@ -773,7 +817,8 @@ async function pickCustom(vscode, previousId, ctx = {}) {
     start,
     model: LOOK_MODEL,
     checkLook,
-    glowOf,
+    glowOf: (fit, look) => glowOf(fit, effective(look)),
+    onWindowSetting: () => vscode.commands.executeCommand("workbench.action.openSettings", "mihrab.appearance.windowBackdrop"),
     presets: ACCENTS.map((a) => ({ id: a.id, label: a.label, dark: a.dark, light: a.light })),
     fit: (hex) => (parseHex(hex) ? resolveAccent(CUSTOM_ID, hex) : null),
     fitPreset: (id) => {
@@ -931,6 +976,8 @@ module.exports = {
   readLook,
   LOOK_MODEL,
   LOOK_KEYS,
+  pageLook,
+  lockedLook,
   checkLook,
   lookGlobals,
   writeLook,

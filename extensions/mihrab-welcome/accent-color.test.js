@@ -697,8 +697,10 @@ test("[AC-04] التفعيل: كثافةٌ تغيّرت أثناء التطبي�
   const f = fakeVscode({ "mihrab.appearance.accentColor": "lapis" }, {
     onWrite: (n, cfg) => { if (n === 1) cfg["workbench.modernUIFrostedGlassOpacity"] = 50; },
   });
-  A.activateAccent(f.vs, f.context); await settle();
-  assert.strictEqual(dark(f)["mihrab.glassGlow"], "#5B95E5BD");
+  A.activateAccent(f.vs, f.context);
+  // تُنتظر الكتابةُ لا مهلةٌ ثابتة: قياسُ كثافة ‏50 أوّلَ مرّةٍ يتجاوز ‎300ms‎ على جهازٍ مشغول (قِيس: ‎2.2s‎).
+  for (let t = Date.now(); Date.now() - t < 10000 && (dark(f) || {})["mihrab.glassGlow"] !== "#5B95E5BD";) await settle();
+  assert.strictEqual((dark(f) || {})["mihrab.glassGlow"], "#5B95E5BD");
 });
 
 test("[AC-04] حالةٌ غائبةٌ ومظهرٌ تغيّر بعد كتابتنا: توهّجُنا القديمُ يُعرَف بلونه ويُمحى", async () => {
