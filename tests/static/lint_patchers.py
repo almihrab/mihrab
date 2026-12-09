@@ -778,18 +778,21 @@ def _titlebar_statusbar_pills():
     """القسم ٧ و٨، كلُّ قاعدةٍ بمحدِّدها **كاملًا** (مُصابٌ يغيّر صنفًا في المحدِّد فيُميت القاعدة لا يمرّ — مراجعةُ الاختبارات):
     - الحبّةُ متماثلةٌ في ورقة الزجاج (فجوةٌ فوقها وتحتها، والهامشُ الخارجيّ من الجهتين)، كبسولةٌ مموَّهة، لا تلتقط الفأرة.
     - وحدتُها ‎1‎، و‏`--zoom-factor` في الحاوية «مضادّة التكبير» وحدَها — دائمًا كانت تضاعف التكبير (مراجعةُ الشيفرة).
-    - عرضُ أزرار النافذة لكلّ منصّةٍ من المنبع (‎138‎ ويندوز، و‏env على لينكس، و‎70‎ macOS)، ولا حجزَ في الشاشة الكاملة.
+    - عرضُ أزرار النافذة لكلّ منصّةٍ من المنبع (‎138‎ ويندوز، و‏env على لينكس، و‎70‎ macOS)، ولا حجزَ في الشاشة الكاملة؛
+      والأزرارُ المرسومة حبّةٌ ‎112‎ (القسم ٧أ) حجزُها عرضُها والهامش، وأزرارُها كبسولات، والإغلاقُ أحمر.
     - المناطقُ الثلاث مموضَعةٌ بلا ‏z-index (عنوانُ النافذة النصّيُّ فوق الطبقة)، ومركزُ الأوامر كبسولة.
     - شريطُ الحالة حدٌّ شفّافٌ على الطرفين **والأسفل** (فجوةُ الحافّة)، كبسولةٌ بحشوةٍ تتوسّط بها البنود، ولا قاعدةَ غيرُها
       تمسّ حدوده.
     - كلُّها بالصنف الذي تضعه الشيفرة (لا النوافذ المساعدة) وخارجَ الكثافة المضغوطة.
-    - وفي ورقة الاتّجاه: جهةُ الحبّة قبل الأزرار (القاعدة 40)، وحشوةُ المحتوى عن طرفيها (القاعدة 41)."""
+    - وفي ورقة الاتّجاه: جهةُ الحبّة قبل الأزرار (القاعدة 40)، وحشوةُ المحتوى عن طرفيها (القاعدة 41)، والإغلاقُ يبلغ زاويةَ
+      الشاشة في المكبَّرة (القاعدة 47)، وهامشُ حبّة الأزرار الخارجيّ (القاعدة 48)."""
     body = _glass_body()
     flat = lambda x: " ".join(x.split())
     rules = _gated_rules(body)
     TB = ":not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container"
     SB = ":not(.modern-ui-compact) .part.statusbar.mihrab-statusbar-card"
     has_ctl = ":has(> .titlebar-right > .window-controls-container)"
+    has_icons = ":has(> .titlebar-right > .window-controls-container > .window-icon)"
     want_vars = {
         TB: {"--mihrab-titlebar-unit": "1", "--mihrab-titlebar-controls": "0px"},
         TB + ".counter-zoom": {"--mihrab-titlebar-unit": "var(--zoom-factor, 1)"},
@@ -804,6 +807,11 @@ def _titlebar_statusbar_pills():
             {"--mihrab-titlebar-controls": "calc(100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px))"},
         TB.replace(":not(.modern-ui-compact)", ":not(.modern-ui-compact):not(.fullscreen).mac:not(.web)") + ":has(.window-controls-container)":
             {"--mihrab-titlebar-controls": "70px"},
+        # ‏٧أ: الأزرارُ المرسومة حبّةٌ ‎112px‎ بهامشٍ خارجيّ — الحجزُ عرضُها والهامش؛ ومع أزرار النظام (الحاويةُ فارغة) ‎138‎ كالمنبع.
+        TB.replace(":not(.modern-ui-compact)", ":not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web)") + has_icons:
+            {"--mihrab-titlebar-controls": "calc(112px / var(--zoom-factor, 1) + var(--modern-ui-floating-card-outer-margin) * var(--mihrab-titlebar-unit))"},
+        TB.replace(":not(.modern-ui-compact)", ":not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web)") + ".counter-zoom" + has_icons:
+            {"--mihrab-titlebar-controls": "calc(112px + var(--modern-ui-floating-card-outer-margin) * var(--mihrab-titlebar-unit))"},
     }
     got_vars = {}
     for tail, d in rules:
@@ -838,6 +846,35 @@ def _titlebar_statusbar_pills():
     regions = [d for tail, d in rules if tail == TB + " > :is(.titlebar-left, .titlebar-center, .titlebar-right)"]
     assert len(regions) == 1 and flat(regions[0].get("position", "")) == "relative" and "z-index" not in regions[0], (
         "المناطقُ الثلاث ليست مموضَعةً بلا z-index — عنوانُ النافذة النصّيُّ (مركزُ الأوامر مطفأ) يقع تحت طبقة الحبّة")
+    # ‏٧أ: حبّةُ الأزرار المرسومة — كلُّ قاعدةٍ بتصريحاتها كلِّها (تصريحٌ زائدٌ كـ‏margin يغلب هامشَ القاعدة 41؛ مراجعةُ الشيفرة).
+    WP = TB.replace(":not(.modern-ui-compact)", ":not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web)")
+    WC = WP + " > .titlebar-right > .window-controls-container"
+    one = lambda tail: [{k: flat(x) for k, x in d.items()} for t, d in rules if t == tail]
+    pill = one(WC + ":has(> .window-icon)")
+    want_pill = {"box-sizing": "border-box", "width": "calc(112px / var(--zoom-factor, 1))",
+                 "height": "calc(100% - 2 * var(--modern-ui-floating-card-margin) * var(--mihrab-titlebar-unit))",
+                 "padding": "0 calc(2px / var(--zoom-factor, 1))",
+                 "position": "relative", "align-self": "center", "align-items": "center"}
+    assert pill == [want_pill], f"حبّةُ الأزرار المرسومة ليست ‎112‎ بحوافّ حبّة الشريط: {pill}"
+    assert one(WC.replace(".titlebar-container >", ".titlebar-container.counter-zoom >", 1)
+               + ":has(> .window-icon)") == [{"width": "112px", "padding": "0 2px"}], "حبّةُ الأزرار في الحاوية المضادّة للتكبير ليست ‎112px‎"
+    glass = one(WC + ":has(> .window-icon)::before")
+    assert len(glass) == 1 and glass[0].get("backdrop-filter") == L.get("backdrop-filter") and glass[0].get("background") == L.get("background") and glass[0].get("inset") == "0" and glass[0].get("border-radius") == "999px" and glass[0].get("pointer-events") == "none", (
+        f"حبّةُ الأزرار ليست طبقةَ زجاجٍ كحبّة الشريط: {glass}")
+    assert one(WC + " > .window-icon") == [{"position": "relative", "width": "36px", "height": "24px", "border-radius": "999px"}], (
+        "الأزرارُ ليست كبسولاتٍ ‎36×24‎ مموضَعةً فوق طبقة الزجاج")
+    assert one(WC + " > .window-icon:hover") == [{"background-color": "color-mix(in srgb, currentColor 14%, transparent)"}], (
+        "مرورُ الفأرة على زرٍّ لا يتبع لونَ النصّ في السمة")
+    assert one(WC + " > .window-icon.window-close:hover") == [{"background-color": "#c42b1c", "color": "#fff"}], (
+        "الإغلاقُ ليس أحمرَ ويندوز بعلامةٍ بيضاء عند مرور الفأرة")
+    assert one(WC + " > .window-icon:active") == [{"background-color": "color-mix(in srgb, currentColor 22%, transparent)"}] \
+        and one(WC + " > .window-icon.window-close:active") == [{"background-color": "color-mix(in srgb, #c42b1c 85%, transparent)"}], (
+        "لا حالةَ ضغطٍ للأزرار (‎22%‎، والإغلاقُ أخفُّ حمرة)")
+    # في المكبَّرة (حالُ هذه النافذة من زرّها، لا ‏.maximized على القشرة) تبلغ الأزرارُ أعلى الشاشة: ‎200px‎ تُقصّ بلا وحدات تكبير.
+    corner = one(WC + ":has(> .window-max-restore.codicon-chrome-restore) > .window-icon::after")
+    assert corner == [{"content": "''", "position": "absolute", "-webkit-app-region": "no-drag", "inset": "-200px 0 0"}], (
+        f"الأزرارُ في المكبَّرة لا تبلغ أعلى الشاشة (طبقةٌ بلا رسمٍ ‎200px‎ لا تُسحَب، بحال هذه النافذة): {corner}")
+    assert not [t for t, _d in rules if ".maximized" in t], "قاعدةٌ بـ‏.maximized على القشرة — يتبع آخرَ نافذةٍ كُبِّرت لا هذه"
     cc = [d for tail, d in rules
           if tail == TB + " > .titlebar-center > .window-title > .command-center .action-item.command-center-center"]
     assert len(cc) == 1 and cc[0].get("border-radius") == "999px", "مركزُ الأوامر ليس كبسولةً داخل الكبسولة"
@@ -894,6 +931,9 @@ def _titlebar_statusbar_pills():
     assert not others, f"قاعدةٌ أخرى تمسّ حدودَ حبّة شريط الحالة: {others[:2]}"
     rtl = _strip_css_comments(_read(os.path.join(ROOT, M.CSS_PATCH)))
     pre = 'html[dir="rtl"] .monaco-workbench[dir="rtl"].floating-panels.modern-ui-frosted-glass' + TB
+    R47 = (pre.replace(":not(.modern-ui-compact)", ":not(.modern-ui-compact):not(.fullscreen):not(.web)")
+           + " > .titlebar-right > .window-controls-container:has(> .window-max-restore.codicon-chrome-restore)"
+           + " > .window-icon.window-close.codicon-chrome-close::after")
     want_rtl = {
         pre + "::before": ("left", "calc(var(--mihrab-titlebar-controls, 0px) + var(--modern-ui-floating-card-margin) * var(--mihrab-titlebar-unit, 1))"),
         pre + " > .titlebar-left": ("padding-right", "calc((var(--modern-ui-floating-card-outer-margin) + 6px) * var(--mihrab-titlebar-unit, 1))"),
@@ -901,6 +941,10 @@ def _titlebar_statusbar_pills():
         # القاعدة 43: في الشاشة الكاملة لا أزرارَ ولا هامشَها — حشوةٌ بقدره وإلّا وقع شريطُ الأدوات خارج الحبّة.
         pre.replace('[dir="rtl"].floating-panels', '[dir="rtl"].fullscreen.floating-panels') + " > .titlebar-right":
             ("padding-left", "calc((var(--modern-ui-floating-card-margin) + 6px) * var(--mihrab-titlebar-unit, 1))"),
+        # القاعدة 47: في المكبَّرة يبلغ الإغلاقُ حافّةَ النافذة (يسارًا في القشرة اليمينيّة)، والقاعدة 48: هامشُ حبّة الأزرار الخارجيّ.
+        R47: ("left", "-200px"),
+        pre + " > .titlebar-right > .window-controls-container:has(> .window-icon)":
+            ("margin-left", "calc(var(--modern-ui-floating-card-outer-margin) * var(--mihrab-titlebar-unit, 1))"),
     }
     # كلُّ تصريحات المحدِّد لا آخرُها: ‏right:0 قبل ‏left، أو هامشٌ سالبٌ قبل الحشوة، كان ينجو (مراجعةُ الاختبارات).
     rtl_rules = [(flat(sel), [(k, flat(x)) for k, x in _css_decls(decls)]) for sel, decls in re.findall(r"([^{}]*)\{([^{}]*)\}", rtl)]
@@ -908,12 +952,15 @@ def _titlebar_statusbar_pills():
     mine = lambda sel: ".part.titlebar" in sel or sel.endswith(".part.activitybar > .content") or "mihrab-statusbar-card" in sel
     many = [sel[-60:] for sel in set(s for s, _d in rtl_rules if mine(s)) if sum(1 for x, _d in rtl_rules if x == sel) != 1]
     assert not many, f"ورقةُ الاتّجاه: محدِّدٌ في أكثرَ من قاعدة: {many[:2]}"
+    r47 = [ds for sel, ds in rtl_rules if sel.endswith(".window-close.codicon-chrome-close::after")]
+    assert r47 == [[("left", "-200px")]], (
+        f"القاعدة 47: الإغلاقُ في المكبَّرة لا يبلغ حافّةَ النافذة (‏left: -200px بمحدِّدٍ يغلب طبقةَ الزجاج): {r47}")
     got_rtl = {}
     for sel, ds in rtl_rules:
         if ".titlebar-container" in sel and "mihrab-titlebar" in sel:
             got_rtl[sel] = ds[0] if len(ds) == 1 else tuple(ds)
     assert got_rtl == want_rtl, (
-        f"ورقةُ الاتّجاه (القاعدتان 40 و41): جهةُ الحبّة قبل أزرار النافذة وحشوةُ المحتوى عن طرفيها — "
+        f"ورقةُ الاتّجاه (القواعد 40 و41 و47 و48): جهةُ الحبّة قبل أزرار النافذة وحشوةُ المحتوى عن طرفيها والإغلاقُ إلى الحافّة وهامشُ الحبّة — "
         f"{[(k[-60:], v) for k, v in got_rtl.items() if want_rtl.get(k) != v][:2] or 'ناقصة'}")
     # القاعدة 42: هوامشُ ‏.titlebar-right التلقائيّة معكوسة — وإلّا دُفع شريطُ أدوات التخطيط بعيدًا عن أزرار النافذة (فراغٌ بعرضها).
     tr = ".monaco-workbench[dir=\"rtl\"] .part.titlebar > .titlebar-container > .titlebar-right > "
@@ -1279,6 +1326,69 @@ def _identity_css_lint():
                 f"ورقةُ الهويّة لا تحمل اتّجاهًا؛ مكانُها {M.CSS_PATCH} [VA-05]")
 
 
+_SESSIONS_WB = "src/vs/sessions/browser/workbench.ts"
+_SESSIONS_PATCHER = "build/patch_sessions_identity.py"
+
+
+def _sessions_identity_errors(patched, base):
+    """أخطاءُ استيراد ورقة الهويّة في workbench.ts لنافذة الوكلاء بعد الترقيع: سطرٌ واحد، يشير إلى نسخة media/
+    التي تنسخها `shell_assets` (‏apply.py: ‏MEDIA)، وبعد كلّ أوراق النافذة نفسِها كي تفوز عند تساوي الخصوصيّة."""
+    import posixpath
+    errs = []
+    lines = patched.replace("\r\n", "\n").split("\n")
+    ours = [i for i, ln in enumerate(lines) if re.match(r"import '[^']*/" + re.escape(base) + r"';", ln)]
+    if len(ours) != 1:
+        return [f"استيرادُ «{base}» في {_SESSIONS_WB} وقع {len(ours)} مرّةً لا مرّةً واحدة"]
+    spec = re.match(r"import '([^']+)'", lines[ours[0]]).group(1)
+    media = re.search(r'^MEDIA = "([^"]+)"', _read(os.path.join(ROOT, "patches", "apply.py")), re.M).group(1)
+    target = posixpath.normpath(posixpath.join(posixpath.dirname(_SESSIONS_WB), spec))
+    if target != f"{media}/{base}":
+        errs.append(f"الاستيرادُ يشير إلى {target} لا إلى {media}/{base} حيث تنسخها shell_assets — esbuild "
+                    "لن يجدها")
+    own = [i for i, ln in enumerate(lines) if re.match(r"import '\./media/[^']+\.css';", ln)]
+    if not own or ours[0] < max(own):
+        errs.append("استيرادُ ورقة الهويّة ليس بعد أوراق نافذة الوكلاء — لا تفوز عند تساوي الخصوصيّة")
+    return errs
+
+
+def _sessions_identity_wired(base, inj):
+    """ورقةُ الهويّة تبلغ نافذةَ الوكلاء [VA-05 · BR-07]: حزمتُها مستقلّةٌ لا تستورد workbench.ts المحرّر.
+    خطوةٌ في الخطّة بعد `shell_assets` (ينفّذها `patches/apply.py` في البناء) ← سلوكُه على اللقطة
+    (‏مكانُ الاستيراد ومسارُه، وidempotent) ← وشاهدُ L2 على ‏sessions.desktop.main.css."""
+    import tempfile
+    step = ("patcher", _SESSIONS_PATCHER, _SESSIONS_WB)
+    steps = list(M.APPLY_STEPS)
+    assert step in steps, f"لا خطوةَ {step} في APPLY_STEPS — ورقةُ الهويّة لا تبلغ نافذةَ الوكلاء [VA-05]"
+    assert steps.index(("shell", "shell_assets", None)) < steps.index(step), (
+        "خطوةُ نافذة الوكلاء قبل shell_assets — الاستيرادُ يشير إلى ورقةٍ لم تُنسَخ بعد [VA-05]")
+    snap = _read(os.path.join(ROOT, "tests", "apply", "snapshot", *_SESSIONS_WB.split("/")))
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "workbench.ts")
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            f.write(snap)
+        runs = [subprocess.run([sys.executable, "-B", os.path.join(ROOT, _SESSIONS_PATCHER), path],
+                               capture_output=True) for _ in range(2)]
+        patched = _read(path)
+    assert all(r.returncode == 0 for r in runs), (
+        f"{_SESSIONS_PATCHER} فشل على اللقطة: {runs[0].stderr.decode('utf-8', 'replace')[:200]}")
+    errs = _sessions_identity_errors(patched, base)
+    assert not errs, "؛ ".join(errs) + " [VA-05]"
+    # الحارسُ يعضّ: استيرادٌ قبل أوراق النافذة، ومسارٌ لا تنسخ إليه shell_assets، واستيرادٌ مكرَّر.
+    good = re.search(r"\nimport '[^']*/" + re.escape(base) + r"';[^\n]*", patched.replace("\r\n", "\n")).group(0)
+    clean = patched.replace("\r\n", "\n").replace(good, "", 1)
+    first = clean.index("\nimport './media/")
+    for label, bad, frag in (
+            ("قبل أوراق النافذة", clean[:first] + good + clean[first:], "ليس بعد أوراق"),
+            ("مسارٌ آخر", patched.replace("/workbench/browser/media/", "/sessions/browser/media/"), "لا إلى"),
+            ("مكرَّر", patched.replace(good, good + good), "مرّةً لا مرّةً واحدة")):
+        assert any(frag in e for e in _sessions_identity_errors(bad, base)), (
+            f"_sessions_identity_errors لا يعضّ على «{label}»")
+    for probe in ("def _sessions_identity_css", "sheet.count(witness) >= _IDENTITY_SRC.count(witness)",
+                  "assert cls in sheet"):
+        assert probe in inj, (
+            f"شاهدُ L2 على ورقة نافذة الوكلاء («{probe}») سقط من check_injected.py — لا دليلَ على وصولها [VA-05]")
+
+
 @check("ورقة الهويّة [VA-05]: محقونةٌ في مسار البناء كلِّه — لا ملفًّا يتيمًا")
 def _identity_css_wired():
     """ملفٌّ مُنشأٌ ولا يُنسَخ ولا يُستورَد **أسوأُ من عدمه**: يُقرأ في المستودع كأنّه يعمل.
@@ -1321,6 +1431,7 @@ def _identity_css_wired():
                          ("css.count(witness) >= _IDENTITY_SRC.count(witness)", "ورقة الويب الثابتة")):
         assert probe in inj, (
             f"شواهدُ قواعد الهويّة على أصنافٍ منبعيّة سقطت من توكيدات L2 في {where} — لا دليلَ على وصولها [VA-05]")
+    _sessions_identity_wired(base, inj)
     ident = _read(os.path.join(ROOT, M.IDENTITY_CSS))
     for cls, witness, what in M.IDENTITY_UPSTREAM_TARGETS:
         assert witness in ident, (
@@ -5248,6 +5359,57 @@ def _l2_mac_filetypes_selftest():
                 good()
                 act()
                 assert not ok(), f"مِجَسّ L2 لأيقونات macOS يقبل في {n} {label}"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+@check("مِجَسُّ L2 لورقة الهويّة في نافذة الوكلاء يعضّ على حزمٍ وهميّة (ورقةٌ من جذرٍ آخر · حزمةٌ غائبة · بلا ورقة)")
+def _l2_sessions_identity_selftest():
+    import contextlib
+    import importlib.util
+    import io
+    import shutil
+    import tempfile
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_sid", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    good_css = ".a{}" + L2._IDENTITY_SRC
+    tmp = tempfile.mkdtemp()
+    try:
+        out, mout = os.path.join(tmp, "out"), os.path.join(tmp, "min")
+        L2.OUT, L2.MIN_OUT, L2.JS, L2.TREE_REQUIRED = out, mout, os.path.join(out, "editor.js"), False
+
+        def put(root, name, text="x"):
+            p = os.path.join(root, *L2._SESSIONS_DIR, name) if name != "editor" else L2.JS
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(text)
+
+        def ok():
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    L2._sessions_identity_css()
+                return True
+            except AssertionError:
+                return False
+        e = L2._SESSIONS_ENTRY
+        cases = (
+            ("سليمة", True, [(out, e + ".js"), (out, e + ".css", good_css)]),
+            ("بلا ورقة الهويّة", False, [(out, e + ".js"), (out, e + ".css", ".a{}")]),
+            ("JS في الحزمة والورقةُ في ناتج التصغير وحدَه", False, [(out, e + ".js"), (mout, e + ".css", good_css)]),
+            ("حزمةُ المحرّر بلا حزمة الوكلاء", False, [(out, "editor")]),
+            ("لا حزمةَ أصلًا", True, []),
+        )
+        for label, want, files in cases:
+            shutil.rmtree(out, ignore_errors=True)
+            shutil.rmtree(mout, ignore_errors=True)
+            for f in files:
+                put(*f)
+            assert ok() == want, f"مِجَسُّ L2 لورقة الهويّة في نافذة الوكلاء {'يرفض' if want else 'يقبل'} حالةَ «{label}»"
+        shutil.rmtree(out, ignore_errors=True)
+        L2.TREE_REQUIRED = True
+        assert not ok(), "مِجَسُّ L2 لورقة الهويّة في نافذة الوكلاء يتخطّى مع MIHRAB_REQUIRE_TREE=1"
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

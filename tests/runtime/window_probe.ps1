@@ -2,7 +2,7 @@
 #
 #   -Op info      مستطيلُ النافذة (بكسلاتٌ فعليّة)، ونمطُها (إطارٌ يُسحَب للتحجيم؟)، ومستطيلُ العمل في شاشتها، وأمكبَّرةٌ هي،
 #                 ومادّةُ النظام خلفها (‏Acrylic في «مموَّهة»)
-#   -Op hittest   ما تقوله النافذةُ عن نقاطٍ على حوافّها (‏WM_NCHITTEST): أيُحجَّم منها — بلا تحريك الفأرة
+#   -Op hittest   ما تقوله النافذةُ عن نقاطٍ على حوافّها (‏WM_NCHITTEST): أيُحجَّم منها — بلا تحريك الفأرة؛ ومع ‏-Points عن تلك النقاط
 #   -Op maximize  تكبيرٌ، و‏-Op restore إرجاع (‏ShowWindow) — ويعيدان info بعدهما
 #   -Op behind    **يُظهر محرابَ فوق كلّ النوافذ** ثمّ يضع خلفه مباشرةً نافذةً بلونٍ مُصمَتٍ بمستطيله، ويلتقط من الشاشة نقاطًا داخل
 #                 محراب وحدها، ثمّ يغلقها. الفرقُ بين لقطتين بلونين خلفها ÷ فرقِ اللونين = شفافيّةُ النافذة المركَّبة عند النقطة،
@@ -93,6 +93,8 @@ switch ($Op) {
 		$i = Get-Info; $L, $T, $R, $B = $i.rect; $my = [int](($T + $B) / 2); $mx = [int](($L + $R) / 2)
 		# داخلَ الحافّة بنقطتين: اليمنى واليسرى ونصفُ الارتفاع، والسفلى ونصفُ العرض، والركنُ السفليُّ الأيمن.
 		$out = [ordered]@{ right = Get-HitTest ($R - 2) $my; left = Get-HitTest ($L + 1) $my; bottom = Get-HitTest $mx ($B - 2); corner = Get-HitTest ($R - 2) ($B - 2) }
+		# ونقاطٌ يسمّيها المُستدعي (‏-Points، نسبةً إلى ركن النافذة) — زاويةُ الإغلاق في المكبَّرة مثلًا.
+		if ($Points) { $out.points = @($Points.Split(";") | ForEach-Object { $p = $_.Split(","); Get-HitTest ($L + [int]$p[0]) ($T + [int]$p[1]) }) }
 	}
 	"maximize" { [void][MihrabWin]::ShowWindow($h, 3); Start-Sleep -Milliseconds 1500; $out = Get-Info }
 	"restore" { [void][MihrabWin]::ShowWindow($h, 9); Start-Sleep -Milliseconds 1500; $out = Get-Info }

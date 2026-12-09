@@ -363,8 +363,8 @@
 		   غيرها (التكبيرُ الافتراضيّ مع شريط القوائم أو مركز الأوامر) يكبُر الشريطُ مع الصفحة فالوحدةُ ‎1‎ — كانت ‏`--zoom-factor`
 		   دائمًا فتضاعف التكبيرُ: حبّةٌ ‎24px‎ بتكبيرٍ واحد و‎19‎ باثنين (مراجعتا الشيفرة والاختبارات؛ يقيسها L3 الآن بتكبيرٍ ‎±1‎).
 
-		   ‏**وأزرارُ النافذة** يرسمها النظامُ فوق مستطيلٍ مُصمَتٍ بلون القشرة (‏`titlebarPart.ts: updateWindowControls`)،
-		   فالحبّةُ تنتهي قبلها بفجوة. وعرضُها عرضُ المنبع بشروطه (‏`titlebarpart.css`: ‏‎138px‎ على ويندوز وعلى لينكس بأزرارٍ
+		   ‏**وأزرارُ النافذة** يرسمها المحرّرُ حبّةً ثانيةً (القسم ٧أ) أو النظامُ فوق مستطيلٍ مُصمَتٍ بلون القشرة
+		   (‏`titlebarPart.ts: updateWindowControls`)، فالحبّةُ تنتهي قبلها بفجوة. وعرضُها مع أزرار النظام عرضُ المنبع بشروطه (‏`titlebarpart.css`: ‏‎138px‎ على ويندوز وعلى لينكس بأزرارٍ
 		   مرسومة، وعلى لينكس بطبقة النظام ‏`.wco-enabled` وحدها ما لا يشغله شريطُ العنوان (‏`env(titlebar-area-*)`، يتبع مديرَ
 		   النوافذ) — كانت للينكس كلّه فتصير ‎0‎ بلا الطبقة والأزرارُ مرسومةٌ تحت الحبّة (مراجعةُ الشيفرة)، و‎70px‎ لإشارات المرور في
 		   macOS) يُضبط هنا — إلّا في **الشاشة الكاملة** حيث يخفيها المنبع (‏`display: none`) فلا حجز. أمّا **جهتُها** فاتّجاهيّةٌ فمكانُها
@@ -399,6 +399,97 @@
 
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen).mac:not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container:has(.window-controls-container) {
 			--mihrab-titlebar-controls: 70px;
+		}
+
+		/* ── ٧أ) أزرارُ النافذة المرسومة حبّةٌ زجاجيّةٌ ثانية. يرسمها المحرّرُ ما لم يختر المستخدمُ أزرارَ النظام
+		   (‏build/patch_glass_window_controls.py)، فهي عناصرُ في الشريط تبلغها الورقة — لا طبقةُ النظام المُصمَتة. فالحبّةُ
+		   بحوافّ حبّة الشريط (فجوةٌ فوقها وتحتها، والهامشُ الخارجيّ من حافّة النافذة)، وفيها الأزرارُ الثلاثة كبسولاتٍ ‎36×24‎
+		   وحشوةُ ‎2px‎: ‎112px‎ بدل ‎138‎ المنبع. وحجزُها في حبّة الشريط عرضُها والهامشُ الخارجيّ، فتنتهي حبّةُ الشريط قبلها
+		   بفجوة البطاقات (في ورقة الاتّجاه: القاعدة 40 الجهة، و41 الفجوةَ بين الحبّتين، و48 الهامشَ عن حافّة النافذة —
+		   هامشٌ متماثلٌ هنا كان يغلب هامشَ 41 فيقع شريطُ الأدوات على طرف حبّة الشريط؛ مراجعةُ الشيفرة).
+
+		   ‏**بالأزرار المرسومة وحدها** (‏`:has(> .window-icon)`): مع أزرار النظام الحاويةُ فارغةٌ والنظامُ يرسم فوقها ‎138px‎ — فيبقى
+		   الحجزُ كالمنبع. وهي أخصُّ من قاعدتي ‎138‎ بصنفٍ في ‏`:has`، كلٌّ من نظيرتها؛ وفي الحاوية المضادّة
+		   للتكبير تنطبق الأربعُ فتغلب ‎112‎ المضادّةُ الكلَّ.
+
+		   ‏**وحداتُها** كوحدات المنبع: الأزرارُ داخل الحاوية يُلغى عنها تكبيرُ الصفحة (‏`zoom: 1 / --zoom-factor`) فعرضُها ثابت،
+		   فعرضُ الحاوية ‎112px‎ مقسومًا على التكبير كما يقسم المنبعُ ‎138‎، وفي الحاوية المضادّة للتكبير ‎112px‎. وارتفاعُ الحبّة
+		   ارتفاعُ حبّة الشريط (لا الأزرار)، فتتساويان بأيّ تكبير.
+
+		   ‏**والزجاجُ طبقةٌ** (‏`::before`) لا خلفيّةُ الحاوية، كحبّة الشريط: ‏`backdrop-filter` على الحاوية سياقُ تكديس.
+
+		   ‏**والإغلاقُ أحمرُ** ‏`#c42b1c` بعلامةٍ بيضاء (تباينٌ ‎5.4:1‎) في السمتين — لونُ ويندوز للإغلاق؛ ولا لونَ خطأٍ في سمتَي محراب
+		   يُشتقّ منه. والبقيّةُ بلون النصّ ‎14%‎ فيتبعان السمة، و‎22%‎ عند الضغط (والإغلاقُ أخفُّ حمرةً) كويندوز.
+
+		   ‏**وفي النافذة المكبَّرة** الأزرارُ تبلغ أعلى الشاشة، والإغلاقُ زاويتَها (القاعدة 47 في ورقة الاتّجاه تمدّه إلى الحافّة):
+		   أسهلُ هدفٍ للفأرة، تُرمى إليه بلا تصويب — كانت شريطَ عنوانٍ يُسحَب. طبقةٌ بلا رسمٍ على كلّ زرٍّ تمدّ منطقةَ نقره
+		   ‎200px‎ إلى أعلى: ما خرج عن النافذة يُقصّ، فلا حسابَ بوحدات التكبير (حسابٌ دقيقٌ كان يصحّ بتكبيرٍ ‎1‎ وحدَه — مراجعتا
+		   الشيفرة والاختبارات). ‏**والمكبَّرةُ حالُ هذه النافذة** من زرّها (‏`.codicon-chrome-restore`، تضعه ‏titlebarPart.ts لكلّ نافذة)
+		   لا ‏`.maximized` على القشرة: ذاك يتبع آخرَ نافذةٍ كُبِّرت أو صُغِّرت، فنافذةٌ مساعدةٌ مكبَّرةٌ كانت تجعل زاويةَ النافذة
+		   العائمة إغلاقًا (مراجعةُ الشيفرة). ── */
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container:has(> .titlebar-right > .window-controls-container > .window-icon) {
+			--mihrab-titlebar-controls: calc(112px / var(--zoom-factor, 1) + var(--modern-ui-floating-card-outer-margin) * var(--mihrab-titlebar-unit));
+		}
+
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container.counter-zoom:has(> .titlebar-right > .window-controls-container > .window-icon) {
+			--mihrab-titlebar-controls: calc(112px + var(--modern-ui-floating-card-outer-margin) * var(--mihrab-titlebar-unit));
+		}
+
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container > .titlebar-right > .window-controls-container:has(> .window-icon) {
+			box-sizing: border-box;
+			width: calc(112px / var(--zoom-factor, 1));
+			height: calc(100% - 2 * var(--modern-ui-floating-card-margin) * var(--mihrab-titlebar-unit));
+			padding: 0 calc(2px / var(--zoom-factor, 1));
+			position: relative;
+			align-self: center;
+			align-items: center;
+		}
+
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container > .titlebar-right > .window-controls-container:has(> .window-icon)::before {
+			content: '';
+			position: absolute;
+			inset: 0;
+			border-radius: 999px;
+			pointer-events: none;
+			background: var(--mihrab-glass-sheen), var(--mihrab-glass-titlebar);
+			box-shadow: inset 0 1px 0 var(--mihrab-glass-edge);
+			backdrop-filter: blur(var(--mihrab-glass-blur)) saturate(var(--mihrab-glass-saturate));
+		}
+
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container.counter-zoom > .titlebar-right > .window-controls-container:has(> .window-icon) {
+			width: 112px;
+			padding: 0 2px;
+		}
+
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container > .titlebar-right > .window-controls-container > .window-icon {
+			position: relative;
+			width: 36px;
+			height: 24px;
+			border-radius: 999px;
+		}
+
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container > .titlebar-right > .window-controls-container > .window-icon:hover {
+			background-color: color-mix(in srgb, currentColor 14%, transparent);
+		}
+
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container > .titlebar-right > .window-controls-container > .window-icon.window-close:hover {
+			background-color: #c42b1c;
+			color: #fff;
+		}
+
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container > .titlebar-right > .window-controls-container > .window-icon:active {
+			background-color: color-mix(in srgb, currentColor 22%, transparent);
+		}
+
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container > .titlebar-right > .window-controls-container > .window-icon.window-close:active {
+			background-color: color-mix(in srgb, #c42b1c 85%, transparent);
+		}
+
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container > .titlebar-right > .window-controls-container:has(> .window-max-restore.codicon-chrome-restore) > .window-icon::after {
+			content: '';
+			position: absolute;
+			-webkit-app-region: no-drag;
+			inset: -200px 0 0;
 		}
 
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container::before {

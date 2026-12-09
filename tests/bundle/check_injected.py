@@ -787,7 +787,9 @@ def _surface_svgs():
 
 
 # حزمة مساحة sessions التجريبيّة: شعار الحوض (VSCODE_LOGO_PATH) يُبنَى فيها كسلسلة مسار.
-SESSIONS_BUNDLE = os.path.join(APP, "out", "vs", "sessions", "sessions.desktop.main.js")
+# ‏مسارُ حزمة نافذة الوكلاء **مرّةً واحدة**: يقرؤه شعارُ الحوض هنا وورقةُ الهويّة أدناه، فلا تعريفان ينجرفان.
+_SESSIONS_DIR, _SESSIONS_ENTRY = ("vs", "sessions"), "sessions.desktop.main"
+SESSIONS_BUNDLE = os.path.join(OUT, *_SESSIONS_DIR, _SESSIONS_ENTRY + ".js")
 
 
 @check("هوية بصريّة: شعار حوض sessions في الحزمة = قوس محراب (لا VSCodium)")
@@ -801,6 +803,37 @@ def _sessions_aquarium_logo():
         return  # pass: شعار الحوض = محراب
     # لا مسار محراب ⇒ بناء أقدم من v18 (يُدخَل بإعادة البناء). L0 يضمن الربط ساكنًا.
     print("  ⏭️  شعار حوض sessions غير مشحون بعد — يحتاج إعادة بناء v18 (الربط مضمون بـL0).")
+
+
+# ورقةُ الهويّة في نافذة الوكلاء [VA-05 · BR-07]: حزمتُها مستقلّة (‏sessions.desktop.main.css)، ويحقن استيرادَها
+# ‏patch_sessions_identity.py. والشواهدُ نفسُها التي في حزمة المحرّر: أصنافُ الهويّة، وشواهدُ القواعد على أصنافٍ
+# منبعيّة بحدٍّ أدنى هو عددُها في المصدر بلا تعليقات (مصغِّرٌ يُسقط أحدَ القناعين يُحمِّر).
+
+
+@check("ورقة الهويّة في نافذة الوكلاء: قواعدُها في sessions.desktop.main.css [VA-05 · BR-07]")
+def _sessions_identity_css():
+    # ‏**الجذرُ يُختار مرّةً واحدةً بملفّ JS، والورقةُ من الجذر نفسِه**: حلُّ كلٍّ منهما وحدَه (‏_bundle_pair) كان يُرجع
+    # ورقةَ ناتج التصغير السليمةَ لحزمةٍ مشحونةٍ بلا ورقة — نافذةٌ بلا أنماط والحارسُ أخضر.
+    root = next((r for r in (OUT, MIN_OUT)
+                 if os.path.isfile(os.path.join(r, *_SESSIONS_DIR, _SESSIONS_ENTRY + ".js"))), None)
+    if root is None:
+        # ‏والتخطّي لبناءٍ لم يُخرج المحرّرَ نفسَه وحدَه: حزمةُ محرّرٍ بلا حزمة الوكلاء اسمٌ غيّره المنبع (‏sessions ⇐ agents؟)،
+        # وتخطّيه يترك النافذةَ بهويّة VS Code في كلّ بناءٍ كامل.
+        assert not os.path.isfile(JS) and not TREE_REQUIRED, (
+            f"حزمةُ المحرّر مبنيّةٌ ولا حزمةَ لنافذة الوكلاء ({_SESSIONS_ENTRY}.js) — هل غيّر المنبعُ اسمَها؟ [VA-05]")
+        print("  ⏭️  لا حزمةَ مبنيّة (المحرّرُ ولا نافذةُ الوكلاء) — تخطٍّ (الربط مضمون بـL0: ‏_identity_css_wired).")
+        return
+    css_path = os.path.join(root, *_SESSIONS_DIR, _SESSIONS_ENTRY + ".css")
+    # حزمةُ JS بلا ورقتها ليست «غيرَ مبنيّة»: هي نافذةٌ بلا أنماط، أو مسارٌ تغيّر — فشلٌ لا تخطٍّ.
+    assert os.path.isfile(css_path), f"حزمةُ نافذة الوكلاء مبنيّةٌ وورقتُها مفقودة: {css_path}"
+    sheet = _readtext(css_path)
+    for cls in M.IDENTITY_CLASSES:
+        assert cls in sheet, (
+            f"صنفُ الهويّة «{cls}» غائبٌ عن ورقة نافذة الوكلاء — لم يُحقن استيرادُ ورقة الهويّة فيها [VA-05]")
+    for _c, witness, what in M.IDENTITY_UPSTREAM_TARGETS:
+        assert sheet.count(witness) >= _IDENTITY_SRC.count(witness), (
+            f"ورقةُ نافذة الوكلاء فيها شاهدُ «{what}» {sheet.count(witness)} مرّةً، وفي {M.IDENTITY_CSS} "
+            f"{_IDENTITY_SRC.count(witness)} — أسقطه المصغِّر، أو لم يُحقن استيرادُ ورقة الهويّة فيها [VA-05]")
 
 
 # ملفّاتُ ‎src/vs/sessions/browser/media/‎ التي يقرؤها CSS يشحنها البناءُ في ‎out/media/‎ بعد تصغيرٍ يُسقط ترويسةَ
@@ -1328,6 +1361,14 @@ def _titlebar_card_shipped():
             f"إزاحةُ الإشعارات ({part}) فوق حبّة شريط الحالة غائبةٌ عن الورقة المشحونة — تغطّي الحبّة")
     assert re.search(r"\.linux:not\(\.web\) ?\.part\.titlebar\.mihrab-titlebar-card>\.titlebar-container:has\(>\.titlebar-right>\.window-controls-container\.wco-enabled\)\{--mihrab-titlebar-controls: ?calc\(100vw", css_sq), (
         "حجزُ أزرار لينكس من البيئة لطبقة النظام وحدها (‏.wco-enabled) غائبٌ عن الورقة المشحونة")
+    # ‏٧أ والقاعدة 47: الأزرارُ المرسومة حبّةٌ ‎112px‎ يُحجَز لها عرضُها والهامش، وفي المكبَّرة تبلغ أعلى الشاشة والإغلاقُ زاويتَها.
+    assert re.search(r":not\(\.web\) ?\.part\.titlebar\.mihrab-titlebar-card>\.titlebar-container:has\(>\.titlebar-right>\.window-controls-container>\.window-icon\)\{--mihrab-titlebar-controls: ?calc\(112px ?/ ?var\(--zoom-factor,1\) ?\+", css_sq), (
+        "حجزُ حبّة الأزرار المرسومة (‎112px‎ والهامش) غائبٌ عن الورقة المشحونة — تبقى فجوةُ ‎138‎ بين الحبّتين")
+    assert re.search(r":not\(\.web\) ?\.part\.titlebar\.mihrab-titlebar-card>\.titlebar-container>\.titlebar-right>\.window-controls-container:has\(>\.window-icon\)::?before\{[^{}]*border-radius:999px", css_sq), (
+        "طبقةُ زجاج حبّة الأزرار المرسومة غائبةٌ عن الورقة المشحونة")
+    assert re.search(r"\.window-controls-container:has\(>\.window-max-restore\.codicon-chrome-restore\)>\.window-icon::?after\{[^{}]*inset:-200px 0 0", css_sq) and re.search(
+        r'html\[dir="?rtl"?\] \.monaco-workbench\[dir="?rtl"?\][^{}]*\.window-controls-container:has\(>\.window-max-restore\.codicon-chrome-restore\)>\.window-icon\.window-close\.codicon-chrome-close::?after\{left:-200px', css_sq), (
+        "منطقةُ نقر الأزرار إلى أعلى الشاشة والإغلاقِ إلى حافّتها في المكبَّرة (القسم ٧أ والقاعدة 47) غائبةٌ عن الورقة المشحونة")
     assert re.search(r'\.monaco-workbench\[dir="?rtl"?\] \.part\.titlebar>\.titlebar-container>\.titlebar-right>\.action-toolbar-container\{margin-left:0;margin-right:auto', css_sq), (
         "هوامشُ ‏.titlebar-right معكوسة (ورقةُ الاتّجاه، القاعدة 42) غائبةٌ عن الورقة المشحونة")
     assert re.search(r'\.monaco-workbench\[dir="?rtl"?\]\.floating-panels \.part\.activitybar>\.content\{left:auto;right:calc\(', css_sq), (
