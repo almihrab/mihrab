@@ -139,6 +139,10 @@ APPLY_STEPS = [
     # نافذةٌ يُرى ما خلفها على ويندوز [AC-05] (القسم 8): تُنشأ شفّافة (زجاجُ النظام ‏`blur` افتراضًا، أو صافيةً ‏`clear`)، ولا
     # يعيدها المنبعُ مُصمَتةً عند حفظ الألوان، وتُعلَم الصفحةُ بمتغيّرٍ تقرؤه ورقةُ الزجاج، وتغييرُه يسأل إعادةَ التشغيل — ثلاثةُ ملفّاتٍ في العمليّة الرئيسة واثنان في الواجهة.
     ("patcher", "build/patch_window_backdrop.py", "."),
+    # أزرارُ النافذة يرسمها المحرّرُ ما لم يضبط المستخدمُ ‏`window.controlsStyle` (لا شرطَ بالواجهة الحديثة: لا تراها الرئيسيّة):
+    # طبقةُ النظام مصمتةٌ لا تبلغها ورقةُ الزجاج. ‏`getWindowControlsStyle` (تقرؤها العمليّةُ الرئيسيّة أيضًا) وطلبُ
+    # إعادة التشغيل يتبع النمطَ الفعليّ.
+    ("patcher", "build/patch_glass_window_controls.py", "."),
     # ارتفاعُ بنود القوائم وقوّةُ تمويهها متغيّران (بقيم المنبع افتراضًا): الورقةُ المولَّدة تُحقَن في
     # shadow DOM فلا تبلغها قاعدة، والمتغيّرُ يعبر الظلَّ بالوراثة. يمسّ menu.ts بعد `patch_menu_rtl` ولا
     # يتطلّبه: مراسيه في المنبع النظيف (‏L1 يقيسه عليه)، فليس في PATCHER_PREREQUISITES.
@@ -167,6 +171,10 @@ ARABIC_FONT = "patches/fonts/kawkab-mono.woff2"
 PATCHER_PREREQUISITES = {
     "patch_activitybar_card.py": ["patch_floating_gap.py"],
     "patch_titlebar_card.py": ["patch_floating_gap.py"],
+    # ‏[AC-05] يُلحق سطرَه بعد سطر `controlsStyle.handleChange(config.window?.controlsStyle)` في المُعيد، وأزرارُ
+    # النافذة تعيد كتابةَ السطر نفسِه: فلو سبقت، صارت مرساةُ AC-05 صفرًا وسقط البناء. مراسيهما في المنبع النظيف،
+    # لكنّه استثناءٌ مقصودٌ من قاعدة الجدول: الصفُّ هو ما يُلزم الترتيبَ في الخطّة والحقن، فلا يُحذف «تنظيفًا».
+    "patch_glass_window_controls.py": ["patch_window_backdrop.py"],
 }
 
 # رُقَع «الجذر» تشتقّ ملفّاتها من قائمة FILES داخلها. لا تُسرَد هنا يدويًّا: نسخةٌ
@@ -182,6 +190,7 @@ ROOT_PATCHER_FILES_ATTR = {
     "patch_activitybar_card.py": "FILES",
     "patch_titlebar_card.py": "FILES",
     "patch_window_backdrop.py": "FILES",
+    "patch_glass_window_controls.py": "FILES",
 }
 
 # مرقِّعات بناء لا تُطبَّق على مصدر vscode مباشرةً (تُستثنى من فحص المراسي L1، لكنّها
@@ -364,6 +373,12 @@ UPSTREAM_CONTRACTS = [
     ("src/vs/base/browser/ui/grid/gridview.ts",
      "if (this.cachedWidth === width && this.cachedHeight === height && this.cachedTop === top && this.cachedLeft === left) {",
      "خبيئةُ الشبكة تشمل الموضع (إعادةُ الرسم بالإزاحة)"),
+    # ── أزرارُ النافذة (build/patch_glass_window_controls.py): «لم يضبطه المستخدم» = طبقتا المستخدم والتطبيق في
+    #     ‏IConfigurationValue. اسمٌ يتغيّر لا يُصرَّف — يُكتشَف هنا لا بعد ساعاتٍ من البناء (مراجعةُ الاختبارات).
+    ("src/vs/platform/configuration/common/configuration.ts", "\treadonly userValue?: T;",
+     "أزرارُ النافذة: طبقةُ المستخدم في IConfigurationValue"),
+    ("src/vs/platform/configuration/common/configuration.ts", "\treadonly applicationValue?: T;",
+     "أزرارُ النافذة: طبقةُ التطبيق (ملفٌّ شخصيٌّ غيرُ افتراضيّ) في IConfigurationValue"),
 ]
 # ── مؤشّرُ «يعمل…» في المحادثة بلا علامة VS Code: ‏`chat.experimental.persistentProgress` = `drawMonochromeNoIcon`
 # في extensions/mihrab-shell/package.json. لا مرقِّعَ يمسّه، فلو أعاد المنبعُ تسميةَ المفتاح أو القيمة، أو كفَّ القارئُ

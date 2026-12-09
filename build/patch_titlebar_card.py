@@ -15,7 +15,8 @@
 الارتفاعُ يقرّره `minimumHeight`/`maximumHeight` للجزء في الشبكة، لا CSS. ويتبعه تلقائيًّا ما يقرؤه من الشبكة:
 ‏`NativeTitlebarPart.layout` يُبلغ العمليّةَ الرئيسيّة بالارتفاع الجديد عند كلّ تغيّر (‏`useWindowControlsOverlay` صادقةٌ
 على macOS مع الشريط المخصّص)، فتتبعه **أزرارُ النافذة على ويندوز ولينكس** (‏`setTitleBarOverlay`) و**إشاراتُ المرور
-في macOS** (‏`setWindowButtonPosition` ← ‏`getMacOSWindowControlsPosition`، ‏windowImpl.ts). فلا رقعةَ هناك.
+في macOS** (‏`setWindowButtonPosition` ← ‏`getMacOSWindowControlsPosition`، ‏windowImpl.ts). فلا رقعةَ هناك. (ومع ‏build/patch_glass_window_controls.py يرسم المحرّرُ أزرارَ ويندوز ولينكس افتراضًا، فلا طبقةَ
+إلّا لمن اختار ‏`window.controlsStyle: native`.)
 
 وكذلك **شريطُ الحالة** (‏`StatusbarPart.floatingBottomPadding`): حبّتُه بارتفاع حبّة العنوان وتحتها فجوةُ البطاقات إلى
 حافّة النافذة — كان ارتفاعُه ‎22 + 6‎ فتلامس حبّتُه الحافّة.
