@@ -15,7 +15,8 @@ const PRESETS = A.ACCENTS.map((a) => ({ id: a.id, label: a.label, dark: a.dark, 
 class FakeElement {
   constructor(id, tag = "div") {
     this.id = id; this.tagName = tag; this.style = {}; this.attrs = {}; this.on = {}; this.value = ""; this.textContent = "";
-    this.hidden = id === "drop"; this.disabled = false; this.className = ""; this.dataset = {}; this.tabIndex = 0;
+    // كما في الصفحة: مخفيّةٌ حتّى يُظهرها النصّ.
+    this.hidden = ["drop", "lookReset", "windowLink"].includes(id); this.disabled = false; this.className = ""; this.dataset = {}; this.tabIndex = 0;
     const cls = new Set();
     this.classList = { contains: (c) => cls.has(c), add: (c) => cls.add(c), remove: (c) => cls.delete(c),
       toggle: (c, f) => (f === undefined ? (cls.has(c) ? cls.delete(c) : cls.add(c)) : f ? cls.add(c) : cls.delete(c)) };
@@ -36,7 +37,7 @@ function page(start, opts = {}) {
   const html = P.buildPickerHtml(start, PRESETS);
   const script = /<script nonce="[^"]+">([\s\S]*)<\/script>/.exec(html)[1];
   class HTMLButtonElement extends FakeElement {}
-  const BUTTONS = new Set(["accept", "cancel", "drop"]);
+  const BUTTONS = new Set(["accept", "cancel", "drop", "lookGlass", "lookSolid", "lookReset", "windowLink"]);
   const els = {};
   const pg = { posted: [], timers: [], active: null };
   const el = (id) => {
@@ -77,15 +78,17 @@ function page(start, opts = {}) {
     flush() { const t = pg.timers; pg.timers = []; t.forEach((f) => f && f()); return pg.posted.at(-1); },
     key(target, key, extra = {}) { const e = target.fire("keydown", { key, ...extra }); (docOn.keydown || []).forEach((f) => f(e)); },
     docKey(key, target = el("area")) { const e = { key, target, preventDefault() {} }; (docOn.keydown || []).forEach((f) => f(e)); },
-    reply(m) { (winOn.message || []).forEach((f) => f({ data: m })); },
+    // ردُّ الامتداد يحمل المظهرَ الذي قاس به: ما لم يذكره الاختبارُ فالافتراضيّ (مظهرُ الصفحة بلا ‏START.look).
+    reply(m) { const d = "look" in m ? m : { ...m, look: { frosted: true, opacity: 80, glow: 100 } }; (winOn.message || []).forEach((f) => f({ data: d })); },
     themeChange(light) { body.classList.toggle("vscode-light", light); if (observer) observer(); },
   };
 }
 const lapis = PRESETS.find((p) => p.id === "lapis");
+const LOOK = { frosted: true, opacity: 80, glow: 100 };
 
 test("[AC-02] الصفحة: القياسُ الأوّلُ بلا تطبيق، وما بعده يُطبَّق", () => {
   const p = page({ hex: "#5B95E5", preset: "lapis" });
-  assert.deepStrictEqual(p.flush(), { type: "preset", id: "lapis", apply: false });
+  assert.deepStrictEqual(p.flush(), { type: "preset", id: "lapis", look: LOOK, apply: false });
   assert.strictEqual(p.$("hex").value, "#5B95E5");
   p.key(p.$("area"), "ArrowUp");
   assert.strictEqual(p.flush().apply, true);
@@ -96,7 +99,7 @@ test("[AC-02] الصفحة: الأسهمُ بإحداثيّاتٍ فيزيائي
   p.flush();
   // ‏#5B95E5: ‏H≈215°، ‏S≈0.603، ‏V≈0.898. ‏→ (‏+1%‏ تشبّعًا) ‏#5994E5؛ ‏↑ (‏+1%‏ إضاءةً) ‏#5C97E8.
   p.key(p.$("area"), "ArrowRight");
-  assert.deepStrictEqual(p.flush(), { type: "preview", hex: "#5994E5", apply: true }, "اللونُ الجاهزُ صار مخصَّصًا");
+  assert.deepStrictEqual(p.flush(), { type: "preview", hex: "#5994E5", look: LOOK, apply: true }, "اللونُ الجاهزُ صار مخصَّصًا");
   assert.strictEqual(p.$("hex").value, "#5994E5");
   assert.strictEqual(p.swatches.find((b) => b.getAttribute("aria-checked") === "true"), undefined);
   p.key(p.$("area"), "ArrowLeft");
@@ -128,7 +131,7 @@ test("[AC-02] الصفحة: اللونُ الجاهزُ بقيمة السمة ا
   assert.strictEqual(p.swatches[2].tabIndex, 0, "‏Tab إلى المختار وحدَه");
   assert.strictEqual(p.swatches[0].tabIndex, -1);
   p.swatches[2].fire("keydown", { key: "ArrowLeft" }); // في اليمينيّ: الأيسرُ للتالي
-  assert.deepStrictEqual(p.flush(), { type: "preset", id: "amethyst", apply: true });
+  assert.deepStrictEqual(p.flush(), { type: "preset", id: "amethyst", look: LOOK, apply: true });
   assert.strictEqual(p.$("hex").value, "#795EBD");
   p.themeChange(false);
   assert.strictEqual(p.swatches[2].style.backgroundColor, lapis.dark);
@@ -155,7 +158,7 @@ test("[AC-02] الصفحة: الكودُ — ناقصٌ محايد، وحرفٌ 
   assert.strictEqual(p.$("note").className, "note bad");
   hex.value = "f80"; hex.fire("input"); hex.fire("change");
   assert.strictEqual(hex.value, "#FF8800");
-  assert.deepStrictEqual(p.flush(), { type: "preview", hex: "#FF8800", apply: true });
+  assert.deepStrictEqual(p.flush(), { type: "preview", hex: "#FF8800", look: LOOK, apply: true });
 });
 
 test("[AC-02] الصفحة: لا يُعرَض إلّا ردُّ ما هو معروض، والملاحظةُ تقول أيَّ السمتين عُدِّل وإلى أين", () => {
@@ -191,12 +194,12 @@ test("[AC-02] الصفحة: ‏Enter يعتمد إلّا على زرّ، و‏Es
   p.docKey("Enter", p.$("cancel"));
   assert.ok(!p.pg.posted.some((m) => m.type === "accept"), "‏Enter على «إلغاء» اعتمد");
   p.docKey("Enter");
-  assert.deepStrictEqual(p.pg.posted.at(-1), { type: "accept", id: "lapis" });
+  assert.deepStrictEqual(p.pg.posted.at(-1), { type: "accept", id: "lapis", look: LOOK });
   p.key(p.$("area"), "ArrowDown");
   const m = p.flush();
   p.reply({ type: "fit", hex: m.hex, fit: { dark: m.hex, light: m.hex } });
   p.$("accept").click();
-  assert.deepStrictEqual(p.pg.posted.at(-1), { type: "accept", hex: m.hex });
+  assert.deepStrictEqual(p.pg.posted.at(-1), { type: "accept", hex: m.hex, look: LOOK });
   p.docKey("Escape");
   assert.deepStrictEqual(p.pg.posted.at(-1), { type: "cancel" });
 });
@@ -211,11 +214,150 @@ test("[AC-02] الصفحة: القطّارةُ والتلميحُ يتبعان �
   assert.strictEqual(yes.$("hint").textContent, P.COPY.hint);
   yes.$("drop").click();
   await new Promise((r) => setTimeout(r, 0));
-  assert.deepStrictEqual(yes.flush(), { type: "preview", hex: "#12AB34", apply: true });
+  assert.deepStrictEqual(yes.flush(), { type: "preview", hex: "#12AB34", look: LOOK, apply: true });
 });
 
 test("[AC-02] الصفحة: المربّعُ يُعلن قيمتيه لقارئ الشاشة", () => {
   const p = page({ hex: "#5B95E5", preset: "lapis" });
   assert.strictEqual(p.$("area").getAttribute("aria-valuenow"), "60");
   assert.strictEqual(p.$("area").getAttribute("aria-valuetext"), "التشبّع 60٪، الإضاءة 90٪ — #5B95E5");
+});
+
+// ── ‏[AC-03/04] المظهر ──
+const slide = (p, id, v) => { p.$(id).value = String(v); p.$(id).fire("input"); };
+
+test("[AC-03/04] الصفحة: تبدأ بالمظهر المكتوب، والشفافيّةُ تُعرَض كما تُرى (‏135 − الكثافة)", () => {
+  const p = page({ hex: "#5B95E5", preset: "lapis", look: { frosted: true, opacity: 60, glow: 40 } });
+  assert.strictEqual(p.$("glow").value, "40");
+  assert.strictEqual(p.$("clarity").value, "75", "كثافةُ ‏60 شفافيّةُ ‏75");
+  assert.strictEqual(p.$("glowOut").textContent, "40٪");
+  assert.strictEqual(p.$("clarityOut").textContent, "75٪");
+  assert.strictEqual(p.$("clarity").getAttribute("aria-valuetext"), "75٪");
+  assert.strictEqual(p.$("lookGlass").getAttribute("aria-checked"), "true");
+  assert.strictEqual(p.$("glow").disabled, false);
+  // القياسُ الأوّلُ يحمل المظهرَ كما بدأ — بلا تطبيق.
+  assert.deepStrictEqual(p.flush(), { type: "preset", id: "lapis", look: { frosted: true, opacity: 60, glow: 40 }, apply: false });
+});
+
+test("[AC-03/04] الصفحة: المنزلقان يرسلان المظهرَ ويُبقيان اللونَ الجاهز، و«مُصمَت» يُطفئهما", () => {
+  const p = page({ hex: "#5B95E5", preset: "lapis" });
+  p.flush();
+  slide(p, "clarity", 85);
+  assert.deepStrictEqual(p.flush(), { type: "preset", id: "lapis", look: { frosted: true, opacity: 50, glow: 100 }, apply: true },
+    "الشفافيّةُ ‏85 كثافةُ ‏50، واللونُ الجاهزُ باقٍ");
+  slide(p, "glow", 30);
+  assert.deepStrictEqual(p.flush().look, { frosted: true, opacity: 50, glow: 30 });
+  p.$("lookSolid").click();
+  assert.deepStrictEqual(p.flush().look, { frosted: false, opacity: 50, glow: 30 }, "المنزلقان محفوظان لمن يعود إلى الزجاج");
+  assert.strictEqual(p.$("glow").disabled, true);
+  assert.strictEqual(p.$("clarity").disabled, true);
+  assert.strictEqual(p.$("lookSolid").getAttribute("aria-checked"), "true");
+  assert.strictEqual(p.$("lookNote").textContent, P.COPY.solidHint);
+  // مجموعةُ اختيار: ‏Tab واحدةٌ إليها، والأسهمُ تبدّل وتنقل التركيز.
+  assert.strictEqual(p.$("lookSolid").tabIndex, 0);
+  assert.strictEqual(p.$("lookGlass").tabIndex, -1);
+  p.key(p.$("lookSolid"), "ArrowLeft");
+  assert.strictEqual(p.$("lookGlass").getAttribute("aria-checked"), "true");
+  assert.strictEqual(p.pg.active, p.$("lookGlass"));
+  assert.strictEqual(p.flush().look.frosted, true);
+  // ‏Enter على زرّ المظهر يضغطه هو ولا يعتمد.
+  p.docKey("Enter", p.$("lookGlass"));
+  assert.ok(!p.pg.posted.some((m) => m.type === "accept"));
+});
+
+test("[AC-03/04] الصفحة: ردٌّ بمظهرٍ قديمٍ لا يُعرَض، وما خُفِّف من التوهّج يُقال لكلّ سمة — الحاليّةُ أوّلًا", () => {
+  const p = page({ hex: "#5B95E5", preset: "lapis" });
+  p.flush();
+  slide(p, "clarity", 85);
+  const m = p.flush();
+  p.reply({ type: "fit", id: "lapis", look: { frosted: true, opacity: 80, glow: 100 }, fit: { dark: "#5B95E5", light: "#3770B8" }, glow: { dark: 100, light: 100 } });
+  assert.strictEqual(p.$("darkHex").textContent, "", "ردٌّ بمظهرٍ قديمٍ عُرض");
+  p.reply({ type: "fit", id: "lapis", look: m.look, fit: { dark: "#5B95E5", light: "#3770B8" }, glow: { dark: 74, light: 64 } });
+  assert.strictEqual(p.$("darkHex").textContent, "#5B95E5");
+  assert.strictEqual(p.$("lookNote").textContent, "يُخفَّف التوهّجُ ليبقى النصُّ مقروءًا: في الداكنة 74٪، في الفاتحة 64٪.");
+  // القوّةُ حدٌّ أعلى: يقوله المنزلقُ لقارئ الشاشة حين يُخفَّف في السمة الحاليّة.
+  assert.strictEqual(p.$("glow").getAttribute("aria-valuetext"), "100٪ حدًّا أعلى");
+  // في الفاتحة تُذكر أوّلًا، وما لم يُخفَّف لا يُذكر.
+  p.themeChange(true);
+  assert.strictEqual(p.$("lookNote").textContent, "يُخفَّف التوهّجُ ليبقى النصُّ مقروءًا: في الفاتحة 64٪، في الداكنة 74٪.");
+  // تحريكُ المنزلق لا يمسّ الملاحظةَ الحيّة (لا تُعاد قراءتُها مع كلّ خطوة) — يغيّرها الردُّ إن تغيّر نصُّها.
+  slide(p, "glow", 70);
+  assert.strictEqual(p.$("lookNote").textContent, "يُخفَّف التوهّجُ ليبقى النصُّ مقروءًا: في الفاتحة 64٪، في الداكنة 74٪.");
+  const n = p.flush();
+  p.reply({ type: "fit", id: "lapis", look: n.look, fit: { dark: "#5B95E5", light: "#3770B8" }, glow: { dark: 70, light: 64 } });
+  assert.strictEqual(p.$("lookNote").textContent, "يُخفَّف التوهّجُ ليبقى النصُّ مقروءًا: في الفاتحة 64٪.");
+  p.reply({ type: "fit", id: "lapis", look: n.look, fit: { dark: "#5B95E5", light: "#3770B8" }, glow: { dark: 70, light: 70 } });
+  assert.strictEqual(p.$("lookNote").textContent, "");
+  assert.strictEqual(p.$("glow").getAttribute("aria-valuetext"), "70٪");
+  // والاعتمادُ يحمل المظهرَ المعروض.
+  p.$("accept").click();
+  assert.deepStrictEqual(p.pg.posted.at(-1), { type: "accept", id: "lapis", look: { frosted: true, opacity: 50, glow: 70 } });
+});
+
+test("[AC-03/04] الصفحة: تبدأ مُصمَتةً إن كان الإعدادُ كذلك، وردٌّ يصل لا يمحو تلميحَها", () => {
+  const p = page({ hex: "#5B95E5", preset: "lapis", look: { frosted: false, opacity: 80, glow: 100 } });
+  assert.strictEqual(p.$("lookSolid").getAttribute("aria-checked"), "true", "تبدأ بالزجاج والإعدادُ مُصمَت");
+  assert.strictEqual(p.$("glow").disabled, true);
+  assert.strictEqual(p.$("clarity").disabled, true);
+  assert.strictEqual(p.$("lookNote").textContent, P.COPY.solidHint);
+  const m = p.flush();
+  assert.strictEqual(m.look.frosted, false);
+  p.reply({ type: "fit", id: "lapis", look: m.look, fit: { dark: "#5B95E5", light: "#3770B8" }, glow: null });
+  assert.strictEqual(p.$("lookNote").textContent, P.COPY.solidHint, "ردٌّ محا تلميحَ المُصمَت");
+});
+
+test("[AC-03/04] الصفحة: مجموعةُ المظهر بالأسهم وHome وEnd وحدها، والخيارُ المختارُ لا يُرسل شيئًا", () => {
+  const p = page({ hex: "#5B95E5", preset: "lapis", look: { frosted: true, opacity: 60, glow: 40 } });
+  assert.strictEqual(p.$("glow").getAttribute("aria-valuetext"), "40٪");
+  p.flush();
+  for (const key of ["Tab", "Enter", " ", "a"]) {
+    p.key(p.$("lookGlass"), key);
+    assert.strictEqual(p.$("lookGlass").getAttribute("aria-checked"), "true", `مفتاحٌ غيرُ الأسهم بدّل المظهر: ${JSON.stringify(key)}`);
+  }
+  const sent = p.pg.posted.length;
+  p.$("lookGlass").click();
+  p.flush();
+  assert.strictEqual(p.pg.posted.length, sent, "الخيارُ المختارُ أرسل معاينة");
+  p.key(p.$("lookGlass"), "End");
+  assert.strictEqual(p.$("lookSolid").getAttribute("aria-checked"), "true");
+  p.key(p.$("lookSolid"), "Home");
+  assert.strictEqual(p.$("lookGlass").getAttribute("aria-checked"), "true");
+  assert.strictEqual(p.pg.active, p.$("lookGlass"));
+});
+
+test("[AC-03/04] الصفحة: «الافتراضيّ» يظهر حين يختلف المظهرُ ويعيده معاينةً، وتحريكُ المنزلق لا يمسّ كودًا يُكتب", () => {
+  const p = page({ hex: "#5B95E5", preset: "lapis" });
+  p.flush();
+  assert.strictEqual(p.$("lookReset").hidden, true, "يظهر والمظهرُ افتراضيّ");
+  slide(p, "glow", 30);
+  p.$("lookSolid").click();
+  assert.strictEqual(p.$("lookReset").hidden, false);
+  p.flush();
+  p.$("lookReset").click();
+  assert.deepStrictEqual(p.flush().look, { frosted: true, opacity: 80, glow: 100 });
+  assert.strictEqual(p.$("lookReset").hidden, true);
+  // كودٌ لم يكتمل يبقى كما كُتب، والمعاينةُ باللون الصالح الأخير.
+  p.$("hex").value = "#12"; p.$("hex").fire("input");
+  slide(p, "clarity", 60);
+  assert.strictEqual(p.$("hex").value, "#12", "المنزلقُ كتب فوق كودٍ يُكتب");
+  assert.deepStrictEqual(p.flush(), { type: "preset", id: "lapis", look: { frosted: true, opacity: 75, glow: 100 }, apply: true });
+});
+
+test("[AC-03/04] الصفحة: ما يضبطه إعدادُ مساحة العمل يُطفأ ويُقال، والزجاجُ الذي لا يُرسَم يُقال، ورابطُ النافذة بطلبه", () => {
+  const p = page({ hex: "#5B95E5", preset: "lapis", locked: ["opacity"], glassOff: true, look: { frosted: true, opacity: 60, glow: 100 } });
+  assert.strictEqual(p.$("clarity").disabled, true);
+  assert.strictEqual(p.$("glow").disabled, false);
+  assert.strictEqual(p.$("lookInfo").textContent, "يضبطه إعدادُ مساحة العمل — غيّره هناك: شفافيّةُ البطاقات. " + P.COPY.unavailable);
+  // «الافتراضيّ» لا يمسّ المقفَل: الكثافةُ ‏60 كما هي.
+  slide(p, "glow", 20);
+  p.flush();
+  p.$("lookReset").click();
+  assert.deepStrictEqual(p.flush().look, { frosted: true, opacity: 60, glow: 100 });
+  assert.strictEqual(p.$("lookReset").hidden, true, "المقفَلُ وحده يُظهر «الافتراضيّ»");
+  assert.strictEqual(p.$("windowLink").hidden, true, "رابطُ النافذة بلا طلب");
+  const w = page({ hex: "#5B95E5", preset: "lapis", windowLink: true });
+  assert.strictEqual(w.$("windowLink").hidden, false);
+  assert.strictEqual(w.$("lookInfo").textContent, "");
+  w.$("windowLink").click();
+  assert.deepStrictEqual(w.pg.posted.at(-1), { type: "windowSetting" });
 });
