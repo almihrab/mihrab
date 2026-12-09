@@ -16021,8 +16021,8 @@
     {
       "id": "hint-placeholder-slash",
       "file": "site/sitegen/templates.py",
-      "old": "'placeholder=\"%s\" aria-label=\"بحث\"",
-      "new": "'placeholder=\"%s  /\" aria-label=\"بحث\"",
+      "old": "'placeholder=\"%s\" data-placeholder-short",
+      "new": "'placeholder=\"%s  /\" data-placeholder-short",
       "expect": "يستقبل «/» ولا يعلنه",
       "why": "[AND-08] «/» تعود إلى آخر التلميح بجوار المفتاح: تُقرأ شرطةً وتُرى مرّتين.",
       "sec": "s33_and08_search_arrows_filter",
@@ -16568,6 +16568,106 @@
       "why": "[VA-05] المنبعُ يغيّر اسمَ حزمة الوكلاء فيتخطّى الحارسُ في كلّ بناءٍ كامل، والنافذةُ بهويّة VS Code.",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "hdr-short-missing",
+      "file": "site/sitegen/templates.py",
+      "old": " data-placeholder-short=\"ابحث…\"",
+      "new": "",
+      "expect": "بلا تلميحٍ قصير",
+      "why": "[AND-08] حقلُ الترويسة بلا تلميحٍ قصير: يُقصّ الكاملُ وسطَ كلمةٍ حيث يضيق الحقل.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hdr-short-not-applied",
+      "file": "site/assets/docs.js",
+      "old": "> room - 2 ? hintShort : hintFull",
+      "new": "> room - 2 ? hintFull : hintFull",
+      "expect": "لا يتّسع للتلميح الكامل",
+      "why": "[AND-08] التلميحُ القصيرُ لا يُوضع حيث لا يتّسع الكامل.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hdr-short-always",
+      "file": "site/assets/docs.js",
+      "old": "> room - 2 ? hintShort : hintFull",
+      "new": "> room - 2 ? hintShort : hintShort",
+      "expect": "يتّسع للتلميح الكامل قُصِّر",
+      "why": "[AND-08] التلميحُ القصيرُ على كلّ عرض: ‏‎/docs/‎ وحقلُها ‎250px‎ تفقد «في التوثيق» بلا سبب.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hdr-short-no-restore",
+      "file": "site/assets/docs.js",
+      "old": "\t\t\twindow.addEventListener('resize', fitHint);\n",
+      "new": "",
+      "expect": "ضاق الحقلُ ولم يقصر",
+      "why": "[AND-08] نافذةٌ يتغيّر حجمُها لا يُعاد قياسُ تلميحها: يبقى الكاملُ مقصوصًا أو القصيرُ في حقلٍ اتّسع.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hdr-short-padding",
+      "file": "site/assets/docs.js",
+      "old": "searchInput.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0)",
+      "new": "searchInput.clientWidth",
+      "expect": "لا يتّسع للتلميح الكامل",
+      "why": "[AND-08] العرضُ بلا الفسحتين (ومنهما فسحةُ مفتاح «/» ‎40px‎): تلميحٌ يُظنّ متّسعًا وهو مقصوص.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hdr-short-hidden",
+      "file": "site/assets/docs.js",
+      "old": "\t\t\tif (room <= 0) { return; }\n",
+      "new": "",
+      "expect": "حقلٌ مخفيٌّ",
+      "why": "[AND-08] الحقلُ المخفيُّ تحت ‎560‎ يُقاس بعرض ‎0‎ فيقصر تلميحُه.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py"
+    },
+    {
+      "id": "hdr-short-focus-flip",
+      "old": "\t\t\tif (document.activeElement === searchInput) { return; }\n",
+      "new": "",
+      "expect": "يتبدّل والحقلُ مركَّز",
+      "why": "[AND-08] التلميحُ يُقاس مركَّزًا بلا فسحة المفتاح فيطول عند التركيز ويقصر عند فقده.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "hdr-short-no-blur",
+      "old": "\t\t\tsearchInput.addEventListener('blur', fitHint);\n",
+      "new": "",
+      "expect": "فقد الحقلُ التركيزَ",
+      "why": "[AND-08] نافذةٌ تغيّر حجمُها والحقلُ مركَّزٌ لا يُعاد قياسُه بعده.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "hdr-short-no-font",
+      "old": "\t\t\thintPen.font = [cs.fontStyle, cs.fontWeight, cs.fontSize, cs.fontFamily].join(' ');\n",
+      "new": "",
+      "expect": "لا يتّسع للتلميح الكامل",
+      "why": "[AND-08] القلمُ بخطّه الافتراضيّ (‏‎10px sans-serif‎) يرى التلميحَ متّسعًا وهو مقصوص.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
+    },
+    {
+      "id": "hdr-short-no-margin",
+      "old": "> room - 2 ?",
+      "new": "> room ?",
+      "expect": "لا يتّسع للتلميح الكامل",
+      "why": "[AND-08] بلا هامش: تقريبُ `clientWidth` والتكبيرُ الكسريُّ يقصّان آخرَ التلميح.",
+      "guardFile": "tests/docs/check_site.py",
+      "guard": "python tests/docs/check_site.py",
+      "file": "site/assets/docs.js"
     }
   ]
 }
