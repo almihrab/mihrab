@@ -444,7 +444,9 @@ th { color: var(--text-dim); font-size: 13px; font-weight: 600; }
 	background: var(--bg); padding: var(--s3) 0;
 	border-bottom: 1px solid var(--border); margin-bottom: var(--s5);
 }
-.kbd-toolbar .grow { flex: 1; min-width: 200px; }
+/* ‏`relative` لمفتاح «/» على حافّة الحقل (‏`.search-key`)، هنا لا بعدَ قاعدة الجوّال: تلك تجعله `sticky`
+   بالخصوصيّة نفسِها، وقاعدةٌ بعدها كانت تغلبها فيفقد الحقلُ لصوقَه على الهاتف. و`sticky` صندوقُ احتواءٍ أيضًا. */
+.kbd-toolbar .grow { flex: 1; min-width: 200px; position: relative; }
 /* ⚠️ **تاريخُ القرار على الجوّال** — قِيس على ‎360px‎: الشريطُ كلُّه لاصقًا كان يلتفّ
    ثلاثةَ صفوفٍ (‏156px) فوق ترويسةٍ لاصقة (‏65) = ‎220‎ بكسلًا لاصقةً — ‎34%‎ من
    ‎640‎ تُؤكَل في الصفحة التي بُني الموقعُ لأجلها. فجُعل ساكنًا في الجولة التاسعة
@@ -592,6 +594,40 @@ kbd.chord {
 .search-results a small { display: block; color: var(--text-dim); }
 .search-results .no-hits { padding: 7px var(--s3); }
 .search-box { position: relative; }
+/* ════════ مفتاحُ «/» على حافّة حقل البحث ════════
+   ‏«/» يركّز البحثَ (‏`docs.js`)، والمفتاحُ المرسومُ يقول ذلك للعين — وكان «  /» في آخر التلميح،
+   فتُقرأ في نصٍّ عربيٍّ شرطةً لا مفتاحًا إلّا عند من يعرف العادة. على الحافّة الأخرى من النصّ
+   (يسارًا في RTL)، ولا يأخذ نقرة. ويختفي حين لا يصدق: الحقلُ مركَّزٌ (الضغطةُ وصلت) أو فيه نصّ،
+   وعلى جهازٍ لا مؤشّرَ دقيقًا فيه (لوحةُ اللمس لا «/» فيها اختصارًا)، و`[hidden]` حيث يرفعه `docs.js`.
+   ‏`input` لا `.search-input` في الإخفاء: حقلُ الترشيح `#kbd-filter` بلا الصنف، فكان مفتاحُه يبقى فوق ما يُكتب.
+   والفسحةُ له حيث يظهر وحدَه: حقلٌ رُفع مفتاحُه (الترويسةُ في صفحة الاختصارات، واللمس) يستعيد عرضَه،
+   ومركَّزًا أو فيه نصٌّ (‏`:not(:focus):placeholder-shown`) يأخذ ما يُكتب عرضَه كلَّه.
+   وحقلُ الترويسة بلا مفتاحٍ حتّى ‎640‎: بين ‎561‎ و‎619‎ عرضُه ‎95…153‎ فتأكل فسحةُ ‎40‎ تلميحَه
+   (‏‎99‎) فيُقصّ وسطَ كلمة («ابحث في التو»)، و«/» يركّزه هناك على كلّ حال. وبصيغة النطاق
+   (‏`width <= 640px` / `width > 640px`) لا `max-width: 640px` / `min-width: 641px`: بينهما عرضٌ كسريٌّ
+   عند التكبير لا تقع فيه أيٌّ منهما. */
+@media (any-pointer: fine) {
+	.home-search:has(> .search-key:not([hidden])) > .search-input:not(:focus):placeholder-shown,
+	.grow:has(> .search-key:not([hidden])) > #kbd-filter:not(:focus):placeholder-shown { padding-inline-end: 40px; }
+}
+@media (any-pointer: fine) and (width > 640px) {
+	.header-search:has(> .search-key:not([hidden])) > .search-input:not(:focus):placeholder-shown { padding-inline-end: 40px; }
+}
+@media (width <= 640px) { .header-search .search-key { display: none; } }
+.search-key {
+	/* ‏`left` لا `inset-inline-end`: الخاصّيّةُ المنطقيّةُ تُحسب باتّجاه المفتاح نفسِه، و`kbd` LTR
+	   (قاعدةُ `pre, code, kbd`)، فكان «آخرُ السطر» يمينًا فوق أوّل التلميح. والموقعُ RTL كلُّه. */
+	position: absolute; left: var(--s2); top: 50%; transform: translateY(-50%);
+	pointer-events: none; box-sizing: border-box; min-width: 22px; text-align: center;
+	font-family: var(--font-mono); font-size: 12px; line-height: 1;
+	padding: 3px 6px; border-radius: 5px;
+	background: var(--surface); color: var(--text);
+	border: 1px solid var(--border); border-bottom-width: 2px;
+}
+input:focus ~ .search-key,
+input:not(:placeholder-shown) ~ .search-key,
+.search-key[hidden] { display: none; }
+@media not all and (any-pointer: fine) { .search-key { display: none; } }
 
 /* ════════ الجوال ════════ */
 @media (max-width: 1200px) {
@@ -655,7 +691,7 @@ kbd.chord {
    ════════════════════════════════════════════════════════════════════════ */
 @media print {
 	.site-header, .site-nav, .site-toc, .kbd-toolbar, .nav-scrim,
-	.copy-btn, .capture-box, .src-note { display: none !important; }
+	.copy-btn, .capture-box, .src-note, .search-key { display: none !important; }
 	/* ⚠️ الرموزُ تُقلَب للورق، لا `body` وحدَه. كان الجسمُ يصير أبيضَ وأسودَ
 	   والرموزُ تبقى على قيم السمة الداكنة — فكلُّ ما لوّنَّاه بـ`--text-dim`
 	   (‏وأوّلُه **بصمةُ SHA** نفسُها، وهي علّةُ طباعة هذه الصفحة) يُطبَع

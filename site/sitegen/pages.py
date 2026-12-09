@@ -596,7 +596,8 @@ def build_keyboard_page():
     toolbar = (
         '<div class="kbd-toolbar">'
         '<div class="grow"><input type="search" id="kbd-filter" '
-        'placeholder="رشِّح بالأمر أو بالمفتاح…  /" aria-label="ترشيح الاختصارات" aria-keyshortcuts="/"></div>'
+        'placeholder="رشِّح بالأمر أو بالمفتاح…" aria-label="ترشيح الاختصارات" aria-keyshortcuts="/">'
+        '<kbd class="search-key" aria-hidden="true">/</kbd></div>'
         '<div class="seg" role="group" aria-label="النظام">'
         '<button type="button" data-platform="win" aria-pressed="true">ويندوز / لينكس</button>'
         '<button type="button" data-platform="mac" aria-pressed="false">macOS</button>'
