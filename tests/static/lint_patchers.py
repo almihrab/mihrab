@@ -1279,6 +1279,69 @@ def _identity_css_lint():
                 f"ورقةُ الهويّة لا تحمل اتّجاهًا؛ مكانُها {M.CSS_PATCH} [VA-05]")
 
 
+_SESSIONS_WB = "src/vs/sessions/browser/workbench.ts"
+_SESSIONS_PATCHER = "build/patch_sessions_identity.py"
+
+
+def _sessions_identity_errors(patched, base):
+    """أخطاءُ استيراد ورقة الهويّة في workbench.ts لنافذة الوكلاء بعد الترقيع: سطرٌ واحد، يشير إلى نسخة media/
+    التي تنسخها `shell_assets` (‏apply.py: ‏MEDIA)، وبعد كلّ أوراق النافذة نفسِها كي تفوز عند تساوي الخصوصيّة."""
+    import posixpath
+    errs = []
+    lines = patched.replace("\r\n", "\n").split("\n")
+    ours = [i for i, ln in enumerate(lines) if re.match(r"import '[^']*/" + re.escape(base) + r"';", ln)]
+    if len(ours) != 1:
+        return [f"استيرادُ «{base}» في {_SESSIONS_WB} وقع {len(ours)} مرّةً لا مرّةً واحدة"]
+    spec = re.match(r"import '([^']+)'", lines[ours[0]]).group(1)
+    media = re.search(r'^MEDIA = "([^"]+)"', _read(os.path.join(ROOT, "patches", "apply.py")), re.M).group(1)
+    target = posixpath.normpath(posixpath.join(posixpath.dirname(_SESSIONS_WB), spec))
+    if target != f"{media}/{base}":
+        errs.append(f"الاستيرادُ يشير إلى {target} لا إلى {media}/{base} حيث تنسخها shell_assets — esbuild "
+                    "لن يجدها")
+    own = [i for i, ln in enumerate(lines) if re.match(r"import '\./media/[^']+\.css';", ln)]
+    if not own or ours[0] < max(own):
+        errs.append("استيرادُ ورقة الهويّة ليس بعد أوراق نافذة الوكلاء — لا تفوز عند تساوي الخصوصيّة")
+    return errs
+
+
+def _sessions_identity_wired(base, inj):
+    """ورقةُ الهويّة تبلغ نافذةَ الوكلاء [VA-05 · BR-07]: حزمتُها مستقلّةٌ لا تستورد workbench.ts المحرّر.
+    خطوةٌ في الخطّة بعد `shell_assets` (ينفّذها `patches/apply.py` في البناء) ← سلوكُه على اللقطة
+    (‏مكانُ الاستيراد ومسارُه، وidempotent) ← وشاهدُ L2 على ‏sessions.desktop.main.css."""
+    import tempfile
+    step = ("patcher", _SESSIONS_PATCHER, _SESSIONS_WB)
+    steps = list(M.APPLY_STEPS)
+    assert step in steps, f"لا خطوةَ {step} في APPLY_STEPS — ورقةُ الهويّة لا تبلغ نافذةَ الوكلاء [VA-05]"
+    assert steps.index(("shell", "shell_assets", None)) < steps.index(step), (
+        "خطوةُ نافذة الوكلاء قبل shell_assets — الاستيرادُ يشير إلى ورقةٍ لم تُنسَخ بعد [VA-05]")
+    snap = _read(os.path.join(ROOT, "tests", "apply", "snapshot", *_SESSIONS_WB.split("/")))
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "workbench.ts")
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            f.write(snap)
+        runs = [subprocess.run([sys.executable, "-B", os.path.join(ROOT, _SESSIONS_PATCHER), path],
+                               capture_output=True) for _ in range(2)]
+        patched = _read(path)
+    assert all(r.returncode == 0 for r in runs), (
+        f"{_SESSIONS_PATCHER} فشل على اللقطة: {runs[0].stderr.decode('utf-8', 'replace')[:200]}")
+    errs = _sessions_identity_errors(patched, base)
+    assert not errs, "؛ ".join(errs) + " [VA-05]"
+    # الحارسُ يعضّ: استيرادٌ قبل أوراق النافذة، ومسارٌ لا تنسخ إليه shell_assets، واستيرادٌ مكرَّر.
+    good = re.search(r"\nimport '[^']*/" + re.escape(base) + r"';[^\n]*", patched.replace("\r\n", "\n")).group(0)
+    clean = patched.replace("\r\n", "\n").replace(good, "", 1)
+    first = clean.index("\nimport './media/")
+    for label, bad, frag in (
+            ("قبل أوراق النافذة", clean[:first] + good + clean[first:], "ليس بعد أوراق"),
+            ("مسارٌ آخر", patched.replace("/workbench/browser/media/", "/sessions/browser/media/"), "لا إلى"),
+            ("مكرَّر", patched.replace(good, good + good), "مرّةً لا مرّةً واحدة")):
+        assert any(frag in e for e in _sessions_identity_errors(bad, base)), (
+            f"_sessions_identity_errors لا يعضّ على «{label}»")
+    for probe in ("def _sessions_identity_css", "sheet.count(witness) >= _IDENTITY_SRC.count(witness)",
+                  "assert cls in sheet"):
+        assert probe in inj, (
+            f"شاهدُ L2 على ورقة نافذة الوكلاء («{probe}») سقط من check_injected.py — لا دليلَ على وصولها [VA-05]")
+
+
 @check("ورقة الهويّة [VA-05]: محقونةٌ في مسار البناء كلِّه — لا ملفًّا يتيمًا")
 def _identity_css_wired():
     """ملفٌّ مُنشأٌ ولا يُنسَخ ولا يُستورَد **أسوأُ من عدمه**: يُقرأ في المستودع كأنّه يعمل.
@@ -1321,6 +1384,7 @@ def _identity_css_wired():
                          ("css.count(witness) >= _IDENTITY_SRC.count(witness)", "ورقة الويب الثابتة")):
         assert probe in inj, (
             f"شواهدُ قواعد الهويّة على أصنافٍ منبعيّة سقطت من توكيدات L2 في {where} — لا دليلَ على وصولها [VA-05]")
+    _sessions_identity_wired(base, inj)
     ident = _read(os.path.join(ROOT, M.IDENTITY_CSS))
     for cls, witness, what in M.IDENTITY_UPSTREAM_TARGETS:
         assert witness in ident, (
@@ -5248,6 +5312,57 @@ def _l2_mac_filetypes_selftest():
                 good()
                 act()
                 assert not ok(), f"مِجَسّ L2 لأيقونات macOS يقبل في {n} {label}"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+@check("مِجَسُّ L2 لورقة الهويّة في نافذة الوكلاء يعضّ على حزمٍ وهميّة (ورقةٌ من جذرٍ آخر · حزمةٌ غائبة · بلا ورقة)")
+def _l2_sessions_identity_selftest():
+    import contextlib
+    import importlib.util
+    import io
+    import shutil
+    import tempfile
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_sid", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    good_css = ".a{}" + L2._IDENTITY_SRC
+    tmp = tempfile.mkdtemp()
+    try:
+        out, mout = os.path.join(tmp, "out"), os.path.join(tmp, "min")
+        L2.OUT, L2.MIN_OUT, L2.JS, L2.TREE_REQUIRED = out, mout, os.path.join(out, "editor.js"), False
+
+        def put(root, name, text="x"):
+            p = os.path.join(root, *L2._SESSIONS_DIR, name) if name != "editor" else L2.JS
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(text)
+
+        def ok():
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    L2._sessions_identity_css()
+                return True
+            except AssertionError:
+                return False
+        e = L2._SESSIONS_ENTRY
+        cases = (
+            ("سليمة", True, [(out, e + ".js"), (out, e + ".css", good_css)]),
+            ("بلا ورقة الهويّة", False, [(out, e + ".js"), (out, e + ".css", ".a{}")]),
+            ("JS في الحزمة والورقةُ في ناتج التصغير وحدَه", False, [(out, e + ".js"), (mout, e + ".css", good_css)]),
+            ("حزمةُ المحرّر بلا حزمة الوكلاء", False, [(out, "editor")]),
+            ("لا حزمةَ أصلًا", True, []),
+        )
+        for label, want, files in cases:
+            shutil.rmtree(out, ignore_errors=True)
+            shutil.rmtree(mout, ignore_errors=True)
+            for f in files:
+                put(*f)
+            assert ok() == want, f"مِجَسُّ L2 لورقة الهويّة في نافذة الوكلاء {'يرفض' if want else 'يقبل'} حالةَ «{label}»"
+        shutil.rmtree(out, ignore_errors=True)
+        L2.TREE_REQUIRED = True
+        assert not ok(), "مِجَسُّ L2 لورقة الهويّة في نافذة الوكلاء يتخطّى مع MIHRAB_REQUIRE_TREE=1"
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

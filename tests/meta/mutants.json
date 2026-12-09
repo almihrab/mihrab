@@ -16368,6 +16368,76 @@
       "new": "    if rc < 0:\n        raise StepError(f\"خرج المرقِّعُ",
       "expect": "ولم يُفشِل التطبيق",
       "why": "[L3-03] المنفِّذ يقبل خروجَ المرقِّع بغير الصفر ما لم يقتله إشارة: مرساةٌ مفقودة (خروجٌ بـ1) تمرّ والبناءُ يكمل بشجرةٍ نصفِ مرقَّعة."
+    },
+    {
+      "id": "sessions-identity-step-dropped",
+      "file": "patches/manifest.py",
+      "old": "    (\"patcher\", \"build/patch_sessions_identity.py\", \"src/vs/sessions/browser/workbench.ts\"),\n",
+      "new": "",
+      "expect": "ورقةُ الهويّة لا تبلغ نافذةَ الوكلاء",
+      "why": "[VA-05 · BR-07] الخطوةُ تسقط من الخطّة فلا يُحقن الاستيرادُ في نافذة الوكلاء، ويبقى فيها رمزُ VS Code وعلامةُ «يعمل…» الأصليّة، والبناءُ أخضر.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "sessions-identity-import-before",
+      "file": "build/patch_sessions_identity.py",
+      "old": "    text = text.replace(ANCHOR, ANCHOR + IMPORT, 1)\n",
+      "new": "    text = text.replace(ANCHOR, IMPORT.lstrip(\"\\n\") + \"\\n\" + ANCHOR, 1)\n",
+      "expect": "ليس بعد أوراق نافذة الوكلاء",
+      "why": "[VA-05] ورقةُ الهويّة قبل آخر أوراق النافذة تخسر عند تساوي الخصوصيّة، فقاعدةٌ منبعيّةٌ بعدها تُعيد ما تستبدله.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "sessions-identity-path-wrong",
+      "file": "build/patch_sessions_identity.py",
+      "old": "IMPORT = \"\\nimport '../../workbench/browser/media/mihrab-identity.css'; /* mihrab-identity */\"\n",
+      "new": "IMPORT = \"\\nimport './media/mihrab-identity.css'; /* mihrab-identity */\"\n",
+      "expect": "حيث تنسخها shell_assets",
+      "why": "[VA-05] الاستيرادُ يشير إلى ملفٍّ لا تنسخه shell_assets: يمرّ L1 (المرساةُ في مكانها) ويسقط esbuild بعد دقائق من البناء.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "sessions-identity-not-idempotent",
+      "file": "build/patch_sessions_identity.py",
+      "old": "    if MARK in text:\n",
+      "new": "    if False:\n",
+      "expect": "وقع 2 مرّةً لا مرّةً واحدة",
+      "why": "[VA-05] تشغيلٌ ثانٍ على شجرةٍ مرقَّعة (مزامنةُ التطوير) يكرّر الاستيراد.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "sessions-identity-l2-dropped",
+      "file": "tests/bundle/check_injected.py",
+      "old": "        assert cls in sheet, (\n",
+      "new": "        assert True or cls in sheet, (\n",
+      "expect": "شاهدُ L2 على ورقة نافذة الوكلاء",
+      "why": "[VA-05] شاهدُ L2 على ورقة نافذة الوكلاء يسقط: استيرادٌ يُسقطه المنبعُ أو المصغِّر لا يراه أحدٌ بعد التحزيم.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "sessions-identity-l2-root-split",
+      "file": "tests/bundle/check_injected.py",
+      "old": "    css_path = os.path.join(root, *_SESSIONS_DIR, _SESSIONS_ENTRY + \".css\")\n",
+      "new": "    css_path = _bundle_pair((*_SESSIONS_DIR, _SESSIONS_ENTRY + \".css\"))\n",
+      "expect": "يقبل حالةَ «JS في الحزمة والورقةُ في ناتج التصغير وحدَه»",
+      "why": "[VA-05] الورقةُ تُحلّ وحدَها فتُقرأ نسخةُ ناتج التصغير السليمة لحزمةٍ مشحونةٍ بلا ورقة: نافذةٌ بلا أنماط والحارسُ أخضر.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "sessions-identity-l2-skip-lenient",
+      "file": "tests/bundle/check_injected.py",
+      "old": "        assert not os.path.isfile(JS) and not TREE_REQUIRED, (\n",
+      "new": "        assert True or not os.path.isfile(JS) and not TREE_REQUIRED, (\n",
+      "expect": "يقبل حالةَ «حزمةُ المحرّر بلا حزمة الوكلاء»",
+      "why": "[VA-05] المنبعُ يغيّر اسمَ حزمة الوكلاء فيتخطّى الحارسُ في كلّ بناءٍ كامل، والنافذةُ بهويّة VS Code.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
     }
   ]
 }

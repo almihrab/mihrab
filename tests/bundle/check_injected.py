@@ -787,7 +787,9 @@ def _surface_svgs():
 
 
 # حزمة مساحة sessions التجريبيّة: شعار الحوض (VSCODE_LOGO_PATH) يُبنَى فيها كسلسلة مسار.
-SESSIONS_BUNDLE = os.path.join(APP, "out", "vs", "sessions", "sessions.desktop.main.js")
+# ‏مسارُ حزمة نافذة الوكلاء **مرّةً واحدة**: يقرؤه شعارُ الحوض هنا وورقةُ الهويّة أدناه، فلا تعريفان ينجرفان.
+_SESSIONS_DIR, _SESSIONS_ENTRY = ("vs", "sessions"), "sessions.desktop.main"
+SESSIONS_BUNDLE = os.path.join(OUT, *_SESSIONS_DIR, _SESSIONS_ENTRY + ".js")
 
 
 @check("هوية بصريّة: شعار حوض sessions في الحزمة = قوس محراب (لا VSCodium)")
@@ -801,6 +803,37 @@ def _sessions_aquarium_logo():
         return  # pass: شعار الحوض = محراب
     # لا مسار محراب ⇒ بناء أقدم من v18 (يُدخَل بإعادة البناء). L0 يضمن الربط ساكنًا.
     print("  ⏭️  شعار حوض sessions غير مشحون بعد — يحتاج إعادة بناء v18 (الربط مضمون بـL0).")
+
+
+# ورقةُ الهويّة في نافذة الوكلاء [VA-05 · BR-07]: حزمتُها مستقلّة (‏sessions.desktop.main.css)، ويحقن استيرادَها
+# ‏patch_sessions_identity.py. والشواهدُ نفسُها التي في حزمة المحرّر: أصنافُ الهويّة، وشواهدُ القواعد على أصنافٍ
+# منبعيّة بحدٍّ أدنى هو عددُها في المصدر بلا تعليقات (مصغِّرٌ يُسقط أحدَ القناعين يُحمِّر).
+
+
+@check("ورقة الهويّة في نافذة الوكلاء: قواعدُها في sessions.desktop.main.css [VA-05 · BR-07]")
+def _sessions_identity_css():
+    # ‏**الجذرُ يُختار مرّةً واحدةً بملفّ JS، والورقةُ من الجذر نفسِه**: حلُّ كلٍّ منهما وحدَه (‏_bundle_pair) كان يُرجع
+    # ورقةَ ناتج التصغير السليمةَ لحزمةٍ مشحونةٍ بلا ورقة — نافذةٌ بلا أنماط والحارسُ أخضر.
+    root = next((r for r in (OUT, MIN_OUT)
+                 if os.path.isfile(os.path.join(r, *_SESSIONS_DIR, _SESSIONS_ENTRY + ".js"))), None)
+    if root is None:
+        # ‏والتخطّي لبناءٍ لم يُخرج المحرّرَ نفسَه وحدَه: حزمةُ محرّرٍ بلا حزمة الوكلاء اسمٌ غيّره المنبع (‏sessions ⇐ agents؟)،
+        # وتخطّيه يترك النافذةَ بهويّة VS Code في كلّ بناءٍ كامل.
+        assert not os.path.isfile(JS) and not TREE_REQUIRED, (
+            f"حزمةُ المحرّر مبنيّةٌ ولا حزمةَ لنافذة الوكلاء ({_SESSIONS_ENTRY}.js) — هل غيّر المنبعُ اسمَها؟ [VA-05]")
+        print("  ⏭️  لا حزمةَ مبنيّة (المحرّرُ ولا نافذةُ الوكلاء) — تخطٍّ (الربط مضمون بـL0: ‏_identity_css_wired).")
+        return
+    css_path = os.path.join(root, *_SESSIONS_DIR, _SESSIONS_ENTRY + ".css")
+    # حزمةُ JS بلا ورقتها ليست «غيرَ مبنيّة»: هي نافذةٌ بلا أنماط، أو مسارٌ تغيّر — فشلٌ لا تخطٍّ.
+    assert os.path.isfile(css_path), f"حزمةُ نافذة الوكلاء مبنيّةٌ وورقتُها مفقودة: {css_path}"
+    sheet = _readtext(css_path)
+    for cls in M.IDENTITY_CLASSES:
+        assert cls in sheet, (
+            f"صنفُ الهويّة «{cls}» غائبٌ عن ورقة نافذة الوكلاء — لم يُحقن استيرادُ ورقة الهويّة فيها [VA-05]")
+    for _c, witness, what in M.IDENTITY_UPSTREAM_TARGETS:
+        assert sheet.count(witness) >= _IDENTITY_SRC.count(witness), (
+            f"ورقةُ نافذة الوكلاء فيها شاهدُ «{what}» {sheet.count(witness)} مرّةً، وفي {M.IDENTITY_CSS} "
+            f"{_IDENTITY_SRC.count(witness)} — أسقطه المصغِّر، أو لم يُحقن استيرادُ ورقة الهويّة فيها [VA-05]")
 
 
 # ملفّاتُ ‎src/vs/sessions/browser/media/‎ التي يقرؤها CSS يشحنها البناءُ في ‎out/media/‎ بعد تصغيرٍ يُسقط ترويسةَ
