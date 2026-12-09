@@ -36,7 +36,8 @@ sys.path.insert(0, HERE)
 # ‏إطارُ الفحص المشترك في وحدته [TST-04]. الأسماءُ هنا نسخٌ منه: يبدّلها اختبارٌ بـ`patched(...)` لا بإسناد.
 from lint_checks import core  # noqa: E402,F401
 from lint_checks.core import (  # noqa: E402
-    BUILD, B, M, REQUIRE_UPSTREAM, ROOT, _checks, _product, _read, _upstream, _upstream_skips, _urls_mod, check)
+    BUILD, B, M, REQUIRE_UPSTREAM, ROOT, _bash, _checks, _product, _read, _upstream, _upstream_skips, _urls_mod,
+    check)
 
 # ‏الحزمةُ تُخزَّن في العمليّة باسمها (‏`sys.modules["lint_checks.core"]`): نقطةُ دخولٍ من نسخة عملٍ أخرى
 # تُحمَّل في العمليّة نفسِها كانت ستقيس بإطار الأولى وجذرِها بلا كلمة.
@@ -304,183 +305,8 @@ from lint_checks._source import _code  # noqa: E402
 from lint_checks import patch_shape  # noqa: E402,F401
 
 
-# ───────── L0-فجوة: ما يكتبه مُرقِّعُ فجوة البطاقات، لا أين تقع مراسيه ─────────
-# الفجوةُ المصمَّمة **مكتوبةٌ هنا لا مقروءةً من المُرقِّع**: حارسٌ يقرأ `GAP_PX` يقبل أيَّ رقمٍ
-# يُكتَب هناك (طفرةُ مراجعة الاختبارات M03: ‏`GAP_PX = 12` مرّت خضراء في كلّ الطبقات). وتغييرُ التصميم
-# يغيّر الموضعين معًا عن قصد.
-FLOATING_GAP_DESIGN_PX = 10
-
-
-@check("فجوةُ البطاقات: المُرقِّعُ على اللقطة يكتب التصميمَ في المواضع السبعة ولا يمسّ غيرها، ويرفض الصيغةَ القديمة")
-def _floating_gap_output():
-    """يُشغَّل المُرقِّعُ على نسخةٍ من لقطة L1 ويُقرأ **ما كتبه** سطرًا سطرًا.
-
-    ‏L1 يشهد أنّ المراسي وقعت وأنّ كلَّ ملفٍّ تغيّر، لا **بماذا** تغيّر: عشرُ طفراتٍ من إحدى
-    وعشرين مرّت خضراء فيه وفي L0 (مراجعةُ الاختبارات) — رقمٌ خاطئ، أو موضعٌ واحدٌ من اثنين، أو مرساةٌ
-    على سطر الكثافة المضغوطة، أو هامشٌ داخليٌّ يضاعف الفجوة. فهنا: السطورُ المحذوفةُ هي سطورُ
-    الرقم ‎4‎ وحدَها، والمُضافةُ (غيرُ التعليق) هي نفسُها بالرقم المصمَّم، وكلُّ مُضافٍ ASCII
-    (فحصُ hygiene في المنبع — مراجعةُ الشيفرة).
-    """
-    import difflib
-    import importlib.util
-    import shutil
-    import tempfile
-    patcher = os.path.join(ROOT, "build", "patch_floating_gap.py")
-    _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True
-    try:
-        spec = importlib.util.spec_from_file_location("_mihrab_floating_gap", patcher)
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-    finally:
-        sys.dont_write_bytecode = _dwb
-    gap = FLOATING_GAP_DESIGN_PX
-    assert mod.GAP_PX == gap, f"GAP_PX = {mod.GAP_PX} والتصميمُ {gap}px"
-
-    classes = sorted(_glass_theme_classes().values())
-    up = 4
-    lsvc = "\treturn layoutService.isModernUICompact() ? COMPACT_FLOATING_PANEL_{}MARGIN : {}FLOATING_PANEL_MARGIN;"
-    imp_layout = ("import { Position, Parts, PartOpensMaximizedOptions, IWorkbenchLayoutService, positionFromString, "
-                  "positionToString, partOpensMaximizedFromString, PanelAlignment, ActivityBarPosition, LayoutSettings, "
-                  "MULTI_WINDOW_PARTS, SINGLE_WINDOW_PARTS, ZenModeSettings, EditorTabsMode, EditorActionsLocation, "
-                  "shouldShowCustomTitleBar, isHorizontal, isMultiWindowPart, IPartVisibilityChangeEvent, "
-                  "isFloatingTopEdgeExposed, ModernUIDensity")
-    imp_splash = "import { {}IWorkbenchLayoutService, Parts, Position } from '../../../services/layout/browser/layoutService.js';"
-    mihrab = "isMihrabFloatingGap(layoutService) ? MIHRAB_FLOATING_PANEL_MARGIN : "
-    # لكلّ ملفّ: (السطورُ المحذوفة، سطورُ الشيفرة المضافة — بلا التعليقات). مكتوبةٌ هنا من التصميم لا من المُرقِّع.
-    expect = {
-        "layoutService.ts": (
-            [lsvc.format("", ""), lsvc.format("OUTER_", "")],
-            [f"export const MIHRAB_FLOATING_PANEL_MARGIN = {gap};",
-             "export const MIHRAB_FLOATING_GAP_THEME_CLASSES: readonly string[] = [<classes>];",
-             "export function isMihrabFloatingGap(layoutService: IWorkbenchLayoutService): boolean {",
-             "\tconst classList = layoutService.mainContainer.classList;",
-             "\treturn MIHRAB_FLOATING_GAP_THEME_CLASSES.some(c => classList.contains(c));",
-             "}", "",
-             lsvc.format("", mihrab),
-             lsvc.format("OUTER_", mihrab)]),
-        "floatingPanels.css": (
-            [],
-            ["",
-             ".monaco-workbench.floating-panels:is(<css-classes>):not(.modern-ui-compact) {",
-             f"\t--modern-ui-floating-card-margin: {gap}px;",
-             f"\t--modern-ui-floating-card-outer-margin: {gap}px;",
-             f"\t--modern-ui-floating-card-statusbar-margin: {gap}px;",
-             "}"]),
-        "layout.ts": (
-            [imp_layout + " } from '../services/layout/browser/layoutService.js';"],
-            [imp_layout + ", getFloatingPanelMargin } from '../services/layout/browser/layoutService.js';",
-             "",
-             "\t\tlet floatingGap = getFloatingPanelMargin(this);",
-             "\t\tthis._register(this.themeService.onDidColorThemeChange(() => {",
-             "\t\t\tconst gap = getFloatingPanelMargin(this);",
-             "\t\t\tif (gap !== floatingGap) {",
-             "\t\t\t\tfloatingGap = gap;",
-             "\t\t\t\tif (this.initialized && this.isFloatingPanelsEnabled()) {",
-             "\t\t\t\t\tqueueMicrotask(() => {",
-             "\t\t\t\t\t\tif (!this.disposed) {",
-             "\t\t\t\t\t\t\tthis.workbenchGrid.layout(this._mainContainerDimension.width, this._mainContainerDimension.height, 1, 1);",
-             "\t\t\t\t\t\t\tthis.layout();",
-             "\t\t\t\t\t\t}", "\t\t\t\t\t});",
-             "\t\t\t\t}", "\t\t\t}", "\t\t}));"]),
-        "activitybarPart.ts": (
-            [],
-            ["\tprivate floatingGap = getFloatingPanelMargin(this.layoutService);",
-             "\tprotected override onThemeChange(theme: IColorTheme): void {",
-             "\t\tsuper.onThemeChange(theme);",
-             "\t\tconst gap = getFloatingPanelMargin(this.layoutService);",
-             "\t\tif (gap !== this.floatingGap) {",
-             "\t\t\tthis.floatingGap = gap;",
-             "\t\t\tif (this.layoutService.isFloatingPanelsEnabled()) {",
-             "\t\t\t\tthis._onDidChange.fire(undefined);",
-             "\t\t\t}",
-             "\t\t}", "\t}", ""]),
-        "themeService.ts": ([], ["\t\tfloatingGap?: number;"]),
-        "contrib/splash/browser/partsSplash.ts": (
-            [imp_splash.replace("{}", "")],
-            [imp_splash.replace("{}", "getFloatingPanelMargin, "),
-             "\t\t\t\tfloatingGap: getFloatingPanelMargin(this._layoutService),"]),
-        "electron-browser/workbench/partsSplash.ts": (
-            [f"\t\tfloatingMargin: compact ? 0 : {up},", f"\t\tfloatingOuterMargin: compact ? 0 : {up},"],
-            [f"\tconst gap = typeof layoutInfo.floatingGap === 'number' ? layoutInfo.floatingGap : {up};",
-             "\t\tfloatingMargin: compact ? 0 : gap,", "\t\tfloatingOuterMargin: compact ? 0 : gap,"]),
-    }
-
-    def key(rel):
-        hits = [k for k in expect if rel.endswith("/" + k)]
-        assert len(hits) == 1, f"هدفُ المُرقِّع {rel} لا يقابل موضعًا واحدًا من التصميم ({hits})"
-        return hits[0]
-    rels = [rel for rel, _m, _e in mod.FILES]
-    assert sorted(key(r) for r in rels) == sorted(expect), f"أهدافُ المُرقِّع {rels} لا المواضعُ السبعة"
-    snap = os.path.join(ROOT, "tests", "apply", "snapshot")
-
-    def run(tree, rels_):
-        before_ = {}
-        for rel in rels_:
-            src, dst = os.path.join(snap, *rel.split("/")), os.path.join(tree, *rel.split("/"))
-            os.makedirs(os.path.dirname(dst), exist_ok=True)
-            shutil.copyfile(src, dst)
-            before_[rel] = _read(src)
-        return before_, subprocess.run([sys.executable, "-B", patcher, tree], capture_output=True,
-                                       text=True, encoding="utf-8", errors="replace")
-    tmp = tempfile.mkdtemp(prefix="mihrab-gap-")
-    try:
-        before, r = run(tmp, rels)
-        assert r.returncode == 0, f"المُرقِّعُ خرج {r.returncode} على اللقطة: {(r.stderr or r.stdout).strip()[:300]}"
-        after = {rel: _read(os.path.join(tmp, *rel.split("/"))) for rel in rels}
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
-
-    # الأصنافُ التي كتبها المُرقِّع = ما تشتقّه الاختباراتُ من package.json (لا قائمتان تتباعدان).
-    m = re.search(r"MIHRAB_FLOATING_GAP_THEME_CLASSES: readonly string\[\] = \[([^\]]*)\];",
-                  after[next(r_ for r_ in rels if r_.endswith("layoutService.ts"))])
-    assert m, "قائمةُ أصناف السمات غائبةٌ من layoutService.ts"
-    written = re.findall(r"'([^']+)'", m.group(1))
-    assert sorted(written) == classes, f"أصنافُ المُرقِّع {written} لا أصنافُ سمتَي الزجاج {classes}"
-    subst = {"<classes>": m.group(1), "<css-classes>": ", ".join("." + c for c in written)}
-
-    for rel in rels:
-        want_del, want_add = expect[key(rel)]
-        want_add = [a.replace("<classes>", subst["<classes>"]).replace("<css-classes>", subst["<css-classes>"])
-                    for a in want_add]
-        diff = list(difflib.unified_diff(before[rel].splitlines(), after[rel].splitlines(), n=0, lineterm=""))
-        dels = [d[1:] for d in diff if d.startswith("-") and not d.startswith("---")]
-        adds = [d[1:] for d in diff if d.startswith("+") and not d.startswith("+++")]
-        # التعليقُ سطرٌ يبدأ بـ`//` أو `/*` (كلُّ تعليقٍ مُدرَجٍ سطرٌ واحدٌ أو سطورُ `//`)، أو ذيلٌ `// mihrab-theme-gap…`
-        # بعد شيفرة يُقصّ قبل المقارنة. والأقواسُ تُقارَن كسائر السطور (مراجعةُ الشيفرة: كان إسقاطُها يُرخي الحارس).
-        code = [re.sub(r"\s*// " + re.escape(mod.MARK) + r".*$", "", a) for a in adds
-                if not a.strip().startswith(("//", "/*"))]
-        # والسطرُ الفارغُ لا يُقارَن، والقوسُ الوحيدُ يُقارَن **عددًا ونوعًا** لا موضعًا: موضعُهما في الفرق يتبع محاذاةَ
-        # difflib بين أقواسٍ متطابقة لا الرقعة (قِيس: قوسُ كتلة CSS المضافة يُحاذى قبلها). فقوسٌ ناقصٌ أو زائدٌ يُمسَك.
-        def norm(xs):
-            braces = ("}", "}));", "});")
-            return ([x for x in xs if x.strip() and x.strip() not in braces],
-                    sorted(x.strip() for x in xs if x.strip() in braces))
-        assert norm(dels) == norm(want_del), f"{rel}: حُذف {dels} لا {want_del}"
-        assert norm(code) == norm(want_add), f"{rel}: أُضيف {code} لا {want_add}"
-        bad = [a for a in adds if not a.isascii()]
-        assert not bad, f"{rel}: سطرٌ مُضافٌ غيرُ ASCII (يُسقط hygiene المنبع): {bad[0][:80]!r}"
-
-    # شجرةٌ مُرقَّعةٌ بالصيغة القديمة (القسم 2: ثابتٌ ‎10‎ لكلّ السمات) تُرفَض لا تُتخطّى (مراجعةُ الشيفرة).
-    tmp = tempfile.mkdtemp(prefix="mihrab-gap-old-")
-    try:
-        lsvc_rel = next(r_ for r_ in rels if r_.endswith("layoutService.ts"))
-        _b, _r = run(tmp, rels)
-        path = os.path.join(tmp, *lsvc_rel.split("/"))
-        shutil.copyfile(os.path.join(snap, *lsvc_rel.split("/")), path)
-        with open(path, "a", encoding="utf-8", newline="") as f:
-            f.write("\n// " + mod.OLD_MARK + ": old\n")
-        for rel in rels:  # البقيّةُ نظيفة
-            if rel != lsvc_rel:
-                shutil.copyfile(os.path.join(snap, *rel.split("/")), os.path.join(tmp, *rel.split("/")))
-        r = subprocess.run([sys.executable, "-B", patcher, tmp], capture_output=True,
-                           text=True, encoding="utf-8", errors="replace")
-        assert r.returncode != 0 and "الصيغة القديمة" in (r.stderr + r.stdout), (
-            "شجرةٌ بوسم الرقعة القديمة لم تُرفَض — تبقى الفجوةُ ‎10‎ في كلّ السمات صامتةً")
-        untouched = [rel for rel in rels if rel != lsvc_rel
-                     and mod.MARK in _read(os.path.join(tmp, *rel.split("/")))]
-        assert not untouched, f"رُفضت الشجرةُ بعد أن كُتب في {untouched} — نصفُ رقعة"
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+# ───────── L0-فجوة: ما يكتبه مُرقِّعُ فجوة البطاقات، لا أين تقع مراسيه ← lint_checks/gap.py (يُستورَد هنا ليبقى ترتيبُ الفحوص) ─────────
+from lint_checks import gap  # noqa: E402,F401
 
 
 # ───────── L0-بطاقة/قوائم: ما يكتبه مُرقِّعا القسم 3 ─────────
@@ -742,7 +568,7 @@ def _titlebar_statusbar_pills():
       تمسّ حدوده.
     - كلُّها بالصنف الذي تضعه الشيفرة (لا النوافذ المساعدة) وخارجَ الكثافة المضغوطة.
     - وفي ورقة الاتّجاه: جهةُ الحبّة قبل الأزرار (القاعدة 40)، وحشوةُ المحتوى عن طرفيها (القاعدة 41)."""
-    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    body = _glass_body()
     flat = lambda x: " ".join(x.split())
     rules = _gated_rules(body)
     TB = ":not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container"
@@ -921,7 +747,7 @@ def _titlebar_statusbar_pills():
 def _glass_activity_popups():
     """القسمان ٩ و١٠ كانا بلا حارس (مراجعةُ الاختبارات). والإشعاراتُ: المنبعُ يُصفّر ‏`--vscode-notifications-background` على
     العنصر نفسِه، فمتغيّرُ زجاجها يُعرَّف على القشرة **وحدها** — على العنصر كان شفّافًا كلَّه (مراجعتا الشيفرة والاختبارات)."""
-    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    body = _glass_body()
     flat = lambda x: " ".join(x.split())
     for var, val in (("--mihrab-glass-item-radius", "12px"), ("--mihrab-glass-row-radius", "8px"), ("--mihrab-glass-menu-radius", "14px")):
         got = re.findall(re.escape(var) + r"\s*:\s*([^;]+);", body)
@@ -1019,6 +845,10 @@ from lint_checks import inject  # noqa: E402,F401
 
 # ───────────────────── L0-3: اتّساق مانيفست الرُقَع ← lint_checks/manifest.py (يُستورَد هنا ليبقى ترتيبُ الفحوص) ─────────────
 from lint_checks import manifest  # noqa: E402,F401
+
+
+# ───────── L0-3ب: خطّةُ التطبيق (APPLY_STEPS) ومنفِّذُها ← lint_checks/apply_plan.py (يُستورَد هنا ليبقى ترتيبُ الفحوص) ─────────
+from lint_checks import apply_plan  # noqa: E402,F401
 
 
 # ───────── L0-4، L0-4ب: هويّةُ المنتج ← lint_checks/product.py (يُستورَد هنا ليبقى ترتيبُ الفحوص) ─────────
@@ -1154,35 +984,46 @@ def _identity_css_lint():
           والحشواتُ والإزاحاتُ **الفيزيائيّةُ الجانبيّة** (`left`/`right`). أمّا `margin: 0 auto`
           فمتماثلٌ حول المحور ⇒ لا اتّجاه فيه، ويُقبَل.
     """
+    import re
     path = os.path.join(ROOT, M.IDENTITY_CSS)
     text = _read(path)
     assert text.count("{") == text.count("}"), "أقواس CSS غير متوازنة في ورقة الهويّة"
+    # الاستثناءُ المنبعيُّ ضيّقٌ ومحروس: كلُّ صنفٍ فيه مثبَّتٌ بعقد L1 (وإلّا صارت قاعدتُه خاملةً بصمت إن أعاد
+    # المنبعُ تسميتَه)، ولا يدخله صنفٌ نملكه.
+    _IDENTITY_UPSTREAM = [t for t, _w, _d in getattr(M, "IDENTITY_UPSTREAM_TARGETS", ())]
+    for t in _IDENTITY_UPSTREAM:
+        assert any(t in needle for _r, needle, _w in M.UPSTREAM_CONTRACTS), (
+            f"الصنفُ المنبعيّ «{t}» في IDENTITY_UPSTREAM_TARGETS بلا عقدٍ في UPSTREAM_CONTRACTS — قاعدتُه في "
+            f"{M.IDENTITY_CSS} تخمد بصمت إن أعاد المنبعُ تسميتَه؛ أضِف عقدًا [VA-05]")
+        assert t not in IDENTITY_CLASSES, f"«{t}» مملوكٌ ومنبعيٌّ معًا — احذفه من أحد الجدولين [VA-05]"
     body = _strip_css_comments(text)
-    selectors, depth, buf = [], 0, []
-    decls = []
-    for ch in body:
-        if ch == "{":
-            if depth == 0:
-                selectors.append("".join(buf).strip())
-                buf = []
-            depth += 1
-        elif ch == "}":
-            depth -= 1
-            if depth == 0:
-                decls.append("".join(buf))
-            buf = []
-        else:
-            buf.append(ch)
-    selectors = [s for s in selectors if s]
+    # القواعدُ في **كلّ عمق**: قراءةُ المستوى الأعلى وحده كانت تُعفي ما تحت ‏@media من الشرطَين كليهما
+    # (محدِّدًا وخاصّيّاتٍ). ولا يُقبل من قواعد @ إلّا الشرطيّة (‏@media و‏@supports)؛ أمّا ‏@font-face و‏@keyframes
+    # و‏@import فلا تستهدف صنفًا، فتفلت من الشرط الأوّل.
+    rules = _css_rules_in_context(body)
+    selectors = [s for s, _d, _a in rules if s]
+    decls = [d for _s, d, _a in rules]
+    # ولا تداخلَ أصليًّا (‏`.a { margin-left: 4px; & .b {…} }`): الإعلانُ قبل القاعدة الداخليّة يصير جزءًا من نصّ
+    # محدِّدها فيفلت من فحص الخاصّيّات (مراجعةُ الاختبارات). الورقةُ مسطّحة، والشرطُ يُكتَب بـ@media.
+    nested = [" ".join(s.split())[:60] for s in selectors if ";" in s or "&" in s]
+    assert not nested, (
+        f"تداخلُ CSS في {M.IDENTITY_CSS}: «{nested[0]}» — اكتب القاعدةَ الداخليّة مسطّحةً بمحدِّدها الكامل، "
+        "فالإعلانُ قبلها يفلت من فحص الخاصّيّات الاتّجاهيّة [VA-05]")
+    at_rules = sorted(set(re.findall(r"@[\w-]+", body)) - {"@media", "@supports"})
+    assert not at_rules, (
+        f"قاعدةُ @ غيرُ شرطيّةٍ في {M.IDENTITY_CSS}: {', '.join(at_rules)} — الورقةُ لا تحمل إلّا قواعدَ "
+        "على أصنافٍ معلَنة، مغلَّفةً بـ@media/@supports عند الحاجة [VA-05]")
     assert selectors, f"{M.IDENTITY_CSS} بلا قواعد — الفصلُ بلا محتوًى فصلٌ صوريّ"
     for sel in selectors:
         for part in sel.split(","):
             part = part.strip()
             if not part:
                 continue
-            assert any(idc in part for idc in IDENTITY_CLASSES), (
+            assert any(idc in part for idc in IDENTITY_CLASSES) or any(
+                    re.search(r"\." + re.escape(t) + r"(?![\w-])", part) for t in _IDENTITY_UPSTREAM), (
                 f"محدّدٌ في {M.IDENTITY_CSS} لا يستهدف صنفَ هويّةٍ مملوكًا: «{part[:60]}» — "
-                f"أصنافُ الهويّة المعلَنة: {', '.join(IDENTITY_CLASSES)}")
+                f"أصنافُ الهويّة المعلَنة: {', '.join(IDENTITY_CLASSES)}، والمنبعيّةُ المعلَنة: "
+                f"{', '.join(_IDENTITY_UPSTREAM) or '—'} (‏IDENTITY_UPSTREAM_TARGETS)")
             assert "[dir=" not in part, (
                 f"محدّدٌ مقصورٌ على اتّجاهٍ في ورقة الهويّة: «{part[:60]}» — مكانُه {M.CSS_PATCH}")
     # الخاصّيّاتُ الاتّجاهيّة المحظورة. `margin`/`padding` تُفحَص بالاختصار الجانبيّ وحدَه:
@@ -1209,7 +1050,7 @@ def _identity_css_wired():
 
     فالفصلُ لا يكتمل بإنشاء ملفّ، بل بأن يبلغ الحزمةَ. والمواضعُ الأربعةُ هي المسارُ كلُّه:
     التهيئة (‏`build.sh`) ← الحقن (‏`patch_bundle_extensions.py`) ← الاستيراد
-    (‏`patch_workbench_rtl.py`) ← ومزامنةُ التطوير (‏`dev_sync.py`).
+    (‏`patch_workbench_rtl.py`) ← ومزامنةُ التطوير (‏`dev_sync.py` بمنفِّذ البناء: يقيسه `_dev_sync_uses_executor`).
     """
     base = os.path.basename(M.IDENTITY_CSS)
     # المِجَسُّ **جذرُ الاسم** لا المسارُ الكامل: التهيئةُ والحقنُ يمرّان على الورقتين
@@ -1224,9 +1065,8 @@ def _identity_css_wired():
     for rel, needle, what in wiring:
         text = _read(os.path.join(ROOT, rel))
         assert needle in text, f"{what}: لا ذكرَ لـ«{needle}» في {rel} — ورقةُ الهويّة يتيمة [VA-05]"
-    # dev_sync يشتقّ الاسمَ من المانيفست لا يكتبه — فالفحصُ على المرجع لا على النصّ.
-    dev = _read(os.path.join(ROOT, "build/dev_sync.py"))
-    assert "IDENTITY_CSS" in dev, "dev_sync.py لا يزامن ورقةَ الهويّة — بيئةُ التطوير تفقد الشعار"
+    # ‏dev_sync لا ينسخ الأوراقَ بنفسه: يطبّق APPLY_STEPS بمنفِّذ البناء، فينسخها `shell_assets` كما في البناء
+    # (‏lint_checks/apply_plan.py: ‏_apply_shell_assets و_dev_sync_uses_executor).
     # **وترتيبُ الاستيراد جزءٌ من العقد لا تفصيل**: ورقةُ الهويّة تأتي ثانيةً كي تفوز عند
     # تساوي الخصوصيّة. وعكسُ السطرين تغييرٌ صامتٌ لا يُسقِط بناءً ولا مِجَسًّا.
     wb = _read(os.path.join(ROOT, "build/patch_workbench_rtl.py"))
@@ -1246,6 +1086,95 @@ def _identity_css_wired():
     for cls in IDENTITY_CLASSES:
         assert cls in inj, (
             f"مِجَسُّ «{cls}» سقط من توكيدات L2 — لا دليلَ على وصول ورقة الهويّة [VA-05]")
+    # كلُّ مِجَسٍّ باسمه لا الجدولُ وحده: الجدولُ يُذكَر في مِجَسَّي سطح المكتب والويب معًا، فسقوطُ أحدهما يخفى.
+    for probe, where in (('CSS, witness, _IDENTITY_SRC.count(witness))', "حزمة سطح المكتب"),
+                         ("css.count(witness) >= _IDENTITY_SRC.count(witness)", "ورقة الويب الثابتة")):
+        assert probe in inj, (
+            f"شواهدُ قواعد الهويّة على أصنافٍ منبعيّة سقطت من توكيدات L2 في {where} — لا دليلَ على وصولها [VA-05]")
+    ident = _read(os.path.join(ROOT, M.IDENTITY_CSS))
+    for cls, witness, what in M.IDENTITY_UPSTREAM_TARGETS:
+        assert witness in ident, (
+            f"شاهدُ L2 «{witness}» ({what}) ليس في {M.IDENTITY_CSS} — مِجَسٌّ يبحث عمّا لا نشحنه [VA-05]")
+
+
+BACKDROP_QUERY = "@container style(--mihrab-window-backdrop: clear) or style(--mihrab-window-backdrop: blur)"
+
+
+def _glass_backdrop_split():
+    """ورقةُ الزجاج بلا تعليقاتٍ قسمين [AC-05]: النافذةُ المُصمَتة (كلُّ شيءٍ إلّا كتلةَ ‏`@container style(--mihrab-window-backdrop…)`)،
+    وجسمُ تلك الكتلة. حرّاسُ التباين تقيس المُصمَتةَ كما كانت، وحارسُ النافذة الشفّافة (‏_glass_window_backdrop) يقيس
+    الكتلةَ بأرضيّاتها فوق الأسود والأبيض — وإلّا عدّت الحرّاسُ تعريفَي الكثافة اثنين فلم تدرِ أيَّهما تقيس."""
+    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    i = body.find(BACKDROP_QUERY)
+    if i < 0:
+        return body, None
+    assert body.count(BACKDROP_QUERY) == 1, f"كتلةُ النافذة الشفّافة مكرَّرة في {M.GLASS_CSS}"
+    open_ = body.index("{", i)
+    depth, j = 0, open_
+    while True:
+        depth += {"{": 1, "}": -1}.get(body[j], 0)
+        if depth == 0:
+            break
+        j += 1
+    return body[:i] + body[j + 1:], body[open_ + 1:j]
+
+
+def _glass_body():
+    """ورقةُ الزجاج بلا تعليقاتٍ كما تُرسَم في نافذةٍ مُصمَتة (بلا كتلة النافذة الشفّافة)."""
+    return _glass_backdrop_split()[0]
+
+
+def _backdrop_patch_texts():
+    """ما تكتبه ‏build/patch_window_backdrop.py في كلّ ملفّ (نصوصُها الجديدة موصولة) — من الوحدة نفسِها لا من مصدرها نصًّا."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("_mihrab_patch_window_backdrop", os.path.join(ROOT, "build", "patch_window_backdrop.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return {rel.rsplit("/", 1)[1]: "\n".join(new for _old, new, _n in edits) for rel, _mark, edits in mod.FILES}
+
+
+BACKDROP_RELEASES = ("10.0.19045", "10.0.22000", "10.0.22621", "10.0.26300")
+BACKDROP_VALUES = ("none", "clear", "blur", None, "acrylic")
+
+
+def _backdrop_expected(win, native, value, rel):
+    """النوعُ الذي يجب أن تعيده ‏mihrabWindowBackdrop: ويندوز بشريطٍ مخصَّص وحده؛ ‏none مُصمَتة؛ ‏clear بطلبه؛ وما سواهما
+    (الغيابُ وقيمةٌ غريبة) زجاجُ النظام على ويندوز ١١ ‏22H2 (البناء ‎22621‎) فأحدث، وقبله مُصمَتة."""
+    if not win or native or value == "none":
+        return None
+    if value == "clear":
+        return "clear"
+    return "blur" if int(rel.split(".")[2]) >= 22621 else None
+
+
+_BACKDROP_TABLE = []
+
+
+def _backdrop_table():
+    """يُشغِّل ‏mihrabWindowBackdrop كما تكتبها الرقعةُ (بلا أنواعها) بـnode على كلّ (ويندوز، أصليّ، القيمة، الإصدار) — مرّةً واحدة."""
+    if _BACKDROP_TABLE:
+        return _BACKDROP_TABLE[0]
+    wt = _backdrop_patch_texts()["windows.ts"]
+    i = wt.index("export function mihrabWindowBackdrop(")
+    fn = wt[i:wt.index("\n}\n", i) + 2]
+    js = re.sub(r"^export function mihrabWindowBackdrop\(configurationService: IConfigurationService\): [^{]+\{",
+                "function mihrabWindowBackdrop(configurationService) {", fn)
+    js = js.replace("getValue<unknown>(", "getValue(")
+    assert js.startswith("function mihrabWindowBackdrop(configurationService) {") and "<" not in js, (
+        f"توقيعُ mihrabWindowBackdrop تغيّر فلا يُشغَّل: {fn[:120]}")
+    cases = [[w, n, v, r] for w in (True, False) for n in (False, True) for v in BACKDROP_VALUES for r in BACKDROP_RELEASES]
+    script = ("const C=JSON.parse(process.argv[1]);const out={};for(const [w,n,v,r] of C){"
+              "const isWindows=w;const hasNativeTitlebar=()=>n;const release=()=>r;"
+              "const configurationService={getValue:k=>k==='mihrab.appearance.windowBackdrop'?(v??undefined):undefined};"
+              "const f=eval('('+process.argv[2]+')');const x=f(configurationService);"
+              "out[JSON.stringify([w,n,v,r])]=x===undefined?null:x;}console.log(JSON.stringify(out));")
+    try:
+        res = subprocess.run(["node", "-e", script, json.dumps(cases), js], capture_output=True, text=True, encoding="utf-8", timeout=120)
+    except FileNotFoundError:
+        raise AssertionError("لا node — جدولُ mihrabWindowBackdrop لا يُشغَّل")
+    assert res.returncode == 0, f"تعذّر تشغيلُ mihrabWindowBackdrop: {res.stderr[-300:]}"
+    _BACKDROP_TABLE.append(json.loads(res.stdout))
+    return _BACKDROP_TABLE[0]
 
 
 def _strip_not(selector):
@@ -1416,6 +1345,8 @@ def _glass_css_lint():
             f"{var}: المتوقَّعُ تعريفٌ مقيسٌ ثمّ خفوتٌ أدنى للنافذة غير النشطة، والموجود {vals}")
         inactive = [d for s_, d in _css_rules_any_depth(body) if ".part.titlebar.inactive" in s_ and var in d]
         assert len(inactive) == 1, f"{var}: خفوتُه ليس في قاعدة النافذة غير النشطة وحدَها"
+    # التعريفُ الواحد في النافذة المُصمَتة؛ وكتلةُ النافذة الشفّافة تعيد تعريفَ الكثافة بأرضيّتها ويقيسها حارسُها.
+    body = _glass_body()
     defs = re.findall(r"(--mihrab-[\w-]+)\s*:", body)
     for var in ("--mihrab-glass-tint-base", "--mihrab-glass-tint",
                 "--mihrab-glass-header-tint", "--mihrab-glass-sidebar", "--mihrab-glass-panel",
@@ -1509,7 +1440,7 @@ def _glow_inactive(body):
 def _glass_values():
     """القيمُ التي يقيسها حارسُ التباين، مقروءةً من الورقة: الكثافةُ الدنيا، والتوهّجان، وكثافةُ الرأس،
     واللمعةُ لكلّ سمة (تعريفُها العامّ، وما تتجاوزه قاعدةٌ تخصّ سمةً بعينها)."""
-    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    body = _glass_body()
 
     def pct(var, text=body):
         return float(re.search(re.escape(var) + r"\s*:\s*(\d+(?:\.\d+)?)%", text).group(1)) / 100
@@ -1623,7 +1554,7 @@ def _glass_shell_no_tile():
     (مراجعتا التجربة والشيفرة)؛ فحُذفت بقرار المالك. وهذا الحارسُ يمنع عودتَها أو بلاطةً غيرَها إلى القشرة:
     كلُّ طبقاتها تدرّجاتٌ بمقاس النافذة، بلا صورةٍ ولا مقاسِ بلاطة.
     """
-    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    body = _glass_body()
     rules = [d for sel, d in _css_rules_any_depth(body) if sel.rstrip().endswith("> .monaco-grid-view")]
     assert len(rules) == 1, f"قاعدةُ القشرة وُجدت {len(rules)} مرّة"
     decls = dict(_css_decls(rules[0]))
@@ -1661,7 +1592,7 @@ def _glass_menu_hosts():
     """متغيّراتُ القوائم تعبر حدَّ الظلّ بالوراثة من المضيف — فالمضيفُ يُطابَق **مجرّدًا**: القائمةُ داخل ظلّه لا في
     ذرّيّته، و`:has(.monaco-menu-container)` لا يرى داخل الظلّ فلا يطابق أبدًا (سقط بها زجاجُ قائمة سياق المحرّر
     كلُّه، ولم يمسكه إلّا L3 — مراجعتا الشيفرة والاختبارات). ويُمسَك هنا ثابتًا بلا بناء."""
-    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    body = _glass_body()
     m = re.search(r"([^{}]+)\{[^{}]*--mihrab-menu-item-height\s*:\s*var\(--mihrab-glass-menu-item-height\)", body)
     assert m, "لا قاعدةَ تضبط --mihrab-menu-item-height من --mihrab-glass-menu-item-height"
     sels = [" ".join(s.split()) for s in _split_top_commas(m.group(1).strip())]
@@ -1712,13 +1643,13 @@ def _glass_menu_hosts():
 
 
 @check("mihrab-glass.css: نصُّ القوائم الزجاجيّة واختصاراتُها ‎≥4.5:1‎، وحافّةُ التحديد ‎≥3:1‎، فوق المحرّر والقشرة والتوهّج حتّى أدنى شفافيّة")
-def _glass_menu_contrast(over=None):
+def _glass_menu_contrast(over=None, floor=None):
     """القائمةُ (القسم ٦) زجاجٌ مصبوغٌ بلون التمييز بكثافة «إعدادِ المستخدم ناقصَ عشر نقاط» — فوق ما يقع خلفها:
     المحرّرُ غالبًا، والقشرةُ وذروةُ توهّجها أحيانًا (قائمةُ شريط القوائم، وقائمةُ السياق قرب الحافّة). والإعدادُ
     ينزل إلى ‎50%‎ (‏ModernUIFrostedGlassOpacity.Minimum)، فالقائمةُ إلى ‎40%‎: يُقاس النصُّ عند الافتراضيّ وعند الأدنى،
     على خلفيّة القائمة وعلى البند المحدَّد (‏list.hoverBackground بلون التمييز). والتمويهُ لا يُحسَب (متشائم).
     """
-    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    body = _glass_body()
     num = lambda var: float(re.search(re.escape(var) + r"\s*:\s*(\d+(?:\.\d+)?)%", body).group(1)) / 100
     tint, selection = num("--mihrab-glass-menu-tint"), num("--mihrab-glass-menu-selection")
     m = re.search(r"--modern-ui-glass-menu-background:\s*color-mix\(in srgb,\s*color-mix\(in srgb,\s*var\(--vscode-focusBorder\)\s*"
@@ -1769,7 +1700,7 @@ def _glass_menu_contrast(over=None):
                 grounds += [(f"توهّج {name}/{k}", _mix_hex(c[key], c[k], a))
                             for name, key, a in (("الفيروزيّ", "focusBorder", vf["teal"]), ("السفليّ", "focusBorder", vf["bottom"]))]
         for opacity in (0.80, 0.50):
-            alpha = opacity - off
+            alpha = max(floor, opacity - off) if floor is not None else opacity - off
             for where, back in grounds:
                 bg = _mix_hex(inner, back, alpha)
                 sel = _mix_hex(c["focusBorder"], bg, selection)
@@ -1794,10 +1725,10 @@ def _glass_menu_contrast(over=None):
 
 
 @check("mihrab-glass.css: نصُّ لوحة الأوامر والإشعارات ‎≥4.5:1‎ فوق المحرّر والقشرة والتوهّج حتّى أدنى شفافيّة")
-def _glass_popup_contrast(over=None):
+def _glass_popup_contrast(over=None, floor=None):
     """لوحةُ الأوامر والإشعاراتُ (القسم ١٠) بكثافة «إعدادِ المستخدم ناقصَ عشر نقاط»: الإعدادُ ينزل إلى ‎50%‎ فهي إلى ‎40%‎
     (مراجعةُ الاختبارات: لم يكن يقيسها حارس). ألوانُها كما يشتقّها المنبع: ‏quickInput.*/notifications.* ← ‏editorWidget.* ← ‏foreground."""
-    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    body = _glass_body()
     offs = [float(x) / 100 for x in re.findall(r"--modern-ui-glass-(?:quick-input|notifications)-background\s*:\s*color-mix\([^;]*?"
                                                r"calc\(var\(--modern-ui-glass-opacity, 80%\) - (\d+)%\)", body)]
     assert len(offs) == 2, f"صيغتا زجاج لوحة الأوامر والإشعارات: وُجد {len(offs)}"
@@ -1825,7 +1756,7 @@ def _glass_popup_contrast(over=None):
             assert bg, f"[{fn}] لا لونَ لخلفيّة {name}"
             for opacity in (0.80, 0.50):
                 for where, back in grounds:
-                    ground = _mix_hex(bg, back, opacity - off)
+                    ground = _mix_hex(bg, back, max(floor, opacity - off) if floor is not None else opacity - off)
                     r = _contrast(fg, ground)
                     worst.append((r, f"[{td.get('name', fn)}] {name} فوق {where} بشفافيّة {round(opacity * 100)}%: {fg} على {ground} = {r:.2f}"))
     worst.sort()
@@ -1904,6 +1835,157 @@ def _glass_contrast(over=None):
                                 f"gen_themes.py أو خفّف اللمعةَ أو ارفع --mihrab-glass-tint-base في {M.GLASS_CSS}")
 
 
+@check("[AC-05] نافذةٌ يُرى ما خلفها: القشرةُ وحدها تشفّ، والبطاقاتُ والقوائمُ ولوحةُ الأوامر تُقرأ ‎≥4.5:1‎ فوق الأسود والأبيض")
+def _glass_window_backdrop():
+    """على ويندوز تُنشأ النافذةُ شفّافة (‏build/patch_window_backdrop.py) فيقع خلف القشرة ما لا نعرفه: صورةٌ، أو مستندٌ أبيض،
+    أو نافذةٌ أخرى. فتشفّ القشرةُ وحدها بقدر ‏--mihrab-window-shell، وتُحمى الأسطحُ بكثافةٍ دنيا. وهنا: ‏(١) الرقعةُ تُعلِم
+    الصفحةَ بالنوعين اللذين تسألهما الورقةُ بأعيانهما، ‏(٢) الكتلةُ بصيغها المقيسة — أرضيّاتٌ فوق صيغ النافذة المُصمَتة نفسِها
+    لا مكانَها، والقشرةُ على العنصر والشبكةُ شفّافة، ‏(٣) **حرّاسُ التباين الأربعة أنفسُهم** بالقشرة كما تصير فوق الأسود وفوق
+    الأبيض (وكلُّ ما خلفها بينهما)، وبكثافة البطاقات الدنيا، وبأرضيّتَي القوائم ولوحة الأوامر — عند كلّ قوّة توهّجٍ من ‏0
+    إلى الكاملة (التباينُ ليس رتيبًا فيها). والتمويهُ لا يبلغ ما خلف النافذة فلا يُحسَب."""
+    solid, block = _glass_backdrop_split()
+    assert block, f"لا كتلةَ نافذةٍ شفّافة في {M.GLASS_CSS} («{BACKDROP_QUERY}»)"
+    patcher = _read(os.path.join(ROOT, "build", "patch_window_backdrop.py"))
+    assert "--mihrab-window-backdrop: ${mode};" in patcher, "الرقعةُ لا تُعلِم الصفحةَ بـ--mihrab-window-backdrop"
+    wrong = {k: v for k, v in _backdrop_table().items() if v != _backdrop_expected(*json.loads(k))}
+    assert not wrong, ("‏mihrabWindowBackdrop: خارج ويندوز وبشريط العنوان الأصليّ لا شيء؛ و‏none مُصمَتة، و‏clear بطلبه، وما سواهما "
+                       "(والغيابُ) زجاجُ النظام بشرط ويندوز ١١ ‏22H2 — خالف الجدولَ في (ويندوز، أصليّ، القيمة، الإصدار): "
+                       + "؛ ".join(f"{k} ⇐ {v}" for k, v in list(wrong.items())[:4]))
+    # ما تُعلِم به الرقعةُ يُستنتج من سلوك ‏mihrabWindowBackdrop نفسِها (جدولٌ يُشغَّل بـnode) لا من تعليق النوع.
+    sent = {r for r in _backdrop_table().values() if r is not None}
+    asked = set(re.findall(r"style\(--mihrab-window-backdrop: (\w+)\)", BACKDROP_QUERY))
+    assert sent == asked, f"الرقعةُ تُعلِم بـ{sorted(sent)} والورقةُ تسأل {sorted(asked)} — نوعٌ لا تشفّ معه القشرة أو لا يُحمى"
+    # الإعدادُ: قيمُه ما تفهمه الرقعة، وافتراضُه ما تفعله حين يغيب المفتاح — والعمليّةُ الرئيسةُ لا تعرف افتراضاتِ الامتداد،
+    # فالغيابُ عندها هو الافتراض (قرارُ المستخدم: ‏blur، و‏clear اختيار).
+    pkg = json.load(open(os.path.join(ROOT, "extensions", "mihrab-welcome", "package.json"), encoding="utf-8"))
+    setting = pkg["contributes"]["configuration"]["properties"]["mihrab.appearance.windowBackdrop"]
+    assert set(setting["enum"]) == sent | {"none"} and setting["default"] == "blur", (
+        f"الإعداد: القيم {setting['enum']} والافتراض {setting['default']} — والرقعةُ تفهم {sorted(sent | {'none'})} وافتراضُها blur")
+    # والنافذةُ تُنشأ بما يقوله النوعُ، وتُسجَّل فيتخطّاها حفظُ الألوان، وتُعلَم صفحتُها بعد كلّ تحميل — والصفحةُ شفّافةُ الخلفيّة.
+    texts = _backdrop_patch_texts()
+    wi, wt = texts["windowImpl.ts"], texts["windows.ts"]
+    shape = {
+        "تُسأل للنافذة الرئيسة بشريطٍ مخصَّص وحدها": r"const mihrabBackdrop = !config\.isSessionsWindow && options\.frame === false \? "
+                                                      r"mihrabWindowBackdrop\(configurationService\) : undefined;",
+        "‏acrylic لـblur وtransparent لـclear": r"if \(mihrabBackdrop === 'blur'\) \{\s*options\.backgroundMaterial = 'acrylic';\s*"
+                                               r"options\.backgroundColor = '#00000000';\s*\} else if \(mihrabBackdrop === 'clear'\) \{\s*"
+                                               r"options\.transparent = true;\s*options\.backgroundColor = '#00000000';\s*\}",
+        "تُضاف النافذةُ إلى mihrabBackdropWindows": r"new electron\.BrowserWindow\(options\);[^}]*?if \(mihrabBackdrop\) \{\s*"
+                                                     r"const win = this\._win;\s*mihrabBackdropWindows\.add\(win\);",
+        "تُعلَم الصفحةُ بعد كلّ تحميل": r"win\.webContents\.on\('dom-ready', \(\) => \{ void win\.webContents\.insertCSS\("
+                                        r"mihrabBackdropCss\(mihrabBackdrop\)\); \}\);",
+    }
+    missing = [k for k, pat in shape.items() if not re.search(pat, wi)]
+    assert not missing, f"إنشاءُ النافذة: ليس {'، ولا '.join(missing)}"
+    assert ("return `:root { --mihrab-window-backdrop: ${mode}; } html, body { background: transparent !important; }`;" in wt), (
+        "‏mihrabBackdropCss: الصفحةُ تبقى مُصمَتةً (بلا html, body شفّافين) أو لا تُعلَم بالنوع")
+    # ما قيس على البناء ويُصلَح في الرقعة نفسِها: (أ) حفظُ الألوان لا يعيد النافذةَ مُصمَتة، (ب) الشاشةُ الكاملةُ في ‏clear —
+    # Electron يحاكيها فيقول ‏isFullScreen() ‏false فكان F11 يدخل ولا يخرج: الحالُ تُبدَأ عند الإنشاء، وتُحفَظ عند طلبها، وتُقرأ منها.
+    assert "if (!mihrabBackdropWindows.has(window)) {" in patcher, "حفظُ الألوان (updateBackgroundColor) يعيد النافذةَ الشفّافةَ مُصمَتة"
+    fs_parts = {"تُبدَأ عند إنشاء نافذة clear": r"if \(mihrabBackdrop === 'clear'\) \{\\n\"\s*\"\t+this\.mihrabEmulatedFullScreen = false;",
+                "تُحفَظ عند طلبها": r"if \(typeof this\.mihrabEmulatedFullScreen === 'boolean'\) \{\\n\"\s*\"\t+this\.mihrabEmulatedFullScreen = fullscreen;",
+                "تُقرأ منها": r"if \(typeof this\.mihrabEmulatedFullScreen === 'boolean'\) \{\\n\"\s*\"\t+return this\.mihrabEmulatedFullScreen;"}
+    missing = [k for k, pat in fs_parts.items() if not re.search(pat, patcher)]
+    assert not missing, f"حالُ الشاشة الكاملة لنافذة clear لا {'، ولا '.join(missing)} — F11 يدخل ولا يخرج"
+    # وما يدخلها أو يخرجها من غير ‏setFullScreen (فيديو في صفحة، أو النظام) يُحفَظ من حدثَي Electron — وإلّا كذبت الحالُ عكسًا.
+    for ev, val in (("enter-full-screen", "true"), ("leave-full-screen", "false")):
+        assert re.search(r"win\.on\('" + ev + r"', \(\) => \{ this\.mihrabEmulatedFullScreen = " + val + r"; \}\);", patcher), (
+            f"حالُ الشاشة الكاملة لنافذة clear لا تُحفَظ من «{ev}» — شاشةٌ كاملةٌ من غير F11 تُبقيها قديمةً فيحتاج F11 ضغطتين")
+    # (ج) مراجعةُ الشيفرة: افتراضُ ‏window.systemColorTheme يتغيّر على ويندوز وحده (ماك ولينكس كالمنبع)، وفي الموضعين معًا.
+    assert patcher.count("isWindows ? 'auto' : 'default'") == 2 and "'auto'); //" not in patcher and "default: 'auto'," not in patcher, (
+        "افتراضُ window.systemColorTheme ‏auto خارج ويندوز أيضًا، أو في موضعٍ دون الآخر — حواراتُ ماك تتبع السمةَ لا النظام")
+    # (د) مراجعةُ التجربة: تغييرُ النوع يسأل أن يُعاد التشغيل (relauncher)، وغيابُه افتراضُه — وإلّا غيّره المستخدمُ فلم يرَ شيئًا.
+    rl = {"في قائمة المراقَبة": "'mihrab.appearance.windowBackdrop', // ",
+          "بمراقِبٍ نصّيّ": "private readonly mihrabWindowBackdrop = new ChangeObserver('string');",
+          "يُسأل عند تغيّره بافتراضه": "this.mihrabWindowBackdrop.handleChange(this.configurationService.getValue<string>('mihrab.appearance.windowBackdrop') ?? '"
+                                     + setting["default"] + "')"}
+    missing = [k for k, s in rl.items() if s not in patcher]
+    assert not missing, f"تغييرُ نوع النافذة لا يسأل إعادةَ التشغيل: ليس {'، ولا '.join(missing)}"
+    # والإعدادُ يُوجَد بالبحث بلا تشكيل — هو طريقُ العودة من «صافية».
+    kws = setting.get("keywords", [])
+    assert {"شفافية", "transparent"} <= set(kws), f"الإعدادُ بلا كلماتٍ يُبحَث بها عنه (شفافية، transparent): {kws}"
+
+    G = r"\.monaco-workbench\.floating-panels\.modern-ui-frosted-glass:is\([^)]*\)"
+    rules = _css_rules_any_depth(block)
+    # الكتلةُ محصورةٌ في قواعدها الأربع وخواصّها بأعيانها: حرّاسُ البنية (سياقُ التكديس، ترتيبُ الطبقات، البلاط) تقرأ الورقةَ بلا
+    # الكتلة (‏_glass_body)، فما يُزاد فيها لا يراه غيرُ هذا الحارس (مراجعةُ الاختبارات: ‏z-index وصورةُ خلفيّةٍ نجتا).
+    allowed = {"": {"--mihrab-window-shell", "--mihrab-glass-tint", "--modern-ui-glass-notifications-background", "background-color"},
+               " > .monaco-grid-view": {"background-color"},
+               " .context-view.monaco-menu-container": {"--modern-ui-glass-menu-background"},
+               " .shadow-root-host": {"--modern-ui-glass-menu-background"},
+               " .menubar-menu-items-holder": {"--modern-ui-glass-menu-background"},
+               " .action-widget": {"--modern-ui-glass-menu-background"},
+               " .quick-input-widget:not(.quick-input-widget-overlay)": {"--modern-ui-glass-quick-input-background"}}
+    seen_tails = []
+    for sel, decls in rules:
+        props = {k for k, _ in _css_decls(decls)}
+        for part in _split_selector_list(sel):
+            part = " ".join(part.split())
+            m = re.match(G, part)
+            tail = part[m.end():] if m else None
+            assert tail in allowed, f"قاعدةٌ في كتلة النافذة الشفّافة خارج ما يُقاس: «{part[-80:]}»"
+            assert props <= allowed[tail], (
+                f"خاصّيّةٌ في كتلة النافذة الشفّافة لا يراها حارسٌ غيرُ هذا: {sorted(props - allowed[tail])} على «{tail or 'القشرة'}»")
+            seen_tails.append(tail)
+    assert sorted(seen_tails) == sorted(allowed), f"قواعدُ كتلة النافذة الشفّافة: {seen_tails}"
+    shell_rule = [d for sel, d in rules if re.fullmatch(G, sel.strip())]
+    assert len(shell_rule) == 1, f"قاعدةُ القشرة في كتلة النافذة الشفّافة: {len(shell_rule)}"
+    d = shell_rule[0]
+    shell = re.search(r"--mihrab-window-shell\s*:\s*(\d+(?:\.\d+)?)%", d)
+    assert shell, "لا --mihrab-window-shell بنسبةٍ حرفيّة"
+    shell = float(shell.group(1)) / 100
+    assert 0 < shell < 1, f"كثافةُ القشرة {shell:.0%} — لا تشفّ أو لا تُرى"
+    assert re.search(r"background-color\s*:\s*color-mix\(in srgb, var\(--modern-ui-shell-background\) var\(--mihrab-window-shell\), transparent\)", d), (
+        "القشرةُ لا تُرسَم بكثافة --mihrab-window-shell من لونها")
+    assert any(re.fullmatch(G + r"\s*>\s*\.monaco-grid-view", sel.strip()) and re.search(r"background-color\s*:\s*transparent", dd)
+               for sel, dd in rules), "الشبكةُ ترسم القشرةَ ثانيةً — طبقتان شفّافتان تكثفان"
+    OP = r"calc\(var\(--modern-ui-glass-opacity, 80%\) - (\d+)%\)"
+    tint = re.search(r"--mihrab-glass-tint\s*:\s*max\((\d+)%, calc\(var\(--mihrab-glass-tint-base\) \+ var\(--modern-ui-glass-opacity, 80%\) - 80%\)\)", d)
+    assert tint, "كثافةُ البطاقات في النافذة الشفّافة ليست أرضيّةً فوق صيغة المُصمَتة"
+    tint = float(tint.group(1)) / 100
+    floors = {}
+    for name, pat in (("القوائم", r"--modern-ui-glass-menu-background\s*:\s*color-mix\(in srgb, color-mix\(in srgb, var\(--vscode-focusBorder\) "
+                                    r"var\(--mihrab-glass-menu-tint\), var\(--modern-ui-solid-menu-background\)\) max\((\d+)%, " + OP + r"\), transparent\)"),
+                      ("لوحة الأوامر", r"--modern-ui-glass-quick-input-background\s*:\s*color-mix\(in srgb, var\(--modern-ui-solid-quick-input-background\) "
+                                         r"max\((\d+)%, " + OP + r"\), transparent\)"),
+                      ("الإشعارات", r"--modern-ui-glass-notifications-background\s*:\s*color-mix\(in srgb, var\(--vscode-notifications-background\) "
+                                      r"max\((\d+)%, " + OP + r"\), transparent\)")):
+        m = re.search(pat, block)
+        assert m, f"كثافةُ {name} في النافذة الشفّافة ليست أرضيّةً فوق صيغة المُصمَتة"
+        floors[name] = (float(m.group(1)) / 100, m.group(2))
+    # الأرضيّةُ فوق الصيغة **نفسِها**: نقصانُ الإعداد كما في المُصمَتة، وإلّا تباعدتا.
+    for name, var in (("القوائم", "--modern-ui-glass-menu-background"), ("لوحة الأوامر", "--modern-ui-glass-quick-input-background"),
+                      ("الإشعارات", "--modern-ui-glass-notifications-background")):
+        off = re.search(re.escape(var) + r"\s*:\s*color-mix\([^;]*?" + OP, solid)
+        assert off and off.group(1) == floors[name][1], f"نقصانُ {name} في النافذة الشفّافة غيرُ نقصانها في المُصمَتة"
+    assert floors["لوحة الأوامر"][0] == floors["الإشعارات"][0], "لوحةُ الأوامر والإشعاراتُ بأرضيّتين — حارسُهما يقيس واحدة"
+
+    ext = os.path.join(ROOT, "extensions", "mihrab-themes", "themes")
+    cols = {fn: colors_of(json.load(open(os.path.join(ext, fn), encoding="utf-8"))) for fn in M.GLASS_THEME_FILES}
+    g = globals()
+    base_values = g["_glass_values"]
+    base = base_values()
+    for desk, desk_name in (("#000000", "الأسود"), ("#FFFFFF", "الأبيض")):
+        over = {fn: {k: _mix_hex(c[k], desk, shell) for k in ("modernUI.shellBackground", "modernUI.inactiveShellBackground") if k in c}
+                for fn, c in cols.items()}
+        for k10 in range(0, 11):
+            k = k10 / 10
+            v = {**base, "tint": tint, "teal": base["teal"] * k, "bottom": base["bottom"] * k,
+                 "teal_inactive": base["teal_inactive"] * k, "bottom_inactive": base["bottom_inactive"] * k}
+            g["_glass_values"] = lambda: v
+            try:
+                for fn_, kw in ((_glass_contrast, {}), (_glass_tabs_readable, {}),
+                                (_glass_menu_contrast, {"floor": floors["القوائم"][0]}),
+                                (_glass_popup_contrast, {"floor": floors["لوحة الأوامر"][0]})):
+                    try:
+                        fn_(over=over, **kw)
+                    except AssertionError as e:
+                        raise AssertionError(f"نافذةٌ شفّافةٌ ‎{1 - shell:.0%}‎ فوق {desk_name}، توهّجٌ ‎{k:.0%}‎، بطاقاتٌ ‎{tint:.0%}‎، "
+                                             f"قوائمُ ‎{floors['القوائم'][0]:.0%}‎، لوحةُ الأوامر ‎{floors['لوحة الأوامر'][0]:.0%}‎: {e}") from None
+            finally:
+                g["_glass_values"] = base_values
+
+
 @check("[AC-01] لونُ التطبيق: نموذجُ الامتداد نموذجُ حرّاس الزجاج بقيمه، وألوانُه السبعة تجتازها بالنموذجين معًا")
 def _accent_model():
     """لونُ التطبيق يكتب ‏focusBorder، ومنه يُشتقّ التوهّجُ وصبغةُ القوائم وحبّةُ التبويب — فكلُّ لونٍ يعرضه يجب أن يجتاز
@@ -1918,7 +2000,7 @@ def _accent_model():
     m = re.search(r"// MODEL-BEGIN\nconst MODEL = (\{.*?\});\n// MODEL-END", src, re.S)
     assert m, f"لا كتلةَ MODEL بين علامتيها في {rel}"
     model = json.loads(m.group(1))
-    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    body = _glass_body()
     v = _glass_values()
     num = lambda var: float(re.search(re.escape(var) + r"\s*:\s*(\d+(?:\.\d+)?)%", body).group(1)) / 100
     off = lambda var: float(re.search(re.escape(var) + r"\s*:\s*color-mix\([^;]*?calc\(var\(--modern-ui-glass-opacity, 80%\) - (\d+)%\)",
@@ -2030,7 +2112,7 @@ def _glass_card_ring():
     يُقرأ الإطارُ من الورقة لكلّ سمة (لونُ سمةٍ بنسبة: التعريفُ العامّ، وما تتجاوزه قاعدةُ السمة — آخرُها يغلب كما في
     المتصفّح)، ويُركَّب فوق البطاقة بكثافتها الدنيا والافتراضيّة والعليا (‎15/45/65%‎) فوق القشرتين، ويُقاس ‎≥1.3:1‎ مع
     القشرة خارجه ومع البطاقة داخله."""
-    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    body = _glass_body()
     cls = _glass_theme_classes()
     pat = r"--mihrab-glass-ring\s*:\s*color-mix\(in srgb, var\(--vscode-([\w-]+)\) (\d+(?:\.\d+)?)%, transparent\)"
     assert re.search(r"inset 0 0 0 1px var\(--mihrab-glass-ring\)", body), "الإطارُ معرَّفٌ ولا يُرسَم على طبقة البطاقة"
@@ -2147,7 +2229,7 @@ def _glass_no_stacking_context():
     في أيّ قاعدةٍ تمسّ لوحةً أو ما فيها (مراجعةُ الاختبارات: كان يفحص ذيلَ `.part` وحده فمرّ `z-index` على الأبناء
     و`isolation` على المحتوى و`scale` على اللوحة). المستثنى: الطبقاتُ الزخرفيّة (‏`::before` بلا أبناء)،
     والرأسُ اللاصق (‏`.monaco-tree-sticky-container`: يموّه ما يمرّ تحته، ولا يطفو منه شيء)."""
-    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    body = _glass_body()
     STACKING = {"isolation", "z-index", "transform", "translate", "rotate", "scale", "filter", "backdrop-filter",
                 "opacity", "will-change", "contain", "mix-blend-mode", "perspective", "clip-path", "mask",
                 "mask-image", "container-type", "content-visibility"}
@@ -2168,7 +2250,7 @@ def _glass_no_stacking_context():
 def _glass_layer_paint_order():
     """بلا سياق تكديسٍ على اللوحة، طبقةٌ بـ`z-index` سالبٍ تسقط إلى سياق الشبكة فلا يموّه Chromium ما خلفها
     (قِيس: الزخرفةُ حادّةٌ خلف اللوحة). فالطبقةُ ‏`z-index: auto` وأبناءُ اللوحة المباشرون مموضَعون نسبيًّا."""
-    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    body = _glass_body()
     for sel, decls in _css_rules_any_depth(body):
         if ".part" in sel and "::before" in sel:
             for prop, value in _css_decls(decls):
@@ -2205,7 +2287,7 @@ def _glass_tabs_readable(over=None):
         for fg, bg in (("modernEditorTab.activeForeground", active), ("tab.inactiveForeground", strip)):
             r = _contrast(c[fg], bg)
             assert r >= AA_MIN, f"{fn}: {fg} = {c[fg]} فوق {bg} تباينه {r:.2f}:1 < {AA_MIN}:1"
-    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    body = _glass_body()
     assert re.search(r"\.tab\.active\s*\{[^}]*box-shadow\s*:\s*inset 0 0 0 1px var\(--mihrab-glass-accent-edge\)", body), (
         "الحبّةُ النشطةُ بلا حافّةٍ بلون التمييز في الورقة")
     # والحافّةُ مؤشّرُ حالةٍ غيرُ نصّيّ: ‎≥3:1‎ مع الحبّة ومع الصفّ المحدَّد (WCAG 1.4.11 — مراجعةُ الاختبارات).
@@ -2290,8 +2372,7 @@ def _glass_css_wired():
         loops = re.findall(r"for _sheet in ([^;]+);", _read(os.path.join(ROOT, rel)))
         assert loops and all(base[:-len(".css")] in l.split() for l in loops), (
             f"{rel}: حلقةُ `for _sheet in` لا تنسخ ورقةَ الزجاج: {loops}")
-    assert re.search(r"for rel in \([^)]*M\.GLASS_CSS[^)]*\)", _read(os.path.join(ROOT, "build/dev_sync.py"))), (
-        "dev_sync.py لا يزامن ورقةَ الزجاج — بيئةُ التطوير تُرى بلا زجاج")
+    # ومزامنةُ التطوير تنسخها بمنفِّذ البناء (‏apply_plan.py: ‏_dev_sync_uses_executor).
     assert "--mihrab-glass-tint" in _read(os.path.join(ROOT, "tests/bundle/check_injected.py")), (
         "مِجَسُّ ورقة الزجاج سقط من توكيدات L2 — لا دليلَ على وصولها إلى الحزمة")
 
@@ -5242,22 +5323,6 @@ def _branding_stage_sources():
     assert not errs, " · ".join(errs)
 
 
-def _bash():
-    """‏bash لتشغيل كتل الصدفة: على ويندوز Git Bash (لا bash‏ WSL في System32 الذي لا يفهم مسارات C:/)."""
-    import shutil
-    if os.name == "nt":
-        cands = [r"C:\Program Files\Git\bin\bash.exe", r"C:\Program Files\Git\usr\bin\bash.exe"]
-        git = shutil.which("git")
-        if git:  # ‏<Git>/cmd/git.exe أو <Git>/bin/git.exe (‏scoop، قرصٌ آخر) ⇒ <Git>/bin/bash.exe
-            base = os.path.dirname(os.path.dirname(os.path.realpath(git)))
-            cands += [os.path.join(base, "bin", "bash.exe"), os.path.join(base, "usr", "bin", "bash.exe")]
-        for c in cands:
-            if os.path.isfile(c):
-                return c
-    b = shutil.which("bash")
-    return None if b and os.name == "nt" and "system32" in b.lower() else b
-
-
 def _run_bash_snippet(text):
     """يشغّل مقطعًا في مجلّدٍ مؤقّت فيه ‎../.mihrab-branding‎ (فلا يفشل القاتلُ إلّا إن تغيّر المجلّد). ⇒ رمزُ الخروج."""
     import subprocess
@@ -7178,6 +7243,115 @@ def _chat_progress_default():
     # ونطاقٌ مسموحٌ لا يُحمِّر (القائمةُ مسموحةٌ لا محظورة).
     assert not _chat_progress_errors(defaults, constants_ts, with_line("scope: ConfigurationScope.WINDOW,"), ext_point_ts), (
         "_chat_progress_errors يرفض نطاقَ WINDOW المسموح")
+
+
+def _css_rules(css, nested=False):
+    """[(المحدِّد، {خاصّيّة: قيمة})] للقواعد **العليا** في نصّ CSS (القيمُ مطبَّعةُ الفراغ). نصٌّ لا ملفّ.
+    قاعدةٌ داخل ‏@media/‏@supports مشروطةٌ فلا تُعَدّ عليا (مراجعةُ الاختبارات)؛ ‏nested=True يُعيدها كلَّها."""
+    import re
+    out = []
+    for sel, decls, ats in _css_rules_in_context(_strip_css_comments(css)):
+        if ats and not nested:
+            continue
+        props = {}
+        for decl in re.split(r";(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)", decls):
+            if ":" in decl:
+                k, v = decl.split(":", 1)
+                props[k.strip()] = " ".join(v.split())
+        out.append((" ".join(sel.split()), props))
+    return out
+
+
+_CHAT_ARCH_SLOT = ".chat-working-logo.chat-working-logo-no-icon"
+
+
+def _chat_arch_errors(css, arch_subpaths):
+    """أخطاءُ قوس محراب في خانة مؤشّر «يعمل…» في ورقة الهويّة: الخانةُ ظاهرةٌ بلا مرشِّح، ووجهُ VS Code داخلها
+    مخفيٌّ صراحةً، والقوسُ قناعٌ بلون descriptionForeground مسارُه = ‏arch_subpaths (من الأصل)، ولا حركةَ فيه."""
+    import re
+    import urllib.parse
+    rules = dict(_css_rules(css))
+    errs = []
+    slot = rules.get(_CHAT_ARCH_SLOT, {})
+    if slot.get("visibility") != "visible":
+        errs.append("الخانةُ لا تُظهَر (visibility: visible) — يبقى المنبعُ يخفيها فلا قوس")
+    if slot.get("filter") != "none":
+        errs.append("مرشِّحُ المنبع الرماديّ (filter: grayscale) باقٍ على الخانة — اكتب filter: none")
+    face = rules.get(_CHAT_ARCH_SLOT + " > .chat-working-logo-face", {})
+    if face.get("display") != "none":
+        errs.append("وجهُ VS Code داخل الخانة لا يُخفى صراحةً (display: none) — إظهارُ الخانة يُظهر علامةَ VS Code")
+    mark = rules.get(_CHAT_ARCH_SLOT + "::before", {})
+    if mark.get("background-color") != "var(--vscode-descriptionForeground)":
+        errs.append(f"لونُ القوس {mark.get('background-color')!r} لا var(--vscode-descriptionForeground) — لونٌ ثانويٌّ "
+                    "يتبع السمة ويصمد في التباين العالي")
+    for prop in ("mask", "-webkit-mask"):
+        m = re.search(r'url\("data:image/svg\+xml,([^"]+)"\)', mark.get(prop, ""))
+        d = re.search(r"\bd='([^']+)'", urllib.parse.unquote(m.group(1))) if m else None
+        if not d:
+            errs.append(f"لا قناعَ ‏{prop} بمسار SVG في قاعدة القوس — انسخ مسارَ #mihrab-arch من الأصل")
+        elif " ".join(d.group(1).split()) != " ".join(arch_subpaths):
+            errs.append(f"مسارُ القوس في ‏{prop} ≠ القوسِ المملوء في assets/branding/sessions/mihrab-sessions-icon.svg "
+                        "كاملًا بعموده — حدِّث القاعدةَ من الأصل")
+    forced = [dict(_css_decls(d)) for sel, d, ats in _css_rules_in_context(_strip_css_comments(css))
+              if " ".join(sel.split()) == _CHAT_ARCH_SLOT + "::before" and "@media (forced-colors: active)" in ats]
+    if not any(f.get("forced-color-adjust") == "none" and f.get("background-color", "").lower() == "canvastext"
+               for f in forced):
+        errs.append("لا قاعدةَ ‏@media (forced-colors: active) للقوس (‏forced-color-adjust: none؛ background-color: "
+                    "CanvasText) — في ألوان ويندوز القسريّة يصير القوسُ بلون الخلفيّة فيختفي")
+    # الحركةُ في أيّ عمق (‏@media أيضًا)، على القواعد التي تمسّ الخانةَ وحدها: ‏@keyframes بريئةٌ في قسمٍ آخر لا تُحمِّر.
+    for sel, props in _css_rules(css, nested=True):
+        if "chat-working-logo" in sel and any(k in props for k in ("animation", "animation-name", "transition")):
+            errs.append(f"حركةٌ في «{sel}» — القوسُ ساكنٌ بقرار المالك (لمعانُ النصّ هو إشارةُ «يعمل»)")
+    return errs
+
+
+def _mihrab_arch_subpaths():
+    """المساراتُ الفرعيّةُ للقوس المملوء (‏#mihrab-arch) في أصل sessions كلُّها: [خارجٌ، فتحة، عمود]."""
+    import re
+    svg = _read(os.path.join(ROOT, "assets", "branding", "sessions", "mihrab-sessions-icon.svg"))
+    d = re.search(r'id="mihrab-arch"[^>]*\sd="([^"]+)"', svg).group(1)
+    subs = ["M" + " ".join(x.split()) for x in d.split("M") if x.strip()]
+    assert len(subs) == 3, f"القوسُ المملوء في الأصل ليس خارجًا وفتحةً وعمودًا ({len(subs)} مسارات) — راجِع الحارس"
+    return subs
+
+
+@check("قوسُ محراب في خانة مؤشّر «يعمل…»: ساكنٌ بمسار الأصل ولونِ السمة، ووجهُ VS Code مخفيٌّ صراحةً [BR-07]")
+def _chat_arch_css():
+    css = _read(os.path.join(ROOT, M.IDENTITY_CSS))
+    arch = _mihrab_arch_subpaths()
+    errs = _chat_arch_errors(css, arch)
+    assert not errs, " · ".join(errs) + f" ({M.IDENTITY_CSS}، القسم 34)"
+    # اختبارٌ ذاتيّ: كلُّ عطبٍ واقعيٍّ يُحمِّر.
+    slot = _CHAT_ARCH_SLOT + " {\n\tvisibility: visible;\n\tfilter: none;\n}"
+    for label, bad, frag in (
+            ("الوجهُ غيرُ مخفيّ", css.replace(_CHAT_ARCH_SLOT + " > .chat-working-logo-face {", ".x-unused {", 1),
+             "وجهُ VS Code"),
+            ("الخانةُ مخفيّة", css.replace(slot, slot.replace("visibility: visible;", "visibility: hidden;"), 1),
+             "لا تُظهَر"),
+            ("المرشِّحُ الرماديّ", css.replace(slot, slot.replace("filter: none;", "filter: grayscale(1);"), 1), "مرشِّحُ"),
+            ("لونٌ ثابت", css.replace("background-color: var(--vscode-descriptionForeground);\n\t-webkit-mask",
+                                      "background-color: #1E8A79;\n\t-webkit-mask", 1), "لونُ القوس"),
+            ("مسارٌ آخر", css.replace("A40 40 0 0 1 48 30", "A40 40 0 0 1 48 31"), "مسارُ القوس"),
+            ("نبض", css.replace("\tbackground-color: var(--vscode-descriptionForeground);\n\t-webkit-mask",
+                                "\tanimation: mihrab-pulse 1.6s infinite;\n\tbackground-color: var(--vscode-descriptionForeground);"
+                                "\n\t-webkit-mask", 1), "حركةٌ"),
+            ("الوجهُ مشروطٌ بـ‏@media", css.replace(_CHAT_ARCH_SLOT + " > .chat-working-logo-face {\n\tdisplay: none;\n}",
+                                                  "@media (max-width: 1px) {\n" + _CHAT_ARCH_SLOT
+                                                  + " > .chat-working-logo-face {\n\tdisplay: none;\n}\n}", 1),
+             "وجهُ VS Code"),
+            ("بلا ألوانٍ قسريّة", css.replace("forced-color-adjust: none;", "forced-color-adjust: auto;", 1),
+             "forced-colors"),
+            ("ألوانٌ قسريّةٌ معكوسة", css.replace("@media (forced-colors: active)",
+                                                   "@media not (forced-colors: active)", 1), "forced-colors"),
+            ("ألوانٌ قسريّةٌ مطفأة", css.replace("@media (forced-colors: active)", "@media (forced-colors: none)", 1),
+             "forced-colors"),
+            ("نبضٌ تحت ‏@media", css + "\n@media (min-width: 1px) {\n" + _CHAT_ARCH_SLOT
+             + "::before {\n\tanimation: mihrab-pulse 1.6s infinite;\n}\n}\n", "حركةٌ")):
+        assert bad != css, f"مرساةُ الاختبار الذاتيّ «{label}» تغيّرت في {M.IDENTITY_CSS} — حدِّثها"
+        e = _chat_arch_errors(bad, arch)
+        assert any(frag in x for x in e), f"_chat_arch_errors لا يعضّ على «{label}» ({e[:2]})"
+    calm = "@keyframes mihrab-unrelated {\n\tfrom { opacity: 0; }\n\tto { opacity: 1; }\n}\n" + css
+    assert not _chat_arch_errors(calm, arch), "_chat_arch_errors يُحمِّر على ‏@keyframes بريئةٍ في قسمٍ آخر"
 
 
 @check("خلطُ الكتابتَين [AR-05]: الرقعةُ تُحاكى فتُقاس — لا يكفي وجودُها")
@@ -9834,13 +10008,14 @@ def _every_advertised_platform_is_actually_built():
 
 @check("سكربتاتُ البناء تطبع العربيّةَ بـUTF-8 لا بترميز الطرفيّة [ENC-01]")
 def _scripts_print_utf8():
-    """كلُّ بايثون في `build/` و`tests/bundle/` يطبع نصًّا غيرَ ASCII يحوّل خرجَه إلى UTF-8.
+    """كلُّ بايثون في `build/` و`tests/bundle/` و`patches/` و`tests/apply/` يطبع نصًّا غيرَ ASCII يحوّل خرجَه إلى UTF-8.
 
     على ويندوز في CI خرجُ بايثون أنبوبٌ بترميز النظام (cp1252) لا يحمل العربيّة: سقط
     `build/lib/help_data.py` بعد أن كتب بياناته، فأسقط بناءَي ويندوز (#51) وماك ولينكس خضراء.
     والإصلاحُ في كلّ سكربت: ‏`reconfigure(encoding="utf-8")` — استدعاءً في الشيفرة لا كلمةً في تعليق.
     و`tests/bundle/` معها لأنّ L2 يُشغَّل على المنصّات الخمس. وما يرث التحويلَ باستيراد وحدةٍ
-    (‏`tests/docs/`) لا يُفحَص ساكنًا هنا، بل تشغيلًا في `quick-windows`."""
+    (‏`tests/docs/`) لا يُفحَص ساكنًا هنا، بل تشغيلًا في `quick-windows`. و`patches/` (المنفِّذ) و`tests/apply/`
+    (‏L1 وأداةُ التكافؤ) يُشغَّلان من البناء والطرفيّة كذلك — ويُحلَّلان هنا، فخطأُ صياغةٍ فيهما يُحمِّر الفحص."""
     import ast as _ast
 
     def _reconfigures(tree):
@@ -9850,7 +10025,9 @@ def _scripts_print_utf8():
                            and str(k.value.value).lower().replace("-", "") == "utf8" for k in n.keywords)
                    for n in _ast.walk(tree))
     files = sorted(glob.glob(os.path.join(ROOT, "build", "**", "*.py"), recursive=True)
-                   + glob.glob(os.path.join(ROOT, "tests", "bundle", "**", "*.py"), recursive=True))
+                   + glob.glob(os.path.join(ROOT, "tests", "bundle", "**", "*.py"), recursive=True)
+                   + glob.glob(os.path.join(ROOT, "patches", "*.py"))
+                   + glob.glob(os.path.join(ROOT, "tests", "apply", "*.py")))
     assert files, "لا بايثون في build/ ولا tests/bundle/ — الفحصُ يقيس الهواء [ENC-01]"
     bad = []
     for f in files:
@@ -9967,6 +10144,8 @@ CLIMB_ALLOWED = {
         "المشغّلُ في جذر tests/ ويبقى فيه بعد النقل؛ `..` منه هو جذرُ المستودع دائمًا",
     ("tests/bundle/check_injected.py", "os.path.dirname(os.path.dirname(_apps[0]))"):
         "يصعد داخل حزمة التطبيق المبنيّة (‏resources/app ← الجذر المُوزَّع)، لا داخل المستودع",
+    ("tests/apply/executor_equivalence.py", "os.path.dirname(os.path.dirname(os.path.realpath(git)))"):
+        "يصعد داخل تثبيت Git (‏<Git>/cmd/git.exe ← <Git>) ليجد bash.exe، لا داخل المستودع — كـ`lint_checks/core._bash`",
     ("tests/docs/site_guard/core.py", "DOCS_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))"):
         "‏site_guard حزمةٌ فرعيّةٌ من docs/ تنتقل معها؛ أبوها هو docs/ أينما كانت",
     ("tests/docs/dl_sandbox.js", "'data-base' ? '..'"):
@@ -9987,7 +10166,7 @@ CLIMB_ALLOWED = {
         "يصعد من مجلّد git.exe المثبَّت إلى bash.exe بجواره، لا داخل المستودع",
     ("tests/static/test_app_deploy.py", '(os.pardir, "bin", "bash.exe"), (os.pardir, os.pardir, "bin", "bash.exe")'):
         "يصعد من مجلّد git.exe المثبَّت إلى bash.exe بجواره، لا داخل المستودع",
-    ("tests/static/lint_patchers.py", "os.path.dirname(os.path.dirname(os.path.realpath(git)))"):
+    ("tests/static/lint_checks/core.py", "os.path.dirname(os.path.dirname(os.path.realpath(git)))"):
         "يصعد من git.exe المثبَّت إلى جذر Git لإيجاد bash.exe، لا داخل المستودع",
 }
 
