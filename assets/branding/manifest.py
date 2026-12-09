@@ -91,7 +91,12 @@ BRANDING_SESSIONS_ASSETS = [
 # صفحةُ إتمام الدخول التي يفتحها امتدادُ GitHub للمصادقة في المتصفّح (‏authServer.ts يخدم ‎media/‎ كما هي:
 # ‏index.html فيها ‎<img src="code-icon.svg">‎، والمتصفّحُ يطلب ‎/favicon.ico‎ لتبويبها من تلقاء نفسه).
 # (مصدر, وجهة في شجرة vscode). تُشحن بلا تصغير، فيقيسها L2 بايتيًّا. امتدادُ Microsoft ليس هنا عمدًا:
-# صفحتُه قالبٌ مضمَّن في ‎loopbackTemplate.ts‎، و‎media/‎ فيه لا يقرؤها شيء.
+# صفحتُه قالبٌ مضمَّن في ‎loopbackTemplate.ts‎ يرقّعه ‎build/patch_ms_loopback.py‎ [BR-08]، و‎media/‎ فيه لا يقرؤها شيء.
+# شعارُ رأس صفحة الدخول بحساب Microsoft [BR-08] (يقرؤه ‎build/patch_ms_loopback.py‎ وL0 وL2 من هنا): القوسُ
+# **المملوء** (أيقونةُ الوكلاء)، لا الخطّيُّ الذي تأخذه صفحةُ GitHub. الصفحةُ ترسمه ‎24px‎ على ‎#2C2C32‎، فخطُّ
+# القوس الخطّيّ هناك ‎≈1.2px‎ يهبط بالتنعيم دون ‎3:1‎ (‏WCAG 1.4.11، قِيس ‎2.79:1‎)، والمملوءُ كتلةٌ تُقرأ.
+BRANDING_MS_LOOPBACK_LOGO = "assets/branding/sessions/mihrab-sessions-icon.svg"
+
 BRANDING_AUTH_ASSETS = [
     ("assets/branding/workbench/mihrab-appicon.svg", "extensions/github-authentication/media/code-icon.svg"),
     ("assets/branding/windows/mihrab.ico", "extensions/github-authentication/media/favicon.ico"),

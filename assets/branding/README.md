@@ -43,6 +43,7 @@ assets/branding/
 | `sessions/mihrab-sessions-logo-{dark,light}.svg` | `src/vs/sessions/browser/media/sessions-logo-*.svg` | شعارُ الوكلاء في تخطيط الجوّال، وفي بطاقة حالة نافذة الوكلاء (التحميل، والحظر بالسياسة، وطلب التحديث) |
 | `sessions/mihrab-sessions-icon.svg` | `src/vs/sessions/browser/media/sessions-icon.svg` | زرُّ «افتح في الوكلاء» في شريط عنوان المحرّر ³ |
 | `workbench/mihrab-appicon.svg` · `windows/mihrab.ico` | `extensions/github-authentication/media/code-icon.svg` · `favicon.ico` | صفحةُ إتمام الدخول بحساب GitHub في المتصفّح: شعارُها وأيقونةُ تبويبها ⁶ |
+| `sessions/mihrab-sessions-icon.svg` | `extensions/microsoft-authentication/src/node/loopbackTemplate.ts` (مضمَّنًا) | صفحةُ إتمام الدخول بحساب Microsoft في المتصفّح: شعارُ رأسها، ومعه اسمُ محراب ورابطُ موقعه ⁶ |
 | `web/mihrab-pwa-{192,512}.png` · `windows/mihrab.ico` | `code-{192,512}.png` · `favicon.ico` في مضيف الويب | تثبيت محراب المتصفّح |
 | `web/mihrab-pwa-{192,512}.png` · `windows/mihrab.ico` | `resources/server/code-{192,512}.png` · `favicon.ico` في خادم الويب (‏`vscode-reh-web-*`) ⁵ | تبويبُ خادم الويب (`serve-web`، أو `bin/mihrab-server` مباشرةً) وتثبيتُه تطبيقًا |
 
@@ -89,7 +90,10 @@ ic11/ic12 (‏16@2x، 32@2x)، ‏ic07 (‏128)، ‏ic08/ic13 (‏256)، ‏ic0
 
 ⁶ يخدم `authServer.ts` مجلّدَ `media/` كما هو: ‏`index.html` فيه ‎`<img src="code-icon.svg">`‎، والمتصفّحُ يطلب
 `favicon.ico` من تلقاء نفسه. فيُشحنان بلا تصغير ويقيسهما L2 بايتيًّا. أمّا صفحةُ Microsoft فقالبٌ مضمَّن في
-`loopbackTemplate.ts` لا يقرأ `media/`، فلا نحقن فيه شيئًا (وهي في «ما لم يُستبدل بعد»).
+`loopbackTemplate.ts` لا يقرأ `media/`، فيرقّعه `build/patch_ms_loopback.py`: الشعارُ data URI من القوس
+**المملوء** (أيقونةُ الوكلاء، ‏`BRANDING_MS_LOOPBACK_LOGO`) لا الخطّيّ: الصفحةُ ترسمه ‎24px‎ على ‎#2C2C32‎، فيهبط الخطُّ
+دون ‎3:1‎. والنصُّ `nameLong` في ‎`<span lang="ar">`‎ (الصفحةُ ‎`lang="en"`‎)، والرابطُ موقعُ محراب (م-٤٧ في تقرير
+المنبع). ويقيس L2 الثلاثةَ في `dist/extension.js` المحزوم.
 
 ⁷ كلُّ نوعٍ يقرنه المحرّر بنفسه (‏`BRANDING_FILETYPES_WIN` و`BRANDING_FILETYPES_MAC` في `assets/branding/manifest.py`):
 ما يرسمه المنبعُ بأيقونته نستبدلها، وما يرسمه بـ`default` (‏Rust وLua وDart وF#…) يوجّهه `build/patch_filetype_icons.py`
@@ -140,8 +144,11 @@ L0 الجدولين بلقطة المنبع مُرقَّعةً بالمرقِّ�
 
 - **قيمتا `draw` و`drawMonochrome` لمؤشّر «يعمل…»**: من اختارهما في إعداداته يرى علامةَ VS Code، ونصُّ الإعداد
   (وعونُ الوصول في المحادثة) يسمّيها «VS Code mark». افتراضُ محراب `drawMonochromeNoIcon` لا يعرضها.
-- **صفحةُ تسجيل الدخول بحساب Microsoft** (`microsoft-authentication/src/node/loopbackTemplate.ts`):
-  شعارُ VS Code ونصُّ «Visual Studio Code» مضمَّنان في القالب.
+- **بقيّةُ صفحة الدخول بحساب Microsoft** (`microsoft-authentication/src/node/loopbackTemplate.ts`): نصُّها إنجليزيّ
+  باتّجاهٍ من اليسار («You are signed in now and can close this page.» ورسالةُ الخطأ «An error occurred while
+  signing in:»)، كبقيّة صفحة GitHub، إلى أن تُعرَّبا معًا. وعنوانُ تبويبها «Microsoft Account - Sign In» يبقى عمدًا:
+  هويّةُ الحساب لا المحرّر. (الشعارُ والاسمُ والرابطُ استُبدلت: الخريطة أعلاه.) ومع مضيف امتداداتٍ بعيد يمرّ الدخولُ
+  بصفحة `https://vscode.dev/redirect` (‏`UrlHandlerFlow`)، وهي صفحةُ Microsoft بهويّة VS Code خارج ما نشحنه.
 - **بقيّةُ صفحة الدخول بحساب GitHub** (`github-authentication/media/index.html` و`auth.css`): نصُّها إنجليزيّ
   باتّجاهٍ من اليسار («Launching محراب»)، وهالةُ الشعار المتحرّكة بأزرق VS Code، والتحويلُ يمرّ بـ`vscode.dev/redirect`
   فيظهر في شريط عنوان المتصفّح. (الشعارُ وأيقونةُ التبويب استُبدلا: الخريطة أعلاه.)
