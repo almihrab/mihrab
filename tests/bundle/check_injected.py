@@ -1361,6 +1361,14 @@ def _titlebar_card_shipped():
             f"إزاحةُ الإشعارات ({part}) فوق حبّة شريط الحالة غائبةٌ عن الورقة المشحونة — تغطّي الحبّة")
     assert re.search(r"\.linux:not\(\.web\) ?\.part\.titlebar\.mihrab-titlebar-card>\.titlebar-container:has\(>\.titlebar-right>\.window-controls-container\.wco-enabled\)\{--mihrab-titlebar-controls: ?calc\(100vw", css_sq), (
         "حجزُ أزرار لينكس من البيئة لطبقة النظام وحدها (‏.wco-enabled) غائبٌ عن الورقة المشحونة")
+    # ‏٧أ والقاعدة 47: الأزرارُ المرسومة حبّةٌ ‎112px‎ يُحجَز لها عرضُها والهامش، وفي المكبَّرة تبلغ أعلى الشاشة والإغلاقُ زاويتَها.
+    assert re.search(r":not\(\.web\) ?\.part\.titlebar\.mihrab-titlebar-card>\.titlebar-container:has\(>\.titlebar-right>\.window-controls-container>\.window-icon\)\{--mihrab-titlebar-controls: ?calc\(112px ?/ ?var\(--zoom-factor,1\) ?\+", css_sq), (
+        "حجزُ حبّة الأزرار المرسومة (‎112px‎ والهامش) غائبٌ عن الورقة المشحونة — تبقى فجوةُ ‎138‎ بين الحبّتين")
+    assert re.search(r":not\(\.web\) ?\.part\.titlebar\.mihrab-titlebar-card>\.titlebar-container>\.titlebar-right>\.window-controls-container:has\(>\.window-icon\)::?before\{[^{}]*border-radius:999px", css_sq), (
+        "طبقةُ زجاج حبّة الأزرار المرسومة غائبةٌ عن الورقة المشحونة")
+    assert re.search(r"\.window-controls-container:has\(>\.window-max-restore\.codicon-chrome-restore\)>\.window-icon::?after\{[^{}]*inset:-200px 0 0", css_sq) and re.search(
+        r'html\[dir="?rtl"?\] \.monaco-workbench\[dir="?rtl"?\][^{}]*\.window-controls-container:has\(>\.window-max-restore\.codicon-chrome-restore\)>\.window-icon\.window-close\.codicon-chrome-close::?after\{left:-200px', css_sq), (
+        "منطقةُ نقر الأزرار إلى أعلى الشاشة والإغلاقِ إلى حافّتها في المكبَّرة (القسم ٧أ والقاعدة 47) غائبةٌ عن الورقة المشحونة")
     assert re.search(r'\.monaco-workbench\[dir="?rtl"?\] \.part\.titlebar>\.titlebar-container>\.titlebar-right>\.action-toolbar-container\{margin-left:0;margin-right:auto', css_sq), (
         "هوامشُ ‏.titlebar-right معكوسة (ورقةُ الاتّجاه، القاعدة 42) غائبةٌ عن الورقة المشحونة")
     assert re.search(r'\.monaco-workbench\[dir="?rtl"?\]\.floating-panels \.part\.activitybar>\.content\{left:auto;right:calc\(', css_sq), (
