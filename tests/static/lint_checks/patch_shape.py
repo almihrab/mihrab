@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """L0-2 وL0-2ب، بترتيب فحوصهما: رُقَعُ المنبع (`CORE_DIFFS`) موجودةٌ وسليمةُ الشكل ولا تمسّ غير src/،
-وكلٌّ منها موصولةٌ (تُنسَخ في build.sh وتُطبَّق في كتلة الحقن فشلًا لا تخطّيًا)، و`FILES` في مرقِّعات
+وكلٌّ منها موصولةٌ (خطوةٌ في `APPLY_STEPS` يطبّقها المنفِّذ فشلًا لا تخطّيًا)، و`FILES` في مرقِّعات
 الجذر سليمةُ البنية.
 
 منقولٌ من lint_patchers.py كما هو [TST-04]؛ تستورده نقطةُ الدخول في موضع قسمه فيبقى ترتيبُ الفحوص.
@@ -29,40 +29,25 @@ def _core_diffs_shape():
                 f"رُقعةُ المنبع {diff} تحوي «{token}» — لن تُقبَل في الرفع")
 
 
-@check("كلُّ رُقعةِ منبعٍ موصولةٌ: تُنسَخ في build.sh وتُطبَّق في كتلة الحقن فشلًا لا تخطّيًا")
+@check("كلُّ رُقعةِ منبعٍ موصولةٌ: ملفُّها في patches/core/ خطوةٌ في APPLY_STEPS، ومذكورةٌ في patches/README.md")
 def _core_diffs_wired():
-    """رُقعةٌ في `patches/core/` لا ينسخها أحدٌ ولا يطبّقها أحدٌ **تُقرأ كأنّها تعمل**.
+    """رُقعةٌ في `patches/core/` لا يطبّقها أحدٌ **تُقرأ كأنّها تعمل**.
 
-    والمسارُ موضعان لا واحد: `build.sh` ينسخها إلى جوار شجرة المنبع باسمٍ مُنقَّط،
-    و`patch_bundle_extensions.py` يطبّقها من داخل الشجرة بعد الـreset. وسقوطُ أيٍّ منهما
-    لا يُفشِل بناءً ولا يترك أثرًا في سجلّه — يخرج المنتجُ ناقصَ الإصلاح وحسب.
-
-    ويُفحَص كذلك أنّ الفشلَ **قاتلٌ**: `git apply` لرقعةٍ انجرفت مرساتُها يجب أن يوقف
-    البناء، لا أن يمرّ فيَشحن إصلاحًا لم يُطبَّق.
+    والتطبيقُ صفٌّ واحد: خطوةُ `diff` في APPLY_STEPS (‏patches/manifest.py) يطبّقها المنفِّذ في البناء والتشغيل
+    الحيّ، وفشلُها قاتلٌ هناك (يقيسه `_apply_executor_behaviour`). فيُقاس هنا الاتّجاهُ الآخر: كلُّ ملفٍّ `.patch`
+    على القرص له صفّ — ملفٌّ بلا صفٍّ يخرج المنتجُ ناقصَه ولا يفشل شيء.
     """
-    diffs = getattr(M, "CORE_DIFFS", [])
+    diffs = list(getattr(M, "CORE_DIFFS", []))
     assert diffs, "لا رُقَعَ منبعٍ في المانيفست — عمِيَ الفحص"
-    build_sh = _read(os.path.join(ROOT, "build/build.sh"))
-    inject = _read(os.path.join(ROOT, "build/patch_bundle_extensions.py"))
+    core = os.path.join(ROOT, "patches", "core")
+    on_disk = sorted("patches/core/" + n for n in os.listdir(core) if n.endswith(".patch"))
+    orphan = [p for p in on_disk if p not in diffs]
+    assert not orphan, (f"رُقَعٌ في patches/core/ بلا خطوةٍ في APPLY_STEPS — لا تُطبَّق: {orphan}. أضِف صفَّها "
+                        f"(\"diff\", \"<المسار>\", None) في موضعه من الخطّة (patches/README.md «أضفتَ رقعةَ منبع؟»)")
+    readme = _read(os.path.join(ROOT, "patches/README.md"))
     for diff in diffs:
-        # اسمُ الوجهة يُقرأ من `build.sh` نفسِه لا يُخمَّن: السطرُ الذي يذكر الرقعةَ هو
-        # الذي يسمّي الملفَّ المنقوط، فالمِجَسُّ يتبع الصياغةَ ولا يفرضها.
-        lines = [ln for ln in build_sh.splitlines() if diff in ln]
-        assert lines, f"build.sh لا ينسخ رُقعةَ المنبع {diff} — تصل الشجرةَ من العدم؟"
-        m = re.search(r'\$UP/(\.[\w.-]+\.patch)', lines[0])
-        assert m, f"سطرُ نسخِ {diff} في build.sh لا يسمّي ملفَّ وجهةٍ منقوطًا: {lines[0].strip()}"
-        dest = m.group(1)
-        assert dest in inject, (
-            f"‏{dest} يُنسَخ ولا يُطبَّق: لا ذكرَ له في كتلة الحقن — رقعةٌ تُشحَن ولا تُقرأ ({diff})")
-        # التطبيقُ عبر `_mihrab_apply` (عاديًّا ثمّ `--3way` — انظر [APPLY-01]) أو `git apply`
-        # مباشرًا؛ الذكرُ في `cp`/`if [ -f` وحدَه لا يكفي.
-        applied = [ln for ln in inject.splitlines()
-                   if dest in ln and ("git apply" in ln or "_mihrab_apply " in ln)]
-        assert applied, f"‏{dest} مذكورٌ في كتلة الحقن بلا `git apply`/`_mihrab_apply` — لا يُطبَّق ({diff})"
-        assert "exit 1" in applied[0], (
-            f"تطبيقُ {dest} لا يُفشِل البناء عند الخطأ — انجرافُ مرساةٍ يمرّ صامتًا ({diff})")
         # ورقعةٌ بلا سطرٍ في جدول `patches/README.md` دَينٌ لا يعرفه أحدٌ بعد أشهر.
-        assert os.path.basename(diff) in _read(os.path.join(ROOT, "patches/README.md")), (
+        assert os.path.basename(diff) in readme, (
             f"‏{diff} غيرُ مذكورٍ في patches/README.md — رقعةٌ تُشحَن بلا مبرَّرٍ مكتوب")
 
 

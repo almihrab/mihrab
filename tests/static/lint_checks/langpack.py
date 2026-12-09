@@ -9,7 +9,7 @@ import json
 import os
 import re
 
-from lint_checks.core import BUILD, ROOT, _product, _read, _urls_mod, check
+from lint_checks.core import BUILD, M, ROOT, _product, _read, _urls_mod, check
 
 
 @check("موقع التوثيق: كلّ رابطٍ في product.json يقابل صفحةً مولَّدة (لا 404)")
@@ -65,16 +65,16 @@ def _docs_urls_resolve_to_pages():
         "وفحصُ «لا 404» بلا روابطَ يفحصها أخضرُ على العدم.")
 
 
-@check("مجلّد الإعدادات: الرقعة موصولة فعلًا (نسخٌ + استدعاء + وحدتا TS)")
+@check("مجلّد الإعدادات: الرقعة موصولة فعلًا (خطوةٌ في الخطّة + وحدتا TS حيث يجدهما المرقِّع)")
 def _config_folder_patch_wired():
     """
     ثغرةٌ صامتة بامتياز: الرقعةُ نفسُها قد تكون سليمةً تمامًا — تجتاز L1 بستّةَ عشرَ
-    ملفًّا وidempotent — ثمّ **لا تعمل أبدًا** لأنّ سطرَ استدعائها ناقصٌ من كتلة الحقن.
+    ملفًّا وidempotent — ثمّ **لا تعمل أبدًا** لأنّ صفَّها ناقصٌ من خطّة التطبيق.
     حينئذٍ يبقى كلُّ شيءٍ أخضر ويظلّ البناءُ المشحون على `.vscode`، ولا شيءَ يشتكي.
 
-    وشرطٌ ثانٍ: وحدتا TS الجديدتان تُنسَخان إلى شجرة المنبع. لو غابتا لفشل البناءُ
-    بصوتٍ عالٍ (استيرادٌ لملفٍّ غير موجود) — وهذا مقبول؛ لكنّ الفحصَ هنا أرخصُ من
-    اكتشافه بعد أربعين دقيقةَ بناء.
+    وشرطٌ ثانٍ: وحدتا TS الجديدتان في patches/core/، حيث يقرؤهما المرقِّعُ من المستودع (المنفِّذُ يشغّله
+    في مكانه). لو غابتا لفشل البناءُ بصوتٍ عالٍ (استيرادٌ لملفٍّ غير موجود) — وهذا مقبول؛ لكنّ الفحصَ هنا
+    أرخصُ من اكتشافه بعد أربعين دقيقةَ بناء.
     """
     patcher = os.path.join(BUILD, "patch_config_folder.py")
     if not os.path.isfile(patcher):
@@ -83,20 +83,10 @@ def _config_folder_patch_wired():
     for name in ("mihrabConfigFolder.ts", "mihrabConfigFolderResolve.ts"):
         assert os.path.isfile(os.path.join(core, name)), (
             f"patches/core/{name} مفقود — الرقعة تستورده ولا تنسخه.")
-
-    build_sh = _read(os.path.join(BUILD, "build.sh"))
-    # ‏يُطابَق أمرُ النسخ نفسُه لا اسمُ الملفّ: النصُّ وحده يتكرّر في build.sh (نسخُ كلِّ رقعةٍ من
-    # patches/core) أو يُذكر في تعليقٍ أو رسالة، فيبقى أخضرَ ولو حُذف سطرُ النسخ. وإن تغيّرت صيغةُ
-    # النسخ (‏`cp -a`، ‏`rsync`) فيُحدَّث النصّان هنا — يحمرّان بصوتٍ عالٍ لا صامتين.
-    assert 'cp -f "$ROOT/build/patch_config_folder.py"' in build_sh, (
-        "build.sh لا ينسخ patch_config_folder.py إلى شجرة المنبع.")
-    assert 'cp -rf "$ROOT/patches/core"' in build_sh, (
-        "build.sh لا ينسخ patches/core (وحدتا TS) — استيرادٌ لملفٍّ غير موجود.")
-
-    bundle = _read(os.path.join(BUILD, "patch_bundle_extensions.py"))
-    assert ".mihrab-patch-config-folder.py ." in bundle, (
-        "كتلة الحقن لا **تستدعي** رقعة مجلّد الإعدادات — نسخٌ بلا تشغيل: كلّ الفحوص "
-        "خضراء والبناء المشحون يبقى على .vscode.")
+    # ‏`.` وسيطُه: يرقّع ملفّاتِ قائمته FILES من جذر الشجرة. وسيطٌ آخر يمرّره المنفِّذُ فيرقّع غيرَ ما يُظَنّ.
+    assert ("patcher", "build/patch_config_folder.py", ".") in [tuple(x) for x in M.APPLY_STEPS], (
+        "رقعةُ مجلّد الإعدادات ليست خطوةً («patcher»، «build/patch_config_folder.py»، «.») في APPLY_STEPS — "
+        "لا يطبّقها أحد: كلُّ الفحوص خضراء والبناءُ المشحون يبقى على .vscode.")
 
 
 @check("موقع التوثيق: مصطلحاتُ الترجمة من المسرد (لا انفصال عن الواجهة)")

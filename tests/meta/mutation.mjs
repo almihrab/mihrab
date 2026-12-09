@@ -31,6 +31,7 @@
 // وحارسٌ بطيءٌ يُعطَّل — والمعطَّلُ أسوأُ من الغائب.
 //   node tests/meta/mutation.mjs            # كلّ المُصابات
 //   node tests/meta/mutation.mjs --only <id>
+//   node tests/meta/mutation.mjs --only <id> --timeout 1800   # مهلةُ الحارس بالثواني (الافتراضُ 600)
 //   node tests/meta/mutation.mjs --guard check_site --dump-failures <مجلّد>
 // خرج 0 = كلُّ حارسٍ يستطيع أن يحمرّ · 1 = حارسٌ لا يفشل، أو تغطيةٌ ناقصة · 2 = خطأٌ تشغيليّ.
 
@@ -40,7 +41,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, wri
 import { tmpdir } from "node:os";
 import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
-import { dumpText, failureText, makeNorm, tail } from "./dump_norm.mjs";
+import { dumpText, failureText, makeNorm, parseTimeout, tail } from "./dump_norm.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, "upstream.json"), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })(); // جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
@@ -49,8 +50,8 @@ const SPEC = join(HERE, "mutants.json");
 // ── الأعلام: كلُّها ذاتُ قيمة، والمجهولُ يُرفَض ──
 // علمٌ مكتوبٌ خطأً (`--dump-failure`) أو بلا قيمة كان يُتجاهَل بصمت: لا يُكتب تفريغٌ،
 // أو يُشغَّل كلُّ المُصابات، أو يصير العلمُ التالي قيمةً (`--guard --dump-failures d`).
-const usage = msg => { console.error(`❌ ${msg}\n   node tests/meta/mutation.mjs [--only <id>] [--guard <جزء من الأمر>] [--dump-failures <مجلّد فارغ>]`); process.exit(2); };
-const FLAGS = ["--only", "--guard", "--dump-failures"];
+const usage = msg => { console.error(`❌ ${msg}\n   node tests/meta/mutation.mjs [--only <id>] [--guard <جزء من الأمر>] [--dump-failures <مجلّد فارغ>] [--timeout <ثوانٍ>]`); process.exit(2); };
+const FLAGS = ["--only", "--guard", "--dump-failures", "--timeout"];
 const opt = {};
 {
   const argv = process.argv.slice(2);
@@ -63,6 +64,9 @@ const opt = {};
   }
 }
 const ONLY = opt["--only"] ?? null;
+// ‏`--timeout <ثوانٍ>`: مهلةُ كلِّ تشغيلٍ للحارس — لماذا ولماذا عددٌ صحيحٌ موجبٌ وحده: ‏`parseTimeout` في `dump_norm.mjs`.
+const TIMEOUT = parseTimeout(opt["--timeout"]);
+if (TIMEOUT.error) usage(TIMEOUT.error);
 // ‏`--guard <جزء من الأمر>`: مُصاباتُ حارسٍ واحد (كـ`check_site`) بلا بقيّة الحرّاس.
 // مطابقةٌ نصّيّةٌ جزئيّة: ‏`check_anchors` يطابق الأمرين (بـ`--snapshot` وبلاه) — مقصود.
 const GUARD = opt["--guard"] ?? null;
@@ -285,7 +289,7 @@ const SITE_GUARD = "tests/docs/check_site.py";
 // يُحسَب «أمسكه الحارس». فالمهلةُ والإشارةُ خطأٌ تشغيليٌّ صريح.
 const NO_PYC = join(tmpdir(), `mihrab-no-pyc-${process.pid}`);
 const runGuard = (cmd, env) => {
-  const r = spawnSync(cmd, { cwd: ROOT, shell: true, encoding: "utf8", timeout: 600_000,
+  const r = spawnSync(cmd, { cwd: ROOT, shell: true, encoding: "utf8", timeout: TIMEOUT.seconds * 1000,
     // ‏PYTHONDONTWRITEBYTECODE: مُصابٌ بطولِ الأصل نفسِه (`_fail(e)`↔`continue`) يُرَدّ في الثانية
     // نفسِها، فيطابق `.pyc` المُصابِ الأصلَ مَوعدًا وحجمًا ويُحمَّل بدلَه — قِيس: حارسٌ أحمرُ على السليم.
     // ‏PYTHONPYCACHEPREFIX: وذاك يمنع الكتابةَ لا القراءة — `.pyc` مسمومٌ في `__pycache__` تركه حزامٌ
@@ -293,6 +297,8 @@ const runGuard = (cmd, env) => {
     // يُطلَب في مجلّدٍ لا يوجد، فلا يُقرأ ما في الشجرة ولا يُكتَب شيء.
     env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1", PYTHONPYCACHEPREFIX: NO_PYC, ...(env || {}) } });
   const out = (r.stdout || "") + (r.stderr || "");
+  // الانقطاعُ يُسمّي المهلةَ وعلمَها: ‏`ETIMEDOUT` وحده لا يقول إنّ الحارس بطيءٌ لا عالق، ولا كيف يُعاد.
+  if (r.error?.code === "ETIMEDOUT") return { code: null, out, why: `ETIMEDOUT بعد ${TIMEOUT.seconds} ثانية — ارفعها بـ--timeout <ثوانٍ>` };
   if (r.error || r.signal) return { code: null, out, why: r.error ? r.error.code || r.error.message : `إشارة ${r.signal}` };
   return { code: r.status, out };
 };

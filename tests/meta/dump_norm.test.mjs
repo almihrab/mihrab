@@ -1,7 +1,8 @@
 // اختبارُ وحدةٍ لتطبيع `--dump-failures` [PF-03] — node --test tests/meta/dump_norm.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dumpText, failureText, makeNorm } from "./dump_norm.mjs";
+import { readFileSync } from "node:fs";
+import { GUARD_TIMEOUT_DEFAULT_S, dumpText, failureText, makeNorm, parseTimeout } from "./dump_norm.mjs";
 
 // جذرٌ **داخل** المؤقّت كما في شجرة عملٍ تحت scratchpad — فالترتيبُ (الجذرُ أوّلًا) يُقاس.
 const TMP = "C:\\Users\\Admin\\AppData\\Local\\Temp";
@@ -73,4 +74,33 @@ test("dumpText: رمزُ الخروج، والذيلُ حين لا علامةَ 
   assert.equal(dumpText({ code: 2, out: "❌ x" }), "‹خرج 2›\n❌ x");
   const t = dumpText({ code: 1, out: "a\nb\n\nc\nd\n" });
   assert.equal(t, "‹خرج 1›\n‹بلا علامةِ فشل — الذيل:›\nb\nc\nd");
+});
+
+test("parseTimeout: بلا علمٍ ‎600‎، وعددٌ صحيحٌ موجبٌ يُقرأ ثوانيَ", () => {
+  assert.equal(GUARD_TIMEOUT_DEFAULT_S, 600, "مهلةُ الحارس الافتراضيّة ليست 600 ثانية");
+  assert.deepEqual(parseTimeout(undefined), { seconds: 600 }, "بلا --timeout لا تُقرأ المهلةُ الافتراضيّة");
+  assert.deepEqual(parseTimeout("1800"), { seconds: 1800 });
+  assert.deepEqual(parseTimeout("1"), { seconds: 1 });
+});
+
+test("parseTimeout: ما يجعل spawnSync بلا مهلةٍ أو بمهلةٍ غير المقصودة خطأٌ لا رجوعٌ صامت", () => {
+  for (const bad of ["", "0", "-5", "10m", "1.5", "1e3", " 600", "600 ", "0600", "NaN", "Infinity"]) {
+    const r = parseTimeout(bad);
+    assert.ok(r.error && !("seconds" in r), `«${bad}» قُبل: ${JSON.stringify(r)}`);
+    assert.match(r.error, /--timeout/);
+  }
+});
+
+// المهلةُ تُقرأ هنا، ووصلُها بـ`spawnSync` في `mutation.mjs` لا يُقاس بتشغيله (قفلُه)، فيُقرأ نصًّا:
+// رقمٌ ثابتٌ عاد مكانَها يقبل العلمَ ويتجاهله، ورسالةُ الانقطاع تقول «بعد 1800 ثانية» وقد قطعت عند 600.
+test("mutation.mjs: ‏runGuard يمرّر المهلةَ المقروءة إلى spawnSync، ورسالةُ الانقطاع تسمّيها", () => {
+  const src = readFileSync(new URL("./mutation.mjs", import.meta.url), "utf8");
+  const at = src.indexOf("const runGuard = ");
+  assert.ok(at >= 0, "لا runGuard في mutation.mjs");
+  const end = src.indexOf("\n};\n", at);
+  assert.ok(end > at, "لا نهايةَ لـrunGuard في mutation.mjs — تغيّر شكلُه فعمِيَ الفحص");
+  const body = src.slice(at, end);
+  assert.ok(body.includes("timeout: TIMEOUT.seconds * 1000"), "runGuard لا يمرّر مهلةَ --timeout إلى spawnSync");
+  assert.ok(!/timeout:\s*\d/.test(body), "runGuard يمرّر إلى spawnSync مهلةً ثابتة");
+  assert.match(body, /ETIMEDOUT بعد \$\{TIMEOUT\.seconds\} ثانية/, "رسالةُ الانقطاع لا تسمّي المهلةَ المقروءة");
 });
