@@ -52,6 +52,9 @@ const FROSTED_KEY = "modernUIFrostedGlass";
 const GLOW_COLOR = "mihrab.glassGlow";
 const OPACITY_DEFAULT = 80, OPACITY_MIN = 50, OPACITY_MAX = 100;
 const DEFAULT_LOOK = Object.freeze({ frosted: true, opacity: OPACITY_DEFAULT, glow: 100 });
+// [AC-06] لونُ المحرّر ("" = لونُ السمة). يبقى المحرّرُ مُصمَتًا (قرارُ المالك بتوصية مراجعة التجربة): Monaco لا ينعّم
+// الخطَّ بدقّة البكسل الفرعيّ إلّا فوق خلفيّةٍ مُصمَتة، وتعليقاتُ السمة ‎≈4.7:1‎ تنزل عن المقروء بأوّل شفافيّة.
+const EDITOR_KEY = "editorColor";
 
 // قيمُ السمتين التي يقيس عليها الاختبار — ويتحقّق الاختبارُ نفسُه أنّها تطابق ملفّات السمات
 // وورقةَ الزجاج، فلا تنجرف صامتةً إن تغيّر لونٌ هناك. (‏editor و‏text تُؤخذ من MODEL أدناه.)
@@ -67,6 +70,13 @@ const THEMES = {
     selection: { active: 0.28, inactive: 0.19 },
     selectionText: ["#EDE6D6", "#B7C2C4"],
     tabText: "#EDE6D6", // modernEditorTab.activeForeground
+    // ‏[AC-06] ألوانُ الكود: ‏editor.foreground وكلُّ لونٍ في tokenColors — يُقاس عليها لونُ المحرّر (‎≥ 4.5:1‎).
+    code: ["#D4DEDF", "#6FB2D8", "#738991", "#7FD1C1", "#A8CC85", "#E2926A", "#E3BE68", "#F48771"],
+    // وأرقامُ الأسطر (العاديّ · الحاليّ): ‎≥ 3:1‎، أو ما هي عليه في السمة إن كان دونه.
+    lineNumbers: ["#5A6E77", "#9DB0B6"],
+    lineHighlight: "#16262E",
+    // ‏[AC-06] المحرّرُ يُقرَّب أيضًا نحو هذا الطرف: يغمق في الداكنة ويفتح في الفاتحة، فيبقى لونُه.
+    editorToward: "#000000",
   },
   light: {
     label: "محراب الفاتحة",
@@ -78,6 +88,10 @@ const THEMES = {
     selection: { active: 0.14, inactive: 0.09 },
     selectionText: ["#243B36", "#3A4940"],
     tabText: "#2C3B40",
+    code: ["#33474C", "#0E776A", "#255F87", "#43565A", "#4C6B22", "#626B75", "#8A5A0E", "#A6431A", "#B3261E"],
+    lineNumbers: ["#8F856F", "#6E6552"],
+    lineHighlight: "#ECE5D2",
+    editorToward: "#FFFFFF",
   },
 };
 
@@ -527,7 +541,7 @@ function customizationsFor(accent, theme) {
  * (‏mihrab.glassGlow) يُكتب حين يخفّ عن الكامل وحدَه — بلونها في كلّ سمة، والفيروزيُّ معه بقيمة السمة —
  * ولا يُكتب بلا زجاج (البوّابةُ مطفأةٌ فلا توهّجَ يُرسَم).
  */
-function desiredBlocks(id, customHex, look = DEFAULT_LOOK) {
+function desiredBlocks(id, customHex, look = DEFAULT_LOOK, editorHex = "") {
   const r = resolveAccent(id, customHex);
   const teal = ACCENTS.find((a) => a.id === DEFAULT_ID);
   const out = {};
@@ -540,6 +554,8 @@ function desiredBlocks(id, customHex, look = DEFAULT_LOOK) {
       const p = glowFor(accent, THEMES[t], look);
       if (p < 100 || look.opacity < OPACITY_DEFAULT) keys[GLOW_COLOR] = accent + alphaHex(alphaByte(p));
     }
+    // ‏[AC-06] ولونُ المحرّر مستقلٌّ عن لون التطبيق: يُكتب مع الفيروزيّ أيضًا.
+    Object.assign(keys, editorCustomizations(editorHex, THEMES[t]));
     if (Object.keys(keys).length) out[`[${THEMES[t].label}]`] = keys;
   }
   return out;
@@ -637,11 +653,11 @@ function glowOf(fit, look) {
  * ما نكتبه لأيّ لونٍ في القائمة أو للّون المخصَّص الحاليّ، لكلّ كتلة — لاستعادة الملكيّة حين تغيب حالتُنا كلُّها:
  * كلُّ مفتاحٍ في الملفّ قيمتُه إحدى هذه نعدّه لنا (ولا يُستعاد ما عدّله المستخدم).
  */
-function recoverOwned(current, customHex, look = DEFAULT_LOOK) {
+function recoverOwned(current, customHex, look = DEFAULT_LOOK, editorHex = "") {
   const owned = {};
   const ids = ACCENTS.map((a) => a.id).concat(parseHex(customHex) ? [CUSTOM_ID] : []);
   for (const id of ids) {
-    for (const [block, keys] of Object.entries(desiredBlocks(id, customHex, look))) {
+    for (const [block, keys] of Object.entries(desiredBlocks(id, customHex, look, editorHex))) {
       const b = current && current[block];
       if (!b || typeof b !== "object") continue;
       for (const [k, v] of Object.entries(keys)) if (b[k] === v) (owned[block] = owned[block] || {})[k] = v;
@@ -676,6 +692,8 @@ const PAIRS = [
   ["list.activeSelectionBackground", "list.activeSelectionForeground"],
   ["list.inactiveSelectionBackground", "list.inactiveSelectionForeground"],
   ["editorSuggestWidget.selectedBackground", "editorSuggestWidget.selectedForeground"],
+  // ‏[AC-06] المحرّرُ قُرِّب على ألوان الكود في السمة: من كتب نصَّ المحرّر بنفسه لا نكتب تحته خلفيّةً حُسبت لغيره.
+  ["editor.background", "tab.activeBackground", "editor.lineHighlightBackground", "editor.foreground"],
 ];
 
 /** اتّحادُ ملكيّتين: لكلّ مفتاحٍ كلُّ قيمه (يُحذف ما يساوي أيًّا منها). */
@@ -721,6 +739,52 @@ function mergeCustomizations(current, owned, desired) {
   return { result, owned: nextOwned };
 }
 
+// ── [AC-06] لونُ المحرّر ──
+
+/** السطرُ الحاليّ يتبع المحرّر: الفرقُ نفسُه بينهما في السمة، قناةً قناة (مقصورًا على ‎0–255‎). */
+function lineHighlightOf(editor, theme) {
+  const e = parseHex(editor), e0 = parseHex(theme.editor), h0 = parseHex(theme.lineHighlight);
+  return toHex(e.map((v, i) => Math.min(255, Math.max(0, v + h0[i] - e0[i]))));
+}
+
+/**
+ * هل تُقرأ ألوانُ الكود فوق هذا المحرّر وسطرِه الحاليّ؟ ألوانُ الكود ‎≥ 4.5:1‎ وأرقامُ الأسطر ‎≥ 3:1‎ — أو ما هي عليه
+ * فوق الأرضيّة نفسِها في السمة إن كان دونه: السمةُ نفسُها تُنزل التعليقاتِ فوق السطر الحاليّ إلى ‎4.23:1‎ (الداكنة)،
+ * فالحدُّ «لا يسوء عن السمة» لا رقمٌ لا تبلغه هي.
+ */
+function editorReadable(editor, theme) {
+  const pairs = [[editor, theme.editor], [lineHighlightOf(editor, theme), theme.lineHighlight]];
+  for (const [g, g0] of pairs) {
+    if (theme.code.some((t) => contrast(t, g) < Math.min(4.5, contrast(t, g0)))) return false;
+    if (theme.lineNumbers.some((t) => contrast(t, g) < Math.min(3, contrast(t, g0)))) return false;
+  }
+  return true;
+}
+
+/**
+ * لونُ المحرّر الذي اختاره المستخدم مُقرَّبًا إلى أقرب لونٍ تُقرأ عليه ألوانُ الكود كلُّها، بخطواتٍ من ‎1%‎ في طريقين:
+ * نحو طرف السمة (‏editorToward: يغمق في الداكنة ويفتح في الفاتحة — فيبقى لونُه، كحليٌّ يصير كحليًّا أغمق) ونحو محرّر
+ * السمة. أقلُّ الخطوات يغلب، والتعادلُ لطرف السمة. ومحرّرُ السمة في آخر الطريق الثاني يجتاز دائمًا. ‏null لمدخلٍ تالف.
+ */
+function fitEditor(hex, theme) {
+  if (!parseHex(hex)) return null;
+  const base = toHex(parseHex(hex));
+  for (let k = 0; k <= 100; k++) {
+    for (const toward of [theme.editorToward, theme.editor]) {
+      const c = mix(toward, base, k / 100);
+      if (editorReadable(c, theme)) return c;
+    }
+  }
+  return theme.editor;
+}
+
+/** مفاتيحُ المحرّر في كتلة السمة: لا شيءَ للونِ السمة. والتبويبُ النشطُ المتّصلُ يتبع ‏editor.background في الورقة. */
+function editorCustomizations(editorHex, theme) {
+  const c = editorHex ? fitEditor(editorHex, theme) : null;
+  if (!c || c === theme.editor) return {};
+  return { "editor.background": c, "tab.activeBackground": c, "editor.lineHighlightBackground": lineHighlightOf(c, theme) };
+}
+
 // ── الربطُ بالمحرّر ──
 
 const FIT_STATE_KEY = "mihrab.accent.fit";
@@ -728,14 +792,14 @@ const FIT_STATE_KEY = "mihrab.accent.fit";
 /** ما يُطبَّق الآن: يُرجع المعرّفَ واللونَ المخصَّص اللذين طُبِّقا. */
 async function apply(vscode, state) {
   const conf = vscode.workspace.getConfiguration(SECTION);
-  const id = conf.get(ACCENT_KEY, DEFAULT_ID), hex = conf.get(CUSTOM_KEY, "");
+  const id = conf.get(ACCENT_KEY, DEFAULT_ID), hex = conf.get(CUSTOM_KEY, ""), editor = conf.get(EDITOR_KEY, "");
   const fit = state.get(FIT_STATE_KEY);
   if (id === CUSTOM_ID && fit && fit.hex === hex) {
     seedFit(hex, THEMES.dark, fit.dark);
     seedFit(hex, THEMES.light, fit.light);
   }
   const look = readLook(vscode);
-  const desired = desiredBlocks(id, hex, look);
+  const desired = desiredBlocks(id, hex, look, editor);
   if (id === CUSTOM_ID) {
     const r = resolveAccent(CUSTOM_ID, hex);
     if (r && !(fit && fit.hex === hex && fit.dark === r.dark && fit.light === r.light)) {
@@ -746,7 +810,7 @@ async function apply(vscode, state) {
   const inspected = wb.inspect("colorCustomizations") || {};
   const current = inspected.globalValue || {};
   const saved = state.get(OWNED_STATE_KEY);
-  const before = saved === undefined ? recoverOwned(current, hex, look) : saved;
+  const before = saved === undefined ? recoverOwned(current, hex, look, editor) : saved;
   const { result, owned } = mergeCustomizations(current, before, desired);
   if (JSON.stringify(result) !== JSON.stringify(current)) {
     // أثناء الكتابة نملك القديمَ والجديدَ معًا: إن فشلت (ملفٌّ تالفٌ، أو نافذتان) بقي في الملفّ القديمُ والحالةُ تعرفه —
@@ -756,7 +820,7 @@ async function apply(vscode, state) {
     await wb.update("colorCustomizations", empty ? undefined : result, vscode.ConfigurationTarget.Global);
   }
   await state.update(OWNED_STATE_KEY, owned);
-  return { id, hex, look };
+  return { id, hex, look, editor };
 }
 
 async function setAccent(vscode, id) {
@@ -918,6 +982,7 @@ function activateAccent(vscode, context) {
       const done = await apply(vscode, state);
       const conf = vscode.workspace.getConfiguration(SECTION);
       if (conf.get(ACCENT_KEY, DEFAULT_ID) === done.id && conf.get(CUSTOM_KEY, "") === done.hex &&
+          conf.get(EDITOR_KEY, "") === done.editor &&
           JSON.stringify(readLook(vscode)) === JSON.stringify(done.look)) return;
     }
   };
@@ -939,7 +1004,7 @@ function activateAccent(vscode, context) {
     vscode.commands.registerCommand(PICK_CMD, () => pickCustom(vscode, undefined, ctx)),
     vscode.workspace.onDidChangeConfiguration((e) => {
       // ‏[AC-03/04] والمظهرُ: قوّةُ التوهّج، وكثافةُ الزجاج (يُخفَّف التوهّجُ بها)، والزجاجُ نفسُه (بلا زجاجٍ لا توهّج).
-      if ([SECTION + "." + ACCENT_KEY, SECTION + "." + CUSTOM_KEY, SECTION + "." + GLOW_KEY,
+      if ([SECTION + "." + ACCENT_KEY, SECTION + "." + CUSTOM_KEY, SECTION + "." + GLOW_KEY, SECTION + "." + EDITOR_KEY,
         "workbench." + OPACITY_KEY, "workbench." + FROSTED_KEY].some((k) => e.affectsConfiguration(k))) run();
     }),
   ];
@@ -955,6 +1020,11 @@ module.exports = {
   SECTION,
   ACCENT_KEY,
   CUSTOM_KEY,
+  EDITOR_KEY,
+  fitEditor,
+  editorReadable,
+  lineHighlightOf,
+  editorCustomizations,
   CUSTOM_ID,
   DEFAULT_ID,
   THEMES,

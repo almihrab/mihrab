@@ -8229,7 +8229,7 @@
     {
       "id": "accent-apply-no-recover",
       "file": "extensions/mihrab-welcome/accent-color.js",
-      "old": "saved === undefined ? recoverOwned(current, hex, look) : saved",
+      "old": "saved === undefined ? recoverOwned(current, hex, look, editor) : saved",
       "new": "saved || {}",
       "expect": "حالةٌ غائبةٌ والملفُّ بلونٍ قديم",
       "why": "[القسم 5 — لونُ التطبيق] حالةٌ ضاعت (إعادةُ تثبيت): اللونُ القديمُ يعلَق للأبد.",
@@ -13112,8 +13112,8 @@
     {
       "id": "look-glow-event-ignored",
       "file": "extensions/mihrab-welcome/accent-color.js",
-      "old": "SECTION + \".\" + GLOW_KEY,\n",
-      "new": "\n",
+      "old": "SECTION + \".\" + GLOW_KEY, SECTION + \".\" + EDITOR_KEY,\n",
+      "new": "SECTION + \".\" + EDITOR_KEY,\n",
       "expect": "التطبيق: تغييرُ القوّة أو الكثافة",
       "why": "[القسم 6ب — مظهرُ الزجاج] تغييرُ قوّة التوهّج لا يُعيد الكتابة.",
       "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
@@ -16758,6 +16758,126 @@
       "why": "[القسم 6ب-2 — المظهرُ في الأداة] ملاحظةُ التخفيف لا تبدأ بالسمة الحاليّة.",
       "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
       "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+    },
+    {
+      "id": "editor-fit-one-path",
+      "file": "extensions/mihrab-welcome/accent-color.js",
+      "old": "    for (const toward of [theme.editorToward, theme.editor]) {",
+      "new": "    for (const toward of [theme.editor]) {",
+      "expect": "قُرِّب أكثرَ ممّا يلزم",
+      "why": "[القسم 9أ — لونُ المحرّر] المحرّرُ يُقرَّب نحو محرّر السمة وحده: لونٌ أفتحُ قليلًا يعود إلى الفيروزيّ كلَّه فيبدو الإعدادُ لا يفعل شيئًا.",
+      "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+      "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+    },
+    {
+      "id": "editor-fit-far-first",
+      "file": "extensions/mihrab-welcome/accent-color.js",
+      "old": "  for (let k = 0; k <= 100; k++) {\n    for (const toward",
+      "new": "  for (let k = 100; k >= 0; k--) {\n    for (const toward",
+      "expect": "لونُ السمة لم يبقَ كما هو",
+      "why": "[القسم 9أ — لونُ المحرّر] أوّلُ مقروءٍ من الطرف البعيد: لونُ المستخدم يُستبدل بطرف السمة ولو كان مقروءًا.",
+      "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+      "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+    },
+    {
+      "id": "editor-no-line-highlight",
+      "file": "extensions/mihrab-welcome/accent-color.js",
+      "old": "  const pairs = [[editor, theme.editor], [lineHighlightOf(editor, theme), theme.lineHighlight]];",
+      "new": "  const pairs = [[editor, theme.editor]];",
+      "expect": "الكودُ",
+      "why": "[القسم 9أ — لونُ المحرّر] السطرُ الحاليُّ لا يُقاس: الكودُ فوقه ينزل عمّا كان في السمة.",
+      "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+      "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+    },
+    {
+      "id": "editor-no-line-numbers",
+      "file": "extensions/mihrab-welcome/accent-color.js",
+      "old": "    if (theme.lineNumbers.some((t) => contrast(t, g) < Math.min(3, contrast(t, g0)))) return false;\n",
+      "new": "",
+      "expect": "أرقامُ الأسطر ليست بحدّ",
+      "why": "[القسم 9أ — لونُ المحرّر] أرقامُ الأسطر لا تُقاس: تذوب في محرّرٍ اختاره المستخدم.",
+      "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+      "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+    },
+    {
+      "id": "editor-code-floor-low",
+      "file": "extensions/mihrab-welcome/accent-color.js",
+      "old": "theme.code.some((t) => contrast(t, g) < Math.min(4.5, contrast(t, g0)))",
+      "new": "theme.code.some((t) => contrast(t, g) < Math.min(3, contrast(t, g0)))",
+      "expect": "الكودُ ليس بحدّ",
+      "why": "[القسم 9أ — لونُ المحرّر] ألوانُ الكود بحدّ ‎3:1‎ لا ‎4.5:1‎.",
+      "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+      "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+    },
+    {
+      "id": "editor-theme-written",
+      "file": "extensions/mihrab-welcome/accent-color.js",
+      "old": "  if (!c || c === theme.editor) return {};",
+      "new": "  if (!c) return {};",
+      "expect": "لونُ السمة نفسُه لا يُكتب",
+      "why": "[القسم 9أ — لونُ المحرّر] لونُ السمة نفسُه يُكتب تخصيصًا: مفاتيحُ في الملفّ لا تغيّر شيئًا وتحبس السمةَ إن تغيّرت.",
+      "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+      "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+    },
+    {
+      "id": "editor-no-line-key",
+      "file": "extensions/mihrab-welcome/accent-color.js",
+      "old": ", \"editor.lineHighlightBackground\": lineHighlightOf(c, theme) };",
+      "new": " };",
+      "expect": "مفاتيحُ المحرّر مع الفيروزيّ",
+      "why": "[القسم 9أ — لونُ المحرّر] السطرُ الحاليُّ يبقى بلون السمة فوق محرّرٍ بلونٍ آخر.",
+      "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+      "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+    },
+    {
+      "id": "editor-only-with-accent",
+      "file": "extensions/mihrab-welcome/accent-color.js",
+      "old": "    Object.assign(keys, editorCustomizations(editorHex, THEMES[t]));\n",
+      "new": "    if (r && r[t] !== teal[t]) Object.assign(keys, editorCustomizations(editorHex, THEMES[t]));\n",
+      "expect": "مفاتيحُ المحرّر مع الفيروزيّ",
+      "why": "[القسم 9أ — لونُ المحرّر] لونُ المحرّر لا يُكتب مع لون التطبيق الافتراضيّ.",
+      "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+      "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+    },
+    {
+      "id": "editor-pair-missing",
+      "file": "extensions/mihrab-welcome/accent-color.js",
+      "old": "  [\"editor.background\", \"tab.activeBackground\", \"editor.lineHighlightBackground\", \"editor.foreground\"],\n",
+      "new": "",
+      "expect": "كُتبت خلفيّةٌ تحت نصّ المستخدم",
+      "why": "[القسم 9أ — لونُ المحرّر] من كتب نصَّ المحرّر يُكتب تحته محرّرٌ قُرِّب على ألوانٍ غيرِ ألوانه.",
+      "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+      "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+    },
+    {
+      "id": "editor-change-ignored",
+      "file": "extensions/mihrab-welcome/accent-color.js",
+      "old": "SECTION + \".\" + GLOW_KEY, SECTION + \".\" + EDITOR_KEY,",
+      "new": "SECTION + \".\" + GLOW_KEY,",
+      "expect": "لونُ المحرّر لم يُطبَّق",
+      "why": "[القسم 9أ — لونُ المحرّر] تغييرُ لون المحرّر لا يُطبَّق حتّى إعادة التشغيل.",
+      "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+      "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+    },
+    {
+      "id": "editor-recheck-ignored",
+      "file": "extensions/mihrab-welcome/accent-color.js",
+      "old": "          conf.get(EDITOR_KEY, \"\") === done.editor &&\n",
+      "new": "",
+      "expect": "لونُ المحرّر الذي تغيّر أثناء التطبيق لم يُطبَّق",
+      "why": "[القسم 9أ — لونُ المحرّر] لونُ محرّرٍ غيّرته نافذةٌ أخرى أثناء التطبيق لا يُعاد له.",
+      "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+      "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+    },
+    {
+      "id": "editor-recover-ignored",
+      "file": "extensions/mihrab-welcome/accent-color.js",
+      "old": "Object.entries(desiredBlocks(id, customHex, look, editorHex))",
+      "new": "Object.entries(desiredBlocks(id, customHex, look))",
+      "expect": "لونُ المحرّر في الملفّ لم يُعرَف لنا",
+      "why": "[القسم 9أ — لونُ المحرّر] حالةٌ ضاعت (مزامنةُ الإعدادات): لونُ المحرّر الذي كتبناه يُعَدّ للمستخدم فلا يُمحى.",
+      "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+      "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
     }
   ]
 }

@@ -132,6 +132,14 @@
           "patternErrorMessage": "الصيغة: ‎#RRGGBB‎، مثل ‎#3A7BD5‎",
           "markdownDescription": "اللونُ المخصَّص بصيغة ‎#RRGGBB‎، ويُستعمل حين تختار «مخصَّص» في لون التطبيق. يُقرَّب بأصغر خطوةٍ ممكنة إن لزم كي يبقى النصُّ فوقه مقروءًا في السمتين."
         },
+        "mihrab.appearance.editorColor": {
+          "type": "string",
+          "scope": "application",
+          "default": "",
+          "pattern": "^(#[0-9a-fA-F]{6})?$",
+          "patternErrorMessage": "الصيغة: ‎#RRGGBB‎، أو فارغٌ للونِ السمة.",
+          "markdownDescription": "لونُ خلفيّة محرّر الكود في سِمتَي محراب بصيغة ‎#RRGGBB‎ (فارغٌ = لونُ السمة). يبقى المحرّرُ مُصمَتًا ليبقى خطُّ الشيفرة حادًّا ومقروءًا؛ يُضبط لونُه تلقائيًا في كلّ سمةٍ ليبقى تباينُ ألوان الكود ‎4.5:1‎ على الأقل، ويتبعه السطرُ الحاليّ والتبويبُ النشط."
+        },
         "mihrab.appearance.glowStrength": {
           "type": "integer",
           "scope": "application",
