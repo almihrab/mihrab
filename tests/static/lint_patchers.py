@@ -305,183 +305,8 @@ from lint_checks._source import _code  # noqa: E402
 from lint_checks import patch_shape  # noqa: E402,F401
 
 
-# ───────── L0-فجوة: ما يكتبه مُرقِّعُ فجوة البطاقات، لا أين تقع مراسيه ─────────
-# الفجوةُ المصمَّمة **مكتوبةٌ هنا لا مقروءةً من المُرقِّع**: حارسٌ يقرأ `GAP_PX` يقبل أيَّ رقمٍ
-# يُكتَب هناك (طفرةُ مراجعة الاختبارات M03: ‏`GAP_PX = 12` مرّت خضراء في كلّ الطبقات). وتغييرُ التصميم
-# يغيّر الموضعين معًا عن قصد.
-FLOATING_GAP_DESIGN_PX = 10
-
-
-@check("فجوةُ البطاقات: المُرقِّعُ على اللقطة يكتب التصميمَ في المواضع السبعة ولا يمسّ غيرها، ويرفض الصيغةَ القديمة")
-def _floating_gap_output():
-    """يُشغَّل المُرقِّعُ على نسخةٍ من لقطة L1 ويُقرأ **ما كتبه** سطرًا سطرًا.
-
-    ‏L1 يشهد أنّ المراسي وقعت وأنّ كلَّ ملفٍّ تغيّر، لا **بماذا** تغيّر: عشرُ طفراتٍ من إحدى
-    وعشرين مرّت خضراء فيه وفي L0 (مراجعةُ الاختبارات) — رقمٌ خاطئ، أو موضعٌ واحدٌ من اثنين، أو مرساةٌ
-    على سطر الكثافة المضغوطة، أو هامشٌ داخليٌّ يضاعف الفجوة. فهنا: السطورُ المحذوفةُ هي سطورُ
-    الرقم ‎4‎ وحدَها، والمُضافةُ (غيرُ التعليق) هي نفسُها بالرقم المصمَّم، وكلُّ مُضافٍ ASCII
-    (فحصُ hygiene في المنبع — مراجعةُ الشيفرة).
-    """
-    import difflib
-    import importlib.util
-    import shutil
-    import tempfile
-    patcher = os.path.join(ROOT, "build", "patch_floating_gap.py")
-    _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True
-    try:
-        spec = importlib.util.spec_from_file_location("_mihrab_floating_gap", patcher)
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-    finally:
-        sys.dont_write_bytecode = _dwb
-    gap = FLOATING_GAP_DESIGN_PX
-    assert mod.GAP_PX == gap, f"GAP_PX = {mod.GAP_PX} والتصميمُ {gap}px"
-
-    classes = sorted(_glass_theme_classes().values())
-    up = 4
-    lsvc = "\treturn layoutService.isModernUICompact() ? COMPACT_FLOATING_PANEL_{}MARGIN : {}FLOATING_PANEL_MARGIN;"
-    imp_layout = ("import { Position, Parts, PartOpensMaximizedOptions, IWorkbenchLayoutService, positionFromString, "
-                  "positionToString, partOpensMaximizedFromString, PanelAlignment, ActivityBarPosition, LayoutSettings, "
-                  "MULTI_WINDOW_PARTS, SINGLE_WINDOW_PARTS, ZenModeSettings, EditorTabsMode, EditorActionsLocation, "
-                  "shouldShowCustomTitleBar, isHorizontal, isMultiWindowPart, IPartVisibilityChangeEvent, "
-                  "isFloatingTopEdgeExposed, ModernUIDensity")
-    imp_splash = "import { {}IWorkbenchLayoutService, Parts, Position } from '../../../services/layout/browser/layoutService.js';"
-    mihrab = "isMihrabFloatingGap(layoutService) ? MIHRAB_FLOATING_PANEL_MARGIN : "
-    # لكلّ ملفّ: (السطورُ المحذوفة، سطورُ الشيفرة المضافة — بلا التعليقات). مكتوبةٌ هنا من التصميم لا من المُرقِّع.
-    expect = {
-        "layoutService.ts": (
-            [lsvc.format("", ""), lsvc.format("OUTER_", "")],
-            [f"export const MIHRAB_FLOATING_PANEL_MARGIN = {gap};",
-             "export const MIHRAB_FLOATING_GAP_THEME_CLASSES: readonly string[] = [<classes>];",
-             "export function isMihrabFloatingGap(layoutService: IWorkbenchLayoutService): boolean {",
-             "\tconst classList = layoutService.mainContainer.classList;",
-             "\treturn MIHRAB_FLOATING_GAP_THEME_CLASSES.some(c => classList.contains(c));",
-             "}", "",
-             lsvc.format("", mihrab),
-             lsvc.format("OUTER_", mihrab)]),
-        "floatingPanels.css": (
-            [],
-            ["",
-             ".monaco-workbench.floating-panels:is(<css-classes>):not(.modern-ui-compact) {",
-             f"\t--modern-ui-floating-card-margin: {gap}px;",
-             f"\t--modern-ui-floating-card-outer-margin: {gap}px;",
-             f"\t--modern-ui-floating-card-statusbar-margin: {gap}px;",
-             "}"]),
-        "layout.ts": (
-            [imp_layout + " } from '../services/layout/browser/layoutService.js';"],
-            [imp_layout + ", getFloatingPanelMargin } from '../services/layout/browser/layoutService.js';",
-             "",
-             "\t\tlet floatingGap = getFloatingPanelMargin(this);",
-             "\t\tthis._register(this.themeService.onDidColorThemeChange(() => {",
-             "\t\t\tconst gap = getFloatingPanelMargin(this);",
-             "\t\t\tif (gap !== floatingGap) {",
-             "\t\t\t\tfloatingGap = gap;",
-             "\t\t\t\tif (this.initialized && this.isFloatingPanelsEnabled()) {",
-             "\t\t\t\t\tqueueMicrotask(() => {",
-             "\t\t\t\t\t\tif (!this.disposed) {",
-             "\t\t\t\t\t\t\tthis.workbenchGrid.layout(this._mainContainerDimension.width, this._mainContainerDimension.height, 1, 1);",
-             "\t\t\t\t\t\t\tthis.layout();",
-             "\t\t\t\t\t\t}", "\t\t\t\t\t});",
-             "\t\t\t\t}", "\t\t\t}", "\t\t}));"]),
-        "activitybarPart.ts": (
-            [],
-            ["\tprivate floatingGap = getFloatingPanelMargin(this.layoutService);",
-             "\tprotected override onThemeChange(theme: IColorTheme): void {",
-             "\t\tsuper.onThemeChange(theme);",
-             "\t\tconst gap = getFloatingPanelMargin(this.layoutService);",
-             "\t\tif (gap !== this.floatingGap) {",
-             "\t\t\tthis.floatingGap = gap;",
-             "\t\t\tif (this.layoutService.isFloatingPanelsEnabled()) {",
-             "\t\t\t\tthis._onDidChange.fire(undefined);",
-             "\t\t\t}",
-             "\t\t}", "\t}", ""]),
-        "themeService.ts": ([], ["\t\tfloatingGap?: number;"]),
-        "contrib/splash/browser/partsSplash.ts": (
-            [imp_splash.replace("{}", "")],
-            [imp_splash.replace("{}", "getFloatingPanelMargin, "),
-             "\t\t\t\tfloatingGap: getFloatingPanelMargin(this._layoutService),"]),
-        "electron-browser/workbench/partsSplash.ts": (
-            [f"\t\tfloatingMargin: compact ? 0 : {up},", f"\t\tfloatingOuterMargin: compact ? 0 : {up},"],
-            [f"\tconst gap = typeof layoutInfo.floatingGap === 'number' ? layoutInfo.floatingGap : {up};",
-             "\t\tfloatingMargin: compact ? 0 : gap,", "\t\tfloatingOuterMargin: compact ? 0 : gap,"]),
-    }
-
-    def key(rel):
-        hits = [k for k in expect if rel.endswith("/" + k)]
-        assert len(hits) == 1, f"هدفُ المُرقِّع {rel} لا يقابل موضعًا واحدًا من التصميم ({hits})"
-        return hits[0]
-    rels = [rel for rel, _m, _e in mod.FILES]
-    assert sorted(key(r) for r in rels) == sorted(expect), f"أهدافُ المُرقِّع {rels} لا المواضعُ السبعة"
-    snap = os.path.join(ROOT, "tests", "apply", "snapshot")
-
-    def run(tree, rels_):
-        before_ = {}
-        for rel in rels_:
-            src, dst = os.path.join(snap, *rel.split("/")), os.path.join(tree, *rel.split("/"))
-            os.makedirs(os.path.dirname(dst), exist_ok=True)
-            shutil.copyfile(src, dst)
-            before_[rel] = _read(src)
-        return before_, subprocess.run([sys.executable, "-B", patcher, tree], capture_output=True,
-                                       text=True, encoding="utf-8", errors="replace")
-    tmp = tempfile.mkdtemp(prefix="mihrab-gap-")
-    try:
-        before, r = run(tmp, rels)
-        assert r.returncode == 0, f"المُرقِّعُ خرج {r.returncode} على اللقطة: {(r.stderr or r.stdout).strip()[:300]}"
-        after = {rel: _read(os.path.join(tmp, *rel.split("/"))) for rel in rels}
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
-
-    # الأصنافُ التي كتبها المُرقِّع = ما تشتقّه الاختباراتُ من package.json (لا قائمتان تتباعدان).
-    m = re.search(r"MIHRAB_FLOATING_GAP_THEME_CLASSES: readonly string\[\] = \[([^\]]*)\];",
-                  after[next(r_ for r_ in rels if r_.endswith("layoutService.ts"))])
-    assert m, "قائمةُ أصناف السمات غائبةٌ من layoutService.ts"
-    written = re.findall(r"'([^']+)'", m.group(1))
-    assert sorted(written) == classes, f"أصنافُ المُرقِّع {written} لا أصنافُ سمتَي الزجاج {classes}"
-    subst = {"<classes>": m.group(1), "<css-classes>": ", ".join("." + c for c in written)}
-
-    for rel in rels:
-        want_del, want_add = expect[key(rel)]
-        want_add = [a.replace("<classes>", subst["<classes>"]).replace("<css-classes>", subst["<css-classes>"])
-                    for a in want_add]
-        diff = list(difflib.unified_diff(before[rel].splitlines(), after[rel].splitlines(), n=0, lineterm=""))
-        dels = [d[1:] for d in diff if d.startswith("-") and not d.startswith("---")]
-        adds = [d[1:] for d in diff if d.startswith("+") and not d.startswith("+++")]
-        # التعليقُ سطرٌ يبدأ بـ`//` أو `/*` (كلُّ تعليقٍ مُدرَجٍ سطرٌ واحدٌ أو سطورُ `//`)، أو ذيلٌ `// mihrab-theme-gap…`
-        # بعد شيفرة يُقصّ قبل المقارنة. والأقواسُ تُقارَن كسائر السطور (مراجعةُ الشيفرة: كان إسقاطُها يُرخي الحارس).
-        code = [re.sub(r"\s*// " + re.escape(mod.MARK) + r".*$", "", a) for a in adds
-                if not a.strip().startswith(("//", "/*"))]
-        # والسطرُ الفارغُ لا يُقارَن، والقوسُ الوحيدُ يُقارَن **عددًا ونوعًا** لا موضعًا: موضعُهما في الفرق يتبع محاذاةَ
-        # difflib بين أقواسٍ متطابقة لا الرقعة (قِيس: قوسُ كتلة CSS المضافة يُحاذى قبلها). فقوسٌ ناقصٌ أو زائدٌ يُمسَك.
-        def norm(xs):
-            braces = ("}", "}));", "});")
-            return ([x for x in xs if x.strip() and x.strip() not in braces],
-                    sorted(x.strip() for x in xs if x.strip() in braces))
-        assert norm(dels) == norm(want_del), f"{rel}: حُذف {dels} لا {want_del}"
-        assert norm(code) == norm(want_add), f"{rel}: أُضيف {code} لا {want_add}"
-        bad = [a for a in adds if not a.isascii()]
-        assert not bad, f"{rel}: سطرٌ مُضافٌ غيرُ ASCII (يُسقط hygiene المنبع): {bad[0][:80]!r}"
-
-    # شجرةٌ مُرقَّعةٌ بالصيغة القديمة (القسم 2: ثابتٌ ‎10‎ لكلّ السمات) تُرفَض لا تُتخطّى (مراجعةُ الشيفرة).
-    tmp = tempfile.mkdtemp(prefix="mihrab-gap-old-")
-    try:
-        lsvc_rel = next(r_ for r_ in rels if r_.endswith("layoutService.ts"))
-        _b, _r = run(tmp, rels)
-        path = os.path.join(tmp, *lsvc_rel.split("/"))
-        shutil.copyfile(os.path.join(snap, *lsvc_rel.split("/")), path)
-        with open(path, "a", encoding="utf-8", newline="") as f:
-            f.write("\n// " + mod.OLD_MARK + ": old\n")
-        for rel in rels:  # البقيّةُ نظيفة
-            if rel != lsvc_rel:
-                shutil.copyfile(os.path.join(snap, *rel.split("/")), os.path.join(tmp, *rel.split("/")))
-        r = subprocess.run([sys.executable, "-B", patcher, tmp], capture_output=True,
-                           text=True, encoding="utf-8", errors="replace")
-        assert r.returncode != 0 and "الصيغة القديمة" in (r.stderr + r.stdout), (
-            "شجرةٌ بوسم الرقعة القديمة لم تُرفَض — تبقى الفجوةُ ‎10‎ في كلّ السمات صامتةً")
-        untouched = [rel for rel in rels if rel != lsvc_rel
-                     and mod.MARK in _read(os.path.join(tmp, *rel.split("/")))]
-        assert not untouched, f"رُفضت الشجرةُ بعد أن كُتب في {untouched} — نصفُ رقعة"
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+# ───────── L0-فجوة: ما يكتبه مُرقِّعُ فجوة البطاقات، لا أين تقع مراسيه ← lint_checks/gap.py (يُستورَد هنا ليبقى ترتيبُ الفحوص) ─────────
+from lint_checks import gap  # noqa: E402,F401
 
 
 # ───────── L0-بطاقة/قوائم: ما يكتبه مُرقِّعا القسم 3 ─────────
@@ -730,6 +555,222 @@ def _gated_rules(body):
             if part.startswith(_GLASS_GATE):
                 out.append((part[len(_GLASS_GATE):], dict(_css_decls(decls))))
     return out
+
+
+def _window_controls_patched():
+    """يُطبَّق مُرقِّعُ أزرار النافذة على نسخةٍ من اللقطة، ويعاد (الوحدة، {المسار: النصّ المرقَّع})."""
+    import shutil
+    import tempfile
+    wc = _load_build_module("patch_glass_window_controls.py", "_mihrab_window_controls")
+    want = sorted([wc.WINDOW_REL, wc.RELAUNCHER_REL, wc.DESKTOP_REL, wc.TITLEBAR_REL, wc.SESSIONS_TITLEBAR_REL])
+    have = sorted(rel for rel, _m, _e in wc.FILES)
+    assert have == want, (f"مُرقِّعُ أزرار النافذة يمسّ {have} لا {want} — نافذةُ الوكلاء تبني الأزرارَ نفسَها، "
+                          "والافتراضُ المعلَن والقرارُ وطلبُ إعادة التشغيل ملفّاتٌ لا تفترق")
+    snap = os.path.join(ROOT, "tests", "apply", "snapshot")
+    tmp = tempfile.mkdtemp(prefix="mihrab-wco-")
+    try:
+        for rel, _m, _e in wc.FILES:
+            dst = os.path.join(tmp, *rel.split("/"))
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copyfile(os.path.join(snap, *rel.split("/")), dst)
+        r = subprocess.run([sys.executable, "-B", os.path.join(ROOT, "build", "patch_glass_window_controls.py"), tmp],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+        assert r.returncode == 0, f"مُرقِّعُ أزرار النافذة خرج {r.returncode}: {(r.stderr or r.stdout).strip()[:300]}"
+        return wc, {rel: _read(os.path.join(tmp, *rel.split("/"))) for rel, _m, _e in wc.FILES}
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+@check("أزرارُ النافذة: ‏getWindowControlsStyle المرقَّعةُ تُشغَّل بجدول حالات — custom ما لم يضبطها المستخدم، بقرارٍ واحدٍ في العمليّة الرئيسيّة والمحرّر، وطلبُ إعادة التشغيل يتبع النمطَ الفعليّ")
+def _glass_window_controls_output():
+    """يُشغَّل المُرقِّعُ على نسخةٍ من اللقطة، ثمّ **تُنفَّذ** الدالّةُ المرقَّعة نفسُها في node (بعد نزع أنواعها) بإعداداتٍ
+    مزيّفةٍ بطبقاتٍ (افتراض/تطبيق/مستخدم) يُشتقّ منها ‏`getValue` و‏`inspect` معًا: فالحارسُ يقيس السلوكَ لا نصًّا يُقرأ.
+
+    والقرارُ يُقرأ في طرفين يجب ألّا يفترقا (وإلّا رُسمت الأزرارُ مرّتين أو لم تُرسم): العمليّةُ الرئيسيّة ترى
+    ‏`settings.json` الافتراضيَّ طبقةَ مستخدم، والمحرّرُ في ملفٍّ شخصيٍّ غيرِ افتراضيّ يرى الملفَّ نفسَه طبقةَ تطبيق
+    (‏`window.controlsStyle` بنطاق APPLICATION). فكلُّ قيمةٍ في الملفّ تُجرَّب بالرؤيتين وتُطلب منهما نتيجةٌ واحدة — وبقيمٍ
+    مختلفةٍ لـ‏`workbench.experimental.modernUI` التي لا تراها العمليّةُ الرئيسيّة (افتراضُها في المحرّر وحده)."""
+    import shutil
+    wc, patched = _window_controls_patched()
+    snap = os.path.join(ROOT, "tests", "apply", "snapshot")
+    win, rel_src = patched[wc.WINDOW_REL], patched[wc.RELAUNCHER_REL]
+    for rel, text in patched.items():
+        before = set(_read(os.path.join(snap, *rel.split("/"))).splitlines())
+        added = [ln for ln in text.splitlines() if ln not in before]  # كلُّ سطرٍ مُضاف، لا ما فيه الوسمُ وحده
+        assert added, f"{rel}: لم يُضِف المُرقِّعُ سطرًا"
+        bad = [ln for ln in added if not ln.isascii()]
+        assert not bad, f"{rel}: سطرٌ مُضافٌ غيرُ ASCII (يُسقط hygiene المنبع): {bad[0][:80]!r}"
+    # القرارُ يقرأ طبقتين من ‏IConfigurationValue: اسمٌ يتغيّر في المنبع لا يُصرَّف — يُكتشَف هنا لا بعد ساعاتٍ من البناء.
+    cfg = _read(os.path.join(snap, "src", "vs", "platform", "configuration", "common", "configuration.ts"))
+    iface = re.search(r"export interface IConfigurationValue<T> \{(.*?)\n\}", cfg.replace("\r\n", "\n"), re.S)
+    assert iface, "IConfigurationValue غيرُ موجودةٍ في configuration.ts (اللقطة)"
+    for field in ("userValue", "applicationValue"):
+        assert re.search(rf"\breadonly {field}\?: T;", iface.group(1)), (
+            f"IConfigurationValue بلا {field}: الرقعةُ تقرؤها ولا تُصرَّف")
+
+    m = re.search(r"export function getWindowControlsStyle\(configurationService: IConfigurationService\): WindowControlsStyle \{\n(.*?)\n\}\n",
+                  win.replace("\r\n", "\n"), re.S)
+    assert m, "لم تُعثَر getWindowControlsStyle في window.ts المرقَّع"
+    assert wc.MARK in m.group(1), "getWindowControlsStyle المستخرَجةُ بلا وسم الرقعة — يُختبَر جسمُ المنبع لا المرقَّع"
+    body = re.sub(r"\b(getValue|inspect)<[^>()]*>\(", r"\1(", m.group(1))
+    assert "<" not in re.sub(r"//.*", "", body), f"بقي نوعٌ لم يُنزَع من الدالّة: {body[:200]}"
+    script = r"""
+const [body, cases, defExpr] = [process.argv[1], JSON.parse(process.argv[2]), process.argv[3]];
+const WindowControlsStyle = { NATIVE: 'native', CUSTOM: 'custom', HIDDEN: 'hidden' };
+const TitlebarStyle = { NATIVE: 'native', CUSTOM: 'custom' };
+const KEY = 'window.controlsStyle';
+// the registered default (desktop.contribution) exists in the workbench only: the main process has no registry entry
+const registered = mac => new Function('isMacintosh', 'return (' + defExpr + ');')(mac);
+const out = cases.map(c => {
+  // layers of window.controlsStyle: application (non-default profile), user; default only in the workbench
+  const dflt = c.renderer ? registered(!!c.mac) : (c.mainDefault ?? undefined);  // main: no registry, or a default it may gain
+  const layers = { defaultValue: dflt, applicationValue: c.application ?? undefined, userValue: c.user ?? undefined };  // JSON null = not set
+  const value = c.user ?? c.application ?? dflt;
+  const svc = {
+    getValue: k => k === 'window' ? { controlsStyle: value } : k === KEY ? value : (k in c.settings ? c.settings[k] : undefined),
+    inspect: k => k === KEY ? { ...layers, value } : { value: k in c.settings ? c.settings[k] : undefined },
+  };
+  const f = new Function('configurationService', 'isWeb', 'isMacintosh', 'getTitleBarStyle', 'WindowControlsStyle', 'TitlebarStyle', body);
+  return f(svc, !!c.web, !!c.mac, () => c.titleBar ?? TitlebarStyle.CUSTOM, WindowControlsStyle, TitlebarStyle);
+});
+console.log(JSON.stringify({ out, declared: [registered(false), registered(true)] }));
+"""
+    # الافتراضُ المعلَن في محرّر الإعدادات (‏desktop.contribution) — يراه المحرّرُ وحده.
+    desk = patched[wc.DESKTOP_REL].replace("\r\n", "\n")
+    blk = re.search(r"'window\.controlsStyle': \{\n(.*?)\n\t\t\t\},", desk, re.S)
+    assert blk, "لم تُعثَر كتلةُ window.controlsStyle في desktop.contribution المرقَّع"
+    dm = re.search(r"^\t+'default': (.+?),(?:\s*//.*)?$", blk.group(1), re.M)
+    assert dm, "كتلةُ window.controlsStyle بلا 'default'"
+    MUI = "workbench.experimental.modernUI"
+    cases = []  # (الوصف، الحالة، المتوقَّع)
+    for in_file, want in ((None, "custom"), ("native", "native"), ("custom", "custom"), ("hidden", "hidden")):
+        for mui in (None, True, False):  # الرئيسيّةُ لا ترى افتراضَ المحرّر؛ والتجاربُ تغيّره فيه
+            st = {} if mui is None else {MUI: mui}
+            label = f"الملفّ {in_file or 'بلا قيمة'}، الواجهةُ الحديثة {mui}"
+            cases.append((f"{label} — كما تراه العمليّةُ الرئيسيّة", {"settings": st, "user": in_file}, want))
+            # ولا يرتبط الحارسُ بأنّ الرئيسيّة بلا افتراض: لو عرفت افتراضَ المنبع ‏native لبقي القرارُ واحدًا.
+            cases.append((f"{label} — كما تراها الرئيسيّةُ بافتراض native", {"settings": st, "user": in_file, "mainDefault": "native"}, want))
+            cases.append((f"{label} — كما يراه المحرّر", {"settings": st, "user": in_file, "renderer": True}, want))
+            cases.append((f"{label} — كما يراه محرّرُ ملفٍّ شخصيٍّ آخر",
+                          {"settings": st, "application": in_file, "renderer": True}, want))
+    cases += [
+        ("macOS بلا قيمة", {"settings": {}, "mac": True}, "native"),
+        ("macOS بلا قيمة في المحرّر", {"settings": {}, "mac": True, "renderer": True}, "native"),
+        ("الويب بلا قيمة", {"settings": {}, "web": True}, "native"),
+        ("شريطُ عنوان النظام بلا قيمة", {"settings": {}, "titleBar": "native"}, "native"),
+    ]
+    node = shutil.which("node")
+    assert node, "node غيرُ موجود — الحارسُ يُنفِّذ الدالّةَ المرقَّعة ولا يكتفي بقراءتها"
+    res = subprocess.run([node, "-e", script, body, json.dumps([c for _d, c, _w in cases]), dm.group(1)],
+                         capture_output=True, text=True, encoding="utf-8", errors="replace")
+    assert res.returncode == 0, f"تنفيذُ getWindowControlsStyle فشل: {res.stderr.strip()[:300]}"
+    result = json.loads(res.stdout)
+    wrong = [f"{d}: {g} لا {w}" for (d, _c, w), g in zip(cases, result["out"]) if g != w]
+    assert not wrong, "getWindowControlsStyle المرقَّعة: " + " · ".join(wrong[:4])
+    # الافتراضُ المعلَن = ما تعيده الدالّةُ بلا قيمة. وإلّا فاختيارُ native في محرّر الإعدادات «يُعاد إلى الافتراض»
+    # (‏settingsEditor2: القيمةُ المساوية للافتراض تُحذف) فلا يُكتب، وتبقى الأزرارُ مرسومةً والواجهةُ تقول native.
+    assert result["declared"] == ["custom", "native"], (
+        f"الافتراضُ المعلَن لـwindow.controlsStyle ‏{dm.group(1)} يعطي {result['declared']} (ويندوز/لينكس، macOS) "
+        "لا [custom, native]: محرّرُ الإعدادات يكذب، واختيارُ native منه لا يُكتب")
+    # والرجوعُ موثَّقٌ حيث يقرؤه المستخدم ما دام الافتراضُ custom: ملاحظاتُ الإصدار تُكتب يومَ صدوره، فقسمُ الموقع هو
+    # ما يبقى قابلًا للفحص (مراجعةُ التجربة).
+    ui = _read(os.path.join(ROOT, "site", "content", "interface.md"))
+    sec = re.search(r"^## أزرار النافذة[^\n]*\n(.*?)(?=^## |\Z)", ui, re.M | re.S)
+    assert sec and "`window.controlsStyle`" in sec.group(1) and "`native`" in sec.group(1), (
+        "site/content/interface.md بلا قسم «أزرار النافذة» يقول كيف يعود المستخدمُ إلى أزرار النظام (‏window.controlsStyle ← native)")
+
+    rl = rel_src.replace("\r\n", "\n")
+    imp = re.search(r"import \{([^}]*)\} from '\.\./\.\./\.\./\.\./platform/window/common/window\.js';", rl)
+    assert imp and re.search(r"\bgetWindowControlsStyle\b", imp.group(1)), (
+        "relauncher يستدعي getWindowControlsStyle ولا يستوردها — لا يُصرَّف (يُكتشَف بعد ساعاتٍ من البناء)")
+    settings = re.search(r"private static SETTINGS = \[(.*?)\];", rl, re.S)
+    assert settings and "'window.controlsStyle'" in settings.group(1), "لم تُعثَر SETTINGS في relauncher"
+    assert "modernUI" not in settings.group(1), (
+        "طلبُ إعادة التشغيل يُصغي إلى الواجهة الحديثة: تبديلُها يسأل عن إعادة تشغيلٍ لا تغيّر الأزرار")
+    obs = re.findall(r"this\.controlsStyle\.handleChange\(([^;]*)\)\);", rl)
+    assert obs == ["getWindowControlsStyle(this.configurationService)"], (
+        f"طلبُ إعادة التشغيل يراقب {obs} لا النمطَ الفعليّ (‏getWindowControlsStyle): كتابةُ custom وهو الفعليُّ تسأل بلا داعٍ")
+
+
+@check("أسماءُ أزرار النافذة: تلميحٌ واسمٌ لقارئ الشاشة لكلّ زرٍّ في نافذتَي المحرّر والوكلاء، يتبع التكبيرَ، وعربيّتُه في حزمة اللغة")
+def _window_controls_labels():
+    """الأزرارُ المرسومة يبنيها المنبعُ ‏`div` بلا اسم، وأزرارُ النظام كانت مسمّاة: فقدُ الاسم تراجعٌ في الإتاحة لكلّ
+    مستخدم. يُقاس في الملفّين المرقَّعين: كلُّ زرٍّ له ‏title و‏role و‏aria-label مترجَمة، و‏onDidChangeWindowMaximized
+    **تُنفَّذ** فيُطلب «استعادة» مكبَّرةً و«تكبير» غيرَ مكبَّرة. والعربيّةُ في الملفّ التكميليّ بنصّ الإنجليزيّة، ومفاتيحُنا
+    غائبةٌ عن حزمة اللغة (المفتاحُ يفوز على النصّ)، ووصفُ الإعداد العربيّ يذكر الافتراضَ وطريقَ الرجوع."""
+    import shutil
+    wc, patched = _window_controls_patched()
+    node = shutil.which("node")
+    assert node, "node غيرُ موجود — الحارسُ يُنفِّذ onDidChangeWindowMaximized المرقَّعة"
+    script = r"""
+const body = process.argv[1];
+const el = () => { const a = {}; return { classList: { add() {}, remove() {} }, title: '', setAttribute(k, v) { a[k] = v; }, attrs: a }; };
+const ThemeIcon = { asClassNameArray: () => [] };
+const Codicon = { chromeMaximize: 1, chromeRestore: 2 };
+const localize = (key, msg) => key + '|' + msg;
+const run = (self, maximized, calls) => new Function('maximized', 'ThemeIcon', 'Codicon', 'localize', 'hide', 'show', body)
+  .call(self, maximized, ThemeIcon, Codicon, localize, () => calls.push('hide'), () => calls.push('show'));
+// one element through the real sequence: restored, maximized, restored again
+const self = { maxRestoreControl: el(), resizer: undefined };
+const seq = [false, true, false].map(m => { run(self, m, []); return { title: self.maxRestoreControl.title, aria: self.maxRestoreControl.attrs['aria-label'] }; });
+// a window whose controls are not drawn (native title bar, macOS): no control, a resizer may still exist
+const calls = []; let threw = null;
+try { run({ maxRestoreControl: undefined, resizer: {} }, true, calls); } catch (e) { threw = String(e); }
+console.log(JSON.stringify({ seq, threw, calls }));
+"""
+    line = lambda t, text: re.search(r"^\t+" + re.escape(text), t, re.M)  # سطرٌ حيّ، لا داخل تعليق
+    lab = lambda key: f"{key}|{wc.LABELS[key][0]}"
+    for rel in (wc.TITLEBAR_REL, wc.SESSIONS_TITLEBAR_REL):
+        t = patched[rel].replace("\r\n", "\n")
+        assert re.search(r"^import \{[^}]*\blocalize\b[^}]*\} from '[./]+nls\.js';", t, re.M), (
+            f"{rel}: يستدعي localize ولا يستوردها — لا يُصرَّف (يُكتشَف بعد ساعاتٍ من البناء)")
+        for var, key in (("minimizeIcon", wc.KEY_MINIMIZE), ("closeIcon", wc.KEY_CLOSE), ("this.maxRestoreControl", wc.KEY_MAXIMIZE)):
+            named = (f"{var}.title = localize('{key}', \"{wc.LABELS[key][0]}\"); {var}.setAttribute('role', 'button'); "
+                     f"{var}.setAttribute('aria-label', {var}.title);")
+            # وزرُّ التكبير اسمُه الابتدائيّ عند الإنشاء: لا يتّكل على أنّ المنبعَ يستدعي المعالجَ أوّلَ مرّة.
+            assert line(t, named), f"{rel}: الزرُّ {var} بلا اسمٍ كامل عند إنشائه (title وrole وaria-label بـ{key})، أو السطرُ معطَّلٌ بتعليق"
+        m = re.search(r"\n\tprivate onDidChangeWindowMaximized\(maximized: boolean\): void \{\n(.*?)\n\t\}\n", t, re.S)
+        assert m, f"{rel}: لم تُعثَر onDidChangeWindowMaximized"
+        r = subprocess.run([node, "-e", script, m.group(1)], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        assert r.returncode == 0, f"{rel}: تنفيذُ onDidChangeWindowMaximized فشل: {r.stderr.strip()[:300]}"
+        got = json.loads(r.stdout)
+        mx, rs = lab(wc.KEY_MAXIMIZE), lab(wc.KEY_RESTORE)
+        want = [{"title": mx, "aria": mx}, {"title": rs, "aria": rs}, {"title": mx, "aria": mx}]
+        assert got["seq"] == want, f"{rel}: اسمُ زرّ التكبير لا يتبع الحال: {got['seq']} لا {want} (مستعادةً ثمّ مكبَّرةً ثمّ مستعادة)"
+        # الاسمُ داخل حارس الزرّ: نافذةٌ أزرارُها من النظام بلا maxRestoreControl، والمعالجُ يجري لها أيضًا (والمقبضُ معه).
+        assert got["threw"] is None and got["calls"] == ["hide"], (
+            f"{rel}: onDidChangeWindowMaximized بلا زرٍّ مرسوم {got['threw'] or got['calls']} — الاسمُ خارج حارس maxRestoreControl "
+            "يرمي في كلّ نافذةٍ بأزرار النظام ويُسقط معه المقبض")
+    # العربيّة: مفاتيحُنا ليست في حزمة اللغة، فالخَبزُ يأخذها من الملفّ التكميليّ بنصّ الإنجليزيّة حرفًا [NLS-01].
+    supplement = json.loads(_read(os.path.join(ROOT, "build", "mihrab_ar_supplement.json")))
+    pack = json.loads(_read(os.path.join(ROOT, "extensions", "language-pack-ar", "translations", "main.i18n.json")))["contents"]
+    pack_keys = {k for d in pack.values() if isinstance(d, dict) for k in d}
+    strings = [(key, en, ar) for key, (en, ar) in wc.LABELS.items()]
+    strings.append((wc.KEY_CONTROLS_STYLE, wc.CONTROLS_STYLE_TEXT, wc.CONTROLS_STYLE_AR))
+    strings += list(wc.CONTROLS_STYLE_ENUM)
+    desk = patched[wc.DESKTOP_REL].replace("\r\n", "\n")
+    blk = re.search(r"'window\.controlsStyle': \{\n(.*?)\n\t\t\t\},", desk, re.S)
+    assert blk, "لم تُعثَر كتلةُ window.controlsStyle في desktop.contribution المرقَّع"
+    assert line(blk.group(1), f"'description': localize('{wc.KEY_CONTROLS_STYLE}', \"{wc.CONTROLS_STYLE_TEXT}\")"), (
+        "وصفُ window.controlsStyle المرقَّع ليس النصَّ ذا المفتاح الجديد")
+    enum = re.search(r"^\t+'enum': \[(.*?)\],", blk.group(1), re.M)
+    descs = re.search(r"^\t+'enumDescriptions': \[[^\n]*\n(.*?)\n\t+\],", blk.group(1), re.M | re.S)
+    assert enum and descs, "كتلةُ window.controlsStyle بلا enum أو enumDescriptions حيّة"
+    # مفتاحُ شروحٍ واحد: لو أضافها المنبعُ يومًا لألحقت رقعتُنا ثانيًا باسمه — خطأُ تصريف (TS1117) لا يراه regex الأوّل.
+    dup = re.findall(r"'(?:markdownE|e)numDescriptions':", blk.group(1))
+    assert len(dup) == 1, f"كتلةُ window.controlsStyle فيها {len(dup)} مفتاحَ شروح — المنبعُ أضاف شروحَه فتكرّر المفتاح"
+    values = re.findall(r"'([a-z]+)'", enum.group(1))
+    got_desc = re.findall(r"^\t+localize\('([^']+)', \"([^\"]+)\"\),$", descs.group(1), re.M)
+    want_desc = [(k, en) for k, en, _ar in wc.CONTROLS_STYLE_ENUM]
+    assert got_desc == want_desc and [k.rsplit(".", 1)[1] for k, _en in got_desc] == values, (
+        f"شروحُ القيم {[k for k, _ in got_desc]} لا تقابل enum {values} بترتيبه — يُشرح native بشرح custom")
+    for key, en, ar in strings:
+        # مفتاحٌ موجودٌ في الحزمة يفوز على النصّ (‏bake_nls_arabic): فيورّث ترجمةً لمعنًى آخر.
+        assert key not in pack_keys, f"المفتاحُ {key} في حزمة اللغة: يفوز على الملفّ التكميليّ فيُترجَم بغير «{ar}»"
+        assert supplement.get(en) == ar, (
+            f"build/mihrab_ar_supplement.json: «{en[:50]}» ← {supplement.get(en)!r} لا «{ar[:40]}» — يظهر بالإنجليزيّة أو بمعنًى آخر")
+    for must in ("«native»", "لتعود", "افتراضيًّا", "ويندوز 11"):
+        assert must in wc.CONTROLS_STYLE_AR, f"وصفُ window.controlsStyle العربيّ لا يذكر «{must}» — لا يعرف المستخدمُ الافتراضَ ولا طريقَ الرجوع"
 
 
 @check("حبّتا شريط العنوان وشريط الحالة: بحوافّ البطاقات، خارجَ المضغوطة، وجهةُ أزرار النافذة في ورقة الاتّجاه")
@@ -1166,11 +1207,44 @@ def _identity_css_lint():
     # الاستثناءُ المنبعيُّ ضيّقٌ ومحروس: كلُّ صنفٍ فيه مثبَّتٌ بعقد L1 (وإلّا صارت قاعدتُه خاملةً بصمت إن أعاد
     # المنبعُ تسميتَه)، ولا يدخله صنفٌ نملكه.
     _IDENTITY_UPSTREAM = [t for t, _w, _d in getattr(M, "IDENTITY_UPSTREAM_TARGETS", ())]
+    def _pinned(t, contracts=M.UPSTREAM_CONTRACTS):
+        # بحدود الصنف: إبرةٌ فيها «codicon-vscode-insiders» لا تثبّت «codicon-vscode».
+        bound = re.compile(r"(?<![\w-])" + re.escape(t) + r"(?![\w-])")
+        if any(bound.search(n) for _r, n, _w in contracts):
+            return True
+
+        def has(rel, sub):
+            return any(r == rel and sub in n for r, n, _w in contracts)
+        # صنفُ رمزٍ (‏codicon-<المعرّف>) لا يَرِد حرفيًّا: يُشتقّ من سطر تسجيله بقالب iconsStyleSheet.ts وباني الأصناف
+        # في themables.ts — فالثلاثةُ معًا، كلٌّ في ملفّه، تثبّته.
+        ident = t[len("codicon-"):]
+        return (t.startswith("codicon-") and has("src/vs/base/common/codiconsLibrary.ts", f"register('{ident}', ")
+                and has("src/vs/platform/theme/browser/iconsStyleSheet.ts",
+                        ".codicon-${css.className(contribution.id)}:before {")
+                and has("src/vs/base/common/themables.ts", "'codicon-' + id"))
+    _derived = [("src/vs/platform/theme/browser/iconsStyleSheet.ts", ".codicon-${css.className(contribution.id)}:before {", ""),
+                ("src/vs/base/common/themables.ts", "'codicon-' + id", "")]
+    assert not _pinned("codicon-vscode", [("a.ts", "'codicon-vscode-insiders'", "")]), (
+        "_pinned يثبّت صنفًا بجزءٍ من صنفٍ أطول — «codicon-vscode» من «codicon-vscode-insiders» [VA-05]")
+    assert not _pinned("codicon-vscode", [("src/other.ts", "register('vscode', 0x1)", "")] + _derived), (
+        "_pinned يقبل سطرَ تسجيلٍ من ملفٍّ آخر غير codiconsLibrary.ts [VA-05]")
+    assert _pinned("codicon-vscode", [("src/vs/base/common/codiconsLibrary.ts", "register('vscode', 0x1)", "")] + _derived)
     for t in _IDENTITY_UPSTREAM:
-        assert any(t in needle for _r, needle, _w in M.UPSTREAM_CONTRACTS), (
+        assert _pinned(t), (
             f"الصنفُ المنبعيّ «{t}» في IDENTITY_UPSTREAM_TARGETS بلا عقدٍ في UPSTREAM_CONTRACTS — قاعدتُه في "
             f"{M.IDENTITY_CSS} تخمد بصمت إن أعاد المنبعُ تسميتَه؛ أضِف عقدًا [VA-05]")
         assert t not in IDENTITY_CLASSES, f"«{t}» مملوكٌ ومنبعيٌّ معًا — احذفه من أحد الجدولين [VA-05]"
+    def _upstream_part_ok(part):
+        # صنفٌ منبعيٌّ معلَنٌ في محدِّدٍ مركّبٍ واحد. و‏predefined-file-icon يعمّ رموزَ كلّ المحرّرات (تبويبُ الطرفيّة
+        # وغيرُه)، فلا يكفي وحده: يُقبل مقرونًا في المركّب نفسه بصنفٍ منبعيٍّ آخر (رمزِ VS Code).
+        for comp in re.split(r"[\s>+~]+", part):
+            hits = [t for t in _IDENTITY_UPSTREAM if re.search(r"\." + re.escape(t) + r"(?![\w-])", comp)]
+            if any(t != "predefined-file-icon" for t in hits):
+                return True
+        return False
+    assert not _upstream_part_ok(".predefined-file-icon::before"), (
+        "VA-05 يقبل «.predefined-file-icon» وحده — قاعدةٌ تُفرغ رموزَ كلّ المحرّرات تمرّ [VA-05]")
+    assert _upstream_part_ok(".predefined-file-icon.codicon-vscode::before") or "codicon-vscode" not in _IDENTITY_UPSTREAM
     body = _strip_css_comments(text)
     # القواعدُ في **كلّ عمق**: قراءةُ المستوى الأعلى وحده كانت تُعفي ما تحت ‏@media من الشرطَين كليهما
     # (محدِّدًا وخاصّيّاتٍ). ولا يُقبل من قواعد @ إلّا الشرطيّة (‏@media و‏@supports)؛ أمّا ‏@font-face و‏@keyframes
@@ -1194,8 +1268,7 @@ def _identity_css_lint():
             part = part.strip()
             if not part:
                 continue
-            assert any(idc in part for idc in IDENTITY_CLASSES) or any(
-                    re.search(r"\." + re.escape(t) + r"(?![\w-])", part) for t in _IDENTITY_UPSTREAM), (
+            assert any(idc in part for idc in IDENTITY_CLASSES) or _upstream_part_ok(part), (
                 f"محدّدٌ في {M.IDENTITY_CSS} لا يستهدف صنفَ هويّةٍ مملوكًا: «{part[:60]}» — "
                 f"أصنافُ الهويّة المعلَنة: {', '.join(IDENTITY_CLASSES)}، والمنبعيّةُ المعلَنة: "
                 f"{', '.join(_IDENTITY_UPSTREAM) or '—'} (‏IDENTITY_UPSTREAM_TARGETS)")
@@ -1225,7 +1298,7 @@ def _identity_css_wired():
 
     فالفصلُ لا يكتمل بإنشاء ملفّ، بل بأن يبلغ الحزمةَ. والمواضعُ الأربعةُ هي المسارُ كلُّه:
     التهيئة (‏`build.sh`) ← الحقن (‏`patch_bundle_extensions.py`) ← الاستيراد
-    (‏`patch_workbench_rtl.py`) ← ومزامنةُ التطوير (‏`dev_sync.py`).
+    (‏`patch_workbench_rtl.py`) ← ومزامنةُ التطوير (‏`dev_sync.py` بمنفِّذ البناء: يقيسه `_dev_sync_uses_executor`).
     """
     base = os.path.basename(M.IDENTITY_CSS)
     # المِجَسُّ **جذرُ الاسم** لا المسارُ الكامل: التهيئةُ والحقنُ يمرّان على الورقتين
@@ -1240,9 +1313,8 @@ def _identity_css_wired():
     for rel, needle, what in wiring:
         text = _read(os.path.join(ROOT, rel))
         assert needle in text, f"{what}: لا ذكرَ لـ«{needle}» في {rel} — ورقةُ الهويّة يتيمة [VA-05]"
-    # dev_sync يشتقّ الاسمَ من المانيفست لا يكتبه — فالفحصُ على المرجع لا على النصّ.
-    dev = _read(os.path.join(ROOT, "build/dev_sync.py"))
-    assert "IDENTITY_CSS" in dev, "dev_sync.py لا يزامن ورقةَ الهويّة — بيئةُ التطوير تفقد الشعار"
+    # ‏dev_sync لا ينسخ الأوراقَ بنفسه: يطبّق APPLY_STEPS بمنفِّذ البناء، فينسخها `shell_assets` كما في البناء
+    # (‏lint_checks/apply_plan.py: ‏_apply_shell_assets و_dev_sync_uses_executor).
     # **وترتيبُ الاستيراد جزءٌ من العقد لا تفصيل**: ورقةُ الهويّة تأتي ثانيةً كي تفوز عند
     # تساوي الخصوصيّة. وعكسُ السطرين تغييرٌ صامتٌ لا يُسقِط بناءً ولا مِجَسًّا.
     wb = _read(os.path.join(ROOT, "build/patch_workbench_rtl.py"))
@@ -2548,8 +2620,7 @@ def _glass_css_wired():
         loops = re.findall(r"for _sheet in ([^;]+);", _read(os.path.join(ROOT, rel)))
         assert loops and all(base[:-len(".css")] in l.split() for l in loops), (
             f"{rel}: حلقةُ `for _sheet in` لا تنسخ ورقةَ الزجاج: {loops}")
-    assert re.search(r"for rel in \([^)]*M\.GLASS_CSS[^)]*\)", _read(os.path.join(ROOT, "build/dev_sync.py"))), (
-        "dev_sync.py لا يزامن ورقةَ الزجاج — بيئةُ التطوير تُرى بلا زجاج")
+    # ومزامنةُ التطوير تنسخها بمنفِّذ البناء (‏apply_plan.py: ‏_dev_sync_uses_executor).
     assert "--mihrab-glass-tint" in _read(os.path.join(ROOT, "tests/bundle/check_injected.py")), (
         "مِجَسُّ ورقة الزجاج سقط من توكيدات L2 — لا دليلَ على وصولها إلى الحزمة")
 
@@ -7442,11 +7513,152 @@ def _css_rules(css, nested=False):
 _CHAT_ARCH_SLOT = ".chat-working-logo.chat-working-logo-no-icon"
 
 
+def _arch_mask_errors(props, arch_subpaths, where="قاعدة القوس"):
+    """أخطاءُ قناعَي القوس (‏mask و-webkit-mask) في خاصّيّات قاعدةٍ واحدة: رابطُ data: SVG مسارُه = ‏arch_subpaths."""
+    import re
+    import urllib.parse
+    errs = []
+    for prop in ("mask", "-webkit-mask"):
+        m = re.search(r'url\("data:image/svg\+xml,([^"]+)"\)', props.get(prop, ""))
+        d = re.search(r"\bd='([^']+)'", urllib.parse.unquote(m.group(1))) if m else None
+        if not d:
+            errs.append(f"لا قناعَ ‏{prop} بمسار SVG في {where} — انسخ مسارَ #mihrab-arch من الأصل")
+        elif " ".join(d.group(1).split()) != " ".join(arch_subpaths):
+            errs.append(f"مسارُ القوس في ‏{prop} ({where}) ≠ القوسِ المملوء في "
+                        "assets/branding/sessions/mihrab-sessions-icon.svg كاملًا بعموده — حدِّث القاعدةَ من الأصل")
+    return errs
+
+
+_CODICON_ARCH_CLASSES = ("codicon-vscode", "codicon-vscode-insiders", "codicon-vscode-outline",
+                         "codicon-vscode-insiders-outline")
+
+
+def _codicon_alias_errors(lib_ts, named_ts=""):
+    """كلُّ معرّفٍ يُسجَّل في codiconsLibrary.ts على حرفٍ من حروف VS Code (حروفُ أصناف _CODICON_ARCH_CLASSES) صنفُه
+    بين أصنافنا: اسمٌ جديدٌ للحرف نفسه يُظهر علامةَ VS Code تحت صنفٍ لا قاعدةَ له."""
+    import re
+    regs = re.findall(r"register\('([\w-]+)',\s*(0x[0-9a-fA-F]+)\)", lib_ts)
+    ours = {cp.lower() for i, cp in regs if f"codicon-{i}" in _CODICON_ARCH_CLASSES}
+    errs = []
+    if len(ours) != len(_CODICON_ARCH_CLASSES):
+        errs.append(f"ليس لكلّ صنفٍ في _CODICON_ARCH_CLASSES سطرُ تسجيلٍ في codiconsLibrary.ts ({len(ours)} حروف) — "
+                    "راجِع المعرّفات")
+    # والحرفُ الصريحُ في codicons.ts أيضًا (‏register('export', 0xebac)): فيه يضيف المنبعُ الرموزَ المنفردة.
+    all_regs = regs + re.findall(r"register\('([\w-]+)',\s*(0x[0-9a-fA-F]+)\)", named_ts)
+    drawers = {i: cp for i, cp in all_regs if cp.lower() in ours}
+    # والاسمُ المشتقّ بالاسم (‏codicons.ts: ‏register('dialog-error', 'error')) يرسم حرفَ الرمز الذي يسمّيه، ولو عبر
+    # سلسلة (‏b ← a ← vscode): يُتتبَّع حتى الثبات.
+    named = re.findall(r"register\('([\w-]+)',\s*'([\w-]+)'\)", lib_ts + "\n" + named_ts)
+    grew = True
+    while grew:
+        grew = False
+        for i, target in named:
+            if target in drawers and i not in drawers:
+                drawers[i] = f"اسمٌ لرمز «{target}»"
+                grew = True
+    for i, how in drawers.items():
+        if f"codicon-{i}" not in _CODICON_ARCH_CLASSES:
+            errs.append(f"المعرّفُ «{i}» يرسم حرفَ VS Code ({how}) ولا قاعدةَ له في القسم 35 — أضِف codicon-{i} إلى "
+                        "_CODICON_ARCH_CLASSES وإلى القاعدتين")
+    return errs
+
+
+def _codicon_arch_errors(css, arch_subpaths):
+    """أخطاءُ قوس محراب مكانَ رمز VS Code في خطّ الأيقونات (القسم 35). لكلّ صنفٍ قاعدتان في المستوى الأعلى:
+    ‏`.codicon.<الصنف>::before` كتلةٌ بحجم الحرف في وسط صندوقه، و`.predefined-file-icon.<الصنف>::before` (التبويب)
+    قناعٌ ‎13px‎ لا يمسّ صندوقَ التسمية. كلتاهما تُفرغ الحرفَ، بلون الموضع، وتصمد في الألوان القسريّة، ولا حركة."""
+    errs = []
+    rules = _css_rules(css)
+
+    def rule_for(want):
+        hits = [p for sel, p in rules if want in [s.strip() for s in _split_selector_list(sel)]]
+        return hits[-1] if hits else None
+    for cls in _CODICON_ARCH_CLASSES:
+        for kind, want, where in (("codicon", f".codicon.{cls}::before", "في الأيقونات"),
+                                  ("file", f".predefined-file-icon.{cls}::before", "في تبويب المحرّر ومنتقياته")):
+            p = rule_for(want)
+            if p is None:
+                errs.append(f"لا قاعدةَ في المستوى الأعلى (لا داخل @media) على «{want}» — يبقى رمزُ VS Code {where}")
+                continue
+            if p.get("content") != '""':
+                errs.append(f"المحتوى في «{want}» {p.get('content')!r} لا \"\" — حرفُ VS Code يبقى تحت القناع")
+            if kind == "codicon":
+                if (p.get("display"), p.get("width"), p.get("height"), p.get("margin")) != ("block", "1em", "1em", "0 auto"):
+                    errs.append(f"مقاسُ «{want}» ليس كتلةً بحجم الحرف في وسط صندوقه (‏display: block؛ width/height: 1em؛ "
+                                "margin: 0 auto) — القوسُ لا يحلّ محلَّ الرمز")
+            else:
+                if any(k in p for k in ("display", "width", "height", "padding", "margin")):
+                    errs.append(f"«{want}» يمسّ مقاسَ صندوق التسمية — ‎16px‎ وحشوتُه من المنبع، والقناعُ وحده يُحجَّم")
+                for prop in ("mask", "-webkit-mask"):
+                    if "center / 13px no-repeat" not in p.get(prop, ""):
+                        errs.append(f"قناعُ ‏{prop} في «{want}» ليس ‎13px‎ في الوسط — يمتدّ القوسُ على صندوق التسمية كلِّه")
+            if p.get("background-color") != "currentColor":
+                errs.append(f"لونُ «{want}» {p.get('background-color')!r} لا currentColor — القوسُ لا يتبع لونَ موضعه "
+                            "(العنصرُ المحدَّد، والسمة)")
+            if p.get("forced-color-adjust") != "preserve-parent-color":
+                errs.append(f"‏forced-color-adjust في «{want}» {p.get('forced-color-adjust')!r} لا preserve-parent-color — "
+                            "‏none تُعيد لونَ المؤلِّف في ألوان ويندوز القسريّة، وبلا قيمةٍ تصير الخلفيّةُ بلون اللوحة فيختفي القوس")
+            errs += _arch_mask_errors(p, arch_subpaths, f"«{want}»")
+    for sel, props in _css_rules(css, nested=True):
+        if "codicon-vscode" in sel and any(k in props for k in ("animation", "animation-name", "transition")):
+            errs.append(f"حركةٌ في «{sel}» — رمزُ القوس ساكنٌ كالحرف الذي يحلّ محلَّه")
+    return errs
+
+
+@check("رمزُ VS Code في خطّ الأيقونات قوسُ محراب: الحرفُ مُفرَغ، والقوسُ بمسار الأصل وحجمِ الحرف ولونِ موضعه [BR-07]")
+def _codicon_arch_css():
+    css = _read(os.path.join(ROOT, M.IDENTITY_CSS))
+    snap = os.path.join(ROOT, "tests", "apply", "snapshot", "src", "vs", "base", "common")
+    lib = _read(os.path.join(snap, "codiconsLibrary.ts"))
+    named = _read(os.path.join(snap, "codicons.ts"))
+    arch = _mihrab_arch_subpaths()
+    errs = _codicon_arch_errors(css, arch) + _codicon_alias_errors(lib, named)
+    assert not errs, " · ".join(errs) + f" ({M.IDENTITY_CSS}، القسم 35)"
+    # اختبارٌ ذاتيّ **في نصّ القسم 35 وحده**: تحويرٌ في قسمٍ سابقٍ لا يُحسب.
+    i = css.index("/* ── 35.")
+    head, sec = css[:i], css[i:]
+    wrapped = sec.replace(".codicon.codicon-vscode::before,\n", "@media (max-width: 1px) {\n.codicon.codicon-vscode::before,\n", 1)
+    wrapped = wrapped.replace("\n}\n\n.predefined-file-icon.codicon-vscode::before", "\n}\n}\n\n.predefined-file-icon.codicon-vscode::before", 1)
+    pulse = "\n@media (min-width: 1px) {\n.codicon.codicon-vscode::before {\n\tanimation: mihrab-pulse 1.6s infinite;\n}\n}\n"
+    for label, bad, frag in (
+            ("Insiders ساقط", sec.replace(",\n.codicon.codicon-vscode-insiders::before", "", 1), "codicon-vscode-insiders"),
+            ("الحرفُ باقٍ", sec.replace(".codicon.codicon-vscode-insiders-outline::before {\n\tcontent: \"\";",
+                                       ".codicon.codicon-vscode-insiders-outline::before {", 1), "المحتوى"),
+            ("مقاسٌ ثابت", sec.replace("\twidth: 1em;", "\twidth: 16px;", 1), "مقاسُ"),
+            ("بلا توسيط", sec.replace("\tmargin: 0 auto;\n", "", 1), "مقاسُ"),
+            ("لونٌ ثابت", sec.replace("background-color: currentColor;", "background-color: #1E8A79;", 1), "لونُ"),
+            ("ألوانٌ قسريّةٌ بـnone", sec.replace("forced-color-adjust: preserve-parent-color;", "forced-color-adjust: none;", 1),
+             "preserve-parent-color"),
+            ("مسارٌ آخر", sec.replace("A40 40 0 0 1 48 30", "A40 40 0 0 1 48 31"), "مسارُ القوس"),
+            ("تبويبٌ ساقط", sec.replace(",\n.predefined-file-icon.codicon-vscode-insiders::before", "", 1), "تبويب المحرّر"),
+            ("تبويبٌ بمقاس", sec.replace(".predefined-file-icon.codicon-vscode-insiders-outline::before {\n\tcontent: \"\";",
+                                        ".predefined-file-icon.codicon-vscode-insiders-outline::before {\n\tcontent: \"\";"
+                                        "\n\twidth: 1em;", 1), "يمسّ مقاسَ"),
+            ("تبويبٌ بقناعٍ ممتدّ", sec.replace("center / 13px no-repeat", "center / contain no-repeat", 1), "يمتدّ القوسُ"),
+            ("القاعدةُ مشروطة", wrapped, "لا قاعدةَ في المستوى الأعلى"),
+            ("نبضٌ تحت ‏@media", sec + pulse, "حركةٌ")):
+        assert bad != sec, f"مرساةُ الاختبار الذاتيّ «{label}» تغيّرت في القسم 35 من {M.IDENTITY_CSS} — حدِّثها"
+        e = _codicon_arch_errors(head + bad, arch)
+        assert any(frag in x for x in e), f"_codicon_arch_errors لا يعضّ على «{label}» ({e[:2]})"
+    alias = lib + "\n\tvscodeStable: register('vscode-stable', 0xec29),\n"
+    assert any("vscode-stable" in x for x in _codicon_alias_errors(alias, named)), (
+        "_codicon_alias_errors لا يعضّ على «اسمٌ آخر للحرف» (تسجيلٌ ثالثٌ لحرف VS Code)")
+    by_name = named + "\n\tchatVscode: register('chat-vscode', 'vscode'),\n"
+    assert any("chat-vscode" in x for x in _codicon_alias_errors(lib, by_name)), (
+        "_codicon_alias_errors لا يعضّ على «اسمٌ مشتقٌّ بالاسم» (‏register('chat-vscode', 'vscode') في codicons.ts)")
+    raw_cp = named + "\n\tvscodeMark: register('vscode-mark', 0xec29),\n"
+    assert any("vscode-mark" in x for x in _codicon_alias_errors(lib, raw_cp)), (
+        "_codicon_alias_errors لا يعضّ على «حرفٌ صريحٌ في codicons.ts» (‏register('vscode-mark', 0xec29))")
+    # الفرعُ قبل أصله في الملفّ: مرورٌ واحدٌ لا يكفي.
+    chain = named + "\n\tchatVscodeB: register('chat-vscode-b', 'chat-vscode'),\n\tchatVscode: register('chat-vscode', 'vscode'),\n"
+    assert any("chat-vscode-b" in x for x in _codicon_alias_errors(lib, chain)), (
+        "_codicon_alias_errors لا يعضّ على «سلسلةُ أسماء» (‏register('chat-vscode-b', 'chat-vscode'))")
+    assert not _codicon_alias_errors(lib, named), "_codicon_alias_errors يحمّر على المنبع النظيف"
+
+
 def _chat_arch_errors(css, arch_subpaths):
     """أخطاءُ قوس محراب في خانة مؤشّر «يعمل…» في ورقة الهويّة: الخانةُ ظاهرةٌ بلا مرشِّح، ووجهُ VS Code داخلها
     مخفيٌّ صراحةً، والقوسُ قناعٌ بلون descriptionForeground مسارُه = ‏arch_subpaths (من الأصل)، ولا حركةَ فيه."""
-    import re
-    import urllib.parse
     rules = dict(_css_rules(css))
     errs = []
     slot = rules.get(_CHAT_ARCH_SLOT, {})
@@ -7461,14 +7673,7 @@ def _chat_arch_errors(css, arch_subpaths):
     if mark.get("background-color") != "var(--vscode-descriptionForeground)":
         errs.append(f"لونُ القوس {mark.get('background-color')!r} لا var(--vscode-descriptionForeground) — لونٌ ثانويٌّ "
                     "يتبع السمة ويصمد في التباين العالي")
-    for prop in ("mask", "-webkit-mask"):
-        m = re.search(r'url\("data:image/svg\+xml,([^"]+)"\)', mark.get(prop, ""))
-        d = re.search(r"\bd='([^']+)'", urllib.parse.unquote(m.group(1))) if m else None
-        if not d:
-            errs.append(f"لا قناعَ ‏{prop} بمسار SVG في قاعدة القوس — انسخ مسارَ #mihrab-arch من الأصل")
-        elif " ".join(d.group(1).split()) != " ".join(arch_subpaths):
-            errs.append(f"مسارُ القوس في ‏{prop} ≠ القوسِ المملوء في assets/branding/sessions/mihrab-sessions-icon.svg "
-                        "كاملًا بعموده — حدِّث القاعدةَ من الأصل")
+    errs += _arch_mask_errors(mark, arch_subpaths)
     forced = [dict(_css_decls(d)) for sel, d, ats in _css_rules_in_context(_strip_css_comments(css))
               if " ".join(sel.split()) == _CHAT_ARCH_SLOT + "::before" and "@media (forced-colors: active)" in ats]
     if not any(f.get("forced-color-adjust") == "none" and f.get("background-color", "").lower() == "canvastext"

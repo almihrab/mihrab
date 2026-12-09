@@ -3,28 +3,30 @@
 """مزامنة طبقتَي محراب 2/3 إلى شجرة المنبع للتشغيل الحيّ (dev run) — لا بناء كامل.
 
 الغرض: رؤية محراب **حيًّا** بعد كلّ تعديل تصميم، دون دورة `build.sh` الكاملة (ساعات، ≥30GB).
-يجسّد الخطوات نفسها التي تحقنها كتلة INJECT في `patch_bundle_extensions.py` داخل build.sh
-المنبع، لكن مباشرةً على `.upstream/vscode` كي يلتقطها `scripts/code.bat` (وضع التطوير).
+الطبقةُ الثالثة يطبّقها **منفِّذُ البناء نفسُه** (‏`patches/apply.py`) على `.upstream/vscode` بوضع `dev`،
+بخطّة `APPLY_STEPS` وترتيبِها — فما يُرى في `scripts/code.bat` (وضع التطوير) هو ما يرقّعه البناء.
 
 ⚠️ **لا يكرّر قائمة الأهداف**: يشتقّ المرقِّعاتِ وأهدافَها من `patches/manifest.py`، وأصولَ الهويّة
 من `assets/branding/manifest.py` — مصدرَي الحقيقة اللذين يفحصهما L0/L1. إضافة مرقِّعٍ أو أصلٍ هناك تسري هنا تلقائيًّا، فلا ينجرف التشغيل الحيّ عن
 البناء الحقيقيّ (وهو الخطر الأوّل لأيّ مسار «مختصر»).
 
-الخطوات (كلّها idempotent — المرقِّعات تتخطّى إن وجدت وسمها):
-  1. ورقة الأنماط  patches/mihrab-rtl.css → src/vs/workbench/browser/media/
-  2. أصول الهوية   كلُّ صفٍّ في BRANDING_INJECT (‏resources/ وsrc/ وextensions/) من مصدره في BRANDING_STAGE
-  3. المرقِّعات      كلّ مرقِّع في PATCHERS على أهدافه
-  4. الامتدادات    extensions/mihrab-* + language-pack-ar → <منبع>/extensions/
-  5. الهوية        product-overrides/product.json مدموجًا فوق product.json المنبع
+الخطوات (كلّها تُعاد على الشجرة نفسها بلا ضرر):
+  1. أصول الهوية   كلُّ صفٍّ في BRANDING_INJECT (‏resources/ وsrc/ وextensions/) من مصدره في BRANDING_STAGE
+  2. الطبقة الثالثة  منفِّذُ `patches/apply.py` بوضع dev (يعادل `--mode dev --tree <المنبع>`): المرقِّعات ورُقَعُ المنبع والأوراقُ الثلاث والخطُّ العربيّ
+                   بترتيب البناء. المرقِّعاتُ تتخطّى ما وجدت وسمَه، والرقعةُ المطبَّقةُ سلفًا تُتخطّى باسمها،
+                   وأوّلُ فشلٍ يوقف المزامنةَ ويسمّي خطوتَه. ومرقِّعُ xterm يحتاج `npm ci` في الشجرة أوّلًا.
+  3. الامتدادات    extensions/mihrab-* + language-pack-ar → <منبع>/extensions/
+  4. الهوية        product-overrides/product.json مدموجًا فوق product.json المنبع
 
 الاستعمال:  python build/dev_sync.py [--upstream .upstream/vscode] [--revert]
-            --revert يُرجِع product.json وحده (الملفّات المُرقَّعة تُستعاد بـgit checkout).
+            --revert يُرجِع product.json وحده. وإرجاعُ الشجرة كلِّها: `git -C <المنبع> checkout HEAD -- .`
+            للمتتبَّع (‏HEAD لا الفهرس: احتياطُ --3way يسجّل الرقعةَ فيه)، والأوراقُ في media/ غيرُ متتبَّعة
+            فتُحذف باليد، وxterm في node_modules يعود بـ`npm ci`. أو أعِد build/prepare.sh.
 """
 import argparse
 import json
 import os
 import shutil
-import subprocess
 import sys
 
 for _s in (sys.stdout, sys.stderr):
@@ -42,30 +44,16 @@ B = manifests.branding(ROOT)
 import help_data  # noqa: E402
 import urls  # noqa: E402
 
-BUILD = os.path.join(ROOT, "build")
 # الامتدادات المحزومة (الطبقة 1) التي تُنسَخ إلى شجرة المنبع كامتدادات مدمجة.
 BUNDLED_EXTENSIONS = ("mihrab-shell", "mihrab-themes", "mihrab-icons", "mihrab-welcome",
                       "language-pack-ar")
 PRODUCT_BACKUP = "product.json.mihrab-orig"
+# منفِّذُ الطبقة الثالثة — هو نفسُه الذي سيطبّق به البناء.
+APPLY_PY = os.path.join(ROOT, "patches", "apply.py")
 
 
 def log(msg):
     print(f"▶ {msg}")
-
-
-def sync_css(up):
-    """ينسخ ورقتَي الأنماط: الاتّجاه ثمّ الهويّة [VA-05].
-
-    الاسمُ في الوجهة مشتقٌّ من اسم الملفّ في المصدر لا مكتوبًا حرفيًّا — فتبديلُ مسارٍ في
-    المانيفست ينتقل إلى هنا وحدَه، ولا يبقى اسمٌ قديمٌ يُنسَخ إليه صامتًا.
-    """
-    media = os.path.join(up, "src", "vs", "workbench", "browser", "media")
-    os.makedirs(media, exist_ok=True)
-    for rel in (M.CSS_PATCH, M.IDENTITY_CSS, M.GLASS_CSS):
-        src = os.path.join(ROOT, rel)
-        dst = os.path.join(media, os.path.basename(rel))
-        shutil.copyfile(src, dst)
-        log(f"ورقة الأنماط ← {os.path.relpath(dst, up)}")
 
 
 def asset_pairs():
@@ -94,49 +82,15 @@ def sync_assets(up):
     log(f"أصول الهوية: نُسِخ {n}")
 
 
-def apply_core_diffs(up):
-    """رُقَعُ المنبع (diff موحَّد) — تُطبَّق بـ`git apply --3way` كما في البناء الحقيقيّ.
+def apply_layer3(up):
+    """الطبقةُ الثالثة بمنفِّذ البناء (‏`patches/apply.py`) بوضع `dev`. ⇒ رمزُ خروجه (0 · 1 · 2).
 
-    مُتسامِحٌ مع «مطبَّقةٌ مسبقًا»: التشغيل الحيّ يُعاد على الشجرة نفسها مرارًا، و`git apply`
-    ليس idempotent. نفحص أوّلًا بـ`--check --reverse`: إن نجح فالرقعةُ فيها فعلًا."""
-    rc = 0
-    for diff_rel in getattr(M, "CORE_DIFFS", []):
-        patch = os.path.join(ROOT, *diff_rel.split("/"))
-        if not os.path.isfile(patch):
-            print(f"  ⚠️ رُقعةُ منبعٍ مفقودة (تخطٍّ): {diff_rel}", file=sys.stderr)
-            continue
-        name = os.path.basename(diff_rel)
-        rev = subprocess.run(["git", "apply", "--check", "--reverse", patch], cwd=up,
-                             capture_output=True)
-        if rev.returncode == 0:
-            print(f"  ⏭️ {name}: مطبَّقةٌ مسبقًا")
-            continue
-        p = subprocess.run(["git", "apply", "--3way", patch], cwd=up, capture_output=True,
-                           text=True, encoding="utf-8", errors="replace")
-        if p.returncode == 0:
-            print(f"  ✅ {name}: طُبِّقت")
-        else:
-            rc = 1
-            print(f"  ❌ {name}: {(p.stdout or p.stderr).strip()[:300]}")
-    return rc
-
-
-def sync_patchers(up):
-    rc = 0
-    for name, mode, targets in M.PATCHERS:
-        patcher = os.path.join(BUILD, name)
-        args = [os.path.join(up, *t.split("/")) for t in targets] if mode == "file" else [up]
-        for arg in args:
-            if mode == "file" and not os.path.isfile(arg):
-                print(f"  ⚠️ هدف مفقود (تخطٍّ): {os.path.relpath(arg, up)}", file=sys.stderr)
-                continue
-            p = subprocess.run([sys.executable, patcher, arg], capture_output=True, text=True,
-                               encoding="utf-8", errors="replace")
-            tag = "✅" if p.returncode == 0 else "❌"
-            print(f"  {tag} {name}: {(p.stdout or p.stderr).strip().splitlines()[-1] if (p.stdout or p.stderr).strip() else 'تمّ'}")
-            if p.returncode != 0:
-                rc = 1
-    return rc
+    يُحمَّل بمساره لا باسمه: `apply` اسمٌ عامٌّ قد يظلّله غيرُه في `sys.path`."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("_mihrab_apply", APPLY_PY)
+    A = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(A)
+    return A.run(list(M.APPLY_STEPS), M, ROOT, up, "dev")
 
 
 def sync_extensions(up):
@@ -222,16 +176,19 @@ def main():
         return 0
 
     print(f"═══ مزامنة محراب → {up} ═══")
-    sync_css(up)
     sync_assets(up)
-    rc = sync_patchers(up)
-    rc |= apply_core_diffs(up)
+    rc = apply_layer3(up)
+    if rc == 2:
+        print("═══ ❌ لم تبدأ الطبقةُ الثالثة — السببُ أعلاه. ولم يُرقَّع شيء، لكنّ أصولَ الهويّة نُسِخت قبلها ═══")
+        return rc
+    if rc:
+        print("═══ ❌ توقّفت المزامنة عند الطبقة الثالثة — الخطوةُ الفاشلة وسببُها أعلاه ═══")
+        return rc
     sync_extensions(up)
     sync_product(up)
-    print("═══ " + ("✅ جاهز للتشغيل الحيّ" if rc == 0 else "❌ فشل مرقِّع — راجع أعلاه") + " ═══")
-    if rc == 0:
-        print("التالي:  node tests/runtime/launch.mjs --build   (تصريف + إطلاق + لقطة)")
-    return rc
+    print("═══ ✅ جاهز للتشغيل الحيّ ═══")
+    print("التالي:  node tests/runtime/launch.mjs --build   (تصريف + إطلاق + لقطة)")
+    return 0
 
 
 if __name__ == "__main__":
