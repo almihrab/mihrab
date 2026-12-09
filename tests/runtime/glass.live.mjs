@@ -1363,6 +1363,85 @@ async function measurePicker(cdp, A, settingsPath, expectState) {
   if (!closed.open && s3["mihrab.appearance.accentColor"] === "custom" && s3["mihrab.appearance.customAccentColor"] === "#C04080") {
     ok("[الأداة] الاعتمادُ يكتب اللونَ ويغلقها");
   } else bad("[الأداة] الاعتمادُ يكتب اللون", JSON.stringify({ open: closed.open, s: s3 }).slice(0, 300));
+
+  // [AC-03/04] المظهرُ في الأداة (القسم 6ب-2): الشفافيّةُ ‏85 تكتب الكثافةَ ‏50 فتصير البطاقةُ ‎15%‎، وتقول الأداةُ ما يُخفَّف من
+  // التوهّج في كلّ سمة، و«مُصمَت» يُطفئ الزجاج، و‏Escape يعيد المظهرَ كلَّه؛ والاعتمادُ يكتب القوّةَ واللونَ معًا.
+  await measurePickerLook(cdp, settingsPath, { inFrame, act, open, waitFrame, settingOf, settings });
+}
+
+/**
+ * [AC-03/04] المظهرُ في أداة الالتقاط (يبدأ بعد اعتماد ‎#C04080‎ في الفاتحة). القيمُ المنتظرةُ حرفيّة: ‏glowOf لـ‎#C04080‎ بكثافة ‏50
+ * ‏‎62‎ في الفاتحة و‏‎84‎ في الداكنة (مقيسةٌ مرّةً وتُثبَّت — الحَكَمُ مستقلٌّ عن الشيفرة)، والبطاقةُ ‎15%‎ ثمّ ‎45%‎.
+ * والمفاتيحُ تُمحى في ‏finally: ‏measureLook يبدأ من الافتراض ولو أخفق ما هنا.
+ */
+async function measurePickerLook(cdp, settingsPath, { inFrame, act, open, waitFrame, settingOf, settings }) {
+  const OPACITY = "workbench.modernUIFrostedGlassOpacity", FROSTED = "workbench.modernUIFrostedGlass", GLOW = "mihrab.appearance.glowStrength";
+  const SOLID_HINT = "بطاقاتٌ مُصمَتةٌ بلا شفافيّةٍ ولا توهّج — ولونُ التطبيق باقٍ في الحوافّ والأزرار وشريط الحالة.";
+  const SOFT_85 = "يُخفَّف التوهّجُ ليبقى النصُّ مقروءًا: في الفاتحة 62٪، في الداكنة 84٪.";
+  const card = `(() => { const sb = document.querySelector(".part.sidebar"), w = document.querySelector(".monaco-workbench");
+    const c = sb ? getComputedStyle(sb, "::before").backgroundColor : ""; const inner = c.slice(c.indexOf("(") + 1, c.lastIndexOf(")"));
+    return { alpha: inner.includes("/") ? +parseFloat(inner.split("/").pop()).toFixed(3) : c.startsWith("rgba") ? +parseFloat(inner.split(",").pop()).toFixed(3) : 1,
+      frosted: w.classList.contains("modern-ui-frosted-glass") }; })()`;
+  const cardIs = async (alpha, frosted) => {
+    const t0 = Date.now();
+    for (;;) {
+      const g = await cdp.evaluate(card);
+      if ((g.frosted === frosted && (alpha == null || Math.abs(g.alpha - alpha) < 0.006)) || Date.now() - t0 > 20000) return g;
+      await sleep(400);
+    }
+  };
+  const noteIs = async (want) => {
+    let t;
+    for (let i = 0; i < 20; i++) { t = (await inFrame(`(d, w, $) => ({ t: $('lookNote').textContent })`)).t; if (t === want) break; await sleep(500); }
+    return t;
+  };
+  const slide = (id, v) => `(d, w, $) => { $('${id}').value = '${v}'; $('${id}').dispatchEvent(new w.Event('input')); }`;
+  try {
+    if (!await open("[الأداة · المظهر]")) return;
+    const lk = await act("[الأداة · المظهر يبدأ]", `(d, w, $) => ({ glow: $('glow').value, clarity: $('clarity').value,
+      glass: $('lookGlass').getAttribute('aria-checked'), dir: w.getComputedStyle($('clarity')).direction,
+      reset: $('lookReset').hidden, info: $('lookInfo').textContent, link: !$('windowLink').hidden })`);
+    if (lk.glow === "100" && lk.clarity === "55" && lk.glass === "true" && lk.dir === "rtl" && lk.reset && lk.info === ""
+        && lk.link === (process.platform === "win32")) {
+      ok("[الأداة · المظهر] يبدأ من الإعدادات: زجاجٌ، وتوهّجٌ ‏100، وشفافيّةٌ ‏55 (‏135 − 80)، ورابطُ النافذة على ويندوز");
+    } else bad("[الأداة · المظهر] يبدأ من الإعدادات", JSON.stringify(lk));
+    await act("[الأداة · الشفافيّة ‏85]", slide("clarity", 85));
+    const op = await settingOf(OPACITY, 50), c85 = await cardIs(0.15, true);
+    if (op === 50 && Math.abs(c85.alpha - 0.15) < 0.006) ok("[الأداة · المظهر] الشفافيّةُ ‏85 تكتب الكثافةَ ‏50 والبطاقةُ ‎15%‎", JSON.stringify(c85));
+    else bad("[الأداة · المظهر] الشفافيّةُ ‏85", JSON.stringify({ op, c85 }));
+    const note = await noteIs(SOFT_85);
+    if (note === SOFT_85) ok("[الأداة · المظهر] تقول ما يُخفَّف من التوهّج في كلّ سمة — الحاليّةُ أوّلًا", note);
+    else bad("[الأداة · المظهر] ما يُخفَّف من التوهّج", JSON.stringify({ note, want: SOFT_85 }));
+    await act("[الأداة · مُصمَت]", `(d, w, $) => { $('lookSolid').click(); }`);
+    const fr = await settingOf(FROSTED, false), solid = await cardIs(null, false), hint = await noteIs(SOLID_HINT);
+    const dis = await inFrame(`(d, w, $) => ({ glow: $('glow').disabled, clarity: $('clarity').disabled })`);
+    if (fr === false && solid.frosted === false && dis.glow && dis.clarity && hint === SOLID_HINT) ok("[الأداة · المظهر] «مُصمَت» يُطفئ الزجاجَ والمنزلقين ويقول ذلك");
+    else bad("[الأداة · المظهر] «مُصمَت»", JSON.stringify({ fr, solid, dis, hint }));
+    await act("[الأداة · المظهر · ‏Escape]", `(d, w) => { d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); }`);
+    await settingOf(OPACITY, undefined);
+    await settingOf(FROSTED, undefined);
+    const back = await cardIs(0.45, true), s4 = settings();
+    if (!(OPACITY in s4) && !(FROSTED in s4) && back.frosted && Math.abs(back.alpha - 0.45) < 0.006) {
+      ok("[الأداة · المظهر] الإلغاءُ يعيد المظهرَ كلَّه: لا مفتاحَ يبقى، والبطاقةُ ‎45%‎");
+    } else bad("[الأداة · المظهر] الإلغاءُ يعيد المظهر", JSON.stringify({ back, s: s4 }).slice(0, 300));
+    // الاعتماد: قوّةٌ ‏40 ولونٌ آخر معًا — الإلغاءُ كان يمحو الاثنين، فبقاؤهما بعد الإغلاق يميّز الاعتماد.
+    if (!await open("[الأداة · المظهر · اعتماد]")) return;
+    await act("[الأداة · قوّةُ ‏40]", slide("glow", 40));
+    await act("[الأداة · ‎#3A7BD5‎]", `(d, w, $) => { $('hex').value = '#3A7BD5'; $('hex').dispatchEvent(new w.Event('input')); }`);
+    await settingOf("mihrab.appearance.customAccentColor", "#3A7BD5");
+    await act("[الأداة · المظهر · اعتماد]", `(d, w, $) => { $('accept').click(); }`);
+    const shut = await waitFrame(r => !r.open, 10000);
+    await sleep(1500);
+    const s5 = settings();
+    if (!shut.open && s5[GLOW] === 40 && !(OPACITY in s5) && s5["mihrab.appearance.customAccentColor"] === "#3A7BD5") {
+      ok("[الأداة · المظهر] الاعتمادُ يُبقي القوّةَ ‏40 واللونَ بعد الإغلاق، ولا يمسّ ما لم يتغيّر");
+    } else bad("[الأداة · المظهر] الاعتمادُ يكتب القوّةَ واللون", JSON.stringify({ open: shut.open, s: s5 }).slice(0, 300));
+  } finally {
+    // ‏measureLook يبدأ من الافتراض، واللونُ الذي يقيسه ‎#C04080‎.
+    const { [GLOW]: _g, [OPACITY]: _o, [FROSTED]: _f, ...rest } = settings();
+    writeFileSync(settingsPath, JSON.stringify({ ...rest, "mihrab.appearance.accentColor": "custom", "mihrab.appearance.customAccentColor": "#C04080" }, null, 1), "utf8");
+    await sleep(1500);
+  }
 }
 
 /**

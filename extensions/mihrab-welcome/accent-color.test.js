@@ -324,6 +324,8 @@ test("[AC-01] حالةٌ غائبةٌ كلُّها تُستعاد من المل�
 });
 
 // ── الربطُ بالمحرّر: كائنُ vscode مزيّف ──
+// كتاباتٌ معلَّقةٌ في كلّ مضيفٍ مزيَّف — ‏settle ينتظر خلوَّها.
+let inflight = 0;
 function fakeVscode(initial, opts = {}) {
   const cfg = { "mihrab.appearance.accentColor": "teal", "mihrab.appearance.customAccentColor": "", ...initial };
   const listeners = [], infos = [], commands = {}, panels = [];
@@ -341,7 +343,8 @@ function fakeVscode(initial, opts = {}) {
         },
         inspect: (k) => ({ globalValue: cfg[sec + "." + k], workspaceValue: (opts.workspace || {})[sec + "." + k] }),
         update: async (k, v) => {
-          await new Promise((r) => setTimeout(r, opts.writeDelay || 5));
+          inflight++;
+          try { await new Promise((r) => setTimeout(r, opts.writeDelay || 5)); } finally { inflight--; }
           if (sec === "workbench" && opts.beforeWrite) opts.beforeWrite();
           if (v === undefined) delete cfg[sec + "." + k]; else cfg[sec + "." + k] = v;
           if (sec === "workbench" && opts.onWrite) opts.onWrite(++writes, cfg);
@@ -367,7 +370,9 @@ function fakeVscode(initial, opts = {}) {
           onDidDispose: (fn) => { on.dispose.push(fn); return { dispose() {} }; },
           dispose: () => { if (!panel.disposed) { panel.disposed = true; on.dispose.forEach((fn) => fn()); } },
           reveal: () => { panel.revealed = (panel.revealed || 0) + 1; },
-          send: async (m) => { await Promise.all(on.msg.map((fn) => fn(m))); },
+          // رسالةُ الصفحة تحمل المظهرَ دائمًا (‏[AC-03/04]): ما لم يذكره الاختبارُ فالمظهرُ الافتراضيّ.
+          send: async (m) => { await Promise.all(on.msg.map((fn) => fn(m && ["preview", "preset", "accept"].includes(m.type) && !("look" in m)
+            ? { ...m, look: { frosted: true, opacity: 80, glow: 100 } } : m))); },
         };
         panels.push(panel);
         return panel;
@@ -380,7 +385,15 @@ function fakeVscode(initial, opts = {}) {
     setKeysForSync: (keys) => synced.push(...keys) } };
   return { vs, cfg, fire, context, infos, commands, store, synced, panels };
 }
-const settle = () => new Promise((r) => setTimeout(r, 300));
+// تنتظر ألّا تبقى كتابةٌ معلَّقة، لا مهلةً ثابتةً وحدها: تحت حِمل الجهاز تطول سلسلةُ الكتابات (كلٌّ منها مؤقِّت)،
+// وما بينها متزامنٌ أو وعود — فلا يخلو العدّادُ إلّا وقد فرغ الطابور.
+const settle = async () => {
+  await new Promise((r) => setTimeout(r, 300));
+  for (let quiet = 0, i = 0; quiet < 3 && i < 500; i++) {
+    await new Promise((r) => setTimeout(r, 20));
+    quiet = inflight ? 0 : quiet + 1;
+  }
+};
 const dark = (f) => (f.cfg["workbench.colorCustomizations"] || {})["[محراب الداكنة]"];
 
 test("[AC-01] التفعيل: الإقلاعُ يطبّق، وتغييرُ اللون المخصَّص يُعاد تطبيقُه، والفيروزيُّ ينظّف", async () => {
@@ -545,6 +558,21 @@ test("[AC-02] معاينةُ أداةٍ لم تُعتمَد ولم تُلغَ (�
   assert.strictEqual(g.cfg["mihrab.appearance.accentColor"], "amber");
 });
 
+test("[AC-03/04] والمظهرُ الذي عاينته الأداةُ يعود عند الإقلاع: المكتوبُ كما كان، وغيرُ المكتوب يُمحى", async () => {
+  const f = fakeVscode({ "mihrab.appearance.accentColor": "lapis", "workbench.modernUIFrostedGlass": false,
+    "workbench.modernUIFrostedGlassOpacity": 50, "mihrab.appearance.glowStrength": 20 });
+  f.store[A.PICKER_PENDING_KEY] = { id: "lapis", hex: "", look: { frosted: null, opacity: 90, glow: null } };
+  A.activateAccent(f.vs, f.context); await settle();
+  assert.strictEqual(f.cfg["workbench.modernUIFrostedGlassOpacity"], 90);
+  assert.ok(!("workbench.modernUIFrostedGlass" in f.cfg), "الزجاجُ المُطفأُ في المعاينة بقي");
+  assert.ok(!("mihrab.appearance.glowStrength" in f.cfg), "قوّةُ المعاينة بقيت");
+  // وحالةٌ من قبل هذا الحقل (بلا ‏look) لا تمسّ المظهر.
+  const g = fakeVscode({ "mihrab.appearance.accentColor": "lapis", "mihrab.appearance.glowStrength": 20 });
+  g.store[A.PICKER_PENDING_KEY] = { id: "lapis", hex: "" };
+  A.activateAccent(g.vs, g.context); await settle();
+  assert.strictEqual(g.cfg["mihrab.appearance.glowStrength"], 20);
+});
+
 test("[AC-02] القائمةُ تنتظر معاينتَها قبل فتح الأداة، وأداةٌ مفتوحةٌ تُبرَز بدل القائمة", async () => {
   const qp = fakeQuickPick();
   const f = fakeVscode({ "mihrab.appearance.accentColor": "lapis" }, { quickPick: qp, writeDelay: 60 });
@@ -680,8 +708,10 @@ test("[AC-04] التفعيل: كثافةٌ تغيّرت أثناء التطبي�
   const f = fakeVscode({ "mihrab.appearance.accentColor": "lapis" }, {
     onWrite: (n, cfg) => { if (n === 1) cfg["workbench.modernUIFrostedGlassOpacity"] = 50; },
   });
-  A.activateAccent(f.vs, f.context); await settle();
-  assert.strictEqual(dark(f)["mihrab.glassGlow"], "#5B95E5BD");
+  A.activateAccent(f.vs, f.context);
+  // تُنتظر الكتابةُ لا مهلةٌ ثابتة: قياسُ كثافة ‏50 أوّلَ مرّةٍ يتجاوز ‎300ms‎ على جهازٍ مشغول (قِيس: ‎2.2s‎).
+  for (let t = Date.now(); Date.now() - t < 10000 && (dark(f) || {})["mihrab.glassGlow"] !== "#5B95E5BD";) await settle();
+  assert.strictEqual((dark(f) || {})["mihrab.glassGlow"], "#5B95E5BD");
 });
 
 test("[AC-04] حالةٌ غائبةٌ ومظهرٌ تغيّر بعد كتابتنا: توهّجُنا القديمُ يُعرَف بلونه ويُمحى", async () => {

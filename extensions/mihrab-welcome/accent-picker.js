@@ -11,6 +11,11 @@
  * لونًا مخصَّصًا يُقرَّب في السمة الأخرى إلى غير قيمتها. فالضغطُ عليه يعاين اللونَ الجاهز، وأيُّ تغييرٍ بعده
  * (سحبٌ أو كودٌ أو قطّارة) يجعله مخصَّصًا.
  *
+ * ‏**[AC-03/04] والمظهرُ معه**: «زجاج» أو «مُصمَت» (يطفئ الزجاجَ والتوهّجَ فتصير البطاقاتُ مُصمَتة)، ومنزلقا قوّةِ
+ * التوهّج والشفافيّة. واللونُ والمظهرُ **حالٌ واحدة**: كلُّ رسالةٍ تحملهما، فتُعايَن وتُعتمَد وتُلغى معًا. والشفافيّةُ تُعرَض
+ * كما تُرى — ما يظهر من خلال البطاقة، ‏= ‎100‎ − كثافتِها — لا الكثافةُ التي يكتبها الإعداد. وما يُخفِّفه محرابُ من التوهّج
+ * كي يبقى النصُّ مقروءًا يُقال تحت المنزلقين، لكلّ سمة.
+ *
  * ‏**أداةٌ واحدة**: طلبُها وهي مفتوحةٌ يُبرزها ويُرجع وعدَها — أداتان تحفظ الثانيةُ معاينةَ الأولى «سابقًا» فيبقى
  * لونٌ أُلغي مرّتين (مراجعةُ الشيفرة). ‏**وتحفظ حالَها حين يُخفى تبويبُها** (‏retainContextWhenHidden): كانت تُبنى من
  * البداية فيُعتمَد غيرُ ما تراه الواجهة.
@@ -27,8 +32,8 @@ const PREVIEW_DELAY_MS = 150;
 
 const COPY = {
   title: "اختر لونَ التطبيق",
-  hint: "اسحب في المربّع والشريط، أو التقط لونًا من الشاشة، أو اختر لونًا جاهزًا أو اكتب كودَه — والواجهةُ تتلوّن وأنت تختار.",
-  hintNoDropper: "اسحب في المربّع والشريط، أو اختر لونًا جاهزًا أو اكتب كودَه — والواجهةُ تتلوّن وأنت تختار.",
+  hint: "اسحب في المربّع والشريط، أو التقط لونًا من الشاشة، أو اختر لونًا جاهزًا أو اكتب كودَه — والواجهةُ تتلوّن وأنت تختار؛ واختر تحتها مظهرَ البطاقات: زجاجًا أو مُصمَتًا.",
+  hintNoDropper: "اسحب في المربّع والشريط، أو اختر لونًا جاهزًا أو اكتب كودَه — والواجهةُ تتلوّن وأنت تختار؛ واختر تحتها مظهرَ البطاقات: زجاجًا أو مُصمَتًا.",
   keys: "الأسهمُ الأفقيّةُ للتشبّع والعموديّةُ للإضاءة، وShift لخطوةٍ أكبر.",
   area: "التشبّعُ والإضاءة",
   areaRole: "مربّعُ ألوان",
@@ -52,7 +57,20 @@ const COPY = {
   lighter: "أفتح",
   impossible: "لا يمكن جعلُ هذا اللون مقروءًا في السمتين — جرّب لونًا أفتح أو أقلَّ تشبّعًا.",
   badHex: "الصيغة: ‎#RRGGBB‎ أو ‎#RGB‎، مثل ‎#3A7BD5‎",
-  temporary: "ما تراه معاينة: «إلغاء» أو إغلاقُ التبويب يعيد ما كان.",
+  temporary: "ما تراه معاينة: «إلغاء» أو إغلاقُ التبويب يعيد ما كان — اللونَ والمظهر.",
+  look: "المظهر",
+  glass: "زجاج",
+  solid: "مُصمَت",
+  reset: "الافتراضيّ",
+  solidHint: "بطاقاتٌ مُصمَتةٌ بلا شفافيّةٍ ولا توهّج — ولونُ التطبيق باقٍ في الحوافّ والأزرار وشريط الحالة.",
+  glow: "قوّةُ التوهّج",
+  clarity: "شفافيّةُ البطاقات",
+  softened: "يُخفَّف التوهّجُ ليبقى النصُّ مقروءًا: {where}.",
+  softenedTo: "{theme} {n}",
+  ceiling: "{n} حدًّا أعلى",
+  locked: "يضبطه إعدادُ مساحة العمل — غيّره هناك: {what}.",
+  unavailable: "لا يظهر الزجاجُ إلّا مع سِمتَي محراب والواجهةِ الحديثة — ويُحفَظ اختيارُك لهما.",
+  windowLink: "شفافيّةُ النافذة نفسِها في الإعدادات (تحتاج إعادةَ تشغيل)",
   accept: "اعتماد",
   cancel: "إلغاء",
 };
@@ -65,15 +83,23 @@ function esc(s) {
 }
 
 /**
- * ‏`start`: ‏`{ hex, preset }` — اللونُ الذي تبدأ منه الأداة، و‏`preset` معرّفُ لونٍ جاهزٍ إن كان هو.
- * ‏`presets`: ‏`[{ id, label, dark, light }]`.
+ * ‏[AC-04] مدى المظهر كما يكتبه الإعداد: الكثافةُ ‏`opacity` (‏modernUIFrostedGlassOpacity) بين ‏`min` و‏`max`، والشفافيّةُ
+ * المعروضةُ ‏`offset − opacity` (‏= ‎100‎ − كثافةِ البطاقة: ‏`45% + opacity − 80%` في الورقة). يمرّره ‏accent-color.js من نموذجه.
  */
-function buildPickerHtml(start, presets) {
+const LOOK_MODEL = Object.freeze({ min: 50, max: 100, offset: 135 });
+const START_LOOK = Object.freeze({ frosted: true, opacity: 80, glow: 100 });
+
+/**
+ * ‏`start`: ‏`{ hex, preset, look? }` — اللونُ الذي تبدأ منه الأداة، و‏`preset` معرّفُ لونٍ جاهزٍ إن كان هو، و‏`look`
+ * ‏`{ frosted, opacity, glow }` المظهرُ الحاليّ. ‏`presets`: ‏`[{ id, label, dark, light }]`. ‏`model`: مدى المظهر (‏LOOK_MODEL).
+ */
+function buildPickerHtml(start, presets, model = LOOK_MODEL) {
   const nonce = randomNonce();
   const csp = ["default-src 'none'", `style-src 'nonce-${nonce}'`, `script-src 'nonce-${nonce}'`].join("; ");
   const json = (v) => JSON.stringify(v).replace(/</g, "\\u003c");
   const swatches = presets.map((p, i) =>
     `<button class="swatch" role="radio" aria-checked="false" tabindex="-1" data-i="${i}" title="${esc(p.label)}" aria-label="${esc(p.label)}"></button>`).join("");
+  const lo = model.offset - model.max, hi = model.offset - model.min;
   return `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -125,6 +151,26 @@ function buildPickerHtml(start, presets) {
   .code { direction: ltr; unicode-bidi: isolate; font-family: var(--vscode-editor-font-family); }
   .note { min-height: 1.3em; margin: 6px 0 0; color: var(--vscode-descriptionForeground); }
   .note.bad { color: var(--vscode-errorForeground); }
+  /* المظهرُ قسمٌ مستقلٌّ تحت نتيجة اللون: فاصلٌ فوقه وعنوانٌ أثقل (مراجعةُ التجربة). */
+  .look { border-top: 1px solid #8884; padding-top: 12px; }
+  .look .label { color: var(--vscode-foreground); font-weight: 600; }
+  .lookHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .link { padding: 0; background: none; color: var(--vscode-textLink-foreground); text-decoration: underline; }
+  .seg { display: inline-flex; gap: 4px; padding: 3px; border-radius: 8px; box-shadow: inset 0 0 0 1px #8886; }
+  .seg button { padding: 4px 12px; background: transparent; color: var(--vscode-foreground); }
+  .seg button[aria-checked="true"] { color: var(--vscode-button-foreground); background: var(--vscode-button-background); }
+  /* المنزلقان باتّجاه الصفحة: الأكثرُ يسارًا كما يُقرأ العربيّ، والأسهمُ تتبعه (‏Chromium يعكس الأسهمَ في ‏rtl).
+     والمسارُ مرسومٌ بلون النصّ ‎55%‎ لا بلون المتصفّح: الأصليُّ يكاد يختفي فوق الفاتحة (أقلُّ من ‎3:1‎ — مراجعةُ التجربة). */
+  .slider { display: grid; grid-template-columns: 8.5em minmax(0, 1fr) 3em; gap: 8px; align-items: center; margin-top: 8px; }
+  .slider input { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; padding: 0; direction: rtl; border: none;
+                  border-radius: 3px; background: color-mix(in srgb, var(--vscode-foreground) 55%, transparent); }
+  .slider input::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
+                  background: var(--vscode-button-background); border: 2px solid var(--vscode-editor-background); box-shadow: 0 0 0 1px #0006; }
+  .slider input:focus-visible { outline: 2px solid var(--vscode-focusBorder); outline-offset: 4px; }
+  .slider output { font-variant-numeric: tabular-nums; }
+  .slider:has(input:disabled) span, .slider input:disabled, .slider input:disabled + output { opacity: .5; }
+  /* سطران محجوزان: ظهورُ الملاحظة واختفاؤها لا يدفعان الزرّين (مراجعةُ التجربة). */
+  #lookNote { min-height: 2.6em; }
   .actions { display: flex; gap: 8px; }
   .temp { margin: 0; color: var(--vscode-descriptionForeground); }
 </style>
@@ -157,6 +203,18 @@ function buildPickerHtml(start, presets) {
       </div>
       <p id="note" class="note" aria-live="polite"></p>
     </div>
+    <div class="look">
+      <div class="lookHead"><div id="lookLabel" class="label">${esc(COPY.look)}</div><button id="lookReset" class="link" hidden>${esc(COPY.reset)}</button></div>
+      <div class="seg" role="radiogroup" aria-labelledby="lookLabel">
+        <button id="lookGlass" role="radio" aria-checked="true">${esc(COPY.glass)}</button>
+        <button id="lookSolid" role="radio" aria-checked="false" tabindex="-1">${esc(COPY.solid)}</button>
+      </div>
+      <label class="slider"><span id="glowLabel">${esc(COPY.glow)}</span><input id="glow" type="range" min="0" max="100" step="1" aria-labelledby="glowLabel"><output id="glowOut"></output></label>
+      <label class="slider"><span id="clarityLabel">${esc(COPY.clarity)}</span><input id="clarity" type="range" min="${lo}" max="${hi}" step="1" aria-labelledby="clarityLabel"><output id="clarityOut"></output></label>
+      <p id="lookNote" class="note" aria-live="polite"></p>
+      <p id="lookInfo" class="note"></p>
+      <button id="windowLink" class="link" hidden>${esc(COPY.windowLink)}</button>
+    </div>
     <div class="actions">
       <button id="accept" class="primary">${esc(COPY.accept)}</button>
       <button id="cancel">${esc(COPY.cancel)}</button>
@@ -169,7 +227,15 @@ function buildPickerHtml(start, presets) {
   const COPY = ${json(COPY)};
   const PRESETS = ${json(presets)};
   const START = ${json(start)};
+  const MODEL = ${json(model)};
+  const LOOK0 = START.look || ${json(START_LOOK)};
+  const DEFAULT_LOOK = ${json(START_LOOK)};
+  // ‏locked: حقولٌ يضبطها إعدادُ مساحة العمل — تُطفأ ويُقال ذلك (كتابتُنا العامّةُ لا تظهر تحتها).
+  const LOCKED = START.locked || [];
   const $ = (id) => document.getElementById(id);
+  // المظهر: الزجاجُ أو مُصمَت، والمنزلقان. والشفافيّةُ المعروضةُ ‏offset − الكثافة.
+  let frosted = LOOK0.frosted !== false;
+  const look = () => ({ frosted, opacity: MODEL.offset - +$('clarity').value, glow: +$('glow').value });
   // apply: الفتحُ نفسُه لا يكتب إعدادًا — يُطلب القياسُ وحدَه حتّى يغيّر المستخدمُ شيئًا.
   // preset: معرّفُ اللون الجاهز ما دام لم يتغيّر شيءٌ بعد اختياره.
   // invalid: الكودُ المكتوبُ لا يصلح — فلا يُفعِّل ردٌّ متأخّرٌ «اعتماد» على اللون السابق (مراجعةُ الشيفرة).
@@ -223,7 +289,7 @@ function buildPickerHtml(start, presets) {
     if (!fromInput) { $('hex').value = hex; $('hex').removeAttribute('aria-invalid'); invalid = false; }
     if (silent) return;
     clearTimeout(timer);
-    const msg = preset ? { type: 'preset', id: preset, apply } : { type: 'preview', hex, apply };
+    const msg = preset ? { type: 'preset', id: preset, look: look(), apply } : { type: 'preview', hex, look: look(), apply };
     timer = setTimeout(() => vscode.postMessage(msg), ${PREVIEW_DELAY_MS});
     apply = true;
   }
@@ -319,7 +385,7 @@ function buildPickerHtml(start, presets) {
   }
 
   // ‏fitOk وحدَه: الكودُ التالفُ يُطفئه، ولا يُعيده إلّا ردٌّ يُهمَل ما دام تالفًا.
-  const accept = () => { if (fitOk) vscode.postMessage(preset ? { type: 'accept', id: preset } : { type: 'accept', hex: current() }); };
+  const accept = () => { if (fitOk) vscode.postMessage(preset ? { type: 'accept', id: preset, look: look() } : { type: 'accept', hex: current(), look: look() }); };
   $('accept').addEventListener('click', accept);
   $('cancel').addEventListener('click', () => vscode.postMessage({ type: 'cancel' }));
   document.addEventListener('keydown', (e) => {
@@ -351,14 +417,84 @@ function buildPickerHtml(start, presets) {
   window.addEventListener('message', (e) => {
     const m = e.data;
     if (!m || m.type !== 'fit' || invalid) return;
-    // ردٌّ قديمٌ تجاوزه السحب: لا يُعرَض إلّا ردُّ ما هو معروضٌ الآن.
+    // ردٌّ قديمٌ تجاوزه السحب: لا يُعرَض إلّا ردُّ ما هو معروضٌ الآن — اللونِ والمظهرِ معًا.
     if (preset ? m.id !== preset : (m.id || m.hex !== current())) return;
+    if (JSON.stringify(m.look) !== JSON.stringify(look())) return;
     fitOk = !!m.fit;
     lastFit = m;
     $('accept').disabled = !fitOk;
     showFit(m);
+    showGlow(m);
     paintNow();
   });
+
+  // ‏[AC-03/04] المظهر: «مُصمَت» يُطفئ المنزلقين (لا زجاجَ يشفّ ولا توهّج)، والأرقامُ كما تُرى.
+  // الملاحظةُ حيّةٌ لقارئ الشاشة: تُكتب حين يتغيّر نصُّها وحده — لا مع كلّ خطوة سهمٍ في المنزلق (مراجعةُ التجربة).
+  const setNote = (t) => { if ($('lookNote').textContent !== t) $('lookNote').textContent = t; };
+  let soft = [];
+  function renderLook() {
+    $('lookGlass').setAttribute('aria-checked', String(frosted));
+    $('lookSolid').setAttribute('aria-checked', String(!frosted));
+    $('lookGlass').tabIndex = frosted ? 0 : -1;
+    $('lookSolid').tabIndex = frosted ? -1 : 0;
+    $('lookGlass').disabled = $('lookSolid').disabled = LOCKED.includes('frosted');
+    $('glow').disabled = !frosted || LOCKED.includes('glow');
+    $('clarity').disabled = !frosted || LOCKED.includes('opacity');
+    $('glowOut').textContent = $('glow').value + '٪';
+    $('clarityOut').textContent = $('clarity').value + '٪';
+    // القوّةُ حدٌّ أعلى: إن خُفِّف التوهّجُ في السمة الحاليّة قيل ذلك مع قيمتها.
+    const cur = light() ? 'light' : 'dark';
+    $('glow').setAttribute('aria-valuetext', frosted && soft.includes(cur) ? COPY.ceiling.replace('{n}', $('glow').value + '٪') : $('glow').value + '٪');
+    $('clarity').setAttribute('aria-valuetext', $('clarity').value + '٪');
+    const l = look();
+    $('lookReset').hidden = Object.keys(DEFAULT_LOOK).every((k) => LOCKED.includes(k) || l[k] === DEFAULT_LOOK[k]);
+    if (!frosted) setNote(COPY.solidHint);
+  }
+  // ما يُخفّفه محرابُ من التوهّج في كلّ سمة كي يبقى النصُّ مقروءًا — والسمةُ الحاليّةُ أوّلًا.
+  function showGlow(m) {
+    const g = m.glow, want = look().glow, cur = light() ? 'light' : 'dark';
+    soft = frosted && g ? [cur, cur === 'dark' ? 'light' : 'dark'].filter((k) => g[k] < want) : [];
+    if (frosted) {
+      $('lookNote').className = 'note';
+      setNote(soft.length
+        ? COPY.softened.replace('{where}', soft.map((k) => COPY.softenedTo.replace('{theme}', COPY[k]).replace('{n}', g[k] + '٪')).join('، '))
+        : '');
+    }
+    renderLook();
+  }
+  // تغييرُ المظهر يرسل الحالَ ولا يمسّ خانةَ الكود: كودٌ يُكتب لم يكتمل لا يُكتب فوقه (مراجعةُ الشيفرة).
+  const lookChanged = () => { renderLook(); render(true); };
+  const setFrosted = (on) => { if (frosted === on) return; frosted = on; lookChanged(); };
+  $('lookGlass').addEventListener('click', () => setFrosted(true));
+  $('lookSolid').addEventListener('click', () => setFrosted(false));
+  for (const b of ['lookGlass', 'lookSolid']) {
+    $(b).addEventListener('keydown', (e) => {
+      const to = { ArrowLeft: !frosted, ArrowRight: !frosted, ArrowUp: !frosted, ArrowDown: !frosted, Home: true, End: false }[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      setFrosted(to);
+      $(frosted ? 'lookGlass' : 'lookSolid').focus();
+    });
+  }
+  for (const id of ['glow', 'clarity']) $(id).addEventListener('input', lookChanged);
+  // «الافتراضيّ»: زجاجٌ وقوّةٌ كاملةٌ وكثافةُ التصميم — معاينةٌ كغيرها تحتاج «اعتماد»، ولا يمسّ ما يضبطه إعدادُ مساحة العمل.
+  $('lookReset').addEventListener('click', () => {
+    if (!LOCKED.includes('frosted')) frosted = DEFAULT_LOOK.frosted;
+    if (!LOCKED.includes('glow')) $('glow').value = String(DEFAULT_LOOK.glow);
+    if (!LOCKED.includes('opacity')) $('clarity').value = String(MODEL.offset - DEFAULT_LOOK.opacity);
+    lookChanged();
+  });
+  if (START.windowLink) {
+    $('windowLink').hidden = false;
+    $('windowLink').addEventListener('click', () => vscode.postMessage({ type: 'windowSetting' }));
+  }
+  $('glow').value = String(LOOK0.glow);
+  $('clarity').value = String(Math.round(MODEL.offset - LOOK0.opacity));
+  // ما لا تبلغه الأداة: حقولٌ في مساحة العمل، وزجاجٌ لا يُرسَم الآن (سمةٌ أخرى أو بلا الواجهة الحديثة).
+  const names = { frosted: COPY.glass, glow: COPY.glow, opacity: COPY.clarity };
+  $('lookInfo').textContent = [LOCKED.length ? COPY.locked.replace('{what}', LOCKED.map((k) => names[k]).join('، ')) : '',
+    START.glassOff ? COPY.unavailable : ''].filter(Boolean).join(' ');
+  renderLook();
 
   // تبديلُ السمة والأداةُ مفتوحة: الجاهزةُ بقيمة السمة الجديدة، واللونُ الجاهزُ المختارُ معها — بلا كتابة.
   new MutationObserver(() => {
@@ -366,6 +502,7 @@ function buildPickerHtml(start, presets) {
     const p = PRESETS.find((x) => x.id === preset);
     if (p) setHex(presetHex(p), false, true, true);
     if (lastFit) showFit(lastFit);
+    if (lastFit && JSON.stringify(lastFit.look) === JSON.stringify(look())) showGlow(lastFit);
     paintNow();
   }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
@@ -394,8 +531,11 @@ function revealOpenPicker() {
  * إن وصلت بعدها معاينةٌ أخرى فلا تُقاس ولا تُكتب — القياسُ ثقيلٌ (حتّى ‎0.9s‎ لكلّ لونٍ جديد) فسحبٌ بطيءٌ كان يصفّ
  * ثوانيَ من العمل المتأخّر أمام «اعتماد» (مراجعةُ الشيفرة).
  * ‏**الكتابةُ الفاشلة تُقال ولا تُجمّد الأداة**: اعتمادٌ فشل يُبقيها مفتوحةً ليُعاد أو يُلغى، وإلغاءٌ فشل يُغلقها.
+ * ‏[AC-03/04] ‏`checkLook(look)` يصدّق المظهرَ الآتي من الصفحة (‏`{ frosted, opacity, glow }` أو ‏null)، و‏`glowOf(fit, look)`
+ * ⇐ ‏`{ dark, light } | null` التوهّجُ الذي يُرسَم فعلًا في كلّ سمة؛ والاختيارُ يحمل ‏`look` معه. ‏`model`: مدى المظهر.
+ * ‏`onWindowSetting()` يفتح إعدادَ شفافيّة النافذة (رابطُ الصفحة على ويندوز).
  */
-function openPicker(vscode, { start, presets, fit, fitPreset, onPreview, onAccept, onCancel, iconPath }) {
+function openPicker(vscode, { start, presets, model, fit, fitPreset, checkLook, glowOf, onPreview, onAccept, onCancel, onWindowSetting, iconPath }) {
   const existing = revealOpenPicker();
   if (existing) return existing;
   const panel = vscode.window.createWebviewPanel(
@@ -403,7 +543,7 @@ function openPicker(vscode, { start, presets, fit, fitPreset, onPreview, onAccep
     { viewColumn: vscode.ViewColumn.Active, preserveFocus: false },
     { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [] });
   if (iconPath) panel.iconPath = iconPath;
-  panel.webview.html = buildPickerHtml(start, presets);
+  panel.webview.html = buildPickerHtml(start, presets, model);
   let done = false;
   let queue = Promise.resolve();
   let previews = 0;
@@ -414,12 +554,15 @@ function openPicker(vscode, { start, presets, fit, fitPreset, onPreview, onAccep
   };
   const enqueue = (f) => (queue = queue.then(f).catch((e) => console.error("[AC-02] أداةُ لون التطبيق:", e)));
   // يقرأ رسالةَ الصفحة: لونٌ مخصَّصٌ بكودٍ نصّيّ، أو لونٌ جاهزٌ بمعرّف — وما سواهما لا يُصدَّق. ومعرّفٌ مجهولٌ أو كودٌ
-  // تالفٌ قياسُه ‏null (‏fitPreset و‏fit هما الحَكَم)، فلا يُعايَن ولا يُعتمَد.
+  // تالفٌ قياسُه ‏null (‏fitPreset و‏fit هما الحَكَم)، فلا يُعايَن ولا يُعتمَد. والمظهرُ معه: تالفٌ أو غائبٌ يُسقط الرسالة.
   const choiceOf = (m) => {
-    if (typeof m.hex === "string" && !("id" in m)) return { hex: m.hex, fit: fit(m.hex) };
-    if (typeof m.id === "string" && !("hex" in m)) return { id: m.id, fit: fitPreset(m.id) };
+    const look = checkLook(m.look);
+    if (!look) return null;
+    if (typeof m.hex === "string" && !("id" in m)) return { hex: m.hex, look, fit: fit(m.hex) };
+    if (typeof m.id === "string" && !("hex" in m)) return { id: m.id, look, fit: fitPreset(m.id) };
     return null;
   };
+  const picked = (c) => (c.id ? { id: c.id, look: c.look } : { hex: c.hex, look: c.look });
   const promise = new Promise((resolve) => {
     const finish = async (accepted, choice) => {
       if (done) return;
@@ -441,17 +584,21 @@ function openPicker(vscode, { start, presets, fit, fitPreset, onPreview, onAccep
         if (done || !m || typeof m !== "object") return;
         if (isPreview) {
           if (n !== previews) return; // تجاوزتها معاينةٌ أحدث
-          const c = choiceOf(m.type === "preset" ? { id: m.id } : { hex: m.hex });
+          const c = choiceOf(m.type === "preset" ? { id: m.id, look: m.look } : { hex: m.hex, look: m.look });
           if (!c) return;
-          void panel.webview.postMessage(c.id ? { type: "fit", id: c.id, fit: c.fit } : { type: "fit", hex: c.hex, fit: c.fit });
+          const glow = c.fit ? glowOf(c.fit, c.look) : null;
+          void panel.webview.postMessage({ type: "fit", ...(c.id ? { id: c.id } : { hex: c.hex }), look: c.look, fit: c.fit, glow });
           if (c.fit && m.apply !== false) {
-            try { await onPreview(c.id ? { id: c.id } : { hex: c.hex }); } catch (e) { if (!warned) { warned = true; fail(e); } }
+            try { await onPreview(picked(c)); } catch (e) { if (!warned) { warned = true; fail(e); } }
           }
         } else if (m.type === "accept") {
           const c = choiceOf(m);
-          if (c && c.fit) await finish(true, c.id ? { id: c.id } : { hex: c.hex });
+          if (c && c.fit) await finish(true, picked(c));
         } else if (m.type === "cancel") {
           await finish(false);
+        } else if (m.type === "windowSetting" && onWindowSetting) {
+          // يفتح الإعدادَ ولا يمسّ الأداة: معاينتُها باقيةٌ حتّى تُعتمَد أو تُلغى.
+          await onWindowSetting();
         }
       });
     });
@@ -461,4 +608,4 @@ function openPicker(vscode, { start, presets, fit, fitPreset, onPreview, onAccep
   return promise;
 }
 
-module.exports = { PANEL_TYPE, PANEL_TITLE, COPY, buildPickerHtml, openPicker, revealOpenPicker };
+module.exports = { PANEL_TYPE, PANEL_TITLE, COPY, LOOK_MODEL, buildPickerHtml, openPicker, revealOpenPicker };
