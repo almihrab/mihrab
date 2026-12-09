@@ -239,9 +239,16 @@ test("[AC-01] قائمةُ الإعداد في package.json هي قائمةُ ا
   assert.deepStrictEqual(prop.enumItemLabels.slice(0, -1), A.ACCENTS.map((a) => a.label));
   assert.strictEqual(prop.default, A.DEFAULT_ID);
   // إعدادُ المستخدم وحدَه: قيمةٌ في مساحة العمل كانت تُخفي المعاينةَ ويرى الإلغاءُ أنْ لا شيءَ تغيّر [AC-02].
-  for (const k of [A.ACCENT_KEY, A.CUSTOM_KEY, A.GLOW_KEY]) {
+  for (const k of [A.ACCENT_KEY, A.CUSTOM_KEY, A.GLOW_KEY, A.EDITOR_KEY]) {
     assert.strictEqual(pkg.contributes.configuration.properties[A.SECTION + "." + k].scope, "application", k);
   }
+  // [AC-06] لونُ المحرّر: نصٌّ فارغٌ افتراضًا (لونُ السمة) بصيغة ‎#RRGGBB‎ وحدها، ووصفٌ بلا وسمٍ داخليّ يقول متى لا يُطبَّق.
+  const ed = pkg.contributes.configuration.properties[A.SECTION + "." + A.EDITOR_KEY];
+  assert.deepStrictEqual([ed.type, ed.default], ["string", ""], "editorColor: النوعُ والافتراض");
+  const re = new RegExp(ed.pattern);
+  assert.ok(re.test("") && re.test("#3a7BD5") && !re.test("#FFF") && !re.test("3A7BD5") && !re.test("#3A7BD5FF"), "editorColor: الصيغة");
+  assert.doesNotMatch(ed.markdownDescription, /\[AC-/, "editorColor: وسمٌ داخليٌّ في الوصف");
+  assert.match(ed.markdownDescription, /`editor\.foreground`/, "editorColor: الوصفُ لا يقول متى لا يُطبَّق");
   // [AC-03] قوّةُ التوهّج: عددٌ صحيحٌ ‎0–100‎ افتراضُه كاملٌ — كما يقرؤها ‏lookOf.
   const glow = pkg.contributes.configuration.properties[A.SECTION + "." + A.GLOW_KEY];
   assert.deepStrictEqual([glow.type, glow.default, glow.minimum, glow.maximum], ["integer", 100, 0, 100]);
@@ -273,11 +280,9 @@ test("[AC-01] من كتب خلفيّةً لا نكتب نصَّها ولا شر�
     ["list.activeSelectionBackground", "list.activeSelectionForeground"],
     ["list.inactiveSelectionBackground", "list.inactiveSelectionForeground"],
     ["editorSuggestWidget.selectedBackground", "editorSuggestWidget.selectedForeground"],
-    ["editor.background", "tab.activeBackground", "editor.lineHighlightBackground", "editor.foreground"],
   ];
   assert.deepStrictEqual(A.PAIRS, PAIRS);
-  // أزواجُ لون التطبيق؛ وزوجُ المحرّر ‏[AC-06] يُقاس بلون المحرّر في اختباره («من كتب نصَّ المحرّر بنفسه»).
-  for (const g of PAIRS.filter((x) => x[0] !== "editor.background")) {
+  for (const g of PAIRS) {
     assert.ok(g[0] in A.customizationsFor("#5B95E5", A.THEMES.dark), `${g[0]}: زوجٌ لا نكتب خلفيّتَه`);
     // المستخدمُ كتب الخلفيّة: لا نكتب أيًّا من شركائها، وما سواهم يُكتب.
     const out = A.mergeCustomizations({ "[محراب الداكنة]": { [g[0]]: "#FFFFFF" } }, {}, A.desiredBlocks("lapis", "")).result["[محراب الداكنة]"];
@@ -429,6 +434,14 @@ test("[AC-06] ألوانُ الكود وأرقامُ الأسطر والسطرُ
     assert.deepStrictEqual([...t.code].sort(), want, `${name}: ألوانُ الكود`);
     assert.deepStrictEqual(t.lineNumbers, [j.colors["editorLineNumber.foreground"], j.colors["editorLineNumber.activeForeground"]]);
     assert.strictEqual(t.lineHighlight, j.colors["editor.lineHighlightBackground"]);
+    // ونصُّ التبويب النشط من السمة، وألوانُ الأقواس افتراضُ المنبع ما دامت السمةُ لا تضبطها.
+    assert.strictEqual(t.onEditor[0], j.colors["tab.activeForeground"], `${name}: نصُّ التبويب`);
+    assert.ok(!Object.keys(j.colors).some((k) => k.startsWith("editorBracketHighlight.")), `${name}: السمةُ تضبط ألوانَ الأقواس — خذها منها`);
+    assert.deepStrictEqual(t.onEditor.slice(1), { dark: ["#FFD700", "#DA70D6", "#179FFF"], light: ["#0431FA", "#319331", "#7B3814"] }[name]);
+    // وطرفُ التقريب بنوع السمة: يغمق في الداكنة ويفتح في الفاتحة.
+    assert.strictEqual(t.editorToward, { dark: "#000000", light: "#FFFFFF" }[j.type], `${name}: طرفُ التقريب`);
+    // والطرفيّةُ بلون المحرّر حرفًا في السمة — فتتبعه.
+    assert.strictEqual(j.colors["terminal.background"], t.editor, `${name}: الطرفيّة`);
     // والسمةُ نفسُها تجتاز ما نفرضه على لون المستخدم — وإلّا لم يكن لونٌ يُقرَّب إليه.
     assert.ok(A.editorReadable(t.editor, t), `${name}: محرّرُ السمة لا يجتاز`);
     assert.strictEqual(A.lineHighlightOf(t.editor, t), t.lineHighlight);
@@ -458,6 +471,16 @@ test("[AC-06] لونُ المحرّر يُقرَّب بأصغر خطوةٍ إل�
       }
     }
   }
+  // السطرُ الحاليُّ بقيمٍ حرفيّة لا بالدالّة نفسِها (مراجعةُ الاختبارات): فرقُ السمة قناةً قناة — الداكنة ‏+7/+10/+10،
+  // والفاتحة ‏−9/−11/−18 — ومقصورًا على ‎0–255‎.
+  assert.strictEqual(A.lineHighlightOf("#101A2C", A.THEMES.dark), "#172436", "السطرُ الحاليُّ في الداكنة");
+  assert.strictEqual(A.lineHighlightOf("#FBF6EA", A.THEMES.light), "#F2EBD8", "السطرُ الحاليُّ في الفاتحة");
+  assert.strictEqual(A.lineHighlightOf("#FFFF00", A.THEMES.light), "#F6F400", "السطرُ الحاليُّ لا يُقصَر");
+  assert.strictEqual(A.lineHighlightOf("#000000", A.THEMES.dark), "#070A0A");
+  // والتعادل: الطريقان مقروءان في الخطوة نفسِها فيغلب طرفُ السمة (يبقى اللون) — ‎#2D0055‎ في الداكنة و‎#AAFFFF‎ في الفاتحة،
+  // كلاهما لا يُقرأ كما هو ويُقرأ بعد خطوتين على الطريقين.
+  assert.strictEqual(A.fitEditor("#2D0055", A.THEMES.dark), "#2C0053", "التعادلُ لم يذهب لطرف السمة");
+  assert.strictEqual(A.fitEditor("#AAFFFF", A.THEMES.light), "#ACFFFF", "التعادلُ لم يذهب لطرف السمة");
   // لونٌ مقروءٌ كما هو يبقى كما هو.
   assert.strictEqual(A.fitEditor("#101A2C", A.THEMES.dark), "#101A2C");
   assert.strictEqual(A.fitEditor("#FBF6EA", A.THEMES.light), "#FBF6EA");
@@ -476,7 +499,7 @@ test("[AC-06] لونُ المحرّر يُقرَّب بأصغر خطوةٍ إل�
 
 test("[AC-06] حدودُ المقروء كلٌّ بمفرده: الكودُ ‎4.5:1‎ وأرقامُ الأسطر ‎3:1‎، ولا أسوأَ من السمة", () => {
   // في سمتَينا يغطّي كلُّ قيدٍ الآخرَ (لا لونَ يرسب في أحدهما وحده) — فيُقاس كلٌّ بسمةٍ مصطنعةٍ فيها هو وحده.
-  const base = { editor: "#FFFFFF", lineHighlight: "#FFFFFF", code: [], lineNumbers: [] };
+  const base = { editor: "#FFFFFF", lineHighlight: "#FFFFFF", code: [], lineNumbers: [], onEditor: [] };
   const grey = (v) => "#" + v.toString(16).padStart(2, "0").repeat(3).toUpperCase();
   // أفتحُ رماديٍّ يبلغ النصُّ الأسودُ عليه التباينَ المطلوب.
   const at = (ratio) => grey([...Array(256).keys()].reverse().find((v) => A.contrast("#000000", grey(v)) < ratio) + 1);
@@ -486,15 +509,21 @@ test("[AC-06] حدودُ المقروء كلٌّ بمفرده: الكودُ ‎4
   // و«لا أسوأَ من السمة»: سمةٌ نصُّها ‎4:1‎ على محرّرها يُقبل فيها ما يبلغ ‎4:1‎ ولا يُقبل ما دونه.
   const weak = { ...code, editor: at(4), lineHighlight: at(4) };
   assert.ok(A.editorReadable(at(4), weak) && !A.editorReadable(at(3.9), weak), "الحدُّ في سمةٍ دونه ليس حدَّها");
+  // وكلُّ لونٍ في القائمة لا أوّلُها: الراسبُ آخرُها (‏#999999 لا يُقرأ على الرماديّ، والأسودُ يُقرأ).
+  const ground = at(4.5);
+  assert.ok(!A.editorReadable(ground, { ...base, code: ["#000000", "#000000", "#000000", "#999999"] }), "الكودُ: لونٌ في آخر القائمة لم يُقَس");
+  assert.ok(!A.editorReadable(ground, { ...base, lineNumbers: ["#000000", "#999999"] }), "أرقامُ الأسطر: لونٌ في آخر القائمة لم يُقَس");
+  assert.ok(!A.editorReadable(ground, { ...base, onEditor: ["#000000", "#999999"] }), "ما فوق المحرّر (التبويبُ والأقواس) لم يُقَس");
 });
 
 test("[AC-06] لونُ المحرّر يُكتب في كتلتَي السمتين مع الفيروزيّ أيضًا، ويُمحى بلونِ السمة", () => {
   const blocks = A.desiredBlocks("teal", "", undefined, "#101A2C");
   const dark = blocks["[محراب الداكنة]"] || {};
-  assert.deepStrictEqual(Object.keys(dark).sort(), ["editor.background", "editor.lineHighlightBackground", "tab.activeBackground"], "مفاتيحُ المحرّر مع الفيروزيّ");
+  assert.deepStrictEqual(Object.keys(dark).sort(), ["editor.background", "editor.lineHighlightBackground", "tab.activeBackground", "terminal.background"], "مفاتيحُ المحرّر مع الفيروزيّ");
   assert.strictEqual(dark["editor.background"], "#101A2C");
   assert.strictEqual(dark["tab.activeBackground"], "#101A2C", "التبويبُ النشطُ يلتحم بالمحرّر");
-  assert.strictEqual(dark["editor.lineHighlightBackground"], A.lineHighlightOf("#101A2C", A.THEMES.dark));
+  assert.strictEqual(dark["editor.lineHighlightBackground"], "#172436");
+  assert.strictEqual(dark["terminal.background"], "#101A2C", "الطرفيّةُ لا تتبع المحرّر");
   // والفاتحةُ بما يُقرأ فيها هي: الكحليُّ يفتح فيها إلى أزرقَ شاحب — لكلّ سمةٍ لونُها المقرَّب.
   const light = blocks["[محراب الفاتحة]"];
   assert.strictEqual(light["editor.background"], A.fitEditor("#101A2C", A.THEMES.light));
@@ -508,12 +537,24 @@ test("[AC-06] لونُ المحرّر يُكتب في كتلتَي السمتي�
   assert.deepStrictEqual(back.result, {});
 });
 
-test("[AC-06] من كتب نصَّ المحرّر بنفسه لا يُكتب تحته محرّرٌ قُرِّب على غيره", () => {
-  const user = { "[محراب الداكنة]": { "editor.foreground": "#777777" } };
-  const r = A.mergeCustomizations(user, {}, A.desiredBlocks("teal", "", undefined, "#101A2C"));
-  assert.deepStrictEqual(r.result["[محراب الداكنة]"], { "editor.foreground": "#777777" }, "كُتبت خلفيّةٌ تحت نصّ المستخدم");
-  // وبلا نصٍّ من المستخدم يُكتب: الحارسُ هو نصُّه لا شيءٌ آخر.
-  assert.strictEqual(A.mergeCustomizations({}, {}, A.desiredBlocks("teal", "", undefined, "#101A2C")).result["[محراب الداكنة]"]["editor.background"], "#101A2C");
+test("[AC-06] الحمايةُ في اتّجاهٍ واحد: نصُّ المحرّر يمنع الكلَّ، وخلفيّتُه توابعَها، وتابعٌ كتبه المستخدمُ يبقى له وحدَه", () => {
+  const want = A.desiredBlocks("teal", "", undefined, "#101A2C");
+  const darkOf = (user) => A.mergeCustomizations(user, {}, want).result["[محراب الداكنة]"] || {};
+  // نصُّ المحرّر: لا شيءَ تحته — في كتلة السمة، وأعلى الملفّ (يسري في كلّ السمات).
+  assert.deepStrictEqual(darkOf({ "[محراب الداكنة]": { "editor.foreground": "#777777" } }), { "editor.foreground": "#777777" }, "كُتبت خلفيّةٌ تحت نصّ المستخدم");
+  const top = A.mergeCustomizations({ "editor.foreground": "#1A1A1A" }, {}, want).result;
+  assert.ok(!("[محراب الداكنة]" in top) && !("[محراب الفاتحة]" in top), "كُتبت خلفيّةٌ تحت نصٍّ كتبه المستخدمُ أعلى الملفّ");
+  // خلفيّةُ المحرّر: تبقى له، ولا تُكتب توابعُها.
+  assert.deepStrictEqual(darkOf({ "[محراب الداكنة]": { "editor.background": "#000000" } }), { "editor.background": "#000000" }, "كُتبت توابعُ خلفيّةٍ كتبها المستخدم");
+  // تابعٌ كتبه المستخدم (التبويب): يبقى له، والمحرّرُ يُكتب — لا يُبطَل الإعدادُ بصمت (مراجعةُ الشيفرة).
+  const tab = darkOf({ "[محراب الداكنة]": { "tab.activeBackground": "#000000" } });
+  assert.strictEqual(tab["editor.background"], "#101A2C", "تبويبُ المستخدم أبطل لونَ المحرّر");
+  assert.strictEqual(tab["tab.activeBackground"], "#000000");
+  // والطرفيّةُ لا تُكتب تحت نصٍّ كتبه لها.
+  const term = darkOf({ "[محراب الداكنة]": { "terminal.foreground": "#777777" } });
+  assert.ok(!("terminal.background" in term) && term["editor.background"] === "#101A2C", "كُتبت طرفيّةٌ تحت نصّ المستخدم");
+  // وبلا شيءٍ من المستخدم يُكتب كلُّه.
+  assert.strictEqual(darkOf({})["editor.background"], "#101A2C");
 });
 
 test("[AC-06] التفعيل: تغييرُ لون المحرّر يُطبَّق، وإفراغُه يعيد السمة", async () => {
@@ -533,11 +574,17 @@ test("[AC-06] لونُ المحرّر تغيّر أثناء التطبيق بل�
   assert.strictEqual((dark(f) || {})["editor.background"], "#101A2C", "لونُ المحرّر الذي تغيّر أثناء التطبيق لم يُطبَّق");
 });
 
-test("[AC-06] حالةٌ ضاعت: مفاتيحُ المحرّر بلوننا في الملفّ تُعرَف لنا فتُمحى حين يُفرَغ اللون", () => {
+test("[AC-06] حالةٌ ضاعت: مفاتيحُ المحرّر في الملفّ تُعرَف لنا ببصمتها ولو تغيّر اللونُ أو أُفرغ", () => {
   const current = A.mergeCustomizations({}, {}, A.desiredBlocks("teal", "", undefined, "#101A2C")).result;
-  const owned = A.recoverOwned(current, "", undefined, "#101A2C");
+  // الإعدادُ صار فارغًا بعد أن ضاعت الحالة (مزامنةٌ، أو settings.json منسوخ): يُمحى ما كتبناه لا يعلَق.
+  const owned = A.recoverOwned(current, "");
   assert.strictEqual((owned["[محراب الداكنة]"] || {})["editor.background"], "#101A2C", "لونُ المحرّر في الملفّ لم يُعرَف لنا");
-  assert.deepStrictEqual(A.mergeCustomizations(current, owned, A.desiredBlocks("teal", "")).result, {});
+  assert.deepStrictEqual(A.mergeCustomizations(current, owned, A.desiredBlocks("teal", "")).result, {}, "بقيت مفاتيحُ المحرّر بعد إفراغه");
+  // وما كتبه المستخدمُ بيده لا يُعرَف لنا: خلفيّةٌ وحدها، أو تبويبٌ بلونٍ آخر، أو سطرٌ حاليٌّ ليس بفرق السمة.
+  for (const b of [{ "editor.background": "#101A2C" }, { "editor.background": "#101A2C", "tab.activeBackground": "#000000", "editor.lineHighlightBackground": "#172436" },
+    { "editor.background": "#101A2C", "tab.activeBackground": "#101A2C", "editor.lineHighlightBackground": "#202020" }]) {
+    assert.deepStrictEqual(A.recoverOwned({ "[محراب الداكنة]": b }, ""), {}, `عُرف للمستخدم ما ليس لنا: ${JSON.stringify(b)}`);
+  }
 });
 
 test("[AC-01] التفعيل: تغييران سريعان بالترتيب — الأخيرُ يغلب بلا بقايا", async () => {

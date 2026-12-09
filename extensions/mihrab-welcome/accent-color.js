@@ -75,6 +75,9 @@ const THEMES = {
     // وأرقامُ الأسطر (العاديّ · الحاليّ): ‎≥ 3:1‎، أو ما هي عليه في السمة إن كان دونه.
     lineNumbers: ["#5A6E77", "#9DB0B6"],
     lineHighlight: "#16262E",
+    // وما يُرسَم أيضًا فوق لون المحرّر: نصُّ التبويب النشط (‏tab.activeForeground) وألوانُ أزواج الأقواس (افتراضُ المنبع
+    // ‏editorBracketHighlight.foreground1–3 — لا تضبطها السمة). تُقاس كالكود: ‎4.5:1‎ أو ما هي عليه في السمة.
+    onEditor: ["#EDE6D6", "#FFD700", "#DA70D6", "#179FFF"],
     // ‏[AC-06] المحرّرُ يُقرَّب أيضًا نحو هذا الطرف: يغمق في الداكنة ويفتح في الفاتحة، فيبقى لونُه.
     editorToward: "#000000",
   },
@@ -91,6 +94,7 @@ const THEMES = {
     code: ["#33474C", "#0E776A", "#255F87", "#43565A", "#4C6B22", "#626B75", "#8A5A0E", "#A6431A", "#B3261E"],
     lineNumbers: ["#8F856F", "#6E6552"],
     lineHighlight: "#ECE5D2",
+    onEditor: ["#2C3B40", "#0431FA", "#319331", "#7B3814"],
     editorToward: "#FFFFFF",
   },
 };
@@ -653,11 +657,11 @@ function glowOf(fit, look) {
  * ما نكتبه لأيّ لونٍ في القائمة أو للّون المخصَّص الحاليّ، لكلّ كتلة — لاستعادة الملكيّة حين تغيب حالتُنا كلُّها:
  * كلُّ مفتاحٍ في الملفّ قيمتُه إحدى هذه نعدّه لنا (ولا يُستعاد ما عدّله المستخدم).
  */
-function recoverOwned(current, customHex, look = DEFAULT_LOOK, editorHex = "") {
+function recoverOwned(current, customHex, look = DEFAULT_LOOK) {
   const owned = {};
   const ids = ACCENTS.map((a) => a.id).concat(parseHex(customHex) ? [CUSTOM_ID] : []);
   for (const id of ids) {
-    for (const [block, keys] of Object.entries(desiredBlocks(id, customHex, look, editorHex))) {
+    for (const [block, keys] of Object.entries(desiredBlocks(id, customHex, look))) {
       const b = current && current[block];
       if (!b || typeof b !== "object") continue;
       for (const [k, v] of Object.entries(keys)) if (b[k] === v) (owned[block] = owned[block] || {})[k] = v;
@@ -671,6 +675,18 @@ function recoverOwned(current, customHex, look = DEFAULT_LOOK, editorHex = "") {
     if (typeof v !== "string" || !/^#[0-9A-F]{8}$/.test(v)) continue;
     const ours = ids.map((id) => (resolveAccent(id, customHex) || ACCENTS.find((a) => a.id === DEFAULT_ID))[t]);
     if (ours.includes(v.slice(0, 7))) (owned[block] = owned[block] || {})[GLOW_COLOR] = v;
+  }
+  // ‏[AC-06] ولونُ المحرّر بأيّ لون — لا يُعَدّ كألوان التطبيق (مراجعةُ الاختبارات: حالةٌ ضاعت ثمّ تغيّر اللونُ أو أُفرغ فعلِقت
+  // مفاتيحُه للأبد): بصمته. محرّرٌ مقروءٌ (ناتجُ ‏fitEditor) وتبويبُه بلونه حرفًا وسطرُه الحاليُّ بفرق السمة — ثلاثةٌ لا يكتبها
+  // المستخدمُ هكذا معًا. والطرفيّةُ معها إن كانت بلونه.
+  for (const t of ["dark", "light"]) {
+    const block = `[${THEMES[t].label}]`, b = current && current[block];
+    const e = b && typeof b === "object" && b["editor.background"];
+    if (typeof e !== "string" || !/^#[0-9A-F]{6}$/.test(e) || e === THEMES[t].editor) continue;
+    if (b["tab.activeBackground"] !== e || b["editor.lineHighlightBackground"] !== lineHighlightOf(e, THEMES[t]) || !editorReadable(e, THEMES[t])) continue;
+    const o = (owned[block] = owned[block] || {});
+    for (const k of ["editor.background", "tab.activeBackground", "editor.lineHighlightBackground"]) o[k] = b[k];
+    if (b["terminal.background"] === e) o["terminal.background"] = e;
   }
   return owned;
 }
@@ -692,9 +708,20 @@ const PAIRS = [
   ["list.activeSelectionBackground", "list.activeSelectionForeground"],
   ["list.inactiveSelectionBackground", "list.inactiveSelectionForeground"],
   ["editorSuggestWidget.selectedBackground", "editorSuggestWidget.selectedForeground"],
-  // ‏[AC-06] المحرّرُ قُرِّب على ألوان الكود في السمة: من كتب نصَّ المحرّر بنفسه لا نكتب تحته خلفيّةً حُسبت لغيره.
-  ["editor.background", "tab.activeBackground", "editor.lineHighlightBackground", "editor.foreground"],
 ];
+
+/**
+ * ‏[AC-06] حمايةُ المحرّر في اتّجاهٍ واحد (لا زوجٌ متماثل — مراجعةُ الشيفرة: تبويبٌ كتبه المستخدمُ كان يُبطل لونَ المحرّر كلَّه
+ * بصمت): المحرّرُ قُرِّب على ألوان الكود، فمن كتب نصَّه (‏editor.foreground، في كتلة السمة أو أعلى الملفّ) لا يُكتب له شيء؛
+ * ومن كتب خلفيّتَه لا تُكتب توابعُها؛ والطرفيّةُ لا تُكتب تحت نصٍّ كتبه لها. وما كتبه من التوابع يبقى له وحدَه.
+ */
+const EDITOR_FOLLOWERS = ["tab.activeBackground", "editor.lineHighlightBackground", "terminal.background"];
+function editorBlocked(k, users, top) {
+  const mine = (x) => users(x) || top(x);
+  if ((k === "editor.background" || EDITOR_FOLLOWERS.includes(k)) && mine("editor.foreground")) return true;
+  if (EDITOR_FOLLOWERS.includes(k) && users("editor.background")) return true;
+  return k === "terminal.background" && mine("terminal.foreground");
+}
 
 /** اتّحادُ ملكيّتين: لكلّ مفتاحٍ كلُّ قيمه (يُحذف ما يساوي أيًّا منها). */
 function unionOwned(a, b) {
@@ -722,11 +749,13 @@ function mergeCustomizations(current, owned, desired) {
     if (block in result && (!result[block] || typeof result[block] !== "object" || Array.isArray(result[block]))) continue;
     const b = result[block] || (result[block] = {});
     const users = (k) => k in b && b[k] !== keys[k]; // للمستخدم — لا ندهسه
+    const top = (k) => k in result; // ما كتبه المستخدمُ أعلى الملفّ لكلّ السمات
     for (const [k, v] of Object.entries(keys)) {
       if (users(k)) continue;
       // ‏[AC-03] التوهّجُ بلون التمييز: إن كتب المستخدمُ ‏focusBorder بنفسه فالتوهّجُ يتبعه (افتراضُ اللون المساهَم) —
       // ولونُنا بشفافيّةٍ كان يقلب لونَ التوهّج إلى لوننا حين يخفّ (مراجعةُ الشيفرة).
       if (k === GLOW_COLOR && users("focusBorder")) continue;
+      if (editorBlocked(k, users, top)) continue;
       const pair = PAIRS.find((g) => g.includes(k));
       if (pair && pair.some((x) => x !== k && (x in keys ? users(x) : x in b))) continue;
       b[k] = v;
@@ -755,7 +784,7 @@ function lineHighlightOf(editor, theme) {
 function editorReadable(editor, theme) {
   const pairs = [[editor, theme.editor], [lineHighlightOf(editor, theme), theme.lineHighlight]];
   for (const [g, g0] of pairs) {
-    if (theme.code.some((t) => contrast(t, g) < Math.min(4.5, contrast(t, g0)))) return false;
+    if (theme.code.concat(theme.onEditor).some((t) => contrast(t, g) < Math.min(4.5, contrast(t, g0)))) return false;
     if (theme.lineNumbers.some((t) => contrast(t, g) < Math.min(3, contrast(t, g0)))) return false;
   }
   return true;
@@ -782,7 +811,10 @@ function fitEditor(hex, theme) {
 function editorCustomizations(editorHex, theme) {
   const c = editorHex ? fitEditor(editorHex, theme) : null;
   if (!c || c === theme.editor) return {};
-  return { "editor.background": c, "tab.activeBackground": c, "editor.lineHighlightBackground": lineHighlightOf(c, theme) };
+  // والطرفيّةُ بلون المحرّر حرفًا في السمة (‏terminal.background) — فتتبعه، وإلّا بدت بلونٍ آخرَ بجواره (مراجعةُ الشيفرة).
+  // وألوانُ ‏ANSI يحرسها ‏terminal.minimumContrastRatio (‎4.5‎ افتراضًا في المنبع).
+  return { "editor.background": c, "tab.activeBackground": c, "editor.lineHighlightBackground": lineHighlightOf(c, theme),
+    "terminal.background": c };
 }
 
 // ── الربطُ بالمحرّر ──
@@ -810,7 +842,7 @@ async function apply(vscode, state) {
   const inspected = wb.inspect("colorCustomizations") || {};
   const current = inspected.globalValue || {};
   const saved = state.get(OWNED_STATE_KEY);
-  const before = saved === undefined ? recoverOwned(current, hex, look, editor) : saved;
+  const before = saved === undefined ? recoverOwned(current, hex, look) : saved;
   const { result, owned } = mergeCustomizations(current, before, desired);
   if (JSON.stringify(result) !== JSON.stringify(current)) {
     // أثناء الكتابة نملك القديمَ والجديدَ معًا: إن فشلت (ملفٌّ تالفٌ، أو نافذتان) بقي في الملفّ القديمُ والحالةُ تعرفه —
@@ -1065,6 +1097,7 @@ module.exports = {
   recoverOwned,
   unionOwned,
   PAIRS,
+  EDITOR_FOLLOWERS,
   violations,
   fitAccent,
   resolveAccent,
