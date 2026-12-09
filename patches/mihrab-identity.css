@@ -102,3 +102,90 @@
 	line-height: 1.8;
 	color: var(--vscode-descriptionForeground);
 }
+
+/* ── 34. قوسُ محراب في خانة مؤشّر «يعمل…» في المحادثة [BR-07] ──
+   قشرةُ محراب تضبط `chat.experimental.persistentProgress` على `drawMonochromeNoIcon`، فلا يرسم المنبعُ
+   علامةَ VS Code ويُخفي خانتَها (‏`visibility: hidden`) حافظًا هامشَها. هنا نُظهر الخانةَ ونضع فيها
+   قوسَ محراب **ساكنًا** (قرارُ المالك؛ ولمعانُ نصّ التقدّم بجواره هو إشارةُ «يعمل»، فحركةٌ ثانيةٌ ضجيج).
+
+   **وجهُ VS Code يُبنى دائمًا داخل الخانة** (‏`span.chat-working-logo-face`) ولو لم يُرسَم، وكان إخفاؤه
+   تابعًا لإخفاء الخانة. فإظهارُ الخانة بلا إخفائه صراحةً يُظهر علامةَ VS Code — ولذلك القاعدةُ الثانية.
+
+   القوسُ: المسارُ المملوء نفسُه في `assets/branding/sessions/mihrab-sessions-icon.svg` (‏#mihrab-arch)
+   **بعموده كما هو**، فهو الصيغةُ التي يعرضها زرُّ «افتح في الوكلاء» بالمقاس نفسه رماديًّا؛ وبلا العمود
+   يصير «∩» عامًّا لا محرابًا. ويطابقه L0 بالأصل. واللونُ `--vscode-descriptionForeground` («ثانويّ» في كلّ سمة، ومضبوطٌ للتباين العالي)
+   بلا شفافيّةٍ إضافيّة؛ والقناعُ `data:` تسمح به ‏CSP سطح المكتب ومضيف الويب (‏img-src … data:).
+
+   **استهدافُ صنفٍ منبعيّ استثناءٌ معلَن** (‏`IDENTITY_UPSTREAM_TARGETS` في patches/manifest.py): الصنفُ
+   مثبَّتٌ بعقد L1، وللقاعدة شاهدٌ فريدٌ في الحزمة (L2). والخصوصيّة (0,2,0) فوق قاعدة المنبع (0,1,0)،
+   و(0,3,0) للوجه فوق (0,2,0). ولا خاصّيّةَ اتّجاهيّة: القوسُ متناظرٌ والخانةُ في بداية السطر المنطقيّة. ── */
+.chat-working-logo.chat-working-logo-no-icon {
+	visibility: visible;
+	filter: none;
+}
+
+.chat-working-logo.chat-working-logo-no-icon > .chat-working-logo-face {
+	display: none;
+}
+
+.chat-working-logo.chat-working-logo-no-icon::before {
+	content: "";
+	display: block;
+	width: 100%;
+	height: 100%;
+	background-color: var(--vscode-descriptionForeground);
+	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Cpath fill-rule='evenodd' d='M14 88 L14 52 A68 68 0 0 1 48 8 A68 68 0 0 1 82 52 L82 88 Z M30 88 L30 58 A40 40 0 0 1 48 30 A40 40 0 0 1 66 58 L66 88 Z M45 60 L51 60 L51 86 L45 86 Z'/%3E%3C/svg%3E") center / contain no-repeat;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Cpath fill-rule='evenodd' d='M14 88 L14 52 A68 68 0 0 1 48 8 A68 68 0 0 1 82 52 L82 88 Z M30 88 L30 58 A40 40 0 0 1 48 30 A40 40 0 0 1 66 58 L66 88 Z M45 60 L51 60 L51 86 L45 86 Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* في ألوان ويندوز القسريّة (‏forced-colors) يُستبدل لونُ الخلفيّة بلون اللوحة، والقوسُ مرسومٌ بالخلفيّة عبر قناع
+   فيصير بلونها ويختفي. نُثبّته بلون النصّ القسريّ كما يفعل المنبعُ بآثاره المرسومة بالخلفيّة (‏sashHandles.css). */
+@media (forced-colors: active) {
+	.chat-working-logo.chat-working-logo-no-icon::before {
+		forced-color-adjust: none;
+		background-color: CanvasText;
+	}
+}
+
+/* ── 35. رمزُ VS Code في خطّ الأيقونات (‏codicon) ← قوسُ محراب [BR-07] ──
+   ‏`Codicon.vscode` في نافذة المحرّر: أداةُ المحادثة المدمجة ومجموعةُ أدوات «vscode»، ومحرّرُ ملاحظات الإصدار
+   (ورمزُ تبويبه)، وأيقوناتُ الملفّات الشخصيّة. وفي تقدّم المحادثة يخفيه المنبعُ ويضع مكانَه خانةَ القسم 34 —
+   ولونُ موضعه هناك ‎#007ACC‎، فإن كفّ المنبعُ عن الإخفاء ظهر القوسُ بأزرق VS Code (عقدُ L1 على الإخفاء).
+   والصيغُ الأربع (‏vscode وvscode-insiders وصيغتاهما الخطّيّتان) متاحةٌ لكلّ إضافةٍ تكتب `$(vscode)` ونحوَه.
+   ونافذةُ الوكلاء حزمةٌ مستقلّةٌ لا تبلغها هذه الورقةُ بعد (مرحلةٌ لاحقة).
+
+   حرفُ الخطّ تولّده خدمةُ السمات وقتَ التشغيل (‏`.codicon-<المعرّف>:before`، ‏iconsStyleSheet.ts) فلا ملفَّ يُستبدل:
+   نُفرغ المحتوى ونرسم القوسَ المملوء نفسَه (القسم 34) قناعًا. وللرمز صندوقان:
+   • ‏`.codicon.codicon-<المعرّف>`: كتلةٌ بحجم الحرف (‏1em) في وسط صندوقه، كما كان الحرفُ يتوسّطه.
+   • ‏`.predefined-file-icon.codicon-<المعرّف>` (تبويبُ المحرّر ومنتقياته، ‏getIconClasses.ts، بلا صنف codicon):
+     الصندوقُ صندوقُ التسمية (‎16px‎ وحشوتُه ‎3px‎) فلا نمسّ مقاسَه؛ القناعُ ‎13px‎ في وسطه، بحجم الحرف هناك.
+
+   اللونُ `currentColor`: يتبع كلَّ موضعٍ كما كان الحرفُ يتبعه. و`forced-color-adjust: preserve-parent-color`: في ألوان
+   ويندوز القسريّة يصير `currentColor` لونَ الأب القسريّ (‏HighlightText في الصفّ المحدَّد) ولا تُجبَر الخلفيّةُ على لون
+   اللوحة؛ أمّا `none` فتُعيد لونَ المؤلِّف. والخصوصيّة (0,2,1) فوق قاعدة التشغيل (0,1,1) أيًّا كان الترتيب.
+   الأصنافُ مشتقّةٌ من معرّفات السجلّ بقالب iconsStyleSheet.ts، ومثبَّتةٌ بعقود L1 (‏IDENTITY_UPSTREAM_TARGETS). ── */
+.codicon.codicon-vscode::before,
+.codicon.codicon-vscode-insiders::before,
+.codicon.codicon-vscode-outline::before,
+.codicon.codicon-vscode-insiders-outline::before {
+	content: "";
+	display: block;
+	width: 1em;
+	height: 1em;
+	margin: 0 auto;
+	background-color: currentColor;
+	forced-color-adjust: preserve-parent-color;
+	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Cpath fill-rule='evenodd' d='M14 88 L14 52 A68 68 0 0 1 48 8 A68 68 0 0 1 82 52 L82 88 Z M30 88 L30 58 A40 40 0 0 1 48 30 A40 40 0 0 1 66 58 L66 88 Z M45 60 L51 60 L51 86 L45 86 Z'/%3E%3C/svg%3E") center / contain no-repeat;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Cpath fill-rule='evenodd' d='M14 88 L14 52 A68 68 0 0 1 48 8 A68 68 0 0 1 82 52 L82 88 Z M30 88 L30 58 A40 40 0 0 1 48 30 A40 40 0 0 1 66 58 L66 88 Z M45 60 L51 60 L51 86 L45 86 Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.predefined-file-icon.codicon-vscode::before,
+.predefined-file-icon.codicon-vscode-insiders::before,
+.predefined-file-icon.codicon-vscode-outline::before,
+.predefined-file-icon.codicon-vscode-insiders-outline::before {
+	content: "";
+	background-color: currentColor;
+	forced-color-adjust: preserve-parent-color;
+	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Cpath fill-rule='evenodd' d='M14 88 L14 52 A68 68 0 0 1 48 8 A68 68 0 0 1 82 52 L82 88 Z M30 88 L30 58 A40 40 0 0 1 48 30 A40 40 0 0 1 66 58 L66 88 Z M45 60 L51 60 L51 86 L45 86 Z'/%3E%3C/svg%3E") center / 13px no-repeat;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Cpath fill-rule='evenodd' d='M14 88 L14 52 A68 68 0 0 1 48 8 A68 68 0 0 1 82 52 L82 88 Z M30 88 L30 58 A40 40 0 0 1 48 30 A40 40 0 0 1 66 58 L66 88 Z M45 60 L51 60 L51 86 L45 86 Z'/%3E%3C/svg%3E") center / 13px no-repeat;
+}

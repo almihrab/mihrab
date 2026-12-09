@@ -407,6 +407,15 @@ _INJECT_TEMPLATE = """
   if [ -f ../.mihrab-patch-titlebar-card.py ]; then
     "${_MIHRAB_PY}" ../.mihrab-patch-titlebar-card.py . || { echo "محراب: فشلت رُقعة شريط العنوان" >&2; exit 1; }
   fi
+  # [AC-05] نافذةٌ يُرى ما خلفها على ويندوز (زجاجُ النظام افتراضًا على ويندوز ١١). فشلٌ قاتل: دالّةٌ تُستورَد بلا تعريف.
+  if [ -f ../.mihrab-patch-window-backdrop.py ]; then
+    "${_MIHRAB_PY}" ../.mihrab-patch-window-backdrop.py . || { echo "محراب: فشلت رُقعة شفافيّة النافذة" >&2; exit 1; }
+  fi
+  # أزرارُ النافذة يرسمها المحرّرُ ما لم يختر المستخدمُ أزرارَ النظام (طبقةُ النظام مصمتةٌ لا تبلغها ورقةُ الزجاج). فشلٌ قاتل:
+  # دالّةٌ تُستورَد في طلب إعادة التشغيل.
+  if [ -f ../.mihrab-patch-glass-window-controls.py ]; then
+    "${_MIHRAB_PY}" ../.mihrab-patch-glass-window-controls.py . || { echo "محراب: فشلت رُقعة أزرار النافذة" >&2; exit 1; }
+  fi
   # ارتفاعُ بنود القوائم وتمويهُها: متغيّران بقيم المنبع افتراضًا، فلا أثرَ لهما بلا ورقة الزجاج.
   if [ -f ../.mihrab-patch-menu-tokens.py ]; then
     "${_MIHRAB_PY}" ../.mihrab-patch-menu-tokens.py src/vs/base/browser/ui/menu/menu.ts || { echo "محراب: فشلت رُقعة متغيّرات القوائم" >&2; exit 1; }

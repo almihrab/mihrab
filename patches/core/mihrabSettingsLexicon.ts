@@ -256,6 +256,8 @@ const PHRASES = new Map<string, string>(Object.entries({
 	'anonymous access': 'الوصول المجهول',
 	'connection token': 'رمز الاتّصال',
 	'tool bar location': 'موضع شريط الأدوات',
+	// ‏[AC-05] إعدادُ محراب `mihrab.appearance.windowBackdrop`: طريقُ العودة من «صافية»، فيُوجَد بعنوانه.
+	'window backdrop': 'شفافيّة النافذة',
 })) as Map<string, string>;
 
 /**

@@ -519,6 +519,10 @@ fi
 [[ -f "$ROOT/build/patch_activitybar_card.py" ]] && cp -f "$ROOT/build/patch_activitybar_card.py" "$UP/.mihrab-patch-activitybar-card.py"
 # شريطُ العنوان يتّسع لحبّةٍ بفجوة البطاقات مع سمتَي محراب (يتطلّب رقعةَ الفجوة قبله).
 [[ -f "$ROOT/build/patch_titlebar_card.py" ]] && cp -f "$ROOT/build/patch_titlebar_card.py" "$UP/.mihrab-patch-titlebar-card.py"
+# [AC-05] نافذةٌ يُرى ما خلفها على ويندوز: تُنشأ شفّافةً ويبقى لونُها شفّافًا، وتُعلَم الصفحةُ فتشفّ القشرةُ وحدها.
+[[ -f "$ROOT/build/patch_window_backdrop.py" ]] && cp -f "$ROOT/build/patch_window_backdrop.py" "$UP/.mihrab-patch-window-backdrop.py"
+# أزرارُ النافذة يرسمها المحرّرُ ما لم يختر المستخدمُ أزرارَ النظام: طبقةُ النظام مصمتةٌ لا تبلغها ورقةُ الزجاج.
+[[ -f "$ROOT/build/patch_glass_window_controls.py" ]] && cp -f "$ROOT/build/patch_glass_window_controls.py" "$UP/.mihrab-patch-glass-window-controls.py"
 # ارتفاعُ بنود القوائم وتمويهُها متغيّران بقيم المنبع افتراضًا: ورقةُ الزجاج تضبطهما عبر حدّ الظلّ.
 [[ -f "$ROOT/build/patch_menu_tokens.py" ]] && cp -f "$ROOT/build/patch_menu_tokens.py" "$UP/.mihrab-patch-menu-tokens.py"
 [[ -d "$ROOT/patches/core" ]] && { rm -rf "$UP/.mihrab-core"; cp -rf "$ROOT/patches/core" "$UP/.mihrab-core"; }
