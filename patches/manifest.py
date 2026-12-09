@@ -265,6 +265,16 @@ IDENTITY_CLASSES = ("mihrab-welcome-mark", "mihrab-welcome-pattern", "mihrab-wel
 # ولا يشهد على وصول ورقتنا). (الصنف، شاهدُ L2، ما يضعه)
 IDENTITY_UPSTREAM_TARGETS = (
     ("chat-working-logo-no-icon", "M14 88 L14 52 A68 68 0 0 1 48 8", "قوسُ محراب الساكن في خانة مؤشّر «يعمل…» [BR-07]"),
+    # صنفا رمزٍ (‏codicon) لا يَرِدان حرفيًّا في المنبع: يُشتقّان من معرّف السجلّ بقالب iconsStyleSheet.ts، فيُثبَّتان
+    # بسطر التسجيل وبالقالب (‏_identity_css_lint). والشاهدُ المحدِّدُ نفسُه: لا يَرِد في CSS المنبع (القاعدةُ تُولَّد وقتَ التشغيل).
+    ("codicon-vscode", ".codicon.codicon-vscode:", "قوسُ محراب مكانَ رمز VS Code في الأيقونات [BR-07]"),
+    ("codicon-vscode-insiders", ".codicon.codicon-vscode-insiders:", "قوسُ محراب مكانَ رمز VS Code Insiders [BR-07]"),
+    ("codicon-vscode-outline", ".codicon.codicon-vscode-outline:", "قوسُ محراب مكانَ رمز VS Code الخطّيّ [BR-07]"),
+    ("codicon-vscode-insiders-outline", ".codicon.codicon-vscode-insiders-outline:",
+     "قوسُ محراب مكانَ رمز VS Code Insiders الخطّيّ [BR-07]"),
+    # ورمزُ التبويب ومنتقيات المحرّرات: الصنفُ codicon-<المعرّف> مع predefined-file-icon بلا codicon (‏getIconClasses.ts).
+    ("predefined-file-icon", ".predefined-file-icon.codicon-vscode:",
+     "قوسُ محراب في تبويب ملاحظات الإصدار ومنتقيات المحرّرات [BR-07]"),
 )
 
 # ملفّاتُ **مرجعٍ** لا ترقيع: لا نمسّها، لكنّ فحوصًا تشتقّ منها توقّعاتِها بدل كتابتها
@@ -287,6 +297,9 @@ IDENTITY_UPSTREAM_TARGETS = (
 #     إلى LF** (‏CRLF يعطي بصمةً أخرى — قِيس الطرفان).
 REFERENCE_FILES = [
     "src/vs/base/common/strings.ts",
+    # ‏أسماءُ الرموز المشتقّة بالاسم (‏register('dialog-error', 'error')): يقيس منها L0 أنّ لا اسمَ آخرَ يرسم حرفَ VS Code
+    # تحت صنفٍ لا قاعدةَ له في القسم 35 من ورقة الهويّة [BR-07].
+    "src/vs/base/common/codicons.ts",
     "src/vs/editor/common/core/wordHelper.ts",
     "src/vs/workbench/contrib/webview/browser/pre/index.html",
     # ‏قائمةُ التحزيم وأنواعُ Info.plist: يشتقّ منها L0 أنواعَ الملفّات التي نستبدل أيقوناتِها (BRANDING_FILETYPES_*).
@@ -370,6 +383,29 @@ UPSTREAM_CONTRACTS += [
     ("src/vs/workbench/contrib/chat/browser/widget/media/chatWorkingLogo.css",
      ".chat-working-logo-no-icon {\n\t/* Preserve the text gutter shared with thinking and tool rows. */\n\tvisibility: hidden;",
      "مؤشّرُ «يعمل…»: موضعُ العلامة مخفيٌّ ويبقى هامشُه"),
+    # رمزُ VS Code في خطّ الأيقونات: الصنفُ codicon-<المعرّف> يُولَّد من السجلّ وقتَ التشغيل؛ قاعدةُ القسم 35 تشترطه
+    # مع ‏.codicon وتعلو خصوصيّتَه [BR-07].
+    ("src/vs/base/common/codiconsLibrary.ts", "\tvscode: register('vscode', 0xec29),",
+     "رمزُ VS Code: المعرّفُ vscode الذي يصير الصنفَ codicon-vscode"),
+    ("src/vs/base/common/codiconsLibrary.ts", "\tvscodeInsiders: register('vscode-insiders', 0xec2a),",
+     "رمزُ VS Code Insiders: المعرّفُ vscode-insiders الذي يصير الصنفَ codicon-vscode-insiders"),
+    ("src/vs/platform/theme/browser/iconsStyleSheet.ts",
+     "rules.push(css.inline`.codicon-${css.className(contribution.id)}:before { content: ${css.stringValue(definition.fontCharacter)}; }`);",
+     "حرفُ الرمز قاعدةٌ وقتَ التشغيل على .codicon-<المعرّف>:before بخصوصيّة (0,1,1) — قاعدتُنا (0,2,1) فوقها"),
+    ("src/vs/base/common/themables.ts", "const classNames = ['codicon', 'codicon-' + id];",
+     "عنصرُ الرمز يحمل الصنفين codicon وcodicon-<المعرّف> معًا — محدِّدُ القسم 35 يشترطهما"),
+    ("src/vs/base/common/codiconsLibrary.ts", "\tvscodeInsidersOutline: register('vscode-insiders-outline', 0xecc9),",
+     "رمزُ VS Code Insiders الخطّيّ: المعرّفُ الذي يصير الصنفَ codicon-vscode-insiders-outline"),
+    ("src/vs/base/common/codiconsLibrary.ts", "\tvscodeOutline: register('vscode-outline', 0xecca),",
+     "رمزُ VS Code الخطّيّ: المعرّفُ الذي يصير الصنفَ codicon-vscode-outline"),
+    ("src/vs/editor/common/services/getIconClasses.ts", "return [`codicon-${icon.id}`, 'predefined-file-icon'];",
+     "رمزُ المحرّر في التبويب ومنتقياته: codicon-<المعرّف> مع predefined-file-icon بلا صنف codicon — للقسم 35 قاعدةٌ ثانية"),
+    ("src/vs/workbench/browser/media/style.css",
+     ".predefined-file-icon::before { /* do add additional specificity to this selector, so it can be overridden by product themes */\n\tfont-family: 'codicon';",
+     "رمزُ التبويب حرفٌ من خطّ الأيقونات على ::before — قاعدتُنا تُفرغه وترسم القوس"),
+    ("src/vs/workbench/contrib/chat/browser/widget/media/chat.css",
+     ".interactive-item-container .progress-container.chat-working-progress > .chat-progress-icon::before {\n\tdisplay: none;",
+     "تقدّمُ المحادثة يخفي رمزَ VS Code ويضع خانةَ المؤشّر (القسم 34) — لونُه هناك أزرقُ VS Code لو ظهر"),
     ("src/vs/workbench/contrib/chat/browser/chatProgressConfiguration.ts",
      "[ChatConfiguration.PersistentProgress]: {\n\t\ttype: 'string',\n\t\tdefault: ChatProgressAnimation.Draw,",
      "مؤشّرُ «يعمل…»: افتراضُ المنبع الذي نغيّره (ويقيس L0 نطاقَ الكتلة)"),
