@@ -10338,8 +10338,8 @@
     {
       "id": "vid-lock-duration-drift",
       "file": "site/data/media.lock.json",
-      "old": "      \"duration\": 16.8,\n",
-      "new": "      \"duration\": 17.200,\n",
+      "old": "      \"duration\": 16.667,\n",
+      "new": "      \"duration\": 17.067,\n",
       "expect": "مدّتُه",
       "why": "[MEDIA-01] المدّةُ في القفل غيرُ مدّة الملفّ: المكتوبُ تحت المشغّل كذب.",
       "sec": "s50_media01_video",
