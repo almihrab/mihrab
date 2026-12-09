@@ -145,9 +145,6 @@ python tests/static/lint_patchers.py
 python tests/apply/check_anchors.py          # أو MIHRAB_L1_SOURCE=snapshot (كـCI)
 python tests/bundle/check_injected.py
 
-# تكافؤُ منفِّذ الطبقة الثالثة وكتلةِ الحقن بايتًا ببايت (محلّيّ؛ يحتاج @xterm/xterm نظيفةً — انظر رأسَه):
-python tests/apply/executor_equivalence.py --xterm <مجلّد package من npm pack @xterm/xterm@<الإصدار>>
-
 # L3 الوقتيّ — (أ) تشغيل حيّ مؤتمَت: يُصرِّف ويُطلق ويلتقط بنفسه (لا إطلاق يدويّ)
 (cd .upstream/vscode && npm ci)                       # مرّةً قبل أوّل مزامنة: مرقِّعُ xterm يرقّع node_modules
 python build/dev_sync.py                              # زامِن الطبقتين 2/3 مع .upstream/vscode
@@ -274,8 +271,8 @@ python tests/apply/check_anchors.py       # يكشف أيّ مرقِّع انج�
 
 ## مصدر الحقيقة
 
-`patches/manifest.py` يعدّد المرقِّعات وأهدافها (مشتقّ من كتلة الحقن في
-`build/patch_bundle_extensions.py`). حدّثه إن غيّرتَ أهداف مرقِّع — L0 يتحقّق من اتّساقه.
+`patches/manifest.py` يعدّد المرقِّعات وأهدافها: جدولُ `APPLY_STEPS` هو ما يطبّقه البناءُ والتشغيلُ الحيّ
+(‏`patches/apply.py`)، و`PATCHERS` مشتقٌّ منه. حدّثه إن غيّرتَ أهداف مرقِّع — L0 يتحقّق من اتّساقه.
 وجداولُ أصول الهويّة (‏`BRANDING_*`) في `assets/branding/manifest.py`، ويطابقها L0 بأسطر التجهيز
 والحقن. ويحمّل الاثنين كلُّ قارئٍ عبر `build/lib/manifests.py`.
 
