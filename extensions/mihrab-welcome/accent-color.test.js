@@ -324,6 +324,8 @@ test("[AC-01] حالةٌ غائبةٌ كلُّها تُستعاد من المل�
 });
 
 // ── الربطُ بالمحرّر: كائنُ vscode مزيّف ──
+// كتاباتٌ معلَّقةٌ في كلّ مضيفٍ مزيَّف — ‏settle ينتظر خلوَّها.
+let inflight = 0;
 function fakeVscode(initial, opts = {}) {
   const cfg = { "mihrab.appearance.accentColor": "teal", "mihrab.appearance.customAccentColor": "", ...initial };
   const listeners = [], infos = [], commands = {}, panels = [];
@@ -341,7 +343,8 @@ function fakeVscode(initial, opts = {}) {
         },
         inspect: (k) => ({ globalValue: cfg[sec + "." + k], workspaceValue: (opts.workspace || {})[sec + "." + k] }),
         update: async (k, v) => {
-          await new Promise((r) => setTimeout(r, opts.writeDelay || 5));
+          inflight++;
+          try { await new Promise((r) => setTimeout(r, opts.writeDelay || 5)); } finally { inflight--; }
           if (sec === "workbench" && opts.beforeWrite) opts.beforeWrite();
           if (v === undefined) delete cfg[sec + "." + k]; else cfg[sec + "." + k] = v;
           if (sec === "workbench" && opts.onWrite) opts.onWrite(++writes, cfg);
@@ -382,7 +385,15 @@ function fakeVscode(initial, opts = {}) {
     setKeysForSync: (keys) => synced.push(...keys) } };
   return { vs, cfg, fire, context, infos, commands, store, synced, panels };
 }
-const settle = () => new Promise((r) => setTimeout(r, 300));
+// تنتظر ألّا تبقى كتابةٌ معلَّقة، لا مهلةً ثابتةً وحدها: تحت حِمل الجهاز تطول سلسلةُ الكتابات (كلٌّ منها مؤقِّت)،
+// وما بينها متزامنٌ أو وعود — فلا يخلو العدّادُ إلّا وقد فرغ الطابور.
+const settle = async () => {
+  await new Promise((r) => setTimeout(r, 300));
+  for (let quiet = 0, i = 0; quiet < 3 && i < 500; i++) {
+    await new Promise((r) => setTimeout(r, 20));
+    quiet = inflight ? 0 : quiet + 1;
+  }
+};
 const dark = (f) => (f.cfg["workbench.colorCustomizations"] || {})["[محراب الداكنة]"];
 
 test("[AC-01] التفعيل: الإقلاعُ يطبّق، وتغييرُ اللون المخصَّص يُعاد تطبيقُه، والفيروزيُّ ينظّف", async () => {
