@@ -164,6 +164,9 @@ APPLY_STEPS = [
     # مثبِّتُ ويندوز بالعربيّة [INS-01]: ‏code.iss يسرد ثلاثَ عشرةَ لغةً ليس فيها العربيّة، فكان المعالجُ إنجليزيًّا
     # على كلّ جهاز. العربيّةُ أوّلًا بلا سؤال، ورسائلُ المنبع الخاصّة معرَّبةٌ في السكربت نفسِه.
     ("patcher", "build/patch_installer_arabic.py", "."),
+    # صفحةُ إتمام الدخول بحساب Microsoft [BR-08]: قالبٌ مضمَّن في امتداد المصادقة (لا ملفٌّ في media/)، فيُبدَّل
+    # فيه شعارُ VS Code ونصُّه ورابطُه بقوس محراب واسمِه وموقعِه.
+    ("patcher", "build/patch_ms_loopback.py", "extensions/microsoft-authentication/src/node/loopbackTemplate.ts"),
     # ‏`patch_esbuild_fileurl.py` [م-٣٢] تقاعد مع ترقية 1.143: المنبعُ اعتمد الإصلاحَ
     # نفسَه حرفيًّا (`fileURLToPath(import.meta.resolve('typescript'))`)، فصار المرقِّعُ
     # لا يغيّر شيئًا — وأمسك L1 ذلك («لم يتغيّر أيّ ملفّ»).

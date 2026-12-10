@@ -17430,6 +17430,126 @@
       "file": "build/lib/record_page.mjs"
     },
     {
+      "id": "ms-loopback-step-dropped",
+      "file": "patches/manifest.py",
+      "old": "    (\"patcher\", \"build/patch_ms_loopback.py\", \"extensions/microsoft-authentication/src/node/loopbackTemplate.ts\"),\n",
+      "new": "",
+      "expect": "صفحةُ دخول Microsoft بهويّة VS Code",
+      "why": "[BR-08] الخطوةُ تسقط من الخطّة فلا يُرقَّع القالب، وصفحةُ الدخول بحساب Microsoft تعرض شعارَ VS Code واسمَه، والبناءُ أخضر.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "ms-loopback-image-kept",
+      "file": "build/patch_ms_loopback.py",
+      "old": "    text = OLD_IMAGE.sub(lambda _m: f\"url('{logo_uri()}')\", text)\n",
+      "new": "",
+      "expect": "شعارُ VS Code (‏PNG المضمَّن) باقٍ",
+      "why": "[BR-08] المرقِّعُ يبدّل الاسمَ والرابطَ وينسى الصورة، فيبقى شعارُ VS Code بجوار اسم محراب.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "ms-loopback-href-kept",
+      "file": "build/patch_ms_loopback.py",
+      "old": "    text = text.replace(OLD_HREF, f'href=\"{site()}\"')\n",
+      "new": "",
+      "expect": "رابطُ code.visualstudio.com باقٍ",
+      "why": "[BR-08] رابطُ الرأس يبقى إلى موقع VS Code تحت اسم محراب وقوسه.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "ms-loopback-name-kept",
+      "file": "build/patch_ms_loopback.py",
+      "old": "    text = OLD_NAME.sub(lambda m: m.group(1) + f'<span lang=\"{lang()}\">{name()}</span>' + m.group(2), text)\n",
+      "new": "",
+      "expect": "نصُّ «Visual Studio Code» باقٍ",
+      "why": "[BR-08] النصُّ يبقى «Visual Studio Code» بجوار قوس محراب.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "ms-loopback-count-lenient",
+      "file": "build/patch_ms_loopback.py",
+      "old": "        if n != 1:\n",
+      "new": "        if n == 0:\n",
+      "expect": "يرقّع قالبًا فيه «صورةٌ ثانية»",
+      "why": "[BR-08] قالبٌ تغيّر في المنبع (صورةٌ ثانية أو رابطٌ آخر) يُرقَّع نصفُه بدل أن يفشل البناء.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "ms-loopback-mark-dropped",
+      "file": "build/patch_ms_loopback.py",
+      "old": "    text = text.replace(HEAD, HEAD + MARK, 1)\n",
+      "new": "",
+      "expect": "فشل على اللقطة",
+      "why": "[BR-08] بلا وسم يفشل التشغيلُ الثاني (المراسي غابت)، ويفقد L2 دليلَه على أنّ الحزمة مرقَّعة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "ms-loopback-logo-other",
+      "file": "assets/branding/manifest.py",
+      "old": "BRANDING_MS_LOOPBACK_LOGO = \"assets/branding/sessions/mihrab-sessions-icon.svg\"\n",
+      "new": "BRANDING_MS_LOOPBACK_LOGO = \"assets/branding/workbench/mihrab-appicon.svg\"\n",
+      "expect": "خطّيٌّ أو بلا تعبئة",
+      "why": "[BR-08 · WCAG 1.4.11] القوسُ الخطّيُّ بحجم ‎24px‎ على ‎#2C2C32‎: خطُّه ‎≈1.2px‎ يهبط بالتنعيم دون ‎3:1‎، فيبهت بجوار الاسم الأبيض.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "ms-loopback-l2-dropped",
+      "file": "tests/bundle/check_injected.py",
+      "old": "def _ms_loopback_shipped():\n",
+      "new": "def _ms_loopback_shipped_off():\n",
+      "expect": "لا شاهدَ L2 لصفحة دخول Microsoft",
+      "why": "[BR-08] لا يُقاس القالبُ المحزوم: المرقِّعُ يعمل في L1 والحزمةُ المبنيّة بشعار VS Code، والبناءُ أخضر.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "ms-loopback-l2-unescape-dropped",
+      "file": "tests/bundle/check_injected.py",
+      "old": "    js = re.sub(r\"\\\\u([0-9a-fA-F]{4})\", lambda m: chr(int(m.group(1), 16)), _readtext(js_path))\n",
+      "new": "    js = _readtext(js_path)\n",
+      "expect": "يرفض حالةَ «مرقَّعة مهرَّبة (كما يكتبها esbuild)»",
+      "why": "[BR-08] esbuild يهرّب العربيّة ‎\\uXXXX‎ فلا يجد L2 اسمَ المنتج، فيحمرّ كلُّ بناءٍ سليم.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "ms-loopback-l2-href-unchecked",
+      "file": "tests/bundle/check_injected.py",
+      "old": "    assert f'href=\"{site}\"' in js,",
+      "new": "    assert True or f'href=\"{site}\"' in js,",
+      "expect": "يقبل حالةَ «رابطُ الرأس إلى غير موقع محراب»",
+      "why": "[BR-08] رابطُ الرأس إلى غير موقع محراب يمرّ في L2.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "ms-loopback-unsafe-name",
+      "file": "build/patch_ms_loopback.py",
+      "old": "        if bad or not value:\n",
+      "new": "        if False:\n",
+      "expect": "في القالب بدل أن يفشل",
+      "why": "[BR-08] اسمٌ أو موقعٌ فيه ‎`‎ أو ‎${‎ يكسر نصَّ TS (يفشل esbuild بعد دقائق)، وفيه ‎\"‎ أو ‎<‎ يكسر الصفحةَ في المتصفّح بعد الدخول.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "ms-loopback-lang-dropped",
+      "file": "build/patch_ms_loopback.py",
+      "old": "    text = OLD_NAME.sub(lambda m: m.group(1) + f'<span lang=\"{lang()}\">{name()}</span>' + m.group(2), text)\n",
+      "new": "    text = OLD_NAME.sub(lambda m: m.group(1) + name() + m.group(2), text)\n",
+      "expect": "ليس اسمَ المنتج",
+      "why": "[BR-08] الاسمُ العربيُّ في صفحةٍ ‎lang=\"en\"‎ بلا ‎lang‎ خاصّة: قارئُ الشاشة ينطقه بصوتٍ إنجليزيّ أو يتهجّاه.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
       "id": "editor-fit-one-path",
       "file": "extensions/mihrab-welcome/accent-color.js",
       "old": "    for (const toward of [theme.editorToward, theme.editor]) {",

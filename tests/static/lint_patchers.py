@@ -5491,6 +5491,150 @@ def _l2_sessions_identity_selftest():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+_MS_LOOPBACK_PATCHER = "build/patch_ms_loopback.py"
+_MS_LOOPBACK_TARGET = "extensions/microsoft-authentication/src/node/loopbackTemplate.ts"
+_MS_LOOPBACK_VSCODE_PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJYAAACW"
+
+
+def _ms_loopback_module():
+    import importlib.util
+    _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True
+    try:
+        spec = importlib.util.spec_from_file_location(
+            "_mihrab_patch_ms_loopback", os.path.join(ROOT, *_MS_LOOPBACK_PATCHER.split("/")))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+    finally:
+        sys.dont_write_bytecode = _dwb
+    return mod
+
+
+def _ms_loopback_errors(patched):
+    """أخطاءُ قالبٍ مرقَّع: شعارُ VS Code ورابطُه ونصُّه غائبة، وقوسُ محراب واسمُه وموقعُه حاضرةٌ مرّةً واحدة."""
+    import base64
+    errs = []
+    with open(os.path.join(ROOT, *B.BRANDING_MS_LOOPBACK_LOGO.split("/")), "rb") as f:
+        uri = "data:image/svg+xml;base64," + base64.b64encode(f.read()).decode("ascii")
+    site, name, loc = _urls_mod().get("site"), _product()["nameLong"], _product()["defaultLocale"]
+    for bad, what in ((_MS_LOOPBACK_VSCODE_PNG, "شعارُ VS Code (‏PNG المضمَّن)"),
+                      ("code.visualstudio.com", "رابطُ code.visualstudio.com"),
+                      ("Visual Studio Code", "نصُّ «Visual Studio Code»")):
+        if bad in patched:
+            errs.append(f"{what} باقٍ في القالب المرقَّع")
+    for good, what in ((f"url('{uri}')", f"قوسُ محراب ({B.BRANDING_MS_LOOPBACK_LOGO}) خلفيّةً لرابط الرأس"),
+                       (f'<a class="branding" href="{site}">', f"رابطُ الرأس إلى موقع محراب ({site})")):
+        if patched.count(good) != 1:
+            errs.append(f"{what}: وقع {patched.count(good)} مرّةً لا مرّةً واحدة")
+    if not re.search(r'<a class="branding"[^>]*>\s*' + re.escape(f'<span lang="{loc}">{name}</span>') + r"\s*</a>",
+                     patched):
+        errs.append(f"نصُّ رابط الرأس ليس اسمَ المنتج («{name}») في ‎<span lang=\"{loc}\">‎")
+    return errs
+
+
+@check("صفحةُ دخول Microsoft [BR-08]: المرقِّعُ في الخطّة، ويبدّل في اللقطة شعارَ VS Code ونصَّه ورابطَه، ومرّتين كمرّة")
+def _ms_loopback_wired():
+    import tempfile
+    step = ("patcher", _MS_LOOPBACK_PATCHER, _MS_LOOPBACK_TARGET)
+    assert step in list(M.APPLY_STEPS), f"لا خطوةَ {step} في APPLY_STEPS — صفحةُ دخول Microsoft بهويّة VS Code [BR-08]"
+    mod = _ms_loopback_module()
+    # قوسٌ مملوءٌ لا خطّيّ: يُرسم ‎24px‎ على ‎#2C2C32‎، فخطٌّ ‎≈1.2px‎ يهبط بالتنعيم دون ‎3:1‎ [BR-08 · WCAG 1.4.11].
+    logo = _read(os.path.join(ROOT, *B.BRANDING_MS_LOOPBACK_LOGO.split("/")))
+    assert "stroke" not in logo and 'fill="#' in logo, (
+        f"شعارُ صفحة Microsoft ({B.BRANDING_MS_LOOPBACK_LOGO}) خطّيٌّ أو بلا تعبئة — يُرسم ‎24px‎ على ‎#2C2C32‎ "
+        "فيهبط خطُّه دون ‎3:1‎ [BR-08]")
+    assert mod.logo() == B.BRANDING_MS_LOOPBACK_LOGO, f"المرقِّعُ لا يقرأ الشعارَ من BRANDING_MS_LOOPBACK_LOGO ({mod.logo()})"
+    snap = _read(os.path.join(ROOT, "tests", "apply", "snapshot", *_MS_LOOPBACK_TARGET.split("/")))
+    assert _ms_loopback_errors(snap), "اللقطةُ نفسُها تجتاز فحصَ القالب المرقَّع — الفحصُ لا يعضّ"
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "loopbackTemplate.ts")
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            f.write(snap)
+        texts = []
+        for _ in range(2):
+            r = subprocess.run([sys.executable, "-B", os.path.join(ROOT, _MS_LOOPBACK_PATCHER), path],
+                               capture_output=True)
+            assert r.returncode == 0, (
+                f"{_MS_LOOPBACK_PATCHER} فشل على اللقطة: {r.stderr.decode('utf-8', 'replace')[:200]}")
+            texts.append(_read(path))
+    errs = _ms_loopback_errors(texts[0])
+    assert not errs, "قالبُ Microsoft المرقَّع [BR-08]: " + " · ".join(errs)
+    assert texts[0] == texts[1], f"{_MS_LOOPBACK_PATCHER} غيّر القالبَ في تشغيله الثاني — ليس idempotent"
+    # ما لم يُقرأ لا يُرقَّع: موضعٌ مكرّرٌ أو غائبٌ في قالبٍ تغيّر يُفشل المرقِّعَ لا يُرقَّع نصفُه.
+    for label, broken in (("صورةٌ ثانية", snap.replace("background-size: 24px;",
+                                                       "background-size: 24px;\nbackground: url('data:image/png;base64,AAAA');", 1)),
+                          ("بلا رابط code.visualstudio.com", snap.replace('href="https://code.visualstudio.com/"', 'href="#"')),
+                          ("نصٌّ آخرُ في الرابط", snap.replace("Visual Studio Code", "VS Code", 1))):
+        assert broken != snap, f"حالةُ «{label}» لم تغيّر اللقطة — تغيّر القالبُ في المنبع؟"
+        _t, err = mod.patch(broken)
+        assert err, f"{_MS_LOOPBACK_PATCHER} يرقّع قالبًا فيه «{label}» بدل أن يفشل"
+    # قيمةٌ تكسر القالب (نصَّ TS أو HTML) تُفشل المرقِّعَ لا الصفحةَ في المتصفّح بعد الدخول.
+    for fn, value in (("name", "محراب`x"), ("name", "a${b}"), ("site", 'https://x/"><b>'), ("lang", "")):
+        saved = getattr(mod, fn)
+        setattr(mod, fn, lambda v=value: v)
+        try:
+            _t, err = mod.patch(snap)
+        finally:
+            setattr(mod, fn, saved)
+        assert err, f"{_MS_LOOPBACK_PATCHER} يُدرج {fn}()=«{value}» في القالب بدل أن يفشل"
+    inj = _read(os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    # ‏مسجَّلٌ بـ@check وبالاسم كاملًا — سلسلةٌ جزئيّة يرضيها ‎_ms_loopback_shipped_off‎ أيضًا.
+    assert re.search(r"^@check\(.*\)\ndef _ms_loopback_shipped\(\):", inj, re.M), \
+        "لا شاهدَ L2 لصفحة دخول Microsoft في check_injected.py [BR-08]"
+
+
+@check("مِجَسُّ L2 لصفحة دخول Microsoft يعضّ على حزمٍ وهميّة (مرقَّعة · مهرَّبة · منبعيّة · رابطٌ آخر · غياب)")
+def _l2_ms_loopback_selftest():
+    import contextlib
+    import importlib.util
+    import io
+    import shutil
+    import tempfile
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_msl", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    snap = _read(os.path.join(ROOT, "tests", "apply", "snapshot", *_MS_LOOPBACK_TARGET.split("/")))
+    patched, err = _ms_loopback_module().patch(snap)
+    assert not err, err
+
+    def esc(s):   # ‏esbuild بلا charset: غيرُ ASCII ‎\uXXXX‎
+        return "".join(c if ord(c) < 128 else "\\u%04x" % ord(c) for c in s)
+
+    def bundle(t):
+        return "var a=1;const loopbackTemplate=`" + t + "`;module.exports={a};"
+    tmp = tempfile.mkdtemp()
+    try:
+        L2.APP = tmp
+        js = os.path.join(tmp, *L2._MS_LOOPBACK_BUNDLE.split("/"))
+
+        def ok(text):
+            shutil.rmtree(os.path.join(tmp, "extensions"), ignore_errors=True)
+            if text is not None:
+                os.makedirs(os.path.dirname(js), exist_ok=True)
+                with open(js, "w", encoding="utf-8") as f:
+                    f.write(text)
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    L2._ms_loopback_shipped()
+                return True
+            except AssertionError:
+                return False
+        site = _urls_mod().get("site")
+        cases = (
+            ("مرقَّعة مهرَّبة (كما يكتبها esbuild)", True, bundle(esc(patched))),
+            ("مرقَّعة بعربيّةٍ حرفيّة", True, bundle(patched)),
+            ("قالبُ المنبع", False, bundle(snap)),
+            ("رابطُ الرأس إلى غير موقع محراب", False,
+             bundle(esc(patched.replace(f'href="{site}"', 'href="https://example.org/"')))),
+            ("الشعارُ مرّتين", False, bundle(esc(patched)) + bundle(esc(patched))),
+            ("لا حزمة", False, None),
+        )
+        for label, want, text in cases:
+            assert ok(text) == want, f"مِجَسُّ L2 لصفحة دخول Microsoft {'يرفض' if want else 'يقبل'} حالةَ «{label}»"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 @check("مِجَسّا L2 لأصول الوكلاء وصفحة GitHub يعضّان على حزمٍ وهميّة، صفًّا صفًّا (سليمة · أصلُ VSCodium · تبديل · غياب)")
 def _l2_sessions_auth_selftest():
     import contextlib
