@@ -3770,22 +3770,12 @@
       "guard": "python tests/static/lint_patchers.py"
     },
     {
-      "id": "policy-link-copy-no-env",
-      "file": "build/patch_policy_links.py",
-      "old": "os.environ.get(\"MIHRAB_URLS_LIB\", \"\")",
-      "new": "\"\"",
-      "expect": "نسخةُ شجرة المنبع: تقرأ urls.json من MIHRAB_URLS_LIB",
-      "why": "[URL-04] يُقاس بالتشغيل لا بالنصّ: نسخةُ `.mihrab-patch-policy-links.py` في مجلّدٍ بلا `build/lib` تُرقِّع بالرابط حين يُضبَط المتغيّر.",
-      "guardFile": "tests/static/test_policy_links.py",
-      "guard": "python tests/static/test_policy_links.py"
-    },
-    {
-      "id": "policy-link-copy-writes-pycache",
+      "id": "policy-link-writes-pycache",
       "file": "build/patch_policy_links.py",
       "old": "_dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True",
       "new": "_dwb = sys.dont_write_bytecode",
-      "expect": "نسخةُ شجرة المنبع: تقرأ urls.json من MIHRAB_URLS_LIB",
-      "why": "[URL-04] استيرادُ urls من المرقِّع يكتب `__pycache__` في build/lib — في شجرة المصدر من بناء.",
+      "expect": "من build/ في المستودع: تقرأ urls.json عبر build/lib",
+      "why": "[URL-04] استيرادُ urls من المرقِّع يكتب `__pycache__` في build/lib — في شجرة المصدر، من كلّ بناءٍ وتشغيلٍ حيّ (المنفِّذُ يشغّله من مكانه).",
       "guardFile": "tests/static/test_policy_links.py",
       "guard": "python tests/static/test_policy_links.py"
     },
@@ -3858,16 +3848,6 @@
       "why": "[URL-04] المحمِّلُ مباشرةً داخل `readonly`: إخفاقُه يمرّ وتصير القاعدةُ فارغة.",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py"
-    },
-    {
-      "id": "policy-link-copy-no-parent",
-      "file": "build/patch_policy_links.py",
-      "old": ",\n                         os.path.join(_HERE, os.pardir, \"build\", \"lib\"))",
-      "new": ")",
-      "expect": "نسخةٌ في <جذر>/.upstream بلا MIHRAB_URLS_LIB",
-      "why": "[URL-04] من يعيد بناءَ المنبع بيده داخل `.upstream` بلا build.sh: كان يعمل قبل urls، فلا يُكسَر.",
-      "guardFile": "tests/static/test_policy_links.py",
-      "guard": "python tests/static/test_policy_links.py"
     },
     {
       "id": "win-publisher-other-key",
@@ -17208,6 +17188,86 @@
       "why": "[INS-01] [L3-03] صفُّ المرقِّع يسقط من APPLY_STEPS: لا ينفّذه المنفِّذ، والمعالجُ يُشحَن إنجليزيًّا.",
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "policy-link-env-fallback-back",
+      "guardFile": "tests/static/test_policy_links.py",
+      "guard": "python tests/static/test_policy_links.py",
+      "file": "build/patch_policy_links.py",
+      "old": "_LIB = os.path.join(_HERE, \"lib\")\n",
+      "new": "_LIB = os.environ.get(\"MIHRAB_URLS_LIB\") or os.path.join(_HERE, \"lib\")\n",
+      "expect": "تسقط برسالتها ولا تمسّ ملفًّا",
+      "why": "[URL-04 · L3-03] البحثُ في MIHRAB_URLS_LIB يعود: نسخةٌ قديمةٌ بجوار شجرة المنبع تعمل صامتةً بعنوانٍ من غير مكانها، فيظنّها من يقرأ السجلَّ هي المطبَّقة."
+    },
+    {
+      "id": "policy-link-parent-fallback-back",
+      "guardFile": "tests/static/test_policy_links.py",
+      "guard": "python tests/static/test_policy_links.py",
+      "file": "build/patch_policy_links.py",
+      "old": "_LIB = os.path.join(_HERE, \"lib\")\n",
+      "new": "_LIB = next((d for d in (os.path.join(_HERE, \"lib\"), os.path.join(_HERE, os.pardir, \"build\", \"lib\"))\n             if os.path.isfile(os.path.join(d, \"urls.py\"))), os.path.join(_HERE, \"lib\"))\n",
+      "expect": "تسقط برسالتها ولا تمسّ ملفًّا",
+      "why": "[URL-04 · L3-03] البحثُ في ../build/lib يعود: نسخةٌ في <جذر>/.upstream تعمل صامتة — الطريقُ الثاني الذي أُزيل يعود من بابٍ جانبيّ."
+    },
+    {
+      "id": "win-metadata-env-fallback-back",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py",
+      "file": "build/patch_win_metadata.py",
+      "old": "_LIB = os.path.join(_HERE, \"lib\")\n",
+      "new": "_LIB = os.environ.get(\"MIHRAB_URLS_LIB\") or os.path.join(_HERE, \"lib\")\n",
+      "expect": "خارجَ build/: تسقط برسالتها",
+      "why": "[URL-04 · L3-03] البحثُ في MIHRAB_URLS_LIB يعود في قارئ urls الثاني."
+    },
+    {
+      "id": "policy-link-lib-guard-dropped",
+      "guardFile": "tests/static/test_policy_links.py",
+      "guard": "python tests/static/test_policy_links.py",
+      "file": "build/patch_policy_links.py",
+      "old": "if not os.path.isfile(os.path.join(_LIB, \"urls.py\")):\n    sys.exit(",
+      "new": "if False:\n    sys.exit(",
+      "expect": "تسقط برسالتها ولا تمسّ ملفًّا",
+      "why": "[URL-04] حارسُ build/lib يسقط: مرقِّعٌ خارجَ مكانه يموت بـModuleNotFoundError لا برسالةٍ تقول أين يُشغَّل — ومن يقرأ السجلَّ يبحث عن urls في كلّ مكانٍ إلّا السبب."
+    },
+    {
+      "id": "win-metadata-lib-guard-dropped",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py",
+      "file": "build/patch_win_metadata.py",
+      "old": "if not os.path.isfile(os.path.join(_LIB, \"urls.py\")):\n    sys.exit(",
+      "new": "if False:\n    sys.exit(",
+      "expect": "خارجَ build/: تسقط برسالتها",
+      "why": "[URL-04] الحارسُ نفسُه في قارئ urls الثاني: يُجمَع القرّاءُ من build/ فلا يُنسى واحد."
+    },
+    {
+      "id": "win-metadata-writes-pycache",
+      "guardFile": "tests/static/test_urls.py",
+      "guard": "python tests/static/test_urls.py",
+      "file": "build/patch_win_metadata.py",
+      "old": "_dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True",
+      "new": "_dwb = sys.dont_write_bytecode",
+      "expect": "بلا __pycache__",
+      "why": "[URL-04] قارئُ urls الثاني يكتب `__pycache__` في build/lib من كلّ بناء — حارسُه بعد حذف اختبار النسخ كان غائبًا."
+    },
+    {
+      "id": "workbench-font-missing-rule-warns",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_workbench_font.py",
+      "old": "        fail(\"لا قاعدةَ @font-face لـKawkab Mono في أيّ ورقةٍ تحت \"",
+      "new": "        print(\"لا قاعدةَ @font-face لـKawkab Mono في أيّ ورقةٍ تحت \"",
+      "expect": "لم توقف patch_workbench_font.py",
+      "why": "[AR-02] «السقوطُ الرشيق» يعود: ورقةٌ محزومةٌ بلا قاعدة الخطّ تمرّ بخروجٍ صفر، فيُشحَن محرّرٌ بلا خطٍّ عربيٍّ أحاديّ العرض — تنكسر المسطراتُ والتحديدُ الكتليّ بصمت."
+    },
+    {
+      "id": "config-folder-core-from-copy",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "build/patch_config_folder.py",
+      "old": "CORE = os.path.join(os.path.dirname(HERE), \"patches\", \"core\")\n",
+      "new": "CORE = os.path.join(HERE, \".mihrab-core\")\n",
+      "expect": "لا من patches/core",
+      "why": "[L3-03] مصدرُ وحدات TS يعود إلى مجلّد النسخ القديم: لا يوجد بعد المنفِّذ، فتسقط رقعةُ مجلّد الإعدادات في البناء بعد جلب المنبع."
     },
     {
       "id": "hdr-short-missing",
