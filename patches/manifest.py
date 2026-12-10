@@ -167,6 +167,10 @@ APPLY_STEPS = [
     # صفحةُ إتمام الدخول بحساب Microsoft [BR-08]: قالبٌ مضمَّن في امتداد المصادقة (لا ملفٌّ في media/)، فيُبدَّل
     # فيه شعارُ VS Code ونصُّه ورابطُه بقوس محراب واسمِه وموقعِه.
     ("patcher", "build/patch_ms_loopback.py", "extensions/microsoft-authentication/src/node/loopbackTemplate.ts"),
+    # رخصةُ محراب [LIC-01]: ‏`prepare_vscode.sh` ينسخ رخصةَ VSCodium إلى `LICENSE.txt` (المشحونِ في التطبيق ومصدرِ صفحة
+    # المثبِّت)، فلا يذكر محرابًا. ينسخ `LICENSE` المستودع فوقه — ويرفض إن سقط منه صاحبُ حقٍّ في رخصة المنبع —
+    # ويكتب صفحةَ المثبِّت RTF بعربيّةٍ سليمة، ويوجّه `code.iss` إليها لكلّ لغة.
+    ("patcher", "build/patch_license.py", "."),
     # ‏`patch_esbuild_fileurl.py` [م-٣٢] تقاعد مع ترقية 1.143: المنبعُ اعتمد الإصلاحَ
     # نفسَه حرفيًّا (`fileURLToPath(import.meta.resolve('typescript'))`)، فصار المرقِّعُ
     # لا يغيّر شيئًا — وأمسك L1 ذلك («لم يتغيّر أيّ ملفّ»).
@@ -198,6 +202,7 @@ ROOT_PATCHER_FILES_ATTR = {
     "patch_win_metadata.py": "FILES",
     "patch_filetype_icons.py": "FILES",
     "patch_installer_arabic.py": "FILES",
+    "patch_license.py": "FILES",
     "patch_welcome_web_entries.py": "FILES",
     "patch_policy_links.py": "FILES",
     "patch_floating_gap.py": "FILES",

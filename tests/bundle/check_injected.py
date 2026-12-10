@@ -711,6 +711,50 @@ def _win32_tree_installer_arabic():
     print(f"  ↳ العربيّةُ أوّلُ لغة، و{len(ar.MESSAGES) + len(ar.CUSTOM_MESSAGES) + len(ar.CODE_MESSAGES)} رسالةً معرَّبة")
 
 
+def _licensing():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("_licensing", os.path.join(ROOT, "build", "lib", "licensing.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+@check("الرخصة: ‏resources/app/LICENSE.txt المشحون = ‏LICENSE المستودع [LIC-01]")
+def _shipped_license():
+    """‏`prepare_vscode.sh` ينسخ رخصةَ VSCodium إلى الجذر، و`build/patch_license.py` ينسخ رخصتَنا فوقها. هنا يُقاس ما شُحن:
+    رخصةٌ أخرى في التطبيق تعني أنّ الرقعةَ لم تُطبَّق، أو أنّ التحزيمَ أخذ الملفَّ من غير الشجرة."""
+    lic = _licensing()
+    path = os.path.join(APP, "LICENSE.txt")
+    assert os.path.isfile(path), f"لا LICENSE.txt في التطبيق: {path}"
+    with open(path, encoding="utf-8") as f:   # نهاياتٌ موحَّدة: يُقارَن النصّ
+        got = f.read()
+    assert got.strip() == lic.license_text(ROOT).strip(), (
+        "LICENSE.txt المشحون ليس LICENSE المستودع (أصحابه: " + " · ".join(lic.holders(got))
+        + ") — رخصةُ VSCodium؟ تحقّق من صفّ patch_license.py في APPLY_STEPS (patches/manifest.py)")
+    print("  ↳ أصحابُ الحقوق المشحونون: " + " · ".join(lic.holders(got)))
+
+
+@check("الرخصة: صفحةُ مثبِّت ويندوز في الشجرة بعد الحقن = ‏licensing.rtf()، و‏code.iss يعرضها لكلّ لغة [LIC-01]")
+def _tree_installer_license():
+    iss_path = os.path.join(_TREE_ROOT, "build", "win32", "code.iss")
+    why = ("MIHRAB_DIST_ROOT بلا MIHRAB_TREE_ROOT: الشجرةُ المحلّيّة ليست شجرةَ هذه الحزمة" if TREE_FOREIGN else
+           f"لا شجرةَ vscode بعد الحقن ({iss_path})" if not os.path.isfile(iss_path) else None)
+    if why:
+        assert not TREE_REQUIRED, why + " — والشجرةُ مطلوبة (‏MIHRAB_REQUIRE_TREE=1)"
+        raise _Skip(why + " — تُقاس في وظائف البناء (‏MIHRAB_REQUIRE_TREE=1 يجعل غيابَها فشلًا)")
+    lic = _licensing()
+    with open(iss_path, encoding="utf-8") as f:
+        iss = f.read()
+    name = "LICENSE-mihrab.rtf"
+    assert "mihrab-license" in iss and "'\\" + name + "\"'" in iss and "licenses\\LICENSE-" not in iss, (
+        "build/win32/code.iss لا يعرض " + name + " — رقعةُ الرخصة لم تُطبَّق؟ (‏build/patch_license.py)")
+    rtf = os.path.join(_TREE_ROOT, name)
+    assert os.path.isfile(rtf), f"لا {name} في الشجرة: {rtf}"
+    with open(rtf, encoding="ascii") as f:
+        assert f.read() == lic.rtf(lic.license_text(ROOT)), name + " في الشجرة ليس licensing.rtf() — كُتب من مصدرٍ آخر؟"
+    print("  ↳ " + name + ": الجملةُ العربيّةُ ثمّ LICENSE، لكلّ لغات المعالج")
+
+
 @check("هوية بصريّة: أيقونةُ حزمة RPM في شجرة vscode بعد الحقن = مصدرُ محراب (بايتيًّا)")
 def _linux_tree_assets():
     """‏resources/linux/rpm/code.xpm لا تُشحن في التطبيق: يضمّها gulpfile.vscode.linux.ts إلى رأس spec. فتُقاس في

@@ -108,6 +108,10 @@ jobs:
       - name: مثبِّتُ ويندوز بالعربيّة
         run: python tests/static/test_installer_arabic.py
 
+      # ‏[LIC-01] رخصةُ محراب بصيغةٍ واحدة: ‏LICENSE في التطبيق وصفحةِ المثبِّت، وأصحابُ المنبع فيها.
+      - name: الرخصة
+        run: python tests/static/test_license.py
+
       # ‏[BR-05] مرقِّعُ روابط السياسة: العددُ الزائدُ والناقصُ يُفشِل، وانجرافُ الرابط يُفشِل، والتكرارُ لا يغيّر.
       - name: روابطُ ملفّات السياسة
         run: python tests/static/test_policy_links.py
@@ -193,6 +197,7 @@ jobs:
           python tests/static/test_upstream_flag.py
           python tests/static/test_org_name.py
           python tests/static/test_installer_arabic.py
+          python tests/static/test_license.py
           python tests/static/test_policy_links.py
           python tests/static/test_sh_blocks.py
           python tests/static/test_urls.py
@@ -359,6 +364,12 @@ jobs:
       # إلّا بعد البناء، على كلّ المنصّات (حزمةُ npm بلا قيد منصّة)، فترقيتُه تُمسَك هنا لا في الفحص السريع.
       - name: مثبِّتُ ويندوز بالعربيّة على innosetup الحاضر
         run: python tests/static/test_installer_arabic.py
+        env: { MIHRAB_REQUIRE_UPSTREAM: '1' }
+
+      # ‏[LIC-01] الرخصةُ على المنبع الحاضر: جدولُ رخصة VSCodium المُلتزَم = وسمُها المثبَّت، وعلى ويندوز يُصرَّف
+      # ماكرو `code.iss` المرقَّع بـISCC نفسِه ويُقرأ ناتجُ معالجه (ولولا هذه الخطوة لما صُرِّف الماكرو قبل وظيفة التغليف).
+      - name: الرخصةُ على المنبع الحاضر
+        run: python tests/static/test_license.py
         env: { MIHRAB_REQUIRE_UPSTREAM: '1' }
 
       # ── الطبقةُ الثانية على المشحون ──

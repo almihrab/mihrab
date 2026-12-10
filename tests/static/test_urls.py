@@ -257,7 +257,11 @@ with tempfile.TemporaryDirectory() as tmp:
     r_build = os.path.join(tmp, "r", "build")
     lib = os.path.join(r_build, "lib")
     os.makedirs(lib)
-    _sh.copy(LOADER, lib)
+    # ‏build/lib كلُّها لا urls.py وحده: مرقِّعٌ يستورد معه وحدةً أخرى منها (‏licensing في patch_win_metadata
+    # [LIC-01]) كان سيسقط هنا بـModuleNotFoundError لا بعطبٍ في قراءة العناوين.
+    for _m in os.listdir(os.path.dirname(LOADER)):
+        if _m.endswith(".py"):
+            _sh.copy(os.path.join(os.path.dirname(LOADER), _m), lib)
     _sh.copy(os.path.join(ROOT, "urls.json"), os.path.join(tmp, "r"))
     # النسخةُ في <جذر>/.upstream (‏../build/lib موجود) ومع MIHRAB_URLS_LIB: لو عاد أيُّ البحثين لعملت.
     stray_dir = os.path.join(tmp, "r", ".upstream")

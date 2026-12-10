@@ -66,6 +66,9 @@ def _editor_files_shape():
 # (`extensions/html-language-features/esbuild.browser.mts`). وهي الحجّةُ الشكليّةُ
 # نفسُها التي يحذّر منها التعليقُ أدناه حين وُسِّعت من `src/` إلى `build/` و`cli/`.
 _VSCODE_ROOTS = ("src/", "build/", "cli/", "extensions/")
+# ‏ملفّاتٌ في جذر الشجرة بأسمائها لا بمجلّدها: ‏`LICENSE.txt` يشحنه التحزيمُ ويقرؤه المثبِّت [LIC-01]. تُسرَد
+# بأسمائها لا يُفتح الجذرُ كلُّه: مسارٌ بلا مجلّدٍ ما زال على الأرجح خطأً في الكتابة.
+_VSCODE_ROOT_FILES = ("LICENSE.txt",)
 
 
 def _check_files_shape(patcher):
@@ -86,7 +89,7 @@ def _check_files_shape(patcher):
     marks = []
     for entry in files:
         if isinstance(entry, str):
-            assert entry.startswith(_VSCODE_ROOTS), f"مسار غير صالح: {entry}"
+            assert entry.startswith(_VSCODE_ROOTS) or entry in _VSCODE_ROOT_FILES, f"مسار غير صالح: {entry}"
             continue
         assert len(entry) == 3, f"إدخال FILES ليس ثلاثيًّا: {entry[:1]}"
         relpath, mark, edits = entry
