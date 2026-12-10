@@ -72,8 +72,12 @@ try:
 finally:
     shutil.rmtree(_fd, ignore_errors=True)
 FACES = sorted({fn for fn, *_ in FONT_FACES})
+# العالَمُ السليمُ بلا `web` (المحرِّرُ لا يُسأل)، و`with_web` يضيفه مزيَّفًا: مانيفستُ الشجرة حين يحمل
+# `web` حقيقيًّا لا تقابله بصمةُ الشاهد المزيَّفة، فتحمرّ عوالمُ «بلا web» كلُّها.
 with open(os.path.join(ROOT, "site", "data", "releases.json"), "rb") as f:
-    MANIFEST = f.read()
+    _m = json.loads(f.read())
+_m.pop("web", None)
+MANIFEST = json.dumps(_m, ensure_ascii=False, indent=2).encode("utf-8")
 NOTES = {}
 for _n in sorted(os.listdir(os.path.join(ROOT, "release-notes"))):
     if _n.startswith("v") and _n.endswith(".md"):
