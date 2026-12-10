@@ -147,7 +147,7 @@ def _apply_plan_shape():
         for pre in prereqs:
             assert pre in order and order.index(pre) < order.index(dependent), (
                 f"{dependent} يُطبَّق قبل متطلَّبه {pre} — يسقط البناءُ عنده. انقل صفَّه بعد {pre} في APPLY_STEPS")
-    # المشتقّان يقرؤهما L0 وL1: كلُّ مرقِّعِ مصدرٍ في PATCHERS إلّا مرقِّعاتِ المخرَج، وكلُّ رقعةٍ في CORE_DIFFS.
+    # المشتقّان يقرؤهما L0: كلُّ مرقِّعِ مصدرٍ في PATCHERS إلّا مرقِّعاتِ المخرَج، وكلُّ رقعةٍ في CORE_DIFFS.
     assert [n for n, _m, _t in M.PATCHERS] == [n for n in order if n not in M.L3_BUILD_PATCHERS], (
         "PATCHERS ليس مشتقًّا من APPLY_STEPS — لا يُحرَّر PATCHERS يدويًّا: أضِف الصفَّ إلى APPLY_STEPS")
     assert list(M.CORE_DIFFS) == [p for k, p, _a in M.APPLY_STEPS if k == "diff"] and M.CORE_DIFFS, (
@@ -478,6 +478,21 @@ def _apply_executor_behaviour():
         rc, out = f.run(ap, [("patcher", "build/patch_a.py", "."), ("patcher", "build/patch_xterm_bidi.py", ".")])
         assert rc == 2 and f.logged() == [] and "node_modules/@xterm/xterm" in out, (
             f"مرقِّعُ xterm بلا node_modules في الشجرة لم يوقف التطبيقَ قبل أن تُمسّ (rc={rc}، سُجِّل {f.logged()})")
+        # ‏check (شجرةُ L1 من ملفّات المنبع، بلا حزم): الخطوةُ نفسُها تُتخطّى **باسمها**، وما سواها يعمل كالبناء.
+        rc, out = f.run(ap, [("patcher", "build/patch_a.py", "."), ("patcher", "build/patch_xterm_bidi.py", "."),
+                             ("patcher", "build/patch_b.py", ".")], mode="check")
+        skipped = [ln for ln in out.splitlines() if "⏭️" in ln]
+        assert rc == 0 and [x for x in f.logged() if x.endswith(".py")] == ["patch_a.py", "patch_b.py"], (
+            f"وضعُ check لم يشغّل إلّا ما لا يحتاج الشجرة (rc={rc}، سُجِّل {f.logged()}):\n{out}")
+        assert len(skipped) == 1 and "patch_xterm_bidi.py" in skipped[0] and "02/03" in skipped[0], (
+            f"وضعُ check تخطّى مرقِّعَ xterm بلا سطرٍ يسمّيه برقمه في الخطّة:\n{out}")
+        assert "03/03" in out, f"وضعُ check أعاد ترقيمَ ما بعد المتخطّى، فلا يطابق --dry-run:\n{out}"
+        # و dev يبقى كالبناء: ‏dev_sync بلا npm ci يُشغِّل محرّرًا بلا اتّجاه xterm إن تُخطّي فيه.
+        open(f.log, "w").close()
+        rc, out = f.run(ap, [("patcher", "build/patch_a.py", "."), ("patcher", "build/patch_xterm_bidi.py", ".")],
+                        mode="dev")
+        assert rc == 2 and f.logged() == [], (
+            f"وضعُ dev تخطّى مرقِّعَ xterm بلا node_modules بدل أن يتوقّف (rc={rc}، سُجِّل {f.logged()})")
 
         # (10) سطرُ الأوامر: ‏--mode افتراضُه build ويُمرَّر، و--tree بلا src/vs يُرفض قبل أيّ تطبيق.
         calls = []
@@ -488,13 +503,14 @@ def _apply_executor_behaviour():
             with contextlib.redirect_stdout(sink), contextlib.redirect_stderr(sink):
                 rc_build = ap.main(["--tree", f.tree])
                 rc_dev = ap.main(["--tree", f.tree, "--mode", "dev"])
+                rc_check = ap.main(["--tree", f.tree, "--mode", "check"])
                 rc_bad = ap.main(["--tree", os.path.join(tmp, "needs")])
         finally:
             ap.run = real_run
-        assert rc_build == 0 and rc_dev == 0 and [c[2] for c in calls] == ["build", "dev"], (
+        assert rc_build == 0 and rc_dev == 0 and rc_check == 0 and [c[2] for c in calls] == ["build", "dev", "check"], (
             f"سطرُ الأوامر لا يمرّر الوضع كما طُلب، أو افتراضُه ليس build: {calls}")
         assert calls[0][0] == ap.ROOT and calls[0][1] == os.path.abspath(f.tree), f"سطرُ الأوامر يمرّر جذرًا خاطئًا: {calls}"
-        assert rc_bad == 2 and len(calls) == 2, f"‏--tree بلا src/vs لم يُرفَض قبل التطبيق (rc={rc_bad})"
+        assert rc_bad == 2 and len(calls) == 3, f"‏--tree بلا src/vs لم يُرفَض قبل التطبيق (rc={rc_bad})"
     finally:
         _rmtree(tmp)
 

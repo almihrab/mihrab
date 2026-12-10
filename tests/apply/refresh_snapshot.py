@@ -24,7 +24,6 @@ for _s in (sys.stdout, sys.stderr):
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = next((str(p) for p in pathlib.Path(os.path.abspath(__file__)).parents if (p / "upstream.json").is_file()), None) or sys.exit(f"upstream.json غير موجود فوق {__file__}")  # جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
-BUILD = os.path.join(ROOT, "build")
 UPSTREAM_VSCODE = os.path.join(ROOT, ".upstream", "vscode")
 SNAPSHOT = os.path.join(HERE, "snapshot")
 sys.path.insert(0, os.path.join(ROOT, "build", "lib"))
@@ -35,15 +34,18 @@ M = manifests.patches(ROOT)
 
 
 def all_target_files():
+    # من الخطّة بمسارات مرقِّعاتها كما يقرؤها L1 (‏check_anchors.py) — فنقلُ مرقِّعٍ لا يُسقِط ملفّاتِه من اللقطة.
     files = set()
-    for name, mode, targets in M.PATCHERS:
-        if mode == "root":
-            files.update(M.root_target_files(BUILD, name))
-        else:
-            files.update(targets)
-    # رُقَعُ المنبع (diff): ملفّاتها تُشتقّ من الـdiff نفسه لا تُسرَد.
-    for diff in getattr(M, "CORE_DIFFS", []):
-        files.update(M.core_diff_files(ROOT, diff, existing_only=True))
+    for kind, path, arg in M.APPLY_STEPS:
+        name = path.rsplit("/", 1)[-1]
+        if kind == "patcher" and name not in M.L3_BUILD_PATCHERS:
+            if arg == ".":
+                files.update(M.root_target_files(os.path.join(ROOT, *path.split("/")[:-1]), name))
+            else:
+                files.add(arg)
+        elif kind == "diff":
+            # رُقَعُ المنبع (diff): ملفّاتها تُشتقّ من الـdiff نفسه لا تُسرَد.
+            files.update(M.core_diff_files(ROOT, path, existing_only=True))
     # ملفّاتُ مرجعٍ لا ترقيع: تشتقّ منها فحوصٌ توقّعاتِها، فبلا نسخةٍ مُلتزَمةٍ تُعطَّل في CI.
     files.update(getattr(M, "REFERENCE_FILES", []))
     return sorted(files)
