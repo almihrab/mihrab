@@ -65,11 +65,8 @@ esac
 # ‏`export` لازمٌ: شيفرةُ الحقن داخل `build.sh` المنبع ترثه (رُقَعُ النواة كلُّها بايثون).
 . "$ROOT/build/lib/pybin.sh"
 resolve_py_bin || exit 1
-# عناوينُ المشروع من urls.json (‏`url_get`). والمرقِّعاتُ المنسوخةُ إلى شجرة المنبع
-# (‏`.mihrab-patch-*.py`) تُشغَّل هناك فلا تجد `build/lib` بجوارها: تقرؤه من هذا المتغيّر،
-# وتصله لأنّ سكربتَ المنبع ابنٌ لهذه العمليّة [URL-04].
+# عناوينُ المشروع من urls.json (‏`url_get`) [URL-04]. والمرقِّعاتُ تقرؤها من build/lib بجوارها.
 . "$ROOT/build/lib/urls.sh"
-export MIHRAB_URLS_LIB="$ROOT/build/lib"
 
 # تحويلُ مسارٍ إلى صيغة النظام لمستهلكٍ غير POSIX (node-gyp على ويندوز وحده).
 winpath() { if [[ "$IS_WIN" == "yes" ]]; then cygpath -w "$1"; else printf '%s' "$1"; fi; }
@@ -863,7 +860,9 @@ fi
 # ‏`font-src` في workbench.html لا يذكر `data:` ⇒ المتصفّحُ يحجب الخطَّ **صامتًا**
 # (قِيس حيًّا: "Kawkab Mono:error" و securitypolicyviolation "font-src data").
 # بعد الحزم لا esbuild، فيُنسَخ الملفُّ ويُوصَل بـurl() نسبيّ يغطّيه 'self'.
-# لا يُجهض البناء: بلا هذا يسقط العرضُ لبقيّة المكدّس — نقصُ جودةٍ لا عطبٌ صامتٌ ضارّ.
+# ‏ويُجهض البناءَ إن خلت الأوراقُ من القاعدة: خطوةُ shell_assets (‏patches/apply.py) لم تحقنها، ومحرّرٌ بلا
+# خطٍّ عربيٍّ أحاديّ العرض تنكسر مسطراتُه وتحديدُه الكتليّ بصمت [AR-02]. وغيابُ ورقة سطح المكتب نفسِها
+# (‏else أدناه) شجرةٌ بلا هدفٍ مكتبيّ لا خطٌّ مفقود؛ ويمسك L2 (‏_arabic_font_shipped) حزمةً بلا الخطّ.
 if [[ -f "$APP_DIR/out/vs/workbench/workbench.desktop.main.css" ]]; then
   log "وصلُ الخطّ العربيّ المحزوم بملفٍّ مجاور (بدل data: المحجوبة)"
   "$PY_BIN" "$ROOT/build/patch_workbench_font.py" "$APP_DIR" || {

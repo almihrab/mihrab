@@ -236,6 +236,59 @@ else:
     report(False, "bash: ‏url_get", "لا bash في PATH")
     report(False, "bash: ‏url_get يُخفق", "لا bash في PATH")
 
+# ‏[URL-04 · L3-03] كلُّ مرقِّعٍ في build/ يستورد urls يقرؤه من build/lib بجواره وحده: المنفِّذُ يشغّله من مكانه.
+# يُجمَع من build/ لا يُكتَب هنا. من build/ في جذرٍ مؤقّت يستورد ولا يترك ‏`__pycache__` (ولو سُمح بالبايتكود)؛
+# ونسخةٌ خارجَه تسقط برسالتها. ‏`run_name` غيرُ `__main__` فلا يُرقِّع شيئًا.
+import re as _re
+readers = sorted(f for f in os.listdir(os.path.join(ROOT, "build"))
+                 if f.startswith("patch_") and f.endswith(".py")
+                 and _re.search(r"^\s*(?:import|from)\s+urls\b",
+                                open(os.path.join(ROOT, "build", f), encoding="utf-8").read(), _re.M))
+# ‏وحالةُ «خارجَ build/» لمرقِّعات الخطّة وحدها: هي ما كان يُنسَخ إلى شجرة المنبع. مرقِّعاتُ ناتج البناء
+# (‏patch_web_host.py) يشغّلها build.sh من build/ دائمًا.
+sys.path.insert(0, os.path.join(ROOT, "build", "lib"))
+_dwb_m, sys.dont_write_bytecode = sys.dont_write_bytecode, True
+import manifests  # noqa: E402
+sys.dont_write_bytecode = _dwb_m
+_man = manifests.patches(ROOT)
+planned = {os.path.basename(path) for kind, path, _arg in _man.APPLY_STEPS if kind == "patcher"}
+in_repo_bad, stray_bad = [], []
+with tempfile.TemporaryDirectory() as tmp:
+    r_build = os.path.join(tmp, "r", "build")
+    lib = os.path.join(r_build, "lib")
+    os.makedirs(lib)
+    _sh.copy(LOADER, lib)
+    _sh.copy(os.path.join(ROOT, "urls.json"), os.path.join(tmp, "r"))
+    # النسخةُ في <جذر>/.upstream (‏../build/lib موجود) ومع MIHRAB_URLS_LIB: لو عاد أيُّ البحثين لعملت.
+    stray_dir = os.path.join(tmp, "r", ".upstream")
+    os.makedirs(stray_dir)
+    env0 = {k: v for k, v in os.environ.items() if k not in ("PYTHONDONTWRITEBYTECODE", "PYTHONPYCACHEPREFIX")}
+    probe = "import runpy, sys; runpy.run_path(sys.argv[1], run_name='_probe')"
+    for f in readers:
+        here = os.path.join(r_build, f)
+        _sh.copy(os.path.join(ROOT, "build", f), here)
+        _sh.rmtree(os.path.join(lib, "__pycache__"), ignore_errors=True)   # يُنسَب الأثرُ لمرقِّعه وحده
+        a = subprocess.run([sys.executable, "-c", probe, here], env=env0,
+                           capture_output=True, text=True, encoding="utf-8", timeout=60)
+        leak = os.path.isdir(os.path.join(lib, "__pycache__"))
+        if a.returncode != 0 or leak:
+            in_repo_bad.append(f + ": خرج " + str(a.returncode) + (" وترك __pycache__" if leak else "")
+                               + " " + a.stderr.strip()[-160:])
+        if f not in planned:
+            continue
+        away = os.path.join(stray_dir, f)
+        _sh.copy(here, away)
+        b = subprocess.run([sys.executable, "-c", probe, away], env=dict(env0, MIHRAB_URLS_LIB=lib),
+                           capture_output=True, text=True, encoding="utf-8", timeout=60)
+        if b.returncode == 0 or "build/lib/urls.py" not in b.stderr:
+            stray_bad.append(f + ": خرج " + str(b.returncode) + " " + b.stderr.strip()[-160:])
+need = {"patch_policy_links.py", "patch_win_metadata.py"} - set(readers)
+report(not in_repo_bad and not need,
+       "مرقِّعاتُ build/ التي تستورد urls: من build/lib بجوارها، بلا __pycache__",
+       " ؛ ".join(in_repo_bad) + (" ؛ لم تُجمَع: " + " ".join(sorted(need)) if need else ""))
+report(not stray_bad and not need,
+       "مرقِّعاتُ الخطّة التي تستورد urls، خارجَ build/: تسقط برسالتها", " ؛ ".join(stray_bad))
+
 # ‏[URL-02] مزامنةُ التطوير تصيّر `package.json` فعلًا: تُشغَّل على شجرةٍ مؤقّتة ويُقرأ ما كتبته.
 # إبرةُ lint تقيس النصّ؛ وسطرُ `urls.render` يرد في الملفّ مرّتين، فحذفُ أحدهما يبقيهما معًا.
 import importlib.util as _ilu
@@ -506,7 +559,7 @@ _rel_bad = sorted(set(re.findall(r"\b(?:scp|ssh|rsync|MIHRAB_SITE_HOST|git\s+(?:
                                  _rel_code)))
 report(not _rel_bad, "[REL-01] لا خادمَ ولا git في السكربت", ", ".join(_rel_bad))
 
-TOTAL = 56
+TOTAL = 58
 if ran != TOTAL:
     print(f"  ❌ شُغِّلت {ran} حالةً لا {TOTAL} — حالةٌ سقطت من الجدول")
     bad += 1

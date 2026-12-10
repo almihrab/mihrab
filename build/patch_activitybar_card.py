@@ -63,23 +63,21 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def _load_gap():
-    """رقعةُ الفجوة بجانب هذه: في المستودع `build/patch_floating_gap.py`، وفي البناء تُنسخ الرقعتان
-    إلى `.upstream/` باسمَي `.mihrab-patch-*.py` (‏build.sh) فلا يصلح `import`. وأصنافُ سمتَي الزجاج
-    منها وحدها — مصدرٌ واحد."""
+    """رقعةُ الفجوة بجانب هذه (‏`build/patch_floating_gap.py`): يشغّلهما المنفِّذُ من مكانهما. تُحمَّل من
+    مسارها لا بـ`import` (‏build/ ليس حزمة)، وأصنافُ سمتَي الزجاج منها وحدها — مصدرٌ واحد."""
     import importlib.util
-    for name in ("patch_floating_gap.py", ".mihrab-patch-floating-gap.py"):
-        path = os.path.join(HERE, name)
-        if os.path.isfile(path):
-            dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True
-            try:
-                spec = importlib.util.spec_from_file_location("_mihrab_floating_gap", path)
-                mod = importlib.util.module_from_spec(spec)
-                spec.loader.exec_module(mod)
-            finally:
-                sys.dont_write_bytecode = dwb
-            return mod
-    print("⚠️ لا رقعةَ فجوة البطاقات بجانب " + __file__ + " — تتطلّبها هذه الرقعة.", file=sys.stderr)
-    sys.exit(1)
+    path = os.path.join(HERE, "patch_floating_gap.py")
+    if not os.path.isfile(path):
+        print("❌ لا رقعةَ فجوة البطاقات بجانب " + __file__ + " — تتطلّبها هذه الرقعة.", file=sys.stderr)
+        sys.exit(1)
+    dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True
+    try:
+        spec = importlib.util.spec_from_file_location("_mihrab_floating_gap", path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+    finally:
+        sys.dont_write_bytecode = dwb
+    return mod
 
 
 _gap = _load_gap()

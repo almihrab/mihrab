@@ -4,7 +4,7 @@
 
 ## العطبُ ولماذا لم يُرَ سنةً كاملة
 
-‏`patch_bundle_extensions.py` يحقن `@font-face` لـKawkab Mono **قبل** التحزيم، بمصدر
+خطوةُ `shell_assets` في المنفِّذ (‏`patches/apply.py`) تحقن `@font-face` لـKawkab Mono **قبل** التحزيم، بمصدر
 ‏`data:` URI. والاختيارُ كان صحيحًا لمشكلتِه: `esbuild` يحلّ `url()` النسبيَّ زمنَ البناء
 ولا مُحمِّلَ عنده لـ`.woff2` ⇒ «No loader is configured». لكنّ `workbench.html` يحمل
 ‏`font-src 'self' vscode-remote-resource: …` — **بلا `data:`**. فالمتصفّحُ يحجب الخطَّ.
@@ -70,7 +70,8 @@ FONT_SRC_REPO = os.path.join(
 FONT_NAME = "kawkab-mono.woff2"
 WOFF2_MAGIC = b"wOF2"
 
-# المِرساة: قاعدةُ `@font-face` التي حقنها patch_bundle_extensions قبل التحزيم.
+# المِرساة: قاعدةُ `@font-face` التي حقنتها خطوةُ shell_assets (‏patches/apply.py) قبل التحزيم، بعد التصغير
+# (‏esbuild يُسقط علامتَي الاقتباس حول الاسم).
 # تُطابَق بجسمها كلِّه (‏base64 طويل) لا برأسها وحدَه، فلا يُستبدَل نصفُ قاعدة.
 RULE_RE = re.compile(r'@font-face\{font-family:Kawkab Mono;[^}]*\}')
 NEW_RULE = ('@font-face{font-family:Kawkab Mono;font-style:normal;font-weight:400;'
@@ -121,17 +122,18 @@ def _sheets_with_rule(app_dir):
 def main(app_dir):
     found = _sheets_with_rule(app_dir)
     if not found:
-        # ‏القائمةُ القديمةُ تبقى **أرضيّةَ تشخيصٍ** لا معيارَ انتقاء: غيابُ كلّ
-        # ورقةٍ يعني بناءً بلا خطٍّ (سقوطٌ رشيقٌ معلَن) أو شجرةً ليست ما قِيس،
-        # وذكرُ المرشَّحين المعروفين يفرّق بين الحالتَين للقارئ.
+        # ‏القائمةُ القديمةُ تبقى **أرضيّةَ تشخيصٍ** لا معيارَ انتقاء: غيابُ كلّ ورقةٍ يعني شجرةً ليست
+        # ما قِيس، ووجودُها بلا قاعدةٍ يعني أنّ خطوةَ shell_assets في المنفِّذ لم تحقنها — والخطُّ شرطٌ
+        # لا تحسين (غيابُه يوقف البناء قبل هذا كلّه [AR-02])، فلا يُشحَن محرّرٌ بلا خطٍّ صامتًا.
         _known = [r for r in CSS_CANDIDATES
                   if os.path.isfile(os.path.join(app_dir, r))]
         if not _known:
-            fail("لا ورقةَ أنماطٍ محزومة تحت " + app_dir + "/out — والمعروفُ منها: "
+            fail("لا ورقةَ أنماطٍ محزومة تحت " + os.path.join(app_dir, "out") + " — والمعروفُ منها: "
                  + " · ".join(CSS_CANDIDATES))
-        print("  ⏭️ لا قاعدةَ @font-face لـKawkab Mono في أيّ ورقة — "
-              "بناءٌ بلا خطٍّ عربيّ (سقوطٌ رشيق).")
-        return 0
+        fail("لا قاعدةَ @font-face لـKawkab Mono في أيّ ورقةٍ تحت " + os.path.join(app_dir, "out")
+             + " — والمعروفُ منها " + " · ".join(_known) + ". إمّا لم تحقنها خطوةُ shell_assets "
+             "(‏patches/apply.py) في الشجرة قبل البناء — سجلُّ المنفِّذ في سجلّ البناء، و"
+             "‏python patches/apply.py --dry-run أوّلًا — وإمّا تغيّر شكلُها المصغَّر عن RULE_RE [AR-02]")
     rc = 0
     for css in found:
         rc = _patch_one(css, app_dir) or rc
@@ -148,12 +150,7 @@ def _patch_one(css, app_dir):
 
     hits = RULE_RE.findall(src)
     if len(hits) != 1:
-        # صفرٌ = الخطُّ لم يُحقَن أصلًا (بناءٌ بلا خطّ — سقوطٌ رشيقٌ معلَن في
-        # patch_bundle_extensions). أكثرُ من واحدةٍ = الورقةُ ليست ما قِيس.
-        if not hits:
-            print("  ⏭️ لا قاعدةَ @font-face لـKawkab Mono في المحزوم — "
-                  "بناءٌ بلا خطٍّ عربيّ (سقوطٌ رشيق).")
-            return 0
+        # الورقةُ اختيرت لأنّ فيها القاعدة (‏_sheets_with_rule)، فصفرٌ هنا أو أكثرُ من واحدة = ليست ما قِيس.
         fail("قاعدةُ @font-face وقعت " + str(len(hits)) + " مرّةً لا مرّةً واحدة — "
              "الورقةُ ليست ما قِيس. لا يُستبدَل موضعٌ لم يُقرأ.")
 
