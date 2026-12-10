@@ -1456,6 +1456,12 @@ def _titlebar_card_shipped():
             f"إزاحةُ الإشعارات ({part}) فوق حبّة شريط الحالة غائبةٌ عن الورقة المشحونة — تغطّي الحبّة")
     assert re.search(r"\.linux:not\(\.web\) ?\.part\.titlebar\.mihrab-titlebar-card>\.titlebar-container:has\(>\.titlebar-right>\.window-controls-container\.wco-enabled\)\{--mihrab-titlebar-controls: ?calc\(100vw", css_sq), (
         "حجزُ أزرار لينكس من البيئة لطبقة النظام وحدها (‏.wco-enabled) غائبٌ عن الورقة المشحونة")
+    # ‏[HC-01] رقعةُ ‎037‎: إطارُ المرور المنقَّط على أزرار النافذة بلون toolbar.hoverOutline (يُرسَم في التباين العالي وحده).
+    assert re.search(r"\.monaco-workbench \.part\.titlebar \.window-controls-container>\.window-icon:hover ?\{[^{}]*outline: ?1px dashed var\(--vscode-toolbar-hoverOutline\) ?;[^{}]*outline-offset: ?-1px", css_sq), (
+        "إطارُ المرور على أزرار النافذة (رقعةُ ‎037‎) غائبٌ عن الورقة المشحونة — في التباين العالي لا يُرى المرور")
+    # وقاعدةٌ واحدةٌ في الورقة كلِّها تمسّ إطارَ الأزرار: أخرى بعدها (منبعٌ أو ورقةٌ لنا) قد تُلغيه (مراجعةُ الاختبارات).
+    outl = re.findall(r"[^{}]*window-icon[^{}]*\{[^{}]*outline[^{}]*\}", css_sq)
+    assert len(outl) == 1, f"{len(outl)} قاعدةً تمسّ إطارَ أزرار النافذة في الورقة المشحونة — قاعدةٌ لاحقةٌ قد تُلغي إطارَ التباين العالي"
     # ‏٧أ والقاعدة 47: الأزرارُ المرسومة حبّةٌ ‎112px‎ يُحجَز لها عرضُها والهامش، وفي المكبَّرة تبلغ أعلى الشاشة والإغلاقُ زاويتَها.
     assert re.search(r":not\(\.web\) ?\.part\.titlebar\.mihrab-titlebar-card>\.titlebar-container:has\(>\.titlebar-right>\.window-controls-container>\.window-icon\)\{--mihrab-titlebar-controls: ?calc\(112px ?/ ?var\(--zoom-factor,1\) ?\+", css_sq), (
         "حجزُ حبّة الأزرار المرسومة (‎112px‎ والهامش) غائبٌ عن الورقة المشحونة — تبقى فجوةُ ‎138‎ بين الحبّتين")

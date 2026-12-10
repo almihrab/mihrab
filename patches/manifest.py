@@ -100,6 +100,10 @@ APPLY_STEPS = [
     # ويساريّةً، وتصف بناءً غيرَ الذي بين يديه ولا تذكر تعديلَ محرابٍ واحدًا. وتُورِث
     # الرقعةُ مستندَ العرضِ اتّجاهَ القشرة: الـwebview مستندٌ مستقلٌّ لا يرث شيئًا.
     ("diff", "patches/core/036-release-notes-source.patch", None),
+    # ‏037 ⇐ المقترح م-٤٦: أزرارُ النافذة التي يرسمها المحرّر (الافتراضُ عندنا منذ WCO-01) بلا إطارٍ عند المرور في
+    # التباين العالي — مرورُها خلفيّةٌ ‎10%‎ لا تكاد تُرى، وأشرطةُ الأدوات كلُّها تُرسَم بإطارٍ منقَّط. فالإطارُ نفسُه بلون
+    # ‏`toolbar.hoverOutline`: غيرُ معرَّفٍ في السمات العاديّة فيبطل التصريحُ ولا يُرسَم إلّا في التباين العالي.
+    ("diff", "patches/core/037-window-controls-hover-outline.patch", None),
     ("patcher", "build/patch_welcome_rtl.py",
      "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts"),
     # اتّجاهُ لوح شرح الجولة: مستندُ webview مستقلٌّ لا يرث dir القشرة (والمطهِّر ينزع dir
@@ -478,6 +482,14 @@ UPSTREAM_CONTRACTS += [
     ("src/vs/workbench/browser/layout.ts",
      "if (e.affectsConfiguration(LayoutSettings.MODERN_UI) || e.affectsConfiguration(LayoutSettings.MODERN_UI_DENSITY)) {\n\t\t\t\tthis.updateFloatingPanels();",
      "المظهرُ الزجاجيّ: يتغيّر حيًّا بلا إعادة تشغيل (كما يقول الموقع)"),
+]
+# ── إطارُ المرور على أزرار النافذة في التباين العالي [HC-01] (رقعةُ ‎037‎، المقترح م-٤٦): لونُه ‏`toolbar.hoverOutline`،
+# فارغٌ في السمات العاديّة ولونُ حدّ التباين في العالية — فلا يُرسَم إلّا هناك. لو صار له لونٌ في الداكنة أو الفاتحة لرُسم
+# إطارٌ منقَّطٌ فوق حبّة الزجاج، ولو انفكّ عن حدّ التباين لاختفى في العالية؛ ويقيس L0 (‏_window_controls_hc_outline) سمتَينا.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/platform/theme/common/colors/editorColors.ts",
+     "export const toolbarHoverOutline = registerColor('toolbar.hoverOutline',\n\t{ dark: null, light: null, hcDark: activeContrastBorder, hcLight: activeContrastBorder },",
+     "إطارُ المرور على أزرار النافذة: فارغٌ إلّا في التباين العالي"),
 ]
 REFERENCE_FILES += sorted({rel for rel, _n, _w in UPSTREAM_CONTRACTS} - set(REFERENCE_FILES))
 
