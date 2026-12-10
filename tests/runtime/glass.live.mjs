@@ -1498,7 +1498,7 @@ async function measureLook(cdp, A, settingsPath, setKey, accentId, hex) {
     const shadows = sb ? getComputedStyle(sb, "::before").boxShadow.split(" inset") : [];
     return { glow: getComputedStyle(w).getPropertyValue("--vscode-mihrab-glassGlow").trim().toUpperCase(),
       alpha: r(alphaOf(bg)), stop: r(alphaOf(stop)), ring: shadows.length > 2 ? r(alphaOf(shadows[1])) : null,
-      frosted: w.classList.contains("modern-ui-frosted-glass") }; })()`;
+      frosted: w.classList.contains("modern-ui-frosted-glass"), inactive: !!document.querySelector(".part.titlebar.inactive") }; })()`;
   // [AC-03] إطارُ البطاقة مرسومٌ فعلًا على طبقتها (الظلُّ الداخليّ الثاني) بشفافيّة الورقة لكلّ سمة؛ وحَكَمُ تباينه L0.
   const RING = { light: 0.3, dark: 0.2 };
   // المتغيّرُ يكتبه المنبع ‏rgba(r, g, b, a) بشفافيّةٍ مقرَّبةٍ إلى منزلتين، أو ‏#RRGGBB معتمًا: يُقارَن باللون المكتوب قناةً قناة.
@@ -1512,9 +1512,11 @@ async function measureLook(cdp, A, settingsPath, setKey, accentId, hex) {
     return !!g && g.slice(0, 3).every((x, i) => x === w[i]) && Math.abs(g[3] - w[3]) < 0.006;
   };
   const step = async (tag, t, glow, alpha, frosted = true) => {
-    const peak = glow ? 0.55 * +(channels(glow)[3]).toFixed(2) : null;
+    // ذروةُ الركن العلويّ: ‏teal في النافذة النشطة و‏tealInactive في غيرها (الورقةُ تُخفت توهّجَ النافذة الخلفيّة) — والمسبارُ
+    // لا يُظهر النافذةَ فوق عمل المستخدم، فقد لا تكون نشطة (قِيس: ‏0.186 = 0.341 × 0.3/0.55 حين لم تُعطَ التركيز).
+    const peakOf = (got) => glow ? (got.inactive ? A.MODEL.glass.tealInactive : A.MODEL.glass.teal) * +(channels(glow)[3]).toFixed(2) : null;
     const good = (got) => (blockOf(t)["mihrab.glassGlow"] || undefined) === glow && got.frosted === frosted
-      && (!glow || (same(got.glow, glow) && Math.abs(got.stop - peak) < 0.006))
+      && (!glow || (same(got.glow, glow) && Math.abs(got.stop - peakOf(got)) < 0.006))
       && (alpha == null || Math.abs(got.alpha - alpha) < 0.006)
       && (!frosted || Math.abs(got.ring - RING[t]) < 0.006);
     const t0 = Date.now();
@@ -1524,8 +1526,8 @@ async function measureLook(cdp, A, settingsPath, setKey, accentId, hex) {
       if (good(got) || Date.now() - t0 > 30000) break;
       await sleep(500);
     }
-    if (good(got)) ok(tag, `${glow || "بلا توهّجٍ مكتوب"} · ركنٌ ${got.stop} · كثافة ${got.alpha} · إطار ${got.ring}`);
-    else bad(tag, JSON.stringify({ fileGlow: blockOf(t)["mihrab.glassGlow"], want: glow, peak, got }));
+    if (good(got)) ok(tag, `${glow || "بلا توهّجٍ مكتوب"} · ركنٌ ${got.stop}${got.inactive ? " (نافذةٌ غيرُ نشطة)" : ""} · كثافة ${got.alpha} · إطار ${got.ring}`);
+    else bad(tag, JSON.stringify({ fileGlow: blockOf(t)["mihrab.glassGlow"], want: glow, peak: got && peakOf(got), got }));
   };
   try {
     await step("[المظهر] الافتراض: لا توهّجَ مكتوب، والبطاقةُ ‎45%‎", "light", undefined, 0.45);
@@ -1544,6 +1546,54 @@ async function measureLook(cdp, A, settingsPath, setKey, accentId, hex) {
     del("workbench.modernUIFrostedGlassOpacity");
   }
   await step("[المظهر] العودةُ إلى الافتراض تمحو ما كتبه", "dark", undefined, 0.45);
+}
+
+/**
+ * [AC-06] لونُ المحرّر: يُقرَّب لكلّ سمةٍ (‏fitEditor) ويُرسَم على المحرّر نفسِه وعلى سطره الحاليّ، ويبقى المحرّرُ مُصمَتًا،
+ * وإفراغُه يعيد لونَ السمة في السمتين. يُقرأ ما يرسمه Monaco: خلفيّةُ ‏.monaco-editor وطبقةُ السطر الحاليّ (‏.current-line) — لا
+ * المتغيّرات. والسطرُ الحاليُّ المتوقَّعُ يُحسب هنا بفرق السمة قناةً قناة، لا بدالّة الامتداد (مراجعةُ الاختبارات).
+ */
+async function measureEditorColor(cdp, A, settingsPath, setKey) {
+  const PICK = "#3A7BD5";
+  const del = (k) => { const { [k]: _, ...rest } = JSON.parse(readFileSync(settingsPath, "utf8")); writeFileSync(settingsPath, JSON.stringify(rest, null, 1), "utf8"); };
+  const ch = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const rgb = h => `rgb(${ch(h).join(", ")})`;
+  const lineOf = (editor, theme) => { const e0 = ch(theme.editor), h0 = ch(theme.lineHighlight);
+    return `rgb(${ch(editor).map((v, i) => Math.min(255, Math.max(0, v + h0[i] - e0[i]))).join(", ")})`; };
+  const read = `(() => { const ed = document.querySelector(".part.editor .editor-group-container.active .monaco-editor");
+    const line = ed && [...ed.querySelectorAll(".view-overlays .current-line")].map(e => getComputedStyle(e).backgroundColor)
+      .find(c => c && c !== "rgba(0, 0, 0, 0)" && c !== "transparent");
+    return { bg: ed && getComputedStyle(ed).backgroundColor, line: line || null }; })()`;
+  const expect = async (tag, theme, editor) => {
+    const want = { bg: rgb(editor), line: lineOf(editor, theme) };
+    const good = (g) => g.bg === want.bg && g.line === want.line;
+    let got;
+    for (const t0 = Date.now(); ; await sleep(500)) {
+      got = await cdp.evaluate(read);
+      if (good(got) || Date.now() - t0 > 30000) break;
+    }
+    if (good(got)) ok(tag, `${got.bg} · السطرُ الحاليّ ${got.line}`);
+    else bad(tag, JSON.stringify({ got, want }));
+  };
+  // الملفُّ في المقدّمة: تبويبُ «مثال.txt» إن لم يكن نشطًا.
+  // بأحداث الفأرة في الصفحة لا ‏activateTab: ذاك يُظهر النافذةَ فوق عمل المستخدم. والتبويبُ يُفتح على ‏mousedown (‏tabsTitleControl).
+  await cdp.evaluate(`(() => { const t = [...document.querySelectorAll(".part.editor .tab")].find(x => (x.getAttribute("aria-label") || "").includes("مثال"));
+    if (!t) return false; for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) t.dispatchEvent(new (type.startsWith("pointer") ? PointerEvent : MouseEvent)(type, { bubbles: true, button: 0 }));
+    return true; })()`);
+  await waitFor(cdp, `!!document.querySelector(".part.editor .editor-group-container.active .monaco-editor")`, 15000);
+  try {
+    setKey("workbench.colorTheme", THEMES[0]);
+    setKey("mihrab.appearance.editorColor", PICK);
+    const dark = A.fitEditor(PICK, A.THEMES.dark), light = A.fitEditor(PICK, A.THEMES.light);
+    await expect(`[المحرّر · الداكنة] ‏${PICK} يُقرَّب إلى ${dark} مُصمَتًا، والسطرُ الحاليُّ يتبعه`, A.THEMES.dark, dark);
+    setKey("workbench.colorTheme", THEMES[1]);
+    await expect(`[المحرّر · الفاتحة] ‏${PICK} يُقرَّب إلى ${light}`, A.THEMES.light, light);
+  } finally {
+    del("mihrab.appearance.editorColor");
+  }
+  await expect("[المحرّر · الفاتحة] إفراغُ اللون يعيد محرّرَ السمة", A.THEMES.light, A.THEMES.light.editor);
+  setKey("workbench.colorTheme", THEMES[0]);
+  await expect("[المحرّر · الداكنة] إفراغُ اللون يعيد محرّرَ السمة", A.THEMES.dark, A.THEMES.dark.editor);
 }
 
 async function measureAccent() {
@@ -1611,6 +1661,7 @@ async function measureAccent() {
     else bad("العودةُ إلى الفيروزيّ لا تُبقي إلّا ما كتبه المستخدم", JSON.stringify(left).slice(0, 200));
     await measurePicker(cdp, A, settingsPath, expectState);
     await measureLook(cdp, A, settingsPath, setKey, "custom", "#C04080");
+    await measureEditorColor(cdp, A, settingsPath, setKey);
     cdp.close();
   } finally {
     if (process.platform === "win32") spawnSync("taskkill", ["/PID", String(proc.pid), "/T", "/F"], { stdio: "ignore" });
