@@ -622,6 +622,32 @@ async function checkTitlebar(cdp, tag, mihrab, glass = true) {
   } else bad(`${tag}شريطُ الحالة`, "غائب");
 }
 
+// ‏[HC-01] رقعةُ ‎037‎: إطارُ المرور المنقَّط على أزرار النافذة المرسومة — بلون ‏toolbar.hoverOutline في التباين العالي، ولا
+// إطارَ في غيره (المتغيّرُ غيرُ معرَّفٍ فيبطل التصريح). المرورُ مفروضٌ بـ‏CSS.forcePseudoState: الزرُّ يُلغى عنه تكبيرُ الصفحة
+// فإحداثيّاتُ الفأرة إليه تتعقّد، والقياسُ هنا لترتيب القواعد الفعليّ لا لحركة الفأرة. لا أزرارَ مرسومةً على macOS.
+// والإزاحةُ سالبةٌ لا ‏-1px حرفيًّا: الأطوالُ تُقرَّب إلى بكسلٍ فعليّ (قِيس: ‏-0.8px بكثافة ‎1.25‎).
+async function checkHoverOutline(cdp, tag, hc) {
+  const what = `${tag}إطارُ المرور على أزرار النافذة ${hc ? "منقَّطٌ بلون حدّ التباين" : "غائب"}`;
+  await cdp.cmd("DOM.enable"); await cdp.cmd("CSS.enable");
+  const { root } = await cdp.cmd("DOM.getDocument", { depth: 0 });
+  const { nodeId } = await cdp.cmd("DOM.querySelector", { nodeId: root.nodeId, selector: ".part.titlebar .window-controls-container > .window-icon.window-minimize" });
+  if (!nodeId) { if (process.platform !== "darwin") bad(what, "لا زرَّ تصغيرٍ مرسوم"); return; }
+  await cdp.cmd("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: ["hover"] });
+  try {
+    const m = await cdp.evaluate(`(() => {
+      const e = document.querySelector(".part.titlebar .window-controls-container > .window-icon.window-minimize"), c = getComputedStyle(e);
+      const probe = document.createElement("div"); probe.style.color = "var(--vscode-toolbar-hoverOutline)"; e.parentElement.append(probe);
+      const want = getComputedStyle(probe).color; probe.remove();
+      return { style: c.outlineStyle, color: c.outlineColor, offset: c.outlineOffset, want };
+    })()`);
+    const good = hc ? m.style === "dashed" && m.color === m.want && parseFloat(m.offset) < 0 : m.style === "none";
+    if (good) ok(what, `${m.style} ${hc ? m.color : ""}`.trim());
+    else bad(what, JSON.stringify(m));
+  } finally {
+    await cdp.cmd("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: [] });
+  }
+}
+
 // زجاجُ الإشعارات بلون (مراجعتا الشيفرة والاختبارات): المنبعُ يُصفّر لونَ الإشعارات على العنصر، فمتغيّرُ زجاجها يُحسم على
 // القشرة — وإلّا رُسم الإشعارُ تمويهًا بلا لون. يُفتح مركزُ الإشعارات وتُقرأ شفافيّةُ طبقته.
 const near2 = (a, b, tol = 0.75) => Math.abs(a - b) <= tol;
@@ -1029,12 +1055,14 @@ async function measureTheme(theme) {
       await checkGaps(cdp, UPSTREAM_GAP_PX, `[ثانويٌّ مخفيٌّ ثمّ ${OTHER_THEME}] `, true);
     } else bad("الشريطُ الثانويّ مخفيٌّ عند التبديل ثمّ يظهر", "تعذّر إخفاؤه أو التبديلُ أو إظهارُه");
     if (!await toTheme(theme)) bad(`العودةُ إلى ${theme}`, "لم يعد صنفُ سمة محراب");
+    else await checkHoverOutline(cdp, `[${theme}] `, false);
 
     // سمةُ التباين العالي من محراب: الزجاجُ مطفأٌ فيها والفجوةُ فجوةُ المنبع (مراجعةُ التجربة: كانت قرارًا بلا شاهد).
     const hcTheme = theme === THEMES[0] ? "محراب الداكنة عالية التباين" : "محراب الفاتحة عالية التباين";
     if (await switchSettings(cdp, settingsPath, settings, { "workbench.colorTheme": hcTheme }, `c.some(x => /^mihrab-mihrab-themes-themes-mihrab-hc-(dark|light)-color-theme-json$/.test(x))`)) {
       await checkGaps(cdp, UPSTREAM_GAP_PX, `[${hcTheme}] `, true);
       await checkMenus(cdp, `[${hcTheme}] `, "hc");
+      await checkHoverOutline(cdp, `[${hcTheme}] `, true);
     } else bad(`تبديلُ السمة إلى ${hcTheme}`, "لم يظهر صنفُها على القشرة خلال ‎20s‎");
     if (!await toTheme(theme)) bad(`العودةُ إلى ${theme}`, "لم يعد صنفُ سمة محراب");
 
