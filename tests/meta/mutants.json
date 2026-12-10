@@ -17440,6 +17440,26 @@
       "guard": "python tests/static/test_license.py"
     },
     {
+      "id": "license-head-off",
+      "file": "build/lib/licensing.py",
+      "old": "    for line in _split_head(text)[0]:",
+      "new": "    for line in _clean(text).split(\"\\n\"):",
+      "expect": "COPYRIGHT HOLDERS BE LIABLE",
+      "why": "[LIC-01] سطرٌ ملفوفٌ من متن MIT يبدأ بـCOPYRIGHT يصير صاحبَ حقوقٍ وهميًّا.",
+      "guardFile": "tests/static/test_license.py",
+      "guard": "python tests/static/test_license.py"
+    },
+    {
+      "id": "license-mit-head-off",
+      "file": "build/lib/licensing.py",
+      "old": "lines = [ln for ln in head if not _NOTICE.match(ln)] + body",
+      "new": "lines = [ln for ln in head + body if not _NOTICE.match(ln)]",
+      "expect": "MIT ملفوفًا",
+      "why": "[LIC-01] سطرٌ ملفوفٌ من المتن يُحذف قبل المقارنة: رخصةُ MIT سليمةٌ تُرفض ويسقط البناء برسالةٍ مضلِّلة.",
+      "guardFile": "tests/static/test_license.py",
+      "guard": "python tests/static/test_license.py"
+    },
+    {
       "id": "license-upstream-holder-dropped",
       "file": "LICENSE",
       "old": "Copyright (c) 2015-present Microsoft Corporation\n",

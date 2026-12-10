@@ -63,7 +63,7 @@ _ISS_OLD = (
     "      ? ('; LicenseFile: \"' + RepoDir + '\\licenses\\LICENSE-' + Language + '.rtf\"') \\\n"
     "      : '; LicenseFile: \"' + RepoDir + '\\' + RootLicenseFileName + '\"'\n"
 )
-# التوقيعُ كما هو (‏`Language` يمرّره 13 سطرًا في `[Languages]`)، والجسمُ لا يقرؤه.
+# التوقيعُ كما هو (‏12 سطرًا في `[Languages]` تمرّر `Language`، والإنجليزيّةُ والعربيّةُ بلا وسيط)، والجسمُ لا يقرؤه.
 _ISS_NEW = (
     "; " + MARK + " [LIC-01]: رخصةٌ واحدةٌ لكلّ لغة، من LICENSE المستودع (build/patch_license.py)\n"
     "#define LocalizedLanguageFile(Language = \"\") \\\n"

@@ -118,6 +118,7 @@ else:
 CASES = [
     ("Copyright (c) 2015 - present Microsoft Corporation", ["Microsoft Corporation"]),
     ("Copyright (c) Microsoft Corporation. All rights reserved.", ["Microsoft Corporation"]),
+    ("Copyright (c) 2020 Foo, All Rights Reserved", ["Foo"]),
     ("Copyright © The Qux Authors", ["The Qux Authors"]),
     ("COPYRIGHT (C) 2015, 2016 Bar", ["Bar"]),
     ("Copyright (c) 2015 – present Baz Inc.", ["Baz Inc"]),
@@ -136,6 +137,9 @@ for line, want in CASES:
     report(got == want, "holders(" + line[:48] + ") ⇐ " + ("يُرفض" if want is None else repr(want)), repr(got))
 
 _mit = "MIT License\n\nCopyright (c) 2020 X\n\n" + licensing.MIT_BODY + "\n"
+# لفٌّ شائع: «…AUTHORS OR» آخرَ سطرٍ و«COPYRIGHT HOLDERS BE LIABLE…» أوّلَ التالي.
+_wrapped = _mit.replace("AUTHORS OR COPYRIGHT HOLDERS", "AUTHORS OR\nCOPYRIGHT HOLDERS", 1)
+assert _wrapped != _mit
 MIT_CASES = [
     ("MIT بعنوان «The MIT License (MIT)» وBOM", "\ufeff" + _mit.replace("MIT License", "The MIT License (MIT)", 1), True),
     ("MIT أُضيف إليه قيد", _mit + "\nCommons Clause: you may not Sell the Software.\n", False),
@@ -144,9 +148,14 @@ MIT_CASES = [
     ("MIT بلا جملة الإشعار", _mit.replace("The above copyright notice and this permission notice shall be", "", 1), False),
     ("عنوان MIT ونصٌّ آخر", "MIT License\n\nAll rights reserved.\n", False),
     ("Apache", "Apache License\nVersion 2.0, January 2004\n", False),
+    ("سطرٌ فارغٌ قبل العنوان", "\n\n" + _mit, True),
+    ("MIT ملفوفًا وسطرٌ من متنه يبدأ بـ COPYRIGHT HOLDERS", _wrapped, True),
+    ("سطرُ حقوقٍ بعد المتن", _mit + "\nCopyright (c) 2026 Someone Else\n", False),
 ]
 for label, text, want in MIT_CASES:
     report(licensing.is_mit(text) is want, "is_mit: " + label + " ⇐ " + str(want))
+report(licensing.holders(_wrapped) == licensing.holders(_mit),
+       "holders: سطرُ المتن الملفوفُ «COPYRIGHT HOLDERS BE LIABLE» ليس صاحبَ حقوق")
 
 # ── (٣) صفحةُ المثبِّت ──
 rtf = licensing.rtf(OURS)

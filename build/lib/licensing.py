@@ -87,12 +87,27 @@ def _clean(text):
     return text.lstrip("\ufeff").replace("\r\n", "\n")
 
 
+_GRANT = re.compile(r"^\s*permission is hereby granted\b", re.I)
+
+
+def _split_head(text):
+    """(رأسُ الرخصة، متنُها): الرأسُ ما قبل «Permission is hereby granted»، وفيه وحده سطورُ الحقوق.
+
+    فسطرٌ ملفوفٌ من المتن يبدأ بـ`COPYRIGHT HOLDERS BE LIABLE` لا يُعدّ إشعارًا: لو عُدّ لسقط من المتن (فليس MIT)
+    ولصار «HOLDERS BE LIABLE…» صاحبَ حقوق."""
+    lines = _clean(text).split("\n")
+    for i, ln in enumerate(lines):
+        if _GRANT.match(ln):
+            return lines[:i], lines[i:]
+    return lines, []
+
+
 def holders(text):
-    """أصحابُ الحقوق في نصّ رخصة، بلا سنواتٍ ولا «All rights reserved» — للمقارنة لا للعرض.
+    """أصحابُ الحقوق في رأس رخصة (‏`_split_head`)، بلا سنواتٍ ولا «All rights reserved» — للمقارنة لا للعرض.
 
     سطرُ إشعارٍ لا يُستخرج منه اسمٌ يرفع `NoticeError`: تجاهُله يعني أنّه لا يُعدّ مفقودًا إن لم يكن عندنا."""
     out, bad = [], []
-    for line in _clean(text).split("\n"):
+    for line in _split_head(text)[0]:
         notice = _NOTICE.match(line)
         if not notice:
             continue
@@ -109,7 +124,8 @@ def holders(text):
 
 def is_mit(text):
     """نصُّ MIT القياسيّ حرفًا (بعد توحيد المسافات)، بعنوانه وسطور حقوقه — لا أكثر ولا أقلّ."""
-    lines = [ln for ln in _clean(text).split("\n") if not _NOTICE.match(ln)]
+    head, body = _split_head(text)
+    lines = [ln for ln in head if not _NOTICE.match(ln)] + body
     while lines and not lines[0].strip():
         lines.pop(0)
     if not lines or lines[0].strip().lower() not in _MIT_TITLES:
