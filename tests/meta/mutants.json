@@ -2364,8 +2364,8 @@
       "guardFile": "tests/docs/check_site.py",
       "guard": "python tests/docs/check_site.py",
       "file": "site/data/releases.json",
-      "old": "\n    }\n  ]\n}",
-      "new": ",\n      \"sha256\": \"\"\n    }\n  ]\n}",
+      "old": "\n    }\n  ]",
+      "new": ",\n      \"sha256\": \"\"\n    }\n  ]",
       "expect": "بلا sha256 — الصفحةُ ستعرض صفًّا ناقصًا",
       "why": "أصلٌ في المانيفست المخبوز ببصمةٍ فارغة: صفحةُ التنزيل تعرض صفًّا ناقصًا لمن حُجب عنه الحيّ. (المرساةُ ذيلُ الملفّ لا بصمةٌ بعينها، فلا تتقادم مع كلّ إصدار؛ والمفتاحُ المكرَّر يأخذ آخرَ قيمة.)",
       "sec": "s40_manifest_platforms"
@@ -6455,8 +6455,8 @@
     {
       "id": "manifest-web-other-release",
       "file": "site/data/releases.json",
-      "old": "  \"base\": \"v1.121.05803/\",",
-      "new": "  \"base\": \"v1.121.05803/\",\n  \"web\": {\"file\": \"Mihrab-1.120.0-web.tar.gz\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\"},",
+      "old": "-web.tar.gz\",",
+      "new": "-web.tar.gz\", \"file\": \"Mihrab-1.120.0-web.tar.gz\",",
       "expect": "ليست أصلَ هذا الإصدار",
       "sec": "s40_manifest_platforms",
       "why": "[WEB-11] المانيفستُ يشير إلى نسخة ويبٍ من إصدارٍ آخر: ينشر المحرِّرُ غيرَ ما تعرضه صفحةُ التنزيل.",
@@ -6526,8 +6526,8 @@
     {
       "id": "manifest-web-no-digest",
       "file": "site/data/releases.json",
-      "old": "  \"base\": \"v1.121.05803/\",",
-      "new": "  \"base\": \"v1.121.05803/\",\n  \"web\": {\"file\": \"Mihrab-1.121.05803-web.tar.gz\"},",
+      "old": "\"\n  }\n}",
+      "new": "\", \"size\": 0, \"sha256\": \"\"\n  }\n}",
       "expect": "بلا حجمٍ أو بصمة",
       "sec": "s40_manifest_platforms",
       "why": "[WEB-11] نسخةُ ويبٍ بلا حجمٍ ولا بصمة: لا يُقابَل ما يجلبه نشرُ المحرِّر بما نُشر.",
