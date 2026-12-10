@@ -14,12 +14,15 @@
 
 ١. ‏`LICENSE.txt` ⇐ `LICENSE` المستودع حرفًا (بنهايات الملفّ الذي وجده). **وقبل الكتابة** يُقرأ أصحابُ الحقوق
    في رخصة المنبع: من ليس منهم في `LICENSE` يُسقط البناء — MIT تشترط بقاءَ إشعاره، وحذفُه صامتًا مخالفة.
-   وإن لم تعد رخصةُ المنبع MIT سقط البناءُ كذلك: نسخُ رخصتنا فوق رخصةٍ أخرى ليس قرارًا يُتّخذ صامتًا.
+   وكذلك سطرُ حقوقٍ لا يُفهم (‏`licensing.NoticeError`)، ورخصةُ منبعٍ ليست نصَّ MIT القياسيَّ حرفًا: نسخُ رخصتنا
+   فوق رخصةٍ أخرى — أو فوق MIT أُضيف إليها قيد — ليس قرارًا يُتّخذ صامتًا.
 ٢. ‏`LICENSE-mihrab.rtf` ⇐ `licensing.rtf()`: الجملةُ العربيّةُ من اليمين ثمّ النصُّ الإنجليزيّ. اسمٌ غيرُ
    ‏`LICENSE.rtf` لأنّ `make.sh` يُشغَّل **بعد** الحقن ويكتب ذاك من جديد بترميزٍ يُفسد العربيّة.
-٣. ‏`build/win32/code.iss`: الماكرو `LocalizedLanguageFile` يعيد `LICENSE-mihrab.rtf` لكلّ لغة. كان يختار
-   ‏`licenses/LICENSE-<لغة>.rtf` إن وُجد المجلّد — ورخصةٌ تختلف باختلاف لغة المعالج نقيضُ المقصود.
+٣. ‏`build/win32/code.iss`: الماكرو `LocalizedLanguageFile` يعيد `LICENSE-mihrab.rtf` لكلّ لغة — فـ`LICENSE.rtf` الذي
+   يكتبه `make.sh` بعدنا لا يُقرأ. وكان الماكرو يختار `licenses/LICENSE-<لغة>.rtf` إن وُجد المجلّد: لا يوجد اليوم في
+   الشجرتين، لكنّ رخصةً تختلف باختلاف لغة المعالج نقيضُ المقصود، فلا يبقى الفرع.
 
+**يُتحقَّق من كلّ شيءٍ قبل كتابة أيّ شيء**: رخصةٌ مرفوضةٌ لا تترك `code.iss` مرقَّعًا ولا صفحةً مكتوبة.
 يُشغَّل **بعد** `prepare_vscode.sh`. idempotent: الوسمُ `mihrab-license` في `code.iss`، و`LICENSE.txt` يُتخطّى
 إن طابق. كتابة ذرّيّة.
 
@@ -60,6 +63,7 @@ _ISS_OLD = (
     "      ? ('; LicenseFile: \"' + RepoDir + '\\licenses\\LICENSE-' + Language + '.rtf\"') \\\n"
     "      : '; LicenseFile: \"' + RepoDir + '\\' + RootLicenseFileName + '\"'\n"
 )
+# التوقيعُ كما هو (‏`Language` يمرّره 13 سطرًا في `[Languages]`)، والجسمُ لا يقرؤه.
 _ISS_NEW = (
     "; " + MARK + " [LIC-01]: رخصةٌ واحدةٌ لكلّ لغة، من LICENSE المستودع (build/patch_license.py)\n"
     "#define LocalizedLanguageFile(Language = \"\") \\\n"
@@ -91,59 +95,40 @@ def _write_atomic(path, text, eol="\n", encoding="utf-8"):
         raise
 
 
-def _license_txt(root, ours):
-    path = os.path.join(root, LICENSE_TXT)
-    try:
-        raw = _read(path)
-    except OSError as e:
-        print("⚠️ تعذّر فتح %s: %s" % (LICENSE_TXT, e), file=sys.stderr)
-        return False
+def _plan_license_txt(root, ours):
+    """⇐ (نصٌّ يُكتب أو None للتخطّي، نهاياتُه) — أو يرفع ValueError برسالته."""
+    raw = _read(os.path.join(root, LICENSE_TXT))
     text = raw.replace("\r\n", "\n")
     if text.strip() == ours.strip():
         print("  ⏭️  %s — رخصةُ محراب مسبقًا." % LICENSE_TXT)
-        return True
+        return None, None
     if not licensing.is_mit(text):
-        print("⚠️ %s في المنبع ليس نصَّ MIT — تغيّرت رخصةُ المنبع؟ راجعها قبل أن تُنسخ رخصتُنا فوقها."
-              % LICENSE_TXT, file=sys.stderr)
-        return False
+        raise ValueError("%s في المنبع ليس نصَّ MIT القياسيّ — تغيّرت رخصةُ المنبع أو أُضيف إليها قيد؟ "
+                         "راجعها قبل أن تُنسخ رخصتُنا فوقها." % LICENSE_TXT)
+    try:
+        theirs = licensing.holders(text)
+    except licensing.NoticeError as e:
+        raise ValueError("في رخصة المنبع سطرُ حقوقٍ لا يُفهم صاحبُه: %s — أضِف سطرَه إلى LICENSE وصيغتَه إلى "
+                         "build/lib/licensing.py." % " · ".join(e.args[0]))
     have = {h.lower() for h in licensing.holders(ours)}
-    lost = [h for h in licensing.holders(text) if h.lower() not in have]
+    lost = [h for h in theirs if h.lower() not in have]
     if lost:
-        print("⚠️ في رخصة المنبع صاحبُ حقٍّ ليس في LICENSE: %s — أضِف سطرَه إلى LICENSE (‏MIT تشترط بقاءَ "
-              "إشعاره)." % " · ".join(lost), file=sys.stderr)
-        return False
-    try:
-        _write_atomic(path, ours, _eol(raw))
-    except OSError as e:
-        print("⚠️ تعذّر كتابة %s: %s" % (LICENSE_TXT, e), file=sys.stderr)
-        return False
-    print("  ✅ %s" % LICENSE_TXT)
-    return True
+        raise ValueError("في رخصة المنبع صاحبُ حقٍّ ليس في LICENSE: %s — أضِف سطرَه إلى LICENSE (‏MIT تشترط "
+                         "بقاءَ إشعاره)." % " · ".join(lost))
+    return ours, _eol(raw)
 
 
-def _code_iss(root):
-    path = os.path.join(root, *ISS.split("/"))
-    try:
-        raw = _read(path)
-    except OSError as e:
-        print("⚠️ تعذّر فتح %s: %s" % (ISS, e), file=sys.stderr)
-        return False
+def _plan_code_iss(root):
+    raw = _read(os.path.join(root, *ISS.split("/")))
     if MARK in raw:
         print("  ⏭️  %s — مُرقَّع مسبقًا." % ISS)
-        return True
+        return None, None
     text = raw.replace("\r\n", "\n")
     n = text.count(_ISS_OLD)
     if n != 1:
-        print("⚠️ %s: ماكرو الرخصة وُجد %d مرّة والمتوقَّع 1 — تغيّر المنبع؟\n   المرساة: %s"
-              % (ISS, n, _ISS_OLD.split("\n")[0]), file=sys.stderr)
-        return False
-    try:
-        _write_atomic(path, text.replace(_ISS_OLD, _ISS_NEW), _eol(raw))
-    except OSError as e:
-        print("⚠️ تعذّر كتابة %s: %s" % (ISS, e), file=sys.stderr)
-        return False
-    print("  ✅ %s" % ISS)
-    return True
+        raise ValueError("%s: ماكرو الرخصة وُجد %d مرّة والمتوقَّع 1 — تغيّر المنبع؟\n   المرساة: %s"
+                         % (ISS, n, _ISS_OLD.split("\n")[0]))
+    return text.replace(_ISS_OLD, _ISS_NEW), _eol(raw)
 
 
 def main():
@@ -153,15 +138,28 @@ def main():
     root = sys.argv[1]
     ours = licensing.license_text()
 
-    ok = _license_txt(root, ours)
-    ok = _code_iss(root) and ok
+    plans, errors = [], []
+    for rel, plan in ((LICENSE_TXT, lambda: _plan_license_txt(root, ours)), (ISS, lambda: _plan_code_iss(root))):
+        try:
+            text, eol = plan()
+        except (OSError, ValueError) as e:
+            errors.append("%s: %s" % (rel, e))
+            continue
+        if text is not None:
+            plans.append((rel, text, eol))
+    if errors:
+        for e in errors:
+            print("⚠️ " + e, file=sys.stderr)
+        print("❌ رقعةُ الرخصة لم تُطبَّق، ولم يُكتب شيء.", file=sys.stderr)
+        return 1
+
     try:
+        for rel, text, eol in plans:
+            _write_atomic(os.path.join(root, *rel.split("/")), text, eol)
+            print("  ✅ %s" % rel)
         _write_atomic(os.path.join(root, RTF_NAME), licensing.rtf(ours), encoding="ascii")
     except OSError as e:
-        print("⚠️ تعذّر كتابة %s: %s" % (RTF_NAME, e), file=sys.stderr)
-        ok = False
-
-    if not ok:
+        print("⚠️ تعذّرت الكتابة: %s" % e, file=sys.stderr)
         print("❌ رقعةُ الرخصة لم تكتمل.", file=sys.stderr)
         return 1
     print("✅ رُقِّعت الرخصة: LICENSE.txt وصفحةُ المثبِّت (%s) من LICENSE المستودع." % RTF_NAME)

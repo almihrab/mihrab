@@ -6,11 +6,15 @@
 
 ## أين تظهر الرخصة، ومن أين تأتي
 
-  ‏`LICENSE` (المستودع)                ⇐ المصدر. نصُّ MIT كما هو، وأصحابُ الحقوق الأربعة
-  ‏`resources/app/LICENSE.txt` (التطبيق) ⇐ `patch_license.py` ينسخ `LICENSE` فوق نسخة VSCodium
-  صفحةُ الترخيص في مثبِّت ويندوز       ⇐ `patch_license.py` يكتب `rtf()` ويوجّه `code.iss` إليه
-  ‏`LegalCopyright` في `Mihrab.exe`     ⇐ `patch_win_metadata.py` من `HOLDER` و`SPDX`
-  ‏`README.md` (قسم «الرخصة»)          ⇐ يكتب `STATEMENT_AR` حرفًا، ويحرسه `tests/static/test_license.py`
+  ‏`LICENSE` (المستودع)                          ⇐ المصدر. نصُّ MIT كما هو، وأصحابُ الحقوق الأربعة
+  ‏`resources/app/LICENSE.txt` (التطبيق)           ⇐ `patch_license.py` ينسخ `LICENSE` فوق نسخة VSCodium
+  صفحةُ الترخيص في مثبِّت ويندوز                 ⇐ `patch_license.py` يكتب `rtf()` ويوجّه `code.iss` إليه
+  ‏`LegalCopyright` في `Mihrab.exe`               ⇐ `patch_win_metadata.py` من `HOLDER` و`SPDX`
+  ‏`licenseName` (‏product-overrides/product.json) ⇐ `SPDX` مكتوبًا، ومنه `License:` في RPM و`project_license` في appdata
+  ‏`license` في `extensions/mihrab-*/package.json` ⇐ `SPDX`
+  ‏`README.md` (قسم «الرخصة»)                    ⇐ `STATEMENT_AR` حرفًا
+  ‏`docs/سياسة-توقيع-الشيفرة.md` (‏LegalCopyright) ⇐ مكتوبٌ يدويًّا بصيغة `patch_win_metadata.py`
+ويحرس الجدولَ كلَّه `tests/static/test_license.py`.
 
 ## لماذا يبقى نصُّ `LICENSE` إنجليزيًّا خالصًا
 
@@ -22,7 +26,8 @@
 
 محرابٌ مبنيٌّ على VSCodium وهو مبنيٌّ على VS Code، وMIT تشترط بقاءَ إشعار الحقوق في كلّ نسخة. فحذفُ سطور
 المنبع من رخصتنا مخالفةٌ لرخصتهم. و`patch_license.py` يرفض البناءَ إن ظهر في رخصة المنبع صاحبُ حقٍّ
-ليس في `LICENSE`.
+ليس في `LICENSE`. **وسطرُ حقوقٍ لا يُفهم يرفضه كذلك** (‏`NoticeError`): لو تُجوهل لما عُدّ مفقودًا، فيُحذف
+الإشعارُ صامتًا — وهو بالضبط ما يُمنع.
 """
 import io
 import os
@@ -33,16 +38,43 @@ import sys
 HOLDER = "The Mihrab contributors"
 # معرّفُ الرخصة (‏SPDX) — ‏`licenseName` في الهويّة، و`License:` في حزمة RPM.
 SPDX = "MIT"
-# الجملةُ العربيّةُ الواحدة. بلا تشكيل: تُعرض في معالج التثبيت بخطّ 9pt بجوار رسائل Inno غير المشكولة.
+# الجملةُ العربيّةُ الواحدة. بلا تشكيل: تُعرض في معالج التثبيت بخطٍّ صغيرٍ بجوار رسائل Inno غير المشكولة.
 STATEMENT_AR = "محراب برمجية حرة ومفتوحة المصدر بترخيص MIT."
-# تتمّتُها في المثبِّت، حيث يتبعها النصُّ الإنجليزيّ مباشرة.
-INSTALLER_TAIL_AR = "النص الملزم للترخيص أدناه بالإنجليزية."
+# تتمّتُها في المثبِّت، حيث يتبعها النصُّ الإنجليزيّ. خبرٌ جديدٌ لا تكرارٌ لعنوان الصفحة («وهي بالإنجليزيّة» كانت
+# فيه وفي المربّع معًا): العنوانُ يقول «اقرأ واقبل»، والمربّعُ يقول ما الرخصةُ وأيُّ نصٍّ هو الملزم.
+INSTALLER_TAIL_AR = "والنص الإنجليزي أدناه هو الملزم."
+
+# نصُّ MIT القياسيّ بعد العنوان وسطور الحقوق (‏SPDX: MIT). يُقارَن به حرفًا بعد توحيد المسافات.
+MIT_BODY = (
+    'Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated '
+    'documentation files (the "Software"), to deal in the Software without restriction, including without limitation '
+    'the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and '
+    'to permit persons to whom the Software is furnished to do so, subject to the following conditions: '
+    'The above copyright notice and this permission notice shall be included in all copies or substantial portions '
+    'of the Software. '
+    'THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO '
+    'THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE '
+    'AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF '
+    'CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER '
+    'DEALINGS IN THE SOFTWARE.'
+)
+_MIT_TITLES = {"mit license", "the mit license", "the mit license (mit)"}
 
 _REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, os.pardir))
 
-# ‏`Copyright (c) 2015 - present Microsoft Corporation` · ‏`Copyright (c) 2018-present The VSCodium contributors`
-_COPYRIGHT = re.compile(r"^\s*Copyright\s*(?:\(c\)|©)?\s*[0-9]{4}(?:\s*-\s*(?:present|[0-9]{4}))?,?\s+(.+?)\s*$",
-                        re.I | re.M)
+# سطرُ إشعار: يبدأ بـ`Copyright` أو `Portions Copyright` أو `SPDX-FileCopyrightText:` أو `(c)` أو `©`.
+# ‏(ونصُّ MIT نفسُه يذكر «copyright» في وسط جملتين — ليستا سطرَي إشعار، ولا تبدآن به.)
+_NOTICE = re.compile(r"^\s*(?:portions\s+)?(?:copyright\b|spdx-filecopyrighttext\s*:|\(c\)\s|©)", re.I)
+_YEAR = r"[0-9]{4}(?:\s*[-–—]\s*(?:present|[0-9]{4}))?"
+# ما بعد بادئة الإشعار: ‏`(c)` أو `©` إن بقيت، ثمّ سنواتٌ اختياريّة (قائمةٌ بفواصل، ومداها بأيّ شَرطة)، ثمّ الاسم —
+# وأوّلُه حرف: سطرٌ بلا اسمٍ (‏`Copyright (c) 2020`) لا يُطابِق فيُرفض.
+_HOLDER = re.compile(
+    r"^\s*(?:\(c\)|©)?\s*(?:" + _YEAR + r"(?:\s*,\s*" + _YEAR + r")*\s*,?)?\s*(?P<name>[^\W\d_].*?)\s*$", re.I)
+_RESERVED = re.compile(r"[.,]?\s*all rights reserved\.?$", re.I)
+
+
+class NoticeError(ValueError):
+    """سطرُ حقوقٍ لا يُستخرج منه صاحبُه. ‏`args[0]` قائمةُ السطور."""
 
 
 def license_text(root=None):
@@ -51,21 +83,38 @@ def license_text(root=None):
         return f.read().replace("\r\n", "\n")
 
 
+def _clean(text):
+    return text.lstrip("\ufeff").replace("\r\n", "\n")
+
+
 def holders(text):
-    """أصحابُ الحقوق في نصّ رخصة، بلا سنواتٍ ولا «All rights reserved» — للمقارنة لا للعرض."""
-    out = []
-    for m in _COPYRIGHT.finditer(text):
-        name = re.sub(r"\.?\s*All rights reserved\.?$", "", m.group(1), flags=re.I).rstrip(". ")
+    """أصحابُ الحقوق في نصّ رخصة، بلا سنواتٍ ولا «All rights reserved» — للمقارنة لا للعرض.
+
+    سطرُ إشعارٍ لا يُستخرج منه اسمٌ يرفع `NoticeError`: تجاهُله يعني أنّه لا يُعدّ مفقودًا إن لم يكن عندنا."""
+    out, bad = [], []
+    for line in _clean(text).split("\n"):
+        notice = _NOTICE.match(line)
+        if not notice:
+            continue
+        m = _HOLDER.match(line[notice.end():])
+        name = _RESERVED.sub("", m.group("name")).rstrip(". ") if m else ""
+        if not name:
+            bad.append(line.strip())
+            continue
         out.append(re.sub(r"\s+", " ", name))
+    if bad:
+        raise NoticeError(bad)
     return out
 
 
 def is_mit(text):
-    """نصُّ MIT؟ (عنوانُه وجملةُ المنح وجملةُ الإشعار)"""
-    flat = re.sub(r"\s+", " ", text)
-    return (flat.lstrip().startswith("MIT License")
-            and "Permission is hereby granted, free of charge, to any person obtaining a copy" in flat
-            and "The above copyright notice and this permission notice shall be included in all copies" in flat)
+    """نصُّ MIT القياسيّ حرفًا (بعد توحيد المسافات)، بعنوانه وسطور حقوقه — لا أكثر ولا أقلّ."""
+    lines = [ln for ln in _clean(text).split("\n") if not _NOTICE.match(ln)]
+    while lines and not lines[0].strip():
+        lines.pop(0)
+    if not lines or lines[0].strip().lower() not in _MIT_TITLES:
+        return False
+    return re.sub(r"\s+", " ", " ".join(lines[1:])).strip() == MIT_BODY
 
 
 def _rtf_escape(s):
@@ -82,6 +131,7 @@ def _rtf_escape(s):
             for u in (0xD800 + (v >> 10), 0xDC00 + (v & 0x3FF)):
                 out.append("\\u%d?" % (u - 0x10000))
         else:
+            # ‏`\uN` عددٌ موقَّعٌ بـ16 بتًّا: ما فوق 0x7FFF يُكتب سالبًا.
             out.append("\\u%d?" % (cp if cp < 0x8000 else cp - 0x10000))
     return "".join(out)
 
@@ -91,12 +141,13 @@ def rtf(text=None):
 
     ASCII خالص (العربيّةُ `\\uN?`)، فلا يتوقّف على ترميز ملفٍّ ولا على صفحةِ رموزِ النظام. وهذا ما يعجز عنه
     ‏`build/windows/rtf/make.sh` في VSCodium: يكتب البايتات كما هي تحت `\\ansi`، فتصير العربيّةُ رموزًا.
-    الفقرةُ أسطرُها تُضمّ بمسافة (عرضُ الصفحة يلفّها)، إلّا سطورَ الحقوق: كلٌّ في سطره."""
-    text = license_text() if text is None else text.replace("\r\n", "\n")
+    الفقرةُ أسطرُها تُضمّ بمسافة (عرضُ الصفحة يلفّها)، إلّا سطورَ الحقوق: كلٌّ في سطره.
+    وخطُّ الجملة العربيّة يُضبط للاتّجاهين (‏`\\f1` و`\\af1`): «MIT» فيها لاتينيّةٌ، وبلا `\\f1` ترجع إلى `\\deff0`."""
+    text = license_text() if text is None else _clean(text)
     paras = []
     for block in re.split(r"\n\s*\n", text.strip()):
         lines = [ln.strip() for ln in block.split("\n") if ln.strip()]
-        if all(_COPYRIGHT.match(ln) for ln in lines):
+        if all(_NOTICE.match(ln) for ln in lines):
             paras.append("\\line\n".join(_rtf_escape(ln) for ln in lines))
         else:
             paras.append(_rtf_escape(" ".join(lines)))
@@ -104,8 +155,8 @@ def rtf(text=None):
     return ("{\\rtf1\\ansi\\ansicpg1252\\deff0\\uc1\n"
             "{\\fonttbl{\\f0\\fmodern\\fcharset0 Consolas;}{\\f1\\fswiss\\fcharset178 Segoe UI;}}\n"
             "\\viewkind4\n"
-            "\\pard\\rtlpar\\qr\\sa240{\\rtlch\\f1\\fs22 " + head + "}\\par\n"
-            + "".join("\\pard\\ltrpar\\ql\\sa160{\\ltrch\\f0\\fs18 " + p + "}\\par\n" for p in paras)
+            "\\pard\\rtlpar\\qr\\sa240{\\f1\\af1\\fs20\\afs20 " + head + "}\\par\n"
+            + "".join("\\pard\\ltrpar\\ql\\sa160{\\f0\\fs18 " + p + "}\\par\n" for p in paras)
             + "}\n")
 
 

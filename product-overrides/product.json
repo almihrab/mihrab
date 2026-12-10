@@ -14,7 +14,7 @@
   "downloadUrl": "@@download_page@@",
   "reportIssueUrl": "@@repo@@/issues/new",
   "licenseUrl": "@@repo@@/blob/main/LICENSE",
-  "_comment_license": "[LIC-01] اسمُ الرخصة يُكتب هنا ولا يُورَث صامتًا من VSCodium: منه `License:` في حزمة RPM و`project_license` في appdata لينكس. ويحرس `tests/static/test_license.py` أنّه `licensing.SPDX`، والنصُّ نفسُه في LICENSE.txt المشحون (build/patch_license.py).",
+  "_comment_license": "[LIC-01] اسمُ الرخصة يُكتب هنا ولا يُورَث صامتًا من product.json في vscode (‏VSCodium لا يكتبه): منه `License:` في حزمة RPM و`project_license` في appdata لينكس. ويحرس `tests/static/test_license.py` أنّه `licensing.SPDX`، والنصُّ نفسُه في LICENSE.txt المشحون (build/patch_license.py).",
   "licenseName": "MIT",
   "requestFeatureUrl": "@@repo@@/issues/new",
   "releaseNotesUrl": "@@repo@@/releases",
