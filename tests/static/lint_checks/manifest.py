@@ -105,7 +105,7 @@ def _manifest_homes():
       المحمِّلَ يُدرج `build/lib` بالجذر. ويُقاس هذا نصًّا لا تشغيلًا: في عمليّة L0 الواحدة
       يُخبَّأ `manifests` بعد أوّل استيراد، فسطرُ إدراجٍ خاطئٌ في قارئٍ ثانٍ لا يظهر إلّا في CI.
     - الاسمُ القديم لا يعود في ملفٍّ متتبَّعٍ أو جديدٍ غيرِ مُتجاهَل (‏`git ls-files -co`)، ومنها مسوّداتُك
-      المحلّيّة: استيرادٌ سيفشل أو مسارٌ يُضلّ القارئ. ويُستثنى `tests/meta/mutants.json` وحده: فيه
+      المحلّيّة: استيرادٌ سيفشل أو مسارٌ يُضلّ القارئ. ويُستثنى سجلُّ المُصابات (‏`tests/meta/mutants/`) وحده: فيه
       مُصابُ هذا الحارس، ونصُّه الاسمُ القديم نفسُه.
 
     والقياسُ النصّيُّ **صيغٌ معروفة** لا برهان: يمسك `import manifest`، و`spec_from_file_location` بمسارٍ
@@ -136,7 +136,7 @@ def _manifest_homes():
     needle = _OLD_MANIFEST.encode()
     hits, self_load, no_path = [], [], []
     for p in sorted(p for p in r.stdout.decode("utf-8").split("\0") if p):
-        if p == "tests/meta/mutants.json":
+        if p.startswith("tests/meta/mutants/"):
             continue
         try:
             with open(os.path.join(ROOT, p), "rb") as f:

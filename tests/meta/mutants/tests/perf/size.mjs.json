@@ -1,0 +1,22 @@
+[
+  {
+    "id": "size-missing-budget-line",
+    "guardFile": "tests/perf/size.mjs",
+    "guard": "node tests/perf/size.mjs",
+    "file": "tests/perf/budget.json",
+    "old": "\"ext_mihrab_icons\"",
+    "new": "\"ext_mihrab_icons_ZZZ\"",
+    "expect": "لا سطرَ ميزانيّة",
+    "why": "مكوّنٌ بلا حدَّين. أمسك هذا المُصابُ عطبًا حقيقيًّا في أوّل تشغيلةٍ له: كان الحارسُ **يُنبِّه ويمضي**، فإضافةُ مكوّنٍ بلا `--establish` تتركه بلا سقفٍ ولا أرضيّةٍ والخرجُ يقول «✅ الحجمُ داخل الميزانيّة»."
+  },
+  {
+    "id": "size-total-floor",
+    "guardFile": "tests/perf/size.mjs",
+    "guard": "node tests/perf/size.mjs",
+    "file": "tests/perf/budget.json",
+    "old": "\"min_total_bytes\": ",
+    "new": "\"min_total_bytes\": 9999999999999, \"_floor_mutant_original\": ",
+    "expect": "بناءٌ ناقصُ المحتوى",
+    "why": "أرضيّةُ المجموع هي ما يمسك البناءَ الناقص. بسقفٍ وحدَه تكون أخفُّ نسخةٍ أنجحَها. (‏الوسمُ **مفتاحٌ لا قيمة**: أوّلُ صياغةٍ ثبّتت الرقمَ فبطلت عند أوّل إعادة تأسيس — ورفضها حارسُ الحرّاس بحقّ: «الوسمُ ورد 0 مرّةً».)"
+  }
+]

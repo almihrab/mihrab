@@ -1,0 +1,92 @@
+[
+  {
+    "id": "det-builtins-allowed",
+    "guardFile": "tests/docs/test_det_check.py",
+    "guard": "python tests/docs/test_det_check.py",
+    "file": "tests/docs/det_check.py",
+    "old": "            if isinstance(node.func, ast.Name) and n in BANNED_BUILTINS:",
+    "new": "            if False:",
+    "expect": "DET-01/builtin",
+    "why": "‏hash() و__import__('time') بابان خلفيّان."
+  },
+  {
+    "id": "det-env-any-key",
+    "guardFile": "tests/docs/test_det_check.py",
+    "guard": "python tests/docs/test_det_check.py",
+    "file": "tests/docs/det_check.py",
+    "old": "                ok = _str_const(p.slice, ENV_PREFIX)",
+    "new": "                ok = True",
+    "expect": "DET-01/env",
+    "why": "‏os.environ[أيّ مفتاح] يُقبل: اسمُ المستخدم يدخل المخرَج."
+  },
+  {
+    "id": "det-from-os-names",
+    "guardFile": "tests/docs/test_det_check.py",
+    "guard": "python tests/docs/test_det_check.py",
+    "file": "tests/docs/det_check.py",
+    "old": "                    if a.name in BANNED_NAMES or a.name in (\"listdir\", \"environ\", \"getenv\", \"*\"):",
+    "new": "                    if a.name in BANNED_NAMES:",
+    "expect": "DET-01/from-os",
+    "why": "‏from os import listdir ثمّ listdir(d) يمرّ بلا ترتيب."
+  },
+  {
+    "id": "det-listdir-any-parent",
+    "guardFile": "tests/docs/test_det_check.py",
+    "guard": "python tests/docs/test_det_check.py",
+    "file": "tests/docs/det_check.py",
+    "old": "        return p.func.id in (\"sorted\", \"len\")",
+    "new": "        return True",
+    "expect": "DET-01/listdir",
+    "why": "‏`list(os.listdir(d))` يُقبل مرتَّبًا."
+  },
+  {
+    "id": "det-open-binary-only",
+    "guardFile": "tests/docs/test_det_check.py",
+    "guard": "python tests/docs/test_det_check.py",
+    "file": "tests/docs/det_check.py",
+    "old": "                if not binary and not any(",
+    "new": "                if False and not any(",
+    "expect": "DET-01/open",
+    "why": "‏open() بلا ترميزٍ يمرّ."
+  },
+  {
+    "id": "det-pycache-unseen",
+    "old": "        found += [os.path.join(d, x) for x in subs if x == \"__pycache__\"]",
+    "new": "        found += [os.path.join(d, x) for x in subs if x == \"__pycache\"]",
+    "expect": "DET-01/pycache",
+    "why": "‏`pycache_dirs` لا يرى مجلّدَ البايتكود: ‏`.pyc` قديمٌ بجانب المصدر قد يُشغَّل مكانَ ما تغيّر.",
+    "guardFile": "tests/docs/test_det_check.py",
+    "guard": "python tests/docs/test_det_check.py",
+    "file": "tests/docs/det_check.py"
+  },
+  {
+    "id": "det-root-entry-flagged",
+    "old": "    files = [n for n in names if n.endswith(_IMPORTABLE) and n != ENTRY]",
+    "new": "    files = [n for n in names if n.endswith(_IMPORTABLE)]",
+    "why": "‏`root_strays` يُبلِّغ نقطةَ الدخول نفسَها: الحارسُ أحمرُ أبدًا، فيُعفى منه أو يُسكَت.",
+    "guardFile": "tests/docs/test_det_check.py",
+    "guard": "python tests/docs/test_det_check.py",
+    "file": "tests/docs/det_check.py",
+    "expect": "DET-01/root"
+  },
+  {
+    "id": "det-root-package-unseen",
+    "old": "    return sorted(files + [p + \"/\" for p in packages if p not in ROOT_PACKAGES])",
+    "new": "    return sorted(files)",
+    "expect": "DET-01/root",
+    "why": "‏`root_strays` لا يرى الحزم: ‏`site/json/` بـ`__init__.py` تظلّل `json` القياسيّةَ كالملفّ تمامًا.",
+    "guardFile": "tests/docs/test_det_check.py",
+    "guard": "python tests/docs/test_det_check.py",
+    "file": "tests/docs/det_check.py"
+  },
+  {
+    "id": "det-root-py-only",
+    "old": "    files = [n for n in names if n.endswith(_IMPORTABLE) and n != ENTRY]",
+    "new": "    files = [n for n in names if n.endswith(\".py\") and n != ENTRY]",
+    "why": "‏`root_strays` يعود إلى `.py` وحده: ‏`html.pyc` أو `_speedups.pyd` في جذر site/ يظلّل المكتبةَ القياسيّة كالمصدر تمامًا، ولا يراه الحارس.",
+    "guardFile": "tests/docs/test_det_check.py",
+    "guard": "python tests/docs/test_det_check.py",
+    "file": "tests/docs/det_check.py",
+    "expect": "DET-01/root"
+  }
+]

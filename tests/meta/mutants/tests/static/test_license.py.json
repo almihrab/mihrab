@@ -1,0 +1,252 @@
+[
+  {
+    "id": "license-upstream-holder-dropped",
+    "file": "LICENSE",
+    "old": "Copyright (c) 2015-present Microsoft Corporation\n",
+    "new": "",
+    "expect": "كلُّ صاحبِ حقٍّ في رخصة vscode",
+    "why": "[LIC-01] سطرُ Microsoft يُحذف من LICENSE: الإشعارُ الذي تشترطه MIT يغيب عن كلّ نسخة.",
+    "guardFile": "tests/static/test_license.py",
+    "guard": "python tests/static/test_license.py"
+  },
+  {
+    "id": "license-vscodium-holder-dropped",
+    "file": "LICENSE",
+    "old": "Copyright (c) 2018-present Peter Squicciarini\n",
+    "new": "",
+    "expect": "كلُّ صاحبِ حقٍّ في رخصة VSCodium",
+    "why": "[LIC-01] سطرٌ من رخصة VSCodium يُحذف من LICENSE: لا يراه L0 لو قيس على vscode وحدها.",
+    "guardFile": "tests/static/test_license.py",
+    "guard": "python tests/static/test_license.py"
+  },
+  {
+    "id": "license-readme-drift",
+    "file": "README.md",
+    "old": "محراب برمجية حرة ومفتوحة المصدر بترخيص MIT. النص",
+    "new": "محراب برمجيّةٌ حرّة بترخيص MIT. النص",
+    "expect": "README «الرخصة»",
+    "why": "[LIC-01] جملةُ README تفترق عن جملة المثبِّت: صيغتان للرخصة.",
+    "guardFile": "tests/static/test_license.py",
+    "guard": "python tests/static/test_license.py"
+  },
+  {
+    "id": "license-head-off",
+    "file": "build/lib/licensing.py",
+    "old": "    for line in _split_head(text)[0]:",
+    "new": "    for line in _clean(text).split(\"\\n\"):",
+    "expect": "COPYRIGHT HOLDERS BE LIABLE",
+    "why": "[LIC-01] سطرٌ ملفوفٌ من متن MIT يبدأ بـCOPYRIGHT يصير صاحبَ حقوقٍ وهميًّا.",
+    "guardFile": "tests/static/test_license.py",
+    "guard": "python tests/static/test_license.py"
+  },
+  {
+    "id": "license-mit-exact-off",
+    "file": "build/lib/licensing.py",
+    "old": ".strip() == MIT_BODY",
+    "new": ".strip().startswith(MIT_BODY)",
+    "expect": "is_mit: MIT أُضيف إليه قيد",
+    "why": "[LIC-01] ‏MIT أُضيف إليه قيدٌ يُعدّ MIT، فتُنسخ رخصتُنا فوقه.",
+    "guardFile": "tests/static/test_license.py",
+    "guard": "python tests/static/test_license.py"
+  },
+  {
+    "id": "license-mit-head-off",
+    "file": "build/lib/licensing.py",
+    "old": "lines = [ln for ln in head if not _NOTICE.match(ln)] + body",
+    "new": "lines = [ln for ln in head + body if not _NOTICE.match(ln)]",
+    "expect": "MIT ملفوفًا",
+    "why": "[LIC-01] سطرٌ ملفوفٌ من المتن يُحذف قبل المقارنة: رخصةُ MIT سليمةٌ تُرفض ويسقط البناء برسالةٍ مضلِّلة.",
+    "guardFile": "tests/static/test_license.py",
+    "guard": "python tests/static/test_license.py"
+  },
+  {
+    "id": "license-notice-case",
+    "file": "build/lib/licensing.py",
+    "old": "©)\", re.I)",
+    "new": "©)\")",
+    "expect": "holders(COPYRIGHT",
+    "why": "[LIC-01] ‏COPYRIGHT بأحرفٍ كبيرة لا يُرى سطرَ إشعار.",
+    "guardFile": "tests/static/test_license.py",
+    "guard": "python tests/static/test_license.py"
+  },
+  {
+    "id": "license-notice-copyright-sign",
+    "file": "build/lib/licensing.py",
+    "old": "r\"^\\s*(?:\\(c\\)|©)?\\s*(?:\"",
+    "new": "r\"^\\s*(?:\\(c\\))?\\s*(?:\"",
+    "expect": "holders(Copyright © The Qux Authors)",
+    "why": "[LIC-01] ‏«©» لا تُقرأ بادئةً فيُرفض سطرٌ صحيح.",
+    "guardFile": "tests/static/test_license.py",
+    "guard": "python tests/static/test_license.py"
+  },
+  {
+    "id": "license-notice-error-swallowed",
+    "file": "build/lib/licensing.py",
+    "old": "    if bad:\n        raise NoticeError(bad)",
+    "new": "    if False:\n        raise NoticeError(bad)",
+    "expect": "سطرُ حقوقٍ بلا صاحب",
+    "why": "[LIC-01] سطرُ حقوقٍ لا يُفهم يُتجاهل: لا يُعدّ مفقودًا، فيُحذف إشعارُه صامتًا.",
+    "guardFile": "tests/static/test_license.py",
+    "guard": "python tests/static/test_license.py"
+  },
+  {
+    "id": "license-reserved-strip",
+    "file": "build/lib/licensing.py",
+    "old": "name = _RESERVED.sub(\"\", m.group(\"name\"))",
+    "new": "name = m.group(\"name\")",
+    "expect": "holders(Copyright (c) Microsoft Corporation",
+    "why": "[LIC-01] «All rights reserved» تبقى في الاسم: صاحبُ المنبع لا يطابق سطرَنا.",
+    "guardFile": "tests/static/test_license.py",
+    "guard": "python tests/static/test_license.py"
+  },
+  {
+    "id": "license-rtf-english-rtl",
+    "file": "build/lib/licensing.py",
+    "old": "\"\\\\pard\\\\ltrpar\\\\ql\\\\sa160",
+    "new": "\"\\\\pard\\\\sa160",
+    "expect": "فقراتُ LICENSE من اليسار",
+    "why": "[LIC-01] النصُّ الإنجليزيُّ يرث اتّجاهَ الجملة العربيّة فيُعرض من اليمين.",
+    "guardFile": "tests/static/test_license.py",
+    "guard": "python tests/static/test_license.py"
+  },
+  {
+    "id": "license-rtf-head-font",
+    "file": "build/lib/licensing.py",
+    "old": "{\\\\f1\\\\af1\\\\fs20\\\\afs20 ",
+    "new": "{\\\\af1\\\\fs20\\\\afs20 ",
+    "expect": "خطُّها العربيُّ للاتّجاهين",
+    "why": "[LIC-01] ‏«MIT» في الجملة العربيّة ترجع إلى Consolas.",
+    "guardFile": "tests/static/test_license.py",
+    "guard": "python tests/static/test_license.py"
+  },
+  {
+    "id": "license-rtf-line-join",
+    "file": "build/lib/licensing.py",
+    "old": "paras.append(\"\\\\line\\n\".join(",
+    "new": "paras.append(\" \".join(",
+    "expect": "سطورُ الحقوق كلٌّ في سطره",
+    "why": "[LIC-01] سطورُ الحقوق الأربعة تلتصق سطرًا واحدًا.",
+    "guardFile": "tests/static/test_license.py",
+    "guard": "python tests/static/test_license.py"
+  },
+  {
+    "id": "license-rtf-raw-arabic",
+    "file": "build/lib/licensing.py",
+    "old": "    return \"\".join(out)\n",
+    "new": "    return s\n",
+    "expect": "صفحةُ المثبِّت ASCII",
+    "why": "[LIC-01] العربيّةُ بايتاتٌ تحت \\ansi — عطبُ make.sh نفسُه: رموزٌ في صفحة الترخيص.",
+    "guardFile": "tests/static/test_license.py",
+    "guard": "python tests/static/test_license.py"
+  },
+  {
+    "id": "license-rtf-signed",
+    "file": "build/lib/licensing.py",
+    "old": "(cp if cp < 0x8000 else cp - 0x10000)",
+    "new": "cp",
+    "expect": "موقَّعٌ فوق 0x7FFF",
+    "why": "[LIC-01] ‏\\uN بلا إشارة فوق 0x7FFF: RichEdit يقرأ محرفًا آخر.",
+    "guardFile": "tests/static/test_license.py",
+    "guard": "python tests/static/test_license.py"
+  },
+  {
+    "id": "license-eol-lost",
+    "file": "build/patch_license.py",
+    "old": "    return ours, _eol(raw)",
+    "new": "    return ours, \"\\n\"",
+    "expect": "CRLF: نهاياتُ الملفّين كما وُجدت",
+    "why": "[LIC-01] LICENSE.txt يُكتب LF في شجرةٍ استُنسخت CRLF: فرقُ الملفّ كلّه في كلّ مراجعة.",
+    "guardFile": "tests/static/test_license.py",
+    "guard": "python tests/static/test_license.py"
+  },
+  {
+    "id": "license-holder-guard-off",
+    "file": "build/patch_license.py",
+    "old": "    if lost:\n        raise ValueError(",
+    "new": "    if False:\n        raise ValueError(",
+    "expect": "صاحبُ حقٍّ جديدٌ في المنبع",
+    "why": "[LIC-01] صاحبُ حقٍّ في رخصة المنبع يسقط صامتًا من المشحون: مخالفةٌ لشرط MIT نفسِه.",
+    "guardFile": "tests/static/test_license.py",
+    "guard": "python tests/static/test_license.py"
+  },
+  {
+    "id": "license-iss-comment-prefix",
+    "file": "build/patch_license.py",
+    "old": "    \"; \" + MARK + \" [LIC-01]: رخصةٌ واحدةٌ لكلّ لغة، من LICENSE المستودع (build/patch_license.py)\\n\"",
+    "new": "    MARK + \" [LIC-01]: رخصةٌ واحدةٌ لكلّ لغة، من LICENSE المستودع (build/patch_license.py)\\n\"",
+    "expect": "ببنيةٍ يقبلها معالجُ Inno",
+    "why": "[LIC-01] سطرُ الوسم بلا `;`: نصٌّ خارج أيّ قسمٍ قبل [Setup].",
+    "guardFile": "tests/static/test_license.py",
+    "guard": "python tests/static/test_license.py"
+  },
+  {
+    "id": "license-iss-continuation",
+    "file": "build/patch_license.py",
+    "old": "    \"#define LocalizedLanguageFile(Language = \\\"\\\") \\\\\\n\"\n    \"    '; LicenseFile: \\\"' + RepoDir + '\\\\\" + RTF_NAME + \"\\\"'\\n\"",
+    "new": "    \"#define LocalizedLanguageFile(Language = \\\"\\\")\\n\"\n    \"    '; LicenseFile: \\\"' + RepoDir + '\\\\\" + RTF_NAME + \"\\\"'\\n\"",
+    "expect": "ببنيةٍ يقبلها معالجُ Inno",
+    "why": "[LIC-01] ‏#define بلا ` \\`: الماكرو بلا جسم، وجسمُه سطرٌ شاردٌ قبل [Setup] — يسقط ISCC بعد ساعة.",
+    "guardFile": "tests/static/test_license.py",
+    "guard": "python tests/static/test_license.py"
+  },
+  {
+    "id": "license-iss-param",
+    "file": "build/patch_license.py",
+    "old": "    \"#define LocalizedLanguageFile(Language = \\\"\\\") \\\\\\n\"\n    \"    '; LicenseFile: \\\"' + RepoDir + '\\\\\" + RTF_NAME + \"\\\"'\\n\"",
+    "new": "    \"#define LocalizedLanguageFile \\\\\\n\"\n    \"    '; LicenseFile: \\\"' + RepoDir + '\\\\\" + RTF_NAME + \"\\\"'\\n\"",
+    "expect": "ببنيةٍ يقبلها معالجُ Inno",
+    "why": "[LIC-01] الماكرو بلا وسيط: ‎{#LocalizedLanguageFile(\"deu\")}‎ خطأٌ عند معالج Inno.",
+    "guardFile": "tests/static/test_license.py",
+    "guard": "python tests/static/test_license.py"
+  },
+  {
+    "id": "license-mit-guard-off",
+    "file": "build/patch_license.py",
+    "old": "    if not licensing.is_mit(text):",
+    "new": "    if False:",
+    "expect": "رخصةُ المنبع ليست MIT",
+    "why": "[LIC-01] المنبعُ غيّر رخصتَه ورخصتُنا تُنسخ فوقها بلا سؤال.",
+    "guardFile": "tests/static/test_license.py",
+    "guard": "python tests/static/test_license.py"
+  },
+  {
+    "id": "license-write-before-check",
+    "file": "build/patch_license.py",
+    "old": "    if errors:\n        for e in errors:",
+    "new": "    if False:\n        for e in errors:",
+    "expect": "يسقط البناءُ ولا يُكتب شيء",
+    "why": "[LIC-01] رخصةٌ مرفوضةٌ تترك code.iss مرقَّعًا وصفحةً مكتوبة قبل أن يسقط البناء.",
+    "guardFile": "tests/static/test_license.py",
+    "guard": "python tests/static/test_license.py"
+  },
+  {
+    "id": "license-exe-copyright-drift",
+    "file": "build/patch_win_metadata.py",
+    "old": "COPYRIGHT_TAIL = \" \" + licensing.HOLDER + \" — \" + licensing.SPDX + \" License\"",
+    "new": "COPYRIGHT_TAIL = \" Mihrab — MIT License\"",
+    "expect": "LegalCopyright في Mihrab.exe",
+    "why": "[LIC-01] خصائصُ Mihrab.exe تعود إلى صيغةٍ غيرِ صيغة LICENSE.",
+    "guardFile": "tests/static/test_license.py",
+    "guard": "python tests/static/test_license.py"
+  },
+  {
+    "id": "license-policy-doc-drift",
+    "file": "docs/سياسة-توقيع-الشيفرة.md",
+    "old": "The Mihrab contributors — MIT License |",
+    "new": "Mihrab — MIT License |",
+    "expect": "وثيقةُ التوقيع",
+    "why": "[LIC-01] وثيقةُ التوقيع تصف LegalCopyright بصيغةٍ غيرِ ما يُشحن.",
+    "guardFile": "tests/static/test_license.py",
+    "guard": "python tests/static/test_license.py"
+  },
+  {
+    "id": "license-name-inherited",
+    "file": "product-overrides/product.json",
+    "old": "  \"licenseName\": \"MIT\",\n",
+    "new": "",
+    "expect": "licenseName في الهويّة",
+    "why": "[LIC-01] licenseName يعود موروثًا صامتًا من product.json في vscode (RPM وappdata).",
+    "guardFile": "tests/static/test_license.py",
+    "guard": "python tests/static/test_license.py"
+  }
+]

@@ -1,0 +1,142 @@
+[
+  {
+    "id": "web-tree-count-at-limit",
+    "file": "build/lib/web_tree.py",
+    "old": "    if len(got) > MAX_FILES:",
+    "new": "    if len(got) >= MAX_FILES:",
+    "expect": "عند الحدّ تمامًا",
+    "why": "[WEB-11] شجرةٌ عند الحدّ تُرفض: إصدارٌ صالحٌ بلا نسخة ويب.",
+    "guardFile": "tests/static/test_web_tree.py",
+    "guard": "python tests/static/test_web_tree.py"
+  },
+  {
+    "id": "web-tree-dir-links-unseen",
+    "file": "build/lib/web_tree.py",
+    "old": " + [x for x in dirs if os.path.islink(os.path.join(d, x))]:",
+    "new": ":",
+    "expect": "وصلةٌ رمزيّة (ملفٌّ ومجلّد)",
+    "why": "[WEB-11] وصلةُ المجلّد لا تُرى أصلًا.",
+    "guardFile": "tests/static/test_web_tree.py",
+    "guard": "python tests/static/test_web_tree.py"
+  },
+  {
+    "id": "web-tree-dotdir-unseen",
+    "file": "build/lib/web_tree.py",
+    "old": "    return any(part.startswith(\".\") for part in rel.split(\"/\"))",
+    "new": "    return rel.split(\"/\")[-1].startswith(\".\")",
+    "expect": "بلا المنقَّط",
+    "why": "[WEB-11] ملفٌّ تحت مجلّدٍ منقَّط يُحزَم ويُخدَم.",
+    "guardFile": "tests/static/test_web_tree.py",
+    "guard": "python tests/static/test_web_tree.py"
+  },
+  {
+    "id": "web-tree-gzip-mtime",
+    "file": "build/lib/web_tree.py",
+    "old": "fileobj=raw, mtime=0)",
+    "new": "fileobj=raw, mtime=None)",
+    "expect": "الحتميّة",
+    "why": "[WEB-11] زمنُ الساعة في رأس gzip: كلُّ حزمٍ ببصمة.",
+    "guardFile": "tests/static/test_web_tree.py",
+    "guard": "python tests/static/test_web_tree.py"
+  },
+  {
+    "id": "web-tree-host-names",
+    "file": "build/lib/web_tree.py",
+    "old": "            for x in got if x.split(\"/\")[0] in HOST_NAMES]",
+    "new": "            for x in got if False]",
+    "expect": "اسمٌ يقرؤه المضيفُ إعدادًا",
+    "why": "[WEB-11] ‏`_headers` في الشجرة يدهس إعدادَ النشر أو يُتجاهَل.",
+    "guardFile": "tests/static/test_web_tree.py",
+    "guard": "python tests/static/test_web_tree.py"
+  },
+  {
+    "id": "web-tree-host-nested",
+    "file": "build/lib/web_tree.py",
+    "old": "            for x in got if x.split(\"/\")[0] in HOST_NAMES]",
+    "new": "            for x in got if x in HOST_NAMES]",
+    "expect": "ملفًّا أو مجلّدًا",
+    "why": "[WEB-11] ‏`functions/` يمرّ: يقرؤه المضيفُ دوالَّ لا ملفّات.",
+    "guardFile": "tests/static/test_web_tree.py",
+    "guard": "python tests/static/test_web_tree.py"
+  },
+  {
+    "id": "web-tree-islink-off",
+    "file": "build/lib/web_tree.py",
+    "old": "            if os.path.islink(p):\n",
+    "new": "            if False:\n",
+    "expect": "وصلةٌ رمزيّة (ملفٌّ ومجلّد)",
+    "why": "[WEB-11] الوصلةُ تُعامَل ملفًّا: يُحزَم ما تشير إليه.",
+    "guardFile": "tests/static/test_web_tree.py",
+    "guard": "python tests/static/test_web_tree.py"
+  },
+  {
+    "id": "web-tree-mtime-kept",
+    "file": "build/lib/web_tree.py",
+    "old": "            ti.size, ti.mtime, ti.mode = os.path.getsize(p), 0, 0o644\n",
+    "new": "            ti.size, ti.mtime, ti.mode = os.path.getsize(p), int(os.path.getmtime(p)), 0o644\n",
+    "expect": "الحتميّة",
+    "why": "[WEB-11] زمنُ الملفّ في الأرشيف: بناءان للشجرة نفسِها ببصمتين، فلا تصف البصمةُ المحتوى.",
+    "guardFile": "tests/static/test_web_tree.py",
+    "guard": "python tests/static/test_web_tree.py"
+  },
+  {
+    "id": "web-tree-no-size-limit",
+    "file": "build/lib/web_tree.py",
+    "old": "        if n > MAX_FILE:\n",
+    "new": "        if False:\n",
+    "expect": "ملفٌّ فوق حدّ المضيف",
+    "why": "[WEB-11] ملفٌّ فوق حدّ المضيف يُحزَم: يُرفض عند النشر بعد أن صار الإصدارُ عامًّا، فيبقى بلا نسخة ويب.",
+    "guardFile": "tests/static/test_web_tree.py",
+    "guard": "python tests/static/test_web_tree.py"
+  },
+  {
+    "id": "web-tree-size-at-limit",
+    "file": "build/lib/web_tree.py",
+    "old": "        if n > MAX_FILE:",
+    "new": "        if n >= MAX_FILE:",
+    "expect": "عند الحدّ تمامًا",
+    "why": "[WEB-11] ملفٌّ بحجم الحدّ يُرفض: إصدارٌ صالحٌ بلا نسخة ويب.",
+    "guardFile": "tests/static/test_web_tree.py",
+    "guard": "python tests/static/test_web_tree.py"
+  },
+  {
+    "id": "web-tree-stamp-packed",
+    "file": "build/lib/web_tree.py",
+    "old": "            elif not hidden(rel):\n",
+    "new": "            else:\n",
+    "expect": "بلا المنقَّط",
+    "why": "[WEB-11] الملفّاتُ المنقَّطة تُحزَم: شاهدُ البناء و.npmrc ونسخُ الترقيع تُخدَم للعموم.",
+    "guardFile": "tests/static/test_web_tree.py",
+    "guard": "python tests/static/test_web_tree.py"
+  },
+  {
+    "id": "web-tree-symlink-allowed",
+    "file": "build/lib/web_tree.py",
+    "old": "    out = [\"%s: وصلةٌ رمزيّة — المضيفُ الثابتُ لا يتبعها\" % x for x in links]\n",
+    "new": "    out = []\n",
+    "expect": "وصلةٌ رمزيّة (ملفٌّ ومجلّد)",
+    "why": "[WEB-11] وصلةٌ رمزيّة تُحزَم صامتةً وتغيب عند المضيف.",
+    "guardFile": "tests/static/test_web_tree.py",
+    "guard": "python tests/static/test_web_tree.py"
+  },
+  {
+    "id": "web-tree-verify-content-off",
+    "file": "build/lib/web_tree.py",
+    "old": "                    h != _sha(",
+    "new": "                    False and h != _sha(",
+    "expect": "التحقّقُ يرى بايتًا تغيّر",
+    "why": "[WEB-11] التحقّقُ لا يقابل المحتوى: أرشيفٌ فاسدٌ يُرفع.",
+    "guardFile": "tests/static/test_web_tree.py",
+    "guard": "python tests/static/test_web_tree.py"
+  },
+  {
+    "id": "web-tree-verify-ignored",
+    "file": "build/lib/web_tree.py",
+    "old": "            probs = verify(argv[2], argv[1])\n",
+    "new": "            probs = []\n",
+    "expect": "تحقّقٌ فاشلٌ بعد الحزم",
+    "why": "[WEB-11] نتيجةُ التحقّق تُهمَل: أرشيفٌ لا يطابق الشجرة يُرفع.",
+    "guardFile": "tests/static/test_web_tree.py",
+    "guard": "python tests/static/test_web_tree.py"
+  }
+]

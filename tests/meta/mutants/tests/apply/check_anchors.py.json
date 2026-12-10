@@ -1,0 +1,192 @@
+[
+  {
+    "id": "l1-target-silently-skipped",
+    "guardFile": "tests/apply/check_anchors.py",
+    "guard": "python tests/apply/check_anchors.py --snapshot",
+    "file": "build/patch_floating_gap.py",
+    "old": "        if mark in text:\n",
+    "new": "        if mark in text or path.endswith(\".css\"):\n",
+    "expect": "وهو مُعلَنٌ في أهداف المُرقِّع",
+    "why": "[القسم 2 — فجوةُ البطاقات] مُرقِّعٌ يتخطّى أحدَ ملفّاته صامتًا: كان L1 يكتفي بتغيّر ملفٍّ واحد («طبَّق 1 ملفّ») فيقبل نصفَ رقعة (مراجعةُ الاختبارات M09/M10). عامٌّ لكلّ مرقِّعات الجذر."
+  },
+  {
+    "id": "l1-chain-silent-skip",
+    "guardFile": "tests/apply/check_anchors.py",
+    "guard": "python tests/apply/check_anchors.py --snapshot",
+    "file": "build/patch_glass_window_controls.py",
+    "old": "MARK = \"mihrab-glass-window-controls\"\n",
+    "new": "MARK = \"mihrab-titlebar-card\"\n",
+    "expect": "قالت إنّها مطبَّقةٌ سلفًا",
+    "why": "[L3-03] وسمُ أزرار النافذة يطابق وسمًا يُدرجه شريطُ العنوان قبله في titlebarPart.ts: معزولًا يطبّق ويخضرّ، وفي البناء يتخطّى الملفَّ — وكان يتخطّاه بلا سطرٍ واحد، فلا يراه حتّى فحصُ التحذيرات في السلسلة."
+  },
+  {
+    "id": "patcher-injects-lf-into-crlf",
+    "guardFile": "tests/apply/check_anchors.py",
+    "guard": "python tests/apply/check_anchors.py",
+    "file": "build/patch_gridview_marker.py",
+    "old": "    if _crlf > text.count(\"\\n\") - _crlf:\n        text = text.replace(\"\\r\\n\", \"\\n\").replace(\"\\n\", \"\\r\\n\")",
+    "new": "    if False:\n        text = text.replace(\"\\r\\n\", \"\\n\").replace(\"\\n\", \"\\r\\n\")",
+    "expect": "مختلطَ النهايات",
+    "why": "سطورُ الحقن مكتوبةٌ بـ`\\n` في مصدر المُرقِّع، والملفُّ يُقرأ ويُكتَب بلا ترجمة — فالحقنُ في شجرةِ ويندوز يُنتج ملفًّا **مختلطَ النهايات**. لا يُرى في المحرّر، ويُصرَّف ويُشحَن، ويُفسِد كلَّ فرقٍ بعده. وثلاثةُ مرقِّعاتٍ كانت كذلك، ولم يكشفها إلّا إضافةُ بُعد النهايات إلى L1 — أي أنّ الفئةَ كلَّها كانت خارج القياس لا سطرًا منها."
+  },
+  {
+    "id": "installer-ar-lf-to-crlf",
+    "file": "build/patch_installer_arabic.py",
+    "old": "    if _crlf > text.count(\"\\n\") - _crlf:",
+    "new": "    if True:",
+    "expect": "تحوّلت نهاياتُه",
+    "why": "[INS-01] [CRLF-01] ملفُّ LF يُكتب CRLF كلُّه: كلُّ سطرٍ يتغيّر.",
+    "guardFile": "tests/apply/check_anchors.py",
+    "guard": "python tests/apply/check_anchors.py --snapshot"
+  },
+  {
+    "id": "l1-chain-marker-collision",
+    "guardFile": "tests/apply/check_anchors.py",
+    "guard": "python tests/apply/check_anchors.py --snapshot",
+    "file": "build/patch_menu_tokens.py",
+    "old": "MARK = \"mihrab-menu-tokens\"\n",
+    "new": "MARK = \"mihrab-rtl-menu\"\n",
+    "expect": "قالت إنّها مطبَّقةٌ سلفًا",
+    "why": "[L3-03] وسمُ مرقِّعٍ جزءٌ من وسمٍ يُدرجه مرقِّعٌ قبله على الملفّ نفسِه (‏menu_rtl ثمّ menu_tokens): معزولًا يطبّق ويخضرّ، وفي البناء يرى الوسمَ فيقول «مُرقَّع مسبقًا» ويخرج بصفر — قائمةٌ بلا متغيّرات الزجاج، ولا سطرَ أحمر."
+  },
+  {
+    "id": "policy-links-anchor-drift",
+    "file": "build/patch_policy_links.py",
+    "old": "OLD = \"https://aka.ms/vscode/enterprise/extensions/allowed\"",
+    "new": "OLD = \"https://aka.ms/vscode/enterprise/extensions/allowlist\"",
+    "expect": "patch_policy_links.py: [LF] خرج غير صفريّ",
+    "why": "[BR-05] الرابطُ المطلوبُ استبدالُه ينجرف عن نصّ المنبع: لا يُرقَّع شيء، ورابطُ aka.ms يُشحَن.",
+    "guardFile": "tests/apply/check_anchors.py",
+    "guard": "python tests/apply/check_anchors.py --snapshot"
+  },
+  {
+    "id": "policy-links-eol-converted",
+    "file": "build/patch_policy_links.py",
+    "old": "        with open(path, \"r\", encoding=\"utf-8\", newline=\"\") as f:\n",
+    "new": "        with open(path, \"r\", encoding=\"utf-8\") as f:\n",
+    "expect": "تحوّلت نهاياتُه كلُّها",
+    "why": "[CRLF-01] القراءةُ بلا `newline=''` تكتب ملفَّ CRLF بنهايات LF كلِّها: لا يختلط شيءٌ فكان L1 لا يراه.",
+    "guardFile": "tests/apply/check_anchors.py",
+    "guard": "python tests/apply/check_anchors.py --snapshot"
+  },
+  {
+    "id": "policy-links-eol-written-crlf",
+    "file": "build/patch_policy_links.py",
+    "old": "            f.write(text)",
+    "new": "            f.write(text.replace(\"\\r\\n\", \"\\n\").replace(\"\\n\", \"\\r\\n\"))",
+    "expect": "تحوّلت نهاياتُه كلُّها",
+    "why": "[CRLF-01] المرقِّعُ يكتب ملفَّ LF بنهايات CRLF: كلُّ سطرٍ يتغيّر في الفرق — وهو نصفُ الشرط الذي لم يقسه policy-links-eol-converted.",
+    "guardFile": "tests/apply/check_anchors.py",
+    "guard": "python tests/apply/check_anchors.py --snapshot"
+  },
+  {
+    "id": "patcher-anchor-lf-only",
+    "guardFile": "tests/apply/check_anchors.py",
+    "guard": "python tests/apply/check_anchors.py",
+    "file": "build/patch_welcome_web_entries.py",
+    "old": "INSERT_AT = re.compile(r\"(?=\\t\\{\\r?\\n\\t\\tid: 'topLevelGitOpen',)\")",
+    "new": "INSERT_AT = re.compile(r\"(?=\\t\\{\\n\\t\\tid: 'topLevelGitOpen',)\")",
+    "expect": "[CRLF]",
+    "why": "‏**العطبُ الذي مرّ من L1 أخضرَ وقتل بناءً.** `git show` لا يمرّ بمرشّح `smudge`، فمصدرُ L1 النظيفُ دائمًا LF مهما كانت شجرةُ العمل — وشجرةُ ويندوز تُستنسَخ بـ`core.autocrlf` مفعَّلًا. فمِرساةٌ فيها `\\n` حرفيًّا تُطابِق حيث نقيس ولا تُطابِق حيث نشحن: نجح البناءُ على لينكس من الالتزام عينِه، وسقط على ويندوز **بعد `npm ci` وترقيعِ المنبع كلِّه** برسالةٍ لا تذكر نهاياتِ السطر. والحارسُ صار يجرّب كلَّ مرقِّعٍ على النهايتَين في ثوانٍ."
+  },
+  {
+    "id": "apply-check-skips-all",
+    "guardFile": "tests/apply/check_anchors.py",
+    "guard": "python tests/apply/check_anchors.py --snapshot",
+    "file": "patches/apply.py",
+    "old": "        skip = {p: need for p, need, _how in missing}\n",
+    "new": "        skip = {s[1]: \"?\" for s in steps if s[0] == \"patcher\"}\n",
+    "expect": "لم يشغّل المنفِّذُ في السلسلة الخطّةَ كما هي",
+    "why": "[L3-03] وضعُ check يتخطّى أكثرَ ممّا يحتاج node_modules: السلسلةُ تطبّق الرُّقَعَ وحدها وتقول «خضراء» عن خطّةٍ لم تُشغَّل مرقِّعاتُها."
+  },
+  {
+    "id": "l1-chain-prereq-after",
+    "guardFile": "tests/apply/check_anchors.py",
+    "guard": "python tests/apply/check_anchors.py --snapshot",
+    "file": "patches/manifest.py",
+    "old": "    (\"patcher\", \"build/patch_floating_gap.py\", \".\"),\n    # شريطُ الأنشطة بطاقةٌ مستقلّةٌ مع سمتَي محراب (تصميمُ الزجاج السائل، القسم 3): شروطُ الالتصاق الثلاثةُ في\n    # الشيفرة وقواعدُه في الورقة تُبوَّب بشرط الفجوة نفسِه (‏isMihrabFloatingGap) — فتتطلّب رقعةَ الفجوة قبلها.\n    (\"patcher\", \"build/patch_activitybar_card.py\", \".\"),\n",
+    "new": "    # شريطُ الأنشطة بطاقةٌ مستقلّةٌ مع سمتَي محراب (تصميمُ الزجاج السائل، القسم 3): شروطُ الالتصاق الثلاثةُ في\n    # الشيفرة وقواعدُه في الورقة تُبوَّب بشرط الفجوة نفسِه (‏isMihrabFloatingGap) — فتتطلّب رقعةَ الفجوة قبلها.\n    (\"patcher\", \"build/patch_activitybar_card.py\", \".\"),\n    (\"patcher\", \"build/patch_floating_gap.py\", \".\"),\n",
+    "expect": "الخطّةُ كاملةً: المنفِّذ خرج",
+    "why": "[L3-03] مرقِّعٌ يُنقل بعد ما يتطلّبه: الفحصُ المعزولُ يطبّق المتطلَّبَ بنفسه أوّلًا فيخضرّ، والبناءُ يطبّق الخطّةَ بترتيبها فيسقط عند بطاقة الأنشطة بعد أربعين دقيقة. السلسلةُ في L1 تراه قبلها."
+  },
+  {
+    "id": "l1-prerequisite-dropped",
+    "guardFile": "tests/apply/check_anchors.py",
+    "guard": "python tests/apply/check_anchors.py --snapshot",
+    "file": "patches/manifest.py",
+    "old": "    \"patch_activitybar_card.py\": [\"patch_floating_gap.py\"],\n",
+    "new": "",
+    "expect": "patch_activitybar_card.py",
+    "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] بلا جدول المتطلَّبات يقيس L1 رقعةَ البطاقة على منبعٍ لا دالّةَ فجوةٍ فيه فترفض — أو يُطمئن زورًا."
+  },
+  {
+    "id": "l1-plan-diffs-typo",
+    "guardFile": "tests/apply/check_anchors.py",
+    "guard": "python tests/apply/check_anchors.py --snapshot",
+    "file": "tests/apply/check_anchors.py",
+    "old": "PLAN_DIFFS = [path for kind, path, _arg in M.APPLY_STEPS if kind == \"diff\"]\n",
+    "new": "PLAN_DIFFS = [path for kind, path, _arg in M.APPLY_STEPS if kind == \"diffs\"]\n",
+    "expect": "الخطّةُ كاملةً",
+    "why": "[L3-03] خطأٌ في مُرشِّح الخطّة يُفرغ رُقَعَ المنبع من L1: تختفي فحوصُها المنفردة ويصغر المجموعُ ولا يحمرّ شيء — إلّا السلسلة، التي تطبّقها على شجرةٍ بلا ملفّاتها."
+  },
+  {
+    "id": "l1-snapshot-missing",
+    "old": "SNAPSHOT = os.path.join(HERE, \"snapshot\")",
+    "new": "SNAPSHOT = os.path.join(HERE, \"snapshot-gone\")",
+    "expect": "لا .upstream/vscode ولا لقطة",
+    "why": "[L1] لا منبعَ ولا لقطة: كان يخرج بـ0 «تخطّيًا» — أي L1 خضراءُ لم تقِس مرساةً واحدة. واللقطةُ مودَعة، فغيابُها عطب.",
+    "guardFile": "tests/apply/check_anchors.py",
+    "guard": "python tests/apply/check_anchors.py --snapshot",
+    "file": "tests/apply/check_anchors.py"
+  },
+  {
+    "id": "l1-snapshot-tag-missing",
+    "old": "tag_file = os.path.join(SNAPSHOT, \"SNAPSHOT_TAG.txt\")",
+    "new": "tag_file = os.path.join(SNAPSHOT, \"SNAPSHOT_TAG-gone.txt\")",
+    "expect": "لا SNAPSHOT_TAG.txt في اللقطة",
+    "why": "[L1] لقطةٌ بلا وسم: كانت مقارنتُه بالمثبَّت تُتخطّى صامتةً، فتُقاس المراسي على شجرةٍ لا يُعرَف من أيّ إصدارٍ أُخذت.",
+    "guardFile": "tests/apply/check_anchors.py",
+    "guard": "python tests/apply/check_anchors.py --snapshot",
+    "file": "tests/apply/check_anchors.py"
+  },
+  {
+    "id": "l1-target-without-clean-source",
+    "guardFile": "tests/apply/check_anchors.py",
+    "guard": "python tests/apply/check_anchors.py --snapshot",
+    "file": "tests/apply/check_anchors.py",
+    "old": "    snap = os.path.join(SNAPSHOT, relpath)",
+    "new": "    snap = os.path.join(SNAPSHOT, \"_\", relpath)",
+    "expect": "أضِفه إلى اللقطة",
+    "why": "[L1] هدفٌ لا مصدرَ نظيفًا له في اللقطة (مرقِّعٌ جديدٌ يمسّ ملفًّا لم يُضَف إليها) كان يُعَدّ «تخطّيًا» والطبقةُ تخرج بـ0: لا تُقاس مرساةٌ واحدةٌ له في CI، والملخّصُ يقول «0 فشل»."
+  },
+  {
+    "id": "anchors-drifted-snapshot",
+    "guardFile": "tests/apply/check_anchors.py",
+    "guard": "python tests/apply/check_anchors.py",
+    "file": "tests/apply/snapshot/SNAPSHOT_TAG.txt",
+    "old": "vscodium tag: ",
+    "new": "vscodium tag: 9.999-",
+    "expect": "وسم",
+    "why": "لقطةٌ من وسمٍ غيرِ الوسم المثبَّت تجعل كلَّ مرساةٍ تُقاس على شجرةٍ أخرى — وهو عين ما وُجدت اللقطةُ لمنعه. **والمُصابُ لا يذكر رقمَ إصدار**: كان يستبدل «1.121» فمات صامتًا عند ترقية المنبع إلى 1.126 — الحارسُ ظلّ سليمًا لكنّ مُصابَه لم يعد يُزرَع، وحارسٌ بلا مُصابٍ يُزرَع هو حارسٌ بلا برهان. والبادئةُ «vscodium tag: » ثابتةٌ عبر الترقيات، فيبقى المُصابُ حيًّا بلا صيانة."
+  },
+  {
+    "id": "chat-progress-snapshot-class-dropped",
+    "file": "tests/apply/snapshot/src/vs/workbench/contrib/chat/browser/widget/chatWorkingLogo.ts",
+    "old": "\t\tthis.domNode.classList.toggle('chat-working-logo-no-icon', noIcon);\n",
+    "new": "\t\tthis.domNode.dataset.noIcon = String(noIcon);\n",
+    "expect": "صنفُ الإخفاء يوضع على الخانة صار خاملًا",
+    "why": "[BR-07] المنبعُ يكفّ عن وضع صنف الإخفاء (يصير سمةَ data-*): قاعدةُ visibility:hidden باقيةٌ ولا تُطبَّق، وعلامةُ VS Code الرماديّة تظهر في الخانة.",
+    "guardFile": "tests/apply/check_anchors.py",
+    "guard": "python tests/apply/check_anchors.py --snapshot"
+  },
+  {
+    "id": "webview-csp-hash-drift",
+    "guardFile": "tests/apply/check_anchors.py",
+    "guard": "python tests/apply/check_anchors.py --snapshot",
+    "file": "tests/apply/snapshot/src/vs/workbench/contrib/webview/browser/pre/index.html",
+    "old": "no-csp-found",
+    "new": "no-csp-fouNd",
+    "expect": "بصمة",
+    "why": "مِحرفٌ واحدٌ داخل البرنامج المضمَّن يُبطِل بصمة CSP في الترويسة، فيحجب المتصفّح البرنامج وتنطفئ كلُّ لوحات الـwebview صامتةً. وهذا هو العطبُ بعينِه الذي تُحدِثُه أيُّ رقعةٍ تلمس ذلك الملفّ."
+  }
+]

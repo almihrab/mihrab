@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""كلُّ طفرةٍ في mutants.json تجد وسمَها (‏`old`) مرّةً واحدةً في ملفّها (‏`file`) [TST-04].
+"""كلُّ مُصابٍ في سجلّ المُصابات (‏tests/meta/mutants/) يجد وسمَه (‏`old`) مرّةً واحدةً في ملفّه (‏`file`) [TST-04].
 
 ‏`mutation.mjs` يُسقط الطفرةَ التي لا يجد وسمَها مرّةً واحدة — لكن حين يُشغَّل وحده. وشيفرةٌ تُنقل
 (تقسيمُ lint_patchers.py إلى lint_checks/) أو تُعدَّل يتبعها الحقلان، فإن لم يتبعاها بقيت الطفرةُ في
@@ -12,18 +12,19 @@
 
     python tests/meta/mutant_anchors.py
 """
-import json
 import os
 import pathlib
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import mutants_spec  # noqa: E402
 
 ROOT = next((str(p) for p in pathlib.Path(os.path.abspath(__file__)).parents if (p / "upstream.json").is_file()), None) or sys.exit(f"upstream.json غير موجود فوق {__file__}")  # جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
 
 
 def problems(root):
     """⇒ (طفراتٌ لا تجد وسمَها مرّةً واحدة، عددُ ما قيس، عددُ ما تُخطّي لغياب المنبع)."""
-    with open(os.path.join(root, "tests", "meta", "mutants.json"), encoding="utf-8") as f:
-        muts = json.load(f)["mutants"]
+    muts = mutants_spec.load(root)["mutants"]
     have_up = os.path.isdir(os.path.join(root, ".upstream"))
     bad, seen, skipped = [], 0, 0
     for m in muts:
@@ -44,7 +45,11 @@ def problems(root):
 
 
 def main():
-    bad, seen, skipped = problems(ROOT)
+    try:
+        bad, seen, skipped = problems(ROOT)
+    except mutants_spec.SpecError as e:
+        print(f"  ❌ {e}")
+        return 1
     for b in bad:
         print(f"  ❌ طفرةٌ لا تجد وسمَها مرّةً واحدة: {b} — نُقلت الشيفرةُ أو عُدِّلت ولم يتبعها `file`/`old`")
     if not seen:

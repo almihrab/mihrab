@@ -1,0 +1,402 @@
+[
+  {
+    "id": "look-cancel-keeps-preview",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "      await restoreLook(vscode, previousLook);\n",
+    "new": "",
+    "expect": "الكثافةُ المكتوبةُ لم تُعَد",
+    "why": "[القسم 6ب-2 — المظهرُ في الأداة] الإلغاءُ يعيد اللونَ ويُبقي المظهرَ المعايَن.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "look-default-from-inspect",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "const d = ins && ins.defaultValue !== undefined ? ins.defaultValue : def;",
+    "new": "const d = def;",
+    "expect": "الافتراضُ من inspect لم يُقرأ",
+    "why": "[القسم 6ب-2 — المظهرُ في الأداة] افتراضُ المنتج يُتجاهَل: قيمةٌ تساويه تُكتب بدل أن تُمحى (مراجعةُ الاختبارات).",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "look-glass-off-unsaid",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "![THEMES.dark.label, THEMES.light.label].includes(theme)) start.glassOff = true;",
+    "new": "false) start.glassOff = true;",
+    "expect": "Default Dark Modern",
+    "why": "[القسم 6ب-2 — المظهرُ في الأداة] مع سمةٍ غيرِ سِمتَي محراب تعرض الأداةُ الزجاجَ كأنّه يُرسَم (مراجعةُ الشيفرة).",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "look-glow-zero-valid",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "glow < 0 || glow > 100) return null;",
+    "new": "glow <= 0 || glow > 100) return null;",
+    "expect": "الحدُّ رُفض",
+    "why": "[القسم 6ب-2 — المظهرُ في الأداة] التوهّجُ ‏0 يُرفض: «بلا توهّج» لا يُختار من الأداة.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "look-locked-measured-as-sent",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "return { ...look, ...Object.fromEntries(locked.map((f) => [f, now[f]])) };",
+    "new": "return look;",
+    "expect": "ما يضبطه إعدادُ مساحة العمل يُقفَل",
+    "why": "[القسم 6ب-2 — المظهرُ في الأداة] التوهّجُ يُقاس بقيمة الصفحة لا بقيمة مساحة العمل المرسومة — ملاحظةٌ عن توهّجٍ لا يُرسَم (مراجعةُ الشيفرة).",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "look-opacity-max-valid",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "opacity > OPACITY_MAX) return null;",
+    "new": "opacity >= OPACITY_MAX) return null;",
+    "expect": "الحدُّ رُفض",
+    "why": "[القسم 6ب-2 — المظهرُ في الأداة] الكثافةُ ‏100 (أقلُّ شفافيّة) تُرفض فلا يُعايَن طرفُ المنزلق.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "look-opacity-nan",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "!Number.isFinite(opacity) || ",
+    "new": "",
+    "expect": "مظهرٌ تالفٌ كُتب",
+    "why": "[القسم 6ب-2 — المظهرُ في الأداة] كثافةٌ ‏NaN تُصدَّق وتُكتب في الإعدادات.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "look-untouched-rewritten",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "    if (base && look[f] === base[f]) {",
+    "new": "    if (false) {",
+    "expect": "ما لم يتغيّر كُتب",
+    "why": "[القسم 6ب-2 — المظهرُ في الأداة] الاعتمادُ يكتب قيمًا لم يمسّها المستخدم: ‏72.5 تصير 72 وما خرج عن المدى يُقصَر (مراجعةُ الشيفرة).",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "look-write-only-changed",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "    if (conf.get(key, def) === look[f]) continue;\n",
+    "new": "",
+    "expect": "ما لم يتغيّر كُتب ثانية",
+    "why": "[القسم 6ب-2 — المظهرُ في الأداة] كلُّ معاينةٍ تعيد كتابةَ المظهر كلِّه — ثلاثُ كتاباتٍ وثلاثةُ تطبيقاتٍ لكلّ خطوة (مراجعةُ الاختبارات).",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "picker-cancel-keeps-accent",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "  if (conf().get(ACCENT_KEY, DEFAULT_ID) !== id) await setAccent(vscode, id);\n",
+    "new": "",
+    "expect": "المعاينةُ حيّةٌ والإلغاءُ",
+    "why": "[القسم 6أ — أداةُ الالتقاط] الإلغاءُ لا يعيد اللونَ السابق.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "picker-cancel-keeps-custom",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "  if (conf().get(CUSTOM_KEY, \"\") !== hex) await conf().update(CUSTOM_KEY, hex || undefined, vscode.ConfigurationTarget.Global);\n",
+    "new": "",
+    "expect": "المعاينةُ حيّةٌ والإلغاءُ",
+    "why": "[القسم 6أ — أداةُ الالتقاط] الإلغاءُ يُبقي اللونَ المخصَّصَ الذي عوين.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "picker-cmd-unregistered",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "    vscode.commands.registerCommand(PICK_CMD, () => pickCustom(vscode, undefined, ctx)),\n",
+    "new": "",
+    "expect": "الأمرُ مُعلَن",
+    "why": "[القسم 6أ — أداةُ الالتقاط] أمرُ الأداة مُعلَنٌ في المانيفست ولا يُسجَّل.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "picker-memo-unbounded",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "    if (fitMemo.size >= FIT_MEMO_MAX) fitMemo.delete(fitMemo.keys().next().value);\n",
+    "new": "",
+    "expect": "ذاكرةُ التقريب محدودة",
+    "why": "[القسم 6أ — أداةُ الالتقاط] سحبٌ طويلٌ ينمّي ذاكرةَ التقريب بلا حدّ.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "picker-pending-kept",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "onAccept: async (choice) => { await write(choice); await clearPending(); },",
+    "new": "onAccept: async (choice) => { await write(choice); },",
+    "expect": "ما قبل الأداة يُحفَظ",
+    "why": "[القسم 6أ — أداةُ الالتقاط] حالةُ «ما قبل» تبقى بعد الاعتماد فيُعاد اللونُ المعتمَدُ عند الإقلاع التالي.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "picker-pending-not-saved",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "  if (state) await state.update(PICKER_PENDING_KEY, { id: prevId, hex: previousHex, look: previousLook });\n",
+    "new": "",
+    "expect": "ما قبل الأداة يُحفَظ",
+    "why": "[القسم 6أ — أداةُ الالتقاط] انهيارُ المضيف والأداةُ مفتوحةٌ يُبقي المعاينة.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "picker-preset-as-custom",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "    if (choice.id) await setAccent(vscode, choice.id);\n",
+    "new": "    if (choice.id) { choice = { ...choice, hex: ACCENTS.find((a) => a.id === choice.id).dark }; delete choice.id; }\n    if (choice.id) await setAccent(vscode, choice.id);\n",
+    "expect": "اللونُ الجاهزُ يختار اللونَ نفسَه",
+    "why": "[القسم 6أ — أداةُ الالتقاط] اللونُ الجاهزُ يُكتب كودَه الداكنَ لونًا مخصَّصًا — فيُقرَّب في الفاتحة إلى غير قيمتها.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "picker-restore-order",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "  if (conf().get(ACCENT_KEY, DEFAULT_ID) !== id) await setAccent(vscode, id);\n  if (conf().get(CUSTOM_KEY, \"\") !== hex) await conf().update(CUSTOM_KEY, hex || undefined, vscode.ConfigurationTarget.Global);\n",
+    "new": "  if (conf().get(CUSTOM_KEY, \"\") !== hex) await conf().update(CUSTOM_KEY, hex || undefined, vscode.ConfigurationTarget.Global);\n  if (conf().get(ACCENT_KEY, DEFAULT_ID) !== id) await setAccent(vscode, id);\n",
+    "expect": "الإلغاءُ يعيد المعرّفَ أوّلًا",
+    "why": "[القسم 6أ — أداةُ الالتقاط] حذفُ المخصَّص أوّلًا يُطبّق الفيروزيَّ لحظةً: وميضٌ وكتابتان.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "picker-start-dark-always",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "const side = kind === 1 || kind === 4 ? \"light\" : \"dark\";",
+    "new": "const side = \"dark\";",
+    "expect": "في السمة الفاتحة",
+    "why": "[القسم 6أ — أداةُ الالتقاط] الأداةُ تبدأ بقيمة الداكنة في السمة الفاتحة.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "picker-start-hc-dark",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "kind === 1 || kind === 4 ?",
+    "new": "kind === 1 ?",
+    "expect": "البداية: الفاتحةُ عاليةُ التباين",
+    "why": "[القسم 6أ — أداةُ الالتقاط] الفاتحةُ عاليةُ التباين تبدأ بقيمة الداكنة.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "picker-start-raw-custom",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "{ hex: toHex(parseHex(previousHex)), preset: null }",
+    "new": "{ hex: previousHex, preset: null }",
+    "expect": "البداية: الفاتحةُ عاليةُ التباين",
+    "why": "[القسم 6أ — أداةُ الالتقاط] الكودُ المخصَّصُ بحروفٍ صغيرةٍ يبدأ غيرَ موحَّد.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "picker-two-open-pending",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "  const existing = revealOpenPicker();\n  if (existing) return existing;\n  const conf",
+    "new": "  const conf",
+    "expect": "أداةٌ واحدة",
+    "why": "[القسم 6أ — أداةُ الالتقاط] طلبُ الأداة وهي مفتوحةٌ يحفظ معاينتَها «ما قبل الأداة».",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "look-fit-no-look",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "...(c.id ? { id: c.id } : { hex: c.hex }), look: c.look, fit",
+    "new": "...(c.id ? { id: c.id } : { hex: c.hex }), fit",
+    "expect": "المعاينةُ حيّةٌ والإلغاءُ",
+    "why": "[القسم 6ب-2 — المظهرُ في الأداة] الردُّ لا يحمل المظهرَ الذي قِيس به — فلا تعرف الصفحةُ أيَّ ردٍّ قديم.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "picker-accept-fail-closes",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "        if (accepted) { done = false; return; } // تبقى مفتوحةً: يُعاد الاعتمادُ أو يُلغى\n",
+    "new": "",
+    "expect": "الكتابةُ الفاشلة تُقال",
+    "why": "[القسم 6أ — أداةُ الالتقاط] اعتمادٌ فشلت كتابتُه يُغلق الأداةَ ويُرجع «اعتُمد».",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "picker-accept-unfit",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "        if (c && c.fit) await finish(true,",
+    "new": "        if (c) await finish(true,",
+    "expect": "لا تُصدَّق",
+    "why": "[القسم 6أ — أداةُ الالتقاط] اعتمادُ كودٍ لا يُقرَّب (أو تالفٍ) يُكتب.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "picker-after-done",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "      if (done || !m || typeof m !== \"object\") return;",
+    "new": "      if (!m || typeof m !== \"object\") return;",
+    "expect": "الرسائلُ في طابور",
+    "why": "[القسم 6أ — أداةُ الالتقاط] رسالةٌ بعد إغلاق الأداة تُكتب.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "picker-csp-inline",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "`style-src 'nonce-${nonce}'`",
+    "new": "`style-src 'unsafe-inline' 'nonce-${nonce}'`",
+    "expect": "صفحةُ الأداة",
+    "why": "[القسم 6أ — أداةُ الالتقاط] سياسةُ الأمان تسمح بالأنماط المضمَّنة.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "picker-dispose-unqueued",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "panel.onDidDispose(() => enqueue(() => finish(false)));",
+    "new": "panel.onDidDispose(() => finish(false));",
+    "expect": "إغلاقُ التبويب أثناء كتابة معاينةٍ",
+    "why": "[القسم 6أ — أداةُ الالتقاط] الإغلاقُ يسبق معاينةً تُكتب فتبقى بعد الإعادة.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "picker-dropper-shown",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "<button id=\"drop\" hidden>",
+    "new": "<button id=\"drop\">",
+    "expect": "صفحةُ الأداة",
+    "why": "[القسم 6أ — أداةُ الالتقاط] زرُّ القطّارة ظاهرٌ حيث لا يدعمها المضيف: زرٌّ لا يفعل شيئًا.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "picker-enter-on-button",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "else if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement))",
+    "new": "else if (e.key === 'Enter')",
+    "expect": "صفحةُ الأداة",
+    "why": "[القسم 6أ — أداةُ الالتقاط] ‏Enter على «إلغاء» يعتمد اللونَ المعايَن.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "picker-fail-silent",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "    void vscode.window.showErrorMessage(`",
+    "new": "    void ((m) => m)(`",
+    "expect": "الكتابةُ الفاشلة تُقال",
+    "why": "[القسم 6أ — أداةُ الالتقاط] كتابةٌ فاشلةٌ بلا رسالة: الأداةُ «لا تفعل شيئًا».",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "picker-hex-and-id",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "if (typeof m.hex === \"string\" && !(\"id\" in m)) return",
+    "new": "if (typeof m.hex === \"string\") return",
+    "expect": "لا تُصدَّق",
+    "why": "[القسم 6أ — أداةُ الالتقاط] رسالةٌ بكودٍ ومعرّفٍ معًا تُقبَل.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "picker-icon-missing",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "  if (iconPath) panel.iconPath = iconPath;\n",
+    "new": "",
+    "expect": "اللوحة: تحفظ حالَها",
+    "why": "[القسم 6أ — أداةُ الالتقاط] تبويبُ الأداة بلا أيقونة.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "picker-label-unescaped",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "title=\"${esc(p.label)}\" aria-label=\"${esc(p.label)}\"",
+    "new": "title=\"${p.label}\" aria-label=\"${p.label}\"",
+    "expect": "صفحةُ الأداة",
+    "why": "[القسم 6أ — أداةُ الالتقاط] اسمُ اللون يُدرَج في HTML بلا هروب.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "picker-no-coalesce",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "          if (n !== previews) return; // تجاوزتها معاينةٌ أحدث\n",
+    "new": "",
+    "expect": "المعاينةُ المتقادمة تُهمَل",
+    "why": "[القسم 6أ — أداةُ الالتقاط] كلُّ معاينةٍ تُقاس وتُكتب: سحبٌ بطيءٌ يصفّ ثوانيَ من العمل أمام «اعتماد».",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "picker-no-queue",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "(queue = queue.then(f).catch(",
+    "new": "(queue = Promise.resolve(f()).catch(",
+    "expect": "الرسائلُ في طابور",
+    "why": "[القسم 6أ — أداةُ الالتقاط] رسائلُ الصفحة بلا طابور: معاينةٌ متأخّرةٌ تُكتب بعد الإلغاء فيبقى لونٌ رُفض.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "picker-no-retain",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "retainContextWhenHidden: true",
+    "new": "retainContextWhenHidden: false",
+    "expect": "اللوحة: تحفظ حالَها",
+    "why": "[القسم 6أ — أداةُ الالتقاط] تبويبٌ يُخفى ثمّ يعود تُبنى صفحتُه من البداية فيضيع ما عوين.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "picker-open-writes",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "if (c.fit && m.apply !== false) {",
+    "new": "if (c.fit) {",
+    "expect": "فتحُ الأداة وحده لا يكتب",
+    "why": "[القسم 6أ — أداةُ الالتقاط] القياسُ الأوّلُ عند الفتح يكتب إعدادًا — الفتحُ وحده يغيّر اللون.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "picker-preview-fail-each",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "catch (e) { if (!warned) { warned = true; fail(e); } }",
+    "new": "catch (e) { fail(e); }",
+    "expect": "الكتابةُ الفاشلة تُقال",
+    "why": "[القسم 6أ — أداةُ الالتقاط] رسالةُ خطأٍ لكلّ خطوة سحب.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "picker-script-unescaped",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "const json = (v) => JSON.stringify(v).replace(/</g, \"\\\\u003c\");",
+    "new": "const json = (v) => JSON.stringify(v);",
+    "expect": "صفحةُ الأداة",
+    "why": "[القسم 6أ — أداةُ الالتقاط] نصٌّ فيه ‏</script> يكسر النصَّ البرمجيّ المضمَّن.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "picker-two-open",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "  const existing = revealOpenPicker();\n  if (existing) return existing;\n  const panel",
+    "new": "  const panel",
+    "expect": "openPicker نفسُه لا يفتح ثانيةً",
+    "why": "[القسم 6أ — أداةُ الالتقاط] أداتان مفتوحتان: الثانيةُ تحسب معاينةَ الأولى «سابقًا».",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  }
+]

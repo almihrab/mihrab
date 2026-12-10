@@ -116,7 +116,7 @@ def s36_cap02_sequences(c):
     # الكلّ»؛ Ctrl+K Ctrl+K ⇒ لا أمرَ ولا تعليقَ ثانٍ. وساكنًا: المهلةُ ‎1–8‎ ث بمفتاحٍ لا
     # قيمة، والتعليقُ يُلغى في Escape وIME وblur والمهلة (الجولة ‎17‎: كان Escape يعود
     # قبل التصفير وblur لا يمسّه، فمن غادر الحقلَ وعاد خلال المهلة دُمجت ضغطتُه في تسلسلٍ
-    # لم يقصده). كلُّ فرعٍ قِيس بمُصابه في tests/meta/mutants.json.
+    # لم يقصده). كلُّ فرعٍ قِيس بمُصابه في tests/meta/mutants/.
     _cs = re.search(r"function chordStep\(chord, pending, entries\) \{.*?\n\t\}", _docs_js, re.S)
     need(_cs, lambda: "لم تُعرَف `chordStep(chord, pending, entries)` في docs.js [CAP-02]")
     _cw = re.search(r"var CHORD_WAIT_MS = (\d+);", _docs_js)

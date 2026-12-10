@@ -1,0 +1,142 @@
+[
+  {
+    "id": "same-output-inputs-site-only",
+    "file": "tests/docs/same_output.py",
+    "old": "INPUTS = (\"site\", \"urls.json\", \"build/lib/urls.py\", \"release-notes\")",
+    "new": "INPUTS = (\"site\",)",
+    "expect": "No module named 'urls'",
+    "why": "[SO] أداةُ الإثبات تنسخ `site/` وحده: المولِّدُ لا يجد urls.json فيسقط البناءُ في الطرفين.",
+    "guardFile": "tests/docs/test_same_output.py",
+    "guard": "python tests/docs/test_same_output.py"
+  },
+  {
+    "id": "so-b-equals-a",
+    "guardFile": "tests/docs/test_same_output.py",
+    "guard": "python tests/docs/test_same_output.py",
+    "file": "tests/docs/same_output.py",
+    "old": "                b = export_work(os.path.join(tmp, \"b\"))\n",
+    "new": "                b = a\n",
+    "expect": "[SO-01]",
+    "why": "المرجعُ يُقارَن بنفسه: أخضرُ دائمًا في المسار الذي يُستعمل فعلًا."
+  },
+  {
+    "id": "so-builds-too-few",
+    "guardFile": "tests/docs/test_same_output.py",
+    "guard": "python tests/docs/test_same_output.py",
+    "file": "tests/docs/same_output.py",
+    "old": "BUILDS = 8\n",
+    "new": "BUILDS = 2\n",
+    "expect": "[SO-11]",
+    "why": "بناءان لكلّ طرفٍ ببذرتين ثابتتين: عدمُ حتميّةٍ ثنائيٌّ يفلت في ‎46%‎ من المجموعات، ودائمًا."
+  },
+  {
+    "id": "so-byte-diff-blind",
+    "guardFile": "tests/docs/test_same_output.py",
+    "guard": "python tests/docs/test_same_output.py",
+    "file": "tests/docs/same_output.py",
+    "old": "        if a[k] != b[k]:\n",
+    "new": "        if False:\n",
+    "expect": "[SO-01]",
+    "why": "مقارنةٌ لا ترى تغيّرَ المحتوى تجعل same_output أخضرَ دائمًا — ويُلصَق «متطابق» في طلب دمجٍ غيّر المخرَج."
+  },
+  {
+    "id": "so-determinism-blind",
+    "guardFile": "tests/docs/test_same_output.py",
+    "guard": "python tests/docs/test_same_output.py",
+    "file": "tests/docs/same_output.py",
+    "old": "nd = diff(first, t,",
+    "new": "nd = diff(first, first,",
+    "expect": "[SO-03]",
+    "why": "فحصُ الحتميّة يقارن البناءَ بنفسه: مقارنةٌ بعد بناءٍ غيرِ حتميٍّ تُقرأ متطابقةً صدفة."
+  },
+  {
+    "id": "so-empty-dir-blind",
+    "guardFile": "tests/docs/test_same_output.py",
+    "guard": "python tests/docs/test_same_output.py",
+    "file": "tests/docs/same_output.py",
+    "old": "        if not dn and not fn and rel != \".\":",
+    "new": "        if False:",
+    "expect": "[SO-12]",
+    "why": "مجلّدٌ فارغٌ في المخرَج لا يُحصى."
+  },
+  {
+    "id": "so-exit-green",
+    "guardFile": "tests/docs/test_same_output.py",
+    "guard": "python tests/docs/test_same_output.py",
+    "file": "tests/docs/same_output.py",
+    "old": "    print(\"\\n\".join(lines))\n    return rc\n",
+    "new": "    print(\"\\n\".join(lines))\n    return 0\n",
+    "expect": "[SO-04]",
+    "why": "يطبع الفرقَ ويخرج 0 — CI والسكربتات تقرأ الرمزَ لا النصّ."
+  },
+  {
+    "id": "so-extra-file-blind",
+    "guardFile": "tests/docs/test_same_output.py",
+    "guard": "python tests/docs/test_same_output.py",
+    "file": "tests/docs/same_output.py",
+    "old": "    for k in sorted(set(b) - set(a)):",
+    "new": "    for k in []:",
+    "expect": "[SO-02]",
+    "why": "ملفٌّ زائدٌ في المخرَج (بائتٌ يُشحَن، أو أصلٌ جديد) يمرّ متطابقًا."
+  },
+  {
+    "id": "so-min-builds-one",
+    "guardFile": "tests/docs/test_same_output.py",
+    "guard": "python tests/docs/test_same_output.py",
+    "file": "tests/docs/same_output.py",
+    "old": "MIN_BUILDS = 2\n",
+    "new": "MIN_BUILDS = 1\n",
+    "expect": "[SO-11]",
+    "why": "‏--builds 1 يُقبَل: بناءٌ واحدٌ لا يُقارَن بشيء فيُعلَن «حتميًّا»."
+  },
+  {
+    "id": "so-missing-file-blind",
+    "guardFile": "tests/docs/test_same_output.py",
+    "guard": "python tests/docs/test_same_output.py",
+    "file": "tests/docs/same_output.py",
+    "old": "    for k in sorted(set(a) - set(b)):",
+    "new": "    for k in []:",
+    "expect": "[SO-08]",
+    "why": "ملفٌّ يختفي من المخرَج (صفحةٌ حُذفت) يمرّ متطابقًا."
+  },
+  {
+    "id": "so-oserror-green",
+    "guardFile": "tests/docs/test_same_output.py",
+    "guard": "python tests/docs/test_same_output.py",
+    "file": "tests/docs/same_output.py",
+    "old": "        print(\"❌ خطأٌ تشغيليّ: %s: %s\" % (type(e).__name__, e))\n    return 2\n",
+    "new": "        print(\"❌ خطأٌ تشغيليّ: %s: %s\" % (type(e).__name__, e))\n    return 0\n",
+    "expect": "[SO-10]",
+    "why": "انهيارُ الأداة (مجلّدٌ غائب) يخرج 0 فيُقرأ «متطابقًا»."
+  },
+  {
+    "id": "so-tz-constant",
+    "guardFile": "tests/docs/test_same_output.py",
+    "guard": "python tests/docs/test_same_output.py",
+    "file": "tests/docs/same_output.py",
+    "old": "\"TZ\": (\"AAA-14\" if i % 2 == 0 else \"BBB+12\"),",
+    "new": "\"TZ\": \"AAA-14\",",
+    "expect": "[SO-05]",
+    "why": "منطقةٌ زمنيّةٌ واحدةٌ لكلّ بناء: تاريخٌ يدخل المخرَجَ يمرّ متطابقًا (قِيس قبل هذا التغيير)."
+  },
+  {
+    "id": "so-untracked-dropped",
+    "guardFile": "tests/docs/test_same_output.py",
+    "guard": "python tests/docs/test_same_output.py",
+    "file": "tests/docs/same_output.py",
+    "old": "\"ls-files\", \"-co\",",
+    "new": "\"ls-files\", \"-c\",",
+    "expect": "[SO-02]",
+    "why": "ملفٌّ جديدٌ لم يُودَع بعد لا يُنسخ إلى البناء — المقارنةُ لا ترى التغييرَ الذي يُختبَر."
+  },
+  {
+    "id": "so-utf8-constant",
+    "guardFile": "tests/docs/test_same_output.py",
+    "guard": "python tests/docs/test_same_output.py",
+    "file": "tests/docs/same_output.py",
+    "old": "\"PYTHONUTF8\": (\"0\" if i % 2 == 0 else \"1\"),",
+    "new": "\"PYTHONUTF8\": \"1\",",
+    "expect": "[SO-06]",
+    "why": "‏`open()` بلا ترميزٍ يقرأ بمحلّيّة الجهاز (‏cp1255 هنا): وضعٌ واحدٌ لا يكشفه."
+  }
+]

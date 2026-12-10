@@ -1,0 +1,62 @@
+[
+  {
+    "id": "check-site-final-return-open",
+    "file": "tests/docs/check_site.py",
+    "old": "    report()\n    return 1 if fails else 0\n\n\ndef _run():",
+    "new": "    report()\n    return 0\n\n\ndef _run():",
+    "expect": "الحكمُ ليس في main()",
+    "why": "[GRD-01]: ‏main يطبع الأعطابَ ويخرج بصفر — CI أخضر على موقعٍ معطوب.",
+    "guardFile": "tests/docs/test_check_site_nobuild.py",
+    "guard": "python tests/docs/test_check_site_nobuild.py"
+  },
+  {
+    "id": "grd01-empty-return-passes",
+    "file": "tests/docs/check_site.py",
+    "old": "            if not _r:\n",
+    "new": "            if False:\n",
+    "expect": "قسمٌ وسطيّ أنهى الحارسَ بصفر",
+    "why": "[GRD-01]: ‏`return 1 if fails else 0` في قسمٍ وسطيّ (بلا أعطابٍ بعد) يخرج بصفر ويُسقط ما بعده.",
+    "guardFile": "tests/docs/test_check_site_nobuild.py",
+    "guard": "python tests/docs/test_check_site_nobuild.py"
+  },
+  {
+    "id": "out-nobuild-compares-self",
+    "guardFile": "tests/docs/test_check_site_nobuild.py",
+    "guard": "python tests/docs/test_check_site_nobuild.py",
+    "file": "tests/docs/site_guard/out.py",
+    "old": "        _pub, _cln = _tree(OUT), _tree(_clean)\n",
+    "new": "        _pub, _cln = _tree(OUT), (_tree(_clean) if \"--no-build\" not in sys.argv else _tree(OUT))\n",
+    "expect": "لا ترفض مخرَجًا ليس من هذا المصدر",
+    "why": "[OUT-02] يجب أن يعمل في --no-build، وكلُّ مُصابٍ آخر يمرّ عبر البناء فلا يرى هذا الفرع."
+  },
+  {
+    "id": "out-nobuild-extra-unseen",
+    "old": "    for _rel in sorted(set(_pub) - set(_cln)):",
+    "new": "    for _rel in []:",
+    "expect": "ملفٌّ زائد (stray.txt): خرج",
+    "why": "[OUT-02] فرعُ «ملفٌّ زائد» يُعطَّل وحدَه: ما لا يكتبه البناءُ النظيف يُشحَن بلا قياس.",
+    "guardFile": "tests/docs/test_check_site_nobuild.py",
+    "guard": "python tests/docs/test_check_site_nobuild.py",
+    "file": "tests/docs/site_guard/out.py"
+  },
+  {
+    "id": "out-nobuild-link-unseen",
+    "guardFile": "tests/docs/test_check_site_nobuild.py",
+    "guard": "python tests/docs/test_check_site_nobuild.py",
+    "file": "tests/docs/site_guard/out.py",
+    "old": "                    if _linked(os.path.join(_dp, _d)):",
+    "new": "                    if False and _linked(os.path.join(_dp, _d)):",
+    "expect": "لا ترفض مخرَجًا ليس من هذا المصدر",
+    "why": "[OUT-02] os.walk لا ينزل في وصلة، فمجلّدٌ موصولٌ في public/ يغيب عن الطرفين ويتطابقان، وtar يحزم الوصلةَ ويُنشَر ما وراءها."
+  },
+  {
+    "id": "out-nobuild-missing-unseen",
+    "old": "    for _rel in sorted(set(_cln) - set(_pub)):",
+    "new": "    for _rel in []:",
+    "expect": "ملفٌّ ناقص (404.html): خرج",
+    "why": "[OUT-02] فرعُ «ملفٌّ ناقص» يُعطَّل وحدَه: مخرَجٌ ينقصه ما يكتبه البناءُ النظيف يُنشَر أخضر.",
+    "guardFile": "tests/docs/test_check_site_nobuild.py",
+    "guard": "python tests/docs/test_check_site_nobuild.py",
+    "file": "tests/docs/site_guard/out.py"
+  }
+]
