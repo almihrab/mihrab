@@ -1470,7 +1470,7 @@ async function measureLook(cdp, A, settingsPath, setKey, accentId, hex) {
     const shadows = sb ? getComputedStyle(sb, "::before").boxShadow.split(" inset") : [];
     return { glow: getComputedStyle(w).getPropertyValue("--vscode-mihrab-glassGlow").trim().toUpperCase(),
       alpha: r(alphaOf(bg)), stop: r(alphaOf(stop)), ring: shadows.length > 2 ? r(alphaOf(shadows[1])) : null,
-      frosted: w.classList.contains("modern-ui-frosted-glass") }; })()`;
+      frosted: w.classList.contains("modern-ui-frosted-glass"), inactive: !!document.querySelector(".part.titlebar.inactive") }; })()`;
   // [AC-03] إطارُ البطاقة مرسومٌ فعلًا على طبقتها (الظلُّ الداخليّ الثاني) بشفافيّة الورقة لكلّ سمة؛ وحَكَمُ تباينه L0.
   const RING = { light: 0.3, dark: 0.2 };
   // المتغيّرُ يكتبه المنبع ‏rgba(r, g, b, a) بشفافيّةٍ مقرَّبةٍ إلى منزلتين، أو ‏#RRGGBB معتمًا: يُقارَن باللون المكتوب قناةً قناة.
@@ -1484,9 +1484,11 @@ async function measureLook(cdp, A, settingsPath, setKey, accentId, hex) {
     return !!g && g.slice(0, 3).every((x, i) => x === w[i]) && Math.abs(g[3] - w[3]) < 0.006;
   };
   const step = async (tag, t, glow, alpha, frosted = true) => {
-    const peak = glow ? 0.55 * +(channels(glow)[3]).toFixed(2) : null;
+    // ذروةُ الركن العلويّ: ‏teal في النافذة النشطة و‏tealInactive في غيرها (الورقةُ تُخفت توهّجَ النافذة الخلفيّة) — والمسبارُ
+    // لا يُظهر النافذةَ فوق عمل المستخدم، فقد لا تكون نشطة (قِيس: ‏0.186 = 0.341 × 0.3/0.55 حين لم تُعطَ التركيز).
+    const peakOf = (got) => glow ? (got.inactive ? A.MODEL.glass.tealInactive : A.MODEL.glass.teal) * +(channels(glow)[3]).toFixed(2) : null;
     const good = (got) => (blockOf(t)["mihrab.glassGlow"] || undefined) === glow && got.frosted === frosted
-      && (!glow || (same(got.glow, glow) && Math.abs(got.stop - peak) < 0.006))
+      && (!glow || (same(got.glow, glow) && Math.abs(got.stop - peakOf(got)) < 0.006))
       && (alpha == null || Math.abs(got.alpha - alpha) < 0.006)
       && (!frosted || Math.abs(got.ring - RING[t]) < 0.006);
     const t0 = Date.now();
@@ -1496,8 +1498,8 @@ async function measureLook(cdp, A, settingsPath, setKey, accentId, hex) {
       if (good(got) || Date.now() - t0 > 30000) break;
       await sleep(500);
     }
-    if (good(got)) ok(tag, `${glow || "بلا توهّجٍ مكتوب"} · ركنٌ ${got.stop} · كثافة ${got.alpha} · إطار ${got.ring}`);
-    else bad(tag, JSON.stringify({ fileGlow: blockOf(t)["mihrab.glassGlow"], want: glow, peak, got }));
+    if (good(got)) ok(tag, `${glow || "بلا توهّجٍ مكتوب"} · ركنٌ ${got.stop}${got.inactive ? " (نافذةٌ غيرُ نشطة)" : ""} · كثافة ${got.alpha} · إطار ${got.ring}`);
+    else bad(tag, JSON.stringify({ fileGlow: blockOf(t)["mihrab.glassGlow"], want: glow, peak: got && peakOf(got), got }));
   };
   try {
     await step("[المظهر] الافتراض: لا توهّجَ مكتوب، والبطاقةُ ‎45%‎", "light", undefined, 0.45);
