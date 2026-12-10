@@ -257,6 +257,9 @@ async function main() {
 	try { touchCases(fx, ctx, src, expect); } catch (e) {
 		fails.push('انهار سيناريو «جهاز اللمس»: ' + (e && e.stack || e) + ' [CAP-04]');
 	}
+	try { narrowCases(fx, ctx, src, expect); } catch (e) {
+		fails.push('انهار سيناريو «الشاشة الضيّقة»: ' + (e && e.stack || e) + ' [AND-08]');
+	}
 	process.stdout.write(JSON.stringify({ ran, fails }));
 }
 
@@ -321,5 +324,62 @@ function touchCases(fx, ctx, src, expect) {
 		expect(fields.every(silent), 'على جهاز لمسٍ في ' + where + ' حقلٌ يعلن «/» ولا مفتاحَ يضغطه: '
 			+ JSON.stringify(fields.map(f => f && f.attrs)));
 	}
+}
+// حقلُ ترويسةٍ ضيّق: لا يتّسع للتلميح الكامل فيأخذ القصير، ويعود الكاملُ إن اتّسع (تغيُّرُ الحجم).
+// القلمُ يقيس ‎7px‎ للحرف بخطّ الحقل (‏‎1px‎ بغيره: قلمٌ لم يُعطَ الخطَّ يرى كلَّ تلميحٍ متّسعًا)، والحقلُ
+// بفسحتَي ‎12px‎ وهامشِ ‎2px‎؛ فالكاملُ يتّسع له حقلٌ لا يقلّ عن طوله ‎×7+26‎. ومركَّزًا لا يتبدّل تلميحُه.
+function narrowCases(fx, ctx, src, expect) {
+	const resize = [];
+	const env = Object.assign({}, ctx, {
+		getComputedStyle: el => Object.assign(ctx.getComputedStyle(el), { paddingLeft: '12px', paddingRight: '12px',
+			fontStyle: 'normal', fontWeight: '400', fontSize: '15px', fontFamily: 'Plex' }),
+		window: Object.assign({}, ctx.window, { addEventListener: (t, f) => { if (t === 'resize') resize.push(f); } }),
+	});
+	const run = width => {
+		buildPage(Object.assign({}, fx, { tree: JSON.parse(JSON.stringify(fx.tree)) }));
+		const d = getDocument();
+		const mk = d.createElement.bind(d);
+		d.createElement = t => (t === 'canvas'
+			? { getContext: () => { const pen = { font: '', measureText: x => ({ width: (/Plex/.test(pen.font) ? 7 : 1) * x.length }) };
+				return pen; } } : mk(t));
+		const header = d.getElementById('site-search');
+		header.clientWidth = width;
+		resize.length = 0;
+		vm.runInNewContext(src, Object.assign({}, env, { document: d }), { filename: 'docs.js' });
+		return header;
+	};
+	// التلميحان كما كتبهما المولِّد، قبل أن يمسّهما `docs.js`.
+	buildPage(Object.assign({}, fx, { tree: JSON.parse(JSON.stringify(fx.tree)) }));
+	const page = getDocument().getElementById('site-search');
+	const full = page && page.getAttribute('placeholder');
+	const short = page && page.getAttribute('data-placeholder-short');
+	expect(full && short && short.length < full.length, 'حقلُ الترويسة بلا تلميحٍ قصيرٍ أقصرَ من الكامل: '
+		+ JSON.stringify(page && page.attrs) + ' [AND-08]');
+	if (!(full && short && short.length < full.length)) return;
+	const probe = run(1000);
+	expect(probe.getAttribute('placeholder') === full, 'حقلٌ يتّسع للتلميح الكامل قُصِّر تلميحُه: '
+		+ JSON.stringify(probe.getAttribute('placeholder')) + ' [AND-08]');
+	const tight = run(7 * full.length + 26 - 1);
+	expect(tight.getAttribute('placeholder') === short, 'حقلُ الترويسة لا يتّسع للتلميح الكامل ويبقى به فيُقصّ وسطَ كلمة: '
+		+ JSON.stringify(tight.getAttribute('placeholder')) + ' [AND-08]');
+	// مركَّزًا يبقى ما قِيس وإن اتّسع (فسحةُ المفتاح تختفي بالتركيز)، ويُعاد القياسُ حين يفقده.
+	tight.clientWidth = 7 * full.length + 26;
+	const d = getDocument();
+	d._focus(tight);
+	resize.forEach(f => f({ type: 'resize' }));
+	expect(tight.getAttribute('placeholder') === short, 'تلميحُ الترويسة يتبدّل والحقلُ مركَّز: '
+		+ JSON.stringify(tight.getAttribute('placeholder')) + ' [AND-08]');
+	d._focus(d.body);
+	(tight._ls.blur || []).forEach(f => f({ type: 'blur' }));
+	expect(tight.getAttribute('placeholder') === full, 'فقد الحقلُ التركيزَ وقد اتّسع ولم يعد تلميحُ الترويسة الكامل: '
+		+ JSON.stringify(tight.getAttribute('placeholder')) + ' [AND-08]');
+	// وتغيُّرُ الحجم وحدَه (لا تركيزَ ولا فقدَه) يُعيد القياس.
+	tight.clientWidth = 7 * full.length + 26 - 1;
+	resize.forEach(f => f({ type: 'resize' }));
+	expect(tight.getAttribute('placeholder') === short, 'ضاق الحقلُ ولم يقصر تلميحُ الترويسة: '
+		+ JSON.stringify(tight.getAttribute('placeholder')) + ' [AND-08]');
+	const hidden = run(0);
+	expect(hidden.getAttribute('placeholder') === full, 'حقلٌ مخفيٌّ (عرضُه ‎0‎) قُصِّر تلميحُه: '
+		+ JSON.stringify(hidden.getAttribute('placeholder')) + ' [AND-08]');
 }
 main().catch(e => { process.stdout.write(JSON.stringify({ ran: 0, fails: ['انهار الصندوق: ' + (e && e.stack || e) + ' [CAP-04]'] })); });
