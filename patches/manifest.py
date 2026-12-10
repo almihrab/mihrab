@@ -2,9 +2,9 @@
 """مانيفست رُقَع محراب (الطبقة الثالثة) — مصدر الحقيقة الذي يقيس عليه L0 وL1.
 
 **`APPLY_STEPS` هو الجدولُ الوحيد** لما يُطبَّق على مصدر المنبع (VSCode داخل VSCodium) وبأيّ ترتيب:
-المرقِّعاتُ وأهدافُها، ورُقَعُ المنبع، وأصولُ القشرة. ينفّذه `patches/apply.py`، و`PATCHERS` و`CORE_DIFFS`
-مشتقّان منه لقرّاء L0 وL1. وكتلةُ الحقن في `build/patch_bundle_extensions.py` ما زالت تُطبِّق بنفسها حتّى
-ينتقل البناءُ إلى المنفِّذ، ويقيس L0 أنّها تطابق هذا الجدول خطوةً بخطوة (‏`_apply_plan_matches_inject`).
+المرقِّعاتُ وأهدافُها، ورُقَعُ المنبع، وأصولُ القشرة. ينفّذه `patches/apply.py` في البناء (كتلةُ الحقن تستدعيه)
+وفي التشغيل الحيّ، ويقرؤه L1 (‏`tests/apply/check_anchors.py`) بمساراته وترتيبه ثمّ يشغّله كاملًا بوضع `check`.
+و`PATCHERS` و`CORE_DIFFS` مشتقّان منه لقرّاء L0.
 
 أوضاعُ `PATCHERS` المشتقّة:
   - "file": يُستدعى `python <patcher> <target.ts>` — target واحد.
@@ -252,8 +252,9 @@ L3_BUILD_PATCHERS = [
 ]
 
 # ‏(اسم المرقِّع، الوضع، [ملفّات المنبع النسبيّة التي يمسّها] أو None للجذر) — **مشتقٌّ من APPLY_STEPS** لقرّاء
-# L0 وL1 بترتيب التطبيق. يُستثنى منه ما في L3_BUILD_PATCHERS (‏xterm_bidi): هدفُه `node_modules` المثبَّتة
-# لا مصدرُ المنبع، فلا يقيسه L1. وملفّاتُ مرقِّع الجذر تُقرأ من FILES داخله (‏root_target_files) لا تُسرَد.
+# L0 بترتيب التطبيق (‏L1 ومجدِّدُ لقطته يقرآن APPLY_STEPS نفسَه بمساراته). يُستثنى منه ما في L3_BUILD_PATCHERS (‏xterm_bidi):
+# هدفُه `node_modules` المثبَّتة لا مصدرُ المنبع، فلا يقيسه L1. وملفّاتُ مرقِّع الجذر تُقرأ من FILES داخله
+# (‏root_target_files) لا تُسرَد.
 PATCHERS = [
     (path.rsplit("/", 1)[-1], "root" if arg == "." else "file", None if arg == "." else [arg])
     for kind, path, arg in APPLY_STEPS

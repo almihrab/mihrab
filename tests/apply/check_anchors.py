@@ -7,6 +7,11 @@
 (كود الإنتاج) عليها، ويتحقّق أنّه: (أ) طبَّق فعلًا (المحتوى تغيّر والوسم حُقن)، (ب) نجح
 (خرج 0 — مراسيه طابقت بعددها المتوقَّع)، (ج) idempotent (إعادة التشغيل لا تغيّر شيئًا).
 
+**ويقرأ الخطّةَ نفسَها** (‏`APPLY_STEPS` في `patches/manifest.py`): المرقِّعاتُ ورُقَعُ المنبع منها بمساراتها
+وترتيبها، فلا يعرف L1 أين تسكن المرقِّعات. ثمّ **السلسلةُ كاملة**: المنفِّذُ (‏`patches/apply.py --mode check`)
+يطبّق الخطّةَ كلَّها بترتيبها على شجرةِ git مؤقّتةٍ من المنبع النظيف — كما يفعل البناء. فما يراه البناءُ وحدَه
+(رقعةٌ لا تنطبق بعد مرقِّعٍ سبقها على ملفِّها، مرقِّعٌ لا يجد مرساتَه بعد رقعة) يراه L1.
+
 مصدر النظيف (بالأولويّة):
   1) .upstream/vscode (مستودع git، HEAD = نظيف المنبع المثبَّت) — الأوثق والأحدث.
   2) tests/apply/snapshot/ — لقطة مُلتزَمة (لـCI بلا منبع محضَّر). حدّثها بـrefresh_snapshot.py.
@@ -19,15 +24,18 @@ HEAD وشجرة العمل، لكنّ L1 الأخضر لا يبرهن صمود �
 نسخة VSCodium كتلةً مرقَّعة، ينكسر البناء رغم L1 أخضر. التخفيف: L2 (مِجَسّ الحزمة المبنيّة)
 وL3 (الوقتيّ) يمسكان الانكسار الفعليّ بعد البناء.
 
-الاستعمال: python tests/apply/check_anchors.py   (خرج 0 = نجاح، 1 = انجرافُ مرساةٍ أو هدفٌ بلا مصدرٍ نظيف)
+الاستعمال: python tests/apply/check_anchors.py [--snapshot] [--keep]   (‏--keep: تُبقى شجرةُ «الخطّةُ كاملةً» ويُطبع مسارُها؛
+                                                                خرج 0 = نجاح، 1 = انجرافُ مرساةٍ أو هدفٌ بلا مصدرٍ نظيف)
 """
 import base64
 import hashlib
+import importlib.util
 import json
 import os
 import pathlib
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -40,7 +48,6 @@ for _s in (sys.stdout, sys.stderr):
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = next((str(p) for p in pathlib.Path(os.path.abspath(__file__)).parents if (p / "upstream.json").is_file()), None) or sys.exit(f"upstream.json غير موجود فوق {__file__}")  # جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
-BUILD = os.path.join(ROOT, "build")
 UPSTREAM_VSCODE = os.path.join(ROOT, ".upstream", "vscode")
 SNAPSHOT = os.path.join(HERE, "snapshot")
 sys.path.insert(0, os.path.join(ROOT, "build", "lib"))
@@ -48,6 +55,19 @@ _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True   # لا `__pycach
 import manifests  # noqa: E402
 sys.dont_write_bytecode = _dwb
 M = manifests.patches(ROOT)
+APPLY = os.path.join(ROOT, "patches", "apply.py")
+_spec = importlib.util.spec_from_file_location("_mihrab_apply", APPLY)
+_A = importlib.util.module_from_spec(_spec)
+_dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True   # لا `__pycache__` في patches/
+_spec.loader.exec_module(_A)
+sys.dont_write_bytecode = _dwb
+
+# ‏**من الخطّة لا من build/**: مسارُ كلِّ مرقِّعٍ كما في `APPLY_STEPS`، فنقلُه لا يمسّ L1. ويُستثنى ما في
+# ‏`L3_BUILD_PATCHERS` (‏xterm_bidi): هدفُه `node_modules` لا مصدرُ المنبع، فلا مصدرَ نظيفًا له هنا.
+PLAN_PATCHERS = [(path, arg) for kind, path, arg in M.APPLY_STEPS
+                 if kind == "patcher" and path.rsplit("/", 1)[-1] not in M.L3_BUILD_PATCHERS]
+PLAN_DIFFS = [path for kind, path, _arg in M.APPLY_STEPS if kind == "diff"]
+_PLAN_PATH = {path.rsplit("/", 1)[-1]: path for kind, path, _arg in M.APPLY_STEPS if kind == "patcher"}
 
 
 def _git_show(relpath):
@@ -84,17 +104,19 @@ def _pristine_source(relpath):
     return None, None
 
 
-def _targets_for(name, mode):
-    if mode == "root":
-        return M.root_target_files(BUILD, name)
-    for pname, _m, targets in M.PATCHERS:
-        if pname == name:
-            return targets
-    return []
+def _abs(path):
+    return os.path.join(ROOT, *path.split("/"))
 
 
-def _run(patcher, arg):
-    r = subprocess.run([sys.executable, os.path.join(BUILD, patcher), arg],
+def _targets_for(path, arg):
+    """ملفّاتُ المنبع التي يمسّها مرقِّعُ الخطوة: وسيطُها، أو قائمةُ FILES فيه إن كان «.»."""
+    if arg == ".":
+        return M.root_target_files(os.path.dirname(_abs(path)), os.path.basename(path))
+    return [arg]
+
+
+def _run(path, arg):
+    r = subprocess.run([sys.executable, "-B", _abs(path), arg],
                        capture_output=True)
     return r.returncode, (r.stdout + r.stderr).decode("utf-8", errors="replace")
 
@@ -117,11 +139,11 @@ def _as_eol(text, eol):
     return text.replace("\r\n", "\n").replace("\n", eol)
 
 
-def check_patcher(name, mode):
-    """يعيد (ok:bool, رسالة) — بعد تجربةِ المرقِّع على LF وعلى CRLF."""
+def check_patcher(path, arg):
+    """يعيد (ok:bool, رسالة) — بعد تجربةِ مرقِّع الخطوة على LF وعلى CRLF."""
     msgs = []
     for label, eol in _EOLS:
-        ok, msg = _check_patcher_eol(name, mode, eol)
+        ok, msg = _check_patcher_eol(path, arg, eol)
         if ok is None:
             return None, msg           # لا مصدرَ نظيف: سطرٌ واحدٌ يكفي
         if not ok:
@@ -131,9 +153,10 @@ def check_patcher(name, mode):
     return True, msgs[0] + " · LF+CRLF"
 
 
-def _check_patcher_eol(name, mode, eol):
+def _check_patcher_eol(path, arg, eol):
     """يعيد (ok:bool, رسالة)."""
-    targets = _targets_for(name, mode)
+    name = os.path.basename(path)
+    targets = _targets_for(path, arg)
     tmp = tempfile.mkdtemp(prefix="mihrab_l1_")
     try:
         # جهّز الملفّات النظيفة في البنية النسبيّة
@@ -149,11 +172,14 @@ def _check_patcher_eol(name, mode, eol):
                 f.write(content)
             srcs[rel] = (dst, content, origin)
 
-        arg = tmp if mode == "root" else srcs[targets[0]][0]
+        run_arg = tmp if arg == "." else srcs[targets[0]][0]
 
         # المتطلَّباتُ أوّلًا على الشجرة نفسِها (‏M.PATCHER_PREREQUISITES)، وناتجُها هو «قبل» هذا المرقِّع.
         for pre in getattr(M, "PATCHER_PREREQUISITES", {}).get(name, []):
-            for rel in M.root_target_files(BUILD, pre):
+            pre_path = _PLAN_PATH.get(pre)
+            if pre_path is None:
+                return False, f"المتطلَّبُ {pre} ليس في APPLY_STEPS — فلا يسبقه في البناء"
+            for rel in M.root_target_files(os.path.dirname(_abs(pre_path)), pre):
                 dst = os.path.join(tmp, rel.replace("/", os.sep))
                 if not os.path.exists(dst):
                     content, _origin = _pristine_source(rel)
@@ -162,19 +188,19 @@ def _check_patcher_eol(name, mode, eol):
                     os.makedirs(os.path.dirname(dst), exist_ok=True)
                     with open(dst, "w", encoding="utf-8", newline="") as f:
                         f.write(_as_eol(content, eol))
-            rc0, out0 = _run(pre, tmp)
+            rc0, out0 = _run(pre_path, tmp)
             if rc0 != 0:
                 return False, f"المتطلَّبُ {pre} خرج {rc0}:\n       {out0.strip()[:300]}"
             for rel, (dst, _c, origin) in list(srcs.items()):
                 with open(dst, "r", encoding="utf-8", newline="") as f:
                     srcs[rel] = (dst, f.read(), origin)
 
-        rc1, out1 = _run(name, arg)
+        rc1, out1 = _run(path, run_arg)
         if rc1 != 0:
             return False, f"خرج غير صفريّ ({rc1}) — انجراف مرساة؟\n       {out1.strip()[:400]}"
         # تحصين: بعض المرقِّعات متعدّدة المراسي قد تتخطّى مرساةً منجرفة بتحذير وتخرج 0
         # (تطبيق جزئيّ). أيّ تحذير ⇒ فشل (نمنع النجاح الكاذب للتطبيق الجزئيّ).
-        if "⚠️" in out1 or "لم تُعثَر" in out1 or "غير متوقَّع" in out1:
+        if any(t in _HARAKAT.sub("", out1) for t in ("⚠️", "لم تعثر", "لم يعثر", "غير متوقع")):   # بلا تشكيل
             return False, f"تحذير مرساة رغم خرج 0 (تطبيق جزئيّ؟)\n       {out1.strip()[:400]}"
 
         # (أ) طبَّق فعلًا: محتوى ملفّ واحد على الأقلّ تغيّر
@@ -196,7 +222,7 @@ def _check_patcher_eol(name, mode, eol):
             return False, "لم يتغيّر " + " · ".join(skipped) + " وهو مُعلَنٌ في أهداف المُرقِّع (تخطٍّ صامت؟)"
 
         # (ج) idempotent: إعادة التشغيل تنجح ولا تغيّر شيئًا
-        rc2, out2 = _run(name, arg)
+        rc2, out2 = _run(path, run_arg)
         if rc2 != 0:
             return False, f"إعادة التشغيل فشلت ({rc2}) — ليس idempotent\n       {out2.strip()[:300]}"
         for rel, (dst, _b, _o) in srcs.items():
@@ -286,7 +312,7 @@ def check_webview_csp():
     if content is None:
         return None, f"لا مصدر نظيف لـ{rel}"
     # لو مسَّت رقعةُ نواةٍ هذا الملفَّ، فالمقيسُ هو **ما يُشحَن** لا ما في المنبع.
-    touching = [d for d in getattr(M, "CORE_DIFFS", [])
+    touching = [d for d in PLAN_DIFFS
                 if rel in M.core_diff_files(ROOT, d, existing_only=True)]
     if touching:
         tmp = tempfile.mkdtemp(prefix="mihrab_csp_")
@@ -322,6 +348,141 @@ def check_webview_csp():
                        f"المحسوبة: {sorted(actual)[0][:16]}…{chr(10)}"
                        "       أعِد حسابَ السطر 8 من index.html: sha256 على جسم البرنامج بعد تسوية LF.")
     return True, f"بصمةُ CSP تطابق البرنامجَ المضمَّن ({len(scripts)} برنامج) [{origin}]"
+
+
+# ‏git معزولٌ عن إعداد من يشغّل L1 — له **وللمنفِّذ** الذي يرث البيئةَ نفسَها: لا autocrlf (يكتب ‏`git apply`
+# ملفّاتِه CRLF على ويندوز فتختلف السلسلةُ بين الأجهزة)، ولا توقيعَ للإيداع (ينتظر عبارةَ المرور بلا طرفيّة)،
+# ولا خطّافات، ولا GIT_DIR موروثٌ يوجّه الأوامرَ إلى مستودعٍ آخر.
+_GIT_ENV = dict({k: v for k, v in os.environ.items() if not k.startswith("GIT_")},
+                GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+
+
+def _git(cwd, *args):
+    return subprocess.run(["git", "-c", "user.name=L1", "-c", "user.email=l1@localhost",
+                           "-c", "commit.gpgsign=false", *args],
+                          cwd=cwd, env=_GIT_ENV, capture_output=True)
+
+
+def _rmtree(path):
+    """‏git يكتب كائناتِه للقراءة فقط، و`rmtree` على ويندوز يتركها صامتًا — فيبقى مجلّدٌ في المؤقّت من كلّ تشغيل."""
+    def _retry(func, p, _exc):
+        try:
+            os.chmod(p, stat.S_IWRITE)
+            func(p)
+        except OSError:
+            pass
+    kw = {"onexc": _retry} if sys.version_info >= (3, 12) else {"onerror": _retry}
+    shutil.rmtree(path, **kw)
+
+
+# ما لا يحقّ لخطوةٍ أن تقوله على منبعٍ نظيف: تحذيرٌ (تطبيقٌ جزئيّ) أو «مطبَّقٌ سلفًا» (وسمُها أدرجته خطوةٌ قبلها،
+# فتخطّت بخروجٍ صفر). يُقارَن بلا تشكيل («لم يُعثر» و«لم تُعثَر» سواء). ويُستثنى من سطور المنفِّذ نفسِه سطرا بدءِ
+# الخطوة وتخطّيها المُعلَن وحدَهما — يُقاسان بالأرقام — لا كلُّ ما بدأ بـ«محراب:».
+_HARAKAT = re.compile("[\u064b-\u0652]")
+_CHAIN_SILENT = ("⚠️", "لم تعثر", "لم يعثر", "غير متوقع", "مسبقا", "سلفا", "⏭️")
+_EXECUTOR_LINE = re.compile(r"^\s*محراب: (⏭️ )?\d+/\d+ ")
+
+
+# سطرُ بدءِ الخطوة كما يكتبه المنفِّذ (‏`_label` في patches/apply.py): «محراب: 07/38 مرقِّع: <المسار> · …». بلا
+# مرساةِ سطر: مرقِّعٌ يطبع بلا سطرٍ جديدٍ يُلصق السطرَ التاليَ بآخر سطوره. وسطرُ التخطّي «محراب: ⏭️ …» لا يطابقه.
+_STEP_RE = re.compile(r"محراب: (\d+)/(\d+) [^:\n]+: (\S+)")
+
+
+def chain_files():
+    """ملفّاتُ المنبع التي تمسّها الخطّةُ كلُّها: أهدافُ المرقِّعات (ومتطلَّباتِها) وملفّاتُ الرُّقَع القائمة."""
+    files = []
+    for path, arg in PLAN_PATCHERS:
+        for rel in _targets_for(path, arg):
+            if rel not in files:
+                files.append(rel)
+    for d in PLAN_DIFFS:
+        for rel in M.core_diff_files(ROOT, d, existing_only=True):
+            if rel not in files:
+                files.append(rel)
+    return files
+
+
+def check_chain():
+    """الخطّةُ كاملةً بترتيبها على شجرةِ git مؤقّتة من المنبع النظيف، بالمنفِّذ نفسِه. يعيد (ok, رسالة).
+
+    الفحصُ المعزولُ أعلاه يقيس كلَّ خطوةٍ على منبعٍ نظيف، والبناءُ يطبّقها متتابعةً: الخطوةُ ترى ما فعلته
+    سابقاتُها. فرقعةُ منبعٍ تنطبق نظيفةً قد لا تنطبق بعد مرقِّعٍ يسبقها على ملفِّها، ومرساةٌ تطابق المنبعَ قد
+    تُمحى برقعة. هذه لا تظهر إلّا في البناء — بعد أربعين دقيقة — ما لم تُشغَّل السلسلةُ هنا.
+    """
+    files = chain_files()
+    tmp = tempfile.mkdtemp(prefix="mihrab_l1_chain_")
+    try:
+        origin = None
+        for rel in files:
+            content, org = _pristine_source(rel)
+            if content is None:
+                return None, f"لا مصدر نظيف لـ{rel}"
+            origin = origin or org
+            dst = os.path.join(tmp, rel.replace("/", os.sep))
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            with open(dst, "w", encoding="utf-8", newline="") as f:
+                f.write(content)
+        # مجلّدُ الأوراق (‏MEDIA في المنفِّذ): خطوةُ `shell_assets` تنسخ إليه ولا تُنشئه، وفي المنبع النظيف لا ملفَّ
+        # فيه تمسّه الخطّة فلا ينشأ بالنسخ أعلاه. فلا يقيس L1 غيابَه؛ تقيسه رسالةُ المنفِّذ في البناء.
+        os.makedirs(os.path.join(tmp, *_A.MEDIA.split("/")), exist_ok=True)
+        for args in (("init", "-q"), ("add", "-A"), ("commit", "-q", "--no-verify", "-m", "منبعٌ نظيف")):
+            r = _git(tmp, *args)
+            if r.returncode != 0:
+                return False, ("تعذّر تجهيزُ شجرة git المؤقّتة (أهو git في PATH؟): "
+                               + r.stderr.decode("utf-8", "replace").strip()[:300])
+        try:
+            r = subprocess.run([sys.executable, "-B", APPLY, "--mode", "check", "--tree", tmp], capture_output=True,
+                               env=dict(_GIT_ENV, PYTHONDONTWRITEBYTECODE="1"), timeout=900)
+        except subprocess.TimeoutExpired:
+            return False, "المنفِّذ لم ينتهِ في 15 دقيقة على السلسلة — خطوةٌ تنتظر مُدخَلًا؟" + _keep_hint(tmp)
+        out = (r.stdout + r.stderr).decode("utf-8", errors="replace")
+        if r.returncode != 0:
+            tail = "\n       ".join(out.strip().splitlines()[-12:])
+            return False, (f"المنفِّذ خرج {r.returncode} على السلسلة:\n       {tail}\n"
+                           "       إن اخضرّت الخطوةُ نفسُها في فحصها المنفرد أعلاه فالعلّةُ في الترتيب: خطوةٌ قبلها "
+                           "في APPLY_STEPS غيّرت ملفَّها." + _keep_hint(tmp))
+        noisy = [ln.strip() for ln in out.splitlines()
+                 if not _EXECUTOR_LINE.match(ln) and any(t in _HARAKAT.sub("", ln) for t in _CHAIN_SILENT)]
+        if noisy:
+            return False, ("خطوةٌ في السلسلة حذّرت أو قالت إنّها مطبَّقةٌ سلفًا على منبعٍ نظيف — تخطّت صامتةً بخروجٍ "
+                           "صفر (وسمُها أدرجته خطوةٌ قبلها؟):\n       " + "\n       ".join(noisy[:6]) + _keep_hint(tmp))
+        # ‏**ما نُفِّذ لا ما أُعلن تخطّيه**: كلُّ خطوةٍ يبدؤها المنفِّذ يسجّلها برقمها ومسارها، فتُقارَن قائمتُها
+        # بالخطّة. والتخطّي في وضع check لِما يحتاج `node_modules` وحدَه، وهو ما يستثنيه L1 أصلًا
+        # (‏L3_BUILD_PATCHERS)؛ وخطوةٌ أخرى لم تُنفَّذ خطوةٌ لم تُقَس، والسلسلةُ «خضراء» بدونها.
+        found = _STEP_RE.findall(out)
+        ran = [p for _i, _n, p in found]
+        want = [path for _kind, path, _arg in M.APPLY_STEPS if path.rsplit("/", 1)[-1] not in M.L3_BUILD_PATCHERS]
+        total = {int(n) for _i, n, _p in found}
+        if ran != want or total - {len(M.APPLY_STEPS)}:
+            lost = [x for x in want if x not in ran]
+            extra = [x for x in ran if x not in want]
+            detail = (" · لم يُنفَّذ: " + " · ".join(lost) if lost else "") + (
+                " · نُفِّذ ما ليس في الخطّة: " + " · ".join(extra) if extra else "") or (
+                " · الترتيبُ غيرُ ترتيب الخطّة" if ran != want else
+                f" · رقّم المنفِّذُ الخطواتِ من {sorted(total)} لا من {len(M.APPLY_STEPS)}")
+            advice = ("\n       خطوةٌ لم تُنفَّذ لم تُقَس. إن كانت تحتاج node_modules (‏TREE_NEEDS في patches/apply.py) "
+                      "فأضِفها إلى L3_BUILD_PATCHERS في patches/manifest.py؛ وإلّا فوضعُ check تخطّى ما لا يحقّ له "
+                      "تخطّيه.") if lost else ""
+            return False, (f"لم يشغّل المنفِّذُ في السلسلة الخطّةَ كما هي (نُفِّذ {len(ran)} من {len(want)} متوقَّعة)"
+                           f"{detail}{advice}" + _keep_hint(tmp))
+        skipped = [x for _kind, x, _arg in M.APPLY_STEPS if x not in ran]
+        note = (" · متخطّاة: " + " · ".join(skipped) + " (تحتاج node_modules؛ يقيسها L2)") if skipped else ""
+        kept = f" · الشجرةُ باقية: {tmp}" if _keep() else ""
+        return True, f"طُبِّقت الخطّةُ متتابعةً: {len(ran)} خطوة على {len(files)} ملفّ{note} [{origin}]{kept}"
+    finally:
+        if not _keep():
+            _rmtree(tmp)
+
+
+def _keep():
+    # ‏`--keep` لا متغيّرٌ بيئيّ وحدَه: صيغةُ `VAR=x cmd` لا تعمل في cmd.exe ولا PowerShell (كـ`--snapshot` أعلاه).
+    return os.environ.get("MIHRAB_L1_KEEP", "").strip() == "1" or "--keep" in sys.argv[1:]
+
+
+def _keep_hint(tmp):
+    if _keep():
+        return f"\n       الشجرةُ باقيةٌ للفحص: {tmp}"
+    return "\n       لإبقاء شجرة السلسلة وفحصِها: python tests/apply/check_anchors.py --keep (ومعه --snapshot إن شئت)"
 
 
 def check_contracts():
@@ -376,8 +537,9 @@ def main():
             print("       شغّل: python tests/apply/refresh_snapshot.py")
         elif pinned:
             print(f"  ✅ وسمُ اللقطة يطابق المثبَّت ({pinned})")
-    for name, mode, _targets in M.PATCHERS:
-        ok, msg = check_patcher(name, mode)
+    for path, arg in PLAN_PATCHERS:
+        name = os.path.basename(path)
+        ok, msg = check_patcher(path, arg)
         if ok is None:
             skipped += 1
             print(f"  ❌ {name}: {msg} — أضِفه إلى اللقطة: python tests/apply/refresh_snapshot.py")
@@ -386,7 +548,7 @@ def main():
         else:
             failed += 1
             print(f"  ❌ {name}: {msg}")
-    for diff in getattr(M, "CORE_DIFFS", []):
+    for diff in PLAN_DIFFS:
         ok, msg = check_core_diff(diff)
         name = os.path.basename(diff)
         if ok is None:
@@ -407,6 +569,16 @@ def main():
         failed += 1
         print(f"  ❌ بصمةُ CSP للـwebview: {msg}")
 
+    ok, msg = check_chain()
+    if ok is None:
+        skipped += 1
+        print(f"  ❌ الخطّةُ كاملةً: {msg} — حدِّث اللقطة: python tests/apply/refresh_snapshot.py")
+    elif ok:
+        print(f"  ✅ الخطّةُ كاملةً: {msg}")
+    else:
+        failed += 1
+        print(f"  ❌ الخطّةُ كاملةً: {msg}")
+
     contracts = check_contracts()
     for ok, msg in contracts:
         if ok is None:
@@ -418,7 +590,7 @@ def main():
             failed += 1
             print(f"  ❌ عقدُ منبع: {msg}")
 
-    total = len(M.PATCHERS) + len(getattr(M, "CORE_DIFFS", [])) + 1 + len(contracts)
+    total = len(PLAN_PATCHERS) + len(PLAN_DIFFS) + 2 + len(contracts)
     print(f"─── {total - failed - skipped}/{total} نجحت، {skipped} بلا مصدرٍ نظيف، {failed} فشل ───")
     return 1 if (failed or skipped) else 0
 

@@ -160,6 +160,8 @@ def main(tree):
         except OSError as e:
             return fail("تعذّر فتح " + path + ": " + str(e))
         if mark in text:
+            # ‏يُطبَع ولا يُتخطّى صامتًا: وسمٌ أدرجته خطوةٌ قبله في الخطّة يُرى في سلسلة L1 لا في الحزمة.
+            print(f"  ⏭️  {rel} — مُرقَّع مسبقًا.")
             continue
         # الشرطُ (‏isMihrabFloatingGap) من رقعة الفجوة: بدونها لا تُصرَّف الشيفرة.
         if rel == LAYOUT_REL and "export function isMihrabFloatingGap(" not in text:

@@ -8,6 +8,7 @@
     python patches/apply.py --dry-run
     python patches/apply.py --mode build --tree <شجرة vscode>
     python patches/apply.py --mode dev   --tree .upstream/vscode
+    python patches/apply.py --mode check --tree <نسخة git مؤقّتة من المنبع>   (يشغّله L1؛ لا تمرِّر .upstream/vscode: يعدّلها)
 
 أنواعُ الخطوات:
   - **مرقِّع**: `python -B <المرقِّع> <الوسيط>` من جذر الشجرة.
@@ -24,9 +25,12 @@
   - `build`: صارم. كلُّ خطوةٍ تُطبَّق أو يتوقّف التطبيقُ عندها.
   - `dev`: للتشغيل الحيّ على شجرةٍ تُزامَن مرارًا. رقعةُ منبعٍ مطبَّقةٌ سلفًا تُتخطّى **باسمها في السجلّ**؛
     وكلُّ ما سواها كالبناء. والمرقِّعاتُ تتخطّى بنفسها ما وجدت وسمَه.
+  - `check`: لـL1 (‏`tests/apply/check_anchors.py`) على نسخةٍ مؤقّتةٍ من المنبع النظيف: كالبناء تمامًا، إلّا أنّ
+    خطوةً تحتاج في الشجرة ما ليس فيها (‏TREE_NEEDS: ‏`node_modules`) تُتخطّى **باسمها ورقمِها في السجلّ** بدلَ أن
+    يتوقّف، فتبقى أرقامُ الخطوات كما في `--dry-run` والبناء.
 
 مَن يستدعيه: البناءُ بوضع `build` — كتلةُ الحقن في build.sh المنبع (‏`build/patch_bundle_extensions.py`) بعد
-‏`cd vscode`، و`build/build.sh` يفحص الخطّةَ قبلها بـ`--dry-run` — والتشغيلُ الحيّ (‏`build/dev_sync.py`) بوضع `dev`.
+‏`cd vscode`، و`build/build.sh` يفحص الخطّةَ قبلها بـ`--dry-run` — والتشغيلُ الحيّ (‏`build/dev_sync.py`) بوضع `dev`، وL1 بوضع `check`.
 والخطُّ العربيّ إن غاب يوقف البناء: لا تُشحن قشرةٌ بخطٍّ بديلٍ صامت.
 
 **لا تخطّيَ صامتًا في أيّ وضع.** قبل أن تُمسّ الشجرة يُتحقَّق أنّ كلَّ ملفٍّ في الخطّة موجود (المرقِّعات
@@ -277,13 +281,21 @@ def run(steps, m, root, tree, mode):
     missing = [(p, need, how) for k, p, _a in steps if k == "patcher"
                for base, (need, how) in TREE_NEEDS.items() if p.rsplit("/", 1)[-1] == base
                if not os.path.isfile(os.path.join(tree, *need.split("/")))]
-    if missing:
+    skip = {}
+    if missing and mode == "check":
+        # شجرةُ L1 من ملفّات المنبع التي تمسّها الخطّة، لا مستودعٌ مثبَّتُ الحزم: ما يحتاج الحزمَ يقيسه L2.
+        # يُتخطّى في موضعه من الحلقة، فلا تتغيّر أرقامُ ما بعده عن `--dry-run`.
+        skip = {p: need for p, need, _how in missing}
+    elif missing:
         for p, need, how in missing:
             print(f"محراب: {p} يحتاج {need} في الشجرة ولا يجده — {how}. لم تُمَسّ الشجرة.", file=sys.stderr)
         return 2
     n = len(steps)
     for i, step in enumerate(steps, 1):
         kind, path, arg = step
+        if kind == "patcher" and path in skip:
+            log(f"محراب: ⏭️ {_label(i, n, step)} — يحتاج {skip[path]} ولا حزمَ في شجرة check فيُتخطّى (يقيسه L2)")
+            continue
         log(f"محراب: {_label(i, n, step)}")
         try:
             if kind == "patcher":
@@ -298,16 +310,21 @@ def run(steps, m, root, tree, mode):
             sys.stdout.flush()
             print(f"محراب: فشلت الخطوةُ {_label(i, n, step)}\n   {e}", file=sys.stderr)
             return 1
-    log(f"محراب: طُبِّقت خطواتُ الطبقة الثالثة كلُّها ({n}) — وضع {mode}")
+    if skip:
+        log(f"محراب: طُبِّقت خطواتُ الطبقة الثالثة ({n - len(skip)} من {n}، والمتخطّى ما يحتاج الحزم) — وضع {mode}")
+    else:
+        log(f"محراب: طُبِّقت خطواتُ الطبقة الثالثة كلُّها ({n}) — وضع {mode}")
     return 0
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="منفِّذُ الطبقة الثالثة: يطبّق APPLY_STEPS على شجرة vscode "
-                                             "(يستدعيه البناءُ من كتلة الحقن، والتشغيلُ الحيّ من dev_sync)")
-    ap.add_argument("--mode", choices=("build", "dev"), default="build",
+                                             "(يستدعيه البناءُ من كتلة الحقن، والتشغيلُ الحيّ من dev_sync، "
+                                             "وL1 بوضع check)")
+    ap.add_argument("--mode", choices=("build", "dev", "check"), default="build",
                     help="build (الافتراضيّ): صارم، والرقعةُ المطبَّقةُ سلفًا فشل · "
-                         "dev: تُتخطّى مُعلَنةً باسمها (لشجرةٍ تُزامَن مرارًا)")
+                         "dev: تُتخطّى مُعلَنةً باسمها (لشجرةٍ تُزامَن مرارًا) · "
+                         "check: كالبناء على نسخةٍ مؤقّتة (يشغّله L1)، وما يحتاج node_modules يُتخطّى باسمه")
     ap.add_argument("--tree", help="جذرُ شجرة مصدر vscode")
     ap.add_argument("--dry-run", action="store_true", help="اطبع الخطّةَ وتحقّق من ملفّاتها بلا تنفيذ")
     a = ap.parse_args(argv)

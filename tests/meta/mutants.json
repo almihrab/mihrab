@@ -4764,8 +4764,8 @@
       "guardFile": "tests/apply/check_anchors.py",
       "guard": "python tests/apply/check_anchors.py --snapshot",
       "file": "build/patch_floating_gap.py",
-      "old": "        if mark in text:\n            continue\n",
-      "new": "        if mark in text or path.endswith(\".css\"):\n            continue\n",
+      "old": "        if mark in text:\n",
+      "new": "        if mark in text or path.endswith(\".css\"):\n",
       "expect": "وهو مُعلَنٌ في أهداف المُرقِّع",
       "why": "[القسم 2 — فجوةُ البطاقات] مُرقِّعٌ يتخطّى أحدَ ملفّاته صامتًا: كان L1 يكتفي بتغيّر ملفٍّ واحد («طبَّق 1 ملفّ») فيقبل نصفَ رقعة (مراجعةُ الاختبارات M09/M10). عامٌّ لكلّ مرقِّعات الجذر."
     },
@@ -15299,8 +15299,8 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "patches/apply.py",
-      "old": "    n = len(steps)\n    for i, step in enumerate(steps, 1):\n        kind, path, arg = step\n        log(f\"محراب: ",
-      "new": "    n = len(steps)\n    for i, step in enumerate(reversed(steps), 1):\n        kind, path, arg = step\n        log(f\"محراب: ",
+      "old": "    n = len(steps)\n    for i, step in enumerate(steps, 1):\n        kind, path, arg = step\n        if kind == \"patcher\" and path in skip:",
+      "new": "    n = len(steps)\n    for i, step in enumerate(reversed(steps), 1):\n        kind, path, arg = step\n        if kind == \"patcher\" and path in skip:",
       "expect": "بترتيب الجدول ووسائطه",
       "why": "[L3-03] المنفِّذ لا يحترم ترتيبَ الجدول: البطاقةُ قبل الفجوة التي تستعملها، وmenu_tokens قبل menu_rtl."
     },
@@ -15429,8 +15429,8 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "patches/apply.py",
-      "old": "choices=(\"build\", \"dev\"), default=\"build\",",
-      "new": "choices=(\"build\", \"dev\"), default=\"dev\",",
+      "old": "choices=(\"build\", \"dev\", \"check\"), default=\"build\",",
+      "new": "choices=(\"build\", \"dev\", \"check\"), default=\"dev\",",
       "expect": "سطرُ الأوامر لا يمرّر الوضع",
       "why": "[L3-03] افتراضُ سطر الأوامر dev: بناءٌ نسي --mode يتخطّى رقعةً مطبَّقةً سلفًا بدل أن يفشل."
     },
@@ -15449,8 +15449,8 @@
       "guardFile": "tests/static/lint_patchers.py",
       "guard": "python tests/static/lint_patchers.py",
       "file": "patches/apply.py",
-      "old": "    if missing:\n        for p, need, how in missing:",
-      "new": "    if False:\n        for p, need, how in missing:",
+      "old": "    elif missing:\n        for p, need, how in missing:",
+      "new": "    elif False:\n        for p, need, how in missing:",
       "expect": "مرقِّعُ xterm بلا node_modules",
       "why": "[L3-03] شجرةٌ بلا npm ci: يسقط مرقِّعُ xterm بعد ستّ خطواتٍ مسّت الشجرة، بدل رفضٍ قبلها يقول ما الناقص."
     },
@@ -18158,6 +18158,96 @@
       "why": "[LIC-01] جملةُ README تفترق عن جملة المثبِّت: صيغتان للرخصة.",
       "guardFile": "tests/static/test_license.py",
       "guard": "python tests/static/test_license.py"
+    },
+    {
+      "id": "l1-chain-prereq-after",
+      "guardFile": "tests/apply/check_anchors.py",
+      "guard": "python tests/apply/check_anchors.py --snapshot",
+      "file": "patches/manifest.py",
+      "old": "    (\"patcher\", \"build/patch_floating_gap.py\", \".\"),\n    # شريطُ الأنشطة بطاقةٌ مستقلّةٌ مع سمتَي محراب (تصميمُ الزجاج السائل، القسم 3): شروطُ الالتصاق الثلاثةُ في\n    # الشيفرة وقواعدُه في الورقة تُبوَّب بشرط الفجوة نفسِه (‏isMihrabFloatingGap) — فتتطلّب رقعةَ الفجوة قبلها.\n    (\"patcher\", \"build/patch_activitybar_card.py\", \".\"),\n",
+      "new": "    # شريطُ الأنشطة بطاقةٌ مستقلّةٌ مع سمتَي محراب (تصميمُ الزجاج السائل، القسم 3): شروطُ الالتصاق الثلاثةُ في\n    # الشيفرة وقواعدُه في الورقة تُبوَّب بشرط الفجوة نفسِه (‏isMihrabFloatingGap) — فتتطلّب رقعةَ الفجوة قبلها.\n    (\"patcher\", \"build/patch_activitybar_card.py\", \".\"),\n    (\"patcher\", \"build/patch_floating_gap.py\", \".\"),\n",
+      "expect": "الخطّةُ كاملةً: المنفِّذ خرج",
+      "why": "[L3-03] مرقِّعٌ يُنقل بعد ما يتطلّبه: الفحصُ المعزولُ يطبّق المتطلَّبَ بنفسه أوّلًا فيخضرّ، والبناءُ يطبّق الخطّةَ بترتيبها فيسقط عند بطاقة الأنشطة بعد أربعين دقيقة. السلسلةُ في L1 تراه قبلها."
+    },
+    {
+      "id": "apply-check-skips-all",
+      "guardFile": "tests/apply/check_anchors.py",
+      "guard": "python tests/apply/check_anchors.py --snapshot",
+      "file": "patches/apply.py",
+      "old": "        skip = {p: need for p, need, _how in missing}\n",
+      "new": "        skip = {s[1]: \"?\" for s in steps if s[0] == \"patcher\"}\n",
+      "expect": "لم يشغّل المنفِّذُ في السلسلة الخطّةَ كما هي",
+      "why": "[L3-03] وضعُ check يتخطّى أكثرَ ممّا يحتاج node_modules: السلسلةُ تطبّق الرُّقَعَ وحدها وتقول «خضراء» عن خطّةٍ لم تُشغَّل مرقِّعاتُها."
+    },
+    {
+      "id": "apply-check-skip-in-build",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/apply.py",
+      "old": "    if missing and mode == \"check\":\n",
+      "new": "    if missing and mode != \"dev\":\n",
+      "expect": "مرقِّعُ xterm بلا node_modules في الشجرة لم يوقف التطبيقَ",
+      "why": "[L3-03] تخطّي وضع check يتسرّب إلى البناء: شجرةٌ بلا npm ci تُبنى بلا اتّجاه xterm، والسجلُّ سطرُ تخطٍّ بين أربعين خطوة بدلَ توقّفٍ قبل أن تُمسّ."
+    },
+    {
+      "id": "apply-check-skip-unnamed",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/apply.py",
+      "old": "            log(f\"محراب: ⏭️ {_label(i, n, step)} — يحتاج {skip[path]} ولا حزمَ في شجرة check فيُتخطّى (يقيسه L2)\")\n",
+      "new": "            log(f\"محراب: ⏭️ خطوةٌ تحتاج {skip[path]} ولا حزمَ في شجرة check فتُتخطّى (يقيسه L2)\")\n",
+      "expect": "تخطّى مرقِّعَ xterm بلا سطرٍ يسمّيه",
+      "why": "[L3-03] تخطٍّ لا يسمّي خطوتَه: لا يُعرف من السجلّ ما لم يُقَس، ولا يستطيع L1 أن يتحقّق أنّه xterm وحدَه."
+    },
+    {
+      "id": "apply-check-skip-in-dev",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/apply.py",
+      "old": "    if missing and mode == \"check\":\n",
+      "new": "    if missing and mode != \"build\":\n",
+      "expect": "وضعُ dev تخطّى مرقِّعَ xterm",
+      "why": "[L3-03] تخطّي وضع check يتسرّب إلى التشغيل الحيّ: ‏dev_sync بلا npm ci يُشغِّل محرّرًا بلا اتّجاه xterm، وسطرُ التخطّي يغرق بين سطور المزامنة."
+    },
+    {
+      "id": "apply-check-renumbers",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py",
+      "file": "patches/apply.py",
+      "old": "        skip = {p: need for p, need, _how in missing}\n",
+      "new": "        skip = {p: need for p, need, _how in missing}\n        steps = [s for s in steps if s[1] not in skip]\n",
+      "expect": "بلا سطرٍ يسمّيه برقمه",
+      "why": "[L3-03] وضعُ check يحذف المتخطّى من الخطّة قبل الترقيم: كلُّ رقمٍ بعده ينقص واحدًا عن ‎--dry-run‎، فمن يقرأ «فشلت الخطوةُ 20» في L1 يفتح خطوةً أخرى."
+    },
+    {
+      "id": "l1-chain-marker-collision",
+      "guardFile": "tests/apply/check_anchors.py",
+      "guard": "python tests/apply/check_anchors.py --snapshot",
+      "file": "build/patch_menu_tokens.py",
+      "old": "MARK = \"mihrab-menu-tokens\"\n",
+      "new": "MARK = \"mihrab-rtl-menu\"\n",
+      "expect": "قالت إنّها مطبَّقةٌ سلفًا",
+      "why": "[L3-03] وسمُ مرقِّعٍ جزءٌ من وسمٍ يُدرجه مرقِّعٌ قبله على الملفّ نفسِه (‏menu_rtl ثمّ menu_tokens): معزولًا يطبّق ويخضرّ، وفي البناء يرى الوسمَ فيقول «مُرقَّع مسبقًا» ويخرج بصفر — قائمةٌ بلا متغيّرات الزجاج، ولا سطرَ أحمر."
+    },
+    {
+      "id": "l1-plan-diffs-typo",
+      "guardFile": "tests/apply/check_anchors.py",
+      "guard": "python tests/apply/check_anchors.py --snapshot",
+      "file": "tests/apply/check_anchors.py",
+      "old": "PLAN_DIFFS = [path for kind, path, _arg in M.APPLY_STEPS if kind == \"diff\"]\n",
+      "new": "PLAN_DIFFS = [path for kind, path, _arg in M.APPLY_STEPS if kind == \"diffs\"]\n",
+      "expect": "الخطّةُ كاملةً",
+      "why": "[L3-03] خطأٌ في مُرشِّح الخطّة يُفرغ رُقَعَ المنبع من L1: تختفي فحوصُها المنفردة ويصغر المجموعُ ولا يحمرّ شيء — إلّا السلسلة، التي تطبّقها على شجرةٍ بلا ملفّاتها."
+    },
+    {
+      "id": "l1-chain-silent-skip",
+      "guardFile": "tests/apply/check_anchors.py",
+      "guard": "python tests/apply/check_anchors.py --snapshot",
+      "file": "build/patch_glass_window_controls.py",
+      "old": "MARK = \"mihrab-glass-window-controls\"\n",
+      "new": "MARK = \"mihrab-titlebar-card\"\n",
+      "expect": "قالت إنّها مطبَّقةٌ سلفًا",
+      "why": "[L3-03] وسمُ أزرار النافذة يطابق وسمًا يُدرجه شريطُ العنوان قبله في titlebarPart.ts: معزولًا يطبّق ويخضرّ، وفي البناء يتخطّى الملفَّ — وكان يتخطّاه بلا سطرٍ واحد، فلا يراه حتّى فحصُ التحذيرات في السلسلة."
     }
   ]
 }

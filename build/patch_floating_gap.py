@@ -255,6 +255,8 @@ def main(tree):
         except OSError as e:
             return fail("تعذّر فتح " + path + ": " + str(e))
         if mark in text:
+            # ‏يُطبَع ولا يُتخطّى صامتًا: وسمٌ أدرجته خطوةٌ قبله في الخطّة يُرى في سلسلة L1 لا في الحزمة.
+            print(f"  ⏭️  {rel} — مُرقَّع مسبقًا.")
             continue
         # ‏`mihrab-floating-gap` ليس جزءًا من `mihrab-theme-gap`، فلا التباسَ بين الوسمين.
         if OLD_MARK in text:

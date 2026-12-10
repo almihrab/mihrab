@@ -103,7 +103,9 @@ def main() -> int:
     changed = False
     for mark, anchor, replacement in EDITS:
         if mark in text:
-            continue  # مُطبَّق مسبقًا
+            # ‏يُطبَع ولا يُتخطّى صامتًا: وسمٌ أدرجته خطوةٌ قبله في الخطّة يُرى في سلسلة L1 لا في الحزمة.
+            print(f"  ⏭️  menu.ts: {mark} — مُطبَّق مسبقًا.")
+            continue
         a = anchor.replace("\n", nl)
         if a not in text:
             print(f"⚠️ لم تُعثَر مرساة «{mark}» في menu.ts — ربّما تغيّر المنبع.", file=sys.stderr)
