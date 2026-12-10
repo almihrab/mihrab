@@ -171,6 +171,9 @@ APPLY_STEPS = [
     # المثبِّت)، فلا يذكر محرابًا. ينسخ `LICENSE` المستودع فوقه — ويرفض إن سقط منه صاحبُ حقٍّ في رخصة المنبع —
     # ويكتب صفحةَ المثبِّت RTF بعربيّةٍ سليمة، ويوجّه `code.iss` إليها لكلّ لغة.
     ("patcher", "build/patch_license.py", "."),
+    # هالةُ شعار صفحة الدخول بحساب GitHub [BR-08]: لونُ ‎drop-shadow‎ في ‎auth.css‎ (أزرقُ VS Code) ← تيلُ القوس،
+    # وقاعدةُ ‎prefers-reduced-motion‎ للحركة.
+    ("patcher", "build/patch_github_auth_halo.py", "extensions/github-authentication/media/auth.css"),
     # ‏`patch_esbuild_fileurl.py` [م-٣٢] تقاعد مع ترقية 1.143: المنبعُ اعتمد الإصلاحَ
     # نفسَه حرفيًّا (`fileURLToPath(import.meta.resolve('typescript'))`)، فصار المرقِّعُ
     # لا يغيّر شيئًا — وأمسك L1 ذلك («لم يتغيّر أيّ ملفّ»).

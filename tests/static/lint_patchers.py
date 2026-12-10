@@ -5635,6 +5635,159 @@ def _l2_ms_loopback_selftest():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+_GITHUB_HALO_PATCHER = "build/patch_github_auth_halo.py"
+_GITHUB_HALO_TARGET = "extensions/github-authentication/media/auth.css"
+# لونا هالة المنبع بأيّ صيغة (‏rgba/rgb بفواصل أو مسافات، أو سداسيّ).
+_GITHUB_HALO_VSCODE = re.compile(r"rgba?\(\s*0\s*[,\s]\s*122\s*[,\s]\s*204\b|rgba?\(\s*36\s*[,\s]\s*191\s*[,\s]\s*165\b"
+                   r"|#007acc(?:[0-9a-f]{2})?\b|#24bfa5(?:[0-9a-f]{2})?\b", re.I)
+_GITHUB_HALO_EXTRA = "\n.vscode-icon:hover {\n\tfilter: drop-shadow(0 8px 24px rgba(0,122,204,.4));\n}\n"
+
+
+def _github_halo_module():
+    import importlib.util
+    _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True
+    try:
+        spec = importlib.util.spec_from_file_location(
+            "_mihrab_patch_github_auth_halo", os.path.join(ROOT, *_GITHUB_HALO_PATCHER.split("/")))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+    finally:
+        sys.dont_write_bytecode = _dwb
+    return mod
+
+
+def _github_halo_errors(patched):
+    """أخطاءُ ورقةٍ مرقَّعة: لونا هالة VS Code غائبان، والمتغيّراتُ الثمانية بتيل القوس، وقاعدةُ تقليل الحركة حاضرة."""
+    errs = []
+    css = re.sub(r"\s+", " ", patched)
+    left = _GITHUB_HALO_VSCODE.search(css)
+    if left:
+        errs.append(f"لونُ هالة VS Code «{left.group(0)}» باقٍ")
+    h = B.BRANDING_GITHUB_AUTH_HALO
+    teal = ", ".join(str(int(h[i:i + 2], 16)) for i in (1, 3, 5))
+    for p in ("", "insiders-"):
+        for n in (0, 50, 70, 100):
+            got = len(re.findall(rf"--vscode-{p}filter-{n}: drop-shadow\([^;()]*rgba\({re.escape(teal)},", css))
+            if got != 1:
+                errs.append(f"--vscode-{p}filter-{n} بتيل القوس ‏rgba({teal}, …): {got} لا 1")
+    if not re.search(r"@media \(prefers-reduced-motion: reduce\) \{ \.vscode-icon \{ animation: none; "
+                     r"filter: var\(--vscode-filter-100\); \} \}", css):
+        errs.append("لا قاعدةَ prefers-reduced-motion تُوقف الحركةَ وتُبقي الهالةَ كاملة")
+    return errs
+
+
+@check("هالةُ صفحة دخول GitHub [BR-08]: المرقِّعُ في الخطّة، ويلوّن في اللقطة الهالةَ بتيل القوس ويضيف تقليلَ الحركة، ومرّتين كمرّة")
+def _github_halo_wired():
+    import tempfile
+    step = ("patcher", _GITHUB_HALO_PATCHER, _GITHUB_HALO_TARGET)
+    assert step in list(M.APPLY_STEPS), f"لا خطوةَ {step} في APPLY_STEPS — هالةُ صفحة GitHub بأزرق VS Code [BR-08]"
+    mod = _github_halo_module()
+    # الهالةُ امتدادُ القوس: لونُها لونُ خطِّ الشعار الذي تحيط به (‏code-icon.svg في الصفحة).
+    logo_src = [s_ for s_, d in B.BRANDING_AUTH_ASSETS if d.endswith("/code-icon.svg")]
+    assert len(logo_src) == 1, f"لا صفَّ code-icon.svg واحدًا في BRANDING_AUTH_ASSETS: {logo_src}"
+    strokes = {c.upper() for c in re.findall(r'stroke="(#[0-9A-Fa-f]{6})"', _read(os.path.join(ROOT, *logo_src[0].split("/"))))}
+    assert B.BRANDING_GITHUB_AUTH_HALO.upper() in strokes, (
+        f"BRANDING_GITHUB_AUTH_HALO ({B.BRANDING_GITHUB_AUTH_HALO}) ليس لونَ خطِّ شعار الصفحة {logo_src[0]} "
+        f"{sorted(strokes)} — هالةٌ بلونٍ ثانٍ حول القوس")
+    assert mod.halo() == B.BRANDING_GITHUB_AUTH_HALO, f"المرقِّعُ لا يقرأ اللونَ من BRANDING_GITHUB_AUTH_HALO ({mod.halo()})"
+    snap = _read(os.path.join(ROOT, "tests", "apply", "snapshot", *_GITHUB_HALO_TARGET.split("/")))
+    assert _github_halo_errors(snap), "اللقطةُ نفسُها تجتاز فحصَ الورقة المرقَّعة — الفحصُ لا يعضّ"
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "auth.css")
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            f.write(snap)
+        texts = []
+        for _ in range(2):
+            r = subprocess.run([sys.executable, "-B", os.path.join(ROOT, _GITHUB_HALO_PATCHER), path],
+                               capture_output=True)
+            assert r.returncode == 0, (
+                f"{_GITHUB_HALO_PATCHER} فشل على اللقطة: {r.stderr.decode('utf-8', 'replace')[:200]}")
+            texts.append(_read(path))
+    errs = _github_halo_errors(texts[0])
+    assert not errs, "ورقةُ GitHub المرقَّعة [BR-08]: " + " · ".join(errs)
+    assert texts[0] == texts[1], f"{_GITHUB_HALO_PATCHER} غيّر الورقةَ في تشغيله الثاني — ليس idempotent"
+    # ما لم يُقرأ لا يُرقَّع: متغيّرٌ غائبٌ أو مكرّر، أو قاعدةُ تقليل حركةٍ سلفًا، تُفشل المرقِّعَ لا تُرقِّع نصفَها.
+    first = re.search(r"\t--vscode-filter-50:[^\n]*\n", snap).group(0)
+    for label, broken in (("متغيّرٌ غائب", snap.replace(first, "", 1)),
+                          ("متغيّرٌ مكرّر", snap.replace(first, first + first, 1)),
+                          ("متغيّرٌ لا نعرفه", snap.replace(first, first + first.replace("filter-50", "filter-25"), 1)),
+                          ("بلا .vscode-icon", snap.replace(".vscode-icon {", ".code-icon {", 1)),
+                          ("تقليلُ حركةٍ سلفًا", snap + "\n@media (prefers-reduced-motion: reduce) {}\n"),
+                          ("قاعدةٌ مضافة بأزرق VS Code", snap + _GITHUB_HALO_EXTRA)):
+        assert broken != snap, f"حالةُ «{label}» لم تغيّر اللقطة — تغيّرت الورقةُ في المنبع؟"
+        _t, err = mod.patch(broken)
+        assert err, f"{_GITHUB_HALO_PATCHER} يرقّع ورقةً فيها «{label}» بدل أن يفشل"
+    # اللونُ من halo() لا ثابتٌ في المرقِّع: لونٌ آخر صالحٌ يبلغ المتغيّراتِ الثمانية، ولونٌ ليس ‎#RRGGBB‎ يُفشله.
+    saved = mod.halo
+    try:
+        mod.halo = lambda: "#123456"
+        other, err = mod.patch(snap)
+        mod.halo = lambda: "teal"
+        _t, bad = mod.patch(snap)
+    finally:
+        mod.halo = saved
+    assert not err and other.count("rgba(18, 52, 86,") == 8, (
+        f"{_GITHUB_HALO_PATCHER} لا يقرأ اللونَ من halo(): ‎#123456‎ بلغ {other.count('rgba(18, 52, 86,')} متغيّرًا لا 8 ({err})")
+    assert bad, f"{_GITHUB_HALO_PATCHER} يقبل لونًا ليس ‎#RRGGBB‎ بدل أن يفشل"
+    inj = _read(os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    assert re.search(r"^@check\(.*\)\ndef _github_auth_halo_shipped\(\):", inj, re.M), \
+        "لا شاهدَ L2 لهالة صفحة GitHub في check_injected.py [BR-08]"
+
+
+@check("مِجَسُّ L2 لهالة صفحة GitHub يعضّ على حزمٍ وهميّة (مرقَّعة · CRLF · منبعيّة · بلا تقليل حركة · غياب)")
+def _l2_github_halo_selftest():
+    import contextlib
+    import importlib.util
+    import io
+    import shutil
+    import tempfile
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_gh", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    snap = _read(os.path.join(ROOT, "tests", "apply", "snapshot", *_GITHUB_HALO_TARGET.split("/")))
+    patched, err = _github_halo_module().patch(snap)
+    assert not err, err
+    tmp = tempfile.mkdtemp()
+    try:
+        L2.APP = tmp
+        css = os.path.join(tmp, *L2._GITHUB_AUTH_CSS.split("/"))
+
+        def ok(text):
+            shutil.rmtree(os.path.join(tmp, "extensions"), ignore_errors=True)
+            if text is not None:
+                os.makedirs(os.path.dirname(css), exist_ok=True)
+                with open(css, "w", encoding="utf-8", newline="") as f:
+                    f.write(text)
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    L2._github_auth_halo_shipped()
+                return True
+            except AssertionError:
+                return False
+        no_motion = patched[:patched.index("/* mihrab-github-halo */")] + "/* mihrab-github-halo */\n"
+        cases = (
+            ("مرقَّعة", True, patched),
+            ("مرقَّعة بنهايات CRLF (‏Windows)", True, patched.replace("\n", "\r\n")),
+            ("ورقةُ المنبع", False, snap),
+            ("الوسمُ بلا قاعدة تقليل الحركة", False, no_motion),
+            ("فرعُ insiders بلونه الأصليّ", False,
+             re.sub(r"(--vscode-insiders-filter-100:[^;]*rgba\()[^,]+,[^,]+,[^,]+", r"\g<1>36, 191, 165", patched)),
+            ("قاعدةٌ مضافة بأزرق VS Code (‏rgba بلا مسافات)", False, patched + _GITHUB_HALO_EXTRA),
+            ("لا ورقة", False, None),
+        )
+        for label, want, text in cases:
+            assert ok(text) == want, f"مِجَسُّ L2 لهالة صفحة GitHub {'يرفض' if want else 'يقبل'} حالةَ «{label}»"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    # تعبيرُ لون VS Code مكتوبٌ في ثلاثة مواضع عمدًا (المرقِّعُ وL0 وL2 مستقلّة): توسيعُ واحدٍ يُلزم الباقيَين.
+    forms = {"المرقِّع": _github_halo_module().VSCODE, "L0": _GITHUB_HALO_VSCODE, "L2": L2._GITHUB_HALO_VSCODE}
+    drift = {k: (r.pattern, r.flags) for k, r in forms.items()}
+    assert len(set(drift.values())) == 1, (
+        "تعبيرُ لون VS Code يختلف بين المرقِّع وL0 وL2 — ما يرفضه المرقِّعُ غيرُ ما يقيسه الفحص: "
+        + " · ".join(f"{k}: {v[0][:60]}…" for k, v in drift.items()))
+
+
 @check("مِجَسّا L2 لأصول الوكلاء وصفحة GitHub يعضّان على حزمٍ وهميّة، صفًّا صفًّا (سليمة · أصلُ VSCodium · تبديل · غياب)")
 def _l2_sessions_auth_selftest():
     import contextlib

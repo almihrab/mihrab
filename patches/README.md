@@ -97,6 +97,7 @@ patches/
 │     │  patch_installer_arabic.py
 │     │  patch_ms_loopback.py            ← صفحةُ دخول Microsoft: قوسُ محراب واسمُه وموقعُه في القالب المضمَّن
 │     │  patch_license.py               ← رخصةُ LICENSE في التطبيق وصفحةِ المثبِّت
+│     │  patch_github_auth_halo.py       ← صفحةُ دخول GitHub: هالةُ الشعار بتيل القوس، وتقليلُ الحركة
 │     └─ config_folder/
 │           patch_config_folder.py
 │           mihrabConfigFolder.ts

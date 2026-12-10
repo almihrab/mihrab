@@ -18248,6 +18248,166 @@
       "new": "MARK = \"mihrab-titlebar-card\"\n",
       "expect": "قالت إنّها مطبَّقةٌ سلفًا",
       "why": "[L3-03] وسمُ أزرار النافذة يطابق وسمًا يُدرجه شريطُ العنوان قبله في titlebarPart.ts: معزولًا يطبّق ويخضرّ، وفي البناء يتخطّى الملفَّ — وكان يتخطّاه بلا سطرٍ واحد، فلا يراه حتّى فحصُ التحذيرات في السلسلة."
+    },
+    {
+      "id": "gh-halo-step-dropped",
+      "file": "patches/manifest.py",
+      "old": "    (\"patcher\", \"build/patch_github_auth_halo.py\", \"extensions/github-authentication/media/auth.css\"),\n",
+      "new": "",
+      "expect": "هالةُ صفحة GitHub بأزرق VS Code",
+      "why": "[BR-08] الخطوةُ تسقط من الخطّة فلا تُرقَّع الورقة، وهالةُ شعار صفحة GitHub بأزرق VS Code حول قوسنا، والبناءُ أخضر.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "gh-halo-color-kept",
+      "file": "build/patch_github_auth_halo.py",
+      "old": "    color = rgb(halo())\n",
+      "new": "    color = \"0, 122, 204\"\n",
+      "expect": "خارج متغيّرات الهالة",
+      "why": "[BR-08] المرقِّعُ يعيد كتابةَ لون VS Code نفسِه: الوسمُ والقاعدةُ حاضران والهالةُ زرقاء.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "gh-halo-insiders-skipped",
+      "file": "build/patch_github_auth_halo.py",
+      "old": "    text = DECL.sub(lambda m: m.group(\"name\") + m.group(\"pre\") + color + m.group(\"post\"), text)\n",
+      "new": "    text = DECL.sub(lambda m: m.group(0) if \"insiders\" in m.group(\"name\") else m.group(\"name\") + m.group(\"pre\") + color + m.group(\"post\"), text)\n",
+      "expect": "خارج متغيّرات الهالة",
+      "why": "[BR-08] فرعُ Insiders يبقى بأخضرَ مزرقّ: اسمٌ يحوي «insiders» يُظهر لونًا غيرَ لوننا.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "gh-halo-motion-dropped",
+      "file": "build/patch_github_auth_halo.py",
+      "old": "        \"\\t\\tanimation: none;\\n\"\n",
+      "new": "",
+      "expect": "لا قاعدةَ prefers-reduced-motion تُوقف الحركةَ",
+      "why": "[BR-08] القاعدةُ تُضاف بلا ‎animation: none‎: من طلب تقليلَ الحركة يرى الشعارَ يصعد.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "gh-halo-count-lenient",
+      "file": "build/patch_github_auth_halo.py",
+      "old": "        if found.count(name) != 1:\n",
+      "new": "        if found.count(name) == 0:\n",
+      "expect": "يرقّع ورقةً فيها «متغيّرٌ مكرّر»",
+      "why": "[BR-08] ورقةٌ تغيّرت في المنبع (متغيّرٌ مكرّر) تُرقَّع بدل أن يفشل البناء.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "gh-halo-unknown-allowed",
+      "file": "build/patch_github_auth_halo.py",
+      "old": "    if unknown:\n",
+      "new": "    if False:\n",
+      "expect": "يرقّع ورقةً فيها «متغيّرٌ لا نعرفه»",
+      "why": "[BR-08] متغيّرُ هالةٍ جديدٌ في المنبع يُلوَّن صامتًا بدل أن يُقرأ ويُراجَع.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "gh-halo-reduced-guard-dropped",
+      "file": "build/patch_github_auth_halo.py",
+      "old": "    if REDUCED in text:\n",
+      "new": "    if False:\n",
+      "expect": "يرقّع ورقةً فيها «تقليلُ حركةٍ سلفًا»",
+      "why": "[BR-08] المنبعُ يضيف قاعدتَه فنضيف ثانيةً فوقها بلا مراجعة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "gh-halo-not-logo-color",
+      "file": "assets/branding/manifest.py",
+      "old": "BRANDING_GITHUB_AUTH_HALO = \"#1E8A79\"\n",
+      "new": "BRANDING_GITHUB_AUTH_HALO = \"#007ACC\"\n",
+      "expect": "ليس لونَ خطِّ شعار الصفحة",
+      "why": "[BR-08] لونُ الهالة يفترق عن لون القوس الذي تحيط به: هالةٌ بلونٍ ثانٍ (هنا أزرقُ VS Code بعينه).",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "gh-halo-l2-dropped",
+      "file": "tests/bundle/check_injected.py",
+      "old": "def _github_auth_halo_shipped():\n",
+      "new": "def _github_auth_halo_shipped_off():\n",
+      "expect": "لا شاهدَ L2 لهالة صفحة GitHub",
+      "why": "[BR-08] لا تُقاس الورقةُ المشحونة: المرقِّعُ يعمل في L1 والحزمةُ بهالة VS Code، والبناءُ أخضر.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "gh-halo-l2-ws-raw",
+      "file": "tests/bundle/check_injected.py",
+      "old": "    css = re.sub(r\"\\s+\", \" \", _readtext(path))\n    assert \"/* mihrab-github-halo */\"",
+      "new": "    css = _readtext(path)\n    assert \"/* mihrab-github-halo */\"",
+      "expect": "يرفض حالةَ «مرقَّعة»",
+      "why": "[BR-08] L2 يقرأ الورقةَ بمسافاتها (‏tab وCRLF) فلا يجد القاعدةَ المكتوبة على أسطر، فيحمرّ كلُّ بناءٍ سليم.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "gh-halo-l2-motion-unchecked",
+      "file": "tests/bundle/check_injected.py",
+      "old": "    assert re.search(r\"@media \\(prefers-reduced-motion: reduce\\) \\{ \\.vscode-icon \\{ animation: none;\", css), (\n",
+      "new": "    assert True or re.search(r\"@media \\(prefers-reduced-motion: reduce\\) \\{ \\.vscode-icon \\{ animation: none;\", css), (\n",
+      "expect": "يقبل حالةَ «الوسمُ بلا قاعدة تقليل الحركة»",
+      "why": "[BR-08] الحزمةُ تُشحن بالهالة دون قاعدة تقليل الحركة، وL2 أخضر.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "gh-halo-color-hardcoded",
+      "file": "build/patch_github_auth_halo.py",
+      "old": "    color = rgb(halo())\n",
+      "new": "    color = rgb(\"#1E8A79\")\n",
+      "expect": "لا يقرأ اللونَ من halo()",
+      "why": "[BR-08] اللونُ ثابتٌ في المرقِّع: تغييرُ BRANDING_GITHUB_AUTH_HALO (أو لونِ القوس معه) لا يبلغ الصفحة، والفحوصُ خضر لأنّ القيمةَ اليومَ واحدة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "gh-halo-leftover-allowed",
+      "file": "build/patch_github_auth_halo.py",
+      "old": "    if left:\n",
+      "new": "    if False:\n",
+      "expect": "يرقّع ورقةً فيها «قاعدةٌ مضافة بأزرق VS Code»",
+      "why": "[BR-08] قاعدةٌ يضيفها المنبعُ بأزرق VS Code خارج المتغيّرات تُشحن، والوسمُ يقول «رُقِّع».",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "gh-halo-l2-literal-color",
+      "file": "tests/bundle/check_injected.py",
+      "old": "_GITHUB_HALO_VSCODE = re.compile(r\"rgba?\\(\\s*0\\s*[,\\s]\\s*122\\s*[,\\s]\\s*204\\b|rgba?\\(\\s*36\\s*[,\\s]\\s*191\\s*[,\\s]\\s*165\\b\"\n",
+      "new": "_GITHUB_HALO_VSCODE = re.compile(r\"rgba\\(0, 122, 204,|rgba\\(36, 191, 165,\"\n",
+      "expect": "يقبل حالةَ «قاعدةٌ مضافة بأزرق VS Code",
+      "why": "[BR-08] L2 يطابق صياغةً واحدةً للّون: قاعدةٌ مكتوبة ‎rgba(0,122,204,.4)‎ تمرّ والأزرقُ في الصفحة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "gh-halo-patcher-regex-drift",
+      "file": "build/patch_github_auth_halo.py",
+      "old": "r\"|#007acc(?:[0-9a-f]{2})?\\b|#24bfa5(?:[0-9a-f]{2})?\\b\", re.I)\n",
+      "new": "r\"|#007acc(?:[0-9a-f]{2})?\\b\", re.I)\n",
+      "expect": "تعبيرُ لون VS Code يختلف بين المرقِّع وL0 وL2",
+      "why": "[BR-08] المرقِّعُ يُسقط ‎#24bfa5‎ من تعبيره ولا يلحظ أحد: يرفض ما لا يقيسه L2.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
+    },
+    {
+      "id": "gh-halo-l2-regex-drift",
+      "file": "tests/bundle/check_injected.py",
+      "old": "r\"|#007acc(?:[0-9a-f]{2})?\\b|#24bfa5(?:[0-9a-f]{2})?\\b\", re.I)\n",
+      "new": "r\"|#007acc(?:[0-9a-f]{2})?\\b\", re.I)\n",
+      "expect": "تعبيرُ لون VS Code يختلف بين المرقِّع وL0 وL2",
+      "why": "[BR-08] L2 يُسقط ‎#24bfa5‎ من تعبيره: أزرقُ insiders السداسيّ يمرّ في الحزمة المشحونة.",
+      "guardFile": "tests/static/lint_patchers.py",
+      "guard": "python tests/static/lint_patchers.py"
     }
   ]
 }

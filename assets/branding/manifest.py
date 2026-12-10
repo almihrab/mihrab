@@ -97,6 +97,11 @@ BRANDING_SESSIONS_ASSETS = [
 # القوس الخطّيّ هناك ‎≈1.2px‎ يهبط بالتنعيم دون ‎3:1‎ (‏WCAG 1.4.11، قِيس ‎2.79:1‎)، والمملوءُ كتلةٌ تُقرأ.
 BRANDING_MS_LOOPBACK_LOGO = "assets/branding/sessions/mihrab-sessions-icon.svg"
 
+# لونُ هالة الشعار في صفحة الدخول بحساب GitHub [BR-08] (يقرؤه ‎build/patch_github_auth_halo.py‎ وL0 وL2): تيلُ
+# القوس الذي يُرسم به شعارُها (‏mihrab-appicon.svg، أوّلُ صفٍّ أدناه) — فالهالةُ امتدادُ القوس لا لونٌ ثانٍ. زخرفيّة،
+# فلا حدَّ تباينٍ لها. يُلزمه L0 بأن يكون لونَ خطِّ ذلك الشعار.
+BRANDING_GITHUB_AUTH_HALO = "#1E8A79"
+
 BRANDING_AUTH_ASSETS = [
     ("assets/branding/workbench/mihrab-appicon.svg", "extensions/github-authentication/media/code-icon.svg"),
     ("assets/branding/windows/mihrab.ico", "extensions/github-authentication/media/favicon.ico"),
