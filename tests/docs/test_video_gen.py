@@ -888,6 +888,7 @@ require("vm").runInNewContext(KEYCAP_JS, { window, document, requestAnimationFra
 const frames = () => { for (let i = 0; i < 100 && raf.length; i++) raf.splice(0).forEach(f => f()); };
 const run = each => timers.splice(0).sort((a, b) => a[0] - b[0]).forEach(t => { t[1](); if (each) each(); });
 const look = h => ({ css: h ? h.style.cssText : "", hidden: h ? h.attrs["aria-hidden"] : null,
+                     sheet: h && h.__root && h.__root.kids[0] ? h.__root.kids[0].textContent : "",
                      shadow: h ? h.shadowMode : null, inBody: document.body.kids.includes(h) });
 const out = { defined: typeof window.__mihrabKeycap === "function" && typeof window.__mihrabRing === "function" };
 if (out.defined) {
@@ -958,7 +959,22 @@ def keycap_page_cases(fails, node, src):
             "pendingAfterTwo": [400, 560, 2000], "secondLabel": "Enter ↵",
             "reopened": {"on": True, "times": [800], "down": [False]}}
     bad = {k: got.get(k) for k, v in want.items() if got.get(k) != v}
-    if bad or not layer_ok(got.get("cap"), "bottom:12px"):
+    # ولوحٌ داكنٌ خلف الزرّ واسمِه: بلا خلفيّةٍ يذوب الزرُّ الفاتحُ في صفحةٍ فاتحة. القواعدُ التي موضوعُها اللوحُ
+    # نفسُه (آخرُ مركّبٍ في المحدِّد فيه `.w`: ‏`.w` و`.w.on` و`:host .w` و`div.w`… لا `.w .k` الذي يلوّن الزرّ داخله)
+    # تُجمع خلفيّاتُها بترتيبها، والداخليّةُ في `@media{…}` معها: الأولى في `.w{…}` لوحٌ ‏`rgba` قاتم، ولا خلفيّةَ
+    # بعدها تبدّله (قاعدةٌ ثانيةٌ أو `.w.on{background}` أو `background-image` يُرسم فوقه).
+    sheet = (got.get("cap") or {}).get("sheet", "")
+    backs = []
+    for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", sheet):
+        if any(re.search(r"\.w(?![\w-])", re.split(r"[\s>+~]+", part.strip())[-1]) for part in sel.split(",")):
+            backs += [(sel.strip(), v.strip()) for v in re.findall(r"\bbackground(?:-color|-image)?\s*:([^;]*)", body)]
+    plate = (backs[:1] and backs[0][0] == ".w" and re.fullmatch(
+        r"rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d*\.?\d+)(%?)\s*\)", backs[0][1])) or None
+    alpha = (float(plate.group(4)) / (100 if plate.group(5) else 1)) if plate else 0
+    if not (plate and len(backs) == 1 and max(map(int, plate.groups()[:3])) <= 40 and alpha >= 0.5):
+        fails.append("[MEDIA-02/rec-keycap-plate] لا لوحَ داكنًا (‏‎rgba‎ قاتمٌ لا يقلّ عتامةً عن ‎.5‎) خلف الزرّ واسمِه، "
+                     "أو قاعدةٌ `.w…` بعدها تبدّل خلفيّتَه: %r" % (backs, ))
+    if bad or not layer_ok(got.get("cap"), "bottom:24px"):
         fails.append("[MEDIA-02/rec-keycap-page] الزرُّ في الصفحة غيرُ ما يُنتظر: %r (‏%r)" % (bad, got.get("cap")))
     ring_css = (got.get("ring") or {}).get("css", "").replace(" ", "")
     if not (got.get("ringOnBody") is False and got.get("ringed") is True and layer_ok(got.get("ring"))

@@ -72,13 +72,8 @@ for _s in (sys.stdout, sys.stderr):
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-# مصدرُ وحدة الـTS. المرقِّع يعمل في موضعين: من مستودع محراب (build/)، ومن داخل شجرة
-# المنبع بعد أن ينسخه build.sh (‏.mihrab-core بجانبه). فالبحثُ لا الافتراض.
-_CORE_CANDIDATES = [
-    os.path.join(os.path.dirname(HERE), "patches", "core"),
-    os.path.join(HERE, ".mihrab-core"),
-]
-CORE = next((p for p in _CORE_CANDIDATES if os.path.isdir(p)), _CORE_CANDIDATES[0])
+# مصدرُ وحدة الـTS: ‏patches/core في المستودع نفسِه — المنفِّذُ يشغّل المرقِّعَ من مكانه [L3-03].
+CORE = os.path.join(os.path.dirname(HERE), "patches", "core")
 
 MARK = "mihrab-settings-lexicon"
 
