@@ -6653,6 +6653,106 @@
     "why": "ثابتٌ تُعرِّفه وحدةُ موضوع (‏MUST_DECLARE_URLS) لا يُعدّ مشتركًا: إسنادُه المباشر يمرّ والوحدةُ تقرأ نسختَها."
   },
   {
+    "id": "tst06-jobs-one-ignored",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    if jobs == 1:\n        out = [c() for c in calls]",
+    "new": "    if False:\n        out = [c() for c in calls]",
+    "expect": "لم يبقَ متتاليًا",
+    "why": "[TST-06] ‏`MIHRAB_L0_JOBS=1` لا يعيد التشغيلَ متتاليًا، فلا يُشخَّص به فحصٌ متقلّب."
+  },
+  {
+    "id": "tst06-jobs-zero-accepted",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "assert v.isdecimal() and int(v) >= 1,",
+    "new": "assert v.isdecimal(),",
+    "expect": "'0' قُبل",
+    "why": "[TST-06] ‏`MIHRAB_L0_JOBS=0` يُقبل فيرمي ThreadPoolExecutor خطأً لا يقول السبب."
+  },
+  {
+    "id": "tst06-never-threads",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    if jobs == 1:\n        out = [c() for c in calls]",
+    "new": "    if True:\n        out = [c() for c in calls]",
+    "expect": "لم يُوزَّع على خيوط",
+    "why": "[TST-06] التوازي يُعطَّل بصمت فيعود الفحصُ إلى ~100 ث على ويندوز."
+  },
+  {
+    "id": "tst06-parallel-completion-order",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "out = [f.result() for f in [ex.submit(c) for c in calls]]",
+    "new": "out = [f.result() for f in concurrent.futures.as_completed([ex.submit(c) for c in calls])]",
+    "expect": "بغير ترتيب النداءات",
+    "why": "[TST-06] نتائجُ بترتيب الانتهاء تُنسَب إلى غير طفراتها، فيُحكم على طفرةٍ بخطأ أخرى."
+  },
+  {
+    "id": "tst06-parallel-drops-call",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "[ex.submit(c) for c in calls]]",
+    "new": "[ex.submit(c) for c in calls[1:]]]",
+    "expect": "سقطت حالة",
+    "why": "[TST-06] نداءٌ يسقط في التوزيع فلا تُقاس طفرتُه، والفحصُ أخضر."
+  },
+  {
+    "id": "tst06-selftest-drops-case",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "for _l, b_, s_, fc, _w in beh])",
+    "new": "for _l, b_, s_, fc, _w in beh[:-1]])",
+    "expect": "سقطت طفرةٌ من التوزيع",
+    "why": "[TST-06] طفرةٌ سلوكيّةٌ تسقط من التوزيع فيقصّها zip بصمت ولا يُحكم عليها."
+  },
+  {
+    "id": "tst06-selftest-fatal-ignored",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "_branding_behavior_errors(b_, s_, fatal_check=fc)",
+    "new": "_branding_behavior_errors(b_, s_, fatal_check=False)",
+    "expect": "«قاتلٌ لا يُفشِل»",
+    "why": "[TST-06] فرعُ القاتل لا يُشغَّل في الاختبار الذاتيّ، فيمرّ حقنٌ يشحن أصلَ VSCodium مكانَ أصلٍ غائب."
+  },
+  {
+    "id": "tst06-selftest-late-binding",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "lambda b_=b_, s_=s_, fc=fc:",
+    "new": "lambda fc=fc:",
+    "expect": "«مصدرٌ آخر في الحقن»",
+    "why": "[TST-06] ربطٌ متأخّر: كلُّ نداءٍ يقيس الطفرةَ الأخيرة، فلا تُقاس الأولى."
+  },
+  {
+    "id": "tst06-single-worker",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "ThreadPoolExecutor(max_workers=jobs)",
+    "new": "ThreadPoolExecutor(max_workers=1)",
+    "expect": "لم تجرِ معًا",
+    "why": "[TST-06] عاملٌ واحدٌ يُبقي الترتيبَ وخيطًا غيرَ الرئيسيّ، فيعود الفحصُ إلى ~100 ث بصمت."
+  },
+  {
+    "id": "tst06-submit-then-wait",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "out = [f.result() for f in [ex.submit(c) for c in calls]]",
+    "new": "out = [ex.submit(c).result() for c in calls]",
+    "expect": "لم تجرِ معًا",
+    "why": "[TST-06] «تبسيطٌ» ينتظر كلَّ نداءٍ قبل إرسال التالي: متتاليٌ على خيطٍ عامل، والترتيبُ سليم."
+  },
+  {
     "id": "up01-required-upstream-absent",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py --require-upstream",
