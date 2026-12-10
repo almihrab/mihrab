@@ -10228,8 +10228,8 @@
     {
       "id": "vid-lock-duration-drift",
       "file": "site/data/media.lock.json",
-      "old": "      \"duration\": 17.042,\n",
-      "new": "      \"duration\": 17.442,\n",
+      "old": "      \"duration\": 16.667,\n",
+      "new": "      \"duration\": 17.067,\n",
       "expect": "مدّتُه",
       "why": "[MEDIA-01] المدّةُ في القفل غيرُ مدّة الملفّ: المكتوبُ تحت المشغّل كذب.",
       "sec": "s50_media01_video",
@@ -14981,7 +14981,7 @@
     },
     {
       "id": "rec-keycap-top",
-      "old": "position:fixed;left:0;right:0;bottom:12px;",
+      "old": "position:fixed;left:0;right:0;bottom:24px;",
       "new": "position:fixed;left:0;right:0;top:12px;",
       "expect": "rec-keycap-page",
       "why": "[MEDIA-02] الزرُّ أعلى الصفحة فوق حقل البحث الذي تنظر إليه العين.",
@@ -17338,6 +17338,96 @@
       "new": "CORE = os.path.join(HERE, \".mihrab-core\")\n",
       "expect": "لا من patches/core",
       "why": "[L3-03] مصدرُ وحدات TS يعود إلى مجلّد النسخ القديم: لا يوجد بعد المنفِّذ، فتسقط رقعةُ مجلّد الإعدادات في البناء بعد جلب المنبع."
+    },
+    {
+      "id": "rec-keycap-no-plate",
+      "old": "border-radius:20px;background:rgba(6,12,16,.8);",
+      "new": "border-radius:20px;",
+      "expect": "rec-keycap-plate",
+      "why": "[MEDIA-02] زرٌّ فاتحٌ بلا لوحٍ خلفه يذوب في صفحةٍ فاتحة.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "rec-keycap-plate-faint",
+      "old": "background:rgba(6,12,16,.8)",
+      "new": "background:rgba(6,12,16,.12)",
+      "expect": "rec-keycap-plate",
+      "why": "[MEDIA-02] لوحٌ شفّافٌ يكاد لا يُرى لا يفصل الزرَّ عن الصفحة.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "rec-keycap-plate-light",
+      "old": "background:rgba(6,12,16,.8)",
+      "new": "background:rgba(236,240,242,.8)",
+      "expect": "rec-keycap-plate",
+      "why": "[MEDIA-02] لوحٌ فاتحٌ خلف زرٍّ فاتح: لا تباينَ بينهما.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "rec-keycap-plate-overridden",
+      "old": "\".w.on{opacity:1}\" +",
+      "new": "\".w.on{opacity:1;background:#fff}\" +",
+      "expect": "rec-keycap-plate",
+      "why": "[MEDIA-02] لوحٌ يُبدَّل فاتحًا حين يظهر الزرّ: القاعدةُ الأولى داكنةٌ والمرسومُ فاتح.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "rec-keycap-plate-last-wins",
+      "old": "background:rgba(6,12,16,.8);",
+      "new": "background:rgba(6,12,16,.8);background:#fff;",
+      "expect": "rec-keycap-plate",
+      "why": "[MEDIA-02] خلفيّةٌ فاتحةٌ بعد الداكنة في القاعدة نفسِها: الأخيرةُ هي المرسومة.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "rec-keycap-plate-second-rule",
+      "old": "\".w.on{opacity:1}\" +",
+      "new": "\".w.on{opacity:1}.w{background:#fff}\" +",
+      "expect": "rec-keycap-plate",
+      "why": "[MEDIA-02] قاعدةُ `.w` ثانيةٌ بعد الأولى تجعل اللوحَ فاتحًا.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "rec-keycap-plate-image",
+      "old": "background:rgba(6,12,16,.8);",
+      "new": "background:rgba(6,12,16,.8);background-image:linear-gradient(#fff,#fff);",
+      "expect": "rec-keycap-plate",
+      "why": "[MEDIA-02] صورةُ خلفيّةٍ فاتحةٌ تُرسم فوق اللون الداكن.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "rec-keycap-plate-host",
+      "old": "\".w.on{opacity:1}\" +",
+      "new": "\".w.on{opacity:1}:host .w{background:#fff}\" +",
+      "expect": "rec-keycap-plate",
+      "why": "[MEDIA-02] قاعدةٌ بصيغة الظلّ `:host .w` تغلب `.w` فتجعل اللوحَ فاتحًا.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
+    },
+    {
+      "id": "rec-keycap-plate-media",
+      "old": "\".w.on{opacity:1}\" +",
+      "new": "\".w.on{opacity:1}@media all{.w{background:#fff}}\" +",
+      "expect": "rec-keycap-plate",
+      "why": "[MEDIA-02] قاعدةٌ داخل `@media` تجعل اللوحَ فاتحًا.",
+      "guardFile": "tests/docs/test_video_gen.py",
+      "guard": "python tests/docs/test_video_gen.py",
+      "file": "build/lib/record_page.mjs"
     }
   ]
 }
