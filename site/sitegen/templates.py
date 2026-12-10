@@ -185,9 +185,13 @@ def header_html(base, active, with_search, with_nav=False, guide="user"):
     # والمفتاحُ `aria-hidden` (الإعلانُ للأذن هو `aria-keyshortcuts`)، ولا يُكتب في التلميح: «/» في آخر نصٍّ
     # عربيٍّ تُقرأ شرطةً لا مفتاحًا. و`.search-key` في `mihrab-docs.css` يخفيه حين يُكتب في الحقل أو
     # يُركَّز وعلى جهاز لمس؛ و`docs.js` يرفعه حيث لا يصدق: عن هذا الحقل في صفحة الاختصارات وعلى اللمس.
+    # ── وتلميحٌ قصيرٌ للضيّق (‏`data-placeholder-short`، يضعه `docs.js` حين لا يتّسع الحقلُ للكامل) ──
+    # الحقلُ بين ‎561‎ و‎720‎ يضيق عن التلميح الكامل فيُقصّ وسطَ كلمة («ابحث في التو»، و«ابحث في دليل
+    # المساهم» أطول): قِيس عرضُه ‎95px‎ عند ‎561‎ في صفحة توثيق، والتلميحُ ‎~99px‎ والدليلُ أطولُ منه.
+    # والحقلُ نفسُه مخفيٌّ بلا جافاسكربت (‏`noscript_hide`)، فلا يفوت أحدًا أن يضعه السكربت.
     mid = (noscript_hide + '<div class="header-search search-box">'
            '<input type="search" id="site-search" class="search-input" '
-           'placeholder="%s" aria-label="بحث" aria-keyshortcuts="/" '
+           'placeholder="%s" data-placeholder-short="ابحث…" aria-label="بحث" aria-keyshortcuts="/" '
            'role="combobox" aria-expanded="false" aria-autocomplete="list" '
            'aria-controls="site-search-results">'
            '<kbd class="search-key" aria-hidden="true">/</kbd>'
