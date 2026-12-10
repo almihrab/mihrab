@@ -176,6 +176,8 @@ bash tests/run.sh
 
 # فرادى:
 python tests/static/lint_patchers.py
+#   طفراتُ السلوك في الاختبار الذاتيّ لمساعدات الهويّة تُشغَّل في bash على التوازي (أربعة خيوط أو
+#   عددُ المعالجات إن قلّ)؛ ‏MIHRAB_L0_JOBS=1 يعيدها متتاليةً لتشخيص فحصٍ متقلّب [TST-06]
 python tests/apply/check_anchors.py          # أو MIHRAB_L1_SOURCE=snapshot (كـCI)
 python tests/bundle/check_injected.py
 

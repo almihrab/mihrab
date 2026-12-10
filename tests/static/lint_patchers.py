@@ -6244,10 +6244,76 @@ def _branding_behavior_errors(body=None, build_sh=None, fatal_check=True):
     return errs
 
 
+def _l0_jobs():
+    """عددُ الخيوط لتشغيلات bash المستقلّة داخل فحصٍ واحد: أربعةٌ أو عددُ المعالجات إن قلّ. ‏`MIHRAB_L0_JOBS=1`
+    يعيدها متتاليةً (لتشخيص فحصٍ متقلّب)، وقيمةٌ غيرُ عددٍ موجبٍ تحمرّ لا تُتجاهَل."""
+    v = os.environ.get("MIHRAB_L0_JOBS", "").strip()
+    if v:
+        assert v.isdecimal() and int(v) >= 1, f"MIHRAB_L0_JOBS={v!r}: يُنتظَر عددٌ موجب (1 = متتالية)"
+        return int(v)
+    return min(4, os.cpu_count() or 1)
+
+
+def _in_parallel(calls):
+    """⇒ نتائجُ `calls` (دوالُّ بلا وسائط) **بترتيبها**، على `_l0_jobs()` خيطًا. لكلّ تشغيلٍ مجلّدُه المؤقّت ولا
+    يكتب مشتركًا، فالتوازي لا يغيّر النتيجة؛ وعلى ويندوز يوفّر انتظارَ Git Bash (‏~7–14 ث للتشغيل). التوكيداتُ
+    تبقى عند المنادي في الخيط الرئيسيّ فيراها شاهدُ التفعيل، واستثناءُ خيطٍ يصعد من `result()` كما هو."""
+    import concurrent.futures
+    jobs = _l0_jobs()
+    if jobs == 1:
+        out = [c() for c in calls]
+    else:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as ex:
+            out = [f.result() for f in [ex.submit(c) for c in calls]]
+    assert len(out) == len(calls), f"_in_parallel أعاد {len(out)} نتيجةً لـ{len(calls)} نداءً — سقطت حالة"
+    return out
+
+
 @check("التجهيزُ والحقنُ يعملان في bash: كلُّ وجهةٍ تحمل بايتاتِ مصدرها، وغيابُ القاتل يُفشِل (فحصٌ سلوكيّ)")
 def _branding_behavior():
     errs = _branding_behavior_errors()
     assert not errs, " · ".join(errs)
+
+
+@check("تشغيلاتُ bash المتوازية تعود بترتيب نداءاتها كلِّها، واستثناؤها يصعد، و‏MIHRAB_L0_JOBS يُقرأ أو يحمرّ [TST-06]")
+def _in_parallel_contract():
+    import threading
+    import time
+    from unittest import mock
+    # الأبطأُ أوّلًا: لو جُمعت النتائجُ بترتيب الانتهاء لانقلبت.
+    calls = [lambda i=i: (time.sleep(0.05 * (3 - i)), i, threading.get_ident())[1:] for i in range(4)]
+    for jobs, threads in (("4", True), ("1", False)):
+        with mock.patch.dict(os.environ, {"MIHRAB_L0_JOBS": jobs}):
+            out = _in_parallel(calls)
+        assert [i for i, _t in out] == [0, 1, 2, 3], f"MIHRAB_L0_JOBS={jobs}: النتائجُ بغير ترتيب النداءات: {out}"
+        on_main = {t for _i, t in out} == {threading.get_ident()}
+        assert on_main != threads, f"MIHRAB_L0_JOBS={jobs}: {'لم يُوزَّع على خيوط' if threads else 'لم يبقَ متتاليًا'}"
+    # ‏وتجري **معًا** لا على خيطٍ عاملٍ واحدٍ بعد الآخر: أربعةٌ ينتظرون حاجزًا لا يُعبَر إلّا بهم جميعًا.
+    gate = threading.Barrier(4, timeout=10)
+    with mock.patch.dict(os.environ, {"MIHRAB_L0_JOBS": "4"}):
+        try:
+            _in_parallel([gate.wait] * 4)
+        except threading.BrokenBarrierError:
+            raise AssertionError("MIHRAB_L0_JOBS=4: النداءاتُ لم تجرِ معًا — التوازي معطَّلٌ بصمت")
+
+    def boom():
+        raise AssertionError("خطأُ الخيط")
+    for jobs in ("4", "1"):  # من خيطٍ عاملٍ عبر result()، ومن المسار المتتالي
+        with mock.patch.dict(os.environ, {"MIHRAB_L0_JOBS": jobs}):
+            try:
+                _in_parallel([lambda: 1, boom])
+                raise RuntimeError(f"MIHRAB_L0_JOBS={jobs}: _in_parallel ابتلع استثناءَ خيط")
+            except AssertionError as e:
+                assert "خطأُ الخيط" in str(e), f"MIHRAB_L0_JOBS={jobs}: _in_parallel غيّر استثناءَ الخيط: {e}"
+    for bad in ("0", "x", "-2", "²"):
+        with mock.patch.dict(os.environ, {"MIHRAB_L0_JOBS": bad}):
+            try:
+                _l0_jobs()
+                raise RuntimeError(f"MIHRAB_L0_JOBS={bad!r} قُبل")
+            except AssertionError as e:
+                assert "يُنتظَر عددٌ موجب" in str(e), e
+    with mock.patch.dict(os.environ, {"MIHRAB_L0_JOBS": ""}):
+        assert 1 <= _l0_jobs() <= 4, "الافتراضُ خارج 1..4"
 
 
 def _ci_steps(text):
@@ -6849,12 +6915,25 @@ def _branding_helpers_selftest():
         fat = [n for n, _d, f in B.BRANDING_INJECT if f and n != m_.group(2) and "$" not in n]
         staged_line = next(x for x in bsh.splitlines() if re.match(r'\[\[ -f "\$BRAND_SRC/[^"$]+" \]\] && cp', x))
         staged_name = re.search(r'"\$BRAND_STAGE/([^"]+)"', staged_line).group(1)
-        for label, b_, s_, want in (
-                ("مصدرٌ آخر في الحقن", body.replace(src_line, m_.group(1) + fat[0] + m_.group(3), 1), bsh, "بمحتوًى آخر"),
-                ("تجهيزٌ لا ينسخ", body, bsh.replace(f'"$BRAND_STAGE/{staged_name}"', '"$BRAND_STAGE/x.png"', 1),
-                 staged_name)):
+        # وفرعا رمز الخروج والقاتل (‏fatal_check=True): قاتلٌ لا يُفشِل، وخروجٌ برمزٍ آخر بعد آخر نسخ.
+        last_cp = [x for x in inj if x.strip().startswith("cp -f ../.mihrab-branding/")][-1]
+        beh = (  # (الطفرة، الحقن، build.sh، فحصُ القاتل، الخطأ المقصود)
+            ("مصدرٌ آخر في الحقن", body.replace(src_line, m_.group(1) + fat[0] + m_.group(3), 1), bsh, False,
+             "بمحتوًى آخر"),
+            ("تجهيزٌ لا ينسخ", body, bsh.replace(f'"$BRAND_STAGE/{staged_name}"', '"$BRAND_STAGE/x.png"', 1), False,
+             staged_name),
+            ("قاتلٌ لا يُفشِل", re.sub(r'(\$\{_masset\}" >&2; )exit 1; \}', r"\1true; }", body, count=1), bsh, True,
+             "لا يُفشِل الحقن"),
+            ("خروجٌ بـ3 بعد آخر نسخ", body.replace(last_cp, last_cp + "\n    exit 3", 1), bsh, True, "خرجا بـ3"),
+            ("القاتلُ يُفشِل بلا اسم الأصل", re.sub(r'(أصل هوية مفقود) \.\./\.mihrab-branding/\$\{_masset\}', r"\1",
+                                                     body, count=1), bsh, True, "لسببٍ آخر"))
+        for label, b_, s_, _fc, _w in beh:
             assert (b_, s_) != (body, bsh), f"طفرةُ السلوك «{label}» لم تغيّر شيئًا"
-            e = _branding_behavior_errors(b_, s_, fatal_check=False)
+        # كلُّ طفرةٍ تشغيلٌ (أو اثنان) مستقلٌّ في bash: على التوازي، والحكمُ هنا بترتيبها.
+        got = _in_parallel([lambda b_=b_, s_=s_, fc=fc: _branding_behavior_errors(b_, s_, fatal_check=fc)
+                            for _l, b_, s_, fc, _w in beh])
+        assert len(got) == len(beh), f"{len(got)} نتيجةً لـ{len(beh)} طفرةً سلوكيّة — سقطت طفرةٌ من التوزيع"
+        for (label, _b, _s, _fc, want), e in zip(beh, got, strict=True):
             assert any(want in x for x in e), \
                 f"_branding_behavior_errors لا يعضّ على «{label}» بخطئه المقصود «{want}» ({e[:2]})"
         fatal_dir = next((x for x in body.split("\n") if _STAGE_DIR_FATAL.match(x)), None)
@@ -6876,18 +6955,6 @@ def _branding_helpers_selftest():
             sc = pre + tpl_run[a_:a_ + tpl_run[a_:].index("\n") + 1]
             rr = _run_bash_snippet(sc)
             assert rr != 0, f"القاتلُ على مجلّد التجهيز لا يُفشِل بعد «{label}»"
-        # وفرعا رمز الخروج والقاتل (‏fatal_check=True): قاتلٌ لا يُفشِل، وخروجٌ برمزٍ آخر بعد آخر نسخ.
-        last_cp = [x for x in inj if x.strip().startswith("cp -f ../.mihrab-branding/")][-1]
-        for label, b_, want in (
-                ("قاتلٌ لا يُفشِل", re.sub(r'(\$\{_masset\}" >&2; )exit 1; \}', r"\1true; }", body, count=1),
-                 "لا يُفشِل الحقن"),
-                ("خروجٌ بـ3 بعد آخر نسخ", body.replace(last_cp, last_cp + "\n    exit 3", 1), "خرجا بـ3"),
-                ("القاتلُ يُفشِل بلا اسم الأصل", re.sub(r'(أصل هوية مفقود) \.\./\.mihrab-branding/\$\{_masset\}', r"\1",
-                                                         body, count=1), "لسببٍ آخر")):
-            assert b_ != body, f"طفرةُ السلوك «{label}» لم تغيّر شيئًا"
-            e = _branding_behavior_errors(b_, bsh, fatal_check=True)
-            assert any(want in x for x in e), \
-                f"_branding_behavior_errors لا يعضّ على «{label}» بخطئه المقصود «{want}» ({e[:2]})"
 
     # ‏resources/linux/rpm: الجدولُ يمرّ، وجدولٌ فارغٌ أو بمصدرٍ آخر يُحمِّر.
     assert not _linux_tree_errors(B.BRANDING_STAGE, B.BRANDING_INJECT, B.BRANDING_LINUX_TREE), "_linux_tree_errors يرفض الجدول"
