@@ -179,6 +179,9 @@ jq --version >/dev/null 2>&1 || {
 if [[ "${SKIP_SOURCE:-no}" != "yes" || ! -d "$UP/.git" ]]; then
   log "تحضير المنبع عبر prepare.sh"
   bash "$ROOT/build/prepare.sh"
+else
+  # [PIN-01] شجرةٌ موجودةٌ تُعاد بلا استنساخ — ويبقى السؤالُ هل هي على الإيداع المثبَّت.
+  bash "$ROOT/build/prepare.sh" --check
 fi
 
 # ══════════════════════════════════════════════════════════════════════════
