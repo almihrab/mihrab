@@ -437,6 +437,37 @@
 		} else if (kbdFilter) {
 			unhint(searchInput);
 		}
+		/* ⚠️ **وتلميحُ حقل الترويسة يقصر حين لا يتّسع له.** بين ‎561‎ و‎~720px‎ يضيق الحقلُ عن تلميحه
+		   الكامل فيُقصّ وسطَ كلمة («ابحث في التو»). والضيقُ يختلف من صفحةٍ لأخرى (أزرارُ الترويسة،
+		   وتلميحُ دليل المساهم أطول، ومفتاحُ «/» يأخذ ‎40px‎ فوق ‎640‎): حدٌّ واحدٌ ثابتٌ كان يقصّر تلميحَ
+		   ‎/docs/‎ وحقلُها ‎250px‎، أو يترك ‎/dev/checks/‎ مقصوصًا. فيُقاس التلميحُ الكاملُ بخطّ الحقل على
+		   عرضه الداخليّ (بهامش ‎2px‎ لتقريب `clientWidth` والتكبيرِ الكسريّ)، ويأخذ `data-placeholder-short`
+		   الذي يكتبه المولِّد إن لم يتّسع — عند التحميل، وتغيُّرِ الحجم، وانتهاءِ تحميل خطّ، وفقدِ التركيز.
+		   **ولا يُقاس الحقلُ مركَّزًا:** التركيزُ يُخفي المفتاحَ وفسحتَه، فكان التلميحُ يطول عند التركيز ويقصر
+		   عند فقده (قِيس بين ‎641‎ و‎713‎) — نصٌّ يتبدّل تحت عين الزائر. فيبقى ما قِيس والحقلُ غيرُ مركَّز.
+		   وبعد رفع المفتاح عن حقل الترويسة أعلاه (صفحةُ الاختصارات واللمس)، فلا تُحسب له فسحةٌ رُفعت.
+		   وبلا جافاسكربت الحقلُ مخفيٌّ أصلًا، فلا تلميحَ يُقصّ. */
+		var hintFull = searchInput && searchInput.getAttribute('placeholder');
+		var hintShort = searchInput && searchInput.getAttribute('data-placeholder-short');
+		var hintCanvas = hintShort && document.createElement('canvas');
+		var hintPen = hintCanvas && hintCanvas.getContext && hintCanvas.getContext('2d');
+		function fitHint() {
+			if (document.activeElement === searchInput) { return; }
+			var cs = getComputedStyle(searchInput);
+			var room = searchInput.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+			/* الخطُّ من أجزائه: ‏`font` المختصرُ فارغٌ في بعض المتصفّحات. والحقلُ المخفيُّ (‏`room <= 0`) لا يُقاس. */
+			hintPen.font = [cs.fontStyle, cs.fontWeight, cs.fontSize, cs.fontFamily].join(' ');
+			if (room <= 0) { return; }
+			var want = hintPen.measureText(hintFull).width > room - 2 ? hintShort : hintFull;
+			if (searchInput.getAttribute('placeholder') !== want) { searchInput.setAttribute('placeholder', want); }
+		}
+		if (hintPen) {
+			fitHint();
+			window.addEventListener('resize', fitHint);
+			searchInput.addEventListener('blur', fitHint);
+			if (document.fonts && document.fonts.addEventListener) { document.fonts.addEventListener('loadingdone', fitHint); }
+			if (document.fonts && document.fonts.ready) { document.fonts.ready.then(fitHint); }
+		}
 		function inView(el) {
 			var r = el.getBoundingClientRect();
 			var top = header ? header.getBoundingClientRect().bottom : 0;
