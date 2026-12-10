@@ -11,6 +11,7 @@ L1 يضمن أنّ الرُقَع **طبَّقت على المصدر**؛ L2 يض
 
 الاستعمال: python tests/bundle/check_injected.py   (يتطلّب بناءً؛ يتخطّى بلطف إن غاب)
 """
+import base64
 import glob
 import json
 import os
@@ -973,6 +974,36 @@ def _github_auth_media():
         with open(os.path.join(ROOT, *src.split("/")), "rb") as f1, open(shipped, "rb") as f2:
             assert f1.read() == f2.read(), f"{dest} المشحون ≠ {src} — شعارُ VS Code، أو حزمةٌ أقدم (أعِد البناء)"
     print("  ↳ " + " · ".join(d.rsplit("/", 1)[-1] for _s, d in B.BRANDING_AUTH_ASSETS) + " = المصدر")
+
+
+# ‏بصمةُ شعار VS Code في القالب: أوّلُ ترويسة PNG ‏150×150 المضمَّنة (‏IHDR بعرضه وارتفاعه). لا «Visual Studio Code»
+# عامّةً: ‏dist/extension.js يحزم مكتباتِ MSAL معه، وما فيها ليس صفحتَنا.
+_MS_LOOPBACK_VSCODE_PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJYAAACW"
+_MS_LOOPBACK_BUNDLE = "extensions/microsoft-authentication/dist/extension.js"
+
+
+@check("هوية بصريّة: صفحةُ الدخول بحساب Microsoft في الحزمة = قوسُ محراب واسمُه وموقعُه، لا شعارُ VS Code [BR-08]")
+def _ms_loopback_shipped():
+    # القالبُ يُحزَم في ‎dist/extension.js‎ (‏esbuild)، فيُقاس ما خرج: المرقِّعُ قد يعمل والحزمةُ أقدمُ منه.
+    js_path = os.path.join(APP, *_MS_LOOPBACK_BUNDLE.split("/"))
+    assert os.path.isfile(js_path), f"لا {_MS_LOOPBACK_BUNDLE} في الحزمة — أُسقط امتدادُ Microsoft أو تغيّر مخرَجُه"
+    # ‏esbuild امتدادات المنبع بلا `charset`، فيكتب غيرَ ASCII ‎\uXXXX‎ (قِيس في حزمةٍ مبنيّة: العربيّةُ في
+    # امتداداتٍ أخرى كلُّها مهرَّبة). فيُفكّ التهريبُ قبل البحث عن اسم المنتج؛ والقالبُ نفسُه يبقى حرفيًّا.
+    js = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), _readtext(js_path))
+    logo = os.path.join(ROOT, *B.BRANDING_MS_LOOPBACK_LOGO.split("/"))
+    with open(logo, "rb") as f:
+        uri = "data:image/svg+xml;base64," + base64.b64encode(f.read()).decode("ascii")
+    urls = _urls_mod()
+    site, name, loc = urls.get("site"), urls.product()["nameLong"], urls.product()["defaultLocale"]
+    assert "mihrab-ms-loopback" in js, "لا وسمَ المرقِّع في القالب المحزوم — لم يُرقَّع، أو حزمةٌ أقدم (أعِد البناء)"
+    assert _MS_LOOPBACK_VSCODE_PNG not in js, "شعارُ VS Code (‏PNG المضمَّن) باقٍ في صفحة دخول Microsoft"
+    assert js.count(uri) == 1, (f"قوسُ محراب (‏{B.BRANDING_MS_LOOPBACK_LOGO} data URI) وقع {js.count(uri)} مرّةً "
+                                "لا مرّةً واحدة في القالب المحزوم")
+    assert f'href="{site}"' in js, f"رابطُ رأس الصفحة ليس موقعَ محراب ({site})"
+    assert 'href="https://code.visualstudio.com/"' not in js, "رابطُ code.visualstudio.com باقٍ في صفحة دخول Microsoft"
+    assert re.search(r'class="branding"[^>]*>\s*' + re.escape(f'<span lang="{loc}">{name}</span>') + r"\s*</a>", js), (
+        f"نصُّ رابط الرأس ليس اسمَ المنتج («{name}») في ‎<span lang=\"{loc}\">‎")
+    print(f"  ↳ {_MS_LOOPBACK_BUNDLE.rsplit('/', 1)[-1]}: القوس · «{name}» · {site}")
 
 @check("سمات محراب: مشحونة (داكنة + فاتحة) + الافتراضيّة معلَنة")
 def _themes_shipped():

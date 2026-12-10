@@ -94,6 +94,7 @@ patches/
 │     │  patch_win_metadata.py
 │     │  patch_filetype_icons.py
 │     │  patch_installer_arabic.py
+│     │  patch_ms_loopback.py            ← صفحةُ دخول Microsoft: قوسُ محراب واسمُه وموقعُه في القالب المضمَّن
 │     │  patch_license.py               ← رخصةُ LICENSE في التطبيق وصفحةِ المثبِّت
 │     └─ config_folder/
 │           patch_config_folder.py
