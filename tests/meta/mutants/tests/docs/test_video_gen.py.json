@@ -1,0 +1,1372 @@
+[
+  {
+    "id": "rec-key-missing",
+    "file": "build/lib/record_page.mjs",
+    "old": ", \"/\": [\"Slash\", 191, \"/\", \"الشرطة المائلة\"] };",
+    "new": " };",
+    "expect": "rec-keys",
+    "why": "[MEDIA-02] مفتاحٌ يقبله السيناريو ولا يعرفه المسجِّل يُسقط التسجيلَ بعد توليد الصوت.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "rec-keycap-clickable",
+    "file": "build/lib/record_page.mjs",
+    "old": "z-index:2147483647;pointer-events:none",
+    "new": "z-index:2147483647",
+    "expect": "rec-keycap-page",
+    "why": "[MEDIA-02] الزرُّ يأخذ النقرات فوق الصفحة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "rec-keycap-commented",
+    "file": "build/lib/record_page.mjs",
+    "old": "    await keycap(cap, name);\n",
+    "new": "    // await keycap(cap, name);\n",
+    "expect": "rec-keycap-first",
+    "why": "[MEDIA-02] سطرُ الزرّ معلَّق: الفحصُ يجد نصَّه ولا يجري.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "rec-keycap-count-any",
+    "old": "try { if (await evaluate(first) === true) capsDrawn++; }",
+    "new": "try { await evaluate(first); capsDrawn++; }",
+    "expect": "rec-keycap-node",
+    "why": "[MEDIA-02] زرٌّ لم يُرسم يُعدّ مرسومًا: فيديو بلا زرٍّ واحدٍ يمرّ.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py",
+    "file": "build/lib/record_page.mjs"
+  },
+  {
+    "id": "rec-keycap-dropped",
+    "file": "build/lib/record_page.mjs",
+    "old": "    await keycap(cap, name);\n",
+    "new": "",
+    "expect": "rec-keycap-first",
+    "why": "[MEDIA-02] المفتاحُ يُضغط ولا يُرى على الشاشة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "rec-keycap-field-renamed",
+    "old": "  if (!(lead >= 0 && show > 0)) throw",
+    "new": "  if (false) throw",
+    "expect": "rec-keycap-node",
+    "why": "[MEDIA-02] حقلٌ تغيّر اسمُه في الخطّة وحدَها: الزرُّ يُطلب بمدّةٍ ‎NaN‎ فلا يُرى، والتسجيلُ يمرّ صامتًا.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py",
+    "file": "build/lib/record_page.mjs"
+  },
+  {
+    "id": "rec-keycap-js-not-called",
+    "file": "build/lib/record_page.mjs",
+    "old": "const KEYCAP_JS = `(${installKeycap})()`;",
+    "new": "const KEYCAP_JS = `${installKeycap}`;",
+    "expect": "rec-keycap-page",
+    "why": "[MEDIA-02] الدالّةُ تُعرَّف في الصفحة ولا تُستدعى.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "rec-keycap-label-blank",
+    "file": "build/lib/record_page.mjs",
+    "old": "Tab: [\"Tab\", 9, \"Tab ⇥\", \"مفتاح الجدولة\"]",
+    "new": "Tab: [\"Tab\", 9, \" \", \"مفتاح الجدولة\"]",
+    "expect": "rec-keycap-label",
+    "why": "[MEDIA-02] زرٌّ فارغٌ لا يقول أيَّ مفتاحٍ ضُغط.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "rec-keycap-label-missing",
+    "file": "build/lib/record_page.mjs",
+    "old": "Escape: [\"Escape\", 27, \"Esc\", \"مفتاح الهروب\"]",
+    "new": "Escape: [\"Escape\", 27, \"مفتاح الهروب\"]",
+    "expect": "rec-keycap-label",
+    "why": "[MEDIA-02] مفتاحٌ بلا ما يُكتب على زرّه.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "rec-keycap-lead-hardcoded",
+    "file": "build/lib/record_page.mjs",
+    "old": "const { lead, show } = plan.keycap;",
+    "new": "const { lead, show } = { lead: 4, show: 1.6 };",
+    "expect": "rec-plan-fields",
+    "why": "[MEDIA-02] توقيتُ الزرّ ثابتٌ في المسجِّل لا تعرفه مهلةُ الأداة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "rec-keycap-name-dropped",
+    "file": "build/lib/record_page.mjs",
+    "old": "    host.__name.textContent = name;\n",
+    "new": "",
+    "expect": "rec-keycap-page",
+    "why": "[MEDIA-02] الزرُّ بلا اسمه تحته.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "rec-keycap-name-latin",
+    "file": "build/lib/record_page.mjs",
+    "old": "ArrowDown: [\"ArrowDown\", 40, \"↓\", \"السهم السفليّ\"]",
+    "new": "ArrowDown: [\"ArrowDown\", 40, \"↓\", \"ArrowDown\"]",
+    "expect": "rec-keycap-label",
+    "why": "[MEDIA-02] اسمُ المفتاح تحت الزرّ ليس بالعربيّة التي يسمعها المشاهد.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "rec-keycap-name-mixed",
+    "old": "\"مفتاح الإدخال\"]",
+    "new": "\"مفتاح Enter\"]",
+    "expect": "rec-keycap-label",
+    "why": "[MEDIA-02] اسمٌ تحت الزرّ يخلط العربيّةَ باللاتينيّة فيتقطّع اتّجاهُه.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py",
+    "file": "build/lib/record_page.mjs"
+  },
+  {
+    "id": "rec-keycap-no-follow",
+    "old": "    while (recording && g === capGen && now() < until - 0.2) {",
+    "new": "    while (false && recording && g === capGen && now() < until - 0.2) {",
+    "expect": "rec-keycap-node",
+    "why": "[MEDIA-02] صفحةٌ فتحها المفتاح (‏Enter على نتيجة) بلا زرّ: يختفي الزرُّ لحظةَ ما يُشرح.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py",
+    "file": "build/lib/record_page.mjs"
+  },
+  {
+    "id": "rec-keycap-no-lead-sleep",
+    "old": "  await sleep(lead);\n  const until = now() + show;",
+    "new": "  const until = now() + show;",
+    "expect": "rec-keycap-node",
+    "why": "[MEDIA-02] المفتاحُ يُضغط مع ظهور زرّه لا بعده: يرى المشاهدُ النتيجةَ قبل الزرّ.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py",
+    "file": "build/lib/record_page.mjs"
+  },
+  {
+    "id": "rec-keycap-no-plate",
+    "old": "border-radius:20px;background:rgba(6,12,16,.8);",
+    "new": "border-radius:20px;",
+    "expect": "rec-keycap-plate",
+    "why": "[MEDIA-02] زرٌّ فاتحٌ بلا لوحٍ خلفه يذوب في صفحةٍ فاتحة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py",
+    "file": "build/lib/record_page.mjs"
+  },
+  {
+    "id": "rec-keycap-no-press",
+    "old": "      timers.push(setTimeout(() => w.classList.add(\"down\"), lead));\n",
+    "new": "",
+    "expect": "rec-keycap-page",
+    "why": "[MEDIA-02] الزرُّ يظهر ولا يُضغط: لا يرى المشاهدُ لحظةَ الضغط.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py",
+    "file": "build/lib/record_page.mjs"
+  },
+  {
+    "id": "rec-keycap-none-drawn",
+    "old": "  if (keysPressed && !capsDrawn) throw new Error(",
+    "new": "  if (false) throw new Error(",
+    "expect": "rec-keycap-none-drawn",
+    "why": "[MEDIA-02] تسجيلٌ ضُغطت فيه مفاتيح ولم يُرسم زرٌّ واحدٌ يُنتج فيديو بلا زرّ.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py",
+    "file": "build/lib/record_page.mjs"
+  },
+  {
+    "id": "rec-keycap-not-drawn",
+    "old": "    return true;\n  };\n  const ring = () => {",
+    "new": "  };\n  const ring = () => {",
+    "expect": "rec-keycap-page",
+    "why": "[MEDIA-02] الصفحةُ لا تقول إنّ الزرَّ رُسم، فيُعدّ كلُّ تسجيلٍ بلا زرّ.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py",
+    "file": "build/lib/record_page.mjs"
+  },
+  {
+    "id": "rec-keycap-open-shadow",
+    "file": "build/lib/record_page.mjs",
+    "old": "attachShadow({ mode: \"closed\" })",
+    "new": "attachShadow({ mode: \"open\" })",
+    "expect": "rec-keycap-page",
+    "why": "[MEDIA-02] ظلٌّ مفتوحٌ تصل إليه شيفرةُ الصفحة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "rec-keycap-plate-faint",
+    "old": "background:rgba(6,12,16,.8)",
+    "new": "background:rgba(6,12,16,.12)",
+    "expect": "rec-keycap-plate",
+    "why": "[MEDIA-02] لوحٌ شفّافٌ يكاد لا يُرى لا يفصل الزرَّ عن الصفحة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py",
+    "file": "build/lib/record_page.mjs"
+  },
+  {
+    "id": "rec-keycap-plate-host",
+    "old": "\".w.on{opacity:1}\" +",
+    "new": "\".w.on{opacity:1}:host .w{background:#fff}\" +",
+    "expect": "rec-keycap-plate",
+    "why": "[MEDIA-02] قاعدةٌ بصيغة الظلّ `:host .w` تغلب `.w` فتجعل اللوحَ فاتحًا.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py",
+    "file": "build/lib/record_page.mjs"
+  },
+  {
+    "id": "rec-keycap-plate-image",
+    "old": "background:rgba(6,12,16,.8);",
+    "new": "background:rgba(6,12,16,.8);background-image:linear-gradient(#fff,#fff);",
+    "expect": "rec-keycap-plate",
+    "why": "[MEDIA-02] صورةُ خلفيّةٍ فاتحةٌ تُرسم فوق اللون الداكن.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py",
+    "file": "build/lib/record_page.mjs"
+  },
+  {
+    "id": "rec-keycap-plate-last-wins",
+    "old": "background:rgba(6,12,16,.8);",
+    "new": "background:rgba(6,12,16,.8);background:#fff;",
+    "expect": "rec-keycap-plate",
+    "why": "[MEDIA-02] خلفيّةٌ فاتحةٌ بعد الداكنة في القاعدة نفسِها: الأخيرةُ هي المرسومة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py",
+    "file": "build/lib/record_page.mjs"
+  },
+  {
+    "id": "rec-keycap-plate-light",
+    "old": "background:rgba(6,12,16,.8)",
+    "new": "background:rgba(236,240,242,.8)",
+    "expect": "rec-keycap-plate",
+    "why": "[MEDIA-02] لوحٌ فاتحٌ خلف زرٍّ فاتح: لا تباينَ بينهما.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py",
+    "file": "build/lib/record_page.mjs"
+  },
+  {
+    "id": "rec-keycap-plate-media",
+    "old": "\".w.on{opacity:1}\" +",
+    "new": "\".w.on{opacity:1}@media all{.w{background:#fff}}\" +",
+    "expect": "rec-keycap-plate",
+    "why": "[MEDIA-02] قاعدةٌ داخل `@media` تجعل اللوحَ فاتحًا.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py",
+    "file": "build/lib/record_page.mjs"
+  },
+  {
+    "id": "rec-keycap-plate-overridden",
+    "old": "\".w.on{opacity:1}\" +",
+    "new": "\".w.on{opacity:1;background:#fff}\" +",
+    "expect": "rec-keycap-plate",
+    "why": "[MEDIA-02] لوحٌ يُبدَّل فاتحًا حين يظهر الزرّ: القاعدةُ الأولى داكنةٌ والمرسومُ فاتح.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py",
+    "file": "build/lib/record_page.mjs"
+  },
+  {
+    "id": "rec-keycap-plate-second-rule",
+    "old": "\".w.on{opacity:1}\" +",
+    "new": "\".w.on{opacity:1}.w{background:#fff}\" +",
+    "expect": "rec-keycap-plate",
+    "why": "[MEDIA-02] قاعدةُ `.w` ثانيةٌ بعد الأولى تجعل اللوحَ فاتحًا.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py",
+    "file": "build/lib/record_page.mjs"
+  },
+  {
+    "id": "rec-keycap-read-aloud",
+    "file": "build/lib/record_page.mjs",
+    "old": "    host.setAttribute(\"aria-hidden\", \"true\");\n",
+    "new": "",
+    "expect": "rec-keycap-page",
+    "why": "[MEDIA-02] قارئُ الشاشة يقرأ زرَّ التسجيل.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "rec-keycap-stale-gen",
+    "old": "    while (recording && g === capGen && now() < until - 0.2) {\n      await sleep(0.1);\n      if (!(recording && g === capGen)) break;",
+    "new": "    while (recording && now() < until - 0.2) {\n      await sleep(0.1);\n      if (!recording) break;",
+    "expect": "rec-keycap-node",
+    "why": "[MEDIA-02] متابعةُ مفتاحٍ سابقٍ ترسم رمزَه القديمَ على صفحة مفتاحٍ لاحق.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py",
+    "file": "build/lib/record_page.mjs"
+  },
+  {
+    "id": "rec-keycap-thin-arrow",
+    "file": "build/lib/record_page.mjs",
+    "old": "cap.classList.toggle(\"arrow\", /^[←↑→↓]$/.test(label));",
+    "new": "cap.classList.toggle(\"arrow\", false);",
+    "expect": "rec-keycap-page",
+    "why": "[MEDIA-02] السهمُ بخطٍّ رفيعٍ لا يُقرأ حين يصغر الفيديو.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "rec-keycap-timers-leak",
+    "old": "    timers.forEach(clearTimeout);\n",
+    "new": "",
+    "expect": "rec-keycap-page",
+    "why": "[MEDIA-02] مؤقّتُ إخفاءِ مفتاحٍ سابقٍ يُخفي زرَّ المفتاح التالي قبل وقته.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py",
+    "file": "build/lib/record_page.mjs"
+  },
+  {
+    "id": "rec-keycap-top",
+    "old": "position:fixed;left:0;right:0;bottom:24px;",
+    "new": "position:fixed;left:0;right:0;top:12px;",
+    "expect": "rec-keycap-page",
+    "why": "[MEDIA-02] الزرُّ أعلى الصفحة فوق حقل البحث الذي تنظر إليه العين.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py",
+    "file": "build/lib/record_page.mjs"
+  },
+  {
+    "id": "rec-keycap-units",
+    "old": "const first = call(lead * 1000, show * 1000);",
+    "new": "const first = call(lead, show);",
+    "expect": "rec-keycap-node",
+    "why": "[MEDIA-02] الزرُّ يُرسم بالثواني والصفحةُ تعدّها ملّي ثانية: يُضغط ويختفي في أقلّ من إطار.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py",
+    "file": "build/lib/record_page.mjs"
+  },
+  {
+    "id": "rec-keycap-unregistered",
+    "file": "build/lib/record_page.mjs",
+    "old": "  await send(\"Page.addScriptToEvaluateOnNewDocument\", { source: KEYCAP_JS });\n",
+    "new": "",
+    "expect": "rec-keycap-every-page",
+    "why": "[MEDIA-02] الزرُّ لا يُعرَّف في الصفحة: لا يُرسم أبدًا.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "rec-keycap-wrong-label",
+    "file": "build/lib/record_page.mjs",
+    "old": "const [code, vk, cap, name] = KEYS[a.key];",
+    "new": "const [code, cap, vk, name] = KEYS[a.key];",
+    "expect": "rec-keycap-first",
+    "why": "[MEDIA-02] يُكتب على الزرّ رقمُ المفتاح (‏13) لا رمزُه.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "rec-keyring-after-stop",
+    "old": "    await sleep(0.06);\n    if (!recording) return;\n",
+    "new": "    await sleep(0.06);\n",
+    "expect": "rec-keycap-node",
+    "why": "[MEDIA-02] حلقةٌ تُطلب بعد انتهاء التسجيل من صفحةٍ تُغلق.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py",
+    "file": "build/lib/record_page.mjs"
+  },
+  {
+    "id": "rec-keyring-misplaced",
+    "file": "build/lib/record_page.mjs",
+    "old": "left:${r.left - 6}px;top:${r.top - 6}px",
+    "new": "left:${r.left}px;top:${r.top}px",
+    "expect": "rec-keyring-page",
+    "why": "[MEDIA-02] الحلقةُ في غير موضع العنصر.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "rec-keyring-no-follow",
+    "old": "      requestAnimationFrame(follow);\n    };\n    requestAnimationFrame(follow);\n",
+    "new": "      requestAnimationFrame(follow);\n    };\n",
+    "expect": "rec-keyring-page",
+    "why": "[MEDIA-02] ‏↓ يركّز نتيجةً تحت حدّ القائمة فتتمرّر، والحلقةُ تبقى حيث كانت.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py",
+    "file": "build/lib/record_page.mjs"
+  },
+  {
+    "id": "rec-keyring-not-called",
+    "file": "build/lib/record_page.mjs",
+    "old": "    ring();\n    return;",
+    "new": "    return;",
+    "expect": "rec-keyring-after",
+    "why": "[MEDIA-02] لا حلقةَ حول ما تغيّر: العينُ لا تعرف أين حدث.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "rec-keyring-on-body",
+    "file": "build/lib/record_page.mjs",
+    "old": "    if (!el || el === document.body || !document.body) return false;\n",
+    "new": "    if (!el || !document.body) return false;\n",
+    "expect": "rec-keyring-page",
+    "why": "[MEDIA-02] حلقةٌ حول الصفحة كلِّها حين لا بؤرة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "rec-keyring-stays",
+    "file": "build/lib/record_page.mjs",
+    "old": "    setTimeout(() => host.remove(), 950);\n",
+    "new": "",
+    "expect": "rec-keyring-page",
+    "why": "[MEDIA-02] الحلقةُ تبقى على الصفحة بعد أن تخبو.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "rec-plan-field-renamed",
+    "file": "build/lib/record_page.mjs",
+    "old": "await sleep(plan.tail);",
+    "new": "await sleep(plan.tailSecs);",
+    "expect": "rec-plan-fields",
+    "why": "[MEDIA-02] حقلٌ في الخطّة باسمٍ غيرِ ما تكتبه الأداة: ‏undefined، و`sleep(NaN)` صفرٌ بلا رسالة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "rec-wait-missing",
+    "file": "build/lib/record_page.mjs",
+    "old": "  if (\"wait\" in a) return sleep(a.wait);\n",
+    "new": "",
+    "expect": "rec-actions",
+    "why": "[MEDIA-02] فعلٌ يقبله السيناريو ولا ينفّذه المسجِّل.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "amix-normalize",
+    "file": "build/make_docs_video.py",
+    "old": "normalize=0",
+    "new": "normalize=1",
+    "expect": "audio-filter",
+    "why": "[MEDIA-02] ‏amix يقسم الصوتَ على عدد الجمل: كلُّ جملةٍ أخفتُ بقدر ما معها.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "auto-region-only",
+    "file": "build/make_docs_video.py",
+    "old": "if a.tts == \"azure\" or (a.tts == \"auto\" and key):",
+    "new": "if a.tts == \"azure\" or (a.tts == \"auto\" and (key or region)):",
+    "expect": "tts-auto-region-only",
+    "why": "[MEDIA-02] منطقةٌ بلا مفتاحٍ في البيئة تُفشل بدلَ أن تعود إلى Piper.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "azure-gap-added",
+    "file": "build/make_docs_video.py",
+    "old": "        return [0.0 if st.get(\"flow\") else GAP for st in steps]",
+    "new": "        return [GAP for st in steps]",
+    "expect": "gaps",
+    "why": "[MEDIA-02] نفَسٌ يُضاف إلى صوت Azure وفيه وقفاتُه: سكتاتٌ في وسط الكلام المتّصل.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "azure-missing-free",
+    "file": "build/make_docs_video.py",
+    "old": "        if missing:\n",
+    "new": "        if False:\n",
+    "expect": "azure-missing-mark",
+    "why": "[MEDIA-02] علامةٌ لم يُبلغ عنها Azure تُسقط استثناءً لا رسالة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "azure-speak-ignored",
+    "file": "build/make_docs_video.py",
+    "old": "texts = [st.get(\"speak\", st[\"say\"]) for st in steps]",
+    "new": "texts = [st[\"say\"] for st in steps]",
+    "expect": "azure-speak",
+    "why": "[MEDIA-02] النطقُ المصحَّح (‏speak) يضيع على صوت Azure.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "azure-steps-no-gap",
+    "file": "build/make_docs_video.py",
+    "old": "        return [0.0 if st.get(\"flow\") else GAP for st in steps]",
+    "new": "        return [0.0 for st in steps]",
+    "expect": "gaps",
+    "why": "[MEDIA-02] خطواتُ `steps` بـAzure بلا نفَسٍ بينها: الجملُ تلتصق.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "browser-env-ignored",
+    "file": "build/make_docs_video.py",
+    "old": "named = given or os.environ.get(\"MIHRAB_BROWSER\")",
+    "new": "named = given",
+    "expect": "browser-env",
+    "why": "[MEDIA-02] ‏MIHRAB_BROWSER يُهمل بصمت ويُختار متصفّحٌ آخر.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "browser-missing-silent",
+    "file": "build/make_docs_video.py",
+    "old": "        if not found:\n            raise SystemExit(\"❌ المتصفّحُ «%s» غيرُ موجود",
+    "new": "        if False:\n            raise SystemExit(\"❌ المتصفّحُ «%s» غيرُ موجود",
+    "expect": "browser-given-missing",
+    "why": "[MEDIA-02] متصفّحٌ مسمًّى غيرُ موجودٍ يمرّ، فيسقط التشغيلُ بخطأٍ لا يسمّيه.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "budget-keycap-ignored",
+    "file": "build/make_docs_video.py",
+    "old": "(p[\"keycap\"][\"lead\"] if \"key\" in a else 0)",
+    "new": "0",
+    "expect": "plan-budget-keys",
+    "why": "[MEDIA-02] انتظارُ زرّ كلِّ مفتاح خارجَ مهلة التسجيل: سيناريو بمفاتيح كثيرة ينقطع.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "budget-no-acts",
+    "file": "build/make_docs_video.py",
+    "old": "        t = sum(a.get(\"wait\", 0) + len(a.get(\"type\", \"\")) * a.get(\"every\", 0.25)\n                + (p[\"keycap\"][\"lead\"] if \"key\" in a else 0) for a in st[\"do\"])\n",
+    "new": "        t = 0\n",
+    "expect": "plan-budget-acts",
+    "why": "[MEDIA-02] مهلةُ التسجيل من الجمل وحدَها: انتظارٌ طويلٌ يُقطع برسالة «عالق؟» مضلِّلة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "budget-no-margin",
+    "file": "build/make_docs_video.py",
+    "old": "    return int(p[\"lead\"] + p[\"tail\"] + acts + 60)",
+    "new": "    return int(p[\"lead\"] + p[\"tail\"] + acts)",
+    "expect": "plan-budget",
+    "why": "[MEDIA-02] مهلةُ التسجيل بلا هامشٍ لتحميل الصفحة: تسجيلٌ سليمٌ يُقطع.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "caption-first-comma",
+    "file": "build/make_docs_video.py",
+    "old": "at = min(cuts, key=lambda i: abs(i - len(say) / 2))",
+    "new": "at = cuts[0]",
+    "expect": "split-long-caption",
+    "why": "[MEDIA-02] سطرُ الترجمة يُقسَم عند أوّل فاصلة: نصفٌ قصيرٌ ونصفٌ طويل.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "caption-lead-comma",
+    "file": "build/make_docs_video.py",
+    "old": "if re.search(r\"\\w\", say[:m.start()]) and re.search(r\"\\w\", say[m.end():])]",
+    "new": "if True]",
+    "expect": "split-long-lead-comma",
+    "why": "[MEDIA-02] فاصلةٌ في أوّل القطعة تُخرج سطرًا هو «،» وحدَها.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "caption-no-recurse",
+    "file": "build/make_docs_video.py",
+    "old": "return _split_long(say[:at].strip(), mark) + _split_long(say[at:].strip(), None)",
+    "new": "return [(say[:at].strip(), mark), (say[at:].strip(), None)]",
+    "expect": "split-long-recursive",
+    "why": "[MEDIA-02] نصفٌ أطولُ من CAPTION_MAX يبقى سطرًا يغطّي الصفحة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "concat-first-late",
+    "file": "build/make_docs_video.py",
+    "old": "start = 0.0 if i == 0 else f[\"t\"]",
+    "new": "start = f[\"t\"]",
+    "expect": "concat",
+    "why": "[MEDIA-02] ما قبل أوّل إطارٍ يسقط من الفيديو، فيتقدّم الصوتُ على الصورة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "concat-no-last",
+    "file": "build/make_docs_video.py",
+    "old": "    out.append(\"file %s\" % _quote(frame_dir, fr[-1][\"file\"]))\n",
+    "new": "",
+    "expect": "concat",
+    "why": "[MEDIA-02] المُفكِّكُ يُهمل مدّةَ الإطار الأخير: آخرُ مشهدٍ يُقصّ.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "concat-no-quote-escape",
+    "file": "build/make_docs_video.py",
+    "old": ".replace(\"\\\\\", \"/\").replace(\"'\", \"'\\\\''\")",
+    "new": ".replace(\"\\\\\", \"/\")",
+    "expect": "concat-quote",
+    "why": "[MEDIA-02] ‏`'` في مسار العمل (‏TEMP لـO'Neil) تكسر قائمةَ ffmpeg برسالةٍ غامضة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "cut-empty-file",
+    "file": "build/make_docs_video.py",
+    "old": "        if b == a:\n            out.append((None, 0.0))\n",
+    "new": "        if False:\n            out.append((None, 0.0))\n",
+    "expect": "cut-wav",
+    "why": "[MEDIA-02] قطعةٌ بلا كلامٍ تُكتب ملفًّا فارغًا يُمزج في الصوت.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "cut-no-clamp",
+    "file": "build/make_docs_video.py",
+    "old": "[min(total, max(0, int(round(t * rate)))) for t in offsets]",
+    "new": "[int(round(t * rate)) for t in offsets]",
+    "expect": "cut-wav",
+    "why": "[MEDIA-02] علامةٌ بعد آخر الصوت تكتب قطعةً بطولٍ ليس فيها.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "dims-over-4k",
+    "file": "build/make_docs_video.py",
+    "old": "    if w > 3840 or h > 2400:\n",
+    "new": "    if False:\n",
+    "expect": "scn-dims-over-4k",
+    "why": "[MEDIA-02] فيديو فوق ‎4K‎ لا يفكّه عتادُ أغلب المتصفّحات.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "duration-check-off",
+    "file": "build/make_docs_video.py",
+    "old": "        if dur is not None and abs(secs - dur) > 0.1:\n",
+    "new": "        if False:\n",
+    "expect": "azure-duration-mismatch",
+    "why": "[MEDIA-02] رأسُ WAV معطوبٌ يُخرج فيديو صامتًا أو مبتورًا بلا خطأ.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "empty-piece-mixed",
+    "file": "build/make_docs_video.py",
+    "old": "heard = [(p, t, d) for p, t, d in zip(wavs, tl[\"marks\"], durs) if p]",
+    "new": "heard = [(p or \"\", t, d) for p, t, d in zip(wavs, tl[\"marks\"], durs)]",
+    "expect": "make-narr-audio",
+    "why": "[MEDIA-02] القطعةُ بلا كلامٍ تُعطى ffmpeg مدخلًا فارغًا فيفشل الترميز.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "encode-no-faststart",
+    "file": "build/make_docs_video.py",
+    "old": "\"-movflags\", \"+faststart\", out]",
+    "new": "out]",
+    "expect": "+faststart",
+    "why": "[MEDIA-02] الأداةُ تكتب فيديو بلا faststart، فيرفضه --add بعد التوليد كلِّه.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "end-close-free",
+    "file": "build/make_docs_video.py",
+    "old": "parts = re.sub(r\"([%s][%s]*)\\s+\" % (re.escape(_ENDS), re.escape(_CLOSE)), \"\\\\1\\0\", tok).split(\"\\0\")",
+    "new": "parts = re.sub(r\"([%s][%s]{0})\\s+\" % (re.escape(_ENDS), re.escape(_CLOSE)), \"\\\\1\\0\", tok).split(\"\\0\")",
+    "expect": "split-end-in-quote",
+    "why": "[MEDIA-02] آخرُ جملةٍ داخلَ «» لا يقطع: سطرٌ يجمع جملتين.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "end-close-gap",
+    "file": "build/make_docs_video.py",
+    "old": "_END = re.compile(r\"[%s][%s]*$\"",
+    "new": "_END = re.compile(r\"[%s][%s]{0}$\"",
+    "expect": "gaps",
+    "why": "[MEDIA-02] آخرُ جملةٍ داخلَ «» بلا نفَسٍ في Piper، وتحذيرُ سكتةٍ كاذب.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "ends-dot-only",
+    "file": "build/make_docs_video.py",
+    "old": "_ENDS = \".؟!?…\"",
+    "new": "_ENDS = \".\"",
+    "expect": "gaps",
+    "why": "[MEDIA-02] جملةٌ تنتهي بـ«؟» بلا نفَسٍ ولا سطرٍ جديد.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "every-anywhere",
+    "file": "build/make_docs_video.py",
+    "old": "({\"every\"} if main == {\"type\"} else set())",
+    "new": "{\"every\"}",
+    "expect": "scn-every-not-type",
+    "why": "[MEDIA-02] ‏`every` على غير الكتابة يُقبل ولا يفعل شيئًا.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "every-cap",
+    "file": "build/make_docs_video.py",
+    "old": "0 < a[\"every\"] <= 2",
+    "new": "0 < a[\"every\"] <= 3",
+    "expect": "scn-every-over-cap",
+    "why": "[MEDIA-02] سقفُ every المكتوب غيرُ ما يُطبَّق.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "every-zero",
+    "file": "build/make_docs_video.py",
+    "old": "0 < a[\"every\"] <= 2",
+    "new": "0 <= a[\"every\"] <= 2",
+    "expect": "scn-every-zero",
+    "why": "[MEDIA-02] ‏every صفرٌ يكتب النصَّ دفعةً واحدة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "fade-not-passed",
+    "file": "build/make_docs_video.py",
+    "old": "durs=[d for _, _, d in heard]), \"الترميز\")",
+    "new": "durs=None), \"الترميز\")",
+    "expect": "make-narr-place",
+    "why": "[MEDIA-02] الخفوتُ مكتوبٌ ولا يصل الترميز.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "fade-off",
+    "file": "build/make_docs_video.py",
+    "old": "durs[i] - FADE), FADE)) if durs else \"\"",
+    "new": "durs[i] - FADE), FADE)) if False else \"\"",
+    "expect": "audio-fade",
+    "why": "[MEDIA-02] قطعُ Azure في وسط الكلام نقرةٌ مسموعة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "key-free",
+    "file": "build/make_docs_video.py",
+    "old": "            if k == \"key\":\n                ok = v in _KEYS\n",
+    "new": "",
+    "expect": "scn-key-unknown",
+    "why": "[MEDIA-02] مفتاحٌ لا يعرفه المسجِّل يمرّ ثمّ يُسقط التسجيلَ بعد توليد الصوت.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "long-caption-off",
+    "file": "build/make_docs_video.py",
+    "old": "    if len(say) <= CAPTION_MAX:\n",
+    "new": "    if True:\n",
+    "expect": "split-long-caption",
+    "why": "[MEDIA-02] سطرُ ترجمةٍ بمئة حرفٍ يغطّي الصفحةَ على الهاتف.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "make-no-cleanup",
+    "file": "build/make_docs_video.py",
+    "old": "        if not keep:\n            _rmtree(work)\n",
+    "new": "",
+    "expect": "make-cleanup",
+    "why": "[MEDIA-02] بلا --keep يبقى مجلّدُ الإطارات والصوت ونسخةُ الموقع في TEMP بعد كلّ تشغيل.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "mark-in-word-free",
+    "file": "build/make_docs_video.py",
+    "old": "if re.search(r\"[\\w\\u064B-\\u0652](?:\\{\\d+\\})+\\w\", text):",
+    "new": "if False:",
+    "expect": "narr-mark-in-word",
+    "why": "[MEDIA-02] علامةٌ تشقّ الكلمةَ نصفين يُنطقان منفصلين.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "mark-negative-free",
+    "file": "build/make_docs_video.py",
+    "old": "if offsets != sorted(offsets) or any(t < 0 or t > secs + 0.05 for t in offsets):",
+    "new": "if offsets != sorted(offsets) or any(t > secs + 0.05 for t in offsets):",
+    "expect": "azure-mark-negative",
+    "why": "[MEDIA-02] علامةٌ قبل الصفر تُقطع بلا سببها.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "mute-check-off",
+    "file": "build/make_docs_video.py",
+    "old": "        if mute:\n",
+    "new": "        if False:\n",
+    "expect": "azure-mute-piece",
+    "why": "[MEDIA-02] قطعةٌ لها نصٌّ وصوتُها فارغ: ترجمةٌ بلا كلام.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "narr-and-steps",
+    "file": "build/make_docs_video.py",
+    "old": "if (\"steps\" in s) == (\"narration\" in s) or",
+    "new": "if (\"steps\" not in s and \"narration\" not in s) or",
+    "expect": "narr-and-steps",
+    "why": "[MEDIA-02] فقرةٌ وخطواتٌ معًا: تُهمَل الخطواتُ بصمت.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "narr-at-extra-free",
+    "file": "build/make_docs_video.py",
+    "old": "set(at) == {str(n) for n in nums}",
+    "new": "set(at) >= {str(n) for n in nums}",
+    "expect": "narr-at-extra",
+    "why": "[MEDIA-02] أفعالٌ لعلامةٍ ليست في الفقرة تمرّ ولا تُنفَّذ أبدًا.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "narr-flow-lost",
+    "file": "build/make_docs_video.py",
+    "old": "\"flow\": True})",
+    "new": "\"flow\": False})",
+    "expect": "narr-steps",
+    "why": "[MEDIA-02] قطعُ الفقرة تُعامَل خطوات: نفَسٌ بعد كلّ قطعةٍ في Piper.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "narr-order-free",
+    "file": "build/make_docs_video.py",
+    "old": "if nums != list(range(1, len(nums) + 1)):",
+    "new": "if len(set(nums)) != len(nums):",
+    "expect": "narr-marks-order",
+    "why": "[MEDIA-02] علاماتٌ بغير ترتيبها تمرّ، فتقع أفعالُ {2} قبل {1}.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "narr-piece-unchecked",
+    "file": "build/make_docs_video.py",
+    "old": "            if say and not _SAY.match(say):\n",
+    "new": "            if False:\n",
+    "expect": "narr-lt",
+    "why": "[MEDIA-02] قطعةٌ فيها `<` تمرّ، فتأكلها الترجمةُ ولا تعود كما كُتبت.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "no-speech-free",
+    "file": "build/make_docs_video.py",
+    "old": "        if not any(st[\"say\"] for st in steps):\n",
+    "new": "        if False:\n",
+    "expect": "narr-no-speech",
+    "why": "[MEDIA-02] فقرةٌ بلا كلامٍ تُسجَّل ثمّ يفشل الترميزُ برسالةٍ غامضة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "not-wav-crash",
+    "file": "build/make_docs_video.py",
+    "old": "except (wave.Error, EOFError) as err:",
+    "new": "except EOFError as err:",
+    "expect": "azure-not-wav",
+    "why": "[MEDIA-02] ردٌّ ليس WAV يُسقط الأداةَ بأثرٍ بدلَ رسالة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "note-fixed",
+    "file": "build/make_docs_video.py",
+    "old": "vtt(says, tl[\"marks\"], tl[\"end\"], note=tts.note)",
+    "new": "vtt(says, tl[\"marks\"], tl[\"end\"])",
+    "expect": "make-azure-note",
+    "why": "[MEDIA-02] فيديو بصوت Azure يُنسب إلى Piper وClArTTS.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "order-check-off",
+    "file": "build/make_docs_video.py",
+    "old": "        if offsets != sorted(offsets) or any(t < 0 or t > secs + 0.05 for t in offsets):\n",
+    "new": "        if any(t < 0 for t in offsets):\n",
+    "expect": "azure-marks-unsorted",
+    "why": "[MEDIA-02] علاماتٌ بغير ترتيبها تكرّر الصوتَ فوق بعضه.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "page-unchecked",
+    "file": "build/make_docs_video.py",
+    "old": "        if not os.path.isfile(os.path.join(site, *s[\"page\"].split(\"/\"), \"index.html\")):\n",
+    "new": "        if False:\n",
+    "expect": "make-page-missing",
+    "why": "[MEDIA-02] صفحةٌ غيرُ موجودةٍ تُسجَّل 404 بعد توليد الصوت كلِّه.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "piper-empty-synth",
+    "file": "build/make_docs_video.py",
+    "old": "            if not text:\n",
+    "new": "            if False:\n",
+    "expect": "make-narr-speak",
+    "why": "[MEDIA-02] قطعةٌ بلا كلامٍ تُعطى Piper فيولّد صمتًا ويطيل الفيديو.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "piper-gap-everywhere",
+    "file": "build/make_docs_video.py",
+    "old": "return [GAP if not st.get(\"flow\") or _ends(st[\"say\"]) else 0.0 for st in steps]",
+    "new": "return [GAP for st in steps]",
+    "expect": "gaps",
+    "why": "[MEDIA-02] نفَسٌ في وسط الجملة عند كلّ علامة: الكلامُ يتقطّع.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "plan-gaps-ignored",
+    "file": "build/make_docs_video.py",
+    "old": "pl = plan(s, durs, tts.gaps(s[\"steps\"]))",
+    "new": "pl = plan(s, durs)",
+    "expect": "make-narr-hold",
+    "why": "[MEDIA-02] نفَسُ كلّ صوتٍ لا يصل الخطّة: سكتاتٌ في وسط فقرة Azure.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "plan-keycap-missing",
+    "file": "build/make_docs_video.py",
+    "old": "\"tail\": TAIL, \"keycap\": dict(KEYCAP),",
+    "new": "\"tail\": TAIL,",
+    "expect": "plan",
+    "why": "[MEDIA-02] توقيتُ زرّ المفتاح لا يصل المسجِّل.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "plan-no-gap",
+    "file": "build/make_docs_video.py",
+    "old": "    gaps = [GAP] * len(durations) if gaps is None else gaps\n",
+    "new": "    gaps = [0.0] * len(durations) if gaps is None else gaps\n",
+    "expect": "MEDIA-02/plan]",
+    "why": "[MEDIA-02] الخطوةُ تنتهي مع آخر حرفٍ من جملتها: الجملتان متلاصقتان بلا نفَس.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "poster-at-end",
+    "file": "build/make_docs_video.py",
+    "old": "if s[\"poster\"] > tl[\"end\"] - 1.0 / FPS:",
+    "new": "if s[\"poster\"] > tl[\"end\"]:",
+    "expect": "make-poster-late",
+    "why": "[MEDIA-02] غلافٌ على آخر لحظةٍ يمرّ، فلا يجد ffmpeg إطارًا بعد الترميز كلِّه.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "poster-in-repo-early",
+    "file": "build/make_docs_video.py",
+    "old": "        r = _run([sys.executable, os.path.join(HERE, \"fetch_docs_media.py\"), \"--add\", out, \"--name\", name],\n                 \"التسجيلُ في القفل\")\n        os.makedirs(VIDEO_DIR, exist_ok=True)\n        shutil.copyfile(poster, os.path.join(VIDEO_DIR, name + \".png\"))\n        shutil.copyfile(captions, os.path.join(VIDEO_DIR, name + \".vtt\"))\n",
+    "new": "        os.makedirs(VIDEO_DIR, exist_ok=True)\n        shutil.copyfile(poster, os.path.join(VIDEO_DIR, name + \".png\"))\n        shutil.copyfile(captions, os.path.join(VIDEO_DIR, name + \".vtt\"))\n        r = _run([sys.executable, os.path.join(HERE, \"fetch_docs_media.py\"), \"--add\", out, \"--name\", name],\n                 \"التسجيلُ في القفل\")\n",
+    "expect": "make-add-rejected",
+    "why": "[MEDIA-02] الغلافُ والترجمةُ يُكتبان في المستودع قبل أن يقبل --add الفيديو: رفضٌ يترك غلافًا وترجمةً لفيديو لم يُسجَّل.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "poster-positive",
+    "file": "build/make_docs_video.py",
+    "old": "poster >= 0",
+    "new": "poster > 0",
+    "expect": "scn-poster-zero",
+    "why": "[MEDIA-02] غلافٌ عند الصفر يُرفض: الحدُّ المكتوب غيرُ ما يُطبَّق.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "poster-ss-wrong",
+    "file": "build/make_docs_video.py",
+    "old": "\"-ss\", \"%.3f\" % s[\"poster\"]",
+    "new": "\"-ss\", \"%.3f\" % (s[\"poster\"] / FPS)",
+    "expect": "make-poster-time",
+    "why": "[MEDIA-02] الغلافُ من ثانيةٍ غيرِ poster، بلا رسالة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "punct-move-narrow",
+    "file": "build/make_docs_video.py",
+    "old": "_PUNCT = _ENDS + \"،؛:,;\" + _CLOSE",
+    "new": "_PUNCT = _ENDS + \"،\"",
+    "expect": "split-mark-semicolon",
+    "why": "[MEDIA-02] علامةٌ قبل «؛» أو «»» تبدأ القطعةَ التالية بترقيمٍ يتيم.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "punct-piece-free",
+    "file": "build/make_docs_video.py",
+    "old": "            if say and not re.search(r\"\\w\", say):\n",
+    "new": "            if False:\n",
+    "expect": "narr-punct-piece",
+    "why": "[MEDIA-02] قطعةٌ ترقيمٌ وحدَه تُنطق وتُكتب سطرًا.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "record-no-timeout",
+    "file": "build/make_docs_video.py",
+    "old": ", \"التسجيل\", timeout=record_budget(pl))",
+    "new": ", \"التسجيل\")",
+    "expect": "make-timeout",
+    "why": "[MEDIA-02] مسجِّلٌ عالقٌ يُعلق الأداةَ عشرَ دقائق بلا رسالة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "say-markup-free",
+    "file": "build/make_docs_video.py",
+    "old": "_SAY = re.compile(r\"^[^\\s<>&]+(?: [^\\s<>&]+)*$\")   # كلماتٌ بينها مسافةٌ واحدة\n",
+    "new": "_SAY = re.compile(r\"^[^\\s]+(?: [^\\s]+)*$\")   # كلماتٌ بينها مسافةٌ واحدة\n",
+    "expect": "say-lt",
+    "why": "[MEDIA-02] ‏`<` و`&` في الجملة: الترجمةُ تأكلها، فلا تعود كما كُتبت ويحمرّ فحصُ المستودع إلى الأبد.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "say-spaces-free",
+    "file": "build/make_docs_video.py",
+    "old": "_SAY = re.compile(r\"^[^\\s<>&]+(?: [^\\s<>&]+)*$\")   # كلماتٌ بينها مسافةٌ واحدة\n",
+    "new": "_SAY = re.compile(r\"^[^\\s<>&]+(?: +[^\\s<>&]+)*$\")   # كلماتٌ بينها مسافةٌ واحدة\n",
+    "expect": "say-two-spaces",
+    "why": "[MEDIA-02] مسافتان في الجملة تُضمّان في الترجمة: جملةٌ لا تعود كما كُتبت.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "scale-floor",
+    "file": "build/make_docs_video.py",
+    "old": "_num(sc) and sc >= 1",
+    "new": "_num(sc) and sc > 0",
+    "expect": "scn-scale-small",
+    "why": "[MEDIA-02] تكبيرٌ دون ‎1‎ يصغّر الموقعَ في الفيديو عمّا يراه المشاهدُ على شاشته.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "scn-extra-free",
+    "file": "build/make_docs_video.py",
+    "old": "    if extra:\n",
+    "new": "    if False:\n",
+    "expect": "scn-unknown-key",
+    "why": "[MEDIA-02] مفتاحٌ مكتوبٌ خطأً في السيناريو (‏`posters`) يُهمَل بصمت.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "scn-fraction-free",
+    "file": "build/make_docs_video.py",
+    "old": " or abs(w - vp[0] * sc) > 1e-9 or abs(h - vp[1] * sc) > 1e-9:",
+    "new": ":",
+    "expect": "scn-dims-fraction",
+    "why": "[MEDIA-02] تكبيرٌ يعطي كسرًا من البكسل يُقرَّب بصمت: الفيديو بغير الأبعاد المكتوبة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "scn-odd-free",
+    "file": "build/make_docs_video.py",
+    "old": "if w % 2 or h % 2 or ",
+    "new": "if ",
+    "expect": "scn-dims-odd",
+    "why": "[MEDIA-02] أبعادٌ فرديّةٌ تمرّ ثمّ يرفضها ffmpeg بعد توليد الصوت والتسجيل.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "sdk-format-off",
+    "file": "build/make_docs_video.py",
+    "old": "cfg.set_speech_synthesis_output_format(sdk.SpeechSynthesisOutputFormat.Riff24Khz16BitMonoPcm)",
+    "new": "pass",
+    "expect": "azure-sdk",
+    "why": "[MEDIA-02] صيغةُ الصوت الافتراضيّة ليست WAV: لا يُقطع.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "sdk-reason-off",
+    "file": "build/make_docs_video.py",
+    "old": "    if r.reason != sdk.ResultReason.SynthesizingAudioCompleted:\n",
+    "new": "    if False:\n",
+    "expect": "azure-sdk-canceled",
+    "why": "[MEDIA-02] مفتاحٌ خاطئٌ أو حصّةٌ نفدت تسقط في wave بلا سببها.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "sdk-ticks-ms",
+    "file": "build/make_docs_video.py",
+    "old": "e.audio_offset / 1e7",
+    "new": "e.audio_offset / 1e4",
+    "expect": "azure-sdk",
+    "why": "[MEDIA-02] مواضعُ العلامات بوحدةٍ خاطئة: الصوتُ كلُّه في القطعة الأولى.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "silences-not-called",
+    "file": "build/make_docs_video.py",
+    "old": "for warn in silences(s[\"steps\"], pl, tl):",
+    "new": "for warn in []:",
+    "expect": "make-azure-silence",
+    "why": "[MEDIA-02] التحذيرُ مكتوبٌ ولا يُرى.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "silences-off",
+    "file": "build/make_docs_video.py",
+    "old": "        if over > 0.25:\n",
+    "new": "        if over > 99:\n",
+    "expect": "silences",
+    "why": "[MEDIA-02] سكتةٌ في وسط الجملة بلا تحذير.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "silent-zero",
+    "file": "build/make_docs_video.py",
+    "old": "SILENT = 327",
+    "new": "SILENT = 0",
+    "expect": "cut-trim",
+    "why": "[MEDIA-02] وقفاتُ الصوت الحقيقيّ ضجيجٌ خفيفٌ لا أصفار: لا يُقصّ صمتٌ أبدًا والحدثُ يسبق كلامَه.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "speak-free",
+    "file": "build/make_docs_video.py",
+    "old": "        if \"speak\" in st and not (isinstance(st[\"speak\"], str) and _SAY.match(st[\"speak\"])):\n",
+    "new": "        if False:\n",
+    "expect": "speak-empty",
+    "why": "[MEDIA-02] ‏speak فارغٌ يُعطى Piper فيُولَّد صوتٌ صامت.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "speak-ignored",
+    "file": "build/make_docs_video.py",
+    "old": "            text = st.get(\"speak\", st[\"say\"])\n",
+    "new": "            text = st[\"say\"]\n",
+    "expect": "make-speak",
+    "why": "[MEDIA-02] ‏speak يُكتب ولا يُنطق.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "split-no-sentences",
+    "file": "build/make_docs_video.py",
+    "old": "parts = re.sub(r\"([%s][%s]*)\\s+\" % (re.escape(_ENDS), re.escape(_CLOSE)), \"\\\\1\\0\", tok).split(\"\\0\")",
+    "new": "parts = [tok]",
+    "expect": "split-sentences",
+    "why": "[MEDIA-02] فقرةٌ بلا علاماتٍ سطرٌ واحدٌ طويلٌ في الترجمة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "split-punct-stays",
+    "file": "build/make_docs_video.py",
+    "old": "    text = re.sub(r\"\\s*((?:\\{\\d+\\})+)([%s]+)\" % re.escape(_PUNCT), r\"\\2\\1\", text.strip())\n",
+    "new": "    text = text.strip()\n",
+    "expect": "split-mark-end",
+    "why": "[MEDIA-02] علامةٌ قبل النقطة تبدأ القطعةَ التالية بنقطةٍ يتيمة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "ssml-mark-first",
+    "file": "build/make_docs_video.py",
+    "old": "(('<bookmark mark=\"b%d\"/>' % i if i else \"\")",
+    "new": "(('<bookmark mark=\"b%d\"/>' % i)",
+    "expect": "ssml-marks",
+    "why": "[MEDIA-02] علامةٌ قبل القطعة الأولى تزيح القطعَ كلَّها عن مواضعها.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "ssml-no-escape",
+    "file": "build/make_docs_video.py",
+    "old": "+ _xml(t) + \" \" for i, t",
+    "new": "+ t + \" \" for i, t",
+    "expect": "ssml-xml",
+    "why": "[MEDIA-02] ‏`&` في النصّ يكسر SSML فيرفضه Azure.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "start-dropped",
+    "file": "build/make_docs_video.py",
+    "old": "\"start\": s.get(\"start\"),",
+    "new": "\"start\": None,",
+    "expect": "plan-start",
+    "why": "[MEDIA-02] ‏start لا يصل المسجِّل، فيعود التمريرُ يهزّ الصفحةَ في أوّل الفيديو.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "start-free",
+    "file": "build/make_docs_video.py",
+    "old": "    if \"start\" in s and not (isinstance(s[\"start\"], str) and s[\"start\"].strip()):\n",
+    "new": "    if False:\n",
+    "expect": "scn-start-blank",
+    "why": "[MEDIA-02] ‏start فارغٌ يمرّ ثمّ يُسقط التسجيلَ بعد توليد الصوت.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "stray-brace-free",
+    "file": "build/make_docs_video.py",
+    "old": "        if re.search(r\"[{}]\", _MARK.sub(\"\", text)):\n",
+    "new": "        if False:\n",
+    "expect": "narr-stray-brace",
+    "why": "[MEDIA-02] ‏`{x}` تُقرأ بصوتٍ وتُكتب في الترجمة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "trim-off",
+    "file": "build/make_docs_video.py",
+    "old": "    if params.sampwidth == 2:   # ",
+    "new": "    if False:   # ",
+    "expect": "cut-trim",
+    "why": "[MEDIA-02] الحدثُ يسبق كلامَه بوقفة الجملة: الكتابةُ تبدأ والصوتُ ساكت.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "tts-auto-no-azure",
+    "file": "build/make_docs_video.py",
+    "old": "if a.tts == \"azure\" or (a.tts == \"auto\" and key):",
+    "new": "if a.tts == \"azure\":",
+    "expect": "tts-auto-azure",
+    "why": "[MEDIA-02] مفتاحُ Azure موجودٌ ويُختار Piper بصمت.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "tts-region-free",
+    "file": "build/make_docs_video.py",
+    "old": "        if not (key and region):\n",
+    "new": "        if not key:\n",
+    "expect": "tts-key-no-region",
+    "why": "[MEDIA-02] مفتاحٌ بلا منطقةٍ يمرّ فيفشل الطلبُ برسالة SDK غامضة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "tts-voice-free",
+    "file": "build/make_docs_video.py",
+    "old": "        if not re.match(r\"^[a-zA-Z]{2}-[a-zA-Z]{2,4}-\\w+Neural$\", a.azure_voice):\n",
+    "new": "        if False:\n",
+    "expect": "tts-azure-bad-voice",
+    "why": "[MEDIA-02] اسمُ صوتٍ عشوائيّ يدخل SSML.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "two-actions",
+    "file": "build/make_docs_video.py",
+    "old": "if len(main) != 1 or ",
+    "new": "if not main or ",
+    "expect": "scn-two-actions",
+    "why": "[MEDIA-02] عنصرٌ بفعلين يُنفَّذ أحدُهما بلا ترتيبٍ معلوم.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "viewport-floor",
+    "file": "build/make_docs_video.py",
+    "old": "1280 <= vp[0]",
+    "new": "1278 <= vp[0]",
+    "expect": "scn-viewport-under-floor",
+    "why": "[MEDIA-02] الحدُّ الأدنى المكتوب غيرُ ما يُطبَّق.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "viewport-height-cap",
+    "file": "build/make_docs_video.py",
+    "old": "vp[1] <= 1200",
+    "new": "vp[1] <= 1202",
+    "expect": "scn-viewport-over-cap-h",
+    "why": "[MEDIA-02] نافذةٌ أطولُ من ‎1200‎ تُقبل.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "viewport-height-floor",
+    "file": "build/make_docs_video.py",
+    "old": "720 <= vp[1]",
+    "new": "718 <= vp[1]",
+    "expect": "scn-viewport-under-floor-h",
+    "why": "[MEDIA-02] نافذةٌ أقصرُ من سطح المكتب تُقبل.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "viewport-width-cap",
+    "file": "build/make_docs_video.py",
+    "old": "1280 <= vp[0] <= 1920",
+    "new": "1280 <= vp[0] <= 1922",
+    "expect": "scn-viewport-over-cap",
+    "why": "[MEDIA-02] نافذةٌ أعرضُ من ‎1920‎ تُقبل.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "vtt-last-short",
+    "file": "build/make_docs_video.py",
+    "old": "stop = marks[i + 1] if i + 1 < len(marks) else end",
+    "new": "stop = marks[i + 1] if i + 1 < len(marks) else marks[i] + 1",
+    "expect": "vtt",
+    "why": "[MEDIA-02] الجملةُ الأخيرة تختفي من الشاشة قبل نهاية الفيديو.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "vtt-no-note",
+    "file": "build/make_docs_video.py",
+    "old": "parts = [\"WEBVTT\", \"NOTE \" + note] if note else [\"WEBVTT\"]",
+    "new": "parts = [\"WEBVTT\"]",
+    "expect": "vtt",
+    "why": "[MEDIA-02] الأداةُ لا تكتب نسبةَ الصوت، فيرفض البناءُ كلَّ فيديو تولّده.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "wait-uncapped",
+    "file": "build/make_docs_video.py",
+    "old": "(_num(v) and 0 < v <= 30)",
+    "new": "(_num(v) and 0 < v)",
+    "expect": "scn-wait-over-cap",
+    "why": "[MEDIA-02] انتظارٌ بلا سقف: خطأُ كتابةٍ (‏120 بدل 1.2) يُسجّل دقيقتين من صفحةٍ ساكنة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "lock-width-drift",
+    "file": "site/data/media.lock.json",
+    "old": "      \"width\": 1280,\n",
+    "new": "      \"width\": 1282,\n",
+    "expect": "repo-dims",
+    "why": "[MEDIA-02] ‏viewport أو scale تغيّر في السيناريو ولم يُولَّد الفيديو: الفحصُ أخضر.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  }
+]

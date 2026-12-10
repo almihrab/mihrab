@@ -1,0 +1,182 @@
+[
+  {
+    "id": "add-commit-first",
+    "file": "build/fetch_docs_media.py",
+    "old": "    real = text.VIDEO_LOCK\n    text.VIDEO_LOCK = tmp\n",
+    "new": "    os.replace(tmp, LOCK)\n    real = text.VIDEO_LOCK\n    text.VIDEO_LOCK = LOCK\n",
+    "expect": "add-side-over",
+    "why": "[MEDIA-01] ‏--add يعتمد القفلَ قبل أن يتحقّق منه: رفضٌ يترك قفلًا معطوبًا يوقف كلَّ بناءٍ بعده.",
+    "guardFile": "tests/docs/test_media_tools.py",
+    "guard": "python tests/docs/test_media_tools.py"
+  },
+  {
+    "id": "add-dur-raw",
+    "file": "build/fetch_docs_media.py",
+    "old": "             \"duration\": round(info[\"duration\"], 3),",
+    "new": "             \"duration\": info[\"duration\"],",
+    "expect": "add-duration-rounded",
+    "why": "[MEDIA-01] المدّةُ تُكتب في القفل بكسرٍ طويلٍ لا يقرؤه أحد.",
+    "guardFile": "tests/docs/test_media_tools.py",
+    "guard": "python tests/docs/test_media_tools.py"
+  },
+  {
+    "id": "add-never-commits",
+    "file": "build/fetch_docs_media.py",
+    "old": "    os.replace(tmp, LOCK)\n    os.makedirs(CACHE, exist_ok=True)\n",
+    "new": "    os.makedirs(CACHE, exist_ok=True)\n",
+    "expect": "add-ok",
+    "why": "[MEDIA-01] ‏--add يتحقّق ولا يعتمد القفلَ الجديد: يقول «في القفل» ولا شيءَ فيه.",
+    "guardFile": "tests/docs/test_media_tools.py",
+    "guard": "python tests/docs/test_media_tools.py"
+  },
+  {
+    "id": "add-tag-reset",
+    "file": "build/fetch_docs_media.py",
+    "old": "    if os.path.isfile(LOCK):\n        with open(LOCK, encoding=\"utf-8\") as f:\n            lock = json.load(f)\n",
+    "new": "",
+    "expect": "add-keeps-others",
+    "why": "[MEDIA-01] ‏--add يبدأ قفلًا جديدًا: يُمحى ما فيه ويعود وسمُ الإصدار إلى قيمته الافتراضيّة.",
+    "guardFile": "tests/docs/test_media_tools.py",
+    "guard": "python tests/docs/test_media_tools.py"
+  },
+  {
+    "id": "add-wipes",
+    "file": "build/fetch_docs_media.py",
+    "old": "    lock[\"videos\"][stem] = entry\n",
+    "new": "    lock[\"videos\"] = {stem: entry}\n",
+    "expect": "add-keeps-others",
+    "why": "[MEDIA-01] ‏--add لفيديو ثانٍ يمحو ما قبله من القفل.",
+    "guardFile": "tests/docs/test_media_tools.py",
+    "guard": "python tests/docs/test_media_tools.py"
+  },
+  {
+    "id": "fetch-size-only",
+    "file": "build/fetch_docs_media.py",
+    "old": "    return len(data) == e[\"size\"] and hashlib.sha256(data).hexdigest() == e[\"sha256\"]",
+    "new": "    return len(data) == e[\"size\"]",
+    "expect": "fetch-flipped",
+    "why": "[MEDIA-01] الجلبُ يطابق الحجمَ وحده: أصلٌ استُبدل في الإصدار بالحجم نفسِه يصل المخبأ.",
+    "guardFile": "tests/docs/test_media_tools.py",
+    "guard": "python tests/docs/test_media_tools.py"
+  },
+  {
+    "id": "net-404-retried",
+    "file": "build/fetch_docs_media.py",
+    "old": "            if err.code == 404 or n == TRIES:",
+    "new": "            if n == TRIES:",
+    "expect": "net-404-once",
+    "why": "[MEDIA-01] أصلٌ لم يُرفَع يُطلَب ثلاثًا وينتظر بين كلّ مرّة: فشلٌ مؤكَّدٌ يُبطئ CI.",
+    "guardFile": "tests/docs/test_media_tools.py",
+    "guard": "python tests/docs/test_media_tools.py"
+  },
+  {
+    "id": "dur-noabs",
+    "file": "build/lib/mp4info.py",
+    "old": "    if abs(i[\"duration\"] - entry.get(\"duration\", 0)) > 0.05:",
+    "new": "    if i[\"duration\"] - entry.get(\"duration\", 0) > 0.05:",
+    "expect": "mp4-duration-short",
+    "why": "[MEDIA-01] فيديو أقصرُ من مدّته في القفل يمرّ.",
+    "guardFile": "tests/docs/test_media_tools.py",
+    "guard": "python tests/docs/test_media_tools.py"
+  },
+  {
+    "id": "mp4-audio-free",
+    "file": "build/lib/mp4info.py",
+    "old": "    if audio != entry.get(\"audio\"):",
+    "new": "    if False:",
+    "expect": "mp4-audio-undeclared",
+    "why": "[MEDIA-01] صوتٌ في الملفّ والقفلُ يقول «بلا صوت».",
+    "guardFile": "tests/docs/test_media_tools.py",
+    "guard": "python tests/docs/test_media_tools.py"
+  },
+  {
+    "id": "mp4-codec-free",
+    "file": "build/lib/mp4info.py",
+    "old": "        if v[\"codec\"] != \"avc1\":",
+    "new": "        if False:",
+    "expect": "mp4-hevc",
+    "why": "[MEDIA-01] فيديو HEVC داخل `.mp4` يُقبل: لا يشغّله Firefox ولا Chrome بلا عتادٍ له.",
+    "guardFile": "tests/docs/test_media_tools.py",
+    "guard": "python tests/docs/test_media_tools.py"
+  },
+  {
+    "id": "mp4-duration-loose",
+    "file": "build/lib/mp4info.py",
+    "old": "    if abs(i[\"duration\"] - entry.get(\"duration\", 0)) > 0.05:",
+    "new": "    if abs(i[\"duration\"] - entry.get(\"duration\", 0)) > 0.5:",
+    "expect": "mp4-duration-off",
+    "why": "[MEDIA-01] مدّةٌ في القفل تخالف الملفّ بعُشرَي ثانيةٍ تمرّ.",
+    "guardFile": "tests/docs/test_media_tools.py",
+    "guard": "python tests/docs/test_media_tools.py"
+  },
+  {
+    "id": "mp4-faststart-free",
+    "file": "build/lib/mp4info.py",
+    "old": "    if not i[\"faststart\"]:",
+    "new": "    if False:",
+    "expect": "mp4-not-faststart",
+    "why": "[MEDIA-01] ملفٌّ بلا faststart يُقبل: لا يبدأ التشغيلُ قبل وصوله كلِّه.",
+    "guardFile": "tests/docs/test_media_tools.py",
+    "guard": "python tests/docs/test_media_tools.py"
+  },
+  {
+    "id": "mp4-no-largesize",
+    "file": "build/lib/mp4info.py",
+    "old": "        if size == 1:",
+    "new": "        if False:",
+    "expect": "mp4-largesize",
+    "why": "[MEDIA-01] صندوقٌ بحجمٍ ‎64‎-بتّ (‏mdat كبير) يكسر القراءة.",
+    "guardFile": "tests/docs/test_media_tools.py",
+    "guard": "python tests/docs/test_media_tools.py"
+  },
+  {
+    "id": "mp4-tkhd-offset",
+    "file": "build/lib/mp4info.py",
+    "old": "(88 if ver == 1 else 76)",
+    "new": "(88 if ver == 1 else 80)",
+    "expect": "mp4-ok",
+    "why": "[MEDIA-01] أبعادُ المسار تُقرأ من موضعٍ خاطئ في tkhd: كلُّ فيديو يُرفض.",
+    "guardFile": "tests/docs/test_media_tools.py",
+    "guard": "python tests/docs/test_media_tools.py"
+  },
+  {
+    "id": "one-video",
+    "file": "build/lib/mp4info.py",
+    "old": "    if len(video) != 1:",
+    "new": "    if not video:",
+    "expect": "mp4-two-video",
+    "why": "[MEDIA-01] ملفٌّ بمسارَي فيديو يُقبل: المتصفّحُ يشغّل أحدَهما، لا ندري أيَّهما.",
+    "guardFile": "tests/docs/test_media_tools.py",
+    "guard": "python tests/docs/test_media_tools.py"
+  },
+  {
+    "id": "scale-zero",
+    "file": "build/lib/mp4info.py",
+    "old": "    if not scale:\n        return None\n",
+    "new": "",
+    "expect": "mp4-scale-zero",
+    "why": "[MEDIA-01] ‏mvhd بمقياس زمنٍ صفرٍ يُسقط الحارسَ و--add بالقسمة على صفر بدل «ليس MP4».",
+    "guardFile": "tests/docs/test_media_tools.py",
+    "guard": "python tests/docs/test_media_tools.py"
+  },
+  {
+    "id": "size0-off",
+    "file": "build/lib/mp4info.py",
+    "old": "        elif size == 0:\n            size = end - i\n",
+    "new": "",
+    "expect": "mp4-size-zero-box",
+    "why": "[MEDIA-01] صندوقٌ حجمُه 0 (يمتدّ إلى آخر الملفّ، صيغةٌ صحيحة) يُرفض فيديو سليمًا.",
+    "guardFile": "tests/docs/test_media_tools.py",
+    "guard": "python tests/docs/test_media_tools.py"
+  },
+  {
+    "id": "copy-sha-free",
+    "file": "site/build.py",
+    "old": "        if len(data) != e[\"size\"] or hashlib.sha256(data).hexdigest() != e[\"sha256\"]:",
+    "new": "        if len(data) != e[\"size\"]:",
+    "expect": "copy-flipped",
+    "why": "[MEDIA-01] البناءُ ينسخ من المخبأ ما يطابق حجمَه وحده.",
+    "guardFile": "tests/docs/test_media_tools.py",
+    "guard": "python tests/docs/test_media_tools.py"
+  }
+]

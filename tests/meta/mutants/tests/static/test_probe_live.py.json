@@ -1,0 +1,322 @@
+[
+  {
+    "id": "live-404-headers-skipped",
+    "file": "tests/live/probe_live.py",
+    "old": "    _same(ORIGIN, miss, hd, keys)\n",
+    "new": "",
+    "expect": "صفحةُ 404 بلا سياسة",
+    "why": "[LIVE-01] صفحةُ ‎404‎ تُخدَم تحت أيّ مسار بلا سياسة ولا يُرى.",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py"
+  },
+  {
+    "id": "live-app-cert-skipped",
+    "file": "tests/live/probe_live.py",
+    "old": "    q1_cert([HOST] + ([APP_HOST] if web else []))\n",
+    "new": "    q1_cert([HOST])\n",
+    "expect": "شهادةُ المحرِّر تقترب",
+    "why": "[LIVE-01] شهادةُ أصل المحرِّر لا تُسأل.",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py"
+  },
+  {
+    "id": "live-app-csp-unchecked",
+    "file": "tests/live/probe_live.py",
+    "old": "        _same(APP, path, hd, (\"content-security-policy\", \"x-content-type-options\"))\n",
+    "new": "        _same(APP, path, hd, (\"x-content-type-options\",))\n",
+    "expect": "سياسةُ المحرِّر غيرُ المكتوبة",
+    "why": "[LIVE-01] سياسةُ المحرِّر الحيّةُ لا تُقابَل بـapp_host.py.",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py"
+  },
+  {
+    "id": "live-app-skipped",
+    "file": "tests/live/probe_live.py",
+    "old": "    if web:\n        q10_app(web)\n",
+    "new": "    pass\n",
+    "expect": "ومحرِّرٌ سليم",
+    "why": "[LIVE-01] المحرِّرُ المنشورُ لا يُسأل عن صفحته وسياستها وإطارَيه.",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py"
+  },
+  {
+    "id": "live-app-ungated",
+    "file": "tests/live/probe_live.py",
+    "old": "        web = tree_manifest().get(\"web\")\n",
+    "new": "        web = {\"file\": \"x\"}\n",
+    "expect": "المحرِّرُ لا يُسأل",
+    "why": "[LIVE-01] المحرِّرُ يُسأل قبل أن يُنشر فيحمرّ المجسُّ كلَّ يومٍ على أصلٍ لا وجودَ له.",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py"
+  },
+  {
+    "id": "live-cert-threshold",
+    "file": "tests/live/probe_live.py",
+    "old": "        check(days >= 14,",
+    "new": "        check(days >= 7,",
+    "expect": "شهادةٌ تنتهي بعد عشرة أيّام",
+    "why": "[LIVE-01] شهادةٌ تنتهي بعد أيّامٍ تمرّ خضراء.",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py"
+  },
+  {
+    "id": "live-ci-cancelled-red",
+    "file": "tests/live/probe_live.py",
+    "old": "        if r.get(\"conclusion\") in (\"cancelled\", \"skipped\"):\n",
+    "new": "        if False:\n",
+    "expect": "تشغيلٌ ألغاه الطابورُ",
+    "why": "[LIVE-01] تشغيلٌ ألغته مجموعةُ التزامن يُحمِّر المجسَّ وmain سليم.",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py"
+  },
+  {
+    "id": "live-ci-running-hides-red",
+    "file": "tests/live/probe_live.py",
+    "old": "            continue\n        if r.get(\"conclusion\") in (\"cancelled\", \"skipped\"):\n",
+    "new": "            return\n        if r.get(\"conclusion\") in (\"cancelled\", \"skipped\"):\n",
+    "expect": "تشغيلٌ جارٍ بعد أحمرَ منتهٍ",
+    "why": "[LIVE-01] تشغيلٌ جارٍ يُخفي أحمرَ المنتهي قبله.",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py"
+  },
+  {
+    "id": "live-ci-running-red",
+    "file": "tests/live/probe_live.py",
+    "old": "        if r.get(\"status\") != \"completed\":\n",
+    "new": "        if False:\n",
+    "expect": "تشغيلٌ جارٍ بعد أخضرَ منتهٍ",
+    "why": "[LIVE-01] تشغيلٌ جارٍ بلا نتيجةٍ بعد يُحمِّر المجسَّ كلَّ دمج.",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py"
+  },
+  {
+    "id": "live-cut-reply-raises",
+    "file": "tests/live/probe_live.py",
+    "old": "    except (urllib.error.URLError, OSError, http.client.HTTPException) as e:\n",
+    "new": "    except (urllib.error.URLError, OSError) as e:\n",
+    "expect": "ردٌّ ينقطع في منتصفه",
+    "why": "[LIVE-01] ردٌّ ينقطع في منتصفه (‏IncompleteRead) يُسقط المجسَّ فلا تُسأل الأسئلةُ بعده.",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py"
+  },
+  {
+    "id": "live-dup-headers-first",
+    "file": "tests/live/probe_live.py",
+    "old": "    return {k: \", \".join(msg.get_all(k)) for k in dict.fromkeys(msg.keys())}\n",
+    "new": "    return dict(msg)\n",
+    "expect": "سطرا سياسةٍ في الردّ يُجمعان",
+    "why": "[LIVE-01] سطرُ سياسةٍ ثانٍ يُختصر إلى الأوّل فيمرّ أخضر والمتصفّحُ يطبّقهما.",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py"
+  },
+  {
+    "id": "live-font-head-unchecked",
+    "file": "tests/live/probe_live.py",
+    "old": "        check(s2 == 200, \"‏%s حيًّا ⇒ %d [LIVE-01]\" % (fn, s2))\n",
+    "new": "        pass\n",
+    "expect": "خطٌّ تعلنه الورقةُ ولا يُخدَم",
+    "why": "[LIVE-01] خطٌّ تعلنه fonts.css ولا يُخدَم يمرّ أخضر (عطبُ الجولة العاشرة).",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py"
+  },
+  {
+    "id": "live-frame-csp-ignored",
+    "file": "tests/live/probe_live.py",
+    "old": "        check(st == 200 and \"content-security-policy\" not in hd,\n",
+    "new": "        check(st == 200,\n",
+    "expect": "مستندُ إطارٍ بسياسة الصفحة",
+    "why": "[LIVE-01] سياسةُ الصفحة على مستند الإطار تقتل مضيفَ الامتدادات ولا يُرى.",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py"
+  },
+  {
+    "id": "live-frame-followed",
+    "file": "tests/live/probe_live.py",
+    "old": "        st, hd, _ = get(APP + \"/\" + f, follow=False)\n",
+    "new": "        st, hd, _ = get(APP + \"/\" + f)\n",
+    "expect": "مستندُ إطارٍ يُحوَّل",
+    "why": "[LIVE-01] تحويلُ x.html إلى x (‏html_handling الافتراضيّ) يُتبَع فلا يُرى.",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py"
+  },
+  {
+    "id": "live-headers-case",
+    "file": "tests/live/probe_live.py",
+    "old": "    return st, {k.lower(): v for k, v in hd.items()}, body\n",
+    "new": "    return st, hd, body\n",
+    "expect": "أسماءُ الترويسات بأيّ حالة",
+    "why": "[LIVE-01] مضيفٌ يكتب الترويسةَ بحالةٍ أخرى يُرى بلا CORS ولا تحويل.",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py"
+  },
+  {
+    "id": "live-headers-exact-path",
+    "file": "tests/live/probe_live.py",
+    "old": "        if pat == path or (pat.endswith(\"/*\") and path.startswith(pat[:-1])):\n",
+    "new": "        if pat == path:\n",
+    "expect": "عالَمٌ سليمٌ مبنيٌّ من الشجرة",
+    "why": "[LIVE-01] ‏`/*` لا يطابق كلَّ مسار فيُتوقَّع غيرُ ما يرسله المضيف.",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py"
+  },
+  {
+    "id": "live-hop-unrecorded",
+    "file": "tests/live/probe_live.py",
+    "old": "        _hop[\"url\"] = newurl\n",
+    "new": "        pass\n",
+    "expect": "يتبع التحويلَ ويحفظ وجهتَه",
+    "why": "[LIVE-01] المعالجُ المتتبِّع لا يحفظ الوجهة، ففشلُها يُنسب إلى مضيف الطلب.",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py"
+  },
+  {
+    "id": "live-hsts-unasked",
+    "file": "tests/live/probe_live.py",
+    "old": "    keys = (\"content-security-policy\", \"x-content-type-options\", \"referrer-policy\", \"strict-transport-security\")\n",
+    "new": "    keys = (\"content-security-policy\", \"x-content-type-options\", \"referrer-policy\")\n",
+    "expect": "الصفحةُ الأولى بلا HSTS",
+    "why": "[LIVE-01] نشرٌ لم يصل يترك الموقعَ بلا HSTS والمجسُّ أخضر.",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py"
+  },
+  {
+    "id": "live-http-unasked",
+    "file": "tests/live/probe_live.py",
+    "old": "    check(s11 in (301, 308) and _loc == ORIGIN + \"/mihrab-live-probe/?q=1\",\n",
+    "new": "    check(True or s11 in (301, 308) and _loc == ORIGIN + \"/mihrab-live-probe/?q=1\",\n",
+    "expect": "‏http يُخدَم بلا تحويلٍ إلى https",
+    "why": "[LIVE-01] «Always Use HTTPS» يُطفأ في اللوحة فتُخدَم الزيارةُ الأولى بلا تشفيرٍ ولا يُحفظ HSTS، والمجسُّ أخضر.",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py"
+  },
+  {
+    "id": "live-manifest-not-object",
+    "file": "tests/live/probe_live.py",
+    "old": "            if not isinstance(man, dict):\n",
+    "new": "            if False:\n",
+    "expect": "مانيفستٌ حيٌّ []",
+    "why": "[LIVE-01] مانيفستٌ حيٌّ صالحُ JSON ليس كائنًا يُسقط المجسَّ بـAttributeError.",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py"
+  },
+  {
+    "id": "live-nm-hop-red",
+    "file": "tests/live/probe_live.py",
+    "old": "    if st in (301, 302, 307, 308) and \"%40\" in (hd.get(\"location\") or \"\"):\n",
+    "new": "    if False:\n",
+    "expect": "ومحرِّرٌ سليم",
+    "why": "[LIVE-01] تحويلُ `@` إلى `%40` الذي قيس في wrangler dev يُحمِّر المجسَّ وهو رحلةٌ يتبعها المتصفّح.",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py"
+  },
+  {
+    "id": "live-page-status-ignored",
+    "file": "tests/live/probe_live.py",
+    "old": "        if s7 != 200:\n",
+    "new": "        if False:\n",
+    "expect": "صفحةُ التنزيل ساقطة",
+    "why": "[LIVE-01] صفحةٌ تعيد 404 لا يُرى فيها رابطٌ قديم فتخضرّ.",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py"
+  },
+  {
+    "id": "live-redirect-any-location",
+    "file": "tests/live/probe_live.py",
+    "old": "        check(st == code and loc in (dst, ORIGIN + dst),\n",
+    "new": "        check(st == code,\n",
+    "expect": "يحوّل إلى غير صفحة التنزيل",
+    "why": "[LIVE-01] ‏/dl/ يحوّل إلى غير ما كُتب ويخضرّ.",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py"
+  },
+  {
+    "id": "live-redirect-host-blamed",
+    "file": "tests/live/probe_live.py",
+    "old": "        where = urlsplit(_hop[\"url\"] or url).hostname\n",
+    "new": "        where = origin\n",
+    "expect": "فشلٌ عند وجهة تحويلٍ يُنسب إليها",
+    "why": "[LIVE-01] فشلُ وجهة التحويل يُنسب إلى مضيف الطلب فيُبحث عن العطب في غير موضعه.",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py"
+  },
+  {
+    "id": "live-state-inherited",
+    "file": "tests/live/probe_live.py",
+    "old": "    unreachable.clear()\n",
+    "new": "",
+    "expect": "تشغيلٌ ثانٍ لا يرث",
+    "why": "[LIVE-01] تشغيلٌ ثانٍ في العمليّة نفسِها يرث مضيفًا معطوبًا من الأوّل.",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py"
+  },
+  {
+    "id": "live-tree-manifest-raises",
+    "file": "tests/live/probe_live.py",
+    "old": "    except (OSError, ValueError, AttributeError) as e:   # مانيفستُ الشجرة معطوب: أحمرُ، والأسئلةُ تمضي بلا محرِّر\n",
+    "new": "    except KeyError as e:\n",
+    "expect": "مانيفستُ شجرةٍ معطوب",
+    "why": "[LIVE-01] مانيفستُ شجرةٍ معطوبٌ يُسقط المجسَّ قبل أيّ سؤال.",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py"
+  },
+  {
+    "id": "live-tree-question-skipped",
+    "file": "tests/live/probe_live.py",
+    "old": "    q6_tree(man)\n",
+    "new": "    pass\n",
+    "expect": "مانيفستٌ حيٌّ متأخّرٌ عن الشجرة",
+    "why": "[LIVE-01] موقعٌ حيٌّ متأخّرٌ عن main لا يُسأل عنه.",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py"
+  },
+  {
+    "id": "live-tree-web-not-object",
+    "file": "tests/live/probe_live.py",
+    "old": "        if web is not None and not isinstance(web, dict):\n",
+    "new": "        if False:\n",
+    "expect": "`web` نصٌّ لا كائن",
+    "why": "[LIVE-01] قيمةُ `web` غيرُ كائنٍ في مانيفست الشجرة تُسقط المجسَّ في سؤال المحرِّر.",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py"
+  },
+  {
+    "id": "live-unreachable-raises",
+    "file": "tests/live/probe_live.py",
+    "old": "    except (urllib.error.URLError, OSError, http.client.HTTPException) as e:\n",
+    "new": "    except (urllib.error.HTTPError, http.client.HTTPException) as e:\n",
+    "expect": "أصلُ المحرِّر لا يُحلّ",
+    "why": "[LIVE-01] أصلٌ لا يُحلّ يُسقط المجسَّ بـURLError فلا تُسأل الأسئلةُ بعده.",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py"
+  },
+  {
+    "id": "live-unreachable-unreported",
+    "file": "tests/live/probe_live.py",
+    "old": "    for host, why in sorted(unreachable.items()):\n",
+    "new": "    for host, why in sorted({}.items()):\n",
+    "expect": "أصلُ المحرِّر لا يُحلّ",
+    "why": "[LIVE-01] أصلٌ لا يُتَّصل به يُرى رموزًا صفريّةً بلا اسمه ولا سببه.",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py"
+  },
+  {
+    "id": "live-witness-unchecked",
+    "file": "tests/live/probe_live.py",
+    "old": "    check(live == web, ",
+    "new": "    check(True, ",
+    "expect": "المحرِّرُ يخدم إصدارًا سابقًا",
+    "why": "[LIVE-01] المحرِّرُ على إصدارٍ سابقٍ بعد نشرٍ سقط يمرّ أخضر.",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py"
+  },
+  {
+    "id": "live-www-followed",
+    "file": "tests/live/probe_live.py",
+    "old": "    s10, h10, _ = get(_www, follow=False)\n",
+    "new": "    s10, h10, _ = get(_www)\n",
+    "expect": "بلا تتبّع التحويل",
+    "why": "[LIVE-01] يتبع تحويلَ www فيرى ‎200‎ الوجهة ويعمى عن `Location`.",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py"
+  }
+]

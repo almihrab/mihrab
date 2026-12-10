@@ -253,6 +253,26 @@ def _policy_link():
     return _m.LINK.encode("utf-8")
 
 
+# سجلُّ المُصابات مجلّدٌ لا ملفّ [TST-05]: ملفٌّ لكلّ حارس، فيُستثنى ويُعَدّ **بالبادئة** وحدةً واحدة —
+# مُصابٌ ينتقل بين ملفّاته لا يمسّ استثناءً ولا عددًا. والمحمِّلُ وحده يقرؤه (‏`tests/meta/mutants_spec.py`).
+# ‏المسارُ يُثبَّت عند الاستيراد كـ`_POLICY_LINKS_PY`: الاختباراتُ تبدّل `ROOT`.
+_MUTANTS_DIR = "tests/meta/mutants"
+_MUTANTS_SPEC_PY = os.path.join(ROOT, "tests", "meta", "mutants_spec.py")
+
+
+def _in_mutants(rel):
+    return rel.startswith(_MUTANTS_DIR + "/")
+
+
+@functools.lru_cache(maxsize=None)
+def _mutants_spec():
+    import importlib.util as _ilu
+    _spec = _ilu.spec_from_file_location("_mutants_spec", _MUTANTS_SPEC_PY)
+    _m = _ilu.module_from_spec(_spec)
+    _spec.loader.exec_module(_m)
+    return _m
+
+
 def _policy_leaks(found):
     """⇒ [(مسارٌ نسبيّ، الوجهة)] لكلّ وجهةِ منبعٍ في ملفّات `_policy_files`."""
     return [(rel, n.decode()) for rel, body, _d in found for n in _POLICY_UPSTREAM if n in body]
@@ -4016,6 +4036,18 @@ def _rtl_inventory_names_every_patcher():
         + " — والجردُ هو دليلُ إغلاق م٣، فما لا يُذكَر فيه لا يُراجَع عند الدمج.")
 
 
+@check("سجلُّ المُصابات ملفٌّ لكلّ حارس، مرتَّبٌ بلا تكرار، ولا ملفَّ قديمًا [TST-05]")
+def _mutants_registry_contract():
+    """‏`tests/meta/mutants/`: عقدُه كاملًا في `tests/meta/mutants_spec.py`. يُقاس هنا باسمه لا في فحصٍ
+    آخرَ يقرأ السجلّ: ملفٌّ غيرُ مرتَّبٍ كان يحمرّ تحت «صدق لوح الحالة» فيُضلّ من يقرأ الخرج."""
+    try:
+        spec = _mutants_spec().load(ROOT)
+    except _mutants_spec().SpecError as e:
+        raise AssertionError(str(e)) from None
+    assert len(spec["mutants"]) >= 1000, (
+        f"سجلُّ المُصابات {len(spec['mutants'])} مُصابًا وحسب — يُقرأ غيرُ ما يُظنّ [TST-05]")
+
+
 @check("صدقُ لوح الحالة [DR-01]: معرّفُ مُصابٍ يُذكَر موجود · وحكمٌ سلبيٌّ مذكورٌ يقرؤه حارس")
 def _milestones_claims_are_anchored():
     """‏**لا يقرأ هذا الفحصُ نثرًا ولا يحكم على 🟡 و⏳.**
@@ -4026,7 +4058,7 @@ def _milestones_claims_are_anchored():
 
     فيُحرَس **ما يقبل الإرساء** وحدَه — رابطان ثنائيّا الاتّجاه:
 
-      ‏(١) كلُّ معرّفِ مُصابٍ يذكره اللوحُ موجودٌ في `tests/meta/mutants.json`. اللوحُ يسمّي
+      ‏(١) كلُّ معرّفِ مُصابٍ يذكره اللوحُ موجودٌ في سجلّ المُصابات (‏`tests/meta/mutants/`). اللوحُ يسمّي
           حرّاسًا «شُوهدوا وهم يحمرّون»؛ ومعرّفٌ يُعاد تسميتُه أو يُحذَف يُبقي على اللوح
           **دعوى مشاهدةٍ لا شاهدَ لها**.
       ‏(٢) كلُّ ملفِّ حكمٍ **سلبيٍّ** في `docs/` يُذكَر في اللوح، **ويقرؤه حارسٌ حيٌّ** في
@@ -4038,8 +4070,10 @@ def _milestones_claims_are_anchored():
     """
     board_path = os.path.join(ROOT, "docs", "milestones.md")
     board = _read(board_path)
-    spec = json.load(open(os.path.join(ROOT, "tests", "meta", "mutants.json"), encoding="utf-8"))
-    known = {m["id"] for m in spec["mutants"]}
+    try:
+        known = {m["id"] for m in _mutants_spec().load(ROOT, check_order=False)["mutants"]}
+    except _mutants_spec().SpecError:
+        raise AssertionError("سجلُّ المُصابات لا يُقرأ — سببُه في فحص [TST-05] أعلاه") from None
 
     # ‏(١) معرّفاتُ المُصابات — تُلتقَط من الشولات المائلة، فلا نصَّ حرًّا يُخمَّن.
     quoted = set(re.findall(r"`([a-z0-9]+(?:-[a-z0-9]+){2,})`", board))
@@ -4056,7 +4090,7 @@ def _milestones_claims_are_anchored():
                     and not any(st == q or st.startswith(q) for st in stems)
                     and any(q.startswith(pre) for pre in {i.split("-")[0] for i in known}))
     assert not ghosts, (
-        "معرّفاتُ مُصاباتٍ يذكرها لوحُ الحالة ولا وجودَ لها في mutants.json: "
+        "معرّفاتُ مُصاباتٍ يذكرها لوحُ الحالة ولا وجودَ لها في سجلّ المُصابات: "
         + " · ".join(ghosts) + " — دعوى «شوهد وهو يحمرّ» بلا شاهد [DR-01].")
     assert cited, (
         "لا معرّفَ مُصابٍ واحدًا في لوح الحالة — إمّا زال جدولُ الحرّاس، وإمّا تغيّرت "
@@ -9064,7 +9098,7 @@ _URL_ALLOW_FROZEN = {
     "release-notes/v1_126.md": ("historical", 9),
     "site/data/releases.json": ("record", 2),
     "site/dev/decisions.md": ("historical", 2),
-    "tests/meta/mutants.json": ("fixture", 23),
+    "tests/meta/mutants/": ("fixture", 23),       # مجلّدٌ يُعَدّ جملةً: ‏`_url_allow_key`
     "urls.json": ("owner", 3),
 }
 # ما يُقرأ دائمًا: لو لم يُمسَح أحدُها فالمسحُ أعمى.
@@ -9085,6 +9119,11 @@ def _url_scan_files():
                                + r.stderr.decode("utf-8", "replace").strip())
     paths = [p for p in r.stdout.decode("utf-8").split("\0") if p]
     return [p for p in paths if not p.startswith("tests/apply/snapshot/")]
+
+
+def _url_allow_key(rel):
+    """⇒ مفتاحُ `rel` في url_allowlist.json: ملفّاتُ سجلّ المُصابات مفتاحٌ واحدٌ هو مجلّدها."""
+    return _MUTANTS_DIR + "/" if _in_mutants(rel) else rel
 
 
 @check("نطاقاتُ المشروع لا تُكتَب إلّا في urls.json وقائمةِ سماحٍ معدودة [URL-01]")
@@ -9119,8 +9158,9 @@ def _project_urls_single_source():
             "أو صنِّفه بفئةٍ تصفه [URL-01]")
         assert e.get("kind") in _URL_KINDS and isinstance(e.get("count"), int) and e["count"] > 0, (
             "مدخلٌ غيرُ صالح في url_allowlist.json: " + p)
-        assert os.path.isfile(os.path.join(ROOT, *p.split("/"))), (
-            "url_allowlist.json يسمّي ملفًّا غائبًا: " + p + " — احذف مدخلَه [URL-01]")
+        assert (os.path.isdir if p == _url_allow_key(_MUTANTS_DIR + "/x") else os.path.isfile)(
+                os.path.join(ROOT, *p.split("/"))), (
+            "url_allowlist.json يسمّي ملفًّا أو مجلّدًا غائبًا: " + p + " — احذف مدخلَه [URL-01]")
     stale = sorted(set(_URL_ALLOW_FROZEN) - set(allow))
     assert not stale, ("‏`_URL_ALLOW_FROZEN` يسمّي ما ليس في url_allowlist.json: " + " · ".join(stale)
                        + " — احذفه هنا أيضًا، وإلّا عاد الملفُّ بلا تعديلٍ مرئيّ [URL-01]")
@@ -9156,7 +9196,8 @@ def _project_urls_single_source():
             continue
         hits = _URL_DOMAIN.findall(text)
         if hits:
-            found[p] = len(hits)
+            p = _url_allow_key(p)
+            found[p] = found.get(p, 0) + len(hits)
             if allow.get(p, {}).get("kind") == "mirror":
                 bad += [p + ": " + h + " ليس قيمةً حاليّة في urls.json" for h in hits
                         if h.lower().replace("\\", "") not in hosts]
@@ -9241,7 +9282,7 @@ _UPSTREAM_PLACEHOLDERS = {
     "tests/bundle/check_injected.py": frozenset({"@@VERSIONFOLDER@@"}),   # يقارن ما بعده في البلاطة المشحونة
 }
 _URL_TOKEN_DESCRIBERS = ("urls.json", "build/lib/urls.py", "tests/static/test_urls.py",
-                         "tests/static/lint_patchers.py", "tests/meta/mutants.json")
+                         "tests/static/lint_patchers.py")   # وسجلُّ المُصابات كلُّه: ‏`_in_mutants`
 
 
 @check("رموزُ العناوين في ملفّاتٍ معدودةٍ يصيّرها البناء [URL-02]")
@@ -9256,7 +9297,7 @@ def _url_tokens_rendered():
     urls_mod = _urls_mod()
     found = {}
     for rel in _url_scan_files():
-        if rel in _URL_TOKEN_DESCRIBERS:
+        if rel in _URL_TOKEN_DESCRIBERS or _in_mutants(rel):
             continue
         try:
             text = _read(os.path.join(ROOT, *rel.split("/")))
@@ -10021,11 +10062,10 @@ def _repo_references_are_current():
     tracked = [n.decode("utf-8") for n in out.stdout.split(b"\0") if n]
     assert tracked, "لا ملفّاتٍ متعقَّبة — الحارسُ يقيس الهواء"
 
-    # **سجلُّ المُصابات مستثنًى بالاسم**: هو بحكم وظيفته مخزنُ أعطابٍ مقصودة —
+    # **سجلُّ المُصابات مستثنًى ببادئته** (‏`_in_mutants`): هو بحكم وظيفته مخزنُ أعطابٍ مقصودة —
     # مُصابُ `org-reference-foreign` يحمل منظّمةً غريبةً عمدًا كي يُزرَع. ومسحُه يجعل
     # الحارسَ يبلّغ عن الأداة التي تحرسه. (أُوقِع فعلًا: احمرّ على شجرةٍ سليمةٍ
     # فأسقط ثمانيةَ مُصاباتٍ أخرى معه.)
-    EXEMPT = {"tests/meta/mutants.json"}
 
     # ── ومنظّمةٌ **ثالثة** لا تمرّ ──
     # الفحصُ كان يعرف اسمين: السابقَ فيحمرّ عليه، والحاليَّ فيعدّه. ومرجعٌ إلى
@@ -10046,7 +10086,7 @@ def _repo_references_are_current():
 
     seen_new = 0
     for rel in tracked:
-        if rel in EXEMPT:
+        if _in_mutants(rel):
             continue
         f = os.path.join(ROOT, rel.replace("/", os.sep))
         if not os.path.isfile(f):
@@ -10955,6 +10995,10 @@ TESTS_IGNORED_OUTPUTS = {
     "/tests/perf/.runs/",                 # قياساتُ الإقلاع والثراء
     "/tests/meta/.mutation.lock",         # قفلُ تشغيلة الطفرات
     "/tests/meta/.mutation-journal.json", # سجلُّ تشغيلة الطفرات
+    "/tests/meta/.mutants-fixing/",       # كتابةُ `mutants_spec.py --fix` المؤقّتة [TST-05]
+    "/tests/meta/mutants.new/",           # كتابةُ `migrate_mutants.py` المؤقّتة [TST-05]
+    "/tests/meta/mutants.old/",           # السجلُّ السابق أثناء استبداله [TST-05]
+    "/tests/meta/mutants.json.migrating", # الملفُّ القديم مُخفًى أثناء الترحيل [TST-05]
 }
 
 
@@ -11058,6 +11102,10 @@ CLIMB_ALLOWED = {
         "أصلُ الموقع من صفحةٍ في التوثيق كما يمرّره build.py إلى render_md لروابط الصور، لا مسارُ ملفّ",
     ("tests/meta/mutation.mjs", '!r.split("/").includes("..")'):
         "يرفض `..` في مسارات الطفرات، لا يصعد بها",
+    ("tests/meta/mutants_spec.py", 'all(p not in ("", os.curdir, os.pardir) for p in gf.split("/"))'):
+        "يرفض الصعودَ في `guardFile` كي لا يكتب `--fix` خارج مجلّد المُصابات، لا يصعد به",
+    ("tests/static/test_lint_framework.py", 'js(m("a", os.pardir + "/x.py"))'):
+        "حارسٌ مزيَّفٌ يصعد في حالةِ اختبارٍ لذلك الرفض، لا مسارٌ يُفتَح",
     ("tests/meta/mutation.mjs", '.replace("$HERE/../", "")'):
         "يحوّل نصَّ run.sh (‏`$HERE/../extensions/…`) إلى مسارٍ من الجذر، لا يصعد بنفسه",
     ("tests/static/test_urls.py", '(os.pardir, "bin", "bash.exe"), (os.pardir, os.pardir, "bin", "bash.exe")'):

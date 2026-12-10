@@ -1,0 +1,82 @@
+[
+  {
+    "id": "policy-link-env-fallback-back",
+    "guardFile": "tests/static/test_policy_links.py",
+    "guard": "python tests/static/test_policy_links.py",
+    "file": "build/patch_policy_links.py",
+    "old": "_LIB = os.path.join(_HERE, \"lib\")\n",
+    "new": "_LIB = os.environ.get(\"MIHRAB_URLS_LIB\") or os.path.join(_HERE, \"lib\")\n",
+    "expect": "تسقط برسالتها ولا تمسّ ملفًّا",
+    "why": "[URL-04 · L3-03] البحثُ في MIHRAB_URLS_LIB يعود: نسخةٌ قديمةٌ بجوار شجرة المنبع تعمل صامتةً بعنوانٍ من غير مكانها، فيظنّها من يقرأ السجلَّ هي المطبَّقة."
+  },
+  {
+    "id": "policy-link-lib-guard-dropped",
+    "guardFile": "tests/static/test_policy_links.py",
+    "guard": "python tests/static/test_policy_links.py",
+    "file": "build/patch_policy_links.py",
+    "old": "if not os.path.isfile(os.path.join(_LIB, \"urls.py\")):\n    sys.exit(",
+    "new": "if False:\n    sys.exit(",
+    "expect": "تسقط برسالتها ولا تمسّ ملفًّا",
+    "why": "[URL-04] حارسُ build/lib يسقط: مرقِّعٌ خارجَ مكانه يموت بـModuleNotFoundError لا برسالةٍ تقول أين يُشغَّل — ومن يقرأ السجلَّ يبحث عن urls في كلّ مكانٍ إلّا السبب."
+  },
+  {
+    "id": "policy-link-other-key",
+    "file": "build/patch_policy_links.py",
+    "old": "LINK = urls.get(\"site\") + \"policies/#الامتدادات-المسموحة\"",
+    "new": "LINK = urls.get(\"download_page\") + \"policies/#الامتدادات-المسموحة\"",
+    "expect": "الرابطُ = `site` من urls.json",
+    "why": "[BR-05] المتوقَّعُ مستقلٌّ عن المُختبَر: رابطٌ يُقرأ من مفتاحٍ آخر يحمرّ ولا يُقارَن بنفسه.",
+    "guardFile": "tests/static/test_policy_links.py",
+    "guard": "python tests/static/test_policy_links.py"
+  },
+  {
+    "id": "policy-link-parent-fallback-back",
+    "guardFile": "tests/static/test_policy_links.py",
+    "guard": "python tests/static/test_policy_links.py",
+    "file": "build/patch_policy_links.py",
+    "old": "_LIB = os.path.join(_HERE, \"lib\")\n",
+    "new": "_LIB = next((d for d in (os.path.join(_HERE, \"lib\"), os.path.join(_HERE, os.pardir, \"build\", \"lib\"))\n             if os.path.isfile(os.path.join(d, \"urls.py\"))), os.path.join(_HERE, \"lib\"))\n",
+    "expect": "تسقط برسالتها ولا تمسّ ملفًّا",
+    "why": "[URL-04 · L3-03] البحثُ في ../build/lib يعود: نسخةٌ في <جذر>/.upstream تعمل صامتة — الطريقُ الثاني الذي أُزيل يعود من بابٍ جانبيّ."
+  },
+  {
+    "id": "policy-link-writes-pycache",
+    "file": "build/patch_policy_links.py",
+    "old": "_dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True",
+    "new": "_dwb = sys.dont_write_bytecode",
+    "expect": "من build/ في المستودع: تقرأ urls.json عبر build/lib",
+    "why": "[URL-04] استيرادُ urls من المرقِّع يكتب `__pycache__` في build/lib — في شجرة المصدر، من كلّ بناءٍ وتشغيلٍ حيّ (المنفِّذُ يشغّله من مكانه).",
+    "guardFile": "tests/static/test_policy_links.py",
+    "guard": "python tests/static/test_policy_links.py"
+  },
+  {
+    "id": "policy-links-anchor-twice-accepted",
+    "file": "build/patch_policy_links.py",
+    "old": "    if n != count:\n",
+    "new": "    if n < count:\n",
+    "expect": "عددٌ زائد",
+    "why": "[BR-05] رابطٌ يقع أكثرَ من عدده يُقبَل: يُرقَّع موضعٌ لم يُقرأ لو أضاف المنبعُ الجملةَ إلى وصفٍ آخر.",
+    "guardFile": "tests/static/test_policy_links.py",
+    "guard": "python tests/static/test_policy_links.py"
+  },
+  {
+    "id": "policy-links-skip-partial",
+    "file": "build/patch_policy_links.py",
+    "old": "    if n == 0 and text.count(LINK) == count:\n",
+    "new": "    if n == 0 and LINK in text:\n",
+    "expect": "بأقلَّ من عدده",
+    "why": "[BR-05] ملفٌّ فيه رابطُ محراب بأقلَّ من عدده ولا رابطَ منبع يُتخطّى «مُرقَّعًا»: موضعٌ ثانٍ غُيّر بيدٍ أو انجرف ولم يُقرأ.",
+    "guardFile": "tests/static/test_policy_links.py",
+    "guard": "python tests/static/test_policy_links.py"
+  },
+  {
+    "id": "policy-link-guard-writes-pycache",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    sys.path.insert(0, site_dir)\n    _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True\n",
+    "new": "    sys.path.insert(0, site_dir)\n    _dwb = sys.dont_write_bytecode\n",
+    "expect": "لا يكتب __pycache__",
+    "why": "[GEN-01] استيرادُ sitegen من حارس الرابط يكتب `__pycache__` في شجرة الموقع، فيُحمِّر حارسَ الموقع الذي يليه في الفحص السريع على ويندوز. والحزامُ بلا بايتكود فيقاسه الاختبارُ في بيئةٍ نظيفة.",
+    "guardFile": "tests/static/test_policy_links.py",
+    "guard": "python tests/static/test_policy_links.py"
+  }
+]

@@ -1,0 +1,112 @@
+[
+  {
+    "id": "dump-anchor-missing",
+    "guardFile": "tests/meta/dump_norm.test.mjs",
+    "guard": "node --test tests/meta/dump_norm.test.mjs",
+    "file": "tests/meta/dump_norm.mjs",
+    "old": "const ANCHOR = \"(?<![\\\\w.-])\";",
+    "new": "const ANCHOR = \"\";",
+    "expect": "المرساة",
+    "why": "‏/tmp يُطبَّع داخل أيّ مسارٍ على لينكس."
+  },
+  {
+    "id": "dump-blank-line-stops",
+    "guardFile": "tests/meta/dump_norm.test.mjs",
+    "guard": "node --test tests/meta/dump_norm.test.mjs",
+    "file": "tests/meta/dump_norm.mjs",
+    "old": "    while (i + 1 < lines.length && nextDeep(i + 1, base)) {",
+    "new": "    while (i + 1 < lines.length && lines[i + 1].trim() && indent(lines[i + 1]) > base) {",
+    "expect": "TAP",
+    "why": "السطرُ الفارغ في كتلة YAML يقطع التفصيل فتسقط القيمتان: رسالتان مختلفتان تمامًا بتفريغٍ واحد (قِيس)."
+  },
+  {
+    "id": "dump-duration-noise",
+    "guardFile": "tests/meta/dump_norm.test.mjs",
+    "guard": "node --test tests/meta/dump_norm.test.mjs",
+    "file": "tests/meta/dump_norm.mjs",
+    "old": "    .replace(/^(\\s*duration_ms:).*$/gm, \"$1 <T>\");",
+    "new": "    ;",
+    "expect": "duration_ms",
+    "why": "زمنُ كلّ اختبارٍ في TAP يختلف بين تشغيلين: كلُّ مقارنةِ تفريغٍ حمراء فتُهمَل."
+  },
+  {
+    "id": "dump-pass-line-ignored",
+    "guardFile": "tests/meta/dump_norm.test.mjs",
+    "guard": "node --test tests/meta/dump_norm.test.mjs",
+    "file": "tests/meta/dump_norm.mjs",
+    "old": "    if (PASS_LINE.test(lines[i]) || !FAIL_MARK.test(lines[i])) continue;",
+    "new": "    if (!FAIL_MARK.test(lines[i])) continue;",
+    "expect": "PASS_LINE",
+    "why": "سطرُ نجاحٍ فيه «Error» يُختار سطرَ فشل فيُطابقه `expect` والفحصُ لم يحمرّ."
+  },
+  {
+    "id": "dump-root-case-sensitive",
+    "guardFile": "tests/meta/dump_norm.test.mjs",
+    "guard": "node --test tests/meta/dump_norm.test.mjs",
+    "file": "tests/meta/dump_norm.mjs",
+    "old": "new RegExp(ANCHOR + escRe(root), \"gi\")",
+    "new": "new RegExp(ANCHOR + escRe(root), \"g\")",
+    "expect": "حرفُ القرص",
+    "why": "‏c: مقابل C: — الجذرُ لا يُطبَّع في نصف الحرّاس."
+  },
+  {
+    "id": "dump-stack-kept",
+    "guardFile": "tests/meta/dump_norm.test.mjs",
+    "guard": "node --test tests/meta/dump_norm.test.mjs",
+    "file": "tests/meta/dump_norm.mjs",
+    "old": "      if (STACK.test(l)) {",
+    "new": "      if (false) {",
+    "expect": "TAP",
+    "why": "سطورُ المكدّس تتبع نسخةَ node: تفريغان على نسختين يختلفان والحارسُ لم يتغيّر."
+  },
+  {
+    "id": "dump-tmp-swallows-relpath",
+    "guardFile": "tests/meta/dump_norm.test.mjs",
+    "guard": "node --test tests/meta/dump_norm.test.mjs",
+    "file": "tests/meta/dump_norm.mjs",
+    "old": "  const TMP_RE = new RegExp(ANCHOR + escRe(tmp) + \"[\\\\\\\\/]+[^\\\\\\\\/\\\\s\\\"'»)]+\", \"gi\");\n",
+    "new": "  const TMP_RE = new RegExp(ANCHOR + escRe(tmp) + \"[\\\\\\\\/][^\\\\s\\\"'»)]*\", \"gi\");\n",
+    "expect": "relpath",
+    "why": "‏<TMP> يبتلع المسارَ داخل المؤقّت: تفريغا صفحتين مختلفتين يتطابقان، فيقول `diff -r` «لم يتغيّر سببُ الاحمرار» كذبًا."
+  },
+  {
+    "id": "timeout-default-not-600",
+    "guardFile": "tests/meta/dump_norm.test.mjs",
+    "guard": "node --test tests/meta/dump_norm.test.mjs",
+    "file": "tests/meta/dump_norm.mjs",
+    "old": "export const GUARD_TIMEOUT_DEFAULT_S = 600;",
+    "new": "export const GUARD_TIMEOUT_DEFAULT_S = 60;",
+    "expect": "مهلةُ الحارس الافتراضيّة ليست 600 ثانية",
+    "why": "[PF-03] تشغيلٌ بلا `--timeout` يتغيّر سلوكُه صامتًا: مهلةٌ أقصرُ تقطع L0 على الشجرة السليمة في كلّ مُصاب."
+  },
+  {
+    "id": "timeout-zero-accepted",
+    "guardFile": "tests/meta/dump_norm.test.mjs",
+    "guard": "node --test tests/meta/dump_norm.test.mjs",
+    "file": "tests/meta/dump_norm.mjs",
+    "old": "  if (!/^[1-9][0-9]*$/.test(raw)) return",
+    "new": "  if (!/^[0-9]+$/.test(raw)) return",
+    "expect": "«0» قُبل",
+    "why": "[PF-03] ‏`--timeout 0` يُقبَل، و`spawnSync` بمهلة صفرٍ بلا مهلة: حارسٌ علِق يعلّق التشغيلَ كلَّه بصمت."
+  },
+  {
+    "id": "timeout-message-fixed",
+    "guardFile": "tests/meta/dump_norm.test.mjs",
+    "guard": "node --test tests/meta/dump_norm.test.mjs",
+    "file": "tests/meta/mutation.mjs",
+    "old": "why: `ETIMEDOUT بعد ${TIMEOUT.seconds} ثانية",
+    "new": "why: `ETIMEDOUT بعد 600 ثانية",
+    "expect": "رسالةُ الانقطاع لا تسمّي المهلةَ المقروءة",
+    "why": "[PF-03] رسالةُ الانقطاع تذكر رقمًا ثابتًا لا المهلةَ المقروءة، فتكذب حين يُرفع `--timeout` (مراجعةُ الاختبارات)."
+  },
+  {
+    "id": "timeout-wiring-dropped",
+    "guardFile": "tests/meta/dump_norm.test.mjs",
+    "guard": "node --test tests/meta/dump_norm.test.mjs",
+    "file": "tests/meta/mutation.mjs",
+    "old": "timeout: TIMEOUT.seconds * 1000,",
+    "new": "timeout: 600_000,",
+    "expect": "runGuard لا يمرّر مهلةَ --timeout إلى spawnSync",
+    "why": "[PF-03] ‏runGuard يعود إلى مهلةٍ ثابتة: ‏`--timeout` يُقبَل ويُتجاهَل، ورسالةُ الانقطاع تقول «بعد 1800 ثانية» وقد قطعت عند 600 (مراجعةُ الاختبارات)."
+  }
+]

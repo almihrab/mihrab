@@ -1,0 +1,442 @@
+[
+  {
+    "id": "dev-sync-bundled-shrunk",
+    "file": "build/dev_sync.py",
+    "old": "BUNDLED_EXTENSIONS = (\"mihrab-shell\", \"mihrab-themes\", \"mihrab-icons\", \"mihrab-welcome\",\n",
+    "new": "BUNDLED_EXTENSIONS = (\"mihrab-shell\", \"mihrab-themes\", \"mihrab-icons\",\n",
+    "expect": "المزامنةُ لم تُقَس",
+    "why": "[URL-02] امتدادٌ يسقط من قائمة المزامنة: الحلقةُ تمرّ على ما بقي وتخرج خضراء.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "ext-package-json-unrendered-dev-read",
+    "file": "build/dev_sync.py",
+    "old": "pkg_json = os.path.join(dst, \"package.json\")\n        if os.path.isfile(pkg_json):\n            with open(pkg_json, encoding=\"utf-8\", newline=\"\") as f:\n                text = urls.render(f.read())",
+    "new": "pkg_json = os.path.join(dst, \"package.json\")\n        if os.path.isfile(pkg_json):\n            with open(pkg_json, encoding=\"utf-8\", newline=\"\") as f:\n                text = f.read()",
+    "expect": "يُشحَن خامًا",
+    "why": "[URL-02] مزامنةُ التطوير تقرأ `package.json` ولا تصيّره، وسطرُ `urls.render` باقٍ لحزمة اللغة.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "urls-bare-keeps-slash",
+    "file": "build/lib/urls.py",
+    "old": "        return value.split(\"://\", 1)[1].rstrip(\"/\")",
+    "new": "        return value.split(\"://\", 1)[1]",
+    "expect": "المرشّحان",
+    "why": "[URL-01] ‏`|bare` يُبقي الشرطةَ الأخيرة: اسمُ النطاق المعروضُ في النصّ يحمل `/` زائدة.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "urls-get-crlf",
+    "file": "build/lib/urls.py",
+    "old": "s.reconfigure(encoding=\"utf-8\", newline=\"\\n\")",
+    "new": "s.reconfigure(encoding=\"utf-8\")",
+    "expect": "وحده (لا",
+    "why": "[URL-01] ‏$(python urls.py get …) في bash على ويندوز يُلصق \\r بالعنوان. والفحصُ يحاكي stdoutَ ويندوز فيُقتل على كلّ منصّة.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "urls-loose-token-passes",
+    "file": "build/lib/urls.py",
+    "old": "    left = LOOSE.search(out)\n",
+    "new": "    left = None\n",
+    "expect": "بمرشّحٍ مجهول",
+    "why": "[URL-01] رمزٌ مشوَّهٌ يمرّ نصًّا حرفيًّا إلى المحرّر المشحون بدل أن يُفشِل البناء.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "urls-product-cli-nonstring",
+    "file": "build/lib/urls.py",
+    "old": "            if not isinstance(prod.get(argv[1]), str):",
+    "new": "            if False:",
+    "expect": "‏product يطبع المفتاحَ مُصيَّرًا",
+    "why": "[URL-02] ‏`urls.py product` لمفتاحٍ ليس نصًّا ينهار بأثرٍ لا يفسّر بدل رسالةٍ تسمّي المفتاح.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "url-get-no-pybin-guard",
+    "file": "build/lib/urls.sh",
+    "old": "  if [ -z \"${PY_BIN:-}\" ]; then\n    echo \"❌ url_get $1: ‏PY_BIN غيرُ مضبوط — نادِ resolve_py_bin قبلها\" >&2\n    return 1\n  fi\n",
+    "new": "",
+    "expect": "مفسّرٌ يُخفق أو غائبٌ يصل `|| exit` برسالته",
+    "why": "[URL-04] ‏`url_get` قبل `resolve_py_bin`: ‏`\"\" …` يُخفق بـ«command not found» لا يسمّي السببَ.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "win-metadata-env-fallback-back",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py",
+    "file": "build/patch_win_metadata.py",
+    "old": "_LIB = os.path.join(_HERE, \"lib\")\n",
+    "new": "_LIB = os.environ.get(\"MIHRAB_URLS_LIB\") or os.path.join(_HERE, \"lib\")\n",
+    "expect": "خارجَ build/: تسقط برسالتها",
+    "why": "[URL-04 · L3-03] البحثُ في MIHRAB_URLS_LIB يعود في قارئ urls الثاني."
+  },
+  {
+    "id": "win-metadata-lib-guard-dropped",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py",
+    "file": "build/patch_win_metadata.py",
+    "old": "if not os.path.isfile(os.path.join(_LIB, \"urls.py\")):\n    sys.exit(",
+    "new": "if False:\n    sys.exit(",
+    "expect": "خارجَ build/: تسقط برسالتها",
+    "why": "[URL-04] الحارسُ نفسُه في قارئ urls الثاني: يُجمَع القرّاءُ من build/ فلا يُنسى واحد."
+  },
+  {
+    "id": "win-metadata-writes-pycache",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py",
+    "file": "build/patch_win_metadata.py",
+    "old": "_dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True",
+    "new": "_dwb = sys.dont_write_bytecode",
+    "expect": "بلا __pycache__",
+    "why": "[URL-04] قارئُ urls الثاني يكتب `__pycache__` في build/lib من كلّ بناء — حارسُه بعد حذف اختبار النسخ كان غائبًا."
+  },
+  {
+    "id": "rel-annotated-tag-misreported",
+    "file": "build/publish_release.sh",
+    "old": "    [[ \"$TREF\" != tag\\ * ]] \\",
+    "new": "    true \\",
+    "expect": "ولا وسمٌ على غير",
+    "why": "[REL-01] الوسمُ المشروح يُرفض بسببٍ مضلِّل («على غير») وهو قد يكون على الإيداع نفسه.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "rel-arrival-unchecked",
+    "file": "build/publish_release.sh",
+    "old": "    if m.group(1) != h.hexdigest() or a[\"size\"] != os.path.getsize(path):",
+    "new": "    if False:",
+    "expect": "رفعٌ فاسد",
+    "why": "[REL-01] بصمةُ ما وصل لا تُقابَل بالملفّ: رفعٌ فاسدٌ يُكتب في المانيفست ويُنشر.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "rel-assets-unpaginated",
+    "file": "build/publish_release.sh",
+    "old": "ASSETS=$(gh api --paginate \"repos/$GH_R/releases/$RID/assets\")",
+    "new": "ASSETS=$(gh api \"repos/$GH_R/releases/$RID/assets\")",
+    "expect": "ممّا وصل",
+    "why": "[REL-01] أصولُ الإصدار صفحتُها الأولى وحدها: ما بعدها «ليس في الإصدار بعد الرفع».",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "rel-comment-dropped",
+    "file": "build/publish_release.sh",
+    "old": "doc = {\"_comment\": comment} if comment else {}",
+    "new": "doc = {}",
+    "expect": "والتعليقُ كما هو",
+    "why": "[REL-01] تعليقُ المانيفست يسقط في كلّ إصدار.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "rel-commits",
+    "file": "build/publish_release.sh",
+    "old": "echo \"✅ $TAG منشورٌ على $GH_R، وكُتب $OUT\"",
+    "new": "git -C \"$HERE\" add \"$OUT\"; echo \"✅ $TAG منشورٌ على $GH_R، وكُتب $OUT\"",
+    "expect": "لا خادمَ ولا git",
+    "why": "[REL-01] السكربتُ يودع المانيفست بنفسه: يصل الإصدارُ إلى صفحة التنزيل بلا مراجعة.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "rel-console-encoding",
+    "file": "build/publish_release.sh",
+    "old": "export PYTHONIOENCODING=utf-8\n",
+    "new": "\n",
+    "expect": "أصلُه downloads",
+    "why": "[REL-01] بايثون السكربت يكتب العربيّةَ بترميز المحلّيّة (‏cp1252 على ويندوز) فيسقط بعد الرفع وقبل المانيفست.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "rel-draft-resume-exits",
+    "file": "build/publish_release.sh",
+    "old": "  draft) echo \"▶ مسودّةُ $TAG قائمة — استئناف\"\n",
+    "new": "  draft) echo \"▶ مسودّةُ $TAG قائمة — استئناف\"; exit 0\n",
+    "expect": "تُستأنف",
+    "why": "[REL-01] إعادةُ التشغيل بعد انقطاعٍ تخرج بصفرٍ بلا رفعٍ ولا مانيفستٍ ولا نشر.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "rel-dup-file-accepted",
+    "file": "build/publish_release.sh",
+    "old": "  [[ \"$SEENF\" != *\" $base \"* ]] ||",
+    "new": "  true ||",
+    "expect": "قبل أيّ شبكة",
+    "why": "[REL-01] اسمُ ملفٍّ لمعرّفين: يكتب ثانيهما فوق أوّلهما في الإصدار، ولا يُكتشف إلّا بعد الشبكة.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "rel-dup-tag-unchecked",
+    "file": "build/publish_release.sh",
+    "old": "if len(m) > 1:\n    sys.exit(",
+    "new": "if False:\n    sys.exit(",
+    "expect": "ولا وسمٌ على غير",
+    "why": "[REL-01] مسودّتان بالوسم نفسه: يُرفع إلى إحداهما وتُقرأ الأخرى.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "rel-empty-manifest-crash",
+    "file": "build/publish_release.sh",
+    "old": ".get(\"version\") or \"0\"",
+    "new": ".get(\"version\", \"0\")",
+    "expect": "فارغ",
+    "why": "[REL-01] ‏`version: null` (حالةُ الفراغ، ق-03) يُسقط السكربت: أوّلُ إصدارٍ بعد التفريغ لا يُنشر.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "rel-force-marks-latest",
+    "file": "build/publish_release.sh",
+    "old": "LATEST=(); [[ -z \"$FORCE\" ]] || LATEST=(--latest=false)",
+    "new": "LATEST=()",
+    "expect": "--force",
+    "why": "[REL-01] التراجعُ المقصود يصير «Latest» في GitHub: ‏…/releases/latest يقود إلى بناءٍ أقدم.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "rel-no-draft",
+    "file": "build/publish_release.sh",
+    "old": "    gh release create \"$TAG\" -R \"$GH_R\" --draft --target \"$TARGET\"",
+    "new": "    gh release create \"$TAG\" -R \"$GH_R\" --target \"$TARGET\"",
+    "expect": "الترتيب",
+    "why": "[REL-01] الإصدارُ يُنشأ منشورًا لا مسودّة: يراه الناسُ قبل أن تُقرأ بصماتُه.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "rel-no-state-check",
+    "file": "build/publish_release.sh",
+    "old": "    if a.get(\"state\") != \"uploaded\" or not m:",
+    "new": "    if not m:",
+    "expect": "رفعٌ فاسد",
+    "why": "[REL-01] أصلٌ لم يكتمل وصولُه يُكتب في المانيفست ويُنشر.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "rel-older-accepted",
+    "file": "build/publish_release.sh",
+    "old": "if key(new) < key(cur) and not force:",
+    "new": "if False:",
+    "expect": "قبل أيّ شبكة",
+    "why": "[REL-01] إصدارٌ أقدمُ يُنشر بلا --force فيُرجع صفحةَ التنزيل إلى الوراء.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "rel-only-first-asset",
+    "file": "build/publish_release.sh",
+    "old": "for i in range(0, len(pairs), 2):\n    aid, path",
+    "new": "for i in range(0, min(len(pairs), 2), 2):\n    aid, path",
+    "expect": "ممّا وصل",
+    "why": "[REL-01] المانيفستُ يحمل الأصلَ الأوّل وحده: الإصدارُ منشورٌ بأصوله كلّها وصفحةُ التنزيل تقول «غيرُ متاح».",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "rel-origin-is-site",
+    "file": "build/publish_release.sh",
+    "old": "_ORIGIN=\"$(url_get downloads)\" || exit 1",
+    "new": "_ORIGIN=\"$(url_get site)\" || exit 1",
+    "expect": "أصلُه downloads",
+    "why": "[REL-01] أصلُ المانيفست من `site` لا `downloads`: كلُّ زرِّ تنزيلٍ يشير إلى الموقع لا إلى إصدارات GitHub.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "rel-overwrites-published",
+    "file": "build/publish_release.sh",
+    "old": "  published) echo \"❌ $TAG منشورٌ — لا يُرفع فوق بصماتٍ أُعلنت\" >&2; exit 1;;",
+    "new": "  published) echo \"▶ $TAG منشور — استئناف\";;",
+    "expect": "منشورٌ لا يُرفع فوقه",
+    "why": "[REL-01] يُرفع فوق إصدارٍ منشور: من نزّل قبله يحمل غيرَ ما يصفه المانيفست.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "rel-picks-by-name",
+    "file": "build/publish_release.sh",
+    "old": "m = [r for r in rels if r[\"tag_name\"] == os.environ[\"MIHRAB_TAG\"]]",
+    "new": "m = [r for r in rels if r[\"name\"] == os.environ[\"MIHRAB_TAG\"]]",
+    "expect": "الترتيب",
+    "why": "[REL-01] الإصدارُ يُطلب بعنوانه لا بوسمه: لا يُعثر عليه أبدًا في GitHub.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "rel-publish-before-read",
+    "file": "build/publish_release.sh",
+    "old": "gh release upload \"$TAG\" -R \"$GH_R\" --clobber \"${PATHS[@]}\"",
+    "new": "gh release upload \"$TAG\" -R \"$GH_R\" --clobber \"${PATHS[@]}\" && gh release edit \"$TAG\" -R \"$GH_R\" --draft=false",
+    "expect": "الترتيب",
+    "why": "[REL-01] يُنشر الإصدارُ قبل قراءة ما وصل.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "rel-publish-fail-silent",
+    "file": "build/publish_release.sh",
+    "old": ">/dev/null \\\n  || { echo \"❌ كُتب $OUT ولم يُنشر",
+    "new": ">/dev/null \\\n  || { exit 1; echo \"❌ كُتب $OUT ولم يُنشر",
+    "expect": "لا تودعه",
+    "why": "[REL-01] نشرٌ فاشلٌ يخرج صامتًا ومانيفستٌ إلى مسودّةٍ على القرص ينتظر من يودعه.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "rel-releases-unpaginated",
+    "file": "build/publish_release.sh",
+    "old": "raw=$(gh api --paginate \"repos/$GH_R/releases\")",
+    "new": "raw=$(gh api \"repos/$GH_R/releases\")",
+    "expect": "الترتيب",
+    "why": "[REL-01] قائمةُ الإصدارات صفحتُها الأولى وحدها: بعد ثلاثين إصدارًا لا تُرى المسودّة.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "rel-resume-target-unchecked",
+    "file": "build/publish_release.sh",
+    "old": "[[ \"$RTARGET\" == \"$TARGET\" ]] \\",
+    "new": "true \\",
+    "expect": "ولا وسمٌ على غير",
+    "why": "[REL-01] مسودّةٌ على إيداعٍ آخر تُستأنف: يُنشر الوسمُ على شيفرةٍ لم تُبنَ منها الحزم.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "rel-stale-after-upload",
+    "file": "build/publish_release.sh",
+    "old": "           [[ \"$SEENF\" == *\" $n \"* ]] \\",
+    "new": "           true \\",
+    "expect": "ولا وسمٌ على غير",
+    "why": "[REL-01] الأصلُ القديم في المسودّة يُكتشف بعد رفع مئات الميغابايتات لا قبله.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "rel-stale-asset-accepted",
+    "file": "build/publish_release.sh",
+    "old": "(set(got) - mine)]",
+    "new": "(set())]",
+    "expect": "رفعٌ فاسد",
+    "why": "[REL-01] أصلٌ من مسودّةٍ سابقة يُنشر مع الإصدار ولا يظهر في المانيفست.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "rel-tag-elsewhere-accepted",
+    "file": "build/publish_release.sh",
+    "old": "    [[ -z \"$TREF\" || \"$TREF\" == \"commit $TARGET\" ]] \\",
+    "new": "    true \\",
+    "expect": "ولا وسمٌ على غير",
+    "why": "[REL-01] وسمٌ قائمٌ على إيداعٍ آخر: ‏`release create --target` يتجاهل الهدفَ ويأخذ إيداعَ الوسم.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "rel-target-ignored",
+    "file": "build/publish_release.sh",
+    "old": "--draft --target \"$TARGET\" --title",
+    "new": "--draft --title",
+    "expect": "الترتيب",
+    "why": "[REL-01] الوسمُ على الفرع الافتراضيّ لا على الإيداع الذي بُنيت منه الحزم.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "rel-unknown-id-accepted",
+    "file": "build/publish_release.sh",
+    "old": "  [[ \" $VALID \" == *\" $id \"* ]] ||",
+    "new": "  true ||",
+    "expect": "قبل أيّ شبكة",
+    "why": "[REL-01] معرّفُ منصّةٍ مجهولٌ يُرفع: صفٌّ في الجدول بلا اسمِ منصّةٍ ولا نوع.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "ver-publish-any-version",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py",
+    "file": "build/publish_release.sh",
+    "old": "[[ \"$base\" == \"Mihrab-$VERSION-$id.\"* ]]",
+    "new": "[[ \"$base\" == \"Mihrab-\"*\"-$id.\"* ]]",
+    "expect": "أصلٌ برقم إصدارٍ آخر مرفوضٌ قبل أيّ شبكة",
+    "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
+  },
+  {
+    "id": "web-asset-in-table",
+    "file": "build/publish_release.sh",
+    "old": "    if aid == \"web\":   # نسخةُ الويب خارجَ الجدول: مفتاحُها وحدَها\n",
+    "new": "    if False:\n",
+    "expect": "نسخةُ الويب في مفتاح web",
+    "why": "[WEB-11] نسخةُ الويب صفٌّ في جدول التنزيل بمعرّفٍ لا تعرفه الصفحة، ولا يجدها نشرُ المحرِّر.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "web-release-without-web",
+    "file": "build/publish_release.sh",
+    "old": "[[ \"$SEEN\" == *\" web \"* || -n \"$NOWEB\" ]] \\",
+    "new": "[[ 1 ]] \\",
+    "expect": "مدخلٌ مرفوضٌ قبل أيّ شبكة",
+    "why": "[WEB-11] إصدارٌ بلا نسخة ويب يُنشر صامتًا، ويبقى المضيفُ الثابتُ على السابق.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "notes-date-month-typo",
+    "file": "release-notes/v1_143.md",
+    "old": "ديسمبر 2026_",
+    "new": "دیسمبر 2026_",
+    "expect": "شهرٌ غيرُ معروف",
+    "why": "الشهرُ بالياء الفارسيّة: ‏`--stage` يتخطّى البوّابة فلا يُكتشف إلّا يومَ النشر.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "notes-future-accepted",
+    "file": "site/sitegen/notes.py",
+    "old": "        if stamped > today:\n",
+    "new": "        if False:\n",
+    "expect": "بوّابةُ الملاحظات: تاريخٌ في المستقبل",
+    "why": "[RN-01] تاريخٌ لم يأتِ بعدُ يمرّ: تصل القارئَ ملاحظاتٌ تُعلِن يومًا لم يحدث فيه شيء.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "notes-no-leap-year",
+    "file": "site/sitegen/notes.py",
+    "old": "        return 29 if year % 4 == 0 and (year % 100 != 0 or year % 400 == 0) else 28\n",
+    "new": "        return 28\n",
+    "expect": "بوّابةُ الملاحظات: 29 فبراير في سنةٍ كبيسة يمرّ",
+    "why": "[RN-01] 29 فبراير في سنةٍ كبيسة «لا وجودَ له»: يسقط بناءُ الموقع يومَ إصدارٍ حقيقيّ.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "notes-same-day-rejected",
+    "file": "site/sitegen/notes.py",
+    "old": "        if stamped > today:\n",
+    "new": "        if stamped >= today:\n",
+    "expect": "بوّابةُ الملاحظات: اليومُ نفسُه يمرّ",
+    "why": "[RN-01] نصٌّ مؤرَّخٌ بيوم إصداره يُرفض: يحمرّ كلُّ طلبٍ يُدمَج يومَ الإصدار حتى الغد.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  }
+]

@@ -1,0 +1,12 @@
+[
+  {
+    "id": "richness-poor-sample",
+    "guardFile": "tests/meta/richness.mjs",
+    "guard": "node tests/meta/richness.mjs",
+    "file": "extensions/mihrab-welcome/import-settings.test.js",
+    "old": "    \"b\": [1, 2,],\n  }`;",
+    "new": "    \"b\": [1, 2]\n  }`;",
+    "expect": "طُبِّقت ولم تُطابِق",
+    "why": "عيّنةٌ تفقد حالتَها الموجبةَ الوحيدة: نمطُ الفاصلة الزائدة في `parseJsonc` (‏`/,(\\s*[}\\]])/g`) يُطبَّق ثلاثًا ولا يطابق إلّا هنا. حذفُ الفاصلتين يُبقي الاختبارَ أخضرَ — فالحارسُ المقصودُ ثراءُ العيّنة لا الاختبار: نمطٌ طُبِّق ولم يُطابِق."
+  }
+]

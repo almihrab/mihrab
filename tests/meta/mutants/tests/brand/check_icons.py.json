@@ -1,0 +1,52 @@
+[
+  {
+    "id": "gen-ico-doc-icns-no-256",
+    "file": "assets/branding/gen_ico.py",
+    "old": "ICNS_DOC_TYPES = tuple((t, px) for t, px in ICNS_TYPES if px <= 256)\n",
+    "new": "ICNS_DOC_TYPES = tuple((t, px) for t, px in ICNS_TYPES if px <= 128)\n",
+    "expect": "ICNS_DOC_TYPES = BRANDING_ICNS_DOC_TYPES",
+    "why": "[BR-07] المولِّدُ يُسقط كتلتَي 256 من ‎.icns‎ الأنواع: يكبّر Finder إطارَ 128 في كلّ عرضٍ كبير فتتضبّب أيقوناتُ الملفّات على Retina.",
+    "guardFile": "tests/brand/check_icons.py",
+    "guard": "python tests/brand/check_icons.py"
+  },
+  {
+    "id": "icons-generator-drift",
+    "guardFile": "tests/brand/check_icons.py",
+    "guard": "python tests/brand/check_icons.py",
+    "file": "assets/branding/gen_ico.py",
+    "old": "    \"markup\":   ((0xC2, 0x41, 0x0C),",
+    "new": "    \"markup\":   ((0xC2, 0x41, 0x0D),",
+    "expect": "filetypes/html.ico = ناتج المولِّد",
+    "why": "تغييرُ لونِ عائلةٍ بدرجةٍ واحدة في المولِّد دون إعادة التوليد: الأصولُ الملتزَمة تفترق عن مصدرها والحارسُ يقارنها بإطارات المولِّد في الذاكرة بكسلًا بكسلًا. أُضيف الحارسُ إلى run.sh في #71 بلا مُصاب."
+  },
+  {
+    "id": "icons-icns-1024-dropped",
+    "guardFile": "tests/brand/check_icons.py",
+    "guard": "python tests/brand/check_icons.py",
+    "file": "assets/branding/gen_ico.py",
+    "old": "              (\"ic13\", 256), (\"ic09\", 512), (\"ic14\", 512), (\"ic10\", 1024))",
+    "new": "              (\"ic13\", 256), (\"ic09\", 512), (\"ic14\", 512),)",
+    "expect": "ICNS_TYPES = BRANDING_ICNS_TYPES",
+    "why": "كتلةُ 1024 تُحذف من جدول المولِّد (تصغيرًا للملفّ): يُعاد ما أصلحته 2ج — يمسكه الحارسُ بمطابقة المانيفست."
+  },
+  {
+    "id": "icons-icns-from-256",
+    "guardFile": "tests/brand/check_icons.py",
+    "guard": "python tests/brand/check_icons.py",
+    "file": "assets/branding/gen_ico.py",
+    "old": "                                    linux.resize((px, px), Image.LANCZOS) if px > 256 and px < linux.width else",
+    "new": "                                    color.resize((256, 256), Image.LANCZOS).resize((px, px), Image.LANCZOS) if px > 256 else",
+    "expect": "logo/mihrab.icns = ناتج المولِّد",
+    "why": "رجوعُ كتل ‎.icns‎ الكبيرة إلى 256 مكبَّرة. دون إعادة التوليد يفترق الملتزَمُ عن المولِّد؛ ومعها تمسكه icns_invariants (‏512/1024 ≠ صورة لينكس)."
+  },
+  {
+    "id": "icons-linux-1024-aliased",
+    "guardFile": "tests/brand/check_icons.py",
+    "guard": "python tests/brand/check_icons.py",
+    "file": "assets/branding/gen_ico.py",
+    "old": "    out[\"logo/mihrab-mark-color-1024.png\"] = {1024: linux}",
+    "new": "    out[\"logo/mihrab-mark-color-1024.png\"] = {1024: color.copy()}",
+    "expect": "حوافُّ ما فوق 512 منعَّمة",
+    "why": "أيقونةُ لينكس 1024 من الرسم الأمّ كما هو (‏ImageDraw بلا تنعيم): حوافُّ مسنّنة يطابقها المولِّدُ نفسُه."
+  }
+]

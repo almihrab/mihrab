@@ -31,7 +31,7 @@
       "kind": "historical",
       "why": "قرارٌ مؤرَّخٌ عن مكان الموقع والمرآة"
     },
-    "tests/meta/mutants.json": {
+    "tests/meta/mutants/": {
       "count": 23,
       "kind": "fixture",
       "why": "‏`old`/`new` لكلّ مُصابٍ نصٌّ حرفيٌّ من ملفّه الهدف: يتبع الهدفَ حين يُنقَل، ومُصاباتُ urls.json وREADME باقيةٌ ما بقيا"

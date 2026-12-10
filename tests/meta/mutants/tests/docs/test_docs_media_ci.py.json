@@ -1,0 +1,642 @@
+[
+  {
+    "id": "mwf-curl-extra",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "          pip install -q 'piper-tts==1.9.0'\n",
+    "new": "          pip install -q 'piper-tts==1.9.0'\n          curl -fsSL -o \"$RUNNER_TEMP/x\" https://example.com/x\n",
+    "expect": "wf-model-pinned",
+    "why": "[MEDIA-03] ملفٌّ يُجلَب بلا بصمة.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-depth",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "          fetch-depth: 0\n",
+    "new": "          fetch-depth: 1\n",
+    "expect": "wf-branch-tip",
+    "why": "[MEDIA-03] بلا التاريخ لا نقطةَ افتراقٍ عن main: يسقط كلُّ تشغيل.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-fail-silent",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "(‏Re-run jobs).\" \\\n                >> \"$GITHUB_STEP_SUMMARY\"",
+    "new": "(‏Re-run jobs).\" \\\n                >> /dev/null",
+    "expect": "wf-push-summary",
+    "why": "[MEDIA-03] دفعٌ فشل والملخّصُ صامت.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-fetch-later",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "          python build/fetch_docs_media.py\n          for n in $NAMES; do\n            python build/make_docs_video.py \"$n\" --tts \"$TTS\"\n          done\n",
+    "new": "          for n in $NAMES; do\n            python build/make_docs_video.py \"$n\" --tts \"$TTS\"\n          done\n          python build/fetch_docs_media.py\n",
+    "expect": "wf-fetch-first",
+    "why": "[MEDIA-03] الموقعُ يُبنى بلا فيديو القفل فيسقط فحصُه.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-force-push",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "if ! git push origin \"HEAD:$GITHUB_REF_NAME\"; then",
+    "new": "if ! git push --force origin \"HEAD:$GITHUB_REF_NAME\"; then",
+    "expect": "wf-push-branch",
+    "why": "[MEDIA-03] دفعٌ بالإجبار يمحو ما أودعه الكاتبُ أثناء التوليد.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-guard-polarity",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "            if ! git diff --quiet \"$GEN_SHA\" FETCH_HEAD -- 'site/videos/*.json'; then",
+    "new": "            if git diff --quiet \"$GEN_SHA\" FETCH_HEAD -- 'site/videos/*.json'; then",
+    "expect": "wf-push-branch",
+    "why": "[MEDIA-03] الشرطُ مقلوب: يُترك ما يجب نقلُه، ويُبنى فيديو قديمٌ فوق سيناريو تغيّر.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-if-main",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "    if: github.ref != 'refs/heads/main' && startsWith",
+    "new": "    if: startsWith",
+    "expect": "wf-not-main",
+    "why": "[MEDIA-03] تشغيلٌ يدويٌّ من main يدفع إليها مباشرةً بلا طلب.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-injection",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "--input \"$NAMES\" >> \"$GITHUB_OUTPUT\"",
+    "new": "--input \"${{ inputs.names }}\" >> \"$GITHUB_OUTPUT\"",
+    "expect": "wf-no-injection",
+    "why": "[MEDIA-03] اسمٌ من المُدخَل يصير شيفرةً في الطرفية قبل أن يُفحص.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-job-perm",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "      contents: write   #",
+    "new": "      contents: write\n      actions: write   #",
+    "expect": "wf-permissions",
+    "why": "[MEDIA-03] مفتاحُ السير يكتب في Actions أيضًا.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-key-env",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "          python build/fetch_docs_media.py\n          for n in $NAMES; do\n",
+    "new": "          echo \"K=$MIHRAB_AZURE_SPEECH_KEY\" >> \"$GITHUB_ENV\"\n          python build/fetch_docs_media.py\n          for n in $NAMES; do\n",
+    "expect": "wf-secrets",
+    "why": "[MEDIA-03] المفتاحُ يخرج من خطوة التوليد إلى ما بعدها.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-key-voice",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "          HAS_AZURE: ${{ secrets.MIHRAB_AZURE_SPEECH_KEY != '' && secrets.MIHRAB_AZURE_SPEECH_REGION != '' }}\n",
+    "new": "          HAS_AZURE: ${{ secrets.MIHRAB_AZURE_SPEECH_KEY != '' && secrets.MIHRAB_AZURE_SPEECH_REGION != '' }}\n          MIHRAB_AZURE_SPEECH_KEY: ${{ secrets.MIHRAB_AZURE_SPEECH_KEY }}\n",
+    "expect": "wf-secrets",
+    "why": "[MEDIA-03] المفتاحُ في خطوة pip وcurl: حزمةٌ مثبَّتةٌ تقرؤه.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-model-main",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "piper-voices/resolve/613b6e5ad36ddca4e70e171957291483dc244d9f/",
+    "new": "piper-voices/resolve/main/",
+    "expect": "wf-model-pinned",
+    "why": "[MEDIA-03] النموذجُ ما في main اليوم، لا ما جُرِّب.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-no-allow-empty",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "git commit -q --allow-empty -F -",
+    "new": "git commit -q -F -",
+    "expect": "wf-commit-trailer",
+    "why": "[MEDIA-03] توليدٌ لم يغيّر ملفًّا لا يُكتب: يُعاد مع كلّ دفع.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-no-bash",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "    shell: bash\n",
+    "new": "    shell: sh\n",
+    "expect": "wf-bash",
+    "why": "[MEDIA-03] فشلُ git diff قبل أنبوبٍ يضيع.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-no-retry",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "            if ! git rebase -q --empty=keep --onto FETCH_HEAD \"$GEN_SHA\" || ! git push origin \"HEAD:$GITHUB_REF_NAME\"; then",
+    "new": "            if ! git push origin \"HEAD:$GITHUB_REF_NAME\"; then",
+    "expect": "wf-push-branch",
+    "why": "[MEDIA-03] دفعٌ رُفض لأنّ الفرعَ تقدّم يُعاد كما هو فيُرفض ثانيةً.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-no-sha-check",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "            | sha256sum -c -\n",
+    "new": "            | cat\n",
+    "expect": "wf-model-pinned",
+    "why": "[MEDIA-03] نموذجٌ مستبدَلٌ يُقرأ بلا مطابقة.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-not-main-or",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "startsWith(github.ref, 'refs/heads/')",
+    "new": "startsWith(github.ref, 'refs/heads/') || true",
+    "expect": "wf-not-main",
+    "why": "[MEDIA-03] شرطٌ يصدق دائمًا: يجري على main.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-nothing-silent",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "              >> \"$GITHUB_STEP_SUMMARY\"\n          fi\n\n      - name: الأدوات",
+    "new": "              >> /dev/null\n          fi\n\n      - name: الأدوات",
+    "expect": "wf-nothing-summary",
+    "why": "[MEDIA-03] تشغيلٌ بلا ما يُولَّد أخضرُ صامت.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-on-main",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "branches: ['video/**']",
+    "new": "branches: ['video/**', main]",
+    "expect": "wf-trigger",
+    "why": "[MEDIA-03] يجري على كلّ دفعٍ إلى main.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-pip-loose",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "'piper-tts==1.9.0'",
+    "new": "'piper-tts'",
+    "expect": "wf-pip-pinned",
+    "why": "[MEDIA-03] إصدارٌ جديدٌ من piper يغيّر واجهته فيسقط السيرُ أو يتغيّر الصوت.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-pip-third",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "          pip install -q 'piper-tts==1.9.0'\n",
+    "new": "          pip install -q 'piper-tts==1.9.0'\n          pip install -q onnxruntime\n",
+    "expect": "wf-pip-pinned",
+    "why": "[MEDIA-03] حزمةٌ بلا إصدارٍ مثبَّت تغيّر الصوتَ أو تُسقطه.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-preview-cache",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "path: ${{ runner.temp }}/preview/",
+    "new": "path: site/.video-cache/",
+    "expect": "wf-publish",
+    "why": "[MEDIA-03] المعاينةُ كلُّ فيديو في المخبأ لا ما وُلِّد.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-publish-dispatch-only",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "PUBLISH: ${{ github.event_name == 'push' || inputs.publish }}",
+    "new": "PUBLISH: ${{ inputs.publish }}",
+    "expect": "wf-publish-push",
+    "why": "[MEDIA-03] الدفعُ إلى `video/` يولّد ولا ينشر.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-publish-ignored",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "      - name: الرفعُ إلى الإصدار\n        if: steps.which.outputs.names != '' && env.PUBLISH == 'true'\n",
+    "new": "      - name: الرفعُ إلى الإصدار\n        if: steps.which.outputs.names != ''\n",
+    "expect": "wf-publish",
+    "why": "[MEDIA-03] معاينةٌ بلا نشرٍ ترفع إلى الإصدار أصلًا لا يُحذف.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-rebase-all",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "git rebase -q --empty=keep --onto FETCH_HEAD \"$GEN_SHA\" ||",
+    "new": "git rebase -q --empty=keep FETCH_HEAD ||",
+    "expect": "wf-push-branch",
+    "why": "[MEDIA-03] يُعاد كلُّ ما في الفرع لا إيداعُ السير وحدَه: ما حذفه دفعٌ بالإجبار يعود.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-rebase-drop-empty",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "git rebase -q --empty=keep --onto",
+    "new": "git rebase -q --onto",
+    "expect": "wf-push-branch",
+    "why": "[MEDIA-03] إيداعُ السير الفارغُ يسقط في النقل فتسقط بصمتُه: يُعاد التوليدُ مع كلّ دفع.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-rebase-over-scenario",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "            if ! git diff --quiet \"$GEN_SHA\" FETCH_HEAD -- 'site/videos/*.json'; then",
+    "new": "            if false; then",
+    "expect": "wf-push-branch",
+    "why": "[MEDIA-03] فيديو من نسخةٍ قديمة يُبنى فوق تعديلٍ أحدث ويُحسب مولَّدًا منه.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-run-folded",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "        run: python build/docs_media_ci.py upload $NAMES",
+    "new": "        run: >\n          python build/docs_media_ci.py upload $NAMES",
+    "expect": "wf-run-forms",
+    "why": "[MEDIA-03] صيغةٌ لا تقرؤها الفحوص: ما فيها يفوت فحصَ الحقن.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-secrets-json",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "HAS_AZURE: ${{ secrets.MIHRAB_AZURE_SPEECH_KEY != '' && secrets.MIHRAB_AZURE_SPEECH_REGION != '' }}",
+    "new": "HAS_AZURE: ${{ toJSON(secrets) }}",
+    "expect": "wf-secrets",
+    "why": "[MEDIA-03] الأسرارُ كلُّها في خطوة pip وcurl.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-sha-or-true",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "            | sha256sum -c -\n",
+    "new": "            | sha256sum -c - || true\n",
+    "expect": "wf-model-pinned",
+    "why": "[MEDIA-03] بصمةٌ لا تطابق ويمضي.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-sha-trigger",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "          ref: ${{ github.ref }}\n",
+    "new": "",
+    "expect": "wf-branch-tip",
+    "why": "[MEDIA-03] تشغيلٌ انتظر في الطابور يولّد من إيداعٍ قديم فيخسر سباقَ الدفع.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-step-shell",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "      - name: الأدوات\n        if: steps.which.outputs.names != ''\n",
+    "new": "      - name: الأدوات\n        if: steps.which.outputs.names != ''\n        shell: sh\n",
+    "expect": "wf-bash",
+    "why": "[MEDIA-03] خطوةٌ تغيّر الصدفةَ فيضيع pipefail.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-tag-run",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "github.ref != 'refs/heads/main' && startsWith(github.ref, 'refs/heads/')",
+    "new": "github.ref != 'refs/heads/main'",
+    "expect": "wf-not-main",
+    "why": "[MEDIA-03] تشغيلٌ من وسمٍ يدفع فرعًا باسم الوسم.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-unnamed-step",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "      - name: المعاينة\n        if: steps.which.outputs.names != ''\n",
+    "new": "      - if: steps.which.outputs.names != ''\n",
+    "expect": "wf-steps-named",
+    "why": "[MEDIA-03] خطوةٌ بلا اسمٍ تفوت فحوصَ الأسرار والحقن.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-voice-silent",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "قبل الدمج.\" \\\n            >> \"$GITHUB_STEP_SUMMARY\"",
+    "new": "قبل الدمج.\" \\\n            >> /dev/null",
+    "expect": "wf-voice-summary",
+    "why": "[MEDIA-03] فيديو بـPiper يُرفع ولا يُعرف أنّه Piper.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mwf-write-top",
+    "file": ".github/workflows/docs-media.yml",
+    "old": "permissions:\n  contents: read\n",
+    "new": "permissions:\n  contents: write\n",
+    "expect": "wf-permissions",
+    "why": "[MEDIA-03] كلُّ وظيفةٍ بعدُ تكتب في المستودع.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mci-base-head",
+    "file": "build/docs_media_ci.py",
+    "old": "_git(\"merge-base\", \"origin/main\", sha)",
+    "new": "_git(\"merge-base\", \"HEAD\", sha)",
+    "expect": "branch-diff",
+    "why": "[MEDIA-03] يُقاس من رأس الفرع لا من main: لا شيء يتغيّر فلا شيء يُولَّد.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mci-changed-subdir",
+    "file": "build/docs_media_ci.py",
+    "old": "r\"site/videos/([^/]+)\\.json\"",
+    "new": "r\"site/videos/(.+)\\.json\"",
+    "expect": "changed",
+    "why": "[MEDIA-03] سيناريو في مجلّدٍ فرعيّ يصير اسمًا فيه شرطةٌ مائلة.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mci-clobber",
+    "file": "build/docs_media_ci.py",
+    "old": "_gh(\"release\", \"upload\", tag, path)",
+    "new": "_gh(\"release\", \"upload\", tag, path, \"--clobber\")",
+    "expect": "upload",
+    "why": "[MEDIA-03] أصلٌ تُبنى به إيداعاتٌ سابقةٌ يُستبدل.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mci-deleted",
+    "file": "build/docs_media_ci.py",
+    "old": "\"--diff-filter=AM\", ",
+    "new": "",
+    "expect": "branch-diff",
+    "why": "[MEDIA-03] سيناريو محذوفٌ يُطلب توليدُه فيسقط السير.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mci-dispatch-replaces",
+    "file": "build/docs_media_ci.py",
+    "old": "    names = names + list(branch_names)",
+    "new": "    names = names or list(branch_names)",
+    "expect": "pick-given",
+    "why": "[MEDIA-03] تشغيلٌ بيدك يُسقط ما يحتاجه الفرع: حلّ محلَّ تشغيلٍ ينتظر فبقي سيناريو بلا فيديو.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mci-dup",
+    "file": "build/docs_media_ci.py",
+    "old": "        if n not in seen:\n",
+    "new": "        if True:\n",
+    "expect": "pick-given",
+    "why": "[MEDIA-03] اسمٌ مكرَّرٌ في المُدخَل يُولَّد مرّتين ويُدفع صوتُه مرّتين.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mci-files-sep",
+    "file": "build/docs_media_ci.py",
+    "old": "print(\"\\n\".join(branch_files(names)))",
+    "new": "print(\" \".join(branch_files(names)))",
+    "expect": "main-files",
+    "why": "[MEDIA-03] ‏xargs يأخذ المساراتِ كلمةً واحدة.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mci-log-range",
+    "file": "build/docs_media_ci.py",
+    "old": "\"%s..%s\" % (base, sha)",
+    "new": "sha",
+    "expect": "branch-diff",
+    "why": "[MEDIA-03] إيداعاتُ main كلُّها تُقرأ: بصمةٌ من فرعٍ قديمٍ دُمج تُخفي سيناريو لم يُولَّد هنا.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mci-log-unordered",
+    "file": "build/docs_media_ci.py",
+    "old": "_git(\"log\", \"--topo-order\", \"--format=%B\"",
+    "new": "_git(\"log\", \"--format=%B\"",
+    "expect": "branch-diff",
+    "why": "[MEDIA-03] ترتيبُ الوقت لا الشجرة: فرعٌ جانبيٌّ دُمج قد يسبق توليدًا بعده.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mci-main-dispatch-no-branch",
+    "file": "build/docs_media_ci.py",
+    "old": "        names = pick(given, branch_names(a.sha), known)",
+    "new": "        names = pick(given, [] if given else branch_names(a.sha), known)",
+    "expect": "main-input",
+    "why": "[MEDIA-03] ‏`names` بالمُدخَل لا يسأل الفرعَ ما يحتاجه.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mci-main-key",
+    "file": "build/docs_media_ci.py",
+    "old": "print(\"names=%s\"",
+    "new": "print(\"name=%s\"",
+    "expect": "main-names",
+    "why": "[MEDIA-03] ‏`steps.which.outputs.names` فارغٌ دائمًا: لا شيء يُولَّد والتشغيلُ أخضر.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mci-main-recheck",
+    "file": "build/docs_media_ci.py",
+    "old": "    names = pick(\" \".join(a.names), [], known)\n",
+    "new": "    names = a.names\n",
+    "expect": "main-recheck",
+    "why": "[MEDIA-03] ‏`upload` و`files` يأخذان اسمًا بلا فحص.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mci-message-no-trailer",
+    "file": "build/docs_media_ci.py",
+    "old": "    out += [\"Mihrab-Scenario: %s %s\" % (n, blob(sha, n)) for n in names]\n",
+    "new": "",
+    "expect": "message",
+    "why": "[MEDIA-03] إيداعُ السير بلا بصمة: كلُّ دفعٍ يولّد كلَّ شيءٍ ثانيةً.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mci-message-sha-free",
+    "file": "build/docs_media_ci.py",
+    "old": "        if not _SHA.fullmatch(a.sha):\n",
+    "new": "        if False:\n",
+    "expect": "main-message-sha",
+    "why": "[MEDIA-03] بصمةٌ غيرُ صالحة تصل إلى git rev-parse.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mci-name-free",
+    "file": "build/docs_media_ci.py",
+    "old": "        if not valid(n):\n",
+    "new": "        if False:\n",
+    "expect": "pick-bad-name",
+    "why": "[MEDIA-03] اسمٌ فيه `;` أو `..` يصل إلى أمرٍ في الطرفية.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mci-name-prefix",
+    "file": "build/docs_media_ci.py",
+    "old": "return bool(_NAME.fullmatch(name))",
+    "new": "return bool(_NAME.match(name))",
+    "expect": "name-newline",
+    "why": "[MEDIA-03] اسمٌ بسطرٍ جديدٍ يضيف سطرًا إلى $GITHUB_OUTPUT.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mci-preview-no-lock",
+    "file": "build/docs_media_ci.py",
+    "old": "    shutil.copyfile(LOCK, os.path.join(out, os.path.basename(LOCK)))\n",
+    "new": "",
+    "expect": "preview",
+    "why": "[MEDIA-03] المعاينةُ بلا قفل: لا تُعرف بصمتُها.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mci-preview-video-only",
+    "file": "build/docs_media_ci.py",
+    "old": "        for src in (os.path.join(CACHE, f), os.path.join(VIDEO_DIR, n + \".png\"), os.path.join(VIDEO_DIR, n + \".vtt\")):",
+    "new": "        for src in (os.path.join(CACHE, f),):",
+    "expect": "preview",
+    "why": "[MEDIA-03] المعاينةُ بلا غلافٍ ولا ترجمة.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mci-race-off",
+    "file": "build/docs_media_ci.py",
+    "old": "        except SystemExit:\n",
+    "new": "        except ValueError:\n",
+    "expect": "upload-race",
+    "why": "[MEDIA-03] فرعان رفعا البايتاتِ نفسَها: الثاني يسقط على أصلٍ هو هو.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mci-race-swallow",
+    "file": "build/docs_media_ci.py",
+    "old": "            if name not in assets():\n                raise\n",
+    "new": "            pass\n",
+    "expect": "upload-fails",
+    "why": "[MEDIA-03] رفعٌ فشل لمفتاحٍ خاطئ يمرّ أخضرَ والأصلُ غائب.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mci-renames",
+    "file": "build/docs_media_ci.py",
+    "old": "\"--no-renames\", ",
+    "new": "",
+    "expect": "branch-real-git",
+    "why": "[MEDIA-03] سيناريو منقولٌ باسمٍ جديد يظهر «R» فيسقط من AM: لا فيديو للاسم الجديد.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mci-reupload",
+    "file": "build/docs_media_ci.py",
+    "old": "    return [f for f in files if f not in have]",
+    "new": "    return list(files)",
+    "expect": "to-upload",
+    "why": "[MEDIA-03] القائمُ في الإصدار يُعاد رفعُه فيسقط gh على الاسم المكرَّر.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mci-sha-free",
+    "file": "build/docs_media_ci.py",
+    "old": "    if not _SHA.fullmatch(sha or \"\"):\n",
+    "new": "    if False:\n",
+    "expect": "branch-bad-sha",
+    "why": "[MEDIA-03] بصمةٌ غيرُ صالحة تصل إلى git وسيطًا.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mci-trailer-anywhere",
+    "file": "build/docs_media_ci.py",
+    "old": "_TRAILER = re.compile(r\"(?m)^Mihrab-Scenario:",
+    "new": "_TRAILER = re.compile(r\"(?m)Mihrab-Scenario:",
+    "expect": "branch-stale",
+    "why": "[MEDIA-03] سطرٌ يذكر البصمةَ في وسطه (اقتباسٌ في رسالة إنسان) يُحسب توليدًا.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mci-trailer-name-only",
+    "file": "build/docs_media_ci.py",
+    "old": "    return [n for n in cand if done.get(n) != blob(sha, n)]",
+    "new": "    return [n for n in cand if n not in done]",
+    "expect": "branch-stale",
+    "why": "[MEDIA-03] سيناريو عُدِّل بعد توليده يُحسب مولَّدًا لأنّ اسمَه في إيداعٍ قديم.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mci-trailer-oldest",
+    "file": "build/docs_media_ci.py",
+    "old": "        done.setdefault(name, b)",
+    "new": "        done[name] = b",
+    "expect": "branch-stale",
+    "why": "[MEDIA-03] أقدمُ توليدٍ يُحسب لا أحدثُه: سيناريو أُعيد إلى نسخةٍ وُلِّدت قبلُ يبقى بفيديو نسخةٍ بعدها.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mci-uncached-free",
+    "file": "build/docs_media_ci.py",
+    "old": "        if not os.path.isfile(path):\n",
+    "new": "        if False:\n",
+    "expect": "upload-not-cached",
+    "why": "[MEDIA-03] يُطلب رفعُ ما لم يُولَّد هنا فيسقط gh بلا سببه.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mci-unknown-free",
+    "file": "build/docs_media_ci.py",
+    "old": "        if n not in known:\n",
+    "new": "        if False:\n",
+    "expect": "pick-unknown",
+    "why": "[MEDIA-03] اسمٌ بلا سيناريو يصل إلى الأداة بعد أن يُثبَّت الصوت.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  }
+]

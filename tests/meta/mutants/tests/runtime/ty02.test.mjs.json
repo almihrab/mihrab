@@ -1,0 +1,32 @@
+[
+  {
+    "id": "ty02-margin-ignored",
+    "guardFile": "tests/runtime/ty02.test.mjs",
+    "guard": "node --test tests/runtime/ty02.test.mjs",
+    "file": "tests/runtime/ty02.mjs",
+    "old": "  if (margin < MARGIN) return",
+    "new": "  if (margin < 0) return",
+    "expect": "بهامشٍ ضيّق",
+    "why": "بلا هامشٍ لتفاوت المنصّات ينجح ‎29px‎ للكود و‎41px‎ للنثر — والتداخلُ يقع على جهازٍ آخرَ بأوّل محرفٍ أطول [TY-02]."
+  },
+  {
+    "id": "ty02-unknown-mode-as-code",
+    "guardFile": "tests/runtime/ty02.test.mjs",
+    "guard": "node --test tests/runtime/ty02.test.mjs",
+    "file": "tests/runtime/ty02.mjs",
+    "old": "  if (!m.modeId) return { status: \"skip\", detail: \"لا data-mode-id على حاوية المحرّر — لا يُعرَف السطح\" };\n",
+    "new": "",
+    "expect": "لغةٌ مجهولةٌ تُتخطّى",
+    "why": "محرّرٌ بلا لغةٍ معروفةٍ يُحسَب كودًا فيُقاس بالأرضيّة الأرخى: سطرُ نثرٍ ضيّقٌ ينجح [TY-02]."
+  },
+  {
+    "id": "ty02-verdict-by-line-height",
+    "guardFile": "tests/runtime/ty02.test.mjs",
+    "guard": "node --test tests/runtime/ty02.test.mjs",
+    "file": "tests/runtime/ty02.mjs",
+    "old": "const isProse = prose.has(m.modeId);",
+    "new": "const isProse = m.lineHeightEm >= 2.5;",
+    "expect": "سقطت كتلتُه",
+    "why": "الحكمُ بارتفاع السطر لا بلغة المحرّر يُنجح كلَّ رقمٍ بتعريفه: نثرٌ سقطت كتلتُه يُقاس بأرضيّة الكود فيخضرّ [TY-02]."
+  }
+]

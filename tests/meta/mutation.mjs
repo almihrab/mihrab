@@ -42,10 +42,10 @@ import { tmpdir } from "node:os";
 import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import { dumpText, failureText, makeNorm, parseTimeout, tail } from "./dump_norm.mjs";
+import { DIR as SPEC_DIR, loadSpec } from "./mutants_spec.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, "upstream.json"), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })(); // جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
-const SPEC = join(HERE, "mutants.json");
 
 // ── الأعلام: كلُّها ذاتُ قيمة، والمجهولُ يُرفَض ──
 // علمٌ مكتوبٌ خطأً (`--dump-failure`) أو بلا قيمة كان يُتجاهَل بصمت: لا يُكتب تفريغٌ،
@@ -92,8 +92,8 @@ if (DUMP) {
   });
 }
 
-if (!existsSync(SPEC)) { console.error(`❌ لا ${SPEC}`); process.exit(2); }
-const spec = JSON.parse(readFileSync(SPEC, "utf8"));
+let spec;
+try { spec = loadSpec(ROOT); } catch (e) { console.error(`❌ ${e.message}`); process.exit(2); }
 
 // ── القفلُ وسجلُّ الاستعادة ──────────────────────────────────────────────────────────
 // تشغيلان متوازيان يُتلفان الشجرةَ بلا إنذار (قِيس 2026-11-24): (أ) يقرأ «الأصلَ» وهو
@@ -204,7 +204,7 @@ if (missing.length) {
   rc = 1;
   console.log(`\n  ❌ حرّاسٌ بلا مُصابٍ وبلا إعلان (${missing.length}):`);
   for (const g of missing) console.log(`     ${g}`);
-  console.log("     أضِف مُصابًا في tests/meta/mutants.json، أو أعلِنه في `uncovered` بسببٍ مكتوب.");
+  console.log(`     أضِف مُصابًا في ${SPEC_DIR}/<guardFile>.json (ثمّ python tests/meta/mutants_spec.py --fix يضعه في موضعه)، أو أعلِنه في \`uncovered\` (في ${SPEC_DIR}/_meta.json) بسببٍ مكتوب.`);
 }
 // وإعلانٌ صار باطلًا (الحارسُ غُطِّي، أو زال من run.sh) يُفشِل كذلك.
 for (const [g] of declaredUncovered) {
@@ -263,7 +263,7 @@ const SITE_GUARD = "tests/docs/check_site.py";
     rc = 1;
     console.log(`\n  ❌ أقسامٌ في حارس الموقع بلا مُصابٍ وبلا إعلان (${bare.length}):`);
     for (const s of bare) console.log(`     ${s}`);
-    console.log("     أضِف مُصابًا يحمل `sec`، أو أعلِنه في `uncoveredSections` بسببٍ مكتوب.");
+    console.log(`     أضِف مُصابًا يحمل \`sec\`، أو أعلِنه في \`uncoveredSections\` (في ${SPEC_DIR}/_meta.json) بسببٍ مكتوب.`);
   }
   for (const [s] of declaredSec) {
     if (bySec.has(s)) { rc = 1; console.log(`  ❌ ${s}: مُعلَنٌ «بلا مُصاب» وله مُصاب — احذف سطرَ الإعلان.`); }

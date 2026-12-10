@@ -1,0 +1,112 @@
+[
+  {
+    "id": "witness-assert-first-line-only",
+    "guardFile": "tests/static/test_activation_witness.py",
+    "guard": "python tests/static/test_activation_witness.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "range(node.lineno, node.end_lineno + 1)",
+    "new": "(node.lineno,)",
+    "expect": "توكيدٌ مكسورٌ على أسطر",
+    "why": "بايثون لا يُطلق حدثَ السطر على ‏`assert (` المكسورة بل على سطرٍ داخلها: سطرُ البداية وحده يُعلن التوكيدَ الصحيح صامتًا."
+  },
+  {
+    "id": "witness-asserts-own-file-only",
+    "guardFile": "tests/static/test_activation_witness.py",
+    "guard": "python tests/static/test_activation_witness.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "any(n in asserts_of(f) for f, n in hit)",
+    "new": "any(n in asserts_of(__file__) for f, n in hit)",
+    "expect": "توكيدٌ في مساعدٍ بوحدةٍ ثانية",
+    "why": "الأسطرُ المنفَّذة تُقارَن بتوكيدات هذا الملفّ وحده لا بتوكيدات ملفّها: التتبّعُ يتّسع والمقارنةُ لا، فيبقى الفحصُ المنقول صامتًا."
+  },
+  {
+    "id": "witness-asserts-read-late",
+    "guardFile": "tests/static/test_activation_witness.py",
+    "guard": "python tests/static/test_activation_witness.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "return lines.get(co_filename, set())",
+    "new": "return _assert_lines(co_filename)",
+    "expect": "وحدةٌ حُذفت بعد تنفيذها",
+    "why": "أسطرُ التوكيد تُقرأ بعد الفحص لا عند أوّل تتبُّع: وحدةٌ مؤقّتةٌ نفّذ فيها الفحصُ توكيدَه ثمّ حذفها تُعلَن صامتة."
+  },
+  {
+    "id": "witness-default-root-narrowed",
+    "guardFile": "tests/static/test_activation_witness.py",
+    "guard": "python tests/static/test_activation_witness.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "WITNESS_ROOTS = [os.path.join(ROOT, \"tests\")]",
+    "new": "WITNESS_ROOTS = [os.path.dirname(os.path.abspath(__file__))]",
+    "expect": "الجذرُ الافتراضيّ",
+    "why": "الجذرُ يضيق إلى ‏tests/static: بعد التقسيم تُعلَن فحوصُ وحدةٍ في مجلّدٍ آخر تحت ‏tests/ صامتةً زورًا، ولا يرى L0 ذلك اليوم."
+  },
+  {
+    "id": "witness-line-without-file",
+    "guardFile": "tests/static/test_activation_witness.py",
+    "guard": "python tests/static/test_activation_witness.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "any(n in asserts_of(f) for f, n in hit)",
+    "new": "any(n in set().union(*map(asserts_of, {f for f, _ in hit})) for f, n in hit)",
+    "expect": "فحصٌ بلا توكيد ⇒ صامت",
+    "why": "رقمُ السطر يُقارَن بتوكيدات كلّ الملفّات المتتبَّعة لا بتوكيدات ملفّه: سطرٌ عاديّ يوافق رقمُه توكيدًا في ملفٍّ آخر يشهد لفحصٍ لا يتوكّد شيئًا."
+  },
+  {
+    "id": "witness-needless-waiver-ignored",
+    "guardFile": "tests/static/test_activation_witness.py",
+    "guard": "python tests/static/test_activation_witness.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "elif witnessed and name in ASSERT_FREE_WAIVERS:",
+    "new": "elif False:",
+    "expect": "إعفاءٌ عن فحصٍ مشهود ⇒ يُعلَن",
+    "why": "إعفاءٌ عن فحصٍ صار ينفّذ توكيدًا يبقى في القائمة صامتًا: يُعمي الشاهدَ عنه يومَ يفقد توكيدَه."
+  },
+  {
+    "id": "witness-path-not-normalized",
+    "guardFile": "tests/static/test_activation_witness.py",
+    "guard": "python tests/static/test_activation_witness.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "p = os.path.normcase(os.path.abspath(co_filename))",
+    "new": "p = co_filename",
+    "expect": "وحدةٌ بمسارٍ نسبيّ",
+    "why": "‏co_filename النسبيّ (‏-m أو مدخلٌ نسبيّ في sys.path) لا يُقارَن بالجذر المطلق، فيُعلَن فحصُه صامتًا زورًا."
+  },
+  {
+    "id": "witness-root-without-sep",
+    "guardFile": "tests/static/test_activation_witness.py",
+    "guard": "python tests/static/test_activation_witness.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "os.path.normcase(os.path.abspath(r)) + os.sep for r in WITNESS_ROOTS",
+    "new": "os.path.normcase(os.path.abspath(r)) for r in WITNESS_ROOTS",
+    "expect": "مجلّدٌ شقيقٌ يشارك الجذرَ بادئتَه",
+    "why": "الجذرُ بلا فاصلٍ في آخره بادئةُ نصٍّ لا مجلّد: ‏tests_old/ أو ‏tests-out/ تُتتبَّع كأنّها من الطقم."
+  },
+  {
+    "id": "witness-tracks-everything",
+    "guardFile": "tests/static/test_activation_witness.py",
+    "guard": "python tests/static/test_activation_witness.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "any(p.startswith(r) for r in roots)",
+    "new": "True",
+    "expect": "مجلّدٌ شقيقٌ يشارك الجذرَ بادئتَه",
+    "why": "تتبّعُ كلِّ ملفٍّ بلا حدّ: توكيدٌ في مكتبةٍ أو أداةٍ خارج الطقم يشهد لفحصٍ لم يتحقّق ممّا يفحصه بنفسه."
+  },
+  {
+    "id": "witness-tracks-non-py",
+    "guardFile": "tests/static/test_activation_witness.py",
+    "guard": "python tests/static/test_activation_witness.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "p.endswith(\".py\") and any(",
+    "new": "any(",
+    "expect": "مصدرٌ ليس ‎.py تحت الجذر",
+    "why": "يسقط شرطُ ‎.py فتُتتبَّع الأسماءُ الوهميّة (‏<string> و<frozen …>) ومصادرُ ليست وحداتٍ تحت المجلّد الحاليّ، ويُقرأ لها ‏«توكيد» من ملفٍّ ليس هو ما نُفِّذ."
+  },
+  {
+    "id": "witness-tracks-own-file-only",
+    "guardFile": "tests/static/test_activation_witness.py",
+    "guard": "python tests/static/test_activation_witness.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "if not is_tracked(frame.f_code.co_filename):",
+    "new": "if frame.f_code.co_filename != __file__:",
+    "expect": "توكيدٌ في مساعدٍ بوحدةٍ ثانية",
+    "why": "الشاهدُ يعود إلى تتبّع ملفّه وحده: فحصٌ نُقل إلى وحدةٍ أخرى يُعلَن صامتًا زورًا، وهو ما يمنع تقسيمَ lint_patchers.py حسب الموضوع."
+  }
+]

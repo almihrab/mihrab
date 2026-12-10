@@ -1,0 +1,132 @@
+[
+  {
+    "id": "up01-flag-ignored",
+    "guardFile": "tests/static/test_upstream_flag.py",
+    "guard": "python tests/static/test_upstream_flag.py",
+    "file": "tests/static/lint_checks/core.py",
+    "old": "    assert not REQUIRE_UPSTREAM, (",
+    "new": "    assert True or not REQUIRE_UPSTREAM, (",
+    "expect": "حاضر=False مطلوب=True",
+    "why": "[UP-01] الرايةُ تُرفَع ولا تُقرأ: غيابُ المنبع يبقى «لم يُقَس» تحتها أيضًا، فوظيفةُ البناء خضراءُ لا تقيس ما جاءت لتقيسه."
+  },
+  {
+    "id": "br05-mac-policy-branch-dropped",
+    "old": "            if in_dir or b\"pfm_\" in body or b\"PayloadType\" in body:",
+    "new": "            if in_dir:",
+    "expect": "stray.mobileconfig",
+    "why": "[BR-05] فرعُ ماك (ملفُّ سياسةٍ خارج `policies/` يُعرَف بـ`pfm_`/`PayloadType`) يُحذَف: هو ما أسقط بناءَي ماك في #54، ولا شجرةَ ماك يبلغها مُصابٌ محلّيّ.",
+    "guardFile": "tests/static/test_upstream_flag.py",
+    "guard": "python tests/static/test_upstream_flag.py",
+    "file": "tests/static/lint_patchers.py"
+  },
+  {
+    "id": "br05-policy-anchor-dropped",
+    "guardFile": "tests/static/test_upstream_flag.py",
+    "guard": "python tests/static/test_upstream_flag.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "if tree != web and not any(d for _r, _b, d in found):",
+    "new": "if False:",
+    "expect": "_policy_tree_problems",
+    "why": "[BR-05] المرسى الموجب يُحذف: شجرةُ سطح مكتبٍ نُقل منها policies/ تخضرّ بلا قياس."
+  },
+  {
+    "id": "br05-policy-dir-any-component",
+    "guardFile": "tests/static/test_upstream_flag.py",
+    "guard": "python tests/static/test_upstream_flag.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    return any(p == \"policies\" and (i == 0 or parts[i - 1] == \"app\") for i, p in enumerate(parts))",
+    "new": "    return \"policies\" in parts",
+    "expect": "node_modules/@azure/core/dist/policies/retry.js",
+    "why": "[BR-05] كلُّ مجلّدٍ اسمُه `policies` يُعَدّ مجلّدَ سياسة: ملفُّ حزمةٍ يذكر code.visualstudio.com يُحمِّر بناءَ سطح المكتب على ما لا يقرؤه مدير."
+  },
+  {
+    "id": "br05-policy-link-witness-blind",
+    "old": "        if not described and (\"-win32-\" in name or \"-darwin-\" in name):\n",
+    "new": "        if False:\n",
+    "expect": "بلا ملفٍّ موصوفٍ يحمرّان",
+    "why": "[BR-05] شجرةُ ويندوز أو ماك بلا ADML ولا plist يُتخطّى فيها الشاهدُ الإيجابيّ بصمت، والمرسى يرضيه ملفُّ ADMX وحده.",
+    "guardFile": "tests/static/test_upstream_flag.py",
+    "guard": "python tests/static/test_upstream_flag.py",
+    "file": "tests/static/lint_patchers.py"
+  },
+  {
+    "id": "br05-policy-link-witness-dropped",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        if described and not any(_policy_link() in b for b in described):\n",
+    "new": "        if False:\n",
+    "expect": "بلا رابط صفحة محراب يحمرّان",
+    "why": "[BR-05] الشاهدُ الإيجابيّ يسقط: مرقِّعٌ يحذف الرابطَ حذفًا (سلوكُ ما قبل الصفحة) أو ترميزٌ يُفسد المرساةَ العربيّة يمرّ من فحص الغياب وحده.",
+    "guardFile": "tests/static/test_upstream_flag.py",
+    "guard": "python tests/static/test_upstream_flag.py"
+  },
+  {
+    "id": "br05-policy-link-witness-no-adml",
+    "old": "r.endswith((\".adml\", \".plist\"))",
+    "new": "r.endswith((\".admlx\", \".plist\"))",
+    "expect": "ADML ويندوز وplist ماك بلا رابط",
+    "why": "[BR-05] ADML ويندوز يخرج من الشاهد الإيجابيّ: المنصّةُ التي يقرأ فيها المديرُ الوصفَ في محرّر نُهُج المجموعة تمرّ بلا رابط.",
+    "guardFile": "tests/static/test_upstream_flag.py",
+    "guard": "python tests/static/test_upstream_flag.py",
+    "file": "tests/static/lint_patchers.py"
+  },
+  {
+    "id": "br05-policy-pfm-dropped",
+    "guardFile": "tests/static/test_upstream_flag.py",
+    "guard": "python tests/static/test_upstream_flag.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "b\"pfm_\" in body or b\"PayloadType\"",
+    "new": "b\"PayloadType\"",
+    "expect": "plist بـ`pfm_`",
+    "why": "[BR-05] بيانُ ملفّ سياسةٍ (pfm_) خارج policies/ لا يُلتقَط."
+  },
+  {
+    "id": "br05-policy-plist-unfiltered",
+    "guardFile": "tests/static/test_upstream_flag.py",
+    "guard": "python tests/static/test_upstream_flag.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            if in_dir or b\"pfm_\" in body or b\"PayloadType\" in body:",
+    "new": "            if True:",
+    "expect": "Mihrab.app/Contents/Info.plist",
+    "why": "[BR-05] كلُّ ‎.plist‎ ملفُّ سياسة: Info.plist في تطبيق ماك ليس ما يقرؤه مدير، ومسحُه يحمّر على غير الضرر."
+  },
+  {
+    "id": "br05-policy-read-error-swallowed",
+    "guardFile": "tests/static/test_upstream_flag.py",
+    "guard": "python tests/static/test_upstream_flag.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            except OSError as e:\n                _fail(e)",
+    "new": "            except OSError as e:\n                continue",
+    "expect": "وخطأُ القراءة=False",
+    "why": "[BR-05] خطأُ القراءة يُبتلَع من جديد: ملفُّ سياسةٍ لا يُقرأ يمرّ بلا قياس."
+  },
+  {
+    "id": "br05-policy-walk-onerror-dropped",
+    "guardFile": "tests/static/test_upstream_flag.py",
+    "guard": "python tests/static/test_upstream_flag.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "os.walk(top, onerror=_fail)",
+    "new": "os.walk(top)",
+    "expect": "خطأُ المسح يُفشل=False",
+    "why": "[BR-05] os.walk بلا onerror: شجرةٌ لا تُمسَح تُعيد [] فتخضرّ."
+  },
+  {
+    "id": "br05-vscodium-needle-dropped",
+    "old": "_POLICY_UPSTREAM = (b\"VSCodium\", b\"code.visualstudio.com\", b\"aka.ms\")",
+    "new": "_POLICY_UPSTREAM = (b\"VSCodium/vscodium\", b\"code.visualstudio.com\", b\"aka.ms\")",
+    "expect": "_policy_leaks",
+    "why": "[BR-05] الإبرةُ تضيق إلى وجهة المستودع كما كانت: يمرّ تحتها مفتاحُ السجلّ `Software\\Policies\\VSCodium\\Mihrab` الذي يكتبه `!!ORG_NAME!!` بافتراضه.",
+    "guardFile": "tests/static/test_upstream_flag.py",
+    "guard": "python tests/static/test_upstream_flag.py",
+    "file": "tests/static/lint_patchers.py"
+  },
+  {
+    "id": "policy-links-needle-dropped",
+    "file": "tests/static/lint_patchers.py",
+    "old": "_POLICY_UPSTREAM = (b\"VSCodium\", b\"code.visualstudio.com\", b\"aka.ms\")",
+    "new": "_POLICY_UPSTREAM = (b\"VSCodium\", b\"code.visualstudio.com\")",
+    "expect": "_policy_leaks",
+    "why": "[BR-05] ‏`aka.ms` يخرج من الإبر: رابطُ توثيق مايكروسوفت يعود إلى ملفّ ADML ولا يحمرّ شيء.",
+    "guardFile": "tests/static/test_upstream_flag.py",
+    "guard": "python tests/static/test_upstream_flag.py"
+  }
+]

@@ -1,0 +1,222 @@
+[
+  {
+    "id": "sh-ansi-c-ignored",
+    "file": "tests/static/lint_checks/_sh.py",
+    "old": "        if text.startswith(\"$'\", i):",
+    "new": "        if False:",
+    "expect": "مُهرَّبة",
+    "why": "[SRC-01] ‏`$'it's'` يُقرأ اقتباسًا مفردًا عاديًّا، فالفاصلةُ المُهرَّبة تُغلقه مبكّرًا وتفتح اقتباسًا يطمس ما بعده.",
+    "guardFile": "tests/static/test_sh_blocks.py",
+    "guard": "python tests/static/test_sh_blocks.py"
+  },
+  {
+    "id": "sh-arith-shift-as-heredoc",
+    "file": "tests/static/lint_checks/_sh.py",
+    "old": " and \"$((\" not in stack:",
+    "new": ":",
+    "expect": "إزاحةٌ",
+    "why": "[SRC-01] ‏`$(( a << b ))` يُحسَب heredoc فيُتخطّى ما بعده حتّى سطرٍ لا يأتي.",
+    "guardFile": "tests/static/test_sh_blocks.py",
+    "guard": "python tests/static/test_sh_blocks.py"
+  },
+  {
+    "id": "sh-array-is-block",
+    "file": "tests/static/lint_checks/_sh.py",
+    "old": "stack.append((\"(\" if (cmdpos and not in_arr) else \"arr\", n))",
+    "new": "stack.append((\"(\", n))",
+    "expect": "مصفوفةٌ",
+    "why": "[SRC-01] المصفوفةُ `a=( … )` تُعَدّ كتلةَ أوامر: عناصرُها (`done` و`fi`) تُغلق ما ليس لها — أحمرُ كاذب.",
+    "guardFile": "tests/static/test_sh_blocks.py",
+    "guard": "python tests/static/test_sh_blocks.py"
+  },
+  {
+    "id": "sh-blank-dquote-cmdsub-ignored",
+    "file": "tests/static/lint_checks/_sh.py",
+    "old": "        if top == '\"':\n            if ch == '\"':\n                stack.pop()\n                out.append(\"x\")\n            elif text.startswith(\"$(\", i) or text.startswith(\"${\", i):",
+    "new": "        if top == '\"':\n            if ch == '\"':\n                stack.pop()\n                out.append(\"x\")\n            elif False:",
+    "expect": "$(…) مباشرةً",
+    "why": "[SRC-01] داخل `\"…\"` لا يُعرَف `$(` سياقًا جديدًا: اقتباسُه الداخليّ يقلب الحالة فيطمس ما بعده، والتوازنُ يقع صدفةً — وهو ما وقع في أوّل صياغة.",
+    "guardFile": "tests/static/test_sh_blocks.py",
+    "guard": "python tests/static/test_sh_blocks.py"
+  },
+  {
+    "id": "sh-brace-not-closing",
+    "file": "tests/static/lint_checks/_sh.py",
+    "old": "_SH_CLOSERS = {\"fi\", \"done\", \"esac\", \"}\"}",
+    "new": "_SH_CLOSERS = {\"fi\", \"done\", \"esac\"}",
+    "expect": "دالّة",
+    "why": "[SRC-01] ‏`}` لا يُغلق: كلُّ دالّةٍ وكتلةِ `|| { … }` تُعمّق ما بعدها.",
+    "guardFile": "tests/static/test_sh_blocks.py",
+    "guard": "python tests/static/test_sh_blocks.py"
+  },
+  {
+    "id": "sh-case-pattern-no-cmdpos",
+    "file": "tests/static/lint_checks/_sh.py",
+    "old": "                elif top == \"case\":                                # `pat)`\n                    cmdpos = True",
+    "new": "                elif top == \"case\":                                # `pat)`\n                    cmdpos = False",
+    "expect": "ذراعُ case",
+    "why": "[SRC-01] بعد `pat)` في case لا يُعاد موضعُ الأمر: `linux) if …; fi ;;` يفتح ولا يُغلق.",
+    "guardFile": "tests/static/test_sh_blocks.py",
+    "guard": "python tests/static/test_sh_blocks.py"
+  },
+  {
+    "id": "sh-continuation-ignored",
+    "file": "tests/static/lint_checks/_sh.py",
+    "old": "        cont = (r.endswith(",
+    "new": "        cont = False and (r.endswith(",
+    "expect": "مكمَّلٌ",
+    "why": "[SRC-01] السطرُ المكمَّل بشرطةٍ مائلة يبدأ في موضع أمرٍ جديد: كلمةٌ محجوزةٌ في أوّله تُعَدّ فاتحة.",
+    "guardFile": "tests/static/test_sh_blocks.py",
+    "guard": "python tests/static/test_sh_blocks.py"
+  },
+  {
+    "id": "sh-function-keyword-ignored",
+    "file": "tests/static/lint_checks/_sh.py",
+    "old": "                    expect_fname = True",
+    "new": "                    expect_fname = False",
+    "expect": "function name",
+    "why": "[SRC-01] ‏`function name {` لا يُفهَم: اسمُ الدالّة يُحسَب أمرًا فيُفقَد القوسُ الذي يفتح جسمَها.",
+    "guardFile": "tests/static/test_sh_blocks.py",
+    "guard": "python tests/static/test_sh_blocks.py"
+  },
+  {
+    "id": "sh-heredoc-body-not-skipped",
+    "file": "tests/static/lint_checks/_sh.py",
+    "old": "pending.append((m.group(3) or m.group(4), bool(m.group(1))))",
+    "new": "pass",
+    "expect": "heredoc",
+    "why": "[SRC-01] جسمُ الـheredoc يُقرأ كودًا: فاصلةٌ عليا فيه (`Don't`) تفتح اقتباسًا يطمس ما بعده — أحمرُ كاذبٌ على تعديلٍ مشروعٍ لـbuild.sh.",
+    "guardFile": "tests/static/test_sh_blocks.py",
+    "guard": "python tests/static/test_sh_blocks.py"
+  },
+  {
+    "id": "sh-heredoc-in-comment",
+    "file": "tests/static/lint_checks/_sh.py",
+    "old": "        elif ch == \"#\" and (i == 0 or text[i - 1] in \" \\t;\\n(|&\"):",
+    "new": "        elif False:",
+    "expect": "تعليقٌ يذكر",
+    "why": "[SRC-01] التعليقُ لا يُطمَس: `<<X` أو كلمةٌ محجوزةٌ فيه تُحسَب كودًا.",
+    "guardFile": "tests/static/test_sh_blocks.py",
+    "guard": "python tests/static/test_sh_blocks.py"
+  },
+  {
+    "id": "sh-if-not-leader",
+    "file": "tests/static/lint_checks/_sh.py",
+    "old": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", ",
+    "new": "_SH_LEADERS = {\"{\", ",
+    "expect": "if { …; }; then",
+    "why": "[SRC-01] ما بعد `if`/`while`/`until` ليس موضعَ أمرٍ عنده: `{` في `if { …; }; then` لا تُفتح و`}` تُغلق الـif فيعمى المحلِّل.",
+    "guardFile": "tests/static/test_sh_blocks.py",
+    "guard": "python tests/static/test_sh_blocks.py"
+  },
+  {
+    "id": "sh-leader-bang-dropped",
+    "file": "tests/static/lint_checks/_sh.py",
+    "old": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
+    "new": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"time\"}",
+    "expect": "! { …; }",
+    "why": "[SRC-01] ‏`!` لا يُعيد موضعَ الأمر: الكتلةُ بعده (`! { …`) لا تُعَدّ، فينتهي النصُّ تحت الصفر ويُقال المحلِّلُ أعمى على bash سليم.",
+    "guardFile": "tests/static/test_sh_blocks.py",
+    "guard": "python tests/static/test_sh_blocks.py"
+  },
+  {
+    "id": "sh-leader-brace-dropped",
+    "file": "tests/static/lint_checks/_sh.py",
+    "old": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
+    "new": "_SH_LEADERS = {\"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
+    "expect": "دالّةٌ على سطرٍ واحدٍ وفيها if",
+    "why": "[SRC-01] ‏`{` لا يُعيد موضعَ الأمر: الكتلةُ بعده (`{ { …`) لا تُعَدّ، فينتهي النصُّ تحت الصفر ويُقال المحلِّلُ أعمى على bash سليم.",
+    "guardFile": "tests/static/test_sh_blocks.py",
+    "guard": "python tests/static/test_sh_blocks.py"
+  },
+  {
+    "id": "sh-leader-do-dropped",
+    "file": "tests/static/lint_checks/_sh.py",
+    "old": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
+    "new": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"else\", \"elif\", \"!\", \"time\"}",
+    "expect": "do { على السطر نفسِه",
+    "why": "[SRC-01] ‏`do` لا يُعيد موضعَ الأمر: الكتلةُ بعده (`do { …`) لا تُعَدّ، فينتهي النصُّ تحت الصفر ويُقال المحلِّلُ أعمى على bash سليم.",
+    "guardFile": "tests/static/test_sh_blocks.py",
+    "guard": "python tests/static/test_sh_blocks.py"
+  },
+  {
+    "id": "sh-leader-elif-dropped",
+    "file": "tests/static/lint_checks/_sh.py",
+    "old": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
+    "new": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"!\", \"time\"}",
+    "expect": "elif { …; }; then",
+    "why": "[SRC-01] ‏`elif` لا يُعيد موضعَ الأمر: الكتلةُ بعده (`elif { …`) لا تُعَدّ، فينتهي النصُّ تحت الصفر ويُقال المحلِّلُ أعمى على bash سليم.",
+    "guardFile": "tests/static/test_sh_blocks.py",
+    "guard": "python tests/static/test_sh_blocks.py"
+  },
+  {
+    "id": "sh-leader-else-dropped",
+    "file": "tests/static/lint_checks/_sh.py",
+    "old": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
+    "new": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"elif\", \"!\", \"time\"}",
+    "expect": "else { على السطر نفسِه",
+    "why": "[SRC-01] ‏`else` لا يُعيد موضعَ الأمر: الكتلةُ بعده (`else { …`) لا تُعَدّ، فينتهي النصُّ تحت الصفر ويُقال المحلِّلُ أعمى على bash سليم.",
+    "guardFile": "tests/static/test_sh_blocks.py",
+    "guard": "python tests/static/test_sh_blocks.py"
+  },
+  {
+    "id": "sh-leader-not-at-cmdpos",
+    "file": "tests/static/lint_checks/_sh.py",
+    "old": "            cmdpos = cmdpos and (w in _SH_LEADERS) and not in_arr",
+    "new": "            cmdpos = (w in _SH_LEADERS) and not in_arr",
+    "expect": "echo then fi",
+    "why": "[SRC-01] كلمةٌ «قائدة» تفتح موضعَ أمرٍ وهي وسيطٌ لا أمر: `echo then fi` يُغلق كتلةً لا وجودَ لها فيعمى المحلِّل.",
+    "guardFile": "tests/static/test_sh_blocks.py",
+    "guard": "python tests/static/test_sh_blocks.py"
+  },
+  {
+    "id": "sh-leader-then-dropped",
+    "file": "tests/static/lint_checks/_sh.py",
+    "old": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
+    "new": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
+    "expect": "then { على السطر نفسِه",
+    "why": "[SRC-01] ‏`then` لا يُعيد موضعَ الأمر: الكتلةُ بعده (`then { …`) لا تُعَدّ، فينتهي النصُّ تحت الصفر ويُقال المحلِّلُ أعمى على bash سليم.",
+    "guardFile": "tests/static/test_sh_blocks.py",
+    "guard": "python tests/static/test_sh_blocks.py"
+  },
+  {
+    "id": "sh-leader-time-dropped",
+    "file": "tests/static/lint_checks/_sh.py",
+    "old": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
+    "new": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\"}",
+    "expect": "time { …; }",
+    "why": "[SRC-01] ‏`time` لا يُعيد موضعَ الأمر: الكتلةُ بعده (`time { …`) لا تُعَدّ، فينتهي النصُّ تحت الصفر ويُقال المحلِّلُ أعمى على bash سليم.",
+    "guardFile": "tests/static/test_sh_blocks.py",
+    "guard": "python tests/static/test_sh_blocks.py"
+  },
+  {
+    "id": "sh-leader-until-dropped",
+    "file": "tests/static/lint_checks/_sh.py",
+    "old": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
+    "new": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
+    "expect": "until { …; }; do",
+    "why": "[SRC-01] ‏`until` لا يُعيد موضعَ الأمر: الكتلةُ بعده (`until { …`) لا تُعَدّ، فينتهي النصُّ تحت الصفر ويُقال المحلِّلُ أعمى على bash سليم.",
+    "guardFile": "tests/static/test_sh_blocks.py",
+    "guard": "python tests/static/test_sh_blocks.py"
+  },
+  {
+    "id": "sh-leader-while-dropped",
+    "file": "tests/static/lint_checks/_sh.py",
+    "old": "_SH_LEADERS = {\"{\", \"if\", \"while\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
+    "new": "_SH_LEADERS = {\"{\", \"if\", \"until\", \"then\", \"do\", \"else\", \"elif\", \"!\", \"time\"}",
+    "expect": "while { …; }; do",
+    "why": "[SRC-01] ‏`while` لا يُعيد موضعَ الأمر: الكتلةُ بعده (`while { …`) لا تُعَدّ، فينتهي النصُّ تحت الصفر ويُقال المحلِّلُ أعمى على bash سليم.",
+    "guardFile": "tests/static/test_sh_blocks.py",
+    "guard": "python tests/static/test_sh_blocks.py"
+  },
+  {
+    "id": "sh-subshell-not-block",
+    "file": "tests/static/lint_checks/_sh.py",
+    "old": "stack.append((\"(\" if (cmdpos and not in_arr) else \"arr\", n))",
+    "new": "stack.append((\"arr\", n))",
+    "expect": "قوقعةٌ فرعيّة",
+    "why": "[SRC-01] القوقعةُ الفرعيّة `( … )` لا تُعَدّ كتلة: `false && (` ثمّ سطرُ النسخ يمرّ أخضر والنسخُ لا يقع.",
+    "guardFile": "tests/static/test_sh_blocks.py",
+    "guard": "python tests/static/test_sh_blocks.py"
+  }
+]

@@ -1,0 +1,612 @@
+[
+  {
+    "id": "tst05-migrate-conflict-ignored",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/migrate_mutants.py",
+    "old": "        if c != b:\n            conflicts.append(k)",
+    "new": "        if False:\n            conflicts.append(k)",
+    "expect": "يسمّي تعارضًا ما غيّره الطرفان",
+    "why": "[TST-05] ما غيّره main والفرعُ معًا تكتب قيمةُ الفرع فوق قيمة main بصمت."
+  },
+  {
+    "id": "tst05-migrate-delete-ignored",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/migrate_mutants.py",
+    "old": "            del out[k]\n",
+    "new": "            pass\n",
+    "expect": "يطبّق إضافةَ الفرع وتعديلَه وحذفَه",
+    "why": "[TST-05] مُصابٌ حذفه الفرعُ يعود بعد الترحيل."
+  },
+  {
+    "id": "tst05-migrate-mergebase",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/migrate_mutants.py",
+    "old": "            mb = _git(\"merge-base\", rev, onto).strip()",
+    "new": "            mb = rev",
+    "expect": "يأتي بما غيّره الفرعُ",
+    "why": "[TST-05] الأساسُ رأسُ الفرع لا نقطةُ تفرّعه: لا يُرى أيُّ تغيير، فتضيع مُصاباتُ الفرع كلُّها."
+  },
+  {
+    "id": "tst05-migrate-meta-ident",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/migrate_mutants.py",
+    "old": "    if isinstance(x, dict) and any(f in x for f in IDENT):",
+    "new": "    if False:",
+    "expect": "وبنودُها بهويّتها لا بنصّها",
+    "why": "[TST-05] بندٌ عدّل الطرفان سببَه يبقى بنسختين بلا تعارض، و`mutation.mjs` يأخذ آخرهما بصمت."
+  },
+  {
+    "id": "tst05-migrate-meta-lists",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/migrate_mutants.py",
+    "old": "             if all(isinstance(d.get(k), list) for d in (base, branch, cur))}",
+    "new": "             if False}",
+    "expect": "وقوائمُ _meta.json تُدمج بالعنصر",
+    "why": "[TST-05] بندٌ أضافه كلٌّ من الفرع وmain في `uncovered*` تعارضٌ لا يُحَلّ: إعادةُ التشغيل بعد الدمج اليدويّ تتعارض ثانية."
+  },
+  {
+    "id": "tst05-migrate-same-change-conflicts",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/migrate_mutants.py",
+    "old": "        if c == br:\n            continue",
+    "new": "        if False:\n            continue",
+    "expect": "والتغييرُ المتطابقُ من الطرفين ليس تعارضًا",
+    "why": "[TST-05] تغييرٌ واحدٌ من الطرفين يصير تعارضًا زائفًا يوقف الترحيل."
+  },
+  {
+    "id": "tst05-migrate-untouched-conflicts",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/migrate_mutants.py",
+    "old": "        if b == br:\n            continue",
+    "new": "        if False:\n            continue",
+    "expect": "وما لم يغيّره الفرعُ ليس تعارضًا",
+    "why": "[TST-05] ما لم يغيّره الفرعُ يُعامَل كأنّه غيّره: تعارضٌ زائفٌ على كلّ ما عدّله main أو حذفه، فلا يُرحَّل فرعٌ واحد."
+  },
+  {
+    "id": "tst04-anchor-count-ignored",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutant_anchors.py",
+    "old": "        if n != 1:",
+    "new": "        if n < 0:",
+    "expect": "سجلُّ الطفرات",
+    "why": "وسمٌ غائبٌ أو مكرَّرٌ لا يُرى إلّا حين يُشغَّل mutation.mjs: الطفرةُ تبقى في السجلّ لا تُصيب شيئًا."
+  },
+  {
+    "id": "tst04-anchors-empty-green",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutant_anchors.py",
+    "old": "    return 1 if (bad or not seen) else 0",
+    "new": "    return 1 if bad else 0",
+    "expect": "لا طفرةَ فيه",
+    "why": "سجلٌّ لا يُقرأ (مسارٌ خاطئ، أو مفتاحٌ تغيّر) يعطي صفرَ طفراتٍ وصفرَ عطب: أخضرُ لا يقيس شيئًا."
+  },
+  {
+    "id": "tst04-anchors-upstream-missing",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutant_anchors.py",
+    "old": "        if f.startswith(\".upstream/\") and not have_up:",
+    "new": "        if False:",
+    "expect": "سجلُّ الطفرات",
+    "why": "طفرةٌ تُصيب المنبعَ تُعدّ «ملفًّا غائبًا» في كلّ نسخة عملٍ بلا ‎.upstream: يحمرّ CI السريعُ على ما ليس عطبًا."
+  },
+  {
+    "id": "tst05-mjs-dup",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.mjs",
+    "old": "      if (owner.has(m.id))",
+    "new": "      if (false)",
+    "expect": "محمِّلُ node يرفض المكرَّر",
+    "why": "[TST-05] ‏`mutation.mjs` يزرع المُصابَ المكرَّرَ مرّتين بلا إنذار."
+  },
+  {
+    "id": "tst05-mjs-empty-accepted",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.mjs",
+    "old": "if (!Array.isArray(arr) || !arr.length || ",
+    "new": "if (!Array.isArray(arr) || ",
+    "expect": "محمِّلُ node يرفض الفارغ",
+    "why": "[TST-05] ملفُّ حارسٍ فارغٌ يقبله node ويرفضه بايثون."
+  },
+  {
+    "id": "tst05-mjs-legacy",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.mjs",
+    "old": "  if (existsSync(join(root, ...LEGACY.split(\"/\"))))",
+    "new": "  if (false)",
+    "expect": "محمِّلُ node يرفض الملفَّ القديمَ",
+    "why": "[TST-05] ‏`mutation.mjs` يمضي والملفُّ القديمُ حاضر، فلا تُزرع مُصاباتُه أبدًا."
+  },
+  {
+    "id": "tst05-mjs-meta-missing",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.mjs",
+    "old": "  if (!existsSync(join(base, META))) throw",
+    "new": "  if (false) throw",
+    "expect": "محمِّلُ node يرفض غيابَ",
+    "why": "[TST-05] غيابُ `_meta.json` يُقرأ خطأَ قراءةٍ مبهمًا."
+  },
+  {
+    "id": "tst05-mjs-nonjson-accepted",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.mjs",
+    "old": "    if (!rel.endsWith(\".json\")) {",
+    "new": "    if (false) {",
+    "expect": "محمِّلُ node يرفض ما ليس",
+    "why": "[TST-05] بقيّةُ تعارضٍ يقرؤها node فيرمي بخطأٍ مبهم."
+  },
+  {
+    "id": "tst05-mjs-place",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.mjs",
+    "old": "      if (pathFor(m.guardFile) !== rel)",
+    "new": "      if (false)",
+    "expect": "محمِّلُ node يرفض المكانَ الخطأ",
+    "why": "[TST-05] محمِّلُ node يقبل ما يرفضه محمِّلُ بايثون: قراءتان مختلفتان للسجلّ."
+  },
+  {
+    "id": "tst05-mjs-plan-ignored",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.mjs",
+    "old": "  if (existsSync(join(root, ...FIXING_PLAN.split(\"/\"))))",
+    "new": "  if (false)",
+    "expect": "محمِّلُ node يرفض خطّةَ",
+    "why": "[TST-05] `mutation.mjs` يزرع في سجلٍّ لم يتمّ نقلُه."
+  },
+  {
+    "id": "tst05-dup-unchecked",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.py",
+    "old": "            if mid in owner:",
+    "new": "            if False:",
+    "expect": "محمِّلُ بايثون يرفض المكرَّر",
+    "why": "[TST-05] معرّفٌ في ملفّين: يُزرع مرّتين، و`--only` يختار أحدهما بلا قاعدة."
+  },
+  {
+    "id": "tst05-fix-casefold",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.py",
+    "old": "        if rel not in by_rel and folded.setdefault(rel.casefold(), rel) != rel:",
+    "new": "        if False:",
+    "expect": "حارسَين يختلفان",
+    "why": "[TST-05] حارسان يختلفان بحالة الأحرف وحدها ملفٌّ واحدٌ على ويندوز: الكتابةُ الثانية تمحو الأولى."
+  },
+  {
+    "id": "tst05-fix-casefold-source",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.py",
+    "old": "    by_rel, folded = {}, {s.casefold(): s for s in sources}",
+    "new": "    by_rel, folded = {}, {}",
+    "expect": "يختلف عن ملفّه القائم",
+    "why": "[TST-05] على ويندوز `G.py.json` و`g.py.json` ملفٌّ واحد: تُكتب الوجهةُ ثمّ يُحذف المصدرُ «الفارغ» فيضيع سجلُّ الحارس كلُّه."
+  },
+  {
+    "id": "tst05-fix-deletes-unknown",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.py",
+    "old": "            bad.append(f\"{rel}: ليس مصفوفةَ مُصابات\")\n            continue",
+    "new": "            sources.append(rel)\n            continue",
+    "expect": "ولا يحذفه",
+    "why": "[TST-05] ملفٌّ بالشكل القديم (‏`{\"mutants\": [...]}`) منسوخٌ إلى المجلّد يُعَدّ مصدرًا فيحذفه `--fix` بصمت: خسارةُ مُصابات."
+  },
+  {
+    "id": "tst05-fix-dup-differs",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.py",
+    "old": "            if m[\"id\"] in by_id and by_id[m[\"id\"]] != m:",
+    "new": "            if False:",
+    "expect": "بمحتويين مختلفين",
+    "why": "[TST-05] ‏`--fix` يختار إحدى نسختين مختلفتين بصمت فيُسقط تعديلَ الأخرى."
+  },
+  {
+    "id": "tst05-fix-keeps-emptied",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.py",
+    "old": "        if os.path.exists(full):\n            os.remove(full)",
+    "new": "        if False:\n            os.remove(full)",
+    "expect": "يحذف ملفًّا أفرغه",
+    "why": "[TST-05] المصدرُ الذي فرغ بالنقل يبقى بنسخته القديمة: كلُّ مُصابٍ منقولٍ مكرَّرٌ يرفضه المحمِّل."
+  },
+  {
+    "id": "tst05-fix-resume-ignored",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.py",
+    "old": "    if os.path.isfile(os.path.join(tmp, PLAN)):\n        _finish(root, tmp)",
+    "new": "    if False:\n        _finish(root, tmp)",
+    "expect": "في أيّ نداءٍ لا يُفقد مُصابًا",
+    "why": "[TST-05] `--fix` انقطع بعد كتابة خطّته يمسح المجلّدَ المؤقّت بدل أن يُتمّها، فيضيع مُصابٌ نُقل من ملفٍّ قبل أن يُكتب في الآخر."
+  },
+  {
+    "id": "tst05-fix-stale-plan",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.py",
+    "old": "    if stale:\n        raise SpecError(",
+    "new": "    if False:\n        raise SpecError(",
+    "expect": "لا تُتَمّ فوق ملفٍّ تغيّر",
+    "why": "[TST-05] خطّةٌ باقيةٌ من `--fix` منقطعٍ تُتَمّ فوق ملفٍّ عُدّل بعده أو جاء من فرعٍ آخر، فتمحوه."
+  },
+  {
+    "id": "tst05-legacy-ignored",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.py",
+    "old": "    if os.path.exists(os.path.join(root, *LEGACY.split(\"/\"))):",
+    "new": "    if False:",
+    "expect": "محمِّلُ بايثون يرفض الملفَّ القديمَ",
+    "why": "[TST-05] إعادةُ أساسِ فرعٍ قديمٍ تُبقي `mutants.json` فلا يقرؤه أحد: مُصاباتُ الفرع تضيع والحرّاسُ خضر."
+  },
+  {
+    "id": "tst05-loader-plan-ignored",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.py",
+    "old": "    if os.path.isfile(os.path.join(root, *FIXING.split(\"/\"), PLAN)):",
+    "new": "    if False:",
+    "expect": "محمِّلُ بايثون يرفض خطّةَ",
+    "why": "[TST-05] سجلٌّ بين انقطاع `--fix` وإتمامه فيه نسختان أو مُصابٌ غائب، ويُقرأ كأنّه سليم."
+  },
+  {
+    "id": "tst05-order-unchecked",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.py",
+    "old": "        if check_order and keys != sorted(keys):",
+    "new": "        if False:",
+    "expect": "محمِّلُ بايثون يرفض غيرَ المرتَّب",
+    "why": "[TST-05] ملفٌّ غيرُ مرتَّب يعيد الإضافاتِ إلى الذيل، فيتعارض كلُّ طلبَين مفتوحَين على الحارس نفسه."
+  },
+  {
+    "id": "tst05-place-unchecked",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.py",
+    "old": "            if path_for(gf) != rel:",
+    "new": "            if False:",
+    "expect": "محمِّلُ بايثون يرفض المكانَ الخطأ",
+    "why": "[TST-05] مُصابٌ في ملفّ حارسٍ غيرِ حارسه: من يبحث عن مُصابات حارسه لا يجده، ويتعارض عليه غيرُه."
+  },
+  {
+    "id": "tst05-py-empty-accepted",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.py",
+    "old": "if not isinstance(arr, list) or not arr or not all",
+    "new": "if not isinstance(arr, list) or not all",
+    "expect": "محمِّلُ بايثون يرفض الفارغ",
+    "why": "[TST-05] ملفُّ حارسٍ فارغٌ بقيّةُ تعارضٍ أو نقلٍ لم يُحذف."
+  },
+  {
+    "id": "tst05-py-meta-missing",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.py",
+    "old": "    if not os.path.isfile(meta_full):\n        raise SpecError",
+    "new": "    if False:\n        raise SpecError",
+    "expect": "محمِّلُ بايثون يرفض غيابَ",
+    "why": "[TST-05] غيابُ `_meta.json` يُقرأ خطأَ قراءةٍ مبهمًا لا «لا _meta.json»."
+  },
+  {
+    "id": "tst05-py-nan",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.py",
+    "old": "            return json.load(f, parse_constant=_no_constant)",
+    "new": "            return json.load(f)",
+    "expect": "محمِّلُ بايثون يرفض ‏NaN",
+    "why": "[TST-05] بايثون يقبل `NaN` و`JSON.parse` يرفضه: يختلف المحمِّلان على الملفّ نفسه."
+  },
+  {
+    "id": "tst05-py-nonjson-accepted",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.py",
+    "old": "    for rel, full in _files(root):\n        if not rel.endswith(\".json\"):\n            bad.append(f\"{rel}: ليس ‎.json‎ — لا يقرؤه",
+    "new": "    for rel, full in _files(root):\n        if False:\n            bad.append(f\"{rel}: ليس ‎.json‎ — لا يقرؤه",
+    "expect": "محمِّلُ بايثون يرفض ما ليس",
+    "why": "[TST-05] `g.py.json.orig` بقيّةُ تعارضٍ فيها مُصاباتٌ لا يقرؤها أحد."
+  },
+  {
+    "id": "tst05-unsafe-guard",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.py",
+    "old": "    return (\"\\\\\" not in gf and \":\" not in gf and path_for(gf) != f\"{DIR}/{META}\"\n            and all(p not in (\"\", os.curdir, os.pardir) for p in gf.split(\"/\")))",
+    "new": "    return (\"\\\\\" not in gf and \":\" not in gf and path_for(gf) != f\"{DIR}/{META}\")",
+    "expect": "يخرج من المجلّد",
+    "why": "[TST-05] ‏`guardFile` يصعد إلى الأب فيكتب `--fix` خارج مجلّد المُصابات — في أيّ مكانٍ من المستودع."
+  },
+  {
+    "id": "tst05-unsafe-guard-backslash",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.py",
+    "old": "    return (\"\\\\\" not in gf and \":\" not in gf and path_for(gf)",
+    "new": "    return (\":\" not in gf and path_for(gf)",
+    "expect": "يرفض `guardFile` بفاصل ويندوز",
+    "why": "[TST-05] `\\` فاصلٌ على ويندوز: `a\\..\\..\\x` يكتب خارج المجلّد."
+  },
+  {
+    "id": "tst05-unsafe-guard-drive",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.py",
+    "old": "\"\\\\\" not in gf and \":\" not in gf and path_for(gf)",
+    "new": "\"\\\\\" not in gf and path_for(gf)",
+    "expect": "يرفض `guardFile` بحرف قرص",
+    "why": "[TST-05] `c:/x.py` على ويندوز مسارٌ مطلق: `os.path.join` يرمي ما قبله فيكتب `--fix` خارج المستودع."
+  },
+  {
+    "id": "tst05-unsafe-guard-meta",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.py",
+    "old": " and path_for(gf) != f\"{DIR}/{META}\"\n",
+    "new": "\n",
+    "expect": "يرفض `guardFile` اسمُه `_meta`",
+    "why": "[TST-05] حارسٌ اسمُه `_meta` يكتب مصفوفةً فوق `_meta.json`."
+  },
+  {
+    "id": "tst04-duplicate-check-allowed",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_checks/core.py",
+    "old": "    assert all(n != name for n, _ in _checks), f\"فحصٌ مسجَّلٌ مرّتين: «{name}» [TST-04]\"",
+    "new": "    pass",
+    "expect": "فحصٌ باسمٍ مسجَّلٍ يحمرّ",
+    "why": "تحميلٌ ثانٍ لنقطة الدخول في العمليّة نفسها يسجّل فحوصَها مرّتين في القائمة المشتركة فتُشغَّل مرّتين."
+  },
+  {
+    "id": "tst04-helper-registers",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    assert not helpers, (",
+    "new": "    assert True or helpers, (",
+    "expect": "مساعدٌ يسجّل فحصًا",
+    "why": "مساعدٌ (‏`_*.py`) يسجّل فحصًا لا موضعَ قسمٍ له فلا يُقاس ترتيبُه، ويُعفى من فحص الوحدة المهملة."
+  },
+  {
+    "id": "tst04-loop-var-undefined",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                if isinstance(node, (ast.For, ast.AsyncFor)):\n                    bare(node.target)",
+    "new": "                if False:\n                    pass",
+    "expect": "LOOPV",
+    "why": "متغيّرُ حلقةٍ في المستوى الأعلى لا يُعدّ تعريفًا: ‏`patched` يرفضه أو ينسبه إلى غير وحدته."
+  },
+  {
+    "id": "tst04-patched-by-identity",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                             if mod != owner and tops[mod][1].get(name) == owner and name in space]",
+    "new": "                             if mod != owner and name in space]",
+    "expect": "انجرفت",
+    "why": "الشراكةُ بالاسم لا بالمصدر: وحدةٌ تُعرِّف ‏ROOT أو REQUIRE_UPSTREAM لنفسها تُبدَّل معه فيكسر فحصًا لا علاقةَ له."
+  },
+  {
+    "id": "tst04-patched-drift-ignored",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    assert not drift, (",
+    "new": "    assert True or drift, (",
+    "expect": "انجرفت",
+    "why": "نسخةٌ أُسنِدت مباشرةً تُبدَّل وتُعاد بصمت: لا يُعرَف أيُّ الجذرين قاسه الفحص."
+  },
+  {
+    "id": "tst04-patched-entry-only",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        if n.startswith(\"lint_checks.\") and getattr(m, \"__file__\", None)]",
+    "new": "        if False]",
+    "expect": "غير معرَّفٍ في lint_patchers ولا في lint_checks",
+    "why": "‏`patched` لا يرى وحداتِ lint_checks: يبدّل نسخةَ نقطة الدخول وحدها، والدالّةُ المنقولة تقرأ الجذرَ الحقيقيّ."
+  },
+  {
+    "id": "tst04-patched-late-import-kept",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            for mod, ns, path in _lint_spaces():",
+    "new": "            for mod, ns, path in _lint_spaces()[:3]:",
+    "expect": "ويعيد الوحدةَ التي استُوردت داخل الكتلة",
+    "why": "وحدةُ موضوعٍ استُوردت داخل الكتلة أخذت المبدَّلَ نسخةً ولا تُعاد: تبقى على الجذر المؤقّت لما بعدها."
+  },
+  {
+    "id": "tst04-patched-no-restore",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                    ns[name] = ref",
+    "new": "                    pass",
+    "expect": "يعيد الأسماءَ بعد الكتلة",
+    "why": "الجذرُ المؤقّت (محذوفٌ بعد الحالة) يبقى مرجعًا لكلّ فحصٍ بعدها."
+  },
+  {
+    "id": "tst04-patched-unknown-name",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    assert owner, f\"patched: ‏{name} غير معرَّفٍ في lint_patchers ولا في lint_checks\"",
+    "new": "    if not owner:\n        return None, None, []",
+    "expect": "يرفض اسمًا لا وجود له",
+    "why": "خطأٌ مطبعيّ في الاسم (‏R00T) يصير تبديلًا لا يفعل شيئًا، والاختبارُ يقيس الجذرَ الحقيقيّ."
+  },
+  {
+    "id": "tst04-patched-urls-cache-kept",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    if \"ROOT\" in values and \"_URLS_MOD\" not in values:",
+    "new": "    if False:",
+    "expect": "ذاكرةَ urls.py",
+    "why": "‏`_product()` يقرأ urls.py المحمَّل قبل الكتلة من الجذر الحقيقيّ، فيخضرّ اختبارُ الجذر المؤقّت بلا قياس."
+  },
+  {
+    "id": "tst04-scan-comprehension-targets",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "(ast.For, ast.AsyncFor, ast.comprehension)",
+    "new": "(ast.For, ast.AsyncFor)",
+    "expect": "كاشفُ الإسناد",
+    "why": "‏`[0 for lp.ROOT in roots]` يُسنِد إلى نسخةٍ واحدة (يبقى بعد الفهم) ويمرّ."
+  },
+  {
+    "id": "tst04-scan-dict-call",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                if fname not in _SETTER_CALLS or isinstance(f, ast.Name) and f.id == \"dict\":",
+    "new": "                if fname not in _SETTER_CALLS:",
+    "expect": "كاشفُ الإسناد",
+    "why": "‏`dict(os.environ, BUILD=\"1\")` يبني قاموسًا لا يُسنِد شيئًا، فيحمرّ اختبارٌ يمرّر بيئةً لعمليّةٍ فرعيّة."
+  },
+  {
+    "id": "tst04-scan-docstrings",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        elif isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in docs:",
+    "new": "        elif isinstance(node, ast.Constant) and isinstance(node.value, str):",
+    "expect": "كاشفُ الإسناد",
+    "why": "سلسلةُ توثيقٍ تصف الإسنادَ الممنوع (‏«لا تكتب lp.ROOT = tmp») تُحمِّر L0 على ما ليس شيفرة."
+  },
+  {
+    "id": "tst04-scan-functions-shared",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "and (not callable(space[n]) or n.startswith(\"_\"))",
+    "new": "and (not callable(space[n]) or True)",
+    "expect": "كاشفُ الإسناد",
+    "why": "الدوالُّ العامّة (‏`check`) تصير مشتركة: ‏`cfg.check = 1` في أيّ اختبارٍ يذكر lint_patchers يحمرّ."
+  },
+  {
+    "id": "tst04-scan-lint-path",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                    if m.group(1) in shared:",
+    "new": "                    if False:",
+    "expect": "كاشفُ الإسناد",
+    "why": "‏`mock.patch(\"lint_checks.core.ROOT\", v)` يبدّل نسخةَ core وحدها ويمرّ."
+  },
+  {
+    "id": "tst04-scan-loop-targets",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            elif isinstance(node, (ast.For, ast.AsyncFor, ast.comprehension)):\n                # ‏`[0 for lp.ROOT in a]` يُسنِد كذلك (ولا سطرَ لـcomprehension فيُؤخذ من هدفه).\n                target(node.target, off + node.target.lineno)\n",
+    "new": "",
+    "expect": "كاشفُ الإسناد",
+    "why": "‏`for lp.ROOT in roots:` يُسنِد كلَّ دورةٍ إلى نسخةٍ واحدة ويمرّ."
+  },
+  {
+    "id": "tst04-scan-lp-alias-only",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        elif isinstance(t, ast.Attribute) and t.attr in shared:",
+    "new": "        elif isinstance(t, ast.Attribute) and t.attr in shared and getattr(t.value, \"id\", \"\") == \"lp\":",
+    "expect": "كاشفُ الإسناد",
+    "why": "‏`core.ROOT = tmp` أو اسمٌ آخر للوحدة يمرّ: يبدّل نسخةً واحدة والفحصُ المنقول يقرأ غيرَها."
+  },
+  {
+    "id": "tst04-scan-no-strings",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        elif isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in docs:",
+    "new": "        elif False:",
+    "expect": "كاشفُ الإسناد",
+    "why": "مسبارُ ‏test_policy_links نصٌّ يُشغَّل في عمليّةٍ أخرى: إسنادُه المباشر لا يُرى إن لم تُقرأ النصوص."
+  },
+  {
+    "id": "tst04-scan-no-tuples",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        if isinstance(t, (ast.Tuple, ast.List)):",
+    "new": "        if False:",
+    "expect": "كاشفُ الإسناد",
+    "why": "‏`lp.ROOT, tmp = mk()` يمرّ: الإسنادُ في صفٍّ لا يُرى."
+  },
+  {
+    "id": "tst04-scan-private-callables-skipped",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "and (not callable(space[n]) or n.startswith(\"_\"))",
+    "new": "and not callable(space[n])",
+    "expect": "كاشفُ الإسناد",
+    "why": "‏`lp._product = lambda: {...}` يُرى إسنادًا لقيمةٍ لا تُشارَك فيمرّ: الوحدةُ المنقولة تستدعي نسختَها فيقيس الاختبارُ الحقيقيَّ ويخضرّ."
+  },
+  {
+    "id": "tst04-scan-setattr-only",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                if fname not in _SETTER_CALLS or isinstance(f, ast.Name) and f.id == \"dict\":",
+    "new": "                if fname not in (\"setattr\", \"delattr\"):",
+    "expect": "كاشفُ الإسناد",
+    "why": "‏`mock.patch.object(lp, \"ROOT\", tmp)` — أقربُ صيغةٍ في المكتبة القياسيّة — يمرّ ويبدّل نسخةً واحدة."
+  },
+  {
+    "id": "tst04-scan-string-lhs-loose",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    lhs_only = re.compile(r\"^\\s*((?:[\\w.]+\\s*,\\s*)*[\\w.]+)\\s*(?://|\\*\\*|<<|>>|[-+*/%|&^@])?=(?!=)\")",
+    "new": "    lhs_only = re.compile(r\"^(.*?)(?<![=!<>])=(?!=)\")",
+    "expect": "كاشفُ الإسناد",
+    "why": "يسارُ أوّلِ `=` في نصٍّ يُعدّ هدفًا ولو كان نداءً بكلمةٍ مفتاحيّة: ‏`f(lp.ROOT, root=t)` يحمرّ وهو لا يُسنِد شيئًا."
+  },
+  {
+    "id": "tst04-scan-string-not-parsed",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                    queue.append((sub, no - 1))",
+    "new": "                    pass",
+    "expect": "كاشفُ الإسناد",
+    "why": "نصٌّ يُعرَب شيفرةً لا يُقرأ: ‏`x=1; lp.ROOT = 2` و`if 1: lp.ROOT = 2` في مسبارٍ يُشغَّل يمرّان."
+  },
+  {
+    "id": "tst04-scan-with-targets",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            elif isinstance(node, ast.withitem) and node.optional_vars is not None:",
+    "new": "            elif False:",
+    "expect": "كاشفُ الإسناد",
+    "why": "‏`with ctx() as lp.ROOT:` يُسنِد إلى نسخةٍ واحدة ويمرّ."
+  }
+]

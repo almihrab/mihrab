@@ -53,3 +53,9 @@ site/.video-cache/
 # حارسُ الحرّاس: قفلُ التشغيل وسجلُّ استعادة المُصاب الجاري
 /tests/meta/.mutation.lock
 /tests/meta/.mutation-journal.json
+
+# [TST-05] كتابةٌ مؤقّتة لسجلّ المُصابات (‏mutants_spec.py --fix ‏و migrate_mutants.py)؛ تبقى إن انقطعت
+/tests/meta/.mutants-fixing/
+/tests/meta/mutants.new/
+/tests/meta/mutants.old/
+/tests/meta/mutants.json.migrating
