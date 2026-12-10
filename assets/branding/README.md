@@ -43,6 +43,7 @@ assets/branding/
 | `sessions/mihrab-sessions-logo-{dark,light}.svg` | `src/vs/sessions/browser/media/sessions-logo-*.svg` | شعارُ الوكلاء في تخطيط الجوّال، وفي بطاقة حالة نافذة الوكلاء (التحميل، والحظر بالسياسة، وطلب التحديث) |
 | `sessions/mihrab-sessions-icon.svg` | `src/vs/sessions/browser/media/sessions-icon.svg` | زرُّ «افتح في الوكلاء» في شريط عنوان المحرّر ³ |
 | `workbench/mihrab-appicon.svg` · `windows/mihrab.ico` | `extensions/github-authentication/media/code-icon.svg` · `favicon.ico` | صفحةُ إتمام الدخول بحساب GitHub في المتصفّح: شعارُها وأيقونةُ تبويبها ⁶ |
+| (لون) `BRANDING_GITHUB_AUTH_HALO` | `extensions/github-authentication/media/auth.css` (مرقَّعًا) | صفحةُ إتمام الدخول بحساب GitHub: هالةُ الشعار بتيل القوس، وتقليلُ الحركة ⁶ |
 | `sessions/mihrab-sessions-icon.svg` | `extensions/microsoft-authentication/src/node/loopbackTemplate.ts` (مضمَّنًا) | صفحةُ إتمام الدخول بحساب Microsoft في المتصفّح: شعارُ رأسها، ومعه اسمُ محراب ورابطُ موقعه ⁶ |
 | `web/mihrab-pwa-{192,512}.png` · `windows/mihrab.ico` | `code-{192,512}.png` · `favicon.ico` في مضيف الويب | تثبيت محراب المتصفّح |
 | `web/mihrab-pwa-{192,512}.png` · `windows/mihrab.ico` | `resources/server/code-{192,512}.png` · `favicon.ico` في خادم الويب (‏`vscode-reh-web-*`) ⁵ | تبويبُ خادم الويب (`serve-web`، أو `bin/mihrab-server` مباشرةً) وتثبيتُه تطبيقًا |
@@ -94,6 +95,10 @@ ic11/ic12 (‏16@2x، 32@2x)، ‏ic07 (‏128)، ‏ic08/ic13 (‏256)، ‏ic0
 **المملوء** (أيقونةُ الوكلاء، ‏`BRANDING_MS_LOOPBACK_LOGO`) لا الخطّيّ: الصفحةُ ترسمه ‎24px‎ على ‎#2C2C32‎، فيهبط الخطُّ
 دون ‎3:1‎. والنصُّ `nameLong` في ‎`<span lang="ar">`‎ (الصفحةُ ‎`lang="en"`‎)، والرابطُ موقعُ محراب (م-٤٧ في تقرير
 المنبع). ويقيس L2 الثلاثةَ في `dist/extension.js` المحزوم.
+وهالةُ شعار صفحة GitHub (‏`drop-shadow` في `auth.css`) كانت بأزرق VS Code، وفرعُ Insiders بأخضرَ مزرقّ: يلوّن
+`build/patch_github_auth_halo.py` المتغيّراتِ الثمانية بتيل القوس (‏`BRANDING_GITHUB_AUTH_HALO`، لونُ خطِّ الشعار نفسِه)
+بالشفافيّات نفسها، ويضيف قاعدةَ `prefers-reduced-motion` الغائبة في المنبع: من طلب تقليلَ الحركة يرى الحالةَ الأخيرة
+(الهالةُ كاملة) بلا صعود (م-٤٩ في تقرير المنبع). ويقيسها L2 في `auth.css` المشحون.
 
 ⁷ كلُّ نوعٍ يقرنه المحرّر بنفسه (‏`BRANDING_FILETYPES_WIN` و`BRANDING_FILETYPES_MAC` في `assets/branding/manifest.py`):
 ما يرسمه المنبعُ بأيقونته نستبدلها، وما يرسمه بـ`default` (‏Rust وLua وDart وF#…) يوجّهه `build/patch_filetype_icons.py`
@@ -150,8 +155,9 @@ L0 الجدولين بلقطة المنبع مُرقَّعةً بالمرقِّ�
   هويّةُ الحساب لا المحرّر. (الشعارُ والاسمُ والرابطُ استُبدلت: الخريطة أعلاه.) ومع مضيف امتداداتٍ بعيد يمرّ الدخولُ
   بصفحة `https://vscode.dev/redirect` (‏`UrlHandlerFlow`)، وهي صفحةُ Microsoft بهويّة VS Code خارج ما نشحنه.
 - **بقيّةُ صفحة الدخول بحساب GitHub** (`github-authentication/media/index.html` و`auth.css`): نصُّها إنجليزيّ
-  باتّجاهٍ من اليسار («Launching محراب»)، وهالةُ الشعار المتحرّكة بأزرق VS Code، والتحويلُ يمرّ بـ`vscode.dev/redirect`
-  فيظهر في شريط عنوان المتصفّح. (الشعارُ وأيقونةُ التبويب استُبدلا: الخريطة أعلاه.)
+  باتّجاهٍ من اليسار («Launching محراب»)، ولونُ روابطها أزرقُ روابط VS Code (‏`--vscode-textLink-foreground`)،
+  والتحويلُ يمرّ بـ`vscode.dev/redirect` فيظهر في شريط عنوان المتصفّح. (الشعارُ وهالتُه وأيقونةُ التبويب
+  استُبدلت: الخريطة أعلاه.)
 - **نافذةُ الوكلاء** تأخذ ورقةَ الهويّة وحدَها (القسمان 34 و35): اتّجاهُها من اليسار وبلا زجاج، فهي نافذةٌ مختلطة إلى أن
   تبلغها ورقتا الاتّجاه والزجاج (‏م-٤٤ في تقرير المنبع). وفيها علاماتٌ لـVS Code لا تمسّها الورقة: تلميحُ زرّ شريط العنوان
   «Open in VS Code Editor Window»، وزرُّ «Return to VS Code Editor» في حوار الدخول، و«Open VS Code» في صفحة حجب

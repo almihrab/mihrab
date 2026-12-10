@@ -976,6 +976,30 @@ def _github_auth_media():
     print("  ↳ " + " · ".join(d.rsplit("/", 1)[-1] for _s, d in B.BRANDING_AUTH_ASSETS) + " = المصدر")
 
 
+# ‏ورقةُ صفحة GitHub تُشحن كما هي (‏media/ بلا تصغير)، فتُقرأ نصًّا. لونا الهالة في المنبع: أزرقُ VS Code وفرعُ Insiders.
+_GITHUB_AUTH_CSS = "extensions/github-authentication/media/auth.css"
+# بأيّ صيغة: ‏rgba/rgb بفواصل أو مسافات، أو سداسيًّا — قاعدةٌ يضيفها المنبع بصياغةٍ أخرى لا تفوت.
+_GITHUB_HALO_VSCODE = re.compile(r"rgba?\(\s*0\s*[,\s]\s*122\s*[,\s]\s*204\b|rgba?\(\s*36\s*[,\s]\s*191\s*[,\s]\s*165\b"
+                   r"|#007acc(?:[0-9a-f]{2})?\b|#24bfa5(?:[0-9a-f]{2})?\b", re.I)
+
+
+@check("هوية بصريّة: هالةُ الشعار في صفحة الدخول بحساب GitHub في الحزمة = تيلُ القوس، ومعها تقليلُ الحركة [BR-08]")
+def _github_auth_halo_shipped():
+    path = os.path.join(APP, *_GITHUB_AUTH_CSS.split("/"))
+    assert os.path.isfile(path), f"لا {_GITHUB_AUTH_CSS} في الحزمة — أُسقط امتدادُ GitHub أو مجلّدُ media؟"
+    css = re.sub(r"\s+", " ", _readtext(path))
+    assert "/* mihrab-github-halo */" in css, "لا وسمَ المرقِّع في auth.css المشحون — لم يُرقَّع، أو حزمةٌ أقدم (أعِد البناء)"
+    left = _GITHUB_HALO_VSCODE.search(css)
+    assert not left, f"لونُ هالة VS Code «{left.group(0)}» باقٍ في صفحة GitHub"
+    h = B.BRANDING_GITHUB_AUTH_HALO
+    teal = ", ".join(str(int(h[i:i + 2], 16)) for i in (1, 3, 5))
+    got = len(re.findall(r"--vscode-(?:insiders-)?filter-\d+: drop-shadow\([^;()]*rgba\(" + re.escape(teal) + r",", css))
+    assert got == 8, f"متغيّراتُ الهالة بتيل القوس ‏rgba({teal}, …): {got} لا 8"
+    assert re.search(r"@media \(prefers-reduced-motion: reduce\) \{ \.vscode-icon \{ animation: none;", css), (
+        "لا قاعدةَ prefers-reduced-motion تُوقف حركةَ الشعار في auth.css المشحون")
+    print(f"  ↳ auth.css: الهالةُ {h} ×8 · تقليلُ الحركة")
+
+
 # ‏بصمةُ شعار VS Code في القالب: أوّلُ ترويسة PNG ‏150×150 المضمَّنة (‏IHDR بعرضه وارتفاعه). لا «Visual Studio Code»
 # عامّةً: ‏dist/extension.js يحزم مكتباتِ MSAL معه، وما فيها ليس صفحتَنا.
 _MS_LOOPBACK_VSCODE_PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJYAAACW"
