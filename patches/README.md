@@ -94,6 +94,7 @@ patches/
 │     │  patch_win_metadata.py
 │     │  patch_filetype_icons.py
 │     │  patch_installer_arabic.py
+│     │  patch_ms_loopback.py            ← صفحةُ دخول Microsoft: قوسُ محراب واسمُه وموقعُه في القالب المضمَّن
 │     └─ config_folder/
 │           patch_config_folder.py
 │           mihrabConfigFolder.ts
