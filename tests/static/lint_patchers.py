@@ -4677,6 +4677,13 @@ def _l2_sessions_identity_selftest():
 _MS_LOOPBACK_PATCHER = "build/patch_ms_loopback.py"
 _MS_LOOPBACK_TARGET = "extensions/microsoft-authentication/src/node/loopbackTemplate.ts"
 _MS_LOOPBACK_VSCODE_PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJYAAACW"
+# نصُّ القالب واتّجاهُه بعد التعريب، والإنجليزيّةُ ومواضعُ اليسار في رأسه التي تغيب.
+_MS_LOOPBACK_AR = ('<html lang="ar" dir="rtl">', "<title>تسجيلُ الدخول بحساب Microsoft</title>",
+                   "سُجِّل دخولُك، ويمكنك إغلاقُ هذه الصفحة الآن.", "تعذّر تسجيلُ الدخول:",
+                   '<div class="error-text" dir="auto" lang="en"></div>',
+                   "background-position: right center;", "padding-right: 36px;", "letter-spacing: normal;")
+_MS_LOOPBACK_EN = ("Microsoft Account - Sign In", "You are signed in now", "An error occurred while signing in",
+                   "background-position: left center;", "padding-left: 36px;", "letter-spacing: -0.04rem;")
 
 
 def _ms_loopback_module():
@@ -4711,6 +4718,12 @@ def _ms_loopback_errors(patched):
     if not re.search(r'<a class="branding"[^>]*>\s*' + re.escape(f'<span lang="{loc}">{name}</span>') + r"\s*</a>",
                      patched):
         errs.append(f"نصُّ رابط الرأس ليس اسمَ المنتج («{name}») في ‎<span lang=\"{loc}\">‎")
+    for ar in _MS_LOOPBACK_AR:
+        if patched.count(ar) != 1:
+            errs.append(f"«{ar}» وقع {patched.count(ar)} مرّةً لا مرّةً واحدة")
+    left = [en for en in _MS_LOOPBACK_EN if en in patched]
+    if left:
+        errs.append(f"نصٌّ إنجليزيٌّ أو اتّجاهٌ من اليسار باقٍ: {left}")
     return errs
 
 
@@ -4746,7 +4759,20 @@ def _ms_loopback_wired():
     for label, broken in (("صورةٌ ثانية", snap.replace("background-size: 24px;",
                                                        "background-size: 24px;\nbackground: url('data:image/png;base64,AAAA');", 1)),
                           ("بلا رابط code.visualstudio.com", snap.replace('href="https://code.visualstudio.com/"', 'href="#"')),
-                          ("نصٌّ آخرُ في الرابط", snap.replace("Visual Studio Code", "VS Code", 1))):
+                          ("نصٌّ آخرُ في الرابط", snap.replace("Visual Studio Code", "VS Code", 1)),
+                          ("عنوانٌ آخر", snap.replace("Microsoft Account - Sign In", "Microsoft - Sign In", 1)),
+                          ("نصٌّ إنجليزيٌّ أضافه المنبع", snap.replace(
+                              '<div class="error-text"></div>',
+                              '<div class="error-text"></div>\n\t\t\t<p>Please try again.</p>', 1)),
+                          ("جملةٌ إنجليزيّة في السكربت", snap.replace(
+                              ".textContent = error + ' - ' + description;",
+                              ".textContent = 'Sign in failed: ' + error;", 1)),
+                          ("جملةٌ بعلامتَي تنصيصٍ مزدوجتين", snap.replace(
+                              ".textContent = error + ' - ' + description;",
+                              '.textContent = "Sign in failed: " + error;', 1)),
+                          ("سمةٌ مقروءة بالإنجليزيّة", snap.replace(
+                              '<a class="branding" href="https://code.visualstudio.com/">',
+                              '<a class="branding" href="https://code.visualstudio.com/" title="Go home">', 1))):
         assert broken != snap, f"حالةُ «{label}» لم تغيّر اللقطة — تغيّر القالبُ في المنبع؟"
         _t, err = mod.patch(broken)
         assert err, f"{_MS_LOOPBACK_PATCHER} يرقّع قالبًا فيه «{label}» بدل أن يفشل"
@@ -4810,6 +4836,16 @@ def _l2_ms_loopback_selftest():
             ("رابطُ الرأس إلى غير موقع محراب", False,
              bundle(esc(patched.replace(f'href="{site}"', 'href="https://example.org/"')))),
             ("الشعارُ مرّتين", False, bundle(esc(patched)) + bundle(esc(patched))),
+            ("موسومةٌ بنصٍّ إنجليزيّ", False,
+             bundle(esc(patched.replace("سُجِّل دخولُك، ويمكنك إغلاقُ هذه الصفحة الآن.",
+                                        "You are signed in now and can close this page.")))),
+            ("موسومةٌ والشعارُ يسارًا", False,
+             bundle(esc(patched.replace("background-position: right center;", "background-position: left center;")))),
+            ("موسومةٌ والخطأُ الخامُ بلا لغته", False,
+             bundle(esc(patched.replace('<div class="error-text" dir="auto" lang="en"></div>',
+                                        '<div class="error-text"></div>')))),
+            ("موسومةٌ ومعها نصٌّ إنجليزيٌّ زائد", False,
+             bundle(esc(patched.replace("</body>", "<p>You are signed in now and can close this page.</p></body>", 1)))),
             ("لا حزمة", False, None),
         )
         for label, want, text in cases:
@@ -4818,11 +4854,182 @@ def _l2_ms_loopback_selftest():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+_GITHUB_PAGE_PATCHER = "build/patch_github_auth_page.py"
+_GITHUB_PAGE_TARGET = "extensions/github-authentication/media/index.html"
+# النصوصُ العربيّةُ بحروفها، كلٌّ مرّةً واحدة؛ والإنجليزيّةُ المعروفة غائبة.
+_GITHUB_PAGE_AR = ('<html lang="ar" dir="rtl">', "<title>تسجيلُ الدخول بحساب GitHub</title>",
+                   '<h1 class="title">جارٍ فتحُ <bdi class="app-name"></bdi></h1>',
+                   "ستُحوَّل إليه بعد لحظات.", '<a href="#" id="fallback-link">فافتح هذا الرابط</a>',
+                   "تعذّر تسجيلُ الدخول:", '<div class="detail" dir="auto" lang="en"></div>',
+                   "'سُجِّل دخولُك بنجاح.'", "'يمكنك الآن إغلاقُ هذه النافذة.'")
+_GITHUB_PAGE_EN = ("Launching", "You will be redirected", "If nothing happens", "open this link",
+                   "An error occurred", "You have successfully signed in", "You can now close")
+
+
+def _github_page_module():
+    import importlib.util
+    _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True
+    try:
+        spec = importlib.util.spec_from_file_location(
+            "_mihrab_patch_github_auth_page", os.path.join(ROOT, *_GITHUB_PAGE_PATCHER.split("/")))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+    finally:
+        sys.dont_write_bytecode = _dwb
+    return mod
+
+
+def _github_page_errors(patched):
+    """أخطاءُ صفحةٍ مرقَّعة: كلُّ نصٍّ عربيٍّ مرّةً واحدة، ولا نصٌّ إنجليزيٌّ معروف، والوسم."""
+    errs = []
+    for ar in _GITHUB_PAGE_AR:
+        if patched.count(ar) != 1:
+            errs.append(f"«{ar}» وقع {patched.count(ar)} مرّةً لا مرّةً واحدة")
+    left = [en for en in _GITHUB_PAGE_EN if en in patched]
+    if left:
+        errs.append(f"نصٌّ إنجليزيٌّ باقٍ: {left}")
+    if "<!-- mihrab-github-page -->" not in patched:
+        errs.append("لا وسمَ المرقِّع")
+    return errs
+
+
+@check("صفحةُ دخول GitHub [BR-08]: المرقِّعُ في الخطّة، ويعرّب اللقطةَ من اليمين ويعزل الاسمَ والخطأَ الخام، ومرّتين كمرّة")
+def _github_page_wired():
+    import tempfile
+    step = ("patcher", _GITHUB_PAGE_PATCHER, _GITHUB_PAGE_TARGET)
+    assert step in list(M.APPLY_STEPS), f"لا خطوةَ {step} في APPLY_STEPS — صفحةُ دخول GitHub إنجليزيّة [BR-08]"
+    mod = _github_page_module()
+    snap = _read(os.path.join(ROOT, "tests", "apply", "snapshot", *_GITHUB_PAGE_TARGET.split("/")))
+    assert _github_page_errors(snap), "اللقطةُ نفسُها تجتاز فحصَ الصفحة المرقَّعة — الفحصُ لا يعضّ"
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "index.html")
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            f.write(snap)
+        texts = []
+        for _ in range(2):
+            r = subprocess.run([sys.executable, "-B", os.path.join(ROOT, _GITHUB_PAGE_PATCHER), path],
+                               capture_output=True)
+            assert r.returncode == 0, (
+                f"{_GITHUB_PAGE_PATCHER} فشل على اللقطة: {r.stderr.decode('utf-8', 'replace')[:200]}")
+            texts.append(_read(path))
+    errs = _github_page_errors(texts[0])
+    assert not errs, "صفحةُ GitHub المرقَّعة [BR-08]: " + " · ".join(errs)
+    assert texts[0] == texts[1], f"{_GITHUB_PAGE_PATCHER} غيّر الصفحةَ في تشغيله الثاني — ليس idempotent"
+    # بنهايات CRLF كما بـLF: الاستبدالاتُ سطرٌ سطر، والنهاياتُ تبقى كما كانت [CRLF-01].
+    crlf, err = mod.patch(snap.replace("\n", "\r\n"))
+    assert not err and crlf == texts[0].replace("\n", "\r\n"), f"{_GITHUB_PAGE_PATCHER} لا يرقّع الصفحةَ بنهايات CRLF ({err})"
+    # ما لم يُقرأ لا يُرقَّع: نصٌّ غائبٌ أو مكرّرٌ يُفشل المرقِّع، ونصٌّ إنجليزيٌّ أضافه المنبع يُفشله لا يُشحن.
+    for label, broken in (("عنوانٌ آخر", snap.replace("GitHub Authentication - Sign In", "GitHub - Sign In", 1)),
+                          ("اسمُ التطبيق في عنصرٍ آخر", snap.replace('Launching <span class="app-name"></span>',
+                                                                   'Launching <b class="app-name"></b>', 1)),
+                          ("حاويةُ خطأٍ ثانية", snap.replace('<div class="detail"></div>',
+                                                            '<div class="detail"></div><div class="detail"></div>', 1)),
+                          ("نصٌّ إنجليزيٌّ أضافه المنبع", snap.replace(
+                              '<div class="detail"></div>', '<div class="detail"></div>\n<p>Please try again.</p>', 1)),
+                          ("جملةٌ إنجليزيّة في السكربت", snap.replace(
+                              ".textContent = error;", ".textContent = 'Sign in failed: ' + error;", 1)),
+                          ("جملةٌ بعلامتَي تنصيصٍ مزدوجتين", snap.replace(
+                              ".textContent = error;", '.textContent = "Sign in failed: " + error;', 1)),
+                          ("جملةٌ في قالبٍ حرفيّ", snap.replace(
+                              ".textContent = error;", ".textContent = `Signed in as ${appName}`;", 1)),
+                          ("كلمةٌ إنجليزيّة واحدة في السكربت", snap.replace(
+                              ".textContent = error;", ".textContent = 'Done';", 1)),
+                          ("سمةٌ مقروءة بالإنجليزيّة", snap.replace(
+                              '<img src="code-icon.svg" class="vscode-icon">',
+                              '<img src="code-icon.svg" class="vscode-icon" alt="Visual Studio Code">', 1)),
+                          ("سمةٌ مقروءة بعلامتَي تنصيصٍ مفردتين", snap.replace(
+                              '<img src="code-icon.svg" class="vscode-icon">',
+                              "<img src='code-icon.svg' class='vscode-icon' alt='Logo'>", 1))):
+        assert broken != snap, f"حالةُ «{label}» لم تغيّر اللقطة — تغيّرت الصفحةُ في المنبع؟"
+        _t, err = mod.patch(broken)
+        assert err, f"{_GITHUB_PAGE_PATCHER} يرقّع صفحةً فيها «{label}» بدل أن يفشل"
+    # ما يُسمح به يبقى: اسمُ العلم «GitHub» في النصّ، ومحدِّداتُ CSS وتعليقاتُ السكربت الإنجليزيّة ليست نصًّا.
+    assert not mod.english_left(texts[0]), f"english_left يعدّ في الصفحة المرقَّعة: {mod.english_left(texts[0])}"
+    # فحصُ الإنجليزيّة نسخةٌ واحدة في المرقِّعين (الدالّةُ وأنماطُها): توسيعُ واحدٍ يُلزم الآخر.
+    import inspect
+    ms = _ms_loopback_module()
+    apart = [n for n in ("SENTENCE", "WORD", "STRING", "ATTRS") if getattr(mod, n).pattern != getattr(ms, n).pattern]
+    if inspect.getsource(mod.english_left) != inspect.getsource(ms.english_left):
+        apart.append("english_left")
+    assert not apart, (f"فحصُ الإنجليزيّة يختلف بين {_GITHUB_PAGE_PATCHER} و{_MS_LOOPBACK_PATCHER}: {apart} — "
+                       "ما ترفضه صفحةٌ تقبله الأخرى")
+    inj = _read(os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    assert re.search(r"^@check\(.*\)\ndef _github_auth_page_shipped\(\):", inj, re.M), \
+        "لا شاهدَ L2 لنصّ صفحة GitHub في check_injected.py [BR-08]"
+
+
+@check("مِجَسُّ L2 لنصّ صفحة GitHub يعضّ على حزمٍ وهميّة (مرقَّعة · CRLF · منبعيّة · وسمٌ بنصٍّ إنجليزيّ · غياب)")
+def _l2_github_page_selftest():
+    import contextlib
+    import importlib.util
+    import io
+    import shutil
+    import tempfile
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_ghp", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    snap = _read(os.path.join(ROOT, "tests", "apply", "snapshot", *_GITHUB_PAGE_TARGET.split("/")))
+    patched, err = _github_page_module().patch(snap)
+    assert not err, err
+    tmp = tempfile.mkdtemp()
+    try:
+        L2.APP = tmp
+        page = os.path.join(tmp, *L2._GITHUB_AUTH_PAGE.split("/"))
+
+        def ok(text):
+            shutil.rmtree(os.path.join(tmp, "extensions"), ignore_errors=True)
+            if text is not None:
+                os.makedirs(os.path.dirname(page), exist_ok=True)
+                with open(page, "w", encoding="utf-8", newline="") as f:
+                    f.write(text)
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    L2._github_auth_page_shipped()
+                return True
+            except AssertionError:
+                return False
+        cases = (
+            ("مرقَّعة", True, patched),
+            ("مرقَّعة بنهايات CRLF (‏Windows)", True, patched.replace("\n", "\r\n")),
+            ("صفحةُ المنبع", False, snap),
+            ("موسومةٌ بعنوانٍ إنجليزيّ", False, patched.replace('<h1 class="title">جارٍ فتحُ ',
+                                                                '<h1 class="title">Launching ', 1)),
+            ("موسومةٌ من اليسار", False, patched.replace('<html lang="ar" dir="rtl">', '<html lang="ar">', 1)),
+            ("موسومةٌ والخطأُ الخامُ بلا لغته", False,
+             patched.replace('<div class="detail" dir="auto" lang="en"></div>', '<div class="detail"></div>', 1)),
+            ("موسومةٌ ومعها نصٌّ إنجليزيٌّ زائد", False,
+             patched.replace("</body>", "<p>If nothing happens, open this link in your browser.</p>\n</body>", 1)),
+            ("لا صفحة", False, None),
+        )
+        for label, want, text in cases:
+            assert ok(text) == want, f"مِجَسُّ L2 لنصّ صفحة GitHub {'يرفض' if want else 'يقبل'} حالةَ «{label}»"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 _GITHUB_HALO_PATCHER = "build/patch_github_auth_halo.py"
 _GITHUB_HALO_TARGET = "extensions/github-authentication/media/auth.css"
-# لونا هالة المنبع بأيّ صيغة (‏rgba/rgb بفواصل أو مسافات، أو سداسيّ).
+# لونا هالة المنبع بأيّ صيغة (‏rgba/rgb بفواصل أو مسافات، أو سداسيّ)، ولونا روابطه.
 _GITHUB_HALO_VSCODE = re.compile(r"rgba?\(\s*0\s*[,\s]\s*122\s*[,\s]\s*204\b|rgba?\(\s*36\s*[,\s]\s*191\s*[,\s]\s*165\b"
-                   r"|#007acc(?:[0-9a-f]{2})?\b|#24bfa5(?:[0-9a-f]{2})?\b", re.I)
+                   r"|#007acc(?:[0-9a-f]{2})?\b|#24bfa5(?:[0-9a-f]{2})?\b|#4daafc\b|#005fb8\b", re.I)
+# لونُ روابط الصفحة من سمتَي محراب (الداكنةُ افتراضُ الصفحة ثمّ الفاتحة).
+_GITHUB_LINK_THEMES = ("extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+                       "extensions/mihrab-themes/themes/mihrab-light-color-theme.json")
+
+
+def _github_links():
+    return [json.loads(_read(os.path.join(ROOT, *t.split("/"))))["colors"]["textLink.foreground"]
+            for t in _GITHUB_LINK_THEMES]
+
+
+def _contrast(a, b):
+    def lum(h):
+        c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        c = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+    la, lb = sorted((lum(a), lum(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
 _GITHUB_HALO_EXTRA = "\n.vscode-icon:hover {\n\tfilter: drop-shadow(0 8px 24px rgba(0,122,204,.4));\n}\n"
 
 
@@ -4856,6 +5063,11 @@ def _github_halo_errors(patched):
     if not re.search(r"@media \(prefers-reduced-motion: reduce\) \{ \.vscode-icon \{ animation: none; "
                      r"filter: var\(--vscode-filter-100\); \} \}", css):
         errs.append("لا قاعدةَ prefers-reduced-motion تُوقف الحركةَ وتُبقي الهالةَ كاملة")
+    got = re.findall(r"--vscode-textLink-foreground: (#[0-9A-Fa-f]{6});", css)
+    if [g.upper() for g in got] != [c.upper() for c in _github_links()]:
+        errs.append(f"لونُ الروابط {got} ≠ روابطُ سمتَي محراب (الداكنة ثمّ الفاتحة) {_github_links()}")
+    if not re.search(r"(?:^|\}) ?a \{ text-decoration: underline;", css):
+        errs.append("الروابطُ بلا خطٍّ تحتها")
     return errs
 
 
@@ -4874,6 +5086,13 @@ def _github_halo_wired():
         f"{sorted(strokes)} — هالةٌ بلونٍ ثانٍ حول القوس")
     assert mod.halo() == B.BRANDING_GITHUB_AUTH_HALO, f"المرقِّعُ لا يقرأ اللونَ من BRANDING_GITHUB_AUTH_HALO ({mod.halo()})"
     snap = _read(os.path.join(ROOT, "tests", "apply", "snapshot", *_GITHUB_HALO_TARGET.split("/")))
+    # لونُ روابط السمة على خلفيّة الصفحة نفسِها (داكنةُ ‎:root‎ ثمّ فاتحةُ ‎prefers-color-scheme: light‎): ‎4.5:1‎ لنصّ الرابط.
+    bgs = re.findall(r"--vscode-editor-background: (#[0-9A-Fa-f]{6});", snap)
+    assert len(bgs) == 2, f"خلفيّتا صفحة GitHub (داكنةٌ وفاتحة) في اللقطة: {bgs} — تغيّرت ورقةُ المنبع؟"
+    for (scheme, link), bg in zip(zip(("الداكنة", "الفاتحة"), _github_links()), bgs):
+        assert _contrast(link, bg) >= 4.5, (
+            f"رابطُ السمة {scheme} {link} على خلفيّة الصفحة {bg}: ‎{_contrast(link, bg):.2f}:1‎ دون ‎4.5:1‎ [WCAG 1.4.3]")
+    assert list(mod.links()) == _github_links(), f"المرقِّعُ لا يقرأ لونَ الروابط من سمتَي محراب ({mod.links()})"
     assert _github_halo_errors(snap), "اللقطةُ نفسُها تجتاز فحصَ الورقة المرقَّعة — الفحصُ لا يعضّ"
     with tempfile.TemporaryDirectory() as tmp:
         path = os.path.join(tmp, "auth.css")
@@ -4896,7 +5115,12 @@ def _github_halo_wired():
                           ("متغيّرٌ لا نعرفه", snap.replace(first, first + first.replace("filter-50", "filter-25"), 1)),
                           ("بلا .vscode-icon", snap.replace(".vscode-icon {", ".code-icon {", 1)),
                           ("تقليلُ حركةٍ سلفًا", snap + "\n@media (prefers-reduced-motion: reduce) {}\n"),
-                          ("قاعدةٌ مضافة بأزرق VS Code", snap + _GITHUB_HALO_EXTRA)):
+                          ("قاعدةٌ مضافة بأزرق VS Code", snap + _GITHUB_HALO_EXTRA),
+                          ("لونُ روابطٍ آخرُ في المنبع", snap.replace("--vscode-textLink-foreground: #4daafc;",
+                                                                    "--vscode-textLink-foreground: #3794ff;", 1)),
+                          ("لونُ روابطٍ مكرّر", snap.replace("--vscode-textLink-foreground: #005FB8;",
+                                                             "--vscode-textLink-foreground: #005FB8;\n\t\t"
+                                                             "--vscode-textLink-foreground: #005FB8;", 1))):
         assert broken != snap, f"حالةُ «{label}» لم تغيّر اللقطة — تغيّرت الورقةُ في المنبع؟"
         _t, err = mod.patch(broken)
         assert err, f"{_GITHUB_HALO_PATCHER} يرقّع ورقةً فيها «{label}» بدل أن يفشل"
@@ -4912,6 +5136,19 @@ def _github_halo_wired():
     assert not err and other.count("rgba(18, 52, 86,") == 8, (
         f"{_GITHUB_HALO_PATCHER} لا يقرأ اللونَ من halo(): ‎#123456‎ بلغ {other.count('rgba(18, 52, 86,')} متغيّرًا لا 8 ({err})")
     assert bad, f"{_GITHUB_HALO_PATCHER} يقبل لونًا ليس ‎#RRGGBB‎ بدل أن يفشل"
+    # لونُ الروابط من links() لا ثابتٌ في المرقِّع: لونان آخران يبلغان الإعلانين بترتيبهما، وقيمةٌ ليست ‎#RRGGBB‎ تُفشله.
+    saved = mod.links
+    try:
+        mod.links = lambda: ("#123456", "#654321")
+        other, err = mod.patch(snap)
+        mod.links = lambda: ("#123456", None)
+        _t, bad = mod.patch(snap)
+    finally:
+        mod.links = saved
+    got = re.findall(r"--vscode-textLink-foreground: (#[0-9A-Fa-f]{6});", other)
+    assert not err and got == ["#123456", "#654321"], (
+        f"{_GITHUB_HALO_PATCHER} لا يقرأ لونَ الروابط من links() بترتيبه (الداكن ثمّ الفاتح): {got} ({err})")
+    assert bad, f"{_GITHUB_HALO_PATCHER} يقبل لونَ روابطٍ ليس ‎#RRGGBB‎ بدل أن يفشل"
     inj = _read(os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
     assert re.search(r"^@check\(.*\)\ndef _github_auth_halo_shipped\(\):", inj, re.M), \
         "لا شاهدَ L2 لهالة صفحة GitHub في check_injected.py [BR-08]"
@@ -4957,6 +5194,10 @@ def _l2_github_halo_selftest():
             ("فرعُ insiders بلونه الأصليّ", False,
              re.sub(r"(--vscode-insiders-filter-100:[^;]*rgba\()[^,]+,[^,]+,[^,]+", r"\g<1>36, 191, 165", patched)),
             ("قاعدةٌ مضافة بأزرق VS Code (‏rgba بلا مسافات)", False, patched + _GITHUB_HALO_EXTRA),
+            ("روابطُ الفاتحة بلون الداكنة", False,
+             patched.replace("--vscode-textLink-foreground: " + _github_links()[1] + ";",
+                             "--vscode-textLink-foreground: " + _github_links()[0] + ";", 1)),
+            ("روابطُ بلا خطٍّ تحتها", False, patched.replace("text-decoration: underline;", "text-decoration: none;")),
             ("لا ورقة", False, None),
         )
         for label, want, text in cases:

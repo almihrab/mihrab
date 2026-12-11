@@ -172,8 +172,11 @@ APPLY_STEPS = [
     # ويكتب صفحةَ المثبِّت RTF بعربيّةٍ سليمة، ويوجّه `code.iss` إليها لكلّ لغة.
     ("patcher", "build/patch_license.py", "."),
     # هالةُ شعار صفحة الدخول بحساب GitHub [BR-08]: لونُ ‎drop-shadow‎ في ‎auth.css‎ (أزرقُ VS Code) ← تيلُ القوس،
-    # وقاعدةُ ‎prefers-reduced-motion‎ للحركة.
+    # ولونُ الروابط ← روابطُ سمتَي محراب مسطَّرةً، وقاعدةُ ‎prefers-reduced-motion‎ للحركة.
     ("patcher", "build/patch_github_auth_halo.py", "extensions/github-authentication/media/auth.css"),
+    # نصُّ صفحة الدخول بحساب GitHub [BR-08]: ‎index.html‎ بالعربيّة من اليمين، واسمُ التطبيق في ‎<bdi>‎، ورسالةُ
+    # الخطأ الخام ‎dir="auto" lang="en"‎؛ ولا يبقى نصٌّ إنجليزيّ.
+    ("patcher", "build/patch_github_auth_page.py", "extensions/github-authentication/media/index.html"),
     # ‏`patch_esbuild_fileurl.py` [م-٣٢] تقاعد مع ترقية 1.143: المنبعُ اعتمد الإصلاحَ
     # نفسَه حرفيًّا (`fileURLToPath(import.meta.resolve('typescript'))`)، فصار المرقِّعُ
     # لا يغيّر شيئًا — وأمسك L1 ذلك («لم يتغيّر أيّ ملفّ»).
