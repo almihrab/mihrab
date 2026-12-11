@@ -400,6 +400,46 @@
     "guard": "python tests/static/test_urls.py"
   },
   {
+    "id": "upd01-publish-commit-not-target",
+    "file": "build/publish_release.sh",
+    "old": "\"commit\": commit, \"published\"",
+    "new": "\"commit\": version, \"published\"",
+    "expect": "commit هو --target",
+    "why": "[UPD-01] ‏commit في المانيفست غيرُ الإيداع الموسوم: يضيع التتبّعُ من الإصدار إلى الشيفرة.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "upd01-publish-local-time",
+    "file": "build/publish_release.sh",
+    "old": "_now = datetime.datetime.now(datetime.timezone.utc)",
+    "new": "_now = datetime.datetime.now()",
+    "expect": "published وقتُ التشغيل UTC",
+    "why": "[UPD-01] وقتٌ محلّيٌّ موسومٌ Z: تبدأ المهلةُ بفارق المنطقة الزمنيّة.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "upd01-publish-no-timestamp",
+    "file": "build/publish_release.sh",
+    "old": "\"commit\": commit, \"published\": _now.strftime(\"%Y-%m-%dT%H:%M:%SZ\")})",
+    "new": "\"commit\": commit})",
+    "expect": "published وقتُ التشغيل UTC",
+    "why": "[UPD-01] الناشرُ لا يكتب وقتَ النشر: يفشل بناءُ الموقع بعد دمج المانيفست، أو يُكتب الوقتُ يدويًّا فيُخمَّن.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "upd01-publish-version-loose",
+    "file": "build/publish_release.sh",
+    "old": "[[ \"$VERSION\" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ ]]",
+    "new": "[[ \"$VERSION\" =~ ^[0-9]+(\\.[0-9]+)+$ ]]",
+    "expect": "غيرَ X.Y.Z",
+    "why": "[UPD-01] الناشرُ يقبل إصدارًا من أربعة أجزاء فيُنشَر على GitHub ثمّ يُفشل بناءَ الموقع بعده.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
     "id": "ver-publish-any-version",
     "guardFile": "tests/static/test_urls.py",
     "guard": "python tests/static/test_urls.py",

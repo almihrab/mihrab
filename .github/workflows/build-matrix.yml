@@ -78,6 +78,7 @@ jobs:
           python tests/docs/test_same_output.py
           python tests/docs/test_det_check.py
           python tests/docs/test_strip.py
+          python tests/docs/test_update_feed.py
           python tests/docs/test_render_md.py
           python tests/docs/test_media_tools.py
           python tests/docs/test_video_gen.py
@@ -212,6 +213,7 @@ jobs:
           python tests/meta/mutant_anchors.py
           python tests/docs/test_det_check.py
           python tests/docs/test_strip.py
+          python tests/docs/test_update_feed.py
           python tests/docs/test_render_md.py
           python tests/docs/test_media_tools.py
           python tests/docs/test_video_gen.py
