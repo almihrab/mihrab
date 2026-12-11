@@ -3914,6 +3914,16 @@
     "why": "كتلةُ نثرٍ تأخذ قيمةَ الكود: يتداخل التشكيلُ المركَّب بين أسطر الدليل والملاحظات. وجودُ المفتاح لا يكفي، القيمةُ تُقاس على أرضيّة النثر [TY-02]."
   },
   {
+    "id": "sc01-input-size-drift",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "extensions/mihrab-shell/package.json",
+    "old": "\"scm.inputFontSize\": 15,",
+    "new": "\"scm.inputFontSize\": 14,",
+    "expect": "`scm.inputFontSize`=14 لا يساوي",
+    "why": "صندوقُ رسالة الالتزام ينجرف عن حجم المحرّر وحده، فتسقط حجّةُ VA-04 أنّ القياسَ خاصّيّةُ وجهٍ لا سطح؛ ولم يكن على فحص SC-01 في L0-6 مُصابٌ قبل نقله [SC-01 · TST-04]."
+  },
+  {
     "id": "terminal-gpu-back-on",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -7034,6 +7044,16 @@
     "why": "[TST-04 · _css] ‏_glass_theme_classes يشتقّ الصنفَ بغير قاعدة toCSSSelector: فجوةُ البطاقات وقواعدُ الزجاج تُقاس على أصنافٍ لا يضعها VS Code. (الرسالةُ نفسُها تنتظرها gap-hc-themes-included من جهة المُرقِّع؛ هذه من جهة الاشتقاق.)"
   },
   {
+    "id": "upstream-round-is-bankers",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_checks/_metrics.py",
+    "old": "return int(x + 0.5)",
+    "new": "return round(x)",
+    "expect": "لا يقرّب النصفَ",
+    "why": "‏`round` في بايثون تقرّب النصفَ إلى الزوجيّ (‎28.5→28‎) والمنبعُ إلى أعلى (‎29‎): فيحكم الحارسُ على بكسلٍ لا يرسمه المحرّر [TY-02]."
+  },
+  {
     "id": "sh-owner-dropped",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -7072,6 +7092,46 @@
     "new": "    caller = sys._getframe(0)",
     "expect": "لا تسجّل فحصًا",
     "why": "موضعُ التسجيل يُؤخذ من core نفسِه لا من الوحدة التي نادت `check(...)`: الترتيبُ والوحدةُ المهملةُ يُقاسان بما لا يدلّ."
+  },
+  {
+    "id": "identity-pin-any-file",
+    "file": "tests/static/lint_checks/css_layer.py",
+    "old": "        return (t.startswith(\"codicon-\") and has(\"src/vs/base/common/codiconsLibrary.ts\", f\"register('{ident}', \")\n",
+    "new": "        return (t.startswith(\"codicon-\") and any(f\"register('{ident}', \" in n for _r, n, _w in contracts)\n",
+    "expect": "_pinned يقبل سطرَ تسجيلٍ من ملفٍّ آخر",
+    "why": "[VA-05] سطرُ تسجيلٍ من سجلٍّ آخر يثبّت صنفَ الرمز زورًا: يتغيّر سجلُّ الرموز فتخمد القاعدةُ بصمت.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "identity-pin-substring",
+    "file": "tests/static/lint_checks/css_layer.py",
+    "old": "        bound = re.compile(r\"(?<![\\w-])\" + re.escape(t) + r\"(?![\\w-])\")\n",
+    "new": "        bound = re.compile(re.escape(t))\n",
+    "expect": "_pinned يثبّت صنفًا بجزءٍ من صنفٍ أطول",
+    "why": "[VA-05] عقدٌ على «codicon-vscode-insiders» يثبّت «codicon-vscode» زورًا: تُعاد تسميةُ الثاني فتخمد قاعدتُه بصمت.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "identity-predefined-alone",
+    "file": "tests/static/lint_checks/css_layer.py",
+    "old": "            if any(t != \"predefined-file-icon\" for t in hits):\n",
+    "new": "            if hits:\n",
+    "expect": "VA-05 يقبل «.predefined-file-icon» وحده",
+    "why": "[VA-05] قاعدةٌ على ‏.predefined-file-icon وحده تُفرغ رموزَ كلّ المحرّرات في التبويب (الطرفيّةُ وغيرُها) وتمرّ حارسَ ورقة الهويّة.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "lint-committed-dir-missing",
+    "file": "tests/static/lint_checks/css_layer.py",
+    "old": "    welcome = os.path.join(ROOT, \"extensions\", \"mihrab-welcome\")\n",
+    "new": "    welcome = os.path.join(ROOT, \"extensions\", \"mihrab-welcome-gone\")\n",
+    "expect": "extensions/mihrab-welcome مفقود",
+    "why": "مسارٌ مودَعٌ يُفحَص بـ`if os.path.isdir(...)` بعد توكيداتٍ أخرى: إن نُقل تخطّى الفحصُ جزءَه صامتًا، وشاهدُ التفعيل لا يمسكه لأنّ غيرَه من التوكيدات نُفِّذ.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
   },
   {
     "id": "tst04-aliased-import",
@@ -7344,36 +7404,6 @@
     "guard": "python tests/static/lint_patchers.py"
   },
   {
-    "id": "identity-pin-any-file",
-    "file": "tests/static/lint_patchers.py",
-    "old": "        return (t.startswith(\"codicon-\") and has(\"src/vs/base/common/codiconsLibrary.ts\", f\"register('{ident}', \")\n",
-    "new": "        return (t.startswith(\"codicon-\") and any(f\"register('{ident}', \" in n for _r, n, _w in contracts)\n",
-    "expect": "_pinned يقبل سطرَ تسجيلٍ من ملفٍّ آخر",
-    "why": "[VA-05] سطرُ تسجيلٍ من سجلٍّ آخر يثبّت صنفَ الرمز زورًا: يتغيّر سجلُّ الرموز فتخمد القاعدةُ بصمت.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "identity-pin-substring",
-    "file": "tests/static/lint_patchers.py",
-    "old": "        bound = re.compile(r\"(?<![\\w-])\" + re.escape(t) + r\"(?![\\w-])\")\n",
-    "new": "        bound = re.compile(re.escape(t))\n",
-    "expect": "_pinned يثبّت صنفًا بجزءٍ من صنفٍ أطول",
-    "why": "[VA-05] عقدٌ على «codicon-vscode-insiders» يثبّت «codicon-vscode» زورًا: تُعاد تسميةُ الثاني فتخمد قاعدتُه بصمت.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "identity-predefined-alone",
-    "file": "tests/static/lint_patchers.py",
-    "old": "            if any(t != \"predefined-file-icon\" for t in hits):\n",
-    "new": "            if hits:\n",
-    "expect": "VA-05 يقبل «.predefined-file-icon» وحده",
-    "why": "[VA-05] قاعدةٌ على ‏.predefined-file-icon وحده تُفرغ رموزَ كلّ المحرّرات في التبويب (الطرفيّةُ وغيرُها) وتمرّ حارسَ ورقة الهويّة.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
     "id": "l0-check-measures-nothing",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -7382,16 +7412,6 @@
     "new": "inv = os.path.join(ROOT, \"docs\", \"rtl\", \"rtl-inventory-MUTANT.md\")",
     "expect": "شاهدُ التفعيل",
     "why": "حبّةُ التغطية في حارس الحرّاس **ملفٌّ لا فحص**: `lint_patchers.py` حارسٌ واحدٌ فيه اثنان وستّون فحصًا، فأيُّ فحصٍ يولد لا يرى شيئًا يمرّ بلا شاهد. والمُصابُ يُخفي عن الفحص الملفَّ الذي يقرؤه، فيعود باكرًا **ناجحًا بلا توكيدٍ واحد** — وهي الصورةُ الدقيقةُ للأخضر على العدم. الحارسُ المقصودُ هنا هو شاهدُ التفعيل في المشغّل لا الفحصُ نفسُه."
-  },
-  {
-    "id": "lint-committed-dir-missing",
-    "file": "tests/static/lint_patchers.py",
-    "old": "    welcome = os.path.join(ROOT, \"extensions\", \"mihrab-welcome\")\n",
-    "new": "    welcome = os.path.join(ROOT, \"extensions\", \"mihrab-welcome-gone\")\n",
-    "expect": "extensions/mihrab-welcome مفقود",
-    "why": "مسارٌ مودَعٌ يُفحَص بـ`if os.path.isdir(...)` بعد توكيداتٍ أخرى: إن نُقل تخطّى الفحصُ جزءَه صامتًا، وشاهدُ التفعيل لا يمسكه لأنّ غيرَه من التوكيدات نُفِّذ.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
   },
   {
     "id": "tests-root-git-compare",
@@ -7573,16 +7593,6 @@
     "new": "    pdir = _upstream(\"patches-gone\", ",
     "expect": "‏.upstream/patches-gone غائب والمنبعُ مطلوب",
     "why": "[UP-01] تحت الراية، جزءٌ يقرأ المنبعَ ولا يجده يحمرّ لا يتخطّى — وإلّا لم تكن وظيفةُ البناء تقيس ما يُطبَع في الفحص السريع «لم يُقَس»."
-  },
-  {
-    "id": "upstream-round-is-bankers",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "tests/static/lint_patchers.py",
-    "old": "return int(x + 0.5)",
-    "new": "return round(x)",
-    "expect": "لا يقرّب النصفَ",
-    "why": "‏`round` في بايثون تقرّب النصفَ إلى الزوجيّ (‎28.5→28‎) والمنبعُ إلى أعلى (‎29‎): فيحكم الحارسُ على بكسلٍ لا يرسمه المحرّر [TY-02]."
   },
   {
     "id": "url-frozen-slack",
