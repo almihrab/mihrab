@@ -14,7 +14,7 @@ description: أين يُنشَر الموقعُ والثنائيّات، وكي�
 
 - **النطاق:** الموقعُ `site` (جذرُ النطاق، و`www` يحوّل إليه)، و`app` (في urls.json) محرابُ المتصفّح، وهو أصلٌ منفصلٌ عمدًا.
 - **الهويّة:** يشير `product-overrides/product.json` و`rel=canonical` في كلّ صفحةٍ إلى `site`.
-- **الترويسات:** يكتبها المولِّدُ في `_headers` بجذر المخرَج (‏`site/sitegen/host.py`)، ويحرسها [HOST-01](../checks/#إعداد-المضيف): سياسةُ أمانٍ صارمة، و`Access-Control-Allow-Origin: *` على `/notes/*` و`/dl/*` و`/assets/fonts/*` (تُطلَب من أصلٍ آخر)، وعلى مسار `update_feed`: ‏`application/json` و`no-cache`. والتحويلاتُ في `_redirects` ([HOST-02](../checks/#إعداد-المضيف)).
+- **الترويسات:** يكتبها المولِّدُ في `_headers` بجذر المخرَج (‏`site/sitegen/host.py`)، ويحرسها [HOST-01](../checks/#إعداد-المضيف): سياسةُ أمانٍ صارمة، و`Access-Control-Allow-Origin: *` على `/notes/*` و`/dl/*` و`/assets/fonts/*` (تُطلَب من أصلٍ آخر)، ومسارُ `update_feed` بـ`application/json` و`no-cache`. والتحويلاتُ في `_redirects` ([HOST-02](../checks/#إعداد-المضيف)).
 - **HSTS عشرون دقيقةً أوّلًا (‏`max-age=1200`):** المتصفّحُ يحفظه طوالَ مدّته ويرفض بعدها أيَّ اتّصالٍ بلا HTTPS، فشهادةٌ تتعطّل تُقفل الموقعَ على زوّاره حتّى تنقضي. يسأله مجسُّ الحيّ يوميًّا، ويُرفع إلى سنةٍ في طلبٍ مستقلّ بعد أيّامٍ بلا عطب. ‏`includeSubDomains` و`preload` قرارٌ لاحق.
 
 ## انشر الموقع
