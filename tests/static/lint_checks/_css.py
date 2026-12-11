@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """قراءةُ CSS ومحدِّداتُ الزجاج المشتركة بين L0-6 (طبقة CSS) وفجوة وبطاقة وL0-8 (سمتا محراب) [TST-04].
+ومعها ورقةُ الزجاج مقسومةً عن كتلة النافذة الشفّافة (‏_glass_backdrop_split و_glass_body) لـL0-6 وبطاقة.
 
 مساعدٌ بلا فحوص: تستورده نقطةُ الدخول ما دام فيها قسمٌ يستعمله، ثمّ وحداتُ الموضوع حين تُنقَل.
 منقولٌ من lint_patchers.py كما هو.
@@ -9,7 +10,7 @@ import json
 import os
 import re
 
-from lint_checks.core import M, ROOT
+from lint_checks.core import M, ROOT, _read
 
 
 def _strip_css_comments(text):
@@ -121,3 +122,30 @@ def _css_decls(decls):
             k, v = d.split(":", 1)
             out.append((k.strip().lower(), " ".join(v.split()).strip()))
     return out
+
+
+BACKDROP_QUERY = "@container style(--mihrab-window-backdrop: clear) or style(--mihrab-window-backdrop: blur)"
+
+
+def _glass_backdrop_split():
+    """ورقةُ الزجاج بلا تعليقاتٍ قسمين [AC-05]: النافذةُ المُصمَتة (كلُّ شيءٍ إلّا كتلةَ ‏`@container style(--mihrab-window-backdrop…)`)،
+    وجسمُ تلك الكتلة. حرّاسُ التباين تقيس المُصمَتةَ كما كانت، وحارسُ النافذة الشفّافة (‏_glass_window_backdrop) يقيس
+    الكتلةَ بأرضيّاتها فوق الأسود والأبيض — وإلّا عدّت الحرّاسُ تعريفَي الكثافة اثنين فلم تدرِ أيَّهما تقيس."""
+    body = _strip_css_comments(_read(os.path.join(ROOT, M.GLASS_CSS)))
+    i = body.find(BACKDROP_QUERY)
+    if i < 0:
+        return body, None
+    assert body.count(BACKDROP_QUERY) == 1, f"كتلةُ النافذة الشفّافة مكرَّرة في {M.GLASS_CSS}"
+    open_ = body.index("{", i)
+    depth, j = 0, open_
+    while True:
+        depth += {"{": 1, "}": -1}.get(body[j], 0)
+        if depth == 0:
+            break
+        j += 1
+    return body[:i] + body[j + 1:], body[open_ + 1:j]
+
+
+def _glass_body():
+    """ورقةُ الزجاج بلا تعليقاتٍ كما تُرسَم في نافذةٍ مُصمَتة (بلا كتلة النافذة الشفّافة)."""
+    return _glass_backdrop_split()[0]
