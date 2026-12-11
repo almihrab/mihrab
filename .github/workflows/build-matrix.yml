@@ -294,9 +294,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with: { python-version: '3.12' }
-
       # عدّاءُ أوبنتو يبدأ بـ~٢١ غيغابايت حرّة، والبناءُ يحتاج أكثر. الحذفُ يحرّر ~٣٠.
       - name: تحرير مساحة (لينكس)
         if: runner.os == 'Linux'
@@ -306,6 +303,11 @@ jobs:
                       /usr/local/share/boost "$AGENT_TOOLSDIRECTORY" || true
           sudo apt-get clean
           df -h / | tail -1
+
+      # بعد تحرير المساحة لا قبله: الحذفُ يشمل `$AGENT_TOOLSDIRECTORY` (‏/opt/hostedtoolcache)، وفيه بايثون الذي
+      # تثبّته setup-python. قبله كان L0 يجري ببايثون النظام (3.10 على ubuntu-22.04) فيحمرّ [CI-03].
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
 
       - name: اعتماديّات البناء (لينكس)
         if: runner.os == 'Linux'

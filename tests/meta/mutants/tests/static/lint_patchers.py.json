@@ -1,5 +1,15 @@
 [
   {
+    "id": "ci03-cleanup-after-python",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "      # بعد تحرير المساحة لا قبله: الحذفُ يشمل `$AGENT_TOOLSDIRECTORY` (‏/opt/hostedtoolcache)، وفيه بايثون الذي\n      # تثبّته setup-python. قبله كان L0 يجري ببايثون النظام (3.10 على ubuntu-22.04) فيحمرّ [CI-03].\n      - uses: actions/setup-python@v5\n        with: { python-version: '3.12' }\n\n      - name: اعتماديّات البناء (لينكس)\n",
+    "new": "      # بعد تحرير المساحة لا قبله: الحذفُ يشمل `$AGENT_TOOLSDIRECTORY` (‏/opt/hostedtoolcache)، وفيه بايثون الذي\n      # تثبّته setup-python. قبله كان L0 يجري ببايثون النظام (3.10 على ubuntu-22.04) فيحمرّ [CI-03].\n      - uses: actions/setup-python@v5\n        with: { python-version: '3.12' }\n\n      - name: حذفُ ذاكرة الأدوات\n        run: sudo rm -rf \"$AGENT_TOOLSDIRECTORY\"\n\n      - name: اعتماديّات البناء (لينكس)\n",
+    "expect": "خطوةٌ تحذف ذاكرةَ الأدوات",
+    "why": "[CI-03] خطوةٌ تحذف ذاكرةَ الأدوات بعد setup-python: يذهب بايثون ‎3.12‎ فتجري وظيفةُ لينكس ببايثون النظام وتحمرّ.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
     "id": "up01-before-build",
     "file": ".github/workflows/build-matrix.yml",
     "old": "        run: bash build/build.sh\n",
@@ -6559,6 +6569,26 @@
     "new": "        if False:\n",
     "expect": "لا يعضّ على «نطاقُ APPLICATION»",
     "why": "[BR-07] المنبعُ يجعل الإعدادَ بنطاقٍ لا تُقبل فيه افتراضاتُ الامتدادات ولا يُنذر أحد: يُحذف افتراضُنا بتحذيرٍ في السجلّ وحده، والعلامةُ تعود.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "ci03-guard-reads-nothing",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            read += len(steps)\n",
+    "new": "            read += 0\n",
+    "expect": "ولم تُقرأ منه خطوة",
+    "why": "[CI-03] الفحصُ لا يعدّ ما قرأ: إزاحةٌ أخرى في ملفٍّ تُفرغ قائمةَ خطواته فيمرّ أخضرَ أعمى.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "ci03-guard-shape-unchecked",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                ordered = True\n",
+    "new": "                ordered = ordered\n",
+    "expect": "لا تحذف ذاكرةَ الأدوات ثمّ تثبّت بايثون",
+    "why": "[CI-03] الفحصُ لا يشترط الشكلَ الصحيح في وظيفة البناء: إن تغيّر شكلُها لم يعد يرى ما صُنع له.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },
