@@ -177,6 +177,10 @@ APPLY_STEPS = [
     # نصُّ صفحة الدخول بحساب GitHub [BR-08]: ‎index.html‎ بالعربيّة من اليمين، واسمُ التطبيق في ‎<bdi>‎، ورسالةُ
     # الخطأ الخام ‎dir="auto" lang="en"‎؛ ولا يبقى نصٌّ إنجليزيّ.
     ("patcher", "build/patch_github_auth_page.py", "extensions/github-authentication/media/index.html"),
+    # سمكُ «الحوض» في نافذة الوكلاء وماؤه [BR-10]: ألوانُ قنوات إصدار VS Code في ‎SPECIES_COLOR‎ وفي تدرّج الماء
+    # ووهجَيه ← تيلُ القوس وذهبيُّ المؤشّر من شعار التطبيق.
+    ("patcher", "build/patch_aquarium_fish.py", "src/vs/sessions/contrib/aquarium/browser/fish.ts"),
+    ("patcher", "build/patch_aquarium_water.py", "src/vs/sessions/contrib/aquarium/browser/media/aquarium.css"),
     # ‏`patch_esbuild_fileurl.py` [م-٣٢] تقاعد مع ترقية 1.143: المنبعُ اعتمد الإصلاحَ
     # نفسَه حرفيًّا (`fileURLToPath(import.meta.resolve('typescript'))`)، فصار المرقِّعُ
     # لا يغيّر شيئًا — وأمسك L1 ذلك («لم يتغيّر أيّ ملفّ»).
