@@ -160,6 +160,36 @@
     "guard": "python tests/static/test_urls.py"
   },
   {
+    "id": "rel-draft-list-lag-no-retry",
+    "file": "build/publish_release.sh",
+    "old": "      [[ \"$STATE\" == none && $_try -lt $DRAFT_TRIES ]] || break",
+    "new": "      break",
+    "expect": "تتأخّر في القائمة مرّتين",
+    "why": "[REL-03] قائمةُ الإصدارات تُسأل مرّةً بعد الإنشاء: تأخّرُها (قِيس في نشر 1.143) يوقف النشرَ بلا سبب.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "rel-draft-list-lag-unbounded",
+    "file": "build/publish_release.sh",
+    "old": "      [[ \"$STATE\" == none && $_try -lt $DRAFT_TRIES ]] || break",
+    "new": "      [[ \"$STATE\" == none && $_try -lt 999 ]] || break",
+    "expect": "أطولُ من الصبر",
+    "why": "[REL-03] الصبرُ بلا حدّ: مسودّةٌ لا تظهر أبدًا تُبقي النشرَ ينتظر بدل أن يقول «أعد التشغيل».",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "rel-draft-patience-unvalidated",
+    "file": "build/publish_release.sh",
+    "old": "[[ \"$DRAFT_TRIES\" =~ ^[1-9][0-9]*$ && \"$DRAFT_WAIT\" =~ ^[0-9]+$ ]] \\",
+    "new": "true \\",
+    "expect": "صبرٌ غيرُ عدديّ",
+    "why": "[REL-03] صبرٌ غيرُ عدديّ يبلغ الحلقة: ‏«3x» تُقرأ «توقّف» فيُسأل مرّةً بصمت، و«x» يُسقط sleep بعد إنشاء المسودّة.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
     "id": "rel-draft-resume-exits",
     "file": "build/publish_release.sh",
     "old": "  draft) echo \"▶ مسودّةُ $TAG قائمة — استئناف\"\n",

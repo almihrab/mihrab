@@ -67,6 +67,11 @@ usage() { echo "الاستعمال: $0 --target <sha> [--out <ملف>] [--force]
 VERSION="$1"; shift
 [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)+$ ]] || { echo "❌ إصدارٌ غيرُ مفهوم: $VERSION (أرقامٌ بنقاط)" >&2; exit 2; }
 TAG="v$VERSION"
+# ‏MIHRAB_DRAFT_TRIES/‏MIHRAB_DRAFT_WAIT للاختبار: صبرُ القائمة بعد إنشاء المسودّة (‏8 × 15ث ≈ دقيقتان،
+# فوق الدقيقة المقيسة). وقيمةٌ غيرُ عدديّة تُرفض هنا لا في الحلقة: هناك تُقرأ «توقّف» فيُسأل مرّةً بصمت.
+DRAFT_TRIES=${MIHRAB_DRAFT_TRIES:-8}; DRAFT_WAIT=${MIHRAB_DRAFT_WAIT:-15}
+[[ "$DRAFT_TRIES" =~ ^[1-9][0-9]*$ && "$DRAFT_WAIT" =~ ^[0-9]+$ ]] \
+  || { echo "❌ MIHRAB_DRAFT_TRIES ($DRAFT_TRIES) عددٌ موجب، وMIHRAB_DRAFT_WAIT ($DRAFT_WAIT) ثوانٍ" >&2; exit 2; }
 
 VALID=$("$PY_BIN" - "$HERE/site/data/site.json" <<'PY'
 import json, sys
@@ -158,9 +163,19 @@ case "$STATE" in
     echo "▶ مسودّةُ $TAG على ${TARGET:0:12} …"
     gh release create "$TAG" -R "$GH_R" --draft --target "$TARGET" --title "محراب $VERSION" \
       --notes "صفحةُ التنزيل: $_DLPAGE"
-    FOUND=$(rel_find) || exit 1
-    read -r STATE RID RTARGET RASSETS <<<"$FOUND"
-    [[ "$STATE" == draft ]] || { echo "❌ لم يُعثر على مسودّة $TAG بعد إنشائها: «$FOUND»" >&2; exit 1; };;
+    # قائمةُ الإصدارات تتأخّر عن الإنشاء: قِيس في نشر 1.143 «none» بعد الإنشاء مباشرةً، وظهرت بعد
+    # نحو دقيقة. فتُسأل حتّى ‎$DRAFT_TRIES‎ مرّاتٍ بينها ‎$DRAFT_WAIT‎ ثانية؛ و«none» بعدها لا يعني أنّها
+    # لم تُنشأ: تشغيلٌ ثانٍ يجدها مسودّةً فيستأنفها.
+    for ((_try = 1; ; _try++)); do
+      FOUND=$(rel_find) || exit 1
+      read -r STATE RID RTARGET RASSETS <<<"$FOUND"
+      [[ "$STATE" == none && $_try -lt $DRAFT_TRIES ]] || break
+      echo "   … لم تظهر في القائمة بعد ($_try/$DRAFT_TRIES)، انتظارُ ${DRAFT_WAIT}ث"
+      sleep "$DRAFT_WAIT"
+    done
+    [[ "$STATE" != none ]] || { echo "❌ لم يُعثر على مسودّة $TAG بعد إنشائها ($DRAFT_TRIES محاولات) — إن ظهرت في إصدارات GitHub فأعد التشغيلَ نفسَه: يستأنفها" >&2; exit 1; }
+    # غيرُ مسودّة (نُشر باليد أثناء الانتظار): الاستئنافُ لا يصحّ، فلا يُقترح.
+    [[ "$STATE" == draft ]] || { echo "❌ $TAG بعد إنشائه ليس مسودّة: «$FOUND»" >&2; exit 1; };;
   draft) echo "▶ مسودّةُ $TAG قائمة — استئناف"
          # أصلٌ فيها ليس من هذا التشغيل يُرفض قبل رفع مئات الميغابايتات (وما بعد الرفع شبكةُ أمان).
          for n in $RASSETS; do
