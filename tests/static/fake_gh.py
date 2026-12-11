@@ -18,6 +18,7 @@
   FAKE_GH_TAG_ANNOTATED=1 …وسمًا مشروحًا (‏`object.type == "tag"`، والبصمةُ بصمةُ كائن الوسم).
   FAKE_GH_SNEAK=1         أصلٌ دخيلٌ يصل إلى الإصدار أثناء الرفع.
   FAKE_GH_EDIT_FAIL=1     النشرُ الأخير يفشل.
+  FAKE_GH_LIST_LAG=<ن>     المسودّةُ المُنشأةُ لا تظهر في `api …/releases` إلّا بعد ن سؤالٍ عنها (تأخّرُ القائمة، قِيس).
 """
 import hashlib
 import json
@@ -89,6 +90,7 @@ if args[:2] == ["release", "create"]:
         sys.exit(1)
     tgt = st["tag"] or (args[args.index("--target") + 1] if "--target" in args else "main")
     st["releases"].append({"id": 7, "tag_name": tag, "draft": "--draft" in args, "target_commitish": tgt, "assets": {}})
+    st["lag"] = int(E("FAKE_GH_LIST_LAG") or 0)
     save()
 elif args[:2] == ["release", "upload"]:
     rel = by_tag(_pos[0])
@@ -115,7 +117,12 @@ elif args[0] == "api":
     if "/commits/" in path:
         print(path.rsplit("/", 1)[1])
     elif path.endswith("/releases"):
-        pages = [st["releases"][:1], st["releases"][1:]] if "--paginate" in args else [st["releases"][:1]]
+        shown = st["releases"]
+        if st.get("lag"):   # ‏المُنشأةُ للتوّ غائبةٌ عن القائمة هذه المرّة
+            st["lag"] -= 1
+            shown = [r for r in shown if r["tag_name"] != TAG]
+            save()
+        pages = [shown[:1], shown[1:]] if "--paginate" in args else [shown[:1]]
         for pg in pages:
             print(json.dumps([dict(r, assets=[asset_json(n, a) for n, a in r["assets"].items()]) for r in pg],
                              indent=2))

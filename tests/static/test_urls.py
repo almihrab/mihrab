@@ -469,6 +469,28 @@ if BASH:
         report(r.returncode == 0 and _c == -1 and -1 < _u < _g < _p and _got(man) == _want,
                "[REL-01] مسودّةٌ قائمةٌ على الإيداع نفسه تُستأنف", repr((r.returncode, _c, _u, _g, _p, r.stderr[-300:])))
 
+        # ‏[REL-03] القائمةُ تتأخّر عن الإنشاء (قِيس في نشر 1.143): تُسأل ثانيةً حتّى تظهر المسودّة، ثمّ يمضي كلُّ شيء.
+        def _lists(calls):
+            return sum(1 for c in calls if c[0] == "api" and any(x.endswith("/releases") for x in c))
+
+        r, calls, man = _rel(_rt, _ok, FAKE_GH_LIST_LAG="2", MIHRAB_DRAFT_TRIES="3", MIHRAB_DRAFT_WAIT="0")
+        _c, _u, _g, _p = _order(calls)
+        report(r.returncode == 0 and -1 < _c < _u < _g < _p and _got(man) == _want and _lists(calls) == 4
+               and "(2/3)" in r.stdout,
+               "[REL-03] مسودّةٌ تتأخّر في القائمة مرّتين ⇒ تُسأل حتّى تظهر، ثمّ رفعٌ ونشر",
+               repr((r.returncode, _c, _u, _g, _p, _lists(calls), r.stdout[-300:], r.stderr[-300:])))
+        r, calls, man = _rel(_rt, _ok, FAKE_GH_LIST_LAG="3", MIHRAB_DRAFT_TRIES="3", MIHRAB_DRAFT_WAIT="0")
+        report(r.returncode != 0 and man is None and not _did(calls, "upload") and _lists(calls) == 4
+               and "أعد التشغيلَ نفسَه" in r.stderr,
+               "[REL-03] تأخّرٌ أطولُ من الصبر ⇒ لا رفع ولا مانيفست، والرسالةُ تقول: أعد التشغيل",
+               repr((r.returncode, _lists(calls), r.stderr[-300:])))
+        _bad = []
+        for _k, _v in (("MIHRAB_DRAFT_TRIES", "3x"), ("MIHRAB_DRAFT_TRIES", "0"), ("MIHRAB_DRAFT_WAIT", "x")):
+            r, calls, man = _rel(_rt, _ok, **{_k: _v})
+            if r.returncode != 2 or calls or _k not in r.stderr:
+                _bad.append("%s=%s ⇒ %s %d نداء" % (_k, _v, r.returncode, len(calls)))
+        report(not _bad, "[REL-03] صبرٌ غيرُ عدديّ مرفوضٌ باسمه قبل أيّ شبكة", " ؛ ".join(_bad))
+
         # ما يوقف كلَّ شيءٍ بعد الرفع: لا مانيفستَ ولا نشر، وسببٌ مسموع.
         _stop = []
         for name, env, said in (("رفعٌ فاسد", {"FAKE_GH_TAMPER": "1"}, "وصل غيرُ ما غادر"),
@@ -563,7 +585,7 @@ _rel_bad = sorted(set(re.findall(r"\b(?:scp|ssh|rsync|MIHRAB_SITE_HOST|git\s+(?:
                                  _rel_code)))
 report(not _rel_bad, "[REL-01] لا خادمَ ولا git في السكربت", ", ".join(_rel_bad))
 
-TOTAL = 58
+TOTAL = 61
 if ran != TOTAL:
     print(f"  ❌ شُغِّلت {ran} حالةً لا {TOTAL} — حالةٌ سقطت من الجدول")
     bad += 1
