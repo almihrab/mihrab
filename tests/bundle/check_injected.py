@@ -1119,6 +1119,61 @@ def _agents_editor_texts_shipped():
     print(f"  ↳ nls.messages.json: {len(got)}/{len(want)} نصًّا «المحرّر» (‏{len(want) - len(got)} من وحداتٍ لم تُشحن)")
 
 
+_AQUARIUM_JS = "out/vs/sessions/sessions.desktop.main.js"
+_AQUARIUM_CSS = "out/vs/sessions/sessions.desktop.main.css"
+# ‏`SPECIES_COLOR` بعد التصغير (قِيس: ‏`{stable:"#007ACC",insiders:"#24bfa5",exploration:"#E04F00"}`)، والقيمُ أيًّا كانت.
+# الشكلُ شكلُ esbuild اليوم (مفاتيحُ التعداد كما هي): ترقيتُه قد تغيّره، فيحمرّ الفحصُ ولا يمرّ صامتًا — فيُحدَّث هذا.
+_AQUARIUM_SPECIES = re.compile(r'\{stable:"([^"]*)",insiders:"([^"]*)",exploration:"([^"]*)"\}')
+# ما يجوز أن يبقى في قيمة الخلفيّة بعد حذف الألوان المقروءة: دوالُّ التدرّج وكلماتُها، والأعداد، والفواصل.
+_CSS_GRADIENT_WORDS = re.compile(r"(?:linear|radial)-gradient\(|\b(?:transparent|closest-side|closest-corner|farthest-side"
+                                 r"|farthest-corner|circle|ellipse|at|to|left|right|top|bottom|center)\b"
+                                 r"|-?\d*\.?\d+(?:%|deg|turn|px)?|[(),\s]")
+
+
+def _css_unread(text):
+    """ما بقي في قيم الخلفيّة بعد حذف ما يقرؤه `_css_colours` وكلماتِ التدرّج: لونٌ بصيغةٍ لا نقرؤها (‏hsl، سداسيٌّ
+    قصير، اسمٌ، ‎var()‎، ‎color-mix()‎). القياسُ بالقائمة البيضاء، فما لا يُعرف لا يُعدّ غائبًا."""
+    vals = " ".join(re.findall(r"background(?:-image)?:([^;}]*)", text))
+    vals = re.sub(r"#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?(?![0-9a-fA-F])|rgba?\([^()]*\)", " ", vals)
+    return _CSS_GRADIENT_WORDS.sub(" ", vals).split()
+
+
+def _css_colours(text):
+    """كلُّ لونٍ في نصّ CSS ثلاثيًّا (‏r, g, b): سداسيٌّ بشفافيّةٍ أو بدونها، وrgb/rgba بفواصل أو مسافات. المصغِّرُ يكتب
+    التدرّجَ الخطّيّ سداسيًّا بشفافيّة (‏#24bfa50f) والشعاعيَّ rgba، فيُقاس اللونُ لا صيغتُه."""
+    out = [tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+           for h in re.findall(r"#([0-9a-fA-F]{6})(?:[0-9a-fA-F]{2})?(?![0-9a-fA-F])", text)]
+    out += [tuple(int(x) for x in m) for m in re.findall(r"rgba?\(\s*(\d+)\s*[,\s]\s*(\d+)\s*[,\s]\s*(\d+)", text)]
+    return out
+
+
+@check("هوية بصريّة: سمكُ «الحوض» في نافذة الوكلاء وماؤه في الحزمة = لونا شعار محراب، لا ألوانُ قنوات VS Code [BR-10]")
+def _aquarium_shipped():
+    teal, gold = B.BRANDING_AQUARIUM_TEAL.upper(), B.BRANDING_AQUARIUM_GOLD.upper()
+    js_path, css_path = (os.path.join(APP, *p.split("/")) for p in (_AQUARIUM_JS, _AQUARIUM_CSS))
+    assert os.path.isfile(js_path) and os.path.isfile(css_path), (
+        f"لا {_AQUARIUM_JS} أو {_AQUARIUM_CSS} في الحزمة — أُسقطت نافذةُ الوكلاء أو تغيّر مخرَجُها")
+    species = _AQUARIUM_SPECIES.findall(_readtext(js_path))
+    assert len(species) == 1, f"‏SPECIES_COLOR المصغَّر وقع {len(species)} مرّةً لا مرّةً واحدة — تغيّر شكلُه فلا يُقاس"
+    got = tuple(c.upper() for c in species[0])
+    assert got == (teal, gold, teal), f"ألوانُ السمك في الحزمة {got} لا ({teal}, {gold}, {teal}) — سمكٌ بألوان قنوات VS Code"
+    css = _readtext(css_path)
+    rules = re.findall(r"([^{}]*agents-aquarium-water[^{}]*)\{([^{}]*)\}", css)
+    bodies = [body for sel, body in rules if "@" not in sel]
+    painted = [b for b in bodies if "gradient(" in b]
+    assert len(painted) == 3, (f"قواعدُ الماء الملوَّنة في الحزمة {len(painted)} لا 3 (التدرّجُ والوهجان) — تغيّرت الورقةُ "
+                               "فلا يُقاس الماء")
+    # ‏«;» بين القواعد لا مسافة: آخرُ إعلانٍ في القاعدة بلا «;»، فلولاه لامتدّت قيمةُ الخلفيّة إلى القاعدة التالية.
+    unread = _css_unread(";".join(painted))
+    assert not unread, (f"في ماء الحوض لونٌ بصيغةٍ لا يقرؤها الفحص {unread[:6]} — قد يكون لونَ VS Code، فيُقرأ قبل أن "
+                        "يُشحن [BR-10]")
+    want = {tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) for h in (teal, gold)}
+    seen = set(_css_colours(" ".join(painted)))
+    assert seen == want, (f"ألوانُ ماء الحوض في الحزمة {sorted(seen)} لا لونا الشعار {sorted(want)} — ماءٌ بألوان قنوات "
+                          "VS Code")
+    print(f"  ↳ الحوض: السمكُ {got} · الماءُ {len(painted)} قواعد بلونَي الشعار")
+
+
 @check("سمات محراب: مشحونة (داكنة + فاتحة) + الافتراضيّة معلَنة")
 def _themes_shipped():
     d = os.path.join(APP, "extensions", "mihrab-themes")

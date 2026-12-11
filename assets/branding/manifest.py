@@ -157,6 +157,16 @@ BRANDING_MS_LOOPBACK_LOGO = "assets/branding/sessions/mihrab-sessions-icon.svg"
 # فلا حدَّ تباينٍ لها. يُلزمه L0 بأن يكون لونَ خطِّ ذلك الشعار.
 BRANDING_GITHUB_AUTH_HALO = "#1E8A79"
 
+# ألوانُ سمك «الحوض» في نافذة الوكلاء وماؤه [BR-10] (يقرؤها ‎build/patch_aquarium_fish.py‎ و‎patch_aquarium_water.py‎
+# وL0 وL2). كان السمكُ بألوان قنوات إصدار VS Code (‏#007ACC و#24bfa5 و#E04F00) والماءُ بمثلها؛ وشكلُه قوسُ محراب
+# (‏BRANDING_SESSIONS_ASSETS). فصار بلونَي شعار التطبيق (‏mihrab-appicon.svg): تيلُ القوس ثمّ ذهبيُّ المؤشّر. لونان لا
+# ثلاثة: أيُّ ثلاثيٍّ من تيلٍ وأزرقَ ودافئٍ يُقرأ صدى قنوات VS Code. والنوعُ الثالث في المنبع يأخذ التيل، فتصير
+# النسبةُ ‎70/30‎ بأوزان المنبع نفسِها (‎50 + 20‎ تيلًا، ‎30‎ ذهبيًّا) بلا مساسٍ بمنطقه. وكلاهما فوق ‎3:1‎ على خلفيّتَي
+# سمتَي محراب، محرّرًا وشريطًا جانبيًّا (قِيس: تيلٌ ‎3.46–4.10‎، ذهبيٌّ ‎3.14–4.52‎)، فلا يُربطان بالسمة. يُلزمهما L0
+# بلونَي ذلك الشعار ويقيسهما على الخلفيّات الأربع.
+BRANDING_AQUARIUM_TEAL = "#1E8A79"
+BRANDING_AQUARIUM_GOLD = "#A87A22"
+
 BRANDING_AUTH_ASSETS = [
     ("assets/branding/workbench/mihrab-appicon.svg", "extensions/github-authentication/media/code-icon.svg"),
     ("assets/branding/windows/mihrab.ico", "extensions/github-authentication/media/favicon.ico"),

@@ -5008,6 +5008,214 @@ def _l2_github_page_selftest():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+_AQUARIUM_FISH_PATCHER = "build/patch_aquarium_fish.py"
+_AQUARIUM_FISH_TARGET = "src/vs/sessions/contrib/aquarium/browser/fish.ts"
+_AQUARIUM_WATER_PATCHER = "build/patch_aquarium_water.py"
+_AQUARIUM_WATER_TARGET = "src/vs/sessions/contrib/aquarium/browser/media/aquarium.css"
+# شعارُ التطبيق الذي يُؤخذ منه لونا السمك: خطُّ القوس ومِلءُ المؤشّر.
+_AQUARIUM_LOGO = "assets/branding/workbench/mihrab-appicon.svg"
+_AQUARIUM_THEMES = ("extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+                    "extensions/mihrab-themes/themes/mihrab-light-color-theme.json")
+# ألوانُ قنوات VS Code في الحوض (أزرق Stable، وأخضر Insiders، وبرتقاليّ Exploration، وبنفسجيُّ الماء) بأيّ صيغة.
+_AQUARIUM_VSCODE = ((0, 122, 204), (36, 191, 165), (224, 79, 0), (188, 63, 188))
+
+
+def _patcher_module(rel, name):
+    import importlib.util
+    _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True
+    try:
+        spec = importlib.util.spec_from_file_location(name, os.path.join(ROOT, *rel.split("/")))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+    finally:
+        sys.dont_write_bytecode = _dwb
+    return mod
+
+
+def _rgb3(h):
+    return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def _aquarium_colours(text):
+    """كلُّ لونٍ في النصّ ثلاثيًّا: سداسيٌّ (بشفافيّةٍ أو بدونها) أو rgb/rgba بفواصل أو مسافات."""
+    out = [tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+           for h in re.findall(r"#([0-9a-fA-F]{6})(?:[0-9a-fA-F]{2})?(?![0-9a-fA-F])", text)]
+    out += [tuple(int(x) for x in m) for m in re.findall(r"rgba?\(\s*(\d+)\s*[,\s]\s*(\d+)\s*[,\s]\s*(\d+)", text)]
+    return out
+
+
+def _aquarium_errors(fish, water):
+    """أخطاءُ ملفَّين مرقَّعين: أنواعُ السمك الثلاثة بلونَي الشعار، والماءُ ووهجاه بهما، ولا لونَ من ألوان القنوات باقٍ."""
+    errs = []
+    teal, gold = B.BRANDING_AQUARIUM_TEAL, B.BRANDING_AQUARIUM_GOLD
+    for sp, c in (("Stable", teal), ("Insiders", gold), ("Exploration", teal)):
+        n = len(re.findall(rf"\[FishSpecies\.{sp}\]: '{re.escape(c)}',", fish, re.I))
+        if n != 1:
+            errs.append(f"‏FishSpecies.{sp} بـ{c}: {n} لا 1")
+    t, g = (", ".join(map(str, _rgb3(c))) for c in (teal, gold))
+    css = re.sub(r"\s+", " ", water)
+    for want in (f"rgba({t}, 0.06) 0%", f"rgba({t}, 0.05) 55%", f"rgba({g}, 0.04) 100%",
+                 f"rgba({t}, 0.10), rgba({t}, 0.05) 35%", f"rgba({g}, 0.08), rgba({g}, 0.04) 35%"):
+        if css.count(want) != 1:
+            errs.append(f"«{want}» في الماء: {css.count(want)} لا 1")
+    for label, text in (("السمك", fish), ("الماء", water)):
+        left = sorted(set(_aquarium_colours(text)) & set(_AQUARIUM_VSCODE))
+        if left:
+            errs.append(f"لونُ قنوات VS Code باقٍ في {label}: {left}")
+    return errs
+
+
+@check("سمكُ «الحوض» في نافذة الوكلاء وماؤه [BR-10]: المرقِّعان في الخطّة، ولونا شعار التطبيق فوق ‎3:1‎، ويُلوِّنان اللقطة، ومرّتين كمرّة")
+def _aquarium_wired():
+    import tempfile
+    for step in (("patcher", _AQUARIUM_FISH_PATCHER, _AQUARIUM_FISH_TARGET),
+                 ("patcher", _AQUARIUM_WATER_PATCHER, _AQUARIUM_WATER_TARGET)):
+        assert step in list(M.APPLY_STEPS), f"لا خطوةَ {step} في APPLY_STEPS — سمكُ الحوض بألوان VS Code [BR-10]"
+    teal, gold = B.BRANDING_AQUARIUM_TEAL, B.BRANDING_AQUARIUM_GOLD
+    # لونا الشعار نفسِه: خطُّ القوس ومِلءُ المؤشّر، لا لونان قريبان منهما.
+    logo = _read(os.path.join(ROOT, *_AQUARIUM_LOGO.split("/")))
+    strokes = {c.upper() for c in re.findall(r'stroke="(#[0-9A-Fa-f]{6})"', logo)}
+    fills = {c.upper() for c in re.findall(r'fill="(#[0-9A-Fa-f]{6})"', logo)}
+    assert teal.upper() in strokes and gold.upper() in fills, (
+        f"BRANDING_AQUARIUM_TEAL/GOLD ({teal}, {gold}) ليسا خطَّ القوس {sorted(strokes)} ومِلءَ المؤشّر {sorted(fills)} في "
+        f"{_AQUARIUM_LOGO} [BR-10]")
+    # فوق ‎3:1‎ على خلفيّتَي المحرّر والشريط الجانبيّ في سمتَي محراب: لونان ثابتان لا يتبعان السمة، والحوضُ قد يقع فوق
+    # أيٍّ منهما، فيُقاسان على الأربع (أضيقُها اليوم الذهبيُّ على شريط الفاتحة ‎3.14:1‎) [WCAG 1.4.11].
+    for theme in _AQUARIUM_THEMES:
+        theme_colors = json.loads(_read(os.path.join(ROOT, *theme.split("/"))))["colors"]
+        for key in ("editor.background", "sideBar.background"):
+            bg = theme_colors[key]
+            for c in (teal, gold):
+                assert _contrast(c, bg) >= 3, (
+                    f"{c} على {key} {bg} ({theme.rsplit('/', 1)[-1]}): ‎{_contrast(c, bg):.2f}:1‎ دون ‎3:1‎ [BR-10]")
+    fish_mod = _patcher_module(_AQUARIUM_FISH_PATCHER, "_mihrab_patch_aquarium_fish")
+    water_mod = _patcher_module(_AQUARIUM_WATER_PATCHER, "_mihrab_patch_aquarium_water")
+    for mod in (fish_mod, water_mod):
+        assert mod.colors() == (teal, gold), f"المرقِّعُ لا يقرأ اللونين من BRANDING_AQUARIUM_TEAL/GOLD ({mod.colors()})"
+    snap = {t: _read(os.path.join(ROOT, "tests", "apply", "snapshot", *t.split("/")))
+            for t in (_AQUARIUM_FISH_TARGET, _AQUARIUM_WATER_TARGET)}
+    assert _aquarium_errors(snap[_AQUARIUM_FISH_TARGET], snap[_AQUARIUM_WATER_TARGET]), \
+        "اللقطةُ نفسُها تجتاز فحصَ الحوض المرقَّع — الفحصُ لا يعضّ"
+    out = {}
+    with tempfile.TemporaryDirectory() as tmp:
+        for patcher, target in ((_AQUARIUM_FISH_PATCHER, _AQUARIUM_FISH_TARGET),
+                                (_AQUARIUM_WATER_PATCHER, _AQUARIUM_WATER_TARGET)):
+            path = os.path.join(tmp, target.rsplit("/", 1)[-1])
+            with open(path, "w", encoding="utf-8", newline="") as f:
+                f.write(snap[target])
+            texts = []
+            for _ in range(2):
+                r = subprocess.run([sys.executable, "-B", os.path.join(ROOT, patcher), path], capture_output=True)
+                assert r.returncode == 0, f"{patcher} فشل على اللقطة: {r.stderr.decode('utf-8', 'replace')[:200]}"
+                texts.append(_read(path))
+            assert texts[0] == texts[1], f"{patcher} غيّر الملفَّ في تشغيله الثاني — ليس idempotent"
+            out[target] = texts[0]
+    errs = _aquarium_errors(out[_AQUARIUM_FISH_TARGET], out[_AQUARIUM_WATER_TARGET])
+    assert not errs, "الحوضُ المرقَّع [BR-10]: " + " · ".join(errs)
+    # ما لم يُقرأ لا يُرقَّع: سطرٌ غائبٌ أو مكرّر، أو لونُ قناةٍ في موضعٍ آخر، يُفشل المرقِّعَ لا يُرقِّع نصفَه.
+    fish, water = snap[_AQUARIUM_FISH_TARGET], snap[_AQUARIUM_WATER_TARGET]
+    stable = "\t[FishSpecies.Stable]: '#007ACC',\n"
+    glow = re.search(r"\tbackground: radial-gradient\(closest-side, rgba\(0, 122, 204[^\n]*\n", water).group(0)
+    for label, mod, broken in (
+            ("سطرُ نوعٍ غائب", fish_mod, fish.replace(stable, "", 1)),
+            ("سطرُ نوعٍ مكرّر", fish_mod, fish.replace(stable, stable + stable, 1)),
+            ("بلا SPECIES_COLOR", fish_mod, fish.replace("const SPECIES_COLOR", "const FISH_COLOR", 1)),
+            ("لونُ قناةٍ في موضعٍ آخر من السمك", fish_mod, fish + "\nconst GLOW = 'rgba(0, 122, 204, 0.4)';\n"),
+            ("لونُ قناةٍ سداسيٌّ بشفافيّة في السمك", fish_mod, fish + "\nconst GLOW = '#007ACC80';\n"),
+            ("وهجٌ غائب", water_mod, water.replace(glow, "", 1)),
+            ("وهجٌ مكرّر", water_mod, water.replace(glow, glow + glow, 1)),
+            ("لونُ قناةٍ في قاعدةٍ أخرى من الماء", water_mod, water + "\n.x { color: #007acc80; }\n"),
+            ("بنفسجيُّ الماء في قاعدةٍ أخرى", water_mod, water + "\n.x { color: rgb(188 63 188); }\n")):
+        assert broken != (fish if mod is fish_mod else water), f"حالةُ «{label}» لم تغيّر اللقطة — تغيّر الملفُّ في المنبع؟"
+        _t, err = mod.patch(broken)
+        assert err, f"المرقِّعُ يرقّع ملفًّا فيه «{label}» بدل أن يفشل [BR-10]"
+    # اللونان من colors() لا ثابتان في المرقِّعين: لونان آخران صالحان يبلغان مواضعَهما، وقيمةٌ ليست ‎#RRGGBB‎ تُفشلهما.
+    for mod, text, reach in ((fish_mod, fish, lambda o: (o.count("'#123456'"), o.count("'#654321'")) == (2, 1)),
+                             (water_mod, water, lambda o: (o.count("rgba(18, 52, 86,"), o.count("rgba(101, 67, 33,"))
+                              == (4, 3))):
+        saved = mod.colors
+        try:
+            mod.colors = lambda: ("#123456", "#654321")
+            other, err = mod.patch(text)
+            mod.colors = lambda: ("#123456", "gold")
+            _t, bad = mod.patch(text)
+        finally:
+            mod.colors = saved
+        assert not err and reach(other), f"{mod.__name__} لا يقرأ اللونين من colors() بمواضعهما ({err})"
+        assert bad, f"{mod.__name__} يقبل لونًا ليس ‎#RRGGBB‎ بدل أن يفشل"
+    inj = _read(os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    assert re.search(r"^@check\(.*\)\ndef _aquarium_shipped\(\):", inj, re.M), \
+        "لا شاهدَ L2 لسمك الحوض في check_injected.py [BR-10]"
+
+
+@check("مِجَسُّ L2 لسمك الحوض يعضّ على حزمٍ وهميّة (مرقَّعة · منبعيّة · نوعٌ بلونه · ماءٌ بلونه · قاعدةٌ غائبة · غياب) [BR-10]")
+def _l2_aquarium_selftest():
+    import contextlib
+    import importlib.util
+    import io
+    import shutil
+    import tempfile
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_aq", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    t, g = B.BRANDING_AQUARIUM_TEAL, B.BRANDING_AQUARIUM_GOLD
+    th, gh = t.lower()[1:], g.lower()[1:]
+    tr, gr = (",".join(map(str, _rgb3(c))) for c in (t, g))
+    # الشكلُ كما يكتبه المصغِّر (قِيس على حزمةٍ مبنيّة): التدرّجُ سداسيٌّ بشفافيّة، والوهجان rgba.
+    js_ok = f'x={{stable:"{t}",insiders:"{g}",exploration:"{t}"}};'
+    css_ok = (f".agents-aquarium-water{{opacity:0;background:linear-gradient(160deg,#{th}0f,#{th}0d 55%,#{gh}0a)}}"
+              ".agents-aquarium-water.visible{opacity:1}"
+              ".agents-aquarium-water:before,.agents-aquarium-water:after{content:\"\";position:absolute}"
+              f".agents-aquarium-water:before{{background:radial-gradient(closest-side,rgba({tr},.1),rgba({tr},.05) 35%,"
+              "transparent 75%)}"
+              f".agents-aquarium-water:after{{background:radial-gradient(closest-side,rgba({gr},.08),rgba({gr},.04) 35%,"
+              "transparent 75%)}"
+              "@media(prefers-reduced-motion:reduce){.agents-aquarium-water:before{animation:none}}")
+    tmp = tempfile.mkdtemp()
+    try:
+        L2.APP = tmp
+
+        def ok(js, css):
+            shutil.rmtree(os.path.join(tmp, "out"), ignore_errors=True)
+            for rel, text in ((L2._AQUARIUM_JS, js), (L2._AQUARIUM_CSS, css)):
+                if text is not None:
+                    p = os.path.join(tmp, *rel.split("/"))
+                    os.makedirs(os.path.dirname(p), exist_ok=True)
+                    with open(p, "w", encoding="utf-8", newline="") as f:
+                        f.write(text)
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    L2._aquarium_shipped()
+                return True
+            except AssertionError:
+                return False
+        js_up = 'x={stable:"#007ACC",insiders:"#24bfa5",exploration:"#E04F00"};'
+        cases = (
+            ("مرقَّعة", True, js_ok, css_ok),
+            ("المنبعُ كلُّه", False, js_up, css_ok.replace(f"#{th}0f", "#24bfa50f")),
+            ("نوعٌ بلون قناته", False, js_ok.replace(f'exploration:"{t}"', 'exploration:"#E04F00"'), css_ok),
+            ("ألوانُ السمك مكرّرة", False, js_ok + js_ok, css_ok),
+            ("الماءُ بأزرق Stable سداسيًّا", False, js_ok, css_ok.replace(f"#{th}0d 55%", "#007acc0d 55%")),
+            ("الوهجُ بأخضر Insiders ‏rgba", False, js_ok, css_ok.replace(f"rgba({tr},.05)", "rgba(36,191,165,.05)")),
+            ("وقفةُ تدرّجٍ رابعة بـhsl", False, js_ok,
+             css_ok.replace(f"#{gh}0a)", f"#{gh}0a,hsl(300 50% 49%/.05))", 1)),
+            ("وقفةُ تدرّجٍ رابعة بسداسيٍّ قصير", False, js_ok, css_ok.replace(f"#{gh}0a)", f"#{gh}0a,#07c)", 1)),
+            ("وهجٌ غائب", False, js_ok, css_ok.replace(".agents-aquarium-water:after{background:radial-gradient",
+                                                        ".agents-aquarium-water:after{background:none;x:radial", 1)),
+            ("لا ورقة", False, js_ok, None),
+            ("لا حزمة", False, None, css_ok),
+        )
+        for label, want, js, css in cases:
+            assert ok(js, css) == want, f"مِجَسُّ L2 لسمك الحوض {'يرفض' if want else 'يقبل'} حالةَ «{label}»"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    # تعبيرُ الألوان مكتوبٌ في L0 وL2 مستقلّين عمدًا؛ فيُقارَنان على نصٍّ واحدٍ بكلّ الصيغ.
+    sample = "#24bfa50f #007ACC rgba(0,122,204,.1) rgb(188 63 188) #1e8a79 rgba( 168 , 122 , 34 , .04)"
+    assert _aquarium_colours(sample) == L2._css_colours(sample), (
+        f"قارئا الألوان يختلفان بين L0 وL2: {_aquarium_colours(sample)} ≠ {L2._css_colours(sample)}")
+
+
 _GITHUB_HALO_PATCHER = "build/patch_github_auth_halo.py"
 _GITHUB_HALO_TARGET = "extensions/github-authentication/media/auth.css"
 # لونا هالة المنبع بأيّ صيغة (‏rgba/rgb بفواصل أو مسافات، أو سداسيّ)، ولونا روابطه.

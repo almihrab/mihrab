@@ -123,6 +123,16 @@
     "guard": "python tests/static/lint_patchers.py"
   },
   {
+    "id": "aq-gold-not-logo",
+    "file": "assets/branding/manifest.py",
+    "old": "BRANDING_AQUARIUM_GOLD = \"#A87A22\"",
+    "new": "BRANDING_AQUARIUM_GOLD = \"#A87A23\"",
+    "expect": "ليسا خطَّ القوس",
+    "why": "[BR-10] ذهبيُّ السمك يبتعد عن مؤشّر الشعار: لونٌ قريبٌ لا لونُ الهويّة.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
     "id": "br09-imperative",
     "file": "assets/branding/manifest.py",
     "old": "\"فتح المحرّر\", \"فتح نافذة المحرّر\")",
@@ -1152,6 +1162,86 @@
     "new": "\"\\t\\t\\t&& !this.layoutService.isVisible(Parts.SIDEBAR_PART); // \"",
     "expect": "activitybarPart.ts: أُضيف",
     "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] شريطُ الأنشطة الأيمن لا يحجز فجوتَه مع سمة محراب والشريطُ الجانبيّ ظاهر: الورقةُ ترسمها والشيفرةُ لا."
+  },
+  {
+    "id": "aq-fish-alpha-blind",
+    "file": "build/patch_aquarium_fish.py",
+    "old": "r\"#007acc(?:[0-9a-f]{2})?\\b|",
+    "new": "r\"#007acc\\b|",
+    "expect": "«لونُ قناةٍ سداسيٌّ بشفافيّة في السمك»",
+    "why": "[BR-10] مرقِّعُ السمك لا يعرف أزرقَ القناة بشفافيّة (‏#007ACC80): يُضاف في موضعٍ آخر فيُشحن.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "aq-fish-count-unchecked",
+    "file": "build/patch_aquarium_fish.py",
+    "old": "        if text.count(old) != 1:\n",
+    "new": "        if text.count(old) < 1:\n",
+    "expect": "«سطرُ نوعٍ مكرّر»",
+    "why": "[BR-10] مرقِّعُ السمك يقبل سطرًا مكرّرًا: يرقّع ملفًّا لم يقرأه كما قرأه.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "aq-fish-hardcoded",
+    "file": "build/patch_aquarium_fish.py",
+    "old": "    ours = colors()\n",
+    "new": "    ours = (\"#1E8A79\", \"#A87A22\")\n",
+    "expect": "لا يقرأ اللونين من colors()",
+    "why": "[BR-10] لونا السمك ثابتان في المرقِّع: تغييرُ جدول الهويّة لا يبلغ الحوض.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "aq-fish-insiders-teal",
+    "file": "build/patch_aquarium_fish.py",
+    "old": "(\"Insiders\", \"#24bfa5\", 1)",
+    "new": "(\"Insiders\", \"#24bfa5\", 0)",
+    "expect": "FishSpecies.Insiders",
+    "why": "[BR-10] النوعُ الثاني يأخذ التيل: يختفي ذهبيُّ المؤشّر من الحوض فيصير لونًا واحدًا لا لونَي الشعار.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "aq-fish-leftover-unchecked",
+    "file": "build/patch_aquarium_fish.py",
+    "old": "    left = VSCODE.search(text)\n",
+    "new": "    left = None\n",
+    "expect": "لونُ قناةٍ في موضعٍ آخر من السمك",
+    "why": "[BR-10] مرقِّعُ السمك لا يبحث عمّا بقي: لونُ قناةٍ أضافه المنبعُ في موضعٍ آخر يُشحن بلا خطأ.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "aq-water-glow-teal",
+    "file": "build/patch_aquarium_water.py",
+    "old": "\"\\tbackground: radial-gradient(closest-side, rgba({G}, 0.08), rgba({G}, 0.04) 35%, transparent 75%);\"",
+    "new": "\"\\tbackground: radial-gradient(closest-side, rgba({T}, 0.08), rgba({T}, 0.04) 35%, transparent 75%);\"",
+    "expect": "في الماء: 0 لا 1",
+    "why": "[BR-10] الوهجُ الثاني بالتيل: يذهب الذهبيُّ من الماء، فلا يحمل الماءُ لونَي السمك.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "aq-water-leftover-unchecked",
+    "file": "build/patch_aquarium_water.py",
+    "old": "    left = VSCODE.search(text)\n",
+    "new": "    left = None\n",
+    "expect": "لونُ قناةٍ في قاعدةٍ أخرى من الماء",
+    "why": "[BR-10] مرقِّعُ الماء لا يبحث عمّا بقي: قاعدةٌ أضافها المنبعُ بأزرق VS Code تُشحن بلا خطأ.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "aq-water-purple-unknown",
+    "file": "build/patch_aquarium_water.py",
+    "old": "                    r\"|rgba?\\(\\s*188\\s*[,\\s]\\s*63\\s*[,\\s]\\s*188\\b\"\n",
+    "new": "                    r\"\"\n",
+    "expect": "«بنفسجيُّ الماء في قاعدةٍ أخرى»",
+    "why": "[BR-10] مرقِّعُ الماء لا يعرف بنفسجيَّ المنبع بصيغة rgb: يبقى في قاعدةٍ أخرى بلا خطأ.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
   },
   {
     "id": "brand-auth-favicon-wrong-src",
@@ -6252,6 +6342,56 @@
     "new": "HERE = os.path.dirname(os.path.abspath(__file__))\nUP = os.path.normpath(os.path.join(HERE, os.path.pardir))\n",
     "expect": "[TST-02]",
     "why": "[TST-02] ‏`os.path.pardir` هو `os.pardir` نفسُه باسمٍ آخر، وكان النمطُ يعرف الثاني وحده (مراجعةُ الجولة الثالثة)."
+  },
+  {
+    "id": "aq-l2-hex-alpha-blind",
+    "file": "tests/bundle/check_injected.py",
+    "old": "for h in re.findall(r\"#([0-9a-fA-F]{6})(?:[0-9a-fA-F]{2})?(?![0-9a-fA-F])\", text)]\n    out += [tuple(int(x) for x in m) for m in re.findall(r\"rgba?\\(\\s*(\\d+)\\s*[,\\s]\\s*(\\d+)\\s*[,\\s]\\s*(\\d+)\", text)]\n    return out\n\n\n@check(\"هوية",
+    "new": "for h in re.findall(r\"#([0-9a-fA-F]{6})(?![0-9a-fA-F])\", text)]\n    out += [tuple(int(x) for x in m) for m in re.findall(r\"rgba?\\(\\s*(\\d+)\\s*[,\\s]\\s*(\\d+)\\s*[,\\s]\\s*(\\d+)\", text)]\n    return out\n\n\n@check(\"هوية",
+    "expect": "يقبل حالةَ «الماءُ بأزرق Stable سداسيًّا»",
+    "why": "[BR-10] L2 لا يقرأ السداسيَّ بشفافيّة: المصغِّرُ يكتب التدرّجَ هكذا، فيمرّ أزرقُ VS Code في الماء.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "aq-l2-rule-count",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    assert len(painted) == 3, (",
+    "new": "    assert len(painted) >= 2, (",
+    "expect": "يقبل حالةَ «وهجٌ غائب»",
+    "why": "[BR-10] L2 لا يشترط القواعدَ الثلاث: وهجٌ نُقل من الورقة يغيب عن القياس.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "aq-l2-species-unchecked",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    assert got == (teal, gold, teal), f\"",
+    "new": "    assert got, f\"",
+    "expect": "يقبل حالةَ «نوعٌ بلون قناته»",
+    "why": "[BR-10] L2 يجد كائنَ الألوان ولا يقارنه: سمكٌ بألوان القنوات يمرّ.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "aq-l2-unknown-colour-ignored",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    assert not unread, (",
+    "new": "    assert not unread or True, (",
+    "expect": "يقبل حالةَ «وقفةُ تدرّجٍ رابعة بـhsl»",
+    "why": "[BR-10] L2 لا يرى لونًا بصيغةٍ لا يقرؤها: وقفةٌ بـhsl أو سداسيٍّ قصير تُضاف إلى الماء فتمرّ.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "aq-l2-water-superset",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    assert seen == want, (",
+    "new": "    assert seen >= want, (",
+    "expect": "يقبل حالةَ «الماءُ بأزرق Stable سداسيًّا»",
+    "why": "[BR-10] L2 يشترط وجودَ لونَي الشعار لا انفرادَهما: ماءٌ فيه أزرقُ VS Code معهما يمرّ.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
   },
   {
     "id": "br09-l2-case-sensitive",
