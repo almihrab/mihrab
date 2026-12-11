@@ -254,8 +254,13 @@ def s51_upd01_update_feed(c):
             bad("releases.json:published ليس وقتًا UTC — المحدِّثُ لا يبدأ المهلةَ فلا يحدّث أبدًا [UPD-01]")
         common = {"name": ver, "version": rel.get("commit"), "productVersion": ver, "timestamp": ts}
         assets_root = rel["origin"].rstrip("/") + "/" + rel["base"].lstrip("/")
+        check(re.fullmatch(r"\d+\.\d+\.\d+", ver),
+              lambda: "releases.json:version %r ليس X.Y.Z — يحذف المحدِّثُ ما بعد الثالث فلا يرى التحديث [UPD-01]" % ver)
         for a in rel["assets"]:
             p = a["id"].split("-")
+            if p[0] in ("win", "linux") and len(p) < 3:
+                bad("معرّفُ أصلٍ بلا معماريّةٍ أو نوع: %r [UPD-01]" % a["id"])
+                continue
             if p[0] == "win" and p[2] == "setup":
                 want["stable/win32/%s/user/latest.json" % p[1]] = dict(
                     common, url=assets_root + a["file"], sha256hash=a["sha256"])

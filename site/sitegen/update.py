@@ -7,8 +7,11 @@
 - `url`: ما يُنزَّل — أو ما يُفتَح في المتصفّح حيث لا يثبّت المحدِّثُ شيئًا (أرشيفُ ويندوز ولينكس).
 - `version`: اسمُ الملفّ في ذاكرته المؤقّتة فقط (‏`getUpdatePackagePath`)؛ نضع فيه إيداعَ الإصدار.
 - `productVersion`: ما يُقارَن بإصدار المثبَّت (‏semver) — رقمُ الإصدار نفسُه.
-- `sha256hash`: يُقابَل به المنزَّلُ قبل تشغيله. **بصمةٌ على الموقع وملفٌّ على GitHub**: من
-  يعبث بأحدهما وحده لا يمرّر مثبِّتًا.
+- `sha256hash`: يُقابَل به المنزَّلُ قبل تشغيله. البصمةُ على الموقع والملفُّ على GitHub، فهي تكشف
+  العبثَ **بملفّ GitHub وحده**. أمّا من يملك الموقعَ فيملك `url` و`sha256hash` معًا — بل يحذف البصمةَ
+  فيتخطّى المحدِّثُ الفحصَ كلَّه (‏`update.sha256hash ? checksum : undefined`). **فالثقةُ كلُّها في
+  الموقع** حتّى يرفض المحدِّثُ `url` خارج أصل `downloads` وتغذيةَ مثبِّتٍ بلا بصمة، ويتحقّق من
+  التوقيع بعد SignPath — شروطٌ قبل أن يصير `updateUrl` غيرَ null [UPD-02].
 - `timestamp`: بدايةُ مهلة `update.minReleaseAge` بالمللي ثانية. تغذيةٌ بلا وقتٍ **يرفضها
   المحدِّثُ صامتًا** حين تكون المهلةُ غيرَ صفر — فلا تحديثَ أبدًا ولا خطأ.
 
@@ -30,6 +33,9 @@ _SHA = re.compile(r"[0-9a-f]{64}")
 _COMMIT = re.compile(r"[0-9a-f]{40}")
 _WIN = re.compile(r"win-(x64|arm64)-(setup|zip)")
 _LINUX = re.compile(r"linux-(x64|arm64)-\w+")
+# معرّفٌ لويندوز أو لينكس لا يطابق ما سبق يُفشل البناء: تجاهلُه يترك منصّةً بلا تغذيةٍ صامتًا،
+# وتسميتُه كما هي تخطئ ما يطلبه المحدِّث (‏`process.arch`: ‏`arm` لا `armhf`).
+_KNOWN_FAMILY = re.compile(r"(win|linux)-.*")
 
 
 class UpdateFeedError(Exception):
@@ -46,7 +52,9 @@ def _timestamp_ms(published):
     if not m:
         raise UpdateFeedError("‏`published` ليس وقتًا UTC بصيغة YYYY-MM-DDTHH:MM:SSZ: %r" % published)
     y, mo, d, h, mi, s = (int(g) for g in m.groups())
-    if not (1 <= mo <= 12 and 1 <= d <= 31 and h < 24 and mi < 60 and s < 60):
+    leap = y % 4 == 0 and (y % 100 != 0 or y % 400 == 0)
+    mdays = (31, 29 if leap else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
+    if not (1 <= mo <= 12 and 1 <= d <= mdays[mo - 1] and h < 24 and mi < 60 and s < 60):
         raise UpdateFeedError("‏`published` خارجَ المدى: %r" % published)
     # أيّامٌ منذ 1970-01-01 للتقويم الغريغوريّ (خوارزميّةُ days_from_civil).
     y -= mo <= 2
@@ -64,6 +72,9 @@ def build_feeds(releases, download_page):
     assets = releases.get("assets") or []
     if not (version and assets):
         return {}
+    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+        raise UpdateFeedError("الإصدار %r ليس X.Y.Z: ‏normalizeVersion يحذف ما بعد الثالث فلا يرى أحدٌ التحديث"
+                              % version)
     commit = releases.get("commit") or ""
     if not _COMMIT.fullmatch(commit):
         raise UpdateFeedError("‏`commit` ليس بصمةَ إيداعٍ كاملة: %r — يكتبه publish_release.sh" % commit)
@@ -87,4 +98,6 @@ def build_feeds(releases, download_page):
             m = _LINUX.fullmatch(aid)
             if m:
                 feeds["%s/linux/%s/latest.json" % (QUALITY, m.group(1))] = dict(base, url=download_page)
+            elif _KNOWN_FAMILY.fullmatch(aid):
+                raise UpdateFeedError("%s: معرّفٌ لا تعرف التغذيةُ وجهتَه — أضِفه إلى update.py" % aid)
     return feeds
