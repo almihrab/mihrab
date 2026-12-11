@@ -88,6 +88,61 @@ BRANDING_SESSIONS_ASSETS = [
     ("assets/branding/sessions/mihrab-sessions-icon.svg", "src/vs/sessions/browser/media/sessions-icon.svg"),
 ]
 
+# نصوصُ نافذة الوكلاء التي تسمّي «VS Code» تعني نافذةَ المحرّر [BR-09]. تطبيعُ الاسم وحده يُخرج «فتح محراب» من داخل
+# محراب نفسِه، و«Return to محراب Editor» بالإنجليزيّة لأنّها بلا ترجمة؛ فتُقال «المحرّر» بالمصدر كبقيّة أوامر
+# الواجهة. ‏(وحدةٌ كما في ‎nls.keys.json‎، مفتاح، الإنجليزيّةُ في المنبع، العربيّةُ المخبوزة). العربيّةُ في
+# ‏build/mihrab_ar_supplement.json، إلّا `openInVSCode` ففي حزمة اللغة (والمفتاحُ يفوز على النصّ في الخَبز).
+# والملفُّ التكميليّ عامٌّ بالنصّ لا بالوحدة: «Open in VS Code» وأخواتُه تُترجَم «المحرّر» في كلّ وحدةٍ بلا ترجمة.
+# قِيس على بناءٍ حقيقيّ: لا يحملها اليومَ إلّا وحداتُ الوكلاء والصوت (تغيّرت 9 نصوصٍ من 28021).
+# يقرؤه L0 (يشغّل الخَبزَ نفسَه على شجرةٍ صغيرة، ويقابل المنبع) وL2 (‏nls.messages.json المشحون: صفوفُ ‎vs/sessions‎
+# كلُّها مطلوبة، وصفّا ‎agentsVoice‎ يُقاسان إن شُحنت وحدتاهما، فمكوّناتُ الصوت ليست في الحزمة المكتبيّة اليوم).
+_EDITOR = ("العودة إلى المحرّر", "فتح في نافذة المحرّر", "فتح في المحرّر", "فتح المحرّر", "فتح نافذة المحرّر")
+BRANDING_AGENTS_EDITOR_TEXTS = [
+    ("vs/sessions/browser/sessionsSignInDialog", "sessions.returnToVSCodeEditor", "Return to VS Code Editor", _EDITOR[0]),
+    ("vs/sessions/browser/widget/openInVSCodeWidget", "openInVSCodeHover", "Open in VS Code Editor Window", _EDITOR[1]),
+    ("vs/sessions/contrib/applyCommitsToParentRepo/browser/applyChangesToParentRepo", "openInVSCode", "Open in VS Code",
+     _EDITOR[2]),
+    ("vs/sessions/contrib/policyBlocked/browser/sessionsPolicyBlocked", "policyBlocked.openVSCode", "Open VS Code", _EDITOR[3]),
+    ("vs/sessions/contrib/policyBlocked/browser/sessionsPolicyBlocked", "managedSettingsRefresh.openVSCode", "Open VS Code",
+     _EDITOR[3]),
+    # المفتاحُ نفسُه بنصٍّ آخر في وحدةٍ لا تعرفها الحزمة: يأخذ ترجمتَها بارتداد المفتاح (وكان «فتح في محراب»).
+    ("vs/sessions/electron-browser/actions/vscodeActions", "openInVSCode", "Open in Editor", _EDITOR[2]),
+    ("vs/sessions/electron-browser/actions/vscodeActions", "openVSCodeWindow", "Open VS Code Window", _EDITOR[4]),
+    ("vs/sessions/electron-browser/actions/vscodeActions", "returnToVSCodeEditor", "Return to VS Code Editor", _EDITOR[0]),
+    ("vs/sessions/electron-browser/actions/vscodeActions", "shouldShowReturnToVSCodeEditor",
+     "Check Whether to Show Return to VS Code Editor", "التحقّق من إظهار أمر العودة إلى المحرّر"),
+    ("vs/workbench/contrib/agentsVoice/browser/components/confirmationComponent", "agentsVoice.openInVSCode",
+     "Open in VS Code", _EDITOR[2]),
+    ("vs/workbench/contrib/agentsVoice/browser/components/sessionListComponent", "agentsVoice.openInVSCode",
+     "Open in VS Code", _EDITOR[2]),
+]
+
+# ونصوصُها الباقية التي تسمّي «VS Code» تعني المنتجَ نفسَه («لا تُحرَّر في VS Code»، «VS Code pet»…)، فتطبيعُ الاسم
+# إلى «محراب» صادقٌ فيها، وأغلبُها بلا ترجمةٍ عربيّة بعد (فجوةُ ترجمة، لا هويّة) [BR-09]. ‏(وحدة، مفتاح). يقرؤه L2:
+# كلُّ نصٍّ مشحونٍ من ‎vs/sessions/‎ إنجليزيّتُه تسمّي «VS Code» إمّا في الجدول أعلاه أو هنا، فنصٌّ جديدٌ من المنبع
+# يُحمِّر حتّى يُقرَّر: أيعني المحرّرَ أم المنتج.
+BRANDING_AGENTS_PRODUCT_TEXTS = [
+    ("vs/sessions/common/sessionApplication", "application.vscode"),
+    ("vs/sessions/contrib/accountMenu/browser/chatPetAchievementBadges", "sessionsChatPetBadgeHatSelected"),
+    ("vs/sessions/contrib/automations/browser/providerAutomationService", "automationStopUnavailable"),
+    ("vs/sessions/contrib/chat/browser/chat.contribution", "chat.agentSessions.backgroundType.codicons.detail"),
+    ("vs/sessions/contrib/chat/browser/newChatWidget", "petAction"),
+    ("vs/sessions/contrib/chat/browser/sessionsChatAccessibilityHelp", "sessionsChat.remoteConnections"),
+    ("vs/sessions/contrib/chat/browser/sessionsChatAccessibilityHelp", "sessionsChat.sessionCreationFilters"),
+    ("vs/sessions/contrib/chat/browser/sessionsChatAccessibilityHelp", "sessionsChat.sessionFilters"),
+    ("vs/sessions/contrib/chat/browser/sessionsChatAccessibilityHelp", "sessionsChat.vscodePet"),
+    ("vs/sessions/contrib/chat/browser/slashCommands", "slashCommand.vscodePet"),
+    ("vs/sessions/contrib/providers/agentHost/browser/agentHostAutomationStore", "agentHostAutomation.customSchedule"),
+    ("vs/sessions/contrib/providers/agentHost/browser/agentHostAutomationStore", "agentHostAutomation.syncedCustomizationDescription"),
+    ("vs/sessions/contrib/providers/agentHost/browser/agentHostAutomationStore", "agentHostAutomation.syncedCustomizations"),
+    ("vs/sessions/contrib/providers/copilotChatSessions/browser/cloudAutomationStore", "cloudAutomations.customSchedule"),
+    ("vs/sessions/contrib/providers/copilotChatSessions/browser/cloudAutomationStore", "cloudAutomations.unsupportedEdit"),
+    ("vs/sessions/contrib/providers/remoteAgentHost/browser/remoteAgentHost.contribution", "chat.remoteAgentHosts"),
+    ("vs/sessions/contrib/providers/remoteAgentHost/electron-browser/devContainerAgentHostConnector.contribution", "devContainerAgentHost.unsupportedHost"),
+    ("vs/sessions/contrib/sessions/browser/views/automationsAccessibility", "automationsCustomView.help.cloudHistory"),
+    ("vs/sessions/contrib/sessions/browser/views/automationsView", "automationRunStopUnavailable"),
+]
+
 # صفحةُ إتمام الدخول التي يفتحها امتدادُ GitHub للمصادقة في المتصفّح (‏authServer.ts يخدم ‎media/‎ كما هي:
 # ‏index.html فيها ‎<img src="code-icon.svg">‎، والمتصفّحُ يطلب ‎/favicon.ico‎ لتبويبها من تلقاء نفسه).
 # (مصدر, وجهة في شجرة vscode). تُشحن بلا تصغير، فيقيسها L2 بايتيًّا. امتدادُ Microsoft ليس هنا عمدًا:

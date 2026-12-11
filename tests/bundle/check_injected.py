@@ -1079,6 +1079,46 @@ def _ms_loopback_shipped():
     assert not left, f"نصٌّ إنجليزيٌّ أو اتّجاهٌ من اليسار باقٍ في صفحة Microsoft المحزومة: {left}"
     print(f"  ↳ {_MS_LOOPBACK_BUNDLE.rsplit('/', 1)[-1]}: القوس · «{name}» · {site} · ‎lang=ar dir=rtl‎")
 
+
+# اسمُ VS Code مكتوبًا في الإنجليزيّة: بأيّ حالةٍ للأحرف (‏«/vscode-pet»)، وباسمه الكامل. أمّا ما يُدرج الاسمَ وقتَ
+# التشغيل (‏`"Open in {0}"` مع nameShort) فلا يُرى في النصّ: مؤجَّلٌ معلَن [BR-09].
+_VSCODE_NAMED = re.compile(r"(?i)\bVS ?Code\b|Visual Studio Code")
+
+
+@check("نصوصُ نافذة الوكلاء التي تعني المحرّر في الحزمة = «المحرّر» بالمصدر، لا «محراب» ولا إنجليزيّة [BR-09]")
+def _agents_editor_texts_shipped():
+    # تُقاس المصفوفةُ المخبوزة لا الملفُّ التكميليّ: مفتاحُ حزمة اللغة يفوز على نصّه، وارتدادُ المفتاح يعبر الوحدات.
+    out = os.path.join(APP, "out")
+    keys = json.loads(_readtext(os.path.join(out, "nls.keys.json")))
+    msgs = json.loads(_readtext(os.path.join(out, "nls.messages.json")))
+    assert sum(len(ks) for _m, ks in keys) == len(msgs), "nls.keys.json لا يصف nls.messages.json — لا يُقاس بخريطةٍ لا تطابق"
+    # الإنجليزيّةُ الأصليّة: يحفظها الخَبزُ بجوار المخبوزة قبل أن يكتب فوقها.
+    en_path = os.path.join(out, "nls.messages.en.json")
+    assert os.path.isfile(en_path), "لا out/nls.messages.en.json — لم يجرِ الخَبزُ، أو تغيّر ما يحفظه"
+    en = json.loads(_readtext(en_path))
+    assert len(en) == len(msgs), f"nls.messages.en.json فيه {len(en)} رسالةً والمخبوزةُ {len(msgs)}"
+    want = {(mod, key): ar for mod, key, _en, ar in B.BRANDING_AGENTS_EDITOR_TEXTS}
+    product = set(B.BRANDING_AGENTS_PRODUCT_TEXTS)
+    got, unknown, i = {}, [], 0
+    for mod, ks in keys:
+        for key in ks:
+            if (mod, key) in want:
+                got[(mod, key)] = msgs[i]
+            elif mod.startswith("vs/sessions/") and _VSCODE_NAMED.search(en[i]) and (mod, key) not in product:
+                unknown.append(f"{mod.rsplit('/', 1)[-1]} ‏{key}: «{en[i][:60]}» ← «{msgs[i][:60]}»")
+            i += 1
+    # اكتمالٌ لا جدولٌ فقط: نصٌّ جديدٌ من المنبع يسمّي «VS Code» في النافذة يُقرَّر قبل أن يُشحن.
+    assert not unknown, ("نصوصٌ في نافذة الوكلاء تسمّي «VS Code» ولم يُقرَّر أتعني المحرّرَ أم المنتج — أضِفها إلى "
+                         "BRANDING_AGENTS_EDITOR_TEXTS (وعربيّتَها) أو BRANDING_AGENTS_PRODUCT_TEXTS [BR-09]:\n    "
+                         + "\n    ".join(unknown))
+    # صفوفُ نافذة الوكلاء مطلوبةٌ كلُّها؛ وصفّا الصوت (‏vs/workbench) يُقاسان إن شُحنت وحدتاهما.
+    missing = [k for (m, k) in want if m.startswith("vs/sessions/") and (m, k) not in got]
+    assert not missing, f"مفاتيحُ نافذة الوكلاء غائبةٌ من nls.keys.json المشحون: {missing} — تغيّرت وحداتُها فلا يُقاس النصّ"
+    bad = [f"{m.rsplit('/', 1)[-1]} ‏{k}: «{v}» لا «{want[(m, k)]}»" for (m, k), v in got.items() if v != want[(m, k)]]
+    assert not bad, "نصوصُ نافذة الوكلاء في الحزمة لا تقول «المحرّر»:\n    " + "\n    ".join(bad)
+    print(f"  ↳ nls.messages.json: {len(got)}/{len(want)} نصًّا «المحرّر» (‏{len(want) - len(got)} من وحداتٍ لم تُشحن)")
+
+
 @check("سمات محراب: مشحونة (داكنة + فاتحة) + الافتراضيّة معلَنة")
 def _themes_shipped():
     d = os.path.join(APP, "extensions", "mihrab-themes")
