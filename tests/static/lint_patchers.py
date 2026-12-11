@@ -6256,8 +6256,9 @@ def _l0_jobs():
 
 def _in_parallel(calls):
     """⇒ نتائجُ `calls` (دوالُّ بلا وسائط) **بترتيبها**، على `_l0_jobs()` خيطًا. لكلّ تشغيلٍ مجلّدُه المؤقّت ولا
-    يكتب مشتركًا، فالتوازي لا يغيّر النتيجة؛ وعلى ويندوز يوفّر انتظارَ Git Bash (‏~7–14 ث للتشغيل). التوكيداتُ
-    تبقى عند المنادي في الخيط الرئيسيّ فيراها شاهدُ التفعيل، واستثناءُ خيطٍ يصعد من `result()` كما هو."""
+    يكتب مشتركًا، فالتوازي لا يغيّر النتيجة؛ وعلى ويندوز يوفّر انتظارَ Git Bash (‏~7–14 ث للتشغيل). وشاهدُ التفعيل
+    يرى الخيوطَ كلَّها (‏sys.monitoring)، فتوكيدٌ في نداءٍ عاملٍ يشهد لفحصه؛ وإبقاءُ التوكيدات عند المنادي أوضحُ لا شرط.
+    واستثناءُ خيطٍ يصعد من `result()` كما هو."""
     import concurrent.futures
     jobs = _l0_jobs()
     if jobs == 1:
@@ -11879,8 +11880,8 @@ WITNESS_ROOTS = [os.path.join(ROOT, "tests")]
 
 
 def _witness_tracker():
-    """⇒ (هل يُتتبَّع ملفُّ الإطار؟، أسطرُ التوكيد فيه). كلاهما مُخزَّنٌ لكلّ `co_filename`، لأنّ المتتبِّع
-    يُستدعى عند كلّ نداء. وأسطرُ التوكيد تُقرأ **عند أوّل تتبُّعٍ للملفّ** لا بعد الفحص: فحصٌ يكتب وحدةً
+    """⇒ (هل يُتتبَّع ملفُّ الإطار؟، أسطرُ التوكيد فيه). كلاهما مُخزَّنٌ لكلّ `co_filename`، لأنّ الشاهد
+    يُستدعى لكلّ موضعٍ في كلّ فحص. وأسطرُ التوكيد تُقرأ **عند أوّل تتبُّعٍ للملفّ** لا بعد الفحص: فحصٌ يكتب وحدةً
     مؤقّتةً ثمّ يحذفها يبقى مشهودًا بما نفّذ فيها. و‏`abspath` لـ`co_filename` نسبيٍّ (‏`-m` أو مدخلٌ نسبيّ
     في ‏`sys.path`)، و‏`.py` شرطٌ يُسقط الأسماءَ الوهميّة (‏`<string>` و`<frozen …>`) التي يجعلها
     ‏`abspath` تحت المجلّد الحاليّ. والمسارُ النسبيّ يُحَلّ من المجلّد الحاليّ عند أوّل رؤيةٍ ويُخزَّن:
@@ -11903,39 +11904,64 @@ def _witness_tracker():
     return is_tracked, asserts_of
 
 
+WITNESS_TOOL = "mihrab-L0-witness"
+
+
 # ───────────────────────── المشغّل ─────────────────────────
 def main():
     print("═══ L0: فحص ساكن لطبقة الرقعة ═══")
     is_tracked, asserts_of = _witness_tracker()
     failed = 0
     silent, needless = [], []
-    for name, fn in _checks:
-        hit = set()  # (الملفّ، السطر) لكلّ سطرٍ نُفِّذ في ملفٍّ متتبَّع
+    # ‏الشاهدُ بـ`sys.monitoring` (بايثون 3.12) لا بـ`sys.settrace`: حدثُ السطر يُطلَق **مرّةً لكلّ موضع** ثمّ
+    # يُطفأ (‏DISABLE)، و`restart_events()` قبل كلّ فحصٍ يعيده — فمجموعةُ (الملفّ، السطر) هي نفسُها، بلا ثمنِ
+    # نداءٍ على كلّ سطرٍ يُنفَّذ. قِيس: مظهرُ الزجاج ‎265→46‎ ثانية ولونُ التطبيق ‎92→11‎، والمجموعتان متطابقتان
+    # في كلّ فحصٍ قِيس. وخلافًا لـ`settrace` يرى الخيوطَ كلَّها: توكيدٌ في خيطٍ يُنتظَر داخل الفحص يشهد له —
+    # فلا يترك فحصٌ خيطًا حيًّا بعده (يُحتسَب ما ينفّذه لفحصٍ لاحق). ويرى الإطارَ الجاريَ أيضًا، وهو ما لم يره
+    # ‏`settrace`: أسطرُ ‏main() نفسِها لا تُسجَّل، وإلّا شهد توكيدٌ يُضاف هنا لكلّ فحص. و‏`restart_events()` عامٌّ
+    # للأدوات كلّها: يعيد ما أطفأه مُغطٍّ (‏COVERAGE_CORE=sysmon) — أبطأُ له لا أخطأ.
+    assert hasattr(sys, "monitoring"), "L0 يحتاج بايثون ‎3.12+‎ (‏sys.monitoring لشاهد التفعيل)"
+    mon = sys.monitoring
+    # ‏3 و4 غيرُ محجوزين، ثمّ ما سواهما؛ و0 (المُنقِّح) آخرًا فلا يُرفَض مُنقِّحٌ يتّصل بعدنا.
+    tool = next((i for i in (3, 4, 2, 5, 1, 0) if mon.get_tool(i) is None), None)
+    assert tool is not None, "لا مُعرِّفَ أداةٍ حرٌّ في sys.monitoring لشاهد التفعيل (مُغطٍّ أو مُنقِّحٌ يحجزها كلَّها؟)"
+    mon.use_tool_id(tool, WITNESS_TOOL)
+    hit = set()  # (الملفّ، السطر) لكلّ سطرٍ نُفِّذ في ملفٍّ متتبَّع — في الفحص الجاري
+    own = main.__code__
 
-        def _tr(frame, event, arg, _hit=hit):
-            if not is_tracked(frame.f_code.co_filename):
-                return None
-            if event == "line":
-                _hit.add((frame.f_code.co_filename, frame.f_lineno))
-            return _tr
+    def _line(code, line):
+        if code is not own and is_tracked(code.co_filename):
+            hit.add((code.co_filename, line))
+        return mon.DISABLE
 
-        sys.settrace(_tr)
-        before = len(_upstream_skips)
-        try:
-            fn()
-            sys.settrace(None)
-            print(f"  ✅ {name}")
-            for why in dict.fromkeys(_upstream_skips[before:]):
-                print(f"       ⏭️  لم يُقَس لغياب المنبع: {why}")
-            witnessed = any(n in asserts_of(f) for f, n in hit)
-            if not witnessed and name not in ASSERT_FREE_WAIVERS:
-                silent.append(name)
-            elif witnessed and name in ASSERT_FREE_WAIVERS:
-                needless.append(name)
-        except Exception as e:  # noqa: BLE001
-            sys.settrace(None)
-            failed += 1
-            print(f"  ❌ {name}\n       {type(e).__name__}: {e}")
+    mon.register_callback(tool, mon.events.LINE, _line)
+    try:
+        for name, fn in _checks:
+            hit.clear()
+            before = len(_upstream_skips)
+            mon.restart_events()
+            mon.set_events(tool, mon.events.LINE)
+            try:
+                fn()
+                mon.set_events(tool, 0)
+                print(f"  ✅ {name}")
+                for why in dict.fromkeys(_upstream_skips[before:]):
+                    print(f"       ⏭️  لم يُقَس لغياب المنبع: {why}")
+                witnessed = any(n in asserts_of(f) for f, n in hit)
+                if not witnessed and name not in ASSERT_FREE_WAIVERS:
+                    silent.append(name)
+                elif witnessed and name in ASSERT_FREE_WAIVERS:
+                    needless.append(name)
+            except Exception as e:  # noqa: BLE001
+                mon.set_events(tool, 0)
+                failed += 1
+                print(f"  ❌ {name}\n       {type(e).__name__}: {e}")
+    finally:
+        # ‏في 3.12 لا يمسح ‏free_tool_id أحداثَ المُعرِّف ولا نداءَه (‏clear_tool_id من 3.14): أداةٌ تحجزه بعدنا
+        # وتطلب LINE كانت ستوقظ نداءَنا.
+        mon.set_events(tool, 0)
+        mon.register_callback(tool, mon.events.LINE, None)
+        mon.free_tool_id(tool)
     print(f"─── {len(_checks) - failed}/{len(_checks)} نجحت ───")
     if _upstream_skips:
         print(f"  ⏭️  لم يُقَس لغياب `.upstream`: {len(dict.fromkeys(_upstream_skips))} — "

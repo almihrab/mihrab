@@ -30,6 +30,16 @@
     "why": "أسطرُ التوكيد تُقرأ بعد الفحص لا عند أوّل تتبُّع: وحدةٌ مؤقّتةٌ نفّذ فيها الفحصُ توكيدَه ثمّ حذفها تُعلَن صامتة."
   },
   {
+    "id": "witness-callback-left-registered",
+    "guardFile": "tests/static/test_activation_witness.py",
+    "guard": "python tests/static/test_activation_witness.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        mon.register_callback(tool, mon.events.LINE, None)\n",
+    "new": "",
+    "expect": "يفكّ نداءَ السطر",
+    "why": "‏free_tool_id في 3.12 لا يمسح النداء: أداةٌ تحجز المُعرِّفَ بعد L0 (مُغطٍّ في العمليّة نفسها) وتطلب LINE توقظ نداءَ الشاهد على كلّ سطر."
+  },
+  {
     "id": "witness-default-root-narrowed",
     "guardFile": "tests/static/test_activation_witness.py",
     "guard": "python tests/static/test_activation_witness.py",
@@ -40,6 +50,16 @@
     "why": "الجذرُ يضيق إلى ‏tests/static: بعد التقسيم تُعلَن فحوصُ وحدةٍ في مجلّدٍ آخر تحت ‏tests/ صامتةً زورًا، ولا يرى L0 ذلك اليوم."
   },
   {
+    "id": "witness-hits-not-cleared",
+    "guardFile": "tests/static/test_activation_witness.py",
+    "guard": "python tests/static/test_activation_witness.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            hit.clear()\n",
+    "new": "",
+    "expect": "مصدرٌ ليس ‎.py تحت الجذر ⇒ صامت",
+    "why": "مجموعةُ الأسطر المنفَّذة واحدةٌ للفحوص كلّها ولا تُفرَّغ قبل كلّ فحص: ما بعد أوّل فحصٍ مشهود يُعَدّ مشهودًا بتوكيدات غيره، فلا يُعلَن صامتٌ بعده."
+  },
+  {
     "id": "witness-line-without-file",
     "guardFile": "tests/static/test_activation_witness.py",
     "guard": "python tests/static/test_activation_witness.py",
@@ -48,6 +68,16 @@
     "new": "any(n in set().union(*map(asserts_of, {f for f, _ in hit})) for f, n in hit)",
     "expect": "فحصٌ بلا توكيد ⇒ صامت",
     "why": "رقمُ السطر يُقارَن بتوكيدات كلّ الملفّات المتتبَّعة لا بتوكيدات ملفّه: سطرٌ عاديّ يوافق رقمُه توكيدًا في ملفٍّ آخر يشهد لفحصٍ لا يتوكّد شيئًا."
+  },
+  {
+    "id": "witness-main-frame-recorded",
+    "guardFile": "tests/static/test_activation_witness.py",
+    "guard": "python tests/static/test_activation_witness.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        if code is not own and is_tracked(code.co_filename):\n",
+    "new": "        if is_tracked(code.co_filename):\n",
+    "expect": "أسطرُ main() نفسِها لا تشهد",
+    "why": "‏sys.monitoring يرى إطارَ main() الجاريَ (‏settrace لم يره): بلا استثنائه تُسجَّل أسطرُه لكلّ فحص، فتوكيدٌ يُضاف فيه بين تشغيل الأحداث و‏fn() يشهد لكلّ فحصٍ صامت."
   },
   {
     "id": "witness-needless-waiver-ignored",
@@ -70,6 +100,16 @@
     "why": "‏co_filename النسبيّ (‏-m أو مدخلٌ نسبيّ في sys.path) لا يُقارَن بالجذر المطلق، فيُعلَن فحصُه صامتًا زورًا."
   },
   {
+    "id": "witness-restart-dropped",
+    "guardFile": "tests/static/test_activation_witness.py",
+    "guard": "python tests/static/test_activation_witness.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            mon.restart_events()\n",
+    "new": "",
+    "expect": "توكيدٌ مرّ به فحصٌ سابق",
+    "why": "الموضعُ يُطفأ بعد أوّل حدث (‏DISABLE) ولا يُعاد قبل الفحص التالي: توكيدٌ في مساعدٍ مشترك يشهد لأوّل فحصٍ يمرّ به وحده، فيُعلَن ما بعده صامتًا زورًا."
+  },
+  {
     "id": "witness-root-without-sep",
     "guardFile": "tests/static/test_activation_witness.py",
     "guard": "python tests/static/test_activation_witness.py",
@@ -78,6 +118,16 @@
     "new": "os.path.normcase(os.path.abspath(r)) for r in WITNESS_ROOTS",
     "expect": "مجلّدٌ شقيقٌ يشارك الجذرَ بادئتَه",
     "why": "الجذرُ بلا فاصلٍ في آخره بادئةُ نصٍّ لا مجلّد: ‏tests_old/ أو ‏tests-out/ تُتتبَّع كأنّها من الطقم."
+  },
+  {
+    "id": "witness-tool-not-freed",
+    "guardFile": "tests/static/test_activation_witness.py",
+    "guard": "python tests/static/test_activation_witness.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        mon.free_tool_id(tool)\n",
+    "new": "",
+    "expect": "يُعيد مُعرِّفَ أداة المراقبة",
+    "why": "main() يحجز مُعرِّفَ أداةٍ في sys.monitoring ولا يعيده: كلُّ نداءٍ في العمليّة نفسِها يحجز آخر، والسادسُ لا يجد مُعرِّفًا."
   },
   {
     "id": "witness-tracks-everything",
@@ -104,8 +154,8 @@
     "guardFile": "tests/static/test_activation_witness.py",
     "guard": "python tests/static/test_activation_witness.py",
     "file": "tests/static/lint_patchers.py",
-    "old": "if not is_tracked(frame.f_code.co_filename):",
-    "new": "if frame.f_code.co_filename != __file__:",
+    "old": "and is_tracked(code.co_filename):",
+    "new": "and code.co_filename == __file__:",
     "expect": "توكيدٌ في مساعدٍ بوحدةٍ ثانية",
     "why": "الشاهدُ يعود إلى تتبّع ملفّه وحده: فحصٌ نُقل إلى وحدةٍ أخرى يُعلَن صامتًا زورًا، وهو ما يمنع تقسيمَ lint_patchers.py حسب الموضوع."
   }
