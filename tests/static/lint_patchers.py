@@ -566,6 +566,11 @@ _GLASS_GATE = (".monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mi
                ".mihrab-mihrab-themes-themes-mihrab-light-color-theme-json)")
 
 
+# ‏٧أ: شريطُ النافذة غير النشطة والمؤشّرُ على الإغلاق — التعتيمُ فيه ينتقل من الحاوية إلى ما فيها.
+_INACTIVE_CLOSE_HOVER = (".part.titlebar.mihrab-titlebar-card.inactive:not(.menubar-focused)"
+                         ":has(> .titlebar-container > .titlebar-right > .window-controls-container > .window-icon.window-close:hover)")
+
+
 def _gated_rules(body):
     """قواعدُ الورقة المبوَّبة بالسمتين: ‏[(ذيلُ المحدِّد بعد البوّابة، التصريحات)] لكلّ محدِّدٍ في القائمة."""
     out = []
@@ -944,6 +949,18 @@ def _titlebar_statusbar_pills():
     assert corner == [{"content": "''", "position": "absolute", "-webkit-app-region": "no-drag", "inset": "-200px 0 0"}], (
         f"الأزرارُ في المكبَّرة لا تبلغ أعلى الشاشة (طبقةٌ بلا رسمٍ ‎200px‎ لا تُسحَب، بحال هذه النافذة): {corner}")
     assert not [t for t, _d in rules if ".maximized" in t], "قاعدةٌ بـ‏.maximized على القشرة — يتبع آخرَ نافذةٍ كُبِّرت لا هذه"
+    # والإغلاقُ أحمرُ كاملٌ في النافذة غير النشطة: الحاويةُ ‏1 ما دام المؤشّرُ عليه، والتعتيمُ ‏0.6 على كلّ ما فيها غيرَه —
+    # كلُّ قاعدةٍ بتصريحها وحدَه، ولا قاعدةَ أخرى في الشريط تمسّ التعتيم.
+    IN = WP.replace(".part.titlebar.mihrab-titlebar-card >", _INACTIVE_CLOSE_HOVER + " >", 1)
+    want_op = {IN: "1", IN + "::before": "0.6", IN + " > :not(.titlebar-right)": "0.6",
+               IN + " > .titlebar-right > :not(.window-controls-container)": "0.6",
+               IN + " > .titlebar-right > .window-controls-container::before": "0.6",
+               IN + " > .titlebar-right > .window-controls-container > .window-icon:not(.window-close)": "0.6"}
+    got_op = [(t, {k: flat(x) for k, x in d.items()}) for t, d in rules if ".part.titlebar" in t and "opacity" in d]
+    assert sorted(got_op) == sorted((t, {"opacity": v}) for t, v in want_op.items()), (
+        "الإغلاقُ في النافذة غير النشطة ليس أحمرَ كاملًا (الحاويةُ ‏1 والتعتيمُ ‏0.6 على ما فيها غيرَه، بالمؤشّر على الإغلاق): "
+        f"زائدٌ {[(t[-70:], d) for t, d in got_op if want_op.get(t) != d.get('opacity') or len(d) != 1][:2]} · "
+        f"ناقصٌ {[t[-70:] for t in want_op if t not in dict(got_op)][:2]}")
     cc = [d for tail, d in rules
           if tail == TB + " > .titlebar-center > .window-title > .command-center .action-item.command-center-center"]
     assert len(cc) == 1 and cc[0].get("border-radius") == "999px", "مركزُ الأوامر ليس كبسولةً داخل الكبسولة"
@@ -2638,7 +2655,9 @@ def _glass_no_stacking_context():
     والقوائمُ المنسدلة) فيظهر **خلف** المحرّر — حدث فعلًا مع `isolation: isolate`. فلا خاصّيّةَ تُنشئ سياقًا
     في أيّ قاعدةٍ تمسّ لوحةً أو ما فيها (مراجعةُ الاختبارات: كان يفحص ذيلَ `.part` وحده فمرّ `z-index` على الأبناء
     و`isolation` على المحتوى و`scale` على اللوحة). المستثنى: الطبقاتُ الزخرفيّة (‏`::before` بلا أبناء)،
-    والرأسُ اللاصق (‏`.monaco-tree-sticky-container`: يموّه ما يمرّ تحته، ولا يطفو منه شيء)."""
+    والرأسُ اللاصق (‏`.monaco-tree-sticky-container`: يموّه ما يمرّ تحته، ولا يطفو منه شيء)، و‏`opacity: 1` (لا تُنشئ
+    سياقًا)، والتعتيمُ في شريط النافذة غير النشطة والمؤشّرُ على الإغلاق (القسم ٧أ): المنبعُ يجعل الحاويةَ نفسَها سياقًا
+    بتعتيمها، فينزل السياقُ مستوًى واحدًا تلك اللحظة، ولا قائمةَ مفتوحةً في نافذةٍ غير نشطة."""
     body = _glass_body()
     STACKING = {"isolation", "z-index", "transform", "translate", "rotate", "scale", "filter", "backdrop-filter",
                 "opacity", "will-change", "contain", "mix-blend-mode", "perspective", "clip-path", "mask",
@@ -2649,6 +2668,10 @@ def _glass_no_stacking_context():
                 continue
             for prop, value in _css_decls(decls):
                 if prop == "backdrop-filter" and part.rstrip().endswith(".monaco-tree-sticky-container"):
+                    continue
+                if prop == "opacity" and value.strip() == "1":
+                    continue
+                if prop == "opacity" and _INACTIVE_CLOSE_HOVER in " ".join(part.split()):
                     continue
                 stacking = prop in STACKING or (prop == "position" and value in ("fixed", "sticky"))
                 assert not stacking, (

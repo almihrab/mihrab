@@ -492,6 +492,23 @@
 			inset: -200px 0 0;
 		}
 
+		/* ‏**والإغلاقُ أحمرُ كاملٌ في النافذة غير النشطة**: المنبعُ يعتّم حاويةَ الشريط كلَّها (‏`.part.titlebar.inactive > *`،
+		   ‏`opacity: 0.6`)، والتعتيمُ على الأب لا يُلغيه ابنٌ — فكان الأحمرُ عند المرور باهتًا، وويندوز يعرضه كاملًا. فما دام
+		   المؤشّرُ على الإغلاق وحدَه ينتقل التعتيمُ من الحاوية إلى ما فيها: طبقتا الزجاج، والمناطقُ، وما في يمين الشريط، والزرّان
+		   الآخران — والإغلاقُ وحدَه كامل. وخارجَ تلك اللحظة لا يتغيّر شيءٌ في النافذة غير النشطة. ومع شريط القوائم مركَّزًا يرفع
+		   المنبعُ التعتيمَ أصلًا (‏`.menubar-focused`). */
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card.inactive:not(.menubar-focused):has(> .titlebar-container > .titlebar-right > .window-controls-container > .window-icon.window-close:hover) > .titlebar-container {
+			opacity: 1;
+		}
+
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card.inactive:not(.menubar-focused):has(> .titlebar-container > .titlebar-right > .window-controls-container > .window-icon.window-close:hover) > .titlebar-container::before,
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card.inactive:not(.menubar-focused):has(> .titlebar-container > .titlebar-right > .window-controls-container > .window-icon.window-close:hover) > .titlebar-container > :not(.titlebar-right),
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card.inactive:not(.menubar-focused):has(> .titlebar-container > .titlebar-right > .window-controls-container > .window-icon.window-close:hover) > .titlebar-container > .titlebar-right > :not(.window-controls-container),
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card.inactive:not(.menubar-focused):has(> .titlebar-container > .titlebar-right > .window-controls-container > .window-icon.window-close:hover) > .titlebar-container > .titlebar-right > .window-controls-container::before,
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card.inactive:not(.menubar-focused):has(> .titlebar-container > .titlebar-right > .window-controls-container > .window-icon.window-close:hover) > .titlebar-container > .titlebar-right > .window-controls-container > .window-icon:not(.window-close) {
+			opacity: 0.6;
+		}
+
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container::before {
 			content: '';
 			position: absolute;

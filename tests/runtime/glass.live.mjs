@@ -648,6 +648,47 @@ async function checkHoverOutline(cdp, tag, hc) {
   }
 }
 
+// الإغلاقُ أحمرُ كاملٌ في النافذة غير النشطة (القسم ٧أ): المنبعُ يعتّم حاويةَ الشريط ‏0.6، وما دام المؤشّرُ على الإغلاق
+// ينتقل التعتيمُ إلى ما فيها غيرَه. يُعلَّم الشريطُ ‏.inactive لحظةً ويعود (تبديلُ التركيز إلى نافذةٍ أخرى لا يُقاد من هنا)،
+// والمرورُ مفروضٌ كما في فحص الإطار. والمقيسُ التعتيمُ الفعليّ: حاصلُ ضرب ‏opacity من العنصر إلى الجذر. وكلُّ عنصرٍ مرئيٍّ
+// بلا أبناء في الحاوية (عدا الإغلاق) تعتيمُه بالمرور كتعتيمه بلا مرور — قاعدةٌ تنسى جزءًا من الشريط يبقى كاملًا تلك
+// اللحظة فيراه هذا. والمقارنةُ بالحالين لا بـ‏0.6: لبعض عناصر المنبع تعتيمٌ خاصّ (أيقونةُ البحث ‏0.8).
+async function checkInactiveClose(cdp, tag) {
+  const what = `${tag}الإغلاقُ أحمرُ كاملٌ في النافذة غير النشطة، وما سواه معتَّم`;
+  await cdp.cmd("DOM.enable"); await cdp.cmd("CSS.enable");
+  const sel = ".part.titlebar .window-controls-container > .window-icon.window-close";
+  const { root } = await cdp.cmd("DOM.getDocument", { depth: 0 });
+  const { nodeId } = await cdp.cmd("DOM.querySelector", { nodeId: root.nodeId, selector: sel });
+  if (!nodeId) { if (process.platform !== "darwin") bad(what, "لا زرَّ إغلاقٍ مرسوم"); return; }
+  const measure = `(() => {
+    const eff = (e, pseudo) => { let o = pseudo ? parseFloat(getComputedStyle(e, pseudo).opacity) : 1;
+      for (; e; e = e.parentElement) o *= parseFloat(getComputedStyle(e).opacity); return Math.round(o * 100) / 100; };
+    const tc = document.querySelector(".part.titlebar > .titlebar-container"), close = document.querySelector(${JSON.stringify(sel)});
+    const pill = close.parentElement, min = pill.querySelector(".window-icon.window-minimize");
+    const leaves = [...tc.querySelectorAll("*")].filter(e => !e.children.length && !close.contains(e) && e.getClientRects().length
+      && e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== "hidden");
+    return { close: eff(close), bg: getComputedStyle(close).backgroundColor, min: eff(min), card: eff(tc, "::before"),
+      pill: eff(pill, "::before"), leaves: leaves.map(e => [(e.className.toString() || e.tagName).split(" ")[0], eff(e)]) };
+  })()`;
+  const was = await cdp.evaluate(`(() => { const t = document.querySelector(".part.titlebar"), w = t.classList.contains("inactive"); t.classList.add("inactive"); return w; })()`);
+  try {
+    const idle = await cdp.evaluate(measure);
+    await cdp.cmd("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: ["hover"] });
+    try {
+      const m = await cdp.evaluate(measure);
+      const off = m.leaves.map((x, i) => [...x, idle.leaves[i]?.[1]]).filter(([, a, b]) => a !== b).slice(0, 4);
+      const good = idle.close === 0.6 && [idle.min, idle.card, idle.pill, m.min, m.card, m.pill].every(x => x === 0.6)
+        && m.close === 1 && m.bg === "rgb(196, 43, 28)" && m.leaves.length > 0 && m.leaves.length === idle.leaves.length && !off.length;
+      if (good) ok(what, `${m.leaves.length} عنصرًا بتعتيمه`);
+      else bad(what, JSON.stringify({ idle: { close: idle.close, min: idle.min, card: idle.card, pill: idle.pill }, hover: { ...m, leaves: m.leaves.length }, off }));
+    } finally {
+      await cdp.cmd("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: [] });
+    }
+  } finally {
+    if (!was) await cdp.evaluate(`document.querySelector(".part.titlebar").classList.remove("inactive")`);
+  }
+}
+
 // زجاجُ الإشعارات بلون (مراجعتا الشيفرة والاختبارات): المنبعُ يُصفّر لونَ الإشعارات على العنصر، فمتغيّرُ زجاجها يُحسم على
 // القشرة — وإلّا رُسم الإشعارُ تمويهًا بلا لون. يُفتح مركزُ الإشعارات وتُقرأ شفافيّةُ طبقته.
 const near2 = (a, b, tol = 0.75) => Math.abs(a - b) <= tol;
@@ -1055,7 +1096,7 @@ async function measureTheme(theme) {
       await checkGaps(cdp, UPSTREAM_GAP_PX, `[ثانويٌّ مخفيٌّ ثمّ ${OTHER_THEME}] `, true);
     } else bad("الشريطُ الثانويّ مخفيٌّ عند التبديل ثمّ يظهر", "تعذّر إخفاؤه أو التبديلُ أو إظهارُه");
     if (!await toTheme(theme)) bad(`العودةُ إلى ${theme}`, "لم يعد صنفُ سمة محراب");
-    else await checkHoverOutline(cdp, `[${theme}] `, false);
+    else { await checkHoverOutline(cdp, `[${theme}] `, false); await checkInactiveClose(cdp, `[${theme}] `); }
 
     // سمةُ التباين العالي من محراب: الزجاجُ مطفأٌ فيها والفجوةُ فجوةُ المنبع (مراجعةُ التجربة: كانت قرارًا بلا شاهد).
     const hcTheme = theme === THEMES[0] ? "محراب الداكنة عالية التباين" : "محراب الفاتحة عالية التباين";

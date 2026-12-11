@@ -4713,12 +4713,92 @@
     "why": "[القسم 2 — فجوةُ البطاقات] البلاطةُ تعود بالاختصار `background:` فلا يراها فحصُ `background-image` وحدَه (مراجعةُ الشيفرة م-٤)."
   },
   {
+    "id": "glass-stacking-opacity-region",
+    "file": "patches/mihrab-glass.css",
+    "old": ":is(.titlebar-left, .titlebar-center, .titlebar-right) {\n\t\t\tposition: relative;",
+    "new": ":is(.titlebar-left, .titlebar-center, .titlebar-right) {\n\t\t\tposition: relative;\n\t\t\topacity: 0.99;",
+    "expect": "يُنشئ سياقَ تكديسٍ يحبس",
+    "why": "[GP-02] تعتيمٌ على مناطق الشريط خارج لحظة المرور يُنشئ سياقَ تكديس — استثناءُ القسم ٧أ لا يبتلعه.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
     "id": "hc-outline-sheet-override",
     "file": "patches/mihrab-glass.css",
     "old": "\t\t\tbackground-color: color-mix(in srgb, currentColor 14%, transparent);\n",
     "new": "\t\t\tbackground-color: color-mix(in srgb, currentColor 14%, transparent);\n\t\t\toutline: none;\n",
     "expect": "قاعدةٌ في أوراقنا تمسّ إطارَ أزرار النافذة",
     "why": "[HC-01] قاعدةٌ في أوراقنا تُحمَّل بعد المنبع فتلغي الإطار.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "inactive-close-any-button",
+    "file": "patches/mihrab-glass.css",
+    "old": "window-close:hover) > .titlebar-container {",
+    "new": "window-icon:hover) > .titlebar-container {",
+    "expect": "الإغلاقُ في النافذة غير النشطة ليس أحمرَ كاملًا",
+    "why": "[GP-02] المرورُ على أيّ زرٍّ يرفع تعتيمَ الحاوية، والتعتيمُ على ما فيها لا يتبعه.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "inactive-close-buttons-bright",
+    "file": "patches/mihrab-glass.css",
+    "old": ".window-icon:not(.window-close) {",
+    "new": ".window-icon:not(.window-close):hover {",
+    "expect": "الإغلاقُ في النافذة غير النشطة ليس أحمرَ كاملًا",
+    "why": "[GP-02] الزرّان الآخران يسطعان لحظةَ المرور على الإغلاق.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "inactive-close-card-bright",
+    "file": "patches/mihrab-glass.css",
+    "old": "titlebar-container::before,",
+    "new": "titlebar-container::after,",
+    "expect": "الإغلاقُ في النافذة غير النشطة ليس أحمرَ كاملًا",
+    "why": "[GP-02] طبقةُ زجاج حبّة الشريط تسطع لحظةَ المرور على الإغلاق في النافذة غير النشطة.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "inactive-close-container-dimmed",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t\topacity: 1;",
+    "new": "\t\t\topacity: 0.6;",
+    "expect": "الإغلاقُ في النافذة غير النشطة ليس أحمرَ كاملًا",
+    "why": "[GP-02] الحاويةُ تبقى معتَّمةً بالمرور — الإغلاقُ باهتٌ كما في المنبع، والإصلاحُ بلا أثر.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "inactive-close-dim-weaker",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t\topacity: 0.6;",
+    "new": "\t\t\topacity: 0.8;",
+    "expect": "الإغلاقُ في النافذة غير النشطة ليس أحمرَ كاملًا",
+    "why": "[GP-02] ما سوى الإغلاق أسطعُ من تعتيم المنبع لحظةَ المرور — الشريطُ يومض.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "inactive-close-menubar-focused",
+    "file": "patches/mihrab-glass.css",
+    "old": ".inactive:not(.menubar-focused):has(> .titlebar-container > .titlebar-right > .window-controls-container > .window-icon.window-close:hover) > .titlebar-container {",
+    "new": ".inactive:has(> .titlebar-container > .titlebar-right > .window-controls-container > .window-icon.window-close:hover) > .titlebar-container {",
+    "expect": "الإغلاقُ في النافذة غير النشطة ليس أحمرَ كاملًا",
+    "why": "[GP-02] البوّابةُ بلا ‏:not(.menubar-focused) — القاعدةُ تنطبق حيث يرفع المنبعُ التعتيمَ أصلًا.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "inactive-close-pill-bright",
+    "file": "patches/mihrab-glass.css",
+    "old": "window-controls-container::before,",
+    "new": "window-controls-container::after,",
+    "expect": "الإغلاقُ في النافذة غير النشطة ليس أحمرَ كاملًا",
+    "why": "[GP-02] زجاجُ حبّة الأزرار يسطع لحظةَ المرور.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },

@@ -1525,6 +1525,11 @@ def _titlebar_card_shipped():
     assert re.search(r"\.window-controls-container:has\(>\.window-max-restore\.codicon-chrome-restore\)>\.window-icon::?after\{[^{}]*inset:-200px 0 0", css_sq) and re.search(
         r'html\[dir="?rtl"?\] \.monaco-workbench\[dir="?rtl"?\][^{}]*\.window-controls-container:has\(>\.window-max-restore\.codicon-chrome-restore\)>\.window-icon\.window-close\.codicon-chrome-close::?after\{left:-200px', css_sq), (
         "منطقةُ نقر الأزرار إلى أعلى الشاشة والإغلاقِ إلى حافّتها في المكبَّرة (القسم ٧أ والقاعدة 47) غائبةٌ عن الورقة المشحونة")
+    # ‏٧أ: الإغلاقُ أحمرُ كاملٌ في النافذة غير النشطة — الحاويةُ ‏1 والمؤشّرُ عليه، والزرّان الآخران معتَّمان.
+    ina = r"\.part\.titlebar\.mihrab-titlebar-card\.inactive:not\(\.menubar-focused\):has\(>\.titlebar-container>\.titlebar-right>\.window-controls-container>\.window-icon\.window-close:hover\)>\.titlebar-container"
+    assert re.search(ina + r" ?\{ ?opacity: ?1;? ?\}", css_sq) and re.search(
+        ina + r">\.titlebar-right>\.window-controls-container>\.window-icon:not\(\.window-close\) ?\{ ?opacity: ?0?\.6;? ?\}", css_sq), (
+        "الإغلاقُ أحمرُ كاملٌ في النافذة غير النشطة (القسم ٧أ) غائبٌ عن الورقة المشحونة — يبهت بتعتيم المنبع")
     assert re.search(r'\.monaco-workbench\[dir="?rtl"?\] \.part\.titlebar>\.titlebar-container>\.titlebar-right>\.action-toolbar-container\{margin-left:0;margin-right:auto', css_sq), (
         "هوامشُ ‏.titlebar-right معكوسة (ورقةُ الاتّجاه، القاعدة 42) غائبةٌ عن الورقة المشحونة")
     assert re.search(r'\.monaco-workbench\[dir="?rtl"?\]\.floating-panels \.part\.activitybar>\.content\{left:auto;right:calc\(', css_sq), (
