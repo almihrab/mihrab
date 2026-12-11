@@ -6413,6 +6413,16 @@
     "why": "[TST-04 · _css] ‏_css_decls يُبقي القيمةَ بمسافاتها، فلا تطابق قيمةٌ منتظَرة."
   },
   {
+    "id": "css-glass-split-keeps-backdrop",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_checks/_css.py",
+    "old": "    return body[:i] + body[j + 1:], body[open_ + 1:j]",
+    "new": "    return body, body[open_ + 1:j]",
+    "expect": "--mihrab-glass-tint معرَّفٌ 2 مرّة",
+    "why": "‏_glass_backdrop_split يُبقي كتلةَ النافذة الشفّافة في الورقة المُصمَتة: تعدّ الحرّاسُ تعريفَي الكثافة اثنين فلا تدري أيَّهما تقيس. يحمرّ به فحصٌ في نقطة الدخول (L0-6) وآخرُ في card.py، فيثبت أنّ مستهلكَي المساعد المنقول كليهما يقرآنه."
+  },
+  {
     "id": "css-rules-top-level-only",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
