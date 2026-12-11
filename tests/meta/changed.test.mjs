@@ -1,0 +1,206 @@
+// اختبارُ وحدةٍ لاختيار `mutation.mjs --changed` [TST-07] — node --test tests/meta/changed.test.mjs
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { FIELDS, byGuardFilter, changedPaths, jsImports, mustStop, parseNameStatusZ, planChanged, selectChanged, specAt } from "./changed.mjs";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const PY = process.platform === "win32" ? "python" : "python3";
+
+const mu = (id, o = {}) => ({ id, guardFile: "g.py", guard: "python g.py", file: "src.py", old: "a", new: "b",
+  expect: "x", why: "y", ...o });
+const pick = (args) => {
+  const r = selectChanged({ depsOf: () => [], ...args });
+  return { ids: r.picked.map(p => `${p.m.id}:${p.why}`), wholesale: Object.fromEntries(r.wholesale) };
+};
+
+test("‏-z: المسارُ العربيّ كما هو، وللنقل والنسخ الطرفان", () => {
+  const got = parseNameStatusZ("M\0docs/اقتراحات/README.md\0R087\0a/old.py\0b/new.py\0C100\0x.js\0y.js\0D\0gone.txt\0");
+  assert.deepEqual([...got].sort(), ["a/old.py", "b/new.py", "docs/اقتراحات/README.md", "gone.txt", "x.js", "y.js"].sort());
+});
+
+test("‏-z: حالةٌ مجهولة أو بلا مسار ترمي لا تنحرف", () => {
+  assert.throws(() => parseNameStatusZ("M\0a.py\0zz\0b.py\0"), /حالةٌ مجهولة «zz»/);
+  assert.throws(() => parseNameStatusZ("R100\0only-one.py\0"), /بلا مسار/);
+  assert.equal(parseNameStatusZ("").size, 0);
+});
+
+test("المُصابُ نفسُه: جديد، أو أيُّ حقلٍ من FIELDS تغيّر — و`why` وحدَه لا", () => {
+  const base = new Map([["k", mu("k")], ["w", mu("w")]]);
+  const mutants = [mu("n"), mu("k"), mu("w", { why: "سببٌ آخر" })];
+  assert.deepEqual(pick({ mutants, base, changed: new Set() }).ids, ["n:جديد"]);
+  // القائمةُ مكتوبةٌ هنا لا مستورَدة: حقلٌ يسقط من FIELDS كان يسقط من الاختبار معه فيخضرّ.
+  const fields = ["old", "new", "expect", "guard", "guardFile", "file", "sec", "requires"];
+  assert.deepEqual([...FIELDS].sort(), [...fields].sort(), "FIELDS غيرُ الحقول المقيسة");
+  for (const f of fields) {
+    const m = mu("k", { [f]: f === "requires" ? [".upstream/x"] : "تغيّر" });
+    assert.deepEqual(pick({ mutants: [m], base, changed: new Set() }).ids, ["k:تغيّر"], `الحقلُ ${f} لم يُرَ`);
+  }
+});
+
+test("ملفُّه في التغيير، وما لم يُمَسّ لا يُختار", () => {
+  const base = new Map([["a", mu("a")], ["b", mu("b", { file: "other.py" })]]);
+  const r = pick({ mutants: [mu("a"), mu("b", { file: "other.py" })], base, changed: new Set(["src.py"]) });
+  assert.deepEqual(r.ids, ["a:ملفّه src.py"]);
+  assert.deepEqual(r.wholesale, {});
+});
+
+test("حارسُه أو ما يستورده: كلُّ مُصاباته، معدودةً في wholesale", () => {
+  const ms = [mu("a"), mu("b"), mu("c", { guardFile: "h.py" })];
+  const base = new Map(ms.map(m => [m.id, m]));
+  const direct = pick({ mutants: ms, base, changed: new Set(["g.py"]) });
+  assert.deepEqual(direct.ids, ["a:حارسه", "b:حارسه"]);
+  assert.deepEqual(direct.wholesale, { "g.py": 2 });
+  const viaDep = pick({ mutants: ms, base, changed: new Set(["lib/core.py"]),
+    depsOf: gf => (gf === "h.py" ? ["lib/core.py"] : []) });
+  assert.deepEqual(viaDep.ids, ["c:حارسه يستورد lib/core.py"]);
+  assert.deepEqual(viaDep.wholesale, { "h.py": 1 });
+});
+
+test("السببُ الأقربُ أوّلًا، وwholesale يعدّ كلَّ ما سيُشغَّل من الحارس بأيّ سبب", () => {
+  const ms = [mu("n"), mu("k"), mu("z")];
+  const r = pick({ mutants: ms, base: new Map([["k", mu("k")], ["z", mu("z", { file: "other.py" })]]),
+    changed: new Set(["g.py", "src.py"]) });
+  assert.deepEqual(r.ids, ["n:جديد", "k:ملفّه src.py", "z:تغيّر"]);
+  assert.deepEqual(r.wholesale, {}, "لا مُصابَ اختير بسبب «حارسه»: لا توقّف");
+  const w = pick({ mutants: [mu("n"), mu("q", { file: "q.py" })], base: new Map([["q", mu("q", { file: "q.py" })]]),
+    changed: new Set(["g.py"]) });
+  assert.deepEqual(w.ids, ["n:جديد", "q:حارسه"]);
+  assert.deepEqual(w.wholesale, { "g.py": 2 }, "الجديدُ في الحارس نفسه يُشغَّل أيضًا فيُعَدّ");
+});
+
+test("mustStop: حارسٌ اختيرت كلُّ مُصاباته يوقف إلّا بإذن", () => {
+  const w = new Map([["tests/static/lint_patchers.py", 704]]);
+  assert.deepEqual(mustStop(w, false), [["tests/static/lint_patchers.py", 704]]);
+  assert.equal(mustStop(w, true), null);
+  assert.equal(mustStop(new Map(), false), null);
+});
+
+test("planChanged: ‏--guard يضيّق قبل التوقّف، ومرشِّحٌ لا يطابق شيئًا لا يُقرأ «لا تغيير»", () => {
+  const ms = [mu("l1", { guardFile: "lint.py", guard: "python lint.py" }), mu("l2", { guardFile: "lint.py", guard: "python lint.py" }),
+    mu("s1", { guardFile: "site.py", guard: "python site.py" })];
+  const base = new Map(ms.map(m => [m.id, m]));
+  const plan = guard => planChanged({ mutants: ms, guard, base, changed: new Set(["lint.py"]), depsFor: () => () => [], allowFull: false });
+  assert.deepEqual(plan(null).stop, [["lint.py", 2]], "‏L0 تغيّر بلا --guard ⇒ توقّف");
+  const narrowed = plan("site.py");
+  assert.equal(narrowed.stop, null, "‏--guard site.py استبعد L0 فلا يوقفه");
+  assert.deepEqual(narrowed.scoped.map(m => m.id), ["s1"]);
+  assert.deepEqual(narrowed.picked, []);
+  assert.deepEqual(plan("typo.py"), { noMatch: true }, "‏--guard لا يطابق شيئًا ⇒ noMatch لا قائمةٌ فارغة");
+  assert.deepEqual(byGuardFilter(ms, "lint").map(m => m.id), ["l1", "l2"]);
+});
+
+test("specAt: ملفٌّ لكلّ حارس، أو mutants.json القديم، ولا سجلَّ = خطأٌ لا قائمةٌ فارغة", () => {
+  const opt = { dir: "tests/meta/mutants", meta: "_meta.json", legacy: "tests/meta/mutants.json" };
+  const tree = { "mb:tests/meta/mutants/a.py.json": JSON.stringify([mu("a")]),
+    "mb:tests/meta/mutants/_meta.json": JSON.stringify({ uncovered: [] }),
+    "old:tests/meta/mutants.json": JSON.stringify({ mutants: [mu("o")] }) };
+  const show = o => (o in tree ? tree[o] : null);
+  const git = args => (args[4] === "mb" ? "tests/meta/mutants/_meta.json\0tests/meta/mutants/a.py.json\0" : "");
+  assert.deepEqual(specAt(git, show, "mb", opt).map(m => m.id), ["a"]);
+  assert.deepEqual(specAt(git, show, "old", opt).map(m => m.id), ["o"]);
+  assert.throws(() => specAt(git, show, "none1234", opt), /لا سجلَّ مُصاباتٍ عند none123/);
+});
+
+test("changedPaths على مستودعٍ حقيقيّ: نقطةُ التفرّع، والمودَعُ وغيرُه، والنقلُ، والعربيّ، وغيرُ المتتبَّع", () => {
+  const root = mkdtempSync(join(tmpdir(), "changed-git-"));
+  // ‏git معزولٌ عن إعداد من يشغّل الاختبار (كـ`_GIT_ISOLATED` في lint_checks/apply_plan.py): توقيعٌ عامّ
+  // ينتظر عبارةَ المرور فيعلق الاختبار، وGIT_DIR موروثٌ من خطّافٍ يوجّه الإيداعَ إلى المستودع الحقيقيّ. ومهلة.
+  const devNull = process.platform === "win32" ? "nul" : "/dev/null"; // ‏لا os.devNull لـnode على Windows: git يرفضه
+  // كلُّ `GIT_*` يسقط (‏GIT_DIR، وGIT_CONFIG_PARAMETERS من `git -c … rebase --exec`، وGIT_CONFIG_KEY_*…) ثمّ يُضبط ما نريد.
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_/i.test(k)));
+  Object.assign(env, { GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: "1" });
+  const g = (...a) => {
+    const out = spawnSync("git", ["-c", "commit.gpgsign=false", "-c", `core.hooksPath=${devNull}`, ...a],
+      { cwd: root, encoding: "utf8", env, timeout: 30_000 });
+    assert.equal(out.status, 0, `git ${a.join(" ")}: ${out.stderr}`);
+    return out.stdout;
+  };
+  const w = (rel, text) => { mkdirSync(dirname(join(root, rel)), { recursive: true }); writeFileSync(join(root, rel), text); };
+  try {
+    g("init", "-q", "-b", "trunk");
+    g("config", "user.email", "t@t"); g("config", "user.name", "t"); g("config", "core.autocrlf", "false");
+    w("same.py", "x\n"); w("docs/عربي.md", "أ\n"); w("moved.py", "m\n".repeat(20)); w("later.py", "l\n");
+    g("add", "-A"); g("commit", "-qm", "base");
+    g("checkout", "-qb", "feat");
+    w("committed.py", "c\n"); g("add", "-A"); g("commit", "-qm", "on branch");
+    g("checkout", "-q", "trunk");
+    w("later.py", "after the branch point\n"); g("commit", "-qam", "trunk moves on");
+    g("checkout", "-q", "feat");
+    w("docs/عربي.md", "ب\n");                       // معدَّلٌ غيرُ مودَع، ومسارٌ عربيّ
+    g("mv", "moved.py", "renamed.py");               // نقلٌ في الفهرس
+    w("fresh.py", "u\n");                            // غيرُ متتبَّع
+    const { changed } = changedPaths(a => g(...a), "trunk");
+    assert.deepEqual([...changed].sort(),
+      ["committed.py", "docs/عربي.md", "fresh.py", "moved.py", "renamed.py"].sort(),
+      "‏later.py تغيّر في trunk بعد التفرّع فليس تغييرَك؛ وsame.py لم يُمَسّ");
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("changedPaths: الفرقُ من نقطة التفرّع إلى الشجرة العاملة، ومعه غيرُ المتتبَّع", () => {
+  const calls = [];
+  const git = args => {
+    calls.push(args.join(" "));
+    if (args[0] === "merge-base") return "mb123\n";
+    if (args[0] === "diff") return args.includes("mb123") && !args.includes("HEAD") ? "M\0src.py\0" : "M\0wrong.py\0";
+    if (args[0] === "ls-files") return "new/untracked.py\0";
+    throw new Error("نداءٌ غيرُ متوقَّع: " + args.join(" "));
+  };
+  const { mb, changed } = changedPaths(git, "origin/main");
+  assert.equal(mb, "mb123");
+  assert.deepEqual([...changed].sort(), ["new/untracked.py", "src.py"]);
+  assert.equal(calls[0], "merge-base HEAD origin/main");
+  // والعربيُّ يحتاج `-z`. (‏`-M` لا يُقاس: النقلُ بطرفيه وD+A بلاه مجموعةٌ واحدة، فلا سلوكَ يتغيّر.)
+  const diff = calls.find(c => c.startsWith("diff ")).split(" ");
+  assert.ok(diff.includes("-z"), `diff بلا -z: ${diff.join(" ")}`);
+});
+
+test("jsImports: النسبيُّ وحده، بكلّ الصيغ", () => {
+  const src = `import a from "./a.mjs";\nimport "./side.js";\nexport { x } from '../up/x.mjs';\n` +
+    `const b = await import( "./dyn.mjs");\nconst c = require('./c');\nimport fs from "node:fs";\nimport y from "pkg";`;
+  assert.deepEqual(jsImports(src).sort(), ["../up/x.mjs", "./a.mjs", "./c", "./dyn.mjs", "./side.js"].sort());
+});
+
+test("guard_deps.py: ما يستورده الحارسُ من المستودع، ومنه داخلَ دالّة — ولا المكتبةَ القياسيّة", () => {
+  const root = mkdtempSync(join(tmpdir(), "guard-deps-"));
+  try {
+    const w = (rel, text) => { mkdirSync(dirname(join(root, rel)), { recursive: true }); writeFileSync(join(root, rel), text); };
+    w("tests/t/g.py", "import os\nfrom pkg import core\nimport brand\nfrom sitegen import text\nimport gen_themes\ndef f():\n    import late\n");
+    w("build/brand.py", "");                          // ما تضيفه حرّاسُنا بـsys.path: build وsite وmihrab-themes
+    w("extensions/mihrab-themes/gen_themes.py", "");
+    w("site/sitegen/__init__.py", ""); w("site/sitegen/text.py", "");
+    w("tests/t/pkg/__init__.py", "");
+    w("tests/t/pkg/core.py", "import shared\n");
+    w("tests/t/late.py", "");
+    w("build/lib/shared.py", "");
+    w("tests/t/unused.py", "");
+    const r = spawnSync(PY, ["-c", `import sys; sys.path.insert(0, ${JSON.stringify(HERE)}); import guard_deps, json; ` +
+      `print(json.dumps(guard_deps.deps("tests/t/g.py", ${JSON.stringify(root)})))`], { encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+    assert.deepEqual(JSON.parse(r.stdout),
+      ["build/brand.py", "build/lib/shared.py", "extensions/mihrab-themes/gen_themes.py", "site/sitegen/__init__.py", "site/sitegen/text.py",
+        "tests/t/late.py", "tests/t/pkg/__init__.py", "tests/t/pkg/core.py"]);
+    const bad = spawnSync(PY, [join(HERE, "guard_deps.py"), "tests/لا/يوجد.py"], { encoding: "utf8", env: { ...process.env, PYTHONIOENCODING: "utf-8" } });
+    assert.equal(bad.status, 2, "حارسٌ غائبٌ يخرج بـ2 لا بأثرٍ مكدَّس");
+    assert.match(bad.stderr, /لا حارسَ بهذا المسار/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("الأعلام: ‏--allow-full-guard بلا --changed، و--changed مع --only، وبلا قيمة — تُرفَض قبل أيّ شيء", () => {
+  // ‏مهلةٌ، و`--only __none__` مع العلم الوحيد: لو انكسر رفضُه لما زُرع السجلُّ كلُّه في وظيفة CI السريعة.
+  const run = (...a) => spawnSync(process.execPath, [join(HERE, "mutation.mjs"), ...a], { encoding: "utf8", timeout: 60_000 });
+  for (const [args, want] of [
+    [["--allow-full-guard", "--only", "__none__"], "--allow-full-guard بلا --changed"],
+    [["--changed", "origin/main", "--only", "x"], "--changed مع --only"],
+    [["--changed", "--allow-full-guard"], "--changed بلا قيمة"],
+    [["--changed", "a", "--allow-full-guard", "--allow-full-guard"], "--allow-full-guard مكرَّر"],
+  ]) {
+    const r = run(...args);
+    assert.equal(r.status, 2, `${args.join(" ")}: خرج ${r.status}`);
+    assert.ok(r.stderr.includes(want), `${args.join(" ")}: ${r.stderr}`);
+  }
+});

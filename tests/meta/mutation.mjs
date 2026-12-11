@@ -33,7 +33,9 @@
 //   node tests/meta/mutation.mjs --only <id>
 //   node tests/meta/mutation.mjs --only <id> --timeout 1800   # مهلةُ الحارس بالثواني (الافتراضُ 600)
 //   node tests/meta/mutation.mjs --guard check_site --dump-failures <مجلّد>
-// خرج 0 = كلُّ حارسٍ يستطيع أن يحمرّ · 1 = حارسٌ لا يفشل، أو تغطيةٌ ناقصة · 2 = خطأٌ تشغيليّ.
+//   node tests/meta/mutation.mjs --changed origin/main   # ما يمسّه التغييرُ منذ نقطة التفرّع — تغذيةٌ لا إثبات [TST-07]
+// خرج 0 = كلُّ حارسٍ يستطيع أن يحمرّ · 1 = حارسٌ لا يفشل، أو تغطيةٌ ناقصة · 2 = خطأٌ تشغيليّ، أو مرشِّحٌ
+// لا يطابق شيئًا، أو `--changed` توقّف قبل كلِّ مُصابات حارسٍ تغيّر (يحتاج `--allow-full-guard`).
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -42,28 +44,44 @@ import { tmpdir } from "node:os";
 import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import { dumpText, failureText, makeNorm, parseTimeout, tail } from "./dump_norm.mjs";
-import { DIR as SPEC_DIR, loadSpec } from "./mutants_spec.mjs";
+import { DIR as SPEC_DIR, LEGACY, META, loadSpec } from "./mutants_spec.mjs";
+import { byGuardFilter, changedPaths, jsImports, planChanged, specAt } from "./changed.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, "upstream.json"), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })(); // جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
 
-// ── الأعلام: كلُّها ذاتُ قيمة، والمجهولُ يُرفَض ──
+// ── الأعلام: كلُّها ذاتُ قيمة إلّا `--allow-full-guard`، والمجهولُ يُرفَض ──
 // علمٌ مكتوبٌ خطأً (`--dump-failure`) أو بلا قيمة كان يُتجاهَل بصمت: لا يُكتب تفريغٌ،
 // أو يُشغَّل كلُّ المُصابات، أو يصير العلمُ التالي قيمةً (`--guard --dump-failures d`).
-const usage = msg => { console.error(`❌ ${msg}\n   node tests/meta/mutation.mjs [--only <id>] [--guard <جزء من الأمر>] [--dump-failures <مجلّد فارغ>] [--timeout <ثوانٍ>]`); process.exit(2); };
-const FLAGS = ["--only", "--guard", "--dump-failures", "--timeout"];
+const usage = msg => { console.error(`❌ ${msg}\n   node tests/meta/mutation.mjs [--only <id>] [--guard <جزء من الأمر>] [--dump-failures <مجلّد فارغ>] [--timeout <ثوانٍ>] [--changed <أساس> [--allow-full-guard]]`); process.exit(2); };
+const FLAGS = ["--only", "--guard", "--dump-failures", "--timeout", "--changed"];
+const BOOL_FLAGS = ["--allow-full-guard"];
 const opt = {};
 {
   const argv = process.argv.slice(2);
-  for (let i = 0; i < argv.length; i += 2) {
+  for (let i = 0; i < argv.length;) {
+    if (BOOL_FLAGS.includes(argv[i])) {
+      if (argv[i] in opt) usage(`${argv[i]} مكرَّر`);
+      opt[argv[i]] = true;
+      i += 1;
+      continue;
+    }
     if (!FLAGS.includes(argv[i])) usage(`علمٌ مجهول: ${argv[i]}`);
     // القيمةُ قد تبدأ بـ`--` (‏`--guard --snapshot` مقصود) ما لم تكن علمًا من هذه الأعلام.
-    if (!argv[i + 1] || FLAGS.includes(argv[i + 1])) usage(`${argv[i]} بلا قيمة`);
+    if (!argv[i + 1] || FLAGS.includes(argv[i + 1]) || BOOL_FLAGS.includes(argv[i + 1])) usage(`${argv[i]} بلا قيمة`);
     if (argv[i] in opt) usage(`${argv[i]} مكرَّر`);
     opt[argv[i]] = argv[i + 1];
+    i += 2;
   }
 }
 const ONLY = opt["--only"] ?? null;
+// ‏`--changed <أساس>`: المُصاباتُ التي يمسّها التغييرُ منذ `git merge-base HEAD <أساس>` — الإيداعاتُ
+// وما لم يُودَع وما لم يُتتبَّع [TST-07]. ولماذا هي تغذيةٌ لا إثبات: رأسُ `changed.mjs`.
+// و`--allow-full-guard` يسمح باختيار **كلِّ** مُصابات حارسٍ تغيّر هو أو ما يستورده: بلاه يُطبَع العددُ ويُتوقَّف.
+const CHANGED = opt["--changed"] ?? null;
+const ALLOW_FULL = !!opt["--allow-full-guard"];
+if (ALLOW_FULL && !CHANGED) usage("--allow-full-guard بلا --changed");
+if (CHANGED && ONLY) usage("--changed مع --only: مُصابٌ مسمًّى لا يُختار من التغيير — اختر أحدهما");
 // ‏`--timeout <ثوانٍ>`: مهلةُ كلِّ تشغيلٍ للحارس — لماذا ولماذا عددٌ صحيحٌ موجبٌ وحده: ‏`parseTimeout` في `dump_norm.mjs`.
 const TIMEOUT = parseTimeout(opt["--timeout"]);
 if (TIMEOUT.error) usage(TIMEOUT.error);
@@ -326,8 +344,93 @@ const secMiss = (trace, sec, expect) => {
   return `احمرّ في ${hit.join("، ") || "لا قسم"}`;
 };
 
-const selected = spec.mutants.filter(m => (!ONLY || m.id === ONLY) && (!GUARD || m.guard.includes(GUARD)));
+// ── ‏`--changed`: ما يمسّه التغيير [TST-07] ──
+const BIG = 64 * 1024 * 1024;
+// ‏(أسماءُ نتائج spawnSync هنا ليست `r`: فحصُ [TST-02] يتتبّع اسمًا أُسنِد من `HERE` في الملفّ كلِّه، فـ`r`
+//  من `join(HERE, …)` كان يجعل `r.split("/")` في فحص `requires` صعودًا.)
+const git = (args, what) => {
+  const out = spawnSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: BIG });
+  if (out.status !== 0) { console.error(`❌ --changed: ${what} — git ${args.join(" ")}: ${(out.stderr || out.error?.message || "").trim()}`); process.exit(2); }
+  return out.stdout;
+};
+const gitShow = obj => {
+  const out = spawnSync("git", ["show", obj], { cwd: ROOT, encoding: "utf8", maxBuffer: BIG });
+  return out.status === 0 ? out.stdout : null;
+};
+// ما يستورده الحارسُ محلّيًّا: Python بـ`guard_deps.py` (دفعةً واحدة، وفقط إن تغيّر ملفُّ ‎.py‎ أصلًا)،
+// وJS بتتبّع `import`/`require` النسبيّ. وما يُقرأ بمساره لا يُرى — ولذا التغذيةُ لا الإثبات.
+const depsResolver = (changed, guardFiles) => {
+  const anyPy = [...changed].some(p => p.endsWith(".py"));
+  let py = null;
+  const pyDeps = gf => {
+    if (!anyPy) return [];
+    if (!py) {
+      const want = [...new Set(guardFiles.filter(g => g.endsWith(".py") && existsSync(join(ROOT, g))))];
+      const dep = spawnSync(process.platform === "win32" ? "python" : "python3", [join(HERE, "guard_deps.py"), ...want],
+        { cwd: ROOT, encoding: "utf8", maxBuffer: BIG, env: { ...process.env, PYTHONIOENCODING: "utf-8" } });
+      if (dep.status !== 0) { console.error(`❌ --changed: guard_deps.py خرج ${dep.status} (خطأُ صياغةٍ في حارس؟): ${(dep.stderr || "").trim().split("\n").slice(-3).join(" | ")}`); process.exit(2); }
+      py = JSON.parse(dep.stdout);
+    }
+    return py[gf] || [];
+  };
+  const jsDeps = gf => {
+    const seen = new Set(), todo = [gf];
+    while (todo.length) {
+      const f = todo.pop();
+      let src;
+      try { src = readFileSync(join(ROOT, f), "utf8"); } catch { continue; }
+      for (const s of jsImports(src)) {
+        const b = posix.normalize(posix.join(posix.dirname(f), s));
+        const hit = [b, b + ".mjs", b + ".js", b + ".cjs"].find(c => statSync(join(ROOT, c), { throwIfNoEntry: false })?.isFile());
+        if (hit && hit !== gf && !seen.has(hit)) { seen.add(hit); todo.push(hit); }
+      }
+    }
+    return [...seen];
+  };
+  // وحارسُ الصدفة (‏`.sh`) لا تُتبَع مستورداتُه: يُختار حين يتغيّر هو وحده.
+  return gf => /\.[mc]?js$/.test(gf) ? jsDeps(gf) : gf.endsWith(".py") ? pyDeps(gf) : [];
+};
+// ‏`--guard` قبل `--changed` وتوقّفِه: الترتيبُ في `planChanged` (‏changed.mjs) ويُختبَر هناك.
+const byGuard = byGuardFilter(spec.mutants, GUARD);
+let changedSel = null;
+if (CHANGED) {
+  const { mb, changed } = changedPaths(a => git(a, `التغييرُ منذ ${CHANGED}`), CHANGED);
+  // أساسٌ قديم يُخفي ما دُمج بعده فيُختار ما ليس من تغييرك: آخرُ جلبٍ (لأيّ بعيد) أقدمُ من يوم ⇒ تنبيهٌ تقريبيّ.
+  const gdir = git(["rev-parse", "--git-common-dir"], "مجلّد git").trim();
+  const st = statSync(join(posix.isAbsolute(gdir) || /^[A-Za-z]:/.test(gdir) ? "" : ROOT, gdir, "FETCH_HEAD"), { throwIfNoEntry: false });
+  if (!st || Date.now() - st.mtimeMs > 24 * 3600 * 1000)
+    console.log(`  ⚠️  آخرُ git fetch ${st ? "قبل أكثرَ من يوم" : "غيرُ معروف"} — ${CHANGED} قد لا يكون حاليًّا (تقريبيّ)`);
+  let baseMuts;
+  try { baseMuts = specAt(a => git(a, "سجلُّ المُصابات عند الأساس"), gitShow, mb, { dir: SPEC_DIR, meta: META, legacy: LEGACY }); }
+  catch (e) { console.error(`❌ --changed: ${e.message}`); process.exit(2); }
+  const base = new Map(baseMuts.map(m => [m.id, m]));
+  const plan = planChanged({ mutants: spec.mutants, guard: GUARD, base, changed, allowFull: ALLOW_FULL,
+    depsFor: gfs => depsResolver(changed, gfs) });
+  if (plan.noMatch) {
+    console.log(`\n  ❌ لا مُصابَ يطابق المرشِّح (--guard ${GUARD})`);
+    process.exit(2);
+  }
+  const { picked, stop } = plan;
+  console.log(`\n  ‏--changed ${CHANGED} (منذ ${mb.slice(0, 7)}، ${changed.size} ملفًّا تغيّر): ${picked.length} من ${plan.scoped.length} مُصابًا${GUARD ? " (بعد --guard " + GUARD + ")" : ""}`);
+  const reasons = new Map();
+  for (const p of picked) { const k = p.why.split(" ")[0]; reasons.set(k, (reasons.get(k) || 0) + 1); }
+  for (const [k, n] of reasons) console.log(`     ${k}: ${n}`);
+  if (stop) {
+    console.log("\n  ⏸️  حارسٌ تغيّر هو أو ما يستورده، فيُختار كلُّ مُصاباته:");
+    for (const [g, n] of stop) console.log(`     ${g}: ${n} مُصابًا`);
+    console.log("     شغّلها بـ--allow-full-guard (ومُصابُ حارس L0 ‏~3 د)، أو ضيّق بـ--guard.");
+    process.exit(2);
+  }
+  changedSel = new Set(picked.map(p => p.m.id));
+}
+
+const selected = byGuard.filter(m => (!ONLY || m.id === ONLY) && (!changedSel || changedSel.has(m.id)));
 selectedIds = selected.map(m => m.id);
+if (CHANGED && !selected.length) {
+  // لا مُصابَ يمسّه التغيير: ليس خطأً، ولا أخضرَ أيضًا — لم يُقَس شيء.
+  console.log(`\n╚══ ⏭️  لا مُصابَ يمسّه التغيير${GUARD ? " مع --guard " + GUARD : ""} — لم يُقَس شيء${rc ? "، وتغطيةٌ ناقصةٌ أعلاه" : ""} ══╝`);
+  process.exit(rc);
+}
 if ((ONLY || GUARD) && !selected.length) {
   // مرشِّحٌ لا يطابق شيئًا كان يطبع اللافتةَ الخضراء ويخرج بـ0 — أخضرُ لم يقِس شيئًا.
   const f = [ONLY && "--only " + ONLY, GUARD && "--guard " + GUARD].filter(Boolean).join(" و");
@@ -453,6 +556,15 @@ if (needs.length) {
     console.log("\n╚══ ⏭️  لم يُزرَع مُصابٌ واحد — لا يُقرأ أخضرَ ══╝");
     process.exit(2);
   }
+}
+// ‏`--changed` لا يطبع «كلُّ حارسٍ مُغطًّى»: قاس ما اختار وحده، ويقول كم ترك.
+if (CHANGED) {
+  const left = spec.mutants.length - selected.length;
+  const ran = selected.length - needs.length;
+  console.log(rc === 0
+    ? `\n╚══ ✅ ${ran} مُصابًا يمسّه التغييرُ شوهد يحمرّ — ولم يُقَس ${left}${needs.length ? ` (و${needs.length} لم يُزرَع لغياب المنبع)` : ""}: تغذيةٌ لا إثبات ══╝`
+    : "\n╚══ ❌ حارسٌ لا يفشل، أو تغطيةٌ ناقصة ══╝");
+  process.exit(rc);
 }
 if (rc === 0 && needs.length) {
   console.log(`\n╚══ ✅ ${selected.length - needs.length} مُصابًا زُرع فشوهد يحمرّ، و${needs.length} لم يُزرَع (مُعلَن) ══╝`);
