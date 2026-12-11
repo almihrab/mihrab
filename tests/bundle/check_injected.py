@@ -1174,6 +1174,55 @@ def _aquarium_shipped():
     print(f"  ↳ الحوض: السمكُ {got} · الماءُ {len(painted)} قواعد بلونَي الشعار")
 
 
+# الحزمتان اللتان فيهما منتقي الأيقونات (قِيس: المحرّر، ونافذةُ الوكلاء لشريط المشاريع).
+_ICON_SELECT_BUNDLES = ("out/vs/workbench/workbench.desktop.main.js", "out/vs/sessions/sessions.desktop.main.js")
+# الصنفُ من أوّله (‏`icon_select_box_id_`) إلى تعريف `matchesContiguous`: أسماءُ الخصائص والطرائق تبقى بعد التصغير.
+_ICON_SELECT_START = "icon_select_box_id_"
+_ICON_SELECT_END = re.compile(r"matchesContiguous\([\w$]+,[\w$]+\)\{")
+# المواضعُ الثلاثة التي تعرض المعرّفَ خامًا (شكلُ esbuild اليوم: ‏`p.title=u.id`، ‏`set(i.icon.id,`، ‏`matchesContiguous(a,u.id)`).
+_ICON_SELECT_RAW = re.compile(r"\.title=[\w$]+\.id\b|iconIdElement\.set\([\w$]+\.icon\.id\b"
+                              r"|matchesContiguous\([\w$]+,[\w$]+\.id\)|ariaLabel=[\w$.]+\.id\b"
+                              r"|setAttribute\(\"aria-label\",[\w$.]+\.id\)")
+# نافذةُ ما قبل الصنف التي تقع فيها دوالُّ محراب (‏esbuild يحفظ ترتيبَ الوحدة: الدوالُّ بعد الاستيرادات، قبل الصنف).
+# واسعةٌ عمدًا (قِيس: الدوالُّ ملاصقةٌ للصنف)، والحرفيّاتُ المطلوبة خاصّةٌ بنا فلا تطابق وحدةً أخرى.
+_ICON_SELECT_BEFORE = 20000
+
+
+def _js_str(s):
+    """حرفيّةُ نصٍّ في الحزمة: خامًا أو بـ‎\\uXXXX‎ (حزمةُ النواة ASCII وحده)، بحالتَي الحروف الست عشريّة."""
+    esc = "".join(c if ord(c) < 128 else f"\\\\u{ord(c):04x}" for c in s)
+    return f'"(?:{re.escape(s)}|{esc})"'
+
+
+@check("هوية بصريّة: قوسُ محراب في منتقيات الأيقونات اسمُه «mihrab» تلميحًا وبحثًا، وصيغُه المكرّرة لا تُعرض [BR-11]")
+def _icon_select_label_shipped():
+    ident, label = B.BRANDING_ICON_SELECT_ID, B.BRANDING_ICON_SELECT_LABEL
+    hidden = r"new Set\(\[" + ",".join(_js_str(h) for h in B.BRANDING_ICON_SELECT_HIDDEN) + r"\]\)"
+    aliases = r"\[" + ",".join(_js_str(a) for a in B.BRANDING_ICON_SELECT_ALIASES) + r"\]"
+    for rel in _ICON_SELECT_BUNDLES:
+        path = os.path.join(APP, *rel.split("/"))
+        assert os.path.isfile(path), f"لا {rel} في الحزمة — تغيّر مخرَجُ المنتقي فلا يُقاس"
+        js = _readtext(path)
+        assert js.count(_ICON_SELECT_START) == 1, (
+            f"صنفُ منتقي الأيقونات وقع {js.count(_ICON_SELECT_START)} مرّةً في {rel} لا مرّةً واحدة — تغيّر شكلُه فلا يُقاس")
+        a = js.index(_ICON_SELECT_START)
+        end = _ICON_SELECT_END.search(js, a)
+        assert end, f"لا تعريفَ matchesContiguous بعد صنف المنتقي في {rel} — تغيّر شكلُه فلا يُقاس"
+        box, before = js[a:end.start()], js[max(0, a - _ICON_SELECT_BEFORE):a]
+        raw = _ICON_SELECT_RAW.findall(box)
+        assert not raw, f"منتقي الأيقونات في {rel} يعرض المعرّفَ خامًا {raw} — «{ident}» يظهر اسمًا لقوس محراب [BR-11]"
+        loops = box.count("this.options.icons")
+        wrapped = len(re.findall(r"[\w$]+\(this\.options\.icons\)", box))
+        assert loops == 2 and wrapped == loops, (
+            f"قائمةُ المنتقي في {rel}: {loops} موضعًا لا 2، الملفوفُ منها {wrapped} — صيغُ القوس المكرّرة تُعرض [BR-11]")
+        for what, pattern in (("الصيغُ المُسقَطة", hidden), ("البدائل", aliases), ("الاسم", _js_str(label))):
+            n = len(re.findall(pattern, before, re.I))
+            assert n >= 1, (f"{what} ({pattern}) ليست في {_ICON_SELECT_BEFORE} محرفًا قبل صنف المنتقي في {rel} — دوالُّ "
+                            "محراب غائبة، أو أضاف المنبعُ بينها وبين الصنف ما يُبعدها فتُوسَّع النافذة [BR-11]")
+    print(f"  ↳ منتقي الأيقونات: «{ident}» ← «{label}» في المحرّر ونافذة الوكلاء، "
+          f"والصيغُ المُسقَطة {len(B.BRANDING_ICON_SELECT_HIDDEN)}")
+
+
 @check("سمات محراب: مشحونة (داكنة + فاتحة) + الافتراضيّة معلَنة")
 def _themes_shipped():
     d = os.path.join(APP, "extensions", "mihrab-themes")

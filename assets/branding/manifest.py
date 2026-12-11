@@ -167,6 +167,19 @@ BRANDING_GITHUB_AUTH_HALO = "#1E8A79"
 BRANDING_AQUARIUM_TEAL = "#1E8A79"
 BRANDING_AQUARIUM_GOLD = "#A87A22"
 
+# اسمُ قوس محراب في منتقيات الأيقونات [BR-11] (يقرؤها ‎build/patch_icon_select_label.py‎ وL0 وL2). منذ 5a تُرسم
+# رموزُ VS Code الأربعة قوسَ محراب (‏mihrab-identity.css، القسم 35)، لكنّ المنتقي المشترك (‏iconSelectBox.ts: ملفُّ
+# التعريف والطرفيّة وشريطُ المشاريع في نافذة الوكلاء) يعرض المعرّفَ نفسَه تلميحًا واسمًا ومفتاحَ بحث: «vscode».
+#   • المعرّفُ `vscode` يُعرض «mihrab»، ويُبحث عنه بالاسم وبالبدائل (القادمُ من VS Code يكتب ما اعتاده).
+#   • صيغُه الثلاث تُسقَط من القائمة المعروضة: تُرسم القوسَ نفسَه، فأربعُ خاناتٍ متطابقة لا تعطي خيارًا. وما خُزّن
+#     بإحداها يبقى يُرسم قوسًا، فلا ينكسر ملفٌّ شخصيٌّ ولا إعداد.
+# الاسمُ إنجليزيٌّ كبقيّة المعرّفات في المنتقي. والمعرّفُ المخزَّن لا يتغيّر. يُلزم L0 الأربعةَ بأنّها رموزُ القوس في
+# IDENTITY_UPSTREAM_TARGETS.
+BRANDING_ICON_SELECT_ID = "vscode"
+BRANDING_ICON_SELECT_LABEL = "mihrab"
+BRANDING_ICON_SELECT_ALIASES = ("vscode", "محراب")
+BRANDING_ICON_SELECT_HIDDEN = ("vscode-insiders", "vscode-outline", "vscode-insiders-outline")
+
 BRANDING_AUTH_ASSETS = [
     ("assets/branding/workbench/mihrab-appicon.svg", "extensions/github-authentication/media/code-icon.svg"),
     ("assets/branding/windows/mihrab.ico", "extensions/github-authentication/media/favicon.ico"),

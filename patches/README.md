@@ -101,6 +101,7 @@ patches/
 │     │  patch_github_auth_page.py       ← صفحةُ دخول GitHub: نصُّها بالعربيّة من اليمين
 │     │  patch_aquarium_fish.py          ← سمكُ الحوض في نافذة الوكلاء: تيلُ القوس وذهبيُّ المؤشّر
 │     │  patch_aquarium_water.py         ← ماءُ الحوض ووهجاه: بلونَي السمك
+│     │  patch_icon_select_label.py      ← منتقي الأيقونات: قوسُ محراب باسم «mihrab»، بلا صيغٍ مكرّرة
 │     └─ config_folder/
 │           patch_config_folder.py
 │           mihrabConfigFolder.ts
