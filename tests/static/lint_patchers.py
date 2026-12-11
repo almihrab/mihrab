@@ -566,9 +566,12 @@ _GLASS_GATE = (".monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mi
                ".mihrab-mihrab-themes-themes-mihrab-light-color-theme-json)")
 
 
-# ‏٧أ: شريطُ النافذة غير النشطة والمؤشّرُ على الإغلاق — التعتيمُ فيه ينتقل من الحاوية إلى ما فيها.
-_INACTIVE_CLOSE_HOVER = (".part.titlebar.mihrab-titlebar-card.inactive:not(.menubar-focused)"
-                         ":has(> .titlebar-container > .titlebar-right > .window-controls-container > .window-icon.window-close:hover)")
+# ‏٧أ: شريطُ النافذة غير النشطة والمؤشّرُ على زرٍّ من أزرارها — التعتيمُ فيه ينتقل من الحاوية إلى ما فيها.
+_INACTIVE_BUTTON_HOVER = (".part.titlebar.mihrab-titlebar-card.inactive:not(.menubar-focused)"
+                          ":has(> .titlebar-container > .titlebar-right > .window-controls-container > .window-icon:hover)")
+# وحاويتُها بمحدِّدها كاملًا (البوّابةُ وشروطُ أزرار النافذة المرسومة)، لحارس سياق التكديس.
+_INACTIVE_BUTTON_HOVER_TC = (_GLASS_GATE + ":not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) "
+                             + _INACTIVE_BUTTON_HOVER + " > .titlebar-container")
 
 
 def _gated_rules(body):
@@ -949,18 +952,36 @@ def _titlebar_statusbar_pills():
     assert corner == [{"content": "''", "position": "absolute", "-webkit-app-region": "no-drag", "inset": "-200px 0 0"}], (
         f"الأزرارُ في المكبَّرة لا تبلغ أعلى الشاشة (طبقةٌ بلا رسمٍ ‎200px‎ لا تُسحَب، بحال هذه النافذة): {corner}")
     assert not [t for t, _d in rules if ".maximized" in t], "قاعدةٌ بـ‏.maximized على القشرة — يتبع آخرَ نافذةٍ كُبِّرت لا هذه"
-    # والإغلاقُ أحمرُ كاملٌ في النافذة غير النشطة: الحاويةُ ‏1 ما دام المؤشّرُ عليه، والتعتيمُ ‏0.6 على كلّ ما فيها غيرَه —
-    # كلُّ قاعدةٍ بتصريحها وحدَه، ولا قاعدةَ أخرى في الشريط تمسّ التعتيم.
-    IN = WP.replace(".part.titlebar.mihrab-titlebar-card >", _INACTIVE_CLOSE_HOVER + " >", 1)
-    want_op = {IN: "1", IN + "::before": "0.6", IN + " > :not(.titlebar-right)": "0.6",
-               IN + " > .titlebar-right > :not(.window-controls-container)": "0.6",
-               IN + " > .titlebar-right > .window-controls-container::before": "0.6",
-               IN + " > .titlebar-right > .window-controls-container > .window-icon:not(.window-close)": "0.6"}
-    got_op = [(t, {k: flat(x) for k, x in d.items()}) for t, d in rules if ".part.titlebar" in t and "opacity" in d]
-    assert sorted(got_op) == sorted((t, {"opacity": v}) for t, v in want_op.items()), (
-        "الإغلاقُ في النافذة غير النشطة ليس أحمرَ كاملًا (الحاويةُ ‏1 والتعتيمُ ‏0.6 على ما فيها غيرَه، بالمؤشّر على الإغلاق): "
-        f"زائدٌ {[(t[-70:], d) for t, d in got_op if want_op.get(t) != d.get('opacity') or len(d) != 1][:2]} · "
-        f"ناقصٌ {[t[-70:] for t in want_op if t not in dict(got_op)][:2]}")
+    # والزرُّ تحت المؤشّر كاملٌ في النافذة غير النشطة: الحاويةُ ‏1 ما دام المؤشّرُ على زرّ، والتعتيمُ ‏0.6 على كلّ ما فيها غيرَه،
+    # وتمويهُ الطبقتين مطفأٌ تلك اللحظة (الحاويةُ المعتَّمة جذرُ خلفيّة، فبلا إطفاءٍ يتغيّر لونُ الزجاج لحظةَ المرور). كلُّ قاعدةٍ
+    # بتصريحها وحدَه، **وفي كتلة الزجاج نفسِها** (‏@media أخرى كانت تقصرها على الشاشات القصيرة — مراجعةُ الاختبارات). ولا قاعدةَ
+    # أخرى في الورقة كلِّها — مبوَّبةً أو لا، بـ‏.part أو بدونه، على عنصرٍ أو طبقة — تمسّ تعتيمَ شيءٍ في الشريط.
+    IN = _INACTIVE_BUTTON_HOVER_TC
+    want_op = {(IN, "opacity", "1")} | {(IN + t, "opacity", "0.6") for t in (
+        "::before", " > :not(.titlebar-right)", " > .titlebar-right > :not(.window-controls-container)",
+        " > .titlebar-right > .window-controls-container::before",
+        " > .titlebar-right > .window-controls-container > .window-icon:not(:hover)")} | {
+        (IN + t, "backdrop-filter", "none") for t in ("::before", " > .titlebar-right > .window-controls-container::before")}
+    home = [at for sel, _d, at in _css_rules_in_context(body) if flat(sel).endswith(WC + ":has(> .window-icon)")]
+    assert len(home) == 1, f"{len(home)} قاعدةً لحبّة الأزرار المرسومة"
+    got_op, where = [], set()
+    for sel, d, at in _css_rules_in_context(body):
+        for part in _split_selector_list(sel):
+            part = flat(part)
+            # المحدِّدُ نفسُه لا ما بين الأقواس: ‏:has(.mihrab-titlebar-card) على قاعدةٍ لغير الشريط لا يُحسَب عليه.
+            bare = part
+            while re.search(r"\([^()]*\)", bare):
+                bare = re.sub(r"\([^()]*\)", "", bare)
+            if not re.search(r"titlebar|window-controls|window-icon", bare):
+                continue
+            ds = {k: flat(x) for k, x in _css_decls(d)}
+            if "opacity" in ds or (part.startswith(IN) and ds):
+                got_op += [(part, k, x) for k, x in ds.items()]
+                where.add(tuple(at))
+    assert sorted(got_op) == sorted(want_op), (
+        "الزرُّ تحت المؤشّر ليس كاملًا في النافذة غير النشطة (الحاويةُ ‏1، والتعتيمُ ‏0.6 على ما فيها غيرَه، وتمويهُ الطبقتين مطفأ): "
+        f"زائدٌ {[(t[-70:], k, x) for t, k, x in set(got_op) - want_op][:2]} · ناقصٌ {[(t[-70:], k, x) for t, k, x in want_op - set(got_op)][:2]}")
+    assert where == {tuple(home[0])}, f"قواعدُ النافذة غير النشطة في {sorted(where)} لا في كتلة الزجاج {home[0]}"
     cc = [d for tail, d in rules
           if tail == TB + " > .titlebar-center > .window-title > .command-center .action-item.command-center-center"]
     assert len(cc) == 1 and cc[0].get("border-radius") == "999px", "مركزُ الأوامر ليس كبسولةً داخل الكبسولة"
@@ -1917,8 +1938,13 @@ def _glass_values():
     # (مراجعةُ الاختبارات Lh/Lg).
     blur = re.search(r"--mihrab-glass-blur\s*:\s*(\d+(?:\.\d+)?)px", body)
     assert blur and float(blur.group(1)) >= 20, f"--mihrab-glass-blur دون ‎20px‎ أو غيرُ معرَّف: {blur and blur.group(0)}"
+    # المستثنى قاعدةُ القسم ٧أ وحدها: تطفئ التمويهَ في النافذة غير النشطة والمؤشّرُ على زرّ، وهناك لا يموّه أصلًا — الحاويةُ
+    # المعتَّمة جذرُ خلفيّة، فيرى التمويهُ لا شيء (قِيس: الشريطُ بالتمويه وبلا تمويهٍ متطابق)؛ فإطفاؤه يُبقي ما يُرى لا يغيّره.
     for sel, decls in _css_rules_any_depth(body):
         if ".part" in sel and "::before" in sel:
+            only_hover = all(" ".join(x.split()).startswith(_INACTIVE_BUTTON_HOVER_TC) for x in _split_selector_list(sel))
+            if only_hover and dict(_css_decls(decls)) == {"backdrop-filter": "none"}:
+                continue
             for prop, value in _css_decls(decls):
                 if prop == "backdrop-filter":
                     assert value == "blur(var(--mihrab-glass-blur)) saturate(var(--mihrab-glass-saturate))", (
@@ -2656,7 +2682,7 @@ def _glass_no_stacking_context():
     في أيّ قاعدةٍ تمسّ لوحةً أو ما فيها (مراجعةُ الاختبارات: كان يفحص ذيلَ `.part` وحده فمرّ `z-index` على الأبناء
     و`isolation` على المحتوى و`scale` على اللوحة). المستثنى: الطبقاتُ الزخرفيّة (‏`::before` بلا أبناء)،
     والرأسُ اللاصق (‏`.monaco-tree-sticky-container`: يموّه ما يمرّ تحته، ولا يطفو منه شيء)، و‏`opacity: 1` (لا تُنشئ
-    سياقًا)، والتعتيمُ في شريط النافذة غير النشطة والمؤشّرُ على الإغلاق (القسم ٧أ): المنبعُ يجعل الحاويةَ نفسَها سياقًا
+    سياقًا)، والتعتيمُ داخل حاوية شريط النافذة غير النشطة والمؤشّرُ على زرٍّ (القسم ٧أ): المنبعُ يجعل الحاويةَ نفسَها سياقًا
     بتعتيمها، فينزل السياقُ مستوًى واحدًا تلك اللحظة، ولا قائمةَ مفتوحةً في نافذةٍ غير نشطة."""
     body = _glass_body()
     STACKING = {"isolation", "z-index", "transform", "translate", "rotate", "scale", "filter", "backdrop-filter",
@@ -2671,7 +2697,7 @@ def _glass_no_stacking_context():
                     continue
                 if prop == "opacity" and value.strip() == "1":
                     continue
-                if prop == "opacity" and _INACTIVE_CLOSE_HOVER in " ".join(part.split()):
+                if prop == "opacity" and " ".join(part.split()).startswith(_INACTIVE_BUTTON_HOVER_TC + " >"):
                     continue
                 stacking = prop in STACKING or (prop == "position" and value in ("fixed", "sticky"))
                 assert not stacking, (
