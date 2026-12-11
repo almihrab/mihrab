@@ -7973,6 +7973,47 @@ def _no_bare_python_invocation():
         "‏build.sh لا يستدعي resolve_py_bin — الحلُّ موجودٌ وغيرُ موصول"
 
 
+@check("بايثون ‎3.12‎ يبقى في كلّ وظيفة: لا خطوةَ تحذف ذاكرةَ الأدوات بعد setup-python [CI-03]")
+def _setup_python_survives_cleanup():
+    """تحريرُ المساحة على لينكس يحذف `$AGENT_TOOLSDIRECTORY` (‏/opt/hostedtoolcache)، وفيه بايثون الذي ثبّتته
+    setup-python. فإن جاء الحذفُ بعدها جرت الخطواتُ اللاحقة ببايثون النظام (3.10 على ubuntu-22.04)، وL0 يحتاج
+    ‎3.12‎ (‏sys.monitoring)، فتحمرّ وظيفةُ لينكس وحدها ولا عطبَ في الشيفرة. وكذلك كلُّ أداةٍ تثبّتها ‎setup-*‎
+    (‏node وgo وjava) في الذاكرة نفسها. والحذفُ يُعرف بالمتغيّرين أو بالمسار أو بإجراء free-disk-space الشائع.
+    ولا يفرغ الفحصُ بصمت: ملفٌّ فيه ‎steps:‎ بلا خطوةٍ مقروءة (إزاحةٌ أخرى) يُحمِّر، ووظيفةُ البناء تحذف ثمّ تثبّت."""
+    tool = re.compile(r"actions/setup-(?:python|node|go|java)@")
+    wipe_re = re.compile(r"AGENT_TOOLSDIRECTORY|RUNNER_TOOL_CACHE|hostedtoolcache|free-disk-space|rm -rf[^\n]*\s/opt(?:/\*|/?\s|/?$)")
+    ordered = False
+    for wf_name in sorted(os.listdir(os.path.join(ROOT, ".github", "workflows"))):
+        if not wf_name.endswith((".yml", ".yaml")):
+            continue
+        wf = _read(os.path.join(ROOT, ".github", "workflows", wf_name))
+        read = 0
+        for job in re.split(r"(?m)^  (?=[\w-]+:\n)", wf)[1:]:
+            name = job.split(":", 1)[0]
+            steps = []
+            for ln in job.split("\n"):
+                if ln.lstrip().startswith("#"):
+                    continue
+                if re.match(r"^      - ", ln):
+                    steps.append([ln])
+                elif steps:
+                    steps[-1].append(ln)
+            steps = ["\n".join(x) for x in steps]
+            read += len(steps)
+            py = [i for i, x in enumerate(steps) if tool.search(x)]
+            wipe = [i for i, x in enumerate(steps) if wipe_re.search(x)]
+            late = [i for i in wipe if py and py[0] < i]
+            assert not late, (
+                f"{wf_name} ‏{name}: خطوةٌ تحذف ذاكرةَ الأدوات (‏$AGENT_TOOLSDIRECTORY) بعد setup-* — يذهب "
+                "بايثون ‎3.12‎ وتجري الخطواتُ اللاحقة ببايثون النظام [CI-03]")
+            if wf_name == "build-matrix.yml" and name == "build" and wipe and py and wipe[0] < py[0]:
+                ordered = True
+        assert read or not re.search(r"(?m)^\s+steps:", wf), (
+            f"{wf_name}: فيه ‎steps:‎ ولم تُقرأ منه خطوة — تغيّرت الإزاحة، فالفحصُ أعمى عنه [CI-03]")
+    assert ordered, ("وظيفةُ build في build-matrix.yml لا تحذف ذاكرةَ الأدوات ثمّ تثبّت بايثون — تغيّر شكلُها، "
+                     "فالفحصُ لا يرى ما صُنع له [CI-03]")
+
+
 @check("المنبعُ مطلوبٌ في وظيفة البناء: ما يقرأ `.upstream` من L0 يُقاس في CI [UP-01]")
 def _upstream_required_in_build():
     """الأجزاءُ التي تمرّ من `_upstream()` تُطبَع «لم يُقَس» حيث يغيب المنبع، ولا تحمرّ إلّا
