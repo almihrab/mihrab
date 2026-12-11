@@ -186,3 +186,135 @@ def _langpack_manifest_matches_files():
                 on_disk.add(os.path.normpath(rel))
     orphan = on_disk - declared
     assert not orphan, f"ملفّات ترجمة غير معلَنة في المانيفست: {sorted(orphan)[:5]}"
+
+
+@check("نصوصُ نافذة الوكلاء التي تعني المحرّر تُخبَز «المحرّر» بالمصدر، لا «محراب» ولا إنجليزيّة [BR-09]")
+def _agents_editor_texts_baked():
+    """نافذةُ الوكلاء تسمّي نافذةَ المحرّر «VS Code». وتطبيعُ الاسم وحده يُخرج «فتح محراب» من داخل محراب نفسِه،
+    ويُبقي «Return to محراب Editor» إنجليزيّةً لأنّها بلا ترجمة (قِيس على بناءٍ حقيقيّ). فالعربيّةُ «المحرّر».
+
+    ولا يكفي أن يُقرأ الملفُّ التكميليّ: في الخَبز يفوز مفتاحُ حزمة اللغة على نصّ الملفّ التكميليّ، و`openInVSCode`
+    في الحزمة. فيُشغَّل `bake_nls_arabic.py` نفسُه على شجرةٍ صغيرة فيها حزمتُنا ومفاتيحُ الجدول، ويُقاس ما خبزه.
+    وفي الجدول `openInVSCode` من وحدةٍ لا تعرفها الحزمة («Open in Editor»): يأخذ ترجمتَه بارتداد المفتاح، وهذا لا
+    يعمل إلّا إن اتّفقت ترجماتُ المفتاح في الحزمة كلُّها.
+    """
+    import shutil
+    import subprocess
+    import tempfile
+    from lint_checks.core import B, _upstream
+    rows = list(B.BRANDING_AGENTS_EDITOR_TEXTS)
+    assert len(rows) >= 11, f"جدولُ BRANDING_AGENTS_EDITOR_TEXTS فيه {len(rows)} صفًّا — يقيس أقلَّ ممّا صُنع له"
+    for _mod, key, _en, ar in rows:
+        assert "المحرّر" in ar and not re.search(r"[A-Za-z]", ar) and "محراب" not in ar, (
+            f"‏{key}: «{ar}» — تُقال «المحرّر» بالعربيّة، لا اسمُ المنتج ولا إنجليزيّة [BR-09]")
+        # المصدرُ بالاسم لا بنفي صيغ الأمر: «اعرض» و«تحقّق» وأخواتُها أكثرُ من أن يُحصى نفيُها.
+        assert ar.split()[0] in ("فتح", "العودة", "التحقّق"), (
+            f"‏{key}: «{ar}» لا يبدأ بمصدرٍ معروف (بصيغة الأمر؟) — أوامرُ الواجهة بالمصدر [BR-09]")
+    # المنبعُ ما زال يقول ذلك: نصٌّ تغيّر في المنبع يترك الجدولَ يقيس نصًّا لا يُعرَض.
+    for mod, key, en, _ar in rows:
+        p = _upstream(f"vscode/src/{mod}.ts", f"نصُّ {key} في المنبع [BR-09]")
+        if p is None:
+            continue
+        pat = r"localize2?\(\s*'" + re.escape(key) + r"',\s*(['\"])" + re.escape(en) + r"\1"
+        assert re.search(pat, _read(p)), f"‏{mod}.ts: لا ‎localize('{key}', \"{en}\")‎ — تغيّر نصُّ المنبع [BR-09]"
+    groups = {}
+    for mod, key, en, ar in rows:
+        groups.setdefault(mod, []).append((key, en, ar))
+    nls_keys = [[mod, [k for k, _e, _a in items]] for mod, items in groups.items()]
+    ordered = [(mod, k, e, a) for mod, items in groups.items() for k, e, a in items]
+    tmp = tempfile.mkdtemp(prefix="mihrab-br09-")
+    try:
+        out = os.path.join(tmp, "out")
+        tr = os.path.join(tmp, "extensions", "language-pack-ar", "translations")
+        os.makedirs(out)
+        os.makedirs(tr)
+        shutil.copyfile(os.path.join(ROOT, "extensions", "language-pack-ar", "translations", "main.i18n.json"),
+                        os.path.join(tr, "main.i18n.json"))
+        with open(os.path.join(out, "nls.keys.json"), "w", encoding="utf-8") as f:
+            json.dump(nls_keys, f, ensure_ascii=False)
+        with open(os.path.join(out, "nls.messages.json"), "w", encoding="utf-8") as f:
+            json.dump([e for _m, _k, e, _a in ordered], f, ensure_ascii=False)
+        r = subprocess.run([sys.executable, "-B", os.path.join(BUILD, "bake_nls_arabic.py"), tmp],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+        assert r.returncode == 0, f"bake_nls_arabic.py فشل على الشجرة الصغيرة: {(r.stderr or r.stdout).strip()[-300:]}"
+        with open(os.path.join(out, "nls.messages.json"), encoding="utf-8") as f:
+            baked = json.load(f)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    assert len(baked) == len(ordered), f"الخَبزُ أعاد {len(baked)} رسالةً لا {len(ordered)}"
+    bad = [f"{mod.rsplit('/', 1)[-1]} ‏{key}: «{got}» لا «{ar}»" for (mod, key, _e, ar), got in zip(ordered, baked)
+           if got != ar]
+    assert not bad, ("نصوصُ نافذة الوكلاء لا تُخبَز «المحرّر» [BR-09] (العربيّةُ في build/mihrab_ar_supplement.json، "
+                     "و`openInVSCode` في حزمة اللغة بكلّ وحداتها):\n    " + "\n    ".join(bad))
+
+
+@check("مِجَسُّ L2 لنصوص نافذة الوكلاء يعضّ على حزمٍ وهميّة (سليمة · بلا الصوت · نصٌّ خاطئ · مفتاحٌ غائب · نصٌّ لم يُقرَّر · خريطةٌ لا تطابق) [BR-09]")
+def _l2_agents_editor_texts_selftest():
+    import contextlib
+    import importlib.util
+    import io
+    import shutil
+    import tempfile
+    from lint_checks.core import B
+    inj = _read(os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    assert re.search(r"^@check\(.*\)\ndef _agents_editor_texts_shipped\(\):", inj, re.M), \
+        "لا شاهدَ L2 لنصوص نافذة الوكلاء في check_injected.py [BR-09]"
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_br09", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    rows = list(B.BRANDING_AGENTS_EDITOR_TEXTS)
+    sessions = [r for r in rows if r[0].startswith("vs/sessions/")]
+    voice = [r for r in rows if not r[0].startswith("vs/sessions/")]
+    assert sessions and voice, "الجدولُ بلا صفوف الوكلاء أو بلا صفوف الصوت — الحالاتُ أدناه لا تقيس شيئًا"
+    other = ("vs/workbench/contrib/files/browser/files.contribution", "mihrab.probe", "Open", "فتح")
+    pm, pk = B.BRANDING_AGENTS_PRODUCT_TEXTS[0]
+    product = (pm, pk, "Customizations synced from VS Code.", "Customizations synced from محراب.")
+    fresh = ("vs/sessions/contrib/mihrab/browser/probe", "mihrab.switchToVSCode", "Switch to VS Code", "Switch to محراب")
+    lower = ("vs/sessions/contrib/mihrab/browser/probe", "mihrab.slash", "Toggle (/vscode-probe)", "Toggle (/vscode-probe)")
+    tmp = tempfile.mkdtemp(prefix="mihrab-br09-l2-")
+    try:
+        L2.APP = tmp
+        out = os.path.join(tmp, "out")
+        os.makedirs(out)
+
+        def ok(cases, extra=0, english=True):
+            groups = {}
+            for mod, key, en, ar in cases:
+                groups.setdefault(mod, []).append((key, en, ar))
+            with open(os.path.join(out, "nls.keys.json"), "w", encoding="utf-8") as f:
+                json.dump([[m, [k for k, _e, _a in items]] for m, items in groups.items()], f, ensure_ascii=False)
+            with open(os.path.join(out, "nls.messages.json"), "w", encoding="utf-8") as f:
+                json.dump([a for items in groups.values() for _k, _e, a in items] + ["x"] * extra, f, ensure_ascii=False)
+            en_path = os.path.join(out, "nls.messages.en.json")
+            if english:
+                with open(en_path, "w", encoding="utf-8") as f:
+                    json.dump([e for items in groups.values() for _k, e, _a in items] + ["x"] * extra, f,
+                              ensure_ascii=False)
+            elif os.path.exists(en_path):
+                os.remove(en_path)
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    L2._agents_editor_texts_shipped()
+                return True
+            except AssertionError:
+                return False
+
+        def wrong(r):
+            return (r[0], r[1], r[2], "فتح محراب")
+        cases = (
+            ("سليمة", True, [other] + rows, 0, True),
+            ("بلا وحدتَي الصوت", True, [other] + sessions, 0, True),
+            ("ومعها نصٌّ يعني المنتجَ مقرَّر", True, [other, product] + rows, 0, True),
+            ("نصٌّ للوكلاء خاطئ", False, [other, wrong(sessions[0])] + sessions[1:] + voice, 0, True),
+            ("نصٌّ للصوت خاطئ", False, [other] + sessions + [wrong(voice[0])] + voice[1:], 0, True),
+            ("مفتاحٌ للوكلاء غائب", False, [other] + sessions[1:] + voice, 0, True),
+            ("نصٌّ جديدٌ يسمّي VS Code لم يُقرَّر", False, [other, fresh] + rows, 0, True),
+            ("نصٌّ جديدٌ يسمّي vscode بأحرفٍ صغيرة لم يُقرَّر", False, [other, lower] + rows, 0, True),
+            ("بلا الإنجليزيّة الأصليّة", False, [other] + rows, 0, False),
+            ("خريطةٌ لا تطابق المصفوفة", False, [other] + rows, 1, True),
+        )
+        for label, want, rows_, extra, english in cases:
+            assert ok(rows_, extra, english) == want, f"مِجَسُّ L2 لنصوص نافذة الوكلاء {'يرفض' if want else 'يقبل'} حالةَ «{label}»"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)

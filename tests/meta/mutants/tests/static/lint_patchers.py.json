@@ -1,5 +1,15 @@
 [
   {
+    "id": "ci03-cleanup-after-python",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "      # بعد تحرير المساحة لا قبله: الحذفُ يشمل `$AGENT_TOOLSDIRECTORY` (‏/opt/hostedtoolcache)، وفيه بايثون الذي\n      # تثبّته setup-python. قبله كان L0 يجري ببايثون النظام (3.10 على ubuntu-22.04) فيحمرّ [CI-03].\n      - uses: actions/setup-python@v5\n        with: { python-version: '3.12' }\n\n      - name: اعتماديّات البناء (لينكس)\n",
+    "new": "      # بعد تحرير المساحة لا قبله: الحذفُ يشمل `$AGENT_TOOLSDIRECTORY` (‏/opt/hostedtoolcache)، وفيه بايثون الذي\n      # تثبّته setup-python. قبله كان L0 يجري ببايثون النظام (3.10 على ubuntu-22.04) فيحمرّ [CI-03].\n      - uses: actions/setup-python@v5\n        with: { python-version: '3.12' }\n\n      - name: حذفُ ذاكرة الأدوات\n        run: sudo rm -rf \"$AGENT_TOOLSDIRECTORY\"\n\n      - name: اعتماديّات البناء (لينكس)\n",
+    "expect": "خطوةٌ تحذف ذاكرةَ الأدوات",
+    "why": "[CI-03] خطوةٌ تحذف ذاكرةَ الأدوات بعد setup-python: يذهب بايثون ‎3.12‎ فتجري وظيفةُ لينكس ببايثون النظام وتحمرّ.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
     "id": "up01-before-build",
     "file": ".github/workflows/build-matrix.yml",
     "old": "        run: bash build/build.sh\n",
@@ -111,6 +121,47 @@
     "why": "[URL-01] ‏README يُعرَض على GitHub كما هو فلا يُصيَّر: نطاقٌ فيه ليس قيمةً في urls.json يُضلّل قارئه.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "br09-imperative",
+    "file": "assets/branding/manifest.py",
+    "old": "\"فتح المحرّر\", \"فتح نافذة المحرّر\")",
+    "new": "\"افتح المحرّر\", \"فتح نافذة المحرّر\")",
+    "expect": "بصيغة الأمر",
+    "why": "[BR-09] نصٌّ بصيغة الأمر بين أوامر الواجهة المكتوبة بالمصدر.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "br09-product-name",
+    "file": "assets/branding/manifest.py",
+    "old": "_EDITOR = (\"العودة إلى المحرّر\",",
+    "new": "_EDITOR = (\"العودة إلى محراب\",",
+    "expect": "تُقال «المحرّر»",
+    "why": "[BR-09] اسمُ المنتج بدل «المحرّر»: «العودة إلى محراب» من داخل محراب نفسِه.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "br09-row-dropped",
+    "file": "assets/branding/manifest.py",
+    "old": "    (\"vs/sessions/electron-browser/actions/vscodeActions\", \"openInVSCode\", \"Open in Editor\", _EDITOR[2]),\n",
+    "new": "",
+    "expect": "يقيس أقلَّ ممّا صُنع له",
+    "why": "[BR-09] صفُّ ارتداد المفتاح يسقط من الجدول: «Open in Editor» يعود «فتح في محراب» ولا يقيسه أحد.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "br09-upstream-drift",
+    "file": "assets/branding/manifest.py",
+    "old": "\"openVSCodeWindow\", \"Open VS Code Window\"",
+    "new": "\"openVSCodeWindow\", \"Open VS Code Windows\"",
+    "expect": "تغيّر نصُّ المنبع",
+    "why": "[BR-09] الجدولُ يقيس نصًّا لا يقوله المنبع: تغيّر نصُّ المنبع فبقي المعروضُ بلا قياس.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "requires": ".upstream/vscode/src/vs/sessions"
   },
   {
     "id": "brand-auth-table-row-dropped",
@@ -603,6 +654,36 @@
     "guard": "python tests/static/lint_patchers.py"
   },
   {
+    "id": "pin-build-check-commented",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "build/build.sh",
+    "old": "  bash \"$ROOT/build/prepare.sh\" --check\n",
+    "new": "  # bash \"$ROOT/build/prepare.sh\" --check\n",
+    "expect": "ولا ينادي prepare.sh --check",
+    "why": "[PIN-01] نداءُ --check معطَّلٌ بتعليق والنصُّ باقٍ."
+  },
+  {
+    "id": "pin-build-check-tolerated",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "build/build.sh",
+    "old": "  bash \"$ROOT/build/prepare.sh\" --check\n",
+    "new": "  bash \"$ROOT/build/prepare.sh\" --check || true\n",
+    "expect": "ولا ينادي prepare.sh --check",
+    "why": "[PIN-01] فشلُ --check يُبتلَع، فـSKIP_SOURCE=yes يبني شجرةً على غير الإيداع المثبَّت."
+  },
+  {
+    "id": "pin-build-skip-unchecked",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "build/build.sh",
+    "old": "  bash \"$ROOT/build/prepare.sh\" --check\n",
+    "new": "  :\n",
+    "expect": "ولا ينادي prepare.sh --check",
+    "why": "[PIN-01] ‏SKIP_SOURCE=yes يتخطّى التحضيرَ وفحصَ الإيداع معًا."
+  },
+  {
     "id": "sh-block-tracker-unbalanced",
     "file": "build/build.sh",
     "old": "export MIHRAB_ROOT=\"$ROOT\"\n",
@@ -991,6 +1072,16 @@
     "new": "os.path.join(root, \"patches\", \"manifest.py\"), \"branding_manifest\")",
     "expect": "مكانَ assets/branding/manifest.py",
     "why": "الملفّان باسمٍ واحد: مسارٌ خاطئٌ يحمّل مانيفست الرُّقَع مكانَ الهويّة، فتسقط جداولُ BRANDING_* أخطاءَ سماتٍ متفرّقةً لا تدلّ على السبب."
+  },
+  {
+    "id": "br09-supplement-return-missing",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": " \"Return to VS Code Editor\": \"العودة إلى المحرّر\",\n",
+    "new": "",
+    "expect": "لا تُخبَز «المحرّر»",
+    "why": "[BR-09] «Return to VS Code Editor» بلا عربيّة: يظهر في حوار الدخول وأمر العودة «Return to محراب Editor» بالإنجليزيّة.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
   },
   {
     "id": "our-text-names-upstream-binary",
@@ -1643,6 +1734,46 @@
     "guard": "python tests/static/lint_patchers.py"
   },
   {
+    "id": "gh-halo-link-count-lenient",
+    "file": "build/patch_github_auth_halo.py",
+    "old": "        if text.count(decl) != 1:\n",
+    "new": "        if text.count(decl) == 0:\n",
+    "expect": "يرقّع ورقةً فيها «لونُ روابطٍ مكرّر»",
+    "why": "[BR-08] إعلانُ لونٍ مكرّرٌ في ورقةٍ تغيّرت يُرقَّع بلا قراءة.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "gh-halo-links-kept",
+    "file": "build/patch_github_auth_halo.py",
+    "old": "        text = text.replace(decl, decl.split(\"#\")[0] + value + \";\")\n",
+    "new": "        pass\n",
+    "expect": "خارج متغيّرات الهالة والروابط",
+    "why": "[BR-08] لونُ الروابط يبقى أزرقَ VS Code تحت قوسٍ تيليّ.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "gh-halo-links-not-theme",
+    "file": "build/patch_github_auth_halo.py",
+    "old": "          \"extensions/mihrab-themes/themes/mihrab-light-color-theme.json\")\n",
+    "new": "          \"extensions/mihrab-themes/themes/mihrab-hc-light-color-theme.json\")\n",
+    "expect": "المرقِّعُ لا يقرأ لونَ الروابط من سمتَي محراب",
+    "why": "[BR-08] لونُ روابط الفاتحة من سمةٍ غيرِ الفاتحة: ما في الصفحة غيرُ ما في المحرّر.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "gh-halo-links-swapped",
+    "file": "build/patch_github_auth_halo.py",
+    "old": "    for decl, value in zip(LINK_DECLS, link):\n",
+    "new": "    for decl, value in zip(LINK_DECLS, link[::-1]):\n",
+    "expect": "لونُ الروابط [",
+    "why": "[BR-08] رابطُ الداكنة في الفاتحة والعكس: ‎#6FB2D8‎ على الأبيض ‎≈2.4:1‎.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
     "id": "gh-halo-motion-dropped",
     "file": "build/patch_github_auth_halo.py",
     "old": "        \"\\t\\tanimation: none;\\n\"\n",
@@ -1655,8 +1786,8 @@
   {
     "id": "gh-halo-patcher-regex-drift",
     "file": "build/patch_github_auth_halo.py",
-    "old": "r\"|#007acc(?:[0-9a-f]{2})?\\b|#24bfa5(?:[0-9a-f]{2})?\\b\", re.I)\n",
-    "new": "r\"|#007acc(?:[0-9a-f]{2})?\\b\", re.I)\n",
+    "old": "r\"|#007acc(?:[0-9a-f]{2})?\\b|#24bfa5(?:[0-9a-f]{2})?\\b|#4daafc\\b|#005fb8\\b\", re.I)\n",
+    "new": "r\"|#007acc(?:[0-9a-f]{2})?\\b|#4daafc\\b|#005fb8\\b\", re.I)\n",
     "expect": "تعبيرُ لون VS Code يختلف بين المرقِّع وL0 وL2",
     "why": "[BR-08] المرقِّعُ يُسقط ‎#24bfa5‎ من تعبيره ولا يلحظ أحد: يرفض ما لا يقيسه L2.",
     "guardFile": "tests/static/lint_patchers.py",
@@ -1673,12 +1804,122 @@
     "guard": "python tests/static/lint_patchers.py"
   },
   {
+    "id": "gh-halo-underline-dropped",
+    "file": "build/patch_github_auth_halo.py",
+    "old": "        \"\\ttext-decoration: underline;\\n\"\n",
+    "new": "",
+    "expect": "الروابطُ بلا خطٍّ تحتها",
+    "why": "[BR-08 · WCAG 1.4.1] رابطٌ داخل جملة بلا خطٍّ تحته، ولونُه عن النصّ ‎≈1.5:1‎: لا يُرى رابطًا.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
     "id": "gh-halo-unknown-allowed",
     "file": "build/patch_github_auth_halo.py",
     "old": "    if unknown:\n",
     "new": "    if False:\n",
     "expect": "يرقّع ورقةً فيها «متغيّرٌ لا نعرفه»",
     "why": "[BR-08] متغيّرُ هالةٍ جديدٌ في المنبع يُلوَّن صامتًا بدل أن يُقرأ ويُراجَع.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "gp-attr-double-only",
+    "file": "build/patch_github_auth_page.py",
+    "old": "ATTRS = re.compile(r\"\\b(?:alt|title|aria-label|placeholder)\\s*=\\s*(?:\\\"([^\\\"]*)\\\"|'([^']*)')\")\n",
+    "new": "ATTRS = re.compile(r\"\\b(?:alt|title|aria-label|placeholder)\\s*=\\s*(?:\\\"([^\\\"]*)\\\"|(x)^)\")\n",
+    "expect": "يرقّع صفحةً فيها «سمةٌ مقروءة بعلامتَي تنصيصٍ مفردتين»",
+    "why": "[BR-08] سمةٌ بقيمةٍ بين علامتَي تنصيصٍ مفردتين (‏alt='Logo') لا تُقرأ، فتُشحن إنجليزيّةً لقارئ الشاشة.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "gp-attr-unchecked",
+    "file": "build/patch_github_auth_page.py",
+    "old": "    attrs = \" \".join(a or b for a, b in ATTRS.findall(text))\n",
+    "new": "    attrs = \"\"\n",
+    "expect": "يرقّع صفحةً فيها «سمةٌ مقروءة بالإنجليزيّة»",
+    "why": "[BR-08] ‏aria-label أو title أو alt بالإنجليزيّة: يقرؤه قارئُ الشاشة في صفحةٍ عربيّة.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "gp-count-lenient",
+    "file": "build/patch_github_auth_page.py",
+    "old": "        if n != 1:\n",
+    "new": "        if n == 0:\n",
+    "expect": "يرقّع صفحةً فيها «حاويةُ خطأٍ ثانية»",
+    "why": "[BR-08] موضعٌ مكرّرٌ في صفحةٍ تغيّرت يُرقَّع كلُّه بلا قراءة: حاويةُ خطأٍ ثانيةٌ تأخذ ‎lang=en‎ بلا سبب.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "gp-english-allowed",
+    "file": "build/patch_github_auth_page.py",
+    "old": "    if left:\n",
+    "new": "    if False:\n",
+    "expect": "يرقّع صفحةً فيها «نصٌّ إنجليزيٌّ أضافه المنبع»",
+    "why": "[BR-08] المنبعُ يضيف سطرًا إنجليزيًّا فيُشحن في صفحةٍ عربيّة: نصفُها إنجليزيّ، والبناءُ أخضر.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "gp-error-raw-unmarked",
+    "file": "build/patch_github_auth_page.py",
+    "old": "    ('<div class=\"detail\"></div>', '<div class=\"detail\" dir=\"auto\" lang=\"en\"></div>'),\n",
+    "new": "",
+    "expect": "<div class=\"detail\" dir=\"auto\" lang=\"en\"></div>» وقع 0",
+    "why": "[BR-08] رسالةُ الخطأ الخام (إنجليزيّةٌ من الخادم) ترث ‎rtl‎ والعربيّة: تُنطق بصوتٍ عربيّ وتنقلب علاماتُها.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "gp-name-in-span",
+    "file": "build/patch_github_auth_page.py",
+    "old": "     '<h1 class=\"title\">جارٍ فتحُ <bdi class=\"app-name\"></bdi></h1>'),\n",
+    "new": "     '<h1 class=\"title\">جارٍ فتحُ <span class=\"app-name\"></span></h1>'),\n",
+    "expect": "جارٍ فتحُ <bdi class=\"app-name\"></bdi></h1>» وقع 0",
+    "why": "[BR-08] اسمُ التطبيق من الرابط في ‎<span>‎ لا ‎<bdi>‎: اسمٌ لاتينيّ أو برقمٍ يقلب ترتيبَ الجملة العربيّة حوله.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "gp-quotes-single-only",
+    "file": "build/patch_github_auth_page.py",
+    "old": "STRING = re.compile(r\"'([^'\\n]*)'|\\\"([^\\\"\\n]*)\\\"|`([^`]*)`\")\n",
+    "new": "STRING = re.compile(r\"'([^'\\n]*)'|(x)^|(x)^\")\n",
+    "expect": "يرقّع صفحةً فيها «جملةٌ بعلامتَي تنصيصٍ مزدوجتين»",
+    "why": "[BR-08] السكربتُ يُقرأ بعلامة تنصيصٍ واحدة: نصٌّ بـ\" أو بقالبٍ حرفيّ يُشحن إنجليزيًّا.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "gp-rtl-dropped",
+    "file": "build/patch_github_auth_page.py",
+    "old": "    ('<html lang=\"en\">', '<html lang=\"ar\" dir=\"rtl\">'),\n",
+    "new": "    ('<html lang=\"en\">', '<html lang=\"ar\">'),\n",
+    "expect": "«<html lang=\"ar\" dir=\"rtl\">» وقع 0",
+    "why": "[BR-08] الصفحةُ عربيّةٌ بلا ‎dir=rtl‎: النصُّ العربيُّ يُصفّ من اليسار، وعلاماتُ الترقيم في غير موضعها.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "gp-script-unchecked",
+    "file": "build/patch_github_auth_page.py",
+    "old": "            if SENTENCE.search(s) or WORD.search(s):\n",
+    "new": "            if False:\n",
+    "expect": "يرقّع صفحةً فيها «جملةٌ إنجليزيّة في السكربت»",
+    "why": "[BR-08] جملةٌ إنجليزيّة يكتبها سكربتُ الصفحة (‏textContent) لا تُرى في الوسوم فتفوت.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "gp-word-unchecked",
+    "file": "build/patch_github_auth_page.py",
+    "old": "            if SENTENCE.search(s) or WORD.search(s):\n",
+    "new": "            if SENTENCE.search(s):\n",
+    "expect": "يرقّع صفحةً فيها «كلمةٌ إنجليزيّة واحدة في السكربت»",
+    "why": "[BR-08] كلمةٌ إنجليزيّة واحدة يكتبها السكربتُ («Done») تفوت لأنّها ليست جملة.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },
@@ -1959,6 +2200,56 @@
     "new": "        if False:\n",
     "expect": "في القالب بدل أن يفشل",
     "why": "[BR-08] اسمٌ أو موقعٌ فيه ‎`‎ أو ‎${‎ يكسر نصَّ TS (يفشل esbuild بعد دقائق)، وفيه ‎\"‎ أو ‎<‎ يكسر الصفحةَ في المتصفّح بعد الدخول.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "msl-english-allowed",
+    "file": "build/patch_ms_loopback.py",
+    "old": "    if left:\n",
+    "new": "    if False:\n",
+    "expect": "يرقّع قالبًا فيه «نصٌّ إنجليزيٌّ أضافه المنبع»",
+    "why": "[BR-08] المنبعُ يضيف سطرًا إنجليزيًّا في قالب Microsoft فيُشحن في صفحةٍ عربيّة.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "msl-english-left-drift",
+    "file": "build/patch_ms_loopback.py",
+    "old": "WORD = re.compile(r\"\\b[A-Z][a-z]+\\b\")\n",
+    "new": "WORD = re.compile(r\"\\b[A-Z][a-z]{3,}\\b\")\n",
+    "expect": "فحصُ الإنجليزيّة يختلف بين",
+    "why": "[BR-08] نسختا فحص الإنجليزيّة تفترقان: كلمةٌ قصيرة تُرفض في صفحة GitHub وتُشحن في صفحة Microsoft.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "msl-letter-spacing-kept",
+    "file": "build/patch_ms_loopback.py",
+    "old": "    (\"letter-spacing: -0.04rem;\", \"letter-spacing: normal;\"),\n",
+    "new": "",
+    "expect": "«letter-spacing: normal;» وقع 0",
+    "why": "[BR-08] تباعدُ الحروف السالب يبقى على الاسم العربيّ فيفكّ وصلَ حروفه.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "msl-logo-left",
+    "file": "build/patch_ms_loopback.py",
+    "old": "    (\"background-position: left center;\", \"background-position: right center;\"),\n",
+    "new": "",
+    "expect": "«background-position: right center;» وقع 0",
+    "why": "[BR-08] الصفحةُ من اليمين والشعارُ يسارَ الرأس: يبعد عن الاسم بعرض الصفحة.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "msl-rtl-dropped",
+    "file": "build/patch_ms_loopback.py",
+    "old": "    ('<html lang=\"en\">', '<html lang=\"ar\" dir=\"rtl\">'),\n",
+    "new": "    ('<html lang=\"en\">', '<html lang=\"ar\">'),\n",
+    "expect": "قالبُ Microsoft المرقَّع [BR-08]: «<html lang=\"ar\" dir=\"rtl\">» وقع 0",
+    "why": "[BR-08] صفحةُ Microsoft عربيّةٌ بلا ‎dir=rtl‎: تُصفّ من اليسار.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },
@@ -2603,6 +2894,76 @@
     "why": "[NET-01] prepare.ps1 يستنسخ مرّةً بلا إعادة."
   },
   {
+    "id": "pin-prepare-ps1-call-root",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "build/prepare.ps1",
+    "old": "Assert-PinnedCommit $Work $tag $commit",
+    "new": "Assert-PinnedCommit $Root $tag $commit",
+    "expect": "يُقاس غيرُ شجرة المنبع",
+    "why": "[PIN-01] يُقاس إيداعُ محراب نفسِه لا شجرةُ المنبع."
+  },
+  {
+    "id": "pin-prepare-ps1-format-case",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "build/prepare.ps1",
+    "old": "-cnotmatch '^[0-9a-f]{40}\\z'",
+    "new": "-notmatch '^[0-9a-f]{40}\\z'",
+    "expect": "Assert-PinFormat",
+    "why": "[PIN-01] ‏-notmatch لا يفرّق الحالة: تثبيتٌ بحروفٍ كبيرة يُقبَل في ويندوز."
+  },
+  {
+    "id": "pin-prepare-ps1-format-dollar",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "build/prepare.ps1",
+    "old": "'^[0-9a-f]{40}\\z'",
+    "new": "'^[0-9a-f]{40}$'",
+    "expect": "Assert-PinFormat",
+    "why": "[PIN-01] ‏`$` في .NET يطابق قبل سطرٍ جديدٍ أخير: تثبيتٌ بذيلٍ يمرّ."
+  },
+  {
+    "id": "pin-prepare-ps1-format-uncalled",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "build/prepare.ps1",
+    "old": "Assert-PinFormat $commit",
+    "new": "$null = $commit",
+    "expect": "لا ينادي `Assert-PinFormat $commit`",
+    "why": "[PIN-01] فحصُ الصيغة معرَّفٌ ولا يُنادى."
+  },
+  {
+    "id": "pin-prepare-ps1-head-unchecked",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "build/prepare.ps1",
+    "old": "    if (\"$head\".Trim() -cne $Commit) {",
+    "new": "    if ($false) {",
+    "expect": "لم ترمِ Assert-PinnedCommit",
+    "why": "[PIN-01] prepare.ps1 يمضي على وسمٍ نُقل إلى إيداعٍ آخر."
+  },
+  {
+    "id": "pin-prepare-ps1-refspec-unforced",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "build/prepare.ps1",
+    "old": "\"+refs/tags/${tag}:refs/tags/${tag}\"",
+    "new": "\"refs/tags/${tag}:refs/tags/${tag}\"",
+    "expect": "يجلب الوسمَ بلا `+`",
+    "why": "[PIN-01] نظيرُ pin-prepare-refspec-unforced في ويندوز."
+  },
+  {
+    "id": "pin-prepare-ps1-revparse-commit",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "build/prepare.ps1",
+    "old": "    $head = git -C $Dir rev-parse HEAD",
+    "new": "    $head = git -C $Dir rev-parse $Commit",
+    "expect": "لا تسأل `rev-parse HEAD`",
+    "why": "[PIN-01] نظيرُ pin-prepare-revparse-commit في ويندوز."
+  },
+  {
     "id": "net-prepare-clone-once",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -2617,8 +2978,8 @@
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
     "file": "build/prepare.sh",
-    "old": "  net_retry git -C \"$WORK\" fetch --depth 1 origin \"refs/tags/$TAG:refs/tags/$TAG\"\n",
-    "new": "  git -C \"$WORK\" fetch --depth 1 origin \"refs/tags/$TAG:refs/tags/$TAG\"\n",
+    "old": "  net_retry git -C \"$WORK\" fetch --depth 1 origin \"+refs/tags/$TAG:refs/tags/$TAG\"\n",
+    "new": "  git -C \"$WORK\" fetch --depth 1 origin \"+refs/tags/$TAG:refs/tags/$TAG\"\n",
     "expect": "جلبٌ يفشل مرّةً في شجرةٍ موجودة",
     "why": "[NET-01] تحديثُ شجرةٍ موجودة بلا إعادة."
   },
@@ -2641,6 +3002,116 @@
     "new": "NET_WAIT=0   #",
     "expect": "prepare.sh: انتظارٌ 0 ثانيةً",
     "why": "[NET-01] المحاولاتُ الأربع تُعاد فورًا خلال ثوانٍ، فلا تنفع مع 429 أو 504 العابر الذي وُضعت له."
+  },
+  {
+    "id": "pin-prepare-argcount",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "build/prepare.sh",
+    "old": "(( $# <= 1 )) || {",
+    "new": "(( 1 )) || {",
+    "expect": "وسيطٌ خاطئٌ يمضي إلى تحضيرٍ كامل",
+    "why": "[PIN-01] ‏`--check junk` يُقبَل صامتًا."
+  },
+  {
+    "id": "pin-prepare-bad-arg-accepted",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "build/prepare.sh",
+    "old": "  *) echo \"خطأ: وسيطٌ غيرُ معروف: $1 (المعروف: --check)\" >&2; exit 2 ;;",
+    "new": "  *) ;;",
+    "expect": "وسيطٌ خاطئٌ يمضي إلى تحضيرٍ كامل",
+    "why": "[PIN-01] ‏`--chek` يُقبَل فيمضي إلى استنساخٍ كاملٍ بدل الفحص."
+  },
+  {
+    "id": "pin-prepare-check-before-sync",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "build/prepare.sh",
+    "old": "if [[ -d \"$WORK/.git\" ]]; then\n  echo \"▶ تحديث شجرة المنبع الموجودة إلى $TAG\"\n  # ‏`+` يقبل وسمًا نُقل: بلاه يرفض git الجلبَ («would clobber existing tag») فتُعاد المحاولةُ\n  # ثلاثَ دقائق وتنتهي بخطأ «شبكة» كاذب، ورسالةُ [PIN-01] بعده هي التي تقول ما جرى.\n  net_retry git -C \"$WORK\" fetch --depth 1 origin \"+refs/tags/$TAG:refs/tags/$TAG\"\n  git -C \"$WORK\" checkout -f \"$TAG\"\nelse\n  echo \"▶ استنساخ المنبع (depth=1) عند $TAG\"\n  net_retry clone_fresh\nfi\n\ncheck_pin\n",
+    "new": "check_pin\nif [[ -d \"$WORK/.git\" ]]; then\n  echo \"▶ تحديث شجرة المنبع الموجودة إلى $TAG\"\n  # ‏`+` يقبل وسمًا نُقل: بلاه يرفض git الجلبَ («would clobber existing tag») فتُعاد المحاولةُ\n  # ثلاثَ دقائق وتنتهي بخطأ «شبكة» كاذب، ورسالةُ [PIN-01] بعده هي التي تقول ما جرى.\n  net_retry git -C \"$WORK\" fetch --depth 1 origin \"+refs/tags/$TAG:refs/tags/$TAG\"\n  git -C \"$WORK\" checkout -f \"$TAG\"\nelse\n  echo \"▶ استنساخ المنبع (depth=1) عند $TAG\"\n  net_retry clone_fresh\nfi\n\n",
+    "expect": "وسمٌ يشير إلى إيداعٍ غيرِ المثبَّت",
+    "why": "[PIN-01] تُقاس الشجرةُ القديمة قبل أن تُنقل إلى الوسم، فيُبنى ما لم يُقَس."
+  },
+  {
+    "id": "pin-prepare-check-mode-skips",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "build/prepare.sh",
+    "old": "  check_pin\n  echo \"✅ [PIN-01]",
+    "new": "  echo \"✅ [PIN-01]",
+    "expect": "‏--check على إيداعٍ غيرِ المثبَّت",
+    "why": "[PIN-01] ‏--check يعلن النجاحَ بلا فحص، فـSKIP_SOURCE=yes يبني شجرةً على غير الإيداع المثبَّت."
+  },
+  {
+    "id": "pin-prepare-head-unchecked",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "build/prepare.sh",
+    "old": "  if [[ \"$head_sha\" != \"$COMMIT\" ]]; then",
+    "new": "  if false; then",
+    "expect": "وسمٌ يشير إلى إيداعٍ غيرِ المثبَّت",
+    "why": "[PIN-01] وسمٌ نُقل إلى إيداعٍ آخر يُبنى صامتًا: سكربتاتُ VSCodium التي لم نراجعها تُشغَّل في بنائنا."
+  },
+  {
+    "id": "pin-prepare-readpin-brace-end",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "build/prepare.sh",
+    "old": "/,/^[[:space:]]*}/p\" \"$UPSTREAM_JSON\"",
+    "new": "/,/}/p\" \"$UPSTREAM_JSON\"",
+    "expect": "التحليلُ الاحتياطيّ لا يقتصر على كتلة الكائن",
+    "why": "[PIN-01] بلا jq تنتهي الكتلةُ عند أوّل `}` ولو داخل قيمة (`^{commit}` في _commitNote)، فيُقرأ commit فارغًا."
+  },
+  {
+    "id": "pin-prepare-readpin-unscoped",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "build/prepare.sh",
+    "old": "sed -n \"/\\\"$obj\\\"[[:space:]]*:/,/^[[:space:]]*}/p\" \"$UPSTREAM_JSON\"",
+    "new": "cat \"$UPSTREAM_JSON\"",
+    "expect": "التحليلُ الاحتياطيّ لا يقتصر على كتلة الكائن",
+    "why": "[PIN-01] بلا jq يُقرأ أوّلُ commit في الملفّ — إيداعُ vscode لا VSCodium."
+  },
+  {
+    "id": "pin-prepare-refspec-unforced",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "build/prepare.sh",
+    "old": "\"+refs/tags/$TAG:refs/tags/$TAG\"",
+    "new": "\"refs/tags/$TAG:refs/tags/$TAG\"",
+    "expect": "والمطلوب فشلٌ برسالة [PIN-01]",
+    "why": "[PIN-01] جلبُ وسمٍ نُقل بلا `+` يُرفض («would clobber»)، فتنتهي الإعادةُ بخطأ شبكةٍ كاذب بعد ثلاث دقائق."
+  },
+  {
+    "id": "pin-prepare-regex-unanchored",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "build/prepare.sh",
+    "old": "if [[ ! \"$COMMIT\" =~ ^[0-9a-f]{40}$ ]]; then",
+    "new": "if [[ ! \"$COMMIT\" =~ [0-9a-f]{40} ]]; then",
+    "expect": "تثبيتٌ ليس إيداعًا كاملًا يمرّ فحصَ الصيغة",
+    "why": "[PIN-01] ‏`=~` بلا مرساة: تثبيتٌ بـ41 حرفًا أو بذيلٍ يمرّ فحصَ الصيغة."
+  },
+  {
+    "id": "pin-prepare-revparse-commit",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "build/prepare.sh",
+    "old": "  head_sha=\"$(git -C \"$WORK\" rev-parse HEAD)\"",
+    "new": "  head_sha=\"$(git -C \"$WORK\" rev-parse \"$COMMIT\")\"",
+    "expect": "والمطلوب فشلٌ برسالة [PIN-01]",
+    "why": "[PIN-01] ‏rev-parse لإيداعٍ كاملٍ يعيده كما هو ولو غاب عن الشجرة: الفحصُ يمرّ دائمًا والوسمُ المنقول يُبنى."
+  },
+  {
+    "id": "pin-prepare-short-sha",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "build/prepare.sh",
+    "old": "if [[ ! \"$COMMIT\" =~ ^[0-9a-f]{40}$ ]]; then",
+    "new": "if [[ -z \"$COMMIT\" ]]; then",
+    "expect": "تثبيتٌ ليس إيداعًا كاملًا يمرّ فحصَ الصيغة",
+    "why": "[PIN-01] تثبيتٌ مختصَرٌ أو بحروفٍ كبيرة يمرّ فحصَ الصيغة، فيفشل البناءُ متأخّرًا بعد الشبكة لا قبلها."
   },
   {
     "id": "bare-python-returns",
@@ -2959,6 +3430,16 @@
     "new": "\"name\": \"vscode-language-pack-ar\", \"homepage\": \"@@site@@\"",
     "expect": "رمزُ عنوانٍ في ملفٍّ لا يصيّره البناء",
     "why": "[URL-02] رمزٌ في ملفٍّ لا خطوةَ تصيّره: يُشحَن `@@site@@` نصًّا.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "br09-pack-one-module-reverted",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "\"openInVSCode\": \"فتح في المحرّر\"\n",
+    "new": "\"openInVSCode\": \"فتح في VS Code\"\n",
+    "expect": "لا تُخبَز «المحرّر»",
+    "why": "[BR-09] وحدةٌ واحدة من الحزمة على «VS Code»: تُخبَز «فتح في محراب»، وترجمتا المفتاح تختلفان فيسقط ارتدادُه عن «Open in Editor».",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },
@@ -3409,6 +3890,16 @@
     "new": "    \"contrastActiveBorder\": \"#FFD479\",\n    \"toolbar.hoverOutline\": \"#00000000\",\n",
     "expect": "غائبٌ أو شفّاف",
     "why": "[HC-01] إطارٌ شفّافٌ في التباين العالي: الرقعةُ تُطبَّق ولا يُرى شيء.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "gh-halo-link-theme-low-contrast",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "    \"textLink.foreground\": \"#255F87\",\n",
+    "new": "    \"textLink.foreground\": \"#6FB2D8\",\n",
+    "expect": "دون ‎4.5:1‎ [WCAG 1.4.3]",
+    "why": "[BR-08] لونُ روابط السمة الفاتحة يفقد تباينَه على خلفيّة صفحة الدخول البيضاء.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },
@@ -4169,6 +4660,16 @@
     "new": "",
     "expect": "هالةُ صفحة GitHub بأزرق VS Code",
     "why": "[BR-08] الخطوةُ تسقط من الخطّة فلا تُرقَّع الورقة، وهالةُ شعار صفحة GitHub بأزرق VS Code حول قوسنا، والبناءُ أخضر.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "gp-step-dropped",
+    "file": "patches/manifest.py",
+    "old": "    (\"patcher\", \"build/patch_github_auth_page.py\", \"extensions/github-authentication/media/index.html\"),\n",
+    "new": "",
+    "expect": "صفحةُ دخول GitHub إنجليزيّة",
+    "why": "[BR-08] الخطوةُ تسقط من الخطّة: صفحةُ GitHub تُشحن بالإنجليزيّة من اليسار، والبناءُ أخضر.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },
@@ -5863,6 +6364,66 @@
     "why": "[TST-02] ‏`os.path.pardir` هو `os.pardir` نفسُه باسمٍ آخر، وكان النمطُ يعرف الثاني وحده (مراجعةُ الجولة الثالثة)."
   },
   {
+    "id": "br09-l2-case-sensitive",
+    "file": "tests/bundle/check_injected.py",
+    "old": "_VSCODE_NAMED = re.compile(r\"(?i)\\bVS ?Code\\b|Visual Studio Code\")",
+    "new": "_VSCODE_NAMED = re.compile(r\"VS ?Code\")",
+    "expect": "يقبل حالةَ «نصٌّ جديدٌ يسمّي vscode بأحرفٍ صغيرة لم يُقرَّر»",
+    "why": "[BR-09] L2 لا يرى الاسمَ إلّا بحالة أحرفه: أمرٌ جديدٌ كـ«/vscode-…» أو «Visual Studio Code» يمرّ بلا قرار.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "br09-l2-compare-skipped",
+    "file": "tests/bundle/check_injected.py",
+    "old": "for (m, k), v in got.items() if v != want[(m, k)]]",
+    "new": "for (m, k), v in got.items() if v != v]",
+    "expect": "يقبل حالةَ «نصٌّ للوكلاء خاطئ»",
+    "why": "[BR-09] L2 يجمع النصوصَ ولا يقارنها: حزمةٌ تقول «فتح محراب» تمرّ خضراء.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "br09-l2-completeness-unchecked",
+    "file": "tests/bundle/check_injected.py",
+    "old": "elif mod.startswith(\"vs/sessions/\") and _VSCODE_NAMED.search(en[i]) and (mod, key) not in product:",
+    "new": "elif False:",
+    "expect": "يقبل حالةَ «نصٌّ جديدٌ يسمّي VS Code لم يُقرَّر»",
+    "why": "[BR-09] L2 يقيس صفوفَ الجدول وحدها: نصٌّ جديدٌ من المنبع يسمّي «VS Code» في نافذة الوكلاء يُشحن «فتح محراب» أخضر.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "br09-l2-missing-unchecked",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    assert not missing, f\"مفاتيحُ نافذة الوكلاء",
+    "new": "    assert not missing or True, f\"مفاتيحُ نافذة الوكلاء",
+    "expect": "يقبل حالةَ «مفتاحٌ للوكلاء غائب»",
+    "why": "[BR-09] L2 لا يشترط وجودَ مفاتيح الوكلاء: وحدةٌ نُقلت فيقيس صفرًا ويمرّ.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "br09-l2-product-ignored",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    product = set(B.BRANDING_AGENTS_PRODUCT_TEXTS)\n",
+    "new": "    product = set()\n",
+    "expect": "يرفض حالةَ «ومعها نصٌّ يعني المنتجَ مقرَّر»",
+    "why": "[BR-09] L2 لا يقرأ قائمةَ ما يعني المنتج: يحمرّ كلُّ بناءٍ سليمٍ بنصوصٍ قُرِّر أنّها تعني محرابًا.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "br09-l2-voice-required",
+    "file": "tests/bundle/check_injected.py",
+    "old": "missing = [k for (m, k) in want if m.startswith(\"vs/sessions/\") and (m, k) not in got]",
+    "new": "missing = [k for (m, k) in want if (m, k) not in got]",
+    "expect": "يرفض حالةَ «بلا وحدتَي الصوت»",
+    "why": "[BR-09] L2 يشترط وحدتَي الصوت وهما ليستا في الحزمة المكتبيّة: يحمرّ كلُّ بناءٍ سليم.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
     "id": "enc01-bundle-check-cp1252",
     "file": "tests/bundle/check_injected.py",
     "why": "[ENC-01] فحصُ الحزمة (L2) يطبع العربيّةَ بترميز الطرفيّة: يسقط على عدّاءَي ويندوز وحدهما.",
@@ -5879,6 +6440,16 @@
     "new": "def _github_auth_halo_shipped_off():\n",
     "expect": "لا شاهدَ L2 لهالة صفحة GitHub",
     "why": "[BR-08] لا تُقاس الورقةُ المشحونة: المرقِّعُ يعمل في L1 والحزمةُ بهالة VS Code، والبناءُ أخضر.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "gh-halo-l2-links-unchecked",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    assert [g.upper() for g in got] == [c.upper() for c in links], (\n",
+    "new": "    assert True or [g.upper() for g in got] == [c.upper() for c in links], (\n",
+    "expect": "يقبل حالةَ «روابطُ الفاتحة بلون الداكنة»",
+    "why": "[BR-08] L2 لا يقيس لونَ الروابط المشحون.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },
@@ -5905,10 +6476,20 @@
   {
     "id": "gh-halo-l2-regex-drift",
     "file": "tests/bundle/check_injected.py",
-    "old": "r\"|#007acc(?:[0-9a-f]{2})?\\b|#24bfa5(?:[0-9a-f]{2})?\\b\", re.I)\n",
-    "new": "r\"|#007acc(?:[0-9a-f]{2})?\\b\", re.I)\n",
+    "old": "r\"|#007acc(?:[0-9a-f]{2})?\\b|#24bfa5(?:[0-9a-f]{2})?\\b|#4daafc\\b|#005fb8\\b\", re.I)\n",
+    "new": "r\"|#007acc(?:[0-9a-f]{2})?\\b|#4daafc\\b|#005fb8\\b\", re.I)\n",
     "expect": "تعبيرُ لون VS Code يختلف بين المرقِّع وL0 وL2",
     "why": "[BR-08] L2 يُسقط ‎#24bfa5‎ من تعبيره: أزرقُ insiders السداسيّ يمرّ في الحزمة المشحونة.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "gh-halo-l2-underline-unchecked",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    assert re.search(r\"(?:^|\\}) ?a \\{ text-decoration: underline;\", css), (\n",
+    "new": "    assert True or re.search(r\"(?:^|\\}) ?a \\{ text-decoration: underline;\", css), (\n",
+    "expect": "يقبل حالةَ «روابطُ بلا خطٍّ تحتها»",
+    "why": "[BR-08] L2 لا يقيس الخطَّ تحت الروابط المشحونة.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },
@@ -5919,6 +6500,46 @@
     "new": "    css = _readtext(path)\n    assert \"/* mihrab-github-halo */\"",
     "expect": "يرفض حالةَ «مرقَّعة»",
     "why": "[BR-08] L2 يقرأ الورقةَ بمسافاتها (‏tab وCRLF) فلا يجد القاعدةَ المكتوبة على أسطر، فيحمرّ كلُّ بناءٍ سليم.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "gp-l2-dropped",
+    "file": "tests/bundle/check_injected.py",
+    "old": "def _github_auth_page_shipped():\n",
+    "new": "def _github_auth_page_shipped_off():\n",
+    "expect": "لا شاهدَ L2 لنصّ صفحة GitHub",
+    "why": "[BR-08] لا يُقاس index.html المشحون: المرقِّعُ يعمل في L1 والحزمةُ إنجليزيّة، والبناءُ أخضر.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "gp-l2-english-unchecked",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    assert not left, f\"نصٌّ إنجليزيٌّ باقٍ في صفحة GitHub المشحونة: {left}\"\n",
+    "new": "    assert True\n",
+    "expect": "يقبل حالةَ «موسومةٌ ومعها نصٌّ إنجليزيٌّ زائد»",
+    "why": "[BR-08] L2 يعدّ العربيّةَ ولا يبحث عن الإنجليزيّة: سطرٌ إنجليزيٌّ زائد في الصفحة المشحونة يمرّ.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "gp-l2-error-unchecked",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    assert re.search(r'<div class=\"detail\" dir=\"auto\" lang=\"en\"></div>', page), (\n",
+    "new": "    assert True or re.search(r'<div class=\"detail\" dir=\"auto\" lang=\"en\"></div>', page), (\n",
+    "expect": "يقبل حالةَ «موسومةٌ والخطأُ الخامُ بلا لغته»",
+    "why": "[BR-08] L2 لا يقيس لغةَ رسالة الخطأ الخام: تُشحن بلا ‎lang=en‎ فتُنطق بصوتٍ عربيّ.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "gp-l2-rtl-unchecked",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    assert page.count('<html lang=\"ar\" dir=\"rtl\">') == 1, ",
+    "new": "    assert True or page.count('<html lang=\"ar\" dir=\"rtl\">') == 1, ",
+    "expect": "يقبل حالةَ «موسومةٌ من اليسار»",
+    "why": "[BR-08] L2 لا يقيس اتّجاهَ الصفحة المشحونة: عربيّةٌ من اليسار تمرّ.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },
@@ -6049,6 +6670,26 @@
     "new": "    js = _readtext(js_path)\n",
     "expect": "يرفض حالةَ «مرقَّعة مهرَّبة (كما يكتبها esbuild)»",
     "why": "[BR-08] esbuild يهرّب العربيّة ‎\\uXXXX‎ فلا يجد L2 اسمَ المنتج، فيحمرّ كلُّ بناءٍ سليم.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "msl-l2-arabic-unchecked",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    for ar in _MS_LOOPBACK_AR:\n        assert js.count(ar) == 1",
+    "new": "    for ar in ():\n        assert js.count(ar) == 1",
+    "expect": "لصفحة دخول Microsoft يقبل حالةَ «موسومةٌ والخطأُ الخامُ بلا لغته»",
+    "why": "[BR-08] L2 لا يعدّ نصوصَ صفحة Microsoft العربيّة: قالبٌ موسومٌ بلا ‎lang=en‎ على الخطأ الخام يمرّ.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "msl-l2-english-unchecked",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    assert not left, f\"نصٌّ إنجليزيٌّ أو اتّجاهٌ من اليسار باقٍ في صفحة Microsoft المحزومة: {left}\"\n",
+    "new": "    assert True\n",
+    "expect": "لصفحة دخول Microsoft يقبل حالةَ «موسومةٌ ومعها نصٌّ إنجليزيٌّ زائد»",
+    "why": "[BR-08] L2 لا يبحث عن الإنجليزيّة في القالب المحزوم: سطرٌ إنجليزيٌّ زائد يمرّ.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },
@@ -6313,6 +6954,16 @@
     "why": "[TST-04 · _css] ‏_css_decls يُبقي القيمةَ بمسافاتها، فلا تطابق قيمةٌ منتظَرة."
   },
   {
+    "id": "css-glass-split-keeps-backdrop",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_checks/_css.py",
+    "old": "    return body[:i] + body[j + 1:], body[open_ + 1:j]",
+    "new": "    return body, body[open_ + 1:j]",
+    "expect": "--mihrab-glass-tint معرَّفٌ 2 مرّة",
+    "why": "‏_glass_backdrop_split يُبقي كتلةَ النافذة الشفّافة في الورقة المُصمَتة: تعدّ الحرّاسُ تعريفَي الكثافة اثنين فلا تدري أيَّهما تقيس. يحمرّ به فحصٌ في نقطة الدخول (L0-6) وآخرُ في card.py، فيثبت أنّ مستهلكَي المساعد المنقول كليهما يقرآنه."
+  },
+  {
     "id": "css-rules-top-level-only",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -6449,6 +7100,26 @@
     "new": "        if False:\n",
     "expect": "لا يعضّ على «نطاقُ APPLICATION»",
     "why": "[BR-07] المنبعُ يجعل الإعدادَ بنطاقٍ لا تُقبل فيه افتراضاتُ الامتدادات ولا يُنذر أحد: يُحذف افتراضُنا بتحذيرٍ في السجلّ وحده، والعلامةُ تعود.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "ci03-guard-reads-nothing",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            read += len(steps)\n",
+    "new": "            read += 0\n",
+    "expect": "ولم تُقرأ منه خطوة",
+    "why": "[CI-03] الفحصُ لا يعدّ ما قرأ: إزاحةٌ أخرى في ملفٍّ تُفرغ قائمةَ خطواته فيمرّ أخضرَ أعمى.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "ci03-guard-shape-unchecked",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                ordered = True\n",
+    "new": "                ordered = ordered\n",
+    "expect": "لا تحذف ذاكرةَ الأدوات ثمّ تثبّت بايثون",
+    "why": "[CI-03] الفحصُ لا يشترط الشكلَ الصحيح في وظيفة البناء: إن تغيّر شكلُها لم يعد يرى ما صُنع له.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },
@@ -7052,6 +7723,16 @@
     "why": "[URL-01] مدخلٌ يُوسَم `pending` بعد إغلاقها: يهرب من فحص فئته (هنا فحصُ المرآة) بوعدِ نقلٍ لاحق.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "pin-upstream-short",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "upstream.json",
+    "old": "\"commit\": \"ca7f7b44b5e5c3faa663f6cdc043998f71936653\"",
+    "new": "\"commit\": \"ca7f7b44b5e5\"",
+    "expect": "ليس إيداعًا كاملًا (40",
+    "why": "[PIN-01] تثبيتٌ مختصَرٌ في upstream.json الحقيقيّ لا يُمسَك إلّا في البناء."
   },
   {
     "id": "org-repo-urls-foreign",

@@ -16,6 +16,7 @@ import io
 import os
 import sys
 import tempfile
+import threading
 from pathlib import Path
 
 sys.dont_write_bytecode = True  # ‏لا ‎__pycache__ لـlint_patchers.py من هذا الاختبار
@@ -103,6 +104,7 @@ def silent_of(out):
 
 def main():
     saved = list(lp._checks), list(lp.WITNESS_ROOTS), dict(lp.ASSERT_FREE_WAIVERS)
+    assert_lines = lp._assert_lines  # ‏قبل try: يستعيده finally ولو فشل ما قبل تبديله
     tests_root = os.path.normcase(os.path.join(lp.ROOT, "tests"))
     default_roots = {os.path.normcase(r) for r in lp.WITNESS_ROOTS}
     cwd = os.getcwd()
@@ -123,6 +125,11 @@ def main():
         os.chdir(tracked)  # ‏`<string>` يصير تحته بـabspath، والمسارُ النسبيُّ ينحلّ منه
         try:
             rel = load("rel_mod.py", "_w_rel", VANISH_PY)
+
+            def in_thread():
+                t = threading.Thread(target=helper.must, args=(True,))
+                t.start()
+                t.join()
 
             def vanish():
                 p = os.path.join(tracked, "vanish_mod.py")
@@ -145,20 +152,38 @@ def main():
                 ("w-txt", lambda: exec(compile(Path(txt).read_text(encoding="utf-8"), txt, "exec"), {})),
                 ("w-string", lambda: exec(compile("assert True", "<string>", "exec"), {})),
                 ("w-waived", checks.with_assert),
+                # ‏التوكيدُ نفسُه الذي شهد لـ`w-helper`: الموضعُ الذي أُطفئ بعد أوّل حدثٍ يُعاد قبل كلّ فحص.
+                ("w-helper-again", lambda: helper.must(True)),
+                ("w-thread", in_thread),
             ]
             n = len(lp._checks)
             lp.WITNESS_ROOTS.append(tracked)
             lp.ASSERT_FREE_WAIVERS["w-waived"] = "إعفاءٌ لفحصٍ صار مشهودًا"
+            # ‏أسطرُ main() نفسِها تُعَدّ توكيداتٍ هنا: لو سجّلها الشاهدُ (يرى الإطارَ الجاري) لشهد ‏`w-none` بها.
+            main_code = lp.main.__code__
+            main_lines = {ln for _s, _e, ln in main_code.co_lines() if ln}
+            lp_file = os.path.normcase(main_code.co_filename)
+            lp._assert_lines = lambda f: assert_lines(f) | (main_lines if os.path.normcase(f) == lp_file else set())
             buf = io.StringIO()
             with contextlib.redirect_stdout(buf):
                 rc = lp.main()
         finally:
+            lp._assert_lines = assert_lines
             os.chdir(cwd)
             lp._checks[:], lp.WITNESS_ROOTS[:] = saved[0], saved[1]
             lp.ASSERT_FREE_WAIVERS.clear()
             lp.ASSERT_FREE_WAIVERS.update(saved[2])
         collide = lines_of(helper_path, "assert v, \"المساعدُ") & lines_of(
             os.path.join(tracked, "checks_mod.py"), "return 1")
+    # ‏ما تركه main() على المُعرِّفات الستّة: أحداثُها، ونداءُ السطر (يُعيده ‏register_callback القديمَ، ثمّ يُعاد كما كان).
+    monitor_left = []
+    for i in range(6):
+        if sys.monitoring.get_tool(i) is not None:  # ‏محجوزٌ لأداةٍ أخرى (مُغطٍّ): نداؤها لها لا لنا
+            monitor_left.append((0, None))
+            continue
+        prev = sys.monitoring.register_callback(i, sys.monitoring.events.LINE, None)
+        sys.monitoring.register_callback(i, sys.monitoring.events.LINE, prev)
+        monitor_left.append((sys.monitoring.get_events(i), prev))
     out = buf.getvalue()
     got = silent_of(out)
     cases = [
@@ -169,6 +194,7 @@ def main():
         ("فحصٌ في وحدةٍ متتبَّعة يُنفّذ توكيدًا ⇒ مشهود", "w-assert" not in got),
         ("توكيدٌ في مساعدٍ بوحدةٍ ثانية ⇒ مشهود", "w-helper" not in got),
         ("فحصٌ بلا توكيد ⇒ صامت، ولو شارك رقمُ سطره توكيدًا في ملفٍّ آخر", "w-none" in got),
+        ("أسطرُ main() نفسِها لا تشهد لفحص (تُعَدّ هنا توكيدات)", "w-none" in got and bool(main_lines)),
         ("مجلّدٌ شقيقٌ يشارك الجذرَ بادئتَه ⇒ صامت", "w-sibling" in got),
         ("توكيدٌ في مولِّد ⇒ مشهود", "w-gen" not in got),
         ("توكيدٌ في نداءٍ راجعٍ من المكتبة القياسيّة ⇒ مشهود", "w-callback" not in got),
@@ -179,6 +205,10 @@ def main():
         ("وحدةٌ بحالة أحرفٍ أخرى ⇒ مشهودة", "w-case" not in got),
         ("مصدرٌ ليس ‎.py تحت الجذر ⇒ صامت", "w-txt" in got),
         ("‏`<string>` تحت المجلّد الحاليّ ⇒ صامتٌ بلا انهيار", "w-string" in got),
+        ("توكيدٌ مرّ به فحصٌ سابق ⇒ مشهودٌ لهذا الفحص أيضًا", "w-helper-again" not in got),
+        ("توكيدٌ في خيطٍ يُنتظَر داخل الفحص ⇒ مشهود", "w-thread" not in got),
+        ("main() يُعيد مُعرِّفَ أداة المراقبة", all(sys.monitoring.get_tool(i) != lp.WITNESS_TOOL for i in range(6))),
+        ("main() يُطفئ أحداثَ المراقبة ويفكّ نداءَ السطر", monitor_left == [(0, None)] * 6),
         ("إعفاءٌ عن فحصٍ مشهود ⇒ يُعلَن", "إعفاءٌ عن فحصٍ مشهود: «w-waived»" in out),
         ("main() يُفشِل حين يوجد صامت", rc == 1),
         ("الفحوصُ كلُّها نجحت (الصمتُ لا الفشل هو المقيس)", f"{n}/{n} نجحت" in out),

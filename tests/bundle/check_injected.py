@@ -980,7 +980,10 @@ def _github_auth_media():
 _GITHUB_AUTH_CSS = "extensions/github-authentication/media/auth.css"
 # بأيّ صيغة: ‏rgba/rgb بفواصل أو مسافات، أو سداسيًّا — قاعدةٌ يضيفها المنبع بصياغةٍ أخرى لا تفوت.
 _GITHUB_HALO_VSCODE = re.compile(r"rgba?\(\s*0\s*[,\s]\s*122\s*[,\s]\s*204\b|rgba?\(\s*36\s*[,\s]\s*191\s*[,\s]\s*165\b"
-                   r"|#007acc(?:[0-9a-f]{2})?\b|#24bfa5(?:[0-9a-f]{2})?\b", re.I)
+                   r"|#007acc(?:[0-9a-f]{2})?\b|#24bfa5(?:[0-9a-f]{2})?\b|#4daafc\b|#005fb8\b", re.I)
+# لونُ روابط الصفحة من سمتَي محراب (الداكنةُ افتراضُ الصفحة ثمّ الفاتحة).
+_GITHUB_LINK_THEMES = ("extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+                       "extensions/mihrab-themes/themes/mihrab-light-color-theme.json")
 
 
 @check("هوية بصريّة: هالةُ الشعار في صفحة الدخول بحساب GitHub في الحزمة = تيلُ القوس، ومعها تقليلُ الحركة [BR-08]")
@@ -997,13 +1000,56 @@ def _github_auth_halo_shipped():
     assert got == 8, f"متغيّراتُ الهالة بتيل القوس ‏rgba({teal}, …): {got} لا 8"
     assert re.search(r"@media \(prefers-reduced-motion: reduce\) \{ \.vscode-icon \{ animation: none;", css), (
         "لا قاعدةَ prefers-reduced-motion تُوقف حركةَ الشعار في auth.css المشحون")
-    print(f"  ↳ auth.css: الهالةُ {h} ×8 · تقليلُ الحركة")
+    links = [json.loads(_readtext(os.path.join(ROOT, *t.split("/"))))["colors"]["textLink.foreground"]
+             for t in _GITHUB_LINK_THEMES]
+    got = re.findall(r"--vscode-textLink-foreground: (#[0-9A-Fa-f]{6});", css)
+    assert [g.upper() for g in got] == [c.upper() for c in links], (
+        f"لونُ روابط صفحة GitHub {got} ≠ روابطُ سمتَي محراب (الداكنة ثمّ الفاتحة) {links}")
+    assert re.search(r"(?:^|\}) ?a \{ text-decoration: underline;", css), (
+        "روابطُ صفحة GitHub بلا خطٍّ تحتها — تقع داخل جملة، واللونُ وحده لا يميّزها")
+    print(f"  ↳ auth.css: الهالةُ {h} ×8 · الروابطُ {' / '.join(links)} مسطَّرة · تقليلُ الحركة")
+
+
+# ‏صفحةُ GitHub تُشحن كما هي (‏media/ بلا تصغير). نصوصُها العربيّة تُقاس بحروفها، والإنجليزيّةُ المعروفةُ غائبة.
+_GITHUB_AUTH_PAGE = "extensions/github-authentication/media/index.html"
+_GITHUB_PAGE_AR = ("<title>تسجيلُ الدخول بحساب GitHub</title>",
+                   '<h1 class="title">جارٍ فتحُ <bdi class="app-name"></bdi></h1>',
+                   "ستُحوَّل إليه بعد لحظات.",
+                   '<a href="#" id="fallback-link">فافتح هذا الرابط</a>',
+                   "تعذّر تسجيلُ الدخول:",
+                   "'سُجِّل دخولُك بنجاح.'",
+                   "'يمكنك الآن إغلاقُ هذه النافذة.'")
+_GITHUB_PAGE_EN = ("Launching", "You will be redirected", "If nothing happens", "open this link",
+                   "An error occurred", "You have successfully signed in", "You can now close")
+
+
+@check("هوية بصريّة: صفحةُ الدخول بحساب GitHub في الحزمة بالعربيّة من اليمين، ورسالةُ الخطأ الخام بلغتها [BR-08]")
+def _github_auth_page_shipped():
+    path = os.path.join(APP, *_GITHUB_AUTH_PAGE.split("/"))
+    assert os.path.isfile(path), f"لا {_GITHUB_AUTH_PAGE} في الحزمة — أُسقط امتدادُ GitHub أو مجلّدُ media؟"
+    page = _readtext(path)
+    assert "<!-- mihrab-github-page -->" in page, "لا وسمَ المرقِّع في index.html المشحون — لم يُرقَّع، أو حزمةٌ أقدم (أعِد البناء)"
+    assert page.count('<html lang="ar" dir="rtl">') == 1, "صفحةُ GitHub ليست ‎<html lang=\"ar\" dir=\"rtl\">‎"
+    for ar in _GITHUB_PAGE_AR:
+        assert page.count(ar) == 1, f"«{ar}» وقع {page.count(ar)} مرّةً لا مرّةً واحدة في صفحة GitHub المشحونة"
+    left = [en for en in _GITHUB_PAGE_EN if en in page]
+    assert not left, f"نصٌّ إنجليزيٌّ باقٍ في صفحة GitHub المشحونة: {left}"
+    assert re.search(r'<div class="detail" dir="auto" lang="en"></div>', page), (
+        "حاويةُ رسالة الخطأ الخام في صفحة GitHub بلا ‎dir=\"auto\" lang=\"en\"‎")
+    print("  ↳ index.html: ‎lang=ar dir=rtl‎ · " + str(len(_GITHUB_PAGE_AR)) + " نصوصٍ عربيّة · الخطأ الخام ‎en/auto‎")
 
 
 # ‏بصمةُ شعار VS Code في القالب: أوّلُ ترويسة PNG ‏150×150 المضمَّنة (‏IHDR بعرضه وارتفاعه). لا «Visual Studio Code»
 # عامّةً: ‏dist/extension.js يحزم مكتباتِ MSAL معه، وما فيها ليس صفحتَنا.
 _MS_LOOPBACK_VSCODE_PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJYAAACW"
 _MS_LOOPBACK_BUNDLE = "extensions/microsoft-authentication/dist/extension.js"
+# نصُّ القالب واتّجاهُه: العربيّةُ بحروفها (بعد فكّ التهريب)، والإنجليزيّةُ ومواضعُ اليسار في رأسه غائبة.
+_MS_LOOPBACK_AR = ('<html lang="ar" dir="rtl">', "<title>تسجيلُ الدخول بحساب Microsoft</title>",
+                   "سُجِّل دخولُك، ويمكنك إغلاقُ هذه الصفحة الآن.", "تعذّر تسجيلُ الدخول:",
+                   '<div class="error-text" dir="auto" lang="en"></div>',
+                   "background-position: right center;", "padding-right: 36px;", "letter-spacing: normal;")
+_MS_LOOPBACK_EN = ("Microsoft Account - Sign In", "You are signed in now", "An error occurred while signing in",
+                   "background-position: left center;", "padding-left: 36px;", "letter-spacing: -0.04rem;")
 
 
 @check("هوية بصريّة: صفحةُ الدخول بحساب Microsoft في الحزمة = قوسُ محراب واسمُه وموقعُه، لا شعارُ VS Code [BR-08]")
@@ -1027,7 +1073,51 @@ def _ms_loopback_shipped():
     assert 'href="https://code.visualstudio.com/"' not in js, "رابطُ code.visualstudio.com باقٍ في صفحة دخول Microsoft"
     assert re.search(r'class="branding"[^>]*>\s*' + re.escape(f'<span lang="{loc}">{name}</span>') + r"\s*</a>", js), (
         f"نصُّ رابط الرأس ليس اسمَ المنتج («{name}») في ‎<span lang=\"{loc}\">‎")
-    print(f"  ↳ {_MS_LOOPBACK_BUNDLE.rsplit('/', 1)[-1]}: القوس · «{name}» · {site}")
+    for ar in _MS_LOOPBACK_AR:
+        assert js.count(ar) == 1, f"«{ar}» وقع {js.count(ar)} مرّةً لا مرّةً واحدة في صفحة Microsoft المحزومة"
+    left = [en for en in _MS_LOOPBACK_EN if en in js]
+    assert not left, f"نصٌّ إنجليزيٌّ أو اتّجاهٌ من اليسار باقٍ في صفحة Microsoft المحزومة: {left}"
+    print(f"  ↳ {_MS_LOOPBACK_BUNDLE.rsplit('/', 1)[-1]}: القوس · «{name}» · {site} · ‎lang=ar dir=rtl‎")
+
+
+# اسمُ VS Code مكتوبًا في الإنجليزيّة: بأيّ حالةٍ للأحرف (‏«/vscode-pet»)، وباسمه الكامل. أمّا ما يُدرج الاسمَ وقتَ
+# التشغيل (‏`"Open in {0}"` مع nameShort) فلا يُرى في النصّ: مؤجَّلٌ معلَن [BR-09].
+_VSCODE_NAMED = re.compile(r"(?i)\bVS ?Code\b|Visual Studio Code")
+
+
+@check("نصوصُ نافذة الوكلاء التي تعني المحرّر في الحزمة = «المحرّر» بالمصدر، لا «محراب» ولا إنجليزيّة [BR-09]")
+def _agents_editor_texts_shipped():
+    # تُقاس المصفوفةُ المخبوزة لا الملفُّ التكميليّ: مفتاحُ حزمة اللغة يفوز على نصّه، وارتدادُ المفتاح يعبر الوحدات.
+    out = os.path.join(APP, "out")
+    keys = json.loads(_readtext(os.path.join(out, "nls.keys.json")))
+    msgs = json.loads(_readtext(os.path.join(out, "nls.messages.json")))
+    assert sum(len(ks) for _m, ks in keys) == len(msgs), "nls.keys.json لا يصف nls.messages.json — لا يُقاس بخريطةٍ لا تطابق"
+    # الإنجليزيّةُ الأصليّة: يحفظها الخَبزُ بجوار المخبوزة قبل أن يكتب فوقها.
+    en_path = os.path.join(out, "nls.messages.en.json")
+    assert os.path.isfile(en_path), "لا out/nls.messages.en.json — لم يجرِ الخَبزُ، أو تغيّر ما يحفظه"
+    en = json.loads(_readtext(en_path))
+    assert len(en) == len(msgs), f"nls.messages.en.json فيه {len(en)} رسالةً والمخبوزةُ {len(msgs)}"
+    want = {(mod, key): ar for mod, key, _en, ar in B.BRANDING_AGENTS_EDITOR_TEXTS}
+    product = set(B.BRANDING_AGENTS_PRODUCT_TEXTS)
+    got, unknown, i = {}, [], 0
+    for mod, ks in keys:
+        for key in ks:
+            if (mod, key) in want:
+                got[(mod, key)] = msgs[i]
+            elif mod.startswith("vs/sessions/") and _VSCODE_NAMED.search(en[i]) and (mod, key) not in product:
+                unknown.append(f"{mod.rsplit('/', 1)[-1]} ‏{key}: «{en[i][:60]}» ← «{msgs[i][:60]}»")
+            i += 1
+    # اكتمالٌ لا جدولٌ فقط: نصٌّ جديدٌ من المنبع يسمّي «VS Code» في النافذة يُقرَّر قبل أن يُشحن.
+    assert not unknown, ("نصوصٌ في نافذة الوكلاء تسمّي «VS Code» ولم يُقرَّر أتعني المحرّرَ أم المنتج — أضِفها إلى "
+                         "BRANDING_AGENTS_EDITOR_TEXTS (وعربيّتَها) أو BRANDING_AGENTS_PRODUCT_TEXTS [BR-09]:\n    "
+                         + "\n    ".join(unknown))
+    # صفوفُ نافذة الوكلاء مطلوبةٌ كلُّها؛ وصفّا الصوت (‏vs/workbench) يُقاسان إن شُحنت وحدتاهما.
+    missing = [k for (m, k) in want if m.startswith("vs/sessions/") and (m, k) not in got]
+    assert not missing, f"مفاتيحُ نافذة الوكلاء غائبةٌ من nls.keys.json المشحون: {missing} — تغيّرت وحداتُها فلا يُقاس النصّ"
+    bad = [f"{m.rsplit('/', 1)[-1]} ‏{k}: «{v}» لا «{want[(m, k)]}»" for (m, k), v in got.items() if v != want[(m, k)]]
+    assert not bad, "نصوصُ نافذة الوكلاء في الحزمة لا تقول «المحرّر»:\n    " + "\n    ".join(bad)
+    print(f"  ↳ nls.messages.json: {len(got)}/{len(want)} نصًّا «المحرّر» (‏{len(want) - len(got)} من وحداتٍ لم تُشحن)")
+
 
 @check("سمات محراب: مشحونة (داكنة + فاتحة) + الافتراضيّة معلَنة")
 def _themes_shipped():

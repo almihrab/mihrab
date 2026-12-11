@@ -3560,7 +3560,7 @@
       "applyChangesNoBranch": "تعذر تحديد اسم فرع شجرة العمل.",
       "applyChangesSuccess": "تم تطبيق التغييرات على المستودع الأصلي.",
       "applyChangesToParentRepo": "تطبيق التغييرات على المستودع الأصلي",
-      "openInVSCode": "فتح في VS Code"
+      "openInVSCode": "فتح في المحرّر"
     },
     "vs/sessions/contrib/changes/browser/changesTitleBarWidget": {
       "changesSummary": "{0} ملف(ات) معدّلة، {1} إدراج(ات)، {2} حذف(ات)",
@@ -3626,7 +3626,7 @@
       "chat.newEdits.label": "محادثة جديدة",
       "chat.viewContainer.label": "المحادثة",
       "chatViewIcon": "أيقونة عرض المحادثة.",
-      "openInVSCode": "فتح في VS Code",
+      "openInVSCode": "فتح في المحرّر",
       "sessions.newChat.view": "جلسة جديدة"
     },
     "vs/sessions/contrib/chat/browser/newChatContextAttachments": {

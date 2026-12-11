@@ -1,0 +1,272 @@
+[
+  {
+    "id": "tst07-deps-ignored",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/changed.mjs",
+    "old": "[gf, ...(depsOf(gf) || [])]",
+    "new": "[gf]",
+    "expect": "حارسُه أو ما يستورده",
+    "why": "[TST-07] تعديلُ وحدةٍ يستوردها الحارس (‏lint_checks/…) لا يُرى."
+  },
+  {
+    "id": "tst07-diff-from-base",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/changed.mjs",
+    "old": "const changed = parseNameStatusZ(git([\"diff\", \"-z\", \"--name-status\", \"-M\", mb]));",
+    "new": "const changed = parseNameStatusZ(git([\"diff\", \"-z\", \"--name-status\", \"-M\", base]));",
+    "expect": "changedPaths",
+    "why": "[TST-07] الفرقُ من main الحاليّ لا من نقطة التفرّع: ما دُمج في main بعدك يُعَدّ تغييرَك."
+  },
+  {
+    "id": "tst07-diff-from-head",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/changed.mjs",
+    "old": "\"--name-status\", \"-M\", mb])",
+    "new": "\"--name-status\", \"-M\", \"HEAD\"])",
+    "expect": "changedPaths",
+    "why": "[TST-07] الفرقُ من HEAD لا من نقطة التفرّع: ما أُودع في الفرع لا يُرى إلّا غيرَ المودَع."
+  },
+  {
+    "id": "tst07-diff-no-z",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/changed.mjs",
+    "old": "git([\"diff\", \"-z\", \"--name-status\", \"-M\", mb])",
+    "new": "git([\"diff\", \"--name-status\", \"-M\", mb])",
+    "expect": "changedPaths على مستودعٍ حقيقيّ",
+    "why": "[TST-07] بلا `-z` يفصل git الحالةَ عن المسار بـTAB والسجلّاتِ بالأسطر، فالخرجُ كلُّه كلمةٌ واحدة يرميها المحلِّلُ «حالةٌ مجهولة» — والعربيُّ يُقتبَس ثمانيًّا أيضًا."
+  },
+  {
+    "id": "tst07-field-change-ignored",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/changed.mjs",
+    "old": "else if (FIELDS.some(f => !same(m[f], b[f]))) why = \"تغيّر\";",
+    "new": "else if (false) why = \"تغيّر\";",
+    "expect": "المُصابُ نفسُه",
+    "why": "[TST-07] مُصابٌ عُدّل `old` أو `expect` فيه لا يُختار، فيبقى وسمٌ لم يعد يُطابق بلا قياس."
+  },
+  {
+    "id": "tst07-field-dropped",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/changed.mjs",
+    "old": "\"old\", \"new\", \"expect\", \"guard\"",
+    "new": "\"old\", \"new\", \"guard\"",
+    "expect": "المُصابُ نفسُه",
+    "why": "[TST-07] حقلٌ يسقط من FIELDS: تعديلُ `expect` وحده لا يُختار."
+  },
+  {
+    "id": "tst07-file-ignored",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/changed.mjs",
+    "old": "else if (changed.has(m.file)) why",
+    "new": "else if (false) why",
+    "expect": "ملفُّه في التغيير",
+    "why": "[TST-07] تعديلُ الملفّ المُصاب لا يختار مُصاباته — أكثرُ التغييرات شيوعًا."
+  },
+  {
+    "id": "tst07-guard-ignored",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/changed.mjs",
+    "old": "      if (hit) {",
+    "new": "      if (false) {",
+    "expect": "حارسُه أو ما يستورده",
+    "why": "[TST-07] تعديلُ الحارس لا يختار مُصاباته، فيُضعَف حارسٌ ولا يُرى."
+  },
+  {
+    "id": "tst07-js-require-missed",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/changed.mjs",
+    "old": "|\\brequire\\s*\\(\\s*",
+    "new": "",
+    "expect": "jsImports",
+    "why": "[TST-07] حارسُ JS يستورد بـ`require` فلا يُرى تغيّرُ ما يستورده."
+  },
+  {
+    "id": "tst07-never-stop",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/changed.mjs",
+    "old": "return wholesale.size && !allowFull ? [...wholesale] : null;",
+    "new": "return null;",
+    "expect": "mustStop",
+    "why": "[TST-07] حارسُ L0 كلُّه يُشغَّل بصمت حين يتغيّر ما يستورده — الضمانُ الذي طلبه المالك."
+  },
+  {
+    "id": "tst07-new-not-picked",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/changed.mjs",
+    "old": "if (!b) why = \"جديد\";",
+    "new": "if (!b) continue;",
+    "expect": "المُصابُ نفسُه",
+    "why": "[TST-07] مُصابٌ جديدٌ لا يُختار، فيُضاف حارسٌ ولا يُرى أنّه يحمرّ."
+  },
+  {
+    "id": "tst07-no-registry-empty",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/changed.mjs",
+    "old": "  if (old === null) throw new Error(",
+    "new": "  if (old === null) return [];\n  if (false) throw new Error(",
+    "expect": "specAt",
+    "why": "[TST-07] لا سجلَّ عند نقطة التفرّع ⇒ قائمةٌ فارغة ⇒ كلُّ مُصابٍ «جديد» فيُشغَّل السجلُّ كلُّه بلا توقّف."
+  },
+  {
+    "id": "tst07-plan-stop-before-guard",
+    "file": "tests/meta/changed.mjs",
+    "old": "selectChanged({ mutants: scoped, base",
+    "new": "selectChanged({ mutants, base",
+    "expect": "planChanged",
+    "why": "[TST-07] الاختيارُ من السجلّ كلِّه لا ممّا ضيّقه `--guard`: حارسٌ استبعده يوقف التشغيل.",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs"
+  },
+  {
+    "id": "tst07-plan-typo-runs",
+    "file": "tests/meta/changed.mjs",
+    "old": "  if (guard && !scoped.length) return { noMatch: true };\n",
+    "new": "",
+    "expect": "planChanged",
+    "why": "[TST-07] `--guard` مكتوبٌ خطأً يُقرأ «لا مُصابَ يمسّه التغيير» بخرج 0.",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs"
+  },
+  {
+    "id": "tst07-rename-one-side",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/changed.mjs",
+    "old": "const n = /^[RC]/.test(s) ? 2 : 1;",
+    "new": "const n = 1;",
+    "expect": "المسارُ العربيّ كما هو",
+    "why": "[TST-07] النقلُ يُقرأ بمسارٍ واحد فينحرف كلُّ ما بعده."
+  },
+  {
+    "id": "tst07-unknown-status-accepted",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/changed.mjs",
+    "old": "if (!/^[ACDMRTUX]\\d*$/.test(s)) throw",
+    "new": "if (false) throw",
+    "expect": "حالةٌ مجهولة أو بلا مسار",
+    "why": "[TST-07] قراءةٌ منحرفةٌ تُقبل بصمت فيُختار غيرُ المتغيّر."
+  },
+  {
+    "id": "tst07-untracked-dropped",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/changed.mjs",
+    "old": "if (f) changed.add(f);",
+    "new": "if (f && false) changed.add(f);",
+    "expect": "changedPaths",
+    "why": "[TST-07] ملفٌّ جديدٌ لم يُضَف بعد لا يُرى، فمُصاباتُه لا تُختار."
+  },
+  {
+    "id": "tst07-wholesale-hit-only",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/changed.mjs",
+    "old": "for (const { m } of picked) if (hitGuards.has(m.guardFile))",
+    "new": "for (const { m, why } of picked) if (why.startsWith(\"حارسه\"))",
+    "expect": "wholesale يعدّ",
+    "why": "[TST-07] العددُ المطبوع عند التوقّف أقلُّ ممّا سيُشغَّل: الجديدُ والمعدَّلُ في الحارس نفسه لا يُعَدّ."
+  },
+  {
+    "id": "tst07-wholesale-uncounted",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/changed.mjs",
+    "old": "        hitGuards.add(m.guardFile);\n",
+    "new": "",
+    "expect": "حارسُه أو ما يستورده",
+    "why": "[TST-07] كلُّ مُصابات حارس L0 تُشغَّل بلا توقّف (~700 × 3 د)."
+  },
+  {
+    "id": "tst07-deps-include-guard",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/guard_deps.py",
+    "old": "            if rel != guard_file:",
+    "new": "            if True:",
+    "expect": "guard_deps.py",
+    "why": "[TST-07] الحارسُ يُعَدّ من مستورداته فيُضلّل سببُ الاختيار."
+  },
+  {
+    "id": "tst07-deps-missing-traceback",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/guard_deps.py",
+    "old": "    if missing:\n",
+    "new": "    if False:\n",
+    "expect": "guard_deps.py",
+    "why": "[TST-07] حارسٌ غائبٌ يُلقي أثرًا مكدَّسًا بدل خرجٍ 2 ورسالة."
+  },
+  {
+    "id": "tst07-deps-no-build",
+    "file": "tests/meta/guard_deps.py",
+    "old": "SEARCH = [(\"build\", \"lib\"), (\"build\",), (\"site\",), (\"extensions\", \"mihrab-themes\")]",
+    "new": "SEARCH = [(\"build\", \"lib\"), (\"site\",), (\"extensions\", \"mihrab-themes\")]",
+    "expect": "guard_deps.py",
+    "why": "[TST-07] بلا `build` لا يُرى `mihrab_brand.py` الذي يستورده check_brand.py.",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs"
+  },
+  {
+    "id": "tst07-deps-no-build-lib",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/guard_deps.py",
+    "old": "SEARCH = [(\"build\", \"lib\"), (\"build\",), (\"site\",), (\"extensions\", \"mihrab-themes\")]",
+    "new": "SEARCH = [(\"build\",), (\"site\",), (\"extensions\", \"mihrab-themes\")]",
+    "expect": "guard_deps.py",
+    "why": "[TST-07] ‏build/lib (‏manifests.py، urls.py) يغيب عن البحث، فتعديلُه لا يختار حرّاسه."
+  },
+  {
+    "id": "tst07-deps-no-site",
+    "file": "tests/meta/guard_deps.py",
+    "old": "SEARCH = [(\"build\", \"lib\"), (\"build\",), (\"site\",), (\"extensions\", \"mihrab-themes\")]",
+    "new": "SEARCH = [(\"build\", \"lib\"), (\"build\",), (\"extensions\", \"mihrab-themes\")]",
+    "expect": "guard_deps.py",
+    "why": "[TST-07] بلا `site` لا يُرى `sitegen` الذي تستورده حرّاسُ التوثيق.",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs"
+  },
+  {
+    "id": "tst07-deps-no-themes",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/guard_deps.py",
+    "old": "SEARCH = [(\"build\", \"lib\"), (\"build\",), (\"site\",), (\"extensions\", \"mihrab-themes\")]",
+    "new": "SEARCH = [(\"build\", \"lib\"), (\"build\",), (\"site\",)]",
+    "expect": "guard_deps.py",
+    "why": "[TST-07] بلا extensions/mihrab-themes لا يُرى `gen_themes` الذي يستورده L0، فتعديلُه لا يوقف عند مُصاباته."
+  },
+  {
+    "id": "tst07-allow-full-alone",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/mutation.mjs",
+    "old": "if (ALLOW_FULL && !CHANGED) usage(",
+    "new": "if (false) usage(",
+    "expect": "الأعلام",
+    "why": "[TST-07] ‏--allow-full-guard وحده يُقبل بصمت فيُشغَّل السجلُّ كلُّه وصاحبُه يظنّه مرشِّحًا."
+  },
+  {
+    "id": "tst07-changed-with-only",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/mutation.mjs",
+    "old": "if (CHANGED && ONLY) usage(",
+    "new": "if (false) usage(",
+    "expect": "الأعلام",
+    "why": "[TST-07] ‏--changed مع --only يُقبل فيُفرَغ الاختيار ويُقرأ «لا مُصابَ يمسّه التغيير»."
+  }
+]
