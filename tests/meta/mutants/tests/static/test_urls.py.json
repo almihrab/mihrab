@@ -430,6 +430,16 @@
     "guard": "python tests/static/test_urls.py"
   },
   {
+    "id": "upd01-publish-version-loose",
+    "file": "build/publish_release.sh",
+    "old": "[[ \"$VERSION\" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ ]]",
+    "new": "[[ \"$VERSION\" =~ ^[0-9]+(\\.[0-9]+)+$ ]]",
+    "expect": "غيرَ X.Y.Z",
+    "why": "[UPD-01] الناشرُ يقبل إصدارًا من أربعة أجزاء فيُنشَر على GitHub ثمّ يُفشل بناءَ الموقع بعده.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
     "id": "ver-publish-any-version",
     "guardFile": "tests/static/test_urls.py",
     "guard": "python tests/static/test_urls.py",

@@ -461,7 +461,8 @@ if BASH:
                "[REL-01] المانيفست: أصلُه downloads وقاعدتُه وسمُ الإصدار",
                repr((r.returncode, man and {k: man.get(k) for k in ("origin", "base", "version", "notes_url")},
                      r.stderr[-300:])))
-        # ‏[UPD-01] تغذيةُ المحدِّث تُبنى من هذين: إيداعٌ هو --target، ووقتُ نشرٍ UTC بالثانية —
+        # ‏[UPD-01] يكتب الناشرُ حقلَين يقرؤهما مولِّدُ التغذية: إيداعٌ هو --target (للتتبّع، والتغذيةُ تحمل
+        # معرّفَ البناء)، ووقتُ نشرٍ UTC بالثانية —
         # وتغذيةٌ بلا وقتٍ يُسقطها المحدِّثُ صامتًا، فلا يحدّث أحد.
         try:
             _pub = _dt.datetime.strptime(str((man or {}).get("published")), "%Y-%m-%dT%H:%M:%SZ").replace(
@@ -572,6 +573,17 @@ if BASH:
             if r.returncode == 0 or calls:
                 _rej.append("%s: خروج %s و%d نداء" % (name, r.returncode, len(calls)))
         report(not _rej, "[REL-01] مدخلٌ مرفوضٌ قبل أيّ شبكة", " ؛ ".join(_rej))
+        # ‏[UPD-01] إصدارٌ ليس X.Y.Z يُرفض قبل أيّ شبكة — وأصلُه باسمه هو (‏9.9.9.9)، وإلّا رفضه [VER-01]
+        # لاختلاف الرقم فتمرّ الحالةُ وهي لا تقيس شيئًا؛ ولذلك يُشترط أن تذكر الرسالةُ X.Y.Z.
+        _rej = []
+        for _v in ("9.9.9.9", "9.9"):
+            _q = os.path.join(_rt, _files["win-x64-zip"][1].replace("9.9.9", _v))
+            _shu.copy(_zip, _q)
+            r, calls, _m = _rel(_rt, ["--no-web", "--target", _SHA, "--out", _out, _v,
+                                      "win-x64-zip:" + _q.replace(os.sep, "/")], keep=True)
+            if r.returncode == 0 or calls or "X.Y.Z" not in r.stderr:
+                _rej.append("%s: خروج %s و%d نداء و%r" % (_v, r.returncode, len(calls), r.stderr[-160:]))
+        report(not _rej, "[UPD-01] الناشرُ يرفض إصدارًا غيرَ X.Y.Z قبل أيّ شبكة", " ؛ ".join(_rej))
         # ‏[VER-01] أصلٌ بُني برقمٍ آخر (اسمُه يحمل غيرَ الإصدار) يوقف كلَّ شيءٍ قبل أيّ شبكة.
         r, calls, _m = _rel(_rt, ["--target", _SHA, "--out", _out, "9.9.9", "win-x64-zip:" + _zip,
                                   "linux-x64-tar:" + _old["linux-x64-tar"], _web], keep=True)
@@ -601,7 +613,7 @@ _rel_bad = sorted(set(re.findall(r"\b(?:scp|ssh|rsync|MIHRAB_SITE_HOST|git\s+(?:
                                  _rel_code)))
 report(not _rel_bad, "[REL-01] لا خادمَ ولا git في السكربت", ", ".join(_rel_bad))
 
-TOTAL = 62
+TOTAL = 63
 if ran != TOTAL:
     print(f"  ❌ شُغِّلت {ran} حالةً لا {TOTAL} — حالةٌ سقطت من الجدول")
     bad += 1

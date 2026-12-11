@@ -1910,7 +1910,7 @@
     "old": "(\"Content-Type\", \"application/json; charset=utf-8\"),",
     "new": "(\"Content-Type\", \"text/html; charset=utf-8\"),",
     "expect": "بلا Content-Type: application/json",
-    "why": "[HOST-01] تغذيةُ المحدِّث بنوعٍ غيرِ JSON: مع nosniff قد يرفضها الوسيط أو يعاملها صفحة.",
+    "why": "[HOST-01] نوعٌ غيرُ JSON: مع nosniff لا يضمن وسيطٌ ولا ذاكرةٌ معاملتَها بياناتٍ — والحارسُ يُبقي العقدَ صريحًا.",
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py",
     "sec": "s44_host01_headers"
@@ -2728,6 +2728,17 @@
     "sec": "s50_media01_video",
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "upd01-archive-asset-url",
+    "file": "site/sitegen/update.py",
+    "old": "put(\"%s/win32/%s/archive/latest.json\" % (QUALITY, m.group(1)), dict(base, url=download_page))",
+    "new": "put(\"%s/win32/%s/archive/latest.json\" % (QUALITY, m.group(1)), dict(base, url=root + a[\"file\"]))",
+    "expect": "archive/latest.json:url =",
+    "why": "[UPD-01] الأرشيفُ يفتح `url` في المتصفّح: ملفٌّ بعينه بدل صفحة التنزيل.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s51_upd01_update_feed"
   },
   {
     "id": "upd01-linux-asset-url",
