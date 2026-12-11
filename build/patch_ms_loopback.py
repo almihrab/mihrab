@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""صفحةُ إتمام الدخول بحساب Microsoft بهويّة محراب [BR-08] — الطبقة 3.
+"""صفحةُ إتمام الدخول بحساب Microsoft بهويّة محراب وبالعربيّة من اليمين [BR-08] — الطبقة 3.
 
 ## المشكلة
 
@@ -19,8 +19,16 @@
     (‏`defaultLocale`): الصفحةُ ‎`lang="en"`‎، فقارئُ الشاشة كان ينطق الاسمَ العربيَّ بصوتٍ إنجليزيّ.
   • وجهةُ الرابط ← موقعُ محراب (‏`urls.json` → `site`) [URL-04].
 
-نصُّ الصفحة (‏«You are signed in now…») وعنوانُها («Microsoft Account - Sign In») يبقيان: الأوّل إنجليزيٌّ
-كصفحة GitHub إلى أن تُعرَّبا معًا، والثاني هويّةُ الحساب لا هويّةُ المحرّر.
+ونصُّ الصفحة عربيٌّ من اليمين، كصفحة GitHub (‏`patch_github_auth_page.py`) — كلُّ استبدالٍ مرّةً واحدة أيضًا:
+  • ‎`<html lang="ar" dir="rtl">`‎، والعنوانُ «تسجيلُ الدخول بحساب Microsoft» (كان «Microsoft Account - Sign In»:
+    يبقى اسمُ الحساب، وتصير الصياغةُ عربيّة).
+  • «سُجِّل دخولُك، ويمكنك إغلاقُ هذه الصفحة الآن.» و«تعذّر تسجيلُ الدخول:».
+  • الشعارُ يمينَ الاسم: ‎`background-position: right center`‎ و‎`padding-right`‎ بدل اليسار، وإلّا بعُد عنه.
+  • ‎`letter-spacing: normal`‎ في رابط الرأس بدل ‎`-0.04rem`‎: التباعدُ السالب يفكّ وصلَ حروف الاسم العربيّ.
+  • رسالةُ الخطأ الخام (‏`.error-text`) تبقى كما تصل: ‎`dir="auto" lang="en"`‎.
+وبعد الاستبدال لا يبقى في نصّ الصفحة المرئيّ ولا في سماتها المقروءة كلمةٌ لاتينيّة إلّا «Microsoft»، ولا في
+سلاسل سكربتها جملةٌ لاتينيّة أو كلمةٌ تبدأ بحرفٍ كبير؛
+وإلّا فالمنبعُ أضاف نصًّا لم نقرأه، فيفشل البناء.
 
 ومُرقَّعٌ سلفًا يُتخطّى (الوسمُ تعليقُ HTML في القالب). ويتبع نهاياتِ الملفّ [CRLF-01]. كتابةٌ ذرّيّة.
 والقيمُ المُدرَجة (الاسمُ والموقعُ واللغة) تُرفض إن حملت محرفًا يكسر القالب: ‎` و${‎ تكسر نصَّ TS، و‎< > & "‎ والشرطةُ العكسيّةُ تكسر
@@ -77,6 +85,20 @@ OLD_IMAGE = re.compile(r"url\('data:image/png;base64,[A-Za-z0-9+/=]+'\)")
 OLD_HREF = 'href="https://code.visualstudio.com/"'
 OLD_NAME = re.compile(r"(<a class=\"branding\"[^>]*>\s*)Visual Studio Code(\s*</a>)")
 HEAD = "<head>"
+# (ما في المنبع، ما يصير): التعريبُ واتّجاهُ الصفحة.
+REPLACE = (
+    ('<html lang="en">', '<html lang="ar" dir="rtl">'),
+    ("<title>Microsoft Account - Sign In</title>", "<title>تسجيلُ الدخول بحساب Microsoft</title>"),
+    ("background-position: left center;", "background-position: right center;"),
+    ("padding-left: 36px;", "padding-right: 36px;"),
+    # تباعدُ الحروف السالبُ يفكّ وصلَ الحروف العربيّة في الاسم («محراب»).
+    ("letter-spacing: -0.04rem;", "letter-spacing: normal;"),
+    ("You are signed in now and can close this page.", "سُجِّل دخولُك، ويمكنك إغلاقُ هذه الصفحة الآن."),
+    ("An error occurred while signing in:", "تعذّر تسجيلُ الدخول:"),
+    ('<div class="error-text"></div>', '<div class="error-text" dir="auto" lang="en"></div>'),
+)
+# أسماءُ أعلامٍ تبقى بحروفها في النصّ المرئيّ.
+ALLOW = ("Microsoft",)
 
 
 def logo_uri(root=None):
@@ -96,6 +118,38 @@ def lang():
     return urls.product()["defaultLocale"]
 
 
+SENTENCE = re.compile(r"[A-Za-z]{2,} +[A-Za-z]{2,}")
+# كلمةٌ تبدأ بحرفٍ كبير («Done»): نصٌّ للقارئ لا معرِّف. محدِّداتُ السكربت ومفاتيحُه كلُّها بحروفٍ صغيرة.
+WORD = re.compile(r"\b[A-Z][a-z]+\b")
+# سلاسلُ السكربت بعلامات التنصيص الثلاث؛ وفي القالب الحرفيّ تُحذف ‎${…}‎ قبل القراءة.
+STRING = re.compile(r"'([^'\n]*)'|\"([^\"\n]*)\"|`([^`]*)`")
+# سماتٌ يراها المستخدم أو يقرؤها قارئُ الشاشة، بقيمةٍ بين علامتَي تنصيصٍ مزدوجتين أو مفردتين.
+ATTRS = re.compile(r"\b(?:alt|title|aria-label|placeholder)\s*=\s*(?:\"([^\"]*)\"|'([^']*)')")
+
+
+def english_left(html, allow=ALLOW):
+    """ما بقي إنجليزيًّا في الصفحة، من ‎<html‎ إلى ‎</html>‎ (ما حوله في ملفٍّ TS شيفرة):
+    كلماتٌ لاتينيّة في نصّها المرئيّ وفي سماتها المقروءة (‏alt وtitle وaria-label وplaceholder)، وفي سلاسل سكربتها
+    (بأيّ علامة تنصيص) جملةٌ لاتينيّة أو كلمةٌ تبدأ بحرفٍ كبير. ما في ALLOW أسماءُ أعلامٍ تبقى.
+    وهذه الدالّةُ وأنماطُها نسخةٌ واحدة في patch_github_auth_page.py وpatch_ms_loopback.py: يقارنهما L0."""
+    i, j = html.find("<html"), html.rfind("</html>")
+    page = re.sub(r"<!--.*?-->", " ", html[max(i, 0):(j + 7 if j >= 0 else len(html))], flags=re.S)
+    left = []
+    for script in re.findall(r"<script[^>]*>(.*?)</script>", page, flags=re.S):
+        code = re.sub(r"^\s*//.*$", "", script, flags=re.M)
+        for m in STRING.finditer(code):
+            s = re.sub(r"\$\{[^}]*\}", " ", next(g for g in m.groups() if g is not None))
+            for name in allow:
+                s = s.replace(name, " ")
+            if SENTENCE.search(s) or WORD.search(s):
+                left.append(m.group(0))
+    text = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", page, flags=re.S)
+    attrs = " ".join(a or b for a, b in ATTRS.findall(text))
+    text = re.sub(r"<[^>]+>", " ", text) + " " + attrs
+    left += [w for w in re.findall(r"[A-Za-z]{2,}", text) if w not in allow]
+    return left
+
+
 def patch(text):
     """(النصُّ المرقَّع، رسالةُ خطأ أو None). النصُّ مرقَّعٌ سلفًا يعود كما هو."""
     if MARK in text:
@@ -107,13 +161,19 @@ def patch(text):
     for what, n in (("صورةُ PNG المضمَّنة (شعارُ VS Code)", len(OLD_IMAGE.findall(text))),
                     (f"«{OLD_HREF}»", text.count(OLD_HREF)),
                     ("نصُّ «Visual Studio Code» في رابط الرأس", len(OLD_NAME.findall(text))),
-                    (f"«{HEAD}»", text.count(HEAD))):
+                    (f"«{HEAD}»", text.count(HEAD))) + tuple((f"«{old}»", text.count(old)) for old, _n in REPLACE):
         if n != 1:
             return text, (f"{what} وقع {n} مرّةً لا مرّةً واحدة — تغيّر قالبُ المنبع، "
                           "ولا يُرقَّع موضعٌ لم يُقرأ [BR-08]")
     text = OLD_IMAGE.sub(lambda _m: f"url('{logo_uri()}')", text)
     text = text.replace(OLD_HREF, f'href="{site()}"')
     text = OLD_NAME.sub(lambda m: m.group(1) + f'<span lang="{lang()}">{name()}</span>' + m.group(2), text)
+    for old, new in REPLACE:
+        text = text.replace(old, new)
+    left = english_left(text)
+    if left:
+        return text, (f"نصٌّ إنجليزيٌّ باقٍ في الصفحة بعد التعريب: {left[:5]} — المنبعُ أضاف نصًّا لم نقرأه، "
+                      "فعرّبه هنا قبل الترقيع [BR-08]")
     text = text.replace(HEAD, HEAD + MARK, 1)
     return text, None
 
@@ -148,7 +208,7 @@ def main() -> int:
             pass
         print(f"⚠️ تعذّر كتابة {path}: {e}", file=sys.stderr)
         return 1
-    print("✅ رُقِّع loopbackTemplate.ts (صفحةُ دخول Microsoft: قوسُ محراب واسمُه وموقعُه).")
+    print("✅ رُقِّع loopbackTemplate.ts (صفحةُ دخول Microsoft: قوسُ محراب واسمُه وموقعُه، بالعربيّة من اليمين).")
     return 0
 
 
