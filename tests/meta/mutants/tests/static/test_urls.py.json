@@ -400,6 +400,16 @@
     "guard": "python tests/static/test_urls.py"
   },
   {
+    "id": "upd01-publish-no-timestamp",
+    "file": "build/publish_release.sh",
+    "old": "\"commit\": commit, \"published\": _now.strftime(\"%Y-%m-%dT%H:%M:%SZ\")})",
+    "new": "\"commit\": commit})",
+    "expect": "[UPD-01]",
+    "why": "[UPD-01] الناشرُ لا يكتب وقتَ النشر: يفشل المولِّدُ في دمج المانيفست، أو يُكتب يدويًّا فيُخمَّن.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
     "id": "ver-publish-any-version",
     "guardFile": "tests/static/test_urls.py",
     "guard": "python tests/static/test_urls.py",

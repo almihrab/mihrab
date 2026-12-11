@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""صفحةُ 404 من كلّ أصل [W404]، وروابطُ الهويّة، وملاحظاتُ الإصدار [RN-01].
+"""صفحةُ 404 من كلّ أصل [W404]، وروابطُ الهويّة، وملاحظاتُ الإصدار [RN-01]، وتغذيةُ المحدِّث [UPD-01].
 
 أقسامُ `main()` القديمة بنصّها، بترتيبها في `check_site.py` (‏`SECTIONS`)."""
 import html
@@ -18,6 +18,7 @@ def _urls_product():
 TAGS = {
     "W404": "أصولَ صفحة 404 غيرَ مطلقة وهي تُقدَّم من الأصلين، ومعها رابطَ تنزيلٍ لا يذكره المانيفست، وأصلًا تشير إليه الصفحاتُ ولا يكتبه البناء",
     "RN-01": "قاعدةَ ملاحظات الإصدار في الهويّة خارجَ `notes` من الموقع، وملاحظاتٍ في المخرَج تنقص عن `release-notes/` أو تزيد، أو تخالف مصدرَها مُصيَّرًا، أو تحمل رمزًا، أو لا تبدأ بـ«# »",
+    "UPD-01": "تغذيةَ محدِّثٍ في المخرَج تخالف releases.json: مثبِّتًا بلا تغذية أو برابطٍ أو بصمةٍ أو إصدارٍ غيرِ أصله، أو وقتًا غيرَ `published`، أو حقلًا يُسقطها المحدِّثُ صامتًا، أو تغذيةً لماك أو لمنصّةٍ لا أصلَ لها",
 }
 
 def s39_w404_every_origin(c):
@@ -224,3 +225,56 @@ def s43_rn01_notes_published(c):
         check(built == _um.render(raw), lambda: "notes/%s يخالف مصدرَه المُصيَّر [RN-01]" % name)
         check(not _um.LOOSE.search(built), lambda: "notes/%s يحمل رمزَ عنوانٍ غيرَ مُصيَّر [RN-01]" % name)
         check(re.match(r"#\s", built), lambda: "notes/%s لا يبدأ بـ«# » [RN-01]" % name)
+
+
+def s51_upd01_update_feed(c):
+    """تغذيةُ المحدِّث في المخرَج تطابق المانيفست"""
+    # ── [UPD-01] ما يقرؤه المحدِّث هو ما في releases.json ──
+    # المحدِّثُ يُسقط التغذيةَ **صامتًا** إن نقصها `url` أو `version` أو `productVersion`، أو
+    # `timestamp` والمهلةُ غيرُ صفر — فلا يرى المستخدمُ تحديثًا ولا خطأ، ولا نحن. ويشغّل ما
+    # ينزّله إن طابق `sha256hash`. فيُقاس المخرَجُ مستقلًّا عن المولِّد: الحسابُ هنا مكتوبٌ ثانيةً.
+    import datetime
+    with open(os.path.join(SITE, "data", "releases.json"), encoding="utf-8") as f:
+        rel = json.load(f)
+    root = URLS["update_feed"]
+    check(root.startswith(URLS["site"]), lambda: "update_feed خارجَ الموقع: %s [UPD-01]" % root)
+    feed_dir = os.path.join(OUT, *root[len(URLS["site"]):].split("/"))
+    got = set()
+    for d, _, files in os.walk(feed_dir):
+        for n in files:
+            got.add(os.path.relpath(os.path.join(d, n), feed_dir).replace(os.sep, "/"))
+    want = {}
+    ver = rel.get("version")
+    if ver and rel.get("assets"):
+        try:
+            ts = int(datetime.datetime.strptime(rel.get("published") or "", "%Y-%m-%dT%H:%M:%SZ")
+                     .replace(tzinfo=datetime.timezone.utc).timestamp() * 1000)
+        except ValueError:
+            ts = None
+            bad("releases.json:published ليس وقتًا UTC — المحدِّثُ لا يبدأ المهلةَ فلا يحدّث أبدًا [UPD-01]")
+        common = {"name": ver, "version": rel.get("commit"), "productVersion": ver, "timestamp": ts}
+        assets_root = rel["origin"].rstrip("/") + "/" + rel["base"].lstrip("/")
+        for a in rel["assets"]:
+            p = a["id"].split("-")
+            if p[0] == "win" and p[2] == "setup":
+                want["stable/win32/%s/user/latest.json" % p[1]] = dict(
+                    common, url=assets_root + a["file"], sha256hash=a["sha256"])
+            elif p[0] == "win" and p[2] == "zip":
+                want["stable/win32/%s/archive/latest.json" % p[1]] = dict(common, url=URLS["download_page"])
+            elif p[0] == "linux":
+                want["stable/linux/%s/latest.json" % p[1]] = dict(common, url=URLS["download_page"])
+        check(re.fullmatch(r"[0-9a-f]{40}", str(rel.get("commit") or "")),
+              lambda: "releases.json بلا `commit` كامل — يكتبه publish_release.sh [UPD-01]")
+    check(not any("/darwin/" in "/" + g for g in got),
+          lambda: "تغذيةٌ لماك: Squirrel.Mac يرفض تطبيقًا غيرَ موقَّع، فيَعِد المحدِّثُ ولا يفي [UPD-01]")
+    check(got == set(want), lambda: "تغذياتُ المخرَج %s لا تطابق أصولَ releases.json %s [UPD-01]"
+          % (sorted(got), sorted(want)))
+    for rel_path in sorted(set(want) & got):
+        with open(os.path.join(feed_dir, *rel_path.split("/")), encoding="utf-8") as f:
+            feed = json.load(f)
+        for k in ("url", "version", "productVersion", "timestamp"):
+            check(feed.get(k), lambda: "%s بلا %s — يُسقطها المحدِّثُ صامتًا [UPD-01]" % (rel_path, k))
+        for k, v in sorted(want[rel_path].items()):
+            check(feed.get(k) == v, lambda: "%s:%s = %r لا %r [UPD-01]" % (rel_path, k, feed.get(k), v))
+        check(set(feed) == set(want[rel_path]),
+              lambda: "%s يحمل حقولًا غيرَ المنتظرة: %s [UPD-01]" % (rel_path, sorted(set(feed) ^ set(want[rel_path]))))

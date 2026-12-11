@@ -69,6 +69,11 @@ HEADERS = (
     ("/dl/*", (
         ("Access-Control-Allow-Origin", "*"),
     )),
+    # تغذيةُ المحدِّث [UPD-01]: عمرٌ قصيرٌ في الذاكرة المؤقّتة، فإصدارٌ سُحب يختفي في دقائق لا ساعات.
+    ("/dl/update/*", (
+        ("Content-Type", "application/json; charset=utf-8"),
+        ("Cache-Control", "public, max-age=300"),
+    )),
     ("/assets/fonts/*", (
         ("Access-Control-Allow-Origin", "*"),
     )),

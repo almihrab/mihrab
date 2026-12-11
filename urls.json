@@ -7,6 +7,7 @@
   "download_page": "@@site@@download/",
   "downloads": "@@repo@@/releases/download/",
   "releases_manifest": "@@site@@dl/releases.json",
+  "update_feed": "@@site@@dl/update",
   "tunnel_server": "@@repo@@/releases",
   "repo": "https://github.com/almihrab/mihrab"
 }

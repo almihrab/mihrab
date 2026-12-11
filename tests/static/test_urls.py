@@ -456,6 +456,13 @@ if BASH:
                "[REL-01] المانيفست: أصلُه downloads وقاعدتُه وسمُ الإصدار",
                repr((r.returncode, man and {k: man.get(k) for k in ("origin", "base", "version", "notes_url")},
                      r.stderr[-300:])))
+        # ‏[UPD-01] تغذيةُ المحدِّث تُبنى من هذين: إيداعٌ هو --target، ووقتُ نشرٍ UTC بالثانية —
+        # وتغذيةٌ بلا وقتٍ يُسقطها المحدِّثُ صامتًا، فلا يحدّث أحد.
+        report(bool(man) and man.get("commit") == _SHA
+               and bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", str(man.get("published"))))
+               and str(man.get("published", ""))[:10] == man.get("date"),
+               "[UPD-01] المانيفست: ‏commit هو --target، وpublished وقتٌ UTC يومُه date",
+               repr(man and {k: man.get(k) for k in ("commit", "published", "date")}))
         # أصلان لا واحد: حلقةُ الأصول تُقاس، فما في المانيفست = ما رُفع، بلا زيادةٍ ولا نقص.
         report(_got(man) == _want and (man or {}).get("_comment") == json.load(open(_TRACKED, encoding="utf-8"))["_comment"],
                "[REL-01] المانيفست: البصمةُ والحجمُ ممّا وصل، والتعليقُ كما هو", repr((_got(man), _want)))
@@ -585,7 +592,7 @@ _rel_bad = sorted(set(re.findall(r"\b(?:scp|ssh|rsync|MIHRAB_SITE_HOST|git\s+(?:
                                  _rel_code)))
 report(not _rel_bad, "[REL-01] لا خادمَ ولا git في السكربت", ", ".join(_rel_bad))
 
-TOTAL = 61
+TOTAL = 62
 if ran != TOTAL:
     print(f"  ❌ شُغِّلت {ran} حالةً لا {TOTAL} — حالةٌ سقطت من الجدول")
     bad += 1

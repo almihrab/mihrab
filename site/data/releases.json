@@ -6,6 +6,8 @@
   "origin": "https://github.com/almihrab/mihrab/releases/download/",
   "notes_url": "https://github.com/almihrab/mihrab/releases",
   "base": "v1.143.18259/",
+  "commit": "dac711df8aad9735e4a3435280ba83db50601072",
+  "published": "2026-12-10T08:46:18Z",
   "assets": [
     {
       "id": "win-x64-setup",

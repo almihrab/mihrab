@@ -198,10 +198,10 @@ ASSETS=$(gh api --paginate "repos/$GH_R/releases/$RID/assets")
 # ── ٤) المانيفست محلّيًّا، ذرّيًّا ──
 ARGS=()
 for i in "${!IDS[@]}"; do ARGS+=("${IDS[$i]}" "${PATHS[$i]}"); done
-MIHRAB_ASSETS="$ASSETS" "$PY_BIN" - "$OUT" "$HERE/site/data/releases.json" "$VERSION" "$_ORIGIN" "$_REPO" "${ARGS[@]}" <<'PY' || exit 1
+MIHRAB_ASSETS="$ASSETS" "$PY_BIN" - "$OUT" "$HERE/site/data/releases.json" "$VERSION" "$_ORIGIN" "$_REPO" "$TARGET" "${ARGS[@]}" <<'PY' || exit 1
 import datetime, hashlib, json, os, re, sys
-out, src, version, origin, repo = sys.argv[1:6]
-pairs = sys.argv[6:]
+out, src, version, origin, repo, commit = sys.argv[1:7]
+pairs = sys.argv[7:]
 # البرنامجُ نفسُه على stdin (‏heredoc)، فما وصل يأتي في البيئة لا في أنبوب.
 got, raw, pos, dec = {}, os.environ["MIHRAB_ASSETS"], 0, json.JSONDecoder()
 while raw[pos:].strip():   # ‏--paginate يطبع مصفوفةً لكلّ صفحة، متتالية: تُقرأ تيّارًا لا أسطرًا
@@ -242,8 +242,13 @@ if probs:
     sys.exit(1)
 comment = json.load(open(out if os.path.exists(out) else src, encoding="utf-8")).get("_comment")
 doc = {"_comment": comment} if comment else {}
-doc.update({"version": version, "date": datetime.date.today().isoformat(), "origin": origin,
-            "notes_url": repo + "/releases", "base": "v%s/" % version, "assets": assets})
+# ‏`commit` و`published` يقرؤهما مولِّدُ الموقع ليكتب تغذيةَ المحدِّث [UPD-01]: الأوّلُ اسمُ
+# ملفِّ التنزيل في ذاكرة المحدِّث المؤقّتة، والثاني بدايةُ مهلة `update.minReleaseAge` — وتغذيةٌ
+# بلا وقتٍ يرفضها المحدِّثُ صامتًا (لا تحديثَ أبدًا). والوقتُ UTC بالثانية، لا تاريخُ اليوم وحدَه.
+_now = datetime.datetime.now(datetime.timezone.utc)
+doc.update({"version": version, "date": _now.date().isoformat(), "origin": origin,
+            "notes_url": repo + "/releases", "base": "v%s/" % version, "assets": assets,
+            "commit": commit, "published": _now.strftime("%Y-%m-%dT%H:%M:%SZ")})
 if web:
     doc["web"] = web
 text = json.dumps(doc, ensure_ascii=False, indent=2) + "\n"

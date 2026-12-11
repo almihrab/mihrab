@@ -38,10 +38,11 @@ if _SITE_DIR not in sys.path:
     sys.path.insert(0, _SITE_DIR)
 
 from sitegen.data import (ASSETS, BUILD_MARK, CONTENT, DEV_CONTENT, DEV_SLUG_SECTION, DEV_SLUG_TITLE,
-                          OUT, RELEASES, SLUG_SECTION, SLUG_TITLE, render_urls)
+                          OUT, RELEASES, SLUG_SECTION, SLUG_TITLE, URLS, render_urls)
 from sitegen.fonts import write_fonts_css
 from sitegen.host import build_headers, build_redirects
 from sitegen.notes import NotesError, build_notes
+from sitegen.update import UpdateFeedError, build_feeds
 from sitegen.pages import build_download, build_keyboard_page, build_landing, build_not_found
 from sitegen.strip import StripError, strip_css, strip_js
 from sitegen.templates import (
@@ -210,6 +211,19 @@ def main():
     # منه إشعارُ الإصدار في امتداد الترحيب. والثنائيّاتُ في إصدارات GitHub (‏`origin`).
     write(os.path.join(OUT, "dl", "releases.json"),
           json.dumps(RELEASES, ensure_ascii=False, indent=2) + "\n")
+
+    # تغذيةُ المحدِّث تحت `update_feed` من urls.json [UPD-01]: من المانيفست نفسِه، فلا تسبق
+    # صفحةَ التنزيل ولا تتأخّر عنها — تُنشَر بدمج releases.json كما تُنشَر الصفحة.
+    _feed_root = URLS["update_feed"]
+    if not _feed_root.startswith(URLS["site"]):
+        raise SystemExit("❌ update_feed خارجَ الموقع (%s) — المولِّدُ لا يكتب هناك [UPD-01]" % _feed_root)
+    try:
+        _feeds = build_feeds(RELEASES, URLS["download_page"])
+    except UpdateFeedError as e:
+        raise SystemExit("❌ تغذيةُ المحدِّث: %s [UPD-01]" % e)
+    for _rel, _feed in _feeds.items():
+        write(os.path.join(OUT, *_feed_root[len(URLS["site"]):].split("/"), *_rel.split("/")),
+              json.dumps(_feed, ensure_ascii=False, indent=2) + "\n")
 
     # ملاحظاتُ الإصدار حيث يطلبها المحرِّر (‏`release_notes` في urls.json) [RN-01].
     try:
