@@ -36,8 +36,10 @@ sys.path.insert(0, HERE)
 # ‏إطارُ الفحص المشترك في وحدته [TST-04]. الأسماءُ هنا نسخٌ منه: يبدّلها اختبارٌ بـ`patched(...)` لا بإسناد.
 from lint_checks import core  # noqa: E402,F401
 from lint_checks.core import (  # noqa: E402
-    BUILD, B, M, REQUIRE_UPSTREAM, ROOT, _bash, _checks, _product, _read, _upstream, _upstream_skips, _urls_mod,
-    check)
+    BUILD, B, M, REQUIRE_UPSTREAM, ROOT, _bash, _checks, _lint_spaces, _product, _read, _top_names, _upstream,
+    _upstream_skips, _urls_mod, check)
+# ‏و`patched` في core لتستعمله وحداتُ الموضوع أيضًا؛ تُعيد نقطةُ الدخول تصديرَه للاختبارات (‏`lp.patched`).
+from lint_checks.core import patched  # noqa: E402,F401
 
 # ‏الحزمةُ تُخزَّن في العمليّة باسمها (‏`sys.modules["lint_checks.core"]`): نقطةُ دخولٍ من نسخة عملٍ أخرى
 # تُحمَّل في العمليّة نفسِها كانت ستقيس بإطار الأولى وجذرِها بلا كلمة.
@@ -45,126 +47,8 @@ if os.path.normcase(os.path.dirname(os.path.abspath(core.__file__))) != os.path.
         os.path.join(HERE, "lint_checks")):
     raise ImportError(f"lint_checks محمَّلةٌ من {os.path.dirname(core.__file__)} لا من {HERE} — "
                       "نسختا عملٍ في عمليّةٍ واحدة [TST-04]")
-
-
-_TOP_CACHE = {}
-
-
-def _top_names(path):
-    """⇒ (ما يُعرِّفه الملفُّ في مستواه الأعلى، {اسم: وحدةُ lint_checks التي يستورده منها}).
-
-    المُعرَّفُ: اسمٌ **مجرّد** هدفُ إسناد أو عنصرُ صفٍّ منه (لا `REG["k"] = …` ولا `os.environ[…] = …`)،
-    ودالّةٌ وصنف، وما يُستورد من خارج الحزمة (‏مانيفستا `M` و`B` من `build/lib/manifests.py`) — في المستوى الأعلى وما تحته
-    من `if`/`try`/`with`/`for`، لا داخل دالّة. والمستوردُ من الحزمة مطلقٌ بلا اسمٍ مستعار (يفرضه
-    ‏`_lint_checks_wired`)، فمفتاحُه اسمُه نفسُه. يُخزَّن بالمسار وختمِ التعديل والحجم: ‏`patched` يسأل لكلّ اسم."""
-    st = os.stat(path)
-    key = (os.path.normcase(os.path.abspath(path)), st.st_mtime_ns, st.st_size)
-    if key in _TOP_CACHE:
-        return _TOP_CACHE[key]
-    defined, imported = set(), {}
-
-    def bare(t):
-        if isinstance(t, ast.Name):
-            defined.add(t.id)
-        elif isinstance(t, (ast.Tuple, ast.List)):
-            for e in t.elts:
-                bare(e)
-        elif isinstance(t, ast.Starred):
-            bare(t.value)
-
-    def walk(body):
-        for node in body:
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-                defined.add(node.name)
-            elif isinstance(node, ast.Assign):
-                for t in node.targets:
-                    bare(t)
-            elif isinstance(node, (ast.AnnAssign, ast.AugAssign)):
-                bare(node.target)
-            elif isinstance(node, ast.ImportFrom) and (node.module or "").split(".")[0] == "lint_checks":
-                for a in node.names:
-                    imported[a.asname or a.name] = node.module
-            elif isinstance(node, (ast.Import, ast.ImportFrom)):
-                defined.update((a.asname or a.name).split(".")[0] for a in node.names if a.name != "*")
-            else:
-                # ‏متغيّرُ الحلقة و`with … as` يُعرَّفان في المستوى الأعلى كالإسناد.
-                if isinstance(node, (ast.For, ast.AsyncFor)):
-                    bare(node.target)
-                elif isinstance(node, (ast.With, ast.AsyncWith)):
-                    for item in node.items:
-                        if item.optional_vars is not None:
-                            bare(item.optional_vars)
-                for field in ("body", "orelse", "finalbody", "handlers"):
-                    sub = getattr(node, field, None)
-                    if isinstance(sub, list):
-                        walk(sub)
-
-    walk(ast.parse(_read(path)).body)
-    _TOP_CACHE[key] = (defined, imported)
-    return defined, imported
-
-
-def _lint_spaces():
-    """⇒ [(اسمُ الوحدة، فضاءُ أسمائها، مسارُها)]: نقطةُ الدخول وكلُّ وحدةٍ محمَّلة من lint_checks."""
-    # ‏بلا إسنادٍ من `__file__`: ‏[TST-02] يعدّ المُسنَدَ منه أصلَ مسار، و`out` اسمٌ يتكرّر في الملفّ.
-    return [("lint_patchers", globals(), __file__)] + [
-        (n, vars(m), m.__file__) for n, m in list(sys.modules.items())
-        if n.startswith("lint_checks.") and getattr(m, "__file__", None)]
-
-
-def _sharers(name):
-    """⇒ (القيمةُ المشتركة، [فضاءاتُ الأسماء التي تحمل نسختَها]) — **بالمصدر لا بالهويّة**: مُعرِّفُ
-    الاسم (‏core إن عرَّفه، وإلّا وحدةُ الموضوع الوحيدة التي تُعرِّفه، وإلّا نقطةُ الدخول) ومَن يستورده
-    منه بـ`from lint_checks.<وحدة> import`. فـ`False` في وحدتين لا يصير اسمًا مشتركًا، ووحدةٌ تُعرِّف
-    ‏`ROOT` بنفسها لا تُمسّ. ونسخةٌ عند مستوردٍ لا تطابق المُعرِّف (أُسنِدت مباشرةً) تحمرّ: تبديلُها
-    وتركُها كلاهما يقيس غيرَ المقصود."""
-    spaces = _lint_spaces()
-    tops = {mod: _top_names(path) for mod, _, path in spaces}
-    pkg = [mod for mod, _, _ in spaces if mod != "lint_patchers" and name in tops[mod][0]]
-    if "lint_checks.core" in pkg:
-        owner = "lint_checks.core"
-    else:
-        assert len(pkg) <= 1, f"patched: ‏{name} تُعرِّفه وحداتٌ عدّة ({'، '.join(pkg)}) — أيُّها المقصود؟"
-        owner = pkg[0] if pkg else ("lint_patchers" if name in tops["lint_patchers"][0] else None)
-    assert owner, f"patched: ‏{name} غير معرَّفٍ في lint_patchers ولا في lint_checks"
-    ns = dict((mod, space) for mod, space, _ in spaces)
-    ref = ns[owner][name]
-    holders = [ns[owner]] + [space for mod, space, _ in spaces
-                             if mod != owner and tops[mod][1].get(name) == owner and name in space]
-    drift = [mod for mod, space, _ in spaces if any(space is h for h in holders) and space[name] is not ref]
-    assert not drift, (f"patched: نسخةُ {name} في {'، '.join(drift)} انجرفت عن {owner} (إسنادٌ مباشر؟) "
-                       "— لا يُعرَف أيُّها يُقاس [TST-04]")
-    return owner, ref, holders
-
-
-@contextlib.contextmanager
-def patched(**values):
-    """يبدّل اسمًا مشتركًا (‏`ROOT`، `BUILD`، `REQUIRE_UPSTREAM`، أو ثابتًا في وحدة موضوع) في **كلّ** وحدةٍ
-    تحمل نسختَه (‏`_sharers`)، ثمّ يعيده — ولو رُمي استثناء، وفي وحدةٍ استُوردت داخل الكتلة أيضًا.
-
-    الإسنادُ المباشر (‏`lp.ROOT = …`) يبدّل نسخةً واحدة ويترك الدالّةَ المنقولة على الجذر الحقيقيّ،
-    فيخضرّ الاختبارُ بلا قياس؛ ولذا يمنعه `_lint_checks_wired` في الاختبارات.
-
-    وتبديلُ `ROOT` يُفرغ ذاكرةَ `core._URLS_MOD` (‏`_urls_mod` يقرأ `ROOT` وحده): ‏`_product()` يقرأ urls.py من الجذر المبدَّل
-    لا ما حُمِّل قبله، ولا يبقى المؤقّتُ مخزونًا بعده. أمّا القيمُ المشتقّة عند التحميل (‏`BUILD` من
-    ‏`ROOT`، و`WITNESS_ROOTS`، و`_POLICY_LINKS_PY`…) فلا تُعاد حسابًا: مرِّرها صراحةً إن قاسها الفحص."""
-    if "ROOT" in values and "_URLS_MOD" not in values:
-        values = dict(values, _URLS_MOD=None)
-    saved = []
-    try:
-        for name, value in values.items():
-            owner, ref, holders = _sharers(name)
-            saved.append((name, owner, ref))
-            for ns in holders:
-                ns[name] = value
-        yield
-    finally:
-        for name, owner, ref in saved:
-            # ‏يُعاد في المُعرِّف وكلِّ مستوردٍ منه محمَّلٍ **الآن** — بالمصدر لا بالهويّة: وحدةٌ استُوردت داخل
-            # الكتلة أخذت المبدَّلَ نسخةً ولم تكن عند الدخول، ووحدةٌ تحمل `True` نفسَه لنفسها لا تُمسّ.
-            for mod, ns, path in _lint_spaces():
-                if name in ns and (mod == owner or _top_names(path)[1].get(name) == owner):
-                    ns[name] = ref
+# ‏بلا إسنادٍ من `__file__`: ‏[TST-02] يعدّ المُسنَدَ منه أصلَ مسار.
+core._register_entry(globals(), __file__)
 
 
 # أوامرُ المنبع المسموحُ استدعاؤها من روابط `command:` في خطوات الجولة. تُسرَد بالاسم
@@ -3538,13 +3422,6 @@ def _github_links():
             for t in _GITHUB_LINK_THEMES]
 
 
-def _contrast(a, b):
-    def lum(h):
-        c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
-        c = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
-        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
-    la, lb = sorted((lum(a), lum(b)), reverse=True)
-    return (la + 0.05) / (lb + 0.05)
 _GITHUB_HALO_EXTRA = "\n.vscode-icon:hover {\n\tfilter: drop-shadow(0 8px 24px rgba(0,122,204,.4));\n}\n"
 
 
@@ -9717,7 +9594,13 @@ def _lint_checks_wired():
     - **إسنادٌ مباشرٌ لاسمٍ مشترك** في اختبار (‏`lp.ROOT = tmp`، `core.ROOT = …`، `mock.patch.object(lp,
       "ROOT", …)`): يبدّل نسخةً واحدة والدالّةُ المنقولة تقرأ نسختَها، فيقيس الاختبارُ غيرَ المقصود ويخضرّ.
       فالمشتركُ (‏`_shared_names`) يُبدَّل بـ`patched(...)` وحده، أيًّا كان اسمُ الوحدة في الاختبار. ويُقرأ
-      ما يذكر `lint_patchers` أو `lint_checks` نصًّا: اختبارٌ يبني المسارَ تركيبًا لا يُرى."""
+      ما يذكر `lint_patchers` أو `lint_checks` نصًّا: اختبارٌ يبني المسارَ تركيبًا لا يُرى.
+    - **اسمٌ مستورَدٌ من lint_checks يُعرَّف ثانيةً** في الوحدة نفسها (‏`def _contrast` بعد استيراده): التعريفُ
+      يحجب المستورَدَ عن كلِّ دالّةٍ فيها وقتَ النداء، فتقيس فحوصُها صيغةً أخرى بلا كلمة، و`patched` يرى
+      نسختين فيرفض التبديل.
+    - **تبديلٌ بـ`globals()` داخل فحص** (‏`globals()["_contrast"] = …`): يبدّل نسخةَ وحدته وحدَها، فقارئٌ
+      للاسم في وحدةٍ أخرى يقيس الحقيقيَّ. فلا `globals()` في وحدات `lint_checks/` ولا في نقطة الدخول إلّا وسيطًا
+      لـ`core._register_entry`: الفحصُ يبدّل بـ`patched(...)`."""
     pkg = os.path.join(HERE, "lint_checks")
     mods = sorted(f[:-3] for f in os.listdir(pkg)
                   if f.endswith(".py") and f not in ("__init__.py", "core.py") and not f.startswith("_"))
@@ -9744,6 +9627,20 @@ def _lint_checks_wired():
             assert not (ours and odd), (
                 f"{os.path.relpath(path, ROOT)}:{node.lineno}: استيرادٌ من lint_checks نسبيٌّ أو باسمٍ مستعار — "
                 "‏`patched` لا يرى حاملَه فيتركه على الجذر الحقيقيّ؛ استورد مطلقًا بالاسم نفسه [TST-04]")
+        defined, imported = _top_names(path)
+        both = sorted(set(defined) & set(imported))
+        assert not both, (f"{os.path.relpath(path, ROOT).replace(os.sep, '/')}: يستورد من lint_checks ثمّ يُعرِّف ثانيةً: "
+                          f"{'، '.join(both)} — "
+                          "التعريفُ يحجب المستورَدَ عن دوالّ الوحدة كلِّها [TST-04]")
+        tree = ast.parse(_read(path))
+        # ‏ونقطةُ الدخول تمرّره إلى `core._register_entry` وحدَه: تسجيلُ فضائها لا تبديلٌ فيه.
+        ok = {id(arg) for node in ast.walk(tree) if path == __file__ and isinstance(node, ast.Call)
+              and isinstance(node.func, ast.Attribute) and node.func.attr == "_register_entry" for arg in node.args}
+        for node in ast.walk(tree):
+            assert not (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "globals"
+                        and id(node) not in ok), (
+                f"‏`globals()` في فحص ({os.path.relpath(path, ROOT).replace(os.sep, '/')}:{node.lineno}) — تبديلٌ به "
+                "يمسّ نسخةَ وحدته وحدها؛ استعمل `with patched(NAME=…)` [TST-04]")
 
     # ‏ونقطةُ الدخول تستورد من مساعدٍ ما تستعمله وحدَه: حين يُنقَل آخرُ قسمٍ يستعمل اسمًا يسقط استيرادُه،
     # ولا يبقى سطرٌ يوهم أنّ في نقطة الدخول مستهلكًا. (‏`noqa: F401` كان سيُسكت المدقّق، وCI لا يشغّله.)

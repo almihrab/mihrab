@@ -5,8 +5,8 @@
 يونيكود، والخطُّ العربيّ المحزوم ووصلُه، وصندوقُ رسالة الالتزام، ووحدةُ التصحيح، وحدودُ الكلمة.
 
 منقولٌ من lint_patchers.py كما هو [TST-04]؛ تستورده نقطةُ الدخول في موضع قسمه فيبقى ترتيبُ الفحوص.
-تبديلُ `_contrast` و`_glass_values` بـ`globals()` في فحوص لون التطبيق ومظهر الزجاج يقع في هذه الوحدة، وكلُّ
-حارسٍ يقرؤهما فيها.
+وفحوصُ النافذة الشفّافة ولون التطبيق ومظهر الزجاج تبدّل `_contrast` و`_glass_values` بـ`patched(...)` لا
+بـ`globals()`: يبدّلهما في كلِّ وحدةٍ تحمل نسختَهما، فقارئٌ لهما خارج هذه الوحدة يرى المبدَّلَ أيضًا.
 """
 import json
 import os
@@ -19,7 +19,7 @@ from lint_checks._css import (
     BACKDROP_QUERY, _css_decls, _css_rules_any_depth, _css_rules_in_context, _glass_backdrop_split, _glass_body,
     _glass_theme_classes, _is_shape_rule, _split_selector_list, _strip_css_comments)
 from lint_checks._metrics import _upstream_round
-from lint_checks.core import BUILD, M, ROOT, _read, check
+from lint_checks.core import BUILD, M, ROOT, _read, check, patched
 
 # أصنافُ الهويّة المحقونة — من المانيفست لا نسخةً محلّيّة [VA-05].
 IDENTITY_CLASSES = M.IDENTITY_CLASSES
@@ -1185,9 +1185,7 @@ def _glass_window_backdrop():
 
     ext = os.path.join(ROOT, "extensions", "mihrab-themes", "themes")
     cols = {fn: colors_of(json.load(open(os.path.join(ext, fn), encoding="utf-8"))) for fn in M.GLASS_THEME_FILES}
-    g = globals()
-    base_values = g["_glass_values"]
-    base = base_values()
+    base = _glass_values()
     for desk, desk_name in (("#000000", "الأسود"), ("#FFFFFF", "الأبيض")):
         over = {fn: {k: _mix_hex(c[k], desk, shell) for k in ("modernUI.shellBackground", "modernUI.inactiveShellBackground") if k in c}
                 for fn, c in cols.items()}
@@ -1195,8 +1193,7 @@ def _glass_window_backdrop():
             k = k10 / 10
             v = {**base, "tint": tint, "teal": base["teal"] * k, "bottom": base["bottom"] * k,
                  "teal_inactive": base["teal_inactive"] * k, "bottom_inactive": base["bottom_inactive"] * k}
-            g["_glass_values"] = lambda: v
-            try:
+            with patched(_glass_values=lambda: v):
                 for fn_, kw in ((_glass_contrast, {}), (_glass_tabs_readable, {}),
                                 (_glass_menu_contrast, {"floor": floors["القوائم"][0]}),
                                 (_glass_popup_contrast, {"floor": floors["لوحة الأوامر"][0]})):
@@ -1205,8 +1202,6 @@ def _glass_window_backdrop():
                     except AssertionError as e:
                         raise AssertionError(f"نافذةٌ شفّافةٌ ‎{1 - shell:.0%}‎ فوق {desk_name}، توهّجٌ ‎{k:.0%}‎، بطاقاتٌ ‎{tint:.0%}‎، "
                                              f"قوائمُ ‎{floors['القوائم'][0]:.0%}‎، لوحةُ الأوامر ‎{floors['لوحة الأوامر'][0]:.0%}‎: {e}") from None
-            finally:
-                g["_glass_values"] = base_values
 
 
 @check("[AC-01] لونُ التطبيق: نموذجُ الامتداد نموذجُ حرّاس الزجاج بقيمه، وألوانُه السبعة تجتازها بالنموذجين معًا")
@@ -1297,8 +1292,7 @@ def _accent_model():
     assert presets[0][0] == "teal" and len(presets) == 7 + len(samples), (
         f"ألوانُ التطبيق في {rel}: {[p[0] for p in presets]}")
     # (٢) كلُّ لونٍ يجتاز الحرّاسَ بما يكتبه الامتدادُ فوق السمة — ويُسجَّل أدنى تباينٍ في كلٍّ من الثلاثة.
-    g = globals()
-    orig = g["_contrast"]
+    orig = _contrast
     py = {}
     for pid, dark, light in presets:
         over = {files[t]: js[pid]["write"][t] for t in files}
@@ -1307,13 +1301,12 @@ def _accent_model():
         for group, fn_ in (("glass", _glass_contrast), ("menu", _glass_menu_contrast), ("popup", _glass_popup_contrast),
                            ("tabs", _glass_tabs_readable)):
             seen = []
-            g["_contrast"] = lambda a, b: seen.append(orig(a, b)) or seen[-1]
             try:
-                fn_(over=over)
+                with patched(_contrast=lambda a, b: seen.append(orig(a, b)) or seen[-1]):
+                    fn_(over=over)
             except AssertionError as e:
                 raise AssertionError(f"لونُ التطبيق «{pid}» ({dark} · {light}) يرسب في حارس {group}: {str(e)[:300]}")
-            finally:
-                g["_contrast"] = orig
+            assert seen, f"لونُ التطبيق «{pid}»: حارسُ {group} لم يقس تباينًا واحدًا — التبديلُ لم يبلغ قارئَه [TST-04]"
             py[(pid, group)] = (min(seen), {f"{x:.9f}" for x in seen})
     # (٣) نموذجُ الامتداد يقيس الحالاتِ نفسَها ويحسب الأدنى نفسَه — مجموعةُ التباينات كلُّها لا الأدنى وحدَه: نموذجٌ
     # أسقط التوهّجَ السفليَّ من القوائم بقي أدناه أدنى L0 في الألوان السبعة (مُصابٌ نجا) وهو يقبل لونًا مخصَّصًا يرسب.
@@ -1390,9 +1383,7 @@ def _accent_look():
     js = json.loads(res.stdout)
     assert js["teal"] == {}, f"الفيروزيُّ بالمظهر الافتراضيّ يكتب: {js['teal']}"
     files = {"dark": "mihrab-dark-color-theme.json", "light": "mihrab-light-color-theme.json"}
-    g = globals()
-    base_values = g["_glass_values"]
-    base = base_values()
+    base = _glass_values()
 
     def scaled(op, pct):
         k = pct / 100
@@ -1401,15 +1392,13 @@ def _accent_look():
 
     def passes(over, op, alphas):
         v = {**base, "per": {files[t]: scaled(op, a) for t, a in alphas.items()}}
-        g["_glass_values"] = lambda: v
         try:
-            for fn_ in (_glass_contrast, _glass_menu_contrast, _glass_popup_contrast):
-                fn_(over=over)
+            with patched(_glass_values=lambda: v):
+                for fn_ in (_glass_contrast, _glass_menu_contrast, _glass_popup_contrast):
+                    fn_(over=over)
             return True
         except AssertionError:
             return False
-        finally:
-            g["_glass_values"] = base_values
 
     for it in js["out"]:
         want = it["g"]

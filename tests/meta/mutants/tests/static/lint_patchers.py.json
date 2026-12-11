@@ -7134,6 +7134,26 @@
     "why": "[TST-04 · _contrast] ‏colors_of يقرأ مفتاحًا لا وجود له: كلُّ فحصٍ يدور على ألوان السمة يقيس الفراغ."
   },
   {
+    "id": "contrast-helper-reaches-aquarium",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_checks/_contrast.py",
+    "old": "    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4\n",
+    "new": "    return c\n",
+    "expect": "دون ‎3:1‎ [BR-10]",
+    "why": "كـcontrast-no-linearization، والمنتظَرُ رسالةُ فحص «الحوض» في نقطة الدخول: كان يقيس بتعريفٍ ثانٍ لـ`_contrast` يحجب المساعد فيخضرّ تحت هذه الطفرة، فيُثبت هنا أنّه يقرأ المساعد [BR-10 · TST-04]."
+  },
+  {
+    "id": "contrast-helper-reaches-gh-links",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_checks/_contrast.py",
+    "old": "    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4\n",
+    "new": "    return c\n",
+    "expect": "دون ‎4.5:1‎ [WCAG 1.4.3]",
+    "why": "كـcontrast-no-linearization، والمنتظَرُ رسالةُ فحص روابط صفحة GitHub: كان صاحبَ التعريف الثاني لـ`_contrast` فيخضرّ تحت هذه الطفرة، فيُثبت هنا أنّه يقرأ المساعد [BR-08 · TST-04]."
+  },
+  {
     "id": "contrast-no-linearization",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -7322,6 +7342,56 @@
     "why": "مسارٌ مودَعٌ يُفحَص بـ`if os.path.isdir(...)` بعد توكيداتٍ أخرى: إن نُقل تخطّى الفحصُ جزءَه صامتًا، وشاهدُ التفعيل لا يمسكه لأنّ غيرَه من التوكيدات نُفِّذ.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "tst04-accent-spy-dropped",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_checks/css_layer.py",
+    "old": "                with patched(_contrast=lambda a, b: seen.append(orig(a, b)) or seen[-1]):",
+    "new": "                with patched():",
+    "expect": "لم يقس تباينًا واحدًا — التبديلُ لم يبلغ قارئَه",
+    "why": "بلا تبديل `_contrast` لا يُسجَّل تباينٌ واحد، فلا يُقارَن نموذجُ الامتداد بالحرّاس: التبديلُ يجب أن يبلغ قارئَه [AC-01 · TST-04]."
+  },
+  {
+    "id": "tst04-backdrop-swap-dropped",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_checks/css_layer.py",
+    "old": "            with patched(_glass_values=lambda: v):\n                for fn_, kw in",
+    "new": "            with patched():\n                for fn_, kw in",
+    "expect": "فوق الأسود، توهّجٌ",
+    "why": "بلا تبديل `_glass_values` تقيس حرّاسُ الزجاج القيمَ الأصليّة في كلّ دورة، فلا يُقاس التوهّجُ المخفَّف فوق سطح المكتب: التبديلُ يجب أن يبلغ قارئَه [AC-05 · TST-04]."
+  },
+  {
+    "id": "tst04-globals-swap-in-module",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_checks/css_layer.py",
+    "old": "    base = _glass_values()\n\n    def scaled",
+    "new": "    base = globals()[\"_glass_values\"]()\n\n    def scaled",
+    "expect": "‏`globals()` في فحص (tests/static/lint_checks/css_layer.py:",
+    "why": "تبديلٌ بـ`globals()` في وحدة موضوع يمسّ نسختَها وحدها، فقارئٌ للاسم في وحدةٍ أخرى يقيس الحقيقيَّ ويخضرّ — كان في فحوص الزجاج حتّى استُبدل بـ`patched` [TST-04]."
+  },
+  {
+    "id": "tst04-imported-name-redefined-module",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_checks/css_layer.py",
+    "old": "IDENTITY_CLASSES = M.IDENTITY_CLASSES\n",
+    "new": "IDENTITY_CLASSES = M.IDENTITY_CLASSES\n_read = _read\n",
+    "expect": "tests/static/lint_checks/css_layer.py: يستورد من lint_checks ثمّ يُعرِّف ثانيةً: _read",
+    "why": "الحارسُ يمرّ بوحدات الموضوع لا بنقطة الدخول وحدها: إسنادٌ في المستوى الأعلى لاسمٍ مستورَدٍ من core يحمرّ ولو بالقيمة نفسِها، فلا يُنتظَر أن يحجب شيئًا ليُرى [TST-04]."
+  },
+  {
+    "id": "tst04-look-swap-dropped",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_checks/css_layer.py",
+    "old": "            with patched(_glass_values=lambda: v):\n                for fn_ in (_glass_contrast,",
+    "new": "            with patched():\n                for fn_ in (_glass_contrast,",
+    "expect": "% يجتاز — تخفيفٌ بلا داع",
+    "why": "بلا تبديل `_glass_values` يُقاس كلُّ توهّجٍ بالقيم الأصليّة، فيبدو تخفيفُ الامتداد بلا داع: التبديلُ يجب أن يبلغ قارئَه [AC-03/04 · TST-04]."
   },
   {
     "id": "tst04-aliased-import",
@@ -7634,6 +7704,16 @@
     "why": "[TST-02] ماسحٌ يقرأ مجلّدًا خاطئًا (كما بعد نقلٍ ناقص) لا يجد صعودًا فيبدو أخضر: شاهدُ التفعيل يحمّره."
   },
   {
+    "id": "tst04-globals-swap-in-entry",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "def _github_links():\n    return [json",
+    "new": "def _github_links():\n    globals()[\"_contrast\"] = _contrast\n    return [json",
+    "expect": "‏`globals()` في فحص (tests/static/lint_patchers.py:",
+    "why": "تبديلٌ بـ`globals()` في فحصٍ من نقطة الدخول يمسّ نسختَها وحدها كما في وحدة موضوع؛ لا يُعفى منه إلّا وسيطُ `core._register_entry` [TST-04]."
+  },
+  {
     "id": "tst04-helper-import-lingers",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -7652,6 +7732,16 @@
     "new": "from lint_checks import core, product  # noqa: E402,F401",
     "expect": "ترتيبُ الفحوص ليس ترتيبَ أقسامها",
     "why": "وحدةُ موضوعٍ تُستورَد في الرأس: تسجّل فحوصَها أوّلًا فيتغيّر ترتيبُها، وL0 أخضر."
+  },
+  {
+    "id": "tst04-imported-name-redefined",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "def _github_links():\n",
+    "new": "def _contrast(a, b):\n    return 21.0\n\n\ndef _github_links():\n",
+    "expect": "tests/static/lint_patchers.py: يستورد من lint_checks ثمّ يُعرِّف ثانيةً: _contrast",
+    "why": "تعريفٌ ثانٍ لاسمٍ مستورَدٍ من مساعد يحجبه عن كلِّ دالّةٍ في نقطة الدخول: فحوصُ L0-8ب تقيس بصيغةٍ أخرى بلا كلمة. وقع فعلًا (‏`_contrast` في فحص روابط GitHub) حتّى رفض `patched` نسختين [TST-04]."
   },
   {
     "id": "tst04-module-not-imported",
