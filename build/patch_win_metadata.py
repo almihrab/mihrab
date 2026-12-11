@@ -38,7 +38,7 @@
   ‏`build/lib/electron.ts`      ⇐ حزمةُ Electron نفسُها (`Mihrab.exe`)
   ‏`build/gulpfile.vscode.ts`   ⇐ `rcedit` على الوحدات الأصليّة المرافقة (`rg.exe`)
   ‏`build/gulpfile.reh.ts`      ⇐ المثلُ لبناء الخادم البعيد
-  ‏`build/win32/code.iss`       ⇐ **المثبِّت**: `AppPublisher` وثلاثةُ عناوين
+  ‏`build/win32/code.iss`       ⇐ **المثبِّت**: `AppPublisher` وثلاثةُ عناوين، واسمُ المنتَج وحقوقُه
   ‏`cli/build.rs`               ⇐ مواردُ Rust لـ`mihrab-tunnel.exe`
 
 **والخامسُ في الترتيب أوّلُ ما يراه المستخدم**: `AppPublisher` هو عمودُ «الناشر» في
@@ -47,6 +47,23 @@
 
 ويُرقَّع بناءُ الخادم ولو لم يُشحَن اليومَ في سطح المكتب: العطبُ واحدٌ والكلفةُ سطران،
 وتركُه يعني أن يعود حين يُنشَر.
+
+## والمثبِّتُ وحدَه يحمل `ProductName` لاتينيًّا [SIGN-02]
+
+المثبِّتُ هو الملفُّ الوحيدُ الذي يُوقَّع (‏`docs/سياسة-توقيع-الشيفرة.md`)، وقيودُ SignPath تطابق
+`ProductName` فيه باسم المشروع المسجَّل عندهم، ‏`Mihrab`. وInno يأخذه افتراضًا من `AppName`
+(‏`{#NameLong}` = محراب) فيُضبط صراحةً بـ`VersionInfoProductName`. أمّا الثنائيّاتُ غيرُ
+الموقَّعة فتبقى على «محراب»: العربيّةُ حيث تُقرأ، ولا قيدَ عليها.
+
+و`LegalCopyright` كان فارغًا: Inno يأخذه من `AppCopyright`، والمنبعُ لا يكتبه. **والسنةُ تُقرأ من
+‏`build/lib/electron.ts` في الشجرة نفسِها** — مصدرِ سنةِ `Mihrab.exe`، وهي فيه نصٌّ مكتوبٌ في المنبع لا
+ساعةُ البناء. فساعةُ البناء (‏`GetDateTimeString` في Inno) كانت ستفترق عنها من أوّل يناير حتّى يغيّر
+المنبعُ نصَّه، ويسقط فحصُ `[SIGN-02]` على كلّ بناء. وإن لم تقع السنةُ فيه مرّةً واحدةً بالضبط فشل المرقِّع بلا كتابة.
+
+**وInno يكتب «(C)» رمزًا «©»**
+في بيانات الملفّ أيًّا كان الحقل (قِيس على ‏ISCC 6.4: ‏`AppCopyright` و`VersionInfoCopyright`
+سواء)، فنصُّ المثبِّت «Copyright © …» ونصُّ الثنائيّات «Copyright (C) …» — والفرقُ منه لا منّا.
+(ونصٌّ ليس ASCII في `code.iss` يقرؤه ‏ISCC 6.4 صحيحًا بلا BOM — قِيس أيضًا.)
 
 ## والسنةُ خارجَ المرساة عمدًا
 
@@ -67,6 +84,7 @@
 """
 import io
 import os
+import re
 import sys
 
 for _s in (sys.stdout, sys.stderr):
@@ -114,6 +132,8 @@ MARK = "mihrab-win-metadata"
 # على macOS — فلا يُغيَّران إلّا في لحظةٍ تُدفَع كلفتُها عمدًا، وقد دُفعت مرّةً وحدةً
 # بإصدارٍ واحدٍ منشور. **ولا يُغيَّران ثانيةً بعد اليوم.**
 COMPANY = "Mihrab"
+# ‏`ProductName` في المثبِّت (الملفِّ الموقَّع وحدَه) [SIGN-02]: اسمُ المشروع المسجَّلُ في SignPath.
+PRODUCT_SIGNED = "Mihrab"
 # ‏`LegalCopyright` بصيغة الرخصة نفسِها في كلّ مكان [LIC-01]: صاحبُها كما في سطر LICENSE الأوّل، واسمُها.
 COPYRIGHT_TAIL = " " + licensing.HOLDER + " — " + licensing.SPDX + " License"
 
@@ -132,6 +152,29 @@ _CO_RC = ("'CompanyName': 'VSCodium',", "'CompanyName': '" + COMPANY + "',",
           "'CompanyName': 'Microsoft Corporation',")
 _CP_TS = (" VSCodium. All rights reserved',", " " + COMPANY + ". All rights reserved',",
           " Microsoft. All rights reserved',")
+
+# سنةُ حقوق `Mihrab.exe` كما يكتبها المنبعُ في `electron.ts` — بأيٍّ من صاحبَيه (قبل ترقيعه أو بعده).
+_EXE_YEAR = re.compile(r"copyright: 'Copyright \(C\) (\d{4}) ")
+EXE_YEAR_SOURCE = "build/lib/electron.ts"
+
+
+def exe_year(root):
+    """⇒ سنةُ حقوق `Mihrab.exe` من `electron.ts` في الشجرة، أو None إن لم تقع مرّةً واحدةً بالضبط."""
+    try:
+        found = _EXE_YEAR.findall(_read(os.path.join(root, *EXE_YEAR_SOURCE.split("/"))))
+    except OSError:
+        return None
+    return found[0] if len(found) == 1 else None
+
+
+# خانةٌ في نصّ الاستبدال يملؤها `_apply` بسنة `Mihrab.exe` من الشجرة نفسِها [SIGN-02]: الاستبدالُ يبقى نصًّا
+# (يقيس شكلَه L0 كسائر الاستبدالات)، والسنةُ وحدَها تُقرأ عند الترقيع.
+EXE_YEAR_SLOT = "{{mihrab:exe-year}}"
+
+
+# ملفٌّ رُقِّع بنسخةٍ أقدمَ من المرقِّع يحمل الوسمَ ولا يحمل ما أُضيف بعدها، فيُتخطّى بصمتٍ ويُبنى
+# مثبِّتٌ بلا اسمٍ لاتينيٍّ ولا حقوق — يراه `[SIGN-02]` بعد ساعة، ولا يقول السبب. فالمسبارُ يقوله هنا.
+STALE_PROBES = {"build/win32/code.iss": ("\nVersionInfoProductName=" + PRODUCT_SIGNED, "\nAppCopyright=Copyright (C) ")}
 
 FILES = [
     # (١) حزمةُ Electron: منها `CompanyName`/`LegalCopyright` في `Mihrab.exe`.
@@ -172,7 +215,9 @@ FILES = [
         MARK,
         [
             (("AppPublisher=VSCodium", "AppPublisher=Microsoft Corporation"),
-             "AppPublisher=" + COMPANY + "\n; " + MARK, 1),
+             "AppPublisher=" + COMPANY + "\n; " + MARK
+             + "\nVersionInfoProductName=" + PRODUCT_SIGNED
+             + "\nAppCopyright=Copyright (C) " + EXE_YEAR_SLOT + COPYRIGHT_TAIL, 1),
             (("AppPublisherURL=https://vscodium.com/",
               "AppPublisherURL=https://code.visualstudio.com/"),
              "AppPublisherURL=" + urls.get("site"), 1),
@@ -234,6 +279,12 @@ def _apply(root, relpath, mark, edits):
         return False
 
     if mark in text:
+        norm = text.replace("\r\n", "\n")
+        missing = [p.strip() for p in STALE_PROBES.get(relpath, ()) if p not in norm]
+        if missing:
+            print("⚠️ %s: فيه الوسمُ %s بلا %r — رُقِّع بنسخةٍ أقدمَ من المرقِّع؛ أعد تحضيرَ شجرة المنبع "
+                  "(‏build/prepare.sh) [SIGN-02]" % (relpath, mark, " · ".join(missing)), file=sys.stderr)
+            return False
         print("  ⏭️  %s — مُرقَّع مسبقًا." % relpath)
         return True
 
@@ -256,6 +307,13 @@ def _apply(root, relpath, mark, edits):
                   % (relpath, len(forms), " · ".join(f[:60] for f in forms)),
                   file=sys.stderr)
             return False
+        if EXE_YEAR_SLOT in new:
+            year = exe_year(root)
+            if year is None:
+                print("⚠️ %s: سنةُ الحقوق (‏copyright: 'Copyright (C) <سنة> …') لا تقع مرّةً واحدةً — تغيّر "
+                      "المنبع؟ [SIGN-02]" % EXE_YEAR_SOURCE, file=sys.stderr)
+                return False
+            new = new.replace(EXE_YEAR_SLOT, year)
         text = text.replace(hit, new, count)
 
     try:

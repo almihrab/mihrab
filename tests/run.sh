@@ -32,6 +32,7 @@ echo
 # ── [INS-01] المثبِّتُ العربيّ: لا يُبنى إلّا على عدّاء ويندوز في آخر البناء، فيُقاس هنا على اللقطة ──
 "$PY" "$HERE/static/test_installer_arabic.py" || rc=1
 "$PY" "$HERE/static/test_license.py" || rc=1
+"$PY" "$HERE/static/test_installer_meta.py" || rc=1
 echo
 
 # ── معجم عناوين الإعدادات: اختبارٌ سلوكيّ (يصرّف الوحدة ويستدعيها فعلًا) ──
