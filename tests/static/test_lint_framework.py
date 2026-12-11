@@ -485,7 +485,10 @@ def main():
     cases.append(("فحصٌ باسمٍ مسجَّلٍ يحمرّ ولو بكائنِ نصٍّ آخر",
                   raises(lambda: lp.check("".join(list(name))), "مسجَّلٌ مرّتين")))
     cases.append(("تحميلٌ ثانٍ لنقطة الدخول في العمليّة نفسها يحمرّ",
-                  raises(lambda: load("_lint_patchers_again", ENTRY), "مسجَّلٌ مرّتين")))
+                  raises(lambda: load("_lint_patchers_again", ENTRY), "محمَّلةٌ مرّتين")))
+    # ‏ويبقى الأوّلُ مسجَّلًا: ‏`patched` المستدعى من وحدة موضوع يبدّل في فضاء نقطة الدخول التي تجري فحوصُها.
+    cases.append(("بعد التحميل الثاني تبقى نقطةُ الدخول الأولى ما يراه `patched`",
+                  [s is vars(lp) for m, s, _ in core._lint_spaces() if m == "lint_patchers"] == [True]))
 
     bad = sum(not ok for _, ok in cases)
     if miss:
