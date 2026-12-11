@@ -170,6 +170,8 @@ tests/meta/mutants/extensions/mihrab-welcome/accent-color.test.js.json
 
 ## التشغيل
 
+بايثون ‎3.12‎ فما فوق (كالـCI): شاهدُ التفعيل في L0 يقرأ الأسطرَ المنفَّذة بـ`sys.monitoring`.
+
 ```bash
 # الطبقات غير الوقتيّة (L0+L1+L2 إن مبنيّ):
 bash tests/run.sh
