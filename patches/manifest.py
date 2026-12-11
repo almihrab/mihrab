@@ -181,6 +181,8 @@ APPLY_STEPS = [
     # ووهجَيه ← تيلُ القوس وذهبيُّ المؤشّر من شعار التطبيق.
     ("patcher", "build/patch_aquarium_fish.py", "src/vs/sessions/contrib/aquarium/browser/fish.ts"),
     ("patcher", "build/patch_aquarium_water.py", "src/vs/sessions/contrib/aquarium/browser/media/aquarium.css"),
+    # اسمُ قوس محراب في منتقيات الأيقونات [BR-11]: التلميحُ والبحث يعرضان «mihrab» لا «vscode»، وصيغُه المكرّرة تُسقَط.
+    ("patcher", "build/patch_icon_select_label.py", "src/vs/base/browser/ui/icons/iconSelectBox.ts"),
     # ‏`patch_esbuild_fileurl.py` [م-٣٢] تقاعد مع ترقية 1.143: المنبعُ اعتمد الإصلاحَ
     # نفسَه حرفيًّا (`fileURLToPath(import.meta.resolve('typescript'))`)، فصار المرقِّعُ
     # لا يغيّر شيئًا — وأمسك L1 ذلك («لم يتغيّر أيّ ملفّ»).
