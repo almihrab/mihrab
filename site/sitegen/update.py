@@ -1,19 +1,25 @@
 # -*- coding: utf-8 -*-
-"""تغذيةُ المحدِّث [UPD-01]: ‏`latest.json` لكلّ منصّةٍ يحدّث فيها محرابٌ نفسَه، من `releases.json`.
+"""تغذيةُ المحدِّث [UPD-01]: ‏`latest.json` لكلّ منصّةٍ يسأل فيها المحدِّثُ عن إصدارٍ أحدث، من `releases.json`.
 
-المحدِّثُ (خدمةُ VSCodium، رقعتاها 11 و12 في المنبع) يطلب
+المحدِّثُ خدمةُ VSCodium (رقعتاها `patches/11-update-use-github-release.patch`
+و`patches/12-update-add-cooldown.patch` في مستودعه)، يطلب
 `<updateUrl>/<الجودة>/<النظام>/<المعماريّة>[/<الهدف>]/latest.json` ويقرأ منه:
 
-- `url`: ما يُنزَّل — أو ما يُفتَح في المتصفّح حيث لا يثبّت المحدِّثُ شيئًا (أرشيفُ ويندوز ولينكس).
-- `version`: اسمُ الملفّ في ذاكرته المؤقّتة فقط (‏`getUpdatePackagePath`)؛ نضع فيه إيداعَ الإصدار.
-- `productVersion`: ما يُقارَن بإصدار المثبَّت (‏semver) — رقمُ الإصدار نفسُه.
-- `sha256hash`: يُقابَل به المنزَّلُ قبل تشغيله. البصمةُ على الموقع والملفُّ على GitHub، فهي تكشف
-  العبثَ **بملفّ GitHub وحده**. أمّا من يملك الموقعَ فيملك `url` و`sha256hash` معًا — بل يحذف البصمةَ
-  فيتخطّى المحدِّثُ الفحصَ كلَّه (‏`update.sha256hash ? checksum : undefined`). **فالثقةُ كلُّها في
-  الموقع** حتّى يرفض المحدِّثُ `url` خارج أصل `downloads` وتغذيةَ مثبِّتٍ بلا بصمة، ويتحقّق من
-  التوقيع بعد SignPath — شروطٌ قبل أن يصير `updateUrl` غيرَ null [UPD-02].
-- `timestamp`: بدايةُ مهلة `update.minReleaseAge` بالمللي ثانية. تغذيةٌ بلا وقتٍ **يرفضها
-  المحدِّثُ صامتًا** حين تكون المهلةُ غيرَ صفر — فلا تحديثَ أبدًا ولا خطأ.
+- `url`: ما يُنزَّل في مثبِّت ويندوز، أو ما يُفتَح في المتصفّح في أرشيفه.
+- `version`: **معرّفُ البناء** عنده (‏`IUpdate.version`: ‏«Build commit ID»). تعرض نافذةُ التحديث سبعَ
+  خاناتٍ منه بجوار الرقم، ويسمّي به ملفّاتِه المؤقّتة (‏`getUpdatePackagePath`). فنضع فيه ما يحمله
+  البناءُ نفسُه في `product.json:commit`: ‏VSCodium يحسبه `sha1("<الإصدار>\\n")` (‏`version.sh`:
+  ‏`BUILD_SOURCEVERSION`) — فتطابق نافذةُ التحديث سطرَ «الإصدار الحاليّ» وحوارَ «حول» بعد التثبيت.
+  أمّا إيداعُ git فيبقى في `releases.json:commit` للتتبّع، ولا يصل المستخدمَ.
+- `productVersion`: ما يُقارَن بإصدار المثبَّت (‏semver بعد `normalizeVersion`) — رقمُ الإصدار نفسُه.
+- `sha256hash`: يُقابَل به المنزَّلُ قبل تشغيله إن وُجد، ويُتخطّى الفحصُ إن غاب
+  (‏`update.sha256hash ? checksum : undefined`). والبصمةُ على الموقع والملفُّ على GitHub، فهي تكشف
+  العبثَ **بملفّ GitHub وحده**؛ ومن يملك الموقعَ يملك `url` و`sha256hash` معًا. **فالثقةُ كلُّها في
+  الموقع** حتّى يرفض المحدِّثُ `url` خارج `downloads` وتغذيةَ مثبِّتٍ بلا بصمة — شرطا [UPD-02] قبل أن
+  يصير `updateUrl` غيرَ null. والتحقّقُ من التوقيع بعد SignPath طبقةٌ لاحقةٌ لا شرط.
+- `timestamp`: بدايةُ مهلة `update.minReleaseAge` بالمللي ثانية، وتعرضه النافذةُ تاريخًا للإصدار.
+  تغذيةٌ بلا وقتٍ **يُسقطها المحدِّثُ صامتًا** ما دامت المهلةُ غيرَ صفر — فلا تحديثَ ولا خطأ.
+- `name`: لا يقرؤه المحدِّث؛ رقمُ الإصدار كما تكتبه تغذياتُ VSCodium.
 
 وحقلٌ ناقصٌ من `url`/`version`/`productVersion` يُسقط التغذيةَ كلَّها عنده بلا خطأ؛ فالنقصُ هنا
 **يُفشل البناء** بدل أن يصل المستخدمَ صمتًا.
@@ -21,18 +27,26 @@
 ما يُكتَب:
 - مثبِّتُ ويندوز للمستخدم (‏`win-<arch>-setup`) ⇐ `win32/<arch>/user/` برابط الأصل وبصمته:
   يُنزَّل ويُثبَّت.
-- أرشيفُ ويندوز (‏`win-<arch>-zip`) ⇐ `win32/<arch>/archive/`، ولينكس ⇐ `linux/<arch>/`: المحدِّثُ
-  هناك **يفتح `url` في المتصفّح** ولا ينزّل، فالرابطُ صفحةُ التنزيل لا ملفٌّ بعينه.
+- أرشيفُ ويندوز (‏`win-<arch>-zip`) ⇐ `win32/<arch>/archive/`: المحدِّثُ يفتح `url` في المتصفّح ولا
+  ينزّل، فالرابطُ صفحةُ التنزيل. (أرشيفٌ فُكّ تحت `Program Files` يطلب `msi/` فيجد ‎404‎ — [UPD-02].)
+- لينكس ⇐ `linux/<arch>/`: المحدِّثُ يفتح `downloadUrl` من product.json إن وُجد (وهو صفحةُ التنزيل)،
+  وإلّا `url`؛ فيُكتب `url` صفحةَ التنزيل أيضًا لا حزمةً بعينها.
 - ماك: **لا شيء**. ‏Squirrel.Mac لا يقبل تطبيقًا غيرَ موقَّع، فتغذيةٌ له وعدٌ لا يُوفى؛ يبقى إشعارُ
   الإصدار [ON-04].
+
+وأرقامُ الأنماط `[0-9]` لا `\\d`: ‏`\\d` في بايثون يطابق الأرقامَ العربيّةَ أيضًا (‏`١.١.١`) فيمرّ هنا
+ويسقط في semver عند المحدِّث.
 """
+import hashlib
 import re
 
 QUALITY = "stable"
 _SHA = re.compile(r"[0-9a-f]{64}")
 _COMMIT = re.compile(r"[0-9a-f]{40}")
+_XYZ = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
+_UTC = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})Z")
 _WIN = re.compile(r"win-(x64|arm64)-(setup|zip)")
-_LINUX = re.compile(r"linux-(x64|arm64)-\w+")
+_LINUX = re.compile(r"linux-(x64|arm64)-[a-z0-9]+")
 # معرّفٌ لويندوز أو لينكس لا يطابق ما سبق يُفشل البناء: تجاهلُه يترك منصّةً بلا تغذيةٍ صامتًا،
 # وتسميتُه كما هي تخطئ ما يطلبه المحدِّث (‏`process.arch`: ‏`arm` لا `armhf`).
 _KNOWN_FAMILY = re.compile(r"(win|linux)-.*")
@@ -42,7 +56,9 @@ class UpdateFeedError(Exception):
     pass
 
 
-_UTC = re.compile(r"(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z")
+def build_commit(version):
+    """معرّفُ البناء كما يحسبه `version.sh` في VSCodium: ‏`echo "$RELEASE_VERSION" | sha1sum`."""
+    return hashlib.sha1((version + "\n").encode("ascii")).hexdigest()
 
 
 def _timestamp_ms(published):
@@ -72,16 +88,28 @@ def build_feeds(releases, download_page):
     assets = releases.get("assets") or []
     if not (version and assets):
         return {}
-    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
-        raise UpdateFeedError("الإصدار %r ليس X.Y.Z: ‏normalizeVersion يحذف ما بعد الثالث فلا يرى أحدٌ التحديث"
-                              % version)
+    if not _XYZ.fullmatch(version):
+        raise UpdateFeedError("الإصدار %r ليس X.Y.Z: ‏normalizeVersion يحذف ما بعد الثالث، فتحديثٌ يختلف"
+                              " فيه وحدَه لا يراه أحد" % version)
     commit = releases.get("commit") or ""
     if not _COMMIT.fullmatch(commit):
-        raise UpdateFeedError("‏`commit` ليس بصمةَ إيداعٍ كاملة: %r — يكتبه publish_release.sh" % commit)
-    base = {"name": version, "version": commit, "productVersion": version,
+        raise UpdateFeedError("‏`commit` ليس معرّفَ إيداعٍ كاملًا (40 خانة): %r — يكتبه publish_release.sh"
+                              % commit)
+    base = {"name": version, "version": build_commit(version), "productVersion": version,
             "timestamp": _timestamp_ms(releases.get("published"))}
-    root = (releases.get("origin") or "").rstrip("/") + "/" + (releases.get("base") or "").lstrip("/")
+    root_base = releases.get("base") or ""
+    if not root_base.endswith("/"):
+        raise UpdateFeedError("‏`base` بلا شرطةٍ أخيرة: %r — يُلصَق اسمُ الملفّ بالوسم" % root_base)
+    root = (releases.get("origin") or "").rstrip("/") + "/" + root_base.lstrip("/")
     feeds = {}
+
+    def put(path, feed):
+        # مسارٌ واحدٌ لأصلَين (‏deb وrpm وtar في لينكس) مقصودٌ ما دام المحتوى واحدًا؛ وإن اختلف
+        # غلب الأخيرُ صامتًا — مثبِّتان ببصمتَين — فيُرفض.
+        if path in feeds and feeds[path] != feed:
+            raise UpdateFeedError("%s: أصلان بالوجهة نفسها ومحتوًى مختلف" % path)
+        feeds[path] = feed
+
     for a in assets:
         aid = a.get("id") or ""
         m = _WIN.fullmatch(aid)
@@ -89,15 +117,17 @@ def build_feeds(releases, download_page):
             if not _SHA.fullmatch(a.get("sha256") or ""):
                 raise UpdateFeedError("%s بلا بصمة: المحدِّثُ يشغّل ما لا يقابله بشيء" % aid)
             if not root.startswith("https://"):
-                raise UpdateFeedError("أصلُ الأصول ليس https: %r" % root)
-            feeds["%s/win32/%s/user/latest.json" % (QUALITY, m.group(1))] = dict(
-                base, url=root + a["file"], sha256hash=a["sha256"])
+                raise UpdateFeedError("قاعدةُ الأصول ليست https: %r" % root)
+            if not a.get("file"):
+                raise UpdateFeedError("%s بلا `file`" % aid)
+            put("%s/win32/%s/user/latest.json" % (QUALITY, m.group(1)),
+                dict(base, url=root + a["file"], sha256hash=a["sha256"]))
         elif m:
-            feeds["%s/win32/%s/archive/latest.json" % (QUALITY, m.group(1))] = dict(base, url=download_page)
+            put("%s/win32/%s/archive/latest.json" % (QUALITY, m.group(1)), dict(base, url=download_page))
         else:
             m = _LINUX.fullmatch(aid)
             if m:
-                feeds["%s/linux/%s/latest.json" % (QUALITY, m.group(1))] = dict(base, url=download_page)
+                put("%s/linux/%s/latest.json" % (QUALITY, m.group(1)), dict(base, url=download_page))
             elif _KNOWN_FAMILY.fullmatch(aid):
                 raise UpdateFeedError("%s: معرّفٌ لا تعرف التغذيةُ وجهتَه — أضِفه إلى update.py" % aid)
     return feeds

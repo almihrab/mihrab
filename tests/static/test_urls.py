@@ -421,7 +421,7 @@ if BASH:
         # ‏[VER-01] الإصدارُ في اسم الأصل: حالتا «أقدم» و‏--force بملفّاتٍ باسم 0.1، فيُرفض كلٌّ لسببه.
         _old = {}
         for _id, (_pth, _n, _sz, _sh) in _files.items():
-            _q = os.path.join(_rt, _n.replace("9.9.9", "0.1"))
+            _q = os.path.join(_rt, _n.replace("9.9.9", "0.1.0"))
             with open(_q, "wb") as f:
                 f.write(open(_pth, "rb").read())
             _old[_id] = _q.replace(os.sep, "/")
@@ -450,7 +450,12 @@ if BASH:
                     _idx(calls, lambda c: c[0] == "api" and any(x.endswith("/assets") for x in c)),
                     _idx(calls, lambda c: c[:2] == ["release", "edit"] and "--draft=false" in c))
 
-        r, calls, man = _rel(_rt, _ok)
+        # منطقةٌ زمنيّةٌ بإزاحةٍ ثابتةٍ عن UTC (‏POSIX: ‏`AST-3` = ‏UTC+3، يقرؤها glibc وCRT ويندوز): وقتٌ
+        # محلّيٌّ يُوسَم `Z` يظهر هنا ولا يظهر على CI الذي يعمل على UTC أصلًا.
+        import datetime as _dt
+        _t0 = _dt.datetime.now(_dt.timezone.utc).replace(microsecond=0)
+        r, calls, man = _rel(_rt, _ok, TZ="AST-3")
+        _t1 = _dt.datetime.now(_dt.timezone.utc)
         report(r.returncode == 0 and man and man.get("origin") == real["downloads"] and man.get("base") == "v9.9.9/"
                and man.get("version") == "9.9.9" and str(man.get("notes_url", "")).startswith(real["repo"]),
                "[REL-01] المانيفست: أصلُه downloads وقاعدتُه وسمُ الإصدار",
@@ -458,11 +463,15 @@ if BASH:
                      r.stderr[-300:])))
         # ‏[UPD-01] تغذيةُ المحدِّث تُبنى من هذين: إيداعٌ هو --target، ووقتُ نشرٍ UTC بالثانية —
         # وتغذيةٌ بلا وقتٍ يُسقطها المحدِّثُ صامتًا، فلا يحدّث أحد.
-        report(bool(man) and man.get("commit") == _SHA
-               and bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", str(man.get("published"))))
+        try:
+            _pub = _dt.datetime.strptime(str((man or {}).get("published")), "%Y-%m-%dT%H:%M:%SZ").replace(
+                tzinfo=_dt.timezone.utc)
+        except ValueError:
+            _pub = None
+        report(bool(man) and man.get("commit") == _SHA and _pub is not None and _t0 <= _pub <= _t1
                and str(man.get("published", ""))[:10] == man.get("date"),
-               "[UPD-01] المانيفست: ‏commit هو --target، وpublished وقتٌ UTC يومُه date",
-               repr(man and {k: man.get(k) for k in ("commit", "published", "date")}))
+               "[UPD-01] المانيفست: ‏commit هو --target، وpublished وقتُ التشغيل UTC يومُه date",
+               repr((man and {k: man.get(k) for k in ("commit", "published", "date")}, str(_t0), str(_t1))))
         # أصلان لا واحد: حلقةُ الأصول تُقاس، فما في المانيفست = ما رُفع، بلا زيادةٍ ولا نقص.
         report(_got(man) == _want and (man or {}).get("_comment") == json.load(open(_TRACKED, encoding="utf-8"))["_comment"],
                "[REL-01] المانيفست: البصمةُ والحجمُ ممّا وصل، والتعليقُ كما هو", repr((_got(man), _want)))
@@ -538,10 +547,10 @@ if BASH:
         _tr = open(_TRACKED, encoding="utf-8").read()
         with open(os.path.join(_rt, "r.json"), "w", encoding="utf-8") as f:
             f.write(_tr)
-        r, calls, man = _rel(_rt, ["--force", "--no-web", "--target", _SHA, "--out", _out, "0.1"]
+        r, calls, man = _rel(_rt, ["--force", "--no-web", "--target", _SHA, "--out", _out, "0.1.0"]
                              + ["%s:%s" % (i, q) for i, q in _old.items()], keep=True)
         _ed = [c for c in calls if c[:2] == ["release", "edit"]]
-        report(r.returncode == 0 and (man or {}).get("version") == "0.1" and _ed and "--latest=false" in _ed[-1]
+        report(r.returncode == 0 and (man or {}).get("version") == "0.1.0" and _ed and "--latest=false" in _ed[-1]
                and _latest and "--latest=false" not in _latest[-1],
                "[REL-01] ‏--force: التراجعُ لا يصير الأحدث", repr((r.returncode, _ed, _latest, r.stderr[-200:])))
 
@@ -553,7 +562,7 @@ if BASH:
         # ‏--no-web في كلّ حالةٍ لا تخصّ نسخةَ الويب: يُرفض كلٌّ لسببه وحده.
         for name, argv in (("معرّفٌ مجهول", ["--no-web", "--target", _SHA, "--out", _out, "9.9.9", "nowhere:" + _zip]),
                            ("بلا --target", ["--no-web", "--out", _out, "9.9.9", "win-x64-zip:" + _zip]),
-                           ("إصدارٌ أقدم", ["--no-web", "--target", _SHA, "--out", _out, "0.1", "win-x64-zip:" + _old["win-x64-zip"]]),
+                           ("إصدارٌ أقدم", ["--no-web", "--target", _SHA, "--out", _out, "0.1.0", "win-x64-zip:" + _old["win-x64-zip"]]),
                            ("اسمٌ مكرَّر", ["--no-web", "--target", _SHA, "--out", _out, "9.9.9", "win-x64-zip:" + _zip,
                                           "win-x64-setup:" + _zip]),
                            ("نسخةُ ويبٍ بغير اسمها", ["--target", _SHA, "--out", _out, "9.9.9", "web:" + _zip]),

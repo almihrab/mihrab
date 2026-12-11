@@ -65,7 +65,9 @@ usage() { echo "الاستعمال: $0 --target <sha> [--out <ملف>] [--force]
 [[ -n "$TARGET" ]] || { echo "❌ ‏--target إلزاميّ: الإيداعُ الذي بُنيت منه الثنائيّات" >&2; usage; }
 [[ "$TARGET" =~ ^[0-9a-f]{40}$ ]] || { echo "❌ ‏--target ليس بصمةَ إيداعٍ كاملة (40 حرفًا): $TARGET" >&2; exit 2; }
 VERSION="$1"; shift
-[[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)+$ ]] || { echo "❌ إصدارٌ غيرُ مفهوم: $VERSION (أرقامٌ بنقاط)" >&2; exit 2; }
+# ‏X.Y.Z وحدَه: تغذيةُ المحدِّث تشترطه (‏normalizeVersion يحذف ما بعد الثالث) [UPD-01]، فإصدارٌ بغيره
+# يُنشَر على GitHub ثمّ يُفشل بناءَ الموقع بعده — يُرفض هنا قبل أن يبلغ الشبكة.
+[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "❌ إصدارٌ غيرُ مفهوم: $VERSION (X.Y.Z أرقامًا)" >&2; exit 2; }
 TAG="v$VERSION"
 # ‏MIHRAB_DRAFT_TRIES/‏MIHRAB_DRAFT_WAIT للاختبار: صبرُ القائمة بعد إنشاء المسودّة (‏8 × 15ث ≈ دقيقتان،
 # فوق الدقيقة المقيسة). وقيمةٌ غيرُ عدديّة تُرفض هنا لا في الحلقة: هناك تُقرأ «توقّف» فيُسأل مرّةً بصمت.
@@ -242,9 +244,9 @@ if probs:
     sys.exit(1)
 comment = json.load(open(out if os.path.exists(out) else src, encoding="utf-8")).get("_comment")
 doc = {"_comment": comment} if comment else {}
-# ‏`commit` و`published` يقرؤهما مولِّدُ الموقع ليكتب تغذيةَ المحدِّث [UPD-01]: الأوّلُ اسمُ
-# ملفِّ التنزيل في ذاكرة المحدِّث المؤقّتة، والثاني بدايةُ مهلة `update.minReleaseAge` — وتغذيةٌ
-# بلا وقتٍ يرفضها المحدِّثُ صامتًا (لا تحديثَ أبدًا). والوقتُ UTC بالثانية، لا تاريخُ اليوم وحدَه.
+# ‏`commit` و`published` يقرؤهما مولِّدُ الموقع مع تغذية المحدِّث [UPD-01]: الأوّلُ إيداعُ git للتتبّع
+# (والتغذيةُ تحمل معرّفَ البناء المحسوبَ من الإصدار، لا هذا)، والثاني بدايةُ مهلة `update.minReleaseAge`
+# — وتغذيةٌ بلا وقتٍ يُسقطها المحدِّثُ صامتًا ما دامت المهلةُ غيرَ صفر. والوقتُ UTC بالثانية، و`date` يومُه.
 _now = datetime.datetime.now(datetime.timezone.utc)
 doc.update({"version": version, "date": _now.date().isoformat(), "origin": origin,
             "notes_url": repo + "/releases", "base": "v%s/" % version, "assets": assets,

@@ -1894,6 +1894,28 @@
     "guard": "python tests/docs/check_site.py"
   },
   {
+    "id": "upd01-feed-cache-long",
+    "file": "site/sitegen/host.py",
+    "old": "(\"Cache-Control\", \"no-cache\"),",
+    "new": "(\"Cache-Control\", \"public, max-age=31536000, immutable\"),",
+    "expect": "Cache-Control =",
+    "why": "[HOST-01] تغذيةُ المحدِّث تُخبَّأ سنةً: إصدارٌ سُحب يبقى معروضًا للمحدِّث.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s44_host01_headers"
+  },
+  {
+    "id": "upd01-feed-not-json",
+    "file": "site/sitegen/host.py",
+    "old": "(\"Content-Type\", \"application/json; charset=utf-8\"),",
+    "new": "(\"Content-Type\", \"text/html; charset=utf-8\"),",
+    "expect": "بلا Content-Type: application/json",
+    "why": "[HOST-01] تغذيةُ المحدِّث بنوعٍ غيرِ JSON: مع nosniff قد يرفضها الوسيط أو يعاملها صفحة.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s44_host01_headers"
+  },
+  {
     "id": "vid-csp-media",
     "file": "site/sitegen/host.py",
     "old": "    \"media-src 'self'\",\n",
@@ -2710,21 +2732,31 @@
   {
     "id": "upd01-linux-asset-url",
     "file": "site/sitegen/update.py",
-    "old": "feeds[\"%s/linux/%s/latest.json\" % (QUALITY, m.group(1))] = dict(base, url=download_page)",
-    "new": "feeds[\"%s/linux/%s/latest.json\" % (QUALITY, m.group(1))] = dict(base, url=root + a[\"file\"])",
-    "expect": ":url",
-    "why": "[UPD-01] لينكس يفتح `url` في المتصفّح: رابطُ حزمةٍ واحدةٍ بعينها (‏deb لمن ثبّت rpm) بدل صفحة التنزيل.",
+    "old": "put(\"%s/linux/%s/latest.json\" % (QUALITY, m.group(1)), dict(base, url=download_page))",
+    "new": "put(\"%s/linux/%s/latest.json\" % (QUALITY, m.group(1)), dict(base, url=root + a[\"file\"]))",
+    "expect": "أصلان بالوجهة نفسها",
+    "why": "[UPD-01] ‏`url` لينكس رابطُ حزمةٍ بعينها (‏deb لمن ثبّت rpm) بدل صفحة التنزيل: يُفشل المولِّدُ البناءَ لأنّ حزمَ لينكس تتّجه إلى تغذيةٍ واحدةٍ بمحتوًى مختلف. ولو مرّ لأخفاه اليومَ `downloadUrl` الذي يفضّله المحدِّث، ولفتحه أوّلُ من يُفرغ `downloadUrl`.",
     "guardFile": "tests/docs/check_site.py",
-    "guard": "python tests/docs/check_site.py",
-    "sec": "s51_upd01_update_feed"
+    "guard": "python tests/docs/check_site.py"
   },
   {
     "id": "upd01-sha-dropped",
     "file": "site/sitegen/update.py",
     "old": "url=root + a[\"file\"], sha256hash=a[\"sha256\"])",
     "new": "url=root + a[\"file\"])",
-    "expect": ":sha256hash",
+    "expect": "user/latest.json:sha256hash",
     "why": "[UPD-01] تغذيةٌ بلا بصمة: المحدِّثُ يشغّل ما ينزّله دون أن يقابله بشيء.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s51_upd01_update_feed"
+  },
+  {
+    "id": "upd01-sha-upper",
+    "file": "site/sitegen/update.py",
+    "old": "url=root + a[\"file\"], sha256hash=a[\"sha256\"])",
+    "new": "url=root + a[\"file\"], sha256hash=a[\"sha256\"].upper())",
+    "expect": "sha256hash ليس 64",
+    "why": "[UPD-01] بصمةٌ بحروفٍ كبيرة: يقابلها المحدِّثُ ببصمةٍ صغيرةِ الحروف فيفشل كلُّ تحديثٍ عند المستخدم.",
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py",
     "sec": "s51_upd01_update_feed"
@@ -2732,10 +2764,10 @@
   {
     "id": "upd01-system-target",
     "file": "site/sitegen/update.py",
-    "old": "feeds[\"%s/win32/%s/user/latest.json\"",
-    "new": "feeds[\"%s/win32/%s/system/latest.json\"",
+    "old": "put(\"%s/win32/%s/user/latest.json\"",
+    "new": "put(\"%s/win32/%s/system/latest.json\"",
     "expect": "لا تطابق أصولَ releases.json",
-    "why": "[UPD-01] المثبِّتُ للمستخدم والتغذيةُ تحت `system/`: المحدِّثُ يطلب `user/` فيجد ‎404‎.",
+    "why": "[UPD-01] تغذيةُ مثبِّت المستخدم تُكتب تحت `system/`: المحدِّثُ يطلب `user/` فيجد ‎404‎.",
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py",
     "sec": "s51_upd01_update_feed"
@@ -2745,19 +2777,19 @@
     "file": "site/sitegen/update.py",
     "old": "    return ((days * 24 + h) * 60 + mi) * 60000 + s * 1000\n",
     "new": "    return ((days * 24 + h) * 60 + mi) * 60 + s\n",
-    "expect": ":timestamp",
+    "expect": "latest.json:timestamp =",
     "why": "[UPD-01] الوقتُ بالثواني لا المللي: يراه المحدِّثُ في يناير 1970 فيعدّ كلَّ إصدارٍ قديمًا بما يكفي — المهلةُ لا تحمي أحدًا.",
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py",
     "sec": "s51_upd01_update_feed"
   },
   {
-    "id": "upd01-version-not-commit",
+    "id": "upd01-version-git-commit",
     "file": "site/sitegen/update.py",
-    "old": "base = {\"name\": version, \"version\": commit,",
-    "new": "base = {\"name\": version, \"version\": version,",
-    "expect": ":version",
-    "why": "[UPD-01] `version` يحمل رقمَ الإصدار لا إيداعَه: التغذيةُ تخالف المانيفستَ الذي يكتبه publish_release.sh.",
+    "old": "\"version\": build_commit(version),",
+    "new": "\"version\": commit,",
+    "expect": "latest.json:version =",
+    "why": "[UPD-01] ‏`version` يحمل إيداعَ git لا معرّفَ البناء: تعرض نافذةُ التحديث معرّفًا، ثمّ يعرض «حول» بعد التثبيت معرّفًا آخر للإصدار نفسه.",
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py",
     "sec": "s51_upd01_update_feed"

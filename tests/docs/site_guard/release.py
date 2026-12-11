@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """صفحةُ 404 من كلّ أصل [W404]، وروابطُ الهويّة، وملاحظاتُ الإصدار [RN-01]، وتغذيةُ المحدِّث [UPD-01].
 
-أقسامُ `main()` القديمة بنصّها، بترتيبها في `check_site.py` (‏`SECTIONS`)."""
+أقسامُ `main()` القديمة بنصّها، وما أُضيف بعدها (‏`s51`)، بترتيبها في `check_site.py` (‏`SECTIONS`)."""
 import html
 import shutil
 import subprocess
@@ -18,7 +18,7 @@ def _urls_product():
 TAGS = {
     "W404": "أصولَ صفحة 404 غيرَ مطلقة وهي تُقدَّم من الأصلين، ومعها رابطَ تنزيلٍ لا يذكره المانيفست، وأصلًا تشير إليه الصفحاتُ ولا يكتبه البناء",
     "RN-01": "قاعدةَ ملاحظات الإصدار في الهويّة خارجَ `notes` من الموقع، وملاحظاتٍ في المخرَج تنقص عن `release-notes/` أو تزيد، أو تخالف مصدرَها مُصيَّرًا، أو تحمل رمزًا، أو لا تبدأ بـ«# »",
-    "UPD-01": "تغذيةَ محدِّثٍ في المخرَج تخالف releases.json: مثبِّتًا بلا تغذية أو برابطٍ أو بصمةٍ أو إصدارٍ غيرِ أصله، أو وقتًا غيرَ `published`، أو حقلًا يُسقطها المحدِّثُ صامتًا، أو تغذيةً لماك أو لمنصّةٍ لا أصلَ لها",
+    "UPD-01": "تغذيةَ محدِّثٍ في المخرَج تخالف releases.json: مثبِّتًا بلا تغذية، أو رابطًا أو بصمةً غيرَ ما لأصله، أو إصدارًا أو معرّفَ بناءٍ أو وقتًا غيرَ ما في المانيفست، أو حقلًا يُسقطها المحدِّثُ صامتًا، أو تغذيةً لماك أو لمنصّةٍ لا أصلَ لها؛ وإصدارًا غيرَ X.Y.Z وإيداعًا ناقصًا",
 }
 
 def s39_w404_every_origin(c):
@@ -231,9 +231,13 @@ def s51_upd01_update_feed(c):
     """تغذيةُ المحدِّث في المخرَج تطابق المانيفست"""
     # ── [UPD-01] ما يقرؤه المحدِّث هو ما في releases.json ──
     # المحدِّثُ يُسقط التغذيةَ **صامتًا** إن نقصها `url` أو `version` أو `productVersion`، أو
-    # `timestamp` والمهلةُ غيرُ صفر — فلا يرى المستخدمُ تحديثًا ولا خطأ، ولا نحن. ويشغّل ما
-    # ينزّله إن طابق `sha256hash`. فيُقاس المخرَجُ مستقلًّا عن المولِّد: الحسابُ هنا مكتوبٌ ثانيةً.
+    # `timestamp` والمهلةُ غيرُ صفر — فلا يرى المستخدمُ تحديثًا ولا خطأ، ولا نحن. ويشغّل ما ينزّله
+    # بعد مقابلته بـ`sha256hash` إن وُجدت، وبلا فحصٍ إن غابت. فيُقاس المخرَجُ مستقلًّا عن المولِّد:
+    # الحسابُ هنا مكتوبٌ ثانيةً (الوقتُ بـ`datetime`، ومعرّفُ البناء بـ`sha1` كما في `version.sh`).
+    # والفروعُ التي يرفض فيها المولِّدُ مانيفستًا فاسدًا لا تبلغها هذه الأقسام (البناءُ يفشل قبلها)؛
+    # يقيسها `tests/docs/test_update_feed.py`، وما هنا خطُّ دفاعٍ ثانٍ مع `--no-build`.
     import datetime
+    import hashlib
     with open(os.path.join(SITE, "data", "releases.json"), encoding="utf-8") as f:
         rel = json.load(f)
     root = URLS["update_feed"]
@@ -246,24 +250,25 @@ def s51_upd01_update_feed(c):
     want = {}
     ver = rel.get("version")
     if ver and rel.get("assets"):
+        check(re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", ver),
+              lambda: "releases.json:version %r ليس X.Y.Z — يحذف المحدِّثُ ما بعد الثالث [UPD-01]" % ver)
         try:
             ts = int(datetime.datetime.strptime(rel.get("published") or "", "%Y-%m-%dT%H:%M:%SZ")
                      .replace(tzinfo=datetime.timezone.utc).timestamp() * 1000)
         except ValueError:
             ts = None
             bad("releases.json:published ليس وقتًا UTC — المحدِّثُ لا يبدأ المهلةَ فلا يحدّث أبدًا [UPD-01]")
-        common = {"name": ver, "version": rel.get("commit"), "productVersion": ver, "timestamp": ts}
-        assets_root = rel["origin"].rstrip("/") + "/" + rel["base"].lstrip("/")
-        check(re.fullmatch(r"\d+\.\d+\.\d+", ver),
-              lambda: "releases.json:version %r ليس X.Y.Z — يحذف المحدِّثُ ما بعد الثالث فلا يرى التحديث [UPD-01]" % ver)
+        build = hashlib.sha1((str(ver) + "\n").encode("utf-8")).hexdigest()
+        common = {"name": ver, "version": build, "productVersion": ver, "timestamp": ts}
+        assets_root = str(rel.get("origin") or "").rstrip("/") + "/" + str(rel.get("base") or "").lstrip("/")
         for a in rel["assets"]:
-            p = a["id"].split("-")
+            p = str(a.get("id") or "").split("-")
             if p[0] in ("win", "linux") and len(p) < 3:
-                bad("معرّفُ أصلٍ بلا معماريّةٍ أو نوع: %r [UPD-01]" % a["id"])
+                bad("معرّفُ أصلٍ بلا معماريّةٍ أو نوع: %r [UPD-01]" % a.get("id"))
                 continue
             if p[0] == "win" and p[2] == "setup":
                 want["stable/win32/%s/user/latest.json" % p[1]] = dict(
-                    common, url=assets_root + a["file"], sha256hash=a["sha256"])
+                    common, url=assets_root + str(a.get("file")), sha256hash=a.get("sha256"))
             elif p[0] == "win" and p[2] == "zip":
                 want["stable/win32/%s/archive/latest.json" % p[1]] = dict(common, url=URLS["download_page"])
             elif p[0] == "linux":
@@ -279,6 +284,12 @@ def s51_upd01_update_feed(c):
             feed = json.load(f)
         for k in ("url", "version", "productVersion", "timestamp"):
             check(feed.get(k), lambda: "%s بلا %s — يُسقطها المحدِّثُ صامتًا [UPD-01]" % (rel_path, k))
+        if rel_path.endswith("/user/latest.json"):
+            check(re.fullmatch(r"[0-9a-f]{64}", str(feed.get("sha256hash") or "")),
+                  lambda: "%s:sha256hash ليس 64 خانةً ستّ عشريّةً صغيرة — يتخطّى المحدِّثُ الفحصَ أو يفشل [UPD-01]"
+                  % rel_path)
+            check(str(feed.get("url") or "").startswith("https://"),
+                  lambda: "%s:url ليس https [UPD-01]" % rel_path)
         for k, v in sorted(want[rel_path].items()):
             check(feed.get(k) == v, lambda: "%s:%s = %r لا %r [UPD-01]" % (rel_path, k, feed.get(k), v))
         check(set(feed) == set(want[rel_path]),

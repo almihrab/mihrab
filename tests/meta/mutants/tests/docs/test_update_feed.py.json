@@ -1,0 +1,132 @@
+[
+  {
+    "id": "upd01-base-slash-off",
+    "file": "site/sitegen/update.py",
+    "old": "    if not root_base.endswith(\"/\"):",
+    "new": "    if False:",
+    "expect": "UPD-01/bad-base-slash",
+    "why": "‏`base` بلا شرطة: يُلصَق اسمُ الملفّ بالوسم فيطلب المحدِّثُ رابطًا لا وجودَ له.",
+    "guardFile": "tests/docs/test_update_feed.py",
+    "guard": "python tests/docs/test_update_feed.py"
+  },
+  {
+    "id": "upd01-build-commit-no-newline",
+    "file": "site/sitegen/update.py",
+    "old": "hashlib.sha1((version + \"\\n\")",
+    "new": "hashlib.sha1((version)",
+    "expect": "UPD-01/build-commit",
+    "why": "معرّفُ البناء بلا السطر الجديد الذي يضيفه `echo` في version.sh: يخالف ما يحمله البناء.",
+    "guardFile": "tests/docs/test_update_feed.py",
+    "guard": "python tests/docs/test_update_feed.py"
+  },
+  {
+    "id": "upd01-commit-any",
+    "file": "site/sitegen/update.py",
+    "old": "    if not _COMMIT.fullmatch(commit):",
+    "new": "    if not commit:",
+    "expect": "UPD-01/bad-commit-hex",
+    "why": "إيداعٌ ليس 40 خانةً ستّ عشريّة يمرّ: يضيع التتبّعُ من الإصدار إلى الشيفرة.",
+    "guardFile": "tests/docs/test_update_feed.py",
+    "guard": "python tests/docs/test_update_feed.py"
+  },
+  {
+    "id": "upd01-dup-path-silent",
+    "file": "site/sitegen/update.py",
+    "old": "        if path in feeds and feeds[path] != feed:",
+    "new": "        if False:",
+    "expect": "UPD-01/bad-dup-path",
+    "why": "مثبِّتان بالوجهة نفسها وبصمتَين: يغلب الأخيرُ صامتًا.",
+    "guardFile": "tests/docs/test_update_feed.py",
+    "guard": "python tests/docs/test_update_feed.py"
+  },
+  {
+    "id": "upd01-file-check-off",
+    "file": "site/sitegen/update.py",
+    "old": "            if not a.get(\"file\"):",
+    "new": "            if False:",
+    "expect": "UPD-01/bad-no-file",
+    "why": "أصلٌ بلا `file` يُسقط المولِّدَ انهيارًا بدل رسالة.",
+    "guardFile": "tests/docs/test_update_feed.py",
+    "guard": "python tests/docs/test_update_feed.py"
+  },
+  {
+    "id": "upd01-https-check-off",
+    "file": "site/sitegen/update.py",
+    "old": "            if not root.startswith(\"https://\"):",
+    "new": "            if False:",
+    "expect": "UPD-01/bad-http",
+    "why": "رابطُ مثبِّتٍ بـhttp: ينزّله المحدِّثُ ويشغّله عبر قناةٍ بلا تشفير.",
+    "guardFile": "tests/docs/test_update_feed.py",
+    "guard": "python tests/docs/test_update_feed.py"
+  },
+  {
+    "id": "upd01-jan-feb-shift",
+    "file": "site/sitegen/update.py",
+    "old": "    y -= mo <= 2\n",
+    "new": "    pass\n",
+    "expect": "UPD-01/time-jan",
+    "why": "حسابُ يناير وفبراير يخطئ بسنة: لا يظهر إلّا في أوّل إصدارٍ في يناير، بعد نشره على GitHub.",
+    "guardFile": "tests/docs/test_update_feed.py",
+    "guard": "python tests/docs/test_update_feed.py"
+  },
+  {
+    "id": "upd01-leap-no-century",
+    "file": "site/sitegen/update.py",
+    "old": "leap = y % 4 == 0 and (y % 100 != 0 or y % 400 == 0)",
+    "new": "leap = y % 4 == 0",
+    "expect": "UPD-01/bad-time-not-leap-100",
+    "why": "سنةُ 2100 كبيسةٌ عند المولِّد: يُقبل 29 فبراير غيرُ الموجود فيُكتب وقتٌ مخترَع.",
+    "guardFile": "tests/docs/test_update_feed.py",
+    "guard": "python tests/docs/test_update_feed.py"
+  },
+  {
+    "id": "upd01-month-len-31",
+    "file": "site/sitegen/update.py",
+    "old": "1 <= d <= mdays[mo - 1]",
+    "new": "1 <= d <= 31",
+    "expect": "UPD-01/bad-time-month-len",
+    "why": "‏31 أبريل يُقبل فيصير 1 مايو بلا خطأ.",
+    "guardFile": "tests/docs/test_update_feed.py",
+    "guard": "python tests/docs/test_update_feed.py"
+  },
+  {
+    "id": "upd01-sha-check-off",
+    "file": "site/sitegen/update.py",
+    "old": "            if not _SHA.fullmatch(a.get(\"sha256\") or \"\"):",
+    "new": "            if False:",
+    "expect": "UPD-01/bad-no-sha",
+    "why": "مثبِّتٌ بلا بصمةٍ يُكتب في التغذية: المحدِّثُ يتخطّى الفحصَ ويشغّل ما ينزّله.",
+    "guardFile": "tests/docs/test_update_feed.py",
+    "guard": "python tests/docs/test_update_feed.py"
+  },
+  {
+    "id": "upd01-unknown-id-silent",
+    "file": "site/sitegen/update.py",
+    "old": "            elif _KNOWN_FAMILY.fullmatch(aid):",
+    "new": "            elif False:",
+    "expect": "UPD-01/bad-unknown-arch",
+    "why": "معرّفٌ لا تعرفه التغذيةُ يُتجاهَل: تبقى منصّةٌ بلا تحديثٍ صامتًا.",
+    "guardFile": "tests/docs/test_update_feed.py",
+    "guard": "python tests/docs/test_update_feed.py"
+  },
+  {
+    "id": "upd01-utc-unicode-digits",
+    "file": "site/sitegen/update.py",
+    "old": "_UTC = re.compile(r\"([0-9]{4})",
+    "new": "_UTC = re.compile(r\"(\\d{4})",
+    "expect": "UPD-01/bad-time-arabic-digits",
+    "why": "‏`\\d` يقبل الأرقامَ العربيّة: وقتٌ بها يُقبل هنا ولا يقرؤه غيرُ بايثون.",
+    "guardFile": "tests/docs/test_update_feed.py",
+    "guard": "python tests/docs/test_update_feed.py"
+  },
+  {
+    "id": "upd01-xyz-loose",
+    "file": "site/sitegen/update.py",
+    "old": "_XYZ = re.compile(r\"[0-9]+\\.[0-9]+\\.[0-9]+\")",
+    "new": "_XYZ = re.compile(r\"[0-9]+(\\.[0-9]+)+\")",
+    "expect": "UPD-01/bad-four-part",
+    "why": "إصدارٌ من أربعة أجزاءٍ يُقبل: ‏normalizeVersion يحذف الرابعَ فتحديثٌ يختلف فيه وحدَه لا يراه أحد.",
+    "guardFile": "tests/docs/test_update_feed.py",
+    "guard": "python tests/docs/test_update_feed.py"
+  }
+]
