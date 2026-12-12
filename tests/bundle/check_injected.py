@@ -1190,6 +1190,69 @@ def _agents_editor_texts_shipped():
     print(f"  ↳ nls.messages.json: {len(got)}/{len(want)} نصًّا «المحرّر» (‏{len(want) - len(got)} من وحداتٍ لم تُشحن)")
 
 
+# جملةٌ إنجليزيّةٌ باقية: كلمتان لاتينيّتان صغيرتان متتاليتان (‏«This is taking»). أسماءُ الإعدادات والمفاتيح
+# (‏chat.agent.collapseCompletedResponses) والمصطلحاتُ المفردة (‏Tab، MCP) و«(VS Code)» لا تطابقه.
+_PROGRESS_ENGLISH = re.compile(r"(?<![\w.])[a-z]{2,}\s+[a-z]{2,}(?![\w.])")
+# علامةُ VS Code منسوبةً إلى محراب: «the محراب mark» (تطبيعُ الاسم على الإنجليزيّة) أو «شعار محراب» في ترجمةٍ تنسى «(VS Code)».
+_PROGRESS_FALSE_MARK = re.compile(r"محراب (?:mark|icon|logo)|(?:شعار|علامة|أيقونة|رمز|شارة)\S*\s+محراب")
+
+
+def _progress_text_errors(label, text):
+    """ما يجعل نصَّ مؤشّر «يعمل…» غيرَ مقبول [NLS-02]: إنجليزيٌّ باقٍ، أو علامةُ المنبع منسوبةٌ إلى محراب."""
+    errs = []
+    if not re.search(r"[؀-ۿ]", text) or _PROGRESS_ENGLISH.search(text):
+        errs.append(f"{label}: إنجليزيّةٌ باقية «{text[:70]}»")
+    if _PROGRESS_FALSE_MARK.search(text):
+        errs.append(f"{label}: علامةُ VS Code منسوبةٌ إلى محراب «{_PROGRESS_FALSE_MARK.search(text).group(0)}»")
+    return errs
+
+
+@check("مؤشّرُ «يعمل…» وإعداداتُه في الحزمة عربيّةٌ صادقة: لا إنجليزيّة، ولا «محراب mark»، والافتراضُ باسمه [NLS-02]")
+def _progress_texts_shipped():
+    out = os.path.join(APP, "out")
+    keys = json.loads(_readtext(os.path.join(out, "nls.keys.json")))
+    msgs = json.loads(_readtext(os.path.join(out, "nls.messages.json")))
+    assert sum(len(ks) for _m, ks in keys) == len(msgs), "nls.keys.json لا يصف nls.messages.json — لا يُقاس بخريطةٍ لا تطابق"
+    # الإنجليزيّةُ الأصليّة: يحفظها الخَبزُ بجوار المخبوزة قبل أن يكتب فوقها.
+    en_path = os.path.join(out, "nls.messages.en.json")
+    assert os.path.isfile(en_path), "لا out/nls.messages.en.json — لم يجرِ الخَبزُ، أو تغيّر ما يحفظه"
+    en = json.loads(_readtext(en_path))
+    assert len(en) == len(msgs), f"nls.messages.en.json فيه {len(en)} رسالةً والمخبوزةُ {len(msgs)}"
+    scope = [(m, re.compile(p)) for m, p in B.BRANDING_PROGRESS_SCOPE]
+    want = {(m, k) for m, k, _en in B.BRANDING_PROGRESS_TEXTS}
+    # بلوغُ ما وراء النطاق بالنصّ كاملًا: النصوصُ القصيرة في الجدول كاملة، والطويلةُ ببادئتها لا تتكرّر عمليًّا.
+    heads = {h for _m, _k, h in B.BRANDING_PROGRESS_TEXTS}
+    got, errs, reach, i = {}, [], {}, 0
+    for mod, ks in keys:
+        for key in ks:
+            # اكتمالٌ لا جدولٌ فقط: كلُّ مفتاحٍ في النطاق يُقاس، فنصٌّ جديدٌ من المنبع يُحمِّر حتّى يُترجَم.
+            if (mod, key) in want or any(mod == m and p.match(key) for m, p in scope):
+                got[(mod, key)] = msgs[i]
+                errs += _progress_text_errors(f"{mod.rsplit('/', 1)[-1]} ‏{key}", msgs[i])
+            elif en[i] in heads:
+                # الملفُّ التكميليّ عامٌّ بالنصّ: ترجمةُ نصٍّ قصيرٍ («Off») تبلغ كلَّ وحدةٍ بلا ترجمة.
+                reach.setdefault(en[i], []).append(f"{mod.rsplit('/', 1)[-1]} ‏{key}")
+            i += 1
+    for text, where in sorted(reach.items()):
+        if text not in B.BRANDING_PROGRESS_SHARED:
+            errs.append(f"«{text}» تبلغ ترجمتُه {len(where)} موضعًا خارج المؤشّر ({', '.join(where[:4])}) — "
+                        "أتصلح لها؟ قرِّره في BRANDING_PROGRESS_SHARED")
+    missing = sorted(k for _m, k in want - set(got))
+    assert not missing, f"مفاتيحُ مؤشّر «يعمل…» غائبةٌ من nls.keys.json المشحون: {missing} — تغيّرت وحداتُها فلا يُقاس النصّ"
+    label = got[(_progress_module("chat.progressAnimation.drawMonochromeNoIcon.label"),
+                 "chat.progressAnimation.drawMonochromeNoIcon.label")]
+    if label != B.BRANDING_PROGRESS_DEFAULT_AR:
+        errs.append(f"اسمُ قيمة الافتراض «{label}» لا «{B.BRANDING_PROGRESS_DEFAULT_AR}» الذي تذكره الأوصاف")
+    assert not errs, "نصوصُ مؤشّر «يعمل…» في الحزمة [NLS-02]:\n    " + "\n    ".join(errs)
+    shared = sum(len(w) for w in reach.values())
+    print(f"  ↳ nls.messages.json: {len(got)} نصًّا لمؤشّر «يعمل…» عربيّةً، والافتراضُ «{label}»؛ "
+          f"ونصوصٌ مشتركةٌ مقرَّرة تبلغ {shared} موضعًا خارجه")
+
+
+def _progress_module(key):
+    return next(m for m, k, _en in B.BRANDING_PROGRESS_TEXTS if k == key)
+
+
 _AQUARIUM_JS = "out/vs/sessions/sessions.desktop.main.js"
 _AQUARIUM_CSS = "out/vs/sessions/sessions.desktop.main.css"
 # ‏`SPECIES_COLOR` بعد التصغير (قِيس: ‏`{stable:"#007ACC",insiders:"#24bfa5",exploration:"#E04F00"}`)، والقيمُ أيًّا كانت.

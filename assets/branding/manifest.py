@@ -143,6 +143,61 @@ BRANDING_AGENTS_PRODUCT_TEXTS = [
     ("vs/sessions/contrib/sessions/browser/views/automationsView", "automationRunStopUnavailable"),
 ]
 
+# مؤشّرُ «يعمل…» في المحادثة وإعداداتُه [NLS-02]: نصوصٌ أحدثُ من حزمة اللغة، فكانت تُعرض إنجليزيّةً — وما يذكر علامةَ
+# VS Code منها يصير بتطبيع الاسم «the محراب mark» داخل جملةٍ إنجليزيّة (قِيس على بناء 1.143.18298). العربيّةُ في
+# build/mihrab_ar_supplement.json (مفتاحُه النصُّ الإنجليزيّ)، وهي **صادقةٌ عن محراب** لا ترجمةٌ حرفيّة: افتراضُ قشرة
+# محراب ‎drawMonochromeNoIcon‎ وفي خانته قوسُ محراب ساكنًا (patches/mihrab-identity.css القسم 34)، و«رسم» يرسم شعارَ
+# المنبع فيُقال «(VS Code)» — صيغةٌ يصونها تطبيعُ الاسم. ‏(وحدةٌ كما في ‎nls.keys.json‎، مفتاح، أوّلُ الإنجليزيّة).
+# يقرؤه L0 (‏_progress_texts_baked: الخَبزُ نفسُه على شجرةٍ صغيرة، ومقابلةُ المنبع إن وُجد) وL2 (‏nls.messages.json
+# المشحون). و`BRANDING_PROGRESS_SCOPE` اكتمالٌ لا جدول: كلُّ مفتاحٍ في هذه الوحدات يطابق النمطَ يُشحن عربيًّا، فنصٌّ
+# جديدٌ من المنبع يُحمِّر حتّى يُترجَم.
+_PP_CFG = "vs/workbench/contrib/chat/browser/chatProgressConfiguration"
+_PP_LIST = "vs/workbench/contrib/chat/browser/widget/chatListRenderer"
+_PP_PART = "vs/workbench/contrib/chat/browser/widget/chatContentParts/chatProgressContentPart"
+_PP_HELP = "vs/workbench/contrib/chat/browser/actions/chatAccessibilityHelp"
+BRANDING_PROGRESS_SCOPE = [
+    (_PP_CFG, r"chat\.(?:experimental\.persistentProgress|progressAnimation|progressVerbosity)"),
+    (_PP_LIST, r"persistentProgress\."),
+    (_PP_PART, r"persistentProgress\."),
+    (_PP_HELP, r"chat\.persistentProgress"),
+]
+BRANDING_PROGRESS_TEXTS = [
+    (_PP_HELP, "chat.persistentProgress", "The chat.experimental.persistentProgress setting defaults to Draw"),
+    (_PP_HELP, "chat.persistentProgressHandoff", "While a response is running, automatically collapsing"),
+    (_PP_HELP, "chat.persistentProgressSimplifiedTools", "With Compact persistent progress, a single tool"),
+    (_PP_CFG, "chat.experimental.persistentProgress", "Keep a working progress indicator at the bottom"),
+    (_PP_CFG, "chat.experimental.persistentProgressVerbosity", "Control tool call details when {0} is enabled."),
+    (_PP_CFG, "chat.progressAnimation.draw", "Tie the VS Code mark with fast parabolic ribbon motion"),
+    (_PP_CFG, "chat.progressAnimation.drawMonochrome", "Use the Draw animation with the same grayscale"),
+    (_PP_CFG, "chat.progressAnimation.drawMonochrome.label", "Draw (Monochrome)"),
+    (_PP_CFG, "chat.progressAnimation.drawMonochromeNoIcon", "Keep the same persistent progress text and tool"),
+    (_PP_CFG, "chat.progressAnimation.drawMonochromeNoIcon.label", "Draw (Monochrome, No Icon)"),
+    (_PP_CFG, "chat.progressAnimation.off", "Keep the original thinking, tool, and working progress"),
+    (_PP_CFG, "chat.progressAnimation.off.label", "Off"),
+    (_PP_CFG, "chat.progressVerbosity.compact", "Preview tool calls while they run"),
+    (_PP_CFG, "chat.progressVerbosity.verbose", "Keep tool calls in expanded, headerless chains"),
+    (_PP_CFG, "chat.progressVerbosity.verbose.label", "Verbose"),
+    (_PP_PART, "persistentProgress.takingLonger", "This is taking a little longer than usual"),
+    (_PP_LIST, "persistentProgress.backgroundCommands", "{0} background commands"),
+    (_PP_LIST, "persistentProgress.backgroundCommandsRunning", "{0} background commands running"),
+    (_PP_LIST, "persistentProgress.oneBackgroundCommand", "1 background command"),
+    (_PP_LIST, "persistentProgress.oneBackgroundCommandRunning", "1 background command running"),
+    (_PP_LIST, "persistentProgress.oneSubagent", "1 subagent"),
+    (_PP_LIST, "persistentProgress.oneSubagentRunning", "1 subagent running"),
+    (_PP_LIST, "persistentProgress.runningBackgroundWork", "{0} and {1} running"),
+    (_PP_LIST, "persistentProgress.subagents", "{0} subagents"),
+    (_PP_LIST, "persistentProgress.subagentsRunning", "{0} subagents running"),
+    (_PP_LIST, "persistentProgress.waitingForResponse", "Waiting for your response"),
+    (_PP_LIST, "persistentProgress.waitingForSubagent", "Waiting for 1 subagent"),
+    (_PP_LIST, "persistentProgress.waitingForTerminal", "Waiting for terminal output"),
+]
+# نصوصُ الجدول التي تبلغ وحداتٍ خارج المؤشّر: الملفُّ التكميليّ عامٌّ بالنصّ، فترجمتُها تصل كلَّ وحدةٍ بلا ترجمة.
+# قِيس على بناء 1.143.18298: «Off» في ستّ وحداتٍ أخرى (قيمةٌ منطقيّةٌ كاذبة في مضيف الوكلاء، «لا دمجَ أبدًا»)، فتُرجم
+# «معطّل» حالةً تصلح لها كلِّها كما في حزمة اللغة. يقرؤه L2: نصٌّ آخرُ يبلغ ما وراء النطاق يُحمِّر حتّى يُقرَّر هنا.
+BRANDING_PROGRESS_SHARED = ("Off",)
+# اسمُ قيمة الافتراض بالعربيّة كما تعرضها قائمةُ الإعداد، وتذكره الأوصافُ التي تقول «الافتراضُ في محراب».
+BRANDING_PROGRESS_DEFAULT_AR = "قوسُ محراب (ساكن)"
+
 # صفحةُ إتمام الدخول التي يفتحها امتدادُ GitHub للمصادقة في المتصفّح (‏authServer.ts يخدم ‎media/‎ كما هي:
 # ‏index.html فيها ‎<img src="code-icon.svg">‎، والمتصفّحُ يطلب ‎/favicon.ico‎ لتبويبها من تلقاء نفسه).
 # (مصدر, وجهة في شجرة vscode). تُشحن بلا تصغير، فيقيسها L2 بايتيًّا. امتدادُ Microsoft ليس هنا عمدًا:

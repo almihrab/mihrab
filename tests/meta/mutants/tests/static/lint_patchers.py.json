@@ -284,6 +284,16 @@
     "guard": "python tests/static/lint_patchers.py"
   },
   {
+    "id": "nls02-row-dropped",
+    "file": "assets/branding/manifest.py",
+    "old": "    (_PP_LIST, \"persistentProgress.waitingForTerminal\", \"Waiting for terminal output\"),\n",
+    "new": "",
+    "expect": "يقيس أقلَّ ممّا صُنع له",
+    "why": "[NLS-02] صفٌّ يسقط من الجدول: نصُّه لا يُقاس في L0 ولا يُطلب في L2.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
     "id": "brand-tile-70-no-versionfolder",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -1110,6 +1120,46 @@
     "new": "",
     "expect": "لا تُخبَز «المحرّر»",
     "why": "[BR-09] «Return to VS Code Editor» بلا عربيّة: يظهر في حوار الدخول وأمر العودة «Return to محراب Editor» بالإنجليزيّة.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "nls02-default-label",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "\"Draw (Monochrome, No Icon)\": \"قوسُ محراب (ساكن)\",",
+    "new": "\"Draw (Monochrome, No Icon)\": \"رسم (أحاديّ اللون، بلا أيقونة)\",",
+    "expect": "اسمُ قيمة القشرة",
+    "why": "[NLS-02] اسمُ قيمة الافتراض في القائمة غيرُ ما تذكره الأوصاف: يبحث المستخدمُ عن اسمٍ لا يجده.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "nls02-english-left",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "\"This is taking a little longer than usual\": \"يستغرق هذا وقتًا أطول قليلًا من المعتاد\",",
+    "new": "\"This is taking a little longer than usual\": \"This is taking a little longer than usual\",",
+    "expect": "إنجليزيّةٌ باقية",
+    "why": "[NLS-02] ترجمةٌ تبقى إنجليزيّة: المؤشّرُ يقول «This is taking…» في الواجهة العربيّة.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "nls02-false-mark",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "يعقد شعارَ المنبع (VS Code) بحركة",
+    "new": "يعقد شعارَ VS Code بحركة",
+    "expect": "منسوبةٌ إلى محراب",
+    "why": "[NLS-02] «شعار VS Code» بلا قوسين: يجعله تطبيعُ الاسم «شعار محراب» — والرسمُ يرسم علامةَ VS Code.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "nls02-placeholder-dropped",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "\"{0} and {1} running\": \"{0} و{1} قيد العمل\",",
+    "new": "\"{0} and {1} running\": \"{0} قيد العمل\",",
+    "expect": "اختلال حوامل",
+    "why": "[NLS-02] ترجمةٌ تُسقط {1}: يختفي عددُ أوامر الخلفيّة من المؤشّر.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },
@@ -4070,6 +4120,16 @@
     "new": "",
     "expect": "لا true",
     "why": "[GD-01] سطرُ الافتراض محذوفٌ من القشرة: يسري افتراضُ VSCodium ‏false فلا زجاج.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "nls02-shell-default",
+    "file": "extensions/mihrab-shell/package.json",
+    "old": "\"chat.experimental.persistentProgress\": \"drawMonochromeNoIcon\",",
+    "new": "\"chat.experimental.persistentProgress\": \"drawMonochrome\",",
+    "expect": "الوصفُ لا يقول افتراضَ محراب",
+    "why": "[NLS-02] قيمةُ القشرة تتغيّر والوصفُ باقٍ: يقول افتراضًا ليس افتراضَ محراب.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },
@@ -7110,6 +7170,86 @@
     "new": "    assert True\n",
     "expect": "لصفحة دخول Microsoft يقبل حالةَ «موسومةٌ ومعها نصٌّ إنجليزيٌّ زائد»",
     "why": "[BR-08] L2 لا يبحث عن الإنجليزيّة في القالب المحزوم: سطرٌ إنجليزيٌّ زائد يمرّ.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "nls02-l2-english-blind",
+    "file": "tests/bundle/check_injected.py",
+    "old": "_PROGRESS_ENGLISH = re.compile(r\"(?<![\\w.])[a-z]{2,}\\s+[a-z]{2,}(?![\\w.])\")",
+    "new": "_PROGRESS_ENGLISH = re.compile(r\"(?!x)x\")",
+    "expect": "جملةٌ إنجليزيّةٌ في نصٍّ عربيّ",
+    "why": "[NLS-02] L2 يكتفي بحرفٍ عربيّ: نصٌّ نصفُه إنجليزيّ يمرّ.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "nls02-l2-icon-blind",
+    "file": "tests/bundle/check_injected.py",
+    "old": "(?:شعار|علامة|أيقونة|رمز|شارة)",
+    "new": "(?:شعار|علامة)",
+    "expect": "«أيقونة محراب»",
+    "why": "[NLS-02] L2 لا يرى «أيقونة محراب»: ترجمةٌ تنسب أيقونةَ VS Code إلى محراب تُشحن.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "nls02-l2-label-unchecked",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    if label != B.BRANDING_PROGRESS_DEFAULT_AR:",
+    "new": "    if False:",
+    "expect": "حالةَ «اسمُ الافتراض»",
+    "why": "[NLS-02] L2 لا يقابل اسمَ قيمة الافتراض بما تذكره الأوصاف.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "nls02-l2-mark-blind",
+    "file": "tests/bundle/check_injected.py",
+    "old": "r\"محراب (?:mark|icon|logo)|(?:شعار|علامة|أيقونة|رمز|شارة)",
+    "new": "r\"(?:شعار|علامة|أيقونة|رمز|شارة)",
+    "expect": "«محراب mark»",
+    "why": "[NLS-02] L2 لا يرى «the محراب mark»: تطبيعُ الاسم على نصٍّ إنجليزيٍّ يُشحن.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "nls02-l2-missing-unchecked",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    assert not missing, f\"مفاتيحُ مؤشّر",
+    "new": "    assert True, f\"مفاتيحُ مؤشّر",
+    "expect": "حالةَ «مفتاحٌ غائب»",
+    "why": "[NLS-02] L2 لا يطلب مفاتيحَ الجدول: وحدةٌ تتغيّر فلا يُقاس نصُّها، ويمرّ.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "nls02-l2-scope-off",
+    "file": "tests/bundle/check_injected.py",
+    "old": "            if (mod, key) in want or any(mod == m and p.match(key) for m, p in scope):",
+    "new": "            if (mod, key) in want:",
+    "expect": "مفتاحٌ جديدٌ في النطاق بلا ترجمة",
+    "why": "[NLS-02] L2 يقيس الجدولَ وحده: نصٌّ جديدٌ من المنبع في المؤشّر يُشحن إنجليزيًّا.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "nls02-l2-shared-unchecked",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        if text not in B.BRANDING_PROGRESS_SHARED:",
+    "new": "        if False:",
+    "expect": "نصٌّ مشتركٌ لم يُقرَّر خارج المؤشّر",
+    "why": "[NLS-02] L2 لا يرى ترجمةَ نصٍّ قصيرٍ تبلغ وحداتٍ أخرى: «إيقاف» أمرًا في موضع حالة.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "nls02-l2-shield-blind",
+    "file": "tests/bundle/check_injected.py",
+    "old": "|(?:شعار|علامة|أيقونة|رمز|شارة)\\S*\\s+محراب\")",
+    "new": "\")",
+    "expect": "«شعار محراب»",
+    "why": "[NLS-02] L2 لا يرى «شعار محراب»: ترجمةٌ تنسب علامةَ VS Code إلى محراب تُشحن.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },
