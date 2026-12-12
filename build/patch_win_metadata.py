@@ -36,8 +36,8 @@
 لم تبلغه يدُهم فبقي على نصّ مايكروسوفت:
 
   ‏`build/lib/electron.ts`      ⇐ حزمةُ Electron نفسُها (`Mihrab.exe`)
-  ‏`build/gulpfile.vscode.ts`   ⇐ `rcedit` على الوحدات الأصليّة المرافقة (`rg.exe`)
-  ‏`build/gulpfile.reh.ts`      ⇐ المثلُ لبناء الخادم البعيد
+  ‏`build/gulpfile.vscode.ts`   ⇐ `rcedit` على الوحدات الأصليّة المرافقة (`rg.exe`) — **نداؤه يسقط [SIGN-03]**
+  ‏`build/gulpfile.reh.ts`      ⇐ المثلُ لبناء الخادم البعيد — ونداؤه يسقط كذلك
   ‏`build/win32/code.iss`       ⇐ **المثبِّت**: `AppPublisher` وثلاثةُ عناوين، واسمُ المنتَج وحقوقُه
   ‏`cli/build.rs`               ⇐ مواردُ Rust لـ`mihrab-tunnel.exe`
 
@@ -48,12 +48,21 @@
 ويُرقَّع بناءُ الخادم ولو لم يُشحَن اليومَ في سطح المكتب: العطبُ واحدٌ والكلفةُ سطران،
 وتركُه يعني أن يعود حين يُنشَر.
 
+## ولا اسمَ لنا على ثنائيّات الأطراف الأخرى [SIGN-03]
+
+كان المرقِّعُ يجعل `rcedit` يكتب اسمَنا مكانَ اسم VSCodium على `rg.exe` و`*.node` — 21 ملفًّا في
+‏1.143.18259 ليست لنا، وأصولُها في `node_modules` بلا بياناتٍ وبلا توقيع (قِيس). ومايكروسوفت تختمها
+لأنّها توقّعها كلَّها؛ ونحن لا نوقّعها (المثبِّتُ وحدَه)، فالختمُ ادّعاءُ حقوقِ ripgrep ومايكروسوفت
+داخل مثبِّتٍ نطلب توقيعَه. فصار المرقِّعُ يُسقط نداءَ المهمّة نفسِها، وتُشحن الملفّاتُ كما وصلت؛
+ويقيس ذلك على الحزمة `[SIGN-03]` في `tests/bundle/check_injected.py`. ولا أثرَ وظيفيّ: لا يقرأ
+‏VERSIONINFO مُحمِّلُ ويندوز ولا Node، والمثبِّتُ يكتب الملفّاتِ بلا مقارنة نُسَخ (‏`ignoreversion`).
+
 ## والمثبِّتُ وحدَه يحمل `ProductName` لاتينيًّا [SIGN-02]
 
 المثبِّتُ هو الملفُّ الوحيدُ الذي يُوقَّع (‏`docs/سياسة-توقيع-الشيفرة.md`)، وقيودُ SignPath تطابق
 `ProductName` فيه باسم المشروع المسجَّل عندهم، ‏`Mihrab`. وInno يأخذه افتراضًا من `AppName`
-(‏`{#NameLong}` = محراب) فيُضبط صراحةً بـ`VersionInfoProductName`. أمّا الثنائيّاتُ غيرُ
-الموقَّعة فتبقى على «محراب»: العربيّةُ حيث تُقرأ، ولا قيدَ عليها.
+(‏`{#NameLong}` = محراب) فيُضبط صراحةً بـ`VersionInfoProductName`. أمّا ثنائيّانا غيرُ
+الموقَّعَين (‏`Mihrab.exe` و`mihrab-tunnel.exe`) فيبقيان على «محراب»: العربيّةُ حيث تُقرأ، ولا قيدَ عليهما.
 
 و`LegalCopyright` كان فارغًا: Inno يأخذه من `AppCopyright`، والمنبعُ لا يكتبه. **والسنةُ تُقرأ من
 ‏`build/lib/electron.ts` في الشجرة نفسِها** — مصدرِ سنةِ `Mihrab.exe`، وهي فيه نصٌّ مكتوبٌ في المنبع لا
@@ -143,13 +152,8 @@ COPYRIGHT_TAIL = " " + licensing.HOLDER + " — " + licensing.SPDX + " License"
 # أن يحرس الرقعةَ هو أوّلَ ما يسقط عليها. تُجرَّب الصورتان بالترتيب، وواحدةٌ منهما
 # يجب أن تقعَ مرّةً واحدةً بالضبط — لا صفرًا ولا اثنتين.
 #
-# **وصورةٌ ثالثةٌ في `rcedit`**: رقعةُ VSCodium ‏`59-build-replace-signature` تكتب في
-# ‏`gulpfile.vscode.ts` و`gulpfile.reh.ts` ‏`'!!ORG_NAME!!'` لا اسمًا مضروبًا، و`build.sh` يصدّر
-# ‏`ORG_NAME=COMPANY` [BR-05] — فيجد المرقِّعُ هناك اسمَنا قبل أن يصل. أمّا `electron.ts`
-# فيستبدل فيه `prepare_vscode.sh` بـ`VSCodium` مضروبًا، فتبقى صورتُه الأولى.
+# ‏`electron.ts` يستبدل فيه `prepare_vscode.sh` بـ`VSCodium` مضروبًا، فصورتُه الأولى نصُّ VSCodium.
 _CO_TS = ("companyName: 'VSCodium',", "companyName: 'Microsoft Corporation',")
-_CO_RC = ("'CompanyName': 'VSCodium',", "'CompanyName': '" + COMPANY + "',",
-          "'CompanyName': 'Microsoft Corporation',")
 _CP_TS = (" VSCodium. All rights reserved',", " " + COMPANY + ". All rights reserved',",
           " Microsoft. All rights reserved',")
 
@@ -172,9 +176,21 @@ def exe_year(root):
 EXE_YEAR_SLOT = "{{mihrab:exe-year}}"
 
 
+# نداءُ المهمّة في الملفَّين بنصٍّ واحد، بعيدٌ عن رقعة VSCodium ‏59 (تلك تمسّ جسمَ الدالّة لا نداءَها).
+_CALL = ("packageTasks.push(patchWin32DependenciesTask(destinationFolderName));",)
+_NO_CALL = "void patchWin32DependenciesTask; // " + MARK + ": ثنائيّاتُ الأطراف الأخرى تُشحن كما وصلت [SIGN-03]"
+
+
 # ملفٌّ رُقِّع بنسخةٍ أقدمَ من المرقِّع يحمل الوسمَ ولا يحمل ما أُضيف بعدها، فيُتخطّى بصمتٍ ويُبنى
 # مثبِّتٌ بلا اسمٍ لاتينيٍّ ولا حقوق — يراه `[SIGN-02]` بعد ساعة، ولا يقول السبب. فالمسبارُ يقوله هنا.
-STALE_PROBES = {"build/win32/code.iss": ("\nVersionInfoProductName=" + PRODUCT_SIGNED, "\nAppCopyright=Copyright (C) ")}
+# ‏{الملفّ: (الوسمُ في الرسالة، نصوصٌ يجب أن تحضر، نصوصٌ يجب أن تغيب)}.
+STALE_PROBES = {
+    "build/win32/code.iss": ("[SIGN-02]", ("\nVersionInfoProductName=" + PRODUCT_SIGNED, "\nAppCopyright=Copyright (C) "), ()),
+    # نسخةٌ قبل [SIGN-03] رقّعت `rcedit` بالوسم نفسِه وأبقت النداء؛ وشجرةٌ فيها السطران معًا (تحريرٌ يدويٌّ أو دمجٌ
+    # ناقص) تُشحن مختومة — فالنداءُ نفسُه يجب أن يغيب.
+    "build/gulpfile.vscode.ts": ("[SIGN-03]", (_NO_CALL,), _CALL),
+    "build/gulpfile.reh.ts": ("[SIGN-03]", (_NO_CALL,), _CALL),
+}
 
 FILES = [
     # (١) حزمةُ Electron: منها `CompanyName`/`LegalCopyright` في `Mihrab.exe`.
@@ -186,24 +202,22 @@ FILES = [
             (_CP_TS, COPYRIGHT_TAIL + "',", 1),
         ],
     ),
-    # (٢) `rcedit` على الوحدات الأصليّة المرافقة — منها بصمةُ `rg.exe` المشحون.
+    # (٢) **لا `rcedit` على ثنائيّات الأطراف الأخرى [SIGN-03].** مهمّةُ المنبع `patchWin32DependenciesTask`
+    #     تكتب بياناتِ نسختنا (الجهة والمنتَج والحقوق) على كلّ `*.node` و`rg.exe` في الحزمة — 21 ملفًّا
+    #     ليست لنا، وأصولُها بلا بياناتٍ وبلا توقيع (قِيس). ومايكروسوفت تكتبها لأنّها توقّعها كلَّها؛ ونحن
+    #     لا نوقّعها، فالكتابةُ ادّعاءُ حقوقِ ripgrep ومايكروسوفت داخل مثبِّتٍ نطلب توقيعَه. فيسقط النداءُ
+    #     وتبقى الدالّةُ مُشارًا إليها (‏`noUnusedLocals` في `build/tsconfig.json`)، والملفّاتُ تُشحن كما وصلت.
     (
         "build/gulpfile.vscode.ts",
         MARK,
-        [
-            (_CO_RC, "'CompanyName': '" + COMPANY + "', // " + MARK, 1),
-            (_CP_TS, COPYRIGHT_TAIL + "',", 1),
-        ],
+        [(_CALL, _NO_CALL, 1)],
     ),
     # (٣) المثلُ لبناء الخادم البعيد — لا يُشحَن في سطح المكتب اليومَ ويُرقَّع كي لا
     #     يعود العطبُ حين يُنشَر.
     (
         "build/gulpfile.reh.ts",
         MARK,
-        [
-            (_CO_RC, "'CompanyName': '" + COMPANY + "', // " + MARK, 1),
-            (_CP_TS, COPYRIGHT_TAIL + "',", 1),
-        ],
+        [(_CALL, _NO_CALL, 1)],
     ),
     # (٥) **سكربتُ Inno Setup — وهو الأظهرُ من الخمسة.** `AppPublisher` هو ما تعرضه
     #     «إضافةُ برامجَ وإزالتها» في عمود الناشر، وما تقرؤه نافذةُ المثبِّت نفسُها.
@@ -280,10 +294,14 @@ def _apply(root, relpath, mark, edits):
 
     if mark in text:
         norm = text.replace("\r\n", "\n")
-        missing = [p.strip() for p in STALE_PROBES.get(relpath, ()) if p not in norm]
-        if missing:
-            print("⚠️ %s: فيه الوسمُ %s بلا %r — رُقِّع بنسخةٍ أقدمَ من المرقِّع؛ أعد تحضيرَ شجرة المنبع "
-                  "(‏build/prepare.sh) [SIGN-02]" % (relpath, mark, " · ".join(missing)), file=sys.stderr)
+        tag, need, lack = STALE_PROBES.get(relpath, ("", (), ()))
+        missing = [p.strip() for p in need if p not in norm]
+        left = [p.strip() for p in lack if p in norm]
+        if missing or left:
+            print("⚠️ %s: فيه الوسمُ %s %s — رُقِّع بنسخةٍ أقدمَ من المرقِّع أو حُرِّر بعده؛ أعد تحضيرَ شجرة المنبع "
+                  "(‏build/prepare.sh) %s" % (relpath, mark, " · ".join(["بلا %r" % p for p in missing]
+                                                                       + ["ومعه %r" % p for p in left]), tag),
+                  file=sys.stderr)
             return False
         print("  ⏭️  %s — مُرقَّع مسبقًا." % relpath)
         return True

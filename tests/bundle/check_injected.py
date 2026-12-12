@@ -414,15 +414,11 @@ def _dist_arch():
     return m.group(1) if m else "x64"
 
 
-# الثنائيّاتُ التي تحمل اسمَ منتَجِنا: يجب أن تحمل ناشرَنا معه.
+# الثنائيّاتُ التي نبنيها نحن: تحمل ناشرَنا. وثنائيّاتُ الأطراف الأخرى (‏`rg.exe` و`*.node` …) كانت هنا
+# حين كان `rcedit` يختمها باسمنا؛ صارت تُشحن كما وصلت ويقيسها `_thirdparty_as_received` [SIGN-03].
 _VERSIONED_BINARIES = [
     "Mihrab.exe",
     os.path.join("bin", "mihrab-tunnel.exe"),
-    # ‏`ripgrep-universal` يشحن ثنائيَّ **معماريّةِ الحزمة** وحدَه (‏`win32-arm64/rg.exe` في
-    # حزمة arm64 — قِيس في سجلّ `ea497f3`). وكان المسارُ `win32-x64` حرفيًّا، والحلقةُ
-    # تتخطّى الغائبَ بصمت، فلم يُقَس `rg.exe` على arm64 قطّ.
-    os.path.join("resources", "app", "node_modules", "@vscode", "ripgrep-universal",
-                 "bin", "win32-" + _dist_arch(), "rg.exe"),
 ]
 _EXPECTED_COMPANY = "Mihrab"
 
@@ -465,13 +461,13 @@ def _version_fields(path):
 def _binary_publisher():
     """‏`CompanyName` هو ما يعرضه ويندوز ناشرًا، وما تقرؤه أدواتُ الجرد وسياساتُ AppLocker.
 
-    **وقد قِيس في المشحون** (‏1.126.05942): `Mihrab.exe` و`rg.exe` يقولان «VSCodium»،
+    **وقد قِيس في المشحون** (‏1.126.05942): `Mihrab.exe` يقول «VSCodium»،
     و`bin/mihrab-tunnel.exe` يقول «**Microsoft Corporation**» — ملفٌّ باسمنا واسمُ منتَجِنا
     فيه (محراب) ينسب نفسَه إلى جهةٍ حقيقيّةٍ ليست ناشرَه.
 
     ولم يمسكه حارسٌ لأنّ حرّاسَ الهويّة يسألون `product.json` والنصَّ المُصيَّر، وهما
-    صحيحان تمامًا. أمّا `VERSIONINFO` فمَورِدُه مصادرُ البناء لا المنتَج (أربعةُ مواضعَ:
-    حزمةُ Electron · rcedit · بناءُ الخادم · مواردُ CLI) ولم يكن في نطاق أيّ فحص.
+    صحيحان تمامًا. أمّا `VERSIONINFO` فمَورِدُه مصادرُ البناء لا المنتَج (حزمةُ Electron
+    ومواردُ CLI) ولم يكن في نطاق أيّ فحص.
 
     ويزداد وزنُه مع التوقيع: التوقيعُ يقول ناشرًا والملفُّ يقول غيرَه، فيعرض
     ويندوز المتناقضَين في النافذة نفسِها — وشروطُ التوقيع للمشاريع المفتوحة تشترط
@@ -500,6 +496,77 @@ def _binary_publisher():
     assert probed, ("لم يُقَس أيُّ ثنائيّ — لا حزمةَ أو تغيّرت المسارات "
                     "(‏_VERSIONED_BINARIES)")
     print(f"  ↳ {probed} ثنائيًّا: CompanyName={_EXPECTED_COMPANY}")
+
+
+@check("ثنائيّاتُ الأطراف الأخرى تُشحن كما وصلت: لا اسمَنا فيها، وبايتاتُها بايتاتُ المصدر [SIGN-03]", win_only=True)
+def _thirdparty_as_received():
+    """‏`rg.exe` و`*.node` في الحزمة ليست لنا: لا نكتب عليها بياناتِ نسختنا ولا نوقّعها (‏`docs/سياسة-توقيع-الشيفرة.md`).
+
+    القواعدُ ووجهُها في `tests/bundle/thirdparty_bins.py`. وشجرةُ المصدر هي شجرةُ هذه الحزمة (‏`_TREE_ROOT`، ومعها
+    ‏`MIHRAB_TREE_ROOT`/`MIHRAB_REQUIRE_TREE` كفحوص الشجرة الأخرى): في CI غيابُها أو غيابُ PowerShell فشلٌ لا تخطٍّ،
+    فبلا مطابقة البايتات لا يُمسَك ختمٌ باسمٍ غيرِ ممنوعٍ نصًّا.
+    """
+    T = _thirdparty_bins()
+    if not _powershell():
+        assert not TREE_REQUIRED, "لا PowerShell لقراءة VERSIONINFO — والفحصُ مطلوب (‏MIHRAB_REQUIRE_TREE=1)"
+        raise _Skip("لا PowerShell لقراءة VERSIONINFO")
+    src, why = _TREE_ROOT, None
+    if TREE_FOREIGN:
+        why = "MIHRAB_DIST_ROOT بلا MIHRAB_TREE_ROOT: الشجرةُ المحلّيّة ليست شجرةَ هذه الحزمة"
+    elif not os.path.isdir(os.path.join(src, "node_modules")):
+        why = f"لا شجرةَ مصدرٍ ({src})"
+    elif not TREE_REQUIRED and not glob.glob(os.path.join(src, "node_modules", "@vscodium",
+                                                          "os-proxy-resolver-win32-" + _dist_arch() + "*")):
+        # جهازُ مطوّر: شجرةٌ بُنيت لمعماريّةٍ أخرى بعد هذه الحزمة — مقارنتُها تُسقط كلَّ ملفٍّ بلا عطب.
+        why = f"شجرةُ المصدر ليست لمعماريّة الحزمة ({_dist_arch()})"
+    if why:
+        src = None
+    n, bad = T.problems(DIST, src, _version_fields_many(T.find(DIST)), TREE_REQUIRED)
+    assert not bad, "ثنائيّاتٌ ليست لنا عُدِّلت أو تحمل اسمًا ليس لها:\n    " + "\n    ".join(bad)
+    print(f"  ↳ {n} ثنائيًّا مساعدًا: بلا اسمنا" + ("، ومطابقةٌ للمصدر بايتيًّا" if src else
+                                                   " — البايتاتُ لم تُطابَق: " + why))
+
+
+def _thirdparty_bins():
+    """‏`tests/bundle/thirdparty_bins.py` من مساره لا من `sys.path` (يعمل تحت `python -I` ومن أيّ مجلّد)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("_thirdparty_bins", os.path.join(HERE, "thirdparty_bins.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _powershell():
+    return shutil.which("powershell") or shutil.which("pwsh")
+
+
+def _version_fields_many(rels):
+    """⇐ قارئٌ `path ⇒ dict|None` لحقول VERSIONINFO في الثنائيّات المساعدة، **بنداءِ PowerShell واحد** لها كلِّها
+    (لا نداءٍ لكلٍّ منها: عشرون ثانيةً على عدّاءات GitHub). ملفٌّ تعذّرت قراءتُه ⇐ None فيعدّه `problems` عيبًا."""
+    paths = [os.path.abspath(os.path.join(DIST, r)) for r in rels]
+    script = (
+        "[Console]::OutputEncoding=[Text.Encoding]::UTF8;"
+        "$r = foreach ($p in ($env:MIHRAB_VI_PATHS -split \"`n\")) {"
+        " try { $v = (Get-Item -LiteralPath $p -ErrorAction Stop).VersionInfo;"
+        " [pscustomobject]@{p=$p; ok=$true; CompanyName=''+$v.CompanyName; ProductName=''+$v.ProductName;"
+        " FileDescription=''+$v.FileDescription; LegalCopyright=''+$v.LegalCopyright} }"
+        " catch { [pscustomobject]@{p=$p; ok=$false} } };"
+        "ConvertTo-Json -InputObject @($r) -Compress"
+    )
+    got = {}
+    try:
+        r = subprocess.run([_powershell(), "-NoProfile", "-NonInteractive", "-Command", script],
+                           capture_output=True, timeout=120,
+                           env=dict(os.environ, MIHRAB_VI_PATHS="\n".join(paths)))
+        if r.returncode == 0:
+            for o in json.loads(r.stdout.decode("utf-8", "replace") or "[]"):
+                if o.get("ok"):
+                    got[os.path.normcase(o["p"])] = {k: (o.get(k) or "").strip()
+                                                     for k in ("CompanyName", "ProductName", "FileDescription",
+                                                               "LegalCopyright")}
+    except (OSError, subprocess.SubprocessError, ValueError):
+        pass
+    return lambda path: got.get(os.path.normcase(os.path.abspath(path)))
 
 
 @check("هوية بصريّة: كلّ أصول win32 في الحزمة = مصدر محراب (بايتيًّا)", win_only=True)

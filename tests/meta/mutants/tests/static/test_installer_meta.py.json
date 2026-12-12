@@ -92,8 +92,8 @@
   {
     "id": "sign02-stale-probe-ignored",
     "file": "build/patch_win_metadata.py",
-    "old": "        if missing:\n",
-    "new": "        if False:\n",
+    "old": "        if missing or left:\n",
+    "new": "        if left:\n",
     "expect": "بنسخةٍ أقدم",
     "why": "[SIGN-02] شجرةٌ رُقِّعت بنسخةٍ أقدمَ تُتخطّى بصمت: مثبِّتٌ محلّيٌّ بلا اسمٍ لاتينيٍّ ولا حقوق، والسببُ لا يُقال.",
     "guardFile": "tests/static/test_installer_meta.py",

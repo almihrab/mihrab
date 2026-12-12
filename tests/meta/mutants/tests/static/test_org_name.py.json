@@ -20,12 +20,12 @@
     "guard": "python tests/static/test_org_name.py"
   },
   {
-    "id": "win-metadata-org-form-dropped",
+    "id": "sign03-org59-anchor",
     "file": "build/patch_win_metadata.py",
-    "old": "_CO_RC = (\"'CompanyName': 'VSCodium',\", \"'CompanyName': '\" + COMPANY + \"',\",",
-    "new": "_CO_RC = (\"'CompanyName': 'VSCodium',\",",
-    "expect": "بعد رقعة 59 وORG_NAME=Mihrab",
-    "why": "[BR-05] بعد ORG_NAME=Mihrab تكتب رقعةُ 59 اسمَنا في gulpfile، فلا تقع صورةُ VSCodium ويسقط البناءُ عند patch_win_metadata.",
+    "old": "_CALL = (\"packageTasks.push(patchWin32DependenciesTask(destinationFolderName));\",)",
+    "new": "_CALL = (\"'CompanyName': 'VSCodium',\",)",
+    "expect": "ORG_NAME=Mihrab",
+    "why": "[BR-05] مرساةٌ على سطر rcedit: بعد ORG_NAME=Mihrab تكتب رقعةُ 59 اسمَنا فيه، فلا تقع ويسقط البناء.",
     "guardFile": "tests/static/test_org_name.py",
     "guard": "python tests/static/test_org_name.py"
   }

@@ -328,7 +328,8 @@ export GH_REPO_PATH="${_REPO#https://github.com/}"
 #   • ‏`21-policy-use-custom-lib`: مفتاحُ سجلّ السياسات `Software\Policies\<ORG>\Mihrab` في ADMX
 #     ومساحةُ أسمائه، و`PayloadOrganization` في ملفّ ماك — وما يقرؤه مراقبُ السياسات
 #     (‏`createWatcher('<ORG>', …)`)، وهو على ويندوز وحدها يبني من الاسم مسارَ السجلّ.
-#   • ‏`windows/59-build-replace-signature`: ‏`CompanyName` و`LegalCopyright` في `rcedit`.
+#   • ‏`windows/59-build-replace-signature`: ‏`CompanyName` و`LegalCopyright` في `rcedit` — ونداؤه
+#     يسقط في `patch_win_metadata.py` [SIGN-03]، فلا يبلغ الاسمُ ثنائيًّا من هذا الطريق.
 # فكان مديرُ التقنية يضبط محرابًا تحت مفتاحٍ باسم VSCodium. والقيمةُ هي `COMPANY` في
 # ‏`patch_win_metadata.py` نفسُها (الناشرُ واحد)، ويحرس تطابقَهما L0.
 export ORG_NAME="Mihrab"
