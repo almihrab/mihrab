@@ -12,22 +12,24 @@
 يطبّق الخطّةَ كلَّها بترتيبها على شجرةِ git مؤقّتةٍ من المنبع النظيف — كما يفعل البناء. فما يراه البناءُ وحدَه
 (رقعةٌ لا تنطبق بعد مرقِّعٍ سبقها على ملفِّها، مرقِّعٌ لا يجد مرساتَه بعد رقعة) يراه L1.
 
-مصدر النظيف (بالأولويّة):
-  1) .upstream/vscode (مستودع git، HEAD = نظيف المنبع المثبَّت) — الأوثق والأحدث.
-  2) tests/apply/snapshot/ — لقطة مُلتزَمة (لـCI بلا منبع محضَّر). حدّثها بـrefresh_snapshot.py.
+**على أيّ شجرةٍ يُقاس** [L1-01]: البناءُ لا يرى VS Code النقيَّ قطّ — `prepare_vscode.sh` يطبّق رُقَعَ VSCodium ثمّ تأتي
+خطّتُنا فوقها. فكلُّ فحصٍ هنا يُقاس على **شجرة VSCodium** (‏`vscodium_tree.py`)، لكلّ نظامٍ يُبنى عليه (‏windows ·
+linux · osx: رُقَعُ `patches/<نظام>/` تمسّ ملفّاتٍ نرقّعها)، ومرّةً واحدةً حيث يتطابق المحتوى. والسلسلةُ لكلّ نظام.
+وVS Code **النقيّ** يُقاس لغرضٍ واحد: رقعةُ منبعٍ مقترَحةٌ على microsoft/vscode (‏`DIFF_PROPOSED_TO` في
+patches/manifest.py) يجب أن تنطبق عليه، وإلّا فليست صالحةً للاقتراح هناك. وكان هذا الفحصُ يقيس على النقيّ وحدَه:
+فرقعةٌ من VSCodium تغيّر سطرًا نرقّعه كانت تُخضِر L1 وتكسر البناءَ بعد ساعة، ورقعةٌ على شيفرةٍ كتبها VSCodium
+(المحدِّثُ كلُّه) لم يكن لها ما تُقاس عليه.
+مصدر النقيّ (بالأولويّة):
+  1) .upstream/vscode (مستودع git، HEAD = نظيف المنبع المثبَّت) — الأوثق والأحدث؛ ورُقَعُ VSCodium من .upstream عند HEAD.
+  2) tests/apply/snapshot/ — لقطة مُلتزَمة (لـCI بلا منبع محضَّر)، ومعها snapshot/vscodium/ (فرقُ VSCodium لكلّ نظام).
+     حدّثها بـrefresh_snapshot.py.
 إن غاب الاثنان، أو غاب عنهما ملفٌّ يمسّه مرقِّع: فشل (خرج 1). اللقطةُ مودَعة، فغيابُها عطب.
-
-**حدّ معروف (كلّ الرُقَع):** HEAD = VSCode النقيّ من مايكروسوفت، بينما البناء الفعليّ يرقّع
-شجرة عمل VSCodium (تُطبَّق تعديلات VSCodium غير المُلتزَمة أثناء prepare). لملفّات يعدّلها
-VSCodium بكثافة (مثل gettingStarted.ts — يضيف «الإعلانات») تبقى مراسينا الحاليّة متطابقة في
-HEAD وشجرة العمل، لكنّ L1 الأخضر لا يبرهن صمود المرساة على الهدف المُعدَّل مستقبلًا ⇒ إن غيّرت
-نسخة VSCodium كتلةً مرقَّعة، ينكسر البناء رغم L1 أخضر. التخفيف: L2 (مِجَسّ الحزمة المبنيّة)
-وL3 (الوقتيّ) يمسكان الانكسار الفعليّ بعد البناء.
-
-الاستعمال: python tests/apply/check_anchors.py [--snapshot] [--keep]   (‏--keep: تُبقى شجرةُ «الخطّةُ كاملةً» ويُطبع مسارُها؛
-                                                                خرج 0 = نجاح، 1 = انجرافُ مرساةٍ أو هدفٌ بلا مصدرٍ نظيف)
+الاستعمال: python tests/apply/check_anchors.py [--snapshot] [--keep] [--upstream <مجلّد>]
+  ‏--keep: تُبقى شجرةُ «الخطّةُ كاملةً» ويُطبع مسارُها · ‏--upstream: مجلّدُ `.upstream` خارج الجذر (شجرةُ عملٍ جانبيّة)
+  خرج 0 = نجاح، 1 = انجرافُ مرساةٍ أو هدفٌ بلا مصدرٍ نظيف
 """
 import base64
+import concurrent.futures
 import hashlib
 import importlib.util
 import json
@@ -48,7 +50,11 @@ for _s in (sys.stdout, sys.stderr):
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = next((str(p) for p in pathlib.Path(os.path.abspath(__file__)).parents if (p / "upstream.json").is_file()), None) or sys.exit(f"upstream.json غير موجود فوق {__file__}")  # جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
-UPSTREAM_VSCODE = os.path.join(ROOT, ".upstream", "vscode")
+# ‏`--upstream <مجلّد>`: منبعٌ محضَّرٌ في غير جذر المستودع — شجرةُ عملٍ جانبيّة لا `.upstream` فيها (ولا يُربَط إليها
+# رمزيًّا: الرابطُ يجعل `git clean` في الشجرة يمحو المنبع). بلاه: `.upstream` في الجذر.
+_UP_ARG = next((sys.argv[i + 1] for i, a in enumerate(sys.argv[:-1]) if a == "--upstream"), None)
+UPSTREAM_VSCODIUM = os.path.abspath(_UP_ARG) if _UP_ARG else os.path.join(ROOT, ".upstream")
+UPSTREAM_VSCODE = os.path.join(UPSTREAM_VSCODIUM, "vscode")
 SNAPSHOT = os.path.join(HERE, "snapshot")
 sys.path.insert(0, os.path.join(ROOT, "build", "lib"))
 _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True   # لا `__pycache__` في build/lib
@@ -56,6 +62,11 @@ import manifests  # noqa: E402
 sys.dont_write_bytecode = _dwb
 M = manifests.patches(ROOT)
 APPLY = os.path.join(ROOT, "patches", "apply.py")
+_vt_spec = importlib.util.spec_from_file_location("_mihrab_vscodium_tree", os.path.join(HERE, "vscodium_tree.py"))
+VT = importlib.util.module_from_spec(_vt_spec)
+_dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True   # لا `__pycache__` في tests/apply
+_vt_spec.loader.exec_module(VT)
+sys.dont_write_bytecode = _dwb
 _spec = importlib.util.spec_from_file_location("_mihrab_apply", APPLY)
 _A = importlib.util.module_from_spec(_spec)
 _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True   # لا `__pycache__` في patches/
@@ -89,8 +100,8 @@ def _force_snapshot():
             or "--snapshot" in sys.argv[1:])
 
 
-def _pristine_source(relpath):
-    """أعِد محتوى الملفّ النظيف من المصدر المتاح (upstream ثمّ snapshot)، أو None.
+def _vscode_source(relpath):
+    """أعِد محتوى الملفّ من VS Code **النقيّ** من المصدر المتاح (upstream ثمّ snapshot)، أو None.
 
     MIHRAB_L1_SOURCE=snapshot يُجبِر اللقطة المُلتزَمة (لـCI أو تجاهُل منبع محلّيّ قديم)."""
     if not _force_snapshot() and os.path.isdir(os.path.join(UPSTREAM_VSCODE, ".git")):
@@ -108,11 +119,82 @@ def _abs(path):
     return os.path.join(ROOT, *path.split("/"))
 
 
+# ── [L1-01] الطبقتان: VS Code النقيّ، وشجرةُ VSCodium التي يرقّعها البناءُ فعلًا ─────────────────
+# ‏`_LAYER[0]` نظامُ شجرة VSCodium التي تُقاس عليها الفحوصُ الآن (‏windows · linux · osx)، أو None لـVS Code النقيّ.
+# والافتراضُ شجرةُ VSCodium: البناءُ لا يرى النقيَّ قطّ، فالفحصُ الذي يحمي المستخدمَ هو ما يُقاس عليها. والنقيُّ
+# يُقاس لغرضٍ واحد: رقعةٌ مقترَحةٌ على microsoft/vscode (‏`DIFF_PROPOSED_TO`) يجب أن تبقى صالحةً للاقتراح.
+_LAYER = [VT.OSES[0]]
+_TREES = {}
+
+
+def _have_upstream():
+    return os.path.isdir(os.path.join(UPSTREAM_VSCODE, ".git")) and not _force_snapshot()
+
+
+def _vscodium_trees():
+    """{نظام: {ملفّ: محتوى أو None}} لكلّ ملفّات الخطّة — تُبنى مرّةً. يرفع VT.VscodiumTreeError."""
+    if not _TREES:
+        files = all_source_files()
+        pristine = lambda rel: _vscode_source(rel)[0]  # noqa: E731
+        for os_name in VT.OSES:
+            if _have_upstream():
+                _TREES[os_name] = VT.build_from_upstream(UPSTREAM_VSCODIUM, ROOT, files, pristine, os_name)
+            else:
+                _TREES[os_name] = VT.build_from_snapshot(SNAPSHOT, files, pristine, os_name)
+    return _TREES
+
+
+def _pristine_source(relpath):
+    """محتوى الملفّ في الطبقة المقيسة الآن (‏`_LAYER`) قبل خطّة محراب، أو (None, None)."""
+    return _layer_source(relpath, _LAYER[0])
+
+
+def _layer_source(relpath, os_name):
+    """محتوى الملفّ في شجرة VSCodium لنظام `os_name` (أو VS Code النقيّ إن كان None)، أو (None, None)."""
+    content, origin = _vscode_source(relpath)
+    if os_name is None or content is None:
+        return content, origin
+    tree = _vscodium_trees()[os_name]
+    if relpath not in tree:
+        return None, None
+    return tree[relpath], f"{origin}+vscodium/{os_name}"
+
+
+def all_source_files():
+    """كلُّ ملفٍّ نقيٍّ يقرؤه L1: أهدافُ الخطّة ومتطلَّباتُها، ومستضيفُ الـwebview، وملفّاتُ العقود."""
+    files = list(chain_files())
+    extra = [getattr(M, "WEBVIEW_HOST_HTML", None)] + [rel for rel, _n, _w in getattr(M, "UPSTREAM_CONTRACTS", [])]
+    for rel in extra:
+        if rel and rel not in files:
+            files.append(rel)
+    return files
+
+
+def _os_groups(rels):
+    """أنظمةُ VSCodium مجموعةً بتطابق محتوى `rels`: [(أنظمة, …)]. ملفٌّ واحدٌ في الأنظمة الثلاثة ⇒ قياسٌ واحد."""
+    trees = _vscodium_trees()
+    groups = {}
+    for os_name in VT.OSES:
+        key = tuple(trees[os_name].get(rel) for rel in rels)
+        groups.setdefault(key, []).append(os_name)
+    return list(groups.values())
+
+
 def _targets_for(path, arg):
     """ملفّاتُ المنبع التي يمسّها مرقِّعُ الخطوة: وسيطُها، أو قائمةُ FILES فيه إن كان «.»."""
     if arg == ".":
         return M.root_target_files(os.path.dirname(_abs(path)), os.path.basename(path))
     return [arg]
+
+
+def _patcher_files(path, arg):
+    """أهدافُ المرقِّع وأهدافُ متطلَّباته: ما يقرؤه فحصُه من الطبقة."""
+    rels = list(_targets_for(path, arg))
+    for pre in getattr(M, "PATCHER_PREREQUISITES", {}).get(os.path.basename(path), []):
+        pre_path = _PLAN_PATH.get(pre)
+        if pre_path:
+            rels += [r for r in M.root_target_files(os.path.dirname(_abs(pre_path)), pre) if r not in rels]
+    return rels
 
 
 def _run(path, arg):
@@ -402,7 +484,7 @@ def chain_files():
     return files
 
 
-def check_chain():
+def check_chain(os_name):
     """الخطّةُ كاملةً بترتيبها على شجرةِ git مؤقّتة من المنبع النظيف، بالمنفِّذ نفسِه. يعيد (ok, رسالة).
 
     الفحصُ المعزولُ أعلاه يقيس كلَّ خطوةٍ على منبعٍ نظيف، والبناءُ يطبّقها متتابعةً: الخطوةُ ترى ما فعلته
@@ -414,7 +496,7 @@ def check_chain():
     try:
         origin = None
         for rel in files:
-            content, org = _pristine_source(rel)
+            content, org = _layer_source(rel, os_name)
             if content is None:
                 return None, f"لا مصدر نظيف لـ{rel}"
             origin = origin or org
@@ -537,61 +619,104 @@ def main():
             print("       شغّل: python tests/apply/refresh_snapshot.py")
         elif pinned:
             print(f"  ✅ وسمُ اللقطة يطابق المثبَّت ({pinned})")
+    try:
+        _vscodium_trees()
+    except VT.VscodiumTreeError as e:
+        print(f"  ❌ شجرةُ VSCodium: {e}")
+        return 1
+    print("  الطبقة: VSCodium (" + " · ".join(VT.OSES) + ") لكلّ فحص، وVS Code النقيّ لرُقَع microsoft/vscode")
+    passed = 0
+    # ‏**شاهدُ الطبقة**: الفحوصُ كلُّها تخضرّ اليوم على النقيّ وعلى VSCodium معًا، فشجرةٌ لم تُرقَّع، أو فحصٌ يقرأ من
+    # النقيّ وهو يظنّه VSCodium، لا يُرى في نتيجةٍ واحدة. فيُقاس الطريقُ نفسُه: رُقَعُ VSCodium غيّرت ملفًّا من ملفّات
+    # الخطّة على كلّ نظام (وإلّا فالشجرةُ نقيّةٌ متنكّرة)، والمصدرُ الذي تقرؤه الفحوصُ يعيد نسخةَ الشجرة لا النقيّة.
+    for os_name in VT.OSES:
+        tree = _TREES[os_name]
+        pure = {rel: _vscode_source(rel)[0] for rel in tree}
+        if not any(c is not None for c in pure.values()):
+            break       # لا نقيَّ أصلًا: تقوله الفحوصُ أدناه بسطرها «بلا مصدرٍ نظيف»، لا شاهدٌ يُخفي السبب
+        moved = [rel for rel in tree if tree[rel] != pure[rel]]
+        if not moved:
+            print(f"  ❌ شجرةُ VSCodium [{os_name}]: لم تغيّر رُقَعُه ملفًّا واحدًا من {len(tree)} — الشجرةُ نقيّةٌ متنكّرة")
+            return 1
+        if _layer_source(moved[0], os_name)[0] != tree[moved[0]]:
+            print(f"  ❌ شجرةُ VSCodium [{os_name}]: مصدرُ الفحوص يعيد {moved[0]} نقيًّا لا بعد رُقَع VSCodium")
+            return 1
+        print(f"  ✅ شجرةُ VSCodium [{os_name}]: رُقَعُه غيّرت {len(moved)} من {len(tree)} ملفًّا تقيسها الفحوص")
+
+    def report(label, ok, msg, missing_hint):
+        nonlocal passed, failed, skipped
+        if ok is None:
+            skipped += 1
+            print(f"  ❌ {label}: {msg}{missing_hint}")
+        elif ok:
+            passed += 1
+            print(f"  ✅ {label}: {msg}")
+        else:
+            failed += 1
+            print(f"  ❌ {label}: {msg}")
+
+    def per_layer(rels, run):
+        """يشغّل `run()` مرّةً لكلّ مجموعة أنظمةٍ يختلف فيها محتوى `rels`، ويعيد [(وسم، ok، رسالة)]."""
+        out = []
+        groups = _os_groups(rels)
+        for oses in groups:
+            _LAYER[0] = oses[0]
+            ok, msg = run()
+            tag = "" if len(groups) == 1 else f" [{'·'.join(oses)}]"
+            out.append((tag, ok, msg))
+        _LAYER[0] = VT.OSES[0]
+        return out
+
+    snap_hint = " — أضِفه إلى اللقطة: python tests/apply/refresh_snapshot.py"
+    pure_checked = 0
     for path, arg in PLAN_PATCHERS:
         name = os.path.basename(path)
-        ok, msg = check_patcher(path, arg)
-        if ok is None:
-            skipped += 1
-            print(f"  ❌ {name}: {msg} — أضِفه إلى اللقطة: python tests/apply/refresh_snapshot.py")
-        elif ok:
-            print(f"  ✅ {name}: {msg}")
-        else:
-            failed += 1
-            print(f"  ❌ {name}: {msg}")
+        for tag, ok, msg in per_layer(_patcher_files(path, arg), lambda: check_patcher(path, arg)):
+            report(name + tag, ok, msg, snap_hint)
     for diff in PLAN_DIFFS:
-        ok, msg = check_core_diff(diff)
         name = os.path.basename(diff)
-        if ok is None:
-            skipped += 1
-            print(f"  ❌ {name}: {msg} — أضِفه إلى اللقطة: python tests/apply/refresh_snapshot.py")
+        rels = M.core_diff_files(ROOT, diff, existing_only=True)
+        for tag, ok, msg in per_layer(rels, lambda: check_core_diff(diff)):
+            report(name + tag, ok, msg, snap_hint)
+        # ‏**الوسمُ نفسُه يُقاس**: المقترَحةُ على microsoft/vscode تُطبَّق على النقيّ (وإلّا فلا تُقترَح هناك)،
+        # والمقترَحةُ على VSCodium إن انطبقت على النقيّ نبّهنا: لعلّ مكانَ اقتراحها المنبعُ الأعلى.
+        target = M.DIFF_PROPOSED_TO.get(diff)
+        _LAYER[0] = None
+        ok, msg = check_core_diff(diff)
+        _LAYER[0] = VT.OSES[0]
+        if target == M.PROPOSED_MICROSOFT:
+            pure_checked += 1
+            if "+vscodium" in msg:
+                ok, msg = False, f"قِيست على شجرة VSCodium لا على النقيّ: {msg}"
+            report(f"{name} [VS Code النقيّ · مقترَحةٌ على {target}]", ok, msg, snap_hint)
         elif ok:
-            print(f"  ✅ {name}: {msg}")
-        else:
-            failed += 1
-            print(f"  ❌ {name}: {msg}")
-    ok, msg = check_webview_csp()
-    if ok is None:
-        skipped += 1
-        print(f"  ❌ بصمةُ CSP للـwebview: {msg}")
-    elif ok:
-        print(f"  ✅ بصمةُ CSP للـwebview: {msg}")
-    else:
-        failed += 1
-        print(f"  ❌ بصمةُ CSP للـwebview: {msg}")
+            print(f"  ℹ️ {name}: مقترَحةٌ على {target} وتنطبق على VS Code النقيّ أيضًا — "
+                  f"أمكانُ اقتراحها {M.PROPOSED_MICROSOFT}؟")
+    want_pure = sum(1 for d in PLAN_DIFFS if M.DIFF_PROPOSED_TO.get(d) == M.PROPOSED_MICROSOFT)
+    if pure_checked != want_pure:
+        report("VS Code النقيّ", False, f"قِيست عليه {pure_checked} رقعة من {want_pure} مقترَحةً على "
+               f"{M.PROPOSED_MICROSOFT} — رقعةٌ لم تُقَس عليه قد لا تصلح للاقتراح", "")
+    host = getattr(M, "WEBVIEW_HOST_HTML", None)
+    for tag, ok, msg in per_layer([host] if host else [], check_webview_csp):
+        report("بصمةُ CSP للـwebview" + tag, ok, msg, "")
 
-    ok, msg = check_chain()
-    if ok is None:
-        skipped += 1
-        print(f"  ❌ الخطّةُ كاملةً: {msg} — حدِّث اللقطة: python tests/apply/refresh_snapshot.py")
-    elif ok:
-        print(f"  ✅ الخطّةُ كاملةً: {msg}")
-    else:
-        failed += 1
-        print(f"  ❌ الخطّةُ كاملةً: {msg}")
+    # السلاسلُ الثلاث متوازية: كلٌّ في شجرته المؤقّتة ومنفِّذِه، ولا حالةَ مشتركةَ إلّا الأشجارُ المبنيّةُ سلفًا (قراءةً).
+    with concurrent.futures.ThreadPoolExecutor(len(VT.OSES)) as pool:
+        chains = list(pool.map(check_chain, VT.OSES))
+    for os_name, (ok, msg) in zip(VT.OSES, chains):
+        report(f"الخطّةُ كاملةً [{os_name}]", ok, msg, " — حدِّث اللقطة: python tests/apply/refresh_snapshot.py")
 
-    contracts = check_contracts()
-    for ok, msg in contracts:
-        if ok is None:
-            skipped += 1
-            print(f"  ❌ عقدُ منبع: {msg} — أضِفه إلى اللقطة: python tests/apply/refresh_snapshot.py")
-        elif ok:
-            print(f"  ✅ عقدُ منبع: {msg}")
-        else:
-            failed += 1
-            print(f"  ❌ عقدُ منبع: {msg}")
+    contract_files = [rel for rel, _n, _w in getattr(M, "UPSTREAM_CONTRACTS", [])]
+    groups = _os_groups(contract_files)
+    for oses in groups:
+        _LAYER[0] = oses[0]
+        tag = "" if len(groups) == 1 else f" [{'·'.join(oses)}]"
+        for ok, msg in check_contracts():
+            report("عقدُ منبع" + tag, ok, msg, snap_hint)
+    _LAYER[0] = VT.OSES[0]
 
-    total = len(PLAN_PATCHERS) + len(PLAN_DIFFS) + 2 + len(contracts)
-    print(f"─── {total - failed - skipped}/{total} نجحت، {skipped} بلا مصدرٍ نظيف، {failed} فشل ───")
+    total = passed + failed + skipped
+    print(f"─── {passed}/{total} نجحت، {skipped} بلا مصدرٍ نظيف، {failed} فشل ───")
     return 1 if (failed or skipped) else 0
 
 

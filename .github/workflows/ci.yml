@@ -89,6 +89,11 @@ jobs:
           MIHRAB_L1_SOURCE: snapshot
         run: python tests/apply/check_anchors.py
 
+      # ‏[L1-01] بانيةُ شجرة VSCodium التي يقيس عليها L1: كلُّ رُقَع محراب تنطبق اليوم على النقيّ وعليها معًا،
+      #      فخطأٌ في بنائها (ترتيب، رقعةُ نظام، HEAD) لا يُحمِّر L1 — يقيسه جدولُه هنا على مستودعٍ وهميّ.
+      - name: L1 — بانيةُ شجرة VSCodium
+        run: python tests/apply/test_vscodium_tree.py
+
   extension-checks:
     name: امتدادات محراب (اختبارات الوحدة)
     runs-on: ubuntu-latest
