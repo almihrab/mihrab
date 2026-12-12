@@ -54,7 +54,7 @@
     "file": "build/patch_policy_links.py",
     "old": "OLD = \"https://aka.ms/vscode/enterprise/extensions/allowed\"",
     "new": "OLD = \"https://aka.ms/vscode/enterprise/extensions/allowlist\"",
-    "expect": "patch_policy_links.py: [LF] خرج غير صفريّ",
+    "expect": "patch_policy_links.py [windows·osx]: [LF] خرج غير صفريّ",
     "why": "[BR-05] الرابطُ المطلوبُ استبدالُه ينجرف عن نصّ المنبع: لا يُرقَّع شيء، ورابطُ aka.ms يُشحَن.",
     "guardFile": "tests/apply/check_anchors.py",
     "guard": "python tests/apply/check_anchors.py --snapshot"
@@ -106,7 +106,7 @@
     "file": "patches/manifest.py",
     "old": "    (\"patcher\", \"build/patch_floating_gap.py\", \".\"),\n    # شريطُ الأنشطة بطاقةٌ مستقلّةٌ مع سمتَي محراب (تصميمُ الزجاج السائل، القسم 3): شروطُ الالتصاق الثلاثةُ في\n    # الشيفرة وقواعدُه في الورقة تُبوَّب بشرط الفجوة نفسِه (‏isMihrabFloatingGap) — فتتطلّب رقعةَ الفجوة قبلها.\n    (\"patcher\", \"build/patch_activitybar_card.py\", \".\"),\n",
     "new": "    # شريطُ الأنشطة بطاقةٌ مستقلّةٌ مع سمتَي محراب (تصميمُ الزجاج السائل، القسم 3): شروطُ الالتصاق الثلاثةُ في\n    # الشيفرة وقواعدُه في الورقة تُبوَّب بشرط الفجوة نفسِه (‏isMihrabFloatingGap) — فتتطلّب رقعةَ الفجوة قبلها.\n    (\"patcher\", \"build/patch_activitybar_card.py\", \".\"),\n    (\"patcher\", \"build/patch_floating_gap.py\", \".\"),\n",
-    "expect": "الخطّةُ كاملةً: المنفِّذ خرج",
+    "expect": "الخطّةُ كاملةً [windows]: المنفِّذ خرج",
     "why": "[L3-03] مرقِّعٌ يُنقل بعد ما يتطلّبه: الفحصُ المعزولُ يطبّق المتطلَّبَ بنفسه أوّلًا فيخضرّ، والبناءُ يطبّق الخطّةَ بترتيبها فيسقط عند بطاقة الأنشطة بعد أربعين دقيقة. السلسلةُ في L1 تراه قبلها."
   },
   {
@@ -128,6 +128,26 @@
     "new": "PLAN_DIFFS = [path for kind, path, _arg in M.APPLY_STEPS if kind == \"diffs\"]\n",
     "expect": "الخطّةُ كاملةً",
     "why": "[L3-03] خطأٌ في مُرشِّح الخطّة يُفرغ رُقَعَ المنبع من L1: تختفي فحوصُها المنفردة ويصغر المجموعُ ولا يحمرّ شيء — إلّا السلسلة، التي تطبّقها على شجرةٍ بلا ملفّاتها."
+  },
+  {
+    "id": "l1-pure-check-on-vscodium",
+    "guardFile": "tests/apply/check_anchors.py",
+    "guard": "python tests/apply/check_anchors.py --snapshot",
+    "file": "tests/apply/check_anchors.py",
+    "old": "        _LAYER[0] = None\n        ok, msg = check_core_diff(diff)\n",
+    "new": "        ok, msg = check_core_diff(diff)\n",
+    "expect": "قِيست على شجرة VSCodium لا على النقيّ",
+    "why": "[L1-01] رقعةٌ مقترَحةٌ على microsoft/vscode تُقاس على شجرة VSCodium وحدها: قد لا تنطبق على شيفرة مايكروسوفت فيُرفع اقتراحٌ لا يُطبَّق."
+  },
+  {
+    "id": "l1-pure-check-skipped",
+    "guardFile": "tests/apply/check_anchors.py",
+    "guard": "python tests/apply/check_anchors.py --snapshot",
+    "file": "tests/apply/check_anchors.py",
+    "old": "        if target == M.PROPOSED_MICROSOFT:\n            pure_checked += 1\n",
+    "new": "        if target == M.PROPOSED_VSCODIUM:\n            pure_checked += 1\n",
+    "expect": "قِيست عليه 0 رقعة من",
+    "why": "[L1-01] فحصُ VS Code النقيّ يسقط عن رُقَع مايكروسوفت كلِّها والمجموعُ يصغر بصمت."
   },
   {
     "id": "l1-snapshot-missing",
@@ -160,6 +180,16 @@
     "why": "[L1] هدفٌ لا مصدرَ نظيفًا له في اللقطة (مرقِّعٌ جديدٌ يمسّ ملفًّا لم يُضَف إليها) كان يُعَدّ «تخطّيًا» والطبقةُ تخرج بـ0: لا تُقاس مرساةٌ واحدةٌ له في CI، والملخّصُ يقول «0 فشل»."
   },
   {
+    "id": "l1-vscodium-source-pure",
+    "guardFile": "tests/apply/check_anchors.py",
+    "guard": "python tests/apply/check_anchors.py --snapshot",
+    "file": "tests/apply/check_anchors.py",
+    "old": "    if os_name is None or content is None:\n        return content, origin\n",
+    "new": "    if True:\n        return content, origin\n",
+    "expect": "مصدرُ الفحوص يعيد",
+    "why": "[L1-01] الفحوصُ تقرأ من VS Code النقيّ وهي تظنّه VSCodium: كلُّ رُقَعنا تنطبق على الاثنين اليوم فلا يحمرّ شيء — والبناءُ يرقّع ما لم يُقَس. شاهدُ الطبقة يقيس المصدرَ نفسَه."
+  },
+  {
     "id": "anchors-drifted-snapshot",
     "guardFile": "tests/apply/check_anchors.py",
     "guard": "python tests/apply/check_anchors.py",
@@ -188,5 +218,15 @@
     "new": "no-csp-fouNd",
     "expect": "بصمة",
     "why": "مِحرفٌ واحدٌ داخل البرنامج المضمَّن يُبطِل بصمة CSP في الترويسة، فيحجب المتصفّح البرنامج وتنطفئ كلُّ لوحات الـwebview صامتةً. وهذا هو العطبُ بعينِه الذي تُحدِثُه أيُّ رقعةٍ تلمس ذلك الملفّ."
+  },
+  {
+    "id": "l1-vscodium-snapshot-unpatched",
+    "guardFile": "tests/apply/check_anchors.py",
+    "guard": "python tests/apply/check_anchors.py --snapshot",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        hit = [rel for rel in touched(text) if rel in present]\n",
+    "new": "        hit = []\n",
+    "expect": "الشجرةُ نقيّةٌ متنكّرة",
+    "why": "[L1-01] فرقُ لقطة VSCodium لا يُطبَّق في CI: الشجرةُ نقيّةٌ باسم VSCodium، وكلُّ فحصٍ أخضرُ على غير ما يُبنى."
   }
 ]

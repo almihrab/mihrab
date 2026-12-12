@@ -1,0 +1,82 @@
+[
+  {
+    "id": "vt-broken-patch-silent",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "            os.remove(pf)\n            if r.returncode != 0:\n                raise VscodiumTreeError(\n",
+    "new": "            os.remove(pf)\n            if False:\n                raise VscodiumTreeError(\n",
+    "expect": "broken_patch_is_fatal",
+    "why": "[L1-01] رقعةُ VSCodium لا تنطبق فتُتجاوَز صامتة: الشجرةُ ناقصةٌ والوسمُ والمنبعُ لا يتوافقان ولا يقول أحد."
+  },
+  {
+    "id": "vt-json-removals-ignored",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "            if kind == \"json\":\n",
+    "new": "            if False:\n",
+    "expect": "الحذفُ لم يقع",
+    "why": "[L1-01] أفعالُ الحذف في patches/*.json تُهمَل: ملفٌّ يحذفه VSCodium يُقاس كأنّه يُشحَن."
+  },
+  {
+    "id": "vt-order-reversed",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "    return sorted(r.stdout.decode(\"utf-8\").split())\n",
+    "new": "    return sorted(r.stdout.decode(\"utf-8\").split(), reverse=True)\n",
+    "expect": "order_placeholders_and_os",
+    "why": "[L1-01] ترتيبُ الرُّقَع غيرُ ترتيب prepare_vscode.sh: رقعةٌ تعتمد على سابقتها لا تنطبق، أو تنطبق على غير ما يُبنى."
+  },
+  {
+    "id": "vt-org-name-ambiguous",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "    if len(org) != 1:\n",
+    "new": "    if not org:\n",
+    "expect": "placeholders_from_sources",
+    "why": "[L1-01] سطرا ORG_NAME في build.sh: يُؤخَذ الأوّلُ والبناءُ يصدّر الأخير."
+  },
+  {
+    "id": "vt-os-patches-dropped",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "    out += [(\"patch\", p) for p in _ls(upstream, f\"patches/{os_name}\") if p.endswith(\".patch\")]\n",
+    "new": "",
+    "expect": "order_placeholders_and_os",
+    "why": "[L1-01] رُقَعُ النظام لا تُطبَّق: رقعتا ويندوز ولينكس تمسّان ملفّاتٍ نرقّعها، فشجرةٌ بلاها ليست ما يُبنى."
+  },
+  {
+    "id": "vt-placeholders-unsubstituted",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "                text = text.replace(f\"!!{k}!!\", v)\n",
+    "new": "                pass\n",
+    "expect": "order_placeholders_and_os",
+    "why": "[L1-01] العناصرُ النائبة لا تُستبدَل: سطرٌ يحمل !!ORG_NAME!! في الشجرة غيرُ ما يبنيه build.sh."
+  },
+  {
+    "id": "vt-snapshot-unknown-file",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "    if missing:\n        raise VscodiumTreeError(\"ملفّاتٌ في الخطّة",
+    "new": "    if False:\n        raise VscodiumTreeError(\"ملفّاتٌ في الخطّة",
+    "expect": "snapshot_unknown_file_is_fatal",
+    "why": "[L1-01] ملفٌّ جديدٌ في الخطّة لم تُسجِّله لقطةُ VSCodium يُقاس نقيًّا في CI كأنّه شجرةُ VSCodium."
+  },
+  {
+    "id": "vt-worktree-not-head",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "    r = subprocess.run([\"git\", \"-C\", upstream, \"show\", f\"HEAD:{rel}\"], capture_output=True, env=_git_env())\n    if r.returncode != 0:\n        raise VscodiumTreeError(f\"تعذّر قراءةُ {rel} من .upstream\")\n    return r.stdout.decode(\"utf-8\")\n",
+    "new": "    with open(os.path.join(upstream, *rel.split(\"/\")), encoding=\"utf-8\", newline=\"\") as f:\n        return f.read()\n",
+    "expect": "head_not_worktree",
+    "why": "[L1-01] الرُّقَعُ تُقرأ من شجرة العمل لا من HEAD: تعديلٌ محلّيٌّ غيرُ مُودَعٍ في .upstream يدخل القياسَ ولا يدخل البناء."
+  }
+]

@@ -4994,6 +4994,16 @@
     "guard": "python tests/static/lint_patchers.py"
   },
   {
+    "id": "l0-diff-proposed-to-missing",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "patches/manifest.py",
+    "old": "    \"patches/core/037-window-controls-hover-outline.patch\": PROPOSED_MICROSOFT,\n",
+    "new": "",
+    "expect": "بلا مدخل: patches/core/037-window-controls-hover-outline.patch",
+    "why": "[L1-01] رقعةُ منبعٍ بلا وجهةِ اقتراح: لا يعرف L1 أعليها أن تنطبق على VS Code النقيّ، فتسقط عنها فحصُ الصلاحية للاقتراح بصمت."
+  },
+  {
     "id": "l02-core-diffs-empty",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
