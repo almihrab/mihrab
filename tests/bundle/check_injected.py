@@ -329,6 +329,10 @@ BUNDLE_MARKERS = [
      "[dir=rtl] .debug-pane .monaco-list-row .expression > .value", 1),
     ("CSS38: رابط المصدر في وحدة التصحيح [DG-01]", CSS,
      "[dir=rtl] .repl .repl-tree .group .source", 1),
+    # القاعدة 49 [RTL-4]: شبكةُ منتقي الأيقونات تعود إلى اتّجاه حاويتها. بنصّها المصغَّر كاملًا مع التصريح: المحدِّدُ وحده
+    # يبقى لو أسقط مصغِّرٌ التصريحَ أو بدّله.
+    ("CSS49: شبكةُ منتقي الأيقونات من اليمين [RTL-4]", CSS,
+     "[dir=rtl] .icon-select-box>.icon-select-box-container .icon-select-icons-container{unicode-bidi:normal}", 1),
     # ‏CORE031 [DG-01]: حبرُ شجرة التنقيح يتبع مفتاحَ حجم خطّ الشريط الجانبيّ.
     #
     # **والإبرةُ قاعدةُ macOS لا قاعدةُ الافتراض.** المتغيّرُ نفسُه
@@ -1288,6 +1292,45 @@ def _icon_select_label_shipped():
                             "محراب غائبة، أو أضاف المنبعُ بينها وبين الصنف ما يُبعدها فتُوسَّع النافذة [BR-11]")
     print(f"  ↳ منتقي الأيقونات: «{ident}» ← «{label}» في المحرّر ونافذة الوكلاء، "
           f"والصيغُ المُسقَطة {len(B.BRANDING_ICON_SELECT_HIDDEN)}")
+
+
+# الحزمتان اللتان تسجّلان أسهمَ المنتقي (قِيس: المحرّر، ونافذةُ الوكلاء — وهناك يُحسب الاتّجاهُ ltr فلا يتغيّر شيء).
+_ICON_RTL_BUNDLES = _ICON_SELECT_BUNDLES
+# جسمُ المعالج بعد التصغير: ‏`s&&(C(s)?s.focusPrevious():s.focusNext())` — الدالّةُ والصندوقُ بأسمائهما المصغَّرة.
+_ICON_RTL_SWAP = r"([\w$]+)\(([\w$]+)\)\?\2\.focus{0}\(\):\2\.focus{1}\(\)"
+# دالّةُ الاتّجاه قبل صنف ‏WorkbenchIconSelectBox، والتسجيلُ بعده في الوحدة نفسِها (قِيس على مخرَج esbuild: بينهما الصنفُ وحده).
+_ICON_RTL_BEFORE = 4000
+
+
+@check("اتّجاه: سهما منتقي الأيقونات الأفقيّان يتبعان اتّجاهَ شبكته (‏→ للسابق في RTL) [RTL-4]")
+def _icon_select_rtl_shipped():
+    for rel in _ICON_RTL_BUNDLES:
+        path = os.path.join(APP, *rel.split("/"))
+        assert os.path.isfile(path), f"لا {rel} في الحزمة — تغيّر مخرَجُ المنتقي فلا يُقاس"
+        js = _readtext(path)
+        names = set()
+        for cmd, first, second in (("Next", "Previous", "Next"), ("Previous", "Next", "Previous")):
+            needle = f'id:"iconSelectBox.focus{cmd}"'
+            assert js.count(needle) == 1, (f"تسجيلُ {needle} وقع {js.count(needle)} مرّةً في {rel} لا مرّةً واحدة — "
+                                           "تغيّر شكلُه فلا يُقاس")
+            a = js.index(needle)
+            end = js.find("registerCommandAndKeybindingRule", a)
+            body = js[a:end if end != -1 else a + 600]
+            m = re.search(_ICON_RTL_SWAP.format(first, second), body)
+            assert m, (f"معالجُ focus{cmd} في {rel} لا يقلب السهمَ في RTL (لا ‏`X(s)?s.focus{first}():s.focus{second}()`) — "
+                       "السهمُ يقفز عكسَ الشبكة [RTL-4]")
+            names.add(m.group(1))
+        assert len(names) == 1, f"المعالجان في {rel} يستدعيان دالّتَين مختلفتين {sorted(names)} — ليست دالّةَ الاتّجاه نفسَها"
+        name = re.escape(names.pop())
+        # دالّتُنا لا سميُّها: الاسمُ المصغَّر قصيرٌ يتكرّر عبر نطاقات الحزمة، فتُبحث قبل التسجيل الأوّل في وحدته،
+        # وتقرأ الاتّجاهَ **المحسوب** لا ‏`style.direction` المضمَّن.
+        first = js.index('id:"iconSelectBox.focusNext"')
+        before = js[max(0, first - _ICON_RTL_BEFORE):first]
+        fn = re.search(r"function " + name + r"\([\w$]+\)\{return[^{}]*\.getComputedStyle\([^{}]*\)\.direction===\"rtl\"\}",
+                       before)
+        assert fn, (f"دالّةُ الاتّجاه في {rel} ليست في {_ICON_RTL_BEFORE} محرفًا قبل تسجيل الأسهم، أو لا تقرأ "
+                    "‏`getComputedStyle(…).direction===\"rtl\"` — القلبُ لا يتبع الاتّجاه [RTL-4]")
+    print("  ↳ أسهمُ المنتقي: ‏→ للسابق و← للتالي في RTL، في المحرّر ونافذة الوكلاء")
 
 
 @check("سمات محراب: مشحونة (داكنة + فاتحة) + الافتراضيّة معلَنة")

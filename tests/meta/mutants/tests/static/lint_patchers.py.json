@@ -2304,6 +2304,66 @@
     "guard": "python tests/static/lint_patchers.py"
   },
   {
+    "id": "rtl4-body-count-unchecked",
+    "file": "build/patch_icon_select_rtl_keys.py",
+    "old": "        if text.count(old + \"\\n\") + text.count(old + \"\\r\\n\") != 1:",
+    "new": "        if text.count(old + \"\\n\") + text.count(old + \"\\r\\n\") == 0:",
+    "expect": "«جسمُ ‏→ مكرّر»",
+    "why": "[RTL-4] جسمُ معالجٍ مكرّرٌ في المنبع لا يُفشل المرقِّع: يُقلب الأوّلُ ويبقى الثاني.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "rtl4-crlf",
+    "file": "build/patch_icon_select_rtl_keys.py",
+    "old": "    nl = \"\\r\\n\" if \"\\r\\n\" in text else \"\\n\"",
+    "new": "    nl = \"\\n\"",
+    "expect": "يكتب ‏LF في ملفٍّ بـCRLF",
+    "why": "[RTL-4] المرقِّعُ يكتب LF في ملفٍّ بـCRLF [CRLF-01]: أسطرٌ مختلطةٌ في المنبع المرقَّع.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "rtl4-helper-reads-ltr",
+    "file": "build/patch_icon_select_rtl_keys.py",
+    "old": "direction === 'rtl';\",",
+    "new": "direction === 'ltr';\",",
+    "expect": "السهمان الأفقيّان يعملان خطأً",
+    "why": "[RTL-4] دالّةُ الاتّجاه تقرأ ltr: السهمان مقلوبان في الواجهة الإنجليزيّة لا العربيّة.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "rtl4-order-unchecked",
+    "file": "build/patch_icon_select_rtl_keys.py",
+    "old": "    if -1 in (right, left, nxt, prv) or not (right < nxt < left < prv):",
+    "new": "    if -1 in (right, left, nxt, prv):",
+    "expect": "«السهمان متبادلان»",
+    "why": "[RTL-4] المرقِّعُ لا يرى منبعًا تبادل فيه السهمان: يقلب ما لا يحتاج قلبًا.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "rtl4-required-unchecked",
+    "file": "build/patch_icon_select_rtl_keys.py",
+    "old": "    for need in (ANCHOR, *REQUIRED):",
+    "new": "    for need in (ANCHOR,):",
+    "expect": "«dom بغير اسمه»",
+    "why": "[RTL-4] المرقِّعُ يحقن ‏`dom.getWindow` في ملفٍّ لا يستورد `dom` بهذا الاسم: يُكسر البناءُ بخطأٍ بعيد.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "rtl4-right-not-swapped",
+    "file": "build/patch_icon_select_rtl_keys.py",
+    "old": "(\"\\t\\t\\tif (mihrabIsRtl(selectBox)) {\", \"\\t\\t\\t\\tselectBox.focusPrevious();\", \"\\t\\t\\t} else {\",",
+    "new": "(\"\\t\\t\\tif (mihrabIsRtl(selectBox)) {\", \"\\t\\t\\t\\tselectBox.focusNext();\", \"\\t\\t\\t} else {\",",
+    "expect": "السهمان الأفقيّان يعملان خطأً",
+    "why": "[RTL-4] ‏→ لا يُقلب في RTL: يقفز يسارًا عكسَ الشبكة.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
     "id": "l01-patcher-not-compiling",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -5084,6 +5144,16 @@
     "why": "منذ 1.143 لا يبلغ ترقيعُ ما بعد البناء xterm المكتبيَّ: هو داخل node_modules.asar، فيُرقَّع في شجرة vscode قبل التحزيم. صفُّه الغائبُ لا يكسر شيئًا حتّى يحمرّ الشاهدُ داخل الأرشيف بعد بناءٍ كامل."
   },
   {
+    "id": "rtl4-step-missing",
+    "file": "patches/manifest.py",
+    "old": "    (\"patcher\", \"build/patch_icon_select_rtl_keys.py\", \"src/vs/workbench/services/userDataProfile/browser/iconSelectBox.ts\"),\n",
+    "new": "",
+    "expect": "لا خطوةَ",
+    "why": "[RTL-4] المرقِّعُ خارج خطّة الترقيع: السهمان عكسَ الشبكة في البناء.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
     "id": "sessions-identity-step-dropped",
     "file": "patches/manifest.py",
     "old": "    (\"patcher\", \"build/patch_sessions_identity.py\", \"src/vs/sessions/browser/workbench.ts\"),\n",
@@ -6304,6 +6374,16 @@
     "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] هوامشُ الأزرار بجهة المنبع: آخرُ زرٍّ يسارًا على ‎2.8px‎ من الحافّة تحت انحناء الزاوية (مراجعةُ الشيفرة)."
   },
   {
+    "id": "rtl4-css-declaration",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".icon-select-icons-container {\n\tunicode-bidi: normal;",
+    "new": ".icon-select-icons-container {\n\tunicode-bidi: isolate;",
+    "expect": "لا قاعدةَ",
+    "why": "[RTL-4] قاعدةُ الشبكة بتصريحٍ آخر: الشبكةُ تبقى من اليسار.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
     "id": "terminal-sheet-back-to-ltr",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -7030,6 +7110,76 @@
     "new": "    assert True\n",
     "expect": "لصفحة دخول Microsoft يقبل حالةَ «موسومةٌ ومعها نصٌّ إنجليزيٌّ زائد»",
     "why": "[BR-08] L2 لا يبحث عن الإنجليزيّة في القالب المحزوم: سطرٌ إنجليزيٌّ زائد يمرّ.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "rtl4-l2-css-needle-missing",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    (\"CSS49: شبكةُ منتقي الأيقونات من اليمين [RTL-4]\", CSS,\n     \"[dir=rtl] .icon-select-box>.icon-select-box-container .icon-select-icons-container{unicode-bidi:normal}\", 1),\n",
+    "new": "",
+    "expect": "لا مِجَسَّ L2 لقاعدة الشبكة",
+    "why": "[RTL-4] لا شاهدَ على وصول القسم 49 إلى الحزمة: يُسقطه التحزيمُ صامتًا.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "rtl4-l2-direction-blind",
+    "file": "tests/bundle/check_injected.py",
+    "old": "\\)\\.direction===\\\"rtl\\\"\\}\",",
+    "new": "\\)\\.direction===\\\"\\w+\\\"\\}\",",
+    "expect": "«دالّةُ الاتّجاه لا تقرأ rtl»",
+    "why": "[RTL-4] L2 لا يقرأ ما تقارنه دالّةُ الاتّجاه: دالّةٌ تقلب في LTR تُشحن.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "rtl4-l2-dup",
+    "file": "tests/bundle/check_injected.py",
+    "old": "            assert js.count(needle) == 1, (f\"تسجيلُ",
+    "new": "            assert js.count(needle) >= 1, (f\"تسجيلُ",
+    "expect": "«التسجيلُ مكرّر»",
+    "why": "[RTL-4] L2 يقيس تسجيلًا واحدًا من مكرّر: الثاني غيرُ مرقَّع يُشحن.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "rtl4-l2-helper-anywhere",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        before = js[max(0, first - _ICON_RTL_BEFORE):first]",
+    "new": "        before = js",
+    "expect": "«سميُّ الدالّة بعيدًا",
+    "why": "[RTL-4] L2 يقبل سميَّ الدالّة في أيّ موضعٍ من الحزمة: دالّتُنا غائبةٌ أو متغيّرةٌ وتمرّ.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "rtl4-l2-inline-direction",
+    "file": "tests/bundle/check_injected.py",
+    "old": "\\.getComputedStyle\\([^{}]*\\)\\.direction===",
+    "new": "[^{}]*\\.direction===",
+    "expect": "الاتّجاهَ المضمَّن",
+    "why": "[RTL-4] L2 يقبل دالّةً تقرأ style.direction المضمَّن لا المحسوب: لا يبلغها اتّجاهُ الواجهة.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "rtl4-l2-one-bundle",
+    "file": "tests/bundle/check_injected.py",
+    "old": "_ICON_RTL_BUNDLES = _ICON_SELECT_BUNDLES",
+    "new": "_ICON_RTL_BUNDLES = _ICON_SELECT_BUNDLES[:1]",
+    "expect": "«المنبعُ كلُّه»",
+    "why": "[RTL-4] L2 لا يقيس نافذةَ الوكلاء: منتقٍ يصلها الاتّجاهُ لاحقًا يُشحن بأسهمٍ معكوسة.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "rtl4-l2-order-blind",
+    "file": "tests/bundle/check_injected.py",
+    "old": "_ICON_RTL_SWAP = r\"([\\w$]+)\\(([\\w$]+)\\)\\?\\2\\.focus{0}\\(\\):\\2\\.focus{1}\\(\\)\"",
+    "new": "_ICON_RTL_SWAP = r\"([\\w$]+)\\(([\\w$]+)\\)\\?\\2\\.focus\\w+\\(\\):\\2\\.focus\\w+\\(\\)\"",
+    "expect": "«‏→ مقلوبٌ عكسًا»",
+    "why": "[RTL-4] L2 لا يرى قلبًا بالعكس: ‏→ للسابق في LTR يُشحن.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },
@@ -7782,6 +7932,46 @@
     "new": "inv = os.path.join(ROOT, \"docs\", \"rtl\", \"rtl-inventory-MUTANT.md\")",
     "expect": "شاهدُ التفعيل",
     "why": "حبّةُ التغطية في حارس الحرّاس **ملفٌّ لا فحص**: `lint_patchers.py` حارسٌ واحدٌ فيه اثنان وستّون فحصًا، فأيُّ فحصٍ يولد لا يرى شيئًا يمرّ بلا شاهد. والمُصابُ يُخفي عن الفحص الملفَّ الذي يقرؤه، فيعود باكرًا **ناجحًا بلا توكيدٍ واحد** — وهي الصورةُ الدقيقةُ للأخضر على العدم. الحارسُ المقصودُ هنا هو شاهدُ التفعيل في المشغّل لا الفحصُ نفسُه."
+  },
+  {
+    "id": "rtl4-css-specificity",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    cls = len(re.findall(r\"\\.[\\w-]+|\\[[^\\]]+\\]|:(?!:)[\\w-]+\", sel))",
+    "new": "    cls = len(re.findall(r\"\\[[^\\]]+\\]\", sel))",
+    "expect": "لا يغلب",
+    "why": "[RTL-4] حسابُ التخصيص لا يعدّ الأصناف: قاعدةٌ بتخصيص قاعدة التلميح نفسِه تمرّ، فتعود الشبكةُ يسارًا لو تقدّم القسمُ 49 على 27.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "rtl4-direction-rule-unchecked",
+    "file": "tests/static/lint_patchers.py",
+    "old": "if \"icon-select\" in m.group(1) and",
+    "new": "if \"icon-select-none\" in m.group(1) and",
+    "expect": "لا يرى «قاعدةٌ تضع direction",
+    "why": "[RTL-4] قاعدةٌ تضع direction على المنتقي تمرّ: يختلف اتّجاهُ الشبكة عمّا يقرؤه المرقِّع.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "rtl4-dom-contract-unchecked",
+    "file": "tests/static/lint_patchers.py",
+    "old": "for s in _ICON_RTL_DOM if core.count(s) != 1]",
+    "new": "for s in _ICON_RTL_DOM if core.count(s) > 1]",
+    "expect": "لا يرى «صنفُ الشبكة",
+    "why": "[RTL-4] بنيةُ المنتقي في النواة لا تُقابَل بمحدِّد القسم 49: صنفٌ يُعاد تسميتُه يُخمل القاعدةَ والأسهمُ باقيةٌ مقلوبة.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "rtl4-vertical-unchecked",
+    "file": "tests/static/lint_patchers.py",
+    "old": "for arrow in (\"UpArrow\", \"DownArrow\"):\n        at = out.index(f\"\\tprimary: KeyCode.{arrow},\")\n        if \"mihrab\"",
+    "new": "for arrow in (\"UpArrow\",):\n        at = out.index(f\"\\tprimary: KeyCode.{arrow},\")\n        if \"mihrab\"",
+    "expect": "لا يرى معالجَ",
+    "why": "[RTL-4] فحصُ السهمين العموديّين لا يقرأ ‏↓: مرقِّعٌ يقلب الصفَّ التالي يمرّ.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
   },
   {
     "id": "tests-root-git-compare",
