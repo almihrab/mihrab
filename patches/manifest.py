@@ -45,6 +45,8 @@ APPLY_STEPS = [
     ("patcher", "build/patch_tabsdrop_rtl.py", "src/vs/workbench/browser/parts/editor/multiEditorTabsControl.ts"),
     # أسهمُ منتقي الأيقونات تتبع اتّجاهَ شبكته [RTL-4]: في القشرة اليمينيّة ‏→ للسابق و← للتالي (الشبكةُ: القسم 49).
     ("patcher", "build/patch_icon_select_rtl_keys.py", "src/vs/workbench/services/userDataProfile/browser/iconSelectBox.ts"),
+    # وتباعدُها منطقيّ [RTL-5]: ‏layout() يوزّع العرضَ الزائد بـmarginInlineEnd وpaddingInline* لا Right/Left.
+    ("patcher", "build/patch_icon_select_rtl_layout.py", "src/vs/base/browser/ui/icons/iconSelectBox.ts"),
     # ── رُقَعُ **المنبع** (diff موحَّد لا مرقِّع بايثون): تعديلاتٌ مصوغةٌ للرفع إلى microsoft/vscode ومحفوظةٌ
     # هنا حتّى تُدمَج. لا مراسيَ لها تُفحَص فرديًّا: الفحصُ أن تُطبَّق نظيفةً على المنبع المثبَّت (L1) — وهو
     # أقوى من مرساة.

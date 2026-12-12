@@ -100,6 +100,9 @@ const PHRASES = new Map<string, string>(Object.entries({
 	'http': 'الشبكة',
 	'chat': 'الدردشة',
 	'inline chat': 'الدردشة السطريّة',
+	// مؤشّرُ «يعمل…» [NLS-02]: الاسمُ نفسُه الذي تقوله أوصافُه المعرَّبة («التقدّمُ الدائم «معطّل»»).
+	'persistent progress': 'التقدّم الدائم',
+	'persistent progress verbosity': 'تفصيل التقدّم الدائم',
 	'goto location': 'الانتقال إلى موضع',
 	'find': 'البحث',
 	'hover': 'التحويم',

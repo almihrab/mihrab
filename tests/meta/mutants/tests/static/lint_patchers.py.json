@@ -2414,6 +2414,36 @@
     "guard": "python tests/static/lint_patchers.py"
   },
   {
+    "id": "rtl5-count-unchecked",
+    "file": "build/patch_icon_select_rtl_layout.py",
+    "old": "        if n != 1:",
+    "new": "        if n > 1:",
+    "expect": "«الهامشُ بصيغةٍ أخرى»",
+    "why": "[RTL-5] سطرٌ تغيّر في المنبع لا يُفشل المرقِّع: يُرقَّع بعضُ التباعد صامتًا.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "rtl5-crlf",
+    "file": "build/patch_icon_select_rtl_layout.py",
+    "old": "    nl = \"\\r\\n\" if \"\\r\\n\" in text else \"\\n\"",
+    "new": "    nl = \"\\n\"",
+    "expect": "يكتب ‏LF في ملفٍّ بـCRLF",
+    "why": "[RTL-5] المرقِّعُ يبحث بـLF في ملفٍّ بـCRLF [CRLF-01]: لا يُرقَّع شيء.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "rtl5-margin-physical",
+    "file": "build/patch_icon_select_rtl_layout.py",
+    "old": "     \"\\t\\t\\telement.style.marginInlineEnd = `${iconElementMargin}px`;\"),",
+    "new": "     \"\\t\\t\\telement.style.marginRight = `${iconElementMargin}px`;\"),",
+    "expect": "خاصّيّةٌ فيزيائيّة باقية",
+    "why": "[RTL-5] المرقِّعُ يُبقي الهامشَ فيزيائيًّا: يقع قبل الرمز في RTL.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
     "id": "l01-patcher-not-compiling",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -5214,6 +5244,16 @@
     "guard": "python tests/static/lint_patchers.py"
   },
   {
+    "id": "rtl5-step-missing",
+    "file": "patches/manifest.py",
+    "old": "    (\"patcher\", \"build/patch_icon_select_rtl_layout.py\", \"src/vs/base/browser/ui/icons/iconSelectBox.ts\"),\n",
+    "new": "",
+    "expect": "لا خطوةَ",
+    "why": "[RTL-5] المرقِّعُ خارج خطّة الترقيع: الصفُّ مزاحٌ عن حافّته الأولى في البناء.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
     "id": "sessions-identity-step-dropped",
     "file": "patches/manifest.py",
     "old": "    (\"patcher\", \"build/patch_sessions_identity.py\", \"src/vs/sessions/browser/workbench.ts\"),\n",
@@ -7324,6 +7364,56 @@
     "guard": "python tests/static/lint_patchers.py"
   },
   {
+    "id": "rtl5-l2-class-dup",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        assert classes == 1, f\"صنفُ منتقي الأيقونات",
+    "new": "        assert classes >= 1, f\"صنفُ منتقي الأيقونات",
+    "expect": "«الصنفُ مكرّر»",
+    "why": "[RTL-5] L2 يقيس أوّلَ صنفٍ من مكرّر: الثاني بتباعدٍ فيزيائيّ يُشحن.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "rtl5-l2-count",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        assert all(n == 1 for n in counts.values()), (",
+    "new": "        assert all(n >= 1 for n in counts.values()), (",
+    "expect": "«الهامشُ مكرّر»",
+    "why": "[RTL-5] L2 يقبل خاصّيّةً منطقيّةً مكرّرة: التباعدُ يُكتب مرّتين ولا يُرى.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "rtl5-l2-missing",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        assert all(n == 1 for n in counts.values()), (",
+    "new": "        assert all(n <= 1 for n in counts.values()), (",
+    "expect": "«الحشوُ غائب»",
+    "why": "[RTL-5] L2 يقبل خاصّيّةً منطقيّةً غائبة: حشوٌ واحدٌ يُشحن، فالصفُّ غيرُ متوازن.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "rtl5-l2-one-bundle",
+    "file": "tests/bundle/check_injected.py",
+    "old": "def _icon_select_layout_shipped():\n    for rel in _ICON_SELECT_BUNDLES:",
+    "new": "def _icon_select_layout_shipped():\n    for rel in _ICON_SELECT_BUNDLES[:1]:",
+    "expect": "«المنبعُ في نافذة الوكلاء»",
+    "why": "[RTL-5] L2 لا يقيس نافذةَ الوكلاء: منتقي شريط المشاريع يُشحن بتباعدٍ فيزيائيّ.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "rtl5-l2-physical-blind",
+    "file": "tests/bundle/check_injected.py",
+    "old": "_ICON_LAYOUT_PHYSICAL = re.compile(r\"\\.style\\.(?:margin|padding)(?:Left|Right)=\")",
+    "new": "_ICON_LAYOUT_PHYSICAL = re.compile(r\"(?!x)x\")",
+    "expect": "«منطقيّةٌ وفيزيائيّةٌ معًا»",
+    "why": "[RTL-5] L2 لا يرى خاصّيّةً فيزيائيّةً بجوار المنطقيّة: هامشٌ مزدوجٌ يُشحن.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
     "id": "sessions-identity-l2-dropped",
     "file": "tests/bundle/check_injected.py",
     "old": "        assert cls in sheet, (\n",
@@ -8110,6 +8200,16 @@
     "new": "for arrow in (\"UpArrow\",):\n        at = out.index(f\"\\tprimary: KeyCode.{arrow},\")\n        if \"mihrab\"",
     "expect": "لا يرى معالجَ",
     "why": "[RTL-4] فحصُ السهمين العموديّين لا يقرأ ‏↓: مرقِّعٌ يقلب الصفَّ التالي يمرّ.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "rtl5-physical-blind",
+    "file": "tests/static/lint_patchers.py",
+    "old": "_ICON_LAYOUT_PHYSICAL = re.compile(r\"\\.style\\.(?:margin|padding)(?:Left|Right)\\s*=\")",
+    "new": "_ICON_LAYOUT_PHYSICAL = re.compile(r\"(?!x)x\")",
+    "expect": "لا خاصّيّةَ فيزيائيّةً في اللقطة",
+    "why": "[RTL-5] L0 لا يرى خاصّيّةً فيزيائيّةً باقية في الملفّ المرقَّع.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },
