@@ -1396,6 +1396,34 @@ def _icon_select_rtl_shipped():
     print("  ↳ أسهمُ المنتقي: ‏→ للسابق و← للتالي في RTL، في المحرّر ونافذة الوكلاء")
 
 
+# ‏layout() في صنف المنتقي: من ‏`layout(` إلى ‏`getFocus(){`، ويُعرَف بخطأ «Insufficient width» فيه (أسماءُ الطرائق وخصائصُ
+# النمط تبقى بعد التصغير). الخصائصُ المنطقيّة مرّةً لكلٍّ، ولا فيزيائيّةَ أفقيّة.
+_ICON_LAYOUT_LOGICAL = ("marginInlineEnd", "paddingInlineStart", "paddingInlineEnd")
+_ICON_LAYOUT_PHYSICAL = re.compile(r"\.style\.(?:margin|padding)(?:Left|Right)=")
+
+
+@check("اتّجاه: تباعدُ شبكة منتقي الأيقونات منطقيّ (‏marginInlineEnd وpaddingInline*) في الحزمة [RTL-5]")
+def _icon_select_layout_shipped():
+    for rel in _ICON_SELECT_BUNDLES:
+        path = os.path.join(APP, *rel.split("/"))
+        assert os.path.isfile(path), f"لا {rel} في الحزمة — تغيّر مخرَجُ المنتقي فلا يُقاس"
+        js = _readtext(path)
+        classes = js.count(_ICON_SELECT_START)
+        assert classes == 1, f"صنفُ منتقي الأيقونات وقع {classes} مرّةً في {rel} لا مرّةً واحدة — تغيّر شكلُه فلا يُقاس"
+        a = js.index(_ICON_SELECT_START)
+        w = js.find('"Insufficient width"', a)
+        start = js.rfind("layout(", a, w) if w != -1 else -1
+        end = js.find("getFocus(){", w) if w != -1 else -1
+        assert -1 not in (w, start, end), f"لا ‏layout() بخطأ «Insufficient width» في صنف المنتقي في {rel} — تغيّر شكلُه فلا يُقاس"
+        body = js[start:end]
+        counts = {p: body.count(f".style.{p}=") for p in _ICON_LAYOUT_LOGICAL}
+        assert all(n == 1 for n in counts.values()), (
+            f"تباعدُ الشبكة في {rel}: {counts} لا مرّةً لكلٍّ — المرقِّعُ لم يبلغ الحزمة [RTL-5]")
+        left = _ICON_LAYOUT_PHYSICAL.findall(body)
+        assert not left, f"تباعدُ الشبكة في {rel} ما زال فيزيائيًّا {left} — الصفُّ مزاحٌ عن حافّته الأولى في RTL [RTL-5]"
+    print("  ↳ تباعدُ شبكة المنتقي منطقيّ في المحرّر ونافذة الوكلاء")
+
+
 @check("سمات محراب: مشحونة (داكنة + فاتحة) + الافتراضيّة معلَنة")
 def _themes_shipped():
     d = os.path.join(APP, "extensions", "mihrab-themes")

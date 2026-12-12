@@ -76,6 +76,11 @@ const GOLDEN = [
 	['Org', null],
 	['Snap', null],
 
+	// مؤشّرُ «يعمل…» في الدردشة: العنوانُ والفئةُ معًا [NLS-02]
+	['Persistent Progress', 'التقدّم الدائم'],
+	['Persistent Progress Verbosity', 'تفصيل التقدّم الدائم'],
+	['Chat › Experimental', 'الدردشة › تجريبيّ'],
+
 	// أيقونةُ وسم اللغة تبقى كما هي
 	['$(bracket) [javascript]', null],
 ];
