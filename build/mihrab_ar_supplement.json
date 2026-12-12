@@ -2016,7 +2016,7 @@
  "The names of the properties from the `properties` object that must be provided for a task of this type to be considered a match. Used by VS Code to associate a `tasks.json` entry with a registered task provider.": "أسماء الخصائص من كائن `properties` التي يجب توفيرها لتُعتبَر مهمّة من هذا النوع مطابقة. يستعملها محراب لربط مُدخَل `tasks.json` بموفّر مهامّ مسجَّل.",
  "The notebook was not opened because its authors are not trusted.": "لم يُفتح دفتر الملاحظات لأنّ مؤلّفيه غير موثوقين.",
  "The number of cursors has been limited to {0}. Consider using {1} for larger changes or increase the editor multi cursor limit setting.": "قُيِّد عدد المؤشّرات بـ{0}. فكّر في استعمال {1} للتغييرات الأكبر، أو ارفع حدّ المؤشّرات المتعدّدة في إعدادات المحرِّر.",
- "The operating system's controls, with the snap layouts menu on Windows 11.": "أزرار نظام التشغيل، ومعها قائمة تخطيطات المحاذاة (Snap layouts) في ويندوز 11.",
+ "Drawn by the operating system over the title bar, with no frame; on Windows 11 they open the snap layouts menu.": "يرسمها نظام التشغيل فوق الشريط بلا إطار، وفي ويندوز 11 تفتح قائمة تخطيطات المحاذاة (Snap layouts).",
  "The path check did not finish before discovery stopped.": "لم ينتهِ فحص المسار قبل توقّف الاكتشاف.",
  "The path to a socket file for the agent host WebSocket server to listen on.": "مسار ملفّ مقبس ليستمع عليه خادم WebSocket لمضيف الوكيل.",
  "The plugin directory '{0}' will be moved to the trash. You can reinstall it later via the Copilot CLI.": "سيُنقَل دليل المُلحَق '{0}' إلى المهملات. يمكنك إعادة تثبيته لاحقًا عبر Copilot CLI.",

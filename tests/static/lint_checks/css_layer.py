@@ -1106,6 +1106,19 @@ def _glass_window_backdrop():
     }
     missing = [k for k, pat in shape.items() if not re.search(pat, wi)]
     assert not missing, f"إنشاءُ النافذة: ليس {'، ولا '.join(missing)}"
+    # أزرارُ النظام (‏controlsStyle: native) على الزجاج: لونُ طبقتها شفّافٌ عند الإنشاء وفي كلّ تحديث — الصفحةُ ترسله مُصمَتًا
+    # (‏makeOpaque) ومسارُ التعتيم (‏dimColor) يُسقط الشفافيّة، فكانت كتلةً داكنةً فوق الزجاج (قِيست حيّة).
+    assert re.search(r"export const MIHRAB_CLEAR_OVERLAY = '#[0-9A-Fa-f]{6}00';", wt), (
+        "‏MIHRAB_CLEAR_OVERLAY ليس لونًا شفّافًا (#RRGGBB00) — أزرارُ النظام كتلةٌ فوق الزجاج")
+    overlay = {
+        # قبل ‏`new BrowserWindow(options)`: تلي كتلةَ النوع مباشرةً (النصوصُ موصولة، فالموضعُ لا يُعرف إلّا بما يجاوره).
+        "شفّافةً عند الإنشاء": r"options\.transparent = true;\s*options\.backgroundColor = '#00000000';\s*\}\s*"
+                               r"if \(mihrabBackdrop && typeof options\.titleBarOverlay === 'object'\) \{\s*"
+                               r"options\.titleBarOverlay\.color = MIHRAB_CLEAR_OVERLAY;",
+        "شفّافةً في كلّ تحديث (ومنه التعتيم)": r"color: mihrabBackdropWindows\.has\(win\) \? MIHRAB_CLEAR_OVERLAY : ",
+    }
+    missing = [k for k, pat in overlay.items() if not re.search(pat, wi)]
+    assert not missing, f"أزرارُ النظام ليست {'، ولا '.join(missing)} — كتلةٌ داكنةٌ فوق الزجاج"
     assert ("return `:root { --mihrab-window-backdrop: ${mode}; } html, body { background: transparent !important; }`;" in wt), (
         "‏mihrabBackdropCss: الصفحةُ تبقى مُصمَتةً (بلا html, body شفّافين) أو لا تُعلَم بالنوع")
     # ما قيس على البناء ويُصلَح في الرقعة نفسِها: (أ) حفظُ الألوان لا يعيد النافذةَ مُصمَتة، (ب) الشاشةُ الكاملةُ في ‏clear —

@@ -24,6 +24,16 @@
 
 ويلزم تغييرَه إعادةُ تشغيل: النوعُ يُحدَّد عند إنشاء النافذة.
 
+## أزرارُ النظام على الزجاج
+
+من اختار أزرارَ النظام (‏`window.controlsStyle: native`) يرسمها Electron طبقةً فوق الصفحة (‏`setTitleBarOverlay`) بلونٍ
+ترسله الصفحة. والمنبعُ يجعله مُصمَتًا دائمًا (‏`titlebarPart.ts`: ‏`makeOpaque`)، ومسارُ التعتيم أثناء الحوار (‏`dimColor`)
+يُسقط الشفافيّة — فكانت الأزرارُ كتلةً داكنةً فوق الزجاج (قِيست حيّةً: لا يمرّ منها شيء). فلنوافذ هذه الرقعة وحدها
+لونُ الطبقة شفّافٌ (‏`MIHRAB_CLEAR_OVERLAY`) عند الإنشاء وفي كلّ تحديث، فيُرى تحتها ما في الصفحة: زجاجُ الشريط، وتعتيمُ
+الحوار حين يُعتَّم، ولونُ الشريط المُصمَت بسمةٍ أخرى. ولونُ الرموز وتعتيمُه كالمنبع. وقِيس قبل الرقعة بإجبار اللون من
+الصفحة: يمرّ من الأزرار ما يمرّ من فجوات الشريط مموَّهًا، ويبقى بعد المرور بالفأرة. ‏**وشكلُ التظليل** عند المرور
+(مستطيلٌ بارتفاع الشريط، والإغلاقُ أحمر) يرسمه Electron ولا واجهةَ تغيّره: من أراد الحبّةَ فالأزرارُ المرسومة، وهي الافتراض.
+
 ## الحدود (تُقال)
 
 بشريط عنوانٍ مخصَّص وحده (الأصليُّ إطارٌ يرسمه النظام)، ولا لنافذة الوكلاء ولا للنوافذ المساعدة: الورقةُ لا تعرف
@@ -67,6 +77,8 @@ FILES = [
                 "// " + MARK + ": نوافذُ محراب التي يُرى ما خلفها. يتخطّاها `updateBackgroundColor` كي لا يعيدها\n"
                 "// مُصمَتة، وتُعلَم صفحتُها بمتغيّرٍ تقرؤه ورقةُ الزجاج (patches/mihrab-glass.css).\n"
                 "export const mihrabBackdropWindows = new WeakSet<electron.BrowserWindow>();\n"
+                "// The native window controls overlay of these windows: clear, so the glass title bar shows under it.\n"
+                "export const MIHRAB_CLEAR_OVERLAY = '#00000000';\n"
                 "export function mihrabBackdropCss(mode: 'blur' | 'clear'): string {\n"
                 "	return `:root { --mihrab-window-backdrop: ${mode}; } html, body { background: transparent !important; }`;\n"
                 "}\n"
@@ -100,7 +112,16 @@ FILES = [
         [
             (
                 "import { defaultBrowserWindowOptions, getAllWindowsExcludingOffscreen, IWindowsMainService, OpenContext, WindowStateValidator } from './windows.js';\n",
-                "import { defaultBrowserWindowOptions, getAllWindowsExcludingOffscreen, IWindowsMainService, OpenContext, WindowStateValidator, mihrabBackdropCss, mihrabBackdropWindows, mihrabWindowBackdrop } from './windows.js'; // " + MARK + "\n",
+                "import { defaultBrowserWindowOptions, getAllWindowsExcludingOffscreen, IWindowsMainService, OpenContext, WindowStateValidator, mihrabBackdropCss, mihrabBackdropWindows, mihrabWindowBackdrop, MIHRAB_CLEAR_OVERLAY } from './windows.js'; // " + MARK + "\n",
+                1,
+            ),
+            # أزرارُ النظام (‏`window.controlsStyle: native`): الصفحةُ ترسل لونَ الشريط مُصمَتًا دائمًا (‏titlebarPart.ts
+            # يجعله ‏`makeOpaque`)، ومسارُ التعتيم (‏`dimColor`) يُسقط الشفافيّة — فكانت الأزرارُ كتلةً داكنةً فوق الزجاج
+            # (قِيست: لا يمرّ منها شيء). ولونٌ شفّافٌ يُظهر ما تحت الطبقة من الصفحة: زجاجَ الشريط، وتعتيمَ الحوار حين
+            # يُعتَّم. فلنوافذ الخلفيّة وحدها، في كلّ تحديث — ولونُ الرموز وتعتيمُه كالمنبع.
+            (
+                "				color: effectiveBackgroundColor?.trim() === '' ? undefined : effectiveBackgroundColor,\n",
+                "				color: mihrabBackdropWindows.has(win) ? MIHRAB_CLEAR_OVERLAY : effectiveBackgroundColor?.trim() === '' ? undefined : effectiveBackgroundColor, // " + MARK + "\n",
                 1,
             ),
             (
@@ -114,6 +135,9 @@ FILES = [
                 "			} else if (mihrabBackdrop === 'clear') {\n"
                 "				options.transparent = true;\n"
                 "				options.backgroundColor = '#00000000';\n"
+                "			}\n"
+                "			if (mihrabBackdrop && typeof options.titleBarOverlay === 'object') {\n"
+                "				options.titleBarOverlay.color = MIHRAB_CLEAR_OVERLAY; // " + MARK + ": native window controls on the glass, from creation\n"
                 "			}\n",
                 1,
             ),

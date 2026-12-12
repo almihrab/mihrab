@@ -3174,6 +3174,46 @@
     "guard": "python tests/static/lint_patchers.py"
   },
   {
+    "id": "backdrop-overlay-after-create",
+    "file": "build/patch_window_backdrop.py",
+    "old": "                \"\t\t\t}\\n\"\n                \"\t\t\tif (mihrabBackdrop && typeof options.titleBarOverlay === 'object') {\\n\"\n                \"\t\t\t\toptions.titleBarOverlay.color = MIHRAB_CLEAR_OVERLAY; // \" + MARK + \": native window controls on the glass, from creation\\n\"\n                \"\t\t\t}\\n\",\n                1,\n            ),\n            (\n                \"\t\t\tthis._win = new electron.BrowserWindow(options);\\n\"\n                \"\t\t\tmark('code/didCreateCodeBrowserWindow');\\n\",\n                \"\t\t\tthis._win = new electron.BrowserWindow(options);\\n\"\n                \"\t\t\tmark('code/didCreateCodeBrowserWindow');\\n\"\n                \"\t\t\tif (mihrabBackdrop) {\\n\"\n                \"\t\t\t\tconst win = this._win;\\n\"\n                \"\t\t\t\tmihrabBackdropWindows.add(win);\\n\"\n                \"\t\t\t\tif (mihrabBackdrop === 'clear') {\\n\"\n                \"\t\t\t\t\tthis.mihrabEmulatedFullScreen = false;\\n\"\n                \"\t\t\t\t\t// وما يدخلها أو يخرجها من غير طريقنا (ملءُ الشاشة لفيديو في صفحة، أو النظام) يُحفَظ أيضًا.\\n\"\n                \"\t\t\t\t\twin.on('enter-full-screen', () => { this.mihrabEmulatedFullScreen = true; });\\n\"\n                \"\t\t\t\t\twin.on('leave-full-screen', () => { this.mihrabEmulatedFullScreen = false; });\\n\"\n                \"\t\t\t\t}\\n\"\n                \"\t\t\t\twin.webContents.on('dom-ready', () => { void win.webContents.insertCSS(mihrabBackdropCss(mihrabBackdrop)); });\\n\"\n                \"\t\t\t}\\n\",\n",
+    "new": "                \"\t\t\t}\\n\",\n                1,\n            ),\n            (\n                \"\t\t\tthis._win = new electron.BrowserWindow(options);\\n\"\n                \"\t\t\tmark('code/didCreateCodeBrowserWindow');\\n\",\n                \"\t\t\tthis._win = new electron.BrowserWindow(options);\\n\"\n                \"\t\t\tmark('code/didCreateCodeBrowserWindow');\\n\"\n                \"\t\t\tif (mihrabBackdrop) {\\n\"\n                \"\t\t\t\tconst win = this._win;\\n\"\n                \"\t\t\t\tmihrabBackdropWindows.add(win);\\n\"\n                \"\t\t\t\tif (mihrabBackdrop === 'clear') {\\n\"\n                \"\t\t\t\t\tthis.mihrabEmulatedFullScreen = false;\\n\"\n                \"\t\t\t\t\t// وما يدخلها أو يخرجها من غير طريقنا (ملءُ الشاشة لفيديو في صفحة، أو النظام) يُحفَظ أيضًا.\\n\"\n                \"\t\t\t\t\twin.on('enter-full-screen', () => { this.mihrabEmulatedFullScreen = true; });\\n\"\n                \"\t\t\t\t\twin.on('leave-full-screen', () => { this.mihrabEmulatedFullScreen = false; });\\n\"\n                \"\t\t\t\t}\\n\"\n                \"\t\t\t\twin.webContents.on('dom-ready', () => { void win.webContents.insertCSS(mihrabBackdropCss(mihrabBackdrop)); });\\n\"\n                \"\t\t\t}\\n\"\n                \"\t\t\tif (mihrabBackdrop && typeof options.titleBarOverlay === 'object') {\\n\"\n                \"\t\t\t\toptions.titleBarOverlay.color = MIHRAB_CLEAR_OVERLAY; // \" + MARK + \": native window controls on the glass, from creation\\n\"\n                \"\t\t\t}\\n\",\n",
+    "expect": "شفّافةً عند الإنشاء",
+    "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] اللونُ الشفّافُ يُكتب بعد إنشاء النافذة فتُنشأ أزرارُ النظام مُصمَتة — نجا من النصوص الموصولة (مراجعةُ الاختبارات).",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "backdrop-overlay-not-at-creation",
+    "file": "build/patch_window_backdrop.py",
+    "old": "options.titleBarOverlay.color = MIHRAB_CLEAR_OVERLAY;",
+    "new": "options.titleBarOverlay.height = 29;",
+    "expect": "شفّافةً عند الإنشاء",
+    "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] أزرارُ النظام تُنشأ فوق مستطيلٍ مُصمَتٍ حتّى أوّل تحديثٍ للألوان.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "backdrop-overlay-not-on-update",
+    "file": "build/patch_window_backdrop.py",
+    "old": "color: mihrabBackdropWindows.has(win) ? MIHRAB_CLEAR_OVERLAY : ",
+    "new": "color: ",
+    "expect": "شفّافةً في كلّ تحديث",
+    "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] الصفحةُ ترسل لونَ الشريط مُصمَتًا (makeOpaque) فتعود الكتلةُ الداكنة مع أوّل تحديث.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "backdrop-overlay-opaque",
+    "file": "build/patch_window_backdrop.py",
+    "old": "export const MIHRAB_CLEAR_OVERLAY = '#00000000';",
+    "new": "export const MIHRAB_CLEAR_OVERLAY = '#000000FF';",
+    "expect": "ليس لونًا شفّافًا",
+    "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] لونُ طبقة أزرار النظام مُصمَت — كتلةٌ داكنةٌ فوق الزجاج.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
     "id": "backdrop-page-solid",
     "file": "build/patch_window_backdrop.py",
     "old": " html, body { background: transparent !important; }`;",
