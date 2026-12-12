@@ -10,10 +10,13 @@
   - ويرفض اسمًا لا وجود له، ونسخةً انجرفت عن مُعرِّفها (أُسنِدت مباشرةً).
 
 ومعه كاشفُ `_patch_assignments` على صيغ الإسناد كلّها وعلى أيّ اسمٍ للوحدة، وأنّ تحميلًا ثانيًا
-لنقطة الدخول في العمليّة نفسها يحمرّ بدلَ أن يشغّل فحوصَها مرّتين.
+لنقطة الدخول في العمليّة نفسها يحمرّ بدلَ أن يشغّل فحوصَها مرّتين. وشجرةُ `lint_checks/` مرآةُ المستودع
+بأيّ عمق (‏`_lint_tree` على شجرةٍ ومستودعٍ مؤقّتين)، وأسلوبُ الاستيراد (‏`_import_problems`)، وموضعُ الفحص
+في سطر ‎❌‎ وفي `--where`.
 
     python tests/static/test_lint_framework.py
 """
+import ast
 import contextlib
 import importlib.util
 import io
@@ -480,6 +483,320 @@ def main():
             del sys.modules["lint_checks._helper_case"]
             lp._checks[:] = [c for c in lp._checks if c[0] != "فحصُ مساعد"]
             core._REGISTERED_AT.pop("فحصُ مساعد", None)
+
+        # ‏مالكٌ في مجلّدٍ فرعيّ يستورده غيرُه بمساره المنقَّط: `patched` يبدّل الاثنين.
+        nest = os.path.join(tmp, "nest")
+        os.makedirs(nest)
+        owner = fake_module(nest, "lint_checks.build._nest_owner", "NESTV = 1\n")
+        user = fake_module(tmp, "lint_checks._nest_user", "from lint_checks.build._nest_owner import NESTV\n")
+        try:
+            with lp.patched(NESTV=2):
+                both = (owner.NESTV, user.NESTV) == (2, 2)
+            cases.append(("‏`patched` يبدّل اسمًا مالكُه في مجلّدٍ فرعيّ، وفي مستوردِه بالمسار المنقَّط، ثمّ يعيده",
+                          both and (owner.NESTV, user.NESTV) == (1, 1)))
+        finally:
+            del sys.modules["lint_checks.build._nest_owner"], sys.modules["lint_checks._nest_user"]
+
+    cases.append(("‏`_LINT_PATH` يلتقط الاسمَ من مسارٍ نصّيٍّ بأيّ عمق، لا جزءًا من وسطه",
+                  lp._LINT_PATH.findall("'lint_checks.build.patch_x.ROOT' 'lint_checks.core.ROOT'") == ["ROOT", "ROOT"]
+                  and bool(lp._patch_assignments("mock.patch('lint_checks.extensions.mihrab_icons.icon_theme.ROOT', 1)\n",
+                                                 {"ROOT"}))))
+
+    # ‏شجرةُ lint_checks مرآةٌ للمستودع بأيّ عمق (‏`_lint_tree`)، على شجرةٍ ومستودعٍ مؤقّتين.
+    doc = '"""وثيقة."""\n'
+    base = {"__init__.py": doc, "core.py": "", "a.py": "", "_h.py": "",
+            "build/__init__.py": doc, "build/patch_x.py": "", "build/_local.py": "",
+            "extensions/__init__.py": doc, "extensions/mihrab_icons/__init__.py": doc,
+            "extensions/mihrab_icons/icon_theme.py": "", "extensions/mihrab_icons/core.py": "",
+            "github/__init__.py": doc, "github/workflows.py": "",
+            "site/__init__.py": doc, "site/patch_x.py": "",
+            "_lib/__init__.py": doc, "_lib/shared.py": "", "_lib/deep/__init__.py": doc, "_lib/deep/x.py": ""}
+    repo_dirs = ["build", "extensions/mihrab-icons", ".github", "site"]
+    repo_files = ["build/patch_x.py"]
+
+    def tree(change, drop=(), extra_dirs=(), link=None, no_repo=()):
+        files = {k: v for k, v in {**base, **change}.items() if k not in drop}
+        with tempfile.TemporaryDirectory() as t:
+            root, pkg = os.path.join(t, "repo"), os.path.join(t, "lint_checks")
+            for d in [d for d in repo_dirs if d not in no_repo] + list(extra_dirs):
+                os.makedirs(os.path.join(root, *d.split("/")), exist_ok=True)
+            for rel in repo_files:
+                if rel.split("/")[0] not in no_repo:
+                    open(os.path.join(root, *rel.split("/")), "w").close()
+            for rel, body in files.items():
+                p = os.path.join(pkg, *rel.split("/"))
+                os.makedirs(os.path.dirname(p), exist_ok=True)
+                with open(p, "w", encoding="utf-8") as f:
+                    f.write(body)
+            if link:
+                os.symlink(os.path.join(pkg, *link[0].split("/")), os.path.join(pkg, *link[1].split("/")),
+                           target_is_directory=True)
+            topics, helpers, _p, _f, problems = lp._lint_tree(pkg, root)
+            return topics, helpers, " ؛ ".join(problems)
+
+    topics, helpers, probs = tree({})
+    cases.append(("شجرةٌ سليمة بأيّ عمق: لا مشكلة، والاسمُ نفسُه في مجلّدين وحدتان، و`core` متداخلٌ وحدةُ موضوع، "
+                  "و`_lib/` بما تحته و`_local.py` مساعدات",
+                  probs == "" and {"lint_checks.build.patch_x", "lint_checks.site.patch_x",
+                                   "lint_checks.extensions.mihrab_icons.icon_theme",
+                                   "lint_checks.extensions.mihrab_icons.core",
+                                   "lint_checks.github.workflows"} <= set(topics)
+                  and helpers == ["lint_checks._h", "lint_checks._lib.deep.x", "lint_checks._lib.shared",
+                                  "lint_checks.build._local"]
+                  and "lint_checks.core" not in topics))
+    cases.append(("BOM في أوّل `__init__.py` لا يجعله شيفرة",
+                  tree({"build/__init__.py": "\ufeff" + doc})[2] == ""))
+    cases.append(("مجلّدٌ يبدأ بنقطة (‏`.mypy_cache/`) يُتجاهَل", tree({".mypy_cache/x.py": ""})[2] == ""))
+    with tempfile.TemporaryDirectory() as t:
+        inner = os.path.join(t, "tests", "static", "lint_checks")
+        os.makedirs(os.path.join(inner, "docs"))
+        for rel in ("__init__.py", "docs/__init__.py"):
+            with open(os.path.join(inner, *rel.split("/")), "w", encoding="utf-8") as f:
+                f.write(doc)
+        open(os.path.join(inner, "docs", "x.py"), "w").close()
+        probs_in = lp._lint_tree(inner, t)[4]
+    with tempfile.TemporaryDirectory() as t2:
+        sib = os.path.join(t2, "repo_x", "lint_checks")
+        os.makedirs(os.path.join(sib, "docs"))
+        os.makedirs(os.path.join(t2, "repo"))
+        for rel in ("__init__.py", "docs/__init__.py"):
+            with open(os.path.join(sib, *rel.split("/")), "w", encoding="utf-8") as f:
+                f.write(doc)
+        open(os.path.join(sib, "docs", "x.py"), "w").close()
+        probs_sib = lp._lint_tree(sib, os.path.join(t2, "repo"))[4]
+    cases.append(("مجلّدٌ شقيقٌ يبدأ اسمُه باسم الجذر (‏`repo_x/`) ليس داخل المستودع",
+                  any(p.startswith("lint_checks/docs/ لا يقابله") for p in probs_sib)))
+    cases.append(("مسارُ المشكلة من جذر المستودع حين تكون الشجرةُ فيه، فيُنقَر",
+                  any(p.startswith("tests/static/lint_checks/docs/ لا يقابله") for p in probs_in)))
+    for what, change, drop, extra, needle in (
+            ("مجلّدٌ لا يقابله مجلّدٌ في المستودع", {"docs/__init__.py": doc, "docs/x.py": ""}, (), (),
+             "lint_checks/docs/ لا يقابله مجلّدٌ"),
+            ("مجلّدٌ تحت مجلّدٍ بلا مقابل: رسالةٌ واحدة لا انهيار", {"docs/__init__.py": doc,
+                                                                  "docs/sub/__init__.py": doc, "docs/sub/x.py": ""},
+             (), (), "lint_checks/docs/ لا يقابله مجلّدٌ"),
+            ("مجلّدٌ يقابله مجلّدان", {}, (), ("extensions/mihrab_icons",), "lint_checks/extensions/mihrab_icons/ ملتبس"),
+            ("مجلّدٌ بلا __init__.py", {"build/deep/x.py": ""}, (), ("build/deep",), "lint_checks/build/deep/ بلا __init__.py"),
+            ("الجذرُ بلا __init__.py", {}, ("__init__.py",), (), "lint_checks/ بلا __init__.py"),
+            ("‏__init__.py فيه شيفرة", {"build/__init__.py": doc + "X = 1\n"}, (), (), "ليس سلسلةَ توثيقٍ وحدها"),
+            ("‏__init__.py الجذرِ فيه شيفرة", {"__init__.py": doc + "X = 1\n"}, (), (),
+             "lint_checks/__init__.py ليس سلسلةَ توثيقٍ"),
+            ("‏__init__.py فيه ثابتٌ غيرُ نصّ", {"build/__init__.py": "1\n"}, (), (), "ليس سلسلةَ توثيقٍ وحدها"),
+            ("اسمُ مجلّدٍ بشرطة", {"extensions/mihrab-icons/__init__.py": doc, "extensions/mihrab-icons/y.py": ""},
+             (), (), "اسمُ مجلّدٍ ليس معرِّفًا"),
+            ("اسمُ مجلّدٍ كلمةٌ محجوزة", {"class/__init__.py": doc, "class/x.py": ""}, (), ("class",),
+             "اسمُ مجلّدٍ ليس معرِّفًا"),
+            ("اسمُ وحدةٍ ليس معرِّفًا", {"build/patch-y.py": ""}, (), (), "اسمُ وحدةٍ ليس معرِّفًا"),
+            ("اسمُ وحدةٍ كلمةٌ محجوزة", {"site/import.py": ""}, (), (), "اسمُ وحدةٍ ليس معرِّفًا"),
+            ("وحدةٌ وحزمةٌ بالاسم نفسه", {"site.py": ""}, (), (), "بالاسم نفسه"),
+            ("فحصُ مُرقِّعٍ لا مُرقِّعَ باسمه", {"build/patch_gone.py": ""}, (), (), "ولا ملفَّ بهذا الاسم"),
+            ("مجلّدٌ تحته مساعدٌ وحده", {"site/_only.py": ""}, ("site/patch_x.py",), (),
+             "lint_checks/site/ بلا وحدةِ موضوعٍ")):
+        try:
+            got = tree(change, drop, extra)[2]
+        except Exception as e:  # noqa: BLE001 — انهيارٌ يحمّر حالتَه باسمها لا الاختبارَ كلَّه
+            got = f"انهار: {type(e).__name__}: {e}"
+        ok = needle in got and (not what.startswith("مجلّدٌ تحت مجلّدٍ") or got.count("لا يقابله") == 1)
+        cases.append((f"الشجرةُ تحمرّ: {what}", ok))
+    try:
+        no_build = tree({}, no_repo=("build",))[2]
+    except Exception as e:  # noqa: BLE001
+        no_build = f"انهار: {type(e).__name__}: {e}"
+    cases.append(("الشجرةُ تحمرّ: ‏`build/` بلا مقابلٍ في المستودع — رسالتُه لا انهيارُ مرآة الملفّات",
+                  "lint_checks/build/ لا يقابله" in no_build and "انهار" not in no_build))
+    try:
+        linked = tree({}, link=("site", "build/linked"))[2]
+    except OSError:  # ‏ويندوز بلا صلاحيّة الروابط الرمزيّة
+        print("  ⏭️  الشجرةُ تحمرّ: رابطٌ رمزيّ — لا صلاحيّةَ لإنشائه هنا (يُقاس في CI على لينكس)")
+    else:
+        cases.append(("الشجرةُ تحمرّ: رابطٌ رمزيّ", "رابطٌ رمزيّ" in linked))
+
+    # ‏أسلوبُ الاستيراد (‏`_import_problems`) في نقطة الدخول وفي الوحدة.
+    pkgs = ["lint_checks", "lint_checks.build"]
+
+    def imports(src, entry=True):
+        return lp._import_problems(ast.parse(src), pkgs, entry)
+    at, odd = imports("from lint_checks import core\nimport lint_checks.a\nimport lint_checks.build.patch_x\n"
+                      "from lint_checks.build.patch_x import NAME\nfrom lint_checks._h import H\n")
+    cases.append(("نقطةُ الدخول تستورد الوحداتِ بمساراتها المنقَّطة: تُعرَف مواضعُها ولا مشكلة",
+                  odd == [] and at == {"lint_checks.a": 2, "lint_checks.build.patch_x": 3}))
+    for what, src, entry, needle in (
+            ("‏`from <حزمة> import <وحدة>` في نقطة الدخول", "from lint_checks.build import patch_x\n", True,
+             "اكتب `import lint_checks.build.patch_x`"),
+            ("‏`from lint_checks import <وحدة>` غيرِ core", "from lint_checks import a\n", True, "import lint_checks.a"),
+            ("‏`import` لحزمة", "import lint_checks.build\n", True, "حزمةٌ أو مساعد"),
+            ("‏`import lint_checks` مجرَّدًا", "import lint_checks\n", True, "حزمةٌ أو مساعد"),
+            ("‏`import` لمساعد", "import lint_checks._h\n", True, "حزمةٌ أو مساعد"),
+            ("‏`import` للإطار", "import lint_checks.core\n", True, "الإطار"),
+            ("سطرُ استيرادٍ مكرَّر", "import lint_checks.a\nimport lint_checks.a\n", True, "مكرَّر"),
+            ("استيرادٌ داخل دالّة", "def f():\n    import lint_checks.a\n", True, "ليس في المستوى الأعلى"),
+            ("وحدةٌ تستورد وحدةً بـ`import`", "import lint_checks.a\n", False, "في وحدة"),
+            ("وحدةٌ تستورد وحدةً من حزمة", "from lint_checks.build import patch_x\n", False, "لا وحدةً من حزمة")):
+        cases.append((f"الاستيرادُ يحمرّ: {what}", any(needle in p for p in imports(src, entry)[1])))
+    cases.append(("وحدةٌ تستورد اسمًا من وحدةٍ في مجلّدٍ فرعيّ لا تحمرّ",
+                  imports("from lint_checks.build.patch_x import NAME\n", False)[1] == []))
+
+    # ‏موضعُ الفحص في سطر ‎❌‎ وفي `--where`: ملفُّ تسجيله بأيّ عمق، لا نقطةُ الدخول.
+    icon = next(n for n, _ in lp._checks
+                if core._REGISTERED_AT[n][0] == "lint_checks.extensions.mihrab_icons.icon_theme")
+    icon_at = "tests/static/lint_checks/extensions/mihrab_icons/icon_theme.py:"
+    entry_check = next(n for n, _ in lp._checks if core._REGISTERED_AT[n][0] == lp.__name__)
+    cases.append(("موضعُ الفحص ملفُّ تسجيله من الجذر بشرطةٍ مائلة: وحدةٌ متداخلة، ونقطةُ الدخول",
+                  lp._check_at(icon).startswith(icon_at)
+                  and lp._check_at(entry_check).startswith("tests/static/lint_patchers.py:")))
+    fail = lp._fail_lines(icon, AssertionError("سبب")).split("\n")
+    cases.append(("سطرُ ‎❌‎: الاسمُ، ثمّ الموضعُ وحدَه على سطره، ثمّ الخطأ",
+                  len(fail) == 3 and fail[0] == f"  ❌ {icon}" and fail[1].strip().startswith("← " + icon_at)
+                  and fail[2].strip() == "AssertionError: سبب"))
+
+    def where(needle):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rc = lp._where(needle)
+        return rc, out.getvalue().splitlines(), err.getvalue()
+    rc_path, lines_path, _e = where("extensions/mihrab-icons")
+    rc_name, lines_name, _e = where(icon[:14])
+    rc_none, _l, err_none = where("لا-فحصَ-بهذا-الاسم")
+    cases.append(("‏`--where` يجد بمسار المستودع (بالشرطة) وبجزءٍ من الاسم، ويخرج بـ0؛ ولا مطابقَ ⇒ ‎1‎",
+                  rc_path == 0 and any(icon_at in x for x in lines_path)
+                  and all("extensions/mihrab_icons/" in x for x in lines_path)
+                  and rc_name == 0 and any(icon in x for x in lines_name)
+                  and rc_none == 1 and "لا فحصَ" in err_none and "يسكن" not in err_none
+                  and "لا موضعَ" not in err_none))
+    rc_nohome, _l, err_nohome = where("zz_nothing.py")
+    rc_bs, _l, err_bs = where("zz\\nothing")
+    cases.append(("‏`--where` بمسارٍ (‏`.py` أو بشرطةٍ عكسيّة) لا موضعَ له يقول لماذا",
+                  rc_nohome == 1 and "لا موضعَ يُقترح: «zz_nothing.py» غيرُ موجود" in err_nohome
+                  and rc_bs == 1 and "لا موضعَ يُقترح" in err_bs))
+    rc_bare, lines_bare, _e = where("وحدات lint_checks موصولة")
+    cases.append(("‏`--where` بلا تشكيل يجد الاسمَ المشكول («وحدات lint_checks موصولة»)",
+                  rc_bare == 0 and any("lint_patchers.py:" in x for x in lines_bare)))
+    cases.append(("مفتاحُ `--where`: حروفٌ لاتينيّةٌ صغيرة، والشرطةُ سفليّة، والنقطةُ في أوّل الجزء تُسقَط، والعكسيّةُ مائلة",
+                  lp._where_key("LINT-Checks") == "lint_checks" and lp._where_key("a/.b") == "a/b"
+                  and lp._where_key("وحـدات\u200f\u200e") == "وحدات"
+                  and lp._where_key(".github\\workflows/" + "." * 2) == "github/workflows/" + "." * 2))
+    rc_new, _l, err_new = where("Extensions/mihrab-themes/tokens")
+    rc_near, _l, err_near = where("patches/manifest.py")
+    cases.append(("‏`--where` بمسارٍ لا فحصَ له يعرض أوّلًا فحوصًا تذكر اسمَ ملفّه",
+                  rc_near == 1 and "فحوصٌ قريبةٌ تذكر «manifest»" in err_near
+                  and "tests/static/lint_checks/manifest.py:" in err_near
+                  and err_near.index("فحوصٌ قريبة") < err_near.index("يسكن")))
+    shown = [x for x in err_near.splitlines() if x.startswith("  tests/static/")]
+    cases.append(("‏`--where`: الفحوصُ القريبة خمسةٌ وحدها، وما يذكر مجلّدَ المسار أوّلًا، والباقي بعددِه",
+                  len(shown) == lp.NEAR_SHOWN and "غيرُها: --where manifest" in err_near
+                  and "patches" in lp._where_key(shown[0])))
+    _r, _l, err_in = where("tests/static/lint_checks/core.py")
+    _r, _l, err_short = where("extensions/mihrab-icons/icons/ab.svg")
+    cases.append(("‏`--where`: لا فحوصَ قريبةً لمسارٍ مرفوض، ولا لاسمٍ أقصرَ من ثلاثة أحرف",
+                  "فحوصٌ قريبة" not in err_in and "لا موضعَ يُقترح" in err_in
+                  and "فحوصٌ قريبة" not in err_short and "يسكن" in err_short))
+    cases.append(("‏`--where` بمسارٍ لا فحصَ له يدلّ على موضع الفحص الجديد وسطرِ استيراده",
+                  rc_new == 1 and "tests/static/lint_checks/extensions/mihrab_themes/<الميزة>.py" in err_new
+                  and "فحصٌ جديدٌ لـextensions/mihrab-themes/tokens يسكن" in err_new
+                  and "import lint_checks.extensions.mihrab_themes.<الميزة>  # noqa: E402,F401" in err_new))
+    with tempfile.TemporaryDirectory() as t:
+        for rel in ("build/patch_x.py", "build/build.sh", "build/lib/urls.py", "extensions/mihrab-icons/icons/x.svg",
+                    ".github/workflows/ci.yml", "site/index.html", "tests/static/lint_checks/core.py",
+                    "docs/اقتراحات المصدر/README.md", "dup/a-b/x", "dup/a_b/x", "build/patch-y.v2.py",
+                    "build/class.py", "class/x.txt", "build/media/x.png"):
+            os.makedirs(os.path.join(t, *rel.split("/")[:-1]), exist_ok=True)
+            open(os.path.join(t, *rel.split("/")), "w").close()
+        home = {p: lp._where_home(p, t) for p in (
+            "build/patch_x.py", "build\\patch_x.py", "BUILD/patch_x.py", "build/build.sh", "build", "build/lib/urls.py",
+            "extensions/mihrab-icons/icons/x.svg", ".GITHUB/workflows", "site/index.html",
+            "bulid/x.py", "build/patch_x.py/y", "tests/static/lint_checks/core.py", "///",
+            "tests/static/lint-checks/core.py", "docs/اقتراحات المصدر/README.md", "dup/a_b",
+            "build/nope.py", "./build/patch_x.py", "build/class.py", "build/patch-y.v2.py",
+            "class/x.txt", "build/media/x.png", "build/" + "." * 2 + "/build/patch_x.py")}
+        home_abs = lp._where_home(os.path.join(t, "build", "patch_x.py"), t)
+        home_out = lp._where_home(os.path.join(os.path.dirname(t), "x.py"), t)
+        home_up = lp._where_home("build/" + "." * 2 + "/" + "." * 2 + "/x.py", t)
+        home_sib = lp._where_home(t + "_x/x.py", t)
+        home_slash = lp._where_home("/build/patch_x.py", t)
+        home_top = lp._where_home(t, t)
+    L = "tests/static/lint_checks/"
+    for what, path, want in (
+            ("مُرقِّعٌ في build/ باسمه", "build/patch_x.py", (L + "build/patch_x.py",
+                                                            "import lint_checks.build.patch_x  # noqa: E402,F401")),
+            ("وبشرطةٍ عكسيّة", "build\\patch_x.py", (L + "build/patch_x.py",
+                                                    "import lint_checks.build.patch_x  # noqa: E402,F401")),
+            ("وبحالة أحرفٍ أخرى", "BUILD/patch_x.py", (L + "build/patch_x.py",
+                                                     "import lint_checks.build.patch_x  # noqa: E402,F401")),
+            ("ملفٌّ غيرُ ‎.py‎ في build/ يسكن الأعلى", "build/build.sh", (L + "<الميزة>.py",
+                                                                    "import lint_checks.<الميزة>  # noqa: E402,F401")),
+            ("وبنقطةٍ في أوّله", "./build/patch_x.py", (L + "build/patch_x.py",
+                                                    "import lint_checks.build.patch_x  # noqa: E402,F401")),
+            ("اسمُ ملفٍّ بشرطةٍ ونقطة يصير معرِّفًا", "build/patch-y.v2.py",
+             (L + "build/patch_y_v2.py", "import lint_checks.build.patch_y_v2  # noqa: E402,F401")),
+            ("اسمُ ملفٍّ كلمةٌ محجوزة ⇒ باسم الميزة", "build/class.py",
+             (L + "build/<الميزة>.py", "import lint_checks.build.<الميزة>  # noqa: E402,F401")),
+            ("ويصعد ثمّ يعود فيبقى في المستودع", "build/" + "." * 2 + "/build/patch_x.py",
+             (L + "build/patch_x.py", "import lint_checks.build.patch_x  # noqa: E402,F401")),
+            ("مجلّدٌ اسمُه كلمةٌ محجوزة لا يُعكَس", "class/x.txt",
+             (L + "<الميزة>.py", "import lint_checks.<الميزة>  # noqa: E402,F401")),
+            ("مجلّدُ بياناتٍ تحت build/ يسكن الأعلى", "build/media/x.png",
+             (L + "<الميزة>.py", "import lint_checks.<الميزة>  # noqa: E402,F401")),
+            ("مجلّدُ build/ نفسُه", "build", (L + "build/<اسمُ الملفّ المحروس>.py",
+                                            "import lint_checks.build.<اسمُ الملفّ المحروس>  # noqa: E402,F401")),
+            ("ملفُّ ‎.py‎ خارج build/ باسمه", "build/lib/urls.py", (L + "build/lib/urls.py",
+                                                                "import lint_checks.build.lib.urls  # noqa: E402,F401")),
+            ("مجلّدُ بياناتٍ لا يُعكَس", "extensions/mihrab-icons/icons/x.svg",
+             (L + "extensions/mihrab_icons/<الميزة>.py", "import lint_checks.extensions.mihrab_icons.<الميزة>  # noqa: E402,F401")),
+            ("‏.github بحالة أحرفٍ أخرى", ".GITHUB/workflows", (L + "github/workflows/<الميزة>.py",
+                                                               "import lint_checks.github.workflows.<الميزة>  # noqa: E402,F401")),
+            ("مجلّدٌ لا يصير اسمُه معرِّفًا يسكن فحصُه الأعلى", "docs/اقتراحات المصدر/README.md",
+             (L + "docs/<الميزة>.py", "import lint_checks.docs.<الميزة>  # noqa: E402,F401")),
+            ("ملفٌّ غيرُ ‎.py‎ يسكن مجلّدَه", "site/index.html", (L + "site/<الميزة>.py",
+                                                              "import lint_checks.site.<الميزة>  # noqa: E402,F401"))):
+        cases.append((f"موضعُ الفحص الجديد: {what}", home[path][:2] == want))
+    cases.append(("موضعُ الفحص الجديد: لا يُقترح لمسارٍ غيرِ موجود، ولا تحت ملفّ، ولا داخل lint_checks/، ولا لنصٍّ فارغ",
+                  home["bulid/x.py"][0] is None and "غيرُ موجودٍ في المستودع" in home["bulid/x.py"][1]
+                  and home["build/patch_x.py/y"][0] is None and home["tests/static/lint_checks/core.py"][0] is None
+                  and "داخل lint_checks/" in home["tests/static/lint_checks/core.py"][1]
+                  and home["tests/static/lint-checks/core.py"][0] is None
+                  and home["dup/a_b"][0] is None and "ملتبس" in home["dup/a_b"][1]
+                  and home["build/nope.py"][1] == "«nope.py» غيرُ موجودٍ في المستودع تحت build/"
+                  and home["///"] == (None, "مسارٌ فارغ", None)))
+    cases.append(("موضعُ الفحص الجديد: المسارُ كما في المستودع، ومطلقٌ تحت الجذر يُقرأ منه، وخارجَه وبالنقاط يُرفَض، "
+                  "والخطأُ الإملائيّ يُقترح له الأقرب",
+                  home["BUILD/patch_x.py"][2] == "build/patch_x.py"
+                  and home["extensions/mihrab-icons/icons/x.svg"][2] == "extensions/mihrab-icons/icons/x.svg"
+                  and home_abs[:2] == home["build/patch_x.py"][:2]
+                  and home_out[0] is None and "خارج المستودع" in home_out[1]
+                  and home_sib[0] is None and "خارج المستودع" in home_sib[1]
+                  and home_slash[:2] == home["build/patch_x.py"][:2] and home_top[0] is not None
+                  and home_up[0] is None and "يصعد بالنقاط" in home_up[1]
+                  and "هل تقصد «build»؟" in home["bulid/x.py"][1]))
+
+    # ‏و`main()` نفسُه يطبع الموضعَ: فحصٌ فاشل، وفحصٌ صامت (بلا توكيد) في قائمة شاهد التفعيل.
+    saved = list(lp._checks)
+
+    def boom():
+        raise AssertionError("سبب")
+    lp._checks[:] = [(icon, boom), (entry_check, lambda: None)]
+    out = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(out):
+            rc_main = lp.main()
+    finally:
+        lp._checks[:] = saved
+    text = out.getvalue()
+    cases.append(("‏`main()`: سطرُ ‎❌‎ وقائمةُ شاهد التفعيل يطبعان موضعَ الفحص على سطرٍ وحده",
+                  rc_main == 1 and lp._fail_lines(icon, AssertionError("سبب")) in text
+                  and lp._silent_lines(entry_check) in text and "\n         ← tests/static/lint_patchers.py:" in text))
+    try:
+        unregistered = lp._fail_lines("لا-مسجَّلَ-بهذا-الاسم", AssertionError("x"))
+    except Exception as e:  # noqa: BLE001
+        unregistered = f"انهار: {type(e).__name__}"
+    cases.append(("فحصٌ أُضيف إلى `_checks` بلا `check(...)` يُطبَع بلا موضعٍ لا بانهيار",
+                  "غيرُ مسجَّل" in unregistered))
+    cases.append(("الوسائط: ‏`--require-upstream` يُقبَل، والكلماتُ بعد `--where` نصٌّ واحد، ‏`--help` مساعدة، "
+                  "والمجهولُ يوقف",
+                  lp._cli([]) == ("main", None) and lp._cli(["--require-upstream"]) == ("main", None)
+                  and lp._cli(["--where"]) == ("where", "") and lp._cli(["--where", "رقعة", "منبع"]) == ("where", "رقعة منبع")
+                  and lp._cli(["--require-upstream", "--where", "x"]) == ("where", "x")
+                  and lp._cli(["-h"]) == ("help", None) and lp._cli(["--help"]) == ("help", None)
+                  and lp._cli(["--help", "x"]) == ("usage", "--help")
+                  and lp._cli(["--wher"]) == ("usage", "--wher") and lp._cli(["x", "--where"]) == ("usage", "x")))
 
     name = lp._checks[0][0]
     cases.append(("فحصٌ باسمٍ مسجَّلٍ يحمرّ ولو بكائنِ نصٍّ آخر",

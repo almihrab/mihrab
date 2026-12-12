@@ -7904,6 +7904,26 @@
     "why": "‏`from .core import ROOT` لا يراه `patched` مستوردًا من core: يبدّل نقطةَ الدخول وcore ويترك فحوصَ الوحدة على الجذر الحقيقيّ."
   },
   {
+    "id": "tst04-import-hoisted",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_checks/syntax.py",
+    "old": "from lint_checks.core import BUILD, ROOT, _read, check\n",
+    "new": "from lint_checks.core import BUILD, ROOT, _read, check\nfrom lint_checks.extensions.mihrab_icons.icon_theme import _icon_theme  # noqa: F401\n",
+    "expect": "ترتيبُ الفحوص ليس ترتيبَ أقسامها",
+    "why": "وحدةُ موضوعٍ تستورد اسمًا من وحدةٍ أخرى قبل موضعها: تسجّل الأخرى فحوصَها أوّلًا فيتغيّر ترتيبُها، وL0 أخضر."
+  },
+  {
+    "id": "tst04-module-imports-module-l0",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_checks/syntax.py",
+    "old": "from lint_checks.core import BUILD, ROOT, _read, check\n",
+    "new": "from lint_checks.core import BUILD, ROOT, _read, check\nimport lint_checks.card  # noqa: F401\n",
+    "expect": "`import lint_checks.card` في وحدة",
+    "why": "وحدةُ موضوعٍ تستورد أخرى بـ`import` فتُسجَّل فحوصُ الأخرى في موضع المستورِدة: الحارسُ يقرأ أسلوبَ الاستيراد في وحدات الشجرة. [TST-04]"
+  },
+  {
     "id": "chat-arch-l0-face-unchecked",
     "file": "tests/static/lint_patchers.py",
     "old": "    if face.get(\"display\") != \"none\":\n",
@@ -8244,6 +8264,26 @@
     "why": "[TST-02] ماسحٌ يقرأ مجلّدًا خاطئًا (كما بعد نقلٍ ناقص) لا يجد صعودًا فيبدو أخضر: شاهدُ التفعيل يحمّره."
   },
   {
+    "id": "tst04-entry-from-import-l0",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "import lint_checks.product  # noqa: E402,F401",
+    "new": "from lint_checks import product  # noqa: E402,F401",
+    "expect": "اكتب `import lint_checks.product`",
+    "why": "نقطةُ الدخول تستورد وحدةً بالأسلوب القديم: الحارسُ يقرأ أسلوبَ استيرادها ويقول ما يُكتب. [TST-04]"
+  },
+  {
+    "id": "tst04-entry-missing-import-hint",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "import lint_checks.extensions.mihrab_icons.icon_theme  # noqa: E402,F401",
+    "new": "from lint_checks.extensions.mihrab_icons.icon_theme import _icon_theme  # noqa: E402,F401",
+    "expect": "أضِف بعد سطر قسمها: `import lint_checks.extensions.mihrab_icons.icon_theme  # noqa: E402,F401`",
+    "why": "وحدةٌ تُحمَّل باسمٍ تستورده منها نقطةُ الدخول لا بسطر استيرادها: تسجّل فحوصَها ولا موضعَ لها، والرسالةُ تعطي السطرَ جاهزًا. [TST-04]"
+  },
+  {
     "id": "tst04-globals-swap-in-entry",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -8264,16 +8304,6 @@
     "why": "[TST-04] نقطةُ الدخول تستورد من المساعد اسمًا لا يستعمله فيها شيء: هكذا يبقى الاستيرادُ بعد نقل آخر مستهلكيه."
   },
   {
-    "id": "tst04-import-hoisted",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "tests/static/lint_patchers.py",
-    "old": "from lint_checks import core  # noqa: E402,F401",
-    "new": "from lint_checks import core, product  # noqa: E402,F401",
-    "expect": "ترتيبُ الفحوص ليس ترتيبَ أقسامها",
-    "why": "وحدةُ موضوعٍ تُستورَد في الرأس: تسجّل فحوصَها أوّلًا فيتغيّر ترتيبُها، وL0 أخضر."
-  },
-  {
     "id": "tst04-imported-name-redefined",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -8284,11 +8314,21 @@
     "why": "تعريفٌ ثانٍ لاسمٍ مستورَدٍ من مساعد يحجبه عن كلِّ دالّةٍ في نقطة الدخول: فحوصُ L0-8ب تقيس بصيغةٍ أخرى بلا كلمة. وقع فعلًا (‏`_contrast` في فحص روابط GitHub) حتّى رفض `patched` نسختين [TST-04]."
   },
   {
+    "id": "tst04-mirror-tree-not-walked",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        dirs[:] = sorted(x for x in dirs if x != \"__pycache__\" and not x.startswith(\".\")\n                         and not os.path.islink(os.path.join(d, x)))",
+    "new": "        dirs[:] = []",
+    "expect": "الحارسُ لا يمشي الشجرة",
+    "why": "الحارسُ يقرأ المستوى الأعلى من lint_checks/ وحدَه: وحدةٌ في مجلّدٍ فرعيّ لا تُستورَد ولا يراها، وL0 أخضرُ بفحوصٍ أقلّ. [TST-04]"
+  },
+  {
     "id": "tst04-module-not-imported",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
     "file": "tests/static/lint_patchers.py",
-    "old": "from lint_checks import product  # noqa: E402,F401",
+    "old": "import lint_checks.product  # noqa: E402,F401",
     "new": "import lint_checks  # noqa: E402,F401",
     "expect": "لا تسجّل فحصًا",
     "why": "وحدةُ موضوعٍ لا تستوردها نقطةُ الدخول: فحوصُها لا تُسجَّل ولا تُشغَّل، وL0 أخضرُ بفحوصٍ أقلّ."
