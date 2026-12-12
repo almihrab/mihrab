@@ -34,7 +34,7 @@
 - كلُّ قيمةٍ `https://`، ومفتاحٌ مجهولٌ أو دائرةٌ في الاشتقاق يُفشِلان.
 - ‏`site` و`download_page` و`downloads` تنتهي بـ`/`:
   يُلحَق بها مسار (‏SLASH).
-- ‏`app` و`release_notes` و`repo` بلا شرطةٍ أخيرة: يُلحَق بها `/…` أو تُقرأ أصلًا كما هي (‏NO_SLASH).
+- ‏`app` و`release_notes` و`update_feed` و`repo` بلا شرطةٍ أخيرة: يُلحَق بها `/…` أو تُقرأ أصلًا كما هي (‏NO_SLASH).
 - ‏`releases_manifest` و`tunnel_server` ملفٌّ أو نقطةُ نهاية، بلا شرطةٍ أخيرة (‏FILE).
 - مفتاحٌ جديدٌ لا تضمّه إحدى الثلاث يُفشِل: صنِّفه قبل أن يُقرأ.
 
@@ -53,7 +53,7 @@ TOKEN = re.compile(r"@@([a-z_]+)(?:\|(origin|bare))?@@")
 # ما يشبه رمزًا ولا يطابق الصيغة (مرشّحٌ مجهول، حروفٌ كبيرة): يُرفَض لا يُترَك نصًّا.
 LOOSE = re.compile(r"@@[^@\s]{1,40}@@")
 SLASH = ("site", "download_page", "downloads")
-NO_SLASH = ("app", "release_notes", "repo")
+NO_SLASH = ("app", "release_notes", "update_feed", "repo")
 FILE = ("releases_manifest", "tunnel_server")   # ملفٌّ أو نقطةُ نهاية: بلا شرطةٍ أخيرة
 
 

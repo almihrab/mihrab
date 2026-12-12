@@ -78,6 +78,7 @@ jobs:
           python tests/docs/test_same_output.py
           python tests/docs/test_det_check.py
           python tests/docs/test_strip.py
+          python tests/docs/test_update_feed.py
           python tests/docs/test_render_md.py
           python tests/docs/test_media_tools.py
           python tests/docs/test_video_gen.py
@@ -112,6 +113,10 @@ jobs:
       # ‏[LIC-01] رخصةُ محراب بصيغةٍ واحدة: ‏LICENSE في التطبيق وصفحةِ المثبِّت، وأصحابُ المنبع فيها.
       - name: الرخصة
         run: python tests/static/test_license.py
+
+      # ‏[SIGN-02] بياناتُ المثبِّت (الملفِّ الذي سيُوقَّع): ‏ProductName اللاتينيّ وLegalCopyright في code.iss المرقَّع.
+      - name: بياناتُ مثبِّت ويندوز
+        run: python tests/static/test_installer_meta.py
 
       # ‏[BR-05] مرقِّعُ روابط السياسة: العددُ الزائدُ والناقصُ يُفشِل، وانجرافُ الرابط يُفشِل، والتكرارُ لا يغيّر.
       - name: روابطُ ملفّات السياسة
@@ -199,6 +204,7 @@ jobs:
           python tests/static/test_org_name.py
           python tests/static/test_installer_arabic.py
           python tests/static/test_license.py
+          python tests/static/test_installer_meta.py
           python tests/static/test_policy_links.py
           python tests/static/test_sh_blocks.py
           python tests/static/test_urls.py
@@ -212,6 +218,7 @@ jobs:
           python tests/meta/mutant_anchors.py
           python tests/docs/test_det_check.py
           python tests/docs/test_strip.py
+          python tests/docs/test_update_feed.py
           python tests/docs/test_render_md.py
           python tests/docs/test_media_tools.py
           python tests/docs/test_video_gen.py
@@ -376,6 +383,11 @@ jobs:
         run: python tests/static/test_license.py
         env: { MIHRAB_REQUIRE_UPSTREAM: '1' }
 
+      # ‏[SIGN-02] على ويندوز يبني ISCC نفسُه مثبِّتًا صغيرًا بسطور الناشر المرقَّعة، وتُقرأ بياناتُه بقارئ ويندوز.
+      - name: بياناتُ المثبِّت على innosetup الحاضر
+        run: python tests/static/test_installer_meta.py
+        env: { MIHRAB_REQUIRE_UPSTREAM: '1' }
+
       # ── الطبقةُ الثانية على المشحون ──
       # ‏`check_injected.py` خمسةٌ وسبعون حارسًا **كُتبت ولم تكن تعمل في البوّابة**:
       # ‏`ci.yml` يشغّل L0 وL1 فقط، وهذه المهمّةُ كانت تبني ولا تفحص. فكان كلُّ حارسٍ
@@ -533,6 +545,17 @@ jobs:
           # الوظيفةُ بعد ساعةِ بناءٍ كاملة. قِيس: `MIHRAB_ARCH=arm64 bash
           # build/build.sh --platform` ⇒ `windows/arm64 out=VSCode-win32-arm64`.
           MIHRAB_ARCH: ${{ matrix.arch }}
+
+      # ‏[SIGN-02] **المثبِّتُ نفسُه** — الملفُّ الذي سيُوقَّع، وقيودُ SignPath تقرأ بياناتِه. ‏[BR-04] في L2 أعلاه
+      # يقيس الثنائيّاتِ داخل الحزمة قبل أن يُبنى المثبِّت، فلم يره: شُحن 1.143.18259 بـProductName عربيٍّ
+      # وLegalCopyright فارغ. ‏`Mihrab.exe` من البناء نفسِه مرجعُ سنةِ الحقوق.
+      - name: بياناتُ المثبِّت المبنيّ (L2)
+        if: runner.os == 'Windows'
+        run: |
+          set -euo pipefail
+          SETUP=(dist/*-setup.exe)
+          test -f "${SETUP[0]}" && (( ${#SETUP[@]} == 1 )) || { echo "❌ لا مثبِّتَ واحدًا في dist: ${SETUP[*]}"; exit 1; }
+          python tests/bundle/check_installer.py "${SETUP[0]}" "${{ steps.stamp.outputs.version }}" ".upstream/${{ matrix.out }}/Mihrab.exe"
 
       - uses: actions/upload-artifact@v4
         with:

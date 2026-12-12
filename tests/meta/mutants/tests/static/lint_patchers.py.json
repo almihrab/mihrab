@@ -123,6 +123,16 @@
     "guard": "python tests/static/lint_patchers.py"
   },
   {
+    "id": "aq-gold-not-logo",
+    "file": "assets/branding/manifest.py",
+    "old": "BRANDING_AQUARIUM_GOLD = \"#A87A22\"",
+    "new": "BRANDING_AQUARIUM_GOLD = \"#A87A23\"",
+    "expect": "ليسا خطَّ القوس",
+    "why": "[BR-10] ذهبيُّ السمك يبتعد عن مؤشّر الشعار: لونٌ قريبٌ لا لونُ الهويّة.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
     "id": "br09-imperative",
     "file": "assets/branding/manifest.py",
     "old": "\"فتح المحرّر\", \"فتح نافذة المحرّر\")",
@@ -232,6 +242,26 @@
     "new": "(\"ic14\", 1024), (\"ic10\", 1024))",
     "expect": "كتلةُ ic14 بمقاس 512",
     "why": "مقاسُ كتلة ‎@2x‎ في جدول المواصفة يُعكَس (ic14 = ‏256@2x صارت 1024): يمسكه L0 من الملفّ الملتزَم."
+  },
+  {
+    "id": "is-hidden-missing-one",
+    "file": "assets/branding/manifest.py",
+    "old": "BRANDING_ICON_SELECT_HIDDEN = (\"vscode-insiders\", \"vscode-outline\", \"vscode-insiders-outline\")",
+    "new": "BRANDING_ICON_SELECT_HIDDEN = (\"vscode-insiders\", \"vscode-outline\")",
+    "expect": "ليست رموزَ القوس",
+    "why": "[BR-11] صيغةٌ من صيغ القوس لا تُسقَط: تبقى خانةٌ مكرّرة باسم VS Code.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "is-label-arabic",
+    "file": "assets/branding/manifest.py",
+    "old": "BRANDING_ICON_SELECT_LABEL = \"mihrab\"",
+    "new": "BRANDING_ICON_SELECT_LABEL = \"Mihrab Arch\"",
+    "expect": "ليس معرّفًا إنجليزيًّا",
+    "why": "[BR-11] الاسمُ ليس بصيغة معرّفات المنتقي (kebab-case) فيبدو شاذًّا بينها.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
   },
   {
     "id": "manifest-branding-table-stray-name",
@@ -1152,6 +1182,86 @@
     "new": "\"\\t\\t\\t&& !this.layoutService.isVisible(Parts.SIDEBAR_PART); // \"",
     "expect": "activitybarPart.ts: أُضيف",
     "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] شريطُ الأنشطة الأيمن لا يحجز فجوتَه مع سمة محراب والشريطُ الجانبيّ ظاهر: الورقةُ ترسمها والشيفرةُ لا."
+  },
+  {
+    "id": "aq-fish-alpha-blind",
+    "file": "build/patch_aquarium_fish.py",
+    "old": "r\"#007acc(?:[0-9a-f]{2})?\\b|",
+    "new": "r\"#007acc\\b|",
+    "expect": "«لونُ قناةٍ سداسيٌّ بشفافيّة في السمك»",
+    "why": "[BR-10] مرقِّعُ السمك لا يعرف أزرقَ القناة بشفافيّة (‏#007ACC80): يُضاف في موضعٍ آخر فيُشحن.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "aq-fish-count-unchecked",
+    "file": "build/patch_aquarium_fish.py",
+    "old": "        if text.count(old) != 1:\n",
+    "new": "        if text.count(old) < 1:\n",
+    "expect": "«سطرُ نوعٍ مكرّر»",
+    "why": "[BR-10] مرقِّعُ السمك يقبل سطرًا مكرّرًا: يرقّع ملفًّا لم يقرأه كما قرأه.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "aq-fish-hardcoded",
+    "file": "build/patch_aquarium_fish.py",
+    "old": "    ours = colors()\n",
+    "new": "    ours = (\"#1E8A79\", \"#A87A22\")\n",
+    "expect": "لا يقرأ اللونين من colors()",
+    "why": "[BR-10] لونا السمك ثابتان في المرقِّع: تغييرُ جدول الهويّة لا يبلغ الحوض.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "aq-fish-insiders-teal",
+    "file": "build/patch_aquarium_fish.py",
+    "old": "(\"Insiders\", \"#24bfa5\", 1)",
+    "new": "(\"Insiders\", \"#24bfa5\", 0)",
+    "expect": "FishSpecies.Insiders",
+    "why": "[BR-10] النوعُ الثاني يأخذ التيل: يختفي ذهبيُّ المؤشّر من الحوض فيصير لونًا واحدًا لا لونَي الشعار.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "aq-fish-leftover-unchecked",
+    "file": "build/patch_aquarium_fish.py",
+    "old": "    left = VSCODE.search(text)\n",
+    "new": "    left = None\n",
+    "expect": "لونُ قناةٍ في موضعٍ آخر من السمك",
+    "why": "[BR-10] مرقِّعُ السمك لا يبحث عمّا بقي: لونُ قناةٍ أضافه المنبعُ في موضعٍ آخر يُشحن بلا خطأ.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "aq-water-glow-teal",
+    "file": "build/patch_aquarium_water.py",
+    "old": "\"\\tbackground: radial-gradient(closest-side, rgba({G}, 0.08), rgba({G}, 0.04) 35%, transparent 75%);\"",
+    "new": "\"\\tbackground: radial-gradient(closest-side, rgba({T}, 0.08), rgba({T}, 0.04) 35%, transparent 75%);\"",
+    "expect": "في الماء: 0 لا 1",
+    "why": "[BR-10] الوهجُ الثاني بالتيل: يذهب الذهبيُّ من الماء، فلا يحمل الماءُ لونَي السمك.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "aq-water-leftover-unchecked",
+    "file": "build/patch_aquarium_water.py",
+    "old": "    left = VSCODE.search(text)\n",
+    "new": "    left = None\n",
+    "expect": "لونُ قناةٍ في قاعدةٍ أخرى من الماء",
+    "why": "[BR-10] مرقِّعُ الماء لا يبحث عمّا بقي: قاعدةٌ أضافها المنبعُ بأزرق VS Code تُشحن بلا خطأ.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "aq-water-purple-unknown",
+    "file": "build/patch_aquarium_water.py",
+    "old": "                    r\"|rgba?\\(\\s*188\\s*[,\\s]\\s*63\\s*[,\\s]\\s*188\\b\"\n",
+    "new": "                    r\"\"\n",
+    "expect": "«بنفسجيُّ الماء في قاعدةٍ أخرى»",
+    "why": "[BR-10] مرقِّعُ الماء لا يعرف بنفسجيَّ المنبع بصيغة rgb: يبقى في قاعدةٍ أخرى بلا خطأ.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
   },
   {
     "id": "brand-auth-favicon-wrong-src",
@@ -2092,6 +2202,106 @@
     "new": "this.controlsStyle.handleChange(config.window?.controlsStyle));",
     "expect": "أزرارُ النافذة",
     "why": "[أزرار النافذة] طلبُ إعادة التشغيل يراقب قيمةَ الإعداد لا النمطَ الفعليّ: كتابةُ custom وهو الفعليُّ أصلًا تسأل عن إعادة تشغيلٍ لا تغيّر شيئًا."
+  },
+  {
+    "id": "is-alias-exact",
+    "file": "build/patch_icon_select_label.py",
+    "old": "MIHRAB_ICON_ALIASES.some(alias => match(value, alias))",
+    "new": "MIHRAB_ICON_ALIASES.includes(value)",
+    "expect": "دوالُّ محراب في المنتقي تعمل خطأً",
+    "why": "[BR-11] البحثُ بالبديل تامٌّ لا جزئيّ: من يكتب «vsc» أو «محر» لا يجد القوس.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "is-alias-no-match",
+    "file": "build/patch_icon_select_label.py",
+    "old": "\"\\treturn MIHRAB_ICON_ALIASES.some(alias => match(value, alias)) ? [] : null;\",",
+    "new": "\"\\treturn MIHRAB_ICON_ALIASES.some(alias => match(value, alias)) ? null : null;\",",
+    "expect": "دوالُّ محراب في المنتقي تعمل خطأً",
+    "why": "[BR-11] البحثُ بـ«vscode» أو «محراب» لا يجد القوس: القادمُ من VS Code لا يجده بما اعتاده.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "is-anchor-unchecked",
+    "file": "build/patch_icon_select_label.py",
+    "old": "    if text.count(ANCHOR) != 1:",
+    "new": "    if text.count(ANCHOR) > 1:",
+    "expect": "«بلا مرساة»",
+    "why": "[BR-11] مرساةٌ غائبة لا تُفشل المرقِّع: تُستدعى دوالُّ محراب ولم تُحقن، فينكسر البناء بخطأٍ بعيد.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "is-hidden-not-filtered",
+    "file": "build/patch_icon_select_label.py",
+    "old": "\"\\treturn icons.filter(icon => !MIHRAB_HIDDEN_ICON_IDS.has(icon.id));\",",
+    "new": "\"\\treturn icons.filter(icon => !!icon);\",",
+    "expect": "دوالُّ محراب في المنتقي تعمل خطأً",
+    "why": "[BR-11] صيغُ القوس الثلاث لا تُسقَط من القائمة: أربعُ خاناتٍ متطابقة في منتقي الطرفيّة.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "is-leftover-blind",
+    "file": "build/patch_icon_select_label.py",
+    "old": "left = [m.group(0).strip() for m in LEFTOVER.finditer(text) if \"mihrab\" not in m.group(0)]",
+    "new": "left = []",
+    "expect": "«موضعٌ جديدٌ يعرض المعرّف»",
+    "why": "[BR-11] مرقِّعُ المنتقي لا يرى موضعًا جديدًا من المنبع يعرض المعرّفَ خامًا: «vscode» يعود اسمًا للقوس.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "is-leftover-icon-only",
+    "file": "build/patch_icon_select_label.py",
+    "old": "LEFTOVER = re.compile(r\"^.*(?:\\b\\w*[iI]con\\.id\\b|",
+    "new": "LEFTOVER = re.compile(r\"^.*(?:\\bicon\\.id\\b|",
+    "expect": "«معرّفُ متغيّرٍ آخر»",
+    "why": "[BR-11] مرقِّعُ المنتقي لا يرى المعرّفَ في متغيّرٍ آخر (‏focusedIcon.id): «vscode» يعود اسمًا للقوس.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "is-site-count-unchecked",
+    "file": "build/patch_icon_select_label.py",
+    "old": "        if text.count(old) != 1:",
+    "new": "        if text.count(old) > 1:",
+    "expect": "«التلميحُ غائب»",
+    "why": "[BR-11] موضعٌ غاب من المنبع لا يُفشل المرقِّع: يُرقَّع نصفُ المنتقي صامتًا.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "is-table-contradiction",
+    "file": "build/patch_icon_select_label.py",
+    "old": "if not ident or not label or label == ident or not aliases or not hidden or ident in hidden:",
+    "new": "if not ident or not label:",
+    "expect": "يقبل جدولًا متناقضًا",
+    "why": "[BR-11] المرقِّعُ يقبل جدولًا يُسقط المعرّفَ نفسَه: يختفي القوسُ من المنتقي كلّه.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "is-table-hardcoded",
+    "file": "build/patch_icon_select_label.py",
+    "old": "f\"const MIHRAB_ICON_LABEL = {ts(label)};\",",
+    "new": "\"const MIHRAB_ICON_LABEL = 'mihrab';\",",
+    "expect": "المرقِّعُ لا يكتب الجدولَ من table()",
+    "why": "[BR-11] الاسمُ ثابتٌ في المرقِّع لا من BRANDING_ICON_SELECT_LABEL: تغييرُ الجدول لا يبلغ المنتقي.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "is-title-raw",
+    "file": "build/patch_icon_select_label.py",
+    "old": "\"\\t\\t\\t\\ticonContainer.title = mihrabIconLabel(icon.id);\"),",
+    "new": "\"\\t\\t\\t\\ticonContainer.title = icon.id; // mihrab\"),",
+    "expect": "المنتقي المرقَّع [BR-11]",
+    "why": "[BR-11] التلميحُ يبقى المعرّفَ خامًا: من مرّر المؤشّر على القوس قرأ «vscode».",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
   },
   {
     "id": "l01-patcher-not-compiling",
@@ -3824,6 +4034,16 @@
     "why": "كتلةُ نثرٍ تأخذ قيمةَ الكود: يتداخل التشكيلُ المركَّب بين أسطر الدليل والملاحظات. وجودُ المفتاح لا يكفي، القيمةُ تُقاس على أرضيّة النثر [TY-02]."
   },
   {
+    "id": "sc01-input-size-drift",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "extensions/mihrab-shell/package.json",
+    "old": "\"scm.inputFontSize\": 15,",
+    "new": "\"scm.inputFontSize\": 14,",
+    "expect": "`scm.inputFontSize`=14 لا يساوي",
+    "why": "صندوقُ رسالة الالتزام ينجرف عن حجم المحرّر وحده، فتسقط حجّةُ VA-04 أنّ القياسَ خاصّيّةُ وجهٍ لا سطح؛ ولم يكن على فحص SC-01 في L0-6 مُصابٌ قبل نقله [SC-01 · TST-04]."
+  },
+  {
     "id": "terminal-gpu-back-on",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -4700,6 +4920,16 @@
     "new": "",
     "expect": "patch_installer_arabic.py يعدّل شجرةَ vscode",
     "why": "[INS-01] [L3-03] صفُّ المرقِّع يسقط من APPLY_STEPS: لا ينفّذه المنفِّذ، والمعالجُ يُشحَن إنجليزيًّا.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "is-step-missing",
+    "file": "patches/manifest.py",
+    "old": "    (\"patcher\", \"build/patch_icon_select_label.py\", \"src/vs/base/browser/ui/icons/iconSelectBox.ts\"),\n",
+    "new": "",
+    "expect": "لا خطوةَ",
+    "why": "[BR-11] المرقِّعُ خارج خطّة الترقيع: لا يعمل في البناء.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },
@@ -6364,6 +6594,56 @@
     "why": "[TST-02] ‏`os.path.pardir` هو `os.pardir` نفسُه باسمٍ آخر، وكان النمطُ يعرف الثاني وحده (مراجعةُ الجولة الثالثة)."
   },
   {
+    "id": "aq-l2-hex-alpha-blind",
+    "file": "tests/bundle/check_injected.py",
+    "old": "for h in re.findall(r\"#([0-9a-fA-F]{6})(?:[0-9a-fA-F]{2})?(?![0-9a-fA-F])\", text)]\n    out += [tuple(int(x) for x in m) for m in re.findall(r\"rgba?\\(\\s*(\\d+)\\s*[,\\s]\\s*(\\d+)\\s*[,\\s]\\s*(\\d+)\", text)]\n    return out\n\n\n@check(\"هوية",
+    "new": "for h in re.findall(r\"#([0-9a-fA-F]{6})(?![0-9a-fA-F])\", text)]\n    out += [tuple(int(x) for x in m) for m in re.findall(r\"rgba?\\(\\s*(\\d+)\\s*[,\\s]\\s*(\\d+)\\s*[,\\s]\\s*(\\d+)\", text)]\n    return out\n\n\n@check(\"هوية",
+    "expect": "يقبل حالةَ «الماءُ بأزرق Stable سداسيًّا»",
+    "why": "[BR-10] L2 لا يقرأ السداسيَّ بشفافيّة: المصغِّرُ يكتب التدرّجَ هكذا، فيمرّ أزرقُ VS Code في الماء.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "aq-l2-rule-count",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    assert len(painted) == 3, (",
+    "new": "    assert len(painted) >= 2, (",
+    "expect": "يقبل حالةَ «وهجٌ غائب»",
+    "why": "[BR-10] L2 لا يشترط القواعدَ الثلاث: وهجٌ نُقل من الورقة يغيب عن القياس.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "aq-l2-species-unchecked",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    assert got == (teal, gold, teal), f\"",
+    "new": "    assert got, f\"",
+    "expect": "يقبل حالةَ «نوعٌ بلون قناته»",
+    "why": "[BR-10] L2 يجد كائنَ الألوان ولا يقارنه: سمكٌ بألوان القنوات يمرّ.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "aq-l2-unknown-colour-ignored",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    assert not unread, (",
+    "new": "    assert not unread or True, (",
+    "expect": "يقبل حالةَ «وقفةُ تدرّجٍ رابعة بـhsl»",
+    "why": "[BR-10] L2 لا يرى لونًا بصيغةٍ لا يقرؤها: وقفةٌ بـhsl أو سداسيٍّ قصير تُضاف إلى الماء فتمرّ.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "aq-l2-water-superset",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    assert seen == want, (",
+    "new": "    assert seen >= want, (",
+    "expect": "يقبل حالةَ «الماءُ بأزرق Stable سداسيًّا»",
+    "why": "[BR-10] L2 يشترط وجودَ لونَي الشعار لا انفرادَهما: ماءٌ فيه أزرقُ VS Code معهما يمرّ.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
     "id": "br09-l2-case-sensitive",
     "file": "tests/bundle/check_injected.py",
     "old": "_VSCODE_NAMED = re.compile(r\"(?i)\\bVS ?Code\\b|Visual Studio Code\")",
@@ -6560,6 +6840,66 @@
     "new": "        assert True, (\n",
     "expect": "ورقة الويب الثابتة",
     "why": "[VA-05] لا شاهدَ في L2 على وصول قوس مؤشّر «يعمل…» إلى ورقة الويب: يُبنى محرابُ المتصفّح بلا ورقة الهويّة والحزمةُ خضراء، والخانةُ فارغةٌ في الويب.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "is-l2-aria-blind",
+    "file": "tests/bundle/check_injected.py",
+    "old": "|matchesContiguous\\([\\w$]+,[\\w$]+\\.id\\)|ariaLabel=[\\w$.]+\\.id\\b\"",
+    "new": "|matchesContiguous\\([\\w$]+,[\\w$]+\\.id\\)|ariaLabelX=[\\w$.]+\\.id\\b\"",
+    "expect": "«تسميةٌ لقارئ الشاشة خام»",
+    "why": "[BR-11] L2 لا يرى تسميةَ قارئ الشاشة بالمعرّف خامًا: يُقرأ القوسُ «vscode» صوتًا.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "is-l2-class-dup",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        assert js.count(_ICON_SELECT_START) == 1, (",
+    "new": "        assert js.count(_ICON_SELECT_START) >= 1, (",
+    "expect": "«الصنفُ مكرّر»",
+    "why": "[BR-11] L2 يقيس نسخةً واحدة من صنفٍ مكرّر: الثانيةُ غيرُ مرقَّعة تُشحن.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "is-l2-helpers-blind",
+    "file": "tests/bundle/check_injected.py",
+    "old": "            assert n >= 1, (f\"{what}",
+    "new": "            assert n >= 0, (f\"{what}",
+    "expect": "«الصيغُ المُسقَطة غائبة»",
+    "why": "[BR-11] L2 لا يطلب دوالَّ محراب قبل الصنف: جدولٌ آخرُ يُشحن بلا أن يُرى.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "is-l2-one-bundle",
+    "file": "tests/bundle/check_injected.py",
+    "old": "_ICON_SELECT_BUNDLES = (\"out/vs/workbench/workbench.desktop.main.js\", \"out/vs/sessions/sessions.desktop.main.js\")",
+    "new": "_ICON_SELECT_BUNDLES = (\"out/vs/workbench/workbench.desktop.main.js\",)",
+    "expect": "«المنبعُ كلُّه»",
+    "why": "[BR-11] L2 لا يقيس نافذةَ الوكلاء: شريطُ مشاريعها يعرض «vscode».",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "is-l2-raw-blind",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        raw = _ICON_SELECT_RAW.findall(box)",
+    "new": "        raw = []",
+    "expect": "«التلميحُ خام»",
+    "why": "[BR-11] L2 لا يرى المعرّفَ خامًا في الحزمة: المنتقي غيرُ المرقَّع يُشحن.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "is-l2-wrap-blind",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        assert loops == 2 and wrapped == loops, (",
+    "new": "        assert loops == 2, (",
+    "expect": "«قائمةٌ غيرُ ملفوفة»",
+    "why": "[BR-11] L2 لا يرى قائمةً غيرَ ملفوفة: صيغُ القوس المكرّرة تُشحن.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },
@@ -6904,6 +7244,26 @@
     "why": "[TST-04 · _contrast] ‏colors_of يقرأ مفتاحًا لا وجود له: كلُّ فحصٍ يدور على ألوان السمة يقيس الفراغ."
   },
   {
+    "id": "contrast-helper-reaches-aquarium",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_checks/_contrast.py",
+    "old": "    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4\n",
+    "new": "    return c\n",
+    "expect": "دون ‎3:1‎ [BR-10]",
+    "why": "كـcontrast-no-linearization، والمنتظَرُ رسالةُ فحص «الحوض» في نقطة الدخول: كان يقيس بتعريفٍ ثانٍ لـ`_contrast` يحجب المساعد فيخضرّ تحت هذه الطفرة، فيُثبت هنا أنّه يقرأ المساعد [BR-10 · TST-04]."
+  },
+  {
+    "id": "contrast-helper-reaches-gh-links",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_checks/_contrast.py",
+    "old": "    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4\n",
+    "new": "    return c\n",
+    "expect": "دون ‎4.5:1‎ [WCAG 1.4.3]",
+    "why": "كـcontrast-no-linearization، والمنتظَرُ رسالةُ فحص روابط صفحة GitHub: كان صاحبَ التعريف الثاني لـ`_contrast` فيخضرّ تحت هذه الطفرة، فيُثبت هنا أنّه يقرأ المساعد [BR-08 · TST-04]."
+  },
+  {
     "id": "contrast-no-linearization",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -7004,6 +7364,16 @@
     "why": "[TST-04 · _css] ‏_glass_theme_classes يشتقّ الصنفَ بغير قاعدة toCSSSelector: فجوةُ البطاقات وقواعدُ الزجاج تُقاس على أصنافٍ لا يضعها VS Code. (الرسالةُ نفسُها تنتظرها gap-hc-themes-included من جهة المُرقِّع؛ هذه من جهة الاشتقاق.)"
   },
   {
+    "id": "upstream-round-is-bankers",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_checks/_metrics.py",
+    "old": "return int(x + 0.5)",
+    "new": "return round(x)",
+    "expect": "لا يقرّب النصفَ",
+    "why": "‏`round` في بايثون تقرّب النصفَ إلى الزوجيّ (‎28.5→28‎) والمنبعُ إلى أعلى (‎29‎): فيحكم الحارسُ على بكسلٍ لا يرسمه المحرّر [TY-02]."
+  },
+  {
     "id": "sh-owner-dropped",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -7042,6 +7412,96 @@
     "new": "    caller = sys._getframe(0)",
     "expect": "لا تسجّل فحصًا",
     "why": "موضعُ التسجيل يُؤخذ من core نفسِه لا من الوحدة التي نادت `check(...)`: الترتيبُ والوحدةُ المهملةُ يُقاسان بما لا يدلّ."
+  },
+  {
+    "id": "identity-pin-any-file",
+    "file": "tests/static/lint_checks/css_layer.py",
+    "old": "        return (t.startswith(\"codicon-\") and has(\"src/vs/base/common/codiconsLibrary.ts\", f\"register('{ident}', \")\n",
+    "new": "        return (t.startswith(\"codicon-\") and any(f\"register('{ident}', \" in n for _r, n, _w in contracts)\n",
+    "expect": "_pinned يقبل سطرَ تسجيلٍ من ملفٍّ آخر",
+    "why": "[VA-05] سطرُ تسجيلٍ من سجلٍّ آخر يثبّت صنفَ الرمز زورًا: يتغيّر سجلُّ الرموز فتخمد القاعدةُ بصمت.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "identity-pin-substring",
+    "file": "tests/static/lint_checks/css_layer.py",
+    "old": "        bound = re.compile(r\"(?<![\\w-])\" + re.escape(t) + r\"(?![\\w-])\")\n",
+    "new": "        bound = re.compile(re.escape(t))\n",
+    "expect": "_pinned يثبّت صنفًا بجزءٍ من صنفٍ أطول",
+    "why": "[VA-05] عقدٌ على «codicon-vscode-insiders» يثبّت «codicon-vscode» زورًا: تُعاد تسميةُ الثاني فتخمد قاعدتُه بصمت.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "identity-predefined-alone",
+    "file": "tests/static/lint_checks/css_layer.py",
+    "old": "            if any(t != \"predefined-file-icon\" for t in hits):\n",
+    "new": "            if hits:\n",
+    "expect": "VA-05 يقبل «.predefined-file-icon» وحده",
+    "why": "[VA-05] قاعدةٌ على ‏.predefined-file-icon وحده تُفرغ رموزَ كلّ المحرّرات في التبويب (الطرفيّةُ وغيرُها) وتمرّ حارسَ ورقة الهويّة.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "lint-committed-dir-missing",
+    "file": "tests/static/lint_checks/css_layer.py",
+    "old": "    welcome = os.path.join(ROOT, \"extensions\", \"mihrab-welcome\")\n",
+    "new": "    welcome = os.path.join(ROOT, \"extensions\", \"mihrab-welcome-gone\")\n",
+    "expect": "extensions/mihrab-welcome مفقود",
+    "why": "مسارٌ مودَعٌ يُفحَص بـ`if os.path.isdir(...)` بعد توكيداتٍ أخرى: إن نُقل تخطّى الفحصُ جزءَه صامتًا، وشاهدُ التفعيل لا يمسكه لأنّ غيرَه من التوكيدات نُفِّذ.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "tst04-accent-spy-dropped",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_checks/css_layer.py",
+    "old": "                with patched(_contrast=lambda a, b: seen.append(orig(a, b)) or seen[-1]):",
+    "new": "                with patched():",
+    "expect": "لم يقس تباينًا واحدًا — التبديلُ لم يبلغ قارئَه",
+    "why": "بلا تبديل `_contrast` لا يُسجَّل تباينٌ واحد، فلا يُقارَن نموذجُ الامتداد بالحرّاس: التبديلُ يجب أن يبلغ قارئَه [AC-01 · TST-04]."
+  },
+  {
+    "id": "tst04-backdrop-swap-dropped",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_checks/css_layer.py",
+    "old": "            with patched(_glass_values=lambda: v):\n                for fn_, kw in",
+    "new": "            with patched():\n                for fn_, kw in",
+    "expect": "فوق الأسود، توهّجٌ",
+    "why": "بلا تبديل `_glass_values` تقيس حرّاسُ الزجاج القيمَ الأصليّة في كلّ دورة، فلا يُقاس التوهّجُ المخفَّف فوق سطح المكتب: التبديلُ يجب أن يبلغ قارئَه [AC-05 · TST-04]."
+  },
+  {
+    "id": "tst04-globals-swap-in-module",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_checks/css_layer.py",
+    "old": "    base = _glass_values()\n\n    def scaled",
+    "new": "    base = globals()[\"_glass_values\"]()\n\n    def scaled",
+    "expect": "‏`globals()` في فحص (tests/static/lint_checks/css_layer.py:",
+    "why": "تبديلٌ بـ`globals()` في وحدة موضوع يمسّ نسختَها وحدها، فقارئٌ للاسم في وحدةٍ أخرى يقيس الحقيقيَّ ويخضرّ — كان في فحوص الزجاج حتّى استُبدل بـ`patched` [TST-04]."
+  },
+  {
+    "id": "tst04-imported-name-redefined-module",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_checks/css_layer.py",
+    "old": "IDENTITY_CLASSES = M.IDENTITY_CLASSES\n",
+    "new": "IDENTITY_CLASSES = M.IDENTITY_CLASSES\n_read = _read\n",
+    "expect": "tests/static/lint_checks/css_layer.py: يستورد من lint_checks ثمّ يُعرِّف ثانيةً: _read",
+    "why": "الحارسُ يمرّ بوحدات الموضوع لا بنقطة الدخول وحدها: إسنادٌ في المستوى الأعلى لاسمٍ مستورَدٍ من core يحمرّ ولو بالقيمة نفسِها، فلا يُنتظَر أن يحجب شيئًا ليُرى [TST-04]."
+  },
+  {
+    "id": "tst04-look-swap-dropped",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_checks/css_layer.py",
+    "old": "            with patched(_glass_values=lambda: v):\n                for fn_ in (_glass_contrast,",
+    "new": "            with patched():\n                for fn_ in (_glass_contrast,",
+    "expect": "% يجتاز — تخفيفٌ بلا داع",
+    "why": "بلا تبديل `_glass_values` يُقاس كلُّ توهّجٍ بالقيم الأصليّة، فيبدو تخفيفُ الامتداد بلا داع: التبديلُ يجب أن يبلغ قارئَه [AC-03/04 · TST-04]."
   },
   {
     "id": "tst04-aliased-import",
@@ -7314,36 +7774,6 @@
     "guard": "python tests/static/lint_patchers.py"
   },
   {
-    "id": "identity-pin-any-file",
-    "file": "tests/static/lint_patchers.py",
-    "old": "        return (t.startswith(\"codicon-\") and has(\"src/vs/base/common/codiconsLibrary.ts\", f\"register('{ident}', \")\n",
-    "new": "        return (t.startswith(\"codicon-\") and any(f\"register('{ident}', \" in n for _r, n, _w in contracts)\n",
-    "expect": "_pinned يقبل سطرَ تسجيلٍ من ملفٍّ آخر",
-    "why": "[VA-05] سطرُ تسجيلٍ من سجلٍّ آخر يثبّت صنفَ الرمز زورًا: يتغيّر سجلُّ الرموز فتخمد القاعدةُ بصمت.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "identity-pin-substring",
-    "file": "tests/static/lint_patchers.py",
-    "old": "        bound = re.compile(r\"(?<![\\w-])\" + re.escape(t) + r\"(?![\\w-])\")\n",
-    "new": "        bound = re.compile(re.escape(t))\n",
-    "expect": "_pinned يثبّت صنفًا بجزءٍ من صنفٍ أطول",
-    "why": "[VA-05] عقدٌ على «codicon-vscode-insiders» يثبّت «codicon-vscode» زورًا: تُعاد تسميةُ الثاني فتخمد قاعدتُه بصمت.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "identity-predefined-alone",
-    "file": "tests/static/lint_patchers.py",
-    "old": "            if any(t != \"predefined-file-icon\" for t in hits):\n",
-    "new": "            if hits:\n",
-    "expect": "VA-05 يقبل «.predefined-file-icon» وحده",
-    "why": "[VA-05] قاعدةٌ على ‏.predefined-file-icon وحده تُفرغ رموزَ كلّ المحرّرات في التبويب (الطرفيّةُ وغيرُها) وتمرّ حارسَ ورقة الهويّة.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
     "id": "l0-check-measures-nothing",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -7352,16 +7782,6 @@
     "new": "inv = os.path.join(ROOT, \"docs\", \"rtl\", \"rtl-inventory-MUTANT.md\")",
     "expect": "شاهدُ التفعيل",
     "why": "حبّةُ التغطية في حارس الحرّاس **ملفٌّ لا فحص**: `lint_patchers.py` حارسٌ واحدٌ فيه اثنان وستّون فحصًا، فأيُّ فحصٍ يولد لا يرى شيئًا يمرّ بلا شاهد. والمُصابُ يُخفي عن الفحص الملفَّ الذي يقرؤه، فيعود باكرًا **ناجحًا بلا توكيدٍ واحد** — وهي الصورةُ الدقيقةُ للأخضر على العدم. الحارسُ المقصودُ هنا هو شاهدُ التفعيل في المشغّل لا الفحصُ نفسُه."
-  },
-  {
-    "id": "lint-committed-dir-missing",
-    "file": "tests/static/lint_patchers.py",
-    "old": "    welcome = os.path.join(ROOT, \"extensions\", \"mihrab-welcome\")\n",
-    "new": "    welcome = os.path.join(ROOT, \"extensions\", \"mihrab-welcome-gone\")\n",
-    "expect": "extensions/mihrab-welcome مفقود",
-    "why": "مسارٌ مودَعٌ يُفحَص بـ`if os.path.isdir(...)` بعد توكيداتٍ أخرى: إن نُقل تخطّى الفحصُ جزءَه صامتًا، وشاهدُ التفعيل لا يمسكه لأنّ غيرَه من التوكيدات نُفِّذ.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
   },
   {
     "id": "tests-root-git-compare",
@@ -7394,6 +7814,16 @@
     "why": "[TST-02] ماسحٌ يقرأ مجلّدًا خاطئًا (كما بعد نقلٍ ناقص) لا يجد صعودًا فيبدو أخضر: شاهدُ التفعيل يحمّره."
   },
   {
+    "id": "tst04-globals-swap-in-entry",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "def _github_links():\n    return [json",
+    "new": "def _github_links():\n    globals()[\"_contrast\"] = _contrast\n    return [json",
+    "expect": "‏`globals()` في فحص (tests/static/lint_patchers.py:",
+    "why": "تبديلٌ بـ`globals()` في فحصٍ من نقطة الدخول يمسّ نسختَها وحدها كما في وحدة موضوع؛ لا يُعفى منه إلّا وسيطُ `core._register_entry` [TST-04]."
+  },
+  {
     "id": "tst04-helper-import-lingers",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -7412,6 +7842,16 @@
     "new": "from lint_checks import core, product  # noqa: E402,F401",
     "expect": "ترتيبُ الفحوص ليس ترتيبَ أقسامها",
     "why": "وحدةُ موضوعٍ تُستورَد في الرأس: تسجّل فحوصَها أوّلًا فيتغيّر ترتيبُها، وL0 أخضر."
+  },
+  {
+    "id": "tst04-imported-name-redefined",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "def _github_links():\n",
+    "new": "def _contrast(a, b):\n    return 21.0\n\n\ndef _github_links():\n",
+    "expect": "tests/static/lint_patchers.py: يستورد من lint_checks ثمّ يُعرِّف ثانيةً: _contrast",
+    "why": "تعريفٌ ثانٍ لاسمٍ مستورَدٍ من مساعد يحجبه عن كلِّ دالّةٍ في نقطة الدخول: فحوصُ L0-8ب تقيس بصيغةٍ أخرى بلا كلمة. وقع فعلًا (‏`_contrast` في فحص روابط GitHub) حتّى رفض `patched` نسختين [TST-04]."
   },
   {
     "id": "tst04-module-not-imported",
@@ -7543,16 +7983,6 @@
     "new": "    pdir = _upstream(\"patches-gone\", ",
     "expect": "‏.upstream/patches-gone غائب والمنبعُ مطلوب",
     "why": "[UP-01] تحت الراية، جزءٌ يقرأ المنبعَ ولا يجده يحمرّ لا يتخطّى — وإلّا لم تكن وظيفةُ البناء تقيس ما يُطبَع في الفحص السريع «لم يُقَس»."
-  },
-  {
-    "id": "upstream-round-is-bankers",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "tests/static/lint_patchers.py",
-    "old": "return int(x + 0.5)",
-    "new": "return round(x)",
-    "expect": "لا يقرّب النصفَ",
-    "why": "‏`round` في بايثون تقرّب النصفَ إلى الزوجيّ (‎28.5→28‎) والمنبعُ إلى أعلى (‎29‎): فيحكم الحارسُ على بكسلٍ لا يرسمه المحرّر [TY-02]."
   },
   {
     "id": "url-frozen-slack",

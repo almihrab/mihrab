@@ -1119,6 +1119,110 @@ def _agents_editor_texts_shipped():
     print(f"  ↳ nls.messages.json: {len(got)}/{len(want)} نصًّا «المحرّر» (‏{len(want) - len(got)} من وحداتٍ لم تُشحن)")
 
 
+_AQUARIUM_JS = "out/vs/sessions/sessions.desktop.main.js"
+_AQUARIUM_CSS = "out/vs/sessions/sessions.desktop.main.css"
+# ‏`SPECIES_COLOR` بعد التصغير (قِيس: ‏`{stable:"#007ACC",insiders:"#24bfa5",exploration:"#E04F00"}`)، والقيمُ أيًّا كانت.
+# الشكلُ شكلُ esbuild اليوم (مفاتيحُ التعداد كما هي): ترقيتُه قد تغيّره، فيحمرّ الفحصُ ولا يمرّ صامتًا — فيُحدَّث هذا.
+_AQUARIUM_SPECIES = re.compile(r'\{stable:"([^"]*)",insiders:"([^"]*)",exploration:"([^"]*)"\}')
+# ما يجوز أن يبقى في قيمة الخلفيّة بعد حذف الألوان المقروءة: دوالُّ التدرّج وكلماتُها، والأعداد، والفواصل.
+_CSS_GRADIENT_WORDS = re.compile(r"(?:linear|radial)-gradient\(|\b(?:transparent|closest-side|closest-corner|farthest-side"
+                                 r"|farthest-corner|circle|ellipse|at|to|left|right|top|bottom|center)\b"
+                                 r"|-?\d*\.?\d+(?:%|deg|turn|px)?|[(),\s]")
+
+
+def _css_unread(text):
+    """ما بقي في قيم الخلفيّة بعد حذف ما يقرؤه `_css_colours` وكلماتِ التدرّج: لونٌ بصيغةٍ لا نقرؤها (‏hsl، سداسيٌّ
+    قصير، اسمٌ، ‎var()‎، ‎color-mix()‎). القياسُ بالقائمة البيضاء، فما لا يُعرف لا يُعدّ غائبًا."""
+    vals = " ".join(re.findall(r"background(?:-image)?:([^;}]*)", text))
+    vals = re.sub(r"#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?(?![0-9a-fA-F])|rgba?\([^()]*\)", " ", vals)
+    return _CSS_GRADIENT_WORDS.sub(" ", vals).split()
+
+
+def _css_colours(text):
+    """كلُّ لونٍ في نصّ CSS ثلاثيًّا (‏r, g, b): سداسيٌّ بشفافيّةٍ أو بدونها، وrgb/rgba بفواصل أو مسافات. المصغِّرُ يكتب
+    التدرّجَ الخطّيّ سداسيًّا بشفافيّة (‏#24bfa50f) والشعاعيَّ rgba، فيُقاس اللونُ لا صيغتُه."""
+    out = [tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+           for h in re.findall(r"#([0-9a-fA-F]{6})(?:[0-9a-fA-F]{2})?(?![0-9a-fA-F])", text)]
+    out += [tuple(int(x) for x in m) for m in re.findall(r"rgba?\(\s*(\d+)\s*[,\s]\s*(\d+)\s*[,\s]\s*(\d+)", text)]
+    return out
+
+
+@check("هوية بصريّة: سمكُ «الحوض» في نافذة الوكلاء وماؤه في الحزمة = لونا شعار محراب، لا ألوانُ قنوات VS Code [BR-10]")
+def _aquarium_shipped():
+    teal, gold = B.BRANDING_AQUARIUM_TEAL.upper(), B.BRANDING_AQUARIUM_GOLD.upper()
+    js_path, css_path = (os.path.join(APP, *p.split("/")) for p in (_AQUARIUM_JS, _AQUARIUM_CSS))
+    assert os.path.isfile(js_path) and os.path.isfile(css_path), (
+        f"لا {_AQUARIUM_JS} أو {_AQUARIUM_CSS} في الحزمة — أُسقطت نافذةُ الوكلاء أو تغيّر مخرَجُها")
+    species = _AQUARIUM_SPECIES.findall(_readtext(js_path))
+    assert len(species) == 1, f"‏SPECIES_COLOR المصغَّر وقع {len(species)} مرّةً لا مرّةً واحدة — تغيّر شكلُه فلا يُقاس"
+    got = tuple(c.upper() for c in species[0])
+    assert got == (teal, gold, teal), f"ألوانُ السمك في الحزمة {got} لا ({teal}, {gold}, {teal}) — سمكٌ بألوان قنوات VS Code"
+    css = _readtext(css_path)
+    rules = re.findall(r"([^{}]*agents-aquarium-water[^{}]*)\{([^{}]*)\}", css)
+    bodies = [body for sel, body in rules if "@" not in sel]
+    painted = [b for b in bodies if "gradient(" in b]
+    assert len(painted) == 3, (f"قواعدُ الماء الملوَّنة في الحزمة {len(painted)} لا 3 (التدرّجُ والوهجان) — تغيّرت الورقةُ "
+                               "فلا يُقاس الماء")
+    # ‏«;» بين القواعد لا مسافة: آخرُ إعلانٍ في القاعدة بلا «;»، فلولاه لامتدّت قيمةُ الخلفيّة إلى القاعدة التالية.
+    unread = _css_unread(";".join(painted))
+    assert not unread, (f"في ماء الحوض لونٌ بصيغةٍ لا يقرؤها الفحص {unread[:6]} — قد يكون لونَ VS Code، فيُقرأ قبل أن "
+                        "يُشحن [BR-10]")
+    want = {tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) for h in (teal, gold)}
+    seen = set(_css_colours(" ".join(painted)))
+    assert seen == want, (f"ألوانُ ماء الحوض في الحزمة {sorted(seen)} لا لونا الشعار {sorted(want)} — ماءٌ بألوان قنوات "
+                          "VS Code")
+    print(f"  ↳ الحوض: السمكُ {got} · الماءُ {len(painted)} قواعد بلونَي الشعار")
+
+
+# الحزمتان اللتان فيهما منتقي الأيقونات (قِيس: المحرّر، ونافذةُ الوكلاء لشريط المشاريع).
+_ICON_SELECT_BUNDLES = ("out/vs/workbench/workbench.desktop.main.js", "out/vs/sessions/sessions.desktop.main.js")
+# الصنفُ من أوّله (‏`icon_select_box_id_`) إلى تعريف `matchesContiguous`: أسماءُ الخصائص والطرائق تبقى بعد التصغير.
+_ICON_SELECT_START = "icon_select_box_id_"
+_ICON_SELECT_END = re.compile(r"matchesContiguous\([\w$]+,[\w$]+\)\{")
+# المواضعُ الثلاثة التي تعرض المعرّفَ خامًا (شكلُ esbuild اليوم: ‏`p.title=u.id`، ‏`set(i.icon.id,`، ‏`matchesContiguous(a,u.id)`).
+_ICON_SELECT_RAW = re.compile(r"\.title=[\w$]+\.id\b|iconIdElement\.set\([\w$]+\.icon\.id\b"
+                              r"|matchesContiguous\([\w$]+,[\w$]+\.id\)|ariaLabel=[\w$.]+\.id\b"
+                              r"|setAttribute\(\"aria-label\",[\w$.]+\.id\)")
+# نافذةُ ما قبل الصنف التي تقع فيها دوالُّ محراب (‏esbuild يحفظ ترتيبَ الوحدة: الدوالُّ بعد الاستيرادات، قبل الصنف).
+# واسعةٌ عمدًا (قِيس: الدوالُّ ملاصقةٌ للصنف)، والحرفيّاتُ المطلوبة خاصّةٌ بنا فلا تطابق وحدةً أخرى.
+_ICON_SELECT_BEFORE = 20000
+
+
+def _js_str(s):
+    """حرفيّةُ نصٍّ في الحزمة: خامًا أو بـ‎\\uXXXX‎ (حزمةُ النواة ASCII وحده)، بحالتَي الحروف الست عشريّة."""
+    esc = "".join(c if ord(c) < 128 else f"\\\\u{ord(c):04x}" for c in s)
+    return f'"(?:{re.escape(s)}|{esc})"'
+
+
+@check("هوية بصريّة: قوسُ محراب في منتقيات الأيقونات اسمُه «mihrab» تلميحًا وبحثًا، وصيغُه المكرّرة لا تُعرض [BR-11]")
+def _icon_select_label_shipped():
+    ident, label = B.BRANDING_ICON_SELECT_ID, B.BRANDING_ICON_SELECT_LABEL
+    hidden = r"new Set\(\[" + ",".join(_js_str(h) for h in B.BRANDING_ICON_SELECT_HIDDEN) + r"\]\)"
+    aliases = r"\[" + ",".join(_js_str(a) for a in B.BRANDING_ICON_SELECT_ALIASES) + r"\]"
+    for rel in _ICON_SELECT_BUNDLES:
+        path = os.path.join(APP, *rel.split("/"))
+        assert os.path.isfile(path), f"لا {rel} في الحزمة — تغيّر مخرَجُ المنتقي فلا يُقاس"
+        js = _readtext(path)
+        assert js.count(_ICON_SELECT_START) == 1, (
+            f"صنفُ منتقي الأيقونات وقع {js.count(_ICON_SELECT_START)} مرّةً في {rel} لا مرّةً واحدة — تغيّر شكلُه فلا يُقاس")
+        a = js.index(_ICON_SELECT_START)
+        end = _ICON_SELECT_END.search(js, a)
+        assert end, f"لا تعريفَ matchesContiguous بعد صنف المنتقي في {rel} — تغيّر شكلُه فلا يُقاس"
+        box, before = js[a:end.start()], js[max(0, a - _ICON_SELECT_BEFORE):a]
+        raw = _ICON_SELECT_RAW.findall(box)
+        assert not raw, f"منتقي الأيقونات في {rel} يعرض المعرّفَ خامًا {raw} — «{ident}» يظهر اسمًا لقوس محراب [BR-11]"
+        loops = box.count("this.options.icons")
+        wrapped = len(re.findall(r"[\w$]+\(this\.options\.icons\)", box))
+        assert loops == 2 and wrapped == loops, (
+            f"قائمةُ المنتقي في {rel}: {loops} موضعًا لا 2، الملفوفُ منها {wrapped} — صيغُ القوس المكرّرة تُعرض [BR-11]")
+        for what, pattern in (("الصيغُ المُسقَطة", hidden), ("البدائل", aliases), ("الاسم", _js_str(label))):
+            n = len(re.findall(pattern, before, re.I))
+            assert n >= 1, (f"{what} ({pattern}) ليست في {_ICON_SELECT_BEFORE} محرفًا قبل صنف المنتقي في {rel} — دوالُّ "
+                            "محراب غائبة، أو أضاف المنبعُ بينها وبين الصنف ما يُبعدها فتُوسَّع النافذة [BR-11]")
+    print(f"  ↳ منتقي الأيقونات: «{ident}» ← «{label}» في المحرّر ونافذة الوكلاء، "
+          f"والصيغُ المُسقَطة {len(B.BRANDING_ICON_SELECT_HIDDEN)}")
+
+
 @check("سمات محراب: مشحونة (داكنة + فاتحة) + الافتراضيّة معلَنة")
 def _themes_shipped():
     d = os.path.join(APP, "extensions", "mihrab-themes")

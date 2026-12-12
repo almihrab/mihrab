@@ -8,7 +8,7 @@
   "linuxIconName": "mihrab",
   "quality": "stable",
 
-  "_comment_update": "⚠️ عطبٌ حقيقيّ أبلغه المستخدم: «تحديثُ التطبيق» كان يُنزِّل المنبع لا محراب. السببُ أنّ updateUrl يُورَث من VSCodium ويشير إلى تغذيةِ إصداراته، وcommit موجود — فالمُحدِّث يعمل ويستبدل محرابًا بـVSCodium صامتًا. ولا تغذيةَ تحديثٍ لمحراب أصلًا، فالصوابُ تعطيلُ المُحدِّث لا توجيهُه إلى عنوانٍ لا وجود له: updateUrl=null يوقعه في State.Disabled(MissingConfiguration) (انظر abstractUpdateService.ts: !productService.updateUrl). وبقيّةُ العناوين تُصحَّح لأنّ روابطَ هويّةٍ تشير إلى منبعٍ آخر عطبُ هويّةٍ من الصنف نفسه.",
+  "_comment_update": "⚠️ عطبٌ حقيقيّ أبلغه المستخدم: «تحديثُ التطبيق» كان يُنزِّل المنبع لا محراب. السببُ أنّ updateUrl يُورَث من VSCodium ويشير إلى تغذيةِ إصداراته، وcommit موجود — فالمحدِّث يعمل ويستبدل محرابًا بـVSCodium صامتًا. فعُطِّل: updateUrl=null يوقعه في State.Disabled(MissingConfiguration) (انظر abstractUpdateService.ts: !productService.updateUrl). وتغذيةُ محرابٍ صارت تُنشَر مع الموقع تحت update_feed من urls.json [UPD-01]، فبقاءُ null الآن **قرارٌ لا غياب**: يُوجَّه إليها في [UPD-02] بعد أن يرفض المحدِّثُ رابطًا خارج downloads وتغذيةً بلا بصمة، ويُطفأ على ماك (لا توقيع ⇐ لا Squirrel). وبقيّةُ العناوين تُصحَّح لأنّ روابطَ هويّةٍ تشير إلى منبعٍ آخر عطبُ هويّةٍ من الصنف نفسه.",
   "updateUrl": null,
   "serverDownloadUrlTemplate": null,
   "downloadUrl": "@@download_page@@",

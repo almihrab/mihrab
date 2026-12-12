@@ -44,6 +44,8 @@ assets/branding/
 | `sessions/mihrab-sessions-icon.svg` | `src/vs/sessions/browser/media/sessions-icon.svg` | زرُّ «افتح في الوكلاء» في شريط عنوان المحرّر ³ |
 | `workbench/mihrab-appicon.svg` · `windows/mihrab.ico` | `extensions/github-authentication/media/code-icon.svg` · `favicon.ico` | صفحةُ إتمام الدخول بحساب GitHub في المتصفّح: شعارُها وأيقونةُ تبويبها ⁶ |
 | (لون) `BRANDING_GITHUB_AUTH_HALO` | `extensions/github-authentication/media/auth.css` (مرقَّعًا) | صفحةُ إتمام الدخول بحساب GitHub: هالةُ الشعار بتيل القوس، وتقليلُ الحركة ⁶ |
+| (لونان) `BRANDING_AQUARIUM_TEAL` · `BRANDING_AQUARIUM_GOLD` | `src/vs/sessions/contrib/aquarium/browser/fish.ts` · `media/aquarium.css` (مرقَّعَين) | سمكُ «الحوض» في نافذة الوكلاء وماؤه: تيلُ القوس ‎70%‎ وذهبيُّ المؤشّر ‎30%‎ من `mihrab-appicon.svg`، لا ألوانُ قنوات إصدار VS Code [BR-10] |
+| (اسم) `BRANDING_ICON_SELECT_*` | `src/vs/base/browser/ui/icons/iconSelectBox.ts` (مرقَّع) | قوسُ محراب في منتقيات الأيقونات (الملفُّ الشخصيّ، والطرفيّة، وشريطُ المشاريع في نافذة الوكلاء): اسمُه «mihrab» تلميحًا وبحثًا، ويُبحث عنه بـ«vscode» و«محراب» أيضًا، وصيغُه الثلاث المكرّرة لا تُعرض. المعرّفُ المخزَّن يبقى `vscode` [BR-11] |
 | `sessions/mihrab-sessions-icon.svg` | `extensions/microsoft-authentication/src/node/loopbackTemplate.ts` (مضمَّنًا) | صفحةُ إتمام الدخول بحساب Microsoft في المتصفّح: شعارُ رأسها، ومعه اسمُ محراب ورابطُ موقعه ⁶ |
 | `web/mihrab-pwa-{192,512}.png` · `windows/mihrab.ico` | `code-{192,512}.png` · `favicon.ico` في مضيف الويب | تثبيت محراب المتصفّح |
 | `web/mihrab-pwa-{192,512}.png` · `windows/mihrab.ico` | `resources/server/code-{192,512}.png` · `favicon.ico` في خادم الويب (‏`vscode-reh-web-*`) ⁵ | تبويبُ خادم الويب (`serve-web`، أو `bin/mihrab-server` مباشرةً) وتثبيتُه تطبيقًا |
@@ -166,11 +168,8 @@ L0 الجدولين بلقطة المنبع مُرقَّعةً بالمرقِّ�
   «فتح في نافذة المحرّر»، و«العودة إلى المحرّر»، و«فتح المحرّر» (الجدول `BRANDING_AGENTS_EDITOR_TEXTS` في
   `manifest.py`) [BR-09]. وما بقي فيها يسمّي «VS Code» يعني المنتجَ نفسَه، فيقول «محراب»
   (‏`BRANDING_AGENTS_PRODUCT_TEXTS`)، وأغلبُه إنجليزيٌّ بلا ترجمةٍ بعد؛ ونصٌّ جديدٌ من المنبع يسمّيه يُحمِّر L2 حتّى
-  يُقرَّر أيُّهما يعني. وبقي سمكُ «الحوض» التجريبيّ (‏`aquarium/browser/fish.ts`)، وهو ظاهرٌ افتراضيًّا بالإعداد
-  `sessions.developerJoy.enabled`: شكلُه قوسُ محراب، وألوانُه ألوانُ قنوات إصدار VS Code (‏`#007ACC` وأخواها).
-  وخانةُ «يعمل…» فيها لم تُرَ حيّةً بعد: القوسُ مشروطٌ بأن يبلغها افتراضُ `drawMonochromeNoIcon` من القشرة، وإلّا
-  بقيت علامةُ VS Code المتحرّكة.
-- **اسمُ الرمز «vscode»** في منتقي أيقونات الملفّات الشخصيّة (التلميحُ والبحث): الرمزُ قوسُ محراب واسمُه معرّفُ المنبع.
+  يُقرَّر أيُّهما يعني. (وسمكُ «الحوض» وماؤه بلونَي الشعار: الخريطة أعلاه.) وخانةُ «يعمل…» فيها لم تُرَ حيّةً
+  بعد: القوسُ مشروطٌ بأن يبلغها افتراضُ `drawMonochromeNoIcon` من القشرة، وإلّا بقيت علامةُ VS Code المتحرّكة.
 
 ## ما لا نستبدله عمدًا
 

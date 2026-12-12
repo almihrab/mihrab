@@ -1,0 +1,202 @@
+[
+  {
+    "id": "sign02-ci-count-dropped",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "test -f \"${SETUP[0]}\" && (( ${#SETUP[@]} == 1 )) ||",
+    "new": "test -f \"${SETUP[0]}\" ||",
+    "expect": "مثبِّتًا واحدًا بالضبط",
+    "why": "[SIGN-02] مثبِّتان في dist (مثبِّتُ نظامٍ يُضاف لاحقًا) فيُقاس الأوّلُ ويُرفع الثاني بلا قياس.",
+    "guardFile": "tests/static/test_installer_meta.py",
+    "guard": "python tests/static/test_installer_meta.py"
+  },
+  {
+    "id": "sign02-ci-fixed-out",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "\".upstream/${{ matrix.out }}/Mihrab.exe\"\n",
+    "new": "\".upstream/VSCode-win32-x64/Mihrab.exe\"\n",
+    "expect": "Mihrab.exe المعماريّة",
+    "why": "[SIGN-02] ‏Mihrab.exe مسارٌ مضروب: وظيفةُ arm64 تقيس ملفًّا غائبًا فتسقط.",
+    "guardFile": "tests/static/test_installer_meta.py",
+    "guard": "python tests/static/test_installer_meta.py"
+  },
+  {
+    "id": "sign02-ci-no-version",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "check_installer.py \"${SETUP[0]}\" \"${{ steps.stamp.outputs.version }}\"",
+    "new": "check_installer.py \"${SETUP[0]}\" \"${{ matrix.arch }}\"",
+    "expect": "تمرّر المثبِّتَ والإصدارَ المختومَ",
+    "why": "[SIGN-02] الإصدارُ الممرَّرُ ليس المختوم: يسقط كلُّ بناءٍ سليم.",
+    "guardFile": "tests/static/test_installer_meta.py",
+    "guard": "python tests/static/test_installer_meta.py"
+  },
+  {
+    "id": "sign02-ci-not-windows-only",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "        if: runner.os == 'Windows'\n        run: |\n          set -euo pipefail\n          SETUP=",
+    "new": "        if: matrix.native\n        run: |\n          set -euo pipefail\n          SETUP=",
+    "expect": "على ويندوز وحدَه",
+    "why": "[SIGN-02] خطوةُ L2 على matrix.native: تُتخطّى في ويندوز arm64 فيُشحن مثبِّتُه بلا قياس، وتسقط على لينكس وmacOS.",
+    "guardFile": "tests/static/test_installer_meta.py",
+    "guard": "python tests/static/test_installer_meta.py"
+  },
+  {
+    "id": "sign02-ci-swallowed",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "\".upstream/${{ matrix.out }}/Mihrab.exe\"\n",
+    "new": "\".upstream/${{ matrix.out }}/Mihrab.exe\" || true\n",
+    "expect": "لا تبتلع فشلَها",
+    "why": "[SIGN-02] خطوةُ L2 تبتلع فشلَها: مثبِّتٌ مخالفٌ يُرفع أصلًا.",
+    "guardFile": "tests/static/test_installer_meta.py",
+    "guard": "python tests/static/test_installer_meta.py"
+  },
+  {
+    "id": "sign02-copyright-dropped",
+    "file": "build/patch_win_metadata.py",
+    "old": "\n             + \"\\nAppCopyright=Copyright (C) \" + EXE_YEAR_SLOT + COPYRIGHT_TAIL, 1),",
+    "new": ", 1),",
+    "expect": "AppCopyright مرّةً واحدةً",
+    "why": "[SIGN-02] المرقِّعُ لا يكتب AppCopyright: يبقى LegalCopyright في المثبِّت فارغًا كما شُحن 1.143.18259.",
+    "guardFile": "tests/static/test_installer_meta.py",
+    "guard": "python tests/static/test_installer_meta.py"
+  },
+  {
+    "id": "sign02-copyright-fixed-year",
+    "file": "build/patch_win_metadata.py",
+    "old": "new = new.replace(EXE_YEAR_SLOT, year)",
+    "new": "new = new.replace(EXE_YEAR_SLOT, \"2026\")",
+    "expect": "سنةُ AppCopyright سنةُ electron.ts",
+    "why": "[SIGN-02] سنةٌ مضروبةٌ في المرقِّع: تفترق عن سنة Mihrab.exe حين يغيّر المنبعُ نصَّه، فيسقط [SIGN-02] على كلّ بناء.",
+    "guardFile": "tests/static/test_installer_meta.py",
+    "guard": "python tests/static/test_installer_meta.py"
+  },
+  {
+    "id": "sign02-product-arabic",
+    "file": "build/patch_win_metadata.py",
+    "old": "PRODUCT_SIGNED = \"Mihrab\"",
+    "new": "PRODUCT_SIGNED = \"محراب\"",
+    "expect": "السليمُ يمرّ",
+    "why": "[SIGN-02] اسمُ المنتَج الموقَّع عربيٌّ لا اسمَ المشروع المسجَّل في SignPath.",
+    "guardFile": "tests/static/test_installer_meta.py",
+    "guard": "python tests/static/test_installer_meta.py"
+  },
+  {
+    "id": "sign02-product-line-dropped",
+    "file": "build/patch_win_metadata.py",
+    "old": "             + \"\\nVersionInfoProductName=\" + PRODUCT_SIGNED\n",
+    "new": "",
+    "expect": "VersionInfoProductName=Mihrab مرّةً واحدة",
+    "why": "[SIGN-02] المرقِّعُ لا يكتب VersionInfoProductName: يعود ProductName في المثبِّت «محراب» من AppName، فيرفضه قيدُ SignPath.",
+    "guardFile": "tests/static/test_installer_meta.py",
+    "guard": "python tests/static/test_installer_meta.py"
+  },
+  {
+    "id": "sign02-stale-probe-ignored",
+    "file": "build/patch_win_metadata.py",
+    "old": "        if missing:\n",
+    "new": "        if False:\n",
+    "expect": "بنسخةٍ أقدم",
+    "why": "[SIGN-02] شجرةٌ رُقِّعت بنسخةٍ أقدمَ تُتخطّى بصمت: مثبِّتٌ محلّيٌّ بلا اسمٍ لاتينيٍّ ولا حقوق، والسببُ لا يُقال.",
+    "guardFile": "tests/static/test_installer_meta.py",
+    "guard": "python tests/static/test_installer_meta.py"
+  },
+  {
+    "id": "sign02-year-not-unique",
+    "file": "build/patch_win_metadata.py",
+    "old": "return found[0] if len(found) == 1 else None",
+    "new": "return found[0] if found else None",
+    "expect": "سنةُ الحقوق مرّتين في electron.ts",
+    "why": "[SIGN-02] سنتان في electron.ts تُقبلان ويؤخذ الأوّلُ بلا دليلٍ أنّه سنةُ Mihrab.exe.",
+    "guardFile": "tests/static/test_installer_meta.py",
+    "guard": "python tests/static/test_installer_meta.py"
+  },
+  {
+    "id": "sign02-check-company-ignored",
+    "file": "tests/bundle/check_installer.py",
+    "old": "if setup.get(\"CompanyName\") != META.COMPANY:",
+    "new": "if False:",
+    "expect": "CompanyName آخر",
+    "why": "[SIGN-02] فحصُ المثبِّت لا يقيس CompanyName: ناشرٌ آخر يُوقَّع باسمنا.",
+    "guardFile": "tests/static/test_installer_meta.py",
+    "guard": "python tests/static/test_installer_meta.py"
+  },
+  {
+    "id": "sign02-check-paren-c",
+    "file": "tests/bundle/check_installer.py",
+    "old": "return \"Copyright © \" + str(year)",
+    "new": "return \"Copyright (C) \" + str(year)",
+    "expect": "LegalCopyright بـ(C) لا ©",
+    "why": "[SIGN-02] المتوقَّعُ «(C)» وInno يكتب «©»: فحصٌ لا يطابق ما يُبنى فيسقط على كلّ بناءٍ سليم أو يُعطَّل.",
+    "guardFile": "tests/static/test_installer_meta.py",
+    "guard": "python tests/static/test_installer_meta.py"
+  },
+  {
+    "id": "sign02-check-product-ignored",
+    "file": "tests/bundle/check_installer.py",
+    "old": "if setup.get(\"ProductName\") != META.PRODUCT_SIGNED:",
+    "new": "if False:",
+    "expect": "ProductName عربيّ",
+    "why": "[SIGN-02] فحصُ المثبِّت المبنيّ لا يقيس ProductName: يمرّ المثبِّتُ المشحونُ نفسُه.",
+    "guardFile": "tests/static/test_installer_meta.py",
+    "guard": "python tests/static/test_installer_meta.py"
+  },
+  {
+    "id": "sign02-check-version-ignored",
+    "file": "tests/bundle/check_installer.py",
+    "old": "if setup.get(\"ProductVersion\") != version:",
+    "new": "if False:",
+    "expect": "ProductVersion غيرُ المختوم",
+    "why": "[SIGN-02] فحصُ المثبِّت لا يقيس ProductVersion: قيدُ SignPath على الإصدار لا يُرى قبل التوقيع.",
+    "guardFile": "tests/static/test_installer_meta.py",
+    "guard": "python tests/static/test_installer_meta.py"
+  },
+  {
+    "id": "sign02-check-year-unbound",
+    "file": "tests/bundle/check_installer.py",
+    "old": "elif setup.get(\"LegalCopyright\") != expected_copyright(m.group(1)):",
+    "new": "elif not setup.get(\"LegalCopyright\", \"\").startswith(\"Copyright © \"):",
+    "expect": "سنةُ المثبِّت غيرُ سنة Mihrab.exe",
+    "why": "[SIGN-02] حقوقُ المثبِّت لا تُقاس بسنة Mihrab.exe ونصِّه: يمرّ نصٌّ آخر.",
+    "guardFile": "tests/static/test_installer_meta.py",
+    "guard": "python tests/static/test_installer_meta.py"
+  },
+  {
+    "id": "sign02-main-bad-return",
+    "file": "tests/bundle/check_installer.py",
+    "old": "    if bad:\n        return 1\n",
+    "new": "",
+    "expect": "مثبِّتٌ مخالف",
+    "why": "[SIGN-02] main يطبع ❌ ثمّ يخرج 0: خطوةُ CI خضراءُ على مثبِّتٍ مخالف.",
+    "guardFile": "tests/static/test_installer_meta.py",
+    "guard": "python tests/static/test_installer_meta.py"
+  },
+  {
+    "id": "sign02-main-missing-continue",
+    "file": "tests/bundle/check_installer.py",
+    "old": "+ p, file=sys.stderr)\n            return 1",
+    "new": "+ p, file=sys.stderr)\n            continue",
+    "expect": "لا مثبِّت",
+    "why": "[SIGN-02] ملفٌّ غائبٌ يُتجاوز: يُقاس مسارٌ لا وجودَ له.",
+    "guardFile": "tests/static/test_installer_meta.py",
+    "guard": "python tests/static/test_installer_meta.py"
+  },
+  {
+    "id": "sign02-main-read-error-0",
+    "file": "tests/bundle/check_installer.py",
+    "old": "VERSIONINFO: %s\" % e, file=sys.stderr)\n        return 1",
+    "new": "VERSIONINFO: %s\" % e, file=sys.stderr)\n        return 0",
+    "expect": "تعذّرت القراءة",
+    "why": "[SIGN-02] قراءةٌ متعذّرةٌ تمرّ: مثبِّتٌ لم يُقَس يُرفع أصلًا.",
+    "guardFile": "tests/static/test_installer_meta.py",
+    "guard": "python tests/static/test_installer_meta.py"
+  },
+  {
+    "id": "sign02-parse-nostrip",
+    "file": "tests/bundle/check_installer.py",
+    "old": "return {f: lines[i].strip() for",
+    "new": "return {f: lines[i] for",
+    "expect": "الحشوُ وCRLF",
+    "why": "[SIGN-02] حشوُ Inno يبقى في القيم: يسقط كلُّ مثبِّتٍ سليم — ولا يراه إلّا ويندوز بـISCC لولا جدولُ _parse.",
+    "guardFile": "tests/static/test_installer_meta.py",
+    "guard": "python tests/static/test_installer_meta.py"
+  }
+]

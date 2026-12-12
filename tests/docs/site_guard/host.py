@@ -11,7 +11,7 @@ from .core import *  # noqa: F401,F403
 # الوسومُ التي تحرسها أقسامُ هذه الوحدة، بما يمسكه كلٌّ منها — منها يُولَّد جدولُها في
 # `site/dev/checks.md` (‏`python tests/docs/check_site.py --list`)، ويحرس التطابقَ [GRD-03].
 TAGS = {
-    "HOST-01": "سياسةَ أمانٍ (CSP) في `_headers` تخالف المكتوبةَ في `host.py` توجيهًا توجيهًا، أو ترويسةً مكرَّرةً في كتلة، أو ترويسةَ CORS غائبةً عن ملفٍّ يُطلَب من أصلٍ آخر، أو سكربتًا أو معالجَ حدثٍ أو رابطَ `javascript:` في صفحةٍ تمنعه السياسة؛ أو HSTS غائبًا، أو بمدّةٍ دون خمس دقائق، أو بـ`includeSubDomains`/`preload` قبل قرارهما",
+    "HOST-01": "سياسةَ أمانٍ (CSP) في `_headers` تخالف المكتوبةَ في `host.py` توجيهًا توجيهًا، أو ترويسةً مكرَّرةً في كتلة، أو ترويسةَ CORS غائبةً عن ملفٍّ يُطلَب من أصلٍ آخر، أو سكربتًا أو معالجَ حدثٍ أو رابطَ `javascript:` في صفحةٍ تمنعه السياسة؛ أو HSTS غائبًا، أو بمدّةٍ دون خمس دقائق، أو بـ`includeSubDomains`/`preload` قبل قرارهما؛ أو تغذيةَ محدِّثٍ بنوعٍ غيرِ JSON أو بذاكرةٍ لا يُعاد التحقّقُ منها في كلّ طلب",
     "HOST-02": "تحويلًا في `_redirects` بصيغةٍ لا يقرؤها المضيف، أو إلى صفحةٍ ليست في المخرَج، أو يحجب ملفًّا فيه",
 }
 
@@ -118,6 +118,16 @@ def s44_host01_headers(c):
               "[HOST-01] %s بلا Access-Control-Allow-Origin: * — يُطلَب من أصلٍ آخر فيسقط الجلب" % p)
     check(blocks.get("/notes/*", {}).get("content-type", "").lower().startswith("text/markdown"),
           "[HOST-01] /notes/* بلا Content-Type: text/markdown — مع nosniff يصير نوعٌ آخرُ تنزيلًا")
+    # تغذيةُ المحدِّث [UPD-01]: مسارُها من `update_feed` في urls.json (مكتوبًا هنا ثانيةً لا مستورَدًا
+    # من المولِّد)، ونوعُها JSON، ويُعاد التحقّقُ منها في كلّ طلب: ‏`max-age` موجبٌ أو `immutable` يُبقي
+    # إصدارًا سُحب معروضًا للمحدِّث.
+    _feed = "/" + URLS["update_feed"][len(URLS["site"]):].strip("/") + "/*"
+    _fb = blocks.get(_feed, {})
+    check(_fb.get("content-type", "").lower().startswith("application/json"),
+          lambda: "[HOST-01] %s بلا Content-Type: application/json" % _feed)
+    _cc = _fb.get("cache-control", "").lower()
+    check("no-cache" in _cc and "immutable" not in _cc and not re.search(r"max-age=[1-9]", _cc),
+          lambda: "[HOST-01] %s: ‏Cache-Control = %r، والمطلوب no-cache — إصدارٌ سُحب يبقى في الذواكر" % (_feed, _cc))
 
     # والسياسةُ لا تحرس نفسَها: صفحةٌ فيها ما تمنعه تنكسر عند الزائر بصمت (زرٌّ لا يستجيب).
     pages = sorted(glob.glob(os.path.join(OUT, "**", "*.html"), recursive=True))
