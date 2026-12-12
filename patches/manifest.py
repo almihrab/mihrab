@@ -279,6 +279,28 @@ PATCHERS = [
 # بعد reset: ‏`git apply`، ثمّ `--3way` احتياطًا لانجراف المنبع (‏`patches/apply.py`).
 CORE_DIFFS = [path for kind, path, _arg in APPLY_STEPS if kind == "diff"]
 
+# ‏**أين تُقترَح كلُّ رقعةِ منبع** [L1-01] — ومنه يعرف L1 على أيّ طبقةٍ يقيسها. البناءُ يطبّق الخطّةَ كلَّها فوق
+# شجرةِ VSCodium (‏VS Code + رُقَعِ VSCodium)، فكلُّ رقعةٍ تُقاس عليها أوّلًا لأنّها ما يُشحَن. ثمّ:
+#   • ‏microsoft/vscode: رقعةٌ على شيفرةٍ يملكها VS Code، تُرفَع إليه وتُحذَف حين تُقبَل — فتُقاس على VS Code
+#     **النقيّ** أيضًا، وإلّا فليست صالحةً للاقتراح هناك.
+#   • ‏VSCodium/vscodium: رقعةٌ على شيفرةٍ **كتبتها رُقَعُ VSCodium** (المحدِّثُ مثلًا: رقعتاه 11 و12) — لا وجودَ لها
+#     في النقيّ، فلا تُقاس عليه؛ وإن انطبقت عليه نبّه L1 أنّ مكانَ اقتراحها قد يكون المنبعَ الأعلى.
+# كلُّ صفّ diff في APPLY_STEPS له مدخلٌ هنا ولا مدخلَ لغيره (يقيسه L0).
+PROPOSED_MICROSOFT = "microsoft/vscode"
+PROPOSED_VSCODIUM = "VSCodium/vscodium"
+DIFF_PROPOSED_TO = {
+    "patches/core/010-editor-text-direction.patch": PROPOSED_MICROSOFT,
+    "patches/core/020-nonlatin-word-start.patch": PROPOSED_MICROSOFT,
+    "patches/core/030-simple-editor-rtl-input.patch": PROPOSED_MICROSOFT,
+    "patches/core/031-debug-tree-font-size.patch": PROPOSED_MICROSOFT,
+    "patches/core/032-scm-input-live-options.patch": PROPOSED_MICROSOFT,
+    "patches/core/033-unicode-word-script-mixing.patch": PROPOSED_MICROSOFT,
+    "patches/core/034-terminal-unavailable-in-web.patch": PROPOSED_MICROSOFT,
+    "patches/core/035-inputbox-content-direction.patch": PROPOSED_MICROSOFT,
+    "patches/core/036-release-notes-source.patch": PROPOSED_MICROSOFT,
+    "patches/core/037-window-controls-hover-outline.patch": PROPOSED_MICROSOFT,
+}
+
 # طبقة الأنماط (تُفحَص في L0/L2 لا L1):
 CSS_PATCH = "patches/mihrab-rtl.css"
 

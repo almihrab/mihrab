@@ -7,7 +7,7 @@
 | الطبقة | ماذا تمسك | الكلفة | يحتاج |
 |--------|-----------|--------|-------|
 | **L0** `static/lint_patchers.py` | مرقِّع معطوب، `FILES` سيّئة، JSON غير صالح، **مانيفست حزمة اللغة ↔ الملفّات**، CSS غير مقصورة على RTL | ثوانٍ | لا شيء |
-| **L1** `apply/check_anchors.py` | **انجراف المراسي** — يقرأ خطّةَ `APPLY_STEPS`، ويُشغِّل كلّ مرقِّع على نسخة نظيفة من المنبع ويؤكّد: طبَّق + خرج 0 + idempotent؛ ثمّ يطبّق الخطّةَ كاملةً متتابعةً بالمنفِّذ (`patches/apply.py --mode check`) كما يطبّقها البناء (‏`--keep` يُبقي شجرتَها) | 1–2 د | `.upstream/vscode` أو لقطة |
+| **L1** `apply/check_anchors.py` | **انجراف المراسي** — يقرأ خطّةَ `APPLY_STEPS`، ويُشغِّل كلّ مرقِّع على نسخةٍ من **شجرة VSCodium** (المنبعُ بعد رُقَع VSCodium، لكلّ نظام: `apply/vscodium_tree.py`) ويؤكّد: طبَّق + خرج 0 + idempotent؛ ثمّ يطبّق الخطّةَ كاملةً متتابعةً بالمنفِّذ (`patches/apply.py --mode check`) كما يطبّقها البناء، مرّةً لكلّ نظام (‏`--keep` يُبقي شجرتَها)؛ ورُقَعُ المنبع المقترَحةُ على microsoft/vscode تُطبَّق على VS Code النقيّ أيضًا (‏`DIFF_PROPOSED_TO`) [L1-01] | 1–2 د | `.upstream` أو لقطة (‏`snapshot/vscodium/` معها) |
 | **L2** `bundle/check_injected.py` | الكود المحقون **نجا إلى الحزمة المشحونة**، الـexe/العربيّ الافتراضيّ سليمان | ثوانٍ | حزمة، أو `out-vscode-min` وحده (انظر أدناه) |
 | **L3** `runtime/run.mjs` | **الانحدار البصريّ** الوقتيّ: خريطة يسارًا، مزراب يمينًا، **فجوة الاقتراحات=صفر**، البحث أعلى-يسار، اتّجاه السطر… | دقائق | نسخة مُطلَقة + CDP |
 
@@ -316,7 +316,7 @@ L3 الموثوق؛ فجوة الاقتراحات مِجَسّ إضافيّ يُ
 
 L1 هو تِريب-وايَر الانجراف. بعد ترقية الوسم وتحضير `.upstream`:
 ```bash
-python tests/apply/refresh_snapshot.py   # يحدّث tests/apply/snapshot/ من المنبع الجديد
+python tests/apply/refresh_snapshot.py   # يحدّث tests/apply/snapshot/ من المنبع الجديد، ومعها فرقَ VSCodium (snapshot/vscodium/)
 python tests/apply/check_anchors.py       # يكشف أيّ مرقِّع انجرفت مراسيه ⇒ أصلحه
 ```
 راجع فرق `tests/apply/snapshot/` (يُظهر ما تغيّر في المنبع) والتزمه مع ترقية المنبع.

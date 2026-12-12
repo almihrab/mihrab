@@ -15,6 +15,7 @@ echo "╔══════════════════ اختبارات
 "$PY" "$HERE/static/lint_patchers.py" || rc=1
 echo
 "$PY" "$HERE/apply/check_anchors.py" || rc=1
+"$PY" "$HERE/apply/test_vscodium_tree.py" || rc=1
 echo
 "$PY" "$HERE/bundle/check_injected.py" || rc=1
 echo

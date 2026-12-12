@@ -1,0 +1,1638 @@
+diff --git a/build/gulpfile.reh.ts b/build/gulpfile.reh.ts
+index b1075fa..f14fab5 100644
+--- a/build/gulpfile.reh.ts
++++ b/build/gulpfile.reh.ts
+@@ -23,14 +23,14 @@ import glob from 'glob';
+ import { promisify } from 'util';
+ import rceditCallback from 'rcedit';
+ import { compileApiProposalNamesTask, copyCodiconsTask } from './lib/compilation.ts';
+-import { cleanExtensionsBuildTask, compileNonNativeExtensionsBuildTask, compileNativeExtensionsBuildTask, compileExtensionMediaBuildTask, compileCopilotExtensionBuildTask } from './gulpfile.extensions.ts';
++import { cleanExtensionsBuildTask, compileNonNativeExtensionsBuildTask, compileNativeExtensionsBuildTask, compileExtensionMediaBuildTask } from './gulpfile.extensions.ts';
+ import * as cp from 'child_process';
+ import crypto from 'crypto';
+ import log from 'fancy-log';
+ import { runEsbuildBundle, getBootstrapEntryPointsForTarget } from './lib/esbuild.ts';
+ import { fetchUrls } from './lib/fetch.ts';
+ import { downloadFeedPackage } from './lib/azureFeed.ts';
+-import { ensureCopilotPlatformPackage, getCopilotExcludeFilter, getCopilotRuntimePrebuildFiles, getCopilotTgrepExcludeFilter, getRipgrepExcludeFilter, prepareBuiltInCopilotRipgrepShim } from './lib/copilot.ts';
++import { getRipgrepExcludeFilter } from './lib/copilot.ts';
+ import { readAgentSdkResults } from './agent-sdk/common.ts';
+ 
+ 
+@@ -327,6 +327,7 @@ function packageTask(type: string, platform: string, arch: string, sourceFolderN
+ 		let productJsonContents = '';
+ 		const productJsonStream = gulp.src(['product.json'], { base: '.' })
+ 			.pipe(jsonEditor((json: Record<string, unknown>) => {
++				json.serverDownloadUrlTemplate = 'https://github.com/VSCodium/vscodium/releases/download/1.143.17232/vscodium-reh-${os}-${arch}-1.143.17232.tar.gz';
+ 				json.commit = commit;
+ 				json.nlsMetadataHash = computeNLSMetadataHash(path.join(REPO_ROOT, sourceFolderName), commit);
+ 				json.date = readISODate(sourceFolderName);
+@@ -359,11 +360,7 @@ function packageTask(type: string, platform: string, arch: string, sourceFolderN
+ 			.pipe(filter(['**', '!**/package-lock.json', '!**/*.{js,css}.map']))
+ 			.pipe(util.cleanNodeModules(path.join(import.meta.dirname, '.moduleignore')))
+ 			.pipe(util.cleanNodeModules(path.join(import.meta.dirname, `.moduleignore.${process.platform}`)));
+-		ensureCopilotPlatformPackage(platform, arch, 'remote/node_modules');
+-		const copilotRuntimePrebuilds = gulp.src(getCopilotRuntimePrebuildFiles(platform, arch, 'remote/node_modules'), { base: 'remote', dot: true, allowEmpty: true });
+-		const deps = es.merge(cleanedDeps, copilotRuntimePrebuilds)
+-			.pipe(filter(getCopilotExcludeFilter(platform, arch)))
+-			.pipe(filter(getCopilotTgrepExcludeFilter(platform, arch)))
++		const deps = es.merge(cleanedDeps)
+ 			.pipe(filter(getRipgrepExcludeFilter(platform, arch)))
+ 			.pipe(jsFilter)
+ 			.pipe(util.stripSourceMappingURL())
+@@ -489,8 +486,6 @@ function patchWin32DependenciesTask(destinationFolderName: string) {
+ 			promisify(glob)('**/*.node', { cwd }),
+ 			promisify(glob)('**/rg.exe', { cwd }),
+ 			promisify(glob)('**/tgrep.exe', { cwd }),
+-			// TODO@anthonykim1 Remove once @github/copilot ships OneAuthInterop.dll with complete version information.
+-			promisify(glob)('**/OneAuthInterop.dll', { cwd }),
+ 		])).flatMap(o => o);
+ 		const packageJsonContents = JSON.parse(await fs.promises.readFile(path.join(cwd, 'package.json'), 'utf8'));
+ 		const productContents = JSON.parse(await fs.promises.readFile(path.join(cwd, 'product.json'), 'utf8'));
+@@ -520,20 +515,10 @@ function patchWin32DependenciesTask(destinationFolderName: string) {
+ 	};
+ }
+ 
+-function prepareCopilotRipgrepShimTaskREH(platform: string, arch: string, destinationFolderName: string) {
+-	return async () => {
+-		const outputDir = path.join(BUILD_ROOT, destinationFolderName);
+-		const nodeModulesDir = path.join(outputDir, 'node_modules');
+-
+-		const builtInCopilotExtensionDir = path.join(outputDir, 'extensions', 'copilot');
+-		prepareBuiltInCopilotRipgrepShim(platform, arch, builtInCopilotExtensionDir, nodeModulesDir);
+-	};
+-}
+-
+ ['reh', 'reh-web'].forEach(type => {
+ 	const target = type === 'reh' ? 'server' : 'server-web';
+ 	const esbuildBundleTask = task.define(`esbuild-vscode-${type}`, () => runEsbuildBundle(`out-vscode-${type}`, false, true, target));
+-	const esbuildBundleMinTask = task.define(`esbuild-vscode-${type}-min`, () => runEsbuildBundle(`out-vscode-${type}-min`, true, true, target, `https://main.vscode-cdn.net/sourcemaps/${commit}/core`));
++	const esbuildBundleMinTask = task.define(`esbuild-vscode-${type}-min`, () => runEsbuildBundle(`out-vscode-${type}-min`, true, true, target, `https://github.com/VSCodium/sourcemaps/releases/download/${product.quality}-${commit}/core`));
+ 
+ 	BUILD_TARGETS.forEach(buildTarget => {
+ 		const dashed = (str: string) => (str ? `-${str}` : ``);
+@@ -549,7 +534,6 @@ function prepareCopilotRipgrepShimTaskREH(platform: string, arch: string, destin
+ 				task.task(`node-${platform}-${arch}`) as task.Task,
+ 				util.rimraf(path.join(BUILD_ROOT, destinationFolderName)),
+ 				packageTask(type, platform, arch, sourceFolderName, destinationFolderName),
+-				prepareCopilotRipgrepShimTaskREH(platform, arch, destinationFolderName)
+ 			];
+ 
+ 			if (platform === 'win32') {
+@@ -559,17 +543,26 @@ function prepareCopilotRipgrepShimTaskREH(platform: string, arch: string, destin
+ 			const serverTaskCI = task.define(`vscode-${type}${dashed(platform)}${dashed(arch)}${dashed(minified)}-ci`, task.series(...packageTasks));
+ 			task.task(serverTaskCI);
+ 
+-			const serverTask = task.define(`vscode-${type}${dashed(platform)}${dashed(arch)}${dashed(minified)}`, task.series(
++			const prepackTask = task.define(`vscode-${type}${dashed(minified)}-prepack`, task.series(
+ 				copyCodiconsTask,
+ 				compileApiProposalNamesTask,
+ 				cleanExtensionsBuildTask,
+ 				compileNonNativeExtensionsBuildTask,
+-				compileCopilotExtensionBuildTask,
+ 				compileExtensionMediaBuildTask,
++			));
++			task.task(prepackTask);
++
++			const packingTask = task.define(`vscode-${type}${dashed(platform)}${dashed(arch)}${dashed(minified)}-packing`, task.series(
+ 				writeISODate('out-build'),
+ 				minified ? esbuildBundleMinTask : esbuildBundleTask,
+ 				serverTaskCI
+ 			));
++			task.task(packingTask);
++
++			const serverTask = task.define(`vscode-${type}${dashed(platform)}${dashed(arch)}${dashed(minified)}`, task.series(
++				prepackTask,
++				packingTask,
++			));
+ 			task.task(serverTask);
+ 		});
+ 	});
+diff --git a/build/gulpfile.vscode.ts b/build/gulpfile.vscode.ts
+index accd13d..b0bca6c 100644
+--- a/build/gulpfile.vscode.ts
++++ b/build/gulpfile.vscode.ts
+@@ -24,12 +24,10 @@ import { getProductionDependencies } from './lib/dependencies.ts';
+ import { config } from './lib/electron.ts';
+ import { createAsar } from './lib/asar.ts';
+ import minimist from 'minimist';
+-import { compileNonNativeExtensionsBuildTask, compileNativeExtensionsBuildTask, compileAllExtensionsBuildTask, compileExtensionMediaBuildTask, cleanExtensionsBuildTask, compileCopilotExtensionBuildTask } from './gulpfile.extensions.ts';
++import { compileNonNativeExtensionsBuildTask, compileNativeExtensionsBuildTask, compileAllExtensionsBuildTask, compileExtensionMediaBuildTask, cleanExtensionsBuildTask } from './gulpfile.extensions.ts';
+ import { checkApiProposalNamesTask, copyCodiconsTask } from './lib/compilation.ts';
+-import { ensureCopilotPlatformPackage, getCopilotExcludeFilter, getCopilotRuntimePrebuildFiles, getCopilotRuntimeVersion, getCopilotTgrepExcludeFilter, getRipgrepExcludeFilter, prepareBuiltInCopilotRipgrepShim, renderCopilotShimLauncher } from './lib/copilot.ts';
++import { getRipgrepExcludeFilter } from './lib/copilot.ts';
+ import { ensureOSProxyResolverPlatformPackage, getOSProxyResolverExcludeFilter, getOSProxyResolverPlatformFiles } from './lib/osProxyResolver.ts';
+-import { readAgentSdkResults } from './agent-sdk/common.ts';
+-import { readDictationRuntimeResults } from './dictation-runtime/common.ts';
+ import { promisify } from 'util';
+ import globCallback from 'glob';
+ import rceditCallback from 'rcedit';
+@@ -42,24 +40,8 @@ const glob = promisify(globCallback);
+ const rcedit = promisify(rceditCallback);
+ const root = path.dirname(import.meta.dirname);
+ const commit = getVersion(root);
+-const packageLock = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8')) as {
+-	readonly packages?: Readonly<Record<string, { readonly version?: string }>>;
+-};
+-const copilotRuntimeVersion = getCopilotRuntimeVersion(path.join(root, 'node_modules'));
+-if (packageJson.copilotRuntimeVersion !== copilotRuntimeVersion) {
+-	throw new Error(`package.json declares Copilot runtime ${packageJson.copilotRuntimeVersion}, but @github/copilot-sdk bundles ${copilotRuntimeVersion}.`);
+-}
+-
+-function getLockedPackageVersion(packageName: string): string {
+-	const version = packageLock.packages?.[`node_modules/${packageName}`]?.version;
+-	if (!version) {
+-		throw new Error(`Package ${packageName} is missing a version in package-lock.json.`);
+-	}
+ 
+-	return version;
+-}
+-
+-const sourceMappingURLBase = `https://main.vscode-cdn.net/sourcemaps/${commit}`;
++const sourceMappingURLBase = `https://github.com/VSCodium/sourcemaps/releases/download/${product.quality}-${commit}`;
+ const isCI = !!process.env['CI'] || !!process.env['BUILD_ARTIFACTSTAGINGDIRECTORY'] || !!process.env['GITHUB_WORKSPACE'];
+ const useCdnSourceMapsForPackagingTasks = isCI;
+ const stripSourceMapsInPackagingTasks = isCI;
+@@ -193,29 +175,12 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
+ 		let productJsonContents: string;
+ 		const productJsonStream = gulp.src(['product.json'], { base: '.' })
+ 			.pipe(jsonEditor((json: Record<string, unknown>) => {
++				json.serverDownloadUrlTemplate = 'https://github.com/VSCodium/vscodium/releases/download/1.143.17232/vscodium-reh-${os}-${arch}-1.143.17232.tar.gz';
+ 				json.commit = commit;
+ 				json.nlsMetadataHash = computeNLSMetadataHash(path.join(import.meta.dirname, '..', out), commit);
+ 				json.date = readISODate(out);
+ 				json.checksums = checksums;
+ 				json.version = version;
+-				json.copilotVersions = {
+-					runtime: copilotRuntimeVersion,
+-					sdk: getLockedPackageVersion('@github/copilot-sdk'),
+-				};
+-				// Stamp agentSdks from the per-platform results file produced
+-				// by `build/agent-sdk/produce.ts` (an earlier pipeline step).
+-				// Local dev: file absent → empty → not stamped.
+-				const agentSdks = readAgentSdkResults();
+-				if (Object.keys(agentSdks).length > 0) {
+-					json.agentSdks = agentSdks;
+-				}
+-				// Stamp dictationRuntime from the per-platform results file
+-				// produced by `build/dictation-runtime/produce.ts`. Local dev /
+-				// unsupported target: file absent → undefined → not stamped.
+-				const dictationRuntime = readDictationRuntimeResults();
+-				if (dictationRuntime) {
+-					json.dictationRuntime = dictationRuntime;
+-				}
+ 				return json;
+ 			}))
+ 			.pipe(es.through(function (file) {
+@@ -244,13 +209,9 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
+ 			.pipe(filter(depFilterPattern))
+ 			.pipe(util.cleanNodeModules(path.join(import.meta.dirname, '.moduleignore')))
+ 			.pipe(util.cleanNodeModules(path.join(import.meta.dirname, `.moduleignore.${process.platform}`)));
+-		ensureCopilotPlatformPackage(platform, arch);
+-		const copilotRuntimePrebuilds = gulp.src(getCopilotRuntimePrebuildFiles(platform, arch), { base: '.', dot: true, allowEmpty: true });
+ 		ensureOSProxyResolverPlatformPackage(platform, arch);
+ 		const osProxyResolverPlatformPackage = gulp.src(getOSProxyResolverPlatformFiles(platform, arch), { base: '.', dot: true, allowEmpty: true });
+-		const deps = es.merge(cleanedDeps, copilotRuntimePrebuilds, osProxyResolverPlatformPackage)
+-			.pipe(filter(getCopilotExcludeFilter(platform, arch)))
+-			.pipe(filter(getCopilotTgrepExcludeFilter(platform, arch)))
++		const deps = es.merge(cleanedDeps, osProxyResolverPlatformPackage)
+ 			.pipe(filter(getRipgrepExcludeFilter(platform, arch)))
+ 			.pipe(filter(getFoundryLocalExcludeFilter()))
+ 			.pipe(filter(getOSProxyResolverExcludeFilter(platform, arch)))
+@@ -260,8 +221,6 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
+ 			.pipe(createAsar(path.join(process.cwd(), 'node_modules'), [
+ 				'**/*.node',
+ 				'**/@vscode/ripgrep-universal/bin/**',
+-				// The SDK runtime wrapper and native module must remain adjacent on disk.
+-				'**/@github/copilot-sdk-{darwin,linux,linuxmusl,win32}-*/**',
+ 				// The Dev Container CLI is spawned as an external Node process,
+ 				// so its bundled entrypoint must be available outside the ASAR.
+ 				'**/@devcontainers/cli/**',
+@@ -278,7 +237,7 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
+ 				// and node-pty blocks the pty host on `ConnectNamedPipe`.
+ 				'**/node-pty/package.json',
+ 				'**/*.wasm',
+-				'**/@vscode/vsce-sign/bin/*',
++				'**/@vscodium/vsce-sign/bin/*',
+ 			], [
+ 				'**/*.mk',
+ 			], [
+@@ -288,6 +247,7 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
+ 				// real files under `node_modules`. Keep them duplicated out of the archive.
+ 				'node_modules/@vscode/sandbox-runtime/**', // includes its nested `commander`
+ 				'node_modules/@pondwader/socks5-server/**',
++				'node_modules/semver/**',
+ 				'node_modules/shell-quote/**',
+ 				'node_modules/zod/**'
+ 			], 'node_modules.asar'));
+@@ -345,7 +305,7 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
+ 			const shortcut = gulp.src('resources/darwin/bin/code.sh')
+ 				.pipe(replace('@@APPNAME@@', product.applicationName))
+ 				.pipe(replace('@@NAME@@', product.nameShort))
+-				.pipe(rename('bin/code'));
++				.pipe(rename('bin/' + product.applicationName));
+ 			const policyDest = gulp.src('.build/policies/darwin/**', { base: '.build/policies/darwin' })
+ 				.pipe(rename(f => f.dirname = `policies/${f.dirname}`));
+ 			all = es.merge(all, shortcut, policyDest);
+@@ -420,20 +380,6 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
+ 				.pipe(replace('@@VERSIONFOLDER@@', versionedResourcesFolder ? `${versionedResourcesFolder}\\` : ''))
+ 				.pipe(rename(product.nameShort + '.VisualElementsManifest.xml')));
+ 
+-			// Setup publishes it next to the copilot.exe shim; see build/win32/copilot.iss.
+-			result = es.merge(result, gulp.src('resources/win32/bin/copilot.sh', { base: 'resources/win32' })
+-				.pipe(es.through(function (file) {
+-					file.contents = Buffer.from(renderCopilotShimLauncher(file.contents.toString('utf8'), {
+-						commit: String(commit),
+-						quality: String(quality),
+-						applicationName: product.applicationName,
+-						dataFolderName: product.dataFolderName,
+-						serverDataFolderName: product.serverDataFolderName || '.vscode-remote',
+-					}));
+-					this.emit('data', file);
+-				}))
+-				.pipe(rename(f => { f.dirname = 'bin/copilot-shim'; f.basename = 'copilot'; f.extname = ''; })));
+-
+ 			result = es.merge(result, gulp.src('.build/policies/win32/**', { base: '.build/policies/win32' })
+ 				.pipe(rename(f => f.dirname = `policies/${f.dirname}`)));
+ 
+@@ -514,8 +460,6 @@ function patchWin32DependenciesTask(destinationFolderName: string) {
+ 			glob('**/rg.exe', { cwd }),
+ 			glob('**/tgrep.exe', { cwd }),
+ 			glob('**/*explorer_command*.dll', { cwd }),
+-			// TODO@anthonykim1 Remove once @github/copilot ships OneAuthInterop.dll with complete version information.
+-			glob('**/OneAuthInterop.dll', { cwd }),
+ 		])).flatMap(o => o);
+ 		const packageJson = JSON.parse(await fs.promises.readFile(path.join(cwd, versionedResourcesFolder, 'resources', 'app', 'package.json'), 'utf8'));
+ 		const product = JSON.parse(await fs.promises.readFile(path.join(cwd, versionedResourcesFolder, 'resources', 'app', 'product.json'), 'utf8'));
+@@ -545,23 +489,6 @@ function patchWin32DependenciesTask(destinationFolderName: string) {
+ 	};
+ }
+ 
+-function prepareCopilotRipgrepShimTask(platform: string, arch: string, destinationFolderName: string) {
+-	const outputDir = path.join(path.dirname(root), destinationFolderName);
+-
+-	return async () => {
+-		// On Windows with win32VersionedUpdate, app resources live under a
+-		// commit-hash prefix: {output}/{commitHash}/resources/app/
+-		const versionedResourcesFolder = util.getVersionedResourcesFolder(platform, commit!);
+-		const appBase = platform === 'darwin'
+-			? path.join(outputDir, `${product.nameLong}.app`, 'Contents', 'Resources', 'app')
+-			: path.join(outputDir, versionedResourcesFolder, 'resources', 'app');
+-		const appNodeModulesDir = path.join(appBase, 'node_modules.asar.unpacked');
+-
+-		const builtInCopilotExtensionDir = path.join(appBase, 'extensions', 'copilot');
+-		prepareBuiltInCopilotRipgrepShim(platform, arch, builtInCopilotExtensionDir, appNodeModulesDir);
+-	};
+-}
+-
+ function generateNodeCompileCacheTask(platform: string, destinationFolderName: string) {
+ 	const outputDirectory = path.join(path.dirname(root), destinationFolderName);
+ 
+@@ -578,8 +505,8 @@ const buildRoot = path.dirname(root);
+ const BUILD_TARGETS = [
+ 	{ platform: 'win32', arch: 'x64' },
+ 	{ platform: 'win32', arch: 'arm64' },
+-	{ platform: 'darwin', arch: 'x64', opts: { stats: true } },
+-	{ platform: 'darwin', arch: 'arm64', opts: { stats: true } },
++	{ platform: 'darwin', arch: 'x64' },
++	{ platform: 'darwin', arch: 'arm64' },
+ 	{ platform: 'linux', arch: 'x64' },
+ 	{ platform: 'linux', arch: 'armhf' },
+ 	{ platform: 'linux', arch: 'arm64' },
+@@ -588,7 +515,6 @@ BUILD_TARGETS.forEach(buildTarget => {
+ 	const dashed = (str: string) => (str ? `-${str}` : ``);
+ 	const platform = buildTarget.platform;
+ 	const arch = buildTarget.arch;
+-	const opts = buildTarget.opts;
+ 
+ 	const [vscode, vscodeMin] = ['', 'min'].map(minified => {
+ 		const sourceFolderName = `out-vscode${dashed(minified)}`;
+@@ -597,8 +523,7 @@ BUILD_TARGETS.forEach(buildTarget => {
+ 		const packageTasks: task.Task[] = [
+ 			compileNativeExtensionsBuildTask,
+ 			util.rimraf(path.join(buildRoot, destinationFolderName)),
+-			packageTask(platform, arch, sourceFolderName, destinationFolderName, opts),
+-			prepareCopilotRipgrepShimTask(platform, arch, destinationFolderName)
++			packageTask(platform, arch, sourceFolderName, destinationFolderName),
+ 		];
+ 
+ 		if (platform === 'win32') {
+@@ -621,16 +546,26 @@ BUILD_TARGETS.forEach(buildTarget => {
+ 				minified && useCdnSourceMapsForPackagingTasks ? `${sourceMappingURLBase}/core` : undefined
+ 			)
+ 		);
+-		const vscodeTask = task.define(`vscode${dashed(platform)}${dashed(arch)}${dashed(minified)}`, task.series(
++
++		const prepackTask = task.define(`vscode${dashed(minified)}-prepack`, task.series(
+ 			copyCodiconsTask,
+ 			cleanExtensionsBuildTask,
+ 			compileNonNativeExtensionsBuildTask,
+-			compileCopilotExtensionBuildTask,
+ 			compileExtensionMediaBuildTask,
++		));
++		task.task(prepackTask);
++
++		const packingTask = task.define(`vscode${dashed(platform)}${dashed(arch)}${dashed(minified)}-packing`, task.series(
+ 			writeISODate('out-build'),
+ 			esbuildBundleTask,
+ 			vscodeTaskCI
+ 		));
++		task.task(packingTask);
++
++		const vscodeTask = task.define(`vscode${dashed(platform)}${dashed(arch)}${dashed(minified)}`, task.series(
++			prepackTask,
++			packingTask,
++		));
+ 		task.task(vscodeTask);
+ 
+ 		return vscodeTask;
+diff --git a/build/win32/i18n/messages.en.isl b/build/win32/i18n/messages.en.isl
+index e87e4dd..90100e1 100644
+--- a/build/win32/i18n/messages.en.isl
++++ b/build/win32/i18n/messages.en.isl
+@@ -14,7 +14,7 @@ RunAfter=Run %1 after installation
+ Other=Other:
+ SourceFile=%1 Source File
+ OpenWithCodeContextMenu=Open w&ith %1
+-UpdatingVisualStudioCode=Updating Visual Studio Code...
++UpdatingVisualStudioCode=Updating VSCodium...
+ CopilotCliPageCaption=GitHub Copilot CLI
+ CopilotCliPageDescription=Use GitHub Copilot from any terminal with the copilot command.
+ CopilotCliPrompt=GitHub Copilot CLI isn't installed on this computer. How would you like to set up the copilot command?
+diff --git a/src/mainImpl.ts b/src/mainImpl.ts
+index 3d34aea..7ef6ea6 100644
+--- a/src/mainImpl.ts
++++ b/src/mainImpl.ts
+@@ -6,6 +6,7 @@
+ import * as path from 'node:path';
+ import * as fs from 'original-fs';
+ import * as os from 'node:os';
++import { createRequire } from 'node:module';
+ import { performance } from 'node:perf_hooks';
+ import { configurePortable } from './bootstrap-node.js';
+ import { bootstrapESM } from './bootstrap-esm.js';
+@@ -20,6 +21,8 @@ import { getUNCHost, addUNCHostToAllowlist } from './vs/base/node/unc.js';
+ import { INLSConfiguration } from './vs/nls.js';
+ import { NativeParsedArgs } from './vs/platform/environment/common/argv.js';
+ 
++const require = createRequire(import.meta.url);
++
+ perf.mark('code/didStartMain');
+ 
+ perf.mark('code/willLoadMainBundle', {
+@@ -229,6 +232,18 @@ async function onReady() {
+ 	}
+ }
+ 
++function resolveUserProduct() {
++	const userProductPath = path.join(userDataPath, 'product.json');
++
++	try {
++		// Assign the product configuration to the global scope
++		const productJson = require(userProductPath);
++
++		globalThis._VSCODE_USER_PRODUCT_JSON = productJson;
++	} catch (ex) {
++	}
++}
++
+ /**
+  * Main startup routine
+  */
+@@ -236,6 +251,8 @@ async function startup(codeCachePath: string | undefined, nlsConfig: INLSConfigu
+ 	process.env['VSCODE_NLS_CONFIG'] = JSON.stringify(nlsConfig);
+ 	process.env['VSCODE_CODE_CACHE_PATH'] = codeCachePath || '';
+ 
++	resolveUserProduct();
++
+ 	// Bootstrap ESM
+ 	perf.mark('code/willBootstrapESM');
+ 	await bootstrapESM();
+@@ -449,16 +466,16 @@ function createDefaultArgvConfigSync(argvConfigPath: string): void {
+ 
+ 		// Default argv content
+ 		const defaultArgvConfigContent = [
+-			'// This configuration file allows you to pass permanent command line arguments to VS Code.',
++			'// This configuration file allows you to pass permanent command line arguments to VSCodium.',
+ 			'// Only a subset of arguments is currently supported to reduce the likelihood of breaking',
+ 			'// the installation.',
+ 			'//',
+ 			'// PLEASE DO NOT CHANGE WITHOUT UNDERSTANDING THE IMPACT',
+ 			'//',
+-			'// NOTE: Changing this file requires a restart of VS Code.',
++			'// NOTE: Changing this file requires a restart of VSCodium.',
+ 			'{',
+ 			'	// Use software rendering instead of hardware accelerated rendering.',
+-			'	// This can help in cases where you see rendering issues in VS Code.',
++			'	// This can help in cases where you see rendering issues in VSCodium.',
+ 			'	// "disable-hardware-acceleration": true',
+ 			'}'
+ 		];
+diff --git a/src/vs/base/common/product.ts b/src/vs/base/common/product.ts
+index 2c732eb..d84ebb6 100644
+--- a/src/vs/base/common/product.ts
++++ b/src/vs/base/common/product.ts
+@@ -152,6 +152,8 @@ export interface IProductConfiguration {
+ 		readonly nlsBaseUrl: string;
+ 		readonly accessSKUs?: string[];
+ 		readonly accessScopes?: string[];
++		readonly itemUrl?: string;
++		readonly latestUrlTemplate?: string;
+ 	};
+ 
+ 	readonly agentSdks?: { readonly [packageId: string]: IAgentSdkProductConfig };
+diff --git a/src/vs/platform/update/common/update.config.contribution.ts b/src/vs/platform/update/common/update.config.contribution.ts
+index f00f77d..6be1522 100644
+--- a/src/vs/platform/update/common/update.config.contribution.ts
++++ b/src/vs/platform/update/common/update.config.contribution.ts
+@@ -63,12 +63,18 @@ configurationRegistry.registerConfiguration({
+ 			description: localize('updateMode', "Configure whether you receive automatic updates. The updates are fetched from a Microsoft online service."),
+ 			deprecationMessage: localize('deprecated', "This setting is deprecated, please use '{0}' instead.", 'update.mode')
+ 		},
++		'update.minReleaseAge': {
++			type: 'integer',
++			default: 120,
++			scope: ConfigurationScope.APPLICATION,
++			description: localize('update.cooldown', "Control how old an update need to be before installing it (in hours)."),
++		},
+ 		'update.enableWindowsBackgroundUpdates': {
+ 			type: 'boolean',
+ 			default: true,
+ 			scope: ConfigurationScope.APPLICATION,
+ 			title: localize('enableWindowsBackgroundUpdatesTitle', "Enable Background Updates"),
+-			description: localize('enableWindowsBackgroundUpdates', "Enable to download and install new VS Code versions in the background."),
++			description: localize('enableWindowsBackgroundUpdates', "Enable to download and install new VSCodium versions in the background."),
+ 			included: isWindows && !isWeb
+ 		},
+ 		'update.showReleaseNotes': {
+diff --git a/src/vs/sessions/browser/workbench.ts b/src/vs/sessions/browser/workbench.ts
+index 538acd3..18edb9e 100644
+--- a/src/vs/sessions/browser/workbench.ts
++++ b/src/vs/sessions/browser/workbench.ts
+@@ -60,7 +60,7 @@ import { NotificationsStatus } from '../../workbench/browser/parts/notifications
+ import { registerNotificationCommands } from '../../workbench/browser/parts/notifications/notificationsCommands.js';
+ import { CommandsRegistry } from '../../platform/commands/common/commands.js';
+ import { NotificationsToasts } from '../../workbench/browser/parts/notifications/notificationsToasts.js';
+-import { COMPACT_NOTIFICATION_ROW_HEIGHT, DEFAULT_NOTIFICATION_ROW_HEIGHT, setNotificationRowHeight } from '../../workbench/browser/parts/notifications/notificationsViewer.js';
++import { setNotificationRowHeight } from '../../workbench/browser/parts/notifications/notificationsViewer.js';
+ import { IMarkdownRendererService } from '../../platform/markdown/browser/markdownRenderer.js';
+ import { EditorMarkdownCodeBlockRenderer } from '../../editor/browser/widget/markdownRenderer/browser/editorMarkdownCodeBlockRenderer.js';
+ import { SyncDescriptor } from '../../platform/instantiation/common/descriptors.js';
+@@ -83,8 +83,8 @@ import { ICustomViewDescriptor } from '../services/customView/browser/customView
+ import { ISessionsSetUpService } from './sessionsSetUpService.js';
+ import { AGENTS_FLOATING_PANEL_GAP } from '../common/layoutConstants.js';
+ import { ITelemetryService } from '../../platform/telemetry/common/telemetry.js';
++import { FONT } from '../../base/common/font.js';
+ 
+-const PHONE_NOTIFICATION_ROW_HEIGHT = 44;
+ const SESSIONS_SIDE_PANE_DIVIDER_CLASS = 'sessions-side-pane-divider';
+ 
+ type SessionsWindowLayoutEvent = {
+@@ -1088,9 +1088,9 @@ export abstract class Workbench extends Disposable implements IAgentWorkbenchLay
+ 
+ 	private registerNotificationRowHeight(): void {
+ 		this._register(autorun(reader => {
+-			setNotificationRowHeight(this.layoutPolicy.isPhoneLayout.read(reader) ? PHONE_NOTIFICATION_ROW_HEIGHT : COMPACT_NOTIFICATION_ROW_HEIGHT);
++			setNotificationRowHeight(this.layoutPolicy.isPhoneLayout.read(reader) ? FONT.sidebarSize44 : FONT.sidebarSize34);
+ 		}));
+-		this._register(toDisposable(() => setNotificationRowHeight(DEFAULT_NOTIFICATION_ROW_HEIGHT)));
++		this._register(toDisposable(() => setNotificationRowHeight(FONT.sidebarSize42)));
+ 	}
+ 
+ 	private createPartContainer(id: string, role: string, classes: string[]): HTMLElement {
+diff --git a/src/vs/workbench/browser/media/style.css b/src/vs/workbench/browser/media/style.css
+index c6bd172..18246cd 100644
+--- a/src/vs/workbench/browser/media/style.css
++++ b/src/vs/workbench/browser/media/style.css
+@@ -9,24 +9,24 @@
+ 
+ /* Font Families (with CJK support) */
+ 
+-.monaco-workbench.mac { font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+-.monaco-workbench.mac:lang(zh-Hans) { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif; }
+-.monaco-workbench.mac:lang(zh-Hant) { font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", sans-serif; }
+-.monaco-workbench.mac:lang(ja) { font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic Pro", sans-serif; }
+-.monaco-workbench.mac:lang(ko) { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Nanum Gothic", "AppleGothic", sans-serif; }
+-
+-.monaco-workbench.windows { font-family: "Segoe WPC", "Segoe UI", sans-serif; }
+-.monaco-workbench.windows:lang(zh-Hans) { font-family: "Segoe WPC", "Segoe UI", "Microsoft YaHei", sans-serif; }
+-.monaco-workbench.windows:lang(zh-Hant) { font-family: "Segoe WPC", "Segoe UI", "Microsoft Jhenghei", sans-serif; }
+-.monaco-workbench.windows:lang(ja) { font-family: "Segoe WPC", "Segoe UI", "Yu Gothic UI", "Meiryo UI", sans-serif; }
+-.monaco-workbench.windows:lang(ko) { font-family: "Segoe WPC", "Segoe UI", "Malgun Gothic", "Dotom", sans-serif; }
++.monaco-workbench.mac { --monaco-font: -apple-system, BlinkMacSystemFont, sans-serif; }
++.monaco-workbench.mac:lang(zh-Hans) { --monaco-font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif; }
++.monaco-workbench.mac:lang(zh-Hant) { --monaco-font: -apple-system, BlinkMacSystemFont, "PingFang TC", sans-serif; }
++.monaco-workbench.mac:lang(ja) { --monaco-font: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic Pro", sans-serif; }
++.monaco-workbench.mac:lang(ko) { --monaco-font: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Nanum Gothic", "AppleGothic", sans-serif; }
++
++.monaco-workbench.windows { --monaco-font: "Segoe WPC", "Segoe UI", sans-serif; }
++.monaco-workbench.windows:lang(zh-Hans) { --monaco-font: "Segoe WPC", "Segoe UI", "Microsoft YaHei", sans-serif; }
++.monaco-workbench.windows:lang(zh-Hant) { --monaco-font: "Segoe WPC", "Segoe UI", "Microsoft Jhenghei", sans-serif; }
++.monaco-workbench.windows:lang(ja) { --monaco-font: "Segoe WPC", "Segoe UI", "Yu Gothic UI", "Meiryo UI", sans-serif; }
++.monaco-workbench.windows:lang(ko) { --monaco-font: "Segoe WPC", "Segoe UI", "Malgun Gothic", "Dotom", sans-serif; }
+ 
+ /* Linux: add `system-ui` as first font and not `Ubuntu` to allow other distribution pick their standard OS font */
+-.monaco-workbench.linux { font-family: system-ui, "Ubuntu", "Droid Sans", sans-serif; }
+-.monaco-workbench.linux:lang(zh-Hans) { font-family: system-ui, "Ubuntu", "Droid Sans", "Source Han Sans SC", "Source Han Sans CN", "Source Han Sans", sans-serif; }
+-.monaco-workbench.linux:lang(zh-Hant) { font-family: system-ui, "Ubuntu", "Droid Sans", "Source Han Sans TC", "Source Han Sans TW", "Source Han Sans", sans-serif; }
+-.monaco-workbench.linux:lang(ja) { font-family: system-ui, "Ubuntu", "Droid Sans", "Source Han Sans J", "Source Han Sans JP", "Source Han Sans", sans-serif; }
+-.monaco-workbench.linux:lang(ko) { font-family: system-ui, "Ubuntu", "Droid Sans", "Source Han Sans K", "Source Han Sans JR", "Source Han Sans", "UnDotum", "FBaekmuk Gulim", sans-serif; }
++.monaco-workbench.linux { --monaco-font: system-ui, "Ubuntu", "Droid Sans", sans-serif; }
++.monaco-workbench.linux:lang(zh-Hans) { --monaco-font: system-ui, "Ubuntu", "Droid Sans", "Source Han Sans SC", "Source Han Sans CN", "Source Han Sans", sans-serif; }
++.monaco-workbench.linux:lang(zh-Hant) { --monaco-font: system-ui, "Ubuntu", "Droid Sans", "Source Han Sans TC", "Source Han Sans TW", "Source Han Sans", sans-serif; }
++.monaco-workbench.linux:lang(ja) { --monaco-font: system-ui, "Ubuntu", "Droid Sans", "Source Han Sans J", "Source Han Sans JP", "Source Han Sans", sans-serif; }
++.monaco-workbench.linux:lang(ko) { --monaco-font: system-ui, "Ubuntu", "Droid Sans", "Source Han Sans K", "Source Han Sans JR", "Source Han Sans", "UnDotum", "FBaekmuk Gulim", sans-serif; }
+ 
+ .monaco-workbench.mac { --monaco-monospace-font: "SF Mono", Monaco, Menlo, Courier, monospace; }
+ .monaco-workbench.windows { --monaco-monospace-font: Consolas, "Courier New", monospace; }
+@@ -53,6 +53,8 @@ body {
+ 	z-index: 1;
+ 	overflow: hidden;
+ 	color: var(--vscode-foreground);
++	font-family: var(--vscode-workbench-font-family, var(--monaco-font));
++	font-size: var(--vscode-workbench-font-size, 13px);
+ 
+ 	/* Elevation shadows */
+ 	--vscode-shadow-sm: 0 0 4px rgba(0, 0, 0, 0.08);
+@@ -359,3 +361,43 @@ body {
+ 	outline: 1px dashed var(--vscode-toolbar-hoverOutline);
+ 	outline-offset: -1px;
+ }
++
++
++
++.monaco-workbench .part.sidebar body, .monaco-workbench .part.auxiliarybar body {
++    font-size: calc(var(--vscode-workbench-sidebar-font-size) * 0.846154)
++}
++.monaco-workbench .part.sidebar, .monaco-workbench .part.auxiliarybar {
++    font-size: calc(var(--vscode-workbench-sidebar-font-size) * 1)
++}
++.monaco-workbench .part.sidebar .codicon[class*='codicon-'], .monaco-workbench .part.auxiliarybar .codicon[class*='codicon-'] {
++    font-size: calc(var(--vscode-workbench-sidebar-font-size) * 1.230769)
++}
++.monaco-workbench .part.sidebar .predefined-file-icon[class*='codicon-']::before, .monaco-workbench .part.auxiliarybar .predefined-file-icon[class*='codicon-']::before {
++    width: calc(var(--vscode-workbench-sidebar-font-size) * 1.230769);
++    padding-left: calc(var(--vscode-workbench-sidebar-font-size) * 0.230769);
++    padding-right: calc(var(--vscode-workbench-sidebar-font-size) * 0.230769)
++}
++.monaco-workbench .part.sidebar .select-container:after, .monaco-workbench .part.auxiliarybar .select-container:after {
++    font-size: calc(var(--vscode-workbench-sidebar-font-size) * 1.230769);
++    width: calc(var(--vscode-workbench-sidebar-font-size) * 1.230769);
++    height: calc(var(--vscode-workbench-sidebar-font-size) * 1.230769);
++    line-height: calc(var(--vscode-workbench-sidebar-font-size) * 1.230769);
++    right: calc(var(--vscode-workbench-sidebar-font-size) * 0.307692)
++}
++.monaco-workbench .part.sidebar [tabindex="0"]:focus, .monaco-workbench .part.sidebar [tabindex="-1"]:focus, .monaco-workbench .part.sidebar .synthetic-focus, .monaco-workbench .part.sidebar select:focus, .monaco-workbench .part.sidebar input[type="button"]:focus, .monaco-workbench .part.sidebar input[type="text"]:focus, .monaco-workbench .part.sidebar button:focus, .monaco-workbench .part.sidebar textarea:focus, .monaco-workbench .part.sidebar input[type="search"]:focus, .monaco-workbench .part.sidebar input[type="checkbox"]:focus, .monaco-workbench .part.auxiliarybar [tabindex="0"]:focus, .monaco-workbench .part.auxiliarybar [tabindex="-1"]:focus, .monaco-workbench .part.auxiliarybar .synthetic-focus, .monaco-workbench .part.auxiliarybar select:focus, .monaco-workbench .part.auxiliarybar input[type="button"]:focus, .monaco-workbench .part.auxiliarybar input[type="text"]:focus, .monaco-workbench .part.auxiliarybar button:focus, .monaco-workbench .part.auxiliarybar textarea:focus, .monaco-workbench .part.auxiliarybar input[type="search"]:focus, .monaco-workbench .part.auxiliarybar input[type="checkbox"]:focus {
++    outline-width: calc(var(--vscode-workbench-sidebar-font-size) * 0.076923);
++    outline-offset: calc(var(--vscode-workbench-sidebar-font-size) * -0.076923)
++}
++.monaco-workbench .part.sidebar input[type="checkbox"]:focus, .monaco-workbench .part.auxiliarybar input[type="checkbox"]:focus {
++    outline-offset: calc(var(--vscode-workbench-sidebar-font-size) * 0.153846)
++}
++.monaco-workbench .part.sidebar .monaco-list:not(.element-focused):not(:active):focus:before, .monaco-workbench .part.auxiliarybar .monaco-list:not(.element-focused):not(:active):focus:before {
++    outline: calc(var(--vscode-workbench-sidebar-font-size) * 0.076923) solid;
++    outline-width: calc(var(--vscode-workbench-sidebar-font-size) * 0.076923);
++    outline-offset: calc(var(--vscode-workbench-sidebar-font-size) * -0.076923)
++}
++.monaco-workbench .part.sidebar .monaco-action-bar:not(.vertical) .action-item .action-label:hover:not(.disabled), .monaco-workbench .part.auxiliarybar .monaco-action-bar:not(.vertical) .action-item .action-label:hover:not(.disabled) {
++    outline: calc(var(--vscode-workbench-sidebar-font-size) * 0.076923) dashed var(--vscode-toolbar-hoverOutline);
++    outline-offset: calc(var(--vscode-workbench-sidebar-font-size) * -0.076923)
++}
+\ No newline at end of file
+diff --git a/src/vs/workbench/browser/parts/activitybar/activitybarPart.ts b/src/vs/workbench/browser/parts/activitybar/activitybarPart.ts
+index e8edbe1..f6512c7 100644
+--- a/src/vs/workbench/browser/parts/activitybar/activitybarPart.ts
++++ b/src/vs/workbench/browser/parts/activitybar/activitybarPart.ts
+@@ -41,11 +41,13 @@ import { IWorkbenchEnvironmentService } from '../../../services/environment/comm
+ import { IViewsService } from '../../../services/views/common/viewsService.js';
+ import { SwitchCompositeViewAction } from '../compositeBarActions.js';
+ import { IHostService } from '../../../services/host/browser/host.js';
++import { FONT, getFontSize, updateActivityBarSize } from '../../../../base/common/font.js';
+ 
+ export class ActivitybarPart extends Part {
+ 
+ 	static readonly ACTION_HEIGHT = 48;
+ 	static readonly COMPACT_ACTION_HEIGHT = 28;
++	static readonly COMPACT_ACTION_HEIGHT_RATIO = 28/48;
+ 
+ 	static readonly ACTIVITYBAR_WIDTH = 48;
+ 	static readonly COMPACT_ACTIVITYBAR_WIDTH = 36;
+@@ -54,6 +56,7 @@ export class ActivitybarPart extends Part {
+ 	static readonly FLOATING_ACTION_HEIGHT = 36;
+ 	static readonly FLOATING_ACTIVITYBAR_WIDTH = 36;
+ 	static readonly FLOATING_COMPACT_ACTIVITYBAR_WIDTH = 28;
++	static readonly FLOATING_COMPACT_ACTIVITYBAR_WIDTH_RATIO = 28/36;
+ 
+ 	/**
+ 	 * Vertical gap between activity bar items at the default size under the floating
+@@ -107,22 +110,22 @@ export class ActivitybarPart extends Part {
+ 	private get baseWidth(): number {
+ 		if (this.layoutService.isFloatingPanelsEnabled()) {
+ 			if (this._isCompact) {
+-				return ActivitybarPart.FLOATING_COMPACT_ACTIVITYBAR_WIDTH;
++				return FONT.activityBarSize36 * ActivitybarPart.FLOATING_COMPACT_ACTIVITYBAR_WIDTH_RATIO;
+ 			}
+-			return ActivitybarPart.FLOATING_ACTIVITYBAR_WIDTH;
++			return FONT.activityBarSize36;
+ 		}
+-		return this._isCompact ? ActivitybarPart.COMPACT_ACTIVITYBAR_WIDTH : ActivitybarPart.ACTIVITYBAR_WIDTH;
++		return this._isCompact ? FONT.activityBarSize36 : FONT.activityBarSize48;
+ 	}
+ 
+ 	/** The action (item) height that drives visible item sizing. */
+ 	private get actionHeight(): number {
+ 		if (this._isCompact) {
+-			return ActivitybarPart.COMPACT_ACTION_HEIGHT;
++			return FONT.activityBarSize48 * ActivitybarPart.COMPACT_ACTION_HEIGHT_RATIO;
+ 		}
+ 		if (this.layoutService.isFloatingPanelsEnabled()) {
+-			return ActivitybarPart.FLOATING_ACTION_HEIGHT;
++			return FONT.activityBarSize36;
+ 		}
+-		return ActivitybarPart.ACTION_HEIGHT;
++		return FONT.activityBarSize48;
+ 	}
+ 
+ 	/**
+@@ -135,7 +138,7 @@ export class ActivitybarPart extends Part {
+ 			return 0;
+ 		}
+ 
+-		return this.layoutService.isModernUICompact() ? ActivitybarPart.FLOATING_COMPACT_ACTION_GAP : ActivitybarPart.FLOATING_ACTION_GAP;
++		return this.layoutService.isModernUICompact() ? FONT.activityBarSize4 : FONT.activityBarSize8;
+ 	}
+ 
+ 	/**
+@@ -155,7 +158,7 @@ export class ActivitybarPart extends Part {
+ 
+ 		// The cluster perimeter on the window side, plus the rail's own lane beside the icon
+ 		// column, where the primary side bar meets it flush.
+-		const lane = this.layoutService.isModernUICompact() ? ActivitybarPart.FLOATING_COMPACT_LANE : ActivitybarPart.FLOATING_LANE;
++		const lane = this.layoutService.isModernUICompact() ? FONT.activityBarSize4 : FONT.activityBarSize8;
+ 		return getFloatingPanelOuterMargin(this.layoutService) + lane
+ 			+ (this.needsFloatingLeadingGap ? getFloatingPanelMargin(this.layoutService) : 0);
+ 	}
+@@ -230,6 +233,15 @@ export class ActivitybarPart extends Part {
+ 				this._onDidChange.fire(undefined);
+ 			}
+ 		}));
++
++		this._register(configurationService.onDidChangeConfiguration(e => {
++			if (e.affectsConfiguration('workbench.activityBar.experimental.fontFamily') || e.affectsConfiguration('workbench.activityBar.experimental.fontSize')) {
++				this.applyActivityBarFontFamily();
++				this.applyActivityBarFontSize();
++				this.recreateCompositeBar();
++				this._onDidChange.fire(undefined); // Signal grid that size constraints changed
++			}
++		}));
+ 	}
+ 
+ 	private updateCompactStyle(): void {
+@@ -240,7 +252,7 @@ export class ActivitybarPart extends Part {
+ 			this.element.style.setProperty('--activity-bar-width', `${this.baseWidth}px`);
+ 			this.element.style.setProperty('--activity-bar-action-height', `${this.actionHeight}px`);
+ 			this.element.style.setProperty('--activity-bar-action-gap', `${this.actionGap}px`);
+-			this.element.style.setProperty('--activity-bar-icon-size', `${this._isCompact ? ActivitybarPart.COMPACT_ICON_SIZE : ActivitybarPart.ICON_SIZE}px`);
++			this.element.style.setProperty('--activity-bar-icon-size', `${this._isCompact ? FONT.activityBarSize16 : FONT.activityBarSize24}px`);
+ 		}
+ 	}
+ 
+@@ -261,7 +273,7 @@ export class ActivitybarPart extends Part {
+ 
+ 	private createCompositeBar(): PaneCompositeBar {
+ 		const compositeSize = this.compositeSize;
+-		const iconSize = this._isCompact ? ActivitybarPart.COMPACT_ICON_SIZE : ActivitybarPart.ICON_SIZE;
++		const iconSize = this._isCompact ? FONT.activityBarSize16 : FONT.activityBarSize24;
+ 
+ 		return this.instantiationService.createInstance(ActivityBarCompositeBar, this.location, {
+ 			partContainerClass: 'activitybar',
+@@ -296,6 +308,10 @@ export class ActivitybarPart extends Part {
+ 		this.element = parent;
+ 		this.content = append(this.element, $('.content'));
+ 
++		// Apply font settings before show() so composite bar uses correct sizes
++		this.applyActivityBarFontFamily(parent);
++		this.applyActivityBarFontSize(parent);
++
+ 		this.updateCompactStyle();
+ 
+ 		if (this.layoutService.isVisible(Parts.ACTIVITYBAR_PART)) {
+@@ -305,6 +321,38 @@ export class ActivitybarPart extends Part {
+ 		return this.content;
+ 	}
+ 
++	private applyActivityBarFontFamily(container?: HTMLElement): void {
++		const target = container ?? this.getContainer();
++		if (!target) {
++			return;
++		}
++
++		const family = this.configurationService.getValue<string>('workbench.activityBar.experimental.fontFamily');
++
++		if (family) {
++			target.style.setProperty('--vscode-workbench-activitybar-font-family', family);
++		} else {
++			target.style.removeProperty('--vscode-workbench-activitybar-font-family');
++		}
++
++		this._onDidChange.fire(undefined); // Signal grid that size constraints changed
++	}
++
++	private applyActivityBarFontSize(container?: HTMLElement): void {
++		const target = container ?? this.getContainer();
++		if (!target) {
++			return;
++		}
++
++		const configuredSize = getFontSize(this.configurationService, 'workbench.activityBar.experimental.fontSize', FONT.defaultActivityBarSize);
++
++		updateActivityBarSize(configuredSize);
++
++		target.style.setProperty('--vscode-workbench-activitybar-font-size', `${FONT.activityBarSize}px`);
++
++		this._onDidChange.fire(undefined); // Signal grid that size constraints changed
++	}
++
+ 	getPinnedPaneCompositeIds(): string[] {
+ 		return this.compositeBar.value?.getPinnedPaneCompositeIds() ?? [];
+ 	}
+diff --git a/src/vs/workbench/browser/parts/editor/multiEditorTabsControl.ts b/src/vs/workbench/browser/parts/editor/multiEditorTabsControl.ts
+index aeed0c4..54bf3bd 100644
+--- a/src/vs/workbench/browser/parts/editor/multiEditorTabsControl.ts
++++ b/src/vs/workbench/browser/parts/editor/multiEditorTabsControl.ts
+@@ -4,6 +4,7 @@
+  *--------------------------------------------------------------------------------------------*/
+ 
+ import './media/multieditortabscontrol.css';
++import { FONT } from '../../../../base/common/font.js';
+ import { isLinux, isMacintosh, isWindows } from '../../../../base/common/platform.js';
+ import { shorten } from '../../../../base/common/labels.js';
+ import { EditorResourceAccessor, Verbosity, IEditorPartOptions, SideBySideEditor, DEFAULT_EDITOR_ASSOCIATION, EditorInputCapabilities, IUntypedEditorInput, preventEditorClose, EditorCloseMethod, EditorsOrder, IToolbarActions } from '../../../common/editor.js';
+@@ -59,6 +60,7 @@ import { IReadonlyEditorGroupModel } from '../../../common/editor/editorGroupMod
+ import { IHostService } from '../../../services/host/browser/host.js';
+ import { BugIndicatingError } from '../../../../base/common/errors.js';
+ import { applyDragImage } from '../../../../base/browser/ui/dnd/dnd.js';
++import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
+ 
+ interface IEditorInputLabel {
+ 	readonly editor: EditorInput;
+@@ -95,12 +97,16 @@ export class MultiEditorTabsControl extends EditorTabsControl {
+ 		large: 10 as const
+ 	};
+ 
+-	private static readonly TAB_WIDTH = {
+-		compact: 38 as const,
+-		shrink: 80 as const,
+-		fit: 120 as const
+-	};
+-	private static readonly MODERN_UI_COMPACT_PINNED_TAB_WIDTH = 28 as const;
++	private static get TAB_WIDTH() {
++		return {
++			compact: FONT.tabsSize38,
++			shrink: FONT.tabsSize80,
++			fit: FONT.tabsSize120
++		};
++	}
++	private static get MODERN_UI_COMPACT_PINNED_TAB_WIDTH() {
++		return FONT.tabsSize28;
++	}
+ 
+ 	private static readonly DRAG_OVER_OPEN_TAB_THRESHOLD = 1500;
+ 
+@@ -170,8 +176,9 @@ export class MultiEditorTabsControl extends EditorTabsControl {
+ 		@IEditorResolverService editorResolverService: IEditorResolverService,
+ 		@IHostService hostService: IHostService,
+ 		@IMenuService menuService: IMenuService,
++		@IConfigurationService configurationService: IConfigurationService,
+ 	) {
+-		super(parent, editorPartsView, groupsView, groupView, tabsModel, menuIds, breadcrumbsInHeader, useModernUITabs, contextMenuService, instantiationService, contextKeyService, keybindingService, notificationService, quickInputService, themeService, editorResolverService, hostService, menuService);
++		super(parent, editorPartsView, groupsView, groupView, tabsModel, menuIds, breadcrumbsInHeader, useModernUITabs, contextMenuService, instantiationService, contextKeyService, keybindingService, notificationService, quickInputService, themeService, editorResolverService, hostService, menuService, configurationService);
+ 
+ 		// Resolve the correct path library for the OS we are on
+ 		// If we are connected to remote, this accounts for the
+diff --git a/src/vs/workbench/browser/parts/statusbar/statusbarPart.ts b/src/vs/workbench/browser/parts/statusbar/statusbarPart.ts
+index 2ac7bd0..3cc3c2f 100644
+--- a/src/vs/workbench/browser/parts/statusbar/statusbarPart.ts
++++ b/src/vs/workbench/browser/parts/statusbar/statusbarPart.ts
+@@ -39,6 +39,7 @@ import { IView } from '../../../../base/browser/ui/grid/grid.js';
+ import { isManagedHoverTooltipHTMLElement, isManagedHoverTooltipMarkdownString } from '../../../../base/browser/ui/hover/hover.js';
+ import { IHostService } from '../../../services/host/browser/host.js';
+ import { CodeWindow, mainWindow } from '../../../../base/browser/window.js';
++import { FONT, getFontSize, updateStatusBarSize } from '../../../../base/common/font.js';
+ 
+ export interface IStatusbarEntryContainer extends IDisposable {
+ 
+@@ -121,7 +122,7 @@ interface IPendingStatusbarEntry {
+ 
+ class StatusbarPart extends Part implements IStatusbarEntryContainer {
+ 
+-	static readonly HEIGHT = 22;
++	static get HEIGHT() { return FONT.statusBarSize22; }
+ 
+ 	/**
+ 	 * Vertical padding reserved around the main status bar under the floating panels
+@@ -185,6 +186,15 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
+ 	) {
+ 		super(id, { hasTitle: false }, themeService, storageService, layoutService);
+ 
++		this._register(configurationService.onDidChangeConfiguration(e => {
++			if (e.affectsConfiguration('workbench.statusBar.experimental.fontFamily')) {
++				this.applyStatusBarFontFamily();
++			}
++			if (e.affectsConfiguration('workbench.statusBar.experimental.fontSize')) {
++				this.applyStatusBarFontSize();
++			}
++		}));
++
+ 		this.viewModel = this._register(new StatusbarViewModel(storageService));
+ 		this.onDidChangeEntryVisibility = this.viewModel.onDidChangeEntryVisibility;
+ 
+@@ -479,9 +489,42 @@ class StatusbarPart extends Part implements IStatusbarEntryContainer {
+ 		// Initial status bar entries
+ 		this.createInitialStatusbarEntries();
+ 
++		this.applyStatusBarFontFamily(this.element);
++		this.applyStatusBarFontSize(this.element);
++
+ 		return this.element;
+ 	}
+ 
++	private applyStatusBarFontFamily(container?: HTMLElement): void {
++		const target = container ?? this.getContainer();
++		if (!target) {
++			return;
++		}
++		const family = this.configurationService.getValue<string>('workbench.statusBar.experimental.fontFamily');
++		if (family) {
++			target.style.setProperty('--vscode-workbench-statusbar-font-family', family);
++		} else {
++			target.style.removeProperty('--vscode-workbench-statusbar-font-family');
++		}
++
++		this._onDidChange.fire(undefined); // Signal grid that size constraints changed
++	}
++
++	private applyStatusBarFontSize(container?: HTMLElement): void {
++		const target = container ?? this.getContainer();
++		if (!target) {
++			return;
++		}
++
++		const configuredSize = getFontSize(this.configurationService, 'workbench.statusBar.experimental.fontSize', FONT.defaultStatusBarSize);
++
++		updateStatusBarSize(configuredSize);
++
++		target.style.setProperty('--vscode-workbench-statusbar-font-size', `${FONT.statusBarSize}px`);
++
++		this._onDidChange.fire(undefined); // Signal grid that size constraints changed
++	}
++
+ 	private createInitialStatusbarEntries(): void {
+ 
+ 		// Add items in order according to alignment
+@@ -835,7 +878,7 @@ export class AuxiliaryStatusbarPart extends StatusbarPart implements IAuxiliaryS
+ 
+ 	private static COUNTER = 1;
+ 
+-	readonly height = StatusbarPart.HEIGHT;
++	get height() { return StatusbarPart.HEIGHT; }
+ 
+ 	constructor(
+ 		readonly container: HTMLElement,
+diff --git a/src/vs/workbench/browser/workbench.contribution.ts b/src/vs/workbench/browser/workbench.contribution.ts
+index 75c746c..84073f3 100644
+--- a/src/vs/workbench/browser/workbench.contribution.ts
++++ b/src/vs/workbench/browser/workbench.contribution.ts
+@@ -550,7 +550,7 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
+ 				'type': 'boolean',
+ 				tags: ['experimental'],
+ 				'description': localize('enableNaturalLanguageSearch', "Controls whether the command palette should include similar commands. You must have an extension installed that provides Natural Language support."),
+-				'default': true
++				'default': false
+ 			},
+ 			'workbench.quickOpen.closeOnFocusLost': {
+ 				'type': 'boolean',
+@@ -738,6 +738,89 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
+ 				],
+ 				'included': isMacintosh
+ 			},
++			'workbench.experimental.fontFamily': {
++				type: 'string',
++				description: localize('workbench.fontFamily', "Controls the font family in the workbench."),
++				'tags': ['experimental']
++			},
++			'workbench.experimental.fontSize': {
++				type: 'number',
++				default: 13,
++				minimum: 6,
++				maximum: 32,
++				markdownDescription: localize('workbench.fontSize', "Controls the font size in pixels for the workbench."),
++				'tags': ['accessibility', 'experimental']
++			},
++			'workbench.activityBar.experimental.fontFamily': {
++				type: 'string',
++				default: '',
++				markdownDescription: localize('activityBarFontFamily', "Controls the font family for the activity bar."),
++				'tags': ['accessibility', 'experimental']
++			},
++			'workbench.activityBar.experimental.fontSize': {
++				type: 'number',
++				default: 16,
++				minimum: 6,
++				maximum: 32,
++				markdownDescription: localize('activityBarFontSize', "Controls the font size in pixels for the activity bar."),
++				'tags': ['accessibility', 'experimental']
++			},
++			'workbench.bottomPane.experimental.fontFamily': {
++				type: 'string',
++				default: '',
++				markdownDescription: localize('bottomPaneFontFamily', "Controls the font family for the bottom panel."),
++				'tags': ['accessibility', 'experimental']
++			},
++			'workbench.bottomPane.experimental.fontSize': {
++				type: 'number',
++				default: 13,
++				minimum: 6,
++				maximum: 32,
++				markdownDescription: localize('bottomPaneFontSize', "Controls the font size in pixels for the bottom panel."),
++				'tags': ['accessibility', 'experimental']
++			},
++			'workbench.sideBar.experimental.fontFamily': {
++				type: 'string',
++				default: '',
++				markdownDescription: localize('sideBarFontFamily', "Controls the font family for the side bars."),
++				'tags': ['accessibility', 'experimental']
++			},
++			'workbench.sideBar.experimental.fontSize': {
++				type: 'number',
++				default: 13,
++				minimum: 6,
++				maximum: 32,
++				markdownDescription: localize('sideBarFontSize', "Controls the font size in pixels for the side bars."),
++				tags: ['accessibility', 'experimental']
++			},
++			'workbench.statusBar.experimental.fontFamily': {
++				type: 'string',
++				default: '',
++				markdownDescription: localize('statusBarFontFamily', "Controls the font family for the status bar."),
++				'tags': ['accessibility', 'experimental']
++			},
++			'workbench.statusBar.experimental.fontSize': {
++				type: 'number',
++				default: 12,
++				minimum: 6,
++				maximum: 32,
++				markdownDescription: localize('statusBarFontSize', "Controls the font size in pixels for the status bar."),
++				'tags': ['accessibility', 'experimental']
++			},
++			'workbench.tabs.experimental.fontFamily': {
++				type: 'string',
++				default: '',
++				markdownDescription: localize('tabsFontFamily', "Controls the font family in editor tabs."),
++				'tags': ['accessibility', 'experimental']
++			},
++			'workbench.tabs.experimental.fontSize': {
++				type: 'number',
++				default: 13,
++				minimum: 6,
++				maximum: 32,
++				markdownDescription: localize('tabsFontSize', "Controls the font size in pixels for editor tabs."),
++				'tags': ['accessibility', 'experimental']
++			},
+ 			'workbench.settings.editor': {
+ 				'type': 'string',
+ 				'enum': ['ui', 'json'],
+@@ -833,7 +916,7 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
+ 			},
+ 			[LayoutSettings.MODERN_UI]: {
+ 				'type': 'boolean',
+-				'default': true,
++				'default': false,
+ 				'description': localize('modernUI', "Controls whether the Modern UI Update is enabled. When on, the side bars and bottom panel are shown as floating cards with rounded corners and gaps, and a set of refreshed workbench styles is applied, matching the Agents window design."),
+ 				experiment: { mode: 'auto' },
+ 			},
+@@ -890,7 +973,7 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
+ 		localize('rootNameShort', "`${rootNameShort}`: shortened name of the workspace without suffixes (e.g. myFolder, myRemoteFolder or myWorkspace)."),
+ 		localize('rootPath', "`${rootPath}`: file path of the opened workspace or folder (e.g. /Users/Development/myWorkspace)."),
+ 		localize('profileName', "`${profileName}`: name of the profile in which the workspace is opened (e.g. Data Science (Profile)). Ignored if default profile is used."),
+-		localize('appName', "`${appName}`: e.g. VS Code."),
++		localize('appName', "`${appName}`: e.g. VSCodium."),
+ 		localize('remoteName', "`${remoteName}`: e.g. SSH"),
+ 		localize('dirty', "`${dirty}`: an indicator for when the active editor has unsaved changes."),
+ 		localize('focusedView', "`${focusedView}`: the name of the view that is currently focused."),
+diff --git a/src/vs/workbench/browser/workbench.ts b/src/vs/workbench/browser/workbench.ts
+index 190ce6f..b2ed41d 100644
+--- a/src/vs/workbench/browser/workbench.ts
++++ b/src/vs/workbench/browser/workbench.ts
+@@ -7,6 +7,7 @@ import './style.js';
+ import { runWhenWindowIdle } from '../../base/browser/dom.js';
+ import { Event, Emitter, setGlobalLeakWarningThreshold } from '../../base/common/event.js';
+ import { RunOnceScheduler, timeout } from '../../base/common/async.js';
++import { getFontSize, updateDefaultSize } from '../../base/common/font.js';
+ import { isFirefox, isSafari, isChrome } from '../../base/browser/browser.js';
+ import { mark } from '../../base/common/performance.js';
+ import { onUnexpectedError, setUnexpectedErrorHandler } from '../../base/common/errors.js';
+@@ -17,7 +18,7 @@ import { IEditorFactoryRegistry, EditorExtensions } from '../common/editor.js';
+ import { getSingletonServiceDescriptors } from '../../platform/instantiation/common/extensions.js';
+ import { Position, Parts, IWorkbenchLayoutService, positionToString } from '../services/layout/browser/layoutService.js';
+ import { IStorageService, WillSaveStateReason, StorageScope, StorageTarget } from '../../platform/storage/common/storage.js';
+-import { IConfigurationChangeEvent, IConfigurationService } from '../../platform/configuration/common/configuration.js';
++import { IConfigurationService } from '../../platform/configuration/common/configuration.js';
+ import { IInstantiationService } from '../../platform/instantiation/common/instantiation.js';
+ import { ServiceCollection } from '../../platform/instantiation/common/serviceCollection.js';
+ import { LifecyclePhase, ILifecycleService, WillShutdownEvent } from '../services/lifecycle/common/lifecycle.js';
+@@ -211,7 +212,17 @@ export class Workbench extends Layout {
+ 	private registerListeners(lifecycleService: ILifecycleService, storageService: IStorageService, configurationService: IConfigurationService, hostService: IHostService, dialogService: IDialogService): void {
+ 
+ 		// Configuration changes
+-		this._register(configurationService.onDidChangeConfiguration(e => this.updateFontAliasing(e, configurationService)));
++		this._register(configurationService.onDidChangeConfiguration(e => {
++			if (e.affectsConfiguration('workbench.fontAliasing')) {
++				this.updateFontAliasing(configurationService);
++			}
++			if (e.affectsConfiguration('workbench.experimental.fontFamily')) {
++				this.updateFontFamily(configurationService);
++			}
++			if (e.affectsConfiguration('workbench.experimental.fontSize')) {
++				this.updateFontSize(configurationService);
++			}
++		}));
+ 
+ 		// Font Info
+ 		if (isNative) {
+@@ -248,15 +259,11 @@ export class Workbench extends Layout {
+ 	}
+ 
+ 	private fontAliasing: 'default' | 'antialiased' | 'none' | 'auto' | undefined;
+-	private updateFontAliasing(e: IConfigurationChangeEvent | undefined, configurationService: IConfigurationService) {
++	private updateFontAliasing(configurationService: IConfigurationService) {
+ 		if (!isMacintosh) {
+ 			return; // macOS only
+ 		}
+ 
+-		if (e && !e.affectsConfiguration('workbench.fontAliasing')) {
+-			return;
+-		}
+-
+ 		const aliasing = configurationService.getValue<'default' | 'antialiased' | 'none' | 'auto'>('workbench.fontAliasing');
+ 		if (this.fontAliasing === aliasing) {
+ 			return;
+@@ -274,6 +281,37 @@ export class Workbench extends Layout {
+ 		}
+ 	}
+ 
++	private fontFamily: string | undefined;
++	private updateFontFamily(configurationService: IConfigurationService) {
++		let family = configurationService.getValue<string>('workbench.experimental.fontFamily');
++
++		if (this.fontFamily === family) {
++			return;
++		}
++
++		this.fontFamily = family;
++
++		if (family) {
++			this.mainContainer.style.setProperty('--vscode-workbench-font-family', family);
++		} else {
++			this.mainContainer.style.removeProperty('--vscode-workbench-font-family');
++		}
++	}
++
++	private fontSize: number | undefined;
++	private updateFontSize(configurationService: IConfigurationService) {
++		const configuredSize = getFontSize(configurationService, 'workbench.experimental.fontSize', 13);
++
++		if (this.fontSize === configuredSize) {
++			return;
++		}
++
++		updateDefaultSize(configuredSize);
++
++		this.fontSize = configuredSize;
++		this.mainContainer.style.setProperty('--vscode-workbench-font-size', `${configuredSize}px`);
++	}
++
+ 	private restoreFontInfo(storageService: IStorageService, configurationService: IConfigurationService): void {
+ 		const storedFontInfoRaw = storageService.get('editorFontInfo', StorageScope.APPLICATION);
+ 		if (storedFontInfoRaw) {
+@@ -317,7 +355,10 @@ export class Workbench extends Layout {
+ 		this.mainContainer.classList.add(...workbenchClasses);
+ 
+ 		// Apply font aliasing
+-		this.updateFontAliasing(undefined, configurationService);
++		this.updateFontAliasing(configurationService);
++
++		this.updateFontFamily(configurationService);
++		this.updateFontSize(configurationService);
+ 
+ 		// Warm up font cache information before building up too many dom elements
+ 		this.restoreFontInfo(storageService, configurationService);
+diff --git a/src/vs/workbench/contrib/chat/browser/chat.shared.contribution.ts b/src/vs/workbench/contrib/chat/browser/chat.shared.contribution.ts
+index 7cdd823..a70185e 100644
+--- a/src/vs/workbench/contrib/chat/browser/chat.shared.contribution.ts
++++ b/src/vs/workbench/contrib/chat/browser/chat.shared.contribution.ts
+@@ -1121,7 +1121,7 @@ configurationRegistry.registerConfiguration({
+ 			],
+ 			enumDescriptions: [
+ 				nls.localize('chat.mcp.access.none', "No access to MCP servers."),
+-				nls.localize('chat.mcp.access.registry', "Allows access to MCP servers listed in the registry that VS Code is connected to."),
++				nls.localize('chat.mcp.access.registry', "Allows access to MCP servers listed in the registry that VSCodium is connected to."),
+ 				nls.localize('chat.mcp.access.any', "Allow access to any installed MCP server.")
+ 			],
+ 			default: McpAccessValue.All,
+@@ -1148,7 +1148,7 @@ configurationRegistry.registerConfiguration({
+ 							key: 'chat.mcp.access.none', value: nls.localize('chat.mcp.access.none', "No access to MCP servers."),
+ 						},
+ 						{
+-							key: 'chat.mcp.access.registry', value: nls.localize('chat.mcp.access.registry', "Allows access to MCP servers listed in the registry that VS Code is connected to."),
++							key: 'chat.mcp.access.registry', value: nls.localize('chat.mcp.access.registry', "Allows access to MCP servers listed in the registry that VSCodium is connected to."),
+ 						},
+ 						{
+ 							key: 'chat.mcp.access.any', value: nls.localize('chat.mcp.access.any', "Allow access to any installed MCP server.")
+@@ -1528,7 +1528,7 @@ configurationRegistry.registerConfiguration({
+ 			}
+ 		},
+ 		[AgentNetworkDomainSettingId.NetworkFilter]: {
+-			markdownDescription: nls.localize('chat.agent.networkFilter', "When enabled, network access by agent tools (fetch tool, integrated browser) is restricted according to {0} and {1}. Domain filtering is also applied to those tools when {2} is enabled.\n\nChanges may not take full effect until VS Code is restarted.", `\`#${AgentNetworkDomainSettingId.AllowedNetworkDomains}#\``, `\`#${AgentNetworkDomainSettingId.DeniedNetworkDomains}#\``, `\`#${AgentSandboxSettingId.AgentSandboxEnabled}#\``),
++			markdownDescription: nls.localize('chat.agent.networkFilter', "When enabled, network access by agent tools (fetch tool, integrated browser) is restricted according to {0} and {1}. Domain filtering is also applied to those tools when {2} is enabled.\n\nChanges may not take full effect until VSCodium is restarted.", `\`#${AgentNetworkDomainSettingId.AllowedNetworkDomains}#\``, `\`#${AgentNetworkDomainSettingId.DeniedNetworkDomains}#\``, `\`#${AgentSandboxSettingId.AgentSandboxEnabled}#\``),
+ 			type: 'boolean',
+ 			default: false,
+ 			scope: ConfigurationScope.APPLICATION,
+@@ -1540,7 +1540,7 @@ configurationRegistry.registerConfiguration({
+ 				localization: {
+ 					description: {
+ 						key: 'chat.agent.networkFilter',
+-						value: nls.localize('chat.agent.networkFilter', "When enabled, network access by agent tools (fetch tool, integrated browser) is restricted according to {0} and {1}. Domain filtering is also applied to those tools when {2} is enabled.\n\nChanges may not take full effect until VS Code is restarted.", `\`#${AgentNetworkDomainSettingId.AllowedNetworkDomains}#\``, `\`#${AgentNetworkDomainSettingId.DeniedNetworkDomains}#\``, `\`#${AgentSandboxSettingId.AgentSandboxEnabled}#\``),
++						value: nls.localize('chat.agent.networkFilter', "When enabled, network access by agent tools (fetch tool, integrated browser) is restricted according to {0} and {1}. Domain filtering is also applied to those tools when {2} is enabled.\n\nChanges may not take full effect until VSCodium is restarted.", `\`#${AgentNetworkDomainSettingId.AllowedNetworkDomains}#\``, `\`#${AgentNetworkDomainSettingId.DeniedNetworkDomains}#\``, `\`#${AgentSandboxSettingId.AgentSandboxEnabled}#\``),
+ 					}
+ 				}
+ 			}
+@@ -1610,7 +1610,7 @@ configurationRegistry.registerConfiguration({
+ 			type: 'string',
+ 			enum: [...copilotSdkLogLevelSettingValues],
+ 			enumDescriptions: [
+-				nls.localize('chat.agentHost.copilotSdk.logLevel.info', "Log informational messages. Running VS Code with trace logging still enables all Copilot SDK runtime diagnostics."),
++				nls.localize('chat.agentHost.copilotSdk.logLevel.info', "Log informational messages. Running VSCodium with trace logging still enables all Copilot SDK runtime diagnostics."),
+ 				nls.localize('chat.agentHost.copilotSdk.logLevel.trace', "Log all Copilot SDK runtime diagnostics."),
+ 			],
+ 			markdownDescription: nls.localize('chat.agentHost.copilotSdk.logLevel', "Controls the log level for the Copilot SDK runtime used by the local agent host. Changing this setting restarts the Copilot SDK client; active sessions are reloaded when next used."),
+@@ -1685,7 +1685,7 @@ configurationRegistry.registerConfiguration({
+ 		},
+ 		[AgentHostToolSearchEnabledSettingId]: {
+ 			type: 'boolean',
+-			description: nls.localize('chat.agentHost.copilot.toolSearch.enabled', "When enabled, Copilot SDK sessions defer MCP and non-core VS Code tools behind a tool-search tool so the model discovers them on demand instead of loading every tool definition up front."),
++			description: nls.localize('chat.agentHost.copilot.toolSearch.enabled', "When enabled, Copilot SDK sessions defer MCP and non-core VSCodium tools behind a tool-search tool so the model discovers them on demand instead of loading every tool definition up front."),
+ 			default: true,
+ 			tags: ['experimental', 'advanced'],
+ 		},
+@@ -1765,7 +1765,7 @@ configurationRegistry.registerConfiguration({
+ 		},
+ 		[LocalModelLlamaServerPathSettingId]: {
+ 			type: 'string',
+-			markdownDescription: nls.localize('chat.copilot.localModel.llamaServerPath', "Absolute path to a `llama-server` executable for on-device models. VS Code doesn't install llama.cpp: install a build that supports your model, then set this to its `llama-server`."),
++			markdownDescription: nls.localize('chat.copilot.localModel.llamaServerPath', "Absolute path to a `llama-server` executable for on-device models. VSCodium doesn't install llama.cpp: install a build that supports your model, then set this to its `llama-server`."),
+ 			default: '',
+ 			scope: ConfigurationScope.MACHINE,
+ 			tags: ['experimental', 'advanced'],
+@@ -1809,7 +1809,7 @@ configurationRegistry.registerConfiguration({
+ 					availableTools: {
+ 						type: 'array',
+ 						items: { type: 'string' },
+-						description: nls.localize('chat.agentHost.copilot.modelCapabilityOverrides.availableTools', "When set, only matching tools are available to sessions on this model. Patterns: bare tool names, `builtin:*` or `builtin:<name>` (Copilot runtime tools), `mcp:*` or `mcp:<name>` (MCP server tools), and `custom:*` or `custom:<name>` (every tool VS Code registers with the SDK, including the agent host's own terminal tools); a bare `*` expands to all three sources."),
++						description: nls.localize('chat.agentHost.copilot.modelCapabilityOverrides.availableTools', "When set, only matching tools are available to sessions on this model. Patterns: bare tool names, `builtin:*` or `builtin:<name>` (Copilot runtime tools), `mcp:*` or `mcp:<name>` (MCP server tools), and `custom:*` or `custom:<name>` (every tool VSCodium registers with the SDK, including the agent host's own terminal tools); a bare `*` expands to all three sources."),
+ 					},
+ 					excludedTools: {
+ 						type: 'array',
+@@ -2002,7 +2002,7 @@ configurationRegistry.registerConfiguration({
+ 			),
+ 			markdownDescription: nls.localize(
+ 				'chat.instructions.config.locations.description',
+-				"Specify location(s) of instructions files (`*{0}`) that can be attached in Chat sessions. [Learn More]({1}).\n\nRelative paths are resolved from the root folder(s) of your workspace.\n\nLocations configured here are only observed by the Local agent harness. Other harnesses running in VS Code receive instructions from all additional locations configured here, in addition to their built-in locations. To use instructions with independent agent harnesses, such as Copilot CLI, review the {2} in the Agent Customizations editor to migrate them to supported locations.",
++				"Specify location(s) of instructions files (`*{0}`) that can be attached in Chat sessions. [Learn More]({1}).\n\nRelative paths are resolved from the root folder(s) of your workspace.\n\nLocations configured here are only observed by the Local agent harness. Other harnesses running in VSCodium receive instructions from all additional locations configured here, in addition to their built-in locations. To use instructions with independent agent harnesses, such as Copilot CLI, review the {2} in the Agent Customizations editor to migrate them to supported locations.",
+ 				INSTRUCTION_FILE_EXTENSION,
+ 				getDocumentationUrl(PromptsType.instructions),
+ 				migrationsTabLink,
+@@ -2101,7 +2101,7 @@ configurationRegistry.registerConfiguration({
+ 			),
+ 			markdownDescription: nls.localize(
+ 				'chat.agents.config.locations.description',
+-				"Specify location(s) of custom agent files (`*{0}`). [Learn More]({1}).\n\nRelative paths are resolved from the root folder(s) of your workspace.\n\nLocations configured here are only observed by the Local agent harness. Other harnesses running in VS Code receive agents from all additional locations configured here, in addition to their built-in locations. To use agents with independent agent harnesses, such as Copilot CLI, review the {2} in the Agent Customizations editor to migrate them to supported locations.",
++				"Specify location(s) of custom agent files (`*{0}`). [Learn More]({1}).\n\nRelative paths are resolved from the root folder(s) of your workspace.\n\nLocations configured here are only observed by the Local agent harness. Other harnesses running in VSCodium receive agents from all additional locations configured here, in addition to their built-in locations. To use agents with independent agent harnesses, such as Copilot CLI, review the {2} in the Agent Customizations editor to migrate them to supported locations.",
+ 				AGENT_FILE_EXTENSION,
+ 				getDocumentationUrl(PromptsType.agent),
+ 				migrationsTabLink,
+@@ -2210,7 +2210,7 @@ configurationRegistry.registerConfiguration({
+ 			title: nls.localize('chat.agentSkillsLocations.title', "Agent Skills Locations",),
+ 			markdownDescription: nls.localize(
+ 				'chat.agentSkillsLocations.description',
+-				"Specify location(s) of agent skills (`{0}`) that can be used in Chat Sessions. [Learn More]({1}).\n\nEach path should contain skill subfolders with SKILL.md files (e.g., add `my-skills` if you have `my-skills/skillA/SKILL.md`). Relative paths are resolved from the root folder(s) of your workspace.\n\nLocations configured here are only observed by the Local agent harness. Other harnesses running in VS Code receive skills from all additional locations configured here, in addition to their built-in locations. To use skills with independent agent harnesses, such as Copilot CLI, review the {2} in the Agent Customizations editor to migrate them to supported locations.",
++				"Specify location(s) of agent skills (`{0}`) that can be used in Chat Sessions. [Learn More]({1}).\n\nEach path should contain skill subfolders with SKILL.md files (e.g., add `my-skills` if you have `my-skills/skillA/SKILL.md`). Relative paths are resolved from the root folder(s) of your workspace.\n\nLocations configured here are only observed by the Local agent harness. Other harnesses running in VSCodium receive skills from all additional locations configured here, in addition to their built-in locations. To use skills with independent agent harnesses, such as Copilot CLI, review the {2} in the Agent Customizations editor to migrate them to supported locations.",
+ 				SKILL_FILENAME,
+ 				getDocumentationUrl(PromptsType.skill),
+ 				migrationsTabLink,
+@@ -2416,12 +2416,12 @@ configurationRegistry.registerConfiguration({
+ 		[ChatAIDisabledSettingId]: {
+ 			type: 'boolean',
+ 			description: nls.localize('chat.disableAIFeatures', "Disable and hide built-in AI features provided by GitHub Copilot, including chat and inline suggestions."),
+-			default: false,
++			default: true,
+ 			scope: ConfigurationScope.WINDOW,
+ 		},
+ 		[ChatConfiguration.CopilotCliCommandEnabled]: {
+ 			type: 'boolean',
+-			markdownDescription: nls.localize('chat.copilotCliCommand.enabled', "Controls whether integrated terminals include the `copilot` command that ships with VS Code. The command runs GitHub Copilot CLI and offers to install it when it's missing. A GitHub Copilot CLI that you installed yourself isn't affected."),
++			markdownDescription: nls.localize('chat.copilotCliCommand.enabled', "Controls whether integrated terminals include the `copilot` command that ships with VSCodium. The command runs GitHub Copilot CLI and offers to install it when it's missing. A GitHub Copilot CLI that you installed yourself isn't affected."),
+ 			default: true,
+ 			scope: ConfigurationScope.APPLICATION,
+ 			policy: {
+@@ -2431,7 +2431,7 @@ configurationRegistry.registerConfiguration({
+ 				localization: {
+ 					description: {
+ 						key: 'chat.copilotCliCommand.enabled.policy',
+-						value: nls.localize('chat.copilotCliCommand.enabled.policy', "Controls whether VS Code provides the copilot command for GitHub Copilot CLI. When disabled, VS Code setup on Windows and the Linux DEB and RPM packages don't add the command to PATH and remove the entry they added, VS Code doesn't install GitHub Copilot CLI, and integrated terminals don't include the command. A GitHub Copilot CLI that was installed separately isn't affected."),
++						value: nls.localize('chat.copilotCliCommand.enabled.policy', "Controls whether VSCodium provides the copilot command for GitHub Copilot CLI. When disabled, VSCodium setup on Windows and the Linux DEB and RPM packages don't add the command to PATH and remove the entry they added, VSCodium doesn't install GitHub Copilot CLI, and integrated terminals don't include the command. A GitHub Copilot CLI that was installed separately isn't affected."),
+ 					}
+ 				},
+ 			}
+@@ -2589,7 +2589,7 @@ configurationRegistry.registerConfiguration({
+ 		[ChatConfiguration.ChatCustomizationsMigrationEnabled]: {
+ 			type: 'boolean',
+ 			tags: ['experimental'],
+-			description: nls.localize('chat.customizations.migration.enabled', "Controls whether VS Code shows customization migration actions, hints, compatibility badges, and compatibility details for the active Agent Host harness."),
++			description: nls.localize('chat.customizations.migration.enabled', "Controls whether VSCodium shows customization migration actions, hints, compatibility badges, and compatibility details for the active Agent Host harness."),
+ 			default: true,
+ 			experiment: { mode: 'auto' },
+ 		},
+@@ -2608,7 +2608,7 @@ configurationRegistry.registerConfiguration({
+ 		[ChatConfiguration.ChatCustomizationsMcpServerMigrationEnabled]: {
+ 			type: 'boolean',
+ 			tags: ['experimental'],
+-			description: nls.localize('chat.customizations.mcpServerMigration.enabled', "Controls whether VS Code shows MCP server migration actions, hints, compatibility badges, and compatibility details. Migration moves eligible workspace MCP servers out of .vscode/mcp.json and into a .mcp.json file at the workspace root, where the active agent-host harness discovers them directly."),
++			description: nls.localize('chat.customizations.mcpServerMigration.enabled', "Controls whether VSCodium shows MCP server migration actions, hints, compatibility badges, and compatibility details. Migration moves eligible workspace MCP servers out of .vscode/mcp.json and into a .mcp.json file at the workspace root, where the active agent-host harness discovers them directly."),
+ 			default: false,
+ 		},
+ 	}
+diff --git a/src/vs/workbench/contrib/scm/browser/scmInput.ts b/src/vs/workbench/contrib/scm/browser/scmInput.ts
+index d73da82..bb828ea 100644
+--- a/src/vs/workbench/contrib/scm/browser/scmInput.ts
++++ b/src/vs/workbench/contrib/scm/browser/scmInput.ts
+@@ -847,6 +847,7 @@ registerAction2(class extends Action2 {
+ 			menu: {
+ 				id: MenuId.SCMInputBox,
+ 				when: ContextKeyExpr.and(
++					ContextKeyExpr.has('config.chat.disableAIFeatures').negate(),
+ 					ChatContextKeys.Setup.hidden.negate(),
+ 					ChatContextKeys.Setup.disabledInWorkspace.negate(),
+ 					ChatContextKeys.Setup.completed.negate(),
+diff --git a/src/vs/workbench/contrib/tasks/browser/abstractTaskService.ts b/src/vs/workbench/contrib/tasks/browser/abstractTaskService.ts
+index a3079cd..d7161be 100644
+--- a/src/vs/workbench/contrib/tasks/browser/abstractTaskService.ts
++++ b/src/vs/workbench/contrib/tasks/browser/abstractTaskService.ts
+@@ -3486,7 +3486,7 @@ export abstract class AbstractTaskService extends Disposable implements ITaskSer
+ 							return;
+ 						}
+ 						if (response.code && response.code === TerminateResponseCode.ProcessNotFound) {
+-							this._notificationService.error(nls.localize('TerminateAction.noProcess', 'The launched process doesn\'t exist anymore. If the task spawned background tasks exiting VS Code might result in orphaned processes.'));
++							this._notificationService.error(nls.localize('TerminateAction.noProcess', 'The launched process doesn\'t exist anymore. If the task spawned background tasks exiting VSCodium might result in orphaned processes.'));
+ 						} else {
+ 							this._notificationService.error(nls.localize('TerminateAction.failed', 'Failed to terminate running task'));
+ 						}
+diff --git a/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts b/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts
+index 322ec1a..5634408 100644
+--- a/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts
++++ b/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts
+@@ -118,8 +118,12 @@ type GettingStartedActionEvent = {
+ };
+ 
+ type RecentEntry = (IRecentFolder | IRecentWorkspace) & { id: string };
++type AnnouncementEntry = { id: string, title: string, url: string };
+ 
+ const REDUCED_MOTION_KEY = 'workbench.welcomePage.preferReducedMotion';
++
++const BUILTIN_ANNOUNCEMENTS: AnnouncementEntry[] = [/* BUILTIN_ANNOUNCEMENTS */];
++
+ export class GettingStartedPage extends EditorPane {
+ 
+ 	public static readonly ID = 'gettingStartedPage';
+@@ -153,6 +157,8 @@ export class GettingStartedPage extends EditorPane {
+ 	private readonly recentlyOpenedList = this._register(new MutableDisposable<GettingStartedIndexList<RecentEntry>>());
+ 	private readonly startList = this._register(new MutableDisposable<GettingStartedIndexList<IWelcomePageStartEntry>>());
+ 	private readonly gettingStartedList = this._register(new MutableDisposable<GettingStartedIndexList<IResolvedWalkthrough>>());
++	private announcementList?: GettingStartedIndexList<AnnouncementEntry>;
++	private announcementData?: AnnouncementEntry[];
+ 
+ 	private stepsSlide!: HTMLElement;
+ 	private categoriesSlide!: HTMLElement;
+@@ -936,6 +942,7 @@ export class GettingStartedPage extends EditorPane {
+ 		const startList = this.buildStartList();
+ 		const recentList = this.buildRecentlyOpenedList();
+ 		const gettingStartedList = this.buildGettingStartedWalkthroughsList();
++		const announcementList = await this.buildAnnouncementList();
+ 
+ 		const footerChildren: HTMLElement[] = [];
+ 		const agentsBanner = createAgentsBanner(
+@@ -961,11 +968,11 @@ export class GettingStartedPage extends EditorPane {
+ 		const layoutLists = () => {
+ 			if (gettingStartedList.itemCount) {
+ 				this.container.classList.remove('noWalkthroughs');
+-				reset(rightColumn, gettingStartedList.getDomElement());
++				reset(rightColumn, gettingStartedList.getDomElement(), announcementList.getDomElement());
+ 			}
+ 			else {
+ 				this.container.classList.add('noWalkthroughs');
+-				reset(rightColumn);
++				reset(rightColumn, announcementList.getDomElement());
+ 			}
+ 			setTimeout(() => this.categoriesPageScrollbar?.scanDomNode(), 50);
+ 			layoutRecentList();
+@@ -1152,6 +1159,59 @@ export class GettingStartedPage extends EditorPane {
+ 		}).catch(onUnexpectedError);
+ 	}
+ 
++	private async buildAnnouncementList(): Promise<GettingStartedIndexList<AnnouncementEntry>> {
++		const renderAnnouncement = (announcement: AnnouncementEntry) => {
++			const { title, url } = announcement;
++			const li = $('li');
++
++			const anchor: HTMLLinkElement = $('a');
++			anchor.href = url;
++			anchor.innerText = title;
++			anchor.target = '_blank';
++			li.appendChild(anchor);
++
++			return li;
++		};
++
++		if (this.announcementList) { this.announcementList.dispose(); }
++
++		const announcementList = this.announcementList = new GettingStartedIndexList({
++			title: localize('announcements', "VSCodium Announcements"),
++			klass: 'announcements',
++			limit: 5,
++			empty: $('.empty-recent', {}, localize('noAnnouncements', "There are no current announcements.")),
++			renderElement: renderAnnouncement,
++			contextService: this.contextService
++		});
++
++		if (!this.announcementData) {
++			const showExtras = this.configurationService.getValue<boolean>('workbench.welcomePage.extraAnnouncements');
++
++			if (showExtras) {
++				const branch = this.productService.quality === 'insider' ? 'insider' : 'master';
++				await fetch(`https://raw.githubusercontent.com/almihrab/mihrab/${branch}/announcements-extra.json`)
++					.then(async res => {
++						if (res.ok) {
++							var extraAnnouncements = await res.json() as AnnouncementEntry[];
++
++							this.announcementData = [...extraAnnouncements, ...BUILTIN_ANNOUNCEMENTS];
++						} else {
++							this.announcementData = BUILTIN_ANNOUNCEMENTS;
++						}
++					})
++					.catch(err => {
++						this.announcementData = BUILTIN_ANNOUNCEMENTS;
++					});
++			} else {
++				this.announcementData = BUILTIN_ANNOUNCEMENTS;
++			}
++		}
++
++		announcementList.setEntries(this.announcementData);
++
++		return announcementList;
++	}
++
+ 	private buildStartList(): GettingStartedIndexList<IWelcomePageStartEntry> {
+ 		const renderStartEntry = (entry: IWelcomePageStartEntry): HTMLElement =>
+ 			$('li',
+diff --git a/src/vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent.ts b/src/vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent.ts
+index 168a3d0..8726537 100644
+--- a/src/vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent.ts
++++ b/src/vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent.ts
+@@ -199,88 +199,28 @@ export const startEntries: GettingStartedStartEntryContent = [
+ 			command: 'command:workbench.action.remote.showMenu',
+ 		}
+ 	},
+-	{
+-		id: 'topLevelOpenTunnel',
+-		title: localize('gettingStarted.topLevelOpenTunnel.title', "Open Tunnel..."),
+-		description: localize('gettingStarted.topLevelOpenTunnel.description', "Connect to a remote machine through a Tunnel"),
+-		when: 'isWeb && showRemoteStartEntryInWeb',
+-		icon: Codicon.remote,
+-		content: {
+-			type: 'startEntry',
+-			command: 'command:workbench.action.remote.showWebStartEntryActions',
+-		}
+-	},
+-	{
+-		id: 'topLevelNewWorkspaceChat',
+-		title: localize('gettingStarted.newWorkspaceChat.title', "Generate New Workspace..."),
+-		description: localize('gettingStarted.newWorkspaceChat.description', "Chat to create a new workspace"),
+-		icon: Codicon.chatSparkle,
+-		when: '!isWeb && !chatSetupHidden && !chatSetupDisabledInWorkspace',
+-		content: {
+-			type: 'startEntry',
+-			command: 'command:welcome.newWorkspaceChat',
+-		}
+-	},
+ ];
+ 
+ const Button = (title: string, href: string) => `[${title}](${href})`;
+ 
+-const CopilotStepTitle = localize('gettingStarted.copilotSetup.title', "Use AI features with Copilot for free");
+-const CopilotDescription = localize({ key: 'gettingStarted.copilotSetup.description', comment: ['{Locked="["}', '{Locked="]({0})"}'] }, "You can use [Copilot]({0}) to generate code across multiple files, fix errors, ask questions about your code, and much more using natural language.", defaultChat.documentationUrl ?? '');
+-const CopilotTermsString = localize({ key: 'gettingStarted.copilotSetup.terms', comment: ['{Locked="]({2})"}', '{Locked="]({3})"}'] }, "By continuing with {0} Copilot, you agree to {1}'s [Terms]({2}) and [Privacy Statement]({3})", defaultChat.provider.default.name, defaultChat.provider.default.name, defaultChat.termsStatementUrl, defaultChat.privacyStatementUrl);
+-const CopilotAnonymousButton = Button(localize('setupCopilotButton.setup', "Use AI Features"), `command:workbench.action.chat.triggerSetupAnonymousWithoutDialog`);
+-const CopilotSignedOutButton = Button(localize('setupCopilotButton.setup', "Use AI Features"), `command:workbench.action.chat.triggerSetup`);
+-const CopilotSignedInButton = Button(localize('setupCopilotButton.setup', "Use AI Features"), `command:workbench.action.chat.triggerSetup`);
+-const CopilotCompleteButton = Button(localize('setupCopilotButton.chatWithCopilot', "Start to Chat"), 'command:workbench.action.chat.open');
+-
+-function createCopilotSetupStep(id: string, button: string, when: string, includeTerms: boolean): BuiltinGettingStartedStep {
+-	const description = includeTerms ?
+-		`${CopilotDescription}\n${CopilotTermsString}\n${button}` :
+-		`${CopilotDescription}\n${button}`;
+-
+-	return {
+-		id,
+-		title: CopilotStepTitle,
+-		description,
+-		when: `${when} && !chatSetupHidden && !chatSetupDisabledInWorkspace`,
+-		media: {
+-			type: 'svg', altText: 'VS Code Copilot multi file edits', path: 'multi-file-edits.svg'
+-		},
+-	};
+-}
+-
+ export const walkthroughs: GettingStartedWalkthroughContent = [
+ 	{
+ 		id: 'Setup',
+-		title: localize('gettingStarted.setup.title', "Get started with VS Code"),
++		title: localize('gettingStarted.setup.title', "Get started with VSCodium"),
+ 		description: localize('gettingStarted.setup.description', "Customize your editor, learn the basics, and start coding"),
+ 		isFeatured: true,
+ 		icon: setupIcon,
+ 		when: '!isWeb',
+-		walkthroughPageTitle: localize('gettingStarted.setup.walkthroughPageTitle', 'Setup VS Code'),
++		walkthroughPageTitle: localize('gettingStarted.setup.walkthroughPageTitle', 'Setup VSCodium'),
+ 		next: 'Beginner',
+ 		content: {
+ 			type: 'steps',
+ 			steps: [
+-				createCopilotSetupStep('CopilotSetupAnonymous', CopilotAnonymousButton, 'chatAnonymous && !chatSetupCompleted', true),
+-				createCopilotSetupStep('CopilotSetupSignedOut', CopilotSignedOutButton, 'chatEntitlementSignedOut && !chatAnonymous && !github.copilot.hasByokModels', false),
+-				createCopilotSetupStep('CopilotSetupComplete', CopilotCompleteButton, 'chatSetupCompleted && !chatSetupDisabled && (chatAnonymous || chatPlanPro || chatPlanProPlus || chatPlanMax || chatPlanBusiness || chatPlanEnterprise || chatPlanFree)', false),
+-				createCopilotSetupStep('CopilotSetupSignedIn', CopilotSignedInButton, '!chatEntitlementSignedOut && (!chatSetupCompleted || chatSetupDisabled || chatPlanCanSignUp)', false),
+-				{
+-					id: 'pickColorTheme',
+-					title: localize('gettingStarted.pickColor.title', "Choose your theme"),
+-					description: localize('gettingStarted.pickColor.description.interpolated', "The right theme helps you focus on your code, is easy on your eyes, and is simply more fun to use.\n{0}", Button(localize('titleID', "Browse Color Themes"), 'command:workbench.action.selectTheme')),
+-					completionEvents: [
+-						'onSettingChanged:workbench.colorTheme',
+-						'onCommand:workbench.action.selectTheme'
+-					],
+-					media: { type: 'markdown', path: 'theme_picker', }
+-				},
+ 				{
+ 					id: 'videoTutorial',
+ 					title: localize('gettingStarted.videoTutorial.title', "Watch video tutorials"),
+-					description: localize('gettingStarted.videoTutorial.description.interpolated', "Watch the first in a series of short & practical video tutorials for VS Code's key features.\n{0}", Button(localize('watch', "Watch Tutorial"), 'https://aka.ms/vscode-getting-started-video')),
+-					media: { type: 'svg', altText: 'VS Code Settings', path: 'learn.svg' },
++					description: localize('gettingStarted.videoTutorial.description.interpolated', "Watch the first in a series of short & practical video tutorials for VSCodium's key features.\n{0}", Button(localize('watch', "Watch Tutorial"), 'https://aka.ms/vscode-getting-started-video')),
++					media: { type: 'svg', altText: 'VSCodium Settings', path: 'learn.svg' },
+ 				}
+ 			]
+ 		}
+@@ -288,13 +228,13 @@ export const walkthroughs: GettingStartedWalkthroughContent = [
+ 
+ 	{
+ 		id: 'SetupWeb',
+-		title: localize('gettingStarted.setupWeb.title', "Get Started with VS Code for the Web"),
++		title: localize('gettingStarted.setupWeb.title', "Get Started with VSCodium for the Web"),
+ 		description: localize('gettingStarted.setupWeb.description', "Customize your editor, learn the basics, and start coding"),
+ 		isFeatured: true,
+ 		icon: setupIcon,
+ 		when: 'isWeb',
+ 		next: 'Beginner',
+-		walkthroughPageTitle: localize('gettingStarted.setupWeb.walkthroughPageTitle', 'Setup VS Code Web'),
++		walkthroughPageTitle: localize('gettingStarted.setupWeb.walkthroughPageTitle', 'Setup VSCodium Web'),
+ 		content: {
+ 			type: 'steps',
+ 			steps: [
+@@ -320,10 +260,10 @@ export const walkthroughs: GettingStartedWalkthroughContent = [
+ 				{
+ 					id: 'extensionsWebWeb',
+ 					title: localize('gettingStarted.extensions.title', "Code with extensions"),
+-					description: localize('gettingStarted.extensionsWeb.description.interpolated', "Extensions are VS Code's power-ups. A growing number are becoming available in the web.\n{0}", Button(localize('browsePopularWeb', "Browse Popular Web Extensions"), 'command:workbench.extensions.action.showPopularExtensions')),
++					description: localize('gettingStarted.extensionsWeb.description.interpolated', "Extensions are VSCodium's power-ups. A growing number are becoming available in the web.\n{0}", Button(localize('browsePopularWeb', "Browse Popular Web Extensions"), 'command:workbench.extensions.action.showPopularExtensions')),
+ 					when: 'workspacePlatform == \'webworker\'',
+ 					media: {
+-						type: 'svg', altText: 'VS Code extension marketplace with featured language extensions', path: 'extensions-web.svg'
++						type: 'svg', altText: 'VSCodium extension marketplace with featured language extensions', path: 'extensions-web.svg'
+ 					},
+ 				},
+ 				{
+@@ -335,26 +275,16 @@ export const walkthroughs: GettingStartedWalkthroughContent = [
+ 						type: 'svg', altText: 'Language extensions', path: 'languages.svg'
+ 					},
+ 				},
+-				{
+-					id: 'settingsSyncWeb',
+-					title: localize('gettingStarted.settingsSync.title', "Sync settings across devices"),
+-					description: localize('gettingStarted.settingsSync.description.interpolated', "Keep your essential customizations backed up and updated across all your devices.\n{0}", Button(localize('enableSync', "Backup and Sync Settings"), 'command:workbench.userDataSync.actions.turnOn')),
+-					when: 'syncStatus != uninitialized',
+-					completionEvents: ['onEvent:sync-enabled'],
+-					media: {
+-						type: 'svg', altText: 'The "Turn on Sync" entry in the settings gear menu.', path: 'settingsSync.svg'
+-					},
+-				},
+ 				{
+ 					id: 'commandPaletteTaskWeb',
+ 					title: localize('gettingStarted.commandPalette.title', "Unlock productivity with the Command Palette "),
+-					description: localize('gettingStarted.commandPalette.description.interpolated', "Run commands without reaching for your mouse to accomplish any task in VS Code.\n{0}", Button(localize('commandPalette', "Open Command Palette"), 'command:workbench.action.showCommands')),
++					description: localize('gettingStarted.commandPalette.description.interpolated', "Run commands without reaching for your mouse to accomplish any task in VSCodium.\n{0}", Button(localize('commandPalette', "Open Command Palette"), 'command:workbench.action.showCommands')),
+ 					media: { type: 'svg', altText: 'Command Palette overlay for searching and executing commands.', path: 'commandPalette.svg' },
+ 				},
+ 				{
+ 					id: 'pickAFolderTask-WebWeb',
+ 					title: localize('gettingStarted.setup.OpenFolder.title', "Open up your code"),
+-					description: localize('gettingStarted.setup.OpenFolderWeb.description.interpolated', "You're all set to start coding. You can open a local project or a remote repository to get your files into VS Code.\n{0}\n{1}", Button(localize('openFolder', "Open Folder"), 'command:workbench.action.addRootFolder'), Button(localize('openRepository', "Open Repository"), 'command:remoteHub.openRepository')),
++					description: localize('gettingStarted.setup.OpenFolderWeb.description.interpolated', "You're all set to start coding. You can open a local project or a remote repository to get your files into VSCodium.\n{0}\n{1}", Button(localize('openFolder', "Open Folder"), 'command:workbench.action.addRootFolder'), Button(localize('openRepository', "Open Repository"), 'command:remoteHub.openRepository')),
+ 					when: 'workspaceFolderCount == 0',
+ 					media: {
+ 						type: 'svg', altText: 'Explorer view showing buttons for opening folder and cloning repository.', path: 'openFolder.svg'
+@@ -375,12 +305,12 @@ export const walkthroughs: GettingStartedWalkthroughContent = [
+ 	{
+ 		id: 'SetupAccessibility',
+ 		title: localize('gettingStarted.setupAccessibility.title', "Get Started with Accessibility Features"),
+-		description: localize('gettingStarted.setupAccessibility.description', "Learn the tools and shortcuts that make VS Code accessible. Note that some actions are not actionable from within the context of the walkthrough."),
++		description: localize('gettingStarted.setupAccessibility.description', "Learn the tools and shortcuts that make VSCodium accessible. Note that some actions are not actionable from within the context of the walkthrough."),
+ 		isFeatured: true,
+ 		icon: setupIcon,
+ 		when: CONTEXT_ACCESSIBILITY_MODE_ENABLED.key,
+ 		next: 'Setup',
+-		walkthroughPageTitle: localize('gettingStarted.setupAccessibility.walkthroughPageTitle', 'Setup VS Code Accessibility'),
++		walkthroughPageTitle: localize('gettingStarted.setupAccessibility.walkthroughPageTitle', 'Setup VSCodium Accessibility'),
+ 		content: {
+ 			type: 'steps',
+ 			steps: [
+@@ -411,7 +341,7 @@ export const walkthroughs: GettingStartedWalkthroughContent = [
+ 				{
+ 					id: 'commandPaletteTaskAccessibility',
+ 					title: localize('gettingStarted.commandPaletteAccessibility.title', "Unlock productivity with the Command Palette "),
+-					description: localize('gettingStarted.commandPaletteAccessibility.description.interpolated', "Run commands without reaching for your mouse to accomplish any task in VS Code.\n{0}", Button(localize('commandPalette', "Open Command Palette"), 'command:workbench.action.showCommands')),
++					description: localize('gettingStarted.commandPaletteAccessibility.description.interpolated', "Run commands without reaching for your mouse to accomplish any task in VSCodium.\n{0}", Button(localize('commandPalette', "Open Command Palette"), 'command:workbench.action.showCommands')),
+ 					media: { type: 'markdown', path: 'empty' },
+ 				},
+ 				{
+@@ -491,20 +421,20 @@ export const walkthroughs: GettingStartedWalkthroughContent = [
+ 				{
+ 					id: 'settingsAndSync',
+ 					title: localize('gettingStarted.settings.title', "Tune your settings"),
+-					description: localize('gettingStarted.settingsAndSync.description.interpolated', "Customize every aspect of VS Code and [sync](command:workbench.userDataSync.actions.turnOn) customizations across devices.\n{0}", Button(localize('tweakSettings', "Open Settings"), 'command:toSide:workbench.action.openSettings')),
++					description: localize('gettingStarted.settingsAndSync.description.interpolated', "Customize every aspect of VSCodium and [sync](command:workbench.userDataSync.actions.turnOn) customizations across devices.\n{0}", Button(localize('tweakSettings', "Open Settings"), 'command:toSide:workbench.action.openSettings')),
+ 					when: 'workspacePlatform != \'webworker\' && syncStatus != uninitialized',
+ 					completionEvents: ['onEvent:sync-enabled'],
+ 					media: {
+-						type: 'svg', altText: 'VS Code Settings', path: 'settings.svg'
++						type: 'svg', altText: 'VSCodium Settings', path: 'settings.svg'
+ 					},
+ 				},
+ 				{
+ 					id: 'extensions',
+ 					title: localize('gettingStarted.extensions.title', "Code with extensions"),
+-					description: localize('gettingStarted.extensions.description.interpolated', "Extensions are VS Code's power-ups. They range from handy productivity hacks, expanding out-of-the-box features, to adding completely new capabilities.\n{0}", Button(localize('browsePopular', "Browse Popular Extensions"), 'command:workbench.extensions.action.showPopularExtensions')),
++					description: localize('gettingStarted.extensions.description.interpolated', "Extensions are VSCodium's power-ups. They range from handy productivity hacks, expanding out-of-the-box features, to adding completely new capabilities.\n{0}", Button(localize('browsePopular', "Browse Popular Extensions"), 'command:workbench.extensions.action.showPopularExtensions')),
+ 					when: 'workspacePlatform != \'webworker\'',
+ 					media: {
+-						type: 'svg', altText: 'VS Code extension marketplace with featured language extensions', path: 'extensions.svg'
++						type: 'svg', altText: 'VSCodium extension marketplace with featured language extensions', path: 'extensions.svg'
+ 					},
+ 				},
+ 				{
+diff --git a/src/vs/workbench/electron-browser/desktop.contribution.ts b/src/vs/workbench/electron-browser/desktop.contribution.ts
+index 0580fa6..f20c3ba 100644
+--- a/src/vs/workbench/electron-browser/desktop.contribution.ts
++++ b/src/vs/workbench/electron-browser/desktop.contribution.ts
+@@ -346,7 +346,7 @@ import product from '../../platform/product/common/product.js';
+ 			'telemetry.enableCrashReporter': {
+ 				'type': 'boolean',
+ 				'description': localize('telemetry.enableCrashReporting', "Enable crash reports to be collected. This helps us improve stability. \nThis option requires restart to take effect."),
+-				'default': true,
++				'default': false,
+ 				'tags': ['usesOnlineServices', 'telemetry'],
+ 				'markdownDeprecationMessage': localize('enableCrashReporterDeprecated', "If this setting is false, no telemetry will be sent regardless of the new setting's value. Deprecated due to being combined into the {0} setting.", `\`#${TELEMETRY_SETTING_ID}#\``),
+ 			}
+@@ -451,11 +451,11 @@ import product from '../../platform/product/common/product.js';
+ 			},
+ 			'disable-chromium-sandbox': {
+ 				type: 'boolean',
+-				description: localize('argv.disableChromiumSandbox', "Disables the Chromium sandbox. This is useful when running VS Code as elevated on Linux and running under Applocker on Windows.")
++				description: localize('argv.disableChromiumSandbox', "Disables the Chromium sandbox. This is useful when running VSCodium as elevated on Linux and running under Applocker on Windows.")
+ 			},
+ 			'use-inmemory-secretstorage': {
+ 				type: 'boolean',
+-				description: localize('argv.useInMemorySecretStorage', "Ensures that an in-memory store will be used for secret storage instead of using the OS's credential store. This is often used when running VS Code extension tests or when you're experiencing difficulties with the credential store.")
++				description: localize('argv.useInMemorySecretStorage', "Ensures that an in-memory store will be used for secret storage instead of using the OS's credential store. This is often used when running VSCodium extension tests or when you're experiencing difficulties with the credential store.")
+ 			},
+ 			'remote-debugging-port': {
+ 				type: 'string',

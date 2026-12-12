@@ -199,7 +199,9 @@ jobs:
 
       # المرقِّعاتُ تعمل فعلًا على عدّاءَي ويندوز داخل البناء.
       - name: مراسي الرُقَع على لقطة المنبع (L1)
-        run: python tests/apply/check_anchors.py
+        run: |
+          python tests/apply/check_anchors.py
+          python tests/apply/test_vscodium_tree.py
 
       - name: أدواتُ الموقع والحارس
         run: |

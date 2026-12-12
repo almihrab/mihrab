@@ -131,7 +131,7 @@ def _inject_runs_executor():
         _rmtree(tmp)
 
 
-@check("خطّةُ التطبيق سليمة: ملفّاتُها موجودة، ولا تكرار، وكلُّ متطلَّبٍ يسبق تابعَه، والمشتقّاتُ منها [L3-03]")
+@check("خطّةُ التطبيق سليمة: ملفّاتُها موجودة، ولا تكرار، وكلُّ متطلَّبٍ يسبق تابعَه، والمشتقّاتُ منها، ولكلّ رقعةِ منبعٍ وجهةُ اقتراح [L3-03 · L1-01]")
 def _apply_plan_shape():
     ap = _apply_mod()
     with _env(MIHRAB_ARABIC_FONT=None):   # الخطُّ المحزوم نفسُه، لا ما في بيئة من يشغّل الطقم
@@ -152,6 +152,18 @@ def _apply_plan_shape():
         "PATCHERS ليس مشتقًّا من APPLY_STEPS — لا يُحرَّر PATCHERS يدويًّا: أضِف الصفَّ إلى APPLY_STEPS")
     assert list(M.CORE_DIFFS) == [p for k, p, _a in M.APPLY_STEPS if k == "diff"] and M.CORE_DIFFS, (
         "CORE_DIFFS ليس مشتقًّا من APPLY_STEPS (أو فارغ) — لا يُحرَّر CORE_DIFFS يدويًّا: أضِف الصفَّ إلى APPLY_STEPS")
+    # ‏[L1-01] كلُّ رقعةِ منبعٍ تعلن أين تُقترَح، ومنه يعرف L1 أعلى النقيِّ يقيسها: رقعةٌ بلا مدخلٍ لا تُقاس عليه
+    # ولو كانت لمايكروسوفت، ومدخلٌ بلا رقعةٍ بقيّةُ حذفٍ تُضلِّل قارئَ الجدول.
+    proposed = getattr(M, "DIFF_PROPOSED_TO", None)
+    assert isinstance(proposed, dict), "DIFF_PROPOSED_TO غاب عن patches/manifest.py — أين تُقترَح كلُّ رقعةِ منبع [L1-01]"
+    lost = [p for p in M.CORE_DIFFS if p not in proposed]
+    stale = [p for p in proposed if p not in M.CORE_DIFFS]
+    assert not lost and not stale, (
+        "DIFF_PROPOSED_TO لا يطابق رُقَعَ المنبع في APPLY_STEPS"
+        + (" · بلا مدخل: " + " · ".join(lost) if lost else "") + (" · مدخلٌ بلا رقعة: " + " · ".join(stale) if stale else ""))
+    allowed = {M.PROPOSED_MICROSOFT, M.PROPOSED_VSCODIUM}
+    bad = {p: t for p, t in proposed.items() if t not in allowed}
+    assert not bad, f"وجهةُ اقتراحٍ مجهولة في DIFF_PROPOSED_TO: {bad} — المسموح: {sorted(allowed)}"
     assert any(p.endswith("/patch_xterm_bidi.py") for k, p, _a in M.APPLY_STEPS if k == "patcher"), (
         "xterm_bidi غاب عن APPLY_STEPS — يُرقَّع في شجرة المصدر قبل التحزيم [DR-08]")
     # ‏`--dry-run` كما يشغّله المطوّر: عمليّةٌ مستقلّة، تحمّل المانيفستَ بنفسها وتطبع الخطّةَ كلَّها.

@@ -6,11 +6,16 @@
 tests/apply/snapshot/ (بنفس البنية النسبيّة). الغرض: تمكين check_anchors.py من العمل في
 CI (على GitHub) دون تحضير VSCode كامل.
 
+**ومعها ما تغيّره رُقَعُ VSCodium فيها** [L1-01]: ‏`snapshot/vscodium/<نظام>.patch` لكلّ نظامٍ يُبنى عليه، و`INDEX.json`
+بالملفّات المشمولة وما يحذفه VSCodium منها. منها يبني L1 في CI شجرةَ VSCodium التي يرقّعها البناءُ فعلًا
+(‏`vscodium_tree.py`). والفرقُ يُقرأ في المراجعة: ترقيةُ VSCodium تُظهر فيه أيَّ سطرٍ غيّرته رُقَعُه في ملفّاتنا.
+
 **متى تُشغَّل:** عند ترقية upstream.json (م5 مزامنة) — بعدها راجع فرق اللقطة (يُظهر ما تغيّر
 في المنبع) وأصلح أيّ مرقِّع انجرفت مراسيه، ثمّ التزم اللقطة المحدَّثة مع ترقية المنبع.
 
-الاستعمال: python tests/apply/refresh_snapshot.py   (يتطلّب .upstream/vscode محضَّرًا)
+الاستعمال: python tests/apply/refresh_snapshot.py [--upstream <مجلّد>]   (يتطلّب .upstream محضَّرًا؛ ‏--upstream لشجرة عملٍ جانبيّة)
 """
+import importlib.util
 import os
 import pathlib
 import subprocess
@@ -24,13 +29,21 @@ for _s in (sys.stdout, sys.stderr):
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = next((str(p) for p in pathlib.Path(os.path.abspath(__file__)).parents if (p / "upstream.json").is_file()), None) or sys.exit(f"upstream.json غير موجود فوق {__file__}")  # جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
-UPSTREAM_VSCODE = os.path.join(ROOT, ".upstream", "vscode")
+# ‏`--upstream <مجلّد>`: منبعٌ محضَّرٌ خارج الجذر (شجرةُ عملٍ جانبيّة) — كما في check_anchors.py.
+_UP_ARG = next((sys.argv[i + 1] for i, a in enumerate(sys.argv[:-1]) if a == "--upstream"), None)
+UPSTREAM_VSCODIUM = os.path.abspath(_UP_ARG) if _UP_ARG else os.path.join(ROOT, ".upstream")
+UPSTREAM_VSCODE = os.path.join(UPSTREAM_VSCODIUM, "vscode")
 SNAPSHOT = os.path.join(HERE, "snapshot")
 sys.path.insert(0, os.path.join(ROOT, "build", "lib"))
 _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True   # لا `__pycache__` في build/lib
 import manifests  # noqa: E402
 sys.dont_write_bytecode = _dwb
 M = manifests.patches(ROOT)
+_vt_spec = importlib.util.spec_from_file_location("_mihrab_vscodium_tree", os.path.join(HERE, "vscodium_tree.py"))
+VT = importlib.util.module_from_spec(_vt_spec)
+_dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True
+_vt_spec.loader.exec_module(VT)
+sys.dont_write_bytecode = _dwb
 
 
 def all_target_files():
@@ -69,6 +82,21 @@ def main():
             f.write(r.stdout)
         written += 1
         print(f"  ✎ {rel}")
+    # ‏[L1-01] وما تغيّره رُقَعُ VSCodium في الملفّات نفسِها، لكلّ نظام: فرقٌ يُقرأ في المراجعة، وفهرس.
+    # ‏L1 في CI يبني منه شجرةَ VSCodium كما يبنيها محلّيًّا من `.upstream/patches` — فالقياسُ واحدٌ في الموضعين.
+    files = all_target_files()
+
+    def pristine(rel):
+        r = subprocess.run(["git", "-C", UPSTREAM_VSCODE, "show", f"HEAD:{rel}"], capture_output=True)
+        return r.stdout.decode("utf-8") if r.returncode == 0 else None
+    try:
+        trees = {o: VT.build_from_upstream(UPSTREAM_VSCODIUM, ROOT, files, pristine, o) for o in VT.OSES}
+        VT.write_snapshot(SNAPSHOT, files, pristine, trees)
+    except VT.VscodiumTreeError as e:
+        print(f"❌ شجرةُ VSCodium: {e}", file=sys.stderr)
+        return 1
+    changed = {o: sum(1 for r in files if trees[o][r] != pristine(r)) for o in VT.OSES}
+    print("  ✎ vscodium/: " + " · ".join(f"{o} {n} ملفًّا مُعدَّلًا" for o, n in changed.items()))
     # وسم الإصدار المصاحب للقطة
     up = os.path.join(ROOT, "upstream.json")
     tag = "?"
