@@ -318,3 +318,149 @@ def _l2_agents_editor_texts_selftest():
             assert ok(rows_, extra, english) == want, f"مِجَسُّ L2 لنصوص نافذة الوكلاء {'يرفض' if want else 'يقبل'} حالةَ «{label}»"
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _progress_l2():
+    """وحدةُ L2 محمَّلةً هنا: فحصُ الخَبز والاختبارُ الذاتيّ يقيسان بمِجَسّ الحزمة نفسِه، لا بنسخةٍ منه."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_nls02", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    return L2
+
+
+def _progress_write_out(out, rows, extra=0, english=False):
+    """‏(وحدة، مفتاح، نصّ[، إنجليزيّة]) ← ‏out/nls.keys.json وout/nls.messages.json بترتيب الوحدات، ومع ‏`english`
+    ‏out/nls.messages.en.json كما يحفظه الخَبز (الإنجليزيّةُ «x» لصفٍّ بلا رابع)."""
+    groups = {}
+    for row in rows:
+        groups.setdefault(row[0], []).append((row[1], row[2], row[3] if len(row) > 3 else "x"))
+    with open(os.path.join(out, "nls.keys.json"), "w", encoding="utf-8") as f:
+        json.dump([[m, [k for k, _t, _e in items]] for m, items in groups.items()], f, ensure_ascii=False)
+    with open(os.path.join(out, "nls.messages.json"), "w", encoding="utf-8") as f:
+        json.dump([t for items in groups.values() for _k, t, _e in items] + ["x"] * extra, f, ensure_ascii=False)
+    if english:
+        with open(os.path.join(out, "nls.messages.en.json"), "w", encoding="utf-8") as f:
+            json.dump([e for items in groups.values() for _k, _t, e in items] + ["x"] * extra, f, ensure_ascii=False)
+
+
+@check("مؤشّرُ «يعمل…» وإعداداتُه تُخبَز عربيّةً صادقة: لا إنجليزيّة، ولا «محراب mark»، والافتراضُ باسمه وقيمتِه [NLS-02]")
+def _progress_texts_baked():
+    """نصوصُ مؤشّر «يعمل…» أحدثُ من حزمة اللغة، فكانت إنجليزيّةً، وما يذكر علامةَ VS Code منها صار بتطبيع الاسم
+    «the محراب mark» (قِيس على بناء 1.143.18298). العربيّةُ في الملفّ التكميليّ بمفتاح النصّ الإنجليزيّ: نصٌّ يتغيّر
+    في المنبع يفقد ترجمتَه صامتًا، فيُقابَل المنبعُ إن وُجد، ويُشغَّل الخَبزُ نفسُه على شجرةٍ صغيرة ويُقاس بمِجَسّ L2.
+    والأوصافُ تقول افتراضَ محراب باسمه وقيمتِه: قيمةٌ تتغيّر في القشرة تُحمِّر هنا قبل أن يكذب الوصف."""
+    import shutil
+    import subprocess
+    import tempfile
+    from lint_checks.core import B, _upstream
+    rows = list(B.BRANDING_PROGRESS_TEXTS)
+    assert len(rows) >= 28, f"جدولُ BRANDING_PROGRESS_TEXTS فيه {len(rows)} صفًّا — يقيس أقلَّ ممّا صُنع له [NLS-02]"
+    supp = json.load(open(os.path.join(BUILD, "mihrab_ar_supplement.json"), encoding="utf-8"))
+    full, errs = [], []
+    for mod, key, head in rows:
+        # النصُّ كاملًا إن كان قصيرًا («1 subagent» بادئةُ «1 subagent running»)، وإلّا أوّلُه.
+        hits = [en for en in supp if en == head] or [en for en in supp if en.startswith(head)]
+        if len(hits) != 1:
+            errs.append(f"‏{key}: {len(hits)} نصًّا في الملفّ التكميليّ يبدأ بـ«{head}» لا نصٌّ واحد")
+            continue
+        full.append((mod, key, hits[0]))
+        p = _upstream(f"vscode/src/{mod}.ts", f"نصُّ {key} في المنبع [NLS-02]")
+        if p is not None and not re.search(r"localize2?\(\s*'" + re.escape(key) + r"',\s*\"" + re.escape(hits[0]) + "\"",
+                                           _read(p)):
+            errs.append(f"‏{mod.rsplit('/', 1)[-1]}.ts: لا ‎localize('{key}', …)‎ بنصّ الملفّ التكميليّ — تغيّر نصُّ المنبع")
+    assert not errs, "نصوصُ مؤشّر «يعمل…» [NLS-02]:\n    " + "\n    ".join(errs)
+    # الافتراضُ الذي تقوله الأوصاف هو ما تضبطه القشرة.
+    shell = json.load(open(os.path.join(ROOT, "extensions", "mihrab-shell", "package.json"), encoding="utf-8"))
+    value = shell["contributes"]["configurationDefaults"]["chat.experimental.persistentProgress"]
+    said = f"«{B.BRANDING_PROGRESS_DEFAULT_AR}» ({value})"
+    for mod, key, en in full:
+        if key in ("chat.persistentProgress", "chat.experimental.persistentProgress"):
+            assert said in supp[en], f"‏{key}: الوصفُ لا يقول افتراضَ محراب {said} — قيمةُ القشرة تغيّرت أو الوصف [NLS-02]"
+    # والاسمُ اسمُ **تلك** القيمة في القائمة، لا اسمٌ ثابتٌ لقيمةٍ أخرى.
+    label_key = f"chat.progressAnimation.{value}.label"
+    label = [supp[en] for _m, key, en in full if key == label_key]
+    assert label == [B.BRANDING_PROGRESS_DEFAULT_AR], (
+        f"اسمُ قيمة القشرة ‏{value} في القائمة {label} لا «{B.BRANDING_PROGRESS_DEFAULT_AR}» الذي تذكره الأوصاف [NLS-02]")
+    tmp = tempfile.mkdtemp(prefix="mihrab-nls02-")
+    try:
+        out = os.path.join(tmp, "out")
+        tr = os.path.join(tmp, "extensions", "language-pack-ar", "translations")
+        os.makedirs(out)
+        os.makedirs(tr)
+        shutil.copyfile(os.path.join(ROOT, "extensions", "language-pack-ar", "translations", "main.i18n.json"),
+                        os.path.join(tr, "main.i18n.json"))
+        _progress_write_out(out, full)
+        r = subprocess.run([sys.executable, "-B", os.path.join(BUILD, "bake_nls_arabic.py"), tmp],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+        assert r.returncode == 0, f"bake_nls_arabic.py فشل على الشجرة الصغيرة: {(r.stderr or r.stdout).strip()[-300:]}"
+        L2 = _progress_l2()
+        L2.APP = tmp
+        import contextlib
+        import io
+        with contextlib.redirect_stdout(io.StringIO()):
+            L2._progress_texts_shipped()
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+@check("مِجَسُّ L2 لمؤشّر «يعمل…» يعضّ على حزمٍ وهميّة (سليمة · إنجليزيّةٌ باقية · مفتاحٌ جديدٌ في النطاق · «محراب mark» · "
+       "«شعار محراب» · «أيقونة محراب» · نصٌّ مشترك · اسمُ الافتراض · مفتاحٌ غائب · خريطةٌ لا تطابق) [NLS-02]")
+def _l2_progress_texts_selftest():
+    import contextlib
+    import io
+    import shutil
+    import tempfile
+    from lint_checks.core import B
+    inj = _read(os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    assert re.search(r"^@check\(.*\)\ndef _progress_texts_shipped\(\):", inj, re.M), \
+        "لا شاهدَ L2 لمؤشّر «يعمل…» في check_injected.py [NLS-02]"
+    L2 = _progress_l2()
+    label_key = "chat.progressAnimation.drawMonochromeNoIcon.label"
+    good = [(m, k, B.BRANDING_PROGRESS_DEFAULT_AR if k == label_key else "نصٌّ عربيّ") for m, k, _en in
+            B.BRANDING_PROGRESS_TEXTS]
+    cfg = next(m for m, k, _t in good if k == label_key)
+    other = ("vs/workbench/contrib/files/browser/files.contribution", "files.probe", "Open the file")
+
+    def shared(english):
+        return ("vs/workbench/contrib/chat/browser/agentHost/probe", "probe.value", "معطّل", english)
+
+    def at(key, text):
+        return [(m, k, text if k == key else t) for m, k, t in good]
+    tmp = tempfile.mkdtemp(prefix="mihrab-nls02-l2-")
+    try:
+        L2.APP = tmp
+        out = os.path.join(tmp, "out")
+        os.makedirs(out)
+
+        def ok(rows, extra=0):
+            _progress_write_out(out, rows, extra, english=True)
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    L2._progress_texts_shipped()
+                return True
+            except AssertionError:
+                return False
+        cases = (
+            ("سليمة", True, [other] + good, 0),
+            ("ومعها «(VS Code)» ومعرّفاتُ إعدادات", True,
+             [other] + at("chat.progressAnimation.draw", "يعقد شعارَ المنبع (VS Code) — chat.agent.collapseCompletedResponses"), 0),
+            ("إنجليزيّةٌ باقية", False, [other] + at("persistentProgress.takingLonger", "This is taking a little longer"), 0),
+            ("جملةٌ إنجليزيّةٌ في نصٍّ عربيّ", False,
+             [other] + at("persistentProgress.takingLonger", "يستغرق هذا — taking a little longer"), 0),
+            ("مفتاحٌ جديدٌ في النطاق بلا ترجمة", False,
+             [other] + good + [(cfg, "chat.progressAnimation.sparkle", "Sparkle the mark")], 0),
+            ("«محراب mark»", False, [other] + at("chat.progressAnimation.draw", "يعقد the محراب mark"), 0),
+            ("«شعار محراب»", False, [other] + at("chat.progressAnimation.draw", "يعقد شعارَ محراب ويحلّه"), 0),
+            ("«أيقونة محراب»", False, [other] + at("chat.progressAnimation.drawMonochrome", "كما في أيقونةِ محراب"), 0),
+            ("نصٌّ مشتركٌ مقرَّر خارج المؤشّر", True, [other, shared("Off")] + good, 0),
+            ("نصٌّ مشتركٌ لم يُقرَّر خارج المؤشّر", False, [other, shared("Verbose")] + good, 0),
+            ("اسمُ الافتراض", False, [other] + at(label_key, "رسم (أحاديّ اللون، بلا أيقونة)"), 0),
+            ("مفتاحٌ غائب", False, [other] + [r for r in good if r[1] != "persistentProgress.oneSubagent"], 0),
+            ("خريطةٌ لا تطابق المصفوفة", False, [other] + good, 1),
+        )
+        for label, want, rows, extra in cases:
+            assert ok(rows, extra) == want, f"مِجَسُّ L2 لمؤشّر «يعمل…» {'يرفض' if want else 'يقبل'} حالةَ «{label}»"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
