@@ -118,6 +118,10 @@ jobs:
       - name: بياناتُ مثبِّت ويندوز
         run: python tests/static/test_installer_meta.py
 
+      # ‏[SIGN-03] ثنائيّاتُ الأطراف الأخرى بلا rcedit: نداءُ المهمّة يسقط من gulpfile، وقواعدُ حارس L2 على جدول.
+      - name: ثنائيّاتُ الأطراف الأخرى كما وصلت
+        run: python tests/static/test_thirdparty_bins.py
+
       # ‏[BR-05] مرقِّعُ روابط السياسة: العددُ الزائدُ والناقصُ يُفشِل، وانجرافُ الرابط يُفشِل، والتكرارُ لا يغيّر.
       - name: روابطُ ملفّات السياسة
         run: python tests/static/test_policy_links.py
@@ -205,6 +209,7 @@ jobs:
           python tests/static/test_installer_arabic.py
           python tests/static/test_license.py
           python tests/static/test_installer_meta.py
+          python tests/static/test_thirdparty_bins.py
           python tests/static/test_policy_links.py
           python tests/static/test_sh_blocks.py
           python tests/static/test_urls.py

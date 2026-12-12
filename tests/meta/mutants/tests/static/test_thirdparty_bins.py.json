@@ -1,0 +1,262 @@
+[
+  {
+    "id": "sign03-l2-tree-not-required",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "          MIHRAB_REQUIRE_TREE: '1'\n",
+    "new": "",
+    "expect": "خطوةُ L2 تشترط شجرةَ المصدر",
+    "why": "[SIGN-03] ‏L2 بلا اشتراط الشجرة: غيابُها أو غيابُ PowerShell يصير تخطّيًا لا فشلًا.",
+    "guardFile": "tests/static/test_thirdparty_bins.py",
+    "guard": "python tests/static/test_thirdparty_bins.py"
+  },
+  {
+    "id": "sign03-no-void",
+    "file": "build/patch_win_metadata.py",
+    "old": "_NO_CALL = \"void patchWin32DependenciesTask; // \"",
+    "new": "_NO_CALL = \"// \"",
+    "expect": "النداءُ ساقط، والدالّةُ باقيةٌ",
+    "why": "[SIGN-03] النداءُ يسقط ولا إشارةَ إلى الدالّة: ‏noUnusedLocals في build/tsconfig.json يُسقط التصريف.",
+    "guardFile": "tests/static/test_thirdparty_bins.py",
+    "guard": "python tests/static/test_thirdparty_bins.py"
+  },
+  {
+    "id": "sign03-reh-not-patched",
+    "file": "build/patch_win_metadata.py",
+    "old": "        \"build/gulpfile.reh.ts\",\n        MARK,\n        [(_CALL, _NO_CALL, 1)],",
+    "new": "        \"build/gulpfile.reh.ts\",\n        MARK,\n        [],",
+    "expect": "gulpfile.reh.ts (LF): النداءُ ساقط",
+    "why": "[SIGN-03] بناءُ الخادم يبقى يختم ثنائيّاتِه باسمنا: يعود العطبُ حين يُنشَر.",
+    "guardFile": "tests/static/test_thirdparty_bins.py",
+    "guard": "python tests/static/test_thirdparty_bins.py"
+  },
+  {
+    "id": "sign03-stale-call-allowed",
+    "file": "build/patch_win_metadata.py",
+    "old": "    \"build/gulpfile.vscode.ts\": (\"[SIGN-03]\", (_NO_CALL,), _CALL),",
+    "new": "    \"build/gulpfile.vscode.ts\": (\"[SIGN-03]\", (_NO_CALL,), ()),",
+    "expect": "السطران معًا",
+    "why": "[SIGN-03] شجرةٌ فيها السطرُ الجديدُ والنداءُ القديمُ معًا (دمجٌ ناقص) تُتخطّى فتُشحن الثنائيّاتُ مختومة.",
+    "guardFile": "tests/static/test_thirdparty_bins.py",
+    "guard": "python tests/static/test_thirdparty_bins.py"
+  },
+  {
+    "id": "sign03-stale-probe-dropped",
+    "file": "build/patch_win_metadata.py",
+    "old": "    \"build/gulpfile.vscode.ts\": (\"[SIGN-03]\", (_NO_CALL,), _CALL),\n    \"build/gulpfile.reh.ts\": (\"[SIGN-03]\", (_NO_CALL,), _CALL),\n",
+    "new": "",
+    "expect": "وسمٌ من نسخةٍ قبل [SIGN-03]",
+    "why": "[SIGN-03] شجرةٌ رقّعتها نسخةٌ قبل [SIGN-03] تحمل الوسمَ فتُتخطّى، ويبقى rcedit يختم الثنائيّات باسمنا.",
+    "guardFile": "tests/static/test_thirdparty_bins.py",
+    "guard": "python tests/static/test_thirdparty_bins.py"
+  },
+  {
+    "id": "sign03-ignoreversion-guard",
+    "file": "tests/apply/snapshot/build/win32/code.iss",
+    "old": ",\\bin\\*\"; DestDir: \"{code:GetDestDir}\"; Flags: ignoreversion recursesubdirs createallsubdirs",
+    "new": ",\\bin\\*\"; DestDir: \"{code:GetDestDir}\"; Flags: recursesubdirs createallsubdirs",
+    "expect": "يحمل ignoreversion",
+    "why": "[SIGN-03] بلا ignoreversion يقارن Inno نُسَخَ الملفّات: المختومةُ من 1.143 تحمل نسخةً والأصلُ بلا نسخة فقد تبقى.",
+    "guardFile": "tests/static/test_thirdparty_bins.py",
+    "guard": "python tests/static/test_thirdparty_bins.py"
+  },
+  {
+    "id": "sign03-wire-env-name",
+    "file": "tests/bundle/check_injected.py",
+    "old": "TREE_REQUIRED = os.environ.get(\"MIHRAB_REQUIRE_TREE\") == \"1\"",
+    "new": "TREE_REQUIRED = os.environ.get(\"MIHRAB_REQUIRE_TREES\") == \"1\"",
+    "expect": "اسمُ المتغيّرَين",
+    "why": "[SIGN-03] الخطوةُ ترفع متغيّرًا لا يقرؤه الحارس: الاشتراطُ لا يبلغه.",
+    "guardFile": "tests/static/test_thirdparty_bins.py",
+    "guard": "python tests/static/test_thirdparty_bins.py"
+  },
+  {
+    "id": "sign03-wire-no-source",
+    "file": "tests/bundle/check_injected.py",
+    "old": "n, bad = T.problems(DIST, src, _version_fields_many(T.find(DIST)), TREE_REQUIRED)",
+    "new": "n, bad = T.problems(DIST, None, _version_fields_many(T.find(DIST)), TREE_REQUIRED)",
+    "expect": "ينادي problems(DIST, src",
+    "why": "[SIGN-03] مطابقةُ البايتات معطَّلة في L2: ختمٌ باسمٍ غيرِ ممنوعٍ نصًّا يمرّ.",
+    "guardFile": "tests/static/test_thirdparty_bins.py",
+    "guard": "python tests/static/test_thirdparty_bins.py"
+  },
+  {
+    "id": "sign03-wire-require-false",
+    "file": "tests/bundle/check_injected.py",
+    "old": "n, bad = T.problems(DIST, src, _version_fields_many(T.find(DIST)), TREE_REQUIRED)",
+    "new": "n, bad = T.problems(DIST, src, _version_fields_many(T.find(DIST)), False)",
+    "expect": "ينادي problems(DIST, src",
+    "why": "[SIGN-03] الاشتراطُ لا يبلغ القواعد: ملفٌّ بلا نظيرٍ يُتخطّى في CI.",
+    "guardFile": "tests/static/test_thirdparty_bins.py",
+    "guard": "python tests/static/test_thirdparty_bins.py"
+  },
+  {
+    "id": "sign03-wire-skip-in-ci",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        assert not TREE_REQUIRED, \"لا PowerShell",
+    "new": "        assert True, \"لا PowerShell",
+    "expect": "غيابُ PowerShell مع الاشتراط",
+    "why": "[SIGN-03] قارئٌ معطوبٌ في CI يحوّل الحارسَ تخطّيًا لا يُفشِل الوظيفة.",
+    "guardFile": "tests/static/test_thirdparty_bins.py",
+    "guard": "python tests/static/test_thirdparty_bins.py"
+  },
+  {
+    "id": "sign03-wire-unregistered",
+    "file": "tests/bundle/check_injected.py",
+    "old": "@check(\"ثنائيّاتُ الأطراف الأخرى",
+    "new": "# @check(\"ثنائيّاتُ الأطراف الأخرى",
+    "expect": "مسجَّلٌ بـ@check",
+    "why": "[SIGN-03] الحارسُ لا يُشغَّل أصلًا.",
+    "guardFile": "tests/static/test_thirdparty_bins.py",
+    "guard": "python tests/static/test_thirdparty_bins.py"
+  },
+  {
+    "id": "sign03-build-first",
+    "file": "tests/bundle/thirdparty_bins.py",
+    "old": "((\"resources\", \"app\", \"extensions\"), ((\"extensions\",), (\".build\", \"extensions\"))),",
+    "new": "((\"resources\", \"app\", \"extensions\"), ((\".build\", \"extensions\"), (\"extensions\",))),",
+    "expect": "النظيرُ الثابتُ أوّلًا",
+    "why": "[SIGN-03] ‏.build يُقدَّم على النظير الثابت: يُقارَن ما قد يتغيّر بعد التغليف.",
+    "guardFile": "tests/static/test_thirdparty_bins.py",
+    "guard": "python tests/static/test_thirdparty_bins.py"
+  },
+  {
+    "id": "sign03-build-only",
+    "file": "tests/bundle/thirdparty_bins.py",
+    "old": "((\"resources\", \"app\", \"extensions\"), ((\"extensions\",), (\".build\", \"extensions\"))),",
+    "new": "((\"resources\", \"app\", \"extensions\"), ((\".build\", \"extensions\"),)),",
+    "expect": "النظيرُ الثابتُ أوّلًا",
+    "why": "[SIGN-03] نظيرُ ثنائيّات الامتدادات من .build وحده: ‏REH-web يعيد بناءه بعد التغليف فيُسقط حزمةً سليمة.",
+    "guardFile": "tests/static/test_thirdparty_bins.py",
+    "guard": "python tests/static/test_thirdparty_bins.py"
+  },
+  {
+    "id": "sign03-bytes-unchecked",
+    "file": "tests/bundle/thirdparty_bins.py",
+    "old": "            else:\n                out.append(rel + \": يختلف",
+    "new": "            elif False:\n                out.append(rel + \": يختلف",
+    "expect": "بايتاتٌ تغيّرت بعد البناء (بايتٌ زائدٌ",
+    "why": "[SIGN-03] ختمٌ باسمٍ غيرِ ممنوعٍ نصًّا (مايكروسوفت إن سقطت رقعة 59) يمرّ.",
+    "guardFile": "tests/static/test_thirdparty_bins.py",
+    "guard": "python tests/static/test_thirdparty_bins.py"
+  },
+  {
+    "id": "sign03-case-sensitive",
+    "file": "tests/bundle/thirdparty_bins.py",
+    "old": "v = (fields.get(k) or \"\").lower()",
+    "new": "v = (fields.get(k) or \"\")",
+    "expect": "'MIHRAB' على rg.exe",
+    "why": "[SIGN-03] المقارنةُ بحالة الحروف: «MIHRAB» يمرّ.",
+    "guardFile": "tests/static/test_thirdparty_bins.py",
+    "guard": "python tests/static/test_thirdparty_bins.py"
+  },
+  {
+    "id": "sign03-empty-bundle-passes",
+    "file": "tests/bundle/thirdparty_bins.py",
+    "old": "    if not rels:\n",
+    "new": "    if False:\n",
+    "expect": "حزمةٌ بلا ثنائيٍّ",
+    "why": "[SIGN-03] لا ملفَّ يُقاس فيمرّ الحارسُ على العمى.",
+    "guardFile": "tests/static/test_thirdparty_bins.py",
+    "guard": "python tests/static/test_thirdparty_bins.py"
+  },
+  {
+    "id": "sign03-filedescription-dropped",
+    "file": "tests/bundle/thirdparty_bins.py",
+    "old": "FIELDS = (\"CompanyName\", \"ProductName\", \"FileDescription\", \"LegalCopyright\")",
+    "new": "FIELDS = (\"CompanyName\", \"ProductName\", \"LegalCopyright\")",
+    "expect": "‏FileDescription = 'محراب'",
+    "why": "[SIGN-03] ‏rcedit يكتب FileDescription = nameLong أيضًا، فلا يُقاس حيث لا نظير.",
+    "guardFile": "tests/static/test_thirdparty_bins.py",
+    "guard": "python tests/static/test_thirdparty_bins.py"
+  },
+  {
+    "id": "sign03-find-case",
+    "file": "tests/bundle/thirdparty_bins.py",
+    "old": "fnmatch.fnmatchcase(f.lower(), p)",
+    "new": "fnmatch.fnmatchcase(f, p)",
+    "expect": "‏find: أنماطُ المهمّة",
+    "why": "[SIGN-03] المطابقةُ بالحالة: ‏glob على ويندوز يختم `RG.EXE` ولا نقيسه.",
+    "guardFile": "tests/static/test_thirdparty_bins.py",
+    "guard": "python tests/static/test_thirdparty_bins.py"
+  },
+  {
+    "id": "sign03-first-chunk-only",
+    "file": "tests/bundle/thirdparty_bins.py",
+    "old": "            x, y = fa.read(1 << 20), fb.read(1 << 20)\n            if x != y:\n                return False\n            if not x:\n                return True\n",
+    "new": "            x, y = fa.read(1 << 20), fb.read(1 << 20)\n            return x == y\n",
+    "expect": "بعد أوّل ميغابايت",
+    "why": "[SIGN-03] تُقارَن أوّلُ قطعةٍ وحدها: قسمُ الموارد في آخر الملفّ، وثنائيٌّ أكبرُ من ميغابايت يمرّ مختومًا.",
+    "guardFile": "tests/static/test_thirdparty_bins.py",
+    "guard": "python tests/static/test_thirdparty_bins.py"
+  },
+  {
+    "id": "sign03-missing-source-silent",
+    "file": "tests/bundle/thirdparty_bins.py",
+    "old": "            if src is None:\n                if require_source:\n",
+    "new": "            if src is None:\n                if False:\n",
+    "expect": "نظيرٌ غائبٌ في المصدر مع الاشتراط",
+    "why": "[SIGN-03] ملفٌّ بلا نظيرٍ يُتخطّى في CI: تتغيّر المسارات فلا يُطابَق شيءٌ ويمرّ الحارس.",
+    "guardFile": "tests/static/test_thirdparty_bins.py",
+    "guard": "python tests/static/test_thirdparty_bins.py"
+  },
+  {
+    "id": "sign03-no-src-root-silent",
+    "file": "tests/bundle/thirdparty_bins.py",
+    "old": "    if src_root is None and require_source:\n",
+    "new": "    if False:\n",
+    "expect": "لا شجرةَ مصدرٍ مع الاشتراط",
+    "why": "[SIGN-03] شجرةُ المصدر غائبةٌ في CI فلا تُطابَق البايتاتُ ولا يقول أحد.",
+    "guardFile": "tests/static/test_thirdparty_bins.py",
+    "guard": "python tests/static/test_thirdparty_bins.py"
+  },
+  {
+    "id": "sign03-pattern-dropped",
+    "file": "tests/bundle/thirdparty_bins.py",
+    "old": "PATTERNS = (\"*.node\", \"rg.exe\", ",
+    "new": "PATTERNS = (\"*.node\", ",
+    "expect": "‏find: أنماطُ المهمّة",
+    "why": "[SIGN-03] ‏rg.exe خارج القياس: ختمُه يعود بلا حارس.",
+    "guardFile": "tests/static/test_thirdparty_bins.py",
+    "guard": "python tests/static/test_thirdparty_bins.py"
+  },
+  {
+    "id": "sign03-size-only",
+    "file": "tests/bundle/thirdparty_bins.py",
+    "old": "            if x != y:\n                return False\n",
+    "new": "",
+    "expect": "بايتٌ واحدٌ والحجمُ ثابت",
+    "why": "[SIGN-03] المقارنةُ بالحجم وحده: rcedit يعيد كتابةَ الموارد في قسمٍ محشوٍّ إلى 0x200 فيبقى الحجم.",
+    "guardFile": "tests/static/test_thirdparty_bins.py",
+    "guard": "python tests/static/test_thirdparty_bins.py"
+  },
+  {
+    "id": "sign03-unreadable-skipped",
+    "file": "tests/bundle/thirdparty_bins.py",
+    "old": "            out.append(rel + \": تعذّرت قراءةُ VERSIONINFO\")\n",
+    "new": "            pass\n",
+    "expect": "قارئٌ لا يقرأ",
+    "why": "[SIGN-03] ملفٌّ لا تُقرأ بياناتُه يُتخطّى بصمت.",
+    "guardFile": "tests/static/test_thirdparty_bins.py",
+    "guard": "python tests/static/test_thirdparty_bins.py"
+  },
+  {
+    "id": "sign03-vscodium-always",
+    "file": "tests/bundle/thirdparty_bins.py",
+    "old": "banned = OURS if matched else OURS + UPSTREAM_STAMP",
+    "new": "banned = OURS + UPSTREAM_STAMP",
+    "expect": "يحمل اسمَ VSCodium بحقٍّ",
+    "why": "[SIGN-03] ثنائيٌّ من VSCodium نفسِه يحمل اسمَه بحقٍّ وبايتاتُه بايتاتُ مصدره فيُسقط حزمةً سليمة.",
+    "guardFile": "tests/static/test_thirdparty_bins.py",
+    "guard": "python tests/static/test_thirdparty_bins.py"
+  },
+  {
+    "id": "sign03-vscodium-dropped",
+    "file": "tests/bundle/thirdparty_bins.py",
+    "old": "UPSTREAM_STAMP = (\"vscodium\",)",
+    "new": "UPSTREAM_STAMP = ()",
+    "expect": "VSCodium بلا مطابقة بايتات",
+    "why": "[SIGN-03] ختمُ المنبع باسم VSCodium (افتراضُ ORG_NAME) لا يُمسَك حيث لا نظيرَ يُطابَق.",
+    "guardFile": "tests/static/test_thirdparty_bins.py",
+    "guard": "python tests/static/test_thirdparty_bins.py"
+  }
+]

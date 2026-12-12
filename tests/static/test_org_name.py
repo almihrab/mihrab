@@ -5,8 +5,8 @@
   • ‏`patch_dev_build_env.py`: ‏`dev/build.sh` يصدّر `ORG_NAME="VSCodium"` بلا شرط، فيدهس ما
     صدّره build.sh. يُعيد له أدبَ `${VAR:-…}` — هنا يُقاس على نسختَي LF وCRLF، ومرّتين.
   • ‏`patch_win_metadata.py`: رقعةُ VSCodium ‏`59-build-replace-signature` تكتب `!!ORG_NAME!!`
-    في `rcedit`، فبعد ضبطه يجد المرقِّعُ `'CompanyName': 'Mihrab'` لا `'VSCodium'`. وصورةٌ
-    واحدةٌ كانت ستُسقِط البناءَ عنده.
+    في `rcedit`. والمرقِّعُ لا يرسو على ذلك السطر بعد [SIGN-03] (يُسقط نداءَ المهمّة كلَّها)، فلا يُسقطه
+    اسمٌ فيه أيًّا كان.
 
     python tests/static/test_org_name.py
 """
@@ -97,22 +97,27 @@ with tempfile.TemporaryDirectory() as d:
 report(code == 1 and "export ORG_NAME" in err.getvalue(),
        "dev/build.sh بلا `export ORG_NAME`: يُفشِل لا يتخطّى", f"خرج {code}، والرسالة {err.getvalue()!r}")
 
-# ── (٢) patch_win_metadata: صورةُ ORG_NAME في rcedit، وصورةُ VSCodium قبلها ──
+# ── (٢) patch_win_metadata: ‏gulpfile بعد رقعة 59 بأيّ ORG_NAME — النداءُ يسقط، وسطرُ rcedit لا يُمَسّ ──
 RC = ("\t\t\t\t'version-string': {\n"
       "\t\t\t\t\t'CompanyName': '{ORG}',\n"
-      "\t\t\t\t\t'LegalCopyright': 'Copyright (C) 2026 {ORG}. All rights reserved',\n")
+      "\t\t\t\t\t'LegalCopyright': 'Copyright (C) 2026 {ORG}. All rights reserved',\n"
+      "\t\tif (platform === 'win32') {\n"
+      "\t\t\tpackageTasks.push(patchWin32DependenciesTask(destinationFolderName));\n"
+      "\t\t}\n")
 for org in (meta.COMPANY, "VSCodium"):
     for rel in ("build/gulpfile.vscode.ts", "build/gulpfile.reh.ts"):
         edits = next(e for r, _m, e in meta.FILES if r == rel)
+        src = RC.replace("{ORG}", org)
         with tempfile.TemporaryDirectory() as root:
             p = os.path.join(root, *rel.split("/"))
             os.makedirs(os.path.dirname(p))
-            _rw(p, RC.replace("{ORG}", org))
+            _rw(p, src)
             ok = meta._apply(root, rel, meta.MARK, edits)
             out = _rw(p)
-        report(ok and meta.MARK in out and meta.COPYRIGHT_TAIL in out and "All rights reserved" not in out
-               and "'CompanyName': '" + meta.COMPANY + "', // " in out,
-               f"{rel} بعد رقعة 59 وORG_NAME={org}: الناشرُ {meta.COMPANY} ورخصةُ MIT",
+        rc_part = src[:src.index("\t\tif (")]
+        report(ok and out.startswith(rc_part) and "packageTasks.push(patchWin32" not in out
+               and meta._NO_CALL in out,
+               f"{rel} بعد رقعة 59 وORG_NAME={org}: النداءُ يسقط وسطرُ rcedit كما هو",
                f"نجح={ok}، والناتج {out!r}")
 
 TOTAL = 4 + 4
