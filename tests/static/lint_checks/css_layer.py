@@ -19,6 +19,7 @@ from lint_checks._css import (
     BACKDROP_QUERY, _css_decls, _css_rules_any_depth, _css_rules_in_context, _glass_backdrop_split, _glass_body,
     _glass_theme_classes, _is_shape_rule, _split_selector_list, _strip_css_comments)
 from lint_checks._metrics import _upstream_round
+from lint_checks.card import _INACTIVE_BUTTON_HOVER_TC  # استثناءا حارسَي التكديس والتمويه [GP-02]
 from lint_checks.core import BUILD, M, ROOT, _read, check, patched
 
 # أصنافُ الهويّة المحقونة — من المانيفست لا نسخةً محلّيّة [VA-05].
@@ -713,8 +714,13 @@ def _glass_values():
     # (مراجعةُ الاختبارات Lh/Lg).
     blur = re.search(r"--mihrab-glass-blur\s*:\s*(\d+(?:\.\d+)?)px", body)
     assert blur and float(blur.group(1)) >= 20, f"--mihrab-glass-blur دون ‎20px‎ أو غيرُ معرَّف: {blur and blur.group(0)}"
+    # المستثنى قاعدةُ القسم ٧أ وحدها: تطفئ التمويهَ في النافذة غير النشطة والمؤشّرُ على زرّ، وهناك لا يموّه أصلًا — الحاويةُ
+    # المعتَّمة جذرُ خلفيّة، فيرى التمويهُ لا شيء (قِيس: الشريطُ بالتمويه وبلا تمويهٍ متطابق)؛ فإطفاؤه يُبقي ما يُرى لا يغيّره.
     for sel, decls in _css_rules_any_depth(body):
         if ".part" in sel and "::before" in sel:
+            only_hover = all(" ".join(x.split()).startswith(_INACTIVE_BUTTON_HOVER_TC) for x in _split_selector_list(sel))
+            if only_hover and dict(_css_decls(decls)) == {"backdrop-filter": "none"}:
+                continue
             for prop, value in _css_decls(decls):
                 if prop == "backdrop-filter":
                     assert value == "blur(var(--mihrab-glass-blur)) saturate(var(--mihrab-glass-saturate))", (
@@ -1440,7 +1446,9 @@ def _glass_no_stacking_context():
     والقوائمُ المنسدلة) فيظهر **خلف** المحرّر — حدث فعلًا مع `isolation: isolate`. فلا خاصّيّةَ تُنشئ سياقًا
     في أيّ قاعدةٍ تمسّ لوحةً أو ما فيها (مراجعةُ الاختبارات: كان يفحص ذيلَ `.part` وحده فمرّ `z-index` على الأبناء
     و`isolation` على المحتوى و`scale` على اللوحة). المستثنى: الطبقاتُ الزخرفيّة (‏`::before` بلا أبناء)،
-    والرأسُ اللاصق (‏`.monaco-tree-sticky-container`: يموّه ما يمرّ تحته، ولا يطفو منه شيء)."""
+    والرأسُ اللاصق (‏`.monaco-tree-sticky-container`: يموّه ما يمرّ تحته، ولا يطفو منه شيء)، و‏`opacity: 1` (لا تُنشئ
+    سياقًا)، والتعتيمُ داخل حاوية شريط النافذة غير النشطة والمؤشّرُ على زرٍّ (القسم ٧أ): المنبعُ يجعل الحاويةَ نفسَها سياقًا
+    بتعتيمها، فينزل السياقُ مستوًى واحدًا تلك اللحظة، ولا قائمةَ مفتوحةً في نافذةٍ غير نشطة."""
     body = _glass_body()
     STACKING = {"isolation", "z-index", "transform", "translate", "rotate", "scale", "filter", "backdrop-filter",
                 "opacity", "will-change", "contain", "mix-blend-mode", "perspective", "clip-path", "mask",
@@ -1451,6 +1459,10 @@ def _glass_no_stacking_context():
                 continue
             for prop, value in _css_decls(decls):
                 if prop == "backdrop-filter" and part.rstrip().endswith(".monaco-tree-sticky-container"):
+                    continue
+                if prop == "opacity" and value.strip() == "1":
+                    continue
+                if prop == "opacity" and " ".join(part.split()).startswith(_INACTIVE_BUTTON_HOVER_TC + " >"):
                     continue
                 stacking = prop in STACKING or (prop == "position" and value in ("fixed", "sticky"))
                 assert not stacking, (

@@ -5444,12 +5444,122 @@
     "why": "[القسم 2 — فجوةُ البطاقات] البلاطةُ تعود بالاختصار `background:` فلا يراها فحصُ `background-image` وحدَه (مراجعةُ الشيفرة م-٤)."
   },
   {
+    "id": "glass-stacking-opacity-region",
+    "file": "patches/mihrab-glass.css",
+    "old": ":is(.titlebar-left, .titlebar-center, .titlebar-right) {\n\t\t\tposition: relative;",
+    "new": ":is(.titlebar-left, .titlebar-center, .titlebar-right) {\n\t\t\tposition: relative;\n\t\t\topacity: 0.99;",
+    "expect": "يُنشئ سياقَ تكديسٍ يحبس",
+    "why": "[GP-02] تعتيمٌ على مناطق الشريط خارج لحظة المرور يُنشئ سياقَ تكديس — استثناءُ القسم ٧أ لا يبتلعه.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
     "id": "hc-outline-sheet-override",
     "file": "patches/mihrab-glass.css",
     "old": "\t\t\tbackground-color: color-mix(in srgb, currentColor 14%, transparent);\n",
     "new": "\t\t\tbackground-color: color-mix(in srgb, currentColor 14%, transparent);\n\t\t\toutline: none;\n",
     "expect": "قاعدةٌ في أوراقنا تمسّ إطارَ أزرار النافذة",
     "why": "[HC-01] قاعدةٌ في أوراقنا تُحمَّل بعد المنبع فتلغي الإطار.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "inactive-button-blur-kept",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t\tbackdrop-filter: none;\n",
+    "new": "\t\t\tbackdrop-filter: blur(0);\n",
+    "expect": "الزرُّ تحت المؤشّر ليس كاملًا في النافذة غير النشطة",
+    "why": "[GP-02] تمويهُ الطبقتين باقٍ لحظةَ المرور — الحاويةُ لم تعد جذرَ خلفيّة فيتغيّر لونُ الزجاج كلّه.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "inactive-button-card-bright",
+    "file": "patches/mihrab-glass.css",
+    "old": "::before,\n\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card.inactive:not(.menubar-focused):has(> .titlebar-container > .titlebar-right > .window-controls-container > .window-icon:hover) > .titlebar-container > :not(.titlebar-right),",
+    "new": "::after,\n\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card.inactive:not(.menubar-focused):has(> .titlebar-container > .titlebar-right > .window-controls-container > .window-icon:hover) > .titlebar-container > :not(.titlebar-right),",
+    "expect": "الزرُّ تحت المؤشّر ليس كاملًا في النافذة غير النشطة",
+    "why": "[GP-02] طبقةُ زجاج حبّة الشريط تسطع لحظةَ المرور على زرٍّ في النافذة غير النشطة.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "inactive-button-close-only",
+    "file": "patches/mihrab-glass.css",
+    "old": ".window-icon:not(:hover) {",
+    "new": ".window-icon:not(.window-close) {",
+    "expect": "الزرُّ تحت المؤشّر ليس كاملًا في النافذة غير النشطة",
+    "why": "[GP-02] المرورُ على التصغير أو التكبير يرفع تعتيمَ الحاوية والزرُّ نفسُه يبقى معتَّمًا — لا يتّسق مع الإغلاق.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "inactive-button-container-dimmed",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t\topacity: 1;",
+    "new": "\t\t\topacity: 0.6;",
+    "expect": "الزرُّ تحت المؤشّر ليس كاملًا في النافذة غير النشطة",
+    "why": "[GP-02] الحاويةُ تبقى معتَّمةً بالمرور — الزرُّ باهتٌ كما في المنبع، والإصلاحُ بلا أثر.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "inactive-button-dim-weaker",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t\topacity: 0.6;",
+    "new": "\t\t\topacity: 0.8;",
+    "expect": "الزرُّ تحت المؤشّر ليس كاملًا في النافذة غير النشطة",
+    "why": "[GP-02] ما سوى الزرّ أسطعُ من تعتيم المنبع لحظةَ المرور — الشريطُ يومض.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "inactive-button-menubar-focused",
+    "file": "patches/mihrab-glass.css",
+    "old": ".inactive:not(.menubar-focused):has(> .titlebar-container > .titlebar-right > .window-controls-container > .window-icon:hover) > .titlebar-container {",
+    "new": ".inactive:has(> .titlebar-container > .titlebar-right > .window-controls-container > .window-icon:hover) > .titlebar-container {",
+    "expect": "الزرُّ تحت المؤشّر ليس كاملًا في النافذة غير النشطة",
+    "why": "[GP-02] البوّابةُ بلا ‏:not(.menubar-focused) — القاعدةُ تنطبق حيث يرفع المنبعُ التعتيمَ أصلًا.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "inactive-button-others-bright",
+    "file": "patches/mihrab-glass.css",
+    "old": ".window-icon:not(:hover) {",
+    "new": ".window-icon:not(:hover):active {",
+    "expect": "الزرُّ تحت المؤشّر ليس كاملًا في النافذة غير النشطة",
+    "why": "[GP-02] الزرّان الآخران يسطعان لحظةَ المرور على زرّ.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "inactive-button-partless-opacity",
+    "file": "patches/mihrab-glass.css",
+    "old": ":is(.titlebar-left, .titlebar-center, .titlebar-right) {\n\t\t\tposition: relative;",
+    "new": ":is(.titlebar-left, .titlebar-center, .titlebar-right) {\n\t\t\tposition: relative;\n\t\t}\n\n\t\t.monaco-workbench .mihrab-titlebar-card.inactive > .titlebar-container > .titlebar-right {\n\t\t\topacity: 0.5;",
+    "expect": "الزرُّ تحت المؤشّر ليس كاملًا في النافذة غير النشطة",
+    "why": "[GP-02] تعتيمٌ على جزءٍ من الشريط بمحدِّدٍ بلا ‏.part ولا بوّابة — كان لا يراه حارسٌ (مراجعةُ الاختبارات).",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "inactive-button-pill-bright",
+    "file": "patches/mihrab-glass.css",
+    "old": "window-controls-container::before,\n",
+    "new": "window-controls-container::after,\n",
+    "expect": "الزرُّ تحت المؤشّر ليس كاملًا في النافذة غير النشطة",
+    "why": "[GP-02] زجاجُ حبّة الأزرار يسطع لحظةَ المرور.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "inactive-button-short-screens",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card.inactive:not(.menubar-focused):has(> .titlebar-container > .titlebar-right > .window-controls-container > .window-icon:hover) > .titlebar-container {\n",
+    "new": "\t\t@media (max-height: 848px) {\n\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card.inactive:not(.menubar-focused):has(> .titlebar-container > .titlebar-right > .window-controls-container > .window-icon:hover) > .titlebar-container {\n",
+    "expect": "قواعدُ النافذة غير النشطة في",
+    "why": "[GP-02] قواعدُ النافذة غير النشطة في ‏@media أخرى — الإصلاحُ على الشاشات القصيرة وحدها (مراجعةُ الاختبارات).",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },

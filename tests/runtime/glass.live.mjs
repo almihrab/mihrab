@@ -648,6 +648,67 @@ async function checkHoverOutline(cdp, tag, hc) {
   }
 }
 
+// الزرُّ تحت المؤشّر كاملٌ في النافذة غير النشطة (القسم ٧أ): المنبعُ يعتّم حاويةَ الشريط ‏0.6، وما دام المؤشّرُ على زرٍّ
+// ينتقل التعتيمُ إلى ما فيها غيرَه. يُعلَّم الشريطُ ‏.inactive لحظةً ويعود (تبديلُ التركيز إلى نافذةٍ أخرى لا يُقاد من هنا)،
+// والمرورُ مفروضٌ كما في فحص الإطار — على الإغلاق ثمّ على التصغير. ثلاثةُ قياسات:
+//  ‏(١) التعتيمُ الفعليّ (حاصلُ ضرب ‏opacity إلى الجذر): الزرُّ ‏1، وكلُّ عنصرٍ مرئيٍّ بلا أبناء في الحاوية غيرُه بالمرور كما بلا
+//      مرور — والمقارنةُ بالحالين لا بـ‏0.6: لبعض عناصر المنبع تعتيمٌ خاصّ (أيقونةُ البحث ‏0.8).
+//  ‏(٢) تمويهُ طبقتي الزجاج مطفأٌ تلك اللحظة (الحاويةُ المعتَّمة جذرُ خلفيّة، فلو بقي لبدأ يموّه لحظةَ المرور).
+//  ‏(٣) البكسل: الشريطُ خارج الزرّ بالمرور كما بلا مرور — متوسّطُ فرق الإضاءة، حدٌّ خشنٌ لما يغيب عن ‏(١): جزءٌ يسطع أو
+//      يُرسَم من جديد. أمّا تغيّرُ لون الزجاج بالتمويه فصغيرٌ في متوسّط الإضاءة (قِيس هنا: ‎0.27‎ بلا إطفاء و‎0.16‎ به، ويتغيّر
+//      بالتوهّج خلف الشريط) فيحرسه ‏(٢) بالقيمة لا هذا. والباقي بعد الإطفاء على الحروف وحدها (مراجعتا الشيفرة والتجربة).
+const INACTIVE_SHIFT_MAX = 0.8;
+async function checkInactiveButtons(cdp, tag) {
+  await cdp.cmd("DOM.enable"); await cdp.cmd("CSS.enable");
+  const measure = (sel) => `(() => {
+    const eff = (e, pseudo) => { let o = pseudo ? parseFloat(getComputedStyle(e, pseudo).opacity) : 1;
+      for (; e; e = e.parentElement) o *= parseFloat(getComputedStyle(e).opacity); return Math.round(o * 100) / 100; };
+    const tc = document.querySelector(".part.titlebar > .titlebar-container"), btn = document.querySelector(${JSON.stringify(sel)});
+    const pill = btn.parentElement, other = pill.querySelector(${JSON.stringify(sel)}.includes("close") ? ".window-icon.window-minimize" : ".window-icon.window-close");
+    const leaves = [...tc.querySelectorAll("*")].filter(e => !e.children.length && !btn.contains(e) && e.getClientRects().length
+      && e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== "hidden");
+    const r = btn.getBoundingClientRect(), t = tc.getBoundingClientRect();
+    return { btn: eff(btn), bg: getComputedStyle(btn).backgroundColor, other: eff(other), card: eff(tc, "::before"), pill: eff(pill, "::before"),
+      blur: [getComputedStyle(tc, "::before").backdropFilter, getComputedStyle(pill, "::before").backdropFilter],
+      rect: [r.left - t.left, r.top - t.top, r.width, r.height], clip: { x: t.left, y: t.top, width: t.width, height: t.height },
+      leaves: leaves.map(e => [(e.className.toString() || e.tagName).split(" ")[0], eff(e)]) };
+  })()`;
+  const shot = async (clip) => { await sleep(400); return pngLuma(Buffer.from((await cdp.cmd("Page.captureScreenshot", { format: "png", clip: { ...clip, scale: 1 } }, 20000)).data, "base64")); };
+  const was = await cdp.evaluate(`(() => { const t = document.querySelector(".part.titlebar"), w = t.classList.contains("inactive"); t.classList.add("inactive"); return w; })()`);
+  try {
+    for (const [name, sel, red] of [["الإغلاق", ".part.titlebar .window-controls-container > .window-icon.window-close", true],
+                                    ["التصغير", ".part.titlebar .window-controls-container > .window-icon.window-minimize", false]]) {
+      const what = `${tag}${name} تحت المؤشّر كاملٌ في النافذة غير النشطة، وما سواه كما كان`;
+      const { root } = await cdp.cmd("DOM.getDocument", { depth: 0 });
+      const { nodeId } = await cdp.cmd("DOM.querySelector", { nodeId: root.nodeId, selector: sel });
+      if (!nodeId) { if (process.platform !== "darwin") bad(what, `لا زرَّ ${name} مرسوم`); continue; }
+      const idle = await cdp.evaluate(measure(sel)), idleShot = await shot(idle.clip);
+      await cdp.cmd("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: ["hover"] });
+      let m, hoverShot;
+      try { m = await cdp.evaluate(measure(sel)); hoverShot = await shot(idle.clip); }
+      finally { await cdp.cmd("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: [] }); }
+      const off = m.leaves.map((x, i) => [...x, idle.leaves[i]?.[1]]).filter(([, a, b]) => a !== b).slice(0, 4);
+      // الإضاءةُ خارج الزرّ (بهامش ‎3px‎ لحافّته المنعَّمة)، بمقياس اللقطة (بكسلاتُ الجهاز لا CSS).
+      const k = idleShot.w / idle.clip.width, [bx, by, bw, bh] = m.rect.map(v => v * k), pad = 3 * k;
+      let sum = 0, n = 0;
+      for (let y = 0; y < idleShot.h; y++) for (let x = 0; x < idleShot.w; x++) {
+        if (x >= bx - pad && x <= bx + bw + pad && y >= by - pad && y <= by + bh + pad) continue;
+        sum += Math.abs(idleShot.luma[y * idleShot.w + x] - hoverShot.luma[y * idleShot.w + x]); n++;
+      }
+      const shift = n ? sum / n : Infinity;
+      const good = idle.btn === 0.6 && [idle.other, idle.card, idle.pill, m.other, m.card, m.pill].every(x => x === 0.6)
+        && m.btn === 1 && (!red || m.bg === "rgb(196, 43, 28)") && m.blur.every(b => b === "none") && idle.blur.every(b => b !== "none")
+        && m.leaves.length > 0 && m.leaves.length === idle.leaves.length && !off.length && shift <= INACTIVE_SHIFT_MAX;
+      if (good) ok(what, `${m.leaves.length} عنصرًا بتعتيمه، وفرقُ الإضاءة خارجه ${shift.toFixed(2)}`);
+      else bad(what, JSON.stringify({ idle: { btn: idle.btn, other: idle.other, card: idle.card, pill: idle.pill, blur: idle.blur },
+        hover: { btn: m.btn, bg: m.bg, other: m.other, card: m.card, pill: m.pill, blur: m.blur, leaves: m.leaves.length },
+        off, shift: +shift.toFixed(2), max: INACTIVE_SHIFT_MAX }));
+    }
+  } finally {
+    if (!was) await cdp.evaluate(`document.querySelector(".part.titlebar").classList.remove("inactive")`);
+  }
+}
+
 // زجاجُ الإشعارات بلون (مراجعتا الشيفرة والاختبارات): المنبعُ يُصفّر لونَ الإشعارات على العنصر، فمتغيّرُ زجاجها يُحسم على
 // القشرة — وإلّا رُسم الإشعارُ تمويهًا بلا لون. يُفتح مركزُ الإشعارات وتُقرأ شفافيّةُ طبقته.
 const near2 = (a, b, tol = 0.75) => Math.abs(a - b) <= tol;
@@ -1055,7 +1116,7 @@ async function measureTheme(theme) {
       await checkGaps(cdp, UPSTREAM_GAP_PX, `[ثانويٌّ مخفيٌّ ثمّ ${OTHER_THEME}] `, true);
     } else bad("الشريطُ الثانويّ مخفيٌّ عند التبديل ثمّ يظهر", "تعذّر إخفاؤه أو التبديلُ أو إظهارُه");
     if (!await toTheme(theme)) bad(`العودةُ إلى ${theme}`, "لم يعد صنفُ سمة محراب");
-    else await checkHoverOutline(cdp, `[${theme}] `, false);
+    else { await checkHoverOutline(cdp, `[${theme}] `, false); await checkInactiveButtons(cdp, `[${theme}] `); }
 
     // سمةُ التباين العالي من محراب: الزجاجُ مطفأٌ فيها والفجوةُ فجوةُ المنبع (مراجعةُ التجربة: كانت قرارًا بلا شاهد).
     const hcTheme = theme === THEMES[0] ? "محراب الداكنة عالية التباين" : "محراب الفاتحة عالية التباين";

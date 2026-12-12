@@ -253,6 +253,14 @@ _GLASS_GATE = (".monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mi
                ".mihrab-mihrab-themes-themes-mihrab-light-color-theme-json)")
 
 
+# ‏٧أ: شريطُ النافذة غير النشطة والمؤشّرُ على زرٍّ من أزرارها — التعتيمُ فيه ينتقل من الحاوية إلى ما فيها.
+_INACTIVE_BUTTON_HOVER = (".part.titlebar.mihrab-titlebar-card.inactive:not(.menubar-focused)"
+                          ":has(> .titlebar-container > .titlebar-right > .window-controls-container > .window-icon:hover)")
+# وحاويتُها بمحدِّدها كاملًا (البوّابةُ وشروطُ أزرار النافذة المرسومة)، لحارس سياق التكديس.
+_INACTIVE_BUTTON_HOVER_TC = (_GLASS_GATE + ":not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) "
+                             + _INACTIVE_BUTTON_HOVER + " > .titlebar-container")
+
+
 def _gated_rules(body):
     """قواعدُ الورقة المبوَّبة بالسمتين: ‏[(ذيلُ المحدِّد بعد البوّابة، التصريحات)] لكلّ محدِّدٍ في القائمة."""
     out = []
@@ -631,6 +639,36 @@ def _titlebar_statusbar_pills():
     assert corner == [{"content": "''", "position": "absolute", "-webkit-app-region": "no-drag", "inset": "-200px 0 0"}], (
         f"الأزرارُ في المكبَّرة لا تبلغ أعلى الشاشة (طبقةٌ بلا رسمٍ ‎200px‎ لا تُسحَب، بحال هذه النافذة): {corner}")
     assert not [t for t, _d in rules if ".maximized" in t], "قاعدةٌ بـ‏.maximized على القشرة — يتبع آخرَ نافذةٍ كُبِّرت لا هذه"
+    # والزرُّ تحت المؤشّر كاملٌ في النافذة غير النشطة: الحاويةُ ‏1 ما دام المؤشّرُ على زرّ، والتعتيمُ ‏0.6 على كلّ ما فيها غيرَه،
+    # وتمويهُ الطبقتين مطفأٌ تلك اللحظة (الحاويةُ المعتَّمة جذرُ خلفيّة، فبلا إطفاءٍ يتغيّر لونُ الزجاج لحظةَ المرور). كلُّ قاعدةٍ
+    # بتصريحها وحدَه، **وفي كتلة الزجاج نفسِها** (‏@media أخرى كانت تقصرها على الشاشات القصيرة — مراجعةُ الاختبارات). ولا قاعدةَ
+    # أخرى في الورقة كلِّها — مبوَّبةً أو لا، بـ‏.part أو بدونه، على عنصرٍ أو طبقة — تمسّ تعتيمَ شيءٍ في الشريط.
+    IN = _INACTIVE_BUTTON_HOVER_TC
+    want_op = {(IN, "opacity", "1")} | {(IN + t, "opacity", "0.6") for t in (
+        "::before", " > :not(.titlebar-right)", " > .titlebar-right > :not(.window-controls-container)",
+        " > .titlebar-right > .window-controls-container::before",
+        " > .titlebar-right > .window-controls-container > .window-icon:not(:hover)")} | {
+        (IN + t, "backdrop-filter", "none") for t in ("::before", " > .titlebar-right > .window-controls-container::before")}
+    home = [at for sel, _d, at in _css_rules_in_context(body) if flat(sel).endswith(WC + ":has(> .window-icon)")]
+    assert len(home) == 1, f"{len(home)} قاعدةً لحبّة الأزرار المرسومة"
+    got_op, where = [], set()
+    for sel, d, at in _css_rules_in_context(body):
+        for part in _split_selector_list(sel):
+            part = flat(part)
+            # المحدِّدُ نفسُه لا ما بين الأقواس: ‏:has(.mihrab-titlebar-card) على قاعدةٍ لغير الشريط لا يُحسَب عليه.
+            bare = part
+            while re.search(r"\([^()]*\)", bare):
+                bare = re.sub(r"\([^()]*\)", "", bare)
+            if not re.search(r"titlebar|window-controls|window-icon", bare):
+                continue
+            ds = {k: flat(x) for k, x in _css_decls(d)}
+            if "opacity" in ds or (part.startswith(IN) and ds):
+                got_op += [(part, k, x) for k, x in ds.items()]
+                where.add(tuple(at))
+    assert sorted(got_op) == sorted(want_op), (
+        "الزرُّ تحت المؤشّر ليس كاملًا في النافذة غير النشطة (الحاويةُ ‏1، والتعتيمُ ‏0.6 على ما فيها غيرَه، وتمويهُ الطبقتين مطفأ): "
+        f"زائدٌ {[(t[-70:], k, x) for t, k, x in set(got_op) - want_op][:2]} · ناقصٌ {[(t[-70:], k, x) for t, k, x in want_op - set(got_op)][:2]}")
+    assert where == {tuple(home[0])}, f"قواعدُ النافذة غير النشطة في {sorted(where)} لا في كتلة الزجاج {home[0]}"
     cc = [d for tail, d in rules
           if tail == TB + " > .titlebar-center > .window-title > .command-center .action-item.command-center-center"]
     assert len(cc) == 1 and cc[0].get("border-radius") == "999px", "مركزُ الأوامر ليس كبسولةً داخل الكبسولة"
