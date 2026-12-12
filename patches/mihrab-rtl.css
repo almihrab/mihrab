@@ -1236,3 +1236,14 @@ html[dir="rtl"] .monaco-workbench[dir="rtl"].floating-panels.modern-ui-frosted-g
 html[dir="rtl"] .monaco-workbench[dir="rtl"].floating-panels.modern-ui-frosted-glass:not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container > .titlebar-right > .window-controls-container:has(> .window-icon) {
 	margin-left: calc(var(--modern-ui-floating-card-outer-margin) * var(--mihrab-titlebar-unit, 1));
 }
+
+/* ── 49. شبكةُ منتقي الأيقونات من اليمين [RTL-4]. القسمُ 27 يجعل كلَّ ما في `.hover-contents` يشتقّ اتّجاهَه من أوّل محرفٍ
+   قويٍّ فيه (‏`plaintext`، لمسار التلميح)، ومنتقي أيقونة الطرفيّة يُعرض في تلميح. وشبكتُه رموزٌ بلا نصٍّ (محارفُ خاصّةٌ
+   محايدة)، فتشتقّ فقرةً من اليسار: كان الرمزُ الأوّل على حافّة الصندوق اليسرى (قِيس: ‎x=413‎ من صندوقٍ يبدأ عند ‎413‎
+   بعرض ‎456‎؛ وبهذا القسم صار ‎x=831‎ على حافّته اليمنى). ‏`normal` على الشبكة وحدها يعيدها إلى اتّجاه حاويتها، وصندوقُ البحث باقٍ
+   على اشتقاقه (القسم 4). والتخصيصُ فوق قاعدة القسم 27 بصنفٍ زائد، فلا يتعلّق بترتيب الأقسام. والسهمان الأفقيّان يتبعان
+   الشبكة: `build/patch_icon_select_rtl_keys.py` (يقرأ اتّجاهَ عقدة المنتقي، فلا قاعدةَ هنا تضع `direction` على
+   المنتقي أو ما فيه — يقيسه L0). ── */
+.monaco-workbench[dir="rtl"] .icon-select-box > .icon-select-box-container .icon-select-icons-container {
+	unicode-bidi: normal;
+}
