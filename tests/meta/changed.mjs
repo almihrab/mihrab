@@ -64,20 +64,33 @@ export function jsImports(src) {
 
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
+// ⇒ أوّلُ ملفِّ شيفرةٍ في أمر الحارس، أو null: ‏`python tests/static/lint_patchers.py --module langpack` ⇒
+// ‏`tests/static/lint_patchers.py`. حارسُ وحدةِ فحوص (‏`guardFile` ملفُّها) يُشغَّل بسكربتٍ غيرِه، وتغيُّرُ
+// السكربت يغيّر ما يُحكَم به على المُصاب — فهو من الحارس كملفّه. والشرطةُ العكسيّةُ مائلة، و`./` يُنزع.
+// **لا يرى**: سكربتًا بعد `cd`، أو بين علامتَي اقتباس، أو بمتغيّر، أو `.sh`/`.ps1` — لا حارسَ كهذا اليوم
+// (قِيس على السجلّ كلِّه 2026-12-13)، و`--changed` تغذيةٌ لا إثبات.
+export function guardScript(guard) {
+  const m = /(?:^|\s)([^\s"'=]+\.(?:py|mjs|cjs|js))(?=\s|$)/.exec(guard || "");
+  return m ? m[1].replace(/\\/g, "/").replace(/^(?:\.\/)+/, "") : null;
+}
+
 // ⇒ { picked: [{ m, why }], wholesale: Map(guardFile ⇒ كلُّ ما اختير من مُصاباته) }.
 //   mutants: السجلُّ الآن (بعد `--guard` إن وُجد) · base: Map(id ⇒ المُصاب عند نقطة التفرّع)
 //   changed: Set المساراتِ المتغيّرة · depsOf: guardFile ⇒ [ما يستورده محلّيًّا]
 // سببُ الاختيار الأوّلُ الذي يصدق، بهذا الترتيب:
 //   «جديد» / «تغيّر» — المُصابُ نفسُه (معرّفٌ ليس في الأساس، أو حقلٌ من FIELDS تغيّر)؛
 //   «ملفّه»          — ‏`file` في التغيير؛
-//   «حارسه»          — ‏`guardFile` أو ما يستورده في التغيير: يُختار **كلُّ** مُصاباته. وwholesale يعدّ
-//                      للحارس كلَّ ما اختير منه بأيّ سبب — العددُ الذي سيُشغَّل فعلًا.
+//   «حارسه»          — ‏`guardFile`، أو سكربتُ أمره (‏`guardScript`) إن كان غيرَه، أو ما يستورده ‏`guardFile`، في
+//                      التغيير: يُختار **كلُّ** مُصاباته. وwholesale يعدّ للحارس كلَّ ما اختير منه بأيّ سبب —
+//                      العددُ الذي سيُشغَّل فعلًا.
 export function selectChanged({ mutants, base, changed, depsOf }) {
   const picked = [], hitGuards = new Set();
   const guardHit = new Map();
-  const hitOf = gf => {
-    if (!guardHit.has(gf)) guardHit.set(gf, [gf, ...(depsOf(gf) || [])].find(p => changed.has(p)) || null);
-    return guardHit.get(gf);
+  const hitOf = (gf, script) => {
+    const key = `${gf}\0${script}`;
+    const own = script && script !== gf ? [gf, script] : [gf];
+    if (!guardHit.has(key)) guardHit.set(key, [...own, ...(depsOf(gf) || [])].find(p => changed.has(p)) || null);
+    return guardHit.get(key);
   };
   for (const m of mutants) {
     const b = base.get(m.id);
@@ -86,9 +99,10 @@ export function selectChanged({ mutants, base, changed, depsOf }) {
     else if (FIELDS.some(f => !same(m[f], b[f]))) why = "تغيّر";
     else if (changed.has(m.file)) why = `ملفّه ${m.file}`;
     else {
-      const hit = hitOf(m.guardFile);
+      const script = guardScript(m.guard);
+      const hit = hitOf(m.guardFile, script);
       if (hit) {
-        why = hit === m.guardFile ? "حارسه" : `حارسه يستورد ${hit}`;
+        why = hit === m.guardFile ? "حارسه" : hit === script ? `أمرُ حارسه ${hit}` : `حارسه يستورد ${hit}`;
         hitGuards.add(m.guardFile);
       }
     }

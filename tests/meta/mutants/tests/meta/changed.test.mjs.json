@@ -1,11 +1,51 @@
 [
   {
+    "id": "tst04-changed-script-ignored",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/changed.mjs",
+    "old": "const own = script && script !== gf ? [gf, script] : [gf];",
+    "new": "const own = [gf];",
+    "expect": "أمرُ الحارس: سكربتٌ غيرُ ملفّه",
+    "why": "تغيُّرُ ‏lint_patchers.py لا يختار مُصاباتِ الوحدات التي يشغّلها ‏`--module`. [TST-04]"
+  },
+  {
+    "id": "tst04-changed-script-why",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/changed.mjs",
+    "old": "hit === script ? `أمرُ حارسه ${hit}` : ",
+    "new": "",
+    "expect": "أمرُ الحارس: سكربتٌ غيرُ ملفّه",
+    "why": "سببُ الاختيار يقول «يستورد» عن سكربتٍ لا يستورده الحارس. [TST-04]"
+  },
+  {
+    "id": "tst04-guard-script-env",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/changed.mjs",
+    "old": "[^\\s\"'=]+",
+    "new": "[^\\s\"']+",
+    "expect": "guardScript: أوّلُ ملفِّ شيفرةٍ",
+    "why": "‏`MIHRAB_X=a.py python g.py` يأخذ قيمةَ المتغيّر سكربتًا. [TST-04]"
+  },
+  {
+    "id": "tst04-guard-script-normalize",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/changed.mjs",
+    "old": ".replace(/\\\\/g, \"/\").replace(/^(?:\\.\\/)+/, \"\")",
+    "new": "",
+    "expect": "guardScript: أوّلُ ملفِّ شيفرةٍ",
+    "why": "‏`python ./tests/x.py` أو بشرطةٍ عكسيّة لا يطابق مسارَ git فلا يُرى تغيُّرُه. [TST-04]"
+  },
+  {
     "id": "tst07-deps-ignored",
     "guardFile": "tests/meta/changed.test.mjs",
     "guard": "node --test tests/meta/changed.test.mjs",
     "file": "tests/meta/changed.mjs",
-    "old": "[gf, ...(depsOf(gf) || [])]",
-    "new": "[gf]",
+    "old": "[...own, ...(depsOf(gf) || [])]",
+    "new": "[...own]",
     "expect": "حارسُه أو ما يستورده",
     "why": "[TST-07] تعديلُ وحدةٍ يستوردها الحارس (‏lint_checks/…) لا يُرى."
   },
@@ -188,6 +228,46 @@
     "new": "",
     "expect": "حارسُه أو ما يستورده",
     "why": "[TST-07] كلُّ مُصابات حارس L0 تُشغَّل بلا توقّف (~700 × 3 د)."
+  },
+  {
+    "id": "tst04-guard-deps-own-dir-first",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/guard_deps.py",
+    "old": "    path = [str(pkgs[-1].parent if pkgs else here), *(",
+    "new": "    path = [str(here), str(pkgs[-1].parent if pkgs else here), *(",
+    "expect": "guard_deps.py: ما يستورده الحارسُ",
+    "why": "وحدةُ مرآةٍ تكتب `import x` فيُحَلّ إلى نفسها لا إلى build/x.py، ويضيع اعتمادُها بصمت. [TST-04]"
+  },
+  {
+    "id": "tst04-guard-deps-own-dir-last",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/guard_deps.py",
+    "old": "root,\n            *[str(here)] * bool(pkgs)]",
+    "new": "root]",
+    "expect": "guard_deps.py: ما يستورده الحارسُ",
+    "why": "سكربتٌ داخل حزمةٍ يستورد جارَه باسمه (‏`import near`) فلا يُرى اعتمادُه، وتعديلُ الجار لا يختار مُصاباتِه. [TST-04]"
+  },
+  {
+    "id": "tst04-guard-deps-package-inits",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/guard_deps.py",
+    "old": ", *inits]:",
+    "new": "]:",
+    "expect": "guard_deps.py: ما يستورده الحارسُ",
+    "why": "تعديلُ ‏`lint_checks/build/__init__.py` لا يُرى لوحدةٍ تحته. [TST-04]"
+  },
+  {
+    "id": "tst04-guard-deps-package-top",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/guard_deps.py",
+    "old": "str(pkgs[-1].parent if pkgs else here)",
+    "new": "str(here)",
+    "expect": "guard_deps.py: ما يستورده الحارسُ",
+    "why": "وحدةُ فحوصٍ حارسًا: ‏`from lint_checks.core import` لا يُحَلّ، فتعديلُ core لا يختار مُصاباتِها. [TST-04]"
   },
   {
     "id": "tst07-deps-include-guard",
