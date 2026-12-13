@@ -1613,9 +1613,10 @@ async function measureLook(cdp, A, settingsPath, setKey, accentId, hex) {
  * [AC-06] لونُ المحرّر: يُقرَّب لكلّ سمةٍ (‏fitEditor) ويُرسَم على المحرّر نفسِه وعلى سطره الحاليّ، ويبقى المحرّرُ مُصمَتًا،
  * وإفراغُه يعيد لونَ السمة في السمتين. يُقرأ ما يرسمه Monaco: خلفيّةُ ‏.monaco-editor وطبقةُ السطر الحاليّ (‏.current-line) — لا
  * المتغيّرات. والسطرُ الحاليُّ المتوقَّعُ يُحسب هنا بفرق السمة قناةً قناة، لا بدالّة الامتداد (مراجعةُ الاختبارات).
+ * ‏[9b] ولكلّ سمةٍ لونُها: إعدادُ الداكنة يغلب القديمَ فيها والفاتحةُ تبقى عليه، ثمّ لونان مختلفان كلٌّ في سمته.
  */
 async function measureEditorColor(cdp, A, settingsPath, setKey) {
-  const PICK = "#3A7BD5";
+  const PICK = "#3A7BD5", OWN_DARK = "#1A1430", OWN_LIGHT = "#EEF3E8";
   const del = (k) => { const { [k]: _, ...rest } = JSON.parse(readFileSync(settingsPath, "utf8")); writeFileSync(settingsPath, JSON.stringify(rest, null, 1), "utf8"); };
   const ch = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const rgb = h => `rgb(${ch(h).join(", ")})`;
@@ -1649,12 +1650,28 @@ async function measureEditorColor(cdp, A, settingsPath, setKey) {
     await expect(`[المحرّر · الداكنة] ‏${PICK} يُقرَّب إلى ${dark} مُصمَتًا، والسطرُ الحاليُّ يتبعه`, A.THEMES.dark, dark);
     setKey("workbench.colorTheme", THEMES[1]);
     await expect(`[المحرّر · الفاتحة] ‏${PICK} يُقرَّب إلى ${light}`, A.THEMES.light, light);
-  } finally {
+    // ‏[9b] كلُّ خطوةٍ تنتظر لونًا غيرَ الظاهر قبلها (مراجعتا الشيفرة والاختبارات): ما يُقاس بلا تغييرٍ ينجح قبل أن يُطبَّق شيء.
+    // إعدادُ الداكنة وحده: يغلب القديمَ في الداكنة (يثبت أنّ التطبيقَ جرى)، ثمّ الفاتحةُ ما زالت على القديم.
+    const ownDark = A.fitEditor(OWN_DARK, A.THEMES.dark), ownLight = A.fitEditor(OWN_LIGHT, A.THEMES.light);
+    setKey("mihrab.appearance.editorColorDark", OWN_DARK);
+    setKey("workbench.colorTheme", THEMES[0]);
+    await expect(`[المحرّر · الداكنة] إعدادُ الداكنة ${OWN_DARK} يغلب القديم: ${ownDark}`, A.THEMES.dark, ownDark);
+    setKey("workbench.colorTheme", THEMES[1]);
+    await expect(`[المحرّر · الفاتحة] إعدادُ الداكنة وحده: الفاتحةُ تبقى على القديم ${light}`, A.THEMES.light, light);
+    // ولونان مختلفان بلا القديم: الفاتحةُ بلونها (يثبت التطبيق)، ثمّ الداكنةُ ما زالت بلونها بعد حذف القديم.
     del("mihrab.appearance.editorColor");
+    setKey("mihrab.appearance.editorColorLight", OWN_LIGHT);
+    await expect(`[المحرّر · الفاتحة] لونُ الفاتحة ${OWN_LIGHT} في سمته: ${ownLight}`, A.THEMES.light, ownLight);
+    setKey("workbench.colorTheme", THEMES[0]);
+    await expect(`[المحرّر · الداكنة] لونُ الداكنة ${ownDark} بعد حذف القديم`, A.THEMES.dark, ownDark);
+  } finally {
+    for (const k of ["editorColor", "editorColorDark", "editorColorLight"]) del("mihrab.appearance." + k);
   }
-  await expect("[المحرّر · الفاتحة] إفراغُ اللون يعيد محرّرَ السمة", A.THEMES.light, A.THEMES.light.editor);
   setKey("workbench.colorTheme", THEMES[0]);
   await expect("[المحرّر · الداكنة] إفراغُ اللون يعيد محرّرَ السمة", A.THEMES.dark, A.THEMES.dark.editor);
+  setKey("workbench.colorTheme", THEMES[1]);
+  await expect("[المحرّر · الفاتحة] إفراغُ اللون يعيد محرّرَ السمة", A.THEMES.light, A.THEMES.light.editor);
+  setKey("workbench.colorTheme", THEMES[0]);
 }
 
 async function measureAccent() {

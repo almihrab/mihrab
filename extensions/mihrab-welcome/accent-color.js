@@ -55,6 +55,9 @@ const DEFAULT_LOOK = Object.freeze({ frosted: true, opacity: OPACITY_DEFAULT, gl
 // [AC-06] لونُ المحرّر ("" = لونُ السمة). يبقى المحرّرُ مُصمَتًا (قرارُ المالك بتوصية مراجعة التجربة): Monaco لا ينعّم
 // الخطَّ بدقّة البكسل الفرعيّ إلّا فوق خلفيّةٍ مُصمَتة، وتعليقاتُ السمة ‎≈4.7:1‎ تنزل عن المقروء بأوّل شفافيّة.
 const EDITOR_KEY = "editorColor";
+// [9b] لونُ المحرّر لكلّ سمة (قرارُ المالك): لونٌ واحدٌ كان يُقرَّب في السمة المعاكسة إلى غير ما قُصد (الفاتحُ رماديٌّ داكنٌ
+// في الداكنة). والقديمُ (‏EDITOR_KEY، صدر في 1.143) احتياطٌ لسمةٍ إعدادُها فارغ — لا يُنقَل تلقائيًّا.
+const EDITOR_KEYS = Object.freeze({ dark: "editorColorDark", light: "editorColorLight" });
 
 // قيمُ السمتين التي يقيس عليها الاختبار — ويتحقّق الاختبارُ نفسُه أنّها تطابق ملفّات السمات
 // وورقةَ الزجاج، فلا تنجرف صامتةً إن تغيّر لونٌ هناك. (‏editor و‏text تُؤخذ من MODEL أدناه.)
@@ -541,11 +544,28 @@ function customizationsFor(accent, theme) {
 }
 
 /**
+ * ‏[9b] إعداداتُ لون المحرّر كما كُتبت: ‏`{ legacy, dark, light }`. وما لا يقرؤه ‏parseHex (لم يُكتب، أو كُتب بيدٍ في الملفّ
+ * فلم يمرّ بالصيغة) فارغ: فيأخذ القديمَ كالفارغ بدل أن يُسقِطه إلى لون السمة (مراجعةُ الشيفرة). وما يقرؤه يبقى كما كان
+ * في 1.143 (‏`3a7bd5` بلا ‏#، أو بمسافات): لا يختفي لونٌ كان يُطبَّق بالترقية (مراجعةُ الاختبارات).
+ */
+function editorSettings(conf) {
+  const s = (k) => { const v = conf.get(k, ""); return typeof v === "string" && parseHex(v) ? v : ""; };
+  return { legacy: s(EDITOR_KEY), dark: s(EDITOR_KEYS.dark), light: s(EDITOR_KEYS.light) };
+}
+
+/** ‏[9b] لونُ المحرّر في كلّ سمة: إعدادُها، وإن كان فارغًا فالقديمُ الواحد، وإلّا لونُ السمة (‏""). */
+function editorFor(e) {
+  return { dark: e.dark || e.legacy || "", light: e.light || e.legacy || "" };
+}
+
+/**
  * ما ينبغي أن نملكه: `{ "[لافتة السمة]": { مفتاح: قيمة } }`، فارغٌ للفيروزيّ بالمظهر الافتراضيّ. ولونُ التوهّج
  * (‏mihrab.glassGlow) يُكتب حين يخفّ عن الكامل وحدَه — بلونها في كلّ سمة، والفيروزيُّ معه بقيمة السمة —
  * ولا يُكتب بلا زجاج (البوّابةُ مطفأةٌ فلا توهّجَ يُرسَم).
+ * ‏`editorHex`: لونُ المحرّر — نصٌّ للسمتين معًا، أو ‏`{ dark, light }` لكلّ سمةٍ لونُها (‏editorFor) [9b].
  */
 function desiredBlocks(id, customHex, look = DEFAULT_LOOK, editorHex = "") {
+  const editor = typeof editorHex === "string" ? { dark: editorHex, light: editorHex } : editorHex || {};
   const r = resolveAccent(id, customHex);
   const teal = ACCENTS.find((a) => a.id === DEFAULT_ID);
   const out = {};
@@ -559,7 +579,7 @@ function desiredBlocks(id, customHex, look = DEFAULT_LOOK, editorHex = "") {
       if (p < 100 || look.opacity < OPACITY_DEFAULT) keys[GLOW_COLOR] = accent + alphaHex(alphaByte(p));
     }
     // ‏[AC-06] ولونُ المحرّر مستقلٌّ عن لون التطبيق: يُكتب مع الفيروزيّ أيضًا.
-    Object.assign(keys, editorCustomizations(editorHex, THEMES[t]));
+    Object.assign(keys, editorCustomizations(editor[t] || "", THEMES[t]));
     if (Object.keys(keys).length) out[`[${THEMES[t].label}]`] = keys;
   }
   return out;
@@ -719,6 +739,10 @@ const EDITOR_FOLLOWERS = ["tab.activeBackground", "editor.lineHighlightBackgroun
 function editorBlocked(k, users, top) {
   const mine = (x) => users(x) || top(x);
   if ((k === "editor.background" || EDITOR_FOLLOWERS.includes(k)) && mine("editor.foreground")) return true;
+  // وما كتبه أعلى الملفّ (لكلّ السمات) — الخلفيّةُ أو تابعٌ منها: كتلةُ السمة تغلبه، فكان لونُنا يُكتب فوقه والوصفُ
+  // يقول لا [9b]. والخلفيّةُ تمنع توابعَها معها؛ والتابعُ نفسَه وحدَه.
+  if ((k === "editor.background" || EDITOR_FOLLOWERS.includes(k)) && top("editor.background")) return true;
+  if (EDITOR_FOLLOWERS.includes(k) && top(k)) return true;
   if (EDITOR_FOLLOWERS.includes(k) && users("editor.background")) return true;
   return k === "terminal.background" && mine("terminal.foreground");
 }
@@ -824,14 +848,14 @@ const FIT_STATE_KEY = "mihrab.accent.fit";
 /** ما يُطبَّق الآن: يُرجع المعرّفَ واللونَ المخصَّص اللذين طُبِّقا. */
 async function apply(vscode, state) {
   const conf = vscode.workspace.getConfiguration(SECTION);
-  const id = conf.get(ACCENT_KEY, DEFAULT_ID), hex = conf.get(CUSTOM_KEY, ""), editor = conf.get(EDITOR_KEY, "");
+  const id = conf.get(ACCENT_KEY, DEFAULT_ID), hex = conf.get(CUSTOM_KEY, ""), editor = editorSettings(conf);
   const fit = state.get(FIT_STATE_KEY);
   if (id === CUSTOM_ID && fit && fit.hex === hex) {
     seedFit(hex, THEMES.dark, fit.dark);
     seedFit(hex, THEMES.light, fit.light);
   }
   const look = readLook(vscode);
-  const desired = desiredBlocks(id, hex, look, editor);
+  const desired = desiredBlocks(id, hex, look, editorFor(editor));
   if (id === CUSTOM_ID) {
     const r = resolveAccent(CUSTOM_ID, hex);
     if (r && !(fit && fit.hex === hex && fit.dark === r.dark && fit.light === r.light)) {
@@ -1014,7 +1038,7 @@ function activateAccent(vscode, context) {
       const done = await apply(vscode, state);
       const conf = vscode.workspace.getConfiguration(SECTION);
       if (conf.get(ACCENT_KEY, DEFAULT_ID) === done.id && conf.get(CUSTOM_KEY, "") === done.hex &&
-          conf.get(EDITOR_KEY, "") === done.editor &&
+          JSON.stringify(editorSettings(conf)) === JSON.stringify(done.editor) &&
           JSON.stringify(readLook(vscode)) === JSON.stringify(done.look)) return;
     }
   };
@@ -1037,6 +1061,7 @@ function activateAccent(vscode, context) {
     vscode.workspace.onDidChangeConfiguration((e) => {
       // ‏[AC-03/04] والمظهرُ: قوّةُ التوهّج، وكثافةُ الزجاج (يُخفَّف التوهّجُ بها)، والزجاجُ نفسُه (بلا زجاجٍ لا توهّج).
       if ([SECTION + "." + ACCENT_KEY, SECTION + "." + CUSTOM_KEY, SECTION + "." + GLOW_KEY, SECTION + "." + EDITOR_KEY,
+        SECTION + "." + EDITOR_KEYS.dark, SECTION + "." + EDITOR_KEYS.light,
         "workbench." + OPACITY_KEY, "workbench." + FROSTED_KEY].some((k) => e.affectsConfiguration(k))) run();
     }),
   ];
@@ -1053,6 +1078,9 @@ module.exports = {
   ACCENT_KEY,
   CUSTOM_KEY,
   EDITOR_KEY,
+  EDITOR_KEYS,
+  editorSettings,
+  editorFor,
   fitEditor,
   editorReadable,
   lineHighlightOf,
