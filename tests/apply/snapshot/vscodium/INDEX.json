@@ -142,6 +142,7 @@
   "src/vs/workbench/contrib/update/browser/releaseNotesEditor.ts",
   "src/vs/workbench/contrib/update/browser/update.contribution.ts",
   "src/vs/workbench/contrib/webview/browser/pre/index.html",
+  "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.contribution.ts",
   "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts",
   "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStartedDetailsRenderer.ts",
   "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStartedService.ts",

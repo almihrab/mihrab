@@ -123,6 +123,10 @@ jobs:
       - name: ثنائيّاتُ الأطراف الأخرى كما وصلت
         run: python tests/static/test_thirdparty_bins.py
 
+      # ‏[SIGN-04] لوحُ الترحيب بلا طلبِ إعلانات: المرقِّعُ على شجرة VSCodium من اللقطة، وبوّابةُ الحزمة (ي-4) تُشغَّل.
+      - name: لوحُ الترحيب بلا طلبِ إعلانات
+        run: python tests/static/test_welcome_announcements.py
+
       # ‏[BR-05] مرقِّعُ روابط السياسة: العددُ الزائدُ والناقصُ يُفشِل، وانجرافُ الرابط يُفشِل، والتكرارُ لا يغيّر.
       - name: روابطُ ملفّات السياسة
         run: python tests/static/test_policy_links.py
@@ -213,6 +217,7 @@ jobs:
           python tests/static/test_license.py
           python tests/static/test_installer_meta.py
           python tests/static/test_thirdparty_bins.py
+          python tests/static/test_welcome_announcements.py
           python tests/static/test_policy_links.py
           python tests/static/test_sh_blocks.py
           python tests/static/test_urls.py

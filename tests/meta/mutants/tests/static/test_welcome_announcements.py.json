@@ -1,0 +1,172 @@
+[
+  {
+    "id": "sign04-gate-before-dirs",
+    "file": "build/build.sh",
+    "old": "for _bundle in \"${_ann_bundles[@]}\"; do\n",
+    "new": "for _bundle in \"${_ann_bundles[@]}\"; do\n  STATIC_DIR=\"$_STATIC_DIR\"\n",
+    "expect": "بعد آخر إسنادٍ",
+    "why": "[SIGN-04] مجلّدُ حزمةٍ يُضبط بعد البوّابة: تُقاس الحزمُ قبل أن تُعرَف فتعمى عن الثابتة.",
+    "guardFile": "tests/static/test_welcome_announcements.py",
+    "guard": "python tests/static/test_welcome_announcements.py"
+  },
+  {
+    "id": "sign04-gate-blind",
+    "file": "build/build.sh",
+    "old": "if LC_ALL=C grep -qE \"announcements-extra|extraAnnouncements\" \"$_bundle\"; then",
+    "new": "if false; then",
+    "expect": "الطلبُ في حزمة سطح المكتب",
+    "why": "[SIGN-04] البوّابةُ لا تقرأ الحزمة: مرقِّعٌ لم ينطبق يُشحَن طلبُه.",
+    "guardFile": "tests/static/test_welcome_announcements.py",
+    "guard": "python tests/static/test_welcome_announcements.py"
+  },
+  {
+    "id": "sign04-gate-missing-ok",
+    "file": "build/build.sh",
+    "old": "  if [[ ! -f \"$_bundle\" ]]; then\n    echo \"❌ [SIGN-04] لا حزمةَ",
+    "new": "  if false; then\n    echo \"❌ [SIGN-04] لا حزمةَ",
+    "expect": "WEB_DIR مضبوطٌ بلا حزمة",
+    "why": "[SIGN-04] حزمةٌ غائبةٌ تمرّ «نظيفة»: اسمُ الحزمة يتغيّر في المنبع فتعمى البوّابة.",
+    "guardFile": "tests/static/test_welcome_announcements.py",
+    "guard": "python tests/static/test_welcome_announcements.py"
+  },
+  {
+    "id": "sign04-gate-nested",
+    "file": "build/build.sh",
+    "old": "# ── (ي-4) ولا طلبَ إعلاناتٍ أصلًا، ولو من مستودعنا [SIGN-04] ──\n",
+    "new": "_sign04() {\n# ── (ي-4) ولا طلبَ إعلاناتٍ أصلًا، ولو من مستودعنا [SIGN-04] ──\n",
+    "expect": "الكتلةُ في المستوى الأعلى",
+    "why": "[SIGN-04] الكتلةُ داخل دالّةٍ أو شرط: لا تُبلَغ في البناء والاختبارُ يشغّلها معزولة.",
+    "guardFile": "tests/static/test_welcome_announcements.py",
+    "guard": "python tests/static/test_welcome_announcements.py"
+  },
+  {
+    "id": "sign04-gate-no-witness",
+    "file": "build/build.sh",
+    "old": "  if ! LC_ALL=C grep -qF '\"gettingStartedPage\"' \"$_bundle\"; then",
+    "new": "  if false; then",
+    "expect": "حزمةٌ بلا لوح الترحيب",
+    "why": "[SIGN-04] البوّابةُ تقرأ ملفًّا لا يحوي اللوح (انتقل إلى قطعةٍ أخرى) فتمرّ نظيفةً على لا شيء.",
+    "guardFile": "tests/static/test_welcome_announcements.py",
+    "guard": "python tests/static/test_welcome_announcements.py"
+  },
+  {
+    "id": "sign04-gate-reh-path",
+    "file": "build/build.sh",
+    "old": "_REH_WEB_BUNDLE=\"out/vs/code/browser/workbench/workbench.js\"\n",
+    "new": "_REH_WEB_BUNDLE=\"out/vs/workbench/workbench.web.main.internal.js\"\n",
+    "expect": "المقيسةُ على بناءٍ حقيقيّ",
+    "why": "[SIGN-04] حزمةُ reh-web تُطلَب في موضع حزمة vscode-web: البوّابةُ تُسقط كلَّ بناءٍ حقيقيّ، أو تتخطّاها بصمت كما كانت ي-3.",
+    "guardFile": "tests/static/test_welcome_announcements.py",
+    "guard": "python tests/static/test_welcome_announcements.py"
+  },
+  {
+    "id": "sign04-gate-setting-unseen",
+    "file": "build/build.sh",
+    "old": "grep -qE \"announcements-extra|extraAnnouncements\" \"$_bundle\"",
+    "new": "grep -qE \"announcements-extra\" \"$_bundle\"",
+    "expect": "الإعدادُ وحدَه",
+    "why": "[SIGN-04] الإعدادُ يعود إلى الحزمة ولا تراه البوّابة: إعدادٌ لا يفعل شيئًا في محرّر الإعدادات.",
+    "guardFile": "tests/static/test_welcome_announcements.py",
+    "guard": "python tests/static/test_welcome_announcements.py"
+  },
+  {
+    "id": "sign04-gate-web-dropped",
+    "file": "build/build.sh",
+    "old": "[[ -n \"${WEB_DIR:-}\" ]] && _ann_bundles+=(\"$WEB_DIR/$_REH_WEB_BUNDLE\")\n",
+    "new": "",
+    "expect": "الطلبُ في حزمة الويب",
+    "why": "[SIGN-04] حزمةُ الويب خارج البوّابة: المحرّرُ المنشورُ يطلب الإعلانات.",
+    "guardFile": "tests/static/test_welcome_announcements.py",
+    "guard": "python tests/static/test_welcome_announcements.py"
+  },
+  {
+    "id": "sign04-count-any",
+    "file": "build/patch_welcome_announcements.py",
+    "old": "        if len(hits) != 1:\n",
+    "new": "        if not hits:\n",
+    "expect": "قائمةُ الإعلانات تُبنى مرّتين",
+    "why": "[SIGN-04] موضعٌ مكرَّرٌ يُرقَّع أوّلُه ويُترك الثاني: رقعةُ VSCodium تغيّرت ولم تُقرأ.",
+    "guardFile": "tests/static/test_welcome_announcements.py",
+    "guard": "python tests/static/test_welcome_announcements.py"
+  },
+  {
+    "id": "sign04-data-not-builtin",
+    "file": "build/patch_welcome_announcements.py",
+    "old": "\"\\t\\tthis.announcementData ??= BUILTIN_ANNOUNCEMENTS;\\n\"",
+    "new": "\"\\t\\tthis.announcementData ??= [];\\n\"",
+    "expect": "البيانُ من القائمة المدمجة",
+    "why": "[SIGN-04] البيانُ لا يُقرأ من القائمة المدمجة: إعلانٌ يُضاف إليها لاحقًا لا يظهر.",
+    "guardFile": "tests/static/test_welcome_announcements.py",
+    "guard": "python tests/static/test_welcome_announcements.py"
+  },
+  {
+    "id": "sign04-empty-list-shown",
+    "file": "build/patch_welcome_announcements.py",
+    "old": "announcementList.itemCount ? [announcementList.getDomElement()] : []",
+    "new": "[announcementList.getDomElement()]",
+    "expect": "العمودان لا يضعان القائمةَ",
+    "why": "[SIGN-04] القائمةُ الفارغةُ تُعرض: عنوانُ «إعلانات» فوق «لا إعلانات حاليّة».",
+    "guardFile": "tests/static/test_welcome_announcements.py",
+    "guard": "python tests/static/test_welcome_announcements.py"
+  },
+  {
+    "id": "sign04-half-patched",
+    "file": "build/patch_welcome_announcements.py",
+    "old": "        if left:\n            # ‏نصفُ ترقيع",
+    "new": "        if False:\n            # ‏نصفُ ترقيع",
+    "expect": "نصفُ ترقيع",
+    "why": "[SIGN-04] ملفٌّ فيه الوسمُ والطلبُ معًا يُعَدّ مُرقَّعًا فيُشحن الطلب.",
+    "guardFile": "tests/static/test_welcome_announcements.py",
+    "guard": "python tests/static/test_welcome_announcements.py"
+  },
+  {
+    "id": "sign04-lf-only",
+    "file": "build/patch_welcome_announcements.py",
+    "old": "    if nl == \"\\n\":\n        return pattern\n",
+    "new": "    return pattern\n",
+    "expect": "CRLF",
+    "why": "[SIGN-04] مراسٍ بنهاية LF وحدها: شجرةٌ بنهايات CRLF (ويندوز) لا تُطابَق فيسقط البناء.",
+    "guardFile": "tests/static/test_welcome_announcements.py",
+    "guard": "python tests/static/test_welcome_announcements.py"
+  },
+  {
+    "id": "sign04-post-check-blind",
+    "file": "build/patch_welcome_announcements.py",
+    "old": "    if left:\n        return None, \"بقي بعد الترقيع: \"",
+    "new": "    if False:\n        return None, \"بقي بعد الترقيع: \"",
+    "expect": "قارئٌ ثانٍ للإعداد",
+    "why": "[SIGN-04] قارئٌ ثانٍ للإعداد خارج الكتلة يبقى بعد حذف الإعداد: رقعةُ VSCodium زادت ما لم يُقرأ.",
+    "guardFile": "tests/static/test_welcome_announcements.py",
+    "guard": "python tests/static/test_welcome_announcements.py"
+  },
+  {
+    "id": "sign04-reset-one-kept",
+    "file": "build/patch_welcome_announcements.py",
+    "old": "_TS: [_FETCH, _LIST, _RESET_BOTH, _RESET_ONE],",
+    "new": "_TS: [_FETCH, _LIST, _RESET_BOTH],",
+    "expect": "طبَّق الملفَّين",
+    "why": "[SIGN-04] عمودُ «بلا جولات» يبقى يضع القائمةَ الفارغة.",
+    "guardFile": "tests/static/test_welcome_announcements.py",
+    "guard": "python tests/static/test_welcome_announcements.py"
+  },
+  {
+    "id": "sign04-setting-kept",
+    "file": "build/patch_welcome_announcements.py",
+    "old": "_CONTRIB: [_SETTING],",
+    "new": "_CONTRIB: [],",
+    "expect": "طبَّق الملفَّين",
+    "why": "[SIGN-04] الإعدادُ يبقى في محرّر الإعدادات ولا يفعل شيئًا.",
+    "guardFile": "tests/static/test_welcome_announcements.py",
+    "guard": "python tests/static/test_welcome_announcements.py"
+  },
+  {
+    "id": "sign04-stale-reset-ignored",
+    "file": "build/patch_welcome_announcements.py",
+    "old": "    _TS: GONE + (\"announcementList.getDomElement());\",),\n",
+    "new": "    _TS: GONE,\n",
+    "expect": "الوسمُ وسطرُ reset القديم",
+    "why": "[SIGN-04] ملفٌّ فيه الوسمُ وسطرُ reset القديم يُعَدّ مُرقَّعًا: القائمةُ الفارغةُ تعود.",
+    "guardFile": "tests/static/test_welcome_announcements.py",
+    "guard": "python tests/static/test_welcome_announcements.py"
+  }
+]

@@ -734,6 +734,16 @@
     "guard": "python tests/static/lint_patchers.py"
   },
   {
+    "id": "sign04-br05-reh-web-dropped",
+    "file": "build/build.sh",
+    "old": "               ${WEB_DIR:+\"$WEB_DIR/$_REH_WEB_BUNDLE\"} \\\n",
+    "new": "",
+    "expect": "بوّابةُ [BR-05] لا تشمل",
+    "why": "[SIGN-04] بوّابةُ [BR-05] لا تقرأ حزمةَ vscode-reh-web: وجهةُ المنبع تُشحَن في محرّر الويب ولا تُرى.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
     "id": "src-patcher-called-directly",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -2930,6 +2940,16 @@
     "new": "    if False:\n",
     "expect": "مانيفستٌ ثابتٌ قديمٌ يمرّ",
     "why": "[BR-07] مانيفستُ الشجرة الثابتة يُطابَق باسمه ولغته واتّجاهه وحدَها: وصفٌ أو أيقوناتٌ قديمةٌ تُنشَر.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "sign04-shape-bare-dup",
+    "file": "build/patch_welcome_announcements.py",
+    "old": "    \"src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.contribution.ts\",\n]",
+    "new": "    \"src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts\",\n]",
+    "expect": "مساراتٌ مكرّرة",
+    "why": "[SIGN-04] مسارٌ مجرّدٌ مكرَّر في FILES: الثاني يُتخطّى بالوسم فيموت صامتًا. يثبت أنّ إصلاحَ قراءة المسار المجرّد لم يُعمِ فحصَ التكرار.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },
@@ -7952,6 +7972,16 @@
     "new": "            with patched():\n                for fn_ in (_glass_contrast,",
     "expect": "% يجتاز — تخفيفٌ بلا داع",
     "why": "بلا تبديل `_glass_values` يُقاس كلُّ توهّجٍ بالقيم الأصليّة، فيبدو تخفيفُ الامتداد بلا داع: التبديلُ يجب أن يبلغ قارئَه [AC-03/04 · TST-04]."
+  },
+  {
+    "id": "sign04-shape-first-char",
+    "file": "tests/static/lint_checks/patch_shape.py",
+    "old": "    paths = [e if isinstance(e, str) else e[0] for e in files]\n",
+    "new": "    paths = [e[0] for e in files]\n",
+    "expect": "مساراتٌ مكرّرة",
+    "why": "[SIGN-04] المسارُ المجرّدُ يُقرأ حرفَه الأوّل: مساران يبدآن بالحرف نفسِه «مكرّران» فيُرفض مرقِّعٌ سليم.",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py"
   },
   {
     "id": "tst04-aliased-import",

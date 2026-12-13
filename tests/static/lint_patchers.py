@@ -7231,8 +7231,11 @@ def _no_upstream_repo_in_generated_patches():
     # في التعليق أعلاه — فحذفُ البوّابة كلِّها كان يمرّ. كشفه مُصابُ PF-03.
     assert 'grep -q "VSCodium/vscodium" "$_bundle"' in sh, \
         "لا بوّابةَ تقيس الحزمةَ المصغَّرة — ضبطُ المتغيّر وحدَه لا يُثبِت أنّه وصل الترقيع"
-    for _t in ("$APP_DIR/out/vs/workbench/workbench.desktop.main.js",
-               "$STATIC_DIR/out/vs/workbench/workbench.web.main.internal.js"):
+    # ‏والحزمُ الثلاث من موضعٍ واحدٍ في build.sh [SIGN-04]: حزمةُ `vscode-reh-web` ليست في موضع حزمة `vscode-web`،
+    # وكانت البوّابةُ تقرأ الثانيةَ في الشجرتين وتتخطّى الغائبةَ بصمت. والمساراتُ نفسُها يقيسها
+    # ‏`test_welcome_announcements.py` على جدولٍ مقيسٍ على بناءٍ حقيقيّ.
+    for _t in ('"$APP_DIR/$_DESKTOP_BUNDLE"', '${WEB_DIR:+"$WEB_DIR/$_REH_WEB_BUNDLE"}',
+               '${STATIC_DIR:+"$STATIC_DIR/$_STATIC_BUNDLE"}'):
         assert _t in sh, "بوّابةُ [BR-05] لا تشمل " + _t
 
 

@@ -316,7 +316,8 @@ export VSCODE_SKIP_NODE_VERSION_CHECK=yes
 # أيُّ طبقة: عنوانٌ مضروبٌ في الحزمة المصغَّرة لا مفتاحٌ في `product.json`، وبوّاباتُنا
 # تفحص `product.json` والنصَّ المخبوز.
 #
-# والارتدادُ آمنٌ بحكم الرقعة: فشلُ الجلب (‏404 على مستودعنا) ⇒ `BUILTIN_ANNOUNCEMENTS`.
+# ثمّ حذف مرقِّعُ `build/patch_welcome_announcements.py` الجلبَ نفسَه [SIGN-04]: لا طلبَ ولو إلى مستودعنا
+# (البوّابة ي-4). وبقيت الوجهةُ هنا لأنّ مُبلِّغَ الأعطاب وروابطَ الويكي تُضرَب من المتغيّر نفسِه.
 # والمسارُ يُشتقّ من `repo` في urls.json لا يُكتَب ثانيةً [URL-01].
 _REPO="$(url_get repo)" || exit 1
 [[ "$_REPO" == https://github.com/*/* ]] \
@@ -1217,24 +1218,60 @@ for _nls in "$APP_DIR/out/nls.messages.json" "$APP_DIR/out/nls.messages.js" \
 done
 log "الهويّةُ نظيفةٌ في النصّ المُصيَّر (المخبوز + بيانات الامتدادات)"
 
+# ── حزمُ المنضدة المصغَّرة في الأشجار الثلاث: موضعٌ واحدٌ تقرؤه بوّابتا (ي-3) و(ي-4) ──
+# مقيسةٌ على مخرَجٍ حقيقيّ (1.143.17878): شجرةُ `vscode-reh-web-*` (‏WEB_DIR) حزمتُها
+# `out/vs/code/browser/workbench/workbench.js`، وشجرةُ `vscode-web` (‏STATIC_DIR) حزمتُها
+# `out/vs/workbench/workbench.web.main.internal.js`. وكانت البوّابتان تقرآن الثانيةَ في الشجرتين
+# وتتخطّيان الغائبةَ بصمت، فلم تُقرأ حزمةُ `vscode-reh-web` قطّ [SIGN-04].
+_DESKTOP_BUNDLE="out/vs/workbench/workbench.desktop.main.js"
+_REH_WEB_BUNDLE="out/vs/code/browser/workbench/workbench.js"
+_STATIC_BUNDLE="out/vs/workbench/workbench.web.main.internal.js"
+
 # ── (ي-3) لا وجهةَ مستودعٍ منبعيٍّ في الحزمة المصغَّرة [BR-05] ──
 # صنفٌ لم تحرسه بوّابةٌ قبله: عنوانٌ **يُضرَب في الشيفرة** وقتَ الترقيع، لا مفتاحٌ
 # في `product.json` ولا سلسلةٌ في النصّ المخبوز — وكلُّ ما سبق يفحص هذين.
 # ثلاثةُ مواضعَ قِيست حيّةً على الموقع المنشور عبر CDP بعد النشر:
-#   • لوحُ الترحيب يجلب `announcements-extra.json` من مستودع المنبع في كلّ فتحةٍ
-#     أولى — يُخبِره بكلّ زائرٍ جديد، ويعرض إعلاناتِه في لوحِنا لو نُشرت.
+#   • لوحُ الترحيب كان يجلب `announcements-extra.json` من مستودع المنبع في كلّ فتحةٍ
+#     أولى — يُخبِره بكلّ زائرٍ جديد، ويعرض إعلاناتِه في لوحِنا لو نُشرت. (ثمّ حُذف
+#     الجلبُ كلُّه [SIGN-04]، انظر ي-4.)
 #   • ومُبلِّغُ الأعطاب يبحث في **قضايا المنبع** بنصّ عطبِ مستخدمِنا.
 #   • ورابطان إلى ويكي المنبع في واجهة التبليغ.
 # ومنشؤها واحد: `!!GH_REPO_PATH!!` في رُقَع VSCodium، وافتراضُه `VSCodium/vscodium`.
 # فـ`export GH_REPO_PATH` أعلاه يعالجها جميعًا — وهذه البوّابةُ تقيس **الأثر** لا النيّة.
-for _bundle in "$APP_DIR/out/vs/workbench/workbench.desktop.main.js" \
-               ${WEB_DIR:+"$WEB_DIR/out/vs/workbench/workbench.web.main.internal.js"} \
-               ${STATIC_DIR:+"$STATIC_DIR/out/vs/workbench/workbench.web.main.internal.js"}; do
+# وهي تتخطّى الحزمةَ الغائبة؛ فحراسةُ الغياب على (ي-4) بعدها، وهي تقرأ المساراتِ نفسَها وتُسقط البناءَ عنده.
+for _bundle in "$APP_DIR/$_DESKTOP_BUNDLE" \
+               ${WEB_DIR:+"$WEB_DIR/$_REH_WEB_BUNDLE"} \
+               ${STATIC_DIR:+"$STATIC_DIR/$_STATIC_BUNDLE"}; do
   [[ -f "$_bundle" ]] || continue
   if LC_ALL=C grep -q "VSCodium/vscodium" "$_bundle"; then
     echo "❌ [BR-05] وجهةُ مستودعِ المنبع مضروبةٌ في $_bundle" >&2
-    echo "   الأثر: لوحُ الترحيب يجلب من مستودعه · ومُبلِّغُ الأعطاب يبحث في قضاياه." >&2
+    echo "   الأثر: مُبلِّغُ الأعطاب يبحث في قضاياه، وروابطُ الويكي إليه." >&2
     echo "   السبب: GH_REPO_PATH لم يصل خطوةَ الترقيع — لا يكفي ضبطُه بعد البناء." >&2
+    exit 1
+  fi
+done
+
+# ── (ي-4) ولا طلبَ إعلاناتٍ أصلًا، ولو من مستودعنا [SIGN-04] ──
+# لوحُ الترحيب كان يجلب `announcements-extra.json` في كلّ فتحٍ له بلا اختيار المستخدم، وSignPath تشترط
+# سردَ كلِّ اتّصالٍ كهذا وطريقًا لإيقافه. والقائمةُ المدمجةُ فارغة، والملفُّ غيرُ موجودٍ في مستودعنا (404).
+# حذفه مرقِّعُ `build/patch_welcome_announcements.py` مع إعداده، وهذه تقيس أثرَه في الحزمة.
+# وكلُّ حزمةٍ تُقاس **مطلوبة** (سطحُ المكتب دائمًا، والويبُ والثابتةُ متى بُنيتا)، وفيها لوحُ الترحيب
+# (‏`"gettingStartedPage"` معرّفُه، ينجو من التصغير): حزمةٌ غائبةٌ أو بلا اللوح لا تمرّ «نظيفة».
+_ann_bundles=("$APP_DIR/$_DESKTOP_BUNDLE")
+[[ -n "${WEB_DIR:-}" ]] && _ann_bundles+=("$WEB_DIR/$_REH_WEB_BUNDLE")
+[[ -n "${STATIC_DIR:-}" ]] && _ann_bundles+=("$STATIC_DIR/$_STATIC_BUNDLE")
+for _bundle in "${_ann_bundles[@]}"; do
+  if [[ ! -f "$_bundle" ]]; then
+    echo "❌ [SIGN-04] لا حزمةَ $_bundle — لا يُقاس طلبُ الإعلانات" >&2
+    exit 1
+  fi
+  if ! LC_ALL=C grep -qF '"gettingStartedPage"' "$_bundle"; then
+    echo "❌ [SIGN-04] لوحُ الترحيب ليس في $_bundle — البوّابةُ تقرأ ملفًّا لا يحويه" >&2
+    exit 1
+  fi
+  if LC_ALL=C grep -qE "announcements-extra|extraAnnouncements" "$_bundle"; then
+    echo "❌ [SIGN-04] طلبُ الإعلانات أو إعدادُه باقٍ في $_bundle — مرقِّعُ patch_welcome_announcements.py لم ينطبق" >&2
+    echo "   أو الشجرةُ من بناءٍ سابقٍ لم يُعَد في هذه الجولة (مثلًا MIHRAB_BUILD_WEB=no): أعِد بناءها أو احذفها." >&2
     exit 1
   fi
 done

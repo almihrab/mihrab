@@ -122,6 +122,11 @@ APPLY_STEPS = [
     ("diff", "patches/core/038-update-download-guard.patch", None),
     ("patcher", "build/patch_welcome_rtl.py",
      "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts"),
+    # ‏[SIGN-04] لوحُ الترحيب لا يطلب `announcements-extra.json` (شيفرةُ رقعة VSCodium ‏00-community-add-announcements)،
+    # ولا إعدادَ له، ولا يُعرَض قسمُ الإعلانات فارغًا. كان أحدَ اتّصالَين اثنين بلا اختيار المستخدم (قِيس على بناء CI)،
+    # وSignPath تشترط سردَ كلِّ اتّصالٍ كهذا وإيقافَه — والقائمةُ المدمجةُ فارغة، و`announcements-extra.json` غيرُ موجودٍ في مستودعنا (404). مرقِّعٌ لا رقعة: سطرُ الجلب
+    # يحمل اسمَ مستودعنا بعد استبدال `!!GH_REPO_PATH!!`، ورُقَعُ patches/core/ لا تحمله [URL-01].
+    ("patcher", "build/patch_welcome_announcements.py", "."),
     # اتّجاهُ لوح شرح الجولة: مستندُ webview مستقلٌّ لا يرث dir القشرة (والمطهِّر ينزع dir
     # من محتوانا، فلا مَخرجَ من L1). يشتقّ dir/lang من مستند المضيف.
     ("patcher", "build/patch_walkthrough_dir.py",
@@ -233,6 +238,7 @@ ROOT_PATCHER_FILES_ATTR = {
     "patch_license.py": "FILES",
     "patch_welcome_web_entries.py": "FILES",
     "patch_policy_links.py": "FILES",
+    "patch_welcome_announcements.py": "FILES",
     "patch_floating_gap.py": "FILES",
     "patch_activitybar_card.py": "FILES",
     "patch_titlebar_card.py": "FILES",
