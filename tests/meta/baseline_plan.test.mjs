@@ -1,7 +1,10 @@
 // اختبارُ وحدةٍ لقاعدة الأساس في `mutation.mjs` [TST-08] — node --test tests/meta/baseline_plan.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { classify, fingerprintOf, groupByGuard, runBlocks, secMiss } from "./baseline_plan.mjs";
+import { mkdtempSync, mkdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { classify, entryHash, fingerprintOf, groupByGuard, runBlocks, secMiss } from "./baseline_plan.mjs";
 
 const mu = (id, guard = "g1", o = {}) => ({ id, guard, expect: "E", ...o });
 
@@ -102,7 +105,7 @@ test("fingerprintOf: مرتَّبةٌ، ومجلّدُ التفريغ مستثن
 
 test("fingerprintOf: المحتوى لا الحالةُ وحدها، والمتجاهَلُ بلا محتوى، والنقلُ بمساريه", () => {
   // تعديلٌ ثانٍ لملفٍّ معدَّلٍ أصلًا: ‏` M a.py` كما هو، والمحتوى تغيّر.
-  const z = " M a.py\0?? new/f.txt\0!! build/\0";
+  const z = " M a.py\0?? new/f.txt\0!! build/x.pyc\0";
   const before = fingerprintOf(z, { hash: p => ({ "a.py": "1", "new/f.txt": "2" })[p] });
   const after = fingerprintOf(z, { hash: p => ({ "a.py": "9", "new/f.txt": "2" })[p] });
   assert.notEqual(before, after, "محتوى ملفٍّ معدَّلٍ أصلًا تغيّر ولم يُرَ");
@@ -111,4 +114,34 @@ test("fingerprintOf: المحتوى لا الحالةُ وحدها، والمت�
   assert.deepEqual(seen.sort(), ["a.py", "new/f.txt"], "المتجاهَلُ (!!) لا يُقرأ محتواه");
   // ‏-z: ‏`R  جديد\0قديم\0` — القديمُ بلا حالة، فيُقرأ مع الجديد لا مدخلًا مستقلًّا مبتورًا.
   assert.equal(fingerprintOf("R  b.py\0a.py\0 M c.py\0"), " M c.py\nR  b.py ← a.py\n");
+});
+
+test("fingerprintOf: ‏fold يستثني مجلّدَ التفريغ بلا حالة أحرف، وبلاه بحالتها", () => {
+  const z = "!! Dump/x.txt\0 M a.py\0";
+  assert.equal(fingerprintOf(z, { ignore: ["dump/"], fold: true }), " M a.py\n", "‏Dump هو dump على ويندوز");
+  assert.equal(fingerprintOf(z, { ignore: ["dump"] }), " M a.py\n!! Dump/x.txt\n", "بلا fold الحالةُ تُحسَب");
+  assert.equal(fingerprintOf("!! Dumpster/y\0", { ignore: ["dump"], fold: true }), "!! Dumpster/y\n", "‏fold لا يُسقط حدَّ المسار");
+});
+
+test("entryHash: الملفُّ بمحتواه، والمجلّدُ بما تحته، والغائبُ «غائب»", () => {
+  const d = mkdtempSync(join(tmpdir(), "tst08-"));
+  try {
+    const f = join(d, "f.txt");
+    writeFileSync(f, "a");
+    const h1 = entryHash(f);
+    writeFileSync(f, "b");
+    assert.notEqual(entryHash(f), h1, "محتوى الملفّ تغيّر ولم يُرَ");
+    const sub = join(d, "nested");
+    mkdirSync(join(sub, "deep"), { recursive: true });
+    writeFileSync(join(sub, "deep", "g.txt"), "x");
+    const d1 = entryHash(sub);
+    assert.notEqual(d1, "غائب", "المجلّدُ يُقرأ ما تحته لا «غائب» (‏EISDIR)");
+    writeFileSync(join(sub, "deep", "g.txt"), "xyz");
+    utimesSync(join(sub, "deep", "g.txt"), 1, 1);
+    assert.notEqual(entryHash(sub), d1, "ملفٌّ داخل المجلّد تغيّر ولم يُرَ");
+    const d2 = entryHash(sub);
+    writeFileSync(join(sub, "deep", "h.txt"), "");
+    assert.notEqual(entryHash(sub), d2, "ملفٌّ جديدٌ داخل المجلّد لم يُرَ");
+    assert.equal(entryHash(join(d, "missing")), "غائب");
+  } finally { rmSync(d, { recursive: true, force: true }); }
 });

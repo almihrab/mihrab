@@ -17,11 +17,14 @@
 // - ‏`each` (‏`--baseline-each`) = السلوكُ القديم: أساسٌ قبل كلِّ مُصاب، للتشخيص.
 //
 // ## ما لا يُرى
-// البصمةُ: ‏`git status` (كلُّ ملفٍّ غيرِ متتبَّع بمفرده، والمتجاهَلُ بمجلّده) **ومعها بصمةُ محتوى** كلِّ ملفٍّ
+// البصمةُ: ‏`git status` (كلُّ ملفٍّ غيرِ متتبَّعٍ أو متجاهَلٍ بمفرده) **ومعها بصمةُ محتوى** كلِّ ملفٍّ
 // معدَّلٍ أو غيرِ متتبَّع — فتعديلٌ ثانٍ لملفٍّ معدَّلٍ أصلًا (فرعُ عملٍ لم يُودَع) يُرى، لا حالتُه وحدها.
-// ولا ترى ملفًّا يتغيّر **داخل** مجلّدٍ متجاهَلٍ موجود، ولا حالةً خارج الشجرة (‏tmp، الشبكة). وأثرٌ يُصلحه
+// والمتجاهَلُ الجديدُ أو المحذوفُ يُرى، ولا يُرى **محتوى** متجاهَلٍ تغيّر، ولا حالةٌ خارج الشجرة (‏tmp، الشبكة). وأثرٌ يُصلحه
 // الحارسُ في تشغيله نفسِه لا يبقى ليُرى — ولا كان الأساسُ لكلّ مُصابٍ يراه.
 
+import { createHash } from "node:crypto";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { failureText } from "./dump_norm.mjs";
 
 // ⇒ [{ cmd, mutants }] بترتيب أوّل ظهورٍ لكلّ أمر، والمُصاباتُ داخل الكتلة بترتيبها.
@@ -57,11 +60,27 @@ export function classify(res, m) {
   return miss ? { outcome: "secmiss", miss } : { outcome: "killed" };
 }
 
+// ⇒ بصمةُ محتوى مدخلٍ في `git status` (‏16 حرفًا): الملفُّ بمحتواه. ومدخلٌ غيرُ متتبَّعٍ قد يكون **مجلّدًا** (مستودعٌ
+//   متداخل، وحدةٌ فرعيّة: ‏git لا ينزل فيه) فبصمتُه أسماءُ ما تحته وأحجامُه وأوقاتُ تعديله — وإلّا ثابتةٌ «غائب»
+//   (‏EISDIR) فلا يُرى ما يتغيّر داخله. والغائبُ (محذوف) «غائب».
+export function entryHash(abs) {
+  const sha = s => createHash("sha256").update(s).digest("hex").slice(0, 16);
+  try {
+    if (!statSync(abs).isDirectory()) return sha(readFileSync(abs));
+    const list = readdirSync(abs, { recursive: true }).map(String).sort()
+      .map(e => { const s = statSync(join(abs, e)); return `${e}\0${s.size}\0${s.mtimeMs}`; });
+    return "d" + sha(list.join("\n")).slice(1);
+  } catch { return "غائب"; }
+}
+
 // ⇒ بصمةُ الشجرة من `git status --porcelain=v1 -z`: مدخلٌ لكلّ مسار، مرتَّبةً، بلا ما تحت `ignore` (مجلّدُ
 //   التفريغ إن كان في الشجرة). والنقلُ والنسخُ في `-z` مساران (‏`R  جديد\0قديم\0`) فيُقرآن معًا. و`hash(path)`
 //   ⇒ بصمةُ محتوى غيرِ المتجاهَل (‏!!): الحالةُ وحدها لا تتغيّر بتعديلٍ ثانٍ لملفٍّ معدَّلٍ أصلًا. ‏`extra` ما لا
-//   يراه git ويُضاف نصًّا (علامةُ بناء الموقع).
-export function fingerprintOf(porcelainZ, { ignore = [], extra = "", hash = null } = {}) {
+//   يراه git ويُضاف نصًّا (علامةُ بناء الموقع). و`fold`: ‏`ignore` بلا حالة أحرف (ويندوز: ‏`--dump-failures Dump`
+//   ومجلّدُه على القرص `dump` — وإلّا لا يُستثنى، فيُعاد الأساسُ بعد كلّ مُصاب).
+export function fingerprintOf(porcelainZ, { ignore = [], extra = "", hash = null, fold = false } = {}) {
+  const low = s => (fold ? s.toLowerCase() : s);
+  const skip = ignore.map(p => low(p.endsWith("/") ? p.slice(0, -1) : p));
   const t = porcelainZ.split("\0");
   const entries = [];
   for (let i = 0; i < t.length; i++) {
@@ -69,7 +88,8 @@ export function fingerprintOf(porcelainZ, { ignore = [], extra = "", hash = null
     if (!e) continue;
     const xy = e.slice(0, 2), path = e.slice(3);
     const orig = /[RC]/.test(xy) ? t[++i] || "" : "";
-    if (ignore.some(p => path === p || path.startsWith(p.endsWith("/") ? p : p + "/"))) continue;
+    const P = low(path);
+    if (skip.some(p => P === p || P.startsWith(p + "/"))) continue;
     const h = hash && xy !== "!!" ? hash(path) : "";
     entries.push(`${xy} ${path}${orig ? " ← " + orig : ""}${h ? " #" + h : ""}`);
   }
@@ -95,7 +115,7 @@ export function runBlocks(groups, io, { each = false } = {}) {
       if (!slot || slot.cmd !== cmd) {
         const base = io.baseline(cmd);
         runs++; baselines++;
-        if (base.code !== 0) { io.baseRed(m, base); baseReds++; slot = null; continue; }
+        if (base.code !== 0) { io.baseRed(m, base); baseReds++; continue; }
         slot = each ? null : { cmd, fp: io.fingerprint() };
       }
       const res = io.plant(m);

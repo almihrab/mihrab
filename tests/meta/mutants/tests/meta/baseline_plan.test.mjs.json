@@ -14,8 +14,8 @@
     "guardFile": "tests/meta/baseline_plan.test.mjs",
     "guard": "node --test tests/meta/baseline_plan.test.mjs",
     "file": "tests/meta/baseline_plan.mjs",
-    "old": "io.baseRed(m, base); baseReds++; slot = null; continue; }",
-    "new": "io.baseRed(m, base); slot = null; continue; }",
+    "old": "io.baseRed(m, base); baseReds++; continue; }",
+    "new": "io.baseRed(m, base); continue; }",
     "expect": "أساسٌ أحمر",
     "why": "[TST-08] عددُ «الطريقة القديمة» في سطر ⏱️ ينقص أساسَ كلِّ مُصابٍ احمرّ أساسُه."
   },
@@ -38,6 +38,16 @@
     "new": "const miss = \"\";",
     "expect": "classify",
     "why": "[TST-08] ‏sec لا يُقاس: أحمرُ في قسمٍ آخرَ بالنصّ نفسه يُقرأ قتلًا."
+  },
+  {
+    "id": "tst08-classify-survived-lost",
+    "guardFile": "tests/meta/baseline_plan.test.mjs",
+    "guard": "node --test tests/meta/baseline_plan.test.mjs",
+    "file": "tests/meta/baseline_plan.mjs",
+    "old": "if (res.code === 0) return { outcome: \"survived\" };",
+    "new": "",
+    "expect": "classify",
+    "why": "[TST-08] الحارسُ أخضرُ مزروعًا يُقرأ «سببًا آخر» لا «نجا»، فلا يُبلَّغ مُصابٌ نجا."
   },
   {
     "id": "tst08-classify-timeout-red",
@@ -80,6 +90,26 @@
     "why": "[TST-08] يُقرأ محتوى المتجاهَل (‏build/ و.upstream مجلّدات) — قراءةُ مجلّدٍ ضخمٍ أو فاشلة لكلّ مُصاب."
   },
   {
+    "id": "tst08-dir-names-only",
+    "guardFile": "tests/meta/baseline_plan.test.mjs",
+    "guard": "node --test tests/meta/baseline_plan.test.mjs",
+    "file": "tests/meta/baseline_plan.mjs",
+    "old": "return `${e}\\0${s.size}\\0${s.mtimeMs}`;",
+    "new": "return e;",
+    "expect": "entryHash",
+    "why": "[TST-08] ملفٌّ تغيّر داخل مجلّدٍ غيرِ متتبَّع لا يُرى: الأسماءُ وحدها."
+  },
+  {
+    "id": "tst08-dir-unhashed",
+    "guardFile": "tests/meta/baseline_plan.test.mjs",
+    "guard": "node --test tests/meta/baseline_plan.test.mjs",
+    "file": "tests/meta/baseline_plan.mjs",
+    "old": "if (!statSync(abs).isDirectory()) return sha(readFileSync(abs));",
+    "new": "return sha(readFileSync(abs));",
+    "expect": "entryHash",
+    "why": "[TST-08] مدخلٌ هو مجلّدٌ بصمتُه «غائب» ثابتة، فلا يُرى ما يتغيّر داخله."
+  },
+  {
     "id": "tst08-each-fingerprints",
     "guardFile": "tests/meta/baseline_plan.test.mjs",
     "guard": "node --test tests/meta/baseline_plan.test.mjs",
@@ -120,6 +150,16 @@
     "why": "[TST-08] البصمةُ بترتيب git: ترتيبٌ مختلفٌ للمدخلات نفسها يُقرأ تغيّرًا."
   },
   {
+    "id": "tst08-fold-ignored",
+    "guardFile": "tests/meta/baseline_plan.test.mjs",
+    "guard": "node --test tests/meta/baseline_plan.test.mjs",
+    "file": "tests/meta/baseline_plan.mjs",
+    "old": "const low = s => (fold ? s.toLowerCase() : s);",
+    "new": "const low = s => s;",
+    "expect": "fold",
+    "why": "[TST-08] ‏--dump-failures بحالة أحرفٍ غيرِ حالة القرص لا يُستثنى، فيُعاد الأساسُ بعد كلّ مُصاب."
+  },
+  {
     "id": "tst08-group-loses-members",
     "guardFile": "tests/meta/baseline_plan.test.mjs",
     "guard": "node --test tests/meta/baseline_plan.test.mjs",
@@ -134,8 +174,8 @@
     "guardFile": "tests/meta/baseline_plan.test.mjs",
     "guard": "node --test tests/meta/baseline_plan.test.mjs",
     "file": "tests/meta/baseline_plan.mjs",
-    "old": "p.endsWith(\"/\") ? p : p + \"/\"",
-    "new": "p",
+    "old": "if (skip.some(p => P === p || P.startsWith(p + \"/\"))) continue;",
+    "new": "if (skip.some(p => P.startsWith(p))) continue;",
     "expect": "fingerprintOf",
     "why": "[TST-08] استثناءُ مجلّد التفريغ بلا حدِّ المسار يستثني dumpster/ أيضًا فلا يُرى أثرُه."
   },
@@ -144,8 +184,8 @@
     "guardFile": "tests/meta/baseline_plan.test.mjs",
     "guard": "node --test tests/meta/baseline_plan.test.mjs",
     "file": "tests/meta/baseline_plan.mjs",
-    "old": "io.baseRed(m, base); baseReds++; slot = null; continue; }",
-    "new": "io.baseRed(m, base); baseReds++; slot = null; }",
+    "old": "io.baseRed(m, base); baseReds++; continue; }",
+    "new": "io.baseRed(m, base); baseReds++; }",
     "expect": "أساسٌ أحمر",
     "why": "[TST-08] مُصابٌ يُزرَع بعد أساسٍ أحمر فيُحكَم عليه بحارسٍ أحمرَ أصلًا."
   },

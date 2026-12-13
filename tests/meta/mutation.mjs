@@ -48,7 +48,7 @@ import { fileURLToPath } from "node:url";
 import { dumpText, failureText, makeNorm, parseTimeout, tail } from "./dump_norm.mjs";
 import { DIR as SPEC_DIR, LEGACY, META, loadSpec } from "./mutants_spec.mjs";
 import { byGuardFilter, changedPaths, jsImports, planChanged, specAt } from "./changed.mjs";
-import { classify, fingerprintOf, groupByGuard, runBlocks } from "./baseline_plan.mjs";
+import { classify, entryHash, fingerprintOf, groupByGuard, runBlocks } from "./baseline_plan.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, "upstream.json"), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })(); // جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
@@ -116,9 +116,6 @@ if (DUMP) {
   });
 }
 
-let spec;
-try { spec = loadSpec(ROOT); } catch (e) { console.error(`❌ ${e.message}`); process.exit(2); }
-
 // ── القفلُ وسجلُّ الاستعادة ──────────────────────────────────────────────────────────
 // تشغيلان متوازيان يُتلفان الشجرةَ بلا إنذار (قِيس 2026-11-24): (أ) يقرأ «الأصلَ» وهو
 // مُصابُ (ب)، (ب) يستعيد الأصلَ الحقيقيّ، (أ) «يستعيد» مُصابَ (ب) — وفحصُ الاستعادة في
@@ -177,7 +174,7 @@ if (existsSync(JOURNAL)) {
       console.log(`  ↺ استُعيد ${j.file} من مُصاب «${j.id}» الذي بقي مزروعًا من تشغيلٍ قُتل`);
       // ‏`import` يُرفَع فوق هذا كلِّه: وحدةٌ يستوردها المشغِّلُ نفسُه حُمِّلت **مُصابةً** قبل الاستعادة، فهذا
       // التشغيلُ يحكم بالمُصاب (‏`classify`/`runBlocks` في baseline_plan.mjs مثلًا) ويطبع أخضر [TST-08].
-      if (j.file.startsWith("tests/meta/") && j.file.endsWith(".mjs")) {
+      if (j.file.startsWith("tests/meta/") && j.file.endsWith(".mjs") && !j.file.endsWith(".test.mjs")) {
         console.error(`❌ ${j.file} وحدةٌ يستوردها هذا المشغِّل وحُمِّلت مُصابةً قبل استعادتها — استُعيدت الآن، فأعِد التشغيل`);
         process.exit(2);
       }
@@ -188,6 +185,11 @@ if (existsSync(JOURNAL)) {
     }
   }
 }
+
+// السجلُّ يُقرأ **بعد** الاستعادة: مُصابٌ في ‏tests/meta/mutants/ (‏`_meta.json` مثلًا) بقي مزروعًا من تشغيلٍ قُتل
+// كان يُقرأ قبلها فيُرفَض كلُّ تشغيلٍ بعده ولا يُستعاد، أو يُختار به ما يُقاس.
+let spec;
+try { spec = loadSpec(ROOT); } catch (e) { console.error(`❌ ${e.message}`); process.exit(2); }
 
 console.log("╔══ [PF-03] حارسُ الحرّاس: عطبٌ مزروعٌ لكلّ حارس ══╗");
 
@@ -453,8 +455,9 @@ const skip = (m, why) => dump(m, `‹لم يُزرَع: ${why}›`);
 const REQUIRE_UP = (process.env.MIHRAB_REQUIRE_UPSTREAM || "").trim() === "1";
 const needs = [];
 // بصمةُ الشجرة بين التشغيلات [TST-08]: ما يتركه تشغيلٌ في الشجرة (ملفٌّ جديد، أو محتوًى تغيّر في ملفٍّ معدَّلٍ
-// أو غيرِ متتبَّع، أو مجلّدٌ متجاهَلٌ جديد) يُعيد الأساسَ قبل المُصاب التالي. ‏`--no-optional-locks`: ‏`git
-// status` لا يكتب الفهرس. و`--untracked-files=all`: الملفُّ الجديدُ داخل مجلّدٍ غيرِ متتبَّع يُرى بمفرده. ومجلّدُ
+// أو غيرِ متتبَّع، أو ملفٌّ متجاهَلٌ جديدٌ أو محذوف) يُعيد الأساسَ قبل المُصاب التالي. ‏`--no-optional-locks`: ‏`git
+// status` لا يكتب الفهرس. و`--untracked-files=all`: الملفُّ الجديدُ داخل مجلّدٍ غيرِ متتبَّعٍ أو متجاهَلٍ يُرى بمفرده
+// (كلفتُه: ‏0.16 ث في مجلّد عمل، و0.7 في نسخةٍ فيها build/.toolchain — دون الحارس الواحد). ومجلّدُ
 // التفريغ — إن كان في الشجرة — يُستثنى: ملفُّ كلِّ مُصابٍ فيه جديد، بلا أثرٍ من الحارس.
 // (داخلَ الجذر أم لا بالبادئة لا بمسارٍ نسبيٍّ يبدأ بالصعود: فحصُ [TST-02] يمنع الصعودَ نصًّا.)
 const dumpAbs = DUMP ? resolve(DUMP) : null;
@@ -467,7 +470,7 @@ const fingerprint = () => {
   if (st.status !== 0) { console.log(`  ❌ بصمةُ الشجرة: git status خرج ${st.status}: ${(st.stderr || "").trim()}`); process.exit(2); }
   return fingerprintOf(st.stdout, { ignore: dumpRel ? [dumpRel] : [],
     extra: existsSync(SITE_MARK) ? "site-mark" : "",
-    hash: rel => { try { return sha(readFileSync(join(ROOT, rel))).slice(0, 16); } catch { return "غائب"; } } });
+    hash: rel => entryHash(join(ROOT, rel)), fold: process.platform === "win32" });
 };
 const ctx = new Map();  // ‏id ⇒ { file, origBuf, original }: ما قرأه prepare ليزرع فيه plant
 const io = {
