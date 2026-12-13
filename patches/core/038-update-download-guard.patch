@@ -1,0 +1,243 @@
+diff --git a/src/vs/base/common/product.ts b/src/vs/base/common/product.ts
+index d84ebb6b..a6a6841e 100644
+--- a/src/vs/base/common/product.ts
++++ b/src/vs/base/common/product.ts
+@@ -127,6 +127,8 @@ export interface IProductConfiguration {
+ 
+ 	readonly downloadUrl?: string;
+ 	readonly updateUrl?: string;
++	/** Where the Windows updater may download installers from: a canonical https URL ending in '/', with no credentials, query or fragment. Without it, nothing is downloaded. */
++	readonly updateDownloadPrefix?: string;
+ 	readonly webUrl?: string;
+ 	readonly webEndpointUrlTemplate?: string;
+ 	readonly webviewContentExternalBaseUrlTemplate?: string;
+diff --git a/src/vs/platform/update/common/update.config.contribution.ts b/src/vs/platform/update/common/update.config.contribution.ts
+index 6be1522d..f04e9666 100644
+--- a/src/vs/platform/update/common/update.config.contribution.ts
++++ b/src/vs/platform/update/common/update.config.contribution.ts
+@@ -65,7 +65,7 @@ configurationRegistry.registerConfiguration({
+ 		},
+ 		'update.minReleaseAge': {
+ 			type: 'integer',
+-			default: 120,
++			default: 24,
+ 			scope: ConfigurationScope.APPLICATION,
+ 			description: localize('update.cooldown', "Control how old an update need to be before installing it (in hours)."),
+ 		},
+diff --git a/src/vs/platform/update/common/updatePackageGuard.ts b/src/vs/platform/update/common/updatePackageGuard.ts
+new file mode 100644
+index 00000000..e36fe88a
+--- /dev/null
++++ b/src/vs/platform/update/common/updatePackageGuard.ts
+@@ -0,0 +1,119 @@
++/*---------------------------------------------------------------------------------------------
++ *  Licensed under the MIT License. See License.txt in the project root for license information.
++ *--------------------------------------------------------------------------------------------*/
++
++// Checks what an update feed asks the Windows updater to download or open.
++//
++// The feed and the installers may live on different hosts (e.g. the feed in a repository or on
++// a site, the installers on release downloads). Without these checks, whoever controls the feed
++// alone controls what runs on the user's machine: the updater downloads any `url`, skips the
++// checksum when `sha256hash` is missing, builds a file path from `version` (and runs a file
++// already at that path without downloading it), and opens the archive `url` with any scheme.
++//
++// These checks do not stop the feed from naming another installer under the prefix (an older
++// release, for instance): keep the prefix as narrow as the releases it should allow.
++//
++// This file has no imports, on purpose: it is tested on its own, outside a full build.
++
++export interface IUpdatePackageCandidate {
++	readonly url?: string;
++	readonly version?: string;
++	readonly productVersion?: string;
++	readonly sha256hash?: string;
++}
++
++const SHA256_HEX = /^[0-9a-f]{64}$/;
++// The build commit id: also part of the cached installer's file name, so no path characters.
++const COMMIT_HEX = /^[0-9a-f]{40}$/;
++// Compared with semver: anything else throws, and the error would quote the feed to the user.
++const PRODUCT_VERSION = /^[0-9]{1,9}\.[0-9]{1,9}\.[0-9]{1,9}(-insider)?$/;
++// Under the prefix: a release tag, then a file name. No query, fragment or escapes.
++const RELEASE_FILE = /^[A-Za-z0-9._+-]+\/[A-Za-z0-9._+-]+$/;
++
++/**
++ * Returns why the installer named by `update` must not be downloaded, or `undefined` if it may.
++ *
++ * @param downloadPrefix `product.json` `updateDownloadPrefix`: a canonical https URL ending in `/`, with no
++ * credentials, query or fragment.
++ * Missing or malformed means nothing is downloaded.
++ */
++export function rejectUpdatePackage(update: IUpdatePackageCandidate, downloadPrefix: string | undefined): string | undefined {
++	if (!isUrlPrefix(downloadPrefix)) {
++		return `updateDownloadPrefix is missing or not a canonical https URL ending in '/': ${quote(downloadPrefix)}`;
++	}
++	if (typeof update.sha256hash !== 'string' || !SHA256_HEX.test(update.sha256hash)) {
++		return `sha256hash is not 64 lowercase hex digits: ${quote(update.sha256hash)}`;
++	}
++	if (typeof update.version !== 'string' || !COMMIT_HEX.test(update.version)) {
++		return `version is not 40 lowercase hex digits: ${quote(update.version)}`;
++	}
++	const productVersionRejection = rejectProductVersion(update);
++	if (productVersionRejection) {
++		return productVersionRejection;
++	}
++	const urlRejection = rejectUrl(update.url, downloadPrefix);
++	if (urlRejection) {
++		return urlRejection;
++	}
++	if (!RELEASE_FILE.test(update.url!.slice(downloadPrefix.length))) {
++		return `url is not a release tag and file under ${downloadPrefix}: ${quote(update.url)}`;
++	}
++	return undefined;
++}
++
++/**
++ * Returns why the page named by an archive update must not be opened, or `undefined` if it may.
++ *
++ * @param pagePrefix `product.json` `downloadUrl`: a canonical https URL ending in `/`, with no
++ * credentials, query or fragment. Missing or
++ * malformed means nothing is opened.
++ */
++export function rejectUpdatePage(update: IUpdatePackageCandidate, pagePrefix: string | undefined): string | undefined {
++	if (!isUrlPrefix(pagePrefix)) {
++		return `downloadUrl is missing or not a canonical https URL ending in '/': ${quote(pagePrefix)}`;
++	}
++	return rejectProductVersion(update) ?? rejectUrl(update.url, pagePrefix);
++}
++
++function rejectProductVersion(update: IUpdatePackageCandidate): string | undefined {
++	if (typeof update.productVersion !== 'string' || !PRODUCT_VERSION.test(update.productVersion)) {
++		return `productVersion is not a version like 1.2.3: ${quote(update.productVersion)}`;
++	}
++	return undefined;
++}
++
++function rejectUrl(url: string | undefined, prefix: string): string | undefined {
++	let href: string;
++	try {
++		href = new URL(url ?? '').href;
++	} catch {
++		return `url is not a URL: ${quote(url)}`;
++	}
++	// Only the canonical form: the request parses the raw string with another parser, which may
++	// read a non-canonical form (encoded or full-width host, missing slashes) differently.
++	if (href !== url) {
++		return `url is not in canonical form: ${quote(url)}`;
++	}
++	if (!href.startsWith(prefix)) {
++		return `url is outside ${prefix}: ${quote(url)}`;
++	}
++	return undefined;
++}
++
++function isUrlPrefix(prefix: string | undefined): prefix is string {
++	if (typeof prefix !== 'string' || !prefix.endsWith('/')) {
++		return false;
++	}
++	try {
++		const url = new URL(prefix);
++		return url.protocol === 'https:' && url.href === prefix && !url.username && !url.password && !url.search && !url.hash;
++	} catch {
++		return false;
++	}
++}
++
++// For the log only: a feed value is never shown to the user, and is cut short.
++function quote(value: unknown): string {
++	const text = JSON.stringify(value) ?? String(value);
++	return text.length > 200 ? `${text.slice(0, 200)}...` : text;
++}
+diff --git a/src/vs/platform/update/electron-main/abstractUpdateService.ts b/src/vs/platform/update/electron-main/abstractUpdateService.ts
+index af6955de..71b30ba4 100644
+--- a/src/vs/platform/update/electron-main/abstractUpdateService.ts
++++ b/src/vs/platform/update/electron-main/abstractUpdateService.ts
+@@ -23,6 +23,7 @@ import { IApplicationStorageMainService } from '../../storage/electron-main/stor
+ import { ITelemetryService } from '../../telemetry/common/telemetry.js';
+ import { Architecture, AvailableForDownload, DisablementReason, IUpdate, IUpdateService, Platform, State, StateType, Target, UpdateType } from '../common/update.js';
+ import * as semver from 'semver';
++import { localize } from '../../../nls.js';
+ 
+ const LAST_KNOWN_VERSION_STORAGE_KEY = 'abstractUpdateService/lastKnownVersion';
+ 
+@@ -686,6 +687,15 @@ export abstract class AbstractUpdateService extends Disposable implements IUpdat
+ 					return Promise.resolve(undefined);
+ 				}
+ 
++				// A feed that fails the platform's checks is never compared, so it can neither replace a
++				// pending update nor be downloaded or opened. The user sees a fixed message; the reason,
++				// which quotes the feed, goes to the log only.
++				const rejection = this.rejectUpdate(update);
++				if (rejection) {
++					this.logService.error(`update#isLatestVersion() - update rejected: ${rejection}`);
++					return Promise.reject(new Error(localize('updateRejected', "The update was rejected because it did not pass a safety check.")));
++				}
++
+ 				const fetchedVersion = normalizeVersion(update.productVersion);
+ 
+ 				let currentVersion: string;
+@@ -771,6 +781,11 @@ export abstract class AbstractUpdateService extends Disposable implements IUpdat
+ 		await this.cancelPendingUpdate();
+ 	}
+ 
++	/** Why `update` from the feed must not be used, or `undefined` if it may. */
++	protected rejectUpdate(_update: IUpdate): string | undefined {
++		return undefined;
++	}
++
+ 	protected abstract buildUpdateFeedUrl(quality: string, options?: IUpdateURLOptions): string | undefined;
+ 	protected abstract doCheckForUpdates(explicit: boolean, pendingVersion?: string): void;
+ }
+diff --git a/src/vs/platform/update/electron-main/updateService.win32.ts b/src/vs/platform/update/electron-main/updateService.win32.ts
+index 00bf9bd7..c1783fc0 100644
+--- a/src/vs/platform/update/electron-main/updateService.win32.ts
++++ b/src/vs/platform/update/electron-main/updateService.win32.ts
+@@ -36,6 +36,7 @@ import { AvailableForDownload, DisablementReason, IUpdate, State, StateType, Tar
+ import { AbstractUpdateService, createUpdateURL, IUpdateURLOptions } from './abstractUpdateService.js';
+ import { getRelaunchArguments } from './updateRelaunchArguments.js';
+ import { getWin32UpdateType } from './win32UpdateType.js';
++import { rejectUpdatePackage, rejectUpdatePage } from '../common/updatePackageGuard.js';
+ 
+ interface IAvailableUpdate {
+ 	packagePath: string;
+@@ -227,6 +228,13 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
+ 		return createUpdateURL(this.productService, quality, process.platform, process.arch, target);
+  	}
+ 
++	protected override rejectUpdate(update: IUpdate): string | undefined {
++		// The archive update only opens `url` in the browser; the others download and run it.
++		return this.getUpdateType() === UpdateType.Archive
++			? rejectUpdatePage(update, this.productService.downloadUrl)
++			: rejectUpdatePackage(update, this.productService.updateDownloadPrefix);
++	}
++
+ 	protected doCheckForUpdates(explicit: boolean, pendingVersion?: string): void {
+ 		if (!this.quality) {
+ 			return;
+diff --git a/src/vs/platform/update/electron-main/win32UpdateType.ts b/src/vs/platform/update/electron-main/win32UpdateType.ts
+index c2986d09..ee71cdcb 100644
+--- a/src/vs/platform/update/electron-main/win32UpdateType.ts
++++ b/src/vs/platform/update/electron-main/win32UpdateType.ts
+@@ -3,7 +3,6 @@
+  *  Licensed under the MIT License. See License.txt in the project root for license information.
+  *--------------------------------------------------------------------------------------------*/
+ 
+-import * as path from '../../../base/common/path.js';
+ import { UpdateType } from '../common/update.js';
+ 
+ export function isInnoSetupInstall(target: string | undefined): boolean {
+@@ -11,11 +10,6 @@ export function isInnoSetupInstall(target: string | undefined): boolean {
+ }
+ 
+ export function getWin32UpdateType(target: string | undefined): UpdateType {
+-	if (isInnoSetupInstall(target)) {
+-		return UpdateType.Setup;
+-	} else if (path.basename(path.normalize(path.join(process.execPath, '..', '..'))) === 'Program Files') {
+-		return UpdateType.WindowsInstaller;
+-	} else {
+-		return UpdateType.Archive;
+-	}
++	// For distributions that publish no msi: an install under Program Files that is not Inno Setup is updated like an archive.
++	return isInnoSetupInstall(target) ? UpdateType.Setup : UpdateType.Archive;
+ }

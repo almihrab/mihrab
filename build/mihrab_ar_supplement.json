@@ -2573,5 +2573,6 @@
  "{0}: {1}, Read-Only": "{0}: {1}، للقراءة فقط",
  "{0}m {1}s": "{0}د {1}ث",
  "{0}s": "{0}ث",
- "⌥+Click": "⌥+نقر"
+ "⌥+Click": "⌥+نقر",
+ "The update was rejected because it did not pass a safety check.": "رُفض التحديث لأنّه لم يجتز فحص الأمان."
 }

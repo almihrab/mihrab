@@ -1,0 +1,392 @@
+[
+  {
+    "id": "upd-l10n-missing",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": " \"The update was rejected because it did not pass a safety check.\": ",
+    "new": " \"The update was rejected because it did not pass a safety check!\": ",
+    "expect": "❌ الملحقُ العربيّ",
+    "why": "[UPD-02a] نصُّ الرفض بلا ترجمةٍ عربيّة يظهر بالإنجليزيّة."
+  },
+  {
+    "id": "upd-age-120",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "+\t\t\tdefault: 24,\n",
+    "new": "+\t\t\tdefault: 120,\n",
+    "expect": "❌ src/vs/platform/update/common/update.config.contribution.ts",
+    "why": "[UPD-02a] افتراضُ المهلة يبقى 120 ساعة."
+  },
+  {
+    "id": "upd-canonical-dropped",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "+\tif (href !== url) {\n",
+    "new": "+\tif (false) {\n",
+    "expect": "❌ نقطةٌ مرمَّزة في المضيف",
+    "why": "[UPD-02a] الصورةُ غيرُ القانونيّة تُقبَل: الطلبُ يقرؤها بمحلّلٍ آخر فيذهب إلى مضيفٍ آخر."
+  },
+  {
+    "id": "upd-hash-case",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "+const SHA256_HEX = /^[0-9a-f]{64}$/;\n",
+    "new": "+const SHA256_HEX = /^[0-9a-fA-F]{64}$/;\n",
+    "expect": "❌ بصمةٌ بحروفٍ كبيرة",
+    "why": "[UPD-02a] بصمةٌ بحروفٍ كبيرة تُقبَل فيفشل checksum بعد التنزيل."
+  },
+  {
+    "id": "upd-hash-no-caret",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "+const SHA256_HEX = /^[0-9a-f]{64}$/;\n",
+    "new": "+const SHA256_HEX = /[0-9a-f]{64}$/;\n",
+    "expect": "❌ بصمةٌ يسبقها حرف",
+    "why": "[UPD-02a] بصمةٌ يسبقها حرفٌ تُقبَل."
+  },
+  {
+    "id": "upd-hash-optional",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "+\tif (typeof update.sha256hash !== 'string' || !SHA256_HEX.test(update.sha256hash)) {\n",
+    "new": "+\tif (update.sha256hash && !SHA256_HEX.test(update.sha256hash)) {\n",
+    "expect": "❌ بلا بصمة",
+    "why": "[UPD-02a] تغذيةٌ بلا بصمة تُنزَّل، وchecksum يتخطّى الفحص."
+  },
+  {
+    "id": "upd-hash-unanchored",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "+const SHA256_HEX = /^[0-9a-f]{64}$/;\n",
+    "new": "+const SHA256_HEX = /[0-9a-f]{64}/;\n",
+    "expect": "❌ بصمةٌ من 65 خانة",
+    "why": "[UPD-02a] بصمةٌ أطولُ من 64 تُقبَل."
+  },
+  {
+    "id": "upd-hook-archive-swapped",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "? rejectUpdatePage(update, this.productService.downloadUrl)",
+    "new": "? rejectUpdatePackage(update, this.productService.updateDownloadPrefix)",
+    "expect": "❌ src/vs/platform/update/electron-main/updateService.win32.ts: ويندوز يفحص",
+    "why": "[UPD-02a] صفحةُ الأرشيف تُفحَص فحصَ المثبِّت فيُرفض كلُّ تحديث أرشيف."
+  },
+  {
+    "id": "upd-hook-not-called",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "+\t\t\t\tconst rejection = this.rejectUpdate(update);\n",
+    "new": "+\t\t\t\tconst rejection = undefined;\n",
+    "expect": "❌ src/vs/platform/update/electron-main/abstractUpdateService.ts: الفحصُ في _isLatestVersion",
+    "why": "[UPD-02a] الفاحصُ لا يُستدعى."
+  },
+  {
+    "id": "upd-hook-other-key",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": ": rejectUpdatePackage(update, this.productService.updateDownloadPrefix);",
+    "new": ": rejectUpdatePackage(update, this.productService.downloadUrl);",
+    "expect": "❌ src/vs/platform/update/electron-main/updateService.win32.ts: ويندوز يفحص",
+    "why": "[UPD-02a] المثبِّتُ يُفحَص بمفتاح صفحة التنزيل لا updateDownloadPrefix."
+  },
+  {
+    "id": "upd-import-copy",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "+import { rejectUpdatePackage, rejectUpdatePage } from '../common/updatePackageGuard.js';\n",
+    "new": "+import { rejectUpdatePackage, rejectUpdatePage } from './updatePackageGuard.js';\n",
+    "expect": "❌ src/vs/platform/update/electron-main/updateService.win32.ts: يستورد",
+    "why": "[UPD-02a] المحدِّثُ يستورد نسخةً غيرَ الملفّ المختبَر."
+  },
+  {
+    "id": "upd-message-leaks",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "return Promise.reject(new Error(localize('updateRejected', \"The update was rejected because it did not pass a safety check.\")));",
+    "new": "return Promise.reject(new Error(rejection));",
+    "expect": "❌ src/vs/platform/update/electron-main/abstractUpdateService.ts: الفحصُ في _isLatestVersion",
+    "why": "[UPD-02a] نصُّ الرفض يحمل ما في التغذية إلى المستخدم بالإنجليزيّة."
+  },
+  {
+    "id": "upd-package-url-skipped",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "+\tconst urlRejection = rejectUrl(update.url, downloadPrefix);\n",
+    "new": "+\tconst urlRejection = undefined;\n",
+    "expect": "❌ مستودعٌ آخر على المضيف نفسه",
+    "why": "[UPD-02a] رابطُ المثبِّت لا يُفحَص بالبادئة."
+  },
+  {
+    "id": "upd-page-any",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "+\tif (!isUrlPrefix(pagePrefix)) {\n",
+    "new": "+\tif (!pagePrefix) {\n",
+    "expect": "❌ downloadUrl بلا شرطةٍ أخيرة",
+    "why": "[UPD-02a] صفحةُ التنزيل تُقبَل بادئةً كما هي."
+  },
+  {
+    "id": "upd-page-product-skipped",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "return rejectProductVersion(update) ?? rejectUrl(update.url, pagePrefix);",
+    "new": "return rejectUrl(update.url, pagePrefix);",
+    "expect": "❌ صفحةٌ برقم إصدارٍ نصٍّ حرّ",
+    "why": "[UPD-02a] تحديثُ الأرشيف لا يفحص رقمَ الإصدار."
+  },
+  {
+    "id": "upd-prefix-any",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "+\tif (!isUrlPrefix(downloadPrefix)) {\n",
+    "new": "+\tif (!downloadPrefix) {\n",
+    "expect": "❌ بادئةُ http",
+    "why": "[UPD-02a] بادئةُ التنزيل تُقبَل كما هي: http أو باستعلام أو بلا شرطةٍ أخيرة."
+  },
+  {
+    "id": "upd-prefix-fragment",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": " && !url.search && !url.hash;",
+    "new": " && !url.search;",
+    "expect": "❌ بادئةٌ بشظيّة",
+    "why": "[UPD-02a] بادئةٌ بشظيّة تُقبَل."
+  },
+  {
+    "id": "upd-prefix-http",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "return url.protocol === 'https:' &&",
+    "new": "return (url.protocol === 'https:' || url.protocol === 'http:') &&",
+    "expect": "❌ بادئةُ http",
+    "why": "[UPD-02a] بادئةُ http تُقبَل: يُنزَّل المثبِّتُ بلا تشفير."
+  },
+  {
+    "id": "upd-prefix-no-slash",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "+\tif (typeof prefix !== 'string' || !prefix.endsWith('/')) {\n",
+    "new": "+\tif (typeof prefix !== 'string') {\n",
+    "expect": "❌ بادئةٌ بلا شرطةٍ أخيرة",
+    "why": "[UPD-02a] بادئةٌ بلا شرطةٍ أخيرة: ‎…/download-evil/‎ يبدأ بها."
+  },
+  {
+    "id": "upd-prefix-password",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "&& !url.password && !url.search",
+    "new": "&& !url.search",
+    "expect": "❌ بادئةٌ بكلمة سرّ",
+    "why": "[UPD-02a] بادئةٌ بكلمة سرّ تُقبَل."
+  },
+  {
+    "id": "upd-prefix-query",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": " && !url.search && !url.hash;",
+    "new": " && !url.hash;",
+    "expect": "❌ بادئةٌ باستعلام",
+    "why": "[UPD-02a] بادئةٌ باستعلام تُقبَل."
+  },
+  {
+    "id": "upd-prefix-unnormalized",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "url.protocol === 'https:' && url.href === prefix && ",
+    "new": "url.protocol === 'https:' && ",
+    "expect": "❌ بادئةٌ غيرُ مطبَّعة",
+    "why": "[UPD-02a] بادئةٌ غيرُ مطبَّعة لا تُعلَن خطأَ إعداد."
+  },
+  {
+    "id": "upd-prefix-userinfo",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "&& !url.username && !url.password &&",
+    "new": "&& !url.password &&",
+    "expect": "❌ بادئةٌ باسم مستخدم",
+    "why": "[UPD-02a] بادئةٌ باسم مستخدم تُقبَل."
+  },
+  {
+    "id": "upd-product-key",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "+\treadonly updateDownloadPrefix?: string;\n",
+    "new": "+\treadonly updatePrefix?: string;\n",
+    "expect": "❌ src/vs/base/common/product.ts",
+    "why": "[UPD-02a] المفتاحُ في IProductConfiguration باسمٍ آخر."
+  },
+  {
+    "id": "upd-product-version-no-caret",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "+const PRODUCT_VERSION = /^[0-9]{1,9}",
+    "new": "+const PRODUCT_VERSION = /[0-9]{1,9}",
+    "expect": "❌ رقمُ إصدارٍ يسبقه نصّ",
+    "why": "[UPD-02a] رقمُ إصدارٍ يسبقه نصّ يُقبَل."
+  },
+  {
+    "id": "upd-product-version-no-dollar",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "(-insider)?$/;",
+    "new": "(-insider)?/;",
+    "expect": "❌ رقمُ إصدارٍ يتبعه نصّ",
+    "why": "[UPD-02a] رقمُ إصدارٍ يتبعه نصّ يُقبَل."
+  },
+  {
+    "id": "upd-product-version-unchecked",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "+\tif (typeof update.productVersion !== 'string' || !PRODUCT_VERSION.test(update.productVersion)) {\n",
+    "new": "+\tif (typeof update.productVersion !== 'string') {\n",
+    "expect": "❌ رقمُ إصدارٍ نصٌّ حرّ",
+    "why": "[UPD-02a] رقمُ الإصدار لا يُفحَص: semver يرمي خطأً بنصّ التغذية يراه المستخدم."
+  },
+  {
+    "id": "upd-quote-newline",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "const text = JSON.stringify(value) ?? String(value);",
+    "new": "const text = typeof value === 'string' ? value : String(value);",
+    "expect": "❌ سطرٌ جديدٌ من التغذية",
+    "why": "[UPD-02a] قيمةُ التغذية تُكتَب في السجلّ كما هي فتصنع سطرًا مزيَّفًا."
+  },
+  {
+    "id": "upd-quote-uncut",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "return text.length > 200 ? `${text.slice(0, 200)}...` : text;",
+    "new": "return text;",
+    "expect": "❌ قيمةٌ طويلة",
+    "why": "[UPD-02a] قيمةُ التغذية تُكتَب في السجلّ كاملةً بلا حدّ."
+  },
+  {
+    "id": "upd-reject-explicit-only",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "+\t\t\t\tif (rejection) {\n",
+    "new": "+\t\t\t\tif (rejection && explicit) {\n",
+    "expect": "❌ src/vs/platform/update/electron-main/abstractUpdateService.ts: الفحصُ في _isLatestVersion",
+    "why": "[UPD-02a] الفحصُ في الفحص اليدويّ وحدَه: التحديثُ التلقائيّ واستبدالُ المعلَّق بلا فحص."
+  },
+  {
+    "id": "upd-reject-inverted",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "+\t\t\t\tif (rejection) {\n",
+    "new": "+\t\t\t\tif (!rejection) {\n",
+    "expect": "❌ src/vs/platform/update/electron-main/abstractUpdateService.ts: الفحصُ في _isLatestVersion",
+    "why": "[UPD-02a] الشرطُ مقلوب: يُرفض كلُّ تحديثٍ سليم."
+  },
+  {
+    "id": "upd-reject-logged",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "+\t\t\t\t\treturn Promise.reject(new Error(localize('updateRejected', \"The update was rejected because it did not pass a safety check.\")));\n",
+    "new": "+\t\t\t\t\tthis.logService.warn('rejected');\n",
+    "expect": "❌ src/vs/platform/update/electron-main/abstractUpdateService.ts: الفحصُ في _isLatestVersion",
+    "why": "[UPD-02a] الرفضُ يُسجَّل ويُقارَن الإصدارُ ويُنزَّل."
+  },
+  {
+    "id": "upd-release-file-deep",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "+const RELEASE_FILE = /^[A-Za-z0-9._+-]+\\/[A-Za-z0-9._+-]+$/;\n",
+    "new": "+const RELEASE_FILE = /^[A-Za-z0-9._+\\/-]+$/;\n",
+    "expect": "❌ مسارٌ أعمقُ من وسمٍ وملفّ",
+    "why": "[UPD-02a] ما بعد البادئة يقبل مسارًا أعمق."
+  },
+  {
+    "id": "upd-release-file-unchecked",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "+\tif (!RELEASE_FILE.test(update.url!.slice(downloadPrefix.length))) {\n",
+    "new": "+\tif (false) {\n",
+    "expect": "❌ شرطةٌ مرمَّزة بعد البادئة",
+    "why": "[UPD-02a] ما بعد البادئة لا يُقيَّد بوسمٍ وملفّ."
+  },
+  {
+    "id": "upd-startswith-weak",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "+\tif (!href.startsWith(prefix)) {\n",
+    "new": "+\tif (!href.includes(prefix)) {\n",
+    "expect": "❌ البادئةُ داخلَ مسارِ مضيفٍ آخر",
+    "why": "[UPD-02a] البادئةُ تُطلَب في أيّ موضعٍ من الرابط لا في أوّله."
+  },
+  {
+    "id": "upd-type-setup",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "+\treturn isInnoSetupInstall(target) ? UpdateType.Setup : UpdateType.Archive;\n",
+    "new": "+\treturn UpdateType.Setup;\n",
+    "expect": "❌ src/vs/platform/update/electron-main/win32UpdateType.ts",
+    "why": "[UPD-02a] أرشيفُ zip يُعامَل مثبِّتًا: يُنزَّل المثبِّتُ ويُشغَّل فوقه."
+  },
+  {
+    "id": "upd-version-no-caret",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "+const COMMIT_HEX = /^[0-9a-f]{40}$/;\n",
+    "new": "+const COMMIT_HEX = /[0-9a-f]{40}$/;\n",
+    "expect": "❌ مسارٌ يسبق معرّفًا سليمًا",
+    "why": "[UPD-02a] معرّفٌ يسبقه مسارٌ يُقبَل: خروجٌ من مجلّد التخزين."
+  },
+  {
+    "id": "upd-version-unanchored",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "+const COMMIT_HEX = /^[0-9a-f]{40}$/;\n",
+    "new": "+const COMMIT_HEX = /^[0-9a-f]{40}/;\n",
+    "expect": "❌ معرّفٌ سليمٌ يتبعه مسار",
+    "why": "[UPD-02a] معرّفٌ سليمُ البداية يتبعه مسار."
+  },
+  {
+    "id": "upd-version-unchecked",
+    "guardFile": "tests/apply/update_guard.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/update_guard.test.mjs",
+    "file": "patches/core/038-update-download-guard.patch",
+    "old": "+\tif (typeof update.version !== 'string' || !COMMIT_HEX.test(update.version)) {\n",
+    "new": "+\tif (typeof update.version !== 'string') {\n",
+    "expect": "❌ معرّفٌ يخرج من مجلّد التخزين",
+    "why": "[UPD-02a] المعرّفُ لا يُفحَص: مسارٌ يخرج من مجلّد التخزين إلى ملفٍّ موجودٍ يُشغَّل بلا تنزيلٍ ولا بصمة."
+  }
+]

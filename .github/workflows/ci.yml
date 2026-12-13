@@ -95,6 +95,15 @@ jobs:
       - name: L1 — اختبارُ بناء شجرة VSCodium
         run: python tests/apply/test_vscodium_tree.py
 
+      # ‏[UPD-02a] شروطُ أمان المحدِّث في رقعة 038 (على شيفرةٍ كتبتها رُقَعُ VSCodium): L1 يقول إنّها تنطبق، وهذا
+      #      يشغّل ملفَّها الجديد من الرقعة نفسِها ويقابله بجدول حالات. ‏node ‏24 (سلسلةُ أدوات البناء) ينزع الأنواعَ
+      #      بلا أداة، فلا يُترَك لما في صورة العدّاء.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: L1 — شروطُ المحدِّث (رقعة 038)
+        run: node --experimental-strip-types tests/apply/update_guard.test.mjs
+
   extension-checks:
     name: امتدادات محراب (اختبارات الوحدة)
     runs-on: ubuntu-latest
