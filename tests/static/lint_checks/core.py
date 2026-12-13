@@ -25,18 +25,33 @@ _checks = []
 # ‏اسمُ الفحص ⇒ (الوحدةُ التي نادت `check(...)`، سطرُ النداء): موضعُ تسجيله لا موضعُ تعريف دالّته —
 # يقيس به `_lint_checks_wired` ترتيبَ الفحوص، وفحصٌ يُسجَّل بدالّةٍ من مصنعٍ أو مساعد يُنسَب إلى تسجيله.
 _REGISTERED_AT = {}
+# ‏اسمُ الفحص ⇒ (الموضوع، (المراجع…)، النمط): ما صرّح أنّه يحرسه، مساراتٌ من جذر المستودع بشرطةٍ مائلة؛ وفحصٌ
+# لم يصرّح بشيءٍ ليس فيه. يقرؤه `--where` فيجد الفحصَ بالملفّ الذي يحرسه أو يقرؤه لا باسمه وحده، ويطبعه سطرُ ❌
+# تحت موضع الفحص؛ ويتحقّق منه الفحصُ `_declarations_valid` في lint_patchers.py.
+_DECLARED = {}
 
 
-def check(name):
-    # ‏اسمٌ مكرَّر = تحميلٌ ثانٍ لـlint_patchers.py في العمليّة نفسها: وحداتُ الموضوع لا تُنفَّذ مرّتين
+def check(name, *, subject=None, reads=(), pattern=None):
+    """يسجّل الفحص. ‏`subject`: الملفُّ الذي يحكم عليه الفحص، وهو ما تطلب رسالةُ فشله تعديلَه؛ ‏`reads`: قائمةُ ما
+    يقرؤه مرجعًا (ملفّاتٌ أو مجلّدات)؛ ‏`pattern`: نمطُ ملفّاتٍ (‏`*` و`?`، و`**` جزءًا كاملًا) يطبّق الفحصُ
+    على كلٍّ منها الشرطَ نفسَه، بدل الموضوع. التصريحُ اختياريّ، والمساراتُ من جذر المستودع بشرطةٍ مائلة."""
+    # ‏اسمٌ مكرَّر = تحميلٌ ثانٍ لـlint_patchers.py في العمليّة نفسها: وحداتُ الفحوص لا تُنفَّذ مرّتين
     # فقائمتُها المشتركة تحمل فحوصَ نقطة الدخول مكرّرةً — يحمرّ هنا بدلَ أن يُشغَّل الفحصُ مرّتين.
     assert all(n != name for n, _ in _checks), f"فحصٌ مسجَّلٌ مرّتين: «{name}» [TST-04]"
+    # ‏نصٌّ واحدٌ في `reads` كان سيُقرأ حروفًا، و`None` ينهار عند `tuple(...)` بلا اسمِ الفحص؛ و`subject` قائمةً ينهار
+    # به `--where`، ونصٌّ فارغٌ يُسقط التصريحَ بصمت.
+    assert isinstance(reads, (list, tuple)) and all(isinstance(r, str) and r for r in reads), (
+        f"«{name}»: ‏reads قائمةُ مساراتٍ نصّيّة — ‏reads=[\"…\"] لا {reads!r} [TST-04]")
+    for what, v in (("subject", subject), ("pattern", pattern)):
+        assert v is None or isinstance(v, str) and v, f"«{name}»: ‏{what} مسارٌ واحدٌ نصّيّ أو لا شيء — لا {v!r} [TST-04]"
     caller = sys._getframe(1)
     at = (caller.f_globals.get("__name__"), caller.f_lineno)
 
     def deco(fn):
         _checks.append((name, fn))
         _REGISTERED_AT[name] = at
+        if subject or reads or pattern:
+            _DECLARED[name] = (subject, tuple(reads), pattern)
         return fn
     return deco
 
@@ -80,8 +95,14 @@ def _product():
 # فكلُّ جزءٍ يقرأ المنبعَ يمرّ من هنا: غيابُه يُطبَع في الملخّص، وتحت
 # ‏`MIHRAB_REQUIRE_UPSTREAM=1` (أو `--require-upstream`) يحمرّ — وذلك في وظيفة البناء بعد
 # ‏`build.sh`، حيث المنبعُ حاضرٌ فغيابُه عطب.
-REQUIRE_UPSTREAM = (os.environ.get("MIHRAB_REQUIRE_UPSTREAM", "").strip() == "1"
-                    or "--require-upstream" in sys.argv[1:])
+def _require_upstream(argv, env):
+    """الرايةُ من البيئة أو من الوسائط، وعلامتا الاتّجاه منزوعتان كما ينزعهما `_cli`: ‏`--require-upstream` منسوخًا
+    من رسالةٍ عربيّة يقبله `_cli`، فإن لم يُقرأ هنا شُغِّل L0 بلا إلزامٍ بالمنبع وبلا كلمة."""
+    return (env.get("MIHRAB_REQUIRE_UPSTREAM", "").strip() == "1"
+            or "--require-upstream" in [a.replace("\u200e", "").replace("\u200f", "") for a in argv])
+
+
+REQUIRE_UPSTREAM = _require_upstream(sys.argv[1:], os.environ)
 _upstream_skips = []
 
 

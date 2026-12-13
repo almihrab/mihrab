@@ -22,6 +22,7 @@ import importlib.util
 import io
 import os
 import pathlib
+import random
 import shutil
 import subprocess
 import sys
@@ -643,15 +644,24 @@ def main():
     cases.append(("موضعُ الفحص ملفُّ تسجيله من الجذر بشرطةٍ مائلة: وحدةٌ متداخلة، ونقطةُ الدخول",
                   lp._check_at(icon).startswith(icon_at)
                   and lp._check_at(entry_check).startswith("tests/static/lint_patchers.py:")))
-    fail = lp._fail_lines(icon, AssertionError("سبب")).split("\n")
-    cases.append(("سطرُ ‎❌‎: الاسمُ، ثمّ الموضعُ وحدَه على سطره، ثمّ الخطأ",
-                  len(fail) == 3 and fail[0] == f"  ❌ {icon}" and fail[1].strip().startswith("← " + icon_at)
-                  and fail[2].strip() == "AssertionError: سبب"))
+    with mock.patch.dict(core._DECLARED, {icon: ("ext/a.json", ("ext/b.json", "ext/icons"), None)}):
+        fail = lp._fail_lines(icon, AssertionError("سبب")).split("\n")
+    with mock.patch.dict(core._DECLARED, {icon: (None, ("x/r.json",), "site/*.md")}):
+        fail_pat = lp._fail_lines(icon, AssertionError("سبب")).split("\n")
+    cases.append(("سطرُ ‎❌‎: الاسمُ، ثمّ الموضعُ وحدَه على سطره، ثمّ ما صرّح سطرًا لكلّ دورٍ يبدأ بالمسار، ثمّ الخطأ",
+                  len(fail) == 5 and fail[0] == f"  ❌ {icon}" and fail[1].strip().startswith("← " + icon_at)
+                  and fail[2].strip() == "ext/a.json  (الموضوع)" and fail[3].strip() == "ext/b.json  ·  ext/icons  (المراجع)"
+                  and fail[4].strip() == "AssertionError: سبب"
+                  and len(fail_pat) == 5 and fail_pat[2].strip() == "x/r.json  (المراجع)"
+                  and fail_pat[3].strip() == "site/*.md  (النمط)"))
+    plain = lp._fail_lines(entry_check, AssertionError("سبب")).split("\n")
+    cases.append(("وفحصٌ لم يصرّح بما يحرسه: ثلاثةُ سطور، بلا سطرِ تصريحٍ فارغ",
+                  entry_check not in core._DECLARED and len(plain) == 3 and plain[2].strip() == "AssertionError: سبب"))
 
-    def where(needle):
+    def where(needle, root=None):
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            rc = lp._where(needle)
+            rc = lp._where(needle, root)
         return rc, out.getvalue().splitlines(), err.getvalue()
     rc_path, lines_path, _e = where("extensions/mihrab-icons")
     rc_name, lines_name, _e = where(icon[:14])
@@ -662,6 +672,120 @@ def main():
                   and rc_name == 0 and any(icon in x for x in lines_name)
                   and rc_none == 1 and "لا فحصَ" in err_none and "يسكن" not in err_none
                   and "لا موضعَ" not in err_none))
+    # ‏‎--where‎ بما صرّحت به الفحوص، على فحوصٍ مصطنعةٍ مسجَّلةٍ في نقطة الدخول بالأسطر ‎1، 2، …‎ — فلا تتغيّر
+    # الحالاتُ كلّما صرّح فحصٌ حقيقيّ.
+    fx = {"فحصُ المرجع أوّلًا": ("build/x_other.py", ("build/sup.json", "assets/icons"), None),
+          "فحصُ الملحق": ("build/sup.json", ("build/bake_nls_arabic.py",), None),
+          "فحصُ المسرد": (None, ("site/data/g.json", "site/content/terms.json"), "site/content/*.md"),
+          "فحصُ حزمة اللغة": ("extensions/language-pack-ar/package.json", (), None),
+          "فحصُ سير العمل": (None, (), ".github/workflows/*"),
+          "فحصُ الشجرة": (None, (), "zzfx/**/*.md"),
+          "فحصُ build العامّ": None,
+          "فحصُ bake_nls_arabic القديم": None,
+          "فحصٌ بلا تصريح zq": None}
+
+    # ‏ومستودعٌ مؤقّتٌ لما يُقرأ من القرص (ملفّاتُ النمط، والمجلّدُ تحت `**`، وموضعُ الفحص الجديد).
+    fx_tmp = tempfile.TemporaryDirectory()
+    fx_root = fx_tmp.name
+    for rel in ("build/sup.json", "build/x_other.py", "build/bake_nls_arabic.py", "assets/icons/a.svg",
+                "site/content/git.md", "site/content/a.md", "site/data/g.json", "extensions/language-pack-ar/package.json",
+                ".github/workflows/ci.yml", ".github/workflows/b.yml", "zzfx/a/b/c.md", "zzfx/a/x.py"):
+        os.makedirs(os.path.join(fx_root, *rel.split("/")[:-1]), exist_ok=True)
+        open(os.path.join(fx_root, *rel.split("/")), "w").close()
+
+    def where_fx(needle, decl=None):
+        decl = decl or fx
+        saved = list(lp._checks)
+        lp._checks[:] = [(n, None) for n in decl]
+        try:
+            with mock.patch.dict(core._DECLARED, {n: d for n, d in decl.items() if d}, clear=True), \
+                    mock.patch.dict(core._REGISTERED_AT, {n: (lp.__name__, i) for i, n in enumerate(decl, 1)}):
+                return where(needle, fx_root)
+        finally:
+            lp._checks[:] = saved
+
+    def row(n, role=None, path=None):
+        at = f"tests/static/lint_patchers.py:{list(fx).index(n) + 1}"
+        return f"{at}  [{role}: {path}]  {n}" if path else f"{at}  [{role}]  {n}" if role else f"{at}  {n}"
+    rc_supp, lines_supp, err_supp = where_fx("build/sup.json")
+    cases.append(("‏`--where` يجد الفحوصَ بما صرّحت به: ‏`الموضع  [الدور]  الاسم`، الموضوعُ قبل المرجع ولو سُجّل بعده، "
+                  "ويخرج بـ0 بلا اقتراحِ موضعٍ جديد",
+                  rc_supp == 0 and lines_supp == [row("فحصُ الملحق", "موضوع"), row("فحصُ المرجع أوّلًا", "مرجع")]
+                  and "يسكن" not in err_supp))
+    cases.append(("‏`--where` يقرأ المسارَ بـ‎./‎ في أوّله كما يقرؤه بدونه",
+                  where_fx("./build/sup.json")[1] == lines_supp))
+    cases.append(("‏`--where` يقرأ المسارَ المطلقَ تحت الجذر كما يقرأ النسبيّ",
+                  where_fx(os.path.join(fx_root, "build", "sup.json"))[1] == lines_supp))
+    sup = "build/sup.json"
+    cases.append(("‏`--where` باسمِ ملفٍّ وحده، بامتداده أو بدونه، يجد ما صرّح بمسارٍ آخرُه هو، ويطبع المسارَ الذي قابله",
+                  where_fx("sup.json")[1] == [row("فحصُ الملحق", "موضوع", sup), row("فحصُ المرجع أوّلًا", "مرجع", sup)]
+                  and where_fx("x_other")[1] == [row("فحصُ المرجع أوّلًا", "موضوع", "build/x_other.py")]))
+    wfp, scp = ".github/workflows/*", "site/content/*.md"
+    cases.append(("‏`--where` باسمٍ وحده يجد النمطَ: مجلّدًا في جزئه الثابت، أو ملفًّا موجودًا يطابقه",
+                  where_fx("ci.yml")[1] == [row("فحصُ سير العمل", "نمط", wfp)]
+                  and where_fx("workflows")[1] == [row("فحصُ سير العمل", "نمط", wfp)]
+                  and where_fx("git.md")[1] == [row("فحصُ المسرد", "نمط", scp)]))
+    _r, lines_build, _e = where_fx("build")
+    _r, lines_zq, _e = where_fx("zq")
+    cases.append(("‏`--where`: ما يطابق بالاسم وحده يُوسَم ‏`[بالاسم]` بعد ما صرّح، وبلا تصريحٍ يُطبَع بلا وسم",
+                  lines_build == [row("فحصُ المرجع أوّلًا", "موضوع", "build/x_other.py"),
+                                  row("فحصُ الملحق", "موضوع", sup), row("فحصُ build العامّ", "بالاسم")]
+                  and lines_zq == [row("فحصٌ بلا تصريح zq")]))
+    pat = [row("فحصُ المسرد", "نمط")]
+    cases.append(("‏`--where`: ملفٌّ يطابقه نمطُ قاعدةٍ ⇒ «نمط»، والمجلّدُ الثابتُ في النمط وما فوقه كذلك، والنمطُ يسبق "
+                  "المرجعَ في الفحص نفسِه، وما يقرؤه وحده ⇒ «مرجع»",
+                  where_fx("site/content/index.md")[1] == pat and where_fx("site/content")[1] == pat
+                  and where_fx("site")[1] == [row("فحصُ المسرد", "نمط", scp)]
+                  and where_fx("site/data/g.json")[1] == [row("فحصُ المسرد", "مرجع")]))
+    cases.append(("‏`--where`: مجلّدٌ تحت الجزء الثابت من نمطٍ فيه ‏`**` ⇒ «نمط»، وملفٌّ لا يطابقه ليس منه",
+                  where_fx("zzfx/a/b")[1] == [row("فحصُ الشجرة", "نمط")] and where_fx("zzfx/a/x.py")[1] == []))
+    os.makedirs(os.path.join(fx_root, ".upstream", "u"), exist_ok=True)
+    star = {"فحصُ كلّ md": (None, (), "**/*.md")}
+    cases.append(("‏`--where`: نمطٌ يبدأ بـ‏`**` لا يقابل مجلّدًا خارج المستودع ولا ما لا يمشيه المطابِق",
+                  where_fx(os.path.dirname(fx_root), star)[1] == [] and where_fx(".upstream/u", star)[1] == []))
+    cases.append(("‏`--where`: نمطٌ يبدأ بـ‏`**` يجد المجلّدَ باسمه وبمساره",
+                  where_fx("site", {"فحصُ كلّ md": (None, (), "**/*.md")})[1]
+                  == ["tests/static/lint_patchers.py:1  [نمط: **/*.md]  فحصُ كلّ md"]
+                  and where_fx("site/content", {"فحصُ كلّ md": (None, (), "**/*.md")})[1]
+                  == ["tests/static/lint_patchers.py:1  [نمط]  فحصُ كلّ md"]
+                  and where_fx("site/content/", {"فحصُ كلّ md": (None, (), "**/*.md")})[1]
+                  == ["tests/static/lint_patchers.py:1  [نمط]  فحصُ كلّ md"]))
+    _r, _l, err_wf = where_fx(".github/workflows/ci.yml")
+    cases.append(("‏`--where` بملفٍّ يطابقه نمطٌ ولا فحصَ موضوعُه: يدلّ على فحص النمط قبل اقتراح ملفٍّ جديد، وعلى ما بين < >",
+                  "أضِفه إلى فحص [نمط] أعلاه" in err_wf
+                  and err_wf.index("فحص [نمط]") < err_wf.index("فحصٌ جديدٌ للمسار")
+                  and "يسكن (ضع الاسمَ مكان <الميزة> في السطرين):" in err_wf))
+    cases.append(("‏`--where`: المجلّدُ فوق الموضوع ⇒ «موضوع»، والملفُّ تحت مجلّدٍ مرجعٍ ⇒ «مرجع»، وقاعدةٌ بنمطٍ وحده",
+                  where_fx("extensions/language-pack-ar")[1] == [row("فحصُ حزمة اللغة", "موضوع")]
+                  and where_fx("assets/icons/a.svg")[1] == [row("فحصُ المرجع أوّلًا", "مرجع")]
+                  and where_fx(".github/workflows/ci.yml")[1] == [row("فحصُ سير العمل", "نمط")]))
+    rc_cont, lines_cont, _e = where_fx("site/cont")
+    cases.append(("‏`--where`: مسارٌ يشارك المصرَّحَ بادئةَ اسمٍ لا مجلّدًا (‏site/cont) لا يُعَدّ تصريحًا",
+                  rc_cont == 1 and lines_cont == []))
+    _r, lines_ref, err_ref = where_fx("build/bake_nls_arabic.py")
+    cases.append(("‏`--where` بمسارٍ يقرؤه فحصٌ ولا فحصَ موضوعُه: يطبع القارئَ، ثمّ أين يسكن فحصُه الجديد",
+                  lines_ref == [row("فحصُ الملحق", "مرجع")]
+                  and "يسكن:\n  tests/static/lint_checks/build/bake_nls_arabic.py\n" in err_ref
+                  and "\n  import lint_checks.build.bake_nls_arabic  # noqa: E402,F401" in err_ref))
+    cases.append(("‏`--where` بمسارٍ لا فحصَ موضوعُه يعرض الفحوصَ القريبةَ ولو قرأه فحصٌ مصرِّح",
+                  "فحوصٌ قريبةٌ تذكر «bake_nls_arabic»" in err_ref
+                  and "  tests/static/lint_patchers.py:8  فحصُ bake_nls_arabic القديم" in err_ref
+                  and "ضع الاسمَ" not in err_ref))
+    cases.append(("‏`--where` باسمِ مجلّدٍ وحده يجد ما صرّح بمسارٍ هو جزءٌ منه",
+                  where_fx("assets")[1] == [row("فحصُ المرجع أوّلًا", "مرجع", "assets/icons")]
+                  and where_fx("data")[1] == [row("فحصُ المسرد", "مرجع", "site/data/g.json")]))
+    cases.append(("‏`--where` باسمٍ وحده يطبع من المراجع ما قابله مجلّدًا قبل ما قابله اسمَ ملفّ",
+                  where_fx("build", {"فحصُ القارئ": ("x/a.py", ("site/build.py", "build/lib/u.py"), None)})[1]
+                  == ["tests/static/lint_patchers.py:1  [مرجع: build/lib/u.py]  فحصُ القارئ"]))
+    fx_tmp.cleanup()
+    stored, saved = None, list(lp._checks)
+    try:
+        with mock.patch.dict(core._DECLARED, clear=True), mock.patch.dict(core._REGISTERED_AT):
+            core.check("قاعدةٌ بنمطٍ وحده", pattern="a/*.md")(lambda: None)
+            stored = core._DECLARED.get("قاعدةٌ بنمطٍ وحده")
+    finally:
+        lp._checks[:] = saved
+    cases.append(("تصريحٌ بنمطٍ وحده، بلا موضوعٍ ولا مراجع، يُحفَظ عند التسجيل", stored == (None, (), "a/*.md")))
     rc_nohome, _l, err_nohome = where("zz_nothing.py")
     rc_bs, _l, err_bs = where("zz\\nothing")
     cases.append(("‏`--where` بمسارٍ (‏`.py` أو بشرطةٍ عكسيّة) لا موضعَ له يقول لماذا",
@@ -674,24 +798,31 @@ def main():
                   lp._where_key("LINT-Checks") == "lint_checks" and lp._where_key("a/.b") == "a/b"
                   and lp._where_key("وحـدات\u200f\u200e") == "وحدات"
                   and lp._where_key(".github\\workflows/" + "." * 2) == "github/workflows/" + "." * 2))
+    def where_bare(needle):
+        """‏`--where` كأنّ فحصًا لم يصرّح بشيء: ما يبقى حين لا يطابق المسارَ تصريح."""
+        with mock.patch.dict(core._DECLARED, clear=True):
+            return where(needle)
+    rc_mirror, lines_mirror, _e = where_bare("extensions/mihrab-icons")
+    cases.append(("‏`--where` بمسارٍ فيه شرطةٌ قصيرة (‏`mihrab-icons`) يجد فحوصَ مجلّد المرآة (‏mihrab_icons) بلا تصريح",
+                  rc_mirror == 0 and lines_mirror and all("extensions/mihrab_icons/" in x for x in lines_mirror)))
     rc_new, _l, err_new = where("Extensions/mihrab-themes/tokens")
-    rc_near, _l, err_near = where("patches/manifest.py")
+    rc_near, _l, err_near = where_bare("patches/manifest.py")
     cases.append(("‏`--where` بمسارٍ لا فحصَ له يعرض أوّلًا فحوصًا تذكر اسمَ ملفّه",
                   rc_near == 1 and "فحوصٌ قريبةٌ تذكر «manifest»" in err_near
                   and "tests/static/lint_checks/manifest.py:" in err_near
                   and err_near.index("فحوصٌ قريبة") < err_near.index("يسكن")))
-    shown = [x for x in err_near.splitlines() if x.startswith("  tests/static/")]
+    shown = [x for x in err_near.splitlines() if x.startswith("  tests/static/") and ".py:" in x]
     cases.append(("‏`--where`: الفحوصُ القريبة خمسةٌ وحدها، وما يذكر مجلّدَ المسار أوّلًا، والباقي بعددِه",
                   len(shown) == lp.NEAR_SHOWN and "غيرُها: --where manifest" in err_near
                   and "patches" in lp._where_key(shown[0])))
-    _r, _l, err_in = where("tests/static/lint_checks/core.py")
-    _r, _l, err_short = where("extensions/mihrab-icons/icons/ab.svg")
+    _r, _l, err_in = where_bare("tests/static/lint_checks/core.py")
+    _r, _l, err_short = where_bare("extensions/mihrab-icons/icons/ab.svg")
     cases.append(("‏`--where`: لا فحوصَ قريبةً لمسارٍ مرفوض، ولا لاسمٍ أقصرَ من ثلاثة أحرف",
                   "فحوصٌ قريبة" not in err_in and "لا موضعَ يُقترح" in err_in
                   and "فحوصٌ قريبة" not in err_short and "يسكن" in err_short))
     cases.append(("‏`--where` بمسارٍ لا فحصَ له يدلّ على موضع الفحص الجديد وسطرِ استيراده",
                   rc_new == 1 and "tests/static/lint_checks/extensions/mihrab_themes/<الميزة>.py" in err_new
-                  and "فحصٌ جديدٌ لـextensions/mihrab-themes/tokens يسكن" in err_new
+                  and "فحصٌ جديدٌ للمسار extensions/mihrab-themes/tokens يسكن (ضع الاسمَ مكان <الميزة> في السطرين):" in err_new
                   and "import lint_checks.extensions.mihrab_themes.<الميزة>  # noqa: E402,F401" in err_new))
     with tempfile.TemporaryDirectory() as t:
         for rel in ("build/patch_x.py", "build/build.sh", "build/lib/urls.py", "extensions/mihrab-icons/icons/x.svg",
@@ -767,6 +898,167 @@ def main():
                   and home_up[0] is None and "يصعد بالنقاط" in home_up[1]
                   and "هل تقصد «build»؟" in home["bulid/x.py"][1]))
 
+    # ‏التصريحُ بما يحرسه الفحص: ‏`_declaration_problems` على مستودعٍ مؤقّت.
+    with tempfile.TemporaryDirectory() as t:
+        for rel in ("build/a.py", "build/b.py", "build/lib/c.py", "site/content/x.md", "Docs/y.md",
+                    ".upstream/u.md", "node_modules/n.md"):
+            os.makedirs(os.path.join(t, *rel.split("/")[:-1]), exist_ok=True)
+            open(os.path.join(t, *rel.split("/")), "w").close()
+
+        def probs(subject=None, reads=(), pattern=None):
+            return lp._declaration_problems({"ف": (subject, tuple(reads), pattern)}, t)
+        good = (probs("build/a.py", ["build/lib", "site/content/x.md"]) == []
+                and probs(pattern="build/*.py", reads=["site/content"]) == []
+                and probs(pattern="build/**/*.py") == [] and probs(pattern="build/?.py") == []
+                and probs(pattern="build/**") == [])
+        for what, kw, needle in (
+                ("موضوعٌ ونمطٌ معًا", dict(subject="build/a.py", pattern="build/*.py"), ("معًا",)),
+                ("مراجعُ بلا موضوعٍ ولا نمط", dict(reads=["build/a.py"]), ("بلا موضوعٍ ولا نمط",)),
+                ("مسارٌ بشرطةٍ عكسيّة", dict(subject="build\\a.py"), ("شرطةٌ عكسيّة",)),
+                ("مسارٌ مطلق", dict(subject="/build/a.py"), ("مطلق",)),
+                ("مسارٌ بحرفِ قرص", dict(subject="C:/build/a.py"), ("مطلق",)),
+                ("مسارٌ يصعد بالنقاط", dict(subject="build/" + "." * 2 + "/build/a.py"), ("فيه جزءٌ «.»",)),
+                ("مسارٌ بنقطةٍ جزءًا", dict(subject="build/./a.py"), ("فيه جزءٌ «.»",)),
+                ("مسارٌ بمسافةٍ حوله", dict(subject=" build/a.py"), ("مسافةٌ في أوّله أو آخره",)),
+                ("مرجعٌ ليس نصًّا", dict(subject="build/a.py", reads=[None]), ("ليس نصًّا",)),
+                ("نمطٌ فيه ‏`**` داخل جزء", dict(pattern="build/**.py"), ("جزءٌ كاملٌ وحده",)),
+                ("نمطٌ مجلّدُه ملفّ", dict(pattern="build/a.py/*"), ("مجلّدُه «build/a.py» ملفٌّ لا مجلّد",)),
+                ("مسارٌ بشرطةٍ مائلةٍ في آخره", dict(reads=["build/"], subject="build/a.py"), ("ينتهي بشرطةٍ مائلة",)),
+                ("مسارٌ بشرطتين متتاليتين", dict(subject="build//a.py"), ("شرطتان متتاليتان",)),
+                ("مسارٌ تحت ‎.upstream‎", dict(subject="build/a.py", reads=[".upstream/vscode/x.ts"]), ("الغائبِ في CI",)),
+                ("نمطٌ بلا حرفِ بدل", dict(pattern="build/a.py"), ("بلا حرفِ بدل",)),
+                ("نمطٌ بأقواس", dict(pattern="build/[ab].py"), ("فيه أقواس",)),
+                ("نمطٌ يطابق ملفًّا واحدًا", dict(pattern="site/content/*.md"),
+                 ("يطابق ملفًّا واحدًا", 'subject="site/content/x.md"')),
+                ("نمطٌ لا يطابق ملفًّا", dict(pattern="build/*.txt"), ("لا يطابق ملفًّا",)),
+                ("نمطٌ مجلّدُه بحالة أحرفٍ أخرى", dict(pattern="docs/*.md"), ("مجلّدُه «docs» موجودٌ باسم «Docs»",)),
+                ("نمطٌ مجلّدُه غائب", dict(pattern="zz/*.md"), ("مجلّدُه «zz» غيرُ موجود",)),
+                ("حرفُ بدلٍ في مرجع", dict(subject="build/a.py", reads=["build/*.py"]), ("فيه حرفُ بدل",)),
+                ("مسارٌ غائب", dict(subject="build/zz.py"), ("غيرُ موجودٍ في المستودع",)),
+                ("حالةُ أحرفٍ أخرى (لينكس يميّزها)", dict(subject="docs/y.md"),
+                 ("موجودٌ باسم «Docs/y.md»", "حالةُ الأحرف")),
+                ("موضوعٌ مجلّد", dict(subject="build/lib"), ("مجلّد — الموضوعُ ملفّ",))):
+            cases.append((f"التصريحُ يحمرّ: {what}", any(all(x in p for x in needle) for p in probs(**kw))))
+        at_line = lp._declaration_problems({icon: ("build/zz.py", (), None)}, t)
+        walked = lp._pattern_files(t, "**/*.md")
+    cases.append(("مطابِقُ النمط لا يمشي ‏`.upstream` ولا ‏`node_modules`",
+                  walked == (["Docs/y.md", "site/content/x.md"], None)))
+    cases.append(("التصريحُ السليم لا يحمرّ: موضوعٌ ومراجعُ (ملفٌّ ومجلّد)، ونمطٌ بمراجع، و‏`**/` و‏`?` و‏`**`", good))
+    cases.append(("سطرُ مشكلةِ التصريح يبدأ بموضع تسجيل الفحص فيُنقَر إليه",
+                  len(at_line) == 1 and at_line[0].startswith(icon_at)))
+    cases.append(("التصريحُ الحقيقيّ سليمٌ، وفيه عشرةُ تصريحاتٍ على الأقلّ (ما صرّحت به فحوصُ langpack.py والوحدتان)",
+                  lp._declaration_problems(core._DECLARED, lp.ROOT) == [] and len(core._DECLARED) >= 10))
+    cases.append(("‏`reads` نصٌّ واحدٌ أو None لا قائمة يحمرّ عند التسجيل",
+                  raises(lambda: core.check("فحصُ نصٍّ واحد", subject="build/a.py", reads="build/b.py"), "قائمةُ مسارات")
+                  and raises(lambda: core.check("فحصُ مراجعَ بلا قائمة", subject="build/a.py", reads=None),
+                             "قائمةُ مسارات")
+                  and raises(lambda: core.check("فحصُ مرجعٍ ليس نصًّا", subject="build/a.py", reads=[None]),
+                             "قائمةُ مساراتٍ نصّيّة")))
+    cases.append(("موضوعٌ أو نمطٌ ليس نصًّا، أو نصٌّ فارغ، يحمرّ عند التسجيل لا يسقط بصمت",
+                  raises(lambda: core.check("فحصُ موضوعٍ قائمة", subject=["build/a.py"]), "مسارٌ واحدٌ نصّيّ")
+                  and raises(lambda: core.check("فحصُ موضوعٍ فارغ", subject=""), "مسارٌ واحدٌ نصّيّ")
+                  and raises(lambda: core.check("فحصُ نمطٍ فارغ", pattern=""), "مسارٌ واحدٌ نصّيّ")))
+    g1, g2, gq, gt = (lp._glob_re(x) for x in ("build/*.py", "build/**/*.py", "a?b", "build/**"))
+    cases.append(("نمطُ ‏`pattern=`: ‏`*` و‏`?` لا يعبران `/`، و‏`**/` صفرُ مجلّداتٍ أو أكثر، و‏`**` في آخره ما تحته كلُّه",
+                  g1.fullmatch("build/a.py") and not g1.fullmatch("build/lib/c.py")
+                  and g2.fullmatch("build/a.py") and g2.fullmatch("build/lib/c.py") and not g2.fullmatch("site/a.py")
+                  and gq.fullmatch("axb") and not gq.fullmatch("a/b") and gt.fullmatch("build/lib/c.py")))
+    wf = "\n".join([
+        "      - run: python tests/static/lint_patchers.py --shuffle",
+        "        run: python3 tests/static/lint_patchers.py --require-upstream --shuffle",
+        "        run: |",
+        "          python tests/static/lint_patchers.py",
+        "          python tests/static/lint_patchers.py --shuffle 7",
+        "          # python tests/static/lint_patchers.py",
+        "          python tests/static/lint_patchers.py --shuffle --require-upstream",
+        "      - run: cd tests/static && python lint_patchers.py",
+        "        run: py tests/static/lint_patchers.py --shuffle  # خلط",
+        "        run: python tests/static/lint_patchers.py  # --shuffle",
+        "        run: python tests/static/lint_patchers.py --where build",
+        "        run: python -X utf8 tests/static/lint_patchers.py",
+        "        run: python3.12 tests/static/lint_patchers.py --shuffle",
+        "        run: python tests/static/lint_patchers.py -h || python tests/static/lint_patchers.py",
+        "        run: python tests/static/lint_patchers.py --shuffle && python tests/static/lint_patchers.py",
+        "        run: cat build/x.py tests/static/lint_patchers.py",
+        "        run: python -m pytest tests/static/lint_patchers.py",
+        '        run: echo "#x"; python tests/static/lint_patchers.py',
+        "        run: MIHRAB_REQUIRE_UPSTREAM=1 python tests/static/lint_patchers.py",
+        "        run: .venv/Scripts/python.exe tests/static/lint_patchers.py --shuffle",
+        "        run: python -X utf8 -m pytest tests/static/lint_patchers.py",
+        '        run: bash -c "python tests/static/lint_patchers.py"',
+        "        run: python -mpytest tests/static/lint_patchers.py",
+        '        run: bash -c "python tests/static/lint_patchers.py --shuffle"',
+        "        run: bash -c 'python tests/static/lint_patchers.py --shuffle 5'"])
+    runs, unshuffled = lp._l0_unshuffled({".github/workflows/w.yml": wf})
+    cases.append(("حارسُ خلط L0 في CI: يرى ‏`run:` على سطره وداخل كتلة ‏`run: |` وبعد ‏`cd`، بأيّ نسخةٍ لبايثون وأيّ رايةٍ "
+                  "قبل الملفّ إلّا ‏`-m` في أيّ موضع (ولو ملتصقًا)، والمفسّرُ بعد بادئة (‏`VAR=1`) أو بمساره أو بين علامتَي اقتباس (وتُنزع العلاماتُ والأقواسُ حول الوسائط) لا ‏`.py` ملفٍّ قبله، ويحكم على كلّ أمرٍ بين ‏`&&` و‏`||` وحده، "
+                  "ويتخطّى التعليقَ (لا ‏`#` بين علامتَي اقتباس) و‏`--where`، ويقبل رايةً بعد "
+                  "‏`--shuffle`، ويرفض غيابَه (ولو في تعليق) والبذرةَ الثابتة، ويكتب الملفَّ والسطر",
+                  runs == [f".github/workflows/w.yml:{i}" for i in (1, 2, 4, 5, 7, 8, 9, 10, 12, 13, 14, 15, 15, 18, 19, 20, 22, 24, 25)]
+                  and [x.split()[0] for x in unshuffled]
+                  == [f".github/workflows/w.yml:{i}" for i in (4, 5, 8, 10, 12, 14, 15, 18, 19, 22, 25)]
+                  and "ببذرةٍ ثابتة" in unshuffled[1]))
+
+    # ‏‎--shuffle‎: الترتيبُ تحدّده البذرة، وقائمةُ التسجيل لا تُمسّ.
+    saved = list(lp._checks)
+    ran, outs = [], {}
+
+    def rec(n):
+        def f():
+            ran.append(n)
+            assert n
+        return f
+    names = [f"خلط{i}" for i in range(8)]
+    lp._checks[:] = [(n, rec(n)) for n in names]
+    try:
+        with mock.patch.object(lp, "REQUIRE_UPSTREAM", False):
+            for s in (5, 0):
+                ran.clear()
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    lp.main(s)
+                outs[s] = (list(ran), out.getvalue())
+            replay = lp._replay(5)
+        after = [n for n, _ in lp._checks]
+        with mock.patch.object(lp, "REQUIRE_UPSTREAM", True):
+            replay_up = lp._replay(7)
+    finally:
+        lp._checks[:] = saved
+
+    def shuffled(s):
+        want = list(names)
+        random.Random(s).shuffle(want)
+        return want
+    ran5, text5 = outs[5]
+    cases.append(("‏`--shuffle 5`: الترتيبُ ترتيبُ البذرة، وقائمةُ التسجيل كما هي",
+                  ran5 == shuffled(5) and ran5 != names and after == names))
+    cases.append(("‏`--shuffle 5`: البذرةُ في الرأس وفي الخلاصة، كلٌّ مع سطرِ أمرٍ يعيدها",
+                  "ترتيبٌ مخلوطٌ ببذرة 5 — أعِده بـ" in text5 and replay == "python tests/static/lint_patchers.py --shuffle 5"
+                  and text5.count("\n       " + replay + "\n") == 2 and text5.index("نجحت") < text5.rindex(replay)))
+    cases.append(("‏`--shuffle 0`: البذرةُ صفرٌ تخلط أيضًا", outs[0][0] == shuffled(0) and outs[0][0] != names))
+    cases.append(("سطرُ إعادة الترتيب يحمل ‎--require-upstream‎ حين يُشغَّل به",
+                  replay_up == "python tests/static/lint_patchers.py --require-upstream --shuffle 7"))
+
+    def usage(argv, *needles):
+        r = lp._cli(argv)
+        return r[0] == "usage" and all(x in r[1] for x in needles)
+    seeds = {lp._cli(["--shuffle"])[1] for _ in range(5)}
+    cases.append(("الوسائط: ‏`--shuffle` بلا بذرةٍ يختار بذرةً عشوائيّة، وببذرةٍ يأخذها، والصفرُ بذرة",
+                  all(isinstance(s, int) for s in seeds) and len(seeds) > 1
+                  and lp._cli(["--shuffle", "12"]) == ("main", 12) and lp._cli(["--shuffle", "0"]) == ("main", 0)
+                  and lp._cli(["--require-upstream", "--shuffle", "3"]) == ("main", 3)))
+    cases.append(("الوسائط: بذرةٌ غيرُ صحيحةٍ توقف بسببها — غيرُ رقم، وأرقامٌ غيرُ لاتينيّة، ووسيطٌ زائد، ومع ‎--where‎",
+                  usage(["--shuffle", "x"], "غيرُ سالب", "«x»") and usage(["--shuffle", "-3"], "غيرُ سالب")
+                  and usage(["--shuffle", "٣"], "بأرقامٍ لاتينيّة")
+                  and usage(["--shuffle", "²"], "بأرقامٍ لاتينيّة") and usage(["--shuffle", "1", "2"], "زائد", "2")
+                  and usage(["--shuffle", "--where", "x"], "لا يجتمع") and usage(["--where", "x", "--shuffle"], "لا يجتمع")))
+    cases.append(("الوسائط: علامتا الاتّجاه المنسوختان مع نصٍّ من رسالةٍ عربيّة تُنزعان",
+                  lp._cli(["--shuffle", "3\u200e"]) == ("main", 3) and lp._cli(["\u200f--shuffle", "4"]) == ("main", 4)))
+    cases.append(("‏`--require-upstream` بعلامة اتّجاهٍ يقرؤه الإطارُ كما يقبله ‏`_cli`، وتقرؤه البيئةُ وحدها",
+                  core._require_upstream(["\u200e--require-upstream"], {}) is True
+                  and core._require_upstream([], {"MIHRAB_REQUIRE_UPSTREAM": "1"}) is True
+                  and core._require_upstream(["--shuffle"], {}) is False))
+
     # ‏و`main()` نفسُه يطبع الموضعَ: فحصٌ فاشل، وفحصٌ صامت (بلا توكيد) في قائمة شاهد التفعيل.
     saved = list(lp._checks)
 
@@ -795,8 +1087,9 @@ def main():
                   and lp._cli(["--where"]) == ("where", "") and lp._cli(["--where", "رقعة", "منبع"]) == ("where", "رقعة منبع")
                   and lp._cli(["--require-upstream", "--where", "x"]) == ("where", "x")
                   and lp._cli(["-h"]) == ("help", None) and lp._cli(["--help"]) == ("help", None)
-                  and lp._cli(["--help", "x"]) == ("usage", "--help")
-                  and lp._cli(["--wher"]) == ("usage", "--wher") and lp._cli(["x", "--where"]) == ("usage", "x")))
+                  and lp._cli(["--where", "-h"]) == ("help", None)
+                  and usage(["--help", "x"], "زائد", "x")
+                  and usage(["--wher"], "غيرُ مفهوم", "--wher") and usage(["x", "--where"], "غيرُ مفهوم: x")))
 
     name = lp._checks[0][0]
     cases.append(("فحصٌ باسمٍ مسجَّلٍ يحمرّ ولو بكائنِ نصٍّ آخر",

@@ -200,7 +200,7 @@ jobs:
         run: python build/fetch_docs_media.py
 
       - name: الحرّاسُ الساكنة (L0)
-        run: python tests/static/lint_patchers.py
+        run: python tests/static/lint_patchers.py --shuffle
 
       # المرقِّعاتُ تعمل فعلًا على عدّاءَي ويندوز داخل البناء.
       - name: L1 — الرُّقَعُ على لقطة شجرة VSCodium (وVS Code النقيّ لمقترَحات microsoft)، واختبارُ بنائها
@@ -381,7 +381,7 @@ jobs:
       # ومراسيَ معجم الإعدادات)، وهي غائبةٌ في الفحص السريع فتُطبَع «لم يُقَس». وهنا المنبعُ
       # حاضرٌ بعد البناء، فغيابُه عطب: الرايةُ تجعل كلَّ تخطٍّ من هذا الصنف فشلًا.
       - name: الحرّاسُ الساكنة على المنبع (L0)
-        run: python tests/static/lint_patchers.py
+        run: python tests/static/lint_patchers.py --shuffle
         env:
           MIHRAB_REQUIRE_UPSTREAM: '1'
 

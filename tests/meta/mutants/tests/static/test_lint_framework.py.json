@@ -370,6 +370,46 @@
     "why": "[TST-05] حارسٌ اسمُه `_meta` يكتب مصفوفةً فوق `_meta.json`."
   },
   {
+    "id": "tst04-decl-pattern-not-stored",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_checks/core.py",
+    "old": "        if subject or reads or pattern:",
+    "new": "        if subject or reads:",
+    "expect": "❌ تصريحٌ بنمطٍ وحده، بلا موضوعٍ ولا مراجع، يُحفَظ عند التسجيل",
+    "why": "قاعدةٌ بنمطٍ وحده لا تُحفَظ، فلا يجدها `--where` ولا يتحقّق منها شيء. [TST-04]"
+  },
+  {
+    "id": "tst04-decl-reads-items",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_checks/core.py",
+    "old": " and all(isinstance(r, str) and r for r in reads), (",
+    "new": ", (",
+    "expect": "❌ ‏`reads` نصٌّ واحدٌ أو None",
+    "why": "‏`reads=[None]` يُسجَّل، ثمّ يُسقط `--where` بخطأ نوع. [TST-04]"
+  },
+  {
+    "id": "tst04-decl-reads-str",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_checks/core.py",
+    "old": "    assert isinstance(reads, (list, tuple)) and all(isinstance(r, str) and r for r in reads), (",
+    "new": "    assert True, (",
+    "expect": "❌ ‏`reads` نصٌّ واحدٌ أو None لا قائمة يحمرّ عند التسجيل",
+    "why": "‏`reads=\"a/b\"` يُقرأ حروفًا، كلُّ حرفٍ مسار؛ و`reads=None` ينهار بـTypeError لا يذكر الفحص. [TST-04]"
+  },
+  {
+    "id": "tst04-decl-subject-type",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_checks/core.py",
+    "old": "        assert v is None or isinstance(v, str) and v, ",
+    "new": "        assert True, ",
+    "expect": "❌ موضوعٌ أو نمطٌ ليس نصًّا",
+    "why": "‏`subject=[\"a.py\"]` يُسقط `--where` بخطأ نوع، و`subject=\"\"` يُسقط التصريحَ بصمت. [TST-04]"
+  },
+  {
     "id": "tst04-duplicate-check-allowed",
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
@@ -470,6 +510,16 @@
     "why": "‏`_product()` يقرأ urls.py المحمَّل قبل الكتلة من الجذر الحقيقيّ، فيخضرّ اختبارُ الجذر المؤقّت بلا قياس."
   },
   {
+    "id": "tst04-require-upstream-marks",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_checks/core.py",
+    "old": "            or \"--require-upstream\" in [a.replace(\"\\u200e\", \"\").replace(\"\\u200f\", \"\") for a in argv])",
+    "new": "            or \"--require-upstream\" in argv)",
+    "expect": "❌ ‏`--require-upstream` بعلامة اتّجاهٍ يقرؤه الإطار",
+    "why": "‏`--require-upstream` منسوخًا بعلامةٍ خفيّة يقبله `_cli` ولا يقرؤه الإطار، فيُشغَّل L0 بلا إلزامٍ بالمنبع بصمت. [TST-04]"
+  },
+  {
     "id": "tst04-spaces-without-entry",
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
@@ -500,13 +550,183 @@
     "why": "فحصٌ يُضاف إلى `_checks` بلا `check(...)` (اختبارُ شاهد التفعيل) يُسقط المشغّلَ بـKeyError حين يُطبَع فشلُه. [TST-04]"
   },
   {
+    "id": "tst04-ci-guard-arg-quotes",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                args = [a.strip(\"\\x22\\x27`()\") for a in m.group(2).split()]  # bash -c \"… --shuffle\"",
+    "new": "                args = m.group(2).split()",
+    "expect": "❌ حارسُ خلط L0 في CI",
+    "why": "‏`bash -c 'python …lint_patchers.py --shuffle 5'` يُقبل مخلوطًا (‏`5'` ليس رقمًا) فتمرّ البذرةُ الثابتة، و`--shuffle\"` يحمرّ زورًا. [TST-04]"
+  },
+  {
+    "id": "tst04-ci-guard-block-run",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                m = re.search(r\"(?:^|[\\s/(&\\x22\\x27`])(?:python[\\d.]*|py)(?:\\.exe)?\\s+(.*?)\\blint_patchers\\.py\\b(.*)$\", cmd)",
+    "new": "                m = re.search(r\"run:\\s*(?:python[\\d.]*|py)(?:\\.exe)?\\s+(.*?)\\blint_patchers\\.py\\b(.*)$\", cmd)",
+    "expect": "❌ حارسُ خلط L0 في CI",
+    "why": "أمرُ L0 داخل كتلة ‏`run: |` لا يُرى، فيُشغَّل مرتّبًا بلا حارس. [TST-04]"
+  },
+  {
+    "id": "tst04-ci-guard-cd",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                m = re.search(r\"(?:^|[\\s/(&\\x22\\x27`])(?:python[\\d.]*|py)(?:\\.exe)?\\s+(.*?)\\blint_patchers\\.py\\b(.*)$\", cmd)",
+    "new": "                m = re.search(r\"(?:^|[\\s/(&\\x22\\x27`])(?:python[\\d.]*|py)(?:\\.exe)?\\s+(.*?)tests/static/lint_patchers\\.py\\b(.*)$\", cmd)",
+    "expect": "❌ حارسُ خلط L0 في CI",
+    "why": "‏`cd tests/static && python lint_patchers.py` لا يُعَدّ تشغيلًا لـ L0 فيمرّ بلا خلط. [TST-04]"
+  },
+  {
+    "id": "tst04-ci-guard-comment-tail",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            for cmd in re.split(r\"&&|\\|\\||;|\\|\", re.split(r\"(?:^|\\s)#\", s, 1)[0]):",
+    "new": "            for cmd in re.split(r\"&&|\\|\\||;|\\|\", s):",
+    "expect": "❌ حارسُ خلط L0 في CI",
+    "why": "‏`lint_patchers.py  # --shuffle` يُقبَل مخلوطًا والرايةُ في تعليق. [TST-04]"
+  },
+  {
+    "id": "tst04-ci-guard-dash-m",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                if not m or any(a.startswith(\"-m\") for a in m.group(1).split()):",
+    "new": "                if not m:",
+    "expect": "❌ حارسُ خلط L0 في CI",
+    "why": "‏`python -m pytest tests/static/lint_patchers.py` يُعَدّ تشغيلًا لـ L0 فيحمرّ زورًا. [TST-04]"
+  },
+  {
+    "id": "tst04-ci-guard-dash-m-glued",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                if not m or any(a.startswith(\"-m\") for a in m.group(1).split()):",
+    "new": "                if not m or any(a == \"-m\" for a in m.group(1).split()):",
+    "expect": "❌ حارسُ خلط L0 في CI",
+    "why": "‏`python -mpytest …lint_patchers.py` يُعَدّ تشغيلًا لـ L0 فيحمرّ زورًا. [TST-04]"
+  },
+  {
+    "id": "tst04-ci-guard-dash-m-later",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                if not m or any(a.startswith(\"-m\") for a in m.group(1).split()):",
+    "new": "                if not m or m.group(1).startswith(\"-m\"):",
+    "expect": "❌ حارسُ خلط L0 في CI",
+    "why": "‏`python -X utf8 -m pytest …lint_patchers.py` يُعَدّ تشغيلًا لـ L0 فيحمرّ زورًا. [TST-04]"
+  },
+  {
+    "id": "tst04-ci-guard-flag-after",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                elif args.index(\"--shuffle\") + 1 < len(args) and args[args.index(\"--shuffle\") + 1].isdigit():",
+    "new": "                elif args[-1] != \"--shuffle\":",
+    "expect": "❌ حارسُ خلط L0 في CI",
+    "why": "‏`--shuffle --require-upstream` يُرفَض لأنّ الرايةَ بعده. [TST-04]"
+  },
+  {
+    "id": "tst04-ci-guard-flags",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                m = re.search(r\"(?:^|[\\s/(&\\x22\\x27`])(?:python[\\d.]*|py)(?:\\.exe)?\\s+(.*?)\\blint_patchers\\.py\\b(.*)$\", cmd)",
+    "new": "                m = re.search(r\"(?:^|[\\s/(&\\x22\\x27`])(?:python[\\d.]*|py)(?:\\.exe)?\\s+()\\S*\\blint_patchers\\.py\\b(.*)$\", cmd)",
+    "expect": "❌ حارسُ خلط L0 في CI",
+    "why": "‏`python -X utf8 tests/static/lint_patchers.py` لا يُعَدّ تشغيلًا لـ L0 فيمرّ بلا خلط. [TST-04]"
+  },
+  {
+    "id": "tst04-ci-guard-interpreter-first",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                m = re.search(r\"(?:^|[\\s/(&\\x22\\x27`])(?:python[\\d.]*|py)(?:\\.exe)?\\s+(.*?)\\blint_patchers\\.py\\b(.*)$\", cmd)",
+    "new": "                m = re.search(r\"\\b(?:python[\\d.]*|py)(?:\\.exe)?\\s+(.*?)\\blint_patchers\\.py\\b(.*)$\", cmd)",
+    "expect": "❌ حارسُ خلط L0 في CI",
+    "why": "‏`cat build/x.py tests/static/lint_patchers.py` يُعَدّ تشغيلًا لـ L0 (‏`.py` يطابق `py`) فيحمرّ زورًا. [TST-04]"
+  },
+  {
+    "id": "tst04-ci-guard-prefix",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                m = re.search(r\"(?:^|[\\s/(&\\x22\\x27`])(?:python[\\d.]*|py)(?:\\.exe)?\\s+(.*?)\\blint_patchers\\.py\\b(.*)$\", cmd)",
+    "new": "                m = re.search(r\"^\\s*(?:-\\s*)?(?:run:\\s*)?(?:python[\\d.]*|py)(?:\\.exe)?\\s+(.*?)\\blint_patchers\\.py\\b(.*)$\", cmd)",
+    "expect": "❌ حارسُ خلط L0 في CI",
+    "why": "‏`MIHRAB_REQUIRE_UPSTREAM=1 python …lint_patchers.py` و`.venv/Scripts/python.exe …` لا يُعَدّان تشغيلًا لـ L0، فتمرّ خطوةٌ بلا خلطٍ خضراءَ بصمت. [TST-04]"
+  },
+  {
+    "id": "tst04-ci-guard-python-version",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                m = re.search(r\"(?:^|[\\s/(&\\x22\\x27`])(?:python[\\d.]*|py)(?:\\.exe)?\\s+(.*?)\\blint_patchers\\.py\\b(.*)$\", cmd)",
+    "new": "                m = re.search(r\"(?:^|[\\s/(&\\x22\\x27`])(?:python|py)(?:\\.exe)?\\s+(.*?)\\blint_patchers\\.py\\b(.*)$\", cmd)",
+    "expect": "❌ حارسُ خلط L0 في CI",
+    "why": "‏`python3 tests/static/lint_patchers.py` لا يُعَدّ تشغيلًا لـ L0 (‏`python` وحدها) فيمرّ بلا خلط. [TST-04]"
+  },
+  {
+    "id": "tst04-ci-guard-quoted-hash",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            for cmd in re.split(r\"&&|\\|\\||;|\\|\", re.split(r\"(?:^|\\s)#\", s, 1)[0]):",
+    "new": "            for cmd in re.split(r\"&&|\\|\\||;|\\|\", s.split(\"#\", 1)[0]):",
+    "expect": "❌ حارسُ خلط L0 في CI",
+    "why": "‏`echo \"#x\"; python …lint_patchers.py` يُقطع عند `#` المقتبسة فلا يُرى الأمرُ الثاني. [TST-04]"
+  },
+  {
+    "id": "tst04-ci-guard-quoted-interpreter",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                m = re.search(r\"(?:^|[\\s/(&\\x22\\x27`])(?:python[\\d.]*|py)(?:\\.exe)?\\s+(.*?)\\blint_patchers\\.py\\b(.*)$\", cmd)",
+    "new": "                m = re.search(r\"(?:^|[\\s/(&])(?:python[\\d.]*|py)(?:\\.exe)?\\s+(.*?)\\blint_patchers\\.py\\b(.*)$\", cmd)",
+    "expect": "❌ حارسُ خلط L0 في CI",
+    "why": "‏`bash -c \"python …lint_patchers.py\"` لا يُعَدّ تشغيلًا لـ L0، فتمرّ خطوةٌ بلا خلطٍ خضراءَ بصمت. [TST-04]"
+  },
+  {
+    "id": "tst04-ci-guard-seed",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                elif args.index(\"--shuffle\") + 1 < len(args) and args[args.index(\"--shuffle\") + 1].isdigit():",
+    "new": "                elif False:",
+    "expect": "❌ حارسُ خلط L0 في CI",
+    "why": "‏`--shuffle 7` في CI يُقبَل، فيُشغَّل بالترتيب نفسِه كلَّ مرّة. [TST-04]"
+  },
+  {
+    "id": "tst04-ci-guard-segments",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            for cmd in re.split(r\"&&|\\|\\||;|\\|\", re.split(r\"(?:^|\\s)#\", s, 1)[0]):",
+    "new": "            for cmd in [re.split(r\"(?:^|\\s)#\", s, 1)[0]]:",
+    "expect": "❌ حارسُ خلط L0 في CI",
+    "why": "‏`lint_patchers.py -h || python …lint_patchers.py` يُتخطّى كلُّه بـ`-h` الأوّل، فيمرّ الثاني بلا خلط. [TST-04]"
+  },
+  {
+    "id": "tst04-ci-guard-where",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                if {\"--where\", \"-h\", \"--help\"} & set(args):",
+    "new": "                if False:",
+    "expect": "❌ حارسُ خلط L0 في CI",
+    "why": "خطوةٌ تبحث بـ`--where` تُرفض كأنّها تشغّل L0 مرتّبًا. [TST-04]"
+  },
+  {
     "id": "tst04-cli-help-extra",
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
     "file": "tests/static/lint_patchers.py",
-    "old": "    if args[0] in (\"-h\", \"--help\") and len(args) == 1:",
-    "new": "    if args[0] in (\"-h\", \"--help\"):",
-    "expect": "❌ الوسائط",
+    "old": "        return (\"help\", None) if len(args) == 1 else (\"usage\", f\"وسيطٌ زائدٌ بعد {args[0]}: {args[1]}\")",
+    "new": "        return \"help\", None",
+    "expect": "❌ الوسائط: ‏`--require-upstream` يُقبَل",
     "why": "‏`--help x` يُجاب بالمساعدة وخروج 0 فيُبتلع الوسيطُ الزائد بصمت. [TST-04]"
   },
   {
@@ -514,30 +734,330 @@
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
     "file": "tests/static/lint_patchers.py",
-    "old": "    args = [a for a in argv if a != \"--require-upstream\"]",
-    "new": "    args = list(argv)",
+    "old": "    args = [a for a in args if a != \"--require-upstream\"]",
+    "new": "    args = list(args)",
     "expect": "❌ الوسائط: ‏`--require-upstream` يُقبَل، والكلماتُ بعد `--where` نصٌّ واحد، ‏`--help` مساعدة، ",
     "why": "‏`--require-upstream` (يقرؤه core من sys.argv) يصير وسيطًا مجهولًا: L0 بالخيار الموثَّق يطبع الاستعمالَ ولا يشغّل فحصًا. [TST-04]"
+  },
+  {
+    "id": "tst04-cli-strip-marks",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    args = [a.replace(\"\\u200e\", \"\").replace(\"\\u200f\", \"\") for a in argv]",
+    "new": "    args = list(argv)",
+    "expect": "❌ الوسائط: علامتا الاتّجاه",
+    "why": "‏`--shuffle 3` منسوخًا من رسالةٍ عربيّة يُرفض بعلامةٍ لا تُرى. [TST-04]"
   },
   {
     "id": "tst04-cli-unknown-runs-all",
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
     "file": "tests/static/lint_patchers.py",
-    "old": "    return \"usage\", args[0]\n",
+    "old": "    return \"usage\", f\"وسيطٌ غيرُ مفهوم: {args[0]}\"\n",
     "new": "    return \"main\", None\n",
     "expect": "❌ الوسائط: ‏`--require-upstream` يُقبَل، والكلماتُ بعد `--where` نصٌّ واحد، ‏`--help` مساعدة، ",
     "why": "وسيطٌ مكتوبٌ خطأً (‏`--wher`) يشغّل L0 كلَّه ثلاثَ دقائق بلا كلمة. [TST-04]"
+  },
+  {
+    "id": "tst04-cli-where-help",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        if args[1:] in ([\"-h\"], [\"--help\"]):",
+    "new": "        if False:",
+    "expect": "❌ الوسائط: ‏`--require-upstream` يُقبَل",
+    "why": "‏`--where -h` يبحث عن «-h» بدل أن يعرض المساعدة. [TST-04]"
+  },
+  {
+    "id": "tst04-decl-case-blind",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        if part in names:",
+    "new": "        if part.lower() in [x.lower() for x in names]:",
+    "expect": "❌ التصريحُ يحمرّ: حالةُ أحرفٍ أخرى (لينكس يميّزها)",
+    "why": "‏`docs/` لمجلّد `Docs/` يخضرّ على ويندوز ويحمرّ في CI. [TST-04]"
+  },
+  {
+    "id": "tst04-decl-case-message",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    if real:",
+    "new": "    if False:",
+    "expect": "❌ التصريحُ يحمرّ: حالةُ أحرفٍ أخرى (لينكس يميّزها)",
+    "why": "‏`docs/y.md` لملفّ `Docs/y.md` يُقال «غيرُ موجود» ولا يُقال اسمُه على القرص. [TST-04]"
+  },
+  {
+    "id": "tst04-decl-doublestar-part",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                if any(\"**\" in x and x != \"**\" for x in p.split(\"/\")):",
+    "new": "                if False:",
+    "expect": "❌ التصريحُ يحمرّ: نمطٌ فيه ‏`**` داخل جزء",
+    "why": "‏`build/**.py` يُقبَل؛ يوحي بملفّاتٍ مباشرةً تحت build/ ويعبر المجلّداتِ كلَّها. [TST-04]"
+  },
+  {
+    "id": "tst04-decl-missing-path",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            if kind is None:",
+    "new": "            if False:",
+    "expect": "❌ التصريحُ يحمرّ: مسارٌ غائب",
+    "why": "ملفٌّ مصرَّحٌ به نُقل يبقى مصرَّحًا به، و`--where` يدلّ على ما لم يعد موجودًا. [TST-04]"
+  },
+  {
+    "id": "tst04-decl-pattern-brackets",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                if \"[\" in p or \"]\" in p:",
+    "new": "                if False:",
+    "expect": "❌ التصريحُ يحمرّ: نمطٌ بأقواس",
+    "why": "نمطٌ بأقواسٍ لا يُقال إنّها غيرُ مدعومة؛ ومطابِقُ `--where` لا يفهمها. [TST-04]"
+  },
+  {
+    "id": "tst04-decl-pattern-dir-case",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        if kind != \"dir\":",
+    "new": "        if False:",
+    "expect": "❌ التصريحُ يحمرّ: نمطٌ مجلّدُه بحالة أحرفٍ أخرى",
+    "why": "‏`docs/*.md` لمجلّد `Docs/` يطابق على ويندوز ولا يطابق في CI. [TST-04]"
+  },
+  {
+    "id": "tst04-decl-pattern-dir-file",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        if kind == \"file\":",
+    "new": "        if False:",
+    "expect": "❌ التصريحُ يحمرّ: نمطٌ مجلّدُه ملفّ",
+    "why": "‏`README.md/*` يُقال إنّ حالةَ أحرفه تختلف وهو ملفٌّ لا مجلّد. [TST-04]"
+  },
+  {
+    "id": "tst04-decl-pattern-no-wild",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                if not _WILD.search(p):",
+    "new": "                if False:",
+    "expect": "❌ التصريحُ يحمرّ: نمطٌ بلا حرفِ بدل",
+    "why": "نمطٌ بلا حرفِ بدل (ملفٌّ واحد) يُقبَل قاعدةً، ولا يُدَلّ على subject=. [TST-04]"
+  },
+  {
+    "id": "tst04-decl-pattern-one-file",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                elif len(files) == 1:",
+    "new": "                elif False:",
+    "expect": "❌ التصريحُ يحمرّ: نمطٌ يطابق ملفًّا واحدًا",
+    "why": "نمطٌ يطابق ملفًّا واحدًا يُقبَل قاعدةً، وهو فحصُ ملفٍّ واحدٍ موضوعُه ذلك الملفّ. [TST-04]"
+  },
+  {
+    "id": "tst04-decl-pattern-zero",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                elif not files:",
+    "new": "                elif False:",
+    "expect": "❌ التصريحُ يحمرّ: نمطٌ لا يطابق ملفًّا",
+    "why": "نمطٌ نُقلت ملفّاتُه كلُّها يبقى مصرَّحًا به ولا يحرس شيئًا. [TST-04]"
+  },
+  {
+    "id": "tst04-decl-problem-no-location",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            probs.append(f\"{_check_at(name)}  «{name}»: {why}\")",
+    "new": "            probs.append(f\"«{name}»: {why}\")",
+    "expect": "❌ سطرُ مشكلةِ التصريح يبدأ بموضع تسجيل الفحص",
+    "why": "سطرُ مشكلة التصريح بلا موضع: يُبحث عن الفحص باسمه في الملفّات. [TST-04]"
+  },
+  {
+    "id": "tst04-decl-reads-orphan",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        if reads and not (subject or pattern):",
+    "new": "        if False:",
+    "expect": "❌ التصريحُ يحمرّ: مراجعُ بلا موضوعٍ ولا نمط",
+    "why": "مراجعُ بلا موضوع تُقبَل، فلا يُعرف ما يحكم عليه الفحص. [TST-04]"
+  },
+  {
+    "id": "tst04-decl-shape-backslash",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    if \"\\\\\" in p:",
+    "new": "    if False:",
+    "expect": "❌ التصريحُ يحمرّ: مسارٌ بشرطةٍ عكسيّة",
+    "why": "‏`build\\a.py` يُقال «غيرُ موجود» لا أنّ المسارَ بشرطةٍ مائلة. [TST-04]"
+  },
+  {
+    "id": "tst04-decl-shape-dots",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    if any(x in (\".\", \".\" * 2) for x in parts):",
+    "new": "    if False:",
+    "expect": "❌ التصريحُ يحمرّ: مسارٌ بنقطةٍ جزءًا",
+    "why": "‏`build/./a.py` يُقال «غيرُ موجود» لا أنّه يُكتب من الجذر مباشرة. [TST-04]"
+  },
+  {
+    "id": "tst04-decl-shape-drive",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    if p.startswith(\"/\") or re.match(r\"[A-Za-z]:\", p):",
+    "new": "    if p.startswith(\"/\"):",
+    "expect": "❌ التصريحُ يحمرّ: مسارٌ بحرفِ قرص",
+    "why": "‏`C:/build/a.py` يُقال «غيرُ موجود» لا أنّه مطلق. [TST-04]"
+  },
+  {
+    "id": "tst04-decl-shape-empty-part",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    if \"\" in parts:",
+    "new": "    if False:",
+    "expect": "❌ التصريحُ يحمرّ: مسارٌ بشرطتين متتاليتين",
+    "why": "‏`build//a.py` يُقال «غيرُ موجود» لا أنّ فيه شرطتين. [TST-04]"
+  },
+  {
+    "id": "tst04-decl-shape-space",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    if p != p.strip():",
+    "new": "    if False:",
+    "expect": "❌ التصريحُ يحمرّ: مسارٌ بمسافةٍ حوله",
+    "why": "‏`\" build/a.py\"` يُقال «غيرُ موجود» والسببُ مسافةٌ لا تُرى. [TST-04]"
+  },
+  {
+    "id": "tst04-decl-shape-trailing",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    if p.endswith(\"/\"):",
+    "new": "    if False:",
+    "expect": "❌ التصريحُ يحمرّ: مسارٌ بشرطةٍ مائلةٍ في آخره",
+    "why": "‏`build/` يُقال «شرطتان متتاليتان» لا أنّ في آخره شرطة. [TST-04]"
+  },
+  {
+    "id": "tst04-decl-subject-and-pattern",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        if subject and pattern:",
+    "new": "        if False:",
+    "expect": "❌ التصريحُ يحمرّ: موضوعٌ ونمطٌ معًا",
+    "why": "فحصٌ يصرّح بموضوعٍ ونمطٍ معًا يُقبَل، فلا يُعرف أهو عن ملفٍّ أم قاعدة. [TST-04]"
+  },
+  {
+    "id": "tst04-decl-subject-dir",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            elif role == \"الموضوع\" and kind != \"file\":",
+    "new": "            elif False:",
+    "expect": "❌ التصريحُ يحمرّ: موضوعٌ مجلّد",
+    "why": "موضوعٌ مجلّد يُقبَل، فلا يُعرف أيُّ ملفٍّ يُصلَح ولا أين يسكن الفحص. [TST-04]"
+  },
+  {
+    "id": "tst04-decl-upstream",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            if p.split(\"/\")[0] == \".upstream\":",
+    "new": "            if False:",
+    "expect": "❌ التصريحُ يحمرّ: مسارٌ تحت ‎.upstream‎",
+    "why": "تصريحٌ بمسارٍ تحت ‎.upstream‎ يحمرّ في CI بـ«غيرُ موجود»، لا بأنّه يُقرأ بـ`_upstream(...)`. [TST-04]"
+  },
+  {
+    "id": "tst04-decl-wild-in-reads",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            if _WILD.search(p):",
+    "new": "            if False:",
+    "expect": "❌ التصريحُ يحمرّ: حرفُ بدلٍ في مرجع",
+    "why": "مرجعٌ بحرف بدل يُقال «غيرُ موجود»، ولا يُقال إنّ حروفَ البدل لـ`pattern=` وحده. [TST-04]"
+  },
+  {
+    "id": "tst04-declared-lines-order",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        ([f\"{'  ·  '.join(reads)}  (المراجع)\"] if reads else []) + ([f\"{pattern}  (النمط)\"] if pattern else [])",
+    "new": "        ([f\"{pattern}  (النمط)\"] if pattern else []) + ([f\"{'  ·  '.join(reads)}  (المراجع)\"] if reads else [])",
+    "expect": "❌ سطرُ ‎❌‎: الاسمُ، ثمّ الموضعُ وحدَه على سطره، ثمّ ما صرّح",
+    "why": "سطورُ ❌ تضع النمطَ قبل المراجع و`--where` يضعه بعدها، فتعتاد العينُ ترتيبين. [TST-04]"
   },
   {
     "id": "tst04-fail-line-no-location",
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
     "file": "tests/static/lint_patchers.py",
-    "old": "    return f\"  ❌ {name}\\n       ← {_check_at(name)}\\n       {type(e).__name__}: {e}\"",
-    "new": "    return f\"  ❌ {name}\\n       {type(e).__name__}: {e}\"",
-    "expect": "❌ سطرُ ‎❌‎: الاسمُ، ثمّ الموضعُ وحدَه على سطره، ثمّ الخطأ",
+    "old": "    return (f\"  ❌ {name}\\n       ← {_check_at(name)}\\n\" + \"\".join(",
+    "new": "    return (f\"  ❌ {name}\\n\" + \"\".join(",
+    "expect": "❌ سطرُ ‎❌‎: الاسمُ، ثمّ الموضعُ وحدَه على سطره، ثمّ ما صرّح",
     "why": "سطرُ ‎❌‎ بلا موضع: لا يعرف المطوّرُ أيَّ ملفٍّ يفتح لفحصٍ في مجلّدٍ متداخل. [TST-04]"
+  },
+  {
+    "id": "tst04-fail-no-declared-line",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "\"\".join(f\"       {x}\\n\" for x in _declared_lines(name))",
+    "new": "\"\"",
+    "expect": "❌ سطرُ ‎❌‎: الاسمُ، ثمّ الموضعُ وحدَه على سطره، ثمّ ما صرّح",
+    "why": "سطرُ ❌ لا يقول أيَّ ملفٍّ يُصلَح. [TST-04]"
+  },
+  {
+    "id": "tst04-glob-doublestar-needs-dir",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            out.append(\"(?:.*/)?\")",
+    "new": "            out.append(\".*/\")",
+    "expect": "❌ نمطُ ‏`pattern=`: ‏`*` و‏`?` لا يعبران `/`",
+    "why": "‏`build/**/*.py` لا يطابق `build/x.py`. [TST-04]"
+  },
+  {
+    "id": "tst04-glob-doublestar-tail",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            out.append(\".*\")",
+    "new": "            out.append(\"[^/]*\")",
+    "expect": "❌ نمطُ ‏`pattern=`: ‏`*` و‏`?` لا يعبران `/`",
+    "why": "‏`build/**` لا يطابق ما تحت `build/lib/`. [TST-04]"
+  },
+  {
+    "id": "tst04-glob-question-crosses-slash",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            out.append(\"[^/]\")",
+    "new": "            out.append(\".\")",
+    "expect": "❌ نمطُ ‏`pattern=`: ‏`*` و‏`?` لا يعبران `/`",
+    "why": "‏`a?b` يطابق `a/b`. [TST-04]"
+  },
+  {
+    "id": "tst04-glob-star-crosses-slash",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            out.append(\"[^/]*\")",
+    "new": "            out.append(\".*\")",
+    "expect": "❌ نمطُ ‏`pattern=`: ‏`*` و‏`?` لا يعبران `/`",
+    "why": "‏`build/*.py` يطابق `build/lib/x.py`. [TST-04]"
   },
   {
     "id": "tst04-helper-registers",
@@ -1100,6 +1620,26 @@
     "why": "مجلّدٌ رابطٌ رمزيّ لا يمشيه os.walk: تخفى وحداتُه والشجرةُ خضراء. [TST-04]"
   },
   {
+    "id": "tst04-pattern-walks-upstream",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        dirs[:] = sorted(x for x in dirs if x not in (\".git\", \".upstream\", \"node_modules\"))",
+    "new": "        dirs[:] = sorted(dirs)",
+    "expect": "❌ مطابِقُ النمط لا يمشي",
+    "why": "‏`**/*.md` يمشي `.upstream` كلَّه، وما فيه غائبٌ في CI. [TST-04]"
+  },
+  {
+    "id": "tst04-replay-no-upstream",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    return (\"python tests/static/lint_patchers.py\" + (\" --require-upstream\" if REQUIRE_UPSTREAM else \"\")",
+    "new": "    return (\"python tests/static/lint_patchers.py\" + \"\"",
+    "expect": "❌ سطرُ إعادة الترتيب يحمل",
+    "why": "أمرُ الإعادة المنسوخُ من وظيفة البناء يشغّل بلا ‎--require-upstream‎ فيتخطّى ما فشل. [TST-04]"
+  },
+  {
     "id": "tst04-scan-comprehension-targets",
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
@@ -1240,6 +1780,106 @@
     "why": "‏`with ctx() as lp.ROOT:` يُسنِد إلى نسخةٍ واحدة ويمرّ."
   },
   {
+    "id": "tst04-shuffle-arabic-digit",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        if args[1].isascii() and args[1].isdigit():",
+    "new": "        if args[1].isdigit():",
+    "expect": "❌ الوسائط: بذرةٌ غيرُ صحيحةٍ توقف بسببها",
+    "why": "‏`--shuffle ٣` يُقبَل فيُطبع في أمر الإعادة ‎3‎ لا ما كُتب، و`--shuffle ²` ينهار بـValueError لا برسالة. [TST-04]"
+  },
+  {
+    "id": "tst04-shuffle-extra-arg",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        if len(args) > 2:",
+    "new": "        if False:",
+    "expect": "❌ الوسائط: بذرةٌ غيرُ صحيحةٍ توقف بسببها",
+    "why": "‏`--shuffle 1 2` يُشغَّل ببذرة 1 ويُبتلع الوسيطُ الزائد. [TST-04]"
+  },
+  {
+    "id": "tst04-shuffle-ignored",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        random.Random(seed).shuffle(order)",
+    "new": "        pass",
+    "expect": "❌ ‏`--shuffle 5`: الترتيبُ ترتيبُ البذرة",
+    "why": "‏`--shuffle` يطبع بذرةً ويشغّل بالترتيب نفسِه. [TST-04]"
+  },
+  {
+    "id": "tst04-shuffle-loop-unshuffled",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        for name, fn in order:",
+    "new": "        for name, fn in _checks:",
+    "expect": "❌ ‏`--shuffle 5`: الترتيبُ ترتيبُ البذرة",
+    "why": "الحلقةُ تمشي القائمةَ المرتّبة فلا يُخلط شيء. [TST-04]"
+  },
+  {
+    "id": "tst04-shuffle-mutates-registry",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    order = list(_checks)",
+    "new": "    order = _checks",
+    "expect": "❌ ‏`--shuffle 5`: الترتيبُ ترتيبُ البذرة",
+    "why": "الخلطُ يبدّل قائمةَ التسجيل فيحمرّ حارسُ ترتيب الوحدات. [TST-04]"
+  },
+  {
+    "id": "tst04-shuffle-no-summary-seed",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        print(f\"  🔀 بذرة {seed} — الترتيبُ نفسُه بـ:\\n       {_replay(seed)}\")",
+    "new": "        pass",
+    "expect": "❌ ‏`--shuffle 5`: البذرةُ في الرأس وفي الخلاصة",
+    "why": "البذرةُ في رأس سجلٍّ طويلٍ وحدَها، بعيدةً عن ❌. [TST-04]"
+  },
+  {
+    "id": "tst04-shuffle-random-fixed",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            return \"main\", random.SystemRandom().randrange(1, 10 ** 6)",
+    "new": "            return \"main\", 1",
+    "expect": "❌ الوسائط: ‏`--shuffle` بلا بذرةٍ يختار بذرةً عشوائيّة",
+    "why": "‏CI يخلط بالبذرة نفسِها كلَّ مرّة فلا يرى إلّا ترتيبًا واحدًا. [TST-04]"
+  },
+  {
+    "id": "tst04-shuffle-seed-zero",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    if seed is not None:\n        random.Random(seed).shuffle(order)",
+    "new": "    if seed:\n        random.Random(seed).shuffle(order)",
+    "expect": "❌ ‏`--shuffle 0`: البذرةُ صفرٌ تخلط أيضًا",
+    "why": "‏`--shuffle 0` يشغّل مرتّبًا ويقول إنّه خلط. [TST-04]"
+  },
+  {
+    "id": "tst04-shuffle-with-where",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    if \"--shuffle\" in args and \"--where\" in args:",
+    "new": "    if False:",
+    "expect": "❌ الوسائط: بذرةٌ غيرُ صحيحةٍ توقف بسببها",
+    "why": "‏`--where x --shuffle` يبحث عن «x --shuffle» بصمت. [TST-04]"
+  },
+  {
+    "id": "tst04-where-abs-path",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        if full.startswith(top + os.sep) or full == top:",
+    "new": "        if False:",
+    "expect": "❌ ‏`--where` يقرأ المسارَ المطلقَ تحت الجذر",
+    "why": "مسارٌ مطلقٌ منسوخٌ من المستكشف لا يجد ما صرّح به. [TST-04]"
+  },
+  {
     "id": "tst04-where-always-zero",
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
@@ -1248,6 +1888,56 @@
     "new": "    return 0",
     "expect": "❌ ‏`--where` يجد بمسار المستودع",
     "why": "‏`--where` بنصٍّ لا يطابق شيئًا يخرج بـ0، فيظنّ السكربتُ أنّه وجد الفحص. [TST-04]"
+  },
+  {
+    "id": "tst04-where-bare-name",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                or bare and (key in p.split(\"/\") or stem and last(p)))",
+    "new": "                or bare and (key in p.split(\"/\")))",
+    "expect": "❌ ‏`--where` باسمِ ملفٍّ وحده، بامتداده أو بدونه",
+    "why": "‏`--where sup.json` لا يجد ما صرّح بـ`build/sup.json`. [TST-04]"
+  },
+  {
+    "id": "tst04-where-bare-no-path",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        print(f\"{at}  [{role}: {path}]  {n}\" if bare else f\"{at}  [{role}]  {n}\")",
+    "new": "        print(f\"{at}  [{role}]  {n}\")",
+    "expect": "❌ ‏`--where` باسمِ ملفٍّ وحده، بامتداده أو بدونه",
+    "why": "‏`--where package.json` لا يقول أيَّ package.json قابل، فيُظنّ الجذرُ محروسًا. [TST-04]"
+  },
+  {
+    "id": "tst04-where-bare-part",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                or bare and (key in p.split(\"/\") or stem and last(p)))",
+    "new": "                or bare and (stem and last(p)))",
+    "expect": "❌ ‏`--where` باسمِ مجلّدٍ وحده",
+    "why": "‏`--where mihrab-themes` لا يجد ما يقرأ `extensions/mihrab-themes/package.json`. [TST-04]"
+  },
+  {
+    "id": "tst04-where-bare-part-first",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "               else next(((\"مرجع\", r) for r in sorted(reads, key=lambda r: not related(r, False)) if related(r)),",
+    "new": "               else next(((\"مرجع\", r) for r in reads if related(r)),",
+    "expect": "❌ ‏`--where` باسمٍ وحده يطبع من المراجع ما قابله مجلّدًا",
+    "why": "‏`--where build` يطبع `site/build.py` (جذرُ اسمِ ملفّ) ويُخفي `build/lib/urls.py` الذي يقرؤه الفحصُ نفسُه. [TST-04]"
+  },
+  {
+    "id": "tst04-where-bare-stem",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        return tail == key or tail.split(\".\")[0] == key",
+    "new": "        return tail == key",
+    "expect": "❌ ‏`--where` باسمِ ملفٍّ وحده، بامتداده أو بدونه",
+    "why": "‏`--where gen_icons` لا يجد ما صرّح بـ`gen_icons.py`. [TST-04]"
   },
   {
     "id": "tst04-where-case-kept",
@@ -1270,6 +1960,16 @@
     "why": "‏`--where` بلا تشكيل لا يجد اسمًا مشكولًا — وأسماءُ الفحوص كلُّها مشكولة. [TST-04]"
   },
   {
+    "id": "tst04-where-dir-above-pattern",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        return bool(_glob_re(pat).fullmatch(key)) or fixed == key or fixed.startswith(key + \"/\") or under",
+    "new": "        return bool(_glob_re(pat).fullmatch(key)) or under",
+    "expect": "❌ ‏`--where`: ملفٌّ يطابقه نمطُ قاعدةٍ ⇒ «نمط»",
+    "why": "‏`--where site` لا يجد قاعدةَ `site/content/*.md`. [TST-04]"
+  },
+  {
     "id": "tst04-where-dot-kept",
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
@@ -1280,32 +1980,112 @@
     "why": "‏`--where .github/workflows` لا يجد `github/workflows` في مسار الفحص. [TST-04]"
   },
   {
+    "id": "tst04-where-dot-slash",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    while s.startswith(\"./\"):",
+    "new": "    while False:",
+    "expect": "❌ ‏`--where` يقرأ المسارَ بـ‎./‎ في أوّله",
+    "why": "‏`--where ./build/x` لا يجد ما يجده `--where build/x`. [TST-04]"
+  },
+  {
+    "id": "tst04-where-doublestar-under",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        under = (\"**\" in pat and (not fixed or key.startswith(fixed + \"/\")) and _shape(real.rstrip(\"/\")) is None",
+    "new": "        under = (False and (not fixed or key.startswith(fixed + \"/\")) and _shape(real.rstrip(\"/\")) is None",
+    "expect": "❌ ‏`--where`: مجلّدٌ تحت الجزء الثابت",
+    "why": "‏`--where site/content` لا يجد قاعدةَ `site/**/*.md`. [TST-04]"
+  },
+  {
+    "id": "tst04-where-fixed-eq-key",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        return bool(_glob_re(pat).fullmatch(key)) or fixed == key or fixed.startswith(key + \"/\") or under",
+    "new": "        return bool(_glob_re(pat).fullmatch(key)) or fixed.startswith(key + \"/\") or under",
+    "expect": "❌ ‏`--where`: ملفٌّ يطابقه نمطُ قاعدةٍ ⇒ «نمط»",
+    "why": "‏`--where site/content` لا يجد قاعدةَ `site/content/*.md` ويجدها `--where site`. [TST-04]"
+  },
+  {
     "id": "tst04-where-hint-echoes-input",
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
     "file": "tests/static/lint_patchers.py",
-    "old": "                print(f\"فحصٌ جديدٌ لـ{real} يسكن",
-    "new": "                print(f\"فحصٌ جديدٌ لـ{needle} يسكن",
+    "old": "            print(f\"فحصٌ جديدٌ للمسار {real} يسكن{note}:\\n  {home}\\n\"",
+    "new": "            print(f\"فحصٌ جديدٌ للمسار {needle} يسكن{note}:\\n  {home}\\n\"",
     "expect": "❌ ‏`--where` بمسارٍ لا فحصَ له يدلّ على موضع الفحص الجديد",
     "why": "سطرُ الاقتراح يعيد ما كُتب (‏`Extensions/…`) لا المسارَ كما في المستودع. [TST-04]"
+  },
+  {
+    "id": "tst04-where-hint-one-line",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            print(f\"فحصٌ جديدٌ للمسار {real} يسكن{note}:\\n  {home}\\n\"",
+    "new": "            print(f\"فحصٌ جديدٌ للمسار {real} يسكن {home}؛ \"",
+    "expect": "❌ ‏`--where` بمسارٍ يقرؤه فحصٌ ولا فحصَ موضوعُه",
+    "why": "مسارُ الفحص الجديد في سطرٍ عربيٍّ بعد «لـ» وقبل «؛»: يُنسخ وينقر مكسورًا. [TST-04]"
+  },
+  {
+    "id": "tst04-where-home-hidden-by-reader",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    if path_like and not any(r == \"موضوع\" for r, _a, _n, _p in declared):",
+    "new": "    if path_like and not hits:",
+    "expect": "❌ ‏`--where` بمسارٍ يقرؤه فحصٌ ولا فحصَ موضوعُه",
+    "why": "ملفٌّ يقرؤه فحصٌ مرجعًا ولا فحصَ يحكم عليه لا يُقترح له موضع. [TST-04]"
+  },
+  {
+    "id": "tst04-where-name-prefix",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        return (p == key or p.startswith(key + \"/\") or key.startswith(p + \"/\")",
+    "new": "        return (p == key or p.startswith(key) or key.startswith(p + \"/\")",
+    "expect": "❌ ‏`--where`: مسارٌ يشارك المصرَّحَ بادئةَ اسمٍ",
+    "why": "‏`site/cont` يجد فحوصَ `site/content`. [TST-04]"
+  },
+  {
+    "id": "tst04-where-name-untagged",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    tag = \"  [بالاسم]\" if declared else \"\"",
+    "new": "    tag = \"\"",
+    "expect": "❌ ‏`--where`: ما يطابق بالاسم وحده يُوسَم",
+    "why": "ما وُجد بالاسم يُطبَع بعد ما صرّح بلا وسم، فيُحسَب أنّه صرّح. [TST-04]"
   },
   {
     "id": "tst04-where-near-hidden",
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
     "file": "tests/static/lint_patchers.py",
-    "old": "            if near:",
-    "new": "            if False:",
+    "old": "        if near:",
+    "new": "        if False:",
     "expect": "❌ ‏`--where` بمسارٍ لا فحصَ له يعرض أوّلًا فحوصًا تذكر اسمَ ملفّه",
     "why": "‏`--where patches/manifest.py` يقترح ملفًّا ثانيًا لمجالٍ له فحصٌ قائم. [TST-04]"
+  },
+  {
+    "id": "tst04-where-near-hidden-by-reader",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                if home and len(stem) >= 3 and (",
+    "new": "                if home and not hits and len(stem) >= 3 and (",
+    "expect": "❌ ‏`--where` بمسارٍ لا فحصَ موضوعُه يعرض الفحوصَ القريبةَ",
+    "why": "فحصٌ يقرأ الملفَّ مرجعًا يُخفي فحوصًا قائمةً تحرسه بالاسم، فيُنشأ ملفٌّ ثانٍ. [TST-04]"
   },
   {
     "id": "tst04-where-near-on-rejected",
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
     "file": "tests/static/lint_patchers.py",
-    "old": "                    if home and len(stem) >= 3",
-    "new": "                    if len(stem) >= 3",
+    "old": "                if home and len(stem) >= 3 and (",
+    "new": "                if len(stem) >= 3 and (",
     "expect": "❌ ‏`--where`: لا فحوصَ قريبةً لمسارٍ مرفوض",
     "why": "مسارٌ داخل lint_checks/ يُؤمَر معه المطوّرُ بأمرين: «أضِف إليها» و«ابحث فيها». [TST-04]"
   },
@@ -1314,8 +2094,8 @@
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
     "file": "tests/static/lint_patchers.py",
-    "old": "                    if home and len(stem) >= 3",
-    "new": "                    if home",
+    "old": "                if home and len(stem) >= 3 and (",
+    "new": "                if home and (",
     "expect": "❌ ‏`--where`: لا فحوصَ قريبةً لمسارٍ مرفوض، ولا لاسمٍ أقصرَ",
     "why": "اسمُ ملفٍّ من حرفين يجرّ قائمةً طويلةً لا علاقةَ لها. [TST-04]"
   },
@@ -1324,8 +2104,8 @@
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
     "file": "tests/static/lint_patchers.py",
-    "old": "                for at, n in near[:NEAR_SHOWN]:",
-    "new": "                for at, n in near:",
+    "old": "            for at, n in near[:NEAR_SHOWN]:",
+    "new": "            for at, n in near:",
     "expect": "❌ ‏`--where`: الفحوصُ القريبة خمسةٌ وحدها",
     "why": "خمسةَ عشرَ سطرًا قريبًا تدفع سطرَ الاقتراح خارج الشاشة الأولى. [TST-04]"
   },
@@ -1334,28 +2114,38 @@
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
     "file": "tests/static/lint_patchers.py",
-    "old": "            near.sort(key=lambda h: -sum(d in _where_key(h[0] + \" \" + h[1]) for d in dirs))",
+    "old": "        near.sort(key=lambda h: -sum(d in _where_key(h[0] + \" \" + h[1]) for d in dirs))",
     "new": "",
     "expect": "❌ ‏`--where`: الفحوصُ القريبة خمسةٌ وحدها",
     "why": "فحوصٌ لا علاقةَ لها (‏`VisualElementsManifest`) تتقدّم ما يذكر مجلّدَ المسار. [TST-04]"
+  },
+  {
+    "id": "tst04-where-no-declared",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    declared = _declared_hits(needle, root) if needle.strip() else []",
+    "new": "    declared = []",
+    "expect": "❌ ‏`--where` يجد الفحوصَ بما صرّحت به",
+    "why": "‏`--where build/sup.json` لا يجد إلّا بالاسم، فيُقال «لا فحص» مع أنّ فحوصًا تحرسه. [TST-04]"
   },
   {
     "id": "tst04-where-no-home-hint",
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
     "file": "tests/static/lint_patchers.py",
-    "old": "        if \"/\" in needle or \"\\\\\" in needle or needle.endswith(\".py\"):",
-    "new": "        if False:",
+    "old": "    path_like = \"/\" in needle or \"\\\\\" in needle or needle.endswith(\".py\")",
+    "new": "    path_like = False",
     "expect": "❌ ‏`--where` بمسارٍ لا فحصَ له يدلّ على موضع الفحص الجديد وسطرِ استيراده",
-    "why": "مسارٌ بلا فحص يُجاب بخروج 1 وحدَه: لا يعرف المساهمُ أين يضع فحصَه الجديد. [TST-04]"
+    "why": "مسارٌ بلا فحص يُجاب بخروج 1 وحدَه: لا يعرف المطوّرُ أين يضع فحصَه الجديد. [TST-04]"
   },
   {
     "id": "tst04-where-no-home-silent",
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
     "file": "tests/static/lint_patchers.py",
-    "old": "                print(f\"لا موضعَ يُقترح: {line}\", file=sys.stderr)",
-    "new": "                pass",
+    "old": "            print(f\"لا موضعَ يُقترح: {line}\", file=sys.stderr)",
+    "new": "            pass",
     "expect": "❌ ‏`--where` بمسارٍ (‏`.py` أو بشرطةٍ عكسيّة) لا موضعَ له يقول لماذا",
     "why": "مسارٌ لا موضعَ له يُجاب بـ«لا فحصَ» وحدَه، بلا السبب. [TST-04]"
   },
@@ -1366,17 +2156,127 @@
     "file": "tests/static/lint_patchers.py",
     "old": "    text = _WHERE_STRIP.sub(\"\", text).lower().replace(\"-\", \"_\")",
     "new": "    text = text",
-    "expect": "❌ ‏`--where` يجد بمسار المستودع (بالشرطة) وبجزءٍ من الاسم، ويخرج بـ0",
-    "why": "‏`--where extensions/mihrab-icons` (مسارُ المستودع كما يُرى) وجزءُ اسمٍ بلا تشكيل لا يجدان شيئًا. [TST-04]"
+    "expect": "❌ مفتاحُ `--where`: حروفٌ لاتينيّةٌ صغيرة، والشرطةُ سفليّة",
+    "why": "مفتاحٌ بلا تطبيع: ‏`LINT-Checks` لا يقابل `lint_checks`، و«وحـدات» بالتطويل لا تقابل «وحدات»، و`extensions/mihrab-icons` لا يجد مجلّدَ المرآة `mihrab_icons`؛ فلا يجد `--where` بالاسم فحصًا لم يصرّح بالمسار. [TST-04]"
   },
   {
     "id": "tst04-where-path-only",
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
     "file": "tests/static/lint_patchers.py",
-    "old": "            if key in _where_key(n) or key in _where_key(at)]",
-    "new": "            if key in _where_key(at)]",
+    "old": "            if n not in shown and (key in _where_key(n) or key in _where_key(at))]",
+    "new": "            if n not in shown and (key in _where_key(at))]",
     "expect": "❌ ‏`--where` يجد بمسار المستودع (بالشرطة) وبجزءٍ من الاسم، ويخرج بـ0",
     "why": "‏`--where` لا يبحث في أسماء الفحوص، فلا يجد فحصًا بجزءٍ من اسمه. [TST-04]"
+  },
+  {
+    "id": "tst04-where-pattern-bare",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            return under or key in fixed.split(\"/\") or any(last(_where_key(f)) for f in files(pattern))",
+    "new": "            return under",
+    "expect": "❌ ‏`--where` باسمٍ وحده يجد النمطَ",
+    "why": "‏`--where ci.yml` لا يجد حارسَ خلط CI ونمطُه `.github/workflows/*`. [TST-04]"
+  },
+  {
+    "id": "tst04-where-pattern-hint",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            if any(r == \"نمط\" for r, _a, _n, _p in declared):",
+    "new": "            if False:",
+    "expect": "❌ ‏`--where` بملفٍّ يطابقه نمطٌ ولا فحصَ موضوعُه",
+    "why": "ملفٌّ يحرسه فحصُ نمطٍ يُقترح له ملفٌّ جديدٌ مباشرة، فيُنشأ فحصٌ ثانٍ لما له فحص. [TST-04]"
+  },
+  {
+    "id": "tst04-where-placeholder-note",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            note = f\" (ضع الاسمَ مكان {ph.group(0)} في السطرين)\" if ph else \"\"",
+    "new": "            note = \"\"",
+    "expect": "❌ ‏`--where` بملفٍّ يطابقه نمطٌ ولا فحصَ موضوعُه",
+    "why": "سطرُ استيرادٍ فيه `<الميزة>` يبدو جاهزًا للنسخ، ولصقُه يعطي SyntaxError. [TST-04]"
+  },
+  {
+    "id": "tst04-where-reads-over-pattern",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        hit = ((\"موضوع\", subject) if subject and related(subject) else (\"نمط\", pattern) if pattern and matches(pattern)",
+    "new": "        hit = ((\"موضوع\", subject) if subject and related(subject) else (\"نمط\", pattern) if pattern and matches(pattern) and not any(related(r) for r in reads)",
+    "expect": "❌ ‏`--where`: ملفٌّ يطابقه نمطُ قاعدةٍ ⇒ «نمط»",
+    "why": "قاعدةٌ تقرأ ملفًّا تحت المجلّد نفسِه تُطبَع «مرجعًا» لا «نمطًا». [TST-04]"
+  },
+  {
+    "id": "tst04-where-related-reverse",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        return (p == key or p.startswith(key + \"/\") or key.startswith(p + \"/\")",
+    "new": "        return (p == key or p.startswith(key + \"/\")",
+    "expect": "❌ ‏`--where`: المجلّدُ فوق الموضوع ⇒ «موضوع»، والملفُّ تحت مجلّدٍ مرجعٍ ⇒ «مرجع»",
+    "why": "‏`--where assets/icons/a.svg` لا يجد فحصًا يقرأ `assets/icons`. [TST-04]"
+  },
+  {
+    "id": "tst04-where-role-order",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    return out[\"موضوع\"] + out[\"مرجع\"] + out[\"نمط\"]",
+    "new": "    return out[\"مرجع\"] + out[\"موضوع\"] + out[\"نمط\"]",
+    "expect": "❌ ‏`--where` يجد الفحوصَ بما صرّحت به",
+    "why": "الفحصُ الذي يُصلَح فيه الملفّ يأتي بعد ما يقرؤه مرجعًا. [TST-04]"
+  },
+  {
+    "id": "tst04-where-under-empty-fixed",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        under = (\"**\" in pat and (not fixed or key.startswith(fixed + \"/\")) and _shape(real.rstrip(\"/\")) is None",
+    "new": "        under = (\"**\" in pat and key.startswith(fixed + \"/\") and _shape(real.rstrip(\"/\")) is None",
+    "expect": "❌ ‏`--where`: نمطٌ يبدأ بـ‏`**` يجد المجلّدَ باسمه وبمساره",
+    "why": "‏`--where site` لا يجد قاعدةَ `**/*.md`. [TST-04]"
+  },
+  {
+    "id": "tst04-where-under-excluded",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                 and real.split(\"/\")[0] not in (\".git\", \".upstream\", \"node_modules\")",
+    "new": "                 and True",
+    "expect": "❌ ‏`--where`: نمطٌ يبدأ بـ‏`**` لا يقابل مجلّدًا خارج المستودع",
+    "why": "‏`--where .upstream/x` يجد قاعدةَ `**/*.md`، والمطابِقُ لا يمشي `.upstream`. [TST-04]"
+  },
+  {
+    "id": "tst04-where-under-isdir",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                 and os.path.isdir(os.path.join(root, real)))",
+    "new": "                 )",
+    "expect": "❌ ‏`--where`: مجلّدٌ تحت الجزء الثابت",
+    "why": "‏`--where site/build.py` يجد قاعدةَ `site/**/*.md` وهو ملفٌّ لا تطابقه. [TST-04]"
+  },
+  {
+    "id": "tst04-where-under-outside",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        under = (\"**\" in pat and (not fixed or key.startswith(fixed + \"/\")) and _shape(real.rstrip(\"/\")) is None",
+    "new": "        under = (\"**\" in pat and (not fixed or key.startswith(fixed + \"/\"))",
+    "expect": "❌ ‏`--where`: نمطٌ يبدأ بـ‏`**` لا يقابل مجلّدًا خارج المستودع",
+    "why": "‏`--where C:/Windows` يجد قاعدةَ `**/*.md`، فيُظنّ أنّ ما خارج المستودع محروس. [TST-04]"
+  },
+  {
+    "id": "tst04-where-under-trailing-slash",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        under = (\"**\" in pat and (not fixed or key.startswith(fixed + \"/\")) and _shape(real.rstrip(\"/\")) is None",
+    "new": "        under = (\"**\" in pat and (not fixed or key.startswith(fixed + \"/\")) and _shape(real) is None",
+    "expect": "❌ ‏`--where`: نمطٌ يبدأ بـ‏`**` يجد المجلّدَ باسمه وبمساره",
+    "why": "‏`--where site/content/` بشرطةٍ في آخره لا يجد قاعدةَ `**/*.md` ويجدها بدونها. [TST-04]"
   }
 ]

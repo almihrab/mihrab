@@ -50,6 +50,16 @@
     "guard": "python tests/static/lint_patchers.py"
   },
   {
+    "id": "tst04-l0-ci-unshuffled",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": ".github/workflows/ci.yml",
+    "old": "        run: python tests/static/lint_patchers.py --shuffle\n",
+    "new": "        run: python tests/static/lint_patchers.py\n",
+    "expect": "❌ كلُّ خطوةٍ في CI تشغّل L0 تشغّله مخلوطًا",
+    "why": "الفحصُ السريع يشغّل L0 مرتّبًا فلا يُكشف فحصٌ يعتمد على ما قبله. [TST-04]"
+  },
+  {
     "id": "tests-unanchored-ignored-output",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -7972,6 +7982,16 @@
     "new": "            with patched():\n                for fn_ in (_glass_contrast,",
     "expect": "% يجتاز — تخفيفٌ بلا داع",
     "why": "بلا تبديل `_glass_values` يُقاس كلُّ توهّجٍ بالقيم الأصليّة، فيبدو تخفيفُ الامتداد بلا داع: التبديلُ يجب أن يبلغ قارئَه [AC-03/04 · TST-04]."
+  },
+  {
+    "id": "tst04-l0-decl-stale-path",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_checks/langpack.py",
+    "old": "subject=\"product-overrides/product.json\"",
+    "new": "subject=\"product.json\"",
+    "expect": "❌ تصريحاتُ الفحوص بما تحرسه صحيحة",
+    "why": "تصريحٌ بملفٍّ نُقل (هنا ملفُّ المنتج في الجذر) يبقى ويدلّ `--where` على ما لا وجود له. [TST-04]"
   },
   {
     "id": "sign04-shape-first-char",
