@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""تحديث لقطة المنبع النظيفة (fixture لـL1 في CI بلا منبع محضَّر).
+"""تحديث لقطة L1: ملفّاتُ VS Code النقيّ، ومعها فرقُ VSCodium لكلّ نظام (fixture لـL1 في CI بلا منبع محضَّر).
 
-ينسخ **الملفّات النظيفة** التي تمسّها الرُقَع من .upstream/vscode عند HEAD إلى
+ينسخ **ملفّاتِ VS Code النقيّ** التي تمسّها الرُقَع من .upstream/vscode عند HEAD إلى
 tests/apply/snapshot/ (بنفس البنية النسبيّة). الغرض: تمكين check_anchors.py من العمل في
 CI (على GitHub) دون تحضير VSCode كامل.
 
@@ -10,7 +10,8 @@ CI (على GitHub) دون تحضير VSCode كامل.
 بالملفّات المشمولة وما يحذفه VSCodium منها. منها يبني L1 في CI شجرةَ VSCodium التي يرقّعها البناءُ فعلًا
 (‏`vscodium_tree.py`). والفرقُ يُقرأ في المراجعة: ترقيةُ VSCodium تُظهر فيه أيَّ سطرٍ غيّرته رُقَعُه في ملفّاتنا.
 
-**متى تُشغَّل:** عند ترقية upstream.json (م5 مزامنة) — بعدها راجع فرق اللقطة (يُظهر ما تغيّر
+**متى تُشغَّل:** عند ترقية upstream.json (م5 مزامنة)، **أو حين تضيف خطوةً تمسّ ملفًّا ليس في اللقطة**
+(وإلّا احمرّ L1 في CI: «أضِفه إلى اللقطة») — بعدها راجع فرق اللقطة (يُظهر ما تغيّر
 في المنبع) وأصلح أيّ مرقِّع انجرفت مراسيه، ثمّ التزم اللقطة المحدَّثة مع ترقية المنبع.
 
 الاستعمال: python tests/apply/refresh_snapshot.py [--upstream <مجلّد>]   (يتطلّب .upstream محضَّرًا؛ ‏--upstream لشجرة عملٍ جانبيّة)
@@ -66,17 +67,21 @@ def all_target_files():
 
 def main():
     if not os.path.isdir(os.path.join(UPSTREAM_VSCODE, ".git")):
-        print("❌ لا .upstream/vscode (مستودع git). شغّل build/prepare أوّلًا.", file=sys.stderr)
+        print("❌ لا .upstream/vscode (مستودع git). حضِّره: ./build/prepare.sh (أو build\\prepare.ps1).", file=sys.stderr)
         return 1
     os.makedirs(SNAPSHOT, exist_ok=True)
     written = 0
     for rel in all_target_files():
         r = subprocess.run(["git", "-C", UPSTREAM_VSCODE, "show", f"HEAD:{rel}"],
                            capture_output=True)
-        if r.returncode != 0:
-            print(f"⚠️ تعذّر جلب {rel}: {r.stderr.decode('utf-8', 'replace')[:120]}", file=sys.stderr)
-            continue
         dst = os.path.join(SNAPSHOT, rel.replace("/", os.sep))
+        if r.returncode != 0:
+            gone = os.path.isfile(dst)  # ‏زال من المنبع: نسختُه القديمة في اللقطة يقرؤها CI كأنّها النقيّ
+            if gone:
+                os.remove(dst)
+            print(f"⚠️ تعذّر جلب {rel}{' — حُذف من اللقطة' if gone else ''}: "
+                  f"{r.stderr.decode('utf-8', 'replace')[:120]}", file=sys.stderr)
+            continue
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         with open(dst, "wb") as f:
             f.write(r.stdout)
@@ -90,13 +95,14 @@ def main():
         r = subprocess.run(["git", "-C", UPSTREAM_VSCODE, "show", f"HEAD:{rel}"], capture_output=True)
         return r.stdout.decode("utf-8") if r.returncode == 0 else None
     try:
-        trees = {o: VT.build_from_upstream(UPSTREAM_VSCODIUM, ROOT, files, pristine, o) for o in VT.OSES}
-        VT.write_snapshot(SNAPSHOT, files, pristine, trees)
+        up = VT.Upstream(UPSTREAM_VSCODIUM, ROOT)     # يُرفض .upstream على غير الإيداع المثبَّت
+        trees = {o: VT.build_from_upstream(up, ROOT, files, pristine, o) for o in VT.OSES}
+        VT.write_snapshot(SNAPSHOT, files, pristine, trees, up.commit, VT.placeholders(ROOT))
     except VT.VscodiumTreeError as e:
         print(f"❌ شجرةُ VSCodium: {e}", file=sys.stderr)
         return 1
     changed = {o: sum(1 for r in files if trees[o][r] != pristine(r)) for o in VT.OSES}
-    print("  ✎ vscodium/: " + " · ".join(f"{o} {n} ملفًّا مُعدَّلًا" for o, n in changed.items()))
+    print("  ✎ vscodium/: " + " · ".join(f"{o}: {n} من الملفّات مُعدَّلة" for o, n in changed.items()))
     # وسم الإصدار المصاحب للقطة
     up = os.path.join(ROOT, "upstream.json")
     tag = "?"

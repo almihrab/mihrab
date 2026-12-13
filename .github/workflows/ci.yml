@@ -82,16 +82,17 @@ jobs:
           python -m pip install --quiet "Pillow==12.1.1"
           python tests/brand/check_icons.py
 
-      # L1 — تطبيق المراسي على لقطة المنبع المثبَّتة (fixture مُلتزَمة؛ لا يحتاج تحضير VSCode).
+      # L1 — تطبيق الرُّقَع على لقطة شجرة VSCodium المثبَّتة لكلّ نظام، وعلى VS Code النقيّ لمقترَحات microsoft
+      #      (fixture مُلتزَمة؛ لا يحتاج تحضير VSCode).
       #      يمسك انجراف المراسي فورًا بدل فشل بناء صامت بعد ~20 د.
-      - name: L1 — تطبيق مراسي الرُقَع على لقطة المنبع
+      - name: L1 — الرُّقَعُ على لقطة شجرة VSCodium (وVS Code النقيّ لمقترَحات microsoft)
         env:
           MIHRAB_L1_SOURCE: snapshot
         run: python tests/apply/check_anchors.py
 
-      # ‏[L1-01] بانيةُ شجرة VSCodium التي يقيس عليها L1: كلُّ رُقَع محراب تنطبق اليوم على النقيّ وعليها معًا،
+      # ‏[L1-01] بناءُ شجرة VSCodium التي يقيس عليها L1: كلُّ رُقَع محراب تنطبق اليوم على النقيّ وعليها معًا،
       #      فخطأٌ في بنائها (ترتيب، رقعةُ نظام، HEAD) لا يُحمِّر L1 — يقيسه جدولُه هنا على مستودعٍ وهميّ.
-      - name: L1 — بانيةُ شجرة VSCodium
+      - name: L1 — اختبارُ بناء شجرة VSCodium
         run: python tests/apply/test_vscodium_tree.py
 
   extension-checks:

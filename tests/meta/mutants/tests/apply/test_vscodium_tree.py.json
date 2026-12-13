@@ -1,33 +1,433 @@
 [
   {
+    "id": "l1-unchecked-trees",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/check_anchors.py",
+    "old": "            _TREES.update(VT.build_trees_checked(up, ROOT, files, _git_show, SNAPSHOT, _snapshot_pristine))\n",
+    "new": "            _TREES.update({o: VT.build_from_upstream(up, ROOT, files, _git_show, o) for o in VT.OSES})\n",
+    "expect": "l1_uses_checked_trees",
+    "why": "[L1-01] L1 بوضع المنبع يبني الأشجار ولا يقيس اللقطةَ عليها: لقطةٌ منجرفةٌ تمرّ محلّيًّا ويقرؤها CI."
+  },
+  {
+    "id": "vt-backtick",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "_BASH_EXPANSION = re.compile(r\"\\$[{(A-Za-z_0-9@*#?!$-]|`\")",
+    "new": "_BASH_EXPANSION = re.compile(r\"\\$[{(A-Za-z_0-9@*#?!$-]\")",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] ‏`…` في الاستبدال يُكتب حرفيًّا: الشجرةُ تحمل ما لا يُبنى."
+  },
+  {
+    "id": "vt-bre-group-literal",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "            out.append(n if n in \"(){}+?|\" else \"\\\\\" + n)\n",
+    "new": "            out.append(\"\\\\\" + n)\n",
+    "expect": "prepare_edits",
+    "why": "[L1-01] ‏\\( \\) في BRE تُقرأ حرفيّة: ‏sed -i بمجموعاتٍ لا يطابق فتبقى الشجرةُ غيرَ ما يُبنى."
+  },
+  {
     "id": "vt-broken-patch-silent",
     "guardFile": "tests/apply/test_vscodium_tree.py",
     "guard": "python tests/apply/test_vscodium_tree.py",
     "file": "tests/apply/vscodium_tree.py",
-    "old": "            os.remove(pf)\n            if r.returncode != 0:\n                raise VscodiumTreeError(\n",
-    "new": "            os.remove(pf)\n            if False:\n                raise VscodiumTreeError(\n",
+    "old": "        if r.returncode != 0:\n            raise VscodiumTreeError(\n                f\"رقعةُ VSCodium",
+    "new": "        if False:\n            raise VscodiumTreeError(\n                f\"رقعةُ VSCodium",
     "expect": "broken_patch_is_fatal",
     "why": "[L1-01] رقعةُ VSCodium لا تنطبق فتُتجاوَز صامتة: الشجرةُ ناقصةٌ والوسمُ والمنبعُ لا يتوافقان ولا يقول أحد."
+  },
+  {
+    "id": "vt-build-checked-blind",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "    if stale:\n        raise VscodiumTreeError(\"لقطةُ L1",
+    "new": "    if False:\n        raise VscodiumTreeError(\"لقطةُ L1",
+    "expect": "snapshot_stale_detected",
+    "why": "[L1-01] ‏build_trees_checked يجد اللقطةَ قديمةً ويعيد الأشجار: L1 أخضرُ بوضع المنبع وCI على غيرها."
+  },
+  {
+    "id": "vt-call-words-ignored",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "            blind[i + 1] = \"call\"\n",
+    "new": "",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] سطرُ استدعاء دالّةٍ تكتب لا تُفحص وسائطُه (لا أداةَ في السطر): ‏`fixit src/gone` يمرّ."
+  },
+  {
+    "id": "vt-case-ignored",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        elif s.startswith(\"case \"):\n",
+    "new": "        elif False:\n",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] ‏case…esac يُعامَل كأنّه يجري دائمًا: تعديلٌ تحت فرعٍ مجهول يُطبَّق."
+  },
+  {
+    "id": "vt-condition-ignored",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        if not e.holds or not wanted(e.target):\n",
+    "new": "        if not wanted(e.target):\n",
+    "expect": "materialize_full_tree",
+    "why": "[L1-01] تعديلٌ تحت شرطٍ مجهول يُطبَّق في الشجرة الكاملة: ‏--materialize يكتب ما لا يُبنى."
+  },
+  {
+    "id": "vt-cp-bak-widened",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "not re.match(r\"^\\s*cp \\S+\\{,\\.bak\\}\\s*$\", line)",
+    "new": "not re.match(r\"^\\s*cp \", line)",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] استثناءُ `cp X{,.bak}` يتّسع لكلّ cp: نسخٌ فوق ملفٍّ من الخطّة يمرّ."
+  },
+  {
+    "id": "vt-cp-dir-copied",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        if m2 and not _file_target(m2.group(2)):\n",
+    "new": "        if False:\n",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] ‏`cp -f X vscode/<مجلّد>` يُعدّ نسخًا محاكًى إلى «ملفّ» اسمُه المجلّد: يسقط بصمت."
+  },
+  {
+    "id": "vt-dead-line-counted",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        if _holds(conds[n - 1], env) is False:\n            continue      # سطرٌ لا يجري في هذا البناء\n",
+    "new": "",
+    "expect": "order_and_os",
+    "why": "[L1-01] سطرٌ في فرعٍ لا يجري (‏insider) يُحسب ذكرًا غيرَ مُحاكًى: L1 يحمرّ على ما لا يُبنى."
+  },
+  {
+    "id": "vt-dot-slash-target",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "    while t.startswith(\"./\"):\n        t = t[2:]\n",
+    "new": "",
+    "expect": "prepare_edits",
+    "why": "[L1-01] هدفٌ بـ`./` لا يساوي مسارَ الخطّة: يُعدّ محاكًى ولا يُطبَّق، فلا يمسكه فحصُ الذِّكر."
+  },
+  {
+    "id": "vt-drift-one-side",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "    drift = [rel for rel in files if snap_pristine(rel) != pristine(rel)]\n",
+    "new": "    drift = [rel for rel in files if None not in (snap_pristine(rel), pristine(rel)) and snap_pristine(rel) != pristine(rel)]\n",
+    "expect": "snapshot_stale_detected",
+    "why": "[L1-01] ملفٌّ زال من المنبع وبقي في اللقطة لا يُعدّ انجرافًا: CI يقيس نسخةً قديمة."
+  },
+  {
+    "id": "vt-editlike-silent",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "            if _EDITY.search(line) and not _SETPATH.match(line):\n                unknown.append((i + 1, s))      # ‏أداةٌ تكتب",
+    "new": "            if False:\n                unknown.append((i + 1, s))      # ‏أداةٌ تكتب",
+    "expect": "materialize_full_tree",
+    "why": "[L1-01] ‏sed -i.bak وأشباهُه تسقط بصمت في --materialize: ملفُّها كما في النقيّ والمساهمُ لا يعلم."
+  },
+  {
+    "id": "vt-else-comment",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        s = re.sub(r\"^(else|fi|esac|done|\\})\\s+#.*$\", r\"\\1\", s)",
+    "new": "        pass",
+    "expect": "conditions_structure",
+    "why": "[L1-01] ‏`else # تعليق` (أسلوبُ VSCodium) لا يُعرف else: فرعُه يسقط أو يُطبَّق مع if."
+  },
+  {
+    "id": "vt-ere-group-lost",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "            parts.append((\"g\", int(n)) if n.isdigit() else (\"s\", \"\\n\" if n == \"n\" else n))\n",
+    "new": "            parts.append((\"s\", n))\n",
+    "expect": "prepare_edits",
+    "why": "[L1-01] ‏\\1 في الاستبدال يُقرأ حرفًا: ‏replace بمجموعاتٍ (‏ERE) يكتب «1» بدل ما التقطه."
+  },
+  {
+    "id": "vt-escaped-sep-alternation",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "            cur.append(sep if expr[i + 1] == sep else expr[i:i + 2])\n",
+    "new": "            cur.append(expr[i:i + 2])\n",
+    "expect": "prepare_edits",
+    "why": "[L1-01] الفاصلُ المهرَّب (‏\\| مع s|…|) يصير تناوبًا: يُستبدل غيرُ ما يستبدله sed."
+  },
+  {
+    "id": "vt-false-edit-unknown",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        cmd, quote, expr, raw_target = m.groups()\n        if h is False:\n",
+    "new": "        cmd, quote, expr, raw_target = m.groups()\n        if False:\n",
+    "expect": "order_and_os",
+    "why": "[L1-01] تعديلٌ لا تُقرأ صيغتُه في فرعٍ لا يجري يُعدّ مجهولًا: يُرفض ما لا يقع."
+  },
+  {
+    "id": "vt-func-body-skipped",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        if not body_call and not (_EDITY.search(lines[i]) and not _SETPATH.match(lines[i])):\n",
+    "new": "        if not body_call:\n",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] جسمُ دالّةٍ يكتب لا تفحصه الشبكة: دالّةٌ في prepare_vscode.sh تعدّل ملفًّا مقيسًا بصمت."
+  },
+  {
+    "id": "vt-func-ignored",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        elif _FUNC.match(line):\n",
+    "new": "        elif False:\n",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] جسمُ الدالّة يُعامَل كأنّه يجري: تعديلٌ في دالّةٍ لا تُستدعى يُطبَّق."
+  },
+  {
+    "id": "vt-func-keyword",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "_FUNC = re.compile(r\"^\\s*(?:function\\s+[\\w-]+\\s*(?:\\(\\))?|",
+    "new": "_FUNC = re.compile(r\"^\\s*(?:function\\s+[\\w-]+\\s*(?:\\(\\))?NEVER|",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] ‏`function name {` لا تُعرف دالّةً: جسمُها يُطبَّق كأنّه يجري دائمًا."
+  },
+  {
+    "id": "vt-func-split",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        elif _FUNC_SPLIT.match(line):",
+    "new": "        elif False:",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] دالّةٌ بـ`{` في سطرٍ تالٍ يُعامَل جسمُها كأنّه يجري دائمًا."
+  },
+  {
+    "id": "vt-glob-target-accepted",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "                hits |= {rel for rel in wanted if fnmatch.fnmatchcase(rel, alt) or fnmatch.fnmatchcase(rel, alt + \"/*\")}\n",
+    "new": "                pass\n",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] هدفٌ بنمط (‏src/*.ts) لا يطابق اسمًا فيُتخطّى: ملفٌّ من الخطّة يُعدَّل في البناء ولا يُقاس."
+  },
+  {
+    "id": "vt-if-fi-indexerror",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "    if not stack or stack[-1][\"kind\"] != kind:\n",
+    "new": "    if False:\n",
+    "expect": "IndexError",
+    "why": "[L1-01] بنيةُ if/fi مكسورة تُسقط L1 بـIndexError خامٍ لا بخطأٍ يقول ما يُفعل."
+  },
+  {
+    "id": "vt-include-dropped",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "            include = [f\"--include={h}\" for h in hit] + [f\"--include={renamed[h]}\" for h in hit if h in renamed]\n",
+    "new": "            include = []\n",
+    "expect": "mixed_patch_partial",
+    "why": "[L1-01] رقعةُ VSCodium تمسّ ملفًّا خارج الخطّة: تُطبَّق كاملةً على شجرةٍ جزئيّة فتسقط."
+  },
+  {
+    "id": "vt-json-action-ignored",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "                if entry.get(\"action\") != \"remove\":\n",
+    "new": "                if False:\n",
+    "expect": "unknown_inputs_are_fatal",
+    "why": "[L1-01] فعلُ json غيرُ remove يُعامَل حذفًا أو يُتجاهل بصمت."
   },
   {
     "id": "vt-json-removals-ignored",
     "guardFile": "tests/apply/test_vscodium_tree.py",
     "guard": "python tests/apply/test_vscodium_tree.py",
     "file": "tests/apply/vscodium_tree.py",
-    "old": "            if kind == \"json\":\n",
-    "new": "            if False:\n",
-    "expect": "الحذفُ لم يقع",
-    "why": "[L1-01] أفعالُ الحذف في patches/*.json تُهمَل: ملفٌّ يحذفه VSCodium يُقاس كأنّه يُشحَن."
+    "old": "        if kind == \"json\":\n",
+    "new": "        if kind == \"json\":\n            continue\n",
+    "expect": "order_and_os",
+    "why": "[L1-01] ملفّاتُ json (حذفُ مجلّدات) تُهمَل: ملفٌّ يحذفه VSCodium يبقى في الشجرة ويُقاس كأنّه يُبنى."
+  },
+  {
+    "id": "vt-locale-order-unchecked",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "                if common:\n",
+    "new": "                if False:\n",
+    "expect": "locale_order_conflict_is_fatal",
+    "why": "[L1-01] رقعتان يختلف ترتيبُهما بين اللغات على ملفٍّ واحدٍ تُقبلان: الشجرةُ تتبع لغةَ مَن شغّل L1 لا عدّاءَ VSCodium."
+  },
+  {
+    "id": "vt-materialize-dirty-accepted",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        if st.stdout.strip():\n",
+    "new": "        if False:\n",
+    "expect": "materialize_full_tree",
+    "why": "[L1-01] ‏--materialize على شوكةٍ معدَّلةٍ يُقبل: يُطبَّق VSCodium مرّتين أو فوق عملٍ غيرِ مودَع."
+  },
+  {
+    "id": "vt-materialize-leftover-silent",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "    if leftover:\n",
+    "new": "    if False:\n",
+    "expect": "materialize_full_tree",
+    "why": "[L1-01] ‏--materialize يسكت عمّا لم يُحاكِه: المساهمُ يولِّد رقعةً على package.json أو product.json كما في النقيّ."
+  },
+  {
+    "id": "vt-materialize-packaging-silent",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        leftover += [f\"{p}: رقعةُ تحزيمٍ",
+    "new": "        leftover += [] and [f\"{p}: رقعةُ تحزيمٍ",
+    "expect": "materialize_full_tree",
+    "why": "[L1-01] رقعةُ التحزيم لا تُذكر في --materialize: يولّد المساهمُ رقعةً تتعارض معها عند التحزيم."
+  },
+  {
+    "id": "vt-materialize-telemetry-plan-only",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "            for rel in (sorted(only) if only is not None else _walk(tree)):\n",
+    "new": "            for rel in sorted(only or []):\n",
+    "expect": "materialize_full_tree",
+    "why": "[L1-01] ‏--materialize يمحو عناوين القياس في ملفّات الخطّة وحدها: رقعةٌ تُولَّد على ملفٍّ آخر تحمل نصَّ Microsoft."
+  },
+  {
+    "id": "vt-moved-ignored",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        if moved and _EDITY.search(line):",
+    "new": "        if False and _EDITY.search(line):",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] بعد `cd` إضافيّ تُقرأ المساراتُ كأنّها من جذر vscode: ‏`sed … keep.ts` يُعدّ محاكًى ولا يبلغ src/keep.ts."
+  },
+  {
+    "id": "vt-ne-operator",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "else (env[var] != val)",
+    "new": "else (env[var] == val)",
+    "expect": "prepare_edits",
+    "why": "[L1-01] ‏!= في شرط prepare_vscode.sh يُقرأ ==: سطرٌ لغير macOS يُطبَّق على macOS وحده."
+  },
+  {
+    "id": "vt-net-brace",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "    m = re.search(r\"\\{([^{}]*,[^{}]*)\\}\", t)",
+    "new": "    m = None",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] ‏`src/{keep,zz}.ts` لا يُوسَّع فلا يطابق ملفًّا من الخطّة."
+  },
+  {
+    "id": "vt-net-brackets",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "    line = re.sub(r\"\\[\\[.*?\\]\\]\", \" \", line)",
+    "new": "    pass",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] متغيّرُ `[[ … ]]` يُعدّ مسارًا يبلغ كلَّ ملفّ: الرسالةُ تسمّي ملفًّا لا يمسّه السطر."
+  },
+  {
+    "id": "vt-net-dir-prefix",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "            hits |= {rel for rel in wanted if rel == w or rel.startswith(w.rstrip(\"/\") + \"/\")}",
+    "new": "            hits |= {rel for rel in wanted if rel == w}",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] مجلّدٌ يحوي ملفًّا من الخطّة (‏rm -rf src/gone) لا يُعدّ بلوغًا له."
+  },
+  {
+    "id": "vt-net-dot",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        elif w in (\".\", \"./\"):",
+    "new": "        elif False:",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] ‏`cp -r ../x/* .` يكتب فوق الشجرة كلِّها ولا يُرى."
+  },
+  {
+    "id": "vt-net-redirect-only",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        words = [w.strip(\"\\\"'\") for w in _REDIRECT.findall(line)]",
+    "new": "        words = []",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] سطرٌ لا أداةَ فيه إلّا `>` لا يُفحص هدفُه: ‏`echo … > \"${F}\"` يكتب ملفًّا من الخطّة بصمت."
+  },
+  {
+    "id": "vt-oneline-if-frame",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        elif (s.startswith(\"if \") and re.search(",
+    "new": "        elif (False and re.search(",
+    "expect": "conditions_structure",
+    "why": "[L1-01] ‏`if …; fi` في سطرٍ واحد يفتح إطارًا لا يُغلق: ما بعده تحت شرطٍ غيرِ شرطه."
+  },
+  {
+    "id": "vt-order-common-after-os",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "    out += [(\"patch\", p) for p in top if p.endswith(\".patch\")]\n    out += [(\"patch\", p) for p in up.ls(f\"patches/{os_name}\") if p.endswith(\".patch\")]\n",
+    "new": "    out += [(\"patch\", p) for p in up.ls(f\"patches/{os_name}\") if p.endswith(\".patch\")]\n    out += [(\"patch\", p) for p in top if p.endswith(\".patch\")]\n",
+    "expect": "order_and_os",
+    "why": "[L1-01] رُقَعُ النظام قبل العامّة: prepare_vscode.sh يطبّق العامّةَ أوّلًا، ورقعةُ النظام تبني عليها."
   },
   {
     "id": "vt-order-reversed",
     "guardFile": "tests/apply/test_vscodium_tree.py",
     "guard": "python tests/apply/test_vscodium_tree.py",
     "file": "tests/apply/vscodium_tree.py",
-    "old": "    return sorted(r.stdout.decode(\"utf-8\").split())\n",
-    "new": "    return sorted(r.stdout.decode(\"utf-8\").split(), reverse=True)\n",
-    "expect": "order_placeholders_and_os",
-    "why": "[L1-01] ترتيبُ الرُّقَع غيرُ ترتيب prepare_vscode.sh: رقعةٌ تعتمد على سابقتها لا تنطبق، أو تنطبق على غير ما يُبنى."
+    "old": "        return sorted(r.stdout.decode(\"utf-8\").splitlines())\n",
+    "new": "        return sorted(r.stdout.decode(\"utf-8\").splitlines(), reverse=True)\n",
+    "expect": "order_and_os",
+    "why": "[L1-01] رُقَعُ المجلّد الواحد بترتيبٍ معكوس: الثانيةُ تعتمد على الأولى، فالشجرةُ غيرُ ما يبنيه glob."
+  },
+  {
+    "id": "vt-order-unchecked",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "            if _PATCH_SOURCE_RANK[src] < last[0]:\n",
+    "new": "            if False:\n",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] حلقاتُ الرُّقَع بترتيبٍ غيرِ ترتيب steps() تمرّ: الشجرةُ تُبنى بترتيبٍ آخر."
   },
   {
     "id": "vt-org-name-ambiguous",
@@ -36,28 +436,278 @@
     "file": "tests/apply/vscodium_tree.py",
     "old": "    if len(org) != 1:\n",
     "new": "    if not org:\n",
-    "expect": "placeholders_from_sources",
-    "why": "[L1-01] سطرا ORG_NAME في build.sh: يُؤخَذ الأوّلُ والبناءُ يصدّر الأخير."
+    "expect": "placeholders_full",
+    "why": "[L1-01] سطرا ORG_NAME في build.sh يُقبلان ويُؤخذ أوّلُهما: قد لا يكون ما يُصدَّر أخيرًا."
   },
   {
     "id": "vt-os-patches-dropped",
     "guardFile": "tests/apply/test_vscodium_tree.py",
     "guard": "python tests/apply/test_vscodium_tree.py",
     "file": "tests/apply/vscodium_tree.py",
-    "old": "    out += [(\"patch\", p) for p in _ls(upstream, f\"patches/{os_name}\") if p.endswith(\".patch\")]\n",
+    "old": "    out += [(\"patch\", p) for p in up.ls(f\"patches/{os_name}\") if p.endswith(\".patch\")]\n",
     "new": "",
-    "expect": "order_placeholders_and_os",
-    "why": "[L1-01] رُقَعُ النظام لا تُطبَّق: رقعتا ويندوز ولينكس تمسّان ملفّاتٍ نرقّعها، فشجرةٌ بلاها ليست ما يُبنى."
+    "expect": "order_and_os",
+    "why": "[L1-01] رُقَعُ النظام لا تُطبَّق: الأشجارُ الثلاث واحدة، وما يخصّ ويندوز لا يُقاس."
+  },
+  {
+    "id": "vt-packaging-patch-unchecked",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "    for p, rel in _packaging_hits(up, os_name, wanted):\n        raise",
+    "new": "    for p, rel in []:\n        raise",
+    "expect": "packaging_patch_on_plan_file_is_fatal",
+    "why": "[L1-01] رقعةُ تحزيمٍ تمسّ ملفًّا نقيسه تُتجاوَز: يتغيّر الملفُّ بعد L1 في البناء."
+  },
+  {
+    "id": "vt-patch-missing-ignored",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "    missing = sorted(_KNOWN_PATCH_SOURCES - seen - _UNBUILT_PATCH_SOURCES)\n",
+    "new": "    missing = []\n",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] حلقةٌ زالت من prepare_vscode.sh وsteps() ما زالت تطبّقها: الشجرةُ فيها رُقَعٌ لا يطبّقها VSCodium."
+  },
+  {
+    "id": "vt-patch-structure-silent",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "    _check_patch_structure(lines, funcs, conds, env)\n",
+    "new": "",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] بنيةُ تطبيق الرُّقَع لا تُقاس: مصدرُ رُقَعٍ جديد في prepare_vscode.sh لا تراه steps() فتفوت الشجرةَ رُقَعُه بصمت."
+  },
+  {
+    "id": "vt-pinned-commit-ignored",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        if self.commit != want:\n",
+    "new": "        if False:\n",
+    "expect": "pinned_commit_enforced",
+    "why": "[L1-01] .upstream على إيداعٍ غيرِ المثبَّت يُقبل: L1 يقيس رُقَعًا غيرَ ما يُبنى."
+  },
+  {
+    "id": "vt-placeholder-left",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        if left:\n",
+    "new": "        if False:\n",
+    "expect": "unknown_inputs_are_fatal",
+    "why": "[L1-01] رقعةٌ فيها !!X!! لا يستبدله أحد تُطبَّق بصمت."
+  },
+  {
+    "id": "vt-placeholder-value-drift",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "\"TUNNEL_APP_NAME\": f\"{binary}-tunnel\"",
+    "new": "\"TUNNEL_APP_NAME\": f\"{app}-tunnel\"",
+    "expect": "placeholders_full",
+    "why": "[L1-01] قيمةٌ نائبةٌ غيرُ ما يضبطه build.sh: الجدولُ يقيس القاموسَ كاملًا لا ORG_NAME وحده."
   },
   {
     "id": "vt-placeholders-unsubstituted",
     "guardFile": "tests/apply/test_vscodium_tree.py",
     "guard": "python tests/apply/test_vscodium_tree.py",
     "file": "tests/apply/vscodium_tree.py",
-    "old": "                text = text.replace(f\"!!{k}!!\", v)\n",
-    "new": "                pass\n",
-    "expect": "order_placeholders_and_os",
-    "why": "[L1-01] العناصرُ النائبة لا تُستبدَل: سطرٌ يحمل !!ORG_NAME!! في الشجرة غيرُ ما يبنيه build.sh."
+    "old": "            text = text.replace(f\"!!{k}!!\", v)\n",
+    "new": "            pass\n",
+    "expect": "order_and_os",
+    "why": "[L1-01] ‏!!X!! لا تُستبدل: رقعةٌ فيها قيمةٌ نائبةٌ تُطبَّق بنصٍّ غيرِ ما يُبنى (أو لا تنطبق التاليةُ عليها)."
+  },
+  {
+    "id": "vt-posix-class-translated",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        if _POSIX_ONLY.search(pat) or re.search(r\"\\\\[^0-9&\\\\n]\", rep):\n",
+    "new": "        if re.search(r\"\\\\[^0-9&\\\\n]\", rep):\n",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] ‏[[:space:]] و\\< يقرؤهما Python حروفًا: سطرُ sed يطابق في البناء ولا يطابق في المحاكاة."
+  },
+  {
+    "id": "vt-pre-patch-silent",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "            if _EDITY.search(line) and not _SETPATH.match(line) and not re.match(",
+    "new": "            if False and not re.match(",
+    "expect": "materialize_full_tree",
+    "why": "[L1-01] ما بين `cd vscode` وحلقة الرُّقَع (دمجُ product.json بـjq) يسقط بصمت في --materialize."
+  },
+  {
+    "id": "vt-precd-ignored",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        elif _EDITY.search(line) and not _CD.match(line):\n            unknown.append((i + 1, s))\n            blind[i + 1] = \"precd\"\n",
+    "new": "        elif _EDITY.search(line) and not _CD.match(line):\n            unknown.append((i + 1, s))\n",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] سطرٌ قبل `cd vscode` يكتب تحت vscode/ يُقرأ بمساراتٍ من جذر VSCodium فلا يطابق ملفًّا مقيسًا."
+  },
+  {
+    "id": "vt-precd-script-unseen",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        elif _SCRIPT_CALL.search(line):\n",
+    "new": "        elif False:\n",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] سكربتٌ قبل `cd vscode` لا يُرى، وهو يبلغ vscode/ كلَّها."
+  },
+  {
+    "id": "vt-quality-insider",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "    return {\"OS_NAME\": os_name, \"VSCODE_QUALITY\": \"stable\"}\n",
+    "new": "    return {\"OS_NAME\": os_name, \"VSCODE_QUALITY\": \"insider\"}\n",
+    "expect": "prepare_edits",
+    "why": "[L1-01] فرعُ insider يُتّبع: ‏src/insider يُنسخ وsed الخاصّ به يُطبَّق، ومحرابُ يُبنى stable."
+  },
+  {
+    "id": "vt-quoted-target",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "    t = raw[1:-1] if len(raw) >= 2 and raw[0] == raw[-1] and raw[0] in \"\\\"'\" else raw\n",
+    "new": "    t = raw\n",
+    "expect": "prepare_edits",
+    "why": "[L1-01] هدفٌ بين علامتَي تنصيص لا يُقرأ مسارًا: سطرٌ يجري في البناء لا يُطبَّق على الشجرة."
+  },
+  {
+    "id": "vt-rename-not-applied",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "            include = [f\"--include={h}\" for h in hit] + [f\"--include={renamed[h]}\" for h in hit if h in renamed]\n",
+    "new": "            include = [f\"--include={h}\" for h in hit]\n",
+    "expect": "unknown_inputs_are_fatal",
+    "why": "[L1-01] رقعةُ نقلٍ تُمرَّر بالاسم القديم وحدَه: git apply يتخطّاها بصمت فيبقى الملفُّ في مساره القديم."
+  },
+  {
+    "id": "vt-rename-unseen",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "m = re.match(r\"(?:--- a/|\\+\\+\\+ b/|(?:rename|copy) (?:from|to) )(.+)\", line)",
+    "new": "m = re.match(r\"(?:--- a/|\\+\\+\\+ b/)(.+)\", line)",
+    "expect": "unknown_inputs_are_fatal",
+    "why": "[L1-01] رقعةٌ تنقل ملفًّا نرقّعه بلا تعديل لا تُعدّ ماسّةً له: يبقى في المحاكاة على مساره القديم."
+  },
+  {
+    "id": "vt-script-call-seen",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        if _SCRIPT_CALL.search(line) and s != \"../undo_telemetry.sh\":\n",
+    "new": "        if False and _SCRIPT_CALL.search(line) and s != \"../undo_telemetry.sh\":\n",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] سكربتٌ يستدعيه prepare_vscode.sh يُعامل كسطرٍ عاديّ: ما يكتبه في الملفّات المقيسة لا يُرى."
+  },
+  {
+    "id": "vt-script-callers-ignored",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        if first and first.group(1) in callers:\n",
+    "new": "        if False:\n",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] دالّةٌ تستدعي سكربتًا: سطرُ استدعائها لا يُعدّ أعمى فيمرّ ما يكتبه السكربت."
+  },
+  {
+    "id": "vt-script-indent-unseen",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "_SCRIPT_CALL = re.compile(r\"(?:^\\s*|",
+    "new": "_SCRIPT_CALL = re.compile(r\"(?:^|",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] سكربتٌ يُستدعى في سطرٍ مُزاح (داخل if أو حلقة، كما يكتب VSCodium) لا يُرى فيمرّ ما يكتبه بصمت."
+  },
+  {
+    "id": "vt-sed-case-escape",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        if _POSIX_ONLY.search(pat) or re.search(r\"\\\\[^0-9&\\\\n]\", rep):\n",
+    "new": "        if _POSIX_ONLY.search(pat):\n",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] ‏هروبٌ في استبدال sed لا يعرفه _sed_repl (‏\\U و\\t و\\x41): يحاكيه حرفًا فالشجرةُ غيرُ ما يُبنى."
+  },
+  {
+    "id": "vt-sed-first-per-file",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        out = []\n        for line in text.splitlines(keepends=True):\n",
+    "new": "        return self.pattern.sub(self.repl, text, count=0 if self.global_ else 1)\n        out = []\n        for line in text.splitlines(keepends=True):\n",
+    "expect": "prepare_edits",
+    "why": "[L1-01] بلا g يُستبدل أوّلُ وقوعٍ في الملفّ لا في كلّ سطر: سطرٌ ثانٍ يبقى Microsoft في المحاكاة وVSCodium في البناء."
+  },
+  {
+    "id": "vt-sed-global-ignored",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "count=0 if self.global_ else 1",
+    "new": "count=1",
+    "expect": "prepare_edits",
+    "why": "[L1-01] علَمُ g يُهمَل: sed يستبدل كلَّ الوقوعات في السطر، والمحاكاةُ الأوّلَ وحده."
+  },
+  {
+    "id": "vt-sed-pipe-only",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        if c == sep:\n",
+    "new": "        if c == \"|\":\n",
+    "expect": "prepare_edits",
+    "why": "[L1-01] فاصلُ s غيرُ `|` لا يُقرأ: أسطرُ `sed \"s/…/…/\"` في prepare_vscode.sh الحقيقيّ تسقط، و--materialize يفشل عليها."
+  },
+  {
+    "id": "vt-setpath-unchecked",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        if sp and sp.group(1) + \".json\" in wanted:\n",
+    "new": "        if False:\n",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] ‏setpath على JSON من الخطّة لا يكتب ‎.json‎ فيفلت من فحص الذِّكر: الملفُّ يُقاس نقيًّا ويُبنى معدَّلًا."
+  },
+  {
+    "id": "vt-shell-var-accepted",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "_BASH_EXPANSION.search(_SUBST.sub(\"\", rep))",
+    "new": "False",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] ‏${VAR} في نصّ الاستبدال يُكتب حرفيًّا: الشجرةُ تحمل ما لا يُبنى."
+  },
+  {
+    "id": "vt-snapshot-commit-ignored",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "    if index.get(\"vscodium_commit\") != pinned_commit(root):\n",
+    "new": "    if False:\n",
+    "expect": "snapshot_roundtrip",
+    "why": "[L1-01] لقطةٌ من إيداعٍ قديمٍ تُقبل بعد ترقية upstream.json: CI يقيس VSCodium السابق."
+  },
+  {
+    "id": "vt-snapshot-placeholders-ignored",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "    if index.get(\"placeholders\") != placeholders(root):\n",
+    "new": "    if False:\n",
+    "expect": "snapshot_roundtrip",
+    "why": "[L1-01] لقطةٌ بقيمٍ نائبةٍ قديمة (‏repo أو ORG_NAME) تُقبل: CI يقيس نصًّا غيرَ ما يُبنى."
   },
   {
     "id": "vt-snapshot-unknown-file",
@@ -67,16 +717,226 @@
     "old": "    if missing:\n        raise VscodiumTreeError(\"ملفّاتٌ في الخطّة",
     "new": "    if False:\n        raise VscodiumTreeError(\"ملفّاتٌ في الخطّة",
     "expect": "snapshot_unknown_file_is_fatal",
-    "why": "[L1-01] ملفٌّ جديدٌ في الخطّة لم تُسجِّله لقطةُ VSCodium يُقاس نقيًّا في CI كأنّه شجرةُ VSCodium."
+    "why": "[L1-01] ملفٌّ جديدٌ في الخطّة لا تعرفه اللقطة يُقاس بنسخته النقيّة كأنّها VSCodium."
+  },
+  {
+    "id": "vt-stable-copy-dropped",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "                copies.append((\"tree:src/\" + m.group(1), \"\") if m else (m2.group(1), m2.group(2)))\n",
+    "new": "                copies.append((\"tree:src/\" + m.group(1), \"\") if False else (m2.group(1), m2.group(2))) if m2 else None\n",
+    "expect": "prepare_edits",
+    "why": "[L1-01] ‏cp -rp src/stable/* لا يُحاكى: ملفّاتُ الأيقونات والموارد التي ينسخها VSCodium تبقى نسخةَ Microsoft."
+  },
+  {
+    "id": "vt-stale-exception-swallowed",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "            out.append((os_name, str(e).splitlines()[0]))\n",
+    "new": "            pass\n",
+    "expect": "snapshot_stale_detected",
+    "why": "[L1-01] لقطةٌ لا تُبنى أصلًا تُعدّ مطابقة."
+  },
+  {
+    "id": "vt-stale-pristine-drift",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "    if drift:\n        stale.append(",
+    "new": "    if False:\n        stale.append(",
+    "expect": "snapshot_stale_detected",
+    "why": "[L1-01] ملفٌّ نقيٌّ مودَعٌ في اللقطة غيرُ المنبع: CI يقيس عليه شجرةً غيرَ ما يُبنى."
+  },
+  {
+    "id": "vt-stale-snapshot-blind",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        diff = [rel for rel in files if snap.get(rel) != tree.get(rel)]\n",
+    "new": "        diff = []\n",
+    "expect": "snapshot_stale_detected",
+    "why": "[L1-01] لقطةٌ أقدمُ من المحاكاة لا تُرى: L1 المحلّيّ وCI أخضران كلٌّ على شجرة."
+  },
+  {
+    "id": "vt-subst-dollar-red",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "_BASH_EXPANSION.search(_SUBST.sub(\"\", rep))",
+    "new": "_BASH_EXPANSION.search(rep)",
+    "expect": "prepare_edits",
+    "why": "[L1-01] ‏$( tr … ) المحاكى نفسُه يُعدّ توسيعًا مجهولًا: سطرُ الإعلانات يُرفض وهو محاكًى."
+  },
+  {
+    "id": "vt-target-semicolon",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "any(c.isspace() or c in \"\\\"';{}\" for c in t)",
+    "new": "any(c.isspace() or c in \"\\\"'\" for c in t)",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] هدفٌ بـ`;` أو `{a,b}` يُقرأ مسارًا لا يطابق شيئًا: يُعدّ محاكًى ويسقط."
+  },
+  {
+    "id": "vt-telemetry-dropped",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "                edits.append(\"telemetry\")\n",
+    "new": "                pass\n",
+    "expect": "prepare_edits",
+    "why": "[L1-01] ‏undo_telemetry.sh لا يُحاكى: عناوينُ data.microsoft.com تبقى في الشجرة وVSCodium يمحوها."
+  },
+  {
+    "id": "vt-telemetry-false-applied",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "            elif h:\n                tele = up.show",
+    "new": "            elif True:\n                tele = up.show",
+    "expect": "telemetry_condition_and_search",
+    "why": "[L1-01] ‏undo_telemetry تحت شرطٍ كاذب يُطبَّق: الشجرةُ غيرُ ما يُبنى."
+  },
+  {
+    "id": "vt-telemetry-search-unchecked",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "if TELEMETRY_SEARCH not in tele or ",
+    "new": "if ",
+    "expect": "telemetry_condition_and_search",
+    "why": "[L1-01] سطرُ SEARCH في undo_telemetry.sh يتغيّر ولا يُرى: يُحاكى نمطٌ قديم."
+  },
+  {
+    "id": "vt-telemetry-unknown-accepted",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "            if h is None:\n                raise VscodiumTreeError(f\"prepare_vscode.sh:{i + 1} undo_telemetry",
+    "new": "            if False:\n                raise VscodiumTreeError(f\"prepare_vscode.sh:{i + 1} undo_telemetry",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] ‏undo_telemetry تحت شرطٍ مجهول يُتخطّى بصمت."
+  },
+  {
+    "id": "vt-tr-subst-dropped",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "            rep = rep.replace(sub.group(0), up.show(sub.group(1)).replace(\"\\n\", \"\"))\n",
+    "new": "            pass\n",
+    "expect": "prepare_edits",
+    "why": "[L1-01] ‏$( tr -d '\\n' < ../X ) لا يُستبدل بمحتوى الملفّ: الإعلاناتُ المضمَّنة نصٌّ حرفيٌّ من السكربت."
+  },
+  {
+    "id": "vt-tree-copy-unknown-accepted",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "            if h is None and m:\n",
+    "new": "            if False and m:\n",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] ‏cp -rp src/stable/* تحت شرطٍ مجهول يُتخطّى بصمت: لا يذكر ملفًّا، فلا يمسكه غيرُ هذا."
+  },
+  {
+    "id": "vt-unclosed-accepted",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "    if stack:\n        kind = ",
+    "new": "    if False:\n        kind = ",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] ‏if لا تُغلق في آخر الملفّ تمرّ: بنيةٌ غيرُ ما قِيس تُقرأ شروطًا."
+  },
+  {
+    "id": "vt-unknown-condition-accepted",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        if e != \"telemetry\" and e.holds is None and e.target in wanted:\n",
+    "new": "        if False:\n",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] سطرُ sed تحت شرطٍ لا تعرفه المحاكاة (‏CI_BUILD…) يُتجاوَز صامتًا: قد يُطبَّق في البناء ولا يُقاس."
+  },
+  {
+    "id": "vt-unknown-copy-accepted",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "            if rel in s:\n                raise VscodiumTreeError(f\"prepare_vscode.sh:{n} يمسّ",
+    "new": "            if False:\n                raise VscodiumTreeError(f\"prepare_vscode.sh:{n} يمسّ",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] نسخُ ملفٍّ من الخطّة (‏LICENSE.txt) تحت شرطٍ مجهول يُتخطّى: سطرُه معدودٌ «منسوخًا» فلا يمسكه فحصُ الذِّكر."
+  },
+  {
+    "id": "vt-unknown-edit-silent",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        leftover += [(e.lineno, lines[e.lineno - 1].strip()) for e in edits if e != \"telemetry\" and e.holds is None]\n",
+    "new": "",
+    "expect": "materialize_full_tree",
+    "why": "[L1-01] ‏--materialize يتخطّى تعديلًا تحت شرطٍ مجهول ولا يذكره: ملفُّه كما في النقيّ والمساهمُ لا يعلم."
+  },
+  {
+    "id": "vt-unmodeled-mention-accepted",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "            if rel in line and n not in modeled and",
+    "new": "            if False and rel in line and n not in modeled and",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] سطرٌ يذكر ملفًّا نقيسه بأداةٍ لا تُحاكى (‏perl…) يُتجاوَز: الشجرةُ غيرُ ما يُبنى ولا يقول أحد."
+  },
+  {
+    "id": "vt-user-patches-dropped",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "    out += [(\"patch\", p) for p in up.ls(\"patches/user\") if p.endswith(\".patch\")]\n",
+    "new": "",
+    "expect": "order_and_os",
+    "why": "[L1-01] رُقَعُ patches/user لا تُطبَّق: آخرُ ما يغيّره prepare_vscode.sh غائب."
+  },
+  {
+    "id": "vt-utils-unchecked",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "    _check_utils(up, subs)\n",
+    "new": "",
+    "expect": "unknown_inputs_are_fatal",
+    "why": "[L1-01] عنصرٌ نائبٌ جديد في apply_patch (utils.sh) لا تعرفه placeholders(): يبقى حرفيًّا في الشجرة."
+  },
+  {
+    "id": "vt-var-in-pattern",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "(_BASH_EXPANSION.search(pat) or ",
+    "new": "(",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] ‏${VAR} في **النمط** يُقرأ حرفيًّا فلا يطابق شيئًا: الملفُّ يُقاس نقيًّا ويُبنى معدَّلًا، وL1 أخضر."
+  },
+  {
+    "id": "vt-var-target",
+    "guardFile": "tests/apply/test_vscodium_tree.py",
+    "guard": "python tests/apply/test_vscodium_tree.py",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "pat = re.sub(r\"\\$\\{[^}]*\\}|\\$\\([^)]*\\)?|\\$\\w+|`[^`]*`?\", \"*\", w)",
+    "new": "pat = w",
+    "expect": "unmodeled_prepare_is_fatal",
+    "why": "[L1-01] هدفٌ متغيّر (‏${F}) لا يطابق نمطًا فيُتخطّى: قد يكون ملفًّا من الخطّة."
   },
   {
     "id": "vt-worktree-not-head",
     "guardFile": "tests/apply/test_vscodium_tree.py",
     "guard": "python tests/apply/test_vscodium_tree.py",
     "file": "tests/apply/vscodium_tree.py",
-    "old": "    r = subprocess.run([\"git\", \"-C\", upstream, \"show\", f\"HEAD:{rel}\"], capture_output=True, env=_git_env())\n    if r.returncode != 0:\n        raise VscodiumTreeError(f\"تعذّر قراءةُ {rel} من .upstream\")\n    return r.stdout.decode(\"utf-8\")\n",
-    "new": "    with open(os.path.join(upstream, *rel.split(\"/\")), encoding=\"utf-8\", newline=\"\") as f:\n        return f.read()\n",
+    "old": "        r = subprocess.run([\"git\", \"-C\", self.path, \"show\", f\"HEAD:{rel}\"], capture_output=True, env=_git_env())\n",
+    "new": "        r = subprocess.run([sys.executable, \"-c\", \"import sys;sys.stdout.buffer.write(open(sys.argv[1],'rb').read())\", os.path.join(self.path, rel)], capture_output=True)\n",
     "expect": "head_not_worktree",
-    "why": "[L1-01] الرُّقَعُ تُقرأ من شجرة العمل لا من HEAD: تعديلٌ محلّيٌّ غيرُ مُودَعٍ في .upstream يدخل القياسَ ولا يدخل البناء."
+    "why": "[L1-01] رُقَعُ VSCodium تُقرأ من شجرة العمل لا HEAD: تعديلٌ غيرُ مودَعٍ في .upstream يدخل القياس."
   }
 ]

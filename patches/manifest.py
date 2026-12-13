@@ -47,9 +47,9 @@ APPLY_STEPS = [
     ("patcher", "build/patch_icon_select_rtl_keys.py", "src/vs/workbench/services/userDataProfile/browser/iconSelectBox.ts"),
     # وتباعدُها منطقيّ [RTL-5]: ‏layout() يوزّع العرضَ الزائد بـmarginInlineEnd وpaddingInline* لا Right/Left.
     ("patcher", "build/patch_icon_select_rtl_layout.py", "src/vs/base/browser/ui/icons/iconSelectBox.ts"),
-    # ── رُقَعُ **المنبع** (diff موحَّد لا مرقِّع بايثون): تعديلاتٌ مصوغةٌ للرفع إلى microsoft/vscode ومحفوظةٌ
-    # هنا حتّى تُدمَج. لا مراسيَ لها تُفحَص فرديًّا: الفحصُ أن تُطبَّق نظيفةً على المنبع المثبَّت (L1) — وهو
-    # أقوى من مرساة.
+    # ── رُقَعُ **المنبع** (diff موحَّد لا مرقِّع بايثون): تعديلاتٌ مصوغةٌ للرفع إلى صاحب الشيفرة (microsoft/vscode
+    # أو VSCodium/vscodium) ومحفوظةٌ هنا حتّى تُدمَج. لا مراسيَ لها تُفحَص فرديًّا: الفحصُ أن تُطبَّق نظيفةً على
+    # شجرة VSCodium، وعلى VS Code النقيّ إن كانت لـmicrosoft/vscode (‏DIFF_PROPOSED_TO أدناه، L1) — وهو أقوى من مرساة.
     # ‏010 ⇐ المقترح م-٢ (خيار editor.textDirection). وُلِّد من شوكةٍ نظيفة على العقدة نفسها؛ لا يُحرَّر
     # يدويًّا بل يُعاد توليده منها.
     ("diff", "patches/core/010-editor-text-direction.patch", None),
@@ -156,7 +156,7 @@ APPLY_STEPS = [
     ("patcher", "build/patch_glass_window_controls.py", "."),
     # ارتفاعُ بنود القوائم وقوّةُ تمويهها متغيّران (بقيم المنبع افتراضًا): الورقةُ المولَّدة تُحقَن في
     # shadow DOM فلا تبلغها قاعدة، والمتغيّرُ يعبر الظلَّ بالوراثة. يمسّ menu.ts بعد `patch_menu_rtl` ولا
-    # يتطلّبه: مراسيه في المنبع النظيف (‏L1 يقيسه عليه)، فليس في PATCHER_PREREQUISITES.
+    # يتطلّبه: مراسيه في شجرة VSCodium قبل الخطّة (‏L1 يقيسه عليها)، فليس في PATCHER_PREREQUISITES.
     ("patcher", "build/patch_menu_tokens.py", "src/vs/base/browser/ui/menu/menu.ts"),
     # بياناتُ نسخةِ ويندوز في الثنائيّات المشحونة: المنبعُ يكتب ناشرَه في أربعة
     # مواضعَ (‏حزمةُ Electron · rcedit للوحدات الأصليّة · بناءُ الخادم · مواردُ CLI)،
@@ -199,13 +199,13 @@ APPLY_STEPS = [
 ARABIC_FONT = "patches/fonts/kawkab-mono.woff2"
 
 # ‏**مرقِّعٌ يتطلّب آخرَ قبله**: يستعمل ما يُدرجه ذاك في المنبع (دالّةً، صنفًا). وL1 يطبّق المتطلَّبَ على
-# الشجرة نفسِها أوّلًا ثمّ يقيس المرقِّعَ على ناتجه — كما في البناء. وبلا هذا الجدول كان L1 يقيسه على منبعٍ
-# نظيفٍ لا يجد فيه ما يتطلّبه، أو يُطمئن إلى مراسٍ لا يراها البناءُ بعد ترقيعٍ سابق.
+# الشجرة نفسِها أوّلًا ثمّ يقيس المرقِّعَ على ناتجه — كما في البناء. وبلا هذا الجدول كان L1 يقيسه على شجرة
+# VSCodium **قبل الخطّة** لا يجد فيها ما يتطلّبه، أو يُطمئن إلى مراسٍ لا يراها البناءُ بعد ترقيعٍ سابق.
 PATCHER_PREREQUISITES = {
     "patch_activitybar_card.py": ["patch_floating_gap.py"],
     "patch_titlebar_card.py": ["patch_floating_gap.py"],
     # ‏[AC-05] يُلحق سطرَه بعد سطر `controlsStyle.handleChange(config.window?.controlsStyle)` في المُعيد، وأزرارُ
-    # النافذة تعيد كتابةَ السطر نفسِه: فلو سبقت، صارت مرساةُ AC-05 صفرًا وسقط البناء. مراسيهما في المنبع النظيف،
+    # النافذة تعيد كتابةَ السطر نفسِه: فلو سبقت، صارت مرساةُ AC-05 صفرًا وسقط البناء. مراسيهما في شجرة VSCodium،
     # لكنّه استثناءٌ مقصودٌ من قاعدة الجدول: الصفُّ هو ما يُلزم الترتيبَ في الخطّة والحقن، فلا يُحذف «تنظيفًا».
     "patch_glass_window_controls.py": ["patch_window_backdrop.py"],
 }
@@ -286,7 +286,7 @@ CORE_DIFFS = [path for kind, path, _arg in APPLY_STEPS if kind == "diff"]
 #   • ‏microsoft/vscode: رقعةٌ على شيفرةٍ يملكها VS Code، تُرفَع إليه وتُحذَف حين تُقبَل — فتُقاس على VS Code
 #     **النقيّ** أيضًا، وإلّا فليست صالحةً للاقتراح هناك.
 #   • ‏VSCodium/vscodium: رقعةٌ على شيفرةٍ **كتبتها رُقَعُ VSCodium** (المحدِّثُ مثلًا: رقعتاه 11 و12) — لا وجودَ لها
-#     في النقيّ، فلا تُقاس عليه؛ وإن انطبقت عليه نبّه L1 أنّ مكانَ اقتراحها قد يكون المنبعَ الأعلى.
+#     في النقيّ، فلا تُقاس عليه؛ وإن انطبقت عليه نبّه L1 أنّ مكانَ اقتراحها قد يكون microsoft/vscode.
 # كلُّ صفّ diff في APPLY_STEPS له مدخلٌ هنا ولا مدخلَ لغيره (يقيسه L0).
 PROPOSED_MICROSOFT = "microsoft/vscode"
 PROPOSED_VSCODIUM = "VSCodium/vscodium"
@@ -378,8 +378,8 @@ REFERENCE_FILES = [
 
 # ‏**عقودُ المنبع التي تعتمد عليها ورقةُ الزجاج** (patches/mihrab-glass.css) ولا يرقّعها مرقِّع: أسماءُ
 # أصنافٍ ومتغيّراتٍ ومفاتيحِ ألوانٍ وخوارزميّةُ اشتقاق صنف السمة. إن أعاد المنبعُ تسميةَ واحدٍ منها صارت
-# الورقةُ خاملةً بصمت — كلُّ طبقةٍ خضراء والنافذةُ بلا زجاج (مراجعةُ الاختبارات). فيقيسها L1 على المنبع النظيف
-# (أو اللقطة) كما يقيس مراسيَ الرُّقَع: (الملفّ، النصُّ الحرفيّ، ما يعتمد عليه).
+# الورقةُ خاملةً بصمت — كلُّ طبقةٍ خضراء والنافذةُ بلا زجاج (مراجعةُ الاختبارات). فيقيسها L1 على شجرة VSCodium
+# لكلّ نظام (أو لقطتِها) كما يقيس مراسيَ الرُّقَع: (الملفّ، النصُّ الحرفيّ، ما يعتمد عليه).
 UPSTREAM_CONTRACTS = [
     ("src/vs/workbench/contrib/modernUI/electron-browser/frostedGlass.contribution.ts",
      "const FROSTED_GLASS_CLASS = 'modern-ui-frosted-glass';", "صنفُ البوّابة على كلّ محدّد"),

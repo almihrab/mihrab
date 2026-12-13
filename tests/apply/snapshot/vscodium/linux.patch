@@ -1,5 +1,19 @@
+diff --git a/LICENSE.txt b/LICENSE.txt
+index 0ac28ee..1b56c15 100644
+--- a/LICENSE.txt
++++ b/LICENSE.txt
+@@ -1,6 +1,8 @@
+ MIT License
+ 
+-Copyright (c) 2015 - present Microsoft Corporation
++Copyright (c) 2018-present The VSCodium contributors
++Copyright (c) 2018-present Peter Squicciarini
++Copyright (c) 2015-present Microsoft Corporation
+ 
+ Permission is hereby granted, free of charge, to any person obtaining a copy
+ of this software and associated documentation files (the "Software"), to deal
 diff --git a/build/gulpfile.reh.ts b/build/gulpfile.reh.ts
-index b1075fa..e23b2be 100644
+index b1075fa..7da7181 100644
 --- a/build/gulpfile.reh.ts
 +++ b/build/gulpfile.reh.ts
 @@ -23,14 +23,14 @@ import glob from 'glob';
@@ -75,7 +89,7 @@ index b1075fa..e23b2be 100644
  		let productJsonContents = '';
  		const productJsonStream = gulp.src(['product.json'], { base: '.' })
  			.pipe(jsonEditor((json: Record<string, unknown>) => {
-+				json.serverDownloadUrlTemplate = 'https://github.com/VSCodium/vscodium/releases/download/1.143.17232/vscodium-reh-${os}-${arch}-1.143.17232.tar.gz';
++				json.serverDownloadUrlTemplate = 'https://github.com/VSCodium/vscodium/releases/download/MIHRAB_RELEASE_VERSION_UNSET/vscodium-reh-${os}-${arch}-MIHRAB_RELEASE_VERSION_UNSET.tar.gz';
  				json.commit = commit;
  				json.nlsMetadataHash = computeNLSMetadataHash(path.join(REPO_ROOT, sourceFolderName), commit);
  				json.date = readISODate(sourceFolderName);
@@ -161,7 +175,7 @@ index b1075fa..e23b2be 100644
  		});
  	});
 diff --git a/build/gulpfile.vscode.ts b/build/gulpfile.vscode.ts
-index accd13d..bb81425 100644
+index accd13d..eedd18b 100644
 --- a/build/gulpfile.vscode.ts
 +++ b/build/gulpfile.vscode.ts
 @@ -24,12 +24,10 @@ import { getProductionDependencies } from './lib/dependencies.ts';
@@ -209,7 +223,7 @@ index accd13d..bb81425 100644
  		let productJsonContents: string;
  		const productJsonStream = gulp.src(['product.json'], { base: '.' })
  			.pipe(jsonEditor((json: Record<string, unknown>) => {
-+				json.serverDownloadUrlTemplate = 'https://github.com/VSCodium/vscodium/releases/download/1.143.17232/vscodium-reh-${os}-${arch}-1.143.17232.tar.gz';
++				json.serverDownloadUrlTemplate = 'https://github.com/VSCodium/vscodium/releases/download/MIHRAB_RELEASE_VERSION_UNSET/vscodium-reh-${os}-${arch}-MIHRAB_RELEASE_VERSION_UNSET.tar.gz';
  				json.commit = commit;
  				json.nlsMetadataHash = computeNLSMetadataHash(path.join(import.meta.dirname, '..', out), commit);
  				json.date = readISODate(out);
@@ -423,6 +437,28 @@ index accd13d..bb81425 100644
  		task.task(vscodeTask);
  
  		return vscodeTask;
+diff --git a/build/lib/electron.ts b/build/lib/electron.ts
+index 27151cc..2545c25 100644
+--- a/build/lib/electron.ts
++++ b/build/lib/electron.ts
+@@ -1,5 +1,5 @@
+ /*---------------------------------------------------------------------------------------------
+- *  Copyright (c) Microsoft Corporation. All rights reserved.
++ *  Copyright (c) VSCodium. All rights reserved.
+  *  Licensed under the MIT License. See License.txt in the project root for license information.
+  *--------------------------------------------------------------------------------------------*/
+ 
+@@ -143,8 +143,8 @@ const electronAssetResolver = electronFeed
+ export const config = {
+ 	version: electronVersion,
+ 	productAppName: product.nameLong,
+-	companyName: 'Microsoft Corporation',
+-	copyright: 'Copyright (C) 2026 Microsoft. All rights reserved',
++	companyName: 'VSCodium',
++	copyright: 'Copyright (C) 2026 VSCodium. All rights reserved',
+ 	darwinExecutable: product.nameShort,
+ 	darwinIcon: 'resources/darwin/code.icns',
+ 	darwinBundleIdentifier: product.darwinBundleIdentifier,
 diff --git a/build/win32/i18n/messages.en.isl b/build/win32/i18n/messages.en.isl
 index e87e4dd..90100e1 100644
 --- a/build/win32/i18n/messages.en.isl
@@ -1432,7 +1468,7 @@ index a3079cd..d7161be 100644
  							this._notificationService.error(nls.localize('TerminateAction.failed', 'Failed to terminate running task'));
  						}
 diff --git a/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts b/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts
-index 322ec1a..5634408 100644
+index 322ec1a..39519cc 100644
 --- a/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts
 +++ b/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts
 @@ -118,8 +118,12 @@ type GettingStartedActionEvent = {
@@ -1443,7 +1479,7 @@ index 322ec1a..5634408 100644
  
  const REDUCED_MOTION_KEY = 'workbench.welcomePage.preferReducedMotion';
 +
-+const BUILTIN_ANNOUNCEMENTS: AnnouncementEntry[] = [/* BUILTIN_ANNOUNCEMENTS */];
++const BUILTIN_ANNOUNCEMENTS: AnnouncementEntry[] = [];
 +
  export class GettingStartedPage extends EditorPane {
  

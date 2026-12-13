@@ -1,4 +1,16 @@
 {
+ "vscodium_commit": "ca7f7b44b5e5c3faa663f6cdc043998f71936653",
+ "placeholders": {
+  "APP_NAME": "VSCodium",
+  "APP_NAME_LC": "vscodium",
+  "ASSETS_REPOSITORY": "VSCodium/vscodium",
+  "BINARY_NAME": "codium",
+  "GH_REPO_PATH": "almihrab/mihrab",
+  "GLOBAL_DIRNAME": "vscodium",
+  "ORG_NAME": "Mihrab",
+  "RELEASE_VERSION": "MIHRAB_RELEASE_VERSION_UNSET",
+  "TUNNEL_APP_NAME": "codium-tunnel"
+ },
  "files": [
   "LICENSE.txt",
   "build/gulpfile.reh.ts",

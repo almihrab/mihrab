@@ -54,7 +54,7 @@
     "file": "build/patch_policy_links.py",
     "old": "OLD = \"https://aka.ms/vscode/enterprise/extensions/allowed\"",
     "new": "OLD = \"https://aka.ms/vscode/enterprise/extensions/allowlist\"",
-    "expect": "patch_policy_links.py [windows·osx]: [LF] خرج غير صفريّ",
+    "expect": "[LF] خرج غير صفريّ",
     "why": "[BR-05] الرابطُ المطلوبُ استبدالُه ينجرف عن نصّ المنبع: لا يُرقَّع شيء، ورابطُ aka.ms يُشحَن.",
     "guardFile": "tests/apply/check_anchors.py",
     "guard": "python tests/apply/check_anchors.py --snapshot"
@@ -120,6 +120,56 @@
     "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] بلا جدول المتطلَّبات يقيس L1 رقعةَ البطاقة على منبعٍ لا دالّةَ فجوةٍ فيه فترفض — أو يُطمئن زورًا."
   },
   {
+    "id": "l1-chain-pure-source",
+    "guardFile": "tests/apply/check_anchors.py",
+    "guard": "python tests/apply/check_anchors.py --snapshot",
+    "file": "tests/apply/check_anchors.py",
+    "old": "            content, org = _layer_source(rel, os_name)\n",
+    "new": "            content, org = _pristine_source(rel)\n",
+    "expect": "السلسلةُ لم تُقَس على شجرة VSCodium [linux]",
+    "why": "[L1-01] سلسلةُ نظامٍ تُبنى من شجرة ويندوز: ‏[linux] و[osx] يخضرّان على ما لا يُبنى لهما."
+  },
+  {
+    "id": "l1-layer-source-pure",
+    "guardFile": "tests/apply/check_anchors.py",
+    "guard": "python tests/apply/check_anchors.py --snapshot",
+    "file": "tests/apply/check_anchors.py",
+    "old": "    return _layer_source(relpath, _LAYER[0])\n",
+    "new": "    return _layer_source(relpath, None)\n",
+    "expect": "مصدرُ الفحوص يعيد",
+    "why": "[L1-01] الطريقُ الذي تقرأ منه الفحوصُ يعيد النقيّ: كلُّ فحصٍ أخضرُ على غير ما يُبنى."
+  },
+  {
+    "id": "l1-os-groups-collapsed",
+    "guardFile": "tests/apply/check_anchors.py",
+    "guard": "python tests/apply/check_anchors.py --snapshot",
+    "file": "tests/apply/check_anchors.py",
+    "old": "    return list(groups.values())\n",
+    "new": "    return [list(VT.OSES)]\n",
+    "expect": "لا تطابق محتوى الأشجار",
+    "why": "[L1-01] الأنظمةُ مجموعةً واحدةً وإن اختلفت أشجارُها: يُقاس نظامٌ بشجرة غيره."
+  },
+  {
+    "id": "l1-per-layer-group-dropped",
+    "guardFile": "tests/apply/check_anchors.py",
+    "guard": "python tests/apply/check_anchors.py --snapshot",
+    "file": "tests/apply/check_anchors.py",
+    "old": "        for oses in groups:\n            _LAYER[0] = oses[0]\n",
+    "new": "        for oses in groups[1:]:\n            _LAYER[0] = oses[0]\n",
+    "expect": "مجموعةَ أنظمة — نظامٌ لم يُقَس",
+    "why": "[L1-01] ‏per_layer يتخطّى مجموعة: يسقط 95 فحصًا من 116 والمجموعُ أخضرُ أصغر."
+  },
+  {
+    "id": "l1-per-layer-no-switch",
+    "guardFile": "tests/apply/check_anchors.py",
+    "guard": "python tests/apply/check_anchors.py --snapshot",
+    "file": "tests/apply/check_anchors.py",
+    "old": "            _LAYER[0] = oses[0]\n            res = run()\n",
+    "new": "            res = run()\n",
+    "expect": "لم يُقَس على شجرة VSCodium [",
+    "why": "[L1-01] ‏per_layer لا يبدّل الطبقة: كلُّ مجموعةٍ تُقاس بشجرة النظام الأوّل ويُكتب اسمُها عليها."
+  },
+  {
     "id": "l1-plan-diffs-typo",
     "guardFile": "tests/apply/check_anchors.py",
     "guard": "python tests/apply/check_anchors.py --snapshot",
@@ -134,8 +184,8 @@
     "guardFile": "tests/apply/check_anchors.py",
     "guard": "python tests/apply/check_anchors.py --snapshot",
     "file": "tests/apply/check_anchors.py",
-    "old": "        _LAYER[0] = None\n        ok, msg = check_core_diff(diff)\n",
-    "new": "        ok, msg = check_core_diff(diff)\n",
+    "old": "    _LAYER[0] = None\n    try:\n        ok, msg = check_core_diff(diff_rel)\n",
+    "new": "    try:\n        ok, msg = check_core_diff(diff_rel)\n",
     "expect": "قِيست على شجرة VSCodium لا على النقيّ",
     "why": "[L1-01] رقعةٌ مقترَحةٌ على microsoft/vscode تُقاس على شجرة VSCodium وحدها: قد لا تنطبق على شيفرة مايكروسوفت فيُرفع اقتراحٌ لا يُطبَّق."
   },
@@ -148,6 +198,16 @@
     "new": "        if target == M.PROPOSED_VSCODIUM:\n            pure_checked += 1\n",
     "expect": "قِيست عليه 0 رقعة من",
     "why": "[L1-01] فحصُ VS Code النقيّ يسقط عن رُقَع مايكروسوفت كلِّها والمجموعُ يصغر بصمت."
+  },
+  {
+    "id": "l1-pure-verdict-blind",
+    "guardFile": "tests/apply/check_anchors.py",
+    "guard": "python tests/apply/check_anchors.py --snapshot",
+    "file": "tests/apply/check_anchors.py",
+    "old": "        ok, msg = check_core_diff(diff_rel)\n    finally:\n        _LAYER[0] = VT.OSES[0]\n",
+    "new": "        ok, msg = True, check_core_diff(diff_rel)[1]\n    finally:\n        _LAYER[0] = VT.OSES[0]\n",
+    "expect": "شاهدُ حكم VS Code النقيّ",
+    "why": "[L1-01] حكمُ VS Code النقيّ أخضرُ دائمًا: رقعةٌ لا تصلح للاقتراح على microsoft/vscode تُعَدّ صالحة."
   },
   {
     "id": "l1-snapshot-missing",
@@ -180,12 +240,22 @@
     "why": "[L1] هدفٌ لا مصدرَ نظيفًا له في اللقطة (مرقِّعٌ جديدٌ يمسّ ملفًّا لم يُضَف إليها) كان يُعَدّ «تخطّيًا» والطبقةُ تخرج بـ0: لا تُقاس مرساةٌ واحدةٌ له في CI، والملخّصُ يقول «0 فشل»."
   },
   {
+    "id": "l1-trees-one-os",
+    "guardFile": "tests/apply/check_anchors.py",
+    "guard": "python tests/apply/check_anchors.py --snapshot",
+    "file": "tests/apply/check_anchors.py",
+    "old": "                _TREES[os_name] = VT.build_from_snapshot(SNAPSHOT, ROOT, files, pristine, os_name)\n",
+    "new": "                _TREES[os_name] = VT.build_from_snapshot(SNAPSHOT, ROOT, files, pristine, \"windows\")\n",
+    "expect": "متطابقتان ومدخلاتُهما مختلفة",
+    "why": "[L1-01] الأشجارُ الثلاث تُبنى لويندوز: «لكلّ نظام» قياسٌ لواحد، وما يخصّ لينكس وmacOS لا يُرى."
+  },
+  {
     "id": "l1-vscodium-source-pure",
     "guardFile": "tests/apply/check_anchors.py",
     "guard": "python tests/apply/check_anchors.py --snapshot",
     "file": "tests/apply/check_anchors.py",
-    "old": "    if os_name is None or content is None:\n        return content, origin\n",
-    "new": "    if True:\n        return content, origin\n",
+    "old": "    if os_name is None:\n        return content, origin\n    tree = _vscodium_trees()[os_name]\n",
+    "new": "    if True:\n        return content, origin\n    tree = _vscodium_trees()[os_name]\n",
     "expect": "مصدرُ الفحوص يعيد",
     "why": "[L1-01] الفحوصُ تقرأ من VS Code النقيّ وهي تظنّه VSCodium: كلُّ رُقَعنا تنطبق على الاثنين اليوم فلا يحمرّ شيء — والبناءُ يرقّع ما لم يُقَس. شاهدُ الطبقة يقيس المصدرَ نفسَه."
   },
