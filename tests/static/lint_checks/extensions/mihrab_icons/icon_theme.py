@@ -10,7 +10,10 @@ import os
 from lint_checks.core import ROOT, _read, check
 
 
-@check("سمة أيقونات محراب: JSON صالح، خرائط مجلّد/عامّ، SVG موجود، مُعرّف افتراضيّ")
+@check("سمة أيقونات محراب: JSON صالح، خرائط مجلّد/عامّ، SVG موجود، مُعرّف افتراضيّ",
+       subject="extensions/mihrab-icons/mihrab-icon-theme.json",
+       reads=["extensions/mihrab-icons/package.json", "extensions/mihrab-icons/icons",
+              "extensions/mihrab-icons/gen_icons.py"])
 def _icon_theme():
     ext = os.path.join(ROOT, "extensions", "mihrab-icons")
     if not os.path.isdir(ext):

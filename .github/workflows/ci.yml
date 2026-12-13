@@ -65,7 +65,7 @@ jobs:
 
       # L0 — فحص ساكن: صياغة المرقِّعات، بنية FILES، JSON، مانيفست حزمة اللغة، lint CSS.
       - name: L0 — فحص ساكن لطبقة الرقعة
-        run: python tests/static/lint_patchers.py
+        run: python tests/static/lint_patchers.py --shuffle
 
       # L0 — مولِّد الأيقونات وأصوله: كلُّ أصلٍ ملتزَم = ناتجُ assets/branding/gen_ico.py بكسلًا بكسلًا.
       #      Pillow مثبَّتٌ على الإصدار الذي وُلِّدت به الأصول (مقارنةُ البكسلات لا تحتمل اختلافَ إعادة

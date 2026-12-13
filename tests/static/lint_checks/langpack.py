@@ -13,7 +13,9 @@ import sys
 from lint_checks.core import BUILD, M, ROOT, _product, _read, _urls_mod, check
 
 
-@check("موقع التوثيق: كلّ رابطٍ في product.json يقابل صفحةً مولَّدة (لا 404)")
+@check("موقع التوثيق: كلّ رابطٍ في product.json يقابل صفحةً مولَّدة (لا 404)",
+       subject="product-overrides/product.json",
+       reads=["site/content", "site/build.py", "site/sitegen", "urls.json", "build/lib/urls.py"])
 def _docs_urls_resolve_to_pages():
     """
     وعدُنا في خطّة التعريب: «كلُّ صفحةٍ تُفتَح من داخل محرابٍ تصل إلى صفحةٍ عربيّة،
@@ -66,7 +68,10 @@ def _docs_urls_resolve_to_pages():
         "وفحصُ «لا 404» بلا روابطَ يفحصها أخضرُ على العدم.")
 
 
-@check("مجلّد الإعدادات: الرقعة موصولة فعلًا (خطوةٌ في الخطّة + وحدتا TS حيث يجدهما المرقِّع)")
+@check("مجلّد الإعدادات: الرقعة موصولة فعلًا (خطوةٌ في الخطّة + وحدتا TS حيث يجدهما المرقِّع)",
+       # ‏ويقرأ كذلك كلَّ مرقِّعٍ في build/ يعرّف CORE: تُجمَع مسحًا، فلا يُصرَّح إلّا بالاثنين اللذين يلزمان.
+       subject="build/patch_config_folder.py",
+       reads=["patches/core/mihrabConfigFolder.ts", "patches/core/mihrabConfigFolderResolve.ts", "build/patch_settings_labels.py", "patches/manifest.py"])
 def _config_folder_patch_wired():
     """
     ثغرةٌ صامتة بامتياز: الرقعةُ نفسُها قد تكون سليمةً تمامًا — تجتاز L1 بستّةَ عشرَ
@@ -110,7 +115,9 @@ def _config_folder_patch_wired():
         "لا يطبّقها أحد: كلُّ الفحوص خضراء والبناءُ المشحون يبقى على .vscode.")
 
 
-@check("موقع التوثيق: مصطلحاتُ الترجمة من المسرد (لا انفصال عن الواجهة)")
+@check("موقع التوثيق: مصطلحاتُ الترجمة من المسرد (لا انفصال عن الواجهة)",
+       pattern="site/content/*.md",
+       reads=["site/data/glossary.json", "extensions/language-pack-ar/translations/main.i18n.json", "build/mihrab_ar_supplement.json", "build/mihrab_ext_nls_ar.json"])
 def _docs_glossary_respected():
     """
     الشرطُ الذي يُفشِل مشروعَ التعريب إن أُغفِل: توثيقٌ يقول «لوحة الأوامر» وواجهةٌ
@@ -163,7 +170,9 @@ def _docs_glossary_respected():
     assert not bad, "مصطلحاتٌ خارج المسرد:\n    " + "\n    ".join(bad)
 
 
-@check("حزمة اللغة: كلّ ترجمة معلَنة موجودة، ولا ملفّ غير معلَن")
+@check("حزمة اللغة: كلّ ترجمة معلَنة موجودة، ولا ملفّ غير معلَن",
+       subject="extensions/language-pack-ar/package.json",
+       reads=["extensions/language-pack-ar/translations"])
 def _langpack_manifest_matches_files():
     pkg_dir = os.path.join(ROOT, "extensions", "language-pack-ar")
     if not os.path.isdir(pkg_dir):
@@ -188,7 +197,9 @@ def _langpack_manifest_matches_files():
     assert not orphan, f"ملفّات ترجمة غير معلَنة في المانيفست: {sorted(orphan)[:5]}"
 
 
-@check("نصوصُ نافذة الوكلاء التي تعني المحرّر تُخبَز «المحرّر» بالمصدر، لا «محراب» ولا إنجليزيّة [BR-09]")
+@check("نصوصُ نافذة الوكلاء التي تعني المحرّر تُخبَز «المحرّر» بالمصدر، لا «محراب» ولا إنجليزيّة [BR-09]",
+       subject="build/mihrab_ar_supplement.json",
+       reads=["build/bake_nls_arabic.py", "extensions/language-pack-ar/translations/main.i18n.json", "assets/branding/manifest.py"])
 def _agents_editor_texts_baked():
     """نافذةُ الوكلاء تسمّي نافذةَ المحرّر «VS Code». وتطبيعُ الاسم وحده يُخرج «فتح محراب» من داخل محراب نفسِه،
     ويُبقي «Return to محراب Editor» إنجليزيّةً لأنّها بلا ترجمة (قِيس على بناءٍ حقيقيّ). فالعربيّةُ «المحرّر».
@@ -248,7 +259,9 @@ def _agents_editor_texts_baked():
                      "و`openInVSCode` في حزمة اللغة بكلّ وحداتها):\n    " + "\n    ".join(bad))
 
 
-@check("مِجَسُّ L2 لنصوص نافذة الوكلاء يعضّ على حزمٍ وهميّة (سليمة · بلا الصوت · نصٌّ خاطئ · مفتاحٌ غائب · نصٌّ لم يُقرَّر · خريطةٌ لا تطابق) [BR-09]")
+@check("مِجَسُّ L2 لنصوص نافذة الوكلاء يعضّ على حزمٍ وهميّة (سليمة · بلا الصوت · نصٌّ خاطئ · مفتاحٌ غائب · نصٌّ لم يُقرَّر · خريطةٌ لا تطابق) [BR-09]",
+       subject="tests/bundle/check_injected.py",
+       reads=["assets/branding/manifest.py"])
 def _l2_agents_editor_texts_selftest():
     import contextlib
     import importlib.util
@@ -345,7 +358,9 @@ def _progress_write_out(out, rows, extra=0, english=False):
             json.dump([e for items in groups.values() for _k, _t, e in items] + ["x"] * extra, f, ensure_ascii=False)
 
 
-@check("مؤشّرُ «يعمل…» وإعداداتُه تُخبَز عربيّةً صادقة: لا إنجليزيّة، ولا «محراب mark»، والافتراضُ باسمه وقيمتِه [NLS-02]")
+@check("مؤشّرُ «يعمل…» وإعداداتُه تُخبَز عربيّةً صادقة: لا إنجليزيّة، ولا «محراب mark»، والافتراضُ باسمه وقيمتِه [NLS-02]",
+       subject="build/mihrab_ar_supplement.json",
+       reads=["build/bake_nls_arabic.py", "extensions/mihrab-shell/package.json", "extensions/language-pack-ar/translations/main.i18n.json", "assets/branding/manifest.py", "tests/bundle/check_injected.py"])
 def _progress_texts_baked():
     """نصوصُ مؤشّر «يعمل…» أحدثُ من حزمة اللغة، فكانت إنجليزيّةً، وما يذكر علامةَ VS Code منها صار بتطبيع الاسم
     «the محراب mark» (قِيس على بناء 1.143.18298). العربيّةُ في الملفّ التكميليّ بمفتاح النصّ الإنجليزيّ: نصٌّ يتغيّر
@@ -406,7 +421,9 @@ def _progress_texts_baked():
 
 
 @check("مِجَسُّ L2 لمؤشّر «يعمل…» يعضّ على حزمٍ وهميّة (سليمة · إنجليزيّةٌ باقية · مفتاحٌ جديدٌ في النطاق · «محراب mark» · "
-       "«شعار محراب» · «أيقونة محراب» · نصٌّ مشترك · اسمُ الافتراض · مفتاحٌ غائب · خريطةٌ لا تطابق) [NLS-02]")
+       "«شعار محراب» · «أيقونة محراب» · نصٌّ مشترك · اسمُ الافتراض · مفتاحٌ غائب · خريطةٌ لا تطابق) [NLS-02]",
+       subject="tests/bundle/check_injected.py",
+       reads=["assets/branding/manifest.py"])
 def _l2_progress_texts_selftest():
     import contextlib
     import io

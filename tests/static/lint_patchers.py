@@ -17,6 +17,7 @@ import json
 import keyword
 import os
 import posixpath
+import random
 import re
 import shutil
 import subprocess
@@ -10249,6 +10250,207 @@ def _witness_tracker():
 WITNESS_TOOL = "mihrab-L0-witness"
 
 
+# ───────────────────────── تصريحُ ما يحرسه الفحص ─────────────────────────
+# ‏حروفُ البدل في `pattern=`: ‏`*` و`?`، و`**` جزءًا كاملًا. الأقواسُ `[]` مرفوضةٌ في النمط: يفهمها `glob`
+# ولا يفهمها مطابِقُ `--where`، فنمطٌ بها يجتاز التحقّقَ ثمّ لا يجده أحد.
+_WILD = re.compile(r"[*?]")
+
+
+def _glob_re(pattern):
+    """نمطُ `pattern=` تعبيرًا نمطيًّا على مسارٍ بشرطةٍ مائلة: ‏`*` و`?` لا يعبران `/`، و`**` جزءًا كاملًا أيُّ عددٍ
+    من المجلّدات (‏`a/**/b.md` صفرٌ منها أو أكثر، و`a/**` ما تحت `a` كلُّه) — و`**` داخل جزءٍ (‏`a/**.md`) يرفضه
+    التحقّق. المطابِقُ الواحد للتحقّق (‏`_pattern_files`) ولـ`--where`."""
+    out, i = [], 0
+    while i < len(pattern):
+        if pattern.startswith("**/", i):
+            out.append("(?:.*/)?")
+            i += 3
+        elif pattern.startswith("**", i):
+            out.append(".*")
+            i += 2
+        elif pattern[i] == "*":
+            out.append("[^/]*")
+            i += 1
+        elif pattern[i] == "?":
+            out.append("[^/]")
+            i += 1
+        else:
+            out.append(re.escape(pattern[i]))
+            i += 1
+    return re.compile("".join(out))
+
+
+def _exact_path(root, rel):
+    """⇒ (النوع، المسار): ‏("file" أو "dir"، `rel`) إن وُجد **بحالة أحرفه**؛ و(None، المسارُ كما على القرص) إن وُجد
+    بحالة أحرفٍ أخرى — ويندوز وماك لا يميّزانها، ولينكس في CI يميّز؛ و(None، None) إن غاب."""
+    cur, real, exact = root, [], True
+    for part in rel.split("/"):
+        try:
+            names = os.listdir(cur)
+        except OSError:
+            return None, None
+        if part in names:
+            hit = part
+        else:
+            other = [x for x in names if x.lower() == part.lower()]
+            if len(other) != 1:
+                return None, None
+            hit, exact = other[0], False
+        real.append(hit)
+        cur = os.path.join(cur, hit)
+    if not exact:
+        return None, "/".join(real)
+    return ("dir" if os.path.isdir(cur) else "file"), rel
+
+
+def _missing(what, real):
+    """سببُ غياب مسارٍ مصرَّحٍ به: بحالة أحرفٍ أخرى، أو غائبٌ حقًّا."""
+    if real:
+        return f"{what} موجودٌ باسم «{real}» — حالةُ الأحرف تختلف، ولينكس في CI يميّزها"
+    return f"{what} غيرُ موجودٍ في المستودع — نُقل أو أُعيدت تسميتُه؟"
+
+
+def _pattern_files(root, pattern):
+    """⇒ (ملفّاتُ المستودع التي يطابقها `pattern` بحالة أحرفها، سببُ الرفض أو None). يُمشى من المجلّد الثابت قبل
+    أوّل حرفِ بدل، وهو نفسُه يُقاس بحالة أحرفه، بلا `.git` و`.upstream` و`node_modules`. ويُمشى القرص لا ما أودعه
+    git: ملفٌّ مولَّدٌ محلّيًّا يُحسب هنا ويغيب في CI، فالنمطُ يُكتب لملفّاتٍ مودَعة."""
+    head = _WILD.split(pattern, 1)[0]
+    fixed = head.rsplit("/", 1)[0] if "/" in head else ""
+    if fixed:
+        kind, real = _exact_path(root, fixed)
+        if kind == "file":
+            return [], f"مجلّدُه «{fixed}» ملفٌّ لا مجلّد"
+        if kind != "dir":
+            return [], _missing(f"مجلّدُه «{fixed}»", real)
+    rx, out = _glob_re(pattern), []
+    for d, dirs, files in os.walk(os.path.join(root, *fixed.split("/")) if fixed else root):
+        dirs[:] = sorted(x for x in dirs if x not in (".git", ".upstream", "node_modules"))
+        for f in files:
+            rel = os.path.relpath(os.path.join(d, f), root).replace(os.sep, "/")
+            if rx.fullmatch(rel):
+                out.append(rel)
+    return sorted(out), None
+
+
+def _shape(p):
+    """سببُ رفض صيغة المسار، أو None: من جذر المستودع، بشرطةٍ مائلة، بلا مسافةٍ حوله، ولا `./` ولا شرطةٍ في آخره."""
+    if not isinstance(p, str) or not p:   # ‏دفاعيّ: ‏`core.check` يرفض ذلك عند التسجيل
+        return "ليس نصًّا"
+    if p != p.strip():
+        return "فيه مسافةٌ في أوّله أو آخره"
+    if "\\" in p:
+        return "فيه شرطةٌ عكسيّة — المساراتُ بشرطةٍ مائلة، مثل build/patch_x.py"
+    if p.startswith("/") or re.match(r"[A-Za-z]:", p):   # ‏C:/… مطلقٌ ولو قُرئ على لينكس
+        return "مطلق — اكتبه من جذر المستودع، مثل build/patch_x.py"
+    if p.endswith("/"):
+        return "ينتهي بشرطةٍ مائلة — احذفها"
+    parts = p.split("/")
+    if "" in parts:
+        return "فيه شرطتان متتاليتان"
+    if any(x in (".", "." * 2) for x in parts):
+        return f"فيه جزءٌ «.» أو «{'.' * 2}» — اكتبه من جذر المستودع مباشرة"
+    return None
+
+
+def _declaration_problems(declared, root):
+    """مشكلاتُ التصريح: ‏`{اسم: (موضوع، مراجع، نمط)}` ⇒ [سطر]، كلٌّ يبدأ بموضع تسجيل الفحص فيُنقَر إليه."""
+    probs = []
+    for name, (subject, reads, pattern) in declared.items():
+        def bad(why):
+            probs.append(f"{_check_at(name)}  «{name}»: {why}")
+        if subject and pattern:
+            bad("موضوعٌ ونمطٌ معًا — الموضوعُ ملفٌّ واحد، والنمطُ شرطٌ على ملفّاتٍ كثيرة؛ اختر أحدَهما")
+        if reads and not (subject or pattern):
+            bad("مراجعُ بلا موضوعٍ ولا نمط — أضِف subject= (الملفّ الذي يُصلَح) أو pattern=")
+        for role, p in [("الموضوع", subject)] * bool(subject) + [("المرجع", r) for r in reads] + \
+                [("النمط", pattern)] * bool(pattern):
+            why = _shape(p)
+            if why:
+                bad(f"{role} «{p}» {why}")
+                continue
+            if p.split("/")[0] == ".upstream":
+                bad(f"{role} «{p}» تحت .upstream الغائبِ في CI — اقرأه بـ_upstream(...) ولا تصرّح به")
+                continue
+            if role == "النمط":
+                if "[" in p or "]" in p:
+                    bad(f"النمطُ «{p}» فيه أقواس — حروفُ البدل * و? و** وحدها")
+                    continue
+                if any("**" in x and x != "**" for x in p.split("/")):
+                    bad(f"النمطُ «{p}»: ** جزءٌ كاملٌ وحده، مثل a/**/b.md أو a/**")
+                    continue
+                if not _WILD.search(p):
+                    bad(f"النمطُ «{p}» بلا حرفِ بدل — ملفٌّ واحدٌ موضوع: subject=\"{p}\"")
+                    continue
+                files, why = _pattern_files(root, p)
+                if why:
+                    bad(f"النمطُ «{p}»: {why}")
+                elif not files:
+                    bad(f"النمطُ «{p}» لا يطابق ملفًّا — نُقلت ملفّاتُه، أو في النمط خطأ")
+                elif len(files) == 1:
+                    bad(f"النمطُ «{p}» يطابق ملفًّا واحدًا — فهو موضوع: subject=\"{files[0]}\"")
+                continue
+            if _WILD.search(p):
+                bad(f"{role} «{p}» فيه حرفُ بدل — النمطُ في pattern= وحده")
+                continue
+            kind, real = _exact_path(root, p)
+            if kind is None:
+                bad(_missing(f"{role} «{p}»", real))
+            elif role == "الموضوع" and kind != "file":
+                bad(f"الموضوعُ «{p}» مجلّد — الموضوعُ ملفّ؛ وشرطٌ على كلّ ملفٍّ فيه نمط: pattern=\"{p}/*\"")
+    return probs
+
+
+@check("تصريحاتُ الفحوص بما تحرسه صحيحة: مساراتٌ موجودةٌ بحالة أحرفها، والموضوعُ ملفٌّ بلا نمط، والنمطُ يطابق ملفّين [TST-04]")
+def _declarations_valid():
+    probs = _declaration_problems(core._DECLARED, ROOT)
+    assert not probs, "تصريحاتٌ لا تقابل المستودع:\n    " + "\n    ".join(probs)
+    # ‏شاهدٌ موجب: بلا تصريحٍ واحد لا يقيس الفحصُ شيئًا.
+    assert core._DECLARED, "لا فحصَ يصرّح بما يحرسه — ‏`--where` لا يجد إلّا بالاسم"
+
+
+def _l0_unshuffled(texts):
+    """‏`{مسارُ ملفّ سير العمل: نصُّه}` ⇒ (أوامرُ L0 فيه، ما لا يُخلط منها). كلُّ أمرٍ بين ‏`&&` و`||` و`;` و`|`
+    يُحكم عليه وحده، وما بعد `#` في أوّل السطر أو بعد مسافة تعليقٌ لا وسيط (‏`echo "#x"` ليس تعليقًا).
+    - **يُعَدّ تشغيلًا لـ L0:** ‏`python` (‏`python3`، `python3.12`) أو `py`، في أوّل الأمر أو بعد مسافةٍ أو `/` أو `(`
+      أو `&` أو علامةِ اقتباس (‏`VAR=1 python`، `timeout 900 python`، `.venv/bin/python`، `bash -c "python …"`)،
+      بأيّ رايةٍ قبل الملفّ (‏`-X utf8`)، يشغّل lint_patchers.py بأيّ مسار — في `run:` على سطره، أو داخل كتلة
+      ‏`run: |`، أو بعد `cd … &&`. وعلاماتُ الاقتباس والأقواسُ حول الوسائط تُنزع (‏`--shuffle"`، `5'`).
+    - **لا يُعَدّ:** ‏`-m` في أيّ موضعٍ قبل الملفّ (‏`python -m pytest …`، `-mpytest`)، و`cat x.py lint_patchers.py`
+      (قبل `py` نقطة)، و`--where` و`--help` (لا يشغّلان الفحوص).
+    - **لا يُرى:** مفسّرٌ في متغيّر (‏`"$PY" …lint_patchers.py`): الشاهدُ ‏`len(runs) >= 3` يمسك غيابَ الخطوات
+      القائمة، لا خطوةً جديدةً بهذه الصيغة.
+    ويُخلط إن حمل ‏`--shuffle` بلا بذرةٍ بعده: البذرةُ الثابتة تعيد الترتيبَ نفسَه كلَّ مرّة."""
+    runs, bad = [], []
+    for wf, text in texts.items():
+        for i, ln in enumerate(text.splitlines(), 1):
+            s = ln.strip()
+            for cmd in re.split(r"&&|\|\||;|\|", re.split(r"(?:^|\s)#", s, 1)[0]):
+                m = re.search(r"(?:^|[\s/(&\x22\x27`])(?:python[\d.]*|py)(?:\.exe)?\s+(.*?)\blint_patchers\.py\b(.*)$", cmd)
+                if not m or any(a.startswith("-m") for a in m.group(1).split()):
+                    continue
+                args = [a.strip("\x22\x27`()") for a in m.group(2).split()]  # bash -c "… --shuffle"
+                if {"--where", "-h", "--help"} & set(args):
+                    continue
+                at = f"{wf}:{i}"
+                runs.append(at)
+                if "--shuffle" not in args:
+                    bad.append(f"{at}  بلا --shuffle: {s}")
+                elif args.index("--shuffle") + 1 < len(args) and args[args.index("--shuffle") + 1].isdigit():
+                    bad.append(f"{at}  ببذرةٍ ثابتة: {s}")
+    return runs, bad
+
+
+@check("كلُّ خطوةٍ في CI تشغّل L0 تشغّله مخلوطًا ببذرةٍ جديدة (‏--shuffle بلا بذرة) [TST-04]",
+       pattern=".github/workflows/*")
+def _ci_runs_l0_shuffled():
+    """خطوةٌ تشغّل L0 مرتّبًا تُخفي فحصًا يعتمد على ما قبله؛ وببذرةٍ ثابتة تعيد الترتيبَ نفسَه كلَّ مرّة."""
+    texts = {f: _read(os.path.join(ROOT, *f.split("/"))) for f in _pattern_files(ROOT, ".github/workflows/*")[0]}
+    runs, bad = _l0_unshuffled(texts)
+    # ‏شاهدٌ موجب: خطوةُ الفحص السريع، وخطوتا البناء (العاديّةُ وعلى المنبع).
+    assert len(runs) >= 3, f"‏{len(runs)} أوامرَ فقط تشغّل L0 في CI — تغيّرت صيغتُها؟ {runs}"
+    assert not bad, "أوامرُ تشغّل L0 بلا خلط:\n    " + "\n    ".join(bad)
+
+
 # ───────────────────────── المشغّل ─────────────────────────
 def _check_at(name):
     """⇒ «المسار:السطر» لنداء `check(...)` الذي سجّل الفحص، من جذر المستودع وبشرطةٍ مائلة `/` على كلّ نظام:
@@ -10261,10 +10463,23 @@ def _check_at(name):
     return f"{os.path.relpath(path, ROOT).replace(os.sep, '/') if path else mod}:{line}"
 
 
+def _declared_lines(name):
+    """سطورُ ما صرّح الفحصُ أنّه يحرسه، أو []: كلٌّ يبدأ بالمسار (أوّلُ حرفٍ قويٍّ فيه لاتينيّ فلا تقلب الطرفيّةُ
+    العربيّةُ السطر) ثمّ دورُه بين قوسين، بترتيب `--where`: الموضوع، ثمّ المراجع، ثمّ النمط — يعرف قارئُ ❌ منها أيَّ
+    ملفٍّ يفتح."""
+    d = core._DECLARED.get(name)
+    if not d:
+        return []
+    subject, reads, pattern = d
+    return ([f"{subject}  (الموضوع)"] if subject else []) + \
+        ([f"{'  ·  '.join(reads)}  (المراجع)"] if reads else []) + ([f"{pattern}  (النمط)"] if pattern else [])
+
+
 def _fail_lines(name, e):
     """سطورُ فحصٍ فشل: اسمُه، ثمّ موضعُه وحدَه على سطره (‏`← المسار:السطر`، أوّلُ حرفٍ قويٍّ فيه لاتينيّ فلا
-    تقلبه الطرفيّةُ العربيّة، ويُنقَر)، ثمّ الخطأ."""
-    return f"  ❌ {name}\n       ← {_check_at(name)}\n       {type(e).__name__}: {e}"
+    تقلبه الطرفيّةُ العربيّة، ويُنقَر)، ثمّ ما صرّح أنّه يحرسه سطرًا لكلّ دور، ثمّ الخطأ."""
+    return (f"  ❌ {name}\n       ← {_check_at(name)}\n" + "".join(f"       {x}\n" for x in _declared_lines(name))
+            + f"       {type(e).__name__}: {e}")
 
 
 def _silent_lines(name):
@@ -10363,45 +10578,148 @@ def _where_home(path, root=None):
 NEAR_SHOWN = 5   # ‏فحوصٌ قريبةٌ تُعرض قبل اقتراح موضعٍ جديد
 
 
-def _where(needle=""):
-    """‏`--where [نصّ]`: موضعُ كلِّ فحصٍ يحوي اسمُه أو مسارُه النصَّ، واسمُه — بلا تشغيل؛ وبلا نصٍّ الفحوصُ
-    كلُّها. لا فحصَ ⇒ ‎1‎، ونصٌّ يشبه مسارًا (فيه `/` أو `\\` أو ينتهي بـ`.py`) يُطبَع معه ما يقاربه من فحوصٍ
-    باسم ملفّه، ثمّ أين يسكن فحصٌ جديدٌ له."""
-    key = _where_key(needle)
+def _where_path(needle, root=None):
+    """النصُّ كما يُكتب مسارًا من جذر المستودع: بشرطةٍ مائلة، بلا `./` في أوّله، والمطلقُ تحت الجذر نسبيّ — فيجد
+    ‏`--where ./site` والمسارُ المنسوخُ من المستكشف ما يجده `--where site`."""
+    root = root or ROOT
+    s = needle.strip().replace("\\", "/")
+    if os.path.isabs(s):
+        full, top = os.path.normcase(os.path.abspath(s)), os.path.normcase(os.path.abspath(root))
+        if full.startswith(top + os.sep) or full == top:
+            s = os.path.relpath(os.path.abspath(s), root).replace(os.sep, "/")
+    while s.startswith("./"):
+        s = s[2:]
+    return s
+
+
+def _declared_hits(needle, root=None):
+    """⇒ [(الدور، الموضع، الاسم، المسارُ المصرَّحُ به الذي قابله)] لفحوصٍ صرّحت بمسارٍ يقابل `needle`: هو نفسُه، أو
+    مجلّدٌ فوقه، أو ملفٌّ تحته. واسمٌ وحده (بلا `/`) يقابل جزءًا كاملًا من المسار المصرَّح به، وآخرَه بامتداده أو
+    بدونه (‏`mihrab-themes`، `package.json`، `gen_icons`)، ومن النمط مجلّدًا في جزئه الثابت أو ملفًّا موجودًا
+    يطابقه؛ ومن مراجع الفحص يُطبَع واحد: ما قابله الاسمُ جزءًا كاملًا مقدَّمٌ على ما قابله جذرَ اسمِ ملفّ
+    (‏`build` ⇒ `build/lib/urls.py` لا `site/build.py`).
+    ولكلّ فحصٍ دورٌ واحد، أوّلُ ما يصدق: «موضوع» إن قابل موضوعُه، ثمّ «نمط» إن طابق نمطُه (أو وقع المسارُ فوق
+    مجلّده الثابت، أو كان مجلّدًا تحته والنمطُ فيه `**`)، ثمّ «مرجع». ‏`root` جذرُ المستودع (للاختبار). وتُطبَع:
+    الموضوع، ثمّ المرجع، ثمّ النمط — ما يُصلَح فيه الملفُّ أوّلًا، ثمّ ما يقرؤه، ثمّ القواعدُ العامّةُ التي تشمله
+    مع غيره."""
+    root = root or ROOT
+    real = _where_path(needle, root)
+    key = _where_key(real).strip("/")
+    if not key:
+        return []
+    bare = "/" not in key
+    found = {}
+
+    def files(pattern):
+        if pattern not in found:
+            found[pattern] = _pattern_files(root, pattern)[0]
+        return found[pattern]
+
+    def last(p):
+        tail = p.rsplit("/", 1)[-1]
+        return tail == key or tail.split(".")[0] == key
+
+    def related(path, stem=True):
+        p = _where_key(path)
+        return (p == key or p.startswith(key + "/") or key.startswith(p + "/")
+                or bare and (key in p.split("/") or stem and last(p)))
+
+    def matches(pattern):
+        pat = _where_key(pattern)
+        head = _WILD.split(pat, 1)[0]
+        fixed = head.rsplit("/", 1)[0] if "/" in head else ""
+        # ‏مجلّدٌ تحت الجزء الثابت من نمطٍ فيه `**` قد يحوي ما يطابقه؛ وملفٌّ لا يطابقه ليس منه.
+        under = ("**" in pat and (not fixed or key.startswith(fixed + "/")) and _shape(real.rstrip("/")) is None
+                 and real.split("/")[0] not in (".git", ".upstream", "node_modules")
+                 and os.path.isdir(os.path.join(root, real)))
+        if bare:
+            return under or key in fixed.split("/") or any(last(_where_key(f)) for f in files(pattern))
+        return bool(_glob_re(pat).fullmatch(key)) or fixed == key or fixed.startswith(key + "/") or under
+    out = {"موضوع": [], "مرجع": [], "نمط": []}
+    for n, _ in _checks:
+        d = core._DECLARED.get(n)
+        if not d:
+            continue
+        subject, reads, pattern = d
+        hit = (("موضوع", subject) if subject and related(subject) else ("نمط", pattern) if pattern and matches(pattern)
+               else next((("مرجع", r) for r in sorted(reads, key=lambda r: not related(r, False)) if related(r)),
+                         None))
+        if hit:
+            out[hit[0]].append((hit[0], _check_at(n), n, hit[1]))
+    return out["موضوع"] + out["مرجع"] + out["نمط"]
+
+
+def _where(needle="", root=None):
+    """‏`--where [نصّ]`، بلا تشغيل: أوّلًا كلُّ فحصٍ صرّح بالمسار، ‏`الموضع  [الدور]  الاسم` (ولاسمٍ وحده ‏`[الدور:
+    المسارُ الذي قابله]`، فلا يُظنّ `package.json` الجذرِ ما يحرسه فحصُ حزمة اللغة)؛ ثمّ كلُّ فحصٍ يحوي اسمُه أو
+    مسارُه النصَّ ولم يُطبَع (موسومًا ‏`[بالاسم]` إن سبقه ما صرّح)؛ وبلا نصٍّ الفحوصُ كلُّها. لا فحصَ ⇒ ‎1‎.
+    ونصٌّ يشبه مسارًا (فيه `/` أو `\\` أو ينتهي بـ`.py`) ولا فحصَ موضوعُه هو: تُطبع الفحوصُ القريبةُ التي تذكر اسمَ
+    ملفّه ولم تُطبَع، ثمّ أين يسكن فحصٌ جديدٌ له — على stderr، بعد ما على stdout. ‏`root` جذرُ المستودع (للاختبار)."""
+    key = _where_key(_where_path(needle, root))
+    bare = "/" not in key.strip("/")
+    declared = _declared_hits(needle, root) if needle.strip() else []
+    shown = {n for _r, _a, n, _p in declared}
+    for role, at, n, path in declared:
+        print(f"{at}  [{role}: {path}]  {n}" if bare else f"{at}  [{role}]  {n}")
+    tag = "  [بالاسم]" if declared else ""
     hits = [(at, n) for n, at in ((n, _check_at(n)) for n, _ in _checks)
-            if key in _where_key(n) or key in _where_key(at)]
+            if n not in shown and (key in _where_key(n) or key in _where_key(at))]
     for at, n in hits:
-        print(f"{at}  {n}")
+        print(f"{at}{tag}  {n}")
+    hits += [(at, n) for _r, at, n, _p in declared]
+    sys.stdout.flush()   # ‏في أنبوب: ما على stderr بعد النتائج لا قبلها
     if not hits:
-        print(f"لا فحصَ يحوي اسمُه أو مسارُه «{needle}»", file=sys.stderr)
-        if "/" in needle or "\\" in needle or needle.endswith(".py"):
-            # ‏فحصٌ قائمٌ قد يذكر الملفَّ باسمه وحده (‏`patches/manifest.py` ⇐ `manifest.py`): يُعرَض قبل الاقتراح،
-            # فلا يُنشأ ملفٌّ ثانٍ لمجالٍ له فحص.
-            # ‏ولا تُعرض حين يُرفَض المسار (فارغ، خارج المستودع، داخل lint_checks/): لا يُؤمَر المطوّرُ بأمرين.
-            home, line, real = _where_home(needle)
-            stem = _where_key(needle).rstrip("/").rsplit("/", 1)[-1].split(".")[0]
-            near = [(at, n) for n, at in ((n, _check_at(n)) for n, _ in _checks)
-                    if home and len(stem) >= 3 and (stem in _where_key(n) or stem in _where_key(at))]
-            # ‏ما يذكر مجلّداتِ المسار أوّلًا، وخمسةٌ وحدها فيبقى سطرُ الاقتراح في الشاشة الأولى.
-            dirs = [d for d in _where_key(real or "").split("/")[:-1] if d]
-            near.sort(key=lambda h: -sum(d in _where_key(h[0] + " " + h[1]) for d in dirs))
-            if near:
-                print(f"فحوصٌ قريبةٌ تذكر «{stem}» — أضِف إليها إن كانت تحرس ما تريد، قبل أن تنشئ ملفًّا جديدًا:",
-                      file=sys.stderr)
-                for at, n in near[:NEAR_SHOWN]:
-                    print(f"  {at}  {n}", file=sys.stderr)
-                if len(near) > NEAR_SHOWN:
-                    print(f"  و‎{len(near) - NEAR_SHOWN}‎ غيرُها: --where {stem}", file=sys.stderr)
-            if home:
-                print(f"فحصٌ جديدٌ لـ{real} يسكن {home}؛ ثمّ أضِف `{line}` في tests/static/lint_patchers.py "
-                      "(انظر tests/README.md: «أضِف فحصًا»)", file=sys.stderr)
-            else:
-                print(f"لا موضعَ يُقترح: {line}", file=sys.stderr)
+        print(f"لا فحصَ صرّح بالمسار ولا يحوي اسمُه أو مسارُه «{needle}»", file=sys.stderr)
+    path_like = "/" in needle or "\\" in needle or needle.endswith(".py")
+    if path_like and not any(r == "موضوع" for r, _a, _n, _p in declared):
+        # ‏فحصٌ قائمٌ قد يذكر الملفَّ باسمه وحده (‏`patches/manifest.py` ⇐ `manifest.py`) ولم يصرّح به بعد: يُعرَض قبل
+        # الاقتراح، فلا يُنشأ ملفٌّ ثانٍ لمجالٍ له فحص. ولا يُعرَض حين يُرفَض المسار (فارغ، خارج المستودع، داخل
+        # lint_checks/): لا يُؤمَر المطوّرُ بأمرين.
+        home, line, real = _where_home(needle, root)
+        printed = {n for _a, n in hits}
+        stem = _where_key(needle).rstrip("/").rsplit("/", 1)[-1].split(".")[0]
+        near = [(at, n) for n, at in ((n, _check_at(n)) for n, _ in _checks)
+                if home and len(stem) >= 3 and (stem in _where_key(n) or stem in _where_key(at)) and n not in printed]
+        # ‏ما يذكر مجلّداتِ المسار أوّلًا، وخمسةٌ وحدها فيبقى سطرُ الاقتراح في الشاشة الأولى.
+        dirs = [d for d in _where_key(real or "").split("/")[:-1] if d]
+        near.sort(key=lambda h: -sum(d in _where_key(h[0] + " " + h[1]) for d in dirs))
+        if near:
+            print(f"فحوصٌ قريبةٌ تذكر «{stem}» — أضِف إليها إن كانت تحرس ما تريد، قبل أن تنشئ ملفًّا جديدًا:",
+                  file=sys.stderr)
+            for at, n in near[:NEAR_SHOWN]:
+                print(f"  {at}  {n}", file=sys.stderr)
+            if len(near) > NEAR_SHOWN:
+                print(f"  و‎{len(near) - NEAR_SHOWN}‎ غيرُها: --where {stem}", file=sys.stderr)
+        if home:
+            if any(r == "نمط" for r, _a, _n, _p in declared):
+                print("إن كان شرطُك على كلّ ملفّات النمط فأضِفه إلى فحص [نمط] أعلاه؛ وإلّا:", file=sys.stderr)
+            # ‏ما يُنسخ أو يُنقر على سطرٍ وحده يبدأ بحرفٍ لاتينيّ، بلا علامات اتّجاه.
+            ph = re.search(r"<[^>]+>", line)   # ‏عنصرٌ نائبٌ يُقرأ تنبيهُه قبل السطرين اللذين يُنسخان
+            note = f" (ضع الاسمَ مكان {ph.group(0)} في السطرين)" if ph else ""
+            print(f"فحصٌ جديدٌ للمسار {real} يسكن{note}:\n  {home}\n"
+                  "وسطرُ استيراده في tests/static/lint_patchers.py (انظر tests/README.md: «أضِف فحصًا»):\n"
+                  f"  {line}", file=sys.stderr)
+        elif not hits:
+            print(f"لا موضعَ يُقترح: {line}", file=sys.stderr)
     return 0 if hits else 1
 
 
-def main():
+def _replay(seed):
+    """سطرُ الأمر الذي يعيد ترتيبَ `seed` نفسَه، يُنسخ كما هو — بنسخة بايثون نفسها: خوارزميّةُ الخلط قد تتغيّر بين
+    نسخها."""
+    return ("python tests/static/lint_patchers.py" + (" --require-upstream" if REQUIRE_UPSTREAM else "")
+            + f" --shuffle {seed}")
+
+
+def main(seed=None):
+    """يشغّل الفحوص بترتيب تسجيلها؛ ومع `seed` (‏`--shuffle`) بترتيبٍ مخلوطٍ بها، تُطبع في الرأس وفي الخلاصة مع
+    الأمر الذي يعيدها — فحصٌ يحمرّ مخلوطًا ويخضرّ مرتّبًا يعتمد على ما تركه فحصٌ قبله. الخلطُ على نسخة: قائمةُ
+    التسجيل (‏`_checks`) يقرؤها حارسُ ترتيب الوحدات فلا تُمسّ."""
     print("═══ L0: فحص ساكن لطبقة الرقعة ═══")
+    order = list(_checks)
+    if seed is not None:
+        random.Random(seed).shuffle(order)
+        print(f"  🔀 ترتيبٌ مخلوطٌ ببذرة {seed} — أعِده بـ:\n       {_replay(seed)}")
     is_tracked, asserts_of = _witness_tracker()
     failed = 0
     silent, needless = [], []
@@ -10428,7 +10746,7 @@ def main():
 
     mon.register_callback(tool, mon.events.LINE, _line)
     try:
-        for name, fn in _checks:
+        for name, fn in order:
             hit.clear()
             before = len(_upstream_skips)
             mon.restart_events()
@@ -10455,6 +10773,9 @@ def main():
         mon.register_callback(tool, mon.events.LINE, None)
         mon.free_tool_id(tool)
     print(f"─── {len(_checks) - failed}/{len(_checks)} نجحت ───")
+    if seed is not None:
+        # ‏والبذرةُ في الخلاصة أيضًا: سجلُّ CI طويل، والرأسُ بعيدٌ عن ❌.
+        print(f"  🔀 بذرة {seed} — الترتيبُ نفسُه بـ:\n       {_replay(seed)}")
     if _upstream_skips:
         print(f"  ⏭️  لم يُقَس لغياب `.upstream`: {len(dict.fromkeys(_upstream_skips))} — "
               "يُقاس في وظيفة البناء بعد build.sh (MIHRAB_REQUIRE_UPSTREAM=1)")
@@ -10472,26 +10793,48 @@ def main():
     return 1 if (failed or silent or stale or needless) else 0
 
 
-USAGE = """الاستعمال: python tests/static/lint_patchers.py [--require-upstream] [--where [نصّ]]
-  بلا وسيط             يشغّل فحوصَ L0 كلَّها
+USAGE = """الاستعمال: python tests/static/lint_patchers.py [--require-upstream] [--shuffle [بذرة] | --where [نصّ]]
+  بلا وسيط             يشغّل فحوصَ L0 كلَّها بترتيب تسجيلها
   --require-upstream   غيابُ ‎.upstream‎ عطبٌ لا تخطٍّ (كـMIHRAB_REQUIRE_UPSTREAM=1)
-  --where [نصّ]        موضعُ كلِّ فحصٍ يحوي اسمُه أو مسارُه النصَّ (التشكيلُ لا يلزم، وبمسار المستودع)، بلا تشغيل؛
-                       وبلا نصٍّ الفحوصُ كلُّها، ولمسارٍ بلا فحصٍ أين يسكن فحصُه الجديد
+  --shuffle [بذرة]     يشغّلها بترتيبٍ مخلوط، وبلا بذرةٍ تُختار واحدةٌ عشوائيًّا؛ والبذرةُ عددٌ غيرُ سالبٍ بأرقامٍ
+                       لاتينيّة، تُطبع في الرأس والخلاصة مع أمرٍ يعيدها — يكشف فحصًا يعتمد على ما قبله. وCI يشغّل
+                       L0 هكذا دائمًا
+  --where [نصّ]        بلا تشغيل: الفحوصُ التي صرّحت بالمسار ‏[موضوع]/[مرجع]/[نمط]، ثمّ ما يحوي اسمُه أو مسارُه
+                       النصَّ ‏[بالاسم] (التشكيلُ لا يلزم)؛ ولاسمِ ملفٍّ وحده يُطبع المسارُ الذي قابله. وبلا نصٍّ
+                       الفحوصُ كلُّها؛ ولمسارٍ لا فحصَ موضوعُه أين يسكن فحصُه الجديد. لا فحصَ ⇒ خروجٌ بـ1. ولا يجتمع
+                       مع ‎--shuffle‎
   -h, --help           هذه الرسالة"""
 
 
 def _cli(argv):
-    """⇒ ‏("main"|"where"|"help"|"usage"، الوسيط). ‏`--require-upstream` يقرؤه core من `sys.argv`، فيُقبَل هنا
-    ويُترَك له؛ ووسيطٌ مجهولٌ يوقف بدلَ أن يشغّل L0 كلَّه (‏`--wher` كانت ستأخذ ثلاث دقائق بصمت)."""
-    args = [a for a in argv if a != "--require-upstream"]
+    """⇒ ‏("main"، البذرة أو None) أو ("where"، النصّ) أو ("help"، None) أو ("usage"، السبب). ‏`--require-upstream`
+    يقرؤه core من `sys.argv`، فيُقبَل هنا ويُترَك له؛ ووسيطٌ مجهولٌ يوقف بسببه بدلَ أن يشغّل L0 كلَّه (‏`--wher`
+    كانت ستأخذ ثلاث دقائق بصمت). و`--shuffle` بلا بذرةٍ ⇒ بذرةٌ عشوائيّةٌ تُختار هنا فتُطبع ويُعاد بها الترتيب.
+    وعلامتا الاتّجاه تُنزعان من كلّ وسيط: تُنسخان خفيّتين مع نصٍّ من رسالةٍ عربيّة."""
+    args = [a.replace("\u200e", "").replace("\u200f", "") for a in argv]
+    args = [a for a in args if a != "--require-upstream"]
     if not args:
         return "main", None
-    if args[0] in ("-h", "--help") and len(args) == 1:
-        return "help", None
+    if "--shuffle" in args and "--where" in args:
+        return "usage", "لا يجتمع --shuffle مع --where: الثاني لا يشغّل الفحوص"
+    if args[0] == "--shuffle":
+        if len(args) == 1:
+            return "main", random.SystemRandom().randrange(1, 10 ** 6)
+        if len(args) > 2:
+            return "usage", f"وسيطٌ زائدٌ بعد البذرة: {args[2]}"
+        if args[1].isascii() and args[1].isdigit():
+            return "main", int(args[1])
+        if args[1].isdigit():
+            return "usage", f"البذرةُ بأرقامٍ لاتينيّة، لا «{args[1]}»؛ مثلًا:\n  python tests/static/lint_patchers.py --shuffle 3"
+        return "usage", f"البذرةُ عددٌ غيرُ سالبٍ بأرقامٍ لاتينيّة، لا «{args[1]}»؛ مثلًا:\n  python tests/static/lint_patchers.py --shuffle 3"
+    if args[0] in ("-h", "--help"):
+        return ("help", None) if len(args) == 1 else ("usage", f"وسيطٌ زائدٌ بعد {args[0]}: {args[1]}")
     if args[0] == "--where":
+        if args[1:] in (["-h"], ["--help"]):
+            return "help", None
         # ‏كلماتٌ بلا علامتَي اقتباس نصٌّ واحد: ‏`--where رقعة المنبع` كما يُكتب.
         return "where", " ".join(args[1:])
-    return "usage", args[0]
+    return "usage", f"وسيطٌ غيرُ مفهوم: {args[0]}"
 
 
 if __name__ == "__main__":
@@ -10500,6 +10843,6 @@ if __name__ == "__main__":
         print(USAGE)
         sys.exit(0)
     if _what == "usage":
-        print(f"وسيطٌ غيرُ مفهوم: {_arg}\n{USAGE}", file=sys.stderr)
+        print(f"{_arg}\n{USAGE}", file=sys.stderr)
         sys.exit(2)
-    sys.exit(_where(_arg) if _what == "where" else main())
+    sys.exit(_where(_arg) if _what == "where" else main(_arg))

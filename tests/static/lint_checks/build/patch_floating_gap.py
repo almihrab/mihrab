@@ -19,7 +19,9 @@ from lint_checks.core import ROOT, _read, check
 FLOATING_GAP_DESIGN_PX = 10
 
 
-@check("فجوةُ البطاقات: المُرقِّعُ على اللقطة يكتب التصميمَ في المواضع السبعة ولا يمسّ غيرها، ويرفض الصيغةَ القديمة")
+@check("فجوةُ البطاقات: المُرقِّعُ على اللقطة يكتب التصميمَ في المواضع السبعة ولا يمسّ غيرها، ويرفض الصيغةَ القديمة",
+       subject="build/patch_floating_gap.py",
+       reads=["tests/apply/snapshot", "extensions/mihrab-themes/package.json"])
 def _floating_gap_output():
     """يُشغَّل المُرقِّعُ على نسخةٍ من لقطة L1 ويُقرأ **ما كتبه** سطرًا سطرًا.
 
