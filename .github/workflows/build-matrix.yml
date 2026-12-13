@@ -87,6 +87,7 @@ jobs:
           python tests/docs/test_checks_catalog.py
           node --test tests/meta/dump_norm.test.mjs
           node --test tests/meta/changed.test.mjs
+          node --test tests/meta/baseline_plan.test.mjs
           node --test tests/runtime/ty02.test.mjs
           node --test tests/runtime/ports.test.mjs
 
@@ -232,6 +233,7 @@ jobs:
           python tests/docs/test_checks_catalog.py
           node --test tests/meta/dump_norm.test.mjs
           node --test tests/meta/changed.test.mjs
+          node --test tests/meta/baseline_plan.test.mjs
           node --test tests/runtime/ty02.test.mjs
           node --test tests/runtime/ports.test.mjs
 

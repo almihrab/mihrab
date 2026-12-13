@@ -1,0 +1,172 @@
+[
+  {
+    "id": "tst08-baseline-before-prepare",
+    "guardFile": "tests/meta/baseline_plan.test.mjs",
+    "guard": "node --test tests/meta/baseline_plan.test.mjs",
+    "file": "tests/meta/baseline_plan.mjs",
+    "old": "      if (!io.prepare(m)) continue;\n",
+    "new": "",
+    "expect": "مُتخطّاة",
+    "why": "[TST-08] مُصابٌ مُتخطًّى (منبعٌ غائب، وسمٌ متكرّر) يُشغِّل الأساسَ ويُزرَع."
+  },
+  {
+    "id": "tst08-basered-uncounted",
+    "guardFile": "tests/meta/baseline_plan.test.mjs",
+    "guard": "node --test tests/meta/baseline_plan.test.mjs",
+    "file": "tests/meta/baseline_plan.mjs",
+    "old": "io.baseRed(m, base); baseReds++; slot = null; continue; }",
+    "new": "io.baseRed(m, base); slot = null; continue; }",
+    "expect": "أساسٌ أحمر",
+    "why": "[TST-08] عددُ «الطريقة القديمة» في سطر ⏱️ ينقص أساسَ كلِّ مُصابٍ احمرّ أساسُه."
+  },
+  {
+    "id": "tst08-cache-by-command",
+    "guardFile": "tests/meta/baseline_plan.test.mjs",
+    "guard": "node --test tests/meta/baseline_plan.test.mjs",
+    "file": "tests/meta/baseline_plan.mjs",
+    "old": "if (!slot || slot.cmd !== cmd) {",
+    "new": "if (!slot) {",
+    "expect": "تبدُّلُ الأمر",
+    "why": "[TST-08] الأساسُ لا يُعاد بتبدُّل الأمر: أساسُ حارسٍ يُوثَق به لحارسٍ آخر."
+  },
+  {
+    "id": "tst08-classify-sec-ignored",
+    "guardFile": "tests/meta/baseline_plan.test.mjs",
+    "guard": "node --test tests/meta/baseline_plan.test.mjs",
+    "file": "tests/meta/baseline_plan.mjs",
+    "old": "const miss = m.sec ? secMiss(res.trace, m.sec, m.expect) : \"\";",
+    "new": "const miss = \"\";",
+    "expect": "classify",
+    "why": "[TST-08] ‏sec لا يُقاس: أحمرُ في قسمٍ آخرَ بالنصّ نفسه يُقرأ قتلًا."
+  },
+  {
+    "id": "tst08-classify-timeout-red",
+    "guardFile": "tests/meta/baseline_plan.test.mjs",
+    "guard": "node --test tests/meta/baseline_plan.test.mjs",
+    "file": "tests/meta/baseline_plan.mjs",
+    "old": "if (res.code === null) return { outcome: \"timeout\" };",
+    "new": "",
+    "expect": "classify",
+    "why": "[TST-08] الانقطاعُ (‏code null) يُقرأ أحمرَ فيُحسَب قتلًا أو سببًا آخر."
+  },
+  {
+    "id": "tst08-classify-whole-output",
+    "guardFile": "tests/meta/baseline_plan.test.mjs",
+    "guard": "node --test tests/meta/baseline_plan.test.mjs",
+    "file": "tests/meta/baseline_plan.mjs",
+    "old": "failureText(res.out).includes(m.expect)",
+    "new": "res.out.includes(m.expect)",
+    "expect": "classify",
+    "why": "[TST-08] ‏expect يُبحث في الخرج كلِّه: اسمُ فحصٍ ناجحٍ يحمله يُقرأ قتلًا."
+  },
+  {
+    "id": "tst08-content-ignored",
+    "guardFile": "tests/meta/baseline_plan.test.mjs",
+    "guard": "node --test tests/meta/baseline_plan.test.mjs",
+    "file": "tests/meta/baseline_plan.mjs",
+    "old": "const h = hash && xy !== \"!!\" ? hash(path) : \"\";",
+    "new": "const h = \"\";",
+    "expect": "المحتوى",
+    "why": "[TST-08] البصمةُ بالحالة وحدها: تعديلٌ ثانٍ لملفٍّ معدَّلٍ أصلًا (فرعُ عملٍ) لا يُرى، فيُوثَق بأساسٍ قديم."
+  },
+  {
+    "id": "tst08-content-of-ignored",
+    "guardFile": "tests/meta/baseline_plan.test.mjs",
+    "guard": "node --test tests/meta/baseline_plan.test.mjs",
+    "file": "tests/meta/baseline_plan.mjs",
+    "old": "const h = hash && xy !== \"!!\" ? hash(path) : \"\";",
+    "new": "const h = hash ? hash(path) : \"\";",
+    "expect": "المحتوى",
+    "why": "[TST-08] يُقرأ محتوى المتجاهَل (‏build/ و.upstream مجلّدات) — قراءةُ مجلّدٍ ضخمٍ أو فاشلة لكلّ مُصاب."
+  },
+  {
+    "id": "tst08-each-fingerprints",
+    "guardFile": "tests/meta/baseline_plan.test.mjs",
+    "guard": "node --test tests/meta/baseline_plan.test.mjs",
+    "file": "tests/meta/baseline_plan.mjs",
+    "old": "      if (each) continue;\n",
+    "new": "",
+    "expect": "each",
+    "why": "[TST-08] مع --baseline-each يُنادى git status لكلّ مُصابٍ بلا فائدة."
+  },
+  {
+    "id": "tst08-each-ignored",
+    "guardFile": "tests/meta/baseline_plan.test.mjs",
+    "guard": "node --test tests/meta/baseline_plan.test.mjs",
+    "file": "tests/meta/baseline_plan.mjs",
+    "old": "slot = each ? null : { cmd, fp: io.fingerprint() };",
+    "new": "slot = { cmd, fp: io.fingerprint() };",
+    "expect": "each",
+    "why": "[TST-08] ‏--baseline-each لا يُعيد السلوكَ القديم: لا أساسَ قبل كلّ مُصاب."
+  },
+  {
+    "id": "tst08-fingerprint-ignored",
+    "guardFile": "tests/meta/baseline_plan.test.mjs",
+    "guard": "node --test tests/meta/baseline_plan.test.mjs",
+    "file": "tests/meta/baseline_plan.mjs",
+    "old": "} else if (io.fingerprint() !== slot.fp) {",
+    "new": "} else if (false) {",
+    "expect": "بصمةٌ تغيّرت",
+    "why": "[TST-08] بصمةُ الشجرة لا تُقارَن: أثرٌ يتركه مُصابٌ في الشجرة يستهلكه التالي بأساسٍ قديم."
+  },
+  {
+    "id": "tst08-fingerprint-unsorted",
+    "guardFile": "tests/meta/baseline_plan.test.mjs",
+    "guard": "node --test tests/meta/baseline_plan.test.mjs",
+    "file": "tests/meta/baseline_plan.mjs",
+    "old": "return entries.sort().join(\"\\n\")",
+    "new": "return entries.join(\"\\n\")",
+    "expect": "fingerprintOf",
+    "why": "[TST-08] البصمةُ بترتيب git: ترتيبٌ مختلفٌ للمدخلات نفسها يُقرأ تغيّرًا."
+  },
+  {
+    "id": "tst08-group-loses-members",
+    "guardFile": "tests/meta/baseline_plan.test.mjs",
+    "guard": "node --test tests/meta/baseline_plan.test.mjs",
+    "file": "tests/meta/baseline_plan.mjs",
+    "old": "if (!groups.has(m.guard)) groups.set(m.guard, []);",
+    "new": "groups.set(m.guard, []);",
+    "expect": "groupByGuard",
+    "why": "[TST-08] الكتلةُ تفقد مُصاباتها السابقة كلّما ظهر أمرُها ثانيةً."
+  },
+  {
+    "id": "tst08-ignore-prefix-unbounded",
+    "guardFile": "tests/meta/baseline_plan.test.mjs",
+    "guard": "node --test tests/meta/baseline_plan.test.mjs",
+    "file": "tests/meta/baseline_plan.mjs",
+    "old": "p.endsWith(\"/\") ? p : p + \"/\"",
+    "new": "p",
+    "expect": "fingerprintOf",
+    "why": "[TST-08] استثناءُ مجلّد التفريغ بلا حدِّ المسار يستثني dumpster/ أيضًا فلا يُرى أثرُه."
+  },
+  {
+    "id": "tst08-plant-after-red-base",
+    "guardFile": "tests/meta/baseline_plan.test.mjs",
+    "guard": "node --test tests/meta/baseline_plan.test.mjs",
+    "file": "tests/meta/baseline_plan.mjs",
+    "old": "io.baseRed(m, base); baseReds++; slot = null; continue; }",
+    "new": "io.baseRed(m, base); baseReds++; slot = null; }",
+    "expect": "أساسٌ أحمر",
+    "why": "[TST-08] مُصابٌ يُزرَع بعد أساسٍ أحمر فيُحكَم عليه بحارسٍ أحمرَ أصلًا."
+  },
+  {
+    "id": "tst08-rename-split",
+    "guardFile": "tests/meta/baseline_plan.test.mjs",
+    "guard": "node --test tests/meta/baseline_plan.test.mjs",
+    "file": "tests/meta/baseline_plan.mjs",
+    "old": "const orig = /[RC]/.test(xy) ? t[++i] || \"\" : \"\";",
+    "new": "const orig = \"\";",
+    "expect": "المحتوى",
+    "why": "[TST-08] المسارُ القديمُ في النقل يُقرأ مدخلًا مستقلًّا بحالةٍ مبتورة."
+  },
+  {
+    "id": "tst08-trust-after-survived",
+    "guardFile": "tests/meta/baseline_plan.test.mjs",
+    "guard": "node --test tests/meta/baseline_plan.test.mjs",
+    "file": "tests/meta/baseline_plan.mjs",
+    "old": "if (outcome !== \"killed\") {",
+    "new": "if (outcome === \"other\") {",
+    "expect": "كلُّ ما ليس قتلًا",
+    "why": "[TST-08] يُوثَق بالأساس بعد نجاةٍ أو انقطاعٍ أو قسمٍ لم يحمرّ."
+  }
+]
