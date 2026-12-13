@@ -41,6 +41,7 @@ echo
 "$PY" "$HERE/static/test_license.py" || rc=1
 "$PY" "$HERE/static/test_installer_meta.py" || rc=1
 "$PY" "$HERE/static/test_thirdparty_bins.py" || rc=1
+"$PY" "$HERE/static/test_welcome_announcements.py" || rc=1
 echo
 
 # ── معجم عناوين الإعدادات: اختبارٌ سلوكيّ (يصرّف الوحدة ويستدعيها فعلًا) ──

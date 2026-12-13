@@ -91,6 +91,7 @@ patches/
 │  │     patch_walkthrough_dir.py
 │  │     patch_walkthroughs_drop.py
 │  │     patch_welcome_web_entries.py
+│  │     patch_welcome_announcements.py  ← لا طلبَ إعلاناتٍ من الشبكة ولا قسمَ فارغًا [SIGN-04]
 │  ├─ ui/
 │  │     patch_floating_gap.py
 │  │     patch_activitybar_card.py
