@@ -720,6 +720,46 @@
     "why": "خطوةٌ تبحث بـ`--where` تُرفض كأنّها تشغّل L0 مرتّبًا. [TST-04]"
   },
   {
+    "id": "tst04-cli-glued-drops-rest",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        fixed = [x for a in args for x in ([\"--module\", a[9:]] if a == glued else [a])]",
+    "new": "        fixed = [\"--module\", glued[9:]]",
+    "expect": "❌ الوسائط: ‏`--module=x` يقترح الأمرَ كلَّه",
+    "why": "‏`--module=langpack --shuffle 5` يقترح `--module langpack` وحده: من ينسخه يفقد البذرةَ فلا يعيد الترتيبَ الذي قصده. [TST-04]"
+  },
+  {
+    "id": "tst04-cli-glued-empty",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        if glued == \"--module=\":",
+    "new": "        if False:",
+    "expect": "❌ الوسائط: ‏`--module` بلا وحدةٍ يوقف بمثال",
+    "why": "‏`--module=` بلا قيمةٍ يقترح أمرًا ينتهي بـ`--module ` فمن ينسخه يقع في «بلا وحدة». [TST-04]"
+  },
+  {
+    "id": "tst04-cli-glued-empty-usage",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            return \"hint\", _NO_MODULE",
+    "new": "            return \"usage\", _NO_MODULE",
+    "expect": "❌ الوسائط: ‏`--module` بلا وحدةٍ يوقف بمثال",
+    "why": "‏`--module=` بلا قيمةٍ يطبع الاستعمالَ كلَّه بعد المثال، بخلاف أخطاء الوحدة الأخرى. [TST-04]"
+  },
+  {
+    "id": "tst04-cli-glued-unchecked",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        if what in (\"usage\", \"hint\"):\n            return \"hint\", arg\n        fixed = \" \".join(fixed)",
+    "new": "        fixed = \" \".join(fixed)",
+    "expect": "❌ الوسائط: ‏`--module=x` يقترح الأمرَ كلَّه",
+    "why": "‏`--module=a --where x` يقترح `--module a --where x` فمن ينسخه يُرفض ثانيةً «لا يجتمع». [TST-04]"
+  },
+  {
     "id": "tst04-cli-help-extra",
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
@@ -728,6 +768,66 @@
     "new": "        return \"help\", None",
     "expect": "❌ الوسائط: ‏`--require-upstream` يُقبَل",
     "why": "‏`--help x` يُجاب بالمساعدة وخروج 0 فيُبتلع الوسيطُ الزائد بصمت. [TST-04]"
+  },
+  {
+    "id": "tst04-cli-module-first-only",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    if \"--module\" in args:\n        i = args.index(\"--module\")",
+    "new": "    if args[:1] == [\"--module\"]:\n        i = 0",
+    "expect": "❌ الوسائط: ‏`--module <وحدة>` في أيّ موضع",
+    "why": "‏`--shuffle 3 --module x` يُرفض «غيرَ مفهوم»، فلا يُعاد أمرٌ منسوخٌ بترتيبٍ آخر. [TST-04]"
+  },
+  {
+    "id": "tst04-cli-module-flag-as-name",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": " or args[i + 1].startswith(\"-\")",
+    "new": "",
+    "expect": "❌ الوسائط: ‏`--module` بلا وحدةٍ يوقف بمثال",
+    "why": "‏`--module --shuffle` يأخذ «--shuffle» اسمَ وحدة. [TST-04]"
+  },
+  {
+    "id": "tst04-cli-module-glued",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    if glued:",
+    "new": "    if False:",
+    "expect": "❌ الوسائط: ‏`--module` بلا وحدةٍ يوقف بمثال",
+    "why": "‏`--module=langpack` يُرفض «غيرَ مفهوم» بلا ذكر الصيغة الصحيحة. [TST-04]"
+  },
+  {
+    "id": "tst04-cli-module-help",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        if args[i + 1:i + 2] in ([\"-h\"], [\"--help\"]):",
+    "new": "        if False:",
+    "expect": "❌ الوسائط: ‏`--module` بلا وحدةٍ يوقف بمثال",
+    "why": "‏`--module -h` يقول «بلا وحدة» لمن طلب المساعدة. [TST-04]"
+  },
+  {
+    "id": "tst04-cli-module-twice",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        if \"--module\" in rest:",
+    "new": "        if False:",
+    "expect": "❌ الوسائط: ‏`--module` مرّتين يوقف",
+    "why": "‏`--module a --module b` يرفض الثانيةَ «غيرَ مفهوم» بلا سببٍ واضح. [TST-04]"
+  },
+  {
+    "id": "tst04-cli-module-where",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        return \"usage\", \"لا يجتمع --module مع \" + (\"--where\" if what == \"where\" else \"--help\")",
+    "new": "        return what, arg",
+    "expect": "❌ الوسائط: ‏`--module` لا يجتمع مع",
+    "why": "‏`--module a --where x` يبحث ويُسقط الوحدةَ بصمت. [TST-04]"
   },
   {
     "id": "tst04-cli-require-upstream-refused",
@@ -1620,6 +1720,226 @@
     "why": "مجلّدٌ رابطٌ رمزيّ لا يمشيه os.walk: تخفى وحداتُه والشجرةُ خضراء. [TST-04]"
   },
   {
+    "id": "tst04-module-filter-ignored",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "module is None or core._REGISTERED_AT.get(c[0], (None,))[0] == module",
+    "new": "True",
+    "expect": "❌ ‏`--module`: فحوصُ الوحدة وحدها بترتيب تسجيلها",
+    "why": "‏`--module langpack` يشغّل L0 كلَّه: حارسُ الوحدة يعود دقائقَ، ومُصابُها يُقتل بفحصٍ من وحدةٍ أخرى. [TST-04]"
+  },
+  {
+    "id": "tst04-module-header-dotted",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "{_module_file(module)} — {len(order)}",
+    "new": "{module} — {len(order)}",
+    "expect": "❌ ‏`--module`: فحوصُ الوحدة وحدها بترتيب تسجيلها",
+    "why": "الرأسُ يطبع `lint_checks.langpack` لا مسارَ الملفّ الذي يُنقَر ويطابق ❌. [TST-04]"
+  },
+  {
+    "id": "tst04-module-header-gone",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "print(f\"  📦 وحدةٌ واحدة: {_module_file(module)} — {len(order)} من {len(_checks)} فحصًا\")",
+    "new": "pass",
+    "expect": "❌ ‏`--module`: فحوصُ الوحدة وحدها بترتيب تسجيلها",
+    "why": "لا يقول الرأسُ إنّ التشغيلَ وحدةٌ واحدة، فتُقرأ الخضرةُ خضرةَ L0 كلِّه. [TST-04]"
+  },
+  {
+    "id": "tst04-module-of-all-dir",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    if t == \"lint_checks\":",
+    "new": "    if False:",
+    "expect": "❌ ‏`--module`: مجلّدُ الوحدات كلِّها",
+    "why": "‏`--module tests/static/lint_checks` يُقال «لا وحدةَ» بدل أنّه مجلّدُ الوحدات كلِّها يُشغَّل بلا `--module`. [TST-04]"
+  },
+  {
+    "id": "tst04-module-of-ambiguous",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    if len(tail) > 1:",
+    "new": "    if False:",
+    "expect": "❌ ‏`--module`: آخرُ جزءٍ لوحداتٍ عدّة",
+    "why": "اسمٌ يقابل آخرَ جزءٍ من وحدتين يُقال «لا وحدة» فيُبحث عن خطأٍ إملائيّ لا يوجد. [TST-04]"
+  },
+  {
+    "id": "tst04-module-of-core",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    if \"lint_checks.\" + t in sys.modules:",
+    "new": "    if False:",
+    "expect": "❌ ‏`--module`: وحدةٌ مجهولةٌ تقترح الأقربَ",
+    "why": "‏`--module core` يقترح «card» بدل أن يقول إنّ core لا يسجّل فحوصًا. [TST-04]"
+  },
+  {
+    "id": "tst04-module-of-dash",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": ".replace(\"/\", \".\").replace(\"-\", \"_\")",
+    "new": ".replace(\"/\", \".\")",
+    "expect": "❌ ‏`--module`: الاسمُ المنقَّط ومسارُ الملفّ سواء",
+    "why": "‏`--module extensions/mihrab-icons/icon_theme.py` (المسارُ الحقيقيّ بشرطةٍ قصيرة) يُرفض و`--where` يقبله. [TST-04]"
+  },
+  {
+    "id": "tst04-module-of-empty",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    if not text.strip():",
+    "new": "    if False:",
+    "expect": "❌ ‏`--module`: وحدةٌ فارغة",
+    "why": "‏`--module \"$MOD\"` بمتغيّرٍ فارغ يُقال «لا وحدة» بقائمةٍ طويلة بدل «بلا وحدة» ومثال. [TST-04]"
+  },
+  {
+    "id": "tst04-module-of-import-line",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": ":\\n  import lint_checks.{t}  # noqa: E402,F401\")",
+    "new": "\")",
+    "expect": "❌ ‏`--module`: ملفٌّ في lint_checks/ لم يُستورَد",
+    "why": "رسالةُ الملفّ غير المستورد لا تطبع سطرَ استيراده جاهزًا للنسخ. [TST-04]"
+  },
+  {
+    "id": "tst04-module-of-line",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "re.sub(r\":\\d+$\", \"\", text.strip())",
+    "new": "text.strip()",
+    "expect": "❌ ‏`--module`: الاسمُ المنقَّط ومسارُ الملفّ سواء",
+    "why": "‏`langpack.py:16` بسطره كما يطبعه ❌ لا يُقبل. [TST-04]"
+  },
+  {
+    "id": "tst04-module-of-near",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    near = difflib.get_close_matches(t, short, n=3, cutoff=0.5)",
+    "new": "    near = []",
+    "expect": "❌ ‏`--module`: وحدةٌ مجهولةٌ تقترح الأقربَ",
+    "why": "‏`--module langpak` لا يقترح langpack. [TST-04]"
+  },
+  {
+    "id": "tst04-module-of-not-imported",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    if os.path.isfile(os.path.join(root, \"tests\", \"static\", \"lint_checks\", *t.split(\".\")) + \".py\"):",
+    "new": "    if False:",
+    "expect": "❌ ‏`--module`: ملفٌّ في lint_checks/ لم يُستورَد",
+    "why": "وحدةٌ جديدةٌ نُسي سطرُ استيرادها تُقال «لا وحدة» فيُبحث عن خطأٍ إملائيّ لا يوجد. [TST-04]"
+  },
+  {
+    "id": "tst04-module-of-package",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    if under:",
+    "new": "    if False:",
+    "expect": "❌ ‏`--module`: آخرُ جزءٍ وحده لوحدةٍ متداخلة",
+    "why": "‏`--module extensions.mihrab_icons` يُقال «لا يسجّل فحوصًا (إطارٌ أو مساعد)» وهو مجلّدُ وحدات. [TST-04]"
+  },
+  {
+    "id": "tst04-module-of-prefix",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    for head in (\"tests/static/\", \"lint_checks/\", \"lint_checks.\"):",
+    "new": "    for head in ():",
+    "expect": "❌ ‏`--module`: الاسمُ المنقَّط ومسارُ الملفّ سواء",
+    "why": "‏`tests/static/lint_checks/langpack.py` (مسارُ الملفّ بلا سطر) لا يُقبل وحدةً. [TST-04]"
+  },
+  {
+    "id": "tst04-module-of-raw-text",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "why = f\"لا وحدةَ فحوصٍ باسم «{text.strip()}»\"",
+    "new": "why = f\"لا وحدةَ فحوصٍ باسم «{t}»\"",
+    "expect": "❌ ‏`--module`: وحدةٌ مجهولةٌ تقترح الأقربَ",
+    "why": "الرسالةُ تعرض ما حوّله المشغّل (‏`D:.x.y`) لا ما كتبه المطوّر. [TST-04]"
+  },
+  {
+    "id": "tst04-module-of-tail",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    if len(tail) == 1:",
+    "new": "    if False:",
+    "expect": "❌ ‏`--module`: آخرُ جزءٍ وحده لوحدةٍ متداخلة",
+    "why": "‏`--module icon_theme` يُرفض مع أنّه آخرُ جزءٍ من وحدةٍ واحدة. [TST-04]"
+  },
+  {
+    "id": "tst04-module-of-trailing-slash",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "text.strip()), root).rstrip(\"/\")",
+    "new": "text.strip()), root)",
+    "expect": "❌ ‏`--module`: مجلّدُ الوحدات كلِّها",
+    "why": "‏`--module tests/static/lint_checks/` (بشرطةٍ في آخره كما يُكمله الطرف) لا يُعرف مجلّدًا. [TST-04]"
+  },
+  {
+    "id": "tst04-module-of-where-path",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    t = _where_path(re.sub(r\":\\d+$\", \"\", text.strip()), root)",
+    "new": "    t = re.sub(r\":\\d+$\", \"\", text.strip())",
+    "expect": "❌ ‏`--module`: الاسمُ المنقَّط ومسارُ الملفّ سواء",
+    "why": "المسارُ المطلقُ المنسوخُ من المستكشف، و`./tests/…`، وبشرطةٍ عكسيّة، تُرفض ويُعرض نصُّها نقاطًا. [TST-04]"
+  },
+  {
+    "id": "tst04-module-replay-drops",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "+ (f\" --module {module.removeprefix('lint_checks.')}\" if module else \"\")",
+    "new": "+ \"\"",
+    "expect": "❌ ‏`--module` مع ‏`--shuffle 3`",
+    "why": "سطرُ إعادة الترتيب بعد ‏`--module x --shuffle 3` يعيد L0 كلَّه لا الوحدة. [TST-04]"
+  },
+  {
+    "id": "tst04-module-skips-import",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    skips0 = 0 if module is None else len(_upstream_skips)",
+    "new": "    skips0 = 0",
+    "expect": "❌ ‏`--module`: عدّادُ ما لم يُقَس لغياب المنبع",
+    "why": "‏`--module` يعدّ ما تخطّاه الاستيرادُ فيُظنّ أنّ الوحدةَ لم تُقَس. [TST-04]"
+  },
+  {
+    "id": "tst04-module-stale-waivers",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": " if module is None else []",
+    "new": "",
+    "expect": "❌ ‏`--module`: فحوصُ الوحدة وحدها بترتيب تسجيلها",
+    "why": "‏`--module` يحمرّ بإعفاءٍ «زائل» عن فحصٍ في وحدةٍ أخرى لم تُشغَّل. [TST-04]"
+  },
+  {
+    "id": "tst04-module-summary-all",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "print(f\"─── {len(order) - failed}/{len(order)} نجحت ───\")",
+    "new": "print(f\"─── {len(_checks) - failed}/{len(_checks)} نجحت ───\")",
+    "expect": "❌ ‏`--module`: فحوصُ الوحدة وحدها بترتيب تسجيلها",
+    "why": "الخلاصةُ «189/189» لتشغيلٍ شغّل ثمانيةَ فحوص. [TST-04]"
+  },
+  {
     "id": "tst04-pattern-walks-upstream",
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
@@ -1638,6 +1958,36 @@
     "new": "    return (\"python tests/static/lint_patchers.py\" + \"\"",
     "expect": "❌ سطرُ إعادة الترتيب يحمل",
     "why": "أمرُ الإعادة المنسوخُ من وظيفة البناء يشغّل بلا ‎--require-upstream‎ فيتخطّى ما فشل. [TST-04]"
+  },
+  {
+    "id": "tst04-run-drops-module",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        return main(arg[1], mod)",
+    "new": "        return main(arg[1])",
+    "expect": "❌ ‏`_run`: سطرُ الأوامر يصل `main` بالوحدة والبذرة",
+    "why": "سطرُ الأوامر يُسقط الوحدة فيشغّل L0 كلَّه: مُصاباتُ الوحدة تُقتل خضراءَ في ستّ دقائق بدل ثانيتين ولا يلاحظ أحد. [TST-04]"
+  },
+  {
+    "id": "tst04-run-full-usage",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            print(f\"{why}\\n{_HELP_LINE}\", file=sys.stderr)",
+    "new": "            print(f\"{why}\\n{USAGE}\", file=sys.stderr)",
+    "expect": "❌ ‏`_run`: سطرُ الأوامر يصل `main` بالوحدة والبذرة",
+    "why": "وحدةٌ خطأ تطبع الاستعمالَ كلَّه بعد القائمة فيُدفع «أتقصد» عن الشاشة. [TST-04]"
+  },
+  {
+    "id": "tst04-run-hint-usage",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        print(f\"{arg}\\n{_HELP_LINE}\", file=sys.stderr)",
+    "new": "        print(f\"{arg}\\n{USAGE}\", file=sys.stderr)",
+    "expect": "❌ ‏`_run`: سطرُ الأوامر يصل `main` بالوحدة والبذرة",
+    "why": "‏`--module=x` يطبع الاستعمالَ كلَّه بعد الأمر الصحيح فيُدفع عن الشاشة ما يُنسخ. [TST-04]"
   },
   {
     "id": "tst04-scan-comprehension-targets",
@@ -1824,8 +2174,8 @@
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
     "file": "tests/static/lint_patchers.py",
-    "old": "    order = list(_checks)",
-    "new": "    order = _checks",
+    "old": "        random.Random(seed).shuffle(order)",
+    "new": "        random.Random(seed).shuffle(_checks)\n        order = [c for c in _checks if c in order]",
     "expect": "❌ ‏`--shuffle 5`: الترتيبُ ترتيبُ البذرة",
     "why": "الخلطُ يبدّل قائمةَ التسجيل فيحمرّ حارسُ ترتيب الوحدات. [TST-04]"
   },
@@ -1834,7 +2184,7 @@
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
     "file": "tests/static/lint_patchers.py",
-    "old": "        print(f\"  🔀 بذرة {seed} — الترتيبُ نفسُه بـ:\\n       {_replay(seed)}\")",
+    "old": "        print(f\"  🔀 بذرة {seed} — الترتيبُ نفسُه بـ:\\n       {_replay(seed, module)}\")",
     "new": "        pass",
     "expect": "❌ ‏`--shuffle 5`: البذرةُ في الرأس وفي الخلاصة",
     "why": "البذرةُ في رأس سجلٍّ طويلٍ وحدَها، بعيدةً عن ❌. [TST-04]"

@@ -10704,25 +10704,82 @@ def _where(needle="", root=None):
     return 0 if hits else 1
 
 
-def _replay(seed):
+def _replay(seed, module=None):
     """سطرُ الأمر الذي يعيد ترتيبَ `seed` نفسَه، يُنسخ كما هو — بنسخة بايثون نفسها: خوارزميّةُ الخلط قد تتغيّر بين
-    نسخها."""
+    نسخها. ومع `module` يعيد الوحدةَ نفسَها."""
     return ("python tests/static/lint_patchers.py" + (" --require-upstream" if REQUIRE_UPSTREAM else "")
-            + f" --shuffle {seed}")
+            + (f" --module {module.removeprefix('lint_checks.')}" if module else "") + f" --shuffle {seed}")
 
 
-def main(seed=None):
+def _module_file(module):
+    """‏`lint_checks.build.x` ⇒ `tests/static/lint_checks/build/x.py`: المسارُ الذي يُنقَر ويطبعه ❌."""
+    return "tests/static/" + module.replace(".", "/") + ".py"
+
+
+_NO_MODULE = "--module بلا وحدة؛ مثلًا:\n  python tests/static/lint_patchers.py --module langpack"
+
+
+def _module_of(text, root=None):
+    """‏`--module <نصّ>` ⇒ (‏`lint_checks.<وحدة>`، None) أو (None، السبب). يقبل الاسمَ المنقَّط تحت lint_checks
+    (‏`langpack`، `build.patch_floating_gap`)، ومسارَ ملفّه كما يطبعه ❌ و`--where` (بسطره، وبشرطةٍ عكسيّة، ومطلقًا
+    تحت الجذر، وبـ`./`)، والشرطةُ القصيرةُ سفليّةٌ كما في المرآة (‏`extensions/mihrab-icons/icon_theme.py`)، وآخرَ
+    جزءٍ وحده إن قابل وحدةً واحدة (‏`icon_theme`؛ ووحداتٍ عدّة ⇒ تُسرَد ليُكتب اسمُها كاملًا). والوحدةُ ما سجّل
+    فحصًا: مجلّدُ وحداتٍ يُسرَد ما تحته، وما لا يسجّل فحصًا (core والمساعدات) وفحوصُ نقطة الدخول لا `--module` لها،
+    وملفٌّ لم يُوصَل يُقال ذلك عنه.
+    ‏`root` جذرُ المستودع (للاختبار)."""
+    root = root or ROOT
+    if not text.strip():
+        # ‏‎--module "$MOD"‎ بمتغيّرٍ فارغ: كأنّه بلا وحدة.
+        return None, _NO_MODULE
+    t = _where_path(re.sub(r":\d+$", "", text.strip()), root).rstrip("/")
+    for head in ("tests/static/", "lint_checks/", "lint_checks."):
+        t = t.removeprefix(head)
+    t = t.removesuffix(".py").replace("/", ".").replace("-", "_")
+    if t == "lint_checks":
+        return None, (f"«{text.strip()}» مجلّدُ الوحدات كلِّها — L0 كلُّه يُشغَّل بلا --module:\n"
+                      "  python tests/static/lint_patchers.py")
+    mods = sorted({core._REGISTERED_AT[n][0] for n, _ in _checks if n in core._REGISTERED_AT} - {__name__})
+    short = [m.removeprefix("lint_checks.") for m in mods]
+    if t in short:
+        return "lint_checks." + t, None
+    if t == "lint_patchers":
+        return None, "فحوصُ نقطة الدخول تُشغَّل بلا --module (أو بـ--where لتجد أحدَها)"
+    tail = [m for m in short if m.rsplit(".", 1)[-1] == t]
+    if len(tail) == 1:
+        return "lint_checks." + tail[0], None
+    if len(tail) > 1:
+        return None, f"«{text.strip()}» آخرُ جزءٍ من وحداتٍ عدّة — اكتب اسمَها كاملًا:\n  " + "\n  ".join(tail)
+    under = [m for m in short if m.startswith(t + ".")]
+    if under:
+        return None, f"«{text.strip()}» مجلّدُ وحدات، لا وحدة — وحداتُه التي سجّلت فحوصًا:\n  " + "\n  ".join(under)
+    if "lint_checks." + t in sys.modules:
+        return None, f"«{text.strip()}» وحدةٌ لا تسجّل فحوصًا (إطارٌ أو مساعد) — مُصاباتُها على L0 كلِّه"
+    if os.path.isfile(os.path.join(root, "tests", "static", "lint_checks", *t.split(".")) + ".py"):
+        return None, (f"«{text.strip()}» ملفٌّ في lint_checks/ لم يُستورَد في tests/static/lint_patchers.py — أضِف "
+                      f"سطرَ استيراده (انظر tests/README.md: «أضِف فحصًا»):\n  import lint_checks.{t}  # noqa: E402,F401")
+    near = difflib.get_close_matches(t, short, n=3, cutoff=0.5)
+    why = f"لا وحدةَ فحوصٍ باسم «{text.strip()}»" + (f" — أتقصد: {'، '.join(near)}؟" if near else "")
+    return None, why + "\nالوحداتُ التي سجّلت فحوصًا:\n  " + "\n  ".join(short)
+
+
+def main(seed=None, module=None):
     """يشغّل الفحوص بترتيب تسجيلها؛ ومع `seed` (‏`--shuffle`) بترتيبٍ مخلوطٍ بها، تُطبع في الرأس وفي الخلاصة مع
     الأمر الذي يعيدها — فحصٌ يحمرّ مخلوطًا ويخضرّ مرتّبًا يعتمد على ما تركه فحصٌ قبله. الخلطُ على نسخة: قائمةُ
-    التسجيل (‏`_checks`) يقرؤها حارسُ ترتيب الوحدات فلا تُمسّ."""
+    التسجيل (‏`_checks`) يقرؤها حارسُ ترتيب الوحدات فلا تُمسّ. ومع `module` (‏`lint_checks.<وحدة>`، ‏`--module`)
+    فحوصُ تلك الوحدة وحدها — ليكون حارسًا لمُصاباتها لا ينتظر الفحوصَ كلَّها؛ ولا يُحكَم فيه على إعفاءاتٍ عن
+    فحوصٍ لم تُشغَّل."""
     print("═══ L0: فحص ساكن لطبقة الرقعة ═══")
-    order = list(_checks)
+    order = [c for c in _checks if module is None or core._REGISTERED_AT.get(c[0], (None,))[0] == module]
+    if module is not None:
+        assert order, f"لا فحوصَ في {module}"   # ‏`_module_of` يمنعه؛ وإلّا خضرةٌ بلا فحص
+        print(f"  📦 وحدةٌ واحدة: {_module_file(module)} — {len(order)} من {len(_checks)} فحصًا")
     if seed is not None:
         random.Random(seed).shuffle(order)
-        print(f"  🔀 ترتيبٌ مخلوطٌ ببذرة {seed} — أعِده بـ:\n       {_replay(seed)}")
+        print(f"  🔀 ترتيبٌ مخلوطٌ ببذرة {seed} — أعِده بـ:\n       {_replay(seed, module)}")
     is_tracked, asserts_of = _witness_tracker()
     failed = 0
     silent, needless = [], []
+    skips0 = 0 if module is None else len(_upstream_skips)   # ‏وحدةٌ واحدة: ما تخطّته فحوصُها، لا ما سُجّل في الاستيراد
     # ‏الشاهدُ بـ`sys.monitoring` (بايثون 3.12) لا بـ`sys.settrace`: حدثُ السطر يُطلَق **مرّةً لكلّ موضع** ثمّ
     # يُطفأ (‏DISABLE)، و`restart_events()` قبل كلّ فحصٍ يعيده — فمجموعةُ (الملفّ، السطر) هي نفسُها، بلا ثمنِ
     # نداءٍ على كلّ سطرٍ يُنفَّذ. قِيس: مظهرُ الزجاج ‎265→46‎ ثانية ولونُ التطبيق ‎92→11‎، والمجموعتان متطابقتان
@@ -10772,12 +10829,12 @@ def main(seed=None):
         mon.set_events(tool, 0)
         mon.register_callback(tool, mon.events.LINE, None)
         mon.free_tool_id(tool)
-    print(f"─── {len(_checks) - failed}/{len(_checks)} نجحت ───")
+    print(f"─── {len(order) - failed}/{len(order)} نجحت ───")
     if seed is not None:
         # ‏والبذرةُ في الخلاصة أيضًا: سجلُّ CI طويل، والرأسُ بعيدٌ عن ❌.
-        print(f"  🔀 بذرة {seed} — الترتيبُ نفسُه بـ:\n       {_replay(seed)}")
-    if _upstream_skips:
-        print(f"  ⏭️  لم يُقَس لغياب `.upstream`: {len(dict.fromkeys(_upstream_skips))} — "
+        print(f"  🔀 بذرة {seed} — الترتيبُ نفسُه بـ:\n       {_replay(seed, module)}")
+    if _upstream_skips[skips0:]:
+        print(f"  ⏭️  لم يُقَس لغياب `.upstream`: {len(dict.fromkeys(_upstream_skips[skips0:]))} — "
               "يُقاس في وظيفة البناء بعد build.sh (MIHRAB_REQUIRE_UPSTREAM=1)")
     if silent:
         print(f"  ❌ شاهدُ التفعيل: {len(silent)} فحصًا نجح ولم يُنفّذ توكيدًا واحدًا — يقيس صفرًا:")
@@ -10785,7 +10842,7 @@ def main(seed=None):
             print(_silent_lines(name))
         print("     أضِف شاهدَ تفعيلٍ موجبًا (توكيدًا أنّ ما يُفحَص وُجِد)، أو أعلِنه في "
               "ASSERT_FREE_WAIVERS بسببٍ مكتوب.")
-    stale = sorted(set(ASSERT_FREE_WAIVERS) - {n for n, _ in _checks})
+    stale = sorted(set(ASSERT_FREE_WAIVERS) - {n for n, _ in _checks}) if module is None else []
     for name in stale:
         print(f"  ❌ إعفاءٌ عن فحصٍ زائل: «{name}» — احذف سطرَ الإعفاء.")
     for name in needless:
@@ -10793,8 +10850,12 @@ def main(seed=None):
     return 1 if (failed or silent or stale or needless) else 0
 
 
-USAGE = """الاستعمال: python tests/static/lint_patchers.py [--require-upstream] [--shuffle [بذرة] | --where [نصّ]]
+USAGE = """الاستعمال: python tests/static/lint_patchers.py [--require-upstream] [--module وحدة] [--shuffle [بذرة]]
+       python tests/static/lint_patchers.py --where [نصّ]
   بلا وسيط             يشغّل فحوصَ L0 كلَّها بترتيب تسجيلها
+  --module وحدة        فحوصُ وحدةٍ واحدةٍ تحت lint_checks/ وحدها، باسمها المنقَّط (‏langpack، build.patch_floating_gap)
+                       أو بمسار ملفّها كما يطبعه ❌ — ثوانٍ لا دقائق، ليكون حارسًا لمُصاباتها؛ ويجتمع مع
+                       --shuffle لا مع --where
   --require-upstream   غيابُ ‎.upstream‎ عطبٌ لا تخطٍّ (كـMIHRAB_REQUIRE_UPSTREAM=1)
   --shuffle [بذرة]     يشغّلها بترتيبٍ مخلوط، وبلا بذرةٍ تُختار واحدةٌ عشوائيًّا؛ والبذرةُ عددٌ غيرُ سالبٍ بأرقامٍ
                        لاتينيّة، تُطبع في الرأس والخلاصة مع أمرٍ يعيدها — يكشف فحصًا يعتمد على ما قبله. وCI يشغّل
@@ -10807,12 +10868,41 @@ USAGE = """الاستعمال: python tests/static/lint_patchers.py [--require-u
 
 
 def _cli(argv):
-    """⇒ ‏("main"، البذرة أو None) أو ("where"، النصّ) أو ("help"، None) أو ("usage"، السبب). ‏`--require-upstream`
+    """⇒ ‏("main"، البذرة أو None) أو ("module"، (نصُّ الوحدة، البذرة أو None)) أو ("where"، النصّ) أو ("help"، None)
+    أو ("usage"، السبب) أو ("hint"، السبب بالأمر كلِّه مصحَّحًا يُنسخ، فلا يُطبع الاستعمالُ كلُّه). ‏`--module <وحدة>`
+    في أيّ موضع، مرّةً واحدة، ويجتمع مع `--shuffle` وحده. ‏`--require-upstream`
     يقرؤه core من `sys.argv`، فيُقبَل هنا ويُترَك له؛ ووسيطٌ مجهولٌ يوقف بسببه بدلَ أن يشغّل L0 كلَّه (‏`--wher`
     كانت ستأخذ ثلاث دقائق بصمت). و`--shuffle` بلا بذرةٍ ⇒ بذرةٌ عشوائيّةٌ تُختار هنا فتُطبع ويُعاد بها الترتيب.
     وعلامتا الاتّجاه تُنزعان من كلّ وسيط: تُنسخان خفيّتين مع نصٍّ من رسالةٍ عربيّة."""
     args = [a.replace("\u200e", "").replace("\u200f", "") for a in argv]
+    glued = next((a for a in args if a.startswith("--module=")), None)
+    if glued:
+        if glued == "--module=":
+            return "hint", _NO_MODULE
+        # ‏الأمرُ كلُّه بوسائطه الأخرى في مواضعها: من ينسخه يعيد ما قصده (البذرةَ والراية). ويُفحص مصحَّحًا أوّلًا:
+        # ‏خطأٌ باقٍ فيه (‏`--where` معه، أو `=` ثانية) يُقال هو، لا يُقترح أمرٌ يُرفض.
+        fixed = [x for a in args for x in (["--module", a[9:]] if a == glued else [a])]
+        what, arg = _cli(fixed)
+        if what in ("usage", "hint"):
+            return "hint", arg
+        fixed = " ".join(fixed)
+        return "hint", f"الوحدةُ وسيطٌ بعد مسافة، لا بعد «=»:\n  python tests/static/lint_patchers.py {fixed}"
     args = [a for a in args if a != "--require-upstream"]
+    if "--module" in args:
+        i = args.index("--module")
+        if args[i + 1:i + 2] in (["-h"], ["--help"]):
+            return "help", None
+        if i + 1 >= len(args) or args[i + 1].startswith("-"):
+            return "usage", _NO_MODULE
+        name, rest = args[i + 1], args[:i] + args[i + 2:]
+        if "--module" in rest:
+            return "usage", "--module مرّتين: وحدةٌ واحدةٌ لكلّ تشغيل"
+        what, arg = _cli(rest)
+        if what == "main":
+            return "module", (name, arg)
+        if what == "usage":
+            return what, arg
+        return "usage", "لا يجتمع --module مع " + ("--where" if what == "where" else "--help")
     if not args:
         return "main", None
     if "--shuffle" in args and "--where" in args:
@@ -10837,12 +10927,30 @@ def _cli(argv):
     return "usage", f"وسيطٌ غيرُ مفهوم: {args[0]}"
 
 
-if __name__ == "__main__":
-    _what, _arg = _cli(sys.argv[1:])
-    if _what == "help":
+_HELP_LINE = "للاستعمال:\n  python tests/static/lint_patchers.py --help"
+
+
+def _run(argv):
+    """سطرُ الأوامر كلُّه ⇒ رمزُ الخروج: يُختبَر داخل العمليّة، فلا يسقط ما بين `_cli` و`main` بلا حارس."""
+    what, arg = _cli(argv)
+    if what == "help":
         print(USAGE)
-        sys.exit(0)
-    if _what == "usage":
-        print(f"{_arg}\n{USAGE}", file=sys.stderr)
-        sys.exit(2)
-    sys.exit(_where(_arg) if _what == "where" else main(_arg))
+        return 0
+    if what == "usage":
+        print(f"{arg}\n{USAGE}", file=sys.stderr)
+        return 2
+    if what == "hint":
+        print(f"{arg}\n{_HELP_LINE}", file=sys.stderr)
+        return 2
+    if what == "module":
+        mod, why = _module_of(arg[0])
+        if mod is None:
+            # ‏صيغةُ الأمر صحيحة والوحدةُ وحدها خطأ: السببُ والقائمةُ يكفيان، بلا الاستعمال كلِّه يدفعهما عن الشاشة.
+            print(f"{why}\n{_HELP_LINE}", file=sys.stderr)
+            return 2
+        return main(arg[1], mod)
+    return _where(arg) if what == "where" else main(arg)
+
+
+if __name__ == "__main__":
+    sys.exit(_run(sys.argv[1:]))

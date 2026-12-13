@@ -23,6 +23,7 @@ import io
 import os
 import pathlib
 import random
+import re
 import shutil
 import subprocess
 import sys
@@ -1058,6 +1059,132 @@ def main():
                   core._require_upstream(["\u200e--require-upstream"], {}) is True
                   and core._require_upstream([], {"MIHRAB_REQUIRE_UPSTREAM": "1"}) is True
                   and core._require_upstream(["--shuffle"], {}) is False))
+
+    # ‏‎--module‎: فحوصُ وحدةٍ واحدة بترتيبها أو مخلوطةً، والخلاصةُ عددُها، ولا حكمَ على إعفاءٍ عن فحصٍ لم يُشغَّل.
+    saved = list(lp._checks)
+    mod_a, mod_b, mod_c = ["وحدةُ أ ١", "وحدةُ أ ٢", "وحدةُ أ ٣"], ["وحدةُ ب ١"], ["وحدةُ ج ١"]
+    mod_d = ["وحدةُ د ١", "وحدةُ د ٢"]   # ‏‎fx_d‎ آخرُ جزءٍ لوحدتين
+    lp._checks[:] = [(n, rec(n)) for n in mod_a[:2] + mod_b + mod_a[2:] + mod_c + mod_d]
+    reg = {**{n: ("lint_checks.fx_a", i) for i, n in enumerate(mod_a, 1)}, mod_b[0]: ("lint_checks.fx_b", 9),
+           mod_c[0]: ("lint_checks.fx_sub.fx_c", 1), mod_d[0]: ("lint_checks.fx_sub.fx_d", 1),
+           mod_d[1]: ("lint_checks.fx_other.fx_d", 1)}
+    mod_runs = {}
+    with tempfile.TemporaryDirectory() as mod_root:
+        os.makedirs(os.path.join(mod_root, "tests", "static", "lint_checks"))
+        open(os.path.join(mod_root, "tests", "static", "lint_checks", "fx_new.py"), "w").close()
+        try:
+            with mock.patch.dict(core._REGISTERED_AT, reg), mock.patch.object(lp, "REQUIRE_UPSTREAM", False), \
+                    mock.patch.dict(lp.ASSERT_FREE_WAIVERS, {"فحصٌ زائلٌ معفًى": "x"}), \
+                    mock.patch.object(lp, "_upstream_skips", ["تخطٍّ سُجّل في الاستيراد"]):
+                for key, args in (("a", (None, "lint_checks.fx_a")), ("a3", (3, "lint_checks.fx_a")), ("full", (None, None))):
+                    ran.clear()
+                    out = io.StringIO()
+                    with contextlib.redirect_stdout(out):
+                        lp.main(*args)
+                    mod_runs[key] = (list(ran), out.getvalue())
+                replay_mod = lp._replay(3, "lint_checks.fx_a")
+                of = {t: lp._module_of(t) for t in (
+                    "fx_a", "lint_checks.fx_a", "tests/static/lint_checks/fx_a.py", "tests/static/lint_checks/fx_a.py:16",
+                    "tests\\static\\lint_checks\\fx_a.py", "./tests/static/lint_checks/fx_a.py",
+                    os.path.join(lp.ROOT, "tests", "static", "lint_checks", "fx_a.py"), "fx-a", "fx_b",
+                    "fx_c", "tests/static/lint_checks/fx_sub/fx_c.py", "fx_sub", "fxa", "D:/x/y.py",
+                    "core", "lint_patchers", "", "   ", "fx_d", "lint_checks", "tests/static/lint_checks",
+                    "tests/static/lint_checks/")}
+                of_new = lp._module_of("fx_new", mod_root)
+                runs = {}
+                for argv in (["--module", "fx_a"], ["--module", "لا_يوجد"], ["--module=fx_a"], ["--module", "fx_a", "--shuffle", "3"]):
+                    ran.clear()
+                    out, err = io.StringIO(), io.StringIO()
+                    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                        rc = lp._run(argv)
+                    runs[" ".join(argv)] = (rc, list(ran), out.getvalue(), err.getvalue())
+        finally:
+            lp._checks[:] = saved
+    ran_a, text_a = mod_runs["a"]
+    cases.append(("‏`--module`: فحوصُ الوحدة وحدها بترتيب تسجيلها، والرأسُ مسارُ ملفّها، والخلاصةُ عددُها، ولا إعفاءَ زائلًا يُحكَم عليه",
+                  ran_a == mod_a and "─── 3/3 نجحت ───" in text_a
+                  and "📦 وحدةٌ واحدة: tests/static/lint_checks/fx_a.py — 3 من 7" in text_a
+                  and "إعفاءٌ عن فحصٍ زائل" not in text_a and "إعفاءٌ عن فحصٍ زائل" in mod_runs["full"][1]))
+    cases.append(("‏`--module`: عدّادُ ما لم يُقَس لغياب المنبع يعدّ ما تخطّته فحوصُ الوحدة، لا ما سُجّل قبلها في الاستيراد",
+                  "لم يُقَس لغياب `.upstream`" not in text_a and "لم يُقَس لغياب `.upstream`: 1" in mod_runs["full"][1]))
+    want3 = list(mod_a)
+    random.Random(3).shuffle(want3)
+    cases.append(("‏`--module` مع ‏`--shuffle 3`: الوحدةُ مخلوطةً، وسطرُ الإعادة يحمل الوحدة",
+                  mod_runs["a3"][0] == want3
+                  and replay_mod == "python tests/static/lint_patchers.py --module fx_a --shuffle 3"
+                  and mod_runs["a3"][1].count(replay_mod) == 2))
+    a_ok = ("lint_checks.fx_a", None)
+    cases.append(("‏`--module`: الاسمُ المنقَّط ومسارُ الملفّ سواء — بسطره، وبشرطةٍ عكسيّة، وبـ`./`، ومطلقًا تحت الجذر، "
+                  "وبشرطةٍ قصيرة",
+                  all(of[t] == a_ok for t in (
+                      "fx_a", "lint_checks.fx_a", "tests/static/lint_checks/fx_a.py", "tests/static/lint_checks/fx_a.py:16",
+                      "tests\\static\\lint_checks\\fx_a.py", "./tests/static/lint_checks/fx_a.py",
+                      os.path.join(lp.ROOT, "tests", "static", "lint_checks", "fx_a.py"), "fx-a"))
+                  and of["fx_b"] == ("lint_checks.fx_b", None)))
+    cases.append(("‏`--module`: آخرُ جزءٍ وحده لوحدةٍ متداخلة، ومجلّدُ وحداتٍ يسرد ما تحته",
+                  of["fx_c"] == ("lint_checks.fx_sub.fx_c", None)
+                  and of["tests/static/lint_checks/fx_sub/fx_c.py"] == ("lint_checks.fx_sub.fx_c", None)
+                  and of["fx_sub"][0] is None and "مجلّدُ وحدات" in of["fx_sub"][1] and "  fx_sub.fx_c" in of["fx_sub"][1]))
+    cases.append(("‏`--module`: وحدةٌ مجهولةٌ تقترح الأقربَ بنصّ المستخدم وتسرد الوحدات، وcore بلا فحوص، ونقطةُ الدخول بلا ‏`--module`",
+                  of["fxa"][0] is None and "أتقصد: fx_a" in of["fxa"][1] and "  fx_b" in of["fxa"][1]
+                  and of["D:/x/y.py"][0] is None and "«D:/x/y.py»" in of["D:/x/y.py"][1]
+                  and of["core"][0] is None and "لا تسجّل فحوصًا" in of["core"][1]
+                  and of["lint_patchers"][0] is None and "بلا --module" in of["lint_patchers"][1]))
+    cases.append(("‏`--module`: آخرُ جزءٍ لوحداتٍ عدّة يسردها ليُكتب مسارُها، لا «لا وحدة»",
+                  of["fx_d"][0] is None and "وحداتٍ عدّة" in of["fx_d"][1] and "  fx_sub.fx_d" in of["fx_d"][1]
+                  and "  fx_other.fx_d" in of["fx_d"][1] and "لا وحدةَ" not in of["fx_d"][1]))
+    cases.append(("‏`--module`: وحدةٌ فارغة (‏`--module \"$MOD\"`) كأنّها بلا وحدة، لا «نقطةُ الدخول»",
+                  all(of[t][0] is None and "بلا وحدة" in of[t][1] and "نقطة الدخول" not in of[t][1]
+                      for t in ("", "   "))))
+    cases.append(("‏`--module`: مجلّدُ الوحدات كلِّها يُقال عنه ذلك، بشرطةٍ في آخره أو بدونها",
+                  all(of[t][0] is None and "مجلّدُ الوحدات كلِّها" in of[t][1]
+                      and "\n  python tests/static/lint_patchers.py" in of[t][1]
+                      for t in ("lint_checks", "tests/static/lint_checks", "tests/static/lint_checks/"))))
+    cases.append(("‏`--module`: ملفٌّ في lint_checks/ لم يُستورَد يُقال عنه ذلك، لا «لا وحدة»",
+                  of_new[0] is None and "لم يُستورَد في tests/static/lint_patchers.py" in of_new[1]
+                  and "\n  import lint_checks.fx_new  # noqa: E402,F401" in of_new[1]))
+    r_ok, r_bad, r_eq, r_sh = (runs[k] for k in ("--module fx_a", "--module لا_يوجد", "--module=fx_a",
+                                                 "--module fx_a --shuffle 3"))
+    cases.append(("‏`_run`: سطرُ الأوامر يصل `main` بالوحدة والبذرة، ووحدةٌ مجهولةٌ تخرج بـ2 بلا الاستعمال كلِّه",
+                  r_ok[1] == mod_a and "📦 وحدةٌ واحدة: tests/static/lint_checks/fx_a.py" in r_ok[2]
+                  and r_sh[1] == want3
+                  and r_bad[0] == 2 and r_bad[1] == [] and "لا وحدةَ فحوصٍ باسم «لا_يوجد»" in r_bad[3]
+                  and "الاستعمال:" not in r_bad[3] and "\n  python tests/static/lint_patchers.py --help" in r_bad[3]
+                  and r_eq[0] == 2 and "\n  python tests/static/lint_patchers.py --module fx_a" in r_eq[3]
+                  and "الاستعمال:" not in r_eq[3] and "\n  python tests/static/lint_patchers.py --help" in r_eq[3]))
+    cases.append(("الوسائط: ‏`--module <وحدة>` في أيّ موضع ومع ‏`--shuffle` قبله أو بعده",
+                  lp._cli(["--module", "langpack"]) == ("module", ("langpack", None))
+                  and lp._cli(["--module", "langpack", "--shuffle", "3"]) == ("module", ("langpack", 3))
+                  and lp._cli(["--shuffle", "3", "--module", "langpack"]) == ("module", ("langpack", 3))
+                  and lp._cli(["--require-upstream", "--module", "x"]) == ("module", ("x", None))
+                  and usage(["--module", "a", "--shuffle", "x"], "غيرُ سالب")))
+    cases.append(("الوسائط: ‏`--module` بلا وحدةٍ يوقف بمثال، و‏`--module -h` مساعدة، و‏`--module=x` يُصحَّح بأمرٍ يُنسخ",
+                  usage(["--module"], "بلا وحدة") and usage(["--module", "--shuffle"], "بلا وحدة")
+                  and lp._cli(["--module", "-h"]) == ("help", None) and lp._cli(["--module", "--help"]) == ("help", None)
+                  and lp._cli(["--module=langpack"])[0] == "hint" and "--module langpack" in lp._cli(["--module=langpack"])[1]
+                  and lp._cli(["--module="]) == ("hint", lp._NO_MODULE)))
+    glued_full = lp._cli(["--require-upstream", "--module=langpack", "--shuffle", "5"])
+    cases.append(("الوسائط: ‏`--module=x` يقترح الأمرَ كلَّه بوسائطه الأخرى في مواضعها، إلّا أن يبقى فيه خطأ فيُقال",
+                  glued_full[0] == "hint" and glued_full[1].endswith(
+                      "\n  python tests/static/lint_patchers.py --require-upstream --module langpack --shuffle 5")
+                  and lp._cli(["--module=a", "--where", "x"]) == ("hint", "لا يجتمع --module مع --where")
+                  and lp._cli(["--module=a", "--module=b"]) == ("hint", "--module مرّتين: وحدةٌ واحدةٌ لكلّ تشغيل")))
+    cases.append(("الوسائط: ‏`--module` مرّتين يوقف: وحدةٌ واحدةٌ لكلّ تشغيل",
+                  usage(["--module", "a", "--module", "b"], "مرّتين")))
+    cases.append(("الوسائط: ‏`--module` لا يجتمع مع ‏`--where` ولا ‏`--help`",
+                  usage(["--module", "a", "--where", "x"], "لا يجتمع --module مع --where")
+                  and usage(["--module", "a", "-h"], "لا يجتمع --module مع --help")))
+    # ‏والطريقُ كلُّه في عمليّةٍ منفصلة: ‏`--module langpack` الحقيقيّ يشغّل بعضَ الفحوص لا كلَّها (ثانيتان).
+    env = {**os.environ, "PYTHONIOENCODING": "utf-8", "MIHRAB_REQUIRE_UPSTREAM": ""}
+    sub_ok = subprocess.run([sys.executable, ENTRY, "--module", "langpack"], capture_output=True, text=True,
+                            encoding="utf-8", env=env, timeout=300)
+    sub_bad = subprocess.run([sys.executable, ENTRY, "--module", "لا_يوجد"], capture_output=True, text=True,
+                             encoding="utf-8", env=env, timeout=300)
+    summary = re.search(r"─── (\d+)/(\d+) نجحت ───", sub_ok.stdout)
+    cases.append(("‏`--module langpack` في عمليّةٍ منفصلة: رأسُ الوحدة، وفحوصُها وحدها لا L0 كلُّه، ومجهولٌ ⇒ ‎2‎",
+                  sub_ok.returncode == 0 and "📦 وحدةٌ واحدة: tests/static/lint_checks/langpack.py" in sub_ok.stdout
+                  and summary is not None and 0 < int(summary.group(2)) < len(lp._checks)
+                  and sub_bad.returncode == 2 and "لا وحدةَ فحوصٍ باسم" in sub_bad.stderr))
 
     # ‏و`main()` نفسُه يطبع الموضعَ: فحصٌ فاشل، وفحصٌ صامت (بلا توكيد) في قائمة شاهد التفعيل.
     saved = list(lp._checks)

@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { FIELDS, byGuardFilter, changedPaths, jsImports, mustStop, parseNameStatusZ, planChanged, selectChanged, specAt } from "./changed.mjs";
+import { FIELDS, byGuardFilter, changedPaths, guardScript, jsImports, mustStop, parseNameStatusZ, planChanged, selectChanged, specAt } from "./changed.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PY = process.platform === "win32" ? "python" : "python3";
@@ -50,7 +50,7 @@ test("ملفُّه في التغيير، وما لم يُمَسّ لا يُخت�
 });
 
 test("حارسُه أو ما يستورده: كلُّ مُصاباته، معدودةً في wholesale", () => {
-  const ms = [mu("a"), mu("b"), mu("c", { guardFile: "h.py" })];
+  const ms = [mu("a"), mu("b"), mu("c", { guardFile: "h.py", guard: "python h.py" })];
   const base = new Map(ms.map(m => [m.id, m]));
   const direct = pick({ mutants: ms, base, changed: new Set(["g.py"]) });
   assert.deepEqual(direct.ids, ["a:حارسه", "b:حارسه"]);
@@ -59,6 +59,37 @@ test("حارسُه أو ما يستورده: كلُّ مُصاباته، معد�
     depsOf: gf => (gf === "h.py" ? ["lib/core.py"] : []) });
   assert.deepEqual(viaDep.ids, ["c:حارسه يستورد lib/core.py"]);
   assert.deepEqual(viaDep.wholesale, { "h.py": 1 });
+});
+
+test("أمرُ الحارس: سكربتٌ غيرُ ملفّه (‏--module) يختار مُصاباته كلَّها، وملفُّه وما يستورده كذلك", () => {
+  const mod = (id, o = {}) => mu(id, { guardFile: "tests/static/lint_checks/m.py",
+    guard: "python tests/static/lint_patchers.py --module m", ...o });
+  const ms = [mod("a"), mod("b"), mu("c")];
+  const base = new Map(ms.map(m => [m.id, m]));
+  const viaScript = pick({ mutants: ms, base, changed: new Set(["tests/static/lint_patchers.py"]) });
+  assert.deepEqual(viaScript.ids, ["a:أمرُ حارسه tests/static/lint_patchers.py", "b:أمرُ حارسه tests/static/lint_patchers.py"]);
+  assert.deepEqual(viaScript.wholesale, { "tests/static/lint_checks/m.py": 2 });
+  const viaFile = pick({ mutants: ms, base, changed: new Set(["tests/static/lint_checks/m.py"]) });
+  assert.deepEqual(viaFile.ids, ["a:حارسه", "b:حارسه"], "ملفُّ الوحدة يسبق السكربت");
+  const viaDep = pick({ mutants: ms, base, changed: new Set(["tests/static/lint_checks/core.py"]),
+    depsOf: gf => (gf === "tests/static/lint_checks/m.py" ? ["tests/static/lint_checks/core.py"] : []) });
+  assert.deepEqual(viaDep.ids, ["a:حارسه يستورد tests/static/lint_checks/core.py", "b:حارسه يستورد tests/static/lint_checks/core.py"]);
+  assert.deepEqual(pick({ mutants: [mu("c")], base, changed: new Set(["python"]) }).ids, [], "اسمُ المفسّر ليس سكربتًا");
+});
+
+test("guardScript: أوّلُ ملفِّ شيفرةٍ في الأمر، لا المفسّرُ ولا قيمةُ متغيّر", () => {
+  const rows = [
+    ["python tests/static/lint_patchers.py --module langpack", "tests/static/lint_patchers.py"],
+    ["python tests/static/lint_patchers.py --require-upstream", "tests/static/lint_patchers.py"],
+    ["node tests/meta/changed.test.mjs", "tests/meta/changed.test.mjs"],
+    ["MIHRAB_X=a.py python tests/t/g.py", "tests/t/g.py"],
+    ["python tests\\static\\x.py", "tests/static/x.py"],
+    ["python ./tests/x.py", "tests/x.py"],
+    ["node --test", null],
+    ["", null],
+  ];
+  for (const [g, want] of rows) assert.equal(guardScript(g), want, g);
+  assert.equal(guardScript(undefined), null);
 });
 
 test("السببُ الأقربُ أوّلًا، وwholesale يعدّ كلَّ ما سيُشغَّل من الحارس بأيّ سبب", () => {
@@ -184,6 +215,20 @@ test("guard_deps.py: ما يستورده الحارسُ من المستودع، 
     assert.deepEqual(JSON.parse(r.stdout),
       ["build/brand.py", "build/lib/shared.py", "extensions/mihrab-themes/gen_themes.py", "site/sitegen/__init__.py", "site/sitegen/text.py",
         "tests/t/late.py", "tests/t/pkg/__init__.py", "tests/t/pkg/core.py"]);
+    // ‏حارسٌ داخل حزمة (وحدةُ فحوصٍ تحت lint_checks/): يُحَلّ استيرادُها بالاسم المنقَّط من جذر الحزمة.
+    w("tests/s/lc/__init__.py", ""); w("tests/s/lc/core.py", ""); w("tests/s/lc/sub/__init__.py", "");
+    w("tests/s/lc/sub/mod.py", "from lc.core import x\nfrom lc import core\n");
+    const pk = spawnSync(PY, ["-c", `import sys; sys.path.insert(0, ${JSON.stringify(HERE)}); import guard_deps, json; ` +
+      `print(json.dumps(guard_deps.deps("tests/s/lc/sub/mod.py", ${JSON.stringify(root)})))`], { encoding: "utf8" });
+    assert.equal(pk.status, 0, pk.stderr);
+    assert.deepEqual(JSON.parse(pk.stdout), ["tests/s/lc/__init__.py", "tests/s/lc/core.py", "tests/s/lc/sub/__init__.py"]);
+    // ‏ومجلّدُ الوحدة آخرَ المسار لا أوّلَه: وحدةُ مرآةٍ تستورد سميَّها (‏`import mirr`) تجده في `build/` لا نفسَها.
+    w("tests/s/lc/build/__init__.py", ""); w("tests/s/lc/build/mirr.py", "import mirr\nimport near\n"); w("build/mirr.py", "");
+    w("tests/s/lc/build/near.py", "");   // ‏جارٌ لا سميَّ له خارجها: يُرى من مجلّده، آخرَ المسار
+    const mi = spawnSync(PY, ["-c", `import sys; sys.path.insert(0, ${JSON.stringify(HERE)}); import guard_deps, json; ` +
+      `print(json.dumps(guard_deps.deps("tests/s/lc/build/mirr.py", ${JSON.stringify(root)})))`], { encoding: "utf8" });
+    assert.equal(mi.status, 0, mi.stderr);
+    assert.deepEqual(JSON.parse(mi.stdout), ["build/mirr.py", "tests/s/lc/__init__.py", "tests/s/lc/build/__init__.py", "tests/s/lc/build/near.py"]);
     const bad = spawnSync(PY, [join(HERE, "guard_deps.py"), "tests/لا/يوجد.py"], { encoding: "utf8", env: { ...process.env, PYTHONIOENCODING: "utf-8" } });
     assert.equal(bad.status, 2, "حارسٌ غائبٌ يخرج بـ2 لا بأثرٍ مكدَّس");
     assert.match(bad.stderr, /لا حارسَ بهذا المسار/);
