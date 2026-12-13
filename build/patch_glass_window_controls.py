@@ -6,8 +6,10 @@
 
 على ويندوز ولينكس يرسم **النظامُ** أزرارَ التصغير والتكبير والإغلاق فوق النافذة (‏Window Controls Overlay،
 ‏`setTitleBarOverlay`): مستطيلٌ مصمتٌ بلون شريط العنوان، بجانب حبّة الشريط الزجاجيّة (‏patches/mihrab-glass.css،
-القسم ٧) لا داخل تصميمها. وجرّبنا جعلَ لونه شفّافًا (‏`titleBar.activeBackground: #00000000`) فبقي مصمتًا: الطبقةُ
-لا تأخذ الشفافيّة. فالأزرارُ لا تكون زجاجًا ما دام النظامُ يرسمها.
+القسم ٧) لا داخل تصميمها. وجرّبنا جعلَ لونه شفّافًا (‏`titleBar.activeBackground: #00000000`) فبقي مصمتًا — لأنّ
+الصفحةَ تجعل اللونَ مُصمَتًا قبل أن ترسله (‏`makeOpaque`)، لا لأنّ الطبقةَ لا تأخذ الشفافيّة: هي تأخذها، فصارت أزرارُ
+النظام على الزجاج برقعة build/patch_window_backdrop.py (‏«أزرارُ النظام على الزجاج»). ويبقى الافتراضُ المرسوم: الحبّةُ
+وتظليلُها من تصميم محراب، وشكلُ تظليل النظام لا يتغيّر.
 
 والمنبعُ نفسُه يملك البديل: ‏`window.controlsStyle: custom` يُطفئ طبقةَ النظام ويرسم الأزرارَ في المحرّر
 (‏`.window-controls-container > .window-icon`)، فتبلغها ورقةُ الأنماط. وافتراضُه `native`.
@@ -97,9 +99,9 @@ CONTROLS_STYLE_AR = ("مظهر أزرار النافذة حين يكون شري�
                      "ويتطلّب تغييره إعادة تشغيلٍ كاملة.")
 # شرحٌ لكلّ قيمةٍ في القائمة المنسدلة (المنبعُ بلا ‏enumDescriptions لهذا الإعداد)، بترتيب ‏enum: ‏native، ‏custom، ‏hidden.
 CONTROLS_STYLE_ENUM = (
-    ("mihrab.controlsStyle.native", "The operating system's controls, with the snap layouts menu on Windows 11.",
-     "أزرار نظام التشغيل، ومعها قائمة تخطيطات المحاذاة (Snap layouts) في ويندوز 11."),
-    ("mihrab.controlsStyle.custom", "Drawn in the title bar so the theme can style them. The default on Windows and Linux.",
+    ("mihrab.controlsStyle.native", "Drawn by the operating system over the title bar. On Windows 11, hovering the maximize button opens the snap layouts menu.",
+     "يرسمها نظام التشغيل فوق شريط العنوان. وفي ويندوز 11 تظهر قائمة تخطيطات المحاذاة (Snap layouts) عند التحويم على زرّ التكبير."),
+    ("mihrab.controlsStyle.custom", "Drawn by Mihrab in the title bar so the theme can style them. The default on Windows and Linux.",
      "يرسمها محراب في شريط العنوان فتأخذ ألوانها من السمة. الافتراضيّ على ويندوز ولينكس."),
     ("mihrab.controlsStyle.hidden", "Hides the window controls. Alt+F4 still closes the window.",
      "تُخفى أزرار النافذة، ويبقى Alt+F4 للإغلاق."),
