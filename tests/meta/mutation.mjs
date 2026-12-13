@@ -14,7 +14,8 @@
 //
 // ## شرطُ النجاح ثلاثيّ — وكلُّ فرعٍ يمنع نوعًا من الخداع
 //   (١) **الأساسُ أخضر**: يُشغَّل الحارسُ على الشجرة السليمة أوّلًا. حارسٌ أحمرُ دائمًا
-//       كان «سينجح» في كلّ مُصاب.
+//       كان «سينجح» في كلّ مُصاب. مرّةً لكلّ حارس، ويُعاد بعد كلّ ما ليس قتلًا نظيفًا وكلّما
+//       تغيّرت بصمةُ الشجرة (‏`baseline_plan.mjs`، [TST-08])؛ و`--baseline-each` قبل كلّ مُصاب.
 //   (٢) **المُصابُ أحمر**: رمزُ خروجٍ غيرُ صفر.
 //   (٣) **وللسببِ الصحيح**: **سطورُ فشلِ** الحارس تحوي `expect`. هذا ما يقتل الطقس —
 //       لا يُرضيك خطأُ صياغةٍ ولا انهيارٌ ولا رسالةٌ عن شيءٍ آخر.
@@ -27,13 +28,14 @@
 // `richness-waivers`: القائمةُ تُقصَر ولا تطول إلّا بالتزامٍ مرئيّ.
 //
 // ## أينَ يُشغَّل
-// **لا في المسار السريع**: تشغيلُ كلّ حارسٍ مرّتين يحوّل `run.sh` من ثوانٍ إلى دقائق،
+// **لا في المسار السريع**: تشغيلُ كلّ حارسٍ مرّةً لكلّ مُصاب يحوّل `run.sh` من ثوانٍ إلى ساعات،
 // وحارسٌ بطيءٌ يُعطَّل — والمعطَّلُ أسوأُ من الغائب.
 //   node tests/meta/mutation.mjs            # كلّ المُصابات
 //   node tests/meta/mutation.mjs --only <id>
 //   node tests/meta/mutation.mjs --only <id> --timeout 1800   # مهلةُ الحارس بالثواني (الافتراضُ 600)
 //   node tests/meta/mutation.mjs --guard check_site --dump-failures <مجلّد>
 //   node tests/meta/mutation.mjs --changed origin/main   # ما يمسّه التغييرُ منذ نقطة التفرّع — تغذيةٌ لا إثبات [TST-07]
+//   node tests/meta/mutation.mjs --guard check_site --baseline-each   # أساسٌ قبل كلّ مُصاب (تشخيصُ أثرٍ متسرّب) [TST-08]
 // خرج 0 = كلُّ حارسٍ يستطيع أن يحمرّ · 1 = حارسٌ لا يفشل، أو تغطيةٌ ناقصة · 2 = خطأٌ تشغيليّ، أو مرشِّحٌ
 // لا يطابق شيئًا، أو `--changed` توقّف قبل كلِّ مُصابات حارسٍ تغيّر (يحتاج `--allow-full-guard`).
 
@@ -41,11 +43,12 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, posix } from "node:path";
+import { dirname, join, posix, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { dumpText, failureText, makeNorm, parseTimeout, tail } from "./dump_norm.mjs";
 import { DIR as SPEC_DIR, LEGACY, META, loadSpec } from "./mutants_spec.mjs";
 import { byGuardFilter, changedPaths, jsImports, planChanged, specAt } from "./changed.mjs";
+import { classify, entryHash, fingerprintOf, groupByGuard, runBlocks } from "./baseline_plan.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, "upstream.json"), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })(); // جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
@@ -53,9 +56,9 @@ const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d
 // ── الأعلام: كلُّها ذاتُ قيمة إلّا `--allow-full-guard`، والمجهولُ يُرفَض ──
 // علمٌ مكتوبٌ خطأً (`--dump-failure`) أو بلا قيمة كان يُتجاهَل بصمت: لا يُكتب تفريغٌ،
 // أو يُشغَّل كلُّ المُصابات، أو يصير العلمُ التالي قيمةً (`--guard --dump-failures d`).
-const usage = msg => { console.error(`❌ ${msg}\n   node tests/meta/mutation.mjs [--only <id>] [--guard <جزء من الأمر>] [--dump-failures <مجلّد فارغ>] [--timeout <ثوانٍ>] [--changed <أساس> [--allow-full-guard]]`); process.exit(2); };
+const usage = msg => { console.error(`❌ ${msg}\n   node tests/meta/mutation.mjs [--only <id>] [--guard <جزء من الأمر>] [--dump-failures <مجلّد فارغ>] [--timeout <ثوانٍ>] [--changed <أساس> [--allow-full-guard]] [--baseline-each]`); process.exit(2); };
 const FLAGS = ["--only", "--guard", "--dump-failures", "--timeout", "--changed"];
-const BOOL_FLAGS = ["--allow-full-guard"];
+const BOOL_FLAGS = ["--allow-full-guard", "--baseline-each"];
 const opt = {};
 {
   const argv = process.argv.slice(2);
@@ -81,6 +84,9 @@ const ONLY = opt["--only"] ?? null;
 const CHANGED = opt["--changed"] ?? null;
 const ALLOW_FULL = !!opt["--allow-full-guard"];
 if (ALLOW_FULL && !CHANGED) usage("--allow-full-guard بلا --changed");
+// ‏`--baseline-each`: الأساسُ (الحارسُ على الشجرة السليمة) قبل **كلّ** مُصاب كما كان — للتشخيص؛ وبلاه
+// مرّةً لكلّ حارسٍ ويُعاد عند الشذوذ أو تغيّر الشجرة (القاعدةُ في رأس `baseline_plan.mjs`) [TST-08].
+const BASELINE_EACH = !!opt["--baseline-each"];
 if (CHANGED && ONLY) usage("--changed مع --only: مُصابٌ مسمًّى لا يُختار من التغيير — اختر أحدهما");
 // ‏`--timeout <ثوانٍ>`: مهلةُ كلِّ تشغيلٍ للحارس — لماذا ولماذا عددٌ صحيحٌ موجبٌ وحده: ‏`parseTimeout` في `dump_norm.mjs`.
 const TIMEOUT = parseTimeout(opt["--timeout"]);
@@ -109,9 +115,6 @@ if (DUMP) {
     } catch {}
   });
 }
-
-let spec;
-try { spec = loadSpec(ROOT); } catch (e) { console.error(`❌ ${e.message}`); process.exit(2); }
 
 // ── القفلُ وسجلُّ الاستعادة ──────────────────────────────────────────────────────────
 // تشغيلان متوازيان يُتلفان الشجرةَ بلا إنذار (قِيس 2026-11-24): (أ) يقرأ «الأصلَ» وهو
@@ -169,6 +172,12 @@ if (existsSync(JOURNAL)) {
       writeFileSync(target, orig);
       rmSync(JOURNAL);
       console.log(`  ↺ استُعيد ${j.file} من مُصاب «${j.id}» الذي بقي مزروعًا من تشغيلٍ قُتل`);
+      // ‏`import` يُرفَع فوق هذا كلِّه: وحدةٌ يستوردها المشغِّلُ نفسُه حُمِّلت **مُصابةً** قبل الاستعادة، فهذا
+      // التشغيلُ يحكم بالمُصاب (‏`classify`/`runBlocks` في baseline_plan.mjs مثلًا) ويطبع أخضر [TST-08].
+      if (j.file.startsWith("tests/meta/") && j.file.endsWith(".mjs") && !j.file.endsWith(".test.mjs")) {
+        console.error(`❌ ${j.file} وحدةٌ يستوردها هذا المشغِّل وحُمِّلت مُصابةً قبل استعادتها — استُعيدت الآن، فأعِد التشغيل`);
+        process.exit(2);
+      }
     } else {
       console.error(`❌ سجلُّ استعادةٍ لمُصاب «${j.id}» في ${j.file}، والملفُّ ${cur ? "تغيّر بعده" : "محذوف"}`
         + ` — لا يُكتب فوقه عميانًا.\n   افحصه يدويًّا (الأصلُ base64 في ${JOURNAL}) ثمّ احذف السجلّ.`);
@@ -176,6 +185,11 @@ if (existsSync(JOURNAL)) {
     }
   }
 }
+
+// السجلُّ يُقرأ **بعد** الاستعادة: مُصابٌ في ‏tests/meta/mutants/ (‏`_meta.json` مثلًا) بقي مزروعًا من تشغيلٍ قُتل
+// كان يُقرأ قبلها فيُرفَض كلُّ تشغيلٍ بعده ولا يُستعاد، أو يُختار به ما يُقاس.
+let spec;
+try { spec = loadSpec(ROOT); } catch (e) { console.error(`❌ ${e.message}`); process.exit(2); }
 
 console.log("╔══ [PF-03] حارسُ الحرّاس: عطبٌ مزروعٌ لكلّ حارس ══╗");
 
@@ -331,18 +345,7 @@ const runTraced = (cmd) => {
   rmSync(TRACE, { force: true });
   return r;
 };
-// ⇒ سببُ الإخفاق نصًّا، أو "" إن احمرّ القسمُ المعلَن **بنصّ `expect`** — لا أن يحمرّ القسمُ عرَضًا
-// ويأتي النصُّ من قسمٍ آخر. وقسمٌ أنهى الحارسَ بلا `bad` (‏return) يُقبَل ونصُّه في الخرج المطبوع.
-const secMiss = (trace, sec, expect) => {
-  if (!trace) return "لم يُكتب ملفُّ التتبّع (الحارسُ لا يقرأ MIHRAB_GUARD_TRACE؟)";
-  const crash = trace.filter(t => t.kind === "crash");
-  if (crash.length) return `انهار الحارسُ في ${crash.map(t => `${t.sec} (${t.at})`).join("، ")}`;
-  const mine = trace.filter(t => t.sec === sec);
-  if (mine.some(t => t.kind === "return" || (t.msg || "").includes(expect))) return "";
-  const hit = [...new Set(trace.map(t => t.sec))];
-  if (mine.length) return `احمرّ، لكن «${expect}» ليس في رسائله (جاء من ${trace.filter(t => (t.msg || "").includes(expect)).map(t => t.sec).join("، ") || "خارج التتبّع"})`;
-  return `احمرّ في ${hit.join("، ") || "لا قسم"}`;
-};
+// ‏`secMiss` (حكمُ القسم المعلَن) و`classify` (الحكمُ على تشغيلٍ مزروع) في `baseline_plan.mjs` [TST-08].
 
 // ── ‏`--changed`: ما يمسّه التغيير [TST-07] ──
 const BIG = 64 * 1024 * 1024;
@@ -451,89 +454,119 @@ const skip = (m, why) => dump(m, `‹لم يُزرَع: ${why}›`);
 // وتحت `MIHRAB_REQUIRE_UPSTREAM=1` — حيث المنبعُ مفروضٌ حاضرًا — غيابُه فشلٌ لا تخطٍّ.
 const REQUIRE_UP = (process.env.MIHRAB_REQUIRE_UPSTREAM || "").trim() === "1";
 const needs = [];
-for (const m of selected) {
-  const absent = reqList(m).filter(r => typeof r !== "string" || !existsSync(join(ROOT, r)));
-  if (absent.length) {
-    if (REQUIRE_UP) { rc = 1; console.log(`  ❌ ${m.id}: يحتاج ${absent.join("، ")} والمنبعُ مطلوب (MIHRAB_REQUIRE_UPSTREAM=1)`); skip(m, "منبعٌ مطلوبٌ غائب"); continue; }
-    needs.push(m.id);
-    console.log(`  ⏭️  ${m.id}: يحتاج ${absent.join("، ")} — غائبٌ هنا، فلم يُزرَع (مُعلَن)`);
-    skip(m, `يحتاج ${absent.join("، ")}`);
-    continue;
-  }
-  const file = join(ROOT, m.file);
-  if (!existsSync(file)) { console.log(`  ❌ ${m.id}: لا ملفَّ ${m.file}`); skip(m, "لا ملفّ"); rc = 1; continue; }
+// بصمةُ الشجرة بين التشغيلات [TST-08]: ما يتركه تشغيلٌ في الشجرة (ملفٌّ جديد، أو محتوًى تغيّر في ملفٍّ معدَّلٍ
+// أو غيرِ متتبَّع، أو ملفٌّ متجاهَلٌ جديدٌ أو محذوف) يُعيد الأساسَ قبل المُصاب التالي. ‏`--no-optional-locks`: ‏`git
+// status` لا يكتب الفهرس. و`--untracked-files=all`: الملفُّ الجديدُ داخل مجلّدٍ غيرِ متتبَّعٍ أو متجاهَلٍ يُرى بمفرده
+// (كلفتُه: ‏0.16 ث في مجلّد عمل، و0.7 في نسخةٍ فيها build/.toolchain — دون الحارس الواحد). ومجلّدُ
+// التفريغ — إن كان في الشجرة — يُستثنى: ملفُّ كلِّ مُصابٍ فيه جديد، بلا أثرٍ من الحارس.
+// (داخلَ الجذر أم لا بالبادئة لا بمسارٍ نسبيٍّ يبدأ بالصعود: فحصُ [TST-02] يمنع الصعودَ نصًّا.)
+const dumpAbs = DUMP ? resolve(DUMP) : null;
+const dumpRel = dumpAbs && dumpAbs.toLowerCase().startsWith((ROOT + sep).toLowerCase())
+  ? relative(ROOT, dumpAbs).split(sep).join("/") : null;
+const SITE_MARK = join(ROOT, "site", "public", ".mihrab-site-build");
+const fingerprint = () => {
+  const st = spawnSync("git", ["--no-optional-locks", "status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignored=traditional"],
+    { cwd: ROOT, encoding: "utf8", maxBuffer: BIG });
+  if (st.status !== 0) { console.log(`  ❌ بصمةُ الشجرة: git status خرج ${st.status}: ${(st.stderr || "").trim()}`); process.exit(2); }
+  return fingerprintOf(st.stdout, { ignore: dumpRel ? [dumpRel] : [],
+    extra: existsSync(SITE_MARK) ? "site-mark" : "",
+    hash: rel => entryHash(join(ROOT, rel)), fold: process.platform === "win32" });
+};
+const ctx = new Map();  // ‏id ⇒ { file, origBuf, original }: ما قرأه prepare ليزرع فيه plant
+const io = {
+  note: text => console.log(`\n  ${text}`),
+  prepare: m => {
+    const absent = reqList(m).filter(r => typeof r !== "string" || !existsSync(join(ROOT, r)));
+    if (absent.length) {
+      if (REQUIRE_UP) { rc = 1; console.log(`  ❌ ${m.id}: يحتاج ${absent.join("، ")} والمنبعُ مطلوب (MIHRAB_REQUIRE_UPSTREAM=1)`); skip(m, "منبعٌ مطلوبٌ غائب"); return false; }
+      needs.push(m.id);
+      console.log(`  ⏭️  ${m.id}: يحتاج ${absent.join("، ")} — غائبٌ هنا، فلم يُزرَع (مُعلَن)`);
+      skip(m, `يحتاج ${absent.join("، ")}`);
+      return false;
+    }
+    const file = join(ROOT, m.file);
+    if (!existsSync(file)) { console.log(`  ❌ ${m.id}: لا ملفَّ ${m.file}`); skip(m, "لا ملفّ"); rc = 1; return false; }
 
-  // **المقارنةُ بالبايت لا بالنصّ المفكوك**: ملفٌّ ليس UTF-8 صالحًا يُتلَف بالفكّ ثمّ الكتابة
-  // (‏U+FFFD) وتتطابق بصمتا النصّين المفكوكين فيمرّ الإتلافُ صامتًا.
-  const origBuf = readFileSync(file);
-  const original = origBuf.toString("utf8");
-  if (!Buffer.from(original, "utf8").equals(origBuf)) {
-    console.log(`  ❌ ${m.id}: ${m.file} ليس UTF-8 صالحًا — لا يُزرَع فيه`); skip(m, "ليس UTF-8"); rc = 1; continue;
-  }
+    // **المقارنةُ بالبايت لا بالنصّ المفكوك**: ملفٌّ ليس UTF-8 صالحًا يُتلَف بالفكّ ثمّ الكتابة
+    // (‏U+FFFD) وتتطابق بصمتا النصّين المفكوكين فيمرّ الإتلافُ صامتًا.
+    const origBuf = readFileSync(file);
+    const original = origBuf.toString("utf8");
+    if (!Buffer.from(original, "utf8").equals(origBuf)) {
+      console.log(`  ❌ ${m.id}: ${m.file} ليس UTF-8 صالحًا — لا يُزرَع فيه`); skip(m, "ليس UTF-8"); rc = 1; return false;
+    }
 
-  // **الوسمُ يجب أن يكون فريدًا**: وسمٌ متكرّرٌ يُصيب موضعًا لم يُقصَد، فيحمرّ الحارسُ
-  // لسببٍ آخرَ ويُقرَأ ذلك نجاحًا للمُصاب — أخضرُ كاذبٌ داخل حارس الحرّاس نفسِه.
-  const n = original.split(m.old).length - 1;
-  if (n !== 1) { console.log(`  ❌ ${m.id}: الوسمُ ورد ${n} مرّةً لا مرّةً واحدة — مُصابٌ لا يُوثَق به`); skip(m, `الوسمُ ورد ${n} مرّة`); rc = 1; continue; }
-
-  const base = runGuard(m.guard);
-  if (base.code !== 0) {
+    // **الوسمُ يجب أن يكون فريدًا**: وسمٌ متكرّرٌ يُصيب موضعًا لم يُقصَد، فيحمرّ الحارسُ
+    // لسببٍ آخرَ ويُقرَأ ذلك نجاحًا للمُصاب — أخضرُ كاذبٌ داخل حارس الحرّاس نفسِه.
+    const n = original.split(m.old).length - 1;
+    if (n !== 1) { console.log(`  ❌ ${m.id}: الوسمُ ورد ${n} مرّةً لا مرّةً واحدة — مُصابٌ لا يُوثَق به`); skip(m, `الوسمُ ورد ${n} مرّة`); rc = 1; return false; }
+    ctx.set(m.id, { file, origBuf, original });
+    return true;
+  },
+  baseline: cmd => runGuard(cmd),
+  baseRed: (m, base) => {
     // (١) حارسٌ أحمرُ أصلًا «ينجح» في كلّ مُصاب: القياسُ لا يقع.
     console.log(`  ❌ ${m.id}: الحارسُ أحمرُ على الشجرة السليمة (${base.code === null ? base.why : "خرج " + base.code}) — لا يُقرأ مُصابٌ بعده`);
     // **ولماذا احمرّ**: بلا هذا السطر تكون الرسالةُ بلاغًا لا تشخيصًا — والقارئُ يُشغّل
     // الحارسَ يدويًّا فيجده أخضرَ (وقعنا فيه) فيظنّه شبحًا، وهو غالبًا حالةٌ عابرةٌ خلّفها
-    // مُصابٌ سابق. سببُ الاحمرار يُقال هنا حيث وقع.
+    // مُصابٌ سابق (وسطرُ «↻ الأساسُ يُعاد بعد …» قبله يسمّيه). سببُ الاحمرار يُقال هنا حيث وقع.
     // وحارسٌ يحمرّ بلا علامةِ فشلٍ (‏`sys.exit("…")` مثلًا) لا يُترك سطرُه فارغًا: الذيلُ بديلًا.
     const bfl = failureText(base.out).split("\n").filter(l => l.trim());
     console.log("       " + (bfl.length ? bfl.slice(0, 3) : tail(base.out)).join("\n       "));
-    skip(m, "الأساسُ أحمر\n" + dumpText(base)); rc = 1; continue;
-  }
-
-  let res, miss;
-  // سجلُّ الاستعادة يُكتب **قبل** الزرع: قتلٌ قسريٌّ أو Ctrl-C (الحلقةُ متزامنةٌ فلا يعمل
-  // معالجُ إشارة) يترك المُصابَ مزروعًا، والتشغيلُ التالي يستعيده من هنا قبل أيّ شيء.
-  // و`planted` بصمةُ المُصاب: الاستعادةُ لا تقع إلّا إن كان ما على القرص هو المُصابَ نفسَه.
-  // ⚠️ **البديلُ دالّةٌ لا سلسلة.** `String.replace` يفسّر `$&` و`` $` `` و`$'`
-  //    و`$1` في سلسلة البديل. ومُصابٌ ينتهي بـ`$'` — وهو شائعٌ في تعابيرَ نمطيّةٍ
-  //    مثل `\r?$'` — كان يُحقَن معه **كلُّ ما بعد الموضع من الملفّ** مكرَّرًا.
-  //    فلا يحمرّ الحارسُ المقصود بل غيرُه، ويُقرَأ ذلك «حمِر لسببٍ آخر»: تشخيصٌ
-  //    يوجّه الاتّهامَ إلى المُصاب وإلى الحارس، والعطبُ في أداة الزرع.
-  //    والدالّةُ تُعطِّل هذا التفسير كلَّه.
-  const mutated = original.replace(m.old, () => m.new);
-  writeFileSync(JOURNAL, JSON.stringify({ id: m.id, file: m.file, data: origBuf.toString("base64"),
-    planted: sha(Buffer.from(mutated, "utf8")) }));
-  try {
-    writeFileSync(file, mutated, "utf8");
-    res = m.sec ? runTraced(m.guard) : runGuard(m.guard);
-  } finally {
-    writeFileSync(file, origBuf);
-    if (!readFileSync(file).equals(origBuf)) {
-      console.log(`  ❌ ${m.id}: **لم تُستعَد الشجرة** (${m.file}) — النسخةُ السليمةُ في ${JOURNAL}`);
-      process.exit(2);
+    skip(m, "الأساسُ أحمر\n" + dumpText(base)); rc = 1;
+  },
+  plant: m => {
+    const { file, origBuf, original } = ctx.get(m.id);
+    ctx.delete(m.id);
+    // سجلُّ الاستعادة يُكتب **قبل** الزرع: قتلٌ قسريٌّ أو Ctrl-C (الحلقةُ متزامنةٌ فلا يعمل
+    // معالجُ إشارة) يترك المُصابَ مزروعًا، والتشغيلُ التالي يستعيده من هنا قبل أيّ شيء.
+    // و`planted` بصمةُ المُصاب: الاستعادةُ لا تقع إلّا إن كان ما على القرص هو المُصابَ نفسَه.
+    // ⚠️ **البديلُ دالّةٌ لا سلسلة.** `String.replace` يفسّر `$&` و`` $` `` و`$'`
+    //    و`$1` في سلسلة البديل. ومُصابٌ ينتهي بـ`$'` — وهو شائعٌ في تعابيرَ نمطيّةٍ
+    //    مثل `\r?$'` — كان يُحقَن معه **كلُّ ما بعد الموضع من الملفّ** مكرَّرًا.
+    //    فلا يحمرّ الحارسُ المقصود بل غيرُه، ويُقرَأ ذلك «حمِر لسببٍ آخر»: تشخيصٌ
+    //    يوجّه الاتّهامَ إلى المُصاب وإلى الحارس، والعطبُ في أداة الزرع.
+    //    والدالّةُ تُعطِّل هذا التفسير كلَّه.
+    const mutated = original.replace(m.old, () => m.new);
+    writeFileSync(JOURNAL, JSON.stringify({ id: m.id, file: m.file, data: origBuf.toString("base64"),
+      planted: sha(Buffer.from(mutated, "utf8")) }));
+    try {
+      writeFileSync(file, mutated, "utf8");
+      return m.sec ? runTraced(m.guard) : runGuard(m.guard);
+    } finally {
+      writeFileSync(file, origBuf);
+      if (!readFileSync(file).equals(origBuf)) {
+        console.log(`  ❌ ${m.id}: **لم تُستعَد الشجرة** (${m.file}) — النسخةُ السليمةُ في ${JOURNAL}`);
+        process.exit(2);
+      }
+      rmSync(JOURNAL, { force: true });
     }
-    rmSync(JOURNAL, { force: true });
-  }
-
-  dump(m, dumpText(res));
-  if (res.code === null) {
-    console.log(`  ❌ ${m.id}: الحارسُ لم ينتهِ (${res.why}) — لا يُقرأ أحمرَ`);
-    rc = 1;
-  } else if (res.code === 0) {
-    console.log(`  ❌ ${m.id}: العطبُ مزروعٌ والحارسُ **أخضر** — لا يحرس ما يدّعي (${m.file})`);
-    rc = 1;
-  } else if (!(m.expect && failureText(res.out).includes(m.expect))) {
-    console.log(`  ❌ ${m.id}: حمِر لكن **لسببٍ آخر** — لم يُذكَر «${m.expect}» في سطور الفشل`);
-    const fl = failureText(res.out).split("\n").filter(l => l.trim());
-    console.log("       " + (fl.length ? fl.slice(0, 3) : tail(res.out)).join("\n       "));
-    rc = 1;
-  } else if (m.sec && (miss = secMiss(res.trace, m.sec, m.expect))) {
-    // أحمرُ بنصّه، لكن لا في القسم الذي يُعلنه `sec` — أو انهار الحارسُ في الطريق.
-    console.log(`  ❌ ${m.id}: لا يُحمِّر قسمَه ${m.sec} — ${miss}`);
-    rc = 1;
-  } else {
-    console.log(`  ✅ ${m.id.padEnd(26)} ${m.guardFile} يحمرّ على «${m.expect}»${m.sec ? " في " + m.sec.slice(0, 3) : ""}`);
-  }
-}
+  },
+  judge: (m, res) => {
+    dump(m, dumpText(res));
+    const { outcome, miss } = classify(res, m);
+    if (outcome === "timeout") {
+      console.log(`  ❌ ${m.id}: الحارسُ لم ينتهِ (${res.why}) — لا يُقرأ أحمرَ`);
+    } else if (outcome === "survived") {
+      console.log(`  ❌ ${m.id}: العطبُ مزروعٌ والحارسُ **أخضر** — لا يحرس ما يدّعي (${m.file})`);
+    } else if (outcome === "other") {
+      console.log(`  ❌ ${m.id}: حمِر لكن **لسببٍ آخر** — لم يُذكَر «${m.expect}» في سطور الفشل`);
+      const fl = failureText(res.out).split("\n").filter(l => l.trim());
+      console.log("       " + (fl.length ? fl.slice(0, 3) : tail(res.out)).join("\n       "));
+    } else if (outcome === "secmiss") {
+      // أحمرُ بنصّه، لكن لا في القسم الذي يُعلنه `sec` — أو انهار الحارسُ في الطريق.
+      console.log(`  ❌ ${m.id}: لا يُحمِّر قسمَه ${m.sec} — ${miss}`);
+    } else {
+      console.log(`  ✅ ${m.id.padEnd(26)} ${m.guardFile} يحمرّ على «${m.expect}»${m.sec ? " في " + m.sec.slice(0, 3) : ""}`);
+    }
+    if (outcome !== "killed") rc = 1;
+    return outcome;
+  },
+  fingerprint,
+};
+const { runs, baselines, planted, baseReds } = runBlocks(groupByGuard(selected), io, { each: BASELINE_EACH });
+// والطريقةُ القديمة: أساسٌ لكلّ مُصابٍ زُرع، ولكلّ مُصابٍ احمرّ أساسُه فلم يُزرَع.
+console.log(`\n  ⏱️  ${runs} تشغيلًا للحرّاس (${baselines} منها على الشجرة السليمة، ${planted} مزروعًا)` +
+  (BASELINE_EACH ? " — ‏--baseline-each" : ` — وأساسٌ لكلّ مُصابٍ كان ${2 * planted + baseReds}`) + ` · ${selected.length} مُصابًا مختارًا`);
 
 // ── وتُعاد الشجرةُ المبنيّةُ لا المصدرُ وحدَه ──
 // المصدرُ يُستعاد بعد كلّ مُصاب، لكنّ `check_site.py` يبني `site/public/` **من المُصاب**
