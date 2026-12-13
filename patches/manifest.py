@@ -108,6 +108,18 @@ APPLY_STEPS = [
     # التباين العالي — مرورُها خلفيّةٌ ‎10%‎ لا تكاد تُرى، وأشرطةُ الأدوات كلُّها تُرسَم بإطارٍ منقَّط. فالإطارُ نفسُه بلون
     # ‏`toolbar.hoverOutline`: غيرُ معرَّفٍ في السمات العاديّة فيبطل التصريحُ ولا يُرسَم إلّا في التباين العالي.
     ("diff", "patches/core/037-window-controls-hover-outline.patch", None),
+    # ‏038 ⇐ شروطُ أمان المحدِّث [UPD-02a]، على شيفرةٍ **كتبتها رُقَعُ VSCodium** (المحدِّث: 11 و12) فلا تُقاس على النقيّ.
+    # التغذيةُ على الموقع والمثبِّتُ على إصدارات GitHub، والمحدِّثُ كان يأخذ من التغذية ما يُشغَّل: ينزّل أيَّ `url`،
+    # ويتخطّى البصمةَ إن غابت، ويبني مسارَ الملفّ من `version` (فيشغّل ملفًّا موجودًا خارج مجلّد التخزين بلا تنزيل)،
+    # ويفتح رابطَ الأرشيف بأيّ مخطّط (‏file: مثلًا). فالرقعةُ تفحص التغذيةَ في `_isLatestVersion` **قبل مقارنة الإصدار**
+    # (فلا تُلغي تغذيةٌ مرفوضةٌ تحديثًا معلَّقًا سليمًا)، وترفض مثبِّتًا رابطُه ليس بصورته القانونيّة أو ليس وسمًا وملفًّا
+    # أو خارج `updateDownloadPrefix` (مفتاحٌ جديدٌ في product.json، وغيابُه يرفض كلَّ تنزيل)، أو بصمتُه ليست 64 خانةً
+    # ست عشريّةً صغيرة، أو معرّفُه ليس 40 خانةً ست عشريّةً صغيرة، أو رقمُ إصداره ليس X.Y.Z؛ ولا تفتح صفحةَ أرشيفٍ خارج `downloadUrl`؛
+    # ويرى المستخدمُ نصًّا ثابتًا مترجَمًا حين يطلب الفحصَ بنفسه (والتلقائيُّ يسكت كما في المنبع)، والسببُ في السجلّ. ويبقى لمالك الموقع أن يختار أيَّ أصلٍ تحت البادئة (إصدارًا أقدمَ مثلًا).
+    # وفيها **سياسةُ توزيعتنا** لا تُقترَح: افتراضُ `update.minReleaseAge` ‏24 ساعةً لا 120، وتثبيتٌ تحت Program Files
+    # بلا Inno Setup يُعامَل أرشيفًا لا msi (لا ننشر msi). والمقترَحُ على VSCodium الفحصُ ومفتاحُه وحدَهما.
+    # خاملةٌ ما دام `updateUrl` فارغًا؛ يُشغَّل المحدِّثُ في [UPD-02b]. يشغّلها `tests/apply/update_guard.test.mjs`.
+    ("diff", "patches/core/038-update-download-guard.patch", None),
     ("patcher", "build/patch_welcome_rtl.py",
      "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts"),
     # اتّجاهُ لوح شرح الجولة: مستندُ webview مستقلٌّ لا يرث dir القشرة (والمطهِّر ينزع dir
@@ -301,6 +313,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/035-inputbox-content-direction.patch": PROPOSED_MICROSOFT,
     "patches/core/036-release-notes-source.patch": PROPOSED_MICROSOFT,
     "patches/core/037-window-controls-hover-outline.patch": PROPOSED_MICROSOFT,
+    "patches/core/038-update-download-guard.patch": PROPOSED_VSCODIUM,
 }
 
 # طبقة الأنماط (تُفحَص في L0/L2 لا L1):
