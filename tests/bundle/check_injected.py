@@ -1819,14 +1819,20 @@ def _window_backdrop_shipped():
     # أزرارُ النظام (‏controlsStyle: native) على الزجاج: طبقتُها شفّافةٌ عند الإنشاء وفي كلّ تحديث (‏updateWindowControls) —
     # والثابتُ قد يُدمَج حرفيًّا أو يبقى اسمًا، فيُقبل الاثنان ويُقاس الاسمُ بقيمته.
     clear = r'(?:"#[0-9A-Fa-f]{6}00"|[\w$]+)'
-    # عند الإنشاء: بعد كتلة النوع نفسِها، وعلى خيارات النافذة نفسِها لا أيِّ كائن.
+    # عند الإنشاء: بعد كتلة النوع وقبل ‏new BrowserWindow (لا مسافةٌ ثابتة)، وعلى خيارات النافذة نفسِها لا أيِّ كائن؛
+    # بصيغة ‏a&&(b=c) أو ‏if(a)b=c.
     opts = re.escape(make.group(2))
-    born = re.search(r"(?<![\w$])" + re.escape(mode) + r'&&typeof ' + opts + r'\.titleBarOverlay=="object"(?:&&\(|\))' + opts
-                     + r'\.titleBarOverlay\.color=(' + clear + r')\)', mj[make.end():make.end() + 200])
-    upd = re.search(r'color:' + re.escape(wset) + r'\.has\([\w$]+\)\?(' + clear + r'):', mj)
-    assert born and upd, ("أزرارُ النظام ليست شفّافةً " + ("عند الإنشاء" if not born else "في كلّ تحديث") + " — كتلةٌ داكنةٌ فوق الزجاج: "
-                          + show("titleBarOverlay"))
-    for v in (born.group(1), upd.group(1)):
+    nbw = re.compile(r'new (?:[\w$]+\.)?BrowserWindow\(').search(mj, make.end())
+    end = nbw.start() if nbw else -1
+    assert end > 0, "لا ‏new BrowserWindow بعد كتلة النوع: " + show('"acrylic"')
+    born = re.search(r"(?<![\w$])" + re.escape(mode) + r'&&typeof ' + opts + r'\.titleBarOverlay=="object"(?:&&\(' + opts
+                     + r'\.titleBarOverlay\.color=(' + clear + r')\)|\)\{?' + opts + r'\.titleBarOverlay\.color=(' + clear
+                     + r')(?![\w$]))', mj[make.end():end])
+    # في كلّ تحديث: على النافذة نفسِها التي تُرسَل إليها الطبقة.
+    upd = re.search(r'(?<![\w$])([\w$]+)\.setTitleBarOverlay\(\{color:' + re.escape(wset) + r'\.has\(\1\)\?(' + clear + r'):', mj)
+    assert born, "أزرارُ النظام ليست شفّافةً عند الإنشاء — كتلةٌ داكنةٌ فوق الزجاج: " + mj[make.end():end][:400]
+    assert upd, "أزرارُ النظام ليست شفّافةً في كلّ تحديث — كتلةٌ داكنةٌ فوق الزجاج: " + show("setTitleBarOverlay({color:")
+    for v in (born.group(1) or born.group(2), upd.group(2)):
         assert v.startswith('"') or re.search(r'(?<![\w$])' + re.escape(v) + r'="#[0-9A-Fa-f]{6}00"', mj), (
             f"لونُ طبقة أزرار النظام ({v}) ليس شفّافًا في الحزمة: " + show(v))
     # ‏clear: Electron يحاكي الشاشةَ الكاملةَ لنافذةٍ بلا إطار فيقول ‏isFullScreen() ‏false — فالحالُ تُبدَأ وتُحفَظ وتُقرأ منها.

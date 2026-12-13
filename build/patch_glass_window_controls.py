@@ -99,9 +99,9 @@ CONTROLS_STYLE_AR = ("مظهر أزرار النافذة حين يكون شري�
                      "ويتطلّب تغييره إعادة تشغيلٍ كاملة.")
 # شرحٌ لكلّ قيمةٍ في القائمة المنسدلة (المنبعُ بلا ‏enumDescriptions لهذا الإعداد)، بترتيب ‏enum: ‏native، ‏custom، ‏hidden.
 CONTROLS_STYLE_ENUM = (
-    ("mihrab.controlsStyle.native", "Drawn by the operating system over the title bar, with no frame; on Windows 11 they open the snap layouts menu.",
-     "يرسمها نظام التشغيل فوق الشريط بلا إطار، وفي ويندوز 11 تفتح قائمة تخطيطات المحاذاة (Snap layouts)."),
-    ("mihrab.controlsStyle.custom", "Drawn in the title bar so the theme can style them. The default on Windows and Linux.",
+    ("mihrab.controlsStyle.native", "Drawn by the operating system over the title bar. On Windows 11, hovering the maximize button opens the snap layouts menu.",
+     "يرسمها نظام التشغيل فوق شريط العنوان. وفي ويندوز 11 تظهر قائمة تخطيطات المحاذاة (Snap layouts) عند التحويم على زرّ التكبير."),
+    ("mihrab.controlsStyle.custom", "Drawn by Mihrab in the title bar so the theme can style them. The default on Windows and Linux.",
      "يرسمها محراب في شريط العنوان فتأخذ ألوانها من السمة. الافتراضيّ على ويندوز ولينكس."),
     ("mihrab.controlsStyle.hidden", "Hides the window controls. Alt+F4 still closes the window.",
      "تُخفى أزرار النافذة، ويبقى Alt+F4 للإغلاق."),

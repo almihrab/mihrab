@@ -2118,8 +2118,8 @@
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
     "file": "build/patch_glass_window_controls.py",
-    "old": "(\"mihrab.controlsStyle.native\", \"The operating system",
-    "new": "(\"mihrab.controlsStyle.custom\", \"The operating system",
+    "old": "(\"mihrab.controlsStyle.native\", \"Drawn by the operating system",
+    "new": "(\"mihrab.controlsStyle.custom\", \"Drawn by the operating system",
     "expect": "أسماءُ أزرار النافذة",
     "why": "[أزرار النافذة] شروحُ القيم لا تقابل enum بترتيبه: يُشرح native بشرح custom في القائمة المنسدلة."
   },
