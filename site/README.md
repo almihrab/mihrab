@@ -61,6 +61,7 @@ python -m http.server -d site/public      # معاينةٌ على http://localho
 | `sitegen/text.py` | Markdown المضبوط، والترويسة، ونصُّ فهرس البحث، وبدائلُ المسرد |
 | `sitegen/templates.py` | الترويسةُ العليا، والتنقّل، والفهرس، والتذييل، وغلافُ الصفحة، و`data_island` |
 | `sitegen/pages.py` | الصفحاتُ بلا ملفّ محتوى: الأولى، والتنزيل، والاختصارات بترتيب معدِّلاتها، و404 |
+| `sitegen/signing.py` | صفحةُ سياسة توقيع الشيفرة (`/code-signing-policy/`)، مولَّدةً من `docs/سياسة-توقيع-الشيفرة.md`، وسطرُ نسبة SignPath خلف `signing.attribution` في `data/site.json` |
 | `sitegen/fonts.py` | نطاقا المحارف، و`FONT_FACES`، وكتابةُ `fonts.css` |
 | `sitegen/strip.py` | تجريدُ تعليقات CSS وJS وقتَ البناء |
 | `dev/` | دليلُ المساهم (‏`/dev/`): صفحاتُ من يبني محرابًا، ومنها هذا الدليل — كتابةُ المحتوى والفحوصُ والنشرُ والقرارات. تُبنى كسائر الصفحات (تنقّلُها `DEV_NAV`) |
@@ -76,6 +77,7 @@ python -m http.server -d site/public      # معاينةٌ على http://localho
 ```
 /                 الصفحةُ الأولى
 /download/        التنزيل (يقرأ dl/releases.json)
+/code-signing-policy/  سياسةُ توقيع الشيفرة (من docs/سياسة-توقيع-الشيفرة.md)
 /dl/              releases.json وحده ← يبنيه build.py من data/releases.json؛ والثنائيّاتُ في إصدارات GitHub
 /docs/            مركزُ التوثيق
 /start/ …         صفحاتُ التوثيق، بمساراتٍ ثابتةٍ عمدًا

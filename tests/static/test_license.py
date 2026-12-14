@@ -311,7 +311,7 @@ else:
 report(meta.COPYRIGHT_TAIL == " %s — %s License" % (licensing.HOLDER, licensing.SPDX),
        "LegalCopyright في Mihrab.exe: ‏<السنة>" + meta.COPYRIGHT_TAIL, repr(meta.COPYRIGHT_TAIL))
 policy = _rw(os.path.join(ROOT, "docs", "سياسة-توقيع-الشيفرة.md"))
-report("&lt;السنة&gt;" + meta.COPYRIGHT_TAIL + " |" in policy, "وثيقةُ التوقيع تكتب LegalCopyright بالصيغة نفسِها")
+report("`Copyright © <السنة>" + meta.COPYRIGHT_TAIL + "` |" in policy, "وثيقةُ التوقيع تكتب LegalCopyright بالصيغة نفسِها")
 with io.open(os.path.join(ROOT, "product-overrides", "product.json"), encoding="utf-8") as f:
     product = json.load(f)
 report(product.get("licenseName") == licensing.SPDX, "licenseName في الهويّة = " + licensing.SPDX

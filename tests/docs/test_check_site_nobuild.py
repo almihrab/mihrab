@@ -28,8 +28,10 @@ ENV.pop("MIHRAB_SITE_OUT", None)
 
 # ما يقرؤه `check_site.py` (كما في `same_guard.py`) — لا المستودعُ كلُّه. و`upstream.json` علامةُ
 # الجذر: به يجد كلُّ سكربتٍ تحت `tests/` المستودعَ [TST-02]، فبدونه لا تبدأ النسخةُ أصلًا.
+# و`patches`: صفحةُ سياسة التوقيع تربط إليه، و[SIGN-05] يتحقّق أنّ كلَّ رابطٍ إلى المستودع يجد هدفَه.
+# فإن ربطت الوثيقةُ إلى مسارٍ آخر فأضِفه هنا وفي `same_guard.py`، وإلّا قال الحارسُ «لا يجد» والهدفُ موجود.
 PATHS = ("site", "tests", "build", "docs", "product-overrides", "urls.json", "README.md", "release-notes",
-         ".gitattributes", "upstream.json")
+         ".gitattributes", "upstream.json", "patches")
 
 
 def tracked_files():

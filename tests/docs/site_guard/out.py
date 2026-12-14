@@ -186,6 +186,7 @@ def s03_required_files(c):
     """الملفّاتُ الإلزاميّة في المخرَج"""
     # ── الصفحاتُ الإلزاميّة ──
     required = ["index.html", "download/index.html", "docs/index.html",
+                "code-signing-policy/index.html",  # [SIGN-05] شرطُ SignPath
                 "keyboard/index.html", "start/index.html",
                 "search-index.json", "dl/releases.json", "_headers", "_redirects",
                 # دليلُ المساهم: صفحتُه الأولى (بابُه من الصفحة الأولى والترويسة) وصفحاتُه وفهرسُ بحثه.

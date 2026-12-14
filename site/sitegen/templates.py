@@ -143,6 +143,10 @@ FOOTER_LINKS = [
         (REPO + "/issues/new", "أبلِغ عن عطب"),
         ("{base}/dev/", GUIDES["dev"]["name"]),
         (REPO + "/blob/main/LICENSE", "الرخصة"),
+        # ‏[SIGN-05] في التذييل لا في صفحةٍ واحدة: شرطُ SignPath رابطٌ من الصفحة الرئيسيّة
+        # بعبارة «Code signing policy» بنصّها، والتذييلُ يحملها إليها وإلى التنزيل وكلِّ صفحة.
+        # والعنصرُ الثالث اسمٌ لاتينيّ يُكتب بجانب العربيّ في وسمٍ يحدّد لغتَه واتّجاهَه.
+        ("{base}/code-signing-policy/", "سياسة توقيع الشيفرة", "Code signing policy"),
     ]),
 ]
 
@@ -257,9 +261,10 @@ def footer_html(base, guide="user"):
     cols = []
     cols_src = [DEV_FOOTER_START if guide == "dev" and h == "ابدأ" else (h, i) for h, i in FOOTER_LINKS]
     for heading, items in cols_src:
-        lis = "".join('<li><a href="%s">%s</a></li>'
-                      % (href.format(base=base), html.escape(text))
-                      for href, text in items)
+        lis = "".join('<li><a href="%s">%s%s</a></li>'
+                      % (it[0].format(base=base), html.escape(it[1]),
+                         ' <span lang="en" dir="ltr">(%s)</span>' % html.escape(it[2]) if len(it) > 2 else "")
+                      for it in items)
         cols.append("<div><h4>%s</h4><ul>%s</ul></div>" % (html.escape(heading), lis))
     return (
         '<footer class="site-footer"><div class="footer-in">'

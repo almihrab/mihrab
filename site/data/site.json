@@ -156,5 +156,9 @@
       "لا طرفيّةَ ولا تشغيلَ ولا تصريف: تلك في نسخة المكتب.",
       "أوّلُ تحميلٍ نحو ٥ م.ب (تُضغَط في النقل)، ثمّ يُخزَّن فلا يتكرّر."
     ]
+  },
+  "signing": {
+    "_comment": "[SIGN-05] سطرُ النسبة الذي يطلبه SignPath («Free code signing provided by SignPath.io, certificate by SignPath Foundation») في صفحة سياسة التوقيع. يبقى false حتّى يُقبَل المشروعُ ويُنشَر أوّلُ إصدارٍ موقَّع: قبل ذلك هو ادّعاءٌ كاذب، وحارسُ [SIGN-05] في فحص الموقع (check_site) يُسقطه إن ظهر وهو false.",
+    "attribution": false
   }
 }

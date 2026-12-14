@@ -22,8 +22,8 @@
   {
     "id": "grd03-module-not-catalogued",
     "file": "tests/docs/check_site.py",
-    "old": "CATALOG = (out, priv, fonts, android, capture, release, host, guides)",
-    "new": "CATALOG = (out, priv, fonts, android, capture, release, host)",
+    "old": "CATALOG = (out, priv, fonts, android, capture, release, host, guides, sign)",
+    "new": "CATALOG = (out, priv, fonts, android, capture, release, host, sign)",
     "expect": "له أقسامٌ وليس في `CATALOG`",
     "why": "[GRD-03] وحدةٌ لها أقسامٌ ولا جدولَ لها: وسومُها غائبةٌ عن الدليل كلُّها.",
     "guardFile": "tests/docs/test_checks_catalog.py",

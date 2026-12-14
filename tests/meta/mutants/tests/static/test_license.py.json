@@ -232,8 +232,8 @@
   {
     "id": "license-policy-doc-drift",
     "file": "docs/سياسة-توقيع-الشيفرة.md",
-    "old": "The Mihrab contributors — MIT License |",
-    "new": "Mihrab — MIT License |",
+    "old": "The Mihrab contributors — MIT License` |",
+    "new": "Mihrab — MIT License` |",
     "expect": "وثيقةُ التوقيع",
     "why": "[LIC-01] وثيقةُ التوقيع تصف LegalCopyright بصيغةٍ غيرِ ما يُشحن.",
     "guardFile": "tests/static/test_license.py",
