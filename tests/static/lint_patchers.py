@@ -12,6 +12,7 @@ import ast
 import contextlib
 import difflib
 import glob
+import importlib
 import inspect
 import json
 import keyword
@@ -200,50 +201,10 @@ def _policy_tree_problems(up):
     return out, bool(trees)
 
 
-# ───────────────────────── L0-1: صياغة المرقِّعات ← lint_checks/syntax.py (يُستورَد هنا ليبقى ترتيبُ الفحوص) ─────────────────────────
-import lint_checks.syntax  # noqa: E402,F401
-
 # ‏مُجرِّدُ التعليقات يقرأ به L0-7 وL0-15 أيضًا فيسكن مساعدًا [TST-04].
 from lint_checks._source import _code  # noqa: E402
 
 
-# ───────────────────── L0-2، L0-2ب: سلامةُ رُقَع المنبع (diff) وبنيةُ FILES في مرقِّعات الجذر ← lint_checks/patch_shape.py (يُستورَد هنا ليبقى ترتيبُ الفحوص) ─────────────
-import lint_checks.patch_shape  # noqa: E402,F401
-
-
-# ───────── L0-فجوة: ما يكتبه مُرقِّعُ فجوة البطاقات، لا أين تقع مراسيه ← lint_checks/build/patch_floating_gap.py (يُستورَد هنا ليبقى ترتيبُ الفحوص) ─────────
-import lint_checks.build.patch_floating_gap  # noqa: E402,F401
-
-
-# ───────── L0-بطاقة/قوائم: ما يكتبه مُرقِّعا القسم 3 ← lint_checks/card.py (يُستورَد هنا ليبقى ترتيبُ الفحوص) ─────────
-import lint_checks.card  # noqa: E402,F401
-
-
-# ───────── L0-2أ، L0-2ب (الجولات): وسمُ إصدار الرُقَع في كتلة الحقن وقائمةُ الجولات المُسقَطة ← lint_checks/inject.py (يُستورَد هنا ليبقى ترتيبُ الفحوص) ─────────────
-import lint_checks.inject  # noqa: E402,F401
-
-
-# ───────────────────── L0-3: اتّساق مانيفست الرُقَع ← lint_checks/manifest.py (يُستورَد هنا ليبقى ترتيبُ الفحوص) ─────────────
-import lint_checks.manifest  # noqa: E402,F401
-
-
-# ───────── L0-3ب: خطّةُ التطبيق (APPLY_STEPS) ومنفِّذُها ← lint_checks/apply_plan.py (يُستورَد هنا ليبقى ترتيبُ الفحوص) ─────────
-import lint_checks.apply_plan  # noqa: E402,F401
-
-
-# ───────── L0-4، L0-4ب: هويّةُ المنتج ← lint_checks/product.py (يُستورَد هنا ليبقى ترتيبُ الفحوص) ─────────
-import lint_checks.product  # noqa: E402,F401
-
-# ───────── [NET-02] اتّصالاتُ الشبكة مصنَّفةٌ في network.json ← lint_checks/network.py ─────────
-import lint_checks.network  # noqa: E402,F401
-
-
-# ───────────── L0-5: مانيفست حزمة اللغة ↔ الملفّات ← lint_checks/langpack.py (يُستورَد هنا ليبقى ترتيبُ الفحوص) ─────────────
-import lint_checks.langpack  # noqa: E402,F401
-
-
-# ───────────────────── L0-6: lint طبقة CSS ← lint_checks/css_layer.py (يُستورَد هنا ليبقى ترتيبُ الفحوص) ─────────────────────
-import lint_checks.css_layer  # noqa: E402,F401
 # ‏وقراءةُ CSS مشتركةٌ مع L0-8 وL0-15 فتسكن مساعدًا [TST-04].
 from lint_checks._css import _css_decls, _css_rules_in_context, _split_selector_list, _strip_css_comments  # noqa: E402
 
@@ -1358,10 +1319,6 @@ def _theme_contrast():
                 assert colors[ui_key].lower() == present[kind].lower(), (
                     f"[{label}] {ui_key} = {colors[ui_key]} ≠ لون «{kind}» ({present[kind]}) — "
                     f"القشرة منجرفة عن اللوحة؛ اشتقّها في gen_themes.py")
-
-
-# ───────────── L0-9: سمة أيقونات محراب ← lint_checks/extensions/mihrab_icons/icon_theme.py (يُستورَد هنا ليبقى ترتيبُ الفحوص) ─────────────
-import lint_checks.extensions.mihrab_icons.icon_theme  # noqa: E402,F401
 
 
 # ───────────── L0-7: أصول الهوية البصريّة (أيقونة التطبيق) ─────────────
@@ -9996,7 +9953,7 @@ def _is_helper(dotted):
 
 def _docstring_only(path):
     """‏`__init__.py` حزمةٍ فرعيّة سلسلةُ توثيقٍ وحدها: شيفرةٌ فيه تُنفَّذ عند أوّل استيرادٍ لأيّ وحدةٍ تحته،
-    فيتعلّق أثرُها بترتيب الأقسام، ويحمل أسماءً لا يراها `patched` موضعًا. ‏BOM في أوّله (يكتبه Notepad)
+    فيتعلّق أثرُها بأيّ وحدةٍ تُستورَد أوّلًا، ويحمل أسماءً لا يراها `patched` موضعًا. ‏BOM في أوّله (يكتبه Notepad)
     لا يجعله شيفرة: بايثون يقبله."""
     try:
         body = ast.parse(_read(path).lstrip("\ufeff")).body
@@ -10010,6 +9967,8 @@ def _docstring_only(path):
 # بالاسم نفسه في المستودع (‏`lint_checks/build/patch_x.py` ⇐ `build/patch_x.py`). فمُرقِّعٌ يُعاد تسميتُه أو
 # يُحذف يُحمِّر فحصَه بدلَ أن يبقى الفحصُ باسمٍ لا يدلّ على شيء. وما سواها: المجلّدُ بالمرآة، والملفُّ بالميزة.
 FILE_MIRRORED = ("build",)
+# ‏ذاكرةُ أدواتٍ تحت الشجرة: مجلّدٌ يبدأ بنقطةٍ وفيه ‎.py‎ لا يحمرّ إن كان منها.
+_TOOL_CACHES = (".mypy_cache", ".pytest_cache", ".ruff_cache")
 
 
 def _lint_tree(pkg, root):
@@ -10028,7 +9987,9 @@ def _lint_tree(pkg, root):
 
     المقابلةُ بما على القرص لا بما في git: مجلّدٌ محلّيٌّ غيرُ مودَعٍ يُخضِّرها محلّيًّا ويحمرّ في CI.
     ومساعدٌ (‏`_lib/`) معفًى من المرآة بما تحته. ويميّز الوحدةَ اسمُها المنقَّط كاملًا: ‏`build/patch_x.py`
-    و`site/patch_x.py` وحدتان. ويُتجاهَل `__pycache__` وما يبدأ بنقطة (‏`.mypy_cache`)."""
+    و`site/patch_x.py` وحدتان. ويُتجاهَل `__pycache__` وذاكرةُ الأدوات (‏`_TOOL_CACHES`)؛ ومجلّدٌ غيرُها يبدأ بنقطةٍ وتحته
+    ملفُّ ‎.py‎ يحمرّ، وكذا ملفٌّ بامتداد ‎.PY‎ أو ‎.Py‎: لا يُكتشَف أيٌّ منهما. ومساعدٌ يسجّل عند استيراده يحمرّ:
+    لا يُكتشَف فتموت فحوصُه ما لم يستورده أحد."""
     topics, helpers, packages, files, problems = [], [], [], [], []
     # ‏المسارُ من الجذر فيُنقَر في الطرفيّة، وشجرةٌ خارجه (اختبار) باسمها وحده.
     inside = os.path.normcase(os.path.abspath(pkg)).startswith(os.path.normcase(os.path.abspath(root)) + os.sep)
@@ -10043,6 +10004,14 @@ def _lint_tree(pkg, root):
         for x in sorted(dirs + names):
             if os.path.islink(os.path.join(d, x)):
                 problems.append(f"{shown}/{x} رابطٌ رمزيّ — لا يمشيه الحارسُ فتخفى وحداتُه؛ انقل الملفَّ نفسَه")
+        for x in sorted(dirs):
+            # ‏مجلّدٌ يبدأ بنقطة لا يمشيه الحارسُ ولا `_discover`: وحدةٌ فيه (‏`.github/`) تخفى فيخضرّ L0 بفحوصٍ
+            # أقلّ. وذاكرةُ الأدوات (‏`_TOOL_CACHES`) تُترك.
+            if x.startswith(".") and x not in _TOOL_CACHES and not os.path.islink(os.path.join(d, x)) \
+                    and any(n.lower().endswith(".py") for _w, _s, ns in os.walk(os.path.join(d, x)) for n in ns):
+                fixed = x.lstrip(".").replace("-", "_")
+                problems.append(f"{shown}/{x}/ يبدأ بنقطة فلا يُكتشَف ما تحته — سمِّه {fixed}/: المرآةُ تقابله بـ{x}/ "
+                                "في المستودع إن وُجد، وإلّا فمكانُه مرآةُ ما يحرسه")
         dirs[:] = sorted(x for x in dirs if x != "__pycache__" and not x.startswith(".")
                          and not os.path.islink(os.path.join(d, x)))
         packages.append(dotted)
@@ -10069,6 +10038,8 @@ def _lint_tree(pkg, root):
         elif not _docstring_only(os.path.join(d, "__init__.py")):
             problems.append(f"{shown}/__init__.py ليس سلسلةَ توثيقٍ وحدها — شيفرتُه تُنفَّذ عند أوّل استيرادٍ تحته")
         for f in sorted(names):
+            if f.lower().endswith(".py") and not f.endswith(".py"):
+                problems.append(f"{shown}/{f} امتدادُه ‎{f[-3:]}‎ لا ‎.py‎ فلا يُكتشَف — سمِّه {f[:-3]}.py")
             if not f.endswith(".py") or os.path.islink(os.path.join(d, f)):
                 continue
             files.append(os.path.join(d, f))
@@ -10082,6 +10053,10 @@ def _lint_tree(pkg, root):
             mod = f"{dotted}.{stem}"
             if _is_helper(mod):
                 helpers.append(mod)
+                if _registers_at_top(os.path.join(d, f)):
+                    problems.append(f"{shown}/{f} مساعدٌ (اسمُه أو اسمُ مجلّده يبدأ بـ_) يسجّل فحوصًا: لا يكتشفه "
+                                    "`_discover` فتموت فحوصُه ما لم يستورده أحد — انقلها إلى وحدة موضوع، أو أزِل "
+                                    "الشرطةَ من اسمه أو اسمِ مجلّده إن كان وحدةَ موضوع")
                 continue
             topics.append(mod)
             for i in range(len(parts) + 1):
@@ -10097,54 +10072,76 @@ def _lint_tree(pkg, root):
     return sorted(topics), sorted(helpers), packages, files, problems
 
 
+def _registers_at_top(path):
+    """هل يسجّل الملفُّ فحصًا عند استيراده؟ ‏`@check(...)` على دالّةٍ أو صنف، أو `check(...)(دالّة)`، في أعلاه أو في
+    كتلةٍ تُنفَّذ معه (‏`if`، `with`، `try`، جسمُ صنف). ‏`check(...)` وحده لا يسجّل (يعيد المزخرِف)، ومصنعٌ يسجّل
+    داخل دالّةٍ يناديها غيرُه لا يُعَدّ: يُنسَب فحصُه إلى من ناداه (‏`core._REGISTERED_AT`)."""
+    try:
+        with open(path, encoding="utf-8-sig") as fh:
+            tree = ast.parse(fh.read())
+    except (SyntaxError, ValueError):   # ‏ومنه UnicodeDecodeError
+        return False   # ‏صياغتُه وترميزُه يقولهما فحصُ الصياغة
+
+    def is_check(n):
+        return isinstance(n, ast.Call) and (getattr(n.func, "id", None) == "check"
+                                            or getattr(n.func, "attr", None) == "check")
+
+    def hit(n):
+        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) \
+                and any(is_check(d) for d in n.decorator_list):
+            return True
+        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            return False   # ‏جسمُها لا يُنفَّذ عند الاستيراد
+        if isinstance(n, ast.Call) and is_check(n.func):
+            return True    # ‏‎check("x")(f)‎
+        return any(hit(c) for c in ast.iter_child_nodes(n))
+    return hit(tree)
+
+
 def _import_problems(tree, packages, entry):
-    """⇒ (مواضعُ وحدات الموضوع في المستوى الأعلى لنقطة الدخول، المشكلات). الأسلوبُ واحد: نقطةُ الدخول تستورد
-    كلَّ وحدة موضوعٍ بـ`import lint_checks.<المسار المنقَّط>` مرّةً في مستواها الأعلى، ولا شيءَ غيرَها بهذه
-    الصيغة (لا حزمةً ولا مساعدًا ولا `core`)؛ ولا أحدَ يستورد وحدةً بـ`from <حزمة> import <وحدة>` إلّا
-    ‏`from lint_checks import core`. ووحدةُ الموضوع تستورد من غيرها أسماءً (‏`from lint_checks.a.b import NAME`)
-    لا وحدات: وحدةٌ تستورد أخرى تُسجَّل فحوصُ الأخرى في موضعها هي، لا في موضع قسمها."""
-    at, problems = {}, []
-    top = {id(n) for n in tree.body}
+    """⇒ مشكلاتُ أسلوب الاستيراد في ملفّ. الوحداتُ يستوردها `_discover` وحدَه، فلا سطرَ `import lint_checks.…`
+    في نقطة الدخول ولا في وحدة: سطرٌ كهذا قائمةٌ ثانيةٌ بجانب الشجرة تنجرف عنها. ولا أحدَ يستورد وحدةً بـ`from
+    <حزمة> import <وحدة>` إلّا ‏`from lint_checks import core`: يُستورَد من الوحدة أسماؤها (‏`from lint_checks.a.b
+    import NAME`) لا هي، وإلّا لم يرَ `patched` حاملَ الاسم."""
+    problems = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
-            for a in node.names:
-                if a.name != "lint_checks" and not a.name.startswith("lint_checks."):
-                    continue
-                if not entry:
-                    problems.append(f"{node.lineno}: ‏`import {a.name}` في وحدة — تستورد الوحدةُ أسماءً "
-                                    "(‏`from lint_checks.… import NAME`)، ونقطةُ الدخول وحدَها تستورد الوحدات")
-                elif a.name in packages or _is_helper(a.name) or a.name == "lint_checks.core":
-                    problems.append(f"{node.lineno}: ‏`import {a.name}` حزمةٌ أو مساعدٌ أو الإطار لا وحدةُ موضوع — "
-                                    "لا يسجّل فحصًا ولا يُقاس ترتيبُه")
-                elif id(node) not in top:
-                    problems.append(f"{node.lineno}: ‏`import {a.name}` ليس في المستوى الأعلى لنقطة الدخول")
-                elif a.name in at:
-                    problems.append(f"{node.lineno}: ‏`import {a.name}` مكرَّر (الأوّلُ في السطر {at[a.name]})")
-                else:
-                    at[a.name] = node.lineno
+            problems += [f"{node.lineno}: ‏`import {a.name}` — "
+                         + (f"حزمةٌ لا وحدة: احذفه، واستورد الأسماءَ من وحداتها (‏`from {a.name}.<وحدة> import NAME`)"
+                            if a.name in packages else
+                            f"{'الإطارُ' if a.name == 'lint_checks.core' else 'مساعدٌ'} لا يُكتشَف: استورد منه ما "
+                            f"تستعمله (‏`from {a.name} import NAME`)"
+                            if _is_helper(a.name) or a.name == "lint_checks.core" else
+                            f"الوحداتُ تُكتشَف وحدَها (‏`_discover`) فاحذفه، وإن احتجت منها اسمًا فـ‏`from {a.name} "
+                            "import NAME`" if entry else
+                            f"استورد من الوحدة أسماءها (‏`from {a.name} import NAME`) لا هي")
+                         for a in node.names if a.name == "lint_checks" or a.name.startswith("lint_checks.")]
         elif isinstance(node, ast.ImportFrom) and not node.level and node.module in packages:
-            for a in node.names:
-                if not (node.module == "lint_checks" and a.name == "core"):
-                    problems.append(f"{node.lineno}: ‏`from {node.module} import {a.name}` — "
-                                    + (f"اكتب `import {node.module}.{a.name}`" if entry else
-                                       "تستورد الوحدةُ أسماءً من وحدة، لا وحدةً من حزمة"))
-    return at, problems
+            problems += [f"{node.lineno}: ‏`from {node.module} import {a.name}` — "
+                         + (f"حزمةٌ لا وحدة: احذفه، واستورد الأسماءَ من وحداتها (‏`from {node.module}.{a.name}.<وحدة> "
+                            "import NAME`)" if f"{node.module}.{a.name}" in packages else
+                            f"يُستورَد من الوحدة أسماؤها (‏`from {node.module}.{a.name} import NAME`) لا هي"
+                            + ("؛ ولتسجيل فحوصها احذفه: تُكتشَف وحدَها"
+                               if entry and not _is_helper(f"{node.module}.{a.name}") else ""))
+                         for a in node.names if not (node.module == "lint_checks" and a.name == "core")]
+    return problems
 
-@check("وحداتُ lint_checks موصولةٌ بترتيب أقسامها، ولا يُبدَّل اسمٌ مشتركٌ بإسنادٍ مباشر [TST-04]")
+
+@check("وحداتُ lint_checks مرآةٌ للمستودع تُكتشَف وتسجّل فحوصًا، ولا يُبدَّل اسمٌ مشتركٌ بإسنادٍ مباشر [TST-04]")
 def _lint_checks_wired():
     """تقسيمُ هذا الملفّ يفتح عطوبًا صامتة:
 
-    - **وحدةُ موضوعٍ لا تُستورَد** (أو استُوردت ولم تسجّل شيئًا): فحوصُها لا تُشغَّل وL0 أخضرُ بفحوصٍ
-      أقلّ. فكلُّ ملفٍّ في شجرة `lint_checks/` بأيّ عمقٍ سوى `core` يسجّل فحصًا، وتستورده نقطةُ الدخول
-      بـ`import lint_checks.<المسار المنقَّط>` في مستواها الأعلى؛ والمساعدُ المشترك بلا فحوصٍ يبدأ أحدُ أجزاء اسمه
-      بشرطةٍ سفليّة (‏`_helpers.py`، `_lib/`) وتستورده وحداتُ الموضوع، وتستورده هي ما دام فيها قسمٌ يستعمله.
+    - **وحدةُ موضوعٍ لا تسجّل شيئًا** (فحوصُها معلَّقة، أو لم يُنادَ `_discover`): فحوصُها لا تُشغَّل وL0 أخضرُ
+      بفحوصٍ أقلّ. فكلُّ ملفٍّ في شجرة `lint_checks/` بأيّ عمقٍ سوى `core` يسجّل فحصًا، ويستورده `_discover`
+      وحدَه؛ والمساعدُ المشترك بلا فحوصٍ يبدأ أحدُ أجزاء اسمه بشرطةٍ سفليّة (‏`_helpers.py`، `_lib/`) فلا
+      يُكتشَف، وتستورده وحداتُ الموضوع، ونقطةُ الدخول ما دام فيها قسمٌ يستعمله.
     - **شجرةٌ تنجرف عن المستودع** (‏`_lint_tree`): مجلّدٌ لا يقابله مجلّدٌ في المستودع، أو بلا `__init__.py`
       أو بشيفرةٍ فيه، أو اسمٌ ليس معرِّفًا، أو مجلّدٌ بلا وحدة موضوع، أو رابطٌ رمزيّ، أو مقابلٌ ملتبس، أو
-      وحدةٌ وحزمةٌ بالاسم نفسه، أو وحدةٌ في `FILE_MIRRORED` بلا ملفٍّ باسمها: مسارُ الفحص يعكس مسارَ ما يحرسه.
-    - **استيرادٌ بأسلوبٍ ثانٍ** (‏`_import_problems`): ‏`from lint_checks.build import patch_x`، أو `import`
-      داخل دالّةٍ أو مكرَّرٌ، لا تقرؤه خريطةُ الترتيب؛ ووحدةٌ تستورد وحدةً تُسجَّل فحوصُ الأخرى في موضعها هي.
-    - **ترتيبٌ يتغيّر بلا أثر**: استيرادٌ نُقل، أو وحدةٌ حمّلتها وحدةٌ أخرى قبل موضعها. فيُقاس الترتيبُ
-      الفعليّ: فحوصُ نقطة الدخول بسطر تعريفها، وفحوصُ كلِّ وحدةٍ بسطر استيرادها فيها، متجاورةً.
+      وحدةٌ وحزمةٌ بالاسم نفسه، أو وحدةٌ في `FILE_MIRRORED` بلا ملفٍّ باسمها، أو وحدةٌ لا تُكتشَف
+      (في مجلّدٍ يبدأ بنقطة، أو بامتداد ‎.PY‎، أو مساعدٌ فيه `@check`): مسارُ الفحص يعكس مسارَ ما يحرسه.
+    - **قائمةٌ ثانيةٌ بجانب الشجرة** (‏`_import_problems`): سطرُ `import lint_checks.…` في نقطة الدخول أو في
+      وحدة، أو `from lint_checks.build import patch_x`. الشجرةُ هي القائمة، وترتيبُ الفحوص لا يُحرَس:
+      ‏`--shuffle` في CI يُثبت أنّ فحصًا لا يعتمد على ما قبله.
     - **استيرادٌ من الحزمة نسبيٌّ أو باسمٍ مستعار** (‏`from .core import ROOT`، `import ROOT as R`):
       ‏`patched` يعرف حاملي الاسم من استيرادهم إيّاه بنصّه، فلا يراهما ويتركهما على الجذر الحقيقيّ.
     - **إسنادٌ مباشرٌ لاسمٍ مشترك** في اختبار (‏`lp.ROOT = tmp`، `core.ROOT = …`، `mock.patch.object(lp,
@@ -10167,16 +10164,18 @@ def _lint_checks_wired():
     # مساعدٍ أو مصنع يُنسَب إلى موضع تسجيله.
     registered = {core._REGISTERED_AT[n][0] for n, _ in _checks}
     dead = [m for m in mods if m not in registered]
-    assert not dead, ("وحدةٌ في lint_checks/ لا تسجّل فحصًا (لم تستوردها lint_patchers.py في موضع "
-                      "قسمها؟): " + "، ".join(dead) + " [TST-04]")
+    assert not dead, ("وحدةٌ في lint_checks/ لا تسجّل فحصًا: " + "، ".join(dead)
+                      + " — أضِف إليها @check، أو سمِّها _… إن كانت مساعدًا (وإن ماتت الوحداتُ كلُّها أو أكثرُها "
+                        "فـ`_discover()` لم يُنادَ في lint_patchers.py) [TST-04]")
     helpers = sorted(m for m in registered if (m or "").startswith("lint_checks.") and _is_helper(m))
-    assert not helpers, ("مساعدٌ (‏`_*.py`) يسجّل فحوصًا: لا موضعَ قسمٍ له فلا يُقاس ترتيبُه، ويُعفى من "
-                         "فحص الوحدة المهملة — انقل فحوصَه إلى وحدة موضوع: " + "، ".join(helpers) + " [TST-04]")
+    assert not helpers, ("مساعدٌ (اسمُه أو اسمُ مجلّده يبدأ بـ_) يسجّل فحوصًا: لا يكتشفه `_discover` فلا تُسجَّل فحوصُه إلّا ما دام "
+                         "أحدٌ يستورده، ويُعفى من فحص الوحدة المهملة — انقل فحوصَه إلى وحدة موضوع: "
+                         + "، ".join(helpers) + " [TST-04]")
 
     for path in [__file__] + files:
         rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
         if path != __file__:
-            _, odd = _import_problems(ast.parse(_read(path)), packages, entry=False)
+            odd = _import_problems(ast.parse(_read(path)), packages, entry=False)
             assert not odd, f"{rel}: " + " ؛ ".join(odd) + " [TST-04]"
         for node in ast.walk(ast.parse(_read(path))):
             if isinstance(node, ast.ImportFrom):
@@ -10215,22 +10214,8 @@ def _lint_checks_wired():
     assert not unused, ("نقطةُ الدخول تستورد من مساعدٍ اسمًا لا تستعمله — نُقل مستهلكُه فاحذف استيرادَه: "
                         + "، ".join(unused) + " [TST-04]")
 
-    at, odd = _import_problems(entry, packages, entry=True)
+    odd = _import_problems(entry, packages, entry=True)
     assert not odd, "tests/static/lint_patchers.py: " + " ؛ ".join(odd) + " [TST-04]"
-    missing, extra = sorted(set(mods) - set(at)), sorted(set(at) - set(mods))
-    assert not missing, ("وحداتُ موضوعٍ لا تستوردها نقطةُ الدخول بسطرٍ في مستواها الأعلى — أضِف بعد سطر قسمها: "
-                         + " ؛ ".join(f"`import {m}  # noqa: E402,F401`" for m in missing) + " [TST-04]")
-    assert not extra, ("نقطةُ الدخول تستورد ما ليس وحدةَ موضوعٍ في شجرة lint_checks/ (حذفتَ الملفَّ أو نقلتَه؟): "
-                       + "، ".join(extra) + " [TST-04]")
-
-    def anchor(name):
-        mod, line = core._REGISTERED_AT[name]
-        return line if mod == __name__ else at.get(mod, -1)
-    got = [n for n, _ in _checks]
-    want = [n for n, _ in sorted(_checks, key=lambda c: anchor(c[0]))]
-    assert got == want, ("ترتيبُ الفحوص ليس ترتيبَ أقسامها: أوّلُ افتراقٍ «%s» حيث يُنتظَر «%s» — وحدةٌ "
-                         "استُوردت في غير موضع قسمها، أو حمّلتها وحدةٌ أخرى قبله [TST-04]"
-                         % next((g, w) for g, w in zip(got, want) if g != w))
 
     shared = _shared_names()
     assert {"ROOT", "MUST_DECLARE_URLS"} <= shared, \
@@ -10565,7 +10550,8 @@ DATA_DIRS = ("translations", "icons", "themes", "tokens", "media")
 
 
 def _where_home(path, root=None):
-    """⇒ (ملفُّ الفحص، سطرُ استيراده، المسارُ كما في المستودع) لفحصٍ جديدٍ يحرس `path`، أو (None، السبب، None).
+    """⇒ (ملفُّ الفحص، None، المسارُ كما في المستودع) لفحصٍ جديدٍ يحرس `path`، أو (None، السبب، None). ولا سطرَ
+    استيرادٍ يُقترح: الملفُّ تحت `lint_checks/` يكتشفه `_discover`.
 
     يمشي المسارَ على المستودع الفعليّ، بلا حساسيّةٍ لحالة الأحرف وبقاعدة المرآة، فلا يقترح مجلّدًا يرفضه
     الحارس، ولا لمقابلٍ ملتبس، ولا لمسارٍ غيرِ موجود — إلّا تحت مجلّد بياناتٍ أو مجلّدٍ لا يُعكَس (فحصٌ لأصلٍ
@@ -10631,9 +10617,7 @@ def _where_home(path, root=None):
         else:
             stem = "<اسمُ الملفّ المحروس>"
     name = stem if stem.isidentifier() and not keyword.iskeyword(stem) or stem.startswith("<") else "<الميزة>"
-    mod = ".".join(["lint_checks"] + parts + [name])
-    return ("tests/static/lint_checks/" + "/".join(parts + [name]) + ".py", f"import {mod}  # noqa: E402,F401",
-            "/".join(real))
+    return "tests/static/lint_checks/" + "/".join(parts + [name]) + ".py", None, "/".join(real)
 
 
 NEAR_SHOWN = 5   # ‏فحوصٌ قريبةٌ تُعرض قبل اقتراح موضعٍ جديد
@@ -10736,7 +10720,7 @@ def _where(needle="", root=None):
         # ‏فحصٌ قائمٌ قد يذكر الملفَّ باسمه وحده (‏`patches/manifest.py` ⇐ `manifest.py`) ولم يصرّح به بعد: يُعرَض قبل
         # الاقتراح، فلا يُنشأ ملفٌّ ثانٍ لمجالٍ له فحص. ولا يُعرَض حين يُرفَض المسار (فارغ، خارج المستودع، داخل
         # lint_checks/): لا يُؤمَر المطوّرُ بأمرين.
-        home, line, real = _where_home(needle, root)
+        home, why, real = _where_home(needle, root)
         printed = {n for _a, n in hits}
         stem = _where_key(needle).rstrip("/").rsplit("/", 1)[-1].split(".")[0]
         near = [(at, n) for n, at in ((n, _check_at(n)) for n, _ in _checks)
@@ -10755,13 +10739,12 @@ def _where(needle="", root=None):
             if any(r == "نمط" for r, _a, _n, _p in declared):
                 print("إن كان شرطُك على كلّ ملفّات النمط فأضِفه إلى فحص [نمط] أعلاه؛ وإلّا:", file=sys.stderr)
             # ‏ما يُنسخ أو يُنقر على سطرٍ وحده يبدأ بحرفٍ لاتينيّ، بلا علامات اتّجاه.
-            ph = re.search(r"<[^>]+>", line)   # ‏عنصرٌ نائبٌ يُقرأ تنبيهُه قبل السطرين اللذين يُنسخان
-            note = f" (ضع الاسمَ مكان {ph.group(0)} في السطرين)" if ph else ""
+            ph = re.search(r"<[^>]+>", home)   # ‏عنصرٌ نائبٌ يُقرأ تنبيهُه قبل السطر الذي يُنسخ
+            note = f" (ضع الاسمَ مكان {ph.group(0)})" if ph else ""
             print(f"فحصٌ جديدٌ للمسار {real} يسكن{note}:\n  {home}\n"
-                  "وسطرُ استيراده في tests/static/lint_patchers.py (انظر tests/README.md: «أضِف فحصًا»):\n"
-                  f"  {line}", file=sys.stderr)
+                  "ويكتشفه L0 وحدَه بلا سطرِ استيراد (انظر tests/README.md: «أضِف فحصًا»)", file=sys.stderr)
         elif not hits:
-            print(f"لا موضعَ يُقترح: {line}", file=sys.stderr)
+            print(f"لا موضعَ يُقترح: {why}", file=sys.stderr)
     return 0 if hits else 1
 
 
@@ -10780,13 +10763,28 @@ def _module_file(module):
 _NO_MODULE = "--module بلا وحدة؛ مثلًا:\n  python tests/static/lint_patchers.py --module langpack"
 
 
+def _on_disk(base, parts):
+    """⇒ (ملفٌّ ‎<parts>.py‎؟، مجلّدٌ ‎<parts>/‎؟) تحت `base` بحالة الأحرف نفسها: ‏`os.path.isfile` على ويندوز
+    وmacOS لا يفرّق «Card» من «card»، فيُقال لاسمٍ خاطئٍ إنّه ملفٌّ لا يُكتشَف بدلَ اقتراح الأقرب."""
+    d = base
+    for p in parts[:-1]:
+        if not os.path.isdir(d) or p not in os.listdir(d):
+            return False, False
+        d = os.path.join(d, p)
+    names = os.listdir(d) if os.path.isdir(d) else []
+    last = parts[-1]
+    is_file = last + ".py" in names
+    return is_file, last in names and os.path.isdir(os.path.join(d, last))
+
+
 def _module_of(text, root=None):
     """‏`--module <نصّ>` ⇒ (‏`lint_checks.<وحدة>`، None) أو (None، السبب). يقبل الاسمَ المنقَّط تحت lint_checks
     (‏`langpack`، `build.patch_floating_gap`)، ومسارَ ملفّه كما يطبعه ❌ و`--where` (بسطره، وبشرطةٍ عكسيّة، ومطلقًا
     تحت الجذر، وبـ`./`)، والشرطةُ القصيرةُ سفليّةٌ كما في المرآة (‏`extensions/mihrab-icons/icon_theme.py`)، وآخرَ
     جزءٍ وحده إن قابل وحدةً واحدة (‏`icon_theme`؛ ووحداتٍ عدّة ⇒ تُسرَد ليُكتب اسمُها كاملًا). والوحدةُ ما سجّل
     فحصًا: مجلّدُ وحداتٍ يُسرَد ما تحته، وما لا يسجّل فحصًا (core والمساعدات) وفحوصُ نقطة الدخول لا `--module` لها،
-    وملفٌّ لم يُوصَل يُقال ذلك عنه.
+    ووحدةُ موضوعٍ لم تسجّل فحصًا، ومجلّدٌ لا وحدةَ تحته سجّلت، وملفٌّ لا يكتشفه L0، يُقال لكلٍّ ما به. والاسمُ
+    بحالة أحرفه كما في الشجرة، على ويندوز أيضًا.
     ‏`root` جذرُ المستودع (للاختبار)."""
     root = root or ROOT
     if not text.strip():
@@ -10795,7 +10793,8 @@ def _module_of(text, root=None):
     t = _where_path(re.sub(r":\d+$", "", text.strip()), root).rstrip("/")
     for head in ("tests/static/", "lint_checks/", "lint_checks."):
         t = t.removeprefix(head)
-    t = t.removesuffix(".py").replace("/", ".").replace("-", "_")
+    raw = t.removesuffix(".py")
+    t = raw.replace("/", ".").replace("-", "_")
     if t == "lint_checks":
         return None, (f"«{text.strip()}» مجلّدُ الوحدات كلِّها — L0 كلُّه يُشغَّل بلا --module:\n"
                       "  python tests/static/lint_patchers.py")
@@ -10813,11 +10812,31 @@ def _module_of(text, root=None):
     under = [m for m in short if m.startswith(t + ".")]
     if under:
         return None, f"«{text.strip()}» مجلّدُ وحدات، لا وحدة — وحداتُه التي سجّلت فحوصًا:\n  " + "\n  ".join(under)
-    if "lint_checks." + t in sys.modules:
-        return None, f"«{text.strip()}» وحدةٌ لا تسجّل فحوصًا (إطارٌ أو مساعد) — مُصاباتُها على L0 كلِّه"
-    if os.path.isfile(os.path.join(root, "tests", "static", "lint_checks", *t.split(".")) + ".py"):
-        return None, (f"«{text.strip()}» ملفٌّ في lint_checks/ لم يُستورَد في tests/static/lint_patchers.py — أضِف "
-                      f"سطرَ استيراده (انظر tests/README.md: «أضِف فحصًا»):\n  import lint_checks.{t}  # noqa: E402,F401")
+    full = "lint_checks." + t
+    base, parts = os.path.join(root, "tests", "static", "lint_checks"), t.split(".")
+    is_file, is_dir = _on_disk(base, parts)
+    if not (is_file or is_dir) and _on_disk(base, raw.split("/"))[0]:
+        # ‏الاسمُ كما على القرص قبل تبديل الشرطة والشرطة المائلة: ‏`my-check.py`، `.hidden/x.py`، `a.b.py`.
+        is_file, parts = True, raw.split("/")
+    # ‏مساعدٌ لم يستورده أحدٌ بعد ليس في `sys.modules`، وملفُّه على القرص.
+    if (t == "core" or _is_helper(full)) and (full in sys.modules or is_file or is_dir):
+        return None, (f"«{text.strip()}» إطارٌ أو مساعد، لا يسجّل فحوصًا فلا --module له — ما يحرسه يُقاس بـL0 "
+                      "كلِّه:\n  python tests/static/lint_patchers.py")
+    if is_dir:
+        # ‏مجلّدٌ وحداتُه سجّلت فحوصًا رُدّ أعلاه (‏`under`): هذا بلا وحدةٍ مسجِّلة، والحزمةُ في `sys.modules`.
+        return None, (f"«{text.strip()}» مجلّدٌ في lint_checks/ لا وحدةَ تحته سجّلت فحصًا — ‏L0 كلُّه يقول ما "
+                      "بالشجرة:\n  python tests/static/lint_patchers.py")
+    if full in sys.modules:
+        # ‏‎_discover‎ يستورد كلَّ وحدة موضوع: محمَّلةٌ بلا فحصٍ مسجَّل فحوصُها معطَّلة، أو هي مساعدٌ بلا شرطته.
+        return None, (f"«{text.strip()}» وحدةٌ في lint_checks/ لم تسجّل فحصًا: أضِف إليها @check، أو سمِّها _… "
+                      "إن كانت مساعدًا — ‏L0 كلُّه يقول ما بها:\n  python tests/static/lint_patchers.py")
+    if is_file:
+        # ‏لا يُكتشَف: جزءٌ ليس معرِّفًا (شرطة، نقطةٌ في أوّل مجلّد، محجوز)، أو `_discover` لم يُنادَ، أو رابطٌ رمزيّ.
+        bad = [p for p in parts if not p.isidentifier() or keyword.iskeyword(p)]
+        return None, (f"«{text.strip()}» ملفٌّ في lint_checks/ لا يكتشفه L0"
+                      + (": جزءٌ من اسمه ليس معرِّفًا في بايثون (شرطةٌ، أو نقطةٌ فيه، أو كلمةٌ محجوزة): "
+                         + "، ".join(f"«{p}»" for p in bad) + " — سمِّه باسمٍ آخر" if bad else "")
+                      + "، و‏L0 كلُّه يقول ما بالشجرة:\n  python tests/static/lint_patchers.py")
     near = difflib.get_close_matches(t, short, n=3, cutoff=0.5)
     why = f"لا وحدةَ فحوصٍ باسم «{text.strip()}»" + (f" — أتقصد: {'، '.join(near)}؟" if near else "")
     return None, why + "\nالوحداتُ التي سجّلت فحوصًا:\n  " + "\n  ".join(short)
@@ -10826,7 +10845,7 @@ def _module_of(text, root=None):
 def main(seed=None, module=None):
     """يشغّل الفحوص بترتيب تسجيلها؛ ومع `seed` (‏`--shuffle`) بترتيبٍ مخلوطٍ بها، تُطبع في الرأس وفي الخلاصة مع
     الأمر الذي يعيدها — فحصٌ يحمرّ مخلوطًا ويخضرّ مرتّبًا يعتمد على ما تركه فحصٌ قبله. الخلطُ على نسخة: قائمةُ
-    التسجيل (‏`_checks`) يقرؤها حارسُ ترتيب الوحدات فلا تُمسّ. ومع `module` (‏`lint_checks.<وحدة>`، ‏`--module`)
+    التسجيل (‏`_checks`) يقرؤها غيرُه (‏`--where`، والاختبارات) فلا تُمسّ. ومع `module` (‏`lint_checks.<وحدة>`، ‏`--module`)
     فحوصُ تلك الوحدة وحدها — ليكون حارسًا لمُصاباتها لا ينتظر الفحوصَ كلَّها؛ ولا يُحكَم فيه على إعفاءاتٍ عن
     فحوصٍ لم تُشغَّل."""
     print("═══ L0: فحص ساكن لطبقة الرقعة ═══")
@@ -11011,6 +11030,26 @@ def _run(argv):
             return 2
         return main(arg[1], mod)
     return _where(arg) if what == "where" else main(arg)
+
+
+# ───────────────────────── وحداتُ الفحوص: تُكتشَف ولا تُسرَد [TST-04] ─────────────────────────
+def _discover(pkg=None):
+    """يستورد كلَّ وحدة موضوعٍ في شجرة `lint_checks/` بترتيب أسمائها المنقَّطة ⇒ وحداتُ الموضوع في الشجرة
+    كلُّها، ما استُورد منها وما تُرك. لا سطرَ استيرادٍ لكلّ وحدة: ملفٌّ يُضاف تحت الشجرة تُسجَّل فحوصُه وحدَه، وملفٌّ
+    يُحذف يسقط معه، فلا قائمةَ تنجرف عن الشجرة. وما ليس اسمُه معرِّفًا يُترك ليقوله `_lint_checks_wired`: جزءٌ
+    محجوزٌ أو بشرطة يُستورَد فيُسجّل فحوصًا من ملفٍّ يرفضه الحارس،
+    ونقطةٌ في اسم الملفّ (‏`a.b.py`) لا يقابلها ملفٌّ باسمها المنقَّط فينهار L0 كلُّه هنا."""
+    pkg = pkg or os.path.join(HERE, "lint_checks")
+    topics = _lint_tree(pkg, ROOT)[0]
+    for m in topics:
+        parts = m.split(".")[1:]
+        if all(p.isidentifier() and not keyword.iskeyword(p) for p in parts) \
+                and os.path.isfile(os.path.join(pkg, *parts) + ".py"):
+            importlib.import_module(m)
+    return topics
+
+
+_discover()
 
 
 if __name__ == "__main__":
