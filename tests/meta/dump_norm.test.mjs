@@ -100,7 +100,14 @@ test("mutation.mjs: ‏runGuard يمرّر المهلةَ المقروءة إل�
   const end = src.indexOf("\n};\n", at);
   assert.ok(end > at, "لا نهايةَ لـrunGuard في mutation.mjs — تغيّر شكلُه فعمِيَ الفحص");
   const body = src.slice(at, end);
-  assert.ok(body.includes("timeout: TIMEOUT.seconds * 1000"), "runGuard لا يمرّر مهلةَ --timeout إلى spawnSync");
+  // ‏[TST-09] المهلةُ للوسيط (‏tree_run.mjs) يقتل بها الشجرة، ومهلةُ spawnSync احتياطٌ أكبرُ منها لا رقمٌ ثابت.
+  assert.ok(body.includes("[TREE_RUN, String(TIMEOUT.seconds), cmd]"), "runGuard لا يمرّر مهلةَ --timeout إلى الوسيط");
+  assert.ok(body.includes("timeout: (TIMEOUT.seconds + 120) * 1000"), "runGuard لا يجعل مهلةَ spawnSync احتياطًا أكبرَ من مهلة الوسيط");
   assert.ok(!/timeout:\s*\d/.test(body), "runGuard يمرّر إلى spawnSync مهلةً ثابتة");
+  assert.ok(!/shell:\s*true/.test(body), "runGuard يشغّل الحارسَ بغلافٍ مباشرةً لا عبر الوسيط");
+  assert.ok(/maxBuffer:\s*64 \* 1024 \* 1024/.test(body), "runGuard بحدّ المخرجات الافتراضيّ — تجاوزُه يقتل الغلافَ وحده");
+  // ما يقوله الوسيط: المهلةُ «لم ينتهِ»، واليتيمُ يوقف الجولة (رميٌ يمرّ بـfinally الزرع).
+  assert.ok(body.includes('said === "timeout" ||'), "runGuard لا يقرأ مهلةَ الوسيط");
+  assert.match(body, /if \(said === "orphan"\) \{\n\s*throw new Error/, "runGuard لا يوقف الجولة على يتيم");
   assert.match(body, /ETIMEDOUT بعد \$\{TIMEOUT\.seconds\} ثانية/, "رسالةُ الانقطاع لا تسمّي المهلةَ المقروءة");
 });

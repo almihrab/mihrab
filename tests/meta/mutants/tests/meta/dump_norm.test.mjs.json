@@ -104,9 +104,49 @@
     "guardFile": "tests/meta/dump_norm.test.mjs",
     "guard": "node --test tests/meta/dump_norm.test.mjs",
     "file": "tests/meta/mutation.mjs",
-    "old": "timeout: TIMEOUT.seconds * 1000,",
-    "new": "timeout: 600_000,",
-    "expect": "runGuard لا يمرّر مهلةَ --timeout إلى spawnSync",
+    "old": "[TREE_RUN, String(TIMEOUT.seconds), cmd]",
+    "new": "[TREE_RUN, \"600\", cmd]",
+    "expect": "runGuard لا يمرّر مهلةَ --timeout إلى الوسيط",
     "why": "[PF-03] ‏runGuard يعود إلى مهلةٍ ثابتة: ‏`--timeout` يُقبَل ويُتجاهَل، ورسالةُ الانقطاع تقول «بعد 1800 ثانية» وقد قطعت عند 600 (مراجعةُ الاختبارات)."
+  },
+  {
+    "id": "tst09-guard-bypass-tree",
+    "guardFile": "tests/meta/dump_norm.test.mjs",
+    "guard": "node --test tests/meta/dump_norm.test.mjs",
+    "file": "tests/meta/mutation.mjs",
+    "old": "  const g = spawnSync(process.execPath, [TREE_RUN, String(TIMEOUT.seconds), cmd], { cwd: ROOT, encoding: \"utf8\",\n",
+    "new": "  const g = spawnSync(cmd, { cwd: ROOT, shell: true, encoding: \"utf8\",\n",
+    "expect": "runGuard لا يمرّر مهلةَ --timeout إلى الوسيط",
+    "why": "[TST-09 — مهلةُ الحارس تقتل شجرتَه] الحارسُ يُشغَّل بغلافٍ مباشرةً فتقتل المهلةُ الغلافَ وحده."
+  },
+  {
+    "id": "tst09-guard-orphan-ignored",
+    "guardFile": "tests/meta/dump_norm.test.mjs",
+    "guard": "node --test tests/meta/dump_norm.test.mjs",
+    "file": "tests/meta/mutation.mjs",
+    "old": "  if (said === \"orphan\") {\n",
+    "new": "  if (false) {\n",
+    "expect": "runGuard لا يوقف الجولة على يتيم",
+    "why": "[TST-09 — مهلةُ الحارس تقتل شجرتَه] يتيمٌ عدّل الشجرة ويُنتقَل إلى المُصاب التالي."
+  },
+  {
+    "id": "tst09-guard-small-buffer",
+    "guardFile": "tests/meta/dump_norm.test.mjs",
+    "guard": "node --test tests/meta/dump_norm.test.mjs",
+    "file": "tests/meta/mutation.mjs",
+    "old": "maxBuffer: 64 * 1024 * 1024, windowsHide: true,",
+    "new": "windowsHide: true,",
+    "expect": "runGuard بحدّ المخرجات الافتراضيّ",
+    "why": "[TST-09 — مهلةُ الحارس تقتل شجرتَه] حارسٌ يكتب فوق ميغابايت يُقطع ‏ENOBUFS ويُقتل غلافُه وحده."
+  },
+  {
+    "id": "tst09-guard-timeout-unread",
+    "guardFile": "tests/meta/dump_norm.test.mjs",
+    "guard": "node --test tests/meta/dump_norm.test.mjs",
+    "file": "tests/meta/mutation.mjs",
+    "old": "  if (said === \"timeout\" || g.error?.code === \"ETIMEDOUT\")",
+    "new": "  if (g.error?.code === \"ETIMEDOUT\")",
+    "expect": "runGuard لا يقرأ مهلةَ الوسيط",
+    "why": "[TST-09 — مهلةُ الحارس تقتل شجرتَه] مهلةُ الوسيط تُقرأ أحمرَ (رمزُه ‏1) لا «لم ينتهِ»."
   }
 ]

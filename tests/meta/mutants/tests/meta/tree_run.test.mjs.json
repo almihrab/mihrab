@@ -1,0 +1,102 @@
+[
+  {
+    "id": "tst09-code-lost",
+    "guardFile": "tests/meta/tree_run.test.mjs",
+    "guard": "node --test tests/meta/tree_run.test.mjs",
+    "file": "tests/meta/tree_run.mjs",
+    "old": "    process.exit(code ?? 1);",
+    "new": "    process.exit(code ? 1 : 0);",
+    "expect": "رمزُ الخروج أو المخرجاتُ تغيّرت",
+    "why": "[TST-09 — مهلةُ الحارس تقتل شجرتَه] رمزُ خروج الحارس يُطمَس."
+  },
+  {
+    "id": "tst09-kill-shell-only",
+    "guardFile": "tests/meta/tree_run.test.mjs",
+    "guard": "node --test tests/meta/tree_run.test.mjs",
+    "file": "tests/meta/tree_run.mjs",
+    "old": "    const plan = killPlan(process.platform, child.pid);",
+    "new": "    const plan = { group: child.pid, signal: \"SIGKILL\" };",
+    "expect": "قُتل الغلافُ وحده",
+    "why": "[TST-09 — مهلةُ الحارس تقتل شجرتَه] المهلةُ تقتل الغلافَ وحده — العطبُ الذي جاء الوسيطُ لإصلاحه (حيٌّ على ويندوز)."
+  },
+  {
+    "id": "tst09-no-detached",
+    "guardFile": "tests/meta/tree_run.test.mjs",
+    "guard": "node --test tests/meta/tree_run.test.mjs",
+    "file": "tests/meta/tree_run.mjs",
+    "old": "detached: platform !== \"win32\"",
+    "new": "detached: false",
+    "expect": "لينكس بلا مجموعةٍ خاصّة",
+    "why": "[TST-09 — مهلةُ الحارس تقتل شجرتَه] بلا مجموعةٍ خاصّة تقتل ‏-pid مجموعةَ الوسيط أو لا شيء."
+  },
+  {
+    "id": "tst09-no-exit-grace",
+    "guardFile": "tests/meta/tree_run.test.mjs",
+    "guard": "node --test tests/meta/tree_run.test.mjs",
+    "file": "tests/meta/tree_run.mjs",
+    "old": "  child.on(\"exit\", () => {\n    if (!graceTimer) graceTimer = setTimeout(orphan, GRACE);\n  });\n",
+    "new": "",
+    "expect": "انتظر المهلةَ الكبيرة",
+    "why": "[TST-09 — مهلةُ الحارس تقتل شجرتَه] يتيمٌ يحمل الأنابيبَ يُعلِّق الجولةَ حتّى المهلة الكبيرة ثمّ لا يُقال إلّا متأخّرًا."
+  },
+  {
+    "id": "tst09-no-timeout-said",
+    "guardFile": "tests/meta/tree_run.test.mjs",
+    "guard": "node --test tests/meta/tree_run.test.mjs",
+    "file": "tests/meta/tree_run.mjs",
+    "old": "    if (timedOut) { say(\"timeout\", `بعد ${secs} ثانية`); process.exit(1); }",
+    "new": "    if (timedOut) process.exit(1);",
+    "expect": "الوسيطُ لم يقل المهلة",
+    "why": "[TST-09 — مهلةُ الحارس تقتل شجرتَه] المهلةُ تُقرأ أحمرَ لا «لم ينتهِ»."
+  },
+  {
+    "id": "tst09-posix-pid-not-group",
+    "guardFile": "tests/meta/tree_run.test.mjs",
+    "guard": "node --test tests/meta/tree_run.test.mjs",
+    "file": "tests/meta/tree_run.mjs",
+    "old": "{ group: -pid, signal: \"SIGKILL\" }",
+    "new": "{ group: pid, signal: \"SIGKILL\" }",
+    "expect": "لا يقتل المجموعة",
+    "why": "[TST-09 — مهلةُ الحارس تقتل شجرتَه] على لينكس يُقتل الغلافُ لا مجموعتُه."
+  },
+  {
+    "id": "tst09-posix-sigterm",
+    "guardFile": "tests/meta/tree_run.test.mjs",
+    "guard": "node --test tests/meta/tree_run.test.mjs",
+    "file": "tests/meta/tree_run.mjs",
+    "old": "{ group: -pid, signal: \"SIGKILL\" }",
+    "new": "{ group: -pid, signal: \"SIGTERM\" }",
+    "expect": "لا يقتل المجموعة",
+    "why": "[TST-09 — مهلةُ الحارس تقتل شجرتَه] إشارةٌ يصدّها حارسٌ عالق."
+  },
+  {
+    "id": "tst09-read-any-word",
+    "guardFile": "tests/meta/tree_run.test.mjs",
+    "guard": "node --test tests/meta/tree_run.test.mjs",
+    "file": "tests/meta/tree_run.mjs",
+    "old": "    if (m === \"timeout\" || m === \"orphan\") said = m;",
+    "new": "    if (m) said = m;",
+    "expect": "كلمةٌ مجهولةٌ بعد العلامة قُرئت",
+    "why": "[TST-09 — مهلةُ الحارس تقتل شجرتَه] ما يقوله الوسيطُ يُقرأ بلا تحقّق."
+  },
+  {
+    "id": "tst09-read-midline",
+    "guardFile": "tests/meta/tree_run.test.mjs",
+    "guard": "node --test tests/meta/tree_run.test.mjs",
+    "file": "tests/meta/tree_run.mjs",
+    "old": "    const m = line.startsWith(MARK + \" \") ? line.slice(MARK.length + 1).split(\" \")[0] : null;",
+    "new": "    const m = line.includes(MARK + \" \") ? line.slice(line.indexOf(MARK) + MARK.length + 1).split(\" \")[0] : null;",
+    "expect": "العلامةُ في وسط سطرٍ قُرئت",
+    "why": "[TST-09 — مهلةُ الحارس تقتل شجرتَه] حارسٌ يطبع العلامةَ في سطره يُقرأ مهلةً."
+  },
+  {
+    "id": "tst09-win-no-tree",
+    "guardFile": "tests/meta/tree_run.test.mjs",
+    "guard": "node --test tests/meta/tree_run.test.mjs",
+    "file": "tests/meta/tree_run.mjs",
+    "old": "[\"/F\", \"/T\", \"/PID\", String(pid)]",
+    "new": "[\"/F\", \"/PID\", String(pid)]",
+    "expect": "ويندوز لا يقتل الشجرة",
+    "why": "[TST-09 — مهلةُ الحارس تقتل شجرتَه] ‏taskkill بلا ‏/T يقتل الغلافَ وحده."
+  }
+]
