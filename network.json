@@ -1,0 +1,123 @@
+{
+  "_comment": "[NET-02] اتّصالاتُ محرابِ المكتب الشبكيّة التي تأتي عناوينُها من product.json أو من امتداداتنا: متى تقع، وإلى أين، وكيف تُوقَف — مصدرٌ واحدٌ ستقرؤه صفحةُ الخصوصيّة وصفحةُ المثبِّت واختبارُ الشبكة الحيّ (لم تُبنَ بعد). ولم يُحصَ هنا بعدُ ما تتّصل به إعداداتُ المنبع وحدها (المعلَّمةُ usesOnlineServices: مخطّطاتُ JSON، ومعلوماتُ حزم npm، وأنواعُ TypeScript…): يأتي في طلبٍ لاحق، وقبله لا تقول صفحةٌ إنّ هذه كلُّ الاتّصالات. ونسخةُ الويب خارجَ هذا الملفّ: تُقاس وحدَها. ‏`every_connection`: ما يكشفه كلُّ اتّصالٍ لمن يستقبله. ‏`connections`: اتّصالاتٌ يجريها التطبيقُ نفسُه (لا رابطٌ يُسلَّم للمتصفّح): ‏`automatic` دون سؤال، و`after_consent` بعد إذنٍ صريحٍ أوّلَ مرّة، و`on_request` حين يطلب المستخدمُ ما يحتاجها (بحثٌ، تثبيت). وحقولُ الاتّصال: ‏`id` فريد؛ و`what` و`when` و`operator` نصٌّ عربيٌّ يُعرَض للمستخدم كما هو؛ و`platforms` من win وmac وlinux ولا تفرغ؛ و`origins` أصولٌ ‎`https://مضيف`‎ بلا مسار، يُقابَل بها أصلُ كلِّ عنوانٍ في `source.product`؛ و`redirects` أصولٌ بصيغة `origins` نفسِها يحوِّل إليها الأصلُ (لا مفتاحَ لها؛ سيقيسها اختبارُ الشبكة الحيّ، واليومَ تُفحص صيغتُها وحدها)؛ و`policies` روابطُ سياسات الخصوصيّة لمن يستقبل الاتّصال؛ و`source.product` أنماطُ مفاتيح product.json أو `source.extension` ملفّاتُ امتدادٍ تتّصل بنفسها؛ و`off` إلزاميٌّ لـautomatic وafter_consent، واحدٌ من ثلاثة: ‏`{setting, value}` إعدادٌ وقيمتُه التي توقفه، أو `{answer}` الجوابُ الذي يرفضه، أو `{action}` فعلٌ يفعله المستخدم؛ و`gap` اختياريٌّ: ما يقع خارجَ صنف الاتّصال، أو لا توقفه طريقةُ الإيقاف أو لا تُرجعه، نصٌّ للمستخدم ولا يفحصه حارس. ‏`not_connections`: عناوينُ في product.json لا يتّصل بها التطبيقُ من تلقاء نفسه (رابطٌ يفتحه المستخدمُ في متصفّحه، أو قائمةُ ثقة، أو عنوانٌ يُقرأ وقتَ البناء)، ولكلٍّ `why`. ‏`product`: مسارُ المفتاح في product.json (‏`a.b`، و`[*]` لكلّ عنصرٍ في قائمة)، و`inherited: true` (داخلَ `source` في الاتّصال، وبجانب `product` في not_connections) لمفتاحٍ يرثه البناءُ من المنبع ولا نكتبه في product-overrides (يحرسه L2 على المشحون، لا L0). وعنوانُ المشروع برمزه من urls.json لا حرفيًّا [URL-01].",
+  "every_connection": "كلُّ اتّصالٍ يكشف لمن يستقبله عنوانَ IP جهازك ورقمَ إصدار محراب.",
+  "connections": [
+    {
+      "id": "extension-blocklist",
+      "class": "automatic",
+      "what": "تنزيلُ قائمة الامتدادات الخبيثة والمهجورة التي تنشرها مؤسّسة Eclipse، ليمنع محرابٌ تثبيتَها وينبّهك إن كان أحدُها مثبَّتًا.",
+      "when": "عند التشغيل، وحين تبحث عن امتدادٍ أو تثبّته أو يفحص محرابٌ تحديثاتِ امتداداتك؛ مرّةً كلَّ خمس دقائقَ على الأكثر.",
+      "platforms": ["win", "mac", "linux"],
+      "origins": ["https://raw.githubusercontent.com"],
+      "source": {"product": ["extensionsGallery.controlUrl"]},
+      "off": {"setting": "extensions.excludeUnsafes", "value": false},
+      "operator": "GitHub (يستضيف قائمةَ مؤسّسة Eclipse)",
+      "policies": ["https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"]
+    },
+    {
+      "id": "extension-updates",
+      "class": "automatic",
+      "what": "سؤالُ Open VSX عن أحدث إصدارٍ لامتداداتك المثبَّتة، ويُرسَل فيه اسمُ كلٍّ منها؛ ثمّ تنزيلُ التحديث وتثبيتُه تلقائيًّا.",
+      "when": "عند التشغيل ثمّ كلَّ اثنتي عشرةَ ساعة، إن كان عندك امتدادٌ ثبّتّه بنفسك.",
+      "platforms": ["win", "mac", "linux"],
+      "origins": ["https://open-vsx.org"],
+      "redirects": ["https://openvsx.eclipsecontent.org"],
+      "source": {"product": ["extensionsGallery.latestUrlTemplate"]},
+      "off": {"setting": "extensions.autoCheckUpdates", "value": false},
+      "operator": "مؤسّسة Eclipse (Open VSX)",
+      "policies": ["https://www.eclipse.org/legal/privacy/"]
+    },
+    {
+      "id": "app-update",
+      "class": "automatic",
+      "what": "سؤالُ موقع محراب عن إصدارٍ أحدث، ويُرسَل فيه رقمُ إصدارك؛ ثمّ تنزيلُه وتثبيتُه من صفحة إصدارات محراب على GitHub إن وُجد.",
+      "when": "بعد التشغيل بنصف دقيقة، ثمّ كلَّ ساعة.",
+      "platforms": ["win"],
+      "origins": ["@@site|origin@@", "@@repo|origin@@"],
+      "redirects": ["https://release-assets.githubusercontent.com"],
+      "source": {"product": ["updateUrl", "updateDownloadPrefix"]},
+      "off": {"setting": "update.mode", "value": "none"},
+      "operator": "محراب (موقعُه على Cloudflare) وGitHub (منه التنزيل، ويحوّله إلى خوادم ملفّاته)",
+      "policies": ["https://www.cloudflare.com/privacypolicy/",
+                   "https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"]
+    },
+    {
+      "id": "release-notes",
+      "class": "automatic",
+      "what": "تنزيلُ ملاحظات الإصدار من موقع محراب لتُعرض في المحرّر.",
+      "when": "أوّلَ تشغيلٍ بعد الانتقال إلى إصدارٍ رئيسيٍّ أو فرعيٍّ جديد، وحين تطلبها.",
+      "platforms": ["win", "mac", "linux"],
+      "origins": ["@@site|origin@@"],
+      "source": {"product": ["releaseNotesBaseUrl"]},
+      "off": {"setting": "update.showReleaseNotes", "value": false},
+      "gap": "الإعدادُ يوقف فتحَها التلقائيَّ وحده؛ وطلبُها بنفسك يتّصل.",
+      "operator": "محراب (موقعُه مستضافٌ على Cloudflare)",
+      "policies": ["https://www.cloudflare.com/privacypolicy/"]
+    },
+    {
+      "id": "release-notice",
+      "class": "after_consent",
+      "what": "قراءةُ ملفّ الإصدارات على موقع محراب، ليخبرك إن صدر إصدارٌ أحدث.",
+      "when": "مرّةً في اليوم على الأكثر بعد أن تأذن له، ويُسأل الإذنُ من التشغيل الثاني؛ وحين تطلب الفحصَ من لوحة الأوامر. وفي ويندوز يسكت إلّا أن تعطّل المحدِّثَ المدمج (‏update.mode = none).",
+      "platforms": ["win", "mac", "linux"],
+      "origins": ["@@site|origin@@"],
+      "source": {"extension": ["extensions/mihrab-welcome/extension.js"]},
+      "off": {"answer": "لا، شكرًا"},
+      "gap": "لا إعدادَ ولا أمرَ اليومَ يغيّر جوابك بعد أن تختاره، إذنًا كان أو رفضًا؛ وسيُضاف لاحقًا.",
+      "operator": "محراب (موقعُه مستضافٌ على Cloudflare)",
+      "policies": ["https://www.cloudflare.com/privacypolicy/"]
+    },
+    {
+      "id": "github-account",
+      "class": "automatic",
+      "what": "سؤالُ GitHub عن حسابك، ويُرسَل فيه ما يثبت أنّه حسابُك؛ ليعرف محرابٌ اشتراكَك في Copilot وما يسمح به، وإعداداتِ مؤسّستك إن كنت عضوًا في إحداها، وقائمةَ الأدوات الخارجيّة التي تسمح بها لـCopilot.",
+      "when": "عند كلّ تشغيلٍ ثمّ كلَّ ساعة، ما دمت مسجِّلًا دخولَك إلى GitHub في محراب لأيّ غرض.",
+      "platforms": ["win", "mac", "linux"],
+      "origins": ["https://api.github.com"],
+      "source": {"product": ["defaultChatAgent.entitlementUrl", "defaultChatAgent.tokenEntitlementUrl", "defaultChatAgent.managedSettingsUrl", "defaultChatAgent.mcpRegistryDataUrl"], "inherited": true},
+      "off": {"action": "سجّل خروجَك من حساب GitHub: أيقونةُ «الحسابات» أسفلَ شريط النشاط، ثمّ «تسجيل الخروج»."},
+      "gap": "الخروجُ يوقف معه كلَّ ما يستعمل حسابَ GitHub في محراب؛ ولا إعدادَ يوقف هذا الاتّصالَ وحده.",
+      "operator": "GitHub",
+      "policies": ["https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"]
+    },
+    {
+      "id": "extension-gallery",
+      "class": "on_request",
+      "what": "البحثُ عن الامتدادات في Open VSX وعرضُ صفحاتها وتنزيلُها.",
+      "when": "حين تبحث عن امتدادٍ أو تفتح صفحتَه أو تثبّته.",
+      "gap": "إن فتحت مجلّدًا يوصي ملفُّه بامتدادات، سأل محرابٌ Open VSX عنها دون أن تطلب؛ وسيُذكر هذا مع طريقة إيقافه لاحقًا.",
+      "platforms": ["win", "mac", "linux"],
+      "origins": ["https://open-vsx.org"],
+      "redirects": ["https://openvsx.eclipsecontent.org"],
+      "source": {"product": ["extensionsGallery.serviceUrl", "extensionsGallery.itemUrl"]},
+      "operator": "مؤسّسة Eclipse (Open VSX)",
+      "policies": ["https://www.eclipse.org/legal/privacy/"]
+    },
+    {
+      "id": "copilot",
+      "class": "on_request",
+      "what": "الاتّصالُ بخدمات GitHub Copilot حين تستعملها: التسجيلُ في خطّته المجانيّة، وربطُ أدواتٍ خارجيّةٍ به. ويُرسَل إلى GitHub ما تُدخله في هذه الخطوات.",
+      "when": "حين تسجّل في Copilot أو تربط به أداةً خارجيّة.",
+      "platforms": ["win", "mac", "linux"],
+      "origins": ["https://api.github.com"],
+      "source": {"product": ["defaultChatAgent.entitlementSignupLimitedUrl", "defaultChatAgent.mcpConnectorsUrl"], "inherited": true},
+      "operator": "GitHub",
+      "policies": ["https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"]
+    }
+  ],
+  "not_connections": [
+    {"product": ["documentationUrl", "keyboardShortcutsUrlWin", "keyboardShortcutsUrlMac", "keyboardShortcutsUrlLinux",
+                 "downloadUrl", "releaseNotesUrl", "licenseUrl", "reportIssueUrl", "requestFeatureUrl"],
+     "why": "روابطُ تُفتح في متصفّحك حين تختار بندَها من القائمة."},
+    {"product": ["checksumFailMoreInfoUrl", "serverLicenseUrl"], "inherited": true,
+     "why": "روابطُ ورثها محرابٌ من VS Code، تُفتح في متصفّحك حين تختارها."},
+    {"product": ["defaultChatAgent.documentationUrl", "defaultChatAgent.managePlanUrl", "defaultChatAgent.optimizeUsageDocumentationUrl", "defaultChatAgent.privacyStatementUrl", "defaultChatAgent.publicCodeMatchesUrl", "defaultChatAgent.signUpUrl", "defaultChatAgent.skusDocumentationUrl", "defaultChatAgent.termsStatementUrl", "defaultChatAgent.upgradePlanUrl"], "inherited": true,
+     "why": "صفحاتُ توثيق Copilot وشروطِه، تُفتح في متصفّحك حين تختارها."},
+    {"product": ["linkProtectionTrustedDomains[*]"],
+     "why": "قائمةُ نطاقاتٍ يفتح محرابٌ روابطَها بلا سؤال حين تنقرها، ولا يتّصل بها من تلقاء نفسه."},
+    {"product": ["builtInExtensions[*].repo"], "inherited": true,
+     "why": "يستعملها فريقُ محراب عند تجهيز النسخة؛ لا يتّصل بها التطبيقُ على جهازك."},
+    {"product": ["webviewContentExternalBaseUrlTemplate"], "inherited": true,
+     "why": "تستعمله نسخةُ المتصفّح وحدها؛ أمّا التطبيقُ على جهازك فيعرض صفحاتِه الداخليّة من ملفّاته."}
+  ]
+}
