@@ -1,0 +1,92 @@
+[
+  {
+    "id": "gap-hc-themes-included",
+    "guardFile": "tests/static/lint_checks/build/patch_floating_gap.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_floating_gap",
+    "file": "build/patch_floating_gap.py",
+    "old": "GLASS_THEME_FILES = (\"mihrab-dark-color-theme.json\", \"mihrab-light-color-theme.json\")",
+    "new": "GLASS_THEME_FILES = (\"mihrab-dark-color-theme.json\", \"mihrab-light-color-theme.json\", \"mihrab-hc-dark-color-theme.json\")",
+    "expect": "لا أصنافُ سمتَي الزجاج",
+    "why": "[القسم 2ب — الفجوةُ تتبع السمة] سمةُ التباين العالي تأخذ فجوةَ الزجاج — الزجاجُ مطفأٌ فيها والحدودُ الواضحةُ أنسبُ لها (أمسكه L0 في أوّل تشغيل)."
+  },
+  {
+    "id": "gap-non-ascii-comment",
+    "guardFile": "tests/static/lint_checks/build/patch_floating_gap.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_floating_gap",
+    "file": "build/patch_floating_gap.py",
+    "old": "\": the saved card gap",
+    "new": "\": الفجوةُ المحفوظة",
+    "expect": "غيرُ ASCII",
+    "why": "[القسم 2ب — الفجوةُ تتبع السمة] تعليقٌ عربيٌّ في ملفّ منبعٍ يُسقط فحصَ hygiene فيه."
+  },
+  {
+    "id": "gap-old-mark-not-refused",
+    "guardFile": "tests/static/lint_checks/build/patch_floating_gap.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_floating_gap",
+    "file": "build/patch_floating_gap.py",
+    "old": "        if OLD_MARK in text:\n",
+    "new": "        if False:\n",
+    "expect": "لم تُرفَض",
+    "why": "[القسم 2ب — الفجوةُ تتبع السمة] شجرةٌ مُرقَّعةٌ بالصيغة القديمة (‏10 لكلّ السمات) تُتخطّى صامتةً فتبقى الفجوةُ ‎10‎ في كلّ السمات (مراجعةُ الشيفرة)."
+  },
+  {
+    "id": "gap-patcher-fails-on-snapshot",
+    "guardFile": "tests/static/lint_checks/build/patch_floating_gap.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_floating_gap",
+    "file": "build/patch_floating_gap.py",
+    "old": "(follows the colour theme)\\n\", 1)]",
+    "new": "(follows the colour theme)\\n\", 2)]",
+    "expect": "مرساةٌ وقعت 1 مرّةً لا 2 في src/vs/platform/theme/common/themeService.ts",
+    "why": "[TST-04] مرساةٌ تَعُدّ مرّتين ولا تقع على اللقطة إلّا مرّةً، فيخرج المُرقِّعُ بخطأ — الفحصُ يُظهر سببَ الخروج لا رمزَه وحده (مراجعةُ الاختبارات)."
+  },
+  {
+    "id": "gap-splash-not-saved",
+    "guardFile": "tests/static/lint_checks/build/patch_floating_gap.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_floating_gap",
+    "file": "build/patch_floating_gap.py",
+    "old": "\"\\t\\t\\t\\tfloatingGap: getFloatingPanelMargin(this._layoutService), // \" + MARK + \"\\n\", 1), (",
+    "new": "\"\", 1), (",
+    "expect": "partsSplash.ts: أُضيف",
+    "why": "[القسم 2ب — الفجوةُ تتبع السمة] شاشةُ البدء لا تحفظ الفجوة فترسم ‎4‎ ثمّ تقفز إلى ‎10‎ في كلّ تشغيلٍ بسمة محراب."
+  },
+  {
+    "id": "gap-target-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_floating_gap.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_floating_gap",
+    "file": "build/patch_floating_gap.py",
+    "old": "        (\"src/vs/platform/theme/common/themeService.ts\", splash_iface),\n",
+    "new": "",
+    "expect": "لا المواضعُ السبعة",
+    "why": "[TST-04] المُرقِّعُ يُسقط موضعًا من أهدافه (واجهةَ themeService.ts)، فلا يحمل الحافظُ الفجوةَ إلى شاشة البدء — فحصُ L0-فجوة يقرأ أهدافَه ولا يُحصيها فقط (مراجعةُ الاختبارات)."
+  },
+  {
+    "id": "gap-upstream-fallback-10",
+    "guardFile": "tests/static/lint_checks/build/patch_floating_gap.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_floating_gap",
+    "file": "build/patch_floating_gap.py",
+    "old": "UPSTREAM_GAP_PX = 4\n",
+    "new": "UPSTREAM_GAP_PX = 10\n",
+    "expect": "partsSplash.ts: أُضيف",
+    "why": "[القسم 2ب — الفجوةُ تتبع السمة] فجوةُ السمات الأخرى ‎10‎: يعود ما أصلحه القسم 2ب — عرضٌ ضائعٌ في كلّ سمة."
+  },
+  {
+    "id": "gap-upstream-line-deleted",
+    "guardFile": "tests/static/lint_checks/build/patch_floating_gap.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_floating_gap",
+    "file": "build/patch_floating_gap.py",
+    "old": "        \"\\t\\tmodernUICompact: boolean;\\n\"\n        \"\\t\\tfloatingGap?: number;",
+    "new": "        \"\\t\\tfloatingGap?: number;",
+    "expect": "themeService.ts: حُذف",
+    "why": "[TST-04] المُرقِّعُ يستبدل سطرَ المنبع بدل أن يُلحق به، فيسقط modernUICompact من واجهة الحافظ — الفحصُ يقيس ما حُذف لا ما أُضيف وحده (مراجعةُ الاختبارات)."
+  },
+  {
+    "id": "css-theme-class-derivation",
+    "guardFile": "tests/static/lint_checks/build/patch_floating_gap.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_floating_gap",
+    "file": "tests/static/lint_checks/_css.py",
+    "old": "cls = re.sub(r\"[^_a-zA-Z0-9-]\", \"-\", ext_id + \"-\" + path)",
+    "new": "cls = re.sub(r\"[^_a-zA-Z0-9-]\", \"_\", ext_id + \"-\" + path)",
+    "expect": "لا أصنافُ سمتَي الزجاج",
+    "why": "[TST-04 · _css] ‏_glass_theme_classes يشتقّ الصنفَ بغير قاعدة toCSSSelector: فجوةُ البطاقات وقواعدُ الزجاج تُقاس على أصنافٍ لا يضعها VS Code. (الرسالةُ نفسُها تنتظرها gap-hc-themes-included من جهة المُرقِّع؛ هذه من جهة الاشتقاق.)"
+  }
+]

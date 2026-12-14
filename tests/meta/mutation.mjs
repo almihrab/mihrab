@@ -56,6 +56,11 @@ const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d
 // ── الأعلام: كلُّها ذاتُ قيمة إلّا `--allow-full-guard`، والمجهولُ يُرفَض ──
 // علمٌ مكتوبٌ خطأً (`--dump-failure`) أو بلا قيمة كان يُتجاهَل بصمت: لا يُكتب تفريغٌ،
 // أو يُشغَّل كلُّ المُصابات، أو يصير العلمُ التالي قيمةً (`--guard --dump-failures d`).
+// ‏حارسُ وحدةِ فحوص يشغّل وحدةً واحدة: قاتلُ مُصابٍ نجا أو حمِر لسببٍ آخر قد يكون في غيرها (‏tests/README.md:
+// «مُصابٌ يقتله فحصُ وحدة»). والوصفةُ تغيّر الحقلين معًا: حارسٌ كاملٌ وملفُّه وحدةٌ يُحمِّر فحصَ L0 على الشجرة السليمة.
+const moduleHint = m => {
+  if (/\s--module[\s=]/.test(m.guard)) console.log(`       الحارسُ يشغّل وحدةً واحدة (${m.guard}) — قد يقتله فحصٌ في وحدةٍ أخرى أو في نقطة الدخول. لتجده انقله مؤقّتًا إلى L0 كلِّه (‏guardFile ‏tests/static/lint_patchers.py والحارسُ بلا --module، ثمّ python tests/meta/mutants_spec.py --fix) وشغّله بـ--only ${m.id} --dump-failures <مجلّد فارغ>: في السطر تحت ❌ موضعُ قاتله`);
+};
 const usage = msg => { console.error(`❌ ${msg}\n   node tests/meta/mutation.mjs [--only <id>] [--guard <جزء من الأمر>] [--dump-failures <مجلّد فارغ>] [--timeout <ثوانٍ>] [--changed <أساس> [--allow-full-guard]] [--baseline-each]`); process.exit(2); };
 const FLAGS = ["--only", "--guard", "--dump-failures", "--timeout", "--changed"];
 const BOOL_FLAGS = ["--allow-full-guard", "--baseline-each"];
@@ -548,10 +553,12 @@ const io = {
       console.log(`  ❌ ${m.id}: الحارسُ لم ينتهِ (${res.why}) — لا يُقرأ أحمرَ`);
     } else if (outcome === "survived") {
       console.log(`  ❌ ${m.id}: العطبُ مزروعٌ والحارسُ **أخضر** — لا يحرس ما يدّعي (${m.file})`);
+      moduleHint(m);
     } else if (outcome === "other") {
       console.log(`  ❌ ${m.id}: حمِر لكن **لسببٍ آخر** — لم يُذكَر «${m.expect}» في سطور الفشل`);
       const fl = failureText(res.out).split("\n").filter(l => l.trim());
       console.log("       " + (fl.length ? fl.slice(0, 3) : tail(res.out)).join("\n       "));
+      moduleHint(m);
     } else if (outcome === "secmiss") {
       // أحمرُ بنصّه، لكن لا في القسم الذي يُعلنه `sec` — أو انهار الحارسُ في الطريق.
       console.log(`  ❌ ${m.id}: لا يُحمِّر قسمَه ${m.sec} — ${miss}`);
