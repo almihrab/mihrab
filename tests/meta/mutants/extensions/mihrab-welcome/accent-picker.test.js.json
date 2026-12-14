@@ -1,5 +1,25 @@
 [
   {
+    "id": "ac10-blocked-left-drop",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "    return { accent: acc.keys, accentLeft: acc.left, editor:",
+    "new": "    return { accent: acc.keys, accentLeft: [], editor:",
+    "expect": "البدايةُ لا تقول المتروك",
+    "why": "[AC-10 — ما يقرؤه VS Code أعلى الملفّ وما تُرك للسمة] الأداةُ لا تعرف ما تُرك للسمة.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "ac10-blocked-raw-look",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "    const lk = c && c.look ? effective(c.look) : readLook(vscode);",
+    "new": "    const lk = c && c.look ? c.look : readLook(vscode);",
+    "expect": "ما يمنعه حُسب بمظهر الصفحة لا الفعليّ",
+    "why": "[AC-10 — ما يقرؤه VS Code أعلى الملفّ وما تُرك للسمة] مظهرٌ مقفلٌ من مساحة العمل: ما يمنعه يُحسب بما أرسلته الصفحة.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
     "id": "ed-blocker-own-keys",
     "file": "extensions/mihrab-welcome/accent-color.js",
     "old": "  const { result } = mergeCustomizations(current, owned, {});\n  const raw = result[",
@@ -312,7 +332,7 @@
   {
     "id": "picker-start-no-acc-blocked",
     "file": "extensions/mihrab-welcome/accent-color.js",
-    "old": "  start.accBlocked = blocked(start.preset ? { id: start.preset } : { hex: start.hex }).accent;\n",
+    "old": "  start.accBlocked = b0.accent;\n",
     "new": "",
     "expect": "البدايةُ لا تقول ما يمنعه",
     "why": "[AC-09 — ما كتبه المستخدمُ أعلى الملفّ] الأداةُ تفتح ولا تقول ما يمنع لونَ التطبيق حتّى أوّل معاينة.",
@@ -336,6 +356,26 @@
     "new": "  const conf",
     "expect": "أداةٌ واحدة",
     "why": "[القسم 6أ — أداةُ الالتقاط] طلبُ الأداة وهي مفتوحةٌ يحفظ معاينتَها «ما قبل الأداة».",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "ac10-blocked-msg-left",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": " accentLeft: b.accentLeft || [], editor: b.editor });",
+    "new": " editor: b.editor });",
+    "expect": "تغيّرُ الملفّ لم يحمل المتروك",
+    "why": "[AC-10 — ما يقرؤه VS Code أعلى الملفّ وما تُرك للسمة] تغيّرُ الملفّ لا يحمل المتروك إلى الأداة.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "ac10-fit-left-drop",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "...(accLeft.length ? { accLeft } : {}) };",
+    "new": "};",
+    "expect": "ردُّ المعاينة لا يقول المتروك",
+    "why": "[AC-10 — ما يقرؤه VS Code أعلى الملفّ وما تُرك للسمة] ردُّ المعاينة لا يحمل المتروك.",
     "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
   },

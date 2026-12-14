@@ -10,6 +10,86 @@
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
   {
+    "id": "ac10-blockers-tops-in",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "      const tops = group.filter((x) => userTop(cur, x));",
+    "new": "      const tops = group.filter((x) => x in cur);",
+    "expect": "طُلب حذفُ قيمةٍ لا أثرَ لها",
+    "why": "[AC-10 — ما يقرؤه VS Code أعلى الملفّ وما تُرك للسمة] زوجٌ فيه null ونصّ: يُطلب حذفُ الاثنين.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "ac10-editor-top-in",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "  const users = (k) => k in b, top = (k) => userTop(result, k);",
+    "new": "  const users = (k) => k in b, top = (k) => k in result;",
+    "expect": "سطرُ المحرّر يقول مفتاحًا لا يمنع شيئًا",
+    "why": "[AC-10 — ما يقرؤه VS Code أعلى الملفّ وما تُرك للسمة] سطرُ المحرّر يقول ‏editor.foreground: null ممنوعًا والدمجُ يكتب.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "ac10-left-duplicates",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "        if (x !== GLOW_COLOR && !left.includes(x)) left.push(x);",
+    "new": "        if (x !== GLOW_COLOR) left.push(x);",
+    "expect": "خلفيّةٌ كتبها",
+    "why": "[AC-10 — ما يقرؤه VS Code أعلى الملفّ وما تُرك للسمة] المتروكُ يُقال مرّتين: من كتلتَي السمتين.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "ac10-left-empty",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "  return { keys: out, left: left.filter((x) => !out.includes(x)) };",
+    "new": "  return { keys: out, left: [] };",
+    "expect": "خلفيّةٌ كتبها",
+    "why": "[AC-10 — ما يقرؤه VS Code أعلى الملفّ وما تُرك للسمة] لا يُقال ما تُرك للسمة.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "ac10-left-glow",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "        if (x !== GLOW_COLOR && !left.includes(x)) left.push(x);",
+    "new": "        if (!left.includes(x)) left.push(x);",
+    "expect": "التوهّجُ يُقال متروكًا",
+    "why": "[AC-10 — ما يقرؤه VS Code أعلى الملفّ وما تُرك للسمة] التوهّجُ يُسمّى متروكًا للسمة وهو يتبع حافّةَ المستخدم — له جملتُه.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "ac10-left-not-users",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "  return { keys: out, left: left.filter((x) => !out.includes(x)) };",
+    "new": "  return { keys: out, left };",
+    "expect": "خلفيّةٌ كتبها: المتروكُ غيرُ ما يكتبه",
+    "why": "[AC-10 — ما يقرؤه VS Code أعلى الملفّ وما تُرك للسمة] ما كتبه المستخدمُ من الزوج يُقال متروكًا للسمة.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "ac10-merge-top-in",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "    const top = (k) => userTop(result, k); // ما كتبه",
+    "new": "    const top = (k) => k in result; // ما كتبه",
+    "expect": "تحت قيمةٍ يُهملها VS Code",
+    "why": "[AC-10 — ما يقرؤه VS Code أعلى الملفّ وما تُرك للسمة] الدمجُ وحده يعود إلى ‏in: لا يكتب لونَنا تحت قيمةٍ مُهمَلة.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "ac10-usertop-in",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "const userTop = (cc, k) => typeof cc[k] === \"string\";",
+    "new": "const userTop = (cc, k) => k in cc;",
+    "expect": "تحت قيمةٍ يُهملها VS Code",
+    "why": "[AC-10 — ما يقرؤه VS Code أعلى الملفّ وما تُرك للسمة] null أعلى الملفّ يُعَدّ للمستخدم فيمنع لونَنا ويُقال في الأداة ولا أثرَ له.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
     "id": "accent-act-custom-event-ignored",
     "file": "extensions/mihrab-welcome/accent-color.js",
     "old": "SECTION + \".\" + CUSTOM_KEY, SECTION + \".\" + GLOW_KEY,",
@@ -162,8 +242,8 @@
   {
     "id": "accent-blockers-not-unblocking",
     "file": "extensions/mihrab-welcome/accent-color.js",
-    "old": "      if (written(rest) > base) for (const x of tops)",
-    "new": "      for (const x of tops)",
+    "old": "      if (!more.length) continue;\n",
+    "new": "",
     "expect": "حذفُه لا يرفع المنع",
     "why": "[AC-09 — ما كتبه المستخدمُ أعلى الملفّ] الأداةُ تقول «احذفه ليعمل» عن مفتاحٍ يبقى اللونُ ممنوعًا بعد حذفه.",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
@@ -172,7 +252,7 @@
   {
     "id": "accent-blockers-top-only",
     "file": "extensions/mihrab-welcome/accent-color.js",
-    "old": "      const tops = group.filter((x) => x in cur);\n",
+    "old": "      const tops = group.filter((x) => userTop(cur, x));\n",
     "new": "      const tops = group;\n",
     "expect": "الأداةُ تقول غيرَ ما يفعله الدمج",
     "why": "[AC-09 — ما كتبه المستخدمُ أعلى الملفّ] الأداةُ تنسب إلى المستخدم مفاتيحَ لم يكتبها.",
@@ -182,8 +262,8 @@
   {
     "id": "accent-blockers-tops-skip-said",
     "file": "extensions/mihrab-welcome/accent-color.js",
-    "old": "      const tops = group.filter((x) => x in cur);\n",
-    "new": "      const tops = group.filter((x) => x in cur && !out.includes(x));\n",
+    "old": "      const tops = group.filter((x) => userTop(cur, x));\n",
+    "new": "      const tops = group.filter((x) => userTop(cur, x) && !out.includes(x));\n",
     "expect": "التوهّجُ تمنعه حافّةُ التركيز وقيمتُه معًا: لم يُقَل إلّا أحدُهما",
     "why": "[AC-09 — ما كتبه المستخدمُ أعلى الملفّ] ما قيل من قبل يُسقَط من الزوج فلا يُقال مفتاحٌ يمنع معه.",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",

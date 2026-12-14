@@ -101,6 +101,10 @@ const COPY = {
   accBlocked1: "لا يُطبَّق لونُ التطبيق على ‎{key}‎: كتبتَه بنفسك في ‎workbench.colorCustomizations‎ — احذفه ليعمل.",
   accBlocked2: "لا يُطبَّق لونُ التطبيق على ‎{key1}‎ و‎{key2}‎: كتبتَهما بنفسك في ‎workbench.colorCustomizations‎ — احذفهما ليعمل.",
   accBlockedMany: "لا يُطبَّق لونُ التطبيق كاملًا: كتبتَ بنفسك في ‎workbench.colorCustomizations‎ مفاتيحَ منه — احذفها ليعمل كاملًا: {keys}",
+  // ‏[AC-10] ما تُرك للسمة من أزواجها (يُسمّى: خلفيّةٌ أو نصٌّ بحسب ما كتب)، والتوهّجُ الذي يتبع ‏focusBorder.
+  accLeft1: "وتُرك ‎{key}‎ للسمة أيضًا ليناسب لونَك.",
+  accLeftMany: "وتُرك للسمة أيضًا ليناسب لونَك: {keys}.",
+  accGlow: "والتوهّجُ حول ما عليه التركيز يأخذ لونَك المكتوب لا لونَ التطبيق، ولا يغيّره منزلقُ قوّة التوهّج.",
   edThemeOff: "لا يظهر لونُ المحرّر إلّا مع سِمتَي محراب — ويُحفَظ اختيارُك لهما.",
   themeDark: "الداكنة",
   themeLight: "الفاتحة",
@@ -300,6 +304,7 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
   let edTheme = 'dark';
   // ‏[AC-09] مفاتيحُ كتبها المستخدمُ أعلى الملفّ فمنعت لونَ التطبيق المعروض — من الامتداد (البداية، والردّ، وتغيّرُ الملفّ).
   let accBlocked = Array.isArray(START.accBlocked) ? START.accBlocked : [];
+  let accLeft = Array.isArray(START.accLeft) ? START.accLeft : [];
 
   const light = () => document.body.classList.contains('vscode-light') || document.body.classList.contains('vscode-high-contrast-light');
   const presetHex = (p) => (light() ? p.light : p.dark);
@@ -530,11 +535,11 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
     if (m && m.type === 'target') { setTarget(m.target === 'editor' ? 'editor' : 'accent'); return; }
     // ‏[AC-09] تغيّر الملفُّ والأداةُ مفتوحة: ما يمنع اللونين الآن.
     if (m && m.type === 'blocked') {
-      const acc0 = JSON.stringify(accBlocked), ed0 = JSON.stringify(ED0.blocked || {});
-      if (Array.isArray(m.accent)) accBlocked = m.accent;
+      const acc0 = JSON.stringify([accBlocked, accLeft]), ed0 = JSON.stringify(ED0.blocked || {});
+      if (Array.isArray(m.accent)) { accBlocked = m.accent; accLeft = Array.isArray(m.accentLeft) ? m.accentLeft : []; }
       if (m.editor && typeof m.editor === 'object') ED0.blocked = m.editor;
       // كلُّ معاينةٍ تكتب الملفَّ فتعود بما لم يتغيّر: لا يُعاد الرسم (والملاحظةُ الحيّة) إلّا إن تغيّر (مراجعةُ الشيفرة).
-      if (JSON.stringify(accBlocked) !== acc0 || JSON.stringify(ED0.blocked) !== ed0) renderTarget();
+      if (JSON.stringify([accBlocked, accLeft]) !== acc0 || JSON.stringify(ED0.blocked) !== ed0) renderTarget();
       return;
     }
     if (!m || m.type !== 'fit' || invalid) return;
@@ -546,6 +551,7 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
     fitOk = !!m.fit;
     lastFit = m;
     accBlocked = Array.isArray(m.accBlocked) ? m.accBlocked : [];
+    accLeft = Array.isArray(m.accLeft) ? m.accLeft : [];
     paintAccInfo();
     $('accept').disabled = !fitOk;
     showFit(m);
@@ -696,8 +702,14 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
     const t = !k.length ? '' : k.length === 1 ? COPY.accBlocked1.replace('{key}', k[0])
       : k.length === 2 ? COPY.accBlocked2.replace('{key1}', k[0]).replace('{key2}', k[1])
       : COPY.accBlockedMany.replace('{keys}', k.map((x) => '\u200e' + x + '\u200e').join('، '));
-    if ($('accInfo').textContent !== t) $('accInfo').textContent = t;
-    $('accInfo').hidden = target === 'editor' || !t;
+    // ‏[AC-10] الجملةُ ثمّ المتروكُ ثمّ التوهّج — ثلاثُ جملٍ أقصى (مراجعةُ التجربة).
+    const parts = t ? [t] : [];
+    if (t && accLeft.length) parts.push(accLeft.length === 1 ? COPY.accLeft1.replace('{key}', accLeft[0])
+      : COPY.accLeftMany.replace('{keys}', accLeft.map((x) => '\u200e' + x + '\u200e').join('، ')));
+    if (t && (k.includes('focusBorder') || k.includes('mihrab.glassGlow'))) parts.push(COPY.accGlow);
+    const text = parts.join(' ');
+    if ($('accInfo').textContent !== text) $('accInfo').textContent = text;
+    $('accInfo').hidden = target === 'editor' || !text;
   }
   function clearRows() {
     for (const k of ['dark', 'light']) {
@@ -830,8 +842,9 @@ function openPicker(vscode, { start, presets, model, fit, fitPreset, checkLook, 
           const glow = c.fit ? glowOf(c.fit, c.look) : null;
           const edFit = fitEditors ? { edFit: fitEditors(c.editor || null) } : {};
           // ‏[AC-09] وما يمنعه: يُرسَل إن وُجد، وغيابُه في الردّ «لا شيء» (فيُخفى السطر).
-          const accBlocked = blocked ? blocked(c).accent : [];
-          const acc = accBlocked.length ? { accBlocked } : {};
+          const bl = blocked ? blocked(c) : { accent: [], accentLeft: [] };
+          const accBlocked = bl.accent, accLeft = bl.accentLeft || [];
+          const acc = { ...(accBlocked.length ? { accBlocked } : {}), ...(accLeft.length ? { accLeft } : {}) };
           void panel.webview.postMessage({ type: "fit", ...(c.id ? { id: c.id } : { hex: c.hex }), look: c.look, fit: c.fit, glow,
             ...(c.editor ? { editor: c.editor } : {}), ...edFit, ...acc });
           if (c.fit && m.apply !== false) {
@@ -854,7 +867,7 @@ function openPicker(vscode, { start, presets, model, fit, fitPreset, checkLook, 
   const refresh = () => {
     if (done || !blocked) return;
     const b = blocked(shown);
-    void panel.webview.postMessage({ type: "blocked", accent: b.accent, editor: b.editor });
+    void panel.webview.postMessage({ type: "blocked", accent: b.accent, accentLeft: b.accentLeft || [], editor: b.editor });
   };
   open = { panel, promise, refresh };
   return promise;

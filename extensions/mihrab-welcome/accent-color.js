@@ -764,6 +764,13 @@ function unionOwned(a, b) {
   return out;
 }
 
+/**
+ * ‏[AC-10] ما كتبه المستخدمُ أعلى ‏`workbench.colorCustomizations` ويقرؤه VS Code: نصٌّ وحده (‏`"default"` أو لون).
+ * ‏`null` والعددُ والكائنُ يُهمَلها (‏colorThemeData.ts: ‏overwriteCustomColors) — فلا تمنع لونَنا، ولا تُقال في الأداة.
+ * والمواضعُ الثلاثة (الدمج، وeditorBlocker، وaccentBlockers) تسأله هو كي لا تختلف (مراجعةُ الشيفرة).
+ */
+const userTop = (cc, k) => typeof cc[k] === "string";
+
 function mergeCustomizations(current, owned, desired) {
   const result = JSON.parse(JSON.stringify(current || {}));
   const nextOwned = {};
@@ -776,7 +783,7 @@ function mergeCustomizations(current, owned, desired) {
     if (block in result && (!result[block] || typeof result[block] !== "object" || Array.isArray(result[block]))) continue;
     const b = result[block] || (result[block] = {});
     const users = (k) => k in b && b[k] !== keys[k]; // للمستخدم — لا ندهسه
-    const top = (k) => k in result; // ما كتبه المستخدمُ أعلى الملفّ لكلّ السمات
+    const top = (k) => userTop(result, k); // ما كتبه المستخدمُ أعلى الملفّ لكلّ السمات
     // ‏[AC-09] وما كتبه أعلى الملفّ له كذلك: كتلةُ السمة تغلبه، فكان لونُنا يُخفي لونَه في سِمتَي محراب وحدهما (ومع
     // الفيروزيّ يظهر لأنّا لا نكتب شيئًا) — والزوجُ والتوهّجُ معه كما في كتلة السمة (مراجعةُ التجربة).
     const mine = (k) => users(k) || top(k);
@@ -855,7 +862,7 @@ function editorBlocker(current, owned, t) {
   const { result } = mergeCustomizations(current, owned, {});
   const raw = result[`[${THEMES[t].label}]`];
   const b = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
-  const users = (k) => k in b, top = (k) => k in result;
+  const users = (k) => k in b, top = (k) => userTop(result, k);
   if (!users("editor.background") && !editorBlocked("editor.background", users, top)) return "";
   return users("editor.foreground") || top("editor.foreground") ? "editor.foreground" : "editor.background";
 }
@@ -871,33 +878,48 @@ const EDITOR_COLOR_KEYS = ["editor.background", ...EDITOR_FOLLOWERS];
  * أيضًا، وفيه لا يُكتب غيرُ التوهّج (مراجعةُ الاختبارات). ولا يُقال لونُ المحرّر: له سطرُه.
  */
 function accentBlockers(current, owned, desired) {
+  return accentReport(current, owned, desired).keys;
+}
+
+/**
+ * ‏[AC-10] ما يقوله سطرُ الأداة: ‏`keys` (‏accentBlockers)، و‏`left`: ما لم يكتبه المستخدمُ من أزواجها فتُرك للسمة كي لا
+ * يجتمع لونُه مع نصٍّ أو خلفيّةٍ منّا — يُسمّى لأنّ المتروكَ خلفيّةٌ أو نصٌّ بحسب ما كتب (مراجعةُ التجربة). ويُحسب بالدمج
+ * نفسِه: يُكتب بعد حذف مفاتيحه ولا يُكتب الآن. والتوهّجُ ليس منه: يتبع ‏focusBorder، وله جملتُه في الأداة.
+ */
+function accentReport(current, owned, desired) {
   const cur = current && typeof current === "object" && !Array.isArray(current) ? current : {};
   const written = (cc) => {
     const { result } = mergeCustomizations(cc, owned, desired);
-    let n = 0;
+    const got = new Set();
     for (const [block, keys] of Object.entries(desired)) {
       const raw = result[block];
       const b = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
-      for (const [k, v] of Object.entries(keys)) if (b[k] === v) n++;
+      for (const [k, v] of Object.entries(keys)) if (b[k] === v) got.add(block + "\n" + k);
     }
-    return n;
+    return got;
   };
-  const base = written(cur), out = [], seen = new Set();
+  const base = written(cur), out = [], left = [], seen = new Set();
   for (const keys of Object.values(desired)) {
     for (const k of Object.keys(keys)) {
       if (EDITOR_COLOR_KEYS.includes(k)) continue;
       const group = [...(PAIRS.find((g) => g.includes(k)) || [k]), ...(k === GLOW_COLOR ? ["focusBorder"] : [])];
       // كلُّ ما في الزوج أعلى الملفّ، ولو قيل من قبل: التوهّجُ تمنعه حافّةُ التركيز وقيمتُه معًا (مراجعةُ الشيفرة).
-      const tops = group.filter((x) => x in cur);
+      const tops = group.filter((x) => userTop(cur, x));
       const id = tops.join("\n");
       if (!tops.length || seen.has(id)) continue;
       seen.add(id);
       const rest = { ...cur };
       for (const x of tops) delete rest[x];
-      if (written(rest) > base) for (const x of tops) if (!out.includes(x)) out.push(x);
+      const more = [...written(rest)].filter((bk) => !base.has(bk));
+      if (!more.length) continue;
+      for (const x of tops) if (!out.includes(x)) out.push(x);
+      for (const bk of more) {
+        const x = bk.slice(bk.indexOf("\n") + 1);
+        if (x !== GLOW_COLOR && !left.includes(x)) left.push(x);
+      }
     }
   }
-  return out;
+  return { keys: out, left: left.filter((x) => !out.includes(x)) };
 }
 
 /** ‏[9b] يصدّق لونَ المحرّر الآتي من الأداة: ‏`{ dark, light }` كلٌّ ‏#RRGGBB أو ‏"" — موحَّدًا بحروفٍ كبيرة، وما سواه ‏null. */
@@ -1040,9 +1062,12 @@ async function pickCustom(vscode, previousId, ctx = {}, target = "accent") {
     // المظهرُ المعايَن نفسُه (يُقاس قبل أن يُكتب): منزلقُ التوهّج يغيّر ما يُكتب (مراجعةُ الاختبارات).
     const lk = c && c.look ? effective(c.look) : readLook(vscode);
     const desired = desiredBlocks(c && c.id ? c.id : CUSTOM_ID, c && c.hex ? c.hex : "", lk);
-    return { accent: accentBlockers(cc, ow, desired), editor: { dark: editorBlocker(cc, ow, "dark"), light: editorBlocker(cc, ow, "light") } };
+    const acc = accentReport(cc, ow, desired);
+    return { accent: acc.keys, accentLeft: acc.left, editor: { dark: editorBlocker(cc, ow, "dark"), light: editorBlocker(cc, ow, "light") } };
   };
-  start.accBlocked = blocked(start.preset ? { id: start.preset } : { hex: start.hex }).accent;
+  const b0 = blocked(start.preset ? { id: start.preset } : { hex: start.hex });
+  start.accBlocked = b0.accent;
+  start.accLeft = b0.accentLeft;
   start.editor = {
     ...edStart,
     from: { dark: edNow.dark ? "own" : edNow.legacy ? "legacy" : "", light: edNow.light ? "own" : edNow.legacy ? "legacy" : "" },
@@ -1247,6 +1272,8 @@ module.exports = {
   editorFor,
   editorBlocker,
   accentBlockers,
+  accentReport,
+  userTop,
   checkEditor,
   editorGlobals,
   writeEditor,
