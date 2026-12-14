@@ -11,8 +11,8 @@
 
 ومعه كاشفُ `_patch_assignments` على صيغ الإسناد كلّها وعلى أيّ اسمٍ للوحدة، وأنّ تحميلًا ثانيًا
 لنقطة الدخول في العمليّة نفسها يحمرّ بدلَ أن يشغّل فحوصَها مرّتين. وشجرةُ `lint_checks/` مرآةُ المستودع
-بأيّ عمق (‏`_lint_tree` على شجرةٍ ومستودعٍ مؤقّتين)، وأسلوبُ الاستيراد (‏`_import_problems`)، وموضعُ الفحص
-في سطر ‎❌‎ وفي `--where`.
+بأيّ عمق (‏`_lint_tree` على شجرةٍ ومستودعٍ مؤقّتين)، وأسلوبُ الاستيراد (‏`_import_problems`)، واكتشافُ
+الوحدات (‏`_discover`)، وموضعُ الفحص في سطر ‎❌‎ وفي `--where`.
 
     python tests/static/test_lint_framework.py
 """
@@ -28,6 +28,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import types
 from unittest import mock
 
 for _s in (sys.stdout, sys.stderr):
@@ -479,7 +480,7 @@ def main():
         fake_module(tmp, "lint_checks._helper_case",
                     "from lint_checks.core import check\n\n\n@check('فحصُ مساعد')\ndef f():\n    pass\n")
         try:
-            cases.append(("مساعدٌ يسجّل فحصًا يحمرّ (لا موضعَ له في الترتيب)",
+            cases.append(("مساعدٌ يسجّل فحصًا يحمرّ (لا يكتشفه `_discover`)",
                           raises(lp._lint_checks_wired, "يسجّل فحوصًا")))
         finally:
             del sys.modules["lint_checks._helper_case"]
@@ -549,6 +550,9 @@ def main():
     cases.append(("BOM في أوّل `__init__.py` لا يجعله شيفرة",
                   tree({"build/__init__.py": "\ufeff" + doc})[2] == ""))
     cases.append(("مجلّدٌ يبدأ بنقطة (‏`.mypy_cache/`) يُتجاهَل", tree({".mypy_cache/x.py": ""})[2] == ""))
+    cases.append(("مجلّدٌ يبدأ بنقطةٍ بلا ‎.py‎ (‏`.vscode/`) لا يحمرّ", tree({".vscode/settings.json": ""})[2] == ""))
+    cases.append(("مساعدٌ فيه `check(...)` وحده (يعيد المزخرِف ولا يسجّل) لا يحمرّ", tree({"_bare.py": "X = check('x')\ncheck('y')\n"})[2] == ""))
+    cases.append(("مساعدٌ فيه مصنعٌ يسجّل داخل دالّة لا يحمرّ", tree({"_fac.py": "def make(n):\n    @check(n)\n    def f():\n        pass\n"})[2] == ""))
     with tempfile.TemporaryDirectory() as t:
         inner = os.path.join(t, "tests", "static", "lint_checks")
         os.makedirs(os.path.join(inner, "docs"))
@@ -591,6 +595,18 @@ def main():
             ("اسمُ وحدةٍ كلمةٌ محجوزة", {"site/import.py": ""}, (), (), "اسمُ وحدةٍ ليس معرِّفًا"),
             ("وحدةٌ وحزمةٌ بالاسم نفسه", {"site.py": ""}, (), (), "بالاسم نفسه"),
             ("فحصُ مُرقِّعٍ لا مُرقِّعَ باسمه", {"build/patch_gone.py": ""}, (), (), "ولا ملفَّ بهذا الاسم"),
+            ("مجلّدٌ يبدأ بنقطةٍ تحته وحدة", {".my-dir/__init__.py": doc, ".my-dir/x.py": ""}, (), (),
+             "lint_checks/.my-dir/ يبدأ بنقطة فلا يُكتشَف ما تحته — سمِّه my_dir/"),
+            ("مجلّدٌ يبدأ بنقطةٍ تحته ‎.PY‎ وحده", {".h/x.PY": ""}, (), (), "lint_checks/.h/ يبدأ بنقطة"),
+            ("ملفٌّ بامتداد ‎.PY‎", {"build/patch_y.PY": ""}, (), (), "فلا يُكتشَف — سمِّه patch_y.py"),
+            ("مساعدٌ في أعلاه ‎@check‎", {"_reg.py": "from lint_checks.core import check\n\n\n"
+                                                              "@check('x')\ndef f():\n    pass\n"}, (), (),
+             "lint_checks/_reg.py مساعدٌ (اسمُه أو اسمُ مجلّده يبدأ بـ_) يسجّل فحوصًا"),
+            ("مساعدٌ يسجّل بـ`check(...)(دالّة)`", {"_call.py": "check('x')(print)\n"}, (), (), "lint_checks/_call.py مساعدٌ (اسمُه أو اسمُ مجلّده يبدأ بـ_) يسجّل فحوصًا"),
+            ("مساعدٌ يسجّل داخل `if` في أعلاه", {"_cond.py": "if True:\n    @check('x')\n    def f():\n        pass\n"},
+             (), (), "lint_checks/_cond.py مساعدٌ (اسمُه أو اسمُ مجلّده يبدأ بـ_) يسجّل فحوصًا"),
+            ("مساعدٌ يسجّل وفي أوّله BOM", {"_bom.py": "\ufeff@check('x')\ndef f():\n    pass\n"}, (), (),
+             "lint_checks/_bom.py مساعدٌ (اسمُه أو اسمُ مجلّده يبدأ بـ_) يسجّل فحوصًا"),
             ("مجلّدٌ تحته مساعدٌ وحده", {"site/_only.py": ""}, ("site/patch_x.py",), (),
              "lint_checks/site/ بلا وحدةِ موضوعٍ")):
         try:
@@ -617,25 +633,58 @@ def main():
 
     def imports(src, entry=True):
         return lp._import_problems(ast.parse(src), pkgs, entry)
-    at, odd = imports("from lint_checks import core\nimport lint_checks.a\nimport lint_checks.build.patch_x\n"
-                      "from lint_checks.build.patch_x import NAME\nfrom lint_checks._h import H\n")
-    cases.append(("نقطةُ الدخول تستورد الوحداتِ بمساراتها المنقَّطة: تُعرَف مواضعُها ولا مشكلة",
-                  odd == [] and at == {"lint_checks.a": 2, "lint_checks.build.patch_x": 3}))
+    cases.append(("نقطةُ الدخول تستورد الإطارَ وأسماءً من الوحدات والمساعدات: لا مشكلة",
+                  imports("from lint_checks import core\nfrom lint_checks.build.patch_x import NAME\n"
+                          "from lint_checks._h import H\n") == []))
     for what, src, entry, needle in (
-            ("‏`from <حزمة> import <وحدة>` في نقطة الدخول", "from lint_checks.build import patch_x\n", True,
-             "اكتب `import lint_checks.build.patch_x`"),
-            ("‏`from lint_checks import <وحدة>` غيرِ core", "from lint_checks import a\n", True, "import lint_checks.a"),
-            ("‏`import` لحزمة", "import lint_checks.build\n", True, "حزمةٌ أو مساعد"),
-            ("‏`import lint_checks` مجرَّدًا", "import lint_checks\n", True, "حزمةٌ أو مساعد"),
-            ("‏`import` لمساعد", "import lint_checks._h\n", True, "حزمةٌ أو مساعد"),
-            ("‏`import` للإطار", "import lint_checks.core\n", True, "الإطار"),
-            ("سطرُ استيرادٍ مكرَّر", "import lint_checks.a\nimport lint_checks.a\n", True, "مكرَّر"),
-            ("استيرادٌ داخل دالّة", "def f():\n    import lint_checks.a\n", True, "ليس في المستوى الأعلى"),
-            ("وحدةٌ تستورد وحدةً بـ`import`", "import lint_checks.a\n", False, "في وحدة"),
-            ("وحدةٌ تستورد وحدةً من حزمة", "from lint_checks.build import patch_x\n", False, "لا وحدةً من حزمة")):
-        cases.append((f"الاستيرادُ يحمرّ: {what}", any(needle in p for p in imports(src, entry)[1])))
+            ("سطرُ `import` لوحدةٍ في نقطة الدخول", "import lint_checks.build.patch_x\n", True, "تُكتشَف وحدَها"),
+            ("‏`import lint_checks` مجرَّدًا", "import lint_checks\n", True, "حزمةٌ لا وحدة: احذفه"),
+            ("‏`import` لحزمةٍ فرعيّة يقول «احذفه» واستيرادَ الأسماء من وحداتها", "import lint_checks.build\n", True,
+             "حزمةٌ لا وحدة: احذفه، واستورد الأسماءَ من وحداتها"),
+            ("‏`import lint_checks.core` يقول ما يُستورَد منه", "import lint_checks.core\n", True,
+             "الإطارُ لا يُكتشَف: استورد منه ما تستعمله"),
+            ("‏`from <حزمة> import <وحدة>` في نقطة الدخول يقول إنّ الوحداتِ تُكتشَف", "from lint_checks.build import patch_x\n", True,
+             "ولتسجيل فحوصها احذفه: تُكتشَف وحدَها"),
+            ("‏`import` لمساعدٍ في نقطة الدخول يقول ما يُستورَد منه لا «فاحذفه»", "import lint_checks._h\n", True,
+             "مساعدٌ لا يُكتشَف: استورد منه ما تستعمله (‏`from lint_checks._h import NAME`)"),
+            ("‏`import` داخل دالّةٍ في نقطة الدخول", "def f():\n    import lint_checks.a\n", True, "تُكتشَف وحدَها"),
+            ("نقطةُ الدخول تستورد وحدةً بـ`from <حزمة> import <وحدة>`", "from lint_checks.build import patch_x\n", True,
+             "‏`from lint_checks.build.patch_x import NAME`"),
+            ("‏`from lint_checks import <وحدة>` غيرِ core", "from lint_checks import a\n", True, "لا هي"),
+            ("وحدةٌ تستورد وحدةً بـ`import`", "import lint_checks.a\n", False,
+             "استورد من الوحدة أسماءها (‏`from lint_checks.a import NAME`) لا هي"),
+            ("وحدةٌ تستورد وحدةً من حزمة", "from lint_checks.build import patch_x\n", False, "لا هي")):
+        cases.append((f"الاستيرادُ يحمرّ: {what}", any(needle in p for p in imports(src, entry))))
     cases.append(("وحدةٌ تستورد اسمًا من وحدةٍ في مجلّدٍ فرعيّ لا تحمرّ",
-                  imports("from lint_checks.build.patch_x import NAME\n", False)[1] == []))
+                  imports("from lint_checks.build.patch_x import NAME\n", False) == []))
+    cases.append(("وحدةٌ تستورد وحدةً من حزمة، ونقطةُ الدخول مساعدًا: لا «ولتسجيل فحوصها احذفه»",
+                  not any("ولتسجيل" in p for p in imports("from lint_checks.build import patch_x\n", False)
+                          + imports("from lint_checks import _h\n"))
+                  and imports("from lint_checks import _h\n") != []))
+    cases.append(("‏`from <حزمة> import <حزمةٍ فرعيّة>` يقول «حزمةٌ لا وحدة»، لا «ولتسجيل فحوصها»",
+                  any("حزمةٌ لا وحدة: احذفه" in p for p in imports("from lint_checks import build\n"))
+                  and not any("ولتسجيل" in p or "لا هي" in p for p in imports("from lint_checks import build\n"))))
+
+    # ‏‎_discover‎: يستورد وحداتِ الموضوع بترتيب أسمائها، لا المساعدَ ولا `core` ولا ما ليس اسمُه معرِّفًا.
+    with tempfile.TemporaryDirectory() as t:
+        pkg = os.path.join(t, "lint_checks")
+        for rel, body in {"__init__.py": doc, "core.py": "", "z.py": "", "b.py": "", "a.py": "", "_h.py": "",
+                          "build/__init__.py": doc, "build/patch_x.py": "", "x-y.py": "", "class.py": "",
+                          "a.b.py": ""}.items():
+            p = os.path.join(pkg, *rel.split("/"))
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(body)
+        seen = []
+        with mock.patch.object(lp.importlib, "import_module", seen.append):
+            got = lp._discover(pkg)
+    cases.append(("‏`_discover` يستورد وحداتِ الموضوع وحدها بترتيب أسمائها المنقَّطة، ويترك ما ليس معرِّفًا للحارس",
+                  seen == ["lint_checks.a", "lint_checks.b", "lint_checks.build.patch_x", "lint_checks.z"]
+                  and {"lint_checks.x-y", "lint_checks.class", "lint_checks.a.b"} <= set(got)
+                  and "lint_checks._h" not in got))
+    cases.append(("‏`_discover()` يُنادى في نقطة الدخول: فحوصُ كلِّ وحدةٍ في الشجرة مسجَّلة",
+                  {core._REGISTERED_AT[n][0] for n, _ in lp._checks} >= set(lp._lint_tree(
+                      os.path.join(lp.HERE, "lint_checks"), lp.ROOT)[0])))
 
     # ‏موضعُ الفحص في سطر ‎❌‎ وفي `--where`: ملفُّ تسجيله بأيّ عمق، لا نقطةُ الدخول.
     icon = next(n for n, _ in lp._checks
@@ -755,7 +804,7 @@ def main():
     cases.append(("‏`--where` بملفٍّ يطابقه نمطٌ ولا فحصَ موضوعُه: يدلّ على فحص النمط قبل اقتراح ملفٍّ جديد، وعلى ما بين < >",
                   "أضِفه إلى فحص [نمط] أعلاه" in err_wf
                   and err_wf.index("فحص [نمط]") < err_wf.index("فحصٌ جديدٌ للمسار")
-                  and "يسكن (ضع الاسمَ مكان <الميزة> في السطرين):" in err_wf))
+                  and "يسكن (ضع الاسمَ مكان <الميزة>):" in err_wf))
     cases.append(("‏`--where`: المجلّدُ فوق الموضوع ⇒ «موضوع»، والملفُّ تحت مجلّدٍ مرجعٍ ⇒ «مرجع»، وقاعدةٌ بنمطٍ وحده",
                   where_fx("extensions/language-pack-ar")[1] == [row("فحصُ حزمة اللغة", "موضوع")]
                   and where_fx("assets/icons/a.svg")[1] == [row("فحصُ المرجع أوّلًا", "مرجع")]
@@ -766,8 +815,8 @@ def main():
     _r, lines_ref, err_ref = where_fx("build/bake_nls_arabic.py")
     cases.append(("‏`--where` بمسارٍ يقرؤه فحصٌ ولا فحصَ موضوعُه: يطبع القارئَ، ثمّ أين يسكن فحصُه الجديد",
                   lines_ref == [row("فحصُ الملحق", "مرجع")]
-                  and "يسكن:\n  tests/static/lint_checks/build/bake_nls_arabic.py\n" in err_ref
-                  and "\n  import lint_checks.build.bake_nls_arabic  # noqa: E402,F401" in err_ref))
+                  and "يسكن:\n  tests/static/lint_checks/build/bake_nls_arabic.py\nويكتشفه L0 وحدَه" in err_ref
+                  and "import lint_checks" not in err_ref))
     cases.append(("‏`--where` بمسارٍ لا فحصَ موضوعُه يعرض الفحوصَ القريبةَ ولو قرأه فحصٌ مصرِّح",
                   "فحوصٌ قريبةٌ تذكر «bake_nls_arabic»" in err_ref
                   and "  tests/static/lint_patchers.py:8  فحصُ bake_nls_arabic القديم" in err_ref
@@ -792,8 +841,8 @@ def main():
     cases.append(("‏`--where` بمسارٍ (‏`.py` أو بشرطةٍ عكسيّة) لا موضعَ له يقول لماذا",
                   rc_nohome == 1 and "لا موضعَ يُقترح: «zz_nothing.py» غيرُ موجود" in err_nohome
                   and rc_bs == 1 and "لا موضعَ يُقترح" in err_bs))
-    rc_bare, lines_bare, _e = where("وحدات lint_checks موصولة")
-    cases.append(("‏`--where` بلا تشكيل يجد الاسمَ المشكول («وحدات lint_checks موصولة»)",
+    rc_bare, lines_bare, _e = where("وحدات lint_checks مرآة")
+    cases.append(("‏`--where` بلا تشكيل يجد الاسمَ المشكول («وحدات lint_checks مرآة»)",
                   rc_bare == 0 and any("lint_patchers.py:" in x for x in lines_bare)))
     cases.append(("مفتاحُ `--where`: حروفٌ لاتينيّةٌ صغيرة، والشرطةُ سفليّة، والنقطةُ في أوّل الجزء تُسقَط، والعكسيّةُ مائلة",
                   lp._where_key("LINT-Checks") == "lint_checks" and lp._where_key("a/.b") == "a/b"
@@ -821,10 +870,10 @@ def main():
     cases.append(("‏`--where`: لا فحوصَ قريبةً لمسارٍ مرفوض، ولا لاسمٍ أقصرَ من ثلاثة أحرف",
                   "فحوصٌ قريبة" not in err_in and "لا موضعَ يُقترح" in err_in
                   and "فحوصٌ قريبة" not in err_short and "يسكن" in err_short))
-    cases.append(("‏`--where` بمسارٍ لا فحصَ له يدلّ على موضع الفحص الجديد وسطرِ استيراده",
+    cases.append(("‏`--where` بمسارٍ لا فحصَ له يدلّ على موضع الفحص الجديد، بلا سطرِ استيراد",
                   rc_new == 1 and "tests/static/lint_checks/extensions/mihrab_themes/<الميزة>.py" in err_new
-                  and "فحصٌ جديدٌ للمسار extensions/mihrab-themes/tokens يسكن (ضع الاسمَ مكان <الميزة> في السطرين):" in err_new
-                  and "import lint_checks.extensions.mihrab_themes.<الميزة>  # noqa: E402,F401" in err_new))
+                  and "فحصٌ جديدٌ للمسار extensions/mihrab-themes/tokens يسكن (ضع الاسمَ مكان <الميزة>):" in err_new
+                  and "ويكتشفه L0 وحدَه بلا سطرِ استيراد" in err_new and "import lint_checks" not in err_new))
     with tempfile.TemporaryDirectory() as t:
         for rel in ("build/patch_x.py", "build/build.sh", "build/lib/urls.py", "extensions/mihrab-icons/icons/x.svg",
                     ".github/workflows/ci.yml", "site/index.html", "tests/static/lint_checks/core.py",
@@ -847,38 +896,29 @@ def main():
         home_top = lp._where_home(t, t)
     L = "tests/static/lint_checks/"
     for what, path, want in (
-            ("مُرقِّعٌ في build/ باسمه", "build/patch_x.py", (L + "build/patch_x.py",
-                                                            "import lint_checks.build.patch_x  # noqa: E402,F401")),
-            ("وبشرطةٍ عكسيّة", "build\\patch_x.py", (L + "build/patch_x.py",
-                                                    "import lint_checks.build.patch_x  # noqa: E402,F401")),
-            ("وبحالة أحرفٍ أخرى", "BUILD/patch_x.py", (L + "build/patch_x.py",
-                                                     "import lint_checks.build.patch_x  # noqa: E402,F401")),
-            ("ملفٌّ غيرُ ‎.py‎ في build/ يسكن الأعلى", "build/build.sh", (L + "<الميزة>.py",
-                                                                    "import lint_checks.<الميزة>  # noqa: E402,F401")),
-            ("وبنقطةٍ في أوّله", "./build/patch_x.py", (L + "build/patch_x.py",
-                                                    "import lint_checks.build.patch_x  # noqa: E402,F401")),
+            ("مُرقِّعٌ في build/ باسمه", "build/patch_x.py", (L + "build/patch_x.py", None)),
+            ("وبشرطةٍ عكسيّة", "build\\patch_x.py", (L + "build/patch_x.py", None)),
+            ("وبحالة أحرفٍ أخرى", "BUILD/patch_x.py", (L + "build/patch_x.py", None)),
+            ("ملفٌّ غيرُ ‎.py‎ في build/ يسكن الأعلى", "build/build.sh", (L + "<الميزة>.py", None)),
+            ("وبنقطةٍ في أوّله", "./build/patch_x.py", (L + "build/patch_x.py", None)),
             ("اسمُ ملفٍّ بشرطةٍ ونقطة يصير معرِّفًا", "build/patch-y.v2.py",
-             (L + "build/patch_y_v2.py", "import lint_checks.build.patch_y_v2  # noqa: E402,F401")),
+             (L + "build/patch_y_v2.py", None)),
             ("اسمُ ملفٍّ كلمةٌ محجوزة ⇒ باسم الميزة", "build/class.py",
-             (L + "build/<الميزة>.py", "import lint_checks.build.<الميزة>  # noqa: E402,F401")),
+             (L + "build/<الميزة>.py", None)),
             ("ويصعد ثمّ يعود فيبقى في المستودع", "build/" + "." * 2 + "/build/patch_x.py",
-             (L + "build/patch_x.py", "import lint_checks.build.patch_x  # noqa: E402,F401")),
+             (L + "build/patch_x.py", None)),
             ("مجلّدٌ اسمُه كلمةٌ محجوزة لا يُعكَس", "class/x.txt",
-             (L + "<الميزة>.py", "import lint_checks.<الميزة>  # noqa: E402,F401")),
+             (L + "<الميزة>.py", None)),
             ("مجلّدُ بياناتٍ تحت build/ يسكن الأعلى", "build/media/x.png",
-             (L + "<الميزة>.py", "import lint_checks.<الميزة>  # noqa: E402,F401")),
-            ("مجلّدُ build/ نفسُه", "build", (L + "build/<اسمُ الملفّ المحروس>.py",
-                                            "import lint_checks.build.<اسمُ الملفّ المحروس>  # noqa: E402,F401")),
-            ("ملفُّ ‎.py‎ خارج build/ باسمه", "build/lib/urls.py", (L + "build/lib/urls.py",
-                                                                "import lint_checks.build.lib.urls  # noqa: E402,F401")),
+             (L + "<الميزة>.py", None)),
+            ("مجلّدُ build/ نفسُه", "build", (L + "build/<اسمُ الملفّ المحروس>.py", None)),
+            ("ملفُّ ‎.py‎ خارج build/ باسمه", "build/lib/urls.py", (L + "build/lib/urls.py", None)),
             ("مجلّدُ بياناتٍ لا يُعكَس", "extensions/mihrab-icons/icons/x.svg",
-             (L + "extensions/mihrab_icons/<الميزة>.py", "import lint_checks.extensions.mihrab_icons.<الميزة>  # noqa: E402,F401")),
-            ("‏.github بحالة أحرفٍ أخرى", ".GITHUB/workflows", (L + "github/workflows/<الميزة>.py",
-                                                               "import lint_checks.github.workflows.<الميزة>  # noqa: E402,F401")),
+             (L + "extensions/mihrab_icons/<الميزة>.py", None)),
+            ("‏.github بحالة أحرفٍ أخرى", ".GITHUB/workflows", (L + "github/workflows/<الميزة>.py", None)),
             ("مجلّدٌ لا يصير اسمُه معرِّفًا يسكن فحصُه الأعلى", "docs/اقتراحات المصدر/README.md",
-             (L + "docs/<الميزة>.py", "import lint_checks.docs.<الميزة>  # noqa: E402,F401")),
-            ("ملفٌّ غيرُ ‎.py‎ يسكن مجلّدَه", "site/index.html", (L + "site/<الميزة>.py",
-                                                              "import lint_checks.site.<الميزة>  # noqa: E402,F401"))):
+             (L + "docs/<الميزة>.py", None)),
+            ("ملفٌّ غيرُ ‎.py‎ يسكن مجلّدَه", "site/index.html", (L + "site/<الميزة>.py", None))):
         cases.append((f"موضعُ الفحص الجديد: {what}", home[path][:2] == want))
     cases.append(("موضعُ الفحص الجديد: لا يُقترح لمسارٍ غيرِ موجود، ولا تحت ملفّ، ولا داخل lint_checks/، ولا لنصٍّ فارغ",
                   home["bulid/x.py"][0] is None and "غيرُ موجودٍ في المستودع" in home["bulid/x.py"][1]
@@ -1071,7 +1111,26 @@ def main():
     mod_runs = {}
     with tempfile.TemporaryDirectory() as mod_root:
         os.makedirs(os.path.join(mod_root, "tests", "static", "lint_checks"))
+        open(os.path.join(mod_root, "tests", "static", "lint_checks", "class.py"), "w").close()
+        open(os.path.join(mod_root, "tests", "static", "lint_checks", "_fx_util.py"), "w").close()
         open(os.path.join(mod_root, "tests", "static", "lint_checks", "fx_new.py"), "w").close()
+        for rel in ("fx_dead.py", "my-check.py", ".hidden/x.py", "fx.dot.py"):
+            p = os.path.join(mod_root, "tests", "static", "lint_checks", *rel.split("/"))
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            open(p, "w").close()
+        os.makedirs(os.path.join(mod_root, "tests", "static", "lint_checks", "fx_empty"))
+        open(os.path.join(mod_root, "tests", "static", "lint_checks", "fx_empty", "__init__.py"), "w").close()
+        real_isfile, real_isdir = os.path.isfile, os.path.isdir
+
+        def ci_isfile(p):  # ‏نظامُ ملفّاتٍ لا يفرّق حالةَ الأحرف (ويندوز، macOS) على أيّ منصّة
+            d, n = os.path.split(p)
+            return real_isdir(d) and any(e.lower() == n.lower() and real_isfile(os.path.join(d, e))
+                                         for e in os.listdir(d))
+
+        def ci_isdir(p):
+            d, n = os.path.split(p)
+            return real_isdir(p) or (real_isdir(d) and any(e.lower() == n.lower() and real_isdir(os.path.join(d, e))
+                                                           for e in os.listdir(d)))
         try:
             with mock.patch.dict(core._REGISTERED_AT, reg), mock.patch.object(lp, "REQUIRE_UPSTREAM", False), \
                     mock.patch.dict(lp.ASSERT_FREE_WAIVERS, {"فحصٌ زائلٌ معفًى": "x"}), \
@@ -1090,7 +1149,21 @@ def main():
                     "fx_c", "tests/static/lint_checks/fx_sub/fx_c.py", "fx_sub", "fxa", "D:/x/y.py",
                     "core", "lint_patchers", "", "   ", "fx_d", "lint_checks", "tests/static/lint_checks",
                     "tests/static/lint_checks/")}
-                of_new = lp._module_of("fx_new", mod_root)
+                of_new = lp._module_of("class", mod_root)
+                of_util = lp._module_of("_fx_util", mod_root)
+                of_plain = lp._module_of("fx_new", mod_root)
+                with mock.patch.dict(sys.modules, {"lint_checks.fx_empty": types.ModuleType("lint_checks.fx_empty")}):
+                    of_dir = lp._module_of("fx_empty", mod_root)
+                of_hy = lp._module_of("my-check", mod_root)
+                of_dot = lp._module_of("fx.dot", mod_root)
+                of_hid = lp._module_of("tests/static/lint_checks/.hidden/x.py", mod_root)
+                with mock.patch("os.path.isdir", ci_isdir):
+                    of_dircase = lp._module_of("Fx_empty", mod_root)
+                of_zz = lp._module_of("_zz_missing", mod_root)
+                with mock.patch("os.path.isfile", ci_isfile):
+                    of_case = lp._module_of("Class", mod_root)
+                with mock.patch.dict(sys.modules, {"lint_checks.fx_dead": types.ModuleType("lint_checks.fx_dead")}):
+                    of_dead = lp._module_of("fx_dead", mod_root)
                 runs = {}
                 for argv in (["--module", "fx_a"], ["--module", "لا_يوجد"], ["--module=fx_a"], ["--module", "fx_a", "--shuffle", "3"]):
                     ran.clear()
@@ -1128,7 +1201,7 @@ def main():
     cases.append(("‏`--module`: وحدةٌ مجهولةٌ تقترح الأقربَ بنصّ المستخدم وتسرد الوحدات، وcore بلا فحوص، ونقطةُ الدخول بلا ‏`--module`",
                   of["fxa"][0] is None and "أتقصد: fx_a" in of["fxa"][1] and "  fx_b" in of["fxa"][1]
                   and of["D:/x/y.py"][0] is None and "«D:/x/y.py»" in of["D:/x/y.py"][1]
-                  and of["core"][0] is None and "لا تسجّل فحوصًا" in of["core"][1]
+                  and of["core"][0] is None and "لا يسجّل فحوصًا" in of["core"][1]
                   and of["lint_patchers"][0] is None and "بلا --module" in of["lint_patchers"][1]))
     cases.append(("‏`--module`: آخرُ جزءٍ لوحداتٍ عدّة يسردها ليُكتب مسارُها، لا «لا وحدة»",
                   of["fx_d"][0] is None and "وحداتٍ عدّة" in of["fx_d"][1] and "  fx_sub.fx_d" in of["fx_d"][1]
@@ -1140,9 +1213,32 @@ def main():
                   all(of[t][0] is None and "مجلّدُ الوحدات كلِّها" in of[t][1]
                       and "\n  python tests/static/lint_patchers.py" in of[t][1]
                       for t in ("lint_checks", "tests/static/lint_checks", "tests/static/lint_checks/"))))
-    cases.append(("‏`--module`: ملفٌّ في lint_checks/ لم يُستورَد يُقال عنه ذلك، لا «لا وحدة»",
-                  of_new[0] is None and "لم يُستورَد في tests/static/lint_patchers.py" in of_new[1]
-                  and "\n  import lint_checks.fx_new  # noqa: E402,F401" in of_new[1]))
+    cases.append(("‏`--module`: ملفٌّ في lint_checks/ لا يكتشفه L0 (اسمُه محجوز) يُقال عنه ذلك، لا «لا وحدة»",
+                  of_new[0] is None and "لا يكتشفه L0" in of_new[1] and "كلمةٌ محجوزة" in of_new[1]
+                  and "\n  python tests/static/lint_patchers.py" in of_new[1] and "import lint_checks" not in of_new[1]))
+    cases.append(("‏`--module`: وحدةُ موضوعٍ محمَّلةٌ لم تسجّل فحصًا يُقال لها @check، لا «إطارٌ أو مساعد»",
+                  of_dead[0] is None and "لم تسجّل فحصًا: أضِف إليها @check" in of_dead[1]
+                  and "إطارٌ أو مساعد" not in of_dead[1] and "\n  python tests/static/lint_patchers.py" in of_dead[1]))
+    cases.append(("‏`--module core`: «إطارٌ أو مساعد»، لا «أضِف @check»",
+                  of["core"][0] is None and "إطارٌ أو مساعد" in of["core"][1] and "أضِف" not in of["core"][1]))
+    cases.append(("‏`--module`: مجلّدٌ لا وحدةَ تحته سجّلت فحصًا يُقال عنه ذلك، لا «لم تسجّل فحصًا: أضِف @check»",
+                  of_dir[0] is None and "مجلّدٌ في lint_checks/ لا وحدةَ تحته" in of_dir[1]
+                  and "@check" not in of_dir[1] and "\n  python tests/static/lint_patchers.py" in of_dir[1]))
+    cases.append(("‏`--module`: ملفٌّ اسمُه سليمٌ ولا يُكتشَف لا يُقال إنّ اسمَه محجوز",
+                  of_plain[0] is None and "لا يكتشفه L0" in of_plain[1] and "محجوزة" not in of_plain[1]
+                  and "\n  python tests/static/lint_patchers.py" in of_plain[1]))
+    cases.append(("‏`--module`: الاسمُ بحالة أحرفٍ أخرى «لا وحدة»، ولو كان نظامُ الملفّات لا يفرّق الحالة",
+                  of_case[0] is None and "لا وحدةَ فحوصٍ" in of_case[1] and "لا يكتشفه" not in of_case[1]))
+    cases.append(("‏`--module`: مساعدٌ لا ملفَّ له «لا وحدة»، لا «إطارٌ أو مساعد»",
+                  of_zz[0] is None and "لا وحدةَ فحوصٍ" in of_zz[1] and "إطارٌ أو مساعد" not in of_zz[1]))
+    cases.append(("‏`--module`: ملفٌّ بشرطةٍ أو في مجلّدٍ يبدأ بنقطة يُقال إنّه لا يُكتشَف وأيُّ جزءٍ به، لا «لا وحدة»",
+                  of_hy[0] is None and "لا يكتشفه L0" in of_hy[1] and "«my-check»" in of_hy[1]
+                  and of_hid[0] is None and "لا يكتشفه L0" in of_hid[1] and "«.hidden»" in of_hid[1]
+                  and of_dot[0] is None and "لا يكتشفه L0" in of_dot[1] and "«fx.dot»" in of_dot[1]))
+    cases.append(("‏`--module`: مجلّدٌ بحالة أحرفٍ أخرى «لا وحدة»، ولو كان نظامُ الملفّات لا يفرّق الحالة",
+                  of_dircase[0] is None and "لا وحدةَ فحوصٍ" in of_dircase[1] and "مجلّدٌ" not in of_dircase[1]))
+    cases.append(("‏`--module`: مساعدٌ لم يستورده أحدٌ بعد «إطارٌ أو مساعد»، لا «لا يكتشفه L0»",
+                  of_util[0] is None and "إطارٌ أو مساعد" in of_util[1] and "لا يكتشفه" not in of_util[1]))
     r_ok, r_bad, r_eq, r_sh = (runs[k] for k in ("--module fx_a", "--module لا_يوجد", "--module=fx_a",
                                                  "--module fx_a --shuffle 3"))
     cases.append(("‏`_run`: سطرُ الأوامر يصل `main` بالوحدة والبذرة، ووحدةٌ مجهولةٌ تخرج بـ2 بلا الاستعمال كلِّه",

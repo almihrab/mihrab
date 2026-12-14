@@ -230,6 +230,76 @@
     "why": "[TST-07] كلُّ مُصابات حارس L0 تُشغَّل بلا توقّف (~700 × 3 د)."
   },
   {
+    "id": "tst04-guard-deps-discovers-always",
+    "file": "tests/meta/guard_deps.py",
+    "old": "        if loader == guard_file or loader in out:",
+    "new": "        if True:",
+    "expect": "DISCOVERS: شجرةُ lint_checks/",
+    "why": "شجرةُ الفحوص تُعَدّ لكلّ حارس: تعديلُ وحدةٍ يختار بـ`--changed` مُصاباتِ الحرّاس كلِّها. [TST-04]",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs"
+  },
+  {
+    "id": "tst04-guard-deps-discovers-hidden",
+    "file": "tests/meta/guard_deps.py",
+    "old": "                dirs[:] = sorted(x for x in dirs if x != \"__pycache__\" and not x.startswith(\".\"))\n",
+    "new": "                dirs[:] = sorted(x for x in dirs if x != \"__pycache__\")\n",
+    "expect": "DISCOVERS: شجرةُ lint_checks/",
+    "why": "مجلّدٌ يبدأ بنقطة (‏`.hidden/x.py`) تحت الشجرة يُعَدّ من مستوردات L0، وL0 لا يكتشفه. [TST-04]",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs"
+  },
+  {
+    "id": "tst04-guard-deps-discovers-imports",
+    "file": "tests/meta/guard_deps.py",
+    "old": "                        mf.run_script(os.path.join(d, n))\n",
+    "new": "",
+    "expect": "DISCOVERS: شجرةُ lint_checks/",
+    "why": "ما تستورده وحدةٌ مكتشَفةٌ من خارج الشجرة (‏build/lib مثلًا) لا يُعَدّ، فتعديلُه لا يختار مُصاباتِ L0. [TST-04]",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs"
+  },
+  {
+    "id": "tst04-guard-deps-discovers-indirect",
+    "file": "tests/meta/guard_deps.py",
+    "old": "        if loader == guard_file or loader in out:",
+    "new": "        if loader == guard_file:",
+    "expect": "DISCOVERS: شجرةُ lint_checks/",
+    "why": "حارسٌ يستورد lint_patchers باسمه لا تُعَدّ له وحداتُ الفحوص المكتشَفة. [TST-04]",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs"
+  },
+  {
+    "id": "tst04-guard-deps-discovers-loader",
+    "file": "tests/meta/guard_deps.py",
+    "old": "        if loader == guard_file or loader in out:",
+    "new": "        if loader in out:",
+    "expect": "DISCOVERS: شجرةُ lint_checks/",
+    "why": "‏`--changed` بعد تعديل وحدة لا يختار مُصاباتِ L0 نفسِه: الشجرةُ لا تُعَدّ لنقطة الدخول. [TST-04]",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs"
+  },
+  {
+    "id": "tst04-guard-deps-discovers-py-only",
+    "file": "tests/meta/guard_deps.py",
+    "old": "                    if n.endswith(\".py\"):",
+    "new": "                    if True:",
+    "expect": "DISCOVERS: شجرةُ lint_checks/",
+    "why": "ملفٌّ غيرُ ‎.py‎ تحت الشجرة يُعَدّ من مستوردات L0. [TST-04]",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs"
+  },
+  {
+    "id": "tst04-guard-deps-discovers-pycache",
+    "file": "tests/meta/guard_deps.py",
+    "old": "                dirs[:] = sorted(x for x in dirs if x != \"__pycache__\" and not x.startswith(\".\"))\n",
+    "new": "",
+    "expect": "DISCOVERS: شجرةُ lint_checks/",
+    "why": "‏`__pycache__` تحت الشجرة يُعَدّ من مستوردات L0. [TST-04]",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs"
+  },
+  {
     "id": "tst04-guard-deps-own-dir-first",
     "guardFile": "tests/meta/changed.test.mjs",
     "guard": "node --test tests/meta/changed.test.mjs",

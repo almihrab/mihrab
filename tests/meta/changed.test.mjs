@@ -229,6 +229,23 @@ test("guard_deps.py: ما يستورده الحارسُ من المستودع، 
       `print(json.dumps(guard_deps.deps("tests/s/lc/build/mirr.py", ${JSON.stringify(root)})))`], { encoding: "utf8" });
     assert.equal(mi.status, 0, mi.stderr);
     assert.deepEqual(JSON.parse(mi.stdout), ["build/mirr.py", "tests/s/lc/__init__.py", "tests/s/lc/build/__init__.py", "tests/s/lc/build/near.py"]);
+    // ‏شجرةٌ يكتشفها L0 بمشيها (‏DISCOVERS) لا يراها modulefinder: تُعَدّ كلُّها لنقطة الدخول ولمن يستوردها، بلا
+    // ‏__pycache__ ولا غيرِ ‎.py‎، ولا يُعَدّ الحارسُ من مستورداته.
+    w("tests/static/lint_patchers.py", "import os\n"); w("tests/static/test_x.py", "import lint_patchers\n");
+    w("tests/static/other.py", "import os\n");   // ‏حارسٌ لا يحمّل L0: لا تُعَدّ له الشجرة
+    w("tests/static/lint_checks/__init__.py", ""); w("tests/static/lint_checks/a.py", "import brand\n");
+    w("tests/static/lint_checks/sub/__init__.py", ""); w("tests/static/lint_checks/sub/b.py", "");
+    w("tests/static/lint_checks/__pycache__/c.py", ""); w("tests/static/lint_checks/notes.txt", "");
+    w("tests/static/lint_checks/.hidden/d.py", "");
+    // ‏وما تستورده وحدةٌ مكتشَفة (‏a.py ⇐ build/brand.py) يُعَدّ أيضًا.
+    const tree = ["build/brand.py", "tests/static/lint_checks/__init__.py", "tests/static/lint_checks/a.py",
+      "tests/static/lint_checks/sub/__init__.py", "tests/static/lint_checks/sub/b.py"];
+    const dv = spawnSync(PY, ["-c", `import sys; sys.path.insert(0, ${JSON.stringify(HERE)}); import guard_deps, json; ` +
+      `print(json.dumps([guard_deps.deps(g, ${JSON.stringify(root)}) for g in ("tests/static/lint_patchers.py", "tests/static/test_x.py", "tests/static/other.py")]))`],
+      { encoding: "utf8" });
+    assert.equal(dv.status, 0, dv.stderr);
+    assert.deepEqual(JSON.parse(dv.stdout), [tree, ["tests/static/lint_patchers.py", ...tree].sort(), []],
+      "DISCOVERS: شجرةُ lint_checks/ وما تستورده تُعَدّ لنقطة الدخول ولمن يستوردها وحدهما، بلا __pycache__ ولا غيرِ .py");
     const bad = spawnSync(PY, [join(HERE, "guard_deps.py"), "tests/لا/يوجد.py"], { encoding: "utf8", env: { ...process.env, PYTHONIOENCODING: "utf-8" } });
     assert.equal(bad.status, 2, "حارسٌ غائبٌ يخرج بـ2 لا بأثرٍ مكدَّس");
     assert.match(bad.stderr, /لا حارسَ بهذا المسار/);
