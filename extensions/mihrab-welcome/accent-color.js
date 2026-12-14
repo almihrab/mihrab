@@ -38,6 +38,9 @@ const ACCENT_KEY = "accentColor";
 const CUSTOM_KEY = "customAccentColor";
 const CHOOSE_CMD = "mihrab.chooseAccentColor";
 const PICK_CMD = "mihrab.pickAccentColor";
+// [9b] أداةُ الألوان نفسُها على لون المحرّر — ومفتوحةً تُبرَز وتنتقل إليه.
+const EDITOR_PICK_CMD = "mihrab.pickEditorColor";
+const EDITOR_ITEM = "editor"; // بندُه في قائمة «لونُ التطبيق» — ليس لونًا
 const OWNED_STATE_KEY = "mihrab.accent.owned";
 // [AC-02] ما كان قبل أداة الالتقاط ما دامت مفتوحة: معاينتُها تُكتب في الإعدادات، فانهيارُ المضيف أو إعادةُ تحميل
 // النافذة قبل الاعتماد كانت تُبقي المعاينةَ كأنّها اعتُمدت — فتُعاد هذه عند الإقلاع التالي (مراجعةُ التجربة).
@@ -841,6 +844,67 @@ function editorCustomizations(editorHex, theme) {
     "terminal.background": c };
 }
 
+/**
+ * ‏[9b] ما يمنع لونَ المحرّر في سمة ‏`t` الآن: ‏`"editor.foreground"` أو ‏`"editor.background"` كتبه المستخدمُ (في كتلتها أو أعلى
+ * الملفّ)، أو ‏`""`. هو ‏editorBlocked نفسُه على ما يبقى بعد محو ما نملكه — فما تقوله الأداةُ هو ما يفعله الدمج.
+ */
+function editorBlocker(current, owned, t) {
+  const { result } = mergeCustomizations(current, owned, {});
+  const raw = result[`[${THEMES[t].label}]`];
+  const b = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  const users = (k) => k in b, top = (k) => k in result;
+  if (!users("editor.background") && !editorBlocked("editor.background", users, top)) return "";
+  return users("editor.foreground") || top("editor.foreground") ? "editor.foreground" : "editor.background";
+}
+
+/** ‏[9b] يصدّق لونَ المحرّر الآتي من الأداة: ‏`{ dark, light }` كلٌّ ‏#RRGGBB أو ‏"" — موحَّدًا بحروفٍ كبيرة، وما سواه ‏null. */
+function checkEditor(e) {
+  if (!e || typeof e !== "object" || Array.isArray(e)) return null;
+  const one = (v) => (v === "" ? "" : typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v.toUpperCase() : null);
+  const dark = one(e.dark), light = one(e.light);
+  return dark === null || light === null ? null : { dark, light };
+}
+
+/** ‏[9b] القيمُ المكتوبةُ في إعدادات المستخدم كما هي (‏null: غيرُ مكتوبة) — ما يُعاد إليه عند الإلغاء. */
+function editorGlobals(vscode) {
+  const conf = vscode.workspace.getConfiguration(SECTION), out = {};
+  for (const [f, k] of [["legacy", EDITOR_KEY], ["dark", EDITOR_KEYS.dark], ["light", EDITOR_KEYS.light]]) {
+    const ins = conf.inspect(k);
+    out[f] = ins && ins.globalValue !== undefined ? ins.globalValue : null;
+  }
+  return out;
+}
+
+/** يكتب ‏`[مفتاح، قيمة]` بالترتيب، ولا يكتب ما يساوي المكتوب (‏undefined: يُمحى). */
+async function writeEditorKeys(vscode, pairs) {
+  const conf = vscode.workspace.getConfiguration(SECTION);
+  for (const [k, v] of pairs) {
+    const ins = conf.inspect(k);
+    if ((ins ? ins.globalValue : undefined) !== v) await conf.update(k, v, vscode.ConfigurationTarget.Global);
+  }
+}
+
+/**
+ * ‏[9b] يكتب لونَي المحرّر صريحَين ثمّ يمحو القديم: السمةُ التي لم يمسّها المستخدمُ تحمل ما كان يُرسَم فيها (القديمَ إن كان
+ * احتياطَها) فلا يتغيّر ما يراه. والترتيبُ الداكنةُ فالفاتحةُ فالقديم: لا لحظةَ تفقد فيها سمةٌ لونَها.
+ */
+async function writeEditor(vscode, ed) {
+  await writeEditorKeys(vscode, [[EDITOR_KEYS.dark, ed.dark || undefined], [EDITOR_KEYS.light, ed.light || undefined],
+    [EDITOR_KEY, undefined]]);
+}
+
+/** ‏[9b] يعيد الثلاثةَ كما كانت (‏editorGlobals): القديمُ أوّلًا، فلا لحظةَ تفقد فيها سمةٌ احتياطَها. */
+async function restoreEditor(vscode, prev) {
+  const v = (x) => (x === null || x === undefined ? undefined : x);
+  await writeEditorKeys(vscode, [[EDITOR_KEY, v(prev.legacy)], [EDITOR_KEYS.dark, v(prev.dark)], [EDITOR_KEYS.light, v(prev.light)]]);
+}
+
+/** ‏[9b] ما يُرسَم من لون المحرّر في كلّ سمة: مُقرَّبًا، أو ‏"" للونِ السمة. */
+function editorFits(ed) {
+  const one = (t) => (ed[t] ? fitEditor(ed[t], THEMES[t]) || "" : "");
+  return { dark: one("dark"), light: one("light") };
+}
+
 // ── الربطُ بالمحرّر ──
 
 const FIT_STATE_KEY = "mihrab.accent.fit";
@@ -891,8 +955,8 @@ async function setAccent(vscode, id) {
  * ‏`ctx`: ‏`{ state, extensionUri }` من التفعيل — حالةُ «ما قبل الأداة» تُحفَظ ما دامت مفتوحة، وأيقونةُ تبويبها.
  * وأداةٌ مفتوحةٌ تُبرَز ولا تُفتح ثانية: الثانيةُ كانت تحفظ معاينةَ الأولى «سابقًا» (مراجعةُ الشيفرة).
  */
-async function pickCustom(vscode, previousId, ctx = {}) {
-  const existing = revealOpenPicker();
+async function pickCustom(vscode, previousId, ctx = {}, target = "accent") {
+  const existing = revealOpenPicker(target);
   if (existing) return existing;
   const conf = () => vscode.workspace.getConfiguration(SECTION);
   const prevId = previousId || conf().get(ACCENT_KEY, DEFAULT_ID);
@@ -916,6 +980,24 @@ async function pickCustom(vscode, previousId, ctx = {}) {
   // شفافيّةُ النافذة نفسِها [AC-05] إعدادٌ آخرُ على ويندوز وحده: رابطٌ إليه، لا منزلقٌ هنا (يحتاج إعادةَ تشغيل).
   if (typeof process !== "undefined" && process.platform === "win32") start.windowLink = true;
   const previousLook = lookGlobals(vscode);
+  // ‏[9b] لونُ المحرّر: ما يُرسَم في كلّ سمةٍ الآن (موحَّدًا)، ومن أين جاء، وما يمنعه — والمكتوبُ قبل الأداة لما يُعاد.
+  const edNow = editorSettings(conf()), edEff = editorFor(edNow);
+  const norm = (x) => (x ? toHex(parseHex(x)) : "");
+  const edStart = { dark: norm(edEff.dark), light: norm(edEff.light) };
+  const wbConf = vscode.workspace.getConfiguration("workbench");
+  const ccNow = (wbConf.inspect("colorCustomizations") || {}).globalValue || {};
+  const savedOwned = ctx.state ? ctx.state.get(OWNED_STATE_KEY) : undefined;
+  const ownedNow = savedOwned === undefined ? recoverOwned(ccNow, previousHex, readLook(vscode)) : savedOwned;
+  start.editor = {
+    ...edStart,
+    from: { dark: edNow.dark ? "own" : edNow.legacy ? "legacy" : "", light: edNow.light ? "own" : edNow.legacy ? "legacy" : "" },
+    themeEditor: { dark: THEMES.dark.editor, light: THEMES.light.editor },
+    fit: editorFits(edStart),
+    blocked: { dark: editorBlocker(ccNow, ownedNow, "dark"), light: editorBlocker(ccNow, ownedNow, "light") },
+    themeOff: ![THEMES.dark.label, THEMES.light.label].includes(theme),
+  };
+  if (target === "editor") start.target = "editor";
+  const previousEditor = editorGlobals(vscode);
   const effective = (look) => {
     const now = readLook(vscode);
     return { ...look, ...Object.fromEntries(locked.map((f) => [f, now[f]])) };
@@ -928,9 +1010,10 @@ async function pickCustom(vscode, previousId, ctx = {}) {
       await conf().update(CUSTOM_KEY, toHex(parseHex(choice.hex)), vscode.ConfigurationTarget.Global);
       if (conf().get(ACCENT_KEY, DEFAULT_ID) !== CUSTOM_ID) await setAccent(vscode, CUSTOM_ID);
     }
+    if (choice.editor) await writeEditor(vscode, choice.editor);
   };
   const state = ctx.state;
-  if (state) await state.update(PICKER_PENDING_KEY, { id: prevId, hex: previousHex, look: previousLook });
+  if (state) await state.update(PICKER_PENDING_KEY, { id: prevId, hex: previousHex, look: previousLook, editor: previousEditor });
   const clearPending = async () => { if (state) await state.update(PICKER_PENDING_KEY, undefined); };
   const icon = (n) => vscode.Uri.joinPath(ctx.extensionUri, "media", `accent-picker-${n}.svg`);
   return openPicker(vscode, {
@@ -941,16 +1024,20 @@ async function pickCustom(vscode, previousId, ctx = {}) {
     onWindowSetting: () => vscode.commands.executeCommand("workbench.action.openSettings", "mihrab.appearance.windowBackdrop"),
     presets: ACCENTS.map((a) => ({ id: a.id, label: a.label, dark: a.dark, light: a.light })),
     fit: (hex) => (parseHex(hex) ? resolveAccent(CUSTOM_ID, hex) : null),
+    checkEditor,
+    fitEditors: (ed) => editorFits(ed || edStart),
     fitPreset: (id) => {
       const a = ACCENTS.find((x) => x.id === id);
       return a ? { dark: a.dark, light: a.light } : null;
     },
     iconPath: ctx.extensionUri && vscode.Uri ? { light: icon("light"), dark: icon("dark") } : undefined,
+    target,
     onPreview: write,
     onAccept: async (choice) => { await write(choice); await clearPending(); },
     onCancel: async () => {
       await restoreAccent(vscode, prevId, previousHex);
       await restoreLook(vscode, previousLook);
+      await restoreEditor(vscode, previousEditor);
       await clearPending();
     },
   });
@@ -979,6 +1066,8 @@ async function choose(vscode, ctx) {
     detail: a.detail,
   }));
   items.push({ id: CUSTOM_ID, label: "لونٌ مخصَّص…", description: conf.get(CUSTOM_KEY, "") || "", detail: "مربّعُ ألوانٍ وشريطُ درجةٍ وقطّارة" });
+  // ‏[9b] ولونُ المحرّر من هنا أيضًا: من يبحث عنه في «لونُ التطبيق» يجده (مراجعةُ التجربة).
+  items.push({ id: EDITOR_ITEM, label: "لونُ المحرّر…", detail: "لكلّ سمةٍ لونُ خلفيّة محرّرها" });
   const qp = vscode.window.createQuickPick();
   qp.title = "لونُ التطبيق";
   qp.placeholder = "تنقّل لتعاين اللون، ثمّ Enter لاعتماده";
@@ -989,7 +1078,7 @@ async function choose(vscode, ctx) {
   let previewing = Promise.resolve(); // آخرُ معاينةٍ تُكتب — تُنتظر قبل فتح الأداة فلا تنتهي بعد أن تقرأ «السابق»
   qp.onDidChangeActive((active) => {
     const it = active[0];
-    if (!it || it.id === CUSTOM_ID) return;
+    if (!it || it.id === CUSTOM_ID || it.id === EDITOR_ITEM) return;
     clearTimeout(previewTimer);
     previewTimer = setTimeout(() => { previewing = setAccent(vscode, it.id); }, 120);
   });
@@ -1004,9 +1093,9 @@ async function choose(vscode, ctx) {
         await setAccent(vscode, previous);
         return resolve(false);
       }
-      if (it.id === CUSTOM_ID) {
+      if (it.id === CUSTOM_ID || it.id === EDITOR_ITEM) {
         await previewing.catch(() => {});
-        return resolve(await pickCustom(vscode, previous, ctx));
+        return resolve(await pickCustom(vscode, previous, ctx, it.id === EDITOR_ITEM ? "editor" : "accent"));
       }
       await setAccent(vscode, it.id);
       resolve(true);
@@ -1051,6 +1140,8 @@ function activateAccent(vscode, context) {
       await restoreAccent(vscode, pending.id, typeof pending.hex === "string" ? pending.hex : "");
       // ‏[AC-03/04] والمظهرُ الذي عاينته (حالةٌ قبل هذا الحقل لا ‏look فيها: لم تُعايِن مظهرًا).
       if (pending.look && typeof pending.look === "object") await restoreLook(vscode, pending.look);
+      // ‏[9b] ولونُ المحرّر (حالةٌ قبل هذا الحقل: لم تُعايِنه).
+      if (pending.editor && typeof pending.editor === "object") await restoreEditor(vscode, pending.editor);
       await state.update(PICKER_PENDING_KEY, undefined);
     }
   }).catch((e) => console.error("[AC-02] تعذّرت إعادةُ ما قبل أداة الالتقاط:", e));
@@ -1058,6 +1149,7 @@ function activateAccent(vscode, context) {
   return [
     vscode.commands.registerCommand(CHOOSE_CMD, () => choose(vscode, ctx)),
     vscode.commands.registerCommand(PICK_CMD, () => pickCustom(vscode, undefined, ctx)),
+    vscode.commands.registerCommand(EDITOR_PICK_CMD, () => pickCustom(vscode, undefined, ctx, "editor")),
     vscode.workspace.onDidChangeConfiguration((e) => {
       // ‏[AC-03/04] والمظهرُ: قوّةُ التوهّج، وكثافةُ الزجاج (يُخفَّف التوهّجُ بها)، والزجاجُ نفسُه (بلا زجاجٍ لا توهّج).
       if ([SECTION + "." + ACCENT_KEY, SECTION + "." + CUSTOM_KEY, SECTION + "." + GLOW_KEY, SECTION + "." + EDITOR_KEY,
@@ -1069,6 +1161,7 @@ function activateAccent(vscode, context) {
 
 module.exports = {
   PICK_CMD,
+  EDITOR_PICK_CMD,
   PICKER_PENDING_KEY,
   pickCustom,
   FIT_MEMO_MAX,
@@ -1081,6 +1174,12 @@ module.exports = {
   EDITOR_KEYS,
   editorSettings,
   editorFor,
+  editorBlocker,
+  checkEditor,
+  editorGlobals,
+  writeEditor,
+  restoreEditor,
+  editorFits,
   fitEditor,
   editorReadable,
   lineHighlightOf,

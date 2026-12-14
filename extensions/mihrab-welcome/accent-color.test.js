@@ -1009,3 +1009,45 @@ test("[AC-03] المستخدمُ كتب ‏focusBorder بنفسه: التوهّ�
   assert.deepStrictEqual(result["[محراب الداكنة]"], { focusBorder: "#FF8800" });
   assert.strictEqual(result["[محراب الفاتحة]"]["mihrab.glassGlow"], "#0F7C6E9C");
 });
+
+test("[9b] لونُ المحرّر الذي عاينته أداةٌ انهار مضيفُها يعود عند الإقلاع: القديمُ كما كان، والمفتاحان يُمحيان", async () => {
+  const f = fakeVscode({ "mihrab.appearance.accentColor": "lapis", "mihrab.appearance.editorColorDark": "#202838",
+    "mihrab.appearance.editorColorLight": "#101A2C" });
+  f.store[A.PICKER_PENDING_KEY] = { id: "lapis", hex: "", editor: { legacy: "#101A2C", dark: null, light: null } };
+  // الحالةُ تُمحى بعد الإعادة لا قبلها: انهيارٌ بينهما يُعيدها في الإقلاع التالي (مراجعةُ الاختبارات).
+  let atClear = null;
+  const up = f.context.globalState.update;
+  f.context.globalState.update = async (k, v) => {
+    if (k === A.PICKER_PENDING_KEY && v === undefined) atClear = ["", "Dark", "Light"].map((s) => f.cfg["mihrab.appearance.editorColor" + s]);
+    return up(k, v);
+  };
+  A.activateAccent(f.vs, f.context); await settle();
+  assert.deepStrictEqual(atClear, ["#101A2C", undefined, undefined], "مُحيت الحالةُ قبل إعادة لون المحرّر");
+  assert.strictEqual(f.cfg["mihrab.appearance.editorColor"], "#101A2C", "بقي ما عاينته الأداة: القديمُ لم يُعَد");
+  assert.ok(!("mihrab.appearance.editorColorDark" in f.cfg) && !("mihrab.appearance.editorColorLight" in f.cfg), "بقي ما عاينته الأداة");
+  assert.strictEqual((dark(f) || {})["editor.background"], "#101A2C", "لم يُطبَّق القديمُ المُعاد");
+  // وحالةٌ من قبل هذا الحقل (بلا ‏editor) لا تمسّ لونَ المحرّر.
+  const g = fakeVscode({ "mihrab.appearance.accentColor": "lapis", "mihrab.appearance.editorColorDark": "#202838" });
+  g.store[A.PICKER_PENDING_KEY] = { id: "lapis", hex: "" };
+  A.activateAccent(g.vs, g.context); await settle();
+  assert.strictEqual(g.cfg["mihrab.appearance.editorColorDark"], "#202838");
+});
+
+test("[9b] القائمة: «لونُ المحرّر…» لا يُعايَن لونًا، ويفتح الأداةَ على المحرّر", async () => {
+  const qp = fakeQuickPick();
+  const f = fakeVscode({ "mihrab.appearance.accentColor": "amber" }, { quickPick: qp });
+  A.activateAccent(f.vs, f.context); await settle();
+  const done = f.commands[A.CHOOSE_CMD]();
+  const item = qp.items.find((i) => i.label === "لونُ المحرّر…");
+  assert.ok(item, "لا بندَ للمحرّر في القائمة");
+  qp.h.active([item]); await settle();
+  assert.strictEqual(f.cfg["mihrab.appearance.accentColor"], "amber", "البندُ عُويِن لونًا");
+  qp.selectedItems = [item];
+  const opened = qp.h.accept();
+  await settle();
+  assert.strictEqual(f.panels.length, 1, "لم تُفتح الأداة");
+  assert.match(f.panels[0].webview.html, /"target":"editor"/, "الأداةُ لا تبدأ على المحرّر");
+  await f.panels[0].send({ type: "cancel" });
+  await opened;
+  assert.strictEqual(await done, false);
+});

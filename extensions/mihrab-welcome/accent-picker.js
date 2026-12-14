@@ -20,6 +20,10 @@
  * لونٌ أُلغي مرّتين (مراجعةُ الشيفرة). ‏**وتحفظ حالَها حين يُخفى تبويبُها** (‏retainContextWhenHidden): كانت تُبنى من
  * البداية فيُعتمَد غيرُ ما تراه الواجهة.
  *
+ * ‏**[9b] ولونُ المحرّر فيها**: مفتاحٌ أعلاها «التطبيق | المحرّر»، وفي المحرّر «الداكنة | الفاتحة» — الأدواتُ نفسُها تضبط لونَ
+ * محرّر السمة المختارة، و«لونُ السمة» يُفرغه. والحالُ الواحدةُ تحمله أيضًا (‏`editor: { dark, light }`، منذ أوّل تغييرٍ فيه
+ * لا قبله): يُعايَن ويُعتمَد ويُلغى مع اللون والمظهر.
+ *
  * الوحدةُ لا تعرف الإعدادات: الحسابُ والكتابةُ في accent-color.js، وهنا الواجهةُ والرسائلُ فقط.
  * ولا تستورد شيئًا من العقدة، فتعمل في مضيف المتصفّح كما على المكتب.
  */
@@ -27,7 +31,7 @@
 const { randomNonce } = require("./help-panel.js");
 
 const PANEL_TYPE = "mihrab.accentPicker";
-const PANEL_TITLE = "لونُ التطبيق";
+const PANEL_TITLE = "ألوانُ محراب";
 const PREVIEW_DELAY_MS = 150;
 
 const COPY = {
@@ -56,8 +60,10 @@ const COPY = {
   darker: "أغمق",
   lighter: "أفتح",
   impossible: "لا يمكن جعلُ هذا اللون مقروءًا في السمتين — جرّب لونًا أفتح أو أقلَّ تشبّعًا.",
+  // ‏[9b] على المحرّر و«اعتماد» معطَّلٌ بلون التطبيق: يُقال لماذا (مراجعةُ الشيفرة).
+  accentUnreadable: "لا يُعتمَد شيء: لونُ التطبيق المختارُ لا يمكن جعلُه مقروءًا في السمتين — عُد إلى «التطبيق» وغيّره.",
   badHex: "الصيغة: ‎#RRGGBB‎ أو ‎#RGB‎، مثل ‎#3A7BD5‎",
-  temporary: "ما تراه معاينة: «إلغاء» أو إغلاقُ التبويب يعيد ما كان — اللونَ والمظهر.",
+  temporary: "ما تراه معاينة: «إلغاء» أو إغلاقُ التبويب يعيد ما كان — الألوانَ والمظهر.",
   look: "المظهر",
   glass: "زجاج",
   solid: "مُصمَت",
@@ -73,6 +79,27 @@ const COPY = {
   windowLink: "شفافيّةُ النافذة نفسِها في الإعدادات (تحتاج إعادةَ تشغيل)",
   accept: "اعتماد",
   cancel: "إلغاء",
+  // ‏[9b] لونُ المحرّر.
+  target: "ما تلوّنه",
+  targetAccent: "التطبيق",
+  targetEditor: "المحرّر",
+  titleEditor: "اختر لونَ المحرّر",
+  hintEditor: "لكلّ سمةٍ لونُ محرّرها: اختر السمة، ثمّ اسحب في المربّع والشريط أو التقط لونًا من الشاشة أو اكتب كودَه.",
+  hintEditorNoDropper: "لكلّ سمةٍ لونُ محرّرها: اختر السمة، ثمّ اسحب في المربّع والشريط أو اكتب كودَه.",
+  // يُضاف إلى التلميح مع سِمتَي محراب وحدهما: في غيرهما لا يتلوّن شيء (مراجعةُ التجربة).
+  hintEditorLive: "تتلوّن السمةُ الحاليّةُ وأنت تختار، والأخرى تراها تحت «سيظهر هكذا».",
+  edTheme: "لأيّ سمة",
+  resetFor: "أرجِع محرّرَ {theme} إلى لونِ السمة",
+  notApplied: "لا يُطبَّق",
+  themeColor: "لونُ السمة",
+  fromLegacy: "(من الإعداد القديم)",
+  edExact: "يظهر كما اخترتَه.",
+  edAdjusted: "عُدِّل اللونُ {where} كي تبقى ألوانُ الكود فوقه مقروءة.",
+  edBlocked: "لا يُطبَّق لونُ المحرّر في {theme}: كتبتَ ‎{key}‎ بنفسك في ‎workbench.colorCustomizations‎ — احذفه ليعمل.",
+  bothThemes: "السمتين",
+  edThemeOff: "لا يظهر لونُ المحرّر إلّا مع سِمتَي محراب — ويُحفَظ اختيارُك لهما.",
+  themeDark: "الداكنة",
+  themeLight: "الفاتحة",
 };
 
 /** يهرب النصَّ لإدراجه في HTML. */
@@ -92,6 +119,8 @@ const START_LOOK = Object.freeze({ frosted: true, opacity: 80, glow: 100 });
 /**
  * ‏`start`: ‏`{ hex, preset, look? }` — اللونُ الذي تبدأ منه الأداة، و‏`preset` معرّفُ لونٍ جاهزٍ إن كان هو، و‏`look`
  * ‏`{ frosted, opacity, glow }` المظهرُ الحاليّ. ‏`presets`: ‏`[{ id, label, dark, light }]`. ‏`model`: مدى المظهر (‏LOOK_MODEL).
+ * ‏[9b] ‏`start.target`: ‏`"editor"` تبدأ على لون المحرّر. ‏`start.editor`: ‏`{ dark, light, from, themeEditor, fit, blocked, themeOff }` —
+ * لونُ كلّ سمةٍ الآن (‏"" لونُ السمة)، ومن أين جاء (‏`"legacy"`: من الإعداد القديم)، ومحرّرُ السمة، وما يُرسَم منه، وما يمنعه.
  */
 function buildPickerHtml(start, presets, model = LOOK_MODEL) {
   const nonce = randomNonce();
@@ -156,6 +185,8 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
   .look .label { color: var(--vscode-foreground); font-weight: 600; }
   .lookHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .link { padding: 0; background: none; color: var(--vscode-textLink-foreground); text-decoration: underline; }
+  /* «لونُ السمة» لا يُعطَّل (يُضيّع التركيز) بل ‏aria-disabled — فيبدو كذلك (مراجعةُ التجربة). */
+  button[aria-disabled="true"] { opacity: .5; cursor: default; text-decoration: none; }
   .seg { display: inline-flex; gap: 4px; padding: 3px; border-radius: 8px; box-shadow: inset 0 0 0 1px #8886; }
   .seg button { padding: 4px 12px; background: transparent; color: var(--vscode-foreground); }
   .seg button[aria-checked="true"] { color: var(--vscode-button-foreground); background: var(--vscode-button-background); }
@@ -171,16 +202,30 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
   .slider:has(input:disabled) span, .slider input:disabled, .slider input:disabled + output { opacity: .5; }
   /* سطران محجوزان: ظهورُ الملاحظة واختفاؤها لا يدفعان الزرّين (مراجعةُ التجربة). */
   #lookNote { min-height: 2.6em; }
+  .seg.target { margin: 0 0 8px; }
+  #edBox .seg { margin-bottom: 4px; }
+  [hidden] { display: none !important; }
   .actions { display: flex; gap: 8px; }
   .temp { margin: 0; color: var(--vscode-descriptionForeground); }
 </style>
 </head>
 <body>
 <h1 id="title">${esc(COPY.title)}</h1>
+<div class="seg target" role="radiogroup" aria-label="${esc(COPY.target)}">
+  <button id="tgtAccent" role="radio" aria-checked="true">${esc(COPY.targetAccent)}</button>
+  <button id="tgtEditor" role="radio" aria-checked="false" tabindex="-1">${esc(COPY.targetEditor)}</button>
+</div>
 <p id="hint" class="hint">${esc(COPY.hintNoDropper)}</p>
 <p id="keys" class="sr">${esc(COPY.keys)}</p>
 <div class="layout">
   <div class="col">
+    <div id="edBox" hidden>
+      <div class="lookHead"><div id="edThemeLabel" class="label">${esc(COPY.edTheme)}</div><button id="edReset" class="link">${esc(COPY.themeColor)}</button></div>
+      <div class="seg" role="radiogroup" aria-labelledby="edThemeLabel" aria-describedby="hint edInfo">
+        <button id="edDark" role="radio" aria-checked="true">${esc(COPY.themeDark)}</button>
+        <button id="edLight" role="radio" aria-checked="false" tabindex="-1">${esc(COPY.themeLight)}</button>
+      </div>
+    </div>
     <div id="area" class="area" role="slider" tabindex="0" aria-label="${esc(COPY.area)}" aria-roledescription="${esc(COPY.areaRole)}"
          aria-describedby="hint keys" aria-valuemin="0" aria-valuemax="100"><div id="areaThumb" class="thumb"></div></div>
     <div id="hue" class="hue" role="slider" tabindex="0" aria-label="${esc(COPY.hue)}" aria-valuemin="0" aria-valuemax="360"><div id="hueThumb" class="thumb"></div></div>
@@ -191,19 +236,20 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
     </div>
   </div>
   <div class="col">
-    <div>
+    <div id="presetsBox">
       <div id="presetsLabel" class="label">${esc(COPY.presets)}</div>
       <div class="swatches" role="radiogroup" aria-labelledby="presetsLabel">${swatches}</div>
     </div>
     <div>
       <div id="resultLabel" class="label">${esc(COPY.result)}</div>
       <div class="result" role="group" aria-labelledby="resultLabel">
-        <div id="darkRow" class="chip"><span id="darkChip" class="dot"></span><span>${esc(COPY.dark)}</span> <span id="darkHex" class="code"></span> <span id="darkNow"></span></div>
-        <div id="lightRow" class="chip"><span id="lightChip" class="dot"></span><span>${esc(COPY.light)}</span> <span id="lightHex" class="code"></span> <span id="lightNow"></span></div>
+        <div id="darkRow" class="chip"><span id="darkChip" class="dot"></span><span>${esc(COPY.dark)}</span> <span id="darkHex" class="code"></span> <span id="darkTag"></span> <span id="darkNow"></span></div>
+        <div id="lightRow" class="chip"><span id="lightChip" class="dot"></span><span>${esc(COPY.light)}</span> <span id="lightHex" class="code"></span> <span id="lightTag"></span> <span id="lightNow"></span></div>
       </div>
       <p id="note" class="note" aria-live="polite"></p>
+      <p id="edInfo" class="note" hidden></p>
     </div>
-    <div class="look">
+    <div id="lookBox" class="look">
       <div class="lookHead"><div id="lookLabel" class="label">${esc(COPY.look)}</div><button id="lookReset" class="link" hidden>${esc(COPY.reset)}</button></div>
       <div class="seg" role="radiogroup" aria-labelledby="lookLabel">
         <button id="lookGlass" role="radio" aria-checked="true">${esc(COPY.glass)}</button>
@@ -240,6 +286,13 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
   // preset: معرّفُ اللون الجاهز ما دام لم يتغيّر شيءٌ بعد اختياره.
   // invalid: الكودُ المكتوبُ لا يصلح — فلا يُفعِّل ردٌّ متأخّرٌ «اعتماد» على اللون السابق (مراجعةُ الشيفرة).
   let h = 0, s = 0, v = 0, timer, fitOk = true, apply = false, preset = START.preset || null, invalid = false, lastFit = null;
+  // ‏[9b] لونُ المحرّر: ‏target ما تضبطه الأدوات، و‏ed لونُ كلّ سمة (‏"" لونُ السمة). ولا يُرسَل قبل أوّل تغييرٍ فيه
+  // (‏edTouched): فتحُ الأداة للون التطبيق لا يكتب مفاتيحَ المحرّر ولا يمحو القديم. وبعده لا «من الإعداد القديم»: أوّلُ معاينةٍ
+  // تكتب السمتين صريحتين وتمحوه (مراجعةُ الشيفرة). و‏acc: حالُ لون التطبيق محفوظةً (وكودُه) ما دامت الأدواتُ على المحرّر.
+  const ED0 = START.editor || { dark: '', light: '', from: {}, themeEditor: { dark: '#000000', light: '#FFFFFF' }, blocked: {} };
+  let target = 'accent', edTouched = false, acc = null; // ‏START.target يُطبَّق في آخر البدء
+  const ed = { dark: ED0.dark || '', light: ED0.light || '' };
+  let edTheme = 'dark';
 
   const light = () => document.body.classList.contains('vscode-light') || document.body.classList.contains('vscode-high-contrast-light');
   const presetHex = (p) => (light() ? p.light : p.dark);
@@ -267,7 +320,11 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
   const pct = (x) => Math.round(x * 100) + '٪';
 
   function paintNow() {
-    const hex = current(), applied = lastFit && lastFit.fit ? lastFit.fit[light() ? 'light' : 'dark'] : hex;
+    const hex = current(), cur = light() ? 'light' : 'dark';
+    // على المحرّر: ما يُرسَم في السمة الحاليّة إن كانت هي المختارة — ولا شيءَ يُرسَم في سمةٍ ليست لمحراب (مراجعةُ الشيفرة).
+    const applied = target === 'editor'
+      ? (edTheme === cur && !ED0.themeOff && lastFit && lastFit.edFit ? lastFit.edFit[cur] || ED0.themeEditor[cur] : hex)
+      : lastFit && lastFit.fit ? lastFit.fit[cur] : hex;
     $('now').style.background = 'linear-gradient(' + hex + ' 50%, ' + applied + ' 50%)';
   }
   function render(fromInput, silent) {
@@ -288,8 +345,18 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
     rovingTab();
     if (!fromInput) { $('hex').value = hex; $('hex').removeAttribute('aria-invalid'); invalid = false; }
     if (silent) return;
+    if (target === 'editor') { ed[edTheme] = hex; edTouched = true; paintReset(); }
+    send();
+  }
+  // لونُ التطبيق كما يُرسَل: من الأدوات، أو المحفوظُ ما دامت على المحرّر.
+  const accentPart = () => {
+    const a = target === 'accent' ? { preset, hex: current() } : acc;
+    return a.preset ? { type: 'preset', id: a.preset } : { type: 'preview', hex: a.hex };
+  };
+  const edPart = () => (edTouched ? { editor: { dark: ed.dark, light: ed.light } } : {});
+  function send() {
     clearTimeout(timer);
-    const msg = preset ? { type: 'preset', id: preset, look: look(), apply } : { type: 'preview', hex, look: look(), apply };
+    const msg = { ...accentPart(), look: look(), ...edPart(), apply };
     timer = setTimeout(() => vscode.postMessage(msg), ${PREVIEW_DELAY_MS});
     apply = true;
   }
@@ -376,6 +443,7 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
   });
   function paintSwatches() { swatchList().forEach((b) => { b.style.backgroundColor = presetHex(PRESETS[+b.dataset.i]); }); }
 
+  const dropper = 'EyeDropper' in window;
   if ('EyeDropper' in window) {
     $('drop').hidden = false;
     $('hint').textContent = COPY.hint;
@@ -385,7 +453,11 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
   }
 
   // ‏fitOk وحدَه: الكودُ التالفُ يُطفئه، ولا يُعيده إلّا ردٌّ يُهمَل ما دام تالفًا.
-  const accept = () => { if (fitOk) vscode.postMessage(preset ? { type: 'accept', id: preset, look: look() } : { type: 'accept', hex: current(), look: look() }); };
+  const accept = () => {
+    if (!fitOk) return;
+    const a = accentPart();
+    vscode.postMessage({ type: 'accept', ...(a.id ? { id: a.id } : { hex: a.hex }), look: look(), ...edPart() });
+  };
   $('accept').addEventListener('click', accept);
   $('cancel').addEventListener('click', () => vscode.postMessage({ type: 'cancel' }));
   document.addEventListener('keydown', (e) => {
@@ -394,32 +466,67 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
     else if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); accept(); }
   });
 
+  // ‏[9b] نتيجةُ المحرّر: ما يُرسَم في كلّ سمة (أو «لونُ السمة»)، ومن أين جاء، وأيُّها عُدِّل كي تُقرأ ألوانُ الكود.
+  // والكودُ وحدَه بخطّ الكود ومن اليسار، والعبارةُ العربيّةُ بجانبه (مراجعةُ التجربة). وسمةٌ يمنعه فيها ما كتبه المستخدم:
+  // «لا يُطبَّق» لا لونٌ لن يُرسَم.
+  function showEditorFit(m) {
+    const cur = light() ? 'light' : 'dark', f = (m && m.edFit) || ED0.fit || { dark: '', light: '' };
+    const bl = ED0.blocked || {};
+    for (const k of ['dark', 'light']) {
+      const x = bl[k] ? '' : f[k], legacy = !edTouched && ED0.from && ED0.from[k] === 'legacy';
+      $(k + 'Chip').style.backgroundColor = bl[k] ? 'transparent' : x || ED0.themeEditor[k];
+      $(k + 'Hex').textContent = x;
+      $(k + 'Tag').textContent = bl[k] ? COPY.notApplied : (x ? '' : COPY.themeColor) + (legacy ? (x ? '' : ' ') + COPY.fromLegacy : '');
+      $(k + 'Row').classList.toggle('current', k === cur); $(k + 'Now').textContent = k === cur ? COPY.currentTheme : '';
+    }
+    // الكودُ التالفُ يُكتب: ملاحظتُه له، لا يمحوها تبديلُ السمة (مراجعةُ الشيفرة).
+    if (invalid) return;
+    $('note').className = 'note';
+    // من الردّ نفسِه لا من ‏fitOk: كودٌ اكتمل ولم يصل ردُّه بعدُ ليس «لا يُقرأ» (مراجعةُ الشيفرة).
+    if (lastFit && !lastFit.fit) { $('note').className = 'note bad'; say(COPY.accentUnreadable); return; }
+    const moved = ['dark', 'light'].filter((k) => !bl[k] && ed[k] && f[k] && f[k] !== ed[k].toUpperCase());
+    // «كما اخترتَه» عن سمةٍ يُطبَّق فيها وحدها: سمةٌ ممنوعةٌ لا «يظهر» فيها شيء (مراجعةُ الشيفرة).
+    if (!moved.length) { say(['dark', 'light'].some((k) => !bl[k] && ed[k]) ? COPY.edExact : ''); return; }
+    const dir = (k) => (lum(f[k]) < lum(ed[k]) ? COPY.darker : COPY.lighter);
+    const where = moved.length === 2 && dir('dark') === dir('light')
+      ? COPY.both + ' (' + dir('dark') + ')'
+      : moved.map((k) => COPY[k] + ' (' + dir(k) + ')').join(' و');
+    say(COPY.edAdjusted.replace('{where}', where));
+  }
+  // الملاحظةُ حيّةٌ لقارئ الشاشة: تُكتب حين يتغيّر نصُّها وحده — لا مع كلّ ردٍّ أثناء السحب (مراجعةُ التجربة).
+  function say(t) { if ($('note').textContent !== t) $('note').textContent = t; }
   function showFit(m) {
+    if (target === 'editor') return showEditorFit(m);
     const cur = light() ? 'light' : 'dark';
     const show = (k, x) => {
-      $(k + 'Chip').style.backgroundColor = x || 'transparent'; $(k + 'Hex').textContent = x || '—';
+      $(k + 'Chip').style.backgroundColor = x || 'transparent'; $(k + 'Hex').textContent = x || '—'; $(k + 'Tag').textContent = '';
       $(k + 'Row').classList.toggle('current', k === cur); $(k + 'Now').textContent = k === cur ? COPY.currentTheme : '';
     };
     show('dark', m.fit && m.fit.dark);
     show('light', m.fit && m.fit.light);
-    $('note').className = fitOk ? 'note' : 'note bad';
-    if (!fitOk) { $('note').textContent = COPY.impossible; return; }
-    if (m.id) { $('note').textContent = COPY.preset; return; }
+    // كما في المحرّر: الكودُ التالفُ له ملاحظتُه، و«لا يمكن» من الردّ نفسِه (مراجعةُ الشيفرة).
+    if (invalid) return;
+    $('note').className = m.fit ? 'note' : 'note bad';
+    if (!m.fit) { say(COPY.impossible); return; }
+    if (m.id) { say(COPY.preset); return; }
     // أيُّ السمتين عُدِّل، وإلى أين: «قُرِّب» وحدَها لا تقول شيئًا (مراجعةُ التجربة).
     const moved = ['dark', 'light'].filter((k) => m.fit[k] !== m.hex);
-    if (!moved.length) { $('note').textContent = COPY.exact; return; }
+    if (!moved.length) { say(COPY.exact); return; }
     const dir = (k) => (lum(m.fit[k]) < lum(m.hex) ? COPY.darker : COPY.lighter);
     const where = moved.length === 2
       ? (dir('dark') === dir('light') ? COPY.both + ' (' + dir('dark') + ')' : COPY.dark + ' (' + dir('dark') + ') و' + COPY.light + ' (' + dir('light') + ')')
       : (moved[0] === 'dark' ? COPY.dark : COPY.light) + ' (' + dir(moved[0]) + ')';
-    $('note').textContent = COPY.adjustedIn.replace('{where}', where);
+    say(COPY.adjustedIn.replace('{where}', where));
   }
   window.addEventListener('message', (e) => {
     const m = e.data;
+    if (m && m.type === 'target') { setTarget(m.target === 'editor' ? 'editor' : 'accent'); return; }
     if (!m || m.type !== 'fit' || invalid) return;
-    // ردٌّ قديمٌ تجاوزه السحب: لا يُعرَض إلّا ردُّ ما هو معروضٌ الآن — اللونِ والمظهرِ معًا.
-    if (preset ? m.id !== preset : (m.id || m.hex !== current())) return;
+    // ردٌّ قديمٌ تجاوزه السحب: لا يُعرَض إلّا ردُّ ما هو معروضٌ الآن — اللونِ والمظهرِ ولونِ المحرّر معًا.
+    const a = accentPart();
+    if (a.id ? m.id !== a.id : (m.id || m.hex !== a.hex)) return;
     if (JSON.stringify(m.look) !== JSON.stringify(look())) return;
+    if (JSON.stringify(m.editor || null) !== JSON.stringify(edTouched ? edPart().editor : null)) return;
     fitOk = !!m.fit;
     lastFit = m;
     $('accept').disabled = !fitOk;
@@ -500,15 +607,105 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
   new MutationObserver(() => {
     paintSwatches();
     const p = PRESETS.find((x) => x.id === preset);
-    if (p) setHex(presetHex(p), false, true, true);
-    if (lastFit) showFit(lastFit);
+    // الجاهزُ يُعاد فوق كودٍ تالفٍ فيمحوه: يعود «اعتماد» إلى آخر قياس (مراجعةُ الشيفرة).
+    if (p) { const wasInvalid = invalid; setHex(presetHex(p), false, true, true); recover(wasInvalid); }
+    // على المحرّر تُرسَم النتيجةُ بلا ردٍّ أيضًا (من البداية): «(الحاليّة)» تتبع السمة.
+    if (lastFit || target === 'editor') showFit(lastFit);
     if (lastFit && JSON.stringify(lastFit.look) === JSON.stringify(look())) showGlow(lastFit);
     paintNow();
   }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
+  // ‏[9b] الهدف: لونُ التطبيق أو المحرّر — الأدواتُ نفسُها تضبط ما اختير، وحالُ الآخر محفوظة. الانتقالُ لا يكتب شيئًا.
+  const loadEd = () => setHex(ed[edTheme] || ED0.themeEditor[edTheme], false, false, true);
+  function setTarget(t) {
+    if (t !== target) {
+      const wasInvalid = invalid;
+      // الكودُ يُحفَظ معه: لونٌ مخصَّصٌ بلا كودٍ محفوظٍ كان يُرسَل بلا ‏hex فيُسقطه الامتدادُ (مراجعةُ الشيفرة).
+      if (t === 'editor') { acc = { h, s, v, exact, preset, hex: current() }; target = 'editor'; loadEd(); }
+      else {
+        target = 'accent';
+        ({ h, s, v, exact, preset } = acc);
+        const p = PRESETS.find((x) => x.id === preset);
+        if (p) setHex(presetHex(p), false, true, true); else render(false, true);
+      }
+      recover(wasInvalid);
+    }
+    renderTarget();
+  }
+  // كودٌ تالفٌ كان يُكتب: الانتقالُ (إلى الهدف الآخر أو السمة الأخرى) يمحوه، فيعود «اعتماد» إلى آخر قياسٍ وتُمحى ملاحظةُ
+  // الخطأ — كان «اعتماد» يبقى معطَّلًا بعد تبديل السمة (مراجعةُ الشيفرة).
+  function recover(wasInvalid) {
+    if (!wasInvalid) return;
+    fitOk = !lastFit || !!lastFit.fit; $('accept').disabled = !fitOk;
+    say(''); $('note').className = 'note';
+  }
+  function setEdTheme(t) { if (t === edTheme) return; const wasInvalid = invalid; edTheme = t; loadEd(); recover(wasInvalid); renderTarget(); }
+  // «لونُ السمة» لا يُعطَّل (يُضيّع التركيز وهو عليه): ‏aria-disabled، والضغطُ بلا لونٍ لا يفعل شيئًا (مراجعةُ التجربة).
+  function paintReset() {
+    $('edReset').setAttribute('aria-disabled', String(!ed[edTheme]));
+    $('edReset').setAttribute('aria-label', COPY.resetFor.replace('{theme}', edTheme === 'dark' ? COPY.themeDark : COPY.themeLight));
+  }
+  function renderTarget() {
+    const onEd = target === 'editor';
+    const radio = (id, on) => { $(id).setAttribute('aria-checked', String(on)); $(id).tabIndex = on ? 0 : -1; };
+    radio('tgtAccent', !onEd); radio('tgtEditor', onEd);
+    radio('edDark', edTheme === 'dark'); radio('edLight', edTheme === 'light');
+    $('presetsBox').hidden = onEd; $('lookBox').hidden = onEd; $('edBox').hidden = !onEd;
+    $('title').textContent = onEd ? COPY.titleEditor : COPY.title;
+    $('hint').textContent = onEd
+      ? (dropper ? COPY.hintEditor : COPY.hintEditorNoDropper) + (ED0.themeOff ? '' : ' ' + COPY.hintEditorLive)
+      : (dropper ? COPY.hint : COPY.hintNoDropper);
+    paintReset();
+    // ما يمنعه: مفتاحٌ واحدٌ يمنع السمتين يُقال مرّةً (مراجعةُ التجربة).
+    const name = (k) => (k === 'dark' ? COPY.themeDark : COPY.themeLight);
+    const bl = ED0.blocked || {};
+    const sides = ['dark', 'light'].filter((k) => bl[k]);
+    const info = sides.length === 2 && bl.dark === bl.light
+      ? [COPY.edBlocked.replace('{theme}', COPY.bothThemes).replace('{key}', bl.dark)]
+      : sides.map((k) => COPY.edBlocked.replace('{theme}', name(k)).replace('{key}', bl[k]));
+    if (ED0.themeOff) info.push(COPY.edThemeOff);
+    $('edInfo').textContent = info.join(' ');
+    $('edInfo').hidden = !onEd || !info.length;
+    if (lastFit || onEd) showFit(lastFit);
+    else clearRows(); // على التطبيق قبل أوّل ردّ: لا تبقى صفوفُ المحرّر (مراجعةُ الشيفرة)
+    paintNow();
+  }
+  function clearRows() {
+    for (const k of ['dark', 'light']) {
+      $(k + 'Chip').style.backgroundColor = 'transparent'; $(k + 'Hex').textContent = ''; $(k + 'Tag').textContent = '';
+    }
+    if (!invalid) say('');
+  }
+  // مجموعتا الاختيار: ‏Tab واحدةٌ إليها، والأسهمُ تنقل (في اليمينيّ: الأيسرُ للتالي)، و‏Home وEnd للطرفين.
+  function segKeys(ids, index, set) {
+    ids.forEach((id) => $(id).addEventListener('keydown', (e) => {
+      const n = ids.length, d = { ArrowLeft: 1, ArrowDown: 1, ArrowRight: -1, ArrowUp: -1 }[e.key];
+      const j = e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : d ? (index() + d + n) % n : -1;
+      if (j < 0) return;
+      e.preventDefault(); set(j); $(ids[j]).focus();
+    }));
+  }
+  const TARGETS = ['accent', 'editor'], SIDES = ['dark', 'light'];
+  $('tgtAccent').addEventListener('click', () => setTarget('accent'));
+  $('tgtEditor').addEventListener('click', () => setTarget('editor'));
+  segKeys(['tgtAccent', 'tgtEditor'], () => TARGETS.indexOf(target), (j) => setTarget(TARGETS[j]));
+  $('edDark').addEventListener('click', () => setEdTheme('dark'));
+  $('edLight').addEventListener('click', () => setEdTheme('light'));
+  segKeys(['edDark', 'edLight'], () => SIDES.indexOf(edTheme), (j) => setEdTheme(SIDES[j]));
+  // «لونُ السمة»: يُفرغ لونَ محرّر السمة المختارة — معاينةٌ كغيرها تحتاج «اعتماد».
+  $('edReset').addEventListener('click', () => {
+    if (!ed[edTheme]) return;
+    const wasInvalid = invalid;
+    ed[edTheme] = ''; edTouched = true;
+    loadEd(); recover(wasInvalid); renderTarget(); send();
+  });
+
   paintSwatches();
   setHex(START.hex, false, true);
-  $('area').focus();
+  edTheme = light() ? 'light' : 'dark';
+  if (START.target === 'editor') setTarget('editor'); else renderTarget();
+  // مفتوحةً على المحرّر يبدأ التركيزُ على السمة: قارئُ الشاشة يسمع لأيّها وما يمنعه قبل المربّع (مراجعةُ التجربة).
+  $(START.target === 'editor' ? (edTheme === 'dark' ? 'edDark' : 'edLight') : 'area').focus();
 </script>
 </body>
 </html>`;
@@ -516,10 +713,14 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
 
 let open = null; // ‏{ panel, promise } — أداةٌ واحدةٌ مفتوحة
 
-/** يُبرز الأداةَ المفتوحة ويُرجع وعدَها، أو ‏null إن لم تكن مفتوحة. */
-function revealOpenPicker() {
+/**
+ * يُبرز الأداةَ المفتوحة ويُرجع وعدَها، أو ‏null إن لم تكن مفتوحة. و‏`target` ‏(‏"accent" أو ‏"editor") ينقلها إليه [9b]:
+ * أمرُ «اختر لونَ المحرّر» والأداةُ مفتوحةٌ على لون التطبيق يُريه المحرّرَ لا ما كان.
+ */
+function revealOpenPicker(target) {
   if (!open) return null;
   open.panel.reveal();
+  if (target) void open.panel.webview.postMessage({ type: "target", target });
   return open.promise;
 }
 
@@ -534,9 +735,12 @@ function revealOpenPicker() {
  * ‏[AC-03/04] ‏`checkLook(look)` يصدّق المظهرَ الآتي من الصفحة (‏`{ frosted, opacity, glow }` أو ‏null)، و‏`glowOf(fit, look)`
  * ⇐ ‏`{ dark, light } | null` التوهّجُ الذي يُرسَم فعلًا في كلّ سمة؛ والاختيارُ يحمل ‏`look` معه. ‏`model`: مدى المظهر.
  * ‏`onWindowSetting()` يفتح إعدادَ شفافيّة النافذة (رابطُ الصفحة على ويندوز).
+ * ‏[9b] ‏`checkEditor(e)` يصدّق لونَ المحرّر الآتي من الصفحة (‏`{ dark, light }` موحَّدًا، أو ‏null فتسقط الرسالة)، و‏`fitEditors(e)`
+ * ‏⇐ ‏`{ dark, light }` ما يُرسَم منه في كلّ سمة (‏e ‏null: ما في الإعدادات الآن). والاختيارُ يحمل ‏`editor` إن أرسلته الصفحة.
  */
-function openPicker(vscode, { start, presets, model, fit, fitPreset, checkLook, glowOf, onPreview, onAccept, onCancel, onWindowSetting, iconPath }) {
-  const existing = revealOpenPicker();
+function openPicker(vscode, { start, presets, model, fit, fitPreset, checkLook, glowOf, checkEditor, fitEditors, onPreview, onAccept, onCancel, onWindowSetting, iconPath, target }) {
+  // ‏target: أمرُ المحرّر يصل ولم تُفتح بعدُ الأداةُ التي طُلبت قبله — تُبرَز وتنتقل إليه (مراجعةُ الشيفرة).
+  const existing = revealOpenPicker(target);
   if (existing) return existing;
   const panel = vscode.window.createWebviewPanel(
     PANEL_TYPE, PANEL_TITLE,
@@ -555,14 +759,18 @@ function openPicker(vscode, { start, presets, model, fit, fitPreset, checkLook, 
   const enqueue = (f) => (queue = queue.then(f).catch((e) => console.error("[AC-02] أداةُ لون التطبيق:", e)));
   // يقرأ رسالةَ الصفحة: لونٌ مخصَّصٌ بكودٍ نصّيّ، أو لونٌ جاهزٌ بمعرّف — وما سواهما لا يُصدَّق. ومعرّفٌ مجهولٌ أو كودٌ
   // تالفٌ قياسُه ‏null (‏fitPreset و‏fit هما الحَكَم)، فلا يُعايَن ولا يُعتمَد. والمظهرُ معه: تالفٌ أو غائبٌ يُسقط الرسالة.
+  // ‏[9b] ولونُ المحرّر إن حملته: تالفٌ يُسقطها كالمظهر.
   const choiceOf = (m) => {
     const look = checkLook(m.look);
     if (!look) return null;
-    if (typeof m.hex === "string" && !("id" in m)) return { hex: m.hex, look, fit: fit(m.hex) };
-    if (typeof m.id === "string" && !("hex" in m)) return { id: m.id, look, fit: fitPreset(m.id) };
+    let ed = null;
+    if ("editor" in m) { ed = checkEditor ? checkEditor(m.editor) : null; if (!ed) return null; }
+    const e = ed ? { editor: ed } : {};
+    if (typeof m.hex === "string" && !("id" in m)) return { hex: m.hex, look, fit: fit(m.hex), ...e };
+    if (typeof m.id === "string" && !("hex" in m)) return { id: m.id, look, fit: fitPreset(m.id), ...e };
     return null;
   };
-  const picked = (c) => (c.id ? { id: c.id, look: c.look } : { hex: c.hex, look: c.look });
+  const picked = (c) => ({ ...(c.id ? { id: c.id } : { hex: c.hex }), look: c.look, ...(c.editor ? { editor: c.editor } : {}) });
   const promise = new Promise((resolve) => {
     const finish = async (accepted, choice) => {
       if (done) return;
@@ -584,10 +792,13 @@ function openPicker(vscode, { start, presets, model, fit, fitPreset, checkLook, 
         if (done || !m || typeof m !== "object") return;
         if (isPreview) {
           if (n !== previews) return; // تجاوزتها معاينةٌ أحدث
-          const c = choiceOf(m.type === "preset" ? { id: m.id, look: m.look } : { hex: m.hex, look: m.look });
+          const ed = "editor" in m ? { editor: m.editor } : {};
+          const c = choiceOf(m.type === "preset" ? { id: m.id, look: m.look, ...ed } : { hex: m.hex, look: m.look, ...ed });
           if (!c) return;
           const glow = c.fit ? glowOf(c.fit, c.look) : null;
-          void panel.webview.postMessage({ type: "fit", ...(c.id ? { id: c.id } : { hex: c.hex }), look: c.look, fit: c.fit, glow });
+          const edFit = fitEditors ? { edFit: fitEditors(c.editor || null) } : {};
+          void panel.webview.postMessage({ type: "fit", ...(c.id ? { id: c.id } : { hex: c.hex }), look: c.look, fit: c.fit, glow,
+            ...(c.editor ? { editor: c.editor } : {}), ...edFit });
           if (c.fit && m.apply !== false) {
             try { await onPreview(picked(c)); } catch (e) { if (!warned) { warned = true; fail(e); } }
           }
