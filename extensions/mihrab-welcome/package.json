@@ -91,6 +91,11 @@
         "command": "mihrab.pickAccentColor",
         "title": "محراب: لونٌ مخصَّصٌ للتطبيق بأداة الألوان",
         "shortTitle": "أداةُ الألوان"
+      },
+      {
+        "command": "mihrab.pickEditorColor",
+        "title": "محراب: اختر لونَ خلفيّة المحرّر لكلّ سمة",
+        "shortTitle": "لونُ المحرّر"
       }
     ],
     "configuration": {

@@ -440,6 +440,56 @@
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
   {
+    "id": "ed-pending-cleared-first",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "      if (pending.editor && typeof pending.editor === \"object\") await restoreEditor(vscode, pending.editor);\n      await state.update(PICKER_PENDING_KEY, undefined);\n",
+    "new": "      await state.update(PICKER_PENDING_KEY, undefined);\n      if (pending.editor && typeof pending.editor === \"object\") await restoreEditor(vscode, pending.editor);\n",
+    "expect": "مُحيت الحالةُ قبل إعادة لون المحرّر",
+    "why": "[9b-2 — لونُ المحرّر في الأداة] انهيارٌ بين محو الحالة وإعادة لون المحرّر يُبقي المعاينةَ كأنّها اعتُمدت.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "ed-pending-not-restored",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "      if (pending.editor && typeof pending.editor === \"object\") await restoreEditor(vscode, pending.editor);\n",
+    "new": "",
+    "expect": "بقي ما عاينته الأداة",
+    "why": "[9b-2 — لونُ المحرّر في الأداة] بعد انهيار المضيف يبقى لونُ المحرّر المعايَن كأنّه اعتُمد.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "ed-quickpick-item-accent",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "it.id === EDITOR_ITEM ? \"editor\" : \"accent\"",
+    "new": "\"accent\"",
+    "expect": "الأداةُ لا تبدأ على المحرّر",
+    "why": "[9b-2 — لونُ المحرّر في الأداة] «لونُ المحرّر…» يفتح الأداةَ على لون التطبيق.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "ed-quickpick-item-gone",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "  items.push({ id: EDITOR_ITEM, label: \"لونُ المحرّر…\", detail: \"لكلّ سمةٍ لونُ خلفيّة محرّرها\" });\n",
+    "new": "",
+    "expect": "لا بندَ للمحرّر في القائمة",
+    "why": "[9b-2 — لونُ المحرّر في الأداة] من يبحث عن لون المحرّر في «لونُ التطبيق» لا يجده.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "ed-quickpick-item-previewed",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "    if (!it || it.id === CUSTOM_ID || it.id === EDITOR_ITEM) return;",
+    "new": "    if (!it || it.id === CUSTOM_ID) return;",
+    "expect": "البندُ عُويِن لونًا",
+    "why": "[9b-2 — لونُ المحرّر في الأداة] التنقّلُ إلى «لونُ المحرّر…» يكتب «editor» لونًا للتطبيق.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
     "id": "editor-change-ignored",
     "file": "extensions/mihrab-welcome/accent-color.js",
     "old": "SECTION + \".\" + GLOW_KEY, SECTION + \".\" + EDITOR_KEY,",
@@ -952,7 +1002,7 @@
   {
     "id": "picker-not-from-menu",
     "file": "extensions/mihrab-welcome/accent-color.js",
-    "old": "        return resolve(await pickCustom(vscode, previous, ctx));\n",
+    "old": "        return resolve(await pickCustom(vscode, previous, ctx, it.id === EDITOR_ITEM ? \"editor\" : \"accent\"));\n",
     "new": "        return resolve(false);\n",
     "expect": "يفتح أداةَ الالتقاط",
     "why": "[القسم 6أ — أداةُ الالتقاط] «لونٌ مخصَّص…» في القائمة لا يفتح الأداة.",

@@ -1,5 +1,95 @@
 [
   {
+    "id": "ed-blocker-own-keys",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "  const { result } = mergeCustomizations(current, owned, {});\n  const raw = result[",
+    "new": "  const result = current;\n  const raw = result[",
+    "expect": "لونُنا عُدّ للمستخدم",
+    "why": "[9b-2 — لونُ المحرّر في الأداة] الأداةُ تقول «كتبتَه بنفسك» عن لونٍ كتبناه نحن.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "ed-blocker-own-path",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "  if (!users(\"editor.background\") && !editorBlocked(\"editor.background\", users, top)) return \"\";",
+    "new": "  if (!users(\"editor.background\") && !users(\"editor.foreground\")) return \"\";",
+    "expect": "الأداةُ تقول غيرَ ما يفعله الدمج",
+    "why": "[9b-2 — لونُ المحرّر في الأداة] شرطٌ مستقلٌّ عن الدمج يغفل ما كُتب أعلى الملفّ: الأداةُ تقول يُطبَّق ولا يُطبَّق.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "ed-cancel-keeps-preview",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "      await restoreEditor(vscode, previousEditor);\n",
+    "new": "",
+    "expect": "ترتيبُ الإعادة",
+    "why": "[9b-2 — لونُ المحرّر في الأداة] الإلغاءُ يُبقي لونَ المحرّر المعايَن ويمحو القديم.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "ed-check-lenient",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "  return dark === null || light === null ? null : { dark, light };",
+    "new": "  return { dark: dark || \"\", light: light || \"\" };",
+    "expect": "لونُ محرّرٍ تالفٌ قِيس",
+    "why": "[9b-2 — لونُ المحرّر في الأداة] لونُ محرّرٍ تالفٌ من الصفحة يُفهم «لونَ السمة» فيمحو ما كان.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "ed-cmd-unregistered",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "    vscode.commands.registerCommand(EDITOR_PICK_CMD, () => pickCustom(vscode, undefined, ctx, \"editor\")),\n",
+    "new": "",
+    "expect": "أمرُ المحرّر غيرُ مسجَّل",
+    "why": "[9b-2 — لونُ المحرّر في الأداة] الأمرُ في لوحة الأوامر ولا يفعل شيئًا.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "ed-pending-without-editor",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": ", look: previousLook, editor: previousEditor });",
+    "new": ", look: previousLook });",
+    "expect": "لونُ المحرّر لم يُحفَظ قبل الأداة",
+    "why": "[9b-2 — لونُ المحرّر في الأداة] انهيارُ المضيف بعد معاينة المحرّر يُبقيها ويُضيّع القديم.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "ed-restore-legacy-last",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "[[EDITOR_KEY, v(prev.legacy)], [EDITOR_KEYS.dark, v(prev.dark)], [EDITOR_KEYS.light, v(prev.light)]]",
+    "new": "[[EDITOR_KEYS.dark, v(prev.dark)], [EDITOR_KEYS.light, v(prev.light)], [EDITOR_KEY, v(prev.legacy)]]",
+    "expect": "ترتيبُ الإعادة",
+    "why": "[9b-2 — لونُ المحرّر في الأداة] الإلغاءُ يمحو المفتاحين قبل إعادة القديم: وميضُ لون السمة.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "ed-start-not-normalized",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "  const norm = (x) => (x ? toHex(parseHex(x)) : \"\");",
+    "new": "  const norm = (x) => x || \"\";",
+    "expect": "القديمُ احتياطُ الفاتحة، موحَّدًا",
+    "why": "[9b-2 — لونُ المحرّر في الأداة] قيمةٌ قديمةٌ بلا ‏# أو بمسافاتٍ تصل إلى الصفحة كما هي فتقارنها بغير شكلها.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "ed-write-legacy-first",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "  await writeEditorKeys(vscode, [[EDITOR_KEYS.dark, ed.dark || undefined], [EDITOR_KEYS.light, ed.light || undefined],\n    [EDITOR_KEY, undefined]]);",
+    "new": "  await writeEditorKeys(vscode, [[EDITOR_KEY, undefined], [EDITOR_KEYS.dark, ed.dark || undefined], [EDITOR_KEYS.light, ed.light || undefined]]);",
+    "expect": "ترتيبُ الكتابة",
+    "why": "[9b-2 — لونُ المحرّر في الأداة] محوُ القديم قبل كتابة المفتاحين: لحظةٌ تفقد فيها السمتان لونَهما فيومض المحرّر.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
     "id": "look-cancel-keeps-preview",
     "file": "extensions/mihrab-welcome/accent-color.js",
     "old": "      await restoreLook(vscode, previousLook);\n",
@@ -142,7 +232,7 @@
   {
     "id": "picker-pending-not-saved",
     "file": "extensions/mihrab-welcome/accent-color.js",
-    "old": "  if (state) await state.update(PICKER_PENDING_KEY, { id: prevId, hex: previousHex, look: previousLook });\n",
+    "old": "  if (state) await state.update(PICKER_PENDING_KEY, { id: prevId, hex: previousHex, look: previousLook, editor: previousEditor });\n",
     "new": "",
     "expect": "ما قبل الأداة يُحفَظ",
     "why": "[القسم 6أ — أداةُ الالتقاط] انهيارُ المضيف والأداةُ مفتوحةٌ يُبقي المعاينة.",
@@ -202,10 +292,40 @@
   {
     "id": "picker-two-open-pending",
     "file": "extensions/mihrab-welcome/accent-color.js",
-    "old": "  const existing = revealOpenPicker();\n  if (existing) return existing;\n  const conf",
+    "old": "  const existing = revealOpenPicker(target);\n  if (existing) return existing;\n  const conf",
     "new": "  const conf",
     "expect": "أداةٌ واحدة",
     "why": "[القسم 6أ — أداةُ الالتقاط] طلبُ الأداة وهي مفتوحةٌ يحفظ معاينتَها «ما قبل الأداة».",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "ed-open-target-lost",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "  const existing = revealOpenPicker(target);\n  if (existing) return existing;\n  const panel",
+    "new": "  const existing = revealOpenPicker();\n  if (existing) return existing;\n  const panel",
+    "expect": "أمرُ المحرّر لم ينقلها إليه",
+    "why": "[9b-2 — لونُ المحرّر في الأداة] أمرُ المحرّر يصل قبل أن تُفتح الأداةُ المطلوبةُ قبله: تُبرَز على التطبيق.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "ed-reset-looks-enabled",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "  button[aria-disabled=\"true\"] { opacity: .5; cursor: default; text-decoration: none; }\n",
+    "new": "",
+    "expect": "«لونُ السمة» غيرُ المتاح يبدو متاحًا",
+    "why": "[9b-2 — لونُ المحرّر في الأداة] رابطٌ يبدو حيًّا ولا يفعل شيئًا.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "ed-reveal-no-target",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "  if (target) void open.panel.webview.postMessage({ type: \"target\", target });\n",
+    "new": "",
+    "expect": "أمرُ المحرّر لم ينقلها إليه",
+    "why": "[9b-2 — لونُ المحرّر في الأداة] أمرُ «اختر لونَ المحرّر» والأداةُ مفتوحةٌ على التطبيق يُبرزها ولا يُريه المحرّر.",
     "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
   },
@@ -392,7 +512,7 @@
   {
     "id": "picker-two-open",
     "file": "extensions/mihrab-welcome/accent-picker.js",
-    "old": "  const existing = revealOpenPicker();\n  if (existing) return existing;\n  const panel",
+    "old": "  const existing = revealOpenPicker(target);\n  if (existing) return existing;\n  const panel",
     "new": "  const panel",
     "expect": "openPicker نفسُه لا يفتح ثانيةً",
     "why": "[القسم 6أ — أداةُ الالتقاط] أداتان مفتوحتان: الثانيةُ تحسب معاينةَ الأولى «سابقًا».",

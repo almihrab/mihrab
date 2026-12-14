@@ -361,3 +361,298 @@ test("[AC-03/04] الصفحة: ما يضبطه إعدادُ مساحة العم�
   w.$("windowLink").click();
   assert.deepStrictEqual(w.pg.posted.at(-1), { type: "windowSetting" });
 });
+
+// ── [9b] لونُ المحرّر في الصفحة ──
+const TE = { dark: A.THEMES.dark.editor, light: A.THEMES.light.editor };
+const ED0 = (o = {}) => ({ dark: "", light: "", from: { dark: "", light: "" }, themeEditor: TE, fit: { dark: "", light: "" }, blocked: { dark: "", light: "" }, themeOff: false, ...o });
+
+test("[9b] الصفحة: الانتقالُ إلى المحرّر لا يكتب، ويُخفي الجاهزةَ والمظهر، والأدواتُ تضبط محرّرَ السمة — ولونُ التطبيق محفوظ", () => {
+  const p = page({ hex: "#5B95E5", preset: "lapis", editor: ED0() });
+  p.flush();
+  const n = p.pg.posted.length;
+  p.$("tgtEditor").click();
+  assert.strictEqual(p.flush(), p.pg.posted[n - 1], "الانتقالُ أرسل رسالة");
+  assert.deepStrictEqual([p.$("presetsBox").hidden, p.$("lookBox").hidden, p.$("edBox").hidden], [true, true, false]);
+  assert.strictEqual(p.$("edInfo").hidden, true, "ملاحظةٌ فارغةٌ ظاهرة");
+  assert.strictEqual(p.$("title").textContent, P.COPY.titleEditor);
+  assert.strictEqual(p.$("tgtEditor").getAttribute("aria-checked"), "true");
+  assert.strictEqual(p.$("hex").value, TE.dark, "لا يبدأ من محرّر السمة");
+  p.$("hex").value = "#202838"; p.$("hex").fire("input");
+  assert.deepStrictEqual(p.flush(), { type: "preset", id: "lapis", look: LOOK, editor: { dark: "#202838", light: "" }, apply: true },
+    "لونُ التطبيق لم يبقَ أو المحرّرُ لم يُرسَل");
+  p.$("tgtAccent").click();
+  assert.strictEqual(p.$("hex").value, "#5B95E5", "لم يعد لونُ التطبيق");
+  assert.strictEqual(p.swatches.find((b) => b.getAttribute("aria-checked") === "true").dataset.i, String(PRESETS.indexOf(lapis)));
+  assert.deepStrictEqual([p.$("presetsBox").hidden, p.$("lookBox").hidden, p.$("edBox").hidden], [false, false, true]);
+});
+
+test("[9b] الصفحة: السمتان — لكلٍّ لونُها، و«لونُ السمة» يُفرغ المختارةَ وحدها", () => {
+  const p = page({ hex: "#5B95E5", preset: "lapis", editor: ED0({ dark: "#202838", light: "#F4F0E0" }), target: "editor" });
+  assert.strictEqual(p.$("hex").value, "#202838", "لا يبدأ من لون الداكنة");
+  assert.strictEqual(p.$("edReset").getAttribute("aria-disabled"), "false");
+  p.$("edLight").click();
+  assert.strictEqual(p.$("hex").value, "#F4F0E0");
+  assert.strictEqual(p.$("edLight").getAttribute("aria-checked"), "true");
+  p.$("edReset").click();
+  assert.deepStrictEqual(p.flush().editor, { dark: "#202838", light: "" }, "«لونُ السمة» لم يُفرغ الفاتحةَ وحدها");
+  assert.strictEqual(p.$("hex").value, TE.light, "الأدواتُ لا تُري محرّرَ السمة");
+  assert.strictEqual(p.$("edReset").getAttribute("aria-disabled"), "true", "«لونُ السمة» يعمل وهو لونُها");
+  assert.strictEqual(p.$("edReset").getAttribute("aria-label"), P.COPY.resetFor.replace("{theme}", P.COPY.themeLight));
+  // ولونٌ يُختار بعده يُعيد «لونُ السمة» متاحًا — كان يبقى معطَّلًا حتّى تُبدَّل السمة (مراجعةُ الشيفرة).
+  p.key(p.$("area"), "ArrowUp");
+  assert.strictEqual(p.$("edReset").getAttribute("aria-disabled"), "false", "«لونُ السمة» بقي معطَّلًا بعد اختيار لون");
+  // والأسهم: ‏Home للأولى، وأيُّ سهمٍ ينقل بين الاثنتين.
+  p.key(p.$("edLight"), "Home");
+  assert.strictEqual(p.$("edDark").getAttribute("aria-checked"), "true");
+  assert.strictEqual(p.pg.active, p.$("edDark"));
+  p.key(p.$("edDark"), "ArrowLeft");
+  assert.strictEqual(p.$("edLight").getAttribute("aria-checked"), "true");
+});
+
+test("[9b] الصفحة: تبدأ على السمة الحاليّة، والقياسُ الأوّلُ بلا تطبيقٍ ولا لونِ محرّر", () => {
+  const p = page({ hex: "#5B95E5", preset: "lapis", editor: ED0({ light: "#F4F0E0" }), target: "editor" }, { light: true });
+  assert.strictEqual(p.$("edLight").getAttribute("aria-checked"), "true");
+  assert.strictEqual(p.$("hex").value, "#F4F0E0");
+  assert.deepStrictEqual(p.flush(), { type: "preset", id: "lapis", look: LOOK, apply: false }, "أُرسل لونُ المحرّر ولم يُغيَّر");
+});
+
+test("[9b] الصفحة: النتيجةُ لكلّ سمة — ما يُرسَم أو «لونُ السمة»، و«من الإعداد القديم» حتّى يُغيَّر، وأيُّها عُدِّل", () => {
+  const fitD = A.fitEditor("#3A7BD5", A.THEMES.dark);
+  const p = page({ hex: "#5B95E5", preset: "lapis", target: "editor",
+    editor: ED0({ dark: "#3A7BD5", from: { dark: "legacy", light: "" }, fit: { dark: fitD, light: "" } }) });
+  assert.deepStrictEqual([p.$("darkHex").textContent, p.$("darkTag").textContent], [fitD, P.COPY.fromLegacy]);
+  assert.deepStrictEqual([p.$("lightHex").textContent, p.$("lightTag").textContent], ["", P.COPY.themeColor], "العبارةُ في خانة الكود");
+  assert.strictEqual(p.$("lightChip").style.backgroundColor, TE.light);
+  p.$("hex").value = "#3A7BD6"; p.$("hex").fire("input");
+  const m = p.flush();
+  const f2 = A.fitEditor("#3A7BD6", A.THEMES.dark);
+  p.reply({ type: "fit", id: "lapis", fit: { dark: lapis.dark, light: lapis.light }, editor: m.editor, edFit: { dark: f2, light: "" } });
+  assert.strictEqual(p.$("darkHex").textContent, f2);
+  assert.strictEqual(p.$("darkTag").textContent, "", "بقي «من الإعداد القديم» بعد تغييره");
+  assert.strictEqual(p.$("note").textContent, P.COPY.edAdjusted.replace("{where}", P.COPY.dark + " (" + P.COPY.darker + ")"));
+  // والسمةُ الأخرى التي لم تُمسّ: كُتبت صريحةً ومُحي القديم — فلا «من الإعداد القديم» فيها أيضًا (مراجعةُ الشيفرة).
+  // وردٌّ بلونِ محرّرٍ غيرِ المعروض لا يُعرَض.
+  p.reply({ type: "fit", id: "lapis", fit: { dark: lapis.dark, light: lapis.light }, editor: { dark: "#000000", light: "" }, edFit: { dark: "#000000", light: "" } });
+  assert.strictEqual(p.$("darkHex").textContent, f2, "عُرض ردٌّ قديم");
+});
+
+test("[9b] الصفحة: ما يمنع لونَ المحرّر يُقال باسم مفتاحه وسمته، والسمةُ التي لا يظهر فيها", () => {
+  const p = page({ hex: "#5B95E5", preset: "lapis", target: "editor",
+    editor: ED0({ light: "#EEF3E8", fit: { dark: "", light: "#EEF3E8" }, blocked: { dark: "", light: "editor.foreground" } }) });
+  assert.strictEqual(p.$("edInfo").textContent, P.COPY.edBlocked.replace("{theme}", P.COPY.themeLight).replace("{key}", "editor.foreground"));
+  assert.strictEqual(p.$("edInfo").hidden, false);
+  // والسمةُ الممنوعةُ تقول «لا يُطبَّق» في النتيجة لا لونًا لن يُرسَم (مراجعةُ التجربة).
+  assert.deepStrictEqual([p.$("lightHex").textContent, p.$("lightTag").textContent], ["", P.COPY.notApplied], "السمةُ الممنوعةُ تعرض لونًا");
+  // ولا «عُدِّل» ولا «كما اخترتَه» عن سمةٍ لا يُطبَّق فيها (مراجعتا الشيفرة والاختبارات).
+  p.reply({ type: "fit", id: "lapis", fit: { dark: lapis.dark, light: lapis.light }, edFit: { dark: "", light: "#D0D8C8" } });
+  assert.strictEqual(p.$("note").textContent, "", "ملاحظةٌ عن سمةٍ ممنوعة");
+  // ومفتاحٌ واحدٌ يمنع السمتين يُقال مرّةً.
+  const b = page({ hex: "#5B95E5", preset: "lapis", target: "editor", editor: ED0({ blocked: { dark: "editor.background", light: "editor.background" } }) });
+  assert.strictEqual(b.$("edInfo").textContent, P.COPY.edBlocked.replace("{theme}", P.COPY.bothThemes).replace("{key}", "editor.background"));
+  // وسمةٌ ليست لمحراب: يُقال، والتلميحُ لا يَعِد بمعاينةٍ حيّة.
+  const q = page({ hex: "#5B95E5", preset: "lapis", target: "editor", editor: ED0({ themeOff: true }) });
+  assert.strictEqual(q.$("edInfo").textContent, P.COPY.edThemeOff);
+  assert.strictEqual(q.$("hint").textContent, P.COPY.hintEditorNoDropper, "التلميحُ يَعِد بمعاينةٍ في سمةٍ لا يظهر فيها");
+  // وعلى لون التطبيق لا تظهر.
+  q.$("tgtAccent").click();
+  assert.strictEqual(q.$("edInfo").hidden, true, "ما يمنع المحرّرَ ظاهرٌ على لون التطبيق");
+});
+
+test("[9b] الصفحة: الامتدادُ ينقلها إلى المحرّر (أمرُه والأداةُ مفتوحة)، والاعتمادُ يحمل لونَه بعد تغييره", () => {
+  const p = page({ hex: "#5B95E5", preset: "lapis", editor: ED0() });
+  p.flush();
+  p.reply({ type: "target", target: "editor" });
+  assert.strictEqual(p.$("edBox").hidden, false, "لم ينتقل إلى المحرّر");
+  p.docKey("Enter");
+  assert.deepStrictEqual(p.pg.posted.at(-1), { type: "accept", id: "lapis", look: LOOK }, "اعتمادٌ بلا تغييرٍ حمل المحرّر");
+  p.key(p.$("area"), "ArrowUp");
+  const ed = p.flush().editor;
+  p.docKey("Enter");
+  assert.deepStrictEqual(p.pg.posted.at(-1), { type: "accept", id: "lapis", look: LOOK, editor: ed });
+});
+
+
+test("[9b] الصفحة: لونُ تطبيقٍ مخصَّصٌ يبقى في الرسالة والاعتماد والمحرّرُ يُضبط — كان يُرسَل بلا كود فيُسقطه الامتداد", () => {
+  const p = page({ hex: "#123456", preset: null, editor: ED0() });
+  p.flush();
+  p.$("tgtEditor").click();
+  p.$("hex").value = "#202838"; p.$("hex").fire("input");
+  const m = p.flush();
+  assert.deepStrictEqual(m, { type: "preview", hex: "#123456", look: LOOK, editor: { dark: "#202838", light: "" }, apply: true }, "لونُ التطبيق المخصَّصُ ضاع");
+  p.reply({ type: "fit", hex: "#123456", fit: { dark: "#123456", light: "#123456" }, editor: m.editor, edFit: { dark: "#202838", light: "" } });
+  assert.strictEqual(p.$("darkHex").textContent, "#202838", "ردُّ اللون المخصَّص رُفض");
+  p.docKey("Enter");
+  assert.deepStrictEqual(p.pg.posted.at(-1), { type: "accept", hex: "#123456", look: LOOK, editor: m.editor }, "اعتمادٌ بلا كودِ التطبيق");
+  p.$("tgtAccent").click();
+  assert.strictEqual(p.$("hex").value, "#123456");
+});
+
+test("[9b] الصفحة: الانتقالُ لا يرسل شيئًا في الاتّجاهين، والتلميحُ والعنوانُ لكلّ هدف", () => {
+  const p = page({ hex: "#5B95E5", preset: "lapis", editor: ED0() });
+  p.flush();
+  const n = p.pg.posted.length;
+  p.$("tgtEditor").click();
+  assert.strictEqual(p.$("hint").textContent, P.COPY.hintEditorNoDropper + " " + P.COPY.hintEditorLive, "تلميحُ المحرّر");
+  p.$("tgtAccent").click();
+  p.flush();
+  assert.strictEqual(p.pg.posted.length, n, "الانتقالُ أرسل رسالة");
+  assert.strictEqual(p.$("hint").textContent, P.COPY.hintNoDropper, "تلميحُ التطبيق لم يعد");
+  assert.strictEqual(p.$("title").textContent, P.COPY.title);
+});
+
+test("[9b] الصفحة: مجموعةُ الهدف بالأسهم وHome وEnd، و‏tabIndex يتبع المختار في المجموعتين", () => {
+  const p = page({ hex: "#5B95E5", preset: "lapis", editor: ED0() });
+  p.key(p.$("tgtAccent"), "End");
+  assert.strictEqual(p.$("edBox").hidden, false, "‏End لم ينقل إلى المحرّر");
+  assert.strictEqual(p.pg.active, p.$("tgtEditor"));
+  assert.deepStrictEqual([p.$("tgtAccent").tabIndex, p.$("tgtEditor").tabIndex], [-1, 0], "‏tabIndex لا يتبع الهدف");
+  assert.deepStrictEqual([p.$("edDark").tabIndex, p.$("edLight").tabIndex], [0, -1], "‏tabIndex لا يتبع السمة");
+  p.key(p.$("edDark"), "End");
+  assert.deepStrictEqual([p.$("edDark").tabIndex, p.$("edLight").tabIndex], [-1, 0], "‏End لم ينقل إلى الفاتحة");
+  p.key(p.$("tgtEditor"), "ArrowRight");
+  assert.strictEqual(p.$("lookBox").hidden, false, "السهمُ لم يُعِد إلى التطبيق");
+});
+
+test("[9b] الصفحة: تبديلُ السمة والأدواتُ على المحرّر لا يكتب فوق لونه، و«(الحاليّة)» تتبعها", () => {
+  const p = page({ hex: "#5B95E5", preset: "lapis", target: "editor", editor: ED0({ dark: "#202838" }) });
+  p.flush();
+  p.themeChange(true);
+  assert.strictEqual(p.$("hex").value, "#202838", "تبديلُ السمة كتب لونَ التطبيق في أدوات المحرّر");
+  assert.deepStrictEqual([p.$("lightNow").textContent, p.$("darkNow").textContent], [P.COPY.currentTheme, ""], "«(الحاليّة)» لم تتبع السمة");
+  p.themeChange(false);
+  assert.strictEqual(p.$("hex").value, "#202838");
+  assert.deepStrictEqual([p.$("lightNow").textContent, p.$("darkNow").textContent], ["", P.COPY.currentTheme]);
+  assert.strictEqual(p.pg.timers.filter(Boolean).length, 0, "تبديلُ السمة أرسل رسالة");
+});
+
+test("[9b] الصفحة: كودٌ تالفٌ ثمّ تبديلُ الهدف أو السمة: «اعتماد» يعود والملاحظةُ تُمحى", () => {
+  for (const sw of [(p) => p.$("tgtAccent").click(), (p) => p.$("edLight").click()]) {
+    const p = page({ hex: "#5B95E5", preset: "lapis", target: "editor", editor: ED0() });
+    p.flush();
+    p.reply({ type: "fit", id: "lapis", fit: { dark: lapis.dark, light: lapis.light }, edFit: { dark: "", light: "" } });
+    p.$("hex").value = "#zz"; p.$("hex").fire("input");
+    assert.strictEqual(p.$("accept").disabled, true);
+    sw(p);
+    assert.strictEqual(p.$("accept").disabled, false, "«اعتماد» بقي معطَّلًا بعد الانتقال");
+    assert.notStrictEqual(p.$("note").textContent, P.COPY.badHex, "بقيت ملاحظةُ الكود التالف");
+  }
+  // وبلا ردٍّ بعد (لا قياسَ يُعاد رسمُه): الانتقالُ إلى التطبيق يمحو ملاحظةَ الخطأ نفسَه (مراجعةُ الشيفرة).
+  const q = page({ hex: "#5B95E5", preset: "lapis", target: "editor", editor: ED0() });
+  q.$("hex").value = "#zz"; q.$("hex").fire("input");
+  assert.strictEqual(q.$("note").textContent, P.COPY.badHex);
+  q.$("tgtAccent").click();
+  assert.strictEqual(q.$("note").textContent, "", "بقيت ملاحظةُ الكود التالف");
+  assert.strictEqual(q.$("note").className, "note", "بقي لونُ الخطأ على الملاحظة");
+});
+
+test("[9b] الصفحة: «يظهر كما اخترتَه» حين لا يُعدَّل، والسمتان في اتّجاهٍ واحدٍ «في السمتين»، والمربّعُ الصغيرُ يُري ما يُرسَم", () => {
+  const p = page({ hex: "#5B95E5", preset: "lapis", target: "editor", editor: ED0({ dark: "#101A2C", light: "#F4F0E0" }) });
+  p.reply({ type: "fit", id: "lapis", fit: { dark: lapis.dark, light: lapis.light }, edFit: { dark: "#101A2C", light: "#F4F0E0" } });
+  assert.strictEqual(p.$("note").textContent, P.COPY.edExact, "«يظهر كما اخترتَه» غاب");
+  assert.strictEqual(p.$("now").style.background, "linear-gradient(#101A2C 50%, #101A2C 50%)", "النصفُ الأسفلُ لا يُري ما يُرسَم في المحرّر");
+  const q = page({ hex: "#5B95E5", preset: "lapis", target: "editor", editor: ED0({ dark: "#808080", light: "#808080" }) });
+  q.reply({ type: "fit", id: "lapis", fit: { dark: lapis.dark, light: lapis.light }, edFit: { dark: "#303030", light: "#505050" } });
+  assert.strictEqual(q.$("note").textContent, P.COPY.edAdjusted.replace("{where}", P.COPY.both + " (" + P.COPY.darker + ")"));
+  assert.strictEqual(q.$("now").style.background, "linear-gradient(#808080 50%, #303030 50%)", "النصفُ الأسفلُ لا يُري ما يُرسَم في المحرّر");
+  // وفي سمةٍ ليست لمحراب لا يُرسَم شيء: النصفان ما اخترتَه.
+  const r = page({ hex: "#5B95E5", preset: "lapis", target: "editor", editor: ED0({ dark: "#808080", themeOff: true }) });
+  r.reply({ type: "fit", id: "lapis", fit: { dark: lapis.dark, light: lapis.light }, edFit: { dark: "#303030", light: "" } });
+  assert.strictEqual(r.$("now").style.background, "linear-gradient(#808080 50%, #808080 50%)", "يُري لونًا لا يُرسَم");
+});
+
+
+test("[9b] الصفحة: المربّعُ الصغيرُ على سمةٍ غيرِ الحاليّة يُري المختارَ وحدَه، والسمتان في اتّجاهين تُذكران كلٌّ وحدَها", () => {
+  const p = page({ hex: "#5B95E5", preset: "lapis", target: "editor", editor: ED0({ dark: "#808080", light: "#808080" }) });
+  p.$("edLight").click();
+  p.reply({ type: "fit", id: "lapis", fit: { dark: lapis.dark, light: lapis.light }, edFit: { dark: "#303030", light: "#B0B0B0" } });
+  assert.strictEqual(p.$("now").style.background, "linear-gradient(#808080 50%, #808080 50%)", "يُري ما يُرسَم في السمة الحاليّة لا المختارة");
+  assert.strictEqual(p.$("note").textContent,
+    P.COPY.edAdjusted.replace("{where}", P.COPY.dark + " (" + P.COPY.darker + ") و" + P.COPY.light + " (" + P.COPY.lighter + ")"), "اتّجاهان قيلا «في السمتين»");
+});
+
+test("[9b] الصفحة: الملاحظةُ تُكتب حين يتغيّر نصُّها وحده — لا مع كلّ ردٍّ أثناء السحب", () => {
+  const p = page({ hex: "#5B95E5", preset: "lapis", target: "editor", editor: ED0({ dark: "#101A2C" }) });
+  const note = p.$("note");
+  let text = note.textContent, writes = 0;
+  Object.defineProperty(note, "textContent", { get: () => text, set: (v) => { writes++; text = v; } });
+  for (let i = 0; i < 3; i++) p.reply({ type: "fit", id: "lapis", fit: { dark: lapis.dark, light: lapis.light }, edFit: { dark: "#0A1018", light: "" } });
+  // الردُّ الأوّلُ يغيّرها («يظهر كما اخترتَه» ⇐ «عُدِّل…»)، وما بعده بالنصّ نفسِه لا يُكتب.
+  assert.strictEqual(writes, 1, "الملاحظةُ الحيّةُ أُعيدت كتابتُها مع كلّ ردّ");
+});
+
+test("[9b] الصفحة: قياسُ لون التطبيق فشل: الانتقالُ لا يُفعِّل «اعتماد»، وعلى المحرّر يُقال لماذا", () => {
+  const p = page({ hex: "#5B95E5", preset: "lapis", editor: ED0() });
+  p.reply({ type: "fit", id: "lapis", fit: null });
+  assert.strictEqual(p.$("accept").disabled, true);
+  p.$("hex").value = "#zz"; p.$("hex").fire("input");
+  p.$("tgtEditor").click();
+  assert.strictEqual(p.$("accept").disabled, true, "«اعتماد» فُعِّل ولونُ التطبيق لا يُقرأ");
+  assert.strictEqual(p.$("note").textContent, P.COPY.accentUnreadable, "لا يُقال لماذا «اعتماد» معطَّل");
+});
+
+test("[9b] الصفحة: الانتقالُ إلى التطبيق قبل أوّل ردٍّ لا يُبقي صفوفَ المحرّر، ومفتوحةً على المحرّر يبدأ التركيزُ على السمة", () => {
+  const p = page({ hex: "#5B95E5", preset: "lapis", target: "editor", editor: ED0({ dark: "#101A2C", from: { dark: "legacy", light: "" } }) });
+  assert.strictEqual(p.pg.active, p.$("edDark"), "التركيزُ لا يبدأ على السمة");
+  p.$("tgtAccent").click();
+  assert.deepStrictEqual(["dark", "light"].map((k) => p.$(k + "Tag").textContent), ["", ""], "بقيت عباراتُ المحرّر على التطبيق");
+  assert.strictEqual(p.$("note").textContent, "", "بقيت ملاحظةُ المحرّر على التطبيق");
+  const q = page({ hex: "#5B95E5", preset: "lapis", editor: ED0() });
+  assert.strictEqual(q.pg.active, q.$("area"));
+});
+
+
+test("[9b] الصفحة: كودٌ تالفٌ وتبديلُ السمة لا يمحو ملاحظتَه، وكودٌ اكتمل قبل ردّه ليس «لا يُقرأ»", () => {
+  // (على التطبيق واللونُ جاهزٌ يُعيد تبديلُ السمة الجاهزَ بقيمتها فيُمحى الكودُ نفسُه — سلوكٌ أقدم من هذا العمل.)
+  const cases = {
+    editor: [{ hex: "#5B95E5", preset: "lapis", target: "editor", editor: ED0() },
+      { type: "fit", id: "lapis", fit: { dark: lapis.dark, light: lapis.light }, edFit: { dark: "", light: "" } }],
+    // على التطبيق باللون المخصَّص (لا جاهزَ يُعاد فيمحو الكود) (مراجعةُ الاختبارات).
+    accent: [{ hex: "#123456", preset: null, editor: ED0() },
+      { type: "fit", hex: "#123456", fit: { dark: "#123456", light: "#123456" } }],
+  };
+  for (const [target, [start, fit]] of Object.entries(cases)) {
+    const p = page(start);
+    p.flush();
+    p.reply(fit);
+    p.$("hex").value = "#1g"; p.$("hex").fire("input");
+    assert.strictEqual(p.$("note").textContent, P.COPY.badHex);
+    p.themeChange(true);
+    assert.strictEqual(p.$("note").textContent, P.COPY.badHex, `[${target}] تبديلُ السمة محا ملاحظةَ الكود التالف`);
+    assert.strictEqual(p.$("note").className, "note bad");
+  }
+  const q = page({ hex: "#5B95E5", preset: "lapis", target: "editor", editor: ED0() });
+  q.flush();
+  q.reply({ type: "fit", id: "lapis", fit: { dark: lapis.dark, light: lapis.light }, edFit: { dark: "", light: "" } });
+  q.$("hex").value = "#12"; q.$("hex").fire("input");
+  q.$("hex").value = "#123456"; q.$("hex").fire("input");
+  q.$("edLight").click();
+  assert.notStrictEqual(q.$("note").textContent, P.COPY.accentUnreadable, "«لا يُعتمَد شيء» ولونُ التطبيق يُقرأ");
+  assert.strictEqual(q.$("note").className, "note");
+  // على التطبيق واللونُ جاهز: يُعاد الجاهزُ فوق الكود التالف، فيعود «اعتماد» (مراجعةُ الشيفرة).
+  const r = page({ hex: "#5B95E5", preset: "lapis", editor: ED0() });
+  r.flush();
+  r.reply({ type: "fit", id: "lapis", fit: { dark: lapis.dark, light: lapis.light } });
+  r.$("hex").value = "#1g"; r.$("hex").fire("input");
+  assert.strictEqual(r.$("accept").disabled, true);
+  r.themeChange(true);
+  assert.strictEqual(r.$("hex").value.toUpperCase(), lapis.light.toUpperCase(), "لم يُعَد الجاهزُ بقيمة الفاتحة");
+  assert.strictEqual(r.$("accept").disabled, false, "«اعتماد» معطَّلٌ بعد أن أعاد تبديلُ السمة اللونَ الجاهز");
+  assert.strictEqual(r.$("note").className, "note");
+});
+
+test("[9b] الصفحة: مفتوحةً على المحرّر في الفاتحة يبدأ التركيزُ على الفاتحة، و«لا يُعتمَد شيء» بلون الخطأ", () => {
+  const p = page({ hex: "#5B95E5", preset: "lapis", target: "editor", editor: ED0() }, { light: true });
+  assert.strictEqual(p.pg.active, p.$("edLight"), "التركيزُ على سمةٍ غيرِ المختارة");
+  p.reply({ type: "fit", id: "lapis", fit: null, edFit: { dark: "", light: "" } });
+  assert.deepStrictEqual([p.$("note").textContent, p.$("note").className], [P.COPY.accentUnreadable, "note bad"], "«لا يُعتمَد شيء» ليس خطأً");
+});
+
+test("[9b] الصفحة: على التطبيق أيضًا — كودٌ اكتمل قبل ردّه وتبديلُ السمة لا يقول «لا يمكن»", () => {
+  const p = page({ hex: "#123456", preset: null, editor: ED0() });
+  p.flush();
+  p.reply({ type: "fit", hex: "#123456", fit: { dark: "#123456", light: "#123456" } });
+  p.$("hex").value = "#12"; p.$("hex").fire("input");
+  p.$("hex").value = "#123457"; p.$("hex").fire("input");
+  p.themeChange(true);
+  assert.notStrictEqual(p.$("note").textContent, P.COPY.impossible, "«لا يمكن» ولم يصل ردُّ الكود الجديد");
+});

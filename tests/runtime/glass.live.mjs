@@ -1329,7 +1329,7 @@ async function measurePicker(cdp, A, settingsPath, expectState) {
   writeFileSync(settingsPath, JSON.stringify(rest, null, 1), "utf8");
   await sleep(1500);
   // أغلقت؟ بتبويبها في المنضدة لا بهدف ‏webview: الهدفُ يبقى قليلًا بعد إغلاق اللوحة (قِيس).
-  const tabOpen = () => cdp.evaluate(`[...document.querySelectorAll(".part.editor .tab")].some(t => (t.getAttribute("aria-label") || "").includes(${JSON.stringify("لونُ التطبيق")}))`);
+  const tabOpen = () => cdp.evaluate(`[...document.querySelectorAll(".part.editor .tab")].some(t => (t.getAttribute("aria-label") || "").includes(${JSON.stringify("ألوانُ محراب")}))`);
   const inFrame = async (body) => {
     const open = await tabOpen();
     for (const wv of (await listTargets(PORT)).filter(t => /vscode-webview:/.test(t.url || ""))) {
@@ -1456,6 +1456,57 @@ async function measurePicker(cdp, A, settingsPath, expectState) {
   // [AC-03/04] المظهرُ في الأداة (القسم 6ب-2): الشفافيّةُ ‏85 تكتب الكثافةَ ‏50 فتصير البطاقةُ ‎15%‎، وتقول الأداةُ ما يُخفَّف من
   // التوهّج في كلّ سمة، و«مُصمَت» يُطفئ الزجاج، و‏Escape يعيد المظهرَ كلَّه؛ والاعتمادُ يكتب القوّةَ واللونَ معًا.
   await measurePickerLook(cdp, settingsPath, { inFrame, act, open, waitFrame, settingOf, settings });
+  // ‏[9b] لونُ المحرّر في الأداة: أمرُه يفتحها عليه، وتعديلُ السمة الحاليّة يكتب المفتاحين صريحَين ويمحو القديم، و‏Escape يعيده.
+  await measurePickerEditor(cdp, A, settingsPath, { inFrame, act, waitFrame, settingOf, settings });
+}
+
+/**
+ * ‏[9b] لونُ المحرّر في أداة الالتقاط (السمةُ الفاتحة). القديمُ ‎#3A7BD5‎ مكتوب: الأمرُ يفتحها على المحرّر وسمةِ الفاتحة،
+ * ويقول إنّ اللونَ من الإعداد القديم، ولا يكتب شيئًا. كودٌ للفاتحة يكتب الداكنةَ بالقديم (لا يتغيّر ما تراه) والفاتحةَ بالجديد
+ * ويمحو القديم، وكتلةُ الفاتحة تحمل لونَه مقرَّبًا. و‏Escape يعيد القديمَ ويمحو المفتاحين. لا يُقاس المحرّرُ على الشاشة هنا:
+ * تبويبُ الأداة أمامه (يقيسه measureEditorColor).
+ */
+async function measurePickerEditor(cdp, A, settingsPath, { inFrame, act, waitFrame, settingOf, settings }) {
+  const ED = "mihrab.appearance.editorColor", D = ED + "Dark", L = ED + "Light", OLD = "#3A7BD5", NEW = "#EEF3E8";
+  try {
+    writeFileSync(settingsPath, JSON.stringify({ ...settings(), [ED]: OLD }, null, 1), "utf8");
+    await sleep(2000);
+    await waitFrame(x => !x.ready, 10000);
+    // الملفُّ قبل الأمر: كتابةٌ عند الفتح نفسِه تُرى (قراءتُه بعد الفتح كانت تجعلها الأساس — مراجعةُ الاختبارات).
+    const raw0 = readFileSync(settingsPath, "utf8");
+    if (!await runCommand(cdp, "خلفيّة المحرّر لكلّ سمة")) { bad("[أداةُ المحرّر] لوحةُ الأوامر", "لم تُفتح"); return; }
+    const r = await waitFrame(x => x.ready && x.open);
+    if (!r.ready) { bad("[أداةُ المحرّر] الأمرُ يفتحها", JSON.stringify(r)); return; }
+    await sleep(1500);
+    const st = await act("[أداةُ المحرّر · البداية]", `(d, w, $) => ({ ed: !$('edBox').hidden, look: $('lookBox').hidden,
+      presets: $('presetsBox').hidden, target: $('tgtEditor').getAttribute('aria-checked'), side: $('edLight').getAttribute('aria-checked'),
+      hex: $('hex').value, lightHex: $('lightHex').textContent, lightTag: $('lightTag').textContent, title: $('title').textContent })`);
+    if (st.ed && st.look && st.presets && st.target === "true" && st.side === "true" && st.hex === OLD && st.lightHex === A.fitEditor(OLD, A.THEMES.light) && st.lightTag === "(من الإعداد القديم)"
+        && st.title === "اختر لونَ المحرّر") {
+      ok("[أداةُ المحرّر] الأمرُ يفتحها على المحرّر والسمةِ الحاليّة، من الإعداد القديم", `${st.hex} · ${st.lightHex} ${st.lightTag}`);
+    } else bad("[أداةُ المحرّر] البداية", JSON.stringify(st));
+    await sleep(1000);
+    if (readFileSync(settingsPath, "utf8") === raw0) ok("[أداةُ المحرّر] فتحُها وحده لا يكتب شيئًا");
+    else bad("[أداةُ المحرّر] فتحُها وحده لا يكتب شيئًا", readFileSync(settingsPath, "utf8").slice(0, 300));
+    await act("[أداةُ المحرّر · ‎#EEF3E8‎]", `(d, w, $) => { $('hex').value = '${NEW}'; $('hex').dispatchEvent(new w.Event('input')); }`);
+    await settingOf(ED, undefined);
+    const fitted = A.fitEditor(NEW, A.THEMES.light);
+    let s1;
+    for (let i = 0; i < 30; i++) { s1 = settings(); if (((s1["workbench.colorCustomizations"] || {})["[محراب الفاتحة]"] || {})["editor.background"] === fitted) break; await sleep(500); }
+    const lb = ((s1["workbench.colorCustomizations"] || {})["[محراب الفاتحة]"] || {})["editor.background"];
+    if (s1[D] === OLD && s1[L] === NEW && !(ED in s1) && lb === fitted) {
+      ok("[أداةُ المحرّر] كودُ الفاتحة: المفتاحان صريحان (الداكنةُ بالقديم) والقديمُ يُمحى، وكتلتُها بلونه", `${s1[D]} · ${s1[L]} ⇐ ${lb}`);
+    } else bad("[أداةُ المحرّر] كودُ الفاتحة", JSON.stringify({ d: s1[D], l: s1[L], legacy: s1[ED], lb, fitted }));
+    await act("[أداةُ المحرّر · ‏Escape]", `(d, w) => { d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); }`);
+    await settingOf(L, undefined);
+    const s2 = settings(), gone = await waitFrame(x => !x.open, 10000);
+    if (!gone.open && s2[ED] === OLD && !(D in s2) && !(L in s2)) ok("[أداةُ المحرّر] ‏Escape يعيد القديمَ ويمحو المفتاحين");
+    else bad("[أداةُ المحرّر] ‏Escape يعيد ما كان", JSON.stringify({ open: gone.open, legacy: s2[ED], d: s2[D], l: s2[L] }));
+  } finally {
+    const { [ED]: _a, [D]: _b, [L]: _c, ...rest } = settings();
+    writeFileSync(settingsPath, JSON.stringify(rest, null, 1), "utf8");
+    await sleep(1500);
+  }
 }
 
 /**
