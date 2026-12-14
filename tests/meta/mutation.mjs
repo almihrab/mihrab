@@ -40,6 +40,7 @@
 // لا يطابق شيئًا، أو `--changed` توقّف قبل كلِّ مُصابات حارسٍ تغيّر (يحتاج `--allow-full-guard`).
 
 import { spawnSync } from "node:child_process";
+import { readTreeRun } from "./tree_run.mjs";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -325,19 +326,31 @@ const SITE_GUARD = "tests/docs/check_site.py";
 // ‏`r.status ?? 1` كان يقرأ انقضاءَ المهلة والقتلَ بإشارةٍ **أحمرَ** — فمُصابٌ علِق حارسُه
 // يُحسَب «أمسكه الحارس». فالمهلةُ والإشارةُ خطأٌ تشغيليٌّ صريح.
 const NO_PYC = join(tmpdir(), `mihrab-no-pyc-${process.pid}`);
+// ‏[TST-09] الحارسُ يُشغَّل عبر ‏tree_run.mjs: مهلتُه تقتل شجرتَه كلَّها لا غلافَه وحده (يتيمٌ كان يعدّل الشجرة بعد
+// أن نعيدها وننتقل). ومهلةُ spawnSync هنا احتياطٌ أكبرُ منها، و‏maxBuffer كبيرٌ: تجاوزُ الافتراض (ميغابايت) كان
+// يقتل الغلافَ وحده هو الآخر (‏ENOBUFS — مراجعةُ الشيفرة).
+const TREE_RUN = join(HERE, "tree_run.mjs");
+// (النتيجةُ ‏`g` لا ‏`r`: تُسنَد من ‏TREE_RUN المأخوذِ من ‏HERE، وفحصُ [TST-02] يتتبّع الاسمَ في الملفّ كلِّه.)
 const runGuard = (cmd, env) => {
-  const r = spawnSync(cmd, { cwd: ROOT, shell: true, encoding: "utf8", timeout: TIMEOUT.seconds * 1000,
+  const g = spawnSync(process.execPath, [TREE_RUN, String(TIMEOUT.seconds), cmd], { cwd: ROOT, encoding: "utf8",
+    timeout: (TIMEOUT.seconds + 120) * 1000, maxBuffer: 64 * 1024 * 1024, windowsHide: true,
     // ‏PYTHONDONTWRITEBYTECODE: مُصابٌ بطولِ الأصل نفسِه (`_fail(e)`↔`continue`) يُرَدّ في الثانية
     // نفسِها، فيطابق `.pyc` المُصابِ الأصلَ مَوعدًا وحجمًا ويُحمَّل بدلَه — قِيس: حارسٌ أحمرُ على السليم.
     // ‏PYTHONPYCACHEPREFIX: وذاك يمنع الكتابةَ لا القراءة — `.pyc` مسمومٌ في `__pycache__` تركه حزامٌ
     // قبل هذا أو تشغيلٌ يدويٌّ أثناءه يُحمَّل بعدُ (قِيس: 8/9 على السليم حتّى يُحذَف). فالبايتكودُ
     // يُطلَب في مجلّدٍ لا يوجد، فلا يُقرأ ما في الشجرة ولا يُكتَب شيء.
     env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1", PYTHONPYCACHEPREFIX: NO_PYC, ...(env || {}) } });
-  const out = (r.stdout || "") + (r.stderr || "");
+  const out = (g.stdout || "") + (g.stderr || "");
+  const said = readTreeRun(g.stderr);
+  // يتيمٌ يحمل الأنابيبَ بعد خروج الغلاف: لا يُرى ولا يُقتل، وقد عدّل الشجرة — لا يُنتقَل إلى المُصاب التالي.
+  // الرميُ يمرّ بـ`finally` الزرع (يُعاد الملفّ ويُتحقَّق منه) ثمّ يُسقط الجولة.
+  if (said === "orphan") {
+    throw new Error(`حارسٌ ترك عمليّةً حيّةً بعد خروجه (${cmd}) — أُوقفت الجولة: الشجرةُ قد عُدِّلت، فقارنها (git status) قبل أيّ تشغيل`);
+  }
   // الانقطاعُ يُسمّي المهلةَ وعلمَها: ‏`ETIMEDOUT` وحده لا يقول إنّ الحارس بطيءٌ لا عالق، ولا كيف يُعاد.
-  if (r.error?.code === "ETIMEDOUT") return { code: null, out, why: `ETIMEDOUT بعد ${TIMEOUT.seconds} ثانية — ارفعها بـ--timeout <ثوانٍ>` };
-  if (r.error || r.signal) return { code: null, out, why: r.error ? r.error.code || r.error.message : `إشارة ${r.signal}` };
-  return { code: r.status, out };
+  if (said === "timeout" || g.error?.code === "ETIMEDOUT") return { code: null, out, why: `ETIMEDOUT بعد ${TIMEOUT.seconds} ثانية — ارفعها بـ--timeout <ثوانٍ>` };
+  if (g.error || g.signal) return { code: null, out, why: g.error ? g.error.code || g.error.message : `إشارة ${g.signal}` };
+  return { code: g.status, out };
 };
 
 // مُصابٌ يحمل `sec` يُشغَّل حارسُه مُتتبَّعًا (‏`MIHRAB_GUARD_TRACE`، انظر `site_guard/core.py`):
