@@ -31,7 +31,7 @@
  * واللونُ المخصَّص يُقرَّب بأصغر خطوةٍ تجتاز القيودَ كلَّها معًا (‏fitAccent).
  */
 
-const { openPicker, revealOpenPicker } = require("./accent-picker.js");
+const { openPicker, revealOpenPicker, refreshOpenPicker } = require("./accent-picker.js");
 
 const SECTION = "mihrab.appearance";
 const ACCENT_KEY = "accentColor";
@@ -777,14 +777,17 @@ function mergeCustomizations(current, owned, desired) {
     const b = result[block] || (result[block] = {});
     const users = (k) => k in b && b[k] !== keys[k]; // للمستخدم — لا ندهسه
     const top = (k) => k in result; // ما كتبه المستخدمُ أعلى الملفّ لكلّ السمات
+    // ‏[AC-09] وما كتبه أعلى الملفّ له كذلك: كتلةُ السمة تغلبه، فكان لونُنا يُخفي لونَه في سِمتَي محراب وحدهما (ومع
+    // الفيروزيّ يظهر لأنّا لا نكتب شيئًا) — والزوجُ والتوهّجُ معه كما في كتلة السمة (مراجعةُ التجربة).
+    const mine = (k) => users(k) || top(k);
     for (const [k, v] of Object.entries(keys)) {
-      if (users(k)) continue;
+      if (mine(k)) continue;
       // ‏[AC-03] التوهّجُ بلون التمييز: إن كتب المستخدمُ ‏focusBorder بنفسه فالتوهّجُ يتبعه (افتراضُ اللون المساهَم) —
       // ولونُنا بشفافيّةٍ كان يقلب لونَ التوهّج إلى لوننا حين يخفّ (مراجعةُ الشيفرة).
-      if (k === GLOW_COLOR && users("focusBorder")) continue;
+      if (k === GLOW_COLOR && mine("focusBorder")) continue;
       if (editorBlocked(k, users, top)) continue;
       const pair = PAIRS.find((g) => g.includes(k));
-      if (pair && pair.some((x) => x !== k && (x in keys ? users(x) : x in b))) continue;
+      if (pair && pair.some((x) => x !== k && (top(x) || (x in keys ? users(x) : x in b)))) continue;
       b[k] = v;
       (nextOwned[block] = nextOwned[block] || {})[k] = v;
     }
@@ -855,6 +858,46 @@ function editorBlocker(current, owned, t) {
   const users = (k) => k in b, top = (k) => k in result;
   if (!users("editor.background") && !editorBlocked("editor.background", users, top)) return "";
   return users("editor.foreground") || top("editor.foreground") ? "editor.foreground" : "editor.background";
+}
+
+/** مفاتيحُ لون المحرّر (‏editorCustomizations) — لها سطرُها في الأداة، فلا تُعَدّ في سطر لون التطبيق. */
+const EDITOR_COLOR_KEYS = ["editor.background", ...EDITOR_FOLLOWERS];
+
+/**
+ * ‏[AC-09] ما كتبه المستخدمُ أعلى ‏`workbench.colorCustomizations` فمنع شيئًا من لون التطبيق ‏`desired`: مفاتيحُه هو وحدها
+ * (ما يستطيع حذفه)، بترتيب الكتل، بلا تكرار. ويُحسب بالدمج نفسِه: مفاتيحُ زوجٍ أعلى الملفّ تُقال إن كان حذفُها يجعل الدمجَ
+ * يكتب أكثر — فلا يُقال مفتاحٌ يبقى اللونُ ممنوعًا بعد حذفه (نسخةٌ منه في كتلتَي السمتين — مراجعةُ الشيفرة). ومساويةٌ قيمتُه
+ * لما نكتبه تُعَدّ أيضًا: يبقى ممنوعًا، واللونُ التالي لا يتبعه. والتوهّجُ الممنوعُ بـ‏focusBorder يُقال بها — مع الفيروزيّ
+ * أيضًا، وفيه لا يُكتب غيرُ التوهّج (مراجعةُ الاختبارات). ولا يُقال لونُ المحرّر: له سطرُه.
+ */
+function accentBlockers(current, owned, desired) {
+  const cur = current && typeof current === "object" && !Array.isArray(current) ? current : {};
+  const written = (cc) => {
+    const { result } = mergeCustomizations(cc, owned, desired);
+    let n = 0;
+    for (const [block, keys] of Object.entries(desired)) {
+      const raw = result[block];
+      const b = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+      for (const [k, v] of Object.entries(keys)) if (b[k] === v) n++;
+    }
+    return n;
+  };
+  const base = written(cur), out = [], seen = new Set();
+  for (const keys of Object.values(desired)) {
+    for (const k of Object.keys(keys)) {
+      if (EDITOR_COLOR_KEYS.includes(k)) continue;
+      const group = [...(PAIRS.find((g) => g.includes(k)) || [k]), ...(k === GLOW_COLOR ? ["focusBorder"] : [])];
+      // كلُّ ما في الزوج أعلى الملفّ، ولو قيل من قبل: التوهّجُ تمنعه حافّةُ التركيز وقيمتُه معًا (مراجعةُ الشيفرة).
+      const tops = group.filter((x) => x in cur);
+      const id = tops.join("\n");
+      if (!tops.length || seen.has(id)) continue;
+      seen.add(id);
+      const rest = { ...cur };
+      for (const x of tops) delete rest[x];
+      if (written(rest) > base) for (const x of tops) if (!out.includes(x)) out.push(x);
+    }
+  }
+  return out;
 }
 
 /** ‏[9b] يصدّق لونَ المحرّر الآتي من الأداة: ‏`{ dark, light }` كلٌّ ‏#RRGGBB أو ‏"" — موحَّدًا بحروفٍ كبيرة، وما سواه ‏null. */
@@ -988,6 +1031,18 @@ async function pickCustom(vscode, previousId, ctx = {}, target = "accent") {
   const ccNow = (wbConf.inspect("colorCustomizations") || {}).globalValue || {};
   const savedOwned = ctx.state ? ctx.state.get(OWNED_STATE_KEY) : undefined;
   const ownedNow = savedOwned === undefined ? recoverOwned(ccNow, previousHex, readLook(vscode)) : savedOwned;
+  // ‏[AC-09] ما يمنع لونَ التطبيق وما يمنع لونَ المحرّر، من الملفّ والملكيّة الآن: للّون المعروض في الأداة، ويُعاد حين
+  // يتغيّر الملفّ (حذفُ المستخدم مفتاحَه يُخفي السطر بلا إعادة اختيار — مراجعةُ التجربة).
+  const blocked = (c) => {
+    const cc = (vscode.workspace.getConfiguration("workbench").inspect("colorCustomizations") || {}).globalValue || {};
+    const saved = ctx.state ? ctx.state.get(OWNED_STATE_KEY) : undefined;
+    const ow = saved === undefined ? recoverOwned(cc, previousHex, readLook(vscode)) : saved;
+    // المظهرُ المعايَن نفسُه (يُقاس قبل أن يُكتب): منزلقُ التوهّج يغيّر ما يُكتب (مراجعةُ الاختبارات).
+    const lk = c && c.look ? effective(c.look) : readLook(vscode);
+    const desired = desiredBlocks(c && c.id ? c.id : CUSTOM_ID, c && c.hex ? c.hex : "", lk);
+    return { accent: accentBlockers(cc, ow, desired), editor: { dark: editorBlocker(cc, ow, "dark"), light: editorBlocker(cc, ow, "light") } };
+  };
+  start.accBlocked = blocked(start.preset ? { id: start.preset } : { hex: start.hex }).accent;
   start.editor = {
     ...edStart,
     from: { dark: edNow.dark ? "own" : edNow.legacy ? "legacy" : "", light: edNow.light ? "own" : edNow.legacy ? "legacy" : "" },
@@ -1026,6 +1081,7 @@ async function pickCustom(vscode, previousId, ctx = {}, target = "accent") {
     fit: (hex) => (parseHex(hex) ? resolveAccent(CUSTOM_ID, hex) : null),
     checkEditor,
     fitEditors: (ed) => editorFits(ed || edStart),
+    blocked,
     fitPreset: (id) => {
       const a = ACCENTS.find((x) => x.id === id);
       return a ? { dark: a.dark, light: a.light } : null;
@@ -1146,6 +1202,12 @@ function activateAccent(vscode, context) {
     }
   }).catch((e) => console.error("[AC-02] تعذّرت إعادةُ ما قبل أداة الالتقاط:", e));
   void run();
+  // ‏[AC-09] ما كتبه المستخدمُ أعلى ‏workbench.colorCustomizations (لا كتلُ السمات): بصمتُه تقول إن تغيّر.
+  const topOf = () => {
+    const cc = (vscode.workspace.getConfiguration("workbench").inspect("colorCustomizations") || {}).globalValue || {};
+    return JSON.stringify(Object.keys(cc).filter((k) => !k.startsWith("[")).sort().map((k) => [k, cc[k]]));
+  };
+  let lastTop = topOf();
   return [
     vscode.commands.registerCommand(CHOOSE_CMD, () => choose(vscode, ctx)),
     vscode.commands.registerCommand(PICK_CMD, () => pickCustom(vscode, undefined, ctx)),
@@ -1155,6 +1217,15 @@ function activateAccent(vscode, context) {
       if ([SECTION + "." + ACCENT_KEY, SECTION + "." + CUSTOM_KEY, SECTION + "." + GLOW_KEY, SECTION + "." + EDITOR_KEY,
         SECTION + "." + EDITOR_KEYS.dark, SECTION + "." + EDITOR_KEYS.light,
         "workbench." + OPACITY_KEY, "workbench." + FROSTED_KEY].some((k) => e.affectsConfiguration(k))) run();
+      // ‏[AC-09] والملفُّ نفسُه: مفتاحٌ كتبه المستخدمُ **أعلاه** أو حذفه يُطبَّق الآن لا عند الإقلاع، والأداةُ المفتوحةُ تقول ما يمنع.
+      // ولا يُطبَّق إلّا إن تغيّر أعلاه: نحن لا نكتب فيه، فكتابتُنا وكتابةُ نافذةٍ أخرى (مظهرُ مساحة عملٍ آخر يريد توهّجًا آخر)
+      // لا تُطلقان تطبيقًا — كانتا تتبادلان الكتابةَ بلا نهاية؛ ومفتاحٌ لنا حذفه المستخدمُ من كتلة السمة لا يُعاد وهو يحفظ
+      // (مراجعةُ الشيفرة).
+      if (e.affectsConfiguration("workbench.colorCustomizations")) {
+        refreshOpenPicker();
+        const t = topOf();
+        if (t !== lastTop) { lastTop = t; run(); }
+      }
     }),
   ];
 }
@@ -1175,6 +1246,7 @@ module.exports = {
   editorSettings,
   editorFor,
   editorBlocker,
+  accentBlockers,
   checkEditor,
   editorGlobals,
   writeEditor,

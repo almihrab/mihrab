@@ -1458,6 +1458,55 @@ async function measurePicker(cdp, A, settingsPath, expectState) {
   await measurePickerLook(cdp, settingsPath, { inFrame, act, open, waitFrame, settingOf, settings });
   // ‏[9b] لونُ المحرّر في الأداة: أمرُه يفتحها عليه، وتعديلُ السمة الحاليّة يكتب المفتاحين صريحَين ويمحو القديم، و‏Escape يعيده.
   await measurePickerEditor(cdp, A, settingsPath, { inFrame, act, waitFrame, settingOf, settings });
+  // ‏[AC-09] ما يكتبه المستخدمُ أعلى ‏workbench.colorCustomizations يظهر، والأداةُ تقوله، وحذفُه يعيد لونَ التطبيق.
+  await measurePickerTop(cdp, A, settingsPath, { inFrame, act, open, settings });
+}
+
+/**
+ * ‏[AC-09] ما كتبه المستخدمُ أعلى ‏workbench.colorCustomizations (السمةُ الفاتحة، ولونُ التطبيق ممّا قبلها، لا الفيروزيّ). الأداةُ
+ * مفتوحةٌ أوّلًا بلا سطر؛ ثمّ شريطُ حالةٍ يُكتب بيده في الملفّ: يظهر الآن (بلا إعادة تشغيلٍ ولا تغييرِ لون)، ويُمحى لونُنا ونصُّه من
+ * كتلة السمة، ويظهر السطرُ في الأداة المفتوحة. وحذفُه يعيد لونَ التطبيق ويُخفي السطر. والإغلاقُ والمحوُ في ‏finally، ويُنتظر
+ * عودةُ لوننا: ما بعده لا يرث أداةً مفتوحةً ولا مفتاحًا (مراجعةُ الاختبارات).
+ */
+async function measurePickerTop(cdp, A, settingsPath, { inFrame, act, open, settings }) {
+  const P = createRequire(import.meta.url)(join(ROOT, "extensions", "mihrab-welcome", "accent-picker.js"));
+  const TOP = "#2E6B1F", CC = "workbench.colorCustomizations", LB = `[${THEMES[1]}]`, SB = "statusBar.background";
+  const rgb = h => `rgb(${[1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(", ")})`;
+  const block = () => (settings()[CC] || {})[LB] || {};
+  const status = () => cdp.evaluate(`(() => { const s = document.querySelector(".part.statusbar"); return s && getComputedStyle(s).backgroundColor; })()`);
+  const writeCC = (f) => { const s = settings(); writeFileSync(settingsPath, JSON.stringify({ ...s, [CC]: f(s[CC] || {}) }, null, 1), "utf8"); };
+  const dropTop = (cc) => { const { [SB]: _, ...rest } = cc; return rest; };
+  const until = async (f, ms = 15000) => { const t0 = Date.now(); for (;;) { const v = await f(); if (v || Date.now() - t0 > ms) return v; await sleep(500); } };
+  const line = async () => { const x = await inFrame(`(d, w, $) => ({ text: $('accInfo').textContent, hidden: $('accInfo').hidden })`); return x.ready ? x : null; };
+  let opened = false;
+  try {
+    if (!(SB in block())) { bad("[أعلى الملفّ] البداية", "لونُ التطبيق لا يكتب شريطَ الحالة: " + JSON.stringify(block()).slice(0, 200)); return; }
+    if (!(opened = await open("[أعلى الملفّ · الأداة]"))) return;
+    const l0 = await line();
+    if (!(l0 && l0.hidden)) { bad("[أعلى الملفّ] الأداةُ بلا مفتاحٍ لا تقول شيئًا", JSON.stringify(l0)); return; }
+    writeCC((cc) => ({ ...cc, [SB]: TOP }));
+    const gone = await until(() => !(SB in block()) && !("statusBar.foreground" in block()));
+    const st = await until(async () => ((await status()) === rgb(TOP) ? rgb(TOP) : null));
+    if (gone && st) ok("[أعلى الملفّ] شريطُ حالةٍ كتبه المستخدمُ يظهر الآن، ولونُنا ونصُّه يُمحيان من كتلة السمة", st);
+    else bad("[أعلى الملفّ] شريطُ حالةٍ كتبه المستخدم", JSON.stringify({ status: await status(), block: block() }).slice(0, 300));
+    const want = P.COPY.accBlocked1.replace("{key}", SB);
+    const shown = await until(async () => { const x = await line(); return x && !x.hidden && x.text === want ? x : null; });
+    if (shown) ok("[أعلى الملفّ] الأداةُ المفتوحةُ تقول المفتاحَ حين يُكتب", shown.text);
+    else { bad("[أعلى الملفّ] الأداةُ المفتوحةُ تقول المفتاح", JSON.stringify(await line())); return; }
+    writeCC(dropTop);
+    const hid = await until(async () => { const x = await line(); return x && x.hidden; });
+    const back = await until(() => block()[SB]);
+    const st2 = back && await until(async () => ((await status()) === rgb(back) ? rgb(back) : null));
+    if (hid && st2) ok("[أعلى الملفّ] حذفُه والأداةُ مفتوحةٌ يعيد لونَ التطبيق ويُخفي السطر", st2);
+    else bad("[أعلى الملفّ] حذفُه يعيد لونَ التطبيق", JSON.stringify({ hid, back, status: await status() }));
+  } finally {
+    if (opened) {
+      await inFrame(`(d, w) => { d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); }`);
+      if (!await until(async () => !(await inFrame("() => ({})")).open, 10000)) bad("[أعلى الملفّ] ‏Escape يغلق الأداة", "بقيت مفتوحة");
+    }
+    if (SB in (settings()[CC] || {})) writeCC(dropTop);
+    if (!await until(() => SB in block())) bad("[أعلى الملفّ] بعد المحو", "لم يَعُد لونُ التطبيق إلى شريط الحالة");
+  }
 }
 
 /**

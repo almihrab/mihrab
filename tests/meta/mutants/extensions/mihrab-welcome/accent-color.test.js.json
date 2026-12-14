@@ -120,12 +120,122 @@
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
   {
+    "id": "accent-blockers-editor-followers",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "const EDITOR_COLOR_KEYS = [\"editor.background\", ...EDITOR_FOLLOWERS];",
+    "new": "const EDITOR_COLOR_KEYS = [\"editor.background\", \"terminal.background\"];",
+    "expect": "ما يمنع لونَ المحرّر (tab.activeBackground) قيل في سطر لون التطبيق",
+    "why": "[AC-09 — ما كتبه المستخدمُ أعلى الملفّ] تابعٌ للمحرّر كتبه المستخدمُ يُقال في سطر لون التطبيق.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "accent-blockers-editor-line",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "      if (EDITOR_COLOR_KEYS.includes(k)) continue;\n      const group",
+    "new": "      const group",
+    "expect": "ما يمنع لونَ المحرّر قيل في سطر لون التطبيق",
+    "why": "[AC-09 — ما كتبه المستخدمُ أعلى الملفّ] ما يمنع لونَ المحرّر يُقال مرّتين: في سطره وفي سطر لون التطبيق.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "accent-blockers-glow-focus",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": ", ...(k === GLOW_COLOR ? [\"focusBorder\"] : [])];",
+    "new": "];",
+    "expect": "[teal] التوهّجُ الممنوعُ بحافّة التركيز لم يُقَل",
+    "why": "[AC-09 — ما كتبه المستخدمُ أعلى الملفّ] التوهّجُ الممنوعُ بحافّة تركيزٍ كتبها المستخدمُ لا يُقال (ومع الفيروزيّ لا يُقال شيء).",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "accent-blockers-no-pair",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "const group = [...(PAIRS.find((g) => g.includes(k)) || [k]),",
+    "new": "const group = [k,",
+    "expect": "الأداةُ تقول غيرَ ما يفعله الدمج",
+    "why": "[AC-09 — ما كتبه المستخدمُ أعلى الملفّ] الأداةُ لا تقول شريكًا كتبه المستخدمُ فمنع لونَ زوجه.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "accent-blockers-not-unblocking",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "      if (written(rest) > base) for (const x of tops)",
+    "new": "      for (const x of tops)",
+    "expect": "حذفُه لا يرفع المنع",
+    "why": "[AC-09 — ما كتبه المستخدمُ أعلى الملفّ] الأداةُ تقول «احذفه ليعمل» عن مفتاحٍ يبقى اللونُ ممنوعًا بعد حذفه.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "accent-blockers-top-only",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "      const tops = group.filter((x) => x in cur);\n",
+    "new": "      const tops = group;\n",
+    "expect": "الأداةُ تقول غيرَ ما يفعله الدمج",
+    "why": "[AC-09 — ما كتبه المستخدمُ أعلى الملفّ] الأداةُ تنسب إلى المستخدم مفاتيحَ لم يكتبها.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "accent-blockers-tops-skip-said",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "      const tops = group.filter((x) => x in cur);\n",
+    "new": "      const tops = group.filter((x) => x in cur && !out.includes(x));\n",
+    "expect": "التوهّجُ تمنعه حافّةُ التركيز وقيمتُه معًا: لم يُقَل إلّا أحدُهما",
+    "why": "[AC-09 — ما كتبه المستخدمُ أعلى الملفّ] ما قيل من قبل يُسقَط من الزوج فلا يُقال مفتاحٌ يمنع معه.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
     "id": "accent-carnelian-pink",
     "file": "extensions/mihrab-welcome/accent-color.js",
     "old": "dark: \"#E07A62\", light: \"#AE5240\"",
     "new": "dark: \"#E37A86\", light: \"#AF4E5F\"",
     "expect": "العقيقيُّ",
     "why": "[القسم 5 — لونُ التطبيق] العقيقيُّ على قيمته السابقة (‎350°‎): يُقرأ ورديًّا لا عقيقًا.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "accent-cc-change-ignored",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "        if (t !== lastTop) { lastTop = t; run(); }\n",
+    "new": "",
+    "expect": "لم يُطبَّق ما كتبه المستخدمُ أعلى الملفّ حتّى يتغيّر إعدادُ محراب",
+    "why": "[AC-09 — ما كتبه المستخدمُ أعلى الملفّ] مفتاحٌ كتبه المستخدمُ أو حذفه لا يُطبَّق حتّى يتغيّر إعدادُ محراب أو الإقلاع.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "accent-cc-change-no-refresh",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "        refreshOpenPicker();\n        const t = topOf();",
+    "new": "        const t = topOf();",
+    "expect": "الأداةُ المفتوحةُ لم تعلم بما كتبه المستخدمُ في الملفّ",
+    "why": "[AC-09 — ما كتبه المستخدمُ أعلى الملفّ] الأداةُ المفتوحةُ تبقى على ما كان يمنع قبل أن يتغيّر الملفّ.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "accent-cc-else-if",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "      if (e.affectsConfiguration(\"workbench.colorCustomizations\")) {",
+    "new": "      else if (e.affectsConfiguration(\"workbench.colorCustomizations\")) {",
+    "expect": "حفظٌ يغيّر إعدادَ محراب والملفَّ معًا لم يصل الأداة",
+    "why": "[AC-09 — ما كتبه المستخدمُ أعلى الملفّ] حفظٌ واحدٌ يغيّر إعدادًا لمحراب والملفَّ معًا لا يصل الأداةَ المفتوحة.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "accent-cc-no-gate",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "        if (t !== lastTop) { lastTop = t; run(); }\n",
+    "new": "        { lastTop = t; run(); }\n",
+    "expect": "تغيّرٌ في كتل السمات وحدها أطلق كتابة",
+    "why": "[AC-09 — ما كتبه المستخدمُ أعلى الملفّ] كلُّ تغيّرٍ في الملفّ يطبّق: نافذتان بمظهرين تتبادلان الكتابةَ بلا نهاية، ومفتاحٌ حذفه المستخدمُ يعود وهو يحفظ.",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
@@ -282,7 +392,7 @@
   {
     "id": "accent-merge-pairs-ignored",
     "file": "extensions/mihrab-welcome/accent-color.js",
-    "old": "      if (pair && pair.some((x) => x !== k && (x in keys ? users(x) : x in b))) continue;\n",
+    "old": "      if (pair && pair.some((x) => x !== k && (top(x) || (x in keys ? users(x) : x in b)))) continue;\n",
     "new": "",
     "expect": "من كتب خلفيّةً لا نكتب نصَّها",
     "why": "[القسم 5 — لونُ التطبيق] حبرٌ حُسب للونٍ آخر يُكتب فوق خلفيّةٍ اختارها المستخدم (‎1.11:1‎).",
@@ -426,6 +536,36 @@
     "new": "",
     "expect": "لا يكتب حبّةَ التبويب",
     "why": "[القسم 5 — لونُ التطبيق] لونُ التطبيق لا يكتب حبّةَ التبويب: تبقى فيروزيّةً تحت حافّةٍ بلونٍ آخر.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "accent-top-glow-focus",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "      if (k === GLOW_COLOR && mine(\"focusBorder\")) continue;\n",
+    "new": "      if (k === GLOW_COLOR && users(\"focusBorder\")) continue;\n",
+    "expect": "كُتب التوهّجُ بلوننا وحافّةُ التركيز للمستخدم أعلى الملفّ",
+    "why": "[AC-09 — ما كتبه المستخدمُ أعلى الملفّ] التوهّجُ بلوننا وحافّةُ التركيز كتبها المستخدمُ أعلى الملفّ.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "accent-top-not-mine",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "      if (mine(k)) continue;\n",
+    "new": "      if (users(k)) continue;\n",
+    "expect": "كُتب statusBar.background فوق شريط حالةٍ كتبه المستخدمُ أعلى الملفّ",
+    "why": "[AC-09 — ما كتبه المستخدمُ أعلى الملفّ] لونُنا في كتلة السمة يُخفي مفتاحًا كتبه المستخدمُ أعلى الملفّ.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "accent-top-pair",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "(top(x) || (x in keys ? users(x) : x in b))",
+    "new": "(x in keys ? users(x) : x in b)",
+    "expect": "كُتب statusBar.foreground فوق شريط حالةٍ كتبه المستخدمُ أعلى الملفّ",
+    "why": "[AC-09 — ما كتبه المستخدمُ أعلى الملفّ] حبرٌ حُسب على لوننا يُكتب فوق خلفيّةٍ كتبها المستخدمُ أعلى الملفّ.",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
@@ -892,7 +1032,7 @@
   {
     "id": "look-glow-over-user-focus",
     "file": "extensions/mihrab-welcome/accent-color.js",
-    "old": "      if (k === GLOW_COLOR && users(\"focusBorder\")) continue;\n",
+    "old": "      if (k === GLOW_COLOR && mine(\"focusBorder\")) continue;\n",
     "new": "",
     "expect": "التوهّجُ يتبعه",
     "why": "[القسم 6ب — مظهرُ الزجاج] توهّجٌ بلوننا فوق ‏focusBorder كتبه المستخدم.",
