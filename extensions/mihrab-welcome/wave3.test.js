@@ -199,11 +199,17 @@ test("الفاصلُ الزمنيُّ يمنع فحصًا في كلّ إقلاع
 });
 
 function fakeVs(opts = {}) {
-  const st = { info: [], warn: [], opened: [] };
+  const st = { info: [], warn: [], opened: [], ran: [] };
   let asked = 0;
   return {
     st,
     vscode: {
+      commands: {
+        executeCommand: async (id) => {
+          if (opts.commandFails) throw new Error("command not found");
+          st.ran.push(id);
+        },
+      },
       Uri: { parse: (u) => u },
       env: { openExternal: async (u) => { st.opened.push(u); } },
       window: {
@@ -293,4 +299,126 @@ test("الطلبُ اليدويُّ يقول «محدَّث» حين لا جدي
   const a = fakeVs();
   await R.checkForUpdate(a.vscode, m, deps({ force: true, fetchManifest: async () => ({ version: "1.0.0" }) }));
   assert.strictEqual(a.st.info[0], R.COPY.upToDate("1.0.0"));
+});
+
+// ───────────────────── [UPD-03] الإشعارُ يتنحّى حيث يعمل المحدِّث ─────────────────────
+
+test("‏updaterHandles: ويندوزُ مكتبيٌّ محلّيٌّ بتغذيةٍ ووضعٍ غيرِ none وحدَه", () => {
+  const win = { platform: "win32", desktop: true, remote: false, updateUrl: "https://example.invalid/u", updateMode: "default" };
+  const cases = [
+    [win, true, "ويندوز بتغذيةٍ ووضعٍ افتراضيّ"],
+    [{ ...win, updateMode: undefined }, true, "الإعدادُ غيرُ مقروء ⇒ الافتراضيّ"],
+    [{ ...win, updateMode: "manual" }, true, "اليدويُّ محدِّثٌ أيضًا"],
+    [{ ...win, updateMode: "start" }, true, "عند الإقلاع محدِّثٌ أيضًا"],
+    [{ ...win, updateMode: "none" }, false, "عطّله المستخدم ⇒ يعود الإشعار"],
+    [{ ...win, updateUrl: null }, false, "بلا تغذية (نسخةٌ قديمةٌ أو بناءٌ محلّيّ)"],
+    [{ ...win, updateUrl: "" }, false, "تغذيةٌ فارغة"],
+    [{ ...win, platform: "darwin" }, false, "ماك بلا محدِّث"],
+    [{ ...win, platform: "linux" }, false, "لينكس بلا محدِّث"],
+    [{ ...win, desktop: false }, false, "الويب"],
+    [{ ...win, remote: true }, false, "امتدادٌ على خادمٍ بعيد لا يرى محدِّثَ الجهاز"],
+    [null, false, "بلا حقائق"],
+  ];
+  for (const [f, want, why] of cases) assert.strictEqual(R.updaterHandles(f), want, why);
+});
+
+test("حيث يعمل المحدِّث: **لا سؤالَ ولا شبكةَ** في الفحص الدوريّ", async () => {
+  let fetched = 0;
+  const m = mem();
+  const a = fakeVs({ answer: 0 });
+  const r = await R.checkForUpdate(a.vscode, m, deps({
+    updater: true, fetchManifest: async () => { fetched++; return { version: "2.0.0" }; },
+  }));
+  assert.strictEqual(fetched, 0, "لا شبكةَ من الإشعار");
+  assert.strictEqual(a.st.info.length, 0, "لا سؤالَ إذنٍ ولا خبرَ ثانٍ");
+  assert.strictEqual(m.get(R.CONSENT_KEY), undefined, "ولا يُسجَّل جوابٌ لم يُسأل");
+  assert.strictEqual(m.get(R.LAST_CHECK_KEY), undefined, "ولا يُحسب فحصًا");
+  assert.deepStrictEqual(a.st.ran, [], "ولا يُشغَّل فحصُ المحدِّث بلا طلب");
+  assert.deepStrictEqual(r, { checked: false, newer: false, version: null, delegated: true });
+});
+
+test("حيث يعمل المحدِّث: الطلبُ اليدويُّ يحيل إلى فحصه، ولو سبق رفضُ الإذن", async () => {
+  let fetched = 0;
+  const m = mem({ [R.CONSENT_KEY]: false });
+  const a = fakeVs();
+  const r = await R.checkForUpdate(a.vscode, m, deps({
+    updater: true, force: true, fetchManifest: async () => { fetched++; return { version: "2.0.0" }; },
+  }));
+  assert.deepStrictEqual(a.st.ran, ["update.checkForUpdate"], "فحصُ المحدِّث نفسِه (أمرُ VS Code المدمج)");
+  assert.deepStrictEqual(r, { checked: false, newer: false, version: null, delegated: true });
+  assert.strictEqual(fetched, 0);
+  assert.strictEqual(a.st.info.length + a.st.warn.length, 0, "النتيجةُ بلسان المحدِّث لا بخبرٍ ثانٍ");
+});
+
+test("أمرُ المحدِّث يتعذّر ⇒ يمضي الطلبُ اليدويُّ إلى الإشعار ولا يُترَك بلا جواب", async () => {
+  const m = mem({ [R.CONSENT_KEY]: true });
+  const a = fakeVs({ commandFails: true, answer: 1 });
+  const r = await R.checkForUpdate(a.vscode, m, deps({ updater: true, force: true }));
+  assert.strictEqual(r.checked, true, "مضى إلى الإشعار");
+  assert.strictEqual(a.st.info[0], R.COPY.available("2.0.0", "1.0.0"));
+});
+
+test("سؤالُ الإذن لا يَعِد بمحدِّثٍ: يُرى حيث لا محدِّث وحدَه", () => {
+  assert.ok(!/ويندوز|المحدِّث/.test(R.COPY.ask), "سؤالُ الإذن يَعِد بمحدِّث: " + R.COPY.ask);
+});
+
+test("حيث يعمل المحدِّث: الطلبُ اليدويُّ لا يسأل الإذنَ قبل الإحالة", async () => {
+  const m = mem();
+  const a = fakeVs({ answer: 0 });
+  await R.checkForUpdate(a.vscode, m, deps({ updater: true, force: true }));
+  assert.strictEqual(a.st.info.length, 0, "سُئل الإذنُ قبل الإحالة إلى المحدِّث");
+  assert.strictEqual(m.get(R.CONSENT_KEY), undefined);
+});
+
+test("أمرُ المحدِّث يتعذّر ولم يُسأل الإذنُ بعد ⇒ يُسأل كما في ماك ولينكس", async () => {
+  const a = fakeVs({ commandFails: true });
+  await R.checkForUpdate(a.vscode, mem(), deps({ updater: true, force: true }));
+  assert.strictEqual(a.st.info[0], R.COPY.ask);
+});
+
+test("النافذةُ البعيدة لا تفحص دوريًّا، ويُجاب فيها الطلبُ اليدويّ", async () => {
+  let fetched = 0;
+  const m = mem({ [R.CONSENT_KEY]: true });
+  const a = fakeVs({ answer: 1 });
+  const fm = async () => { fetched++; return { version: "2.0.0" }; };
+  await R.checkForUpdate(a.vscode, m, deps({ remote: true, fetchManifest: fm }));
+  assert.strictEqual(fetched, 0, "نافذةٌ بعيدةٌ فحصت دوريًّا");
+  assert.strictEqual(a.st.info.length, 0);
+  await R.checkForUpdate(a.vscode, m, deps({ remote: true, force: true, fetchManifest: fm }));
+  assert.strictEqual(fetched, 1, "الطلبُ اليدويُّ في نافذةٍ بعيدةٍ بلا جواب");
+  assert.strictEqual(a.st.info[0], R.COPY.available("2.0.0", "1.0.0"));
+});
+
+// الحقائقُ من بيئة التشغيل: ‏`vscode` مزيّف، وproduct.json يُقرأ من appRoot وحدَه.
+function envVs({ uiKind = 1, remoteName, mode, appRoot = "/app" } = {}) {
+  return {
+    UIKind: { Desktop: 1, Web: 2 },
+    env: { uiKind, remoteName, appRoot },
+    workspace: {
+      getConfiguration: (section) => ({
+        get: (key) => (section === "update" && key === "mode" ? mode : undefined),
+      }),
+    },
+  };
+}
+const productAt = (product) => (root) => {
+  if (root !== "/app") throw new Error("ENOENT " + root);
+  return product;
+};
+
+test("‏updaterActive يجمع الحقائقَ من بيئة التشغيل", () => {
+  const feed = productAt({ updateUrl: "https://example.invalid/u" });
+  const cases = [
+    [envVs(), feed, "win32", true, "من البيئة: ويندوز مكتبيّ بتغذية"],
+    [envVs({ mode: "none" }), feed, "win32", false, "من البيئة: `update.mode` ‏none يُقرأ من قسم update"],
+    [envVs({ mode: "manual" }), feed, "win32", true, "من البيئة: manual"],
+    [envVs({ uiKind: 2 }), feed, "win32", false, "من البيئة: واجهةُ الويب"],
+    [envVs({ remoteName: "ssh-remote" }), feed, "win32", false, "من البيئة: نافذةٌ بعيدة"],
+    [envVs({ appRoot: "/elsewhere" }), feed, "win32", false, "من البيئة: product.json يتعذّر ⇒ الإشعار"],
+    [envVs(), productAt({ updateUrl: null }), "win32", false, "من البيئة: منتجٌ بلا تغذية"],
+    [envVs(), feed, "darwin", false, "من البيئة: ماك"],
+  ];
+  for (const [vs, read, platform, want, why] of cases) {
+    assert.strictEqual(R.updaterActive(vs, read, platform), want, why);
+  }
 });

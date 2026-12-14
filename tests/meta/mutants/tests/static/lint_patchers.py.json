@@ -4534,6 +4534,36 @@
     "guard": "python tests/static/lint_patchers.py"
   },
   {
+    "id": "upd03-context-never-set",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "extensions/mihrab-welcome/extension.js",
+    "old": "\n  syncUpdaterContext();\n\n",
+    "new": "\n\n",
+    "expect": "مفتاحُ السياق لا يُكتب عند الإقلاع",
+    "why": "[UPD-03] مفتاحُ السياق لا يُكتب عند الإقلاع: الأمرُ لا يُخفى إلّا بعد تغيير `update.mode`."
+  },
+  {
+    "id": "upd03-remote-dropped",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "extensions/mihrab-welcome/extension.js",
+    "old": "    remote: Boolean(vscode.env.remoteName),\n",
+    "new": "",
+    "expect": "لا «remote: Boolean(vscode.env.remoteName),»",
+    "why": "[UPD-03] بلا حقيقة «بعيد» تفحص النافذةُ البعيدةُ دوريًّا من الخادم: خبرٌ ثانٍ فوق محدِّث ويندوز المحلّيّ، وسؤالُ إذنٍ على كلّ خادم."
+  },
+  {
+    "id": "upd03-wiring-dropped",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "extensions/mihrab-welcome/extension.js",
+    "old": "    updater: updaterActive(),\n",
+    "new": "",
+    "expect": "لا «updater: updaterActive(),»",
+    "why": "[UPD-03] منطقُ التنحّي في الوحدة سليمٌ ولا يُمرَّر إليها: مستخدمُ ويندوز يرى خبرَين لإصدارٍ واحد."
+  },
+  {
     "id": "url-literal-in-welcome",
     "file": "extensions/mihrab-welcome/extension.js",
     "old": "const DOWNLOAD_URL = URLS.download_page;",
@@ -4632,6 +4662,16 @@
     "why": "[URL-01] ‏`repository.url` في امتدادٍ نصًّا: نسخةٌ ثانيةٌ من المستودع تنحرف صامتة.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "upd03-palette-shown",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "extensions/mihrab-welcome/package.json",
+    "old": "\"when\": \"!mihrab.updaterActive\"",
+    "new": "\"when\": \"true\"",
+    "expect": "أمرُ الفحص لا يُخفى من لوحة الأوامر",
+    "why": "[UPD-03] أمرُنا يبقى في لوحة الأوامر بجانب «التحقّق من التحديثات»، ويصمت حين ينزّل المحدِّثُ أو ينتظر إعادةَ التشغيل."
   },
   {
     "id": "web-ext-browser-field-dropped",

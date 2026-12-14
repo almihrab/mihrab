@@ -1,0 +1,162 @@
+[
+  {
+    "id": "upd03-any-os",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "  if (!f || f.platform !== \"win32\" || ",
+    "new": "  if (!f || ",
+    "expect": "ماك بلا محدِّث",
+    "why": "[UPD-03] الإشعارُ يتنحّى في ماك ولينكس أيضًا، ولا محدِّثَ فيهما: لا خبرَ بإصدارٍ جديد."
+  },
+  {
+    "id": "upd03-ask-promises-updater",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": " عنك شيئًا** ولا يُنزِّل شيئًا تلقائيًّا.\",",
+    "new": " عنك شيئًا** ولا يُنزِّل شيئًا تلقائيًّا. (في ويندوز يتولّى المحدِّثُ نفسُه التحديث.)\",",
+    "expect": "سؤالُ الإذن يَعِد بمحدِّث",
+    "why": "[UPD-03] سؤالُ الإذن يُرى اليومَ حيث لا محدِّثَ وحدَه (ماك ولينكس، وويندوز بـ`none`): وعدٌ بمحدِّثٍ فيه كذب."
+  },
+  {
+    "id": "upd03-await-dropped",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "      await vscode.commands.executeCommand(UPDATER_CHECK_CMD);\n",
+    "new": "      vscode.commands.executeCommand(UPDATER_CHECK_CMD);\n",
+    "expect": "مضى إلى الإشعار",
+    "why": "[UPD-03] بلا `await` يُرفض الأمرُ خارج `try` فلا يمضي إلى الإشعار: الطلبُ اليدويُّ بلا جواب."
+  },
+  {
+    "id": "upd03-desktop-check",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "f.platform !== \"win32\" || f.desktop !== true || f.remote",
+    "new": "f.platform !== \"win32\" || f.remote",
+    "expect": "الويب",
+    "why": "[UPD-03] `updaterHandles` لا ينظر في المكتب: الويبُ بتغذيةٍ يُحسب محدِّثًا."
+  },
+  {
+    "id": "upd03-desktop-fact",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "    desktop: vscode.env.uiKind === vscode.UIKind.Desktop,\n",
+    "new": "    desktop: true,\n",
+    "expect": "من البيئة: واجهةُ الويب",
+    "why": "[UPD-03] واجهةُ الويب تُحسب مكتبيّة: يصمت الإشعارُ حيث لا محدِّث."
+  },
+  {
+    "id": "upd03-empty-feed",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "  if (typeof f.updateUrl !== \"string\" || f.updateUrl === \"\") return false;\n",
+    "new": "  if (f.updateUrl == null) return false;\n",
+    "expect": "تغذيةٌ فارغة",
+    "why": "[UPD-03] `updateUrl` فارغٌ يُحسب محدِّثًا، والمحدِّثُ لا يعمل بلا رابط: يصمت الإشعارُ بلا بديل."
+  },
+  {
+    "id": "upd03-mode-key",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "getConfiguration(\"update\").get(\"mode\")",
+    "new": "getConfiguration(\"update\").get(\"update.mode\")",
+    "expect": "يُقرأ من قسم update",
+    "why": "[UPD-03] مفتاحٌ مكتوبٌ خطأً يُقرأ `undefined` فيُحسب «افتراضيًّا»: من عطّل المحدِّثَ بـ`none` لا محدِّثَ له ولا إشعار."
+  },
+  {
+    "id": "upd03-mode-none-ignored",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "  return f.updateMode !== \"none\";\n",
+    "new": "  return true;\n",
+    "expect": "عطّله المستخدم",
+    "why": "[UPD-03] مستخدمٌ عطّل المحدِّثَ بـ`update.mode` ‏`none` يبقى بلا محدِّثٍ ولا إشعار: لا خبرَ بإصدارٍ جديدٍ أبدًا."
+  },
+  {
+    "id": "upd03-no-fallback",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "      // يمضي إلى الإشعار.\n",
+    "new": "      return { checked: false, newer: false, version: null, delegated: true };\n",
+    "expect": "مضى إلى الإشعار",
+    "why": "[UPD-03] أمرُ المحدِّث يتعذّر فيبقى الطلبُ اليدويُّ بلا جواب: صمتُ الطلب إهمال."
+  },
+  {
+    "id": "upd03-periodic-runs-updater",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "    if (!force) return { checked: false, newer: false, version: null, delegated: true };\n",
+    "new": "",
+    "expect": "ولا يُشغَّل فحصُ المحدِّث بلا طلب",
+    "why": "[UPD-03] الفحصُ الدوريُّ عند الإقلاع يشغّل فحصَ المحدِّث فوق جدوله هو، فيُفحَص مرّتين."
+  },
+  {
+    "id": "upd03-product-path",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "    product = readProduct(vscode.env.appRoot);\n",
+    "new": "    product = readProduct(process.cwd());\n",
+    "expect": "من البيئة: ويندوز مكتبيّ بتغذية",
+    "why": "[UPD-03] product.json يُطلب من غير مجلّد التطبيق فلا يوجد: المحدِّثُ لا يُرى، والخبرُ مكرَّرٌ على ويندوز."
+  },
+  {
+    "id": "upd03-remote-ignored",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "f.desktop !== true || f.remote) return false;",
+    "new": "f.desktop !== true) return false;",
+    "expect": "خادمٍ بعيد",
+    "why": "[UPD-03] امتدادٌ في نافذةٍ بعيدةٍ يرى منصّةَ الخادم ومنتجَه لا جهازَ المستخدم: خادمٌ ويندوزيٌّ بتغذيةٍ يُحسب محدِّثًا، فيصمت الطلبُ اليدويُّ ولا محدِّثَ يجيبه."
+  },
+  {
+    "id": "upd03-remote-manual-blocked",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "  if (remote && !force) return",
+    "new": "  if (remote) return",
+    "expect": "الطلبُ اليدويُّ في نافذةٍ بعيدةٍ بلا جواب",
+    "why": "[UPD-03] الطلبُ اليدويُّ في نافذةٍ بعيدةٍ يُبتلع: صمتُ الطلب إهمال."
+  },
+  {
+    "id": "upd03-remote-periodic",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "  if (remote && !force) return { checked: false, newer: false, version: null };\n",
+    "new": "",
+    "expect": "نافذةٌ بعيدةٌ فحصت دوريًّا",
+    "why": "[UPD-03] النافذةُ البعيدةُ تفحص دوريًّا من الخادم: خبرٌ ثانٍ فوق محدِّث ويندوز، وسؤالُ إذنٍ على كلّ خادم."
+  },
+  {
+    "id": "upd03-updater-ignored",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "  if (updater) {\n",
+    "new": "  if (false) {\n",
+    "expect": "لا شبكةَ من الإشعار",
+    "why": "[UPD-03] الإشعارُ لا يعرف المحدِّث: مستخدمُ ويندوز يُسأل الإذنَ ويرى خبرًا ثانيًا لإصدارٍ ينزّله المحدِّث أصلًا."
+  },
+  {
+    "id": "upd03-wrong-command",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "const UPDATER_CHECK_CMD = \"update.checkForUpdate\";",
+    "new": "const UPDATER_CHECK_CMD = \"mihrab.checkForUpdate\";",
+    "expect": "أمرُ VS Code المدمج",
+    "why": "[UPD-03] الإحالةُ إلى أمر الإشعار نفسِه لا إلى المحدِّث: يستدعي نفسَه ولا يفحص شيئًا."
+  }
+]

@@ -3,7 +3,14 @@
  * إخبارٌ بالإصدارات حيث لا محدِّث [ON-04] — وحدةٌ نقيّةُ المنطق.
  *
  * ‏[UPD-02b] المحدِّثُ يعمل اليومَ في نسخة ويندوز المكتبيّة وحدها (تغذيةُ محرابٍ وشروطُ رقعة 038)،
- * ويبقى معطَّلًا في ماك ولينكس؛ فما يلي تاريخُ القرار وحالُ المنصّتين. وتنحّي الإشعار في ويندوز [UPD-03].
+ * ويبقى معطَّلًا في ماك ولينكس؛ فما يلي تاريخُ القرار وحالُ المنصّتين.
+ *
+ * ‏[UPD-03] **وحيث يعمل المحدِّث يتنحّى الإشعار**: لا سؤالَ إذنٍ ولا فحصَ دوريّ، فلا يرى المستخدمُ
+ * خبرَين لإصدارٍ واحد؛ ويُخفى أمرُ الفحص من لوحة الأوامر لصالح «التحقّق من التحديثات» في VS Code.
+ * ويعود الإشعارُ إن عطّل المستخدمُ المحدِّثَ (‏`update.mode` = ‏`none`)، كما في ماك ولينكس. أمّا
+ * `manual` فيُسكت الاثنين معًا: لا جديدَ إلّا بطلبٍ من المستخدم، وهو ما اختاره.
+ * والنافذةُ البعيدة (‏SSH وWSL) لا تفحص دوريًّا: الامتدادُ فيها يجري على الخادم، والمحدِّثُ
+ * والنوافذُ المحلّيّةُ على جهاز المستخدم تتولّى الخبر.
  *
  * ## لماذا
  * `updateUrl: null` تعطيلٌ **مقصودٌ ومبرَّر**: المحدِّثُ المورَّثُ كان يستبدل محرابًا بـVSCodium
@@ -26,11 +33,15 @@ const LAST_NOTIFIED_KEY = "mihrab.release.lastNotified";
 /** أقلُّ فاصلٍ بين فحصَين — الأخبارُ لا تتغيّر كلَّ ساعة، والشبكةُ ليست مجّانيّةً للمستخدم. */
 const MIN_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const LAST_CHECK_KEY = "mihrab.release.lastCheck";
+/** أمرُ المحدِّث المدمج: يفحص ويعرض نتيجتَه بنفسه [UPD-03]. */
+const UPDATER_CHECK_CMD = "update.checkForUpdate";
+/** مفتاحُ سياقٍ يُخفي أمرَ الفحص من لوحة الأوامر حيث يعمل المحدِّث (‏package.json) [UPD-03]. */
+const UPDATER_CONTEXT_KEY = "mihrab.updaterActive";
 
 const COPY = {
   ask:
     "أتأذن لمحراب بفحصِ وجود إصدارٍ أحدث؟ يقرأ ملفَّ إصداراتٍ واحدًا على موقع محراب، **ولا يُرسِل" +
-    " عنك شيئًا** ولا يُنزِّل شيئًا تلقائيًّا. (في ويندوز يتولّى المحدِّثُ نفسُه التحديث، وفي ماك ولينكس لا محدِّثَ تلقائيًّا.)",
+    " عنك شيئًا** ولا يُنزِّل شيئًا تلقائيًّا.",
   askYes: "نعم، افحص",
   askNo: "لا، شكرًا",
   available: (v, cur) => `صدر محرابٌ ${v} (عندك ${cur}).`,
@@ -67,6 +78,53 @@ function evaluateManifest(manifest, current) {
   return { newer: compareVersions(v, current) > 0, version: v };
 }
 
+/**
+ * هل يتولّى المحدِّثُ المدمجُ أمرَ الإصدارات هنا؟ [UPD-03] **دالّةٌ نقيّة** — الحقائقُ تُجمَع في
+ * نقطة الدخول وتُمرَّر.
+ *
+ * نعم إن اجتمعت كلُّها: ويندوز، ونسخةٌ مكتبيّةٌ محلّيّة (امتدادٌ يجري على خادمٍ بعيدٍ يرى منصّةَ
+ * الخادم ومنتجَه، لا جهازَ المستخدم الذي يجري عليه المحدِّث)، و`updateUrl` في product.json،
+ * و`update.mode` غيرُ `none`. و`manual` و`start` محدِّثٌ أيضًا: المستخدمُ اختار متى يُسأل.
+ *
+ * حدٌّ معلوم: محدِّثٌ عطّل نفسَه بلا `update.mode` (‏‎--disable-updates‎ أو بناءٌ بلا `commit`) لا
+ * يُرى من هنا، فلا محدِّثَ ولا إشعار. «التحقّق من التحديثات» حينها يقول إنّه معطَّل.
+ *
+ * @param {{platform?:string, desktop?:boolean, remote?:boolean, updateUrl?:unknown, updateMode?:unknown}} f
+ * @returns {boolean}
+ */
+function updaterHandles(f) {
+  if (!f || f.platform !== "win32" || f.desktop !== true || f.remote) return false;
+  if (typeof f.updateUrl !== "string" || f.updateUrl === "") return false;
+  return f.updateMode !== "none";
+}
+
+/**
+ * حقائقُ `updaterHandles` من بيئة التشغيل [UPD-03]. القراءةُ هنا لا في نقطة الدخول كي تُختبَر
+ * بـ`vscode` مزيّف: مفتاحُ إعدادٍ مكتوبٌ خطأً يُقرأ `undefined` فيُحسب «افتراضيًّا»، فيصمت الإشعارُ
+ * عند من عطّل المحدِّث. وتُقرأ عند كلّ فحص: تغييرُ `update.mode` لا ينتظر إعادةَ تشغيل.
+ *
+ * @param {*} vscode
+ * @param {(appRoot:string) => any} readProduct يقرأ product.json من مجلّد التطبيق. يرمي إن تعذّر،
+ *   فلا محدِّثَ يُعرَف ويعمل الإشعار (خبران خيرٌ من لا خبر).
+ * @param {string} platform ‏`process.platform`.
+ * @returns {boolean}
+ */
+function updaterActive(vscode, readProduct, platform) {
+  let product = null;
+  try {
+    product = readProduct(vscode.env.appRoot);
+  } catch {
+    product = null;
+  }
+  return updaterHandles({
+    platform,
+    desktop: vscode.env.uiKind === vscode.UIKind.Desktop,
+    remote: Boolean(vscode.env.remoteName),
+    updateUrl: product && product.updateUrl,
+    updateMode: vscode.workspace.getConfiguration("update").get("mode"),
+  });
+}
+
 /** هل حان وقتُ فحصٍ جديد؟ (فاصلٌ أدنى — لا فحصَ في كلّ إقلاع). */
 function isDue(lastCheckMs, nowMs) {
   return !lastCheckMs || nowMs - lastCheckMs >= MIN_INTERVAL_MS;
@@ -83,10 +141,28 @@ function isDue(lastCheckMs, nowMs) {
  * @param {string} deps.downloadUrl
  * @param {number} deps.now طابعُ الوقت (يُمرَّر ولا يُقرأ هنا — فتُختبَر الدالّةُ حتميًّا).
  * @param {boolean} [deps.force] تجاوزُ الفاصل الزمنيّ (استدعاءٌ يدويّ من لوحة الأوامر).
- * @returns {Promise<{checked:boolean, newer:boolean, version:string|null}>}
+ * @param {boolean} [deps.updater] المحدِّثُ المدمجُ يتولّى الأمرَ هنا (‏`updaterActive`) [UPD-03].
+ * @param {boolean} [deps.remote] نافذةٌ بعيدة: لا فحصَ دوريّ منها [UPD-03].
+ * @returns {Promise<{checked:boolean, newer:boolean, version:string|null, delegated?:boolean}>}
  */
 async function checkForUpdate(vscode, memento, deps) {
-  const { fetchManifest, currentVersion, downloadUrl, now, force } = deps;
+  const { fetchManifest, currentVersion, downloadUrl, now, force, updater, remote } = deps;
+  // ‏[UPD-03] النافذةُ البعيدة لا تفحص دوريًّا: الامتدادُ فيها على الخادم، والخبرُ من جهاز المستخدم
+  // (محدِّثُ ويندوز أو النافذةُ المحلّيّة)، وإلّا خبران وسؤالُ إذنٍ على كلّ خادم. والطلبُ اليدويُّ يُجاب.
+  if (remote && !force) return { checked: false, newer: false, version: null };
+  if (updater) {
+    // ‏[UPD-03] المحدِّثُ يفحص وينزّل بنفسه: لا سؤالَ ولا شبكةَ من هنا، ولا خبرَ ثانٍ للإصدار نفسِه.
+    if (!force) return { checked: false, newer: false, version: null, delegated: true };
+    // والأمرُ اليدويّ مُخفًى من لوحة الأوامر هنا (‏UPDATER_CONTEXT_KEY)؛ فإن بلغ أحدًا أحال إلى
+    // فحص المحدِّث، ونتيجتُه بلسانه. وفحصُ المحدِّث يصمت إن لم يكن خاملًا (يُنزِّل أو ينتظر
+    // إعادةَ التشغيل) — وتلك حالٌ يعرضها هو في شارة الإعدادات. وإن رمى الأمرُ مضى الإشعار.
+    try {
+      await vscode.commands.executeCommand(UPDATER_CHECK_CMD);
+      return { checked: false, newer: false, version: null, delegated: true };
+    } catch {
+      // يمضي إلى الإشعار.
+    }
+  }
   let consent = memento ? memento.get(CONSENT_KEY) : undefined;
   if (consent === undefined) {
     // **الإذنُ يُطلَب مرّةً، ويُحترَم رفضُه.** ولا يُسأل ثانيةً في كلّ إقلاع.
@@ -133,11 +209,15 @@ async function checkForUpdate(vscode, memento, deps) {
 module.exports = {
   checkForUpdate,
   evaluateManifest,
+  updaterHandles,
+  updaterActive,
   compareVersions,
   isDue,
   CONSENT_KEY,
   LAST_NOTIFIED_KEY,
   LAST_CHECK_KEY,
   MIN_INTERVAL_MS,
+  UPDATER_CHECK_CMD,
+  UPDATER_CONTEXT_KEY,
   COPY,
 };
