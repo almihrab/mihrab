@@ -331,6 +331,12 @@
       }
     ],
     "menus": {
+      "commandPalette": [
+        {
+          "command": "mihrab.checkForUpdate",
+          "when": "!mihrab.updaterActive"
+        }
+      ],
       "editor/context": [
         {
           "command": "mihrab.copyForSharing",

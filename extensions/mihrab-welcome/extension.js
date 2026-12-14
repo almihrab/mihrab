@@ -1,9 +1,11 @@
 // @ts-check
 "use strict";
 // امتداد ترحيب محراب (الطبقة 1): جولاتُ الترحيب العربيّة، وحرّاسُ الاتّجاه والحافظة وأسماء الملفّات،
-// والمساعدةُ داخل المحرّر، واستيرادُ إعدادات VS Code، وخبرُ الإصدار الأحدث.
+// والمساعدةُ داخل المحرّر، واستيرادُ إعدادات VS Code، وإشعارُ الإصدارات.
 
 const vscode = require("vscode");
+const fs = require("fs");
+const path = require("path");
 const unicodeGuard = require("./unicode-guard.js");
 const bidiGuard = require("./bidi-guard.js");
 const bidiDecorate = require("./bidi-decorate.js");
@@ -39,7 +41,8 @@ const SHOW_TERMINAL_NOTICE_CMD = terminalNotice.SHOW_AGAIN_CMD;
 const SHOW_DIFF_NOTICE_CMD = diffNotice.SHOW_AGAIN_CMD;
 // [BS-02] تبديلُ عرضِ أسماء محارف الاتّجاه — «سمِّ الشيءَ لتُمكِّن من الفعل».
 const TOGGLE_BIDI_MARKERS_CMD = bidiDecorate.TOGGLE_CMD;
-// [ON-04] فحصُ إصدارٍ أحدث يدويًّا — لا محدِّثَ في ماك ولينكس [UPD-02b]، والخبرُ يصل الجميع.
+// [ON-04] فحصُ إصدارٍ أحدث يدويًّا — لا محدِّثَ في ماك ولينكس [UPD-02b]، وفي ويندوز يُخفى ما دام
+// المحدِّثُ يعمل، و«التحقّق من التحديثات» في VS Code مكانَه [UPD-03].
 const CHECK_UPDATE_CMD = "mihrab.checkForUpdate";
 // [BS-04] «انسخ للنشر»: يلفّ كلَّ سطرٍ بعزلٍ اتّجاهيّ كي يُعرَض خارج محرابٍ
 // بالترتيب نفسِه. المعرّفُ مصدرُه الوحدةُ لا نصٌّ مكرَّر.
@@ -160,6 +163,11 @@ function activate(context) {
     vscode.commands.registerCommand(OPEN_HELP_CMD, () => helpPanel.open()),
     // [ON-04] الفحصُ اليدويّ يتجاوز الفاصلَ الزمنيّ ويقول نتيجتَه دائمًا (صمتُ الطلب إهمال).
     vscode.commands.registerCommand(CHECK_UPDATE_CMD, () => checkRelease(true)),
+    // [UPD-03] ويُخفى من لوحة الأوامر حيث يعمل المحدِّث: «التحقّق من التحديثات» يتبع حالتَه الحقيقيّة
+    // (‏«أعد التشغيل للتحديث» مثلًا)، وأمرُنا يصمت حين لا يكون المحدِّثُ خاملًا. ويُعاد بتغيير الإعداد.
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (e.affectsConfiguration("update.mode")) syncUpdaterContext();
+    }),
     // [BS-04] بابا الحافظة. **الخروجُ أمرٌ صريح** فكلفتُه صفرٌ لمن لا يطلبه.
     vscode.commands.registerCommand(COPY_SAFE_CMD, () => clipboard.copyForSharing(vscode)),
     vscode.commands.registerCommand(STRIP_ISO_CMD, () => clipboard.stripIsolatesCommand(vscode))
@@ -181,8 +189,10 @@ function activate(context) {
     showProblemsCommand: SHOW_PROBLEMS_CMD,
   });
 
+  syncUpdaterContext();
+
   // [ON-04] فحصٌ خفيفٌ عند الإقلاع — **بإذنٍ صريحٍ**، وبفاصلٍ يوميّ، وبلا إرسالِ شيءٍ عن
-  // المستخدم. غيابُ المحدِّث قرارٌ سليم؛ غيابُ الخبر ليس كذلك.
+  // المستخدم. غيابُ المحدِّث قرارٌ سليم؛ غيابُ الخبر ليس كذلك. ويتنحّى حيث يعمل المحدِّث [UPD-03].
   //
   // **ولا يُطلَب الإذنُ في أوّل إقلاع.** أوّلُ ثانيةٍ في محرابٍ تحمل الجولةَ وإنذارَ الإطارات
   // الصفراء؛ وطلبُ إذنِ شبكةٍ يزاحمها يُرفَض **بالعادة لا بالقرار** — ورفضٌ مخزَّنٌ لا يُسأل
@@ -190,6 +200,16 @@ function activate(context) {
   const sessions = (context.globalState.get(SESSIONS_KEY) || 0) + 1;
   void context.globalState.update(SESSIONS_KEY, sessions);
   if (sessions >= MIN_SESSIONS_BEFORE_ASK) void checkRelease(false).catch(() => {});
+}
+
+/** يقرأ product.json من مجلّد التطبيق — حقيقةُ «في المنتج تغذيةُ تحديث» [UPD-03]. */
+function readProductJson(appRoot) {
+  return JSON.parse(fs.readFileSync(path.join(appRoot, "product.json"), "utf8"));
+}
+
+/** ‏[UPD-03] هل يتولّى المحدِّثُ المدمجُ الأمرَ هنا؟ تُقرأ عند كلّ فحص (‏`releaseNotice.updaterActive`). */
+function updaterActive() {
+  return releaseNotice.updaterActive(vscode, readProductJson, process.platform);
 }
 
 /**
@@ -207,6 +227,8 @@ async function checkRelease(force) {
     downloadUrl: DOWNLOAD_URL,
     now: Date.now(),
     force,
+    updater: updaterActive(),
+    remote: Boolean(vscode.env.remoteName),
     fetchManifest: async () => {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), RELEASES_TIMEOUT_MS);
@@ -218,6 +240,12 @@ async function checkRelease(force) {
       }
     },
   });
+}
+
+/** [UPD-03] مفتاحُ السياق الذي يُخفي أمرَ الفحص من لوحة الأوامر حيث يعمل المحدِّث. */
+function syncUpdaterContext() {
+  void Promise.resolve(vscode.commands.executeCommand("setContext", releaseNotice.UPDATER_CONTEXT_KEY,
+    updaterActive())).catch(() => {});
 }
 
 function deactivate() {}

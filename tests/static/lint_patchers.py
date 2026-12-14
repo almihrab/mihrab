@@ -5734,6 +5734,24 @@ def _welcome_ext():
     assert "CONSENT_KEY" in _rnsrc and "askNo" in _rnsrc, \
         "فحصُ الإصدارات بلا إذنٍ صريح — يناقض موقفَ محرابٍ من التتبّع [ON-04]"
     assert "checkForUpdate" in js, "فحصُ الإصدارات غيرُ موصولٍ في نقطة الدخول [ON-04]"
+    # ‏[UPD-03] وحيث يعمل المحدِّث يتنحّى الإشعار: منطقُه في الوحدة ويحرسه wave3.test.js، والوصلُ هنا.
+    # بلاه يرى مستخدمُ ويندوز سؤالَ إذنٍ وخبرًا ثانيًا لإصدارٍ ينزّله المحدِّثُ أصلًا.
+    for _needle in ("updater: updaterActive(),", "remote: Boolean(vscode.env.remoteName),",
+                    "releaseNotice.updaterActive(vscode, readProductJson, process.platform)",
+                    'path.join(appRoot, "product.json")',
+                    'executeCommand("setContext", releaseNotice.UPDATER_CONTEXT_KEY',
+                    'e.affectsConfiguration("update.mode")'):
+        assert _needle in js, f"الإشعارُ لا يعرف المحدِّث: لا «{_needle}» في extension.js [UPD-03]"
+    # والمفتاحُ يُكتب عند الإقلاع أيضًا، لا عند تغيير الإعداد وحدَه.
+    assert js.count("syncUpdaterContext();") >= 2, \
+        "مفتاحُ السياق لا يُكتب عند الإقلاع: أمرُ الفحص لا يُخفى إلّا بعد تغيير update.mode [UPD-03]"
+    # وأمرُ الفحص يُخفى من لوحة الأوامر حيث يعمل المحدِّث، بالمفتاح نفسِه الذي تكتبه الوحدة.
+    _rn_key = re.search(r'UPDATER_CONTEXT_KEY = "([^"]+)"', _rnsrc)
+    assert _rn_key, "release-notice.js بلا UPDATER_CONTEXT_KEY [UPD-03]"
+    _palette = [m for m in pkg.get("contributes", {}).get("menus", {}).get("commandPalette", [])
+                if m.get("command") == "mihrab.checkForUpdate"]
+    assert [m.get("when") for m in _palette] == ["!" + _rn_key.group(1)], \
+        f"أمرُ الفحص لا يُخفى من لوحة الأوامر حيث يعمل المحدِّث (‏when: {[m.get('when') for m in _palette]}) [UPD-03]"
 
     # (١س) [DX-03] اختصاراتٌ **محايدةٌ للتخطيط**: حرفٌ لاتينيٌّ في اختصارٍ لا يوجد على
     #      لوحةٍ عربيّة — والاختصارُ الذي لا يُعثَر عليه اختصارٌ غيرُ موجود.
