@@ -5,7 +5,7 @@
     python tests/docs/same_guard.py [المرجع]        (الافتراضيّ: HEAD) ⇐ شجرة العمل
 
 يستخرج من المرجع ومن شجرة العمل ما يقرؤه `check_site.py` (‏`site/` و`tests/` و`build/` و`docs/`
-و`product-overrides/` و`README.md`) إلى مجلّدين مؤقّتين، ويشغّل الحارسَ في كلٍّ منهما، ويشترط:
+و`product-overrides/` و`patches/` و`README.md` و`urls.json` و`upstream.json` و`.gitattributes`) إلى مجلّدين مؤقّتين، ويشغّل الحارسَ في كلٍّ منهما، ويشترط:
 أن يكون أخضرَ في الطرفين، وأن يتساوى **عددُ الفحوص المُقيَّمة وبصمتُها** — وإلّا سمّى المفاتيحَ
 (وسمَ الفحص أو أوّلَ رسالته) التي تغيّر عددُها.
 
@@ -32,8 +32,11 @@ for _s in (sys.stdout, sys.stderr):
     except Exception:  # noqa: BLE001
         pass
 
+# و`patches` و`upstream.json`: صفحةُ سياسة التوقيع تربط إليهما، و[SIGN-05] يتحقّق أنّ كلَّ رابطٍ إلى المستودع يجد هدفَه.
+# فإن ربطت الوثيقةُ إلى مسارٍ آخر فأضِفه هنا وفي `test_check_site_nobuild.py`: وإلّا احمرّ الحارسُ هنا
+# برسالة «لا يجد» والهدفُ موجودٌ في المستودع.
 PATHS = ("site", "tests", "build", "docs", "product-overrides", "urls.json", "README.md",
-         ".gitattributes")
+         ".gitattributes", "patches", "upstream.json")
 BANNER = re.compile(r"\((\d+) فحصًا مُقيَّمًا · البصمة ([0-9a-f]{12})\)")
 
 

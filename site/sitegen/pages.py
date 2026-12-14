@@ -511,11 +511,45 @@ def build_download():
 
         + '<section class="section dl-verify"><h2>تحقّق ممّا نزّلت</h2>'
           '<p class="sub">بصمةُ SHA-256 لكلّ ملفٍّ منشورةٌ في الجدول أعلاه. قارِنها '
-          'بما نزّلتَه قبل التنصيب — تطابقُها يثبت أنّ الملفّ وصلك كما غادرَنا.</p>'
+          'بما نزّلتَه قبل التنصيب — تطابقُها يثبت أنّ الملفّ وصلك كما غادرَنا. '
+          'وما سنوقّعه حين يبدأ التوقيع، ومن يوقّعه، وكيف تتحقّق منه في <a href="../code-signing-policy/">'
+          'سياسة توقيع الشيفرة <span lang="en" dir="ltr">(Code signing policy)</span></a>.</p>'
           '<pre><code>%s</code></pre></section>' % _verify_snippet()
 
         + '<section class="section"><h2>المتطلّبات</h2>'
           '<div class="table-wrap"><table><tbody>%s</tbody></table></div></section>' % reqs
+
+        # ── «إزالةُ التثبيت» [SIGN-05] ──
+        # شرطُ SignPath: ما له مثبِّتٌ له مزيل. والمزيلُ يحذف مجلّدَ التطبيق وحده، فإعداداتُك
+        # وامتداداتُك تبقى — وهذا ما يريده من يعيد التثبيت، ويفاجئ من يظنّ أنّه أزال كلَّ شيء.
+        # فالصفحةُ تقول أين تبقى. والأسماءُ من `product-overrides/product.json`: ‏`nameShort` (مجلّدُ
+        # الإعدادات)، و`dataFolderName` (الامتدادات)، و`nameLong` (‏`.app` ماك)، و`applicationName`
+        # (حزمةُ لينكس)، و`win32NameVersion` مع « (User)» (اسمُه في قائمة تطبيقات ويندوز: يضيفها بناءُ
+        # المنبع لمثبِّت المستخدم، والاسمُ العربيّ لم يصل إليها بعد — مؤجَّلٌ من INS-01). ويقارنها
+        # حارسُ [SIGN-05] به صفًّا صفًّا. والنسخةُ المحمولةُ بلا مجلّد `data` فبياناتُها حيث بياناتُ المثبَّتة.
+        # و`.vscode-oss-shared` (‏`sharedDataFolderName`) اسمٌ من Code - OSS نفسِه لم يغيّره أحدٌ في
+        # السلسلة، فيكتب فيه كلُّ محرّرٍ مبنيٍّ عليه: لا يُطلب حذفُه مطلقًا.
+        + '<section class="section dl-uninstall"><h2>إزالة التثبيت</h2>'
+          '<p class="sub">المزيلُ يحذف محرابًا نفسَه ولا يحذف إعداداتِك وامتداداتِك: تبقى لتجدها إن '
+          'أعدتَ التثبيت. ولحذفها احذف مجلّدَيها بعد الإزالة.</p>'
+          '<div class="table-wrap"><table><tbody>'
+          '<tr><th>ويندوز</th><td>افتح <b>الإعدادات ← التطبيقات ← التطبيقات المثبّتة</b> (في ويندوز 10: '
+          '«التطبيقات والميزات»)، وابحث عن <code dir="ltr">Mihrab (User)</code>، ثمّ افتح قائمةَ النقاط الثلاث بجانبه واختر «إلغاء التثبيت». '
+          'والإعداداتُ في <code dir="ltr">%APPDATA%\\Mihrab</code>، والامتداداتُ في '
+          '<code dir="ltr">%USERPROFILE%\\.mihrab</code>: الصق المسارَ في شريط عنوان المستكشف.</td></tr>'
+          '<tr><th>ماك</th><td>انقل <code>محراب.app</code> إلى سلّة المهملات. والإعداداتُ في '
+          '<code dir="ltr">~/Library/Application Support/Mihrab</code>، والامتداداتُ في '
+          '<code dir="ltr">~/.mihrab</code>.</td></tr>'
+          '<tr><th>لينكس</th><td>أزِله بمدير الحزم (<code dir="ltr">sudo apt remove mihrab</code> أو '
+          '<code dir="ltr">sudo dnf remove mihrab</code>). والإعداداتُ في '
+          '<code dir="ltr">~/.config/Mihrab</code>، والامتداداتُ في <code dir="ltr">~/.mihrab</code>.</td></tr>'
+          '<tr><th>النسخةُ المحمولة</th><td>حزمةُ <code>zip</code> لويندوز و<code>tar.gz</code> للينكس بلا '
+          'مزيل: احذف مجلّدَها. وإعداداتُها وامتداداتُها في المواضع نفسِها أعلاه.</td></tr>'
+          '</tbody></table></div>'
+          '<p><b>انتبه:</b> في مجلّد المستخدم أيضًا <code dir="ltr">.vscode-oss-shared</code> '
+          '(<code dir="ltr">%USERPROFILE%\\.vscode-oss-shared</code> على ويندوز، و'
+          '<code dir="ltr">~/.vscode-oss-shared</code> على ماك ولينكس)، يكتب فيه كلُّ محرّرٍ مبنيٍّ على '
+          'Code - OSS، ومنها VSCodium. لا تحذفه إن بقي على جهازك محرّرٌ منها.</p></section>'
 
         + '<section class="section"><h2>الخصوصيّة</h2>'
           '<p>محراب لا يجمع قياسَ استعمالٍ ولا يرسل تقاريرَ أعطالٍ تلقائيّة. نسخةُ ويندوز وحدها '

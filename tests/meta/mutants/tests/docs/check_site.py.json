@@ -11,6 +11,17 @@
     "sec": "s32_and05_boot_numbers"
   },
   {
+    "id": "sign05-entity-raw",
+    "file": "docs/سياسة-توقيع-الشيفرة.md",
+    "old": "| `Copyright © <السنة> The Mihrab contributors — MIT License` |",
+    "new": "| Copyright © &lt;السنة&gt; The Mihrab contributors — MIT License |",
+    "expect": "هُرِّب مرّتين",
+    "why": "[SIGN-05] كيانُ &lt; في نثر الوثيقة: يعرضه GitHub «<» والموقعُ نصًّا حرفيًّا «&lt;السنة&gt;».",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s52_sign05_policy_page"
+  },
+  {
     "id": "identity-docs-url-unbuilt",
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py",
@@ -2203,6 +2214,94 @@
     "why": "‏`<div …/>` يبقى مفتوحًا في HTML: الأقسامُ كلُّها داخل `.sr-only` ثمّ يمحوها أوّلُ ترشيح."
   },
   {
+    "id": "sign05-portable-no-delete",
+    "file": "site/sitegen/pages.py",
+    "old": "مزيل: احذف مجلّدَها. ",
+    "new": "مزيل. ",
+    "expect": "احذف مجلّدَها",
+    "why": "[SIGN-05] صفُّ النسخة المحمولة لا يقول ما يفعله القارئ: يذكر الحزمتين ولا خطوةَ إزالة.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s52_sign05_policy_page"
+  },
+  {
+    "id": "sign05-shared-warning-gone",
+    "file": "site/sitegen/pages.py",
+    "old": "          '<p><b>انتبه:</b> في مجلّد المستخدم أيضًا <code dir=\"ltr\">.vscode-oss-shared</code> '\n          '(<code dir=\"ltr\">%USERPROFILE%\\\\.vscode-oss-shared</code> على ويندوز، و'\n          '<code dir=\"ltr\">~/.vscode-oss-shared</code> على ماك ولينكس)، يكتب فيه كلُّ محرّرٍ مبنيٍّ على '\n          'Code - OSS، ومنها VSCodium. لا تحذفه إن بقي على جهازك محرّرٌ منها.</p></section>'\n",
+    "new": "          '</section>'\n",
+    "expect": "vscode-oss-shared",
+    "why": "[SIGN-05] تحذيرُ .vscode-oss-shared مخفيٌّ أو محذوف: من يحذف كلَّ ما يبدأ بـ.vscode يمسح بياناتِ محرّرٍ آخر.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s52_sign05_policy_page"
+  },
+  {
+    "id": "sign05-uninstall-linux-gone",
+    "file": "site/sitegen/pages.py",
+    "old": "          '<code dir=\"ltr\">~/.config/Mihrab</code>، والامتداداتُ في <code dir=\"ltr\">~/.mihrab</code>.</td></tr>'\n",
+    "new": "          '<code dir=\"ltr\">~/.config/mihrab</code>، والامتداداتُ في <code dir=\"ltr\">~/.mihrab</code>.</td></tr>'\n",
+    "expect": "لا يذكر",
+    "why": "[SIGN-05] فقرةُ الإزالة على لينكس باسم مجلّدٍ لا يكتبه البناء (‏nameShort ‏Mihrab بحرفٍ كبير).",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s52_sign05_policy_page"
+  },
+  {
+    "id": "sign05-uninstall-mac-ext-gone",
+    "file": "site/sitegen/pages.py",
+    "old": "          '<code dir=\"ltr\">~/Library/Application Support/Mihrab</code>، والامتداداتُ في '\n          '<code dir=\"ltr\">~/.mihrab</code>.</td></tr>'\n",
+    "new": "          '<code dir=\"ltr\">~/Library/Application Support/Mihrab</code>.</td></tr>'\n",
+    "expect": "صفُّ ماك",
+    "why": "[SIGN-05] صفُّ ماك بلا مجلّد الامتدادات، والمسارُ نفسُه باقٍ في صفّ لينكس: فحصُ القسم كلِّه كان يمرّ.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s52_sign05_policy_page"
+  },
+  {
+    "id": "sign05-uninstall-section-gone",
+    "file": "site/sitegen/pages.py",
+    "old": "<section class=\"section dl-uninstall\"><h2>إزالة التثبيت</h2>",
+    "new": "<section class=\"section dl-uninstall\"><h2>الإزالة</h2>",
+    "expect": "بلا قسم",
+    "why": "[SIGN-05] قسمُ «إزالة التثبيت» باسمٍ آخر أو محذوف: من يبحث عن المزيل لا يجده.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s52_sign05_policy_page"
+  },
+  {
+    "id": "sign05-uninstall-win-arabic-name",
+    "file": "site/sitegen/pages.py",
+    "old": "وابحث عن <code dir=\"ltr\">Mihrab (User)</code>",
+    "new": "وابحث عن <code>محراب</code>",
+    "expect": "صفُّ ويندوز",
+    "why": "[SIGN-05] اسمُ التطبيق في قائمة ويندوز «محراب» وهو يظهر هناك «Mihrab (User)»: من يبحث لا يجده.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s52_sign05_policy_page"
+  },
+  {
+    "id": "sign05-uninstall-win-path",
+    "file": "site/sitegen/pages.py",
+    "old": "<code dir=\"ltr\">%APPDATA%\\\\Mihrab</code>",
+    "new": "<code dir=\"ltr\">%LOCALAPPDATA%\\\\Programs\\\\Mihrab</code>",
+    "expect": "صفُّ ويندوز",
+    "why": "[SIGN-05] صفُّ ويندوز يدلّ على مجلّد التطبيق بدل مجلّد الإعدادات: يحذفه المزيلُ أصلًا، والإعداداتُ تبقى.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s52_sign05_policy_page"
+  },
+  {
+    "id": "sign05-verify-link-gone",
+    "file": "site/sitegen/pages.py",
+    "old": "          'وما سنوقّعه حين يبدأ التوقيع، ومن يوقّعه، وكيف تتحقّق منه في <a href=\"../code-signing-policy/\">'\n          'سياسة توقيع الشيفرة <span lang=\"en\" dir=\"ltr\">(Code signing policy)</span></a>.</p>'\n",
+    "new": "          'وما سنوقّعه حين يبدأ التوقيع، ومن يوقّعه، وكيف تتحقّق منه في سياسة توقيع الشيفرة.</p>'\n",
+    "expect": "لا تحيل",
+    "why": "[SIGN-05] «تحقّق ممّا نزّلت» تذكر السياسة بلا رابط: التذييلُ وحده يُبقي الفحصَ العامّ أخضر.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s52_sign05_policy_page"
+  },
+  {
     "id": "site-chords-not-canonical",
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py",
@@ -2254,6 +2353,83 @@
     "why": "[W404] أصولُ صفحة 404 تصير من الجذر (`/assets/…`): من أصل `app.mihrab.dev` تُحلّ على حمولة الورشة حيث لا `assets/`، فتصل الصفحةُ عارية.",
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "sign05-attribution-early",
+    "file": "site/sitegen/signing.py",
+    "old": "    return bool(SITE.get(\"signing\", {}).get(\"attribution\"))\n",
+    "new": "    return True\n",
+    "expect": "ادّعاءٌ قبل",
+    "why": "[SIGN-05] سطرُ النسبة يُنشر وsigning.attribution مطفأ: «توقيعٌ مجّانيٌّ من SignPath» والإصداراتُ غيرُ موقَّعة.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s52_sign05_policy_page"
+  },
+  {
+    "id": "sign05-en-title-gone",
+    "file": "site/sitegen/signing.py",
+    "old": "        + '<p class=\"sub\"><span lang=\"en\" dir=\"ltr\">%s</span></p>' % html.escape(EN_TITLE)\n",
+    "new": "",
+    "expect": "بلا عبارة",
+    "why": "[SIGN-05] صفحةُ السياسة بلا عبارة «Code signing policy»: المراجعُ لا يجدها حيث يصل.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s52_sign05_policy_page"
+  },
+  {
+    "id": "sign05-h1-english",
+    "file": "site/sitegen/signing.py",
+    "old": "        '<h1>%s</h1>' % html.escape(TITLE)\n",
+    "new": "        '<h1>%s</h1>' % html.escape(EN_TITLE)\n",
+    "expect": "عنوانها العربيّ",
+    "why": "[SIGN-05] صفحةُ السياسة بعنوانٍ إنجليزيّ وحده: الموقعُ عربيٌّ والعنوانُ العربيّ غائب.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s52_sign05_policy_page"
+  },
+  {
+    "id": "sign05-links-raw",
+    "file": "site/sitegen/signing.py",
+    "old": "    body_md = repo_links(render_urls(body))\n",
+    "new": "    body_md = render_urls(body)\n",
+    "expect": "روابطُ غيرُ مطلقةٍ",
+    "why": "[SIGN-05] روابطُ الوثيقة النسبيّة تُنشر كما هي: ‎../patches/‎ يقود على الموقع إلى 404.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s52_sign05_policy_page"
+  },
+  {
+    "id": "sign05-section-dropped",
+    "file": "site/sitegen/signing.py",
+    "old": "    body_md = repo_links(render_urls(body))\n",
+    "new": "    body_md = repo_links(render_urls(body)).split(\"\\n## أمن الوصول\")[0]\n",
+    "expect": "غائبٌ عن الصفحة",
+    "why": "[SIGN-05] المولِّدُ يُسقط ما بعد قسمٍ من الوثيقة: الصفحةُ تختلف عمّا في المستودع.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s52_sign05_policy_page"
+  },
+  {
+    "id": "sign05-tail-shown",
+    "file": "site/sitegen/signing.py",
+    "old": "    body = body.rsplit(\"\\n---\\n\", 1)[0]\n",
+    "new": "",
+    "expect": "ذيلُ الوثيقة",
+    "why": "[SIGN-05] ذيلُ الوثيقة يُنشر: «---» نصًّا حرفيًّا وملاحظةُ «عدّلها في المستودع» لزائر الموقع.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s52_sign05_policy_page"
+  },
+  {
+    "id": "sign05-tree-blob-swapped",
+    "file": "site/sitegen/signing.py",
+    "old": "\"tree\" if rel.endswith(\"/\") else \"blob\"",
+    "new": "\"blob\" if rel.endswith(\"/\") else \"tree\"",
+    "expect": "لا يجد",
+    "why": "[SIGN-05] روابطُ المستودع بنوعٍ معكوس: ‏tree لملفٍّ وblob لمجلّد، فيقود المراجعَ إلى صفحةٍ خاطئة.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s52_sign05_policy_page"
   },
   {
     "id": "min01-js-drops-code-line",
@@ -2564,6 +2740,28 @@
     "why": "[OUT-03] موردٌ من مستودعٍ آخر على مضيف Pages المشترك: المضيفُ يطابق فكان أخضر في كلّ صفحةٍ غيرِ ‎404‎ (أمسكه ضلعُ [W404] ③ في 404.html وحدها لاشتراك القالب).",
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "sign05-footer-en-dropped",
+    "file": "site/sitegen/templates.py",
+    "old": "\"سياسة توقيع الشيفرة\", \"Code signing policy\"),",
+    "new": "\"سياسة توقيع الشيفرة\"),",
+    "expect": "بلا رابطٍ إلى سياسة التوقيع",
+    "why": "[SIGN-05] الرابطُ بالعربيّة وحدها: عبارةُ «Code signing policy» بنصّها غائبةٌ عن الصفحة الأولى.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s52_sign05_policy_page"
+  },
+  {
+    "id": "sign05-footer-link-gone",
+    "file": "site/sitegen/templates.py",
+    "old": "        (\"{base}/code-signing-policy/\", \"سياسة توقيع الشيفرة\", \"Code signing policy\"),\n",
+    "new": "",
+    "expect": "بلا رابطٍ إلى سياسة التوقيع",
+    "why": "[SIGN-05] التذييلُ بلا رابط السياسة: الصفحةُ الأولى بلا العبارة التي يبحث عنها مراجعُ SignPath.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s52_sign05_policy_page"
   },
   {
     "id": "split-gen-cycle-lazy",

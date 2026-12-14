@@ -8,7 +8,7 @@
     … --builds <ن>                                       بناءاتُ كلّ طرف (الافتراضيّ 8، والأدنى 2)
 
 ١) **كلُّ طرفٍ يُبنى في مجلّدٍ مؤقّتٍ ليس فيه غيرُ مدخلات الموقع** (‏`INPUTS`: ‏`site/`، و`urls.json`
-   ومحمِّلُه — منهما أصلُ الموقع وأصلُ المحرِّر): المرجعُ بـ`git archive`، وشجرةُ العمل بنسخ ما
+   ومحمِّلُه — منهما أصلُ الموقع وأصلُ المحرِّر —، و`release-notes/`، ووثيقةُ سياسة التوقيع): المرجعُ بـ`git archive`، وشجرةُ العمل بنسخ ما
    يراه git فيها (متتبَّعًا أو جديدًا غيرَ مُهمَل). فمولِّدٌ يقرأ يومًا من خارجها ينكسر بصوتٍ في
    الطرفين، لا يقارن مدخلاتٍ مختلفةً والأداةُ لا تدري.
 ٢) **كلُّ طرفٍ يُبنى ثماني مرّاتٍ في بيئاتٍ متباينة** ويُشترط تطابقُها: بذورُ تجزئةٍ مختلفة
@@ -42,8 +42,9 @@ for _s in (sys.stdout, sys.stderr):
 
 ROOT = next((str(p) for p in pathlib.Path(os.path.abspath(__file__)).parents if (p / "upstream.json").is_file()), None) or sys.exit(f"upstream.json غير موجود فوق {__file__}")  # جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
 BUILDS = 8
-# مدخلاتُ البناء: ‏`site/` وعناوينُ المشروع (‏`sitegen/data.py` يقرؤها من `build/lib/urls.py`).
-INPUTS = ("site", "urls.json", "build/lib/urls.py", "release-notes")
+# مدخلاتُ البناء: ‏`site/` وعناوينُ المشروع (‏`sitegen/data.py` يقرؤها من `build/lib/urls.py`)، ووثيقةُ
+# سياسة التوقيع (‏`sitegen/signing.py` يولّد منها `/code-signing-policy/` [SIGN-05]).
+INPUTS = ("site", "urls.json", "build/lib/urls.py", "release-notes", "docs/سياسة-توقيع-الشيفرة.md")
 MIN_BUILDS = 2
 
 
