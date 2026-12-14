@@ -269,7 +269,9 @@ def s51_upd01_update_feed(c):
             if p[0] == "win" and p[2] == "setup":
                 want["stable/win32/%s/user/latest.json" % p[1]] = dict(
                     common, url=assets_root + str(a.get("file")), sha256hash=a.get("sha256"))
-            elif p[0] == "win" and p[2] == "zip":
+            # ‏[UPD-02b] كلُّ نسخةٍ لم يثبّتها Inno تطلب `archive/` (رقعةُ 038)، ولو لم يُنشر لمعماريّتها
+            # أرشيف: نسخةُ arm64 المنقولةُ مجلّدًا كانت تجد ‎404‎.
+            if p[0] == "win":
                 want["stable/win32/%s/archive/latest.json" % p[1]] = dict(common, url=URLS["download_page"])
             elif p[0] == "linux":
                 want["stable/linux/%s/latest.json" % p[1]] = dict(common, url=URLS["download_page"])
@@ -290,6 +292,17 @@ def s51_upd01_update_feed(c):
                   % rel_path)
             check(str(feed.get("url") or "").startswith("https://"),
                   lambda: "%s:url ليس https [UPD-01]" % rel_path)
+            # ‏[UPD-02b] رقعةُ 038 ترفض مثبِّتًا خارج `updateDownloadPrefix` (‏`downloads`): أصولٌ منشورةٌ
+            # من مستودعٍ آخر تُرفَض عند كلّ مستخدمٍ صامتًا إلّا من السجلّ.
+            check(str(feed.get("url") or "").startswith(URLS["downloads"]),
+                  lambda: "%s:url خارجَ بادئة downloads (%s) — يرفضه المحدِّث [UPD-02b]"
+                  % (rel_path, URLS["downloads"]))
+            # وما بعد البادئة وسمٌ ثمّ ملفٌّ بحروف رقعة 038، بلا مقطعٍ من نقاطٍ وحدها يطبّعه WHATWG.
+            _rest = str(feed.get("url") or "")[len(URLS["downloads"]):].split("/")
+            check(len(_rest) == 2 and all(re.fullmatch(r"[A-Za-z0-9._+-]+", p) and p.strip(".") != ""
+                                          for p in _rest),
+                  lambda: "%s:url ما بعد البادئة %r ليس وسمًا ثمّ ملفًّا تقبله رقعةُ 038 [UPD-02b]"
+                  % (rel_path, "/".join(_rest)))
         for k, v in sorted(want[rel_path].items()):
             check(feed.get(k) == v, lambda: "%s:%s = %r لا %r [UPD-01]" % (rel_path, k, feed.get(k), v))
         check(set(feed) == set(want[rel_path]),

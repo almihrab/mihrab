@@ -2046,7 +2046,7 @@ def _built_locale():
         "defaultLocale ليس ar في المخرَج (خبز/هوية فشل)"
 
 
-@check("product.json المبنيّ: «حدِّث» لا يجلب المنبع (المُحدِّث معطَّل + روابطُ محراب)")
+@check("product.json المبنيّ: «حدِّث» لا يجلب المنبع (المحدِّث لمحرابٍ في ويندوز ومعطَّلٌ في غيرها + روابطُ محراب)")
 def _built_update_identity():
     """
     ⚠️ العطبُ الذي أبلغه المستخدم يعيش في **المشحون** لا في ملفّ التجاوزات: التجاوزُ
@@ -2059,7 +2059,21 @@ def _built_update_identity():
     assert os.path.isfile(pj), "لا product.json مبنيّ"
     prod = json.load(open(pj, encoding="utf-8"))
     upd = prod.get("updateUrl")
-    assert not upd, f"المُحدِّث فعّال: updateUrl={upd} — «حدِّث» سيستبدل محرابًا بالمنبع"
+    # ‏[UPD-02b] في نسخة ويندوز المكتبيّة المحدِّثُ حيٌّ ووجهتاه ما في urls.json **حرفًا**: تغذيةٌ أخرى
+    # تثبّت غيرَ محراب، وبادئةٌ أخرى ترفض كلَّ تحديثٍ صامتًا (رقعةُ 038). وفي ماك ولينكس معطَّل.
+    # بالمخرَج لا بالمضيف: ‏`MIHRAB_DIST_ROOT` قد يشير إلى بناءٍ لمنصّةٍ أخرى.
+    # ومشغِّلُ ويندوز نفسُه (‏`<nameShort>.exe`) شاهدٌ ثانٍ: مجلّدٌ أُعيدت تسميتُه بعد التغليف يبقى ويندوزيًّا.
+    is_win = (os.path.basename(os.path.normpath(DIST)).startswith("VSCode-win32-")
+              or os.path.isfile(os.path.join(DIST, str(prod.get("nameShort") or "") + ".exe")))
+    if is_win:
+        urls = _urls_mod()
+        want = {"updateUrl": urls.get("update_feed"), "updateDownloadPrefix": urls.get("downloads")}
+        got = {k: prod.get(k) for k in want}
+        assert got == want, f"المحدِّثُ في ويندوز لا يشير إلى محراب: {got} لا {want} [UPD-02b]"
+    else:
+        assert not upd, f"المحدِّث فعّالٌ خارج ويندوز: updateUrl={upd} — ماك بلا توقيعٍ ولينكس يفتح صفحةً [UPD-02b]"
+        pfx = prod.get("updateDownloadPrefix")
+        assert not pfx, f"updateDownloadPrefix خارج ويندوز: {pfx!r} [UPD-02b]"
     # روابطُ الهويّة التي نملكها. (‏keyboardShortcutsUrl*/documentation المتروكةُ عمدًا
     # توثيقُ المحرّر نفسِه لا هويّةُ منتجٍ منافس — تُستثنى صراحةً لا صمتًا.)
     owned = ("downloadUrl", "reportIssueUrl", "licenseUrl", "requestFeatureUrl",
@@ -2215,6 +2229,8 @@ def _web_arabized():
     # إعادة فرض الهويّة (ط-0ز) كانت مربوطةً بالمكتبيّ وحدَه. وكان هذا الفحصُ أخضرَ
     # عليهما لأنّه لم يسألهما — يفحص اسمًا ولغةً ويسكت عن وجهةِ التنزيل.
     assert prod.get("updateUrl") in (None, "null"),         f"updateUrl في الويب ليس null: {prod.get('updateUrl')!r} — تحديثٌ يجرّ منبعًا"
+    assert not prod.get("updateDownloadPrefix"), (
+        f"updateDownloadPrefix في الويب: {prod.get('updateDownloadPrefix')!r} — مفتاحُ ويندوز تسرّب [UPD-02b]")
     _sdl = str(prod.get("serverDownloadUrlTemplate") or "")
     assert not any(k in _sdl.lower() for k in ("vscodium", "microsoft")), (
         f"serverDownloadUrlTemplate يشير إلى المنبع: {_sdl[:90]} — "

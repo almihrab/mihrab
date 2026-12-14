@@ -138,5 +138,35 @@
     "why": "[UPD-01] إصدارٌ من أربعة أجزاءٍ يُقبل: ‏normalizeVersion يحذف الرابعَ فتحديثٌ يختلف فيه وحدَه لا يراه أحد.",
     "guardFile": "tests/docs/test_update_feed.py",
     "guard": "python tests/docs/test_update_feed.py"
+  },
+  {
+    "id": "upd02b-arm64-archive-missing",
+    "guardFile": "tests/docs/test_update_feed.py",
+    "guard": "python tests/docs/test_update_feed.py",
+    "file": "site/sitegen/update.py",
+    "old": "        if m:\n            put(\"%s/win32/%s/archive/latest.json\"",
+    "new": "        elif m and m.group(2) == \"zip\":\n            put(\"%s/win32/%s/archive/latest.json\"",
+    "expect": "UPD-01/paths",
+    "why": "[UPD-02b] تغذيةُ الأرشيف لمن له أرشيفٌ منشورٌ وحدَه: نسخةُ arm64 التي لم يثبّتها Inno تطلب `archive/` فتجد ‎404‎."
+  },
+  {
+    "id": "upd02b-segment-check-off",
+    "guardFile": "tests/docs/test_update_feed.py",
+    "guard": "python tests/docs/test_update_feed.py",
+    "file": "site/sitegen/update.py",
+    "old": "                if not _SEGMENT.fullmatch(seg) or seg in (\".\", \".\" * 2):",
+    "new": "                if False:",
+    "expect": "UPD-01/bad-file-space",
+    "why": "[UPD-02b] مثبِّتٌ اسمُه بمسافةٍ أو بالعربيّة يُكتب في التغذية: رقعةُ 038 ترفضه عند كلّ مستخدمٍ صامتًا إلّا من السجلّ."
+  },
+  {
+    "id": "upd02b-segment-dot-allowed",
+    "guardFile": "tests/docs/test_update_feed.py",
+    "guard": "python tests/docs/test_update_feed.py",
+    "file": "site/sitegen/update.py",
+    "old": "                if not _SEGMENT.fullmatch(seg) or seg in (\".\", \".\" * 2):",
+    "new": "                if not _SEGMENT.fullmatch(seg):",
+    "expect": "UPD-01/bad-base-dot",
+    "why": "[UPD-02b] وسمٌ `.` يمرّ: يطبّعه WHATWG فيختلف `href` عن الرابط، ويُرفض التحديث."
   }
 ]

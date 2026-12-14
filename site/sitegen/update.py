@@ -31,10 +31,13 @@
 ما يُكتَب:
 - مثبِّتُ ويندوز للمستخدم (‏`win-<arch>-setup`) ⇐ `win32/<arch>/user/` برابط الأصل وبصمته:
   يُنزَّل ويُثبَّت.
-- أرشيفُ ويندوز (‏`win-<arch>-zip`) ⇐ `win32/<arch>/archive/`: المحدِّثُ يفتح `url` في المتصفّح ولا
-  ينزّل، فالرابطُ صفحةُ التنزيل. (وأرشيفٌ فُكّ تحت `Program Files` كان يطلب `msi/` فيجد ‎404‎؛ رقعةُ 038 [UPD-02a] تعامله أرشيفًا.)
+- أرشيفُ ويندوز ⇐ `win32/<arch>/archive/` **لكلّ معماريّةٍ لها أصلٌ لويندوز**، مثبِّتًا كان أو أرشيفًا:
+  المحدِّثُ يفتح `url` في المتصفّح ولا ينزّل، فالرابطُ صفحةُ التنزيل. ولا يُشترط أرشيفٌ منشور: رقعةُ 038
+  [UPD-02a] تعدّ أرشيفًا كلَّ نسخةٍ لم يثبّتها Inno (‏`isInnoSetupInstall`) — مجلّدٌ نُسخ من نسخةٍ مثبَّتة،
+  أو أرشيفٌ قديم — وكانت نسخةُ arm64 من هذا الصنف تطلب `archive/` فتجد ‎404‎ لأنّ لا أرشيفَ لها [UPD-02b].
 - لينكس ⇐ `linux/<arch>/`: المحدِّثُ يفتح `downloadUrl` من product.json إن وُجد (وهو صفحةُ التنزيل)،
-  وإلّا `url`؛ فيُكتب `url` صفحةَ التنزيل أيضًا لا حزمةً بعينها.
+  وإلّا `url`؛ فيُكتب `url` صفحةَ التنزيل أيضًا لا حزمةً بعينها. وتُكتب ولا يقرؤها محرابٌ اليوم:
+  ‏`updateUrl` فارغٌ في لينكس [UPD-02b]، فتبقى جاهزةً إن شُغِّل المحدِّثُ فيه.
 - ماك: **لا شيء**. ‏Squirrel.Mac لا يقبل تطبيقًا غيرَ موقَّع، فتغذيةٌ له وعدٌ لا يُوفى؛ يبقى إشعارُ
   الإصدار [ON-04].
 
@@ -51,6 +54,9 @@ _XYZ = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
 _UTC = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})Z")
 _WIN = re.compile(r"win-(x64|arm64)-(setup|zip)")
 _LINUX = re.compile(r"linux-(x64|arm64)-[a-z0-9]+")
+# ما بعد بادئة الأصول في رابط المثبِّت: وسمٌ ثمّ ملفّ، بحروف رقعة 038 [UPD-02a] نفسِها، ولا مقطعَ
+# من نقطةٍ أو نقطتين (يطبّعه WHATWG فيختلف `href` عن الرابط). غيرُ ذلك يرفضه المحدِّثُ عند كلّ مستخدمٍ صامتًا.
+_SEGMENT = re.compile(r"[A-Za-z0-9._+-]+")
 # معرّفٌ لويندوز أو لينكس لا يطابق ما سبق يُفشل البناء: تجاهلُه يترك منصّةً بلا تغذيةٍ صامتًا،
 # وتسميتُه كما هي تخطئ ما يطلبه المحدِّث (‏`process.arch`: ‏`arm` لا `armhf`).
 _KNOWN_FAMILY = re.compile(r"(win|linux)-.*")
@@ -124,9 +130,13 @@ def build_feeds(releases, download_page):
                 raise UpdateFeedError("قاعدةُ الأصول ليست https: %r" % root)
             if not a.get("file"):
                 raise UpdateFeedError("%s بلا `file`" % aid)
+            for seg in (root_base.strip("/"), a["file"]):
+                if not _SEGMENT.fullmatch(seg) or seg in (".", "." * 2):
+                    raise UpdateFeedError("%s: ‏%r ليس مقطعًا تقبله رقعةُ 038 (وسمٌ ثمّ ملفٌّ بـ[A-Za-z0-9._+-])"
+                                          " — يُرفض التحديثُ عند كلّ مستخدم [UPD-02b]" % (aid, seg))
             put("%s/win32/%s/user/latest.json" % (QUALITY, m.group(1)),
                 dict(base, url=root + a["file"], sha256hash=a["sha256"]))
-        elif m:
+        if m:
             put("%s/win32/%s/archive/latest.json" % (QUALITY, m.group(1)), dict(base, url=download_page))
         else:
             m = _LINUX.fullmatch(aid)

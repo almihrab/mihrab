@@ -107,5 +107,6 @@ HKEY_CURRENT_USER\Software\Policies\Mihrab\Mihrab
 | `ExtensionGalleryServiceUrl` | — | عنوانُ سوق الامتدادات، بدلًا من Open VSX |
 | `TelemetryLevel` | `telemetry.telemetryLevel` | مستوى القياس |
 | `EnableFeedback` | `telemetry.feedback.enabled` | أدواتُ الإبلاغ والملاحظات |
+| `UpdateMode` | `update.mode` | تحديثُ محراب نفسِه، في ويندوز وحدَه: `none` يعطّله، و`manual` لا يبحث إلّا حين يطلب المستخدم، و`start` يبحث عند الإقلاع وحدَه، و`default` (الافتراضيّ) يبحث دوريًّا |
 
-وفي القوالب كذلك سياساتٌ للدردشة والوكلاء وCopilot. محرابٌ لا يشحن Copilot، فلا أثرَ لأكثرها. و`UpdateMode` حاضرةٌ ولا أثرَ لها: محرابٌ لا يبحث عن تحديثاتٍ تلقائيًّا.
+وفي القوالب كذلك سياساتٌ للدردشة والوكلاء وCopilot. محرابٌ لا يشحن Copilot، فلا أثرَ لأكثرها. و`UpdateMode` لا أثرَ لها في ماك ولينكس: لا محدِّثَ فيهما. وإشعارُ الإصدارات في امتداد الترحيب لا يعمل إلّا بإذن المستخدم، ولا تحكمه هذه السياسة.

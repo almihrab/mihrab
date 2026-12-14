@@ -105,6 +105,12 @@ BAD_MANIFESTS = [
     (_asset(0, sha256=None), "no-sha"),
     (_asset(0, sha256="A" * 64), "sha-upper"),
     (_asset(0, file=None), "no-file"),
+    (_asset(0, file="M win-x64-setup.exe"), "file-space"),
+    (_asset(0, file="محراب-setup.exe"), "file-arabic"),
+    (_asset(0, file="M%20setup.exe"), "file-percent"),
+    (_asset(0, file="." * 2), "file-dotdot"),
+    (_with(base="v1/v2/"), "base-two-segments"),
+    (_with(base="./"), "base-dot"),
     (_asset(3, id="linux-armhf-deb"), "unknown-arch"),
     (_asset(0, id="win-ia32-setup"), "unknown-arch"),
     (_asset(1, id="win-x64-msi"), "unknown-kind"),
@@ -141,7 +147,8 @@ def main():
         feeds = {}
         fails.append("[UPD-01/ok] المانيفستُ السليمُ رُفض: %s" % e)
     want_paths = {"stable/win32/x64/user/latest.json", "stable/win32/x64/archive/latest.json",
-                  "stable/win32/arm64/user/latest.json", "stable/linux/x64/latest.json"}
+                  "stable/win32/arm64/user/latest.json", "stable/win32/arm64/archive/latest.json",
+                  "stable/linux/x64/latest.json"}
     if feeds and set(feeds) != want_paths:
         fails.append("[UPD-01/paths] %s، والمتوقَّع %s" % (sorted(feeds), sorted(want_paths)))
     u = feeds.get("stable/win32/x64/user/latest.json", {})
@@ -151,6 +158,9 @@ def main():
         fails.append("[UPD-01/user-feed] %r" % u)
     if feeds and feeds.get("stable/linux/x64/latest.json", {}).get("url") != PAGE:
         fails.append("[UPD-01/linux-page] %r" % feeds.get("stable/linux/x64/latest.json"))
+    # ‏[UPD-02b] أرشيفُ arm64 بلا أصلِ أرشيف: نسخةٌ لم يثبّتها Inno تطلبه، فيُكتب برابط الصفحة.
+    if feeds and feeds.get("stable/win32/arm64/archive/latest.json", {}).get("url") != PAGE:
+        fails.append("[UPD-02b/arm64-archive] %r" % feeds.get("stable/win32/arm64/archive/latest.json"))
     if build_feeds(_with(version=None), PAGE) != {}:
         fails.append("[UPD-01/empty] إصدارٌ فارغٌ كتب تغذية")
 
@@ -164,7 +174,7 @@ def main():
             continue
         fails.append("[UPD-01/bad-%s] قُبل وكُتبت %d تغذية، والمتوقَّع الرفض" % (tag, len(got)))
 
-    total = len(TIMES) + len(BAD_TIMES) + len(BAD_MANIFESTS) + 6
+    total = len(TIMES) + len(BAD_TIMES) + len(BAD_MANIFESTS) + 7
     if fails:
         print("❌ %d حالةً خاطئة من %d:" % (len(fails), total))
         for f in fails:

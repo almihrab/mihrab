@@ -351,6 +351,16 @@ if [[ -f "$_OVERRIDES_SRC" ]]; then
   "$PY_BIN" "$ROOT/build/lib/urls.py" render "$_OVERRIDES_SRC" "$OVERRIDES" \
     || { echo "❌ تعذّر تصييرُ عناوين الهويّة من urls.json [URL-02]" >&2; exit 1; }
 fi
+# ‏[UPD-02b] مفتاحا المحدِّث لنسخة ويندوز المكتبيّة وحدها (‏product.win32.json): يُصيَّران على كلّ
+# منصّة — فرمزٌ تالفٌ يُفشل بناءَ لينكس أيضًا لا ويندوزَ وحده — ولا يُدمَجان إلّا في `apply_win_updater`.
+_WIN_UPDATER_SRC="$ROOT/product-overrides/product.win32.json"
+WIN_UPDATER="$UP/.mihrab-product-win32.json"
+# وما تقابله بوّابةُ الهويّة في المشحون (‏`assert_identity … updater`).
+_UPD_FEED="$(url_get update_feed)" || exit 1
+_UPD_PREFIX="$(url_get downloads)" || exit 1
+rm -f "$WIN_UPDATER"
+"$PY_BIN" "$ROOT/build/lib/urls.py" render "$_WIN_UPDATER_SRC" "$WIN_UPDATER" \
+  || { echo "❌ تعذّر تصييرُ مفتاحَي المحدِّث من urls.json [UPD-02b]" >&2; exit 1; }
 if [[ -f "$OVERRIDES" ]]; then
   log "تطبيق هوية محراب (product.json)"
   # تحقّق أنّ هدف الدمج موجود (prepare.sh يُنتجه)؛ غيابه يعني خللًا في خطوة (ج).
@@ -799,18 +809,42 @@ reforce_identity() {
   mv -f "$_dir/product.json.tmp" "$_dir/product.json"
 }
 
+# ‏[UPD-02b] المحدِّثُ حيٌّ في شجرة ويندوز المكتبيّة وحدها: تغذيةُ محرابٍ على الموقع، وبادئةُ أصول
+# الإصدارات التي تشترطها رقعةُ 038. بعد `reforce_identity` لأنّها تعيد `updateUrl` فارغًا، ولا تُستدعى
+# لشجرة الويب ولا على ماك ولينكس.
+apply_win_updater() {
+  local _dir="$1"
+  [[ -f "$WIN_UPDATER" ]] || { echo "❌ لا مفتاحَي محدِّثٍ مُصيَّرَين ($WIN_UPDATER) [UPD-02b]" >&2; return 1; }
+  log "تشغيلُ المحدِّث في نسخة ويندوز المكتبيّة [UPD-02b]"
+  if ! "$JQ_BIN" -s '.[0] * .[1] | with_entries(select(.key | startswith("_comment") | not))' \
+       "$_dir/product.json" "$WIN_UPDATER" > "$_dir/product.json.tmp"; then
+    rm -f "$_dir/product.json.tmp"
+    echo "❌ فشل دمجُ مفتاحَي المحدِّث [UPD-02b]" >&2; return 1
+  fi
+  mv -f "$_dir/product.json.tmp" "$_dir/product.json"
+}
+
 # بوّابةُ هويّةٍ على أيّ شجرةٍ تُشحَن. تُستدعى للمكتبيّ وللويب، لأنّ «بُني بنجاح»
 # ليس دليلَ «يحمل هويّتَنا» — وقد سقطت الهويّةُ في المشحون مرّتين قبل هذا السطر.
+# والوسيطُ الثالث `updater` لشجرة ويندوز المكتبيّة: المحدِّثُ فيها حيٌّ ووجهتاه **حرفًا** ما في urls.json
+# — فتغذيةٌ أخرى تثبّت غيرَ محراب، وبادئةٌ أخرى ترفض كلَّ تحديثٍ صامتًا [UPD-02b]. وفي غيرها فارغان.
 assert_identity() {
-  local _dir="$1" _label="$2" _n _l _u _s
+  local _dir="$1" _label="$2" _mode="${3:-off}" _n _l _u _p _s
   [[ -f "$_dir/product.json" ]] || return 0
   _n="$("$JQ_BIN" -r '.nameLong // ""' "$_dir/product.json")"
   _l="$("$JQ_BIN" -r '.defaultLocale // ""' "$_dir/product.json")"
   _u="$("$JQ_BIN" -r '.updateUrl // "null"' "$_dir/product.json")"
+  _p="$("$JQ_BIN" -r '.updateDownloadPrefix // "null"' "$_dir/product.json")"
   _s="$("$JQ_BIN" -r '.serverDownloadUrlTemplate // "null"' "$_dir/product.json")"
   [[ "$_n" == "محراب" ]] || { echo "❌ [$_label] هويّةٌ مفقودة: nameLong=$_n" >&2; return 1; }
   [[ "$_l" == "ar"     ]] || { echo "❌ [$_label] اللغةُ الافتراضيّة ليست العربيّة: $_l" >&2; return 1; }
-  [[ "$_u" == "null"   ]] || { echo "❌ [$_label] updateUrl ليس null: $_u" >&2; return 1; }
+  if [[ "$_mode" == "updater" ]]; then
+    [[ "$_u" == "$_UPD_FEED" ]] || { echo "❌ [$_label] updateUrl=$_u لا تغذيةَ محراب ($_UPD_FEED) [UPD-02b]" >&2; return 1; }
+    [[ "$_p" == "$_UPD_PREFIX" ]] || { echo "❌ [$_label] updateDownloadPrefix=$_p لا $_UPD_PREFIX — يُرفض كلُّ تحديث [UPD-02b]" >&2; return 1; }
+  else
+    [[ "$_u" == "null" ]] || { echo "❌ [$_label] updateUrl ليس null: $_u" >&2; return 1; }
+    [[ "$_p" == "null" ]] || { echo "❌ [$_label] updateDownloadPrefix ليس null: $_p [UPD-02b]" >&2; return 1; }
+  fi
   # ‏[URL-02] رمزٌ باقٍ = دمجٌ قرأ التجاوزاتِ خامًا: يصل المستخدمَ `@@…@@` مكانَ عنوان.
   if grep -qE '@@[^@[:space:]]{1,40}@@' "$_dir/product.json"; then
     echo "❌ [$_label] رمزُ عنوانٍ غيرُ مُصيَّر في product.json: $(grep -oE '@@[^@[:space:]]{1,40}@@' "$_dir/product.json" | head -1)" >&2
@@ -821,10 +855,15 @@ assert_identity() {
     *vscodium*|*VSCodium*|*microsoft*|*Microsoft*)
       echo "❌ [$_label] serverDownloadUrlTemplate يشير إلى المنبع: $_s" >&2; return 1 ;;
   esac
-  log "هويّةُ $_label سليمة (nameLong · locale · updateUrl · serverDownloadUrlTemplate · لا رمز)"
+  log "هويّةُ $_label سليمة (nameLong · locale · updateUrl=$_mode · serverDownloadUrlTemplate · لا رمز)"
 }
 
 reforce_identity "$APP_DIR" "المكتبيّ" || exit 1
+APP_UPDATER=off
+if [[ "$IS_WIN" == "yes" ]]; then
+  apply_win_updater "$APP_DIR" || exit 1
+  APP_UPDATER=updater
+fi
 
 # ── (ط-0أ) حقن ترجمة بيانات الامتدادات إلى العربيّة — مساهمة بناء (الطبقة 2) ──
 # يعيد بناء contents.package في ملفّ i18n لحزمة اللغة لكلّ امتداد مدمج (عناوين أوامر/أوصاف
@@ -1180,7 +1219,7 @@ echo "✅ البناء نجح: $LAUNCHER"
 # البناءُ الناجح ليس دليلَ صحّة: الهويّةُ قد تنجو في `$UP/product.json` وتسقط في
 # المشحون (وقد سقطت فعلًا — انظر ط-0ز)، والتعريبُ قد يُخبَز في ملفٍّ لا يُقرأ.
 # فحصٌ رخيصٌ على المخرَج هنا يمسك ذلك قبل أن يصل إلى مستخدم.
-assert_identity "$APP_DIR" "المكتبيّ" || exit 1
+assert_identity "$APP_DIR" "المكتبيّ" "$APP_UPDATER" || exit 1
 if [[ -f "$APP_DIR/out/nls.messages.json" ]]; then
   # بايتا 0xD8/0xD9 بادئتا العربيّة في UTF-8. لا `grep -P` ولا محرفٌ عربيٌّ حرفيّ:
   # الأوّلُ غائبٌ عن grep في macOS، والثاني رهنُ محارف السكربت ولغةِ البيئة معًا.

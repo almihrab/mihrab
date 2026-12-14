@@ -39,7 +39,7 @@ const SHOW_TERMINAL_NOTICE_CMD = terminalNotice.SHOW_AGAIN_CMD;
 const SHOW_DIFF_NOTICE_CMD = diffNotice.SHOW_AGAIN_CMD;
 // [BS-02] تبديلُ عرضِ أسماء محارف الاتّجاه — «سمِّ الشيءَ لتُمكِّن من الفعل».
 const TOGGLE_BIDI_MARKERS_CMD = bidiDecorate.TOGGLE_CMD;
-// [ON-04] فحصُ إصدارٍ أحدث يدويًّا — المحدِّثُ التلقائيُّ معطَّلٌ عمدًا، والخبرُ ليس كذلك.
+// [ON-04] فحصُ إصدارٍ أحدث يدويًّا — لا محدِّثَ في ماك ولينكس [UPD-02b]، والخبرُ يصل الجميع.
 const CHECK_UPDATE_CMD = "mihrab.checkForUpdate";
 // [BS-04] «انسخ للنشر»: يلفّ كلَّ سطرٍ بعزلٍ اتّجاهيّ كي يُعرَض خارج محرابٍ
 // بالترتيب نفسِه. المعرّفُ مصدرُه الوحدةُ لا نصٌّ مكرَّر.
