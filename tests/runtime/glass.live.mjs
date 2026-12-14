@@ -1489,8 +1489,12 @@ async function measurePickerTop(cdp, A, settingsPath, { inFrame, act, open, sett
     const st = await until(async () => ((await status()) === rgb(TOP) ? rgb(TOP) : null));
     if (gone && st) ok("[أعلى الملفّ] شريطُ حالةٍ كتبه المستخدمُ يظهر الآن، ولونُنا ونصُّه يُمحيان من كتلة السمة", st);
     else bad("[أعلى الملفّ] شريطُ حالةٍ كتبه المستخدم", JSON.stringify({ status: await status(), block: block() }).slice(0, 300));
-    const want = P.COPY.accBlocked1.replace("{key}", SB);
-    const shown = await until(async () => { const x = await line(); return x && !x.hidden && x.text === want ? x : null; });
+    // ‏[AC-10] والجملةُ تليها ما تُرك للسمة من زوجه باسمه: نصُّه (‏statusBar.foreground) على الأقلّ.
+    const want = P.COPY.accBlocked1.replace("{key}", SB) + " ";
+    const shown = await until(async () => {
+      const x = await line();
+      return x && !x.hidden && x.text.startsWith(want) && x.text.includes("‎statusBar.foreground‎") ? x : null;
+    });
     if (shown) ok("[أعلى الملفّ] الأداةُ المفتوحةُ تقول المفتاحَ حين يُكتب", shown.text);
     else { bad("[أعلى الملفّ] الأداةُ المفتوحةُ تقول المفتاح", JSON.stringify(await line())); return; }
     writeCC(dropTop);

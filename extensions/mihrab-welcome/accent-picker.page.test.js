@@ -667,12 +667,12 @@ test("[AC-09] الصفحة: سطرُ ما يمنع لونَ التطبيق — �
   one.$("tgtAccent").click();
   assert.strictEqual(one.$("accInfo").hidden, false, "العودةُ إلى التطبيق لم تُظهر السطر");
   const two = start(["statusBar.background", "focusBorder"]);
-  assert.strictEqual(two.$("accInfo").textContent, P.COPY.accBlocked2.replace("{key1}", "statusBar.background").replace("{key2}", "focusBorder"),
+  assert.strictEqual(two.$("accInfo").textContent, P.COPY.accBlocked2.replace("{key1}", "statusBar.background").replace("{key2}", "focusBorder") + " " + P.COPY.accGlow,
     "مفتاحان لا يُقالان باسميهما");
   // أكثرُ من اثنين: كلُّها في السطر نفسِه (التلميحُ لا يبلغه لوحُ المفاتيح ولا قارئُ الشاشة — مراجعةُ التجربة).
   const many = start(["statusBar.background", "focusBorder", "badge.background"]);
   assert.strictEqual(many.$("accInfo").textContent,
-    P.COPY.accBlockedMany.replace("{keys}", "\u200estatusBar.background\u200e، \u200efocusBorder\u200e، \u200ebadge.background\u200e"),
+    P.COPY.accBlockedMany.replace("{keys}", "\u200estatusBar.background\u200e، \u200efocusBorder\u200e، \u200ebadge.background\u200e") + " " + P.COPY.accGlow,
     "المفاتيحُ كلُّها ليست في السطر");
   assert.strictEqual(start(undefined).$("accInfo").hidden, true, "سطرٌ بلا ما يمنع");
   // ردُّ المعاينة يحمله، وغيابُه فيه «لا شيء».
@@ -684,10 +684,50 @@ test("[AC-09] الصفحة: سطرُ ما يمنع لونَ التطبيق — �
   assert.strictEqual(p.$("accInfo").hidden, true, "ردٌّ بلا ما يمنعه أبقى السطر");
   // تغيّرُ الملفّ: اللونان معًا.
   p.reply({ type: "blocked", accent: ["focusBorder"], editor: { dark: "editor.foreground", light: "" } });
-  assert.strictEqual(p.$("accInfo").textContent, P.COPY.accBlocked1.replace("{key}", "focusBorder"), "تغيّرُ الملفّ لم يُحدِّث سطرَ التطبيق");
+  assert.strictEqual(p.$("accInfo").textContent, P.COPY.accBlocked1.replace("{key}", "focusBorder") + " " + P.COPY.accGlow, "تغيّرُ الملفّ لم يُحدِّث سطرَ التطبيق");
   p.$("tgtEditor").click();
   assert.ok(p.$("edInfo").textContent.includes("editor.foreground") && !p.$("edInfo").hidden, "تغيّرُ الملفّ لم يُحدِّث سطرَ المحرّر");
   // والأدواتُ على المحرّر: يتغيّر سطرُه حين يصل التغيّرُ، بلا نقرة (مراجعةُ الاختبارات).
   p.reply({ type: "blocked", accent: ["focusBorder"], editor: { dark: "", light: "" } });
   assert.strictEqual(p.$("edInfo").hidden, true, "تغيّرُ الملفّ والأدواتُ على المحرّر لم يُحدِّث سطرَه");
+});
+
+test("[AC-10] الصفحة: ما تُرك للسمة يُسمّى، والتوهّجُ يُقال مع حافّة التركيز وقيمتِه وحدهما، وثلاثُ جملٍ أقصى", () => {
+  const start = (accBlocked, accLeft) => page({ hex: "#5B95E5", preset: "lapis", editor: ED0(), accBlocked, accLeft });
+  const a1 = (k) => P.COPY.accBlocked1.replace("{key}", k);
+  const one = start(["statusBar.background"], ["statusBar.foreground"]);
+  assert.strictEqual(one.$("accInfo").textContent, a1("statusBar.background") + " " + P.COPY.accLeft1.replace("{key}", "statusBar.foreground"),
+    "المتروكُ للسمة لا يُسمّى");
+  // كتب النصَّ لا الخلفيّة: المتروكُ الخلفيّة — يُسمّى كما هو لا «نصُّه» (مراجعةُ التجربة).
+  const fg = start(["statusBar.foreground"], ["statusBar.background", "statusBar.noFolderBackground"]);
+  assert.strictEqual(fg.$("accInfo").textContent, a1("statusBar.foreground") + " "
+    + P.COPY.accLeftMany.replace("{keys}", "‎statusBar.background‎، ‎statusBar.noFolderBackground‎"),
+    "متروكان لا يُسمّيان");
+  assert.strictEqual(start(["badge.background"], []).$("accInfo").textContent, a1("badge.background"), "جملةُ المتروك بلا متروك");
+  assert.strictEqual(start(["badge.background"], undefined).$("accInfo").textContent, a1("badge.background"), "بدايةٌ بلا قائمة المتروك");
+  // التوهّج: مع ‏focusBorder، ومع ‏mihrab.glassGlow، ولا مع غيرهما.
+  assert.strictEqual(start(["mihrab.glassGlow"], []).$("accInfo").textContent, a1("mihrab.glassGlow") + " " + P.COPY.accGlow, "التوهّجُ مع قيمته لا يُقال");
+  assert.ok(!start(["statusBar.background"], ["statusBar.foreground"]).$("accInfo").textContent.includes(P.COPY.accGlow), "التوهّجُ بلا حافّة التركيز");
+  const both = start(["focusBorder", "mihrab.glassGlow"], []).$("accInfo").textContent;
+  assert.strictEqual(both.split(P.COPY.accGlow).length - 1, 1, "جملةُ التوهّج مرّتين مع المفتاحين: " + both);
+  // ثلاثُ جمل: الجملةُ ثمّ المتروكُ ثمّ التوهّج.
+  const all = start(["statusBar.background", "focusBorder"], ["statusBar.foreground"]);
+  assert.strictEqual(all.$("accInfo").textContent, P.COPY.accBlocked2.replace("{key1}", "statusBar.background").replace("{key2}", "focusBorder")
+    + " " + P.COPY.accLeft1.replace("{key}", "statusBar.foreground") + " " + P.COPY.accGlow, "ترتيبُ الجمل");
+  // المتروكُ وحده لا يُظهر السطر: لا يُقال إلّا مع ما يمنع.
+  assert.strictEqual(start([], ["statusBar.foreground"]).$("accInfo").hidden, true, "متروكٌ بلا ما يمنع أظهر السطر");
+  // ردُّ المعاينة ورسالةُ ‏blocked يحملانه، وغيابُه فيهما «لا شيء».
+  const p = start(["statusBar.background"], ["statusBar.foreground"]);
+  p.flush();
+  p.reply({ type: "fit", id: "lapis", fit: { dark: lapis.dark, light: lapis.light }, accBlocked: ["statusBar.background"] });
+  assert.strictEqual(p.$("accInfo").textContent, a1("statusBar.background"), "ردٌّ بلا متروكٍ أبقاه");
+  p.reply({ type: "fit", id: "lapis", fit: { dark: lapis.dark, light: lapis.light }, accBlocked: ["badge.background"], accLeft: ["badge.foreground"] });
+  assert.strictEqual(p.$("accInfo").textContent, a1("badge.background") + " " + P.COPY.accLeft1.replace("{key}", "badge.foreground"), "ردُّ المعاينة لم يحمل المتروك");
+  p.reply({ type: "blocked", accent: ["badge.background"], accentLeft: [], editor: { dark: "", light: "" } });
+  assert.strictEqual(p.$("accInfo").textContent, a1("badge.background"), "تغيّرُ الملفّ لم يُسقط المتروك");
+  // من حالٍ مرسومةٍ صحيحًا إلى متروكٍ آخرَ والجملةُ الأولى كما هي: يُعاد الرسمُ لتغيّر المتروك وحده (مراجعةُ الاختبارات).
+  p.reply({ type: "blocked", accent: ["badge.background"], accentLeft: ["badge.foreground", "badge.hover"], editor: { dark: "", light: "" } });
+  assert.strictEqual(p.$("accInfo").textContent, a1("badge.background") + " "
+    + P.COPY.accLeftMany.replace("{keys}", "\u200ebadge.foreground\u200e، \u200ebadge.hover\u200e"), "تغيّرُ المتروك وحده لم يُعِد الرسم");
+  assert.strictEqual(p.$("accInfo").hidden, false, "السطرُ أُخفي");
 });

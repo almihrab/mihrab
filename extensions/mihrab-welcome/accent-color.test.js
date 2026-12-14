@@ -1172,3 +1172,62 @@ test("[AC-09] التفعيل والأداةُ مفتوحة: تغيّرُ الم�
   assert.deepStrictEqual(c && c.editor, { dark: "editor.foreground", light: "editor.foreground" }, "حفظٌ يغيّر إعدادَ محراب والملفَّ معًا لم يصل الأداة");
   f.panels[0].dispose(); await settle();
 });
+
+// ── [AC-10] ما يقرؤه VS Code أعلى الملفّ، وما تُرك للسمة ──
+
+test("[AC-10] قيمةٌ غيرُ نصّيّةٍ أعلى الملفّ يُهملها VS Code: لا تمنع لونَنا في الدمج ولا لونَ المحرّر ولا تُقال — والثلاثةُ متّفقة", () => {
+  const want = A.desiredBlocks("lapis", "", { frosted: true, opacity: 80, glow: 50 });
+  const blk = (cur) => A.mergeCustomizations(cur, {}, want).result["[محراب الداكنة]"] || {};
+  for (const [name, v] of [["null", null], ["عدد", 5], ["كائن", { a: 1 }], ["مصفوفة", ["#FFFFFF"]]]) {
+    const cur = { "statusBar.background": v, focusBorder: v, "editor.foreground": v, "editor.background": v };
+    const b = blk(cur);
+    for (const k of ["statusBar.background", "statusBar.foreground", "focusBorder", "mihrab.glassGlow"]) {
+      assert.ok(k in b, `[${name}] لم يُكتب ${k} تحت قيمةٍ يُهملها VS Code: ` + JSON.stringify(b));
+    }
+    assert.deepStrictEqual(A.accentBlockers(cur, {}, want), [], `[${name}] الأداةُ تقول مفتاحًا لا يمنع شيئًا`);
+    assert.strictEqual(A.editorBlocker(cur, {}, "dark"), "", `[${name}] سطرُ المحرّر يقول مفتاحًا لا يمنع شيئًا`);
+    assert.strictEqual(A.userTop(cur, "statusBar.background"), false, `[${name}] يُعَدّ للمستخدم`);
+  }
+  // ‏"default" طلبٌ صريحٌ للون السمة، ونصٌّ تالفٌ يقرؤه VS Code لونًا (‏Color.fromHex): يبقيان للمستخدم في المواضع الثلاثة.
+  for (const v of ["default", "#zz"]) {
+    const cur = { "statusBar.background": v, "editor.foreground": v };
+    assert.ok(!("statusBar.background" in blk(cur)), `[${v}] كُتب لونُنا فوق ما للمستخدم`);
+    assert.deepStrictEqual(A.accentBlockers(cur, {}, want), ["statusBar.background"], `[${v}] الأداةُ لا تقوله`);
+    assert.strictEqual(A.editorBlocker(cur, {}, "dark"), "editor.foreground", `[${v}] سطرُ المحرّر لا يقوله`);
+  }
+  // زوجٌ فيه قيمةٌ مُهمَلةٌ ونصّ: يُطلب حذفُ النصّ وحده (مراجعةُ الشيفرة).
+  assert.deepStrictEqual(A.accentBlockers({ "statusBar.background": "#FFFFFF", "statusBar.foreground": null }, {}, want),
+    ["statusBar.background"], "طُلب حذفُ قيمةٍ لا أثرَ لها");
+});
+
+test("[AC-10] ما تُرك للسمة: شركاءُ ما كتبه المستخدمُ بأسمائهم — الخلفيّةُ أو النصّ — من الدمج نفسِه، والتوهّجُ ليس منهم", () => {
+  const want = A.desiredBlocks("lapis", "", { frosted: true, opacity: 80, glow: 50 });
+  const r = (cur) => A.accentReport(cur, {}, want);
+  assert.deepStrictEqual(r({}), { keys: [], left: [] });
+  // قيمٌ ثابتةٌ مكتوبة (لا محسوبةٌ من الدمج): هي المرساةُ المعنويّة، والحلقةُ بعدها فحصُ اتّساق (مراجعةُ الاختبارات).
+  assert.deepStrictEqual(r({ "statusBar.background": "#FFFFFF" }),
+    { keys: ["statusBar.background"], left: ["statusBar.foreground", "statusBar.noFolderBackground"] }, "خلفيّةٌ كتبها: المتروكُ غيرُ ما يكتبه الدمجُ بعد حذفها");
+  assert.deepStrictEqual(r({ "statusBar.foreground": "#000000" }),
+    { keys: ["statusBar.foreground"], left: ["statusBar.background", "statusBar.noFolderBackground"] }, "نصٌّ كتبه: المتروكُ الخلفيّتان");
+  assert.deepStrictEqual(r({ "button.background": "#123456" }),
+    { keys: ["button.background"], left: ["button.hoverBackground", "button.foreground"] }, "زرٌّ كتبه: المتروكُ مرورُه ونصُّه");
+  // ‏"default" ونصٌّ تالفٌ للمستخدم كلونٍ عاديّ: متروكُهما متروكُه.
+  for (const v of ["default", "#zz"]) {
+    assert.deepStrictEqual(r({ "statusBar.background": v }), r({ "statusBar.background": "#FFFFFF" }), `[${v}] متروكُه غيرُ متروك اللون العاديّ`);
+  }
+  // كلُّ متروكٍ يكتبه الدمجُ بعد حذف مفاتيح المستخدم ولا يكتبه الآن.
+  for (const cur of [{ "statusBar.background": "#FFFFFF" }, { "statusBar.foreground": "#000000" }, { "button.background": "#123456" }, { "badge.foreground": "#000000" }]) {
+    const { keys, left } = r(cur);
+    const now = A.mergeCustomizations(cur, {}, want).result["[محراب الداكنة]"] || {};
+    const rest = { ...cur }; for (const k of keys) delete rest[k];
+    const after = A.mergeCustomizations(rest, {}, want).result["[محراب الداكنة]"] || {};
+    for (const k of left) assert.ok(!(k in now) && k in after, `${k} ليس متروكًا حقًّا: ` + JSON.stringify(cur));
+    for (const k of Object.keys(after)) if (!(k in now) && !keys.includes(k) && k !== "mihrab.glassGlow") assert.ok(left.includes(k), `${k} متروكٌ لم يُقَل: ` + JSON.stringify(cur));
+  }
+  const f = r({ focusBorder: "#FF0000" });
+  assert.deepStrictEqual(f, { keys: ["focusBorder"], left: [] }, "التوهّجُ يُقال متروكًا وله جملتُه");
+  // ما كتبه المستخدمُ لا يُقال متروكًا: الزوجُ كلُّه له.
+  assert.deepStrictEqual(r({ "badge.background": "#111111", "badge.foreground": "#EEEEEE" }).left, [], "مفتاحُ المستخدم قيل متروكًا");
+  assert.deepStrictEqual(A.accentReport({ "statusBar.background": "#FFFFFF" }, {}, A.desiredBlocks("teal", "")), { keys: [], left: [] },
+    "الفيروزيُّ لا يكتب شيئًا فلا يُترك شيء");
+});

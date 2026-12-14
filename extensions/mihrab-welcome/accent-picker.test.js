@@ -79,7 +79,7 @@ const tick = () => new Promise((r) => setTimeout(r, 40));
 const fakeState = () => { const store = {}; return { store, get: (k) => store[k], update: async (k, v) => { if (v === undefined) delete store[k]; else store[k] = v; } }; };
 const startFull = (html) => JSON.parse(/const START = (\{[^\n]*\});/.exec(html)[1]);
 // اللونُ الذي تبدأ منه — والمظهرُ تختبره اختباراتُه ‏[AC-03/04]، ولونُ المحرّر وهدفُ البدء اختباراتُهما ‏[9b].
-const startOf = (html) => { const { look, locked, glassOff, windowLink, editor, target, accBlocked, ...s } = startFull(html); return s; };
+const startOf = (html) => { const { look, locked, glassOff, windowLink, editor, target, accBlocked, accLeft, ...s } = startFull(html); return s; };
 
 test("[AC-02] صفحةُ الأداة: CSP صارمٌ بـnonce، ولا نصَّ برمجيٍّ بلا nonce، والتسمياتُ مهروبة", () => {
   const html = P.buildPickerHtml({ hex: "#31A796", preset: null }, [{ id: "x", label: "<b>x</b>", dark: "#123456", light: "#654321" }]);
@@ -762,4 +762,33 @@ test("[AC-09] الأداةُ على لونٍ مخصَّص: ما يمنعه في 
   await h.panel().send({ type: "preset", id: "teal", look: { frosted: true, opacity: 80, glow: 50 } });
   assert.deepStrictEqual(lastFit().accBlocked, ["focusBorder"], "ما يمنعه حُسب بالمظهر المكتوب لا المعايَن");
   h.panel().dispose(); await tick();
+});
+
+test("[AC-10] الأداة: ما تُرك للسمة يُرسَل في البداية والمعاينة وتغيّرِ الملفّ، وما يمنعه يُحسب بالمظهر الفعليّ لا المقفَل في الصفحة", async () => {
+  const CC = "workbench.colorCustomizations";
+  const h = fakeHost({ [ACCENT]: "lapis", [CC]: { "statusBar.background": "#FFFFFF" } });
+  void A.pickCustom(h.vscode, undefined, { state: fakeState() });
+  await h.opened();
+  const st = startFull(h.panel().webview.html);
+  assert.ok(Array.isArray(st.accLeft) && st.accLeft.includes("statusBar.foreground"), "البدايةُ لا تقول المتروك: " + JSON.stringify(st.accLeft));
+  const lastFit = () => h.panel().posted.filter((m) => m.type === "fit").at(-1);
+  await h.panel().send({ type: "preset", id: "amber" });
+  assert.ok(lastFit().accLeft && lastFit().accLeft.includes("statusBar.foreground"), "ردُّ المعاينة لا يقول المتروك");
+  await h.panel().send({ type: "preset", id: "teal" });
+  assert.ok(!("accLeft" in lastFit()), "الفيروزيُّ لا يترك شيئًا");
+  await h.panel().send({ type: "preset", id: "amber" });
+  h.settings[CC] = { "badge.foreground": "#000000" };
+  P.refreshOpenPicker();
+  const b = h.panel().posted.filter((m) => m.type === "blocked").at(-1);
+  assert.deepStrictEqual([b.accent, b.accentLeft], [["badge.foreground"], ["badge.background"]], "تغيّرُ الملفّ لم يحمل المتروك");
+  h.panel().dispose(); await tick();
+  // التوهّجُ يُكتب بقوّته الفعليّة (‏50 من مساحة العمل) والصفحةُ ترسل ‏100: ما كتبه المستخدمُ منه يُقال.
+  const GLOWK = "mihrab.appearance.glowStrength";
+  const k = fakeHost({ [ACCENT]: "lapis", [CC]: { "mihrab.glassGlow": "#FF0000" } }, 2, { workspace: { [GLOWK]: 50 } });
+  void A.pickCustom(k.vscode, undefined, { state: fakeState() });
+  await k.opened();
+  await k.panel().send({ type: "preset", id: "lapis", look: { frosted: true, opacity: 80, glow: 100 } });
+  const kf = k.panel().posted.filter((m) => m.type === "fit").at(-1);
+  assert.deepStrictEqual(kf.accBlocked, ["mihrab.glassGlow"], "ما يمنعه حُسب بمظهر الصفحة لا الفعليّ");
+  k.panel().dispose(); await tick();
 });

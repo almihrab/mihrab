@@ -1,5 +1,105 @@
 [
   {
+    "id": "ac10-page-blocked-cmp",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "      if (JSON.stringify([accBlocked, accLeft]) !== acc0 ||",
+    "new": "      if (JSON.stringify(accBlocked) !== JSON.stringify(JSON.parse(acc0)[0]) ||",
+    "expect": "تغيّرُ الملفّ لم يُسقط المتروك",
+    "why": "[AC-10 — ما يقرؤه VS Code أعلى الملفّ وما تُرك للسمة] تغيّرُ المتروك وحده لا يعيد رسمَ السطر.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "ac10-page-blocked-left-keep",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": " accLeft = Array.isArray(m.accentLeft) ? m.accentLeft : []; }",
+    "new": " }",
+    "expect": "تغيّرُ الملفّ لم يُسقط المتروك",
+    "why": "[AC-10 — ما يقرؤه VS Code أعلى الملفّ وما تُرك للسمة] رسالةُ ‏blocked لا تُحدِّث المتروك.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "ac10-page-fit-left-keep",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "    accLeft = Array.isArray(m.accLeft) ? m.accLeft : [];\n",
+    "new": "",
+    "expect": "ردٌّ بلا متروكٍ أبقاه",
+    "why": "[AC-10 — ما يقرؤه VS Code أعلى الملفّ وما تُرك للسمة] ردُّ المعاينة لا يُحدِّث المتروك.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "ac10-page-glow-focus-only",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "    if (t && (k.includes('focusBorder') || k.includes('mihrab.glassGlow'))) parts.push(COPY.accGlow);",
+    "new": "    if (t && k.includes('focusBorder')) parts.push(COPY.accGlow);",
+    "expect": "التوهّجُ مع قيمته لا يُقال",
+    "why": "[AC-10 — ما يقرؤه VS Code أعلى الملفّ وما تُرك للسمة] ‏mihrab.glassGlow كتبه المستخدم: لا يُقال إنّ التوهّجَ يتبعه.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "ac10-page-glow-value-only",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "    if (t && (k.includes('focusBorder') || k.includes('mihrab.glassGlow'))) parts.push(COPY.accGlow);",
+    "new": "    if (t && k.includes('mihrab.glassGlow')) parts.push(COPY.accGlow);",
+    "expect": "ترتيبُ الجمل",
+    "why": "[AC-10 — ما يقرؤه VS Code أعلى الملفّ وما تُرك للسمة] ‏focusBorder كتبه المستخدم: لا يُقال إنّ التوهّجَ يتبعه.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "ac10-page-left-always",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "    if (t && accLeft.length) parts.push(",
+    "new": "    if (t) parts.push(",
+    "expect": "جملةُ المتروك بلا متروك",
+    "why": "[AC-10 — ما يقرؤه VS Code أعلى الملفّ وما تُرك للسمة] جملةُ المتروك بلا متروك.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "ac10-page-left-many-unnamed",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "      : COPY.accLeftMany.replace('{keys}', accLeft.map((x) => '\\u200e' + x + '\\u200e').join('، '))",
+    "new": "      : COPY.accLeftMany",
+    "expect": "متروكان لا يُسمّيان",
+    "why": "[AC-10 — ما يقرؤه VS Code أعلى الملفّ وما تُرك للسمة] المتروكان أو أكثر لا يُسمَّون — الحالُ الشائعة (مراجعةُ الشيفرة).",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "ac10-page-left-one",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "accLeft.length === 1 ? COPY.accLeft1.replace('{key}', accLeft[0])\n",
+    "new": "false ? COPY.accLeft1.replace('{key}', accLeft[0])\n",
+    "expect": "المتروكُ للسمة لا يُسمّى",
+    "why": "[AC-10 — ما يقرؤه VS Code أعلى الملفّ وما تُرك للسمة] المتروكُ الواحدُ لا يُسمّى.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "ac10-page-left-without-keys",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "    if (t && accLeft.length) parts.push(",
+    "new": "    if (accLeft.length) parts.push(",
+    "expect": "متروكٌ بلا ما يمنع أظهر السطر",
+    "why": "[AC-10 — ما يقرؤه VS Code أعلى الملفّ وما تُرك للسمة] جملةُ المتروك وحدها تُظهر السطرَ ولا مفتاحَ يُحذف.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "ac10-page-start-left",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "  let accLeft = Array.isArray(START.accLeft) ? START.accLeft : [];",
+    "new": "  let accLeft = [];",
+    "expect": "المتروكُ للسمة لا يُسمّى",
+    "why": "[AC-10 — ما يقرؤه VS Code أعلى الملفّ وما تُرك للسمة] البدايةُ لا تقرأ المتروك.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
     "id": "acc-impossible-from-fitok",
     "file": "extensions/mihrab-welcome/accent-picker.js",
     "old": "    $('note').className = m.fit ? 'note' : 'note bad';\n    if (!m.fit) { say(COPY.impossible); return; }",
@@ -532,8 +632,8 @@
   {
     "id": "page-acc-info-on-editor",
     "file": "extensions/mihrab-welcome/accent-picker.js",
-    "old": "    $('accInfo').hidden = target === 'editor' || !t;\n",
-    "new": "    $('accInfo').hidden = !t;\n",
+    "old": "    $('accInfo').hidden = target === 'editor' || !text;\n",
+    "new": "    $('accInfo').hidden = !text;\n",
     "expect": "سطرُ لون التطبيق على المحرّر",
     "why": "[AC-09 — ما كتبه المستخدمُ أعلى الملفّ] سطرُ لون التطبيق يبقى والأدواتُ على المحرّر.",
     "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
@@ -552,7 +652,7 @@
   {
     "id": "page-blocked-accent-ignored",
     "file": "extensions/mihrab-welcome/accent-picker.js",
-    "old": "      if (Array.isArray(m.accent)) accBlocked = m.accent;\n",
+    "old": "      if (Array.isArray(m.accent)) { accBlocked = m.accent; accLeft = Array.isArray(m.accentLeft) ? m.accentLeft : []; }\n",
     "new": "",
     "expect": "تغيّرُ الملفّ لم يُحدِّث سطرَ التطبيق",
     "why": "[AC-09 — ما كتبه المستخدمُ أعلى الملفّ] تغيّرُ الملفّ لا يُحدِّث ما يمنع لونَ التطبيق.",
@@ -572,8 +672,8 @@
   {
     "id": "page-blocked-editor-no-render",
     "file": "extensions/mihrab-welcome/accent-picker.js",
-    "old": "if (JSON.stringify(accBlocked) !== acc0 || JSON.stringify(ED0.blocked) !== ed0) renderTarget();",
-    "new": "if (JSON.stringify(accBlocked) !== acc0) renderTarget();",
+    "old": "if (JSON.stringify([accBlocked, accLeft]) !== acc0 || JSON.stringify(ED0.blocked) !== ed0) renderTarget();",
+    "new": "if (JSON.stringify([accBlocked, accLeft]) !== acc0) renderTarget();",
     "expect": "تغيّرُ الملفّ والأدواتُ على المحرّر لم يُحدِّث سطرَه",
     "why": "[AC-09 — ما كتبه المستخدمُ أعلى الملفّ] تغيّرُ ما يمنع المحرّرَ وحده لا يُعاد رسمُه.",
     "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
