@@ -114,7 +114,7 @@ export function selectChanged({ mutants, base, changed, depsOf }) {
 }
 
 // ⇒ [[guardFile, عدد]] يجب التوقّفُ عندها، أو null. حارسٌ اختيرت كلُّ مُصاباته لأنّه (أو ما يستورده)
-// تغيّر لا يُشغَّل بصمت — حارسُ L0 ‏~700 مُصاب ودقائقُ للواحد — إلّا بإذنٍ صريح.
+// تغيّر لا يُشغَّل بصمت — حارسُ L0 كلِّه ‏~500 مُصاب وثلاثُ دقائق للواحد — إلّا بإذنٍ صريح.
 export function mustStop(wholesale, allowFull) {
   return wholesale.size && !allowFull ? [...wholesale] : null;
 }

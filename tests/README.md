@@ -135,6 +135,16 @@ tests/static/lint_checks/langpack.py:118  [مرجع]  موقع التوثيق: �
 (‏`tests/static/lint_checks/langpack.py:16`، ومطلقًا تحت الجذر)، ويجتمع مع `--shuffle`. ثوانٍ لا دقائق
 (‏`--module langpack`: ‏1.7 ث، قِيس 2026-12-13)، ليكون حارسًا لمُصاباتها (انظر «سجلّ المُصابات»). ولا `--module`
 لما لا يسجّل فحصًا (‏core والمساعدات: مُصاباتُها على L0 كلِّه)، ولا لفحوص نقطة الدخول: تُشغَّل بلا `--module`.
+**مُصابٌ يقتله فحصُ وحدة** يسكن ملفَّ مُصاباتها لا ملفَّ L0 كلِّه: ‏`guardFile` مسارُ الوحدة
+(‏`tests/static/lint_checks/build/patch_floating_gap.py`)، وحارسُه `python tests/static/lint_patchers.py --module`
+باسمها المنقَّط (‏`build.patch_floating_gap`)، ثمّ `python tests/meta/mutants_spec.py --fix` يضعه في
+`tests/meta/mutants/<guardFile>.json`. ثوانٍ للمُصاب بدل ثلاث دقائق (وفي css_layer نحو دقيقة)، ويحرس تطابقَ
+`guard` و`guardFile` فحصٌ في L0. والفيصلُ في اختيار الوحدة الفحصُ الذي يقتله فعلًا، لا الوحدةُ التي يرد فيها نصُّ
+`expect`. شغّله بـ`node tests/meta/mutation.mjs --only <id>`، فإن بقي الحارسُ أخضرَ أو حمِر لسببٍ آخر فقاتلُه في
+وحدةٍ أخرى أو في نقطة الدخول. لتجده انقله مؤقّتًا إلى L0 كلِّه: ‏`guardFile` هو `tests/static/lint_patchers.py`
+والحارسُ بلا `--module` (الحقلان معًا، وإلّا حمِر فحصُ التطابق على الشجرة السليمة)، ثمّ `--fix`، وشغّله
+بـ`--only <id> --dump-failures <مجلّد فارغ>`: في السطر تحت ❌ موضعُ الفحص الذي قتله. ثمّ انقله إلى وحدة قاتله
+بالحقلين و`--fix`؛ وقاتلٌ في نقطة الدخول يُبقيه في ملفّ L0 بحارسه الكامل.
 
 **أضِف فحصًا:**
 1. ‏`--where <المسار الذي تحرسه>` (مثل `--where build/patch_x.py`): إن لم يكن موضوعَ فحصٍ طبع الملفَّ الذي يسكنه
@@ -144,6 +154,7 @@ tests/static/lint_checks/langpack.py:118  [مرجع]  موقع التوثيق: �
 3. في `lint_patchers.py`: سطرُ `import lint_checks.<المسار المنقَّط>  # noqa: E402,F401` بجوار سطر القسم
    الأقرب مجالًا، أو قبل «المشغّل» إن لم يكن له قسم. فحوصُه تُسجَّل في موضع هذا السطر.
 4. تحقّق: ‏`--where <المسار>` يطبع فحصَك بـ`[موضوع]` (أو `[نمط]`)، و`python tests/static/lint_patchers.py` أخضر.
+5. مُصابٌ لفحصك: في ملفّ وحدته بحارسها (انظر «مُصابٌ يقتله فحصُ وحدة» أعلاه)، ثمّ `mutation.mjs --only <id>`.
 
 يفرض الفحصُ `_lint_checks_wired`:
 - كلُّ وحدةٍ في شجرة `lint_checks/` تسجّل فحصًا (وإلّا اخضرّ L0 بفحوصٍ أقلّ)، إلّا مساعدًا يبدأ أحدُ أجزاء
@@ -174,6 +185,7 @@ tests/static/lint_checks/langpack.py:118  [مرجع]  موقع التوثيق: �
 ```
 tests/meta/mutants/_meta.json
 tests/meta/mutants/tests/static/lint_patchers.py.json
+tests/meta/mutants/tests/static/lint_checks/langpack.py.json
 tests/meta/mutants/extensions/mihrab-welcome/accent-color.test.js.json
 ```
 
@@ -187,11 +199,13 @@ tests/meta/mutants/extensions/mihrab-welcome/accent-color.test.js.json
   - المُصابَ الجديدَ أو المعدَّل؛
   - ومُصابًا تغيّر ملفُّه (‏`file`)؛
   - و**كلَّ** مُصابات حارسٍ تغيّر هو، أو سكربتُ أمره إن كان غيرَه (حارسُ وحدةِ فحوص: ملفُّها `guardFile` وأمرُه
-    ‏`python tests/static/lint_patchers.py --module <وحدة>`؛ فتعديلُ lint_patchers.py يختار مُصاباتِ الوحدات كلَّها،
-    وهي ثوانٍ لكلٍّ)، أو ما يستورده محلّيًّا (‏`import`؛ وحارسُ الصدفة بنفسه وحده). والسكربتُ أوّلُ ملفِّ شيفرةٍ
+    ‏`python tests/static/lint_patchers.py --module <وحدة>`؛ فتعديلُ lint_patchers.py يختار مُصاباتِ الوحدات كلَّها
+    مع مُصابات L0)، أو ما يستورده محلّيًّا (‏`import`؛ وحارسُ الصدفة بنفسه وحده). والسكربتُ أوّلُ ملفِّ شيفرةٍ
     في الأمر (‏`guardScript` في `meta/changed.mjs`): لا يُرى سكربتٌ بعد `cd` أو بين علامتَي اقتباس أو بمتغيّر.
-    وهذا يتوقّف بخرج 2 ويطبع العددَ إلّا بـ`--allow-full-guard`: حارسُ L0 ‏~885 مُصابًا، ودقائقُ للواحد (قِيس
-    2026-12-13). و`--guard` يضيّقه قبل التوقّف.
+    وهذا يتوقّف بخرج 2 ويطبع العددَ إلّا بـ`--allow-full-guard`: حارسُ L0 كلِّه ‏~500 مُصاب، وثلاثُ دقائق للواحد
+    (قِيس 2026-12-14؛ ومُصاباتُ الوحدات ثوانٍ لكلٍّ، وcss_layer نحو دقيقة). و`--guard` يضيّقه قبل التوقّف:
+    تعديلُ وحدةٍ يختار مُصاباتِها ومعها مُصاباتِ L0 كلِّه (‏L0 يستوردها) فيتوقّف، و`--guard "--module <وحدة>"`
+    يقصره على مُصاباتها.
 
   **تغذيةٌ سريعة لا إثبات.** ما يُحمَّل بمساره لا يُرى: نصفُ حرّاس Python يحمّل وحدتَه بـ`importlib` من مسار
   (‏`test_lint_framework.py` مثلًا: تعديلُ `lint_checks/core.py` لا يختار مُصاباته)، وجدولٌ أو ملفُّ بياناتٍ يقرؤه

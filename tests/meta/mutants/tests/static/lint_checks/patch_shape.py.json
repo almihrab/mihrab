@@ -1,0 +1,192 @@
+[
+  {
+    "id": "l02b-files-bare-path-invalid",
+    "guardFile": "tests/static/lint_checks/patch_shape.py",
+    "guard": "python tests/static/lint_patchers.py --module patch_shape",
+    "file": "build/patch_policy_links.py",
+    "old": "    \"build/lib/policies/policyData.jsonc\",\n    \"src/",
+    "new": "    \"lib/policies/policyData.jsonc\",\n    \"src/",
+    "expect": "مسار غير صالح: lib/policies",
+    "why": "[L0-2ب · PM-01] مسارٌ مجرَّدٌ خارج جذور vscode: فرعُ الإدخال النصّيّ لا الثلاثيّ — ولو حُذف لسقط الإدخالُ إلى فحص الثلاثيّة فاحمرّ برسالةٍ أخرى."
+  },
+  {
+    "id": "l02b-files-missing",
+    "guardFile": "tests/static/lint_checks/patch_shape.py",
+    "guard": "python tests/static/lint_patchers.py --module patch_shape",
+    "file": "build/patch_policy_links.py",
+    "old": "\nFILES = [\n",
+    "new": "\nFILE_LIST = [\n",
+    "expect": "مفقودة/فارغة",
+    "why": "[L0-2ب] مرقِّعُ جذرٍ أعاد تسميةَ FILES: يخرج من L1 كلِّه صامتًا — العمى الذي وصفه [PM-01]."
+  },
+  {
+    "id": "sign04-shape-bare-dup",
+    "file": "build/patch_welcome_announcements.py",
+    "old": "    \"src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.contribution.ts\",\n]",
+    "new": "    \"src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts\",\n]",
+    "expect": "مساراتٌ مكرّرة",
+    "why": "[SIGN-04] مسارٌ مجرّدٌ مكرَّر في FILES: الثاني يُتخطّى بالوسم فيموت صامتًا. يثبت أنّ إصلاحَ قراءة المسار المجرّد لم يُعمِ فحصَ التكرار.",
+    "guardFile": "tests/static/lint_checks/patch_shape.py",
+    "guard": "python tests/static/lint_patchers.py --module patch_shape"
+  },
+  {
+    "id": "l02b-files-anchor-empty",
+    "guardFile": "tests/static/lint_checks/patch_shape.py",
+    "guard": "python tests/static/lint_patchers.py --module patch_shape",
+    "file": "build/patch_win_metadata.py",
+    "old": "(_CO_TS, \"companyName: '\" + COMPANY + \"', // \" + MARK, 1),",
+    "new": "(\"\", \"companyName: '\" + COMPANY + \"', // \" + MARK, 1),",
+    "expect": "مرساة فارغة",
+    "why": "[L0-2ب] مرساةٌ فارغة: `str.replace(\"\", …)` يُدرج النصَّ في رأس الملفّ بدل أن يفشل."
+  },
+  {
+    "id": "l02b-files-anchor-is-replacement",
+    "guardFile": "tests/static/lint_checks/patch_shape.py",
+    "guard": "python tests/static/lint_patchers.py --module patch_shape",
+    "file": "build/patch_win_metadata.py",
+    "old": "(_CO_TS, \"companyName: '\" + COMPANY + \"', // \" + MARK, 1),",
+    "new": "(\"companyName: 'VSCodium',\", \"companyName: 'VSCodium',\", 1),",
+    "expect": "مرساة == استبدال",
+    "why": "[L0-2ب] مرساةٌ نُسخت إلى الاستبدال ولم تُعدَّل: المرقِّعُ «ينجح» ولا يغيّر شيئًا. (‏`_CO_TS` صورٌ لا صورة، فالمساواةُ تُزرَع بنصٍّ واحدٍ في الموضعين.)"
+  },
+  {
+    "id": "l02b-files-count-zero",
+    "guardFile": "tests/static/lint_checks/patch_shape.py",
+    "guard": "python tests/static/lint_patchers.py --module patch_shape",
+    "file": "build/patch_win_metadata.py",
+    "old": "(_CO_TS, \"companyName: '\" + COMPANY + \"', // \" + MARK, 1),",
+    "new": "(_CO_TS, \"companyName: '\" + COMPANY + \"', // \" + MARK, 0),",
+    "expect": "عدّ غير موجب",
+    "why": "[L0-2ب] عددُ مواضعَ صفر: لا يُطلَب استبدالٌ فلا يُكتشف غيابُ المرساة."
+  },
+  {
+    "id": "l02b-files-duplicate-path",
+    "guardFile": "tests/static/lint_checks/patch_shape.py",
+    "guard": "python tests/static/lint_patchers.py --module patch_shape",
+    "file": "build/patch_win_metadata.py",
+    "old": "        \"build/gulpfile.reh.ts\",\n",
+    "new": "        \"build/gulpfile.vscode.ts\",\n",
+    "expect": "مساراتٌ مكرّرة",
+    "why": "[L0-2ب] ملفٌّ مذكورٌ مرّتين: الإدخالُ الثاني يرى وسمَ الأوّل فيُتخطّى صامتًا."
+  },
+  {
+    "id": "l02b-files-edit-not-triple",
+    "guardFile": "tests/static/lint_checks/patch_shape.py",
+    "guard": "python tests/static/lint_patchers.py --module patch_shape",
+    "file": "build/patch_win_metadata.py",
+    "old": "(_CO_TS, \"companyName: '\" + COMPANY + \"', // \" + MARK, 1),",
+    "new": "(_CO_TS, \"companyName: '\" + COMPANY + \"', // \" + MARK),",
+    "expect": "تعديل ليس ثلاثيًّا",
+    "why": "[L0-2ب] تعديلٌ بلا عدد: المرقِّعُ يفكّه ثلاثيًّا فيسقط وقتَ البناء لا وقتَ الفحص."
+  },
+  {
+    "id": "l02b-files-empty-mark",
+    "guardFile": "tests/static/lint_checks/patch_shape.py",
+    "guard": "python tests/static/lint_patchers.py --module patch_shape",
+    "file": "build/patch_win_metadata.py",
+    "old": "        \"build/lib/electron.ts\",\n        MARK,\n",
+    "new": "        \"build/lib/electron.ts\",\n        \"\",\n",
+    "expect": "وسم غير صالح",
+    "why": "[L0-2ب] وسمٌ فارغ: كلُّ ملفٍّ يحويه فيُعَدّ مرقَّعًا ويُتخطّى."
+  },
+  {
+    "id": "l02b-files-entry-not-triple",
+    "guardFile": "tests/static/lint_checks/patch_shape.py",
+    "guard": "python tests/static/lint_patchers.py --module patch_shape",
+    "file": "build/patch_win_metadata.py",
+    "old": "        \"build/lib/electron.ts\",\n        MARK,\n",
+    "new": "        \"build/lib/electron.ts\",\n",
+    "expect": "إدخال FILES ليس ثلاثيًّا",
+    "why": "[L0-2ب] إدخالٌ سقط وسمُه فصار ثنائيًّا: المرقِّعُ يفكّه ثلاثيًّا فيسقط وقتَ البناء لا وقتَ الفحص. (ويسقط معه فحصُ [BR-05] بـValueError لأنّه يفكّ الإدخالَ نفسَه.)"
+  },
+  {
+    "id": "l02b-files-no-edits",
+    "guardFile": "tests/static/lint_checks/patch_shape.py",
+    "guard": "python tests/static/lint_patchers.py --module patch_shape",
+    "file": "build/patch_win_metadata.py",
+    "old": "        \"build/lib/electron.ts\",\n        MARK,\n        [\n            (_CO_TS, \"companyName: '\" + COMPANY + \"', // \" + MARK, 1),\n            (_CP_TS, COPYRIGHT_TAIL + \"',\", 1),\n        ],\n",
+    "new": "        \"build/lib/electron.ts\",\n        MARK,\n        [],\n",
+    "expect": "لا تعديلات لـ",
+    "why": "[L0-2ب] ثلاثيّةٌ بلا تعديلات: يُعلَن الملفُّ مرقَّعًا ولا يمسّه شيء."
+  },
+  {
+    "id": "l02b-files-path-invalid",
+    "guardFile": "tests/static/lint_checks/patch_shape.py",
+    "guard": "python tests/static/lint_patchers.py --module patch_shape",
+    "file": "build/patch_win_metadata.py",
+    "old": "        \"build/lib/electron.ts\",\n",
+    "new": "        \"lib/electron.ts\",\n",
+    "expect": "مسار غير صالح",
+    "why": "[L0-2ب] مسارُ FILES خارج جذور شجرة vscode: المرقِّعُ يبحث عن ملفٍّ لا وجودَ له."
+  },
+  {
+    "id": "l02b-files-replacement-empty",
+    "guardFile": "tests/static/lint_checks/patch_shape.py",
+    "guard": "python tests/static/lint_patchers.py --module patch_shape",
+    "file": "build/patch_win_metadata.py",
+    "old": "(_CO_TS, \"companyName: '\" + COMPANY + \"', // \" + MARK, 1),",
+    "new": "(_CO_TS, \"\", 1),",
+    "expect": "استبدال فارغ",
+    "why": "[L0-2ب] استبدالٌ فارغ: المرقِّعُ يحذف المرساةَ ويعدّ ذلك نجاحًا."
+  },
+  {
+    "id": "patchers-undocumented-core-diff",
+    "guardFile": "tests/static/lint_checks/patch_shape.py",
+    "guard": "python tests/static/lint_patchers.py --module patch_shape",
+    "file": "patches/README.md",
+    "old": "| `032-scm-input-live-options.patch` |",
+    "new": "| `032-scm-input-live-options-XX.patch` |",
+    "expect": "بلا مبرَّرٍ مكتوب",
+    "why": "رقعةُ نواةٍ تُشحَن بلا سطرٍ يبرّرها هي دَينُ دمجٍ خفيّ — والحارسُ أمسك هذا فعلًا عند إضافة الرقعة ‎030‎. (كانت ترسو على ‎030‎، ثمّ ذكرها نثرٌ تحت الجدول [L3-01] فبقي الحارسُ أخضرَ والطفرةُ ميّتة: تُزرَع الآن في ‎032‎ التي لا يذكرها إلّا صفُّها.)"
+  },
+  {
+    "id": "l02-diff-not-unified",
+    "guardFile": "tests/static/lint_checks/patch_shape.py",
+    "guard": "python tests/static/lint_patchers.py --module patch_shape",
+    "file": "patches/core/010-editor-text-direction.patch",
+    "old": "diff --git a/src/vs/editor/browser/controller/mouseHandler.ts b/src/vs/editor/browser/controller/mouseHandler.ts\n",
+    "new": "Subject: [PATCH] editor text direction\ndiff --git a/src/vs/editor/browser/controller/mouseHandler.ts b/src/vs/editor/browser/controller/mouseHandler.ts\n",
+    "expect": "ليست diff موحَّدة",
+    "why": "[L0-2] رقعةُ منبعٍ بصيغة البريد (`git format-patch`) لا diff موحَّدة: يقرؤها `git apply` ويقرؤها L1 بلا رأسٍ مختلف، فلا يراها إلّا هذا الفحص."
+  },
+  {
+    "id": "l02-diff-outside-src",
+    "guardFile": "tests/static/lint_checks/patch_shape.py",
+    "guard": "python tests/static/lint_patchers.py --module patch_shape",
+    "file": "patches/core/010-editor-text-direction.patch",
+    "old": "+++ b/src/vs/monaco.d.ts\n",
+    "new": "+++ b/vs/monaco.d.ts\n",
+    "expect": "تمسّ خارج src/",
+    "why": "[L0-2] رقعةُ منبعٍ تمسّ ملفًّا خارج src/: ما يُرفَع إلى المنبع مصدرُ المحرّر لا أدواتُه."
+  },
+  {
+    "id": "l02-core-diffs-empty",
+    "guardFile": "tests/static/lint_checks/patch_shape.py",
+    "guard": "python tests/static/lint_patchers.py --module patch_shape",
+    "file": "patches/manifest.py",
+    "old": "CORE_DIFFS = [path for kind",
+    "new": "CORE_DIFFS = [] and [path for kind",
+    "expect": "لا رُقَعَ منبعٍ في المانيفست",
+    "why": "[L0-2] قائمةُ رُقَع المنبع فارغةٌ وهي صالحةٌ نحوًا: كلُّ فحصٍ يدور عليها يمرّ أخضرَ على لا شيء — شاهدُ العمى."
+  },
+  {
+    "id": "plan-diff-row-dropped",
+    "guardFile": "tests/static/lint_checks/patch_shape.py",
+    "guard": "python tests/static/lint_patchers.py --module patch_shape",
+    "file": "patches/manifest.py",
+    "old": "    (\"diff\", \"patches/core/010-editor-text-direction.patch\", None),\n",
+    "new": "",
+    "expect": "بلا خطوةٍ في APPLY_STEPS",
+    "why": "[L0-2] رقعةُ منبعٍ في patches/core/ بلا صفّ: لا يطبّقها أحد، والمنتجُ يُشحن بلا الإصلاح ولا يفشل شيء."
+  },
+  {
+    "id": "sign04-shape-first-char",
+    "file": "tests/static/lint_checks/patch_shape.py",
+    "old": "    paths = [e if isinstance(e, str) else e[0] for e in files]\n",
+    "new": "    paths = [e[0] for e in files]\n",
+    "expect": "مساراتٌ مكرّرة",
+    "why": "[SIGN-04] المسارُ المجرّدُ يُقرأ حرفَه الأوّل: مساران يبدآن بالحرف نفسِه «مكرّران» فيُرفض مرقِّعٌ سليم.",
+    "guardFile": "tests/static/lint_checks/patch_shape.py",
+    "guard": "python tests/static/lint_patchers.py --module patch_shape"
+  }
+]

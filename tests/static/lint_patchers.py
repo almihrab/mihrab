@@ -1177,6 +1177,36 @@ def _mutants_registry_contract():
         f"سجلُّ المُصابات {len(spec['mutants'])} مُصابًا وحسب — يُقرأ غيرُ ما يُظنّ [TST-05]")
 
 
+@check("مُصابُ وحدةِ فحوصٍ حارسُه `--module` بوحدته، ولا `--module` لمُصابٍ خارجها [TST-04]",
+       pattern="tests/meta/mutants/**/*.json")
+def _module_mutants_guarded_by_their_module():
+    """مُصابٌ ملفُّه (‏`guardFile`) وحدةٌ تحت `lint_checks/` حارسُه `lint_patchers.py --module <وحدته>` حرفيًّا:
+    حارسُ L0 كلِّه له ثلاثُ دقائق بدل ثوانٍ، و`--module` وحدةٍ أخرى يقيس غيرَ ما يُعلَن ويختاره `--changed` بتعديلِ
+    وحدةٍ لا يشغّلها. والعكس: ‏`--module` لمُصابٍ ملفُّه غيرُ وحدة يُدرَج تحت حارسٍ غيرِ حارسه."""
+    try:
+        mutants = _mutants_spec().load(ROOT, check_order=False)["mutants"]
+    except _mutants_spec().SpecError:
+        raise AssertionError("سجلُّ المُصابات لا يُقرأ — سببُه في فحص [TST-05] أعلاه") from None
+    base, pre = "python tests/static/lint_patchers.py", "tests/static/lint_checks/"
+    bad, seen = [], 0
+    for m in mutants:
+        gf, g = m["guardFile"], m.get("guard", "")
+        up = " --require-upstream" if "--require-upstream" in g.split() else ""
+        if gf.startswith(pre):
+            seen += 1
+            mod, why = _module_of(gf)
+            if why:
+                bad.append(f"{m['id']}: ملفُّه {gf} ليس وحدةً لها --module — " + why.split("\n")[0])
+            elif g != (want := f"{base}{up} --module {mod.removeprefix('lint_checks.')}"):
+                bad.append(f"{m['id']}: حارسُه «{g}» وملفُّه {gf} — حارسُه «{want}»")
+        elif any(t == "--module" or t.startswith("--module=") for t in g.split()):
+            bad.append(f"{m['id']}: «{g}» حارسُ وحدةٍ وملفُّه {gf} — ‏guardFile ملفُّ الوحدة ({pre}…)")
+    assert seen, f"لا مُصابَ ملفُّه تحت {pre} — يُقرأ غيرُ ما يُظنّ"
+    # ‏سطرٌ واحد: L0 يطبع أوّلَ سطرٍ من الرسالة وحده.
+    assert not bad, ("مُصاباتٌ حارسُها لا يطابق ملفَّها [TST-04]: " + " · ".join(bad)
+                     + " — صحّحه ثمّ `python tests/meta/mutants_spec.py --fix` يضعه في ملفّه")
+
+
 @check("صدقُ لوح الحالة [DR-01]: معرّفُ مُصابٍ يُذكَر موجود · وحكمٌ سلبيٌّ مذكورٌ يقرؤه حارس")
 def _milestones_claims_are_anchored():
     """‏**لا يقرأ هذا الفحصُ نثرًا ولا يحكم على 🟡 و⏳.**

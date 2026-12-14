@@ -1,0 +1,323 @@
+[
+  {
+    "id": "br09-imperative",
+    "file": "assets/branding/manifest.py",
+    "old": "\"فتح المحرّر\", \"فتح نافذة المحرّر\")",
+    "new": "\"افتح المحرّر\", \"فتح نافذة المحرّر\")",
+    "expect": "بصيغة الأمر",
+    "why": "[BR-09] نصٌّ بصيغة الأمر بين أوامر الواجهة المكتوبة بالمصدر.",
+    "guardFile": "tests/static/lint_checks/langpack.py",
+    "guard": "python tests/static/lint_patchers.py --module langpack"
+  },
+  {
+    "id": "br09-product-name",
+    "file": "assets/branding/manifest.py",
+    "old": "_EDITOR = (\"العودة إلى المحرّر\",",
+    "new": "_EDITOR = (\"العودة إلى محراب\",",
+    "expect": "تُقال «المحرّر»",
+    "why": "[BR-09] اسمُ المنتج بدل «المحرّر»: «العودة إلى محراب» من داخل محراب نفسِه.",
+    "guardFile": "tests/static/lint_checks/langpack.py",
+    "guard": "python tests/static/lint_patchers.py --module langpack"
+  },
+  {
+    "id": "br09-row-dropped",
+    "file": "assets/branding/manifest.py",
+    "old": "    (\"vs/sessions/electron-browser/actions/vscodeActions\", \"openInVSCode\", \"Open in Editor\", _EDITOR[2]),\n",
+    "new": "",
+    "expect": "يقيس أقلَّ ممّا صُنع له",
+    "why": "[BR-09] صفُّ ارتداد المفتاح يسقط من الجدول: «Open in Editor» يعود «فتح في محراب» ولا يقيسه أحد.",
+    "guardFile": "tests/static/lint_checks/langpack.py",
+    "guard": "python tests/static/lint_patchers.py --module langpack"
+  },
+  {
+    "id": "br09-upstream-drift",
+    "file": "assets/branding/manifest.py",
+    "old": "\"openVSCodeWindow\", \"Open VS Code Window\"",
+    "new": "\"openVSCodeWindow\", \"Open VS Code Windows\"",
+    "expect": "تغيّر نصُّ المنبع",
+    "why": "[BR-09] الجدولُ يقيس نصًّا لا يقوله المنبع: تغيّر نصُّ المنبع فبقي المعروضُ بلا قياس.",
+    "guardFile": "tests/static/lint_checks/langpack.py",
+    "guard": "python tests/static/lint_patchers.py --require-upstream --module langpack",
+    "requires": ".upstream/vscode/src/vs/sessions"
+  },
+  {
+    "id": "nls02-row-dropped",
+    "file": "assets/branding/manifest.py",
+    "old": "    (_PP_LIST, \"persistentProgress.waitingForTerminal\", \"Waiting for terminal output\"),\n",
+    "new": "",
+    "expect": "يقيس أقلَّ ممّا صُنع له",
+    "why": "[NLS-02] صفٌّ يسقط من الجدول: نصُّه لا يُقاس في L0 ولا يُطلب في L2.",
+    "guardFile": "tests/static/lint_checks/langpack.py",
+    "guard": "python tests/static/lint_patchers.py --module langpack"
+  },
+  {
+    "id": "br09-supplement-return-missing",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": " \"Return to VS Code Editor\": \"العودة إلى المحرّر\",\n",
+    "new": "",
+    "expect": "لا تُخبَز «المحرّر»",
+    "why": "[BR-09] «Return to VS Code Editor» بلا عربيّة: يظهر في حوار الدخول وأمر العودة «Return to محراب Editor» بالإنجليزيّة.",
+    "guardFile": "tests/static/lint_checks/langpack.py",
+    "guard": "python tests/static/lint_patchers.py --module langpack"
+  },
+  {
+    "id": "nls02-default-label",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "\"Draw (Monochrome, No Icon)\": \"قوسُ محراب (ساكن)\",",
+    "new": "\"Draw (Monochrome, No Icon)\": \"رسم (أحاديّ اللون، بلا أيقونة)\",",
+    "expect": "اسمُ قيمة القشرة",
+    "why": "[NLS-02] اسمُ قيمة الافتراض في القائمة غيرُ ما تذكره الأوصاف: يبحث المستخدمُ عن اسمٍ لا يجده.",
+    "guardFile": "tests/static/lint_checks/langpack.py",
+    "guard": "python tests/static/lint_patchers.py --module langpack"
+  },
+  {
+    "id": "nls02-english-left",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "\"This is taking a little longer than usual\": \"يستغرق هذا وقتًا أطول قليلًا من المعتاد\",",
+    "new": "\"This is taking a little longer than usual\": \"This is taking a little longer than usual\",",
+    "expect": "إنجليزيّةٌ باقية",
+    "why": "[NLS-02] ترجمةٌ تبقى إنجليزيّة: المؤشّرُ يقول «This is taking…» في الواجهة العربيّة.",
+    "guardFile": "tests/static/lint_checks/langpack.py",
+    "guard": "python tests/static/lint_patchers.py --module langpack"
+  },
+  {
+    "id": "config-folder-core-from-copy",
+    "guardFile": "tests/static/lint_checks/langpack.py",
+    "guard": "python tests/static/lint_patchers.py --module langpack",
+    "file": "build/patch_config_folder.py",
+    "old": "CORE = os.path.join(os.path.dirname(HERE), \"patches\", \"core\")\n",
+    "new": "CORE = os.path.join(HERE, \".mihrab-core\")\n",
+    "expect": "لا من patches/core",
+    "why": "[L3-03] مصدرُ وحدات TS يعود إلى مجلّد النسخ القديم: لا يوجد بعد المنفِّذ، فتسقط رقعةُ مجلّد الإعدادات في البناء بعد جلب المنبع."
+  },
+  {
+    "id": "l05-langpack-declared-missing",
+    "guardFile": "tests/static/lint_checks/langpack.py",
+    "guard": "python tests/static/lint_patchers.py --module langpack",
+    "file": "extensions/language-pack-ar/package.json",
+    "old": "\"path\": \"./translations/extensions/vscode.bat.i18n.json\"",
+    "new": "\"path\": \"./translations/extensions/vscode.bat-x.i18n.json\"",
+    "expect": "ترجمة معلَنة مفقودة",
+    "why": "[L0-5] المانيفستُ يعلن ترجمةً لا ملفَّ لها: الحزمةُ تُرفض أو تسقط الترجمةُ صامتةً."
+  },
+  {
+    "id": "l05-langpack-orphan",
+    "guardFile": "tests/static/lint_checks/langpack.py",
+    "guard": "python tests/static/lint_patchers.py --module langpack",
+    "file": "extensions/language-pack-ar/package.json",
+    "old": "\"path\": \"./translations/extensions/vscode.bat.i18n.json\"",
+    "new": "\"path\": \"./translations/extensions/vscode.clojure.i18n.json\"",
+    "expect": "غير معلَنة في المانيفست",
+    "why": "[L0-5] ملفُّ ترجمةٍ في الحزمة لا يعلنه المانيفست: لا يُحمَّل أبدًا ولا يشتكي شيء."
+  },
+  {
+    "id": "br09-pack-one-module-reverted",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "\"openInVSCode\": \"فتح في المحرّر\"\n",
+    "new": "\"openInVSCode\": \"فتح في VS Code\"\n",
+    "expect": "لا تُخبَز «المحرّر»",
+    "why": "[BR-09] وحدةٌ واحدة من الحزمة على «VS Code»: تُخبَز «فتح في محراب»، وترجمتا المفتاح تختلفان فيسقط ارتدادُه عن «Open in Editor».",
+    "guardFile": "tests/static/lint_checks/langpack.py",
+    "guard": "python tests/static/lint_patchers.py --module langpack"
+  },
+  {
+    "id": "nls02-shell-default",
+    "file": "extensions/mihrab-shell/package.json",
+    "old": "\"chat.experimental.persistentProgress\": \"drawMonochromeNoIcon\",",
+    "new": "\"chat.experimental.persistentProgress\": \"drawMonochrome\",",
+    "expect": "الوصفُ لا يقول افتراضَ محراب",
+    "why": "[NLS-02] قيمةُ القشرة تتغيّر والوصفُ باقٍ: يقول افتراضًا ليس افتراضَ محراب.",
+    "guardFile": "tests/static/lint_checks/langpack.py",
+    "guard": "python tests/static/lint_patchers.py --module langpack"
+  },
+  {
+    "id": "plan-config-folder-row-dropped",
+    "guardFile": "tests/static/lint_checks/langpack.py",
+    "guard": "python tests/static/lint_patchers.py --module langpack",
+    "file": "patches/manifest.py",
+    "old": "    (\"patcher\", \"build/patch_config_folder.py\", \".\"),\n",
+    "new": "",
+    "expect": "رقعةُ مجلّد الإعدادات ليست خطوةً",
+    "why": "[L0-5] رقعةُ مجلّد الإعدادات بلا صفّ: سليمةٌ في L1 ولا تُطبَّق، والبناءُ المشحون يبقى على .vscode."
+  },
+  {
+    "id": "l05-docs-origin-hardcoded",
+    "guardFile": "tests/static/lint_checks/langpack.py",
+    "guard": "python tests/static/lint_patchers.py --module langpack",
+    "file": "product-overrides/product.json",
+    "old": "  \"documentationUrl\": \"@@site@@docs/\",\n  \"keyboardShortcutsUrlWin\": \"@@site@@keyboard/\",\n  \"keyboardShortcutsUrlLinux\": \"@@site@@keyboard/\",\n  \"keyboardShortcutsUrlMac\": \"@@site@@keyboard/\",\n",
+    "new": "  \"documentationUrl\": \"https://old-host.invalid/docs/\",\n  \"keyboardShortcutsUrlWin\": \"https://old-host.invalid/keyboard/\",\n  \"keyboardShortcutsUrlLinux\": \"https://old-host.invalid/keyboard/\",\n  \"keyboardShortcutsUrlMac\": \"https://old-host.invalid/keyboard/\",\n",
+    "expect": "تبدأ بأصل الموقع",
+    "why": "[L0-5] روابطُ القائمة مكتوبةٌ على مضيفٍ ثابت لا على أصل الموقع (كما كانت على المضيف السابق): فحصُ «لا 404» لا يطابق شيئًا فيخضرّ على العدم."
+  },
+  {
+    "id": "l05-docs-url-dead",
+    "guardFile": "tests/static/lint_checks/langpack.py",
+    "guard": "python tests/static/lint_patchers.py --module langpack",
+    "file": "product-overrides/product.json",
+    "old": "\"documentationUrl\": \"@@site@@docs/\",",
+    "new": "\"documentationUrl\": \"@@site@@documentation/\",",
+    "expect": "رابطٌ ميّت في القائمة",
+    "why": "[L0-5] رابطُ «التوثيق» في القائمة يشير إلى صفحةٍ لا يولّدها الموقع: 404 من داخل محراب."
+  },
+  {
+    "id": "split-gen-writes-unseen",
+    "guardFile": "tests/static/lint_checks/langpack.py",
+    "guard": "python tests/static/lint_patchers.py --module langpack",
+    "file": "site/build.py",
+    "old": "    write(os.path.join(OUT, \"download\", \"index.html\"), build_download())",
+    "new": "    write(os.path.join(OUT, \"download\" , \"index.html\"), build_download())",
+    "expect": "لم تجد docs وdownload",
+    "why": "قراءةُ الصفحات المولَّدة في lint_patchers: صيغةُ write(...) تنجرف فيقيس التعبيرُ الهواء — والصفحةُ نفسُها تُبنى سليمة."
+  },
+  {
+    "id": "l05-glossary-forbidden-term",
+    "guardFile": "tests/static/lint_checks/langpack.py",
+    "guard": "python tests/static/lint_patchers.py --module langpack",
+    "file": "site/content/editing.md",
+    "old": "استعمل لوحة الأوامر واكتب «طيّ»",
+    "new": "استعمل لوحة الأوامر السريعة واكتب «طيّ»",
+    "expect": "مصطلحاتٌ خارج المسرد",
+    "why": "[L0-5] التوثيقُ يقول «لوحة الأوامر السريعة» والواجهةُ «لوحة الأوامر»: يُشكِّك القارئَ في فهمه."
+  },
+  {
+    "id": "l05-glossary-quoted-not-screen",
+    "guardFile": "tests/static/lint_checks/langpack.py",
+    "guard": "python tests/static/lint_patchers.py --module langpack",
+    "file": "site/content/editing.md",
+    "old": "استعمل لوحة الأوامر واكتب «طيّ»",
+    "new": "استعمل «لوحة الأوامر السريعة» واكتب «طيّ»",
+    "expect": "مصطلحاتٌ خارج المسرد",
+    "why": "[L0-5] لفظٌ ممنوعٌ بين «» وليس نصًّا على الشاشة: الاقتباسُ وحده لا يُعفيه."
+  },
+  {
+    "id": "br09-l2-case-sensitive",
+    "file": "tests/bundle/check_injected.py",
+    "old": "_VSCODE_NAMED = re.compile(r\"(?i)\\bVS ?Code\\b|Visual Studio Code\")",
+    "new": "_VSCODE_NAMED = re.compile(r\"VS ?Code\")",
+    "expect": "يقبل حالةَ «نصٌّ جديدٌ يسمّي vscode بأحرفٍ صغيرة لم يُقرَّر»",
+    "why": "[BR-09] L2 لا يرى الاسمَ إلّا بحالة أحرفه: أمرٌ جديدٌ كـ«/vscode-…» أو «Visual Studio Code» يمرّ بلا قرار.",
+    "guardFile": "tests/static/lint_checks/langpack.py",
+    "guard": "python tests/static/lint_patchers.py --module langpack"
+  },
+  {
+    "id": "br09-l2-compare-skipped",
+    "file": "tests/bundle/check_injected.py",
+    "old": "for (m, k), v in got.items() if v != want[(m, k)]]",
+    "new": "for (m, k), v in got.items() if v != v]",
+    "expect": "يقبل حالةَ «نصٌّ للوكلاء خاطئ»",
+    "why": "[BR-09] L2 يجمع النصوصَ ولا يقارنها: حزمةٌ تقول «فتح محراب» تمرّ خضراء.",
+    "guardFile": "tests/static/lint_checks/langpack.py",
+    "guard": "python tests/static/lint_patchers.py --module langpack"
+  },
+  {
+    "id": "br09-l2-completeness-unchecked",
+    "file": "tests/bundle/check_injected.py",
+    "old": "elif mod.startswith(\"vs/sessions/\") and _VSCODE_NAMED.search(en[i]) and (mod, key) not in product:",
+    "new": "elif False:",
+    "expect": "يقبل حالةَ «نصٌّ جديدٌ يسمّي VS Code لم يُقرَّر»",
+    "why": "[BR-09] L2 يقيس صفوفَ الجدول وحدها: نصٌّ جديدٌ من المنبع يسمّي «VS Code» في نافذة الوكلاء يُشحن «فتح محراب» أخضر.",
+    "guardFile": "tests/static/lint_checks/langpack.py",
+    "guard": "python tests/static/lint_patchers.py --module langpack"
+  },
+  {
+    "id": "br09-l2-missing-unchecked",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    assert not missing, f\"مفاتيحُ نافذة الوكلاء",
+    "new": "    assert not missing or True, f\"مفاتيحُ نافذة الوكلاء",
+    "expect": "يقبل حالةَ «مفتاحٌ للوكلاء غائب»",
+    "why": "[BR-09] L2 لا يشترط وجودَ مفاتيح الوكلاء: وحدةٌ نُقلت فيقيس صفرًا ويمرّ.",
+    "guardFile": "tests/static/lint_checks/langpack.py",
+    "guard": "python tests/static/lint_patchers.py --module langpack"
+  },
+  {
+    "id": "br09-l2-product-ignored",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    product = set(B.BRANDING_AGENTS_PRODUCT_TEXTS)\n",
+    "new": "    product = set()\n",
+    "expect": "يرفض حالةَ «ومعها نصٌّ يعني المنتجَ مقرَّر»",
+    "why": "[BR-09] L2 لا يقرأ قائمةَ ما يعني المنتج: يحمرّ كلُّ بناءٍ سليمٍ بنصوصٍ قُرِّر أنّها تعني محرابًا.",
+    "guardFile": "tests/static/lint_checks/langpack.py",
+    "guard": "python tests/static/lint_patchers.py --module langpack"
+  },
+  {
+    "id": "br09-l2-voice-required",
+    "file": "tests/bundle/check_injected.py",
+    "old": "missing = [k for (m, k) in want if m.startswith(\"vs/sessions/\") and (m, k) not in got]",
+    "new": "missing = [k for (m, k) in want if (m, k) not in got]",
+    "expect": "يرفض حالةَ «بلا وحدتَي الصوت»",
+    "why": "[BR-09] L2 يشترط وحدتَي الصوت وهما ليستا في الحزمة المكتبيّة: يحمرّ كلُّ بناءٍ سليم.",
+    "guardFile": "tests/static/lint_checks/langpack.py",
+    "guard": "python tests/static/lint_patchers.py --module langpack"
+  },
+  {
+    "id": "nls02-l2-english-blind",
+    "file": "tests/bundle/check_injected.py",
+    "old": "_PROGRESS_ENGLISH = re.compile(r\"(?<![\\w.])[a-z]{2,}\\s+[a-z]{2,}(?![\\w.])\")",
+    "new": "_PROGRESS_ENGLISH = re.compile(r\"(?!x)x\")",
+    "expect": "جملةٌ إنجليزيّةٌ في نصٍّ عربيّ",
+    "why": "[NLS-02] L2 يكتفي بحرفٍ عربيّ: نصٌّ نصفُه إنجليزيّ يمرّ.",
+    "guardFile": "tests/static/lint_checks/langpack.py",
+    "guard": "python tests/static/lint_patchers.py --module langpack"
+  },
+  {
+    "id": "nls02-l2-icon-blind",
+    "file": "tests/bundle/check_injected.py",
+    "old": "(?:شعار|علامة|أيقونة|رمز|شارة)",
+    "new": "(?:شعار|علامة)",
+    "expect": "«أيقونة محراب»",
+    "why": "[NLS-02] L2 لا يرى «أيقونة محراب»: ترجمةٌ تنسب أيقونةَ VS Code إلى محراب تُشحن.",
+    "guardFile": "tests/static/lint_checks/langpack.py",
+    "guard": "python tests/static/lint_patchers.py --module langpack"
+  },
+  {
+    "id": "nls02-l2-label-unchecked",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    if label != B.BRANDING_PROGRESS_DEFAULT_AR:",
+    "new": "    if False:",
+    "expect": "حالةَ «اسمُ الافتراض»",
+    "why": "[NLS-02] L2 لا يقابل اسمَ قيمة الافتراض بما تذكره الأوصاف.",
+    "guardFile": "tests/static/lint_checks/langpack.py",
+    "guard": "python tests/static/lint_patchers.py --module langpack"
+  },
+  {
+    "id": "nls02-l2-mark-blind",
+    "file": "tests/bundle/check_injected.py",
+    "old": "r\"محراب (?:mark|icon|logo)|(?:شعار|علامة|أيقونة|رمز|شارة)",
+    "new": "r\"(?:شعار|علامة|أيقونة|رمز|شارة)",
+    "expect": "«محراب mark»",
+    "why": "[NLS-02] L2 لا يرى «the محراب mark»: تطبيعُ الاسم على نصٍّ إنجليزيٍّ يُشحن.",
+    "guardFile": "tests/static/lint_checks/langpack.py",
+    "guard": "python tests/static/lint_patchers.py --module langpack"
+  },
+  {
+    "id": "nls02-l2-scope-off",
+    "file": "tests/bundle/check_injected.py",
+    "old": "            if (mod, key) in want or any(mod == m and p.match(key) for m, p in scope):",
+    "new": "            if (mod, key) in want:",
+    "expect": "مفتاحٌ جديدٌ في النطاق بلا ترجمة",
+    "why": "[NLS-02] L2 يقيس الجدولَ وحده: نصٌّ جديدٌ من المنبع في المؤشّر يُشحن إنجليزيًّا.",
+    "guardFile": "tests/static/lint_checks/langpack.py",
+    "guard": "python tests/static/lint_patchers.py --module langpack"
+  },
+  {
+    "id": "nls02-l2-shared-unchecked",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        if text not in B.BRANDING_PROGRESS_SHARED:",
+    "new": "        if False:",
+    "expect": "نصٌّ مشتركٌ لم يُقرَّر خارج المؤشّر",
+    "why": "[NLS-02] L2 لا يرى ترجمةَ نصٍّ قصيرٍ تبلغ وحداتٍ أخرى: «إيقاف» أمرًا في موضع حالة.",
+    "guardFile": "tests/static/lint_checks/langpack.py",
+    "guard": "python tests/static/lint_patchers.py --module langpack"
+  },
+  {
+    "id": "nls02-l2-shield-blind",
+    "file": "tests/bundle/check_injected.py",
+    "old": "|(?:شعار|علامة|أيقونة|رمز|شارة)\\S*\\s+محراب\")",
+    "new": "\")",
+    "expect": "«شعار محراب»",
+    "why": "[NLS-02] L2 لا يرى «شعار محراب»: ترجمةٌ تنسب علامةَ VS Code إلى محراب تُشحن.",
+    "guardFile": "tests/static/lint_checks/langpack.py",
+    "guard": "python tests/static/lint_patchers.py --module langpack"
+  }
+]
