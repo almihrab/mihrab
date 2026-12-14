@@ -401,6 +401,58 @@ def _backdrop_table():
     return _BACKDROP_TABLE[0]
 
 
+def _overlay_l2_table():
+    """‏[GP-04] فحصُ L2 لطبقة أزرار النظام (‏overlay_update وsessions_registered في check_injected.py) على أشكالٍ مصغَّرةٍ مكتوبةٍ
+    باليد قبل أيّ بناء (مراجعةُ الاختبارات): ما يجب قبولُه يُقبل، وما يجب رفضُه يُرفض."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("_mihrab_check_injected", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    inj = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(inj)
+    clear = r'(?:"#[0-9A-Fa-f]{6}00"|[\w$]+)'
+    named = 'function Q(w){return W.has(w)||X&&!O.has(w)}'
+    ok = {
+        "الدالّةُ باسمها": named + ';e.setTitleBarOverlay({color:Q(e)?"#00000000":k,symbolColor:s})',
+        "مدموجةً بقوسين": 'e.setTitleBarOverlay({color:(W.has(e)||X&&!O.has(e))?"#00000000":k})',
+        "مدموجةً بلا قوسين": 'e.setTitleBarOverlay({color:W.has(e)||X&&!O.has(e)?C:k})',
+    }
+    bad = {
+        "مجموعةُ الزجاج وحدها": 'e.setTitleBarOverlay({color:W.has(e)?"#00000000":k})',
+        "المجموعتان مبدَّلتان": 'function Q(w){return O.has(w)||X&&!W.has(w)}e.setTitleBarOverlay({color:Q(e)?"#00000000":k})',
+        "بلا شرط ويندوز": 'function Q(w){return W.has(w)||!O.has(w)}e.setTitleBarOverlay({color:Q(e)?"#00000000":k})',
+        "على نافذةٍ أخرى": named + ';e.setTitleBarOverlay({color:Q(t)?"#00000000":k})',
+        "بلا الوكلاء": 'function Q(w){return W.has(w)||X}e.setTitleBarOverlay({color:Q(e)?"#00000000":k})',
+    }
+    wrong = [k for k, v in ok.items() if not (inj.overlay_update(v, "W", clear) or (None, None))[1] == "O"]
+    wrong += [k for k, v in bad.items() if inj.overlay_update(v, "W", clear)]
+    reg_ok = ['n.isSessionsWindow&&O.add(this._win)', 'if(n.isSessionsWindow)O.add(this._win)', 'if(n.isSessionsWindow){O.add(this._win)']
+    reg_bad = ['n.isSessionsWindow&&W.add(this._win)', 'O.add(this._win)', 'n.isSessionsWindow||O.add(this._win)']
+    wrong += [f"تسجيلُ الوكلاء: {v}" for v in reg_ok if not inj.sessions_registered(v, "O")]
+    wrong += [f"تسجيلُ الوكلاء مقبولٌ خطأً: {v}" for v in reg_bad if inj.sessions_registered(v, "O")]
+    assert not wrong, "فحصُ L2 لطبقة أزرار النظام يخطئ على الأشكال المكتوبة باليد: " + "؛ ".join(wrong)
+    # والفحصُ نفسُه يستدعيهما — وإلّا مرّ الجدولُ وفحصُ الحزمة لا يقيس شيئًا.
+    src = _read(os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    for call in ("upd = overlay_update(mj, wset, clear)", "sessions_registered(mj, upd[1])"):
+        assert call in src, f"فحصُ الحزمة لا يستدعي {call.split('(')[0].split('= ')[-1]} — overlay_update مختبَرةٌ ولا يستعملها"
+
+
+def _clear_overlay_table(wt):
+    """يُشغِّل ‏mihrabClearOverlay كما تكتبها الرقعةُ (بلا أنواعها) بـnode على كلّ (ويندوز، في مجموعة الزجاج، في مجموعة الوكلاء)."""
+    i = wt.index("export function mihrabClearOverlay(")
+    fn = wt[i:wt.index("\n}\n", i) + 2]
+    js = fn.replace("export function mihrabClearOverlay(win: electron.BrowserWindow): boolean {", "function mihrabClearOverlay(win) {")
+    assert js.startswith("function mihrabClearOverlay(win) {") and "<" not in js, f"توقيعُ mihrabClearOverlay تغيّر فلا يُشغَّل: {fn[:120]}"
+    cases = [[w, b, o] for w in (True, False) for b in (False, True) for o in (False, True)]
+    script = ("const C=JSON.parse(process.argv[1]);const out={};for(const [w,b,o] of C){const isWindows=w;"
+              "const mihrabBackdropWindows={has:()=>b};const mihrabOpaqueOverlayWindows={has:()=>o};"
+              "const f=eval('('+process.argv[2]+')');out[JSON.stringify([w,b,o])]=f({})===true;}console.log(JSON.stringify(out));")
+    try:
+        res = subprocess.run(["node", "-e", script, json.dumps(cases), js], capture_output=True, text=True, encoding="utf-8", timeout=120)
+    except FileNotFoundError:
+        raise AssertionError("لا node — جدولُ mihrabClearOverlay لا يُشغَّل")
+    assert res.returncode == 0, f"تعذّر تشغيلُ mihrabClearOverlay: {res.stderr[-300:]}"
+    return json.loads(res.stdout)
+
+
 def _strip_not(selector):
     """يحذف `:not(…)` بما فيها: صنفٌ داخلها **نفيٌ** لا شرط — `.x:not(.gate)` خارج البوّابة."""
     out, i = [], 0
@@ -1115,10 +1167,23 @@ def _glass_window_backdrop():
         "شفّافةً عند الإنشاء": r"options\.transparent = true;\s*options\.backgroundColor = '#00000000';\s*\}\s*"
                                r"if \(mihrabBackdrop && typeof options\.titleBarOverlay === 'object'\) \{\s*"
                                r"options\.titleBarOverlay\.color = MIHRAB_CLEAR_OVERLAY;",
-        "شفّافةً في كلّ تحديث (ومنه التعتيم)": r"color: mihrabBackdropWindows\.has\(win\) \? MIHRAB_CLEAR_OVERLAY : ",
+        "شفّافةً في كلّ تحديث (ومنه التعتيم)": r"color: mihrabClearOverlay\(win\) \? MIHRAB_CLEAR_OVERLAY : ",
     }
     missing = [k for k, pat in overlay.items() if not re.search(pat, wi)]
     assert not missing, f"أزرارُ النظام ليست {'، ولا '.join(missing)} — كتلةٌ داكنةٌ فوق الزجاج"
+    # ‏[GP-04] وبلا زجاج على ويندوز أيضًا: ‏mihrabClearOverlay يُشغَّل بـnode على (ويندوز، زجاج، الوكلاء) — زجاجٌ أو ويندوز
+    # ليست نافذةَ الوكلاء. وبمجموعتها لا بمجموعة الزجاج (تلك يتخطّاها حفظُ الألوان فتفقد المُعتمةُ خلفيّتَها — مراجعةُ الشيفرة).
+    got = _clear_overlay_table(wt)
+    wrong = {k: v for k, v in got.items() if v != (json.loads(k)[1] or (json.loads(k)[0] and not json.loads(k)[2]))}
+    assert not wrong, ("‏mihrabClearOverlay: الطبقةُ شفّافةٌ للزجاج، ولكلّ نافذةٍ على ويندوز غيرِ نافذة الوكلاء — خالف الجدولَ في "
+                       "(ويندوز، زجاج، الوكلاء): " + "؛ ".join(f"{k} ⇐ {v}" for k, v in list(wrong.items())[:4]))
+    # بعد كتلة الزجاج مباشرةً وقبل ‏setWin (أوّلِ ‏updateWindowControls) — النصوصُ موصولة، فالموضعُ بما يجاوره.
+    assert re.search(r"insertCSS\(mihrabBackdropCss\(mihrabBackdrop\)\); \}\);\s*\}\s*if \(config\.isSessionsWindow\) \{\s*"
+                     r"mihrabOpaqueOverlayWindows\.add\(this\._win\);", wi), (
+        "نافذةُ الوكلاء لا تُسجَّل في mihrabOpaqueOverlayWindows بعد إنشائها — طبقتُها تصير شفّافةً على ويندوز")
+    _overlay_l2_table()
+    assert "mihrabClearOverlay" not in texts["themeMainServiceImpl.ts"] and "mihrabOpaqueOverlayWindows" not in texts["themeMainServiceImpl.ts"], (
+        "حفظُ الألوان يقرأ مجموعةَ الطبقة لا مجموعةَ الزجاج — نافذةٌ مُعتمةٌ تفقد لونَ خلفيّتها")
     assert ("return `:root { --mihrab-window-backdrop: ${mode}; } html, body { background: transparent !important; }`;" in wt), (
         "‏mihrabBackdropCss: الصفحةُ تبقى مُصمَتةً (بلا html, body شفّافين) أو لا تُعلَم بالنوع")
     # ما قيس على البناء ويُصلَح في الرقعة نفسِها: (أ) حفظُ الألوان لا يعيد النافذةَ مُصمَتة، (ب) الشاشةُ الكاملةُ في ‏clear —
