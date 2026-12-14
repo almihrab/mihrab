@@ -2087,6 +2087,32 @@ def _built_update_identity():
             f"{k} يقود المستخدمَ إلى المنبع: {v}"
 
 
+@check("product.json المبنيّ: كلُّ مفتاح عنوانٍ مصنَّفٌ في network.json، وأصلُه من أصول اتّصاله [NET-02]")
+def _built_network_keys():
+    """
+    ‏L0 يرى ما نكتبه في product-overrides وحدَه؛ والمشحونُ فيه أيضًا ما يرثه البناءُ من المنبع ولا نكتبه
+    (‏`defaultChatAgent.*`، و`webviewContentExternalBaseUrlTemplate`…). وصفحةُ الخصوصيّة ستقول للمستخدم ما
+    يتّصل به محراب من `network.json`: فمفتاحٌ يضيفه المنبعُ في تحديثٍ، أو عنوانٌ ينقله إلى مضيفٍ آخر، سيجعلها
+    ناقصةً أو كاذبةً ولا يحمرّ شيءٌ غيرُ هذا. والقاعدةُ قاعدةُ L0 نفسُها (‏`build/lib/network.py`).
+    """
+    import network as N
+    import urls
+    pj = os.path.join(APP, "product.json")
+    assert os.path.isfile(pj), "لا product.json مبنيّ"
+    with open(pj, encoding="utf-8-sig") as f:
+        keys = N.url_keys(json.load(f))
+    assert keys, "لا مفاتيحَ عناوين في product.json المشحون — الحارسُ يقيس الهواء"
+    data = N.load()
+    problems, hits = N.classify(keys, data, include_inherited=True)
+    # نمطٌ موروثٌ لا يطابق شيئًا في المشحون: حذفه المنبعُ أو غيّر اسمَه، وصفحةُ الخصوصيّة ما زالت تذكره.
+    inherited = {(tag, p) for tag, ps, inh in N.entries(data) if inh for p in ps}
+    stale = ["%s ⇐ %s" % k for k in sorted(inherited) if hits.get(k) == 0]
+    if stale:
+        problems.append("أنماطٌ موروثةٌ لا يطابقها مفتاحٌ في المشحون: " + "، ".join(stale))
+    problems += N.origin_problems(keys, data, render=urls.render)
+    assert not problems, " · ".join(problems)
+
+
 @check("product.json المبنيّ: السوقُ مُصرَّحٌ به لا موروثٌ صامتًا (MK-01)")
 def _built_gallery():
     """

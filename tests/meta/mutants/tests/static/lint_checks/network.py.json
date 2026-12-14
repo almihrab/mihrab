@@ -1,0 +1,372 @@
+[
+  {
+    "id": "net02-netcall-blind",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "build/lib/network.py",
+    "old": "    r\"\\bfetch\\s*\\(\"\n    r\"|\\bhttps?",
+    "new": "    r\"\\bhttps?",
+    "expect": "يخالف جدولَه",
+    "why": "[NET-02] نمطُ نداء الشبكة لا يرى fetch: كلُّ امتدادٍ يتّصل يبدو صامتًا والحارسُ أخضر."
+  },
+  {
+    "id": "net02-netcall-eventsource",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "build/lib/network.py",
+    "old": "(XMLHttpRequest|WebSocket|EventSource)",
+    "new": "(XMLHttpRequest|WebSocket)",
+    "expect": "new EventSource(u)",
+    "why": "[NET-02] نمطُ النداء لا يرى EventSource: اتّصالٌ دائمٌ يفتحه امتدادٌ يمرّ صامتًا."
+  },
+  {
+    "id": "net02-netcall-fetch-space",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "build/lib/network.py",
+    "old": "    r\"\\bfetch\\s*\\(\"",
+    "new": "    r\"\\bfetch\\(\"",
+    "expect": "await fetch (url)",
+    "why": "[NET-02] نمطُ النداء لا يرى ‎fetch (‎ بمسافة: امتدادٌ يتّصل ويبدو صامتًا."
+  },
+  {
+    "id": "net02-netcall-require",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "build/lib/network.py",
+    "old": "    r\"|\\brequire\\s*\\(\\s*['\\\"`]\" + _NET_MODULES + r\"['\\\"`]\\s*\\)\"\n",
+    "new": "",
+    "expect": "require('node:https')",
+    "why": "[NET-02] نمطُ النداء لا يرى استيرادَ https: ‏‎h.get(‎ باسمٍ مستعارٍ يمرّ."
+  },
+  {
+    "id": "net02-action-blank",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "network.json",
+    "old": "\"off\": {\"action\": \"سجّل خروجَك",
+    "new": "\"off\": {\"action\": \" \", \"x\": \"سجّل خروجَك",
+    "expect": "github-account: اتّصالٌ لا يطلبه المستخدم بلا طريقة إيقاف",
+    "why": "[NET-02] فعلُ إيقافٍ فارغ: صفحةُ الخصوصيّة تقول «أوقفه هكذا» ولا تقول كيف."
+  },
+  {
+    "id": "net02-blocklist-no-off",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "network.json",
+    "old": "      \"off\": {\"setting\": \"extensions.excludeUnsafes\", \"value\": false},\n",
+    "new": "",
+    "expect": "extension-blocklist: اتّصالٌ لا يطلبه المستخدم بلا طريقة إيقاف",
+    "why": "[NET-02] اتّصالٌ تلقائيٌّ بلا إعدادٍ يوقفه: صفحةُ الخصوصيّة تعد المستخدمَ بطريقة إيقافٍ ولا تجد ما تقوله."
+  },
+  {
+    "id": "net02-class-unknown",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "network.json",
+    "old": "\"class\": \"after_consent\"",
+    "new": "\"class\": \"consent\"",
+    "expect": "صنفٌ غيرُ معروف",
+    "why": "[NET-02] صنفٌ لا تعرفه صفحةُ الخصوصيّة: الاتّصالُ يسقط من كلّ قسمٍ فيها."
+  },
+  {
+    "id": "net02-consent-no-answer",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "network.json",
+    "old": "      \"off\": {\"answer\": \"لا، شكرًا\"},\n",
+    "new": "",
+    "expect": "release-notice: اتّصالٌ لا يطلبه المستخدم بلا طريقة إيقاف",
+    "why": "[NET-02] اتّصالٌ بعد إذنٍ بلا الجواب الذي يرفضه: الحارسُ لا يطلب الإيقافَ إلّا من التلقائيّ."
+  },
+  {
+    "id": "net02-every-connection-empty",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "network.json",
+    "old": "\"every_connection\": \"كلُّ اتّصالٍ يكشف لمن يستقبله عنوانَ IP جهازك ورقمَ إصدار محراب.\",",
+    "new": "\"every_connection\": \"\",",
+    "expect": "every_connection فارغ",
+    "why": "[NET-02] صفحةُ الخصوصيّة بلا ما يكشفه كلُّ اتّصال: تبدو الاتّصالاتُ بلا أثر."
+  },
+  {
+    "id": "net02-extension-source-wrong",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "network.json",
+    "old": "\"source\": {\"extension\": [\"extensions/mihrab-welcome/extension.js\"]},",
+    "new": "\"source\": {\"extension\": [\"extensions/mihrab-welcome/release-notice.js\"]},",
+    "expect": "ولا يذكرها network.json",
+    "why": "[NET-02] الملفُّ الذي يجلب ملفَّ الإصدارات غيرُ مذكور: ‏fetch جديدٌ في امتدادٍ يمرّ بلا سطرٍ في صفحة الخصوصيّة."
+  },
+  {
+    "id": "net02-gallery-key-unclassified",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "network.json",
+    "old": "\"extensionsGallery.serviceUrl\", \"extensionsGallery.itemUrl\"",
+    "new": "\"extensionsGallery.itemUrl\"",
+    "expect": "extensionsGallery.serviceUrl (https://open-vsx.org/vscode/gallery) غيرُ مصنَّف",
+    "why": "[NET-02] عنوانٌ في product.json لا يذكره network.json: اتّصالٌ لا تعرفه صفحةُ الخصوصيّة."
+  },
+  {
+    "id": "net02-id-duplicate",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "network.json",
+    "old": "\"id\": \"extension-updates\"",
+    "new": "\"id\": \"extension-blocklist\"",
+    "expect": "معرِّفٌ مكرَّر",
+    "why": "[NET-02] معرّفان متماثلان: صفحةُ الخصوصيّة ومجسُّ الشبكة يدمجان اتّصالين في سطر."
+  },
+  {
+    "id": "net02-inherited-misplaced",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "network.json",
+    "old": "\"defaultChatAgent.mcpConnectorsUrl\"], \"inherited\": true},",
+    "new": "\"defaultChatAgent.mcpConnectorsUrl\"]}, \"inherited\": true,",
+    "expect": "inherited مكانُه داخلَ source",
+    "why": "[NET-02] علامةُ الموروث في غير موضعها تُهمَل بصمت: L2 يقول «غيرُ مصنَّف» وL0 يقول «علِّمه موروثًا»، دورانٌ بلا مخرج."
+  },
+  {
+    "id": "net02-key-twice",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "network.json",
+    "old": "    {\"product\": [\"documentationUrl\", ",
+    "new": "    {\"product\": [\"updateUrl\", \"documentationUrl\", ",
+    "expect": "مفتاحُ العنوان updateUrl مصنَّفٌ أكثرَ من مرّة",
+    "why": "[NET-02] المحدِّثُ اتّصالٌ تلقائيٌّ ورابطٌ معًا: أيُّ الصنفين تعرضه صفحةُ الخصوصيّة؟"
+  },
+  {
+    "id": "net02-listed-missing",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "network.json",
+    "old": "\"source\": {\"extension\": [\"extensions/mihrab-welcome/extension.js\"]},",
+    "new": "\"source\": {\"extension\": [\"extensions/mihrab-welcome/extension.js\", \"extensions/mihrab-welcome/gone.js\"]},",
+    "expect": "غيرَ موجود",
+    "why": "[NET-02] ملفٌّ مذكورٌ حُذف: سطرٌ في صفحة الخصوصيّة عن شيفرةٍ لم تعد."
+  },
+  {
+    "id": "net02-listed-no-call",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "network.json",
+    "old": "\"source\": {\"extension\": [\"extensions/mihrab-welcome/extension.js\"]},",
+    "new": "\"source\": {\"extension\": [\"extensions/mihrab-welcome/extension.js\", \"extensions/mihrab-welcome/release-notice.js\"]},",
+    "expect": "ولا نداءَ شبكةٍ فيه",
+    "why": "[NET-02] ملفٌّ مذكورٌ نُقل منه النداء: صفحةُ الخصوصيّة تنسب اتّصالًا إلى ما لا يتّصل."
+  },
+  {
+    "id": "net02-listed-twice",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "network.json",
+    "old": "\"source\": {\"extension\": [\"extensions/mihrab-welcome/extension.js\"]},",
+    "new": "\"source\": {\"extension\": [\"extensions/mihrab-welcome/extension.js\", \"extensions/mihrab-welcome/extension.js\"]},",
+    "expect": "مذكورٌ في أكثرَ من اتّصال",
+    "why": "[NET-02] ملفٌّ واحدٌ لاتّصالين أو مكرَّر: أيُّهما يوقفه المستخدم؟"
+  },
+  {
+    "id": "net02-not-conn-product-string",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "network.json",
+    "old": "{\"product\": [\"linkProtectionTrustedDomains[*]\"],",
+    "new": "{\"product\": \"linkProtectionTrustedDomains[*]\",",
+    "expect": "not_connections[3]: بلا مفاتيح",
+    "why": "[NET-02] نصٌّ مكانَ قائمة في ما ليس اتّصالًا: يُقرأ أنماطًا من حرفٍ واحد."
+  },
+  {
+    "id": "net02-origin-l0",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "network.json",
+    "old": "\"origins\": [\"https://raw.githubusercontent.com\"],",
+    "new": "\"origins\": [\"https://github.com\"],",
+    "expect": "extension-blocklist: ‏extensionsGallery.controlUrl",
+    "why": "[NET-02] أصلٌ لا يطابق عنوانَ المفتاح: صفحةُ الخصوصيّة تسمّي مضيفًا لا يُتّصَل به، ولا يحتاج كشفُه بناءً."
+  },
+  {
+    "id": "net02-origin-with-path",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "network.json",
+    "old": "\"origins\": [\"https://open-vsx.org\"],\n      \"redirects\": [\"https://openvsx.eclipsecontent.org\"],\n      \"source\": {\"product\": [\"extensionsGallery.latestUrlTemplate\"]},",
+    "new": "\"origins\": [\"https://open-vsx.org/vscode\"],\n      \"redirects\": [\"https://openvsx.eclipsecontent.org\"],\n      \"source\": {\"product\": [\"extensionsGallery.latestUrlTemplate\"]},",
+    "expect": "https://مضيفٌ بلا مسار",
+    "why": "[NET-02] أصلٌ بمسار: مقارنةُ الأصل لا تطابق أبدًا، وصفحةُ الخصوصيّة تعرض عنوانًا لا مضيفًا."
+  },
+  {
+    "id": "net02-origins-empty",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "network.json",
+    "old": "\"origins\": [\"https://api.github.com\"],\n      \"source\": {\"product\": [\"defaultChatAgent.entitlementSignupLimitedUrl\"",
+    "new": "\"origins\": [],\n      \"source\": {\"product\": [\"defaultChatAgent.entitlementSignupLimitedUrl\"",
+    "expect": "copilot: بلا أصول",
+    "why": "[NET-02] اتّصالٌ بلا مضيف: صفحةُ الخصوصيّة لا تقول إلى أين، ومقارنةُ الأصل في L2 ترفض كلَّ قيمة."
+  },
+  {
+    "id": "net02-ours-marked-inherited",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "network.json",
+    "old": "     \"why\": \"روابطُ تُفتح في متصفّحك حين تختار بندَها من القائمة.\"},",
+    "new": "     \"inherited\": true, \"why\": \"روابطُ تُفتح في متصفّحك حين تختار بندَها من القائمة.\"},",
+    "expect": "يعدّه موروثًا",
+    "why": "[NET-02] مفتاحٌ نكتبه نحن معلَّمٌ موروثًا: يخرج من حراسة L0 ويبقى على L2 وحدَه."
+  },
+  {
+    "id": "net02-pattern-stale",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "network.json",
+    "old": "\"releaseNotesUrl\", \"licenseUrl\", ",
+    "new": "\"releaseNotesUrl\", \"licenceUrl\", ",
+    "expect": "not_connections[0] ⇐ licenceUrl",
+    "why": "[NET-02] نمطٌ بقي في network.json بعد أن تغيّر اسمُ مفتاحه: يصف ما لم يعد موجودًا."
+  },
+  {
+    "id": "net02-platform-unknown",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "network.json",
+    "old": "\"platforms\": [\"win\"],",
+    "new": "\"platforms\": [\"windows\"],",
+    "expect": "app-update: منصّاتٌ",
+    "why": "[NET-02] منصّةٌ باسمٍ لا يعرفه أحد: المحدِّثُ يختفي من صفحة ويندوز."
+  },
+  {
+    "id": "net02-policies-not-list",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "network.json",
+    "old": "\"policies\": [\"https://www.eclipse.org/legal/privacy/\"]\n    },\n    {\n      \"id\": \"app-update\"",
+    "new": "\"policies\": \"https://www.eclipse.org/legal/privacy/\"\n    },\n    {\n      \"id\": \"app-update\"",
+    "expect": "extension-updates: روابطُ السياسات",
+    "why": "[NET-02] رابطٌ مكانَ قائمة: الصفحةُ تعرضه حرفًا حرفًا."
+  },
+  {
+    "id": "net02-policy-http",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "network.json",
+    "old": "      \"operator\": \"GitHub (يستضيف قائمةَ مؤسّسة Eclipse)\",\n      \"policies\": [\"https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement\"]",
+    "new": "      \"operator\": \"GitHub (يستضيف قائمةَ مؤسّسة Eclipse)\",\n      \"policies\": [\"http://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement\"]",
+    "expect": "extension-blocklist: روابطُ السياسات",
+    "why": "[NET-02] رابطُ سياسةٍ بلا تشفير في صفحة الخصوصيّة."
+  },
+  {
+    "id": "net02-product-string",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "network.json",
+    "old": "\"source\": {\"product\": [\"updateUrl\", \"updateDownloadPrefix\"]},",
+    "new": "\"source\": {\"product\": \"updateUrl\"},",
+    "expect": "source.product قائمةُ نصوصٍ لا تفرغ",
+    "why": "[NET-02] نصٌّ مكانَ قائمة: يُقرأ حرفًا حرفًا ورسالةُ الفشل عن أنماطٍ من حرفٍ واحد."
+  },
+  {
+    "id": "net02-redirect-with-path",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "network.json",
+    "old": "\"redirects\": [\"https://release-assets.githubusercontent.com\"],",
+    "new": "\"redirects\": [\"https://release-assets.githubusercontent.com/x\"],",
+    "expect": "app-update: ‏redirects فيه",
+    "why": "[NET-02] مضيفُ تحويلٍ بمسار: مجسُّ الشبكة الحيّ يقارن مضيفًا لا عنوانًا، وصفحةُ الخصوصيّة تعرض عنوانًا."
+  },
+  {
+    "id": "net02-setting-no-value",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "network.json",
+    "old": "\"off\": {\"setting\": \"update.mode\", \"value\": \"none\"},",
+    "new": "\"off\": {\"setting\": \"update.mode\"},",
+    "expect": "app-update: اتّصالٌ لا يطلبه المستخدم بلا طريقة إيقاف",
+    "why": "[NET-02] إعدادٌ بلا القيمة التي توقفه: المستخدمُ يعرف اسمَه ولا يعرف ما يكتب فيه."
+  },
+  {
+    "id": "net02-source-empty",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "network.json",
+    "old": "\"source\": {\"extension\": [\"extensions/mihrab-welcome/extension.js\"]},",
+    "new": "\"source\": {},",
+    "expect": "release-notice: بلا مصدر",
+    "why": "[NET-02] اتّصالٌ بلا مصدر: لا حارسَ يعرف متى يختفي أو يتغيّر."
+  },
+  {
+    "id": "net02-two-off-forms",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "network.json",
+    "old": "\"off\": {\"setting\": \"update.mode\", \"value\": \"none\"},",
+    "new": "\"off\": {\"setting\": \"update.mode\", \"value\": \"none\", \"answer\": \"لا\"},",
+    "expect": "app-update: اتّصالٌ لا يطلبه المستخدم بلا طريقة إيقاف",
+    "why": "[NET-02] طريقتا إيقافٍ في اتّصالٍ واحد: أيُّهما تعرضه الصفحة، وأيُّهما يوقفه حقًّا؟"
+  },
+  {
+    "id": "net02-when-empty",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "network.json",
+    "old": "\"when\": \"بعد التشغيل بنصف دقيقة، ثمّ كلَّ ساعة.\",",
+    "new": "\"when\": \" \",",
+    "expect": "app-update: الحقلُ when فارغ",
+    "why": "[NET-02] اتّصالٌ تلقائيٌّ بلا وقت: المستخدمُ لا يعرف متى يقع."
+  },
+  {
+    "id": "net02-why-empty",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "network.json",
+    "old": "\"why\": \"يستعملها فريقُ محراب عند تجهيز النسخة؛ لا يتّصل بها التطبيقُ على جهازك.\"",
+    "new": "\"why\": \"\"",
+    "expect": "بلا سبب (‏why)",
+    "why": "[NET-02] عنوانٌ مصنَّفٌ «ليس اتّصالًا» بلا سبب: لا تُعرف صحّةُ تصنيفه."
+  },
+  {
+    "id": "net02-skip-dist-dropped",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "tests/static/lint_checks/network.py",
+    "old": "_NOT_SOURCE = {\"node_modules\", \"dist\", \"out\", \"test\"}",
+    "new": "_NOT_SOURCE = {\"node_modules\", \"out\", \"test\"}",
+    "expect": "extensions/a/dist/web/x.js",
+    "why": "[NET-02] حزمةُ الويب المبنيّة تُفحص: L0 يحمرّ محلّيًّا بعد بناء الويب ويخضرّ في CI."
+  },
+  {
+    "id": "net02-skip-test-ext",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "tests/static/lint_checks/network.py",
+    "old": "or \".test.\" in name",
+    "new": "or name.endswith(\".test.js\")",
+    "expect": "extensions/a/x.test.ts",
+    "why": "[NET-02] اختبارٌ بامتدادٍ غيرِ js يُعَدّ شيفرةً تُشحن: ‏fetch مزيَّفٌ فيه يحمرّ."
+  },
+  {
+    "id": "net02-skip-too-wide",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "tests/static/lint_checks/network.py",
+    "old": "_NOT_SOURCE = {\"node_modules\", \"dist\", \"out\", \"test\"}",
+    "new": "_NOT_SOURCE = {\"node_modules\", \"dist\", \"out\", \"test\", \"lib\"}",
+    "expect": "extensions/a/lib/x.mjs",
+    "why": "[NET-02] تخطٍّ أوسعُ ممّا ينبغي: ملفٌّ يُشحن ويتّصل يخرج من الفحص."
+  },
+  {
+    "id": "net02-win32-overrides-unread",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "tests/static/lint_checks/network.py",
+    "old": "\"product-overrides\", \"product*.json\"",
+    "new": "\"product-overrides\", \"product.json\"",
+    "expect": "app-update ⇐ updateUrl",
+    "why": "[NET-02] الحارسُ لا يقرأ تجاوزاتِ ويندوز: مفتاحا المحدِّث يخرجان من الحراسة."
+  }
+]

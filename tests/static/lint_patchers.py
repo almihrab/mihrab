@@ -234,6 +234,9 @@ import lint_checks.apply_plan  # noqa: E402,F401
 # ───────── L0-4، L0-4ب: هويّةُ المنتج ← lint_checks/product.py (يُستورَد هنا ليبقى ترتيبُ الفحوص) ─────────
 import lint_checks.product  # noqa: E402,F401
 
+# ───────── [NET-02] اتّصالاتُ الشبكة مصنَّفةٌ في network.json ← lint_checks/network.py ─────────
+import lint_checks.network  # noqa: E402,F401
+
 
 # ───────────── L0-5: مانيفست حزمة اللغة ↔ الملفّات ← lint_checks/langpack.py (يُستورَد هنا ليبقى ترتيبُ الفحوص) ─────────────
 import lint_checks.langpack  # noqa: E402,F401
@@ -7544,6 +7547,10 @@ _URL_RENDERED = {
         ("build/build.sh", 'urls.py" render "$_WIN_UPDATER_SRC" "$WIN_UPDATER"'),
         ("build/build.sh", '"$_dir/product.json" "$WIN_UPDATER" > "$_dir/product.json.tmp"'),
         ("build/build.sh", "if grep -qE '@@[^@[:space:]]{1,40}@@' \"$_dir/product.json\"; then"),
+    ),
+    # ‏[NET-02] ملفُّ الاتّصالات لا يُشحَن: يصيّر رموزَه كلُّ من يقرؤه قبل أن يعرض عنوانًا أو يقيسه.
+    "network.json": (
+        ("tests/static/lint_checks/network.py", "N.shape_problems(N.load(), render=_urls_mod().render)"),
     ),
     "extensions/language-pack-ar/translations/main.i18n.json": (
         ("build/build.sh", 'urls.py" render "$_I18N_MAIN" "$_I18N_MAIN"'),
