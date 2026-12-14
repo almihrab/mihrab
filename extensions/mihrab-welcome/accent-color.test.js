@@ -336,7 +336,7 @@ let inflight = 0;
 function fakeVscode(initial, opts = {}) {
   const cfg = { "mihrab.appearance.accentColor": "teal", "mihrab.appearance.customAccentColor": "", ...initial };
   const listeners = [], infos = [], commands = {}, panels = [];
-  const fire = (key) => listeners.forEach((l) => l({ affectsConfiguration: (s) => key === s || key.startsWith(s + ".") }));
+  const fire = (key) => listeners.forEach((l) => l({ affectsConfiguration: (s) => [].concat(key).some((x) => x === s || x.startsWith(s + ".")) }));
   let writes = 0;
   const vs = {
     ConfigurationTarget: { Global: 1 },
@@ -1050,4 +1050,125 @@ test("[9b] القائمة: «لونُ المحرّر…» لا يُعايَن ل
   await f.panels[0].send({ type: "cancel" });
   await opened;
   assert.strictEqual(await done, false);
+});
+
+// ── [AC-09] ما كتبه المستخدمُ أعلى الملفّ من ألوان التطبيق ──
+
+test("[AC-09] لونُ التطبيق ومفتاحٌ كتبه المستخدمُ أعلى الملفّ: لا يُكتب فوقه في كتلة السمة، ولا شركاؤه، والتوهّجُ يتبع حافّتَه", () => {
+  const look = { frosted: true, opacity: 80, glow: 50 };
+  const want = A.desiredBlocks("lapis", "", look);
+  const blk = (cur) => A.mergeCustomizations(cur, {}, want).result["[محراب الداكنة]"] || {};
+  assert.ok("mihrab.glassGlow" in blk({}), "الاختبارُ لا يكتب التوهّجَ أصلًا");
+  const s = blk({ "statusBar.background": "#FFFFFF" });
+  for (const k of ["statusBar.background", "statusBar.foreground", "statusBar.noFolderBackground"]) {
+    assert.ok(!(k in s), `كُتب ${k} فوق شريط حالةٍ كتبه المستخدمُ أعلى الملفّ: ` + JSON.stringify(s));
+  }
+  assert.ok("button.background" in s && "focusBorder" in s, "مفتاحٌ أعلى الملفّ منع ما ليس في زوجه");
+  // شريكٌ لا نكتبه نحن (نصُّ التحديد): خلفيّتُه لا تُكتب تحته، والتحديدُ غيرُ النشط (زوجٌ آخر) يُكتب.
+  const l = blk({ "list.activeSelectionForeground": "#000000" });
+  assert.ok(!("list.activeSelectionBackground" in l) && "list.inactiveSelectionBackground" in l,
+    "كُتبت خلفيّةُ التحديد تحت نصٍّ كتبه المستخدمُ أعلى الملفّ: " + JSON.stringify(l));
+  const f = blk({ focusBorder: "#FF0000" });
+  assert.ok(!("focusBorder" in f) && !("mihrab.glassGlow" in f), "كُتب التوهّجُ بلوننا وحافّةُ التركيز للمستخدم أعلى الملفّ: " + JSON.stringify(f));
+  // كُتب أعلى الملفّ بعد أن كتبنا: يُمحى ما كتبناه — بالملكيّة المحفوظة، وبالمستعادة بعد ضياع الحالة.
+  const first = A.mergeCustomizations({}, {}, want);
+  const later = { ...first.result, "statusBar.background": "#FFFFFF" };
+  for (const owned of [first.owned, A.recoverOwned(later, "", look)]) {
+    const b = A.mergeCustomizations(later, owned, want).result["[محراب الداكنة]"];
+    assert.ok(!("statusBar.background" in b) && !("statusBar.foreground" in b), "بقي لونُنا فوق مفتاحٍ كُتب بعده أعلى الملفّ: " + JSON.stringify(b));
+  }
+});
+
+test("[AC-09] ما يمنع لونَ التطبيق: مفاتيحُ المستخدم أعلى الملفّ وحدها، من الدمج نفسِه", () => {
+  const want = A.desiredBlocks("lapis", "");
+  const ours = want["[محراب الداكنة]"]["statusBar.background"];
+  const cases = [
+    ["لا شيء", {}, []],
+    ["مفتاحٌ واحد", { "statusBar.background": "#FFFFFF" }, ["statusBar.background"]],
+    ["شريكٌ لا نكتبه", { "list.activeSelectionForeground": "#000000" }, ["list.activeSelectionForeground"]],
+    ["مساوٍ لما نكتبه يبقى ممنوعًا", { "statusBar.background": ours }, ["statusBar.background"]],
+    ["حافّةُ التركيز", { focusBorder: "#FF0000" }, ["focusBorder"]],
+    ["في كتلة السمة لا أعلى الملفّ", { "[محراب الداكنة]": { "statusBar.background": "#FFFFFF" } }, []],
+    ["كتلةُ سمةٍ أخرى", { "[Default Dark Modern]": { "statusBar.background": "#FFFFFF" } }, []],
+    ["بترتيب الكتلة بلا تكرار", { "badge.foreground": "#000000", "statusBar.foreground": "#000000", "statusBar.background": "#000000" },
+      ["statusBar.background", "statusBar.foreground", "badge.foreground"]],
+    // حذفُه لا يرفع المنع (نسخةٌ في كتلتَي السمتين): لا يُقال (مراجعةُ الشيفرة).
+    ["حذفُه لا يرفع المنع", { "statusBar.background": "#FFFFFF", "[محراب الداكنة]": { "statusBar.background": "#FFFFFF" },
+      "[محراب الفاتحة]": { "statusBar.background": "#FFFFFF" } }, []],
+    ["حذفُه يرفعه في سمةٍ واحدة", { "statusBar.foreground": "#000000", "[محراب الداكنة]": { "statusBar.background": "#FFFFFF" } }, ["statusBar.foreground"]],
+  ];
+  for (const [name, cur, exp] of cases) assert.deepStrictEqual(A.accentBlockers(cur, {}, want), exp, `[${name}] الأداةُ تقول غيرَ ما يفعله الدمج`);
+  assert.deepStrictEqual(A.accentBlockers({ "statusBar.background": "#FFFFFF" }, {}, A.desiredBlocks("teal", "")), [],
+    "الفيروزيُّ لا يكتب شيئًا فلا يمنعه شيء");
+  // لونُ المحرّر له سطرُه: ما يمنعه لا يُقال في سطر لون التطبيق.
+  const withEd = A.desiredBlocks("lapis", "", undefined, "#101A2C");
+  const edTop = { "editor.background": "#000000", "terminal.background": "#000000", "tab.activeBackground": "#000000", "editor.lineHighlightBackground": "#000000" };
+  assert.deepStrictEqual(A.accentBlockers(edTop, {}, withEd), [], "ما يمنع لونَ المحرّر قيل في سطر لون التطبيق");
+  // وكلٌّ وحدَه: معًا تمنع الخلفيّةُ توابعَها فلا يُرى استثناءُ تابع (مراجعةُ الاختبارات).
+  for (const k of Object.keys(edTop)) {
+    assert.deepStrictEqual(A.accentBlockers({ [k]: "#000000" }, {}, withEd), [], `ما يمنع لونَ المحرّر (${k}) قيل في سطر لون التطبيق`);
+  }
+  // لونُنا في الملفّ ومفتاحُ المستخدم أعلاه: الملكيّةُ تمحو لوننا، فيُقال المفتاح.
+  const first = A.mergeCustomizations({}, {}, want);
+  assert.deepStrictEqual(A.accentBlockers({ ...first.result, "badge.background": "#000000" }, first.owned, want), ["badge.background"],
+    "مفتاحٌ أعلى الملفّ ولونُنا في كتلة السمة: لم يُقَل");
+  // التوهّجُ الممنوعُ بحافّة التركيز يُقال بها — مع الفيروزيّ أيضًا (لا يكتب غيرَ التوهّج)، ومرّةً واحدةً مع غيره (مراجعةُ الاختبارات).
+  const dim = { frosted: true, opacity: 80, glow: 50 };
+  for (const id of ["teal", "lapis"]) {
+    assert.deepStrictEqual(A.accentBlockers({ focusBorder: "#FF0000" }, {}, A.desiredBlocks(id, "", dim)), ["focusBorder"],
+      `[${id}] التوهّجُ الممنوعُ بحافّة التركيز لم يُقَل`);
+  }
+  // يمنعه الاثنان معًا: يُقالان كلاهما — لا الحافّةُ وحدها ثمّ قيمتُه بعد حذفها (مراجعةُ الشيفرة).
+  assert.deepStrictEqual(A.accentBlockers({ focusBorder: "#FF0000", "mihrab.glassGlow": "#FF000080" }, {}, A.desiredBlocks("lapis", "", dim)),
+    ["focusBorder", "mihrab.glassGlow"], "التوهّجُ تمنعه حافّةُ التركيز وقيمتُه معًا: لم يُقَل إلّا أحدُهما");
+});
+
+test("[AC-09] التفعيل: مفتاحٌ يكتبه المستخدمُ أعلى الملفّ أو يحذفه يُطبَّق حين يتغيّر الملفّ، بلا دوران", async () => {
+  let writes = 0;
+  const f = fakeVscode({ "mihrab.appearance.accentColor": "lapis" }, { onWrite: (n) => { writes = n; } });
+  A.activateAccent(f.vs, f.context); await settle();
+  const CC = "workbench.colorCustomizations", dark = () => f.cfg[CC]["[محراب الداكنة]"] || {};
+  assert.ok("statusBar.background" in dark(), "لم يُكتب لونُ التطبيق");
+  // يكتبه المستخدمُ بيده في الملفّ (لا عبر الامتداد): يُطبَّق الآن لا عند الإقلاع، وبكتابةٍ واحدة.
+  f.cfg[CC] = { ...f.cfg[CC], "statusBar.background": "#FFFFFF" };
+  const before = writes;
+  f.fire(CC); await settle();
+  assert.ok(!("statusBar.background" in dark()) && !("statusBar.foreground" in dark()), "لم يُطبَّق ما كتبه المستخدمُ أعلى الملفّ حتّى يتغيّر إعدادُ محراب");
+  assert.strictEqual(writes, before + 1, "دوران: كتابتُنا أطلقت كتابةً أخرى");
+  // يحذفه: يعود لونُ التطبيق إليه بلا إعادة اختيار.
+  const cc = { ...f.cfg[CC] };
+  delete cc["statusBar.background"];
+  f.cfg[CC] = cc;
+  f.fire(CC); await settle();
+  assert.ok("statusBar.background" in dark(), "حذفُ المستخدم مفتاحَه لم يُعِد لونَ التطبيق");
+  // تغيّرُ كتل السمات وحدها (كتابتُنا، أو نافذةٌ أخرى، أو مفتاحٌ لنا حذفه المستخدم): لا تطبيقَ ولا كتابة — كانت نافذتان بمظهرين
+  // تتبادلان الكتابةَ بلا نهاية، ومفتاحٌ حذفه المستخدمُ يعود وهو يحفظ (مراجعةُ الشيفرة).
+  const mine = { ...f.cfg[CC], "[محراب الداكنة]": { ...dark() } };
+  delete mine["[محراب الداكنة]"]["statusBar.background"];
+  f.cfg[CC] = mine;
+  const quiet = writes;
+  f.fire(CC); await settle();
+  assert.strictEqual(writes, quiet, "تغيّرٌ في كتل السمات وحدها أطلق كتابة");
+  assert.ok(!("statusBar.background" in dark()), "مفتاحٌ لنا حذفه المستخدمُ أُعيد وهو يحفظ");
+});
+
+test("[AC-09] التفعيل والأداةُ مفتوحة: تغيّرُ الملفّ يصلها بما يمنع اللونين الآن", async () => {
+  const f = fakeVscode({ "mihrab.appearance.accentColor": "lapis" });
+  A.activateAccent(f.vs, f.context); await settle();
+  void f.commands["mihrab.pickAccentColor"]();
+  for (let i = 0; i < 500 && !f.panels.length; i++) await new Promise((r) => setTimeout(r, 10));
+  assert.ok(f.panels.length, "لم تُفتح الأداة");
+  const CC = "workbench.colorCustomizations";
+  f.cfg[CC] = { ...f.cfg[CC], focusBorder: "#FF0000" };
+  f.fire(CC); await settle();
+  const b = f.panels[0].posted.filter((m) => m.type === "blocked").at(-1);
+  assert.deepStrictEqual(b && b.accent, ["focusBorder"], "الأداةُ المفتوحةُ لم تعلم بما كتبه المستخدمُ في الملفّ");
+  // حفظٌ واحدٌ يغيّر إعدادًا لمحراب والملفَّ معًا: تعلم الأداةُ أيضًا (مراجعةُ الاختبارات). ونصُّ المحرّر ولا لونَ له: لا يكتب
+  // التطبيقُ شيئًا، فلا تغيّرَ ثانٍ يُبلغها بدلًا منه.
+  const n = f.panels[0].posted.length;
+  f.cfg[CC] = { ...f.cfg[CC], "editor.foreground": "#000000" };
+  f.fire(["mihrab.appearance.glowStrength", CC]); await settle();
+  const c = f.panels[0].posted.slice(n).filter((m) => m.type === "blocked").at(-1);
+  assert.deepStrictEqual(c && c.editor, { dark: "editor.foreground", light: "editor.foreground" }, "حفظٌ يغيّر إعدادَ محراب والملفَّ معًا لم يصل الأداة");
+  f.panels[0].dispose(); await settle();
 });

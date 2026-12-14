@@ -79,7 +79,7 @@ const tick = () => new Promise((r) => setTimeout(r, 40));
 const fakeState = () => { const store = {}; return { store, get: (k) => store[k], update: async (k, v) => { if (v === undefined) delete store[k]; else store[k] = v; } }; };
 const startFull = (html) => JSON.parse(/const START = (\{[^\n]*\});/.exec(html)[1]);
 // اللونُ الذي تبدأ منه — والمظهرُ تختبره اختباراتُه ‏[AC-03/04]، ولونُ المحرّر وهدفُ البدء اختباراتُهما ‏[9b].
-const startOf = (html) => { const { look, locked, glassOff, windowLink, editor, target, ...s } = startFull(html); return s; };
+const startOf = (html) => { const { look, locked, glassOff, windowLink, editor, target, accBlocked, ...s } = startFull(html); return s; };
 
 test("[AC-02] صفحةُ الأداة: CSP صارمٌ بـnonce، ولا نصَّ برمجيٍّ بلا nonce، والتسمياتُ مهروبة", () => {
   const html = P.buildPickerHtml({ hex: "#31A796", preset: null }, [{ id: "x", label: "<b>x</b>", dark: "#123456", light: "#654321" }]);
@@ -237,7 +237,7 @@ test("[AC-02] الأمرُ مُعلَنٌ في package.json ومسجَّل", () 
   const registered = [];
   const vs = {
     commands: { registerCommand: (id) => { registered.push(id); return { dispose() {} }; } },
-    workspace: { getConfiguration: () => ({ get: (k, d) => d, update: async () => {} }), onDidChangeConfiguration: () => ({ dispose() {} }) },
+    workspace: { getConfiguration: () => ({ get: (k, d) => d, inspect: () => undefined, update: async () => {} }), onDidChangeConfiguration: () => ({ dispose() {} }) },
     ConfigurationTarget: { Global: 1 },
   };
   A.activateAccent(vs, { globalState: { get: () => ({}), update: async () => {} } });
@@ -678,7 +678,7 @@ test("[9b] أمرُ «اختر لونَ المحرّر» مُعلَنٌ ومسج
   const registered = [];
   const vs = {
     commands: { registerCommand: (id) => { registered.push(id); return { dispose() {} }; } },
-    workspace: { getConfiguration: () => ({ get: (k, d) => d, update: async () => {} }), onDidChangeConfiguration: () => ({ dispose() {} }) },
+    workspace: { getConfiguration: () => ({ get: (k, d) => d, inspect: () => undefined, update: async () => {} }), onDidChangeConfiguration: () => ({ dispose() {} }) },
     ConfigurationTarget: { Global: 1 },
   };
   A.activateAccent(vs, { globalState: { get: () => ({}), update: async () => {} } });
@@ -709,4 +709,57 @@ test("[9b] ما قبل الأداة يُحفَظ بلون المحرّر: الم
 test("[9b] «لونُ السمة» غيرُ المتاح يبدو كذلك: ‏aria-disabled له نمطٌ في الصفحة", () => {
   const html = P.buildPickerHtml({ hex: "#31A796", preset: null }, []);
   assert.match(html, /button\[aria-disabled="true"\] \{[^}]*opacity: \.5/, "«لونُ السمة» غيرُ المتاح يبدو متاحًا");
+});
+
+test("[AC-09] الأداة: ما يمنع لونَ التطبيق في البداية وفي ردّ المعاينة، ويُعاد للّونين حين يتغيّر الملفّ", async () => {
+  const CC = "workbench.colorCustomizations";
+  const h = fakeHost({ [ACCENT]: "lapis", [CC]: { "statusBar.background": "#FFFFFF" } });
+  void A.pickCustom(h.vscode, undefined, { state: fakeState() });
+  await h.opened();
+  assert.deepStrictEqual(startFull(h.panel().webview.html).accBlocked, ["statusBar.background"], "البدايةُ لا تقول ما يمنعه");
+  const lastFit = () => h.panel().posted.filter((m) => m.type === "fit").at(-1);
+  await h.panel().send({ type: "preset", id: "teal" });
+  assert.ok(lastFit() && !("accBlocked" in lastFit()), "الفيروزيُّ لا يكتب شيئًا فلا يمنعه شيء");
+  // ما يمنعه يُعاد للّون المعروض (المعاينةِ الأخيرة) لا لما بدأت به الأداة.
+  P.refreshOpenPicker();
+  const t = h.panel().posted.filter((m) => m.type === "blocked").at(-1);
+  assert.deepStrictEqual(t && t.accent, [], "ما يمنعه حُسب للّون الذي بدأت به الأداة لا المعروض");
+  await h.panel().send({ type: "preset", id: "amber" });
+  assert.deepStrictEqual(lastFit().accBlocked, ["statusBar.background"], "ردُّ المعاينة لا يقول ما يمنعه");
+  // يحذف المستخدمُ مفتاحَه ويكتب نصَّ المحرّر: يُعاد ما يمنع اللونين للّون المعروض.
+  h.settings[CC] = { "editor.foreground": "#000000" };
+  P.refreshOpenPicker();
+  const b = h.panel().posted.filter((m) => m.type === "blocked").at(-1);
+  assert.deepStrictEqual(b && [b.accent, b.editor], [[], { dark: "editor.foreground", light: "editor.foreground" }], "تغيّرُ الملفّ لم يصل الأداة");
+  h.panel().dispose(); await tick();
+  const n = h.panel().posted.length;
+  P.refreshOpenPicker();
+  assert.strictEqual(h.panel().posted.length, n, "أُرسل إلى أداةٍ مغلقة");
+});
+
+test("[AC-09] الأداةُ على لونٍ مخصَّص: ما يمنعه في البداية والمعاينة والملفّ، وكودٌ تالفٌ لا يغيّر ما يُحسب له، والسمتان كلٌّ بما يمنعها", async () => {
+  const CC = "workbench.colorCustomizations";
+  const h = fakeHost({ [ACCENT]: "custom", [CUSTOM]: "#9E84DB", [CC]: { "statusBar.background": "#FFFFFF" } });
+  void A.pickCustom(h.vscode, undefined, { state: fakeState() });
+  await h.opened();
+  assert.deepStrictEqual(startFull(h.panel().webview.html).accBlocked, ["statusBar.background"], "البدايةُ على لونٍ مخصَّص لا تقول ما يمنعه");
+  const lastFit = () => h.panel().posted.filter((m) => m.type === "fit").at(-1);
+  const lastBlocked = () => h.panel().posted.filter((m) => m.type === "blocked").at(-1);
+  await h.panel().send({ type: "preview", hex: "#9E84DB" });
+  assert.deepStrictEqual(lastFit().accBlocked, ["statusBar.background"], "ردُّ معاينة اللون المخصَّص لا يقول ما يمنعه");
+  P.refreshOpenPicker();
+  assert.deepStrictEqual(lastBlocked().accent, ["statusBar.background"], "تغيّرُ الملفّ حُسب للون المخصَّص فيروزيًّا");
+  // كودٌ لا يُقاس لا يُكتب: ما يُطبَّق ما زال اللونَ السابق، فما يمنعه كذلك.
+  await h.panel().send({ type: "preview", hex: "red; x" });
+  P.refreshOpenPicker();
+  assert.deepStrictEqual(lastBlocked().accent, ["statusBar.background"], "كودٌ تالفٌ غيّر اللونَ الذي يُحسب له ما يمنعه");
+  // ما يمنع المحرّرَ في سمةٍ واحدة.
+  h.settings[CC] = { "[محراب الداكنة]": { "editor.foreground": "#000000" } };
+  P.refreshOpenPicker();
+  assert.deepStrictEqual(lastBlocked().editor, { dark: "editor.foreground", light: "" }, "ما يمنع المحرّرَ في الداكنة قيل للفاتحة");
+  // المظهرُ المعايَن نفسُه: التوهّجُ المخفَّفُ يُكتب، وحافّةُ التركيز أعلى الملفّ تمنعه — مع الفيروزيّ أيضًا.
+  h.settings[CC] = { focusBorder: "#FF0000" };
+  await h.panel().send({ type: "preset", id: "teal", look: { frosted: true, opacity: 80, glow: 50 } });
+  assert.deepStrictEqual(lastFit().accBlocked, ["focusBorder"], "ما يمنعه حُسب بالمظهر المكتوب لا المعايَن");
+  h.panel().dispose(); await tick();
 });

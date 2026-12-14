@@ -97,6 +97,10 @@ const COPY = {
   edAdjusted: "عُدِّل اللونُ {where} كي تبقى ألوانُ الكود فوقه مقروءة.",
   edBlocked: "لا يُطبَّق لونُ المحرّر في {theme}: كتبتَ ‎{key}‎ بنفسك في ‎workbench.colorCustomizations‎ — احذفه ليعمل.",
   bothThemes: "السمتين",
+  // ‏[AC-09] ما كتبه المستخدمُ أعلى الملفّ فمنع لونَ التطبيق: مفتاحُه هو (ما يحذفه)، بلا سمة (يمنع السمتين معًا)، وبلا عدد.
+  accBlocked1: "لا يُطبَّق لونُ التطبيق على ‎{key}‎: كتبتَه بنفسك في ‎workbench.colorCustomizations‎ — احذفه ليعمل.",
+  accBlocked2: "لا يُطبَّق لونُ التطبيق على ‎{key1}‎ و‎{key2}‎: كتبتَهما بنفسك في ‎workbench.colorCustomizations‎ — احذفهما ليعمل.",
+  accBlockedMany: "لا يُطبَّق لونُ التطبيق كاملًا: كتبتَ بنفسك في ‎workbench.colorCustomizations‎ مفاتيحَ منه — احذفها ليعمل كاملًا: {keys}",
   edThemeOff: "لا يظهر لونُ المحرّر إلّا مع سِمتَي محراب — ويُحفَظ اختيارُك لهما.",
   themeDark: "الداكنة",
   themeLight: "الفاتحة",
@@ -242,11 +246,12 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
     </div>
     <div>
       <div id="resultLabel" class="label">${esc(COPY.result)}</div>
-      <div class="result" role="group" aria-labelledby="resultLabel">
+      <div class="result" role="group" aria-labelledby="resultLabel" aria-describedby="accInfo">
         <div id="darkRow" class="chip"><span id="darkChip" class="dot"></span><span>${esc(COPY.dark)}</span> <span id="darkHex" class="code"></span> <span id="darkTag"></span> <span id="darkNow"></span></div>
         <div id="lightRow" class="chip"><span id="lightChip" class="dot"></span><span>${esc(COPY.light)}</span> <span id="lightHex" class="code"></span> <span id="lightTag"></span> <span id="lightNow"></span></div>
       </div>
       <p id="note" class="note" aria-live="polite"></p>
+      <p id="accInfo" class="note" aria-live="polite" hidden></p>
       <p id="edInfo" class="note" hidden></p>
     </div>
     <div id="lookBox" class="look">
@@ -293,6 +298,8 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
   let target = 'accent', edTouched = false, acc = null; // ‏START.target يُطبَّق في آخر البدء
   const ed = { dark: ED0.dark || '', light: ED0.light || '' };
   let edTheme = 'dark';
+  // ‏[AC-09] مفاتيحُ كتبها المستخدمُ أعلى الملفّ فمنعت لونَ التطبيق المعروض — من الامتداد (البداية، والردّ، وتغيّرُ الملفّ).
+  let accBlocked = Array.isArray(START.accBlocked) ? START.accBlocked : [];
 
   const light = () => document.body.classList.contains('vscode-light') || document.body.classList.contains('vscode-high-contrast-light');
   const presetHex = (p) => (light() ? p.light : p.dark);
@@ -521,6 +528,15 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
   window.addEventListener('message', (e) => {
     const m = e.data;
     if (m && m.type === 'target') { setTarget(m.target === 'editor' ? 'editor' : 'accent'); return; }
+    // ‏[AC-09] تغيّر الملفُّ والأداةُ مفتوحة: ما يمنع اللونين الآن.
+    if (m && m.type === 'blocked') {
+      const acc0 = JSON.stringify(accBlocked), ed0 = JSON.stringify(ED0.blocked || {});
+      if (Array.isArray(m.accent)) accBlocked = m.accent;
+      if (m.editor && typeof m.editor === 'object') ED0.blocked = m.editor;
+      // كلُّ معاينةٍ تكتب الملفَّ فتعود بما لم يتغيّر: لا يُعاد الرسم (والملاحظةُ الحيّة) إلّا إن تغيّر (مراجعةُ الشيفرة).
+      if (JSON.stringify(accBlocked) !== acc0 || JSON.stringify(ED0.blocked) !== ed0) renderTarget();
+      return;
+    }
     if (!m || m.type !== 'fit' || invalid) return;
     // ردٌّ قديمٌ تجاوزه السحب: لا يُعرَض إلّا ردُّ ما هو معروضٌ الآن — اللونِ والمظهرِ ولونِ المحرّر معًا.
     const a = accentPart();
@@ -529,6 +545,8 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
     if (JSON.stringify(m.editor || null) !== JSON.stringify(edTouched ? edPart().editor : null)) return;
     fitOk = !!m.fit;
     lastFit = m;
+    accBlocked = Array.isArray(m.accBlocked) ? m.accBlocked : [];
+    paintAccInfo();
     $('accept').disabled = !fitOk;
     showFit(m);
     showGlow(m);
@@ -666,9 +684,20 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
     if (ED0.themeOff) info.push(COPY.edThemeOff);
     $('edInfo').textContent = info.join(' ');
     $('edInfo').hidden = !onEd || !info.length;
+    paintAccInfo();
     if (lastFit || onEd) showFit(lastFit);
     else clearRows(); // على التطبيق قبل أوّل ردّ: لا تبقى صفوفُ المحرّر (مراجعةُ الشيفرة)
     paintNow();
+  }
+  // سطرٌ واحد بالمفاتيح كلِّها: التلميحُ لا يبلغه لوحُ المفاتيح ولا قارئُ الشاشة (مراجعةُ التجربة). ويُكتب حين يتغيّر نصُّه وحده:
+  // السطرُ حيٌّ، وكلُّ معاينةٍ في السحب تعيده.
+  function paintAccInfo() {
+    const k = accBlocked;
+    const t = !k.length ? '' : k.length === 1 ? COPY.accBlocked1.replace('{key}', k[0])
+      : k.length === 2 ? COPY.accBlocked2.replace('{key1}', k[0]).replace('{key2}', k[1])
+      : COPY.accBlockedMany.replace('{keys}', k.map((x) => '\u200e' + x + '\u200e').join('، '));
+    if ($('accInfo').textContent !== t) $('accInfo').textContent = t;
+    $('accInfo').hidden = target === 'editor' || !t;
   }
   function clearRows() {
     for (const k of ['dark', 'light']) {
@@ -738,7 +767,7 @@ function revealOpenPicker(target) {
  * ‏[9b] ‏`checkEditor(e)` يصدّق لونَ المحرّر الآتي من الصفحة (‏`{ dark, light }` موحَّدًا، أو ‏null فتسقط الرسالة)، و‏`fitEditors(e)`
  * ‏⇐ ‏`{ dark, light }` ما يُرسَم منه في كلّ سمة (‏e ‏null: ما في الإعدادات الآن). والاختيارُ يحمل ‏`editor` إن أرسلته الصفحة.
  */
-function openPicker(vscode, { start, presets, model, fit, fitPreset, checkLook, glowOf, checkEditor, fitEditors, onPreview, onAccept, onCancel, onWindowSetting, iconPath, target }) {
+function openPicker(vscode, { start, presets, model, fit, fitPreset, checkLook, glowOf, checkEditor, fitEditors, blocked, onPreview, onAccept, onCancel, onWindowSetting, iconPath, target }) {
   // ‏target: أمرُ المحرّر يصل ولم تُفتح بعدُ الأداةُ التي طُلبت قبله — تُبرَز وتنتقل إليه (مراجعةُ الشيفرة).
   const existing = revealOpenPicker(target);
   if (existing) return existing;
@@ -770,6 +799,8 @@ function openPicker(vscode, { start, presets, model, fit, fitPreset, checkLook, 
     if (typeof m.id === "string" && !("hex" in m)) return { id: m.id, look, fit: fitPreset(m.id), ...e };
     return null;
   };
+  // ‏[AC-09] اللونُ المعروضُ الآن (آخرُ معاينةٍ صالحة): ما يمنعه يُعاد له حين يتغيّر الملفّ.
+  let shown = start.preset ? { id: start.preset } : { hex: start.hex };
   const picked = (c) => ({ ...(c.id ? { id: c.id } : { hex: c.hex }), look: c.look, ...(c.editor ? { editor: c.editor } : {}) });
   const promise = new Promise((resolve) => {
     const finish = async (accepted, choice) => {
@@ -795,10 +826,14 @@ function openPicker(vscode, { start, presets, model, fit, fitPreset, checkLook, 
           const ed = "editor" in m ? { editor: m.editor } : {};
           const c = choiceOf(m.type === "preset" ? { id: m.id, look: m.look, ...ed } : { hex: m.hex, look: m.look, ...ed });
           if (!c) return;
+          if (c.fit) shown = c; // لونٌ لا يمكن تقريبُه لا يُكتب: ما يُطبَّق ما زال السابق (مراجعةُ الاختبارات)
           const glow = c.fit ? glowOf(c.fit, c.look) : null;
           const edFit = fitEditors ? { edFit: fitEditors(c.editor || null) } : {};
+          // ‏[AC-09] وما يمنعه: يُرسَل إن وُجد، وغيابُه في الردّ «لا شيء» (فيُخفى السطر).
+          const accBlocked = blocked ? blocked(c).accent : [];
+          const acc = accBlocked.length ? { accBlocked } : {};
           void panel.webview.postMessage({ type: "fit", ...(c.id ? { id: c.id } : { hex: c.hex }), look: c.look, fit: c.fit, glow,
-            ...(c.editor ? { editor: c.editor } : {}), ...edFit });
+            ...(c.editor ? { editor: c.editor } : {}), ...edFit, ...acc });
           if (c.fit && m.apply !== false) {
             try { await onPreview(picked(c)); } catch (e) { if (!warned) { warned = true; fail(e); } }
           }
@@ -815,8 +850,19 @@ function openPicker(vscode, { start, presets, model, fit, fitPreset, checkLook, 
     });
     panel.onDidDispose(() => enqueue(() => finish(false)));
   });
-  open = { panel, promise };
+  // ‏[AC-09] الملفُّ تغيّر (من الامتداد أو بيد المستخدم): ما يمنع اللونين يُعاد حسابُه ويُرسَل.
+  const refresh = () => {
+    if (done || !blocked) return;
+    const b = blocked(shown);
+    void panel.webview.postMessage({ type: "blocked", accent: b.accent, editor: b.editor });
+  };
+  open = { panel, promise, refresh };
   return promise;
 }
 
-module.exports = { PANEL_TYPE, PANEL_TITLE, COPY, LOOK_MODEL, buildPickerHtml, openPicker, revealOpenPicker };
+/** ‏[AC-09] يُعيد للأداة المفتوحة (إن كانت) ما يمنع اللونين الآن — يُستدعى حين يتغيّر ‏`workbench.colorCustomizations`. */
+function refreshOpenPicker() {
+  if (open && open.refresh) open.refresh();
+}
+
+module.exports = { PANEL_TYPE, PANEL_TITLE, COPY, LOOK_MODEL, buildPickerHtml, openPicker, revealOpenPicker, refreshOpenPicker };

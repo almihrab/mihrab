@@ -510,6 +510,76 @@
     "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
   },
   {
+    "id": "page-acc-blocked-start",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "  let accBlocked = Array.isArray(START.accBlocked) ? START.accBlocked : [];\n",
+    "new": "  let accBlocked = [];\n",
+    "expect": "البدايةُ لا تقول ما يمنعه",
+    "why": "[AC-09 — ما كتبه المستخدمُ أعلى الملفّ] الصفحةُ لا تقول ما يمنع لونَ التطبيق عند فتحها.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "page-acc-fit-keeps-old",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "    accBlocked = Array.isArray(m.accBlocked) ? m.accBlocked : [];\n",
+    "new": "    accBlocked = Array.isArray(m.accBlocked) ? m.accBlocked : accBlocked;\n",
+    "expect": "ردٌّ بلا ما يمنعه أبقى السطر",
+    "why": "[AC-09 — ما كتبه المستخدمُ أعلى الملفّ] ردُّ لونٍ لا يمنعه شيءٌ يُبقي سطرَ لونٍ سابق.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "page-acc-info-on-editor",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "    $('accInfo').hidden = target === 'editor' || !t;\n",
+    "new": "    $('accInfo').hidden = !t;\n",
+    "expect": "سطرُ لون التطبيق على المحرّر",
+    "why": "[AC-09 — ما كتبه المستخدمُ أعلى الملفّ] سطرُ لون التطبيق يبقى والأدواتُ على المحرّر.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "page-acc-many-first-only",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": ".replace('{keys}', k.map((x) => '\\u200e' + x + '\\u200e').join('، '))",
+    "new": ".replace('{keys}', '\\u200e' + k[0] + '\\u200e')",
+    "expect": "المفاتيحُ كلُّها ليست في السطر",
+    "why": "[AC-09 — ما كتبه المستخدمُ أعلى الملفّ] أكثرُ من مفتاحين: لا يُقال إلّا أوّلُها، والباقي لا يبلغه لوحُ المفاتيح ولا قارئُ الشاشة.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "page-blocked-accent-ignored",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "      if (Array.isArray(m.accent)) accBlocked = m.accent;\n",
+    "new": "",
+    "expect": "تغيّرُ الملفّ لم يُحدِّث سطرَ التطبيق",
+    "why": "[AC-09 — ما كتبه المستخدمُ أعلى الملفّ] تغيّرُ الملفّ لا يُحدِّث ما يمنع لونَ التطبيق.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "page-blocked-editor-ignored",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "      if (m.editor && typeof m.editor === 'object') ED0.blocked = m.editor;\n",
+    "new": "",
+    "expect": "تغيّرُ الملفّ لم يُحدِّث سطرَ المحرّر",
+    "why": "[AC-09 — ما كتبه المستخدمُ أعلى الملفّ] تغيّرُ الملفّ لا يُحدِّث ما يمنع لونَ المحرّر.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "page-blocked-editor-no-render",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "if (JSON.stringify(accBlocked) !== acc0 || JSON.stringify(ED0.blocked) !== ed0) renderTarget();",
+    "new": "if (JSON.stringify(accBlocked) !== acc0) renderTarget();",
+    "expect": "تغيّرُ الملفّ والأدواتُ على المحرّر لم يُحدِّث سطرَه",
+    "why": "[AC-09 — ما كتبه المستخدمُ أعلى الملفّ] تغيّرُ ما يمنع المحرّرَ وحده لا يُعاد رسمُه.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
     "id": "picker-any-button",
     "file": "extensions/mihrab-welcome/accent-picker.js",
     "old": "      if (e.button !== 0) return;\n",

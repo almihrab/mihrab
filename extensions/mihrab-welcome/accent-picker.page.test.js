@@ -656,3 +656,38 @@ test("[9b] الصفحة: على التطبيق أيضًا — كودٌ اكتم�
   p.themeChange(true);
   assert.notStrictEqual(p.$("note").textContent, P.COPY.impossible, "«لا يمكن» ولم يصل ردُّ الكود الجديد");
 });
+
+test("[AC-09] الصفحة: سطرُ ما يمنع لونَ التطبيق — مفتاحٌ أو اثنان بأسمائهما، وأكثرُ بأوّلها والقائمةُ في التلميح، وعلى التطبيق وحده", () => {
+  const start = (accBlocked) => page({ hex: "#5B95E5", preset: "lapis", editor: ED0(), accBlocked });
+  const one = start(["statusBar.background"]);
+  assert.deepStrictEqual([one.$("accInfo").textContent, one.$("accInfo").hidden],
+    [P.COPY.accBlocked1.replace("{key}", "statusBar.background"), false], "البدايةُ لا تقول ما يمنعه");
+  one.$("tgtEditor").click();
+  assert.strictEqual(one.$("accInfo").hidden, true, "سطرُ لون التطبيق على المحرّر");
+  one.$("tgtAccent").click();
+  assert.strictEqual(one.$("accInfo").hidden, false, "العودةُ إلى التطبيق لم تُظهر السطر");
+  const two = start(["statusBar.background", "focusBorder"]);
+  assert.strictEqual(two.$("accInfo").textContent, P.COPY.accBlocked2.replace("{key1}", "statusBar.background").replace("{key2}", "focusBorder"),
+    "مفتاحان لا يُقالان باسميهما");
+  // أكثرُ من اثنين: كلُّها في السطر نفسِه (التلميحُ لا يبلغه لوحُ المفاتيح ولا قارئُ الشاشة — مراجعةُ التجربة).
+  const many = start(["statusBar.background", "focusBorder", "badge.background"]);
+  assert.strictEqual(many.$("accInfo").textContent,
+    P.COPY.accBlockedMany.replace("{keys}", "\u200estatusBar.background\u200e، \u200efocusBorder\u200e، \u200ebadge.background\u200e"),
+    "المفاتيحُ كلُّها ليست في السطر");
+  assert.strictEqual(start(undefined).$("accInfo").hidden, true, "سطرٌ بلا ما يمنع");
+  // ردُّ المعاينة يحمله، وغيابُه فيه «لا شيء».
+  const p = start(["statusBar.background"]);
+  p.flush();
+  p.reply({ type: "fit", id: "lapis", fit: { dark: lapis.dark, light: lapis.light }, accBlocked: ["badge.background"] });
+  assert.strictEqual(p.$("accInfo").textContent, P.COPY.accBlocked1.replace("{key}", "badge.background"), "ردُّ المعاينة لم يُحدِّث السطر");
+  p.reply({ type: "fit", id: "lapis", fit: { dark: lapis.dark, light: lapis.light } });
+  assert.strictEqual(p.$("accInfo").hidden, true, "ردٌّ بلا ما يمنعه أبقى السطر");
+  // تغيّرُ الملفّ: اللونان معًا.
+  p.reply({ type: "blocked", accent: ["focusBorder"], editor: { dark: "editor.foreground", light: "" } });
+  assert.strictEqual(p.$("accInfo").textContent, P.COPY.accBlocked1.replace("{key}", "focusBorder"), "تغيّرُ الملفّ لم يُحدِّث سطرَ التطبيق");
+  p.$("tgtEditor").click();
+  assert.ok(p.$("edInfo").textContent.includes("editor.foreground") && !p.$("edInfo").hidden, "تغيّرُ الملفّ لم يُحدِّث سطرَ المحرّر");
+  // والأدواتُ على المحرّر: يتغيّر سطرُه حين يصل التغيّرُ، بلا نقرة (مراجعةُ الاختبارات).
+  p.reply({ type: "blocked", accent: ["focusBorder"], editor: { dark: "", light: "" } });
+  assert.strictEqual(p.$("edInfo").hidden, true, "تغيّرُ الملفّ والأدواتُ على المحرّر لم يُحدِّث سطرَه");
+});
