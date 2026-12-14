@@ -24,7 +24,7 @@
 
 ويلزم تغييرَه إعادةُ تشغيل: النوعُ يُحدَّد عند إنشاء النافذة.
 
-## أزرارُ النظام على الزجاج
+## أزرارُ النظام فوق الشريط
 
 من اختار أزرارَ النظام (‏`window.controlsStyle: native`) يرسمها Electron طبقةً فوق الصفحة (‏`setTitleBarOverlay`) بلونٍ
 ترسله الصفحة. والمنبعُ يجعله مُصمَتًا دائمًا (‏`titlebarPart.ts`: ‏`makeOpaque`)، ومسارُ التعتيم أثناء الحوار (‏`dimColor`)
@@ -33,6 +33,12 @@
 الحوار حين يُعتَّم، ولونُ الشريط المُصمَت بسمةٍ أخرى. ولونُ الرموز وتعتيمُه كالمنبع. وقِيس قبل الرقعة بإجبار اللون من
 الصفحة: يمرّ من الأزرار ما يمرّ من فجوات الشريط مموَّهًا، ويبقى بعد المرور بالفأرة. ‏**وشكلُ التظليل** عند المرور
 (مستطيلٌ بارتفاع الشريط، والإغلاقُ أحمر) يرسمه Electron ولا واجهةَ تغيّره: من أراد الحبّةَ فالأزرارُ المرسومة، وهي الافتراض.
+
+‏[GP-04] **وبلا زجاج أيضًا** (‏`windowBackdrop: none`، أو ويندوز قبل ‎22H2‎): الطبقةُ شفّافةٌ على ويندوز لكلّ نافذة
+(‏`mihrabClearOverlay`)، فيُرى تحت الأزرار شريطُ الصفحة نفسُه — تدرّجُ سمة محراب — لا مستطيلٌ مُصمَتٌ بلونٍ واحدٍ جنبَه.
+وبمجموعةٍ لها (‏`mihrabOpaqueOverlayWindows`) لا بمجموعة الزجاج: تلك تُبقي خلفيّةَ النافذة شفّافةً أيضًا (حفظُ الألوان
+يتخطّاها)، ونافذةٌ مُعتمةٌ فيها كانت تفقد لونَ خلفيّتها. ونافذةُ الوكلاء كالمنبع (تُسجَّل فيها)، ولينكس كالمنبع (لم يُقَس).
+وتشمل النوافذَ المساعدة (المحرّرُ المنفصل): الشرطُ في ‏`updateWindowControls` نفسِه لا عند الإنشاء.
 
 ## الحدود (تُقال)
 
@@ -79,6 +85,13 @@ FILES = [
                 "export const mihrabBackdropWindows = new WeakSet<electron.BrowserWindow>();\n"
                 "// The native window controls overlay of these windows: clear, so the glass title bar shows under it.\n"
                 "export const MIHRAB_CLEAR_OVERLAY = '#00000000';\n"
+                "// GP-04: on Windows the overlay is clear for every window, glass or not: the page draws the title bar under it\n"
+                "// (Mihrab's gradient), and upstream's opaque colour (makeOpaque) was a solid block beside it. Its own set (not\n"
+                "// mihrabBackdropWindows, which also keeps the window background transparent) holds the windows that stay upstream.\n"
+                "export const mihrabOpaqueOverlayWindows = new WeakSet<electron.BrowserWindow>();\n"
+                "export function mihrabClearOverlay(win: electron.BrowserWindow): boolean {\n"
+                "	return mihrabBackdropWindows.has(win) || (isWindows && !mihrabOpaqueOverlayWindows.has(win));\n"
+                "}\n"
                 "export function mihrabBackdropCss(mode: 'blur' | 'clear'): string {\n"
                 "	return `:root { --mihrab-window-backdrop: ${mode}; } html, body { background: transparent !important; }`;\n"
                 "}\n"
@@ -112,7 +125,7 @@ FILES = [
         [
             (
                 "import { defaultBrowserWindowOptions, getAllWindowsExcludingOffscreen, IWindowsMainService, OpenContext, WindowStateValidator } from './windows.js';\n",
-                "import { defaultBrowserWindowOptions, getAllWindowsExcludingOffscreen, IWindowsMainService, OpenContext, WindowStateValidator, mihrabBackdropCss, mihrabBackdropWindows, mihrabWindowBackdrop, MIHRAB_CLEAR_OVERLAY } from './windows.js'; // " + MARK + "\n",
+                "import { defaultBrowserWindowOptions, getAllWindowsExcludingOffscreen, IWindowsMainService, OpenContext, WindowStateValidator, mihrabBackdropCss, mihrabBackdropWindows, mihrabWindowBackdrop, MIHRAB_CLEAR_OVERLAY, mihrabClearOverlay, mihrabOpaqueOverlayWindows } from './windows.js'; // " + MARK + "\n",
                 1,
             ),
             # أزرارُ النظام (‏`window.controlsStyle: native`): الصفحةُ ترسل لونَ الشريط مُصمَتًا دائمًا (‏titlebarPart.ts
@@ -121,7 +134,7 @@ FILES = [
             # يُعتَّم. فلنوافذ الخلفيّة وحدها، في كلّ تحديث — ولونُ الرموز وتعتيمُه كالمنبع.
             (
                 "				color: effectiveBackgroundColor?.trim() === '' ? undefined : effectiveBackgroundColor,\n",
-                "				color: mihrabBackdropWindows.has(win) ? MIHRAB_CLEAR_OVERLAY : effectiveBackgroundColor?.trim() === '' ? undefined : effectiveBackgroundColor, // " + MARK + "\n",
+                "				color: mihrabClearOverlay(win) ? MIHRAB_CLEAR_OVERLAY : effectiveBackgroundColor?.trim() === '' ? undefined : effectiveBackgroundColor, // " + MARK + "\n",
                 1,
             ),
             (
@@ -156,6 +169,9 @@ FILES = [
                 "					win.on('leave-full-screen', () => { this.mihrabEmulatedFullScreen = false; });\n"
                 "				}\n"
                 "				win.webContents.on('dom-ready', () => { void win.webContents.insertCSS(mihrabBackdropCss(mihrabBackdrop)); });\n"
+                "			}\n"
+                "			if (config.isSessionsWindow) {\n"
+                "				mihrabOpaqueOverlayWindows.add(this._win); // " + MARK + ": GP-04 — the Agents window keeps upstream's overlay\n"
                 "			}\n",
                 1,
             ),

@@ -47,6 +47,30 @@ B = manifests.branding(ROOT)
 # المنصّةُ التي تُنتج بناءَ الويب المنشور — لا يوجد المجلّدُ فيصير `packaged=False`
 # فتُتخطّى **كلُّ** فحوص `@check` وتُحسَب نجاحًا. أي أنّ خمسةً وسبعين حارسًا يصمتون
 # على المنصّة التي يهمّ فيها أن يتكلّموا. والاصطلاحُ يطابق `build/build.sh`.
+def overlay_update(mj, wset, clear):
+    """‏[GP-04] لونُ طبقة أزرار النظام في كلّ تحديث (‏setTitleBarOverlay على النافذة نفسِها): شفّافٌ إن كانت النافذةُ في مجموعة
+    الزجاج ‏`wset`، أو ‏`isWindows` وليست في مجموعة الوكلاء. ‏mihrabClearOverlay تبقى باسمها أو تُدمَج في موضعها (بقوسين أو بلا) —
+    فيُقبل الثلاثةُ ويُقاس جسمُها. ⇒ ‏(اللون الشفّاف، اسمُ مجموعة الوكلاء) أو ‏None. ويُقبل أيُّ معرّفٍ موضعَ ‏isWindows (حدّ)."""
+    def body(w):
+        return re.escape(wset) + r'\.has\(' + w + r'\)\|\|[\w$]+&&!([\w$]+)\.has\(' + w + r'\)'
+    head = r'(?<![\w$])([\w$]+)\.setTitleBarOverlay\(\{color:'
+    tail = r'\?(' + clear + r'):'
+    m = re.search(head + r'([\w$]+)\(\1\)' + tail, mj)
+    if m:
+        fnb = re.search(r'function ' + re.escape(m.group(2)) + r'\(([\w$]+)\)\{return ' + body(r'\1') + r'\}', mj)
+        return (m.group(3), fnb.group(2)) if fnb else None
+    for form in (r'\(' + body(r'\1') + r'\)', body(r'\1')):
+        m = re.search(head + form + tail, mj)
+        if m:
+            return (m.group(3), m.group(2))
+    return None
+
+
+def sessions_registered(mj, oset):
+    """‏[GP-04] نافذةُ الوكلاء تُسجَّل في مجموعة الطبقة المُصمَتة ‏`oset` بعد إنشائها (‏a&&b.add أو ‏if(a)b.add)."""
+    return bool(re.search(r'\.isSessionsWindow(?:&&|\)\{?)' + re.escape(oset) + r'\.add\(this\._win\)', mj))
+
+
 def _default_dist():
     import platform
     sysname = platform.system()
@@ -1828,11 +1852,14 @@ def _window_backdrop_shipped():
     born = re.search(r"(?<![\w$])" + re.escape(mode) + r'&&typeof ' + opts + r'\.titleBarOverlay=="object"(?:&&\(' + opts
                      + r'\.titleBarOverlay\.color=(' + clear + r')\)|\)\{?' + opts + r'\.titleBarOverlay\.color=(' + clear
                      + r')(?![\w$]))', mj[make.end():end])
-    # في كلّ تحديث: على النافذة نفسِها التي تُرسَل إليها الطبقة.
-    upd = re.search(r'(?<![\w$])([\w$]+)\.setTitleBarOverlay\(\{color:' + re.escape(wset) + r'\.has\(\1\)\?(' + clear + r'):', mj)
+    # في كلّ تحديث: على النافذة نفسِها التي تُرسَل إليها الطبقة — ‏[GP-04] بـmihrabClearOverlay (‏overlay_update).
     assert born, "أزرارُ النظام ليست شفّافةً عند الإنشاء — كتلةٌ داكنةٌ فوق الزجاج: " + mj[make.end():end][:400]
-    assert upd, "أزرارُ النظام ليست شفّافةً في كلّ تحديث — كتلةٌ داكنةٌ فوق الزجاج: " + show("setTitleBarOverlay({color:")
-    for v in (born.group(1) or born.group(2), upd.group(2)):
+    upd = overlay_update(mj, wset, clear)
+    assert upd, ("أزرارُ النظام ليست شفّافةً في كلّ تحديث (الزجاجُ، وويندوز ونافذةٌ ليست للوكلاء) — كتلةٌ مُصمَتة: "
+                 + show("setTitleBarOverlay({color:"))
+    assert sessions_registered(mj, upd[1]), (
+        "نافذةُ الوكلاء لا تُسجَّل في مجموعة الطبقة المُصمَتة — طبقتُها تصير شفّافةً على ويندوز: " + show(".isSessionsWindow"))
+    for v in (born.group(1) or born.group(2), upd[0]):
         assert v.startswith('"') or re.search(r'(?<![\w$])' + re.escape(v) + r'="#[0-9A-Fa-f]{6}00"', mj), (
             f"لونُ طبقة أزرار النظام ({v}) ليس شفّافًا في الحزمة: " + show(v))
     # ‏clear: Electron يحاكي الشاشةَ الكاملةَ لنافذةٍ بلا إطار فيقول ‏isFullScreen() ‏false — فالحالُ تُبدَأ وتُحفَظ وتُقرأ منها.
