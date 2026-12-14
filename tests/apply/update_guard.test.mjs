@@ -78,7 +78,7 @@ try {
   die(`تعذّر تشغيلُ ${GUARD} (‏node ‏24، أو 22 بـ‎--experimental-strip-types‎): ${e.message}`);
 }
 
-// البادئتان ما سيضعه [UPD-02b] في product.json: ‏`downloads` و`download_page` من urls.json، لا نطاقٌ يُكتَب هنا [URL-01].
+// البادئتان ما يضعه [UPD-02b] في product.json لنسخة ويندوز (‏product.win32.json و`downloadUrl` المشترك): ‏`downloads` و`download_page` من urls.json، لا نطاقٌ يُكتَب هنا [URL-01].
 const urls = key => {
   try {
     return execFileSync(process.env.PYTHON || 'python', [join(ROOT, 'build', 'lib', 'urls.py'), 'get', key], { encoding: 'utf8' }).trim();

@@ -1447,6 +1447,17 @@
     "guard": "python tests/docs/check_site.py"
   },
   {
+    "id": "upd02b-site-setup-outside-prefix",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "file": "site/data/releases.json",
+    "old": "/mihrab/releases/download/\"",
+    "new": "/mihrab-old/releases/download/\"",
+    "expect": "خارجَ بادئة downloads",
+    "why": "[UPD-02b] المثبِّتُ في مستودعٍ غيرِ `downloads`: رقعةُ 038 ترفضه عند كلّ مستخدمٍ صامتًا إلّا من السجلّ.",
+    "sec": "s51_upd01_update_feed"
+  },
+  {
     "id": "img-orphan",
     "file": "site/dev/authoring.md",
     "old": "\n![أربعُ خطواتٍ مرقّمة: الثانيةُ تحتها كتلةُ JSON والثالثةُ تحتها ثلاثةُ أوامرَ sudo، والترقيمُ متّصلٌ من 1 إلى 4](steps-with-code.png)\n",
@@ -2803,6 +2814,17 @@
     "why": "[UPD-01] ‏`version` يحمل إيداعَ git لا معرّفَ البناء: تعرض نافذةُ التحديث معرّفًا، ثمّ يعرض «حول» بعد التثبيت معرّفًا آخر للإصدار نفسه.",
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py",
+    "sec": "s51_upd01_update_feed"
+  },
+  {
+    "id": "upd02b-site-arm64-archive-missing",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "file": "site/sitegen/update.py",
+    "old": "        if m:\n            put(\"%s/win32/%s/archive/latest.json\"",
+    "new": "        elif m and m.group(2) == \"zip\":\n            put(\"%s/win32/%s/archive/latest.json\"",
+    "expect": "لا تطابق أصولَ releases.json",
+    "why": "[UPD-02b] المخرَجُ بلا تغذية أرشيف arm64: نسخةٌ لم يثبّتها Inno تطلبها فتجد ‎404‎.",
     "sec": "s51_upd01_update_feed"
   },
   {

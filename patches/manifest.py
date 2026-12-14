@@ -118,7 +118,7 @@ APPLY_STEPS = [
     # ويرى المستخدمُ نصًّا ثابتًا مترجَمًا حين يطلب الفحصَ بنفسه (والتلقائيُّ يسكت كما في المنبع)، والسببُ في السجلّ. ويبقى لمالك الموقع أن يختار أيَّ أصلٍ تحت البادئة (إصدارًا أقدمَ مثلًا).
     # وفيها **سياسةُ توزيعتنا** لا تُقترَح: افتراضُ `update.minReleaseAge` ‏24 ساعةً لا 120، وتثبيتٌ تحت Program Files
     # بلا Inno Setup يُعامَل أرشيفًا لا msi (لا ننشر msi). والمقترَحُ على VSCodium الفحصُ ومفتاحُه وحدَهما.
-    # خاملةٌ ما دام `updateUrl` فارغًا؛ يُشغَّل المحدِّثُ في [UPD-02b]. يشغّلها `tests/apply/update_guard.test.mjs`.
+    # تعمل حيث `updateUrl` مضبوط: نسخةُ ويندوز المكتبيّة وحدها (‏product.win32.json) [UPD-02b]. يشغّلها `tests/apply/update_guard.test.mjs`.
     ("diff", "patches/core/038-update-download-guard.patch", None),
     ("patcher", "build/patch_welcome_rtl.py",
      "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts"),

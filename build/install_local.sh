@@ -50,9 +50,21 @@ if [[ -n "$JQ_BIN" ]]; then
   _n="$("$JQ_BIN" -r '.nameLong // ""' "$PRODUCT")"
   _u="$("$JQ_BIN" -r '.updateUrl // "null"' "$PRODUCT")"
   [[ "$_n" == "محراب" ]] || { echo "❌ المخرَجُ ليس محرابًا: nameLong=$_n — لا يُثبَّت." >&2; exit 1; }
-  # المُحدِّثُ لو عاد حيًّا استبدل محرابًا بـVSCodium صامتًا في جهاز المستخدم.
-  [[ "$_u" == "null" ]] || { echo "❌ updateUrl حيٌّ في المخرَج ($_u) — لا يُثبَّت." >&2; exit 1; }
-  log "الهويّةُ في المصدر: nameLong=محراب · updateUrl=معطَّل"
+  # ‏[UPD-02b] المحدِّثُ حيٌّ في نسخة ويندوز وحدها ووجهتُه تغذيةُ محراب حرفًا؛ وفي غيرها لو عاد حيًّا
+  # استبدل محرابًا بـVSCodium صامتًا في جهاز المستخدم.
+  if [[ "$OS_NAME" == "windows" ]]; then
+    . "$ROOT/build/lib/pybin.sh"
+    resolve_py_bin || exit 1
+    . "$ROOT/build/lib/urls.sh"
+    _want="$(url_get update_feed)" || exit 1
+    _want_p="$(url_get downloads)" || exit 1
+    _p="$("$JQ_BIN" -r '.updateDownloadPrefix // "null"' "$PRODUCT")"
+    [[ "$_u" == "$_want" ]] || { echo "❌ updateUrl في المخرَج ($_u) ليس تغذيةَ محراب ($_want) — لا يُثبَّت." >&2; exit 1; }
+    [[ "$_p" == "$_want_p" ]] || { echo "❌ updateDownloadPrefix في المخرَج ($_p) ليس $_want_p — يُرفض كلُّ تحديث، لا يُثبَّت." >&2; exit 1; }
+  else
+    [[ "$_u" == "null" ]] || { echo "❌ updateUrl حيٌّ في المخرَج ($_u) — لا يُثبَّت." >&2; exit 1; }
+  fi
+  log "الهويّةُ في المصدر: nameLong=محراب · updateUrl=$_u"
 else
   echo "⚠️ لا jq — تُخطّى بوّابةُ الهويّة. (شغّل build/build.sh مرّةً ليُنزَّل)" >&2
 fi

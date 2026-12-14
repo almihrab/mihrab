@@ -794,6 +794,86 @@
     "why": "‏بوّابةٌ لا تقرأ نتيجةَ القياس تصير **حارسًا يشهد لنيّةٍ لا لأثر**: تُجيز أن تُصدَّر الوجهةُ ولا تبلغ `option_env!` — فيُشحَن CLI أعمى والسجلُّ يقول إنّه مُبكَّر. وهذا أسوأُ من غيابٍ صريح، لأنّه يُقنع القارئَ بأنّ الفئةَ مغلقة [BR-05]."
   },
   {
+    "id": "upd02b-apply-every-os",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "build/build.sh",
+    "old": "if [[ \"$IS_WIN\" == \"yes\" ]]; then\n  apply_win_updater \"$APP_DIR\" || exit 1\n",
+    "new": "if true; then\n  apply_win_updater \"$APP_DIR\" || exit 1\n",
+    "expect": "على ويندوز وحده بعد reforce_identity",
+    "why": "[UPD-02b] المحدِّثُ يُشغَّل في كلّ منصّة: ماك بلا توقيعٍ يَعِد ولا يفي، ولينكس يفتح صفحةً كلَّ يوم."
+  },
+  {
+    "id": "upd02b-apply-web-too",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "build/build.sh",
+    "old": "  reforce_identity \"$WEB_DIR\" \"الويب\" || exit 1\n",
+    "new": "  reforce_identity \"$WEB_DIR\" \"الويب\" || exit 1\n  apply_win_updater \"$WEB_DIR\" || exit 1\n",
+    "expect": "apply_win_updater يُنادى 2 مرّة",
+    "why": "[UPD-02b] مفتاحا المحدِّث في شجرة الويب: خادمُ المتصفّح لا محدِّثَ له، وبوّابتُه تحمرّ بعد ساعةِ بناء."
+  },
+  {
+    "id": "upd02b-gate-not-asked",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "build/build.sh",
+    "old": "assert_identity \"$APP_DIR\" \"المكتبيّ\" \"$APP_UPDATER\" || exit 1",
+    "new": "assert_identity \"$APP_DIR\" \"المكتبيّ\" || exit 1",
+    "expect": "لا تسأل عن المحدِّث",
+    "why": "[UPD-02b] بوّابةُ المكتب بلا وضع المحدِّث: تقيس الفراغَ في ويندوز فيسقط كلُّ بناءٍ له، أو تُنسى فتمرّ تغذيةٌ أخرى."
+  },
+  {
+    "id": "upd02b-merge-overrides",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "build/build.sh",
+    "old": "\"$_dir/product.json\" \"$WIN_UPDATER\" > \"$_dir/product.json.tmp\"",
+    "new": "\"$_dir/product.json\" \"$OVERRIDES\" > \"$_dir/product.json.tmp\"",
+    "expect": "apply_win_updater لا يدمج مفتاحَي المحدِّث",
+    "why": "[UPD-02b] الدالّةُ تدمج تجاوزاتِ الهويّة المشتركة لا ملفَّ ويندوز: يبقى `updateUrl` ‏`null`، وتحمرّ بوّابةُ البناء بعد ساعة."
+  },
+  {
+    "id": "upd02b-merge-raw",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "build/build.sh",
+    "old": "\"$_dir/product.json\" \"$WIN_UPDATER\" > \"$_dir/product.json.tmp\"",
+    "new": "\"$_dir/product.json\" \"$_WIN_UPDATER_SRC\" > \"$_dir/product.json.tmp\"",
+    "expect": "product.win32.json لا يُصيَّر في build/build.sh",
+    "why": "[UPD-02b][URL-02] الدمجُ يقرأ الخامَ لا المُصيَّر: رمزٌ في product.json المشحون."
+  },
+  {
+    "id": "upd02b-merge-reversed",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "build/build.sh",
+    "old": "\"$JQ_BIN\" -s '.[0] * .[1]",
+    "new": "\"$JQ_BIN\" -s '.[1] * .[0]",
+    "expect": "apply_win_updater لا يدمج مفتاحَي المحدِّث",
+    "why": "[UPD-02b] الدمجُ معكوس: `null` في المشحون يغلب تغذيةَ محراب، فلا محدِّث."
+  },
+  {
+    "id": "upd02b-reforce-after",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "build/build.sh",
+    "old": "  APP_UPDATER=updater\nfi\n",
+    "new": "  APP_UPDATER=updater\nfi\nreforce_identity \"$APP_DIR\" \"المكتبيّ\" || exit 1\n",
+    "expect": "ثانيةٌ بعد الدمج تطفئ المحدِّث",
+    "why": "[UPD-02b] إعادةُ فرض الهويّة بعد الدمج تعيد `updateUrl` إلى `null` في نسخة ويندوز."
+  },
+  {
+    "id": "upd02b-render-skipped",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "build/build.sh",
+    "old": "\"$PY_BIN\" \"$ROOT/build/lib/urls.py\" render \"$_WIN_UPDATER_SRC\" \"$WIN_UPDATER\"",
+    "new": "cp \"$_WIN_UPDATER_SRC\" \"$WIN_UPDATER\"",
+    "expect": "product.win32.json لا يُصيَّر في build/build.sh",
+    "why": "[UPD-02b][URL-02] ملفُّ ويندوز يُنسخ خامًا: يُشحَن `@@update_feed@@` نصًّا مكانَ التغذية، فلا تحديث."
+  },
+  {
     "id": "url-get-unchecked",
     "file": "build/build.sh",
     "old": "_SERVER_BASE_DEF=\"$(url_get tunnel_server)\" || exit 1",
@@ -6674,6 +6754,26 @@
     "why": "‏زرٌّ معروضٌ لم يُقَس أنّه يعمل. `{}` صادقةٌ في جافاسكربت، فتُسجَّل أوامرُ النفق معرَّبةً باسمنا ولا خلفيّةَ لها [BR-07]."
   },
   {
+    "id": "upd02b-download-page-other-key",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "product-overrides/product.json",
+    "old": "\"downloadUrl\": \"@@download_page@@\"",
+    "new": "\"downloadUrl\": \"@@site@@download/\"",
+    "expect": "رقعةُ 038 لا تفتح في الأرشيف",
+    "why": "[UPD-02b] صفحةُ التنزيل من مفتاحٍ غيرِ `download_page`: تغذيةُ الأرشيف تكتب `download_page`، والرقعةُ لا تفتح إلّا ما تحت `downloadUrl` — فيفترقان يومَ تُنقَل الصفحة ويُرفض كلُّ تحديثٍ للأرشيف."
+  },
+  {
+    "id": "upd02b-shared-prefix-leak",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "product-overrides/product.json",
+    "old": "  \"updateUrl\": null,\n",
+    "new": "  \"updateUrl\": null,\n  \"updateDownloadPrefix\": \"@@downloads@@\",\n",
+    "expect": "updateDownloadPrefix في product.json المشترك",
+    "why": "[UPD-02b] مفتاحُ ويندوز في الملفّ المشترك: يُشحَن لماك ولينكس والويب، وبوّابةُ البناء على غير ويندوز تحمرّ بعد ساعةِ بناء لا في L0."
+  },
+  {
     "id": "urls-token-typo-key",
     "file": "product-overrides/product.json",
     "old": "\"releaseNotesBaseUrl\": \"@@release_notes@@\"",
@@ -6682,6 +6782,26 @@
     "why": "[URL-02] مفتاحٌ مكتوبٌ خطأً في رمز: يحمرّ في L0 لا في بناءٍ بعد ساعة.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "upd02b-win-extra-key",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "product-overrides/product.win32.json",
+    "old": "\"updateDownloadPrefix\": \"@@downloads@@\"",
+    "new": "\"updateDownloadPrefix\": \"@@downloads@@\",\n  \"downloadUrl\": \"@@site@@\"",
+    "expect": "لا يُدمَج غيرُ مفتاحَي المحدِّث",
+    "why": "[UPD-02b] ملفُّ ويندوز يحمل مفتاحًا ثالثًا: يغيّر هويّةَ نسخة ويندوز وحدها بصمت (هنا صفحةُ الأرشيف التي تقيّد بها رقعةُ 038 ما يُفتح)."
+  },
+  {
+    "id": "upd02b-win-feed-literal",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "product-overrides/product.win32.json",
+    "old": "\"updateUrl\": \"@@update_feed@@\"",
+    "new": "\"updateUrl\": \"@@site@@dl/update\"",
+    "expect": "product.win32.json:updateUrl",
+    "why": "[UPD-02b] تغذيةُ المحدِّث مكتوبةٌ من مفتاحٍ آخر لا `update_feed`: تُصيَّر اليومَ إلى القيمة نفسِها، وتفترق عنها يومَ يُنقَل مسارُ التغذية فيبقى المحدِّثُ على القديم."
   },
   {
     "id": "site-content-unrendered",
@@ -8763,6 +8883,36 @@
     "why": "[ORG-01] ‏`repo` على منظّمةٍ غيرِ مسجَّلة: المراجعُ الحرفيّةُ الباقية (السجلُّ والمرآة) تخالفه.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
+  },
+  {
+    "id": "upd02b-downloads-dot-segment",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "urls.json",
+    "old": "\"downloads\": \"@@repo@@/releases/download/\"",
+    "new": "\"downloads\": \"@@repo@@/releases/../releases/download/\"",
+    "expect": "مقطعُ مسارٍ من نقطةٍ أو نقطتين",
+    "why": "[UPD-02b] بادئةٌ بمقطع `..`: يطبّعه WHATWG فيختلف `href` عنها، ورقعةُ 038 ترفض كلَّ تحديث."
+  },
+  {
+    "id": "upd02b-downloads-query",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "urls.json",
+    "old": "\"downloads\": \"@@repo@@/releases/download/\"",
+    "new": "\"downloads\": \"@@repo@@/releases/download/?x=/\"",
+    "expect": "فيه استعلامٌ أو مرساة",
+    "why": "[UPD-02b] بادئةُ الأصول باستعلام: تنتهي بـ`/` فيقبلها محمِّلُ urls.json، ورقعةُ 038 ترفضها بادئةً فيُرفض كلُّ تحديثٍ في ويندوز ولا يرى المستخدمُ إلّا السجلّ."
+  },
+  {
+    "id": "upd02b-downloads-space",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "urls.json",
+    "old": "\"downloads\": \"@@repo@@/releases/download/\"",
+    "new": "\"downloads\": \"@@repo@@/releases/down load/\"",
+    "expect": "محرفٌ يرمّزه WHATWG",
+    "why": "[UPD-02b] بادئةٌ بمسافة: يرمّزها WHATWG ‏`%20` فيختلف `href` عنها، ورقعةُ 038 ترفض كلَّ تحديث."
   },
   {
     "id": "urls-site-no-slash",

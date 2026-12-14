@@ -7491,6 +7491,12 @@ _URL_RENDERED = {
         # وبوّابةُ `assert_identity` على الشجرتين: رمزٌ باقٍ في المشحون يُجهض البناء.
         ("build/build.sh", "if grep -qE '@@[^@[:space:]]{1,40}@@' \"$_dir/product.json\"; then"),
     ),
+    # ‏[UPD-02b] مفتاحا المحدِّث لويندوز: يُصيَّران في build.sh على كلّ منصّة، ويُدمَج المُصيَّرُ وحدَه.
+    "product-overrides/product.win32.json": (
+        ("build/build.sh", 'urls.py" render "$_WIN_UPDATER_SRC" "$WIN_UPDATER"'),
+        ("build/build.sh", '"$_dir/product.json" "$WIN_UPDATER" > "$_dir/product.json.tmp"'),
+        ("build/build.sh", "if grep -qE '@@[^@[:space:]]{1,40}@@' \"$_dir/product.json\"; then"),
+    ),
     "extensions/language-pack-ar/translations/main.i18n.json": (
         ("build/build.sh", 'urls.py" render "$_I18N_MAIN" "$_I18N_MAIN"'),
         # الإبرةُ تبدأ من مسار الترجمة: سطرُ التصيير وحده يتكرّر (‏package.json يُصيَّر أعلاه).
