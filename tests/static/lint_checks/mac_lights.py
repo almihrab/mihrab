@@ -36,7 +36,8 @@ console.log(JSON.stringify(out));
 """
 
 
-@check("شريطُ العنوان على ماك: حاويةٌ في الجهة التي يرسم فيها النظامُ إشاراتِه، بنظامٍ عربيٍّ وغيرِ عربيّ، وسائرُ المنصّات كالمنبع")
+@check("شريطُ العنوان على ماك: حاويةٌ في الجهة التي يرسم فيها النظامُ إشاراتِه، بنظامٍ عربيٍّ وغيرِ عربيّ، وسائرُ المنصّات كالمنبع",
+       subject="build/patch_mac_traffic_lights.py", reads=["tests/apply/snapshot/src/vs/workbench/browser/parts/titlebar/titlebarPart.ts"])
 def _mac_traffic_lights_side():
     tmp = tempfile.mkdtemp(prefix="mihrab-mac-lights-")
     try:
@@ -74,7 +75,8 @@ def _mac_traffic_lights_side():
     assert not wrong, "مكانُ إشارات المرور: " + " · ".join(wrong[:3])
 
 
-@check("ورقةُ الاتّجاه على ماك: شريطُ الأدوات داخل النافذة بعد إشارات المرور، والحبّةُ تنقلب حين تكون يمينًا")
+@check("ورقةُ الاتّجاه على ماك: شريطُ الأدوات داخل النافذة بعد إشارات المرور، والحبّةُ تنقلب حين تكون يمينًا",
+       subject="patches/mihrab-rtl.css", reads=["patches/mihrab-glass.css"])
 def _mac_traffic_lights_css():
     flat = lambda x: " ".join(x.split())
     bar = " .part.titlebar > .titlebar-container"
