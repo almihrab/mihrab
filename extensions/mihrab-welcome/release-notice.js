@@ -48,6 +48,7 @@ const COPY = {
   open: "افتح صفحة التنزيل",
   later: "لاحقًا",
   upToDate: (v) => `محرابُك محدَّث (${v}).`,
+  unknownVersion: "تعذّرت معرفةُ إصدار محرابٍ المثبَّت، فلم نفحص هل صدر أحدثُ منه. تجد آخرَ إصدارٍ في صفحة التنزيل.",
   failed: "تعذّر فحصُ الإصدارات — لا شبكةَ أو الملفُّ غيرُ متاح.",
 };
 
@@ -125,6 +126,24 @@ function updaterActive(vscode, readProduct, platform) {
   });
 }
 
+/**
+ * إصدارُ محرابٍ المثبَّت، من `package.json` في مجلّد التطبيق [UPD-07]. وهو وحدَه الذي يُقارَن بـ`releases.json`:
+ * إصدارُ هذا الامتداد ثابتٌ (‏0.1.0)، فكان كلُّ إصدارٍ يُعرَض «جديدًا» على من عنده الأحدث. و`vscode.version`
+ * يقصّ VSCodium جزأه الثالث إلى خانةٍ واحدة (‏1.143.1 بدل 1.143.18387)، فيضيع ختمُ البناء.
+ *
+ * @param {*} vscode
+ * @param {(appRoot:string) => any} readPackage يرمي إن تعذّرت القراءة.
+ * @returns {string} أو "" إن لم يُعرف، فلا يُفحَص: لا خبرَ خيرٌ من خبرٍ كاذب.
+ */
+function installedVersion(vscode, readPackage) {
+  try {
+    const v = readPackage(vscode.env.appRoot).version;
+    return /^\d+\.\d+\.\d+$/.test(v) ? v : "";
+  } catch {
+    return "";
+  }
+}
+
 /** هل حان وقتُ فحصٍ جديد؟ (فاصلٌ أدنى — لا فحصَ في كلّ إقلاع). */
 function isDue(lastCheckMs, nowMs) {
   return !lastCheckMs || nowMs - lastCheckMs >= MIN_INTERVAL_MS;
@@ -162,6 +181,11 @@ async function checkForUpdate(vscode, memento, deps) {
     } catch {
       // يمضي إلى الإشعار.
     }
+  }
+  // ‏[UPD-07] إصدارٌ مجهولٌ لا يُقارَن، فلا سؤالَ ولا شبكة. ومن طلب الفحصَ بنفسه يُقال له.
+  if (!currentVersion) {
+    if (force) vscode.window.showWarningMessage(COPY.unknownVersion);
+    return { checked: false, newer: false, version: null };
   }
   let consent = memento ? memento.get(CONSENT_KEY) : undefined;
   if (consent === undefined) {
@@ -211,6 +235,7 @@ module.exports = {
   evaluateManifest,
   updaterHandles,
   updaterActive,
+  installedVersion,
   compareVersions,
   isDue,
   CONSENT_KEY,

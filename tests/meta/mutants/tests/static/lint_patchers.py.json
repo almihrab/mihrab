@@ -2893,6 +2893,16 @@
     "why": "[UPD-03] منطقُ التنحّي في الوحدة سليمٌ ولا يُمرَّر إليها: مستخدمُ ويندوز يرى خبرَين لإصدارٍ واحد."
   },
   {
+    "id": "upd07-extension-version",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "extensions/mihrab-welcome/extension.js",
+    "old": "currentVersion: releaseNotice.installedVersion(vscode, readPackageJson),",
+    "new": "currentVersion: String(context.extension.packageJSON.version),",
+    "expect": "لا يقارن بإصدار محرابٍ المثبَّت",
+    "why": "[UPD-07] المقارنةُ بإصدار الامتداد (‏0.1.0): أقدمُ إصدارٍ يُعرض «جديدًا» على من عنده الأحدث."
+  },
+  {
     "id": "url-literal-in-welcome",
     "file": "extensions/mihrab-welcome/extension.js",
     "old": "const DOWNLOAD_URL = URLS.download_page;",

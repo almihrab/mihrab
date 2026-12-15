@@ -85,13 +85,9 @@ async function maybeShowWelcome(context) {
 
 /** حالةُ الامتداد العامّة — تُضبَط عند التنشيط ويقرؤها ما يُستدعى من أوامرَ لاحقًا. */
 let extensionState = null;
-/** إصدارُ محراب المشحون (من مانيفست هذا الامتداد) — مرجعُ مقارنةِ الإصدارات [ON-04]. */
-let mihrabVersion = "";
 
 function activate(context) {
   extensionState = context.globalState;
-  mihrabVersion = (context.extension && context.extension.packageJSON
-    && String(context.extension.packageJSON.version)) || "";
 
   context.subscriptions.push(
     // [AR-04] مخرجُ تعافٍ: قيمةٌ بنطاقِ لغةٍ في إعدادات المستخدم/المشروع تُظلِّل افتراضَنا،
@@ -205,6 +201,11 @@ function readProductJson(appRoot) {
   return JSON.parse(fs.readFileSync(path.join(appRoot, "product.json"), "utf8"));
 }
 
+/** يقرأ package.json من مجلّد التطبيق — فيه إصدارُ محرابٍ المثبَّت [UPD-07]. */
+function readPackageJson(appRoot) {
+  return JSON.parse(fs.readFileSync(path.join(appRoot, "package.json"), "utf8"));
+}
+
 /** ‏[UPD-03] هل يتولّى المحدِّثُ المدمجُ الأمرَ هنا؟ تُقرأ عند كلّ فحص (‏`releaseNotice.updaterActive`). */
 function updaterActive() {
   return releaseNotice.updaterActive(vscode, readProductJson, process.platform);
@@ -215,13 +216,8 @@ function updaterActive() {
  * نقيّةٍ تُختبَر. مهلةٌ صريحةٌ: خبرٌ تحسينيٌّ لا يعلّق شيئًا على شبكةٍ متعثّرة.
  */
 async function checkRelease(force) {
-  // **إصدارُ محرابٍ لا إصدارُ VS Code.** `vscode.version` رقمُ نواةِ المنبع التي بُني عليها،
-  // و`releases.json` يحمل إصدارَ محراب — فمقارنتُهما تقارن نظامَي ترقيمٍ مختلفَين، ونتيجتُها
-  // إمّا «محدَّث» أبديّةٌ وإمّا خبرٌ زائفٌ متكرّر. أي أنّ الميزةَ كلَّها كانت معطَّلةً صامتة.
-  const version = String(mihrabVersion || "");
-  if (!version) return { checked: false, newer: false, version: null };
   return releaseNotice.checkForUpdate(vscode, extensionState, {
-    currentVersion: version,
+    currentVersion: releaseNotice.installedVersion(vscode, readPackageJson),
     downloadUrl: DOWNLOAD_URL,
     now: Date.now(),
     force,

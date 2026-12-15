@@ -422,3 +422,26 @@ test("‏updaterActive يجمع الحقائقَ من بيئة التشغيل", 
     assert.strictEqual(R.updaterActive(vs, read, platform), want, why);
   }
 });
+
+test("[UPD-07] الإصدارُ المقارَن هو إصدارُ محرابٍ المثبَّت، وما لا يُعرف لا يُفحَص به", async () => {
+  const at = (version) => R.installedVersion(envVs(), productAt({ version }));
+  assert.strictEqual(at("1.143.18387"), "1.143.18387");
+  for (const bad of [undefined, "", "1.143", "dev", 1, "1.143.18387-insider", "v1.143.18387"]) assert.strictEqual(at(bad), "", `إصدارٌ غيرُ صالح: ${bad}`);
+  assert.strictEqual(R.installedVersion(envVs({ appRoot: "/elsewhere" }), productAt({ version: "1.143.18387" })), "", "تعذّرت القراءة");
+  // ما وقع: صاحبُ 1.143.18387 دُعي إلى 1.143.18359 لأنّ المقارنةَ كانت بإصدار الامتداد.
+  const a = fakeVs();
+  await R.checkForUpdate(a.vscode, mem({ [R.CONSENT_KEY]: true }),
+    deps({ currentVersion: at("1.143.18387"), fetchManifest: async () => ({ version: "1.143.18359" }) }));
+  assert.deepStrictEqual(a.st.info, [], "لا خبرَ عن إصدارٍ أقدمَ من المثبَّت");
+});
+
+test("[UPD-07] إصدارٌ مجهول: من طلب الفحصَ يُقال له، والفحصُ الدوريّ يصمت، ولا شبكةَ ولا سؤالَ إذن", async () => {
+  for (const [force, warn] of [[true, [R.COPY.unknownVersion]], [false, []]]) {
+    let fetched = 0;
+    const a = fakeVs();
+    const r = await R.checkForUpdate(a.vscode, mem(), deps({ currentVersion: "", force, fetchManifest: async () => { fetched++; return {}; } }));
+    assert.deepStrictEqual(a.st.warn, warn, "إصدارٌ مجهول: التحذيرُ لمن طلب وحدَه");
+    assert.ok(R.COPY.unknownVersion, "نصُّ التحذير موجود");
+    assert.deepStrictEqual([fetched, a.st.info.length, r.checked], [0, 0, false]);
+  }
+});
