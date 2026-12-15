@@ -48,6 +48,7 @@ const COPY = {
   open: "افتح صفحة التنزيل",
   later: "لاحقًا",
   upToDate: (v) => `محرابُك محدَّث (${v}).`,
+  unknownVersion: "تعذّرت معرفةُ إصدار محرابٍ المثبَّت، فلم يُفحَص وجودُ أحدثَ منه.",
   failed: "تعذّر فحصُ الإصدارات — لا شبكةَ أو الملفُّ غيرُ متاح.",
 };
 
@@ -123,6 +124,24 @@ function updaterActive(vscode, readProduct, platform) {
     updateUrl: product && product.updateUrl,
     updateMode: vscode.workspace.getConfiguration("update").get("mode"),
   });
+}
+
+/**
+ * إصدارُ محرابٍ المثبَّت، من `package.json` في مجلّد التطبيق [UPD-07]. وهو وحدَه الذي يُقارَن بـ`releases.json`:
+ * إصدارُ هذا الامتداد ثابتٌ (‏0.1.0)، فكان كلُّ إصدارٍ يُعرَض «جديدًا» على من عنده الأحدث. و`vscode.version`
+ * يقصّه VSCodium إلى ثلاثةِ أرقامٍ بلا ختم البناء (‏1.143.1 بدل 1.143.18387).
+ *
+ * @param {*} vscode
+ * @param {(appRoot:string) => any} readPackage يرمي إن تعذّرت القراءة.
+ * @returns {string} أو "" إن لم يُعرف، فلا يُفحَص: لا خبرَ خيرٌ من خبرٍ كاذب.
+ */
+function installedVersion(vscode, readPackage) {
+  try {
+    const v = readPackage(vscode.env.appRoot).version;
+    return /^\d+\.\d+\.\d+$/.test(v) ? v : "";
+  } catch {
+    return "";
+  }
 }
 
 /** هل حان وقتُ فحصٍ جديد؟ (فاصلٌ أدنى — لا فحصَ في كلّ إقلاع). */
@@ -211,6 +230,7 @@ module.exports = {
   evaluateManifest,
   updaterHandles,
   updaterActive,
+  installedVersion,
   compareVersions,
   isDue,
   CONSENT_KEY,

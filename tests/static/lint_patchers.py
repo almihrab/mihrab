@@ -5732,6 +5732,10 @@ def _welcome_ext():
                     'executeCommand("setContext", releaseNotice.UPDATER_CONTEXT_KEY',
                     'e.affectsConfiguration("update.mode")'):
         assert _needle in js, f"الإشعارُ لا يعرف المحدِّث: لا «{_needle}» في extension.js [UPD-03]"
+    # ‏[UPD-07] والمقارنةُ بإصدار محرابٍ المثبَّت: إصدارُ الامتداد ثابتٌ (‏0.1.0)، فعُرض أقدمُ إصدارٍ «جديدًا».
+    for _needle in ("const version = releaseNotice.installedVersion(vscode, readPackageJson);",
+                    'path.join(appRoot, "package.json")', "currentVersion: version,"):
+        assert _needle in js, f"فحصُ الإصدارات لا يقارن بإصدار محرابٍ المثبَّت: لا «{_needle}» في extension.js [UPD-07]"
     # والمفتاحُ يُكتب عند الإقلاع أيضًا، لا عند تغيير الإعداد وحدَه.
     assert js.count("syncUpdaterContext();") >= 2, \
         "مفتاحُ السياق لا يُكتب عند الإقلاع: أمرُ الفحص لا يُخفى إلّا بعد تغيير update.mode [UPD-03]"

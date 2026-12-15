@@ -158,5 +158,25 @@
     "new": "const UPDATER_CHECK_CMD = \"mihrab.checkForUpdate\";",
     "expect": "أمرُ VS Code المدمج",
     "why": "[UPD-03] الإحالةُ إلى أمر الإشعار نفسِه لا إلى المحدِّث: يستدعي نفسَه ولا يفحص شيئًا."
+  },
+  {
+    "id": "upd07-any-version",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "return /^\\d+\\.\\d+\\.\\d+$/.test(v) ? v : \"\";",
+    "new": "return String(v || \"0.1.0\");",
+    "expect": "إصدارٌ غيرُ صالح",
+    "why": "[UPD-07] إصدارٌ لا يُعرف يُقرأ قديمًا، فيُعرض كلُّ إصدارٍ «جديدًا»."
+  },
+  {
+    "id": "upd07-read-throws",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "    return /^\\d+\\.\\d+\\.\\d+$/.test(v) ? v : \"\";\n  } catch {\n    return \"\";",
+    "new": "    return /^\\d+\\.\\d+\\.\\d+$/.test(v) ? v : \"\";\n  } catch {\n    return \"0.0.0\";",
+    "expect": "تعذّرت القراءة",
+    "why": "[UPD-07] قراءةٌ تعذّرت تُعرض بعدها كلُّ نسخةٍ «جديدة»."
   }
 ]
