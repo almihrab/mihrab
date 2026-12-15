@@ -175,6 +175,8 @@ APPLY_STEPS = [
     # طبقةُ النظام مصمتةٌ لا تبلغها ورقةُ الزجاج. ‏`getWindowControlsStyle` (تقرؤها العمليّةُ الرئيسيّة أيضًا) وطلبُ
     # إعادة التشغيل يتبع النمطَ الفعليّ.
     ("patcher", "build/patch_glass_window_controls.py", "."),
+    # مكانُ إشارات المرور على ماك [MAC-01]: في الجهة التي يرسمها فيها النظام، وكشفُ لغة النظام العربيّة بـ‏`getTextInfo()`.
+    ("patcher", "build/patch_mac_traffic_lights.py", "src/vs/workbench/browser/parts/titlebar/titlebarPart.ts"),
     # ارتفاعُ بنود القوائم وقوّةُ تمويهها متغيّران (بقيم المنبع افتراضًا): الورقةُ المولَّدة تُحقَن في
     # shadow DOM فلا تبلغها قاعدة، والمتغيّرُ يعبر الظلَّ بالوراثة. يمسّ menu.ts بعد `patch_menu_rtl` ولا
     # يتطلّبه: مراسيه في شجرة VSCodium قبل الخطّة (‏L1 يقيسه عليها)، فليس في PATCHER_PREREQUISITES.
@@ -463,6 +465,18 @@ UPSTREAM_CONTRACTS = [
      "أزرارُ النافذة: طبقةُ المستخدم في IConfigurationValue"),
     ("src/vs/platform/configuration/common/configuration.ts", "\treadonly applicationValue?: T;",
      "أزرارُ النافذة: طبقةُ التطبيق (ملفٌّ شخصيٌّ غيرُ افتراضيّ) في IConfigurationValue"),
+    # ── إشاراتُ المرور على ماك [MAC-01]: الحاويةُ فارغةٌ عندنا فعرضُها من المنبع، والقاعدةُ 50 تعكس إزاحتَه ‎8px‎.
+    ("src/vs/workbench/browser/parts/titlebar/media/titlebarpart.css",
+     ".monaco-workbench:not(.web).mac .part.titlebar .window-controls-container {\n\twidth: 70px;",
+     "إشاراتُ المرور: عرضُ حاويتها على ماك"),
+    ("src/vs/workbench/browser/parts/titlebar/media/titlebarpart.css",
+     ".monaco-workbench.mac:not(.web) .part.titlebar > .titlebar-container > .titlebar-right > .action-toolbar-container,\n"
+     ".monaco-workbench.mac:not(.web) .part.titlebar > .titlebar-container > .titlebar-right > .update-toolbar-container {\n"
+     "\tposition: relative;\n\tright: 8px;",
+     "إشاراتُ المرور: إزاحةُ شريط الأدوات التي تعكسها القاعدة 50"),
+    ("src/vs/workbench/browser/parts/titlebar/media/titlebarpart.css",
+     ".monaco-workbench.fullscreen .part.titlebar .window-controls-container {\n\tdisplay: none;",
+     "إشاراتُ المرور: حاويتُها تُخفى في الشاشة الكاملة"),
 ]
 # ── مؤشّرُ «يعمل…» في المحادثة بلا علامة VS Code: ‏`chat.experimental.persistentProgress` = `drawMonochromeNoIcon`
 # في extensions/mihrab-shell/package.json. لا مرقِّعَ يمسّه، فلو أعاد المنبعُ تسميةَ المفتاح أو القيمة، أو كفَّ القارئُ

@@ -357,6 +357,15 @@ BUNDLE_MARKERS = [
     # يبقى لو أسقط مصغِّرٌ التصريحَ أو بدّله.
     ("CSS49: شبكةُ منتقي الأيقونات من اليمين [RTL-4]", CSS,
      "[dir=rtl] .icon-select-box>.icon-select-box-container .icon-select-icons-container{unicode-bidi:normal}", 1),
+    # إشاراتُ المرور على ماك [MAC-01]: الجهةُ من getTextInfo (لا يذكرها المنبعُ في القشرة)، وإزاحةُ شريط الأدوات معكوسة.
+    ("جهةُ إشارات المرور من getTextInfo [MAC-01]", JS, ".getTextInfo?.()", 1),
+    ("CSS50: شريطُ الأدوات داخل النافذة على ماك [MAC-01]", CSS,
+     "html[dir=rtl] .monaco-workbench.mac:not(.web) .part.titlebar>.titlebar-container>.titlebar-right>.action-toolbar-container,"
+     "html[dir=rtl] .monaco-workbench.mac:not(.web) .part.titlebar>.titlebar-container>.titlebar-right>.update-toolbar-container{right:auto;left:8px}", 1),
+    ("CSS50: الحبّةُ تنتهي قبل إشارات المرور يمينًا [MAC-01]", CSS,
+     ".titlebar-container:has(>.titlebar-left>.window-controls-container):before{"
+     "left:calc(var(--modern-ui-floating-card-outer-margin) * var(--mihrab-titlebar-unit, 1));"
+     "right:calc(var(--mihrab-titlebar-controls, 0px) + ", 1),
     # ‏CORE031 [DG-01]: حبرُ شجرة التنقيح يتبع مفتاحَ حجم خطّ الشريط الجانبيّ.
     #
     # **والإبرةُ قاعدةُ macOS لا قاعدةُ الافتراض.** المتغيّرُ نفسُه
