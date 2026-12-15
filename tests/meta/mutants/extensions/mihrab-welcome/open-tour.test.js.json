@@ -1,0 +1,22 @@
+[
+  {
+    "id": "on07-no-home",
+    "guardFile": "extensions/mihrab-welcome/open-tour.test.js",
+    "guard": "node --test extensions/mihrab-welcome/open-tour.test.js",
+    "file": "extensions/mihrab-welcome/open-tour.js",
+    "old": "    await vscode.commands.executeCommand(OPEN_WALKTHROUGH_CMD);\n",
+    "new": "",
+    "expect": "صفحةُ الترحيب أوّلًا",
+    "why": "الجولةُ بلا صفحة الترحيب تحتها: لا زرَّ «رجوع» في أوّل إقلاع. [ON-07]"
+  },
+  {
+    "id": "on07-no-wait",
+    "guardFile": "extensions/mihrab-welcome/open-tour.test.js",
+    "guard": "node --test extensions/mihrab-welcome/open-tour.test.js",
+    "file": "extensions/mihrab-welcome/open-tour.js",
+    "old": "    await shown;\n",
+    "new": "",
+    "expect": "الصفحةُ وحدَها قبل ظهور تبويبها",
+    "why": "الجولةُ تسبق الصفحةَ فيعود السباق. [ON-07]"
+  }
+]
