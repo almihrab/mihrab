@@ -549,13 +549,12 @@ test("[AC-03/04] ما يضبطه إعدادُ مساحة العمل يُقفَل
   await tick();
 });
 
-test("[AC-03/04] الزجاجُ لا يُرسَم إلّا مع سِمتَي محراب والواجهةِ الحديثة، ورابطُ النافذة على ويندوز يفتح إعدادَها", async () => {
+test("[AC-03/04] الزجاجُ لا يُرسَم إلّا مع سِمتَي محراب والواجهةِ الحديثة، ورابطُ النافذة على ويندوز وماك يفتح إعدادَها", async () => {
   const on = fakeHost({ [ACCENT]: "lapis", "workbench.colorTheme": "محراب الفاتحة" });
   void A.pickCustom(on.vscode);
   await on.opened();
   const st = startFull(on.panel().webview.html);
   assert.ok(!("glassOff" in st), "سمةُ محراب والواجهةُ الحديثة: يُقال إنّ الزجاج لا يُرسَم");
-  assert.strictEqual(st.windowLink === true, ["win32", "darwin"].includes(process.platform));
   await on.panel().send({ type: "windowSetting" });
   assert.deepStrictEqual(on.commands, [["workbench.action.openSettings", "mihrab.appearance.windowBackdrop"]]);
   assert.strictEqual(on.panel().disposed, false, "الرابطُ أغلق الأداة");
@@ -568,6 +567,23 @@ test("[AC-03/04] الزجاجُ لا يُرسَم إلّا مع سِمتَي م�
     assert.strictEqual(startFull(off.panel().webview.html).glassOff, true, JSON.stringify(extra));
     off.panel().dispose();
     await tick();
+  }
+});
+
+test("[MAC-02] رابطُ شفافيّة النافذة على ويندوز وماك، لا على لينكس", async () => {
+  const real = Object.getOwnPropertyDescriptor(process, "platform");
+  for (const [platform, shown] of [["win32", true], ["darwin", true], ["linux", false]]) {
+    const h = fakeHost({ [ACCENT]: "lapis" });
+    try {
+      Object.defineProperty(process, "platform", { ...real, value: platform });
+      void A.pickCustom(h.vscode);
+      await h.opened();
+      assert.strictEqual(startFull(h.panel().webview.html).windowLink === true, shown, platform);
+    } finally {
+      Object.defineProperty(process, "platform", real);
+      h.panel()?.dispose();
+      await tick();
+    }
   }
 });
 

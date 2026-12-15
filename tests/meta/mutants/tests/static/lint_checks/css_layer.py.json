@@ -110,7 +110,7 @@
     "guard": "python tests/static/lint_patchers.py --module css_layer"
   },
   {
-    "id": "backdrop-not-windows-only",
+    "id": "backdrop-on-linux",
     "file": "build/patch_window_backdrop.py",
     "old": "if (!(isWindows || isMacintosh) || hasNativeTitlebar(",
     "new": "if (hasNativeTitlebar(",
@@ -122,8 +122,8 @@
   {
     "id": "backdrop-overlay-after-create",
     "file": "build/patch_window_backdrop.py",
-    "old": "                \"\t\t\t}\\n\"\n                \"\t\t\tif (mihrabBackdrop && typeof options.titleBarOverlay === 'object') {\\n\"\n                \"\t\t\t\toptions.titleBarOverlay.color = MIHRAB_CLEAR_OVERLAY; // \" + MARK + \": native window controls on the glass, from creation\\n\"\n                \"\t\t\t}\\n\",\n                1,\n            ),\n            (\n                \"\t\t\tthis._win = new electron.BrowserWindow(options);\\n\"\n                \"\t\t\tmark('code/didCreateCodeBrowserWindow');\\n\",\n                \"\t\t\tthis._win = new electron.BrowserWindow(options);\\n\"\n                \"\t\t\tmark('code/didCreateCodeBrowserWindow');\\n\"\n                \"\t\t\tif (mihrabBackdrop) {\\n\"\n                \"\t\t\t\tconst win = this._win;\\n\"\n                \"\t\t\t\tmihrabBackdropWindows.add(win);\\n\"\n                \"\t\t\t\tif (mihrabBackdrop === 'clear' && isWindows) {\\n\"\n                \"\t\t\t\t\tthis.mihrabEmulatedFullScreen = false;\\n\"\n                \"\t\t\t\t\t// وما يدخلها أو يخرجها من غير طريقنا (ملءُ الشاشة لفيديو في صفحة، أو النظام) يُحفَظ أيضًا.\\n\"\n                \"\t\t\t\t\twin.on('enter-full-screen', () => { this.mihrabEmulatedFullScreen = true; });\\n\"\n                \"\t\t\t\t\twin.on('leave-full-screen', () => { this.mihrabEmulatedFullScreen = false; });\\n\"\n                \"\t\t\t\t}\\n\"\n                \"\t\t\t\twin.webContents.on('dom-ready', () => { void win.webContents.insertCSS(mihrabBackdropCss(mihrabBackdrop)); });\\n\"\n                \"\t\t\t}\\n\"\n                \"\t\t\tif (config.isSessionsWindow) {\\n\"\n                \"\t\t\t\tmihrabOpaqueOverlayWindows.add(this._win); // \" + MARK + \": GP-04 — the Agents window keeps upstream's overlay\\n\"\n                \"\t\t\t}\\n\",\n",
-    "new": "                \"\t\t\t}\\n\",\n                1,\n            ),\n            (\n                \"\t\t\tthis._win = new electron.BrowserWindow(options);\\n\"\n                \"\t\t\tmark('code/didCreateCodeBrowserWindow');\\n\",\n                \"\t\t\tthis._win = new electron.BrowserWindow(options);\\n\"\n                \"\t\t\tmark('code/didCreateCodeBrowserWindow');\\n\"\n                \"\t\t\tif (mihrabBackdrop) {\\n\"\n                \"\t\t\t\tconst win = this._win;\\n\"\n                \"\t\t\t\tmihrabBackdropWindows.add(win);\\n\"\n                \"\t\t\t\tif (mihrabBackdrop === 'clear' && isWindows) {\\n\"\n                \"\t\t\t\t\tthis.mihrabEmulatedFullScreen = false;\\n\"\n                \"\t\t\t\t\t// وما يدخلها أو يخرجها من غير طريقنا (ملءُ الشاشة لفيديو في صفحة، أو النظام) يُحفَظ أيضًا.\\n\"\n                \"\t\t\t\t\twin.on('enter-full-screen', () => { this.mihrabEmulatedFullScreen = true; });\\n\"\n                \"\t\t\t\t\twin.on('leave-full-screen', () => { this.mihrabEmulatedFullScreen = false; });\\n\"\n                \"\t\t\t\t}\\n\"\n                \"\t\t\t\twin.webContents.on('dom-ready', () => { void win.webContents.insertCSS(mihrabBackdropCss(mihrabBackdrop)); });\\n\"\n                \"\t\t\t}\\n\"\n                \"\t\t\tif (config.isSessionsWindow) {\\n\"\n                \"\t\t\t\tmihrabOpaqueOverlayWindows.add(this._win); // \" + MARK + \": GP-04 — the Agents window keeps upstream's overlay\\n\"\n                \"\t\t\t}\\n\"\n                \"\t\t\tif (mihrabBackdrop && typeof options.titleBarOverlay === 'object') {\\n\"\n                \"\t\t\t\toptions.titleBarOverlay.color = MIHRAB_CLEAR_OVERLAY; // \" + MARK + \": native window controls on the glass, from creation\\n\"\n                \"\t\t\t}\\n\",\n",
+    "old": "                \"\t\t\t}\\n\"\n                \"\t\t\tif (mihrabBackdrop && typeof options.titleBarOverlay === 'object') {\\n\"\n                \"\t\t\t\toptions.titleBarOverlay.color = MIHRAB_CLEAR_OVERLAY; // \" + MARK + \": native window controls on the glass, from creation\\n\"\n                \"\t\t\t}\\n\",\n                1,\n            ),\n            (\n                \"\t\t\tthis._win = new electron.BrowserWindow(options);\\n\"\n                \"\t\t\tmark('code/didCreateCodeBrowserWindow');\\n\",\n                \"\t\t\tthis._win = new electron.BrowserWindow(options);\\n\"\n                \"\t\t\tmark('code/didCreateCodeBrowserWindow');\\n\"\n                \"\t\t\tif (mihrabBackdrop) {\\n\"\n                \"\t\t\t\tconst win = this._win;\\n\"\n                \"\t\t\t\tmihrabBackdropWindows.add(win);\\n\"\n                \"\t\t\t\tif (mihrabBackdrop === 'clear' && isWindows) {\\n\"\n                \"\t\t\t\t\tthis.mihrabEmulatedFullScreen = false;\\n\"\n                \"\t\t\t\t\t// وما يدخلها أو يخرجها من غير طريقنا (ملءُ الشاشة لفيديو في صفحة، أو النظام) يُحفَظ أيضًا.\\n\"\n                \"\t\t\t\t\twin.on('enter-full-screen', () => { this.mihrabEmulatedFullScreen = true; });\\n\"\n                \"\t\t\t\t\twin.on('leave-full-screen', () => { this.mihrabEmulatedFullScreen = false; });\\n\"\n                \"\t\t\t\t}\\n\"\n                \"\t\t\t\twin.webContents.on('dom-ready', () => { void win.webContents.insertCSS(mihrabBackdropCss(mihrabBackdrop)); });\\n\"\n                \"\t\t\t\tif (isMacintosh) {\\n\"\n                \"\t\t\t\t\t// MAC-02: بلون السمة حتّى تُرسم الواجهةُ ثمّ شفّافة — وإلّا ظهرت النافذةُ لحظةَ الإقلاع لوحًا فارغًا فوق سطح المكتب. وكذا إعادةُ التحميل.\\n\"\n                \"\t\t\t\t\twin.webContents.on('did-start-navigation', details => {\\n\"\n                \"\t\t\t\t\t\tif (details.isMainFrame && !details.isSameDocument) {\\n\"\n                \"\t\t\t\t\t\t\twin.setBackgroundColor(this.themeMainService.getBackgroundColor());\\n\"\n                \"\t\t\t\t\t\t}\\n\"\n                \"\t\t\t\t\t});\\n\"\n                \"\t\t\t\t\tthis._register(this.onDidSignalReady(() => {\\n\"\n                \"\t\t\t\t\t\twin.webContents.executeJavaScript('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(0))))').then(() => {\\n\"\n                \"\t\t\t\t\t\t\tif (!win.isDestroyed()) {\\n\"\n                \"\t\t\t\t\t\t\t\twin.setBackgroundColor('#00000000');\\n\"\n                \"\t\t\t\t\t\t\t}\\n\"\n                \"\t\t\t\t\t\t}, () => { /* أُغلقت النافذةُ أو أُعيد تحميلُها */ });\\n\"\n                \"\t\t\t\t\t}));\\n\"\n                \"\t\t\t\t}\\n\"\n                \"\t\t\t}\\n\"\n                \"\t\t\tif (config.isSessionsWindow) {\\n\"\n                \"\t\t\t\tmihrabOpaqueOverlayWindows.add(this._win); // \" + MARK + \": GP-04 — the Agents window keeps upstream's overlay\\n\"\n                \"\t\t\t}\\n\",\n",
+    "new": "                \"\t\t\t}\\n\",\n                1,\n            ),\n            (\n                \"\t\t\tthis._win = new electron.BrowserWindow(options);\\n\"\n                \"\t\t\tmark('code/didCreateCodeBrowserWindow');\\n\",\n                \"\t\t\tthis._win = new electron.BrowserWindow(options);\\n\"\n                \"\t\t\tmark('code/didCreateCodeBrowserWindow');\\n\"\n                \"\t\t\tif (mihrabBackdrop) {\\n\"\n                \"\t\t\t\tconst win = this._win;\\n\"\n                \"\t\t\t\tmihrabBackdropWindows.add(win);\\n\"\n                \"\t\t\t\tif (mihrabBackdrop === 'clear' && isWindows) {\\n\"\n                \"\t\t\t\t\tthis.mihrabEmulatedFullScreen = false;\\n\"\n                \"\t\t\t\t\t// وما يدخلها أو يخرجها من غير طريقنا (ملءُ الشاشة لفيديو في صفحة، أو النظام) يُحفَظ أيضًا.\\n\"\n                \"\t\t\t\t\twin.on('enter-full-screen', () => { this.mihrabEmulatedFullScreen = true; });\\n\"\n                \"\t\t\t\t\twin.on('leave-full-screen', () => { this.mihrabEmulatedFullScreen = false; });\\n\"\n                \"\t\t\t\t}\\n\"\n                \"\t\t\t\twin.webContents.on('dom-ready', () => { void win.webContents.insertCSS(mihrabBackdropCss(mihrabBackdrop)); });\\n\"\n                \"\t\t\t\tif (isMacintosh) {\\n\"\n                \"\t\t\t\t\t// MAC-02: بلون السمة حتّى تُرسم الواجهةُ ثمّ شفّافة — وإلّا ظهرت النافذةُ لحظةَ الإقلاع لوحًا فارغًا فوق سطح المكتب. وكذا إعادةُ التحميل.\\n\"\n                \"\t\t\t\t\twin.webContents.on('did-start-navigation', details => {\\n\"\n                \"\t\t\t\t\t\tif (details.isMainFrame && !details.isSameDocument) {\\n\"\n                \"\t\t\t\t\t\t\twin.setBackgroundColor(this.themeMainService.getBackgroundColor());\\n\"\n                \"\t\t\t\t\t\t}\\n\"\n                \"\t\t\t\t\t});\\n\"\n                \"\t\t\t\t\tthis._register(this.onDidSignalReady(() => {\\n\"\n                \"\t\t\t\t\t\twin.webContents.executeJavaScript('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(0))))').then(() => {\\n\"\n                \"\t\t\t\t\t\t\tif (!win.isDestroyed()) {\\n\"\n                \"\t\t\t\t\t\t\t\twin.setBackgroundColor('#00000000');\\n\"\n                \"\t\t\t\t\t\t\t}\\n\"\n                \"\t\t\t\t\t\t}, () => { /* أُغلقت النافذةُ أو أُعيد تحميلُها */ });\\n\"\n                \"\t\t\t\t\t}));\\n\"\n                \"\t\t\t\t}\\n\"\n                \"\t\t\t}\\n\"\n                \"\t\t\tif (config.isSessionsWindow) {\\n\"\n                \"\t\t\t\tmihrabOpaqueOverlayWindows.add(this._win); // \" + MARK + \": GP-04 — the Agents window keeps upstream's overlay\\n\"\n                \"\t\t\t}\\n\"\n                \"\t\t\tif (mihrabBackdrop && typeof options.titleBarOverlay === 'object') {\\n\"\n                \"\t\t\t\toptions.titleBarOverlay.color = MIHRAB_CLEAR_OVERLAY; // \" + MARK + \": native window controls on the glass, from creation\\n\"\n                \"\t\t\t}\\n\",\n",
     "expect": "شفّافةً عند الإنشاء",
     "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] اللونُ الشفّافُ يُكتب بعد إنشاء النافذة فتُنشأ أزرارُ النظام مُصمَتة — نجا من النصوص الموصولة (مراجعةُ الاختبارات).",
     "guardFile": "tests/static/lint_checks/css_layer.py",
@@ -260,6 +260,26 @@
     "guard": "python tests/static/lint_patchers.py --module css_layer"
   },
   {
+    "id": "mac02-clear-before-paint",
+    "file": "build/patch_window_backdrop.py",
+    "old": "new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(0))))",
+    "new": "0",
+    "expect": "حتّى تُرسم الواجهة ثمّ شفّافة",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] تشفّ قبل أن تُرسم الواجهة: اللمعةُ نفسُها أقصر.",
+    "guardFile": "tests/static/lint_checks/css_layer.py",
+    "guard": "python tests/static/lint_patchers.py --module css_layer"
+  },
+  {
+    "id": "mac02-domready-windows-only",
+    "file": "build/patch_window_backdrop.py",
+    "old": "\"\t\t\t\twin.webContents.on('dom-ready'",
+    "new": "\"\t\t\t\tif (isWindows) win.webContents.on('dom-ready'",
+    "expect": "ثمّ إعلامُ الصفحة لكلّ نظام",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] صفحةُ ماك لا تُعلَم فتبقى القشرةُ مُصمَتة: العطبُ الأوّل.",
+    "guardFile": "tests/static/lint_checks/css_layer.py",
+    "guard": "python tests/static/lint_patchers.py --module css_layer"
+  },
+  {
     "id": "mac02-emulated-fullscreen",
     "file": "build/patch_window_backdrop.py",
     "old": "if (mihrabBackdrop === 'clear' && isWindows) {",
@@ -276,6 +296,36 @@
     "new": "options.frame === false ? ",
     "expect": "تُسأل للنافذة الرئيسة",
     "why": "[MAC-02 — زجاجُ النافذة على ماك] المنبعُ لا يكتب frame على ماك، فلا تُسأل الرقعةُ عن النوع أبدًا: العطبُ الأوّل.",
+    "guardFile": "tests/static/lint_checks/css_layer.py",
+    "guard": "python tests/static/lint_patchers.py --module css_layer"
+  },
+  {
+    "id": "mac02-fs-listeners-ungated",
+    "file": "build/patch_window_backdrop.py",
+    "old": "\"\t\t\t\t\tthis.mihrabEmulatedFullScreen = false;\\n\"\n",
+    "new": "\"\t\t\t\t\tthis.mihrabEmulatedFullScreen = false;\\n\"\n                \"\t\t\t\t}\\n\"\n                \"\t\t\t\tif (mihrabBackdrop === 'clear') {\\n\"\n",
+    "expect": "ومراقِباها على ويندوز وحده",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] المراقِبان على ماك يجعلان الحالَ المحاكاةَ تغلب حالَه بعد أوّل شاشةٍ كاملة.",
+    "guardFile": "tests/static/lint_checks/css_layer.py",
+    "guard": "python tests/static/lint_patchers.py --module css_layer"
+  },
+  {
+    "id": "mac02-launch-flash",
+    "file": "build/patch_window_backdrop.py",
+    "old": "if (mihrabBackdrop && !isMacintosh) {",
+    "new": "if (mihrabBackdrop) {",
+    "expect": "بلونٍ شفّافٍ عند الإنشاء على ويندوز وحده",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] النافذةُ لوحٌ فارغٌ فوق سطح المكتب لحظةَ الإقلاع.",
+    "guardFile": "tests/static/lint_checks/css_layer.py",
+    "guard": "python tests/static/lint_patchers.py --module css_layer"
+  },
+  {
+    "id": "mac02-never-clear",
+    "file": "build/patch_window_backdrop.py",
+    "old": "win.setBackgroundColor('#00000000');",
+    "new": "win.invalidateShadow();",
+    "expect": "حتّى تُرسم الواجهة ثمّ شفّافة",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] النافذةُ تبقى بلون السمة: لا زجاجَ أبدًا.",
     "guardFile": "tests/static/lint_checks/css_layer.py",
     "guard": "python tests/static/lint_patchers.py --module css_layer"
   },
@@ -310,6 +360,16 @@
     "guard": "python tests/static/lint_patchers.py --module css_layer"
   },
   {
+    "id": "mac02-reload-flash",
+    "file": "build/patch_window_backdrop.py",
+    "old": "details.isMainFrame && !details.isSameDocument",
+    "new": "details.isMainFrame && details.isSameDocument",
+    "expect": "حتّى تُرسم الواجهة ثمّ شفّافة",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] إعادةُ التحميل تكشف ما خلف النافذة قبل الرسم.",
+    "guardFile": "tests/static/lint_checks/css_layer.py",
+    "guard": "python tests/static/lint_patchers.py --module css_layer"
+  },
+  {
     "id": "mac02-syscolor-windows-only",
     "file": "build/patch_window_backdrop.py",
     "old": "isWindows || isMacintosh ? 'auto' : 'default'); //",
@@ -325,7 +385,7 @@
     "old": "options.vibrancy = 'fullscreen-ui';",
     "new": "options.vibrancy = 'under-window';",
     "expect": "fullscreen-ui",
-    "why": "[MAC-02 — زجاجُ النافذة على ماك] مادّةٌ يمرّ منها ‎2–3%‎ لا ‎6–8%‎: زجاجٌ لا يُلاحَظ.",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] مادّةٌ يمرّ منها أقلُّ من ‎3%‎ لا ‎6–8%‎: زجاجٌ لا يُلاحَظ.",
     "guardFile": "tests/static/lint_checks/css_layer.py",
     "guard": "python tests/static/lint_patchers.py --module css_layer"
   },
@@ -932,7 +992,7 @@
   {
     "id": "gp04-l2-not-called",
     "file": "tests/bundle/check_injected.py",
-    "old": "    upd = overlay_update(mj, wset, clear)\n",
+    "old": "    upd = overlay_update(mj, wset, clear, win_os)\n",
     "new": "    upd = (born.group(1) or born.group(2), \"O\")\n",
     "expect": "overlay_update",
     "why": "[GP-04 — أزرارُ النظام بلا زجاج] فحصُ الحزمة لا يستعمل الدالّةَ المختبَرة: الجدولُ يمرّ والفحصُ لا يقيس شيئًا.",
@@ -966,6 +1026,56 @@
     "new": "        assert True, (\n",
     "expect": "ورقة الويب الثابتة",
     "why": "[VA-05] لا شاهدَ في L2 على وصول قوس مؤشّر «يعمل…» إلى ورقة الويب: يُبنى محرابُ المتصفّح بلا ورقة الهويّة والحزمةُ خضراء، والخانةُ فارغةٌ في الويب.",
+    "guardFile": "tests/static/lint_checks/css_layer.py",
+    "guard": "python tests/static/lint_patchers.py --module css_layer"
+  },
+  {
+    "id": "mac02-l2-any-material",
+    "file": "tests/bundle/check_injected.py",
+    "old": "vibrancy=\"fullscreen-ui\"",
+    "new": "vibrancy=\"[^\"]+\"",
+    "expect": "مقبولٌ خطأً: مادّةٌ أخرى",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] فحصُ الحزمة يقبل أيَّ مادّة.",
+    "guardFile": "tests/static/lint_checks/css_layer.py",
+    "guard": "python tests/static/lint_patchers.py --module css_layer"
+  },
+  {
+    "id": "mac02-l2-launch-unchecked",
+    "file": "tests/bundle/check_injected.py",
+    "old": "assert re.search(re.escape(mac_os) + r'&&\\('",
+    "new": "assert True or re.search(re.escape(mac_os) + r'&&\\('",
+    "expect": "مقبولٌ خطأً: النافذةُ لا تشفّ",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] فحصُ الحزمة لا ينظر في ترتيب الإقلاع: نافذةٌ لا تشفّ أبدًا، أو تشفّ قبل الرسم.",
+    "guardFile": "tests/static/lint_checks/css_layer.py",
+    "guard": "python tests/static/lint_patchers.py --module css_layer"
+  },
+  {
+    "id": "mac02-l2-not-called",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    backdrop_main(mj)\n",
+    "new": "    pass\n",
+    "expect": "مختبَرةٌ ولا يستعملها",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] فحصُ الحزمة لا يستدعي ما يختبره الجدول.",
+    "guardFile": "tests/static/lint_checks/css_layer.py",
+    "guard": "python tests/static/lint_patchers.py --module css_layer"
+  },
+  {
+    "id": "mac02-l2-os-by-position",
+    "file": "tests/bundle/check_injected.py",
+    "old": "assert re.search(r'(?<![\\w$])' + re.escape(win_os) + r'\\?[^;]{0,80}",
+    "new": "assert True or re.search(r'(?<![\\w$])' + re.escape(win_os) + r'\\?[^;]{0,80}",
+    "expect": "ويندوز وماك مبدَّلان",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] فحصُ الحزمة يعرف النظامين بالموضع، فيقبلهما مبدَّلين.",
+    "guardFile": "tests/static/lint_checks/css_layer.py",
+    "guard": "python tests/static/lint_patchers.py --module css_layer"
+  },
+  {
+    "id": "mac02-l2-relaunch-any-os",
+    "file": "tests/bundle/check_injected.py",
+    "old": "r'\\(!' + re.escape(lin.group(1)) + r'&&this",
+    "new": "r'&&this",
+    "expect": "مقبولٌ خطأً: إعادةُ التشغيل بلا ماك",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] فحصُ الحزمة يقبل سؤالَ إعادة التشغيل على ويندوز وحده.",
     "guardFile": "tests/static/lint_checks/css_layer.py",
     "guard": "python tests/static/lint_patchers.py --module css_layer"
   },
