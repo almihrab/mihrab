@@ -10,6 +10,16 @@
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
   {
+    "id": "thm01-not-accent-new-teal-key",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"editor.wordHighlightStrongBorder\": \"#0F7C6E\"",
+    "new": "\"editor.wordHighlightStrongBorder\": \"#0F7C6E\",\n    \"editor.findMatchHighlightBorder\": \"#0F7C6E\"",
+    "expect": "editor.findMatchHighlightBorder = #0F7C6E بصبغة لون التمييز",
+    "why": "[THM-01 · AC-01] مفتاحٌ فيروزيٌّ جديدٌ في السمة لا يكتبه لونُ التطبيق ولا يُستثنى بعلّته: يبقى فيروزيًّا مع كلّ لون.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
     "id": "ac10-blockers-tops-in",
     "file": "extensions/mihrab-welcome/accent-color.js",
     "old": "      const tops = group.filter((x) => userTop(cur, x));",
@@ -1266,6 +1276,16 @@
     "new": "  const kind",
     "expect": "معاينةُ القائمة تُعاد",
     "why": "[القسم 6أ — أداةُ الالتقاط] ما عاينته القائمةُ يبقى مطبَّقًا والأداةُ تبدأ من اللون السابق.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01-not-accent-stale-exception",
+    "file": "extensions/mihrab-welcome/accent-color.test.js",
+    "old": "  \"terminal.selectionBackground\": \"تحديدُ الطرفيّة هو تحديدُ المحرّر نفسُه [THM-01]\",",
+    "new": "  \"terminal.selectionBackground\": \"تحديدُ الطرفيّة هو تحديدُ المحرّر نفسُه [THM-01]\",\n  \"editor.hoverHighlightBackground\": \"مفتاحٌ ليس في السمة\",",
+    "expect": "استثناءٌ لا يحتاجه شيء",
+    "why": "[THM-01 · AC-01] استثناءٌ لمفتاحٍ ليس في السمة: قائمةُ الاستثناء تنتفخ بما لا يُقاس.",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
