@@ -87,6 +87,42 @@ take_one() {
 
 want() { [[ " $ASSETS " == *" $1 "* ]]; }
 
+# ── ‏`inno_updater` من VSCodium بنسخةٍ وبصمةٍ مثبَّتتين، لـx64 **وarm64** [UPD-06] ──
+# بعد أن يثبّت مثبِّتُ التحديث الملفّاتِ في `_\`، يشغّل `tools\inno_updater.exe` ليبدّلها. ومثبِّتُ VSCodium لا
+# يكتب `new_Mihrab.exe`؛ فنسخةُ المنبع (‏0.26.0) تعدّ غيابَه خطأً وتعرض رسالةً تنتظر من يغلقها — والتحديثُ لا يتمّ.
+# ونسخةُ VSCodium (‏0.26.1) تنتقل عندها إلى الطريقة التقليديّة وتنجح. و`.upstream/build.sh` يبدّلها لـx64 **وحدَها**
+# (‏`install_inno_update.sh` تحت `if VSCODE_ARCH == x64`)، فبقي arm64 على نسخة المنبع: كشفه الاختبارُ الحيّ
+# [UPD-05] على عدّاء arm64 — «New executable not found» ثمّ انتظارٌ بلا نهاية.
+# والنسختان ثنائيٌّ x86 واحدٌ للمعماريّتين (ويندوز arm64 يشغّله بالمحاكاة كما كان يشغّل نسخة المنبع)، فلا ثنائيَّ
+# arm64 يُنتظَر. والبصمةُ مثبَّتة: سكربتُ VSCodium ينزّل بلا تحقّق، وما نشحنه أداةٌ تكتب في مجلّد التثبيت.
+# ويُكتب الملفُّ في شجرة المنبع قبل مهمّة gulp: هي التي تنسخه إلى `tools/` (وتختم أيقونتنا عليه — استثناءٌ قائمٌ
+# من «ثنائيّاتُ الأطراف الأخرى كما وصلت» [SIGN-03] ورثناه من المنبع، مسجَّلٌ في المؤجَّل لا مقصود هنا).
+# والمستخدمُ على نسخةٍ معطوبةٍ يصله الإصلاح: ‏code.iss يكتب `{app}\tools\` من الحزمة الجديدة **قبل** أن يشغّل الأداة.
+# ونسخةٌ حاضرةٌ ببصمةٍ أخرى تُستبدل بالمثبَّتة ويُقال ذلك: إن رفعت VSCodium نسختَها لـx64 فالرفعُ قرارٌ هنا لا صامت.
+INNO_UPDATER_VERSION="0.26.1"
+INNO_UPDATER_SHA256="7459e6276fd13a303a695ab016a70f8890636c52caec01ee03826c9d9d592991"
+sha256_of() { "$PY_BIN" -c "import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest())" "$1"; }
+install_inno_updater() {
+  local dest="$UP/vscode/build/win32/inno_updater.exe" sha="" rc=0
+  [[ -f "$dest" ]] && sha="$(sha256_of "$dest")"
+  if [[ "$sha" == "$INNO_UPDATER_SHA256" ]]; then
+    echo "   ✅ inno_updater $INNO_UPDATER_VERSION حاضرٌ ببصمته"
+    return 0
+  fi
+  [[ -n "$sha" ]] && echo "⚠️  inno_updater الحاضرُ ببصمةٍ غيرِ المثبَّتة ($sha): يُستبدل بـ$INNO_UPDATER_VERSION" >&2
+  echo "▶ inno_updater $INNO_UPDATER_VERSION من VSCodium (لـ$VSCODE_ARCH) …"
+  # خياراتُ إعادة المحاولة خياراتُ غلاف التغليف [PKG-02]: رشقةُ 429/503 من GitHub لا تُسقط تغليفًا بعد ساعة بناء.
+  # ونقلٌ انقطع في منتصفه لا يترك ‎.part‎ بجوار الأداة.
+  curl -fsSL --retry 5 --retry-connrefused --retry-delay 10 --retry-max-time 180 -o "$dest.part" \
+       "https://github.com/VSCodium/inno-updater/releases/download/v$INNO_UPDATER_VERSION/inno_updater.exe" || rc=$?
+  (( rc == 0 )) || { rm -f "$dest.part"; echo "❌ تنزيلُ inno_updater $INNO_UPDATER_VERSION فشل (curl ‏$rc)" >&2; exit "$rc"; }
+  sha="$(sha256_of "$dest.part")" || { rm -f "$dest.part"; exit 1; }
+  [[ "$sha" == "$INNO_UPDATER_SHA256" ]] || { rm -f "$dest.part"
+    echo "❌ بصمةُ inno_updater $INNO_UPDATER_VERSION ليست المثبَّتة: $sha" >&2; exit 1; }
+  mv -f "$dest.part" "$dest"
+  echo "   ✅ inno_updater $INNO_UPDATER_VERSION ($INNO_UPDATER_SHA256)"
+}
+
 ASSETS=""
 for a in "$@"; do
   [[ " $VALID " == *" $a "* ]] || { echo "❌ معرّفُ أصلٍ لا تعرفه صفحةُ التنزيل: $a" >&2
@@ -109,6 +145,7 @@ if [[ "$OS_NAME" == "windows" ]]; then
   # ‏`inno_updater` يسبق **كلَّ** تغليفِ ويندوز لا المثبِّتَ وحدَه: هو ما يحدّث
   # الأيقونةَ في `tools/`، وغيابُه يترك أداةً بأيقونة VSCodium داخل الحزمة.
   if want win-x64-setup || want win-arm64-setup; then
+    install_inno_updater
     gulp_task "vscode-win32-$VSCODE_ARCH-inno-updater"
   fi
 
