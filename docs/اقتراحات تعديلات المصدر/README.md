@@ -77,6 +77,7 @@
 | [م-٥٥](#م-٥٥-لوحُ-الترحيب-يطلب-الإعلانات-بلا-اختيار-المستخدم) | إعلاناتُ لوح الترحيب الإضافيّة اختياريّةٌ (الافتراضُ `false`) أو رابطُها (URL) من `product.json`، وقسمُ الإعلانات لا يُعرَض فارغًا | `welcome_announcements` | `src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts` · `…/gettingStarted.contribution.ts` | مِنبعيّ (VSCodium) — **اتّصالٌ بلا اختيار المستخدم في كلّ فتحٍ للوح** |
 | [م-٥٦](#م-٥٦-ترويسةُ-user-agent-من-اسم-التطبيق-غيرِ-اللاتينيّ) | ترويسةُ User-Agent من `nameShort` لا من الاسم الطويل، أو ترميزُ ما ليس Latin-1 قبل الإرسال | `ascii_user_agent` | `jsonClientMain.ts` · `gitHubAccount.ts` · `flows.ts` · `githubServer.ts` · `extHostMcp.ts` | مِنبعيّ (vscode) — **مخطّطاتُ JSON لا تُنزَّل أبدًا باسمٍ خارجَ Latin-1** |
 | [م-٥٧](#م-٥٧-مكانُ-إشارات-المرور-في-شريط-العنوان-على-ماك) | جهةُ إشارات المرور من `getTextInfo()`، وحاويةٌ تحجز مكانَها أيًّا كان اتّجاهُ المنضدة | `mac_traffic_lights` + القاعدة 50 من ورقة الاتّجاه | `src/vs/workbench/browser/parts/titlebar/titlebarPart.ts` · `…/titlebar/media/titlebarpart.css` · `src/vs/sessions/browser/parts/titlebarPart.ts` | مِنبعيّ (vscode) — **كشفُ لغة النظام اليمينيّة معطَّلٌ على Electron 43** |
+| [م-٥٨](#م-٥٨-إعدادُ-معلومات-حزم-npm-لا-يوقفها-إن-كان-npm-مثبَّتًا) | `isEnabled()` و`fetchPackageInfo` في امتداد npm تتبعان `npm.fetchOnlinePackageInfo` وحدَه | `npm_online_info` | `extensions/npm/src/features/packageJSONContribution.ts` | مِنبعيّ (vscode) — **الإعدادُ مطفأً لا يوقف الاتّصالَ بسجلّ npm إن كان npm مثبَّتًا** |
 
 ---
 
@@ -2327,6 +2328,25 @@ Insiders يبدّلها السكربتُ إن حوى اسمُ التطبيق «i
 
 **وما يُسقطه عندنا.** (١) الشقَّ الأوّلَ من المرقِّع، و(٢) إزاحةَ القاعدة 50 (أ)، و(٣) بقيّةَ المرقِّع والقاعدة 50 (ج). وتبقى
 الفسحةُ وجهةُ الحبّة الزجاجيّة (ب ود وهـ): تصميمُ محراب.
+
+## م-٥٨) إعدادُ معلومات حزم npm لا يوقفها إن كان npm مثبَّتًا
+
+**الحال.** امتدادُ npm يقترح في package.json أسماءَ الحزم وأرقامَ إصداراتها ويصفها حين تمرّ عليها، وإعدادُه
+`npm.fetchOnlinePackageInfo` معلَّمٌ `usesOnlineServices`. لكنّ `isEnabled()` في
+`extensions/npm/src/features/packageJSONContribution.ts` تعيد `this.npmCommandPath || this.onlineEnabled()`: متى وُجد npm
+على الجهاز صارت «مفعَّلة» أيًّا كان الإعداد. فمع الإعداد false يبقى البحثُ في registry.npmjs.org حين تكتب اسمَ حزمة،
+ويشغّل المحرّرُ `npm view` الذي يتّصل بالسجلّ بنفسه. قِيس على محراب 1.143.18337 (وكيلٌ ومراقبةُ اتّصالات العمليّات):
+بحثٌ في السجلّ، و`npm view` مرّتين، والإعدادُ false؛ وصفرُ اتّصالاتٍ بلا npm. ويبلغ `resolveSuggestion` الدالّةَ `fetchPackageInfo` بلا `isEnabled()`.
+
+**ما نفعله.** `build/patch_npm_online_info.py` يجعل `isEnabled()` تتبع الإعدادَ وحده، ويجعل `fetchPackageInfo` لا تشغّل
+npm ولا تطلب شيئًا والإعدادُ مطفأ، ويضع الإعدادَ في `restrictedConfigurations` من `extensions/npm/package.json`:
+الامتدادُ يعمل في المجلّد غير الموثوق ولا يحمي إعداداتِه، فكان `.vscode/settings.json` في مستودعٍ لم تثق به يعيده. وقشرةُ محراب تضبط الإعدادَ false افتراضًا [NPM-01]. والإعدادُ true يعطي سلوكَ المنبع كما هو. والثمنُ مع الإعداد مطفأً: تغيب قائمتا الحزم الشائعة
+والنطاقات المحفوظتان في الامتداد، وسطرُ «الإصدار المثبَّت» (‏`npm ls`: قد يسأل npm سجلَّه عن إصدارٍ أحدثَ منه).
+
+**المقترح.** أن يحكم الإعدادُ الاتّصالَ كلَّه كما يقول وصفُه وعلامتُه: `isEnabled()` من `onlineEnabled()` وحده، وشرطُه
+نفسُه في `fetchPackageInfo`، وأن يُحمى الإعدادُ في المجلّد غير الموثوق كما تُحمى إعداداتُ markdown وphp. وإن أُريد إبقاءُ ما لا يتّصل (قائمةُ الحزم الشائعة) مع الإعداد مطفأً فشرطٌ حول الطلبات وحدَها.
+
+**وما يُسقطه عندنا.** هذا المرقِّعَ وحارسَه `_npm_online_patcher`. ويبقى افتراضُ false في القشرة وحارسُه: سياسةُ توزيعتنا.
 
 ## دُيونٌ نائمةٌ في رُقَع المنبع المورَّدة
 

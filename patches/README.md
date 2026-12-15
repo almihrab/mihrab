@@ -114,6 +114,7 @@ patches/
 │     │  patch_aquarium_water.py         ← ماءُ الحوض ووهجاه: بلونَي السمك
 │     │  patch_icon_select_label.py      ← منتقي الأيقونات: قوسُ محراب باسم «mihrab»، بلا صيغٍ مكرّرة
 │     │  patch_ascii_user_agent.py       ← ترويسةُ User-Agent باسم «Mihrab»: الاسمُ العربيّ لا يُرسَل في HTTP [UA-01]
+│     │  patch_npm_online_info.py        ← إعدادُ npm.fetchOnlinePackageInfo يوقف البحثَ في سجلّ npm و‏npm view، ولا يعيده مجلّدٌ غيرُ موثوق [NPM-01]
 │     └─ config_folder/
 │           patch_config_folder.py
 │           mihrabConfigFolder.ts
