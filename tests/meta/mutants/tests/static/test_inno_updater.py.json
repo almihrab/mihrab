@@ -1,0 +1,82 @@
+[
+  {
+    "id": "upd06-always-download",
+    "file": "build/package_assets.sh",
+    "old": "  if [[ \"$sha\" == \"$INNO_UPDATER_SHA256\" ]]; then\n    echo \"   ✅",
+    "new": "  if false; then\n    echo \"   ✅",
+    "expect": "حاضرٌ ببصمته",
+    "why": "[UPD-06] تنزيلٌ في كلّ تغليفٍ ولو كانت الأداةُ حاضرةً ببصمتها: شبكةٌ بلا حاجةٍ وفشلٌ بلا سبب.",
+    "guardFile": "tests/static/test_inno_updater.py",
+    "guard": "python tests/static/test_inno_updater.py"
+  },
+  {
+    "id": "upd06-curl-fail-part-left",
+    "file": "build/package_assets.sh",
+    "old": "(( rc == 0 )) || { rm -f \"$dest.part\"; echo",
+    "new": "(( rc == 0 )) || { echo",
+    "expect": "curl فشل في منتصف النقل",
+    "why": "[UPD-06] نقلٌ انقطع يترك ‎.part‎ نصفَ ثنائيٍّ بجوار الأداة في شجرة المنبع.",
+    "guardFile": "tests/static/test_inno_updater.py",
+    "guard": "python tests/static/test_inno_updater.py"
+  },
+  {
+    "id": "upd06-no-hash",
+    "file": "build/package_assets.sh",
+    "old": "  [[ \"$sha\" == \"$INNO_UPDATER_SHA256\" ]] || { rm -f",
+    "new": "  true || { rm -f",
+    "expect": "بصمةٌ لا تطابق",
+    "why": "[UPD-06] بلا مقارنة البصمة يُشحن أيُّ ثنائيٍّ يردّه الخادم أداةً تكتب في مجلّد التثبيت.",
+    "guardFile": "tests/static/test_inno_updater.py",
+    "guard": "python tests/static/test_inno_updater.py"
+  },
+  {
+    "id": "upd06-no-install",
+    "file": "build/package_assets.sh",
+    "old": "    install_inno_updater\n    gulp_task",
+    "new": "    gulp_task",
+    "expect": "install_inno_updater يُنادى قبل مهمّة gulp",
+    "why": "[UPD-06] بلا الاستبدال تُشحن نسخةُ المنبع 0.26.0 في arm64: التحديثُ يعلق على «New executable not found».",
+    "guardFile": "tests/static/test_inno_updater.py",
+    "guard": "python tests/static/test_inno_updater.py"
+  },
+  {
+    "id": "upd06-part-left",
+    "file": "build/package_assets.sh",
+    "old": "|| { rm -f \"$dest.part\"\n",
+    "new": "|| {\n",
+    "expect": "بصمةٌ لا تطابق",
+    "why": "[UPD-06] ملفٌّ نصفُه تالفٌ يبقى بجوار الأداة في شجرة المنبع.",
+    "guardFile": "tests/static/test_inno_updater.py",
+    "guard": "python tests/static/test_inno_updater.py"
+  },
+  {
+    "id": "upd06-silent-replace",
+    "file": "build/package_assets.sh",
+    "old": "  [[ -n \"$sha\" ]] && echo \"⚠️",
+    "new": "  [[ -z \"$sha\" ]] && echo \"⚠️",
+    "expect": "نسخةٌ ببصمةٍ أخرى حاضرة",
+    "why": "[UPD-06] رفعُ VSCodium نسختَها لـx64 يُنزَل صامتًا إلى المثبَّتة: القرارُ يضيع.",
+    "guardFile": "tests/static/test_inno_updater.py",
+    "guard": "python tests/static/test_inno_updater.py"
+  },
+  {
+    "id": "upd06-warn-always",
+    "file": "build/package_assets.sh",
+    "old": "  [[ -n \"$sha\" ]] && echo \"⚠️",
+    "new": "  true && echo \"⚠️",
+    "expect": "غائب ⇐ يُنزَّل ويوضع بلا تنبيه",
+    "why": "[UPD-06] تنبيهٌ كاذبٌ «ببصمةٍ أخرى ()» في كلّ بناءٍ نظيف: يُعتاد فلا يُقرأ حين يصدق.",
+    "guardFile": "tests/static/test_inno_updater.py",
+    "guard": "python tests/static/test_inno_updater.py"
+  },
+  {
+    "id": "upd06-x64-only",
+    "file": "build/package_assets.sh",
+    "old": "    install_inno_updater\n    gulp_task",
+    "new": "    [[ \"$VSCODE_ARCH\" == \"x64\" ]] && install_inno_updater\n    gulp_task",
+    "expect": "install_inno_updater يُنادى قبل مهمّة gulp",
+    "why": "[UPD-06] الاستبدالُ لـx64 وحدها هو ما كان في سكربت VSCodium: arm64 يبقى معطوبًا.",
+    "guardFile": "tests/static/test_inno_updater.py",
+    "guard": "python tests/static/test_inno_updater.py"
+  }
+]
