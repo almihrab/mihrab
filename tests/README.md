@@ -426,6 +426,7 @@ node tests/runtime/scm_input.live.mjs [--keep] [--port N] [--exe D:/…/Mihrab.e
 | `icon_picker` | ‏9349 | ✅ | ‏`--exe` |
 | `hover_rtl` | ‏9350 | ✅ | ‏`--exe` |
 | `phone_web` | ‏9352 | ✅ | ‏`--server`: خادمُ محراب المتصفّح، لا سطحُ المكتب |
+| `update` | ‏N=9353 للتنقيح، وN+1=9354 للتغذية المحلّيّة | ✅ | ‏`--setup` (مثبِّتٌ يُثبَّت ثمّ يُزال) |
 
 المنافذُ الافتراضيّةُ متمايزةٌ فتُشغَّل المجسّاتُ معًا بلا `--port`، إلّا `scm_input` و`walkthrough_dir`
 (على 9335 كلاهما): يُعطى أحدُهما `--port`. ‏`print_export` لا يفتح منفذًا. وحارسٌ في
