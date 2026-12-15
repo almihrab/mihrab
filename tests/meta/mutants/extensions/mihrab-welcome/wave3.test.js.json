@@ -178,5 +178,15 @@
     "new": "    return /^\\d+\\.\\d+\\.\\d+$/.test(v) ? v : \"\";\n  } catch {\n    return \"0.0.0\";",
     "expect": "تعذّرت القراءة",
     "why": "[UPD-07] قراءةٌ تعذّرت تُعرض بعدها كلُّ نسخةٍ «جديدة»."
+  },
+  {
+    "id": "upd07-unknown-silent",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "    if (force) vscode.window.showWarningMessage(COPY.unknownVersion);\n",
+    "new": "",
+    "expect": "إصدارٌ مجهول",
+    "why": "[UPD-07] من طلب الفحصَ بنفسه لا يُجاب بشيء."
   }
 ]
