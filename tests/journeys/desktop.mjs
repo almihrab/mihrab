@@ -5,7 +5,7 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BUSY_REASON, portBusy, sleep } from "./harness.mjs";
-import { PORT } from "./app.mjs";
+import { PORT, until } from "./app.mjs";
 
 const OS = { win32: "win", darwin: "mac", linux: "linux" }[process.platform];
 const script = f => fileURLToPath(new URL(`os/${f}`, import.meta.url));
@@ -47,6 +47,8 @@ export const desktop = {
   mod: OS === "mac" ? "cmd" : "ctrl",
   home: USER_HOME,
   ctl,
+  /** نافذةُ محراب المفتوحة (‏App)، أو null. */
+  app: null,
   shot: file => ctl("shot", file),
   click: (x, y) => ctl("click", x, y),
   key: (mod, key) => ctl("key", mod, OS === "linux" ? { escape: "Escape", enter: "Return", f4: "F4" }[key] ?? key : key),
@@ -64,13 +66,26 @@ export const desktop = {
     if (OS !== "linux") return ctl("type", text);
     for (const part of text.match(/[\u0621-\u064A ]+|[^\u0621-\u064A ]+/g)) /[\u0621-\u064A]/.test(part) ? ctl("arabic", ...arabicKeycodes(part)) : ctl("type", part);
   },
-  /** نقرُ بندٍ في شريط قوائم ماك بأسمائه الظاهرة. */
-  menu(top, ...path) {
+  /** موضعُ عنصرٍ ظاهرٍ على ماك بوصفه في System Events، ثمّ نقرُه بالفأرة. */
+  async clickElement(process, element) {
+    const [x, y, w, h] = await until(element, () => {
+      const r = run("osascript", ["-e", `tell application "System Events" to tell ${process} to get {position, size} of ${element}`]).split(",").map(Number);
+      return r.length === 4 && r.every(Number.isFinite) && r[2] > 0 && r;
+    }, 15000, 500);
+    desktop.click(Math.round(x + w / 2), Math.round(y + h / 2));
+  },
+  /** بندٌ في شريط قوائم ماك بأسمائه الظاهرة، تُفتح قائمتُه بالفأرة وتُصوَّر قبل النقر الأخير. */
+  async menu(shot, top, ...path) {
+    const front = "(first process whose frontmost is true)";
     const q = s => (s.has ? `(first menu item whose name contains ${JSON.stringify(s.has)})` : `menu item ${JSON.stringify(s)}`);
-    let at = `menu 1 of menu bar item ${JSON.stringify(top)} of menu bar 1`;
-    const last = path.pop();
-    for (const p of path) at = `menu 1 of ${q(p)} of ${at}`;
-    return run("osascript", ["-e", `tell application "System Events" to tell (first process whose frontmost is true) to click ${q(last)} of ${at}`]);
+    const bar = `menu bar item ${JSON.stringify(top)} of menu bar 1`;
+    await desktop.clickElement(front, bar); await sleep(800);
+    let at = `menu 1 of ${bar}`;
+    for (const p of path) {
+      if (p === path.at(-1)) await shot();
+      await desktop.clickElement(front, `${q(p)} of ${at}`); await sleep(600);
+      at = `menu 1 of ${q(p)} of ${at}`;
+    }
   },
   /** يفتح محرابًا بملفّ مستخدمٍ اسمُه `name`، جديدٍ أو سابق، ومنفذُ القراءة مفتوح. */
   async launch(app, name) {
@@ -83,8 +98,20 @@ export const desktop = {
     else if (OS === "mac") this.start("open", ["-n", app, "--args", ...flags]);
     else this.start(app, flags);
   },
-  /** يشغّل ولا ينتظر: ‏`open` على ماك لا يعود حتى يُغلَق التحذيرُ الأمنيّ. */
-  start: (cmd, args) => spawn(cmd, args, { detached: true, stdio: "ignore" }).unref(),
+  /** يشغّل ولا ينتظر: ‏`open` على ماك لا يعود حتى يُغلَق التحذيرُ الأمنيّ. وأمرٌ غيرُ موجودٍ يُطبع، وتفشل الخطوةُ التي تنتظر أثرَه. */
+  start: (cmd, args) => spawn(cmd, args, { detached: true, stdio: "ignore" }).on("error", e => console.error(`❌ ${cmd}: ${e.message}`)).unref(),
+  /** نافذةُ محراب كما يعدّدها النظام، لا نافذةُ مثبّته. */
+  appWindow: () => desktop.windows().some(w => (OS === "mac" ? /^(Mihrab|محراب):/.test(w) : /محراب/.test(w) && !/تثبيت محراب/.test(w))),
+  /** ينتظر نافذةَ محراب، ثمّ يتحقّق بعد مهلةٍ أنّه ما زال يعمل: تطبيقٌ ينهار بعد ظهوره لم يُفتح. */
+  async opened() {
+    await until("نافذة محراب", desktop.appWindow, 60000, 1500); await sleep(10000);
+    if (!desktop.running() || !desktop.appWindow()) throw new Error("ظهرت نافذةُ محراب ثمّ اختفت");
+  },
+  /** يغلقه بمفتاح النظام. وما لم يكن يعمل لا يُحسب إغلاقُه نجاحًا. */
+  async close(mod, key) {
+    if (!desktop.running()) throw new Error("انتهى محرابٌ قبل أن يُغلَق");
+    desktop.key(mod, key); await until("انتهاء محراب", () => !desktop.running(), 30000, 1000);
+  },
   running: () => (OS === "win" ? ctl("running", "Mihrab") !== "0" : run("pgrep", ["-f", PROCESS], { ok: [0, 1] }) !== ""),
   /** تنظيفٌ بين الرحلات لا فعلُ مستخدم: رحلةٌ فشلت في وسطها تترك نافذتَها فوق ما بعدها. */
   async cleanup() {

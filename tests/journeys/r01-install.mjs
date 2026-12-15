@@ -1,4 +1,4 @@
-// ر01 من الموقع إلى التثبيت [UXJ-01]: المبتدئةُ تريد محرابًا على جهازها. طريقُ كلِّ ملفٍّ هو ما يفعله صاحبُه فعلًا.
+// ‏r01 التثبيت [UXJ-01]: المبتدئةُ تريد محرابًا على جهازها. وما يُفعل بأمرٍ من النظام بدلَ الفأرة مذكورٌ في README.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -24,7 +24,7 @@ async function windowsSetup(step, { desktop, installer, installed }) {
 
   await step("open-setup", { goal: "أن تفتح الملفَّ الذي نزّلته", expect: "المثبّتُ بالعربيّة من اليمين، وشاشتُه الأولى الترخيص، و«التالي» معطّلٌ حتى توافق" }, async s => {
     console.log(desktop.ctl("prepare", installer));
-    s.did("نقرتان على الملفّ المنزَّل"); await openSetup();
+    s.did("فتحُ ملفّ التثبيت"); await openSetup();
     if (controls().some(c => c.text === "التالي" && c.on)) throw new Error("«التالي» يعمل قبل الموافقة على الترخيص");
   });
   await step("cancel-midway", { goal: "أن تتراجع في وسط التثبيت", expect: "سؤالُ تأكيدٍ بالعربيّة" }, async s => {
@@ -33,7 +33,7 @@ async function windowsSetup(step, { desktop, installer, installed }) {
     await until("سؤال تأكيد الإلغاء", () => controls().some(c => YES.test(c.text)));
   });
   await step("cancel-confirmed", { goal: "أن تتراجع في وسط التثبيت", expect: "يُغلق المثبّتُ ولا يبقى شيءٌ مثبَّتًا" }, async s => {
-    s.did("«نعم»"); await press(controls().find(c => YES.test(c.text)).text);
+    const yes = controls().find(c => YES.test(c.text)).text; s.did(`«${yes}»`); await press(yes);
     await until("إغلاق المثبّت", () => !controls().length);
     if (existsSync(installed)) throw new Error("بقي محرابٌ على الجهاز بعد الإلغاء");
   });
@@ -51,23 +51,22 @@ async function windowsSetup(step, { desktop, installer, installed }) {
     s.did("«تثبيت»"); await press("تثبيت"); await page("جاري التثبيت", 180000);
   });
   await step("finished", { goal: "أن تعرف أنّ التثبيت تمّ وما الخطوةُ التالية", expect: "رسالةُ اكتمالٍ تقول كيف تفتحه" }, () => page("اكتمل تثبيت محراب", 300000));
-  const gone = () => until("انتهاء محراب", () => !desktop.running(), 30000, 1000);
-  const open = async () => { await until("نافذة محراب", () => desktop.windows().some(w => /محراب/.test(w)), 60000, 1500); await sleep(10000); };
   await step("first-launch", { ...shown, goal: "أن تنهي المثبّتَ فيفتح محراب" }, async s => {
     s.did("«إنهاء»، و«تشغيل محراب» مختارٌ سلفًا"); await press("إنهاء");
     await until("إغلاق المثبّت", () => !controls().length, 30000);
     if (!existsSync(installed)) throw new Error(`المثبّتُ اكتمل ولا تطبيقَ في ${installed}`);
-    await open();
+    await desktop.opened();
   });
-  await step("close-app", { goal: "أن تغلقه", expect: "تُغلق النافذةُ وينتهي البرنامج" }, async s => { s.did("Alt+F4"); desktop.key("alt", "f4"); await gone(); });
+  await step("close-app", { goal: "أن تغلقه", expect: "تُغلق النافذةُ وينتهي البرنامج" }, async s => { s.did("Alt+F4"); await desktop.close("alt", "f4"); });
   await step("start-menu-launch", { ...shown, goal: "أن تجده غدًا في قائمة ابدأ" }, async s => {
     const dir = join(desktop.home, "AppData", "Roaming", "Microsoft", "Windows", "Start Menu", "Programs", "محراب");
     const link = existsSync(dir) && readdirSync(dir).find(f => f.startsWith("محراب") && f.endsWith(".lnk"));
     if (!link) throw new Error(`لا اختصارَ لمحراب في قائمة ابدأ: ${dir}`);
     // قائمةُ ابدأ الظاهرةُ لحساب العدّاء لا للمستخدم العاديّ، فيُفتح اختصارُها نفسُه.
-    s.did("فتح اختصار محراب في قائمة ابدأ"); desktop.ctl("run", join(dir, link), ""); await open();
+    s.did("فتحُ مجلّد محراب في قائمة ابدأ"); desktop.start("explorer.exe", [dir]); await sleep(5000); await s.shot(); desktop.ctl("close-folders");
+    s.did("فتحُ اختصار محراب منه"); desktop.ctl("run", join(dir, link), ""); await desktop.opened();
   });
-  await step("close-again", { goal: "أن تغلقه", expect: "تُغلق النافذةُ وينتهي البرنامج" }, async s => { s.did("Alt+F4"); desktop.key("alt", "f4"); await gone(); });
+  await step("close-again", { goal: "أن تغلقه", expect: "تُغلق النافذةُ وينتهي البرنامج" }, async s => { s.did("Alt+F4"); await desktop.close("alt", "f4"); });
 }
 
 async function macApp(step, { desktop, installer, installed }) {
@@ -75,39 +74,42 @@ async function macApp(step, { desktop, installer, installed }) {
   await step("unzip", { goal: "أن تفكّ الملفَّ الذي نزّلته", expect: "مجلّدُ التنزيلات وفيه تطبيقُ محراب باسمه العربيّ وأيقونته" }, async s => {
     mkdirSync(unz, { recursive: true });
     copyFileSync(installer, join(homedir(), "Downloads", "Mihrab.zip"));
-    s.did("فكُّ الضغط"); run("ditto", ["-xk", installer, unz], { timeout: 180000 });
+    s.did("فكُّ الضغط بأمر ditto، وفتحُ المجلّد"); run("ditto", ["-xk", installer, unz], { timeout: 180000 });
     run("open", [unz]); await sleep(4000);
     if (!existsSync(join(unz, "محراب.app"))) throw new Error(`لا محراب.app في الأرشيف: ${readdirSync(unz)}`);
   });
   await step("move", { goal: "أن تضعه مع تطبيقاتها", expect: "محرابٌ في مجلّد التطبيقات" }, async s => {
-    s.did("نقلُه إلى التطبيقات"); run("ditto", [join(unz, "محراب.app"), installed], { timeout: 180000 });
+    s.did("نقلُه إلى التطبيقات بأمر ditto"); run("ditto", [join(unz, "محراب.app"), installed], { timeout: 180000 });
     // ما يضعه المتصفّحُ على الملفّ المنزَّل، وبدونه لا يظهر التحذيرُ الذي يراه كلُّ مستخدم.
     run("xattr", ["-rw", "com.apple.quarantine", `0081;${Math.floor(Date.now() / 1000).toString(16)};Safari;`, installed]);
     run("open", ["-R", installed]); await sleep(4000);
   });
   const ui = what => run("osascript", ["-e", `tell application "System Events" to tell process "CoreServicesUIAgent" to ${what}`]);
-  await step("gatekeeper", { goal: "أن تفتحه أوّلَ مرّة", expect: "تحذيرُ ماك: لم يُتحقَّق من محراب. هذا معلومٌ ومشروحٌ في الموقع" }, async s => {
-    s.did("فتحُه من التطبيقات"); desktop.start("open", [installed]);
+  await step("gatekeeper", { goal: "أن تفتحه أوّلَ مرّة", expect: "تحذيرُ ماك: لم يُتحقَّق من محراب، وفيه Done وMove to Trash" }, async s => {
+    s.did("فتحُه بأمر open"); desktop.start("open", [installed]);
     await until("أزرار تحذير ماك", () => /Done/.test(ui("get name of every button of window 1")), 90000, 2000);
   });
-  await step("allow", { goal: "أن تسمح له بما كُتب في الموقع", expect: "يختفي التحذير، ولا رسالةَ بعد الأمر" }, async s => {
-    s.did("Done"); ui('click button "Done" of window 1');
-    s.did("xattr -dr com.apple.quarantine"); run("xattr", ["-dr", "com.apple.quarantine", installed]);
-    await sleep(1500);
+  await step("allow", { goal: "أن تسمح له بأمر الطرفيّة", expect: "يختفي التحذير، ولا رسالةَ بعد الأمر" }, async s => {
+    s.did("نقرُ Done"); await desktop.clickElement('process "CoreServicesUIAgent"', 'button "Done" of window 1');
+    // العمليّةُ تنتهي بعد آخر نوافذها، فيتعذّر سؤالُها: ذلك زوالُ التحذير كذلك.
+    await until("زوال تحذير ماك", () => { try { return ui("count windows") === "0"; } catch { return true; } }, 15000, 700);
+    const command = `xattr -dr com.apple.quarantine ${installed}`;
+    s.did(`${command} في الطرفيّة`); run("open", ["-a", "Terminal"]); await sleep(4000); desktop.type(command); await sleep(500); desktop.key("", "enter");
+    await until("زوال الحجر عن محراب", () => !/com\.apple\.quarantine/.test(run("xattr", [installed])), 15000, 1000);
+    await sleep(800); await s.shot(); run("pkill", ["-x", "Terminal"], { ok: [0, 1] });
   });
   await step("first-launch", shown, async s => {
-    s.did("فتحُه من التطبيقات ثانيةً"); desktop.start("open", [installed]);
-    await until("نافذة محراب", () => desktop.windows().some(w => /^(Mihrab|محراب):/.test(w)), 60000, 1500); await sleep(10000);
+    s.did("فتحُه بأمر open ثانيةً"); desktop.start("open", [installed]); await desktop.opened();
   });
   await step("close-app", { goal: "أن تغلقه", expect: "ينتهي البرنامج" }, async s => {
-    s.did("Cmd+Q"); desktop.key("cmd", "q"); await until("انتهاء محراب", () => !desktop.running(), 30000, 1000);
+    s.did("Cmd+Q"); await desktop.close("cmd", "q");
   });
 }
 
 async function debPackage(step, { desktop, installer, installed }) {
   await step("apt-install", { goal: "أن تثبّت الحزمةَ بأمر النظام", expect: "الطرفيّةُ تنتهي بلا خطأ" }, async s => {
     const done = "/tmp/mihrab-apt.rc";
-    s.did("sudo apt install ./Mihrab.deb في الطرفيّة");
+    s.did("sudo apt-get install -y /tmp/Mihrab.deb في الطرفيّة");
     // ‏apt يقرأ الحزمةَ بمستخدمه ‎_apt‎، ولا يصل إلى بيت العدّاء.
     copyFileSync(installer, "/tmp/Mihrab.deb");
     desktop.start("xterm", ["-geometry", "130x40", "-e", "bash", "-c", `sudo apt-get install -y /tmp/Mihrab.deb; echo $? > ${done}; sleep 8`]);
@@ -116,18 +118,16 @@ async function debPackage(step, { desktop, installer, installed }) {
     if (rc !== "0") throw new Error(`apt خرج بـ${rc}`);
     if (!existsSync(installed)) throw new Error(`لا محرابَ في ${installed} بعد التثبيت`);
   });
-  await step("find-in-menu", { goal: "أن تجده في قائمة التطبيقات باسمه العربيّ", expect: "محرابٌ باسمه وأيقونته في نتيجة البحث" }, async s => {
+  await step("find-in-menu", { goal: "أن تجده في قائمة التطبيقات باسمه العربيّ", expect: "محرابٌ باسمه وأيقونته في نتيجة البحث. الحكمُ للصورة: القائمةُ لا يُقرأ ما فيها" }, async s => {
     await sleep(8000);
     desktop.start("xfce4-appfinder", []); await sleep(4000);
     s.did("بحثٌ عن «محراب»"); desktop.type("محراب"); await sleep(2500);
   });
   await step("first-launch", shown, async s => {
-    s.did("Enter على النتيجة"); desktop.key("", "enter");
-    await until("نافذة محراب", () => desktop.windows().some(w => /محراب/.test(w)), 60000, 1500); await sleep(10000);
+    s.did("Enter على النتيجة"); desktop.key("", "enter"); await desktop.opened();
   });
   await step("close-app", { goal: "أن تغلقه", expect: "تُغلق النافذة" }, async s => {
-    s.did("Alt+F4"); desktop.key("alt", "f4");
-    await until("انتهاء محراب", () => !desktop.running(), 30000, 1000);
+    s.did("Alt+F4"); await desktop.close("alt", "f4");
   });
 }
 

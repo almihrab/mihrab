@@ -7,7 +7,7 @@ import { basename, join, resolve } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { flagOrExit } from "./harness.mjs";
 import { desktop } from "./desktop.mjs";
-import { createJournal, unusedLimits } from "./journal.mjs";
+import { createJournal, verdict } from "./journal.mjs";
 import { LIMITS } from "./limits.mjs";
 import r01 from "./r01-install.mjs";
 import r02 from "./r02-first-open.mjs";
@@ -34,25 +34,33 @@ const unknown = ids.filter(i => !JOURNEYS[i]);
 if (unknown.length) stop(`رحلاتٌ مجهولة: ${unknown.join("، ")}`);
 if (ids[0] !== "r01") stop("‏r01 تثبّت محرابًا، فتكون أوّلَ الرحلات");
 
-const j = createJournal({ out, target, shoot: f => desktop.shot(f), limits: LIMITS });
+if (!/-\d+\.\d+\.\d+-/.test(basename(installer))) stop(`لا رقمَ إصدارٍ في اسم الملفّ: ${basename(installer)}`);
+
+const j = createJournal({ out, target, shoot: async f => { await desktop.app?.rest(); desktop.shot(f); }, check: () => desktop.app?.noErrors(), limits: LIMITS });
 const sha = createHash("sha256");
 await pipeline(createReadStream(installer), sha);
 const { installed } = TARGETS[target];
+// يُكتب قبل الرحلات كي لا يضيع إن انقطعت. و`build` هو البناءُ المختبَر، و`journeysCommit` إيداعُ الرحلات نفسِها.
+const env = {
+  target, installer: basename(installer), sha256: sha.digest("hex"), build: JSON.parse(process.env.BUILD || "null"), journeysCommit: process.env.GITHUB_SHA,
+  os: `${process.platform} ${release()} ${process.arch}`, runner: process.env.ImageOS, image: process.env.ImageVersion, journeys: ids,
+};
+const saveEnv = () => writeFileSync(join(out, "env.json"), JSON.stringify(env, null, 1));
+saveEnv();
+if (desktop.os === "mac") console.log(desktop.ctl("resize", 1920, 1080));
 for (const id of ids) {
   console.log(`\n═══ ${id}`);
   await j.journey(id, async step => {
     if (id !== "r01" && !existsSync(installed)) return step("installed", { goal: "أن تجد محرابًا مثبَّتًا", expect: "ثبّتته r01" }, () => { throw new Error(`لا تطبيقَ في ${installed}`); });
     await JOURNEYS[id](step, { desktop, installer, installed });
   });
-  await desktop.cleanup();
+  desktop.app = null;
+  try { await desktop.cleanup(); } catch (e) { await j.journey(`${id}-cleanup`, () => { throw e; }); }
 }
-writeFileSync(join(out, "env.json"), JSON.stringify({
-  target, installer: basename(installer), sha256: sha.digest("hex"), os: `${process.platform} ${release()} ${process.arch}`,
-  screen: desktop.shot(join(out, "shots", "zz-end.png")), runner: process.env.ImageOS, image: process.env.ImageVersion, commit: process.env.GITHUB_SHA, journeys: ids,
-}, null, 1));
+try { env.screen = desktop.shot(join(out, "shots", "zz-end.png")); } catch (e) { console.error(`⚠️  صورةُ الختام: ${e.message}`); }
+saveEnv();
 
-const stale = unusedLimits(LIMITS, target, j.steps, ids), broken = j.broken();
+const { errors, code } = verdict({ limits: LIMITS, target, steps: j.steps, journeys: ids, broken: j.broken() });
 console.log(`\n${j.steps.filter(s => s.result === "pass").length}/${j.steps.length} خطوة، و${readdirSync(join(out, "shots")).length} صورة`);
-if (stale.length) console.error(`❌ حدودٌ لا خطوةَ باسمها في limits.mjs: ${stale.join("، ")}`);
-if (broken.length) console.error(`❌ رحلاتٌ لم تكتمل: ${broken.join("، ")}`);
-process.exit(stale.length || broken.length ? 1 : 0);
+for (const e of errors) console.error(`❌ ${e}`);
+process.exit(code);

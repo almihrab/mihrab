@@ -11,6 +11,15 @@ case "shot":
   p.launchPath = "/usr/sbin/screencapture"; p.arguments = ["-x", a[2]]; p.launch(); p.waitUntilExit()
   guard let i = NSImage(contentsOfFile: a[2])?.representations.first else { die("no image") }
   print("\(i.pixelsWide)x\(i.pixelsHigh)")
+case "resize":
+  // شاشةُ عدّاء arm64 ‏1024×768، ولا مستخدمَ لماك عليها: يُؤخذ أقربُ ما تقبله إلى المطلوب.
+  let all = (CGDisplayCopyAllDisplayModes(CGMainDisplayID(), nil) as? [CGDisplayMode] ?? []).filter { $0.width <= Int(a[2])! && $0.height <= Int(a[3])! }
+  guard let best = all.max(by: { $0.width * $0.height < $1.width * $1.height }) else { die("no display modes") }
+  // ‏CGDisplaySetDisplayMode يزول أثرُه بانتهاء هذه العمليّة، فيُثبَّت للجلسة كلِّها.
+  var c: CGDisplayConfigRef?
+  CGBeginDisplayConfiguration(&c); CGConfigureDisplayWithDisplayMode(c, CGMainDisplayID(), best, nil)
+  let rc = CGCompleteDisplayConfiguration(c, .forSession)
+  print("rc=\(rc.rawValue) \(best.width)x\(best.height) of " + Set(all.map { "\($0.width)x\($0.height)" }).sorted().joined(separator: ","))
 case "click":
   let p = CGPoint(x: Double(a[2])!, y: Double(a[3])!)
   for t in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {

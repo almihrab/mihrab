@@ -4,7 +4,7 @@ import { CDP, sleep } from "./harness.mjs";
 
 export const PORT = 9555;
 const MODS = { alt: 1, ctrl: 2, cmd: 4, shift: 8 };
-const KEYS = { enter: [13, "Enter"], escape: [27, "Escape"], end: [35, "End"], home: [36, "Home"], down: [40, "ArrowDown"], up: [38, "ArrowUp"] };
+const KEYS = { enter: [13, "Enter"], end: [35, "End"] };
 
 /** دالّةٌ تُحقن في كلّ سؤال: العناصرُ الظاهرةُ التي تطابق المحدِّد، وفيها النصّ. التشكيلُ والعوازلُ لا تدخل في المقارنة. */
 const FIND = `const clean = s => (s || "").replace(/[\\u064B-\\u0652\\u200B\\u200E\\u200F\\u2066-\\u2069]/g, "").replace(/\\s+/g, " ").trim();
@@ -36,13 +36,28 @@ export class App {
       if (await c.evaluate("!!document.querySelector('.monaco-workbench .part.activitybar')")) return c;
       c.close();
     }, ms, 1000);
-    return new App(cdp, desktop);
+    const app = new App(cdp, desktop);
+    // ويندوز لا ينقل التركيزَ إلى نافذةٍ فتحها مستخدمٌ آخر، فتُنقر بفأرة النظام في فراغ شريط الحالة كما يفعل صاحبُها.
+    if (desktop.os === "win") desktop.click(...await cdp.evaluate("[screenX + innerWidth / 2, screenY + innerHeight - 20].map(Math.round)"));
+    desktop.app = app;
+    return app;
   }
   count(sel, text, exact) { return this.cdp.evaluate(ask(`return find(${args(sel, text, exact)}).length`)); }
   text(sel) { return this.cdp.evaluate(ask(`return clean(find(${args(sel)})[0]?.textContent)`)); }
   see(sel, text, ms, exact) { return until(text ? `«${text}» في ${sel}` : sel, () => this.count(sel, text, exact), ms); }
   gone(sel, text, ms) { return until(`اختفاء ${text ? `«${text}»` : sel}`, async () => !(await this.count(sel, text)), ms); }
 
+  /** رسالةُ خطأٍ من محراب تُفسد أيَّ خطوةٍ ظهرت فيها. */
+  async noErrors() {
+    const said = await this.text(".notifications-toasts .notification-toast:has(.codicon-error)");
+    if (said) throw new Error(`رسالةُ خطأٍ في محراب: ${said}`);
+  }
+  /** يُبعد المؤشّرَ قبل الصورة: تلميحُ ما تحته يغطّي المحتوى. ولا يُبعَد عن قائمةٍ مفتوحة. */
+  async rest() {
+    if (this.menuOpen) return;
+    const [x, y] = await this.cdp.evaluate("[innerWidth / 2, innerHeight * 0.8]");
+    await this.cdp.cmd("Input.dispatchMouseEvent", { type: "mouseMoved", x, y }); await sleep(500);
+  }
   async click(sel, text, { ms, exact } = {}) {
     await this.see(sel, text, ms, exact);
     // الموضعُ يُقرأ بعد أن يثبت: قائمةٌ تنزلق أو تبويبٌ يُرسَم يغيّر ما تحت المؤشّر.
@@ -69,6 +84,7 @@ export class App {
     await this.cdp.cmd("Input.dispatchKeyEvent", { type: "keyUp", ...p });
     await sleep(200);
   }
+  /** يُدخل النصَّ سطرًا سطرًا دفعةً واحدة، لا مفتاحًا مفتاحًا: أحداثُ المفاتيح لا تُختبر هنا. */
   async type(text) {
     for (const [i, line] of text.split("\n").entries()) {
       if (i) await this.press("enter");
@@ -80,11 +96,21 @@ export class App {
   editorText() {
     return this.cdp.evaluate(ask(`return find(".editor-instance .view-line").map(e => [e.getBoundingClientRect().y, e.textContent.replace(/\\u00a0/g, " ").replace(/\\u200b/g, "")]).sort((a, b) => a[0] - b[0]).map(x => x[1]).join("\\n")`));
   }
-  /** بندٌ في شريط القوائم بنصّه كاملًا، أو بجزءٍ منه: ‏`{ has: "ملفي" }`. داخل النافذة على ويندوز ولينكس، ومن النظام على ماك. */
-  async menu(...path) {
-    if (this.desktop.os === "mac") return this.desktop.menu(...path);
-    await this.click(".menubar .menubar-menu-button", path[0]);
-    for (const item of path.slice(1)) await this.click(".monaco-menu .action-item:not(.disabled) .action-label", item.has ?? item, { exact: !item.has });
+  /**
+   * بندٌ في شريط القوائم بنصّه كاملًا، أو بجزءٍ منه: ‏`{ has: "ملفي" }`. داخل النافذة على ويندوز ولينكس، ومن النظام على ماك.
+   * والقائمةُ تُصوَّر بـ`shot` وهي مفتوحةٌ قبل النقر الأخير.
+   */
+  async menu(shot, ...path) {
+    this.menuOpen = true;
+    try {
+      if (this.desktop.os === "mac") return await this.desktop.menu(shot, ...path);
+      await this.click(".menubar .menubar-menu-button", path[0]);
+      for (const item of path.slice(1)) {
+        const at = [".monaco-menu .action-item:not(.disabled) .action-label", item.has ?? item], exact = !item.has;
+        if (item === path.at(-1)) { await this.see(...at, undefined, exact); await sleep(400); await shot(); }
+        await this.click(...at, { exact });
+      }
+    } finally { this.menuOpen = false; }
   }
   /** يكتب ما يصفّي القائمة ثمّ ينقر السطر، فالقوائمُ الطويلة لا تُرسَم كلُّها. */
   async choose(row) {
@@ -94,10 +120,18 @@ export class App {
     const name = `${list} .label-name`;
     await (await this.count(name, row, true) ? this.click(name, row, { exact: true }) : this.click(list, row));
   }
+  /** ما يقوله مركزُ الإشعارات بنقر الجرس: إشعارٌ بأزرارٍ يختفي وحدَه بعد ثوانٍ ويبقى فيه، فغيابُه عن الشاشة ليس دليلًا. */
+  async notices() {
+    const bell = '.part.statusbar .statusbar-item[id="status.notifications"] a', center = ".notifications-center.visible";
+    if (!await this.count(center)) await this.click(bell);
+    await this.see(center); await sleep(600);
+    return this.text(center);
+  }
   async quit() {
+    if (!this.desktop.running()) throw new Error("انتهى محرابٌ قبل أن يُغلَق");
     if (this.desktop.os === "mac") this.desktop.key("cmd", "q");
     else await this.click(".part.titlebar .window-controls-container .window-close");
-    this.cdp.close();
-    await until("إغلاق محراب", async () => !(await portAnswers()), 30000, 500);
+    this.desktop.app = null; this.cdp.close();
+    await until("إغلاق محراب", async () => !(await portAnswers()) && !this.desktop.running(), 30000, 500);
   }
 }

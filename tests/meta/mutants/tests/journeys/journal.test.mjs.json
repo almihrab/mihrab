@@ -1,5 +1,15 @@
 [
   {
+    "id": "journeys-until-timeout-passes",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/app.mjs",
+    "old": "if (Date.now() > end) throw new Error(",
+    "new": "if (Date.now() > end) return true; if (0) throw new Error(",
+    "expect": "‏until: ينجح",
+    "why": "كلُّ انتظارٍ ينجح عند مهلته، فتخضرّ كلُّ خطوة. [UXJ-01]"
+  },
+  {
     "id": "journeys-arabic-keys-shifted",
     "guardFile": "tests/journeys/journal.test.mjs",
     "guard": "node --test tests/journeys/journal.test.mjs",
@@ -8,6 +18,16 @@
     "new": "[\"شسيبلاتنمكط\", 39]",
     "expect": "مفاتيحُ اللوحة العربيّة",
     "why": "اسمُ الملفّ العربيُّ يُكتب بحروفٍ أخرى على لينكس. [UXJ-01]"
+  },
+  {
+    "id": "journeys-exit-code-ignored",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/desktop.mjs",
+    "old": "if (r.error || !ok.includes(r.status))",
+    "new": "if (r.error)",
+    "expect": "أمرٌ خرج بغير الصفر",
+    "why": "تصويرٌ أو نقرٌ أو تثبيتٌ فشل يُقرأ نجاحًا. [UXJ-01]"
   },
   {
     "id": "journeys-setup-disabled-on",
@@ -20,16 +40,6 @@
     "why": "زرٌّ معطَّلٌ يُحسب عاملًا، فلا يُرى مثبّتٌ يسمح بالمتابعة قبل الموافقة. [UXJ-01]"
   },
   {
-    "id": "journeys-blocked-not-broken",
-    "guardFile": "tests/journeys/journal.test.mjs",
-    "guard": "node --test tests/journeys/journal.test.mjs",
-    "file": "tests/journeys/journal.mjs",
-    "old": "s.result === \"fail\" || s.result === \"blocked\"",
-    "new": "s.result === \"na\"",
-    "expect": "لم يُبلَغ ولم يُشغَّل",
-    "why": "رحلةٌ فشلت لا تُعَدّ مكسورة، فيخضرّ التشغيلُ ويُنشر الإصدار. [UXJ-01]"
-  },
-  {
     "id": "journeys-blocked-runs",
     "guardFile": "tests/journeys/journal.test.mjs",
     "guard": "node --test tests/journeys/journal.test.mjs",
@@ -38,6 +48,26 @@
     "new": "else if (false) {",
     "expect": "لم يُبلَغ ولم يُشغَّل",
     "why": "خطوةٌ بعد الفشل تُشغَّل على حالةٍ لم تُبلَغ، فتفشل لغير سببها أو تنجح زورًا. [UXJ-01]"
+  },
+  {
+    "id": "journeys-broken-exits-zero",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/journal.mjs",
+    "old": "if (broken.length) errors.push(",
+    "new": "if (0) errors.push(",
+    "expect": "حكمُ التشغيلة",
+    "why": "رحلةٌ مكسورة والوظيفةُ خضراء. [UXJ-01]"
+  },
+  {
+    "id": "journeys-check-skipped",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/journal.mjs",
+    "old": "        await check();\n",
+    "new": "",
+    "expect": "فحصٌ بعد كلّ فعل",
+    "why": "رسالةُ خطأٍ في محراب لا تُفشل الخطوة. [UXJ-01]"
   },
   {
     "id": "journeys-crash-silent",
@@ -60,6 +90,16 @@
     "why": "رحلةٌ لم تفعل شيئًا تُحسب مكتملة. [UXJ-01]"
   },
   {
+    "id": "journeys-empty-shot-passes",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/journal.mjs",
+    "old": "if (!statSync(join(out, file)).size)",
+    "new": "if (0)",
+    "expect": "تعذُّرُ التصوير فشل",
+    "why": "صورةٌ فارغةٌ تُحسب دليلًا. [UXJ-01]"
+  },
+  {
     "id": "journeys-expect-leaks",
     "guardFile": "tests/journeys/journal.test.mjs",
     "guard": "node --test tests/journeys/journal.test.mjs",
@@ -68,6 +108,16 @@
     "new": "id, goal, expect, did: []",
     "expect": "المتوقَّعُ في ملفٍّ منفصل",
     "why": "من يقرأ الصورَ أوّلًا يرى المتوقَّعَ معها فيوافقه. [UXJ-01]"
+  },
+  {
+    "id": "journeys-fail-not-broken",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/journal.mjs",
+    "old": "s.result !== \"pass\" && s.result !== \"na\"",
+    "new": "s.result === \"blocked\"",
+    "expect": "عطبٌ خارج الخطوات",
+    "why": "رحلةٌ فشلت خطوتُها الأخيرة لا تُحسب مكسورة. [UXJ-01]"
   },
   {
     "id": "journeys-limit-any-target",
@@ -84,8 +134,8 @@
     "guardFile": "tests/journeys/journal.test.mjs",
     "guard": "node --test tests/journeys/journal.test.mjs",
     "file": "tests/journeys/journal.mjs",
-    "old": ".join(\" · \"); rec.result = \"fail\"; }",
-    "new": ".join(\" · \"); }",
+    "old": "why.push(`تعذّر التصوير: ${e?.message || e}`);",
+    "new": "",
     "expect": "تعذُّرُ التصوير فشل",
     "why": "خطوةٌ بلا صورةٍ تُحسب نجاحًا، ولا أحدَ رآها. [UXJ-01]"
   },
@@ -98,5 +148,55 @@
     "new": "&& false",
     "expect": "حدٌّ لا خطوةَ باسمه",
     "why": "خطوةٌ أُعيدت تسميتُها يبقى حدُّها، فيُسكت ما يعود باسمها. [UXJ-01]"
+  },
+  {
+    "id": "journeys-step-always-true",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/journal.mjs",
+    "old": "return rec.result === \"pass\";",
+    "new": "return true;",
+    "expect": "خطوةٌ خارج رحلةٍ",
+    "why": "الرحلةُ تمضي كأنّ الخطوةَ نجحت. [UXJ-01]"
+  },
+  {
+    "id": "journeys-unfinished-passes",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/journal.mjs",
+    "old": "result: \"fail\", reason: \"لم تنتهِ الخطوة\"",
+    "new": "result: \"pass\"",
+    "expect": "خطوةٌ لم تنتهِ",
+    "why": "خطوةٌ نُسي انتظارُها تُحسب نجاحًا قبل أن تُنفَّذ. [UXJ-01]"
+  },
+  {
+    "id": "journeys-verdict-code-zero",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/journal.mjs",
+    "old": "code: errors.length ? 1 : 0",
+    "new": "code: 0",
+    "expect": "حكمُ التشغيلة",
+    "why": "الأخطاءُ تُطبع والوظيفةُ خضراء. [UXJ-01]"
+  },
+  {
+    "id": "journeys-offer-any-installed",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/r02-first-open.mjs",
+    "old": "if (m[2] !== version)",
+    "new": "if (0)",
+    "expect": "خبرُ الإصدار بعد القبول",
+    "why": "خبرُ تحديثٍ برقمٍ غيرِ المثبَّت (‏0.1.0) يمرّ. [UXJ-01]"
+  },
+  {
+    "id": "journeys-offer-older",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/r02-first-open.mjs",
+    "old": "{ numeric: true }) > 0 ?",
+    "new": "{ numeric: true }) !== 0 ?",
+    "expect": "خبرُ الإصدار بعد القبول",
+    "why": "دعوةٌ إلى إصدارٍ أقدمَ من المثبَّت تمرّ. [UXJ-01]"
   }
 ]

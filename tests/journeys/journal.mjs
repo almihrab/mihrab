@@ -1,8 +1,8 @@
 // سجلُّ الرحلات [UXJ-01]: كلُّ خطوةٍ تُصوَّر وتُسجَّل بنتيجتها. لا يعرف منصّةً ولا تطبيقًا، فيُختبر بلا تشغيلهما.
 //
-// النتائجُ ثلاث: ‏pass، وfail، وna («لا ينطبق» على هذه المنصّة، ولا تُقبل إلّا لخطوةٍ في limits.mjs بسببها).
-// خطوةٌ فشلت توقف رحلتَها: ما بعدها يُسجَّل blocked، فلا يُقرأ غيابُه نجاحًا.
-import { mkdirSync, writeFileSync } from "node:fs";
+// النتائجُ أربع: ‏pass، وfail، وblocked (فشل ما قبلها في رحلتها فلم تُبلَغ)، وna («لا ينطبق» على هذه المنصّة، ولا تُقبل إلّا
+// لخطوةٍ في limits.mjs بسببها). وما بعد الفشل يُسجَّل blocked كي لا يُقرأ غيابُه نجاحًا.
+import { mkdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const pad = n => String(n).padStart(2, "0");
@@ -12,10 +12,11 @@ const pad = n => String(n).padStart(2, "0");
  * @param {string} o.out مجلّدُ النتائج.
  * @param {string} o.target ملفُّ التثبيت المختبَر (‏win-x64-setup مثلًا).
  * @param {(file: string) => unknown} o.shoot تلتقط الشاشةَ كلَّها في الملفّ، وترمي إن تعذّرت.
+ * @param {() => unknown} [o.check] تُنادى بعد كلّ فعلٍ نجح، وترمي إن ظهر ما يُفسد الخطوةَ أيًّا كانت.
  * @param {Record<string, Record<string, string>>} [o.limits] ‏{ هدف: { "r01/step": سبب } }.
  * @param {(s: string) => void} [o.log]
  */
-export function createJournal({ out, target, shoot, limits = {}, log = console.log, now = Date.now }) {
+export function createJournal({ out, target, shoot, check = () => {}, limits = {}, log = console.log, now = Date.now }) {
   mkdirSync(join(out, "shots"), { recursive: true });
   const steps = [], expected = [];
   let current = null;
@@ -27,6 +28,7 @@ export function createJournal({ out, target, shoot, limits = {}, log = console.l
   const picture = async (rec, suffix = "") => {
     const file = `shots/${rec.journey}-${pad(rec.n)}-${rec.id}${suffix}.png`;
     await shoot(join(out, file));
+    if (!statSync(join(out, file)).size) throw new Error(`صورةٌ فارغة: ${file}`);
     rec.shots.push(file);
   };
 
@@ -39,7 +41,7 @@ export function createJournal({ out, target, shoot, limits = {}, log = console.l
     if (!current) throw new Error(`خطوةٌ خارج رحلة: ${id}`);
     const key = `${current.id}/${id}`;
     if (steps.some(s => s.journey === current.id && s.id === id)) throw new Error(`معرّفُ خطوةٍ مكرَّر: ${key}`);
-    const rec = { journey: current.id, n: ++current.n, id, goal, did: [], ms: 0, result: "pass", shots: [] };
+    const rec = { journey: current.id, n: ++current.n, id, goal, did: [], ms: 0, result: "fail", reason: "لم تنتهِ الخطوة", shots: [] };
     steps.push(rec);
     expected.push({ journey: rec.journey, n: rec.n, id, expect });
     const reason = limits[target]?.[key];
@@ -48,13 +50,16 @@ export function createJournal({ out, target, shoot, limits = {}, log = console.l
     else {
       const t = now();
       let extra = 0;
+      const why = [];
       try {
         await act({ did: s => rec.did.push(s), shot: () => picture(rec, `-${++extra}`) });
-      } catch (e) { rec.result = "fail"; rec.reason = String(e?.message || e); }
-      // خطوةٌ بلا صورةٍ لا يراها الوكيل، فتعذُّرُ التصوير فشلٌ لا تحذير.
-      try { await picture(rec); } catch (e) { rec.reason = [rec.reason, `تعذّر التصوير: ${e?.message || e}`].filter(Boolean).join(" · "); rec.result = "fail"; }
+        await check();
+      } catch (e) { why.push(String(e?.message || e)); }
+      // خطوةٌ بلا صورةٍ لا يراها من يراجع الصور، فتعذُّرُ التصوير فشلٌ لا تحذير.
+      try { await picture(rec); } catch (e) { why.push(`تعذّر التصوير: ${e?.message || e}`); }
       rec.ms = now() - t;
-      if (rec.result === "fail") current.broken = id;
+      if (why.length) { rec.reason = why.join(" · "); current.broken = id; }
+      else { rec.result = "pass"; delete rec.reason; }
     }
     save();
     log(`${{ pass: "✅", fail: "❌", na: "➖", blocked: "⛔" }[rec.result]} ${key} ${rec.ms}ms${rec.reason ? `: ${rec.reason}` : ""}`);
@@ -75,8 +80,8 @@ export function createJournal({ out, target, shoot, limits = {}, log = console.l
       if (steps.length === before) await step("empty", { goal: "أن تكتمل الرحلة", expect: "فيها خطوات" }, () => { throw new Error("رحلةٌ بلا خطوات"); });
       current = null;
     },
-    /** الرحلاتُ التي لم تكتمل: هي ما يوقف الإصدار. */
-    broken: () => [...new Set(steps.filter(s => s.result === "fail" || s.result === "blocked").map(s => s.journey))],
+    /** الرحلاتُ التي لم تكتمل: هي ما يُفشل التشغيلة. */
+    broken: () => [...new Set(steps.filter(s => s.result !== "pass" && s.result !== "na").map(s => s.journey))],
   };
 }
 
@@ -84,4 +89,14 @@ export function createJournal({ out, target, shoot, limits = {}, log = console.l
 export function unusedLimits(limits, target, steps, journeys) {
   const seen = new Set(steps.map(s => `${s.journey}/${s.id}`));
   return Object.keys(limits[target] ?? {}).filter(k => journeys.includes(k.split("/")[0]) && !seen.has(k));
+}
+
+/** حكمُ التشغيلة: ما يُطبع، ورمزُ الخروج. وحدودُ رحلةٍ مكسورةٍ لا تُحسب قديمة: خطواتُها لم تُبلَغ. */
+export function verdict({ limits, target, steps, journeys, broken }) {
+  const stale = unusedLimits(limits, target, steps, journeys.filter(i => !broken.includes(i)));
+  const errors = [];
+  if (stale.length) errors.push(`حدودٌ لا خطوةَ باسمها في limits.mjs: ${stale.join("، ")}`);
+  if (broken.length) errors.push(`رحلاتٌ لم تكتمل: ${broken.join("، ")}`);
+  if (!steps.length) errors.push("لم تُشغَّل خطوةٌ واحدة");
+  return { errors, code: errors.length ? 1 : 0 };
 }
