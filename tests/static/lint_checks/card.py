@@ -751,6 +751,9 @@ def _titlebar_statusbar_pills():
         f"القاعدة 47: الإغلاقُ في المكبَّرة لا يبلغ حافّةَ النافذة (‏left: -200px بمحدِّدٍ يغلب طبقةَ الزجاج): {r47}")
     got_rtl = {}
     for sel, ds in rtl_rules:
+        # قواعدُ ماك (القاعدة 50) بقيمها كلِّها في lint_checks/mac_lights.py [MAC-01].
+        if all(".mac:not(.web)" in part for part in _split_selector_list(sel)):
+            continue
         if ".titlebar-container" in sel and "mihrab-titlebar" in sel:
             got_rtl[sel] = ds[0] if len(ds) == 1 else tuple(ds)
     assert got_rtl == want_rtl, (

@@ -98,6 +98,7 @@ patches/
 │  │     patch_titlebar_card.py
 │  │     patch_window_backdrop.py
 │  │     patch_glass_window_controls.py
+│  │     patch_mac_traffic_lights.py     ← مكانُ إشارات المرور على ماك في جهتها [MAC-01]
 │  │     patch_menu_tokens.py
 │  └─ identity/
 │     │  patch_sessions_identity.py      ← ورقةُ الهويّة في نافذة الوكلاء (حزمةٌ مستقلّة)

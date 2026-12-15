@@ -1123,7 +1123,7 @@
    تُرسم **يسارًا فيزيائيًّا** في القشرة اليمينيّة. يرسمها المحرّرُ (‏build/patch_glass_window_controls.py) أو النظامُ
    (‏`window.controlsStyle: native`)، والجهةُ واحدة: قِيست مع الاثنين (المرسومةُ ‎[0, 138]‎ والإغلاقُ ‎[0, 46]‎ عند الحافّة؛
    وفي حبّتها، القسم ٧أ، ‎≈[10, 122]‎ والحبّةُ من ‎132‎). على ويندوز ولينكس لأنّها آخرُ السطر (‏`.titlebar-right`)
-   والسطرُ ينقلب (قِيس: ‎[0, 138]‎ من ‎1444‎)، وفي macOS لأنّ إشاراتِ المرور يسارٌ دائمًا. فالإزاحةُ ‏`left`، وعرضُ
+   والسطرُ ينقلب (قِيس: ‎[0, 138]‎ من ‎1444‎)، وفي macOS يضع النظامُ إشاراتِ المرور يسارًا، إلّا حين تكون لغتُه عربيّةً فيضعها يمينًا (القاعدة 50). فالإزاحةُ ‏`left`، وعرضُ
    الأزرار (‏`--mihrab-titlebar-controls`) ووحدةُ التكبير من ورقة الزجاج. والمحدِّدُ يبدأ بـ`html[dir="rtl"]` (رقعةُ النواة تضعه على الجذر أيضًا)
    كي يغلب تخصيصُه قاعدةَ الزجاج التي تُحمَّل بعد هذه الورقة؛ ولا يلزمه صنفا السمتين: الحبّةُ لا تُرسَم إلّا بهما. ── */
 html[dir="rtl"] .monaco-workbench[dir="rtl"].floating-panels.modern-ui-frosted-glass:not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container::before {
@@ -1246,4 +1246,40 @@ html[dir="rtl"] .monaco-workbench[dir="rtl"].floating-panels.modern-ui-frosted-g
    المنتقي أو ما فيه — يقيسه L0). ── */
 .monaco-workbench[dir="rtl"] .icon-select-box > .icon-select-box-container .icon-select-icons-container {
 	unicode-bidi: normal;
+}
+
+/* ── 50. شريطُ العنوان على ماك وإشاراتُ المرور [MAC-01]. ‏build/patch_mac_traffic_lights.py يضع حاويةَ الأزرار (‎70px‎) في
+   الجهة التي يرسم فيها النظامُ إشاراتِه (‎[16, 72]‎ من الحافّة والشريطُ بارتفاع ‎48‎: يسارًا، ويمينًا حين تكون لغةُ النظام
+   عربيّة)، وهنا ما بقي. والمحدِّدُ بـ`html[dir="rtl"]` لا باتّجاه المنضدة: النافذةُ المساعدة تُنسخ إليها أصنافُها وحدَها.
+   أ) المنبعُ (‏titlebarpart.css) يُبعد شريطَي الأدوات والتحديث عن حافّة النافذة بـ‏`right: 8px`، وفي القشرة اليمينيّة كانت
+      تدفعهما **خارجها** (قِيس: يبدأ الشريطُ عند ‎x = -8‎ فتُقصّ الأيقونةُ الأولى). فالإزاحةُ ‏`left`.
+   ب) وفسحةُ ‎6px‎ بعد الحاوية كي لا تبدو الأيقوناتُ تتمّةً لصفّ الإشارات (مراجعةُ التجربة): يبدأ الشريطُ عند ‎84‎، وعند ‎8‎
+      حين لا حاويةَ قبله (الإشاراتُ يمينًا، أو الشاشةُ الكاملة).
+   ج) والحاويةُ تُسحَب منها النافذة: المنبعُ يجعلها ‏`no-drag`، وكان يتركها على ماك كي يبقى السحبُ ممكنًا حول الإشارات.
+   د) وفي الحبّة الزجاجيّة الفجوةُ من هامش الأزرار (القاعدة 41) أو من حشوة الطرف (43، و‏هـ)، فلا إزاحة: يبدأ الشريطُ عند ‎86‎
+      والإشاراتُ يسارًا (قِيس).
+   هـ) وحين تكون الإشاراتُ يمينًا تنقلب القاعدة 40: الحبّةُ تنتهي قبلها من اليمين، وتبدأ يسارًا بعد الهامش الخارجيّ. ويصير
+      شريطُ الأدوات أوّلَها من اليسار بلا أزرارٍ قبله، فتلزمه حشوةُ القاعدة 43 نفسُها.
+      (قِيست الحبّةُ بالحالتين على macOS 15.8: ‎[80, 1014]‎ و‎[10, 944]‎ من ‎1024‎.) ── */
+html[dir="rtl"] .monaco-workbench.mac:not(.web) .part.titlebar > .titlebar-container > .titlebar-right > .action-toolbar-container,
+html[dir="rtl"] .monaco-workbench.mac:not(.web) .part.titlebar > .titlebar-container > .titlebar-right > .update-toolbar-container {
+	right: auto;
+	left: 8px;
+}
+html[dir="rtl"] .monaco-workbench.mac:not(.web) .part.titlebar > .titlebar-container > .titlebar-right > .window-controls-container {
+	margin-right: 6px;
+}
+html[dir="rtl"] .monaco-workbench.mac:not(.web) .part.titlebar > .titlebar-container .window-controls-container {
+	-webkit-app-region: drag;
+}
+html[dir="rtl"] .monaco-workbench[dir="rtl"].mac:not(.web).floating-panels.modern-ui-frosted-glass:not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container > .titlebar-right > .action-toolbar-container,
+html[dir="rtl"] .monaco-workbench[dir="rtl"].mac:not(.web).floating-panels.modern-ui-frosted-glass:not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container > .titlebar-right > .update-toolbar-container {
+	left: 0;
+}
+html[dir="rtl"] .monaco-workbench[dir="rtl"].mac:not(.web):not(.fullscreen).floating-panels.modern-ui-frosted-glass:not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container:has(> .titlebar-left > .window-controls-container)::before {
+	left: calc(var(--modern-ui-floating-card-outer-margin) * var(--mihrab-titlebar-unit, 1));
+	right: calc(var(--mihrab-titlebar-controls, 0px) + var(--modern-ui-floating-card-margin) * var(--mihrab-titlebar-unit, 1));
+}
+html[dir="rtl"] .monaco-workbench[dir="rtl"].mac:not(.web):not(.fullscreen).floating-panels.modern-ui-frosted-glass:not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container:has(> .titlebar-left > .window-controls-container) > .titlebar-right {
+	padding-left: calc((var(--modern-ui-floating-card-margin) + 6px) * var(--mihrab-titlebar-unit, 1));
 }

@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""مكانٌ لإشارات المرور في شريط العنوان على ماك [MAC-01] — الطبقة 3.
+
+## المشكلة (قِيست على macOS 15.8 بالإصدار 1.143.18359)
+
+أزرارُ نافذة ماك (الإغلاقُ والتصغيرُ والتكبير) يرسمها النظامُ فوق صفحتنا، ‎[16, 72]‎ من حافّة النافذة والشريطُ
+بارتفاع ‎48‎. فوقعت على
+أيقونات التخطيط وغطّتها. والسببان:
+
+‏(١) المنبعُ لا يحجز لها مكانًا حين تكون يسارًا: يسارُ الشريط عنده فارغ. وفي قشرتنا اليمينيّة ‏`.titlebar-right`
+    هو الذي يقع يسارًا، وفيه شريطُ أدوات التخطيط.
+‏(٢) حين تكون لغةُ النظام عربيّةً ينقلها ماك إلى **اليمين** (قِيس: الإغلاقُ عند ‎[992, 1008]‎ من ‎1024‎). والمنبعُ يقصد أن
+    يعرف ذلك من ‏`Intl.Locale.textInfo`، وهي غائبةٌ في ‏Electron 43.7.7 (قِيس: ‏`undefined`) والموجودُ ‏`getTextInfo()`
+    — فيظنّها يسارًا دائمًا.
+
+## الحلّ
+
+  • جهةُ الكتابة من ‏`getTextInfo()`، ومن ‏`textInfo` إن غابت.
+  • وعلى ماك (التطبيق لا الويب) تُضاف حاويةُ الأزرار (‏`.window-controls-container`، عرضُها في المنبع ‎70px‎ وتُخفى في الشاشة
+    الكاملة) في **الجهة الفيزيائيّة** التي فيها الإشارات: ‏`.titlebar-right` إن كانت يسارًا، وإلّا ‏`.titlebar-left`.
+    المنضدةُ يمينيّةٌ دائمًا أيًّا كانت لغةُ الواجهة (‏build/patch_workbench_rtl.py)، فلا شرطَ بالاتّجاه.
+
+وما بقي (إزاحةُ المنبع ‎8px‎ لشريط الأدوات، والفسحةُ بعد الحاوية، وسحبُ النافذة منها، وجهةُ الحبّة الزجاجيّة) أنماطٌ في patches/mihrab-rtl.css، القاعدة 50.
+
+## الحدود
+
+- الحاويةُ فارغةٌ ولا تُحفَظ في ‏`windowControlsContainer`: لا يرسم المحرّرُ فيها أزرارًا على ماك.
+- الجهةُ من لغة النظام الأولى، كالمنبع. فإن خُصّ محرابٌ وحدَه بلغةٍ من إعدادات ماك فقد تقع الإشاراتُ في غير الجهة
+  المحسوبة (لم يُقَس).
+- صنفُ ‏`fullscreen` في النافذة المساعدة يتبع الرئيسيّة (المنبع): فإن كانت الرئيسيّةُ وحدَها في الشاشة الكاملة سقط الحجزُ في
+  المساعدة، وإن كانت المساعدةُ وحدَها بقي فارغًا.
+- قِيس على macOS 15.8 في النافذة الرئيسيّة. ولم تُقَس حيًّا النوافذُ المساعدة، ولا macOS 26 وإشاراتُه بمقاسٍ آخر.
+- نافذةُ الوكلاء لها نسختُها من هذه الشيفرة (‏src/vs/sessions) واتّجاهُها مسارٌ آخر، فلا تُمسّ هنا.
+
+كلُّ مرساةٍ تقع مرّةً واحدة وإلّا يفشل البناء. ومُرقَّعٌ سلفًا يُتخطّى. يتبع نهاياتِ الملفّ [CRLF-01]. كتابةٌ ذرّيّة.
+الاستعمال: python patch_mac_traffic_lights.py <مسار titlebarPart.ts>
+"""
+import os
+import sys
+
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8")
+    except (AttributeError, ValueError):
+        pass
+
+MARK = "mihrab-mac-traffic-lights"
+
+# (المرساة، الاستبدال). التعليقاتُ المُدرَجة ASCII (فحصُ hygiene في المنبع).
+EDITS = [
+    ("\t\t\t\tconst textInfo = (localeInfo as { textInfo?: unknown }).textInfo;\n",
+     "\t\t\t\t// " + MARK + ": Electron 43 has no Intl.Locale.textInfo, only getTextInfo().\n"
+     "\t\t\t\tconst mihrabLocale = localeInfo as { textInfo?: unknown; getTextInfo?(): unknown };\n"
+     "\t\t\t\tconst textInfo = mihrabLocale.getTextInfo?.() ?? mihrabLocale.textInfo;\n"),
+    ("\t\t\tif (isMacintosh && isNative && primaryWindowControlsLocation === 'left') {\n"
+     "\t\t\t\t// macOS native: controls are on the left and the container is not needed to make room\n",
+     "\t\t\tif (isMacintosh && isNative) {\n"
+     "\t\t\t\t// " + MARK + ": the workbench is always right-to-left, so .titlebar-right (the layout actions) is on the\n"
+     "\t\t\t\t// physical left. Make room for the traffic lights on the side where macOS draws them;\n"
+     "\t\t\t\t// the window can be dragged from it (mihrab-rtl.css, rule 50).\n"
+     "\t\t\t\tif (primaryWindowControlsLocation === 'left') {\n"
+     "\t\t\t\t\tappend(this.rightContent, $('div.window-controls-container'));\n"
+     "\t\t\t\t} else {\n"
+     "\t\t\t\t\tprepend(this.leftContent, $('div.window-controls-container'));\n"
+     "\t\t\t\t}\n"
+     "\n"
+     "\t\t\t\t// Upstream (a left-to-right workbench): controls are on the left and the container is not needed to make room\n"),
+]
+
+
+def fail(msg):
+    print("⚠️ " + msg, file=sys.stderr)
+    return 1
+
+
+def main(path):
+    try:
+        with open(path, "r", encoding="utf-8", newline="") as f:
+            text = f.read()
+    except OSError as e:
+        return fail("تعذّر فتح " + path + ": " + str(e))
+    if MARK in text:
+        print("مُرقَّع مسبقًا — تخطٍّ.")
+        return 0
+    nl = "\r\n" if "\r\n" in text else "\n"
+    for anchor, replacement in EDITS:
+        a = anchor.replace("\n", nl)
+        n = text.count(a)
+        if n != 1:
+            return fail("مرساةٌ وقعت " + str(n) + " مرّةً لا 1 — تغيّر المنبع: " + anchor.strip()[:90])
+        text = text.replace(a, replacement.replace("\n", nl))
+    tmp = path + ".tmp"
+    try:
+        with open(tmp, "w", encoding="utf-8", newline="") as f:
+            f.write(text)
+        os.replace(tmp, path)
+    except OSError as e:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        return fail("تعذّر كتابة " + path + ": " + str(e))
+    print("✅ شريطُ العنوان على ماك يحجز مكانَ إشارات المرور في جهتها.")
+    return 0
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        print("الاستعمال: python patch_mac_traffic_lights.py <مسار titlebarPart.ts>", file=sys.stderr)
+        sys.exit(2)
+    sys.exit(main(sys.argv[1]))
