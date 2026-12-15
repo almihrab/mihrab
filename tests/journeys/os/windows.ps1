@@ -1,0 +1,67 @@
+# يدُ المستخدم وعينُه على ويندوز [UXJ-01]: تصويرٌ ونقرٌ وكتابةٌ من النظام، وتشغيلٌ بمستخدمٍ عاديّ. يناديه desktop.mjs.
+param([string]$verb, [string]$a, [string]$b)
+$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+$work = 'C:\ux'; $user = 'uxuser'; $h = "C:\Users\$user"; $cred = "$env:RUNNER_TEMP\uxuser.xml"
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+# يُصرَّف مرّةً: الأفعالُ عشرات، والتصريفُ ثانيتان في كلٍّ منها.
+$dll = "$env:RUNNER_TEMP\mihrab-ux.dll"
+if (-not (Test-Path $dll)) { Add-Type -Path "$PSScriptRoot\windows.cs" -OutputAssembly $dll }
+Add-Type -Path $dll
+[void][W]::SetProcessDPIAware()
+
+# أسماءٌ لا يحجبها وسيطُ دالّة: PowerShell لا يفرّق بين $mod و$MOD.
+$keyCodes = @{ escape = 27; enter = 13; tab = 9; f4 = 115 }; $modCodes = @{ ctrl = 17; alt = 18; shift = 16 }
+function Press($mod, $key) {
+  $vk = $keyCodes[$key] ?? [int][char]$key.ToUpper()
+  if ($mod) { [W]::Key($modCodes[$mod], 0, 0) }; [W]::Key($vk, 0, 0); [W]::Key($vk, 0, 2); if ($mod) { [W]::Key($modCodes[$mod], 0, 2) }
+}
+function Shot($file) {
+  $r = [System.Windows.Forms.SystemInformation]::VirtualScreen
+  $bmp = New-Object System.Drawing.Bitmap $r.Width, $r.Height
+  [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($r.Location, [System.Drawing.Point]::Empty, $r.Size)
+  $bmp.Save($file); "$($r.Width)x$($r.Height)"
+}
+function Click($x, $y) {
+  if (-not [W]::SetCursorPos([int]$x, [int]$y)) { throw 'SetCursorPos' }
+  Start-Sleep -Milliseconds 150; [W]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 60; [W]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero)
+}
+# البيئةُ تُورَث من حساب المدير مع ‏-Credential، فتُضبط مساراتُ المستخدم في غلاف. وبلا مستخدمٍ عاديٍّ يكتب محرابٌ «مدير» في عنوانه ويطفئ محدِّثَه.
+function Start-User($file, $arguments, [switch]$Wait) {
+  @('@echo off', 'chcp 65001 >nul', "set USERPROFILE=$h", "set USERNAME=$user", "set HOMEPATH=\Users\$user", "set APPDATA=$h\AppData\Roaming", "set LOCALAPPDATA=$h\AppData\Local",
+    "set TEMP=$h\AppData\Local\Temp", "set TMP=$h\AppData\Local\Temp", "cd /d $work", "start `"`" `"$file`" $arguments") | Set-Content "$work\run.cmd" -Encoding utf8NoBOM
+  Start-Process cmd.exe "/c $work\run.cmd" -Credential (Import-Clixml $cred) -LoadUserProfile -WorkingDirectory $work -WindowStyle Hidden -Wait:$Wait
+}
+
+# العدّاءُ يفتح أحيانًا رسالةَ «ملفّ الترحيل مؤقّت» بعد دقائقَ من إقلاعه، فتأخذ المفاتيحَ وتغطّي الصورة. ليست من محراب ولا من جهاز المستخدم.
+Get-Process SystemPropertiesPerformance -ErrorAction SilentlyContinue | Stop-Process -Force
+
+switch ($verb) {
+  'shot' { Shot $a }
+  'click' { Click $a $b }
+  'type' { [W]::Type($a) }
+  'key' { Press $a $b }
+  'windows' { [W]::List() }
+  'controls' { $p = @(Get-Process | Where-Object ProcessName -like "$a*"); if ($p) { [W]::Controls($p.Id -join ',') } }
+  # الوسائطُ تصل وأوّلُها فراغ: ما يبدأ بشرطةٍ يقرؤه PowerShell اسمَ وسيطٍ له.
+  'run' { Start-User $a $b }
+  'running' { @(Get-Process $a -ErrorAction SilentlyContinue).Count }
+  'stop' { Get-Process $a -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$h\*" } | Stop-Process -Force }
+  'prepare' {
+    # شاشةُ خصوصيّةِ مايكروسوفت تغطّي سطحَ المكتب على arm: تُنقر كما يفعل المستخدم.
+    for ($i = 0; $i -lt 8 -and (Get-Process WWAHost -ErrorAction SilentlyContinue); $i++) { Click 866 656; Start-Sleep 4 }
+    Get-Process WWAHost -ErrorAction SilentlyContinue | Stop-Process -Force
+    "resolution: $([W]::Resize(1920, 1080))"
+    (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 1
+    if (Get-Process StartMenuExperienceHost -ErrorAction SilentlyContinue) { Press '' 'escape' }
+    # كلمتُه عشوائيّةٌ لا تُطبع، وتُحفظ معمّاةً لهذا الحساب على هذا العدّاء.
+    $pw = ConvertTo-SecureString ([guid]::NewGuid().ToString('N') + 'aA1!') -AsPlainText -Force
+    New-LocalUser $user -Password $pw | Out-Null; Add-LocalGroupMember -SID S-1-5-32-545 -Member $user -ErrorAction SilentlyContinue
+    [pscredential]::new($user, $pw) | Export-Clixml $cred
+    New-Item -ItemType Directory -Force $work | Out-Null; icacls $work /grant "${user}:(OI)(CI)F" | Out-Null
+    Copy-Item $a "$work\setup.exe"
+    Start-Process cmd.exe '/c exit' -Credential (Import-Clixml $cred) -LoadUserProfile -WorkingDirectory $work -Wait
+    "home: $(Test-Path $h)"
+  }
+  default { throw "فعلٌ مجهول: $verb" }
+}

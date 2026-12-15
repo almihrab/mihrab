@@ -91,6 +91,7 @@ jobs:
           node --test tests/meta/tree_run.test.mjs
           node --test tests/runtime/ty02.test.mjs
           node --test tests/runtime/ports.test.mjs
+          node --test tests/journeys/journal.test.mjs
 
       # ‏[PKG-02] غلافُ curl لتغليف لينكس: بلا هذا لا يُرى يعمل إلّا في بناء لينكس بعد ساعة.
       - name: غلافُ curl للتغليف
@@ -254,6 +255,7 @@ jobs:
           node --test tests/meta/tree_run.test.mjs
           node --test tests/runtime/ty02.test.mjs
           node --test tests/runtime/ports.test.mjs
+          node --test tests/journeys/journal.test.mjs
 
       - name: بنيةُ الموقع
         run: python tests/docs/check_site.py
