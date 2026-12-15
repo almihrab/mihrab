@@ -4116,8 +4116,8 @@
     "id": "tst04-modguard-other-module",
     "file": "tests/meta/mutants/tests/static/lint_checks/rules/runtime_templates.py.json",
     "old": "\"id\": \"l01-backtick-in-rtl-spec\",\n    \"guardFile\": \"tests/static/lint_checks/rules/runtime_templates.py\",\n    \"guard\": \"python tests/static/lint_patchers.py --module rules.runtime_templates\",\n    \"file\": \"tests/runtime/rtl.spec.mjs\",",
-    "new": "\"id\": \"l01-backtick-in-rtl-spec\",\n    \"guardFile\": \"tests/static/lint_checks/rules/runtime_templates.py\",\n    \"guard\": \"python tests/static/lint_patchers.py --module langpack\",\n    \"file\": \"tests/runtime/rtl.spec.mjs\",",
-    "expect": "l01-backtick-in-rtl-spec: حارسُه «python tests/static/lint_patchers.py --module langpack»",
+    "new": "\"id\": \"l01-backtick-in-rtl-spec\",\n    \"guardFile\": \"tests/static/lint_checks/rules/runtime_templates.py\",\n    \"guard\": \"python tests/static/lint_patchers.py --module build.patch_floating_gap\",\n    \"file\": \"tests/runtime/rtl.spec.mjs\",",
+    "expect": "l01-backtick-in-rtl-spec: حارسُه «python tests/static/lint_patchers.py --module build.patch_floating_gap»",
     "why": "مُصابٌ نُسخ من ملفّ وحدةٍ إلى أخرى وبقي حارسُه: يشغّل وحدةً لا يُعلنها، و`--changed` يختاره بتعديل غيرها. [TST-04]",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
@@ -4126,8 +4126,8 @@
     "id": "tst04-modguard-outside",
     "file": "tests/meta/mutants/tests/static/lint_patchers.py.json",
     "old": "\"id\": \"web-preload-points-outside-origin\",\n    \"guardFile\": \"tests/static/lint_patchers.py\",\n    \"guard\": \"python tests/static/lint_patchers.py\",\n    \"file\": \"web/index.html\",",
-    "new": "\"id\": \"web-preload-points-outside-origin\",\n    \"guardFile\": \"tests/static/lint_patchers.py\",\n    \"guard\": \"python tests/static/lint_patchers.py --module langpack\",\n    \"file\": \"web/index.html\",",
-    "expect": "web-preload-points-outside-origin: «python tests/static/lint_patchers.py --module langpack» حارسُ وحدة",
+    "new": "\"id\": \"web-preload-points-outside-origin\",\n    \"guardFile\": \"tests/static/lint_patchers.py\",\n    \"guard\": \"python tests/static/lint_patchers.py --module build.patch_floating_gap\",\n    \"file\": \"web/index.html\",",
+    "expect": "web-preload-points-outside-origin: «python tests/static/lint_patchers.py --module build.patch_floating_gap» حارسُ وحدة",
     "why": "مُصابٌ في ملفّ L0 بحارس وحدة: يُدرَج تحت حارسٍ غيرِ حارسه. [TST-04]",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
@@ -4136,8 +4136,8 @@
     "id": "tst04-modguard-outside-glued",
     "file": "tests/meta/mutants/tests/static/lint_patchers.py.json",
     "old": "\"id\": \"web-preload-points-outside-origin\",\n    \"guardFile\": \"tests/static/lint_patchers.py\",\n    \"guard\": \"python tests/static/lint_patchers.py\",\n    \"file\": \"web/index.html\",",
-    "new": "\"id\": \"web-preload-points-outside-origin\",\n    \"guardFile\": \"tests/static/lint_patchers.py\",\n    \"guard\": \"python tests/static/lint_patchers.py --module=langpack\",\n    \"file\": \"web/index.html\",",
-    "expect": "web-preload-points-outside-origin: «python tests/static/lint_patchers.py --module=langpack» حارسُ وحدة",
+    "new": "\"id\": \"web-preload-points-outside-origin\",\n    \"guardFile\": \"tests/static/lint_patchers.py\",\n    \"guard\": \"python tests/static/lint_patchers.py --module=build.patch_floating_gap\",\n    \"file\": \"web/index.html\",",
+    "expect": "web-preload-points-outside-origin: «python tests/static/lint_patchers.py --module=build.patch_floating_gap» حارسُ وحدة",
     "why": "مُصابٌ في ملفّ L0 بحارس `--module=x` الملتصق: حارسُ وحدةٍ لا يراه فحصٌ يبحث عن `--module` كلمةً. [TST-04]",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
@@ -4333,34 +4333,34 @@
     "why": "الحارسُ يمرّ بوحدات الموضوع لا بنقطة الدخول وحدها: إسنادٌ في المستوى الأعلى لاسمٍ مستورَدٍ من core يحمرّ ولو بالقيمة نفسِها، فلا يُنتظَر أن يحجب شيئًا ليُرى [TST-04]."
   },
   {
-    "id": "tst04-l0-decl-stale-path",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "tests/static/lint_checks/langpack.py",
-    "old": "subject=\"product-overrides/product.json\"",
-    "new": "subject=\"product.json\"",
-    "expect": "❌ تصريحاتُ الفحوص بما تحرسه صحيحة",
-    "why": "تصريحٌ بملفٍّ نُقل (هنا ملفُّ المنتج في الجذر) يبقى ويدلّ `--where` على ما لا وجود له. [TST-04]"
-  },
-  {
     "id": "tst04-aliased-import",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
-    "file": "tests/static/lint_checks/product.py",
-    "old": "from lint_checks.core import ROOT, _product, check",
-    "new": "from lint_checks.core import ROOT as ROOT, _product, check",
+    "file": "tests/static/lint_checks/product_overrides/product_json.py",
+    "old": "from lint_checks.core import ROOT, _product, _read, _urls_mod, check",
+    "new": "from lint_checks.core import ROOT as ROOT, _product, _read, _urls_mod, check",
     "expect": "نسبيٌّ أو باسمٍ مستعار",
     "why": "استيرادٌ باسمٍ مستعار يُحفَظ في فضاء الوحدة بغير اسمه: ‏`patched` يبحث بالاسم فلا يجده ولا يبدّله."
+  },
+  {
+    "id": "tst04-l0-decl-stale-path",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_checks/product_overrides/product_json.py",
+    "old": "subject=\"product-overrides/product.json\",\n       reads=[\"site/content\"",
+    "new": "subject=\"product.json\",\n       reads=[\"site/content\"",
+    "expect": "❌ تصريحاتُ الفحوص بما تحرسه صحيحة",
+    "why": "تصريحٌ بملفٍّ نُقل (هنا ملفُّ المنتج في الجذر) يبقى ويدلّ `--where` على ما لا وجود له. [TST-04]"
   },
   {
     "id": "tst04-relative-import",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
-    "file": "tests/static/lint_checks/product.py",
-    "old": "from lint_checks.core import ROOT, _product, check",
-    "new": "from .core import ROOT, _product, check",
+    "file": "tests/static/lint_checks/product_overrides/product_json.py",
+    "old": "from lint_checks.core import ROOT, _product, _read, _urls_mod, check",
+    "new": "from ..core import ROOT, _product, _read, _urls_mod, check",
     "expect": "نسبيٌّ أو باسمٍ مستعار",
-    "why": "‏`from .core import ROOT` لا يراه `patched` مستوردًا من core: يبدّل نقطةَ الدخول وcore ويترك فحوصَ الوحدة على الجذر الحقيقيّ."
+    "why": "‏`from ..core import ROOT` لا يراه `patched` مستوردًا من core: يبدّل نقطةَ الدخول وcore ويترك فحوصَ الوحدة على الجذر الحقيقيّ."
   },
   {
     "id": "tst04-module-imports-module-l0",
@@ -4718,16 +4718,16 @@
     "guard": "python tests/static/lint_patchers.py",
     "file": "tests/static/lint_patchers.py",
     "old": "from lint_checks.core import patched  # noqa: E402,F401\n",
-    "new": "from lint_checks.core import patched  # noqa: E402,F401\nfrom lint_checks import product  # noqa: E402,F401\n",
-    "expect": "يُستورَد من الوحدة أسماؤها (‏`from lint_checks.product import NAME`) لا هي",
+    "new": "from lint_checks.core import patched  # noqa: E402,F401\nfrom lint_checks.build import patch_floating_gap  # noqa: E402,F401\n",
+    "expect": "يُستورَد من الوحدة أسماؤها (‏`from lint_checks.build.patch_floating_gap import NAME`) لا هي",
     "why": "نقطةُ الدخول تستورد وحدةً بـ`from <حزمة> import <وحدة>`: ‏`patched` لا يرى حاملَ الاسم. [TST-04]"
   },
   {
     "id": "tst04-entry-manual-import",
     "file": "tests/static/lint_patchers.py",
     "old": "from lint_checks.core import patched  # noqa: E402,F401\n",
-    "new": "from lint_checks.core import patched  # noqa: E402,F401\nimport lint_checks.product  # noqa: E402,F401\n",
-    "expect": "‏`import lint_checks.product` — الوحداتُ تُكتشَف وحدَها",
+    "new": "from lint_checks.core import patched  # noqa: E402,F401\nimport lint_checks.build.patch_floating_gap  # noqa: E402,F401\n",
+    "expect": "‏`import lint_checks.build.patch_floating_gap` — الوحداتُ تُكتشَف وحدَها",
     "why": "سطرُ استيرادٍ يدويٌّ لوحدة: قائمةٌ ثانيةٌ بجانب الشجرة تنجرف عنها. [TST-04]",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
@@ -4777,7 +4777,7 @@
     "file": "tests/static/lint_patchers.py",
     "old": "        up = \" --require-upstream\" if \"--require-upstream\" in g.split() else \"\"",
     "new": "        up = \"\"",
-    "expect": "br09-upstream-drift: حارسُه «python tests/static/lint_patchers.py --require-upstream --module langpack»",
+    "expect": "br09-upstream-drift: حارسُه «python tests/static/lint_patchers.py --require-upstream --module build.mihrab_ar_supplement_json»",
     "why": "‏`--require-upstream` يسقط من الحارس المتوقَّع: مُصابُ requires على ملفٍّ مودَعٍ يُطلَب بلا المنبع فيُحمِّر mutation.mjs. [TST-04]",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"

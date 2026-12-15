@@ -79,7 +79,7 @@ test("أمرُ الحارس: سكربتٌ غيرُ ملفّه (‏--module) يخ
 
 test("guardScript: أوّلُ ملفِّ شيفرةٍ في الأمر، لا المفسّرُ ولا قيمةُ متغيّر", () => {
   const rows = [
-    ["python tests/static/lint_patchers.py --module langpack", "tests/static/lint_patchers.py"],
+    ["python tests/static/lint_patchers.py --module build.patch_floating_gap", "tests/static/lint_patchers.py"],
     ["python tests/static/lint_patchers.py --require-upstream", "tests/static/lint_patchers.py"],
     ["node tests/meta/changed.test.mjs", "tests/meta/changed.test.mjs"],
     ["MIHRAB_X=a.py python tests/t/g.py", "tests/t/g.py"],

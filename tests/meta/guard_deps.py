@@ -4,7 +4,7 @@
     python tests/meta/guard_deps.py <guardFile>...   ⇒ JSON: {guardFile: [مساراتٌ نسبيّةٌ مرتَّبة]}
 
 يقرأ `import` بـ`modulefinder` (يتبع الاستيرادَ داخل الدوالّ أيضًا) على مسار بحثٍ أوّلُه مجلّدُ الحارس — أو،
-إن كان داخل حزمة، أوّلُ مجلّدٍ فوقها ليس حزمة (‏`tests/static/lint_checks/langpack.py` ⇒ `tests/static`،
+إن كان داخل حزمة، أوّلُ مجلّدٍ فوقها ليس حزمة (‏`tests/static/lint_checks/build/patch_floating_gap.py` ⇒ `tests/static`،
 فيُحَلّ `from lint_checks.core import …` كما يحلّه L0، ويُعَدّ `__init__.py` كلِّ حزمةٍ بينهما) — ثمّ `SEARCH`،
 ثمّ الجذر، ومجلّدُ الحارس أخيرًا إن كان حزمة (لسكربتٍ يستورد جارَه). هذه مواضعُ ما تضعه حرّاسُنا في `sys.path`.
 وما يكتشفه حارسٌ بمشي شجرة (‏`DISCOVERS`: وحداتُ فحوص L0) يُعَدّ كلُّه لمن يحمّله، مباشرةً أو بوسيط.

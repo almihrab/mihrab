@@ -1,0 +1,32 @@
+[
+  {
+    "id": "l05-docs-origin-hardcoded",
+    "guardFile": "tests/static/lint_checks/product_overrides/product_json.py",
+    "guard": "python tests/static/lint_patchers.py --module product_overrides.product_json",
+    "file": "product-overrides/product.json",
+    "old": "  \"documentationUrl\": \"@@site@@docs/\",\n  \"keyboardShortcutsUrlWin\": \"@@site@@keyboard/\",\n  \"keyboardShortcutsUrlLinux\": \"@@site@@keyboard/\",\n  \"keyboardShortcutsUrlMac\": \"@@site@@keyboard/\",\n",
+    "new": "  \"documentationUrl\": \"https://old-host.invalid/docs/\",\n  \"keyboardShortcutsUrlWin\": \"https://old-host.invalid/keyboard/\",\n  \"keyboardShortcutsUrlLinux\": \"https://old-host.invalid/keyboard/\",\n  \"keyboardShortcutsUrlMac\": \"https://old-host.invalid/keyboard/\",\n",
+    "expect": "تبدأ بأصل الموقع",
+    "why": "[L0-5] روابطُ القائمة مكتوبةٌ على مضيفٍ ثابت لا على أصل الموقع (كما كانت على المضيف السابق): فحصُ «لا 404» لا يطابق شيئًا فيخضرّ على العدم."
+  },
+  {
+    "id": "l05-docs-url-dead",
+    "guardFile": "tests/static/lint_checks/product_overrides/product_json.py",
+    "guard": "python tests/static/lint_patchers.py --module product_overrides.product_json",
+    "file": "product-overrides/product.json",
+    "old": "\"documentationUrl\": \"@@site@@docs/\",",
+    "new": "\"documentationUrl\": \"@@site@@documentation/\",",
+    "expect": "رابطٌ ميّت في القائمة",
+    "why": "[L0-5] رابطُ «التوثيق» في القائمة يشير إلى صفحةٍ لا يولّدها الموقع: 404 من داخل محراب."
+  },
+  {
+    "id": "split-gen-writes-unseen",
+    "guardFile": "tests/static/lint_checks/product_overrides/product_json.py",
+    "guard": "python tests/static/lint_patchers.py --module product_overrides.product_json",
+    "file": "site/build.py",
+    "old": "    write(os.path.join(OUT, \"download\", \"index.html\"), build_download())",
+    "new": "    write(os.path.join(OUT, \"download\" , \"index.html\"), build_download())",
+    "expect": "لم تجد docs وdownload",
+    "why": "قراءةُ الصفحات المولَّدة في lint_patchers: صيغةُ write(...) تنجرف فيقيس التعبيرُ الهواء — والصفحةُ نفسُها تُبنى سليمة."
+  }
+]
