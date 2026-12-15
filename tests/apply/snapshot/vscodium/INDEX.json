@@ -27,6 +27,8 @@
   "extensions/github-authentication/src/githubServer.ts",
   "extensions/json-language-features/client/src/node/jsonClientMain.ts",
   "extensions/microsoft-authentication/src/node/loopbackTemplate.ts",
+  "extensions/npm/package.json",
+  "extensions/npm/src/features/packageJSONContribution.ts",
   "extensions/typescript-language-features/package.json",
   "extensions/typescript-language-features/src/configuration/configuration.ts",
   "extensions/typescript-language-features/src/tsServer/spawner.ts",
