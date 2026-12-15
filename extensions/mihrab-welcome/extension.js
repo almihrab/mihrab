@@ -15,6 +15,7 @@ const { HelpPanel, OPEN_CMD: OPEN_HELP_CMD } = require("./help-panel.js");
 // [WEB-06] قارئُ القرص خارجَ `help-panel.js` كي تبقى تلك الوحدةُ صالحةً لحزمة المتصفّح.
 const { nodeReader } = require("./help-data-node.js");
 const releaseNotice = require("./release-notice.js");
+const { openTour } = require("./open-tour.js");
 const terminalNotice = require("./terminal-notice.js");
 const { activateTerminalNotice } = terminalNotice;
 const diffNotice = require("./diff-notice.js");
@@ -65,9 +66,6 @@ const MIN_SESSIONS_BEFORE_ASK = 2;
 // معرّف الامتداد الاحتياطيّ إن غابت هوية التشغيل (publisher.name — يطابق package.json).
 const DEFAULT_EXTENSION_ID = "mihrab.mihrab-welcome";
 
-// أمر النواة لفتح جولة، ووسيط «لا عمود جانبيّ» (تُملأ منطقة المحرّر الرئيسة).
-const OPEN_WALKTHROUGH_CMD = "workbench.action.openWalkthrough";
-
 /** يفتح جولة الترحيب مرّة واحدة على هذا الملفّ الشخصيّ (أوّل إقلاع بعد التثبيت). */
 async function maybeShowWelcome(context) {
   if (context.globalState.get(WELCOME_SHOWN_KEY)) return;
@@ -76,7 +74,7 @@ async function maybeShowWelcome(context) {
   const fullId = (ext && ext.id ? ext.id : DEFAULT_EXTENSION_ID) +
     WALKTHROUGH_ID_SEP + WALKTHROUGH_LOCAL_ID;
   try {
-    await vscode.commands.executeCommand(OPEN_WALKTHROUGH_CMD, fullId, false);
+    await openTour(vscode, fullId);
     // نسِم «عُرِضت» فقط بعد نجاح الفتح: فشلٌ عابر (الجولة لم تُسجَّل بعدُ) يُعيد المحاولة
     // في الإقلاع التالي بدل إخماد الجولة أبدًا — وهو ذات العطل الأصليّ المُبلَّغ. [M2]
     await context.globalState.update(WELCOME_SHOWN_KEY, true);

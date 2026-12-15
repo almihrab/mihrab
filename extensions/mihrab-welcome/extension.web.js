@@ -34,6 +34,7 @@ const bidiDecorate = require("./bidi-decorate.js");
 const clipboard = require("./clipboard-safety.js");
 const { activateNameGuard } = require("./name-guard.js");
 const diffNotice = require("./diff-notice.js");
+const { openTour } = require("./open-tour.js");
 // [AC-01] لونُ التطبيق: إعداداتٌ وحسابٌ نقيّ — يعمل في المتصفّح كما على المكتب.
 const { activateAccent } = require("./accent-color.js");
 const { activateDiffNotice } = diffNotice;
@@ -52,7 +53,6 @@ const COPY_SAFE_CMD = clipboard.COPY_SAFE_CMD;
 const STRIP_ISO_CMD = clipboard.STRIP_ISO_CMD;
 const SHOW_DIFF_NOTICE_CMD = diffNotice.SHOW_AGAIN_CMD;
 const SHOW_PROBLEMS_CMD = "workbench.actions.view.problems";
-const OPEN_WALKTHROUGH_CMD = "workbench.action.openWalkthrough";
 
 /** جولةُ المتصفّح — حيث لا تشغيلَ ولا قرص. */
 const WEB_WALKTHROUGH_LOCAL_ID = "mihrab.web";
@@ -148,7 +148,7 @@ async function maybeShowWelcome(context) {
   const fullId = (ext && ext.id ? ext.id : DEFAULT_EXTENSION_ID) +
     WALKTHROUGH_ID_SEP + WEB_WALKTHROUGH_LOCAL_ID;
   try {
-    await vscode.commands.executeCommand(OPEN_WALKTHROUGH_CMD, fullId, false);
+    await openTour(vscode, fullId);
     await context.globalState.update(WELCOME_SHOWN_KEY, true);
   } catch {
     /* الجولةُ تحسينيّةٌ: فشلُها لا يُفشِل التنشيط ولا يُسجَّل معروضًا */

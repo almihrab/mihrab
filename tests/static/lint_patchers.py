@@ -5495,8 +5495,8 @@ def _welcome_ext():
     # (١ب) الفتح التلقائيّ للجولة يعتمد على تنشيط عند اكتمال الإقلاع؛ بدونه لا تظهر لمستخدم عائد.
     assert "onStartupFinished" in pkg.get("activationEvents", []), \
         "activationEvents لا يحوي onStartupFinished — الجولة لن تُفتَح تلقائيًّا أوّل مرّة"
-    assert "maybeShowWelcome" in js and "openWalkthrough" in js, \
-        "لا منطق فتح تلقائيّ للجولة (maybeShowWelcome/openWalkthrough) في نقطة الدخول"
+    assert "maybeShowWelcome" in js and "openTour" in js, \
+        "لا منطق فتح تلقائيّ للجولة (maybeShowWelcome/openTour) في نقطة الدخول"
 
     import re as _re
     # (١ب٢) كلّ أمرٍ معلَنٍ مُسجَّل — أمرٌ يُعلَن في مانيفست
