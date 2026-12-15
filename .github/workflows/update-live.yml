@@ -1,0 +1,118 @@
+# محدِّثُ ويندوز في نسخةٍ مثبَّتة، حيًّا على x64 وarm64 [UPD-05].
+#
+# يثبّت مثبِّتَ إصدارٍ منشور (‏from) بصمت، ويقيس فيه لوحةَ الأوامر، ثمّ يوجّهه إلى تغذيةٍ محلّيّةٍ تشير إلى
+# مثبِّتِ إصدارٍ منشورٍ آخر (‏to) على GitHub، وينتظر زرَّ «تحديث» فيضغطه، ويتحقّق أنّ النسخة صارت برقم to
+# وأقلعت. المِسطرةُ كلُّها في tests/runtime/update.live.mjs؛ وهذا السيرُ يختار المثبِّتَين وبصمتَيهما ويشغّله.
+#
+# ‏arm64 على ‎windows-11-arm‎: لا جهازَ arm64 عندنا، وعدّاءُ GitHub هذا مجّانيٌّ للمستودعات العامّة.
+#
+# ‏**الاتّجاهُ الافتراضيُّ نزول:** ‏to هو الإصدارُ المنشورُ قبل from، والتغذيةُ تعلن رقمًا أعلى منهما (المجسّ).
+# لأنّ أوّلَ إصدارٍ فيه المحدِّث هو أحدثُها اليوم (‏1.143.18359): إصدارٌ أقدمُ لا محدِّثَ فيه يُختبر. فالمثبِّتُ الذي
+# يُجري التبديلَ هنا هو الأقدم، لا الأحدثُ كما عند المستخدمين. وحين يُنشر إصداران فيهما المحدِّث يُشغَّل يدويًّا
+# بـfrom الأقدم وto الأحدث، وهو مسارُ المستخدم الحقيقيّ.
+#
+# متى يجري: يدويًّا، أو على طلبٍ يغيّر المجسَّ أو هذا السير. لا على كلّ طلب: التنزيلُ والتثبيتُ والانتظارُ دقائق.
+name: المحدِّث — اختبارٌ حيّ
+
+on:
+  workflow_dispatch:
+    inputs:
+      from:
+        description: 'الإصدارُ المثبَّت أوّلًا (مثل 1.143.18359)؛ فارغًا = رقمُ site/data/releases.json'
+        required: false
+        type: string
+      to:
+        description: 'الإصدارُ الذي يُحدَّث إليه (منشورٌ، ومثبِّتُه حقيقيّ)؛ فارغًا = الإصدارُ المنشورُ قبل from'
+        required: false
+        type: string
+  pull_request:
+    paths:
+      - '.github/workflows/update-live.yml'
+      - 'tests/runtime/update.live.mjs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-live-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    # ‏`shell: bash` صراحةً ⇒ ‏`-eo pipefail`: فشلُ أمرٍ قبل أنبوبٍ لا يضيع.
+    shell: bash
+
+jobs:
+  live:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: ويندوز x64,   os: windows-2022,   arch: x64 }
+          - { name: ويندوز arm64, os: windows-11-arm, arch: arm64 }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          # معماريّةُ node هي معماريّةُ مسار التغذية في المجسّ: x64 مُحاكًى على عدّاء arm يجيب مسارًا لا تسأله النسخة.
+          architecture: ${{ matrix.arch }}
+
+      - name: اختيار الإصدارَين ومثبِّتَيهما
+        env:
+          FROM: ${{ inputs.from }}
+          TO: ${{ inputs.to }}
+        run: |
+          from="${FROM:-$(node -p 'require("./site/data/releases.json").version')}"
+          from="${from#v}"
+          # الإصدارُ المنشورُ قبل from: قائمةُ الإصدارات غيرِ التجريبيّة مرتّبةً بالنشر، بلا المسودّات.
+          if [[ -z "$TO" ]]; then
+            to="$(gh release list -R "$REPO" --exclude-drafts --exclude-pre-releases --limit 50 \
+                    --json tagName,publishedAt --jq 'sort_by(.publishedAt) | reverse | .[].tagName' \
+                  | sed 's/^v//' | awk -v f="$from" 'seen && !done { print; done = 1 } $0 == f { seen = 1 }')"
+          else
+            to="${TO#v}"
+          fi
+          [[ -n "$from" && -n "$to" ]] || { echo "::error::لا إصدارَين: from=$from to=$to"; exit 1; }
+          [[ "$from" != "$to" ]] || { echo "::error::from وto إصدارٌ واحد: $from"; exit 1; }
+          setup() { echo "Mihrab-$1-win-$ARCH-setup.exe"; }
+          digest() {
+            gh release view "v$1" -R "$REPO" --json assets \
+              --jq ".assets[] | select(.name == \"$(setup "$1")\") | .digest" | sed 's/^sha256://'
+          }
+          to_sha="$(digest "$to")"
+          [[ "$to_sha" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::لا بصمةَ لـ$(setup "$to") في v$to"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/dl"
+          gh release download "v$from" -R "$REPO" -p "$(setup "$from")" -D "$RUNNER_TEMP/dl"
+          from_sha="$(digest "$from")"
+          [[ "$from_sha" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::لا بصمةَ لـ$(setup "$from") في v$from"; exit 1; }
+          echo "$from_sha  $RUNNER_TEMP/dl/$(setup "$from")" | sha256sum -c -
+          {
+            echo "FROM_SETUP=$RUNNER_TEMP/dl/$(setup "$from")"
+            echo "TO_URL=https://github.com/$REPO/releases/download/v$to/$(setup "$to")"
+            echo "TO_SHA=$to_sha"
+            echo "TO_VERSION=$to"
+          } >> "$GITHUB_ENV"
+          echo "### $ARCH: $from ⇢ $to" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: المجسّ
+        run: |
+          node tests/runtime/update.live.mjs --setup "$FROM_SETUP" --to-url "$TO_URL" --to-sha "$TO_SHA" \
+            --expect-version "$TO_VERSION" --shots "$RUNNER_TEMP/shots"
+
+      - name: اللقطات
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: update-live-${{ matrix.arch }}
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
+          retention-days: 14

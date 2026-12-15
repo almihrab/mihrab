@@ -357,6 +357,7 @@ node tests/runtime/scm_input.live.mjs [--keep] [--port N] [--exe D:/…/Mihrab.e
 | `word_boundaries` | ‏9344 | ✅ | — |
 | `unicode_script_mixing` | ‏N=9338 لذراع الحماية، وN+1=9339 لذراع العَرَض | ✅ | ‏`MIHRAB_EXE` وحده |
 | `wrapping_strategy` | ‏N=9341، وN+1=9342 لشاهد الكناري | ✅ | — |
+| `update` | ‏N=9347 للتنقيح، وN+1=9348 للتغذية المحلّيّة | ✅ | ‏`--setup` (مثبِّتٌ يُثبَّت ثمّ يُزال) |
 
 المنافذُ الافتراضيّةُ متمايزةٌ فتُشغَّل المجسّاتُ معًا بلا `--port`، إلّا `scm_input` و`walkthrough_dir`
 (على 9335 كلاهما): يُعطى أحدُهما `--port`. ‏`print_export` لا يفتح منفذًا. وحارسٌ في
