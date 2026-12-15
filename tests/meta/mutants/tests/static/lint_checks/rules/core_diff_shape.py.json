@@ -1,0 +1,42 @@
+[
+  {
+    "id": "l02-diff-not-unified",
+    "guardFile": "tests/static/lint_checks/rules/core_diff_shape.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.core_diff_shape",
+    "file": "patches/core/010-editor-text-direction.patch",
+    "old": "diff --git a/src/vs/editor/browser/controller/mouseHandler.ts b/src/vs/editor/browser/controller/mouseHandler.ts\n",
+    "new": "Subject: [PATCH] editor text direction\ndiff --git a/src/vs/editor/browser/controller/mouseHandler.ts b/src/vs/editor/browser/controller/mouseHandler.ts\n",
+    "expect": "ليست diff موحَّدة",
+    "why": "[L0-2] رقعةُ منبعٍ بصيغة البريد (`git format-patch`) لا diff موحَّدة: يقرؤها `git apply` ويقرؤها L1 بلا رأسٍ مختلف، فلا يراها إلّا هذا الفحص."
+  },
+  {
+    "id": "l02-diff-outside-src",
+    "guardFile": "tests/static/lint_checks/rules/core_diff_shape.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.core_diff_shape",
+    "file": "patches/core/010-editor-text-direction.patch",
+    "old": "+++ b/src/vs/monaco.d.ts\n",
+    "new": "+++ b/vs/monaco.d.ts\n",
+    "expect": "تمسّ خارج src/",
+    "why": "[L0-2] رقعةُ منبعٍ تمسّ ملفًّا خارج src/: ما يُرفَع إلى المنبع مصدرُ المحرّر لا أدواتُه."
+  },
+  {
+    "id": "tst04-core-diff-pattern-blind",
+    "guardFile": "tests/static/lint_checks/rules/core_diff_shape.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.core_diff_shape",
+    "file": "tests/static/lint_checks/rules/core_diff_shape.py",
+    "old": "PATTERN = \"patches/core/*.patch\"",
+    "new": "PATTERN = \"patches/core/*.diff\"",
+    "expect": "يطابق أقلَّ من ملفّين",
+    "why": "[TST-04] نمطٌ لا يطابق رُقَعَ المنبع: القاعدةُ خضراءُ على لا ملفّ — شاهدُ العمى."
+  },
+  {
+    "id": "tst04-core-diff-shape-pattern-one-file",
+    "guardFile": "tests/static/lint_checks/rules/core_diff_shape.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.core_diff_shape",
+    "file": "tests/static/lint_checks/rules/core_diff_shape.py",
+    "old": "PATTERN = \"patches/core/*.patch\"",
+    "new": "PATTERN = \"patches/core/010-editor-text-direction.patc?\"",
+    "expect": "يطابق أقلَّ من ملفّين",
+    "why": "[TST-04] نمطٌ يطابق ملفًّا واحدًا: حدُّ الملفّين يُقاس تحت `--module` لا بعمى النمط وحده (‏`> 1` لا `> 0`)."
+  }
+]

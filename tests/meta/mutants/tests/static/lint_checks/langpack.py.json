@@ -171,26 +171,6 @@
     "why": "قراءةُ الصفحات المولَّدة في lint_patchers: صيغةُ write(...) تنجرف فيقيس التعبيرُ الهواء — والصفحةُ نفسُها تُبنى سليمة."
   },
   {
-    "id": "l05-glossary-forbidden-term",
-    "guardFile": "tests/static/lint_checks/langpack.py",
-    "guard": "python tests/static/lint_patchers.py --module langpack",
-    "file": "site/content/editing.md",
-    "old": "استعمل لوحة الأوامر واكتب «طيّ»",
-    "new": "استعمل لوحة الأوامر السريعة واكتب «طيّ»",
-    "expect": "مصطلحاتٌ خارج المسرد",
-    "why": "[L0-5] التوثيقُ يقول «لوحة الأوامر السريعة» والواجهةُ «لوحة الأوامر»: يُشكِّك القارئَ في فهمه."
-  },
-  {
-    "id": "l05-glossary-quoted-not-screen",
-    "guardFile": "tests/static/lint_checks/langpack.py",
-    "guard": "python tests/static/lint_patchers.py --module langpack",
-    "file": "site/content/editing.md",
-    "old": "استعمل لوحة الأوامر واكتب «طيّ»",
-    "new": "استعمل «لوحة الأوامر السريعة» واكتب «طيّ»",
-    "expect": "مصطلحاتٌ خارج المسرد",
-    "why": "[L0-5] لفظٌ ممنوعٌ بين «» وليس نصًّا على الشاشة: الاقتباسُ وحده لا يُعفيه."
-  },
-  {
     "id": "br09-l2-case-sensitive",
     "file": "tests/bundle/check_injected.py",
     "old": "_VSCODE_NAMED = re.compile(r\"(?i)\\bVS ?Code\\b|Visual Studio Code\")",

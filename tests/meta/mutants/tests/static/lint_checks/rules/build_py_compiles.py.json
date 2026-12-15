@@ -1,0 +1,32 @@
+[
+  {
+    "id": "tst04-build-py-syntax-error",
+    "guardFile": "tests/static/lint_checks/rules/build_py_compiles.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.build_py_compiles",
+    "file": "build/bake_nls_arabic.py",
+    "old": "import hashlib\n",
+    "new": "import hashlib(\n",
+    "expect": "build/bake_nls_arabic.py: SyntaxError",
+    "why": "[L0-1] ملفُّ بايثون في build/ بخطأٍ نحويّ: يُسقط البناءَ في منتصفه؛ والرسالةُ تسمّي الملفّ."
+  },
+  {
+    "id": "tst04-build-py-compiles-pattern-blind",
+    "guardFile": "tests/static/lint_checks/rules/build_py_compiles.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.build_py_compiles",
+    "file": "tests/static/lint_checks/rules/build_py_compiles.py",
+    "old": "PATTERN = \"build/*.py\"",
+    "new": "PATTERN = \"build/*.pyx\"",
+    "expect": "يطابق أقلَّ من ملفّين",
+    "why": "[TST-04] نمطٌ لا يطابق ملفّاتِ build/: القاعدةُ تمرّ خضراءَ على لا ملفّ — شاهدُ العمى."
+  },
+  {
+    "id": "tst04-build-py-compiles-pattern-one-file",
+    "guardFile": "tests/static/lint_checks/rules/build_py_compiles.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.build_py_compiles",
+    "file": "tests/static/lint_checks/rules/build_py_compiles.py",
+    "old": "PATTERN = \"build/*.py\"",
+    "new": "PATTERN = \"build/bake_nls_arabic.p?\"",
+    "expect": "يطابق أقلَّ من ملفّين",
+    "why": "[TST-04] نمطٌ يطابق ملفًّا واحدًا: حدُّ الملفّين يُقاس تحت `--module` لا بعمى النمط وحده (‏`> 1` لا `> 0`)."
+  }
+]

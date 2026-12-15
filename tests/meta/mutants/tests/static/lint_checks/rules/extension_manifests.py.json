@@ -1,0 +1,32 @@
+[
+  {
+    "id": "tst04-extension-manifest-json",
+    "guardFile": "tests/static/lint_checks/rules/extension_manifests.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.extension_manifests",
+    "file": "extensions/mihrab-themes/package.json",
+    "old": "  \"name\": \"mihrab-themes\",\n",
+    "new": "  \"name\": \"mihrab-themes\",,\n",
+    "expect": "extensions/mihrab-themes/package.json:",
+    "why": "[TST-04 · L0-4] حزمةُ امتدادٍ ليست JSON: يُسقط المحرّرُ الامتدادَ كلَّه بلا كلمة؛ والرسالةُ تسمّي الملفَّ."
+  },
+  {
+    "id": "tst04-extension-manifests-pattern-blind",
+    "guardFile": "tests/static/lint_checks/rules/extension_manifests.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.extension_manifests",
+    "file": "tests/static/lint_checks/rules/extension_manifests.py",
+    "old": "PATTERN = \"extensions/*/package.json\"",
+    "new": "PATTERN = \"extensions/*/package.json5\"",
+    "expect": "يطابق أقلَّ من ملفّين",
+    "why": "[TST-04] نمطٌ لا يطابق حزمَ الامتدادات: القاعدةُ تمرّ خضراءَ على لا ملفّ — شاهدُ العمى."
+  },
+  {
+    "id": "tst04-extension-manifests-pattern-one-file",
+    "guardFile": "tests/static/lint_checks/rules/extension_manifests.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.extension_manifests",
+    "file": "tests/static/lint_checks/rules/extension_manifests.py",
+    "old": "PATTERN = \"extensions/*/package.json\"",
+    "new": "PATTERN = \"extensions/mihrab-theme?/package.json\"",
+    "expect": "يطابق أقلَّ من ملفّين",
+    "why": "[TST-04] نمطٌ يطابق ملفًّا واحدًا: حدُّ الملفّين يُقاس تحت `--module` لا بعمى النمط وحده (‏`> 1` لا `> 0`)."
+  }
+]

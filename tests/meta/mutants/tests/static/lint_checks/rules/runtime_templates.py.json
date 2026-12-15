@@ -1,0 +1,72 @@
+[
+  {
+    "id": "l01-backtick-in-template-comment",
+    "guardFile": "tests/static/lint_checks/rules/runtime_templates.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.runtime_templates",
+    "file": "tests/runtime/harness.mjs",
+    "old": "// **نختار الأكبر مساحةً لا الأوّل في DOM.**",
+    "new": "// **نختار الأكبر مساحةً لا الأوّل في `DOM`.**",
+    "expect": "tests/runtime/harness.mjs:",
+    "why": "[TST-04 · L0-1] شاهدةٌ خلفيّة في تعليقٍ داخل قالب ‎evaluate(`…`)‎ تُنهي القالب فيسقط harness.mjs بـSyntaxError: الفخُّ الذي وقع مرّتين."
+  },
+  {
+    "id": "l01-single-escape-in-template",
+    "guardFile": "tests/static/lint_checks/rules/runtime_templates.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.runtime_templates",
+    "file": "tests/runtime/harness.mjs",
+    "old": "trim().split(/\\\\s+/).filter(Boolean).slice(0, 2)",
+    "new": "trim().split(/\\s+/).filter(Boolean).slice(0, 2)",
+    "expect": "هروبٌ بشرطةٍ واحدة داخل قالب نصّيّ",
+    "why": "[TST-04 · L0-1] ‏‎\\s‎ بشرطةٍ واحدة داخل القالب يصل الصفحةَ حرفَ s: ‏split شطر أسماءَ الأصناف على «s»، وهو ما وقع فعلًا."
+  },
+  {
+    "id": "tst04-template-comment-closes",
+    "guardFile": "tests/static/lint_checks/rules/runtime_templates.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.runtime_templates",
+    "file": "tests/runtime/harness.mjs",
+    "old": "// **نختار الأكبر مساحةً لا الأوّل في DOM.**",
+    "new": "// **نختار الأكبر مساحةً لا الأوّل في `DOM`, لا غيره.**",
+    "expect": "tests/runtime/harness.mjs:",
+    "why": "[TST-04 · L0-1] شاهدةٌ في تعليقٍ يتبعها فاصلة: لو أغلق سطرُ التعليق القالبَ عند الماسح لخرج التعليقُ وما بعده من المسح — وهي الفخُّ نفسُه الذي يُسقط الملفّ."
+  },
+  {
+    "id": "l01-backtick-in-rtl-spec",
+    "guardFile": "tests/static/lint_checks/rules/runtime_templates.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.runtime_templates",
+    "file": "tests/runtime/rtl.spec.mjs",
+    "old": "      const el = document.querySelector(\".suggest-input-container .native-edit-context,\"\n",
+    "new": "      // يُركَّز `el` قبل قياس الاتّجاه\n      const el = document.querySelector(\".suggest-input-container .native-edit-context,\"\n",
+    "expect": "tests/runtime/rtl.spec.mjs:",
+    "why": "[TST-04 · L0-1] الشاهدةُ في تعليقٍ داخل قالب ‎evaluate(`…`)‎ في rtl.spec.mjs: نصُّ الرسالة يحمل اسمَ الملفّ، فيثبت أنّ الفحصَ يمسح ملفًّا آخر في قائمته لا harness.mjs وحده."
+  },
+  {
+    "id": "tst04-template-close-comma",
+    "guardFile": "tests/static/lint_checks/rules/runtime_templates.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.runtime_templates",
+    "file": "tests/static/lint_checks/rules/runtime_templates.py",
+    "old": "CLOSE = re.compile(r\"`\\s*[),;]\")",
+    "new": "CLOSE = re.compile(r\"`\\s*[);]\")",
+    "expect": "tests/runtime/m6.live.mjs:",
+    "why": "[TST-04 · L0-1] قالبٌ يُمرَّر وسيطًا أوّلَ (‏evaluate(`…`, 30000)) لا يُغلَق بلا الفاصلة: يبقى الماسحُ «داخل القالب» فيحمّر تعليقاتٍ سليمةً بعده — الإنذارُ الكاذبُ الذي أبقى القاعدةَ على ثلاثة ملفّات."
+  },
+  {
+    "id": "tst04-template-pattern-blind",
+    "guardFile": "tests/static/lint_checks/rules/runtime_templates.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.runtime_templates",
+    "file": "tests/static/lint_checks/rules/runtime_templates.py",
+    "old": "PATTERN = \"tests/runtime/*.mjs\"",
+    "new": "PATTERN = \"tests/runtime/*.mjs.bak\"",
+    "expect": "يطابق أقلَّ من ملفّين",
+    "why": "[TST-04] نمطٌ لا يطابق شيئًا: القاعدةُ تمرّ خضراءَ على لا ملفّ — شاهدُ العمى."
+  },
+  {
+    "id": "tst04-template-pattern-one-file",
+    "guardFile": "tests/static/lint_checks/rules/runtime_templates.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.runtime_templates",
+    "file": "tests/static/lint_checks/rules/runtime_templates.py",
+    "old": "PATTERN = \"tests/runtime/*.mjs\"",
+    "new": "PATTERN = \"tests/runtime/harness.mj?\"",
+    "expect": "يطابق أقلَّ من ملفّين",
+    "why": "[TST-04] نمطٌ يطابق ملفًّا واحدًا: حدُّ الملفّين يُقاس تحت `--module` لا بعمى النمط وحده (‏`> 1` لا `> 0`)."
+  }
+]

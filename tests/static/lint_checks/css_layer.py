@@ -26,7 +26,8 @@ from lint_checks.core import BUILD, M, ROOT, _read, check, patched
 IDENTITY_CLASSES = M.IDENTITY_CLASSES
 
 
-@check("لقطة L1 مواكِبة لوسم المنبع المثبَّت (upstream.json)")
+@check("لقطة L1 مواكِبة لوسم المنبع المثبَّت (upstream.json)",
+       subject="tests/apply/snapshot/SNAPSHOT_TAG.txt", reads=["upstream.json"])
 def _snapshot_matches_upstream():
     # يُغلق حلقيّة L1-في-CI: لو رُقِّي المنبع دون refresh_snapshot، يصير الفحص على لقطة
     # قديمة بلا معنى. نُلزِم أنّ وسم اللقطة = وسم upstream.json (وإلّا: حدِّث اللقطة).
@@ -43,10 +44,12 @@ def _snapshot_matches_upstream():
             snap_tag = line.split("tag:", 1)[1].strip()
             break
     assert snap_tag == up_tag, (
-        f"لقطة L1 ({snap_tag}) ≠ وسم المنبع ({up_tag}) — شغّل refresh_snapshot.py بعد ترقية المنبع")
+        f"لقطة L1 ({snap_tag}) ≠ وسم المنبع ({up_tag}) — شغّل `python tests/apply/refresh_snapshot.py` بعد ترقية المنبع؛ "
+        "لا تحرّر SNAPSHOT_TAG.txt باليد: يخضرّ الفحصُ واللقطةُ قديمة")
 
 
-@check("mihrab-rtl.css: أقواس متوازنة وكلّ قاعدة مقصورة على [dir=rtl]")
+@check("mihrab-rtl.css: أقواس متوازنة وكلّ قاعدة مقصورة على [dir=rtl]",
+       subject="patches/mihrab-rtl.css", reads=["patches/manifest.py"])
 def _css_lint():
     css_path = os.path.join(ROOT, M.CSS_PATCH)
     text = _read(css_path)
@@ -89,7 +92,8 @@ def _css_lint():
             f"صنفُ هويّةٍ «{idc}» عاد إلى {M.CSS_PATCH} — مكانُه {M.IDENTITY_CSS} [VA-05]")
 
 
-@check("محرّرُ الدمج [SC-02]: انعكاسُ اللوحات مقبولٌ عن قياس — فلا قاعدةَ تردُّه بيدٍ")
+@check("محرّرُ الدمج [SC-02]: انعكاسُ اللوحات مقبولٌ عن قياس — فلا قاعدةَ تردُّه بيدٍ",
+       subject="patches/mihrab-rtl.css")
 def _merge_editor_not_flipped_back():
     """يحرس القرارَ التاسع في `docs/rtl/typography-decisions.md` **ساكنًا**.
 
@@ -131,7 +135,8 @@ def _merge_editor_not_flipped_back():
                 "فالموضعُ زائدٌ عن الاسم). إن كان معك قياسٌ ينقضه فانقض القرارَ في الوثيقة أوّلًا.")
 
 
-@check("mihrab-identity.css [VA-05]: هويّةٌ خالصةٌ — أصنافُنا وحدَها وبلا خاصّيّةٍ اتّجاهيّة")
+@check("mihrab-identity.css [VA-05]: هويّةٌ خالصةٌ — أصنافُنا وحدَها وبلا خاصّيّةٍ اتّجاهيّة",
+       subject="patches/mihrab-identity.css", reads=["patches/manifest.py"])
 def _identity_css_lint():
     """يحرس **الحدَّين** اللذين يجعلان فصلَ الورقتين صادقًا لا محاسبيًّا.
 
@@ -299,7 +304,8 @@ def _sessions_identity_wired(base, inj):
             f"شاهدُ L2 على ورقة نافذة الوكلاء («{probe}») سقط من check_injected.py — لا دليلَ على وصولها [VA-05]")
 
 
-@check("ورقة الهويّة [VA-05]: محقونةٌ في مسار البناء كلِّه — لا ملفًّا يتيمًا")
+@check("ورقة الهويّة [VA-05]: محقونةٌ في مسار البناء كلِّه — لا ملفًّا يتيمًا",
+       subject="build/patch_workbench_rtl.py", reads=["patches/mihrab-identity.css", "patches/apply.py", "build/patch_sessions_identity.py", "tests/apply/snapshot/src/vs/sessions/browser/workbench.ts", "tests/bundle/check_injected.py", "patches/manifest.py"])
 def _identity_css_wired():
     """ملفٌّ مُنشأٌ ولا يُنسَخ ولا يُستورَد **أسوأُ من عدمه**: يُقرأ في المستودع كأنّه يعمل.
 
@@ -568,7 +574,8 @@ def _directional_violation(prop, value):
     return None
 
 
-@check("mihrab-glass.css: كلُّ قاعدةٍ خلف بوّابة الزجاج المنبعيّة وسمتَي محراب، وبلا اتّجاه")
+@check("mihrab-glass.css: كلُّ قاعدةٍ خلف بوّابة الزجاج المنبعيّة وسمتَي محراب، وبلا اتّجاه",
+       subject="patches/mihrab-glass.css", reads=["extensions/mihrab-themes/package.json", "extensions/mihrab-welcome/package.json", "patches/manifest.py"])
 def _glass_css_lint():
     """يحرس ما يجعل الزجاجَ آمنًا: أنّه **لا يظهر إلّا حيث قرّر المنبعُ أنّ الزجاجَ ممكن**.
 
@@ -828,7 +835,8 @@ def _split_top_commas(value):
     return out + [cur.strip()] if cur.strip() else out
 
 
-@check("mihrab-glass.css: القشرةُ توهّجاتٌ وحدَها — لا بلاطةَ زخرفةٍ تقطعها الفجواتُ أسهمًا")
+@check("mihrab-glass.css: القشرةُ توهّجاتٌ وحدَها — لا بلاطةَ زخرفةٍ تقطعها الفجواتُ أسهمًا",
+       subject="patches/mihrab-glass.css")
 def _glass_shell_no_tile():
     """فجوةُ ‎10px‎ (القسم 2) أضيقُ من أيّ بلاطةٍ تُرسَم على القشرة: لا يظهر منها في الفجوة إلّا طرفٌ مقصوص.
     كانت زخرفةٌ نجميّةٌ ‎48px‎ تبدو أسهمًا ومقابضَ سحب، ثمّ حُصرت في إطار النافذة فانتقلت الأسهمُ إلى حافّتَيها
@@ -868,7 +876,8 @@ def _glass_shell_no_tile():
 _MENU_FG_DEFAULT = {"vs-dark": "#F0F0F0"}
 
 
-@check("mihrab-glass.css: قاعدةُ القوائم على حاوياتها الأربع، ومضيفُ الظلّ مجرّدًا بلا :has() ولا :host")
+@check("mihrab-glass.css: قاعدةُ القوائم على حاوياتها الأربع، ومضيفُ الظلّ مجرّدًا بلا :has() ولا :host",
+       subject="patches/mihrab-glass.css")
 def _glass_menu_hosts():
     """متغيّراتُ القوائم تعبر حدَّ الظلّ بالوراثة من المضيف — فالمضيفُ يُطابَق **مجرّدًا**: القائمةُ داخل ظلّه لا في
     ذرّيّته، و`:has(.monaco-menu-container)` لا يرى داخل الظلّ فلا يطابق أبدًا (سقط بها زجاجُ قائمة سياق المحرّر
@@ -923,7 +932,8 @@ def _glass_menu_hosts():
         f"حافّةُ البند تحت الفأرة: {hv_tails} — يجب أن تُخفى عن البند الذي تحت المؤشّر وحده (‏.focused:hover) في القائمتين")
 
 
-@check("mihrab-glass.css: نصُّ القوائم الزجاجيّة واختصاراتُها ‎≥4.5:1‎، وحافّةُ التحديد ‎≥3:1‎، فوق المحرّر والقشرة والتوهّج حتّى أدنى شفافيّة")
+@check("mihrab-glass.css: نصُّ القوائم الزجاجيّة واختصاراتُها ‎≥4.5:1‎، وحافّةُ التحديد ‎≥3:1‎، فوق المحرّر والقشرة والتوهّج حتّى أدنى شفافيّة",
+       subject="patches/mihrab-glass.css", reads=["extensions/mihrab-themes/themes/mihrab-dark-color-theme.json", "extensions/mihrab-themes/themes/mihrab-light-color-theme.json", "extensions/mihrab-themes/package.json", "build/patch_menu_tokens.py", "patches/manifest.py"])
 def _glass_menu_contrast(over=None, floor=None):
     """القائمةُ (القسم ٦) زجاجٌ مصبوغٌ بلون التمييز بكثافة «إعدادِ المستخدم ناقصَ عشر نقاط» — فوق ما يقع خلفها:
     المحرّرُ غالبًا، والقشرةُ وذروةُ توهّجها أحيانًا (قائمةُ شريط القوائم، وقائمةُ السياق قرب الحافّة). والإعدادُ
@@ -1005,7 +1015,8 @@ def _glass_menu_contrast(over=None, floor=None):
     assert not bad, f"{len(bad)} حالة لحافّة التحديد دون ‎3:1‎ — أدناها: " + " · ".join(bad[:3])
 
 
-@check("mihrab-glass.css: نصُّ لوحة الأوامر والإشعارات ‎≥4.5:1‎ فوق المحرّر والقشرة والتوهّج حتّى أدنى شفافيّة")
+@check("mihrab-glass.css: نصُّ لوحة الأوامر والإشعارات ‎≥4.5:1‎ فوق المحرّر والقشرة والتوهّج حتّى أدنى شفافيّة",
+       subject="patches/mihrab-glass.css", reads=["extensions/mihrab-themes/themes/mihrab-dark-color-theme.json", "extensions/mihrab-themes/themes/mihrab-light-color-theme.json", "extensions/mihrab-themes/package.json", "patches/manifest.py"])
 def _glass_popup_contrast(over=None, floor=None):
     """لوحةُ الأوامر والإشعاراتُ (القسم ١٠) بكثافة «إعدادِ المستخدم ناقصَ عشر نقاط»: الإعدادُ ينزل إلى ‎50%‎ فهي إلى ‎40%‎
     (مراجعةُ الاختبارات: لم يكن يقيسها حارس). ألوانُها كما يشتقّها المنبع: ‏quickInput.*/notifications.* ← ‏editorWidget.* ← ‏foreground."""
@@ -1045,7 +1056,8 @@ def _glass_popup_contrast(over=None, floor=None):
     assert not bad, f"{len(bad)} حالة دون ‎4.5:1‎ — أدناها: " + " · ".join(bad[:3])
 
 
-@check("mihrab-glass.css: تباين AA للنصّ فوق الزجاج عند ذروة التوهّج — لا فوق القشرة الهادئة")
+@check("mihrab-glass.css: تباين AA للنصّ فوق الزجاج عند ذروة التوهّج — لا فوق القشرة الهادئة",
+       subject="patches/mihrab-glass.css", reads=["extensions/mihrab-themes/themes/mihrab-dark-color-theme.json", "extensions/mihrab-themes/themes/mihrab-light-color-theme.json", "extensions/mihrab-themes/package.json", "patches/manifest.py"])
 def _glass_contrast(over=None):
     """يحسب ما يراه القارئ فعلًا، طبقةً فوق طبقة كما يرسمها المتصفّح:
 
@@ -1116,7 +1128,8 @@ def _glass_contrast(over=None):
                                 f"gen_themes.py أو خفّف اللمعةَ أو ارفع --mihrab-glass-tint-base في {M.GLASS_CSS}")
 
 
-@check("[AC-05] نافذةٌ يُرى ما خلفها: القشرةُ وحدها تشفّ، والبطاقاتُ والقوائمُ ولوحةُ الأوامر تُقرأ ‎≥4.5:1‎ فوق الأسود والأبيض")
+@check("[AC-05] نافذةٌ يُرى ما خلفها: القشرةُ وحدها تشفّ، والبطاقاتُ والقوائمُ ولوحةُ الأوامر تُقرأ ‎≥4.5:1‎ فوق الأسود والأبيض",
+       subject="patches/mihrab-glass.css", reads=["build/patch_window_backdrop.py", "extensions/mihrab-welcome/package.json", "tests/bundle/check_injected.py", "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json", "extensions/mihrab-themes/themes/mihrab-light-color-theme.json", "extensions/mihrab-themes/package.json", "build/patch_menu_tokens.py", "patches/manifest.py"])
 def _glass_window_backdrop():
     """على ويندوز تُنشأ النافذةُ شفّافة (‏build/patch_window_backdrop.py) فيقع خلف القشرة ما لا نعرفه: صورةٌ، أو مستندٌ أبيض،
     أو نافذةٌ أخرى. فتشفّ القشرةُ وحدها بقدر ‏--mihrab-window-shell، وتُحمى الأسطحُ بكثافةٍ دنيا. وهنا: ‏(١) الرقعةُ تُعلِم
@@ -1288,7 +1301,8 @@ def _glass_window_backdrop():
                                              f"قوائمُ ‎{floors['القوائم'][0]:.0%}‎، لوحةُ الأوامر ‎{floors['لوحة الأوامر'][0]:.0%}‎: {e}") from None
 
 
-@check("[AC-01] لونُ التطبيق: نموذجُ الامتداد نموذجُ حرّاس الزجاج بقيمه، وألوانُه السبعة تجتازها بالنموذجين معًا")
+@check("[AC-01] لونُ التطبيق: نموذجُ الامتداد نموذجُ حرّاس الزجاج بقيمه، وألوانُه السبعة تجتازها بالنموذجين معًا",
+       subject="extensions/mihrab-welcome/accent-color.js", reads=["patches/mihrab-glass.css", "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json", "extensions/mihrab-themes/themes/mihrab-light-color-theme.json", "extensions/mihrab-themes/package.json", "build/patch_menu_tokens.py", "patches/manifest.py"])
 def _accent_model():
     """لونُ التطبيق يكتب ‏focusBorder، ومنه يُشتقّ التوهّجُ وصبغةُ القوائم وحبّةُ التبويب — فكلُّ لونٍ يعرضه يجب أن يجتاز
     حرّاسَ الزجاج الثلاثة كما يجتازها الفيروزيّ. والامتدادُ يقرّب اللونَ المخصَّص بنموذجٍ منقولٍ عنها (‏MODEL في
@@ -1406,7 +1420,8 @@ def _accent_model():
     assert not bad, f"نموذجُ الامتداد يقيس غيرَ ما تقيسه الحرّاس (لون، حارس، أدنى الامتداد، أدنى L0، …): {bad[:3]}"
 
 
-@check("[AC-03] إطارُ البطاقة يُميّزها ‎≥1.3:1‎ عن القشرة وعن نفسِها في السمتين عند كلّ كثافة — لا تذوب بلا توهّج")
+@check("[AC-03] إطارُ البطاقة يُميّزها ‎≥1.3:1‎ عن القشرة وعن نفسِها في السمتين عند كلّ كثافة — لا تذوب بلا توهّج",
+       subject="patches/mihrab-glass.css", reads=["extensions/mihrab-themes/themes/mihrab-dark-color-theme.json", "extensions/mihrab-themes/themes/mihrab-light-color-theme.json", "extensions/mihrab-themes/package.json", "patches/manifest.py"])
 def _glass_card_ring():
     """بلا توهّجٍ (‏glowStrength ‏0) أو بزجاجٍ أشفّ لا يُميّز البطاقةَ عن القشرة إلّا إطارُها: البطاقةُ عن قشرتها ‎1.02–1.07:1‎.
     يُقرأ الإطارُ من الورقة لكلّ سمة (لونُ سمةٍ بنسبة: التعريفُ العامّ، وما تتجاوزه قاعدةُ السمة — آخرُها يغلب كما في
@@ -1438,7 +1453,8 @@ def _glass_card_ring():
                                       f"{r:.2f}:1 < 1.3 — تذوب البطاقةُ بلا توهّج")
 
 
-@check("[AC-03/04] مظهرُ الزجاج: عند كلّ كثافةٍ وقوّة توهّج، التوهّجُ الذي يكتبه الامتدادُ يجتاز الحرّاسَ وأقوى منه يرسب")
+@check("[AC-03/04] مظهرُ الزجاج: عند كلّ كثافةٍ وقوّة توهّج، التوهّجُ الذي يكتبه الامتدادُ يجتاز الحرّاسَ وأقوى منه يرسب",
+       subject="extensions/mihrab-welcome/accent-color.js", reads=["patches/mihrab-glass.css", "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json", "extensions/mihrab-themes/themes/mihrab-light-color-theme.json", "extensions/mihrab-themes/package.json", "build/patch_menu_tokens.py", "patches/manifest.py"])
 def _accent_look():
     """كثافةُ الزجاج تنزل حتّى ‎15%‎ (‏modernUIFrostedGlassOpacity ‏50)، فيظهر التوهّجُ من خلف البطاقات. الامتدادُ يكتب لكلّ
     لونٍ وسمةٍ أقوى توهّجٍ لا يرسب ما دونه (نسبةٌ ‏‎0–100‎ — المنبعُ يرسم الشفافيّةَ بمنزلتين، فهي المستوياتُ المرسومة) في
@@ -1518,7 +1534,8 @@ def _accent_look():
                 f"احتياطُ الورقة بلا امتداد: «{it['id']}» عند كثافة {op} وتوهّجٍ {k}% يرسب — اخفض معامل --mihrab-glow-color")
 
 
-@check("mihrab-glass.css: لا سياقَ تكديسٍ على اللوحات ولا فيها — ما يطفو منها لا يُحبَس خلف المحرّر")
+@check("mihrab-glass.css: لا سياقَ تكديسٍ على اللوحات ولا فيها — ما يطفو منها لا يُحبَس خلف المحرّر",
+       subject="patches/mihrab-glass.css")
 def _glass_no_stacking_context():
     """سياقُ تكديسٍ على اللوحة **أو على أيّ سليلٍ لها** يحبس ما يطفو منه (قائمةُ الإكمال في صندوق الالتزام،
     والقوائمُ المنسدلة) فيظهر **خلف** المحرّر — حدث فعلًا مع `isolation: isolate`. فلا خاصّيّةَ تُنشئ سياقًا
@@ -1548,7 +1565,8 @@ def _glass_no_stacking_context():
                     "يُنشئ سياقَ تكديسٍ يحبس ما يطفو منه خلف المحرّر")
 
 
-@check("mihrab-glass.css: طبقةُ الزجاج تحت المحتوى بترتيب الرسم — تموِّه بلا سياق تكديس")
+@check("mihrab-glass.css: طبقةُ الزجاج تحت المحتوى بترتيب الرسم — تموِّه بلا سياق تكديس",
+       subject="patches/mihrab-glass.css")
 def _glass_layer_paint_order():
     """بلا سياق تكديسٍ على اللوحة، طبقةٌ بـ`z-index` سالبٍ تسقط إلى سياق الشبكة فلا يموّه Chromium ما خلفها
     (قِيس: الزخرفةُ حادّةٌ خلف اللوحة). فالطبقةُ ‏`z-index: auto` وأبناءُ اللوحة المباشرون مموضَعون نسبيًّا."""
@@ -1574,7 +1592,8 @@ def _glass_layer_paint_order():
                 f"المحتوى نفسُه مموضَعٌ («{p[-60:]}») — ينزل شريطُ التقدّم داخل القائمة")
 
 
-@check("سمتا الزجاج: التبويبُ النشطُ حبّةٌ تُرى ونصُّ التبويبات مقروء")
+@check("سمتا الزجاج: التبويبُ النشطُ حبّةٌ تُرى ونصُّ التبويبات مقروء",
+       subject="extensions/mihrab-themes/gen_themes.py", reads=["extensions/mihrab-themes/themes/mihrab-dark-color-theme.json", "extensions/mihrab-themes/themes/mihrab-light-color-theme.json", "patches/mihrab-glass.css", "patches/manifest.py"])
 def _glass_tabs_readable(over=None):
     """الحبّةُ النشطةُ بلون المحرّر حرفًا كانت نصًّا عائمًا لا زرًّا في الداكنة (مراجعةُ التجربة): تتميّز عن شريط
     التبويبات ‎≥1.3:1‎ ولها حافّةٌ بلون التمييز في الورقة، ونصُّها ونصُّ غيرِ النشطة ‎≥4.5:1‎."""
@@ -1606,7 +1625,8 @@ def _glass_tabs_readable(over=None):
             assert r >= AA_NON_TEXT, f"{fn}: حافّةُ الحالة فوق {under} تباينها {r:.2f}:1 < {AA_NON_TEXT}:1"
 
 
-@check("سمتا الزجاج: شريطُ العنوان بلون القشرة نفسِه ونصُّه مقروء — لا شريطٌ بلونين حين يغيب الزجاج")
+@check("سمتا الزجاج: شريطُ العنوان بلون القشرة نفسِه ونصُّه مقروء — لا شريطٌ بلونين حين يغيب الزجاج",
+       subject="extensions/mihrab-themes/gen_themes.py", reads=["extensions/mihrab-themes/themes/mihrab-dark-color-theme.json", "extensions/mihrab-themes/themes/mihrab-light-color-theme.json", "patches/manifest.py"])
 def _titlebar_matches_shell():
     """المنبعُ يلوّن عنصرَ الشريط بـ`titleBar.*Background` والقشرةَ بلونٍ منفصل (‏titlebarPart.ts)، وأزرارُ
     النافذة الأصليّة تأخذ لونَ الشريط. فإن اختلفا رأى من أطفأ الزجاجَ شريطًا بلونين وكتلةً تحت الأزرار
@@ -1636,7 +1656,8 @@ def _patch_workbench_tree(tmp, text):
     return r.returncode, _read(path)
 
 
-@check("ورقة الزجاج: محقونةٌ في مسار البناء كلِّه وبعد ورقة الهويّة — لا ملفًّا يتيمًا")
+@check("ورقة الزجاج: محقونةٌ في مسار البناء كلِّه وبعد ورقة الهويّة — لا ملفًّا يتيمًا",
+       subject="build/patch_workbench_rtl.py", reads=["tests/apply/snapshot/src/vs/workbench/browser/workbench.ts", "patches/apply.py", "tests/bundle/check_injected.py"])
 def _glass_css_wired():
     """الترتيبُ جزءٌ من العقد: الزجاجُ **أخيرًا** لأنّه يُصفِّر متغيّراتِ ألوان اللوحات، فقاعدةٌ بعده قد
     تعيد اللونَ المُصمَت. ويُقاس **سلوكًا** لا بحثًا عن اسم (مراجعةُ الاختبارات: حذفُ الورقة من الحقن، وقلبُ
@@ -1678,7 +1699,8 @@ def _glass_css_wired():
         "مِجَسُّ ورقة الزجاج سقط من توكيدات L2 — لا دليلَ على وصولها إلى الحزمة")
 
 
-@check("إبراز يونيكود [AR-04]: إطفاء nonBasicASCII للنصوص العربيّة — مقصورًا على اللغة لا عالميًّا")
+@check("إبراز يونيكود [AR-04]: إطفاء nonBasicASCII للنصوص العربيّة — مقصورًا على اللغة لا عالميًّا",
+       subject="extensions/mihrab-shell/package.json", reads=["extensions/mihrab-welcome/unicode-guard.js"])
 def _unicode_highlight_scoped():
     """‏`editor.unicodeHighlight.nonBasicASCII` افتراضُه `inUntrustedWorkspace`: في مساحةِ عملٍ
     غير موثوقة — وهي حالُ أيّ مشروعٍ مُنزَّل — يُبرِز **كلَّ** محرفٍ خارج ‎U+0020–U+007E‎، فيغرق
@@ -1744,7 +1766,8 @@ def _unicode_highlight_scoped():
                 f"الخفيّة في نطاقه [AR-04]")
 
 
-@check("وصلُ الخطّ بملفٍّ مجاور بعد البناء: ورقةٌ بلا قاعدة Kawkab تُفشِله لا تُتخطّى [AR-02]")
+@check("وصلُ الخطّ بملفٍّ مجاور بعد البناء: ورقةٌ بلا قاعدة Kawkab تُفشِله لا تُتخطّى [AR-02]",
+       subject="build/patch_workbench_font.py")
 def _workbench_font_missing_rule_fatal():
     """‏patch_workbench_font.py يعمل على ناتج البناء: ورقةٌ محزومةٌ بلا قاعدة @font-face تعني أنّ خطوةَ
     shell_assets في المنفِّذ لم تحقنها. كان هذا «سقوطًا رشيقًا» يمرّ بخروجٍ صفر، فيُشحَن محرّرٌ بلا خطٍّ عربيّ
@@ -1772,7 +1795,8 @@ def _workbench_font_missing_rule_fatal():
             f"شجرةٌ بلا ورقةٍ محزومة لم توقف المرقِّع برسالتها (rc={r.returncode}): {r.stderr[-300:]}")
 
 
-@check("الخطّ العربيّ المحزوم [AR-02]: config ↔ حقن data:URI ↔ لا url() كاسر للبناء")
+@check("الخطّ العربيّ المحزوم [AR-02]: config ↔ حقن data:URI ↔ لا url() كاسر للبناء",
+       subject="extensions/mihrab-shell/package.json", reads=["patches/mihrab-rtl.css", "patches/apply.py", "build/build.sh", "extensions/mihrab-welcome/print-command.js", "extensions/mihrab-welcome/bundled-font.js", ".gitignore"])
 def _arabic_font():
     # قيم متوقَّعة (بيانات فحص تطابق مصدر الإعداد؛ استثناء literal مقبول للاختبارات).
     BUNDLED_FONT_FAMILY = "Kawkab Mono"  # الخطّ المحزوم (OFL)، أوّل المكدّس
@@ -1852,7 +1876,8 @@ def _arabic_font():
         ".gitignore لا يتجاهل خطّ media المحقون (extensions/mihrab-welcome/media/kawkab-mono.woff2) — خطر إيداعه [AR-01↔AR-02]"
 
 
-@check("صندوق رسالة الالتزام [SC-01]: المفتاحان اللذان تقبلهما قائمةُ السماح مضبوطان")
+@check("صندوق رسالة الالتزام [SC-01]: المفتاحان اللذان تقبلهما قائمةُ السماح مضبوطان",
+       subject="extensions/mihrab-shell/package.json")
 def _scm_input_defaults():
     """
     ‏[SC-01] صندوقُ الرسالة في جزء المصادر **لا يقرأ خدمةَ الإعدادات**: `isSimpleWidget: true`
@@ -1885,7 +1910,8 @@ def _scm_input_defaults():
         f"القياسُ في VA-04 خاصّيّةُ وجهٍ لا خاصّيّةُ سطح، فلا يجوز أن ينجرف أحدُهما [SC-01]")
 
 
-@check("وحدةُ التصحيح [DG-01]: المفاتيحُ الثلاثةُ مضبوطةٌ ومشدودةٌ إلى قياس المحرّر")
+@check("وحدةُ التصحيح [DG-01]: المفاتيحُ الثلاثةُ مضبوطةٌ ومشدودةٌ إلى قياس المحرّر",
+       subject="extensions/mihrab-shell/package.json")
 def _debug_console_defaults():
     """
     ‏[DG-01] وحدةُ التصحيح **نسخةٌ ثانيةٌ من عطب SC-01**: ‏`repl.ts:750` ينشئ حقلَ الإدخال
@@ -1936,7 +1962,8 @@ def _debug_console_defaults():
             f"({size} × {lh_em} ≈ {want}px) — الرقمُ يُشتقّ ولا يُكتَب بيد [DG-01 · TY-02]")
 
 
-@check("حدودُ الكلمة [IN-01]: الفواصلُ بادئتُها المنبعُ حرفًا، وزيادتُها ترقيمٌ لا فاصلُ عدد")
+@check("حدودُ الكلمة [IN-01]: الفواصلُ بادئتُها المنبعُ حرفًا، وزيادتُها ترقيمٌ لا فاصلُ عدد",
+       subject="extensions/mihrab-shell/package.json", reads=["tests/apply/snapshot/src/vs/editor/common/core/wordHelper.ts"])
 def _word_separators_prefix():
     """
     ‏[IN-01] ‏`editor.wordSeparators` سُلَّميّةٌ من نوع `string`: تجاوزُها **يستبدل**

@@ -68,7 +68,8 @@ _FAKE_EXECUTOR = (
     "sys.exit(int(os.environ.get('FAKE_RC', '0')))\n")
 
 
-@check("كتلةُ الحقن تطبّق الطبقةَ الثالثة بالمنفِّذ: بوضع build على الشجرة بعد أصول الهويّة، وتفشل إن غاب أو فشل [L3-03]")
+@check("كتلةُ الحقن تطبّق الطبقةَ الثالثة بالمنفِّذ: بوضع build على الشجرة بعد أصول الهويّة، وتفشل إن غاب أو فشل [L3-03]",
+       subject="build/patch_bundle_extensions.py")
 def _inject_runs_executor():
     """البناءُ يطبّق الطبقةَ الثالثة من كتلة الحقن (داخل build.sh المنبع بعد `cd vscode`). يُشغَّل نصُّها نفسُه في
     bash بمنفِّذٍ وهميٍّ يسجّل ما استُدعي به: الوسائط، ومن أيّ مجلّد. وMIHRAB_ROOT غائبًا أو فشلُ المنفِّذ يوقفان
@@ -131,7 +132,8 @@ def _inject_runs_executor():
         _rmtree(tmp)
 
 
-@check("خطّةُ التطبيق سليمة: ملفّاتُها موجودة، ولا تكرار، وكلُّ متطلَّبٍ يسبق تابعَه، والمشتقّاتُ منها، ولكلّ رقعةِ منبعٍ وجهةُ اقتراح [L3-03 · L1-01]")
+@check("خطّةُ التطبيق سليمة: ملفّاتُها موجودة، ولا تكرار، وكلُّ متطلَّبٍ يسبق تابعَه، والمشتقّاتُ منها، ولكلّ رقعةِ منبعٍ وجهةُ اقتراح [L3-03 · L1-01]",
+       subject="patches/manifest.py", reads=["patches/apply.py", "build/lib/manifests.py", "patches/core", "patches/mihrab-rtl.css", "patches/mihrab-identity.css", "patches/mihrab-glass.css", "patches/fonts/kawkab-mono.woff2"])
 def _apply_plan_shape():
     ap = _apply_mod()
     with _env(MIHRAB_ARABIC_FONT=None):   # الخطُّ المحزوم نفسُه، لا ما في بيئة من يشغّل الطقم
@@ -188,7 +190,8 @@ def _font_export_block(lines):
     return "\n".join(lines[a:b + 1])
 
 
-@check("build.sh يهيّئ المنفِّذ: يصدّر MIHRAB_ROOT، ويفحص الخطّةَ قبل المنبع، والخطُّ البديلُ مطلقٌ وغيابُه قاتل، ولا نسخ [L3-03]")
+@check("build.sh يهيّئ المنفِّذ: يصدّر MIHRAB_ROOT، ويفحص الخطّةَ قبل المنبع، والخطُّ البديلُ مطلقٌ وغيابُه قاتل، ولا نسخ [L3-03]",
+       subject="build/build.sh", reads=["patches/manifest.py"])
 def _build_sh_prepares_executor():
     """الحقنُ يجد المنفِّذَ بـMIHRAB_ROOT، ويشغّله في شجرة المنبع: مسارُ خطٍّ نسبيٌّ إلى مجلّد التشغيل يُحَلّ هناك
     إلى غيره، فيُصدَّر مطلقًا. والخطّةُ المعطوبة تُكتشف في ثانية التهيئة لا بعد جلب المنبع. وسطرُ نسخٍ إلى جوار
@@ -358,7 +361,8 @@ def _diff_repo(f):
     return "patches/core/010-x.patch"
 
 
-@check("المنفِّذ (patches/apply.py): ترتيبٌ، وتوقّفٌ عند الغياب والفشل، و--3way احتياطًا، وتخطٍّ مُعلَن في dev [L3-03]")
+@check("المنفِّذ (patches/apply.py): ترتيبٌ، وتوقّفٌ عند الغياب والفشل، و--3way احتياطًا، وتخطٍّ مُعلَن في dev [L3-03]",
+       subject="patches/apply.py")
 def _apply_executor_behaviour():
     ap = _apply_mod()
     tmp = tempfile.mkdtemp(prefix="mihrab-l0-apply-")
@@ -527,7 +531,8 @@ def _apply_executor_behaviour():
         _rmtree(tmp)
 
 
-@check("رُقَعُ النواة تُطبَّق عاديًّا قبل --3way: ملفٌّ عدّله VSCodium بلا تسجيل لا يُسقطها [APPLY-01]")
+@check("رُقَعُ النواة تُطبَّق عاديًّا قبل --3way: ملفٌّ عدّله VSCodium بلا تسجيل لا يُسقطها [APPLY-01]",
+       subject="patches/apply.py")
 def _core_patches_apply_plain_first():
     """‏`git apply --3way` وحدَه يرفض ملفًّا عدّلته رقعُ VSCodium بلا تهيئة.
 
@@ -564,7 +569,8 @@ def _core_patches_apply_plain_first():
         _rmtree(tmp)
 
 
-@check("أصولُ القشرة في المنفِّذ: الأوراقُ الثلاث، وبايتاتُ الخطّ كما ثُبِّتت، وغيابُ الخطّ قاتل [L3-03 · AR-02]")
+@check("أصولُ القشرة في المنفِّذ: الأوراقُ الثلاث، وبايتاتُ الخطّ كما ثُبِّتت، وغيابُ الخطّ قاتل [L3-03 · AR-02]",
+       subject="patches/apply.py")
 def _apply_shell_assets():
     ap = _apply_mod()
     tmp = tempfile.mkdtemp(prefix="mihrab-l0-shell-")
@@ -647,7 +653,8 @@ def _dev_sync_mod():
         sys.dont_write_bytecode = saved_dwb
 
 
-@check("مزامنةُ التطوير (‏dev_sync.py) تطبّق الطبقةَ الثالثة بمنفِّذ البناء بوضع dev، وتتوقّف إن فشل [L3-03]")
+@check("مزامنةُ التطوير (‏dev_sync.py) تطبّق الطبقةَ الثالثة بمنفِّذ البناء بوضع dev، وتتوقّف إن فشل [L3-03]",
+       subject="build/dev_sync.py", reads=["patches/apply.py"])
 def _dev_sync_uses_executor():
     # سلوكيّ لا نصّيّ: dev_sync نفسُه على شجرةٍ وهميّة، بخطّةٍ فيها مرقِّعان ورقعةٌ مطبَّقةٌ سلفًا وأصولُ القشرة.
     # الرقعةُ المطبَّقة تفرّق الوضعين (‏build يفشل بها)، والخطُّ المقدَّم إلى الورقة لا يكتبه إلّا المنفِّذ.

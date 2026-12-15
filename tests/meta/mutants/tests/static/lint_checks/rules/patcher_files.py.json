@@ -1,0 +1,212 @@
+[
+  {
+    "id": "tst04-files-relative-climbs",
+    "guardFile": "tests/static/lint_checks/rules/patcher_files.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.patcher_files",
+    "file": "build/patch_cli_endpoints.py",
+    "old": "FILES = (\"build_cli.sh\",)",
+    "new": "FILES = (\"../build_cli.sh\",)",
+    "expect": "patch_cli_endpoints.py: مسار غير صالح",
+    "why": "[TST-04 · SIGN-04] مرقِّعٌ على شجرة VSCodium (ليس مرقِّعَ جذر) يصعد فوق شجرته: كان خارج الفحص لأنّ القائمةَ مرقِّعاتُ الجذر وحدها؛ والنمطُ يبلغه الآن."
+  },
+  {
+    "id": "tst04-files-relative-drive",
+    "guardFile": "tests/static/lint_checks/rules/patcher_files.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.patcher_files",
+    "file": "build/patch_cli_endpoints.py",
+    "old": "FILES = (\"build_cli.sh\",)",
+    "new": "FILES = (\"C:/build_cli.sh\",)",
+    "expect": "patch_cli_endpoints.py: مسار غير صالح: 'C:/build_cli.sh'",
+    "why": "[TST-04] حرفُ قرصٍ في مسارٍ نسبيّ: يمرّ من فحص الشرطة وينكسر خارج ويندوز."
+  },
+  {
+    "id": "tst04-files-relative-slash",
+    "guardFile": "tests/static/lint_checks/rules/patcher_files.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.patcher_files",
+    "file": "build/patch_cli_endpoints.py",
+    "old": "FILES = (\"build_cli.sh\",)",
+    "new": "FILES = (\"/build_cli.sh\",)",
+    "expect": "patch_cli_endpoints.py: مسار غير صالح: '/build_cli.sh'",
+    "why": "[TST-04] مسارٌ مطلقٌ في مرقِّعٍ على شجرة VSCodium: يُقرأ من جذر القرص لا من الشجرة."
+  },
+  {
+    "id": "tst04-files-string-not-tuple",
+    "guardFile": "tests/static/lint_checks/rules/patcher_files.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.patcher_files",
+    "file": "build/patch_cli_endpoints.py",
+    "old": "FILES = (\"build_cli.sh\",)",
+    "new": "FILES = (\"build_cli.sh\")",
+    "expect": "build/patch_cli_endpoints.py: FILES نصٌّ لا صفّ",
+    "why": "[TST-04] نقصت الفاصلةُ بعد العنصر الوحيد فصارت FILES نصًّا: كان الفحصُ يمشيه حرفًا حرفًا فيحمرّ بسببٍ مضلّل."
+  },
+  {
+    "id": "l02b-files-bare-path-invalid",
+    "guardFile": "tests/static/lint_checks/rules/patcher_files.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.patcher_files",
+    "file": "build/patch_policy_links.py",
+    "old": "    \"build/lib/policies/policyData.jsonc\",\n    \"src/",
+    "new": "    \"lib/policies/policyData.jsonc\",\n    \"src/",
+    "expect": "مسار غير صالح: 'lib/policies",
+    "why": "[L0-2ب · PM-01] مسارٌ مجرَّدٌ خارج جذور vscode: فرعُ الإدخال النصّيّ لا الثلاثيّ — ولو حُذف لسقط الإدخالُ إلى فحص الثلاثيّة فاحمرّ برسالةٍ أخرى."
+  },
+  {
+    "id": "l02b-files-missing",
+    "guardFile": "tests/static/lint_checks/rules/patcher_files.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.patcher_files",
+    "file": "build/patch_policy_links.py",
+    "old": "\nFILES = [\n",
+    "new": "\nFILE_LIST = [\n",
+    "expect": "مفقودة/فارغة",
+    "why": "[L0-2ب] مرقِّعُ جذرٍ أعاد تسميةَ FILES: يخرج من L1 كلِّه صامتًا — العمى الذي وصفه [PM-01]."
+  },
+  {
+    "id": "sign04-shape-bare-dup",
+    "file": "build/patch_welcome_announcements.py",
+    "old": "    \"src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.contribution.ts\",\n]",
+    "new": "    \"src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts\",\n]",
+    "expect": "مساراتٌ مكرّرة",
+    "why": "[SIGN-04] مسارٌ مجرّدٌ مكرَّر في FILES: الثاني يُتخطّى بالوسم فيموت صامتًا. يثبت أنّ إصلاحَ قراءة المسار المجرّد لم يُعمِ فحصَ التكرار.",
+    "guardFile": "tests/static/lint_checks/rules/patcher_files.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.patcher_files"
+  },
+  {
+    "id": "l02b-files-anchor-empty",
+    "guardFile": "tests/static/lint_checks/rules/patcher_files.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.patcher_files",
+    "file": "build/patch_win_metadata.py",
+    "old": "(_CO_TS, \"companyName: '\" + COMPANY + \"', // \" + MARK, 1),",
+    "new": "(\"\", \"companyName: '\" + COMPANY + \"', // \" + MARK, 1),",
+    "expect": "مرساة فارغة",
+    "why": "[L0-2ب] مرساةٌ فارغة: `str.replace(\"\", …)` يُدرج النصَّ في رأس الملفّ بدل أن يفشل."
+  },
+  {
+    "id": "l02b-files-anchor-is-replacement",
+    "guardFile": "tests/static/lint_checks/rules/patcher_files.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.patcher_files",
+    "file": "build/patch_win_metadata.py",
+    "old": "(_CO_TS, \"companyName: '\" + COMPANY + \"', // \" + MARK, 1),",
+    "new": "(\"companyName: 'VSCodium',\", \"companyName: 'VSCodium',\", 1),",
+    "expect": "مرساة == استبدال",
+    "why": "[L0-2ب] مرساةٌ نُسخت إلى الاستبدال ولم تُعدَّل: المرقِّعُ «ينجح» ولا يغيّر شيئًا. (‏`_CO_TS` صورٌ لا صورة، فالمساواةُ تُزرَع بنصٍّ واحدٍ في الموضعين.)"
+  },
+  {
+    "id": "l02b-files-count-zero",
+    "guardFile": "tests/static/lint_checks/rules/patcher_files.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.patcher_files",
+    "file": "build/patch_win_metadata.py",
+    "old": "(_CO_TS, \"companyName: '\" + COMPANY + \"', // \" + MARK, 1),",
+    "new": "(_CO_TS, \"companyName: '\" + COMPANY + \"', // \" + MARK, 0),",
+    "expect": "عدّ غير موجب",
+    "why": "[L0-2ب] عددُ مواضعَ صفر: لا يُطلَب استبدالٌ فلا يُكتشف غيابُ المرساة."
+  },
+  {
+    "id": "l02b-files-duplicate-path",
+    "guardFile": "tests/static/lint_checks/rules/patcher_files.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.patcher_files",
+    "file": "build/patch_win_metadata.py",
+    "old": "        \"build/gulpfile.reh.ts\",\n",
+    "new": "        \"build/gulpfile.vscode.ts\",\n",
+    "expect": "مساراتٌ مكرّرة",
+    "why": "[L0-2ب] ملفٌّ مذكورٌ مرّتين: الإدخالُ الثاني يرى وسمَ الأوّل فيُتخطّى صامتًا."
+  },
+  {
+    "id": "l02b-files-edit-not-triple",
+    "guardFile": "tests/static/lint_checks/rules/patcher_files.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.patcher_files",
+    "file": "build/patch_win_metadata.py",
+    "old": "(_CO_TS, \"companyName: '\" + COMPANY + \"', // \" + MARK, 1),",
+    "new": "(_CO_TS, \"companyName: '\" + COMPANY + \"', // \" + MARK),",
+    "expect": "تعديل ليس ثلاثيًّا",
+    "why": "[L0-2ب] تعديلٌ بلا عدد: المرقِّعُ يفكّه ثلاثيًّا فيسقط وقتَ البناء لا وقتَ الفحص."
+  },
+  {
+    "id": "l02b-files-empty-mark",
+    "guardFile": "tests/static/lint_checks/rules/patcher_files.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.patcher_files",
+    "file": "build/patch_win_metadata.py",
+    "old": "        \"build/lib/electron.ts\",\n        MARK,\n",
+    "new": "        \"build/lib/electron.ts\",\n        \"\",\n",
+    "expect": "وسم غير صالح",
+    "why": "[L0-2ب] وسمٌ فارغ: كلُّ ملفٍّ يحويه فيُعَدّ مرقَّعًا ويُتخطّى."
+  },
+  {
+    "id": "l02b-files-entry-not-triple",
+    "guardFile": "tests/static/lint_checks/rules/patcher_files.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.patcher_files",
+    "file": "build/patch_win_metadata.py",
+    "old": "        \"build/lib/electron.ts\",\n        MARK,\n",
+    "new": "        \"build/lib/electron.ts\",\n",
+    "expect": "إدخال FILES ليس ثلاثيًّا",
+    "why": "[L0-2ب] إدخالٌ سقط وسمُه فصار ثنائيًّا: المرقِّعُ يفكّه ثلاثيًّا فيسقط وقتَ البناء لا وقتَ الفحص. (ويسقط معه فحصُ [BR-05] بـValueError لأنّه يفكّ الإدخالَ نفسَه.)"
+  },
+  {
+    "id": "l02b-files-no-edits",
+    "guardFile": "tests/static/lint_checks/rules/patcher_files.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.patcher_files",
+    "file": "build/patch_win_metadata.py",
+    "old": "        \"build/lib/electron.ts\",\n        MARK,\n        [\n            (_CO_TS, \"companyName: '\" + COMPANY + \"', // \" + MARK, 1),\n            (_CP_TS, COPYRIGHT_TAIL + \"',\", 1),\n        ],\n",
+    "new": "        \"build/lib/electron.ts\",\n        MARK,\n        [],\n",
+    "expect": "لا تعديلات لـ",
+    "why": "[L0-2ب] ثلاثيّةٌ بلا تعديلات: يُعلَن الملفُّ مرقَّعًا ولا يمسّه شيء."
+  },
+  {
+    "id": "l02b-files-path-invalid",
+    "guardFile": "tests/static/lint_checks/rules/patcher_files.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.patcher_files",
+    "file": "build/patch_win_metadata.py",
+    "old": "        \"build/lib/electron.ts\",\n",
+    "new": "        \"lib/electron.ts\",\n",
+    "expect": "patch_win_metadata.py: مسار غير صالح: 'lib/electron.ts'",
+    "why": "[L0-2ب] مسارُ FILES خارج جذور شجرة vscode: المرقِّعُ يبحث عن ملفٍّ لا وجودَ له."
+  },
+  {
+    "id": "l02b-files-replacement-empty",
+    "guardFile": "tests/static/lint_checks/rules/patcher_files.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.patcher_files",
+    "file": "build/patch_win_metadata.py",
+    "old": "(_CO_TS, \"companyName: '\" + COMPANY + \"', // \" + MARK, 1),",
+    "new": "(_CO_TS, \"\", 1),",
+    "expect": "استبدال فارغ",
+    "why": "[L0-2ب] استبدالٌ فارغ: المرقِّعُ يحذف المرساةَ ويعدّ ذلك نجاحًا."
+  },
+  {
+    "id": "tst04-files-root-not-matched",
+    "guardFile": "tests/static/lint_checks/rules/patcher_files.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.patcher_files",
+    "file": "patches/manifest.py",
+    "old": "    (\"patcher\", \"build/patch_policy_links.py\", \".\"),",
+    "new": "    (\"patcher\", \"build/policy_links.py\", \".\"),",
+    "expect": "patches/manifest.py: مرقِّعُ جذرٍ لا يطابقه build/patch_*.py",
+    "why": "[TST-04] مرقِّعُ جذرٍ باسمٍ لا يطابقه النمط: تخرج `FILES` فيه من الفحص بلا كلمة — فالقاعدةُ تشترط أنّ كلَّ مرقِّعِ جذرٍ ضمن نمطها."
+  },
+  {
+    "id": "sign04-shape-first-char",
+    "file": "tests/static/lint_checks/rules/patcher_files.py",
+    "old": "    paths = [e if isinstance(e, str) else e[0] for e in files]\n",
+    "new": "    paths = [e[0] for e in files]\n",
+    "expect": "مساراتٌ مكرّرة",
+    "why": "[SIGN-04] المسارُ المجرّدُ يُقرأ حرفَه الأوّل: مساران يبدآن بالحرف نفسِه «مكرّران» فيُرفض مرقِّعٌ سليم.",
+    "guardFile": "tests/static/lint_checks/rules/patcher_files.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.patcher_files"
+  },
+  {
+    "id": "tst04-patcher-files-pattern-blind",
+    "guardFile": "tests/static/lint_checks/rules/patcher_files.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.patcher_files",
+    "file": "tests/static/lint_checks/rules/patcher_files.py",
+    "old": "PATTERN = \"build/patch_*.py\"",
+    "new": "PATTERN = \"build/patch_*.pyx\"",
+    "expect": "يطابق أقلَّ من ملفّين",
+    "why": "[TST-04] نمطٌ لا يطابق المرقِّعات: القاعدةُ تمرّ خضراءَ على لا ملفّ — شاهدُ العمى."
+  },
+  {
+    "id": "tst04-patcher-files-pattern-one-file",
+    "guardFile": "tests/static/lint_checks/rules/patcher_files.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.patcher_files",
+    "file": "tests/static/lint_checks/rules/patcher_files.py",
+    "old": "PATTERN = \"build/patch_*.py\"",
+    "new": "PATTERN = \"build/patch_cli_endpoints.p?\"",
+    "expect": "يطابق أقلَّ من ملفّين",
+    "why": "[TST-04] نمطٌ يطابق ملفًّا واحدًا: حدُّ الملفّين يُقاس تحت `--module` لا بعمى النمط وحده (‏`> 1` لا `> 0`)."
+  }
+]

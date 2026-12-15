@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""هويّةُ المنتج (L0-4، L0-4ب): ‏product.json وحزمُ الامتدادات JSON صالح، والمُحدِّث معطَّل،
+"""هويّةُ المنتج (L0-4، L0-4ب): ‏product.json صالحٌ JSON، والمُحدِّث معطَّل،
 ولا رابطَ يشير إلى المنبع، ومفاتيحُ التوثيق مُصرَّحةٌ لا موروثة."""
 import json
 import os
@@ -10,25 +10,20 @@ from lint_checks.core import _urls_mod
 
 
 # ───────────────────── L0-4: صحّة JSON ─────────────────────
-@check("product.json و package.json صالحة JSON")
+@check("product.json صالحٌ JSON ولغتُه الافتراضيّة العربيّة",
+       subject="product-overrides/product.json", reads=["urls.json", "build/lib/urls.py"])
 def _json_valid():
-    paths = [os.path.join(ROOT, "product-overrides", "product.json")]
-    ext = os.path.join(ROOT, "extensions")
-    if os.path.isdir(ext):
-        for d in os.listdir(ext):
-            pj = os.path.join(ext, d, "package.json")
-            if os.path.isfile(pj):
-                paths.append(pj)
-    for p in paths:
-        with open(p, "r", encoding="utf-8") as f:
-            json.load(f)
+    """وحزمُ الامتدادات (‏`extensions/*/package.json`) قاعدةٌ في lint_checks/rules/extension_manifests.py."""
+    with open(os.path.join(ROOT, "product-overrides", "product.json"), "r", encoding="utf-8") as f:
+        json.load(f)
     # product.json: عربيّ افتراضيّ (انحدار تعريب)
     prod = _product()
     assert prod.get("defaultLocale") == "ar", "defaultLocale ليس 'ar' (انحدار تعريب)"
 
 
 # ───────── L0-4ب: هويّةُ التحديث والروابط — «حدِّث» يجب ألّا يجلب المنبع ─────────
-@check("هويّة المنتج: المُحدِّث معطَّل ولا رابطَ يشير إلى المنبع")
+@check("هويّة المنتج: المُحدِّث معطَّل ولا رابطَ يشير إلى المنبع",
+       subject="product-overrides/product.json", reads=["urls.json", "build/lib/urls.py"])
 def _product_identity_not_upstream():
     """
     ⚠️ عطبٌ حقيقيّ أبلغه المستخدم: زرُّ «تحديث التطبيق» كان يُنزِّل **المنبع** لا محرابًا.
@@ -91,7 +86,8 @@ def _canonical_prefix_problem(v):
     return None
 
 
-@check("المحدِّث في ويندوز وحدَه: مفتاحاه رمزا urls.json وقيمتاه مقبولتان في رقعة 038 [UPD-02b]")
+@check("المحدِّث في ويندوز وحدَه: مفتاحاه رمزا urls.json وقيمتاه مقبولتان في رقعة 038 [UPD-02b]",
+       subject="product-overrides/product.win32.json", reads=["product-overrides/product.json", "urls.json", "build/lib/urls.py", "build/build.sh"])
 def _win_updater_keys():
     """
     ‏[UPD-02b] `product.win32.json` يُدمَج في نسخة ويندوز المكتبيّة وحدها (‏build.sh: ‏`apply_win_updater`)
@@ -157,7 +153,8 @@ MUST_DECLARE_URLS = {
 }
 
 
-@check("هويّة المنتج: مفاتيح التوثيق مُصرَّحة (لا وراثةَ صامتة من المنبع)")
+@check("هويّة المنتج: مفاتيح التوثيق مُصرَّحة (لا وراثةَ صامتة من المنبع)",
+       subject="product-overrides/product.json", reads=["urls.json", "build/lib/urls.py"])
 def _product_docs_urls_declared():
     """
     الفحصُ السابق يمنع أن **يشير** مفتاحٌ *موجود* إلى المنبع — لكنّه أعمى عن المفاتيح

@@ -13,20 +13,22 @@ import subprocess
 from lint_checks.core import B, BUILD, M, ROOT, _read, check
 
 
-@check("مانيفست الرُقَع متّسق (كلّ مرقِّع موجود على القرص)")
+@check("مانيفست الرُقَع متّسق (كلّ مرقِّع موجود على القرص)",
+       subject="patches/manifest.py", reads=["build", "patches/core"])
 def _manifest_consistency():
     for name, mode, _targets in M.PATCHERS:
-        assert os.path.isfile(os.path.join(BUILD, name)), f"مرقِّع مفقود: {name}"
-        assert mode in ("file", "root"), f"وضع غير معروف لـ{name}: {mode}"
+        assert os.path.isfile(os.path.join(BUILD, name)), f"build/{name}: مرقِّع مفقود — صفٌّ في PATCHERS (patches/manifest.py) بلا ملفّ: أعِده، أو احذف صفَّه"
+        assert mode in ("file", "root"), f"patches/manifest.py: وضع غير معروف لـbuild/{name}: {mode} — المسموح file أو root"
     for name in M.BUILD_PATCHERS:
-        assert os.path.isfile(os.path.join(BUILD, name)), f"مرقِّع بناء مفقود: {name}"
+        assert os.path.isfile(os.path.join(BUILD, name)), f"build/{name}: مرقِّع بناء مفقود — صفٌّ في BUILD_PATCHERS (patches/manifest.py) بلا ملفّ: أعِده، أو احذف صفَّه"
     # رُقَعُ المنبع موجودةٌ وملفّاتُها قابلةٌ للاشتقاق:
     for diff in getattr(M, "CORE_DIFFS", []):
-        assert os.path.isfile(os.path.join(ROOT, diff.replace("/", os.sep))), f"رُقعةُ منبعٍ مفقودة: {diff}"
-        assert M.core_diff_files(ROOT, diff), f"رُقعةٌ بلا ملفّات: {diff}"
+        assert os.path.isfile(os.path.join(ROOT, diff.replace("/", os.sep))), f"{diff}: رُقعةُ منبعٍ مفقودة — خطوةٌ في APPLY_STEPS (patches/manifest.py) بلا ملفّ: أعِد الملفّ، أو احذف خطوتَه من APPLY_STEPS"
+        assert M.core_diff_files(ROOT, diff), f"{diff}: رُقعةٌ بلا ملفّات — فرقٌ فارغ؛ أعِد توليدَها بأمر «أضفتَ رقعةَ منبع؟» في patches/README.md"
 
 
-@check("شجرةُ patches/README.md تطابق المانيفست في الاتّجاهين (مرقِّعات · وحدات TS · أوراق)")
+@check("شجرةُ patches/README.md تطابق المانيفست في الاتّجاهين (مرقِّعات · وحدات TS · أوراق)",
+       subject="patches/README.md", reads=["patches/manifest.py", "patches/core"])
 def _l3_tree_matches_manifest():
     """شجرةُ `patches/README.md` خريطةُ المطوّر إلى الطبقة الثالثة: منها يعرف أين يسكن المرقِّع.
 
@@ -62,7 +64,8 @@ def _l3_tree_matches_manifest():
         + (f"في الشجرة بلا مقابلٍ في المانيفست: {extra} — حُذف أو أُعيدت تسميتُه؟" if extra else ""))
 
 
-@check("كلُّ مرقِّعٍ في L3_BUILD_PATCHERS يُستدعى من build.sh لا للتحقّق وحدَه")
+@check("كلُّ مرقِّعٍ في L3_BUILD_PATCHERS يُستدعى من build.sh لا للتحقّق وحدَه",
+       subject="build/build.sh", reads=["patches/manifest.py"])
 def _l3_build_patchers_called():
     """مرقِّعُ المخرَج لا يُنسَخ ولا يُحقَن: يُستدعى من `build.sh` بعد البناء، وهذا وحدَه ما يجعله يعمل.
 
@@ -94,7 +97,8 @@ _LOADER = "build/lib/manifests.py"
 _LOADER_PATH_LINE = 'sys.path.insert(0, os.path.join(ROOT, "build", "lib"))'
 
 
-@check("المانيفستان في موضعيهما، والاسمُ القديم لا يعود (رُقَعٌ في patches · هويّةٌ في assets/branding)")
+@check("المانيفستان في موضعيهما، والاسمُ القديم لا يعود (رُقَعٌ في patches · هويّةٌ في assets/branding)",
+       subject="build/lib/manifests.py", reads=["patches/manifest.py", "assets/branding/manifest.py"])
 def _manifest_homes():
     """خرج مانيفست الرُّقَع من `tests/` إلى `patches/manifest.py`، وجداولُ الهويّة إلى
     `assets/branding/manifest.py`، ويحمّلهما كلُّ قارئٍ عبر `build/lib/manifests.py`. يُقاس:
@@ -182,7 +186,8 @@ def _report_drop_column():
     return "\n".join(cells)
 
 
-@check("تقريرُ المنبع يغطّي كلّ رقعة (رقعةٌ بلا مقترحٍ = دَينٌ خفيّ)")
+@check("تقريرُ المنبع يغطّي كلّ رقعة (رقعةٌ بلا مقترحٍ = دَينٌ خفيّ)",
+       subject="docs/اقتراحات تعديلات المصدر/README.md", reads=["build", "patches/manifest.py"])
 def _upstream_report_covers_patchers():
     """طلبُ المستخدم: «التقرير يُحدَّث بعد كلّ إضافةِ رقعةٍ في محراب».
 
@@ -204,7 +209,8 @@ def _upstream_report_covers_patchers():
         + " · ".join(missing))
 
 
-@check("تقريرُ المنبع لا يذكر رقعةً زائلة (بندٌ ميّت يوهم بدَينٍ لم يعد قائمًا)")
+@check("تقريرُ المنبع لا يذكر رقعةً زائلة (بندٌ ميّت يوهم بدَينٍ لم يعد قائمًا)",
+       subject="docs/اقتراحات تعديلات المصدر/README.md", reads=["build"])
 def _upstream_report_has_no_stale_rows():
     table = _report_drop_column()
     known = set(os.listdir(BUILD))
@@ -243,7 +249,8 @@ def _report_table_nums(text):
     return [m.group(1) for ln in rows for m in [re.search(r"\[م-([٠-٩]+)\]", ln)] if m]
 
 
-@check("تقريرُ المنبع: لكلّ صفٍّ في الجدول قسمٌ مكتوب (لا فهرسَ يحيل إلى فراغ)")
+@check("تقريرُ المنبع: لكلّ صفٍّ في الجدول قسمٌ مكتوب (لا فهرسَ يحيل إلى فراغ)",
+       subject="docs/اقتراحات تعديلات المصدر/README.md")
 def _upstream_report_rows_have_sections():
     """الصفُّ وحده ليس بندًا. حذفُ قسم «م-13» كاملًا مع إبقاء صفّه كان يمرّ أخضرَ —
     فيبدو التقريرُ مغطّيًا وهو فهرسٌ يحيل إلى لا شيء. (رصدَته مراجعةٌ هندسيّة بطفرة.)
@@ -271,7 +278,8 @@ def _upstream_report_rows_have_sections():
         + " · ".join(thin))
 
 
-@check("تقريرُ المنبع: مراسي الفهرس تحلّ إلى عناوينَ موجودة")
+@check("تقريرُ المنبع: مراسي الفهرس تحلّ إلى عناوينَ موجودة",
+       subject="docs/اقتراحات تعديلات المصدر/README.md")
 def _upstream_report_anchors_resolve():
     """رابطٌ ميّتٌ في فهرسٍ من ٥٠٠ سطرٍ لا يُكتشَف بالقراءة. المرساةُ تُشتقّ من العنوان
     بقاعدة GitHub: خفضُ الحالة، حذفُ الترقيم، والمسافةُ شَرطة."""
@@ -292,7 +300,8 @@ def _upstream_report_anchors_resolve():
     assert not dead, "مراسٍ في الفهرس لا عنوانَ لها: " + " · ".join(dead)
 
 
-@check("تقريرُ المنبع: رقمُ البند مفتاحٌ — لا تكرارَ ولا صيغةَ عنوانٍ شاذّة")
+@check("تقريرُ المنبع: رقمُ البند مفتاحٌ — لا تكرارَ ولا صيغةَ عنوانٍ شاذّة",
+       subject="docs/اقتراحات تعديلات المصدر/README.md")
 def _upstream_report_numbers_are_keys():
     """‏رقمُ البند هو ما نُحيل به إليه من الوثائق ومن رسائل الالتزام ومن الرُقَع. فإن
     حمَله بندان صار المرجعُ ملتبسًا، **والأسوأُ أنّ الحارسَ القائمَ يعمى عنده**:
@@ -338,7 +347,8 @@ def _upstream_report_numbers_are_keys():
         + " · ".join(orphan))
 
 
-@check("تقريرُ المنبع: أعدادُ الملفّات في الجدول = ما يمسّه المرقِّع فعلًا")
+@check("تقريرُ المنبع: أعدادُ الملفّات في الجدول = ما يمسّه المرقِّع فعلًا",
+       subject="docs/اقتراحات تعديلات المصدر/README.md", reads=["patches/manifest.py", "build"])
 def _upstream_report_counts_match():
     """‏«٩ ملفّات» و«١٦ ملفًّا» أرقامٌ منسوخةٌ يدويًّا تتقادم بصمتٍ عند تغيّر `FILES` —
     فيُرفَع إلى المنبع مقترحٌ يَعِد بإسقاط تسعةٍ وهي أحدَ عشر. (رصدَته مراجعةٌ هندسيّة.)
