@@ -64,7 +64,7 @@ export function jsImports(src) {
 
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
-// ⇒ أوّلُ ملفِّ شيفرةٍ في أمر الحارس، أو null: ‏`python tests/static/lint_patchers.py --module langpack` ⇒
+// ⇒ أوّلُ ملفِّ شيفرةٍ في أمر الحارس، أو null: ‏`python tests/static/lint_patchers.py --module build.patch_floating_gap` ⇒
 // ‏`tests/static/lint_patchers.py`. حارسُ وحدةِ فحوص (‏`guardFile` ملفُّها) يُشغَّل بسكربتٍ غيرِه، وتغيُّرُ
 // السكربت يغيّر ما يُحكَم به على المُصاب — فهو من الحارس كملفّه. والشرطةُ العكسيّةُ مائلة، و`./` يُنزع.
 // **لا يرى**: سكربتًا بعد `cd`، أو بين علامتَي اقتباس، أو بمتغيّر، أو `.sh`/`.ps1` — لا حارسَ كهذا اليوم

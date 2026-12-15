@@ -7,7 +7,7 @@
 
     tests/meta/mutants/_meta.json                          ← ‏`_description` و`_contract` و`uncovered*`
     tests/meta/mutants/tests/static/lint_patchers.py.json  ← مُصاباتُ هذا الحارس، مصفوفة
-    tests/meta/mutants/tests/static/lint_checks/langpack.py.json  ← حارسُها lint_patchers.py --module langpack
+    tests/meta/mutants/tests/static/lint_checks/build/patch_config_folder.py.json  ← حارسُها lint_patchers.py --module build.patch_config_folder
     tests/meta/mutants/extensions/mihrab-welcome/accent-color.test.js.json
 
 **والترتيبُ داخل الملفّ ثابت**: بالملفّ المُصاب (‏`file`) ثمّ المعرّف (‏`id`). فالإضافاتُ تقع حيث
