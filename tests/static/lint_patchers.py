@@ -9967,6 +9967,9 @@ def _docstring_only(path):
 # بالاسم نفسه في المستودع (‏`lint_checks/build/patch_x.py` ⇐ `build/patch_x.py`). فمُرقِّعٌ يُعاد تسميتُه أو
 # يُحذف يُحمِّر فحصَه بدلَ أن يبقى الفحصُ باسمٍ لا يدلّ على شيء. وما سواها: المجلّدُ بالمرآة، والملفُّ بالميزة.
 FILE_MIRRORED = ("build",)
+# ‏مجلّدُ القواعد في جذر lint_checks/: فحوصٌ تشترط شرطًا واحدًا على كلّ ملفٍّ يطابق نمطًا (‏`pattern=`) فلا مرآةَ لها
+# في المستودع — مسطّحٌ، كلُّ قاعدةٍ وحدةٌ باسم ما تشترطه (‏`rules/runtime_templates.py`).
+RULES = "rules"
 # ‏ذاكرةُ أدواتٍ تحت الشجرة: مجلّدٌ يبدأ بنقطةٍ وفيه ‎.py‎ لا يحمرّ إن كان منها.
 _TOOL_CACHES = (".mypy_cache", ".pytest_cache", ".ruff_cache")
 
@@ -9983,7 +9986,8 @@ def _lint_tree(pkg, root):
       ‏`guard_deps.py` وحداتِه فتسقط من `--changed`)؛
     - كلُّ مجلّدٍ غيرِ مساعدٍ يقابله في المستودع مجلّدٌ واحدٌ بعينه (الشرطةُ السفليّة شرطةٌ، والنقطةُ في أوّله
       تُسقَط: ‏`github` ⇐ `.github`)، وتحته وحدةُ موضوعٍ واحدةٌ على الأقلّ؛ وفي `FILE_MIRRORED` يقابل كلَّ
-      وحدةٍ ملفٌّ باسمها.
+      وحدةٍ ملفٌّ باسمها؛
+    - إلّا مجلّدَ القواعد (‏`RULES` في الجذر): لا مقابلَ له، ولا مجلّدَ تحته إلّا مساعدًا — القواعدُ مسطّحة.
 
     المقابلةُ بما على القرص لا بما في git: مجلّدٌ محلّيٌّ غيرُ مودَعٍ يُخضِّرها محلّيًّا ويحمرّ في CI.
     ومساعدٌ (‏`_lib/`) معفًى من المرآة بما تحته. ويميّز الوحدةَ اسمُها المنقَّط كاملًا: ‏`build/patch_x.py`
@@ -10021,7 +10025,11 @@ def _lint_tree(pkg, root):
             if not name.isidentifier() or keyword.iskeyword(name):
                 problems.append(f"اسمُ مجلّدٍ ليس معرِّفًا في بايثون: {shown}/ — الشرطةُ تصير شرطةً سفليّة")
             parent = mirror.get(parts[:-1])
-            if _is_helper(dotted) or parent is None:
+            if parts[0] == RULES and len(parts) > 1 and not _is_helper(dotted):
+                problems.append(f"{shown}/ مجلّدٌ تحت {prefix}/{RULES}/ — القواعدُ مسطّحة: انقل وحداتِه إلى "
+                                f"{prefix}/{RULES}/ نفسِه، أو إلى مرآة ما تحرسه إن صرّحت بـsubject= (ومساعدُ "
+                                "القواعد مجلّدٌ يبدأ بشرطةٍ سفليّة)")
+            if _is_helper(dotted) or parent is None or parts[0] == RULES:
                 mirror[parts] = None
             else:
                 hits = sorted(e for e in os.listdir(parent) if os.path.isdir(os.path.join(parent, e))
@@ -10407,7 +10415,8 @@ def _declaration_problems(declared, root):
         if subject and pattern:
             bad("موضوعٌ ونمطٌ معًا — الموضوعُ ملفٌّ واحد، والنمطُ شرطٌ على ملفّاتٍ كثيرة؛ اختر أحدَهما")
         if reads and not (subject or pattern):
-            bad("مراجعُ بلا موضوعٍ ولا نمط — أضِف subject= (الملفّ الذي يُصلَح) أو pattern=")
+            bad(f"مراجعُ بلا موضوعٍ ولا نمط — أضِف subject= (الملفّ الذي يُصلَح)؛ أو pattern= إن كان الفحصُ قاعدةً "
+                f"في tests/static/lint_checks/{RULES}/")
         for role, p in [("الموضوع", subject)] * bool(subject) + [("المرجع", r) for r in reads] + \
                 [("النمط", pattern)] * bool(pattern):
             why = _shape(p)
@@ -10425,7 +10434,8 @@ def _declaration_problems(declared, root):
                     bad(f"النمطُ «{p}»: ** جزءٌ كاملٌ وحده، مثل a/**/b.md أو a/**")
                     continue
                 if not _WILD.search(p):
-                    bad(f"النمطُ «{p}» بلا حرفِ بدل — ملفٌّ واحدٌ موضوع: subject=\"{p}\"")
+                    bad(f"النمطُ «{p}» بلا حرفِ بدل — ملفٌّ واحدٌ موضوع: subject=\"{p}\"، وانقل الفحصَ من "
+                        f"tests/static/lint_checks/{RULES}/ إلى مرآة ملفّه")
                     continue
                 files, why = _pattern_files(root, p)
                 if why:
@@ -10433,7 +10443,9 @@ def _declaration_problems(declared, root):
                 elif not files:
                     bad(f"النمطُ «{p}» لا يطابق ملفًّا — نُقلت ملفّاتُه، أو في النمط خطأ")
                 elif len(files) == 1:
-                    bad(f"النمطُ «{p}» يطابق ملفًّا واحدًا — فهو موضوع: subject=\"{files[0]}\"")
+                    bad(f"النمطُ «{p}» يطابق ملفًّا واحدًا ({files[0]}) — في النمط خطأ، أو نُقلت ملفّاتُه؟ صحِّحه؛ "
+                        f"وإن كان الشرطُ حقًّا على ملفٍّ واحد فهو موضوع: subject=\"{files[0]}\" في مرآة ملفّه لا في "
+                        f"tests/static/lint_checks/{RULES}/")
                 continue
             if _WILD.search(p):
                 bad(f"{role} «{p}» فيه حرفُ بدل — النمطُ في pattern= وحده")
@@ -10442,7 +10454,8 @@ def _declaration_problems(declared, root):
             if kind is None:
                 bad(_missing(f"{role} «{p}»", real))
             elif role == "الموضوع" and kind != "file":
-                bad(f"الموضوعُ «{p}» مجلّد — الموضوعُ ملفّ؛ وشرطٌ على كلّ ملفٍّ فيه نمط: pattern=\"{p}/*\"")
+                bad(f"الموضوعُ «{p}» مجلّد — الموضوعُ ملفّ: صرّح بالملفّ الذي يُصلَح؛ وإن كان شرطًا على كلّ ملفٍّ "
+                    f"فيه فقاعدةٌ في tests/static/lint_checks/{RULES}/ بـpattern=\"{p}/*\"")
     return probs
 
 
@@ -10452,6 +10465,49 @@ def _declarations_valid():
     assert not probs, "تصريحاتٌ لا تقابل المستودع:\n    " + "\n    ".join(probs)
     # ‏شاهدٌ موجب: بلا تصريحٍ واحد لا يقيس الفحصُ شيئًا.
     assert core._DECLARED, "لا فحصَ يصرّح بما يحرسه — ‏`--where` لا يجد إلّا بالاسم"
+
+
+def _placement_problems(registered, declared):
+    """مشكلاتُ موضع الفحص بتصريحه: ‏`{اسم: (الوحدة، السطر)}` و`{اسم: (موضوع، مراجع، نمط)}` ⇒ [سطر].
+
+    في وحدات `lint_checks/` كلُّ فحصٍ يصرّح بما يحرسه، فيجده `--where` ويقول فشلُه أيَّ ملفٍّ يُفتَح:
+    - خارج `rules/`: ‏`subject=` — الملفُّ الذي يُصلَح. وموضعُ الفحص مرآتُه عُرفًا، لا يُقاس هنا: وحداتٌ قائمةٌ
+      (‏card، apply_plan، css_layer…) تصرّح بموضوعٍ ليست في مرآته حتى تُنقل؛
+    - في `rules/`: ‏`pattern=` — القاعدةُ شرطٌ على كلّ ما يطابقه، فلا مرآةَ لها؛ والنمطُ لا يسكن غيرَها.
+    ونقطةُ الدخول (‏lint_patchers.py) خارجُ هذا حتى تُنقل فحوصُها إلى وحدات. ومراجعُ بلا موضوعٍ ولا نمط يقولها
+    `_declaration_problems` أيضًا: هناك التصريحُ ناقص، وهنا الفحصُ بلا ملفٍّ يُفتح."""
+    probs = []
+    for name, (mod, line) in sorted(registered.items(), key=lambda kv: (str(kv[1][0]), kv[1][1])):
+        if not str(mod).startswith("lint_checks."):
+            continue
+        subject, _reads, pattern = declared.get(name, (None, (), None))
+        at = _check_at(name) if core._REGISTERED_AT.get(name) == (mod, line) else f"{mod}:{line}"
+        rule = mod.startswith(f"lint_checks.{RULES}.")
+        if rule and not pattern:
+            why = (f"في tests/static/lint_checks/{RULES}/ بلا pattern= — القاعدةُ شرطٌ على كلّ ملفٍّ يطابق نمطَها: "
+                   "صرّح به، أو انقل الفحصَ إلى مرآة ملفّه بـsubject= (‏`--where <الملفّ>` يقترح موضعَه)")
+        elif not rule and pattern:
+            why = (f"pattern= خارج tests/static/lint_checks/{RULES}/ — الشرطُ على ملفّاتٍ كثيرة قاعدةٌ: انقل الفحصَ إلى "
+                   f"tests/static/lint_checks/{RULES}/<اسمُ الشرط>.py، أو صرّح بالملفّ الواحد الذي يُصلَح subject=")
+        elif not rule and not subject:
+            why = ("لا يصرّح بالملفّ الذي يحرسه — أضِف subject=\"<الملفّ الذي يُصلَح>\" وreads=[…] لما يقرؤه مرجعًا؛ "
+                   f"وإن كان شرطًا على ملفّاتٍ كثيرة فقاعدةٌ في tests/static/lint_checks/{RULES}/ بـpattern=")
+        else:
+            continue
+        probs.append(f"{at}  «{name}»: {why}")
+    return probs
+
+
+@check("كلُّ فحصٍ في وحدات lint_checks يصرّح بما يحرسه: subject= خارج rules/، وpattern= في rules/ وحدَها [TST-04]")
+def _checks_declared():
+    probs = _placement_problems(core._REGISTERED_AT, core._DECLARED)
+    assert not probs, "فحوصٌ بلا تصريحٍ أو في غير موضعه:\n    " + "\n    ".join(probs)
+    # ‏شاهدٌ موجب: القواعدُ تُكتشَف، وفحوصُ الوحدات تُرى — بلاهما لا يقيس الفحصُ شيئًا.
+    mods = {m for m, _ in core._REGISTERED_AT.values() if str(m).startswith("lint_checks.")}
+    assert any(m.startswith(f"lint_checks.{RULES}.") for m in mods), (
+        f"لا قاعدةَ في tests/static/lint_checks/{RULES}/ — هل فيه __init__.py؟ وهل يتخطّاه `_discover`؟")
+    assert len(mods) >= 10, (f"‏{len(mods)} وحداتٍ فقط تسجّل فحوصًا — هل يتخطّى `_discover` بعضَ الشجرة؟ "
+                             "(‏`--module <وحدة>` يقول ما بالوحدة الغائبة)")
 
 
 def _l0_unshuffled(texts):

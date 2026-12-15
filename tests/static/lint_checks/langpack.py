@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-"""L0-5، بترتيب فحوصه: روابطُ product.json إلى صفحات الموقع، وتوصيلُ رقعة مجلّد الإعدادات،
-ومصطلحاتُ التوثيق من المسرد، ومانيفستُ حزمة اللغة ↔ ملفّاتها.
+"""L0-5، بترتيب فحوصه: روابطُ product.json إلى صفحات الموقع، وتوصيلُ رقعة مجلّد الإعدادات، ومانيفستُ حزمة
+اللغة ↔ ملفّاتها. ومصطلحاتُ التوثيق من المسرد قاعدةٌ في lint_checks/rules/docs_glossary.py.
 
 منقولٌ من lint_patchers.py كما هو [TST-04]؛ يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
 """
@@ -113,61 +113,6 @@ def _config_folder_patch_wired():
     assert ("patcher", "build/patch_config_folder.py", ".") in [tuple(x) for x in M.APPLY_STEPS], (
         "رقعةُ مجلّد الإعدادات ليست خطوةً («patcher»، «build/patch_config_folder.py»، «.») في APPLY_STEPS — "
         "لا يطبّقها أحد: كلُّ الفحوص خضراء والبناءُ المشحون يبقى على .vscode.")
-
-
-@check("موقع التوثيق: مصطلحاتُ الترجمة من المسرد (لا انفصال عن الواجهة)",
-       pattern="site/content/*.md",
-       reads=["site/data/glossary.json", "extensions/language-pack-ar/translations/main.i18n.json", "build/mihrab_ar_supplement.json", "build/mihrab_ext_nls_ar.json"])
-def _docs_glossary_respected():
-    """
-    الشرطُ الذي يُفشِل مشروعَ التعريب إن أُغفِل: توثيقٌ يقول «لوحة الأوامر» وواجهةٌ
-    تقول «لوحة الأوامر السريعة» **أسوأُ من توثيقٍ إنجليزيّ** — لأنّه يُشكِّك المستخدمَ
-    في فهمه هو. فالمسردُ مصدرُ حقيقةٍ واحد، وهذا الفحصُ يمسك البدائلَ الممنوعة.
-    """
-    gpath = os.path.join(ROOT, "site", "data", "glossary.json")
-    content = os.path.join(ROOT, "site", "content")
-    if not (os.path.isfile(gpath) and os.path.isdir(content)):
-        return
-    terms = json.load(open(gpath, encoding="utf-8"))["terms"]
-
-    # ── ما يُقتبَس بحرف الشاشة بين «» يُعفى ──
-    # المسردُ فصيحٌ والشاشةُ (حزمةُ اللغة المورَّدة) تقول غيرَه في مواضع؛ فحين يذكر
-    # التوثيقُ **زرًّا أو لسانًا** بحرفه («وحدة تحكم التصحيح») يجب أن يقول ما يراه
-    # القارئُ لا ما يفضّله المسرد — وإلّا لم يجد الزرّ. الإعفاءُ مشروطٌ بأنّ المقتبَسَ
-    # قيمةٌ **حرفيّةٌ** في الحزمة أو الملحقين (ما تعرضه الشاشةُ فعلًا) — فلا يُعفى
-    # لفظٌ ممنوعٌ لمجرّد أنّه بين قوسين. النثرُ خارج «» يبقى للمسرد (قرار (ج) عند
-    # الكاتب التقنيّ).
-    screen = set()
-    def _walk(o):
-        if isinstance(o, dict):
-            for v in o.values():
-                _walk(v)
-        elif isinstance(o, list):
-            for v in o:
-                _walk(v)
-        elif isinstance(o, str):
-            screen.add(o.strip())
-    for _sp in ("extensions/language-pack-ar/translations/main.i18n.json",
-                "build/mihrab_ar_supplement.json", "build/mihrab_ext_nls_ar.json"):
-        _spp = os.path.join(ROOT, *_sp.split("/"))
-        assert os.path.isfile(_spp), f"ملفُّ ترجمةٍ مفقود: {_sp} — المسرَدُ يُقاس على بعض النصوص"
-        try:
-            _walk(json.load(open(_spp, encoding="utf-8")))
-        except ValueError as e:
-            raise AssertionError(f"ملفُّ ترجمةٍ ليس JSON صالحًا: {_sp} — {e}")
-
-    bad = []
-    for fn in sorted(os.listdir(content)):
-        if not fn.endswith(".md"):
-            continue
-        text = open(os.path.join(content, fn), encoding="utf-8").read()
-        text = re.sub(r"«([^»\n]{1,80})»",
-                      lambda m: "«…»" if m.group(1).strip() in screen else m.group(0), text)
-        for t in terms:
-            for wrong in t.get("forbidden", []):
-                if wrong in text:
-                    bad.append(f"{fn}: «{wrong}» ⇐ المعتمد «{t['ar']}» (أو اقتبس نصَّ الشاشة بحرفه بين «»)")
-    assert not bad, "مصطلحاتٌ خارج المسرد:\n    " + "\n    ".join(bad)
 
 
 @check("حزمة اللغة: كلّ ترجمة معلَنة موجودة، ولا ملفّ غير معلَن",

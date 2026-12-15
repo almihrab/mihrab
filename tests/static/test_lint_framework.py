@@ -547,6 +547,12 @@ def main():
                   and helpers == ["lint_checks._h", "lint_checks._lib.deep.x", "lint_checks._lib.shared",
                                   "lint_checks.build._local"]
                   and "lint_checks.core" not in topics))
+    cases.append(("مجلّدُ القواعد ‏`rules/` في الجذر لا مقابلَ له في المستودع فلا يحمرّ، ووحداتُه تُكتشَف كسائر الوحدات",
+                  tree({"rules/__init__.py": doc, "rules/r.py": ""})[2] == ""
+                  and "lint_checks.rules.r" in tree({"rules/__init__.py": doc, "rules/r.py": ""})[0]))
+    cases.append(("مساعدٌ تحت ‏`rules/` (‏`rules/_lib/`) لا يحمرّ: القواعدُ مسطّحةٌ إلّا مساعدَها",
+                  tree({"rules/__init__.py": doc, "rules/r.py": "", "rules/_lib/__init__.py": doc,
+                        "rules/_lib/x.py": ""})[2] == ""))
     cases.append(("BOM في أوّل `__init__.py` لا يجعله شيفرة",
                   tree({"build/__init__.py": "\ufeff" + doc})[2] == ""))
     cases.append(("مجلّدٌ يبدأ بنقطة (‏`.mypy_cache/`) يُتجاهَل", tree({".mypy_cache/x.py": ""})[2] == ""))
@@ -608,7 +614,11 @@ def main():
             ("مساعدٌ يسجّل وفي أوّله BOM", {"_bom.py": "\ufeff@check('x')\ndef f():\n    pass\n"}, (), (),
              "lint_checks/_bom.py مساعدٌ (اسمُه أو اسمُ مجلّده يبدأ بـ_) يسجّل فحوصًا"),
             ("مجلّدٌ تحته مساعدٌ وحده", {"site/_only.py": ""}, ("site/patch_x.py",), (),
-             "lint_checks/site/ بلا وحدةِ موضوعٍ")):
+             "lint_checks/site/ بلا وحدةِ موضوعٍ"),
+            ("مجلّدٌ تحت ‏`rules/`", {"rules/__init__.py": doc, "rules/sub/__init__.py": doc, "rules/sub/x.py": ""},
+             (), (), "lint_checks/rules/sub/ مجلّدٌ تحت lint_checks/rules/ — القواعدُ مسطّحة"),
+            ("‏`rules/` في غير الجذر مرآةٌ كسائر المجلّدات", {"build/rules/__init__.py": doc, "build/rules/x.py": ""},
+             (), (), "lint_checks/build/rules/ لا يقابله مجلّدٌ")):
         try:
             got = tree(change, drop, extra)[2]
         except Exception as e:  # noqa: BLE001 — انهيارٌ يحمّر حالتَه باسمها لا الاختبارَ كلَّه
@@ -987,8 +997,47 @@ def main():
     cases.append(("التصريحُ السليم لا يحمرّ: موضوعٌ ومراجعُ (ملفٌّ ومجلّد)، ونمطٌ بمراجع، و‏`**/` و‏`?` و‏`**`", good))
     cases.append(("سطرُ مشكلةِ التصريح يبدأ بموضع تسجيل الفحص فيُنقَر إليه",
                   len(at_line) == 1 and at_line[0].startswith(icon_at)))
-    cases.append(("التصريحُ الحقيقيّ سليمٌ، وفيه عشرةُ تصريحاتٍ على الأقلّ (ما صرّحت به فحوصُ langpack.py والوحدتان)",
-                  lp._declaration_problems(core._DECLARED, lp.ROOT) == [] and len(core._DECLARED) >= 10))
+    cases.append(("التصريحُ الحقيقيّ سليم، وفيه تصريحُ كلِّ فحصٍ في وحدات lint_checks",
+                  lp._declaration_problems(core._DECLARED, lp.ROOT) == []
+                  and {n for n, (m, _l) in core._REGISTERED_AT.items() if str(m).startswith("lint_checks.")}
+                  <= set(core._DECLARED)))
+
+    # ‏موضعُ الفحص بتصريحه (‏`_placement_problems`): ‏subject= في المرآة، وpattern= في rules/ وحدَها.
+    def placed(mod, subject=None, reads=(), pattern=None):
+        decl = {"ف": (subject, tuple(reads), pattern)} if subject or reads or pattern else {}
+        return " ؛ ".join(lp._placement_problems({"ف": (mod, 7)}, decl))
+    cases.append(("الموضعُ السليم لا يحمرّ: وحدةٌ بموضوع، وقاعدةٌ بنمط، ونقطةُ الدخول بلا تصريح",
+                  placed("lint_checks.build.patch_x", "build/a.py", ["site"]) == ""
+                  and placed("lint_checks.rules.r", pattern="build/*.py", reads=["site"]) == ""
+                  and placed("lint_patchers") == "" and placed("__main__") == ""))
+    for what, args, needle in (
+            ("وحدةٌ بلا تصريح", ("lint_checks.css_layer",), "لا يصرّح بالملفّ الذي يحرسه"),
+            ("وحدةٌ بمراجعَ بلا موضوع", ("lint_checks.css_layer", None, ["build/a.py"]), "لا يصرّح بالملفّ الذي يحرسه"),
+            ("نمطٌ خارج rules/", ("lint_checks.langpack", None, (), "site/content/*.md"), "pattern= خارج tests/static/lint_checks/rules/"),
+            ("قاعدةٌ بلا تصريح", ("lint_checks.rules.r",), "في tests/static/lint_checks/rules/ بلا pattern="),
+            ("قاعدةٌ بموضوعٍ لا نمط", ("lint_checks.rules.r", "build/a.py"), "في tests/static/lint_checks/rules/ بلا pattern="),
+            ("سطرُ فحصٍ لم يسجّله check يبدأ بالوحدة والسطر", ("lint_checks.x",), "lint_checks.x:7  «ف»")):
+        got = placed(*args)
+        cases.append((f"الموضعُ يحمرّ: {what}", got.startswith(needle) if needle.endswith("«ف»") else needle in got))
+    # ‏الفحصُ نفسُه (‏`_checks_declared`) يحمرّ بما يقوله `_placement_problems`، وبشاهدَيه.
+    with mock.patch.dict(core._REGISTERED_AT, {"فحصٌ بلا تصريح": ("lint_checks.zz", 3)}):
+        red_undeclared = raises(lp._checks_declared, "lint_checks.zz:3  «فحصٌ بلا تصريح»: لا يصرّح بالملفّ")
+    no_rules = {n: ("lint_checks.zz", 1) for n, (m, _l) in core._REGISTERED_AT.items()
+                if str(m).startswith("lint_checks.rules.")}
+    with mock.patch.dict(core._REGISTERED_AT, no_rules), mock.patch.dict(core._DECLARED, {n: ("build/a.py", (), None)
+                                                                                         for n in no_rules}):
+        red_no_rules = raises(lp._checks_declared, "لا قاعدةَ في tests/static/lint_checks/rules/")
+    # ‏وشاهدُ العدد: فحوصُ كلِّ الوحدات إلّا قاعدةً واحدةً تُنسَب إلى نقطة الدخول، فتبقى وحدةٌ واحدة.
+    keep = next((m for m, _l in core._REGISTERED_AT.values() if str(m).startswith("lint_checks.rules.")), None)
+    few = {n: ("lint_patchers", 1) for n, (m, _l) in core._REGISTERED_AT.items()
+           if str(m).startswith("lint_checks.") and m != keep}
+    with mock.patch.dict(core._REGISTERED_AT, few):
+        red_few = keep is not None and raises(lp._checks_declared, "وحداتٍ فقط تسجّل فحوصًا")
+    cases.append(("‏`_checks_declared` يحمرّ على فحصٍ بلا تصريح، وبلا قاعدةٍ في rules/، وبوحداتٍ قليلة (شاهداه)",
+                  red_undeclared and red_no_rules and red_few))
+    cases.append(("كلُّ فحصٍ حقيقيٍّ في وحدات lint_checks مصرَّحٌ في موضعه، وفي rules/ قاعدةٌ واحدةٌ على الأقلّ",
+                  lp._placement_problems(core._REGISTERED_AT, core._DECLARED) == []
+                  and any(str(m).startswith("lint_checks.rules.") for m, _l in core._REGISTERED_AT.values())))
     cases.append(("‏`reads` نصٌّ واحدٌ أو None لا قائمة يحمرّ عند التسجيل",
                   raises(lambda: core.check("فحصُ نصٍّ واحد", subject="build/a.py", reads="build/b.py"), "قائمةُ مسارات")
                   and raises(lambda: core.check("فحصُ مراجعَ بلا قائمة", subject="build/a.py", reads=None),

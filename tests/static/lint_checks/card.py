@@ -36,7 +36,8 @@ def _diff_lines(before, after):
             [d[1:] for d in diff if d.startswith("+") and not d.startswith("+++")])
 
 
-@check("بطاقةُ شريط الأنشطة: المُرقِّعُ (بعد رقعة الفجوة) يبوّب الالتصاقَ بسمتَي محراب في المواضع الثمانية ولا يمسّ غيرها")
+@check("بطاقةُ شريط الأنشطة: المُرقِّعُ (بعد رقعة الفجوة) يبوّب الالتصاقَ بسمتَي محراب في المواضع الثمانية ولا يمسّ غيرها",
+       subject="build/patch_activitybar_card.py", reads=["build/patch_floating_gap.py", "tests/apply/snapshot", "extensions/mihrab-themes/package.json"])
 def _activitybar_card_output():
     """يُشغَّل مُرقِّعُ الفجوة ثمّ مُرقِّعُ البطاقة على نسخةٍ من اللقطة — كما في البناء — ويُقرأ ما كتبه الثاني سطرًا سطرًا
     مقابلَ التصميم المكتوب هنا: شرطُ «مضغوطةٌ أو غيرُ محراب» في موضعَي الالتصاق في الشيفرة، وشرطُ «الشريطُ الجانبيّ
@@ -126,7 +127,8 @@ def _activitybar_card_output():
         assert not bad, f"{rel}: سطرٌ مُضافٌ غيرُ ASCII (يُسقط hygiene المنبع): {bad[0][:80]!r}"
 
 
-@check("شريطا العنوان والحالة: المُرقِّعُ (بعد رقعة الفجوة) يطيلهما للشريط الرئيسيّ وحدَه مع سمتَي محراب ويضع صنفَيهما ويُبلغ الشبكة")
+@check("شريطا العنوان والحالة: المُرقِّعُ (بعد رقعة الفجوة) يطيلهما للشريط الرئيسيّ وحدَه مع سمتَي محراب ويضع صنفَيهما ويُبلغ الشبكة",
+       subject="build/patch_titlebar_card.py", reads=["build/patch_floating_gap.py", "tests/apply/snapshot"])
 def _titlebar_card_output():
     """يُشغَّل مُرقِّعُ الفجوة ثمّ مُرقِّعُ شريط العنوان على نسخةٍ من اللقطة — كما في البناء — ويُقرأ ما كتبه الثاني سطرًا سطرًا
     مقابلَ التصميم المكتوب هنا: الارتفاعُ ‏`2 × فجوة + 28` بشرط الواجهة الحديثة بغير المضغوطة وسمةِ محراب، للشريط الرئيسيّ
@@ -296,7 +298,8 @@ def _window_controls_patched():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-@check("أزرارُ النافذة: ‏getWindowControlsStyle المرقَّعةُ تُشغَّل بجدول حالات — custom ما لم يضبطها المستخدم، بقرارٍ واحدٍ في العمليّة الرئيسيّة والمحرّر، وطلبُ إعادة التشغيل يتبع النمطَ الفعليّ")
+@check("أزرارُ النافذة: ‏getWindowControlsStyle المرقَّعةُ تُشغَّل بجدول حالات — custom ما لم يضبطها المستخدم، بقرارٍ واحدٍ في العمليّة الرئيسيّة والمحرّر، وطلبُ إعادة التشغيل يتبع النمطَ الفعليّ",
+       subject="build/patch_glass_window_controls.py", reads=["tests/apply/snapshot", "site/content/interface.md"])
 def _glass_window_controls_output():
     """يُشغَّل المُرقِّعُ على نسخةٍ من اللقطة، ثمّ **تُنفَّذ** الدالّةُ المرقَّعة نفسُها في node (بعد نزع أنواعها) بإعداداتٍ
     مزيّفةٍ بطبقاتٍ (افتراض/تطبيق/مستخدم) يُشتقّ منها ‏`getValue` و‏`inspect` معًا: فالحارسُ يقيس السلوكَ لا نصًّا يُقرأ.
@@ -407,7 +410,8 @@ console.log(JSON.stringify({ out, declared: [registered(false), registered(true)
         f"طلبُ إعادة التشغيل يراقب {obs} لا النمطَ الفعليّ (‏getWindowControlsStyle): كتابةُ custom وهو الفعليُّ تسأل بلا داعٍ")
 
 
-@check("أسماءُ أزرار النافذة: تلميحٌ واسمٌ لقارئ الشاشة لكلّ زرٍّ في نافذتَي المحرّر والوكلاء، يتبع التكبيرَ، وعربيّتُه في حزمة اللغة")
+@check("أسماءُ أزرار النافذة: تلميحٌ واسمٌ لقارئ الشاشة لكلّ زرٍّ في نافذتَي المحرّر والوكلاء، يتبع التكبيرَ، وعربيّتُه في حزمة اللغة",
+       subject="build/patch_glass_window_controls.py", reads=["tests/apply/snapshot", "build/mihrab_ar_supplement.json", "extensions/language-pack-ar/translations/main.i18n.json"])
 def _window_controls_labels():
     """الأزرارُ المرسومة يبنيها المنبعُ ‏`div` بلا اسم، وأزرارُ النظام كانت مسمّاة: فقدُ الاسم تراجعٌ في الإتاحة لكلّ
     مستخدم. يُقاس في الملفّين المرقَّعين: كلُّ زرٍّ له ‏title و‏role و‏aria-label مترجَمة، و‏onDidChangeWindowMaximized
@@ -488,7 +492,8 @@ console.log(JSON.stringify({ seq, threw, calls }));
         assert must in wc.CONTROLS_STYLE_AR, f"وصفُ window.controlsStyle العربيّ لا يذكر «{must}» — لا يعرف المستخدمُ الافتراضَ ولا طريقَ الرجوع"
 
 
-@check("أزرارُ النافذة المرسومة بإطارٍ منقَّطٍ عند المرور في التباين العالي وحده [HC-01]")
+@check("أزرارُ النافذة المرسومة بإطارٍ منقَّطٍ عند المرور في التباين العالي وحده [HC-01]",
+       subject="patches/core/037-window-controls-hover-outline.patch", reads=["patches/manifest.py", "extensions/mihrab-themes/package.json", "extensions/mihrab-themes/themes", "patches/mihrab-glass.css", "patches/mihrab-rtl.css", "patches/mihrab-identity.css"])
 def _window_controls_hc_outline():
     """مرورُ المنبع على أزرار النافذة خلفيّةٌ ‎10%‎ (بيضاءُ، وسوداءُ في الفاتحة) لا تكاد تُرى في التباين العالي، وكلُّ شريط
     أدواتٍ غيرُها يُرسَم بإطارٍ منقَّط. فرقعةُ ‎037‎ تضيف الإطارَ نفسَه بلون ‏`toolbar.hoverOutline`: غيرُ معرَّفٍ في السمات العاديّة
@@ -537,7 +542,8 @@ def _window_controls_hc_outline():
     assert not touch, f"قاعدةٌ في أوراقنا تمسّ إطارَ أزرار النافذة (تُحمَّل بعد المنبع فتغلبه): {touch[:1]}"
 
 
-@check("حبّتا شريط العنوان وشريط الحالة: بحوافّ البطاقات، خارجَ المضغوطة، وجهةُ أزرار النافذة في ورقة الاتّجاه")
+@check("حبّتا شريط العنوان وشريط الحالة: بحوافّ البطاقات، خارجَ المضغوطة، وجهةُ أزرار النافذة في ورقة الاتّجاه",
+       subject="patches/mihrab-glass.css", reads=["patches/mihrab-rtl.css"])
 def _titlebar_statusbar_pills():
     """القسم ٧ و٨، كلُّ قاعدةٍ بمحدِّدها **كاملًا** (مُصابٌ يغيّر صنفًا في المحدِّد فيُميت القاعدة لا يمرّ — مراجعةُ الاختبارات):
     - الحبّةُ متماثلةٌ في ورقة الزجاج (فجوةٌ فوقها وتحتها، والهامشُ الخارجيّ من الجهتين)، كبسولةٌ مموَّهة، لا تلتقط الفأرة.
@@ -800,7 +806,8 @@ def _titlebar_statusbar_pills():
     assert got_46b == want_46b, f"القاعدة 46 (هوامشُ أزرار الإشعارات معكوسة): {got_46b}"
 
 
-@check("mihrab-glass.css: شريطُ الأنشطة والصفوف ولوحةُ الأوامر والإشعارات (القسمان ٩ و١٠) بقيمها، والإشعاراتُ تُحسم على القشرة")
+@check("mihrab-glass.css: شريطُ الأنشطة والصفوف ولوحةُ الأوامر والإشعارات (القسمان ٩ و١٠) بقيمها، والإشعاراتُ تُحسم على القشرة",
+       subject="patches/mihrab-glass.css")
 def _glass_activity_popups():
     """القسمان ٩ و١٠ كانا بلا حارس (مراجعةُ الاختبارات). والإشعاراتُ: المنبعُ يُصفّر ‏`--vscode-notifications-background` على
     العنصر نفسِه، فمتغيّرُ زجاجها يُعرَّف على القشرة **وحدها** — على العنصر كان شفّافًا كلَّه (مراجعتا الشيفرة والاختبارات)."""
@@ -851,7 +858,8 @@ def _glass_activity_popups():
     assert not where, f"متغيّرُ زجاج الإشعارات معرَّفٌ على العنصر حيث يصفّر المنبعُ لونَه — شفّافٌ كلُّه: {where}"
 
 
-@check("متغيّراتُ القوائم: المُرقِّعُ يبدّل الأرقامَ الأربعة في menu.ts بمتغيّراتٍ قيمتُها الافتراضيّةُ قيمةُ المنبع")
+@check("متغيّراتُ القوائم: المُرقِّعُ يبدّل الأرقامَ الأربعة في menu.ts بمتغيّراتٍ قيمتُها الافتراضيّةُ قيمةُ المنبع",
+       subject="build/patch_menu_tokens.py", reads=["tests/apply/snapshot/src/vs/base/browser/ui/menu/menu.ts"])
 def _menu_tokens_output():
     """بلا ورقة الزجاج لا يتغيّر بكسل: ‏`24px` في موضعَي ارتفاع البند و`blur(12px)` يصيران متغيّراتٍ **افتراضُها هو
     نفسُه** — فلا أثرَ للرقعة في أيّ سمة. حارسٌ يقرأ ما كتبه المرقِّعُ لا أين وقعت مراسيه (درسُ القسم 2)."""

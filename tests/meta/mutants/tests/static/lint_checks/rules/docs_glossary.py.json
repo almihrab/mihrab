@@ -1,0 +1,52 @@
+[
+  {
+    "id": "l05-glossary-forbidden-term",
+    "guardFile": "tests/static/lint_checks/rules/docs_glossary.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.docs_glossary",
+    "file": "site/content/editing.md",
+    "old": "استعمل لوحة الأوامر واكتب «طيّ»",
+    "new": "استعمل لوحة الأوامر السريعة واكتب «طيّ»",
+    "expect": "مصطلحاتٌ خارج المسرد",
+    "why": "[L0-5] التوثيقُ يقول «لوحة الأوامر السريعة» والواجهةُ «لوحة الأوامر»: يُشكِّك القارئَ في فهمه."
+  },
+  {
+    "id": "l05-glossary-quoted-not-screen",
+    "guardFile": "tests/static/lint_checks/rules/docs_glossary.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.docs_glossary",
+    "file": "site/content/editing.md",
+    "old": "استعمل لوحة الأوامر واكتب «طيّ»",
+    "new": "استعمل «لوحة الأوامر السريعة» واكتب «طيّ»",
+    "expect": "مصطلحاتٌ خارج المسرد",
+    "why": "[L0-5] لفظٌ ممنوعٌ بين «» وليس نصًّا على الشاشة: الاقتباسُ وحده لا يُعفيه."
+  },
+  {
+    "id": "tst04-docs-glossary-pattern-blind",
+    "guardFile": "tests/static/lint_checks/rules/docs_glossary.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.docs_glossary",
+    "file": "tests/static/lint_checks/rules/docs_glossary.py",
+    "old": "PATTERN = \"site/content/*.md\"",
+    "new": "PATTERN = \"site/content/*.mdx\"",
+    "expect": "يطابق أقلَّ من ملفّين",
+    "why": "[TST-04] نمطٌ لا يطابق صفحاتِ الموقع: القاعدةُ تمرّ خضراءَ على لا ملفّ — شاهدُ العمى."
+  },
+  {
+    "id": "tst04-docs-glossary-pattern-one-file",
+    "guardFile": "tests/static/lint_checks/rules/docs_glossary.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.docs_glossary",
+    "file": "tests/static/lint_checks/rules/docs_glossary.py",
+    "old": "PATTERN = \"site/content/*.md\"",
+    "new": "PATTERN = \"site/content/editing.m?\"",
+    "expect": "يطابق أقلَّ من ملفّين",
+    "why": "[TST-04] نمطٌ يطابق ملفًّا واحدًا: حدُّ الملفّين يُقاس تحت `--module` لا بعمى النمط وحده (‏`> 1` لا `> 0`)."
+  },
+  {
+    "id": "tst04-glossary-missing",
+    "guardFile": "tests/static/lint_checks/rules/docs_glossary.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.docs_glossary",
+    "file": "tests/static/lint_checks/rules/docs_glossary.py",
+    "old": "gpath = os.path.join(ROOT, \"site\", \"data\", \"glossary.json\")",
+    "new": "gpath = os.path.join(ROOT, \"site\", \"data\", \"glossary_gone.json\")",
+    "expect": "site/data/glossary.json: المسرَدُ مفقود",
+    "why": "[TST-04 · L0-5] المسردُ غائب: كانت القاعدةُ تتخطّى صامتةً فتخضرّ على لا شيء؛ والآن تقول ذلك."
+  }
+]

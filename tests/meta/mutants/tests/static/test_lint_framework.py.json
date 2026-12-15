@@ -550,6 +550,36 @@
     "why": "فحصٌ يُضاف إلى `_checks` بلا `check(...)` (اختبارُ شاهد التفعيل) يُسقط المشغّلَ بـKeyError حين يُطبَع فشلُه. [TST-04]"
   },
   {
+    "id": "tst04-checks-declared-assert",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    assert not probs, \"فحوصٌ بلا تصريحٍ أو في غير موضعه:\\n    \" + \"\\n    \".join(probs)\n",
+    "new": "    assert True or not probs, \"فحوصٌ بلا تصريحٍ أو في غير موضعه:\\n    \" + \"\\n    \".join(probs)\n",
+    "expect": "❌ ‏`_checks_declared` يحمرّ على فحصٍ بلا تصريح",
+    "why": "[TST-04] الفحصُ يحسب المشكلات ولا يحمرّ بها: شاهداه يُبقيانه «مفعَّلًا» وهو لا يمسك شيئًا."
+  },
+  {
+    "id": "tst04-checks-declared-count",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    assert len(mods) >= 10, (",
+    "new": "    assert len(mods) >= 0, (",
+    "expect": "❌ ‏`_checks_declared` يحمرّ على فحصٍ بلا تصريح",
+    "why": "[TST-04] شاهدُ العدد ميّت: اكتشافٌ نصفُه معطوب يُسقط وحداتٍ فيخضرّ الفحصُ بفحوصٍ أقلّ."
+  },
+  {
+    "id": "tst04-checks-declared-witness",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    assert any(m.startswith(f\"lint_checks.{RULES}.\") for m in mods)",
+    "new": "    assert True or any(m.startswith(f\"lint_checks.{RULES}.\") for m in mods)",
+    "expect": "❌ ‏`_checks_declared` يحمرّ على فحصٍ بلا تصريح",
+    "why": "[TST-04] شاهدُ القواعد ميّت: rules/ لا تُكتشَف فتسقط قواعدُها ويخضرّ الفحص."
+  },
+  {
     "id": "tst04-ci-guard-arg-quotes",
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
@@ -1754,8 +1784,8 @@
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
     "file": "tests/static/lint_patchers.py",
-    "old": "            if _is_helper(dotted) or parent is None:",
-    "new": "            if _is_helper(dotted):",
+    "old": "            if _is_helper(dotted) or parent is None or parts[0] == RULES:",
+    "new": "            if _is_helper(dotted) or parts[0] == RULES:",
     "expect": "❌ الشجرةُ تحمرّ: مجلّدٌ تحت مجلّدٍ بلا مقابل: رسالةٌ واحدة لا انهيار",
     "why": "مجلّدٌ تحت مجلّدٍ بلا مقابل يقرأ `os.listdir(None)` (المجلّدَ الحاليّ) ثمّ ينهار الحارسُ بـTypeError بدل رسالته. [TST-04]"
   },
@@ -2120,6 +2150,56 @@
     "why": "‏`**/*.md` يمشي `.upstream` كلَّه، وما فيه غائبٌ في CI. [TST-04]"
   },
   {
+    "id": "tst04-placement-entry-exempt",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        if not str(mod).startswith(\"lint_checks.\"):\n            continue\n",
+    "new": "",
+    "expect": "❌ الموضعُ السليم لا يحمرّ",
+    "why": "[TST-04] فحوصُ نقطة الدخول تُطالَب بالتصريح قبل نقلها إلى وحدات: يحمرّ L0 كلُّه على ما لم يُنقل بعد."
+  },
+  {
+    "id": "tst04-placement-pattern-outside",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        elif not rule and pattern:\n",
+    "new": "        elif False:\n",
+    "expect": "❌ الموضعُ يحمرّ: نمطٌ خارج rules/",
+    "why": "[TST-04] فحصٌ بنمطٍ يسكن مرآةَ ملفٍّ: القاعدةُ تتوزّع على الشجرة ولا يجدها من يبحث في rules/."
+  },
+  {
+    "id": "tst04-placement-reads-only",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        elif not rule and not subject:\n",
+    "new": "        elif not rule and not subject and not _reads:\n",
+    "expect": "❌ الموضعُ يحمرّ: وحدةٌ بمراجعَ بلا موضوع",
+    "why": "[TST-04] مراجعُ بلا موضوع تُعَدّ تصريحًا: يعرف القارئُ ما يُقرأ ولا يعرف ما يُصلَح."
+  },
+  {
+    "id": "tst04-placement-rule-no-pattern",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        if rule and not pattern:\n",
+    "new": "        if rule and not pattern and not subject:\n",
+    "expect": "❌ الموضعُ يحمرّ: قاعدةٌ بموضوعٍ لا نمط",
+    "why": "[TST-04] فحصُ ملفٍّ واحدٍ في rules/: يخرج من مرآة ملفّه فلا يجده من يفتح مجلّدَه."
+  },
+  {
+    "id": "tst04-placement-undeclared",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        elif not rule and not subject:\n",
+    "new": "        elif not rule and not subject and _reads:\n",
+    "expect": "❌ الموضعُ يحمرّ: وحدةٌ بلا تصريح",
+    "why": "[TST-04] فحصٌ في وحدةٍ بلا تصريحٍ يمرّ: لا يجده `--where` ولا يقول فشلُه أيَّ ملفٍّ يُفتح."
+  },
+  {
     "id": "tst04-replay-no-upstream",
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
@@ -2128,6 +2208,46 @@
     "new": "    return (\"python tests/static/lint_patchers.py\" + \"\"",
     "expect": "❌ سطرُ إعادة الترتيب يحمل",
     "why": "أمرُ الإعادة المنسوخُ من وظيفة البناء يشغّل بلا ‎--require-upstream‎ فيتخطّى ما فشل. [TST-04]"
+  },
+  {
+    "id": "tst04-rules-anywhere",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            if parts[0] == RULES and len(parts) > 1 and not _is_helper(dotted):\n",
+    "new": "            if parts[-1] == RULES and len(parts) > 1 and not _is_helper(dotted):\n",
+    "expect": "❌ الشجرةُ تحمرّ: مجلّدٌ تحت ‏`rules/`",
+    "why": "[TST-04] الحكمُ على مجلّدٍ تحت rules/ باسمه الأخير لا بجذره: ‏rules/sub/ لا يُبلَّغ عنه فتتشعّب القواعدُ مرآةً ثانية."
+  },
+  {
+    "id": "tst04-rules-dir-mirrored",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            if _is_helper(dotted) or parent is None or parts[0] == RULES:\n",
+    "new": "            if _is_helper(dotted) or parent is None:\n",
+    "expect": "❌ مجلّدُ القواعد ‏`rules/` في الجذر لا مقابلَ له",
+    "why": "[TST-04] مجلّدُ القواعد يُطلب له مقابلٌ في المستودع: لا مقابلَ له فيحمرّ الحارسُ على شجرةٍ سليمة."
+  },
+  {
+    "id": "tst04-rules-dir-nested",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            if parts[0] == RULES and len(parts) > 1 and not _is_helper(dotted):\n",
+    "new": "            if parts[0] == RULES and len(parts) > 2 and not _is_helper(dotted):\n",
+    "expect": "❌ الشجرةُ تحمرّ: مجلّدٌ تحت ‏`rules/`",
+    "why": "[TST-04] مجلّدٌ تحت rules/ يمرّ: القواعدُ تتشعّب مرآةً ثانيةً بلا قاعدة."
+  },
+  {
+    "id": "tst04-rules-helper-dir",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            if parts[0] == RULES and len(parts) > 1 and not _is_helper(dotted):\n",
+    "new": "            if parts[0] == RULES and len(parts) > 1:\n",
+    "expect": "❌ مساعدٌ تحت ‏`rules/`",
+    "why": "[TST-04] مساعدُ القواعد (‏rules/_lib/) يُرفَض كأنّه مرآةٌ ثانية: لا مكانَ لشيفرةٍ مشتركةٍ بين القواعد."
   },
   {
     "id": "tst04-run-drops-module",

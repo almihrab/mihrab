@@ -10,7 +10,8 @@ import os
 from lint_checks.core import BUILD, _read, check
 
 
-@check("إصدار رُقَع النواة: VERSION_MARK حاضر في INJECT (لا حقنٌ بائت)")
+@check("إصدار رُقَع النواة: VERSION_MARK حاضر في INJECT (لا حقنٌ بائت)",
+       subject="build/patch_bundle_extensions.py", reads=["build/build.sh"])
 def _core_patch_version_embedded():
     """رفعُ CORE_PATCH_VERSION دون تحديث التعليق داخل INJECT خطأٌ **حدث فعلًا**.
 
@@ -67,7 +68,8 @@ def _core_patch_version_embedded():
 
 
 # ───────── L0-2ب: قائمة الجولات المُسقَطة (لا تبتلع محتوى الوصول) ─────────
-@check("إسقاط جولات المنبع: القائمة مقصورة على التعريفيّة ولا تمسّ SetupAccessibility")
+@check("إسقاط جولات المنبع: القائمة مقصورة على التعريفيّة ولا تمسّ SetupAccessibility",
+       subject="build/patch_walkthroughs_drop.py")
 def _walkthroughs_drop_scope():
     """الخطر الحقيقيّ هنا ليس فشلَ المرساة (يمسكه L1) بل **توسُّع القائمة**.
 
