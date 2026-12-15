@@ -555,7 +555,7 @@ test("[AC-03/04] الزجاجُ لا يُرسَم إلّا مع سِمتَي م�
   await on.opened();
   const st = startFull(on.panel().webview.html);
   assert.ok(!("glassOff" in st), "سمةُ محراب والواجهةُ الحديثة: يُقال إنّ الزجاج لا يُرسَم");
-  assert.strictEqual(st.windowLink === true, process.platform === "win32");
+  assert.strictEqual(st.windowLink === true, ["win32", "darwin"].includes(process.platform));
   await on.panel().send({ type: "windowSetting" });
   assert.deepStrictEqual(on.commands, [["workbench.action.openSettings", "mihrab.appearance.windowBackdrop"]]);
   assert.strictEqual(on.panel().disposed, false, "الرابطُ أغلق الأداة");

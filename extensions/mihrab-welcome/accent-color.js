@@ -1042,8 +1042,8 @@ async function pickCustom(vscode, previousId, ctx = {}, target = "accent") {
   const theme = vscode.workspace.getConfiguration("workbench").get("colorTheme", "");
   if (vscode.workspace.getConfiguration("workbench").get("experimental.modernUI", true) === false ||
       ![THEMES.dark.label, THEMES.light.label].includes(theme)) start.glassOff = true;
-  // شفافيّةُ النافذة نفسِها [AC-05] إعدادٌ آخرُ على ويندوز وحده: رابطٌ إليه، لا منزلقٌ هنا (يحتاج إعادةَ تشغيل).
-  if (typeof process !== "undefined" && process.platform === "win32") start.windowLink = true;
+  // شفافيّةُ النافذة نفسِها [AC-05] إعدادٌ آخرُ على ويندوز وماك: رابطٌ إليه، لا منزلقٌ هنا (يحتاج إعادةَ تشغيل).
+  if (typeof process !== "undefined" && ["win32", "darwin"].includes(process.platform)) start.windowLink = true;
   const previousLook = lookGlobals(vscode);
   // ‏[9b] لونُ المحرّر: ما يُرسَم في كلّ سمةٍ الآن (موحَّدًا)، ومن أين جاء، وما يمنعه — والمكتوبُ قبل الأداة لما يُعاد.
   const edNow = editorSettings(conf()), edEff = editorFor(edNow);
