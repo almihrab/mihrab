@@ -88,7 +88,7 @@ test("DEFAULT_RE: يقرأ الافتراضَ (الوسيطَ الثاني) لا
 });
 
 // عددٌ مثبَّت: مجسٌّ جديدٌ أو محذوفٌ يُحدَّث هنا عمدًا، وجدولُ tests/README.md معه.
-const PROBE_COUNT = 9;
+const PROBE_COUNT = 10;
 
 test("المجسّاتُ الحيّة: كلُّ منفذِ تنقيحٍ يُقرأ بـportArgOrExit ويُسأل عنه قبل الإطلاق", () => {
   const probes = liveProbes();
