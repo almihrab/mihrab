@@ -1,0 +1,212 @@
+[
+  {
+    "id": "ua01-gate-blind",
+    "file": "build/build.sh",
+    "old": "  if [[ -n \"$_ua_bad\" ]]; then",
+    "new": "  if false; then",
+    "expect": "امتدادُ JSON بالاسم الطويل",
+    "why": "[UA-01] البوّابةُ لا تقرأ الحزمة: مرقِّعٌ لم ينطبق يُشحَن.",
+    "guardFile": "tests/static/test_ascii_user_agent.py",
+    "guard": "python tests/static/test_ascii_user_agent.py"
+  },
+  {
+    "id": "ua01-gate-grep-error-clean",
+    "guardFile": "tests/static/test_ascii_user_agent.py",
+    "guard": "python tests/static/test_ascii_user_agent.py",
+    "file": "build/build.sh",
+    "old": "  if (( _ua_rc > 1 )); then",
+    "new": "  if false; then",
+    "expect": "لا يستطيع القراءة",
+    "why": "[UA-01] ‏grep لم يقرأ الحزمة فتُعَدّ «نظيفة»: حزمتا الويب بلا فحصٍ موجبٍ تمرّان بلا قراءة."
+  },
+  {
+    "id": "ua01-gate-latin-loose",
+    "guardFile": "tests/static/test_ascii_user_agent.py",
+    "guard": "python tests/static/test_ascii_user_agent.py",
+    "file": "build/build.sh",
+    "old": "[A-Za-z0-9 ._-]+ \\(\\$\\{' \"$_ua_json\"",
+    "new": "[^`$]+ \\(\\$\\{' \"$_ua_json\"",
+    "expect": "باسمٍ عربيٍّ حرفيّ",
+    "why": "[UA-01] اسمٌ عربيٌّ حرفيٌّ في الترويسة يمرّ موجبًا."
+  },
+  {
+    "id": "ua01-gate-no-dollar-ident",
+    "guardFile": "tests/static/test_ascii_user_agent.py",
+    "guard": "python tests/static/test_ascii_user_agent.py",
+    "file": "build/build.sh",
+    "old": "`\\$\\{[A-Za-z_$][A-Za-z0-9_$.]*\\.(appName|nameLong)\\}'",
+    "new": "`\\$\\{[A-Za-z_][A-Za-z0-9_.]*\\.(appName|nameLong)\\}'",
+    "expect": "ترويسةٌ بمسافةٍ بعد النقطتين وقارئٍ بـ$",
+    "why": "[UA-01] قارئٌ يسمّيه المصغِّرُ بـ$ يفلت من البوّابة."
+  },
+  {
+    "id": "ua01-gate-no-positive",
+    "file": "build/build.sh",
+    "old": "if ! LC_ALL=C grep -qE '\"User-Agent\":'\"$_ua_pre\"'[A-Za-z0-9 ._-]+ \\(\\$\\{' \"$_ua_json\" 2>/dev/null; then",
+    "new": "if false; then",
+    "expect": "لا امتدادَ JSON",
+    "why": "[UA-01] حزمةٌ بلا الترويسة تمرّ «نظيفة».",
+    "guardFile": "tests/static/test_ascii_user_agent.py",
+    "guard": "python tests/static/test_ascii_user_agent.py"
+  },
+  {
+    "id": "ua01-gate-no-space",
+    "guardFile": "tests/static/test_ascii_user_agent.py",
+    "guard": "python tests/static/test_ascii_user_agent.py",
+    "file": "build/build.sh",
+    "old": "[[:space:]]*`\\$\\{[A-Za-z_$][A-Za-z0-9_$.]*\\.(appName|nameLong)\\}'",
+    "new": "`\\$\\{[A-Za-z_$][A-Za-z0-9_$.]*\\.(appName|nameLong)\\}'",
+    "expect": "ترويسةٌ بمسافةٍ بعد النقطتين",
+    "why": "[UA-01] حزمةٌ غيرُ مصغَّرةٍ تفلت من البوّابة."
+  },
+  {
+    "id": "ua01-gate-no-static",
+    "guardFile": "tests/static/test_ascii_user_agent.py",
+    "guard": "python tests/static/test_ascii_user_agent.py",
+    "file": "build/build.sh",
+    "old": "[[ -n \"${STATIC_DIR:-}\" ]] && _ua_dirs+=(\"$STATIC_DIR\")\n",
+    "new": "",
+    "expect": "ترويسةٌ عربيّةٌ في الحزمة الثابتة",
+    "why": "[UA-01] الحزمةُ الثابتة (vscode-web) لا تُقرأ."
+  },
+  {
+    "id": "ua01-gate-no-web",
+    "file": "build/build.sh",
+    "old": "[[ -n \"${WEB_DIR:-}\" ]] && _ua_dirs+=(\"$WEB_DIR\")\n",
+    "new": "",
+    "expect": "ترويسةٌ عربيّةٌ في حزمة الويب",
+    "why": "[UA-01] حزمةُ الويب لا تُقرأ.",
+    "guardFile": "tests/static/test_ascii_user_agent.py",
+    "guard": "python tests/static/test_ascii_user_agent.py"
+  },
+  {
+    "id": "ua01-gate-reads-node-modules",
+    "file": "build/build.sh",
+    "old": "--include='*.js' --exclude-dir=node_modules ",
+    "new": "--include='*.js' ",
+    "expect": "node_modules لا يُقرأ",
+    "why": "[UA-01] مكتباتٌ مورَّدةٌ تُسقط البناءَ بما ليس لنا.",
+    "guardFile": "tests/static/test_ascii_user_agent.py",
+    "guard": "python tests/static/test_ascii_user_agent.py"
+  },
+  {
+    "id": "ua01-gate-strict-positive",
+    "guardFile": "tests/static/test_ascii_user_agent.py",
+    "guard": "python tests/static/test_ascii_user_agent.py",
+    "file": "build/build.sh",
+    "old": "_ua_pre='[[:space:]]*(/\\*[^*]*\\*/[[:space:]]*)?`'",
+    "new": "_ua_pre='`'",
+    "expect": "بلا تصغير (مسافةٌ وتعليقُ الوسم",
+    "why": "[UA-01] تعليقُ الوسم إن بقي في الحزمة يُسقط البناءَ بسببٍ كاذب."
+  },
+  {
+    "id": "ua01-half-patch-skips",
+    "file": "build/patch_ascii_user_agent.py",
+    "old": "        if olds or marks != want:",
+    "new": "        if False:",
+    "expect": "نصفُ ترقيع",
+    "why": "[UA-01] نصفُ ترقيعٍ يُتخطّى كأنّه تامّ.",
+    "guardFile": "tests/static/test_ascii_user_agent.py",
+    "guard": "python tests/static/test_ascii_user_agent.py"
+  },
+  {
+    "id": "ua01-mcp-dropped",
+    "file": "build/patch_ascii_user_agent.py",
+    "old": "        _MCP: [(_MCP_OLD, 1, _MCP_NEW)],\n",
+    "new": "        _MCP: [],\n",
+    "expect": "extHostMcp.ts لا ترويسةَ",
+    "why": "[UA-01] ترويسةُ MCP تُترك عربيّة.",
+    "guardFile": "tests/static/test_ascii_user_agent.py",
+    "guard": "python tests/static/test_ascii_user_agent.py"
+  },
+  {
+    "id": "ua01-name-not-validated",
+    "file": "build/patch_ascii_user_agent.py",
+    "old": "not re.fullmatch(r\"[A-Za-z0-9 ._-]+\", name)",
+    "new": "not name",
+    "expect": "يُرفض: 'محراب'",
+    "why": "[UA-01] اسمٌ عربيٌّ في nameShort يعيد العطبَ نفسَه بلا إنذار.",
+    "guardFile": "tests/static/test_ascii_user_agent.py",
+    "guard": "python tests/static/test_ascii_user_agent.py"
+  },
+  {
+    "id": "ua01-olds-unchecked",
+    "guardFile": "tests/static/test_ascii_user_agent.py",
+    "guard": "python tests/static/test_ascii_user_agent.py",
+    "file": "build/patch_ascii_user_agent.py",
+    "old": "        if olds or marks != want:",
+    "new": "        if marks != want:",
+    "expect": "الوسمُ بعدده والقديمُ باقٍ",
+    "why": "[UA-01] وسمٌ بعدده مع ترويسةٍ قديمةٍ باقيةٍ يُتخطّى كأنّه تامّ."
+  },
+  {
+    "id": "ua01-server-count-two",
+    "file": "build/patch_ascii_user_agent.py",
+    "old": "_SERVER: [(_VSENV, 3, ext(\"vscode.env\"))]",
+    "new": "_SERVER: [(_VSENV, 2, ext(\"vscode.env\"))]",
+    "expect": "githubServer.ts طُبِّق",
+    "why": "[UA-01] عددٌ منتظَرٌ أقلّ: منبعٌ أضاف موضعًا يمرّ بلا ترقيع.",
+    "guardFile": "tests/static/test_ascii_user_agent.py",
+    "guard": "python tests/static/test_ascii_user_agent.py"
+  },
+  {
+    "id": "ua01-skip-fails",
+    "guardFile": "tests/static/test_ascii_user_agent.py",
+    "guard": "python tests/static/test_ascii_user_agent.py",
+    "file": "build/patch_ascii_user_agent.py",
+    "old": "        print(f\"  ⏭️  {rel} — مُرقَّع مسبقًا.\")\n        return True",
+    "new": "        print(f\"  ⏭️  {rel} — مُرقَّع مسبقًا.\")\n        return False",
+    "expect": "المرّةُ الثانيةُ تخرج بـ0",
+    "why": "[UA-01] تشغيلٌ ثانٍ على شجرةٍ مرقَّعةٍ يُسقط البناء."
+  },
+  {
+    "id": "ua01-skip-name-any",
+    "guardFile": "tests/static/test_ascii_user_agent.py",
+    "guard": "python tests/static/test_ascii_user_agent.py",
+    "file": "build/patch_ascii_user_agent.py",
+    "old": "        if news != want:",
+    "new": "        if news < 1:",
+    "expect": "أحدُ المواضع الثلاثة باسمٍ آخر",
+    "why": "[UA-01] موضعٌ واحدٌ بالاسم الجديد يكفي للتخطّي، والباقي باسمٍ قديم."
+  },
+  {
+    "id": "ua01-skip-name-unchecked",
+    "guardFile": "tests/static/test_ascii_user_agent.py",
+    "guard": "python tests/static/test_ascii_user_agent.py",
+    "file": "build/patch_ascii_user_agent.py",
+    "old": "        if news != want:",
+    "new": "        if False:",
+    "expect": "مرقَّعٌ سلفًا باسمٍ آخر",
+    "why": "[UA-01] مرقَّعٌ باسمٍ قديمٍ يُتخطّى: تغييرُ nameShort لا يصل الترويسة."
+  },
+  {
+    "id": "ua01-stop-at-first-failure",
+    "guardFile": "tests/static/test_ascii_user_agent.py",
+    "guard": "python tests/static/test_ascii_user_agent.py",
+    "file": "build/patch_ascii_user_agent.py",
+    "old": "        ok = _patch(sys.argv[1], rel, name) and ok",
+    "new": "        ok = ok and _patch(sys.argv[1], rel, name)",
+    "expect": "الملفّاتُ السليمةُ تُرقَّع وإن فشل",
+    "why": "[UA-01] أوّلُ فشلٍ يخفي ما بعده: لا تُعرف كلُّ المشكلات في جولة."
+  },
+  {
+    "id": "ua01-write-noop",
+    "guardFile": "tests/static/test_ascii_user_agent.py",
+    "guard": "python tests/static/test_ascii_user_agent.py",
+    "file": "build/patch_ascii_user_agent.py",
+    "old": "            f.write(new)",
+    "new": "            f.write(text)",
+    "expect": "يخرج بـ0 وكلُّ ملفٍّ مكتوبٌ",
+    "why": "[UA-01] المرقِّعُ يقول نجح ولا يكتب شيئًا."
+  },
+  {
+    "id": "ua01-wrong-host",
+    "file": "build/patch_ascii_user_agent.py",
+    "old": "\"`\" + name + \" (${\" + host + \".appHost})`\"",
+    "new": "\"`\" + name + \" (${env.appHost})`\"",
+    "expect": "gitHubAccount.ts لم يتغيّر في السطر",
+    "why": "[UA-01] القارئُ نفسُه لا يبقى: ‏vscode.env يصير env فينكسر البناء.",
+    "guardFile": "tests/static/test_ascii_user_agent.py",
+    "guard": "python tests/static/test_ascii_user_agent.py"
+  }
+]

@@ -1315,6 +1315,51 @@ for _bundle in "${_ann_bundles[@]}"; do
   fi
 done
 
+# ── (ي-5) ترويسةُ User-Agent بالاسم اللاتينيّ [UA-01] ──
+# امتدادا JSON وتسجيلِ الدخول إلى GitHub ومضيفُ الامتدادات (‏MCP) كانت تبني الترويسةَ من الاسم الطويل «محراب»،
+# وترويسةُ HTTP لا تقبل إلّا Latin-1: ‏`fetch` و`http.request` يرميان قبل أن يخرج الطلب، فلا تُنزَّل مخطّطاتُ JSON أبدًا.
+# رقّعها `build/patch_ascii_user_agent.py`، وهذه تقيس أثرَه في جافاسكربت الحزمة **كلِّها** (بلا node_modules):
+# أيُّ ترويسة User-Agent يبدأ قالبُها بـ`appName` أو `nameLong` تُسقط — فموضعٌ جديدٌ بهذا الشكل تأتي به ترقيةُ المنبع
+# يحمرّ هنا لا عند المستخدم. وفي حزمة سطح المكتب يُشترط أثرُ المرقِّع نفسُه (الاسمُ اللاتينيّ في امتداد JSON،
+# و`nameShort` في مضيف الامتدادات): بوّابةٌ تقرأ ملفًّا ليس فيه الترويسةُ أصلًا لا تمرّ «نظيفة». والنمطان الموجبان
+# يقبلان مسافةً وتعليقًا قبل القالب، فحزمةٌ غيرُ مصغَّرةٍ لا تُسقط البناءَ بسببٍ كاذب.
+_ua_re='["'"'"']?[Uu]ser-[Aa]gent["'"'"']?:[[:space:]]*`\$\{[A-Za-z_$][A-Za-z0-9_$.]*\.(appName|nameLong)\}'
+_ua_pre='[[:space:]]*(/\*[^*]*\*/[[:space:]]*)?`'
+_ua_fix="   ابحث في مصدر vscode عن 'User-Agent' مع appName أو nameLong، وأضِف ملفَّه إلى FILES وعددَ مواضعه إلى edits() في مرقِّع patch_ascii_user_agent.py [UA-01]."
+_ua_dirs=("$APP_DIR")
+[[ -n "${WEB_DIR:-}" ]] && _ua_dirs+=("$WEB_DIR")
+[[ -n "${STATIC_DIR:-}" ]] && _ua_dirs+=("$STATIC_DIR")
+for _d in "${_ua_dirs[@]}"; do
+  [[ -d "$_d" ]] || { echo "❌ [UA-01] لا مجلّدَ $_d — لا تُقاس ترويسةُ User-Agent" >&2; exit 1; }
+  # ‏grep: ‏0 وجد، و1 لم يجد، و2 فأكثر لم يستطع القراءة — والثالثةُ لا تُعَدّ «نظيفة».
+  _ua_rc=0
+  _ua_bad="$(LC_ALL=C grep -rlE --include='*.js' --exclude-dir=node_modules "$_ua_re" "$_d")" || _ua_rc=$?
+  if (( _ua_rc > 1 )); then
+    echo "❌ [UA-01] تعذّرت قراءةُ $_d (‏grep خرج $_ua_rc) — لا تُقاس ترويسةُ User-Agent" >&2
+    exit 1
+  fi
+  if [[ -n "$_ua_bad" ]]; then
+    echo "❌ [UA-01] ترويسةُ User-Agent من الاسم الطويل (لا تُرسَل: ترويسةُ HTTP لا تقبل إلّا Latin-1) في:" >&2
+    echo "$_ua_bad" | sed 's/^/     /' >&2
+    echo "   المرقِّعُ لم ينطبق، أو أتت ترقيةُ المنبع بموضعٍ جديد، أو الشجرةُ من بناءٍ سابقٍ لم يُعَد في هذه الجولة" >&2
+    echo "   (مثلًا MIHRAB_BUILD_WEB=no: أعِد بناءها أو احذفها)." >&2
+    echo "$_ua_fix" >&2
+    exit 1
+  fi
+done
+_ua_json="$APP_DIR/extensions/json-language-features/client/dist/node/jsonClientMain.js"
+_ua_host="$APP_DIR/out/vs/workbench/api/node/extensionHostProcess.js"
+if ! LC_ALL=C grep -qE '"User-Agent":'"$_ua_pre"'[A-Za-z0-9 ._-]+ \(\$\{' "$_ua_json" 2>/dev/null; then
+  echo "❌ [UA-01] لا ترويسةَ User-Agent باسمٍ لاتينيٍّ في $_ua_json — المرقِّعُ لم ينطبق، أو تغيّر مسارُ هذا الملفّ" >&2
+  echo "   أو شكلُه المصغَّر في الحزمة فلم يعد النمطُ يطابقه" >&2
+  exit 1
+fi
+if ! LC_ALL=C grep -qE '"user-agent":'"$_ua_pre"'\$\{[A-Za-z_$][A-Za-z0-9_$]*\.nameShort\}/' "$_ua_host" 2>/dev/null; then
+  echo "❌ [UA-01] ترويسةُ MCP في $_ua_host ليست من nameShort — المرقِّعُ لم ينطبق، أو تغيّر مسارُ هذا الملفّ" >&2
+  echo "   أو شكلُه المصغَّر في الحزمة فلم يعد النمطُ يطابقه" >&2
+  exit 1
+fi
+
 # ── وثنائيّاتُ الشجرة كذلك: البوّابةُ كانت تقرأ جافاسكربت وحدَها ────────────
 # فأعلنت «نظيفةٌ» على شجرةٍ فيها تسرّبٌ رابع: `mihrab-tunnel.exe` يحمل قالبَ
 # تنزيلِ الخادم مضروبًا في شيفرة Rust —
