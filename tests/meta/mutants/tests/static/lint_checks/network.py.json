@@ -50,6 +50,36 @@
     "why": "[UA-01] مصدرُ الإعداد لا يُقرأ: اتّصالُ مخطّطات JSON يُعَدّ بلا مصدر، أو يُعفى غيرُه بلا سبب."
   },
   {
+    "id": "def01-shell-new-true",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "extensions/mihrab-shell/package.json",
+    "old": "\"js/ts.tsserver.automaticTypeAcquisition.enabled\": false,",
+    "new": "\"js/ts.tsserver.automaticTypeAcquisition.enabled\": true,",
+    "expect": "«مفعَّل» والميزةُ مطفأة",
+    "why": "[DEF-01] صفحةُ الإعدادات تقول «مفعَّل» والميزةُ مطفأة."
+  },
+  {
+    "id": "def01-shell-old-false",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "extensions/mihrab-shell/package.json",
+    "old": "\"typescript.disableAutomaticTypeAcquisition\": true,",
+    "new": "\"typescript.disableAutomaticTypeAcquisition\": false,",
+    "expect": "يعود npm يُنزِّل",
+    "why": "[DEF-01] القشرةُ لا تطفئ تنزيلَ الأنواع: npm يتّصل بسجلّه حين يُفتح ملفُّ JavaScript."
+  },
+  {
+    "id": "def01-network-off-old-key",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "network.json",
+    "old": "\"off\": {\"setting\": \"js/ts.tsserver.automaticTypeAcquisition.enabled\", \"value\": false},",
+    "new": "\"off\": {\"setting\": \"typescript.disableAutomaticTypeAcquisition\", \"value\": true},",
+    "expect": "يُوقَف بـ",
+    "why": "[DEF-01] network.json يدلّ المستخدمَ على المفتاح القديم المُهمَل لا الذي يراه."
+  },
+  {
     "id": "net02-action-blank",
     "guardFile": "tests/static/lint_checks/network.py",
     "guard": "python tests/static/lint_patchers.py --module network",
@@ -348,6 +378,56 @@
     "new": "\"why\": \"\"",
     "expect": "بلا سبب (‏why)",
     "why": "[NET-02] عنوانٌ مصنَّفٌ «ليس اتّصالًا» بلا سبب: لا تُعرف صحّةُ تصنيفه."
+  },
+  {
+    "id": "def01-alias-unchecked",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "tests/static/lint_checks/network.py",
+    "old": "    if _ATA_ALIAS in props and defaults.get(_ATA_ALIAS) is not False:",
+    "new": "    if False:",
+    "expect": "«المنبعُ عرّف المفتاحَ الوسيط»",
+    "why": "[DEF-01] المنبعُ يعرّف المفتاحَ الوسيط بافتراض true فيقرؤه readUnifiedConfig قبل القديم: يعود التنزيلُ والحارسُ أخضر."
+  },
+  {
+    "id": "def01-disallow-unchecked",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "tests/static/lint_checks/network.py",
+    "old": "        if prop.get(\"disallowConfigurationDefault\"):",
+    "new": "        if False:",
+    "expect": "«disallowConfigurationDefault»",
+    "why": "[DEF-01] ‏disallowConfigurationDefault يمرّ: يحذف المنبعُ افتراضَنا ويعود التنزيل."
+  },
+  {
+    "id": "def01-network-off-unchecked",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "tests/static/lint_checks/network.py",
+    "old": "        if conn[0].get(\"off\") != {\"setting\": _ATA_NEW, \"value\": False}:",
+    "new": "        if False:",
+    "expect": "«إيقافٌ بالمفتاح القديم»",
+    "why": "[DEF-01] network.json يقول للمستخدم مفتاحَ إيقافٍ غيرَ الذي يراه في صفحة الإعدادات، والحارسُ أخضر."
+  },
+  {
+    "id": "def01-old-key-unchecked",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "tests/static/lint_checks/network.py",
+    "old": "        if defaults.get(key) is not want:",
+    "new": "        if key == _ATA_NEW and defaults.get(key) is not want:",
+    "expect": "«القديمُ محذوف»",
+    "why": "[DEF-01] الحارسُ لا يقرأ المفتاحَ القديم، وهو الذي يطفئ: حذفُه يعيد npm يُنزِّل الأنواعَ والحارسُ أخضر."
+  },
+  {
+    "id": "def01-scope-unchecked",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "tests/static/lint_checks/network.py",
+    "old": "        if allowed and scope not in allowed:",
+    "new": "        if False:",
+    "expect": "«نطاقُ APPLICATION»",
+    "why": "[DEF-01] نطاقٌ لا تقبله افتراضاتُ الامتدادات يمرّ: يحذف المنبعُ افتراضَنا بتحذيرٍ في السجلّ وحده."
   },
   {
     "id": "net02-skip-dist-dropped",

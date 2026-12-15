@@ -595,6 +595,30 @@ UPSTREAM_CONTRACTS += [
      "zIndex: 13,\n\t\tclassName: 'currentFindMatch',\n\t\tinlineClassName: 'currentFindMatchInline',",
      "نتائجُ البحث: الحاليّةُ فوق البقيّة"),
 ]
+# ── تنزيلُ أنواع TypeScript مطفأٌ افتراضًا [DEF-01]: ‏`typescript.disableAutomaticTypeAcquisition` = true و
+# ‏`js/ts.tsserver.automaticTypeAcquisition.enabled` = false في extensions/mihrab-shell/package.json. لا مرقِّعَ يمسّه:
+# القديمُ يطفئ لأنّ المنبعَ يرجع إليه ما لم يضبط المستخدمُ الموحَّد، فلو أسقط المنبعُ الرجوعَ أو صار الإطفاءُ لا يبلغ
+# tsserver لعاد npm يُنزِّل الأنواعَ بلا سؤالٍ بصمت. ويقيس L0 (‏_type_acquisition_default في lint_checks/network.py)
+# تعريفَ المفتاحين وقبولَ افتراضهما وغيابَ المفتاح الوسيط في الملفّات التي يسمّيها `reads=` فيه.
+UPSTREAM_CONTRACTS += [
+    ("extensions/typescript-language-features/src/configuration/configuration.ts",
+     "const enabled = readUnifiedConfig<boolean | undefined>('tsserver.automaticTypeAcquisition.enabled', undefined, "
+     "{ fallbackSection: 'typescript' });",
+     "تنزيلُ الأنواع: المفتاحُ الموحَّد يُقرأ أوّلًا، فإعدادُ المستخدم يغلب"),
+    ("extensions/typescript-language-features/src/configuration/configuration.ts",
+     "return configuration.get<boolean>('typescript.disableAutomaticTypeAcquisition', false);",
+     "تنزيلُ الأنواع: الرجوعُ إلى المفتاح القديم الذي تطفئه قشرةُ محراب"),
+    ("extensions/typescript-language-features/src/utils/configuration.ts",
+     "export const unifiedConfigSection = 'js/ts';", "تنزيلُ الأنواع: قسمُ المفتاح الموحَّد js/ts"),
+    ("extensions/typescript-language-features/src/utils/configuration.ts",
+     "typeof inspect.globalValue !== 'undefined'", "تنزيلُ الأنواع: الموحَّدُ في إعدادات المستخدم يُعَدّ ضبطًا، فيغلب افتراضَنا"),
+    ("extensions/typescript-language-features/src/tsServer/spawner.ts",
+     "if (configuration.disableAutomaticTypeAcquisition || kind === TsServerProcessKind.Syntax || "
+     "kind === TsServerProcessKind.Diagnostics) {\n\t\t\targs.push('--disableAutomaticTypingAcquisition');",
+     "تنزيلُ الأنواع: الإطفاءُ يبلغ tsserver"),
+]
+# ‏يقرؤه L0 (‏_type_acquisition_default) من اللقطة: تعريفُ المفتاحين ونطاقُهما؛ ليس ملفَّ عقد.
+REFERENCE_FILES.append("extensions/typescript-language-features/package.json")
 REFERENCE_FILES += sorted({rel for rel, _n, _w in UPSTREAM_CONTRACTS} - set(REFERENCE_FILES))
 
 # الملفُّ الذي يفحصه حارسُ بصمةِ CSP (‏L1) — مُسمًّى مرّةً ليقرأه الحارسُ والوثائقُ معًا.

@@ -1,5 +1,5 @@
 {
-  "_comment": "[NET-02] اتّصالاتُ محرابِ المكتب الشبكيّة التي تأتي عناوينُها من product.json أو من امتداداتنا: متى تقع، وإلى أين، وكيف تُوقَف — مصدرٌ واحدٌ ستقرؤه صفحةُ الخصوصيّة وصفحةُ المثبِّت واختبارُ الشبكة الحيّ (لم تُبنَ بعد). ولم يُحصَ هنا بعدُ كلُّ ما تتّصل به إعداداتُ المنبع وحدها (المعلَّمةُ usesOnlineServices): أُحصيت مخطّطاتُ JSON، وبقيت معلوماتُ حزم npm وأنواعُ TypeScript…، وتأتي في طلبٍ لاحق، وقبله لا تقول صفحةٌ إنّ هذه كلُّ الاتّصالات. ونسخةُ الويب خارجَ هذا الملفّ: تُقاس وحدَها. ‏`every_connection`: ما يكشفه كلُّ اتّصالٍ لمن يستقبله. ‏`connections`: اتّصالاتٌ يجريها التطبيقُ نفسُه (لا رابطٌ يُسلَّم للمتصفّح): ‏`automatic` دون سؤال، و`after_consent` بعد إذنٍ صريحٍ أوّلَ مرّة، و`on_request` حين يطلب المستخدمُ ما يحتاجها (بحثٌ، تثبيت). وحقولُ الاتّصال: ‏`id` فريد؛ و`what` و`when` و`operator` نصٌّ عربيٌّ يُعرَض للمستخدم كما هو؛ و`platforms` من win وmac وlinux ولا تفرغ؛ و`origins` أصولٌ ‎`https://مضيف`‎ بلا مسار، يُقابَل بها أصلُ كلِّ عنوانٍ في `source.product`؛ و`redirects` أصولٌ بصيغة `origins` نفسِها يحوِّل إليها الأصلُ (لا مفتاحَ لها؛ سيقيسها اختبارُ الشبكة الحيّ، واليومَ تُفحص صيغتُها وحدها)؛ و`policies` روابطُ سياسات الخصوصيّة لمن يستقبل الاتّصال؛ و`source.product` أنماطُ مفاتيح product.json أو `source.extension` ملفّاتُ امتدادٍ تتّصل بنفسها، أو `source.setting` إعداداتُ ميزةٍ من المنبع تتّصل بلا عنوانٍ في product.json ولا ملفٍّ عندنا (ومعها `inherited: true`، ولا يفحص حارسٌ بعدُ وجودَ الإعداد)؛ و`off` إلزاميٌّ لـautomatic وafter_consent، واحدٌ من ثلاثة: ‏`{setting, value}` إعدادٌ وقيمتُه التي توقفه، أو `{answer}` الجوابُ الذي يرفضه، أو `{action}` فعلٌ يفعله المستخدم؛ و`gap` اختياريٌّ: ما يقع خارجَ صنف الاتّصال، أو لا توقفه طريقةُ الإيقاف أو لا تُرجعه، نصٌّ للمستخدم ولا يفحصه حارس. ‏`not_connections`: عناوينُ في product.json لا يتّصل بها التطبيقُ من تلقاء نفسه (رابطٌ يفتحه المستخدمُ في متصفّحه، أو قائمةُ ثقة، أو عنوانٌ يُقرأ وقتَ البناء)، ولكلٍّ `why`. ‏`product`: مسارُ المفتاح في product.json (‏`a.b`، و`[*]` لكلّ عنصرٍ في قائمة)، و`inherited: true` (داخلَ `source` في الاتّصال، وبجانب `product` في not_connections) لمفتاحٍ يرثه البناءُ من المنبع ولا نكتبه في product-overrides (يحرسه L2 على المشحون، لا L0). وعنوانُ المشروع برمزه من urls.json لا حرفيًّا [URL-01].",
+  "_comment": "[NET-02] اتّصالاتُ محرابِ المكتب الشبكيّة التي تأتي عناوينُها من product.json أو من امتداداتنا: متى تقع، وإلى أين، وكيف تُوقَف — مصدرٌ واحدٌ ستقرؤه صفحةُ الخصوصيّة وصفحةُ المثبِّت واختبارُ الشبكة الحيّ (لم تُبنَ بعد). ولم يُحصَ هنا بعدُ كلُّ ما تتّصل به إعداداتُ المنبع وحدها (المعلَّمةُ usesOnlineServices): أُحصيت مخطّطاتُ JSON وأنواعُ TypeScript ومعلوماتُ حزم npm، وبقي سائرُها، ويأتي في طلبٍ لاحق، وقبله لا تقول صفحةٌ إنّ هذه كلُّ الاتّصالات. ونسخةُ الويب خارجَ هذا الملفّ: تُقاس وحدَها. ‏`every_connection`: ما يكشفه كلُّ اتّصالٍ لمن يستقبله. ‏`connections`: اتّصالاتٌ يجريها التطبيقُ نفسُه (لا رابطٌ يُسلَّم للمتصفّح): ‏`automatic` دون سؤال، و`after_consent` بعد إذنٍ صريحٍ أوّلَ مرّة، و`on_request` حين يطلب المستخدمُ ما يحتاجها (بحثٌ، تثبيت)، أو ميزةٌ يطفئها محرابٌ افتراضًا فلا تقع إلّا إن شغّلها المستخدم (و`off` فيها اختياريٌّ يسمّي ما يطفئها من جديد). وحقولُ الاتّصال: ‏`id` فريد؛ و`what` و`when` و`operator` نصٌّ عربيٌّ يُعرَض للمستخدم كما هو؛ و`platforms` من win وmac وlinux ولا تفرغ؛ و`origins` أصولٌ ‎`https://مضيف`‎ بلا مسار، يُقابَل بها أصلُ كلِّ عنوانٍ في `source.product`؛ و`redirects` أصولٌ بصيغة `origins` نفسِها يحوِّل إليها الأصلُ (لا مفتاحَ لها؛ سيقيسها اختبارُ الشبكة الحيّ، واليومَ تُفحص صيغتُها وحدها)؛ و`policies` روابطُ سياسات الخصوصيّة لمن يستقبل الاتّصال؛ و`source.product` أنماطُ مفاتيح product.json أو `source.extension` ملفّاتُ امتدادٍ تتّصل بنفسها، أو `source.setting` إعداداتُ ميزةٍ من المنبع تتّصل بلا عنوانٍ في product.json ولا ملفٍّ عندنا (ومعها `inherited: true`؛ ولا يفحص حارسٌ وجودَ الإعداد إلّا لـts-types ‏(`_type_acquisition_default`)، وغيرُه في طلبٍ لاحق)؛ و`off` إلزاميٌّ لـautomatic وafter_consent، واحدٌ من ثلاثة: ‏`{setting, value}` إعدادٌ وقيمتُه التي توقفه، أو `{answer}` الجوابُ الذي يرفضه، أو `{action}` فعلٌ يفعله المستخدم؛ و`gap` اختياريٌّ: ما يقع خارجَ صنف الاتّصال، أو لا توقفه طريقةُ الإيقاف أو لا تُرجعه، نصٌّ للمستخدم ولا يفحصه حارس. ‏`not_connections`: عناوينُ في product.json لا يتّصل بها التطبيقُ من تلقاء نفسه (رابطٌ يفتحه المستخدمُ في متصفّحه، أو قائمةُ ثقة، أو عنوانٌ يُقرأ وقتَ البناء)، ولكلٍّ `why`. ‏`product`: مسارُ المفتاح في product.json (‏`a.b`، و`[*]` لكلّ عنصرٍ في قائمة)، و`inherited: true` (داخلَ `source` في الاتّصال، وبجانب `product` في not_connections) لمفتاحٍ يرثه البناءُ من المنبع ولا نكتبه في product-overrides (يحرسه L2 على المشحون، لا L0). وعنوانُ المشروع برمزه من urls.json لا حرفيًّا [URL-01].",
   "every_connection": "كلُّ اتّصالٍ يكشف لمن يستقبله عنوانَ IP جهازك ورقمَ إصدار محراب.",
   "connections": [
     {
@@ -95,6 +95,19 @@
       "policies": ["https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"]
     },
     {
+      "id": "npm-package-info",
+      "class": "automatic",
+      "what": "معلوماتُ حزم npm في ملفّ package.json: اقتراحُ أسماء الحزم وأرقامِ إصداراتها، ووصفُ الحزمة حين تمرّ عليها. ويُرسَل ما تكتبه من اسم الحزمة إلى سجلّ npm.",
+      "when": "حين تكتب اسمَ حزمةٍ أو رقمَ إصدارها في dependencies (وdevDependencies وأخواتها) في package.json، أو تمرّ بالفأرة على اسم حزمة.",
+      "platforms": ["win", "mac", "linux"],
+      "origins": ["https://registry.npmjs.org", "https://registry.npmjs.com"],
+      "source": {"setting": ["npm.fetchOnlinePackageInfo"], "inherited": true},
+      "off": {"action": "عطّل الامتدادَ المدمج «دعم NPM لمحراب» (‏Ctrl+Shift+X، ثمّ ابحث عن ‎@builtin npm‎، ثمّ «تعطيل»). ويتوقّف معه كلُّ دعم npm: مستكشفُ السكربتات وتشغيلُها من package.json."},
+      "gap": "إعدادُ npm.fetchOnlinePackageInfo = false لا يوقف هذا إلّا إن لم يكن npm مثبَّتًا على جهازك. فإن كان مثبَّتًا بقي البحثُ في registry.npmjs.org حين تكتب اسمَ حزمة، وشغّل محرابٌ ‏npm view الذي يتّصل بالسجلّ بنفسه — قِيس على محراب 1.143.18337. وnpm يتّصل بالسجلّ الذي تضبطه في ‎.npmrc‎، وregistry.npmjs.org افتراضُه. وإصلاحُه مخطَّطٌ لإصدارٍ قادم: يوقفه الإعدادُ كلَّه، ويُطفأ افتراضًا.",
+      "operator": "npm (تملكه GitHub)",
+      "policies": ["https://docs.npmjs.com/policies/privacy"]
+    },
+    {
       "id": "extension-gallery",
       "class": "on_request",
       "what": "البحثُ عن الامتدادات في Open VSX وعرضُ صفحاتها وتنزيلُها.",
@@ -117,6 +130,20 @@
       "source": {"product": ["defaultChatAgent.entitlementSignupLimitedUrl", "defaultChatAgent.mcpConnectorsUrl"], "inherited": true},
       "operator": "GitHub",
       "policies": ["https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"]
+    },
+    {
+      "id": "ts-types",
+      "class": "on_request",
+      "what": "تنزيلُ ملفّات أنواع TypeScript (حزمِ ‎@types‎) للمكتبات التي يستوردها ملفُّ JavaScript، ليُكمل محرابٌ ما تكتبه بأسماء دوالّها. ويُعرف من الطلبات أسماءُ المكتبات التي يستوردها مشروعك. وثمنُ إطفائه إكمالٌ أضعفُ لمكتباتٍ لا تحمل أنواعَها.",
+      "when": "مطفأٌ افتراضًا في محراب. فإن فعّلتَ ‎js/ts.tsserver.automaticTypeAcquisition.enabled‎ وقع تلقائيًّا كلّما فتحتَ ملفَّ JavaScript يستورد مكتبةً لا أنواعَ لها في مشروعك، إن كان npm مثبَّتًا على جهازك.",
+      "platforms": ["win", "mac", "linux"],
+      "origins": ["https://registry.npmjs.org"],
+      "source": {"setting": ["js/ts.tsserver.automaticTypeAcquisition.enabled", "typescript.disableAutomaticTypeAcquisition"],
+                 "inherited": true},
+      "off": {"setting": "js/ts.tsserver.automaticTypeAcquisition.enabled", "value": false},
+      "gap": "لا يظهر المفتاحان في مرشّح ‎@tag:usesOnlineServices‎ في صفحة الإعدادات، فابحث عنهما باسمَيهما. والمفتاحُ القديم typescript.disableAutomaticTypeAcquisition = false يعيده كذلك ما لم تضبط أنت js/ts.tsserver.automaticTypeAcquisition.enabled. وإعداداتُ مساحة العمل في مشروعٍ وثقتَ به (‏.vscode/settings.json) تستطيع أن تعيده بأحد المفتاحين. وnpm يتّصل بالسجلّ الذي تضبطه في ‎.npmrc‎، وregistry.npmjs.org افتراضُه.",
+      "operator": "npm (تملكه GitHub)",
+      "policies": ["https://docs.npmjs.com/policies/privacy"]
     }
   ],
   "not_connections": [
