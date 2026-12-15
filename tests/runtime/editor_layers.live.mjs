@@ -1,0 +1,305 @@
+// L3 حيّ ‏[THM-01]: طبقاتُ التحديد والبحث في سمتَي محراب — هل يرسمها المحرّرُ كما قاسها حارسُ L0؟
+//
+// ## لماذا هذا الملفّ موجود
+// حارسُ L0 (‏lint_checks/extensions/mihrab_themes/editor_layers.py) يقيس ألوانَ ملفّ السمة، ويبني حدودَه على حقائق من
+// شيفرة المنبع تحرسها عقودُ L1 نصًّا. وهذا يمسك ما لا يمسكه نصّ: هل وصلت الألوانُ إلى المحرّر، وهل تُرسَم كما افترضنا:
+//   • التحديدُ والنتيجةُ الحاليّة وبقيّةُ النتائج بألوان السمة (لونٌ محسوبٌ عبر CDP لا بكسل).
+//   • إطارُ النتيجة الحاليّة ‎2px‎ بلونه، ونصُّها بلون الحبر وحده؛ والبقيّةُ تحتفظ بألوان الكود.
+//   • السطرُ الحاليّ يغيب من المتن ما دام في المحرّر تحديد (وشاهدُه الموجب: يُرسَم قبل التحديد).
+//   • البحثُ عن «كتب» داخل «مكتبة» و«الكتب» يشقّ الكلمةَ العربيّة إلى مقاطع: عرضُ السطر لا يتغيّر (‎±0.5px‎)، وإلّا
+//     انكسر وصلُ الحروف.
+// لا حكمَ بالبكسل: اللقطاتُ للعين وحدها (تُحفَظ ويُقال مسارُها). ولا طرفيّةَ ولا مقارنةَ هنا — ألوانُهما يقيسها L0.
+//
+// ## الشاهدُ الموجبُ أوّلًا
+// إن لم يكن متغيّرُ ‏--vscode-editor-selectionBackground قيمةَ السمة في المصدر فالحزمةُ أقدمُ منه: فجوةٌ معلَنة لا فشل،
+// ولا يُقرأ ما بعدها.
+//
+// الاستعمال: node tests/runtime/editor_layers.live.mjs [--keep] [--port N] [--exe D:/…/Mihrab.exe]
+// خرج 0 = القياسُ تمّ (نجاحًا أو بفجوةٍ **معلَنة**) · 1 = تأكيدٌ فشل · 2 = خطأ تشغيليّ.
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { CDP, sleep, MOD, bringToFront, portArgOrExit, assertPortFree, flagOrExit } from "./harness.mjs";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, "upstream.json"), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })(); // جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
+const ARGV = process.argv.slice(2);
+const EXE = flagOrExit(ARGV, "--exe", join(ROOT, ".upstream", "VSCode-win32-x64", "Mihrab.exe"), "D:/…/Mihrab.exe");
+// ‏9348: لا يتصادم مع مجسٍّ آخر (9333–9339، 9341–9342، 9344)، ولا مع 9345 مثالِ الرسالة ولا 9346 الذي رُصد مشغولًا.
+const PORT = portArgOrExit(ARGV, 9348);
+const KEEP = ARGV.includes("--keep");
+
+const log = m => console.log(`▶ ${m}`);
+let failed = 0, passed = 0, gaps = 0;
+const ok = (cond, name, detail = "") => {
+  if (cond) { passed++; console.log(`  ✅ ${name}${detail ? " — " + detail : ""}`); }
+  else { failed++; console.log(`  ❌ ${name}${detail ? "\n       " + detail : ""}`); }
+};
+/** فجوةٌ **معلَنة**: لم يُقَس، ويُقال إنّه لم يُقَس. */
+const gap = (name, why) => { gaps++; console.log(`  ⏭️  ${name} — غير مقيس (فجوة معلَنة): ${why}`); };
+
+if (!existsSync(EXE)) { console.error(`❌ لا حزمة مشحونة: ${EXE}`); process.exit(2); }
+
+// السمتان من المصدر: اللافتةُ من package.json والألوانُ من ملفّ السمة — يُقارَن بها ما يرسمه المحرّر.
+const EXT = join(ROOT, "extensions", "mihrab-themes");
+const PKG = JSON.parse(readFileSync(join(EXT, "package.json"), "utf8"));
+const THEMES = ["mihrab-dark-color-theme.json", "mihrab-light-color-theme.json"].map(f => {
+  const t = PKG.contributes.themes.find(x => x.path.endsWith(f));
+  if (!t) { console.error(`❌ ‏${f} ليست سمةً تعلنها الحزمة`); process.exit(2); }
+  return { file: f, label: t.label, colors: JSON.parse(readFileSync(join(EXT, "themes", f), "utf8")).colors };
+});
+
+// ثلاثُ نتائج: داخل «مكتبة» و«الكتب»، وكلمةٌ وحدَها. (و«الكتاب» لا تحوي «كتب» متّصلة — رُصد حيًّا.)
+const LINE = "مكتبة الكتب كتب";
+const NEEDLE = "كتب";
+const SHOTS = join(tmpdir(), "mihrab-thm01-shots");
+mkdirSync(SHOTS, { recursive: true });
+
+/**
+ * هل سمةُ الحزمة هي سمةُ المصدر؟ يفرّق «الحزمةُ أقدمُ من المصدر» (فجوة) عن «السمةُ لم تُطبَّق في حزمةٍ تحملها» (فشل).
+ * المقارنةُ بالمحتوى لا بالنصّ: البناءُ يصغّر JSON الامتدادات. ‏null إن لم يوجد الملفّ في الحزمة.
+ */
+function bundleMatches(theme) {
+  const f = join(dirname(EXE), "resources", "app", "extensions", "mihrab-themes", "themes", theme.file);
+  if (!existsSync(f)) return null;
+  // مرتَّبةً بالمفتاح وبحروفٍ كبيرة: لا يتعلّق الحكمُ بترتيب المصغِّر ولا بحالة حروف الهكس.
+  const norm = (o) => JSON.stringify(Object.keys(o).sort().map((k) => [k, String(o[k]).toUpperCase()]));
+  try { return norm(JSON.parse(readFileSync(f, "utf8")).colors) === norm(theme.colors); }
+  catch { return null; }
+}
+
+/** يُنهي شجرةَ العمليّة كلَّها وينتظر خروجَها: بقيّةٌ منها كانت ستُمسك المنفذَ فيتّصل التشغيلُ التالي بنافذتها [TST-09]. */
+async function killTree(proc) {
+  if (proc.exitCode !== null) return;
+  const gone = new Promise((res) => proc.once("exit", res));
+  if (process.platform === "win32") spawnSync("taskkill", ["/PID", String(proc.pid), "/T", "/F"], { stdio: "ignore" });
+  else try { proc.kill(); } catch { /* */ }
+  await Promise.race([gone, sleep(10000)]);
+}
+
+/** خطأٌ تشغيليٌّ لا حكمٌ على المنتج: يخرج المجسُّ بـ2. */
+class Operational extends Error {}
+
+function cleanEnv() {
+  const env = { ...process.env };
+  delete env.ELECTRON_RUN_AS_NODE;
+  for (const k of Object.keys(env)) if (k.startsWith("VSCODE_")) delete env[k];
+  return env;
+}
+
+async function attach(timeoutMs = 120000) {
+  const t0 = Date.now();
+  for (;;) {
+    try { return await CDP.attach(PORT); } catch (e) {
+      if (Date.now() - t0 > timeoutMs) throw new Error(`تعذّر الاتّصال بـCDP: ${e.message}`);
+      await sleep(1500);
+    }
+  }
+}
+
+async function press(cdp, keyName, code, vk, mods = 0) {
+  for (const type of ["rawKeyDown", "keyUp"]) {
+    await cdp.cmd("Input.dispatchKeyEvent", { type, key: keyName, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers: mods });
+  }
+}
+async function clickAt(cdp, p) {
+  await cdp.cmd("Input.dispatchMouseEvent", { type: "mousePressed", x: p.x, y: p.y, button: "left", clickCount: 1 });
+  await cdp.cmd("Input.dispatchMouseEvent", { type: "mouseReleased", x: p.x, y: p.y, button: "left", clickCount: 1 });
+}
+
+/**
+ * يُغلق كلَّ تبويبٍ سوى ملفّنا وينشّط تبويبَه ويركّز سطرَه — **ويتحقّق أنّ ذلك ثبت**. ترحيبُ محراب يُفتح مرّةً في أوّل
+ * إقلاعٍ بعد فتح الملفّ (حالةٌ في globalState لا إعداد)، فيأخذ التبويبَ والتركيز: رُصد حيًّا فذهب ‏Ctrl+F إليه.
+ */
+async function focusOurEditor(cdp) {
+  const ours = `(() => { const t = document.querySelector('.tabs-container .tab.active');
+    return !!(t && (t.textContent || '').includes('طبقات'))
+      && !!document.querySelector('.editor-group-container.active .monaco-editor.focused'); })()`;
+  for (let i = 0; i < 12; i++) {
+    const p = await cdp.evaluate(`(() => {
+      const t = [...document.querySelectorAll('.tabs-container .tab')].find(e => !(e.textContent || '').includes('طبقات'));
+      const x = t && t.querySelector('.tab-actions .action-label, .codicon-close');
+      if (!x) return null; const b = x.getBoundingClientRect();
+      return b.width > 3 ? { x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) } : null; })()`);
+    if (p) { await clickAt(cdp, p); await sleep(700); continue; }
+    if (await cdp.evaluate(ours) === true) {
+      await sleep(1500); // ثباتٌ لا لحظة: الترحيبُ يأتي بعد مئات المللي
+      if (await cdp.evaluate(ours) === true) return true;
+      continue;
+    }
+    for (const sel of ["'.tabs-container .tab'", "'.editor-group-container.active .view-line'"]) {
+      const q = await cdp.evaluate(`(() => {
+        const e = [...document.querySelectorAll(${sel})].find(x => /طبقات|مكتبة/.test(x.textContent || ''));
+        if (!e) return null; const b = e.getBoundingClientRect();
+        return b.width > 3 ? { x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) } : null; })()`);
+      if (q) { await clickAt(cdp, q); await sleep(600); }
+    }
+  }
+  return false;
+}
+
+// يُحقن في الصفحة: قراءةُ ما يرسمه المحرّرُ في المجموعة النشطة.
+const PAGE = `
+  const ed = document.querySelector('.editor-group-container.active .monaco-editor');
+  const cs = (e) => e ? getComputedStyle(e) : null;
+  const line = ed && [...ed.querySelectorAll('.view-line')].find(e => (e.textContent || '').includes('مكتبة'));
+  const lineW = line && line.firstElementChild ? line.firstElementChild.getBoundingClientRect().width : null;
+  const all = (s) => ed ? [...ed.querySelectorAll(s)] : [];
+`;
+const read = (cdp) => cdp.evaluate(`(() => { ${PAGE}
+  const wb = document.querySelector('.monaco-workbench');
+  const v = (k) => wb ? getComputedStyle(wb).getPropertyValue('--vscode-' + k.replace(/\\./g, '-')).trim() : '';
+  const cur = all('.currentFindMatch')[0], other = all('.findMatch')[0];
+  const curIn = all('.currentFindMatchInline')[0], otherIn = all('.findMatchInline');
+  return {
+    vars: { bg: v('editor.background'), sel: v('editor.selectionBackground') },
+    contentLine: all('.view-overlays .current-line').length,
+    selected: all('.selected-text').map(e => cs(e).backgroundColor)[0] || null,
+    cur: cur ? { n: all('.currentFindMatch').length, bg: cs(cur).backgroundColor, bw: cs(cur).borderTopWidth, bc: cs(cur).borderTopColor } : null,
+    other: other ? { n: all('.findMatch').length, bg: cs(other).backgroundColor } : null,
+    curInk: curIn ? cs(curIn).color : null,
+    focused: !!ed && ed.classList.contains('focused'), dpr: devicePixelRatio,
+    otherInk: otherIn.map(e => cs(e).color),
+    lineW,
+  }; })()`);
+
+/** ‏#RRGGBB[AA] أو rgb()/rgba() ⇒ [r,g,b,a]. */
+function rgba(s) {
+  if (!s) return null;
+  const h = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(s.trim());
+  if (h) return [0, 2, 4].map(i => parseInt(h[1].slice(i, i + 2), 16)).concat(h[2] ? parseInt(h[2], 16) / 255 : 1);
+  const m = /rgba?\(([^)]+)\)/.exec(s);
+  if (!m) return null;
+  const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);
+  return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1];
+}
+const same = (got, want) => {
+  const a = rgba(got), b = rgba(want);
+  return !!a && !!b && a.slice(0, 3).every((x, i) => Math.abs(x - b[i]) <= 2) && Math.abs(a[3] - b[3]) <= 0.01;
+};
+
+async function shot(cdp, name) {
+  try {
+    const r = await cdp.cmd("Page.captureScreenshot", { format: "png" }, 15000);
+    const f = join(SHOTS, name);
+    writeFileSync(f, Buffer.from(r.data, "base64"));
+    log(`لقطة: ${f}`);
+  } catch (e) { log(`تعذّرت اللقطة: ${e.message}`); }
+}
+
+async function measure(theme, tag) {
+  const c = theme.colors;
+  const tmp = mkdtempSync(join(tmpdir(), "mihrab-thm01-"));
+  const userData = join(tmp, "user-data"), ws = join(tmp, "مساحة");
+  mkdirSync(join(userData, "User"), { recursive: true });
+  mkdirSync(ws, { recursive: true });
+  const file = join(ws, "طبقات.txt");
+  writeFileSync(file, `${LINE}\nسطرٌ ثانٍ بلا تطابق\n`, "utf8");
+  writeFileSync(join(userData, "User", "settings.json"), JSON.stringify({
+    "workbench.colorTheme": theme.label,
+    "workbench.startupEditor": "none",
+    "workbench.welcomePage.walkthroughs.openOnInstall": false,
+    "window.restoreWindows": "none",
+    "update.mode": "none",
+    "editor.renderLineHighlight": "all",
+  }, null, 2), "utf8");
+  // المنفذُ يُسأل عنه قبل كلّ إطلاق: التشغيلُ الثاني يأخذ منفذَ الأوّل بعد خروجه.
+  await assertPortFree(PORT, () => { try { rmSync(tmp, { recursive: true, force: true }); } catch { /* */ } });
+  // امتداداتٌ معزولة: سمةٌ أو اختصارٌ أو امتدادٌ يخطف التركيزَ عند المطوِّر كان سيقلب القياسَ فجوات.
+  const proc = spawn(EXE, [`--remote-debugging-port=${PORT}`, "--remote-allow-origins=*", `--user-data-dir=${userData}`,
+    `--extensions-dir=${join(tmp, "extensions")}`,
+    "--skip-release-notes", "--disable-updates", "--disable-workspace-trust", "--new-window", ws, file],
+  { detached: false, stdio: "ignore", env: cleanEnv() });
+  let cdp = null;
+  try {
+    cdp = await attach();
+    await bringToFront(cdp);
+    const t0 = Date.now();
+    while (Date.now() - t0 < 90000 && await cdp.evaluate(
+      `[...document.querySelectorAll('.editor-group-container.active .view-line')].some(l => (l.textContent||'').includes('مكتبة'))`) !== true) await sleep(1000);
+    log(`[${theme.label}] المحرّرُ مفتوح`);
+    // السمةُ تُطبَّق بعد أوّل رسمٍ أحيانًا (رُصد: المحرّرُ بلون المنبع ‏#1e1e1e لحظةَ القراءة) — يُنتظر حتّى 30 ثانية.
+    let r0 = await read(cdp);
+    for (let i = 0; i < 30 && !same(r0.vars.bg, c["editor.background"]); i++) { await sleep(1000); r0 = await read(cdp); }
+    // والترحيبُ يُنتظر حتّى يظهر (أو 10 ثوانٍ) ثمّ يُغلق: لو أُغلق قبل ظهوره لأخذ التركيزَ بعدها.
+    for (let i = 0; i < 10; i++) {
+      if (await cdp.evaluate(`[...document.querySelectorAll('.tabs-container .tab')].some(e => !(e.textContent || '').includes('طبقات'))`) === true) break;
+      await sleep(1000);
+    }
+    if (!await focusOurEditor(cdp)) throw new Operational(`[${theme.label}] تعذّر تركيزُ المحرّر`);
+
+    if (!same(r0.vars.bg, c["editor.background"]) || !same(r0.vars.sel, c["editor.selectionBackground"])) {
+      const seen = `المحرّر ${r0.vars.bg} والتحديد ${r0.vars.sel}، والمصدر ${c["editor.background"]} و${c["editor.selectionBackground"]}`;
+      const m = bundleMatches(theme);
+      if (m === true) ok(false, `[${theme.label}] شاهدُ السمة`, `${seen} — سمةُ الحزمة هي سمةُ المصدر ولم تُطبَّق`);
+      else gap(`[${theme.label}] شاهدُ السمة`, `${seen} — ${m === false ? "سمةُ الحزمة غيرُ سمة المصدر: الحزمةُ أقدمُ منه" : "لا سمةَ في الحزمة تُقارَن"}؛ ولا يُقرأ ما بعده`);
+      return;
+    }
+    ok(true, `[${theme.label}] شاهدُ السمة: المحرّرُ والتحديدُ بقيم المصدر`);
+    // الشاهدُ الموجبُ للسطر الحاليّ: يُرسَم في المتن ما دام لا تحديد.
+    await press(cdp, "Home", "Home", 36, MOD.CTRL); await sleep(500);
+    if (!await focusOurEditor(cdp)) throw new Operational(`[${theme.label}] ضاع التركيزُ قبل القياس`);
+    const r1 = await read(cdp);
+    ok(r1.contentLine > 0, `[${theme.label}] السطرُ الحاليّ يُرسَم بلا تحديد (شاهدٌ موجب)`, `${r1.contentLine} عنصر`);
+
+    // البحث: Ctrl+F ثمّ «كتب» ثمّ Enter ⇒ النتيجةُ الحاليّةُ محدَّدةٌ في المحرّر، والبقيّةُ ملوَّنة.
+    if (!await focusOurEditor(cdp)) throw new Operational(`[${theme.label}] ضاع التركيزُ قبل البحث`);
+    await press(cdp, "Home", "Home", 36, MOD.CTRL); await sleep(300);
+    await press(cdp, "f", "KeyF", 70, MOD.CTRL); await sleep(900);
+    await cdp.cmd("Input.insertText", { text: NEEDLE }); await sleep(700);
+    await press(cdp, "Enter", "Enter", 13); await sleep(900);
+    const r = await read(cdp);
+    await shot(cdp, `${tag}.png`);
+    // السمةُ مطبَّقةٌ والتركيزُ في المحرّر: غيابُ النتيجة أو التحديد هو ما يُقاس، فهو فشلٌ لا فجوة.
+    if (!r.cur || !r.selected) {
+      ok(false, `[${theme.label}] نتائجُ البحث`, `لا نتيجةَ حاليّةً أو لا تحديد: ${JSON.stringify({ cur: r.cur, selected: r.selected })}`);
+      return;
+    }
+    // التركيزُ في حقل البحث، فالمحرّرُ يرسم تحديدَه بلون غير النشط (رُصد حيًّا). والنشطُ يُقاس بعد إغلاق البحث أدناه.
+    ok(!r.focused && same(r.selected, c["editor.inactiveSelectionBackground"]), `[${theme.label}] التحديدُ غيرُ النشط (التركيزُ في البحث)`,
+      `${r.selected} ↔ ${c["editor.inactiveSelectionBackground"]}${r.focused ? " — لكنّ المحرّرَ مركَّز" : ""}`);
+    ok(r.contentLine === 0, `[${theme.label}] السطرُ الحاليّ يغيب من المتن تحت التحديد`, `${r.contentLine} عنصر`);
+    ok(r.cur.n === 1 && same(r.cur.bg, c["editor.findMatchBackground"]), `[${theme.label}] النتيجةُ الحاليّة`,
+      `${r.cur.n} · ${r.cur.bg} ↔ ${c["editor.findMatchBackground"]}`);
+    // ‏2px تُقرَّب إلى بكسلات الشاشة الكاملة: على تكبير 125٪ تصير 1.6px (رُصد حيًّا).
+    const bw = Math.floor(2 * r.dpr) / r.dpr;
+    ok(Math.abs(parseFloat(r.cur.bw) - bw) < 0.01 && same(r.cur.bc, c["editor.findMatchBorder"]), `[${theme.label}] إطارُها ‎2px‎ بلونه`,
+      `${r.cur.bw} (المتوقَّع ${bw.toFixed(2)}px على ‏dpr ${r.dpr}) ${r.cur.bc} ↔ ${c["editor.findMatchBorder"]}`);
+    ok(r.other && r.other.n === 2 && same(r.other.bg, c["editor.findMatchHighlightBackground"]), `[${theme.label}] بقيّةُ النتائج`,
+      r.other ? `${r.other.n} · ${r.other.bg} ↔ ${c["editor.findMatchHighlightBackground"]}` : "لا نتائجَ أخرى");
+    ok(same(r.curInk, c["editor.findMatchHighlightForeground"]), `[${theme.label}] نصُّ النتيجة الحاليّة بالحبر`,
+      `${r.curInk} ↔ ${c["editor.findMatchHighlightForeground"]}`);
+    // الملفُّ نصٌّ عاديّ، فلونُ الكود في البقيّة هو ‏editor.foreground. والمنبعُ يلفّ كلَّ نتيجةٍ بـ‏.findMatchInline
+    // (‏findDecorations.ts)، فغيابُها فشل: ولولاها لنجح فحصُ عرض السطر بلا شقّ.
+    ok(r.otherInk.length === 2 && r.otherInk.every(x => same(x, c["editor.foreground"])), `[${theme.label}] البقيّةُ بلون الكود لا بالحبر`,
+      `${r.otherInk.join(" · ") || "لا عنصرَ ‏.findMatchInline"} ↔ ${c["editor.foreground"]}`);
+    ok(r1.lineW !== null && r.lineW !== null && Math.abs(r.lineW - r1.lineW) <= 0.5,
+      `[${theme.label}] عرضُ السطر العربيّ لا يتغيّر بشقّ البحث`, `${r1.lineW} ← ${r.lineW}`);
+    // التحديدُ النشط: ‏Escape يغلق البحثَ ويعيد التركيزَ إلى المحرّر والتحديدُ باقٍ.
+    await press(cdp, "Escape", "Escape", 27); await sleep(900);
+    const r2 = await read(cdp);
+    ok(r2.focused && same(r2.selected, c["editor.selectionBackground"]), `[${theme.label}] التحديدُ النشط`,
+      `${r2.selected} ↔ ${c["editor.selectionBackground"]}${r2.focused ? "" : " — المحرّرُ غيرُ مركَّز"}`);
+    ok(r2.contentLine === 0, `[${theme.label}] السطرُ الحاليّ غائبٌ تحت التحديد النشط`, `${r2.contentLine} عنصر`);
+    await shot(cdp, `${tag}-selection.png`);
+  } finally {
+    try { cdp?.close(); } catch { /* */ }
+    await killTree(proc);
+    if (!KEEP) { try { rmSync(tmp, { recursive: true, force: true }); } catch (e) { log(`تعذّر حذفُ ${tmp}: ${e.code || e.message}`); } }
+    else log(`أُبقيت المساحة: ${tmp}`);
+  }
+}
+
+(async () => {
+  log(`الحزمة: ${EXE}`);
+  await measure(THEMES[0], "dark");
+  await measure(THEMES[1], "light");
+  console.log(`\n${passed} نجح · ${gaps} فجوة معلَنة · ${failed} فشل`);
+  // لا قياسَ أصلًا ليس نجاحًا: سمتان بفجوتين تخرجان بـ2.
+  process.exit(failed ? 1 : passed === 0 ? 2 : 0);
+})().catch(e => {
+  console.error(`❌ خطأٌ تشغيليّ: ${e instanceof Operational ? e.message : e.stack || e.message}`);
+  process.exit(2);
+});

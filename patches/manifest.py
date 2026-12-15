@@ -557,6 +557,44 @@ UPSTREAM_CONTRACTS += [
      "export const toolbarHoverOutline = registerColor('toolbar.hoverOutline',\n\t{ dark: null, light: null, hcDark: activeContrastBorder, hcLight: activeContrastBorder },",
      "إطارُ المرور على أزرار النافذة: فارغٌ إلّا في التباين العالي"),
 ]
+# ── طبقاتُ التحديد والبحث في سمتَي محراب [THM-01] (‏gen_themes.py ‏EDITOR_LAYERS_*): حدودُها في L0 (‏editor_layers.py)
+# مبنيّةٌ على حقائق من المنبع، عقدٌ لكلٍّ منها. لو تغيّرت واحدةٌ لقاس الحارسُ ما لا يُرسَم:
+UPSTREAM_CONTRACTS += [
+    # التحديدُ يُقاس على المحرّر وحده: السطرُ الحاليّ لا يُرسَم في المتن ما دام تحديدٌ غيرُ فارغ.
+    ("src/vs/editor/browser/viewParts/currentLineHighlight/currentLineHighlight.ts",
+     "(this._renderLineHighlight === 'line' || this._renderLineHighlight === 'all')\n\t\t\t&& this._selectionIsEmpty",
+     "طبقاتُ التحديد: السطرُ الحاليّ يغيب تحت التحديد"),
+    # ‏editor.selectionForeground لا يُرسَم إلّا في التباين العالي: فالكودُ فوق التحديد بألوانه، ويقيسه الحارس.
+    ("src/vs/editor/browser/viewParts/viewLines/viewLine.ts",
+     "if (isHighContrast(options.themeType)) {\n\t\t\t\t\t\tactualInlineDecorations.push(new LineDecoration(startColumn, endColumn, 'inline-selected-text', InlineDecorationType.Regular));",
+     "طبقاتُ التحديد: لونُ نصّ التحديد للتباين العالي وحده"),
+    # مفتاحا نصّ البحث معكوسان عن وصفهما: نضع لونَ نصّ النتيجة الحاليّة وحده، والبقيّةُ بألوان الكود.
+    ("src/vs/editor/contrib/find/browser/findWidget.ts",
+     "collector.addRule(`.monaco-editor .findMatchInline { color: ${findMatchForeground}; }`);",
+     "نتائجُ البحث: editor.findMatchForeground يلوّن البقيّة"),
+    ("src/vs/editor/contrib/find/browser/findWidget.ts",
+     "collector.addRule(`.monaco-editor .currentFindMatchInline { color: ${findMatchHighlightForeground}; }`);",
+     "نتائجُ البحث: editor.findMatchHighlightForeground يلوّن الحاليّة"),
+    # الطرفيّةُ ترث التحديدَ وألوانَ البحث من المحرّر: فنكتبها صراحةً (النتيجةُ المُصمَتة تُخفي نصَّ الطرفيّة).
+    ("src/vs/workbench/contrib/terminal/common/terminalColorRegistry.ts",
+     "registerColor('terminal.selectionBackground', editorSelectionBackground,",
+     "الطرفيّة: تحديدُها يرث تحديدَ المحرّر"),
+    ("src/vs/workbench/contrib/terminal/common/terminalColorRegistry.ts",
+     "registerColor('terminal.findMatchBackground', {\n\tdark: editorFindMatch,",
+     "الطرفيّة: نتيجةُ بحثها ترث نتيجةَ المحرّر"),
+    # ولونُ نصّ التحديد بلا افتراضٍ في الداكنة والفاتحة: لو صار له لونٌ لغلب ألوانَ الكود التي يقيسها الحارسُ فوق التحديد.
+    ("src/vs/platform/theme/common/colors/editorColors.ts",
+     "registerColor('editor.selectionForeground',\n\t{ light: null, dark: null,",
+     "طبقاتُ التحديد: لا لونَ لنصّ التحديد في السمات العاديّة"),
+    # تكراراتُ التحديد بنصف شفافيّتها حين يفقد المحرّرُ التركيز: حدودُ الحارس للمحرّر المركَّز.
+    ("src/vs/editor/contrib/wordHighlighter/browser/highlightDecorations.ts",
+     "collector.addRule(`.monaco-editor .selectionHighlight { background-color: ${selectionHighlight.transparent(0.5)}; }`);",
+     "طبقاتُ التحديد: التكراراتُ تخفت بلا تركيز"),
+    # النتيجةُ الحاليّة تُرسَم فوق البقيّة وفوق التحديد: لذلك هي مُصمَتةٌ ونصُّها بالحبر.
+    ("src/vs/editor/contrib/find/browser/findDecorations.ts",
+     "zIndex: 13,\n\t\tclassName: 'currentFindMatch',\n\t\tinlineClassName: 'currentFindMatchInline',",
+     "نتائجُ البحث: الحاليّةُ فوق البقيّة"),
+]
 REFERENCE_FILES += sorted({rel for rel, _n, _w in UPSTREAM_CONTRACTS} - set(REFERENCE_FILES))
 
 # الملفُّ الذي يفحصه حارسُ بصمةِ CSP (‏L1) — مُسمًّى مرّةً ليقرأه الحارسُ والوثائقُ معًا.

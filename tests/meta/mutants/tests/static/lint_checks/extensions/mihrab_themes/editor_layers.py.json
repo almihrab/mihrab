@@ -1,0 +1,322 @@
+[
+  {
+    "id": "thm01-theme-not-contributed",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/editor_layers.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.editor_layers",
+    "file": "extensions/mihrab-themes/package.json",
+    "old": "\"path\": \"./themes/mihrab-dark-color-theme.json\"",
+    "new": "\"path\": \"./themes/mihrab-night-color-theme.json\"",
+    "expect": "ليست ما يقيسه الحارس",
+    "why": "[THM-01] شاهدُ العدّ: سمةٌ أُعيدت تسميتُها كانت ستسقط من القياس بصمت."
+  },
+  {
+    "id": "thm01-dark-bracket-border-weak",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/editor_layers.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.editor_layers",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"editorBracketMatch.border\": \"#31A796\"",
+    "new": "\"editorBracketMatch.border\": \"#1C3A36\"",
+    "expect": "editorBracketMatch.border = #1C3A36 فوق",
+    "why": "[THM-01] إطارُ تطابق القوس لا يُرى."
+  },
+  {
+    "id": "thm01-dark-current-paler-than-others",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/editor_layers.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.editor_layers",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"editor.findMatchBackground\": \"#6B5420\"",
+    "new": "\"editor.findMatchBackground\": \"#0A1218\"",
+    "expect": "النتيجةُ الحاليّة #0A1218 أخفى من البقيّة",
+    "why": "[THM-01] النتيجةُ الحاليّة أخفى من البقيّة: انقلب الترتيب."
+  },
+  {
+    "id": "thm01-dark-current-translucent",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/editor_layers.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.editor_layers",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"editor.findMatchBackground\": \"#6B5420\"",
+    "new": "\"editor.findMatchBackground\": \"#6B542080\"",
+    "expect": "editor.findMatchBackground = #6B542080 شفّاف",
+    "why": "[THM-01] نتيجةٌ حاليّةٌ شفّافة: نصُّها بلونٍ واحدٍ فوق ما لا نعرفه."
+  },
+  {
+    "id": "thm01-dark-find-border-weak",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/editor_layers.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.editor_layers",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"editor.findMatchBorder\": \"#E3BE68\"",
+    "new": "\"editor.findMatchBorder\": \"#6B5420\"",
+    "expect": "editor.findMatchBorder = #6B5420 فوق",
+    "why": "[THM-01] إطارُ النتيجة الحاليّة بلون تعبئتها."
+  },
+  {
+    "id": "thm01-dark-minimap-find-opaque",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/editor_layers.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.editor_layers",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"minimap.findMatchHighlight\": \"#E3BE68CC\"",
+    "new": "\"minimap.findMatchHighlight\": \"#E3BE68\"",
+    "expect": "minimap.findMatchHighlight = #E3BE68 مُصمَت",
+    "why": "[THM-01] علامةُ البحث في الخريطة مُصمَتة: المنبعُ يشترط شفافيّتَها."
+  },
+  {
+    "id": "thm01-dark-occurrence-faint",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/editor_layers.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.editor_layers",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"editor.wordHighlightBackground\": \"#45947126\"",
+    "new": "\"editor.wordHighlightBackground\": \"#4594711A\"",
+    "expect": "editor.wordHighlightBackground = #4594711A لا يكاد يُرى فوق المحرّر",
+    "why": "[THM-01] تكراراتُ الكلمة أخفُّ من أن تُرى."
+  },
+  {
+    "id": "thm01-dark-other-matches-code-on-line",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/editor_layers.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.editor_layers",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"editor.findMatchHighlightBackground\": \"#E3BE6826\"",
+    "new": "\"editor.findMatchHighlightBackground\": \"#E3BE6829\"",
+    "expect": "editor.findMatchHighlightBackground = #E3BE6829 (فوق السطر الحاليّ) لا يُقرأ",
+    "why": "[THM-01] لمسةُ بقيّة النتائج أثقل: التعليقُ فوقها على السطر الحاليّ دون الحدّ."
+  },
+  {
+    "id": "thm01-dark-selection-faint",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/editor_layers.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.editor_layers",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"editor.selectionBackground\": \"#45947159\"",
+    "new": "\"editor.selectionBackground\": \"#45947140\"",
+    "expect": "editor.selectionBackground = #45947140 لا يكاد يُرى فوق المحرّر",
+    "why": "[THM-01] تحديدٌ أخفّ لا يُرى فوق المحرّر الداكن."
+  },
+  {
+    "id": "thm01-dark-selection-opaque",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/editor_layers.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.editor_layers",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"editor.selectionBackground\": \"#45947159\"",
+    "new": "\"editor.selectionBackground\": \"#22463F\"",
+    "expect": "editor.selectionBackground = #22463F مُصمَت",
+    "why": "[THM-01] التحديدُ المُصمَتُ القديم: لا يُرى فوق السطر الحاليّ، وأداةُ لون المحرّر تعرف طبقاتِها بشفافيّتها."
+  },
+  {
+    "id": "thm01-dark-stacked-inactive",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/editor_layers.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.editor_layers",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"editor.inactiveSelectionBackground\": \"#45947138\"",
+    "new": "\"editor.inactiveSelectionBackground\": \"#F8D1A222\"",
+    "expect": "الكودُ فوق editor.inactiveSelectionBackground فوق editor.selectionHighlightBackground (طبقتان",
+    "why": "[THM-01] التحديدُ غيرُ النشط فوق التكرارات."
+  },
+  {
+    "id": "thm01-dark-stacked-selection",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/editor_layers.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.editor_layers",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"editor.selectionBackground\": \"#45947159\"",
+    "new": "\"editor.selectionBackground\": \"#F7AF713F\"",
+    "expect": "الكودُ فوق editor.selectionBackground فوق editor.selectionHighlightBackground (طبقتان على الكلمة نفسها) لا يُقرأ",
+    "why": "[THM-01] التحديدُ فوق تكرارات الكلمة المحدَّدة نفسِها: كلٌّ منهما مقروءٌ وحدَه، ومعًا لا."
+  },
+  {
+    "id": "thm01-dark-terminal-border-weak",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/editor_layers.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.editor_layers",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"terminal.findMatchBorder\": \"#E3BE68\"",
+    "new": "\"terminal.findMatchBorder\": \"#6B5420\"",
+    "expect": "terminal.findMatchBorder = #6B5420 فوق",
+    "why": "[THM-01] إطارُ نتيجة الطرفيّة لا يُرى."
+  },
+  {
+    "id": "thm01-dark-terminal-current-paler",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/editor_layers.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.editor_layers",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"terminal.findMatchBackground\": \"#E3BE6866\"",
+    "new": "\"terminal.findMatchBackground\": \"#E3BE6801\"",
+    "expect": "نتيجةُ الطرفيّة الحاليّة #E3BE6801 أخفى من البقيّة",
+    "why": "[THM-01] نتيجةُ الطرفيّة الحاليّة أخفى من البقيّة: انقلب الترتيب."
+  },
+  {
+    "id": "thm01-dark-terminal-find-opaque",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/editor_layers.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.editor_layers",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"terminal.findMatchBackground\": \"#E3BE6866\"",
+    "new": "\"terminal.findMatchBackground\": \"#E3BE68\"",
+    "expect": "terminal.findMatchBackground = #E3BE68 مُصمَت",
+    "why": "[THM-01] نتيجةُ البحث في الطرفيّة مُصمَتة تُخفي نصَّها."
+  },
+  {
+    "id": "thm01-dark-terminal-other-invisible",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/editor_layers.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.editor_layers",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"terminal.findMatchHighlightBackground\": \"#E3BE6826\"",
+    "new": "\"terminal.findMatchHighlightBackground\": \"#E3BE6803\"",
+    "expect": "بقيّةُ نتائج الطرفيّة #E3BE6803",
+    "why": "[THM-01] بقيّةُ نتائج الطرفيّة لا تُرى."
+  },
+  {
+    "id": "thm01-find-foreground-set",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/editor_layers.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.editor_layers",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"editor.findMatchHighlightForeground\": \"#FFF6E0\"",
+    "new": "\"editor.findMatchForeground\": \"#FFF6E0\",\n    \"editor.findMatchHighlightForeground\": \"#FFF6E0\"",
+    "expect": "يلوّن **بقيّة** النتائج",
+    "why": "[THM-01] ‏editor.findMatchForeground يلوّن بقيّةَ النتائج في المنبع لا الحاليّة."
+  },
+  {
+    "id": "thm01-light-current-like-others",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/editor_layers.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.editor_layers",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"editor.findMatchBackground\": \"#E3BE68\"",
+    "new": "\"editor.findMatchBackground\": \"#E5D2AA\"",
+    "expect": "النتيجةُ الحاليّة لا تتميّز عن البقيّة",
+    "why": "[THM-01] النتيجةُ الحاليّة بلون بقيّة النتائج."
+  },
+  {
+    "id": "thm01-light-find-border-on-fill",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/editor_layers.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.editor_layers",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"editor.findMatchBorder\": \"#8A5A0E\"",
+    "new": "\"editor.findMatchBorder\": \"#A87A22\"",
+    "expect": "editor.findMatchBorder = #A87A22 فوق #E3BE68",
+    "why": "[THM-01] إطارٌ يُرى فوق المحرّر ويضيع فوق تعبئة النتيجة."
+  },
+  {
+    "id": "thm01-light-find-mark-under-occurrences",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/editor_layers.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.editor_layers",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"minimap.findMatchHighlight\": \"#8A5A0ECC\"",
+    "new": "\"minimap.findMatchHighlight\": \"#8A5A0EB6\"",
+    "expect": "علامةُ البحث ‏minimap.findMatchHighlight",
+    "why": "[THM-01] علامةُ البحث أخفى من علامات التكرارات: يضيع ما يُبحث عنه."
+  },
+  {
+    "id": "thm01-light-inactive-like-selection",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/editor_layers.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.editor_layers",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"editor.inactiveSelectionBackground\": \"#0F7C6E26\"",
+    "new": "\"editor.inactiveSelectionBackground\": \"#0F7C6E29\"",
+    "expect": "التحديدُ لا يتميّز عن ‏editor.inactiveSelectionBackground",
+    "why": "[THM-01] التحديدُ غيرُ النشط يقترب من النشط: لا يُعرف أيُّ المحرّرين فيه التركيز."
+  },
+  {
+    "id": "thm01-light-ink-weak",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/editor_layers.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.editor_layers",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"editor.findMatchHighlightForeground\": \"#1F2A2E\"",
+    "new": "\"editor.findMatchHighlightForeground\": \"#8A5A0E\"",
+    "expect": "نصُّ النتيجة الحاليّة #8A5A0E فوق",
+    "why": "[THM-01] نصُّ النتيجة الحاليّة لا يُقرأ فوق الذهبيّ."
+  },
+  {
+    "id": "thm01-light-key-missing",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/editor_layers.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.editor_layers",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "    \"editor.inactiveSelectionBackground\": \"#0F7C6E26\",\n",
+    "new": "",
+    "expect": "مفاتيحُ غائبة: editor.inactiveSelectionBackground",
+    "why": "[THM-01] مفتاحٌ حُذف من السمة: يعود افتراضُ المنبع صامتًا."
+  },
+  {
+    "id": "thm01-light-occurrence-code-on-line",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/editor_layers.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.editor_layers",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"editor.wordHighlightBackground\": \"#0F7C6E1F\"",
+    "new": "\"editor.wordHighlightBackground\": \"#0F7C6E26\"",
+    "expect": "editor.wordHighlightBackground = #0F7C6E26 (فوق السطر الحاليّ) لا يُقرأ",
+    "why": "[THM-01] تكراراتٌ يُقرأ الكودُ فوقها على المحرّر ولا يُقرأ على السطر الحاليّ."
+  },
+  {
+    "id": "thm01-light-occurrence-faint-on-line",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/editor_layers.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.editor_layers",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"editor.selectionHighlightBackground\": \"#0F7C6E1F\"",
+    "new": "\"editor.selectionHighlightBackground\": \"#0F7C6E1C\"",
+    "expect": "editor.selectionHighlightBackground = #0F7C6E1C لا يكاد يُرى فوق السطر الحاليّ",
+    "why": "[THM-01] تكراراتٌ تُرى فوق المحرّر وتضيع فوق السطر الحاليّ — وهي تظهر عليه بلا تحديد."
+  },
+  {
+    "id": "thm01-light-occurrence-like-selection",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/editor_layers.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.editor_layers",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"editor.selectionHighlightBackground\": \"#0F7C6E1F\"",
+    "new": "\"editor.selectionHighlightBackground\": \"#D9CB1189\"",
+    "expect": "التحديدُ لا يتميّز عن ‏editor.selectionHighlightBackground",
+    "why": "[THM-01] تكراراتٌ بلونٍ آخر تقترب من التحديد: لا يُعرف أيُّها المحدَّد."
+  },
+  {
+    "id": "thm01-light-ruler-find-faint",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/editor_layers.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.editor_layers",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"editorOverviewRuler.findMatchForeground\": \"#8A5A0ECC\"",
+    "new": "\"editorOverviewRuler.findMatchForeground\": \"#8A5A0E40\"",
+    "expect": "علامةُ ‏editorOverviewRuler.findMatchForeground",
+    "why": "[THM-01] علامةُ البحث في المسطرة لا تُرى."
+  },
+  {
+    "id": "thm01-light-selection-hides-code",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/editor_layers.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.editor_layers",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"editor.selectionBackground\": \"#0F7C6E40\"",
+    "new": "\"editor.selectionBackground\": \"#0F7C6E60\"",
+    "expect": "editor.selectionBackground = #0F7C6E60 (فوق المحرّر) لا يُقرأ",
+    "why": "[THM-01] تحديدٌ أثقل في الفاتحة: التعليقُ فوقه دون حدّ القراءة."
+  },
+  {
+    "id": "thm01-light-stacked-find",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/editor_layers.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.editor_layers",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"editor.findMatchHighlightBackground\": \"#C79A3E59\"",
+    "new": "\"editor.findMatchHighlightBackground\": \"#DF3BFE3B\"",
+    "expect": "الكودُ فوق editor.findMatchHighlightBackground فوق editor.inactiveSelectionBackground فوق",
+    "why": "[THM-01] لمسةُ نتيجةٍ فوق تحديدٍ غيرِ نشطٍ فوق تكرار — ما يُرى والبحثُ مفتوح."
+  },
+  {
+    "id": "thm01-light-strong-border-weak",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/editor_layers.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.editor_layers",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"editor.wordHighlightStrongBorder\": \"#0F7C6E\"",
+    "new": "\"editor.wordHighlightStrongBorder\": \"#C7DCD2\"",
+    "expect": "editor.wordHighlightStrongBorder = #C7DCD2 فوق",
+    "why": "[THM-01] إطارُ تكرارات الكتابة لا يُرى."
+  },
+  {
+    "id": "thm01-light-terminal-selection-drift",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/editor_layers.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.editor_layers",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"terminal.selectionBackground\": \"#0F7C6E40\"",
+    "new": "\"terminal.selectionBackground\": \"#0F7C6E30\"",
+    "expect": "تحديدُ الطرفيّة #0F7C6E30",
+    "why": "[THM-01] تحديدُ الطرفيّة انجرف عن تحديد المحرّر."
+  },
+  {
+    "id": "thm01-light-terminal-text-hidden",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/editor_layers.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.editor_layers",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"terminal.findMatchBackground\": \"#C79A3E8C\"",
+    "new": "\"terminal.findMatchBackground\": \"#1F2A2EE0\"",
+    "expect": "نصُّ الطرفيّة فوق نتيجة البحث",
+    "why": "[THM-01] نتيجةُ البحث في الطرفيّة داكنةٌ تحت نصٍّ داكن."
+  }
+]

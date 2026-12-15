@@ -60,8 +60,7 @@ HC_LIGHT = dict(cm="#4A5560", kw="#6B4400", cls="#00457A", fn="#00564C", str="#3
 WB_DARK = {
     "editor.background": "#0F1C24", "editor.foreground": "#D4DEDF",
     "editorLineNumber.foreground": "#5A6E77", "editorLineNumber.activeForeground": "#9DB0B6",
-    "editor.lineHighlightBackground": "#16262E", "editor.selectionBackground": "#22463F",
-    "editor.selectionHighlightBackground": "#1C3A36", "editorCursor.foreground": "#E3BE68",
+    "editor.lineHighlightBackground": "#16262E", "editorCursor.foreground": "#E3BE68",
     "editorWhitespace.foreground": "#263A42", "editorIndentGuide.background1": "#20343C",
     "editorIndentGuide.activeBackground1": "#3A5560", "editorBracketMatch.background": "#22463F",
     "editorBracketMatch.border": "#31A796", "focusBorder": "#31A796", "foreground": "#C4CFD1",
@@ -102,8 +101,7 @@ WB_DARK = {
 WB_LIGHT = {
     "editor.background": "#F5F0E4", "editor.foreground": "#33474C",
     "editorLineNumber.foreground": "#8F856F", "editorLineNumber.activeForeground": "#6E6552",
-    "editor.lineHighlightBackground": "#ECE5D2", "editor.selectionBackground": "#D3E1D8",
-    "editor.selectionHighlightBackground": "#DFE8DC", "editorCursor.foreground": "#C79A3E",
+    "editor.lineHighlightBackground": "#ECE5D2", "editorCursor.foreground": "#C79A3E",
     "editorWhitespace.foreground": "#DAD0BC", "editorIndentGuide.background1": "#E0D8C6",
     "editorIndentGuide.activeBackground1": "#C3B79C", "editorBracketMatch.background": "#D3E1D8",
     "editorBracketMatch.border": "#0F7C6E", "focusBorder": "#0F7C6E", "foreground": "#3A4940",
@@ -212,6 +210,75 @@ MODERN_LIGHT = {
 }
 WB_DARK.update(MODERN_DARK)
 WB_LIGHT.update(MODERN_LIGHT)
+
+# ── [THM-01] طبقاتُ التحديد والبحث فوق المحرّر ──
+# كلُّ طبقةٍ تحت النصّ تُضعف الكودَ فوقها بقدر ما تُرى: «فرقُها عن المحرّر × أضعفُ كودٍ فوقها» يقارب تباينَ
+# التعليق على المحرّر (‎4.72‎ في الداكنة و‎4.76‎ في الفاتحة). فالقيمُ أزواجٌ محسوبةٌ معًا، وحدودُها في حارس L0
+# (‏lint_checks/extensions/mihrab_themes/editor_layers.py). وما يُبنى عليه من شيفرة المنبع عقودٌ في L1:
+#   • السطرُ الحاليّ لا يُرسَم في المتن ما دام تحديدٌ غيرُ فارغ — فالتحديدُ يُقاس على المحرّر وحده.
+#   • ‏editor.selectionForeground لا يعمل إلّا في سمات التباين العالي — فالكودُ يبقى بألوانه فوق التحديد.
+#   • مفتاحا نصّ البحث معكوسان عن وصفهما: ‏editor.findMatchHighlightForeground يلوّن النتيجةَ **الحاليّة**
+#     (‏.currentFindMatchInline)، و‏editor.findMatchForeground البقيّة — فلا نضع الثاني، وتبقى البقيّةُ بألوان الكود.
+#   • الطرفيّةُ ترث التحديدَ وألوانَ البحث من المحرّر — فتُكتب لها صراحةً: لا يُضبط فيها لونُ نصّ النتيجة، فالنتيجةُ
+#     المُصمَتة تُخفي نصَّها، ولمسةٌ شفّافةٌ مكانها (وألوانُ ‏ANSI يحرسها ‏terminal.minimumContrastRatio).
+# التحديدُ شفّافٌ لا مُصمَت: يبقى ظاهرًا فوق السطر الحاليّ وفوق لون المحرّر الذي يختاره المستخدم من الأداة.
+# والداكنُ ‏#45947159 هو ‏#22463F القديمُ نفسُه فوق المحرّر. ولمسةُ بقيّة النتائج تُورَث أيضًا في تمييز المطابقات في
+# القوائم ونتائج البحث في الملفّات — وهذا مقصود. وما يرث التحديدَ يصير شفّافًا معه: خلفيّةُ الطيّ وفقاعةُ طلب المحادثة
+# (‏editor.foldBackground و‏chat.requestBubbleBackground: التحديدُ × ‎0.3‎) أخفُّ ممّا كانتا.
+EDITOR_LAYERS_DARK = {
+    "editor.selectionBackground": "#45947159",
+    "editor.inactiveSelectionBackground": "#45947138",
+    # التكراراتُ أخفُّ من التحديد بقدرٍ يُبقي الكلمةَ المحدَّدةَ فوقها مقروءة: يُرسمان معًا على الكلمة نفسها (التحديدُ
+    # شفّاف)، و‏#45947133 كان يُنزل التعليقَ تحتهما إلى ‎2.27:1‎ — والآن ‎2.40‎ (حارسُ L0 يقيس الطبقتين معًا).
+    "editor.selectionHighlightBackground": "#45947126",
+    "editor.wordHighlightBackground": "#45947126",
+    "editor.wordHighlightTextBackground": "#45947126",
+    "editor.wordHighlightStrongBackground": "#45947126",
+    "editor.wordHighlightStrongBorder": "#31A796",
+    # النتيجةُ الحاليّة مُصمَتةٌ بإطار ‎2px‎ ونصُّها بلونٍ واحد يُقرأ فوقها وفوق البقيّة.
+    "editor.findMatchBackground": "#6B5420",
+    "editor.findMatchBorder": DARK["kw"],
+    "editor.findMatchHighlightForeground": "#FFF6E0",
+    "editor.findMatchHighlightBackground": "#E3BE6826",
+    # علاماتُ الخريطة المصغّرة والمسطرة: ‎≥3:1‎ مع المحرّر، والبحثُ أقوى من التكرارات (يُبحث عنه فيُطلب). وعلامةُ
+    # البحث في الخريطة شفّافةٌ وجوبًا (‏needsTransparency في المنبع: المُصمَتُ يُحذَّر منه في الإعدادات).
+    "minimap.findMatchHighlight": "#E3BE68CC",
+    "editorOverviewRuler.findMatchForeground": "#E3BE68CC",
+    "minimap.selectionOccurrenceHighlight": "#31A796CC",
+    "editorOverviewRuler.selectionHighlightForeground": "#31A796CC",
+    "editorOverviewRuler.wordHighlightForeground": "#31A796CC",
+    "editorOverviewRuler.wordHighlightStrongForeground": "#31A796CC",
+    "terminal.selectionBackground": "#45947159",
+    "terminal.findMatchBackground": "#E3BE6866",
+    "terminal.findMatchBorder": DARK["kw"],
+    "terminal.findMatchHighlightBackground": "#E3BE6826",
+}
+EDITOR_LAYERS_LIGHT = {
+    "editor.selectionBackground": "#0F7C6E40",
+    "editor.inactiveSelectionBackground": "#0F7C6E26",
+    "editor.selectionHighlightBackground": "#0F7C6E1F",
+    "editor.wordHighlightBackground": "#0F7C6E1F",
+    "editor.wordHighlightTextBackground": "#0F7C6E1F",
+    "editor.wordHighlightStrongBackground": "#0F7C6E1F",
+    "editor.wordHighlightStrongBorder": "#0F7C6E",
+    "editor.findMatchBackground": "#E3BE68",
+    "editor.findMatchBorder": LIGHT["kw"],
+    "editor.findMatchHighlightForeground": "#1F2A2E",
+    "editor.findMatchHighlightBackground": "#C79A3E59",
+    # الذهبيُّ الفاتحُ (‏#A87A22) لا يبلغ ‎3:1‎ مع المحرّر شفّافًا: لونُ الكلمة المفتاحيّة الأغمقُ مكانه.
+    "minimap.findMatchHighlight": LIGHT["kw"] + "CC",
+    "editorOverviewRuler.findMatchForeground": LIGHT["kw"] + "CC",
+    "minimap.selectionOccurrenceHighlight": "#0F7C6ECC",
+    "editorOverviewRuler.selectionHighlightForeground": "#0F7C6ECC",
+    "editorOverviewRuler.wordHighlightForeground": "#0F7C6ECC",
+    "editorOverviewRuler.wordHighlightStrongForeground": "#0F7C6ECC",
+    "terminal.selectionBackground": "#0F7C6E40",
+    "terminal.findMatchBackground": "#C79A3E8C",
+    "terminal.findMatchBorder": LIGHT["kw"],
+    "terminal.findMatchHighlightBackground": "#C79A3E59",
+}
+WB_DARK.update(EDITOR_LAYERS_DARK)
+WB_LIGHT.update(EDITOR_LAYERS_LIGHT)
 
 
 # قشرتا التباين العالي. المبدأ المميِّز عن السمتين العاديّتين: **حدودٌ لا تدرّجات** —
