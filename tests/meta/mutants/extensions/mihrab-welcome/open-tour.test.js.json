@@ -1,5 +1,15 @@
 [
   {
+    "id": "on07-import-dropped",
+    "guardFile": "extensions/mihrab-welcome/open-tour.test.js",
+    "guard": "node --test extensions/mihrab-welcome/open-tour.test.js",
+    "file": "extensions/mihrab-welcome/extension.js",
+    "old": "const { openTour } = require(\"./open-tour.js\");\n",
+    "new": "",
+    "expect": "لا يستورد openTour",
+    "why": "الخطأُ يُبتلع عند الإقلاع، فلا تُفتح الجولةُ أبدًا وبصمت. [ON-07]"
+  },
+  {
     "id": "on07-agents-page",
     "guardFile": "extensions/mihrab-welcome/open-tour.test.js",
     "guard": "node --test extensions/mihrab-welcome/open-tour.test.js",

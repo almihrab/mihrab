@@ -35,6 +35,7 @@ test("نقطتا الدخول تفتحان الجولةَ من هنا، لا ب�
   const fs = require("node:fs"), path = require("node:path");
   for (const f of ["extension.js", "extension.web.js"]) {
     const js = fs.readFileSync(path.join(__dirname, f), "utf8");
+    assert.match(js, /^const \{ openTour \} = require\("\.\/open-tour\.js"\);$/m, `${f} لا يستورد openTour، فلا تُفتح الجولةُ وبصمت`);
     assert.match(js, /await openTour\(vscode, fullId\);/, `${f} لا يفتح الجولةَ بـopenTour`);
     assert.doesNotMatch(js, /workbench\.action\.openWalkthrough/, `${f} يفتح الجولةَ بلا صفحة الترحيب`);
   }
