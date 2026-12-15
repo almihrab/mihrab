@@ -63,7 +63,8 @@ async function windowsSetup(step, { desktop, installer, installed }) {
     const link = existsSync(dir) && readdirSync(dir).find(f => f.startsWith("محراب") && f.endsWith(".lnk"));
     if (!link) throw new Error(`لا اختصارَ لمحراب في قائمة ابدأ: ${dir}`);
     // قائمةُ ابدأ الظاهرةُ لحساب العدّاء لا للمستخدم العاديّ، فيُفتح اختصارُها نفسُه.
-    s.did("فتحُ مجلّد محراب في قائمة ابدأ"); desktop.start("explorer.exe", [dir]); await sleep(5000); await s.shot(); desktop.ctl("close-folders");
+    s.did("فتحُ مجلّد قائمة ابدأ «محراب» في مستكشف الملفّات"); desktop.start("explorer.exe", [dir]); await sleep(8000); await s.shot(); desktop.ctl("close-folders");
+    await until("إغلاق المجلّد", () => !desktop.appWindow(), 15000, 700); // اسمُه «محراب»، فيُحسب نافذةَ التطبيق
     s.did("فتحُ اختصار محراب منه"); desktop.ctl("run", join(dir, link), ""); await desktop.opened();
   });
   await step("close-again", { goal: "أن تغلقه", expect: "تُغلق النافذةُ وينتهي البرنامج" }, async s => { s.did("Alt+F4"); await desktop.close("alt", "f4"); });
@@ -91,8 +92,9 @@ async function macApp(step, { desktop, installer, installed }) {
   });
   await step("allow", { goal: "أن تسمح له بأمر الطرفيّة", expect: "يختفي التحذير، ولا رسالةَ بعد الأمر" }, async s => {
     s.did("نقرُ Done"); await desktop.clickElement('process "CoreServicesUIAgent"', 'button "Done" of window 1');
-    // العمليّةُ تنتهي بعد آخر نوافذها، فيتعذّر سؤالُها: ذلك زوالُ التحذير كذلك.
-    await until("زوال تحذير ماك", () => { try { return ui("count windows") === "0"; } catch { return true; } }, 15000, 700);
+    // العمليّةُ قد تنتهي بعد آخر نوافذها، فيتعذّر سؤالُها عنها.
+    const asking = () => run("osascript", ["-e", 'tell application "System Events" to exists process "CoreServicesUIAgent"']) === "true";
+    await until("زوال تحذير ماك", () => !asking() || ui("count windows") === "0", 15000, 700);
     const command = `xattr -dr com.apple.quarantine ${installed}`;
     s.did(`${command} في الطرفيّة`); run("open", ["-a", "Terminal"]); await sleep(4000); desktop.type(command); await sleep(500); desktop.key("", "enter");
     await until("زوال الحجر عن محراب", () => !/com\.apple\.quarantine/.test(run("xattr", [installed])), 15000, 1000);

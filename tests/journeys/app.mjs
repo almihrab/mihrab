@@ -52,10 +52,10 @@ export class App {
     const said = await this.text(".notifications-toasts .notification-toast:has(.codicon-error)");
     if (said) throw new Error(`رسالةُ خطأٍ في محراب: ${said}`);
   }
-  /** يُبعد المؤشّرَ قبل الصورة: تلميحُ ما تحته يغطّي المحتوى. ولا يُبعَد عن قائمةٍ مفتوحة. */
+  /** يُبعد المؤشّرَ قبل الصورة إلى حدّ النافذة: تلميحُ ما تحته يغطّي المحتوى. ولا يُبعَد عن قائمةٍ مفتوحة. */
   async rest() {
     if (this.menuOpen) return;
-    const [x, y] = await this.cdp.evaluate("[innerWidth / 2, innerHeight * 0.8]");
+    const [x, y] = await this.cdp.evaluate("[innerWidth / 2, innerHeight - 2]");
     await this.cdp.cmd("Input.dispatchMouseEvent", { type: "mouseMoved", x, y }); await sleep(500);
   }
   async click(sel, text, { ms, exact } = {}) {
@@ -129,6 +129,7 @@ export class App {
   }
   async quit() {
     if (!this.desktop.running()) throw new Error("انتهى محرابٌ قبل أن يُغلَق");
+    await this.noErrors();
     if (this.desktop.os === "mac") this.desktop.key("cmd", "q");
     else await this.click(".part.titlebar .window-controls-container .window-close");
     this.desktop.app = null; this.cdp.close();

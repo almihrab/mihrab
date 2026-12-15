@@ -36,7 +36,7 @@ if (ids[0] !== "r01") stop("‏r01 تثبّت محرابًا، فتكون أوّ
 
 if (!/-\d+\.\d+\.\d+-/.test(basename(installer))) stop(`لا رقمَ إصدارٍ في اسم الملفّ: ${basename(installer)}`);
 
-const j = createJournal({ out, target, shoot: async f => { await desktop.app?.rest(); desktop.shot(f); }, check: () => desktop.app?.noErrors(), limits: LIMITS });
+const j = createJournal({ out, target, shoot: async f => { await desktop.app?.rest().catch(() => {}); desktop.shot(f); }, check: () => desktop.app?.noErrors(), limits: LIMITS });
 const sha = createHash("sha256");
 await pipeline(createReadStream(installer), sha);
 const { installed } = TARGETS[target];
@@ -47,7 +47,8 @@ const env = {
 };
 const saveEnv = () => writeFileSync(join(out, "env.json"), JSON.stringify(env, null, 1));
 saveEnv();
-if (desktop.os === "mac") console.log(desktop.ctl("resize", 1920, 1080));
+// تحسينٌ للصورة لا شرطٌ للرحلات، والدقّةُ الفعليّةُ في env.json.
+if (desktop.os === "mac") try { console.log(desktop.ctl("resize", 1920, 1080)); } catch (e) { console.error(`⚠️  تكبيرُ الشاشة: ${e.message}`); }
 for (const id of ids) {
   console.log(`\n═══ ${id}`);
   await j.journey(id, async step => {

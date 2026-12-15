@@ -34,7 +34,7 @@ export default async function (step, { desktop, installed }) {
     await app.see(`${TAB}.active.dirty`); if (await app.editorText() !== TEXT) throw new Error("تغيّر النصُّ بعد إلغاء الحفظ");
   });
   await step("save-arabic-name", { goal: "أن تحفظه باسمٍ عربيّ", expect: "الاسمُ العربيُّ في التبويب، ولا علامةَ «غير محفوظ»" }, async s => {
-    await app.menu(s.shot, "ملف", "حفظ"); await opened(); desktop.focusFileName();
+    s.did("ملف، ثمّ «حفظ»"); await app.menu(s.shot, "ملف", "حفظ"); await opened(); desktop.focusFileName();
     s.did(`كتابةُ الاسم «${NAME}»`); desktop.key(desktop.mod, "a"); await sleep(700); desktop.type(NAME); await sleep(800); await s.shot();
     // ‏Enter لا يضغط «Save» في نافذة GTK التي يفتحها Electron، فيُضغط الزرُّ بحرفه.
     if (desktop.os === "linux") { s.did("Alt+S"); desktop.key("alt", "s"); } else { s.did("Enter"); desktop.key("", "enter"); }

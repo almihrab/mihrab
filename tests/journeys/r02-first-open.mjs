@@ -10,7 +10,7 @@ const TOAST = ".notifications-toasts .notification-toast", ASK = "أتأذن ل�
 /** رسالةُ إصدارٍ جديد بعد القبول ⇒ ما فيها من خطأ، أو null. لا تصحّ إلّا لإصدارٍ أحدثَ من المثبَّت، وبرقم المثبَّت نفسِه. */
 export function wrongOffer(notice, version) {
   const m = /صدر محراب\S* ([\d.]+) \(عندك ([\d.]+)\)/.exec(notice);
-  if (!m) return null;
+  if (!m) return /صدر محراب/.test(notice) ? `خبرُ إصدارٍ لم تُفهم صيغتُه: ${notice}` : null;
   if (m[2] !== version) return `تقول الرسالةُ «عندك ${m[2]}»، والمثبَّتُ ${version}`;
   return m[1].localeCompare(version, "en", { numeric: true }) > 0 ? null : `عُرض ${m[1]}، والمثبَّتُ ${version} ليس أقدمَ منه`;
 }
@@ -39,7 +39,7 @@ export default async function (step, { desktop, installer, installed }) {
   for (const [id, title, icon] of VIEWS) await step(`view-${id}`, { goal: "أن تعرف ما في الشريط الجانبيّ", expect: `لوحةُ ${title} مفتوحةٌ يمينًا، وفيها ما يقول ماذا تفعل وهي فارغة` }, async s => {
     s.did(`نقرُ أيقونة ${title}`);
     await app.click(`.part.activitybar .action-label[class*="${icon}"]`);
-    await app.see(`.part.activitybar .action-item.checked .action-label[class*="${icon}"]`); await app.see(".part.sidebar .composite.viewlet"); await sleep(1500);
+    await app.see(`.part.activitybar .action-item.checked .action-label[class*="${icon}"]`); await app.see(".part.sidebar .composite.viewlet"); await sleep(id === "extensions" ? 5000 : 1500); // أيقوناتُ المتجر من الشبكة
   });
   await step("not-asked-yet", { goal: "ألّا تُقاطَع في أوّل جلسة", expect: "لا سؤالَ عن فحص الإصدارات حتى الآن" }, async s => {
     s.did("نقرُ الجرس"); if ((await app.notices()).includes(ASK)) throw new Error("سُئلت عن فحص الإصدارات في أوّل جلسة");
@@ -58,7 +58,7 @@ export default async function (step, { desktop, installer, installed }) {
     s.did("نقرُ الجرس"); if ((await app.notices()).includes(ASK)) throw new Error("أُعيد سؤالُ الإذن بعد جوابه");
   });
   await step("consent-yes", { goal: "أن تقبل السؤالَ على جهازٍ آخر", expect: "يختفي السؤال. ولا خبرَ إلّا عن إصدارٍ أحدثَ من المثبَّت، وبرقم المثبَّت الصحيح" }, async s => {
-    await app.quit(); await open(second); await sleep(6000); await app.quit(); await open(second);
+    s.did("فتحُه بملفّ مستخدمٍ جديد، ثمّ إغلاقُه وفتحُه"); await app.quit(); await open(second); await sleep(6000); await app.quit(); await open(second);
     await app.see(TOAST, ASK, 30000); await s.shot();
     s.did("«نعم، افحص»"); await app.click(`${TOAST} .monaco-button`, "نعم، افحص"); await app.gone(TOAST, ASK); await sleep(9000);
     s.did("نقرُ الجرس"); const wrong = wrongOffer(await app.notices(), version); if (wrong) throw new Error(wrong);

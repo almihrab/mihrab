@@ -1,5 +1,15 @@
 [
   {
+    "id": "journeys-offer-reworded",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "`صدر محرابٌ ${v} (عندك ${cur}).`",
+    "new": "`صدر محرابٌ ${v}، وعندك ${cur}.`",
+    "expect": "خبرُ الإصدار بعد القبول",
+    "why": "أُعيدت صياغةُ الخبر فلا تقرؤه الرحلةُ ولا ترى خبرًا كاذبًا. [UXJ-01]"
+  },
+  {
     "id": "journeys-until-timeout-passes",
     "guardFile": "tests/journeys/journal.test.mjs",
     "guard": "node --test tests/journeys/journal.test.mjs",
@@ -198,5 +208,25 @@
     "new": "{ numeric: true }) !== 0 ?",
     "expect": "خبرُ الإصدار بعد القبول",
     "why": "دعوةٌ إلى إصدارٍ أقدمَ من المثبَّت تمرّ. [UXJ-01]"
+  },
+  {
+    "id": "journeys-offer-unread",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/r02-first-open.mjs",
+    "old": "return /صدر محراب/.test(notice) ?",
+    "new": "return false ?",
+    "expect": "خبرُ الإصدار بعد القبول",
+    "why": "خبرٌ لم تُفهم صيغتُه يُقرأ سليمًا. [UXJ-01]"
+  },
+  {
+    "id": "journeys-exit-dropped",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/run.mjs",
+    "old": "process.exit(code);",
+    "new": "process.exit(0);",
+    "expect": "سليمةُ الصياغة",
+    "why": "رحلةٌ مكسورة والوظيفةُ خضراء. [UXJ-01]"
   }
 ]

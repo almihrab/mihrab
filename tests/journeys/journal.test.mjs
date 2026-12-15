@@ -2,9 +2,10 @@
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createJournal, unusedLimits, verdict } from "./journal.mjs";
 import { until } from "./app.mjs";
@@ -13,6 +14,11 @@ import { arabicKeycodes, parseControls, run as command } from "./desktop.mjs";
 import r01 from "./r01-install.mjs";
 import r02, { wrongOffer } from "./r02-first-open.mjs";
 import r06 from "./r06-first-file.mjs";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, "upstream.json"), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();
+/** نصُّ الخبر كما يكتبه محرابٌ نفسُه: إعادةُ صياغته تحمرّ هنا لا بعد البناء. */
+const { COPY } = createRequire(import.meta.url)(join(ROOT, "extensions/mihrab-welcome/release-notice.js"));
 
 const T = { goal: "غاية", expect: "ما يُنتظر" }, ok = () => {}, boom = () => { throw new Error("عطب"); };
 
@@ -101,6 +107,9 @@ test("ملفّاتُ الرحلات والمشغّلُ سليمةُ الصياغ
   for (const [target, reasons] of Object.entries(LIMITS)) for (const [k, why] of Object.entries(reasons)) assert.ok(/^r\d\d\/[a-z-]+$/.test(k) && why, `${target} ${k}`);
   const r = spawnSync(process.execPath, ["--check", fileURLToPath(new URL("run.mjs", import.meta.url))], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
+  // ما لا يُشغَّل هنا يُشهَد على وصله: الحكمُ رمزُ الخروج، والفحصُ بعد كلّ خطوة، وصورةٌ لا يمنعها تطبيقٌ ميّت.
+  const src = readFileSync(join(HERE, "run.mjs"), "utf8");
+  for (const line of ["process.exit(code);", "check: () => desktop.app?.noErrors()", "await desktop.app?.rest().catch(() => {}); desktop.shot(f);"]) assert.ok(src.includes(line), `run.mjs بلا «${line}»`);
 });
 
 test("خطوةٌ خارج رحلةٍ خطأ، و`step` تقول أنجحت أم لا", async t => {
@@ -151,13 +160,14 @@ test("مفاتيحُ اللوحة العربيّة: موضعُ كلّ حرفٍ �
 });
 
 test("خبرُ الإصدار بعد القبول: لا يُقبل إلّا لأحدثَ من المثبَّت وبرقمه", () => {
-  const say = (v, cur) => `صدر محراب ${v} (عندك ${cur}).`;
+  const say = (v, cur) => COPY.available(v, cur).replace(/[\u064B-\u0652]/g, "");
   assert.equal(wrongOffer("لا توجد إشعارات جديدة", "1.143.18387"), null);
   assert.equal(wrongOffer(say("1.143.18400", "1.143.18387"), "1.143.18387"), null);
   assert.equal(wrongOffer(say("1.143.18400", "1.143.9"), "1.143.9"), null);
   assert.match(wrongOffer(say("1.143.18359", "0.1.0"), "1.143.18387"), /عندك 0\.1\.0/);
   assert.match(wrongOffer(say("1.143.18359", "1.143.18387"), "1.143.18387"), /ليس أقدم/);
   assert.match(wrongOffer(say("1.143.18387", "1.143.18387"), "1.143.18387"), /ليس أقدم/);
+  assert.match(wrongOffer("صدر محراب الجديد، نزّله الآن", "1.143.18387"), /لم تُفهم صيغتُه/);
 });
 
 test("عناصرُ المثبّت: علامةُ الاختصار & تُحذف، والمعطّلُ يُعرَف، والسطرُ الناقص يُهمَل", () => {
