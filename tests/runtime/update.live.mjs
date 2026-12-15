@@ -113,7 +113,25 @@ let announcedId = "", OUR_DIR = "", PKG = "";
 const q = s => s.replace(/'/g, "''");
 const appPrefix = `$_.Path.StartsWith('${q(APP)}\\', 'OrdinalIgnoreCase')`;
 const pids = filter => ps(`Get-Process -ErrorAction SilentlyContinue | ? { $_.Path -and (${filter}) } | % { $_.Id }`).split(/\s+/).filter(Boolean).map(Number);
-const appProcesses = () => pids(appPrefix);
+// ‏Mihrab.exe بدأ بعد `since` وحده: ‏inno_updater.exe في مجلّد التثبيت نفسه، والنسخةُ القديمةُ التي لم تخرج Mihrab.exe —
+// وكلاهما عُدّ «نسخةً حيّة» على arm64 في ‏#197 وinno_updater ينتظر خروجها.
+const appProcesses = (since = 0) => pids(`$_.Name -eq 'Mihrab' -and ${appPrefix}${since ? ` -and $_.StartTime -ge [DateTimeOffset]::FromUnixTimeMilliseconds(${since}).LocalDateTime` : ""}`);
+// ما قد يمنع inno_updater من تبديل الملفّات: عمليّاتٌ من مجلّد التثبيت، وعمليّاتٌ من خارجه حمّلت منه وحدة (‏dllhost
+// لقائمة السياق، ‏explorer — ‏KillContextMenuComSurrogate في code.iss). بالأب ووقت البدء. وفشلُ الاستعلام يُكتب لا يُبتلع.
+function describeOwn() {
+  const a = `'${q(APP)}\\'`;
+  const r = spawnSync("powershell", ["-NoProfile", "-Command", `try {
+    $m = @(Get-Process -ErrorAction SilentlyContinue | ? { try { @($_.Modules | ? { $_.FileName -and $_.FileName.StartsWith(${a}, 'OrdinalIgnoreCase') }).Count -gt 0 } catch { $false } } | % { $_.Id })
+    Get-CimInstance Win32_Process | ? { ($_.ExecutablePath -and $_.ExecutablePath.StartsWith(${a}, 'OrdinalIgnoreCase')) -or ($m -contains $_.ProcessId) } |
+      % { "$($_.ProcessId) أبوه $($_.ParentProcessId) $($_.Name) $($_.CreationDate.ToString('HH:mm:ss')) $($_.CommandLine)" }
+  } catch { "خطأ في الاستعلام: $_" }`], { encoding: "utf8" });
+  return [(r.stdout || "").trim(), r.status ? `(خرج powershell ${r.status}) ${(r.stderr || "").trim()}` : ""].filter(Boolean).join("\n");
+}
+function snapshotOwn(file, title) {
+  const left = describeOwn();
+  writeFileSync(join(SHOTS, file), left + "\n");
+  console.log(`  ${title}:\n${left ? left.split(/\r?\n/).map(l => "    " + l.slice(0, 300)).join("\n") : "    (لا شيء)"}`);
+}
 const ownProcesses = () => pids(!OUR_DIR ? appPrefix : `${appPrefix} -or ($_.StartTime -ge [DateTimeOffset]::FromUnixTimeMilliseconds(${T_START}).LocalDateTime -and (` +
   `$_.Path.StartsWith('${q(OUR_DIR)}\\', 'OrdinalIgnoreCase') -or ($_.Path -match '\\\\is-[^\\\\]+\\.tmp\\\\[^\\\\]+$' -and [IO.Path]::GetFileName($_.Path).StartsWith('${q(PKG)}', 'OrdinalIgnoreCase'))))`);
 function stopOwn() {
@@ -134,7 +152,8 @@ function keepLogs() {
   for (const d of existsSync(WORK) ? readdirSync(WORK).filter(d => d.startsWith("ud-")) : [])
     try { if (existsSync(join(WORK, d, "logs"))) cpSync(join(WORK, d, "logs"), join(SHOTS, "logs", d), { recursive: true }); } catch { /* */ }
   try {
-    for (const f of readdirSync(TEMP).filter(f => /^Setup Log .*\.txt$/.test(f)))
+    // ‏inno_updater يكتب سجلَّه ‎vscode-inno-updater-<وقت>.log‎ (الاسمُ من المنبع لا من product.json): فيه ما انتظره. نسخٌ لا محو.
+    for (const f of readdirSync(TEMP).filter(f => /^(Setup Log .*\.txt|vscode-inno-updater-.*\.log)$/.test(f)))
       if (statSync(join(TEMP, f)).mtimeMs >= T_START) copyFileSync(join(TEMP, f), join(SHOTS, f));
     writeFileSync(join(SHOTS, "updater-cache.txt"), updaterDirs().map(d => `${d}\n${readdirSync(d).map(f => `  ${f}  ${statSync(join(d, f)).size}`).join("\n")}`).join("\n"));
   } catch { /* */ }
@@ -377,6 +396,7 @@ keepLogs(); // ذراعُ التحديث أطولُها: سجلُّها حتّى
 // ‏Downloaded يُثبِّت عند النقر (‏update.install) ولا يعيد التشغيل، ثمّ يصير Ready فيبرز الزرُّ ثانيةً: يُنقر حتّى تُغلَق النسخة.
 step("النقر، ثمّ إعادةُ التشغيل والتثبيت");
 const sessionsBefore = sessions(ud);
+const tClick = Date.now(); // قبل أوّل نقرة: على x64 قد تُقلع النسخةُ المحدَّثة في العشرين ثانيةً التي تليها
 for (let n = 0; n < 4; n++) {
   const st = await findButton(cdp);
   if (!st?.button) break;
@@ -385,20 +405,24 @@ for (let n = 0; n < 4; n++) {
   await sleep(20_000);
 }
 cdp.close();
+// لقطةٌ مبكّرة: نسخةٌ قديمةٌ ما زالت تخرج، أم عمليّةٌ لا تخرج أبدًا (تُقارَن بالتي بعد مهلة الرقم).
+await sleep(30_000);
+snapshotOwn("processes-30s-after-click.txt", "ما بقي بعد 30 ث من النقر");
 let after = null;
 for (let i = 0; i < 72 && after !== EXPECT; i++) { await sleep(5000); try { after = readProduct().version; } catch { /* في منتصف التثبيت */ } }
 ok(after === EXPECT, "product.json صار بالرقم المنتظَر", `${after}`);
+if (after !== EXPECT) snapshotOwn("processes-after-wait.txt", "ما بقي بعد مهلة الرقم");
 // الإقلاعُ: جلسةُ سجلٍّ جديدةٌ في مجلّد المستخدم نفسه (المحدِّثُ يعيد التشغيل بوسائط الأولى) فيها main.log،
 // ونسخةٌ من مجلّد التثبيت باقيةٌ 15 ث — لا عمليّةٌ عالقةٌ وحدها.
 let fresh = [], first = [];
 for (let i = 0; i < 24 && !(fresh.length && first.length); i++) {
   await sleep(5000);
   fresh = sessions(ud).filter(s => !sessionsBefore.includes(s) && existsSync(join(ud, "logs", s, "main.log")));
-  first = appProcesses();
+  first = appProcesses(tClick);
 }
 ok(fresh.length > 0, "جلسةُ سجلٍّ جديدةٌ بعد النقر (أقلعت النسخةُ المحدَّثة)", fresh.join("، ") || `الجلسات: ${sessions(ud).join("، ")}`);
 await sleep(15_000);
-const still = appProcesses().filter(p => first.includes(p));
+const still = appProcesses(tClick).filter(p => first.includes(p));
 ok(first.length > 0 && still.length > 0, "النسخةُ من مجلّد التثبيت بقيت حيّةً 15 ث", `${first.length} عمليّة ثمّ ${still.length} منها`);
 
 cleanup();
