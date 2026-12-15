@@ -2,40 +2,33 @@
 "use strict";
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { openTour, OPEN_WALKTHROUGH_CMD } = require("./open-tour.js");
+const { openTour, OPEN_WALKTHROUGH_CMD, WELCOME_PAGE } = require("./open-tour.js");
 
-/** ‏`vscode` مزيّف: الأمرُ يعود فورًا، والتبويبُ يظهر بعده (كما في المنبع) حين يُنادى `tab()`. */
-function fakeVs({ fail } = {}) {
-  const calls = [], st = { calls, disposed: 0, tab: null };
-  st.vscode = {
-    window: { tabGroups: { onDidChangeTabs: (f) => { st.tab = f; return { dispose: () => { st.disposed++; } }; } } },
-    commands: { executeCommand: async (...a) => { calls.push(a); if (fail) throw new Error("لا أمر"); } },
+/** ‏`vscode` مزيّف يسجّل متى بدأ كلُّ أمرٍ ومتى انتهى. */
+function fakeVs({ failAt = 0 } = {}) {
+  const log = [];
+  const executeCommand = async (id, target, toSide) => {
+    const n = log.push(["بدأ", id, target, toSide]);
+    await new Promise((r) => setTimeout(r, 5));
+    if (failAt && n >= failAt) throw new Error("لا أمر");
+    log.push(["انتهى", target]);
   };
-  return st;
+  return { log, vscode: { commands: { executeCommand } } };
 }
-const tick = () => new Promise((r) => setTimeout(r, 10));
 
-test("صفحةُ الترحيب أوّلًا، ولا تُفتح الجولةُ قبل أن تظهر", async () => {
-  const st = fakeVs();
-  const done = openTour(st.vscode, "mihrab.x#tour", 60_000);
-  await tick();
-  assert.deepStrictEqual(st.calls, [[OPEN_WALKTHROUGH_CMD]], "الصفحةُ وحدَها قبل ظهور تبويبها");
-  st.tab();
-  await done;
-  assert.deepStrictEqual(st.calls[1], [OPEN_WALKTHROUGH_CMD, "mihrab.x#tour", false]);
-  assert.strictEqual(st.disposed, 1, "المستمعُ يُزال");
+test("صفحةُ الترحيب أوّلًا، ثمّ الجولةُ بعد أن ينتهي فتحُها", async () => {
+  const { log, vscode } = fakeVs();
+  await openTour(vscode, "mihrab.x#tour");
+  assert.deepStrictEqual(log, [
+    ["بدأ", OPEN_WALKTHROUGH_CMD, WELCOME_PAGE, false], ["انتهى", WELCOME_PAGE],
+    ["بدأ", OPEN_WALKTHROUGH_CMD, "mihrab.x#tour", false], ["انتهى", "mihrab.x#tour"],
+  ]);
+  assert.deepStrictEqual(WELCOME_PAGE, { category: "" }, "صفحةُ الترحيب لا صفحةُ الوكلاء");
 });
 
-test("صفحةٌ مفتوحةٌ سلفًا لا يتغيّر تبويبُها: تُفتح الجولةُ بعد المهلة", async () => {
-  const st = fakeVs();
-  await openTour(st.vscode, "mihrab.x#tour", 5);
-  assert.strictEqual(st.calls.length, 2);
-});
-
-test("فشلُ الأمر يُرمى (فلا تُسجَّل الجولةُ معروضة) ويُزال المستمع", async () => {
-  const st = fakeVs({ fail: true });
-  await assert.rejects(openTour(st.vscode, "mihrab.x#tour", 5), /لا أمر/);
-  assert.strictEqual(st.disposed, 1);
+test("فشلُ أيٍّ من الأمرين يُرمى، فلا تُسجَّل الجولةُ معروضة", async () => {
+  await assert.rejects(openTour(fakeVs({ failAt: 1 }).vscode, "x"), /لا أمر/);
+  await assert.rejects(openTour(fakeVs({ failAt: 3 }).vscode, "x"), /لا أمر/);
 });
 
 test("نقطتا الدخول تفتحان الجولةَ من هنا، لا بالأمر مباشرةً", () => {

@@ -1,10 +1,20 @@
 [
   {
+    "id": "on07-agents-page",
+    "guardFile": "extensions/mihrab-welcome/open-tour.test.js",
+    "guard": "node --test extensions/mihrab-welcome/open-tour.test.js",
+    "file": "extensions/mihrab-welcome/open-tour.js",
+    "old": "const WELCOME_PAGE = { category: \"\" };",
+    "new": "const WELCOME_PAGE = undefined;",
+    "expect": "صفحةُ الترحيب لا صفحةُ الوكلاء",
+    "why": "من اختار صفحةَ الوكلاء تُفتح له هي، ثمّ الجولةُ بلا «رجوع». [ON-07]"
+  },
+  {
     "id": "on07-no-home",
     "guardFile": "extensions/mihrab-welcome/open-tour.test.js",
     "guard": "node --test extensions/mihrab-welcome/open-tour.test.js",
     "file": "extensions/mihrab-welcome/open-tour.js",
-    "old": "    await vscode.commands.executeCommand(OPEN_WALKTHROUGH_CMD);\n",
+    "old": "  await vscode.commands.executeCommand(OPEN_WALKTHROUGH_CMD, WELCOME_PAGE, false);\n",
     "new": "",
     "expect": "صفحةُ الترحيب أوّلًا",
     "why": "الجولةُ بلا صفحة الترحيب تحتها: لا زرَّ «رجوع» في أوّل إقلاع. [ON-07]"
@@ -14,9 +24,9 @@
     "guardFile": "extensions/mihrab-welcome/open-tour.test.js",
     "guard": "node --test extensions/mihrab-welcome/open-tour.test.js",
     "file": "extensions/mihrab-welcome/open-tour.js",
-    "old": "    await shown;\n",
-    "new": "",
-    "expect": "الصفحةُ وحدَها قبل ظهور تبويبها",
-    "why": "الجولةُ تسبق الصفحةَ فيعود السباق. [ON-07]"
+    "old": "  await vscode.commands.executeCommand(OPEN_WALKTHROUGH_CMD, WELCOME_PAGE, false);\n",
+    "new": "  void vscode.commands.executeCommand(OPEN_WALKTHROUGH_CMD, WELCOME_PAGE, false);\n",
+    "expect": "صفحةُ الترحيب أوّلًا",
+    "why": "الأمران معًا: يعود السباق. [ON-07]"
   }
 ]
