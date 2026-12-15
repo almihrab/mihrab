@@ -218,7 +218,7 @@ function updaterActive() {
  * نقيّةٍ تُختبَر. مهلةٌ صريحةٌ: خبرٌ تحسينيٌّ لا يعلّق شيئًا على شبكةٍ متعثّرة.
  */
 async function checkRelease(force) {
-  const version = String(extensionVersion);
+  const version = releaseNotice.installedVersion(vscode, readPackageJson);
   if (!version) {
     if (force) vscode.window.showWarningMessage(releaseNotice.COPY.unknownVersion);
     return { checked: false, newer: false, version: null };
