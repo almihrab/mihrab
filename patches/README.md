@@ -112,6 +112,7 @@ patches/
 │     │  patch_aquarium_fish.py          ← سمكُ الحوض في نافذة الوكلاء: تيلُ القوس وذهبيُّ المؤشّر
 │     │  patch_aquarium_water.py         ← ماءُ الحوض ووهجاه: بلونَي السمك
 │     │  patch_icon_select_label.py      ← منتقي الأيقونات: قوسُ محراب باسم «mihrab»، بلا صيغٍ مكرّرة
+│     │  patch_ascii_user_agent.py       ← ترويسةُ User-Agent باسم «Mihrab»: الاسمُ العربيّ لا يُرسَل في HTTP [UA-01]
 │     └─ config_folder/
 │           patch_config_folder.py
 │           mihrabConfigFolder.ts

@@ -40,6 +40,16 @@
     "why": "[NET-02] نمطُ النداء لا يرى استيرادَ https: ‏‎h.get(‎ باسمٍ مستعارٍ يمرّ."
   },
   {
+    "id": "net02-setting-source-unread",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "build/lib/network.py",
+    "old": "if not (src.get(\"product\") or src.get(\"extension\") or src.get(\"setting\")):",
+    "new": "if not (src.get(\"product\") or src.get(\"extension\")):",
+    "expect": "json-schemas: بلا مصدر",
+    "why": "[UA-01] مصدرُ الإعداد لا يُقرأ: اتّصالُ مخطّطات JSON يُعَدّ بلا مصدر، أو يُعفى غيرُه بلا سبب."
+  },
+  {
     "id": "net02-action-blank",
     "guardFile": "tests/static/lint_checks/network.py",
     "guard": "python tests/static/lint_patchers.py --module network",
@@ -288,6 +298,16 @@
     "new": "\"off\": {\"setting\": \"update.mode\"},",
     "expect": "app-update: اتّصالٌ لا يطلبه المستخدم بلا طريقة إيقاف",
     "why": "[NET-02] إعدادٌ بلا القيمة التي توقفه: المستخدمُ يعرف اسمَه ولا يعرف ما يكتب فيه."
+  },
+  {
+    "id": "net02-setting-source-not-inherited",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network",
+    "file": "network.json",
+    "old": "\"source\": {\"setting\": [\"json.schemaDownload.enable\"], \"inherited\": true},",
+    "new": "\"source\": {\"setting\": [\"json.schemaDownload.enable\"]},",
+    "expect": "source.setting إعدادُ ميزةٍ من المنبع",
+    "why": "[UA-01] إعدادٌ من المنبع بلا inherited: يُظنّ أنّنا نكتبه."
   },
   {
     "id": "net02-source-empty",

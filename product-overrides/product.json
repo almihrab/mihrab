@@ -1,5 +1,5 @@
 {
-  "_comment": "هوية محراب (م1) — تُدمَج فوق product.json الخاصّ بـVSCodium وقت البناء عبر build/build.sh (الطبقة الثانية). nameLong عربيّ (يظهر في العنوان و«حول»)؛ nameShort لاتينيّ لأنّه يشتقّ اسم الملفّ التنفيذيّ (Mihrab.exe) — اسم عربيّ يكسر التوافق. معرّفات win32 فريدة (مولَّدة، تختلف عن VSCodium).",
+  "_comment": "هوية محراب (م1) — تُدمَج فوق product.json الخاصّ بـVSCodium وقت البناء عبر build/build.sh (الطبقة الثانية). nameLong عربيّ (يظهر في العنوان و«حول»)؛ nameShort لاتينيّ لأنّه يشتقّ اسم الملفّ التنفيذيّ (Mihrab.exe) — اسم عربيّ يكسر التوافق؛ وهو أيضًا اسمُ ترويسة User-Agent، فلا يكون إلّا لاتينيًّا بسيطًا [UA-01]. معرّفات win32 فريدة (مولَّدة، تختلف عن VSCodium).",
   "nameShort": "Mihrab",
   "nameLong": "محراب",
   "applicationName": "mihrab",

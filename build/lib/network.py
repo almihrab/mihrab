@@ -163,11 +163,13 @@ def shape_problems(data, render=None):
         if "inherited" in c:
             problems.append("%s: ‏inherited مكانُه داخلَ source لا في الاتّصال نفسِه — هنا لا يقرؤه أحد" % cid)
         src = c.get("source") or {}
-        if not (src.get("product") or src.get("extension")):
-            problems.append("%s: بلا مصدر (‏source.product أو source.extension)" % cid)
-        for k in ("product", "extension"):
+        if not (src.get("product") or src.get("extension") or src.get("setting")):
+            problems.append("%s: بلا مصدر (‏source.product أو source.extension أو source.setting)" % cid)
+        for k in ("product", "extension", "setting"):
             if k in src and not _str_list(src[k]):
                 problems.append("%s: ‏source.%s قائمةُ نصوصٍ لا تفرغ، لا %r" % (cid, k, src[k]))
+        if "setting" in src and src.get("inherited") is not True:
+            problems.append("%s: ‏source.setting إعدادُ ميزةٍ من المنبع، فمعه \"inherited\": true داخلَ source" % cid)
         if c.get("class") in ("automatic", "after_consent") and not _off_ok(c.get("off")):
             problems.append("%s: اتّصالٌ لا يطلبه المستخدم بلا طريقة إيقاف (‏off: واحدٌ من setting+value أو answer أو action)"
                             % cid)

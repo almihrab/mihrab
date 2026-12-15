@@ -75,6 +75,7 @@
 | [م-٥٣](#م-٥٣-شبكةُ-منتقي-الأيقونات-وأسهمُها-في-الواجهة-اليمينيّة) | شبكةُ منتقي الأيقونات تتدفّق باتّجاه الواجهة داخل التلميح، والسهمان الأفقيّان منطقيّان (التالي في اتّجاه القراءة) | `icon_select_rtl_keys` · ‏`mihrab-rtl.css` القسم 49 | `src/vs/workbench/services/userDataProfile/browser/iconSelectBox.ts` | اتّجاه ⇐ نظامُ المنبع |
 | [م-٥٤](#م-٥٤-تباعدُ-شبكة-منتقي-الأيقونات-بالخصائص-المنطقيّة) | تباعدُ شبكة منتقي الأيقونات بالخصائص المنطقيّة، فيبقى الصفُّ على حافّته الأولى في RTL | `icon_select_rtl_layout` | `src/vs/base/browser/ui/icons/iconSelectBox.ts` | اتّجاه ⇐ نظامُ المنبع |
 | [م-٥٥](#م-٥٥-لوحُ-الترحيب-يطلب-الإعلانات-بلا-اختيار-المستخدم) | إعلاناتُ لوح الترحيب الإضافيّة اختياريّةٌ (الافتراضُ `false`) أو رابطُها (URL) من `product.json`، وقسمُ الإعلانات لا يُعرَض فارغًا | `welcome_announcements` | `src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts` · `…/gettingStarted.contribution.ts` | مِنبعيّ (VSCodium) — **اتّصالٌ بلا اختيار المستخدم في كلّ فتحٍ للوح** |
+| [م-٥٦](#م-٥٦-ترويسةُ-user-agent-من-اسم-التطبيق-غيرِ-اللاتينيّ) | ترويسةُ User-Agent من `nameShort` لا من الاسم الطويل، أو ترميزُ ما ليس Latin-1 قبل الإرسال | `ascii_user_agent` | `jsonClientMain.ts` · `gitHubAccount.ts` · `flows.ts` · `githubServer.ts` · `extHostMcp.ts` | مِنبعيّ (vscode) — **مخطّطاتُ JSON لا تُنزَّل أبدًا باسمٍ خارجَ Latin-1** |
 
 ---
 
@@ -2284,6 +2285,27 @@ Insiders يبدّلها السكربتُ إن حوى اسمُ التطبيق «i
 الموزِّعُ فارغًا ولا طلب؛ وأن يُخفى القسمُ حين تكون القائمةُ فارغة.
 
 **وما يُسقطه عندنا.** هذا المرقِّعَ وبوّابةَ (ي-4).
+
+## م-٥٦) ترويسةُ User-Agent من اسم التطبيق غيرِ اللاتينيّ
+
+**الحال.** سبعةُ مواضعَ في خمسة ملفّاتٍ تبني ترويسةَ User-Agent من الاسم الطويل: ‏`env.appName` في
+`extensions/json-language-features/client/src/node/jsonClientMain.ts` و`extensions/github-authentication/src/flows.ts`
+و`…/github-authentication/src/common/gitHubAccount.ts` و`…/github-authentication/src/githubServer.ts` (ثلاثة مواضع)،
+و`product.nameLong` في `src/vs/workbench/api/common/extHostMcp.ts`.
+وترويسةُ HTTP لا تقبل إلّا Latin-1، فمشتقٌّ اسمُه خارجَ Latin-1 يفقد هذه الطلباتِ كلَّها داخل الجهاز: ‏`fetch` يرمي
+«Cannot convert argument to a ByteString»، و`http.request` يرمي `ERR_INVALID_CHAR`. قِيس على بناء محراب: مخطّطاتُ JSON
+لا تُنزَّل أبدًا («Invalid character in header content ["User-Agent"]»)، فلا إكمالَ ولا تحقّقَ في package.json وأخواته.
+ولم يُقَس الباقي: وبالقراءة لا يكتمل تسجيلُ الدخول إلى GitHub، لأنّ طلبَ بيانات الحساب بعده يحمل الترويسةَ نفسَها.
+وسوقُ الامتدادات سليمٌ لأنّه يبني ترويستَه من `nameShort`.
+
+**ما نفعله.** `build/patch_ascii_user_agent.py` يكتب في الترويسة `nameShort` من `product-overrides/product.json`
+(‏«Mihrab»)، ويترك `appName` في كلّ موضعٍ غيرِها. لكلّ موضعٍ عددٌ منتظَر، وإلّا يفشل البناء. وبوّابة (ي-5) في
+`build/build.sh` ترفض أيَّ ترويسة User-Agent يبدأ قالبُها بـ`appName` أو `nameLong` في جافاسكربت الحزمة كلِّها.
+
+**المقترح.** أن تُبنى الترويسةُ في هذه المواضع من `nameShort` كما يفعل السوق، أو من قيمةٍ واحدةٍ في `product.json`
+للترويسة. والأمتنُ أن يُرمَّز ما ليس Latin-1 بترميز النسبة (percent-encoding) قبل الإرسال، فلا يسقط طلبٌ باسمٍ يختاره الموزِّع.
+
+**وما يُسقطه عندنا.** هذا المرقِّعَ وبوّابةَ (ي-5).
 
 ## دُيونٌ نائمةٌ في رُقَع المنبع المورَّدة
 
