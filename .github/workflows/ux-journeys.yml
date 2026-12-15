@@ -1,0 +1,74 @@
+# رحلاتُ المستخدم على ملفّات التثبيت نفسِها [UXJ-01]: تُثبَّت وتُستعمل بالفأرة ولوحة المفاتيح، وتُصوَّر كلُّ خطوة.
+# يُشغَّل قبل نشر الإصدار برقم تشغيلة البناء:  gh workflow run ux-journeys.yml -f run_id=<رقم>
+name: رحلات المستخدم
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: رقم تشغيلة «بناء — المنصّات الثلاث» التي تُختبر ملفّاتُها
+        required: true
+        type: string
+      journeys:
+        description: الرحلات، مفصولةً بفاصلة، وأوّلُها r01 لأنّها تثبّت محرابًا
+        default: r01,r02,r06
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  journeys:
+    name: ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: win-x64-setup, os: windows-2025, artifact: mihrab-x64-Windows, file: "*-win-x64-setup.exe" }
+          - { target: mac-arm64, os: macos-15, artifact: mihrab-arm64-macOS, file: "*-mac-arm64.zip" }
+          - { target: mac-x64, os: macos-15-intel, artifact: mihrab-x64-macOS, file: "*-mac-x64.zip" }
+          - { target: linux-x64-deb, os: ubuntu-24.04, artifact: mihrab-x64-Linux, file: "*-linux-x64-deb.deb" }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      RUN_ID: ${{ inputs.run_id }}
+      JOURNEYS: ${{ inputs.journeys }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: ملفّ التثبيت من تشغيلة البناء
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          build="$(gh run view "$RUN_ID" -R "$GITHUB_REPOSITORY" --json databaseId,workflowName,event,headBranch,headSha,conclusion)"
+          [[ "$build" == *'"workflowName":"بناء — المنصّات الثلاث"'* ]] || { echo "❌ ليست تشغيلةَ بناء: $build"; exit 1; }
+          [[ "$build" == *'"conclusion":"success"'* ]] || echo "::warning::تشغيلةُ البناء لم تنجح كلُّها: $build"
+          echo "البناء: $build"; echo "BUILD=$build" >> "$GITHUB_ENV"
+          gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -n "${{ matrix.artifact }}" -D build-files
+          # ‏bash على ماك 3.2: لا mapfile.
+          found="$(find build-files -name '${{ matrix.file }}')"
+          [[ -n "$found" && "$found" != *$'\n'* ]] || { echo "❌ المطلوب ملفٌّ واحد ${{ matrix.file }}، والموجود:"; ls -R build-files | head -40; exit 1; }
+          echo "INSTALLER=$found" >> "$GITHUB_ENV"
+      - name: سطح المكتب على لينكس
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth xfwm4 xfce4-appfinder xterm xdotool imagemagick wmctrl x11-xserver-utils x11-xkb-utils dbus-x11 > /dev/null
+      - name: الرحلات
+        run: |
+          go=(node tests/journeys/run.mjs --target "${{ matrix.target }}" --installer "$INSTALLER" --journeys "$JOURNEYS" --out out)
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            go=(dbus-run-session -- xvfb-run -a -s '-screen 0 1440x900x24 -noreset' bash tests/journeys/os/linux-session.sh "${go[@]}")
+          fi
+          "${go[@]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ux-${{ matrix.target }}
+          path: out
+          retention-days: 14

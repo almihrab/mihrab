@@ -1,0 +1,176 @@
+// سجلُّ الرحلات بلا تطبيقٍ ولا شاشة [UXJ-01]: ما الذي يُعَدّ نجاحًا، وما الذي يُفشل التشغيلة.
+import { spawnSync } from "node:child_process";
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { createJournal, unusedLimits, verdict } from "./journal.mjs";
+import { until } from "./app.mjs";
+import { LIMITS } from "./limits.mjs";
+import { arabicKeycodes, parseControls, run as command } from "./desktop.mjs";
+import r01 from "./r01-install.mjs";
+import r02, { wrongOffer } from "./r02-first-open.mjs";
+import r06 from "./r06-first-file.mjs";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, "upstream.json"), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();
+/** نصُّ الخبر كما يكتبه محرابٌ نفسُه: إعادةُ صياغته تحمرّ هنا لا بعد البناء. */
+const { COPY } = createRequire(import.meta.url)(join(ROOT, "extensions/mihrab-welcome/release-notice.js"));
+
+const T = { goal: "غاية", expect: "ما يُنتظر" }, ok = () => {}, boom = () => { throw new Error("عطب"); };
+
+async function record(t, run, { limits, check, shoot = f => writeFileSync(f, "x") } = {}) {
+  const out = mkdtempSync(join(tmpdir(), "mihrab-journal-"));
+  t.after(() => rmSync(out, { recursive: true, force: true }));
+  const j = createJournal({ out, target: "هدف", shoot, check, limits, log: ok });
+  await run(j);
+  const read = f => JSON.parse(readFileSync(join(out, f), "utf8"));
+  return { j, out, read, results: j.steps.map(s => `${s.journey}/${s.id}:${s.result}`) };
+}
+
+test("خطوةٌ نجحت: صورةٌ مرقّمةٌ على القرص، وما فعله المستخدم، والصورُ الإضافيّةُ قبلها", async t => {
+  const { j, out, results } = await record(t, j => j.journey("r01", step => step("a", T, async s => { s.did("نقر"); await s.shot(); })));
+  assert.deepEqual(results, ["r01/a:pass"]);
+  assert.deepEqual(j.steps[0].did, ["نقر"]);
+  assert.deepEqual(j.steps[0].shots, ["shots/r01-01-a-1.png", "shots/r01-01-a.png"]);
+  assert.ok(j.steps[0].shots.every(f => existsSync(join(out, f))));
+  assert.deepEqual(j.broken(), []);
+});
+
+test("خطوةٌ فشلت: تُصوَّر بسببها، وما بعدها في رحلتها لم يُبلَغ ولم يُشغَّل، والرحلةُ التالية تمضي", async t => {
+  let ran = false;
+  const { j, results } = await record(t, async j => {
+    await j.journey("r01", async step => { await step("a", T, boom); await step("b", T, () => { ran = true; }); });
+    await j.journey("r02", step => step("a", T, ok));
+  });
+  assert.deepEqual(results, ["r01/a:fail", "r01/b:blocked", "r02/a:pass"]);
+  assert.equal(j.steps[0].reason, "عطب");
+  assert.equal(j.steps[0].shots.length, 1);
+  assert.equal(ran, false);
+  assert.deepEqual(j.broken(), ["r01"]);
+});
+
+test("تعذُّرُ التصوير فشل: خطوةٌ لا يراها أحدٌ لا تُحسب نجاحًا", async t => {
+  const { j, results } = await record(t, j => j.journey("r01", step => step("a", T, ok)), { shoot: boom });
+  assert.deepEqual(results, ["r01/a:fail"]);
+  assert.match(j.steps[0].reason, /تعذّر التصوير/);
+  const both = await record(t, j => j.journey("r01", step => step("a", T, () => { throw new Error("السببُ الأوّل"); })), { shoot: boom });
+  assert.match(both.j.steps[0].reason, /السببُ الأوّل · تعذّر التصوير/);
+  const empty = await record(t, j => j.journey("r01", step => step("a", T, ok)), { shoot: f => writeFileSync(f, "") });
+  assert.deepEqual(empty.results, ["r01/a:fail"]);
+});
+
+test("خطوةٌ لم تنتهِ ليست نجاحًا: نُسي انتظارُها فانتهت رحلتُها قبلها", async t => {
+  let end;
+  const { j, results } = await record(t, j => j.journey("r01", async step => { await step("a", T, ok); step("b", T, () => new Promise(r => { end = r; })); }));
+  assert.deepEqual(results, ["r01/a:pass", "r01/b:fail"]);
+  assert.deepEqual(j.broken(), ["r01"]);
+  end();
+});
+
+test("فحصٌ بعد كلّ فعل: رسالةُ خطأٍ في التطبيق تُفشل الخطوةَ التي ظهرت فيها", async t => {
+  const { j, results } = await record(t, j => j.journey("r01", step => step("a", T, ok)), { check: boom });
+  assert.deepEqual(results, ["r01/a:fail"]);
+  assert.equal(j.steps[0].reason, "عطب");
+});
+
+test("حكمُ التشغيلة: رحلةٌ مكسورة، أو حدٌّ قديم، أو لا خطوات ⇒ 1. وحدودُ رحلةٍ مكسورةٍ ليست قديمة", () => {
+  const limits = { "هدف": { "r02/x": "سبب" } }, at = { limits, target: "هدف", journeys: ["r02"] };
+  const x = { journey: "r02", id: "x", result: "na" }, other = { journey: "r02", id: "installed", result: "fail" };
+  assert.deepEqual(verdict({ ...at, steps: [x], broken: [] }), { errors: [], code: 0 });
+  assert.equal(verdict({ ...at, steps: [{ ...x, id: "y" }], broken: [] }).code, 1);
+  assert.equal(verdict({ ...at, journeys: [], steps: [], broken: [] }).code, 1);
+  const bad = verdict({ ...at, steps: [other], broken: ["r02"] });
+  assert.equal(bad.code, 1); assert.equal(bad.errors.length, 1); assert.match(bad.errors[0], /لم تكتمل: r02/);
+});
+
+test("‏until: ينجح حين يظهر المنتظَر، ويرمي باسمه وبآخر خطأٍ حين لا يظهر", async () => {
+  let n = 0;
+  assert.equal(await until("الثالثة", () => ++n === 3 && "ظهر", 1000, 1), "ظهر");
+  await assert.rejects(until("نافذةٌ غائبة", () => false, 20, 5), /نافذةٌ غائبة/);
+  await assert.rejects(until("نافذةٌ غائبة", boom, 20, 5), /نافذةٌ غائبة \(عطب\)/);
+});
+
+test("أمرٌ خرج بغير الصفر خطأ، إلّا رمزًا مسموحًا", () => {
+  const exit = code => ["-e", `console.log("قال"); process.exit(${code})`];
+  assert.equal(command(process.execPath, exit(0)), "قال");
+  assert.throws(() => command(process.execPath, exit(3)), /3: قال/);
+  assert.equal(command(process.execPath, exit(1), { ok: [0, 1] }), "قال");
+  assert.throws(() => command("لا-أمر-بهذا-الاسم", []), /لا-أمر-بهذا-الاسم/);
+});
+
+test("ملفّاتُ الرحلات والمشغّلُ سليمةُ الصياغة قبل أن تبلغ العدّاء", () => {
+  for (const r of [r01, r02, r06]) assert.equal(typeof r, "function");
+  for (const [target, reasons] of Object.entries(LIMITS)) for (const [k, why] of Object.entries(reasons)) assert.ok(/^r\d\d\/[a-z-]+$/.test(k) && why, `${target} ${k}`);
+  const r = spawnSync(process.execPath, ["--check", fileURLToPath(new URL("run.mjs", import.meta.url))], { encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  // ما لا يُشغَّل هنا يُشهَد على وصله: الحكمُ رمزُ الخروج، والفحصُ بعد كلّ خطوة، وصورةٌ لا يمنعها تطبيقٌ ميّت.
+  const src = readFileSync(join(HERE, "run.mjs"), "utf8");
+  for (const line of ["process.exit(code);", "check: () => desktop.app?.noErrors()", "await desktop.app?.rest().catch(() => {}); desktop.shot(f);"]) assert.ok(src.includes(line), `run.mjs بلا «${line}»`);
+});
+
+test("خطوةٌ خارج رحلةٍ خطأ، و`step` تقول أنجحت أم لا", async t => {
+  const { j } = await record(t, ok);
+  await assert.rejects(j.step("a", T, ok), /خارج رحلة/);
+  const said = [];
+  await record(t, j => j.journey("r01", async step => { said.push(await step("a", T, ok), await step("b", T, boom)); }));
+  assert.deepEqual(said, [true, false]);
+});
+
+test("«لا ينطبق» لما في جدول الحدود وحدَه: لا يُشغَّل، ولا يكسر الرحلة، ولا يُخفي فشلًا على هدفٍ آخر", async t => {
+  const run = j => j.journey("r02", async step => { await step("consent", T, boom); await step("next", T, ok); });
+  const here = await record(t, run, { limits: { "هدف": { "r02/consent": "سبب" } } });
+  assert.deepEqual(here.results, ["r02/consent:na", "r02/next:pass"]);
+  assert.equal(here.j.steps[0].reason, "سبب");
+  assert.deepEqual(here.j.broken(), []);
+  const other = await record(t, run, { limits: { "هدفٌ آخر": { "r02/consent": "سبب" } } });
+  assert.deepEqual(other.results, ["r02/consent:fail", "r02/next:blocked"]);
+});
+
+test("عطبٌ خارج الخطوات، ورحلةٌ بلا خطوات، ومعرّفٌ مكرَّر: كلُّها رحلةٌ مكسورة لا صمت", async t => {
+  const { j, results } = await record(t, async j => {
+    await j.journey("r01", boom);
+    await j.journey("r02", ok);
+    await j.journey("r03", async step => { await step("a", T, ok); await step("a", T, ok); });
+  });
+  assert.deepEqual(results, ["r01/crash:fail", "r02/empty:fail", "r03/a:pass", "r03/crash:fail"]);
+  assert.deepEqual(j.broken(), ["r01", "r02", "r03"]);
+});
+
+test("المتوقَّعُ في ملفٍّ منفصل: journey.json لا يكشفه لمن يقرأ الصورَ أوّلًا", async t => {
+  const { read } = await record(t, j => j.journey("r01", step => step("a", T, ok)));
+  assert.ok(!JSON.stringify(read("journey.json")).includes(T.expect));
+  assert.equal(read("journey.json").steps[0].goal, T.goal);
+  assert.deepEqual(read("expected.json").steps, [{ journey: "r01", n: 1, id: "a", expect: T.expect }]);
+});
+
+test("حدٌّ لا خطوةَ باسمه يُكشَف، إلّا لرحلةٍ لم تُشغَّل", () => {
+  const limits = { "هدف": { "r01/old": "سبب", "r01/a": "سبب", "r09/x": "سبب" } };
+  assert.deepEqual(unusedLimits(limits, "هدف", [{ journey: "r01", id: "a" }], ["r01"]), ["r01/old"]);
+  assert.deepEqual(unusedLimits(limits, "هدفٌ آخر", [], ["r01"]), []);
+});
+
+test("مفاتيحُ اللوحة العربيّة: موضعُ كلّ حرفٍ على لوحة 101، وحرفٌ بلا مفتاحٍ مفردٍ خطأ", () => {
+  assert.deepEqual(arabicKeycodes("مرحبا ذ"), [46, 55, 33, 41, 43, 65, 49]);
+  assert.deepEqual(arabicKeycodes("ملفي الاول"), [46, 42, 28, 40, 65, 43, 42, 43, 59, 42]);
+  assert.throws(() => arabicKeycodes("أ"), /«أ»/);
+});
+
+test("خبرُ الإصدار بعد القبول: لا يُقبل إلّا لأحدثَ من المثبَّت وبرقمه", () => {
+  const say = (v, cur) => COPY.available(v, cur).replace(/[\u064B-\u0652]/g, "");
+  assert.equal(wrongOffer("لا توجد إشعارات جديدة", "1.143.18387"), null);
+  assert.equal(wrongOffer(say("1.143.18400", "1.143.18387"), "1.143.18387"), null);
+  assert.equal(wrongOffer(say("1.143.18400", "1.143.9"), "1.143.9"), null);
+  assert.match(wrongOffer(say("1.143.18359", "0.1.0"), "1.143.18387"), /عندك 0\.1\.0/);
+  assert.match(wrongOffer(say("1.143.18359", "1.143.18387"), "1.143.18387"), /ليس أقدم/);
+  assert.match(wrongOffer(say("1.143.18387", "1.143.18387"), "1.143.18387"), /ليس أقدم/);
+  assert.match(wrongOffer("صدر محراب الجديد، نزّله الآن", "1.143.18387"), /لم تُفهم صيغتُه/);
+});
+
+test("عناصرُ المثبّت: علامةُ الاختصار & تُحذف، والمعطّلُ يُعرَف، والسطرُ الناقص يُهمَل", () => {
+  assert.deepEqual(parseControls("TNewButton\tال&تالي\t10\t20\t0\r\nناقص\nTNewButton\t&تثبيت\t1\t2\t1"), [
+    { cls: "TNewButton", text: "التالي", x: "10", y: "20", on: false }, { cls: "TNewButton", text: "تثبيت", x: "1", y: "2", on: true }]);
+});
