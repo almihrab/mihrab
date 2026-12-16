@@ -25,12 +25,14 @@ export default async function (step, { desktop, installed }) {
     ["replace", "الاستبدال", () => {}, ".search-view .replace-container textarea", ".search-view .search-widget"],
     ["extensions", "بحث الإضافات", () => app.click(ICON("extensions")), ".extensions-viewlet .suggest-input-container", ".extensions-viewlet > .header"],
     ["quick", "مربّع البحث في شريط العنوان", () => app.click(".part.titlebar .command-center .command-center-center"), `${QUICK} .quick-input-box input`, `${QUICK} .quick-input-header`, () => app.press("escape")],
-    ["settings", "بحث الإعدادات", () => app.press("mod+,"), ".settings-editor .suggest-input-container", ".settings-editor > .settings-header"],
+    ["settings", "بحث الإعدادات", () => app.press("mod+,"), ".settings-editor .suggest-input-container", ".settings-editor > .settings-header", async () => { await app.press("escape"); await app.gone(".settings-editor"); }],
     ["find", "البحث في ملفٍّ مفتوح", async () => { await app.press("mod+n"); await app.see(".part.editor .tab.active", "Untitled-1"); await sleep(800); await app.press("mod+f"); }, `${FIND} .find-part textarea`, FIND],
   ];
 
   await step("open", { goal: "أن تفتح محرابًا", expect: "صفحةُ الترحيب" }, async s => {
     s.did("فتحُ محراب، ثمّ «رجوع»"); await desktop.launch(installed, "m9"); app = await App.attach(desktop);
+    // عدّاءاتُ ويندوز وماك تطفئ حركةَ النظام، فيُسكِت محرابٌ حركتَه كلَّها. ومعظمُ المستخدمين لم يطفئوها.
+    await app.cdp.cmd("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
     await app.see(".gettingStartedContainer", "", 30000); await sleep(3000);
     await app.click(".gettingStartedContainer .prev-button"); await app.see(".gettingStartedContainer .gettingStartedSlideCategories .getting-started-category"); await sleep(1000);
   });

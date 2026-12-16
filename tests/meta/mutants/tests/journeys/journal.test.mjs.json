@@ -10,6 +10,46 @@
     "why": "أُعيدت صياغةُ الخبر فلا تقرؤه الرحلةُ ولا ترى خبرًا كاذبًا. [UXJ-01]"
   },
   {
+    "id": "journeys-overlap-blind",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/app.mjs",
+    "old": "if (w > slack && h > slack &&",
+    "new": "if (w > slack * 10 && h > slack &&",
+    "expect": "التراكب:",
+    "why": "أيقونةٌ بعرض 16 نقطةً فوق النصّ لا تُرى، وهو العيبُ الذي كُتب القياسُ له. [UXJ-01]"
+  },
+  {
+    "id": "journeys-overlap-inside",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/app.mjs",
+    "old": " && !b.of.includes(a.id)) found",
+    "new": "  ) found",
+    "expect": "التراكب:",
+    "why": "نصُّ الزرّ يُعَدّ متراكبًا مع الزرّ نفسِه. [UXJ-01]"
+  },
+  {
+    "id": "journeys-overlap-touching",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/app.mjs",
+    "old": "if (w > slack && h > slack &&",
+    "new": "if (w > -slack && h > slack &&",
+    "expect": "التراكب:",
+    "why": "أيقونةٌ بجانب النصّ تُعَدّ فوقه، فيمتلئ القياسُ بما ليس عيبًا. [UXJ-01]"
+  },
+  {
+    "id": "journeys-spread-drops-last",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/app.mjs",
+    "old": "(frames.length - 1) / (n - 1)",
+    "new": "(frames.length - 1) / n",
+    "expect": "لقطاتٌ متباعدة",
+    "why": "آخرُ الحركة لا يُصوَّر، فلا يُعرف أين استقرّت. [UXJ-01]"
+  },
+  {
     "id": "journeys-until-timeout-passes",
     "guardFile": "tests/journeys/journal.test.mjs",
     "guard": "node --test tests/journeys/journal.test.mjs",
@@ -130,6 +170,16 @@
     "why": "رحلةٌ فشلت خطوتُها الأخيرة لا تُحسب مكسورة. [UXJ-01]"
   },
   {
+    "id": "journeys-film-empty-passes",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/journal.mjs",
+    "old": "if (!frames.length) throw new Error(",
+    "new": "if (0) throw new Error(",
+    "expect": "لقطاتُ الحركة",
+    "why": "حركةٌ لم تُلتقط منها صورةٌ تُحسب مصوَّرة. [UXJ-01]"
+  },
+  {
     "id": "journeys-limit-any-target",
     "guardFile": "tests/journeys/journal.test.mjs",
     "guard": "node --test tests/journeys/journal.test.mjs",
@@ -138,6 +188,16 @@
     "new": "Object.values(limits).find(l => l[key])?.[key]",
     "expect": "لا ينطبق",
     "why": "حدُّ ويندوز يُسكت الخطوةَ نفسَها على ماك ولينكس. [UXJ-01]"
+  },
+  {
+    "id": "journeys-measure-lost",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/journal.mjs",
+    "old": "JSON.stringify({ target, steps: measured }, null, 1)",
+    "new": "JSON.stringify({ target, steps: [] }, null, 1)",
+    "expect": "لقطاتُ الحركة",
+    "why": "يُقاس التراكبُ ولا يُكتب، فيظنّ من يراجع أنّ الحقولَ سليمة. [UXJ-01]"
   },
   {
     "id": "journeys-shot-failure-passes",
