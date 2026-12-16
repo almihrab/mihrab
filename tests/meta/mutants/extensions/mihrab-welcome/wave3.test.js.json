@@ -20,6 +20,16 @@
     "why": "[UXJ-01] من ضغط «نعم، افحص» لا يسمع جوابًا، فيظنّ الزرَّ معطَّلًا."
   },
   {
+    "id": "tour-due-silences",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "  if (!answer && memento && !isDue(",
+    "new": "  if (!force && memento && !isDue(",
+    "expect": "فُحص قبل لحظة",
+    "why": "[UXJ-01] نافذةٌ أخرى فحصت قبل لحظة، فيُقابَل «نعم، افحص» بالصمت."
+  },
+  {
     "id": "tour-failed-silent",
     "guardFile": "extensions/mihrab-welcome/wave3.test.js",
     "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
@@ -30,6 +40,16 @@
     "why": "[UXJ-01] تعذّر الفحصُ بعد «نعم، افحص» ولا يُقال."
   },
   {
+    "id": "tour-no-version-uptodate",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "  if (!version) {",
+    "new": "  if (!manifest) {",
+    "expect": "بلا رقمِ إصدار",
+    "why": "[UXJ-01] ملفٌّ بلا رقمٍ يُجاب عنه «محدَّث» بلا دليل."
+  },
+  {
     "id": "tour-notice-markdown",
     "guardFile": "extensions/mihrab-welcome/wave3.test.js",
     "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
@@ -38,6 +58,26 @@
     "new": "**ولا يُرسِل\" +\n    \" عنك شيئًا** ولا",
     "expect": "بلا علامات تنسيق",
     "why": "[UXJ-01] الإشعارُ لا يقرأ التنسيق: النجمتان تظهران للمستخدم كما هما."
+  },
+  {
+    "id": "tour-notified-silences",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "  if (!answer && memento && memento.get(LAST_NOTIFIED_KEY)",
+    "new": "  if (!force && memento && memento.get(LAST_NOTIFIED_KEY)",
+    "expect": "أُخبِر به من قبل",
+    "why": "[UXJ-01] إصدارٌ أُخبِر به من قبل، فيُقابَل «نعم، افحص» بالصمت."
+  },
+  {
+    "id": "tour-refusal-forever",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "consent === undefined || (force && !consent)",
+    "new": "consent === undefined",
+    "expect": "يُسأل من جديد",
+    "why": "[UXJ-01] من رفض مرّةً صار أمرُ الفحص عنده بلا أثرٍ أبدًا."
   },
   {
     "id": "upd03-any-os",

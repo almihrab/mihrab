@@ -1,7 +1,7 @@
 // ‏r02 أوّلُ فتح [UXJ-01]: المبتدئةُ تريد أن تفهم أين هي وتبدأ. بملفّ مستخدمٍ جديدٍ لم يُمسّ.
 import { sleep } from "./harness.mjs";
 import { basename } from "node:path";
-import { App } from "./app.mjs";
+import { App, until } from "./app.mjs";
 
 const STEPS = [["mihrab.step.shortcuts", "اختصاراتك تعمل بالعربية"], ["mihrab.step.arabic", "محرابك عربي"], ["mihrab.step.fontSize", "حجم الخط عندك"], ["mihrab.step.share", "انسخ شيفرتك"]];
 const VIEWS = [["explorer", "المستكشف", "explorer-view-icon"], ["search", "البحث", "search-view-icon"], ["scm", "التحكّم بالمصدر", "source-control-view-icon"], ["debug", "التشغيل", "run-view-icon"], ["extensions", "الإضافات", "extensions-view-icon"]];
@@ -63,9 +63,9 @@ export default async function (step, { desktop, installer, installed }) {
   await step("consent-yes", { goal: "أن تقبل السؤالَ على جهازٍ آخر", expect: "يختفي السؤال، ويُجاب: محدَّثٌ، أو إصدارٌ أحدثُ من المثبَّت، أو تعذّر الفحص — وبرقم المثبَّت الصحيح" }, async s => {
     s.did("فتحُه بملفّ مستخدمٍ جديد، ثمّ إغلاقُه وفتحُه"); await app.quit(); await open(second); await sleep(6000); await app.quit(); await open(second);
     await app.see(TOAST, ASK, 30000); await s.shot();
-    s.did("«نعم، افحص»"); await app.click(`${TOAST} .monaco-button`, "نعم، افحص"); await app.gone(TOAST, ASK); await sleep(9000);
-    s.did("نقرُ الجرس"); const notice = await app.notices(), wrong = wrongOffer(notice, version); if (wrong) throw new Error(wrong);
-    if (!answered(notice)) throw new Error("قال «نعم، افحص» ولم يُجَب");
+    s.did("«نعم، افحص»"); await app.click(`${TOAST} .monaco-button`, "نعم، افحص"); await app.gone(TOAST, ASK);
+    s.did("نقرُ الجرس"); const notice = await until("جواب «نعم، افحص»", async () => { const n = await app.notices(); return answered(n) && n; }, 25000, 1000);
+    s.did(`الجواب: ${notice}`); const wrong = wrongOffer(notice, version); if (wrong) throw new Error(wrong);
   });
   await step("close-last", { goal: "أن تغلقه", expect: "يُغلق بلا سؤال" }, () => app.quit());
 }

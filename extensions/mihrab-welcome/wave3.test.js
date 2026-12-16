@@ -317,6 +317,33 @@ test("«نعم، افحص» يُجاب: محدَّثٌ أو تعذّر، ثمّ 
   assert.deepStrictEqual(d.st.info, [R.COPY.ask], "والرفضُ لا يُتبَع بكلام");
 });
 
+test("جوابُ «نعم، افحص» لا يُسكته فحصٌ سبقه بلحظة ولا خبرٌ سبق عن الإصدار نفسِه", async () => {
+  const a = fakeVs({ answer: 0 });
+  await R.checkForUpdate(a.vscode, mem({ [R.LAST_CHECK_KEY]: 1_000_000 - 1 }), deps({ fetchManifest: async () => ({ version: "1.0.0" }) }));
+  assert.deepStrictEqual(a.st.info, [R.COPY.ask, R.COPY.upToDate("1.0.0")], "فُحص قبل لحظة");
+  const b = fakeVs({ answer: 0 });
+  await R.checkForUpdate(b.vscode, mem({ [R.LAST_NOTIFIED_KEY]: "2.0.0" }), deps());
+  assert.deepStrictEqual(b.st.info, [R.COPY.ask, R.COPY.available("2.0.0", "1.0.0")], "أُخبِر به من قبل");
+});
+
+test("من رفض ثمّ طلب الفحصَ بنفسه يُسأل من جديد، ورفضُه يُحفَظ", async () => {
+  const m = mem({ [R.CONSENT_KEY]: false });
+  const shut = fakeVs();
+  await R.checkForUpdate(shut.vscode, m, deps({ force: true }));
+  assert.deepStrictEqual(shut.st.info, [R.COPY.ask], "لا يُقابَل الطلبُ بالصمت");
+  assert.strictEqual(m.get(R.CONSENT_KEY), false, "وإغلاقُ السؤال لا يمحو الرفض");
+  const yes = fakeVs({ answer: 0 });
+  await R.checkForUpdate(yes.vscode, m, deps({ force: true, fetchManifest: async () => ({ version: "1.0.0" }) }));
+  assert.deepStrictEqual(yes.st.info, [R.COPY.ask, R.COPY.upToDate("1.0.0")]);
+  assert.strictEqual(m.get(R.CONSENT_KEY), true);
+});
+
+test("ملفُّ إصداراتٍ بلا رقمِ إصدار: تعذّر الفحص، لا «محدَّث»", async () => {
+  const a = fakeVs();
+  await R.checkForUpdate(a.vscode, mem({ [R.CONSENT_KEY]: true }), deps({ force: true, fetchManifest: async () => ({}) }));
+  assert.deepStrictEqual([a.st.info, a.st.warn], [[], [R.COPY.failed]]);
+});
+
 test("نصوصُ الإشعار بلا علامات تنسيق: الإشعارُ يعرضها كما هي", () => {
   for (const [k, v] of Object.entries(R.COPY)) {
     const text = typeof v === "function" ? v("1.0.0", "0.9.0") : v;

@@ -63,7 +63,7 @@
       "origins": ["@@site|origin@@"],
       "source": {"extension": ["extensions/mihrab-welcome/extension.js"]},
       "off": {"answer": "لا، شكرًا"},
-      "gap": "لا إعدادَ ولا أمرَ اليومَ يغيّر جوابك بعد أن تختاره، إذنًا كان أو رفضًا؛ وسيُضاف لاحقًا.",
+      "gap": "لا إعدادَ اليومَ يغيّر جوابك بعد أن تختاره؛ ومن رفض ثمّ طلب الفحصَ من لوحة الأوامر يُسأل من جديد. وسيُضاف إعدادٌ لاحقًا.",
       "operator": "محراب (موقعُه مستضافٌ على Cloudflare)",
       "policies": ["https://www.cloudflare.com/privacypolicy/"]
     },
