@@ -1,0 +1,372 @@
+[
+  {
+    "id": "net-probe-all-classes-allowed",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "  const allowed = originIndex(allowedConns);",
+    "new": "  const allowed = originIndex(conns);",
+    "expect": "في سيناريو automatic يحمرّ ويُسمّي صاحبَه",
+    "why": "ميزةٌ تتّصل بلا طلبٍ وهي مكتوبةٌ «حين تطلبها» كذبٌ على صفحة الخصوصيّة؛ السماحُ بكلّ الأصناف يخفيه. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-bom-blind",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "  for (const line of text.replace(/^\\uFEFF/, \"\").split(/\\r?\\n/)) {",
+    "new": "  for (const line of text.split(/\\r?\\n/)) {",
+    "expect": "watcherProblems:",
+    "why": "‏PowerShell 5 يكتب علامةَ ترتيب البايتات أوّلَ tcp.tsv: بدون نزعها لا يُرى READY فيظنّ المُطلِقُ أنّ المراقبَ لم يبدأ — رُصد على حزمةٍ حقيقيّة. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-bypass-ignored",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "    fails.push(`اتّصالٌ لم يمرّ بالوكيل:",
+    "new": "    if (false) fails.push(`اتّصالٌ لم يمرّ بالوكيل:",
+    "expect": "اتّصالٌ لم يمرّ بالوكيل يحمرّ",
+    "why": "ما يتجاوز الوكيلَ لا يراه الحكمُ إلّا من مراقب الاتّصالات: إسقاطُه يجعل كلَّ ما يتجاهل http.proxy خفيًّا. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-canary-ignored",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "  return proxied.some(e => e.kind === \"canary\") ? []",
+    "new": "  return true ? []",
+    "expect": "canaryProblems:",
+    "why": "مضيفُ امتداداتٍ لا يمرّ بالوكيل يجعل صفرَ اتّصالاته نجاحًا: الشاهدُ هو ما يقول إنّه مرّ. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-coverage-lenient-seen",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "      if (uniqueOwner(owners)) strictSeen.add(owners[0]);",
+    "new": "      if (u) strictSeen.add(u);",
+    "expect": "لا في القائمة الصارمة",
+    "why": "أصلٌ يملكه on_request كذلك لا يقول إنّ مفتاحَ الآخر جُرِّب: صفحةُ الخصوصيّة تعتمد هذه القائمة. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-cycle-ignored",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "  if (tcp.end && tcp.end.cycleMaxMs > MAX_CYCLE_MS) p.push(",
+    "new": "  if (false) p.push(",
+    "expect": "watcherProblems:",
+    "why": "عيّناتٌ متباعدة تفوتها الاتّصالاتُ القصيرة: حدُّ الدورة يقول إنّ المراقبةَ مراقبة. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-default-not-added",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "  want.add(\"default\");\n",
+    "new": "",
+    "expect": "selectScenarios:",
+    "why": "بلا default لا شاهدَ للقياس: off وحدَه صفرٌ لا يُعرف أصامتٌ التطبيقُ أم أعمى الوكيل. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-default-witness-empty",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "expect: [\"json-schemas\"], witness: true, none: false },",
+    "new": "expect: [], witness: true, none: false },",
+    "expect": "scenarios على network.json الحقيقيّ",
+    "why": "‏default بلا شاهد: وكيلٌ لم يمرّ به التطبيقُ يُقرأ نجاحًا، ويُقرأ بعده صفرُ off نجاحًا كذلك. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-depends-ignored",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "  return sc.name !== \"default\" && defaultOk !== true",
+    "new": "  return false",
+    "expect": "dependsOnDefault:",
+    "why": "سيناريو يُقرأ بعد default معطوب يُعلن صفرًا لا معنى له. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-http-as-https",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "  if (ev.kind === \"http\") return ev.port === 80 ? `http://${host}` : `http://${host}:${ev.port}`;",
+    "new": "  if (ev.kind === \"http\") return ev.port === 80 ? `https://${host}` : `https://${host}:${ev.port}`;",
+    "expect": "منفذٌ غيرُ 443 أصلٌ آخر",
+    "why": "HTTP الصريح غيرُ مشفَّر: لو قُرئ https لمرّ اتّصالٌ مكشوفٌ باسم أصلٍ مسموحٍ مشفَّر، وهذا عينُ ما تعنيه صفحةُ الخصوصيّة. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-limits-single-owner",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "      if (owners.length > 1) limits.push(",
+    "new": "      if (owners.length >= 1) limits.push(",
+    "expect": "لا في القائمة الصارمة",
+    "why": "حدودُ القياس تسمّي الأصولَ المشتركة وحدها: لو دخلها كلُّ أصلٍ غرق المشتركُ فيها ولم يُقرأ. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-listen-ignored",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "const own = new Set([proxyPort, ...(tcp.LISTEN || []).map(l => l.port),",
+    "new": "const own = new Set([proxyPort,",
+    "expect": "الحلقةُ المحلّيّة",
+    "why": "منفذٌ تُصغي عليه الشجرةُ ولم يُرَ طرفُه الآخر بين عيّنتين اتّصالٌ داخليّ: بلا LISTEN يحمرّ الصحيح. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-local-port-ignored",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "...(tcp.TCP || []).map(t => t.local).filter(Boolean)]",
+    "new": "]",
+    "expect": "الحلقةُ المحلّيّة",
+    "why": "الجانبُ المقبول من مقبسٍ بين عمليّتين من الشجرة يُرى اتّصالًا بمنفذٍ غريب: بلا المنفذ المحلّيّ يحمرّ الصحيح. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-loopback-any-port",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "      if (!own.has(t.port))",
+    "new": "      if (false)",
+    "expect": "الحلقةُ المحلّيّة",
+    "why": "وكيلٌ آخرُ على الجهاز (‏127.0.0.1:7890) يحمل الاتّصالَ إلى الخارج: لو قُبلت الحلقةُ المحلّيّةُ كلُّها لخرج ما يتجاهل وكيلَنا بلا أثر. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-none-ignored",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "    if (scenario.none) {",
+    "new": "    if (false) {",
+    "expect": "verdict: none",
+    "why": "«كلُّ شيءٍ مطفأ» يصير «ما يُسمح به عادةً»: اتّصالٌ لم يوقفه مفتاحُه يمرّ أخضرَ، وهو عينُ ما يقيسه السيناريو. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-off-includes-on-request",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "    if (c.class !== \"on_request\" && c.off && \"setting\" in c.off) out[c.off.setting] = c.off.value;",
+    "new": "    if (c.off && \"setting\" in c.off) out[c.off.setting] = c.off.value;",
+    "expect": "offSettings:",
+    "why": "‏off يطفئ ما يقع بلا طلب ويترك on_request على افتراضه: لو ضبط مفاتيحَها لشغّلت قيمةُ off خاطئةٌ في network.json ميزةً فحمرّ off زورًا، ولخفي أنّ افتراضَها مطفأٌ أصلًا. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-off-lenient",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "allow: [], allowIds: [], expect: [], witness: false, none: true },",
+    "new": "allow: [\"automatic\"], allowIds: [], expect: [], witness: false, none: false },",
+    "expect": "scenarios على network.json الحقيقيّ",
+    "why": "‏off يقبل أصولَ automatic: مفتاحُ إيقافٍ لا يعمل يمرّ أخضرَ، وهو ما وُجد off ليقيسه. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-on-request-merged",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "      settings: onSettings(net, [id]), allow: [\"automatic\"], allowIds: [id], expect: [id], witness: false, none: false })),",
+    "new": "      settings: onSettings(net, ON_REQUEST_PROBED), allow: [\"automatic\"], allowIds: ON_REQUEST_PROBED, expect: [id], witness: false, none: false })),",
+    "expect": "scenarios على network.json الحقيقيّ",
+    "why": "‏npm-package-info وts-types إلى registry.npmjs.org كلاهما: معًا يشهد أحدُهما للآخر، فلا يُرى أنّ إعدادَ كلٍّ يُطلق اتّصالَه. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-origin-drops-port",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "  if (ev.kind === \"connect\") return ev.port === 443 ? `https://${host}` : `https://${host}:${ev.port}`;",
+    "new": "  if (ev.kind === \"connect\") return `https://${host}`;",
+    "expect": "originOf: CONNECT على 443",
+    "why": "خادمٌ على منفذٍ آخر خدمةٌ أخرى: لو سقط المنفذُ من الأصل لمرّ ‎a.example:8443‎ باسم ‎a.example‎ المسموح. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-parse-proc-as-tcp",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "    if (f[0] === \"TCP\" && f.length >= 5) out.TCP.push",
+    "new": "    if (f.length >= 3) out.TCP.push",
+    "expect": "اتّصالٌ لم يمرّ بالوكيل يحمرّ",
+    "why": "سطرُ PROC اسمُ عمليّة لا اتّصال: قراءتُه اتّصالًا يُحمِّر زورًا أو يُخفي (رقمٌ في موضع العنوان). [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-platform-ignored",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "const onPlatform = (net, platform) => (net.connections || []).filter(c => (c.platforms || []).includes(platform));",
+    "new": "const onPlatform = (net, platform) => (net.connections || []);",
+    "expect": "اتّصالُ نظامٍ آخر",
+    "why": "network.json يقول أين يقع كلُّ اتّصال: لو قُبل أصلُ نظامٍ آخر لما حمرّ اتّصالٌ يقع حيث قيل إنّه لا يقع. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-probed-empty",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "export const ON_REQUEST_PROBED = [\"npm-package-info\", \"ts-types\"];",
+    "new": "export const ON_REQUEST_PROBED = [];",
+    "expect": "scenarios على network.json الحقيقيّ",
+    "why": "قائمةٌ فارغةٌ تُسقط سيناريوهات on_request كلَّها، وتمرّ أيُّ حلقةٍ عليها بلا تأكيد. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-proxy-setting-allowed",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "      if (k.startsWith(\"http.\")) throw",
+    "new": "      if (false) throw",
+    "expect": "إعدادٌ يمسّ الوكيل",
+    "why": "سيناريو يضبط http.* يُخرج التطبيقَ من الوكيل، فيصير صفرُه صفرَ قياسٍ أعمى. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-redirects-ignored",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "    for (const o of [...(c.origins || []), ...(c.redirects || [])]) {",
+    "new": "    for (const o of [...(c.origins || [])]) {",
+    "expect": "وredirects منه",
+    "why": "‏redirects أصولٌ يحوِّل إليها الأصل، كتبها network.json ليقبلها هذا المِجَسّ؛ إسقاطُها يحمِّر اتّصالًا مذكورًا. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-reg-ignored",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "    if (got.has(k) && reg.get(k) !== true) p.push(",
+    "new": "    if (false) p.push(",
+    "expect": "settingsProblems:",
+    "why": "مفتاحٌ غيّر المنبعُ اسمَه يُقرأ بقيمته ولا يوقف شيئًا: بلا التسجيل يمرّ off صفرًا كاذبًا. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-rejected-ignored",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "    if (ev.kind === \"rejected\") {",
+    "new": "    if (false) {",
+    "expect": "طلبٌ رفضه الوكيلُ",
+    "why": "طلبٌ لم يفهمه الوكيل لا يُعرف إلى أين ذهب: إسقاطُه يمرّ بشيءٍ بلا أثر. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-settings-mismatch-ignored",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "    else if (got.get(k) !== JSON.stringify(v))",
+    "new": "    else if (false)",
+    "expect": "settingsProblems:",
+    "why": "إعدادٌ لم يُطبَّق (مفتاحٌ غيّر المنبعُ اسمَه) يجعل off ينجح بلا أن يطفئ شيئًا. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-shared-origin-credits-all",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "const uniqueOwner = (ids) => (ids && ids.length === 1 ? ids[0] : null);",
+    "new": "const uniqueOwner = (ids) => (ids && ids.length >= 1 ? ids[0] : null);",
+    "expect": "أصلٌ مشترك بين مسموحَين",
+    "why": "‏raw.githubusercontent.com لقائمة الحظر ومخطّطات JSON: لو شهد الأصلُ المشترك لصاحبه الأوّل لرأى الشاهدُ اتّصالًا لم يقع. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-unread-ignored",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "    if (!got.has(k)) p.push(",
+    "new": "    if (false && !got.has(k)) p.push(",
+    "expect": "settingsProblems:",
+    "why": "إعدادٌ لم يبلغ الامتداد لا يُعرف أطُبِّق أم لا. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-untested-includes-seen",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "    else (strictSeenInDefault.has(c.id) ? out.tested : out.untested)",
+    "new": "    else (false ? out.tested : out.untested)",
+    "expect": "offCoverage:",
+    "why": "قائمةُ ما لم يُجرَّب تصير كلَّ شيء: لا تفرق بين مفتاحٍ رُئي اتّصالُه وآخرَ لم يقع، فتفقد معناها. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-warn-ignored",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "  if (tcp.WARN.length) p.push(",
+    "new": "  if (false) p.push(",
+    "expect": "watcherProblems:",
+    "why": "دورةٌ فشل فيها Get-NetTCPConnection لم ترَ شيئًا: تجاهُلُها يقرأ العمى سكوتًا. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-watcher-blind-ignored",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "  if (proxiedCount > 0 && !tcp.TCP.some(",
+    "new": "  if (false && !tcp.TCP.some(",
+    "expect": "watcherProblems:",
+    "why": "مرّ بالوكيل اتّصالٌ ولم يرَه المراقب: هو أعمى عن الشجرة، فعماه عن تجاوز الوكيل لا يُرى إلّا بهذا الشاهد. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-watcher-end-ignored",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "  if (!tcp.end) p.push(",
+    "new": "  if (false) p.push(",
+    "expect": "watcherProblems:",
+    "why": "مراقبٌ مات في الطريق لم يرَ ما بعد موته: ‏off ينجح وما تجاوز الوكيلَ بعدها خفيّ. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-watcher-ready-ignored",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "  if (!tcp.ready) p.push(",
+    "new": "  if (false) p.push(",
+    "expect": "watcherProblems:",
+    "why": "مراقبٌ لم يبدأ لم يرَ شيئًا: صفرُ اتّصالاتٍ خارجَ الوكيل بلا معنى. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-watcher-root-ignored",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "  if (!tcp.PROC.some(x => x.pid === rootPid))",
+    "new": "  if (false)",
+    "expect": "watcherProblems:",
+    "why": "مراقبٌ لم يرَ العمليّةَ الجذر يراقب شجرةً أخرى أو لا شيء. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-witness-as-fail",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "      if (scenario.witness) op.push(",
+    "new": "      if (false) op.push(",
+    "expect": "الشاهدُ الغائب يحمرّ",
+    "why": "شاهدُ القياس الغائب قياسٌ أعمى لا حكمٌ على التطبيق: لو صار فشلًا لخرج 1 والخللُ في الوكيل، ولقُرئ off بعده. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-witness-skipped",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "  for (const id of scenario.expect)\n    if (!seen.has(id)) {",
+    "new": "  for (const id of scenario.expect)\n    if (false && !seen.has(id)) {",
+    "expect": "الشاهدُ الغائب يحمرّ",
+    "why": "بلا شاهدٍ يُقرأ وكيلٌ لم يمرّ به التطبيقُ نجاحًا: صفرُ اتّصالاتٍ لأنّ القياسَ أعمى، لا لأنّ التطبيقَ صامت. [NET-PROBE]"
+  }
+]
