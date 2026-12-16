@@ -36,8 +36,18 @@
     "file": "patches/manifest.py",
     "old": "\"وصفُ الإعداد [RTL-7]\"",
     "new": "\"وصفُ الإعداد\"",
-    "expect": "لا 4",
+    "expect": "settingsTree.ts «setting-item-markdown»",
     "why": "[RTL-7] عقدٌ سقط."
+  },
+  {
+    "id": "rtl6-arrow-under-theme-class",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "/* ── 52. سهمُ",
+    "new": ".monaco-workbench.hc-black .select-container::after { right: 4px; left: auto; }\n/* ── 52. سهمُ",
+    "expect": "قاعدةٌ أخرى تمسّ الجهةَ",
+    "why": "[RTL-6] سمةُ التباين العالي تعيد السهمَ فوق القيمة."
   },
   {
     "id": "rtl6-aux-window-missed",
@@ -108,6 +118,16 @@
     "new": ".search-container-widgets {\n\tright: 0;\n\tleft: 0;\n\tmargin-right: 0;\n\tmargin-left: 1px;\n}",
     "expect": "search-container-widgets",
     "why": "[RTL-6] الحاويةُ تمتدّ على الحقل كلِّه فتبدأ أيقوناتُها يمينًا."
+  },
+  {
+    "id": "rtl7-bool-row-hit",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".setting-list-object-row:not(.setting-item-bool) > .setting-list-object-value {",
+    "new": ".setting-list-object-value {",
+    "expect": "setting-item-bool",
+    "why": "[RTL-7] جملةُ صفّ الاختيار تنقلب إن بدأت بلاتينيّ."
   },
   {
     "id": "rtl7-description-code",

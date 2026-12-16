@@ -21,12 +21,12 @@ _WANT = {
 # الأيقوناتُ والسهمُ، وما يحويها وحقولُها: قلبُ اتّجاه الحقل يعيدها فوق أوّله ولو بقيت قيمُها. بالعنصر الذي تقع عليه
 # القاعدةُ (آخرِ المحدِّد): ما بداخل الحقل، كعزل الكلمات في القسم 4، لا ينقل الأيقونات.
 _TOUCHED = re.compile(r"\.(?:extensions-search-actions-container|search-container-widgets|settings-count-widget|extensions-search-container)(?![\w-])")
-# وهذه أصنافٌ يستعملها المنبعُ في أسطحٍ أخرى (قوائمُ سجلّ المحادثة، وبحثُ الاختصارات): تُعَدّ ما لم يحصرها المحدِّدُ في سطحٍ غير الاثنين.
+# وهذه أصنافٌ يستعملها المنبعُ في أسطحٍ أخرى: تُعَدّ أيًّا كان سلفُها، إلّا أن يحصرها المحدِّدُ في سطحٍ مسمًّى في _ELSEWHERE.
 _SHARED = re.compile(r"\.(?:select-container|monaco-select-box|suggest-input-container|search-container)(?![\w-])")
-_OURS = re.compile(r"(?:settings?|extensions)-")
+_ELSEWHERE = re.compile(r"\.(?:chat-debug|keybindings)-[\w-]+")
 # وأسلافُ الحقول: لا يعيد الأيقوناتِ منها إلّا قلبُ الاتّجاه.
 _ANCESTOR = re.compile(r"\.(?:settings-editor|settings-header|settings-body|extensions-viewlet)(?![\w-])")
-_HEADER = re.compile(r"\.extensions-viewlet\s*>\s*\.header$")
+_HEADER = re.compile(r"\.extensions-viewlet[\s>]+\.header$")
 _SIDE = re.compile(r"(?:position|left|right|order|direction|unicode-bidi|flex-direction|transform|text-align|all)$|inset(?:$|-inline)"
                    r"|(?:margin|padding)(?:$|-left|-right|-inline)")
 # القاعدةُ تصحّ ما دام المنبعُ يثبّت هذه يمينًا ويضيّق الحقلَ بقدرها. لكلِّ حقيقةٍ عقدُها: (الملفّ، جزءٌ من مرساته).
@@ -40,6 +40,11 @@ _UPSTREAM = [
     ("browser/media/style.css", "right: 4px;")]
 
 
+def _unpinned(tag, parts):
+    pinned = [(rel, needle) for rel, needle, why in M.UPSTREAM_CONTRACTS if tag in why]
+    return [f"{f} «{part}»" for f, part in parts if not any(rel.endswith("/" + f) and part in n for rel, n in pinned)]
+
+
 def _rules(css):
     return [(part, dict(_css_decls(d)), ctx) for sel, d, ctx in _css_rules_in_context(_strip_css_comments(css))
             for part in _split_selector_list(" ".join(sel.split()))]
@@ -47,10 +52,10 @@ def _rules(css):
 
 def _moves_field(sel, decls):
     """خصائصُ القاعدة التي تنقل أيقوناتِ الحقلين أو السهمَ، إن وقعت على واحدٍ منها أو على حقله أو سلفه."""
-    sel = re.sub(r":has\([^()]*(?:\([^()]*\)[^()]*)*\)", "", sel)    # ما في :has() شرطٌ لا العنصرُ الذي تقع عليه
+    # ما في ‎:has()‎ شرطٌ، وما في ‎:not()‎ استثناء: لا العنصرُ الذي تقع عليه القاعدة ولا سطحُه.
+    sel = re.sub(r":(?:has|not)\([^()]*(?:\([^()]*\)[^()]*)*\)", "", sel)
     last = re.split(r"[\s>+~]+", sel)[-1]
-    scope = [c for c in re.findall(r"\.([\w-]+)", sel) if c != "monaco-workbench" and not _SHARED.match("." + c)]
-    if _TOUCHED.search(last) or (_SHARED.search(last) and (not scope or any(_OURS.match(c) for c in scope))):
+    if _TOUCHED.search(last) or (_SHARED.search(last) and not _ELSEWHERE.search(sel)):
         return sorted(k for k in decls if _SIDE.match(k))
     return sorted(k for k in decls if k in ("direction", "all")) if _ANCESTOR.search(last) or _HEADER.search(sel) else []
 
@@ -62,8 +67,8 @@ def _field_errors(css):
         got = [d for s, d, ctx in rules if s == sel and not ctx]
         if got != [want]:
             errs.append(f"«{sel}» = {got} لا [{want}]")
-    for s, d, _ctx in rules:
-        side = _moves_field(s, d) if s not in _WANT else []
+    for s, d, ctx in rules:
+        side = _moves_field(s, d) if s not in _WANT or ctx else []
         if side:
             errs.append(f"قاعدةٌ أخرى تمسّ الجهةَ ({', '.join(side)}): «{s}»")
     return errs
@@ -80,15 +85,21 @@ def _field_icons_at_end():
                        ("رأسَ الإعدادات وقد قُلب اتّجاهُه", ".settings-editor > .settings-header { direction: ltr; }"),
                        ("رأسَ الإضافات وقد قُلب اتّجاهُه", ".extensions-viewlet > .header { direction: ltr; }"),
                        ("قاعدةً بشرط ‎:has()‎", ".settings-editor .select-container:has(> .monaco-select-box) { direction: ltr; }"),
+                       ("رأسَ الإضافات بمحدِّدٍ منحدر", ".extensions-viewlet .header { direction: ltr; }"),
+                       ("السهمَ تحت صنف سمة", ".part.editor .select-container::after { right: 4px; }"),
+                       ("السهمَ باستثناء قائمةٍ أخرى", ".select-container:not(.chat-debug-wirelog-select)::after { right: 4px; }"),
+                       ("حقلَ الإضافات من الشريط الجانبيّ", ".part.sidebar .suggest-input-container { direction: ltr; }"),
                        ("حاويةً لم تعد مثبَّتة", ".extensions-search-actions-container { position: static; }")):
         assert _field_errors(css + "\n" + _RTL + rule + "\n"), f"الفحصُ لا يرى {what} [RTL-6]"
+    again = list(_WANT)[-1]
+    assert _field_errors(f"{css}\n@media (forced-colors: active) {{ {again} {{ right: 4px; left: auto; }} }}\n"), (
+        "الفحصُ لا يرى المحدِّدَ نفسَه معادًا داخل @media [RTL-6]")
     for what, rule in (("لا تمسّ الجهة", ".settings-editor .select-container { border: 0; padding-bottom: 1px; }"),
                        ("على قوائم سجلّ المحادثة (م-٥٩)", ".chat-debug-wirelog-select.select-container::after { left: 4px; }"),
                        ("على بحث الاختصارات", ".keybindings-header > .search-container { padding-left: 4px; }"),
                        ("على حشوة جسم الإعدادات", ".settings-editor > .settings-body { padding-left: 4px; }")):
         assert not _field_errors(css + "\n" + _RTL + rule + "\n"), f"الفحصُ يرفض قاعدةً {what} [RTL-6]"
-    pinned = [(rel, needle) for rel, needle, why in M.UPSTREAM_CONTRACTS if "[RTL-6]" in why]
-    missing = [f"{f} «{part}»" for f, part in _UPSTREAM if not any(rel.endswith("/" + f) and part in n for rel, n in pinned)]
+    missing = _unpinned("[RTL-6]", _UPSTREAM)
     assert not missing, (f"لا عقدَ [RTL-6] في UPSTREAM_CONTRACTS على {' · '.join(missing)} — يغيّره المنبعُ والقاعدةُ باقيةٌ بلا معنى؛ "
                          "إن تغيّر المنبعُ فراجِع القسمين 51 و52 ثمّ أعِد تثبيته")
 
@@ -97,16 +108,22 @@ def _field_icons_at_end():
 _LIST = _RTL + ".settings-editor .setting-item-list ."
 _CONTENT = {
     **{_LIST + c: {"unicode-bidi": "plaintext", "text-align": "right"}
-       for c in ("setting-list-value", "setting-list-sibling", "setting-list-object-key", "setting-list-object-value")},
+       for c in ("setting-list-value", "setting-list-sibling", "setting-list-object-key",
+                 "setting-list-object-row:not(.setting-item-bool) > .setting-list-object-value")},
     _RTL + ".settings-editor .setting-item-markdown code": {"unicode-bidi": "plaintext"},
     _RTL + ".select-box-description-markdown code": {"unicode-bidi": "plaintext"},
 }
+# ما تقع عليه القاعدةُ في المنبع، وحشوةُ السطر التي تلغيها رقعةُ 040: (الملفّ، جزءٌ من مرساته).
+_ELEMENTS = [("settingsWidgets.ts", ".setting-list-sibling"), ("settingsWidgets.ts", ".setting-list-object-key"),
+             ("settingsTree.ts", "setting-item-markdown"), ("media/settingsEditor2.css", ".select-box-description-markdown code"),
+             ("viewLine.ts", "padding-right:")]
 _BIDI = ("unicode-bidi", "direction", "text-align", "all")
 _VALUE = re.compile(r"\.setting-list-(?:value|sibling|object-key|object-value)(?![\w-])")
+_DESCRIPTION = re.compile(r"\.(?:setting-item|select-box-description)-?[\w-]*")
 # تلميحُ الصفّ جملةٌ عربيّةٌ فيها النمط: لا عنصرَ حوله، فعزلُه في الترجمة (‏FSI…PDI).
 _PACK = "extensions/language-pack-ar/translations/main.i18n.json"
 _HINTS = {"excludePatternHintLabel": 1, "excludeSiblingHintLabel": 2, "includePatternHintLabel": 1, "includeSiblingHintLabel": 2,
-          "listValueHintLabel": 1, "listSiblingHintLabel": 2, "objectPairHintLabel": 2, "objectPairHintLabelWithSource": 3}
+          "listValueHintLabel": 1, "listSiblingHintLabel": 2, "objectPairHintLabel": 2, "objectPairHintLabelWithSource": 3, "excludeIncludeSource": 1}
 
 
 def _content_errors(css):
@@ -115,10 +132,12 @@ def _content_errors(css):
         got = [d for s, d, ctx in rules if s == sel and not ctx]
         if got != [want]:
             errs.append(f"«{sel}» = {got} لا [{want}]")
-    for s, d, _ctx in rules:
+    for s, d, ctx in rules:
         bidi = sorted(k for k in d if k in _BIDI)
-        if _VALUE.search(re.split(r"[\s>+~]+", s)[-1]) and s not in _CONTENT and bidi:
-            errs.append(f"قاعدةٌ أخرى تمسّ اتّجاهَ القيمة ({', '.join(bidi)}): «{s}»")
+        last = re.split(r"[\s>+~]+", s)[-1]
+        ours = _VALUE.search(last) or (re.match(r"code(?![\w-])", last) and _DESCRIPTION.search(s))
+        if ours and (s not in _CONTENT or ctx) and bidi:
+            errs.append(f"قاعدةٌ أخرى تمسّ اتّجاهَ القيمة أو الشيفرة ({', '.join(bidi)}): «{s}»")
     return errs
 
 
@@ -138,10 +157,12 @@ def _settings_values_by_content():
     css = _read(os.path.join(ROOT, M.CSS_PATCH))
     errs = _content_errors(css)
     assert not errs, f"{M.CSS_PATCH}، القسم 53 [RTL-7]: " + " · ".join(errs)
-    assert _content_errors(css + "\n" + _RTL + ".setting-list-row .setting-list-value { direction: rtl; }\n"), (
-        "الفحصُ لا يرى قاعدةً تعيد اتّجاهَ القيمة [RTL-7]")
+    for what, extra in (("تعيد اتّجاهَ القيمة", _RTL + ".setting-list-row .setting-list-value { direction: rtl; }"),
+                        ("تعيد عزلَ الشيفرة في الوصف", _RTL + ".settings-editor .setting-item-description code { unicode-bidi: isolate !important; }"),
+                        ("تعيد المحدِّدَ نفسَه داخل @media", f"@media print {{ {_LIST}setting-list-value {{ unicode-bidi: normal; }} }}")):
+        assert _content_errors(css + "\n" + extra + "\n"), f"الفحصُ لا يرى قاعدةً {what} [RTL-7]"
     pack = json.loads(_read(os.path.join(ROOT, *_PACK.split("/"))))["contents"]["vs/workbench/contrib/preferences/browser/settingsWidgets"]
     errs = _hint_errors(pack)
     assert not errs, f"{_PACK} [RTL-7]: " + " · ".join(errs)
-    n = sum("[RTL-7]" in why for _rel, _needle, why in M.UPSTREAM_CONTRACTS)
-    assert n == 4, f"عقودُ [RTL-7] في UPSTREAM_CONTRACTS {n} لا 4: لكلّ عنصرٍ تقع عليه قاعدةُ القسم 53 عقدُه"
+    missing = _unpinned("[RTL-7]", _ELEMENTS)
+    assert not missing, f"لا عقدَ [RTL-7] في UPSTREAM_CONTRACTS على {' · '.join(missing)} — لو أعاد المنبعُ تسميتَه عاد النصُّ معكوسًا بصمت"

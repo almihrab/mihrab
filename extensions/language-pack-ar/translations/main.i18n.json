@@ -15808,7 +15808,7 @@
       "editExcludeItem": "تحرير عنصر الاستبعاد",
       "editIncludeItem": "تحرير عنصر التضمين",
       "editItem": "تحرير العنصر",
-      "excludeIncludeSource": ". القيمة الافتراضية مُقدَّمة من `{0}`",
+      "excludeIncludeSource": ". القيمة الافتراضية مُقدَّمة من `⁨{0}⁩`",
       "excludePatternHintLabel": "استبعاد الملفات المطابقة لـ `⁨{0}⁩`",
       "excludePatternInputPlaceholder": "نمط الاستبعاد",
       "excludeSiblingHintLabel": "استبعاد الملفات المطابقة لـ `⁨{0}⁩` فقط عند وجود ملف مطابق لـ `⁨{1}⁩`",
