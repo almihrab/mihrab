@@ -168,5 +168,35 @@
     "new": ".setting-list-object-value {\n\tunicode-bidi: plaintext;\n}",
     "expect": "setting-list-object-value",
     "why": "[RTL-7] النمطُ يقفز إلى يسار الخانة."
+  },
+  {
+    "id": "rtl9-close-back-right",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".dialog-toolbar-row {\n\tright: auto;\n\tleft: var(--vscode-spacing-size80);\n}",
+    "new": ".dialog-toolbar-row {\n\tleft: var(--vscode-spacing-size80);\n}",
+    "expect": "dialog-toolbar-row",
+    "why": "[RTL-9] الإغلاقُ يرجع فوق الدرع."
+  },
+  {
+    "id": "rtl9-close-other-rule",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "/* ── 54.",
+    "new": "html[dir=\"rtl\"] .monaco-workbench .monaco-dialog-box .dialog-toolbar-row { right: 8px; }\n/* ── 54.",
+    "expect": "قاعدةٌ أخرى",
+    "why": "[RTL-9] قاعدةٌ أخرى تعيد الإغلاقَ يمينًا."
+  },
+  {
+    "id": "rtl9-message-padding-left",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\tpadding-left: var(--vscode-spacing-size200);\n\tpadding-right: var(--vscode-spacing-size80);\n}",
+    "new": "\tpadding-left: var(--vscode-spacing-size80);\n\tpadding-right: var(--vscode-spacing-size200);\n}",
+    "expect": "dialog-message-container",
+    "why": "[RTL-9] الرسالةُ تحت الإغلاق."
   }
 ]

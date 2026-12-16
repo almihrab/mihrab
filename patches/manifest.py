@@ -701,6 +701,25 @@ UPSTREAM_CONTRACTS += [
     ("src/vs/workbench/contrib/preferences/browser/media/settingsEditor2.css",
      ".monaco-select-box-dropdown-container > .select-box-details-pane > .select-box-description-markdown code {", "وصفُ خيار القائمة [RTL-7]"),
 ]
+# ── إغلاقُ الحوار وحشوةُ رسالته في القشرة اليمينيّة [RTL-9] (القسم 54)، وإطارُ خانة الاختيار في سمات محراب: لو نقل المنبعُ
+# الإغلاقَ أو غيّر الحشوة بقيت القاعدةُ تعكس ما لم يعد، ولو غيّر سلسلةَ افتراض الإطار قاس الحارسُ لونًا لا يُرسَم.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/workbench/contrib/modernUI/browser/media/notificationsDialogs.css",
+     ".modern-ui-notifications-dialogs .monaco-dialog-box .dialog-toolbar-row {\n\tposition: absolute;\n\ttop: var(--vscode-spacing-size80);\n\tright: var(--vscode-spacing-size80);",
+     "إغلاقُ الحوار مثبَّتٌ يمينًا [RTL-9]"),
+    ("src/vs/workbench/contrib/modernUI/browser/media/notificationsDialogs.css",
+     ".dialog-message-container {\n\tpadding-left: var(--vscode-spacing-size80);\n\tpadding-right: var(--vscode-spacing-size200);",
+     "حشوةُ رسالة الحوار فيزيائيّة [RTL-9]"),
+    ("src/vs/platform/theme/common/colors/inputColors.ts",
+     "registerColor('checkbox.border',\n\tselectBorder,", "إطارُ الخانة افتراضُه إطارُ القائمة [RTL-9]"),
+    ("src/vs/platform/theme/common/colors/inputColors.ts",
+     "registerColor('dropdown.border',\n\t{ dark: selectBackground, light: '#CECECE', hcDark: contrastBorder, hcLight: contrastBorder },",
+     "إطارُ القائمة في الداكنة لونُ خلفيّتها [RTL-9]"),
+    ("src/vs/platform/theme/common/colors/inputColors.ts",
+     "registerColor('checkbox.background',\n\tselectBackground,", "خلفيّةُ الخانة خلفيّةُ القائمة [RTL-9]"),
+    ("src/vs/platform/theme/browser/defaultStyles.ts",
+     "dialogBackground: asCssVariable(editorWidgetBackground),", "خلفيّةُ الحوار [RTL-9]"),
+]
 # ── طبقاتُ التحديد والبحث في سمتَي محراب [THM-01] (‏gen_themes.py ‏EDITOR_LAYERS_*): حدودُها في L0 (‏editor_layers.py)
 # مبنيّةٌ على حقائق من المنبع، عقدٌ لكلٍّ منها. لو تغيّرت واحدةٌ لقاس الحارسُ ما لا يُرسَم:
 UPSTREAM_CONTRACTS += [

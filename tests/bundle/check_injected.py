@@ -377,6 +377,12 @@ BUNDLE_MARKERS = [
      "html[dir=rtl] .monaco-workbench .settings-editor .setting-item-list .setting-list-object-row:not(.setting-item-bool)>.setting-list-object-value{unicode-bidi:plaintext;text-align:right}", 1),
     ("CSS53: الشيفرةُ في وصف الإعداد باتّجاه محتواها [RTL-7]", CSS,
      "html[dir=rtl] .monaco-workbench .select-box-description-markdown code{unicode-bidi:plaintext}", 1),
+    # القسم 54 [RTL-9]: إغلاقُ الحوار في آخره لا فوق أيقونته، وحشوةُ رسالته معكوسة.
+    ("CSS54: إغلاقُ الحوار في آخره [RTL-9]", CSS,
+     "html[dir=rtl] .modern-ui-notifications-dialogs .monaco-dialog-box .dialog-toolbar-row{right:auto;left:var(--vscode-spacing-size80)}", 1),
+    ("CSS54: حشوةُ رسالة الحوار معكوسة [RTL-9]", CSS,
+     "html[dir=rtl] .modern-ui-notifications-dialogs .monaco-dialog-box:not(.align-vertical) .dialog-message-row .dialog-message-container"
+     "{padding-left:var(--vscode-spacing-size200);padding-right:var(--vscode-spacing-size80)}", 1),
     # إشاراتُ المرور على ماك [MAC-01]: الجهةُ من getTextInfo (لا يذكرها المنبعُ في القشرة)، وإزاحةُ شريط الأدوات معكوسة.
     ("جهةُ إشارات المرور من getTextInfo [MAC-01]", JS, ".getTextInfo?.()", 1),
     ("CSS50: شريطُ الأدوات داخل النافذة على ماك [MAC-01]", CSS,
