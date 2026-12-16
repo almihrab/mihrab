@@ -369,8 +369,8 @@ BUNDLE_MARKERS = [
      "html[dir=rtl] .monaco-workbench .settings-editor>.settings-header>.search-container>.search-container-widgets>.settings-count-widget{margin-right:0;margin-left:3px}", 1),
     ("CSS52: سهمُ قوائم الإعدادات في آخرها [RTL-6]", CSS,
      "html[dir=rtl] .monaco-workbench .settings-editor>.settings-body .select-container:after{right:auto;left:4px}", 1),
-    # رقعةُ 040 [RTL-7]: عرضُ شريط التمرير المخفيّ صفرٌ في حقول البحث، فلا حشوةَ قبل ما يُكتب.
-    ("حقلُ البحث بلا حشوة شريط التمرير (040) [RTL-7]", JS, '{vertical:"hidden",verticalScrollbarSize:0}', 1),
+    # رقعةُ 040 [RTL-7]: عرضُ شريط التمرير المخفيّ نقطةٌ في حقول البحث، فلا فراغَ قبل ما يُكتب، والمؤشّرُ ظاهر.
+    ("حقلُ البحث بلا حشوة شريط التمرير (040) [RTL-7]", JS, '{vertical:"hidden",verticalScrollbarSize:1}', 1),
     # القسم 53 [RTL-7]: قيمُ قوائم الإعدادات والشيفرةُ في وصفها باتّجاه محتواها.
     ("CSS53: قيمُ قوائم الإعدادات باتّجاه محتواها [RTL-7]", CSS,
      "html[dir=rtl] .monaco-workbench .settings-editor .setting-item-list .setting-list-object-row:not(.setting-item-bool)>.setting-list-object-value{unicode-bidi:plaintext;text-align:right}", 1),

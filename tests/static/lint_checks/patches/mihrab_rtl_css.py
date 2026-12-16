@@ -70,7 +70,7 @@ def _field_errors(css):
     for s, d, ctx in rules:
         side = _moves_field(s, d) if s not in _WANT or ctx else []
         if side:
-            errs.append(f"قاعدةٌ أخرى تمسّ الجهةَ ({', '.join(side)}): «{s}»")
+            errs.append(f"قاعدةٌ أخرى تمسّ الجهةَ ({', '.join(side)}): «{s}» (إن كانت لسطحٍ آخر فسمِّه في _ELSEWHERE)")
     return errs
 
 
@@ -116,10 +116,11 @@ _CONTENT = {
 # ما تقع عليه القاعدةُ في المنبع، وحشوةُ السطر التي تلغيها رقعةُ 040: (الملفّ، جزءٌ من مرساته).
 _ELEMENTS = [("settingsWidgets.ts", ".setting-list-sibling"), ("settingsWidgets.ts", ".setting-list-object-key"),
              ("settingsTree.ts", "setting-item-markdown"), ("media/settingsEditor2.css", ".select-box-description-markdown code"),
-             ("viewLine.ts", "padding-right:")]
+             ("viewLine.ts", "padding-right:"), ("suggestEnabledInput.ts", "cursorWidth: 1,")]
+_INSET = "patches/core/040-search-field-rtl-inset.patch"
 _BIDI = ("unicode-bidi", "direction", "text-align", "all")
 _VALUE = re.compile(r"\.setting-list-(?:value|sibling|object-key|object-value)(?![\w-])")
-_DESCRIPTION = re.compile(r"\.(?:setting-item|select-box-description)-?[\w-]*")
+_DESCRIPTION = re.compile(r"\.(?:settings-editor|setting-item|select-box-description)-?[\w-]*")
 # تلميحُ الصفّ جملةٌ عربيّةٌ فيها النمط: لا عنصرَ حوله، فعزلُه في الترجمة (‏FSI…PDI).
 _PACK = "extensions/language-pack-ar/translations/main.i18n.json"
 _HINTS = {"excludePatternHintLabel": 1, "excludeSiblingHintLabel": 2, "includePatternHintLabel": 1, "includeSiblingHintLabel": 2,
@@ -152,7 +153,7 @@ def _hint_errors(strings):
 
 
 @check("قيمُ قوائم الإعدادات (أنماطُ الاستثناء) وتلميحُها والشيفرةُ في الوصف تُقرأ باتّجاه محتواها [RTL-7]",
-       subject="patches/mihrab-rtl.css", reads=["patches/manifest.py", _PACK])
+       subject="patches/mihrab-rtl.css", reads=["patches/manifest.py", _PACK, _INSET])
 def _settings_values_by_content():
     css = _read(os.path.join(ROOT, M.CSS_PATCH))
     errs = _content_errors(css)
@@ -164,5 +165,7 @@ def _settings_values_by_content():
     pack = json.loads(_read(os.path.join(ROOT, *_PACK.split("/"))))["contents"]["vs/workbench/contrib/preferences/browser/settingsWidgets"]
     errs = _hint_errors(pack)
     assert not errs, f"{_PACK} [RTL-7]: " + " · ".join(errs)
+    assert "+\t\tscrollbar: { vertical: 'hidden', verticalScrollbarSize: 1 }," in _read(os.path.join(ROOT, *_INSET.split("/"))), (
+        f"{_INSET}: عرضُ الشريط المخفيّ ليس 1 — الصفرُ يخفي المؤشّرَ في أوّل السطر اليمينيّ، والأكبرُ يعيد الفراغَ قبل ما يُكتب [RTL-7]")
     missing = _unpinned("[RTL-7]", _ELEMENTS)
     assert not missing, f"لا عقدَ [RTL-7] في UPSTREAM_CONTRACTS على {' · '.join(missing)} — لو أعاد المنبعُ تسميتَه عاد النصُّ معكوسًا بصمت"

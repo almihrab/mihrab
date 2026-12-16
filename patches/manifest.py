@@ -125,7 +125,8 @@ APPLY_STEPS = [
     # يشغّلها `tests/apply/keybinding_labels.test.mjs`.
     ("diff", "patches/core/039-keybinding-label-isolate.patch", None),
     # ‏040 ⇐ المقترح م-٦١ [RTL-7]: ما يُكتب في حقل بحث الإضافات أو الإعدادات يبدأ بعد عبارة الحقل بـ‎14‎ نقطة. المحرّرُ يحشو السطرَ
-    # اليمينيَّ بعرض شريط التمرير الرأسيّ (‏viewLine.ts) ولو كان مخفيًّا، وهو مخفيٌّ في هذا الحقل: فعرضُه صفر.
+    # اليمينيَّ بعرض شريط التمرير الرأسيّ (‏viewLine.ts) ولو كان مخفيًّا، وهو مخفيٌّ في هذا الحقل: فعرضُه
+    # نقطةٌ واحدة، لا صفر: المؤشّرُ في أوّل السطر يُرسَم في تلك الحشوة (‏cursorWidth: 1)، والصفرُ يخفيه (قِيس).
     ("diff", "patches/core/040-search-field-rtl-inset.patch", None),
     ("patcher", "build/patch_welcome_rtl.py",
      "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts"),
@@ -617,6 +618,8 @@ UPSTREAM_CONTRACTS += [
     ("src/vs/editor/browser/viewParts/viewLines/viewLine.ts",
      "\t\t\tsb.appendString('px;padding-right:');\n\t\t\tsb.appendString(String(options.verticalScrollbarSize));",
      "السطرُ اليمينيُّ محشوٌّ بعرض شريط التمرير ولو كان مخفيًّا [RTL-7]"),
+    ("src/vs/workbench/contrib/codeEditor/browser/suggestEnabledInput/suggestEnabledInput.ts",
+     "\t\tcursorWidth: 1,", "مؤشّرُ حقل البحث نقطةٌ، وبقدره الحشوةُ الباقية [RTL-7]"),
 ]
 # ── قيمُ قوائم الإعدادات والشيفرةُ في وصفها باتّجاه محتواها [RTL-7] (القسم 53): لو أعاد المنبعُ تسميةَ عنصرٍ عاد النمطُ معكوسًا بصمت.
 UPSTREAM_CONTRACTS += [

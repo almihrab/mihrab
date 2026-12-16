@@ -10,6 +10,16 @@
     "why": "[RTL-7] النمطُ في التلميح معكوس."
   },
   {
+    "id": "rtl7-caret-hidden",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/core/040-search-field-rtl-inset.patch",
+    "old": "verticalScrollbarSize: 1 }",
+    "new": "verticalScrollbarSize: 0 }",
+    "expect": "ليس 1",
+    "why": "[RTL-7] مؤشّرُ الكتابة يختفي في حقول البحث."
+  },
+  {
     "id": "rtl6-contract-dropped",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
