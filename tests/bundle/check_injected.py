@@ -1878,13 +1878,15 @@ def backdrop_main(mj):
         "بعد تسجيل النافذة ليس: حالُ الشاشة الكاملة لـclear على ويندوز وحده، ثمّ --mihrab-window-backdrop بعد كلّ تحميلٍ لكلّ نظام: " + tail[:400])
     # وعلى ماك: لونُ السمة مع كلّ تحميل (‏did-navigate: بدايةُ التنقّل تقع لنقرةٍ تُلغى أيضًا) وانهيار، ثمّ شفّافةٌ بعد جاهزيّة
     # الواجهة وإطارَي رسم ما لم يقع تحميلٌ آخر (عدٌّ يزيد مع كلّ تحميل: ‏isReady تصدق لصفحةٍ مضت).
-    tail = mj[reg.end():reg.end() + 1200]
+    # ‏[MAC-03] وعند الانهيار في ‏blur تُنزَع المادّةُ قبل اللون — تغطّيه، فتظهر رسالتُه فوق زجاجٍ فارغ.
+    tail = mj[reg.end():reg.end() + 1400]
     assert re.search(re.escape(mac_os) + r'\)\{let ([\w$]+)=([\w$]+)=>\{' + g + r'\.isDestroyed\(\)\|\|' + g + r'\.setBackgroundColor\(\2\)\},'
                      r'([\w$]+)=0,([\w$]+)=\(\)=>\{\3\+\+,\1\(this\.themeMainService\.getBackgroundColor\(\)\)\};' + g + r'\.webContents\.on\("did-navigate",\4\),' + g
-                     + r'\.webContents\.on\("render-process-gone",\4\),this\._register\(this\.onDidSignalReady\(\(\)=>\{let ([\w$]+)=\3;' + g
+                     + r'\.webContents\.on\("render-process-gone",\(\)=>\{' + re.escape(mode) + r'==="blur"&&!' + g + r'\.isDestroyed\(\)&&' + g
+                     + r'\.setVibrancy\(null\),\4\(\)\}\),this\._register\(this\.onDidSignalReady\(\(\)=>\{let ([\w$]+)=\3;' + g
                      + r'\.webContents\.executeJavaScript\(' + re.escape('"new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(0))))"')
                      + r'\)\.then\(\(\)=>\{\5===\3&&\1\("#00000000"\)\},\(\)=>\{\}\)\}\)\)\}\}', tail), (
-        "ماك: النافذةُ ليست بلون السمة حتّى تُرسم الواجهة ثمّ شفّافة: " + tail[:900])
+        "ماك: النافذةُ ليست بلون السمة حتّى تُرسم الواجهة ثمّ شفّافة، أو مادّةُ blur لا تُنزَع عند الانهيار قبل اللون: " + tail[:1100])
     # ولا يُبطل ذلك سطرٌ آخر: لونُ نافذةٍ لا يُكتب إلّا هنا وفي ‏updateBackgroundColor (و‏_view متصفّحُ المنبع المدمج).
     # العدُّ بالاسم وحده أيًّا كان ما قبله: ‏`this._win?.` و`wins()[0].` يكتبان اللونَ أيضًا (مراجعةُ الاختبارات).
     colours, views = mj.count(".setBackgroundColor("), mj.count("._view.setBackgroundColor(")
@@ -1904,7 +1906,8 @@ def backdrop_main(mj):
     assert end > 0, "لا ‏new BrowserWindow بعد كتلة النوع: " + show('"acrylic"')
     props = r'(?:backgroundColor|backgroundMaterial|vibrancy|transparent)(?![\w$])'
     later = re.search(r'(?<![\w$])' + opts + r'\.' + props + r'=(?!=)|delete ' + opts + r'\.' + props + r'|Object\.assign\(' + opts + r',', mj[make.end():end])
-    assert not later and ".setVibrancy(" not in mj and ".setBackgroundMaterial(" not in mj, "خلفيّةُ النافذة تُغيَّر بعد كتلة النوع فتُلغيها: " + (
+    # والمادّةُ لا تُغيَّر إلّا في نزعها عند الانهيار ‏[MAC-03].
+    assert not later and mj.count(".setVibrancy(") == 1 and ".setBackgroundMaterial(" not in mj, "خلفيّةُ النافذة تُغيَّر بعد كتلة النوع فتُلغيها: " + (
         mj[make.end():end][:400] if later else show(".setVibrancy(") + " ¦ " + show(".setBackgroundMaterial("))
     born = re.search(r"(?<![\w$])" + re.escape(mode) + r'&&typeof ' + opts + r'\.titleBarOverlay=="object"(?:&&\(' + opts
                      + r'\.titleBarOverlay\.color=(' + clear + r')\)|\)\{?' + opts + r'\.titleBarOverlay\.color=(' + clear
