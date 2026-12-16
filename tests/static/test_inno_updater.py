@@ -1,17 +1,20 @@
 # -*- coding: utf-8 -*-
-"""[UPD-06] ‏`inno_updater` من VSCodium بنسخةٍ وبصمةٍ مثبَّتتين، لـx64 **وarm64**، قبل مهمّة gulp.
+"""[UPD-06] ‏`inno_updater` من VSCodium بنسخةٍ وبصمةٍ مثبَّتتين، لـx64 **وarm64**، ويُنسخ إلى `tools/` كما وصل [SIGN-06].
 
 لماذا: نسخةُ المنبع (0.26.0) تعدّ غيابَ `new_Mihrab.exe` خطأً وتنتظر من يغلق رسالتها، فلا يتمّ تحديثُ arm64
 (كشفه الاختبارُ الحيّ [UPD-05] على عدّاء arm64). والتغليفُ لا يُرى إلّا في بناءٍ بعد ساعة، والعطبُ لا يُرى إلّا
 في تحديثٍ حقيقيّ على جهاز arm64 — فيُقاس هنا بلا بناءٍ ولا شبكة:
 
-  ‏(١) البنية: ‏`install_inno_updater` يُنادى داخل فرع المثبِّت ‏(x64 **أو** arm64) قبل مهمّة gulp التي تنسخ الأداة،
-      ولا شرطَ معماريّةٍ يحصره في واحدة؛ والبصمةُ 64 خانةً ستّ عشريّة، والرابطُ يحمل النسخةَ من متغيّرها.
+  ‏(١) البنية: ‏`install_inno_updater` يُنادى داخل فرع المثبِّت ‏(x64 **أو** arm64) ثمّ `copy_inno_updater` الذي ينسخ
+      الأداة، ولا شرطَ معماريّةٍ يحصره في واحدة؛ ومهمّةُ gulp التي تختم الأيقونةَ على الأداة لا تُنادى؛ والبصمةُ
+      64 خانةً ستّ عشريّة، والرابطُ يحمل النسخةَ من متغيّرها.
   ‏(٢) السلوك: الدالّةُ تُقتطَع من السكربت وتُشغَّل بـcurl وهميّ:
       - الملفُّ حاضرٌ ببصمته ⇐ لا تنزيل.
       - تنزيلٌ ببصمةٍ مطابقة ⇐ الملفُّ في موضعه، ولا ‎.part‎ باقٍ.
       - بصمةٌ لا تطابق ⇐ خروجٌ بخطأ، والملفُّ القديمُ لم يُمسّ، ولا ‎.part‎.
       - curl فشل ⇐ خروجٌ بخطأ، والملفُّ القديمُ لم يُمسّ.
+  ‏(٣) النسخُ إلى `tools/` ثمّ القياسُ بعد المثبِّت: الملفّان كما في المصدر ⇐ نجاح؛ وغيابُ vcruntime140.dll (من المصدر
+      أو من tools/)، أو أداةٌ خُتمت بعد النسخ، ⇐ خطأٌ مسمّى يُسقط التغليف. والقياسُ يلي مهمّةَ المثبِّت مباشرةً.
 
     python tests/static/test_inno_updater.py
 """
@@ -47,8 +50,13 @@ m = re.search(r'^  if want win-x64-setup \|\| want win-arm64-setup; then\n(.*?)^
 report(bool(m), "فرعُ أداة التحديث لمثبِّتَي x64 وarm64 حاضر")
 block = m.group(1) if m else ""
 lines = [l.strip() for l in block.splitlines() if l.strip() and not l.strip().startswith("#")]
-report(lines[:2] == ["install_inno_updater", 'gulp_task "vscode-win32-$VSCODE_ARCH-inno-updater"'],
-       "install_inno_updater يُنادى قبل مهمّة gulp التي تنسخ الأداة", lines)
+report(lines[:2] == ["install_inno_updater", "copy_inno_updater"],
+       "install_inno_updater يُنادى ثمّ copy_inno_updater الذي ينسخ الأداة", lines)
+_code = [l for l in SRC.splitlines() if not l.lstrip().startswith("#")]
+_stamp = [l.strip() for l in _code if re.search(r'win32-[^\s"]*-inno-updater', l)]
+report(not _stamp, "مهمّةُ gulp التي تختم الأيقونةَ على الأداة لا تُنادى، بأيّ صيغة [SIGN-06]", _stamp)
+report(bool(re.search(r'^    gulp_task "vscode-win32-\$VSCODE_ARCH-user-setup"\n    verify_inno_tools\n', SRC, re.M)),
+       "الأداةُ تُقاس بعد أن يقرأ المثبِّتُ tools/ مباشرةً [SIGN-06]")
 report("VSCODE_ARCH ==" not in block and '"x64"' not in block and "arm64\"" not in block,
        "لا شرطَ معماريّةٍ يحصر الأداةَ في واحدة", block.strip())
 ver = re.search(r'^INNO_UPDATER_VERSION="([0-9.]+)"$', SRC, re.M)
@@ -58,7 +66,11 @@ report(bool(sha) and len(sha.group(1)) == 64, "البصمةُ 64 خانةً ست
 report("/releases/download/v$INNO_UPDATER_VERSION/inno_updater.exe" in SRC, "الرابطُ يحمل النسخةَ من متغيّرها")
 fn = re.search(r'^INNO_UPDATER_VERSION=.*?^install_inno_updater\(\) \{\n.*?^\}\n', SRC, re.M | re.S)
 report(bool(fn), "الدالّةُ تُقتطَع من السكربت")
-if not fn:
+cfn = re.search(r'^copy_inno_updater\(\) \{\n.*?^\}\n', SRC, re.M | re.S)
+report(bool(cfn), "دالّةُ النسخ تُقتطَع من السكربت")
+vfn = re.search(r'^verify_inno_tools\(\) \{\n.*?^\}\n', SRC, re.M | re.S)
+report(bool(vfn), "دالّةُ القياس تُقتطَع من السكربت")
+if not fn or not cfn or not vfn:
     print(f"\n{ran - bad}/{ran} ✅")
     sys.exit(1)
 
@@ -133,6 +145,46 @@ code, content, part, called, err = run("fail", present=b"MZ upstream 0.26.0")
 report(code == 22 and called and content == b"MZ upstream 0.26.0" and not part,
        "curl فشل في منتصف النقل ⇐ خروجُه نفسُه، والقديمُ لم يُمسّ، ولا ‎.part‎",
        (code, called, content, err))
+
+print("── (٣) النسخُ إلى tools/ ثمّ القياسُ بعد المثبِّت")
+
+
+def tools(exe=GOOD, dll=b"MZ vcruntime", stamp=None, drop_dll=False):
+    """⇐ (خرج، أداةُ tools أو None، مكتبةُ tools أو None، الخطأ). ‏`None` ⇐ الملفُّ غائبٌ من المصدر.
+    ‏`stamp` يُكتب على أداة tools/ بين النسخ والقياس (ما يفعله ختمٌ)، و`drop_dll` يحذف مكتبتَها هناك."""
+    with tempfile.TemporaryDirectory() as t:
+        t = pathlib.Path(t)
+        src = t / "up" / "vscode" / "build" / "win32"
+        src.mkdir(parents=True)
+        for name, data in (("inno_updater.exe", exe), ("vcruntime140.dll", dll)):
+            if data is not None:
+                (src / name).write_bytes(data)
+        between = ""
+        if stamp is not None:
+            between += f"printf '%s' '{stamp.decode()}' > \"$OUT/tools/inno_updater.exe\"\n"
+        if drop_dll:
+            between += 'rm -f "$OUT/tools/vcruntime140.dll"\n'
+        script = t / "s.sh"
+        script.write_text("set -euo pipefail\n" + fn.group(0) + cfn.group(0) + vfn.group(0)
+                          + f'INNO_UPDATER_SHA256="{GOOD_SHA}"\ncopy_inno_updater\n' + between + "verify_inno_tools\n",
+                          encoding="utf-8", newline="\n")
+        out = t / "out"
+        env = {**os.environ, "UP": (t / "up").as_posix(), "OUT": out.as_posix(),
+               "PY_BIN": pathlib.Path(sys.executable).as_posix(), "VSCODE_ARCH": "arm64"}
+        r = subprocess.run([BASH, "--noprofile", "--norc", script.as_posix()], env=env, capture_output=True, encoding="utf-8")
+        got = [(out / "tools" / n).read_bytes() if (out / "tools" / n).exists() else None
+               for n in ("inno_updater.exe", "vcruntime140.dll")]
+        return (r.returncode, *got, r.stderr.strip())
+
+
+code, exe, dll, err = tools()
+report(code == 0 and exe == GOOD and dll == b"MZ vcruntime", "الأداةُ ومكتبتُها في tools/ كما في المصدر، والقياسُ يمرّ", (code, exe, dll, err))
+code, exe, dll, err = tools(dll=None)
+report(code != 0 and "vcruntime140.dll" in err, "مكتبةٌ غائبةٌ من المصدر ⇐ خطأٌ يسمّيها: الأداةُ لا تبدأ بلاها", (code, err))
+code, exe, dll, err = tools(stamp=b"MZ good inno_updater + Mihrab icon")
+report(code != 0 and "ببصمةٍ غيرِ المثبَّتة" in err, "أداةٌ خُتمت بين النسخ والمثبِّت ⇐ خطأٌ مسمّى [SIGN-06]", (code, err))
+code, exe, dll, err = tools(drop_dll=True)
+report(code != 0 and "vcruntime140.dll" in err, "مكتبةٌ غابت من tools/ قبل القياس ⇐ خطأٌ يسمّيها [SIGN-06]", (code, err))
 
 print(f"\n{ran - bad}/{ran} ✅")
 sys.exit(1 if bad else 0)
