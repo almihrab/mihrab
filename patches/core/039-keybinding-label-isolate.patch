@@ -100,3 +100,33 @@ index d97877d..24abeed 100644
  			return {
  				firstPart: this.createCompleteMatch(firstPart),
  				chordPart: this.createCompleteMatch(chordPart)
+diff --git a/src/vs/workbench/contrib/preferences/browser/preferencesActions.ts b/src/vs/workbench/contrib/preferences/browser/preferencesActions.ts
+index 2787e71..1cdb951 100644
+--- a/src/vs/workbench/contrib/preferences/browser/preferencesActions.ts
++++ b/src/vs/workbench/contrib/preferences/browser/preferencesActions.ts
+@@ -4,6 +4,7 @@
+  *--------------------------------------------------------------------------------------------*/
+ 
+ import { Action } from '../../../../base/common/actions.js';
++import { stripKeybindingLabelIsolates } from '../../../../base/common/keybindingLabels.js';
+ import { URI } from '../../../../base/common/uri.js';
+ import { getIconClasses } from '../../../../editor/common/services/getIconClasses.js';
+ import { IModelService } from '../../../../editor/common/services/model.js';
+@@ -246,7 +247,7 @@ CommandsRegistry.registerCommand('_getAllCommands', function (accessor, filterBy
+ 			label: editorAction.label,
+ 			description: isLocalizedString(editorAction.metadata?.description) ? editorAction.metadata.description.value : editorAction.metadata?.description,
+ 			precondition: editorAction.precondition?.serialize(),
+-			keybinding: keybinding?.getLabel() ?? 'Not set'
++			keybinding: stripKeybindingLabelIsolates(keybinding?.getLabel() ?? 'Not set')
+ 		});
+ 	}
+ 	for (const menuItem of MenuRegistry.getMenuItems(MenuId.CommandPalette)) {
+@@ -264,7 +265,7 @@ CommandsRegistry.registerCommand('_getAllCommands', function (accessor, filterBy
+ 				label,
+ 				description,
+ 				precondition: menuItem.when?.serialize(),
+-				keybinding: keybinding?.getLabel() ?? 'Not set'
++				keybinding: stripKeybindingLabelIsolates(keybinding?.getLabel() ?? 'Not set')
+ 			});
+ 		}
+ 	}

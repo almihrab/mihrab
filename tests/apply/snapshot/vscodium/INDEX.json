@@ -154,6 +154,7 @@
   "src/vs/workbench/contrib/modernUI/electron-browser/frostedGlass.contribution.ts",
   "src/vs/workbench/contrib/preferences/browser/keybindingsEditorContribution.ts",
   "src/vs/workbench/contrib/preferences/browser/media/settingsEditor2.css",
+  "src/vs/workbench/contrib/preferences/browser/preferencesActions.ts",
   "src/vs/workbench/contrib/preferences/browser/settingsEditor2.ts",
   "src/vs/workbench/contrib/preferences/common/preferences.ts",
   "src/vs/workbench/contrib/relauncher/browser/relauncher.contribution.ts",

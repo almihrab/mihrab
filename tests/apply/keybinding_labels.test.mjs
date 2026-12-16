@@ -22,6 +22,7 @@ const LABELS = 'src/vs/base/common/keybindingLabels.ts';
 const PLATFORM = 'src/vs/base/common/platform.ts';
 const MODEL = 'src/vs/workbench/services/preferences/browser/keybindingsEditorModel.ts';
 const CONTRIBUTION = 'src/vs/workbench/contrib/preferences/browser/keybindingsEditorContribution.ts';
+const COMMANDS = 'src/vs/workbench/contrib/preferences/browser/preferencesActions.ts';
 const SCREENCAST = 'src/vs/workbench/browser/actions/developerActions.ts';
 
 let failed = 0;
@@ -38,7 +39,7 @@ process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
 const git = (...args) => execFileSync('git', ['-c', 'core.autocrlf=false', ...args], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'] });
 try {
   git('init', '-q');
-  for (const f of [LABELS, MODEL, CONTRIBUTION, SCREENCAST]) {
+  for (const f of [LABELS, MODEL, CONTRIBUTION, COMMANDS, SCREENCAST]) {
     mkdirSync(join(dir, dirname(f)), { recursive: true });
     copyFileSync(join(SNAPSHOT, f), join(dir, f));
   }
@@ -87,10 +88,10 @@ eq(ui(OS.Windows), null, 'بلا ضغطات: null');
 eq(ui(OS.Windows, chord('', '')), '', 'تسميةٌ فارغةٌ تبقى فارغة');
 eq(labels.UILabelProvider.modifierLabels[OS.Macintosh].metaKey, '⌘', 'أسماءُ المفاتيح بلا عزل (لوحُ الاختصار يرسم كلَّ مفتاحٍ وحدَه)');
 
-// ما يُكتب في ملفٍّ أو يُرسَل إلى النظام أو قارئ الشاشة: بلا محرفٍ خفيّ.
+// الدوالُّ الأخرى كما هي: ما يُكتب في ملفٍّ أو يُرسَل إلى النظام بلا محرفٍ خفيّ.
 eq(label('UserSettingsLabelProvider', OS.Macintosh, chord('sm', 'x')), 'shift+cmd+x', 'نصُّ keybindings.json');
 eq(label('ElectronAcceleratorLabelProvider', OS.Macintosh, chord('sm', 'X')), 'Shift+Cmd+X', 'مسرِّعُ قوائم النظام');
-eq(label('AriaLabelProvider', OS.Windows, chord('cs', 'X')), 'Control+Shift+X', 'قارئُ الشاشة');
+eq(label('AriaLabelProvider', OS.Windows, chord('cs', 'X')), 'Control+Shift+X', 'الأسماءُ الطويلةُ لقارئ الشاشة');
 
 eq(labels.stripKeybindingLabelIsolates(ui(OS.Macintosh, chord('sm', 'X'))), '⇧⌘X', 'النزعُ يعيد النصَّ كما كان');
 
@@ -104,6 +105,8 @@ for (const [file, line, what] of COMPARES) {
   const s = read(file);
   ok(s.split(line).length === 2 && /import \{[^}]*\bstripKeybindingLabelIsolates\b[^}]*\} from '[^']*\/base\/common\/keybindingLabels\.js';/.test(s), `ينزع العزلَ قبل المقارنة: ${what}`);
 }
+
+ok(read(COMMANDS).split("keybinding: stripKeybindingLabelIsolates(keybinding?.getLabel() ?? 'Not set')").length === 3 && !/keybinding: keybinding\?\.getLabel/.test(read(COMMANDS)), 'ما يُسلَّم للامتدادات (‏_getAllCommands) بلا عزل');
 
 console.log(failed ? `─── ${failed} سقطت ───` : '─── تسميةُ الاختصار: نجحت كلُّها ───');
 process.exit(failed ? 1 : 0);
