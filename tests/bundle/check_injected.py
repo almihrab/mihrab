@@ -369,6 +369,11 @@ BUNDLE_MARKERS = [
      "html[dir=rtl] .monaco-workbench .settings-editor>.settings-header>.search-container>.search-container-widgets>.settings-count-widget{margin-right:0;margin-left:3px}", 1),
     ("CSS52: سهمُ قوائم الإعدادات في آخرها [RTL-6]", CSS,
      "html[dir=rtl] .monaco-workbench .settings-editor>.settings-body .select-container:after{right:auto;left:4px}", 1),
+    # القسم 53 [RTL-7]: قيمُ قوائم الإعدادات والشيفرةُ في وصفها باتّجاه محتواها.
+    ("CSS53: قيمُ قوائم الإعدادات باتّجاه محتواها [RTL-7]", CSS,
+     "html[dir=rtl] .monaco-workbench .settings-editor .setting-item-list .setting-list-object-value{unicode-bidi:plaintext;text-align:right}", 1),
+    ("CSS53: الشيفرةُ في وصف الإعداد باتّجاه محتواها [RTL-7]", CSS,
+     "html[dir=rtl] .monaco-workbench .select-box-description-markdown code{unicode-bidi:plaintext}", 1),
     # إشاراتُ المرور على ماك [MAC-01]: الجهةُ من getTextInfo (لا يذكرها المنبعُ في القشرة)، وإزاحةُ شريط الأدوات معكوسة.
     ("جهةُ إشارات المرور من getTextInfo [MAC-01]", JS, ".getTextInfo?.()", 1),
     ("CSS50: شريطُ الأدوات داخل النافذة على ماك [MAC-01]", CSS,

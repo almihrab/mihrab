@@ -1310,3 +1310,20 @@ html[dir="rtl"] .monaco-workbench .settings-editor > .settings-body .select-cont
 	right: auto;
 	left: 4px;
 }
+
+/* ── 53. القيمُ في قوائم الإعدادات، والشيفرةُ في وصف الإعداد، تُقرأ باتّجاه محتواها [RTL-7]. كلاهما في فقرةٍ يمينيّة، فكان
+   نمطُ الاستثناء يُعرَض «git./**» والقيمةُ سليمة، واسمُ الملفّ في الوصف «gitignore.». والعزلُ وحدَه لا يكفي (القسم 21):
+   يُبقي اتّجاهَ الفقرة يمينيًّا. و`plaintext` يشتقّه من أوّل حرف، وما لا حرفَ فيه (‏`**`) يبقى كما هو.
+   والمحاذاةُ يمينًا صريحة: بلا هذا السطر يقفز النمطُ اللاتينيُّ إلى يسار الخانة بعيدًا عن عموده. وقِيس القصُّ: الطويلُ
+   يُقصّ من آخره لا من أوّله. والمحدِّدُ بـ`html[dir="rtl"]` للنافذة المساعدة كالقسم 51. ── */
+html[dir="rtl"] .monaco-workbench .settings-editor .setting-item-list .setting-list-value,
+html[dir="rtl"] .monaco-workbench .settings-editor .setting-item-list .setting-list-sibling,
+html[dir="rtl"] .monaco-workbench .settings-editor .setting-item-list .setting-list-object-key,
+html[dir="rtl"] .monaco-workbench .settings-editor .setting-item-list .setting-list-object-value {
+	unicode-bidi: plaintext;
+	text-align: right;
+}
+html[dir="rtl"] .monaco-workbench .settings-editor .setting-item-markdown code,
+html[dir="rtl"] .monaco-workbench .select-box-description-markdown code {
+	unicode-bidi: plaintext;
+}

@@ -608,6 +608,19 @@ UPSTREAM_CONTRACTS += [
     ("src/vs/workbench/browser/media/style.css",
      "\ttop: 0;\n\tbottom: 0;\n\tright: 4px;\n\tmargin: auto;", "سهمُ القوائم المنسدلة يمينًا [RTL-6]"),
 ]
+# ── قيمُ قوائم الإعدادات والشيفرةُ في وصفها باتّجاه محتواها [RTL-7] (القسم 53): لو أعاد المنبعُ تسميةَ عنصرٍ عاد النمطُ معكوسًا بصمت.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/workbench/contrib/preferences/browser/settingsWidgets.ts",
+     "const valueElement = DOM.append(rowElement, $('.setting-list-value'));\n\t\tconst siblingElement = DOM.append(rowElement, $('.setting-list-sibling'));",
+     "نمطُ الاستثناء وشرطُه في عنصريهما [RTL-7]"),
+    ("src/vs/workbench/contrib/preferences/browser/settingsWidgets.ts",
+     "const keyElement = DOM.append(rowElement, $('.setting-list-object-key'));\n\t\tconst valueElement = DOM.append(rowElement, $('.setting-list-object-value'));",
+     "المفتاحُ وقيمتُه في عنصريهما [RTL-7]"),
+    ("src/vs/workbench/contrib/preferences/browser/settingsTree.ts",
+     "renderedMarkdown.element.classList.add('setting-item-markdown');", "وصفُ الإعداد [RTL-7]"),
+    ("src/vs/workbench/contrib/preferences/browser/media/settingsEditor2.css",
+     ".monaco-select-box-dropdown-container > .select-box-details-pane > .select-box-description-markdown code {", "وصفُ خيار القائمة [RTL-7]"),
+]
 # ── طبقاتُ التحديد والبحث في سمتَي محراب [THM-01] (‏gen_themes.py ‏EDITOR_LAYERS_*): حدودُها في L0 (‏editor_layers.py)
 # مبنيّةٌ على حقائق من المنبع، عقدٌ لكلٍّ منها. لو تغيّرت واحدةٌ لقاس الحارسُ ما لا يُرسَم:
 UPSTREAM_CONTRACTS += [

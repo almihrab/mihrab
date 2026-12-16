@@ -1,5 +1,15 @@
 [
   {
+    "id": "rtl7-hint-bare",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "\"excludePatternHintLabel\": \"استبعاد الملفات المطابقة لـ `⁨{0}⁩`\"",
+    "new": "\"excludePatternHintLabel\": \"استبعاد الملفات المطابقة لـ `{0}`\"",
+    "expect": "excludePatternHintLabel",
+    "why": "[RTL-7] النمطُ في التلميح معكوس."
+  },
+  {
     "id": "rtl6-contract-dropped",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
@@ -18,6 +28,16 @@
     "new": "\"حشوةُ قوائم الإعدادات متماثلة\"",
     "expect": "padding: 2px 6px;",
     "why": "[RTL-6] عقدٌ آخرُ على الملفّ نفسِه يُخفي سقوطَ عقد الحشوة."
+  },
+  {
+    "id": "rtl7-contract-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "\"وصفُ الإعداد [RTL-7]\"",
+    "new": "\"وصفُ الإعداد\"",
+    "expect": "لا 4",
+    "why": "[RTL-7] عقدٌ سقط."
   },
   {
     "id": "rtl6-aux-window-missed",
@@ -88,5 +108,35 @@
     "new": ".search-container-widgets {\n\tright: 0;\n\tleft: 0;\n\tmargin-right: 0;\n\tmargin-left: 1px;\n}",
     "expect": "search-container-widgets",
     "why": "[RTL-6] الحاويةُ تمتدّ على الحقل كلِّه فتبدأ أيقوناتُها يمينًا."
+  },
+  {
+    "id": "rtl7-description-code",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".select-box-description-markdown code {\n\tunicode-bidi: plaintext;",
+    "new": ".select-box-description-markdown code {\n\tunicode-bidi: isolate;",
+    "expect": "select-box-description-markdown",
+    "why": "[RTL-7] الشيفرةُ في وصف الخيار معكوسة."
+  },
+  {
+    "id": "rtl7-values-isolate",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".setting-list-object-value {\n\tunicode-bidi: plaintext;\n\ttext-align: right;\n}",
+    "new": ".setting-list-object-value {\n\tunicode-bidi: isolate;\n\ttext-align: right;\n}",
+    "expect": "setting-list-object-value",
+    "why": "[RTL-7] العزلُ وحدَه يُبقي النمطَ معكوسًا."
+  },
+  {
+    "id": "rtl7-values-jump-left",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".setting-list-object-value {\n\tunicode-bidi: plaintext;\n\ttext-align: right;\n}",
+    "new": ".setting-list-object-value {\n\tunicode-bidi: plaintext;\n}",
+    "expect": "setting-list-object-value",
+    "why": "[RTL-7] النمطُ يقفز إلى يسار الخانة."
   }
 ]
