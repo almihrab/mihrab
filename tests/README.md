@@ -457,10 +457,18 @@ python tests/apply/check_anchors.py       # يكشف أيّ مرقِّع انج�
 ```
 راجع فرق `tests/apply/snapshot/` (يُظهر ما تغيّر في المنبع) والتزمه مع ترقية المنبع.
 
+ويكتب `refresh_snapshot.py` كذلك `snapshot/online_tags.json` [NET-SETTINGS]: الملفّاتُ التي تحمل الوسم `usesOnlineServices`
+في `src` و`extensions` من VS Code النقيّ، وما تُدخله فيه رُقَعُ VSCodium. التزمه مع اللقطة: منه يحمرّ L0 في CI إن ظهر ملفٌّ
+ليس في `ONLINE_SETTINGS` ولا `ONLINE_TAG_MENTIONS` (‏`patches/manifest.py`)، ويحمرّ L1 بمنبعٍ محضَّر إن كان الجردُ المُلتزَم
+أقدمَ من المنبع («جردُ اللقطة … غيرُ جرد المنبع»). والجردُ مختومٌ بالإيداعين (‏`vscodium_commit` و`vscode_commit`)، فيحمرّ L0 في CI
+إن رُفع `upstream.json` ولم يُعَد توليدُه. فإن حمرّا بعد الترقية: اقرأ ما يتّصل به الإعدادُ الجديد، وأضِفه إلى
+الجدول، ثمّ إلى `network.json` إن اتّصل في محراب أو إلى `_ACCOUNTED` (‏`tests/static/lint_checks/online_settings.py`) بسببه.
+
 ## مصدر الحقيقة
 
 `patches/manifest.py` يعدّد المرقِّعات وأهدافها: جدولُ `APPLY_STEPS` هو ما يطبّقه البناءُ والتشغيلُ الحيّ
 (‏`patches/apply.py`)، ويشغّله L1 كاملًا بوضع check، و`PATCHERS` مشتقٌّ منه. حدّثه إن غيّرتَ أهداف مرقِّع — L0 يتحقّق من اتّساقه.
+وفيه جدولا الإعدادات التي تتّصل (‏`ONLINE_SETTINGS` و`ONLINE_TAG_MENTIONS`، [NET-SETTINGS]).
 وجداولُ أصول الهويّة (‏`BRANDING_*`) في `assets/branding/manifest.py`، ويطابقها L0 بأسطر التجهيز
 والحقن. ويحمّل الاثنين كلُّ قارئٍ عبر `build/lib/manifests.py`.
 

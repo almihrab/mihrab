@@ -32,6 +32,7 @@
 شوكة vscode نظيفةٍ على العقدة المثبَّتة — الشجرةُ نفسُها التي يقيس عليها L1 — لتولّد رقعةً على شيفرة VSCodium.
 """
 import fnmatch
+import glob
 import json
 import os
 import re
@@ -155,6 +156,101 @@ def touched(patch_text):
             if rel not in files:
                 files.append(rel)
     return files
+
+
+def added_with(patch_text, needle):
+    """{ملفّ: عددُ الأسطر المضافة (‏`+`) التي فيها `needle`} في diff: ما تُدخله الرقعةُ لا ما تمرّ به سياقًا [NET-SETTINGS]."""
+    out, rel = {}, None
+    for line in patch_text.replace("\r\n", "\n").split("\n"):
+        if line.startswith("+++ "):
+            rel = line[6:].strip() if line.startswith("+++ b/") else None
+        elif line.startswith("+") and rel and needle in line:
+            out[rel] = out.get(rel, 0) + 1
+    return out
+
+
+ONLINE_TAG = "usesOnlineServices"
+ONLINE_INVENTORY = "online_tags.json"
+
+
+def parse_grep_counts(stdout):
+    """{ملفّ: عدد} من خرج ‎`git grep -c <نمط> HEAD -- …`‎ (‏`HEAD:المسار:العدد`؛ والمسارُ قد يحمل «:»)."""
+    counts = {}
+    for line in stdout.splitlines():
+        if line.strip():
+            rel, n = line.split(":", 1)[1].rsplit(":", 1)
+            counts[rel] = int(n)
+    return counts
+
+
+def online_inventory(vscode_dir, vscodium_dir):
+    """جردُ الوسم usesOnlineServices [NET-SETTINGS]: ‏`vscode` {ملفّ: عددُ أسطره} في src وextensions من VS Code عند HEAD،
+    و`vscodium_added` {ملفّ: [رُقَعُ VSCodium التي تُدخل فيه سطرًا يحمله]}. يكتبه refresh_snapshot في اللقطة فيقيسه L0 في
+    CI، ويعيد L1 حسابَه بمنبعٍ محضَّر ليقول إن قدُم. لا يرى وسمًا يُدخله سطرُ sed في سكربتات VSCodium أو مرقِّعٌ في build/.
+    يرفع VscodiumTreeError إن لم يُقرأ المنبع."""
+    out = subprocess.run(["git", "-c", "core.quotePath=false", "-C", vscode_dir, "grep", "-c", ONLINE_TAG, "HEAD", "--",
+                          "src", "extensions"], capture_output=True)
+    if out.returncode not in (0, 1):
+        raise VscodiumTreeError("git grep على المنبع فشل: " + out.stderr.decode("utf-8", "replace")[:200])
+    head = subprocess.run(["git", "-C", vscode_dir, "rev-parse", "HEAD"], capture_output=True)
+    added = {}
+    base = os.path.join(vscodium_dir, "patches")
+    # ‏بالمسار النسبيّ بـ«/» لا المطلق: ترتيبُ الفاصل يختلف بين ويندوز وغيره، فيبدو الجردُ قديمًا وليس كذلك.
+    names = sorted(os.path.relpath(p, base).replace(os.sep, "/")
+                   for p in glob.glob(os.path.join(base, "**", "*.patch"), recursive=True))
+    for name in names:
+        with open(os.path.join(base, *name.split("/")), encoding="utf-8", errors="replace", newline="") as f:
+            for rel in added_with(f.read(), ONLINE_TAG):
+                added.setdefault(rel, []).append(name)
+    return {"vscode": parse_grep_counts(out.stdout.decode("utf-8", "replace")), "vscodium_added": added,
+            "vscode_commit": head.stdout.decode("ascii", "replace").strip()}
+
+
+def online_tag_errors(inventory, settings, mentions):
+    """أخطاءُ الجرد أمام ‏M.ONLINE_SETTINGS وM.ONLINE_TAG_MENTIONS: ملفٌّ يحمل الوسم (في المنبع أو تُدخله رقعةُ VSCodium)
+    وليس في الجدولين، أو ملفٌّ في الجدولين لا يحمله في أيٍّ منهما، أو عددُ أسطرٍ تغيّر في ملفّات ONLINE_TAG_MENTIONS.
+    فالجدولُ يحكم ما يقرؤه L0، وهذا يحكم الجدول: إعدادٌ يتّصل في ملفٍّ جديدٍ لا يدخل صامتًا."""
+    counts, added = inventory.get("vscode") or {}, inventory.get("vscodium_added") or {}
+    errs = []
+    if not counts:
+        errs.append("الجردُ بلا ملفٍّ واحدٍ يحمل الوسم — يقيس الهواء")
+    known = set(settings) | set(mentions)
+    new = sorted(r for r in counts if r not in known)
+    if new:
+        errs.append("ملفّاتٌ جديدةٌ في المنبع تحمل الوسم: " + "، ".join(f"{r} ({counts[r]})" for r in new)
+                    + " — إعدادٌ يتّصل؟ أضِفه إلى M.ONLINE_SETTINGS ثمّ إلى network.json أو _ACCOUNTED، أو اسمٌ لا إعداد "
+                    "فإلى M.ONLINE_TAG_MENTIONS")
+    new = sorted(r for r in added if r not in known)
+    if new:
+        errs.append("رُقَعُ VSCodium تُدخل الوسمَ في ملفّاتٍ ليست في الجدولين: "
+                    + "، ".join(f"{r} ({'، '.join(added[r])})" for r in new))
+    gone = sorted(r for r in known if r not in counts and r not in added)
+    if gone:
+        errs.append("ملفّاتٌ في الجدولين فقدت الوسمَ أو زالت: " + "، ".join(gone))
+    errs += [f"{r}: الوسمُ في {counts[r]} سطرًا لا {n} (‏M.ONLINE_TAG_MENTIONS)"
+             for r, n in sorted(mentions.items()) if r in counts and counts[r] != n]
+    return errs
+
+
+def online_tag_selftest():
+    """[رسالةُ خطأ] إن لم يعضّ حكمُ الجرد أو محلِّلُ git grep على عيّناتهما؛ وإلّا []. يشغّله L0 وL1."""
+    st, sm = {"a.ts": (("'x'", "x"),), "v.ts": (("'y'", "y"),)}, {"m.ts": 2}
+    ok = {"vscode": {"a.ts": 3, "m.ts": 2}, "vscodium_added": {"v.ts": ["p.patch"]}}
+    bad = []
+    for label, inv, frag in (
+            ("ملفٌّ جديد", {**ok, "vscode": {**ok["vscode"], "new.ts": 1}}, "new.ts (1)"),
+            ("رقعةُ VSCodium في ملفٍّ جديد", {**ok, "vscodium_added": {"w.ts": ["q.patch"]}}, "w.ts (q.patch)"),
+            ("ملفٌّ فقد الوسم", {**ok, "vscode": {"m.ts": 2}}, "فقدت الوسمَ أو زالت: a.ts"),
+            ("ذِكرٌ تغيّر عددُه", {**ok, "vscode": {"a.ts": 1, "m.ts": 3}}, "m.ts: الوسمُ في 3 سطرًا لا 2"),
+            ("جردٌ فارغ", {"vscode": {}, "vscodium_added": {}}, "يقيس الهواء")):
+        if not any(frag in e for e in online_tag_errors(inv, st, sm)):
+            bad.append(f"online_tag_errors لا يعضّ على «{label}»")
+    if online_tag_errors(ok, st, sm):
+        bad.append("online_tag_errors يرفض جردًا سليمًا")
+    got = parse_grep_counts("HEAD:src/a.ts:2\nHEAD:extensions/b:c/package.json:1\n")
+    if got != {"src/a.ts": 2, "extensions/b:c/package.json": 1}:
+        bad.append(f"parse_grep_counts يخطئ ({got})")
+    return bad
 
 
 def _locale_key(name):
