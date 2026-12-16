@@ -31,27 +31,28 @@ def _backdrop_patch_texts():
     return {rel.rsplit("/", 1)[1]: "\n".join(new for _old, new, _n in edits) for rel, _mark, edits in mod.FILES}
 
 
-BACKDROP_RELEASES = ("10.0.19045", "10.0.22000", "10.0.22621", "10.0.26300")
+BACKDROP_RELEASES = ("10.0.19045", "10.0.22000", "10.0.22621", "10.0.26300", "24.6.0")
 
 
 BACKDROP_VALUES = ("none", "clear", "blur", None, "acrylic")
 
 
-def _backdrop_expected(win, native, value, rel):
-    """النوعُ الذي يجب أن تعيده ‏mihrabWindowBackdrop: ويندوز بشريطٍ مخصَّص وحده؛ ‏none مُصمَتة؛ ‏clear بطلبه؛ وما سواهما
-    (الغيابُ وقيمةٌ غريبة) زجاجُ النظام على ويندوز ١١ ‏22H2 (البناء ‎22621‎) فأحدث، وقبله مُصمَتة."""
-    if not win or native or value == "none":
+def _backdrop_expected(os_, native, value, rel):
+    """النوعُ الذي يجب أن تعيده ‏mihrabWindowBackdrop: ويندوز وماك بشريطٍ مخصَّص وحده؛ ‏none مُصمَتة؛ ‏clear بطلبه؛ وما سواهما
+    (الغيابُ وقيمةٌ غريبة) زجاجُ النظام على ويندوز ١١ ‏22H2 (البناء ‎22621‎) فأحدث، وقبله مُصمَتة؛
+    و‏[MAC-02] على ماك بلا شرط إصدار (رقمُ نواته ‏24.6.0 لا يُقاس ببناء ويندوز)."""
+    if os_ not in ("win", "mac") or native or value == "none":
         return None
     if value == "clear":
         return "clear"
-    return "blur" if int(rel.split(".")[2]) >= 22621 else None
+    return "blur" if os_ == "mac" or int(rel.split(".")[2]) >= 22621 else None
 
 
 _BACKDROP_TABLE = []
 
 
 def _backdrop_table():
-    """يُشغِّل ‏mihrabWindowBackdrop كما تكتبها الرقعةُ (بلا أنواعها) بـnode على كلّ (ويندوز، أصليّ، القيمة، الإصدار) — مرّةً واحدة."""
+    """يُشغِّل ‏mihrabWindowBackdrop كما تكتبها الرقعةُ (بلا أنواعها) بـnode على كلّ (النظام، أصليّ، القيمة، الإصدار) — مرّةً واحدة."""
     if _BACKDROP_TABLE:
         return _BACKDROP_TABLE[0]
     wt = _backdrop_patch_texts()["windows.ts"]
@@ -62,9 +63,9 @@ def _backdrop_table():
     js = js.replace("getValue<unknown>(", "getValue(")
     assert js.startswith("function mihrabWindowBackdrop(configurationService) {") and "<" not in js, (
         f"توقيعُ mihrabWindowBackdrop تغيّر فلا يُشغَّل: {fn[:120]}")
-    cases = [[w, n, v, r] for w in (True, False) for n in (False, True) for v in BACKDROP_VALUES for r in BACKDROP_RELEASES]
+    cases = [[w, n, v, r] for w in ("win", "mac", "linux") for n in (False, True) for v in BACKDROP_VALUES for r in BACKDROP_RELEASES]
     script = ("const C=JSON.parse(process.argv[1]);const out={};for(const [w,n,v,r] of C){"
-              "const isWindows=w;const hasNativeTitlebar=()=>n;const release=()=>r;"
+              "const isWindows=w==='win',isMacintosh=w==='mac';const hasNativeTitlebar=()=>n;const release=()=>r;"
               "const configurationService={getValue:k=>k==='mihrab.appearance.windowBackdrop'?(v??undefined):undefined};"
               "const f=eval('('+process.argv[2]+')');const x=f(configurationService);"
               "out[JSON.stringify([w,n,v,r])]=x===undefined?null:x;}console.log(JSON.stringify(out));")
@@ -96,10 +97,11 @@ def _overlay_l2_table():
         "المجموعتان مبدَّلتان": 'function Q(w){return O.has(w)||X&&!W.has(w)}e.setTitleBarOverlay({color:Q(e)?"#00000000":k})',
         "بلا شرط ويندوز": 'function Q(w){return W.has(w)||!O.has(w)}e.setTitleBarOverlay({color:Q(e)?"#00000000":k})',
         "على نافذةٍ أخرى": named + ';e.setTitleBarOverlay({color:Q(t)?"#00000000":k})',
+        "بشرط نظامٍ آخر": 'function Q(w){return W.has(w)||Y&&!O.has(w)}e.setTitleBarOverlay({color:Q(e)?"#00000000":k})',
         "بلا الوكلاء": 'function Q(w){return W.has(w)||X}e.setTitleBarOverlay({color:Q(e)?"#00000000":k})',
     }
-    wrong = [k for k, v in ok.items() if not (inj.overlay_update(v, "W", clear) or (None, None))[1] == "O"]
-    wrong += [k for k, v in bad.items() if inj.overlay_update(v, "W", clear)]
+    wrong = [k for k, v in ok.items() if not (inj.overlay_update(v, "W", clear, "X") or (None, None))[1] == "O"]
+    wrong += [k for k, v in bad.items() if inj.overlay_update(v, "W", clear, "X")]
     reg_ok = ['n.isSessionsWindow&&O.add(this._win)', 'if(n.isSessionsWindow)O.add(this._win)', 'if(n.isSessionsWindow){O.add(this._win)']
     reg_bad = ['n.isSessionsWindow&&W.add(this._win)', 'O.add(this._win)', 'n.isSessionsWindow||O.add(this._win)']
     wrong += [f"تسجيلُ الوكلاء: {v}" for v in reg_ok if not inj.sessions_registered(v, "O")]
@@ -107,8 +109,132 @@ def _overlay_l2_table():
     assert not wrong, "فحصُ L2 لطبقة أزرار النظام يخطئ على الأشكال المكتوبة باليد: " + "؛ ".join(wrong)
     # والفحصُ نفسُه يستدعيهما — وإلّا مرّ الجدولُ وفحصُ الحزمة لا يقيس شيئًا.
     src = _read(os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
-    for call in ("upd = overlay_update(mj, wset, clear)", "sessions_registered(mj, upd[1])"):
+    for call in ("upd = overlay_update(mj, wset, clear, win_os)", "sessions_registered(mj, upd[1])"):
         assert call in src, f"فحصُ الحزمة لا يستدعي {call.split('(')[0].split('= ')[-1]} — overlay_update مختبَرةٌ ولا يستعملها"
+
+
+# ما يخرجه المُصغِّر من الرقعة (‏F ويندوز، ‏V ماك، ‏L لينكس) — مأخوذٌ من حزمة المنبع المرقَّع بعد ‏esbuild --minify لا مكتوبٌ
+# باليد، ومعه ما يجاوره.
+BACKDROP_MAIN_MIN = (
+    'var O="#00000000";'
+    'a.s=new S("window.systemColorTheme",F||V?"auto":"default");'
+    'function Y(i){if(!(F||V)||M(i))return;let n=i.getValue("mihrab.appearance.windowBackdrop");if(n!=="none")return n==="clear"?"clear":V||Number(u().split(".")[2])>=22621?"blur":void 0}'
+    'function J(i){return`:root { --mihrab-window-backdrop: ${i}; } html, body { background: transparent !important; }`}'
+    'function Q(w){return k.has(w)||F&&!p.has(w)}'
+    'let K=!e.isSessionsWindow&&(V||W.frame===!1)?Y(c):void 0;K==="blur"?V?W.vibrancy="fullscreen-ui":W.backgroundMaterial="acrylic":K==="clear"&&(W.transparent=!0),'
+    'K&&!V&&(W.backgroundColor="#00000000"),K&&typeof W.titleBarOverlay=="object"&&(W.titleBarOverlay.color=O);'
+    'let y=e.isSessionsWindow&&F?N(r,"resources/win32/sessions.ico"):void 0;if(this._win=new E.BrowserWindow(W),s("code/didCreateCodeBrowserWindow"),K){let G=this._win;if(k.add(G),'
+    'K==="clear"&&F&&(this.mihrabEmulatedFullScreen=!1,G.on("enter-full-screen",()=>{this.mihrabEmulatedFullScreen=!0}),G.on("leave-full-screen",()=>{this.mihrabEmulatedFullScreen=!1})),'
+    'G.webContents.on("dom-ready",()=>{G.webContents.insertCSS(J(K))}),'
+    'V){let H=z=>{G.isDestroyed()||G.setBackgroundColor(z)},B=0,R=()=>{B++,H(this.themeMainService.getBackgroundColor())};G.webContents.on("did-navigate",R),G.webContents.on("render-process-gone",R),'
+    'this._register(this.onDidSignalReady(()=>{let z=B;G.webContents.executeJavaScript("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(0))))")'
+    '.then(()=>{z===B&&H("#00000000")},()=>{})}))}}e.isSessionsWindow&&p.add(this._win);'
+    't.setTitleBarOverlay({color:Q(t)?O:b});V&&e.height!==void 0&&t.setWindowButtonPosition(h(e.height));'
+    'setFullScreen(e,t){typeof this.mihrabEmulatedFullScreen=="boolean"&&(this.mihrabEmulatedFullScreen=e),f()}'
+    'get isFullScreen(){if(typeof this.mihrabEmulatedFullScreen=="boolean")return this.mihrabEmulatedFullScreen;}'
+    'updateBackgroundColor(e,t){for(let r of X())if(r.id===e){k.has(r)||r.setBackgroundColor(t.c);break}}'
+    'setBrowserColor(e){this._view.setBackgroundColor(e)}')
+BACKDROP_WB_MIN = (
+    '{"window.systemColorTheme":{type:"string",default:F||V?"auto":"default",included:!L,scope:1}};["window.controlsStyle","mihrab.appearance.windowBackdrop"];'
+    'i(!L&&this.mihrabWindowBackdrop.handleChange(this.configurationService.getValue("mihrab.appearance.windowBackdrop")??"blur"))')
+
+
+def _backdrop_l2_table():
+    """‏[MAC-02] فحصا الحزمة للنافذة (‏backdrop_main و‏backdrop_workbench) على ما يخرجه المُصغِّر وعلى عيّناتٍ معطوبة: كلُّ عطبٍ هنا
+    تعديلٌ واحدٌ يجب أن يُرفَض — فلو ضَعُف تعبيرٌ احمرّ هنا قبل أيّ بناء (مراجعةُ الاختبارات)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("_mihrab_check_injected", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    inj = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(inj)
+
+    def passes(fn, text):
+        try:
+            fn(text)
+        except AssertionError:
+            return False
+        return True
+
+    def swap(s):  # الاسمان وحدَهما لا حرفاهما: في ‏mihrabEmulatedFullScreen حرفُ ‏F
+        return re.sub(r"(?<![\w$])[FV](?![\w$])", lambda m: {"F": "V", "V": "F"}[m.group(0)], s)
+    main_bad = {
+        "الإعلامُ على ويندوز وحده": ('G.webContents.on("dom-ready"', 'F&&G.webContents.on("dom-ready"'),
+        "مراقِبا الشاشة الكاملة خارج شرط ويندوز": ('F&&(this.mihrabEmulatedFullScreen=!1,G.on', 'F&&(this.mihrabEmulatedFullScreen=!1),(G.on'),
+        "حالُ الشاشة الكاملة على ماك": ('K==="clear"&&F&&', 'K==="clear"&&'),
+        "مادّةٌ أخرى": ('"fullscreen-ui"', '"under-window"'),
+        "شفّافةٌ قبل الرسم على ماك": ("K&&!V&&(W.backgroundColor", "K&&(W.backgroundColor"),
+        "تشفّ على ويندوز أيضًا بعد الرسم": ("V){let H=", "!L){let H="),
+        "النافذةُ لا تشفّ بعد الرسم": ('z===B&&H("#00000000")', 'z===B'),
+        "تشفّ وتحميلٌ آخرُ جارٍ": ('z===B&&H(', 'H('),
+        "تشفّ بجاهزيّة صفحةٍ مضت": ('z===B&&H(', 'this.isReady&&H('),
+        "التحميلُ لا يُعدّ": ('R=()=>{B++,', 'R=()=>{'),
+        "العدُّ لا يُقرأ عند الجاهزيّة": ('let z=B;G.webContents', 'let z=0;G.webContents'),
+        "إعادةُ التحميل تكشف ما خلفها": ('G.webContents.on("did-navigate",R),', ''),
+        "نقرةٌ تُلغى تُطفئ الزجاج": ('"did-navigate"', '"did-start-navigation"'),
+        "الانهيارُ يكشف ما خلفها": ('G.webContents.on("render-process-gone",R),', ''),
+        "لونٌ غيرُ لون السمة": ("this.themeMainService.getBackgroundColor()", "this.themeMainService.getColorScheme()"),
+        "إطارٌ واحدٌ لا إطاران": ("requestAnimationFrame(() => requestAnimationFrame(() => r(0)))", "requestAnimationFrame(() => r(0))"),
+        "شفّافةٌ فورَ إنشائها": ("p.add(this._win);", 'p.add(this._win);this._win.setBackgroundColor("#00000000");'),
+        "مُصمَتةٌ بعد أن شفّت": ("p.add(this._win);", 'p.add(this._win);this._register(this.onDidSignalReady(()=>this._win.setBackgroundColor("#111111")));'),
+        "لونٌ بعد الكتلة بـ?.": ("p.add(this._win);", 'p.add(this._win);this._win?.setBackgroundColor("#111111");'),
+        "لونٌ بعد الكتلة لنافذةٍ من قائمة": ("p.add(this._win);", 'p.add(this._win);X()[0].setBackgroundColor("#111111");'),
+        "لونٌ بعد الكتلة مكانَ لون المتصفّح المدمج": ("this._view.setBackgroundColor(e)", "this._win.setBackgroundColor(e)"),
+        "مادّةُ ماك تُلغى بعد الإنشاء": ("p.add(this._win);", "p.add(this._win);this._win.setVibrancy(null);"),
+        "مادّةٌ تُلغى بعد الإنشاء": ("p.add(this._win);", 'p.add(this._win);this._win.setBackgroundMaterial("none");'),
+        "مادّةٌ تُحذَف قبل الإنشاء": ("let y=e.isSessionsWindow", "delete W.vibrancy;let y=e.isSessionsWindow"),
+        "مادّةٌ تُلغى قبل الإنشاء": ("let y=e.isSessionsWindow", "W.vibrancy=void 0;let y=e.isSessionsWindow"),
+        "خياراتٌ تُكتَب فوقها قبل الإنشاء": ("let y=e.isSessionsWindow", "Object.assign(W,{vibrancy:void 0});let y=e.isSessionsWindow"),
+        "الصفحةُ مُصمَتة": ("html, body { background: transparent !important; }", "html, body { background: white; }"),
+        "طبقةُ الأزرار مُصمَتةٌ عند الإنشاء": ('K&&typeof W.titleBarOverlay=="object"&&(W.titleBarOverlay.color=O)', "0"),
+        "لونُ طبقة الأزرار مُصمَت": ('O="#00000000"', 'O="#1e1e1eff"'),
+        "حالُ الشاشة الكاملة لا تُحفَظ": ("(this.mihrabEmulatedFullScreen=e)", "0"),
+        "حالُ الشاشة الكاملة لا تُقرأ": ("return this.mihrabEmulatedFullScreen;", "return!1;"),
+        "بشرط إصدار ويندوز على ماك": ("V||Number(", "Number("),
+        "ماك خارج النوع": ("if(!(F||V)||M(i))", "if(!F||M(i))"),
+        "بشرط frame على ماك": ("(V||W.frame===!1)", "W.frame===!1"),
+        "المادّتان مبدَّلتان": ("?V?W.vibrancy", "?F?W.vibrancy"),
+        "وضعُ النظام على ويندوز وحده": ('F||V?"auto"', 'F?"auto"'),
+        "وضعُ النظام على لينكس": ('F||V?"auto"', 'F||L?"auto"'),
+        "لونٌ لاحقٌ يغطّي": ("let y=e.isSessionsWindow", 'W.backgroundColor="#1e1e1e";let y=e.isSessionsWindow'),
+        "مادّةٌ تُنزَع بعد الإنشاء": ("k.add(G),", "k.add(G),G.setVibrancy(null),"),
+        "حفظُ الألوان يعيدها مُصمَتة": ("k.has(r)||r.setBackgroundColor", "r.setBackgroundColor"),
+    }
+    # وما يجاور الكتلةَ ولا يمسّ الخلفيّة يُقبل: فحصٌ يحمرّ لسطرٍ سليمٍ في المنبع يُعطّل الترقيةَ بلا عطب.
+    main_ok = {
+        "حذفُ خيارٍ آخر": "delete W.icon;",
+        "قراءةُ الخيار": "if(W.transparent===!0)f();",
+        "حذفُ خيارٍ يبدأ اسمُه باسمها": "delete W.transparentTitle;",
+    }
+    wb_bad = {
+        "وضعُ النظام بشرطٍ مكرَّر": ("default:F||V?", "default:F||F?"),
+        "وضعُ النظام على لينكس": ("default:F||V?", "default:F||L?"),
+        "وضعُ النظام على ويندوز وحده": ("default:F||V?", "default:F?"),
+        "إعادةُ التشغيل بلا ماك": ("i(!L&&this", "i(!V&&!L&&this"),
+        "إعادةُ التشغيل على لينكس وحده": ("i(!L&&this", "i(L&&this"),
+    }
+    wrong = [f"الصحيحُ مرفوض ({n})" for n, fn, s in (("الرئيسة", inj.backdrop_main, BACKDROP_MAIN_MIN), ("الواجهة", inj.backdrop_workbench, BACKDROP_WB_MIN))
+             if not passes(fn, s)]
+    for fn, sample, bad in ((inj.backdrop_main, BACKDROP_MAIN_MIN, main_bad), (inj.backdrop_workbench, BACKDROP_WB_MIN, wb_bad)):
+        for name, (old, new) in bad.items():
+            assert sample.count(old) == 1, f"عيّنةُ «{name}»: الوسمُ وقع {sample.count(old)} مرّة"
+            if passes(fn, sample.replace(old, new)):
+                wrong.append(f"مقبولٌ خطأً: {name}")
+    anchor = "let y=e.isSessionsWindow"
+    wrong += [f"مرفوضٌ خطأً: {name}" for name, extra in main_ok.items()
+              if not passes(inj.backdrop_main, BACKDROP_MAIN_MIN.replace(anchor, extra + anchor))]
+    # ويندوز وماك مبدَّلان في الرقعة كلِّها (والمنبعُ كما هو): لا يكشفه إلّا ربطُ الاسمين بشيفرة المنبع.
+    up = ('F?N(r,"resources/win32/sessions.ico")', "V&&e.height!==void 0")
+    swapped = swap(BACKDROP_MAIN_MIN).replace(swap(up[0]), up[0]).replace(swap(up[1]), up[1])
+    if passes(inj.backdrop_main, swapped):
+        wrong.append("مقبولٌ خطأً: ويندوز وماك مبدَّلان")
+    # ولكلّ اسمٍ رابطُه وحدَه: أحدُهما لينكس في الرقعة كلِّها، والمنبعُ كما هو.
+    for name, os_name, anchor in (("لينكس مكانَ ويندوز", "F", up[0]), ("لينكس مكانَ ماك", "V", up[1])):
+        one = re.sub(rf"(?<![\w$]){os_name}(?![\w$])", "L", BACKDROP_MAIN_MIN.replace(anchor, "@@")).replace("@@", anchor)
+        if passes(inj.backdrop_main, one):
+            wrong.append(f"مقبولٌ خطأً: {name}")
+    assert not wrong, "فحصُ L2 للنافذة التي يُرى ما خلفها يخطئ على عيّنات المُصغِّر: " + "؛ ".join(wrong)
+    src = _read(os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    for call in ("    backdrop_main(mj)\n", "    backdrop_workbench(wb)\n"):
+        assert call in src, f"فحصُ الحزمة لا يستدعي {call.strip()} — مختبَرةٌ ولا يستعملها"
 
 
 def _clear_overlay_table(wt):
@@ -683,7 +809,7 @@ def _glass_contrast(over=None):
 @check("[AC-05] نافذةٌ يُرى ما خلفها: القشرةُ وحدها تشفّ، والبطاقاتُ والقوائمُ ولوحةُ الأوامر تُقرأ ‎≥4.5:1‎ فوق الأسود والأبيض",
        subject="patches/mihrab-glass.css", reads=["build/patch_window_backdrop.py", "extensions/mihrab-welcome/package.json", "tests/bundle/check_injected.py", "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json", "extensions/mihrab-themes/themes/mihrab-light-color-theme.json", "extensions/mihrab-themes/package.json", "build/patch_menu_tokens.py", "patches/manifest.py"])
 def _glass_window_backdrop():
-    """على ويندوز تُنشأ النافذةُ شفّافة (‏build/patch_window_backdrop.py) فيقع خلف القشرة ما لا نعرفه: صورةٌ، أو مستندٌ أبيض،
+    """على ويندوز وماك تُجعَل النافذةُ شفّافة (‏build/patch_window_backdrop.py) فيقع خلف القشرة ما لا نعرفه: صورةٌ، أو مستندٌ أبيض،
     أو نافذةٌ أخرى. فتشفّ القشرةُ وحدها بقدر ‏--mihrab-window-shell، وتُحمى الأسطحُ بكثافةٍ دنيا. وهنا: ‏(١) الرقعةُ تُعلِم
     الصفحةَ بالنوعين اللذين تسألهما الورقةُ بأعيانهما، ‏(٢) الكتلةُ بصيغها المقيسة — أرضيّاتٌ فوق صيغ النافذة المُصمَتة نفسِها
     لا مكانَها، والقشرةُ على العنصر والشبكةُ شفّافة، ‏(٣) **حرّاسُ التباين الأربعة أنفسُهم** بالقشرة كما تصير فوق الأسود وفوق
@@ -697,8 +823,8 @@ def _glass_window_backdrop():
     patcher = _read(os.path.join(ROOT, "build", "patch_window_backdrop.py"))
     assert "--mihrab-window-backdrop: ${mode};" in patcher, "الرقعةُ لا تُعلِم الصفحةَ بـ--mihrab-window-backdrop"
     wrong = {k: v for k, v in _backdrop_table().items() if v != _backdrop_expected(*json.loads(k))}
-    assert not wrong, ("‏mihrabWindowBackdrop: خارج ويندوز وبشريط العنوان الأصليّ لا شيء؛ و‏none مُصمَتة، و‏clear بطلبه، وما سواهما "
-                       "(والغيابُ) زجاجُ النظام بشرط ويندوز ١١ ‏22H2 — خالف الجدولَ في (ويندوز، أصليّ، القيمة، الإصدار): "
+    assert not wrong, ("‏mihrabWindowBackdrop: خارج ويندوز وماك وبشريط العنوان الأصليّ لا شيء؛ و‏none مُصمَتة، و‏clear بطلبه، وما سواهما "
+                       "(والغيابُ) زجاجُ النظام بشرط ويندوز ١١ ‏22H2 (وماك بلا شرط) — خالف الجدولَ في (النظام، أصليّ، القيمة، الإصدار): "
                        + "؛ ".join(f"{k} ⇐ {v}" for k, v in list(wrong.items())[:4]))
     # ما تُعلِم به الرقعةُ يُستنتج من سلوك ‏mihrabWindowBackdrop نفسِها (جدولٌ يُشغَّل بـnode) لا من تعليق النوع.
     sent = {r for r in _backdrop_table().values() if r is not None}
@@ -714,11 +840,13 @@ def _glass_window_backdrop():
     texts = _backdrop_patch_texts()
     wi, wt = texts["windowImpl.ts"], texts["windows.ts"]
     shape = {
-        "تُسأل للنافذة الرئيسة بشريطٍ مخصَّص وحدها": r"const mihrabBackdrop = !config\.isSessionsWindow && options\.frame === false \? "
+        "تُسأل للنافذة الرئيسة بشريطٍ مخصَّص وحدها": r"const mihrabBackdrop = !config\.isSessionsWindow && \(isMacintosh \|\| options\.frame === false\) \? "
                                                       r"mihrabWindowBackdrop\(configurationService\) : undefined;",
-        "‏acrylic لـblur وtransparent لـclear": r"if \(mihrabBackdrop === 'blur'\) \{\s*options\.backgroundMaterial = 'acrylic';\s*"
-                                               r"options\.backgroundColor = '#00000000';\s*\} else if \(mihrabBackdrop === 'clear'\) \{\s*"
-                                               r"options\.transparent = true;\s*options\.backgroundColor = '#00000000';\s*\}",
+        # ‏[MAC-02] مادّةُ ماك ‏fullscreen-ui بالقياس: يمرّ منها ‎6–8%‎ في السمتين، ومن under-window أقلُّ من ‎3%‎ (لا يُلاحَظ).
+        "‏acrylic (وعلى ماك ‏fullscreen-ui) لـblur وtransparent لـclear": r"if \(mihrabBackdrop === 'blur'\) \{\s*if \(isMacintosh\) \{\s*options\.vibrancy = 'fullscreen-ui';[^\n]*\n\s*"
+                                               r"\} else \{\s*options\.backgroundMaterial = 'acrylic';\s*\}\s*\} else if \(mihrabBackdrop === 'clear'\) \{\s*"
+                                               r"options\.transparent = true;\s*\}",
+        "بلونٍ شفّافٍ عند الإنشاء على ويندوز وحده": r"options\.transparent = true;\s*\}\s*if \(mihrabBackdrop && !isMacintosh\) \{\s*options\.backgroundColor = '#00000000';[^\n]*\n\s*\}",
         "تُضاف النافذةُ إلى mihrabBackdropWindows": r"new electron\.BrowserWindow\(options\);[^}]*?if \(mihrabBackdrop\) \{\s*"
                                                      r"const win = this\._win;\s*mihrabBackdropWindows\.add\(win\);",
         "تُعلَم الصفحةُ بعد كلّ تحميل": r"win\.webContents\.on\('dom-ready', \(\) => \{ void win\.webContents\.insertCSS\("
@@ -732,7 +860,7 @@ def _glass_window_backdrop():
         "‏MIHRAB_CLEAR_OVERLAY ليس لونًا شفّافًا (#RRGGBB00) — أزرارُ النظام كتلةٌ فوق الزجاج")
     overlay = {
         # قبل ‏`new BrowserWindow(options)`: تلي كتلةَ النوع مباشرةً (النصوصُ موصولة، فالموضعُ لا يُعرف إلّا بما يجاوره).
-        "شفّافةً عند الإنشاء": r"options\.transparent = true;\s*options\.backgroundColor = '#00000000';\s*\}\s*"
+        "شفّافةً عند الإنشاء": r"options\.backgroundColor = '#00000000';[^\n]*\n\s*\}\s*"
                                r"if \(mihrabBackdrop && typeof options\.titleBarOverlay === 'object'\) \{\s*"
                                r"options\.titleBarOverlay\.color = MIHRAB_CLEAR_OVERLAY;",
         "شفّافةً في كلّ تحديث (ومنه التعتيم)": r"color: mihrabClearOverlay\(win\) \? MIHRAB_CLEAR_OVERLAY : ",
@@ -746,10 +874,11 @@ def _glass_window_backdrop():
     assert not wrong, ("‏mihrabClearOverlay: الطبقةُ شفّافةٌ للزجاج، ولكلّ نافذةٍ على ويندوز غيرِ نافذة الوكلاء — خالف الجدولَ في "
                        "(ويندوز، زجاج، الوكلاء): " + "؛ ".join(f"{k} ⇐ {v}" for k, v in list(wrong.items())[:4]))
     # بعد كتلة الزجاج مباشرةً وقبل ‏setWin (أوّلِ ‏updateWindowControls) — النصوصُ موصولة، فالموضعُ بما يجاوره.
-    assert re.search(r"insertCSS\(mihrabBackdropCss\(mihrabBackdrop\)\); \}\);\s*\}\s*if \(config\.isSessionsWindow\) \{\s*"
+    assert re.search(r"\}, \(\) => \{[^}\n]*\}\);\s*\}\)\);\s*\}\s*\}\s*if \(config\.isSessionsWindow\) \{\s*"
                      r"mihrabOpaqueOverlayWindows\.add\(this\._win\);", wi), (
         "نافذةُ الوكلاء لا تُسجَّل في mihrabOpaqueOverlayWindows بعد إنشائها — طبقتُها تصير شفّافةً على ويندوز")
     _overlay_l2_table()
+    _backdrop_l2_table()
     assert "mihrabClearOverlay" not in texts["themeMainServiceImpl.ts"] and "mihrabOpaqueOverlayWindows" not in texts["themeMainServiceImpl.ts"], (
         "حفظُ الألوان يقرأ مجموعةَ الطبقة لا مجموعةَ الزجاج — نافذةٌ مُعتمةٌ تفقد لونَ خلفيّتها")
     assert ("return `:root { --mihrab-window-backdrop: ${mode}; } html, body { background: transparent !important; }`;" in wt), (
@@ -757,7 +886,7 @@ def _glass_window_backdrop():
     # ما قيس على البناء ويُصلَح في الرقعة نفسِها: (أ) حفظُ الألوان لا يعيد النافذةَ مُصمَتة، (ب) الشاشةُ الكاملةُ في ‏clear —
     # Electron يحاكيها فيقول ‏isFullScreen() ‏false فكان F11 يدخل ولا يخرج: الحالُ تُبدَأ عند الإنشاء، وتُحفَظ عند طلبها، وتُقرأ منها.
     assert "if (!mihrabBackdropWindows.has(window)) {" in patcher, "حفظُ الألوان (updateBackgroundColor) يعيد النافذةَ الشفّافةَ مُصمَتة"
-    fs_parts = {"تُبدَأ عند إنشاء نافذة clear": r"if \(mihrabBackdrop === 'clear'\) \{\\n\"\s*\"\t+this\.mihrabEmulatedFullScreen = false;",
+    fs_parts = {"تُبدَأ عند إنشاء نافذة clear على ويندوز وحده (ماك يعرف حالَه)": r"if \(mihrabBackdrop === 'clear' && isWindows\) \{\\n\"\s*\"\t+this\.mihrabEmulatedFullScreen = false;",
                 "تُحفَظ عند طلبها": r"if \(typeof this\.mihrabEmulatedFullScreen === 'boolean'\) \{\\n\"\s*\"\t+this\.mihrabEmulatedFullScreen = fullscreen;",
                 "تُقرأ منها": r"if \(typeof this\.mihrabEmulatedFullScreen === 'boolean'\) \{\\n\"\s*\"\t+return this\.mihrabEmulatedFullScreen;"}
     missing = [k for k, pat in fs_parts.items() if not re.search(pat, patcher)]
@@ -766,14 +895,34 @@ def _glass_window_backdrop():
     for ev, val in (("enter-full-screen", "true"), ("leave-full-screen", "false")):
         assert re.search(r"win\.on\('" + ev + r"', \(\) => \{ this\.mihrabEmulatedFullScreen = " + val + r"; \}\);", patcher), (
             f"حالُ الشاشة الكاملة لنافذة clear لا تُحفَظ من «{ev}» — شاشةٌ كاملةٌ من غير F11 تُبقيها قديمةً فيحتاج F11 ضغطتين")
-    # (ج) مراجعةُ الشيفرة: افتراضُ ‏window.systemColorTheme يتغيّر على ويندوز وحده (ماك ولينكس كالمنبع)، وفي الموضعين معًا.
-    assert patcher.count("isWindows ? 'auto' : 'default'") == 2 and "'auto'); //" not in patcher and "default: 'auto'," not in patcher, (
-        "افتراضُ window.systemColorTheme ‏auto خارج ويندوز أيضًا، أو في موضعٍ دون الآخر — حواراتُ ماك تتبع السمةَ لا النظام")
+    # ‏[MAC-02] والكتلةُ متّصلةٌ بترتيبها: الحالُ ومراقِباها داخل شرط ويندوز (ماك يعرف حالَه)، والإعلامُ خارجه لكلّ نظام —
+    # وإلّا بقيت صفحةُ ماك مُصمَتةً كما كانت قبل MAC-02 (مراجعةُ الاختبارات: نجا العطبان).
+    assert re.search(r"mihrabBackdropWindows\.add\(win\);\s*if \(mihrabBackdrop === 'clear' && isWindows\) \{\s*this\.mihrabEmulatedFullScreen = false;\s*(?://[^\n]*\s*)*"
+                     r"win\.on\('enter-full-screen', [^\n]*\n\s*win\.on\('leave-full-screen', [^\n]*\n\s*\}\s*win\.webContents\.on\('dom-ready', [^\n]*\n\s*if \(isMacintosh\) \{", wi), (
+        "بعد تسجيل النافذة ليس: حالُ الشاشة الكاملة ومراقِباها على ويندوز وحده، ثمّ إعلامُ الصفحة لكلّ نظام")
+    # وعلى ماك لونُها لونُ السمة حتّى تُرسم الواجهة (الإقلاعُ وكلُّ تحميل)، ثمّ شفّاف — وإلّا ظهرت لوحًا فارغًا فوق سطح المكتب (مراجعةُ التجربة).
+    assert re.search(r"if \(isMacintosh\) \{\s*(?://[^\n]*\s*)*const mihrabColour = \(colour: string\) => \{ if \(!win\.isDestroyed\(\)\) \{ win\.setBackgroundColor\(colour\); \} \};\s*"
+                     r"let mihrabLoads = 0;[^\n]*\n\s*const mihrabCover = \(\) => \{ mihrabLoads\+\+; mihrabColour\(this\.themeMainService\.getBackgroundColor\(\)\); \};\s*"
+                     r"win\.webContents\.on\('did-navigate', mihrabCover\);[^\n]*\n\s*win\.webContents\.on\('render-process-gone', mihrabCover\);\s*"
+                     r"this\._register\(this\.onDidSignalReady\(\(\) => \{\s*const load = mihrabLoads;[^\n]*\n\s*"
+                     r"win\.webContents\.executeJavaScript\('new Promise\(r => requestAnimationFrame\(\(\) => requestAnimationFrame\(\(\) => r\(0\)\)\)\)'\)\.then\(\(\) => \{\s*"
+                     r"if \(load === mihrabLoads\) \{\s*mihrabColour\('#00000000'\);\s*\}\s*\}, \(\) => \{[^}\n]*\}\);\s*\}\)\);\s*\}", wi), (
+        "ماك: النافذةُ ليست بلون السمة حتّى تُرسم الواجهة ثمّ شفّافة — لوحٌ فارغٌ لحظةَ الإقلاع، أو زجاجٌ لا يظهر")
+    # ولا يُبطله سطرٌ آخر: لا لونَ ولا مادّةَ يُكتبان في غير مواضعهما (مراجعةُ الاختبارات: نجا لونٌ يُكتب بعد الكتلة).
+    once = {"win.setBackgroundColor(": 1, ".setBackgroundColor(": 1, "mihrabColour(": 2, "mihrabLoads": 4, "options.backgroundColor =": 1, "options.vibrancy": 1,
+            "options.backgroundMaterial": 1, ".setVibrancy(": 0, ".setBackgroundMaterial(": 0, "delete options": 0, "Object.assign(options": 0}
+    extra = {k: wi.count(k) for k, n in once.items() if wi.count(k) != n}
+    assert not extra, f"windowImpl.ts: خلفيّةُ النافذة تُكتب في غير موضعها، فيُبطل سطرٌ ما قبله: {extra}"
+    # (ج) افتراضُ ‏window.systemColorTheme يتغيّر حيث زجاجُ النظام (ويندوز وماك ‏[MAC-02]) ولينكس كالمنبع، وفي الموضعين معًا:
+    # بدونه على ماك تضع المادّةُ الفاتحةُ غشاوةً رماديّةً على السمة الداكنة (قِيس).
+    assert patcher.count("isWindows || isMacintosh ? 'auto' : 'default'") == 2 and "'auto'); //" not in patcher and "default: 'auto'," not in patcher, (
+        "افتراضُ window.systemColorTheme ليس ‏auto على ويندوز وماك وحدهما، أو في موضعٍ دون الآخر — زجاجُ النظام بغير وضع السمة")
     # (د) مراجعةُ التجربة: تغييرُ النوع يسأل أن يُعاد التشغيل (relauncher)، وغيابُه افتراضُه — وإلّا غيّره المستخدمُ فلم يرَ شيئًا.
     rl = {"في قائمة المراقَبة": "'mihrab.appearance.windowBackdrop', // ",
           "بمراقِبٍ نصّيّ": "private readonly mihrabWindowBackdrop = new ChangeObserver('string');",
           "يُسأل عند تغيّره بافتراضه": "this.mihrabWindowBackdrop.handleChange(this.configurationService.getValue<string>('mihrab.appearance.windowBackdrop') ?? '"
                                      + setting["default"] + "')"}
+    rl["على ويندوز وماك"] = "processChanged(!isLinux && this.mihrabWindowBackdrop.handleChange("
     missing = [k for k, s in rl.items() if s not in patcher]
     assert not missing, f"تغييرُ نوع النافذة لا يسأل إعادةَ التشغيل: ليس {'، ولا '.join(missing)}"
     # والإعدادُ يُوجَد بالبحث بلا تشكيل — هو طريقُ العودة من «صافية».
