@@ -1,0 +1,163 @@
+[
+  {
+    "id": "br12-tas-upstream",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/translations/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --require-upstream --module extensions.language_pack_ar.translations.main_i18n_json",
+    "file": ".upstream/product.json",
+    "requires": ".upstream/product.json",
+    "old": "{\n  \"extensionAllowedBadgeProviders\": [",
+    "new": "{\n  \"tasConfig\": {\"endpoint\": \"https://example.invalid/tas\"},\n  \"extensionAllowedBadgeProviders\": [",
+    "expect": ".upstream/product.json يعرّف tasConfig",
+    "why": "[BR-12] هويّةُ VSCodium تحمل خدمةَ تجارب، والدمجُ يُبقيها."
+  },
+  {
+    "id": "br12-ms-arabic-letters",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/translations/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.translations.main_i18n_json",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "{\n \"  Source folder: {0} ({1})\":",
+    "new": "{\n \"_br12\": \"تُجلب من متجر مايكروسوفت\",\n \"  Source folder: {0} ({1})\":",
+    "expect": "ينسب إلى Microsoft خدمةً",
+    "why": "[BR-12] الاسمُ بحروفٍ عربيّة، وفي ملحقٍ لا في الحزمة."
+  },
+  {
+    "id": "br12-ms-ext-translation",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/translations/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.translations.main_i18n_json",
+    "file": "extensions/language-pack-ar/translations/extensions/image-preview.i18n.json",
+    "old": "\"contents\": {",
+    "new": "\"_br12\": \"من خدمة Microsoft\",\n  \"contents\": {",
+    "expect": "ينسب إلى Microsoft خدمةً",
+    "why": "[BR-12] ترجمةُ امتدادٍ لا تُفحص: الفحصُ يقرأ main.i18n.json وحده."
+  },
+  {
+    "id": "br12-experiments-one",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/translations/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.translations.main_i18n_json",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "\"workbench.enableExperiments\": \"يسمح بجلب التجارب من خدمة عبر الإنترنت. لا خدمة تجارب في محراب نفسه، فلا يُجلب شيء؛ وقد يقرأ هذا الإعداد امتدادٌ تثبّته.\"\n    },\n    \"vs/workbench/services/authentication",
+    "new": "\"workbench.enableExperiments\": \"جلب الميزات التجريبية للتشغيل من خدمة عبر الإنترنت.\"\n    },\n    \"vs/workbench/services/authentication",
+    "expect": "لا يقول «لا خدمة تجارب في محراب»",
+    "why": "[BR-12] نسختا المفتاح لا تتّفقان: إحدى الوحدتين لم تُصلَح."
+  },
+  {
+    "id": "br12-gallery-vague",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/translations/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.translations.main_i18n_json",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "يتحكم في سلوك التحديث التلقائي للإضافات. تُجلب التحديثات من سوق الامتدادات (Open VSX) عبر الإنترنت.",
+    "new": "يتحكم في سلوك التحديث التلقائي للإضافات. تُجلب التحديثات عبر الإنترنت.",
+    "expect": "لا يقول «(Open VSX)»",
+    "why": "[BR-12] الوصفُ لا يسمّي مصدرَه: لا يعرف المستخدمُ إلى أين يتّصل."
+  },
+  {
+    "id": "br12-market-ms",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/translations/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.translations.main_i18n_json",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "\"browseMarketplace\": \"تصفّح السوق\"",
+    "new": "\"browseMarketplace\": \"تصفح سوق Microsoft\"",
+    "expect": "ينسب إلى Microsoft خدمةً",
+    "why": "[BR-12] ترجمةٌ تزيد اسمًا ليس في الإنجليزيّة."
+  },
+  {
+    "id": "br12-market-openvsx",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/translations/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.translations.main_i18n_json",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "\"browseMarketplace\": \"تصفّح السوق\"",
+    "new": "\"browseMarketplace\": \"تصفّح سوق Open VSX\"",
+    "expect": "بلا اسمٍ",
+    "why": "[BR-12] السوقُ هنا ما يضبطه المستخدم (‏chat.plugins.marketplaces)، لا Open VSX."
+  },
+  {
+    "id": "br12-ms-service-back",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/translations/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.translations.main_i18n_json",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "تُنزَّل ملاحظات الإصدار من موقع محراب عبر الإنترنت.",
+    "new": "يتم تنزيل ملاحظات الإصدار من خدمة Microsoft عبر الإنترنت.",
+    "expect": "ينسب إلى Microsoft خدمةً",
+    "why": "[BR-12] نصُّ المنبع يعود: ملاحظاتُ الإصدار «من خدمة Microsoft»."
+  },
+  {
+    "id": "br12-notes-vague",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/translations/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.translations.main_i18n_json",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "تُنزَّل ملاحظات الإصدار من موقع محراب عبر الإنترنت.",
+    "new": "تُنزَّل ملاحظات الإصدار عبر الإنترنت.",
+    "expect": "لا يقول «من موقع محراب»",
+    "why": "[BR-12] الوصفُ لا يسمّي مصدرَه."
+  },
+  {
+    "id": "br12-update-no-github",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/translations/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.translations.main_i18n_json",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "وتُنزَّل من صفحة إصدارات محراب على GitHub؛",
+    "new": "وتُنزَّل منه؛",
+    "expect": "لا يقول «GitHub»",
+    "why": "[BR-12] نصفُ الحقيقة: التغذيةُ من الموقع والمثبِّتُ من GitHub."
+  },
+  {
+    "id": "br12-gallery-changed",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/translations/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.translations.main_i18n_json",
+    "file": "product-overrides/product.json",
+    "old": "\"serviceUrl\": \"https://open-vsx.org/vscode/gallery\"",
+    "new": "\"serviceUrl\": \"https://marketplace.example/vscode/gallery\"",
+    "expect": "ليس Open VSX",
+    "why": "[BR-12] تغيّر السوقُ والحزمةُ ما زالت تقول Open VSX."
+  },
+  {
+    "id": "br12-notes-moved",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/translations/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.translations.main_i18n_json",
+    "file": "product-overrides/product.json",
+    "old": "\"releaseNotesBaseUrl\": \"@@release_notes@@\",",
+    "new": "\"releaseNotesBaseUrl\": \"https://notes.example/\",",
+    "expect": "releaseNotesBaseUrl ليس رمزَ release_notes",
+    "why": "[BR-12] ملاحظاتُ الإصدار من مكانٍ آخر والحزمةُ تقول موقعَ محراب."
+  },
+  {
+    "id": "br12-tas-added",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/translations/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.translations.main_i18n_json",
+    "file": "product-overrides/product.json",
+    "old": "\"releaseNotesBaseUrl\": \"@@release_notes@@\",",
+    "new": "\"releaseNotesBaseUrl\": \"@@release_notes@@\",\n  \"tasConfig\": {\"endpoint\": \"https://example.invalid/tas\"},",
+    "expect": "يعرّف tasConfig",
+    "why": "[BR-12] خدمةُ تجارب تُضاف والحزمةُ تقول لا خدمة."
+  },
+  {
+    "id": "br12-update-shared",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/translations/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.translations.main_i18n_json",
+    "file": "product-overrides/product.json",
+    "old": "\"updateUrl\": null,",
+    "new": "\"updateUrl\": \"@@update_feed@@\",",
+    "expect": "لا أثرَ في ماك ولينكس",
+    "why": "[BR-12] المحدِّثُ في كلّ المنصّات والحزمةُ تقول ويندوز وحده."
+  },
+  {
+    "id": "br12-win-no-feed",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/translations/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.translations.main_i18n_json",
+    "file": "product-overrides/product.win32.json",
+    "old": "\"updateUrl\": \"@@update_feed@@\"",
+    "new": "\"updateUrl\": null",
+    "expect": "ليس تغذيةَ الموقع",
+    "why": "[BR-12] لا محدِّثَ في ويندوز والحزمةُ تقول يُسأل موقعُ محراب."
+  },
+  {
+    "id": "br12-urls-notes-moved",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/translations/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.translations.main_i18n_json",
+    "file": "urls.json",
+    "old": "\"release_notes\": \"@@site@@notes\"",
+    "new": "\"release_notes\": \"https://notes.example/\"",
+    "expect": "ليس على موقع محراب",
+    "why": "[BR-12] ملاحظاتُ الإصدار تُنقل عن الموقع والحزمةُ تقول موقعَ محراب."
+  }
+]

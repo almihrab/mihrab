@@ -3267,7 +3267,7 @@
       "hidden": "لا يظهر إدخال شريط الحالة أبداً.",
       "manual": "تعطيل البحث التلقائي عن التحديثات في الخلفية. التحديثات متاحة عند البحث عنها يدوياً.",
       "none": "تعطيل التحديثات.",
-      "showReleaseNotes": "عرض ملاحظات الإصدار بعد التحديث. يتم تنزيل ملاحظات الإصدار من خدمة Microsoft عبر الإنترنت.",
+      "showReleaseNotes": "عرض ملاحظات الإصدار بعد التحديث. تُنزَّل ملاحظات الإصدار من موقع محراب عبر الإنترنت.",
       "start": "البحث عن التحديثات عند البدء فقط. تعطيل فحصات التحديث التلقائية في الخلفية.",
       "statusBar": "التحكم بظهور إدخال شريط حالة التحديثات.",
       "titleBar": "التحكم بإدخال شريط العنوان التجريبي للتحديثات.",
@@ -3276,7 +3276,7 @@
       "titleBarDetailed": "يظهر إدخال شريط العنوان لحالات التقدم والتحديث القابلة للتنفيذ، لكن ليس للحالات الخاملة أو المُعطّلة.",
       "titleBarNone": "لا يظهر إدخال شريط العنوان أبداً.",
       "updateConfigurationTitle": "تحديث",
-      "updateMode": "اختر ما إذا كنت تريد تلقي تحديثات تلقائية. يتطلب إعادة تشغيل بعد التغيير. يتم جلب التحديثات من خدمة Microsoft عبر الإنترنت."
+      "updateMode": "اختر ما إذا كنت تريد تلقي تحديثات تلقائية. يتطلب إعادة تشغيل بعد التغيير. في ويندوز يُسأل موقع محراب عن التحديثات وتُنزَّل من صفحة إصدارات محراب على GitHub؛ ولا أثر لهذا الإعداد في ماك ولينكس."
     },
     "vs/platform/userDataProfile/common/userDataProfile": {
       "defaultProfile": "افتراضي"
@@ -7751,7 +7751,7 @@
     "vs/workbench/contrib/chat/browser/aiCustomization/pluginListWidget": {
       "backToInstalledPlugins": "العودة إلى الإضافات المثبّتة",
       "backToInstalledPluginsAriaLabel": "العودة إلى الإضافات المثبّتة",
-      "browseMarketplace": "تصفح سوق Microsoft",
+      "browseMarketplace": "تصفّح السوق",
       "browseToAdd": "تصفح السوق لاكتشاف وتثبيت الإضافات",
       "byPublisher": "بواسطة {0}",
       "collapsed": "مطوي",
@@ -11949,7 +11949,7 @@
       "miEmmetExpandAbbreviation": "Emmet: توسيع الاختصار"
     },
     "vs/workbench/contrib/experiments/browser/experiments.contribution": {
-      "workbench.enableExperiments": "جلب الميزات التجريبية للتشغيل من خدمة Microsoft عبر الإنترنت."
+      "workbench.enableExperiments": "يسمح بجلب التجارب من خدمة عبر الإنترنت. لا خدمة تجارب في محراب نفسه، فلا يُجلب شيء؛ وقد يقرأ هذا الإعداد امتدادٌ تثبّته."
     },
     "vs/workbench/contrib/extensions/browser/abstractRuntimeExtensionsEditor": {
       "copy id": "نسخ المعرّف ⁨({0})⁩",
@@ -12103,7 +12103,7 @@
       "extensions": "الإضافات",
       "extensions.affinity": "تكوين إضافة للتشغيل في عملية مضيف إضافات مختلفة.",
       "extensions.allowOpenInModalEditor": "يتحكم في ما إذا كانت الإضافات وخوادم MCP تُفتح في تراكب محرر نمطي.",
-      "extensions.autoUpdate": "يتحكم في سلوك التحديث التلقائي للإضافات. يتم جلب التحديثات من خدمة Microsoft عبر الإنترنت.",
+      "extensions.autoUpdate": "يتحكم في سلوك التحديث التلقائي للإضافات. تُجلب التحديثات من سوق الامتدادات (Open VSX) عبر الإنترنت.",
       "extensions.autoUpdate.enabled": "تنزيل وتثبيت التحديثات تلقائياً فقط للإضافات المُفعّلة.",
       "extensions.autoUpdate.false": "لا يتم تحديث الإضافات تلقائياً.",
       "extensions.autoUpdate.true": "تنزيل وتثبيت التحديثات تلقائياً لجميع الإضافات.",
@@ -12116,7 +12116,7 @@
       "extensions.supportUntrustedWorkspaces.version": "يُعيّن إصدار الإضافة الذي يُطبّق عليه التجاوز. إذا لم يُحدد، يُطبّق التجاوز بغض النظر عن إصدار الإضافة.",
       "extensions.supportVirtualWorkspaces": "تجاوز دعم الإضافة لمساحات العمل الافتراضية.",
       "extensions.verifySignature": "عند التفعيل، يتم التحقق من توقيع الإضافات قبل تثبيتها.",
-      "extensionsCheckUpdates": "عند التفعيل، يتم التحقق تلقائياً من تحديثات الإضافات. إذا كان هناك تحديث، تُعلّم الإضافة كقديمة في عرض الإضافات. يتم جلب التحديثات من خدمة Microsoft عبر الإنترنت.",
+      "extensionsCheckUpdates": "عند التفعيل، يتم التحقق تلقائياً من تحديثات الإضافات. إذا كان هناك تحديث، تُعلّم الإضافة كقديمة في عرض الإضافات. تُجلب التحديثات من سوق الامتدادات (Open VSX) عبر الإنترنت.",
       "extensionsCloseExtensionDetailsOnViewChange": "إذا تم التفعيل، يتم إغلاق المحررات التي تحتوي على تفاصيل الإضافة تلقائياً عند مغادرة عرض الإضافات.",
       "extensionsConfigurationTitle": "الإضافات",
       "extensionsDeferredStartupFinishedActivation": "عند التفعيل، يتم تفعيل الإضافات التي تُعلن عن حدث التفعيل 'onStartupFinished' بعد مهلة زمنية.",
@@ -19925,7 +19925,7 @@
       "activityWarningBadge.foreground": "لون مقدمة شارة نشاط التحذير"
     },
     "vs/workbench/services/assignment/common/assignmentService": {
-      "workbench.enableExperiments": "جلب الميزات التجريبية للتشغيل من خدمة Microsoft عبر الإنترنت."
+      "workbench.enableExperiments": "يسمح بجلب التجارب من خدمة عبر الإنترنت. لا خدمة تجارب في محراب نفسه، فلا يُجلب شيء؛ وقد يقرأ هذا الإعداد امتدادٌ تثبّته."
     },
     "vs/workbench/services/authentication/browser/authenticationExtensionsService": {
       "accessRequest": "منح الوصول إلى {1} لـ {0}... (1)",
