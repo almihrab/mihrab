@@ -12,8 +12,8 @@ import { createJournal, unusedLimits, verdict } from "./journal.mjs";
 import { collisionsIn, measuredIn, overlaps, spread, until } from "./app.mjs";
 import { LIMITS } from "./limits.mjs";
 import { arabicKeycodes, parseControls, run as command } from "./desktop.mjs";
-import r01 from "./r01-install.mjs";
-import r02, { answered, wrongOffer } from "./r02-first-open.mjs";
+import r01, { INSTALLING } from "./r01-install.mjs";
+import r02, { ANSWER, answered, wrongOffer } from "./r02-first-open.mjs";
 import r06 from "./r06-first-file.mjs";
 import m9 from "./m9-interaction.mjs";
 
@@ -227,4 +227,12 @@ test("جوابُ «نعم، افحص» يُعرف من نصوص محرابٍ ن�
   const plain = s => s.replace(/[\u064B-\u0652]/g, "");
   for (const s of [COPY.upToDate("1.2.3"), COPY.failed, COPY.available("1.2.4", "1.2.3")]) assert.ok(answered(plain(s)), s);
   for (const s of ["", COPY.ask]) assert.ok(!answered(plain(s)), s);
+  assert.equal(`الإشعارات${plain(COPY.upToDate("1.2.3"))}.monaco-list { background: red; }`.match(ANSWER)[0], "محرابك محدث (1.2.3)", "والسجلُّ يأخذ الجملةَ وحدها");
+});
+
+test("رحلةُ التثبيت تنتظر عنوانَ صفحة التثبيت كما يكتبه المرقِّعُ العربيّ", () => {
+  const src = readFileSync(join(ROOT, "build", "patch_installer_arabic.py"), "utf8");
+  const m = /\("WizardInstalling", "([^"]+)"\)/.exec(src);
+  assert.ok(m, "لا WizardInstalling في المرقِّع");
+  assert.equal(INSTALLING, m[1], "عنوانٌ آخر: الرحلةُ تنتظر شاشةً لا تظهر");
 });

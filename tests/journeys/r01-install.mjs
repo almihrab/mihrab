@@ -9,6 +9,9 @@ import { parseControls, run } from "./desktop.mjs";
 /** يكتب ويندوز زرَّي التأكيد بلغة واجهته، لا المثبّت. */
 const YES = /^(نعم|Yes)$/;
 
+/** عنوانُ صفحة التثبيت كما يكتبه المعالجُ العربيّ (‏WizardInstalling في build/patch_installer_arabic.py). */
+export const INSTALLING = "جارٍ التثبيت";
+
 const shown = { goal: "أن تعرف أنّ محرابًا يعمل", expect: "نافذةُ محراب مفتوحة، والواجهةُ عربيّةٌ من اليمين، بلا رسالة خطأ" };
 
 async function windowsSetup(step, { desktop, installer, installed }) {
@@ -48,7 +51,7 @@ async function windowsSetup(step, { desktop, installer, installed }) {
     ["ready", "جاهز للتثبيت", "أن تراجع ما اختارته", "ملخّصٌ بالعربيّة وزرُّ «تثبيت»"],
   ]) await step(id, { goal, expect }, async s => { s.did("«التالي»"); await press("التالي"); await page(title); });
   await step("installing", { goal: "أن تعرف أنّ التثبيت يمضي", expect: "شريطُ تقدّمٍ ووصفٌ بالعربيّة" }, async s => {
-    s.did("«تثبيت»"); await press("تثبيت"); await page("جاري التثبيت", 180000);
+    s.did("«تثبيت»"); await press("تثبيت"); await page(INSTALLING, 180000);
   });
   await step("finished", { goal: "أن تعرف أنّ التثبيت تمّ وما الخطوةُ التالية", expect: "رسالةُ اكتمالٍ تقول كيف تفتحه" }, () => page("اكتمل تثبيت محراب", 300000));
   await step("first-launch", { ...shown, goal: "أن تنهي المثبّتَ فيفتح محراب" }, async s => {
