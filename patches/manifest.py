@@ -124,6 +124,10 @@ APPLY_STEPS = [
     # حوله تعزله القاعدة 5. فالعزلُ (‏LRI…PDI) في الدالّة الواحدة التي تصوغ كلَّ تسمية، ومن يقارن التسميةَ بنصٍّ ينزعه أوّلًا.
     # يشغّلها `tests/apply/keybinding_labels.test.mjs`.
     ("diff", "patches/core/039-keybinding-label-isolate.patch", None),
+    # ‏040 ⇐ المقترح م-٦١ [RTL-7]: ما يُكتب في حقل بحث الإضافات أو الإعدادات يبدأ بعد عبارة الحقل بـ‎14‎ نقطة. المحرّرُ يحشو السطرَ
+    # اليمينيَّ بعرض شريط التمرير الرأسيّ (‏viewLine.ts) ولو كان مخفيًّا، وهو مخفيٌّ في هذا الحقل: فعرضُه
+    # نقطةٌ واحدة، لا صفر: المؤشّرُ في أوّل السطر يُرسَم في تلك الحشوة (‏cursorWidth: 1)، والصفرُ يخفيه (قِيس).
+    ("diff", "patches/core/040-search-field-rtl-inset.patch", None),
     ("patcher", "build/patch_welcome_rtl.py",
      "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts"),
     # ‏[SIGN-04] لوحُ الترحيب لا يطلب `announcements-extra.json` (شيفرةُ رقعة VSCodium ‏00-community-add-announcements)،
@@ -337,6 +341,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/037-window-controls-hover-outline.patch": PROPOSED_MICROSOFT,
     "patches/core/038-update-download-guard.patch": PROPOSED_VSCODIUM,
     "patches/core/039-keybinding-label-isolate.patch": PROPOSED_MICROSOFT,
+    "patches/core/040-search-field-rtl-inset.patch": PROPOSED_MICROSOFT,
 }
 
 # طبقة الأنماط (تُفحَص في L0/L2 لا L1):
@@ -607,6 +612,27 @@ UPSTREAM_CONTRACTS += [
      "حشوةُ قوائم الإعدادات متماثلة، فلا مكانَ محجوزًا للسهم يمينًا [RTL-6]"),
     ("src/vs/workbench/browser/media/style.css",
      "\ttop: 0;\n\tbottom: 0;\n\tright: 4px;\n\tmargin: auto;", "سهمُ القوائم المنسدلة يمينًا [RTL-6]"),
+]
+# ── حشوةُ السطر اليمينيّ [RTL-7] (رقعةُ 040): لو ربطها المنبعُ بظهور الشريط سقطت الرقعة.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/editor/browser/viewParts/viewLines/viewLine.ts",
+     "\t\t\tsb.appendString('px;padding-right:');\n\t\t\tsb.appendString(String(options.verticalScrollbarSize));",
+     "السطرُ اليمينيُّ محشوٌّ بعرض شريط التمرير ولو كان مخفيًّا [RTL-7]"),
+    ("src/vs/workbench/contrib/codeEditor/browser/suggestEnabledInput/suggestEnabledInput.ts",
+     "\t\tcursorWidth: 1,", "مؤشّرُ حقل البحث نقطةٌ، وبقدره الحشوةُ الباقية [RTL-7]"),
+]
+# ── قيمُ قوائم الإعدادات والشيفرةُ في وصفها باتّجاه محتواها [RTL-7] (القسم 53): لو أعاد المنبعُ تسميةَ عنصرٍ عاد النمطُ معكوسًا بصمت.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/workbench/contrib/preferences/browser/settingsWidgets.ts",
+     "const valueElement = DOM.append(rowElement, $('.setting-list-value'));\n\t\tconst siblingElement = DOM.append(rowElement, $('.setting-list-sibling'));",
+     "نمطُ الاستثناء وشرطُه في عنصريهما [RTL-7]"),
+    ("src/vs/workbench/contrib/preferences/browser/settingsWidgets.ts",
+     "const keyElement = DOM.append(rowElement, $('.setting-list-object-key'));\n\t\tconst valueElement = DOM.append(rowElement, $('.setting-list-object-value'));",
+     "المفتاحُ وقيمتُه في عنصريهما [RTL-7]"),
+    ("src/vs/workbench/contrib/preferences/browser/settingsTree.ts",
+     "renderedMarkdown.element.classList.add('setting-item-markdown');", "وصفُ الإعداد [RTL-7]"),
+    ("src/vs/workbench/contrib/preferences/browser/media/settingsEditor2.css",
+     ".monaco-select-box-dropdown-container > .select-box-details-pane > .select-box-description-markdown code {", "وصفُ خيار القائمة [RTL-7]"),
 ]
 # ── طبقاتُ التحديد والبحث في سمتَي محراب [THM-01] (‏gen_themes.py ‏EDITOR_LAYERS_*): حدودُها في L0 (‏editor_layers.py)
 # مبنيّةٌ على حقائق من المنبع، عقدٌ لكلٍّ منها. لو تغيّرت واحدةٌ لقاس الحارسُ ما لا يُرسَم:

@@ -2295,6 +2295,29 @@ index 7cdd823..a70185e 100644
  			default: false,
  		},
  	}
+diff --git a/src/vs/workbench/contrib/codeEditor/browser/suggestEnabledInput/suggestEnabledInput.ts b/src/vs/workbench/contrib/codeEditor/browser/suggestEnabledInput/suggestEnabledInput.ts
+index 6743d0e..8761ecb 100644
+--- a/src/vs/workbench/contrib/codeEditor/browser/suggestEnabledInput/suggestEnabledInput.ts
++++ b/src/vs/workbench/contrib/codeEditor/browser/suggestEnabledInput/suggestEnabledInput.ts
+@@ -39,6 +39,7 @@ import { ColorIdentifier, asCssVariable, asCssVariableWithDefault, inputBackgrou
+ import { MenuPreventer } from '../menuPreventer.js';
+ import { SelectionClipboardContributionID } from '../selectionClipboard.js';
+ import { getSimpleEditorOptions, setupSimpleEditorSelectionStyling } from '../simpleEditorOptions.js';
++import { FONT } from '../../../../../base/common/font.js';
+ 
+ export interface SuggestResultsProvider {
+ 	/**
+@@ -484,8 +485,8 @@ setupSimpleEditorSelectionStyling('.suggest-input-container');
+ 
+ function getSuggestEnabledInputOptions(ariaLabel?: string): IEditorOptions {
+ 	return {
+-		fontSize: 13,
+-		lineHeight: 20,
++		fontSize: FONT.sidebarSize,
++		lineHeight: FONT.sidebarSize20,
+ 		wordWrap: 'off',
+ 		scrollbar: { vertical: 'hidden', },
+ 		roundedSelection: false,
 diff --git a/src/vs/workbench/contrib/extensions/browser/extensionsViewlet.ts b/src/vs/workbench/contrib/extensions/browser/extensionsViewlet.ts
 index 7ddb915..bbf9d9f 100644
 --- a/src/vs/workbench/contrib/extensions/browser/extensionsViewlet.ts
