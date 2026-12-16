@@ -120,6 +120,10 @@ APPLY_STEPS = [
     # بلا Inno Setup يُعامَل أرشيفًا لا msi (لا ننشر msi). والمقترَحُ على VSCodium الفحصُ ومفتاحُه وحدَهما.
     # تعمل حيث `updateUrl` مضبوط: نسخةُ ويندوز المكتبيّة وحدها (‏product.win32.json) [UPD-02b]. يشغّلها `tests/apply/update_guard.test.mjs`.
     ("diff", "patches/core/038-update-download-guard.patch", None),
+    # ‏039 ⇐ المقترح م-٦٠ [RTL-8]: تسميةُ الاختصار في جملةٍ عربيّةٍ («بحث (⇧⌘F)») تنقلب رموزُها، لأنّها نصٌّ عاديٌّ بلا عنصرٍ
+    # حوله تعزله القاعدة 5. فالعزلُ (‏LRI…PDI) في الدالّة الواحدة التي تصوغ كلَّ تسمية، ومن يقارن التسميةَ بنصٍّ ينزعه أوّلًا.
+    # يشغّلها `tests/apply/keybinding_labels.test.mjs`.
+    ("diff", "patches/core/039-keybinding-label-isolate.patch", None),
     ("patcher", "build/patch_welcome_rtl.py",
      "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts"),
     # ‏[SIGN-04] لوحُ الترحيب لا يطلب `announcements-extra.json` (شيفرةُ رقعة VSCodium ‏00-community-add-announcements)،
@@ -332,6 +336,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/036-release-notes-source.patch": PROPOSED_MICROSOFT,
     "patches/core/037-window-controls-hover-outline.patch": PROPOSED_MICROSOFT,
     "patches/core/038-update-download-guard.patch": PROPOSED_VSCODIUM,
+    "patches/core/039-keybinding-label-isolate.patch": PROPOSED_MICROSOFT,
 }
 
 # طبقة الأنماط (تُفحَص في L0/L2 لا L1):
@@ -395,6 +400,8 @@ IDENTITY_UPSTREAM_TARGETS = (
 #     إلى LF** (‏CRLF يعطي بصمةً أخرى — قِيس الطرفان).
 REFERENCE_FILES = [
     "src/vs/base/common/strings.ts",
+    # ‏أرقامُ الأنظمة (‏OperatingSystem): يقابلها اختبارُ تسمية الاختصار ببديله [RTL-8].
+    "src/vs/base/common/platform.ts",
     # ‏أسماءُ الرموز المشتقّة بالاسم (‏register('dialog-error', 'error')): يقيس منها L0 أنّ لا اسمَ آخرَ يرسم حرفَ VS Code
     # تحت صنفٍ لا قاعدةَ له في القسم 35 من ورقة الهويّة [BR-07].
     "src/vs/base/common/codicons.ts",
