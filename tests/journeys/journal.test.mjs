@@ -8,12 +8,13 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createJournal, unusedLimits, verdict } from "./journal.mjs";
-import { until } from "./app.mjs";
+import { overlaps, spread, until } from "./app.mjs";
 import { LIMITS } from "./limits.mjs";
 import { arabicKeycodes, parseControls, run as command } from "./desktop.mjs";
 import r01 from "./r01-install.mjs";
 import r02, { wrongOffer } from "./r02-first-open.mjs";
 import r06 from "./r06-first-file.mjs";
+import m9 from "./m9-interaction.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, "upstream.json"), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();
@@ -103,8 +104,8 @@ test("أمرٌ خرج بغير الصفر خطأ، إلّا رمزًا مسمو�
 });
 
 test("ملفّاتُ الرحلات والمشغّلُ سليمةُ الصياغة قبل أن تبلغ العدّاء", () => {
-  for (const r of [r01, r02, r06]) assert.equal(typeof r, "function");
-  for (const [target, reasons] of Object.entries(LIMITS)) for (const [k, why] of Object.entries(reasons)) assert.ok(/^r\d\d\/[a-z-]+$/.test(k) && why, `${target} ${k}`);
+  for (const r of [r01, r02, r06, m9]) assert.equal(typeof r, "function");
+  for (const [target, reasons] of Object.entries(LIMITS)) for (const [k, why] of Object.entries(reasons)) assert.ok(/^(r\d\d|m\d)\/[a-z-]+$/.test(k) && why, `${target} ${k}`);
   const r = spawnSync(process.execPath, ["--check", fileURLToPath(new URL("run.mjs", import.meta.url))], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
   // ما لا يُشغَّل هنا يُشهَد على وصله: الحكمُ رمزُ الخروج، والفحصُ بعد كلّ خطوة، وصورةٌ لا يمنعها تطبيقٌ ميّت.
@@ -173,4 +174,31 @@ test("خبرُ الإصدار بعد القبول: لا يُقبل إلّا لأ
 test("عناصرُ المثبّت: علامةُ الاختصار & تُحذف، والمعطّلُ يُعرَف، والسطرُ الناقص يُهمَل", () => {
   assert.deepEqual(parseControls("TNewButton\tال&تالي\t10\t20\t0\r\nناقص\nTNewButton\t&تثبيت\t1\t2\t1"), [
     { cls: "TNewButton", text: "التالي", x: "10", y: "20", on: false }, { cls: "TNewButton", text: "تثبيت", x: "1", y: "2", on: true }]);
+});
+
+test("لقطاتُ الحركة ملفّاتٌ بزمنها، وحركةٌ بلا لقطةٍ تُفشل خطوتَها، والقياسُ في ملفٍّ منفصلٍ لا يُفشل", async t => {
+  const { j, out, read, results } = await record(t, j => j.journey("m9", async step => {
+    await step("a", T, async s => { s.film("open", [{ ms: 5, data: Buffer.from("صورة") }]); await s.shot(); s.measure({ overlaps: ["تراكب"] }); });
+    await step("b", T, s => s.film("open", []));
+  }));
+  assert.deepEqual(results, ["m9/a:pass", "m9/b:fail"]);
+  assert.deepEqual(j.steps[0].films, [{ name: "open", frames: [{ file: "shots/m9-01-a-open-f01.jpg", ms: 5 }] }]);
+  assert.equal(readFileSync(join(out, "shots/m9-01-a-open-f01.jpg"), "utf8"), "صورة");
+  assert.match(j.steps[1].reason, /لا لقطةَ لحركة «open»/);
+  assert.deepEqual(read("measured.json").steps, [{ journey: "m9", n: 1, id: "a", shot: 1, overlaps: ["تراكب"] }]);
+  assert.ok(!JSON.stringify(read("journey.json")).includes("تراكب"));
+});
+
+test("التراكب: أيقونةٌ فوق نصٍّ تُذكر بقدرها، والملامسةُ وما بداخل الشيء لا يُذكران", () => {
+  const text = { name: "«البحث»", box: [100, 0, 200, 20], id: 1, of: [9] };
+  assert.deepEqual(overlaps([text, { name: "codicon-filter", box: [180, 2, 196, 18], id: 2, of: [9] }]), ["«البحث» × codicon-filter (16×16)"]);
+  assert.deepEqual(overlaps([text, { name: "codicon-filter", box: [199, 2, 215, 18], id: 2, of: [9] }]), []);
+  assert.deepEqual(overlaps([text, { name: "codicon-filter", box: [180, 19, 196, 35], id: 2, of: [9] }]), []);
+  assert.deepEqual(overlaps([text, { name: "زرّ", box: [90, 0, 210, 20], id: 2, of: [1, 9] }]), []);
+  assert.deepEqual(overlaps([{ name: "زرّ", box: [90, 0, 210, 20], id: 2, of: [1, 9] }, text]), []);
+});
+
+test("لقطاتٌ متباعدة: فيها الأولى والأخيرة، وما قلّ يبقى كلُّه", () => {
+  assert.deepEqual(spread([...Array(21).keys()], 5), [0, 5, 10, 15, 20]);
+  assert.deepEqual(spread([1, 2], 5), [1, 2]);
 });

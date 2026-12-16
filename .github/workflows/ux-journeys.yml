@@ -2,6 +2,7 @@
 # يُشغَّل قبل نشر الإصدار برقم تشغيلة البناء:  gh workflow run ux-journeys.yml -f run_id=<رقم>
 name: رحلات المستخدم
 on:
+  push: { branches: [uxj/dev] }
   workflow_dispatch:
     inputs:
       run_id:
@@ -10,7 +11,7 @@ on:
         type: string
       journeys:
         description: الرحلات، مفصولةً بفاصلة، وأوّلُها r01 لأنّها تثبّت محرابًا
-        default: r01,r02,r06
+        default: r01,r02,r06,m9
         type: string
 permissions:
   contents: read
@@ -32,8 +33,8 @@ jobs:
       run:
         shell: bash
     env:
-      RUN_ID: ${{ inputs.run_id }}
-      JOURNEYS: ${{ inputs.journeys }}
+      RUN_ID: 49615236291
+      JOURNEYS: r01,m9
     steps:
       - uses: actions/checkout@v4
         with:

@@ -12,8 +12,9 @@ import { LIMITS } from "./limits.mjs";
 import r01 from "./r01-install.mjs";
 import r02 from "./r02-first-open.mjs";
 import r06 from "./r06-first-file.mjs";
+import m9 from "./m9-interaction.mjs";
 
-const JOURNEYS = { r01, r02, r06 };
+const JOURNEYS = { r01, r02, r06, m9 };
 const TARGETS = {
   "win-x64-setup": { os: "win", installed: "C:\\Users\\uxuser\\AppData\\Local\\Programs\\Mihrab\\Mihrab.exe" },
   "mac-arm64": { os: "mac", installed: "/Applications/محراب.app" },

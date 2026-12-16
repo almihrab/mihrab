@@ -4,7 +4,7 @@ import { CDP, sleep } from "./harness.mjs";
 
 export const PORT = 9555;
 const MODS = { alt: 1, ctrl: 2, cmd: 4, shift: 8 };
-const KEYS = { enter: [13, "Enter"], end: [35, "End"] };
+const KEYS = { enter: [13, "Enter"], end: [35, "End"], home: [36, "Home"], escape: [27, "Escape"], backspace: [8, "Backspace"], ",": [188, "Comma"] };
 
 /** دالّةٌ تُحقن في كلّ سؤال: العناصرُ الظاهرةُ التي تطابق المحدِّد، وفيها النصّ. التشكيلُ والعوازلُ لا تدخل في المقارنة. */
 const FIND = `const clean = s => (s || "").replace(/[\\u064B-\\u0652\\u200B\\u200E\\u200F\\u2066-\\u2069]/g, "").replace(/\\s+/g, " ").trim();
@@ -15,6 +15,54 @@ const find = (sel, text, exact) => [...document.querySelectorAll(sel)].filter(e 
 });`;
 const ask = body => `(() => { ${FIND} ${body} })()`;
 const args = (sel, text, exact = false) => `${JSON.stringify(sel)}, ${JSON.stringify(text ?? "")}, ${exact}`;
+
+/**
+ * ما تقاطع من النصوص والأيقونات ⇒ ‏`["«البحث» × codicon-filter (16×18)"]`. وحافّتان تتلامسان ليستا تقاطعًا.
+ * تُحقن في الصفحة بنصّها، فلا تستعمل شيئًا من خارجها.
+ * @param {{ name: string, box: number[], of: number[] }[]} items ‏`box` ‏[x1, y1, x2, y2]، و`of` العناصرُ التي تحويه: الأيقونةُ لا تتقاطع مع ما بداخلها.
+ */
+export function overlaps(items, slack = 2) {
+  const found = [];
+  for (const [i, a] of items.entries()) for (const b of items.slice(i + 1)) {
+    const w = Math.min(a.box[2], b.box[2]) - Math.max(a.box[0], b.box[0]), h = Math.min(a.box[3], b.box[3]) - Math.max(a.box[1], b.box[1]);
+    if (w > slack && h > slack && !a.of.includes(b.id) && !b.of.includes(a.id)) found.push(`${a.name} × ${b.name} (${Math.round(w)}×${Math.round(h)})`);
+  }
+  return found;
+}
+
+/** لقطاتٌ متباعدةٌ بالتساوي، فيها الأولى والأخيرة. */
+export function spread(frames, n) {
+  if (frames.length <= n) return frames;
+  return Array.from({ length: n }, (_, i) => frames[Math.round(i * (frames.length - 1) / (n - 1))]);
+}
+
+/** يجمع النصوصَ والأيقوناتِ الظاهرةَ داخل `root`، مقصوصةً بما يقصّها، لتقيسها `overlaps`. */
+const BOXES = `const boxes = root => {
+  const ids = new Map(), id = e => ids.get(e) ?? (ids.set(e, ids.size + 1), ids.size);
+  const up = e => { const a = []; for (; e && e !== root.parentElement; e = e.parentElement) a.push(e); return a; };
+  const seen = e => up(e).every(x => { const c = getComputedStyle(x); return c.visibility !== "hidden" && c.display !== "none" && +c.opacity > 0.05; });
+  const clip = (r, e) => {
+    let b = [r.left, r.top, r.right, r.bottom];
+    for (const x of up(e)) if (getComputedStyle(x).overflow !== "visible") { const c = x.getBoundingClientRect(); b = [Math.max(b[0], c.left), Math.max(b[1], c.top), Math.min(b[2], c.right), Math.min(b[3], c.bottom)]; }
+    return b;
+  };
+  const out = [], add = (name, r, e) => { const box = clip(r, e); if (box[2] - box[0] > 1 && box[3] - box[1] > 1 && seen(e)) out.push({ name, box, id: id(e), of: up(e).map(id) }); };
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let t; (t = walk.nextNode());) {
+    if (!clean(t.data)) continue;
+    const r = document.createRange(); r.selectNodeContents(t); add("«" + clean(t.data).slice(0, 40) + "»", r.getBoundingClientRect(), t.parentElement);
+  }
+  for (const e of root.querySelectorAll("[class*='codicon-'], img, svg")) add([...e.classList].find(c => c.startsWith("codicon-")) ?? e.tagName.toLowerCase(), e.getBoundingClientRect(), e);
+  // نصُّ الحقل ليس في DOM: يُقاس بخطّه ويوضع حيث يبدأ.
+  for (const e of root.querySelectorAll("input, textarea")) {
+    const text = e.value || e.placeholder, c = getComputedStyle(e), r = e.getBoundingClientRect();
+    if (!text || r.width < 20) continue;
+    const g = document.createElement("canvas").getContext("2d"); g.font = c.font;
+    const l = r.left + parseFloat(c.paddingLeft) + parseFloat(c.borderLeftWidth), end = r.right - parseFloat(c.paddingRight) - parseFloat(c.borderRightWidth), w = Math.min(g.measureText(text).width, end - l), rtl = c.direction === "rtl";
+    add("حقل «" + clean(text).slice(0, 40) + "»", { left: rtl ? end - w : l, right: rtl ? end : l + w, top: r.top, bottom: r.bottom }, e);
+  }
+  return out;
+};`;
 
 export async function until(what, probe, ms = 15000, every = 250) {
   const end = Date.now() + ms;
@@ -54,7 +102,7 @@ export class App {
   }
   /** يُبعد المؤشّرَ قبل الصورة إلى حدّ النافذة: تلميحُ ما تحته يغطّي المحتوى. ولا يُبعَد عن قائمةٍ مفتوحة. */
   async rest() {
-    if (this.menuOpen) return;
+    if (this.menuOpen || this.hovering) return;
     const [x, y] = await this.cdp.evaluate("[innerWidth / 2, innerHeight - 2]");
     await this.cdp.cmd("Input.dispatchMouseEvent", { type: "mouseMoved", x, y }); await sleep(500);
   }
@@ -69,11 +117,58 @@ export class App {
     await this.clickAt(...at);
   }
   async clickAt(x, y) {
+    this.hovering = false;
     const ev = (type, extra) => this.cdp.cmd("Input.dispatchMouseEvent", { type, x, y, ...extra });
     await ev("mouseMoved"); await sleep(80);
     await ev("mousePressed", { button: "left", clickCount: 1 });
     await ev("mouseReleased", { button: "left", clickCount: 1 });
     await sleep(250);
+  }
+  /** النصوصُ والأيقوناتُ المتقاطعةُ داخل كلّ ما يطابق `root`. قراءةٌ لا تغيّر شيئًا. */
+  collisions(root) {
+    return this.cdp.evaluate(ask(`${BOXES} const overlaps = ${overlaps}; return find(${args(root)}).flatMap(r => overlaps(boxes(r)))`));
+  }
+  /** مراكزُ كلّ ما يطابق، بأسمائها. */
+  places(sel) {
+    return this.cdp.evaluate(ask(`return find(${args(sel)}).map(e => { const r = e.getBoundingClientRect(); return { name: clean(e.getAttribute("aria-label") || e.textContent).slice(0, 60), x: r.x + r.width / 2, y: r.y + r.height / 2, box: [r.left, r.top, r.right, r.bottom].map(Math.round) }; })`));
+  }
+  /**
+   * يقف بالمؤشّر على الموضع حتى يظهر ما يظهر، ويبقى عليه في الصورة ⇒ التلميحُ ونصُّه: أخارجٌ عن النافذة؟ أيغطّي ما تحته؟
+   * يُبعَد المؤشّرُ أوّلًا، فكلُّ تلميحٍ يبدأ من جديد.
+   */
+  async hover({ x, y, box }) {
+    const move = (x, y) => this.cdp.cmd("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+    this.hovering = false; await this.rest();
+    for (const d of [6, 3, 0]) { await move(x + d, y); await sleep(40); }
+    this.hovering = true; await sleep(1500);
+    return this.cdp.evaluate(ask(`const t = find(".monaco-hover, .workbench-hover")[0]; if (!t) return { tip: "" };
+      const r = t.getBoundingClientRect(), b = ${JSON.stringify(box)}, over = (a, b, c, d) => Math.max(0, Math.min(b, d) - Math.max(a, c));
+      return { tip: clean(t.textContent).slice(0, 200), box: [r.left, r.top, r.right, r.bottom].map(Math.round),
+        outside: r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight, covers: over(r.left, r.right, b[0], b[2]) * over(r.top, r.bottom, b[1], b[3]) > 4 }`));
+  }
+  async drag(from, to) {
+    this.hovering = false;
+    const ev = (type, [x, y], extra) => this.cdp.cmd("Input.dispatchMouseEvent", { type, x, y, button: "left", ...extra });
+    await this.cdp.cmd("Input.dispatchMouseEvent", { type: "mouseMoved", x: from[0], y: from[1] }); await sleep(400);
+    await ev("mousePressed", from, { buttons: 1, clickCount: 1 });
+    for (let i = 1; i <= 12; i++) { await ev("mouseMoved", [from[0] + (to[0] - from[0]) * i / 12, from[1] + (to[1] - from[1]) * i / 12], { buttons: 1 }); await sleep(30); }
+    await ev("mouseReleased", to, { clickCount: 1 });
+  }
+  /** يصوّر ما ترسمه النافذةُ أثناء `act` وبعده ⇒ لقطاتٌ بزمنها. صورةُ النظام أبطأُ من الحركة، فهذه من داخل النافذة. */
+  async film(act, { after = 900, most = 8 } = {}) {
+    const frames = [], ws = this.cdp.ws, t = Date.now();
+    const on = e => {
+      const m = JSON.parse(e.data);
+      if (m.method !== "Page.screencastFrame") return;
+      frames.push({ ms: Date.now() - t, data: Buffer.from(m.params.data, "base64") });
+      this.cdp.cmd("Page.screencastFrameAck", { sessionId: m.params.sessionId }).catch(() => {});
+    };
+    ws.addEventListener("message", on);
+    try {
+      await this.cdp.cmd("Page.startScreencast", { format: "jpeg", quality: 80 }); await sleep(300);
+      await act(); await sleep(after);
+    } finally { ws.removeEventListener("message", on); await this.cdp.cmd("Page.stopScreencast").catch(() => {}); }
+    return spread(frames, most);
   }
   /** ‏`press("ctrl+s")`؛ و`mod` يصير cmd على ماك وctrl على غيره. */
   async press(combo) {
@@ -91,6 +186,17 @@ export class App {
       if (line) await this.cdp.cmd("Input.insertText", { text: line });
       await sleep(120);
     }
+  }
+  /** يكتب حرفًا حرفًا كما تكتب اليد، فيمرّ كلُّ حرفٍ بمعالجة المفاتيح وبما يتغيّر أثناء الكتابة. */
+  async typeKeys(text) {
+    for (const c of text) {
+      await this.cdp.cmd("Input.dispatchKeyEvent", { type: "keyDown", key: c, text: c, unmodifiedText: c }); await this.cdp.cmd("Input.dispatchKeyEvent", { type: "keyUp", key: c });
+      await sleep(15);
+    }
+  }
+  /** ما في الحقل الذي فيه المؤشّر: حقلٌ عاديّ، أو محرّرٌ صغير. */
+  focused() {
+    return this.cdp.evaluate(ask(`const a = document.activeElement; return clean(a?.value || a?.closest(".monaco-editor")?.querySelector(".view-lines")?.textContent)`));
   }
   /** نصُّ المحرّر المعروض سطرًا سطرًا، بترتيب موضعه لا بترتيبه في DOM. */
   editorText() {
