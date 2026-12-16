@@ -589,6 +589,9 @@ UPSTREAM_CONTRACTS += [
      ".settings-editor > .settings-header > .search-container > .search-container-widgets {\n\tdisplay: flex;\n"
      "\talign-items: center;\n\tposition: absolute;\n\ttop: 0;\n\tright: 0;\n\theight: 100%;\n\tmargin-right: 1px;",
      "أيقوناتُ بحث الإعدادات وعدّادُه يمينًا [RTL-6]"),
+    ("src/vs/workbench/contrib/preferences/browser/media/settingsEditor2.css",
+     ".settings-editor > .settings-header > .search-container > .search-container-widgets > .settings-count-widget {\n\tmargin-right: 3px;",
+     "فسحةُ عدد النتائج عن أيقوناته يمينًا [RTL-6]"),
     ("src/vs/workbench/contrib/preferences/browser/settingsEditor2.ts",
      "const monacoWidth = innerWidth - 10 - this.controlsElement.clientWidth - 12;",
      "حقلُ بحث الإعدادات أضيقُ بقدر أيقوناته وعدّاده [RTL-6]"),

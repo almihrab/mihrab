@@ -10,6 +10,26 @@
     "why": "[RTL-6] المنبعُ يوسّع الحقلَ فيدخل النصُّ تحت الأيقونتين يسارًا، ولا يُراجَع القسم."
   },
   {
+    "id": "rtl6-padding-contract-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "\"حشوةُ قوائم الإعدادات متماثلة، فلا مكانَ محجوزًا للسهم يمينًا [RTL-6]\"",
+    "new": "\"حشوةُ قوائم الإعدادات متماثلة\"",
+    "expect": "padding: 2px 6px;",
+    "why": "[RTL-6] عقدٌ آخرُ على الملفّ نفسِه يُخفي سقوطَ عقد الحشوة."
+  },
+  {
+    "id": "rtl6-aux-window-missed",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "html[dir=\"rtl\"] .monaco-workbench .settings-editor > .settings-body .select-container::after",
+    "new": ".monaco-workbench[dir=\"rtl\"] .settings-editor > .settings-body .select-container::after",
+    "expect": "select-container::after",
+    "why": "[RTL-6] القاعدةُ لا تصل إلى الإعدادات في نافذةٍ مساعدة: حاويتُها بلا dir."
+  },
+  {
     "id": "rtl6-count-margin-outside",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
@@ -30,12 +50,22 @@
     "why": "[RTL-6] أيقونتا بحث الإضافات تعودان فوق ما يُكتب."
   },
   {
+    "id": "rtl6-field-forced-ltr",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".settings-body .select-container::after {\n\tright: auto;\n\tleft: 4px;\n}",
+    "new": ".settings-body .select-container::after {\n\tright: auto;\n\tleft: 4px;\n}\nhtml[dir=\"rtl\"] .settings-header > .search-container {\n\tdirection: ltr;\n}",
+    "expect": "قاعدةٌ أخرى تمسّ الجهةَ",
+    "why": "[RTL-6] فرضُ اليسار على الحقل يعيد الأيقونات فوق أوّله."
+  },
+  {
     "id": "rtl6-second-rule",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
     "file": "patches/mihrab-rtl.css",
     "old": ".extensions-search-actions-container {\n\tright: auto;\n\tleft: 0;\n}",
-    "new": ".extensions-search-actions-container {\n\tright: auto;\n\tleft: 0;\n}\n.monaco-workbench[dir=\"rtl\"] .extensions-search-actions-container {\n\tinset-inline-start: 0;\n}",
+    "new": ".extensions-search-actions-container {\n\tright: auto;\n\tleft: 0;\n}\nhtml[dir=\"rtl\"] .monaco-workbench .extensions-search-actions-container {\n\tinset-inline-start: 0;\n}",
     "expect": "قاعدةٌ أخرى تمسّ الجهةَ",
     "why": "[RTL-6] قاعدةٌ أعمُّ تعيد الأيقونتين إلى أوّل الحقل."
   },
