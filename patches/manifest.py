@@ -139,6 +139,9 @@ APPLY_STEPS = [
     # تبنيها من الاسم الطويل، وهو «محراب»، فيرمي `fetch` و`http.request` قبل أن يخرج الطلب (ترويسةُ HTTP لا تقبل إلّا
     # ‏Latin-1). فلا تُنزَّل مخطّطاتُ JSON أبدًا. مرقِّعٌ لا رقعة: الاسمُ يُقرأ من product-overrides، ورُقَعُ patches/core/ لا تحمله.
     ("patcher", "build/patch_ascii_user_agent.py", "."),
+    # ‏[BR-13] واجهةُ التحديث تسمّي المنتجَ «محراب» لا «Mihrab»: فئةُ أوامرها الخمسة وشاراتُها وتلميحُها من `nameShort`
+    # اللاتينيّ (يلزم لاتينيًّا للمسارات والترويسة). مرقِّعٌ لا رقعة، والقاعدةُ مقترحةٌ على المنبع (م-٦٢): نصُّ الواجهة من nameLong.
+    ("patcher", "build/patch_update_name.py", "."),
     # ‏[NPM-01] إعدادُ ‏`npm.fetchOnlinePackageInfo` يوقف كلَّ ما يتّصل بسجلّ npm من package.json: في المنبع يبقى البحثُ
     # في السجلّ و‏`npm view` متى وُجد npm على الجهاز أيًّا كان الإعداد (قِيس على محراب 1.143.18337). وافتراضُه false في قشرة محراب،
     # ومجلّدٌ غيرُ موثوقٍ لا يعيده (‏restrictedConfigurations في extensions/npm/package.json).
@@ -258,6 +261,7 @@ ROOT_PATCHER_FILES_ATTR = {
     "patch_policy_links.py": "FILES",
     "patch_welcome_announcements.py": "FILES",
     "patch_ascii_user_agent.py": "FILES",
+    "patch_update_name.py": "FILES",
     "patch_npm_online_info.py": "FILES",
     "patch_floating_gap.py": "FILES",
     "patch_activitybar_card.py": "FILES",

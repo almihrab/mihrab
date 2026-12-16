@@ -1,0 +1,102 @@
+[
+  {
+    "id": "br13-supp-restart",
+    "guardFile": "tests/static/test_update_name.py",
+    "guard": "python tests/static/test_update_name.py",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "\"Restarting {0}\": \"جارٍ إعادة تشغيل {0}\",",
+    "new": "",
+    "expect": "«Restarting {0}» مترجَمٌ عربيّةً",
+    "why": "[BR-13] «Restarting محراب»: نصٌّ إنجليزيٌّ بالاسم العربيّ."
+  },
+  {
+    "id": "br13-badges-short",
+    "guardFile": "tests/static/test_update_name.py",
+    "guard": "python tests/static/test_update_name.py",
+    "file": "build/patch_update_name.py",
+    "old": "\", \" + MARK + \"this.productService.nameLong));\")]",
+    "new": "\", \" + MARK + \"this.productService.nameShort));\")]",
+    "expect": "لا ‏nameShort إلّا original الفئة",
+    "why": "[BR-13] الشاراتُ تبقى «Mihrab» والوسمُ يقول رُقِّعت."
+  },
+  {
+    "id": "br13-count-off",
+    "guardFile": "tests/static/test_update_name.py",
+    "guard": "python tests/static/test_update_name.py",
+    "file": "build/patch_update_name.py",
+    "old": "\"category: { value: product.nameShort, original: product.nameShort }\", 5,",
+    "new": "\"category: { value: product.nameShort, original: product.nameShort }\", 4,",
+    "expect": "update.contribution.ts طُبِّق",
+    "why": "[BR-13] العددُ المنتظَر لا يطابق المنبع: يجب أن يفشل لا أن يُرقِّع بعضَه."
+  },
+  {
+    "id": "br13-half-ok",
+    "guardFile": "tests/static/test_update_name.py",
+    "guard": "python tests/static/test_update_name.py",
+    "file": "build/patch_update_name.py",
+    "old": "        if olds or marks != want or news != want:",
+    "new": "        if marks != want or news != want:",
+    "expect": "نصفُ ترقيع: الوسمُ بعدده والقديمُ باقٍ",
+    "why": "[BR-13] الوسمُ بعدده وموضعٌ قديمٌ باقٍ يمرّ مرقَّعًا."
+  },
+  {
+    "id": "br13-marks-extra",
+    "guardFile": "tests/static/test_update_name.py",
+    "guard": "python tests/static/test_update_name.py",
+    "file": "build/patch_update_name.py",
+    "old": "        if olds or marks != want or news != want:",
+    "new": "        if olds or news != want:",
+    "expect": "نصفُ ترقيع: وسمٌ زائدٌ بلا موضع",
+    "why": "[BR-13] وسمٌ زائدٌ يمرّ مرقَّعًا."
+  },
+  {
+    "id": "br13-no-mark",
+    "guardFile": "tests/static/test_update_name.py",
+    "guard": "python tests/static/test_update_name.py",
+    "file": "build/patch_update_name.py",
+    "old": "MARK = \"/* mihrab-update-name */ \"",
+    "new": "MARK = \"\"",
+    "expect": "update.contribution.ts طُبِّق",
+    "why": "[BR-13] بلا وسمٍ لا يُعرف المرقَّعُ سلفًا."
+  },
+  {
+    "id": "br13-original-too",
+    "guardFile": "tests/static/test_update_name.py",
+    "guard": "python tests/static/test_update_name.py",
+    "file": "build/patch_update_name.py",
+    "old": "product.nameLong, original: product.nameShort }\")]",
+    "new": "product.nameLong, original: product.nameLong }\")]",
+    "expect": "original الفئة باقٍ قصيرًا للبحث",
+    "why": "[BR-13] البحثُ بالإنجليزيّة «Mihrab: Check for Updates» يضيع."
+  },
+  {
+    "id": "br13-tooltip-missed",
+    "guardFile": "tests/static/test_update_name.py",
+    "guard": "python tests/static/test_update_name.py",
+    "file": "build/patch_update_name.py",
+    "old": "(\"\\\"Restarting {0}\\\", this.productService.nameShort), update);\", 1,",
+    "new": "(\"\\\"Restarting {0}\\\", this.productService.nameShortX), update);\", 0,",
+    "expect": "لا ‏nameShort إلّا original الفئة",
+    "why": "[BR-13] «إعادة تشغيل Mihrab» تفلت من الرقعة."
+  },
+  {
+    "id": "br13-ar-download-order",
+    "guardFile": "tests/static/test_update_name.py",
+    "guard": "python tests/static/test_update_name.py",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "\"downloading\": \"جارٍ تنزيل تحديث {0}...\"",
+    "new": "\"downloading\": \"جارٍ تنزيل {0} تحديث...\"",
+    "expect": "‏downloading:",
+    "why": "[BR-13] «جارٍ تنزيل محراب تحديث...»: ترتيبٌ لا يستقيم بالاسم."
+  },
+  {
+    "id": "br13-ar-lam-space",
+    "guardFile": "tests/static/test_update_name.py",
+    "guard": "python tests/static/test_update_name.py",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "\"update service disabled\": \"التحديثات معطّلة لأنك تشغّل {0} المثبَّت للمستخدم كمسؤول.\"",
+    "new": "\"update service disabled\": \"التحديثات معطّلة لأنك تشغّل تثبيت المستخدم لـ {0} كمسؤول.\"",
+    "expect": "لا «لـ {0}» بفراغٍ",
+    "why": "[BR-13] «لـ محراب» بفراغٍ بعد اللام."
+  }
+]

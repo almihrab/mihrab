@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
-"""L0-ماك: مكانُ إشارات المرور في شريط العنوان على ماك [MAC-01] — الشيفرةُ تُشغَّل بحالاتها، والأنماطُ بقيمها.
+"""L0-ماك: مكانُ إشارات المرور في شريط العنوان على ماك [MAC-01] — الشيفرةُ المرقَّعة تُشغَّل بحالاتها.
 
-يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
+يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد. وحارسُ قواعد شريط ماك في ورقة الاتّجاه موضوعُه تلك الورقة،
+فانتقل إلى patches/mihrab_rtl_css.py [TST-04].
 """
 import json
 import os
@@ -11,7 +12,6 @@ import subprocess
 import sys
 import tempfile
 
-from lint_checks._css import _css_decls, _css_rules_in_context, _split_selector_list, _strip_css_comments
 from lint_checks.core import ROOT, _read, check
 
 _REL = "src/vs/workbench/browser/parts/titlebar/titlebarPart.ts"
@@ -75,47 +75,3 @@ def _mac_traffic_lights_side():
     assert not wrong, "مكانُ إشارات المرور: " + " · ".join(wrong[:3])
 
 
-@check("ورقةُ الاتّجاه على ماك: شريطُ الأدوات داخل النافذة بعد إشارات المرور، والحبّةُ تنقلب حين تكون يمينًا",
-       subject="patches/mihrab-rtl.css", reads=["patches/mihrab-glass.css"])
-def _mac_traffic_lights_css():
-    flat = lambda x: " ".join(x.split())
-    bar = " .part.titlebar > .titlebar-container"
-    # ‏`html[dir]` لا اتّجاهُ المنضدة: النافذةُ المساعدة لا تحمله (مراجعةُ الشيفرة).
-    plain = 'html[dir="rtl"] .monaco-workbench.mac:not(.web)' + bar + " > .titlebar-right > "
-    glass = ('html[dir="rtl"] .monaco-workbench[dir="rtl"].mac:not(.web)@.floating-panels.modern-ui-frosted-glass'
-             ":not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container")
-    card, shown = glass.replace("@", ""), glass.replace("@", ":not(.fullscreen)") + ":has(> .titlebar-left > .window-controls-container)"
-    gap = "var(--modern-ui-floating-card-{}) * var(--mihrab-titlebar-unit, 1)"
-    want = {}
-    for c in (".action-toolbar-container", ".update-toolbar-container"):
-        want[plain + c] = {"right": "auto", "left": "8px"}
-        want[card + " > .titlebar-right > " + c] = {"left": "0"}
-    want[plain + ".window-controls-container"] = {"margin-right": "6px"}
-    want['html[dir="rtl"] .monaco-workbench.mac:not(.web)' + bar + " .window-controls-container"] = {"-webkit-app-region": "drag"}
-    want[shown + "::before"] = {
-        "left": "calc(" + gap.format("outer-margin") + ")",
-        "right": "calc(var(--mihrab-titlebar-controls, 0px) + " + gap.format("margin") + ")"}
-    want[shown + " > .titlebar-right"] = {
-        "padding-left": "calc((var(--modern-ui-floating-card-margin) + 6px) * var(--mihrab-titlebar-unit, 1))"}
-    got = {}
-    css = _strip_css_comments(_read(os.path.join(ROOT, "patches", "mihrab-rtl.css")))
-    for sel, decls, at in _css_rules_in_context(css):
-        for part in map(flat, _split_selector_list(sel)):
-            if ".mac" in part and re.search(r"\.titlebar|window-controls-container|-toolbar-container", part):
-                assert not at, f"قاعدةُ شريط ماك داخل {at} لا في أعلى الورقة: «{part[-80:]}»"
-                assert part not in got, f"قاعدةُ شريط ماك مكرَّرةٌ بمحدِّدها: «{part[-80:]}»"
-                got[part] = {k: flat(v) for k, v in _css_decls(decls)}
-    assert got == want, ("قواعدُ شريط ماك في ورقة الاتّجاه (القاعدة 50): "
-                         f"زائدٌ {[(k[-80:], v) for k, v in got.items() if want.get(k) != v][:2]} · "
-                         f"ناقصٌ {[(k[-80:], v) for k, v in want.items() if got.get(k) != v][:2]}")
-    # الحاويةُ فارغةٌ على ماك وحدَه: قاعدةٌ تُخفيها أو تصفّر عرضَها (‏`:empty` مثلًا، ولو بلا ‏.mac) تعيد العطبَ نفسَه. والمستثنى
-    # حاويةُ الأزرار المرسومة (‏`:has(> .window-icon…)` لا نفيُه) وقواعدُ ويندوز ولينكس.
-    for name in ("mihrab-rtl.css", "mihrab-glass.css"):
-        for sel, decls, _at in _css_rules_in_context(_strip_css_comments(_read(os.path.join(ROOT, "patches", name)))):
-            for part in map(flat, _split_selector_list(sel)):
-                last = re.split(r"[ >+~](?![^(]*\))", part)[-1]
-                drawn = (re.search(r"(?<!:not\():has\(> \.window-icon", last)
-                         or re.search(r"(?<!:not\()\.(windows|linux)\b", part))
-                if ".window-controls-container" in last and "::" not in last and not drawn:
-                    hides = [k for k, _v in _css_decls(decls) if re.search(r"^(min-|max-)?(width|inline-size)$|^display$|^zoom$", k)]
-                    assert not hides, f"قاعدةُ شريط ماك: {name} تغيّر عرضَ حاوية الإشارات أو ظهورَها ({hides}): «{part[-80:]}»"

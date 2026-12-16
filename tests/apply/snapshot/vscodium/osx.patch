@@ -2338,6 +2338,30 @@ index a3079cd..d7161be 100644
  						} else {
  							this._notificationService.error(nls.localize('TerminateAction.failed', 'Failed to terminate running task'));
  						}
+diff --git a/src/vs/workbench/contrib/update/browser/update.ts b/src/vs/workbench/contrib/update/browser/update.ts
+index 52c517f..137d529 100644
+--- a/src/vs/workbench/contrib/update/browser/update.ts
++++ b/src/vs/workbench/contrib/update/browser/update.ts
+@@ -418,8 +418,8 @@ export class SwitchProductQualityContribution extends Disposable implements IWor
+ 							type: 'info',
+ 							message: nls.localize('relaunchMessage', "Changing the version requires a reload to take effect"),
+ 							detail: newQuality === 'insider' ?
+-								nls.localize('relaunchDetailInsiders', "Press the reload button to switch to the Insiders version of VS Code.") :
+-								nls.localize('relaunchDetailStable', "Press the reload button to switch to the Stable version of VS Code."),
++								nls.localize('relaunchDetailInsiders', "Press the reload button to switch to the Insiders version of VSCodium.") :
++								nls.localize('relaunchDetailStable', "Press the reload button to switch to the Stable version of VSCodium."),
+ 							primaryButton: nls.localize({ key: 'reload', comment: ['&& denotes a mnemonic'] }, "&&Reload")
+ 						});
+ 
+@@ -454,7 +454,7 @@ export class SwitchProductQualityContribution extends Disposable implements IWor
+ 					const { result } = await dialogService.prompt<UserDataSyncStoreType>({
+ 						type: Severity.Info,
+ 						message: nls.localize('selectSyncService.message', "Choose the settings sync service to use after changing the version"),
+-						detail: nls.localize('selectSyncService.detail', "The Insiders version of VS Code will synchronize your settings, keybindings, extensions, snippets and UI State using separate insiders settings sync service by default."),
++						detail: nls.localize('selectSyncService.detail', "The Insiders version of VSCodium will synchronize your settings, keybindings, extensions, snippets and UI State using separate insiders settings sync service by default."),
+ 						buttons: [
+ 							{
+ 								label: nls.localize({ key: 'use insiders', comment: ['&& denotes a mnemonic'] }, "&&Insiders"),
 diff --git a/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.contribution.ts b/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.contribution.ts
 index 067580a..385216a 100644
 --- a/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.contribution.ts
