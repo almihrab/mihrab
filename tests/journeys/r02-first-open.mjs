@@ -15,6 +15,9 @@ export function wrongOffer(notice, version) {
   return m[1].localeCompare(version, "en", { numeric: true }) > 0 ? null : `عُرض ${m[1]}، والمثبَّتُ ${version} ليس أقدمَ منه`;
 }
 
+/** من قال «نعم، افحص» يُجاب دائمًا: محدَّثٌ، أو إصدارٌ أحدث، أو تعذّر. */
+export const answered = notice => /محرابك محدث|صدر محراب|تعذر فحص الإصدارات/.test(notice);
+
 export default async function (step, { desktop, installer, installed }) {
   const version = /-(\d+\.\d+\.\d+)-/.exec(basename(installer))?.[1];
   const first = "r02-first", second = "r02-second";
@@ -57,11 +60,12 @@ export default async function (step, { desktop, installer, installed }) {
     s.did("إغلاقٌ ثمّ فتح"); await app.quit(); await open(first); await sleep(12000);
     s.did("نقرُ الجرس"); if ((await app.notices()).includes(ASK)) throw new Error("أُعيد سؤالُ الإذن بعد جوابه");
   });
-  await step("consent-yes", { goal: "أن تقبل السؤالَ على جهازٍ آخر", expect: "يختفي السؤال. ولا خبرَ إلّا عن إصدارٍ أحدثَ من المثبَّت، وبرقم المثبَّت الصحيح" }, async s => {
+  await step("consent-yes", { goal: "أن تقبل السؤالَ على جهازٍ آخر", expect: "يختفي السؤال، ويُجاب: محدَّثٌ، أو إصدارٌ أحدثُ من المثبَّت، أو تعذّر الفحص — وبرقم المثبَّت الصحيح" }, async s => {
     s.did("فتحُه بملفّ مستخدمٍ جديد، ثمّ إغلاقُه وفتحُه"); await app.quit(); await open(second); await sleep(6000); await app.quit(); await open(second);
     await app.see(TOAST, ASK, 30000); await s.shot();
     s.did("«نعم، افحص»"); await app.click(`${TOAST} .monaco-button`, "نعم، افحص"); await app.gone(TOAST, ASK); await sleep(9000);
-    s.did("نقرُ الجرس"); const wrong = wrongOffer(await app.notices(), version); if (wrong) throw new Error(wrong);
+    s.did("نقرُ الجرس"); const notice = await app.notices(), wrong = wrongOffer(notice, version); if (wrong) throw new Error(wrong);
+    if (!answered(notice)) throw new Error("قال «نعم، افحص» ولم يُجَب");
   });
   await step("close-last", { goal: "أن تغلقه", expect: "يُغلق بلا سؤال" }, () => app.quit());
 }

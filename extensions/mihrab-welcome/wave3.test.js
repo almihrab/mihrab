@@ -301,6 +301,29 @@ test("الطلبُ اليدويُّ يقول «محدَّث» حين لا جدي
   assert.strictEqual(a.st.info[0], R.COPY.upToDate("1.0.0"));
 });
 
+test("«نعم، افحص» يُجاب: محدَّثٌ أو تعذّر، ثمّ يعود الفحصُ الدوريُّ إلى صمته", async () => {
+  const m = mem();
+  const a = fakeVs({ answer: 0 });
+  await R.checkForUpdate(a.vscode, m, deps({ fetchManifest: async () => ({ version: "1.0.0" }) }));
+  assert.deepStrictEqual(a.st.info, [R.COPY.ask, R.COPY.upToDate("1.0.0")]);
+  const b = fakeVs();
+  await R.checkForUpdate(b.vscode, m, deps({ now: 1_000_000 + R.MIN_INTERVAL_MS * 2, fetchManifest: async () => ({ version: "1.0.0" }) }));
+  assert.strictEqual(b.st.info.length, 0, "فحصٌ دوريٌّ بلا جديدٍ لا يتكلّم");
+  const c = fakeVs({ answer: 0 });
+  await R.checkForUpdate(c.vscode, mem(), deps({ fetchManifest: async () => null }));
+  assert.deepStrictEqual(c.st.warn, [R.COPY.failed]);
+  const d = fakeVs({ answer: 1 });
+  await R.checkForUpdate(d.vscode, mem(), deps());
+  assert.deepStrictEqual(d.st.info, [R.COPY.ask], "والرفضُ لا يُتبَع بكلام");
+});
+
+test("نصوصُ الإشعار بلا علامات تنسيق: الإشعارُ يعرضها كما هي", () => {
+  for (const [k, v] of Object.entries(R.COPY)) {
+    const text = typeof v === "function" ? v("1.0.0", "0.9.0") : v;
+    assert.ok(!/\*\*|`/.test(text), `${k}: ${text}`);
+  }
+});
+
 // ───────────────────── [UPD-03] الإشعارُ يتنحّى حيث يعمل المحدِّث ─────────────────────
 
 test("‏updaterHandles: ويندوزُ مكتبيٌّ محلّيٌّ بتغذيةٍ ووضعٍ غيرِ none وحدَه", () => {

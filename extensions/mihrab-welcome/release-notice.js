@@ -53,8 +53,8 @@ const UPDATER_STATE_DELAY_MS = 2500;
 
 const COPY = {
   ask:
-    "أتأذن لمحراب بفحصِ وجود إصدارٍ أحدث؟ يقرأ ملفَّ إصداراتٍ واحدًا على موقع محراب، **ولا يُرسِل" +
-    " عنك شيئًا** ولا يُنزِّل شيئًا تلقائيًّا.",
+    "أتأذن لمحراب بفحصِ وجود إصدارٍ أحدث؟ يقرأ ملفَّ إصداراتٍ واحدًا على موقع محراب، ولا يُرسِل" +
+    " عنك شيئًا ولا يُنزِّل شيئًا تلقائيًّا.",
   askYes: "نعم، افحص",
   askNo: "لا، شكرًا",
   available: (v, cur) => `صدر محرابٌ ${v} (عندك ${cur}).`,
@@ -232,11 +232,14 @@ async function checkForUpdate(vscode, memento, deps) {
     return { checked: false, newer: false, version: null };
   }
   let consent = memento ? memento.get(CONSENT_KEY) : undefined;
+  // من ضغط «نعم، افحص» طلب الفحصَ بنفسه: يُجاب كما يُجاب الطلبُ اليدويّ، ولو لم يكن جديد.
+  let answer = !!force;
   if (consent === undefined) {
     // **الإذنُ يُطلَب مرّةً، ويُحترَم رفضُه.** ولا يُسأل ثانيةً في كلّ إقلاع.
     const pick = await vscode.window.showInformationMessage(COPY.ask, COPY.askYes, COPY.askNo);
     if (pick === undefined) return { checked: false, newer: false, version: null }; // أُغلِق ⇒ نسأل لاحقًا
     consent = pick === COPY.askYes;
+    answer = answer || consent;
     if (memento) await memento.update(CONSENT_KEY, consent);
   }
   if (!consent) return { checked: false, newer: false, version: null };
@@ -252,13 +255,13 @@ async function checkForUpdate(vscode, memento, deps) {
     manifest = null;
   }
   if (!manifest) {
-    // الفشلُ يُقال **عند الطلب اليدويّ وحدَه**: صمتُ الفحص الدوريّ أدبٌ، وصمتُ الطلب إهمال.
-    if (force) vscode.window.showWarningMessage(COPY.failed);
+    // الفشلُ يُقال **لمن طلب الفحصَ** (بالأمر أو بـ«نعم، افحص»): صمتُ الفحص الدوريّ أدبٌ، وصمتُ الطلب إهمال.
+    if (answer) vscode.window.showWarningMessage(COPY.failed);
     return { checked: true, newer: false, version: null };
   }
   const { newer, version } = evaluateManifest(manifest, currentVersion);
   if (!newer) {
-    if (force) vscode.window.showInformationMessage(COPY.upToDate(currentVersion));
+    if (answer) vscode.window.showInformationMessage(COPY.upToDate(currentVersion));
     return { checked: true, newer: false, version };
   }
   // لا نُكرّر الخبرَ عن الإصدار نفسِه (إلّا بطلبٍ يدويّ).

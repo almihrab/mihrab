@@ -330,6 +330,16 @@
     "why": "خبرٌ لم تُفهم صيغتُه يُقرأ سليمًا. [UXJ-01]"
   },
   {
+    "id": "journeys-unanswered-ok",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/r02-first-open.mjs",
+    "old": "/محرابك محدث|صدر محراب|تعذر فحص الإصدارات/.test(notice)",
+    "new": "true",
+    "expect": "والسكوتُ ليس جوابًا",
+    "why": "قبِل المستخدمُ الفحصَ ولم يُجَب، والرحلةُ خضراء. [UXJ-01]"
+  },
+  {
     "id": "journeys-exit-dropped",
     "guardFile": "tests/journeys/journal.test.mjs",
     "guard": "node --test tests/journeys/journal.test.mjs",
