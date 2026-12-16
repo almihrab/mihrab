@@ -1,0 +1,62 @@
+[
+  {
+    "id": "rtl6-contract-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "\"حقلُ بحث الإضافات أضيقُ بقدر أيقونتيه [RTL-6]\"",
+    "new": "\"حقلُ بحث الإضافات أضيقُ بقدر أيقونتيه\"",
+    "expect": "لا عقدَ [RTL-6]",
+    "why": "[RTL-6] المنبعُ يوسّع الحقلَ فيدخل النصُّ تحت الأيقونتين يسارًا، ولا يُراجَع القسم."
+  },
+  {
+    "id": "rtl6-count-margin-outside",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".settings-count-widget {\n\tmargin-right: 0;\n\tmargin-left: 3px;\n}",
+    "new": ".settings-count-widget {\n\tmargin-right: 3px;\n\tmargin-left: 0;\n}",
+    "expect": "settings-count-widget",
+    "why": "[RTL-6] عددُ النتائج يلتصق بأيقونته."
+  },
+  {
+    "id": "rtl6-extensions-icons-right",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".extensions-search-actions-container {\n\tright: auto;\n\tleft: 0;\n}",
+    "new": ".extensions-search-actions-container {\n\tright: 0;\n\tleft: auto;\n}",
+    "expect": "extensions-search-actions-container",
+    "why": "[RTL-6] أيقونتا بحث الإضافات تعودان فوق ما يُكتب."
+  },
+  {
+    "id": "rtl6-second-rule",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".extensions-search-actions-container {\n\tright: auto;\n\tleft: 0;\n}",
+    "new": ".extensions-search-actions-container {\n\tright: auto;\n\tleft: 0;\n}\n.monaco-workbench[dir=\"rtl\"] .extensions-search-actions-container {\n\tinset-inline-start: 0;\n}",
+    "expect": "قاعدةٌ أخرى تمسّ الجهةَ",
+    "why": "[RTL-6] قاعدةٌ أعمُّ تعيد الأيقونتين إلى أوّل الحقل."
+  },
+  {
+    "id": "rtl6-select-arrow-right",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".select-container::after {\n\tright: auto;\n\tleft: 4px;\n}",
+    "new": ".select-container::after {\n\tright: 4px;\n\tleft: auto;\n}",
+    "expect": "select-container::after",
+    "why": "[RTL-6] السهمُ فوق قيمة القائمة."
+  },
+  {
+    "id": "rtl6-settings-icons-stretched",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".search-container-widgets {\n\tright: auto;\n\tleft: 0;\n\tmargin-right: 0;\n\tmargin-left: 1px;\n}",
+    "new": ".search-container-widgets {\n\tright: 0;\n\tleft: 0;\n\tmargin-right: 0;\n\tmargin-left: 1px;\n}",
+    "expect": "search-container-widgets",
+    "why": "[RTL-6] الحاويةُ تمتدّ على الحقل كلِّه فتبدأ أيقوناتُها يمينًا."
+  }
+]

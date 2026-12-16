@@ -357,6 +357,13 @@ BUNDLE_MARKERS = [
     # يبقى لو أسقط مصغِّرٌ التصريحَ أو بدّله.
     ("CSS49: شبكةُ منتقي الأيقونات من اليمين [RTL-4]", CSS,
      "[dir=rtl] .icon-select-box>.icon-select-box-container .icon-select-icons-container{unicode-bidi:normal}", 1),
+    # القسمان 51 و52 [RTL-6]: أيقوناتُ حقلَي البحث وسهمُ قوائم الإعدادات في آخرها.
+    ("CSS51: أيقوناتُ بحث الإضافات في آخر الحقل [RTL-6]", CSS,
+     "[dir=rtl] .extensions-viewlet>.header>.extensions-search-container>.extensions-search-actions-container{right:auto;left:0}", 1),
+    ("CSS51: أيقوناتُ بحث الإعدادات في آخر الحقل [RTL-6]", CSS,
+     "[dir=rtl] .settings-editor>.settings-header>.search-container>.search-container-widgets{right:auto;left:0;", 1),
+    ("CSS52: سهمُ قوائم الإعدادات في آخرها [RTL-6]", CSS,
+     "[dir=rtl] .settings-editor>.settings-body .select-container:after{right:auto;left:4px}", 1),
     # إشاراتُ المرور على ماك [MAC-01]: الجهةُ من getTextInfo (لا يذكرها المنبعُ في القشرة)، وإزاحةُ شريط الأدوات معكوسة.
     ("جهةُ إشارات المرور من getTextInfo [MAC-01]", JS, ".getTextInfo?.()", 1),
     ("CSS50: شريطُ الأدوات داخل النافذة على ماك [MAC-01]", CSS,
