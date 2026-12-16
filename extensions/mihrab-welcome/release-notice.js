@@ -37,6 +37,19 @@ const LAST_CHECK_KEY = "mihrab.release.lastCheck";
 const UPDATER_CHECK_CMD = "update.checkForUpdate";
 /** مفتاحُ سياقٍ يُخفي أمرَ الفحص من لوحة الأوامر حيث يعمل المحدِّث (‏package.json) [UPD-03]. */
 const UPDATER_CONTEXT_KEY = "mihrab.updaterActive";
+/**
+ * حالُ المحدِّث المدمج كما يعرفه هو [UPD-08]: أمرُ المنبع الداخليّ يعيد `{type, …}`، و`type` ‏"disabled"
+ * حين عطّل نفسَه — بصلاحيّات المدير مع مثبِّت المستخدم، أو ‎--disable-updates‎، أو بناءٌ بلا `commit`، أو
+ * ‏`update.mode` ‏none. ومفتاحُ السياق `updateState` يحمل القيمةَ نفسَها للوحة الأوامر (‏package.json).
+ */
+const UPDATER_STATE_CMD = "_update.state";
+/**
+ * حالُ المحدِّث قبل أن يقرّر (‏`uninitialized`) تُعاد قراءتُه هذا العددَ بهذا الفاصل، ثمّ يُعمَل بلا حاله:
+ * ‏7.5 ثانيةً في الأكثر — تغطّي فحصَ المدير في أوّل الإقلاع على ويندوز، والفحصُ الدوريّ لا يحجب شيئًا.
+ * والطلبُ اليدويّ يقرأ مرّةً واحدة (‏`tries: 1`): لا ينتظر من نقر.
+ */
+const UPDATER_STATE_TRIES = 4;
+const UPDATER_STATE_DELAY_MS = 2500;
 
 const COPY = {
   ask:
@@ -87,16 +100,45 @@ function evaluateManifest(manifest, current) {
  * الخادم ومنتجَه، لا جهازَ المستخدم الذي يجري عليه المحدِّث)، و`updateUrl` في product.json،
  * و`update.mode` غيرُ `none`. و`manual` و`start` محدِّثٌ أيضًا: المستخدمُ اختار متى يُسأل.
  *
- * حدٌّ معلوم: محدِّثٌ عطّل نفسَه بلا `update.mode` (‏‎--disable-updates‎ أو بناءٌ بلا `commit`) لا
- * يُرى من هنا، فلا محدِّثَ ولا إشعار. «التحقّق من التحديثات» حينها يقول إنّه معطَّل.
+ * ولا إن قال المحدِّثُ نفسُه إنّه معطَّل (‏`updaterState` ‏"disabled") [UPD-08]: يعطّل نفسَه بلا `update.mode`
+ * — محرابٌ «يعمل كمسؤول» مع مثبِّت المستخدم، أو ‎--disable-updates‎ — وكان الإشعارُ يتنحّى له فلا محدِّثَ
+ * ولا خبر. وحالٌ غيرُ معروفة (‏`undefined`، أو `uninitialized` لم يقرّر بعد) لا تغيّر الحكم.
  *
- * @param {{platform?:string, desktop?:boolean, remote?:boolean, updateUrl?:unknown, updateMode?:unknown}} f
+ * @param {{platform?:string, desktop?:boolean, remote?:boolean, updateUrl?:unknown, updateMode?:unknown,
+ *   updaterState?:string|null}} f
  * @returns {boolean}
  */
 function updaterHandles(f) {
   if (!f || f.platform !== "win32" || f.desktop !== true || f.remote) return false;
   if (typeof f.updateUrl !== "string" || f.updateUrl === "") return false;
+  if (f.updaterState === "disabled") return false;
   return f.updateMode !== "none";
+}
+
+/**
+ * يقرأ حالَ المحدِّث (‏`type`) من أمر المنبع [UPD-08]. **لا يرمي**: أمرٌ غيرُ مسجَّلٍ (نسخةٌ بلا المحدِّث،
+ * أو ترقيةُ منبعٍ أسقطته) أو جوابٌ بلا `type` ⇒ `null`. وحالُ `uninitialized` — المحدِّثُ لم يقرّر بعد في
+ * أوّل الإقلاع — تُقرأ ثانيةً بعد مهلة، `tries` مرّاتٍ في الأكثر، فإن بقيت أُعيدت كما هي.
+ *
+ * @param {*} vscode
+ * @param {{sleep:(ms:number)=>Promise<void>, tries?:number}} opts ‏`tries` افتراضُه `UPDATER_STATE_TRIES`.
+ * @returns {Promise<string|null>}
+ */
+async function readUpdaterState(vscode, opts) {
+  const tries = Math.max(1, opts.tries ?? UPDATER_STATE_TRIES);
+  let type = null;
+  for (let i = 0; i < tries; i++) {
+    if (i > 0) await opts.sleep(UPDATER_STATE_DELAY_MS);
+    let s = null;
+    try {
+      s = await vscode.commands.executeCommand(UPDATER_STATE_CMD);
+    } catch {
+      return null;
+    }
+    type = s && typeof s.type === "string" ? s.type : null;
+    if (type !== "uninitialized") return type;
+  }
+  return type;
 }
 
 /**
@@ -108,9 +150,10 @@ function updaterHandles(f) {
  * @param {(appRoot:string) => any} readProduct يقرأ product.json من مجلّد التطبيق. يرمي إن تعذّر،
  *   فلا محدِّثَ يُعرَف ويعمل الإشعار (خبران خيرٌ من لا خبر).
  * @param {string} platform ‏`process.platform`.
+ * @param {string|null} [updaterState] حالُ المحدِّث (‏`readUpdaterState`)؛ يُترك حيث لا تُنتظَر [UPD-08].
  * @returns {boolean}
  */
-function updaterActive(vscode, readProduct, platform) {
+function updaterActive(vscode, readProduct, platform, updaterState) {
   let product = null;
   try {
     product = readProduct(vscode.env.appRoot);
@@ -123,6 +166,7 @@ function updaterActive(vscode, readProduct, platform) {
     remote: Boolean(vscode.env.remoteName),
     updateUrl: product && product.updateUrl,
     updateMode: vscode.workspace.getConfiguration("update").get("mode"),
+    updaterState,
   });
 }
 
@@ -236,6 +280,7 @@ module.exports = {
   updaterHandles,
   updaterActive,
   installedVersion,
+  readUpdaterState,
   compareVersions,
   isDue,
   CONSENT_KEY,
@@ -244,5 +289,8 @@ module.exports = {
   MIN_INTERVAL_MS,
   UPDATER_CHECK_CMD,
   UPDATER_CONTEXT_KEY,
+  UPDATER_STATE_CMD,
+  UPDATER_STATE_TRIES,
+  UPDATER_STATE_DELAY_MS,
   COPY,
 };

@@ -188,5 +188,95 @@
     "new": "",
     "expect": "إصدارٌ مجهول",
     "why": "[UPD-07] من طلب الفحصَ بنفسه لا يُجاب بشيء."
+  },
+  {
+    "id": "upd08-delay-long",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "const UPDATER_STATE_DELAY_MS = 2500;",
+    "new": "const UPDATER_STATE_DELAY_MS = 250000;",
+    "expect": "أطولَ من اللازم",
+    "why": "[UPD-08] الفحصُ ينتظر دقائقَ قبل أن يقرّر."
+  },
+  {
+    "id": "upd08-disabled-ignored",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "  if (f.updaterState === \"disabled\") return false;\n",
+    "new": "",
+    "expect": "معطَّل (يعمل كمسؤول",
+    "why": "[UPD-08] محدِّثٌ عطّل نفسَه (يعمل كمسؤول) والإشعارُ يتنحّى له: لا محدِّثَ ولا خبر."
+  },
+  {
+    "id": "upd08-no-retry",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "    if (type !== \"uninitialized\") return type;",
+    "new": "    return type;",
+    "expect": "يقرّر في الثالثة",
+    "why": "[UPD-08] حالُ «لم يقرّر» في أوّل الإقلاع تُؤخذ حكمًا: المعطَّلُ لا يُرى إن تأخّر قرارُه."
+  },
+  {
+    "id": "upd08-sleep-first",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "    if (i > 0) await opts.sleep(UPDATER_STATE_DELAY_MS);",
+    "new": "    await opts.sleep(UPDATER_STATE_DELAY_MS);",
+    "expect": "المهلةُ بين القراءات وحدَها",
+    "why": "[UPD-08] مهلةٌ قبل القراءة الأولى: كلُّ فحصٍ يتأخّر بلا سبب."
+  },
+  {
+    "id": "upd08-state-not-passed",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "    updaterState,\n  });",
+    "new": "  });",
+    "expect": "معطَّلٌ لم يُمرَّر",
+    "why": "[UPD-08] الحالُ تُقرأ ولا تبلغ الحكم."
+  },
+  {
+    "id": "upd08-throws",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "    } catch {\n      return null;\n    }\n    type =",
+    "new": "    } catch (e) {\n      throw e;\n    }\n    type =",
+    "expect": "أمرٌ غيرُ مسجَّل لا يرمي",
+    "why": "[UPD-08] أمرُ المنبع غيرُ مسجَّل (نسخةٌ بلا محدِّث) فيرمي الفحصُ كلُّه: لا إشعار."
+  },
+  {
+    "id": "upd08-tries-ignored",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "Math.max(1, opts.tries ?? UPDATER_STATE_TRIES)",
+    "new": "UPDATER_STATE_TRIES",
+    "expect": "الطلبُ اليدويّ",
+    "why": "[UPD-08] الطلبُ اليدويّ ينتظر 7.5 ثانيةً صامتًا في أوّل الإقلاع."
+  },
+  {
+    "id": "upd08-tries-one",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "const UPDATER_STATE_TRIES = 4;",
+    "new": "const UPDATER_STATE_TRIES = 1;",
+    "expect": "أقصرُ من فحص المدير",
+    "why": "[UPD-08] لا إعادةَ قراءة: محدِّثٌ عطّل نفسَه بعد لحظةٍ من الإقلاع لا يُرى."
+  },
+  {
+    "id": "upd08-type-any",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "typeof s.type === \"string\" ? s.type : null",
+    "new": "s ? s.type : null",
+    "expect": "type ليس نصًّا",
+    "why": "[UPD-08] جوابٌ بشكلٍ آخر يُعاد كما هو بدل «لا أعرف»."
   }
 ]

@@ -445,3 +445,93 @@ test("[UPD-07] إصدارٌ مجهول: من طلب الفحصَ يُقال له
     assert.deepStrictEqual([fetched, a.st.info.length, r.checked], [0, 0, false]);
   }
 });
+
+// ───────────────────── [UPD-08] المحدِّثُ المعطَّل لا يُخفي الإشعار ─────────────────────
+
+test("‏updaterHandles: محدِّثٌ يقول إنّه معطَّل ⇒ الإشعار، وحالٌ غيرُ معروفة لا تغيّر الحكم", () => {
+  const win = { platform: "win32", desktop: true, remote: false, updateUrl: "https://example.invalid/u", updateMode: "default" };
+  const cases = [
+    [{ ...win, updaterState: "disabled" }, false, "معطَّل (يعمل كمسؤول، ‎--disable-updates‎) ⇒ الإشعار"],
+    [{ ...win, updaterState: "idle" }, true, "خامل ⇒ المحدِّث"],
+    [{ ...win, updaterState: "downloading" }, true, "ينزّل ⇒ المحدِّث"],
+    [{ ...win, updaterState: "uninitialized" }, true, "لم يقرّر ⇒ الحكمُ كما كان"],
+    [{ ...win, updaterState: null }, true, "الأمرُ غيرُ موجود ⇒ الحكمُ كما كان"],
+    [{ ...win, updaterState: undefined }, true, "بلا حال ⇒ الحكمُ كما كان"],
+    [{ ...win, platform: "darwin", updaterState: "idle" }, false, "ماك يبقى بلا محدِّثٍ ولو قيل خامل"],
+    [{ ...win, updateMode: "none", updaterState: "idle" }, false, "الإعدادُ none يغلب حالًا خاملة"],
+    [{ ...win, remote: true, updaterState: "disabled" }, false, "نافذةٌ بعيدة تبقى بلا محدِّث"],
+  ];
+  for (const [f, want, why] of cases) assert.strictEqual(R.updaterHandles(f), want, why);
+});
+
+test("‏updaterActive يمرّر حالَ المحدِّث", () => {
+  const feed = productAt({ updateUrl: "https://example.invalid/u" });
+  assert.strictEqual(R.updaterActive(envVs(), feed, "win32", "disabled"), false, "معطَّلٌ لم يُمرَّر");
+  assert.strictEqual(R.updaterActive(envVs(), feed, "win32", "idle"), true);
+  assert.strictEqual(R.updaterActive(envVs(), feed, "win32"), true, "بلا حالٍ يبقى كما كان (مفتاحُ السياق)");
+});
+
+// أمرُ المنبع يجيب بتسلسلٍ من الأحوال؛ ‏`throws` يرمي كأمرٍ غيرِ مسجَّل.
+function stateVs(seq, { throws = false } = {}) {
+  const st = { ran: [], slept: [] };
+  let i = 0;
+  return {
+    st,
+    vscode: {
+      commands: {
+        executeCommand: async (id) => {
+          st.ran.push(id);
+          if (throws) throw new Error("command '_update.state' not found");
+          return seq[Math.min(i++, seq.length - 1)];
+        },
+      },
+    },
+    sleep: async (ms) => { st.slept.push(ms); },
+  };
+}
+
+test("‏readUpdaterState: يقرأ type، ويعيد القراءةَ ما دام uninitialized، ولا يرمي", async () => {
+  const cases = [
+    [[{ type: "disabled", reason: 3 }], {}, "disabled", 1, "معطَّلٌ من أوّل قراءة"],
+    [[{ type: "idle" }], {}, "idle", 1, "خامل"],
+    [[{ type: "uninitialized" }, { type: "uninitialized" }, { type: "disabled" }], {}, "disabled", 3, "يقرّر في الثالثة"],
+    [[{ type: "uninitialized" }], {}, "uninitialized", R.UPDATER_STATE_TRIES, "لا يقرّر ⇒ يُعاد كما هو بعد المحاولات"],
+    [[undefined], {}, null, 1, "جوابٌ فارغ"],
+    [[{ type: 3 }], {}, null, 1, "type ليس نصًّا"],
+    [[{}], { throws: true }, null, 1, "أمرٌ غيرُ مسجَّل لا يرمي"],
+  ];
+  for (const [seq, o, want, reads, why] of cases) {
+    const v = stateVs(seq, o);
+    let got;
+    try {
+      got = await R.readUpdaterState(v.vscode, { sleep: v.sleep });
+    } catch (e) {
+      assert.fail(`${why}: رمى ${e.message}`);
+    }
+    assert.strictEqual(got, want, why);
+    assert.deepStrictEqual(v.st.ran, Array(reads).fill(R.UPDATER_STATE_CMD), why + ": عددُ القراءات");
+    assert.deepStrictEqual(v.st.slept, Array(reads - 1).fill(R.UPDATER_STATE_DELAY_MS), why + ": المهلةُ بين القراءات وحدَها");
+  }
+  assert.strictEqual(R.UPDATER_STATE_CMD, "_update.state", "اسمُ أمر المنبع");
+});
+
+test("‏readUpdaterState: ‏tries ‏1 للطلب اليدويّ قراءةٌ واحدةٌ بلا مهلة، والمهلةُ كلُّها بين 5 و10 ثوانٍ", async () => {
+  const v = stateVs([{ type: "uninitialized" }, { type: "disabled" }]);
+  assert.strictEqual(await R.readUpdaterState(v.vscode, { sleep: v.sleep, tries: 1 }), "uninitialized", "الطلبُ اليدويّ انتظر");
+  assert.deepStrictEqual([v.st.ran.length, v.st.slept.length], [1, 0], "الطلبُ اليدويّ: قراءةٌ واحدةٌ بلا مهلة");
+  const total = (R.UPDATER_STATE_TRIES - 1) * R.UPDATER_STATE_DELAY_MS;
+  assert.ok(total >= 5000, `مهلةُ القراءات ${total}ms: أقصرُ من فحص المدير في أوّل الإقلاع`);
+  assert.ok(total <= 10000, `مهلةُ القراءات ${total}ms: الفحصُ ينتظر أطولَ من اللازم`);
+});
+
+test("محدِّثٌ معطَّل: الفحصُ الدوريّ يسأل الإذنَ ويُخبر كما على ماك [UPD-08]", async () => {
+  const feed = productAt({ updateUrl: "https://example.invalid/u" });
+  const updater = R.updaterActive(envVs(), feed, "win32", "disabled");
+  let fetched = 0;
+  const m = mem({ [R.CONSENT_KEY]: true });
+  const a = fakeVs({ answer: 1 });
+  await R.checkForUpdate(a.vscode, m, deps({ updater, fetchManifest: async () => { fetched++; return { version: "2.0.0" }; } }));
+  assert.strictEqual(fetched, 1, "المحدِّثُ معطَّلٌ والإشعارُ تنحّى له");
+  assert.strictEqual(a.st.info[0], R.COPY.available("2.0.0", "1.0.0"));
+  assert.ok(!a.st.ran.includes(R.UPDATER_CHECK_CMD), "أحال إلى محدِّثٍ معطَّل");
+});

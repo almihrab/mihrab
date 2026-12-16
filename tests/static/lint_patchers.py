@@ -5726,7 +5726,11 @@ def _welcome_ext():
     assert "checkForUpdate" in js, "فحصُ الإصدارات غيرُ موصولٍ في نقطة الدخول [ON-04]"
     # ‏[UPD-03] وحيث يعمل المحدِّث يتنحّى الإشعار: منطقُه في الوحدة ويحرسه wave3.test.js، والوصلُ هنا.
     # بلاه يرى مستخدمُ ويندوز سؤالَ إذنٍ وخبرًا ثانيًا لإصدارٍ ينزّله المحدِّثُ أصلًا.
-    for _needle in ("updater: updaterActive(),", "remote: Boolean(vscode.env.remoteName),",
+    # ‏[UPD-08] والفحصُ يسأل المحدِّثَ عن حاله: معطَّلٌ (يعمل كمسؤول، ‎--disable-updates‎) ⇒ لا يتنحّى الإشعار.
+    for _needle in ("updater: await updaterActiveNow(force),", "remote: Boolean(vscode.env.remoteName),",
+                    "releaseNotice.readUpdaterState(vscode,", "sleep: (ms) => new Promise((r) => setTimeout(r, ms)),",
+                    "if (!updaterActive()) return false;", "tries: force ? 1 : undefined,",
+                    "releaseNotice.updaterActive(vscode, readProductJson, process.platform, state)",
                     "releaseNotice.updaterActive(vscode, readProductJson, process.platform)",
                     'path.join(appRoot, "product.json")',
                     'executeCommand("setContext", releaseNotice.UPDATER_CONTEXT_KEY',
@@ -5739,13 +5743,14 @@ def _welcome_ext():
     # والمفتاحُ يُكتب عند الإقلاع أيضًا، لا عند تغيير الإعداد وحدَه.
     assert js.count("syncUpdaterContext();") >= 2, \
         "مفتاحُ السياق لا يُكتب عند الإقلاع: أمرُ الفحص لا يُخفى إلّا بعد تغيير update.mode [UPD-03]"
-    # وأمرُ الفحص يُخفى من لوحة الأوامر حيث يعمل المحدِّث، بالمفتاح نفسِه الذي تكتبه الوحدة.
+    # وأمرُ الفحص يُخفى من لوحة الأوامر حيث يعمل المحدِّث، بالمفتاح نفسِه الذي تكتبه الوحدة — ويظهر إن قال
+    # المحدِّثُ إنّه معطَّل (مفتاحُ المنبع `updateState`، يتبع حالَه بلا انتظار) [UPD-08].
     _rn_key = re.search(r'UPDATER_CONTEXT_KEY = "([^"]+)"', _rnsrc)
     assert _rn_key, "release-notice.js بلا UPDATER_CONTEXT_KEY [UPD-03]"
     _palette = [m for m in pkg.get("contributes", {}).get("menus", {}).get("commandPalette", [])
                 if m.get("command") == "mihrab.checkForUpdate"]
-    assert [m.get("when") for m in _palette] == ["!" + _rn_key.group(1)], \
-        f"أمرُ الفحص لا يُخفى من لوحة الأوامر حيث يعمل المحدِّث (‏when: {[m.get('when') for m in _palette]}) [UPD-03]"
+    assert [m.get("when") for m in _palette] == ["!" + _rn_key.group(1) + " || updateState == disabled"], \
+        f"أمرُ الفحص لا يُخفى من لوحة الأوامر حيث يعمل المحدِّث، أو يُخفى وهو معطَّل (‏when: {[m.get('when') for m in _palette]}) [UPD-03·UPD-08]"
 
     # (١س) [DX-03] اختصاراتٌ **محايدةٌ للتخطيط**: حرفٌ لاتينيٌّ في اختصارٍ لا يوجد على
     #      لوحةٍ عربيّة — والاختصارُ الذي لا يُعثَر عليه اختصارٌ غيرُ موجود.
