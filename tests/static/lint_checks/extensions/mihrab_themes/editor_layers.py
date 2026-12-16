@@ -10,10 +10,14 @@ Python؛ يبتعد عن المتصفّح ‎±1‎ في القناة، أي ن�
 وحده: السطرُ الحاليّ لا يُرسَم في المتن ما دام في المحرّر تحديدٌ غيرُ فارغ (‏currentLineHighlight.ts — عقدٌ في L1).
 
 والحدودُ للمحرّر المركَّز: تكراراتُ التحديد تُرسَم بنصف شفافيّتها حين يفقد المحرّرُ التركيز (‏highlightDecorations.ts —
-عقدٌ في L1)، وذاك خفوتٌ مقصودٌ في المنبع. وتراكبٌ لا يُقاس عمدًا: لمسةُ بقيّة النتائج فوق التحديد النشط (‏Alt+Enter
-يحدّد كلَّ النتائج) تُنزل التعليقَ إلى ‎2.12:1‎ في الداكنة — وهو في Dark+ كذلك، وتخفيفُه يُخفي النتائج.
+عقدٌ في L1)، وذاك خفوتٌ مقصودٌ في المنبع.
+
+‏[THM-01d] والطبقاتُ حين تجتمع على النصّ نفسه تُقاس بترتيب رسمها في المنبع، من بياناتٍ لا من صيغة:
+‏tests/static/editor_layer_stacks.json (وسيقرؤها اختبارُ أداة لون المحرّر في ‏THM-01b). والمحرّرُ يرسم الزخارفَ فوق التحديد
+ولا يضع تكرارَ التحديد عليه: فتراكبٌ يخالف ذلك في البيانات يرفضه الحارس، وتراكبٌ يرسمه المحرّرُ وليس فيها يطلبه.
 وسماتُ التباين العالي لا تُقاس هنا: لها حارسُها ومفتاحُ ‏selectionForeground.
 """
+import itertools
 import json
 import os
 
@@ -29,34 +33,103 @@ INACTIVE = "editor.inactiveSelectionBackground"
 OCCURRENCES = ("editor.selectionHighlightBackground", "editor.wordHighlightBackground",
                "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground")
 OTHER_MATCHES = "editor.findMatchHighlightBackground"
+# ‏OCCURRENCES[0] تكرارُ التحديد، والبقيّةُ أنواعُ تظليل الكلمة؛ والتكرارُ لا يقع على السطر الحاليّ (لا يُرسَم بلا تحديد).
 # (أدنى فرقٍ عن المحرّر، أدنى فرقٍ عن السطر الحاليّ أو None، أدنى كودٍ فوقها). والقيمةُ المقيسةُ يومَ وُضع الحدّ في
 # التعليق (المحرّر · السطر الحاليّ · الكود)، وحدُّ الخطّة بين قوسين حيث يغلب.
 FLOORS = {
     "dark": {
         SELECTION: (1.60, None, 2.75),      # 1.66 · — · 2.84
         INACTIVE: (1.30, None, 3.40),       # 1.34 · — · 3.52
-        OCCURRENCES: (1.17, 1.17, 3.40),    # 1.21 · 1.21 · 3.49
+        OCCURRENCES[:1]: (1.17, None, 3.40),  # 1.21 · — · 3.49
+        OCCURRENCES[1:]: (1.17, 1.17, 3.40),  # 1.21 · 1.21 · 3.49
         OTHER_MATCHES: (1.30, 1.30, 3.00),  # 1.36 · 1.39 · 3.05 (الخطّة 3.0)
     },
     "light": {
         SELECTION: (1.35, None, 3.35),      # 1.39 · — · 3.42 (الخطّة 3.35)
         INACTIVE: (1.18, None, 3.85),       # 1.21 · — · 3.93
-        OCCURRENCES: (1.15, 1.15, 3.60),    # 1.17 · 1.16 · 3.70 (الخطّة 1.15)
+        OCCURRENCES[:1]: (1.15, None, 3.60),  # 1.17 · — · 3.70 (الخطّة 1.15)
+        OCCURRENCES[1:]: (1.15, 1.15, 3.60),  # 1.17 · 1.16 · 3.70 (الخطّة 1.15)
         OTHER_MATCHES: (1.30, 1.25, 3.30),  # 1.31 · 1.27 · 3.40 (الخطّة 1.30 · 1.25)
     },
 }
 # التحديدُ النشطُ يتميّز عن غير النشط وعن التكرارات (الداكنة 1.24 و1.37؛ الفاتحة 1.15 و1.19). حدُّ الخطّة.
 # وفي الداكنة تضمنه حدودُ الطبقات وحدها (بحثٌ عشوائيٌّ في الألوان الشفّافة لم يُسقطه)؛ في الفاتحة تبلغه طفرتان.
 APART = 1.15
-# طبقتان على الكلمة نفسها: التحديدُ شفّافٌ فوق تكرارات الكلمة المحدَّدة نفسِها، ولمسةُ نتيجةٍ فوق تحديدٍ غيرِ نشطٍ فوق
-# تكرار. حدُّها دون حدّ الطبقة الواحدة، ودون السمتين الافتراضيّتين (‏2.55‎ و‏3.39‎ للتعليق على تحديدهما): تحديدُهما
-# مُصمَتٌ لا يتراكب، وتحديدُنا شفّافٌ ليُرى فوق السطر الحاليّ — مقايضةٌ مقبولة.
-# (الطبقاتُ من الأعلى، أدنى كودٍ — داكنة، فاتحة) والمقيس: الداكنة 2.40 · 2.92 · 2.18؛ الفاتحة 2.99 · 3.42 · 2.87.
-STACKED = (
-    ((SELECTION, OCCURRENCES[0]), 2.30, 2.90),
-    ((INACTIVE, OCCURRENCES[0]), 2.80, 3.30),
-    ((OTHER_MATCHES, INACTIVE, OCCURRENCES[0]), 2.10, 2.80),
-)
+# ‏[THM-01d] التراكباتُ الواقعيّة: من البيانات المشتركة (انظر رأسَ الملفّ).
+STACKS_FILE = "tests/static/editor_layer_stacks.json"
+LINE = "line"
+MANY = "many:"
+# أقصى بُعدٍ بين ‏measured والقياس (تقريبٌ إلى رقمين)، وما يُقبل من هامش الحدّ دون المقيس: بين 0.05 و0.10 لكلّ تراكب.
+# (والبياناتُ تضع 0.10، و0.05 للاستثناءين والدَّين المسمّى: أضيقُ الحدود، فلا تسوء قبل رفعها — اختيارٌ لا يفرضه الحارس.)
+# حدٌّ أوسعُ لا يحرس شيئًا، وأضيقُ يحمرّ بفرق تقريب.
+MEASURED_TOLERANCE = 0.01
+MIN_MARGIN, MAX_MARGIN = 0.05, 0.10
+# صنفُ كلّ مفتاح، ومرتبةُ رسمه من المنبع (عقودٌ في L1): السطرُ الحاليّ والتحديدان قاعدةٌ واحدة (0)، ثمّ تكرارُ التحديد (1)،
+# ثمّ تظليلُ الكلمة (2)، ثمّ بقيّةُ النتائج (3، ‏zIndex 10) — إلّا فوق ألف نتيجة (‏`many:`) فتفقد zIndex وتنزل باسم صنفها
+# (‏findMatch) تحت التكرار وتظليل الكلمة (0.5).
+_CLASS = {LINE: "line", SELECTION: "sel", INACTIVE: "ina", OCCURRENCES[0]: "occ",
+          **{k: "word" for k in OCCURRENCES[1:]}, OTHER_MATCHES: "other"}
+_RANK = {"line": 0, "sel": 0, "ina": 0, "occ": 1, "word": 2, "other": 3}
+_KEYS = {"line": [LINE], "sel": [SELECTION], "ina": [INACTIVE], "occ": [OCCURRENCES[0]], "word": list(OCCURRENCES[1:]),
+         "other": [OTHER_MATCHES]}
+
+
+def _classes(stack):
+    """أصنافُ مواضع التراكب من الأسفل، أو سببٌ (نصّ) يمنع قراءتها."""
+    out = []
+    for alts in stack["layers"]:
+        unknown = [k for k in alts if k not in _CLASS]
+        if unknown:
+            return f"مفتاحٌ ليس طبقةً معروفة: {', '.join(unknown)}"
+        cls = {_CLASS[k] for k in alts}
+        if len(cls) != 1:
+            return f"بدائلُ موضعٍ واحدٍ من طبقاتٍ مختلفة: {alts} ⇒ {sorted(cls)}"
+        cls = cls.pop()
+        if sorted(alts) != sorted(_KEYS[cls]):
+            return f"الموضعُ يحمل بعضَ بدائله: {alts} — والمطلوب {_KEYS[cls]}"
+        out.append(cls)
+    return out
+
+
+def _drawable(stack):
+    """سببُ أنّ المحرّرَ لا يرسم التراكب، أو None. ‏`stack["layers"]`: مواضعُ من الأسفل، كلٌّ قائمةُ بدائل؛ و`id` يبدأ
+    بـ‏`many:` فوق ألف نتيجة."""
+    classes = _classes(stack)
+    if isinstance(classes, str):
+        return classes
+    many = stack["id"].startswith(MANY)
+    if many and "other" not in classes:
+        return "‏many: بلا بقيّة النتائج — وهي وحدَها تتغيّر فوق ألف نتيجة"
+    if sum(c != "line" for c in classes) < 2:
+        return "طبقةٌ واحدة (والسطرُ الحاليّ أرضٌ لا طبقة) — تُقاس في ‏FLOORS"
+    ranks = [0.5 if c == "other" and many else _RANK[c] for c in classes]
+    if ranks != sorted(ranks) or len(set(ranks)) != len(ranks):
+        return (f"ليست بترتيب الرسم: مراتبُها {ranks}، والمطلوبُ تصاعدٌ بلا تكرار — السطرُ والتحديدان 0 (قاعدةٌ واحدة)، "
+                "تكرارُ التحديد 1، تظليلُ الكلمة 2، بقيّةُ النتائج 3 (و0.5 في ‏many:)")
+    if ranks[0] == 0 and "occ" in classes:
+        return "تكرارُ التحديد لا يُرسَم على التحديد ولا على السطر الحاليّ"
+    return None
+
+
+def _every_drawable():
+    """كلُّ تراكبٍ يرسمه المحرّر ‏{(أصناف, many)}: يولَّد من القاعدة نفسِها ليُطلب كلٌّ منه في البيانات. و`many:` لا يُعَدّ إلّا
+    حين تكون بقيّةُ النتائج تحت شيء — وإلّا فهو نظيرُه بلا ‏many:."""
+    out = set()
+    for base in (None, "line", "sel", "ina"):
+        for top in itertools.product((False, True), repeat=3):
+            for many in (False, True):
+                cls = [c for c, on in zip(("occ", "word", "other"), top) if on]
+                if many:
+                    if "other" not in cls or cls == ["other"]:
+                        continue
+                    cls = ["other"] + [c for c in cls if c != "other"]
+                cls = ([base] if base else []) + cls
+                st = {"id": (MANY if many else "") + "+".join(cls), "layers": [_KEYS[c] for c in cls]}
+                if _drawable(st) is None:
+                    out.add((tuple(cls), many))
+    return out
+
+
 CURRENT_APART = 1.15
 # مفاتيحُ شفّافةٌ وجوبًا: ما تحتها نصٌّ أو علاماتٌ أخرى. (وأداةُ لون المحرّر في THM-01b تعرف طبقاتِها بلونها بأيّ شفافيّة.)
 TRANSLUCENT = (SELECTION, INACTIVE, *OCCURRENCES, OTHER_MATCHES,
@@ -109,7 +182,7 @@ def _weakest(code, ground):
 
 @check("سمتا محراب: طبقاتُ التحديد والبحث تُرى والكودُ فوقها يُقرأ [THM-01]",
        subject="extensions/mihrab-themes/gen_themes.py",
-       reads=["extensions/mihrab-themes/themes", "extensions/mihrab-themes/package.json"])
+       reads=["extensions/mihrab-themes/themes", "extensions/mihrab-themes/package.json", STACKS_FILE])
 def _editor_layers():
     ext = os.path.join(ROOT, *EXT.split("/"))
     pkg = json.load(open(os.path.join(ext, "package.json"), encoding="utf-8"))
@@ -119,6 +192,33 @@ def _editor_layers():
     assert regular == set(THEMES.values()), (
         f"سماتُ الحزمة غيرُ عالية التباين {sorted(regular)} ليست ما يقيسه الحارس {sorted(THEMES.values())} — "
         "حدِّث THEMES وFLOORS في editor_layers.py")
+    data = json.load(open(os.path.join(ROOT, *STACKS_FILE.split("/")), encoding="utf-8"))
+    stacks = data["stacks"]
+    for st in stacks:
+        miss = [f for f in ("id", "what", "layers", "floor", "measured") if f not in st]
+        assert not miss, f"{STACKS_FILE}: تراكبٌ ينقصه {', '.join(miss)}: {st.get('id', st)}"
+        for f in ("floor", "measured"):
+            assert set(st[f]) == set(THEMES), f"{STACKS_FILE}: ‏{st['id']}.{f} لسماتٍ {sorted(st[f])} لا {sorted(THEMES)}"
+    ids = [st["id"] for st in stacks]
+    assert len(ids) == len(set(ids)), f"معرّفاتٌ مكرّرة في {STACKS_FILE}: {sorted({i for i in ids if ids.count(i) > 1})}"
+    for st in stacks:
+        why = _drawable(st)
+        assert why is None, f"{STACKS_FILE}: ‏{st['id']} تراكبٌ لا يرسمه المحرّر — {why}"
+        for t in THEMES:
+            # يشمله شرطُ الهامش بعده، ويبقى لأنّ رسالته أوضحُ للمصلح: الحدُّ فوق المقيس لا «دونه بقليل».
+            assert st["floor"][t] <= st["measured"][t], (
+                f"{STACKS_FILE}: ‏{st['id']} حدُّ {t} {st['floor'][t]} فوق المقيس {st['measured'][t]} — الحدُّ دونه")
+            gap = round(st["measured"][t] - st["floor"][t], 4)
+            assert MIN_MARGIN <= gap <= MAX_MARGIN, (
+                f"{STACKS_FILE}: ‏{st['id']} حدُّ {t} {st['floor'][t]} دون المقيس {st['measured'][t]} بـ{gap}، والمطلوبُ بين "
+                f"{MIN_MARGIN} و{MAX_MARGIN} — أبعدُ لا يحرس شيئًا، وأقربُ يحمرّ بفرق تقريب")
+    have = {(tuple(_classes(st)), st["id"].startswith(MANY)) for st in stacks}
+    want = _every_drawable()
+    show = lambda sig: (MANY if sig[1] else "") + "+".join(sig[0])  # noqa: E731
+    assert have <= want, (f"{STACKS_FILE}: تراكبُ ‏many: لا يختلف عن نظيره بلا many: (بقيّةُ النتائج في أعلاه): "
+                          f"{', '.join(sorted(map(show, have - want)))}")
+    assert want <= have, (f"{STACKS_FILE}: تراكبٌ يرسمه المحرّرُ وليس في البيانات: {', '.join(sorted(map(show, want - have)))} "
+                          "— أضِفه بحدّه")
     for name, rel in THEMES.items():
         td = json.load(open(os.path.join(ext, *rel.split("/")), encoding="utf-8"))
         c = td["colors"]
@@ -145,14 +245,22 @@ def _editor_layers():
         for k in (INACTIVE, *OCCURRENCES):
             r = _contrast(layer[SELECTION], layer[k])
             assert r >= APART, f"[{name}] التحديدُ لا يتميّز عن ‏{k}: {r:.2f}:1 < {APART} — لا يُعرف أيُّهما المحدَّد"
-        for keys, *floors in STACKED:
-            ground = ed
-            for k in reversed(keys):
-                ground = _over(c[k], ground)
-            floor = floors[0 if name == "dark" else 1]
-            w, by = _weakest(code, ground)
-            assert w >= floor, (f"[{name}] الكودُ فوق {' فوق '.join(keys)} (طبقتان على الكلمة نفسها) لا يُقرأ: {by} "
-                                f"‏{w:.2f}:1 < {floor} — خفِّف إحداهما في gen_themes.py")
+        for st in stacks:
+            worst = None
+            for combo in itertools.product(*st["layers"]):
+                ground = ed
+                for k in combo:
+                    ground = lh if k == LINE else _over(c[k], ground)
+                w, by = _weakest(code, ground)
+                if worst is None or w < worst[0]:
+                    worst = (w, by, combo)
+            w, by, combo = worst
+            floor = st["floor"][name]
+            assert w >= floor, (f"[{name}] الكودُ فوق طبقاتٍ من الأسفل: {' ثمّ '.join(combo)} ({st['id']}: {st['what']}) "
+                                f"لا يُقرأ: {by} ‏{w:.3f}:1 < {floor} — خفِّف إحداها في gen_themes.py")
+            assert abs(w - st["measured"][name]) <= MEASURED_TOLERANCE, (
+                f"[{name}] ‏{st['id']}: المقيسُ الآن {w:.3f} والمكتوبُ في {STACKS_FILE} {st['measured'][name]} — "
+                "حدِّث measured (والحدَّ معه إن ارتفع)")
 
         # النتيجةُ الحاليّة: مُصمَتة، نصُّها لونٌ واحدٌ يُقرأ فوقها وفوق البقيّة (المفتاحُ معكوسٌ عن وصفه في المنبع —
         # عقدٌ في L1)، وإطارُها حالةٌ تُرى فوق المحرّر وفوق تعبئتها، وهي أوضحُ من البقيّة لا مثلَها.
