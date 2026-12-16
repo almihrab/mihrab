@@ -4387,8 +4387,8 @@
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
     "file": "tests/static/lint_checks/css_layer.py",
-    "old": "IDENTITY_CLASSES = M.IDENTITY_CLASSES\n",
-    "new": "IDENTITY_CLASSES = M.IDENTITY_CLASSES\n_read = _read\n",
+    "old": "from lint_checks.core import BUILD, M, ROOT, _read, check, patched\n",
+    "new": "from lint_checks.core import BUILD, M, ROOT, _read, check, patched\n_read = _read\n",
     "expect": "tests/static/lint_checks/css_layer.py: يستورد من lint_checks ثمّ يُعرِّف ثانيةً: _read",
     "why": "الحارسُ يمرّ بوحدات الموضوع لا بنقطة الدخول وحدها: إسنادٌ في المستوى الأعلى لاسمٍ مستورَدٍ من core يحمرّ ولو بالقيمة نفسِها، فلا يُنتظَر أن يحجب شيئًا ليُرى [TST-04]."
   },

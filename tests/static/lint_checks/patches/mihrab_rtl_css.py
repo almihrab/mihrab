@@ -1,11 +1,19 @@
 # -*- coding: utf-8 -*-
-"""L0-اتّجاه: أيقوناتُ حقلَي بحث الإضافات والإعدادات، وسهمُ قوائم الإعدادات، في آخرها لا فوق نصّها [RTL-6]؛ وقيمُ قوائم
-الإعدادات والشيفرةُ في أوصافها باتّجاه محتواها [RTL-7]."""
+"""فحوصُ ورقة الاتّجاه `patches/mihrab-rtl.css`: كلُّ قاعدةٍ مقصورةٌ على `[dir="rtl"]` ولا صنفَ هويّةٍ فيها [VA-05]،
+وانعكاسُ محرّر الدمج لا يُردّ بيد [SC-02]، وقواعدُ شريط ماك حول إشارات المرور [MAC-01]، وأيقوناتُ حقلَي بحث الإضافات
+والإعدادات وسهمُ قوائم الإعدادات في آخرها لا فوق نصّها [RTL-6]، وقيمُ قوائم الإعدادات والشيفرةُ في أوصافها باتّجاه
+محتواها [RTL-7].
+
+‏`_css_lint` و`_merge_editor_not_flipped_back` (من css_layer.py) و`_mac_traffic_lights_css` (من mac_lights.py)
+منقولةٌ كما هي [TST-04]، في آخر الملفّ.
+تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module patches.mihrab_rtl_css` (ثانية)،
+و`--where patches/mihrab-rtl.css` يسردها.
+"""
 import json
 import os
 import re
 
-from lint_checks._css import _css_decls, _css_rules_in_context, _split_selector_list, _strip_css_comments
+from lint_checks._css import IDENTITY_CLASSES, _css_decls, _css_rules_in_context, _split_selector_list, _strip_css_comments
 from lint_checks.core import M, ROOT, _read, check
 
 _RTL = 'html[dir="rtl"] .monaco-workbench '
@@ -169,3 +177,138 @@ def _settings_values_by_content():
         f"{_INSET}: عرضُ الشريط المخفيّ ليس 1 — الصفرُ يخفي المؤشّرَ في أوّل السطر اليمينيّ، والأكبرُ يعيد الفراغَ قبل ما يُكتب [RTL-7]")
     missing = _unpinned("[RTL-7]", _ELEMENTS)
     assert not missing, f"لا عقدَ [RTL-7] في UPSTREAM_CONTRACTS على {' · '.join(missing)} — لو أعاد المنبعُ تسميتَه عاد النصُّ معكوسًا بصمت"
+
+
+# ‏منقولان من css_layer.py [TST-04]: قصرُ الورقة على RTL، وانعكاسُ محرّر الدمج المقبول.
+@check("mihrab-rtl.css: أقواس متوازنة وكلّ قاعدة مقصورة على [dir=rtl]",
+       subject="patches/mihrab-rtl.css", reads=["patches/manifest.py"])
+def _css_lint():
+    css_path = os.path.join(ROOT, M.CSS_PATCH)
+    text = _read(css_path)
+    assert text.count("{") == text.count("}"), "أقواس CSS غير متوازنة"
+    body = _strip_css_comments(text)
+    # استخرج المحدّدات على المستوى الأعلى (قبل كلّ '{' بعمق 0)
+    selectors, depth, buf = [], 0, []
+    for ch in body:
+        if ch == "{":
+            if depth == 0:
+                selectors.append("".join(buf).strip())
+                buf = []
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            buf = []
+        elif depth == 0:
+            buf.append(ch)
+    selectors = [s for s in selectors if s]
+    assert len(selectors) >= 15, f"عدد قواعد CSS منخفض بشكل مريب: {len(selectors)}"
+    for sel in selectors:
+        # تخطَّ القواعد الشرطيّة (@media/@supports…) — محدّداتها الداخليّة تُفحَص بذاتها.
+        if sel.lstrip().startswith("@"):
+            continue
+        # افحص **كلّ جزء بفاصلة** لا السلسلة كاملةً: «.foo, [dir=rtl] .bar» يحوي [dir=rtl]
+        # لكنّ .foo عالميّ متسرّب — الفحص على المجموع يمرّره خطأً (نجاح كاذب).
+        for part in sel.split(","):
+            part = part.strip()
+            if not part:
+                continue
+            # **لا استثناءَ بعد اليوم** [VA-05]: كان هنا إعفاءٌ لأصناف الهويّة، وقد نُقِلت
+            # قواعدُها إلى `patches/mihrab-identity.css`. فصارت هذه الورقةُ **اتّجاهًا خالصًا**
+            # وصار الشرطُ مطلقًا. وقاعدةُ هويّةٍ تُكتَب هنا سهوًا تسقط هنا صراحةً.
+            assert '[dir="rtl"]' in part, (
+                f"جزء محدّد غير مقصور على RTL (تسرّب عالميّ): «{part[:60]}» ضمن «{sel[:40]}…» — "
+                f"إن كانت قاعدةَ هويّةٍ لا اتّجاه فمكانُها {M.IDENTITY_CSS} [VA-05]")
+    # وحارسٌ معاكس: الأصنافُ نفسُها لا تعود إلى هنا من الباب الآخر.
+    for idc in IDENTITY_CLASSES:
+        assert idc not in body, (
+            f"صنفُ هويّةٍ «{idc}» عاد إلى {M.CSS_PATCH} — مكانُه {M.IDENTITY_CSS} [VA-05]")
+
+
+@check("محرّرُ الدمج [SC-02]: انعكاسُ اللوحات مقبولٌ عن قياس — فلا قاعدةَ تردُّه بيدٍ",
+       subject="patches/mihrab-rtl.css")
+def _merge_editor_not_flipped_back():
+    """يحرس القرارَ التاسع في `docs/rtl/typography-decisions.md` **ساكنًا**.
+
+    القرارُ بالقبول قرارُ **إبقاءٍ**، وأخطرُ ما يصيبه أن يُنقَض ضمنًا بيدٍ حسنةِ النيّة:
+    يقرأ أحدُهم القاعدةَ 3 (لوحا الفرق يُثبَّتان LTR) فيقيس عليها محرّرَ الدمج ويضيف
+    قاعدةً «تُصلِح» الانعكاس — فيُلغى قرارٌ مبنيٌّ على قياسٍ حيٍّ بسطرٍ لا قياسَ خلفه.
+
+    والقلبُ هنا **مشتقٌّ من `dir=rtl` على الجذر وحدَه**؛ فما يُمنَع هو **ردُّه يدويًّا**:
+    ‏`direction` أو `flex-direction: row-reverse` أو `order` على حاويات اللوحات.
+    والمنعُ على `mihrab-rtl.css` — الورقةُ الوحيدةُ التي تملك سطحَ العناصر المنبعيّة.
+    """
+    body = _strip_css_comments(_read(os.path.join(ROOT, M.CSS_PATCH)))
+    import re as _re
+    # ‏**شاهدُ تفعيلٍ موجَبٌ قبل التأكيد السالب.** حكمُ هذا الفحص كلُّه «لا قاعدةَ تفعل
+    # كذا»، والصوابُ **ألّا توجد** كتلةُ `.merge-editor` أصلًا — فالقرارُ قرارُ إبقاء.
+    # فلا يصلح وجودُ الكتلة شاهدًا، ويصلح **أنّ المِسطرة ترى الورقة**: بلا كتلةٍ واحدةٍ
+    # مُحلَّلةٍ يمرّ الفحصُ أخضرَ سواءٌ أكانت الورقةُ نظيفةً أم كان المحلِّلُ أعمى (انتقلت
+    # الورقةُ، أو كُتبت بصياغةٍ متداخلةٍ لا يفهمها التعبيرُ النمطيّ). وهما حالان لا
+    # يفرّق بينهما إلّا هذا التوكيد.
+    blocks = [(m.group(1), m.group(2)) for m in _re.finditer(r"([^{}]*)\{([^{}]*)\}", body)]
+    assert len(blocks) >= 20, (
+        f"‏{len(blocks)} كتلةً فقط حُلِّلت من {M.CSS_PATCH} — المِسطرةُ لا ترى الورقة، "
+        "وكلُّ تأكيدات هذا الفحص السالبةِ بعدها تمرّ على العمى لا على النظافة [SC-02].")
+    touching = [b for b in blocks if "merge-editor" in b[0]]
+    # كلُّ كتلةٍ محدِّدُها يمسّ `.merge-editor`: يُفحَص متنُها لا اسمُها.
+    for sel, decls in touching:
+        for prop, bad in (("direction", None),
+                          ("flex-direction", "row-reverse"),
+                          ("order", None)):
+            hit = _re.search(r"(?<![\w-])" + prop + r"\s*:\s*([^;]+)", decls)
+            if not hit:
+                continue
+            val = hit.group(1).strip()
+            if bad is not None and bad not in val:
+                continue
+            raise AssertionError(
+                f"قاعدةٌ تردُّ انعكاسَ محرّر الدمج يدويًّا: «{sel.strip()[:60]}» ⇐ {prop}: {val} — "
+                "القرارُ التاسع [SC-02] قبِل الانعكاسَ عن قياسٍ حيّ (كلُّ لوحةٍ تحمل اسمَها ظاهرًا، "
+                "فالموضعُ زائدٌ عن الاسم). إن كان معك قياسٌ ينقضه فانقض القرارَ في الوثيقة أوّلًا.")
+
+
+# ‏منقولٌ من mac_lights.py [TST-04]: قواعدُ شريط ماك في ورقة الاتّجاه [MAC-01].
+@check("ورقةُ الاتّجاه على ماك: شريطُ الأدوات داخل النافذة بعد إشارات المرور، والحبّةُ تنقلب حين تكون يمينًا",
+       subject="patches/mihrab-rtl.css", reads=["patches/mihrab-glass.css"])
+def _mac_traffic_lights_css():
+    flat = lambda x: " ".join(x.split())
+    bar = " .part.titlebar > .titlebar-container"
+    # ‏`html[dir]` لا اتّجاهُ المنضدة: النافذةُ المساعدة لا تحمله (مراجعةُ الشيفرة).
+    plain = 'html[dir="rtl"] .monaco-workbench.mac:not(.web)' + bar + " > .titlebar-right > "
+    glass = ('html[dir="rtl"] .monaco-workbench[dir="rtl"].mac:not(.web)@.floating-panels.modern-ui-frosted-glass'
+             ":not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container")
+    card, shown = glass.replace("@", ""), glass.replace("@", ":not(.fullscreen)") + ":has(> .titlebar-left > .window-controls-container)"
+    gap = "var(--modern-ui-floating-card-{}) * var(--mihrab-titlebar-unit, 1)"
+    want = {}
+    for c in (".action-toolbar-container", ".update-toolbar-container"):
+        want[plain + c] = {"right": "auto", "left": "8px"}
+        want[card + " > .titlebar-right > " + c] = {"left": "0"}
+    want[plain + ".window-controls-container"] = {"margin-right": "6px"}
+    want['html[dir="rtl"] .monaco-workbench.mac:not(.web)' + bar + " .window-controls-container"] = {"-webkit-app-region": "drag"}
+    want[shown + "::before"] = {
+        "left": "calc(" + gap.format("outer-margin") + ")",
+        "right": "calc(var(--mihrab-titlebar-controls, 0px) + " + gap.format("margin") + ")"}
+    want[shown + " > .titlebar-right"] = {
+        "padding-left": "calc((var(--modern-ui-floating-card-margin) + 6px) * var(--mihrab-titlebar-unit, 1))"}
+    got = {}
+    css = _strip_css_comments(_read(os.path.join(ROOT, "patches", "mihrab-rtl.css")))
+    for sel, decls, at in _css_rules_in_context(css):
+        for part in map(flat, _split_selector_list(sel)):
+            if ".mac" in part and re.search(r"\.titlebar|window-controls-container|-toolbar-container", part):
+                assert not at, f"قاعدةُ شريط ماك داخل {at} لا في أعلى الورقة: «{part[-80:]}»"
+                assert part not in got, f"قاعدةُ شريط ماك مكرَّرةٌ بمحدِّدها: «{part[-80:]}»"
+                got[part] = {k: flat(v) for k, v in _css_decls(decls)}
+    assert got == want, ("قواعدُ شريط ماك في ورقة الاتّجاه (القاعدة 50): "
+                         f"زائدٌ {[(k[-80:], v) for k, v in got.items() if want.get(k) != v][:2]} · "
+                         f"ناقصٌ {[(k[-80:], v) for k, v in want.items() if got.get(k) != v][:2]}")
+    # الحاويةُ فارغةٌ على ماك وحدَه: قاعدةٌ تُخفيها أو تصفّر عرضَها (‏`:empty` مثلًا، ولو بلا ‏.mac) تعيد العطبَ نفسَه. والمستثنى
+    # حاويةُ الأزرار المرسومة (‏`:has(> .window-icon…)` لا نفيُه) وقواعدُ ويندوز ولينكس.
+    for name in ("mihrab-rtl.css", "mihrab-glass.css"):
+        for sel, decls, _at in _css_rules_in_context(_strip_css_comments(_read(os.path.join(ROOT, "patches", name)))):
+            for part in map(flat, _split_selector_list(sel)):
+                last = re.split(r"[ >+~](?![^(]*\))", part)[-1]
+                drawn = (re.search(r"(?<!:not\():has\(> \.window-icon", last)
+                         or re.search(r"(?<!:not\()\.(windows|linux)\b", part))
+                if ".window-controls-container" in last and "::" not in last and not drawn:
+                    hides = [k for k, _v in _css_decls(decls) if re.search(r"^(min-|max-)?(width|inline-size)$|^display$|^zoom$", k)]
+                    assert not hides, f"قاعدةُ شريط ماك: {name} تغيّر عرضَ حاوية الإشارات أو ظهورَها ({hides}): «{part[-80:]}»"
