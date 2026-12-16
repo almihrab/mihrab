@@ -2887,9 +2887,9 @@
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
     "file": "extensions/mihrab-welcome/extension.js",
-    "old": "    updater: updaterActive(),\n",
+    "old": "    updater: await updaterActiveNow(force),\n",
     "new": "",
-    "expect": "لا «updater: updaterActive(),»",
+    "expect": "لا «updater: await updaterActiveNow(force),»",
     "why": "[UPD-03] منطقُ التنحّي في الوحدة سليمٌ ولا يُمرَّر إليها: مستخدمُ ويندوز يرى خبرَين لإصدارٍ واحد."
   },
   {
@@ -2901,6 +2901,56 @@
     "new": "currentVersion: String(context.extension.packageJSON.version),",
     "expect": "لا يقارن بإصدار محرابٍ المثبَّت",
     "why": "[UPD-07] المقارنةُ بإصدار الامتداد (‏0.1.0): أقدمُ إصدارٍ يُعرض «جديدًا» على من عنده الأحدث."
+  },
+  {
+    "id": "upd08-check-not-asked",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "extensions/mihrab-welcome/extension.js",
+    "old": "    updater: await updaterActiveNow(force),",
+    "new": "    updater: updaterActive(),",
+    "expect": "updaterActiveNow",
+    "why": "[UPD-08] الفحصُ لا يسأل المحدِّثَ عن حاله: معطَّلٌ يُخفي الإشعارَ كما قبل."
+  },
+  {
+    "id": "upd08-force-waits",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "extensions/mihrab-welcome/extension.js",
+    "old": "    tries: force ? 1 : undefined,\n",
+    "new": "",
+    "expect": "tries: force ? 1 : undefined,",
+    "why": "[UPD-08] الطلبُ اليدويّ ينتظر إعادةَ القراءة."
+  },
+  {
+    "id": "upd08-reads-everywhere",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "extensions/mihrab-welcome/extension.js",
+    "old": "  if (!updaterActive()) return false;\n",
+    "new": "",
+    "expect": "if (!updaterActive()) return false;",
+    "why": "[UPD-08] الحالُ تُقرأ وتُنتظر حيث الجوابُ «لا» أصلًا (ماك، لينكس، نافذةٌ بعيدة)."
+  },
+  {
+    "id": "upd08-sleep-zero",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "extensions/mihrab-welcome/extension.js",
+    "old": "setTimeout(r, ms)",
+    "new": "setTimeout(r, 0)",
+    "expect": "setTimeout(r, ms)",
+    "why": "[UPD-08] المهلةُ بين القراءات صفر: المحاولاتُ الأربع تنقضي قبل أن يقرّر المحدِّث."
+  },
+  {
+    "id": "upd08-state-dropped",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "extensions/mihrab-welcome/extension.js",
+    "old": "process.platform, state);",
+    "new": "process.platform);",
+    "expect": "process.platform, state)",
+    "why": "[UPD-08] الحالُ تُقرأ في نقطة الدخول ولا تُمرَّر."
   },
   {
     "id": "url-literal-in-welcome",
@@ -2977,10 +3027,20 @@
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
     "file": "extensions/mihrab-welcome/package.json",
-    "old": "\"when\": \"!mihrab.updaterActive\"",
+    "old": "\"when\": \"!mihrab.updaterActive || updateState == disabled\"",
     "new": "\"when\": \"true\"",
     "expect": "أمرُ الفحص لا يُخفى من لوحة الأوامر",
     "why": "[UPD-03] أمرُنا يبقى في لوحة الأوامر بجانب «التحقّق من التحديثات»، ويصمت حين ينزّل المحدِّثُ أو ينتظر إعادةَ التشغيل."
+  },
+  {
+    "id": "upd08-palette-hidden-disabled",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "extensions/mihrab-welcome/package.json",
+    "old": "\"!mihrab.updaterActive || updateState == disabled\"",
+    "new": "\"!mihrab.updaterActive\"",
+    "expect": "يُخفى وهو معطَّل",
+    "why": "[UPD-08] الأمرُ يبقى مخفيًّا ومحدِّثُ المنبع معطَّل: لا طريقَ إلى فحصٍ يدويّ."
   },
   {
     "id": "web-ext-browser-field-dropped",
