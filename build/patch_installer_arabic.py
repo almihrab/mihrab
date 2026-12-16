@@ -26,6 +26,10 @@
 ٤. ‏**نافذتا رسالةٍ مكتوبتان حرفيًّا بالإنجليزيّة في `[Code]`** تصيران `CustomMessage` لها عربيّة. وأولاهما
    كانت تنصح بـ«مثبِّت النظام» ونحن لا نبني إلّا مثبِّتَ المستخدم (‏`build/package_assets.sh`).
 
+٥. ‏**عنوانُ الصفحة العريض بخط Tahoma** في العربيّة وحدَها (‏`InitializeWizard` أوّلَ `[Code]`): Segoe UI العريض
+   يقصّ قممَ الألف واللام في خانة العنوان («اختر مكان التثبيت»). مقيسٌ على عدّاء ويندوز [UXJ-01].
+٦. ‏**«جار»** صيغةٌ واحدةٌ لسطور الحالة، وما يقول «جاري» في `Arabic.isl` الرسميّ مدهوسٌ كلُّه.
+
 ## اسمُ التطبيق في الرسائل: «محراب» مكتوبًا
 
 يمرّر `code.iss` إلى `%1` في رسائل المهامّ `{#NameShort}` = ‏Mihrab اللاتينيّ، وإلى قائمة المستكشف
@@ -76,7 +80,9 @@ LANGUAGE = "arabic"
 # ‏`{#NameLong}` = محراب — فيبقى `%1` (لقطةُ تأكيد الإزالة: «هل تريد إزالة محراب…»).
 NAME = "محراب"
 
-# ‏[Messages]. «جاري» لا «يجري» كأغلب رسائل Arabic.isl. بلا تشكيل: رسائلُ Inno الرسميّة بلا تشكيلٍ تجاورها في الصفحة نفسِها، وحركاتُ الإعراب
+# ‏[Messages]. «جار» لا «جاري» ولا «يجري» ولا «يتم»: اسمُ الفاعل المنقوص نكرةً تُحذف ياؤه («جارٍ»)، وبلا تشكيلٍ يُكتب «جار».
+# وArabic.isl الرسميُّ يقول «جاري» في مواضعَ يراها المستخدم (منها عنوانُ صفحة التثبيت)، فتُدهس كلُّها فلا يقول
+# المعالجُ الصيغتين. (‏ExtractingLabel وStatusDownloadFiles لتنزيلاتٍ لا يستعملها code.iss، وليستا في Inno 6.4.1.) بلا تشكيل: رسائلُ Inno الرسميّة بلا تشكيلٍ تجاورها في الصفحة نفسِها، وحركاتُ الإعراب
 # تزاحم خطَّ مفتاح الاختصار وإطارَ التركيز بقياس 9pt. و«المعالج» اسمٌ واحدٌ لبرنامج التثبيت.
 _BROWSE = "للمتابعة اضغط «التالي». لاختيار مجلد آخر اضغط «استعراض»."
 MESSAGES = [
@@ -126,12 +132,12 @@ MESSAGES = [
     ("ReadyMemoDir", "مجلد التثبيت:"),
     ("PreparingDesc", "المعالج يستعد لتثبيت [name] على جهازك."),
     ("InstallingLabel", "يرجى الانتظار حتى يكتمل تثبيت [name] على جهازك."),
-    ("StatusExtractFiles", "جاري استخراج الملفات..."),
-    ("StatusCreateIcons", "جاري إنشاء الاختصارات..."),
-    ("StatusRegisterFiles", "جاري تسجيل الملفات..."),
-    ("StatusRestartingApplications", "جاري إعادة تشغيل التطبيقات..."),
-    ("StatusCreateRegistryEntries", "جاري إنشاء مفاتيح السجل..."),
-    ("StatusRunProgram", "جاري إنهاء التثبيت..."),
+    ("StatusExtractFiles", "جار استخراج الملفات..."),
+    ("StatusCreateIcons", "جار إنشاء الاختصارات..."),
+    ("StatusRegisterFiles", "جار تسجيل الملفات..."),
+    ("StatusRestartingApplications", "جار إعادة تشغيل التطبيقات..."),
+    ("StatusCreateRegistryEntries", "جار إنشاء مفاتيح السجل..."),
+    ("StatusRunProgram", "جار إنهاء التثبيت..."),
     ("FinishedHeadingLabel", "اكتمل تثبيت [name]"),
     ("FinishedLabelNoIcons", "اكتمل تثبيت [name] على جهازك."),
     ("ClickFinish", "اضغط «إنهاء» للخروج من المعالج."),
@@ -142,8 +148,16 @@ MESSAGES = [
     ("UninstallAppRunningError", "اكتشف معالج الإزالة أن %1 يعمل الآن.%n%nأغلق كل نوافذه ثم تابع، أو اختر الإلغاء للخروج."),
     ("ExitSetupMessage", "لم يكتمل التثبيت بعد. إن خرجت الآن فلن يكون البرنامج مثبتا على جهازك.%n%n"
                          "يمكنك تشغيل المعالج لاحقا لإكمال التثبيت.%n%nهل تريد الخروج؟"),
-    ("WizardUninstalling", "جاري الإزالة"),
-    ("StatusUninstalling", "جاري إزالة %1..."),
+    # ── «جاري» في Arabic.isl الرسميّ (6.4): صفحةُ التثبيت وسطورُ حالتها، وسببُ منع إيقاف التشغيل ──
+    ("WizardInstalling", "جار التثبيت"),
+    ("StatusClosingApplications", "جار إغلاق التطبيقات..."),
+    ("StatusCreateDirs", "جار إنشاء المجلدات..."),
+    ("StatusSavingUninstall", "جار حفظ معلومات الإزالة..."),
+    ("StatusRollback", "جار التراجع عن التغييرات..."),
+    ("ShutdownBlockReasonInstallingApp", "جار تثبيت %1."),
+    ("ShutdownBlockReasonUninstallingApp", "جار إزالة %1."),
+    ("WizardUninstalling", "جار الإزالة"),
+    ("StatusUninstalling", "جار إزالة %1..."),
     ("UninstallStatusLabel", "يرجى الانتظار حتى تكتمل إزالة %1 من جهازك."),
     ("UninstalledAll", "تمت إزالة %1 من جهازك بنجاح."),
     ("UninstalledMost", "اكتملت إزالة %1.%n%nتعذرت إزالة بعض العناصر، ويمكن إزالتها يدويا."),
@@ -177,7 +191,7 @@ CUSTOM_MESSAGES = [
     ("Other", "أخرى:"),
     ("SourceFile", "ملف مصدر %1"),
     ("OpenWithCodeContextMenu", "فتح في &" + NAME),
-    ("UpdatingVisualStudioCode", "جاري تحديث " + NAME + "..."),
+    ("UpdatingVisualStudioCode", "جار تحديث " + NAME + "..."),
 ]
 
 # رسائلُ وسيطُها `%1` اسمُ التطبيق (‏NameShort أو ShellNameShort): تكتب `NAME` بدله.
@@ -207,6 +221,19 @@ CODE_MESSAGES = [
 ]
 APP_NAME_ARGS.add("MihrabUserInstallerAsAdmin")
 
+# عنوانُ الصفحة العريض [UXJ-01]: خانتُه في المعالج 16 نقطةً بقياس 9pt، والألفُ واللامُ في Segoe UI العريض أعلى منها،
+# فتُقصّ قممُها عند حافّة الخانة («اختر مكان التثبيت»، «جار التثبيت»). قِيس على عدّاء ويندوز: إنزالُ الخانة ينزل
+# خطَّ القصّ معها ويغطّي همزةَ سطر الوصف تحتها؛ وخطُّ Tahoma العريض (خطُّ واجهة ويندوز العربيّ) يتّسع للحرف كاملًا.
+# فيُبدَّل خطُّ العنوان وحدَه، وفي العربيّة وحدَها. و`InitializeWizard` لا يعرّفه المنبعُ ولا VSCodium.
+HEADING_PROC = (
+    "// " + MARK + " [UXJ-01]: عنوان الصفحة العريض بخط Tahoma في العربية: Segoe UI العريض يقص قمم الألف واللام\n"
+    "procedure InitializeWizard();\n"
+    "begin\n"
+    "  if ActiveLanguage() = '" + LANGUAGE + "' then\n"
+    "    WizardForm.PageNameLabel.Font.Name := 'Tahoma';\n"
+    "end;\n"
+)
+
 _LANG_LINE = ('Name: "' + LANGUAGE + '"; MessagesFile: "compiler:Languages\\Arabic.isl,'
               '{#RepoDir}\\build\\win32\\i18n\\messages.en.isl" {#LocalizedLanguageFile}')
 
@@ -231,6 +258,8 @@ FILES = [
              "ShowLanguageDialog=no\nLanguageDetectionMethod=none\nUsePreviousLanguage=no", 1),
             (("[Languages]",), "[Languages]\n" + _LANG_LINE, 1),
         ]
+        # المرساةُ بلا نهاية سطر، فنهايةُ سطر [Code] الأصليّةُ تختم الإجراء.
+        + [(("[Code]",), "[Code]\n" + HEADING_PROC[:-1], 1)]
         + [(forms, "MsgBox(FmtMessage(CustomMessage('" + k + "'), ['{#NameShort}'])" + tail, 1)
            for k, forms, _en, _ar, tail in CODE_MESSAGES]
         + [(("[InstallDelete]",), _SECTIONS, 1)],

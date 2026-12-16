@@ -190,12 +190,42 @@
     "guard": "python tests/static/test_installer_arabic.py"
   },
   {
+    "id": "installer-ar-heading-all-languages",
+    "file": "build/patch_installer_arabic.py",
+    "old": "\"  if ActiveLanguage() = '\" + LANGUAGE + \"' then\\n\"",
+    "new": "\"  if True then\\n\"",
+    "expect": "عنوانُ الصفحة العريض بخط Tahoma",
+    "why": "[UXJ-01] خطُّ العنوان يتبدّل في كلّ اللغات لا في العربيّة وحدها.",
+    "guardFile": "tests/static/test_installer_arabic.py",
+    "guard": "python tests/static/test_installer_arabic.py"
+  },
+  {
+    "id": "installer-ar-heading-font-dropped",
+    "file": "build/patch_installer_arabic.py",
+    "old": "        + [((\"[Code]\",), \"[Code]\\n\" + HEADING_PROC[:-1], 1)]\n",
+    "new": "",
+    "expect": "عنوانُ الصفحة العريض بخط Tahoma",
+    "why": "[UXJ-01] العنوانُ العريض يبقى بـSegoe UI فتُقصّ قممُ الألف واللام.",
+    "guardFile": "tests/static/test_installer_arabic.py",
+    "guard": "python tests/static/test_installer_arabic.py"
+  },
+  {
     "id": "installer-ar-installdelete-lost",
     "file": "build/patch_installer_arabic.py",
     "old": "             + \"\\n[InstallDelete]\")",
     "new": "             + \"\\n\")",
     "expect": "ولا يضيع قسم",
     "why": "[INS-01] قسمُ [InstallDelete] يضيع: سطورُه تُبتلَع في [CustomMessages] ويرفضها ISCC بعد ساعة.",
+    "guardFile": "tests/static/test_installer_arabic.py",
+    "guard": "python tests/static/test_installer_arabic.py"
+  },
+  {
+    "id": "installer-ar-jari-back",
+    "file": "build/patch_installer_arabic.py",
+    "old": "(\"StatusExtractFiles\", \"جار استخراج",
+    "new": "(\"StatusExtractFiles\", \"جاري استخراج",
+    "expect": "بصيغةٍ أخرى",
+    "why": "[UXJ-01] سطرُ الحالة يعود «جاري».",
     "guardFile": "tests/static/test_installer_arabic.py",
     "guard": "python tests/static/test_installer_arabic.py"
   },
@@ -290,6 +320,16 @@
     "guard": "python tests/static/test_installer_arabic.py"
   },
   {
+    "id": "installer-ar-official-jari",
+    "file": "build/patch_installer_arabic.py",
+    "old": "    (\"WizardInstalling\", \"جار التثبيت\"),\n",
+    "new": "",
+    "expect": "غيرُ مدهوس",
+    "why": "[UXJ-01] عنوانُ صفحة التثبيت يبقى «جاري التثبيت» من Arabic.isl فوق سطر «جار استخراج».",
+    "guardFile": "tests/static/test_installer_arabic.py",
+    "guard": "python tests/static/test_installer_arabic.py"
+  },
+  {
     "id": "installer-ar-partial-write",
     "file": "build/patch_installer_arabic.py",
     "old": "            return False\n        text = text.replace(hit, new, count)",
@@ -356,6 +396,16 @@
     "new": "for url in (\"https://code.visualstudio.com\",)",
     "expect": "صورةُ VSCodium",
     "why": "[INS-01] صورةُ النافذة بعد sed في prepare_vscode.sh تسقط: البناءُ الحقيقيُّ وحدَه يراها، فيفشل على ويندوز بعد ساعة.",
+    "guardFile": "tests/static/test_installer_arabic.py",
+    "guard": "python tests/static/test_installer_arabic.py"
+  },
+  {
+    "id": "installer-ar-heading-l2-blind",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    if iss.count(ar.HEADING_PROC) != 1 or iss.count(\"InitializeWizard\") != 1:",
+    "new": "    if False:",
+    "expect": "مِجَسُّ L2 يقبل",
+    "why": "[UXJ-01] مِجَسُّ L2 لا يرى عنوانًا بلا خط Tahoma: بناءٌ يقصّ قممَ الحروف يمرّ أخضر.",
     "guardFile": "tests/static/test_installer_arabic.py",
     "guard": "python tests/static/test_installer_arabic.py"
   },
