@@ -840,6 +840,28 @@ index 03e698c..7d6f5af 100644
  				// 1. never resized before, double click should maximizes it
  				// 2. users resized it already but its width is the same as default
  				const layoutInfo = this._codeEditor.getLayoutInfo();
+diff --git a/src/vs/platform/telemetry/common/telemetryService.ts b/src/vs/platform/telemetry/common/telemetryService.ts
+index b589e62..c706966 100644
+--- a/src/vs/platform/telemetry/common/telemetryService.ts
++++ b/src/vs/platform/telemetry/common/telemetryService.ts
+@@ -344,7 +344,7 @@ configurationRegistry.registerConfiguration({
+ 				localize('telemetry.telemetryLevel.off', "Disables all product telemetry.")
+ 			],
+ 			'markdownDescription': getTelemetryLevelSettingDescription(),
+-			'default': TelemetryConfiguration.ON,
++			'default': TelemetryConfiguration.OFF,
+ 			'restricted': true,
+ 			'scope': ConfigurationScope.APPLICATION,
+ 			'tags': ['usesOnlineServices', 'telemetry'],
+@@ -396,7 +396,7 @@ configurationRegistry.registerConfiguration({
+ 				!product.privacyStatementUrl ?
+ 					localize('telemetry.enableTelemetry', "Enable diagnostic data to be collected. This helps us to better understand how {0} is performing and where improvements need to be made.", product.nameLong) :
+ 					localize('telemetry.enableTelemetryMd', "Enable diagnostic data to be collected. This helps us to better understand how {0} is performing and where improvements need to be made. [Read more]({1}) about what we collect and our privacy statement.", product.nameLong, product.privacyStatementUrl),
+-			'default': true,
++			'default': false,
+ 			'restricted': true,
+ 			'markdownDeprecationMessage': localize('enableTelemetryDeprecated', "If this setting is false, no telemetry will be sent regardless of the new setting's value. Deprecated in favor of the {0} setting.", `\`#${TELEMETRY_SETTING_ID}#\``),
+ 			'scope': ConfigurationScope.APPLICATION,
 diff --git a/src/vs/platform/update/common/update.config.contribution.ts b/src/vs/platform/update/common/update.config.contribution.ts
 index f00f77d..6be1522 100644
 --- a/src/vs/platform/update/common/update.config.contribution.ts
@@ -2318,6 +2340,78 @@ index 6743d0e..8761ecb 100644
  		wordWrap: 'off',
  		scrollbar: { vertical: 'hidden', },
  		roundedSelection: false,
+diff --git a/src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts b/src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts
+index 695859c..ccbf6c0 100644
+--- a/src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts
++++ b/src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts
+@@ -200,6 +200,13 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
+ 				default: false,
+ 				agentsWindow: { default: true, readOnly: true },
+ 			},
++			'extensions.minReleaseAge': {
++				type: 'integer',
++				default: 48,
++				scope: ConfigurationScope.APPLICATION,
++				description: localize('extensions.minReleaseAge', "Control how old an extension need to be before auto-updating it (in hours)."),
++				tags: ['usesOnlineServices']
++			},
+ 			'extensions.showRecommendationsOnlyOnDemand': {
+ 				type: 'boolean',
+ 				deprecationMessage: localize('extensionsShowRecommendationsOnlyOnDemand_Deprecated', "This setting is deprecated. Use extensions.ignoreRecommendations setting to control recommendation notifications. Use Extensions view's visibility actions to hide Recommended view by default."),
+@@ -405,6 +412,13 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
+ 				scope: ConfigurationScope.APPLICATION,
+ 				tags: ['advanced', 'usesOnlineServices']
+ 			},
++			'extensions.excludeUnsafes': {
++				scope: ConfigurationScope.MACHINE,
++				type: 'boolean',
++				default: true,
++				description: localize('extensionsExcludeUnsafes', "When enabled, it will download and cache the list of malicious and deprecated extensions. It's recommended to leave it enabled."),
++				tags: ['usesOnlineServices']
++			},
+ 		}
+ 	});
+ 
+@@ -447,24 +461,24 @@ CommandsRegistry.registerCommand({
+ 			{
+ 				name: 'options',
+ 				description: '(optional) Options for installing the extension. Object with the following properties: ' +
+-					'`installOnlyNewlyAddedFromExtensionPackVSIX`: When enabled, VS Code installs only newly added extensions from the extension pack VSIX. This option is considered only when installing VSIX. ',
++					'`installOnlyNewlyAddedFromExtensionPackVSIX`: When enabled, VSCodium installs only newly added extensions from the extension pack VSIX. This option is considered only when installing VSIX. ',
+ 				isOptional: true,
+ 				schema: {
+ 					'type': 'object',
+ 					'properties': {
+ 						'installOnlyNewlyAddedFromExtensionPackVSIX': {
+ 							'type': 'boolean',
+-							'description': localize('workbench.extensions.installExtension.option.installOnlyNewlyAddedFromExtensionPackVSIX', "When enabled, VS Code installs only newly added extensions from the extension pack VSIX. This option is considered only while installing a VSIX."),
++							'description': localize('workbench.extensions.installExtension.option.installOnlyNewlyAddedFromExtensionPackVSIX', "When enabled, VSCodium installs only newly added extensions from the extension pack VSIX. This option is considered only while installing a VSIX."),
+ 							default: false
+ 						},
+ 						'installPreReleaseVersion': {
+ 							'type': 'boolean',
+-							'description': localize('workbench.extensions.installExtension.option.installPreReleaseVersion', "When enabled, VS Code installs the pre-release version of the extension if available."),
++							'description': localize('workbench.extensions.installExtension.option.installPreReleaseVersion', "When enabled, VSCodium installs the pre-release version of the extension if available."),
+ 							default: false
+ 						},
+ 						'donotSync': {
+ 							'type': 'boolean',
+-							'description': localize('workbench.extensions.installExtension.option.donotSync', "When enabled, VS Code do not sync this extension when Settings Sync is on."),
++							'description': localize('workbench.extensions.installExtension.option.donotSync', "When enabled, VSCodium do not sync this extension when Settings Sync is on."),
+ 							default: false
+ 						},
+ 						'justification': {
+@@ -989,8 +1003,8 @@ class ExtensionsContributions extends Disposable implements IWorkbenchContributi
+ 				if (requireReload) {
+ 					notificationService.prompt(
+ 						Severity.Info,
+-						vsixs.length > 1 ? localize('InstallVSIXs.successReload', "Completed installing extensions. Please reload Visual Studio Code to enable them.")
+-							: localize('InstallVSIXAction.successReload', "Completed installing extension. Please reload Visual Studio Code to enable it."),
++						vsixs.length > 1 ? localize('InstallVSIXs.successReload', "Completed installing extensions. Please reload VSCodium to enable them.")
++							: localize('InstallVSIXAction.successReload', "Completed installing extension. Please reload VSCodium to enable it."),
+ 						[{
+ 							label: localize('InstallVSIXAction.reloadNow', "Reload Now"),
+ 							run: () => hostService.reload()
 diff --git a/src/vs/workbench/contrib/extensions/browser/extensionsViewlet.ts b/src/vs/workbench/contrib/extensions/browser/extensionsViewlet.ts
 index 7ddb915..bbf9d9f 100644
 --- a/src/vs/workbench/contrib/extensions/browser/extensionsViewlet.ts
@@ -2343,6 +2437,19 @@ index 7ddb915..bbf9d9f 100644
  		this.header!.style.height = `${headerHeight}px`;
  		super.layout(new Dimension(dimension.width, dimension.height - headerHeight));
  	}
+diff --git a/src/vs/workbench/contrib/preferences/common/preferencesContribution.ts b/src/vs/workbench/contrib/preferences/common/preferencesContribution.ts
+index e5cec6f..9c9e169 100644
+--- a/src/vs/workbench/contrib/preferences/common/preferencesContribution.ts
++++ b/src/vs/workbench/contrib/preferences/common/preferencesContribution.ts
+@@ -111,7 +111,7 @@ registry.registerConfiguration({
+ 		'workbench.settings.enableNaturalLanguageSearch': {
+ 			'type': 'boolean',
+ 			'description': nls.localize('enableNaturalLanguageSettingsSearch', "Controls whether to enable the natural language search mode for settings. The natural language search is provided by a Microsoft online service."),
+-			'default': true,
++			'default': false,
+ 			'scope': ConfigurationScope.WINDOW,
+ 			'tags': ['usesOnlineServices']
+ 		},
 diff --git a/src/vs/workbench/contrib/scm/browser/scmInput.ts b/src/vs/workbench/contrib/scm/browser/scmInput.ts
 index d73da82..bb828ea 100644
 --- a/src/vs/workbench/contrib/scm/browser/scmInput.ts
@@ -2742,3 +2849,16 @@ index 0580fa6..f20c3ba 100644
  			},
  			'remote-debugging-port': {
  				type: 'string',
+diff --git a/src/vs/workbench/services/assignment/common/assignmentService.ts b/src/vs/workbench/services/assignment/common/assignmentService.ts
+index 0c61a11..6ff7382 100644
+--- a/src/vs/workbench/services/assignment/common/assignmentService.ts
++++ b/src/vs/workbench/services/assignment/common/assignmentService.ts
+@@ -618,7 +618,7 @@ registry.registerConfiguration({
+ 		'workbench.enableExperiments': {
+ 			'type': 'boolean',
+ 			'description': localize('workbench.enableExperiments', "Fetches experiments to run from a Microsoft online service."),
+-			'default': true,
++			'default': false,
+ 			'scope': ConfigurationScope.APPLICATION,
+ 			'restricted': true,
+ 			'tags': ['usesOnlineServices']

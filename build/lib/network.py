@@ -2,7 +2,8 @@
 """اتّصالاتُ محراب الشبكيّة من `network.json` [NET-02]: قراءتُه، والتحقّقُ من شكله، وتصنيفُ مفاتيح العناوين.
 
 يقرؤه حارسان: ‏L0 (‏`tests/static/lint_checks/network.py`: ‏product-overrides وملفّاتُ الامتدادات) وL2
-(‏`tests/bundle/check_injected.py`: ‏product.json المشحون)، فقاعدةُ التصنيف واحدةٌ في الطبقتين.
+(‏`tests/bundle/check_injected.py`: ‏product.json المشحون)، فقاعدةُ التصنيف واحدةٌ في الطبقتين. ويقرأ L0 منه كذلك
+`tests/static/lint_checks/online_settings.py` (إعداداتُ المنبع الموسومة usesOnlineServices) [NET-SETTINGS].
 """
 import json
 import os

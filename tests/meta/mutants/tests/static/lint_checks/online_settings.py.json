@@ -1,0 +1,282 @@
+[
+  {
+    "id": "online-settings-shell-npm-on",
+    "guardFile": "tests/static/lint_checks/online_settings.py",
+    "guard": "python tests/static/lint_patchers.py --module online_settings",
+    "file": "extensions/mihrab-shell/package.json",
+    "old": "\"npm.fetchOnlinePackageInfo\": false",
+    "new": "\"npm.fetchOnlinePackageInfo\": true",
+    "expect": "[windows] npm-package-info (on_request): افتراضُ",
+    "why": "[NET-SETTINGS] القشرةُ لم تعد تطفئ معلوماتِ npm وnetwork.json يقول «مطفأٌ افتراضًا»."
+  },
+  {
+    "id": "online-settings-net-unnamed",
+    "guardFile": "tests/static/lint_checks/online_settings.py",
+    "guard": "python tests/static/lint_patchers.py --module online_settings",
+    "file": "network.json",
+    "old": "      \"source\": {\"setting\": [\"update.showPostInstallInfo\"], \"inherited\": true},\n      \"off\": {\"setting\": \"update.showPostInstallInfo\", \"value\": false},",
+    "new": "      \"source\": {\"setting\": [\"update.mode\"], \"inherited\": true},\n      \"off\": {\"setting\": \"update.mode\", \"value\": \"none\"},",
+    "expect": "`update.showPostInstallInfo`",
+    "why": "[NET-SETTINGS] اتّصالٌ موسومٌ في المنبع لا يسمّيه network.json: صفحةُ الخصوصيّة تسكت عنه."
+  },
+  {
+    "id": "online-settings-vscodium-added-file",
+    "guardFile": "tests/static/lint_checks/online_settings.py",
+    "guard": "python tests/static/lint_patchers.py --module online_settings",
+    "file": "patches/manifest.py",
+    "old": "    \"src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.contribution.ts\": (\n        (\"'workbench.welcomePage.extraAnnouncements'\", \"workbench.welcomePage.extraAnnouncements\"),),\n",
+    "new": "",
+    "expect": "جردُ اللقطة: رُقَعُ VSCodium تُدخل الوسمَ",
+    "why": "[NET-SETTINGS] إعدادٌ موسومٌ تضيفه رقعةُ VSCodium في ملفٍّ خارجَ الجدول: L0 لا يقرأ الملفَّ وL1 لا يمسح إلّا النقيّ، فلا يراه أحد (إعلاناتُ لوح الترحيب)."
+  },
+  {
+    "id": "online-settings-vscodium-setting-missing",
+    "guardFile": "tests/static/lint_checks/online_settings.py",
+    "guard": "python tests/static/lint_patchers.py --module online_settings",
+    "file": "patches/manifest.py",
+    "old": "        (\"'extensions.excludeUnsafes'\", \"extensions.excludeUnsafes\")),",
+    "new": "        ),",
+    "expect": "جديدٌ لا يعرفه ONLINE_SETTINGS",
+    "why": "[NET-SETTINGS] إعدادٌ يضيفه VSCodium لا في الجدول: يمرّ إن قِيس النقيّ لا ما يُبنى."
+  },
+  {
+    "id": "online-settings-inventory-blind-to-vscodium",
+    "guardFile": "tests/static/lint_checks/online_settings.py",
+    "guard": "python tests/static/lint_patchers.py --module online_settings",
+    "file": "tests/apply/snapshot/online_tags.json",
+    "old": "  \"src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts\": [\n   \"12-update-add-cooldown.patch\",\n   \"60-security-add-option-for-malicious-ext.patch\"\n  ],\n",
+    "new": "",
+    "expect": "جردُ اللقطة لا يذكر رقعةً من VSCodium",
+    "why": "[NET-SETTINGS] جردٌ لا يرى رُقَعَ VSCodium (نمطُ ملفّاتها انكسر) يخضرّ: كلُّ ملفٍّ جديدٍ تُدخل فيه الوسمَ يمرّ."
+  },
+  {
+    "id": "online-settings-stamp-stale",
+    "guardFile": "tests/static/lint_checks/online_settings.py",
+    "guard": "python tests/static/lint_patchers.py --module online_settings",
+    "file": "tests/apply/snapshot/online_tags.json",
+    "old": "\"vscodium_commit\": \"ca7f7b44b5e5c3faa663f6cdc043998f71936653\"",
+    "new": "\"vscodium_commit\": \"0000000000000000000000000000000000000000\"",
+    "expect": "ليس من المثبَّت في upstream.json",
+    "why": "[NET-SETTINGS] جردٌ مختومٌ بإيداعٍ آخرَ (حُرِّر باليد أو قديم) يمرّ."
+  },
+  {
+    "id": "online-settings-allowed-scopes-moved",
+    "guardFile": "tests/static/lint_checks/online_settings.py",
+    "guard": "python tests/static/lint_patchers.py --module online_settings",
+    "file": "tests/apply/snapshot/src/vs/workbench/api/common/configurationExtensionPoint.ts",
+    "old": "ConfigurationScope.RESOURCE, ConfigurationScope.LANGUAGE_OVERRIDABLE];",
+    "new": "ConfigurationScope.LANGUAGE_OVERRIDABLE];",
+    "expect": "سطرُ allowedScopes",
+    "why": "[NET-SETTINGS] المنبعُ ضيّق ما يقبله من افتراضات الامتدادات و_SHELL_SCOPES نسخةٌ قديمة: افتراضُ القشرة يُحسب ويُحذف في التطبيق."
+  },
+  {
+    "id": "online-settings-grep-parse",
+    "guardFile": "tests/static/lint_checks/online_settings.py",
+    "guard": "python tests/static/lint_patchers.py --module online_settings",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "            rel, n = line.split(\":\", 1)[1].rsplit(\":\", 1)",
+    "new": "            rel, n = line.split(\":\")[1], line.rsplit(\":\", 1)[1]",
+    "expect": "parse_grep_counts يخطئ",
+    "why": "[NET-SETTINGS] مسارٌ فيه «:» يُقرأ خطأً في جرد المنبع."
+  },
+  {
+    "id": "online-settings-inv-gone-blind",
+    "guardFile": "tests/static/lint_checks/online_settings.py",
+    "guard": "python tests/static/lint_patchers.py --module online_settings",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "    gone = sorted(r for r in known if r not in counts and r not in added)",
+    "new": "    gone = []",
+    "expect": "«ملفٌّ فقد الوسم»",
+    "why": "[NET-SETTINGS] ملفٌّ في الجدول لم يعد يحمل الوسم (نُقل الإعداد) يمرّ: الجدولُ يقرأ ملفًّا ميّتًا."
+  },
+  {
+    "id": "online-settings-inv-mention-count-blind",
+    "guardFile": "tests/static/lint_checks/online_settings.py",
+    "guard": "python tests/static/lint_patchers.py --module online_settings",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "             for r, n in sorted(mentions.items()) if r in counts and counts[r] != n]",
+    "new": "             for r, n in sorted(mentions.items()) if False]",
+    "expect": "«ذِكرٌ تغيّر عددُه»",
+    "why": "[NET-SETTINGS] سطرٌ موسومٌ جديدٌ في ملفٍّ معروفٍ بالذِّكر (إعدادٌ فيه) يمرّ."
+  },
+  {
+    "id": "online-settings-inv-new-file-blind",
+    "guardFile": "tests/static/lint_checks/online_settings.py",
+    "guard": "python tests/static/lint_patchers.py --module online_settings",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "    new = sorted(r for r in counts if r not in known)",
+    "new": "    new = []",
+    "expect": "«ملفٌّ جديد»",
+    "why": "[NET-SETTINGS] ملفٌّ جديدٌ في المنبع يحمل الوسم لا يُرى: إعدادٌ يتّصل يدخل صامتًا عند رفع المنبع."
+  },
+  {
+    "id": "online-settings-inv-vscodium-blind",
+    "guardFile": "tests/static/lint_checks/online_settings.py",
+    "guard": "python tests/static/lint_patchers.py --module online_settings",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "    new = sorted(r for r in added if r not in known)",
+    "new": "    new = []",
+    "expect": "«رقعةُ VSCodium في ملفٍّ جديد»",
+    "why": "[NET-SETTINGS] إعدادٌ موسومٌ تضيفه رقعةُ VSCodium في ملفٍّ خارجَ الجدول لا يُرى."
+  },
+  {
+    "id": "online-settings-both-places",
+    "guardFile": "tests/static/lint_checks/online_settings.py",
+    "guard": "python tests/static/lint_patchers.py --module online_settings",
+    "file": "tests/static/lint_checks/online_settings.py",
+    "old": "        if k in named and k in accounted:",
+    "new": "        if False:",
+    "expect": "«حسابٌ مكرَّر»",
+    "why": "[NET-SETTINGS] إعدادٌ في network.json وفي _ACCOUNTED معًا: سببُ «لا يتّصل» يبقى بعد أن صار اتّصالًا."
+  },
+  {
+    "id": "online-settings-conn-unchecked",
+    "guardFile": "tests/static/lint_checks/online_settings.py",
+    "guard": "python tests/static/lint_patchers.py --module online_settings",
+    "file": "tests/static/lint_checks/online_settings.py",
+    "old": "        if conn is not None and conn not in ids:",
+    "new": "        if False:",
+    "expect": "«اتّصالٌ لا وجودَ له»",
+    "why": "[NET-SETTINGS] سببٌ يحيل إلى اتّصالٍ حُذف أو أُعيدت تسميتُه يمرّ."
+  },
+  {
+    "id": "online-settings-default-expression",
+    "guardFile": "tests/static/lint_checks/online_settings.py",
+    "guard": "python tests/static/lint_patchers.py --module online_settings",
+    "file": "tests/static/lint_checks/online_settings.py",
+    "old": "            if d and _LITERAL.match(d.group(1)):",
+    "new": "            if d:",
+    "expect": "owner_default يقرأ تعبيرًا",
+    "why": "[NET-SETTINGS] افتراضٌ تعبيرٌ (‏isWeb ? …) يُقرأ نصًّا يخالف قيمةَ الإيقاف: اتّصالٌ «تلقائيّ» يخضرّ بلا قراءة افتراضه."
+  },
+  {
+    "id": "online-settings-default-unchecked",
+    "guardFile": "tests/static/lint_checks/online_settings.py",
+    "guard": "python tests/static/lint_patchers.py --module online_settings",
+    "file": "tests/static/lint_checks/online_settings.py",
+    "old": "        elif (value == off.get(\"value\")) != (c.get(\"class\") == \"on_request\"):",
+    "new": "        elif False:",
+    "expect": "«المنبعُ قلب افتراضَ تلميح التحديث»",
+    "why": "[NET-SETTINGS] «مطفأٌ افتراضًا» في network.json بلا قياس: علامةُ experiment في المنبع تقلبه فيصير الاتّصالُ تلقائيًّا ولا يحمرّ شيء."
+  },
+  {
+    "id": "online-settings-empty-reason",
+    "guardFile": "tests/static/lint_checks/online_settings.py",
+    "guard": "python tests/static/lint_patchers.py --module online_settings",
+    "file": "tests/static/lint_checks/online_settings.py",
+    "old": "        if not (why or \"\").strip():",
+    "new": "        if False:",
+    "expect": "«سببٌ فارغ»",
+    "why": "[NET-SETTINGS] إعدادٌ يُحسب بلا سببٍ مكتوب."
+  },
+  {
+    "id": "online-settings-keywords-ignored",
+    "guardFile": "tests/static/lint_checks/online_settings.py",
+    "guard": "python tests/static/lint_patchers.py --module online_settings",
+    "file": "tests/static/lint_checks/online_settings.py",
+    "old": "(tags|keywords)",
+    "new": "(tags)",
+    "expect": "typescript-language-features/package.json: الوسمُ",
+    "why": "[NET-SETTINGS] وسمٌ في keywords (علّةُ المنبع في تنزيل الأنواع) لا يُرى: مفتاحان يتّصلان خارجَ العدّ."
+  },
+  {
+    "id": "online-settings-off-ignored",
+    "guardFile": "tests/static/lint_checks/online_settings.py",
+    "guard": "python tests/static/lint_patchers.py --module online_settings",
+    "file": "tests/static/lint_checks/online_settings.py",
+    "old": "        if \"setting\" in off:\n            keys.append(off[\"setting\"])",
+    "new": "        if False:\n            keys.append(off[\"setting\"])",
+    "expect": "`extensions.autoCheckUpdates`",
+    "why": "[NET-SETTINGS] ما يوقفه off.setting لا يُعدّ مذكورًا: يحمرّ على السليم."
+  },
+  {
+    "id": "online-settings-owner-default-deeper",
+    "guardFile": "tests/static/lint_checks/online_settings.py",
+    "guard": "python tests/static/lint_patchers.py --module online_settings",
+    "file": "tests/static/lint_checks/online_settings.py",
+    "old": "            if ind != inner:\n                continue",
+    "new": "            if False:\n                continue",
+    "expect": "owner_default يأخذ افتراضَ خاصّيّةٍ أعمق",
+    "why": "[NET-SETTINGS] افتراضُ policy أو خاصّيّةٍ داخليّةٍ يُقرأ افتراضًا للإعداد."
+  },
+  {
+    "id": "online-settings-owner-sibling",
+    "guardFile": "tests/static/lint_checks/online_settings.py",
+    "guard": "python tests/static/lint_patchers.py --module online_settings",
+    "file": "tests/static/lint_checks/online_settings.py",
+    "old": "if m and _indent(lines[i]) < lvl:",
+    "new": "if m and _indent(lines[i]) <= lvl:",
+    "expect": "json-language-features/package.json: الوسمُ",
+    "why": "[NET-SETTINGS] المحلِّلُ يأخذ خاصّيّةً أختًا (‏\"default\": {) مالكًا للوسم: اسمُ إعدادٍ خطأ."
+  },
+  {
+    "id": "online-settings-pristine-tree",
+    "guardFile": "tests/static/lint_checks/online_settings.py",
+    "guard": "python tests/static/lint_patchers.py --module online_settings",
+    "file": "tests/static/lint_checks/online_settings.py",
+    "old": "        trees[os_name] = VT.build_from_snapshot(_SNAP, ROOT, files, pristine, os_name)",
+    "new": "        trees[os_name] = {r: pristine(r) for r in files}",
+    "expect": "فقد الوسمَ",
+    "why": "[NET-SETTINGS] يقيس VS Code النقيّ لا شجرةَ VSCodium التي تُشحن: إعداداتُ VSCodium خارجَ الحساب."
+  },
+  {
+    "id": "online-settings-shell-scope-unchecked",
+    "guardFile": "tests/static/lint_checks/online_settings.py",
+    "guard": "python tests/static/lint_patchers.py --module online_settings",
+    "file": "tests/static/lint_checks/online_settings.py",
+    "old": "            if scope not in _SHELL_SCOPES:",
+    "new": "            if False:",
+    "expect": "«القشرةُ تضبط إعدادًا بنطاق التطبيق»",
+    "why": "[NET-SETTINGS] افتراضُ القشرة لإعدادٍ بنطاق التطبيق يُحسب، وVS Code يتجاهله: «مطفأٌ افتراضًا» يخضرّ والاتّصالُ يقع."
+  },
+  {
+    "id": "online-settings-source-unchecked",
+    "guardFile": "tests/static/lint_checks/online_settings.py",
+    "guard": "python tests/static/lint_patchers.py --module online_settings",
+    "file": "tests/static/lint_checks/online_settings.py",
+    "old": "            if k not in keys:",
+    "new": "            if False:",
+    "expect": "«مصدرٌ باسمٍ خطأ»",
+    "why": "[NET-SETTINGS] ‏source.setting باسمٍ خطأ يمرّ: إيقافٌ يقوله network.json على مفتاحٍ لا يقرؤه أحد."
+  },
+  {
+    "id": "online-settings-stale-accounted",
+    "guardFile": "tests/static/lint_checks/online_settings.py",
+    "guard": "python tests/static/lint_patchers.py --module online_settings",
+    "file": "tests/static/lint_checks/online_settings.py",
+    "old": "        if k not in keys:\n            errs.append(f\"_ACCOUNTED",
+    "new": "        if False:\n            errs.append(f\"_ACCOUNTED",
+    "expect": "«حسابٌ لإعدادٍ زال»",
+    "why": "[NET-SETTINGS] سطرٌ في _ACCOUNTED لإعدادٍ زال من المنبع يبقى سببًا لا يقيس شيئًا."
+  },
+  {
+    "id": "online-settings-stamp-unchecked",
+    "guardFile": "tests/static/lint_checks/online_settings.py",
+    "guard": "python tests/static/lint_patchers.py --module online_settings",
+    "file": "tests/static/lint_checks/online_settings.py",
+    "old": "        if not want or inv.get(key) != want:",
+    "new": "        if False:",
+    "expect": "«VSCodium آخر»",
+    "why": "[NET-SETTINGS] جردُ لقطةٍ من إيداعٍ غيرِ المثبَّت يُقبل: ترقيةٌ بأداةٍ قديمة تترك الجردَ القديم ويخضرّ CI."
+  },
+  {
+    "id": "online-settings-token-key-unchecked",
+    "guardFile": "tests/static/lint_checks/online_settings.py",
+    "guard": "python tests/static/lint_patchers.py --module online_settings",
+    "file": "tests/static/lint_checks/online_settings.py",
+    "old": "            if tok[:1] in \"'\\\"\" and tok[1:-1] != k:",
+    "new": "            if False:",
+    "expect": "«مفتاحٌ يُنسَب إلى غير اسمه»",
+    "why": "[NET-SETTINGS] سطرٌ في ONLINE_SETTINGS يَنسب مفتاحًا إلى إعدادٍ آخر: يُحسب الإعدادُ الخطأ ويبقى الحقيقيُّ بلا حساب."
+  },
+  {
+    "id": "online-settings-unaccounted-blind",
+    "guardFile": "tests/static/lint_checks/online_settings.py",
+    "guard": "python tests/static/lint_patchers.py --module online_settings",
+    "file": "tests/static/lint_checks/online_settings.py",
+    "old": "        elif k not in named and k not in accounted:",
+    "new": "        elif False:",
+    "expect": "«إعدادٌ بلا حساب»",
+    "why": "[NET-SETTINGS] إعدادٌ موسومٌ لا يذكره network.json ولا _ACCOUNTED يمرّ: الحارسُ كلُّه بلا عمل."
+  }
+]

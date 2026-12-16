@@ -1,0 +1,35 @@
+{
+ "_comment": "يكتبه tests/apply/refresh_snapshot.py، لا يُحرَّر باليد [NET-SETTINGS]",
+ "vscodium_commit": "ca7f7b44b5e5c3faa663f6cdc043998f71936653",
+ "vscode_commit": "e646868227c3e3a9e3f24277c8c7220be42c0be7",
+ "vscode": {
+  "extensions/git/package.json": 1,
+  "extensions/json-language-features/package.json": 2,
+  "extensions/npm/package.json": 1,
+  "extensions/typescript-language-features/package.json": 2,
+  "src/vs/platform/meteredConnection/common/meteredConnection.config.contribution.ts": 1,
+  "src/vs/platform/telemetry/common/telemetryService.ts": 2,
+  "src/vs/platform/update/common/update.config.contribution.ts": 3,
+  "src/vs/platform/userDataSync/common/userDataSync.ts": 3,
+  "src/vs/workbench/api/common/configurationExtensionPoint.ts": 2,
+  "src/vs/workbench/contrib/chat/browser/chat.shared.contribution.ts": 1,
+  "src/vs/workbench/contrib/editSessions/browser/editSessions.contribution.ts": 4,
+  "src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts": 5,
+  "src/vs/workbench/contrib/preferences/browser/preferences.contribution.ts": 2,
+  "src/vs/workbench/contrib/preferences/browser/settingsEditor2.ts": 1,
+  "src/vs/workbench/contrib/preferences/browser/settingsSearchMenu.ts": 1,
+  "src/vs/workbench/contrib/preferences/browser/settingsTreeModels.ts": 1,
+  "src/vs/workbench/contrib/preferences/common/preferencesContribution.ts": 1,
+  "src/vs/workbench/electron-browser/desktop.contribution.ts": 1,
+  "src/vs/workbench/services/assignment/common/assignmentService.ts": 1
+ },
+ "vscodium_added": {
+  "src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts": [
+   "12-update-add-cooldown.patch",
+   "60-security-add-option-for-malicious-ext.patch"
+  ],
+  "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.contribution.ts": [
+   "00-community-add-announcements.patch"
+  ]
+ }
+}

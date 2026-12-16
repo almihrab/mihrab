@@ -419,6 +419,73 @@ REFERENCE_FILES = [
     "build/win32/i18n/messages.en.isl",
 ]
 
+# ‏**إعداداتُ المنبع الموسومة usesOnlineServices** [NET-SETTINGS]: لكلّ ملفٍّ ما يعرّفه منها، (المفتاحُ كما يُكتب في الملفّ،
+# اسمُ الإعداد) في شجرة VSCodium التي تُبنى. يقيس L0 على شجرة كلّ نظامٍ من اللقطة أنّ كلَّ وسمٍ في هذه الملفّات يقع
+# على إعدادٍ هنا، وأنّ كلَّ إعدادٍ هنا يذكره network.json أو جدولُ `_ACCOUNTED` في
+# tests/static/lint_checks/online_settings.py بسببه. ويقيس L0 كذلك (في CI) جردَ الوسم في اللقطة (‏online_tags.json: ملفّاتُ
+# src وextensions من VS Code النقيّ التي تحمله، وما تُدخله فيه رُقَعُ VSCodium): كلُّ ملفٍّ فيه هنا أو في ONLINE_TAG_MENTIONS،
+# فملفٌّ جديدٌ يتّصل يُحمِّر عند رفع المنبع، لا يدخل صامتًا. ويقيس L1 بمنبعٍ محضَّر (‏.upstream أو --upstream) أنّ الجردَ حديث.
+ONLINE_SETTINGS = {
+    "extensions/git/package.json": (('"git.autofetch"', "git.autofetch"),),
+    "extensions/json-language-features/package.json": (
+        ('"json.schemaDownload.enable"', "json.schemaDownload.enable"),
+        ('"json.schemaDownload.trustedDomains"', "json.schemaDownload.trustedDomains")),
+    "extensions/npm/package.json": (('"npm.fetchOnlinePackageInfo"', "npm.fetchOnlinePackageInfo"),),
+    # الوسمُ هنا في keywords لا tags (علّةٌ في المنبع: لا يظهران في مرشّح ‎@tag:usesOnlineServices‎)، ويُعدّ كغيره.
+    "extensions/typescript-language-features/package.json": (
+        ('"js/ts.tsserver.automaticTypeAcquisition.enabled"', "js/ts.tsserver.automaticTypeAcquisition.enabled"),
+        ('"typescript.disableAutomaticTypeAcquisition"', "typescript.disableAutomaticTypeAcquisition")),
+    "src/vs/platform/meteredConnection/common/meteredConnection.config.contribution.ts": (
+        ("'network.meteredConnection'", "network.meteredConnection"),),
+    "src/vs/platform/telemetry/common/telemetryService.ts": (
+        ("[TELEMETRY_SETTING_ID]", "telemetry.telemetryLevel"),
+        ("[TELEMETRY_OLD_SETTING_ID]", "telemetry.enableTelemetry")),
+    "src/vs/platform/update/common/update.config.contribution.ts": (
+        ("'update.mode'", "update.mode"),
+        ("'update.showReleaseNotes'", "update.showReleaseNotes"),
+        ("'update.showPostInstallInfo'", "update.showPostInstallInfo")),
+    "src/vs/platform/userDataSync/common/userDataSync.ts": (
+        ("[CONFIG_SYNC_KEYBINDINGS_PER_PLATFORM]", "settingsSync.keybindingsPerPlatform"),
+        ("'settingsSync.ignoredExtensions'", "settingsSync.ignoredExtensions"),
+        ("'settingsSync.ignoredSettings'", "settingsSync.ignoredSettings")),
+    "src/vs/workbench/contrib/chat/browser/chat.shared.contribution.ts": (
+        ("[mcpGalleryServiceUrlConfig]", "chat.mcp.gallery.serviceUrl"),),
+    "src/vs/workbench/contrib/editSessions/browser/editSessions.contribution.ts": (
+        ("'workbench.experimental.cloudChanges.autoStore'", "workbench.experimental.cloudChanges.autoStore"),
+        ("'workbench.cloudChanges.autoResume'", "workbench.cloudChanges.autoResume"),
+        ("'workbench.cloudChanges.continueOn'", "workbench.cloudChanges.continueOn"),
+        ("'workbench.experimental.cloudChanges.partialMatches.enabled'",
+         "workbench.experimental.cloudChanges.partialMatches.enabled")),
+    "src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts": (
+        ("'extensions.autoUpdate'", "extensions.autoUpdate"),
+        ("'extensions.autoCheckUpdates'", "extensions.autoCheckUpdates"),
+        ("'extensions.showRecommendationsOnlyOnDemand'", "extensions.showRecommendationsOnlyOnDemand"),
+        ("[ExtensionGalleryServiceUrlConfigKey]", "extensions.gallery.serviceUrl"),
+        ("[ExtensionRequestsTimeoutConfigKey]", "extensions.requestTimeout"),
+        # يضيفهما VSCodium (‏patches/ في مستودعه)، لا المنبعُ النقيّ.
+        ("'extensions.minReleaseAge'", "extensions.minReleaseAge"),
+        ("'extensions.excludeUnsafes'", "extensions.excludeUnsafes")),
+    "src/vs/workbench/contrib/preferences/common/preferencesContribution.ts": (
+        ("'workbench.settings.enableNaturalLanguageSearch'", "workbench.settings.enableNaturalLanguageSearch"),),
+    "src/vs/workbench/electron-browser/desktop.contribution.ts": (
+        ("'telemetry.enableCrashReporter'", "telemetry.enableCrashReporter"),),
+    "src/vs/workbench/services/assignment/common/assignmentService.ts": (
+        ("'workbench.enableExperiments'", "workbench.enableExperiments"),),
+    # يضيفه VSCodium (‏00-community-add-announcements)، ويحذفه مرقِّعُنا مع الجلب [SIGN-04].
+    "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.contribution.ts": (
+        ("'workbench.welcomePage.extraAnnouncements'", "workbench.welcomePage.extraAnnouncements"),),
+}
+# ‏ملفّاتٌ يقع فيها الوسمُ اسمًا لا إعدادًا (مرشّحُ صفحة الإعدادات وقائمةُ الوسوم المعروفة): عددُ أسطره، يقيسه L0 من الجرد.
+ONLINE_TAG_MENTIONS = {
+    "src/vs/workbench/api/common/configurationExtensionPoint.ts": 2,
+    "src/vs/workbench/contrib/preferences/browser/preferences.contribution.ts": 2,
+    "src/vs/workbench/contrib/preferences/browser/settingsEditor2.ts": 1,
+    "src/vs/workbench/contrib/preferences/browser/settingsSearchMenu.ts": 1,
+    "src/vs/workbench/contrib/preferences/browser/settingsTreeModels.ts": 1,
+}
+# ‏واللقطةُ تحمل ملفّاتِ الإعدادات ليقيسها L0 في CI.
+REFERENCE_FILES += [rel for rel in ONLINE_SETTINGS if rel not in REFERENCE_FILES]
+
 # ‏**عقودُ المنبع التي تعتمد عليها ورقةُ الزجاج** (patches/mihrab-glass.css) ولا يرقّعها مرقِّع: أسماءُ
 # أصنافٍ ومتغيّراتٍ ومفاتيحِ ألوانٍ وخوارزميّةُ اشتقاق صنف السمة. إن أعاد المنبعُ تسميةَ واحدٍ منها صارت
 # الورقةُ خاملةً بصمت — كلُّ طبقةٍ خضراء والنافذةُ بلا زجاج (مراجعةُ الاختبارات). فيقيسها L1 على شجرة VSCodium

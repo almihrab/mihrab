@@ -662,6 +662,32 @@ def check_contracts():
     return out
 
 
+def check_online_tags():
+    """(نجح، رسالة) لجرد الوسم usesOnlineServices [NET-SETTINGS]، أو None بلا منبعٍ محضَّر. حكمُ الجرد يُختبر في الوضعين؛
+    وبمنبعٍ محضَّر يُعاد حسابُ الجرد منه: يطابق ما في اللقطة (وإلّا فهي أقدمُ من المنبع)، ويطابق الجدولين."""
+    bad = VT.online_tag_selftest()
+    if bad:
+        return False, " · ".join(bad)
+    if not _have_upstream():
+        return None
+    try:
+        live = VT.online_inventory(UPSTREAM_VSCODE, UPSTREAM_VSCODIUM)
+    except VT.VscodiumTreeError as e:
+        return False, str(e)
+    errs = VT.online_tag_errors(live, getattr(M, "ONLINE_SETTINGS", {}), getattr(M, "ONLINE_TAG_MENTIONS", {}))
+    snap = os.path.join(SNAPSHOT, VT.ONLINE_INVENTORY)
+    stored = None
+    if os.path.isfile(snap):
+        with open(snap, encoding="utf-8") as f:
+            stored = json.load(f)
+    if not stored or {k: stored.get(k) for k in live} != live:
+        errs.append(f"جردُ اللقطة ({VT.ONLINE_INVENTORY}) غيرُ جرد المنبع — حدِّثه: python tests/apply/refresh_snapshot.py")
+    if errs:
+        return False, " · ".join(errs)
+    return True, (f"{len(live['vscode'])} ملفًّا تحمل الوسم في المنبع و{len(live['vscodium_added'])} تُدخله رُقَعُ VSCodium، "
+                  "كلُّها في الجدولين، وجردُ اللقطة يطابقها [upstream]")
+
+
 def main():
     print("═══ L1: تطبيق رُقَع الخطّة على شجرة VSCodium المثبَّتة (وعلى VS Code النقيّ لمقترَحات microsoft) ═══")
     bad = _bad_upstream_arg()
@@ -845,6 +871,14 @@ def main():
     for tag, ok, msg in per_layer(contract_files, check_contracts):
         report("عقدُ منبع" + tag, ok, msg, snap_hint)
     _LAYER[0] = VT.OSES[0]
+
+    online = check_online_tags()
+    if online is None:
+        print("  ⏭️ ملفّاتُ الوسم usesOnlineServices: لم تُقَس (حكمُها مُختبَرٌ وحده)؛ والملفّاتُ لا تُقاس في وضع اللقطة (CI) بل بمنبعٍ محضَّر "
+              "(‏.upstream أو --upstream)، "
+              "وجردُ اللقطة يقيسه L0 (‏_online_settings_accounted)")
+    else:
+        report("ملفّاتُ الوسم usesOnlineServices", online[0], online[1], "")
 
     total = passed + failed + skipped
     print(f"─── {passed}/{total} نجحت، {skipped} بلا مصدرٍ نظيف، {failed} فشل ───")
