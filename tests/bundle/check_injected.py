@@ -1833,7 +1833,7 @@ def backdrop_main(mj):
                      r'\1==="clear"&&\(\2\.transparent=!0\),\1&&!' + re.escape(mac_os) + r'&&\(\2\.backgroundColor="#00000000"\)', mj)
     assert make, "إنشاءُ النافذة: ليس ‏acrylic (وعلى ماك ‏fullscreen-ui) لـblur و‏transparent لـclear، بلونٍ شفّافٍ على ويندوز وحده، للنافذة الرئيسة بشريطٍ مخصَّص: " + show('"acrylic"')
     mode = make.group(1)
-    reg = re.search(r'"code/didCreateCodeBrowserWindow"\),' + re.escape(mode) + r'\)\{let ([\w$]+)=this\._win;([\w$]+)\.add\(\1\)', mj)
+    reg = re.search(r'"code/didCreateCodeBrowserWindow"\),' + re.escape(mode) + r'\)\{let ([\w$]+)=this\._win;if\(([\w$]+)\.add\(\1\)', mj)
     assert reg, "النافذةُ الشفّافةُ لا تُضاف إلى mihrabBackdropWindows بعد إنشائها: " + show('"code/didCreateCodeBrowserWindow"')
     win, wset = reg.group(1), reg.group(2)
     tail = mj[reg.end():reg.end() + 600]
@@ -1843,15 +1843,22 @@ def backdrop_main(mj):
     assert re.match(r',' + re.escape(mode) + r'==="clear"&&' + re.escape(win_os) + r'&&\(' + st + r'!1,'
                     + g + r'\.on\("enter-full-screen",\(\)=>\{' + st + r'!0\}\),' + g + r'\.on\("leave-full-screen",\(\)=>\{' + st + r'!1\}\)\),'
                     + g + r'\.webContents\.on\("dom-ready",\(\)=>\{' + g + r'\.webContents\.insertCSS\(' + re.escape(css_fn[0]) + r'\(' + re.escape(mode)
-                    + r'\)\)\}\),' + re.escape(mac_os) + r'&&\(', tail), (
+                    + r'\)\)\}\),' + re.escape(mac_os) + r'\)\{', tail), (
         "بعد تسجيل النافذة ليس: حالُ الشاشة الكاملة لـclear على ويندوز وحده، ثمّ --mihrab-window-backdrop بعد كلّ تحميلٍ لكلّ نظام: " + tail[:400])
-    # وعلى ماك: لونُ السمة مع كلّ تحميل، ثمّ شفّافةٌ بعد جاهزيّة الواجهة وإطارَي رسم.
+    # وعلى ماك: لونُ السمة مع كلّ تحميل (‏did-navigate: بدايةُ التنقّل تقع لنقرةٍ تُلغى أيضًا) وانهيار، ثمّ شفّافةٌ بعد جاهزيّة
+    # الواجهة وإطارَي رسم ما لم يقع تحميلٌ آخر (عدٌّ يزيد مع كلّ تحميل: ‏isReady تصدق لصفحةٍ مضت).
     tail = mj[reg.end():reg.end() + 1200]
-    assert re.search(re.escape(mac_os) + r'&&\(' + g + r'\.webContents\.on\("did-start-navigation",([\w$]+)=>\{\1\.isMainFrame&&!\1\.isSameDocument&&' + g
-                     + r'\.setBackgroundColor\(this\.themeMainService\.getBackgroundColor\(\)\)\}\),this\._register\(this\.onDidSignalReady\(\(\)=>\{' + g
-                     + r'\.webContents\.executeJavaScript\("new Promise\(r => requestAnimationFrame\([^"]*"\)\.then\(\(\)=>\{' + g + r'\.isDestroyed\(\)\|\|' + g
-                     + r'\.setBackgroundColor\("#00000000"\)\},\(\)=>\{\}\)\}\)\)\)\}', tail), (
+    assert re.search(re.escape(mac_os) + r'\)\{let ([\w$]+)=([\w$]+)=>\{' + g + r'\.isDestroyed\(\)\|\|' + g + r'\.setBackgroundColor\(\2\)\},'
+                     r'([\w$]+)=0,([\w$]+)=\(\)=>\{\3\+\+,\1\(this\.themeMainService\.getBackgroundColor\(\)\)\};' + g + r'\.webContents\.on\("did-navigate",\4\),' + g
+                     + r'\.webContents\.on\("render-process-gone",\4\),this\._register\(this\.onDidSignalReady\(\(\)=>\{let ([\w$]+)=\3;' + g
+                     + r'\.webContents\.executeJavaScript\(' + re.escape('"new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(0))))"')
+                     + r'\)\.then\(\(\)=>\{\5===\3&&\1\("#00000000"\)\},\(\)=>\{\}\)\}\)\)\}\}', tail), (
         "ماك: النافذةُ ليست بلون السمة حتّى تُرسم الواجهة ثمّ شفّافة: " + tail[:900])
+    # ولا يُبطل ذلك سطرٌ آخر: لونُ نافذةٍ لا يُكتب إلّا هنا وفي ‏updateBackgroundColor (و‏_view متصفّحُ المنبع المدمج).
+    # العدُّ بالاسم وحده أيًّا كان ما قبله: ‏`this._win?.` و`wins()[0].` يكتبان اللونَ أيضًا (مراجعةُ الاختبارات).
+    colours, views = mj.count(".setBackgroundColor("), mj.count("._view.setBackgroundColor(")
+    assert colours == 3 and views == 1, (f"لونُ النافذة يُكتب في {colours - views} موضعًا لا موضعين (ومعها {views} للمتصفّح المدمج لا واحد) — "
+                                         "قد يُبطل أحدُها لونَ الإقلاع أو الزجاج: " + show(".setBackgroundColor("))
     assert re.search(r'updateBackgroundColor\([\w$]+,[\w$]+\)\{for\(let ([\w$]+) of [\w$]+\(\)\)if\(\1\.id===[\w$]+\)\{'
                      + re.escape(wset) + r'\.has\(\1\)\|\|\1\.setBackgroundColor\(', mj), (
         "‏updateBackgroundColor يعيد النافذةَ الشفّافةَ مُصمَتة: " + show("updateBackgroundColor("))
@@ -1864,9 +1871,10 @@ def backdrop_main(mj):
     nbw = re.compile(r'new (?:[\w$]+\.)?BrowserWindow\(').search(mj, make.end())
     end = nbw.start() if nbw else -1
     assert end > 0, "لا ‏new BrowserWindow بعد كتلة النوع: " + show('"acrylic"')
-    later = re.search(opts + r'\.(?:backgroundColor|backgroundMaterial|vibrancy|transparent)=', mj[make.end():end])
-    assert not later and ".setVibrancy(" not in mj, "خلفيّةُ النافذة تُغيَّر بعد كتلة النوع فتُلغيها: " + (
-        mj[make.end():end][:400] if later else show(".setVibrancy("))
+    props = r'(?:backgroundColor|backgroundMaterial|vibrancy|transparent)(?![\w$])'
+    later = re.search(r'(?<![\w$])' + opts + r'\.' + props + r'=(?!=)|delete ' + opts + r'\.' + props + r'|Object\.assign\(' + opts + r',', mj[make.end():end])
+    assert not later and ".setVibrancy(" not in mj and ".setBackgroundMaterial(" not in mj, "خلفيّةُ النافذة تُغيَّر بعد كتلة النوع فتُلغيها: " + (
+        mj[make.end():end][:400] if later else show(".setVibrancy(") + " ¦ " + show(".setBackgroundMaterial("))
     born = re.search(r"(?<![\w$])" + re.escape(mode) + r'&&typeof ' + opts + r'\.titleBarOverlay=="object"(?:&&\(' + opts
                      + r'\.titleBarOverlay\.color=(' + clear + r')\)|\)\{?' + opts + r'\.titleBarOverlay\.color=(' + clear
                      + r')(?![\w$]))', mj[make.end():end])
@@ -1909,7 +1917,7 @@ def backdrop_workbench(wb):
 def _window_backdrop_shipped():
     """ما يجعل النافذةَ شفّافةً (‏build/patch_window_backdrop.py) وصل إلى الحزمة بالمحتوى — والأسماءُ تتغيّر كلَّ بناء:
     - العمليّةُ الرئيسة (‏out/mainImpl.js): الإعدادُ يُقرأ، والنافذةُ تُنشأ ‏transparent (‏clear) أو بمادّة ‏acrylic (‏blur؛ وعلى ماك ‏fullscreen-ui) بلونٍ
-      شفّاف، و‏updateBackgroundColor يتخطّاها فلا يعيدها مُصمَتة، والصفحةُ تُعلَم بـ‏--mihrab-window-backdrop بعد كلّ تحميل،
+      شفّاف (وعلى ماك بلون السمة حتّى تُرسم الواجهة)، و‏updateBackgroundColor يتخطّاها فلا يعيدها مُصمَتة، والصفحةُ تُعلَم بـ‏--mihrab-window-backdrop بعد كلّ تحميل،
       وحالُ الشاشة الكاملة لـ‏clear محفوظة، وافتراضُ ‏window.systemColorTheme ‏auto على ويندوز وماك، وطبقةُ أزرار النظام
       شفّافةٌ عند الإنشاء وفي كلّ تحديث.
     - الشيفرةُ (‏workbench): افتراضُ ‏window.systemColorTheme كذلك، وتغييرُ النوع يسأل إعادةَ التشغيل (وإلّا خالفت الواجهةُ العمليّةَ الرئيسة).

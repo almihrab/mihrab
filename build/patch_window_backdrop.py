@@ -7,7 +7,7 @@
 نافذةُ المنبع مُصمَتةٌ في ثلاثة مواضعَ لا تبلغها ورقةُ CSS: (١) لونُ خلفيّة النافذة عند إنشائها
 (‏`defaultBrowserWindowOptions`)، (٢) ثمّ يعيده المنبعُ مُصمَتًا كلّما حُفظت لقطةُ الألوان
 (‏`themeMainServiceImpl.updateBackgroundColor`) — وهذا ما أطفأ أوّلَ تجربةٍ بصمت (قِيس: بقيت النافذةُ مُصمَتة)،
-(٣) والقشرةُ نفسُها في الصفحة. فتُنشأ النافذةُ شفّافة، ويبقى لونُها شفّافًا، وتُعلَم الصفحةُ بمتغيّرٍ
+(٣) والقشرةُ نفسُها في الصفحة. فتُجعَل النافذةُ شفّافة، ويبقى لونُها شفّافًا، وتُعلَم الصفحةُ بمتغيّرٍ
 (‏`--mihrab-window-backdrop: clear | blur`) فتجعل ورقةُ الزجاج القشرةَ وحدها شفّافةً بقدرٍ، وتحمي البطاقاتِ والقوائمَ
 بكثافةٍ دنيا يُقرأ نصُّها معها فوق أيّ سطح مكتب (‏patches/mihrab-glass.css، ويقيسه L0). ‏insertCSS لا يمرّ بسياسة
 أمان الصفحة، ويُعاد بعد كلّ تحميل (‏`dom-ready`).
@@ -39,7 +39,8 @@
 - وتفعيلُ «زيادة التباين» والتطبيقُ مفتوح قد يبدّل السمةَ مرّتين حين يخالف وضعُ النظام السمةَ: المنبعُ يقرأ الداكنَ من
   ‏`shouldUseDarkColors`، و‏`auto` يفرضها حتّى تُحفظ السمةُ الجديدة (مستنتَجٌ من الشيفرة).
 - والنافذةُ تُنشأ بلون السمة المحفوظ كالمنبع، وتشفّ بعد إعلان الواجهة جاهزيّتَها (‏`onDidSignalReady`) وإطارَي رسم: كانت تظهر
-  عند الإقلاع لوحًا فارغًا يُرى خلفه سطحُ المكتب (قِيس على 26، وفي ‏`clear` حتّى مع «تقليل الشفافية»). وتعود إليه مع كلّ تحميل.
+  عند الإقلاع لوحًا فارغًا يُرى خلفه سطحُ المكتب (العيبُ قِيس على 26، وفي ‏`clear` حتّى مع «تقليل الشفافية»). وتعود إليه مع كلّ تحميل،
+  وعند انهيار الصفحة.
 - وشريطُ العنوان المخصَّص على ماك لا يكتب ‏`frame: false` (‏`titleBarStyle: 'hidden'` وحده)، فشرطُه ‏`isMacintosh`؛
   والشريطُ الأصليُّ يردّه ‏`mihrabWindowBackdrop` نفسُه.
 
@@ -69,8 +70,9 @@
 ويشمل حواراتِ النظام وقوائمَه في كلّ نوع (وعلى لينكس يبقى افتراضَ المنبع). وتغييرُ النوع يسأل أن يُعاد التشغيل
 (‏relauncher)، كتغيير شريط العنوان.
 
-والنافذةُ تُنشأ على ويندوز بلونٍ شفّافٍ في الأنواع كلّها (وعلى ماك بعد أن تُرسم الواجهة) ولو بسمةٍ غير سمتَي محراب أو زجاجٍ مُطفأ: الصفحةُ عندئذٍ مُصمَتة (القشرةُ
-لا تشفّ إلّا بورقة الزجاج)، فلا يُرى ما خلف النافذة إلّا لحظةَ الإقلاع قبل أوّل رسم، وفي الحافّة المكشوفة أثناء التحجيم.
+والنافذةُ تُنشأ على ويندوز بلونٍ شفّافٍ في الأنواع كلّها (وعلى ماك بعد أن تُرسم الواجهة) ولو بسمةٍ غير
+سمتَي محراب أو زجاجٍ مُطفأ: الصفحةُ عندئذٍ مُصمَتة (القشرةُ لا تشفّ إلّا بورقة الزجاج)، فلا يُرى ما خلف النافذة
+إلّا لحظةَ الإقلاع قبل أوّل رسم (على ويندوز)، وفي الحافّة المكشوفة أثناء التحجيم.
 
 idempotent عبر الوسم mihrab-window-backdrop. كتابة ذرّيّة. Python 3.12-آمن.
 الاستعمال: python patch_window_backdrop.py <جذر مصدر vscode>
@@ -198,17 +200,18 @@ FILES = [
                 "				win.webContents.on('dom-ready', () => { void win.webContents.insertCSS(mihrabBackdropCss(mihrabBackdrop)); });\n"
                 "				if (isMacintosh) {\n"
                 "					// MAC-02: بلون السمة حتّى تُرسم الواجهةُ ثمّ شفّافة — وإلّا ظهرت النافذةُ لحظةَ الإقلاع لوحًا فارغًا فوق سطح المكتب. وكذا إعادةُ التحميل.\n"
-                "					win.webContents.on('did-start-navigation', details => {\n"
-                "						if (details.isMainFrame && !details.isSameDocument) {\n"
-                "							win.setBackgroundColor(this.themeMainService.getBackgroundColor());\n"
-                "						}\n"
-                "					});\n"
+                "					const mihrabColour = (colour: string) => { if (!win.isDestroyed()) { win.setBackgroundColor(colour); } };\n"
+                "					let mihrabLoads = 0; // ما وقع من تحميل: جاهزيّةُ صفحةٍ مضت لا تكشف التي بعدها (و‏isReady لا تفرّق بينهما)\n"
+                "					const mihrabCover = () => { mihrabLoads++; mihrabColour(this.themeMainService.getBackgroundColor()); };\n"
+                "					win.webContents.on('did-navigate', mihrabCover); // لا ‏did-start-navigation: يقع لنقرةٍ على رابطٍ تُلغى أيضًا، فتبقى النافذةُ مُصمَتة\n"
+                "					win.webContents.on('render-process-gone', mihrabCover);\n"
                 "					this._register(this.onDidSignalReady(() => {\n"
+                "						const load = mihrabLoads; // و‏executeJavaScript ينتظر أن يفرغ التحميل، فقد يتأخّر الزجاجُ ولا يسبق\n"
                 "						win.webContents.executeJavaScript('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(0))))').then(() => {\n"
-                "							if (!win.isDestroyed()) {\n"
-                "								win.setBackgroundColor('#00000000');\n"
+                "							if (load === mihrabLoads) {\n"
+                "								mihrabColour('#00000000');\n"
                 "							}\n"
-                "						}, () => { /* أُغلقت النافذةُ أو أُعيد تحميلُها */ });\n"
+                "						}, () => { /* تعذّر تشغيلُه في الصفحة، فتبقى النافذةُ بلون السمة */ });\n"
                 "					}));\n"
                 "				}\n"
                 "			}\n"
