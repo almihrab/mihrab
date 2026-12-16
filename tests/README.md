@@ -85,7 +85,8 @@ tests/
 وترتيبُ الفحوص لا يُحرَس: ‏`--shuffle` في CI يُثبت أنّ فحصًا لا يعتمد على ما قبله.
 
 **ومسارُ الوحدة يعكس مسارَ ما تحرسه في المستودع، بأيّ عمق**: فحصُ `build/patch_floating_gap.py` في
-`lint_checks/build/patch_floating_gap.py`، وفحصُ `extensions/mihrab-icons/` في
+`lint_checks/build/patch_floating_gap.py`، وفحصُ `patches/mihrab-glass.css` في
+`lint_checks/patches/mihrab_glass_css.py`، وفحصُ `extensions/mihrab-icons/` في
 `lint_checks/extensions/mihrab_icons/`. الشرطةُ تصير شرطةً سفليّة، و`.github` يصير `github`. ولا تُعكَس
 مجلّداتُ البيانات (‏`translations/`، `icons/`، `themes/`، `media/`): فحوصُ ما تحتها تسكن المجلّدَ الأعلى
 مقسومةً ملفّاتٍ بالميزة. فالمجلّدُ بالمرآة، والملفُّ باسم الملفّ الذي يحرسه إن حرس ملفًّا واحدًا وإلّا بالميزة؛
@@ -137,7 +138,7 @@ tests/
 $ python tests/static/lint_patchers.py --where build/mihrab_ar_supplement.json
 tests/static/lint_checks/build/mihrab_ar_supplement_json.py:16  [موضوع]  نصوصُ نافذة الوكلاء … [BR-09]
 tests/static/lint_checks/build/mihrab_ar_supplement_json.py:78  [موضوع]  مؤشّرُ «يعمل…» وإعداداتُه تُخبَز عربيّةً … [NLS-02]
-tests/static/lint_checks/card.py:413  [مرجع]  أسماءُ أزرار النافذة …
+tests/static/lint_checks/card.py:389  [مرجع]  أسماءُ أزرار النافذة …
 …
 tests/static/lint_checks/rules/docs_glossary.py:17  [مرجع]  موقع التوثيق: مصطلحاتُ الترجمة من المسرد …
 ```

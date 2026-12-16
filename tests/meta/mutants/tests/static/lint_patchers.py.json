@@ -4373,16 +4373,6 @@
     "why": "موضعُ التسجيل يُؤخذ من core نفسِه لا من الوحدة التي نادت `check(...)`: الوحدةُ المهملةُ و`--module` يُقاسان بما لا يدلّ."
   },
   {
-    "id": "tst04-backdrop-swap-dropped",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "tests/static/lint_checks/css_layer.py",
-    "old": "            with patched(_glass_values=lambda: v):\n                for fn_, kw in",
-    "new": "            with patched():\n                for fn_, kw in",
-    "expect": "فوق الأسود، توهّجٌ",
-    "why": "بلا تبديل `_glass_values` تقيس حرّاسُ الزجاج القيمَ الأصليّة في كلّ دورة، فلا يُقاس التوهّجُ المخفَّف فوق سطح المكتب: التبديلُ يجب أن يبلغ قارئَه [AC-05 · TST-04]."
-  },
-  {
     "id": "tst04-globals-swap-in-module",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
