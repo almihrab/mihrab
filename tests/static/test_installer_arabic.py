@@ -359,6 +359,7 @@ if os.path.isfile(os.path.join(inno, "Default.isl")):
     # ويُستثنى ما لا يبلغه المعالجُ، ولكلٍّ سببُه.
     _UNUSED = {
         "ExtractingLabel": "صفحةُ فكّ الضغط (‏TExtractionWizardPage)، ولا يُنشئها code.iss",
+        "ExtractionLabel": "اسمُها نفسُها في Inno 6.4.1 (‏ExtractingLabel بعده)",
         "StatusDownloadFiles": "صفحةُ التنزيل، ولا يُنشئها code.iss",
         "StatusCreateIniEntries": "لا قسمَ [INI] في code.iss",
     }
