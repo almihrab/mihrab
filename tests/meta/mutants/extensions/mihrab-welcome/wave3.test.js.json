@@ -1,5 +1,85 @@
 [
   {
+    "id": "tour-always-answers",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "  let answer = !!force;",
+    "new": "  let answer = true;",
+    "expect": "يُجاب: محدَّثٌ أو تعذّر",
+    "why": "[UXJ-01] الفحصُ الدوريُّ يقول «محدَّث» كلَّ مرّةٍ بلا طلب."
+  },
+  {
+    "id": "tour-consent-unanswered",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "    answer = answer || consent;\n",
+    "new": "",
+    "expect": "يُجاب: محدَّثٌ أو تعذّر",
+    "why": "[UXJ-01] من ضغط «نعم، افحص» لا يسمع جوابًا، فيظنّ الزرَّ معطَّلًا."
+  },
+  {
+    "id": "tour-due-silences",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "  if (!answer && memento && !isDue(",
+    "new": "  if (!force && memento && !isDue(",
+    "expect": "فُحص قبل لحظة",
+    "why": "[UXJ-01] نافذةٌ أخرى فحصت قبل لحظة، فيُقابَل «نعم، افحص» بالصمت."
+  },
+  {
+    "id": "tour-failed-silent",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "    if (answer) vscode.window.showWarningMessage(COPY.failed);",
+    "new": "    if (force) vscode.window.showWarningMessage(COPY.failed);",
+    "expect": "يُجاب: محدَّثٌ أو تعذّر",
+    "why": "[UXJ-01] تعذّر الفحصُ بعد «نعم، افحص» ولا يُقال."
+  },
+  {
+    "id": "tour-no-version-uptodate",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "  if (!version) {",
+    "new": "  if (!manifest) {",
+    "expect": "بلا رقمِ إصدار",
+    "why": "[UXJ-01] ملفٌّ بلا رقمٍ يُجاب عنه «محدَّث» بلا دليل."
+  },
+  {
+    "id": "tour-notice-markdown",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "ولا يُرسِل\" +\n    \" عنك شيئًا ولا",
+    "new": "**ولا يُرسِل\" +\n    \" عنك شيئًا** ولا",
+    "expect": "بلا علامات تنسيق",
+    "why": "[UXJ-01] الإشعارُ لا يقرأ التنسيق: النجمتان تظهران للمستخدم كما هما."
+  },
+  {
+    "id": "tour-notified-silences",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "  if (!answer && memento && memento.get(LAST_NOTIFIED_KEY)",
+    "new": "  if (!force && memento && memento.get(LAST_NOTIFIED_KEY)",
+    "expect": "أُخبِر به من قبل",
+    "why": "[UXJ-01] إصدارٌ أُخبِر به من قبل، فيُقابَل «نعم، افحص» بالصمت."
+  },
+  {
+    "id": "tour-refusal-forever",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "consent === undefined || (force && !consent)",
+    "new": "consent === undefined",
+    "expect": "يُسأل من جديد",
+    "why": "[UXJ-01] من رفض مرّةً صار أمرُ الفحص عنده بلا أثرٍ أبدًا."
+  },
+  {
     "id": "upd03-any-os",
     "guardFile": "extensions/mihrab-welcome/wave3.test.js",
     "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
@@ -14,8 +94,8 @@
     "guardFile": "extensions/mihrab-welcome/wave3.test.js",
     "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
     "file": "extensions/mihrab-welcome/release-notice.js",
-    "old": " عنك شيئًا** ولا يُنزِّل شيئًا تلقائيًّا.\",",
-    "new": " عنك شيئًا** ولا يُنزِّل شيئًا تلقائيًّا. (في ويندوز يتولّى المحدِّثُ نفسُه التحديث.)\",",
+    "old": " عنك شيئًا ولا يُنزِّل شيئًا تلقائيًّا.\",",
+    "new": " عنك شيئًا ولا يُنزِّل شيئًا تلقائيًّا. (في ويندوز يتولّى المحدِّثُ نفسُه التحديث.)\",",
     "expect": "سؤالُ الإذن يَعِد بمحدِّث",
     "why": "[UPD-03] سؤالُ الإذن يُرى اليومَ حيث لا محدِّثَ وحدَه (ماك ولينكس، وويندوز بـ`none`): وعدٌ بمحدِّثٍ فيه كذب."
   },

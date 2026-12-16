@@ -6,11 +6,12 @@
 //     مستندٌ مستقلٌّ عن القشرة، يُبنى نصًّا ويُحمَّل عبر حدٍّ لا تعبره ورقةُ أنماطنا.
 //   • والعطبُ الأصليّ نفسُه أفلت من كلّ حارسٍ ساكنٍ عندنا حتّى رآه مستخدمٌ بعينه.
 //
-// **المقاسُ ثلاثةُ ادّعاءاتٍ لا واحد** (كلٌّ منها يفشل وحدَه):
+// **المقاسُ أربعةُ ادّعاءاتٍ لا واحد** (كلٌّ منها يفشل وحدَه):
 //   ١) `documentElement.dir` في مستند اللوح = `dir` مستندِ القشرة (اشتقاقٌ لا تثبيت).
 //   ٢) الاتّجاهُ **المحسوب** على فقرةٍ حقيقيّةٍ فيه `rtl` — لا الوسمُ وحدَه.
 //   ٣) الفجوةُ منطقيّةٌ: `padding-inline-end` على `<html>` ⇒ في RTL تقع يسارًا.
 //      (بلا هذا يبقى نصفُ العطب ويخضرّ التأكيدان الأوّلان.)
+//   ٤) رأسُ الجدول فوق عموده، وشريطُ الاقتباس في بداية السطر (يمينًا في RTL).
 //
 // **العزل:** ملفُّ تعريفٍ مؤقّت — إعداداتُ المستخدم لا تُمسّ.
 //
@@ -167,8 +168,13 @@ try {
     // أبلغت اتّجاهًا معدومًا وحشوةً صفرًا من مستندٍ فارغ، والرقعةُ في الحزمة سليمة.
     // (‏لا شَولةً مائلةً في هذا التعليق: الكتلةُ كلُّها داخل قالبٍ نصّيّ.)
     if (!p) return { ready: false };
+    const style = sel => { const e = d.querySelector(sel); return e ? getComputedStyle(e) : null; };
+    const th = style("th"), quote = style("blockquote");
     return {
       ready: true,
+      th: th && th.textAlign,
+      quoteRight: quote && quote.borderRightWidth,
+      quoteLeft: quote && quote.borderLeftWidth,
       dir: html.getAttribute("dir"),
       lang: html.getAttribute("lang"),
       computed: cs.direction,
@@ -208,6 +214,11 @@ try {
   ok(parseFloat(r.padLeft) > 0 && parseFloat(r.padRight) === 0,
     "فجوةُ الـ32px وقعت في الجهة التابعة (يسارًا في RTL) لا الفيزيائيّة",
     `يسار=${r.padLeft} · يمين=${r.padRight} · inline-end=${r.padEnd}`);
+
+  // الخطوةُ الأولى (الاختصارات) فيها جدولٌ واقتباس؛ فغيابُهما فشلٌ لا تخطٍّ.
+  ok(r.th === "start", "رأسُ الجدول يتبع اتّجاهَ عموده", `text-align=${r.th}`);
+  ok(parseFloat(r.quoteRight) > 0 && parseFloat(r.quoteLeft) === 0, "شريطُ الاقتباس في بداية السطر (يمينًا في RTL)",
+    `يمين=${r.quoteRight} · يسار=${r.quoteLeft}`);
 
   pane.close();
   if (!KEEP) { shell.close(); kill(); }
