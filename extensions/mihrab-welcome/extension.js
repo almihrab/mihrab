@@ -15,6 +15,7 @@ const { HelpPanel, OPEN_CMD: OPEN_HELP_CMD } = require("./help-panel.js");
 // [WEB-06] قارئُ القرص خارجَ `help-panel.js` كي تبقى تلك الوحدةُ صالحةً لحزمة المتصفّح.
 const { nodeReader } = require("./help-data-node.js");
 const releaseNotice = require("./release-notice.js");
+const { openTour } = require("./open-tour.js");
 const terminalNotice = require("./terminal-notice.js");
 const { activateTerminalNotice } = terminalNotice;
 const diffNotice = require("./diff-notice.js");
@@ -65,9 +66,6 @@ const MIN_SESSIONS_BEFORE_ASK = 2;
 // معرّف الامتداد الاحتياطيّ إن غابت هوية التشغيل (publisher.name — يطابق package.json).
 const DEFAULT_EXTENSION_ID = "mihrab.mihrab-welcome";
 
-// أمر النواة لفتح جولة، ووسيط «لا عمود جانبيّ» (تُملأ منطقة المحرّر الرئيسة).
-const OPEN_WALKTHROUGH_CMD = "workbench.action.openWalkthrough";
-
 /** يفتح جولة الترحيب مرّة واحدة على هذا الملفّ الشخصيّ (أوّل إقلاع بعد التثبيت). */
 async function maybeShowWelcome(context) {
   if (context.globalState.get(WELCOME_SHOWN_KEY)) return;
@@ -76,7 +74,7 @@ async function maybeShowWelcome(context) {
   const fullId = (ext && ext.id ? ext.id : DEFAULT_EXTENSION_ID) +
     WALKTHROUGH_ID_SEP + WALKTHROUGH_LOCAL_ID;
   try {
-    await vscode.commands.executeCommand(OPEN_WALKTHROUGH_CMD, fullId, false);
+    await openTour(vscode, fullId);
     // نسِم «عُرِضت» فقط بعد نجاح الفتح: فشلٌ عابر (الجولة لم تُسجَّل بعدُ) يُعيد المحاولة
     // في الإقلاع التالي بدل إخماد الجولة أبدًا — وهو ذات العطل الأصليّ المُبلَّغ. [M2]
     await context.globalState.update(WELCOME_SHOWN_KEY, true);
@@ -87,13 +85,9 @@ async function maybeShowWelcome(context) {
 
 /** حالةُ الامتداد العامّة — تُضبَط عند التنشيط ويقرؤها ما يُستدعى من أوامرَ لاحقًا. */
 let extensionState = null;
-/** إصدارُ محراب المشحون (من مانيفست هذا الامتداد) — مرجعُ مقارنةِ الإصدارات [ON-04]. */
-let mihrabVersion = "";
 
 function activate(context) {
   extensionState = context.globalState;
-  mihrabVersion = (context.extension && context.extension.packageJSON
-    && String(context.extension.packageJSON.version)) || "";
 
   context.subscriptions.push(
     // [AR-04] مخرجُ تعافٍ: قيمةٌ بنطاقِ لغةٍ في إعدادات المستخدم/المشروع تُظلِّل افتراضَنا،
@@ -207,9 +201,28 @@ function readProductJson(appRoot) {
   return JSON.parse(fs.readFileSync(path.join(appRoot, "product.json"), "utf8"));
 }
 
+/** يقرأ package.json من مجلّد التطبيق — فيه إصدارُ محرابٍ المثبَّت [UPD-07]. */
+function readPackageJson(appRoot) {
+  return JSON.parse(fs.readFileSync(path.join(appRoot, "package.json"), "utf8"));
+}
+
 /** ‏[UPD-03] هل يتولّى المحدِّثُ المدمجُ الأمرَ هنا؟ تُقرأ عند كلّ فحص (‏`releaseNotice.updaterActive`). */
 function updaterActive() {
   return releaseNotice.updaterActive(vscode, readProductJson, process.platform);
+}
+
+/**
+ * ‏[UPD-08] كـ`updaterActive`، ومعها ما يقوله المحدِّثُ عن نفسه: معطَّلٌ ⇒ الإشعارُ لا يتنحّى. للفحص وحدَه:
+ * مفتاحُ السياق للّوحة لا ينتظر، ولوحةُ الأوامر تقرأ `updateState` بنفسها (‏package.json). والحالُ لا تقلب إلّا
+ * «نعم» إلى «لا»، فلا تُقرأ حيث الجوابُ «لا» أصلًا (ماك، لينكس، نافذةٌ بعيدة)؛ والطلبُ اليدويُّ يقرأ مرّةً.
+ */
+async function updaterActiveNow(force) {
+  if (!updaterActive()) return false;
+  const state = await releaseNotice.readUpdaterState(vscode, {
+    sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+    tries: force ? 1 : undefined,
+  });
+  return releaseNotice.updaterActive(vscode, readProductJson, process.platform, state);
 }
 
 /**
@@ -217,17 +230,12 @@ function updaterActive() {
  * نقيّةٍ تُختبَر. مهلةٌ صريحةٌ: خبرٌ تحسينيٌّ لا يعلّق شيئًا على شبكةٍ متعثّرة.
  */
 async function checkRelease(force) {
-  // **إصدارُ محرابٍ لا إصدارُ VS Code.** `vscode.version` رقمُ نواةِ المنبع التي بُني عليها،
-  // و`releases.json` يحمل إصدارَ محراب — فمقارنتُهما تقارن نظامَي ترقيمٍ مختلفَين، ونتيجتُها
-  // إمّا «محدَّث» أبديّةٌ وإمّا خبرٌ زائفٌ متكرّر. أي أنّ الميزةَ كلَّها كانت معطَّلةً صامتة.
-  const version = String(mihrabVersion || "");
-  if (!version) return { checked: false, newer: false, version: null };
   return releaseNotice.checkForUpdate(vscode, extensionState, {
-    currentVersion: version,
+    currentVersion: releaseNotice.installedVersion(vscode, readPackageJson),
     downloadUrl: DOWNLOAD_URL,
     now: Date.now(),
     force,
-    updater: updaterActive(),
+    updater: await updaterActiveNow(force),
     remote: Boolean(vscode.env.remoteName),
     fetchManifest: async () => {
       const ctrl = new AbortController();

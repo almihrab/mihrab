@@ -1,0 +1,22 @@
+[
+  {
+    "id": "config-folder-core-from-copy",
+    "guardFile": "tests/static/lint_checks/build/patch_config_folder.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_config_folder",
+    "file": "build/patch_config_folder.py",
+    "old": "CORE = os.path.join(os.path.dirname(HERE), \"patches\", \"core\")\n",
+    "new": "CORE = os.path.join(HERE, \".mihrab-core\")\n",
+    "expect": "لا من patches/core",
+    "why": "[L3-03] مصدرُ وحدات TS يعود إلى مجلّد النسخ القديم: لا يوجد بعد المنفِّذ، فتسقط رقعةُ مجلّد الإعدادات في البناء بعد جلب المنبع."
+  },
+  {
+    "id": "plan-config-folder-row-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_config_folder.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_config_folder",
+    "file": "patches/manifest.py",
+    "old": "    (\"patcher\", \"build/patch_config_folder.py\", \".\"),\n",
+    "new": "",
+    "expect": "رقعةُ مجلّد الإعدادات ليست خطوةً",
+    "why": "[L0-5] رقعةُ مجلّد الإعدادات بلا صفّ: سليمةٌ في L1 ولا تُطبَّق، والبناءُ المشحون يبقى على .vscode."
+  }
+]

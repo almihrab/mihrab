@@ -1,0 +1,79 @@
+[
+  {
+    "id": "upd08-up-disabled",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/release_notice.py",
+    "guard": "python tests/static/lint_patchers.py --require-upstream --module extensions.mihrab_welcome.release_notice",
+    "file": ".upstream/vscode/src/vs/platform/update/common/update.ts",
+    "requires": ".upstream/vscode/src/vs/platform/update/common/update.ts",
+    "old": "\tDisabled = 'disabled',",
+    "new": "\tDisabled = 'off',",
+    "expect": "ليست 'disabled'",
+    "why": "[UPD-08] قيمةُ «معطَّل» تتغيّر في المنبع: المقارنةُ بـdisabled لا تصدق أبدًا."
+  },
+  {
+    "id": "upd08-up-bind",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/release_notice.py",
+    "guard": "python tests/static/lint_patchers.py --require-upstream --module extensions.mihrab_welcome.release_notice",
+    "file": ".upstream/vscode/src/vs/workbench/contrib/update/browser/update.ts",
+    "requires": ".upstream/vscode/src/vs/workbench/contrib/update/browser/update.ts",
+    "old": "this.updateStateContextKey = CONTEXT_UPDATE_STATE.bindTo(",
+    "new": "this.updateStateContextKey = MAJOR_MINOR_UPDATE_AVAILABLE.bindTo(",
+    "expect": "لا يربط «updateState» بمتغيّر",
+    "why": "[UPD-08] مفتاحٌ آخرُ (‏MAJOR_MINOR_UPDATE_AVAILABLE) يُربط بالمتغيّر الذي يكتب state.type: ‏updateState لا يحمل الحالَ والكتابةُ ما زالت تُرى."
+  },
+  {
+    "id": "upd08-up-cmd",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/release_notice.py",
+    "guard": "python tests/static/lint_patchers.py --require-upstream --module extensions.mihrab_welcome.release_notice",
+    "file": ".upstream/vscode/src/vs/workbench/contrib/update/browser/update.ts",
+    "requires": ".upstream/vscode/src/vs/workbench/contrib/update/browser/update.ts",
+    "old": "registerCommand('_update.state',",
+    "new": "registerCommand('_update.getState',",
+    "expect": "لا يسجّل",
+    "why": "[UPD-08] المنبعُ يعيد تسميةَ أمر الحال: الإشعارُ لا يرى المحدِّثَ المعطَّل."
+  },
+  {
+    "id": "upd08-up-key",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/release_notice.py",
+    "guard": "python tests/static/lint_patchers.py --require-upstream --module extensions.mihrab_welcome.release_notice",
+    "file": ".upstream/vscode/src/vs/workbench/contrib/update/browser/update.ts",
+    "requires": ".upstream/vscode/src/vs/workbench/contrib/update/browser/update.ts",
+    "old": "new RawContextKey<string>('updateState',",
+    "new": "new RawContextKey<string>('updateStatus',",
+    "expect": "ليس في المنبع",
+    "why": "[UPD-08] المنبعُ يعيد تسميةَ مفتاح الحال: الأمرُ لا يظهر في اللوحة والمحدِّثُ معطَّل."
+  },
+  {
+    "id": "upd08-up-set",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/release_notice.py",
+    "guard": "python tests/static/lint_patchers.py --require-upstream --module extensions.mihrab_welcome.release_notice",
+    "file": ".upstream/vscode/src/vs/workbench/contrib/update/browser/update.ts",
+    "requires": ".upstream/vscode/src/vs/workbench/contrib/update/browser/update.ts",
+    "old": "this.updateStateContextKey.set(state.type);",
+    "new": "this.updateStateContextKey.set(String(state.type === 'idle'));",
+    "expect": "لا يكتب state.type",
+    "why": "[UPD-08] المفتاحُ لا يحمل نوعَ الحال بعد."
+  },
+  {
+    "id": "upd08-when-no-state",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/release_notice.py",
+    "guard": "python tests/static/lint_patchers.py --require-upstream --module extensions.mihrab_welcome.release_notice",
+    "file": "extensions/mihrab-welcome/package.json",
+    "requires": ".upstream/vscode/src/vs/workbench/contrib/update/browser/update.ts",
+    "old": "\"!mihrab.updaterActive || updateState == disabled\"",
+    "new": "\"!mihrab.updaterActive\"",
+    "expect": "لا يقرأ حالَ المحدِّث",
+    "why": "[UPD-08] اللوحةُ لا تقرأ حالَ المحدِّث: الفحصُ لا يقيس مفتاحًا."
+  },
+  {
+    "id": "upd08-cmd-renamed",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/release_notice.py",
+    "guard": "python tests/static/lint_patchers.py --require-upstream --module extensions.mihrab_welcome.release_notice",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "requires": ".upstream/vscode/src/vs/workbench/contrib/update/browser/update.ts",
+    "old": "const UPDATER_STATE_CMD = \"_update.state\";",
+    "new": "const UPDATER_STATE_CMD = \"_update.status\";",
+    "expect": "لا يسجّل",
+    "why": "[UPD-08] الامتدادُ يسأل أمرًا لا يسجّله المنبع."
+  }
+]

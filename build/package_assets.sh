@@ -95,8 +95,7 @@ want() { [[ " $ASSETS " == *" $1 "* ]]; }
 # [UPD-05] على عدّاء arm64 — «New executable not found» ثمّ انتظارٌ بلا نهاية.
 # والنسختان ثنائيٌّ x86 واحدٌ للمعماريّتين (ويندوز arm64 يشغّله بالمحاكاة كما كان يشغّل نسخة المنبع)، فلا ثنائيَّ
 # arm64 يُنتظَر. والبصمةُ مثبَّتة: سكربتُ VSCodium ينزّل بلا تحقّق، وما نشحنه أداةٌ تكتب في مجلّد التثبيت.
-# ويُكتب الملفُّ في شجرة المنبع قبل مهمّة gulp: هي التي تنسخه إلى `tools/` (وتختم أيقونتنا عليه — استثناءٌ قائمٌ
-# من «ثنائيّاتُ الأطراف الأخرى كما وصلت» [SIGN-03] ورثناه من المنبع، مسجَّلٌ في المؤجَّل لا مقصود هنا).
+# ويُكتب الملفُّ في شجرة المنبع، ثمّ يُنسخ إلى `tools/` كما وصل (‏`copy_inno_updater` أدناه).
 # والمستخدمُ على نسخةٍ معطوبةٍ يصله الإصلاح: ‏code.iss يكتب `{app}\tools\` من الحزمة الجديدة **قبل** أن يشغّل الأداة.
 # ونسخةٌ حاضرةٌ ببصمةٍ أخرى تُستبدل بالمثبَّتة ويُقال ذلك: إن رفعت VSCodium نسختَها لـx64 فالرفعُ قرارٌ هنا لا صامت.
 INNO_UPDATER_VERSION="0.26.1"
@@ -123,6 +122,31 @@ install_inno_updater() {
   echo "   ✅ inno_updater $INNO_UPDATER_VERSION ($INNO_UPDATER_SHA256)"
 }
 
+# ── ‏`tools/` كما وصلت: الأداةُ ومكتبتُها بلا ختم [SIGN-06] ──
+# مهمّةُ gulp في المنبع (‏`vscode-win32-<arch>-inno-updater`) تنسخ الملفّين ثمّ تختم أيقونتَنا على الأداة بـ`rcedit`:
+# ثنائيٌّ من VSCodium يُشحن معدَّلًا، خلافَ «ثنائيّاتُ الأطراف الأخرى كما وصلت» (‏docs/سياسة-توقيع-الشيفرة.md).
+# والأداةُ لا تُرى (نافذتُها لحظةٌ أثناء التحديث)، فلا شيءَ يُفقد بلا الأيقونة. فيُنسخ الملفّان هنا بلا المهمّة.
+# والمكتبةُ (‏vcruntime140.dll) شرطٌ: الأداةُ بلاها لا تبدأ، والتحديثُ لا يتمّ — وغيابُها خطأٌ، لا نسخٌ صامتٌ كـgulp.
+copy_inno_updater() {
+  local src="$UP/vscode/build/win32" dest="$OUT/tools" f
+  mkdir -p "$dest"
+  for f in inno_updater.exe vcruntime140.dll; do
+    [[ -f "$src/$f" ]] || { echo "❌ لا $f في $src — الأداةُ لا تعمل بلاه" >&2; exit 1; }
+    cp -f "$src/$f" "$dest/$f"
+  done
+}
+
+# وتُقاس الأداةُ **بعد** أن يقرأ المثبِّتُ `tools/` (مهمّةُ ‎user-setup‎ تشغّل Inno Setup): ما فيها عندئذٍ هو ما شُحن،
+# فختمٌ يقع بين النسخ والمثبِّت، من أيّ خطوة، يُسقط التغليف. والمكتبةُ حاضرة (بصمتُها تتبع المنبع، فلا تُثبَّت هنا).
+verify_inno_tools() {
+  local dest="$OUT/tools" sha
+  [[ -f "$dest/vcruntime140.dll" ]] || { echo "❌ لا tools/vcruntime140.dll في المثبِّت — الأداةُ لا تبدأ [SIGN-06]" >&2; exit 1; }
+  sha="$(sha256_of "$dest/inno_updater.exe")" || exit 1
+  [[ "$sha" == "$INNO_UPDATER_SHA256" ]] || {
+    echo "❌ tools/inno_updater.exe ببصمةٍ غيرِ المثبَّتة ($sha) — خُتم بعد التنزيل؟ [SIGN-06]" >&2; exit 1; }
+  echo "   ✅ tools/: inno_updater $INNO_UPDATER_VERSION كما وصل، وvcruntime140.dll حاضرة"
+}
+
 ASSETS=""
 for a in "$@"; do
   [[ " $VALID " == *" $a "* ]] || { echo "❌ معرّفُ أصلٍ لا تعرفه صفحةُ التنزيل: $a" >&2
@@ -142,11 +166,10 @@ done
 
 # ══════════════════════════ ويندوز ══════════════════════════
 if [[ "$OS_NAME" == "windows" ]]; then
-  # ‏`inno_updater` يسبق **كلَّ** تغليفِ ويندوز لا المثبِّتَ وحدَه: هو ما يحدّث
-  # الأيقونةَ في `tools/`، وغيابُه يترك أداةً بأيقونة VSCodium داخل الحزمة.
+  # ‏`tools/` للمثبِّت وحده: الأرشيفُ المحمولُ يستثنيها (‏`-x!tools` أدناه).
   if want win-x64-setup || want win-arm64-setup; then
     install_inno_updater
-    gulp_task "vscode-win32-$VSCODE_ARCH-inno-updater"
+    copy_inno_updater
   fi
 
   if want "win-$VSCODE_ARCH-zip"; then
@@ -163,6 +186,7 @@ if [[ "$OS_NAME" == "windows" ]]; then
     # لا يملك عليها الصلاحيّة، ومثبِّتٌ يُرفَض في الثانية الأولى تنزيلٌ ضائع.
     # (‏`win32UserAppId` ومعرّفاه المعماريّان مضبوطةٌ في `product-overrides`.)
     gulp_task "vscode-win32-$VSCODE_ARCH-user-setup"
+    verify_inno_tools
     take_one "$UP/vscode/.build/win32-$VSCODE_ARCH/user-setup/*.exe" \
              "$STEM-win-$VSCODE_ARCH-setup.exe"
   fi

@@ -1,5 +1,85 @@
 [
   {
+    "id": "tour-always-answers",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "  let answer = !!force;",
+    "new": "  let answer = true;",
+    "expect": "يُجاب: محدَّثٌ أو تعذّر",
+    "why": "[UXJ-01] الفحصُ الدوريُّ يقول «محدَّث» كلَّ مرّةٍ بلا طلب."
+  },
+  {
+    "id": "tour-consent-unanswered",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "    answer = answer || consent;\n",
+    "new": "",
+    "expect": "يُجاب: محدَّثٌ أو تعذّر",
+    "why": "[UXJ-01] من ضغط «نعم، افحص» لا يسمع جوابًا، فيظنّ الزرَّ معطَّلًا."
+  },
+  {
+    "id": "tour-due-silences",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "  if (!answer && memento && !isDue(",
+    "new": "  if (!force && memento && !isDue(",
+    "expect": "فُحص قبل لحظة",
+    "why": "[UXJ-01] نافذةٌ أخرى فحصت قبل لحظة، فيُقابَل «نعم، افحص» بالصمت."
+  },
+  {
+    "id": "tour-failed-silent",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "    if (answer) vscode.window.showWarningMessage(COPY.failed);",
+    "new": "    if (force) vscode.window.showWarningMessage(COPY.failed);",
+    "expect": "يُجاب: محدَّثٌ أو تعذّر",
+    "why": "[UXJ-01] تعذّر الفحصُ بعد «نعم، افحص» ولا يُقال."
+  },
+  {
+    "id": "tour-no-version-uptodate",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "  if (!version) {",
+    "new": "  if (!manifest) {",
+    "expect": "بلا رقمِ إصدار",
+    "why": "[UXJ-01] ملفٌّ بلا رقمٍ يُجاب عنه «محدَّث» بلا دليل."
+  },
+  {
+    "id": "tour-notice-markdown",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "ولا يُرسِل\" +\n    \" عنك شيئًا ولا",
+    "new": "**ولا يُرسِل\" +\n    \" عنك شيئًا** ولا",
+    "expect": "بلا علامات تنسيق",
+    "why": "[UXJ-01] الإشعارُ لا يقرأ التنسيق: النجمتان تظهران للمستخدم كما هما."
+  },
+  {
+    "id": "tour-notified-silences",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "  if (!answer && memento && memento.get(LAST_NOTIFIED_KEY)",
+    "new": "  if (!force && memento && memento.get(LAST_NOTIFIED_KEY)",
+    "expect": "أُخبِر به من قبل",
+    "why": "[UXJ-01] إصدارٌ أُخبِر به من قبل، فيُقابَل «نعم، افحص» بالصمت."
+  },
+  {
+    "id": "tour-refusal-forever",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "consent === undefined || (force && !consent)",
+    "new": "consent === undefined",
+    "expect": "يُسأل من جديد",
+    "why": "[UXJ-01] من رفض مرّةً صار أمرُ الفحص عنده بلا أثرٍ أبدًا."
+  },
+  {
     "id": "upd03-any-os",
     "guardFile": "extensions/mihrab-welcome/wave3.test.js",
     "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
@@ -14,8 +94,8 @@
     "guardFile": "extensions/mihrab-welcome/wave3.test.js",
     "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
     "file": "extensions/mihrab-welcome/release-notice.js",
-    "old": " عنك شيئًا** ولا يُنزِّل شيئًا تلقائيًّا.\",",
-    "new": " عنك شيئًا** ولا يُنزِّل شيئًا تلقائيًّا. (في ويندوز يتولّى المحدِّثُ نفسُه التحديث.)\",",
+    "old": " عنك شيئًا ولا يُنزِّل شيئًا تلقائيًّا.\",",
+    "new": " عنك شيئًا ولا يُنزِّل شيئًا تلقائيًّا. (في ويندوز يتولّى المحدِّثُ نفسُه التحديث.)\",",
     "expect": "سؤالُ الإذن يَعِد بمحدِّث",
     "why": "[UPD-03] سؤالُ الإذن يُرى اليومَ حيث لا محدِّثَ وحدَه (ماك ولينكس، وويندوز بـ`none`): وعدٌ بمحدِّثٍ فيه كذب."
   },
@@ -158,5 +238,125 @@
     "new": "const UPDATER_CHECK_CMD = \"mihrab.checkForUpdate\";",
     "expect": "أمرُ VS Code المدمج",
     "why": "[UPD-03] الإحالةُ إلى أمر الإشعار نفسِه لا إلى المحدِّث: يستدعي نفسَه ولا يفحص شيئًا."
+  },
+  {
+    "id": "upd07-any-version",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "return /^\\d+\\.\\d+\\.\\d+$/.test(v) ? v : \"\";",
+    "new": "return String(v || \"0.1.0\");",
+    "expect": "إصدارٌ غيرُ صالح",
+    "why": "[UPD-07] إصدارٌ لا يُعرف يُقرأ قديمًا، فيُعرض كلُّ إصدارٍ «جديدًا»."
+  },
+  {
+    "id": "upd07-read-throws",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "    return /^\\d+\\.\\d+\\.\\d+$/.test(v) ? v : \"\";\n  } catch {\n    return \"\";",
+    "new": "    return /^\\d+\\.\\d+\\.\\d+$/.test(v) ? v : \"\";\n  } catch {\n    return \"0.0.0\";",
+    "expect": "تعذّرت القراءة",
+    "why": "[UPD-07] قراءةٌ تعذّرت تُعرض بعدها كلُّ نسخةٍ «جديدة»."
+  },
+  {
+    "id": "upd07-unknown-silent",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "    if (force) vscode.window.showWarningMessage(COPY.unknownVersion);\n",
+    "new": "",
+    "expect": "إصدارٌ مجهول",
+    "why": "[UPD-07] من طلب الفحصَ بنفسه لا يُجاب بشيء."
+  },
+  {
+    "id": "upd08-delay-long",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "const UPDATER_STATE_DELAY_MS = 2500;",
+    "new": "const UPDATER_STATE_DELAY_MS = 250000;",
+    "expect": "أطولَ من اللازم",
+    "why": "[UPD-08] الفحصُ ينتظر دقائقَ قبل أن يقرّر."
+  },
+  {
+    "id": "upd08-disabled-ignored",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "  if (f.updaterState === \"disabled\") return false;\n",
+    "new": "",
+    "expect": "معطَّل (يعمل كمسؤول",
+    "why": "[UPD-08] محدِّثٌ عطّل نفسَه (يعمل كمسؤول) والإشعارُ يتنحّى له: لا محدِّثَ ولا خبر."
+  },
+  {
+    "id": "upd08-no-retry",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "    if (type !== \"uninitialized\") return type;",
+    "new": "    return type;",
+    "expect": "يقرّر في الثالثة",
+    "why": "[UPD-08] حالُ «لم يقرّر» في أوّل الإقلاع تُؤخذ حكمًا: المعطَّلُ لا يُرى إن تأخّر قرارُه."
+  },
+  {
+    "id": "upd08-sleep-first",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "    if (i > 0) await opts.sleep(UPDATER_STATE_DELAY_MS);",
+    "new": "    await opts.sleep(UPDATER_STATE_DELAY_MS);",
+    "expect": "المهلةُ بين القراءات وحدَها",
+    "why": "[UPD-08] مهلةٌ قبل القراءة الأولى: كلُّ فحصٍ يتأخّر بلا سبب."
+  },
+  {
+    "id": "upd08-state-not-passed",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "    updaterState,\n  });",
+    "new": "  });",
+    "expect": "معطَّلٌ لم يُمرَّر",
+    "why": "[UPD-08] الحالُ تُقرأ ولا تبلغ الحكم."
+  },
+  {
+    "id": "upd08-throws",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "    } catch {\n      return null;\n    }\n    type =",
+    "new": "    } catch (e) {\n      throw e;\n    }\n    type =",
+    "expect": "أمرٌ غيرُ مسجَّل لا يرمي",
+    "why": "[UPD-08] أمرُ المنبع غيرُ مسجَّل (نسخةٌ بلا محدِّث) فيرمي الفحصُ كلُّه: لا إشعار."
+  },
+  {
+    "id": "upd08-tries-ignored",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "Math.max(1, opts.tries ?? UPDATER_STATE_TRIES)",
+    "new": "UPDATER_STATE_TRIES",
+    "expect": "الطلبُ اليدويّ",
+    "why": "[UPD-08] الطلبُ اليدويّ ينتظر 7.5 ثانيةً صامتًا في أوّل الإقلاع."
+  },
+  {
+    "id": "upd08-tries-one",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "const UPDATER_STATE_TRIES = 4;",
+    "new": "const UPDATER_STATE_TRIES = 1;",
+    "expect": "أقصرُ من فحص المدير",
+    "why": "[UPD-08] لا إعادةَ قراءة: محدِّثٌ عطّل نفسَه بعد لحظةٍ من الإقلاع لا يُرى."
+  },
+  {
+    "id": "upd08-type-any",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "typeof s.type === \"string\" ? s.type : null",
+    "new": "s ? s.type : null",
+    "expect": "type ليس نصًّا",
+    "why": "[UPD-08] جوابٌ بشكلٍ آخر يُعاد كما هو بدل «لا أعرف»."
   }
 ]

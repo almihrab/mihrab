@@ -1,0 +1,102 @@
+[
+  {
+    "id": "kb-label-commands-raw",
+    "guardFile": "tests/apply/keybinding_labels.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/keybinding_labels.test.mjs",
+    "file": "patches/core/039-keybinding-label-isolate.patch",
+    "old": " \t\t\tprecondition: editorAction.precondition?.serialize(),\n-\t\t\tkeybinding: keybinding?.getLabel() ?? 'Not set'\n+\t\t\tkeybinding: stripKeybindingLabelIsolates(keybinding?.getLabel() ?? 'Not set')",
+    "new": " \t\t\tprecondition: editorAction.precondition?.serialize(),\n-\t\t\tkeybinding: keybinding?.getLabel() ?? 'Not set'\n+\t\t\tkeybinding: keybinding?.getLabel() ?? 'Not set' ",
+    "expect": "❌ ما يُسلَّم للامتدادات",
+    "why": "[RTL-8] امتدادٌ يستلم التسميةَ بمحرفين خفيّين."
+  },
+  {
+    "id": "kb-label-contribution-raw",
+    "guardFile": "tests/apply/keybinding_labels.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/keybinding_labels.test.mjs",
+    "file": "patches/core/039-keybinding-label-isolate.patch",
+    "old": "=== stripKeybindingLabelIsolates(uiLabel).toLowerCase()",
+    "new": "=== uiLabel.toLowerCase()",
+    "expect": "❌ ينزع العزلَ قبل المقارنة: تنبيهُ",
+    "why": "[RTL-8] تنبيهٌ زائدٌ على كلّ اختصارٍ مطابق."
+  },
+  {
+    "id": "kb-label-first-strong",
+    "guardFile": "tests/apply/keybinding_labels.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/keybinding_labels.test.mjs",
+    "file": "patches/core/039-keybinding-label-isolate.patch",
+    "old": "? `\\u2066${label}",
+    "new": "? `\\u2068${label}",
+    "expect": "❌ ماك: الرموزُ معزولة",
+    "why": "[RTL-8] العزلُ من أوّل حرف: مفتاحٌ عربيٌّ يقلب ما قبله."
+  },
+  {
+    "id": "kb-label-no-isolate",
+    "guardFile": "tests/apply/keybinding_labels.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/keybinding_labels.test.mjs",
+    "file": "patches/core/039-keybinding-label-isolate.patch",
+    "old": "? `\\u2066${label}\\u2069` : label;",
+    "new": "? label : label;",
+    "expect": "❌ ماك: الرموزُ معزولة",
+    "why": "[RTL-8] التسميةُ بلا عزل: تنقلب في التلميح العربيّ."
+  },
+  {
+    "id": "kb-label-plain-wrapped",
+    "guardFile": "tests/apply/keybinding_labels.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/keybinding_labels.test.mjs",
+    "file": "patches/core/039-keybinding-label-isolate.patch",
+    "old": "!/^[a-zA-Z0-9]+$/.test(label)",
+    "new": "true",
+    "expect": "❌ وTab كذلك",
+    "why": "[RTL-8] المفتاحُ وحدَه يُعزل: مقارنةُ المنبع بـTab تسقط."
+  },
+  {
+    "id": "kb-label-screencast-raw",
+    "guardFile": "tests/apply/keybinding_labels.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/keybinding_labels.test.mjs",
+    "file": "patches/core/039-keybinding-label-isolate.patch",
+    "old": "stripKeybindingLabelIsolates(k.getLabel() ?? '').endsWith(",
+    "new": "(k.getLabel() ?? '').endsWith(",
+    "expect": "❌ ينزع العزلَ قبل المقارنة: وضعُ",
+    "why": "[RTL-8] الضغطةُ الأخيرةُ لا تُعرف في وضع عرض المفاتيح."
+  },
+  {
+    "id": "kb-label-search-raw",
+    "guardFile": "tests/apply/keybinding_labels.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/keybinding_labels.test.mjs",
+    "file": "patches/core/039-keybinding-label-isolate.patch",
+    "old": "strings.compareIgnoreCase(stripKeybindingLabelIsolates(searchValue), stripKeybindingLabelIsolates(label))",
+    "new": "strings.compareIgnoreCase(searchValue, label)",
+    "expect": "❌ ينزع العزلَ قبل المقارنة: البحثُ",
+    "why": "[RTL-8] البحثُ بنصّ التسمية لا يجد اختصارًا."
+  },
+  {
+    "id": "kb-label-strip-half",
+    "guardFile": "tests/apply/keybinding_labels.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/keybinding_labels.test.mjs",
+    "file": "patches/core/039-keybinding-label-isolate.patch",
+    "old": "/[\\u2066\\u2069]/g",
+    "new": "/[\\u2066]/g",
+    "expect": "❌ النزعُ يعيد النصَّ",
+    "why": "[RTL-8] يبقى محرفٌ خفيٌّ فتسقط المقارنة."
+  },
+  {
+    "id": "kb-label-symbol-plain",
+    "guardFile": "tests/apply/keybinding_labels.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/keybinding_labels.test.mjs",
+    "file": "patches/core/039-keybinding-label-isolate.patch",
+    "old": "/^[a-zA-Z0-9]+$/",
+    "new": "/^\\S$|^[a-zA-Z0-9]+$/",
+    "expect": "❌ رمزٌ وحدَه",
+    "why": "[RTL-8] الرمزُ وحدَه بلا عزل."
+  },
+  {
+    "id": "kb-label-unclosed",
+    "guardFile": "tests/apply/keybinding_labels.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/keybinding_labels.test.mjs",
+    "file": "patches/core/039-keybinding-label-isolate.patch",
+    "old": "${label}\\u2069` : label;",
+    "new": "${label}` : label;",
+    "expect": "❌ ماك: الرموزُ معزولة",
+    "why": "[RTL-8] عزلٌ بلا إغلاق: ما بعد الاختصار في الجملة يُقرأ من اليسار."
+  }
+]

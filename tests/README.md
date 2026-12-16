@@ -11,6 +11,7 @@
 | ↳ `apply/test_vscodium_tree.py` | جدولُ حالاتٍ لبناء **شجرة VSCodium** على مستودع VSCodium وهميّ: ترتيبُ الرُّقَع، ورقعةُ النظام، وHEAD، وأسطرُ sed وشروطُها، وما لا يُحاكى يُفشِل بصوت، واللقطة [L1-01] | ~2–4 د | لا شيء |
 | **L2** `bundle/check_injected.py` | الكود المحقون **نجا إلى الحزمة المشحونة**، الـexe/العربيّ الافتراضيّ سليمان | ثوانٍ | حزمة، أو `out-vscode-min` وحده (انظر أدناه) |
 | **L3** `runtime/run.mjs` | **الانحدار البصريّ** الوقتيّ: خريطة يسارًا، مزراب يمينًا، **فجوة الاقتراحات=صفر**، البحث أعلى-يسار، اتّجاه السطر… | دقائق | نسخة مُطلَقة + CDP |
+| **رحلات** `journeys/run.mjs` | **ما يراه المستخدم**: يثبّت ملفَّ التثبيت نفسَه على كلّ منصّة، ويستعمله بالفأرة ولوحة المفاتيح، ويصوّر كلَّ خطوة. يدويٌّ قبل الإصدار (‏`ux-journeys.yml`): [journeys/README.md](journeys/README.md) [UXJ-01] | ~10 د | تشغيلةُ بناءٍ وعدّاءات GitHub |
 
 ## تنظيم المجلّد: الطبقة أوّلًا، ثمّ الموضوع
 
@@ -25,7 +26,8 @@
 | L3 | تطبيق يعمل | المِجَسّات الحيّة، زمن الإقلاع |
 
 ثمّ **داخل كلّ طبقة مجلّدٌ لكلّ موضوع**. لا يُجمَع ما لا رابطَ بينه في مجلّدٍ واحد لأنّه في الطبقة
-نفسها. وخارج الطبقات اثنان: `live/` يقيس **الإنتاج** لا البناء، و`meta/` يقيس **الاختبارات نفسها**
+نفسها. وخارج الطبقات ثلاثة: `live/` يقيس **الإنتاج** لا البناء، و`journeys/` يستعمل ملفّات التثبيت كما
+يستعملها صاحبُها، و`meta/` يقيس **الاختبارات نفسها**
 (الطفرات وثراء العيّنة، ويزرع عيوبًا في كلّ الطبقات).
 
 **البنية المستهدفة.** لم تُنقَل بعد، فالمسارات في بقيّة هذا الملفّ هي الحاليّة. كلُّ سهمٍ يذكر
@@ -41,6 +43,7 @@ tests/
 │   │                    · test_activation_witness · test_lint_framework · lint_checks/
 │   │                    · test_web_frame.mjs (منعُ الإقلاع في إطار، web/)
 │   │                    · url_allowlist.json (يقرؤه [URL-01] في lint_patchers)
+│   │                    · editor_layer_stacks.json (تراكبُ طبقات التحديد والبحث بترتيب رسمها؛ يقرؤه [THM-01d] في lint_checks/extensions/mihrab_themes/editor_layers.py)
 │   ├── build-lib/     ← static/ لما يختبر build/lib:
 │   │                    test_urls · test_web_tree · fake_gh · test_curl_shim.sh · test_help_data
 │   │                    · test_cloudflare_job (وظيفةُ النشر في docs-pages.yml) · test_app_deploy (نشرُ المحرِّر)
@@ -61,6 +64,7 @@ tests/
 │   ├── probes/        ← runtime/‎*.live.mjs · ‎*.spec.mjs
 │   ├── fixtures/      ← runtime/fixtures/
 │   └── startup/       ← perf/startup.mjs (قياسٌ يدويّ)
+├── journeys/          ← journeys/
 ├── live/              ← live/probe_live.py
 └── meta/              ← meta/
 ```
@@ -81,12 +85,15 @@ tests/
 وترتيبُ الفحوص لا يُحرَس: ‏`--shuffle` في CI يُثبت أنّ فحصًا لا يعتمد على ما قبله.
 
 **ومسارُ الوحدة يعكس مسارَ ما تحرسه في المستودع، بأيّ عمق**: فحصُ `build/patch_floating_gap.py` في
-`lint_checks/build/patch_floating_gap.py`، وفحصُ `extensions/mihrab-icons/` في
+`lint_checks/build/patch_floating_gap.py`، وفحصُ `patches/mihrab-glass.css` في
+`lint_checks/patches/mihrab_glass_css.py`، وفحصُ `extensions/mihrab-icons/` في
 `lint_checks/extensions/mihrab_icons/`. الشرطةُ تصير شرطةً سفليّة، و`.github` يصير `github`. ولا تُعكَس
-مجلّداتُ البيانات (‏`translations/`، `icons/`، `themes/`، `media/`): داخل الإضافة أو المجلّد تُقسَم الفحوصُ
-ملفّاتٍ بالميزة. فالمجلّدُ بالمرآة والملفُّ بالميزة، إلّا في `lint_checks/build/`: كلُّ وحدةٍ فيه باسم
-ملفّ ‎.py‎ الذي تحرسه (مُرقِّعًا كان أو أداةً)، ويحمرّ الحارسُ إن لم يكن (‏`FILE_MIRRORED`)؛ وفحصُ ملفٍّ
-غيرِ ‎.py‎ في `build/` (‏`build.sh` مثلًا) يسكن الجذرَ باسم الميزة. وفحصٌ يحرس أكثرَ من مجال يسكن أعمقَ
+مجلّداتُ البيانات (‏`translations/`، `icons/`، `themes/`، `media/`): فحوصُ ما تحتها تسكن المجلّدَ الأعلى
+مقسومةً ملفّاتٍ بالميزة. فالمجلّدُ بالمرآة، والملفُّ باسم الملفّ الذي يحرسه إن حرس ملفًّا واحدًا وإلّا بالميزة؛
+والنقطةُ والشرطةُ في الاسم شرطةٌ سفليّة، وامتدادُ غيرِ ‎.py‎ جزءٌ منه، والنقطةُ في أوّله تسقط (‏`package.json` ⇒
+`package_json.py`، ‏`build.sh` ⇒ `build_sh.py`، ‏`.npmrc` ⇒ `npmrc.py`). والاسمُ مفروضٌ في `lint_checks/build/`
+وحده (‏`FILE_MIRRORED`): كلُّ وحدةٍ فيه يقابلها ملفٌّ واحدٌ باسمها، مُرقِّعًا كان أو أداةً أو ملفَّ بيانات، وإلّا
+حمرّ الحارس؛ وملفٌّ فيه لا يصير اسمُه معرِّفًا (‏`7z.sh`) يسكن فحصُه `lint_checks/` بالميزة. وفحصٌ يحرس أكثرَ من مجال يسكن أعمقَ
 مجلّدٍ يجمع ما يحرسه، ولو كان الجذر. فالأصلُ: **موضعُ الفحص الملفُّ الذي تفتحه لتصلحه**.
 
 **والقواعدُ في `lint_checks/rules/`:** فحصٌ يشترط شرطًا واحدًا على كلّ ملفٍّ يطابق نمطًا (كلُّ ملفّات
@@ -109,7 +116,7 @@ tests/
 تحت ‎.upstream‎ (يُقرأ بـ`_upstream(...)`).
 والتصريحُ **لازمٌ** لكلّ فحصٍ في وحدات `lint_checks/` (‏`_checks_declared`): ‏`subject=` خارج `rules/`، و`pattern=`
 في `rules/` وحدَها. والفحصُ يفرض التصريحَ وموضعَ النمط؛ أمّا أنّ فحصَ الملفّ الواحد في مرآته فالأصلُ أعلاه، لم يُفرَض
-بعد: وحداتٌ قائمةٌ (منها card وapply_plan وcss_layer وlangpack) تصرّح بموضوعٍ ليست في مرآته حتى تُنقل. وفحوصُ نقطة
+بعد: وحداتٌ قائمةٌ (منها card وapply_plan وcss_layer وmac_lights) تصرّح بموضوعٍ ليست في مرآته حتى تُنقل. وفحوصُ نقطة
 الدخول خارجُ هذا كلِّه حتى تُنقل.
 
 **أين فحصٌ بعينه؟** ‏`python tests/static/lint_patchers.py --where <نصّ>` يطبع بلا تشغيل:
@@ -129,9 +136,9 @@ tests/
 
 ```
 $ python tests/static/lint_patchers.py --where build/mihrab_ar_supplement.json
-tests/static/lint_checks/langpack.py:145  [موضوع]  نصوصُ نافذة الوكلاء … [BR-09]
-tests/static/lint_checks/langpack.py:306  [موضوع]  مؤشّرُ «يعمل…» وإعداداتُه تُخبَز عربيّةً … [NLS-02]
-tests/static/lint_checks/card.py:413  [مرجع]  أسماءُ أزرار النافذة …
+tests/static/lint_checks/build/mihrab_ar_supplement_json.py:16  [موضوع]  نصوصُ نافذة الوكلاء … [BR-09]
+tests/static/lint_checks/build/mihrab_ar_supplement_json.py:78  [موضوع]  مؤشّرُ «يعمل…» وإعداداتُه تُخبَز عربيّةً … [NLS-02]
+tests/static/lint_checks/card.py:389  [مرجع]  أسماءُ أزرار النافذة …
 …
 tests/static/lint_checks/rules/docs_glossary.py:17  [مرجع]  موقع التوثيق: مصطلحاتُ الترجمة من المسرد …
 ```
@@ -144,10 +151,10 @@ tests/static/lint_checks/rules/docs_glossary.py:17  [مرجع]  موقع الت�
 (فحوصُ نقطة الدخول، ثمّ الوحداتُ بترتيب اكتشافها). والبذرةُ تعيد الترتيبَ بنسخة بايثون نفسها (خوارزميّةُ الخلط قد تتغيّر بين
 نسخها). وCI يشغّل L0 مخلوطًا دائمًا، ببذرةٍ جديدةٍ كلَّ مرّة، ويحرس ذلك الفحصُ `_ci_runs_l0_shuffled`.
 
-**وحدةٌ واحدة:** ‏`--module <وحدة>` يشغّل فحوصَ وحدةٍ واحدةٍ تحت `lint_checks/` وحدها، باسمها المنقَّط (‏`langpack`،
+**وحدةٌ واحدة:** ‏`--module <وحدة>` يشغّل فحوصَ وحدةٍ واحدةٍ تحت `lint_checks/` وحدها، باسمها المنقَّط (‏`card`،
 `build.patch_floating_gap`)، أو بآخر جزءٍ منه إن لم يتكرّر (‏`icon_theme`)، أو بمسار ملفّها كما يطبعه ❌
-(‏`tests/static/lint_checks/langpack.py:16`، ومطلقًا تحت الجذر)، ويجتمع مع `--shuffle`. ثوانٍ لا دقائق
-(‏`--module langpack`: ‏1.7 ث، قِيس 2026-12-13)، ليكون حارسًا لمُصاباتها (انظر «سجلّ المُصابات»). ولا `--module`
+(‏`tests/static/lint_checks/build/patch_config_folder.py:14`، ومطلقًا تحت الجذر)، ويجتمع مع `--shuffle`. ثوانٍ لا دقائق
+(‏`--module build.mihrab_ar_supplement_json`: ‏1.3 ث، قِيس 2026-12-15)، ليكون حارسًا لمُصاباتها (انظر «سجلّ المُصابات»). ولا `--module`
 لما لا يسجّل فحصًا (‏core والمساعدات: مُصاباتُها على L0 كلِّه)، ولا لفحوص نقطة الدخول: تُشغَّل بلا `--module`.
 ولمجلّدٍ لا وحدةَ تحته سجّلت، ولوحدةٍ لم تسجّل فحصًا، ولملفٍّ لا يُكتشَف، يقول ما به؛ والاسمُ بحالة أحرفه.
 **مُصابٌ يقتله فحصُ وحدة** يسكن ملفَّ مُصاباتها لا ملفَّ L0 كلِّه: ‏`guardFile` مسارُ الوحدة
@@ -178,7 +185,8 @@ tests/static/lint_checks/rules/docs_glossary.py:17  [مرجع]  موقع الت�
   اسمه بـ`_` (‏`_css.py`، أو `_lib/`) تستورده وحداتُ الفحوص، ونقطةُ الدخول ما دام فيها قسمٌ يستعمله (اسمٌ
   تستورده منه ولا تستعمله يحمرّ)؛
 - والشجرةُ مرآةٌ للمستودع: كلُّ مجلّدٍ فيها غيرَ مساعدٍ يقابله مجلّدٌ واحدٌ في المستودع وتحته وحدةُ فحوص
-  (إلّا `rules/` في جذرها: لا مقابلَ له، ولا مجلّدَ تحته إلّا مساعدًا يبدأ بشرطةٍ سفليّة)،
+  (إلّا `rules/` في جذرها: لا مقابلَ له، ولا مجلّدَ تحته إلّا مساعدًا يبدأ بشرطةٍ سفليّة)، وفي `build/` يقابل
+  كلَّ وحدةٍ ملفٌّ واحدٌ باسمها بأيّ امتداد (يحمرّ ملفّان يتّحد اسمُهما، أو مجلّدٌ مكانَ الملفّ)،
   وفي كلِّ مجلّدٍ `__init__.py` سلسلةُ توثيقٍ وحدها، وكلُّ اسمٍ معرِّفٌ في بايثون، ولا رابطٌ رمزيّ، ولا ما لا يكتشفه L0
   فيخفى: مجلّدٌ يبدأ بنقطةٍ تحته ‎.py‎ (عدا ذاكرة الأدوات)، وملفٌّ بامتداد ‎.PY‎، ومساعدٌ يسجّل فحوصًا عند استيراده. ويميّز
   الوحدةَ اسمُها المنقَّط كاملًا: ‏`build/patch_x.py` و`site/patch_x.py` وحدتان. والمقابلةُ بما على القرص:
@@ -202,7 +210,7 @@ tests/static/lint_checks/rules/docs_glossary.py:17  [مرجع]  موقع الت�
 ```
 tests/meta/mutants/_meta.json
 tests/meta/mutants/tests/static/lint_patchers.py.json
-tests/meta/mutants/tests/static/lint_checks/langpack.py.json
+tests/meta/mutants/tests/static/lint_checks/build/mihrab_ar_supplement_json.py.json
 tests/meta/mutants/extensions/mihrab-welcome/accent-color.test.js.json
 ```
 

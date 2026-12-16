@@ -5495,8 +5495,8 @@ def _welcome_ext():
     # (١ب) الفتح التلقائيّ للجولة يعتمد على تنشيط عند اكتمال الإقلاع؛ بدونه لا تظهر لمستخدم عائد.
     assert "onStartupFinished" in pkg.get("activationEvents", []), \
         "activationEvents لا يحوي onStartupFinished — الجولة لن تُفتَح تلقائيًّا أوّل مرّة"
-    assert "maybeShowWelcome" in js and "openWalkthrough" in js, \
-        "لا منطق فتح تلقائيّ للجولة (maybeShowWelcome/openWalkthrough) في نقطة الدخول"
+    assert "maybeShowWelcome" in js and "openTour" in js, \
+        "لا منطق فتح تلقائيّ للجولة (maybeShowWelcome/openTour) في نقطة الدخول"
 
     import re as _re
     # (١ب٢) كلّ أمرٍ معلَنٍ مُسجَّل — أمرٌ يُعلَن في مانيفست
@@ -5726,22 +5726,31 @@ def _welcome_ext():
     assert "checkForUpdate" in js, "فحصُ الإصدارات غيرُ موصولٍ في نقطة الدخول [ON-04]"
     # ‏[UPD-03] وحيث يعمل المحدِّث يتنحّى الإشعار: منطقُه في الوحدة ويحرسه wave3.test.js، والوصلُ هنا.
     # بلاه يرى مستخدمُ ويندوز سؤالَ إذنٍ وخبرًا ثانيًا لإصدارٍ ينزّله المحدِّثُ أصلًا.
-    for _needle in ("updater: updaterActive(),", "remote: Boolean(vscode.env.remoteName),",
+    # ‏[UPD-08] والفحصُ يسأل المحدِّثَ عن حاله: معطَّلٌ (يعمل كمسؤول، ‎--disable-updates‎) ⇒ لا يتنحّى الإشعار.
+    for _needle in ("updater: await updaterActiveNow(force),", "remote: Boolean(vscode.env.remoteName),",
+                    "releaseNotice.readUpdaterState(vscode,", "sleep: (ms) => new Promise((r) => setTimeout(r, ms)),",
+                    "if (!updaterActive()) return false;", "tries: force ? 1 : undefined,",
+                    "releaseNotice.updaterActive(vscode, readProductJson, process.platform, state)",
                     "releaseNotice.updaterActive(vscode, readProductJson, process.platform)",
                     'path.join(appRoot, "product.json")',
                     'executeCommand("setContext", releaseNotice.UPDATER_CONTEXT_KEY',
                     'e.affectsConfiguration("update.mode")'):
         assert _needle in js, f"الإشعارُ لا يعرف المحدِّث: لا «{_needle}» في extension.js [UPD-03]"
+    # ‏[UPD-07] والمقارنةُ بإصدار محرابٍ المثبَّت: إصدارُ الامتداد ثابتٌ (‏0.1.0)، فعُرض أقدمُ إصدارٍ «جديدًا».
+    for _needle in ("currentVersion: releaseNotice.installedVersion(vscode, readPackageJson),",
+                    'path.join(appRoot, "package.json")'):
+        assert _needle in js, f"فحصُ الإصدارات لا يقارن بإصدار محرابٍ المثبَّت: لا «{_needle}» في extension.js [UPD-07]"
     # والمفتاحُ يُكتب عند الإقلاع أيضًا، لا عند تغيير الإعداد وحدَه.
     assert js.count("syncUpdaterContext();") >= 2, \
         "مفتاحُ السياق لا يُكتب عند الإقلاع: أمرُ الفحص لا يُخفى إلّا بعد تغيير update.mode [UPD-03]"
-    # وأمرُ الفحص يُخفى من لوحة الأوامر حيث يعمل المحدِّث، بالمفتاح نفسِه الذي تكتبه الوحدة.
+    # وأمرُ الفحص يُخفى من لوحة الأوامر حيث يعمل المحدِّث، بالمفتاح نفسِه الذي تكتبه الوحدة — ويظهر إن قال
+    # المحدِّثُ إنّه معطَّل (مفتاحُ المنبع `updateState`، يتبع حالَه بلا انتظار) [UPD-08].
     _rn_key = re.search(r'UPDATER_CONTEXT_KEY = "([^"]+)"', _rnsrc)
     assert _rn_key, "release-notice.js بلا UPDATER_CONTEXT_KEY [UPD-03]"
     _palette = [m for m in pkg.get("contributes", {}).get("menus", {}).get("commandPalette", [])
                 if m.get("command") == "mihrab.checkForUpdate"]
-    assert [m.get("when") for m in _palette] == ["!" + _rn_key.group(1)], \
-        f"أمرُ الفحص لا يُخفى من لوحة الأوامر حيث يعمل المحدِّث (‏when: {[m.get('when') for m in _palette]}) [UPD-03]"
+    assert [m.get("when") for m in _palette] == ["!" + _rn_key.group(1) + " || updateState == disabled"], \
+        f"أمرُ الفحص لا يُخفى من لوحة الأوامر حيث يعمل المحدِّث، أو يُخفى وهو معطَّل (‏when: {[m.get('when') for m in _palette]}) [UPD-03·UPD-08]"
 
     # (١س) [DX-03] اختصاراتٌ **محايدةٌ للتخطيط**: حرفٌ لاتينيٌّ في اختصارٍ لا يوجد على
     #      لوحةٍ عربيّة — والاختصارُ الذي لا يُعثَر عليه اختصارٌ غيرُ موجود.
@@ -9546,6 +9555,10 @@ CLIMB_ALLOWED = {
         "يصعد من مجلّد git.exe المثبَّت إلى bash.exe بجواره، لا داخل المستودع",
     ("tests/static/test_inno_updater.py", '(os.pardir, "bin", "bash.exe"), (os.pardir, os.pardir, "bin", "bash.exe")'):
         "يصعد من مجلّد git.exe المثبَّت إلى bash.exe بجواره، لا داخل المستودع",
+    ("tests/journeys/harness.mjs", 'export { CDP, flagOrExit, sleep } from "../runtime/harness.mjs"'):
+        "استيرادٌ ثابتٌ في موضعٍ واحد: نقلُ المجلّد يُسقطه عند التحميل بصوت، في journal.test.mjs قبل أيّ رحلة",
+    ("tests/journeys/harness.mjs", 'export { BUSY_REASON, portBusy } from "../runtime/ports.mjs"'):
+        "استيرادٌ ثابتٌ في موضعٍ واحد: نقلُ المجلّد يُسقطه عند التحميل بصوت، في journal.test.mjs قبل أيّ رحلة",
     ("tests/static/lint_checks/core.py", "os.path.dirname(os.path.dirname(os.path.realpath(git)))"):
         "يصعد من git.exe المثبَّت إلى جذر Git لإيجاد bash.exe، لا داخل المستودع",
 }
@@ -9966,9 +9979,21 @@ def _docstring_only(path):
 
 
 # ‏مجلّداتٌ في lint_checks/ تعكس **ملفّاتِ** مقابلها لا مجلّدَه وحده: كلُّ وحدة موضوعٍ فيها تحرس ملفًّا
-# بالاسم نفسه في المستودع (‏`lint_checks/build/patch_x.py` ⇐ `build/patch_x.py`). فمُرقِّعٌ يُعاد تسميتُه أو
-# يُحذف يُحمِّر فحصَه بدلَ أن يبقى الفحصُ باسمٍ لا يدلّ على شيء. وما سواها: المجلّدُ بالمرآة، والملفُّ بالميزة.
+# بالاسم نفسه في المستودع (‏`build/patch_x.py` ⇒ `lint_checks/build/patch_x.py`). فمُرقِّعٌ يُعاد تسميتُه أو
+# يُحذف يُحمِّر فحصَه بدلَ أن يبقى الفحصُ باسمٍ لا يدلّ على شيء. وملفٌّ غيرُ ‎.py‎ يُسمّى فحصُه باسمه والنقطةُ
+# والشرطةُ فيه شرطةٌ سفليّة (‏`build/mihrab_ar_supplement.json` ⇒ `mihrab_ar_supplement_json.py`، ‏`_mirror_name`).
+# وما سواها: المجلّدُ بالمرآة، والملفُّ بالميزة أو باسمه.
 FILE_MIRRORED = ("build",)
+
+
+def _mirror_name(name):
+    """⇒ اسمُ وحدة الفحص الذي يقابل ملفًّا في المستودع: النقطةُ والشرطةُ فيه شرطةٌ سفليّة، ولاحقةُ ‎.py‎ تبقى
+    وغيرُها جزءٌ من الاسم (‏`patch-y.v2.py` ⇒ `patch_y_v2.py`، ‏`build.sh` ⇒ `build_sh.py`)، والنقطةُ في أوّله
+    تسقط (‏`.gitignore` ⇒ `gitignore.py`، لا `_gitignore.py` فيصير مساعدًا لا يُكتشَف). ولا يُفحص هنا أنّه معرِّف."""
+    name = name.lstrip(".")
+    if name.endswith(".py"):
+        return name[:-3].replace("-", "_").replace(".", "_") + ".py"
+    return name.replace("-", "_").replace(".", "_") + ".py"
 # ‏مجلّدُ القواعد في جذر lint_checks/: فحوصٌ تشترط شرطًا واحدًا على كلّ ملفٍّ يطابق نمطًا (‏`pattern=`) فلا مرآةَ لها
 # في المستودع — مسطّحٌ، كلُّ قاعدةٍ وحدةٌ باسم ما تشترطه (‏`rules/runtime_templates.py`).
 RULES = "rules"
@@ -9979,16 +10004,16 @@ _TOOL_CACHES = (".mypy_cache", ".pytest_cache", ".ruff_cache")
 def _lint_tree(pkg, root):
     """⇒ (وحداتُ الموضوع، المساعدات، الحزم، ملفّاتُ ‎.py‎ كلُّها، المشكلات) لشجرة `lint_checks/` بأيّ عمق.
 
-    مسارُ الوحدة يعكس مسارَ ما تحرسه في المستودع (‏`build/patch_x.py` ⇐ `lint_checks/build/patch_x.py`،
-    و`extensions/mihrab-icons/` ⇐ `lint_checks/extensions/mihrab_icons/`)، فيُفرَض هنا:
+    مسارُ الوحدة يعكس مسارَ ما تحرسه في المستودع (‏`build/patch_x.py` ⇒ `lint_checks/build/patch_x.py`،
+    و`extensions/mihrab-icons/` ⇒ `lint_checks/extensions/mihrab_icons/`)، فيُفرَض هنا:
 
     - كلُّ اسمِ مجلّدٍ ووحدةٍ معرِّفٌ في بايثون لا كلمةٌ محجوزة، ولا وحدةٌ وحزمةٌ بالاسم نفسه (تغلب الحزمة
       فلا تُستورَد الوحدةُ أبدًا)، ولا رابطٌ رمزيّ (لا يمشيه `os.walk` فتخفى وحداتُه)؛
     - في كلِّ مجلّدٍ، والجذرُ منها، ‏`__init__.py` سلسلةُ توثيقٍ وحدها (بلا `__init__.py` لا يرى
       ‏`guard_deps.py` وحداتِه فتسقط من `--changed`)؛
     - كلُّ مجلّدٍ غيرِ مساعدٍ يقابله في المستودع مجلّدٌ واحدٌ بعينه (الشرطةُ السفليّة شرطةٌ، والنقطةُ في أوّله
-      تُسقَط: ‏`github` ⇐ `.github`)، وتحته وحدةُ موضوعٍ واحدةٌ على الأقلّ؛ وفي `FILE_MIRRORED` يقابل كلَّ
-      وحدةٍ ملفٌّ باسمها؛
+      تُسقَط: ‏`.github` ⇒ `github`)، وتحته وحدةُ موضوعٍ واحدةٌ على الأقلّ؛ وفي `FILE_MIRRORED` يقابل كلَّ
+      وحدةٍ ملفٌّ واحدٌ باسمها (‏`_mirror_name`: ‏`x.json` ⇒ `x_json.py`)؛
     - إلّا مجلّدَ القواعد (‏`RULES` في الجذر): لا مقابلَ له، ولا مجلّدَ تحته إلّا مساعدًا — القواعدُ مسطّحة.
 
     المقابلةُ بما على القرص لا بما في git: مجلّدٌ محلّيٌّ غيرُ مودَعٍ يُخضِّرها محلّيًّا ويحمرّ في CI.
@@ -10072,11 +10097,19 @@ def _lint_tree(pkg, root):
             for i in range(len(parts) + 1):
                 has_topic[parts[:i]] = True
             there = mirror.get(parts)
-            if parts in {tuple(p.split("/")) for p in FILE_MIRRORED} and there is not None \
-                    and not os.path.isfile(os.path.join(there, f)):
-                want = os.path.relpath(os.path.join(there, f), root).replace(os.sep, "/")
-                problems.append(f"{shown}/{f} يحرس {want} ولا ملفَّ بهذا الاسم — أُعيدت تسميتُه أو حُذف؟ "
-                                "سمِّ الفحصَ باسمه")
+            if parts in {tuple(p.split("/")) for p in FILE_MIRRORED} and there is not None:
+                same = [e for e in os.listdir(there) if _mirror_name(e) == f]
+                guarded = sorted(e for e in same if os.path.isfile(os.path.join(there, e)))
+                at = os.path.relpath(there, root).replace(os.sep, "/")
+                if len(guarded) > 1:
+                    problems.append(f"{shown}/{f} ملتبس: يقابله في المستودع "
+                                    f"{'، '.join(at + '/' + e for e in guarded)} (النقطةُ والشرطةُ تصيران شرطةً "
+                                    "سفليّة فيتّحد الاسم) — سمِّ أحدَها باسمٍ آخر")
+                elif not guarded:
+                    folder = "".join(f" ({at}/{e} مجلّدٌ لا ملفّ)" for e in sorted(same)[:1])
+                    problems.append(f"{shown}/{f} لا يقابله ملفٌّ في {at}/: لا {f} ولا ملفٌّ يصير اسمُه {f} "
+                                    f"بإبدال نقطته وشرطته شرطةً سفليّة وزيادةِ ‎.py‎ (‏`x.json` ⇒ `x_json.py`){folder} — "
+                                    "أُعيدت تسميةُ الملفّ؟ فسمِّ الفحصَ باسمه الجديد؛ أم حُذف؟ فاحذف الفحصَ أو انقله")
     problems += [f"{'/'.join((prefix,) + p)}/ بلا وحدةِ موضوعٍ تحته — مجلّدٌ فارغٌ يوهم بفحوص"
                  for p, ok in has_topic.items() if p and not ok and mirror.get(p) is not None]
     return sorted(topics), sorted(helpers), packages, files, problems
@@ -10615,8 +10648,9 @@ def _where_home(path, root=None):
     الحارس، ولا لمقابلٍ ملتبس، ولا لمسارٍ غيرِ موجود — إلّا تحت مجلّد بياناتٍ أو مجلّدٍ لا يُعكَس (فحصٌ لأصلٍ
     جديد). ومسارٌ مطلقٌ تحت الجذر يُقرأ منه (منسوخًا من المستكشف)، و`/build/…` من الجذر، وما خارجه يُرفَض.
     ويقف عند أوّل مجلّد بيانات (‏`DATA_DIRS`)، أو مجلّدٍ لا يصير اسمُه معرِّفًا، أو عند الملفّ: ملفُّ ‎.py‎ يُسمّى
-    فحصُه باسمه، وما سواه يسكن مجلّدَه باسم الميزة. وفي مجلّدٍ من `FILE_MIRRORED` لا يسكن إلّا فحصُ ملفٍّ ‎.py‎
-    فيه، فما سواه (‏`build/build.sh`، أو مجلّدُ بياناتٍ تحته) يسكن فحصُه المجلّدَ الأعلى."""
+    فحصُه باسمه، وغيرُه باسمه والنقطةُ والشرطةُ شرطةٌ سفليّة (‏`build/build.sh` ⇒ `build/build_sh.py`، ‏`_mirror_name`)؛
+    وتحت `FILE_MIRRORED` يسكن المجلّدَ الأعلى فحصُ مجلّد البيانات وفحصُ ملفٍّ لا يصير اسمُه معرِّفًا، ويُرفَض
+    ملفٌّ يشاركه غيرُه اسمَ الفحص."""
     root = root or ROOT
     path = path.strip().replace("\\", "/")
     if not [p for p in path.split("/") if p and p != "."]:
@@ -10668,13 +10702,20 @@ def _where_home(path, root=None):
             stopped = True
             break
         cur, parts = full, parts + [mirrored]
-    stem = leaf[:-3].replace("-", "_").replace(".", "_") if leaf and leaf.endswith(".py") else ""
-    if "/".join(parts) in FILE_MIRRORED and not stem:
-        if leaf or stopped:
-            parts = parts[:-1]   # ملفٌّ غيرُ ‎.py‎ أو مجلّدُ بيانات: لا يسكن هناك
-        else:
-            stem = "<اسمُ الملفّ المحروس>"
-    name = stem if stem.isidentifier() and not keyword.iskeyword(stem) or stem.startswith("<") else "<الميزة>"
+    stem = _mirror_name(leaf)[:-3] if leaf else ""
+    # ‏اسمٌ يبدأ بـ_ مساعدٌ لا يُكتشَف (و`__init__.py` سلسلةُ توثيقٍ وحدها): لا يسكنه فحص.
+    named = stem.isidentifier() and not keyword.iskeyword(stem) and not stem.startswith("_")
+    if "/".join(parts) in FILE_MIRRORED:
+        twins = sorted(e for e in os.listdir(cur) if leaf and _mirror_name(e) == stem + ".py"
+                       and os.path.isfile(os.path.join(cur, e)))
+        if len(twins) > 1:
+            return None, (f"«{leaf}» ملتبس: يقابل فحصَه {stem}.py ومعه {'، '.join(e for e in twins if e != leaf)} — "
+                          "والحارسُ يرفض المقابلَ الملتبس، فسمِّ أحدَها باسمٍ آخر"), None
+        if stopped or leaf and not named:
+            parts = parts[:-1]   # مجلّدُ بيانات، أو ملفٌّ لا يصير اسمُه وحدةً تُكتشَف (ليس معرِّفًا أو يبدأ بـ_)
+        elif not leaf:
+            stem, named = "<اسمُ الملفّ المحروس>", True
+    name = stem if named else "<الميزة>"
     return "tests/static/lint_checks/" + "/".join(parts + [name]) + ".py", None, "/".join(real)
 
 
@@ -10818,7 +10859,7 @@ def _module_file(module):
     return "tests/static/" + module.replace(".", "/") + ".py"
 
 
-_NO_MODULE = "--module بلا وحدة؛ مثلًا:\n  python tests/static/lint_patchers.py --module langpack"
+_NO_MODULE = "--module بلا وحدة؛ مثلًا:\n  python tests/static/lint_patchers.py --module build.patch_floating_gap"
 
 
 def _on_disk(base, parts):
@@ -10837,7 +10878,7 @@ def _on_disk(base, parts):
 
 def _module_of(text, root=None):
     """‏`--module <نصّ>` ⇒ (‏`lint_checks.<وحدة>`، None) أو (None، السبب). يقبل الاسمَ المنقَّط تحت lint_checks
-    (‏`langpack`، `build.patch_floating_gap`)، ومسارَ ملفّه كما يطبعه ❌ و`--where` (بسطره، وبشرطةٍ عكسيّة، ومطلقًا
+    (‏`card`، `build.patch_floating_gap`)، ومسارَ ملفّه كما يطبعه ❌ و`--where` (بسطره، وبشرطةٍ عكسيّة، ومطلقًا
     تحت الجذر، وبـ`./`)، والشرطةُ القصيرةُ سفليّةٌ كما في المرآة (‏`extensions/mihrab-icons/icon_theme.py`)، وآخرَ
     جزءٍ وحده إن قابل وحدةً واحدة (‏`icon_theme`؛ ووحداتٍ عدّة ⇒ تُسرَد ليُكتب اسمُها كاملًا). والوحدةُ ما سجّل
     فحصًا: مجلّدُ وحداتٍ يُسرَد ما تحته، وما لا يسجّل فحصًا (core والمساعدات) وفحوصُ نقطة الدخول لا `--module` لها،
@@ -10991,7 +11032,7 @@ def main(seed=None, module=None):
 USAGE = """الاستعمال: python tests/static/lint_patchers.py [--require-upstream] [--module وحدة] [--shuffle [بذرة]]
        python tests/static/lint_patchers.py --where [نصّ]
   بلا وسيط             يشغّل فحوصَ L0 كلَّها بترتيب تسجيلها
-  --module وحدة        فحوصُ وحدةٍ واحدةٍ تحت lint_checks/ وحدها، باسمها المنقَّط (‏langpack، build.patch_floating_gap)
+  --module وحدة        فحوصُ وحدةٍ واحدةٍ تحت lint_checks/ وحدها، باسمها المنقَّط (‏card، build.patch_floating_gap)
                        أو بمسار ملفّها كما يطبعه ❌ — ثوانٍ لا دقائق، ليكون حارسًا لمُصاباتها؛ ويجتمع مع
                        --shuffle لا مع --where
   --require-upstream   غيابُ ‎.upstream‎ عطبٌ لا تخطٍّ (كـMIHRAB_REQUIRE_UPSTREAM=1)

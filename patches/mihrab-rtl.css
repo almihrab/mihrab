@@ -1283,3 +1283,48 @@ html[dir="rtl"] .monaco-workbench[dir="rtl"].mac:not(.web):not(.fullscreen).floa
 html[dir="rtl"] .monaco-workbench[dir="rtl"].mac:not(.web):not(.fullscreen).floating-panels.modern-ui-frosted-glass:not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container:has(> .titlebar-left > .window-controls-container) > .titlebar-right {
 	padding-left: calc((var(--modern-ui-floating-card-margin) + 6px) * var(--mihrab-titlebar-unit, 1));
 }
+
+/* ── 51. أيقوناتُ حقلَي بحث الإضافات والإعدادات في آخر الحقل [RTL-6]. المنبعُ (‏extensionsViewlet.css وsettingsEditor2.css)
+   يثبّتها بـ‏`right: 0`، فكانت في القشرة اليمينيّة فوق أوّل ما يُكتب، وعبارةُ عدد النتائج فوقه كذلك. والحقلُ أضيقُ من
+   حاويته بقدرها (‏`layout` في الملفّين)، ويبدأ يمينًا، فمكانُها الفارغُ يسارًا: الإزاحةُ والهوامشُ وحدَها تنتقل.
+   والمحدِّدُ بـ`html[dir="rtl"]` كالقسم 50: الإعداداتُ تُفتح في نافذةٍ مساعدة، وحاويتُها تأخذ الأصنافَ بلا `dir`. ── */
+html[dir="rtl"] .monaco-workbench .extensions-viewlet > .header > .extensions-search-container > .extensions-search-actions-container {
+	right: auto;
+	left: 0;
+}
+html[dir="rtl"] .monaco-workbench .settings-editor > .settings-header > .search-container > .search-container-widgets {
+	right: auto;
+	left: 0;
+	margin-right: 0;
+	margin-left: 1px;
+}
+html[dir="rtl"] .monaco-workbench .settings-editor > .settings-header > .search-container > .search-container-widgets > .settings-count-widget {
+	margin-right: 0;
+	margin-left: 3px;
+}
+
+/* ── 52. سهمُ القوائم المنسدلة في الإعدادات في آخرها [RTL-6]. المنبعُ (‏style.css) يثبّته بـ‏`right: 4px`، وحشوةُ القائمة
+   هناك متماثلة (‏`2px 6px`)، فكان فوق أوّل القيمة. ومعظمُ القوائم خارج الإعدادات يحجز له ‎20‎ إلى ‎24‎ نقطةً
+   يمينًا بحشوته، فنقلُه فيها وحدَه يصنع التراكب: فالقاعدةُ مقصورةٌ على الإعدادات. ── */
+html[dir="rtl"] .monaco-workbench .settings-editor > .settings-body .select-container::after {
+	right: auto;
+	left: 4px;
+}
+
+/* ── 53. القيمُ في قوائم الإعدادات، والشيفرةُ في وصف الإعداد، تُقرأ باتّجاه محتواها [RTL-7]. كلاهما في فقرةٍ يمينيّة، فكان
+   نمطُ الاستثناء يُعرَض «git./**» والقيمةُ سليمة، واسمُ الملفّ في الوصف «gitignore.». والعزلُ وحدَه لا يكفي (القسم 21):
+   يُبقي اتّجاهَ الفقرة يمينيًّا. و`plaintext` يشتقّه من أوّل حرف، وما لا حرفَ فيه (النجمتان وحدَهما) يُقرأ من اليسار.
+   والمحاذاةُ يمينًا صريحة: بلا هذا السطر يقفز النمطُ اللاتينيُّ إلى يسار الخانة بعيدًا عن عموده. وقِيس القصُّ: الطويلُ
+   يُقصّ من آخره لا من أوّله. والمحدِّدُ بـ`html[dir="rtl"]` للنافذة المساعدة كالقسم 51.
+   وصفُّ الاختيار (‏`.setting-item-bool`) مستثنًى: نصُّه جملةٌ («وصفُ المفتاح (المفتاح)») لا قيمة، ولو بدأت بكلمةٍ لاتينيّةٍ لانقلبت. ── */
+html[dir="rtl"] .monaco-workbench .settings-editor .setting-item-list .setting-list-value,
+html[dir="rtl"] .monaco-workbench .settings-editor .setting-item-list .setting-list-sibling,
+html[dir="rtl"] .monaco-workbench .settings-editor .setting-item-list .setting-list-object-key,
+html[dir="rtl"] .monaco-workbench .settings-editor .setting-item-list .setting-list-object-row:not(.setting-item-bool) > .setting-list-object-value {
+	unicode-bidi: plaintext;
+	text-align: right;
+}
+html[dir="rtl"] .monaco-workbench .settings-editor .setting-item-markdown code,
+html[dir="rtl"] .monaco-workbench .select-box-description-markdown code {
+	unicode-bidi: plaintext;
+}

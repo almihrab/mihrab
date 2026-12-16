@@ -1,0 +1,11 @@
+diff --git a/src/vs/workbench/contrib/codeEditor/browser/suggestEnabledInput/suggestEnabledInput.ts b/src/vs/workbench/contrib/codeEditor/browser/suggestEnabledInput/suggestEnabledInput.ts
+index 6743d0e..a86c06b 100644
+--- a/src/vs/workbench/contrib/codeEditor/browser/suggestEnabledInput/suggestEnabledInput.ts
++++ b/src/vs/workbench/contrib/codeEditor/browser/suggestEnabledInput/suggestEnabledInput.ts
+@@ -489,3 +489,5 @@ function getSuggestEnabledInputOptions(ariaLabel?: string): IEditorOptions {
+ 		wordWrap: 'off',
+-		scrollbar: { vertical: 'hidden', },
++		// A right-to-left line is padded by the size of the vertical scrollbar, even when it is hidden.
++		// Not 0: the cursor at the start of such a line is drawn in that padding and would be clipped.
++		scrollbar: { vertical: 'hidden', verticalScrollbarSize: 1 },
+ 		roundedSelection: false,

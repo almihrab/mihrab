@@ -301,6 +301,56 @@ test("الطلبُ اليدويُّ يقول «محدَّث» حين لا جدي
   assert.strictEqual(a.st.info[0], R.COPY.upToDate("1.0.0"));
 });
 
+test("«نعم، افحص» يُجاب: محدَّثٌ أو تعذّر، ثمّ يعود الفحصُ الدوريُّ إلى صمته", async () => {
+  const m = mem();
+  const a = fakeVs({ answer: 0 });
+  await R.checkForUpdate(a.vscode, m, deps({ fetchManifest: async () => ({ version: "1.0.0" }) }));
+  assert.deepStrictEqual(a.st.info, [R.COPY.ask, R.COPY.upToDate("1.0.0")]);
+  const b = fakeVs();
+  await R.checkForUpdate(b.vscode, m, deps({ now: 1_000_000 + R.MIN_INTERVAL_MS * 2, fetchManifest: async () => ({ version: "1.0.0" }) }));
+  assert.strictEqual(b.st.info.length, 0, "فحصٌ دوريٌّ بلا جديدٍ لا يتكلّم");
+  const c = fakeVs({ answer: 0 });
+  await R.checkForUpdate(c.vscode, mem(), deps({ fetchManifest: async () => null }));
+  assert.deepStrictEqual(c.st.warn, [R.COPY.failed]);
+  const d = fakeVs({ answer: 1 });
+  await R.checkForUpdate(d.vscode, mem(), deps());
+  assert.deepStrictEqual(d.st.info, [R.COPY.ask], "والرفضُ لا يُتبَع بكلام");
+});
+
+test("جوابُ «نعم، افحص» لا يُسكته فحصٌ سبقه بلحظة ولا خبرٌ سبق عن الإصدار نفسِه", async () => {
+  const a = fakeVs({ answer: 0 });
+  await R.checkForUpdate(a.vscode, mem({ [R.LAST_CHECK_KEY]: 1_000_000 - 1 }), deps({ fetchManifest: async () => ({ version: "1.0.0" }) }));
+  assert.deepStrictEqual(a.st.info, [R.COPY.ask, R.COPY.upToDate("1.0.0")], "فُحص قبل لحظة");
+  const b = fakeVs({ answer: 0 });
+  await R.checkForUpdate(b.vscode, mem({ [R.LAST_NOTIFIED_KEY]: "2.0.0" }), deps());
+  assert.deepStrictEqual(b.st.info, [R.COPY.ask, R.COPY.available("2.0.0", "1.0.0")], "أُخبِر به من قبل");
+});
+
+test("من رفض ثمّ طلب الفحصَ بنفسه يُسأل من جديد، ورفضُه يُحفَظ", async () => {
+  const m = mem({ [R.CONSENT_KEY]: false });
+  const shut = fakeVs();
+  await R.checkForUpdate(shut.vscode, m, deps({ force: true }));
+  assert.deepStrictEqual(shut.st.info, [R.COPY.ask], "لا يُقابَل الطلبُ بالصمت");
+  assert.strictEqual(m.get(R.CONSENT_KEY), false, "وإغلاقُ السؤال لا يمحو الرفض");
+  const yes = fakeVs({ answer: 0 });
+  await R.checkForUpdate(yes.vscode, m, deps({ force: true, fetchManifest: async () => ({ version: "1.0.0" }) }));
+  assert.deepStrictEqual(yes.st.info, [R.COPY.ask, R.COPY.upToDate("1.0.0")]);
+  assert.strictEqual(m.get(R.CONSENT_KEY), true);
+});
+
+test("ملفُّ إصداراتٍ بلا رقمِ إصدار: تعذّر الفحص، لا «محدَّث»", async () => {
+  const a = fakeVs();
+  await R.checkForUpdate(a.vscode, mem({ [R.CONSENT_KEY]: true }), deps({ force: true, fetchManifest: async () => ({}) }));
+  assert.deepStrictEqual([a.st.info, a.st.warn], [[], [R.COPY.failed]]);
+});
+
+test("نصوصُ الإشعار بلا علامات تنسيق: الإشعارُ يعرضها كما هي", () => {
+  for (const [k, v] of Object.entries(R.COPY)) {
+    const text = typeof v === "function" ? v("1.0.0", "0.9.0") : v;
+    assert.ok(!/\*\*|`/.test(text), `${k}: ${text}`);
+  }
+});
+
 // ───────────────────── [UPD-03] الإشعارُ يتنحّى حيث يعمل المحدِّث ─────────────────────
 
 test("‏updaterHandles: ويندوزُ مكتبيٌّ محلّيٌّ بتغذيةٍ ووضعٍ غيرِ none وحدَه", () => {
@@ -421,4 +471,117 @@ test("‏updaterActive يجمع الحقائقَ من بيئة التشغيل", 
   for (const [vs, read, platform, want, why] of cases) {
     assert.strictEqual(R.updaterActive(vs, read, platform), want, why);
   }
+});
+
+test("[UPD-07] الإصدارُ المقارَن هو إصدارُ محرابٍ المثبَّت، وما لا يُعرف لا يُفحَص به", async () => {
+  const at = (version) => R.installedVersion(envVs(), productAt({ version }));
+  assert.strictEqual(at("1.143.18387"), "1.143.18387");
+  for (const bad of [undefined, "", "1.143", "dev", 1, "1.143.18387-insider", "v1.143.18387"]) assert.strictEqual(at(bad), "", `إصدارٌ غيرُ صالح: ${bad}`);
+  assert.strictEqual(R.installedVersion(envVs({ appRoot: "/elsewhere" }), productAt({ version: "1.143.18387" })), "", "تعذّرت القراءة");
+  // ما وقع: صاحبُ 1.143.18387 دُعي إلى 1.143.18359 لأنّ المقارنةَ كانت بإصدار الامتداد.
+  const a = fakeVs();
+  await R.checkForUpdate(a.vscode, mem({ [R.CONSENT_KEY]: true }),
+    deps({ currentVersion: at("1.143.18387"), fetchManifest: async () => ({ version: "1.143.18359" }) }));
+  assert.deepStrictEqual(a.st.info, [], "لا خبرَ عن إصدارٍ أقدمَ من المثبَّت");
+});
+
+test("[UPD-07] إصدارٌ مجهول: من طلب الفحصَ يُقال له، والفحصُ الدوريّ يصمت، ولا شبكةَ ولا سؤالَ إذن", async () => {
+  for (const [force, warn] of [[true, [R.COPY.unknownVersion]], [false, []]]) {
+    let fetched = 0;
+    const a = fakeVs();
+    const r = await R.checkForUpdate(a.vscode, mem(), deps({ currentVersion: "", force, fetchManifest: async () => { fetched++; return {}; } }));
+    assert.deepStrictEqual(a.st.warn, warn, "إصدارٌ مجهول: التحذيرُ لمن طلب وحدَه");
+    assert.ok(R.COPY.unknownVersion, "نصُّ التحذير موجود");
+    assert.deepStrictEqual([fetched, a.st.info.length, r.checked], [0, 0, false]);
+  }
+});
+
+// ───────────────────── [UPD-08] المحدِّثُ المعطَّل لا يُخفي الإشعار ─────────────────────
+
+test("‏updaterHandles: محدِّثٌ يقول إنّه معطَّل ⇒ الإشعار، وحالٌ غيرُ معروفة لا تغيّر الحكم", () => {
+  const win = { platform: "win32", desktop: true, remote: false, updateUrl: "https://example.invalid/u", updateMode: "default" };
+  const cases = [
+    [{ ...win, updaterState: "disabled" }, false, "معطَّل (يعمل كمسؤول، ‎--disable-updates‎) ⇒ الإشعار"],
+    [{ ...win, updaterState: "idle" }, true, "خامل ⇒ المحدِّث"],
+    [{ ...win, updaterState: "downloading" }, true, "ينزّل ⇒ المحدِّث"],
+    [{ ...win, updaterState: "uninitialized" }, true, "لم يقرّر ⇒ الحكمُ كما كان"],
+    [{ ...win, updaterState: null }, true, "الأمرُ غيرُ موجود ⇒ الحكمُ كما كان"],
+    [{ ...win, updaterState: undefined }, true, "بلا حال ⇒ الحكمُ كما كان"],
+    [{ ...win, platform: "darwin", updaterState: "idle" }, false, "ماك يبقى بلا محدِّثٍ ولو قيل خامل"],
+    [{ ...win, updateMode: "none", updaterState: "idle" }, false, "الإعدادُ none يغلب حالًا خاملة"],
+    [{ ...win, remote: true, updaterState: "disabled" }, false, "نافذةٌ بعيدة تبقى بلا محدِّث"],
+  ];
+  for (const [f, want, why] of cases) assert.strictEqual(R.updaterHandles(f), want, why);
+});
+
+test("‏updaterActive يمرّر حالَ المحدِّث", () => {
+  const feed = productAt({ updateUrl: "https://example.invalid/u" });
+  assert.strictEqual(R.updaterActive(envVs(), feed, "win32", "disabled"), false, "معطَّلٌ لم يُمرَّر");
+  assert.strictEqual(R.updaterActive(envVs(), feed, "win32", "idle"), true);
+  assert.strictEqual(R.updaterActive(envVs(), feed, "win32"), true, "بلا حالٍ يبقى كما كان (مفتاحُ السياق)");
+});
+
+// أمرُ المنبع يجيب بتسلسلٍ من الأحوال؛ ‏`throws` يرمي كأمرٍ غيرِ مسجَّل.
+function stateVs(seq, { throws = false } = {}) {
+  const st = { ran: [], slept: [] };
+  let i = 0;
+  return {
+    st,
+    vscode: {
+      commands: {
+        executeCommand: async (id) => {
+          st.ran.push(id);
+          if (throws) throw new Error("command '_update.state' not found");
+          return seq[Math.min(i++, seq.length - 1)];
+        },
+      },
+    },
+    sleep: async (ms) => { st.slept.push(ms); },
+  };
+}
+
+test("‏readUpdaterState: يقرأ type، ويعيد القراءةَ ما دام uninitialized، ولا يرمي", async () => {
+  const cases = [
+    [[{ type: "disabled", reason: 3 }], {}, "disabled", 1, "معطَّلٌ من أوّل قراءة"],
+    [[{ type: "idle" }], {}, "idle", 1, "خامل"],
+    [[{ type: "uninitialized" }, { type: "uninitialized" }, { type: "disabled" }], {}, "disabled", 3, "يقرّر في الثالثة"],
+    [[{ type: "uninitialized" }], {}, "uninitialized", R.UPDATER_STATE_TRIES, "لا يقرّر ⇒ يُعاد كما هو بعد المحاولات"],
+    [[undefined], {}, null, 1, "جوابٌ فارغ"],
+    [[{ type: 3 }], {}, null, 1, "type ليس نصًّا"],
+    [[{}], { throws: true }, null, 1, "أمرٌ غيرُ مسجَّل لا يرمي"],
+  ];
+  for (const [seq, o, want, reads, why] of cases) {
+    const v = stateVs(seq, o);
+    let got;
+    try {
+      got = await R.readUpdaterState(v.vscode, { sleep: v.sleep });
+    } catch (e) {
+      assert.fail(`${why}: رمى ${e.message}`);
+    }
+    assert.strictEqual(got, want, why);
+    assert.deepStrictEqual(v.st.ran, Array(reads).fill(R.UPDATER_STATE_CMD), why + ": عددُ القراءات");
+    assert.deepStrictEqual(v.st.slept, Array(reads - 1).fill(R.UPDATER_STATE_DELAY_MS), why + ": المهلةُ بين القراءات وحدَها");
+  }
+  assert.strictEqual(R.UPDATER_STATE_CMD, "_update.state", "اسمُ أمر المنبع");
+});
+
+test("‏readUpdaterState: ‏tries ‏1 للطلب اليدويّ قراءةٌ واحدةٌ بلا مهلة، والمهلةُ كلُّها بين 5 و10 ثوانٍ", async () => {
+  const v = stateVs([{ type: "uninitialized" }, { type: "disabled" }]);
+  assert.strictEqual(await R.readUpdaterState(v.vscode, { sleep: v.sleep, tries: 1 }), "uninitialized", "الطلبُ اليدويّ انتظر");
+  assert.deepStrictEqual([v.st.ran.length, v.st.slept.length], [1, 0], "الطلبُ اليدويّ: قراءةٌ واحدةٌ بلا مهلة");
+  const total = (R.UPDATER_STATE_TRIES - 1) * R.UPDATER_STATE_DELAY_MS;
+  assert.ok(total >= 5000, `مهلةُ القراءات ${total}ms: أقصرُ من فحص المدير في أوّل الإقلاع`);
+  assert.ok(total <= 10000, `مهلةُ القراءات ${total}ms: الفحصُ ينتظر أطولَ من اللازم`);
+});
+
+test("محدِّثٌ معطَّل: الفحصُ الدوريّ يسأل الإذنَ ويُخبر كما على ماك [UPD-08]", async () => {
+  const feed = productAt({ updateUrl: "https://example.invalid/u" });
+  const updater = R.updaterActive(envVs(), feed, "win32", "disabled");
+  let fetched = 0;
+  const m = mem({ [R.CONSENT_KEY]: true });
+  const a = fakeVs({ answer: 1 });
+  await R.checkForUpdate(a.vscode, m, deps({ updater, fetchManifest: async () => { fetched++; return { version: "2.0.0" }; } }));
+  assert.strictEqual(fetched, 1, "المحدِّثُ معطَّلٌ والإشعارُ تنحّى له");
+  assert.strictEqual(a.st.info[0], R.COPY.available("2.0.0", "1.0.0"));
+  assert.ok(!a.st.ran.includes(R.UPDATER_CHECK_CMD), "أحال إلى محدِّثٍ معطَّل");
 });

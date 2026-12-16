@@ -6,6 +6,10 @@
 //   • التحديدُ والنتيجةُ الحاليّة وبقيّةُ النتائج بألوان السمة (لونٌ محسوبٌ عبر CDP لا بكسل).
 //   • إطارُ النتيجة الحاليّة ‎2px‎ بلونه، ونصُّها بلون الحبر وحده؛ والبقيّةُ تحتفظ بألوان الكود.
 //   • السطرُ الحاليّ يغيب من المتن ما دام في المحرّر تحديد (وشاهدُه الموجب: يُرسَم قبل التحديد).
+//   • ‏[THM-01d] ترتيبُ الرسم الذي يقيس عليه حارسُ L0 تراكبَ الطبقات (‏tests/static/editor_layer_stacks.json): في عناصر
+//     السطر تأتي زخارفُ البحث وتكرارِ التحديد بعد التحديد، وبلا z-index في CSS (فترتيبُها بين العناصر وحده يرسمها فوقه)؛
+//     وبقيّةُ النتائج بعد تظليل الكلمة؛ وتكرارُ التحديد لا يقع على التحديد، وتظليلُ الكلمة يقع على تحديدها. شاهدٌ من المحرّر
+//     نفسِه لا من قراءتنا للمنبع (عقودُ L1 تحرس تلك القراءة).
 //   • البحثُ عن «كتب» داخل «مكتبة» و«الكتب» يشقّ الكلمةَ العربيّة إلى مقاطع: عرضُ السطر لا يتغيّر (‎±0.5px‎)، وإلّا
 //     انكسر وصلُ الحروف.
 // لا حكمَ بالبكسل: اللقطاتُ للعين وحدها (تُحفَظ ويُقال مسارُها). ولا طرفيّةَ ولا مقارنةَ هنا — ألوانُهما يقيسها L0.
@@ -163,6 +167,23 @@ const read = (cdp) => cdp.evaluate(`(() => { ${PAGE}
     focused: !!ed && ed.classList.contains('focused'), dpr: devicePixelRatio,
     otherInk: otherIn.map(e => cs(e).color),
     lineW,
+    // ‏[THM-01d] عناصرُ سطر التحديد في طبقة الرسم بترتيبها: التحديدُ من SelectionsOverlay والزخارفُ من DecorationsOverlay.
+    layers: (() => {
+      const row = all('.view-overlays > div').find(d => d.querySelector('.selected-text'));
+      if (!row) return null;
+      const kids = [...row.children], idx = (k) => kids.indexOf(k), box = (k) => k.getBoundingClientRect();
+      const sel = kids.filter(k => k.classList.contains('selected-text'));
+      const deco = kids.filter(k => /\\b(findMatch|currentFindMatch|selectionHighlight|wordHighlight\\w*)\\b/.test(k.className));
+      const occ = deco.filter(k => k.classList.contains('selectionHighlight'));
+      const on = (a) => a.some(o => sel.some(t => box(o).left < box(t).right - 0.5 && box(t).left < box(o).right - 0.5));
+      return {
+        selLast: Math.max(...sel.map(idx)), decoFirst: deco.length ? Math.min(...deco.map(idx)) : null,
+        deco: deco.map(k => k.className.trim()),
+        wordLast: Math.max(-1, ...deco.filter(k => /\\bwordHighlight/.test(k.className)).map(idx)),
+        findFirst: ((f) => f.length ? Math.min(...f) : -1)(deco.filter(k => /\\b(findMatch|currentFindMatch)\\b/.test(k.className)).map(idx)), z: [...sel, ...deco].map(k => cs(k).zIndex), occ: occ.length,
+        occOnSel: on(occ), wordOnSel: on(deco.filter(k => /\\bwordHighlight/.test(k.className))),
+      };
+    })(),
   }; })()`);
 
 /** ‏#RRGGBB[AA] أو rgb()/rgba() ⇒ [r,g,b,a]. */
@@ -250,7 +271,9 @@ async function measure(theme, tag) {
     await press(cdp, "f", "KeyF", 70, MOD.CTRL); await sleep(900);
     await cdp.cmd("Input.insertText", { text: NEEDLE }); await sleep(700);
     await press(cdp, "Enter", "Enter", 13); await sleep(900);
-    const r = await read(cdp);
+    let r = await read(cdp);
+    // ‏[THM-01d] وتظليلُ الكلمة غيرُ متزامن: يُنتظر مع النتائج قبل القراءة التي يُحكم بها.
+    for (let i = 0; i < 8 && !(r.layers && r.layers.wordLast >= 0 && r.layers.findFirst >= 0); i++) { await sleep(500); r = await read(cdp); }
     await shot(cdp, `${tag}.png`);
     // السمةُ مطبَّقةٌ والتركيزُ في المحرّر: غيابُ النتيجة أو التحديد هو ما يُقاس، فهو فشلٌ لا فجوة.
     if (!r.cur || !r.selected) {
@@ -275,11 +298,29 @@ async function measure(theme, tag) {
     // (‏findDecorations.ts)، فغيابُها فشل: ولولاها لنجح فحصُ عرض السطر بلا شقّ.
     ok(r.otherInk.length === 2 && r.otherInk.every(x => same(x, c["editor.foreground"])), `[${theme.label}] البقيّةُ بلون الكود لا بالحبر`,
       `${r.otherInk.join(" · ") || "لا عنصرَ ‏.findMatchInline"} ↔ ${c["editor.foreground"]}`);
+    // ‏[THM-01d] النتائجُ (الحاليّةُ والبقيّة) بعد التحديد في عناصر سطره وبلا z-index: فتُرسَم فوقه.
+    const L = r.layers;
+    ok(!!L && L.decoFirst !== null && L.selLast < L.decoFirst && L.z.every(z => z === "auto"),
+      `[${theme.label}] ترتيبُ الرسم: نتائجُ البحث فوق التحديد`, L ? `${L.deco.join(" · ") || "لا زخارف"} — z: ${L.z.join(",")}` : "لا سطرَ فيه تحديد");
+    // وبقيّةُ النتائج (‏zIndex 10) بعد تظليل الكلمة (0) في السطر نفسه — والاثنان مطلوبان («مكتبة» مظلَّلةٌ تحت تحديدها، رُصد
+    // حيًّا): الفرقُ بين word+other ونظيرِه many:.
+    // (‏Infinity لا يعبر CDP، فالغيابُ ‎-1‎.)
+    ok(!!L && L.findFirst >= 0 && L.wordLast >= 0 && L.wordLast < L.findFirst,
+      `[${theme.label}] ترتيبُ الرسم: نتائجُ البحث فوق تظليل الكلمة`, L ? L.deco.join(" · ") : "لا سطرَ فيه تحديد");
     ok(r1.lineW !== null && r.lineW !== null && Math.abs(r.lineW - r1.lineW) <= 0.5,
       `[${theme.label}] عرضُ السطر العربيّ لا يتغيّر بشقّ البحث`, `${r1.lineW} ← ${r.lineW}`);
     // التحديدُ النشط: ‏Escape يغلق البحثَ ويعيد التركيزَ إلى المحرّر والتحديدُ باقٍ.
     await press(cdp, "Escape", "Escape", 27); await sleep(900);
-    const r2 = await read(cdp);
+    // وتكرارُ التحديد يُرسَم في «الكتب» و«كتب» بعد لحظة (‏multicursor.ts يؤجّله) — ولا يقع على التحديد نفسِه.
+    let r2 = await read(cdp);
+    // ‏(وتظليلُ الكلمة غيرُ متزامنٍ كذلك: يُنتظر الاثنان معًا.)
+    for (let i = 0; i < 8 && !(r2.layers && r2.layers.occ > 0 && r2.layers.wordOnSel); i++) { await sleep(500); r2 = await read(cdp); }
+    const L2 = r2.layers;
+    ok(!!L2 && L2.occ === 2 && !L2.occOnSel && L2.selLast < L2.decoFirst && L2.z.every(z => z === "auto"),
+      `[${theme.label}] ترتيبُ الرسم: تكرارُ التحديد بعد التحديد ولا يقع عليه`,
+      L2 ? `${L2.occ} تكرار · ${L2.deco.join(" · ") || "لا زخارف"} — z: ${L2.z.join(",")}${L2.occOnSel ? " — تكرارٌ على التحديد" : ""}` : "لا سطرَ فيه تحديد");
+    // وتظليلُ الكلمة («مكتبة» التي فيها التحديد) يقع على التحديد نفسِه بعده: تراكبُ ‏selection+word في البيانات.
+    ok(!!L2 && L2.wordOnSel, `[${theme.label}] ترتيبُ الرسم: تظليلُ الكلمة يقع على تحديدها`, L2 ? L2.deco.join(" · ") : "لا سطرَ فيه تحديد");
     ok(r2.focused && same(r2.selected, c["editor.selectionBackground"]), `[${theme.label}] التحديدُ النشط`,
       `${r2.selected} ↔ ${c["editor.selectionBackground"]}${r2.focused ? "" : " — المحرّرُ غيرُ مركَّز"}`);
     ok(r2.contentLine === 0, `[${theme.label}] السطرُ الحاليّ غائبٌ تحت التحديد النشط`, `${r2.contentLine} عنصر`);

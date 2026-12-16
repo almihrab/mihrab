@@ -71,7 +71,23 @@ REPLACEMENT = (
 
 # حشوةُ الفجوة: فيزيائيّة ⇒ منطقيّة. مقصورةٌ على قالب markdown (القالبان الآخران لا يحملانها).
 PAD_ANCHOR = "\t\t\t\t\t\tpadding-right: 32px;"
-PAD_REPLACEMENT = "\t\t\t\t\t\tpadding-inline-end: 32px; /* mihrab-walkthrough-dir */"
+#
+# ومعها أنماطُ المنبع الفيزيائيّة في `DEFAULT_MARKDOWN_STYLES`: رأسُ الجدول `text-align: left` يفارق
+# عمودَه في RTL، وشريطُ الاقتباس يسارًا. تُصحَّح **هنا** لا هناك: تلك الأنماطُ تخدم معايناتٍ أخرى
+# مستندُها LTR. والقيمُ قيمُ المنبع نفسُها منطقيّةً، فلا تغيّرَ في LTR. وآخرُ قاعدةٍ تُغلقها `}` المنبع.
+PAD_REPLACEMENT = (
+    "\t\t\t\t\t\tpadding-inline-end: 32px; /* mihrab-walkthrough-dir */\n"
+    "\t\t\t\t\t}\n"
+    "\t\t\t\t\tth {\n"
+    "\t\t\t\t\t\ttext-align: start;\n"
+    "\t\t\t\t\t}\n"
+    "\t\t\t\t\tblockquote {\n"
+    "\t\t\t\t\t\tmargin-inline: 5px 7px;\n"
+    "\t\t\t\t\t\tpadding-inline: 10px 16px;\n"
+    "\t\t\t\t\t\tborder-left-width: 0;\n"
+    "\t\t\t\t\t\tborder-inline-start-width: 5px;\n"
+    "\t\t\t\t\t\tborder-inline-start-style: solid;"
+)
 
 
 def main() -> int:
@@ -106,7 +122,7 @@ def main() -> int:
         print(f"⚠️ حشوةُ الفجوة (padding-right: 32px) لم تُعثَر مرّةً واحدة — عُدَّت {text.count(PAD_ANCHOR)}.",
               file=sys.stderr)
         return 1
-    text = text.replace(PAD_ANCHOR, PAD_REPLACEMENT, 1)
+    text = text.replace(PAD_ANCHOR, PAD_REPLACEMENT.replace("\n", nl), 1)
 
     tmp = path + ".tmp"
     try:

@@ -160,6 +160,7 @@ BUNDLE_MARKERS = [
     # والحشوةُ المنطقيّة شاهدٌ ثانٍ مستقلّ: بدونها يبقى نصفُ العطب (اتّجاهٌ صحيحٌ وفجوةٌ
     # في الجهة الخطأ) بينما يخضرّ المِجَسُّ الأوّل — وهو عينُ النجاح الكاذب.
     ("ترحيب: فجوةُ لوح الجولة منطقيّةٌ لا فيزيائيّة", JS, "padding-inline-end: 32px", 1),
+    ("ترحيب: رأسُ جدول الجولة وشريطُ اقتباسها من بداية السطر", JS, "border-inline-start-width: 5px", 1),
     # إسقاط جولات المنبع التعريفيّة. **مِجَسٌّ على المعرّف وحده يُخدَع**: 'Setup' وأخواتها
     # موجودة في الحزمة قبل الرُقعة وبعدها (تعريف الجولات باقٍ — رشّحناه عند التسجيل لا
     # حذفناه). و**اسم المتغيّر لا يصلح** أيضًا: المُصغِّر يُعيد تسمية المحلّيّات. فنطابق
@@ -187,6 +188,9 @@ BUNDLE_MARKERS = [
     ("معجم الإعدادات: عزل الاتّجاه FSI", JS, "\\u2068", 1),
     ("معجم الإعدادات: صنفُ العزل مهروبٌ في التعبير النمطيّ", JS,
      "\\u2066-\\u2069", 1),
+    # ‏[RTL-8] رقعةُ 039: القوسان حول تسمية الاختصار، وصنفُ نزعهما قبل المقارنة. بلا الأوّل ينقلب الاختصارُ في التلميح.
+    ("تسميةُ الاختصار معزولةٌ من اليسار (039)", JS, "`\\u2066${", 1),
+    ("نزعُ عزل الاختصار قبل المقارنة (039)", JS, "[\\u2066\\u2069]", 1),
     # القاعدة 35: عزلٌ **لا** plaintext على سطحَي العنوان. المِجَسّ على القاعدة المدمَجة
     # كما يُخرِجها المُصغِّر (قِسناه على الحزمة)، لا على المصدر: esbuild يدمج المحدِّدات
     # المتجاورة. ويشمل `unicode-bidi:isolate` عمدًا — لو ارتدّت إلى plaintext لانقلب
@@ -357,6 +361,22 @@ BUNDLE_MARKERS = [
     # يبقى لو أسقط مصغِّرٌ التصريحَ أو بدّله.
     ("CSS49: شبكةُ منتقي الأيقونات من اليمين [RTL-4]", CSS,
      "[dir=rtl] .icon-select-box>.icon-select-box-container .icon-select-icons-container{unicode-bidi:normal}", 1),
+    # القسمان 51 و52 [RTL-6]: أيقوناتُ حقلَي البحث وسهمُ قوائم الإعدادات في آخرها.
+    ("CSS51: أيقوناتُ بحث الإضافات في آخر الحقل [RTL-6]", CSS,
+     "html[dir=rtl] .monaco-workbench .extensions-viewlet>.header>.extensions-search-container>.extensions-search-actions-container{right:auto;left:0}", 1),
+    ("CSS51: أيقوناتُ بحث الإعدادات في آخر الحقل [RTL-6]", CSS,
+     "html[dir=rtl] .monaco-workbench .settings-editor>.settings-header>.search-container>.search-container-widgets{right:auto;left:0;", 1),
+    ("CSS51: عددُ نتائج بحث الإعدادات مفصولٌ عن أيقوناته [RTL-6]", CSS,
+     "html[dir=rtl] .monaco-workbench .settings-editor>.settings-header>.search-container>.search-container-widgets>.settings-count-widget{margin-right:0;margin-left:3px}", 1),
+    ("CSS52: سهمُ قوائم الإعدادات في آخرها [RTL-6]", CSS,
+     "html[dir=rtl] .monaco-workbench .settings-editor>.settings-body .select-container:after{right:auto;left:4px}", 1),
+    # رقعةُ 040 [RTL-7]: عرضُ شريط التمرير المخفيّ نقطةٌ في حقول البحث، فلا فراغَ قبل ما يُكتب، والمؤشّرُ ظاهر.
+    ("حقلُ البحث بلا حشوة شريط التمرير (040) [RTL-7]", JS, '{vertical:"hidden",verticalScrollbarSize:1}', 1),
+    # القسم 53 [RTL-7]: قيمُ قوائم الإعدادات والشيفرةُ في وصفها باتّجاه محتواها.
+    ("CSS53: قيمُ قوائم الإعدادات باتّجاه محتواها [RTL-7]", CSS,
+     "html[dir=rtl] .monaco-workbench .settings-editor .setting-item-list .setting-list-object-row:not(.setting-item-bool)>.setting-list-object-value{unicode-bidi:plaintext;text-align:right}", 1),
+    ("CSS53: الشيفرةُ في وصف الإعداد باتّجاه محتواها [RTL-7]", CSS,
+     "html[dir=rtl] .monaco-workbench .select-box-description-markdown code{unicode-bidi:plaintext}", 1),
     # إشاراتُ المرور على ماك [MAC-01]: الجهةُ من getTextInfo (لا يذكرها المنبعُ في القشرة)، وإزاحةُ شريط الأدوات معكوسة.
     ("جهةُ إشارات المرور من getTextInfo [MAC-01]", JS, ".getTextInfo?.()", 1),
     ("CSS50: شريطُ الأدوات داخل النافذة على ماك [MAC-01]", CSS,

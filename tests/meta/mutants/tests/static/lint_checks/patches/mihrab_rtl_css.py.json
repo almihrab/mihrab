@@ -1,0 +1,172 @@
+[
+  {
+    "id": "rtl7-hint-bare",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "\"excludePatternHintLabel\": \"استبعاد الملفات المطابقة لـ `⁨{0}⁩`\"",
+    "new": "\"excludePatternHintLabel\": \"استبعاد الملفات المطابقة لـ `{0}`\"",
+    "expect": "excludePatternHintLabel",
+    "why": "[RTL-7] النمطُ في التلميح معكوس."
+  },
+  {
+    "id": "rtl7-caret-hidden",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/core/040-search-field-rtl-inset.patch",
+    "old": "verticalScrollbarSize: 1 }",
+    "new": "verticalScrollbarSize: 0 }",
+    "expect": "ليس 1",
+    "why": "[RTL-7] مؤشّرُ الكتابة يختفي في حقول البحث."
+  },
+  {
+    "id": "rtl6-contract-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "\"حقلُ بحث الإضافات أضيقُ بقدر أيقونتيه [RTL-6]\"",
+    "new": "\"حقلُ بحث الإضافات أضيقُ بقدر أيقونتيه\"",
+    "expect": "لا عقدَ [RTL-6]",
+    "why": "[RTL-6] المنبعُ يوسّع الحقلَ فيدخل النصُّ تحت الأيقونتين يسارًا، ولا يُراجَع القسم."
+  },
+  {
+    "id": "rtl6-padding-contract-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "\"حشوةُ قوائم الإعدادات متماثلة، فلا مكانَ محجوزًا للسهم يمينًا [RTL-6]\"",
+    "new": "\"حشوةُ قوائم الإعدادات متماثلة\"",
+    "expect": "padding: 2px 6px;",
+    "why": "[RTL-6] عقدٌ آخرُ على الملفّ نفسِه يُخفي سقوطَ عقد الحشوة."
+  },
+  {
+    "id": "rtl7-contract-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "\"وصفُ الإعداد [RTL-7]\"",
+    "new": "\"وصفُ الإعداد\"",
+    "expect": "settingsTree.ts «setting-item-markdown»",
+    "why": "[RTL-7] عقدٌ سقط."
+  },
+  {
+    "id": "rtl6-arrow-under-theme-class",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "/* ── 52. سهمُ",
+    "new": ".monaco-workbench.hc-black .select-container::after { right: 4px; left: auto; }\n/* ── 52. سهمُ",
+    "expect": "قاعدةٌ أخرى تمسّ الجهةَ",
+    "why": "[RTL-6] سمةُ التباين العالي تعيد السهمَ فوق القيمة."
+  },
+  {
+    "id": "rtl6-aux-window-missed",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "html[dir=\"rtl\"] .monaco-workbench .settings-editor > .settings-body .select-container::after",
+    "new": ".monaco-workbench[dir=\"rtl\"] .settings-editor > .settings-body .select-container::after",
+    "expect": "select-container::after",
+    "why": "[RTL-6] القاعدةُ لا تصل إلى الإعدادات في نافذةٍ مساعدة: حاويتُها بلا dir."
+  },
+  {
+    "id": "rtl6-count-margin-outside",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".settings-count-widget {\n\tmargin-right: 0;\n\tmargin-left: 3px;\n}",
+    "new": ".settings-count-widget {\n\tmargin-right: 3px;\n\tmargin-left: 0;\n}",
+    "expect": "settings-count-widget",
+    "why": "[RTL-6] عددُ النتائج يلتصق بأيقونته."
+  },
+  {
+    "id": "rtl6-extensions-icons-right",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".extensions-search-actions-container {\n\tright: auto;\n\tleft: 0;\n}",
+    "new": ".extensions-search-actions-container {\n\tright: 0;\n\tleft: auto;\n}",
+    "expect": "extensions-search-actions-container",
+    "why": "[RTL-6] أيقونتا بحث الإضافات تعودان فوق ما يُكتب."
+  },
+  {
+    "id": "rtl6-field-forced-ltr",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".settings-body .select-container::after {\n\tright: auto;\n\tleft: 4px;\n}",
+    "new": ".settings-body .select-container::after {\n\tright: auto;\n\tleft: 4px;\n}\nhtml[dir=\"rtl\"] .settings-header > .search-container {\n\tdirection: ltr;\n}",
+    "expect": "قاعدةٌ أخرى تمسّ الجهةَ",
+    "why": "[RTL-6] فرضُ اليسار على الحقل يعيد الأيقونات فوق أوّله."
+  },
+  {
+    "id": "rtl6-second-rule",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".extensions-search-actions-container {\n\tright: auto;\n\tleft: 0;\n}",
+    "new": ".extensions-search-actions-container {\n\tright: auto;\n\tleft: 0;\n}\nhtml[dir=\"rtl\"] .monaco-workbench .extensions-search-actions-container {\n\tinset-inline-start: 0;\n}",
+    "expect": "قاعدةٌ أخرى تمسّ الجهةَ",
+    "why": "[RTL-6] قاعدةٌ أعمُّ تعيد الأيقونتين إلى أوّل الحقل."
+  },
+  {
+    "id": "rtl6-select-arrow-right",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".select-container::after {\n\tright: auto;\n\tleft: 4px;\n}",
+    "new": ".select-container::after {\n\tright: 4px;\n\tleft: auto;\n}",
+    "expect": "select-container::after",
+    "why": "[RTL-6] السهمُ فوق قيمة القائمة."
+  },
+  {
+    "id": "rtl6-settings-icons-stretched",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".search-container-widgets {\n\tright: auto;\n\tleft: 0;\n\tmargin-right: 0;\n\tmargin-left: 1px;\n}",
+    "new": ".search-container-widgets {\n\tright: 0;\n\tleft: 0;\n\tmargin-right: 0;\n\tmargin-left: 1px;\n}",
+    "expect": "search-container-widgets",
+    "why": "[RTL-6] الحاويةُ تمتدّ على الحقل كلِّه فتبدأ أيقوناتُها يمينًا."
+  },
+  {
+    "id": "rtl7-bool-row-hit",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".setting-list-object-row:not(.setting-item-bool) > .setting-list-object-value {",
+    "new": ".setting-list-object-value {",
+    "expect": "setting-item-bool",
+    "why": "[RTL-7] جملةُ صفّ الاختيار تنقلب إن بدأت بلاتينيّ."
+  },
+  {
+    "id": "rtl7-description-code",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".select-box-description-markdown code {\n\tunicode-bidi: plaintext;",
+    "new": ".select-box-description-markdown code {\n\tunicode-bidi: isolate;",
+    "expect": "select-box-description-markdown",
+    "why": "[RTL-7] الشيفرةُ في وصف الخيار معكوسة."
+  },
+  {
+    "id": "rtl7-values-isolate",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".setting-list-object-value {\n\tunicode-bidi: plaintext;\n\ttext-align: right;\n}",
+    "new": ".setting-list-object-value {\n\tunicode-bidi: isolate;\n\ttext-align: right;\n}",
+    "expect": "setting-list-object-value",
+    "why": "[RTL-7] العزلُ وحدَه يُبقي النمطَ معكوسًا."
+  },
+  {
+    "id": "rtl7-values-jump-left",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".setting-list-object-value {\n\tunicode-bidi: plaintext;\n\ttext-align: right;\n}",
+    "new": ".setting-list-object-value {\n\tunicode-bidi: plaintext;\n}",
+    "expect": "setting-list-object-value",
+    "why": "[RTL-7] النمطُ يقفز إلى يسار الخانة."
+  }
+]

@@ -1472,6 +1472,57 @@ index 538acd3..18edb9e 100644
  	}
  
  	private createPartContainer(id: string, role: string, classes: string[]): HTMLElement {
+diff --git a/src/vs/workbench/browser/actions/developerActions.ts b/src/vs/workbench/browser/actions/developerActions.ts
+index 431f2fe..03000db 100644
+--- a/src/vs/workbench/browser/actions/developerActions.ts
++++ b/src/vs/workbench/browser/actions/developerActions.ts
+@@ -723,9 +723,9 @@ function managedSettingsPipeline(rawLabel: string, raw: unknown | undefined, nor
+ 	content += raw === undefined ? `*${markdownText(rawUnavailableMessage ?? 'Unavailable')}*\n\n` : markdownJsonBlock(raw);
+ 	content += '**Normalized bag**\n\n';
+ 	content += markdownJsonBlock(normalized);
+-	content += '**VS Code policy projection**\n\n';
++	content += '**VSCodium policy projection**\n\n';
+ 	content += markdownJsonBlock(projected);
+-	return markdownDetails('Source, normalized, and VS Code projection', content);
++	return markdownDetails('Source, normalized, and VSCodium projection', content);
+ }
+ 
+ function formatDiagnosticValue(value: unknown): string {
+@@ -1018,7 +1018,7 @@ class PolicyDiagnosticsAction extends Action2 {
+ 					['Active sources (precedence order)', activeSources],
+ 					['Supplied keys', String(resolutions.length + suppressedTelemetry.length)],
+ 					[localize('telemetryBlockSource', "Selected telemetry block"), managedSettingsSourceShortLabel(telemetrySource ?? 'none')],
+-					['Effective VS Code policy keys', String(effectiveKeyCount)]
++					['Effective VSCodium policy keys', String(effectiveKeyCount)]
+ 				]
+ 			);
+ 			content += `*${localize('managedSettingsPrecedence', "Precedence is native MDM, then server, then file. Most settings resolve per key, filling gaps from lower channels. Telemetry selects one whole block: omitted leaves never inherit from weaker blocks. Empty or unknown-only server/file objects still select a block; native MDM exposes only declared flat keys. The internal telemetry presence marker is not a policy setting. For sandbox.enabled, any managed true wins regardless of channel precedence, matching the runtime sandbox floor.")}*\n\n`;
+@@ -1061,7 +1061,7 @@ class PolicyDiagnosticsAction extends Action2 {
+ 				);
+ 			}
+ 			content += markdownDetails('Merged normalized bag', markdownJsonBlock(pick.values));
+-			content += markdownDetails('Effective VS Code policy bag', markdownJsonBlock(effective));
++			content += markdownDetails('Effective VSCodium policy bag', markdownJsonBlock(effective));
+ 
+ 			content += `### Normalization and Parse Issues (${parseErrors.length})\n\n`;
+ 			if (parseErrors.length > 0) {
+@@ -1135,13 +1135,13 @@ class PolicyDiagnosticsAction extends Action2 {
+ 			}
+ 
+ 			content += markdownDetails(
+-				'VS Code managed-settings schema',
+-				'*Only keys declared here can reach VS Code policy callbacks. Runtime-owned keys may still be enforced by the Copilot runtime even when absent from the projections above.*\n\n' +
++				'VSCodium managed-settings schema',
++				'*Only keys declared here can reach VSCodium policy callbacks. Runtime-owned keys may still be enforced by the Copilot runtime even when absent from the projections above.*\n\n' +
+ 				markdownJsonBlock(declaredDefinitions)
+ 			);
+ 
+ 			content += '### Agent Runtime Resolution\n\n';
+-			content += '*Resolved independently by each provider through its own SDK/runtime. This may include runtime-owned keys that VS Code does not declare as configuration policies.*\n\n';
++			content += '*Resolved independently by each provider through its own SDK/runtime. This may include runtime-owned keys that VSCodium does not declare as configuration policies.*\n\n';
+ 			content += '*Copilot resolves device and account policy without creating a session. This does not include session-specific client contributions or execute policy helpers. Inspect the snapshot diagnostics for source failures or cached-policy warnings; a returned snapshot is not proof of a successful live fetch.*\n\n';
+ 			if (!agentHostEnablementService.enabled.get()) {
+ 				summary.agentRuntime = 'Agent Host disabled';
 diff --git a/src/vs/workbench/browser/media/style.css b/src/vs/workbench/browser/media/style.css
 index c6bd172..18246cd 100644
 --- a/src/vs/workbench/browser/media/style.css
@@ -2243,6 +2294,54 @@ index 7cdd823..a70185e 100644
 +			description: nls.localize('chat.customizations.mcpServerMigration.enabled', "Controls whether VSCodium shows MCP server migration actions, hints, compatibility badges, and compatibility details. Migration moves eligible workspace MCP servers out of .vscode/mcp.json and into a .mcp.json file at the workspace root, where the active agent-host harness discovers them directly."),
  			default: false,
  		},
+ 	}
+diff --git a/src/vs/workbench/contrib/codeEditor/browser/suggestEnabledInput/suggestEnabledInput.ts b/src/vs/workbench/contrib/codeEditor/browser/suggestEnabledInput/suggestEnabledInput.ts
+index 6743d0e..8761ecb 100644
+--- a/src/vs/workbench/contrib/codeEditor/browser/suggestEnabledInput/suggestEnabledInput.ts
++++ b/src/vs/workbench/contrib/codeEditor/browser/suggestEnabledInput/suggestEnabledInput.ts
+@@ -39,6 +39,7 @@ import { ColorIdentifier, asCssVariable, asCssVariableWithDefault, inputBackgrou
+ import { MenuPreventer } from '../menuPreventer.js';
+ import { SelectionClipboardContributionID } from '../selectionClipboard.js';
+ import { getSimpleEditorOptions, setupSimpleEditorSelectionStyling } from '../simpleEditorOptions.js';
++import { FONT } from '../../../../../base/common/font.js';
+ 
+ export interface SuggestResultsProvider {
+ 	/**
+@@ -484,8 +485,8 @@ setupSimpleEditorSelectionStyling('.suggest-input-container');
+ 
+ function getSuggestEnabledInputOptions(ariaLabel?: string): IEditorOptions {
+ 	return {
+-		fontSize: 13,
+-		lineHeight: 20,
++		fontSize: FONT.sidebarSize,
++		lineHeight: FONT.sidebarSize20,
+ 		wordWrap: 'off',
+ 		scrollbar: { vertical: 'hidden', },
+ 		roundedSelection: false,
+diff --git a/src/vs/workbench/contrib/extensions/browser/extensionsViewlet.ts b/src/vs/workbench/contrib/extensions/browser/extensionsViewlet.ts
+index 7ddb915..bbf9d9f 100644
+--- a/src/vs/workbench/contrib/extensions/browser/extensionsViewlet.ts
++++ b/src/vs/workbench/contrib/extensions/browser/extensionsViewlet.ts
+@@ -69,6 +69,7 @@ import { StandardKeyboardEvent } from '../../../../base/browser/keyboardEvent.js
+ import { KeyCode } from '../../../../base/common/keyCodes.js';
+ import { IExtensionGalleryManifest, IExtensionGalleryManifestService, ExtensionGalleryManifestStatus } from '../../../../platform/extensionManagement/common/extensionGalleryManifest.js';
+ import { URI } from '../../../../base/common/uri.js';
++import { FONT } from '../../../../base/common/font.js';
+ 
+ export const ExtensionsSortByContext = new RawContextKey<string>('extensionsSortByValue', '');
+ export const SearchMarketplaceExtensionsContext = new RawContextKey<boolean>('searchMarketplaceExtensions', false);
+@@ -740,9 +741,9 @@ export class ExtensionsViewPaneContainer extends ViewPaneContainer<IExtensionsVi
+ 			this.root.classList.toggle('narrow', dimension.width <= 250);
+ 			this.root.classList.toggle('mini', dimension.width <= 200);
+ 		}
+-		this.searchBox?.layout(new Dimension(dimension.width - 34 - /*padding*/8 - (24 * 2), 20));
+-		const searchBoxHeight = 20 + 21 /*margin*/;
+-		const headerHeight = this.header && !!this.notificationContainer?.childNodes.length ? this.notificationContainer.clientHeight + searchBoxHeight + 10 /*margin*/ : searchBoxHeight;
++		this.searchBox?.layout(new Dimension(dimension.width - FONT.sidebarSize34 - /*padding*/FONT.sidebarSize8 - (FONT.sidebarSize24 * 2), FONT.sidebarSize20));
++		const searchBoxHeight = FONT.sidebarSize20 + FONT.sidebarSize20 + 1 /*margin*/;
++		const headerHeight = this.header && !!this.notificationContainer?.childNodes.length ? this.notificationContainer.clientHeight + searchBoxHeight + FONT.sidebarSize10 /*margin*/ : searchBoxHeight;
+ 		this.header!.style.height = `${headerHeight}px`;
+ 		super.layout(new Dimension(dimension.width, dimension.height - headerHeight));
  	}
 diff --git a/src/vs/workbench/contrib/scm/browser/scmInput.ts b/src/vs/workbench/contrib/scm/browser/scmInput.ts
 index d73da82..bb828ea 100644

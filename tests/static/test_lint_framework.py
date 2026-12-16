@@ -46,7 +46,7 @@ def load(name, path):
 
 
 lp = load("_lint_patchers", ENTRY)
-core, product = sys.modules["lint_checks.core"], sys.modules["lint_checks.product"]
+core, product = sys.modules["lint_checks.core"], sys.modules["lint_checks.product_overrides.product_json"]
 # ‏يُحسب قبل أيّ تبديل: حالةٌ لا تُعيد `ROOT` لا تُسقط ما بعدها بمسارٍ غائب.
 ANCHORS = os.path.join(lp.ROOT, "tests", "meta", "mutant_anchors.py")
 SPEC_PY = os.path.join(lp.ROOT, "tests", "meta", "mutants_spec.py")
@@ -515,7 +515,8 @@ def main():
             "site/__init__.py": doc, "site/patch_x.py": "",
             "_lib/__init__.py": doc, "_lib/shared.py": "", "_lib/deep/__init__.py": doc, "_lib/deep/x.py": ""}
     repo_dirs = ["build", "extensions/mihrab-icons", ".github", "site"]
-    repo_files = ["build/patch_x.py"]
+    repo_files = ["build/patch_x.py", "build/sup.json", "build/twin.json", "build/twin-json", "build/.npmrc",
+                  "build/patch-y.v2.py", "site/a.json", "site/a-json"]
 
     def tree(change, drop=(), extra_dirs=(), link=None, no_repo=()):
         files = {k: v for k, v in {**base, **change}.items() if k not in drop}
@@ -553,6 +554,15 @@ def main():
     cases.append(("مساعدٌ تحت ‏`rules/` (‏`rules/_lib/`) لا يحمرّ: القواعدُ مسطّحةٌ إلّا مساعدَها",
                   tree({"rules/__init__.py": doc, "rules/r.py": "", "rules/_lib/__init__.py": doc,
                         "rules/_lib/x.py": ""})[2] == ""))
+    cases.append(("وحدةٌ في build/ تقابل ملفًّا بامتدادٍ آخر باسمه (‏`sup.json` ⇒ `sup_json.py`) فلا تحمرّ",
+                  tree({"build/sup_json.py": ""})[2] == ""))
+    cases.append(("وحدةٌ في build/ تقابل ملفًّا يبدأ بنقطة (‏`.npmrc` ⇒ `npmrc.py`) فلا تحمرّ",
+                  tree({"build/npmrc.py": ""})[2] == ""))
+    cases.append(("وحدةٌ في build/ تقابل ملفَّ ‎.py‎ بشرطةٍ ونقطة (‏`patch-y.v2.py` ⇒ `patch_y_v2.py`) فلا تحمرّ",
+                  tree({"build/patch_y_v2.py": ""})[2] == ""))
+    cases.append(("ملفّان يتّحد اسمُهما خارج build/ (‏`site/a.json` و`site/a-json`) لا يُلبِسان `site/a_json.py`: "
+                  "قاعدةُ الاسم في build/ وحده",
+                  tree({"site/a_json.py": ""})[2] == ""))
     cases.append(("BOM في أوّل `__init__.py` لا يجعله شيفرة",
                   tree({"build/__init__.py": "\ufeff" + doc})[2] == ""))
     cases.append(("مجلّدٌ يبدأ بنقطة (‏`.mypy_cache/`) يُتجاهَل", tree({".mypy_cache/x.py": ""})[2] == ""))
@@ -600,7 +610,14 @@ def main():
             ("اسمُ وحدةٍ ليس معرِّفًا", {"build/patch-y.py": ""}, (), (), "اسمُ وحدةٍ ليس معرِّفًا"),
             ("اسمُ وحدةٍ كلمةٌ محجوزة", {"site/import.py": ""}, (), (), "اسمُ وحدةٍ ليس معرِّفًا"),
             ("وحدةٌ وحزمةٌ بالاسم نفسه", {"site.py": ""}, (), (), "بالاسم نفسه"),
-            ("فحصُ مُرقِّعٍ لا مُرقِّعَ باسمه", {"build/patch_gone.py": ""}, (), (), "ولا ملفَّ بهذا الاسم"),
+            ("فحصُ مُرقِّعٍ لا مُرقِّعَ باسمه", {"build/patch_gone.py": ""}, (), (),
+             "build/patch_gone.py لا يقابله ملفٌّ في build/: لا patch_gone.py ولا ملفٌّ يصير اسمُه"),
+            ("فحصُ ملفٍّ بامتدادٍ آخر لا ملفَّ باسمه", {"build/gone_json.py": ""}, (), (),
+             "build/gone_json.py لا يقابله ملفٌّ في build/: لا gone_json.py ولا ملفٌّ يصير اسمُه gone_json.py"),
+            ("فحصٌ يقابله مجلّدٌ باسمه لا ملفّ", {"build/box_json.py": ""}, (), ("build/box.json",),
+             "(build/box.json مجلّدٌ لا ملفّ)"),
+            ("فحصٌ يقابله ملفّان", {"build/twin_json.py": ""}, (), (),
+             "build/twin_json.py ملتبس: يقابله في المستودع build/twin-json، build/twin.json"),
             ("مجلّدٌ يبدأ بنقطةٍ تحته وحدة", {".my-dir/__init__.py": doc, ".my-dir/x.py": ""}, (), (),
              "lint_checks/.my-dir/ يبدأ بنقطة فلا يُكتشَف ما تحته — سمِّه my_dir/"),
             ("مجلّدٌ يبدأ بنقطةٍ تحته ‎.PY‎ وحده", {".h/x.PY": ""}, (), (), "lint_checks/.h/ يبدأ بنقطة"),
@@ -811,10 +828,11 @@ def main():
                   and where_fx("site/content/", {"فحصُ كلّ md": (None, (), "**/*.md")})[1]
                   == ["tests/static/lint_patchers.py:1  [نمط]  فحصُ كلّ md"]))
     _r, _l, err_wf = where_fx(".github/workflows/ci.yml")
-    cases.append(("‏`--where` بملفٍّ يطابقه نمطٌ ولا فحصَ موضوعُه: يدلّ على فحص النمط قبل اقتراح ملفٍّ جديد، وعلى ما بين < >",
+    cases.append(("‏`--where` بملفٍّ يطابقه نمطٌ ولا فحصَ موضوعُه: يدلّ على فحص النمط قبل اقتراح ملفٍّ جديدٍ باسمه",
                   "أضِفه إلى فحص [نمط] أعلاه" in err_wf
                   and err_wf.index("فحص [نمط]") < err_wf.index("فحصٌ جديدٌ للمسار")
-                  and "يسكن (ضع الاسمَ مكان <الميزة>):" in err_wf))
+                  and "tests/static/lint_checks/github/workflows/ci_yml.py" in err_wf
+                  and "<الميزة>" not in err_wf))
     cases.append(("‏`--where`: المجلّدُ فوق الموضوع ⇒ «موضوع»، والملفُّ تحت مجلّدٍ مرجعٍ ⇒ «مرجع»، وقاعدةٌ بنمطٍ وحده",
                   where_fx("extensions/language-pack-ar")[1] == [row("فحصُ حزمة اللغة", "موضوع")]
                   and where_fx("assets/icons/a.svg")[1] == [row("فحصُ المرجع أوّلًا", "مرجع")]
@@ -888,7 +906,8 @@ def main():
         for rel in ("build/patch_x.py", "build/build.sh", "build/lib/urls.py", "extensions/mihrab-icons/icons/x.svg",
                     ".github/workflows/ci.yml", "site/index.html", "tests/static/lint_checks/core.py",
                     "docs/اقتراحات المصدر/README.md", "dup/a-b/x", "dup/a_b/x", "build/patch-y.v2.py",
-                    "build/class.py", "class/x.txt", "build/media/x.png"):
+                    "build/class.py", "class/x.txt", "build/media/x.png", ".gitignore", "build/7z.sh",
+                    "build/twin.json", "build/twin-json", "site/_meta.json", "build/lib/__init__.py"):
             os.makedirs(os.path.join(t, *rel.split("/")[:-1]), exist_ok=True)
             open(os.path.join(t, *rel.split("/")), "w").close()
         home = {p: lp._where_home(p, t) for p in (
@@ -897,7 +916,8 @@ def main():
             "bulid/x.py", "build/patch_x.py/y", "tests/static/lint_checks/core.py", "///",
             "tests/static/lint-checks/core.py", "docs/اقتراحات المصدر/README.md", "dup/a_b",
             "build/nope.py", "./build/patch_x.py", "build/class.py", "build/patch-y.v2.py",
-            "class/x.txt", "build/media/x.png", "build/" + "." * 2 + "/build/patch_x.py")}
+            "class/x.txt", "build/media/x.png", "build/" + "." * 2 + "/build/patch_x.py", ".gitignore",
+            "build/7z.sh", "build/twin.json", "site/_meta.json", "build/lib/__init__.py")}
         home_abs = lp._where_home(os.path.join(t, "build", "patch_x.py"), t)
         home_out = lp._where_home(os.path.join(os.path.dirname(t), "x.py"), t)
         home_up = lp._where_home("build/" + "." * 2 + "/" + "." * 2 + "/x.py", t)
@@ -909,12 +929,20 @@ def main():
             ("مُرقِّعٌ في build/ باسمه", "build/patch_x.py", (L + "build/patch_x.py", None)),
             ("وبشرطةٍ عكسيّة", "build\\patch_x.py", (L + "build/patch_x.py", None)),
             ("وبحالة أحرفٍ أخرى", "BUILD/patch_x.py", (L + "build/patch_x.py", None)),
-            ("ملفٌّ غيرُ ‎.py‎ في build/ يسكن الأعلى", "build/build.sh", (L + "<الميزة>.py", None)),
+            ("ملفٌّ غيرُ ‎.py‎ في build/ باسمه وامتداده", "build/build.sh", (L + "build/build_sh.py", None)),
             ("وبنقطةٍ في أوّله", "./build/patch_x.py", (L + "build/patch_x.py", None)),
             ("اسمُ ملفٍّ بشرطةٍ ونقطة يصير معرِّفًا", "build/patch-y.v2.py",
              (L + "build/patch_y_v2.py", None)),
-            ("اسمُ ملفٍّ كلمةٌ محجوزة ⇒ باسم الميزة", "build/class.py",
-             (L + "build/<الميزة>.py", None)),
+            ("اسمُ ملفٍّ كلمةٌ محجوزة في build/ ⇒ الميزةُ في المجلّد الأعلى", "build/class.py",
+             (L + "<الميزة>.py", None)),
+            ("اسمُ ملفٍّ لا يصير معرِّفًا في build/ ⇒ الميزةُ في المجلّد الأعلى", "build/7z.sh",
+             (L + "<الميزة>.py", None)),
+            ("ملفٌّ يبدأ بنقطة باسمه بلا نقطته (لا `_gitignore.py` مساعدًا)", ".gitignore",
+             (L + "gitignore.py", None)),
+            ("ملفٌّ يبدأ بـ_ ⇒ باسم الميزة (لا `_meta_json.py` مساعدًا)", "site/_meta.json",
+             (L + "site/<الميزة>.py", None)),
+            ("‏`__init__.py` ⇒ باسم الميزة (لا فحصَ في سلسلة التوثيق)", "build/lib/__init__.py",
+             (L + "build/lib/<الميزة>.py", None)),
             ("ويصعد ثمّ يعود فيبقى في المستودع", "build/" + "." * 2 + "/build/patch_x.py",
              (L + "build/patch_x.py", None)),
             ("مجلّدٌ اسمُه كلمةٌ محجوزة لا يُعكَس", "class/x.txt",
@@ -928,8 +956,11 @@ def main():
             ("‏.github بحالة أحرفٍ أخرى", ".GITHUB/workflows", (L + "github/workflows/<الميزة>.py", None)),
             ("مجلّدٌ لا يصير اسمُه معرِّفًا يسكن فحصُه الأعلى", "docs/اقتراحات المصدر/README.md",
              (L + "docs/<الميزة>.py", None)),
-            ("ملفٌّ غيرُ ‎.py‎ يسكن مجلّدَه", "site/index.html", (L + "site/<الميزة>.py", None))):
+            ("ملفٌّ غيرُ ‎.py‎ يسكن مجلّدَه باسمه وامتداده", "site/index.html", (L + "site/index_html.py", None))):
         cases.append((f"موضعُ الفحص الجديد: {what}", home[path][:2] == want))
+    cases.append(("موضعُ الفحص الجديد: ملفٌّ في build/ يشاركه غيرُه اسمَ الفحص يُرفَض ملتبسًا",
+                  home["build/twin.json"][0] is None
+                  and "«twin.json» ملتبس: يقابل فحصَه twin_json.py ومعه twin-json" in home["build/twin.json"][1]))
     cases.append(("موضعُ الفحص الجديد: لا يُقترح لمسارٍ غيرِ موجود، ولا تحت ملفّ، ولا داخل lint_checks/، ولا لنصٍّ فارغ",
                   home["bulid/x.py"][0] is None and "غيرُ موجودٍ في المستودع" in home["bulid/x.py"][1]
                   and home["build/patch_x.py/y"][0] is None and home["tests/static/lint_checks/core.py"][0] is None
@@ -1013,7 +1044,7 @@ def main():
     for what, args, needle in (
             ("وحدةٌ بلا تصريح", ("lint_checks.css_layer",), "لا يصرّح بالملفّ الذي يحرسه"),
             ("وحدةٌ بمراجعَ بلا موضوع", ("lint_checks.css_layer", None, ["build/a.py"]), "لا يصرّح بالملفّ الذي يحرسه"),
-            ("نمطٌ خارج rules/", ("lint_checks.langpack", None, (), "site/content/*.md"), "pattern= خارج tests/static/lint_checks/rules/"),
+            ("نمطٌ خارج rules/", ("lint_checks.card", None, (), "site/content/*.md"), "pattern= خارج tests/static/lint_checks/rules/"),
             ("قاعدةٌ بلا تصريح", ("lint_checks.rules.r",), "في tests/static/lint_checks/rules/ بلا pattern="),
             ("قاعدةٌ بموضوعٍ لا نمط", ("lint_checks.rules.r", "build/a.py"), "في tests/static/lint_checks/rules/ بلا pattern="),
             ("سطرُ فحصٍ لم يسجّله check يبدأ بالوحدة والسطر", ("lint_checks.x",), "lint_checks.x:7  «ف»")):
@@ -1298,20 +1329,20 @@ def main():
                   and r_eq[0] == 2 and "\n  python tests/static/lint_patchers.py --module fx_a" in r_eq[3]
                   and "الاستعمال:" not in r_eq[3] and "\n  python tests/static/lint_patchers.py --help" in r_eq[3]))
     cases.append(("الوسائط: ‏`--module <وحدة>` في أيّ موضع ومع ‏`--shuffle` قبله أو بعده",
-                  lp._cli(["--module", "langpack"]) == ("module", ("langpack", None))
-                  and lp._cli(["--module", "langpack", "--shuffle", "3"]) == ("module", ("langpack", 3))
-                  and lp._cli(["--shuffle", "3", "--module", "langpack"]) == ("module", ("langpack", 3))
+                  lp._cli(["--module", "build.patch_config_folder"]) == ("module", ("build.patch_config_folder", None))
+                  and lp._cli(["--module", "build.patch_config_folder", "--shuffle", "3"]) == ("module", ("build.patch_config_folder", 3))
+                  and lp._cli(["--shuffle", "3", "--module", "build.patch_config_folder"]) == ("module", ("build.patch_config_folder", 3))
                   and lp._cli(["--require-upstream", "--module", "x"]) == ("module", ("x", None))
                   and usage(["--module", "a", "--shuffle", "x"], "غيرُ سالب")))
     cases.append(("الوسائط: ‏`--module` بلا وحدةٍ يوقف بمثال، و‏`--module -h` مساعدة، و‏`--module=x` يُصحَّح بأمرٍ يُنسخ",
                   usage(["--module"], "بلا وحدة") and usage(["--module", "--shuffle"], "بلا وحدة")
                   and lp._cli(["--module", "-h"]) == ("help", None) and lp._cli(["--module", "--help"]) == ("help", None)
-                  and lp._cli(["--module=langpack"])[0] == "hint" and "--module langpack" in lp._cli(["--module=langpack"])[1]
+                  and lp._cli(["--module=build.patch_config_folder"])[0] == "hint" and "--module build.patch_config_folder" in lp._cli(["--module=build.patch_config_folder"])[1]
                   and lp._cli(["--module="]) == ("hint", lp._NO_MODULE)))
-    glued_full = lp._cli(["--require-upstream", "--module=langpack", "--shuffle", "5"])
+    glued_full = lp._cli(["--require-upstream", "--module=build.patch_config_folder", "--shuffle", "5"])
     cases.append(("الوسائط: ‏`--module=x` يقترح الأمرَ كلَّه بوسائطه الأخرى في مواضعها، إلّا أن يبقى فيه خطأ فيُقال",
                   glued_full[0] == "hint" and glued_full[1].endswith(
-                      "\n  python tests/static/lint_patchers.py --require-upstream --module langpack --shuffle 5")
+                      "\n  python tests/static/lint_patchers.py --require-upstream --module build.patch_config_folder --shuffle 5")
                   and lp._cli(["--module=a", "--where", "x"]) == ("hint", "لا يجتمع --module مع --where")
                   and lp._cli(["--module=a", "--module=b"]) == ("hint", "--module مرّتين: وحدةٌ واحدةٌ لكلّ تشغيل")))
     cases.append(("الوسائط: ‏`--module` مرّتين يوقف: وحدةٌ واحدةٌ لكلّ تشغيل",
@@ -1319,15 +1350,15 @@ def main():
     cases.append(("الوسائط: ‏`--module` لا يجتمع مع ‏`--where` ولا ‏`--help`",
                   usage(["--module", "a", "--where", "x"], "لا يجتمع --module مع --where")
                   and usage(["--module", "a", "-h"], "لا يجتمع --module مع --help")))
-    # ‏والطريقُ كلُّه في عمليّةٍ منفصلة: ‏`--module langpack` الحقيقيّ يشغّل بعضَ الفحوص لا كلَّها (ثانيتان).
+    # ‏والطريقُ كلُّه في عمليّةٍ منفصلة: ‏`--module build.patch_config_folder` الحقيقيّ يشغّل بعضَ الفحوص لا كلَّها (ثانيتان).
     env = {**os.environ, "PYTHONIOENCODING": "utf-8", "MIHRAB_REQUIRE_UPSTREAM": ""}
-    sub_ok = subprocess.run([sys.executable, ENTRY, "--module", "langpack"], capture_output=True, text=True,
+    sub_ok = subprocess.run([sys.executable, ENTRY, "--module", "build.patch_config_folder"], capture_output=True, text=True,
                             encoding="utf-8", env=env, timeout=300)
     sub_bad = subprocess.run([sys.executable, ENTRY, "--module", "لا_يوجد"], capture_output=True, text=True,
                              encoding="utf-8", env=env, timeout=300)
     summary = re.search(r"─── (\d+)/(\d+) نجحت ───", sub_ok.stdout)
-    cases.append(("‏`--module langpack` في عمليّةٍ منفصلة: رأسُ الوحدة، وفحوصُها وحدها لا L0 كلُّه، ومجهولٌ ⇒ ‎2‎",
-                  sub_ok.returncode == 0 and "📦 وحدةٌ واحدة: tests/static/lint_checks/langpack.py" in sub_ok.stdout
+    cases.append(("‏`--module build.patch_config_folder` في عمليّةٍ منفصلة: رأسُ الوحدة، وفحوصُها وحدها لا L0 كلُّه، ومجهولٌ ⇒ ‎2‎",
+                  sub_ok.returncode == 0 and "📦 وحدةٌ واحدة: tests/static/lint_checks/build/patch_config_folder.py" in sub_ok.stdout
                   and summary is not None and 0 < int(summary.group(2)) < len(lp._checks)
                   and sub_bad.returncode == 2 and "لا وحدةَ فحوصٍ باسم" in sub_bad.stderr))
 

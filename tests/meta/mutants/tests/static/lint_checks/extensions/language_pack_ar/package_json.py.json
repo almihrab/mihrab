@@ -1,0 +1,22 @@
+[
+  {
+    "id": "l05-langpack-declared-missing",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.package_json",
+    "file": "extensions/language-pack-ar/package.json",
+    "old": "\"path\": \"./translations/extensions/vscode.bat.i18n.json\"",
+    "new": "\"path\": \"./translations/extensions/vscode.bat-x.i18n.json\"",
+    "expect": "ترجمة معلَنة مفقودة",
+    "why": "[L0-5] المانيفستُ يعلن ترجمةً لا ملفَّ لها: الحزمةُ تُرفض أو تسقط الترجمةُ صامتةً."
+  },
+  {
+    "id": "l05-langpack-orphan",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.package_json",
+    "file": "extensions/language-pack-ar/package.json",
+    "old": "\"path\": \"./translations/extensions/vscode.bat.i18n.json\"",
+    "new": "\"path\": \"./translations/extensions/vscode.clojure.i18n.json\"",
+    "expect": "غير معلَنة في المانيفست",
+    "why": "[L0-5] ملفُّ ترجمةٍ في الحزمة لا يعلنه المانيفست: لا يُحمَّل أبدًا ولا يشتكي شيء."
+  }
+]

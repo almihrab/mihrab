@@ -120,6 +120,14 @@ APPLY_STEPS = [
     # بلا Inno Setup يُعامَل أرشيفًا لا msi (لا ننشر msi). والمقترَحُ على VSCodium الفحصُ ومفتاحُه وحدَهما.
     # تعمل حيث `updateUrl` مضبوط: نسخةُ ويندوز المكتبيّة وحدها (‏product.win32.json) [UPD-02b]. يشغّلها `tests/apply/update_guard.test.mjs`.
     ("diff", "patches/core/038-update-download-guard.patch", None),
+    # ‏039 ⇐ المقترح م-٦٠ [RTL-8]: تسميةُ الاختصار في جملةٍ عربيّةٍ («بحث (⇧⌘F)») تنقلب رموزُها، لأنّها نصٌّ عاديٌّ بلا عنصرٍ
+    # حوله تعزله القاعدة 5. فالعزلُ (‏LRI…PDI) في الدالّة الواحدة التي تصوغ كلَّ تسمية، ومن يقارن التسميةَ بنصٍّ ينزعه أوّلًا.
+    # يشغّلها `tests/apply/keybinding_labels.test.mjs`.
+    ("diff", "patches/core/039-keybinding-label-isolate.patch", None),
+    # ‏040 ⇐ المقترح م-٦١ [RTL-7]: ما يُكتب في حقل بحث الإضافات أو الإعدادات يبدأ بعد عبارة الحقل بـ‎14‎ نقطة. المحرّرُ يحشو السطرَ
+    # اليمينيَّ بعرض شريط التمرير الرأسيّ (‏viewLine.ts) ولو كان مخفيًّا، وهو مخفيٌّ في هذا الحقل: فعرضُه
+    # نقطةٌ واحدة، لا صفر: المؤشّرُ في أوّل السطر يُرسَم في تلك الحشوة (‏cursorWidth: 1)، والصفرُ يخفيه (قِيس).
+    ("diff", "patches/core/040-search-field-rtl-inset.patch", None),
     ("patcher", "build/patch_welcome_rtl.py",
      "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts"),
     # ‏[SIGN-04] لوحُ الترحيب لا يطلب `announcements-extra.json` (شيفرةُ رقعة VSCodium ‏00-community-add-announcements)،
@@ -131,6 +139,10 @@ APPLY_STEPS = [
     # تبنيها من الاسم الطويل، وهو «محراب»، فيرمي `fetch` و`http.request` قبل أن يخرج الطلب (ترويسةُ HTTP لا تقبل إلّا
     # ‏Latin-1). فلا تُنزَّل مخطّطاتُ JSON أبدًا. مرقِّعٌ لا رقعة: الاسمُ يُقرأ من product-overrides، ورُقَعُ patches/core/ لا تحمله.
     ("patcher", "build/patch_ascii_user_agent.py", "."),
+    # ‏[NPM-01] إعدادُ ‏`npm.fetchOnlinePackageInfo` يوقف كلَّ ما يتّصل بسجلّ npm من package.json: في المنبع يبقى البحثُ
+    # في السجلّ و‏`npm view` متى وُجد npm على الجهاز أيًّا كان الإعداد (قِيس على محراب 1.143.18337). وافتراضُه false في قشرة محراب،
+    # ومجلّدٌ غيرُ موثوقٍ لا يعيده (‏restrictedConfigurations في extensions/npm/package.json).
+    ("patcher", "build/patch_npm_online_info.py", "."),
     # اتّجاهُ لوح شرح الجولة: مستندُ webview مستقلٌّ لا يرث dir القشرة (والمطهِّر ينزع dir
     # من محتوانا، فلا مَخرجَ من L1). يشتقّ dir/lang من مستند المضيف.
     ("patcher", "build/patch_walkthrough_dir.py",
@@ -246,6 +258,7 @@ ROOT_PATCHER_FILES_ATTR = {
     "patch_policy_links.py": "FILES",
     "patch_welcome_announcements.py": "FILES",
     "patch_ascii_user_agent.py": "FILES",
+    "patch_npm_online_info.py": "FILES",
     "patch_floating_gap.py": "FILES",
     "patch_activitybar_card.py": "FILES",
     "patch_titlebar_card.py": "FILES",
@@ -327,6 +340,8 @@ DIFF_PROPOSED_TO = {
     "patches/core/036-release-notes-source.patch": PROPOSED_MICROSOFT,
     "patches/core/037-window-controls-hover-outline.patch": PROPOSED_MICROSOFT,
     "patches/core/038-update-download-guard.patch": PROPOSED_VSCODIUM,
+    "patches/core/039-keybinding-label-isolate.patch": PROPOSED_MICROSOFT,
+    "patches/core/040-search-field-rtl-inset.patch": PROPOSED_MICROSOFT,
 }
 
 # طبقة الأنماط (تُفحَص في L0/L2 لا L1):
@@ -390,6 +405,8 @@ IDENTITY_UPSTREAM_TARGETS = (
 #     إلى LF** (‏CRLF يعطي بصمةً أخرى — قِيس الطرفان).
 REFERENCE_FILES = [
     "src/vs/base/common/strings.ts",
+    # ‏أرقامُ الأنظمة (‏OperatingSystem): يقابلها اختبارُ تسمية الاختصار ببديله [RTL-8].
+    "src/vs/base/common/platform.ts",
     # ‏أسماءُ الرموز المشتقّة بالاسم (‏register('dialog-error', 'error')): يقيس منها L0 أنّ لا اسمَ آخرَ يرسم حرفَ VS Code
     # تحت صنفٍ لا قاعدةَ له في القسم 35 من ورقة الهويّة [BR-07].
     "src/vs/base/common/codicons.ts",
@@ -571,6 +588,52 @@ UPSTREAM_CONTRACTS += [
      "export const toolbarHoverOutline = registerColor('toolbar.hoverOutline',\n\t{ dark: null, light: null, hcDark: activeContrastBorder, hcLight: activeContrastBorder },",
      "إطارُ المرور على أزرار النافذة: فارغٌ إلّا في التباين العالي"),
 ]
+# ── أيقوناتُ حقلَي البحث وسهمُ قوائم الإعدادات [RTL-6] (القسمان 51 و52 من ورقة الاتّجاه): المنبعُ يثبّتها يمينًا ويضيّق
+# الحقلَ بقدرها، فيبقى مكانُها فارغًا في آخره. لو صارت منطقيّةً في المنبع أو تغيّر الحجزُ لزمت مراجعةُ القسمين.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/workbench/contrib/extensions/browser/media/extensionsViewlet.css",
+     ".extensions-viewlet > .header  > .extensions-search-container >  .extensions-search-actions-container {\n\tdisplay: flex;\n"
+     "\talign-items: center;\n\tposition: absolute;\n\ttop: 0;\n\tright: 0;", "أيقوناتُ بحث الإضافات يمينًا [RTL-6]"),
+    ("src/vs/workbench/contrib/extensions/browser/extensionsViewlet.ts",
+     "this.searchBox?.layout(new Dimension(dimension.width - FONT.sidebarSize34 - /*padding*/FONT.sidebarSize8 - (FONT.sidebarSize24 * 2), FONT.sidebarSize20));",
+     "حقلُ بحث الإضافات أضيقُ بقدر أيقونتيه [RTL-6]"),
+    ("src/vs/workbench/contrib/preferences/browser/media/settingsEditor2.css",
+     ".settings-editor > .settings-header > .search-container > .search-container-widgets {\n\tdisplay: flex;\n"
+     "\talign-items: center;\n\tposition: absolute;\n\ttop: 0;\n\tright: 0;\n\theight: 100%;\n\tmargin-right: 1px;",
+     "أيقوناتُ بحث الإعدادات وعدّادُه يمينًا [RTL-6]"),
+    ("src/vs/workbench/contrib/preferences/browser/media/settingsEditor2.css",
+     ".settings-editor > .settings-header > .search-container > .search-container-widgets > .settings-count-widget {\n\tmargin-right: 3px;",
+     "فسحةُ عدد النتائج عن أيقوناته يمينًا [RTL-6]"),
+    ("src/vs/workbench/contrib/preferences/browser/settingsEditor2.ts",
+     "const monacoWidth = innerWidth - 10 - this.controlsElement.clientWidth - 12;",
+     "حقلُ بحث الإعدادات أضيقُ بقدر أيقوناته وعدّاده [RTL-6]"),
+    ("src/vs/workbench/contrib/preferences/browser/media/settingsEditor2.css",
+     ".setting-item-contents .monaco-select-box {\n\twidth: initial;\n\tfont: inherit;\n\theight: 26px;\n\tpadding: 2px 6px;",
+     "حشوةُ قوائم الإعدادات متماثلة، فلا مكانَ محجوزًا للسهم يمينًا [RTL-6]"),
+    ("src/vs/workbench/browser/media/style.css",
+     "\ttop: 0;\n\tbottom: 0;\n\tright: 4px;\n\tmargin: auto;", "سهمُ القوائم المنسدلة يمينًا [RTL-6]"),
+]
+# ── حشوةُ السطر اليمينيّ [RTL-7] (رقعةُ 040): لو ربطها المنبعُ بظهور الشريط سقطت الرقعة.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/editor/browser/viewParts/viewLines/viewLine.ts",
+     "\t\t\tsb.appendString('px;padding-right:');\n\t\t\tsb.appendString(String(options.verticalScrollbarSize));",
+     "السطرُ اليمينيُّ محشوٌّ بعرض شريط التمرير ولو كان مخفيًّا [RTL-7]"),
+    ("src/vs/workbench/contrib/codeEditor/browser/suggestEnabledInput/suggestEnabledInput.ts",
+     "\t\tcursorWidth: 1,", "مؤشّرُ حقل البحث نقطةٌ، وبقدره الحشوةُ الباقية [RTL-7]"),
+]
+# ── قيمُ قوائم الإعدادات والشيفرةُ في وصفها باتّجاه محتواها [RTL-7] (القسم 53): لو أعاد المنبعُ تسميةَ عنصرٍ عاد النمطُ معكوسًا بصمت.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/workbench/contrib/preferences/browser/settingsWidgets.ts",
+     "const valueElement = DOM.append(rowElement, $('.setting-list-value'));\n\t\tconst siblingElement = DOM.append(rowElement, $('.setting-list-sibling'));",
+     "نمطُ الاستثناء وشرطُه في عنصريهما [RTL-7]"),
+    ("src/vs/workbench/contrib/preferences/browser/settingsWidgets.ts",
+     "const keyElement = DOM.append(rowElement, $('.setting-list-object-key'));\n\t\tconst valueElement = DOM.append(rowElement, $('.setting-list-object-value'));",
+     "المفتاحُ وقيمتُه في عنصريهما [RTL-7]"),
+    ("src/vs/workbench/contrib/preferences/browser/settingsTree.ts",
+     "renderedMarkdown.element.classList.add('setting-item-markdown');", "وصفُ الإعداد [RTL-7]"),
+    ("src/vs/workbench/contrib/preferences/browser/media/settingsEditor2.css",
+     ".monaco-select-box-dropdown-container > .select-box-details-pane > .select-box-description-markdown code {", "وصفُ خيار القائمة [RTL-7]"),
+]
 # ── طبقاتُ التحديد والبحث في سمتَي محراب [THM-01] (‏gen_themes.py ‏EDITOR_LAYERS_*): حدودُها في L0 (‏editor_layers.py)
 # مبنيّةٌ على حقائق من المنبع، عقدٌ لكلٍّ منها. لو تغيّرت واحدةٌ لقاس الحارسُ ما لا يُرسَم:
 UPSTREAM_CONTRACTS += [
@@ -608,6 +671,66 @@ UPSTREAM_CONTRACTS += [
     ("src/vs/editor/contrib/find/browser/findDecorations.ts",
      "zIndex: 13,\n\t\tclassName: 'currentFindMatch',\n\t\tinlineClassName: 'currentFindMatchInline',",
      "نتائجُ البحث: الحاليّةُ فوق البقيّة"),
+]
+# ── ترتيبُ رسم طبقات التحديد والبحث [THM-01d]: يقيس حارسُ L0 (‏editor_layers.py) الطبقاتِ حين تجتمع من بياناتٍ
+# (‏tests/static/editor_layer_stacks.json) مرتَّبةٍ كما يرسمها المحرّر، ويرفض تراكبًا لا يُرسَم ويطلب كلَّ تراكبٍ يُرسَم. وكلُّ
+# حقيقةٍ بُني عليها الترتيبُ عقدٌ هنا: لو تغيّرت واحدةٌ لقاس الحارسُ تراكبًا لا يُرى وترك ما يُرى. وعقودُ «بلا zIndex» تثبت
+# الكتلةَ إلى آخرها، فلا يمرّ zIndex يُضاف في ذيلها.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/editor/browser/view.ts",
+     "contentViewOverlays.addDynamicOverlay(new CurrentLineHighlightOverlay(this._context));\n\t\tcontentViewOverlays.addDynamicOverlay(new SelectionsOverlay(this._context));\n\t\tcontentViewOverlays.addDynamicOverlay(new IndentGuidesOverlay(this._context));\n\t\tcontentViewOverlays.addDynamicOverlay(new DecorationsOverlay(this._context));",
+     "ترتيبُ الطبقات: السطرُ الحاليّ ثمّ التحديدُ ثمّ الزخارف"),
+    ("src/vs/editor/browser/viewParts/decorations/decorations.ts",
+     "decorations = decorations.sort((a, b) => {\n\t\t\tif (a.options.zIndex! < b.options.zIndex!) {",
+     "ترتيبُ الطبقات: الزخارفُ بـzIndex أوّلًا"),
+    ("src/vs/editor/browser/viewParts/decorations/decorations.ts",
+     "const aClassName = a.options.className!;\n\t\t\tconst bClassName = b.options.className!;\n\n\t\t\tif (aClassName < bClassName) {\n\t\t\t\treturn -1;",
+     "ترتيبُ الطبقات: الزخارفُ المتساويةُ في zIndex تُرتَّب باسم الصنف"),
+    ("src/vs/editor/common/model/textModel.ts",
+     "this.zIndex = options.zIndex || 0;",
+     "ترتيبُ الطبقات: زخرفةٌ بلا zIndex مرتبتُها 0"),
+    ("src/vs/editor/contrib/find/browser/findDecorations.ts",
+     "description: 'find-match',\n\t\tstickiness: TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges,\n\t\tzIndex: 10,\n\t\tclassName: 'findMatch',",
+     "ترتيبُ الطبقات: بقيّةُ النتائج فوق تكرار التحديد وتظليل الكلمة"),
+    ("src/vs/editor/contrib/find/browser/findDecorations.ts",
+     "description: 'find-match-no-overview',\n\t\tstickiness: TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges,\n\t\tclassName: 'findMatch',\n\t\tshowIfCollapsed: true\n\t});",
+     "ترتيبُ الطبقات: فوق ألف نتيجةٍ تفقد بقيّةُ النتائج zIndex (العقدُ يغطّي الكتلةَ إلى آخرها)"),
+    ("src/vs/editor/contrib/find/browser/findDecorations.ts",
+     "if (findMatches.length > 1000) {",
+     "ترتيبُ الطبقات: حدُّ الألف نتيجة"),
+    ("src/vs/editor/contrib/find/browser/findDecorations.ts",
+     "findMatchesOptions = FindDecorations._FIND_MATCH_NO_OVERVIEW_DECORATION;",
+     "ترتيبُ الطبقات: فوق حدّ الألف تُستعمل زخرفةُ البقيّة بلا zIndex"),
+    ("src/vs/editor/contrib/wordHighlighter/browser/highlightDecorations.ts",
+     "description: 'word-highlight-strong',\n\tstickiness: TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges,\n\tclassName: 'wordHighlightStrong',\n\toverviewRuler: {\n\t\tcolor: themeColorFromId(overviewRulerWordHighlightStrongForeground),\n\t\tposition: OverviewRulerLane.Center\n\t},\n\tminimap: {\n\t\tcolor: themeColorFromId(minimapSelectionOccurrenceHighlight),\n\t\tposition: MinimapPosition.Inline\n\t},\n});",
+     "ترتيبُ الطبقات: تظليلُ الكلمة (موضعُ كتابة) بلا zIndex (العقدُ يغطّي الكتلةَ إلى آخرها)"),
+    ("src/vs/editor/contrib/wordHighlighter/browser/highlightDecorations.ts",
+     "description: 'word-highlight-text',\n\tstickiness: TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges,\n\tclassName: 'wordHighlightText',\n\toverviewRuler: {\n\t\tcolor: themeColorFromId(overviewRulerWordHighlightTextForeground),\n\t\tposition: OverviewRulerLane.Center\n\t},\n\tminimap: {\n\t\tcolor: themeColorFromId(minimapSelectionOccurrenceHighlight),\n\t\tposition: MinimapPosition.Inline\n\t},\n});",
+     "ترتيبُ الطبقات: تظليلُ الكلمة (نصّيّ) بلا zIndex (العقدُ يغطّي الكتلةَ إلى آخرها)"),
+    ("src/vs/editor/contrib/wordHighlighter/browser/highlightDecorations.ts",
+     "description: 'selection-highlight-overview',\n\tstickiness: TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges,\n\tclassName: 'selectionHighlight',\n\toverviewRuler: {\n\t\tcolor: themeColorFromId(overviewRulerSelectionHighlightForeground),\n\t\tposition: OverviewRulerLane.Center\n\t},\n\tminimap: {\n\t\tcolor: themeColorFromId(minimapSelectionOccurrenceHighlight),\n\t\tposition: MinimapPosition.Inline\n\t},\n});",
+     "ترتيبُ الطبقات: تكرارُ التحديد بلا zIndex (العقدُ يغطّي الكتلةَ إلى آخرها)"),
+    ("src/vs/editor/contrib/wordHighlighter/browser/highlightDecorations.ts",
+     "description: 'selection-highlight',\n\tstickiness: TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges,\n\tclassName: 'selectionHighlight',\n});",
+     "ترتيبُ الطبقات: تكرارُ التحديد بلا مسطرةٍ وبلا zIndex (العقدُ يغطّي الكتلةَ إلى آخرها)"),
+    ("src/vs/editor/contrib/wordHighlighter/browser/highlightDecorations.ts",
+     "description: 'word-highlight',\n\tstickiness: TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges,\n\tclassName: 'wordHighlight',\n\toverviewRuler: {\n\t\tcolor: themeColorFromId(overviewRulerWordHighlightForeground),\n\t\tposition: OverviewRulerLane.Center\n\t},\n\tminimap: {\n\t\tcolor: themeColorFromId(minimapSelectionOccurrenceHighlight),\n\t\tposition: MinimapPosition.Inline\n\t},\n});",
+     "ترتيبُ الطبقات: تظليلُ الكلمة (موضعُ قراءة) بلا zIndex (العقدُ يغطّي الكتلةَ إلى آخرها)"),
+    ("src/vs/editor/contrib/multicursor/browser/multicursor.ts",
+     "// do not overlap with selection (issue #64 and #512)\n\t\tconst matches: Range[] = [];\n\t\tfor (let i = 0, j = 0, len = allMatches.length, lenJ = selections.length; i < len;) {\n\t\t\tconst match = allMatches[i];\n\n\t\t\tif (j >= lenJ) {\n\t\t\t\t// finished all editor selections\n\t\t\t\tmatches.push(match);\n\t\t\t\ti++;\n\t\t\t} else {\n\t\t\t\tconst cmp = Range.compareRangesUsingStarts(match, selections[j]);\n\t\t\t\tif (cmp < 0) {\n\t\t\t\t\t// match is before sel\n\t\t\t\t\tif (selections[j].isEmpty() || !Range.areIntersecting(match, selections[j])) {\n\t\t\t\t\t\tmatches.push(match);\n\t\t\t\t\t}\n\t\t\t\t\ti++;\n\t\t\t\t} else if (cmp > 0) {\n\t\t\t\t\t// sel is before match\n\t\t\t\t\tj++;\n\t\t\t\t} else {\n\t\t\t\t\t// sel is equal to match\n\t\t\t\t\ti++;",
+     "ترتيبُ الطبقات: تكرارُ التحديد لا يقع على التحديد (يُسقط ما يتقاطع معه وما يساويه)"),
+    ("src/vs/editor/contrib/multicursor/browser/multicursor.ts",
+     "if (r.currentMatch) {\n\t\t\t// This is an empty selection\n\t\t\t// Do not interfere with semantic word highlighting in the no selection case\n\t\t\treturn null;",
+     "ترتيبُ الطبقات: تكرارُ التحديد لا يُرسَم بلا تحديد، فلا يقع على السطر الحاليّ"),
+    ("src/vs/editor/contrib/multicursor/browser/multicursor.ts",
+     "if (findStateSearchString === mySearchString && r.matchCase === findState.matchCase && r.wholeWord === findState.wholeWord && !findState.isRegex) {\n\t\t\t\treturn null;",
+     "ترتيبُ الطبقات: تكرارُ التحديد يُرسَم مع البحث إن اختلف نصُّه"),
+    ("src/vs/editor/contrib/wordHighlighter/browser/wordHighlighter.ts",
+     "// The selection must be inside a word or surround one word at most\n\t\t\tif (!word || word.startColumn > startColumn || word.endColumn < endColumn) {",
+     "ترتيبُ الطبقات: تظليلُ الكلمة فوق تحديدٍ داخل كلمة"),
+    ("src/vs/editor/contrib/wordHighlighter/browser/highlightDecorations.css",
+     ".monaco-editor .focused .selectionHighlight {\n\tbackground-color: var(--vscode-editor-selectionHighlightBackground);",
+     "ترتيبُ الطبقات: تكرارُ التحديد بشفافيّته كاملةً في المحرّر المركَّز"),
 ]
 # ── تنزيلُ أنواع TypeScript مطفأٌ افتراضًا [DEF-01]: ‏`typescript.disableAutomaticTypeAcquisition` = true و
 # ‏`js/ts.tsserver.automaticTypeAcquisition.enabled` = false في extensions/mihrab-shell/package.json. لا مرقِّعَ يمسّه:
