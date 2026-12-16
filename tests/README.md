@@ -43,6 +43,7 @@ tests/
 │   │                    · test_activation_witness · test_lint_framework · lint_checks/
 │   │                    · test_web_frame.mjs (منعُ الإقلاع في إطار، web/)
 │   │                    · url_allowlist.json (يقرؤه [URL-01] في lint_patchers)
+│   │                    · editor_layer_stacks.json (تراكبُ طبقات التحديد والبحث بترتيب رسمها؛ يقرؤه [THM-01d] في lint_checks/extensions/mihrab_themes/editor_layers.py)
 │   ├── build-lib/     ← static/ لما يختبر build/lib:
 │   │                    test_urls · test_web_tree · fake_gh · test_curl_shim.sh · test_help_data
 │   │                    · test_cloudflare_job (وظيفةُ النشر في docs-pages.yml) · test_app_deploy (نشرُ المحرِّر)
