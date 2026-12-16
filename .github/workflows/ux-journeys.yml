@@ -10,7 +10,7 @@ on:
         type: string
       journeys:
         description: الرحلات، مفصولةً بفاصلة، وأوّلُها r01 لأنّها تثبّت محرابًا
-        default: r01,r02,r06
+        default: r01,r02,r06,m9
         type: string
 permissions:
   contents: read
