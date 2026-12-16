@@ -18,12 +18,13 @@ const pad = n => String(n).padStart(2, "0");
  */
 export function createJournal({ out, target, shoot, check = () => {}, limits = {}, log = console.log, now = Date.now }) {
   mkdirSync(join(out, "shots"), { recursive: true });
-  const steps = [], expected = [];
+  const steps = [], expected = [], measured = [];
   let current = null;
 
   const save = () => {
     writeFileSync(join(out, "journey.json"), JSON.stringify({ target, steps }, null, 1));
     writeFileSync(join(out, "expected.json"), JSON.stringify({ target, steps: expected }, null, 1));
+    writeFileSync(join(out, "measured.json"), JSON.stringify({ target, steps: measured }, null, 1));
   };
   const picture = async (rec, suffix = "") => {
     const file = `shots/${rec.journey}-${pad(rec.n)}-${rec.id}${suffix}.png`;
@@ -31,11 +32,21 @@ export function createJournal({ out, target, shoot, check = () => {}, limits = {
     if (!statSync(join(out, file)).size) throw new Error(`صورةٌ فارغة: ${file}`);
     rec.shots.push(file);
   };
+  /** لقطاتُ حركةٍ من داخل النافذة، بزمن كلٍّ منها. حركةٌ بلا لقطةٍ لم يرها أحد، فهي خطأ. */
+  const film = (rec, name, frames) => {
+    if (!frames.length) throw new Error(`لا لقطةَ لحركة «${name}»`);
+    rec.films = [...(rec.films ?? []), { name, frames: frames.map(({ ms, data }, i) => {
+      const file = `shots/${rec.journey}-${pad(rec.n)}-${rec.id}-${name}-f${pad(i + 1)}.jpg`;
+      writeFileSync(join(out, file), data);
+      return { file, ms };
+    }) }];
+  };
 
   /**
    * @param {string} id معرّفٌ لاتينيٌّ لا يتكرّر في الرحلة.
    * @param {{ goal: string, expect: string }} text غايةُ المستخدم، وما يُنتظر أن يراه (في ملفٍّ منفصل).
-   * @param {(s: { did: Function, shot: Function }) => Promise<unknown>} act ترمي حين تتعذّر الخطوة.
+   * @param {(s: { did: Function, shot: Function, film: Function, measure: Function }) => Promise<unknown>} act ترمي حين تتعذّر الخطوة.
+   *   و`measure(ما يُعرف، كيف يُقاس)` تكتب في measured.json: دليلٌ لمن يراجع. وقياسٌ تعذّر يُكتب سببُه في `error` ولا يُفشل الخطوة.
    */
   async function step(id, { goal, expect }, act) {
     if (!current) throw new Error(`خطوةٌ خارج رحلة: ${id}`);
@@ -52,7 +63,14 @@ export function createJournal({ out, target, shoot, check = () => {}, limits = {
       let extra = 0;
       const why = [];
       try {
-        await act({ did: s => rec.did.push(s), shot: () => picture(rec, `-${++extra}`) });
+        await act({
+          did: s => rec.did.push(s), shot: () => picture(rec, `-${++extra}`), film: (name, frames) => film(rec, name, frames),
+          measure: async (what, read) => {
+            const row = { journey: rec.journey, n: rec.n, id, shot: extra, ...what };
+            measured.push(row);
+            try { Object.assign(row, await read?.()); } catch (e) { row.error = String(e?.message || e); }
+          },
+        });
         await check();
       } catch (e) { why.push(String(e?.message || e)); }
       // خطوةٌ بلا صورةٍ لا يراها من يراجع الصور، فتعذُّرُ التصوير فشلٌ لا تحذير.
