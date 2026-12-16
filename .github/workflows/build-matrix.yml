@@ -137,6 +137,10 @@ jobs:
       - name: ترويسةُ User-Agent بالاسم اللاتينيّ
         run: python tests/static/test_ascii_user_agent.py
 
+      # ‏[BR-13] واجهةُ التحديث تسمّي المنتجَ «محراب»: المرقِّعُ على شجرة VSCodium من اللقطة لكلّ نظام.
+      - name: اسمُ المنتج في واجهة التحديث
+        run: python tests/static/test_update_name.py
+
       # ‏[BR-05] مرقِّعُ روابط السياسة: العددُ الزائدُ والناقصُ يُفشِل، وانجرافُ الرابط يُفشِل، والتكرارُ لا يغيّر.
       - name: روابطُ ملفّات السياسة
         run: python tests/static/test_policy_links.py
@@ -229,6 +233,7 @@ jobs:
           python tests/static/test_thirdparty_bins.py
           python tests/static/test_welcome_announcements.py
           python tests/static/test_ascii_user_agent.py
+          python tests/static/test_update_name.py
           python tests/static/test_policy_links.py
           python tests/static/test_sh_blocks.py
           python tests/static/test_urls.py
