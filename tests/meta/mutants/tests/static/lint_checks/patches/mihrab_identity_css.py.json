@@ -20,6 +20,16 @@
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css"
   },
   {
+    "id": "tst04-identity-owned-and-upstream",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_identity_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css",
+    "file": "patches/manifest.py",
+    "old": "IDENTITY_CLASSES = (\"mihrab-welcome-mark\", \"mihrab-welcome-pattern\", \"mihrab-welcome-lede\")",
+    "new": "IDENTITY_CLASSES = (\"mihrab-welcome-mark\", \"mihrab-welcome-pattern\", \"mihrab-welcome-lede\", \"chat-working-logo-no-icon\")",
+    "expect": "«chat-working-logo-no-icon» مملوكٌ ومنبعيٌّ معًا",
+    "why": "[VA-05] صنفٌ في الجدولين معًا يُقبَل مملوكًا: قواعدُه في ورقة الهويّة تتخطّى شرطَ المنبعيّ الضيّق، ويكفي حذفُه من IDENTITY_UPSTREAM_TARGETS ليسقط عقدُ L1 عنه فتخمد قاعدتُه بصمت إن أعاد المنبعُ تسميتَه؛ والصنفُ المملوك يحقنه محراب (‏patch_welcome_rtl.py) فيلبس عنصرُنا أنماطَ عنصر المنبع الذي يحمل الاسمَ نفسَه."
+  },
+  {
     "id": "identity-css-nesting",
     "file": "patches/mihrab-identity.css",
     "old": ".chat-working-logo.chat-working-logo-no-icon > .chat-working-logo-face {\n\tdisplay: none;\n}\n",

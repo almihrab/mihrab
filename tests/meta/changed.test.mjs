@@ -139,7 +139,7 @@ test("specAt: ملفٌّ لكلّ حارس، أو mutants.json القديم، و
 
 test("changedPaths على مستودعٍ حقيقيّ: نقطةُ التفرّع، والمودَعُ وغيرُه، والنقلُ، والعربيّ، وغيرُ المتتبَّع", () => {
   const root = mkdtempSync(join(tmpdir(), "changed-git-"));
-  // ‏git معزولٌ عن إعداد من يشغّل الاختبار (كـ`_GIT_ISOLATED` في lint_checks/apply_plan.py): توقيعٌ عامّ
+  // ‏git معزولٌ عن إعداد من يشغّل الاختبار (كـ`_GIT_ISOLATED` في lint_checks/_apply.py): توقيعٌ عامّ
   // ينتظر عبارةَ المرور فيعلق الاختبار، وGIT_DIR موروثٌ من خطّافٍ يوجّه الإيداعَ إلى المستودع الحقيقيّ. ومهلة.
   const devNull = process.platform === "win32" ? "nul" : "/dev/null"; // ‏لا os.devNull لـnode على Windows: git يرفضه
   // كلُّ `GIT_*` يسقط (‏GIT_DIR، وGIT_CONFIG_PARAMETERS من `git -c … rebase --exec`، وGIT_CONFIG_KEY_*…) ثمّ يُضبط ما نريد.

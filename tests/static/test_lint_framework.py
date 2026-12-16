@@ -884,7 +884,10 @@ def main():
     cases.append(("‏`--where` بمسارٍ فيه شرطةٌ قصيرة (‏`mihrab-icons`) يجد فحوصَ مجلّد المرآة (‏mihrab_icons) بلا تصريح",
                   rc_mirror == 0 and lines_mirror and all("extensions/mihrab_icons/" in x for x in lines_mirror)))
     rc_new, _l, err_new = where("Extensions/mihrab-themes/tokens")
-    rc_near, _l, err_near = where_bare("patches/manifest.py")
+    # ‏ملفٌّ في المستودع لا فحصَ موضوعُه، ولو قرأه غيرُه (‏patches/manifest.py صار له فحصٌ في مرآته في TST-04 6ب-2). وشرطُ
+    # «مجلّدُ المسار أوّلًا» يقوم على فحصٍ واحدٍ يذكر assets/branding في عنوانه (‏`_manifest_homes` في
+    # lint_checks/manifest.py): إن تغيّر عنوانُه فاختر مسارًا آخرَ يذكر مجلّدَه فحصٌ قريب.
+    rc_near, _l, err_near = where_bare("assets/branding/manifest.py")
     cases.append(("‏`--where` بمسارٍ لا فحصَ له يعرض أوّلًا فحوصًا تذكر اسمَ ملفّه",
                   rc_near == 1 and "فحوصٌ قريبةٌ تذكر «manifest»" in err_near
                   and "tests/static/lint_checks/manifest.py:" in err_near
@@ -892,7 +895,7 @@ def main():
     shown = [x for x in err_near.splitlines() if x.startswith("  tests/static/") and ".py:" in x]
     cases.append(("‏`--where`: الفحوصُ القريبة خمسةٌ وحدها، وما يذكر مجلّدَ المسار أوّلًا، والباقي بعددِه",
                   len(shown) == lp.NEAR_SHOWN and "غيرُها: --where manifest" in err_near
-                  and "patches" in lp._where_key(shown[0])))
+                  and "assets/branding" in lp._where_key(shown[0])))
     _r, _l, err_in = where_bare("tests/static/lint_checks/core.py")
     _r, _l, err_short = where_bare("extensions/mihrab-icons/icons/ab.svg")
     cases.append(("‏`--where`: لا فحوصَ قريبةً لمسارٍ مرفوض، ولا لاسمٍ أقصرَ من ثلاثة أحرف",

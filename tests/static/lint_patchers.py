@@ -8452,7 +8452,7 @@ def _glossary_gap_with_langpack_measured():
         + " [GLS-02]")
 
 
-# ‏[APPLY-01] رُقَعُ النواة تُطبَّق عاديًّا قبل --3way: يقيسه المنفِّذ سلوكًا في lint_checks/apply_plan.py (‏_core_patches_apply_plain_first).
+# ‏[APPLY-01] رُقَعُ النواة تُطبَّق عاديًّا قبل --3way: يقيسه المنفِّذ سلوكًا في lint_checks/patches/apply.py (‏_core_patches_apply_plain_first).
 
 
 @check("ملاحظاتُ الإصدار: العقدُ الخماسيّ [RN-01]")
