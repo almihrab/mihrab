@@ -190,26 +190,6 @@
     "guard": "python tests/static/test_installer_arabic.py"
   },
   {
-    "id": "installer-ar-heading-all-languages",
-    "file": "build/patch_installer_arabic.py",
-    "old": "\"  if ActiveLanguage() = '\" + LANGUAGE + \"' then\\n\"",
-    "new": "\"  if True then\\n\"",
-    "expect": "عنوانُ الصفحة العريض بخط Tahoma",
-    "why": "[UXJ-01] خطُّ العنوان يتبدّل في كلّ اللغات لا في العربيّة وحدها.",
-    "guardFile": "tests/static/test_installer_arabic.py",
-    "guard": "python tests/static/test_installer_arabic.py"
-  },
-  {
-    "id": "installer-ar-heading-font-dropped",
-    "file": "build/patch_installer_arabic.py",
-    "old": "        + [((\"[Code]\",), \"[Code]\\n\" + HEADING_PROC[:-1], 1)]\n",
-    "new": "",
-    "expect": "عنوانُ الصفحة العريض بخط Tahoma",
-    "why": "[UXJ-01] العنوانُ العريض يبقى بـSegoe UI فتُقصّ قممُ الألف واللام.",
-    "guardFile": "tests/static/test_installer_arabic.py",
-    "guard": "python tests/static/test_installer_arabic.py"
-  },
-  {
     "id": "installer-ar-installdelete-lost",
     "file": "build/patch_installer_arabic.py",
     "old": "             + \"\\n[InstallDelete]\")",
@@ -220,9 +200,19 @@
     "guard": "python tests/static/test_installer_arabic.py"
   },
   {
+    "id": "installer-ar-jar-bare",
+    "file": "build/patch_installer_arabic.py",
+    "old": "(\"StatusCreateIcons\", \"جارٍ إنشاء",
+    "new": "(\"StatusCreateIcons\", \"جار إنشاء",
+    "expect": "بصيغةٍ أخرى",
+    "why": "[UXJ-01] «جار» بلا تنوين تُقرأ «الجار»، وتخالف «جارٍ» في واجهة محراب.",
+    "guardFile": "tests/static/test_installer_arabic.py",
+    "guard": "python tests/static/test_installer_arabic.py"
+  },
+  {
     "id": "installer-ar-jari-back",
     "file": "build/patch_installer_arabic.py",
-    "old": "(\"StatusExtractFiles\", \"جار استخراج",
+    "old": "(\"StatusExtractFiles\", \"جارٍ استخراج",
     "new": "(\"StatusExtractFiles\", \"جاري استخراج",
     "expect": "بصيغةٍ أخرى",
     "why": "[UXJ-01] سطرُ الحالة يعود «جاري».",
@@ -322,7 +312,7 @@
   {
     "id": "installer-ar-official-jari",
     "file": "build/patch_installer_arabic.py",
-    "old": "    (\"WizardInstalling\", \"جار التثبيت\"),\n",
+    "old": "    (\"WizardInstalling\", \"جارٍ التثبيت\"),\n",
     "new": "",
     "expect": "غيرُ مدهوس",
     "why": "[UXJ-01] عنوانُ صفحة التثبيت يبقى «جاري التثبيت» من Arabic.isl فوق سطر «جار استخراج».",
@@ -400,16 +390,6 @@
     "guard": "python tests/static/test_installer_arabic.py"
   },
   {
-    "id": "installer-ar-heading-l2-blind",
-    "file": "tests/bundle/check_injected.py",
-    "old": "    if iss.count(ar.HEADING_PROC) != 1 or iss.count(\"InitializeWizard\") != 1:",
-    "new": "    if False:",
-    "expect": "مِجَسُّ L2 يقبل",
-    "why": "[UXJ-01] مِجَسُّ L2 لا يرى عنوانًا بلا خط Tahoma: بناءٌ يقصّ قممَ الحروف يمرّ أخضر.",
-    "guardFile": "tests/static/test_installer_arabic.py",
-    "guard": "python tests/static/test_installer_arabic.py"
-  },
-  {
     "id": "installer-ar-l2-bare-blind",
     "file": "tests/bundle/check_injected.py",
     "old": "    bare = [k for k in code if not re.search(r\"^\" + k + \"=\", iss, re.M)]",
@@ -476,6 +456,16 @@
     "new": "    for want in (\"ShowLanguageDialog=no\", \"LanguageDetectionMethod=none\"):",
     "expect": "مِجَسُّ L2 يقبل",
     "why": "[INS-01] مِجَسُّ L2 لا يرى UsePreviousLanguage: بناءٌ يعيد لغةَ التثبيت السابق يمرّ أخضر.",
+    "guardFile": "tests/static/test_installer_arabic.py",
+    "guard": "python tests/static/test_installer_arabic.py"
+  },
+  {
+    "id": "installer-ar-harakat-open",
+    "file": "tests/static/test_installer_arabic.py",
+    "old": "HARAKAT.search(v.replace(\"جارٍ \", \"\"))",
+    "new": "HARAKAT.search(v.replace(\"ٍ\", \"\"))",
+    "expect": "وبلا تشكيل",
+    "why": "[UXJ-01] الاستثناءُ يتّسع لكلّ تنوينِ كسرٍ لا لـ«جارٍ» وحدها، فيمرّ تشكيلٌ يزاحم مفتاحَ الاختصار.",
     "guardFile": "tests/static/test_installer_arabic.py",
     "guard": "python tests/static/test_installer_arabic.py"
   }

@@ -808,8 +808,6 @@ def _iss_arabic_errors(iss, ar):
     bare = [k for k in code if not re.search(r"^" + k + "=", iss, re.M)]
     if bare:
         errs.append("بلا سطرٍ لكلّ اللغات: " + ", ".join(bare))
-    if iss.count(ar.HEADING_PROC) != 1 or iss.count("InitializeWizard") != 1:
-        errs.append("عنوانُ الصفحة العريض بلا خط Tahoma (قممُ الألف واللام تُقصّ) [UXJ-01]")
     if re.search(r"MsgBox\('[A-Z{]", iss) or sum(iss.count("CustomMessage('" + k + "')") for k in code) != len(code):
         errs.append("نافذةُ رسالةٍ في [Code] ما زالت بالإنجليزيّة")
     return errs

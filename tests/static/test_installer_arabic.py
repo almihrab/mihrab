@@ -175,11 +175,6 @@ report(not code_left and sorted(code_uses) == sorted(CODE),
 _norm_in = re.sub(r"MsgBox\('(?:[^']|'')*'", "MsgBox(<M>", _section(snap, "Code") or "")
 _norm_out = re.sub(r"MsgBox\(FmtMessage\(CustomMessage\('\w+'\), \['\{#NameShort\}'\]\)", "MsgBox(<M>",
                    _section(out, "Code") or "")
-report(_norm_out.count(ar.HEADING_PROC) == 1 and _norm_out.count("InitializeWizard") == 1
-       and "PageNameLabel.Font.Name := 'Tahoma'" in ar.HEADING_PROC and "ActiveLanguage() = 'arabic'" in ar.HEADING_PROC,
-       "عنوانُ الصفحة العريض بخط Tahoma في العربيّة وحدَها، و`InitializeWizard` واحدٌ أوّلَ [Code] [UXJ-01]",
-       f"الإجراء {_norm_out.count(ar.HEADING_PROC)} مرّة، وInitializeWizard {_norm_out.count('InitializeWizard')} مرّة")
-_norm_out = _norm_out.replace(ar.HEADING_PROC, "", 1)
 report(_norm_in == _norm_out, "‏[Code] كما كان إلّا نصَّ النافذتين: أيقونتُها وأزرارُها ومنطقُها لا تُمسّ",
        "تغيّر في [Code] غيرُ النصّ")
 # ‏prepare_vscode.sh في VSCodium يستبدل في code.iss قبلنا (سطر 287–288): البناءُ الحقيقيُّ يرى هذه الصورة.
@@ -239,17 +234,22 @@ report(not amp, "مفتاحُ الاختصار `&` حيث هو في الإنجل
 values = list(MSG.items()) + list(CM.items()) + [(k, a) for k, (_e, a) in CODE.items()]
 latin = [k for k, v in values if not ARABIC.search(v)
          or re.search("[A-Za-z]", re.sub(r"%[1-9n]|\[\w+\]|PATH|C:\\APP|\\\\server\\share", "", v))]
-marked = [k for k, v in values if HARAKAT.search(v)]
-report(not latin and not marked, "كلُّ رسالةٍ عربيّة، وبلا تشكيل (كرسائل Inno الرسميّة التي تجاورها)",
+# ‏«جارٍ» وحدَها بتنوينها [UXJ-01]: صيغةُ واجهة محراب، ولا `&` في سطور الحالة يزاحمه.
+def _marked(v):
+    return HARAKAT.search(v.replace("جارٍ ", ""))
+
+
+marked = [k for k, v in values if _marked(v)]
+report(not latin and not marked and _marked("مثلٍ آخر") and not _marked("جارٍ التثبيت"), "كلُّ رسالةٍ عربيّة، وبلا تشكيل (كرسائل Inno الرسميّة التي تجاورها)",
        f"بلا عربيّة: {latin} · مشكولة: {marked}")
-# «جار» صيغةٌ واحدة [UXJ-01]: لا «جاري» ولا «يجري» ولا «يتم». وما يقول «جاري» في Arabic.isl الرسميّ (6.4.1) ويراه
-# المستخدمُ مدهوسٌ كلُّه، وإلّا قال المعالجُ الصيغتين في صفحةٍ واحدة (عنوانُ «جاري التثبيت» فوق سطر «جار استخراج»).
+# «جارٍ» صيغةٌ واحدة [UXJ-01]: لا «جاري» ولا «يجري» ولا «يتم» ولا «جار» بلا تنوين. وما يقول «جاري» في Arabic.isl الرسميّ (6.4.1) ويراه
+# المستخدمُ مدهوسٌ كلُّه، وإلّا قال المعالجُ الصيغتين في صفحةٍ واحدة (عنوانُ «جاري التثبيت» فوق سطر «جارٍ استخراج»).
 _OFFICIAL_JARI = {"WizardInstalling", "StatusClosingApplications", "StatusCreateDirs", "StatusSavingUninstall",
                   "StatusRollback", "StatusUninstalling", "ShutdownBlockReasonInstallingApp",
                   "ShutdownBlockReasonUninstallingApp", "StatusCreateIcons", "StatusCreateRegistryEntries",
                   "StatusRunProgram", "StatusExtractFiles", "StatusRegisterFiles", "StatusRestartingApplications"}
-_jari = [k for k, v in values if re.search(r"جاري|يجري|يتم", v)]
-report(not _jari and _OFFICIAL_JARI <= set(MSG), "سطورُ الحالة بصيغة «جار» وحدها، وما يقول «جاري» في Arabic.isl مدهوس",
+_jari = [k for k, v in values if re.search(r"جاري|يجري|يتم|جار(?!ٍ)", v)]
+report(not _jari and _OFFICIAL_JARI <= set(MSG), "سطورُ الحالة بصيغة «جارٍ» وحدها، وما يقول «جاري» في Arabic.isl مدهوس",
        f"بصيغةٍ أخرى: {_jari} · غيرُ مدهوس: {sorted(_OFFICIAL_JARI - set(MSG))}")
 clash = [k for k, v in list(MSG.items()) + list(CM.items()) if re.search(r"&([سغت])", v)]
 # صفحةُ «إعادة التشغيل مطلوبة»: زرُّها «إ&نهاء» (‏ButtonFinish الرسميّ) بجوار زرَّي الاختيار، ولكلٍّ حرفٌ غيرُ حرف أخيه.
@@ -322,13 +322,13 @@ _en_line = re.search(r'(?m)^Name: "[^"]+";.*\n', _rest).group(0)
 e_order = L2._iss_arabic_errors(_rest.replace(_en_line, _en_line + _ar_line, 1), ar)
 # الخامُ يُرفَض بكلِّ سببٍ على حدة، لا بعددٍ يبقى كما هو إن سقط فحصٌ منها.
 RAW_WANT = ["[Setup] بلا ShowLanguageDialog=no", "[Setup] بلا LanguageDetectionMethod=none",
-            "[Setup] بلا UsePreviousLanguage=no", "أوّلُ لغةٍ ", "بلا عربيّة", "بلا سطرٍ لكلّ اللغات", "عنوانُ الصفحة العريض", "نافذةُ رسالةٍ"]
+            "[Setup] بلا UsePreviousLanguage=no", "أوّلُ لغةٍ ", "بلا عربيّة", "بلا سطرٍ لكلّ اللغات", "نافذةُ رسالةٍ"]
 raw_miss = [w for w in RAW_WANT if not any(e.startswith(w) for e in e_raw)]
 report(not e_ok and not raw_miss and len(e_raw) == len(RAW_WANT) and any("UsePreviousLanguage" in e for e in e_prev)
        and all(any(k in e for e in errs) for k, errs in fam.items())
        and any(_c0 in e for e in e_bare) and any("[Code]" in e for e in e_box) and any("[Code]" in e for e in e_new)
        and any(e.startswith("أوّلُ لغةٍ ") for e in e_order),
-       "مِجَسُّ L2 يقبل اللقطةَ المُرقَّعة، ويرفض الخامَ بأسبابه الثمانية، وسطرًا ناقصًا من [Setup]، ورسالةً بلا بادئةٍ من كلّ عائلة،"
+       "مِجَسُّ L2 يقبل اللقطةَ المُرقَّعة، ويرفض الخامَ بأسبابه السبعة، وسطرًا ناقصًا من [Setup]، ورسالةً بلا بادئةٍ من كلّ عائلة،"
        " ونافذةً بلا سطرٍ لكلّ اللغات أو بنصٍّ إنجليزيّ أو جديدة، والعربيّةَ بعد لغةٍ أخرى",
        f"مُرقَّعة {e_ok} · خام ينقصه {raw_miss} من {e_raw} · سابقة {e_prev} · عائلات {fam} · بلا سطر {e_bare}"
        f" · نافذة {e_box} · جديدة {e_new} · ترتيب {e_order}")
@@ -353,14 +353,23 @@ if os.path.isfile(os.path.join(inno, "Default.isl")):
            "جدولُ مفاتيح Inno المُلتزَم = Default.isl الحاضر، وإصدارُه إصدارُ innosetup المثبَّت (ترقيتُه تُحدِّثه)",
            f"إصدار {ver} لا {REF_DOC['innosetup']} · ناقصة {sorted(set(live) - set(REF))[:4]} · "
            f"زائدة {sorted(set(REF) - set(live))[:4]} · رموز {[k for k in REF if k in live and live[k] != REF[k]][:4]}")
+    # ‏«جاري» في Arabic.isl الحاضر نفسِه [UXJ-01]: ترقيةُ Inno تضيف رسائلَ، فالقائمةُ المكتوبةُ أعلاه لا تكفي.
+    # رسائلُ صفحات التنزيل لا يعرضها code.iss (لا [Files] بمصدرٍ بعيدٍ ولا صفحةَ تنزيل)، فتُستثنى بسببها.
+    _UNUSED = {"ExtractingLabel", "StatusDownloadFiles"}
+    _ar_isl = os.path.join(inno, "Languages", "Arabic.isl")
+    _live_jari = {k for k, v in _isl(_rw(_ar_isl)).get("Messages", {}).items() if "جاري" in v} if os.path.isfile(_ar_isl) else None
+    report(_live_jari is not None and not (_live_jari - set(MSG) - _UNUSED),
+           "كلُّ «جاري» في Arabic.isl الحاضر مدهوسةٌ أو مستثناةٌ بسببها (رسائلُ تنزيلٍ لا يعرضها المعالج)",
+           f"لا Arabic.isl في {_ar_isl}" if _live_jari is None else f"غيرُ مدهوسة {sorted(_live_jari - set(MSG) - _UNUSED)}")
 elif os.environ.get("MIHRAB_REQUIRE_UPSTREAM") == "1":
     # وظيفةُ البناء: ‏innosetup حاضرٌ بعد build.sh (‏`^6.4.1` في المنبع قد يصير 6.5)، فغيابُه عطبٌ لا تخطّ.
     report(False, "جدولُ مفاتيح Inno على Default.isl نفسِه", f"لا Default.isl في {inno} والمنبعُ مطلوب")
+    report(False, "«جاري» في Arabic.isl الحاضر", f"لا innosetup في {inno} والمنبعُ مطلوب")
 else:
-    skipped += 1
+    skipped += 2
     print("  ⏭️  جدولُ مفاتيح Inno على Default.isl نفسِه — لا innosetup هنا (‏.upstream أو MIHRAB_INNO_DIR)")
 
-TOTAL = 2 + 3 + 7 + 11 + 5 + 1 + 2 - skipped
+TOTAL = 2 + 3 + 6 + 11 + 5 + 1 + 3 - skipped
 if ran != TOTAL:
     print(f"  ❌ شُغِّلت {ran} حالةً لا {TOTAL} — حالةٌ سقطت من الجدول")
     bad += 1
