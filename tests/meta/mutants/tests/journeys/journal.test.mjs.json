@@ -10,6 +10,26 @@
     "why": "أُعيدت صياغةُ الخبر فلا تقرؤه الرحلةُ ولا ترى خبرًا كاذبًا. [UXJ-01]"
   },
   {
+    "id": "journeys-hover-moved-away",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/app.mjs",
+    "old": "if (this.menuOpen || this.hovering) return;",
+    "new": "if (this.menuOpen) return;",
+    "expect": "سليمةُ الصياغة",
+    "why": "المؤشّرُ يُبعَد قبل الصورة، فلا تلميحَ فيها. [UXJ-01]"
+  },
+  {
+    "id": "journeys-measure-absent-clean",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/app.mjs",
+    "old": "groups.length ? groups.flatMap(g => overlaps(g)) : null",
+    "new": "groups.flatMap(g => overlaps(g))",
+    "expect": "ما لم يوجد لم يُقَس",
+    "why": "محدِّدٌ قديمٌ يُكتب «لا تراكب». [UXJ-01]"
+  },
+  {
     "id": "journeys-overlap-blind",
     "guardFile": "tests/journeys/journal.test.mjs",
     "guard": "node --test tests/journeys/journal.test.mjs",
@@ -200,6 +220,16 @@
     "why": "يُقاس التراكبُ ولا يُكتب، فيظنّ من يراجع أنّ الحقولَ سليمة. [UXJ-01]"
   },
   {
+    "id": "journeys-measure-throws",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/journal.mjs",
+    "old": "catch (e) { row.error = String(e?.message || e); }",
+    "new": "finally {}",
+    "expect": "قياسٌ تعذّر",
+    "why": "مهلةُ قياسٍ تُفشل خطوةً نجحت. [UXJ-01]"
+  },
+  {
     "id": "journeys-shot-failure-passes",
     "guardFile": "tests/journeys/journal.test.mjs",
     "guard": "node --test tests/journeys/journal.test.mjs",
@@ -248,6 +278,26 @@
     "new": "code: 0",
     "expect": "حكمُ التشغيلة",
     "why": "الأخطاءُ تُطبع والوظيفةُ خضراء. [UXJ-01]"
+  },
+  {
+    "id": "journeys-resize-unchecked",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/m9-interaction.mjs",
+    "old": "if (grew < 80) throw",
+    "new": "if (0) throw",
+    "expect": "سليمةُ الصياغة",
+    "why": "شريطٌ لا يتّسع مع السحب ينجح. [UXJ-01]"
+  },
+  {
+    "id": "journeys-typed-unchecked",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/m9-interaction.mjs",
+    "old": "(await app.focused(field))?.includes(\"English words\")",
+    "new": "true",
+    "expect": "سليمةُ الصياغة",
+    "why": "حقلٌ لا يقبل الكتابةَ ينجح. [UXJ-01]"
   },
   {
     "id": "journeys-offer-any-installed",

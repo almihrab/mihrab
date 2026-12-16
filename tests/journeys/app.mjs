@@ -19,7 +19,7 @@ const args = (sel, text, exact = false) => `${JSON.stringify(sel)}, ${JSON.strin
 /**
  * ما تقاطع من النصوص والأيقونات ⇒ ‏`["«البحث» × codicon-filter (16×18)"]`. وحافّتان تتلامسان ليستا تقاطعًا.
  * تُحقن في الصفحة بنصّها، فلا تستعمل شيئًا من خارجها.
- * @param {{ name: string, box: number[], of: number[] }[]} items ‏`box` ‏[x1, y1, x2, y2]، و`of` العناصرُ التي تحويه: الأيقونةُ لا تتقاطع مع ما بداخلها.
+ * @param {{ name: string, box: number[], id: number, of: number[] }[]} items ‏`box` ‏[x1, y1, x2, y2]، و`id` رقمُ عنصره، و`of` أرقامُ ما يحويه: الأيقونةُ لا تتقاطع مع ما بداخلها.
  */
 export function overlaps(items, slack = 2) {
   const found = [];
@@ -29,6 +29,13 @@ export function overlaps(items, slack = 2) {
   }
   return found;
 }
+
+/** حكمُ القياس. جذرٌ لم يوجد لم يُقَس ⇒ ‏`overlaps: null`، لا قائمةٌ فارغة تُقرأ «سليم». تُحقن مثلَ `overlaps` وتستعملها. */
+export function measuredIn(groups) {
+  return { items: groups.reduce((n, g) => n + g.length, 0), overlaps: groups.length ? groups.flatMap(g => overlaps(g)) : null };
+}
+/** ما يُسأل عنه المتصفّحُ لقياس التراكب داخل كلّ ما يطابق `root`. */
+export const collisionsIn = root => ask(`${BOXES} ${overlaps} ${measuredIn} return measuredIn(find(${args(root)}).map(boxes));`);
 
 /** لقطاتٌ متباعدةٌ بالتساوي، فيها الأولى والأخيرة. */
 export function spread(frames, n) {
@@ -50,7 +57,14 @@ const BOXES = `const boxes = root => {
   const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let t; (t = walk.nextNode());) {
     if (!clean(t.data)) continue;
-    const r = document.createRange(); r.selectNodeContents(t); add("«" + clean(t.data).slice(0, 40) + "»", r.getBoundingClientRect(), t.parentElement);
+    const r = document.createRange(), lines = []; r.selectNodeContents(t);
+    // نصٌّ ملتفٌّ يُقاس سطرًا سطرًا: فراغُ آخر السطر ليس نصًّا. والسطرُ الواحدُ قطعٌ حين يختلط فيه الاتّجاهان.
+    for (const q of r.getClientRects()) {
+      const l = lines.find(l => Math.min(l.bottom, q.bottom) - Math.max(l.top, q.top) > q.height / 2);
+      if (l) { l.left = Math.min(l.left, q.left); l.right = Math.max(l.right, q.right); l.top = Math.min(l.top, q.top); l.bottom = Math.max(l.bottom, q.bottom); }
+      else lines.push({ left: q.left, right: q.right, top: q.top, bottom: q.bottom });
+    }
+    for (const l of lines) add("«" + clean(t.data).slice(0, 40) + "»", l, t.parentElement);
   }
   for (const e of root.querySelectorAll("[class*='codicon-'], img, svg")) add([...e.classList].find(c => c.startsWith("codicon-")) ?? e.tagName.toLowerCase(), e.getBoundingClientRect(), e);
   // نصُّ الحقل ليس في DOM: يُقاس بخطّه ويوضع حيث يبدأ.
@@ -125,23 +139,25 @@ export class App {
     await sleep(250);
   }
   /** النصوصُ والأيقوناتُ المتقاطعةُ داخل كلّ ما يطابق `root`. قراءةٌ لا تغيّر شيئًا. */
-  collisions(root) {
-    return this.cdp.evaluate(ask(`${BOXES} const overlaps = ${overlaps}; return find(${args(root)}).flatMap(r => overlaps(boxes(r)))`));
-  }
+  collisions(root) { return this.cdp.evaluate(collisionsIn(root)); }
   /** مراكزُ كلّ ما يطابق، بأسمائها. */
   places(sel) {
-    return this.cdp.evaluate(ask(`return find(${args(sel)}).map(e => { const r = e.getBoundingClientRect(); return { name: clean(e.getAttribute("aria-label") || e.textContent).slice(0, 60), x: r.x + r.width / 2, y: r.y + r.height / 2, box: [r.left, r.top, r.right, r.bottom].map(Math.round) }; })`));
+    return this.cdp.evaluate(ask(`return find(${args(sel)}).map(e => { const r = e.getBoundingClientRect(); return { name: clean(e.getAttribute("aria-label") || e.textContent || e.querySelector("[aria-label]")?.getAttribute("aria-label")).slice(0, 60), x: r.x + r.width / 2, y: r.y + r.height / 2, box: [r.left, r.top, r.right, r.bottom].map(Math.round) }; })`));
   }
-  /**
-   * يقف بالمؤشّر على الموضع حتى يظهر ما يظهر، ويبقى عليه في الصورة ⇒ التلميحُ ونصُّه: أخارجٌ عن النافذة؟ أيغطّي ما تحته؟
-   * يُبعَد المؤشّرُ أوّلًا، فكلُّ تلميحٍ يبدأ من جديد.
-   */
-  async hover({ x, y, box }) {
+  /** يقف بالمؤشّر على الموضع حتى يظهر ما يظهر، ويبقى عليه في الصورة. يُبعَد أوّلًا، فكلُّ تلميحٍ يبدأ من جديد. */
+  async hover({ x, y }) {
     const move = (x, y) => this.cdp.cmd("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
     this.hovering = false; await this.rest();
     for (const d of [6, 3, 0]) { await move(x + d, y); await sleep(40); }
     this.hovering = true; await sleep(1500);
-    return this.cdp.evaluate(ask(`const t = find(".monaco-hover, .workbench-hover")[0]; if (!t) return { tip: "" };
+  }
+  /**
+   * التلميحُ الظاهر ونصُّه: أخارجٌ عن النافذة؟ أيغطّي ما تحته؟ و`native` نصُّ تلميحٍ يرسمه النظامُ لا محراب (‏`title`):
+   * ليس في الصفحة، فلا يُعرف أظهر ولا أين.
+   */
+  tip({ x, y, box }) {
+    return this.cdp.evaluate(ask(`const t = find(".monaco-hover, .workbench-hover")[0], title = document.elementFromPoint(${x}, ${y})?.closest("[title]")?.title;
+      if (!t) return { tip: "", ...(title ? { native: clean(title).slice(0, 200) } : {}) };
       const r = t.getBoundingClientRect(), b = ${JSON.stringify(box)}, over = (a, b, c, d) => Math.max(0, Math.min(b, d) - Math.max(a, c));
       return { tip: clean(t.textContent).slice(0, 200), box: [r.left, r.top, r.right, r.bottom].map(Math.round),
         outside: r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight, covers: over(r.left, r.right, b[0], b[2]) * over(r.top, r.bottom, b[1], b[3]) > 4 }`));
@@ -154,21 +170,21 @@ export class App {
     for (let i = 1; i <= 12; i++) { await ev("mouseMoved", [from[0] + (to[0] - from[0]) * i / 12, from[1] + (to[1] - from[1]) * i / 12], { buttons: 1 }); await sleep(30); }
     await ev("mouseReleased", to, { clickCount: 1 });
   }
-  /** يصوّر ما ترسمه النافذةُ أثناء `act` وبعده ⇒ لقطاتٌ بزمنها. صورةُ النظام أبطأُ من الحركة، فهذه من داخل النافذة. */
+  /** يصوّر ما ترسمه النافذةُ أثناء `act` وبعده ⇒ لقطاتٌ بزمنها من بدء `act`، والسالبُ قبلَه. صورةُ النظام أبطأُ من الحركة، فهذه من داخل النافذة. */
   async film(act, { after = 900, most = 8 } = {}) {
-    const frames = [], ws = this.cdp.ws, t = Date.now();
+    const frames = [], ws = this.cdp.ws; let t = Date.now();
     const on = e => {
       const m = JSON.parse(e.data);
       if (m.method !== "Page.screencastFrame") return;
-      frames.push({ ms: Date.now() - t, data: Buffer.from(m.params.data, "base64") });
+      frames.push({ at: Date.now(), data: Buffer.from(m.params.data, "base64") });
       this.cdp.cmd("Page.screencastFrameAck", { sessionId: m.params.sessionId }).catch(() => {});
     };
     ws.addEventListener("message", on);
     try {
       await this.cdp.cmd("Page.startScreencast", { format: "jpeg", quality: 80 }); await sleep(300);
-      await act(); await sleep(after);
+      t = Date.now(); await act(); await sleep(after);
     } finally { ws.removeEventListener("message", on); await this.cdp.cmd("Page.stopScreencast").catch(() => {}); }
-    return spread(frames, most);
+    return spread(frames, most).map(({ at, data }) => ({ ms: at - t, data }));
   }
   /** ‏`press("ctrl+s")`؛ و`mod` يصير cmd على ماك وctrl على غيره. */
   async press(combo) {
@@ -194,9 +210,9 @@ export class App {
       await sleep(15);
     }
   }
-  /** ما في الحقل الذي فيه المؤشّر: حقلٌ عاديّ، أو محرّرٌ صغير. */
-  focused() {
-    return this.cdp.evaluate(ask(`const a = document.activeElement; return clean(a?.value || a?.closest(".monaco-editor")?.querySelector(".view-lines")?.textContent)`));
+  /** ما في الحقل `sel` والمؤشّرُ فيه: حقلٌ عاديّ، أو محرّرٌ صغير. وإن كان المؤشّرُ في غيره فلا شيء. */
+  focused(sel) {
+    return this.cdp.evaluate(ask(`const a = document.activeElement; if (!find(${args(sel)}).some(e => e.contains(a))) return ""; return clean(a?.value || a?.closest(".monaco-editor")?.querySelector(".view-lines")?.textContent)`));
   }
   /** نصُّ المحرّر المعروض سطرًا سطرًا، بترتيب موضعه لا بترتيبه في DOM. */
   editorText() {

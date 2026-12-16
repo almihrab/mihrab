@@ -1,5 +1,5 @@
 // مشغّلُ رحلات المستخدم [UXJ-01]. يُشغَّل على عدّاءٍ يُرمى بعده، لا على جهاز مطوّر: يثبّت محرابًا ويحرّك الفأرة.
-//   node tests/journeys/run.mjs --target win-x64-setup --installer <ملفّ> --out out [--journeys r01,r02,r06]
+//   node tests/journeys/run.mjs --target win-x64-setup --installer <ملفّ> --out out [--journeys r01,r02,r06,m9]
 import { createHash } from "node:crypto";
 import { createReadStream, existsSync, readdirSync, writeFileSync } from "node:fs";
 import { release } from "node:os";
