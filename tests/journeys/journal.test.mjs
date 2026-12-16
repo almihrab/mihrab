@@ -113,7 +113,7 @@ test("ملفّاتُ الرحلات والمشغّلُ سليمةُ الصياغ
   const src = readFileSync(join(HERE, "run.mjs"), "utf8");
   for (const line of ["process.exit(code);", "check: () => desktop.app?.noErrors()", "await desktop.app?.rest().catch(() => {}); desktop.shot(f);"]) assert.ok(src.includes(line), `run.mjs بلا «${line}»`);
   // شروطُ m9 التي تجعل الأحمرَ أحمر، وبقاءُ المؤشّر في صورته: لو سقطت نجح المسحُ ولم يرَ شيئًا.
-  for (const [file, line] of [["run.mjs", "JOURNEYS = { r01, r02, r06, m9 }"], ["app.mjs", "if (this.menuOpen || this.hovering) return;"],
+  for (const [file, line] of [["run.mjs", "JOURNEYS = { r01, r02, r06, m9 }"], ["app.mjs", "if (this.menuOpen || this.hovering) return;"], ["app.mjs", 'some(e => e.contains(a))) return ""'],
     ["m9-interaction.mjs", 'await until("النصّ الطويل في الحقل", async () => (await app.focused(field))?.includes("English words"), 5000)'], ["m9-interaction.mjs", "if (grew < 80) throw"]])
     assert.ok(readFileSync(join(HERE, file), "utf8").includes(line), `${file} بلا «${line}»`);
 });

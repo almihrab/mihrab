@@ -19,7 +19,7 @@ const args = (sel, text, exact = false) => `${JSON.stringify(sel)}, ${JSON.strin
 /**
  * ما تقاطع من النصوص والأيقونات ⇒ ‏`["«البحث» × codicon-filter (16×18)"]`. وحافّتان تتلامسان ليستا تقاطعًا.
  * تُحقن في الصفحة بنصّها، فلا تستعمل شيئًا من خارجها.
- * @param {{ name: string, box: number[], id: number, of: number[] }[]} items ‏`box` ‏[x1, y1, x2, y2]، و`id` رقمُ عنصره، و`of` أرقامُ ما يحويه: الأيقونةُ لا تتقاطع مع ما بداخلها.
+ * @param {{ name: string, box: number[], id: number, of: number[] }[]} items ‏`box` ‏[x1, y1, x2, y2]، و`id` رقمُ عنصره، و`of` أرقامُ العناصر التي تحويه وهو منها: الأيقونةُ لا تتقاطع مع ما بداخلها.
  */
 export function overlaps(items, slack = 2) {
   const found = [];
