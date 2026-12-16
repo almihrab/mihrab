@@ -300,6 +300,16 @@
     "why": "حقلٌ لا يقبل الكتابةَ ينجح. [UXJ-01]"
   },
   {
+    "id": "journeys-answer-greedy",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/r02-first-open.mjs",
+    "old": "محرابك محدث \\([^)]*\\)|",
+    "new": "محرابك محدث.*|",
+    "expect": "والسجلُّ يأخذ الجملةَ وحدها",
+    "why": "سطرُ السجلّ يحمل أنماطَ CSS من مركز الإشعارات مع الجواب. [UXJ-01]"
+  },
+  {
     "id": "journeys-offer-any-installed",
     "guardFile": "tests/journeys/journal.test.mjs",
     "guard": "node --test tests/journeys/journal.test.mjs",
@@ -334,8 +344,8 @@
     "guardFile": "tests/journeys/journal.test.mjs",
     "guard": "node --test tests/journeys/journal.test.mjs",
     "file": "tests/journeys/r02-first-open.mjs",
-    "old": "/محرابك محدث|صدر محراب|تعذر فحص الإصدارات/.test(notice)",
-    "new": "true",
+    "old": "export const answered = notice => ANSWER.test(notice);",
+    "new": "export const answered = notice => true;",
     "expect": "والسكوتُ ليس جوابًا",
     "why": "قبِل المستخدمُ الفحصَ ولم يُجَب، والرحلةُ خضراء. [UXJ-01]"
   },
