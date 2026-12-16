@@ -33,8 +33,8 @@ jobs:
       run:
         shell: bash
     env:
-      RUN_ID: 49773754911
-      JOURNEYS: r01,r02
+      RUN_ID: 49813596012
+      JOURNEYS: r01
     steps:
       - uses: actions/checkout@v4
         with:
