@@ -3,14 +3,14 @@
 import { sleep } from "./harness.mjs";
 import { App, until } from "./app.mjs";
 
-const SHORT = "بحث", LONG = " عن نص طويل فيه English words ورقم 2026 لا يتسع له هذا الحقل مهما كان عرضه في النافذة";
+const SHORT = "بحث", LONG = " عن نص طويل فيه English words ورقم 2026 ثم كلام آخر يكمله حتى يزيد على عرض أوسع حقل في النافذة كلها ولا يبقى في آخره موضع لحرف واحد فيظهر ما يفعله الحقل حين يضيق بما فيه ويمضي المستخدم في الكتابة";
 const ICON = n => `.part.activitybar .action-label[class*="${n}-view-icon"]`, SIDEBAR = ".part.sidebar .composite.viewlet";
 const QUICK = ".quick-input-widget", FIND = ".editor-widget.find-widget";
 
 /** ما يقف عليه المؤشّر: المعرّف، والعنوان، والمحدِّد، وأكثرُ ما يُصوَّر منه. */
 const HOVERS = [
   ["activity", "أيقونات الشريط الجانبيّ", ".part.activitybar .action-item .action-label", 7],
-  ["title", "أزرار شريط العنوان", ".part.titlebar .titlebar-right .action-label, .part.titlebar .action-toolbar-container .action-label, .part.titlebar .command-center .action-item", 7],
+  ["title", "أزرار شريط العنوان", ".part.titlebar .titlebar-right .action-label, .part.titlebar .action-toolbar-container .action-label, .part.titlebar .command-center .action-item:not(:has(.action-item))", 7],
   ["menu", "أسماء القوائم", ".menubar .menubar-menu-button", 3],
   ["welcome", "روابط الترحيب وبطاقاته", ".gettingStartedContainer .start-container .button-link, .gettingStartedContainer .getting-started-category", 3],
   ["tab", "التبويب وزرّ إغلاقه", ".part.editor .tabs-container > .tab, .part.editor .tabs-container > .tab .action-label", 2],
@@ -19,6 +19,7 @@ const HOVERS = [
 
 export default async function (step, { desktop, installed }) {
   let app;
+  const reduced = () => app.cdp.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches");
   /** ‏[المعرّف، العنوان، كيف يُبلَغ، الحقل، ما يُقاس فيه التراكب، ما يُفعل بعده]. */
   const FIELDS = [
     ["search", "البحث في الملفّات", () => app.click(ICON("search")), ".search-view .search-container textarea", ".search-view .search-widget"],
@@ -32,6 +33,7 @@ export default async function (step, { desktop, installed }) {
   await step("open", { goal: "أن تفتح محرابًا", expect: "صفحةُ الترحيب" }, async s => {
     s.did("فتحُ محراب، ثمّ «رجوع»"); await desktop.launch(installed, "m9"); app = await App.attach(desktop);
     // عدّاءاتُ ويندوز وماك تطفئ حركةَ النظام، فيُسكِت محرابٌ حركتَه كلَّها. ومعظمُ المستخدمين لم يطفئوها.
+    await s.measure({}, async () => ({ systemReducesMotion: await reduced() }));
     await app.cdp.cmd("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
     await app.see(".gettingStartedContainer", "", 30000); await sleep(3000);
     await app.click(".gettingStartedContainer .prev-button"); await app.see(".gettingStartedContainer .gettingStartedSlideCategories .getting-started-category"); await sleep(1000);
@@ -40,13 +42,13 @@ export default async function (step, { desktop, installed }) {
   for (const [id, title, sel, most] of HOVERS) await step(`hover-${id}`, { goal: `أن تعرف ما هذا بالوقوف عليه: ${title}`, expect: "تلميحٌ بالعربيّة قربَ ما يقف عليه المؤشّر، داخل النافذة ولا يغطّيه، أو تغيّرُ لونٍ يقول إنّه يُنقر" }, async s => {
     await app.see(sel);
     for (const at of (await app.places(sel)).slice(0, most)) {
-      s.did(`الوقوفُ على «${at.name}»`); const got = await app.hover(at); await s.shot();
-      s.measure({ on: at.name, ...got, overlaps: got.tip ? await app.collisions(".monaco-hover, .workbench-hover") : [] });
+      s.did(`الوقوفُ على «${at.name}»`); await app.hover(at); await s.shot();
+      await s.measure({ on: at.name }, async () => { const got = await app.tip(at); return got.tip ? { ...got, ...await app.collisions(".monaco-hover, .workbench-hover") } : got; });
     }
   });
 
   await step("motion-sidebar", { goal: "أن تُظهر الشريطَ الجانبيَّ وتخفيه", expect: "يظهر يمينًا ويختفي بلا ومضةٍ ولا قفزةٍ في بقيّة النافذة" }, async s => {
-    s.measure({ reducedMotion: await app.cdp.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches") });
+    await s.measure({}, async () => ({ reducedMotion: await reduced() }));
     for (const name of ["open", "close", "reopen"]) {
       s.did(`نقرُ أيقونة المستكشف: ${name}`); s.film(name, await app.film(() => app.click(ICON("explorer"))));
       await (name === "close" ? app.gone(SIDEBAR) : app.see(SIDEBAR));
@@ -58,7 +60,7 @@ export default async function (step, { desktop, installed }) {
     // حدُّ الشريط هو الذي يلي المحرّر: يسارُه حين يكون الشريطُ يمينًا.
     s.did("سحبُ حدّ الشريط 160 نقطةً نحو المحرّر"); s.film("drag", await app.film(() => app.drag([left - 1, y], [left - 161, y])));
     const after = await width(), grew = after[2] - after[0] - (right - left);
-    s.measure({ grew }); if (grew < 80) throw new Error(`لم يتّسع الشريطُ مع السحب: ${grew} نقطة`);
+    await s.measure({ grew }); if (grew < 80) throw new Error(`لم يتّسع الشريطُ مع السحب: ${grew} نقطة`);
   });
   await step("motion-quick", { goal: "أن تفتح مربّعَ البحث وتغلقه", expect: "تظهر القائمةُ في موضعها دفعةً واحدة" }, async s => {
     s.did("نقرُ مربّع البحث"); s.film("open", await app.film(() => app.click(".part.titlebar .command-center .command-center-center"))); await app.see(QUICK); await s.shot();
@@ -70,11 +72,11 @@ export default async function (step, { desktop, installed }) {
   });
 
   for (const [id, title, go, field, root, done] of FIELDS) await step(`type-${id}`, { goal: `أن تكتب في حقل «${title}» نصًّا طويلًا`, expect: "يبدأ النصُّ يمينًا، ولا يدخل تحت الأيقونات مهما طال، والمؤشّرُ ظاهرٌ في آخره ثمّ في أوّله" }, async s => {
-    const look = async when => s.measure({ when, overlaps: await app.collisions(root) });
+    const look = when => s.measure({ when }, () => app.collisions(root));
     s.did("بلوغُ الحقل ونقرُه"); await go(); await app.click(field); await sleep(800); await s.shot(); await look("فارغ");
     s.did(`كتابةُ «${SHORT}» حرفًا حرفًا`); await app.typeKeys(SHORT); await sleep(400); await s.shot(); await look("قصير");
     s.did("إكمالُ نصٍّ طويل"); s.film("typing", await app.film(() => app.typeKeys(LONG)));
-    await until("النصّ الطويل في الحقل", async () => (await app.focused())?.includes("English words"), 5000); await s.shot(); await look("طويل، والمؤشّرُ في آخره");
+    await until("النصّ الطويل في الحقل", async () => (await app.focused(field))?.includes("English words"), 5000); await s.shot(); await look("طويل، والمؤشّرُ في آخره");
     s.did("Home"); await app.press("home"); await sleep(400); await s.shot(); await look("طويل، والمؤشّرُ في أوّله");
     s.did("مسحُ الحقل"); await app.press("mod+a"); await app.press("backspace"); await done?.();
   });

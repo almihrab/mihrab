@@ -7,8 +7,9 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { runInNewContext } from "node:vm";
 import { createJournal, unusedLimits, verdict } from "./journal.mjs";
-import { overlaps, spread, until } from "./app.mjs";
+import { collisionsIn, measuredIn, overlaps, spread, until } from "./app.mjs";
 import { LIMITS } from "./limits.mjs";
 import { arabicKeycodes, parseControls, run as command } from "./desktop.mjs";
 import r01 from "./r01-install.mjs";
@@ -111,6 +112,10 @@ test("ملفّاتُ الرحلات والمشغّلُ سليمةُ الصياغ
   // ما لا يُشغَّل هنا يُشهَد على وصله: الحكمُ رمزُ الخروج، والفحصُ بعد كلّ خطوة، وصورةٌ لا يمنعها تطبيقٌ ميّت.
   const src = readFileSync(join(HERE, "run.mjs"), "utf8");
   for (const line of ["process.exit(code);", "check: () => desktop.app?.noErrors()", "await desktop.app?.rest().catch(() => {}); desktop.shot(f);"]) assert.ok(src.includes(line), `run.mjs بلا «${line}»`);
+  // شروطُ m9 التي تجعل الأحمرَ أحمر، وبقاءُ المؤشّر في صورته: لو سقطت نجح المسحُ ولم يرَ شيئًا.
+  for (const [file, line] of [["run.mjs", "JOURNEYS = { r01, r02, r06, m9 }"], ["app.mjs", "if (this.menuOpen || this.hovering) return;"],
+    ["m9-interaction.mjs", 'await until("النصّ الطويل في الحقل", async () => (await app.focused(field))?.includes("English words"), 5000)'], ["m9-interaction.mjs", "if (grew < 80) throw"]])
+    assert.ok(readFileSync(join(HERE, file), "utf8").includes(line), `${file} بلا «${line}»`);
 });
 
 test("خطوةٌ خارج رحلةٍ خطأ، و`step` تقول أنجحت أم لا", async t => {
@@ -178,7 +183,7 @@ test("عناصرُ المثبّت: علامةُ الاختصار & تُحذف، 
 
 test("لقطاتُ الحركة ملفّاتٌ بزمنها، وحركةٌ بلا لقطةٍ تُفشل خطوتَها، والقياسُ في ملفٍّ منفصلٍ لا يُفشل", async t => {
   const { j, out, read, results } = await record(t, j => j.journey("m9", async step => {
-    await step("a", T, async s => { s.film("open", [{ ms: 5, data: Buffer.from("صورة") }]); await s.shot(); s.measure({ overlaps: ["تراكب"] }); });
+    await step("a", T, async s => { s.film("open", [{ ms: 5, data: Buffer.from("صورة") }]); await s.shot(); await s.measure({ overlaps: ["تراكب"] }); });
     await step("b", T, s => s.film("open", []));
   }));
   assert.deepEqual(results, ["m9/a:pass", "m9/b:fail"]);
@@ -196,6 +201,21 @@ test("التراكب: أيقونةٌ فوق نصٍّ تُذكر بقدرها، �
   assert.deepEqual(overlaps([text, { name: "codicon-filter", box: [180, 19, 196, 35], id: 2, of: [9] }]), []);
   assert.deepEqual(overlaps([text, { name: "زرّ", box: [90, 0, 210, 20], id: 2, of: [1, 9] }]), []);
   assert.deepEqual(overlaps([{ name: "زرّ", box: [90, 0, 210, 20], id: 2, of: [1, 9] }, text]), []);
+});
+
+test("قياسٌ تعذّر لا يُفشل الخطوة، ويُكتب سببُه لا قياسٌ فارغ", async t => {
+  const { read, results } = await record(t, j => j.journey("m9", step => step("a", T, async s => { await s.measure({ on: "زرّ" }, boom); await s.measure({ on: "حقل" }, () => ({ items: 2 })); })));
+  assert.deepEqual(results, ["m9/a:pass"]);
+  assert.deepEqual(read("measured.json").steps.map(({ on, error, items }) => ({ on, error, items })), [{ on: "زرّ", error: "عطب", items: undefined }, { on: "حقل", error: undefined, items: 2 }]);
+});
+
+test("ما لم يوجد لم يُقَس: ‏null لا قائمةٌ فارغة. وما يُحقن في الصفحة لا يحتاج شيئًا من خارجه", () => {
+  assert.deepEqual(measuredIn([]), { items: 0, overlaps: null });
+  assert.deepEqual(measuredIn([[]]), { items: 0, overlaps: [] });
+  const page = { document: { querySelectorAll: () => [] } };
+  assert.equal(JSON.stringify(runInNewContext(collisionsIn(".غائب"), page)), '{"items":0,"overlaps":null}');
+  const two = [{ name: "أ", box: [0, 0, 20, 20], id: 1, of: [] }, { name: "ب", box: [10, 0, 30, 20], id: 2, of: [] }];
+  assert.equal(JSON.stringify(runInNewContext(`${overlaps} ${measuredIn} measuredIn([${JSON.stringify(two)}])`)), '{"items":2,"overlaps":["أ × ب (10×20)"]}');
 });
 
 test("لقطاتٌ متباعدة: فيها الأولى والأخيرة، وما قلّ يبقى كلُّه", () => {

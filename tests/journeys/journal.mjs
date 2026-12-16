@@ -46,7 +46,7 @@ export function createJournal({ out, target, shoot, check = () => {}, limits = {
    * @param {string} id معرّفٌ لاتينيٌّ لا يتكرّر في الرحلة.
    * @param {{ goal: string, expect: string }} text غايةُ المستخدم، وما يُنتظر أن يراه (في ملفٍّ منفصل).
    * @param {(s: { did: Function, shot: Function, film: Function, measure: Function }) => Promise<unknown>} act ترمي حين تتعذّر الخطوة.
-   *   و`measure` تكتب قياسًا في measured.json: دليلٌ لمن يراجع، لا يُفشل الخطوة.
+   *   و`measure(ما يُعرف، كيف يُقاس)` تكتب في measured.json: دليلٌ لمن يراجع. وقياسٌ تعذّر يُكتب سببُه في `error` ولا يُفشل الخطوة.
    */
   async function step(id, { goal, expect }, act) {
     if (!current) throw new Error(`خطوةٌ خارج رحلة: ${id}`);
@@ -65,7 +65,11 @@ export function createJournal({ out, target, shoot, check = () => {}, limits = {
       try {
         await act({
           did: s => rec.did.push(s), shot: () => picture(rec, `-${++extra}`), film: (name, frames) => film(rec, name, frames),
-          measure: what => measured.push({ journey: rec.journey, n: rec.n, id, shot: extra, ...what }),
+          measure: async (what, read) => {
+            const row = { journey: rec.journey, n: rec.n, id, shot: extra, ...what };
+            measured.push(row);
+            try { Object.assign(row, await read?.()); } catch (e) { row.error = String(e?.message || e); }
+          },
         });
         await check();
       } catch (e) { why.push(String(e?.message || e)); }
