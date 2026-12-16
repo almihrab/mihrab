@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """قراءةُ CSS ومحدِّداتُ الزجاج المشتركة بين L0-6 (طبقة CSS) وفجوة وبطاقة وL0-8 (سمتا محراب) [TST-04].
 ومعها ورقةُ الزجاج مقسومةً عن كتلة النافذة الشفّافة (‏_glass_backdrop_split و_glass_body) لـL0-6 وبطاقة،
-ويقرؤه حارسُ ورقة الزجاج (‏patches/mihrab_glass_css.py) ومساعدُه _glass.py.
+ويقرؤه حارسُ ورقة الزجاج (‏patches/mihrab_glass_css.py) ومساعدُه _glass.py، وحارسا ورقتَي الاتّجاه والهويّة.
 
 مساعدٌ بلا فحوص: تستورده نقطةُ الدخول ما دام فيها قسمٌ يستعمله، ثمّ وحداتُ الموضوع حين تُنقَل.
 منقولٌ من lint_patchers.py كما هو.
@@ -171,3 +171,8 @@ def _strip_not(selector):
 def _has_class(selector, cls):
     """الصنفُ نفسُه لا بادئتُه: `.modern-ui-frosted-glass-x` ليس `.modern-ui-frosted-glass`."""
     return re.search(r"\." + re.escape(cls) + r"(?![\w-])", selector) is not None
+
+
+# ‏منقولٌ من css_layer.py [TST-04]: يقرؤه حارسا ورقتَي الهويّة والاتّجاه (‏patches/) وحارسُ الحقن (‏css_layer.py).
+# أصنافُ الهويّة المحقونة — من المانيفست لا نسخةً محلّيّة [VA-05].
+IDENTITY_CLASSES = M.IDENTITY_CLASSES
