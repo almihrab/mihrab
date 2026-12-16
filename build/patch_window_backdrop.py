@@ -40,7 +40,9 @@
   ‏`shouldUseDarkColors`، و‏`auto` يفرضها حتّى تُحفظ السمةُ الجديدة (مستنتَجٌ من الشيفرة).
 - والنافذةُ تُنشأ بلون السمة المحفوظ كالمنبع، وتشفّ بعد إعلان الواجهة جاهزيّتَها (‏`onDidSignalReady`) وإطارَي رسم: كانت تظهر
   عند الإقلاع لوحًا فارغًا يُرى خلفه سطحُ المكتب (العيبُ قِيس على 26، وفي ‏`clear` حتّى مع «تقليل الشفافية»). وتعود إليه مع كلّ تحميل،
-  وعند انهيار الصفحة.
+  وعند انهيار الصفحة. ‏[MAC-03] وفي ‏`blur` تُنزَع المادّةُ عند الانهيار (‏`setVibrancy(null)`) ثمّ يُكتب اللون: كانت رسالةُ الانهيار
+  فوق زجاجٍ فارغٍ لا لونِ السمة (قِيس على 15 و26 في قياس MAC-02؛ وأنّ المادّةَ تغطّي اللونَ مستنتَج). ولا تعود المادّة: المنبعُ
+  يهدم النافذةَ بعد الرسالة (‏`destroyWindow`)، وزرُّ «إعادة فتح» يفتح نافذةً جديدةً بزجاجها.
 - وشريطُ العنوان المخصَّص على ماك لا يكتب ‏`frame: false` (‏`titleBarStyle: 'hidden'` وحده)، فشرطُه ‏`isMacintosh`؛
   والشريطُ الأصليُّ يردّه ‏`mihrabWindowBackdrop` نفسُه.
 
@@ -204,7 +206,11 @@ FILES = [
                 "					let mihrabLoads = 0; // ما وقع من تحميل: جاهزيّةُ صفحةٍ مضت لا تكشف التي بعدها (و‏isReady لا تفرّق بينهما)\n"
                 "					const mihrabCover = () => { mihrabLoads++; mihrabColour(this.themeMainService.getBackgroundColor()); };\n"
                 "					win.webContents.on('did-navigate', mihrabCover); // لا ‏did-start-navigation: يقع لنقرةٍ على رابطٍ تُلغى أيضًا، فتبقى النافذةُ مُصمَتة\n"
-                "					win.webContents.on('render-process-gone', mihrabCover);\n"
+                "					win.webContents.on('render-process-gone', () => {\n"
+                "						// MAC-03: مادّةُ «مموَّهة» تغطّي اللون، فتُنزَع قبله؛ ولا تعود: المنبعُ يهدم النافذةَ بعد رسالة الانهيار (destroyWindow)\n"
+                "						if (mihrabBackdrop === 'blur' && !win.isDestroyed()) { win.setVibrancy(null); }\n"
+                "						mihrabCover();\n"
+                "					});\n"
                 "					this._register(this.onDidSignalReady(() => {\n"
                 "						const load = mihrabLoads; // و‏executeJavaScript ينتظر أن يفرغ التحميل، فقد يتأخّر الزجاجُ ولا يسبق\n"
                 "						win.webContents.executeJavaScript('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(0))))').then(() => {\n"

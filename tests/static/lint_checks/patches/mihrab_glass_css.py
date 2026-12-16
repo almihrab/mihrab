@@ -126,7 +126,8 @@ BACKDROP_MAIN_MIN = (
     'let y=e.isSessionsWindow&&F?N(r,"resources/win32/sessions.ico"):void 0;if(this._win=new E.BrowserWindow(W),s("code/didCreateCodeBrowserWindow"),K){let G=this._win;if(k.add(G),'
     'K==="clear"&&F&&(this.mihrabEmulatedFullScreen=!1,G.on("enter-full-screen",()=>{this.mihrabEmulatedFullScreen=!0}),G.on("leave-full-screen",()=>{this.mihrabEmulatedFullScreen=!1})),'
     'G.webContents.on("dom-ready",()=>{G.webContents.insertCSS(J(K))}),'
-    'V){let H=z=>{G.isDestroyed()||G.setBackgroundColor(z)},B=0,R=()=>{B++,H(this.themeMainService.getBackgroundColor())};G.webContents.on("did-navigate",R),G.webContents.on("render-process-gone",R),'
+    'V){let H=z=>{G.isDestroyed()||G.setBackgroundColor(z)},B=0,R=()=>{B++,H(this.themeMainService.getBackgroundColor())};G.webContents.on("did-navigate",R),'
+    'G.webContents.on("render-process-gone",()=>{K==="blur"&&!G.isDestroyed()&&G.setVibrancy(null),R()}),'
     'this._register(this.onDidSignalReady(()=>{let z=B;G.webContents.executeJavaScript("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(0))))")'
     '.then(()=>{z===B&&H("#00000000")},()=>{})}))}}e.isSessionsWindow&&p.add(this._win);'
     't.setTitleBarOverlay({color:Q(t)?O:b});V&&e.height!==void 0&&t.setWindowButtonPosition(h(e.height));'
@@ -170,7 +171,17 @@ def _backdrop_l2_table():
         "العدُّ لا يُقرأ عند الجاهزيّة": ('let z=B;G.webContents', 'let z=0;G.webContents'),
         "إعادةُ التحميل تكشف ما خلفها": ('G.webContents.on("did-navigate",R),', ''),
         "نقرةٌ تُلغى تُطفئ الزجاج": ('"did-navigate"', '"did-start-navigation"'),
-        "الانهيارُ يكشف ما خلفها": ('G.webContents.on("render-process-gone",R),', ''),
+        "الانهيارُ يكشف ما خلفها": ('G.webContents.on("render-process-gone",()=>{K==="blur"&&!G.isDestroyed()&&G.setVibrancy(null),R()}),', ''),
+        "الانهيارُ لا يلوّنها": (',R()})', '})'),
+        "المادّةُ تبقى فوق لون الانهيار": ('K==="blur"&&!G.isDestroyed()&&G.setVibrancy(null),', ''),
+        "المادّةُ تُنزَع في «صافية» أيضًا": ('{K==="blur"&&!G.isDestroyed()', '{!G.isDestroyed()'),
+        "الانهيارُ يكتب مادّةً لا ينزعها": ('G.setVibrancy(null)', 'G.setVibrancy("fullscreen-ui")'),
+        "المادّةُ تُنزَع في «صافية» وحدَها": ('{K==="blur"&&!G', '{K==="clear"&&!G'),
+        "المادّةُ تُنزَع في غير «مموَّهة»": ('{K==="blur"&&!G', '{K!=="blur"&&!G'),
+        "شرطُ النزع على غير النوع": ('{K==="blur"&&!G', '{y==="blur"&&!G'),
+        "النزعُ بلا حارس الهدم": ('"blur"&&!G.isDestroyed()&&G.setVibrancy', '"blur"&&G.setVibrancy'),
+        "الانهيارُ يستدعي غيرَ الغطاء": (',R()})', ',f()})'),
+        "اللونُ قبل نزع المادّة": ('{K==="blur"&&!G.isDestroyed()&&G.setVibrancy(null),R()}', '{R(),K==="blur"&&!G.isDestroyed()&&G.setVibrancy(null)}'),
         "لونٌ غيرُ لون السمة": ("this.themeMainService.getBackgroundColor()", "this.themeMainService.getColorScheme()"),
         "إطارٌ واحدٌ لا إطاران": ("requestAnimationFrame(() => requestAnimationFrame(() => r(0)))", "requestAnimationFrame(() => r(0))"),
         "شفّافةٌ فورَ إنشائها": ("p.add(this._win);", 'p.add(this._win);this._win.setBackgroundColor("#00000000");'),
@@ -903,14 +914,16 @@ def _glass_window_backdrop():
     # وعلى ماك لونُها لونُ السمة حتّى تُرسم الواجهة (الإقلاعُ وكلُّ تحميل)، ثمّ شفّاف — وإلّا ظهرت لوحًا فارغًا فوق سطح المكتب (مراجعةُ التجربة).
     assert re.search(r"if \(isMacintosh\) \{\s*(?://[^\n]*\s*)*const mihrabColour = \(colour: string\) => \{ if \(!win\.isDestroyed\(\)\) \{ win\.setBackgroundColor\(colour\); \} \};\s*"
                      r"let mihrabLoads = 0;[^\n]*\n\s*const mihrabCover = \(\) => \{ mihrabLoads\+\+; mihrabColour\(this\.themeMainService\.getBackgroundColor\(\)\); \};\s*"
-                     r"win\.webContents\.on\('did-navigate', mihrabCover\);[^\n]*\n\s*win\.webContents\.on\('render-process-gone', mihrabCover\);\s*"
+                     r"win\.webContents\.on\('did-navigate', mihrabCover\);[^\n]*\n\s*win\.webContents\.on\('render-process-gone', \(\) => \{\s*(?://[^\n]*\s*)?"
+                     r"if \(mihrabBackdrop === 'blur' && !win\.isDestroyed\(\)\) \{ win\.setVibrancy\(null\); \}\s*mihrabCover\(\);\s*\}\);\s*"
                      r"this\._register\(this\.onDidSignalReady\(\(\) => \{\s*const load = mihrabLoads;[^\n]*\n\s*"
                      r"win\.webContents\.executeJavaScript\('new Promise\(r => requestAnimationFrame\(\(\) => requestAnimationFrame\(\(\) => r\(0\)\)\)\)'\)\.then\(\(\) => \{\s*"
                      r"if \(load === mihrabLoads\) \{\s*mihrabColour\('#00000000'\);\s*\}\s*\}, \(\) => \{[^}\n]*\}\);\s*\}\)\);\s*\}", wi), (
-        "ماك: النافذةُ ليست بلون السمة حتّى تُرسم الواجهة ثمّ شفّافة — لوحٌ فارغٌ لحظةَ الإقلاع، أو زجاجٌ لا يظهر")
+        "ماك: النافذةُ ليست بلون السمة حتّى تُرسم الواجهة ثمّ شفّافة — لوحٌ فارغٌ لحظةَ الإقلاع، أو زجاجٌ لا يظهر؛ "
+        "أو ‏[MAC-03] مادّةُ blur لا تُنزَع عند الانهيار قبل اللون — رسالتُه فوق زجاجٍ فارغ")
     # ولا يُبطله سطرٌ آخر: لا لونَ ولا مادّةَ يُكتبان في غير مواضعهما (مراجعةُ الاختبارات: نجا لونٌ يُكتب بعد الكتلة).
     once = {"win.setBackgroundColor(": 1, ".setBackgroundColor(": 1, "mihrabColour(": 2, "mihrabLoads": 4, "options.backgroundColor =": 1, "options.vibrancy": 1,
-            "options.backgroundMaterial": 1, ".setVibrancy(": 0, ".setBackgroundMaterial(": 0, "delete options": 0, "Object.assign(options": 0}
+            "options.backgroundMaterial": 1, ".setVibrancy(": 1, ".setBackgroundMaterial(": 0, "delete options": 0, "Object.assign(options": 0}
     extra = {k: wi.count(k) for k, n in once.items() if wi.count(k) != n}
     assert not extra, f"windowImpl.ts: خلفيّةُ النافذة تُكتب في غير موضعها، فيُبطل سطرٌ ما قبله: {extra}"
     # (ج) افتراضُ ‏window.systemColorTheme يتغيّر حيث زجاجُ النظام (ويندوز وماك ‏[MAC-02]) ولينكس كالمنبع، وفي الموضعين معًا:
