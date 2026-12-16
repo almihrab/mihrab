@@ -179,6 +179,59 @@ def _settings_values_by_content():
     assert not missing, f"لا عقدَ [RTL-7] في UPSTREAM_CONTRACTS على {' · '.join(missing)} — لو أعاد المنبعُ تسميتَه عاد النصُّ معكوسًا بصمت"
 
 
+# ── [RTL-9] إغلاقُ الحوار في آخره، وحشوةُ رسالته معكوسة (القسم 54).
+_DLG = 'html[dir="rtl"] .modern-ui-notifications-dialogs .monaco-dialog-box'
+_DIALOG = {
+    _DLG + " .dialog-toolbar-row": {"right": "auto", "left": "var(--vscode-spacing-size80)"},
+    _DLG + ":not(.align-vertical) .dialog-message-row .dialog-message-container":
+        {"padding-left": "var(--vscode-spacing-size200)", "padding-right": "var(--vscode-spacing-size80)"},
+    'html[dir="rtl"] .monaco-dialog-box .dialog-message-row .dialog-message-container .dialog-checkbox-row > .monaco-custom-toggle.monaco-checkbox':
+        {"margin-right": "0", "margin-left": "9px"},
+    'html[dir="rtl"] .monaco-dialog-box:not(.align-vertical) > .dialog-buttons-row > .dialog-buttons': {"margin-left": "0", "margin-right": "67px"},
+}
+_DIALOG_PARTS = re.compile(r"\.(?:dialog-toolbar-row|dialog-message-container|dialog-buttons|monaco-checkbox)(?![\w-])")
+# ‏monaco-checkbox مشترك: يُعَدّ في الحوار وحدَه (في السلف ‏dialog-checkbox-row).
+_DIALOG_SCOPE = re.compile(r"\.dialog-checkbox-row(?![\w-])")
+_DIALOG_UPSTREAM = [
+    ("media/notificationsDialogs.css", "\tposition: absolute;\n\ttop: var(--vscode-spacing-size80);\n\tright: var(--vscode-spacing-size80);"),
+    ("media/notificationsDialogs.css", "\tpadding-left: var(--vscode-spacing-size80);\n\tpadding-right: var(--vscode-spacing-size200);"),
+    ("toggle/toggle.css", "\tmargin-right: 9px;\n\tmargin-left: 0px;"),
+    ("dialog/dialog.css", "\tjustify-content: flex-end;\n\tmargin-left: 67px;")]
+
+
+def _dialog_errors(css):
+    rules, errs = _rules(css), []
+    for sel, want in _DIALOG.items():
+        got = [d for s, d, ctx in rules if s == sel and not ctx]
+        if got != [want]:
+            errs.append(f"«{sel}» = {got} لا [{want}]")
+    for s, d, ctx in rules:
+        last = re.split(r"[\s>+~]+", re.sub(r":(?:has|not)\([^()]*\)", "", s))[-1]
+        side = sorted(k for k in d if _SIDE.match(k))
+        shared = "monaco-checkbox" in last and not _DIALOG_SCOPE.search(s)
+        if _DIALOG_PARTS.search(last) and not shared and (s not in _DIALOG or ctx) and side:
+            errs.append(f"قاعدةٌ أخرى تنقل إغلاقَ الحوار أو رسالتَه ({', '.join(side)}): «{s}»")
+    return errs
+
+
+@check("زرُّ إغلاق الحوار في آخره لا فوق أيقونته، وحشوةُ رسالته معكوسة [RTL-9]",
+       subject="patches/mihrab-rtl.css", reads=["patches/manifest.py"])
+def _dialog_close_at_end():
+    css = _read(os.path.join(ROOT, M.CSS_PATCH))
+    errs = _dialog_errors(css)
+    assert not errs, f"{M.CSS_PATCH}، القسم 54 [RTL-9]: " + " · ".join(errs)
+    for what, extra in (("تعيد الإغلاقَ يمينًا", _RTL + ".monaco-dialog-box .dialog-toolbar-row { right: 8px; }"),
+                        ("تعيد حشوةَ الرسالة", ".monaco-dialog-box .dialog-message-row .dialog-message-container { padding: 0 20px 0 8px; }"),
+                        ("تعيد المحدِّدَ داخل @media", f"@media print {{ {_DLG} .dialog-toolbar-row {{ right: 0; }} }}"),
+                        ("تعيد فراغَ خانة الحوار", ".monaco-dialog-box .dialog-checkbox-row .monaco-checkbox { margin: 0 9px 0 0; }"),
+                        ("تعيد هامشَ الأزرار", _RTL + ".monaco-dialog-box > .dialog-buttons-row > .dialog-buttons { margin-left: 67px; }")):
+        assert _dialog_errors(css + "\n" + extra + "\n"), f"الفحصُ لا يرى قاعدةً {what} [RTL-9]"
+    assert not _dialog_errors(css + "\n.quick-input-widget .monaco-checkbox { margin-left: 0; }\n"), (
+        "الفحصُ يعدّ خانةَ الاختيار السريع خانةَ الحوار [RTL-9]")
+    missing = _unpinned("[RTL-9]", _DIALOG_UPSTREAM)
+    assert not missing, f"لا عقدَ [RTL-9] في UPSTREAM_CONTRACTS على {' · '.join(missing)} — لو غيّره المنبعُ بقيت القاعدةُ بلا معنى"
+
+
 # ‏منقولان من css_layer.py [TST-04]: قصرُ الورقة على RTL، وانعكاسُ محرّر الدمج المقبول.
 @check("mihrab-rtl.css: أقواس متوازنة وكلّ قاعدة مقصورة على [dir=rtl]",
        subject="patches/mihrab-rtl.css", reads=["patches/manifest.py"])

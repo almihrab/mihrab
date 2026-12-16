@@ -86,6 +86,8 @@ WB_DARK = {
     "panelTitle.activeForeground": "#D4DEDF", "terminal.background": "#0F1C24",
     "terminal.foreground": "#D4DEDF", "input.background": "#152530",
     "input.foreground": "#D4DEDF", "input.border": "#2A424E", "dropdown.background": "#152530",
+    # خانةُ الاختيار: الافتراضُ إطارُ القائمة، وهو هنا لونُ خلفيّتها فتغيب الخانة (سؤالُ الثقة) — ‎≥3:1‎ على الحوار والقائمة [RTL-9].
+    "checkbox.border": "#5E7A86",
     "list.activeSelectionBackground": "#204640", "list.activeSelectionForeground": "#EDE6D6",
     # مشتقّ من DARK["kw"] (نظير القشرة الفاتحة) — لا هكس جامد ينجرف عن اللوحة.
     "list.hoverBackground": "#182A34", "list.highlightForeground": DARK["kw"],
@@ -125,6 +127,8 @@ WB_LIGHT = {
     "panelTitle.activeForeground": "#33474C", "terminal.background": "#F5F0E4",
     "terminal.foreground": "#33474C", "input.background": "#FBF7EC",
     "input.foreground": "#33474C", "input.border": "#D4C9B0", "dropdown.background": "#FBF7EC",
+    # خانةُ الاختيار: الافتراضُ إطارُ القائمة، وهو هنا لونُ خلفيّتها فتغيب الخانة (سؤالُ الثقة) — ‎≥3:1‎ على الحوار والقائمة [RTL-9].
+    "checkbox.border": "#857659",
     "list.activeSelectionBackground": "#D3E1D8", "list.activeSelectionForeground": "#243B36",
     # الذهب/الأزرق هنا مشتقّان من LIGHT["kw"]/LIGHT["cls"] (لا هكسات جامدة سابقة) كي لا
     # تنجرف القشرة عن لوحة الرموز عند أيّ إعادة تلوين — L0 يتحقّق من الاشتقاق.
