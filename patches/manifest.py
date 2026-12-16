@@ -576,6 +576,31 @@ UPSTREAM_CONTRACTS += [
      "export const toolbarHoverOutline = registerColor('toolbar.hoverOutline',\n\t{ dark: null, light: null, hcDark: activeContrastBorder, hcLight: activeContrastBorder },",
      "إطارُ المرور على أزرار النافذة: فارغٌ إلّا في التباين العالي"),
 ]
+# ── أيقوناتُ حقلَي البحث وسهمُ قوائم الإعدادات [RTL-6] (القسمان 51 و52 من ورقة الاتّجاه): المنبعُ يثبّتها يمينًا ويضيّق
+# الحقلَ بقدرها، فيبقى مكانُها فارغًا في آخره. لو صارت منطقيّةً في المنبع أو تغيّر الحجزُ لزمت مراجعةُ القسمين.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/workbench/contrib/extensions/browser/media/extensionsViewlet.css",
+     ".extensions-viewlet > .header  > .extensions-search-container >  .extensions-search-actions-container {\n\tdisplay: flex;\n"
+     "\talign-items: center;\n\tposition: absolute;\n\ttop: 0;\n\tright: 0;", "أيقوناتُ بحث الإضافات يمينًا [RTL-6]"),
+    ("src/vs/workbench/contrib/extensions/browser/extensionsViewlet.ts",
+     "this.searchBox?.layout(new Dimension(dimension.width - FONT.sidebarSize34 - /*padding*/FONT.sidebarSize8 - (FONT.sidebarSize24 * 2), FONT.sidebarSize20));",
+     "حقلُ بحث الإضافات أضيقُ بقدر أيقونتيه [RTL-6]"),
+    ("src/vs/workbench/contrib/preferences/browser/media/settingsEditor2.css",
+     ".settings-editor > .settings-header > .search-container > .search-container-widgets {\n\tdisplay: flex;\n"
+     "\talign-items: center;\n\tposition: absolute;\n\ttop: 0;\n\tright: 0;\n\theight: 100%;\n\tmargin-right: 1px;",
+     "أيقوناتُ بحث الإعدادات وعدّادُه يمينًا [RTL-6]"),
+    ("src/vs/workbench/contrib/preferences/browser/media/settingsEditor2.css",
+     ".settings-editor > .settings-header > .search-container > .search-container-widgets > .settings-count-widget {\n\tmargin-right: 3px;",
+     "فسحةُ عدد النتائج عن أيقوناته يمينًا [RTL-6]"),
+    ("src/vs/workbench/contrib/preferences/browser/settingsEditor2.ts",
+     "const monacoWidth = innerWidth - 10 - this.controlsElement.clientWidth - 12;",
+     "حقلُ بحث الإعدادات أضيقُ بقدر أيقوناته وعدّاده [RTL-6]"),
+    ("src/vs/workbench/contrib/preferences/browser/media/settingsEditor2.css",
+     ".setting-item-contents .monaco-select-box {\n\twidth: initial;\n\tfont: inherit;\n\theight: 26px;\n\tpadding: 2px 6px;",
+     "حشوةُ قوائم الإعدادات متماثلة، فلا مكانَ محجوزًا للسهم يمينًا [RTL-6]"),
+    ("src/vs/workbench/browser/media/style.css",
+     "\ttop: 0;\n\tbottom: 0;\n\tright: 4px;\n\tmargin: auto;", "سهمُ القوائم المنسدلة يمينًا [RTL-6]"),
+]
 # ── طبقاتُ التحديد والبحث في سمتَي محراب [THM-01] (‏gen_themes.py ‏EDITOR_LAYERS_*): حدودُها في L0 (‏editor_layers.py)
 # مبنيّةٌ على حقائق من المنبع، عقدٌ لكلٍّ منها. لو تغيّرت واحدةٌ لقاس الحارسُ ما لا يُرسَم:
 UPSTREAM_CONTRACTS += [
