@@ -383,6 +383,11 @@ BUNDLE_MARKERS = [
     ("CSS54: حشوةُ رسالة الحوار معكوسة [RTL-9]", CSS,
      "html[dir=rtl] .modern-ui-notifications-dialogs .monaco-dialog-box:not(.align-vertical) .dialog-message-row .dialog-message-container"
      "{padding-left:var(--vscode-spacing-size200);padding-right:var(--vscode-spacing-size80)}", 1),
+    ("CSS54: فراغُ خانة الحوار بينها وبين عبارتها [RTL-9]", CSS,
+     "html[dir=rtl] .monaco-dialog-box .dialog-message-row .dialog-message-container .dialog-checkbox-row>.monaco-custom-toggle.monaco-checkbox"
+     "{margin-right:0;margin-left:9px}", 1),
+    ("CSS54: أزرارُ الحوار تحجز جهةَ الأيقونة يمينًا [RTL-9]", CSS,
+     "html[dir=rtl] .monaco-dialog-box:not(.align-vertical)>.dialog-buttons-row>.dialog-buttons{margin-left:0;margin-right:67px}", 1),
     # إشاراتُ المرور على ماك [MAC-01]: الجهةُ من getTextInfo (لا يذكرها المنبعُ في القشرة)، وإزاحةُ شريط الأدوات معكوسة.
     ("جهةُ إشارات المرور من getTextInfo [MAC-01]", JS, ".getTextInfo?.()", 1),
     ("CSS50: شريطُ الأدوات داخل النافذة على ماك [MAC-01]", CSS,

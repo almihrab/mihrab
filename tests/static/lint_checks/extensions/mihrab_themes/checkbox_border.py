@@ -14,18 +14,19 @@ from lint_checks.core import ROOT, check
 
 EXT = "extensions/mihrab-themes"
 NON_TEXT = 3.0  # ‏WCAG 1.4.11: حدُّ عنصر تحكّم
-# افتراضاتُ المنبع (‏inputColors.ts، ‏editorColors.ts) بنوع السمة: (المفتاح، {النوع: لونٌ أو مفتاحٌ آخر}).
+# افتراضاتُ المنبع (‏inputColors.ts، ‏editorColors.ts، ‏baseColors.ts) بنوع السمة: لونٌ أو مفتاحٌ آخر يُتبَع.
 DEFAULTS = {
-    "checkbox.border": {"dark": "dropdown.border", "light": "dropdown.border", "hc": "dropdown.border"},
-    "dropdown.border": {"dark": "dropdown.background", "light": "#CECECE", "hc": "contrastBorder"},
-    "checkbox.background": {"dark": "dropdown.background", "light": "dropdown.background", "hc": "dropdown.background"},
-    "dropdown.background": {"dark": "#3C3C3C", "light": "#FFFFFF", "hc": None},
-    "editorWidget.background": {"dark": "#252526", "light": "#F3F3F3", "hc": None},
+    "checkbox.border": dict.fromkeys(("dark", "light", "hcDark", "hcLight"), "dropdown.border"),
+    "dropdown.border": {"dark": "dropdown.background", "light": "#CECECE", "hcDark": "contrastBorder", "hcLight": "contrastBorder"},
+    "checkbox.background": dict.fromkeys(("dark", "light", "hcDark", "hcLight"), "dropdown.background"),
+    "dropdown.background": {"dark": "#3C3C3C", "light": "#FFFFFF", "hcDark": "#000000", "hcLight": "#FFFFFF"},
+    "editorWidget.background": {"dark": "#252526", "light": "#F3F3F3", "hcDark": "#0C141F", "hcLight": "#FFFFFF"},
+    "contrastBorder": {"hcDark": "#6FC3DF", "hcLight": "#0F4A85"},
 }
 
 
 def _kind(ui):
-    return {"vs-dark": "dark", "vs": "light"}.get(ui, "hc")
+    return {"vs-dark": "dark", "vs": "light", "hc-black": "hcDark", "hc-light": "hcLight"}[ui]
 
 
 def _resolve(colors, key, kind, seen=()):

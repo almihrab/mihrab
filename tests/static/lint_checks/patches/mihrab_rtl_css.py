@@ -177,11 +177,18 @@ _DIALOG = {
     _DLG + " .dialog-toolbar-row": {"right": "auto", "left": "var(--vscode-spacing-size80)"},
     _DLG + ":not(.align-vertical) .dialog-message-row .dialog-message-container":
         {"padding-left": "var(--vscode-spacing-size200)", "padding-right": "var(--vscode-spacing-size80)"},
+    'html[dir="rtl"] .monaco-dialog-box .dialog-message-row .dialog-message-container .dialog-checkbox-row > .monaco-custom-toggle.monaco-checkbox':
+        {"margin-right": "0", "margin-left": "9px"},
+    'html[dir="rtl"] .monaco-dialog-box:not(.align-vertical) > .dialog-buttons-row > .dialog-buttons': {"margin-left": "0", "margin-right": "67px"},
 }
-_DIALOG_PARTS = re.compile(r"\.(?:dialog-toolbar-row|dialog-message-container)(?![\w-])")
+_DIALOG_PARTS = re.compile(r"\.(?:dialog-toolbar-row|dialog-message-container|dialog-buttons|monaco-checkbox)(?![\w-])")
+# ‏monaco-checkbox مشترك: يُعَدّ في الحوار وحدَه (في السلف ‏dialog-checkbox-row).
+_DIALOG_SCOPE = re.compile(r"\.dialog-checkbox-row(?![\w-])")
 _DIALOG_UPSTREAM = [
     ("media/notificationsDialogs.css", "\tposition: absolute;\n\ttop: var(--vscode-spacing-size80);\n\tright: var(--vscode-spacing-size80);"),
-    ("media/notificationsDialogs.css", "\tpadding-left: var(--vscode-spacing-size80);\n\tpadding-right: var(--vscode-spacing-size200);")]
+    ("media/notificationsDialogs.css", "\tpadding-left: var(--vscode-spacing-size80);\n\tpadding-right: var(--vscode-spacing-size200);"),
+    ("toggle/toggle.css", "\tmargin-right: 9px;\n\tmargin-left: 0px;"),
+    ("dialog/dialog.css", "\tjustify-content: flex-end;\n\tmargin-left: 67px;")]
 
 
 def _dialog_errors(css):
@@ -193,7 +200,8 @@ def _dialog_errors(css):
     for s, d, ctx in rules:
         last = re.split(r"[\s>+~]+", re.sub(r":(?:has|not)\([^()]*\)", "", s))[-1]
         side = sorted(k for k in d if _SIDE.match(k))
-        if _DIALOG_PARTS.search(last) and (s not in _DIALOG or ctx) and side:
+        shared = "monaco-checkbox" in last and not _DIALOG_SCOPE.search(s)
+        if _DIALOG_PARTS.search(last) and not shared and (s not in _DIALOG or ctx) and side:
             errs.append(f"قاعدةٌ أخرى تنقل إغلاقَ الحوار أو رسالتَه ({', '.join(side)}): «{s}»")
     return errs
 
@@ -206,7 +214,11 @@ def _dialog_close_at_end():
     assert not errs, f"{M.CSS_PATCH}، القسم 54 [RTL-9]: " + " · ".join(errs)
     for what, extra in (("تعيد الإغلاقَ يمينًا", _RTL + ".monaco-dialog-box .dialog-toolbar-row { right: 8px; }"),
                         ("تعيد حشوةَ الرسالة", ".monaco-dialog-box .dialog-message-row .dialog-message-container { padding: 0 20px 0 8px; }"),
-                        ("تعيد المحدِّدَ داخل @media", f"@media print {{ {_DLG} .dialog-toolbar-row {{ right: 0; }} }}")):
+                        ("تعيد المحدِّدَ داخل @media", f"@media print {{ {_DLG} .dialog-toolbar-row {{ right: 0; }} }}"),
+                        ("تعيد فراغَ خانة الحوار", ".monaco-dialog-box .dialog-checkbox-row .monaco-checkbox { margin: 0 9px 0 0; }"),
+                        ("تعيد هامشَ الأزرار", _RTL + ".monaco-dialog-box > .dialog-buttons-row > .dialog-buttons { margin-left: 67px; }")):
         assert _dialog_errors(css + "\n" + extra + "\n"), f"الفحصُ لا يرى قاعدةً {what} [RTL-9]"
+    assert not _dialog_errors(css + "\n.quick-input-widget .monaco-checkbox { margin-left: 0; }\n"), (
+        "الفحصُ يعدّ خانةَ الاختيار السريع خانةَ الحوار [RTL-9]")
     missing = _unpinned("[RTL-9]", _DIALOG_UPSTREAM)
     assert not missing, f"لا عقدَ [RTL-9] في UPSTREAM_CONTRACTS على {' · '.join(missing)} — لو غيّره المنبعُ بقيت القاعدةُ بلا معنى"

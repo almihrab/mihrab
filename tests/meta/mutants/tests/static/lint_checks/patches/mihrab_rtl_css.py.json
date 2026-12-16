@@ -50,6 +50,16 @@
     "why": "[RTL-7] عقدٌ سقط."
   },
   {
+    "id": "rtl9-contract-unpinned",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "\"إغلاقُ الحوار مثبَّتٌ يمينًا [RTL-9]\"",
+    "new": "\"إغلاقُ الحوار مثبَّتٌ يمينًا\"",
+    "expect": "لا عقدَ [RTL-9]",
+    "why": "[RTL-9] عقدُ المنبع على موضع الإغلاق يسقط ويبقى الحارسُ أخضر."
+  },
+  {
     "id": "rtl6-arrow-under-theme-class",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
@@ -168,6 +178,26 @@
     "new": ".setting-list-object-value {\n\tunicode-bidi: plaintext;\n}",
     "expect": "setting-list-object-value",
     "why": "[RTL-7] النمطُ يقفز إلى يسار الخانة."
+  },
+  {
+    "id": "rtl9-buttons-margin-back",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\tmargin-left: 0;\n\tmargin-right: 67px;\n}",
+    "new": "\tmargin-right: 67px;\n}",
+    "expect": "dialog-buttons",
+    "why": "[RTL-9] أزرارُ الحوار بعيدةٌ عن الحافّة."
+  },
+  {
+    "id": "rtl9-checkbox-gap-back",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".monaco-custom-toggle.monaco-checkbox {\n\tmargin-right: 0;\n\tmargin-left: 9px;\n}",
+    "new": ".monaco-custom-toggle.monaco-checkbox {\n\tmargin-right: 0;\n}",
+    "expect": "monaco-checkbox",
+    "why": "[RTL-9] الخانةُ ملتصقةٌ بعبارتها."
   },
   {
     "id": "rtl9-close-back-right",
