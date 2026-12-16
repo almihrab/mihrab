@@ -1,5 +1,15 @@
 [
   {
+    "id": "journeys-installing-title",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "build/patch_installer_arabic.py",
+    "old": "(\"WizardInstalling\", \"جارٍ التثبيت\")",
+    "new": "(\"WizardInstalling\", \"جارٍ تثبيت البرنامج\")",
+    "expect": "عنوانٌ آخر",
+    "why": "[UXJ-01] تغيّر عنوانُ صفحة التثبيت ولم تتبعه الرحلة: تنتظر ثلاثَ دقائق شاشةً لا تظهر."
+  },
+  {
     "id": "journeys-offer-reworded",
     "guardFile": "tests/journeys/journal.test.mjs",
     "guard": "node --test tests/journeys/journal.test.mjs",

@@ -200,6 +200,26 @@
     "guard": "python tests/static/test_installer_arabic.py"
   },
   {
+    "id": "installer-ar-jar-bare",
+    "file": "build/patch_installer_arabic.py",
+    "old": "(\"StatusCreateIcons\", \"جارٍ إنشاء",
+    "new": "(\"StatusCreateIcons\", \"جار إنشاء",
+    "expect": "بصيغةٍ أخرى",
+    "why": "[UXJ-01] «جار» بلا تنوين تُقرأ «الجار»، وتخالف «جارٍ» في واجهة محراب.",
+    "guardFile": "tests/static/test_installer_arabic.py",
+    "guard": "python tests/static/test_installer_arabic.py"
+  },
+  {
+    "id": "installer-ar-jari-back",
+    "file": "build/patch_installer_arabic.py",
+    "old": "(\"StatusExtractFiles\", \"جارٍ استخراج",
+    "new": "(\"StatusExtractFiles\", \"جاري استخراج",
+    "expect": "بصيغةٍ أخرى",
+    "why": "[UXJ-01] سطرُ الحالة يعود «جاري».",
+    "guardFile": "tests/static/test_installer_arabic.py",
+    "guard": "python tests/static/test_installer_arabic.py"
+  },
+  {
     "id": "installer-ar-lang-last",
     "file": "build/patch_installer_arabic.py",
     "old": "((\"[Languages]\",), \"[Languages]\\n\" + _LANG_LINE, 1),",
@@ -286,6 +306,16 @@
     "new": "    (\"RunAfter\", \"تشغيل %1 بعد التثبيت\"),",
     "expect": "تخالف: RunAfter",
     "why": "[INS-01] اسمُ التطبيق يعود %1 = NameShort اللاتينيّ: «تشغيل Mihrab» في جملةٍ عربيّة.",
+    "guardFile": "tests/static/test_installer_arabic.py",
+    "guard": "python tests/static/test_installer_arabic.py"
+  },
+  {
+    "id": "installer-ar-official-jari",
+    "file": "build/patch_installer_arabic.py",
+    "old": "    (\"WizardInstalling\", \"جارٍ التثبيت\"),\n",
+    "new": "",
+    "expect": "غيرُ مدهوس",
+    "why": "[UXJ-01] عنوانُ صفحة التثبيت يبقى «جاري التثبيت» من Arabic.isl فوق سطر «جار استخراج».",
     "guardFile": "tests/static/test_installer_arabic.py",
     "guard": "python tests/static/test_installer_arabic.py"
   },
@@ -426,6 +456,16 @@
     "new": "    for want in (\"ShowLanguageDialog=no\", \"LanguageDetectionMethod=none\"):",
     "expect": "مِجَسُّ L2 يقبل",
     "why": "[INS-01] مِجَسُّ L2 لا يرى UsePreviousLanguage: بناءٌ يعيد لغةَ التثبيت السابق يمرّ أخضر.",
+    "guardFile": "tests/static/test_installer_arabic.py",
+    "guard": "python tests/static/test_installer_arabic.py"
+  },
+  {
+    "id": "installer-ar-harakat-open",
+    "file": "tests/static/test_installer_arabic.py",
+    "old": "HARAKAT.search(v.replace(\"جارٍ \", \"\"))",
+    "new": "HARAKAT.search(v.replace(\"ٍ\", \"\"))",
+    "expect": "وبلا تشكيل",
+    "why": "[UXJ-01] الاستثناءُ يتّسع لكلّ تنوينِ كسرٍ لا لـ«جارٍ» وحدها، فيمرّ تشكيلٌ يزاحم مفتاحَ الاختصار.",
     "guardFile": "tests/static/test_installer_arabic.py",
     "guard": "python tests/static/test_installer_arabic.py"
   }
