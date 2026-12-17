@@ -60,6 +60,16 @@
     "why": "أصلٌ يملكه on_request كذلك لا يقول إنّ مفتاحَ الآخر جُرِّب: صفحةُ الخصوصيّة تعتمد هذه القائمة. [NET-PROBE]"
   },
   {
+    "id": "net-probe-coverage-together-as-alone",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "    (alone.has(c.id) ? out.alone : together.has(c.id) ? out.together : out.untested).push(line);",
+    "new": "    ((alone.has(c.id) || together.has(c.id)) ? out.alone : out.untested).push(line);",
+    "expect": "offCoverage:",
+    "why": "مفتاحٌ رُئي اتّصالُه في default وغاب في off يُعدّ «مجرَّبًا وحدَه»: قد يوقفه مفتاحٌ آخرُ يشاركه، وصفحةُ الخصوصيّة (حين تُبنى) ستسمّي مفتاحَه هو. [NET-SOLO]"
+  },
+  {
     "id": "net-probe-cycle-ignored",
     "guardFile": "tests/runtime/network_verdict.test.mjs",
     "guard": "node --test tests/runtime/network_verdict.test.mjs",
@@ -84,8 +94,8 @@
     "guardFile": "tests/runtime/network_verdict.test.mjs",
     "guard": "node --test tests/runtime/network_verdict.test.mjs",
     "file": "tests/runtime/net/verdict.mjs",
-    "old": "expect: [\"json-schemas\"], witness: true, none: false },",
-    "new": "expect: [], witness: true, none: false },",
+    "old": "expect: [\"json-schemas\"], witness: true, none: false, seed: false },",
+    "new": "expect: [], witness: true, none: false, seed: false },",
     "expect": "scenarios على network.json الحقيقيّ",
     "why": "‏default بلا شاهد: وكيلٌ لم يمرّ به التطبيقُ يُقرأ نجاحًا، ويُقرأ بعده صفرُ off نجاحًا كذلك. [NET-PROBE]"
   },
@@ -174,8 +184,8 @@
     "guardFile": "tests/runtime/network_verdict.test.mjs",
     "guard": "node --test tests/runtime/network_verdict.test.mjs",
     "file": "tests/runtime/net/verdict.mjs",
-    "old": "allow: [], allowIds: [], expect: [], witness: false, none: true },",
-    "new": "allow: [\"automatic\"], allowIds: [], expect: [], witness: false, none: false },",
+    "old": "allow: [], allowIds: [], expect: [], witness: false, none: true, seed: true },",
+    "new": "allow: [\"automatic\"], allowIds: [], expect: [], witness: false, none: false, seed: true },",
     "expect": "scenarios على network.json الحقيقيّ",
     "why": "‏off يقبل أصولَ automatic: مفتاحُ إيقافٍ لا يعمل يمرّ أخضرَ، وهو ما وُجد off ليقيسه. [NET-PROBE]"
   },
@@ -184,8 +194,8 @@
     "guardFile": "tests/runtime/network_verdict.test.mjs",
     "guard": "node --test tests/runtime/network_verdict.test.mjs",
     "file": "tests/runtime/net/verdict.mjs",
-    "old": "      settings: onSettings(net, [id]), allow: [\"automatic\"], allowIds: [id], expect: [id], witness: false, none: false })),",
-    "new": "      settings: onSettings(net, ON_REQUEST_PROBED), allow: [\"automatic\"], allowIds: ON_REQUEST_PROBED, expect: [id], witness: false, none: false })),",
+    "old": "      settings: onSettings(net, [id]), allow: [\"automatic\"], allowIds: [id], expect: [id], witness: false, none: false, seed: false })),",
+    "new": "      settings: onSettings(net, ON_REQUEST_PROBED), allow: [\"automatic\"], allowIds: ON_REQUEST_PROBED, expect: [id], witness: false, none: false, seed: false })),",
     "expect": "scenarios على network.json الحقيقيّ",
     "why": "‏npm-package-info وts-types إلى registry.npmjs.org كلاهما: معًا يشهد أحدُهما للآخر، فلا يُرى أنّ إعدادَ كلٍّ يُطلق اتّصالَه. [NET-PROBE]"
   },
@@ -230,6 +240,26 @@
     "why": "قائمةٌ فارغةٌ تُسقط سيناريوهات on_request كلَّها، وتمرّ أيُّ حلقةٍ عليها بلا تأكيد. [NET-PROBE]"
   },
   {
+    "id": "net-probe-proofs-off-ignored",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "  if (!off || off.fails.length || off.op.length) return null;",
+    "new": "  if (!off) return null;",
+    "expect": "switchProofs:",
+    "why": "off فيه تسرّبٌ أو قياسٌ أعمى ولا يزال «ثبت وحدَه» يُطبع: نجاحُ solo:X يُنسب إلى مفتاح X ولعلّ ما أعاد الأصلَ لا يُطفأ أصلًا. [NET-SOLO]"
+  },
+  {
+    "id": "net-probe-proofs-solo-fails-ignored",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "  return new Map(results.filter(r => r.name.startsWith(\"solo:\") && !r.fails.length && !r.op.length)",
+    "new": "  return new Map(results.filter(r => r.name.startsWith(\"solo:\") && !r.op.length)",
+    "expect": "switchProofs:",
+    "why": "سيناريو solo فشل (أصلُ غيره عاد، أو أصلُه لم يُرَ) ويُعدّ مفتاحُه «ثابتًا وحدَه»: السطرُ الذي ستُبنى عليه صفحةُ الخصوصيّة يكذب. [NET-SOLO]"
+  },
+  {
     "id": "net-probe-proxy-setting-allowed",
     "guardFile": "tests/runtime/network_verdict.test.mjs",
     "guard": "node --test tests/runtime/network_verdict.test.mjs",
@@ -270,6 +300,36 @@
     "why": "طلبٌ لم يفهمه الوكيل لا يُعرف إلى أين ذهب: إسقاطُه يمرّ بشيءٍ بلا أثر. [NET-PROBE]"
   },
   {
+    "id": "net-probe-seed-empty",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "export const STORAGE_SEED = { \"releaseNotes/lastVersion\": \"1.0.0\" };",
+    "new": "export const STORAGE_SEED = {};",
+    "expect": "STORAGE_SEED:",
+    "why": "بلا إصدارٍ سابقٍ في التخزين لا يطلب ملفُّ تعريفٍ جديدٌ ملاحظاتِ الإصدار: off يمرّ أخضرَ دون أن يُجرَّب مفتاحُها، وsolo:release-notes يفشل. [NET-SOLO]"
+  },
+  {
+    "id": "net-probe-seed-in-default",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "expect: [\"json-schemas\"], witness: true, none: false, seed: false },",
+    "new": "expect: [\"json-schemas\"], witness: true, none: false, seed: true },",
+    "expect": "الزرعُ في off وsolo",
+    "why": "default المزروع يفتح ملاحظاتِ الإصدار في كلّ بناء: صورةٌ من أصلٍ آخرَ في صفحة الملاحظات تُسقط CI، ولا يُقاس التثبيتُ الجديدُ كما يُشحن. [NET-SOLO]"
+  },
+  {
+    "id": "net-probe-select-off-not-added",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "  if (addedOff) want.add(\"off\");",
+    "new": "  void addedOff;",
+    "expect": "selectScenarios:",
+    "why": "‎--only solo‎ بلا off: تشغيلةُ ربعِ ساعةٍ خضراءُ ولا تُطبع مفاتيحُ الإيقاف، ولا يُنسب ما عاد في solo إلى مفتاحه. [NET-SOLO]"
+  },
+  {
     "id": "net-probe-settings-mismatch-ignored",
     "guardFile": "tests/runtime/network_verdict.test.mjs",
     "guard": "node --test tests/runtime/network_verdict.test.mjs",
@@ -280,6 +340,26 @@
     "why": "إعدادٌ لم يُطبَّق (مفتاحٌ غيّر المنبعُ اسمَه) يجعل off ينجح بلا أن يطفئ شيئًا. [NET-PROBE]"
   },
   {
+    "id": "net-probe-shared-mark-any",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "by.every(o => (idx.get(o) || []).length > 1)",
+    "new": "by.some(o => (idx.get(o) || []).length > 1)",
+    "expect": "offCoverage:",
+    "why": "مفتاحٌ ثبت بأصلٍ لا يملكه غيرُه يُوسم «ثبت بأصلٍ مشترك» لأنّ أصلًا مشتركًا رُئي معه: الوسمُ على كلّ سطرٍ فلا يقول شيئًا. [NET-SOLO]"
+  },
+  {
+    "id": "net-probe-shared-mark-ignored",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "    const shared = !!by && by.length > 0 && by.every(",
+    "new": "    const shared = false && by.every(",
+    "expect": "offCoverage:",
+    "why": "ما ثبت بأصلٍ مشترك يُقرأ ثابتًا كغيره: كاتبُ صفحة الخصوصيّة لا يرى أنّ المفتاحَ ثبت بالأصل لا بالشيفرة التي طلبته. [NET-SOLO]"
+  },
+  {
     "id": "net-probe-shared-origin-credits-all",
     "guardFile": "tests/runtime/network_verdict.test.mjs",
     "guard": "node --test tests/runtime/network_verdict.test.mjs",
@@ -288,6 +368,56 @@
     "new": "const uniqueOwner = (ids) => (ids && ids.length >= 1 ? ids[0] : null);",
     "expect": "أصلٌ مشترك بين مسموحَين",
     "why": "‏raw.githubusercontent.com لقائمة الحظر ومخطّطات JSON: لو شهد الأصلُ المشترك لصاحبه الأوّل لرأى الشاهدُ اتّصالًا لم يقع. [NET-PROBE]"
+  },
+  {
+    "id": "net-probe-solo-allows-automatic",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "               settings, allow: [], allowIds: [id], expect: [id], witness: false, none: false, seed: true, keep };",
+    "new": "               settings, allow: [\"automatic\"], allowIds: [id], expect: [id], witness: false, none: false, seed: true, keep };",
+    "expect": "solo: المفاتيحُ كلُّها مطفأةٌ إلّا مفتاحَه",
+    "why": "السماحُ بكلّ automatic في «solo:» يقبل أصلَ اتّصالٍ مفتاحُه مطفأ: مفتاحٌ لا يوقف اتّصالَه يمرّ أخضرَ، وهو ما جاء السيناريو ليكشفه. [NET-SOLO]"
+  },
+  {
+    "id": "net-probe-solo-includes-on-request",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "onPlatform(net, platform).filter(c => c.class !== \"on_request\" && offText(c)).map(c => c.id);",
+    "new": "onPlatform(net, platform).filter(c => offText(c)).map(c => c.id);",
+    "expect": "solo: المفاتيحُ كلُّها مطفأةٌ إلّا مفتاحَه",
+    "why": "ميزةٌ on_request لا يطفئها off ولا تقع بلا طلب: سيناريو «solo:» لها ينتظر اتّصالًا لا يقع فيفشل دائمًا. [NET-SOLO]"
+  },
+  {
+    "id": "net-probe-solo-key-kept",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "      delete settings[keep];",
+    "new": "      void settings[keep];",
+    "expect": "solo: المفاتيحُ كلُّها مطفأةٌ إلّا مفتاحَه",
+    "why": "سيناريو «solo:» يطفئ مفتاحَه مع البقيّة فيصير off ثانيًا: اتّصالُه لا يعود، فيفشل كلُّ solo ويُقرأ فشلُه «المفتاحُ لا يُطلقه». [NET-SOLO]"
+  },
+  {
+    "id": "net-probe-solo-message-generic",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "      else if (scenario.keep) fails.push(",
+    "new": "      else if (false) fails.push(",
+    "expect": "solo: المفاتيحُ كلُّها مطفأةٌ إلّا مفتاحَه",
+    "why": "فشلُ solo يقول «شُغِّل X (إعداداتُ البقيّة…)» كأنّ إطفاءَ غيره أطلقه: القارئُ يبحث في الإعدادات الخطأ. [NET-SOLO]"
+  },
+  {
+    "id": "net-probe-solo-select-broken",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/verdict.mjs",
+    "old": "raw === \"on_request\" || raw === \"solo\" ? ",
+    "new": "raw === \"on_request\" ? ",
+    "expect": "selectScenarios:",
+    "why": "‎--only solo‎ يُرفض «غيرَ معروف»: الأمرُ الذي يطبعه سطرُ «جُرِّبت مع غيرها» لا يعمل. [NET-SOLO]"
   },
   {
     "id": "net-probe-unread-ignored",
@@ -304,10 +434,10 @@
     "guardFile": "tests/runtime/network_verdict.test.mjs",
     "guard": "node --test tests/runtime/network_verdict.test.mjs",
     "file": "tests/runtime/net/verdict.mjs",
-    "old": "    else (strictSeenInDefault.has(c.id) ? out.tested : out.untested)",
-    "new": "    else (false ? out.tested : out.untested)",
+    "old": "    (alone.has(c.id) ? out.alone : together.has(c.id) ? out.together : out.untested).push(line);",
+    "new": "    (false ? out.alone : together.has(c.id) ? out.together : out.untested).push(line);",
     "expect": "offCoverage:",
-    "why": "قائمةُ ما لم يُجرَّب تصير كلَّ شيء: لا تفرق بين مفتاحٍ رُئي اتّصالُه وآخرَ لم يقع، فتفقد معناها. [NET-PROBE]"
+    "why": "ما جُرِّب وحدَه يُعدّ مع ما جُرِّب مع غيره أو لم يُجرَّب: سيناريوهاتُ solo تنجح ولا يقول السطرُ إنّ مفتاحًا ثبت وحدَه. [NET-PROBE]"
   },
   {
     "id": "net-probe-warn-ignored",

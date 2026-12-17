@@ -7,7 +7,7 @@ import { readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { canaryProblems, dependsOnDefault, MAX_CYCLE_MS, offCoverage, offSettings, onSettings, originOf, parseTcp, scenarios,
-         selectScenarios, settingsProblems, verdict, watcherProblems, ON_REQUEST_PROBED } from "./net/verdict.mjs";
+         selectScenarios, settingsProblems, soloIds, STORAGE_SEED, switchProofs, verdict, watcherProblems, ON_REQUEST_PROBED } from "./net/verdict.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, "upstream.json"), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();
@@ -161,22 +161,71 @@ test("settingsProblems: إعدادٌ لم يُقرأ، أو قيمتُه غير�
   assert.deepEqual(settingsProblems(log, { "gone.key": false }), ["gone.key: لا يسجّله أحدٌ في الحزمة — هل غيّر المنبعُ اسمَه؟ صحِّح off.setting في network.json"]);
 });
 
-test("offCoverage: المجرَّبُ من أصلٍ لا يملكه غيرُه، وما لم يُجرَّب، وما لا يُطفأ بإعداد", () => {
-  assert.deepEqual(offCoverage(NET, "win", new Set(["auto-a"])), {
-    tested: ["auto-a (‏a.enable=false)"], untested: ["auto-b (‏b.enable=false)"],
-    byUser: ["consent (جوابٌ لا يُعطى)", "acct (فعلٌ لا يُفعل)"] });
+test("offCoverage: المجرَّبُ وحدَه (‏solo) يغلب المجرَّبَ مع غيره (‏default)، وما لم يُجرَّب، وما لا يُطفأ بإعداد", () => {
+  const byUser = ["consent (جوابٌ لا يُعطى)", "acct (فعلٌ لا يُفعل)"];
+  const B = "auto-b (‏b.enable=false)";
+  assert.deepEqual(offCoverage(NET, "win", { alone: new Map(), together: new Set(["auto-a"]) }), {
+    alone: [], together: ["auto-a (‏a.enable=false)"], untested: [B], byUser });
+  // ‏auto-b ثبت بـcdn.a.example وحدَه (يشاركه auto-a): يُوسم. وثبت بأصلٍ له وحدَه: لا يُوسم ولو رُئي المشتركُ معه.
+  assert.deepEqual(offCoverage(NET, "win", { alone: new Map([["auto-a", ["https://a.example"]], ["auto-b", ["https://cdn.a.example"]]]), together: new Set(["auto-a"]) }), {
+    alone: ["auto-a (‏a.enable=false)", `${B} — ثبت بأصلٍ مشترك، انظر حدودَ القياس`], together: [], untested: [], byUser });
+  assert.deepEqual(offCoverage(NET, "win", { alone: new Map([["auto-b", ["https://cdn.a.example", "https://b.example"]]]), together: new Set() }).alone, [B]);
+  // ‏on_request لا يُحسب ولو نجح له سيناريو: off لا يطفئه.
+  assert.deepEqual(offCoverage(NET, "win", { alone: new Map([["ask", []]]), together: new Set() }).alone, []);
 });
 
-test("selectScenarios: default يُضاف دائمًا، وon_request وحدَها كلُّها، والفاصلةُ العربيّة، والمجهولُ يُسمّى", () => {
-  const all = ["default", "off", "on_request:x", "on_request:y"].map(name => ({ name }));
+test("solo: المفاتيحُ كلُّها مطفأةٌ إلّا مفتاحَه، ولا يُسمح إلّا بأصوله — أصلٌ يشاركه فيه مطفأٌ يشهد له، وأصلُ غيره يحمرّ", () => {
+  assert.deepEqual(soloIds(NET, "win"), ["auto-a", "auto-b"]);
+  assert.deepEqual(soloIds(NET, "mac"), ["auto-a", "auto-mac"]);
+  const fixture = { connections: [...NET.connections, ...ON_REQUEST_PROBED.map(id => ({ id, class: "on_request", platforms: ["win"], origins: ["https://x.example"], off: { setting: `${id}.on`, value: false } }))] };
+  const solos = scenarios(fixture, "win").filter(s => s.name.startsWith("solo:"));
+  assert.deepEqual(solos.map(s => s.name), ["solo:auto-a", "solo:auto-b"]);
+  const b = solos[1];
+  assert.deepEqual([b.settings, b.allow, b.allowIds, b.expect, b.witness, b.none, b.seed, b.keep],
+    [{ "a.enable": false }, [], ["auto-b"], ["auto-b"], false, false, true, "b.enable"]);
+  assert.match(b.title, /إلّا ‏b\.enable \(‏auto-b،/);
+  // ‏cdn.a.example يملكه auto-a وauto-b: وauto-a مطفأٌ هنا، فرؤيتُه تشهد لـauto-b، وتُعدّ في hits.
+  const ok = run(b, [ev("cdn.a.example")]);
+  assert.deepEqual([ok.fails, ok.op, [...ok.seen], ok.hits], [[], [], ["auto-b"], ["https://cdn.a.example"]]);
+  // وأصلُ auto-a وحدَه يحمرّ: مفتاحُه مطفأٌ ولم يوقفه.
+  assert.match(run(b, [ev("b.example"), ev("a.example")]).fails.join("\n"), /a\.example \(1×\): أصلُ auto-a \(automatic\) — وقع في «solo:auto-b»/);
+  // وغيابُ أصله حكمٌ فاشلٌ لا قياسٌ معطوب، يسمّي المفتاحَ المتروكَ لا إعداداتِ البقيّة.
+  const none = run(b, []);
+  assert.deepEqual(none.op, []);
+  assert.deepEqual(none.fails, ["تُرك ‏b.enable على ما يُشحن به (والبقيّةُ مطفأة) ولم يُرَ أصلُ auto-b: هل يُشحن مشغَّلًا، وهل وقع ما يُطلقه في نافذة المِجَسّ (لملاحظات الإصدار: ‏STORAGE_SEED)؟"]);
+});
+
+test("switchProofs: لا يثبت مفتاحٌ بلا off سليمٍ في التشغيلة نفسِها، ولا solo فيه ❌ أو ⛔", () => {
+  const r = (name, fails = [], op = []) => ({ name, fails, op, hits: [`https://${name}.example`] });
+  const ok = [r("default"), r("off"), r("solo:a"), r("solo:b", ["x"]), r("solo:c", [], ["y"]), r("on_request:d")];
+  assert.deepEqual([...switchProofs(ok)], [["a", ["https://solo:a.example"]]]);
+  assert.equal(switchProofs([r("default"), r("solo:a")]), null);
+  assert.equal(switchProofs([r("off", ["leak"]), r("solo:a")]), null);
+  assert.equal(switchProofs([r("off", [], ["blind"]), r("solo:a")]), null);
+  assert.deepEqual([...switchProofs([r("off")])], []);
+});
+
+test("STORAGE_SEED: إصدارٌ سابقٌ أقدمُ من كلّ إصدار، فتُطلب ملاحظاتُ الإصدار في off وsolo", () => {
+  assert.deepEqual(Object.keys(STORAGE_SEED), ["releaseNotes/lastVersion"]);
+  assert.match(STORAGE_SEED["releaseNotes/lastVersion"], /^1\.0\.\d+$/);
+});
+
+test("selectScenarios: default يُضاف دائمًا، وon_request أو solo وحدَها كلُّها، والفاصلةُ العربيّة، والمجهولُ يُسمّى", () => {
+  const all = ["default", "off", "on_request:x", "on_request:y", "solo:p", "solo:q"].map(name => ({ name }));
   const names = (r) => r.run.map(s => s.name);
-  assert.deepEqual(names(selectScenarios(all, "")), ["default", "off", "on_request:x", "on_request:y"]);
+  assert.deepEqual(names(selectScenarios(all, "")), ["default", "off", "on_request:x", "on_request:y", "solo:p", "solo:q"]);
+  const os = selectScenarios(all, "off,solo");
+  assert.deepEqual([names(os), os.addedOff], [["default", "off", "solo:p", "solo:q"], false]);
+  // ‏off يُضاف مع أيّ solo، ولا يُضاف بدونه.
+  const q = selectScenarios(all, "solo:q");
+  assert.deepEqual([names(q), q.added, q.addedOff], [["default", "off", "solo:q"], true, true]);
+  assert.equal(selectScenarios(all, "on_request").addedOff, false);
   const o = selectScenarios(all, "off");
   assert.deepEqual([names(o), o.added], [["default", "off"], true]);
   assert.deepEqual(names(selectScenarios(all, "on_request")), ["default", "on_request:x", "on_request:y"]);
   assert.deepEqual(names(selectScenarios(all, "off،on_request:y,off")), ["default", "off", "on_request:y"]);
   assert.equal(selectScenarios(all, "default").added, false);
-  assert.match(selectScenarios(all, "on_request:z").error, /«on_request:z» غيرُ معروف\. المعروفة: default,off,on_request:x,on_request:y/);
+  assert.match(selectScenarios(all, "on_request:z").error, /«on_request:z» غيرُ معروف\. المعروفة: default,off,on_request:x,on_request:y,solo:p,solo:q/);
 });
 
 test("dependsOnDefault: ما سوى default لا يُقرأ إن لم يقم default سليمًا", () => {
@@ -216,12 +265,15 @@ test("scenarios على network.json الحقيقيّ: default بشاهد، وoff
   assert.equal(r.status, 0, r.stderr);
   const net = JSON.parse(r.stdout);
   assert.ok(ON_REQUEST_PROBED.length > 0, "لا ميزةَ on_request تُقاس");
-  const [def, off, ...on] = scenarios(net, "win");
-  assert.deepEqual([def.name, off.name, ...on.map(s => s.name)], ["default", "off", ...ON_REQUEST_PROBED.map(id => `on_request:${id}`)]);
+  const all = scenarios(net, "win");
+  const [def, off] = all, on = all.filter(s => s.name.startsWith("on_request:")), solo = all.filter(s => s.name.startsWith("solo:"));
+  assert.deepEqual(all.map(s => s.name), ["default", "off", ...ON_REQUEST_PROBED.map(id => `on_request:${id}`), ...solo.map(s => s.name)]);
   // ‏default: شاهدٌ automatic، وهو شاهدُ القياس.
   assert.ok(def.expect.length > 0 && def.witness, "default بلا شاهد");
   assert.ok(def.expect.every(id => net.connections.some(c => c.id === id && c.class === "automatic")), "شاهدُ default اتّصالٌ automatic");
   assert.deepEqual([def.allow, def.allowIds, def.none], [["automatic"], [], false]);
+  // الزرعُ في off وsolo وحدَهما: default تثبيتٌ جديدٌ كما يُشحن، وon_request لا يعنيه.
+  assert.deepEqual(all.filter(s => s.seed).map(s => s.name), ["off", ...solo.map(s => s.name)], "الزرعُ في off وsolo وحدَهما");
   // ‏off صارم: لا صنفَ مسموح، ولا شاهد، ولا اتّصال.
   assert.deepEqual([off.allow, off.allowIds, off.expect, off.none], [[], [], [], true]);
   // كلُّ اتّصالٍ automatic أو after_consent على ويندوز إيقافُه إعدادٌ في off، أو جوابٌ أو فعلٌ لا يقع بلا مستخدم.
@@ -234,4 +286,11 @@ test("scenarios على network.json الحقيقيّ: default بشاهد، وoff
     assert.deepEqual(on[i].settings, { [c.off.setting]: !c.off.value }, id);
     assert.deepEqual([on[i].allowIds, on[i].expect, on[i].witness], [[id], [id], false], id);
   });
+  // ‏solo لكلّ مفتاحٍ في off: إعداداتُه إعداداتُ off بلا مفتاحه، ولا شيءَ مسموحٌ سوى أصوله.
+  assert.deepEqual(solo.map(s => s.name).sort(), net.connections.filter(c => c.class !== "on_request" && c.platforms.includes("win") && c.off.setting).map(c => `solo:${c.id}`).sort());
+  for (const s of solo) {
+    const c = net.connections.find(c => `solo:${c.id}` === s.name);
+    const { [c.off.setting]: _, ...rest } = off.settings;
+    assert.deepEqual([s.settings, s.allow, s.allowIds, s.expect, s.none, s.keep], [rest, [], [c.id], [c.id], false, c.off.setting], s.name);
+  }
 });
