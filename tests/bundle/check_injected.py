@@ -375,6 +375,9 @@ BUNDLE_MARKERS = [
     # رقعةُ 041 [RTL-10]: تلميحا الملفّ الفارغ ونافذةِ REPL فراغُهما عن المؤشّر منطقيّ (حرفيّةٌ يبقيها المصغِّر، ولا يكتبها المنبع:
     # عُدَّت 0؛ فاثنتان من الرقعة). وجهةُ EXACT في contentWidgets.ts بلا حرفيّة: يشهد لها انطباقُ الرقعة في L1 وصورةُ رحلة الملفّ الجديد.
     ("تلميحا الملفّ الفارغ وREPL بفراغٍ منطقيّ (041) [RTL-10]", JS, 'paddingInlineStart="4px"', 2),
+    # رقعةُ 042 [RTL-11]: عرضُ تلميح الطرفيّة لا يعدّ الخانةَ التي تلي المؤشّر. أسماءُ xterm عامّةٌ لا يغيّرها المصغِّر، والمنبعُ يكتب
+    # `cursorX+1` لا `cursorX-1)/` (عُدَّت 0).
+    ("عرضُ تلميح الطرفيّة بلا خانة المؤشّر (042) [RTL-11]", JS, ".buffer.active.cursorX-1)/", 1),
     # القسم 53 [RTL-7]: قيمُ قوائم الإعدادات والشيفرةُ في وصفها باتّجاه محتواها.
     ("CSS53: قيمُ قوائم الإعدادات باتّجاه محتواها [RTL-7]", CSS,
      "html[dir=rtl] .monaco-workbench .settings-editor .setting-item-list .setting-list-object-row:not(.setting-item-bool)>.setting-list-object-value{unicode-bidi:plaintext;text-align:right}", 1),

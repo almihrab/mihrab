@@ -132,6 +132,10 @@ APPLY_STEPS = [
     # (‏EXACT) يضع حافّتَه اليسرى عند الموضع، والعمودُ الأوّلُ أقصى اليمين: فامتدّ خارج الحافّة. في اليمينيّ تُوضع حافّتُه اليمنى كالتفضيلين
     # الآخرين في 010 (يعتمد `_isRtl` منها). وفي اليمينيّ يُقاس العرضُ في كلّ رسم (المحفوظُ قديمٌ إن حُمّل الخطّ بعده). وتلميحا الملفّ الفارغ وREPL باتّجاه المحرّر، وفراغُهما منطقيّ.
     ("diff", "patches/core/041-content-widget-exact-rtl.patch", None),
+    # ‏042 ⇐ المقترح م-٦٤ [RTL-11]: تلميحُ الطرفيّة («اعرض الاقتراحات…») مقصوصٌ من أوّله. يبدأ بعد المؤشّر بخانة (‏`x: cursorX + 1`)
+    # وعرضُه من المؤشّر (‏`cols - cursorX`): أعرضُ من الباقي بخانة، فيتجاوز الشاشةَ بها (قِيس: ‎11‎ نقطة، خانةٌ ‎10.5‎). وفي القشرة اليمينيّة
+    # نصُّه محاذًى يمينًا، فالتجاوزُ يأكل أوّلَه.
+    ("diff", "patches/core/042-terminal-hint-width.patch", None),
     ("patcher", "build/patch_welcome_rtl.py",
      "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts"),
     # ‏[SIGN-04] لوحُ الترحيب لا يطلب `announcements-extra.json` (شيفرةُ رقعة VSCodium ‏00-community-add-announcements)،
@@ -355,6 +359,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/039-keybinding-label-isolate.patch": PROPOSED_MICROSOFT,
     "patches/core/040-search-field-rtl-inset.patch": PROPOSED_MICROSOFT,
     "patches/core/041-content-widget-exact-rtl.patch": PROPOSED_MICROSOFT,
+    "patches/core/042-terminal-hint-width.patch": PROPOSED_MICROSOFT,
 }
 
 # طبقة الأنماط (تُفحَص في L0/L2 لا L1):
