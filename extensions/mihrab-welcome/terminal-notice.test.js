@@ -8,6 +8,8 @@ const T = require("./terminal-notice.js");
 const editorWith = (text) => ({ document: { getText: () => text } });
 const ARABIC_EDITOR = editorWith('اطبع("مرحبا يا عالم")');
 const noWait = async () => {};
+/** الرسالةُ تُطلَق من sync بلا انتظار: نُفرغ طابورَ الوعود. */
+const flush = () => new Promise((r) => setImmediate(r));
 
 function fakeVscode(opts = {}) {
   const state = { shown: 0, hidden: 0, visible: false, info: [], executed: [], item: null };
@@ -19,7 +21,8 @@ function fakeVscode(opts = {}) {
       activeTextEditor: "activeEditor" in opts ? opts.activeEditor : ARABIC_EDITOR,
       activeTerminal: opts.activeTerminal,
       terminals: opts.terminals || [],
-      createStatusBarItem: () => {
+      createStatusBarItem: (...args) => {
+        state.args = args;
         state.item = {
           show: () => { state.shown++; state.visible = true; },
           hide: () => { state.hidden++; state.visible = false; },
@@ -49,8 +52,11 @@ function fakeMemento(initial = {}) {
 }
 
 /** تنفيذُ أمرٍ في طرفيّةٍ يطبع هذه المقاطع. */
-function run(listeners, terminal, ...chunks) {
-  return listeners.exec({ terminal, execution: { read: async function* () { yield* chunks; } } });
+async function run(listeners, terminal, ...chunks) {
+  const execution = { reads: 0, read: async function* () { execution.reads++; yield* chunks; } };
+  await listeners.exec({ terminal, execution });
+  await flush();
+  return execution;
 }
 
 test("لا شارةَ بفتح طرفيّة ولا بأمرٍ لاتينيّ: الشارةُ لا تسبق ما تصفه", async () => {
@@ -101,6 +107,7 @@ test("الشارةُ زرٌّ يشرح: نصُّها يسمّي الطرفيّة
   assert.ok(state.item.text.includes("الطرفيّة"), "يقول أين");
   assert.ok(state.item.text.startsWith("$(info)"), "قيدٌ معروفٌ لا عطل");
   assert.strictEqual(state.item.command, T.SHOW_AGAIN_CMD);
+  assert.strictEqual(state.args[0], "mihrab.terminalBidiBadge", "معرّفٌ ثابت");
   assert.ok(state.item.name, "لها اسمٌ في «إدارة عناصر شريط الحالة»");
   assert.ok(state.item.accessibilityInformation.label.length > 20);
   assert.strictEqual(state.item.backgroundColor, undefined, "لا خلفيّةَ تحذير");
@@ -113,7 +120,7 @@ test("الشرحُ يسمّي القيدَ منبعيًّا ويبرّئ الب�
   await h.showAgain();
   const { m, items } = state.info[0];
   assert.ok(m.includes("xterm") && m.includes("لا في برنامجك"));
-  assert.ok(m.includes("كبّر الطرفيّة"), "الحلُّ مكتوب");
+  assert.ok(m.includes("وسّع اللوحة"), "الحلُّ مكتوب");
   assert.deepStrictEqual(items, [T.COPY.maximize, T.COPY.hideBadge]);
   h.dispose();
 });
@@ -123,6 +130,7 @@ test("«كبّر الطرفيّة» يكبّرها فعلًا", async () => {
   const h = T.activateTerminalNotice(vscode, fakeMemento(), { wait: noWait });
   await h.showAgain();
   assert.deepStrictEqual(state.executed, [[T.MAXIMIZE_CMD]]);
+  assert.strictEqual(state.info.length, 1, "الأمرُ لمستخدمٍ جديد رسالةٌ واحدة لا رسالتان");
   h.dispose();
 });
 
@@ -132,9 +140,11 @@ test("«أخفِ الشارة» يُخفيها ويقول كيف تعود، وا
   const a = fakeVscode({ activeTerminal: t, terminals: [t], answer: 1 });
   const h = T.activateTerminalNotice(a.vscode, memento, { wait: noWait });
   await run(a.listeners, t, "عربيّ\r\n");
+  await flush();
   assert.strictEqual(memento.get(T.BADGE_HIDDEN_KEY), true);
   assert.strictEqual(a.state.visible, false);
-  assert.ok(a.state.info.some(({ m }) => m.includes("لماذا ينكسر السطر العربيّ في الطرفيّة")), "مقبضُ العودة مسمًّى");
+  assert.deepStrictEqual(a.state.executed, [], "الإخفاءُ لا يكبّر شيئًا");
+  assert.ok(a.state.info.some(({ m }) => m.includes("لماذا ينكسر السطر العربي في الطرفية")), "مقبضُ العودة مسمًّى");
   h.dispose();
 
   // جلسةٌ جديدة: مخفيّةٌ رغم العربيّة، حتّى يُنفَّذ الأمر.
@@ -219,4 +229,66 @@ test("مخرجاتٌ تنقطع بخطأ لا تُفشل شيئًا", async () =
   await listeners.exec({ terminal: t, execution: { read: async function* () { yield "a"; throw new Error("closed"); } } });
   assert.strictEqual(state.visible, false);
   h.dispose();
+});
+
+test("عنوانُ الأمر بلا شدّة: من يكتب «طرفية» في لوحة الأوامر يجده", () => {
+  const pkg = require("./package.json");
+  const cmd = pkg.contributes.commands.find((c) => c.command === T.SHOW_AGAIN_CMD);
+  assert.ok(cmd.title.includes("طرفية") && !/[\u064B-\u0652]/.test(cmd.title), cmd.title);
+  assert.ok(T.COPY.hidden.includes(cmd.title), "الرسالةُ تسمّي الأمرَ كما هو");
+});
+
+test("عربيّةٌ في طرفيّةٍ غير نشطة: لا رسالةَ حتّى تُعرَض، ثمّ تظهر مع الشارة", async () => {
+  const shown = { shellIntegration: {} }, bg = { shellIntegration: {} };
+  const { vscode, state, listeners } = fakeVscode({ activeTerminal: shown, terminals: [shown, bg] });
+  const h = T.activateTerminalNotice(vscode, fakeMemento(), { wait: noWait });
+  await run(listeners, bg, "عربيّ\r\n");
+  assert.strictEqual(state.info.length, 0);
+  assert.strictEqual(state.visible, false);
+  vscode.window.activeTerminal = bg; listeners.active(bg); await flush();
+  assert.strictEqual(state.visible, true);
+  assert.strictEqual(state.info.length, 1);
+  h.dispose();
+});
+
+test("إغلاقُ الطرفيّة النشطة يُخفي الشارةَ وحدَه، بلا حدثِ تبديل", async () => {
+  const t = { shellIntegration: {} };
+  const { vscode, state, listeners } = fakeVscode({ activeTerminal: t, terminals: [t] });
+  const h = T.activateTerminalNotice(vscode, fakeMemento({ [T.STATE_KEY]: true }), { wait: noWait });
+  await run(listeners, t, "عربيّ");
+  assert.strictEqual(state.visible, true);
+  listeners.close(t); // المحرّرُ قد يُبقي activeTerminal على الكائن نفسِه لحظةً
+  assert.strictEqual(state.visible, false);
+  h.dispose();
+});
+
+test("مسارُ مجلّدٍ عربيّ في سلاسل OSC ليس سطرًا عربيًّا", async () => {
+  const t = { shellIntegration: {} };
+  const { vscode, state, listeners } = fakeVscode({ activeTerminal: t, terminals: [t] });
+  const h = T.activateTerminalNotice(vscode, fakeMemento(), { wait: noWait });
+  await run(listeners, t, "\x1b]633;P;Cwd=D:\\مشاريع\x07On branch main\r\n", "\x1b]0;مشاريع\x1b\\done\r\n");
+  assert.strictEqual(state.visible, false);
+  assert.strictEqual(state.info.length, 0);
+  h.dispose();
+});
+
+test("طرفيّةٌ عُلِّمت لا تُقرأ مخرجاتُها ثانية", async () => {
+  const t = { shellIntegration: {} };
+  const { vscode, listeners } = fakeVscode({ activeTerminal: t, terminals: [t] });
+  const h = T.activateTerminalNotice(vscode, fakeMemento({ [T.STATE_KEY]: true }), { wait: noWait });
+  await run(listeners, t, "عربيّ");
+  const second = await run(listeners, t, "x");
+  assert.strictEqual(second.reads, 0);
+  h.dispose();
+});
+
+test("بعد dispose لا شيء: لا شارةَ ولا رسالة", async () => {
+  const t = { shellIntegration: {} }, cmd = {};
+  const { vscode, state, listeners } = fakeVscode({ activeTerminal: t, terminals: [t, cmd] });
+  const h = T.activateTerminalNotice(vscode, fakeMemento(), { wait: noWait });
+  h.dispose();
+  await run(listeners, t, "عربيّ");
+  await listeners.open(cmd);
+  assert.strictEqual(state.shown, 0);
+  assert.strictEqual(state.info.length, 0);
 });
