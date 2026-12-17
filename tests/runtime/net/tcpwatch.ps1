@@ -40,14 +40,28 @@ while (((Get-Date) - $t0).TotalSeconds -lt $Seconds -and -not (Test-Path -Litera
       }
     } while ($grew)
     if ($members.Count) {
-      # ‏Stop داخلَ try: استعلامٌ فشل يُكتب WARN ويُحكم عليه، لا يُقرأ «لا اتّصالات».
-      foreach ($c in @(Get-NetTCPConnection -ErrorAction Stop | Where-Object { $members.ContainsKey([int]$_.OwningProcess) })) {
-        $name = if ($byPid.ContainsKey([int]$c.OwningProcess)) { $byPid[[int]$c.OwningProcess].Name } else { '?' }
-        if ($c.State -eq 'Listen') { $key = "L|$($c.OwningProcess)|$($c.LocalPort)"
-          if (-not $seen.ContainsKey($key)) { $seen[$key] = 1; Emit ("LISTEN`t{0}`t{1}`t{2}" -f $c.OwningProcess, $c.LocalPort, $name) } }
-        else { $key = "T|$($c.OwningProcess)|$($c.RemoteAddress)|$($c.RemotePort)"
-          if (-not $seen.ContainsKey($key)) { $seen[$key] = 1; Emit ("TCP`t{0}`t{1}`t{2}`t{3}`t{4}" -f $c.OwningProcess, $c.RemoteAddress, $c.RemotePort, $name, $c.LocalPort) } }
+      # ‏netstat لا Get-NetTCPConnection: ‏30 م.ث لا 400 (مقيس) — وهو أكثرُ الدورة، وCI أبطأُ من الجهاز. ولا يُقرأ عمودُ
+      # الحالة (قد يُترجَم، وقد يكون كلمتين): المُصغي منفذُه البعيدُ 0. ولكلّ نداءٍ خرجُه، ولا بدّ من سطرٍ IPv4 واحد على الأقلّ
+      # (والنظامُ يُصغي دائمًا): وإلّا فصيغةٌ تغيّرت أو نداءٌ فشل، فـWARN لا «لا اتّصالات».
+      # ⚠️ نصوصُ الشيفرة هنا ASCII: ‏powershell -File يقرأ ملفًّا بلا BOM بصفحة النظام (‏cp1252 في عدّاء CI)، فحرفٌ عربيٌّ
+      # بين علامتَي تنصيص يكسر الإعراب كلَّه هناك ويخضرّ على جهازٍ بـUTF-8 (‏network_verdict.test.mjs يحرسه).
+      $rows4 = @(netstat -ano -p TCP)
+      if ($LASTEXITCODE -ne 0) { throw "netstat -p TCP exit $LASTEXITCODE" }
+      $rows6 = @(netstat -ano -p TCPv6)
+      if ($LASTEXITCODE -ne 0) { throw "netstat -p TCPv6 exit $LASTEXITCODE" }
+      $n = @($rows4 | Where-Object { [regex]::IsMatch($_, '^\s*TCP\s+(\S+):(\d+)\s+(\S+):(\d+)\s+.*?\s(\d+)\s*$') }).Count
+      foreach ($r in $rows4 + $rows6) {
+        if ($r -notmatch '^\s*TCP\s+(\S+):(\d+)\s+(\S+):(\d+)\s+.*?\s(\d+)\s*$') { continue }
+        $owner = [int]$Matches[5]
+        if (-not $members.ContainsKey($owner)) { continue }
+        $lport = $Matches[2]; $raddr = $Matches[3].Trim('[', ']') -replace '%.*$', ''; $rport = $Matches[4]
+        $name = if ($byPid.ContainsKey($owner)) { $byPid[$owner].Name } else { '?' }
+        if ($rport -eq '0') { $key = "L|$owner|$lport"
+          if (-not $seen.ContainsKey($key)) { $seen[$key] = 1; Emit ("LISTEN`t{0}`t{1}`t{2}" -f $owner, $lport, $name) } }
+        else { $key = "T|$owner|$raddr|$rport"
+          if (-not $seen.ContainsKey($key)) { $seen[$key] = 1; Emit ("TCP`t{0}`t{1}`t{2}`t{3}`t{4}" -f $owner, $raddr, $rport, $name, $lport) } }
       }
+      if (-not $n) { throw "netstat: no IPv4 TCP row parsed (format changed?)" }
     }
   } catch { Emit ("WARN`t" + $_.Exception.Message) }
   $ms = [int]((Get-Date) - $c0).TotalMilliseconds

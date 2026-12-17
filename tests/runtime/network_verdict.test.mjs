@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { statSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { canaryProblems, dependsOnDefault, MAX_CYCLE_MS, offCoverage, offSettings, onSettings, originOf, parseTcp, scenarios,
@@ -184,6 +184,12 @@ test("dependsOnDefault: ما سوى default لا يُقرأ إن لم يقم def
   assert.deepEqual(dependsOnDefault({ name: "off" }, true), []);
   assert.match(dependsOnDefault({ name: "off" }, false).join(""), /«off» لا يُقرأ/);
   assert.match(dependsOnDefault({ name: "on_request:x" }, null).join(""), /لا يُقرأ/);
+});
+
+test("tcpwatch.ps1: الشيفرةُ ASCII خارجَ التعليقات — ‏powershell -File يقرؤه بصفحة النظام (‏cp1252 في CI)", () => {
+  const bad = readFileSync(join(HERE, "net", "tcpwatch.ps1"), "utf8").split(/\r?\n/)
+    .map((l, i) => [i + 1, l.split("#")[0]]).filter(([, code]) => /[^\x00-\x7f]/.test(code));
+  assert.deepEqual(bad.map(([n, code]) => `${n}: ${code.trim()}`), [], "حرفٌ غيرُ ASCII في شيفرة tcpwatch.ps1 يكسر إعرابَه في عدّاء ويندوز");
 });
 
 test("offSettings: إيقافُ كلِّ automatic وafter_consent على النظام إن كان إعدادًا، لا on_request ولا جوابٌ ولا فعل", () => {
