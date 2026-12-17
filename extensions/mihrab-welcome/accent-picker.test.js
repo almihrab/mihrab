@@ -7,6 +7,15 @@ const A = require("./accent-color.js");
 const ACCENT = "mihrab.appearance.accentColor";
 const CUSTOM = "mihrab.appearance.customAccentColor";
 
+// كلُّ لوحةٍ فُتحت ولم تُغلق — تُغلق بعد كلّ اختبار: الأداةُ مفردةٌ في الوحدة، فلوحةٌ يتركها اختبارٌ فشل قبل إغلاقها كانت تُسقط
+// ما بعده بـ«لم تُفتح الأداة»، فيحمرّ المُصابُ «لسببٍ آخر» (مراجعةُ الاختبارات).
+const LIVE_PANELS = new Set();
+test.afterEach(async () => {
+  for (const p of [...LIVE_PANELS]) p.dispose();
+  LIVE_PANELS.clear();
+  await new Promise((r) => setTimeout(r, 0));
+});
+
 /**
  * مضيفٌ مزيَّف: لوحةُ ويبٍ نرسل إليها رسائلَ كأنّها من الصفحة، وإعداداتٌ في الذاكرة تُكتب بعد مهلةٍ
  * (كالكتابة الحقيقيّة إلى settings.json) — فيظهر ما يفعله ترتيبُ الرسائل.
@@ -51,13 +60,14 @@ function fakeHost(initial = {}, themeKind = 2, opts = {}) {
             onDidReceiveMessage: (f) => on.msg.push(f),
           },
           onDidDispose: (f) => on.dispose.push(f),
-          dispose: () => { if (!panel.disposed) { panel.disposed = true; on.dispose.forEach((f) => f()); } },
+          dispose: () => { if (!panel.disposed) { panel.disposed = true; LIVE_PANELS.delete(panel); on.dispose.forEach((f) => f()); } },
           reveal: () => { panel.revealed = (panel.revealed || 0) + 1; },
           // يُرجع وعدَ طابور الامتداد: انتظارُه انتظارُ معالجة الرسالة.
           // رسالةُ الصفحة تحمل المظهرَ دائمًا (‏[AC-03/04]): ما لم يذكره الاختبارُ فالمظهرُ الافتراضيّ.
           send: (m) => Promise.all(on.msg.map((f) => f(withLook(m)))),
           listening: () => on.msg.length > 0,
         };
+        LIVE_PANELS.add(panel);
         return panel;
       },
     },
@@ -651,6 +661,18 @@ test("[9b] لونُ محرّرٍ تالفٌ من الصفحة يُسقط الر�
   assert.strictEqual(await done, false);
 });
 
+test("[THM-01b] البداية: ما كتبه المستخدمُ من توابع المحرّر قبل فتح الأداة يُقال من أوّلها", async () => {
+  const h = fakeHost({ [ACCENT]: "lapis", [ED_D]: "#202838", "workbench.colorTheme": "محراب الداكنة",
+    "workbench.colorCustomizations": { "[محراب الداكنة]": { "editor.selectionBackground": "#FF000040" } } });
+  void A.pickCustom(h.vscode, undefined, { state: fakeState() }, "editor");
+  await h.opened();
+  assert.deepStrictEqual(startFull(h.panel().webview.html).editor.left.dark, { sel: "editor.selectionBackground", find: "", keys: [] },
+    "ما كتبه المستخدمُ لم يُقَل حتّى يتغيّر الملفّ");
+  assert.deepStrictEqual(startFull(h.panel().webview.html).editor.left.light, { sel: "", find: "", keys: [] },
+    "قيل عن الفاتحة ما كتبه في الداكنة");
+  h.panel().dispose(); await tick();
+});
+
 test("[9b] البداية: لونُ كلّ سمةٍ موحَّدًا ومن أين جاء، وما يمنعه، والسمةُ التي لا يظهر فيها", async () => {
   const h = fakeHost({ [ACCENT]: "lapis", [ED]: " 101a2c ", [ED_D]: "#202838", "workbench.colorTheme": "محراب الداكنة",
     "workbench.colorCustomizations": { "[محراب الفاتحة]": { "editor.foreground": "#000000" } } });
@@ -662,6 +684,7 @@ test("[9b] البداية: لونُ كلّ سمةٍ موحَّدًا ومن أي
   assert.deepStrictEqual(e.themeEditor, { dark: A.THEMES.dark.editor, light: A.THEMES.light.editor });
   assert.deepStrictEqual(e.fit, { dark: A.fitEditor("#202838", A.THEMES.dark), light: A.fitEditor("#101A2C", A.THEMES.light) });
   assert.deepStrictEqual(e.blocked, { dark: "", light: "editor.foreground" }, "الأداةُ تقول غيرَ ما يفعله الدمج");
+  assert.deepStrictEqual(e.left, { dark: { sel: "", find: "", keys: [] }, light: { sel: "", find: "", keys: [] } }, "[THM-01b] قيلت توابعُ لم يكتبها المستخدم");
   assert.strictEqual(e.themeOff, false);
   assert.ok(!("target" in startFull(h.panel().webview.html)), "تبدأ على المحرّر ولم يُطلب");
   h.panel().dispose(); await tick();
@@ -672,6 +695,7 @@ test("[9b] البداية: لونُ كلّ سمةٍ موحَّدًا ومن أي
   await g.opened();
   const s = startFull(g.panel().webview.html);
   assert.deepStrictEqual(s.editor.blocked, { dark: "editor.background", light: "editor.background" });
+  assert.deepStrictEqual(s.editor.left, { dark: { sel: "", find: "", keys: [] }, light: { sel: "", find: "", keys: [] } }, "[THM-01b] قيلت توابعُ محرّرٍ ممنوع");
   assert.strictEqual(s.editor.themeOff, true);
   assert.strictEqual(s.target, "editor", "أمرُ المحرّر لا يبدأ عليه");
   g.panel().dispose(); await tick();

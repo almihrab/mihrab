@@ -259,7 +259,7 @@ def _every_drawable():
 
 
 CURRENT_APART = 1.15
-# مفاتيحُ شفّافةٌ وجوبًا: ما تحتها نصٌّ أو علاماتٌ أخرى. (وأداةُ لون المحرّر في THM-01b تعرف طبقاتِها بلونها بأيّ شفافيّة.)
+# مفاتيحُ شفّافةٌ وجوبًا: ما تحتها نصٌّ أو علاماتٌ أخرى. (وأداةُ لون المحرّر في THM-01b تعرف طبقاتِها بقيمتها حرفًا — ‏layersFor حتميّة — فما غيّر المستخدمُ شفافيّتَه يبقى له.)
 TRANSLUCENT = (SELECTION, INACTIVE, *OCCURRENCES, OTHER_MATCHES,
                "minimap.findMatchHighlight", "editorOverviewRuler.findMatchForeground",
                "minimap.selectionOccurrenceHighlight", "editorOverviewRuler.selectionHighlightForeground",
