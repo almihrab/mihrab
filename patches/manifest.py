@@ -858,8 +858,9 @@ UPSTREAM_CONTRACTS += [
 # ── تنزيلُ أنواع TypeScript مطفأٌ افتراضًا [DEF-01]: ‏`typescript.disableAutomaticTypeAcquisition` = true و
 # ‏`js/ts.tsserver.automaticTypeAcquisition.enabled` = false في extensions/mihrab-shell/package.json. لا مرقِّعَ يمسّه:
 # القديمُ يطفئ لأنّ المنبعَ يرجع إليه ما لم يضبط المستخدمُ الموحَّد، فلو أسقط المنبعُ الرجوعَ أو صار الإطفاءُ لا يبلغ
-# tsserver لعاد npm يُنزِّل الأنواعَ بلا سؤالٍ بصمت. ويقيس L0 (‏_type_acquisition_default في lint_checks/network.py)
-# تعريفَ المفتاحين وقبولَ افتراضهما وغيابَ المفتاح الوسيط في الملفّات التي يسمّيها `reads=` فيه.
+# tsserver لعاد npm يُنزِّل الأنواعَ بلا سؤالٍ بصمت. ويقيس L0 (‏_type_acquisition_default في
+# ‏lint_checks/extensions/mihrab_shell/package_json.py) تعريفَ المفتاحين وقبولَ افتراضهما وغيابَ المفتاح الوسيط في
+# الملفّات التي يسمّيها `reads=` فيه.
 UPSTREAM_CONTRACTS += [
     ("extensions/typescript-language-features/src/configuration/configuration.ts",
      "const enabled = readUnifiedConfig<boolean | undefined>('tsserver.automaticTypeAcquisition.enabled', undefined, "

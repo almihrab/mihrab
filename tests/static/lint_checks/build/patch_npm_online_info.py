@@ -3,8 +3,8 @@
 بحالاتهما في node: مطفأً لا يتّصل بسجلّ npm وإن كان npm مثبَّتًا، ولا يعيده مجلّدٌ غيرُ موثوق، ومفعَّلًا يبقى كالمنبع.
 في المنبع يبقى البحثُ في السجلّ و‏`npm view` متى وُجد npm على الجهاز أيًّا كان الإعداد (قِيس على محراب 1.143.18337).
 
-منقولٌ من npm_online.py كما هو [TST-04]، وبقي هناك فحصُ الافتراض في القشرة حتى ينتقل إلى مرآة
-`extensions/mihrab-shell/package.json` في الخطوة 6د. يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
+منقولٌ من npm_online.py كما هو [TST-04]، وفحصُ الافتراض في القشرة انتقل إلى مرآة `extensions/mihrab-shell/package.json`
+(‏`extensions/mihrab_shell/package_json.py`) فحُذفت تلك الوحدة. يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module build.patch_npm_online_info` (ثانية)،
 و`--where build/patch_npm_online_info.py` يسرده.
 """
@@ -19,7 +19,7 @@ import tempfile
 from lint_checks._framework import ROOT, _read, check
 
 _REL = "extensions/npm/src/features/packageJSONContribution.ts"
-# ‏مكرَّران في npm_online.py كي لا تستورد إحدى الوحدتين من الأخرى فيقترن `--changed` [TST-04].
+# ‏مكرَّران في extensions/mihrab_shell/package_json.py كي لا تستورد إحدى الوحدتين من الأخرى فيقترن `--changed` [TST-04].
 _SNAP = os.path.join(ROOT, "tests", "apply", "snapshot")
 _KEY = "npm.fetchOnlinePackageInfo"
 _PKG_REL = "extensions/npm/package.json"
