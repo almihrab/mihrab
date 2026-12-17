@@ -378,6 +378,9 @@ BUNDLE_MARKERS = [
     # رقعةُ 042 [RTL-11]: عرضُ تلميح الطرفيّة لا يعدّ الخانةَ التي تلي المؤشّر. أسماءُ xterm عامّةٌ لا يغيّرها المصغِّر، والمنبعُ يكتب
     # `cursorX+1` لا `cursorX-1)/` (عُدَّت 0).
     ("عرضُ تلميح الطرفيّة بلا خانة المؤشّر (042) [RTL-11]", JS, ".buffer.active.cursorX-1)/", 1),
+    # رقعةُ 043 [QI-01]: مربّعُ البحث يفرّغ تلميحَ عبارته. ‏`inputBox` و`setTooltip` عامّان لا يغيّرهما المصغِّر، والمنبعُ لا يكتب
+    # `setTooltip('')` في أيّ موضع.
+    ("مربّعُ البحث بلا تلميحٍ يكرّر عبارتَه (043) [QI-01]", JS, '.inputBox.setTooltip("")', 1),
     # القسم 53 [RTL-7]: قيمُ قوائم الإعدادات والشيفرةُ في وصفها باتّجاه محتواها.
     ("CSS53: قيمُ قوائم الإعدادات باتّجاه محتواها [RTL-7]", CSS,
      "html[dir=rtl] .monaco-workbench .settings-editor .setting-item-list .setting-list-object-row:not(.setting-item-bool)>.setting-list-object-value{unicode-bidi:plaintext;text-align:right}", 1),

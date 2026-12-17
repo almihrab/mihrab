@@ -109,6 +109,7 @@
   "src/vs/platform/extensionManagement/common/extensionManagement.ts",
   "src/vs/platform/meteredConnection/common/meteredConnection.config.contribution.ts",
   "src/vs/platform/native/electron-main/nativeHostMainService.ts",
+  "src/vs/platform/quickinput/browser/quickInputBox.ts",
   "src/vs/platform/telemetry/common/telemetryService.ts",
   "src/vs/platform/theme/browser/defaultStyles.ts",
   "src/vs/platform/theme/browser/iconsStyleSheet.ts",
