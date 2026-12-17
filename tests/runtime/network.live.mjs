@@ -1,5 +1,5 @@
 // مِجَسُّ الشبكة الحيّ [NET-PROBE]: يُطلق حزمةَ محراب المبنيّة بملفّ تعريفٍ جديد، ويقارن ما تتّصل به بما في network.json.
-// يُشغَّل يدويًّا على حزمةٍ مبنيّةٍ لويندوز، وليس في CI بعدُ.
+// على حزمةٍ مبنيّةٍ لويندوز: يدويًّا، وفي CI على بناء ويندوز x64 بسيناريوهَي default وoff (‏build-matrix.yml).
 //
 // السيناريوهات (‏tests/runtime/net/verdict.mjs):
 //   default          كما يُشحن ⇐ أصولُ automatic وحدها، والشاهدُ json-schemas يُرى من أصلٍ لا يملكه غيرُه من المسموح فيه.
@@ -39,7 +39,13 @@ const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d
 const argv = process.argv.slice(2);
 // قبل المجلّد المؤقّت يُخرج die مباشرةً (لا شيءَ يُمحى)؛ وبعده يُرمى OpError فيمرّ بالتنظيف ويخرج بـ2.
 class OpError extends Error {}
-const die = (msg) => { console.error(`❌ ${msg}`); process.exit(2); };
+// في GitHub Actions: كلُّ ❌ (حكمًا أو خطأً تشغيليًّا) تعليقُ ‎::error‎ وكلُّ ⛔ في سيناريو ‎::warning‎ يُرى في صفحة التشغيلة، لا في سجلٍّ طويلٍ وحدَه.
+const GHA = !!process.env.GITHUB_ACTIONS;
+const ghaData = (s) => String(s).replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+const ghaProp = (s) => ghaData(s).replace(/:/g, "%3A").replace(/,/g, "%2C");
+const annotate = (kind, sc, msg) => { if (GHA) console.log(`::${kind} title=${ghaProp(`مِجَسُّ الشبكة — ${sc}`)}::${ghaData(msg)}`); };
+
+const die = (msg) => { console.error(`❌ ${msg}`); annotate("error", "تشغيل", msg); process.exit(2); };
 const flag = (name, fallback, example) => { const r = flagValue(argv, name, fallback, example); if (r.error) die(r.error); return r.value; };
 
 if (process.platform !== "win32") die("المِجَسّ على ويندوز وحده الآن: مراقبُ الاتّصالات (‏net/tcpwatch.ps1) لا نظيرَ له بعدُ على ماك ولينكس");
@@ -96,6 +102,7 @@ const VSIX = join(WORK, "net-probe.vsix");
 const LIVE = { app: null, watch: null, stop: "" };
 process.on("uncaughtException", (e) => {
   console.error(`\n❌ خطأٌ تشغيليّ غيرُ متوقَّع: ${(e && e.stack) || e}`);
+  annotate("error", "تشغيل", `خطأٌ تشغيليّ غيرُ متوقَّع: ${(e && e.message) || e}`);
   killTree(LIVE.app && LIVE.app.pid);
   if (LIVE.stop) try { writeFileSync(LIVE.stop, ""); } catch { /* */ }
   console.error(`   بقي ${WORK} للتحقيق`);
@@ -185,8 +192,8 @@ try {
     for (const n of r.notes) console.log(`  ✅ ${n}`);
     // ‏off: «لا اتّصال» أخضرُ إن قِيس وحده؛ وما لم يُقَس لا يُطبع أخضر.
     if (sc.none && !r.fails.length && !r.notes.length) console.log(r.op.length ? "  — لا اتّصال، ولكنّه لا يُقرأ (⛔ أدناه)" : "  ✅ لا اتّصال");
-    for (const f of r.fails) console.log(`  ❌ ${f}`);
-    for (const o of r.op) console.log(`  ⛔ ${o}`);
+    for (const f of r.fails) { console.log(`  ❌ ${f}`); annotate("error", sc.name, f); }
+    for (const o of r.op) { console.log(`  ⛔ ${o}`); annotate("warning", sc.name, o); }
     // تغطيةُ off لا تُطبع إن لم يُقَس: تُقرأ كأنّ المفاتيحَ جُرِّبت.
     if (sc.none && !r.op.length) {
       const cov = offCoverage(NET, "win", strictInDefault);
@@ -198,7 +205,8 @@ try {
       }
       if (cov.byUser.length) console.log(`  ⓘ  لا تُطفأ بإعداد (لا تقع بلا جوابٍ أو فعل): ${cov.byUser.join("، ")}`);
     }
-    console.log(`  ⓘ  أطولُ دورةٍ للمراقب: ${r.cycleMs} م.ث (الحدّ ${MAX_CYCLE_MS})`);
+    // فوق الحدّ يقوله سطرُ ⛔ من watcherProblems: لا يُكرَّر.
+    if (r.cycleMs <= MAX_CYCLE_MS) console.log(`  ⓘ  أطولُ دورةٍ للمراقب: ${r.cycleMs} م.ث (الحدّ ${MAX_CYCLE_MS})`);
     if (r.op.length || r.fails.length) console.log(`  ⓘ  الأدلّة (‏probe.log وproxy.json وtcp.tsv) في ${r.dir}`);
     // حكمٌ فاشلٌ قاطعٌ ولو اختلّ القياسُ معه: ما رُئي أو تجاوز الوكيلَ أو غاب وقد شُغِّل (1). و2 لما لم يُقَس وحدَه.
     if (r.fails.length) failed++; else if (r.op.length) unmeasured++; else passed++;
@@ -210,6 +218,7 @@ try {
 } catch (e) {
   // خطأٌ تشغيليّ (2) لا حكمٌ فاشل (1): لم يُقَس هذا السيناريو ولا ما بعده.
   console.error(`\n⛔ خطأٌ تشغيليّ: ${e instanceof OpError ? e.message : (e && e.stack) || e}`);
+  annotate("error", "تشغيل", `خطأٌ تشغيليّ: ${(e && e.message) || e}`);
   unmeasured = Math.max(1, RUN.length - passed - failed);
 } finally {
   const green = !failed && !unmeasured;
@@ -218,4 +227,6 @@ try {
   catch (e) { console.warn(`⚠️ تعذّر محوُ ${WORK} (${e.code || e.message}) — امحه يدويًّا`); }
 }
 console.log(`\n─── نجح ${passed} من ${RUN.length} · فشل ${failed} · لم يُقَس ${unmeasured} ───`);
+if (GHA && (failed || unmeasured))
+  console.log("الأدلّةُ (‏probe.log وproxy.json وtcp.tsv لكلّ سيناريو) في الأثر netprobe-evidence، ومعناها في «عند الفشل» من tests/README.md");
 process.exit(failed ? 1 : unmeasured ? 2 : 0);

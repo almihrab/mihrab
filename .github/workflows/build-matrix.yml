@@ -602,3 +602,45 @@ jobs:
           path: dist/*
           retention-days: 14
           compression-level: 0   # مضغوطٌ سلفًا؛ إعادةُ الضغط دقائقُ بلا مكسب
+
+      # ── مِجَسُّ الشبكة [NET-PROBE] ──
+      # الحزمةُ المبنيّة نفسُها، بملفّ تعريفٍ معزول، خلف وكيلٍ يسجّل كلَّ وجهة: ‏`default` (ما يتّصل به كما يُشحن
+      # أصولُه في network.json) و`off` (مفاتيحُ الإيقاف كلُّها مطفأة ⇐ لا اتّصال). ‏`on_request` يبقى يدويًّا: الميزتان
+      # المقيستان تطلبان registry.npmjs.org (عشرون اتّصالًا في القياس الأوّل).
+      # ويندوز x64 وحده: المراقبُ (‏tcpwatch.ps1) لويندوز، وarm64 لا يُشغَّل على عدّاء x64.
+      # **بعد رفع الحزم**: انقطاعُ موقعٍ خارجيّ (‏schemastore شاهدُ default) يُسقط الوظيفةَ ولا يُضيع حزمَها.
+      # الخروجُ 1 حكمٌ فاشل: لا يُعاد. و2 قياسٌ لم يُقرأ (شبكةُ العدّاء، أو الشاهدُ لم يبلغ schemastore): يُعاد مرّةً
+      # واحدة، ثمّ يُسقط الوظيفة — مِجَسٌّ يتخطّى نفسَه بصمتٍ أسوأُ من غيابه. وسببُه في تعليقات ‎::warning‎ من الأداة.
+      # والسقفُ ٢٥ دقيقة: السيناريو دقيقتان تقريبًا وسقفُه نحو أربع (‏--wait 20 مرّتين، وانتظارُ المِجَسّ، وثلاثون ثانيةً
+      # هادئة)، فمحاولتان بسيناريوهين ١٦ دقيقةً على الأكثر، وما فوقها تعليقٌ لا قياس.
+      - name: مِجَسُّ الشبكة (سيناريوهان)
+        id: netprobe
+        if: runner.os == 'Windows' && matrix.native
+        timeout-minutes: 25
+        env:
+          TEMP: ${{ runner.temp }}/netprobe
+          TMP: ${{ runner.temp }}/netprobe
+        run: |
+          # ‏TEMP بصيغة ويندوز (‏D:\a\_temp/…): ينشئه node لا mkdir الخاصّ بـbash.
+          node -e 'require("fs").mkdirSync(process.env.TEMP, { recursive: true })'
+          for try in 1 2; do
+            node tests/runtime/network.live.mjs --exe ".upstream/${{ matrix.out }}/Mihrab.exe" --only default,off && exit 0
+            rc=$?
+            if [[ $rc -eq 2 && $try -eq 1 ]]; then
+              echo "retried=true" >> "$GITHUB_OUTPUT"
+              echo "::warning title=مِجَسُّ الشبكة::المحاولةُ الأولى لم تُقرأ (خرج 2؛ السببُ في التعليقات أعلاه) — تُعاد مرّةً واحدة"
+              continue
+            fi
+            exit $rc
+          done
+
+      # مجلّدُ التشغيلة يبقى عند الفشل: ‏probe.log وproxy.json وtcp.tsv لكلّ سيناريو. ويُرفع كذلك إن أُعيدت المحاولة
+      # ونجحت الثانية: أدلّةُ الأولى سجلُّ التقطّع الوحيد.
+      - name: أدلّةُ مِجَسّ الشبكة
+        if: (failure() || steps.netprobe.outputs.retried == 'true') && runner.os == 'Windows' && matrix.native
+        uses: actions/upload-artifact@v4
+        with:
+          name: netprobe-evidence
+          path: ${{ runner.temp }}/netprobe
+          retention-days: 7
+          if-no-files-found: ignore

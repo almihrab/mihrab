@@ -1,5 +1,15 @@
 [
   {
+    "id": "net-probe-ps1-non-ascii",
+    "guardFile": "tests/runtime/network_verdict.test.mjs",
+    "guard": "node --test tests/runtime/network_verdict.test.mjs",
+    "file": "tests/runtime/net/tcpwatch.ps1",
+    "old": "throw \"netstat: no IPv4 TCP row parsed (format changed?)\"",
+    "new": "throw \"netstat بلا سطر TCP\"",
+    "expect": "الشيفرةُ ASCII خارجَ التعليقات",
+    "why": "نصٌّ عربيٌّ في شيفرة الـps1 يُعرب على جهازٍ بـUTF-8 ويُكسر في عدّاء CI (‏cp1252): المراقبُ لا يكتب READY، فكلُّ تشغيلةٍ «لم يُقَس». [NET-PROBE]"
+  },
+  {
     "id": "net-probe-all-classes-allowed",
     "guardFile": "tests/runtime/network_verdict.test.mjs",
     "guard": "node --test tests/runtime/network_verdict.test.mjs",
@@ -307,7 +317,7 @@
     "old": "  if (tcp.WARN.length) p.push(",
     "new": "  if (false) p.push(",
     "expect": "watcherProblems:",
-    "why": "دورةٌ فشل فيها Get-NetTCPConnection لم ترَ شيئًا: تجاهُلُها يقرأ العمى سكوتًا. [NET-PROBE]"
+    "why": "دورةٌ فشل فيها استعلامُ الاتّصالات (‏netstat) لم ترَ شيئًا: تجاهُلُها يقرأ العمى سكوتًا. [NET-PROBE]"
   },
   {
     "id": "net-probe-watcher-blind-ignored",
