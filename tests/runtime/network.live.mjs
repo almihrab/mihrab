@@ -6,6 +6,8 @@
 //   off              كلُّ اتّصالٍ يقع بلا طلبٍ مطفأٌ بإعداده ⇐ لا اتّصالَ إطلاقًا. هذا اختبارُ «اختيارُ المستخدم يغلب».
 //   on_request:<id>  شُغِّلت ميزةٌ واحدة (‏ON_REQUEST_PROBED: معلوماتُ حزم npm، وتنزيلُ الأنواع) ⇐ يُرى أصلُها، ولا يُقبل
 //                    غيرُ أصولها وأصولِ automatic.
+//   solo:<id>        المفاتيحُ كلُّها مطفأةٌ إلّا مفتاحَ اتّصالٍ واحد ⇐ يُرى أصلُه وحدَه: مفتاحُه يتحكّم فيه والبقيّةُ مطفأة
+//                    (ومعه off في التشغيلة نفسِها دائمًا).
 // وdefault يُشغَّل في كلّ تشغيلة: هو شاهدُ القياس، وما سواه لا يُقرأ إلّا بعده سليمًا.
 // في كلٍّ منها يُثبَّت مِجَسٌّ (امتدادٌ عاديٌّ من tests/runtime/net/probe) يفتح schema.json وindex.js وpackage.json في
 // مشروعٍ زائل، ويطلب إكمالًا ومرورًا. لا نقرَ على الشاشة.
@@ -20,7 +22,7 @@
 // الاستعمال (ويندوز وحده الآن؛ دقيقتان تقريبًا لكلّ سيناريو):
 //   node tests/runtime/network.live.mjs [--exe D:/…/Mihrab.exe] [--only default,off] [--wait 20] [--keep]
 //   ‏--exe افتراضُه حزمةُ .upstream/VSCode-win32-x64، و--wait ثوانٍ بين الملفّات التي يفتحها المِجَسّ، و--only أسماءٌ
-//   بفاصلة (و«on_request» وحدَها تعني كلَّ سيناريوهاتها؛ وdefault يُضاف دائمًا).
+//   بفاصلة (و«on_request» أو «solo» وحدَها تعني كلَّ سيناريوهاتها؛ وdefault يُضاف دائمًا، وoff مع أيّ solo).
 // المجلّدُ المؤقّت تحت tmpdir()، فإن ضاق قرصُه فاضبط TEMP قبله (‏TEMP=D:/tmp node …).
 // خرج 0 = كلُّ سيناريو نجح · 1 = حكمٌ فشل (أصلٌ غيرُ مسموح، أو اتّصالٌ تجاوز الوكيل، أو ميزةٌ شُغِّلت ولم يُرَ أصلُها — ولو اختلّ القياسُ معه أو في سيناريو آخر) · 2 = لم يُقَس (حزمةٌ غائبة، مِجَسٌّ لم يكمل،
 // قياسٌ أعمى، شاهدٌ غائب، نظامٌ غيرُ مدعوم) ولا حكمَ فاشل.
@@ -32,7 +34,7 @@ import { fileURLToPath } from "node:url";
 import { flagValue } from "./ports.mjs";
 import { startProxy } from "./net/proxy.mjs";
 import { canaryProblems, CANARY_HOST, dependsOnDefault, offCoverage, parseTcp, scenarios, selectScenarios, settingsProblems,
-         MAX_CYCLE_MS, verdict, watcherProblems } from "./net/verdict.mjs";
+         MAX_CYCLE_MS, STORAGE_SEED, switchProofs, verdict, watcherProblems } from "./net/verdict.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, "upstream.json"), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();
@@ -94,6 +96,23 @@ function makeProject(dir) {
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 const killTree = (pid) => pid && spawnSync("taskkill", ["/T", "/F", "/PID", String(pid)], { stdio: "ignore" });
 const readOr = (p) => (existsSync(p) ? readFileSync(p, "utf8") : "");
+// تخزينُ التطبيق (‏User/globalStorage/state.vscdb، جدولُ ItemTable كما ينشئه storage.ts) مزروعًا بـSTORAGE_SEED.
+// ‏node:sqlite بلا علَمٍ من Node 22.13؛ وتحذيرُه «experimental» يُسكَت وحدَه، فلا يقع وسطَ مخرج السيناريو كأنّه عطب.
+const emitWarning = process.emitWarning;
+process.emitWarning = (w, ...rest) => (/SQLite/.test(String((w && w.message) || w)) ? undefined : emitWarning.call(process, w, ...rest));
+async function seedStorage(dataDir) {
+  let DatabaseSync;
+  try { ({ DatabaseSync } = await import("node:sqlite")); }
+  catch (e) { throw new OpError(`node:sqlite غيرُ متاح (${process.version}؛ يلزم Node 22.13 فأحدث): لا يُزرع تخزينُ التطبيق — ${e.message}`); }
+  const dir = join(dataDir, "User", "globalStorage");
+  mkdirSync(dir, { recursive: true });
+  const db = new DatabaseSync(join(dir, "state.vscdb"));
+  try {
+    db.exec("CREATE TABLE IF NOT EXISTS ItemTable (key TEXT UNIQUE ON CONFLICT REPLACE, value BLOB)");
+    const put = db.prepare("INSERT INTO ItemTable (key, value) VALUES (?, ?)");
+    for (const [k, v] of Object.entries(STORAGE_SEED)) put.run(k, v);
+  } finally { db.close(); }
+}
 async function waitFor(pred, ms) { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (pred()) return true; await sleep(500); } return pred(); }
 
 const WORK = mkdtempSync(join(tmpdir(), "mihrab-net-"));
@@ -131,6 +150,7 @@ async function runScenario(sc) {
       throw new OpError(`تثبيتُ المِجَسّ فشل (${sc.name}): ${inst.error ? inst.error.message : `خرج ${inst.status}`}\n${inst.stdout || ""}${inst.stderr || ""}`);
     proxy.events.length = 0;
     mkdirSync(join(dataDir, "User"), { recursive: true });
+    if (sc.seed) await seedStorage(dataDir);
     writeFileSync(join(dataDir, "User", "settings.json"), JSON.stringify({ "http.proxy": proxyUrl, ...sc.settings }, null, 2));
     writeFileSync(probeOut, "");
     // المراقبُ قبل التطبيق، وينتظر المُطلِقُ READY: ثواني الإقلاع لا تفوته.
@@ -178,9 +198,11 @@ async function runScenario(sc) {
 }
 
 let passed = 0, failed = 0, unmeasured = 0, defaultOk = null, strictInDefault = new Set();
+const results = [];
 const limits = new Set();
 console.log(`▶ مِجَسّ الشبكة: ${EXE}\n  العمل في ${WORK}`);
 if (SEL.added) console.log("ⓘ  أُضيف «default»: هو شاهدُ القياس، وما سواه لا يُقرأ إلّا بعده");
+if (SEL.addedOff) console.log("ⓘ  أُضيف «off»: بلا off في التشغيلة نفسِها لا يُنسب ما يعود في «solo:» إلى مفتاحه");
 try {
   py(["tests/runtime/net/helpers.py", "vsix", join(HERE, "net", "probe"), VSIX]);
   for (const sc of RUN) {
@@ -194,22 +216,33 @@ try {
     if (sc.none && !r.fails.length && !r.notes.length) console.log(r.op.length ? "  — لا اتّصال، ولكنّه لا يُقرأ (⛔ أدناه)" : "  ✅ لا اتّصال");
     for (const f of r.fails) { console.log(`  ❌ ${f}`); annotate("error", sc.name, f); }
     for (const o of r.op) { console.log(`  ⛔ ${o}`); annotate("warning", sc.name, o); }
-    // تغطيةُ off لا تُطبع إن لم يُقَس: تُقرأ كأنّ المفاتيحَ جُرِّبت.
-    if (sc.none && !r.op.length) {
-      const cov = offCoverage(NET, "win", strictInDefault);
-      const total = cov.tested.length + cov.untested.length;
-      console.log(`  ⓘ  جُرِّب ${cov.tested.length} من ${total} مفاتيح إيقاف${cov.tested.length ? `: ${cov.tested.join("، ")}` : ""}`);
-      if (cov.untested.length) {
-        console.log("  ⚠️  لم تُجرَّب هذه: اتّصالُها لم يُرَ منفردًا في «default»، فغيابُه هنا لا يُثبت أنّها توقفه:");
-        for (const u of cov.untested) console.log(`        ${u}`);
-      }
-      if (cov.byUser.length) console.log(`  ⓘ  لا تُطفأ بإعداد (لا تقع بلا جوابٍ أو فعل): ${cov.byUser.join("، ")}`);
-    }
+    results.push({ name: sc.name, fails: r.fails, op: r.op, hits: r.hits });
     // فوق الحدّ يقوله سطرُ ⛔ من watcherProblems: لا يُكرَّر.
     if (r.cycleMs <= MAX_CYCLE_MS) console.log(`  ⓘ  أطولُ دورةٍ للمراقب: ${r.cycleMs} م.ث (الحدّ ${MAX_CYCLE_MS})`);
     if (r.op.length || r.fails.length) console.log(`  ⓘ  الأدلّة (‏probe.log وproxy.json وtcp.tsv) في ${r.dir}`);
     // حكمٌ فاشلٌ قاطعٌ ولو اختلّ القياسُ معه: ما رُئي أو تجاوز الوكيلَ أو غاب وقد شُغِّل (1). و2 لما لم يُقَس وحدَه.
     if (r.fails.length) failed++; else if (r.op.length) unmeasured++; else passed++;
+  }
+  // مفاتيحُ الإيقاف بعد السيناريوهات كلِّها: لا تُطبع إن لم يثبت off سليمًا — تُقرأ كأنّ المفاتيحَ جُرِّبت.
+  const alone = switchProofs(results);
+  if (alone) {
+    const cov = offCoverage(NET, "win", { alone, together: strictInDefault });
+    const total = cov.alone.length + cov.together.length + cov.untested.length;
+    const soloRan = RUN.some(s => s.name.startsWith("solo:"));
+    console.log(`\nⓘ مفاتيحُ الإيقاف — ثبت وحدَه: ${cov.alone.length} من ${total}${soloRan ? "" : " (لم يُشغَّل solo في هذه التشغيلة)"}`);
+    for (const a of cov.alone) console.log(`        ${a}`);
+    if (cov.alone.length)
+      console.log("  ⓘ  لكلٍّ منها ثبت: والبقيّةُ مطفأة، إعادتُه تُعيد أصلَه، وإطفاؤه معها يُسكته. ولم يُقَس: إطفاؤه وحدَه والبقيّةُ على ما تُشحن به.");
+    if (cov.together.length) {
+      console.log(`  ⓘ  جُرِّبت مع غيرها لا وحدَها (أصلُها رُئي منفردًا في default، وغاب في off) — ${soloRan
+        ? "ولم ينجح لها solo (لم يُشغَّل، أو انظر ❌/⛔ أعلاه)" : "‎--only off,solo‎ يجرّبها واحدًا واحدًا (يدويًّا، نحو ربع ساعة)"}:`);
+      for (const t of cov.together) console.log(`        ${t}`);
+    }
+    if (cov.untested.length) {
+      console.log("  ⚠️  لم تُجرَّب هذه: لم ينجح لها solo، ولا رُئي اتّصالُها منفردًا في «default»، فغيابُه في off لا يُثبت أنّها توقفه:");
+      for (const u of cov.untested) console.log(`        ${u}`);
+    }
+    if (cov.byUser.length) console.log(`  ⓘ  لا تُطفأ بإعداد (لا تقع بلا جوابٍ أو فعل): ${cov.byUser.join("، ")}`);
   }
   if (limits.size) {
     console.log("\nⓘ حدودُ القياس (أصولٌ مشتركة: يُقبل الأصلُ إن قُبل أحدُ أصحابه، ولا يشهد لأحدهم):");

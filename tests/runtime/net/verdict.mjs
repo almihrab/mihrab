@@ -66,18 +66,35 @@ export function onSettings(net, ids) {
 
 // السيناريوهات. ‏allow: أصنافٌ يُسمح بأصولها، وallowIds: اتّصالاتٌ بأعيانها فوقها.
 // ‏expect: اتّصالاتٌ يجب أن تُرى من أصلٍ لا يملكه غيرُها من المسموح في السيناريو. ‏witness: شاهدُ القياس (غيابُه قياسٌ معطوب)
-// أم الميزةُ المقيسة نفسُها (غيابُها حكمٌ فاشل). ‏none: لا اتّصالَ إطلاقًا. وكلُّ ما سوى default يُقرأ بعد default بشاهده.
+// أم الميزةُ المقيسة نفسُها (غيابُها حكمٌ فاشل). ‏none: لا اتّصالَ إطلاقًا. ‏seed: يُزرع STORAGE_SEED قبله. ‏keep: في «solo:»
+// المفتاحُ الذي تُرك على ما يُشحن به. وكلُّ ما سوى default يُقرأ بعد default بشاهده.
 export const ON_REQUEST_PROBED = ["npm-package-info", "ts-types"];
+// اتّصالاتُ «مفتاحٌ وحدَه»: كلُّ ما يقع بلا طلبٍ ويُطفأ بإعداد — وهي ما يجوز أن تسمّي صفحةُ الخصوصيّة (حين تُبنى) مفتاحَه.
+export const soloIds = (net, platform) => onPlatform(net, platform).filter(c => c.class !== "on_request" && offText(c)).map(c => c.id);
+// ما يُزرع في تخزين التطبيق قبل off وsolo: إصدارٌ سابقٌ أقدم، فيرى التطبيقُ «أوّلَ تشغيلٍ بعد ترقية» ويطلب ملاحظاتِ الإصدار
+// (‏update.ts: ‏ProductContribution). بلا هذا لا يطلبها ملفُّ تعريفٍ جديدٌ أبدًا، فلا يُجرَّب مفتاحُها في off ولا وحدَه.
+// ولا يُزرع في default: يبقى تثبيتًا جديدًا كما يُشحن، فلا يُعلَّق CI بمحتوى صفحة الملاحظات (صورةٌ فيها من أصلٍ آخر).
+export const STORAGE_SEED = { "releaseNotes/lastVersion": "1.0.0" };
 export function scenarios(net, platform) {
   const list = [
     { name: "default", title: "كما يُشحن ⇐ أصولُ automatic وحدها، والشاهدُ json-schemas يُرى",
-      settings: {}, allow: ["automatic"], allowIds: [], expect: ["json-schemas"], witness: true, none: false },
+      settings: {}, allow: ["automatic"], allowIds: [], expect: ["json-schemas"], witness: true, none: false, seed: false },
     { name: "off", title: "كلُّ اتّصالٍ يقع بلا طلبٍ مطفأٌ بإعداده ⇐ لا اتّصالَ إطلاقًا",
-      settings: offSettings(net, platform), allow: [], allowIds: [], expect: [], witness: false, none: true },
+      settings: offSettings(net, platform), allow: [], allowIds: [], expect: [], witness: false, none: true, seed: true },
     // ميزةٌ في كلّ سيناريو: ‏npm-package-info وts-types يذهبان إلى registry.npmjs.org كلاهما، فلو شُغِّلا معًا شهد
     // أحدُهما للآخر. وحدَها تُرى أنّ إعدادَها نفسَه يُطلق الاتّصال.
     ...ON_REQUEST_PROBED.map(id => ({ name: `on_request:${id}`, title: `شُغِّل ${id} وحدَه ⇐ يُرى أصلُه، ولا يُقبل غيرُ أصوله وأصولِ automatic`,
-      settings: onSettings(net, [id]), allow: ["automatic"], allowIds: [id], expect: [id], witness: false, none: false })),
+      settings: onSettings(net, [id]), allow: ["automatic"], allowIds: [id], expect: [id], witness: false, none: false, seed: false })),
+    // مفتاحٌ وحدَه: كلُّ المفاتيح مطفأةٌ إلّا مفتاحَه، يبقى على ما يُشحن به. ‏off يقول إنّ المفاتيحَ معًا تُسكت كلَّ شيء، وهذا
+    // يقول إنّ إعادةَ هذا وحدَه تُعيد أصلَه — فهو يتحكّم في اتّصاله والبقيّةُ مطفأة، ولو شاركه أصلَه غيرُه (مطفأٌ هنا).
+    // ولا يقول إنّ إطفاءَه وحدَه والبقيّةُ على ما تُشحن به يوقفه: ميزةٌ أخرى مشغَّلةٌ قد تطلب الأصلَ نفسَه.
+    ...soloIds(net, platform).map(id => {
+      const settings = offSettings(net, platform);
+      const keep = (net.connections || []).find(c => c.id === id).off.setting;
+      delete settings[keep];
+      return { name: `solo:${id}`, title: `المفاتيحُ كلُّها مطفأةٌ إلّا ‏${keep} (‏${id}، على ما يُشحن به) ⇐ يُرى أصلُه، ولا أصلَ غيرُه`,
+               settings, allow: [], allowIds: [id], expect: [id], witness: false, none: false, seed: true, keep };
+    }),
   ];
   // إعداداتُ السيناريو لا تمسّ الوكيل: ‏http.proxy يكتبه المُطلِق، ولو غيّره سيناريو لخرج التطبيقُ من القياس.
   for (const s of list)
@@ -86,19 +103,22 @@ export function scenarios(net, platform) {
   return list;
 }
 
-// اختيارُ السيناريوهات من ‎--only‎: أسماءٌ بفاصلةٍ لاتينيّةٍ أو عربيّة، و«on_request» وحدَها كلُّ سيناريوهاتها. وdefault يُضاف
-// دائمًا: هو شاهدُ القياس، وكلُّ ما سواه يُقرأ بعده. يُرجع {run, added, error}.
+// اختيارُ السيناريوهات من ‎--only‎: أسماءٌ بفاصلةٍ لاتينيّةٍ أو عربيّة، و«on_request» أو «solo» وحدَها كلُّ سيناريوهاتها. وdefault يُضاف
+// دائمًا: هو شاهدُ القياس، وكلُّ ما سواه يُقرأ بعده. وoff يُضاف مع أيّ «solo:»: بلا off في التشغيلة نفسِها لا يُنسب
+// أصلٌ عاد في solo إلى مفتاحه (قد يطلبه ما لا يُطفأ بإعداد). يُرجع {run, added, addedOff, error}.
 export function selectScenarios(all, only) {
-  if (!only) return { run: all, added: false, error: null };
+  if (!only) return { run: all, added: false, addedOff: false, error: null };
   const want = new Set();
   for (const raw of only.split(/[,،]/).map(s => s.trim()).filter(Boolean)) {
-    const hit = raw === "on_request" ? all.filter(s => s.name.startsWith("on_request:")) : all.filter(s => s.name === raw);
-    if (!hit.length) return { run: [], added: false, error: `«${raw}» غيرُ معروف. المعروفة: ${all.map(s => s.name).join(",")} (و‎on_request‎ وحدَها كلُّها)` };
+    const hit = raw === "on_request" || raw === "solo" ? all.filter(s => s.name.startsWith(`${raw}:`)) : all.filter(s => s.name === raw);
+    if (!hit.length) return { run: [], added: false, addedOff: false, error: `«${raw}» غيرُ معروف. المعروفة: ${all.map(s => s.name).join(",")} (و‎on_request‎ وsolo وحدَهما كلُّ سيناريوهاتهما)` };
     for (const s of hit) want.add(s.name);
   }
   const added = !want.has("default");
   want.add("default");
-  return { run: all.filter(s => want.has(s.name)), added, error: null };
+  const addedOff = [...want].some(n => n.startsWith("solo:")) && !want.has("off");
+  if (addedOff) want.add("off");
+  return { run: all.filter(s => want.has(s.name)), added, addedOff, error: null };
 }
 
 // سيناريو يُقرأ بعد default: إن لم يقم default سليمًا (شاهدُه رُئي ولا قياسَ معطوبًا فيه) فهو بلا معنى.
@@ -119,10 +139,10 @@ const uaTail = (ua) => {
 };
 
 // الحكم. ‏proxied: أحداثُ الوكيل، وtcp: ما رآه المراقب (‏parseTcp)، وproxyPort منفذُ الوكيل.
-// يُرجع {fails, op, notes, limits, seen, strictSeen}:
+// يُرجع {fails, op, notes, limits, seen, strictSeen, hits}:
 //   ‏fails أحكامٌ فاشلة تقول أين الخلل (خروج 1)، وop ما يجعل القياسَ نفسَه موضعَ شكّ (خروج 2)، وnotes ما رُئي سليمًا،
 //   وlimits حدودُ القياس (أصولٌ مشتركة) يطبعها المُطلِق مرّةً واحدة، وseen المشهودُ لها من أصلٍ لا يملكه غيرُها من المسموح،
-//   وstrictSeen من أصلٍ لا يملكه غيرُها إطلاقًا (لقائمة مفاتيح الإيقاف المجرَّبة).
+//   وstrictSeen من أصلٍ لا يملكه غيرُها إطلاقًا (لقائمة مفاتيح الإيقاف المجرَّبة)، وhits الأصولُ المسموحةُ التي رُئيت.
 export function verdict({ net, platform, scenario, proxied, tcp, proxyPort }) {
   const conns = onPlatform(net, platform);
   const conn = byId(conns);
@@ -130,7 +150,7 @@ export function verdict({ net, platform, scenario, proxied, tcp, proxyPort }) {
   const allowedConns = conns.filter(c => scenario.allow.includes(c.class) || scenario.allowIds.includes(c.id));
   const allowed = originIndex(allowedConns);
   const fails = [], op = [], notes = [], limits = [];
-  const seen = new Set(), strictSeen = new Set();
+  const seen = new Set(), strictSeen = new Set(), hits = [];
   const origins = new Map();
   for (const ev of proxied) {
     if (ev.kind === "rejected") { fails.push(`طلبٌ لم يفهمه الوكيل (${ev.why}): ‏${ev.url} — لا يُعرف إلى أين ذهب (اقرأ proxy.json)`); continue; }
@@ -155,6 +175,7 @@ export function verdict({ net, platform, scenario, proxied, tcp, proxyPort }) {
       const mine = allowed.get(o);
       const u = uniqueOwner(mine);
       if (u) seen.add(u);
+      hits.push(o);
       if (uniqueOwner(owners)) strictSeen.add(owners[0]);
       notes.push(`${o} (${n}×) ← ${mine.join("، ")}${u ? "" : " (مشترك)"}`);
       if (owners.length > 1) limits.push(`${o}: يملكه ${owners.join("، ")} — لا يُفرَّق بينها`);
@@ -167,6 +188,7 @@ export function verdict({ net, platform, scenario, proxied, tcp, proxyPort }) {
   for (const id of scenario.expect)
     if (!seen.has(id)) {
       if (scenario.witness) op.push(`الشاهدُ ${id} لم يُرَ من أصلٍ لا يملكه غيرُه: القياسُ نفسُه موضعُ شكّ (هل مرّ التطبيقُ بالوكيل؟)، فلا يُقرأ ما سواه`);
+      else if (scenario.keep) fails.push(`تُرك ‏${scenario.keep} على ما يُشحن به (والبقيّةُ مطفأة) ولم يُرَ أصلُ ${id}: هل يُشحن مشغَّلًا، وهل وقع ما يُطلقه في نافذة المِجَسّ (لملاحظات الإصدار: ‏STORAGE_SEED)؟`);
       else fails.push(`شُغِّل ${id} (‏${Object.entries(scenario.settings).map(([k, v]) => `${k}=${JSON.stringify(v)}`).join("، ")}) ولم يُرَ أصلُه: هل يُطلقه الإعداد، وهل طلب المِجَسُّ ما يحتاجه (‏net/probe/extension.js)؟`);
     }
   // منافذُ الشجرة: ما تُصغي عليه، وطرفُ كلّ مقبسٍ لها — اتّصالٌ بين عمليّتين منها يُرى من الطرفين.
@@ -180,7 +202,7 @@ export function verdict({ net, platform, scenario, proxied, tcp, proxyPort }) {
     }
     fails.push(`اتّصالٌ لم يمرّ بالوكيل: ${t.remote}:${t.port} من ${t.name} (pid ${t.pid}) — الخللُ في التطبيق (يتجاهل الوكيل) لا في network.json؛ سطرُ PROC في tcp.tsv يسمّي أمرَه`);
   }
-  return { fails, op, notes, limits, seen, strictSeen };
+  return { fails, op, notes, limits, seen, strictSeen, hits };
 }
 
 // مخرجُ مراقب الاتّصالات (‏tcpwatch.ps1): ‏«READY» ثمّ «PROC\tpid\tname cmd» و«TCP\tpid\tremote\tport\tname\tlocal»
@@ -237,13 +259,30 @@ export function settingsProblems(probeLog, settings) {
   return p;
 }
 
-// مفاتيحُ «off»: ما جُرِّب منها، وما لم يُجرَّب، وما لا يُطفأ بإعداد. مفتاحٌ مجرَّبٌ إن رُئي اتّصالُه في default من أصلٍ لا
-// يملكه اتّصالٌ آخرُ إطلاقًا (‏strictSeen)؛ وإلّا فصفرُه في off لا يقول إنّه يوقفه. يطبعه المُطلِق بجانب نتيجة off.
-export function offCoverage(net, platform, strictSeenInDefault) {
-  const out = { tested: [], untested: [], byUser: [] };
-  for (const c of onPlatform(net, platform).filter(c => c.class !== "on_request")) {
-    if (!offText(c)) out.byUser.push(`${c.id} (${c.off && c.off.answer ? "جوابٌ لا يُعطى" : "فعلٌ لا يُفعل"})`);
-    else (strictSeenInDefault.has(c.id) ? out.tested : out.untested).push(`${c.id} (‏${offText(c)})`);
+// ما ثبت من مفاتيح الإيقاف في تشغيلة: ‏results سيناريوهاتُها ({name, fails, op, hits}). بلا off سليمٍ فيها (لا ❌ ولا ⛔) لا
+// يثبت شيء (‏null): نجاحُ «solo:X» لا يُنسب إلى مفتاح X إلّا إن رُئي أنّ المفاتيحَ كلَّها مطفأةً لا تترك اتّصالًا. وإلّا
+// فخريطةُ ما نجح له «solo:» بلا ❌ ولا ⛔ ⇐ الأصولُ التي ثبت بها.
+export function switchProofs(results) {
+  const off = results.find(r => r.name === "off");
+  if (!off || off.fails.length || off.op.length) return null;
+  return new Map(results.filter(r => r.name.startsWith("solo:") && !r.fails.length && !r.op.length)
+    .map(r => [r.name.slice("solo:".length), r.hits || []]));
+}
+
+// مفاتيحُ «off»: ما ثبت منها وحدَه، وما جُرِّب مع غيره، وما لم يُجرَّب، وما لا يُطفأ بإعداد. ‏alone: من switchProofs —
+// أُعيد مفتاحُه وحدَه فعاد أصلُه (معرّفٌ ⇐ الأصولُ التي ثبت بها). ‏together: ما رُئي في default من أصلٍ لا يملكه اتّصالٌ آخرُ إطلاقًا (‏strictSeen) — فصفرُه
+// في off يقول إنّ المفاتيحَ معًا توقفه، لا إنّ مفتاحَه يتحكّم فيه. وما ثبت بأصولٍ كلُّها مشتركةٌ يُوسم: ‏solo يثبت أنّ
+// مفتاحَه يتحكّم في الاتّصال بذلك الأصل، لا أيُّ شيفرةٍ طلبته؛ وأصلٌ لا يملكه غيرُه يكفي ليُرفع الوسم. يطبعه المُطلِق في آخر التشغيلة إن ثبت off.
+export function offCoverage(net, platform, { alone, together }) {
+  const out = { alone: [], together: [], untested: [], byUser: [] };
+  const conns = onPlatform(net, platform);
+  const idx = originIndex(conns);
+  for (const c of conns.filter(c => c.class !== "on_request")) {
+    if (!offText(c)) { out.byUser.push(`${c.id} (${c.off && c.off.answer ? "جوابٌ لا يُعطى" : "فعلٌ لا يُفعل"})`); continue; }
+    const by = alone.get(c.id);
+    const shared = !!by && by.length > 0 && by.every(o => (idx.get(o) || []).length > 1);
+    const line = `${c.id} (‏${offText(c)})${shared ? " — ثبت بأصلٍ مشترك، انظر حدودَ القياس" : ""}`;
+    (alone.has(c.id) ? out.alone : together.has(c.id) ? out.together : out.untested).push(line);
   }
   return out;
 }
