@@ -397,6 +397,11 @@ BUNDLE_MARKERS = [
      "{margin-right:0;margin-left:9px}", 1),
     ("CSS54: أزرارُ الحوار تحجز جهةَ الأيقونة يمينًا [RTL-9]", CSS,
      "html[dir=rtl] .monaco-dialog-box:not(.align-vertical)>.dialog-buttons-row>.dialog-buttons{margin-left:0;margin-right:67px}", 1),
+    # القسم 55 [RTL-12]: عنوانُ بطاقة الجولة يلتفّ ولا يُقصّ من وسطه.
+    ("CSS55: عنوانُ بطاقة الجولة يلتفّ [RTL-12]", CSS,
+     ".monaco-workbench[dir=rtl] .part.editor>.content .gettingStartedContainer .gettingStartedSlideCategories .category-title"
+     "{white-space:normal;text-overflow:clip;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;"
+     "-webkit-line-clamp:3;line-clamp:3}", 1),
     # إشاراتُ المرور على ماك [MAC-01]: الجهةُ من getTextInfo (لا يذكرها المنبعُ في القشرة)، وإزاحةُ شريط الأدوات معكوسة.
     ("جهةُ إشارات المرور من getTextInfo [MAC-01]", JS, ".getTextInfo?.()", 1),
     ("CSS50: شريطُ الأدوات داخل النافذة على ماك [MAC-01]", CSS,
