@@ -136,6 +136,9 @@ APPLY_STEPS = [
     # وعرضُه من المؤشّر (‏`cols - cursorX`): أعرضُ من الباقي بخانة، فيتجاوز الشاشةَ بها (قِيس: ‎11‎ نقطة، خانةٌ ‎10.5‎). وفي القشرة اليمينيّة
     # نصُّه محاذًى يمينًا، فالتجاوزُ يأكل أوّلَه.
     ("diff", "patches/core/042-terminal-hint-width.patch", None),
+    # ‏043 ⇐ المقترح م-٦٥ [QI-01]: مربّعُ البحث يفتح تحت الفأرة التي نقرت مركزَ الأوامر، وصندوقُ الإدخال ذو السجلّ يجعل عبارتَه الإرشاديّة
+    # تلميحًا عند الفأرة: فبعد مهلة التلميح تظهر العبارةُ الظاهرةُ أصلًا مرّةً ثانيةً فوق أوّل خيار. التلميحُ الفارغ لا يُرسَم.
+    ("diff", "patches/core/043-quick-input-placeholder-hover.patch", None),
     ("patcher", "build/patch_welcome_rtl.py",
      "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts"),
     # ‏[SIGN-04] لوحُ الترحيب لا يطلب `announcements-extra.json` (شيفرةُ رقعة VSCodium ‏00-community-add-announcements)،
@@ -360,6 +363,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/040-search-field-rtl-inset.patch": PROPOSED_MICROSOFT,
     "patches/core/041-content-widget-exact-rtl.patch": PROPOSED_MICROSOFT,
     "patches/core/042-terminal-hint-width.patch": PROPOSED_MICROSOFT,
+    "patches/core/043-quick-input-placeholder-hover.patch": PROPOSED_MICROSOFT,
 }
 
 # طبقة الأنماط (تُفحَص في L0/L2 لا L1):
