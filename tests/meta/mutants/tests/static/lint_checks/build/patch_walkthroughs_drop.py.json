@@ -1,0 +1,42 @@
+[
+  {
+    "id": "l02b-walkthroughs-accessibility-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_walkthroughs_drop.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_walkthroughs_drop",
+    "file": "build/patch_walkthroughs_drop.py",
+    "old": "DROPPED_IDS = [\"Setup\", \"SetupWeb\", \"Beginner\"]",
+    "new": "DROPPED_IDS = [\"Setup\", \"SetupWeb\", \"Beginner\", \"SetupAccessibility\"]",
+    "expect": "قائمة الجولات المُسقَطة انجرفت",
+    "why": "[L0-2ب · الجولات] إسقاطُ جولة أدوات الوصول: محتوًى لا بديلَ له في محراب يُحذَف بتوسيع قائمة."
+  },
+  {
+    "id": "l02b-walkthroughs-mark-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_walkthroughs_drop.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_walkthroughs_drop",
+    "file": "build/patch_walkthroughs_drop.py",
+    "old": "\"\\t\\t// mihrab-walkthroughs: ترشيح",
+    "new": "\"\\t\\t// ترشيح",
+    "expect": "الوسم غائب عن الاستبدال",
+    "why": "[L0-2ب · الجولات] الاستبدالُ بلا وسمه: المرقِّعُ لا يرى أنّه رقّع فيُعيد الترقيعَ كلَّ بناء."
+  },
+  {
+    "id": "l02b-walkthroughs-order-both",
+    "guardFile": "tests/static/lint_checks/build/patch_walkthroughs_drop.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_walkthroughs_drop",
+    "file": "build/patch_walkthroughs_drop.py",
+    "old": "\"\\t\\t\\t\\torder: mihrabWalkthroughs.length - index,\"",
+    "new": "\"\\t\\t\\t\\torder: mihrabWalkthroughs.length - index, // was order: walkthroughs.length - index\"",
+    "expect": "بقي مرجعٌ للمصفوفة غير المُرشَّحة",
+    "why": "[L0-2ب · الجولات] بقي المرجعُ القديم بجانب الجديد: الفحصُ يطابق نصًّا، فوجودُ الجديد لا يكفي."
+  },
+  {
+    "id": "l02b-walkthroughs-order-unfiltered",
+    "guardFile": "tests/static/lint_checks/build/patch_walkthroughs_drop.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_walkthroughs_drop",
+    "file": "build/patch_walkthroughs_drop.py",
+    "old": "\"\\t\\t\\t\\torder: mihrabWalkthroughs.length - index,\"",
+    "new": "\"\\t\\t\\t\\torder: walkthroughs.length - index,\"",
+    "expect": "لا يستعمل المصفوفة المُرشَّحة",
+    "why": "[L0-2ب · الجولات] الترتيبُ يُحسَب على المصفوفة غير المرشَّحة: تنزاح الجولاتُ الباقية."
+  }
+]

@@ -2,8 +2,9 @@
 """مساعدُ فحوص المنفِّذ (‏`patches/apply.py`): يحمّله بلا `__pycache__`، ويبني له مستودعًا وهميًّا وشجرةَ vscode
 بجانبه، ويشغّل git معزولًا عن إعداد من يشغّل الطقم. لا يسجّل فحصًا.
 
-تستورده فحوصُ المنفِّذ (‏patches/apply.py)، وسلامةُ الخطّة (‏patches/manifest.py)، وفحوصُ البناء والحقن ومزامنةِ
-التطوير في apply_plan.py. منقولٌ من apply_plan.py كما هو [TST-04].
+تستورده فحوصُ المنفِّذ (‏patches/apply.py)، وسلامةُ الخطّة (‏patches/manifest.py)، وفحوصُ build.sh وكتلةِ الحقن
+ومزامنةِ التطوير في مرايا build/ (‏build_sh.py وpatch_bundle_extensions.py وdev_sync.py). منقولٌ من apply_plan.py
+كما هو [TST-04].
 """
 import contextlib
 import importlib.util
