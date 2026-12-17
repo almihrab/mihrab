@@ -1,0 +1,112 @@
+[
+  {
+    "id": "apply-build-font-default-drift",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "kawkab-mono.woff2}\"",
+    "new": "kawkab.woff2}\"",
+    "expect": "ليس ARABIC_FONT",
+    "why": "[L3-03 · AR-02] خطُّ build.sh الافتراضيُّ يفترق عن ARABIC_FONT: يحقن الطريقان خطَّين مختلفين، أو يغيب الخطُّ من البناء بتحذيرٍ لا يُقرأ."
+  },
+  {
+    "id": "build-copy-resurrected",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "export MIHRAB_ROOT=\"$ROOT\"\n",
+    "new": "export MIHRAB_ROOT=\"$ROOT\"\ncp -f \"$ROOT/build/patch_policy_links.py\" \"$UP/.mihrab-patch-policy-links.py\"\n",
+    "expect": "ما زال ينسخ الطبقةَ الثالثة",
+    "why": "[L3-03] سطرُ نسخٍ يعود: طريقٌ ثانٍ لا يقرؤه أحد، يُظَنّ أنّه المطبَّق فيُعدَّل هو والمنفِّذُ يطبّق غيرَه."
+  },
+  {
+    "id": "build-dryrun-disabled",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "\n\"$PY_BIN\" \"$ROOT/patches/apply.py\" --dry-run",
+    "new": "\n: \"$PY_BIN\" \"$ROOT/patches/apply.py\" --dry-run",
+    "expect": "لا يفحص الخطّةَ بـapply.py --dry-run",
+    "why": "[L3-03] `: ` قبل الأمر يجعله لا شيء ونصُّه باقٍ: الخطّةُ المعطوبة تُكتشف بعد دقائقَ من البناء."
+  },
+  {
+    "id": "build-dryrun-not-fatal",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "--dry-run >/dev/null \\\n  || {",
+    "new": "--dry-run >/dev/null \\\n  || true || {",
+    "expect": "فشلُ --dry-run في build.sh لا يوقف البناء",
+    "why": "[L3-03] فحصُ الخطّة الجافّ يُبلَع: ورقةٌ أو خطٌّ غائبٌ يُكتشف بعد جلب المنبع لا في ثانية التهيئة."
+  },
+  {
+    "id": "build-font-export-relative",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "export MIHRAB_ARABIC_FONT=\"$(winpath \"$(CDPATH= cd -- \"$(dirname \"$MIHRAB_ARABIC_FONT\")\" >/dev/null && pwd)/$(basename \"$MIHRAB_ARABIC_FONT\")\")\"",
+    "new": "export MIHRAB_ARABIC_FONT=\"$(winpath \"$MIHRAB_ARABIC_FONT\")\"",
+    "expect": "لم يُصدَّر مطلقًا",
+    "why": "[AR-02] خطٌّ بديلٌ بمسارٍ نسبيّ يُصدَّر كما هو: المنفِّذُ يقرؤه من شجرة المنبع فلا يجده، ويسقط البناءُ بعد جلب المنبع وهو موجودٌ عند من شغّله."
+  },
+  {
+    "id": "build-font-missing-not-fatal",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "    || { echo \"❌ MIHRAB_ARABIC_FONT يشير إلى ما لا يوجد: $MIHRAB_ARABIC_FONT [AR-02]\" >&2; exit 1; }",
+    "new": "    || echo \"❌ MIHRAB_ARABIC_FONT يشير إلى ما لا يوجد: $MIHRAB_ARABIC_FONT [AR-02]\" >&2",
+    "expect": "غائب لم يوقف build.sh",
+    "why": "[AR-02] خطٌّ بديلٌ غائبٌ يُطبع ولا يوقف: يُصدَّر مسارٌ لا ملفَّ فيه، ويقف المنفِّذُ عنده بعد جلب المنبع."
+  },
+  {
+    "id": "build-root-export-in-dead-if",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "export MIHRAB_ROOT=\"$ROOT\"\n",
+    "new": "if [[ -n \"${MIHRAB_LEGACY_COPY:-}\" ]]; then\nexport MIHRAB_ROOT=\"$ROOT\"\nfi\n",
+    "expect": "ليس سطرًا واحدًا في عمق صفر",
+    "why": "[L3-03] تصديرُ MIHRAB_ROOT تحت شرطٍ لا يتحقّق: السطرُ باقٍ والنصُّ يطابق، والحقنُ لا يجد المنفِّذ فيسقط البناءُ بعد جلب المنبع ودقائقِ npm ci لا في ثانية التهيئة."
+  },
+  {
+    "id": "build-root-not-exported",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "export MIHRAB_ROOT=\"$ROOT\"\n",
+    "new": "MIHRAB_ROOT=\"$ROOT\"\n",
+    "expect": "لا يصدّر MIHRAB_ROOT",
+    "why": "[L3-03] MIHRAB_ROOT بلا export: build.sh المنبع لا يرثه، فتتوقّف كتلةُ الحقن بعد جلب المنبع ودقائقِ npm ci."
+  },
+  {
+    "id": "l3-build-patcher-copy-not-call",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "\"$PY_BIN\" \"$ROOT/build/patch_web_host.py\" \"$_STATIC_DIR\" || {",
+    "new": "cp -f \"$ROOT/build/patch_web_host.py\" \"$_STATIC_DIR\" || {",
+    "expect": "لا يستدعيها build.sh للترقيع",
+    "why": "سطرُ نسخٍ يذكر المرقِّعَ لا يُشغّله: مرقِّعُ xterm يُنسَخ إلى المنبع في build.sh، فلو سقطت استدعاءاتُه بعد البناء لبقي اسمُه في سطر cp — وكان الحارسُ يعدّه استدعاءً."
+  },
+  {
+    "id": "l3-build-patcher-not-called",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "\"$PY_BIN\" \"$ROOT/build/patch_web_host.py\" \"$_STATIC_DIR\" || {",
+    "new": "\"$PY_BIN\" \"$ROOT/build/patch_web_host_XX.py\" \"$_STATIC_DIR\" || {",
+    "expect": "لا يستدعيها build.sh للترقيع",
+    "why": "مرقِّعُ مخرَجٍ مسجَّلٌ لا يستدعيه build.sh يُشحَن المنتجُ بلا أثره؛ واستدعاءُ --verify الباقي وحدَه لا يُثبت أنّ أحدًا يرقّع."
+  },
+  {
+    "id": "tst04-build-sh-plan-after-upstream",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "# الخطّةُ تُفحَص هنا جافّةً — كلُّ ملفٍّ فيها موجودٌ وغيرُ فارغ، والأوراقُ والخطّ — في ثانيةِ التهيئة الأولى،\n",
+    "new": "\"$PY_BIN\" \"$ROOT/build/patch_bundle_extensions.py\" \"$BSH\"\n# الخطّةُ تُفحَص هنا جافّةً — كلُّ ملفٍّ فيها موجودٌ وغيرُ فارغ، والأوراقُ والخطّ — في ثانيةِ التهيئة الأولى،\n",
+    "expect": "يأتي بعد ترقيع build.sh المنبع",
+    "why": "[L3-03] ترقيعُ build.sh المنبع يُنقل قبل فحص الخطّة الجافّ، فيُكتشف عطبُ الخطّة بعد جلب المنبع ودقائقِ npm ci لا في ثانية التهيئة الأولى."
+  }
+]

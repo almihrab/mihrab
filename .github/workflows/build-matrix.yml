@@ -142,6 +142,10 @@ jobs:
       - name: اسمُ المنتج في واجهة التحديث
         run: python tests/static/test_update_name.py
 
+      # ‏[BR-14] وبقيّةُ الجمل التي يقرؤها المستخدم: المرقِّعُ على شجرة VSCodium، ولكلّ جملةٍ مرقَّعةٍ ترجمةٌ عربيّة.
+      - name: اسمُ المنتج في جمل الواجهة
+        run: python tests/static/test_name_long_ui.py
+
       # ‏[BR-05] مرقِّعُ روابط السياسة: العددُ الزائدُ والناقصُ يُفشِل، وانجرافُ الرابط يُفشِل، والتكرارُ لا يغيّر.
       - name: روابطُ ملفّات السياسة
         run: python tests/static/test_policy_links.py
@@ -235,6 +239,7 @@ jobs:
           python tests/static/test_welcome_announcements.py
           python tests/static/test_ascii_user_agent.py
           python tests/static/test_update_name.py
+          python tests/static/test_name_long_ui.py
           python tests/static/test_policy_links.py
           python tests/static/test_sh_blocks.py
           python tests/static/test_urls.py

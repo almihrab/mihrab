@@ -886,11 +886,11 @@ def main():
     rc_new, _l, err_new = where("Extensions/mihrab-themes/tokens")
     # ‏ملفٌّ في المستودع لا فحصَ موضوعُه، ولو قرأه غيرُه (‏patches/manifest.py صار له فحصٌ في مرآته في TST-04 6ب-2). وشرطُ
     # «مجلّدُ المسار أوّلًا» يقوم على فحصٍ واحدٍ يذكر assets/branding في عنوانه (‏`_manifest_homes` في
-    # lint_checks/manifest.py): إن تغيّر عنوانُه فاختر مسارًا آخرَ يذكر مجلّدَه فحصٌ قريب.
+    # lint_checks/build/lib/manifests.py منذ TST-04 6ج-1): إن تغيّر عنوانُه فاختر مسارًا آخرَ يذكر مجلّدَه فحصٌ قريب.
     rc_near, _l, err_near = where_bare("assets/branding/manifest.py")
     cases.append(("‏`--where` بمسارٍ لا فحصَ له يعرض أوّلًا فحوصًا تذكر اسمَ ملفّه",
                   rc_near == 1 and "فحوصٌ قريبةٌ تذكر «manifest»" in err_near
-                  and "tests/static/lint_checks/manifest.py:" in err_near
+                  and "tests/static/lint_checks/build/lib/manifests.py:" in err_near
                   and err_near.index("فحوصٌ قريبة") < err_near.index("يسكن")))
     shown = [x for x in err_near.splitlines() if x.startswith("  tests/static/") and ".py:" in x]
     cases.append(("‏`--where`: الفحوصُ القريبة خمسةٌ وحدها، وما يذكر مجلّدَ المسار أوّلًا، والباقي بعددِه",
