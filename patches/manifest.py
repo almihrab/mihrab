@@ -128,6 +128,10 @@ APPLY_STEPS = [
     # اليمينيَّ بعرض شريط التمرير الرأسيّ (‏viewLine.ts) ولو كان مخفيًّا، وهو مخفيٌّ في هذا الحقل: فعرضُه
     # نقطةٌ واحدة، لا صفر: المؤشّرُ في أوّل السطر يُرسَم في تلك الحشوة (‏cursorWidth: 1)، والصفرُ يخفيه (قِيس).
     ("diff", "patches/core/040-search-field-rtl-inset.patch", None),
+    # ‏041 ⇐ المقترح م-٦٣ [RTL-10]: تلميحُ الملفّ الفارغ كان قطعةَ حرفٍ بجانب المؤشّر في المحرّر اليمينيّ. عنصرُ المحرّر المثبَّتُ بموضعٍ دقيق
+    # (‏EXACT) يضع حافّتَه اليسرى عند الموضع، والعمودُ الأوّلُ أقصى اليمين: فامتدّ خارج الحافّة. في اليمينيّ تُوضع حافّتُه اليمنى كالتفضيلين
+    # الآخرين في 010 (يعتمد `_isRtl` منها). والتلميحُ باتّجاه المحرّر، وفراغُه عن المؤشّر منطقيّ.
+    ("diff", "patches/core/041-content-widget-exact-rtl.patch", None),
     ("patcher", "build/patch_welcome_rtl.py",
      "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts"),
     # ‏[SIGN-04] لوحُ الترحيب لا يطلب `announcements-extra.json` (شيفرةُ رقعة VSCodium ‏00-community-add-announcements)،
@@ -346,6 +350,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/038-update-download-guard.patch": PROPOSED_VSCODIUM,
     "patches/core/039-keybinding-label-isolate.patch": PROPOSED_MICROSOFT,
     "patches/core/040-search-field-rtl-inset.patch": PROPOSED_MICROSOFT,
+    "patches/core/041-content-widget-exact-rtl.patch": PROPOSED_MICROSOFT,
 }
 
 # طبقة الأنماط (تُفحَص في L0/L2 لا L1):
