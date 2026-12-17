@@ -1,8 +1,8 @@
 [
   {
     "id": "upd08-up-disabled",
-    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/release_notice.py",
-    "guard": "python tests/static/lint_patchers.py --require-upstream --module extensions.mihrab_welcome.release_notice",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/release_notice_js.py",
+    "guard": "python tests/static/lint_patchers.py --require-upstream --module extensions.mihrab_welcome.release_notice_js",
     "file": ".upstream/vscode/src/vs/platform/update/common/update.ts",
     "requires": ".upstream/vscode/src/vs/platform/update/common/update.ts",
     "old": "\tDisabled = 'disabled',",
@@ -12,8 +12,8 @@
   },
   {
     "id": "upd08-up-bind",
-    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/release_notice.py",
-    "guard": "python tests/static/lint_patchers.py --require-upstream --module extensions.mihrab_welcome.release_notice",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/release_notice_js.py",
+    "guard": "python tests/static/lint_patchers.py --require-upstream --module extensions.mihrab_welcome.release_notice_js",
     "file": ".upstream/vscode/src/vs/workbench/contrib/update/browser/update.ts",
     "requires": ".upstream/vscode/src/vs/workbench/contrib/update/browser/update.ts",
     "old": "this.updateStateContextKey = CONTEXT_UPDATE_STATE.bindTo(",
@@ -23,8 +23,8 @@
   },
   {
     "id": "upd08-up-cmd",
-    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/release_notice.py",
-    "guard": "python tests/static/lint_patchers.py --require-upstream --module extensions.mihrab_welcome.release_notice",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/release_notice_js.py",
+    "guard": "python tests/static/lint_patchers.py --require-upstream --module extensions.mihrab_welcome.release_notice_js",
     "file": ".upstream/vscode/src/vs/workbench/contrib/update/browser/update.ts",
     "requires": ".upstream/vscode/src/vs/workbench/contrib/update/browser/update.ts",
     "old": "registerCommand('_update.state',",
@@ -34,8 +34,8 @@
   },
   {
     "id": "upd08-up-key",
-    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/release_notice.py",
-    "guard": "python tests/static/lint_patchers.py --require-upstream --module extensions.mihrab_welcome.release_notice",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/release_notice_js.py",
+    "guard": "python tests/static/lint_patchers.py --require-upstream --module extensions.mihrab_welcome.release_notice_js",
     "file": ".upstream/vscode/src/vs/workbench/contrib/update/browser/update.ts",
     "requires": ".upstream/vscode/src/vs/workbench/contrib/update/browser/update.ts",
     "old": "new RawContextKey<string>('updateState',",
@@ -45,8 +45,8 @@
   },
   {
     "id": "upd08-up-set",
-    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/release_notice.py",
-    "guard": "python tests/static/lint_patchers.py --require-upstream --module extensions.mihrab_welcome.release_notice",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/release_notice_js.py",
+    "guard": "python tests/static/lint_patchers.py --require-upstream --module extensions.mihrab_welcome.release_notice_js",
     "file": ".upstream/vscode/src/vs/workbench/contrib/update/browser/update.ts",
     "requires": ".upstream/vscode/src/vs/workbench/contrib/update/browser/update.ts",
     "old": "this.updateStateContextKey.set(state.type);",
@@ -56,8 +56,8 @@
   },
   {
     "id": "upd08-when-no-state",
-    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/release_notice.py",
-    "guard": "python tests/static/lint_patchers.py --require-upstream --module extensions.mihrab_welcome.release_notice",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/release_notice_js.py",
+    "guard": "python tests/static/lint_patchers.py --require-upstream --module extensions.mihrab_welcome.release_notice_js",
     "file": "extensions/mihrab-welcome/package.json",
     "requires": ".upstream/vscode/src/vs/workbench/contrib/update/browser/update.ts",
     "old": "\"!mihrab.updaterActive || updateState == disabled\"",
@@ -67,8 +67,8 @@
   },
   {
     "id": "upd08-cmd-renamed",
-    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/release_notice.py",
-    "guard": "python tests/static/lint_patchers.py --require-upstream --module extensions.mihrab_welcome.release_notice",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/release_notice_js.py",
+    "guard": "python tests/static/lint_patchers.py --require-upstream --module extensions.mihrab_welcome.release_notice_js",
     "file": "extensions/mihrab-welcome/release-notice.js",
     "requires": ".upstream/vscode/src/vs/workbench/contrib/update/browser/update.ts",
     "old": "const UPDATER_STATE_CMD = \"_update.state\";",

@@ -3,8 +3,8 @@
 وتباينُها وتباينُ النوافذ المنبثقة والبطاقات فوق السمتين وفوق النافذة الشفّافة، وحلقةُ البطاقة وسياقُ التكديس
 وترتيبُ رسم الطبقات، وحبّتا شريطَي العنوان والحالة، وزجاجُ شريط الأنشطة والصفوف ولوحة الأوامر والإشعارات.
 
-منقولٌ من css_layer.py وcard.py كما هو [TST-04] إلّا استيرادَ حارس مقروئيّة التبويبات داخل
-`_glass_window_backdrop`؛ يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
+منقولٌ من css_layer.py وcard.py كما هو [TST-04]، ويستورد حارسَ مقروئيّة التبويبات من مرآة موضوعه
+extensions/mihrab_themes/gen_themes.py؛ يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module patches.mihrab_glass_css` (ثوانٍ)،
 و`--where patches/mihrab-glass.css` يسردها.
 """
@@ -20,6 +20,7 @@ from lint_checks._css import (
     _strip_css_comments, _strip_not)
 from lint_checks._glass import _GLASS_GATE, _INACTIVE_BUTTON_HOVER_TC, _MENU_FG_DEFAULT, _glass_values
 from lint_checks._framework import M, ROOT, _read, check, patched
+from lint_checks.extensions.mihrab_themes.gen_themes import _glass_tabs_readable
 
 
 def _backdrop_patch_texts():
@@ -826,9 +827,6 @@ def _glass_window_backdrop():
     لا مكانَها، والقشرةُ على العنصر والشبكةُ شفّافة، ‏(٣) **حرّاسُ التباين الأربعة أنفسُهم** بالقشرة كما تصير فوق الأسود وفوق
     الأبيض (وكلُّ ما خلفها بينهما)، وبكثافة البطاقات الدنيا، وبأرضيّتَي القوائم ولوحة الأوامر — عند كلّ قوّة توهّجٍ من ‏0
     إلى الكاملة (التباينُ ليس رتيبًا فيها). والتمويهُ لا يبلغ ما خلف النافذة فلا يُحسَب."""
-    # ‏حارسُ مقروئيّة التبويبات موضوعُه gen_themes.py فيسكن css_layer.py حتى الخطوة 6د، وcss_layer.py تستورد
-    # من هنا: يُستورَد عند التشغيل لئلّا يدور الاستيراد.
-    from lint_checks.css_layer import _glass_tabs_readable
     solid, block = _glass_backdrop_split()
     assert block, f"لا كتلةَ نافذةٍ شفّافة في {M.GLASS_CSS} («{BACKDROP_QUERY}»)"
     patcher = _read(os.path.join(ROOT, "build", "patch_window_backdrop.py"))

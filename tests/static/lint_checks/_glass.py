@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """مساعدُ حرّاس الزجاج: بوّابةُ السمتين في الورقة، وحاويةُ الشريط غير النشط والمؤشّرُ على زرّ، والقيمُ التي يقيسها
 حارسُ التباين مقروءةً من `patches/mihrab-glass.css`. يقرؤها حارسُ الورقة (‏`patches/mihrab_glass_css.py`)،
-ويقرأ `_glass_values` و`_MENU_FG_DEFAULT` منها حارسا لون التطبيق ومظهر الزجاج (‏`css_layer.py` حتى يُنقلا).
+ويقرأ `_glass_values` و`_MENU_FG_DEFAULT` منها حارسا لون التطبيق ومظهر الزجاج (‏`extensions/mihrab_welcome/accent_color_js.py`).
 
 منقولٌ من card.py وcss_layer.py كما هو [TST-04]. و`patched(_glass_values=…)` يبدّل الاسمَ في كلِّ وحدةٍ تحمله.
 """

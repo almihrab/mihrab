@@ -5,6 +5,10 @@
 ‏`updateState` (‏package.json)، وكلاهما يقارن بالقيمة `disabled`. ثلاثةُ أسماءٍ من المنبع لا يحرسها اختبارُ الوحدة
 (يزيّف الأمر): ترقيةٌ تعيد تسميةَ أحدها تُعيد مستخدمَ «يعمل كمسؤول» إلى ما قبل UPD-08 — لا محدِّثَ ولا إشعارَ
 ولا أمر — والاختباراتُ خضراء. فيُقرأ المنبعُ نفسُه، وذلك في وظيفة البناء حيث `.upstream` حاضر.
+
+سُمّيت release_notice.py حتى TST-04 6د-2 (المرآةُ باسم الملفّ المحروس). تشغيلُها وحدَها:
+‏`python tests/static/lint_patchers.py --module extensions.mihrab_welcome.release_notice_js` (ثانية؛ يتخطّى ما يقرأ المنبعَ
+بلا `.upstream`)، و`--where extensions/mihrab-welcome/release-notice.js` يسردها.
 """
 import json
 import os
