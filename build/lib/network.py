@@ -189,7 +189,7 @@ def extension_sources(data):
 def origin_problems(keys, data, render=None):
     """كلُّ مفتاحٍ يصنّفه اتّصال: أصلُ قيمته (المخطّطُ والمضيف) من أصول ذلك الاتّصال (‏origins) — فإن نقل المنبعُ
     عنوانًا إلى مضيفٍ آخر لم تعد صفحةُ الخصوصيّة صادقة. ‏`keys`: قيمٌ مصيَّرة، و`render` لرموز الأصول.
-    و`redirects` لا تُقابَل بمفتاح: مضيفٌ يحوِّل إليه الأصلُ، سيقيسه مجسُّ الشبكة الحيّ لا هذا."""
+    و`redirects` لا تُقابَل بمفتاح: مضيفٌ يحوِّل إليه الأصلُ، يقبله مجسُّ الشبكة الحيّ (‏tests/runtime/network.live.mjs) لا هذا."""
     from urllib.parse import urlsplit
     rend = render or (lambda s: s)
     problems = []

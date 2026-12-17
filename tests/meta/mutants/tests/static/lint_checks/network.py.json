@@ -317,7 +317,7 @@
     "old": "\"redirects\": [\"https://release-assets.githubusercontent.com\"],",
     "new": "\"redirects\": [\"https://release-assets.githubusercontent.com/x\"],",
     "expect": "app-update: ‏redirects فيه",
-    "why": "[NET-02] مضيفُ تحويلٍ بمسار: مجسُّ الشبكة الحيّ يقارن مضيفًا لا عنوانًا، وصفحةُ الخصوصيّة تعرض عنوانًا."
+    "why": "[NET-02] مضيفُ تحويلٍ بمسار: مجسُّ الشبكة الحيّ يقارن أصلًا (مخطّطًا ومضيفًا ومنفذًا) لا عنوانًا، وصفحةُ الخصوصيّة تعرض عنوانًا."
   },
   {
     "id": "net02-setting-no-value",
