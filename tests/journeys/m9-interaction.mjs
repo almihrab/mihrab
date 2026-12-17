@@ -68,6 +68,16 @@ export default async function (step, { desktop, installed }) {
   });
   await step("motion-panel", { goal: "أن تفتح اللوحةَ السفلى وتغلقها", expect: "تظهر من الأسفل ولا تقفز صفحةُ الترحيب" }, async s => {
     s.did("اختصارُ اللوحة"); s.film("open", await app.film(() => app.press("mod+j"), { after: 2500 })); await app.see(".part.panel"); await s.shot();
+    // تلميحُ الطرفيّة: صناديقُه وصندوقُ الشاشة، لنعرف من أين يبدأ القصّ.
+    await s.measure({ what: "تلميح الطرفيّة" }, () => app.cdp.evaluate(`(() => {
+      const box = e => { if (!e) return null; const r = e.getBoundingClientRect(), c = getComputedStyle(e);
+        return { x: Math.round(r.x), r: Math.round(r.right), w: Math.round(r.width), sw: e.scrollWidth, dir: c.direction, ov: c.overflow, pad: c.paddingLeft + "/" + c.paddingRight, bs: c.boxSizing, st: e.getAttribute("style") }; };
+      const hint = document.querySelector(".part.panel .xterm-decoration.terminal-initial-hint") || document.querySelector(".part.panel .terminal-initial-hint");
+      const q = s => box(document.querySelector(".part.panel " + s));
+      return { hint: box(hint), inner: box(hint?.firstElementChild), text: box(hint?.querySelector(".terminal-initial-hint-prose, span, div")),
+        screen: q(".xterm-screen"), xterm: q(".xterm"), deco: q(".xterm-decoration-container"), viewport: q(".xterm-viewport"), wrap: q(".terminal-wrapper"),
+        cols: document.querySelector(".part.panel .xterm-rows")?.firstElementChild?.textContent?.length ?? null };
+    })()`));
     s.film("close", await app.film(() => app.press("mod+j"))); await app.gone(".part.panel");
   });
 
