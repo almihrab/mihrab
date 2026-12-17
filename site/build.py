@@ -44,6 +44,7 @@ from sitegen.host import build_headers, build_redirects
 from sitegen.notes import NotesError, build_notes
 from sitegen.update import UpdateFeedError, build_feeds
 from sitegen.pages import build_download, build_keyboard_page, build_landing, build_not_found
+from sitegen.privacy import SLUG as PRIVACY_SLUG, build_privacy
 from sitegen.signing import SLUG as SIGNING_SLUG, build_signing_policy
 from sitegen.strip import StripError, strip_css, strip_js
 from sitegen.templates import (
@@ -209,6 +210,8 @@ def main():
     write(os.path.join(OUT, "download", "index.html"), build_download())
     # سياسةُ توقيع الشيفرة من وثيقة المستودع [SIGN-05].
     write(os.path.join(OUT, SIGNING_SLUG, "index.html"), build_signing_policy())
+    # الخصوصيّةُ من network.json [PRIV-PAGE].
+    write(os.path.join(OUT, PRIVACY_SLUG, "index.html"), build_privacy())
 
     # مانيفستُ الإصدار بجوار الصفحة (‏`releases_manifest` في urls.json): يجلبه site.js، ويقرأ
     # منه إشعارُ الإصدار في امتداد الترحيب. والثنائيّاتُ في إصدارات GitHub (‏`origin`).

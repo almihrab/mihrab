@@ -6,7 +6,8 @@ import os
 import struct
 import urllib.parse
 
-from .data import APP, ASSETS, DATA, ORIGIN, RELEASES, REPO, SITE
+from .data import APP, ASSETS, DATA, NETWORK, ORIGIN, RELEASES, REPO, SITE
+from .privacy import titles as privacy_titles
 from .templates import GUIDES, MARK_SVG, data_island, page_shell
 from .text import inline
 
@@ -263,7 +264,7 @@ def build_landing():
           # الموقع يكتب سجلَّ طلباتٍ عاديًّا فيه عنوانُ من طلب — وهو ليس تتبّعًا
           # (لا معرّفَ يُوضَع في جهازك، ولا طرفَ ثالثَ يُسلَّم إليه شيء) لكنّه ليس
           # «لا شيء» أيضًا. فتُضيَّق الدعوى إلى ما يُفحَص في هذه الصفحة بعينها:
-          # لا كعكة، ولا سكربتَ تتبّع. والسجلُّ يُفصَّل في قسم الخصوصيّة.
+          # لا كعكة، ولا سكربتَ تتبّع. والسجلُّ يُفصَّل في صفحة الخصوصيّة (‏`/privacy/`، قسمُ «موقع محراب»).
           '<p>مجّانيٌّ ومفتوحُ المصدر. بلا حساب، وبلا كعكةٍ ولا سكربتِ تتبّعٍ في هذه الصفحة.</p>'
           '<div class="cta-row"><a class="btn btn-primary" href="./download/">نزِّل محراب</a>'
           '<a class="btn btn-ghost" href="%s">شفرةُ المصدر</a></div></section>' % REPO
@@ -551,14 +552,16 @@ def build_download():
           '<code dir="ltr">~/.vscode-oss-shared</code> على ماك ولينكس)، يكتب فيه كلُّ محرّرٍ مبنيٍّ على '
           'Code - OSS، ومنها VSCodium. لا تحذفه إن بقي على جهازك محرّرٌ منها.</p></section>'
 
+        # ── «الخصوصيّة» [PRIV-PAGE] ──
+        # خلاصةٌ تحيل إلى `/privacy/`، وأسماءُ الاتّصالات من network.json نفسِه لا منسوخة: النصُّ السابق
+        # هنا ذكر المحدِّثَ وحده وقال «ولا يُرسِل عنك شيئًا»، وكلُّ اتّصالٍ يكشف عنوانَ IP ورقمَ الإصدار.
         + '<section class="section"><h2>الخصوصيّة</h2>'
-          '<p>محراب لا يجمع قياسَ استعمالٍ ولا يرسل تقاريرَ أعطالٍ تلقائيّة. نسخةُ ويندوز '
-          'تسأل موقعَ محرابٍ عن إصدارٍ أحدث، وتنزّله من إصدارات المستودع بعد مطابقة بصمته، '
-          'ويعطّل ذلك الإعدادُ <code>update.mode</code> بقيمة <code>none</code>. وفي ماك ولينكس، '
-          'وفي ويندوز إن عُطِّل المحدِّث، يسألك محرابٌ مرّةً: أيقرأ ملفَّ الإصدارات من موقعه ليخبرك '
-          'بالجديد؟ ويسألك ثانيةً إن رفضتَ ثمّ طلبتَ الفحصَ بنفسك. ولا يُرسِل عنك شيئًا، '
-          'والتحديثُ بتنزيلٍ منك أنت.</p>'
-          '</section>'
+          '<p>محرابٌ لا يرسل قياسَ استعمالٍ ولا تقاريرَ أعطال: بناؤه بلا عناوينها. وما نعرفه ممّا يتّصل دون أن '
+          'تطلب: %s؛ وبعد إذنك: %s. ولكلٍّ منها ما يوقفه. %s وما يُرسَل في كلٍّ منها وإلى من، وما قسناه من '
+          'ذلك، في <a href="../privacy/">صفحة الخصوصيّة</a>.</p>'
+          '</section>' % (html.escape("، و".join(privacy_titles("automatic"))),
+                          html.escape("، و".join(privacy_titles("after_consent"))),
+                          html.escape(NETWORK["every_connection"]))
 
         + '</main>'
         + data_island("site-platforms", SITE["platforms"])

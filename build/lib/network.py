@@ -17,6 +17,8 @@ PLATFORMS = ("win", "mac", "linux")
 # طرقُ الإيقاف: إعدادٌ وقيمتُه، أو الجوابُ الذي يرفض، أو فعلٌ يفعله المستخدم (كالخروج من حساب).
 OFF_FORMS = ("setting", "answer", "action")
 ORIGIN = re.compile(r"^https://[a-z0-9.-]+$")
+# رقمُ بناء محراب كما يكتبه product.json (‏`version`).
+BUILD = re.compile(r"^\d+\.\d+\.\d+$")
 # قيمةٌ يُجرى إليها اتّصال: عنوانٌ مطلق، أو رمزُ urls.json يصير عنوانًا وقتَ البناء.
 URL_VALUE = re.compile(r"^(https?://|@@[a-z_]+(\|[a-z]+)?@@)")
 # نداءُ شبكةٍ في شيفرة امتداد: ما يفتح اتّصالًا بنفسه، لا ما يطلب من المحرّر فتحَ رابطٍ في المتصفّح
@@ -134,6 +136,7 @@ def shape_problems(data, render=None):
     ‏`render`: دالّةُ رموز urls.json (‏`build/lib/urls.py`) لفحص الأصول والسياسات بعد استبدالها."""
     problems = []
     seen = set()
+    titles = set()
     rend = render or (lambda s: s)
     if not _text(data.get("every_connection")):
         problems.append("الحقلُ every_connection فارغ: ما يكشفه كلُّ اتّصالٍ لمن يستقبله")
@@ -144,7 +147,11 @@ def shape_problems(data, render=None):
         seen.add(cid)
         if c.get("class") not in CLASSES:
             problems.append("%s: صنفٌ غيرُ معروف %r (المعروف: %s)" % (cid, c.get("class"), "، ".join(CLASSES)))
-        for f in ("what", "when", "operator"):
+        # الاسمُ عنوانُ قسمه في صفحة الخصوصيّة، وبه يجد حارسُها [PRIV-03] الاتّصال: اسمان متطابقان كتلةٌ واحدة.
+        if _text(c.get("title")) and c["title"] in titles:
+            problems.append("%s: الاسمُ (‏title) مكرَّر: %s" % (cid, c["title"]))
+        titles.add(c.get("title"))
+        for f in ("title", "what", "when", "operator"):
             if not _text(c.get(f)):
                 problems.append("%s: الحقلُ %s فارغ" % (cid, f))
         plats = c.get("platforms")
@@ -174,11 +181,22 @@ def shape_problems(data, render=None):
         if c.get("class") in ("automatic", "after_consent") and not _off_ok(c.get("off")):
             problems.append("%s: اتّصالٌ لا يطلبه المستخدم بلا طريقة إيقاف (‏off: واحدٌ من setting+value أو answer أو action)"
                             % cid)
+        # ‏`measured_alone` ادّعاءٌ تنشره صفحةُ الخصوصيّة («قيس إيقافُه») [PRIV-PAGE]: رقمُ بناءٍ، ومع إعدادٍ وحدَه
+        # (سيناريو solo يطفئ إعدادًا لا جوابًا ولا فعلًا)، وفي اتّصالٍ يقع بلا طلبٍ (‏solo لا يقيس on_request).
+        off = c.get("off")
+        if isinstance(off, dict) and "measured_alone" in off:
+            if not (isinstance(off["measured_alone"], str) and BUILD.match(off["measured_alone"])):
+                problems.append("%s: ‏off.measured_alone رقمُ بناءٍ (‏1.143.18412)، لا %r" % (cid, off["measured_alone"]))
+            if "setting" not in off or c.get("class") not in ("automatic", "after_consent"):
+                problems.append("%s: ‏off.measured_alone لإعدادٍ يوقف اتّصالًا automatic أو after_consent وحدَه — "
+                                "ذلك ما يقيسه سيناريو solo" % cid)
     for i, n in enumerate(data.get("not_connections", [])):
         if not _str_list(n.get("product")):
             problems.append("not_connections[%d]: بلا مفاتيح (‏product قائمةُ نصوص)" % i)
         if not _text(n.get("why")):
             problems.append("not_connections[%d]: بلا سبب (‏why)" % i)
+        if not _text(n.get("title")):
+            problems.append("not_connections[%d]: بلا اسم (‏title) يعرضه قسمُها في صفحة الخصوصيّة" % i)
     return problems
 
 

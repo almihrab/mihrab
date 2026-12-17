@@ -1,5 +1,16 @@
 [
   {
+    "id": "priv03-ci-step-gone",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "--only default,off && exit 0",
+    "new": "--only default && exit 0",
+    "expect": "build-matrix.yml لا يشغّل",
+    "why": "[PRIV-03] CI لم يعد يشغّل off والصفحةُ ما زالت تقول إنّه يُقاس في كلّ بناء.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s53_priv03_privacy_page"
+  },
+  {
     "id": "and05-readme-boot-number",
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py",
@@ -9,6 +20,17 @@
     "expect": "بلا الأرقام المقيسة",
     "why": "‏README يعود إلى رقمٍ غيرِ مقيس لأوّل إقلاعٍ للمحرّر في المتصفّح.",
     "sec": "s32_and05_boot_numbers"
+  },
+  {
+    "id": "priv03-signing-no-link",
+    "file": "docs/سياسة-توقيع-الشيفرة.md",
+    "old": "[صفحة الخصوصيّة](https://mihrab.dev/privacy/)",
+    "new": "صفحة الخصوصيّة",
+    "expect": "سياسةُ التوقيع لا تحيل",
+    "why": "[PRIV-03] قسمُ الخصوصيّة في سياسة التوقيع بلا رابط: شرطُ SignPath أن تحيل إلى سياسة الخصوصيّة.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s53_priv03_privacy_page"
   },
   {
     "id": "sign05-entity-raw",
@@ -2143,6 +2165,39 @@
     "sec": "s06_priv01_claim"
   },
   {
+    "id": "priv03-download-fixed-list",
+    "file": "site/sitegen/pages.py",
+    "old": "html.escape(\"، و\".join(privacy_titles(\"automatic\")))",
+    "new": "\"تحديثُ محراب\"",
+    "expect": "لا يسمّي",
+    "why": "[PRIV-03] قسمُ التنزيل يسمّي المحدِّثَ وحده، كما كان النصُّ السابق: خمسةُ اتّصالاتٍ تقع بلا طلبٍ غائبة.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s53_priv03_privacy_page"
+  },
+  {
+    "id": "priv03-download-no-every",
+    "file": "site/sitegen/pages.py",
+    "old": "html.escape(NETWORK[\"every_connection\"]))",
+    "new": "\"\")",
+    "expect": "every_connection)",
+    "why": "[PRIV-03] خلاصةُ التنزيل لا تقول إنّ كلَّ اتّصالٍ يكشف عنوانَ IP ورقمَ الإصدار — أهمُّ ما يحتاجه من يقرّر.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s53_priv03_privacy_page"
+  },
+  {
+    "id": "priv03-download-no-link",
+    "file": "site/sitegen/pages.py",
+    "old": "<a href=\"../privacy/\">صفحة الخصوصيّة</a>.</p>",
+    "new": "صفحة الخصوصيّة.</p>",
+    "expect": "لا يحيل إلى صفحتها",
+    "why": "[PRIV-03] خلاصةُ التنزيل بلا رابط: التذييلُ يحمله، وقارئُ القسم لا يجده حيث يقرأ.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s53_priv03_privacy_page"
+  },
+  {
     "id": "sb-contract-capture-btn",
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py",
@@ -2353,6 +2408,226 @@
     "why": "[W404] أصولُ صفحة 404 تصير من الجذر (`/assets/…`): من أصل `app.mihrab.dev` تُحلّ على حمولة الورشة حيث لا `assets/`، فتصل الصفحةُ عارية.",
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "priv03-completeness",
+    "file": "site/sitegen/privacy.py",
+    "old": "        \"ولم يرَ القياسُ أدناه اتّصالًا بها. ولا يطلب حسابًا.\",\n",
+    "new": "        \"ولم يرَ القياسُ أدناه اتّصالًا بها. ولا يطلب حسابًا. وهذه كلُّ الاتّصالات.\",\n",
+    "expect": "دعوى اكتمال",
+    "why": "[PRIV-03] دعوى أنّ القائمةَ كلُّ شيء: الاختبارُ الحيّ يقيس سيناريوهاتِه لا كلَّ طريقٍ في الشيفرة.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s53_priv03_privacy_page"
+  },
+  {
+    "id": "priv03-disclaimer-gone",
+    "file": "site/sitegen/privacy.py",
+    "old": "لا ضمانٌ أنّها كلُّ شيء",
+    "new": "ونقيسها كلَّها",
+    "expect": "«ما لم يُقَس» بلا",
+    "why": "[PRIV-03] نفيُ الاكتمال يغيب من حدود القياس.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s53_priv03_privacy_page"
+  },
+  {
+    "id": "priv03-every-connection-gone",
+    "file": "site/sitegen/privacy.py",
+    "old": "        \"- \" + NETWORK[\"every_connection\"],\n",
+    "new": "",
+    "expect": "every_connection",
+    "why": "[PRIV-03] ما يكشفه كلُّ اتّصال (عنوانُ IP ورقمُ الإصدار) يغيب عن الصفحة.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s53_priv03_privacy_page"
+  },
+  {
+    "id": "priv03-gap-dropped",
+    "file": "site/sitegen/privacy.py",
+    "old": "    if c.get(\"gap\"):\n",
+    "new": "    if False:\n",
+    "expect": "نصُّ gap",
+    "why": "[PRIV-03] ما لا يوقفه المفتاحُ يغيب عن الصفحة: وعدٌ أوسعُ ممّا يفعله.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s53_priv03_privacy_page"
+  },
+  {
+    "id": "priv03-limits-gone",
+    "file": "site/sitegen/privacy.py",
+    "old": "        \"### ما لم يُقَس\", \"\",\n",
+    "new": "        \"### حدود\", \"\",\n",
+    "expect": "بلا «ما لم يُقَس»",
+    "why": "[PRIV-03] حدودُ القياس بلا عنوانها: «ما لم يُقَس» هو ما يمنع الصفحةَ من الوعد بأكثرَ ممّا قيس.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s53_priv03_privacy_page"
+  },
+  {
+    "id": "priv03-limits-one-way-gone",
+    "file": "site/sitegen/privacy.py",
+    "old": "        \"- إطفاءُ مفتاحٍ واحدٍ والبقيّةُ تعمل: ما قيس هو كلُّ مفتاحٍ عنده «%s» وحدَه يعمل والبقيّةُ مطفأة، لا هو وحدَه مطفأ.\"\n        % SHORT_MEASURED,\n",
+    "new": "",
+    "expect": "«ما لم يُقَس» بلا",
+    "why": "[PRIV-03] الاتّجاهُ الذي لم يُقَس يغيب: القارئُ يفهم أنّ إطفاءَ مفتاحٍ وحدَه يكفي.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s53_priv03_privacy_page"
+  },
+  {
+    "id": "priv03-measured-and-not",
+    "file": "site/sitegen/privacy.py",
+    "old": "                         \"يُشحن به، ولم يتّصل حين أُطفئ معها.\" % (MEASURED, off.get(\"measured_alone\")))\n",
+    "new": "                         \"يُشحن به، ولم يتّصل حين أُطفئ معها.\" % (MEASURED, off.get(\"measured_alone\")))\n            lines.append(\"- \" + NOT_MEASURED)\n",
+    "expect": "«مقيس» و«لم يُقَس» معًا",
+    "why": "[PRIV-03] قسمٌ يقول «قيس» و«لم يُقَس» معًا.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s53_priv03_privacy_page"
+  },
+  {
+    "id": "priv03-measured-everywhere",
+    "file": "site/sitegen/privacy.py",
+    "old": "        if off.get(\"measured_alone\"):\n",
+    "new": "        if True:\n",
+    "expect": "ادّعاءٌ لم يُقَس",
+    "why": "[PRIV-03] «قيس إيقافُه» على كلّ اتّصالٍ يقع بلا طلب، ومنها حسابُ GitHub الذي لم يُقَس.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s53_priv03_privacy_page"
+  },
+  {
+    "id": "priv03-measured-word-gone",
+    "file": "site/sitegen/privacy.py",
+    "old": "MEASURED = \"قيس إيقافُه (والبقيّةُ مطفأة)\"\n",
+    "new": "MEASURED = \"قيس إيقافُه\"\n",
+    "expect": "بالبناء",
+    "why": "[PRIV-03] ما قيس وحدَه لا تقول الصفحةُ إنّه مقيس: يضيع الدليلُ الذي يطلبه القارئ.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s53_priv03_privacy_page"
+  },
+  {
+    "id": "priv03-not-connection-title-gone",
+    "file": "site/sitegen/privacy.py",
+    "old": "    out += [\"- **%s:** %s\" % (n[\"title\"], n[\"why\"]) for n in NETWORK[\"not_connections\"]]",
+    "new": "    out += [\"- \" + n[\"why\"] for n in NETWORK[\"not_connections\"]]",
+    "expect": "باسمه وسببه",
+    "why": "[PRIV-03] بنودُ «عناوين لا يتّصل بها» أسبابٌ بلا موضوع: «يستعملها فريقُ محراب…» ولا يُعرف ما هي.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s53_priv03_privacy_page"
+  },
+  {
+    "id": "priv03-not-measured-silent",
+    "file": "site/sitegen/privacy.py",
+    "old": "            lines.append(\"- \" + NOT_MEASURED)\n",
+    "new": "            pass\n",
+    "expect": "والصفحةُ لا تقول ذلك",
+    "why": "[PRIV-03] إيقافٌ لم يُقَس يسكت عنه القسم: يقرؤه الزائرُ مقيسًا كجيرانه.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s53_priv03_privacy_page"
+  },
+  {
+    "id": "priv03-off-split",
+    "file": "site/sitegen/privacy.py",
+    "old": "\"اضبط `%s` على `%s` في الإعدادات.\"",
+    "new": "\"اضبط `%s` في الإعدادات (القيمةُ `%s`).\"",
+    "expect": "طريقةُ الإيقاف",
+    "why": "[PRIV-03] الإعدادُ وقيمتُه في جملتين: الحارسُ يقيس الجملةَ التي يقرؤها المستخدم لا الكلمتين منفصلتين.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s53_priv03_privacy_page"
+  },
+  {
+    "id": "priv03-off-value-python",
+    "file": "site/sitegen/privacy.py",
+    "old": "json.dumps(off[\"value\"], ensure_ascii=False)",
+    "new": "str(off[\"value\"])",
+    "expect": "طريقةُ الإيقاف",
+    "why": "[PRIV-03] القيمةُ بكتابة بايثون (‏False) لا JSON: من ينسخها إلى settings.json لا يوقف شيئًا.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s53_priv03_privacy_page"
+  },
+  {
+    "id": "priv03-on-request-dropped",
+    "file": "site/sitegen/privacy.py",
+    "old": "        group = [c for c in conns if c[\"class\"] == cls]\n",
+    "new": "        group = [c for c in conns if c[\"class\"] == cls != \"on_request\"]\n",
+    "expect": "لا قسمَ «ما يتّصل حين تطلبه»",
+    "why": "[PRIV-03] ما يتّصل حين تطلبه يغيب كلُّه، وسياساتُ أطرافه معه.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s53_priv03_privacy_page"
+  },
+  {
+    "id": "priv03-origins-first-only",
+    "file": "site/sitegen/privacy.py",
+    "old": "\"، \".join(\"`%s`\" % _host(o) for o in c[\"origins\"])",
+    "new": "\"، \".join(\"`%s`\" % _host(o) for o in c[\"origins\"][:1])",
+    "expect": "(إلى من) غائبٌ",
+    "why": "[PRIV-03] «إلى» يذكر أوّلَ أصلٍ وحده: مخطّطاتُ JSON تذهب إلى ستّة مواقع والصفحةُ تسمّي واحدًا.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s53_priv03_privacy_page"
+  },
+  {
+    "id": "priv03-platforms-alone-dropped",
+    "file": "site/sitegen/privacy.py",
+    "old": "    return names[0] + \" وحدَه\" if len(names) == 1 else \" و\".join(names)\n",
+    "new": "    return \" و\".join(names)\n",
+    "expect": "منصّاتُه",
+    "why": "[PRIV-03] «على: ويندوز» بلا «وحدَه»: تحديثُ محراب يبدو كأنّه يقع على ماك ولينكس كذلك أو لا يُعرف.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s53_priv03_privacy_page"
+  },
+  {
+    "id": "priv03-policy-first-only",
+    "file": "site/sitegen/privacy.py",
+    "old": "\"[%s](%s)\" % (POLICY_NAMES.get(_host(p), _host(p)), p) for p in c[\"policies\"]))",
+    "new": "\"[%s](%s)\" % (POLICY_NAMES.get(_host(p), _host(p)), p) for p in c[\"policies\"][:1]))",
+    "expect": "رابطُ السياسة",
+    "why": "[PRIV-03] اتّصالٌ إلى طرفين بسياسةِ أحدهما وحدَها (‏app-update بلا GitHub).",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s53_priv03_privacy_page"
+  },
+  {
+    "id": "priv03-redirects-dropped",
+    "file": "site/sitegen/privacy.py",
+    "old": "    if c.get(\"redirects\"):\n",
+    "new": "    if False:\n",
+    "expect": "(إلى من) غائبٌ",
+    "why": "[PRIV-03] ما يحوّل إليه الأصلُ يغيب: خوادمُ ملفّات GitHub تستقبل التنزيلَ ولا تذكرها الصفحة.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s53_priv03_privacy_page"
+  },
+  {
+    "id": "priv03-section-duplicate",
+    "file": "site/sitegen/privacy.py",
+    "old": "        group = [c for c in conns if c[\"class\"] == cls]\n",
+    "new": "        group = [c for c in conns if c[\"class\"] == cls or (cls == \"automatic\" and c[\"class\"] == \"on_request\")]\n",
+    "expect": "لا عناوينُ صنفه",
+    "why": "[PRIV-03] ما يقع حين تطلبه يتكرّر تحت «دون أن تطلبه»: صفحةٌ تناقض نفسَها.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s53_priv03_privacy_page"
+  },
+  {
+    "id": "priv03-title-as-id",
+    "file": "site/sitegen/privacy.py",
+    "old": "    lines = [\"### \" + c[\"title\"], \"\", c[\"what\"], \"\",\n",
+    "new": "    lines = [\"### \" + c[\"id\"], \"\", c[\"what\"], \"\",\n",
+    "expect": "غائبٌ عن قسم",
+    "why": "[PRIV-03] العنوانُ معرِّفٌ لاتينيّ لا الاسمُ الذي في network.json.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s53_priv03_privacy_page"
   },
   {
     "id": "sign05-attribution-early",
@@ -2740,6 +3015,17 @@
     "why": "[OUT-03] موردٌ من مستودعٍ آخر على مضيف Pages المشترك: المضيفُ يطابق فكان أخضر في كلّ صفحةٍ غيرِ ‎404‎ (أمسكه ضلعُ [W404] ③ في 404.html وحدها لاشتراك القالب).",
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "priv03-footer-gone",
+    "file": "site/sitegen/templates.py",
+    "old": "        (\"{base}/privacy/\", \"الخصوصيّة\"),\n",
+    "new": "",
+    "expect": "بلا رابطٍ إلى صفحة الخصوصيّة",
+    "why": "[PRIV-03] التذييلُ بلا الخصوصيّة: لا يصلها الزائرُ من الصفحة الأولى.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s53_priv03_privacy_page"
   },
   {
     "id": "sign05-footer-en-dropped",
