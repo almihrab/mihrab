@@ -35,8 +35,8 @@
       },
       {
         "command": "mihrab.showTerminalDirectionNotice",
-        "title": "محراب: أظهِر تنبيه اتّجاه الطرفيّة",
-        "shortTitle": "أظهِر تنبيه الطرفيّة"
+        "title": "محراب: لماذا ينكسر السطر العربيّ في الطرفيّة؟",
+        "shortTitle": "لماذا ينكسر السطر العربيّ؟"
       },
       {
         "command": "mihrab.showDiffDirectionNotice",

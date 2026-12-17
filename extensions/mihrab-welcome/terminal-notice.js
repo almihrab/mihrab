@@ -2,137 +2,174 @@
 /**
  * شارةُ الطرفيّة ورسالتُها [DR-03] — علاجُ تجربةٍ لقيدٍ منبعيٍّ مؤكَّد.
  *
- * ## ما تغيّر بعد [DR-05/ب] — وما بقي
+ * ## القيد
  *
- * صار `terminal.integrated.gpuAcceleration` = `off`، فيرسم xterm بمسار DOM لا
- * بـWebGL. ومسارُ DOM يضع كلَّ مقطعٍ متجانسِ الأنماط في عنصرٍ واحد، فيتولّاه محرّكُ
- * النصّ في المتصفّح: **الحروفُ تتّصل والترتيبُ يمينيٌّ صحيح** — مقيسٌ على المشحون.
+ * صار `terminal.integrated.gpuAcceleration` = `off` [DR-05/ب]، فيرسم xterm بمسار DOM:
+ * **الحروفُ تتّصل والترتيبُ يمينيٌّ صحيح** — مقيسٌ على المشحون. والباقي أنّ الصفَّ وحدةُ
+ * الترتيب: سطرٌ عربيٌّ طويلٌ يلتفّ على أكثر من صفٍّ يُرتَّب كلُّ صفٍّ منه وحدَه، فينكسر
+ * التتابعُ عند حدّ الالتفاف (قِيس: ثلاثةُ صفوفٍ لجملةٍ واحدة). و`@xterm/xterm` بلا خيارِ
+ * اتّجاه، فلا نصلحه؛ لكنّ من يرى سطرَ برنامجه مبعثرًا يستنتج أنّ برنامجَه أو محرابًا لا
+ * يُخرِج العربيّةَ صحيحة — فنقول له السببَ والحلَّ في لحظتها.
  *
- * **والباقي هو سببُ بقاء هذه الوحدة**: الصفُّ وحدةُ الترتيب. سطرٌ عربيٌّ طويلٌ يلتفّ
- * على أكثر من صفٍّ يُرتَّب كلُّ صفٍّ منه وحدَه، فينكسر التتابعُ عند حدّ الالتفاف
- * (قِيس: ثلاثةُ صفوفٍ لجملةٍ واحدة). ونصُّ الشارة صِيغ من جديدٍ على هذا المقيس:
- * «مقلوبة» لم تعد صادقةً بعد التحويل، **وشارةٌ تصف عطبًا زال تُفقِد الثقةَ بكلّ
- * شارةٍ أخرى**.
+ * ## متى يظهر ما يظهر [UXJ-01]
  *
- * ## القيدُ ومَن يدفع ثمنَه
- * `@xterm/xterm` بلا خيارِ اتّجاهٍ أصلًا، وجردُنا يصنّفه بصدقٍ **خارجَ الطبقة**. لكنّ
- * التصنيفَ ليس علاجَ تجربة. ضعْ نفسَك مكانَ من يرى في الطرفيّة سطرًا عربيًّا
- * يطبعه برنامجُه مبعثرًا عند الالتفاف: هو لا يعرف `xterm`، ولا يعرف أنّ العطبَ في مكتبةِ
- * طرفيّةٍ منبعيّة — **فيستنتج أنّ برنامجَه أو محرابًا لا يُخرِج العربيّةَ صحيحة**. وهذه لحظةُ
- * فقدِ ثقةٍ لا تُستردّ بوثيقةٍ في `docs/`.
+ * كانت الشارةُ تظهر ما دامت طرفيّةٌ موجودة: قبل أيّ سطرٍ عربيّ، وبعد إخفاء اللوحة
+ * (‏Ctrl+J يُبقي الطرفيّة)، ونصُّها لا يقول أين ولا ما العمل (رحلةُ التفاعل). وواجهةُ
+ * الامتدادات لا تعرف أظاهرةٌ لوحةُ الطرفيّة أم لا. فصارت مربوطةً بما وقع فعلًا:
  *
- * ## ما نفعله (شقّان)
- *   (أ) **شارةٌ في شريط الحالة** ما دامت طرفيّةٌ مفتوحة، فالحدُّ مرئيٌّ لا صامت — **ولها
- *       مخرَج**: من أخفاها بقي له أمرٌ يعيدها. شارةٌ دائمةٌ بلا مقبضٍ تُدرِّب على العمى،
- *       وهو عينُ ما بُني كاشفُ `BS-01` لتفاديه.
- *   (ب) **رسالةٌ لمرّةٍ واحدة** حين تُفتَح طرفيّةٌ **والمحرّرُ النشط فيه عربيّة** — لا عند
- *       كلّ طرفيّةٍ تُفتَح لأمرِ `git` في مشروعٍ لاتينيّ. الفرصةُ واحدةٌ للأبد، فلا تُحرَق في
- *       غير سياقها. وتُسمّي القيدَ منبعيًّا صراحةً فلا يُحمَّل البرنامجُ وزرَ غيرِه.
+ *   (أ) **الشارة** تظهر حين تكون **الطرفيّةُ النشطة** قد طبعت حرفًا عربيًّا (تُقرأ مخرجاتُ
+ *       الأوامر بتكامل الصدفة حتّى أوّل حرفٍ عربيّ)، وتختفي بالانتقال إلى طرفيّةٍ لم تطبعه
+ *       أو بإغلاقها. نصُّها يسمّي الطرفيّة، والنقرُ عليها يشرح ويعرض الحلّ.
+ *   (ب) **الرسالة** لمرّةٍ واحدةٍ للأبد، عند أوّل عربيّةٍ في المخرجات — لحظةُ الحاجة. وحيث لا
+ *       تكاملَ صدفة (‏cmd، أو صدفةٌ لم يُفعَّل فيها) لا دليلَ على المخرجات: تبقى الرسالةُ بشرطها
+ *       القديم — طرفيّةٌ تُفتَح والمحرّرُ النشط فيه عربيّة — ولا شارة.
+ *   (ج) **أمرُ لوحة الأوامر** يعرض الشرحَ نفسَه في أيّ وقت، ويُعيد الشارةَ إن أُخفيت.
  *
  * لا رقعةَ نواةٍ ولا مسَّ بالمنبع — الطبقةُ الأولى وحدَها.
  */
 
 /** مفتاحُ الحالة: هل عُرِضت رسالةُ الطرفيّة مرّةً على هذا الملفّ الشخصيّ؟ */
 const STATE_KEY = "mihrab.terminal.bidiNoticeShown";
-/** مفتاحُ الحالة: هل أخفى المستخدمُ الشارةَ عمدًا؟ (مخرَجُ من لا يريد تذكيرًا دائمًا.) */
+/** مفتاحُ الحالة: هل أخفى المستخدمُ الشارةَ عمدًا؟ (قرارُه يصمد؛ لا يُلغيه إلّا الأمر.) */
 const BADGE_HIDDEN_KEY = "mihrab.terminal.badgeHidden";
 /** أولويّةُ شارةِ شريط الحالة — بعيدًا عن افتراضيّات اللغة والترميز. */
 const STATUS_PRIORITY = 90;
-/** سياقُ الرسالة: المحرّرُ النشط فيه حرفٌ عربيّ (وحدةٌ مشتركةٌ مع رسالة المقارنة). */
+/** سياقُ الرسالة: حرفٌ عربيّ (وحدةٌ مشتركةٌ مع رسالة المقارنة). */
 const { hasArabic } = require("./arabic-context.js");
-/** أمرُ إعادة إظهار الشارة — المقبضُ الذي يجعل الإخفاءَ قرارًا لا بابًا مغلَقًا. */
+/** أمرُ الشرح: من النقر على الشارة ومن لوحة الأوامر. */
 const SHOW_AGAIN_CMD = "mihrab.showTerminalDirectionNotice";
+/** الحلُّ بضغطة: تكبيرُ اللوحة يوسّع الصفّ فلا يلتفّ السطر. */
+const MAXIMIZE_CMD = "workbench.action.toggleMaximizedPanel";
+/** كم ننتظر تكاملَ الصدفة في طرفيّةٍ جديدة قبل أن نحكم أنّه غائب. */
+const SHELL_INTEGRATION_WAIT_MS = 5000;
 
 const COPY = {
-  // نصُّ الشارة يصف **ما يراه المستخدم** لا ما ينقص المكتبة.
-  badge: "$(warning) العربيّة تنكسر عند التفاف السطر",
+  // يسمّي **المكان** (الطرفيّة) و**ما يراه المستخدم**. والأيقونةُ info لا warning: قيدٌ معروفٌ لا عطلٌ جارٍ.
+  badge: "$(info) الطرفيّة: السطر العربيّ الطويل ينكسر",
   // اسمٌ يظهر في «إدارة عناصر شريط الحالة» — بدونه لا يعرف الخبيرُ ما الذي يخفيه.
   itemName: "اتّجاه العربيّة في الطرفيّة",
-  ariaLabel: "سطرٌ عربيٌّ يلتفّ في الطرفيّة ينكسر ترتيبُه — قيدٌ في مكتبة الطرفيّة المنبعيّة.",
-  // **القيدُ مسمًّى بمصدره في الجملة الأولى.** بلا ذلك يُحمَّل البرنامجُ وزرَ مكتبةٍ منبعيّة.
-  tooltip:
-    "الطرفيّةُ المدمجةُ (مكتبة xterm المنبعيّة) تُرتّب **كلَّ صفٍّ وحدَه**، فسطرٌ عربيٌّ " +
-    "طويلٌ يلتفّ على أكثر من صفٍّ ينكسر تتابعُه عند حدّ الالتفاف. وهذا قيدٌ في المكتبة " +
-    "لا في برنامجك.\n\n" +
-    "وسِّع لوحةَ الطرفيّة أو قصِّر السطرَ لترى الجملةَ كاملةً بلا التفاف.",
+  ariaLabel: "في هذه الطرفيّة نصٌّ عربيّ، والسطرُ العربيّ الطويل ينكسر ترتيبُه حيث يلتفّ. اضغط لمعرفة السبب والحلّ.",
+  tooltip: "اضغط لمعرفة السبب والحلّ.",
+  // **القيدُ مسمًّى بمصدره.** بلا ذلك يُحمَّل البرنامجُ وزرَ مكتبةٍ منبعيّة. والحلُّ في الجملة الأخيرة.
   notice:
-    "الطرفيّةُ المدمجةُ تُرتّب كلَّ صفٍّ وحدَه، فسطرٌ عربيٌّ طويلٌ ينكسر عند التفافه " +
-    "(قيدٌ في مكتبة xterm المنبعيّة، لا في برنامجك). وسِّع اللوحةَ لترى الجملةَ كاملة.",
-  dontRemind: "أخفِ هذا التنبيه",
+    "في الطرفيّة يُرتَّب السطرُ العربيّ الطويل صفًّا صفًّا، فينكسر ترتيبُه حيث يلتفّ. " +
+    "هذا قيدٌ في مكتبة الطرفيّة (xterm)، لا في برنامجك. الحلّ: كبّر الطرفيّة أو قصّر السطر.",
+  maximize: "كبّر الطرفيّة",
+  hideBadge: "أخفِ الشارة",
   hidden:
-    "أُخفيَ تنبيهُ الطرفيّة. لإعادته: لوحةُ الأوامر ← «محراب: أظهِر تنبيه اتّجاه الطرفيّة».",
-  shownAgain: "أُعيد تنبيهُ اتّجاه الطرفيّة.",
+    "أُخفيت الشارة. لإعادتها: لوحة الأوامر ← «محراب: لماذا ينكسر السطر العربيّ في الطرفيّة؟».",
 };
 
 /**
- * يبني شارةَ شريط الحالة ويُبقيها متزامنةً مع وجود طرفيّةٍ ومع رغبة المستخدم.
- * يعيد كائنًا فيه `dispose` و`showAgain` (يستدعيه أمرُ الإعادة).
+ * يبني الشارةَ والرسالة ويُبقيهما متزامنتين مع الطرفيّة النشطة ومع رغبة المستخدم.
+ * يعيد كائنًا فيه `dispose` و`showAgain` (يستدعيه أمرُ الشرح).
  *
  * @param {*} vscode واجهةُ المحرّر (محقونةٌ للاختبار).
  * @param {*} memento ذاكرةُ الحالة العامّة (`context.globalState`).
+ * @param {{ wait?: (ms: number) => Promise<void> }} [opts] الانتظارُ محقونٌ للاختبار.
  */
-function activateTerminalNotice(vscode, memento) {
-  const item = vscode.window.createStatusBarItem(
-    vscode.StatusBarAlignment.Right,
-    STATUS_PRIORITY
-  );
+function activateTerminalNotice(vscode, memento, opts = {}) {
+  const wait = opts.wait || ((ms) => new Promise((r) => setTimeout(r, ms)));
+  const win = vscode.window;
+  const canRead = typeof win.onDidStartTerminalShellExecution === "function";
+
+  const item = win.createStatusBarItem(vscode.StatusBarAlignment.Right, STATUS_PRIORITY);
   item.text = COPY.badge;
   item.tooltip = COPY.tooltip;
   item.name = COPY.itemName;
-  // الشارةُ خبرٌ لا زرّ (لا أمرَ يُنفَّذ بالنقر)، والتلميحُ يحمل الشرحَ كاملًا.
+  item.command = SHOW_AGAIN_CMD;
   item.accessibilityInformation = { label: COPY.ariaLabel };
-  // لا خلفيّةَ تحذيرٍ دائمة: الخلفيّةُ الصفراءُ في شريط الحالة تُقرأ **عطلًا جاريًا**،
-  // وهذا **حدٌّ ثابتٌ معروف**. الأيقونةُ وحدَها تكفي للتنبيه بلا إلحاح.
+  // لا خلفيّةَ تحذير: الخلفيّةُ الملوّنةُ في شريط الحالة تُقرأ عطلًا جاريًا، وهذا حدٌّ ثابت.
+
+  /** الطرفيّاتُ التي طبعت حرفًا عربيًّا. */
+  const arabic = new Set();
+  let disposed = false;
 
   const sync = () => {
+    if (disposed) return;
     const hidden = memento && memento.get(BADGE_HIDDEN_KEY);
-    const open = (vscode.window.terminals || []).length > 0;
-    if (open && !hidden) item.show();
+    if (!hidden && win.activeTerminal && arabic.has(win.activeTerminal)) item.show();
     else item.hide();
   };
 
-  /**
-   * رسالةُ المرّةِ الواحدة — **مشروطةٌ بسياقٍ عربيّ**. اللحظةُ المقصودةُ في DR-03 هي «فتحتُ
-   * طرفيّةً وأنا أعمل على نصٍّ عربيّ»، لا «فتحتُ طرفيّةً لأمرِ git في مشروعٍ لاتينيّ». ورسالةٌ
-   * لمرّةٍ واحدةٍ تُحرَق إن جاءت في غير سياقها، فننتظر السياقَ ولا نحرقها.
-   */
-  const maybeNotice = async () => {
-    if (!memento || memento.get(STATE_KEY)) return;
-    const ed = vscode.window.activeTextEditor;
-    if (!ed || !ed.document) return;
-    if (!hasArabic(ed.document.getText())) return;
-    // نسِم «عُرِضت» **قبل** الانتظار: لا نريد رسالتين لو فُتِحت طرفيّتان معًا.
-    await memento.update(STATE_KEY, true);
-    const pick = await vscode.window.showInformationMessage(COPY.notice, COPY.dontRemind);
-    if (pick === COPY.dontRemind) {
-      // الزرُّ يفعل ما يقول: يُخفي **الشارةَ** أيضًا — وهي الشيءُ الوحيدُ المتكرّر.
-      await memento.update(BADGE_HIDDEN_KEY, true);
+  /** الشرحُ بزرّيه. يُعاد الوعدُ ليُنتظَر في الاختبار. */
+  const explain = async () => {
+    const pick = await win.showInformationMessage(COPY.notice, COPY.maximize, COPY.hideBadge);
+    if (pick === COPY.maximize) {
+      await vscode.commands.executeCommand(MAXIMIZE_CMD);
+    } else if (pick === COPY.hideBadge) {
+      if (memento) await memento.update(BADGE_HIDDEN_KEY, true);
       sync();
-      vscode.window.showInformationMessage(COPY.hidden);
+      win.showInformationMessage(COPY.hidden);
     }
+  };
+
+  /** رسالةُ المرّة الواحدة. نسِم «عُرِضت» **قبل** الانتظار: لا رسالتين لو وقع سببان معًا. */
+  const noticeOnce = async () => {
+    if (!memento || memento.get(STATE_KEY)) return;
+    await memento.update(STATE_KEY, true);
+    await explain();
+  };
+
+  /** طرفيّةٌ طبعت عربيّة: تُسجَّل، وتظهر الشارةُ إن كانت النشطة، والرسالةُ إن لم تُعرَض قطّ. */
+  const markArabic = async (terminal) => {
+    if (disposed || !terminal || arabic.has(terminal)) return;
+    arabic.add(terminal);
+    sync();
+    await noticeOnce();
+  };
+
+  /** يقرأ مخرجاتِ أمرٍ حتّى أوّل حرفٍ عربيّ ثمّ يكفّ. */
+  const watch = async (event) => {
+    const execution = event && event.execution;
+    if (!execution || typeof execution.read !== "function" || arabic.has(event.terminal)) return;
+    try {
+      for await (const data of execution.read()) {
+        if (disposed) return;
+        if (hasArabic(data)) {
+          await markArabic(event.terminal);
+          return;
+        }
+      }
+    } catch {
+      /* مخرجاتٌ انقطعت (أُغلقت الطرفيّة): لا شيء نفعله */
+    }
+  };
+
+  /** بلا تكامل صدفة: الشرطُ القديم — طرفيّةٌ تُفتَح والمحرّرُ النشط فيه عربيّة. */
+  const fallback = async (terminal) => {
+    if (canRead) {
+      await wait(SHELL_INTEGRATION_WAIT_MS);
+      if (disposed || (terminal && terminal.shellIntegration)) return;
+    }
+    const ed = win.activeTextEditor;
+    if (!ed || !ed.document || !hasArabic(ed.document.getText())) return;
+    await noticeOnce();
   };
 
   const subs = [
     item,
-    // **يُعاد الوعدُ عمدًا** لا يُبتلَع: VS Code يتجاهل قيمةَ عائدِ المستمع، لكنّ إعادتَه
-    // تجعل الرسالةَ **قابلةً للانتظار في الاختبار** — ورسالةٌ تُختبَر خيرٌ من رسالةٍ تُفترَض.
-    vscode.window.onDidOpenTerminal(() => {
+    // **يُعاد الوعدُ عمدًا**: VS Code يتجاهل عائدَ المستمع، والاختبارُ ينتظره.
+    win.onDidOpenTerminal((t) => fallback(t).catch(() => {})),
+    win.onDidCloseTerminal((t) => {
+      arabic.delete(t);
       sync();
-      return maybeNotice().catch(() => {});
     }),
-    vscode.window.onDidCloseTerminal(() => sync()),
   ];
+  if (typeof win.onDidChangeActiveTerminal === "function") subs.push(win.onDidChangeActiveTerminal(() => sync()));
+  if (canRead) subs.push(win.onDidStartTerminalShellExecution((e) => watch(e)));
   sync();
 
   return {
     item,
-    /** أمرُ الإعادة: يُلغي الإخفاءَ ويُظهِر الشارةَ فورًا إن كانت ثمّة طرفيّة. */
+    /** أمرُ الشرح: يُلغي الإخفاءَ ويعرض الشرح. */
     async showAgain() {
-      if (memento) await memento.update(BADGE_HIDDEN_KEY, undefined);
+      if (memento && memento.get(BADGE_HIDDEN_KEY)) await memento.update(BADGE_HIDDEN_KEY, undefined);
       sync();
-      vscode.window.showInformationMessage(COPY.shownAgain);
+      await explain();
     },
     dispose() {
+      disposed = true;
       for (const s of subs) {
         try {
           s.dispose();
@@ -150,5 +187,7 @@ module.exports = {
   BADGE_HIDDEN_KEY,
   STATUS_PRIORITY,
   SHOW_AGAIN_CMD,
+  MAXIMIZE_CMD,
+  SHELL_INTEGRATION_WAIT_MS,
   COPY,
 };
