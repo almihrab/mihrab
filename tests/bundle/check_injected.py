@@ -397,7 +397,8 @@ BUNDLE_MARKERS = [
     # القسم 55 [RTL-12]: عنوانُ بطاقة الجولة يلتفّ ولا يُقصّ من وسطه.
     ("CSS55: عنوانُ بطاقة الجولة يلتفّ [RTL-12]", CSS,
      ".monaco-workbench[dir=rtl] .part.editor>.content .gettingStartedContainer .gettingStartedSlideCategories .category-title"
-     "{white-space:normal;text-overflow:clip;min-width:0}", 1),
+     "{white-space:normal;text-overflow:clip;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;"
+     "-webkit-line-clamp:3;line-clamp:3}", 1),
     # إشاراتُ المرور على ماك [MAC-01]: الجهةُ من getTextInfo (لا يذكرها المنبعُ في القشرة)، وإزاحةُ شريط الأدوات معكوسة.
     ("جهةُ إشارات المرور من getTextInfo [MAC-01]", JS, ".getTextInfo?.()", 1),
     ("CSS50: شريطُ الأدوات داخل النافذة على ماك [MAC-01]", CSS,

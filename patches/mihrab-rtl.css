@@ -1358,9 +1358,16 @@ html[dir="rtl"] .monaco-dialog-box:not(.align-vertical) > .dialog-buttons-row > 
    الجانبيّ مفتوح: عمودُ البطاقات نحو ‎190‎ نقطة) سقط من الجملة العربيّة طرفُها الأيسر، وفيه أوّلُ المقطع اللاتينيّ:
    «جئتَ من VS Code؟ …» صارت «جئتَ من Code ...» — كلمةٌ ساقطةٌ من وسط الجملة (رحلةُ التفاعل). والبطاقتان اثنتان
    والعمودُ طويلٌ فارغ: سطرٌ ثانٍ لا يكلّف شيئًا، وعنوانٌ ناقصٌ يكذب. والمحدِّدُ سلسلةُ المنبع كاملةً و`[dir="rtl"]`
-   كالقسم الذي يحاذيه، وإلّا خسر الخصوصيّة. ── */
+   كالقسم الذي يحاذيه، وإلّا خسر الخصوصيّة.
+   ولالتفافه سقفٌ: ثلاثةُ أسطرٍ كما أراد المنبعُ بصنف ‏`max-lines-3` على العنوان (‏gettingStarted.ts)، وقاعدتُه أضعفُ من قاعدة
+   القصّ فلم تُطبَّق قطّ. فنعيدها هنا، لئلّا يطول عنوانُ جولةٍ من إضافةٍ بلا حدّ. والكلمةُ اللاتينيّةُ الأعرضُ من البطاقة تنكسر
+   ولا تُقصّ. ── */
 .monaco-workbench[dir="rtl"] .part.editor > .content .gettingStartedContainer .gettingStartedSlideCategories .category-title {
 	white-space: normal;
 	text-overflow: clip;
-	min-width: 0;
+	overflow-wrap: anywhere;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+	line-clamp: 3;
 }

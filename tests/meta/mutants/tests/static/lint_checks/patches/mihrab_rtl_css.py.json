@@ -140,22 +140,22 @@
     "why": "[MAC-01] نفيُ «فيها أزرارٌ مرسومة» هو حاويةُ ماك نفسُها: إخفاؤها يعيد العطب."
   },
   {
-    "id": "rtl12-title-minwidth-dropped",
+    "id": "rtl12-title-clamp-dropped",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
     "file": "patches/mihrab-rtl.css",
-    "old": "\twhite-space: normal;\n\ttext-overflow: clip;\n\tmin-width: 0;\n}",
-    "new": "\twhite-space: normal;\n\ttext-overflow: clip;\n}",
+    "old": "\t-webkit-line-clamp: 3;\n\tline-clamp: 3;\n}",
+    "new": "\tline-clamp: 3;\n}",
     "expect": "RTL-12",
-    "why": "[RTL-12] العنوانُ يأبى أن يضيق في صفّ البطاقة فيفيض."
+    "why": "[RTL-12] عنوانُ جولةٍ طويلٌ من إضافة يطول بلا سقف."
   },
   {
     "id": "rtl12-title-nowrap-back",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
     "file": "patches/mihrab-rtl.css",
-    "old": "\twhite-space: normal;\n\ttext-overflow: clip;\n\tmin-width: 0;\n}",
-    "new": "\twhite-space: nowrap;\n\ttext-overflow: clip;\n\tmin-width: 0;\n}",
+    "old": "\twhite-space: normal;\n\ttext-overflow: clip;\n\toverflow-wrap: anywhere;",
+    "new": "\twhite-space: nowrap;\n\ttext-overflow: clip;\n\toverflow-wrap: anywhere;",
     "expect": "RTL-12",
     "why": "[RTL-12] عنوانُ البطاقة يُقصّ من وسطه ثانية."
   },

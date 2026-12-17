@@ -235,18 +235,24 @@ def _dialog_close_at_end():
 # ── [RTL-12] عنوانُ بطاقة الجولة يلتفّ ولا يُقصّ (القسم 55).
 _WT_SEL = ('.monaco-workbench[dir="rtl"] .part.editor > .content .gettingStartedContainer'
            ' .gettingStartedSlideCategories .category-title')
-_WT_WANT = {"white-space": "normal", "text-overflow": "clip", "min-width": "0"}
-_WT_UPSTREAM = [("media/gettingStarted.css", "\ttext-align: left;\n\tdisplay: inline-block;\n\toverflow: hidden;\n\ttext-overflow: ellipsis;\n\twhite-space: nowrap;")]
+_WT_WANT = {"white-space": "normal", "text-overflow": "clip", "overflow-wrap": "anywhere", "display": "-webkit-box",
+            "-webkit-box-orient": "vertical", "-webkit-line-clamp": "3", "line-clamp": "3"}
+_WT_UPSTREAM = [("media/gettingStarted.css", "\ttext-align: left;\n\tdisplay: inline-block;\n\toverflow: hidden;\n\ttext-overflow: ellipsis;\n\twhite-space: nowrap;"),
+                ("gettingStarted.ts", "h3.category-title.max-lines-3")]
+# ما يعيد السطرَ الواحدَ أو النقاط، بأيّ اسمٍ للخاصّيّة.
+_WT_BACK = {"white-space": ("nowrap", "pre"), "text-wrap": ("nowrap",), "text-wrap-mode": ("nowrap",), "text-overflow": ("ellipsis",)}
 
 
 def _welcome_title_errors(css):
     rules, errs = _rules(css), []
-    got = [d for s, d, ctx in rules if s == _WT_SEL and not ctx and "white-space" in d]
+    # قاعدةُ المحاذاة (القسم الذي يحاذيه) تشترك في المحدِّد: لا تمسّ القصّ.
+    got = [d for s, d, ctx in rules if s == _WT_SEL and not ctx and set(d) - {"text-align", "unicode-bidi"}]
     if got != [_WT_WANT]:
-        errs.append(f"«{_WT_SEL}» = {got} لا [{_WT_WANT}]")
+        errs.append(f"«{_WT_SEL}» = {got} لا [{_WT_WANT}] (وقاعدةٌ ثانيةٌ بالمحدِّد نفسِه تُعَدّ)")
     for s, d, ctx in rules:
-        if re.search(r"\.category-title(?![\w-])", s) and d.get("white-space", "normal") not in ("normal", "") and "[dir" in s:
-            errs.append(f"قاعدةٌ يمينيّةٌ تعيد القصَّ ({d['white-space']}): «{s}»")
+        back = sorted(k for k, bad in _WT_BACK.items() if d.get(k, "").split(" ")[0] in bad)
+        if re.search(r"\.category-title(?![\w-])", s) and back:
+            errs.append(f"قاعدةٌ تعيد القصَّ ({', '.join(back)}): «{s}»")
     return errs
 
 
@@ -257,7 +263,10 @@ def _welcome_title_wraps():
     errs = _welcome_title_errors(css)
     assert not errs, f"{M.CSS_PATCH}، القسم 55 [RTL-12]: " + " · ".join(errs)
     for what, extra in (("تعيد السطرَ الواحد", _WT_SEL + " { white-space: nowrap; }"),
-                        ("تعيدها داخل @media", f"@media print {{ {_WT_SEL} {{ white-space: nowrap; }} }}")):
+                        ("تعيدها داخل @media", f"@media print {{ {_WT_SEL} {{ white-space: nowrap; }} }}"),
+                        ("ثانيةً بالمحدِّد نفسِه", _WT_SEL + " { display: block; }"),
+                        ("تعيد السطرَ الواحد بـtext-wrap-mode", _RTL + ".category-title { text-wrap-mode: nowrap; }"),
+                        ("تعيد النقاط", _RTL + ".category-title { text-overflow: ellipsis; }")):
         assert _welcome_title_errors(css + "\n" + extra + "\n"), f"الفحصُ لا يرى قاعدةً {what} [RTL-12]"
     missing = _unpinned("[RTL-12]", _WT_UPSTREAM)
     assert not missing, f"لا عقدَ [RTL-12] في UPSTREAM_CONTRACTS على {' · '.join(missing)} — لو كفّ المنبعُ عن القصّ بقيت القاعدةُ بلا معنى"

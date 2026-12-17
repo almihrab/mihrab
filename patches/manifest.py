@@ -881,6 +881,8 @@ UPSTREAM_CONTRACTS += [
      "\tfont-weight: var(--vscode-fontWeight-semiBold);\n\ttext-align: left;\n\tdisplay: inline-block;\n\toverflow: hidden;\n"
      "\ttext-overflow: ellipsis;\n\twhite-space: nowrap;",
      "عنوانُ بطاقة الجولة يُقصّ في سطرٍ واحد [RTL-12]"),
+    ("src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts",
+     "$('h3.category-title.max-lines-3'", "سقفُ العنوان ثلاثةُ أسطرٍ بصنفه [RTL-12]"),
 ]
 # ‏يقرؤه L0 (‏_type_acquisition_default) من اللقطة: تعريفُ المفتاحين ونطاقُهما؛ ليس ملفَّ عقد.
 REFERENCE_FILES.append("extensions/typescript-language-features/package.json")
