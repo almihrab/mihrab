@@ -1,0 +1,16 @@
+diff --git a/src/vs/workbench/contrib/terminalContrib/inlineHint/browser/terminal.initialHint.contribution.ts b/src/vs/workbench/contrib/terminalContrib/inlineHint/browser/terminal.initialHint.contribution.ts
+index d7bb9e3..1cf2236 100644
+--- a/src/vs/workbench/contrib/terminalContrib/inlineHint/browser/terminal.initialHint.contribution.ts
++++ b/src/vs/workbench/contrib/terminalContrib/inlineHint/browser/terminal.initialHint.contribution.ts
+@@ -195,7 +195,10 @@ export class TerminalInitialHintContribution extends Disposable implements ITerm
+ 			if (this._hintWidget && this._xterm) {
+ 				const decoration = this._hintWidget.parentElement;
+ 				if (decoration) {
+-					decoration.style.width = (this._xterm.raw.cols - this._xterm.raw.buffer.active.cursorX) / this._xterm!.raw.cols * 100 + '%';
++					// The decoration starts one cell after the cursor (`x: cursorX + 1` above), so that cell is not
++					// available to it. Counting it made the hint one cell wider than the space left on the line: harmless
++					// when the text is aligned to the start of the box, but it clips the start of a right-to-left hint.
++					decoration.style.width = (this._xterm.raw.cols - this._xterm.raw.buffer.active.cursorX - 1) / this._xterm!.raw.cols * 100 + '%';
+ 				}
+ 			}
+ 		}));
