@@ -82,13 +82,15 @@ const startFull = (html) => JSON.parse(/const START = (\{[^\n]*\});/.exec(html)[
 const startOf = (html) => { const { look, locked, glassOff, windowLink, editor, target, accBlocked, accLeft, ...s } = startFull(html); return s; };
 
 test("[AC-02] صفحةُ الأداة: CSP صارمٌ بـnonce، ولا نصَّ برمجيٍّ بلا nonce، والتسمياتُ مهروبة", () => {
-  const html = P.buildPickerHtml({ hex: "#31A796", preset: null }, [{ id: "x", label: "<b>x</b>", dark: "#123456", light: "#654321" }]);
+  const html = P.buildPickerHtml({ hex: "#31A796", preset: null }, [{ id: "x", label: "<b>\"x\" & 'y'</b>", dark: "#123456", light: "#654321" }]);
   const csp = /content="(default-src 'none'[^"]+)"/.exec(html);
   assert.ok(csp, "لا سياسةَ أمان");
   assert.ok(!/unsafe-inline|unsafe-eval/.test(csp[1]), csp[1]);
   const nonce = /'nonce-([^']+)'/.exec(csp[1])[1];
   for (const tag of html.match(/<(script|style)\b[^>]*>/g)) assert.ok(tag.includes(`nonce="${nonce}"`), tag);
-  assert.ok(!html.includes("<b>x</b>"), "تسميةٌ غيرُ مهروبة");
+  assert.ok(!html.includes("<b>"), "تسميةٌ غيرُ مهروبة");
+  // والمحارفُ الخمسةُ كلُّها مهروبةٌ حرفًا — عيّنةُ ثراءٍ لكلّ نمطٍ في ‏esc (‏PF-02).
+  assert.ok(html.includes("&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39;&lt;/b&gt;"), "محرفٌ لم يُهرَب");
   assert.ok(!/<\/b>/.test(html.slice(html.indexOf("<script"))), "تسميةٌ تكسر النصَّ البرمجيّ");
   assert.match(html, /<html lang="ar" dir="rtl">/);
   // القطّارةُ مخفيّةٌ حتّى يثبت دعمُ المضيف لها — لا زرَّ لا يفعل شيئًا.

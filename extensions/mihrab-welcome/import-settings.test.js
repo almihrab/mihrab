@@ -215,10 +215,13 @@ test("readShellDefaults يقرأ configurationDefaults من مانيفست ال�
 
 test("buildHtml يهرب وسمَ HTML الآتيَ من ملفّ المستخدم", () => {
   const html = imp.buildHtml({
-    sourceDir: "C:\\x", compatible: [{ key: "<img src=x onerror=alert(1)>", value: 1 }],
+    sourceDir: "C:\\x & \"y\" 'z' <w>", compatible: [{ key: "<img src=x onerror=alert(1)>", value: 1 }],
     conflicting: [], keybindings: [], snippets: [],
   });
   assert.ok(!html.includes("<img src=x"), "وسمٌ خامٌ تسرّب إلى اللوحة");
+  // ومسارُ المستخدم بمحارفه الخمسة مهروبٌ حرفًا — عيّنةُ ثراءٍ لكلّ نمطٍ في ‏esc جهةِ الإضافة (‏PF-02). وصفوفُ الإعدادات
+  // والمقتطفات تبنيها في الصفحة ‏esc أخرى لا يحرسها هذا الاختبار.
+  assert.ok(html.includes("C:\\x &amp; &quot;y&quot; &#39;z&#39; &lt;w&gt;"), "محرفٌ في المسار لم يُهرَب");
 });
 
 test("buildHtml يحمل CSP بلا مصدرٍ خارجيّ، وnonce لكلّ نمطٍ وبرنامج", () => {

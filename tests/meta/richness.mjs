@@ -6,7 +6,7 @@
 // ولا تحويها العيّنات. التعليلُ الكاملُ في رأس `regex-richness.cjs`.
 //
 // الاستعمال:  node tests/meta/richness.mjs [--list] [--json]
-// خرج 0 = كلُّ نمطٍ مُطبَّقٍ رأى فئتَه · 1 = نمطٌ باردٌ غيرُ مُعلَن · 2 = خطأٌ تشغيليّ.
+// خرج 0 = كلُّ نمطٍ مُطبَّقٍ رأى فئتَه · 1 = نمطٌ باردٌ غيرُ مُعلَن، أو إعلانٌ صار باطلًا · 2 = خطأٌ تشغيليّ.
 
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, statSync } from "node:fs";
