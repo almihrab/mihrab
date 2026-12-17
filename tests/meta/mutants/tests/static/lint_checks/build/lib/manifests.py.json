@@ -1,0 +1,42 @@
+[
+  {
+    "id": "manifest-branding-table-stray-name",
+    "guardFile": "tests/static/lint_checks/build/lib/manifests.py",
+    "guard": "python tests/static/lint_patchers.py --module build.lib.manifests",
+    "file": "assets/branding/manifest.py",
+    "old": "BRANDING_LINUX_FILES = [",
+    "new": "LINUX_FILES = [",
+    "expect": "أسماءٌ ليست BRANDING_*",
+    "why": "جدولٌ بلا بادئة BRANDING_ في مانيفست الهويّة (أو جدولُ هويّةٍ في مانيفست الرُّقَع) لا يقرؤه أحد: القرّاءُ يقرؤون B.BRANDING_*، فيصير بياناتٍ ميّتةً بصمت."
+  },
+  {
+    "id": "manifest-old-name-back",
+    "guardFile": "tests/static/lint_checks/build/lib/manifests.py",
+    "guard": "python tests/static/lint_patchers.py --module build.lib.manifests",
+    "file": "build/dev_sync.py",
+    "old": "يشتقّ المرقِّعاتِ وأهدافَها من `patches/manifest.py`",
+    "new": "يشتقّ المرقِّعاتِ وأهدافَها من `tests/patch_manifest.py`",
+    "expect": "الاسمُ القديم patch_manifest في",
+    "why": "مسارُ المانيفست القديم في تعليقٍ يُرسل القارئَ إلى ملفٍّ زال؛ وفي سطر استيرادٍ يُسقط الأداة. ولا يُخفي الاسمَ أنّ الملفَّ خارج tests/."
+  },
+  {
+    "id": "manifest-reader-path-typo",
+    "guardFile": "tests/static/lint_checks/build/lib/manifests.py",
+    "guard": "python tests/static/lint_patchers.py --module build.lib.manifests",
+    "file": "tests/bundle/check_injected.py",
+    "old": "sys.path.insert(0, os.path.join(ROOT, \"build\", \"lib\"))\n_dwb,",
+    "new": "sys.path.insert(0, os.path.join(ROOT, \"build\", \"libs\"))\n_dwb,",
+    "expect": "لا يُدرج build/lib بالجذر",
+    "why": "في عمليّة L0 الواحدة يُخبَّأ manifests بعد أوّل استيراد، فسطرُ إدراجٍ خاطئٌ في check_injected لا يُرى إلّا في وظيفة البناء بعد ساعة. فيُقاس نصًّا."
+  },
+  {
+    "id": "tst04-manifest-self-load-in-report-module",
+    "guardFile": "tests/static/lint_checks/build/lib/manifests.py",
+    "guard": "python tests/static/lint_patchers.py --module build.lib.manifests",
+    "file": "tests/static/lint_checks/manifest.py",
+    "old": "from lint_checks.core import BUILD, M, ROOT, _read, check\n",
+    "new": "from lint_checks.core import BUILD, M, ROOT, _read, check\n\n\ndef _own_loader():\n    from manifests import patches\n    return patches\n",
+    "expect": "يحمّل مانيفستًا بنفسه",
+    "why": "[TST-04] وحدةُ تقرير المنبع تحمّل المانيفست بنفسها لا عبر build/lib/manifests.py؛ كانت مستثناةً من القياس النصّيّ يومَ سكنها فحصُ الموضع، ولم تعد."
+  }
+]
