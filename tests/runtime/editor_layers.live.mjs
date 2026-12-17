@@ -12,7 +12,10 @@
 //     نفسِه لا من قراءتنا للمنبع (عقودُ L1 تحرس تلك القراءة).
 //   • البحثُ عن «كتب» داخل «مكتبة» و«الكتب» يشقّ الكلمةَ العربيّة إلى مقاطع: عرضُ السطر لا يتغيّر (‎±0.5px‎)، وإلّا
 //     انكسر وصلُ الحروف.
-// لا حكمَ بالبكسل: اللقطاتُ للعين وحدها (تُحفَظ ويُقال مسارُها). ولا طرفيّةَ ولا مقارنةَ هنا — ألوانُهما يقيسها L0.
+//   • ‏[THM-01b] ومع لون محرّرٍ مخصَّص (أسودُ في الداكنة وأبيضُ في الفاتحة): الطبقاتُ بالشفافيّة التي تكتبها أداةُ الألوان
+//     له (‏accent-color.js ‏editorCustomizations) — وشاهدُها امتدادُ الترحيب في الحزمة لا ملفُّ السمة.
+// لا حكمَ بالبكسل: اللقطاتُ للعين وحدها (تُحفَظ ويُقال مسارُها). ولا طرفيّةَ ولا مقارنةَ هنا — ألوانُهما يقيسها L0، وشفافيّاتُ
+// المحرّر المخصَّص يقيسها اختبارُ الوحدة (‏accent-color.test.js).
 //
 // ## الشاهدُ الموجبُ أوّلًا
 // إن لم يكن متغيّرُ ‏--vscode-editor-selectionBackground قيمةَ السمة في المصدر فالحزمةُ أقدمُ منه: فجوةٌ معلَنة لا فشل،
@@ -25,6 +28,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
 import { CDP, sleep, MOD, bringToFront, portArgOrExit, assertPortFree, flagOrExit } from "./harness.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -59,6 +63,12 @@ const THEMES = ["mihrab-dark-color-theme.json", "mihrab-light-color-theme.json"]
 const LINE = "مكتبة الكتب كتب";
 const NEEDLE = "كتب";
 const SHOTS = join(tmpdir(), "mihrab-thm01-shots");
+// ‏[THM-01b] ما يكتبه لونُ المحرّر المخصَّص يُحسب بالوحدة نفسِها (فيُثبت القياسُ أنّ ما تكتبه الأداةُ يصل المحرّرَ ويُرسَم، لا
+// أنّ الشفافيّةَ صائبة — ذلك لاختبار الوحدة). محرّرٌ أسودُ في الداكنة: الطبقاتُ الثلاث المقيسةُ تبعد عن السمة أكثرَ من تسامح
+// المقارنة (‎±0.01‎). وفي الفاتحة لا محرّرَ يُبعدها كلَّها (قِيس على الشبكة): الأبيضُ يُبعد بقيّةَ النتائج وحدها (‎9‎ بايتات)، ويُقال
+// في السجلّ أيُّ الفحوص يميّز قيمتَنا عن السمة.
+const ACCENT = createRequire(import.meta.url)(join(ROOT, "extensions", "mihrab-welcome", "accent-color.js"));
+const CUSTOM = { dark: "#000000", light: "#FFFFFF" };
 mkdirSync(SHOTS, { recursive: true });
 
 /**
@@ -72,6 +82,16 @@ function bundleMatches(theme) {
   const norm = (o) => JSON.stringify(Object.keys(o).sort().map((k) => [k, String(o[k]).toUpperCase()]));
   try { return norm(JSON.parse(readFileSync(f, "utf8")).colors) === norm(theme.colors); }
   catch { return null; }
+}
+
+/**
+ * ‏[THM-01b] ومع محرّرٍ مخصَّص: هل امتدادُ الترحيب في الحزمة يكتب الطبقات؟ ‏true يحملها، ‏false أقدمُ منها، ‏null لا امتدادَ فيها.
+ */
+function welcomeMatches() {
+  const f = join(dirname(EXE), "resources", "app", "extensions", "mihrab-welcome", "accent-color.js");
+  if (!existsSync(f)) return null;
+  // نصٌّ يبقى بعد التصغير (اسمُ مفتاحٍ لا اسمُ دالّة — مراجعةُ الشيفرة): لا يكتبه امتدادُ الترحيب قبل الطبقات.
+  try { return readFileSync(f, "utf8").includes('"editor.wordHighlightStrongBackground"'); } catch { return null; }
 }
 
 /** يُنهي شجرةَ العمليّة كلَّها وينتظر خروجَها: بقيّةٌ منها كانت ستُمسك المنفذَ فيتّصل التشغيلُ التالي بنافذتها [TST-09]. */
@@ -210,8 +230,16 @@ async function shot(cdp, name) {
   } catch (e) { log(`تعذّرت اللقطة: ${e.message}`); }
 }
 
-async function measure(theme, tag) {
-  const c = theme.colors;
+async function measure(theme, tag, custom = "") {
+  const side = theme.file.includes("dark") ? "dark" : "light";
+  const wrote = custom ? ACCENT.editorCustomizations(custom, ACCENT.THEMES[side]) : {};
+  const name = custom ? `${theme.label} · محرّر ${custom}` : theme.label;
+  // الطبقاتُ المقيسةُ هنا التي تبعد قيمتُنا فيها عن السمة: بلا واحدةٍ منها لا يميّز القياسُ ما كتبته الأداةُ عن السمة.
+  const tells = ["editor.selectionBackground", "editor.inactiveSelectionBackground", "editor.findMatchHighlightBackground"]
+    .filter((k) => wrote[k] && !same(wrote[k], theme.colors[k]));
+  if (custom && !tells.length) throw new Operational(`[${name}] لا طبقةَ مقيسةً تبعد عن السمة — اختر محرّرًا آخر`);
+  if (custom) log(`[${name}] يميّز قيمتَنا عن السمة: ${tells.join(" · ")}`);
+  const c = { ...theme.colors, ...wrote };
   const tmp = mkdtempSync(join(tmpdir(), "mihrab-thm01-"));
   const userData = join(tmp, "user-data"), ws = join(tmp, "مساحة");
   mkdirSync(join(userData, "User"), { recursive: true });
@@ -225,6 +253,7 @@ async function measure(theme, tag) {
     "window.restoreWindows": "none",
     "update.mode": "none",
     "editor.renderLineHighlight": "all",
+    ...(custom ? { [`mihrab.appearance.editorColor${side === "dark" ? "Dark" : "Light"}`]: custom } : {}),
   }, null, 2), "utf8");
   // المنفذُ يُسأل عنه قبل كلّ إطلاق: التشغيلُ الثاني يأخذ منفذَ الأوّل بعد خروجه.
   await assertPortFree(PORT, () => { try { rmSync(tmp, { recursive: true, force: true }); } catch { /* */ } });
@@ -240,7 +269,7 @@ async function measure(theme, tag) {
     const t0 = Date.now();
     while (Date.now() - t0 < 90000 && await cdp.evaluate(
       `[...document.querySelectorAll('.editor-group-container.active .view-line')].some(l => (l.textContent||'').includes('مكتبة'))`) !== true) await sleep(1000);
-    log(`[${theme.label}] المحرّرُ مفتوح`);
+    log(`[${name}] المحرّرُ مفتوح`);
     // السمةُ تُطبَّق بعد أوّل رسمٍ أحيانًا (رُصد: المحرّرُ بلون المنبع ‏#1e1e1e لحظةَ القراءة) — يُنتظر حتّى 30 ثانية.
     let r0 = await read(cdp);
     for (let i = 0; i < 30 && !same(r0.vars.bg, c["editor.background"]); i++) { await sleep(1000); r0 = await read(cdp); }
@@ -249,24 +278,27 @@ async function measure(theme, tag) {
       if (await cdp.evaluate(`[...document.querySelectorAll('.tabs-container .tab')].some(e => !(e.textContent || '').includes('طبقات'))`) === true) break;
       await sleep(1000);
     }
-    if (!await focusOurEditor(cdp)) throw new Operational(`[${theme.label}] تعذّر تركيزُ المحرّر`);
+    if (!await focusOurEditor(cdp)) throw new Operational(`[${name}] تعذّر تركيزُ المحرّر`);
 
     if (!same(r0.vars.bg, c["editor.background"]) || !same(r0.vars.sel, c["editor.selectionBackground"])) {
       const seen = `المحرّر ${r0.vars.bg} والتحديد ${r0.vars.sel}، والمصدر ${c["editor.background"]} و${c["editor.selectionBackground"]}`;
-      const m = bundleMatches(theme);
-      if (m === true) ok(false, `[${theme.label}] شاهدُ السمة`, `${seen} — سمةُ الحزمة هي سمةُ المصدر ولم تُطبَّق`);
-      else gap(`[${theme.label}] شاهدُ السمة`, `${seen} — ${m === false ? "سمةُ الحزمة غيرُ سمة المصدر: الحزمةُ أقدمُ منه" : "لا سمةَ في الحزمة تُقارَن"}؛ ولا يُقرأ ما بعده`);
+      const m = custom ? welcomeMatches() : bundleMatches(theme);
+      // ومع محرّرٍ مخصَّص: الشاهدُ امتدادُ الترحيب في الحزمة (يحمل الطبقات أو لا) لا ملفُّ السمة.
+      const what = custom ? ["امتدادُ الترحيب في الحزمة يحمل الطبقات ولم تُطبَّق", "امتدادُ الترحيب في الحزمة أقدمُ من الطبقات", "لا امتدادَ ترحيبٍ في الحزمة"]
+        : ["سمةُ الحزمة هي سمةُ المصدر ولم تُطبَّق", "سمةُ الحزمة غيرُ سمة المصدر: الحزمةُ أقدمُ منه", "لا سمةَ في الحزمة تُقارَن"];
+      if (m === true) ok(false, `[${name}] شاهدُ السمة`, `${seen} — ${what[0]}`);
+      else gap(`[${name}] شاهدُ السمة`, `${seen} — ${m === false ? what[1] : what[2]}؛ ولا يُقرأ ما بعده`);
       return;
     }
-    ok(true, `[${theme.label}] شاهدُ السمة: المحرّرُ والتحديدُ بقيم المصدر`);
+    ok(true, `[${name}] شاهدُ السمة: المحرّرُ والتحديدُ ${custom ? "بما كتبته الأداة" : "بقيم المصدر"}`);
     // الشاهدُ الموجبُ للسطر الحاليّ: يُرسَم في المتن ما دام لا تحديد.
     await press(cdp, "Home", "Home", 36, MOD.CTRL); await sleep(500);
-    if (!await focusOurEditor(cdp)) throw new Operational(`[${theme.label}] ضاع التركيزُ قبل القياس`);
+    if (!await focusOurEditor(cdp)) throw new Operational(`[${name}] ضاع التركيزُ قبل القياس`);
     const r1 = await read(cdp);
-    ok(r1.contentLine > 0, `[${theme.label}] السطرُ الحاليّ يُرسَم بلا تحديد (شاهدٌ موجب)`, `${r1.contentLine} عنصر`);
+    ok(r1.contentLine > 0, `[${name}] السطرُ الحاليّ يُرسَم بلا تحديد (شاهدٌ موجب)`, `${r1.contentLine} عنصر`);
 
     // البحث: Ctrl+F ثمّ «كتب» ثمّ Enter ⇒ النتيجةُ الحاليّةُ محدَّدةٌ في المحرّر، والبقيّةُ ملوَّنة.
-    if (!await focusOurEditor(cdp)) throw new Operational(`[${theme.label}] ضاع التركيزُ قبل البحث`);
+    if (!await focusOurEditor(cdp)) throw new Operational(`[${name}] ضاع التركيزُ قبل البحث`);
     await press(cdp, "Home", "Home", 36, MOD.CTRL); await sleep(300);
     await press(cdp, "f", "KeyF", 70, MOD.CTRL); await sleep(900);
     await cdp.cmd("Input.insertText", { text: NEEDLE }); await sleep(700);
@@ -277,38 +309,38 @@ async function measure(theme, tag) {
     await shot(cdp, `${tag}.png`);
     // السمةُ مطبَّقةٌ والتركيزُ في المحرّر: غيابُ النتيجة أو التحديد هو ما يُقاس، فهو فشلٌ لا فجوة.
     if (!r.cur || !r.selected) {
-      ok(false, `[${theme.label}] نتائجُ البحث`, `لا نتيجةَ حاليّةً أو لا تحديد: ${JSON.stringify({ cur: r.cur, selected: r.selected })}`);
+      ok(false, `[${name}] نتائجُ البحث`, `لا نتيجةَ حاليّةً أو لا تحديد: ${JSON.stringify({ cur: r.cur, selected: r.selected })}`);
       return;
     }
     // التركيزُ في حقل البحث، فالمحرّرُ يرسم تحديدَه بلون غير النشط (رُصد حيًّا). والنشطُ يُقاس بعد إغلاق البحث أدناه.
-    ok(!r.focused && same(r.selected, c["editor.inactiveSelectionBackground"]), `[${theme.label}] التحديدُ غيرُ النشط (التركيزُ في البحث)`,
+    ok(!r.focused && same(r.selected, c["editor.inactiveSelectionBackground"]), `[${name}] التحديدُ غيرُ النشط (التركيزُ في البحث)`,
       `${r.selected} ↔ ${c["editor.inactiveSelectionBackground"]}${r.focused ? " — لكنّ المحرّرَ مركَّز" : ""}`);
-    ok(r.contentLine === 0, `[${theme.label}] السطرُ الحاليّ يغيب من المتن تحت التحديد`, `${r.contentLine} عنصر`);
-    ok(r.cur.n === 1 && same(r.cur.bg, c["editor.findMatchBackground"]), `[${theme.label}] النتيجةُ الحاليّة`,
+    ok(r.contentLine === 0, `[${name}] السطرُ الحاليّ يغيب من المتن تحت التحديد`, `${r.contentLine} عنصر`);
+    ok(r.cur.n === 1 && same(r.cur.bg, c["editor.findMatchBackground"]), `[${name}] النتيجةُ الحاليّة`,
       `${r.cur.n} · ${r.cur.bg} ↔ ${c["editor.findMatchBackground"]}`);
     // ‏2px تُقرَّب إلى بكسلات الشاشة الكاملة: على تكبير 125٪ تصير 1.6px (رُصد حيًّا).
     const bw = Math.floor(2 * r.dpr) / r.dpr;
-    ok(Math.abs(parseFloat(r.cur.bw) - bw) < 0.01 && same(r.cur.bc, c["editor.findMatchBorder"]), `[${theme.label}] إطارُها ‎2px‎ بلونه`,
+    ok(Math.abs(parseFloat(r.cur.bw) - bw) < 0.01 && same(r.cur.bc, c["editor.findMatchBorder"]), `[${name}] إطارُها ‎2px‎ بلونه`,
       `${r.cur.bw} (المتوقَّع ${bw.toFixed(2)}px على ‏dpr ${r.dpr}) ${r.cur.bc} ↔ ${c["editor.findMatchBorder"]}`);
-    ok(r.other && r.other.n === 2 && same(r.other.bg, c["editor.findMatchHighlightBackground"]), `[${theme.label}] بقيّةُ النتائج`,
+    ok(r.other && r.other.n === 2 && same(r.other.bg, c["editor.findMatchHighlightBackground"]), `[${name}] بقيّةُ النتائج`,
       r.other ? `${r.other.n} · ${r.other.bg} ↔ ${c["editor.findMatchHighlightBackground"]}` : "لا نتائجَ أخرى");
-    ok(same(r.curInk, c["editor.findMatchHighlightForeground"]), `[${theme.label}] نصُّ النتيجة الحاليّة بالحبر`,
+    ok(same(r.curInk, c["editor.findMatchHighlightForeground"]), `[${name}] نصُّ النتيجة الحاليّة بالحبر`,
       `${r.curInk} ↔ ${c["editor.findMatchHighlightForeground"]}`);
     // الملفُّ نصٌّ عاديّ، فلونُ الكود في البقيّة هو ‏editor.foreground. والمنبعُ يلفّ كلَّ نتيجةٍ بـ‏.findMatchInline
     // (‏findDecorations.ts)، فغيابُها فشل: ولولاها لنجح فحصُ عرض السطر بلا شقّ.
-    ok(r.otherInk.length === 2 && r.otherInk.every(x => same(x, c["editor.foreground"])), `[${theme.label}] البقيّةُ بلون الكود لا بالحبر`,
+    ok(r.otherInk.length === 2 && r.otherInk.every(x => same(x, c["editor.foreground"])), `[${name}] البقيّةُ بلون الكود لا بالحبر`,
       `${r.otherInk.join(" · ") || "لا عنصرَ ‏.findMatchInline"} ↔ ${c["editor.foreground"]}`);
     // ‏[THM-01d] النتائجُ (الحاليّةُ والبقيّة) بعد التحديد في عناصر سطره وبلا z-index: فتُرسَم فوقه.
     const L = r.layers;
     ok(!!L && L.decoFirst !== null && L.selLast < L.decoFirst && L.z.every(z => z === "auto"),
-      `[${theme.label}] ترتيبُ الرسم: نتائجُ البحث فوق التحديد`, L ? `${L.deco.join(" · ") || "لا زخارف"} — z: ${L.z.join(",")}` : "لا سطرَ فيه تحديد");
+      `[${name}] ترتيبُ الرسم: نتائجُ البحث فوق التحديد`, L ? `${L.deco.join(" · ") || "لا زخارف"} — z: ${L.z.join(",")}` : "لا سطرَ فيه تحديد");
     // وبقيّةُ النتائج (‏zIndex 10) بعد تظليل الكلمة (0) في السطر نفسه — والاثنان مطلوبان («مكتبة» مظلَّلةٌ تحت تحديدها، رُصد
     // حيًّا): الفرقُ بين word+other ونظيرِه many:.
     // (‏Infinity لا يعبر CDP، فالغيابُ ‎-1‎.)
     ok(!!L && L.findFirst >= 0 && L.wordLast >= 0 && L.wordLast < L.findFirst,
-      `[${theme.label}] ترتيبُ الرسم: نتائجُ البحث فوق تظليل الكلمة`, L ? L.deco.join(" · ") : "لا سطرَ فيه تحديد");
+      `[${name}] ترتيبُ الرسم: نتائجُ البحث فوق تظليل الكلمة`, L ? L.deco.join(" · ") : "لا سطرَ فيه تحديد");
     ok(r1.lineW !== null && r.lineW !== null && Math.abs(r.lineW - r1.lineW) <= 0.5,
-      `[${theme.label}] عرضُ السطر العربيّ لا يتغيّر بشقّ البحث`, `${r1.lineW} ← ${r.lineW}`);
+      `[${name}] عرضُ السطر العربيّ لا يتغيّر بشقّ البحث`, `${r1.lineW} ← ${r.lineW}`);
     // التحديدُ النشط: ‏Escape يغلق البحثَ ويعيد التركيزَ إلى المحرّر والتحديدُ باقٍ.
     await press(cdp, "Escape", "Escape", 27); await sleep(900);
     // وتكرارُ التحديد يُرسَم في «الكتب» و«كتب» بعد لحظة (‏multicursor.ts يؤجّله) — ولا يقع على التحديد نفسِه.
@@ -317,13 +349,13 @@ async function measure(theme, tag) {
     for (let i = 0; i < 8 && !(r2.layers && r2.layers.occ > 0 && r2.layers.wordOnSel); i++) { await sleep(500); r2 = await read(cdp); }
     const L2 = r2.layers;
     ok(!!L2 && L2.occ === 2 && !L2.occOnSel && L2.selLast < L2.decoFirst && L2.z.every(z => z === "auto"),
-      `[${theme.label}] ترتيبُ الرسم: تكرارُ التحديد بعد التحديد ولا يقع عليه`,
+      `[${name}] ترتيبُ الرسم: تكرارُ التحديد بعد التحديد ولا يقع عليه`,
       L2 ? `${L2.occ} تكرار · ${L2.deco.join(" · ") || "لا زخارف"} — z: ${L2.z.join(",")}${L2.occOnSel ? " — تكرارٌ على التحديد" : ""}` : "لا سطرَ فيه تحديد");
     // وتظليلُ الكلمة («مكتبة» التي فيها التحديد) يقع على التحديد نفسِه بعده: تراكبُ ‏selection+word في البيانات.
-    ok(!!L2 && L2.wordOnSel, `[${theme.label}] ترتيبُ الرسم: تظليلُ الكلمة يقع على تحديدها`, L2 ? L2.deco.join(" · ") : "لا سطرَ فيه تحديد");
-    ok(r2.focused && same(r2.selected, c["editor.selectionBackground"]), `[${theme.label}] التحديدُ النشط`,
+    ok(!!L2 && L2.wordOnSel, `[${name}] ترتيبُ الرسم: تظليلُ الكلمة يقع على تحديدها`, L2 ? L2.deco.join(" · ") : "لا سطرَ فيه تحديد");
+    ok(r2.focused && same(r2.selected, c["editor.selectionBackground"]), `[${name}] التحديدُ النشط`,
       `${r2.selected} ↔ ${c["editor.selectionBackground"]}${r2.focused ? "" : " — المحرّرُ غيرُ مركَّز"}`);
-    ok(r2.contentLine === 0, `[${theme.label}] السطرُ الحاليّ غائبٌ تحت التحديد النشط`, `${r2.contentLine} عنصر`);
+    ok(r2.contentLine === 0, `[${name}] السطرُ الحاليّ غائبٌ تحت التحديد النشط`, `${r2.contentLine} عنصر`);
     await shot(cdp, `${tag}-selection.png`);
   } finally {
     try { cdp?.close(); } catch { /* */ }
@@ -337,8 +369,11 @@ async function measure(theme, tag) {
   log(`الحزمة: ${EXE}`);
   await measure(THEMES[0], "dark");
   await measure(THEMES[1], "light");
+  // ‏[THM-01b] لونُ محرّرٍ مخصَّص: الطبقاتُ بالشفافيّة التي كتبتها الأداةُ له.
+  await measure(THEMES[0], "dark-custom", CUSTOM.dark);
+  await measure(THEMES[1], "light-custom", CUSTOM.light);
   console.log(`\n${passed} نجح · ${gaps} فجوة معلَنة · ${failed} فشل`);
-  // لا قياسَ أصلًا ليس نجاحًا: سمتان بفجوتين تخرجان بـ2.
+  // لا قياسَ أصلًا ليس نجاحًا: أربعةُ قياساتٍ (سمتان، ومحرّرٌ مخصَّصٌ في كلٍّ) كلُّها فجواتٌ تخرج بـ2.
   process.exit(failed ? 1 : passed === 0 ? 2 : 0);
 })().catch(e => {
   console.error(`❌ خطأٌ تشغيليّ: ${e instanceof Operational ? e.message : e.stack || e.message}`);
