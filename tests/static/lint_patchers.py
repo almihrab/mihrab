@@ -10507,7 +10507,7 @@ def _placement_problems(registered, declared):
 
     في وحدات `lint_checks/` كلُّ فحصٍ يصرّح بما يحرسه، فيجده `--where` ويقول فشلُه أيَّ ملفٍّ يُفتَح:
     - خارج `rules/`: ‏`subject=` — الملفُّ الذي يُصلَح. وموضعُ الفحص مرآتُه عُرفًا، لا يُقاس هنا: وحداتٌ قائمةٌ
-      (‏card، css_layer، network…) تصرّح بموضوعٍ ليست في مرآته حتى تُنقل؛
+      (‏css_layer، network…) تصرّح بموضوعٍ ليست في مرآته حتى تُنقل؛
     - في `rules/`: ‏`pattern=` — القاعدةُ شرطٌ على كلّ ما يطابقه، فلا مرآةَ لها؛ والنمطُ لا يسكن غيرَها.
     ونقطةُ الدخول (‏lint_patchers.py) خارجُ هذا حتى تُنقل فحوصُها إلى وحدات. ومراجعُ بلا موضوعٍ ولا نمط يقولها
     `_declaration_problems` أيضًا: هناك التصريحُ ناقص، وهنا الفحصُ بلا ملفٍّ يُفتح."""
@@ -10878,7 +10878,7 @@ def _on_disk(base, parts):
 
 def _module_of(text, root=None):
     """‏`--module <نصّ>` ⇒ (‏`lint_checks.<وحدة>`، None) أو (None، السبب). يقبل الاسمَ المنقَّط تحت lint_checks
-    (‏`card`، `build.patch_floating_gap`)، ومسارَ ملفّه كما يطبعه ❌ و`--where` (بسطره، وبشرطةٍ عكسيّة، ومطلقًا
+    (‏`patches.manifest`، `build.patch_floating_gap`)، ومسارَ ملفّه كما يطبعه ❌ و`--where` (بسطره، وبشرطةٍ عكسيّة، ومطلقًا
     تحت الجذر، وبـ`./`)، والشرطةُ القصيرةُ سفليّةٌ كما في المرآة (‏`extensions/mihrab-icons/icon_theme.py`)، وآخرَ
     جزءٍ وحده إن قابل وحدةً واحدة (‏`icon_theme`؛ ووحداتٍ عدّة ⇒ تُسرَد ليُكتب اسمُها كاملًا). والوحدةُ ما سجّل
     فحصًا: مجلّدُ وحداتٍ يُسرَد ما تحته، وما لا يسجّل فحصًا (المساعداتُ، ومنها الإطارُ `_framework`) وفحوصُ
@@ -11032,7 +11032,7 @@ def main(seed=None, module=None):
 USAGE = """الاستعمال: python tests/static/lint_patchers.py [--require-upstream] [--module وحدة] [--shuffle [بذرة]]
        python tests/static/lint_patchers.py --where [نصّ]
   بلا وسيط             يشغّل فحوصَ L0 كلَّها بترتيب تسجيلها
-  --module وحدة        فحوصُ وحدةٍ واحدةٍ تحت lint_checks/ وحدها، باسمها المنقَّط (‏card، build.patch_floating_gap)
+  --module وحدة        فحوصُ وحدةٍ واحدةٍ تحت lint_checks/ وحدها، باسمها المنقَّط (‏patches.manifest، build.patch_floating_gap)
                        أو بمسار ملفّها كما يطبعه ❌ — ثوانٍ لا دقائق، ليكون حارسًا لمُصاباتها؛ ويجتمع مع
                        --shuffle لا مع --where
   --require-upstream   غيابُ ‎.upstream‎ عطبٌ لا تخطٍّ (كـMIHRAB_REQUIRE_UPSTREAM=1)

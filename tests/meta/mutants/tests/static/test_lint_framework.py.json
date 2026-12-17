@@ -757,7 +757,7 @@
     "old": "        fixed = [x for a in args for x in ([\"--module\", a[9:]] if a == glued else [a])]",
     "new": "        fixed = [\"--module\", glued[9:]]",
     "expect": "❌ الوسائط: ‏`--module=x` يقترح الأمرَ كلَّه",
-    "why": "‏`--module=card --shuffle 5` يقترح `--module card` وحده: من ينسخه يفقد البذرةَ فلا يعيد الترتيبَ الذي قصده. [TST-04]"
+    "why": "‏`--module=patches.manifest --shuffle 5` يقترح `--module patches.manifest` وحده: من ينسخه يفقد البذرةَ فلا يعيد الترتيبَ الذي قصده. [TST-04]"
   },
   {
     "id": "tst04-cli-glued-empty",
@@ -1580,6 +1580,16 @@
     "why": "‏`__init__.py` حفظه Notepad بـBOM يُقرأ «شيفرة»، والرسالةُ تكذب على من يقرؤها. [TST-04]"
   },
   {
+    "id": "tst04-mirror-core-dir-exempt",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            if f == \"__init__.py\":",
+    "new": "            if f == \"__init__.py\" or \"core\" in parts:",
+    "expect": "❌ شجرةٌ سليمة بأيّ عمق: لا مشكلة، والاسمُ نفسُه في مجلّدين وحدتان، و`core` المتداخلُ، ملفًّا كان أو مجلّدًا، موضوعٌ، ",
+    "why": "مجلّدٌ اسمُه `core` يُعفى بما تحته: ‏`lint_checks/patches/core/` (مرآةُ رُقَع المنبع) لا تُكتشَف وحداتُه ولا يُسأل عنها، فتسقط فحوصُها من L0 بلا كلمة. [TST-04]"
+  },
+  {
     "id": "tst04-mirror-core-from-allowed",
     "file": "tests/static/lint_patchers.py",
     "old": "for a in node.names if not (node.module == \"lint_checks\" and a.name == \"_framework\")]",
@@ -1716,7 +1726,7 @@
     "file": "tests/static/lint_patchers.py",
     "old": "                              and e.lstrip(\".\").replace(\"-\", \"_\") == name)",
     "new": "                              and e == name)",
-    "expect": "❌ شجرةٌ سليمة بأيّ عمق: لا مشكلة، والاسمُ نفسُه في مجلّدين وحدتان، و`core` متداخلٌ وحدةُ موضوع، ",
+    "expect": "❌ شجرةٌ سليمة بأيّ عمق: لا مشكلة، والاسمُ نفسُه في مجلّدين وحدتان، و`core` المتداخلُ، ملفًّا كان أو مجلّدًا، موضوعٌ، ",
     "why": "المرآةُ تقارن الاسمَ حرفيًّا: ‏mihrab_icons لا يقابل extensions/mihrab-icons، فتحمرّ الشجرةُ الصحيحة. [TST-04]"
   },
   {
@@ -1826,7 +1836,7 @@
     "file": "tests/static/lint_patchers.py",
     "old": "            if f == \"__init__.py\":",
     "new": "            if f == \"__init__.py\" or stem == \"core\":",
-    "expect": "❌ شجرةٌ سليمة بأيّ عمق: لا مشكلة، والاسمُ نفسُه في مجلّدين وحدتان، و`core` متداخلٌ وحدةُ موضوع، ",
+    "expect": "❌ شجرةٌ سليمة بأيّ عمق: لا مشكلة، والاسمُ نفسُه في مجلّدين وحدتان، و`core` المتداخلُ، ملفًّا كان أو مجلّدًا، موضوعٌ، ",
     "why": "أيُّ ملفٍّ اسمُه `core.py` في أيّ مجلّدٍ يُعفى كما أُعفي الإطارُ قبل تسميته `_framework`: وحدةُ موضوعٍ بهذا الاسم (‏`extensions/mihrab_icons/core.py` في الاختبار) لا تسجّل فحصًا ولا يُسأل عنها. [TST-04]"
   },
   {
@@ -1907,7 +1917,7 @@
     "old": "module is None or _framework._REGISTERED_AT.get(c[0], (None,))[0] == module",
     "new": "True",
     "expect": "❌ ‏`--module`: فحوصُ الوحدة وحدها بترتيب تسجيلها",
-    "why": "‏`--module card` يشغّل L0 كلَّه: حارسُ الوحدة يعود دقائقَ، ومُصابُها يُقتل بفحصٍ من وحدةٍ أخرى. [TST-04]"
+    "why": "‏`--module patches.manifest` يشغّل L0 كلَّه: حارسُ الوحدة يعود دقائقَ، ومُصابُها يُقتل بفحصٍ من وحدةٍ أخرى. [TST-04]"
   },
   {
     "id": "tst04-module-header-dotted",
@@ -1917,7 +1927,7 @@
     "old": "{_module_file(module)} — {len(order)}",
     "new": "{module} — {len(order)}",
     "expect": "❌ ‏`--module`: فحوصُ الوحدة وحدها بترتيب تسجيلها",
-    "why": "الرأسُ يطبع `lint_checks.card` لا مسارَ الملفّ الذي يُنقَر ويطابق ❌. [TST-04]"
+    "why": "الرأسُ يطبع `lint_checks.patches.manifest` لا مسارَ الملفّ الذي يُنقَر ويطابق ❌. [TST-04]"
   },
   {
     "id": "tst04-module-header-gone",
@@ -2057,7 +2067,7 @@
     "old": "re.sub(r\":\\d+$\", \"\", text.strip())",
     "new": "text.strip()",
     "expect": "❌ ‏`--module`: الاسمُ المنقَّط ومسارُ الملفّ سواء",
-    "why": "‏`card.py:16` بسطره كما يطبعه ❌ لا يُقبل. [TST-04]"
+    "why": "‏`tests/static/lint_checks/patches/manifest.py:16` بسطره كما يطبعه ❌ لا يُقبل. [TST-04]"
   },
   {
     "id": "tst04-module-of-near",
@@ -2097,7 +2107,7 @@
     "old": "    for head in (\"tests/static/\", \"lint_checks/\", \"lint_checks.\"):",
     "new": "    for head in ():",
     "expect": "❌ ‏`--module`: الاسمُ المنقَّط ومسارُ الملفّ سواء",
-    "why": "‏`tests/static/lint_checks/card.py` (مسارُ الملفّ بلا سطر) لا يُقبل وحدةً. [TST-04]"
+    "why": "‏`tests/static/lint_checks/patches/manifest.py` (مسارُ الملفّ بلا سطر) لا يُقبل وحدةً. [TST-04]"
   },
   {
     "id": "tst04-module-of-raw-name",

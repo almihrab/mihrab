@@ -1,12 +1,11 @@
 # -*- coding: utf-8 -*-
-"""L0-بطاقة: أزرارُ النافذة المرسومة بإطارٍ منقَّطٍ عند المرور في التباين العالي وحده — رقعةُ النواة 037 [HC-01].
+"""فحصُ رقعة النواة `patches/core/037-window-controls-hover-outline.patch` [HC-01]: أزرارُ النافذة المرسومة بإطارٍ
+منقَّطٍ عند المرور في التباين العالي وحده. اسمُ الوحدة اسمُ الميزة لا رقمُها (انظر `__init__.py`).
 
-منقولٌ من lint_patchers.py كما هو [TST-04]؛ يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد. وفحوصُ مرقِّعات القسم 3 على
-لقطة L1 (بطاقةُ شريط الأنشطة، وشريطا العنوان والحالة، وأزرارُ النافذة وأسماؤها، ومتغيّراتُ القوائم) انتقلت إلى
-مراياها تحت build/ (‏patch_activitybar_card.py وpatch_titlebar_card.py وpatch_glass_window_controls.py
-وpatch_menu_tokens.py) ومساعدِها `_patchers.py`، وقواعدُ الزجاج لحبّتَي الشريطين والأنشطة والصفوف ولوحة الأوامر
-والإشعارات إلى patches/mihrab_glass_css.py. وهذا الفحصُ ينتقل إلى lint_checks/patches/core/ تاليًا: الإطارُ
-صار `_framework.py` فلا يلتبس به lint_checks.patches.core.
+منقولٌ من card.py كما هو [TST-04]، وحُذفت تلك الوحدة إذ لم يبقَ فيها فحص (وفحوصُ مرقِّعات القسم 3 التي كانت فيها
+انتقلت إلى مراياها تحت build/). يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
+تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module patches.core.window_controls_hover_outline` (ثانية)،
+و`--where patches/core/037-window-controls-hover-outline.patch` يسرده.
 """
 import json
 import os
