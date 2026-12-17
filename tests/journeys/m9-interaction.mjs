@@ -69,7 +69,9 @@ export default async function (step, { desktop, installed }) {
   });
   await step("motion-quick", { goal: "أن تفتح مربّعَ البحث وتغلقه", expect: "تظهر القائمةُ في موضعها دفعةً واحدة" }, async s => {
     s.did("نقرُ مربّع البحث"); s.film("open", await app.film(() => app.click(".part.titlebar .command-center .command-center-center"))); await app.see(QUICK); await s.shot();
-    // الفأرةُ باقيةٌ حيث نقرت: أيظهر تلميحٌ بعد مهلته فوق القائمة؟
+    // الفأرةُ باقيةٌ حيث نقرت، وتتحرّك قليلًا كما تتحرّك اليد: أيظهر تلميحٌ بعد مهلته فوق القائمة؟
+    const [mx, my] = await app.cdp.evaluate(`(() => { const r = document.querySelector("${QUICK} .quick-input-box input").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+    for (const dx of [0, 3, 6]) { await app.cdp.cmd("Input.dispatchMouseEvent", { type: "mouseMoved", x: mx + dx, y: my }); await sleep(80); }
     await sleep(2500); await s.measure({ what: "تلميحٌ فوق مربّع البحث" }, () => app.cdp.evaluate(`[...document.querySelectorAll(".monaco-hover, .workbench-hover")].filter(e => e.getBoundingClientRect().width > 0).map(e => e.innerText.trim().slice(0, 80))`)); await s.shot();
     s.did("Escape"); s.film("close", await app.film(() => app.press("escape"))); await app.gone(QUICK);
   });
@@ -97,7 +99,9 @@ export default async function (step, { desktop, installed }) {
     s.did("فتحُ الطرفيّة"); await app.press("mod+j"); await app.see(".part.panel .xterm"); await sleep(6000);
     await s.measure({ when: "طرفيّةٌ مفتوحةٌ بلا عربيّة" }, state); await s.shot();
     const line = "مرحبا يا عالم، هذا سطرٌ عربيٌّ طويلٌ يلتفّ في الطرفيّة ".repeat(6).trim();
-    s.did("كتابةُ echo بسطرٍ عربيٍّ طويل ثمّ Enter"); await app.click(".part.panel .xterm"); await app.type(`echo "${line}"\n`);
+    s.did("كتابةُ echo بسطرٍ عربيٍّ طويل ثمّ Enter"); await app.click(".part.panel .xterm");
+    // حرفًا حرفًا: الطرفيّةُ لا تقبل النصَّ المُدرَج دفعةً (‏insertText)، بل المفاتيح.
+    await app.typeKeys(`echo "${line}"`); await app.press("enter");
     await until("ظهور الشارة", async () => (await state()).badge, 15000).catch(() => {});
     await sleep(1000); await s.measure({ when: "بعد السطر العربيّ" }, state); await s.shot();
     s.did("نقرُ الشارة"); await app.click(BADGE); await sleep(1200);
