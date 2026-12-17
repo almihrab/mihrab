@@ -61,9 +61,16 @@ export default async function (step, { desktop, installed }) {
     s.did("سحبُ حدّ الشريط 160 نقطةً نحو المحرّر"); s.film("drag", await app.film(() => app.drag([left - 1, y], [left - 161, y])));
     const after = await width(), grew = after[2] - after[0] - (right - left);
     await s.measure({ grew }); if (grew < 80) throw new Error(`لم يتّسع الشريطُ مع السحب: ${grew} نقطة`);
+    // عناوينُ بطاقات الجولات والمحرّرُ ضيّق: هل تظهر كاملة؟
+    await s.measure({ what: "عناوين بطاقات الترحيب" }, () => app.cdp.evaluate(`[...document.querySelectorAll(".gettingStartedSlideCategories .getting-started-category .category-title")].map(e => {
+      const r = e.getBoundingClientRect(), c = getComputedStyle(e);
+      return { text: e.textContent.trim(), w: Math.round(r.width), h: Math.round(r.height), sw: e.scrollWidth, cw: e.clientWidth, cut: e.scrollWidth > e.clientWidth + 1, ws: c.whiteSpace, to: c.textOverflow }; })`));
+    await s.shot();
   });
   await step("motion-quick", { goal: "أن تفتح مربّعَ البحث وتغلقه", expect: "تظهر القائمةُ في موضعها دفعةً واحدة" }, async s => {
     s.did("نقرُ مربّع البحث"); s.film("open", await app.film(() => app.click(".part.titlebar .command-center .command-center-center"))); await app.see(QUICK); await s.shot();
+    // الفأرةُ باقيةٌ حيث نقرت: أيظهر تلميحٌ بعد مهلته فوق القائمة؟
+    await sleep(2500); await s.measure({ what: "تلميحٌ فوق مربّع البحث" }, () => app.cdp.evaluate(`[...document.querySelectorAll(".monaco-hover, .workbench-hover")].filter(e => e.getBoundingClientRect().width > 0).map(e => e.innerText.trim().slice(0, 80))`)); await s.shot();
     s.did("Escape"); s.film("close", await app.film(() => app.press("escape"))); await app.gone(QUICK);
   });
   await step("motion-panel", { goal: "أن تفتح اللوحةَ السفلى وتغلقها", expect: "تظهر من الأسفل ولا تقفز صفحةُ الترحيب" }, async s => {
@@ -79,6 +86,28 @@ export default async function (step, { desktop, installed }) {
         cols: document.querySelector(".part.panel .xterm-rows")?.firstElementChild?.textContent?.length ?? null };
     })()`));
     s.film("close", await app.film(() => app.press("mod+j"))); await app.gone(".part.panel");
+  });
+  await step("terminal-arabic", { goal: "أن تطبع سطرًا عربيًّا طويلًا في الطرفيّة وتعرف لماذا ينكسر", expect: "لا شارةَ قبل العربيّة؛ بعدها شارةٌ تقول أين، ونقرُها يشرح ويعرض «كبّر الطرفيّة» و«أخفِ الشارة»، والتكبيرُ يكبّر" }, async s => {
+    const BADGE = '.part.statusbar .statusbar-item[id$="mihrab.terminalBidiBadge"]';
+    const state = () => app.cdp.evaluate(`(() => { const b = document.querySelector('${BADGE}'), r = b?.getBoundingClientRect();
+      const toasts = [...document.querySelectorAll(".notifications-toasts .notification-toast")].map(t => t.innerText.replace(/\\s+/g, " ").trim());
+      const panel = document.querySelector(".part.panel")?.getBoundingClientRect(), wb = document.querySelector(".monaco-workbench").getBoundingClientRect();
+      return { badge: b && r.width > 0 ? { text: b.innerText.trim(), x: Math.round(r.x), w: Math.round(r.width), aria: b.querySelector("a")?.getAttribute("aria-label") } : null, toasts,
+        panelShare: panel ? Math.round(panel.height / wb.height * 100) : 0 }; })()`);
+    s.did("فتحُ الطرفيّة"); await app.press("mod+j"); await app.see(".part.panel .xterm"); await sleep(6000);
+    await s.measure({ when: "طرفيّةٌ مفتوحةٌ بلا عربيّة" }, state); await s.shot();
+    const line = "مرحبا يا عالم، هذا سطرٌ عربيٌّ طويلٌ يلتفّ في الطرفيّة ".repeat(6).trim();
+    s.did("كتابةُ echo بسطرٍ عربيٍّ طويل ثمّ Enter"); await app.click(".part.panel .xterm"); await app.type(`echo "${line}"\n`);
+    await until("ظهور الشارة", async () => (await state()).badge, 15000).catch(() => {});
+    await sleep(1000); await s.measure({ when: "بعد السطر العربيّ" }, state); await s.shot();
+    s.did("نقرُ الشارة"); await app.click(BADGE); await sleep(1200);
+    await s.measure({ when: "بعد نقر الشارة" }, state); await s.shot();
+    s.did("نقرُ «وسّع اللوحة»"); await app.click(".notifications-toasts .notification-toast .monaco-button", "وسّع اللوحة"); await sleep(1500);
+    await s.measure({ when: "بعد التوسيع" }, state); await s.shot();
+    s.did("إخفاءُ اللوحة"); await app.press("mod+j"); await sleep(800);
+    s.did("لوحةُ الأوامر: كتابةُ «طرفية» بلا شدّة"); await app.press("mod+shift+p"); await app.see(QUICK); await app.type("طرفية ينكسر"); await sleep(1200);
+    await s.measure({ when: "بحثُ الأمر بلا شدّة" }, () => app.cdp.evaluate(`[...document.querySelectorAll(".quick-input-list .monaco-list-row")].slice(0, 5).map(r => r.innerText.replace(/\\s+/g, " ").trim())`)); await s.shot();
+    await app.press("escape"); await app.gone(QUICK);
   });
 
   for (const [id, title, go, field, root, done] of FIELDS) await step(`type-${id}`, { goal: `أن تكتب في حقل «${title}» نصًّا طويلًا`, expect: "يبدأ النصُّ يمينًا، ولا يدخل تحت الأيقونات مهما طال، والمؤشّرُ ظاهرٌ في آخره ثمّ في أوّله" }, async s => {
