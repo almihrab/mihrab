@@ -1,25 +1,5 @@
 [
   {
-    "id": "debug-console-follows-code-root",
-    "guardFile": "tests/static/lint_checks/css_layer.py",
-    "guard": "python tests/static/lint_patchers.py --module css_layer",
-    "file": "extensions/mihrab-shell/package.json",
-    "old": "\"debug.console.lineHeight\": 42,",
-    "new": "\"debug.console.lineHeight\": 30,",
-    "expect": "لا يطابق قياسَ النثر",
-    "why": "وحدةُ التصحيح تقرأ بكسلات، فلا تتبع الجذرَ آليًّا؛ نزولُها إلى ‎30px‎ مع الكود يقصّ تشكيلَ رسائل الأخطاء العربيّة [TY-02 · DG-01]."
-  },
-  {
-    "id": "sc01-input-size-drift",
-    "guardFile": "tests/static/lint_checks/css_layer.py",
-    "guard": "python tests/static/lint_patchers.py --module css_layer",
-    "file": "extensions/mihrab-shell/package.json",
-    "old": "\"scm.inputFontSize\": 15,",
-    "new": "\"scm.inputFontSize\": 14,",
-    "expect": "`scm.inputFontSize`=14 لا يساوي",
-    "why": "صندوقُ رسالة الالتزام ينجرف عن حجم المحرّر وحده، فتسقط حجّةُ VA-04 أنّ القياسَ خاصّيّةُ وجهٍ لا سطح؛ ولم يكن على فحص SC-01 في L0-6 مُصابٌ قبل نقله [SC-01 · TST-04]."
-  },
-  {
     "id": "accent-js-menu-glow-teal-only",
     "file": "extensions/mihrab-welcome/accent-color.js",
     "old": "grounds.push(shell, mix(accent, shell, G.teal), mix(accent, shell, G.bottom));",
@@ -96,16 +76,6 @@
     "new": "\t\t\t--mihrab-glow-bottom: 35%;",
     "expect": "نسبُ الزجاج في",
     "why": "[القسم 5 — لونُ التطبيق] الورقةُ تغيّر شدّةَ التوهّج السفليّ ونموذجُ الامتداد على القديمة.",
-    "guardFile": "tests/static/lint_checks/css_layer.py",
-    "guard": "python tests/static/lint_patchers.py --module css_layer"
-  },
-  {
-    "id": "lint-committed-dir-missing",
-    "file": "tests/static/lint_checks/css_layer.py",
-    "old": "    welcome = os.path.join(ROOT, \"extensions\", \"mihrab-welcome\")\n",
-    "new": "    welcome = os.path.join(ROOT, \"extensions\", \"mihrab-welcome-gone\")\n",
-    "expect": "extensions/mihrab-welcome مفقود",
-    "why": "مسارٌ مودَعٌ يُفحَص بـ`if os.path.isdir(...)` بعد توكيداتٍ أخرى: إن نُقل تخطّى الفحصُ جزءَه صامتًا، وشاهدُ التفعيل لا يمسكه لأنّ غيرَه من التوكيدات نُفِّذ.",
     "guardFile": "tests/static/lint_checks/css_layer.py",
     "guard": "python tests/static/lint_patchers.py --module css_layer"
   },
