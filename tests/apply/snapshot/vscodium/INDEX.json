@@ -207,6 +207,7 @@
   "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts",
   "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStartedDetailsRenderer.ts",
   "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStartedService.ts",
+  "src/vs/workbench/contrib/welcomeGettingStarted/browser/media/gettingStarted.css",
   "src/vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent.ts",
   "src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts",
   "src/vs/workbench/contrib/workspace/browser/workspaceTrustEditor.ts",

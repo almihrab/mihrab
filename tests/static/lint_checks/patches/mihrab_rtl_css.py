@@ -232,6 +232,37 @@ def _dialog_close_at_end():
     assert not missing, f"لا عقدَ [RTL-9] في UPSTREAM_CONTRACTS على {' · '.join(missing)} — لو غيّره المنبعُ بقيت القاعدةُ بلا معنى"
 
 
+# ── [RTL-12] عنوانُ بطاقة الجولة يلتفّ ولا يُقصّ (القسم 55).
+_WT_SEL = ('.monaco-workbench[dir="rtl"] .part.editor > .content .gettingStartedContainer'
+           ' .gettingStartedSlideCategories .category-title')
+_WT_WANT = {"white-space": "normal", "text-overflow": "clip", "min-width": "0"}
+_WT_UPSTREAM = [("media/gettingStarted.css", "\ttext-align: left;\n\tdisplay: inline-block;\n\toverflow: hidden;\n\ttext-overflow: ellipsis;\n\twhite-space: nowrap;")]
+
+
+def _welcome_title_errors(css):
+    rules, errs = _rules(css), []
+    got = [d for s, d, ctx in rules if s == _WT_SEL and not ctx and "white-space" in d]
+    if got != [_WT_WANT]:
+        errs.append(f"«{_WT_SEL}» = {got} لا [{_WT_WANT}]")
+    for s, d, ctx in rules:
+        if re.search(r"\.category-title(?![\w-])", s) and d.get("white-space", "normal") not in ("normal", "") and "[dir" in s:
+            errs.append(f"قاعدةٌ يمينيّةٌ تعيد القصَّ ({d['white-space']}): «{s}»")
+    return errs
+
+
+@check("عنوانُ بطاقة الجولة يلتفّ ولا يُقصّ من وسطه [RTL-12]",
+       subject="patches/mihrab-rtl.css", reads=["patches/manifest.py"])
+def _welcome_title_wraps():
+    css = _read(os.path.join(ROOT, M.CSS_PATCH))
+    errs = _welcome_title_errors(css)
+    assert not errs, f"{M.CSS_PATCH}، القسم 55 [RTL-12]: " + " · ".join(errs)
+    for what, extra in (("تعيد السطرَ الواحد", _WT_SEL + " { white-space: nowrap; }"),
+                        ("تعيدها داخل @media", f"@media print {{ {_WT_SEL} {{ white-space: nowrap; }} }}")):
+        assert _welcome_title_errors(css + "\n" + extra + "\n"), f"الفحصُ لا يرى قاعدةً {what} [RTL-12]"
+    missing = _unpinned("[RTL-12]", _WT_UPSTREAM)
+    assert not missing, f"لا عقدَ [RTL-12] في UPSTREAM_CONTRACTS على {' · '.join(missing)} — لو كفّ المنبعُ عن القصّ بقيت القاعدةُ بلا معنى"
+
+
 # ‏منقولان من css_layer.py [TST-04]: قصرُ الورقة على RTL، وانعكاسُ محرّر الدمج المقبول.
 @check("mihrab-rtl.css: أقواس متوازنة وكلّ قاعدة مقصورة على [dir=rtl]",
        subject="patches/mihrab-rtl.css", reads=["patches/manifest.py"])

@@ -873,6 +873,15 @@ UPSTREAM_CONTRACTS += [
      "kind === TsServerProcessKind.Diagnostics) {\n\t\t\targs.push('--disableAutomaticTypingAcquisition');",
      "تنزيلُ الأنواع: الإطفاءُ يبلغ tsserver"),
 ]
+# ── عنوانُ بطاقة الجولة يلتفّ في القشرة اليمينيّة [RTL-12] (القسم 55): القاعدةُ تُبطل قصَّ المنبع؛ فلو كفّ عنه أو نقله
+# إلى عنصرٍ آخر بقيت تُبطل ما لم يعد، أو عاد القصُّ من حيث لا تراه.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/workbench/contrib/welcomeGettingStarted/browser/media/gettingStarted.css",
+     ".gettingStartedSlideCategories .category-title {\n\tmargin: 4px 0 4px;\n\tfont-size: var(--vscode-bodyFontSize);\n"
+     "\tfont-weight: var(--vscode-fontWeight-semiBold);\n\ttext-align: left;\n\tdisplay: inline-block;\n\toverflow: hidden;\n"
+     "\ttext-overflow: ellipsis;\n\twhite-space: nowrap;",
+     "عنوانُ بطاقة الجولة يُقصّ في سطرٍ واحد [RTL-12]"),
+]
 # ‏يقرؤه L0 (‏_type_acquisition_default) من اللقطة: تعريفُ المفتاحين ونطاقُهما؛ ليس ملفَّ عقد.
 REFERENCE_FILES.append("extensions/typescript-language-features/package.json")
 REFERENCE_FILES += sorted({rel for rel, _n, _w in UPSTREAM_CONTRACTS} - set(REFERENCE_FILES))

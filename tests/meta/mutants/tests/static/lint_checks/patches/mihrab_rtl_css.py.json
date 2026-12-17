@@ -20,6 +20,16 @@
     "why": "[RTL-7] مؤشّرُ الكتابة يختفي في حقول البحث."
   },
   {
+    "id": "rtl12-contract-unpinned",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "\"عنوانُ بطاقة الجولة يُقصّ في سطرٍ واحد [RTL-12]\"",
+    "new": "\"عنوانُ بطاقة الجولة يُقصّ في سطرٍ واحد\"",
+    "expect": "لا عقدَ [RTL-12]",
+    "why": "[RTL-12] عقدُ المنبع على قصّ العنوان يسقط ويبقى الحارسُ أخضر."
+  },
+  {
     "id": "rtl6-contract-dropped",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
@@ -128,6 +138,26 @@
     "new": ".monaco-workbench[dir=\"rtl\"] .part.titlebar .window-controls-container:not(:has(> .window-icon)) {\n\tdisplay: none;\n}\n/* ── 50.",
     "expect": "عرضَ حاوية الإشارات",
     "why": "[MAC-01] نفيُ «فيها أزرارٌ مرسومة» هو حاويةُ ماك نفسُها: إخفاؤها يعيد العطب."
+  },
+  {
+    "id": "rtl12-title-minwidth-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\twhite-space: normal;\n\ttext-overflow: clip;\n\tmin-width: 0;\n}",
+    "new": "\twhite-space: normal;\n\ttext-overflow: clip;\n}",
+    "expect": "RTL-12",
+    "why": "[RTL-12] العنوانُ يأبى أن يضيق في صفّ البطاقة فيفيض."
+  },
+  {
+    "id": "rtl12-title-nowrap-back",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\twhite-space: normal;\n\ttext-overflow: clip;\n\tmin-width: 0;\n}",
+    "new": "\twhite-space: nowrap;\n\ttext-overflow: clip;\n\tmin-width: 0;\n}",
+    "expect": "RTL-12",
+    "why": "[RTL-12] عنوانُ البطاقة يُقصّ من وسطه ثانية."
   },
   {
     "id": "rtl6-arrow-under-theme-class",

@@ -1352,3 +1352,15 @@ html[dir="rtl"] .monaco-dialog-box:not(.align-vertical) > .dialog-buttons-row > 
 	margin-left: 0;
 	margin-right: 67px;
 }
+
+/* ── 55. عنوانُ بطاقة الجولة يلتفّ ولا يُقصّ [RTL-12]. المنبعُ (‏gettingStarted.css) يقصّه بنقاطٍ في سطرٍ واحد
+   (‏`white-space: nowrap; text-overflow: ellipsis`)، والقصُّ **بصريٌّ** عند الحافّة اليسرى. فإذا ضاق المحرّر (الشريطُ
+   الجانبيّ مفتوح: عمودُ البطاقات نحو ‎190‎ نقطة) سقط من الجملة العربيّة طرفُها الأيسر، وفيه أوّلُ المقطع اللاتينيّ:
+   «جئتَ من VS Code؟ …» صارت «جئتَ من Code ...» — كلمةٌ ساقطةٌ من وسط الجملة (رحلةُ التفاعل). والبطاقتان اثنتان
+   والعمودُ طويلٌ فارغ: سطرٌ ثانٍ لا يكلّف شيئًا، وعنوانٌ ناقصٌ يكذب. والمحدِّدُ سلسلةُ المنبع كاملةً و`[dir="rtl"]`
+   كالقسم الذي يحاذيه، وإلّا خسر الخصوصيّة. ── */
+.monaco-workbench[dir="rtl"] .part.editor > .content .gettingStartedContainer .gettingStartedSlideCategories .category-title {
+	white-space: normal;
+	text-overflow: clip;
+	min-width: 0;
+}
