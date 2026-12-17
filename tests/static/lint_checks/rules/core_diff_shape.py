@@ -10,7 +10,7 @@
 import glob
 import os
 
-from lint_checks.core import M, ROOT, check
+from lint_checks._framework import M, ROOT, check
 
 PATTERN = "patches/core/*.patch"
 

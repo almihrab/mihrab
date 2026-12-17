@@ -7,7 +7,7 @@
 import json
 import os
 
-from lint_checks.core import ROOT, _read, check
+from lint_checks._framework import ROOT, _read, check
 
 
 @check("سمة أيقونات محراب: JSON صالح، خرائط مجلّد/عامّ، SVG موجود، مُعرّف افتراضيّ",

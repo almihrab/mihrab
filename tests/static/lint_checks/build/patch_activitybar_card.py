@@ -13,7 +13,7 @@ import sys
 
 from lint_checks._css import _glass_theme_classes
 from lint_checks._patchers import _diff_lines, _load_build_module
-from lint_checks.core import ROOT, _read, check
+from lint_checks._framework import ROOT, _read, check
 
 
 @check("بطاقةُ شريط الأنشطة: المُرقِّعُ (بعد رقعة الفجوة) يبوّب الالتصاقَ بسمتَي محراب في المواضع الثمانية ولا يمسّ غيرها",

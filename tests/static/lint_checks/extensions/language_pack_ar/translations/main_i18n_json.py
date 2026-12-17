@@ -12,7 +12,7 @@ import json
 import os
 import re
 
-from lint_checks.core import ROOT, _read, _upstream, check
+from lint_checks._framework import ROOT, _read, _upstream, check
 
 _PACK = "extensions/language-pack-ar/translations/main.i18n.json"
 _PRODUCT = "product-overrides/product.json"

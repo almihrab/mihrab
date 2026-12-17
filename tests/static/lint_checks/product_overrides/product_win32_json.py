@@ -8,7 +8,7 @@ import json
 import os
 import re
 
-from lint_checks.core import ROOT, _urls_mod, check
+from lint_checks._framework import ROOT, _urls_mod, check
 
 
 # ───────── [UPD-02b] المحدِّث في ويندوز وحدَه: وجهتاه رمزا urls.json لا عنوانان ─────────

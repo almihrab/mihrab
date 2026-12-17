@@ -8,7 +8,7 @@
 """
 import os
 
-from lint_checks.core import BUILD, check
+from lint_checks._framework import BUILD, check
 
 
 # ───────── L0-2ب: قائمة الجولات المُسقَطة (لا تبتلع محتوى الوصول) ─────────

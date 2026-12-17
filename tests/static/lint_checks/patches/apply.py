@@ -16,7 +16,7 @@ import shutil
 import tempfile
 
 from lint_checks._apply import _Fake, _GIT_ISOLATED, _apply_mod, _diff_repo, _env, _git, _rmtree
-from lint_checks.core import check
+from lint_checks._framework import check
 
 
 @check("المنفِّذ (patches/apply.py): ترتيبٌ، وتوقّفٌ عند الغياب والفشل، و--3way احتياطًا، وتخطٍّ مُعلَن في dev [L3-03]",

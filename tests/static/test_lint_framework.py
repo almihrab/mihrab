@@ -4,7 +4,7 @@
 ‏`patched(ROOT=…)` هو الطريقُ الوحيد لاختبارٍ يبدّل اسمًا مشتركًا: الاسمُ نسخةٌ في كلّ وحدة، فالإسنادُ
 المباشر يترك الدالّةَ المنقولة على الجذر الحقيقيّ ويخضرّ الاختبار بلا قياس. فيُقاس هنا:
 
-  - يبدّل في نقطة الدخول و`core` ووحدةِ الموضوع معًا، وثابتًا تُعرِّفه وحدةُ موضوع، ويُفرغ ذاكرةَ urls.py؛
+  - يبدّل في نقطة الدخول و`_framework` ووحدةِ الموضوع معًا، وثابتًا تُعرِّفه وحدةُ موضوع، ويُفرغ ذاكرةَ urls.py؛
   - ويعيد كلَّ شيء: بعد الكتلة، وبعد استثناء، وفي وحدةٍ استُوردت داخلها، وما بُدِّل قبل اسمٍ مرفوض؛
   - بالمصدر لا بالهويّة: وحدةٌ تُعرِّف الاسمَ نفسَه أو تحمل `False` نفسَه لنفسها لا تُمسّ؛
   - ويرفض اسمًا لا وجود له، ونسخةً انجرفت عن مُعرِّفها (أُسنِدت مباشرةً).
@@ -46,7 +46,7 @@ def load(name, path):
 
 
 lp = load("_lint_patchers", ENTRY)
-core, product = sys.modules["lint_checks.core"], sys.modules["lint_checks.product_overrides.product_json"]
+_framework, product = sys.modules["lint_checks._framework"], sys.modules["lint_checks.product_overrides.product_json"]
 # ‏يُحسب قبل أيّ تبديل: حالةٌ لا تُعيد `ROOT` لا تُسقط ما بعدها بمسارٍ غائب.
 ANCHORS = os.path.join(lp.ROOT, "tests", "meta", "mutant_anchors.py")
 SPEC_PY = os.path.join(lp.ROOT, "tests", "meta", "mutants_spec.py")
@@ -82,31 +82,31 @@ def fake_module(tmp, name, source):
 
 
 def main():
-    real, real_req, real_must = core.ROOT, core.REQUIRE_UPSTREAM, product.MUST_DECLARE_URLS
+    real, real_req, real_must = _framework.ROOT, _framework.REQUIRE_UPSTREAM, product.MUST_DECLARE_URLS
     cases = Cases()
     with tempfile.TemporaryDirectory() as tmp:
         fresh = os.path.join(tmp, "جذر")  # ‏جذرٌ لا `.upstream` فيه ولا urls.py
         os.makedirs(fresh)
         own = fake_module(tmp, "lint_checks._own_case", "ROOT = 'لي'\nREQUIRE_UPSTREAM = False\n")
-        core._urls_mod()  # ‏مخزونٌ قبل الكتلة: يجب أن يُفرَغ فيها ويعود بعدها
-        cached = core._URLS_MOD
+        _framework._urls_mod()  # ‏مخزونٌ قبل الكتلة: يجب أن يُفرَغ فيها ويعود بعدها
+        cached = _framework._URLS_MOD
         try:
             with lp.patched(ROOT=fresh, REQUIRE_UPSTREAM=True):
-                cases.append(("يبدّل ROOT في نقطة الدخول وcore ووحدةِ الموضوع معًا",
-                              lp.ROOT == core.ROOT == product.ROOT == fresh))
-                cases.append(("ودالّةُ core تقرأ المبدَّل (‏`_upstream` تحت الجذر المؤقّت)",
-                              raises(lambda: core._upstream("patches", "x"), "والمنبعُ مطلوب")))
-                cases.append(("ويُفرغ ذاكرةَ urls.py فتُقرأ من الجذر المبدَّل", core._URLS_MOD is None))
+                cases.append(("يبدّل ROOT في نقطة الدخول والإطار ووحدةِ الموضوع معًا",
+                              lp.ROOT == _framework.ROOT == product.ROOT == fresh))
+                cases.append(("ودالّةُ الإطار تقرأ المبدَّل (‏`_upstream` تحت الجذر المؤقّت)",
+                              raises(lambda: _framework._upstream("patches", "x"), "والمنبعُ مطلوب")))
+                cases.append(("ويُفرغ ذاكرةَ urls.py فتُقرأ من الجذر المبدَّل", _framework._URLS_MOD is None))
                 cases.append(("لا يمسّ وحدةً تُعرِّف ROOT وتحمل False لنفسها (المصدرُ لا الهويّة)",
                               own.ROOT == "لي" and own.REQUIRE_UPSTREAM is False))
-                late = fake_module(tmp, "lint_checks._late_case", "from lint_checks.core import ROOT\n")
+                late = fake_module(tmp, "lint_checks._late_case", "from lint_checks._framework import ROOT\n")
                 cases.append(("وحدةٌ تُستورَد داخل الكتلة تأخذ المبدَّل", late.ROOT == fresh))
         finally:
             del sys.modules["lint_checks._own_case"]
         cases.append(("يعيد الأسماءَ بعد الكتلة إلى أصلها",
-                      lp.ROOT == core.ROOT == product.ROOT == real
-                      and core.REQUIRE_UPSTREAM is lp.REQUIRE_UPSTREAM is real_req))
-        cases.append(("ويعيد ذاكرةَ urls.py كما كانت", core._URLS_MOD is cached))
+                      lp.ROOT == _framework.ROOT == product.ROOT == real
+                      and _framework.REQUIRE_UPSTREAM is lp.REQUIRE_UPSTREAM is real_req))
+        cases.append(("ويعيد ذاكرةَ urls.py كما كانت", _framework._URLS_MOD is cached))
         cases.append(("ويعيد الوحدةَ التي استُوردت داخل الكتلة", late.ROOT == real))
         cases.append(("ولا يمسّ الوحدةَ التي تُعرِّف ROOT لنفسها بعد الكتلة", own.ROOT == "لي"))
         del sys.modules["lint_checks._late_case"]
@@ -116,7 +116,7 @@ def main():
                 raise KeyError("x")
         except KeyError:
             pass
-        cases.append(("ويعيدها ولو رُمي استثناءٌ داخل الكتلة", core.ROOT == product.ROOT == real))
+        cases.append(("ويعيدها ولو رُمي استثناءٌ داخل الكتلة", _framework.ROOT == product.ROOT == real))
 
         with lp.patched(MUST_DECLARE_URLS={}):
             in_product = product.MUST_DECLARE_URLS == {}
@@ -125,7 +125,7 @@ def main():
 
         cases.append(("يرفض اسمًا لا وجود له (لا تبديلَ لا يفعل شيئًا)",
                       raises(lambda: lp.patched(ROOT=fresh, R00T=fresh).__enter__(), "R00T")))
-        cases.append(("وما بُدِّل قبل الاسم المرفوض يعود", core.ROOT == product.ROOT == lp.ROOT == real))
+        cases.append(("وما بُدِّل قبل الاسم المرفوض يعود", _framework.ROOT == product.ROOT == lp.ROOT == real))
 
         product.ROOT = "".join(list(real))  # ‏مساوٍ لا هو: نسخةٌ أُسنِدت مباشرةً
         try:
@@ -136,7 +136,7 @@ def main():
 
     shared = lp._shared_names()
     forms = {
-        "lp.ROOT = t": 1, "core.ROOT = t": 1, "L.ROOT = t": 1, "lp.core.ROOT = t": 1,
+        "lp.ROOT = t": 1, "_framework.ROOT = t": 1, "L.ROOT = t": 1, "lp._framework.ROOT = t": 1,
         "(lp.ROOT, lp.BUILD) = a": 2, "lp.ROOT, x = a": 1, "[lp.ROOT] = a": 1, "lp.ROOT: str = t": 1,
         "lp.BUILD //= t": 1, "lp.ROOT **= t": 1, "vars(lp)['ROOT'] = t": 1, "lp.__dict__['ROOT'] = t": 1,
         "setattr(lp, 'ROOT', t)": 1, "setattr(lp, name, t)": 1, "del lp.ROOT": 1,
@@ -153,7 +153,7 @@ def main():
         # ‏دالّةٌ خاصّةٌ تُستبدل، ونصٌّ يُعرَب شيفرةً، ومسارٌ نصّيٌّ إلى اسمٍ مشترك.
         "lp._json_valid = f": 1, "lp._product = f": 1, "p = 'x=1; lp.ROOT = 2'": 1,
         "p = 'if 1: lp.ROOT = 2'": 1, "p = '(lp.ROOT, lp.BUILD) = 1, 2'": 2,
-        "mock.patch('lint_checks.core.ROOT', v)": 1,
+        "mock.patch('lint_checks._framework.ROOT', v)": 1,
         "for lp.ROOT in a: pass": 1, "with c() as lp.ROOT: pass": 1, "with c() as (x, lp.BUILD): pass": 1,
         "for x in a: pass": 0, "with c() as x: pass": 0,
         "x = [0 for lp.ROOT in a]": 1, "x = {y for y in a}": 0,
@@ -478,14 +478,14 @@ def main():
 
         # ‏مساعدٌ (`_*.py`) يسجّل فحصًا: يحمرّ الفحصُ الموصول.
         fake_module(tmp, "lint_checks._helper_case",
-                    "from lint_checks.core import check\n\n\n@check('فحصُ مساعد')\ndef f():\n    pass\n")
+                    "from lint_checks._framework import check\n\n\n@check('فحصُ مساعد')\ndef f():\n    pass\n")
         try:
             cases.append(("مساعدٌ يسجّل فحصًا يحمرّ (لا يكتشفه `_discover`)",
                           raises(lp._lint_checks_wired, "يسجّل فحوصًا")))
         finally:
             del sys.modules["lint_checks._helper_case"]
             lp._checks[:] = [c for c in lp._checks if c[0] != "فحصُ مساعد"]
-            core._REGISTERED_AT.pop("فحصُ مساعد", None)
+            _framework._REGISTERED_AT.pop("فحصُ مساعد", None)
 
         # ‏مالكٌ في مجلّدٍ فرعيّ يستورده غيرُه بمساره المنقَّط: `patched` يبدّل الاثنين.
         nest = os.path.join(tmp, "nest")
@@ -501,13 +501,13 @@ def main():
             del sys.modules["lint_checks.build._nest_owner"], sys.modules["lint_checks._nest_user"]
 
     cases.append(("‏`_LINT_PATH` يلتقط الاسمَ من مسارٍ نصّيٍّ بأيّ عمق، لا جزءًا من وسطه",
-                  lp._LINT_PATH.findall("'lint_checks.build.patch_x.ROOT' 'lint_checks.core.ROOT'") == ["ROOT", "ROOT"]
+                  lp._LINT_PATH.findall("'lint_checks.build.patch_x.ROOT' 'lint_checks._framework.ROOT'") == ["ROOT", "ROOT"]
                   and bool(lp._patch_assignments("mock.patch('lint_checks.extensions.mihrab_icons.icon_theme.ROOT', 1)\n",
                                                  {"ROOT"}))))
 
     # ‏شجرةُ lint_checks مرآةٌ للمستودع بأيّ عمق (‏`_lint_tree`)، على شجرةٍ ومستودعٍ مؤقّتين.
     doc = '"""وثيقة."""\n'
-    base = {"__init__.py": doc, "core.py": "", "a.py": "", "_h.py": "",
+    base = {"__init__.py": doc, "_framework.py": "", "a.py": "", "_h.py": "",
             "build/__init__.py": doc, "build/patch_x.py": "", "build/_local.py": "",
             "extensions/__init__.py": doc, "extensions/mihrab_icons/__init__.py": doc,
             "extensions/mihrab_icons/icon_theme.py": "", "extensions/mihrab_icons/core.py": "",
@@ -545,9 +545,9 @@ def main():
                                    "lint_checks.extensions.mihrab_icons.icon_theme",
                                    "lint_checks.extensions.mihrab_icons.core",
                                    "lint_checks.github.workflows"} <= set(topics)
-                  and helpers == ["lint_checks._h", "lint_checks._lib.deep.x", "lint_checks._lib.shared",
+                  and helpers == ["lint_checks._framework", "lint_checks._h", "lint_checks._lib.deep.x", "lint_checks._lib.shared",
                                   "lint_checks.build._local"]
-                  and "lint_checks.core" not in topics))
+                  and "lint_checks._framework" not in topics))
     cases.append(("مجلّدُ القواعد ‏`rules/` في الجذر لا مقابلَ له في المستودع فلا يحمرّ، ووحداتُه تُكتشَف كسائر الوحدات",
                   tree({"rules/__init__.py": doc, "rules/r.py": ""})[2] == ""
                   and "lint_checks.rules.r" in tree({"rules/__init__.py": doc, "rules/r.py": ""})[0]))
@@ -622,7 +622,7 @@ def main():
              "lint_checks/.my-dir/ يبدأ بنقطة فلا يُكتشَف ما تحته — سمِّه my_dir/"),
             ("مجلّدٌ يبدأ بنقطةٍ تحته ‎.PY‎ وحده", {".h/x.PY": ""}, (), (), "lint_checks/.h/ يبدأ بنقطة"),
             ("ملفٌّ بامتداد ‎.PY‎", {"build/patch_y.PY": ""}, (), (), "فلا يُكتشَف — سمِّه patch_y.py"),
-            ("مساعدٌ في أعلاه ‎@check‎", {"_reg.py": "from lint_checks.core import check\n\n\n"
+            ("مساعدٌ في أعلاه ‎@check‎", {"_reg.py": "from lint_checks._framework import check\n\n\n"
                                                               "@check('x')\ndef f():\n    pass\n"}, (), (),
              "lint_checks/_reg.py مساعدٌ (اسمُه أو اسمُ مجلّده يبدأ بـ_) يسجّل فحوصًا"),
             ("مساعدٌ يسجّل بـ`check(...)(دالّة)`", {"_call.py": "check('x')(print)\n"}, (), (), "lint_checks/_call.py مساعدٌ (اسمُه أو اسمُ مجلّده يبدأ بـ_) يسجّل فحوصًا"),
@@ -661,14 +661,14 @@ def main():
     def imports(src, entry=True):
         return lp._import_problems(ast.parse(src), pkgs, entry)
     cases.append(("نقطةُ الدخول تستورد الإطارَ وأسماءً من الوحدات والمساعدات: لا مشكلة",
-                  imports("from lint_checks import core\nfrom lint_checks.build.patch_x import NAME\n"
+                  imports("from lint_checks import _framework\nfrom lint_checks.build.patch_x import NAME\n"
                           "from lint_checks._h import H\n") == []))
     for what, src, entry, needle in (
             ("سطرُ `import` لوحدةٍ في نقطة الدخول", "import lint_checks.build.patch_x\n", True, "تُكتشَف وحدَها"),
             ("‏`import lint_checks` مجرَّدًا", "import lint_checks\n", True, "حزمةٌ لا وحدة: احذفه"),
             ("‏`import` لحزمةٍ فرعيّة يقول «احذفه» واستيرادَ الأسماء من وحداتها", "import lint_checks.build\n", True,
              "حزمةٌ لا وحدة: احذفه، واستورد الأسماءَ من وحداتها"),
-            ("‏`import lint_checks.core` يقول ما يُستورَد منه", "import lint_checks.core\n", True,
+            ("‏`import lint_checks._framework` يقول ما يُستورَد منه", "import lint_checks._framework\n", True,
              "الإطارُ لا يُكتشَف: استورد منه ما تستعمله"),
             ("‏`from <حزمة> import <وحدة>` في نقطة الدخول يقول إنّ الوحداتِ تُكتشَف", "from lint_checks.build import patch_x\n", True,
              "ولتسجيل فحوصها احذفه: تُكتشَف وحدَها"),
@@ -677,7 +677,7 @@ def main():
             ("‏`import` داخل دالّةٍ في نقطة الدخول", "def f():\n    import lint_checks.a\n", True, "تُكتشَف وحدَها"),
             ("نقطةُ الدخول تستورد وحدةً بـ`from <حزمة> import <وحدة>`", "from lint_checks.build import patch_x\n", True,
              "‏`from lint_checks.build.patch_x import NAME`"),
-            ("‏`from lint_checks import <وحدة>` غيرِ core", "from lint_checks import a\n", True, "لا هي"),
+            ("‏`from lint_checks import <وحدة>` غيرِ الإطار", "from lint_checks import a\n", True, "لا هي"),
             ("وحدةٌ تستورد وحدةً بـ`import`", "import lint_checks.a\n", False,
              "استورد من الوحدة أسماءها (‏`from lint_checks.a import NAME`) لا هي"),
             ("وحدةٌ تستورد وحدةً من حزمة", "from lint_checks.build import patch_x\n", False, "لا هي")):
@@ -692,10 +692,10 @@ def main():
                   any("حزمةٌ لا وحدة: احذفه" in p for p in imports("from lint_checks import build\n"))
                   and not any("ولتسجيل" in p or "لا هي" in p for p in imports("from lint_checks import build\n"))))
 
-    # ‏‎_discover‎: يستورد وحداتِ الموضوع بترتيب أسمائها، لا المساعدَ ولا `core` ولا ما ليس اسمُه معرِّفًا.
+    # ‏‎_discover‎: يستورد وحداتِ الموضوع بترتيب أسمائها، لا المساعدَ ولا الإطارَ `_framework` ولا ما ليس اسمُه معرِّفًا.
     with tempfile.TemporaryDirectory() as t:
         pkg = os.path.join(t, "lint_checks")
-        for rel, body in {"__init__.py": doc, "core.py": "", "z.py": "", "b.py": "", "a.py": "", "_h.py": "",
+        for rel, body in {"__init__.py": doc, "_framework.py": "", "z.py": "", "b.py": "", "a.py": "", "_h.py": "",
                           "build/__init__.py": doc, "build/patch_x.py": "", "x-y.py": "", "class.py": "",
                           "a.b.py": ""}.items():
             p = os.path.join(pkg, *rel.split("/"))
@@ -710,20 +710,20 @@ def main():
                   and {"lint_checks.x-y", "lint_checks.class", "lint_checks.a.b"} <= set(got)
                   and "lint_checks._h" not in got))
     cases.append(("‏`_discover()` يُنادى في نقطة الدخول: فحوصُ كلِّ وحدةٍ في الشجرة مسجَّلة",
-                  {core._REGISTERED_AT[n][0] for n, _ in lp._checks} >= set(lp._lint_tree(
+                  {_framework._REGISTERED_AT[n][0] for n, _ in lp._checks} >= set(lp._lint_tree(
                       os.path.join(lp.HERE, "lint_checks"), lp.ROOT)[0])))
 
     # ‏موضعُ الفحص في سطر ‎❌‎ وفي `--where`: ملفُّ تسجيله بأيّ عمق، لا نقطةُ الدخول.
     icon = next(n for n, _ in lp._checks
-                if core._REGISTERED_AT[n][0] == "lint_checks.extensions.mihrab_icons.icon_theme")
+                if _framework._REGISTERED_AT[n][0] == "lint_checks.extensions.mihrab_icons.icon_theme")
     icon_at = "tests/static/lint_checks/extensions/mihrab_icons/icon_theme.py:"
-    entry_check = next(n for n, _ in lp._checks if core._REGISTERED_AT[n][0] == lp.__name__)
+    entry_check = next(n for n, _ in lp._checks if _framework._REGISTERED_AT[n][0] == lp.__name__)
     cases.append(("موضعُ الفحص ملفُّ تسجيله من الجذر بشرطةٍ مائلة: وحدةٌ متداخلة، ونقطةُ الدخول",
                   lp._check_at(icon).startswith(icon_at)
                   and lp._check_at(entry_check).startswith("tests/static/lint_patchers.py:")))
-    with mock.patch.dict(core._DECLARED, {icon: ("ext/a.json", ("ext/b.json", "ext/icons"), None)}):
+    with mock.patch.dict(_framework._DECLARED, {icon: ("ext/a.json", ("ext/b.json", "ext/icons"), None)}):
         fail = lp._fail_lines(icon, AssertionError("سبب")).split("\n")
-    with mock.patch.dict(core._DECLARED, {icon: (None, ("x/r.json",), "site/*.md")}):
+    with mock.patch.dict(_framework._DECLARED, {icon: (None, ("x/r.json",), "site/*.md")}):
         fail_pat = lp._fail_lines(icon, AssertionError("سبب")).split("\n")
     cases.append(("سطرُ ‎❌‎: الاسمُ، ثمّ الموضعُ وحدَه على سطره، ثمّ ما صرّح سطرًا لكلّ دورٍ يبدأ بالمسار، ثمّ الخطأ",
                   len(fail) == 5 and fail[0] == f"  ❌ {icon}" and fail[1].strip().startswith("← " + icon_at)
@@ -733,7 +733,7 @@ def main():
                   and fail_pat[3].strip() == "site/*.md  (النمط)"))
     plain = lp._fail_lines(entry_check, AssertionError("سبب")).split("\n")
     cases.append(("وفحصٌ لم يصرّح بما يحرسه: ثلاثةُ سطور، بلا سطرِ تصريحٍ فارغ",
-                  entry_check not in core._DECLARED and len(plain) == 3 and plain[2].strip() == "AssertionError: سبب"))
+                  entry_check not in _framework._DECLARED and len(plain) == 3 and plain[2].strip() == "AssertionError: سبب"))
 
     def where(needle, root=None):
         out, err = io.StringIO(), io.StringIO()
@@ -775,8 +775,8 @@ def main():
         saved = list(lp._checks)
         lp._checks[:] = [(n, None) for n in decl]
         try:
-            with mock.patch.dict(core._DECLARED, {n: d for n, d in decl.items() if d}, clear=True), \
-                    mock.patch.dict(core._REGISTERED_AT, {n: (lp.__name__, i) for i, n in enumerate(decl, 1)}):
+            with mock.patch.dict(_framework._DECLARED, {n: d for n, d in decl.items() if d}, clear=True), \
+                    mock.patch.dict(_framework._REGISTERED_AT, {n: (lp.__name__, i) for i, n in enumerate(decl, 1)}):
                 return where(needle, fx_root)
         finally:
             lp._checks[:] = saved
@@ -858,9 +858,9 @@ def main():
     fx_tmp.cleanup()
     stored, saved = None, list(lp._checks)
     try:
-        with mock.patch.dict(core._DECLARED, clear=True), mock.patch.dict(core._REGISTERED_AT):
-            core.check("قاعدةٌ بنمطٍ وحده", pattern="a/*.md")(lambda: None)
-            stored = core._DECLARED.get("قاعدةٌ بنمطٍ وحده")
+        with mock.patch.dict(_framework._DECLARED, clear=True), mock.patch.dict(_framework._REGISTERED_AT):
+            _framework.check("قاعدةٌ بنمطٍ وحده", pattern="a/*.md")(lambda: None)
+            stored = _framework._DECLARED.get("قاعدةٌ بنمطٍ وحده")
     finally:
         lp._checks[:] = saved
     cases.append(("تصريحٌ بنمطٍ وحده، بلا موضوعٍ ولا مراجع، يُحفَظ عند التسجيل", stored == (None, (), "a/*.md")))
@@ -878,7 +878,7 @@ def main():
                   and lp._where_key(".github\\workflows/" + "." * 2) == "github/workflows/" + "." * 2))
     def where_bare(needle):
         """‏`--where` كأنّ فحصًا لم يصرّح بشيء: ما يبقى حين لا يطابق المسارَ تصريح."""
-        with mock.patch.dict(core._DECLARED, clear=True):
+        with mock.patch.dict(_framework._DECLARED, clear=True):
             return where(needle)
     rc_mirror, lines_mirror, _e = where_bare("extensions/mihrab-icons")
     cases.append(("‏`--where` بمسارٍ فيه شرطةٌ قصيرة (‏`mihrab-icons`) يجد فحوصَ مجلّد المرآة (‏mihrab_icons) بلا تصريح",
@@ -896,7 +896,7 @@ def main():
     cases.append(("‏`--where`: الفحوصُ القريبة خمسةٌ وحدها، وما يذكر مجلّدَ المسار أوّلًا، والباقي بعددِه",
                   len(shown) == lp.NEAR_SHOWN and "غيرُها: --where manifest" in err_near
                   and "assets/branding" in lp._where_key(shown[0])))
-    _r, _l, err_in = where_bare("tests/static/lint_checks/core.py")
+    _r, _l, err_in = where_bare("tests/static/lint_checks/_framework.py")
     _r, _l, err_short = where_bare("extensions/mihrab-icons/icons/ab.svg")
     cases.append(("‏`--where`: لا فحوصَ قريبةً لمسارٍ مرفوض، ولا لاسمٍ أقصرَ من ثلاثة أحرف",
                   "فحوصٌ قريبة" not in err_in and "لا موضعَ يُقترح" in err_in
@@ -907,7 +907,7 @@ def main():
                   and "ويكتشفه L0 وحدَه بلا سطرِ استيراد" in err_new and "import lint_checks" not in err_new))
     with tempfile.TemporaryDirectory() as t:
         for rel in ("build/patch_x.py", "build/build.sh", "build/lib/urls.py", "extensions/mihrab-icons/icons/x.svg",
-                    ".github/workflows/ci.yml", "site/index.html", "tests/static/lint_checks/core.py",
+                    ".github/workflows/ci.yml", "site/index.html", "tests/static/lint_checks/_framework.py",
                     "docs/اقتراحات المصدر/README.md", "dup/a-b/x", "dup/a_b/x", "build/patch-y.v2.py",
                     "build/class.py", "class/x.txt", "build/media/x.png", ".gitignore", "build/7z.sh",
                     "build/twin.json", "build/twin-json", "site/_meta.json", "build/lib/__init__.py"):
@@ -916,8 +916,8 @@ def main():
         home = {p: lp._where_home(p, t) for p in (
             "build/patch_x.py", "build\\patch_x.py", "BUILD/patch_x.py", "build/build.sh", "build", "build/lib/urls.py",
             "extensions/mihrab-icons/icons/x.svg", ".GITHUB/workflows", "site/index.html",
-            "bulid/x.py", "build/patch_x.py/y", "tests/static/lint_checks/core.py", "///",
-            "tests/static/lint-checks/core.py", "docs/اقتراحات المصدر/README.md", "dup/a_b",
+            "bulid/x.py", "build/patch_x.py/y", "tests/static/lint_checks/_framework.py", "///",
+            "tests/static/lint-checks/_framework.py", "docs/اقتراحات المصدر/README.md", "dup/a_b",
             "build/nope.py", "./build/patch_x.py", "build/class.py", "build/patch-y.v2.py",
             "class/x.txt", "build/media/x.png", "build/" + "." * 2 + "/build/patch_x.py", ".gitignore",
             "build/7z.sh", "build/twin.json", "site/_meta.json", "build/lib/__init__.py")}
@@ -966,9 +966,9 @@ def main():
                   and "«twin.json» ملتبس: يقابل فحصَه twin_json.py ومعه twin-json" in home["build/twin.json"][1]))
     cases.append(("موضعُ الفحص الجديد: لا يُقترح لمسارٍ غيرِ موجود، ولا تحت ملفّ، ولا داخل lint_checks/، ولا لنصٍّ فارغ",
                   home["bulid/x.py"][0] is None and "غيرُ موجودٍ في المستودع" in home["bulid/x.py"][1]
-                  and home["build/patch_x.py/y"][0] is None and home["tests/static/lint_checks/core.py"][0] is None
-                  and "داخل lint_checks/" in home["tests/static/lint_checks/core.py"][1]
-                  and home["tests/static/lint-checks/core.py"][0] is None
+                  and home["build/patch_x.py/y"][0] is None and home["tests/static/lint_checks/_framework.py"][0] is None
+                  and "داخل lint_checks/" in home["tests/static/lint_checks/_framework.py"][1]
+                  and home["tests/static/lint-checks/_framework.py"][0] is None
                   and home["dup/a_b"][0] is None and "ملتبس" in home["dup/a_b"][1]
                   and home["build/nope.py"][1] == "«nope.py» غيرُ موجودٍ في المستودع تحت build/"
                   and home["///"] == (None, "مسارٌ فارغ", None)))
@@ -1032,9 +1032,9 @@ def main():
     cases.append(("سطرُ مشكلةِ التصريح يبدأ بموضع تسجيل الفحص فيُنقَر إليه",
                   len(at_line) == 1 and at_line[0].startswith(icon_at)))
     cases.append(("التصريحُ الحقيقيّ سليم، وفيه تصريحُ كلِّ فحصٍ في وحدات lint_checks",
-                  lp._declaration_problems(core._DECLARED, lp.ROOT) == []
-                  and {n for n, (m, _l) in core._REGISTERED_AT.items() if str(m).startswith("lint_checks.")}
-                  <= set(core._DECLARED)))
+                  lp._declaration_problems(_framework._DECLARED, lp.ROOT) == []
+                  and {n for n, (m, _l) in _framework._REGISTERED_AT.items() if str(m).startswith("lint_checks.")}
+                  <= set(_framework._DECLARED)))
 
     # ‏موضعُ الفحص بتصريحه (‏`_placement_problems`): ‏subject= في المرآة، وpattern= في rules/ وحدَها.
     def placed(mod, subject=None, reads=(), pattern=None):
@@ -1054,34 +1054,34 @@ def main():
         got = placed(*args)
         cases.append((f"الموضعُ يحمرّ: {what}", got.startswith(needle) if needle.endswith("«ف»") else needle in got))
     # ‏الفحصُ نفسُه (‏`_checks_declared`) يحمرّ بما يقوله `_placement_problems`، وبشاهدَيه.
-    with mock.patch.dict(core._REGISTERED_AT, {"فحصٌ بلا تصريح": ("lint_checks.zz", 3)}):
+    with mock.patch.dict(_framework._REGISTERED_AT, {"فحصٌ بلا تصريح": ("lint_checks.zz", 3)}):
         red_undeclared = raises(lp._checks_declared, "lint_checks.zz:3  «فحصٌ بلا تصريح»: لا يصرّح بالملفّ")
-    no_rules = {n: ("lint_checks.zz", 1) for n, (m, _l) in core._REGISTERED_AT.items()
+    no_rules = {n: ("lint_checks.zz", 1) for n, (m, _l) in _framework._REGISTERED_AT.items()
                 if str(m).startswith("lint_checks.rules.")}
-    with mock.patch.dict(core._REGISTERED_AT, no_rules), mock.patch.dict(core._DECLARED, {n: ("build/a.py", (), None)
+    with mock.patch.dict(_framework._REGISTERED_AT, no_rules), mock.patch.dict(_framework._DECLARED, {n: ("build/a.py", (), None)
                                                                                          for n in no_rules}):
         red_no_rules = raises(lp._checks_declared, "لا قاعدةَ في tests/static/lint_checks/rules/")
     # ‏وشاهدُ العدد: فحوصُ كلِّ الوحدات إلّا قاعدةً واحدةً تُنسَب إلى نقطة الدخول، فتبقى وحدةٌ واحدة.
-    keep = next((m for m, _l in core._REGISTERED_AT.values() if str(m).startswith("lint_checks.rules.")), None)
-    few = {n: ("lint_patchers", 1) for n, (m, _l) in core._REGISTERED_AT.items()
+    keep = next((m for m, _l in _framework._REGISTERED_AT.values() if str(m).startswith("lint_checks.rules.")), None)
+    few = {n: ("lint_patchers", 1) for n, (m, _l) in _framework._REGISTERED_AT.items()
            if str(m).startswith("lint_checks.") and m != keep}
-    with mock.patch.dict(core._REGISTERED_AT, few):
+    with mock.patch.dict(_framework._REGISTERED_AT, few):
         red_few = keep is not None and raises(lp._checks_declared, "وحداتٍ فقط تسجّل فحوصًا")
     cases.append(("‏`_checks_declared` يحمرّ على فحصٍ بلا تصريح، وبلا قاعدةٍ في rules/، وبوحداتٍ قليلة (شاهداه)",
                   red_undeclared and red_no_rules and red_few))
     cases.append(("كلُّ فحصٍ حقيقيٍّ في وحدات lint_checks مصرَّحٌ في موضعه، وفي rules/ قاعدةٌ واحدةٌ على الأقلّ",
-                  lp._placement_problems(core._REGISTERED_AT, core._DECLARED) == []
-                  and any(str(m).startswith("lint_checks.rules.") for m, _l in core._REGISTERED_AT.values())))
+                  lp._placement_problems(_framework._REGISTERED_AT, _framework._DECLARED) == []
+                  and any(str(m).startswith("lint_checks.rules.") for m, _l in _framework._REGISTERED_AT.values())))
     cases.append(("‏`reads` نصٌّ واحدٌ أو None لا قائمة يحمرّ عند التسجيل",
-                  raises(lambda: core.check("فحصُ نصٍّ واحد", subject="build/a.py", reads="build/b.py"), "قائمةُ مسارات")
-                  and raises(lambda: core.check("فحصُ مراجعَ بلا قائمة", subject="build/a.py", reads=None),
+                  raises(lambda: _framework.check("فحصُ نصٍّ واحد", subject="build/a.py", reads="build/b.py"), "قائمةُ مسارات")
+                  and raises(lambda: _framework.check("فحصُ مراجعَ بلا قائمة", subject="build/a.py", reads=None),
                              "قائمةُ مسارات")
-                  and raises(lambda: core.check("فحصُ مرجعٍ ليس نصًّا", subject="build/a.py", reads=[None]),
+                  and raises(lambda: _framework.check("فحصُ مرجعٍ ليس نصًّا", subject="build/a.py", reads=[None]),
                              "قائمةُ مساراتٍ نصّيّة")))
     cases.append(("موضوعٌ أو نمطٌ ليس نصًّا، أو نصٌّ فارغ، يحمرّ عند التسجيل لا يسقط بصمت",
-                  raises(lambda: core.check("فحصُ موضوعٍ قائمة", subject=["build/a.py"]), "مسارٌ واحدٌ نصّيّ")
-                  and raises(lambda: core.check("فحصُ موضوعٍ فارغ", subject=""), "مسارٌ واحدٌ نصّيّ")
-                  and raises(lambda: core.check("فحصُ نمطٍ فارغ", pattern=""), "مسارٌ واحدٌ نصّيّ")))
+                  raises(lambda: _framework.check("فحصُ موضوعٍ قائمة", subject=["build/a.py"]), "مسارٌ واحدٌ نصّيّ")
+                  and raises(lambda: _framework.check("فحصُ موضوعٍ فارغ", subject=""), "مسارٌ واحدٌ نصّيّ")
+                  and raises(lambda: _framework.check("فحصُ نمطٍ فارغ", pattern=""), "مسارٌ واحدٌ نصّيّ")))
     g1, g2, gq, gt = (lp._glob_re(x) for x in ("build/*.py", "build/**/*.py", "a?b", "build/**"))
     cases.append(("نمطُ ‏`pattern=`: ‏`*` و‏`?` لا يعبران `/`، و‏`**/` صفرُ مجلّداتٍ أو أكثر، و‏`**` في آخره ما تحته كلُّه",
                   g1.fullmatch("build/a.py") and not g1.fullmatch("build/lib/c.py")
@@ -1179,9 +1179,9 @@ def main():
     cases.append(("الوسائط: علامتا الاتّجاه المنسوختان مع نصٍّ من رسالةٍ عربيّة تُنزعان",
                   lp._cli(["--shuffle", "3\u200e"]) == ("main", 3) and lp._cli(["\u200f--shuffle", "4"]) == ("main", 4)))
     cases.append(("‏`--require-upstream` بعلامة اتّجاهٍ يقرؤه الإطارُ كما يقبله ‏`_cli`، وتقرؤه البيئةُ وحدها",
-                  core._require_upstream(["\u200e--require-upstream"], {}) is True
-                  and core._require_upstream([], {"MIHRAB_REQUIRE_UPSTREAM": "1"}) is True
-                  and core._require_upstream(["--shuffle"], {}) is False))
+                  _framework._require_upstream(["\u200e--require-upstream"], {}) is True
+                  and _framework._require_upstream([], {"MIHRAB_REQUIRE_UPSTREAM": "1"}) is True
+                  and _framework._require_upstream(["--shuffle"], {}) is False))
 
     # ‏‎--module‎: فحوصُ وحدةٍ واحدة بترتيبها أو مخلوطةً، والخلاصةُ عددُها، ولا حكمَ على إعفاءٍ عن فحصٍ لم يُشغَّل.
     saved = list(lp._checks)
@@ -1215,7 +1215,7 @@ def main():
             return real_isdir(p) or (real_isdir(d) and any(e.lower() == n.lower() and real_isdir(os.path.join(d, e))
                                                            for e in os.listdir(d)))
         try:
-            with mock.patch.dict(core._REGISTERED_AT, reg), mock.patch.object(lp, "REQUIRE_UPSTREAM", False), \
+            with mock.patch.dict(_framework._REGISTERED_AT, reg), mock.patch.object(lp, "REQUIRE_UPSTREAM", False), \
                     mock.patch.dict(lp.ASSERT_FREE_WAIVERS, {"فحصٌ زائلٌ معفًى": "x"}), \
                     mock.patch.object(lp, "_upstream_skips", ["تخطٍّ سُجّل في الاستيراد"]):
                 for key, args in (("a", (None, "lint_checks.fx_a")), ("a3", (3, "lint_checks.fx_a")), ("full", (None, None))):
@@ -1230,7 +1230,7 @@ def main():
                     "tests\\static\\lint_checks\\fx_a.py", "./tests/static/lint_checks/fx_a.py",
                     os.path.join(lp.ROOT, "tests", "static", "lint_checks", "fx_a.py"), "fx-a", "fx_b",
                     "fx_c", "tests/static/lint_checks/fx_sub/fx_c.py", "fx_sub", "fxa", "D:/x/y.py",
-                    "core", "lint_patchers", "", "   ", "fx_d", "lint_checks", "tests/static/lint_checks",
+                    "_framework", "lint_patchers", "", "   ", "fx_d", "lint_checks", "tests/static/lint_checks",
                     "tests/static/lint_checks/")}
                 of_new = lp._module_of("class", mod_root)
                 of_util = lp._module_of("_fx_util", mod_root)
@@ -1281,10 +1281,10 @@ def main():
                   of["fx_c"] == ("lint_checks.fx_sub.fx_c", None)
                   and of["tests/static/lint_checks/fx_sub/fx_c.py"] == ("lint_checks.fx_sub.fx_c", None)
                   and of["fx_sub"][0] is None and "مجلّدُ وحدات" in of["fx_sub"][1] and "  fx_sub.fx_c" in of["fx_sub"][1]))
-    cases.append(("‏`--module`: وحدةٌ مجهولةٌ تقترح الأقربَ بنصّ المستخدم وتسرد الوحدات، وcore بلا فحوص، ونقطةُ الدخول بلا ‏`--module`",
+    cases.append(("‏`--module`: وحدةٌ مجهولةٌ تقترح الأقربَ بنصّ المستخدم وتسرد الوحدات، والإطارُ بلا فحوص، ونقطةُ الدخول بلا ‏`--module`",
                   of["fxa"][0] is None and "أتقصد: fx_a" in of["fxa"][1] and "  fx_b" in of["fxa"][1]
                   and of["D:/x/y.py"][0] is None and "«D:/x/y.py»" in of["D:/x/y.py"][1]
-                  and of["core"][0] is None and "لا يسجّل فحوصًا" in of["core"][1]
+                  and of["_framework"][0] is None and "لا يسجّل فحوصًا" in of["_framework"][1]
                   and of["lint_patchers"][0] is None and "بلا --module" in of["lint_patchers"][1]))
     cases.append(("‏`--module`: آخرُ جزءٍ لوحداتٍ عدّة يسردها ليُكتب مسارُها، لا «لا وحدة»",
                   of["fx_d"][0] is None and "وحداتٍ عدّة" in of["fx_d"][1] and "  fx_sub.fx_d" in of["fx_d"][1]
@@ -1302,8 +1302,8 @@ def main():
     cases.append(("‏`--module`: وحدةُ موضوعٍ محمَّلةٌ لم تسجّل فحصًا يُقال لها @check، لا «إطارٌ أو مساعد»",
                   of_dead[0] is None and "لم تسجّل فحصًا: أضِف إليها @check" in of_dead[1]
                   and "إطارٌ أو مساعد" not in of_dead[1] and "\n  python tests/static/lint_patchers.py" in of_dead[1]))
-    cases.append(("‏`--module core`: «إطارٌ أو مساعد»، لا «أضِف @check»",
-                  of["core"][0] is None and "إطارٌ أو مساعد" in of["core"][1] and "أضِف" not in of["core"][1]))
+    cases.append(("‏`--module _framework`: «إطارٌ أو مساعد»، لا «أضِف @check»",
+                  of["_framework"][0] is None and "إطارٌ أو مساعد" in of["_framework"][1] and "أضِف" not in of["_framework"][1]))
     cases.append(("‏`--module`: مجلّدٌ لا وحدةَ تحته سجّلت فحصًا يُقال عنه ذلك، لا «لم تسجّل فحصًا: أضِف @check»",
                   of_dir[0] is None and "مجلّدٌ في lint_checks/ لا وحدةَ تحته" in of_dir[1]
                   and "@check" not in of_dir[1] and "\n  python tests/static/lint_patchers.py" in of_dir[1]))
@@ -1404,7 +1404,7 @@ def main():
                   raises(lambda: load("_lint_patchers_again", ENTRY), "محمَّلةٌ مرّتين")))
     # ‏ويبقى الأوّلُ مسجَّلًا: ‏`patched` المستدعى من وحدة موضوع يبدّل في فضاء نقطة الدخول التي تجري فحوصُها.
     cases.append(("بعد التحميل الثاني تبقى نقطةُ الدخول الأولى ما يراه `patched`",
-                  [s is vars(lp) for m, s, _ in core._lint_spaces() if m == "lint_patchers"] == [True]))
+                  [s is vars(lp) for m, s, _ in _framework._lint_spaces() if m == "lint_patchers"] == [True]))
 
     bad = sum(not ok for _, ok in cases)
     if miss:

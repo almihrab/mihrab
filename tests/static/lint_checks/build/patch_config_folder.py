@@ -8,7 +8,7 @@ import os
 import re
 import sys
 
-from lint_checks.core import BUILD, M, ROOT, _read, check
+from lint_checks._framework import BUILD, M, ROOT, _read, check
 
 
 @check("مجلّد الإعدادات: الرقعة موصولة فعلًا (خطوةٌ في الخطّة + وحدتا TS حيث يجدهما المرقِّع)",

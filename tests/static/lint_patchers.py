@@ -39,21 +39,21 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.dont_write_bytecode = True
 sys.path.insert(0, HERE)
 # ‏إطارُ الفحص المشترك في وحدته [TST-04]. الأسماءُ هنا نسخٌ منه: يبدّلها اختبارٌ بـ`patched(...)` لا بإسناد.
-from lint_checks import core  # noqa: E402,F401
-from lint_checks.core import (  # noqa: E402
+from lint_checks import _framework  # noqa: E402,F401
+from lint_checks._framework import (  # noqa: E402
     BUILD, B, M, REQUIRE_UPSTREAM, ROOT, _bash, _checks, _lint_spaces, _product, _read, _top_names, _upstream,
     _upstream_skips, _urls_mod, check)
-# ‏و`patched` في core لتستعمله وحداتُ الموضوع أيضًا؛ تُعيد نقطةُ الدخول تصديرَه للاختبارات (‏`lp.patched`).
-from lint_checks.core import patched  # noqa: E402,F401
+# ‏و`patched` في `_framework` لتستعمله وحداتُ الموضوع أيضًا؛ تُعيد نقطةُ الدخول تصديرَه للاختبارات (‏`lp.patched`).
+from lint_checks._framework import patched  # noqa: E402,F401
 
-# ‏الحزمةُ تُخزَّن في العمليّة باسمها (‏`sys.modules["lint_checks.core"]`): نقطةُ دخولٍ من نسخة عملٍ أخرى
+# ‏الحزمةُ تُخزَّن في العمليّة باسمها (‏`sys.modules["lint_checks._framework"]`): نقطةُ دخولٍ من نسخة عملٍ أخرى
 # تُحمَّل في العمليّة نفسِها كانت ستقيس بإطار الأولى وجذرِها بلا كلمة.
-if os.path.normcase(os.path.dirname(os.path.abspath(core.__file__))) != os.path.normcase(
+if os.path.normcase(os.path.dirname(os.path.abspath(_framework.__file__))) != os.path.normcase(
         os.path.join(HERE, "lint_checks")):
-    raise ImportError(f"lint_checks محمَّلةٌ من {os.path.dirname(core.__file__)} لا من {HERE} — "
+    raise ImportError(f"lint_checks محمَّلةٌ من {os.path.dirname(_framework.__file__)} لا من {HERE} — "
                       "نسختا عملٍ في عمليّةٍ واحدة [TST-04]")
 # ‏بلا إسنادٍ من `__file__`: ‏[TST-02] يعدّ المُسنَدَ منه أصلَ مسار.
-core._register_entry(globals(), __file__)
+_framework._register_entry(globals(), __file__)
 
 
 # أوامرُ المنبع المسموحُ استدعاؤها من روابط `command:` في خطوات الجولة. تُسرَد بالاسم
@@ -9559,7 +9559,7 @@ CLIMB_ALLOWED = {
         "استيرادٌ ثابتٌ في موضعٍ واحد: نقلُ المجلّد يُسقطه عند التحميل بصوت، في journal.test.mjs قبل أيّ رحلة",
     ("tests/journeys/harness.mjs", 'export { BUSY_REASON, portBusy } from "../runtime/ports.mjs"'):
         "استيرادٌ ثابتٌ في موضعٍ واحد: نقلُ المجلّد يُسقطه عند التحميل بصوت، في journal.test.mjs قبل أيّ رحلة",
-    ("tests/static/lint_checks/core.py", "os.path.dirname(os.path.dirname(os.path.realpath(git)))"):
+    ("tests/static/lint_checks/_framework.py", "os.path.dirname(os.path.dirname(os.path.realpath(git)))"):
         "يصعد من git.exe المثبَّت إلى جذر Git لإيجاد bash.exe، لا داخل المستودع",
 }
 
@@ -9881,7 +9881,7 @@ def _shared_names():
     return names
 
 
-# ‏مسارُ اسمٍ مشتركٍ نصًّا: ‏`mock.patch("lint_checks.core.ROOT", …)` يبدّل نسخةَ core وحدها.
+# ‏مسارُ اسمٍ مشتركٍ نصًّا: ‏`mock.patch("lint_checks._framework.ROOT", …)` يبدّل نسخةَ `_framework` وحدها.
 # ‏وبأيّ عمق (‏`"lint_checks.build.patch_x.NAME"`): الاسمُ آخرُ جزء، لا ثاني جزءٍ بعد الحزمة.
 _LINT_PATH = re.compile(r"\blint_checks(?:\.\w+)*\.(\w+)\b")
 
@@ -9889,7 +9889,7 @@ _LINT_PATH = re.compile(r"\blint_checks(?:\.\w+)*\.(\w+)\b")
 def _patch_assignments(text, shared):
     """⇒ [(السطر، الوصف)] لكلّ إسنادٍ أو حذفٍ لاسمٍ مشترك على **أيّ** وحدة في شيفرة اختبار: هدفُ إسنادٍ
     (‏`=`، و`+=` وأخواتها، والموسوم، والصفوف والقوائم، ومتغيّرُ `for` و`with … as`)، و`del`، و`vars(x)[…]`/`x.__dict__[…]`، ونداءُ
-    إسنادٍ بالنصّ أو بالكلمة (‏`_SETTER_CALLS`)، ومسارٌ نصّيٌّ إليه (‏`"lint_checks.core.ROOT"`)؛ و`setattr`
+    إسنادٍ بالنصّ أو بالكلمة (‏`_SETTER_CALLS`)، ومسارٌ نصّيٌّ إليه (‏`"lint_checks._framework.ROOT"`)؛ و`setattr`
     و`delattr` باسمٍ متغيّرٍ يحمرّ لأنّه لا يُتحقَّق منه. وكلُّ نصٍّ يُعرَب شيفرةً ويُقرأ بالقواعد نفسها
     (مسبارُ ‏test_policy_links شيفرةٌ في نصّ، وقد يكون فيها `x=1; lp.ROOT = 2`)، وما لا يُعرَب (قالبٌ فيه
     ‏`%r`) يُقرأ أسطرًا يسارُها أهدافُ إسنادٍ وحدها. ولا تُقرأ سلاسلُ التوثيق ولا التعليق."""
@@ -10079,7 +10079,7 @@ def _lint_tree(pkg, root):
                 continue
             files.append(os.path.join(d, f))
             stem = f[:-3]
-            if f == "__init__.py" or (not parts and stem == "core"):
+            if f == "__init__.py":
                 continue
             if not stem.isidentifier() or keyword.iskeyword(stem):
                 problems.append(f"اسمُ وحدةٍ ليس معرِّفًا في بايثون: {shown}/{f}")
@@ -10118,7 +10118,7 @@ def _lint_tree(pkg, root):
 def _registers_at_top(path):
     """هل يسجّل الملفُّ فحصًا عند استيراده؟ ‏`@check(...)` على دالّةٍ أو صنف، أو `check(...)(دالّة)`، في أعلاه أو في
     كتلةٍ تُنفَّذ معه (‏`if`، `with`، `try`، جسمُ صنف). ‏`check(...)` وحده لا يسجّل (يعيد المزخرِف)، ومصنعٌ يسجّل
-    داخل دالّةٍ يناديها غيرُه لا يُعَدّ: يُنسَب فحصُه إلى من ناداه (‏`core._REGISTERED_AT`)."""
+    داخل دالّةٍ يناديها غيرُه لا يُعَدّ: يُنسَب فحصُه إلى من ناداه (‏`_framework._REGISTERED_AT`)."""
     try:
         with open(path, encoding="utf-8-sig") as fh:
             tree = ast.parse(fh.read())
@@ -10144,7 +10144,7 @@ def _registers_at_top(path):
 def _import_problems(tree, packages, entry):
     """⇒ مشكلاتُ أسلوب الاستيراد في ملفّ. الوحداتُ يستوردها `_discover` وحدَه، فلا سطرَ `import lint_checks.…`
     في نقطة الدخول ولا في وحدة: سطرٌ كهذا قائمةٌ ثانيةٌ بجانب الشجرة تنجرف عنها. ولا أحدَ يستورد وحدةً بـ`from
-    <حزمة> import <وحدة>` إلّا ‏`from lint_checks import core`: يُستورَد من الوحدة أسماؤها (‏`from lint_checks.a.b
+    <حزمة> import <وحدة>` إلّا ‏`from lint_checks import _framework`: يُستورَد من الوحدة أسماؤها (‏`from lint_checks.a.b
     import NAME`) لا هي، وإلّا لم يرَ `patched` حاملَ الاسم."""
     problems = []
     for node in ast.walk(tree):
@@ -10152,9 +10152,9 @@ def _import_problems(tree, packages, entry):
             problems += [f"{node.lineno}: ‏`import {a.name}` — "
                          + (f"حزمةٌ لا وحدة: احذفه، واستورد الأسماءَ من وحداتها (‏`from {a.name}.<وحدة> import NAME`)"
                             if a.name in packages else
-                            f"{'الإطارُ' if a.name == 'lint_checks.core' else 'مساعدٌ'} لا يُكتشَف: استورد منه ما "
+                            f"{'الإطارُ' if a.name == 'lint_checks._framework' else 'مساعدٌ'} لا يُكتشَف: استورد منه ما "
                             f"تستعمله (‏`from {a.name} import NAME`)"
-                            if _is_helper(a.name) or a.name == "lint_checks.core" else
+                            if _is_helper(a.name) else
                             f"الوحداتُ تُكتشَف وحدَها (‏`_discover`) فاحذفه، وإن احتجت منها اسمًا فـ‏`from {a.name} "
                             "import NAME`" if entry else
                             f"استورد من الوحدة أسماءها (‏`from {a.name} import NAME`) لا هي")
@@ -10166,7 +10166,7 @@ def _import_problems(tree, packages, entry):
                             f"يُستورَد من الوحدة أسماؤها (‏`from {node.module}.{a.name} import NAME`) لا هي"
                             + ("؛ ولتسجيل فحوصها احذفه: تُكتشَف وحدَها"
                                if entry and not _is_helper(f"{node.module}.{a.name}") else ""))
-                         for a in node.names if not (node.module == "lint_checks" and a.name == "core")]
+                         for a in node.names if not (node.module == "lint_checks" and a.name == "_framework")]
     return problems
 
 
@@ -10175,9 +10175,9 @@ def _lint_checks_wired():
     """تقسيمُ هذا الملفّ يفتح عطوبًا صامتة:
 
     - **وحدةُ موضوعٍ لا تسجّل شيئًا** (فحوصُها معلَّقة، أو لم يُنادَ `_discover`): فحوصُها لا تُشغَّل وL0 أخضرُ
-      بفحوصٍ أقلّ. فكلُّ ملفٍّ في شجرة `lint_checks/` بأيّ عمقٍ سوى `core` يسجّل فحصًا، ويستورده `_discover`
-      وحدَه؛ والمساعدُ المشترك بلا فحوصٍ يبدأ أحدُ أجزاء اسمه بشرطةٍ سفليّة (‏`_helpers.py`، `_lib/`) فلا
-      يُكتشَف، وتستورده وحداتُ الموضوع، ونقطةُ الدخول ما دام فيها قسمٌ يستعمله.
+      بفحوصٍ أقلّ. فكلُّ ملفٍّ في شجرة `lint_checks/` بأيّ عمقٍ سوى المساعدات (ومنها الإطارُ `_framework`)
+      يسجّل فحصًا، ويستورده `_discover` وحدَه؛ والمساعدُ المشترك بلا فحوصٍ يبدأ أحدُ أجزاء اسمه بشرطةٍ سفليّة
+      (‏`_helpers.py`، `_lib/`) فلا يُكتشَف، وتستورده وحداتُ الموضوع، ونقطةُ الدخول ما دام فيها قسمٌ يستعمله.
     - **شجرةٌ تنجرف عن المستودع** (‏`_lint_tree`): مجلّدٌ لا يقابله مجلّدٌ في المستودع، أو بلا `__init__.py`
       أو بشيفرةٍ فيه، أو اسمٌ ليس معرِّفًا، أو مجلّدٌ بلا وحدة موضوع، أو رابطٌ رمزيّ، أو مقابلٌ ملتبس، أو
       وحدةٌ وحزمةٌ بالاسم نفسه، أو وحدةٌ في `FILE_MIRRORED` بلا ملفٍّ باسمها، أو وحدةٌ لا تُكتشَف
@@ -10185,9 +10185,9 @@ def _lint_checks_wired():
     - **قائمةٌ ثانيةٌ بجانب الشجرة** (‏`_import_problems`): سطرُ `import lint_checks.…` في نقطة الدخول أو في
       وحدة، أو `from lint_checks.build import patch_x`. الشجرةُ هي القائمة، وترتيبُ الفحوص لا يُحرَس:
       ‏`--shuffle` في CI يُثبت أنّ فحصًا لا يعتمد على ما قبله.
-    - **استيرادٌ من الحزمة نسبيٌّ أو باسمٍ مستعار** (‏`from .core import ROOT`، `import ROOT as R`):
+    - **استيرادٌ من الحزمة نسبيٌّ أو باسمٍ مستعار** (‏`from ._framework import ROOT`، `import ROOT as R`):
       ‏`patched` يعرف حاملي الاسم من استيرادهم إيّاه بنصّه، فلا يراهما ويتركهما على الجذر الحقيقيّ.
-    - **إسنادٌ مباشرٌ لاسمٍ مشترك** في اختبار (‏`lp.ROOT = tmp`، `core.ROOT = …`، `mock.patch.object(lp,
+    - **إسنادٌ مباشرٌ لاسمٍ مشترك** في اختبار (‏`lp.ROOT = tmp`، `_framework.ROOT = …`، `mock.patch.object(lp,
       "ROOT", …)`): يبدّل نسخةً واحدة والدالّةُ المنقولة تقرأ نسختَها، فيقيس الاختبارُ غيرَ المقصود ويخضرّ.
       فالمشتركُ (‏`_shared_names`) يُبدَّل بـ`patched(...)` وحده، أيًّا كان اسمُ الوحدة في الاختبار. ويُقرأ
       ما يذكر `lint_patchers` أو `lint_checks` نصًّا: اختبارٌ يبني المسارَ تركيبًا لا يُرى.
@@ -10196,7 +10196,7 @@ def _lint_checks_wired():
       نسختين فيرفض التبديل.
     - **تبديلٌ بـ`globals()` داخل فحص** (‏`globals()["_contrast"] = …`): يبدّل نسخةَ وحدته وحدَها، فقارئٌ
       للاسم في وحدةٍ أخرى يقيس الحقيقيَّ. فلا `globals()` في وحدات `lint_checks/` ولا في نقطة الدخول إلّا وسيطًا
-      لـ`core._register_entry`: الفحصُ يبدّل بـ`patched(...)`."""
+      لـ`_framework._register_entry`: الفحصُ يبدّل بـ`patched(...)`."""
     pkg = os.path.join(HERE, "lint_checks")
     mods, _helpers, packages, files, problems = _lint_tree(pkg, ROOT)
     assert mods, "لا وحدةَ موضوعٍ في lint_checks/ — الحارسُ لا يرى شيئًا [TST-04]"
@@ -10205,7 +10205,7 @@ def _lint_checks_wired():
     assert not problems, "شجرةُ lint_checks/: " + " ؛ ".join(problems) + " [TST-04]"
     # ‏الوحدةُ التي سجّلت الفحصَ بنداء `check(...)` فيها، لا التي عرَّفت دالّتَه: فحصٌ يُسجَّل بدالّةٍ من
     # مساعدٍ أو مصنع يُنسَب إلى موضع تسجيله.
-    registered = {core._REGISTERED_AT[n][0] for n, _ in _checks}
+    registered = {_framework._REGISTERED_AT[n][0] for n, _ in _checks}
     dead = [m for m in mods if m not in registered]
     assert not dead, ("وحدةٌ في lint_checks/ لا تسجّل فحصًا: " + "، ".join(dead)
                       + " — أضِف إليها @check، أو سمِّها _… إن كانت مساعدًا (وإن ماتت الوحداتُ كلُّها أو أكثرُها "
@@ -10237,7 +10237,7 @@ def _lint_checks_wired():
                           f"{'، '.join(both)} — "
                           "التعريفُ يحجب المستورَدَ عن دوالّ الوحدة كلِّها [TST-04]")
         tree = ast.parse(_read(path))
-        # ‏ونقطةُ الدخول تمرّره إلى `core._register_entry` وحدَه: تسجيلُ فضائها لا تبديلٌ فيه.
+        # ‏ونقطةُ الدخول تمرّره إلى `_framework._register_entry` وحدَه: تسجيلُ فضائها لا تبديلٌ فيه.
         ok = {id(arg) for node in ast.walk(tree) if path == __file__ and isinstance(node, ast.Call)
               and isinstance(node.func, ast.Attribute) and node.func.attr == "_register_entry" for arg in node.args}
         for node in ast.walk(tree):
@@ -10423,7 +10423,7 @@ def _pattern_files(root, pattern):
 
 def _shape(p):
     """سببُ رفض صيغة المسار، أو None: من جذر المستودع، بشرطةٍ مائلة، بلا مسافةٍ حوله، ولا `./` ولا شرطةٍ في آخره."""
-    if not isinstance(p, str) or not p:   # ‏دفاعيّ: ‏`core.check` يرفض ذلك عند التسجيل
+    if not isinstance(p, str) or not p:   # ‏دفاعيّ: ‏`_framework.check` يرفض ذلك عند التسجيل
         return "ليس نصًّا"
     if p != p.strip():
         return "فيه مسافةٌ في أوّله أو آخره"
@@ -10496,10 +10496,10 @@ def _declaration_problems(declared, root):
 
 @check("تصريحاتُ الفحوص بما تحرسه صحيحة: مساراتٌ موجودةٌ بحالة أحرفها، والموضوعُ ملفٌّ بلا نمط، والنمطُ يطابق ملفّين [TST-04]")
 def _declarations_valid():
-    probs = _declaration_problems(core._DECLARED, ROOT)
+    probs = _declaration_problems(_framework._DECLARED, ROOT)
     assert not probs, "تصريحاتٌ لا تقابل المستودع:\n    " + "\n    ".join(probs)
     # ‏شاهدٌ موجب: بلا تصريحٍ واحد لا يقيس الفحصُ شيئًا.
-    assert core._DECLARED, "لا فحصَ يصرّح بما يحرسه — ‏`--where` لا يجد إلّا بالاسم"
+    assert _framework._DECLARED, "لا فحصَ يصرّح بما يحرسه — ‏`--where` لا يجد إلّا بالاسم"
 
 
 def _placement_problems(registered, declared):
@@ -10516,7 +10516,7 @@ def _placement_problems(registered, declared):
         if not str(mod).startswith("lint_checks."):
             continue
         subject, _reads, pattern = declared.get(name, (None, (), None))
-        at = _check_at(name) if core._REGISTERED_AT.get(name) == (mod, line) else f"{mod}:{line}"
+        at = _check_at(name) if _framework._REGISTERED_AT.get(name) == (mod, line) else f"{mod}:{line}"
         rule = mod.startswith(f"lint_checks.{RULES}.")
         if rule and not pattern:
             why = (f"في tests/static/lint_checks/{RULES}/ بلا pattern= — القاعدةُ شرطٌ على كلّ ملفٍّ يطابق نمطَها: "
@@ -10535,10 +10535,10 @@ def _placement_problems(registered, declared):
 
 @check("كلُّ فحصٍ في وحدات lint_checks يصرّح بما يحرسه: subject= خارج rules/، وpattern= في rules/ وحدَها [TST-04]")
 def _checks_declared():
-    probs = _placement_problems(core._REGISTERED_AT, core._DECLARED)
+    probs = _placement_problems(_framework._REGISTERED_AT, _framework._DECLARED)
     assert not probs, "فحوصٌ بلا تصريحٍ أو في غير موضعه:\n    " + "\n    ".join(probs)
     # ‏شاهدٌ موجب: القواعدُ تُكتشَف، وفحوصُ الوحدات تُرى — بلاهما لا يقيس الفحصُ شيئًا.
-    mods = {m for m, _ in core._REGISTERED_AT.values() if str(m).startswith("lint_checks.")}
+    mods = {m for m, _ in _framework._REGISTERED_AT.values() if str(m).startswith("lint_checks.")}
     assert any(m.startswith(f"lint_checks.{RULES}.") for m in mods), (
         f"لا قاعدةَ في tests/static/lint_checks/{RULES}/ — هل فيه __init__.py؟ وهل يتخطّاه `_discover`؟")
     assert len(mods) >= 10, (f"‏{len(mods)} وحداتٍ فقط تسجّل فحوصًا — هل يتخطّى `_discover` بعضَ الشجرة؟ "
@@ -10593,9 +10593,9 @@ def _check_at(name):
     """⇒ «المسار:السطر» لنداء `check(...)` الذي سجّل الفحص، من جذر المستودع وبشرطةٍ مائلة `/` على كلّ نظام:
     الملفُّ الذي يُفتَح لإصلاحه، أيًّا كان عمقُه في `lint_checks/`. وفحصٌ أُضيف إلى `_checks` بلا `check(...)`
     (اختبارٌ يبني قائمتَه) لا موضعَ له: يُقال ذلك ولا ينهار المشغّلُ عند طباعة فشله."""
-    if name not in core._REGISTERED_AT:
+    if name not in _framework._REGISTERED_AT:
         return "(موضعٌ غيرُ مسجَّل: أُضيف بلا check)"
-    mod, line = core._REGISTERED_AT[name]
+    mod, line = _framework._REGISTERED_AT[name]
     path = __file__ if mod == __name__ else getattr(sys.modules.get(mod), "__file__", None)
     return f"{os.path.relpath(path, ROOT).replace(os.sep, '/') if path else mod}:{line}"
 
@@ -10604,7 +10604,7 @@ def _declared_lines(name):
     """سطورُ ما صرّح الفحصُ أنّه يحرسه، أو []: كلٌّ يبدأ بالمسار (أوّلُ حرفٍ قويٍّ فيه لاتينيّ فلا تقلب الطرفيّةُ
     العربيّةُ السطر) ثمّ دورُه بين قوسين، بترتيب `--where`: الموضوع، ثمّ المراجع، ثمّ النمط — يعرف قارئُ ❌ منها أيَّ
     ملفٍّ يفتح."""
-    d = core._DECLARED.get(name)
+    d = _framework._DECLARED.get(name)
     if not d:
         return []
     subject, reads, pattern = d
@@ -10781,7 +10781,7 @@ def _declared_hits(needle, root=None):
         return bool(_glob_re(pat).fullmatch(key)) or fixed == key or fixed.startswith(key + "/") or under
     out = {"موضوع": [], "مرجع": [], "نمط": []}
     for n, _ in _checks:
-        d = core._DECLARED.get(n)
+        d = _framework._DECLARED.get(n)
         if not d:
             continue
         subject, reads, pattern = d
@@ -10881,9 +10881,9 @@ def _module_of(text, root=None):
     (‏`card`، `build.patch_floating_gap`)، ومسارَ ملفّه كما يطبعه ❌ و`--where` (بسطره، وبشرطةٍ عكسيّة، ومطلقًا
     تحت الجذر، وبـ`./`)، والشرطةُ القصيرةُ سفليّةٌ كما في المرآة (‏`extensions/mihrab-icons/icon_theme.py`)، وآخرَ
     جزءٍ وحده إن قابل وحدةً واحدة (‏`icon_theme`؛ ووحداتٍ عدّة ⇒ تُسرَد ليُكتب اسمُها كاملًا). والوحدةُ ما سجّل
-    فحصًا: مجلّدُ وحداتٍ يُسرَد ما تحته، وما لا يسجّل فحصًا (core والمساعدات) وفحوصُ نقطة الدخول لا `--module` لها،
-    ووحدةُ موضوعٍ لم تسجّل فحصًا، ومجلّدٌ لا وحدةَ تحته سجّلت، وملفٌّ لا يكتشفه L0، يُقال لكلٍّ ما به. والاسمُ
-    بحالة أحرفه كما في الشجرة، على ويندوز أيضًا.
+    فحصًا: مجلّدُ وحداتٍ يُسرَد ما تحته، وما لا يسجّل فحصًا (المساعداتُ، ومنها الإطارُ `_framework`) وفحوصُ
+    نقطة الدخول لا `--module` لها، ووحدةُ موضوعٍ لم تسجّل فحصًا، ومجلّدٌ لا وحدةَ تحته سجّلت، وملفٌّ لا يكتشفه
+    L0، يُقال لكلٍّ ما به. والاسمُ بحالة أحرفه كما في الشجرة، على ويندوز أيضًا.
     ‏`root` جذرُ المستودع (للاختبار)."""
     root = root or ROOT
     if not text.strip():
@@ -10897,7 +10897,7 @@ def _module_of(text, root=None):
     if t == "lint_checks":
         return None, (f"«{text.strip()}» مجلّدُ الوحدات كلِّها — L0 كلُّه يُشغَّل بلا --module:\n"
                       "  python tests/static/lint_patchers.py")
-    mods = sorted({core._REGISTERED_AT[n][0] for n, _ in _checks if n in core._REGISTERED_AT} - {__name__})
+    mods = sorted({_framework._REGISTERED_AT[n][0] for n, _ in _checks if n in _framework._REGISTERED_AT} - {__name__})
     short = [m.removeprefix("lint_checks.") for m in mods]
     if t in short:
         return "lint_checks." + t, None
@@ -10918,7 +10918,7 @@ def _module_of(text, root=None):
         # ‏الاسمُ كما على القرص قبل تبديل الشرطة والشرطة المائلة: ‏`my-check.py`، `.hidden/x.py`، `a.b.py`.
         is_file, parts = True, raw.split("/")
     # ‏مساعدٌ لم يستورده أحدٌ بعد ليس في `sys.modules`، وملفُّه على القرص.
-    if (t == "core" or _is_helper(full)) and (full in sys.modules or is_file or is_dir):
+    if _is_helper(full) and (full in sys.modules or is_file or is_dir):
         return None, (f"«{text.strip()}» إطارٌ أو مساعد، لا يسجّل فحوصًا فلا --module له — ما يحرسه يُقاس بـL0 "
                       "كلِّه:\n  python tests/static/lint_patchers.py")
     if is_dir:
@@ -10948,7 +10948,7 @@ def main(seed=None, module=None):
     فحوصُ تلك الوحدة وحدها — ليكون حارسًا لمُصاباتها لا ينتظر الفحوصَ كلَّها؛ ولا يُحكَم فيه على إعفاءاتٍ عن
     فحوصٍ لم تُشغَّل."""
     print("═══ L0: فحص ساكن لطبقة الرقعة ═══")
-    order = [c for c in _checks if module is None or core._REGISTERED_AT.get(c[0], (None,))[0] == module]
+    order = [c for c in _checks if module is None or _framework._REGISTERED_AT.get(c[0], (None,))[0] == module]
     if module is not None:
         assert order, f"لا فحوصَ في {module}"   # ‏`_module_of` يمنعه؛ وإلّا خضرةٌ بلا فحص
         print(f"  📦 وحدةٌ واحدة: {_module_file(module)} — {len(order)} من {len(_checks)} فحصًا")
@@ -11050,7 +11050,7 @@ def _cli(argv):
     """⇒ ‏("main"، البذرة أو None) أو ("module"، (نصُّ الوحدة، البذرة أو None)) أو ("where"، النصّ) أو ("help"، None)
     أو ("usage"، السبب) أو ("hint"، السبب بالأمر كلِّه مصحَّحًا يُنسخ، فلا يُطبع الاستعمالُ كلُّه). ‏`--module <وحدة>`
     في أيّ موضع، مرّةً واحدة، ويجتمع مع `--shuffle` وحده. ‏`--require-upstream`
-    يقرؤه core من `sys.argv`، فيُقبَل هنا ويُترَك له؛ ووسيطٌ مجهولٌ يوقف بسببه بدلَ أن يشغّل L0 كلَّه (‏`--wher`
+    يقرؤه `_framework` من `sys.argv`، فيُقبَل هنا ويُترَك له؛ ووسيطٌ مجهولٌ يوقف بسببه بدلَ أن يشغّل L0 كلَّه (‏`--wher`
     كانت ستأخذ ثلاث دقائق بصمت). و`--shuffle` بلا بذرةٍ ⇒ بذرةٌ عشوائيّةٌ تُختار هنا فتُطبع ويُعاد بها الترتيب.
     وعلامتا الاتّجاه تُنزعان من كلّ وسيط: تُنسخان خفيّتين مع نصٍّ من رسالةٍ عربيّة."""
     args = [a.replace("\u200e", "").replace("\u200f", "") for a in argv]

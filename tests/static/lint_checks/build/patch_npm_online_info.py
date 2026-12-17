@@ -16,7 +16,7 @@ import subprocess
 import sys
 import tempfile
 
-from lint_checks.core import ROOT, _read, check
+from lint_checks._framework import ROOT, _read, check
 
 _REL = "extensions/npm/src/features/packageJSONContribution.ts"
 # ‏مكرَّران في npm_online.py كي لا تستورد إحدى الوحدتين من الأخرى فيقترن `--changed` [TST-04].

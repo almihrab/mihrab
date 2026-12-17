@@ -16,7 +16,7 @@ import subprocess
 import sys
 import tempfile
 
-from lint_checks.core import ROOT, _read, check
+from lint_checks._framework import ROOT, _read, check
 
 
 _REL = "src/vs/workbench/browser/parts/titlebar/titlebarPart.ts"

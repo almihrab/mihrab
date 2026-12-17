@@ -5,15 +5,15 @@
 لقطة L1 (بطاقةُ شريط الأنشطة، وشريطا العنوان والحالة، وأزرارُ النافذة وأسماؤها، ومتغيّراتُ القوائم) انتقلت إلى
 مراياها تحت build/ (‏patch_activitybar_card.py وpatch_titlebar_card.py وpatch_glass_window_controls.py
 وpatch_menu_tokens.py) ومساعدِها `_patchers.py`، وقواعدُ الزجاج لحبّتَي الشريطين والأنشطة والصفوف ولوحة الأوامر
-والإشعارات إلى patches/mihrab_glass_css.py. وهذا الفحصُ ينتقل إلى lint_checks/patches/core/ بعد إعادة تسمية
-الإطار core.py، كي لا يلتبس lint_checks.core بـlint_checks.patches.core.
+والإشعارات إلى patches/mihrab_glass_css.py. وهذا الفحصُ ينتقل إلى lint_checks/patches/core/ تاليًا: الإطارُ
+صار `_framework.py` فلا يلتبس به lint_checks.patches.core.
 """
 import json
 import os
 import re
 
 from lint_checks._css import _css_rules_any_depth, _glass_body, _strip_css_comments
-from lint_checks.core import M, ROOT, _read, check
+from lint_checks._framework import M, ROOT, _read, check
 
 
 @check("أزرارُ النافذة المرسومة بإطارٍ منقَّطٍ عند المرور في التباين العالي وحده [HC-01]",

@@ -9,7 +9,7 @@ APPLY_STEPS — وهي ما يطبّقه البناءُ والتشغيلُ ال�
 import os
 import sys
 
-from lint_checks.core import ROOT
+from lint_checks._framework import ROOT
 
 
 def _load_build_module(fname, modname):

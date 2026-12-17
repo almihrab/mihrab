@@ -12,7 +12,7 @@ import json
 import os
 import re
 
-from lint_checks.core import ROOT, _read, check
+from lint_checks._framework import ROOT, _read, check
 from lint_checks.network import _SCOPE_NAMES, _net, _ts_properties
 
 # ‏_SNAP و_KEY مكرَّران في build/patch_npm_online_info.py كي لا تستورد إحدى الوحدتين من الأخرى فيقترن

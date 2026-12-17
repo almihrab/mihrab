@@ -10,7 +10,7 @@ import subprocess
 import sys
 
 from lint_checks._css import _glass_theme_classes
-from lint_checks.core import ROOT, _read, check
+from lint_checks._framework import ROOT, _read, check
 
 
 # الفجوةُ المصمَّمة **مكتوبةٌ هنا لا مقروءةً من المُرقِّع**: حارسٌ يقرأ `GAP_PX` يقبل أيَّ رقمٍ

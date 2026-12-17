@@ -15,7 +15,7 @@ import sys
 import tempfile
 
 from lint_checks._apply import _rmtree
-from lint_checks.core import BUILD, _bash, _read, check
+from lint_checks._framework import BUILD, _bash, _read, check
 
 
 @check("إصدار رُقَع النواة: VERSION_MARK حاضر في INJECT (لا حقنٌ بائت)",

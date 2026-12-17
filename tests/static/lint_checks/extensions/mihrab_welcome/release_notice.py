@@ -10,7 +10,7 @@ import json
 import os
 import re
 
-from lint_checks.core import ROOT, _read, _upstream, check
+from lint_checks._framework import ROOT, _read, _upstream, check
 
 _EXT = "extensions/mihrab-welcome"
 _CONTRIB = "vscode/src/vs/workbench/contrib/update/browser/update.ts"

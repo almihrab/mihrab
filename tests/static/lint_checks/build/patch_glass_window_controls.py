@@ -15,7 +15,7 @@ import subprocess
 import sys
 
 from lint_checks._patchers import _load_build_module
-from lint_checks.core import ROOT, _read, check
+from lint_checks._framework import ROOT, _read, check
 
 
 def _window_controls_patched():

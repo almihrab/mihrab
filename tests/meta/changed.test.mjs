@@ -71,9 +71,9 @@ test("أمرُ الحارس: سكربتٌ غيرُ ملفّه (‏--module) يخ
   assert.deepEqual(viaScript.wholesale, { "tests/static/lint_checks/m.py": 2 });
   const viaFile = pick({ mutants: ms, base, changed: new Set(["tests/static/lint_checks/m.py"]) });
   assert.deepEqual(viaFile.ids, ["a:حارسه", "b:حارسه"], "ملفُّ الوحدة يسبق السكربت");
-  const viaDep = pick({ mutants: ms, base, changed: new Set(["tests/static/lint_checks/core.py"]),
-    depsOf: gf => (gf === "tests/static/lint_checks/m.py" ? ["tests/static/lint_checks/core.py"] : []) });
-  assert.deepEqual(viaDep.ids, ["a:حارسه يستورد tests/static/lint_checks/core.py", "b:حارسه يستورد tests/static/lint_checks/core.py"]);
+  const viaDep = pick({ mutants: ms, base, changed: new Set(["tests/static/lint_checks/_framework.py"]),
+    depsOf: gf => (gf === "tests/static/lint_checks/m.py" ? ["tests/static/lint_checks/_framework.py"] : []) });
+  assert.deepEqual(viaDep.ids, ["a:حارسه يستورد tests/static/lint_checks/_framework.py", "b:حارسه يستورد tests/static/lint_checks/_framework.py"]);
   assert.deepEqual(pick({ mutants: [mu("c")], base, changed: new Set(["python"]) }).ids, [], "اسمُ المفسّر ليس سكربتًا");
 });
 

@@ -22,7 +22,7 @@ from lint_checks._contrast import AA_MIN, AA_NON_TEXT, _contrast, _mix_hex, colo
 from lint_checks._css import _glass_body, _glass_theme_classes, _strip_css_comments
 from lint_checks._glass import _MENU_FG_DEFAULT, _glass_values
 from lint_checks._metrics import _upstream_round
-from lint_checks.core import M, ROOT, _read, check, patched
+from lint_checks._framework import M, ROOT, _read, check, patched
 # ‏حرّاسُ لون التطبيق ومظهرِ الزجاج يعيدون تشغيلَ حرّاس الورقة على ما يكتبه الامتداد.
 from lint_checks.patches.mihrab_glass_css import _glass_contrast, _glass_menu_contrast, _glass_popup_contrast
 

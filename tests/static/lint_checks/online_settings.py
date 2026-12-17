@@ -20,7 +20,7 @@ import os
 import re
 import sys
 
-from lint_checks.core import M, ROOT, check
+from lint_checks._framework import M, ROOT, check
 from lint_checks.network import _net
 
 TAG = "usesOnlineServices"
