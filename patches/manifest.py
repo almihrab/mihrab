@@ -757,8 +757,9 @@ UPSTREAM_CONTRACTS += [
     ("src/vs/platform/theme/browser/defaultStyles.ts",
      "dialogBackground: asCssVariable(editorWidgetBackground),", "خلفيّةُ الحوار [RTL-9]"),
 ]
-# ── طبقاتُ التحديد والبحث في سمتَي محراب [THM-01] (‏gen_themes.py ‏EDITOR_LAYERS_*): حدودُها في L0 (‏editor_layers.py)
-# مبنيّةٌ على حقائق من المنبع، عقدٌ لكلٍّ منها. لو تغيّرت واحدةٌ لقاس الحارسُ ما لا يُرسَم:
+# ── طبقاتُ التحديد والبحث في سمتَي محراب [THM-01] (‏gen_themes.py ‏EDITOR_LAYERS_*): حدودُها في L0
+# (‏lint_checks/extensions/mihrab_themes/gen_themes.py) مبنيّةٌ على حقائق من المنبع، عقدٌ لكلٍّ منها. لو تغيّرت واحدةٌ
+# لقاس الحارسُ ما لا يُرسَم:
 UPSTREAM_CONTRACTS += [
     # التحديدُ يُقاس على المحرّر وحده: السطرُ الحاليّ لا يُرسَم في المتن ما دام تحديدٌ غيرُ فارغ.
     ("src/vs/editor/browser/viewParts/currentLineHighlight/currentLineHighlight.ts",
@@ -795,10 +796,10 @@ UPSTREAM_CONTRACTS += [
      "zIndex: 13,\n\t\tclassName: 'currentFindMatch',\n\t\tinlineClassName: 'currentFindMatchInline',",
      "نتائجُ البحث: الحاليّةُ فوق البقيّة"),
 ]
-# ── ترتيبُ رسم طبقات التحديد والبحث [THM-01d]: يقيس حارسُ L0 (‏editor_layers.py) الطبقاتِ حين تجتمع من بياناتٍ
-# (‏tests/static/editor_layer_stacks.json) مرتَّبةٍ كما يرسمها المحرّر، ويرفض تراكبًا لا يُرسَم ويطلب كلَّ تراكبٍ يُرسَم. وكلُّ
-# حقيقةٍ بُني عليها الترتيبُ عقدٌ هنا: لو تغيّرت واحدةٌ لقاس الحارسُ تراكبًا لا يُرى وترك ما يُرى. وعقودُ «بلا zIndex» تثبت
-# الكتلةَ إلى آخرها، فلا يمرّ zIndex يُضاف في ذيلها.
+# ── ترتيبُ رسم طبقات التحديد والبحث [THM-01d]: يقيس حارسُ L0 (‏lint_checks/extensions/mihrab_themes/gen_themes.py)
+# الطبقاتِ حين تجتمع من بياناتٍ (‏tests/static/editor_layer_stacks.json) مرتَّبةٍ كما يرسمها المحرّر، ويرفض تراكبًا لا
+# يُرسَم ويطلب كلَّ تراكبٍ يُرسَم. وكلُّ حقيقةٍ بُني عليها الترتيبُ عقدٌ هنا: لو تغيّرت واحدةٌ لقاس الحارسُ تراكبًا لا
+# يُرى وترك ما يُرى. وعقودُ «بلا zIndex» تثبت الكتلةَ إلى آخرها، فلا يمرّ zIndex يُضاف في ذيلها.
 UPSTREAM_CONTRACTS += [
     ("src/vs/editor/browser/view.ts",
      "contentViewOverlays.addDynamicOverlay(new CurrentLineHighlightOverlay(this._context));\n\t\tcontentViewOverlays.addDynamicOverlay(new SelectionsOverlay(this._context));\n\t\tcontentViewOverlays.addDynamicOverlay(new IndentGuidesOverlay(this._context));\n\t\tcontentViewOverlays.addDynamicOverlay(new DecorationsOverlay(this._context));",

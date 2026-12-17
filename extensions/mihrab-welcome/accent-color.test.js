@@ -209,7 +209,7 @@ const NOT_ACCENT = {
   "editor.selectionBackground": "ألوانُ المحرّر نفسِه — موزونةٌ على ألوان الصياغة؛ القسم 9 [AC-06]",
   "editor.selectionHighlightBackground": "ألوانُ المحرّر نفسِه — القسم 9 [AC-06]",
   "editorBracketMatch.background": "ألوانُ المحرّر نفسِه — القسم 9 [AC-06]",
-  // ‏[THM-01] طبقاتُ التحديد فوق المحرّر: حدودُها على ألوان الكود (حارسُ L0 ‏editor_layers.py) لا على لون التطبيق.
+  // ‏[THM-01] طبقاتُ التحديد فوق المحرّر: حدودُها على ألوان الكود (حارسُ L0 ‏lint_checks/extensions/mihrab_themes/gen_themes.py) لا على لون التطبيق.
   "editor.inactiveSelectionBackground": "طبقةُ تحديدٍ فوق المحرّر — موزونةٌ على ألوان الكود [THM-01]",
   "editor.wordHighlightBackground": "طبقةُ تكرارات الكلمة فوق المحرّر — موزونةٌ على ألوان الكود [THM-01]",
   "editor.wordHighlightTextBackground": "طبقةُ تكرارات النصّ فوق المحرّر — موزونةٌ على ألوان الكود [THM-01]",

@@ -43,7 +43,7 @@ tests/
 │   │                    · test_activation_witness · test_lint_framework · lint_checks/
 │   │                    · test_web_frame.mjs (منعُ الإقلاع في إطار، web/)
 │   │                    · url_allowlist.json (يقرؤه [URL-01] في lint_patchers)
-│   │                    · editor_layer_stacks.json (تراكبُ طبقات التحديد والبحث بترتيب رسمها؛ يقرؤه [THM-01d] في lint_checks/extensions/mihrab_themes/editor_layers.py)
+│   │                    · editor_layer_stacks.json (تراكبُ طبقات التحديد والبحث بترتيب رسمها؛ يقرؤه [THM-01d] في lint_checks/extensions/mihrab_themes/gen_themes.py)
 │   ├── build-lib/     ← static/ لما يختبر build/lib:
 │   │                    test_urls · test_web_tree · fake_gh · test_curl_shim.sh · test_help_data
 │   │                    · test_cloudflare_job (وظيفةُ النشر في docs-pages.yml) · test_app_deploy (نشرُ المحرِّر)
@@ -162,7 +162,7 @@ tests/static/lint_checks/rules/docs_glossary.py:17  [مرجع]  موقع الت�
 **مُصابٌ يقتله فحصُ وحدة** يسكن ملفَّ مُصاباتها لا ملفَّ L0 كلِّه: ‏`guardFile` مسارُ الوحدة
 (‏`tests/static/lint_checks/build/patch_floating_gap.py`)، وحارسُه `python tests/static/lint_patchers.py --module`
 باسمها المنقَّط (‏`build.patch_floating_gap`)، ثمّ `python tests/meta/mutants_spec.py --fix` يضعه في
-`tests/meta/mutants/<guardFile>.json`. ثوانٍ للمُصاب بدل ثلاث دقائق (وفي css_layer نحو نصف دقيقة)، ويحرس تطابقَ
+`tests/meta/mutants/<guardFile>.json`. ثوانٍ للمُصاب بدل ثلاث دقائق (وفي accent_color_js نحو دقيقة)، ويحرس تطابقَ
 `guard` و`guardFile` فحصٌ في L0. والفيصلُ في اختيار الوحدة الفحصُ الذي يقتله فعلًا، لا الوحدةُ التي يرد فيها نصُّ
 `expect`. شغّله بـ`node tests/meta/mutation.mjs --only <id>`، فإن بقي الحارسُ أخضرَ أو حمِر لسببٍ آخر فقاتلُه في
 وحدةٍ أخرى أو في نقطة الدخول. لتجده انقله مؤقّتًا إلى L0 كلِّه: ‏`guardFile` هو `tests/static/lint_patchers.py`
@@ -230,7 +230,7 @@ tests/meta/mutants/extensions/mihrab-welcome/accent-color.test.js.json
     مع مُصابات L0)، أو ما يستورده محلّيًّا (‏`import`؛ وحارسُ الصدفة بنفسه وحده). والسكربتُ أوّلُ ملفِّ شيفرةٍ
     في الأمر (‏`guardScript` في `meta/changed.mjs`): لا يُرى سكربتٌ بعد `cd` أو بين علامتَي اقتباس أو بمتغيّر.
     وهذا يتوقّف بخرج 2 ويطبع العددَ إلّا بـ`--allow-full-guard`: حارسُ L0 كلِّه ‏~500 مُصاب، وثلاثُ دقائق للواحد
-    (قِيس 2026-12-14؛ ومُصاباتُ الوحدات ثوانٍ لكلٍّ، وcss_layer نحو نصف دقيقة بعد TST-04 6ج-2). و`--guard` يضيّقه قبل التوقّف:
+    (قِيس 2026-12-14؛ ومُصاباتُ الوحدات ثوانٍ لكلٍّ، ومُصاباتُ accent_color_js نحو دقيقة بعد TST-04 6د-2). و`--guard` يضيّقه قبل التوقّف:
     تعديلُ وحدةٍ يختار مُصاباتِها ومعها مُصاباتِ L0 كلِّه (‏L0 يكتشفها) فيتوقّف، و`--guard "--module <وحدة>"`
     يقصره على مُصاباتها.
 

@@ -1,32 +1,160 @@
 # -*- coding: utf-8 -*-
-"""[THM-01] طبقاتُ التحديد والبحث فوق محرّر سمتَي محراب: تُرى، والكودُ فوقها يُقرأ.
+"""فحوصُ مولِّد سمات محراب `extensions/mihrab-themes/gen_themes.py` وما يكتبه في themes/: مقروئيّةُ التبويبات في سمتَي
+الزجاج، وشريطُ العنوان بلون القشرة، وإطارُ خانة الاختيار في السمات الأربع [RTL-9]، وطبقاتُ التحديد والبحث [THM-01].
 
-كلُّ طبقةٍ تحت النصّ تُضعف الكودَ فوقها بقدر ما تُرى، فلكلّ طبقةٍ حدّان معًا: فرقُها عن المحرّر (وعن السطر الحاليّ
-إن ظهرت وليس في المحرّر تحديد) وأضعفُ لون كودٍ فوقها. والحدُّ هو الأعلى من حدّ الخطّة وقيمةِ السمة المقيسة ناقصَ
-هامشٍ صغير، فتغييرٌ يُضعف طبقةً يحمرّ هنا ويقول أيَّ حدٍّ سقط.
-
-الشفّافُ (‏#RRGGBBAA) يُدمج فوق ما تحته كما يفعل المتصفّح: قناةً قناة في sRGB، ثمّ تقريبٌ إلى بايت (‏round في
-Python؛ يبتعد عن المتصفّح ‎±1‎ في القناة، أي نحو ‎0.01‎ من التباين — وكلُّ هامشٍ هنا أوسع). والتحديدُ يُقاس على المحرّر
-وحده: السطرُ الحاليّ لا يُرسَم في المتن ما دام في المحرّر تحديدٌ غيرُ فارغ (‏currentLineHighlight.ts — عقدٌ في L1).
-
-والحدودُ للمحرّر المركَّز: تكراراتُ التحديد تُرسَم بنصف شفافيّتها حين يفقد المحرّرُ التركيز (‏highlightDecorations.ts —
-عقدٌ في L1)، وذاك خفوتٌ مقصودٌ في المنبع.
-
-‏[THM-01d] والطبقاتُ حين تجتمع على النصّ نفسه تُقاس بترتيب رسمها في المنبع، من بياناتٍ لا من صيغة:
-‏tests/static/editor_layer_stacks.json (وسيقرؤها اختبارُ أداة لون المحرّر في ‏THM-01b). والمحرّرُ يرسم الزخارفَ فوق التحديد
-ولا يضع تكرارَ التحديد عليه: فتراكبٌ يخالف ذلك في البيانات يرفضه الحارس، وتراكبٌ يرسمه المحرّرُ وليس فيها يطلبه.
-وسماتُ التباين العالي لا تُقاس هنا: لها حارسُها ومفتاحُ ‏selectionForeground.
+منقولةٌ كما هي [TST-04]: الأوّلان من css_layer.py، وإطارُ الخانة من checkbox_border.py، والطبقاتُ من editor_layers.py،
+فحُذفت الوحدتان (كلتاهما تحرس gen_themes.py، والمرآةُ باسم الملفّ المحروس)، وصارت سلسلتا توثيقهما تعليقًا فوق قسمَيهما،
+وسقط من الطبقات تعريفا `EXT` و`NON_TEXT` المكرَّران بقيمتيهما. يكتشفها L0 (‏`_discover`) بلا سطرِ استيراد.
+تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes` (ثانية)،
+و`--where extensions/mihrab-themes/gen_themes.py` يسردها.
 """
 import itertools
 import json
 import os
+import re
 
-from lint_checks._contrast import AA_MIN, _contrast, _parse_hex
-from lint_checks._framework import ROOT, check
+from lint_checks._contrast import AA_MIN, AA_NON_TEXT, _contrast, _mix_hex, _parse_hex, colors_of
+from lint_checks._css import _glass_body
+from lint_checks._framework import M, ROOT, check
 
+
+
+# ── مقروئيّةُ التبويبات وشريطُ العنوان في سمتَي الزجاج (من css_layer.py)
+@check("سمتا الزجاج: التبويبُ النشطُ حبّةٌ تُرى ونصُّ التبويبات مقروء",
+       subject="extensions/mihrab-themes/gen_themes.py", reads=["extensions/mihrab-themes/themes/mihrab-dark-color-theme.json", "extensions/mihrab-themes/themes/mihrab-light-color-theme.json", "patches/mihrab-glass.css", "patches/manifest.py"])
+def _glass_tabs_readable(over=None):
+    """الحبّةُ النشطةُ بلون المحرّر حرفًا كانت نصًّا عائمًا لا زرًّا في الداكنة (مراجعةُ التجربة): تتميّز عن شريط
+    التبويبات ‎≥1.3:1‎ ولها حافّةٌ بلون التمييز في الورقة، ونصُّها ونصُّ غيرِ النشطة ‎≥4.5:1‎."""
+    ext = os.path.join(ROOT, "extensions", "mihrab-themes", "themes")
+    for fn in M.GLASS_THEME_FILES:
+        c = colors_of(json.load(open(os.path.join(ext, fn), encoding="utf-8")))
+        if over:
+            c = {**c, **over[fn]}
+        strip = c["editor.background"]
+        active = c["modernEditorTab.activeBackground"]
+        assert _contrast(active, strip) >= 1.3, f"{fn}: الحبّةُ النشطة {active} لا تتميّز عن {strip}"
+        for fg, bg in (("modernEditorTab.activeForeground", active), ("tab.inactiveForeground", strip)):
+            r = _contrast(c[fg], bg)
+            assert r >= AA_MIN, f"{fn}: {fg} = {c[fg]} فوق {bg} تباينه {r:.2f}:1 < {AA_MIN}:1"
+    body = _glass_body()
+    assert re.search(r"\.tab\.active\s*\{[^}]*box-shadow\s*:\s*inset 0 0 0 1px var\(--mihrab-glass-accent-edge\)", body), (
+        "الحبّةُ النشطةُ بلا حافّةٍ بلون التمييز في الورقة")
+    # والحافّةُ مؤشّرُ حالةٍ غيرُ نصّيّ: ‎≥3:1‎ مع الحبّة ومع الصفّ المحدَّد (WCAG 1.4.11 — مراجعةُ الاختبارات).
+    edge = re.search(r"--mihrab-glass-accent-edge\s*:\s*([^;]+);", body).group(1).strip()
+    m = re.fullmatch(r"color-mix\(in srgb, var\(--vscode-focusBorder\) (\d+)%, transparent\)", edge)
+    assert edge == "var(--vscode-focusBorder)" or m, f"حافّةُ الحالة ليست من لون التمييز: {edge}"
+    alpha = 1.0 if not m else int(m.group(1)) / 100
+    for fn in M.GLASS_THEME_FILES:
+        c = colors_of(json.load(open(os.path.join(ext, fn), encoding="utf-8")))
+        if over:
+            c = {**c, **over[fn]}
+        for under in ("modernEditorTab.activeBackground", "list.inactiveSelectionBackground"):
+            r = _contrast(_mix_hex(c["focusBorder"], c[under], alpha), c[under])
+            assert r >= AA_NON_TEXT, f"{fn}: حافّةُ الحالة فوق {under} تباينها {r:.2f}:1 < {AA_NON_TEXT}:1"
+
+
+@check("سمتا الزجاج: شريطُ العنوان بلون القشرة نفسِه ونصُّه مقروء — لا شريطٌ بلونين حين يغيب الزجاج",
+       subject="extensions/mihrab-themes/gen_themes.py", reads=["extensions/mihrab-themes/themes/mihrab-dark-color-theme.json", "extensions/mihrab-themes/themes/mihrab-light-color-theme.json", "patches/manifest.py"])
+def _titlebar_matches_shell():
+    """المنبعُ يلوّن عنصرَ الشريط بـ`titleBar.*Background` والقشرةَ بلونٍ منفصل (‏titlebarPart.ts)، وأزرارُ
+    النافذة الأصليّة تأخذ لونَ الشريط. فإن اختلفا رأى من أطفأ الزجاجَ شريطًا بلونين وكتلةً تحت الأزرار
+    (مراجعةُ الشيفرة)."""
+    ext = os.path.join(ROOT, "extensions", "mihrab-themes", "themes")
+    for fn in M.GLASS_THEME_FILES:
+        c = colors_of(json.load(open(os.path.join(ext, fn), encoding="utf-8")))
+        for bar, shell in (("titleBar.activeBackground", "modernUI.shellBackground"),
+                           ("titleBar.inactiveBackground", "modernUI.inactiveShellBackground")):
+            assert c.get(bar, "").upper() == c.get(shell, "").upper(), (
+                f"{fn}: {bar} = {c.get(bar)} ≠ {shell} = {c.get(shell)} — عدِّلهما معًا في extensions/mihrab-themes/gen_themes.py")
+        # ونصُّ الشريط ‎≥4.5:1‎ فوقه نشطًا وغيرَ نشط: تعميقُ الشريط إلى لون القشرة أنزل نصَّ النافذة غيرِ النشطة
+        # في الفاتحة إلى ‎3.05:1‎ (مراجعةُ الشيفرة) — والقرارُ ألّا يُستثنى غيرُ النشط.
+        for fg, bg in (("titleBar.activeForeground", "titleBar.activeBackground"),
+                       ("titleBar.inactiveForeground", "titleBar.inactiveBackground")):
+            r = _contrast(c[fg], c[bg])
+            assert r >= AA_MIN, f"{fn}: {fg} = {c[fg]} فوق {c[bg]} تباينه {r:.2f}:1 < {AA_MIN}:1"
+
+
+# ── إطارُ خانة الاختيار [RTL-9] (من checkbox_border.py)
+# [RTL-9] إطارُ خانة الاختيار يُرى في سمات محراب الأربع: على الحوار وعلى خلفيّة الخانة نفسها.
+#
+# الخانةُ («تذكّر قراري» في سؤال الثقة، وخاناتُ الإعدادات) لا يرسم حدَّها إلّا ‏`checkbox.border`، وافتراضُه في المنبع
+# إطارُ القائمة المنسدلة، وافتراضُ هذا في السمة الداكنة خلفيّةُ القائمة. وسمةُ محراب الداكنة تجعل خلفيّةَ القائمة
+# لونَ الحوار، فغابت الخانةُ عن صورة رحلة فتح الحديث. فالحارسُ يتبع سلسلةَ الافتراض كما في المنبع (عقودٌ في L1)،
+# ويقيس اللونَ الفعليَّ على خلفيّة الحوار (‏editorWidget.background) وعلى خلفيّة الخانة (‏checkbox.background ⇐ القائمة).
 EXT = "extensions/mihrab-themes"
+NON_TEXT = 3.0  # ‏WCAG 1.4.11: حدُّ عنصر تحكّم
+# افتراضاتُ المنبع (‏inputColors.ts، ‏editorColors.ts، ‏baseColors.ts) بنوع السمة: لونٌ أو مفتاحٌ آخر يُتبَع.
+DEFAULTS = {
+    "checkbox.border": dict.fromkeys(("dark", "light", "hcDark", "hcLight"), "dropdown.border"),
+    "dropdown.border": {"dark": "dropdown.background", "light": "#CECECE", "hcDark": "contrastBorder", "hcLight": "contrastBorder"},
+    "checkbox.background": dict.fromkeys(("dark", "light", "hcDark", "hcLight"), "dropdown.background"),
+    "dropdown.background": {"dark": "#3C3C3C", "light": "#FFFFFF", "hcDark": "#000000", "hcLight": "#FFFFFF"},
+    "editorWidget.background": {"dark": "#252526", "light": "#F3F3F3", "hcDark": "#0C141F", "hcLight": "#FFFFFF"},
+    "contrastBorder": {"hcDark": "#6FC3DF", "hcLight": "#0F4A85"},
+}
+
+
+def _kind(ui):
+    return {"vs-dark": "dark", "vs": "light", "hc-black": "hcDark", "hc-light": "hcLight"}[ui]
+
+
+def _resolve(colors, key, kind, seen=()):
+    if key in colors:
+        return colors[key][:7]
+    nxt = DEFAULTS.get(key, {}).get(kind)
+    assert nxt and key not in seen, f"لا لونَ ولا افتراضَ معروفًا لـ{key} في سمة {kind}"
+    return nxt if nxt.startswith("#") else _resolve(colors, nxt, kind, seen + (key,))
+
+
+def _weak(colors, kind):
+    """ما يقلّ تباينُه عن ‎3:1‎: [(الخلفيّة، التباين)]."""
+    border = _resolve(colors, "checkbox.border", kind)
+    out = []
+    for ground in ("editorWidget.background", "checkbox.background"):
+        c = round(_contrast(border, _resolve(colors, ground, kind)), 2)
+        if c < NON_TEXT:
+            out.append((ground, c))
+    return out
+
+
+@check("سماتُ محراب: إطارُ خانة الاختيار يُرى على الحوار وعلى خلفيّتها [RTL-9]",
+       subject="extensions/mihrab-themes/gen_themes.py",
+       reads=["extensions/mihrab-themes/themes", "extensions/mihrab-themes/package.json"])
+def _checkbox_border_visible():
+    ext = os.path.join(ROOT, *EXT.split("/"))
+    themes = json.load(open(os.path.join(ext, "package.json"), encoding="utf-8"))["contributes"]["themes"]
+    assert len(themes) == 4, f"{EXT}/package.json يعلن {len(themes)} سمات لا أربعًا — حدِّث الحارس"
+    errs = []
+    for t in themes:
+        colors = json.load(open(os.path.join(ext, *t["path"].lstrip("./").split("/")), encoding="utf-8"))["colors"]
+        kind = _kind(t["uiTheme"])
+        errs += [f"{t['path']}: إطارُ الخانة على {g} {c}:1" for g, c in _weak(colors, kind)]
+        # شاهد: بلا مفتاح السمة يرجع الافتراضُ، وفي الداكنة هو لونُ الحوار نفسه — الحارسُ يراه.
+        if kind == "dark":
+            bare = {k: v for k, v in colors.items() if k != "checkbox.border"}
+            assert _weak(bare, kind), f"{t['path']}: الحارسُ لا يرى غيابَ الخانة بلا ‏checkbox.border"
+    assert not errs, " · ".join(errs) + f" — الحدُّ {NON_TEXT}:1؛ عيِّن checkbox.border في extensions/mihrab-themes/gen_themes.py"
+
+
+# ── طبقاتُ التحديد والبحث [THM-01] (من editor_layers.py)
+# [THM-01] طبقاتُ التحديد والبحث فوق محرّر سمتَي محراب: تُرى، والكودُ فوقها يُقرأ.
+#
+# كلُّ طبقةٍ تحت النصّ تُضعف الكودَ فوقها بقدر ما تُرى، فلكلّ طبقةٍ حدّان معًا: فرقُها عن المحرّر (وعن السطر الحاليّ
+# إن ظهرت وليس في المحرّر تحديد) وأضعفُ لون كودٍ فوقها. والحدُّ هو الأعلى من حدّ الخطّة وقيمةِ السمة المقيسة ناقصَ
+# هامشٍ صغير، فتغييرٌ يُضعف طبقةً يحمرّ هنا ويقول أيَّ حدٍّ سقط.
+#
+# الشفّافُ (‏#RRGGBBAA) يُدمج فوق ما تحته كما يفعل المتصفّح: قناةً قناة في sRGB، ثمّ تقريبٌ إلى بايت (‏round في
+# Python؛ يبتعد عن المتصفّح ‎±1‎ في القناة، أي نحو ‎0.01‎ من التباين — وكلُّ هامشٍ هنا أوسع). والتحديدُ يُقاس على المحرّر
+# وحده: السطرُ الحاليّ لا يُرسَم في المتن ما دام في المحرّر تحديدٌ غيرُ فارغ (‏currentLineHighlight.ts — عقدٌ في L1).
+#
+# والحدودُ للمحرّر المركَّز: تكراراتُ التحديد تُرسَم بنصف شفافيّتها حين يفقد المحرّرُ التركيز (‏highlightDecorations.ts —
+# عقدٌ في L1)، وذاك خفوتٌ مقصودٌ في المنبع.
+#
+# ‏[THM-01d] والطبقاتُ حين تجتمع على النصّ نفسه تُقاس بترتيب رسمها في المنبع، من بياناتٍ لا من صيغة:
+# ‏tests/static/editor_layer_stacks.json (وسيقرؤها اختبارُ أداة لون المحرّر في ‏THM-01b). والمحرّرُ يرسم الزخارفَ فوق التحديد
+# ولا يضع تكرارَ التحديد عليه: فتراكبٌ يخالف ذلك في البيانات يرفضه الحارس، وتراكبٌ يرسمه المحرّرُ وليس فيها يطلبه.
+# وسماتُ التباين العالي لا تُقاس هنا: لها حارسُها ومفتاحُ ‏selectionForeground.
 THEMES = {"dark": "themes/mihrab-dark-color-theme.json", "light": "themes/mihrab-light-color-theme.json"}
-NON_TEXT = 3.0  # ‏WCAG 1.4.11: إطارٌ أو علامةٌ تدلّ على حالة
 
 SELECTION = "editor.selectionBackground"
 INACTIVE = "editor.inactiveSelectionBackground"
@@ -55,7 +183,7 @@ FLOORS = {
 # التحديدُ النشطُ يتميّز عن غير النشط وعن التكرارات (الداكنة 1.24 و1.37؛ الفاتحة 1.15 و1.19). حدُّ الخطّة.
 # وفي الداكنة تضمنه حدودُ الطبقات وحدها (بحثٌ عشوائيٌّ في الألوان الشفّافة لم يُسقطه)؛ في الفاتحة تبلغه طفرتان.
 APART = 1.15
-# ‏[THM-01d] التراكباتُ الواقعيّة: من البيانات المشتركة (انظر رأسَ الملفّ).
+# ‏[THM-01d] التراكباتُ الواقعيّة: من البيانات المشتركة (انظر رأسَ هذا القسم).
 STACKS_FILE = "tests/static/editor_layer_stacks.json"
 LINE = "line"
 MANY = "many:"
@@ -191,7 +319,7 @@ def _editor_layers():
     regular = {t["path"].lstrip("./") for t in pkg["contributes"]["themes"] if not t.get("uiTheme", "").startswith("hc")}
     assert regular == set(THEMES.values()), (
         f"سماتُ الحزمة غيرُ عالية التباين {sorted(regular)} ليست ما يقيسه الحارس {sorted(THEMES.values())} — "
-        "حدِّث THEMES وFLOORS في editor_layers.py")
+        "حدِّث THEMES وFLOORS في tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py")
     data = json.load(open(os.path.join(ROOT, *STACKS_FILE.split("/")), encoding="utf-8"))
     stacks = data["stacks"]
     for st in stacks:
@@ -224,7 +352,7 @@ def _editor_layers():
         c = td["colors"]
         miss = sorted(k for k in (*REQUIRED, *OCCURRENCES) if k not in c)
         assert not miss, (f"[{name}] مفاتيحُ غائبة: {', '.join(miss)} — يعود افتراضُ المنبع صامتًا؛ "
-                          "أعِدها في EDITOR_LAYERS_* في gen_themes.py")
+                          "أعِدها في EDITOR_LAYERS_* في extensions/mihrab-themes/gen_themes.py")
         for k in TRANSLUCENT:
             assert len(c[k].lstrip("#")) == 8 and not c[k].upper().endswith("FF"), (
                 f"[{name}] ‏{k} = {c[k]} مُصمَت — يُخفي ما تحته (نصًّا أو علاماتٍ أخرى)")
@@ -238,10 +366,10 @@ def _editor_layers():
                 for where, base, on, floor in grounds:
                     r = _contrast(on, base)
                     assert r >= floor, (f"[{name}] ‏{k} = {c[k]} لا يكاد يُرى فوق {where}: {r:.3f}:1 < {floor} — "
-                                        "ارفع شفافيّتَه في gen_themes.py")
+                                        "ارفع شفافيّتَه في extensions/mihrab-themes/gen_themes.py")
                     w, by = _weakest(code, on)
                     assert w >= read, (f"[{name}] الكودُ فوق ‏{k} = {c[k]} (فوق {where}) لا يُقرأ: {by} ‏{w:.2f}:1 < "
-                                       f"{read} — خفِّف الطبقةَ في gen_themes.py")
+                                       f"{read} — خفِّف الطبقةَ في extensions/mihrab-themes/gen_themes.py")
         for k in (INACTIVE, *OCCURRENCES):
             r = _contrast(layer[SELECTION], layer[k])
             assert r >= APART, f"[{name}] التحديدُ لا يتميّز عن ‏{k}: {r:.2f}:1 < {APART} — لا يُعرف أيُّهما المحدَّد"
@@ -257,7 +385,7 @@ def _editor_layers():
             w, by, combo = worst
             floor = st["floor"][name]
             assert w >= floor, (f"[{name}] الكودُ فوق طبقاتٍ من الأسفل: {' ثمّ '.join(combo)} ({st['id']}: {st['what']}) "
-                                f"لا يُقرأ: {by} ‏{w:.3f}:1 < {floor} — خفِّف إحداها في gen_themes.py")
+                                f"لا يُقرأ: {by} ‏{w:.3f}:1 < {floor} — خفِّف إحداها في extensions/mihrab-themes/gen_themes.py")
             assert abs(w - st["measured"][name]) <= MEASURED_TOLERANCE, (
                 f"[{name}] ‏{st['id']}: المقيسُ الآن {w:.3f} والمكتوبُ في {STACKS_FILE} {st['measured'][name]} — "
                 "حدِّث measured (والحدَّ معه إن ارتفع)")
@@ -277,7 +405,7 @@ def _editor_layers():
             f"[{name}] النتيجةُ الحاليّة {cur} أخفى من البقيّة {c[OTHER_MATCHES]} فوق المحرّر — انقلب ترتيبُهما")
         assert "editor.findMatchForeground" not in c, (
             f"[{name}] ‏editor.findMatchForeground يلوّن **بقيّة** النتائج في المنبع (معكوسٌ عن وصفه): يمحو ألوانَ "
-            "الكود فيها — احذفه من gen_themes.py")
+            "الكود فيها — احذفه من extensions/mihrab-themes/gen_themes.py")
         term_bg = c.get("terminal.background", ed)
         for k, grounds in (("editor.findMatchBorder", (ed, cur)), ("editor.wordHighlightStrongBorder", (ed,)),
                            ("editorBracketMatch.border", (ed,)), ("terminal.findMatchBorder", (term_bg,))):

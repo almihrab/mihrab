@@ -4376,20 +4376,20 @@
     "id": "tst04-globals-swap-in-module",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
-    "file": "tests/static/lint_checks/css_layer.py",
+    "file": "tests/static/lint_checks/extensions/mihrab_welcome/accent_color_js.py",
     "old": "    base = _glass_values()\n\n    def scaled",
     "new": "    base = globals()[\"_glass_values\"]()\n\n    def scaled",
-    "expect": "‏`globals()` في فحص (tests/static/lint_checks/css_layer.py:",
+    "expect": "‏`globals()` في فحص (tests/static/lint_checks/extensions/mihrab_welcome/accent_color_js.py:",
     "why": "تبديلٌ بـ`globals()` في وحدة موضوع يمسّ نسختَها وحدها، فقارئٌ للاسم في وحدةٍ أخرى يقيس الحقيقيَّ ويخضرّ — كان في فحوص الزجاج حتّى استُبدل بـ`patched` [TST-04]."
   },
   {
     "id": "tst04-imported-name-redefined-module",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
-    "file": "tests/static/lint_checks/css_layer.py",
+    "file": "tests/static/lint_checks/extensions/mihrab_welcome/accent_color_js.py",
     "old": "from lint_checks._framework import M, ROOT, _read, check, patched\n",
     "new": "from lint_checks._framework import M, ROOT, _read, check, patched\n_read = _read\n",
-    "expect": "tests/static/lint_checks/css_layer.py: يستورد من lint_checks ثمّ يُعرِّف ثانيةً: _read",
+    "expect": "tests/static/lint_checks/extensions/mihrab_welcome/accent_color_js.py: يستورد من lint_checks ثمّ يُعرِّف ثانيةً: _read",
     "why": "الحارسُ يمرّ بوحدات الموضوع لا بنقطة الدخول وحدها: إسنادٌ في المستوى الأعلى لاسمٍ مستورَدٍ من الإطار يحمرّ ولو بالقيمة نفسِها، فلا يُنتظَر أن يحجب شيئًا ليُرى [TST-04]."
   },
   {
