@@ -1,0 +1,12 @@
+[
+  {
+    "id": "import-esc-apos-dropped",
+    "file": "extensions/mihrab-welcome/import-settings.js",
+    "old": "    .replace(/\"/g, \"&quot;\").replace(/'/g, \"&#39;\");",
+    "new": "    .replace(/\"/g, \"&quot;\");",
+    "expect": "محرفٌ في المسار لم يُهرَب",
+    "why": "[PF-02] ‏esc في ‏buildHtml (جهةِ الإضافة) لا تهرب الفاصلةَ العليا: فاصلةٌ عليا في مسار المستخدم تمرّ خامًا، والدالّةُ عامّةٌ تكسر أيَّ سمةٍ بين علامتين مفردتين تُدرَج فيها.",
+    "guardFile": "extensions/mihrab-welcome/import-settings.test.js",
+    "guard": "node --test extensions/mihrab-welcome/import-settings.test.js"
+  }
+]
