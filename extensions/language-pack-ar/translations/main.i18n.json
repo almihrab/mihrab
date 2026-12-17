@@ -232,7 +232,7 @@
       "mainLog": "الرئيسي",
       "secondInstanceAdmin": "نسخة أخرى من {0} قيد التشغيل بالفعل كمسؤول.",
       "secondInstanceAdminDetail": "يرجى إغلاق النسخة الأخرى والمحاولة مجدداً.",
-      "secondInstanceNoResponse": "نسخة أخرى من {0} قيد التشغيل بالفعل لكنها لا تستجيب",
+      "secondInstanceNoResponse": "نسخة أخرى من {0} قيد التشغيل لكنها لا تستجيب",
       "secondInstanceNoResponseDetail": "يرجى إغلاق جميع النسخ الأخرى والمحاولة مجدداً.",
       "startupDataDirError": "تعذرت كتابة بيانات مستخدم البرنامج.",
       "startupUserDataAndExtensionsDirErrorDetail": "{0}\r\n\r\nتحقق من أن المجلدات التالية قابلة للكتابة:\r\n\r\n{1}",
@@ -2716,8 +2716,8 @@
       "trace.detail": "أبلغ عن المشكلة وأرفق الملف التالي يدوياً:\r\n{0}",
       "trace.message": "تم إنشاء ملف التتبع",
       "trace.ok": "موافق",
-      "warnEscalation": "{0} سيطلب الآن صلاحيات المسؤول عبر «osascript» لتثبيت أمر الصدفة.",
-      "warnEscalationUninstall": "{0} سيطلب الآن صلاحيات المسؤول عبر «osascript» لإلغاء تثبيت أمر الصدفة."
+      "warnEscalation": "سيطلب {0} الآن صلاحيات المسؤول عبر «osascript» لتثبيت أمر الصدفة.",
+      "warnEscalationUninstall": "سيطلب {0} الآن صلاحيات المسؤول عبر «osascript» لإلغاء تثبيت أمر الصدفة."
     },
     "vs/platform/notification/common/notification": {
       "severityPrefix.error": "خطأ: {0}",
@@ -14314,7 +14314,7 @@
       "disabled - some not allowed": "خادم MCP هذا مُعطّل لأنه مُكوّن ليكون مُعطّلاً في المحرر. تحقق من [إعداداتك]({0}).",
       "disabled globally": "خادم MCP هذا مُعطّل.",
       "disabled in workspace": "خادم MCP هذا مُعطّل لمساحة العمل هذه.",
-      "mcp.configuration.userLocalValue": "عام في {0}",
+      "mcp.configuration.userLocalValue": "عامّ على مستوى {0}",
       "not an extension": "الكائن المُقدّم ليس خادم MCP.",
       "overwriting": "يتم استبدال خادم MCP '{0}' في {1} بـ {2}."
     },
@@ -14380,7 +14380,7 @@
       "mcp.debug.pythonBinReq": "يجب تشغيل خادم MCP مع ملف تنفيذ 'python' لتمكين التصحيح، لكنه شُغّل مع '{0}'"
     },
     "vs/workbench/contrib/mcp/common/mcpLanguageModelToolContribution": {
-      "mcp.tool.warning": "لاحظ أن خوادم MCP أو محتوى محادثة ضار قد يحاول إساءة استخدام '{0}' عبر الأدوات المثبتة.",
+      "mcp.tool.warning": "لاحظ أن خوادم MCP أو محتوى محادثة ضار قد يحاول إساءة استخدام «{0}» عبر الأدوات.",
       "mcp.toolset": "{0}: جميع الأدوات",
       "msg.ran": "تم تنفيذ {0} ",
       "msg.run": "جارٍ تنفيذ {0}",
@@ -19645,7 +19645,7 @@
       "dontTrustFolderOptionDescription": "فتح المجلد في الوضع المقيّد",
       "dontTrustOption": "لا، لا أثق بالمؤلفين",
       "dontTrustWorkspaceOptionDescription": "فتح مساحة العمل في الوضع المقيّد",
-      "folderStartupTrustDetails": "{0} يوفر ميزات يمكنها تنفيذ ملفات هذا المجلد تلقائياً.",
+      "folderStartupTrustDetails": "يوفّر {0} ميزات يمكنها تنفيذ ملفات هذا المجلد تلقائياً.",
       "folderTrust": "هل تثق بمؤلفي ملفات هذا المجلد؟",
       "grantFolderTrustButton": "الموافقة على المجلد والمتابعة",
       "grantWorkspaceTrustButton": "الموافقة على مساحة العمل والمتابعة",
@@ -19700,7 +19700,7 @@
       "workspace.trust.untrustedFiles.newWindow": "فتح الملفات غير الموثوقة دائماً في نافذة منفصلة في الوضع المقيّد بدون مطالبة.",
       "workspace.trust.untrustedFiles.open": "السماح دائماً بإدخال ملفات غير موثوقة في مساحة عمل موثوقة بدون مطالبة.",
       "workspace.trust.untrustedFiles.prompt": "السؤال عن كيفية التعامل مع الملفات غير الموثوقة لكل مساحة عمل. بمجرد إدخال ملفات غير موثوقة، لن تُطرح المطالبة مرة أخرى.",
-      "workspaceStartupTrustDetails": "{0} يوفر ميزات يمكنها تنفيذ ملفات مساحة العمل هذه تلقائياً.",
+      "workspaceStartupTrustDetails": "يوفّر {0} ميزات يمكنها تنفيذ ملفات مساحة العمل هذه تلقائياً.",
       "workspaceTrust": "هل تثق بمؤلفي ملفات مساحة العمل هذه؟",
       "workspaceTrustEditor": "محرر موافقة مساحة العمل",
       "workspacesCategory": "مساحات العمل"

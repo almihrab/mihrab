@@ -1,0 +1,112 @@
+[
+  {
+    "id": "br14-supp-lam",
+    "guardFile": "tests/static/test_name_long_ui.py",
+    "guard": "python tests/static/test_name_long_ui.py",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "امنح {0} إذنَ تسجيل الشاشة وأعِد المحاولة.",
+    "new": "اسمح لـ{0} بتسجيل الشاشة وأعِد المحاولة.",
+    "expect": "screenRecordingPermissionDeniedGeneric",
+    "why": "[BR-14] «اسمح لـمحراب»: لامٌ بتطويلةٍ قبل الاسم."
+  },
+  {
+    "id": "br14-supp-missing",
+    "guardFile": "tests/static/test_name_long_ui.py",
+    "guard": "python tests/static/test_name_long_ui.py",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": " \"{0} is currently being updated. Please wait for the update to complete before launching.\": \"يجري تحديث {0} الآن. انتظر اكتمال التحديث قبل التشغيل.\",\n",
+    "new": "",
+    "expect": "innoSetupActive",
+    "why": "[BR-14] بلا ترجمةٍ يقرأ المستخدمُ «محراب» وسطَ جملةٍ إنجليزيّة."
+  },
+  {
+    "id": "br14-anchor-stray",
+    "guardFile": "tests/static/test_name_long_ui.py",
+    "guard": "python tests/static/test_name_long_ui.py",
+    "file": "build/patch_name_long_ui.py",
+    "old": "    _MAIN: [_swap(\"before launching.\\\", \", _PS, 1),",
+    "new": "    _MAIN: [_swap(\"instance of ${\", _PS, 1),",
+    "expect": "main.ts كلُّ سطرٍ مرقَّعٍ داخلَ localize",
+    "why": "[BR-14] مرساةٌ تصيب سطرًا ليس جملةً مترجَمة، والعددُ كما هو."
+  },
+  {
+    "id": "br14-count-off",
+    "guardFile": "tests/static/test_name_long_ui.py",
+    "guard": "python tests/static/test_name_long_ui.py",
+    "file": "build/patch_name_long_ui.py",
+    "old": "    _APP: [_swap(\"openableUri.toString(true), \", _TPS, 3)],",
+    "new": "    _APP: [_swap(\"openableUri.toString(true), \", _TPS, 2)],",
+    "expect": "app.ts طُبِّق",
+    "why": "[BR-14] العددُ المنتظَر لا يطابق المنبع: يجب أن يفشل لا أن يُرقِّع بعضَه."
+  },
+  {
+    "id": "br14-file-missed",
+    "guardFile": "tests/static/test_name_long_ui.py",
+    "guard": "python tests/static/test_name_long_ui.py",
+    "file": "build/patch_name_long_ui.py",
+    "old": "    _BISECT: [_swap(\"a problem with {0}.\\\", \", _PS, 1)],\n",
+    "new": "",
+    "expect": "عددُ المواضع في المرقِّع = عددُ الجمل في KEYS",
+    "why": "[BR-14] ملفٌّ في FILES بلا تعديل: الجملةُ تبقى «Mihrab»."
+  },
+  {
+    "id": "br14-half-ok",
+    "guardFile": "tests/static/test_name_long_ui.py",
+    "guard": "python tests/static/test_name_long_ui.py",
+    "file": "build/patch_name_long_ui.py",
+    "old": "        if olds or marks != want or news != want:",
+    "new": "        if marks != want or news != want:",
+    "expect": "نصفُ ترقيع: الوسمُ بعدده والقديمُ باقٍ",
+    "why": "[BR-14] الوسمُ بعدده وموضعٌ قديمٌ باقٍ يمرّ مرقَّعًا."
+  },
+  {
+    "id": "br14-icns-swept",
+    "guardFile": "tests/static/test_name_long_ui.py",
+    "guard": "python tests/static/test_name_long_ui.py",
+    "file": "build/patch_name_long_ui.py",
+    "old": "    _NATIVE: [_swap(\"the shell command.\\\", \", _TPS, 2)],",
+    "new": "    _NATIVE: [_swap(\"\", _TPS, 3)],",
+    "expect": "nativeHostMainService.ts لا ‏nameShort إلّا ما ليس جملةً",
+    "why": "[BR-14] مرساةٌ بلا ذيل جملة تكنس مسارَ ‎.icns فيضيع أيقونُ ماك."
+  },
+  {
+    "id": "br14-marks-extra",
+    "guardFile": "tests/static/test_name_long_ui.py",
+    "guard": "python tests/static/test_name_long_ui.py",
+    "file": "build/patch_name_long_ui.py",
+    "old": "        if olds or marks != want or news != want:",
+    "new": "        if olds or news != want:",
+    "expect": "نصفُ ترقيع: وسمٌ زائدٌ بلا موضع",
+    "why": "[BR-14] وسمٌ زائدٌ يمرّ مرقَّعًا."
+  },
+  {
+    "id": "br14-no-skip",
+    "guardFile": "tests/static/test_name_long_ui.py",
+    "guard": "python tests/static/test_name_long_ui.py",
+    "file": "build/patch_name_long_ui.py",
+    "old": "        return text, \"skip\"\n",
+    "new": "        pass\n",
+    "expect": "المرّةُ الثانيةُ لا تغيّر",
+    "why": "[BR-14] مرّةٌ ثانيةٌ على شجرةٍ مرقَّعة تُفشِل البناء."
+  },
+  {
+    "id": "br14-swap-short",
+    "guardFile": "tests/static/test_name_long_ui.py",
+    "guard": "python tests/static/test_name_long_ui.py",
+    "file": "build/patch_name_long_ui.py",
+    "old": "    return (tail + ref + \".nameShort\", n, tail + MARK + ref + \".nameLong\")",
+    "new": "    return (tail + ref + \".nameShort\", n, tail + MARK + ref + \".nameShort\")",
+    "expect": "لا ‏nameShort إلّا ما ليس جملةً",
+    "why": "[BR-14] الجملُ تبقى «Mihrab» والوسمُ يقول رُقِّعت."
+  },
+  {
+    "id": "br14-ar-slot1",
+    "guardFile": "tests/static/test_name_long_ui.py",
+    "guard": "python tests/static/test_name_long_ui.py",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "فتح '{0}' في {1}. هل تريد فتح هذا المجلد؟",
+    "new": "فتح '{0}' في المحرّر. هل تريد فتح هذا المجلد؟",
+    "expect": "confirmOpenMessageFolder (الاسمُ {1})",
+    "why": "[BR-14] الاسمُ في {1} لا {0}: ترجمةٌ أسقطته تمرّ لو فُحص {0} وحده."
+  }
+]
