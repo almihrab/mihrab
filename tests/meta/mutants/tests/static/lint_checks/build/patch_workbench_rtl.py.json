@@ -1,0 +1,82 @@
+[
+  {
+    "id": "sessions-identity-import-before",
+    "file": "build/patch_sessions_identity.py",
+    "old": "    text = text.replace(ANCHOR, ANCHOR + IMPORT, 1)\n",
+    "new": "    text = text.replace(ANCHOR, IMPORT.lstrip(\"\\n\") + \"\\n\" + ANCHOR, 1)\n",
+    "expect": "ليس بعد أوراق نافذة الوكلاء",
+    "why": "[VA-05] ورقةُ الهويّة قبل آخر أوراق النافذة تخسر عند تساوي الخصوصيّة، فقاعدةٌ منبعيّةٌ بعدها تُعيد ما تستبدله.",
+    "guardFile": "tests/static/lint_checks/build/patch_workbench_rtl.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_workbench_rtl"
+  },
+  {
+    "id": "sessions-identity-path-wrong",
+    "file": "build/patch_sessions_identity.py",
+    "old": "IMPORT = \"\\nimport '../../workbench/browser/media/mihrab-identity.css'; /* mihrab-identity */\"\n",
+    "new": "IMPORT = \"\\nimport './media/mihrab-identity.css'; /* mihrab-identity */\"\n",
+    "expect": "حيث تنسخها shell_assets",
+    "why": "[VA-05] الاستيرادُ يشير إلى ملفٍّ لا تنسخه shell_assets: يمرّ L1 (المرساةُ في مكانها) ويسقط esbuild بعد دقائق من البناء.",
+    "guardFile": "tests/static/lint_checks/build/patch_workbench_rtl.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_workbench_rtl"
+  },
+  {
+    "id": "tst04-glass-import-before-identity",
+    "guardFile": "tests/static/lint_checks/build/patch_workbench_rtl.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_workbench_rtl",
+    "file": "build/patch_workbench_rtl.py",
+    "old": "IMPORT_INJECT = RTL_IMPORT + IDENTITY_IMPORT + GLASS_IMPORT\n",
+    "new": "IMPORT_INJECT = RTL_IMPORT + GLASS_IMPORT + IDENTITY_IMPORT\n",
+    "expect": "بترتيب rtl ← identity ← glass",
+    "why": "[TST-04] ورقةُ الزجاج تُستورد قبل ورقة الهويّة، فقاعدةٌ في الهويّة بعدها قد تعيد لونًا مُصمَتًا كان الزجاجُ يصفّره: الزجاجُ أخيرًا جزءٌ من العقد."
+  },
+  {
+    "id": "tst04-glass-sheet-not-copied",
+    "guardFile": "tests/static/lint_checks/build/patch_workbench_rtl.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_workbench_rtl",
+    "file": "patches/apply.py",
+    "old": "    for rel in (m.CSS_PATCH, m.IDENTITY_CSS, m.GLASS_CSS):\n",
+    "new": "    for rel in (m.CSS_PATCH, m.IDENTITY_CSS):\n",
+    "expect": "لا تنسخ ورقةَ الزجاج",
+    "why": "[TST-04] حلقةُ نسخ الأوراق في المنفِّذ (خطوة shell_assets) تسقط منها ورقةُ الزجاج، ويبقى استيرادُها في workbench.ts، فتستورد الصفحةُ ملفًّا غائبًا."
+  },
+  {
+    "id": "sessions-identity-step-dropped",
+    "file": "patches/manifest.py",
+    "old": "    (\"patcher\", \"build/patch_sessions_identity.py\", \"src/vs/sessions/browser/workbench.ts\"),\n",
+    "new": "",
+    "expect": "ورقةُ الهويّة لا تبلغ نافذةَ الوكلاء",
+    "why": "[VA-05 · BR-07] الخطوةُ تسقط من الخطّة فلا يُحقن الاستيرادُ في نافذة الوكلاء، ويبقى فيها رمزُ VS Code وعلامةُ «يعمل…» الأصليّة، والبناءُ أخضر.",
+    "guardFile": "tests/static/lint_checks/build/patch_workbench_rtl.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_workbench_rtl"
+  },
+  {
+    "id": "identity-upstream-l2-witness-dropped",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    *[(f\"CSS [هويّة على صنفٍ منبعيّ]: {what}\", CSS, witness, _IDENTITY_SRC.count(witness))\n      for _c, witness, what in M.IDENTITY_UPSTREAM_TARGETS],\n",
+    "new": "",
+    "expect": "شواهدُ قواعد الهويّة على أصنافٍ منبعيّة سقطت",
+    "why": "[VA-05] لا شاهدَ في L2 على وصول قاعدة القوس إلى الحزمة: يسقط الاستيرادُ أو تُصغَّر القاعدةُ بعيدًا والحزمةُ خضراء، والخانةُ فارغة.",
+    "guardFile": "tests/static/lint_checks/build/patch_workbench_rtl.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_workbench_rtl"
+  },
+  {
+    "id": "identity-upstream-web-witness-dropped",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        assert css.count(witness) >= _IDENTITY_SRC.count(witness), (\n",
+    "new": "        assert True, (\n",
+    "expect": "ورقة الويب الثابتة",
+    "why": "[VA-05] لا شاهدَ في L2 على وصول قوس مؤشّر «يعمل…» إلى ورقة الويب: يُبنى محرابُ المتصفّح بلا ورقة الهويّة والحزمةُ خضراء، والخانةُ فارغةٌ في الويب.",
+    "guardFile": "tests/static/lint_checks/build/patch_workbench_rtl.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_workbench_rtl"
+  },
+  {
+    "id": "sessions-identity-l2-dropped",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        assert cls in sheet, (\n",
+    "new": "        assert True or cls in sheet, (\n",
+    "expect": "شاهدُ L2 على ورقة نافذة الوكلاء",
+    "why": "[VA-05] شاهدُ L2 على ورقة نافذة الوكلاء يسقط: استيرادٌ يُسقطه المنبعُ أو المصغِّر لا يراه أحدٌ بعد التحزيم.",
+    "guardFile": "tests/static/lint_checks/build/patch_workbench_rtl.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_workbench_rtl"
+  }
+]

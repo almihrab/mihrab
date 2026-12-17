@@ -116,7 +116,7 @@ tests/
 تحت ‎.upstream‎ (يُقرأ بـ`_upstream(...)`).
 والتصريحُ **لازمٌ** لكلّ فحصٍ في وحدات `lint_checks/` (‏`_checks_declared`): ‏`subject=` خارج `rules/`، و`pattern=`
 في `rules/` وحدَها. والفحصُ يفرض التصريحَ وموضعَ النمط؛ أمّا أنّ فحصَ الملفّ الواحد في مرآته فالأصلُ أعلاه، لم يُفرَض
-بعد: وحداتٌ قائمةٌ (منها card وcss_layer وmac_lights وnetwork) تصرّح بموضوعٍ ليست في مرآته حتى تُنقل. وفحوصُ نقطة
+بعد: وحداتٌ قائمةٌ (منها card وcss_layer وnetwork) تصرّح بموضوعٍ ليست في مرآته حتى تُنقل. وفحوصُ نقطة
 الدخول خارجُ هذا كلِّه حتى تُنقل.
 
 **أين فحصٌ بعينه؟** ‏`python tests/static/lint_patchers.py --where <نصّ>` يطبع بلا تشغيل:
@@ -138,7 +138,7 @@ tests/
 $ python tests/static/lint_patchers.py --where build/mihrab_ar_supplement.json
 tests/static/lint_checks/build/mihrab_ar_supplement_json.py:16  [موضوع]  نصوصُ نافذة الوكلاء … [BR-09]
 tests/static/lint_checks/build/mihrab_ar_supplement_json.py:78  [موضوع]  مؤشّرُ «يعمل…» وإعداداتُه تُخبَز عربيّةً … [NLS-02]
-tests/static/lint_checks/card.py:389  [مرجع]  أسماءُ أزرار النافذة …
+tests/static/lint_checks/build/patch_glass_window_controls.py:157  [مرجع]  أسماءُ أزرار النافذة …
 …
 tests/static/lint_checks/rules/docs_glossary.py:17  [مرجع]  موقع التوثيق: مصطلحاتُ الترجمة من المسرد …
 ```
@@ -160,7 +160,7 @@ tests/static/lint_checks/rules/docs_glossary.py:17  [مرجع]  موقع الت�
 **مُصابٌ يقتله فحصُ وحدة** يسكن ملفَّ مُصاباتها لا ملفَّ L0 كلِّه: ‏`guardFile` مسارُ الوحدة
 (‏`tests/static/lint_checks/build/patch_floating_gap.py`)، وحارسُه `python tests/static/lint_patchers.py --module`
 باسمها المنقَّط (‏`build.patch_floating_gap`)، ثمّ `python tests/meta/mutants_spec.py --fix` يضعه في
-`tests/meta/mutants/<guardFile>.json`. ثوانٍ للمُصاب بدل ثلاث دقائق (وفي css_layer نحو دقيقة)، ويحرس تطابقَ
+`tests/meta/mutants/<guardFile>.json`. ثوانٍ للمُصاب بدل ثلاث دقائق (وفي css_layer نحو نصف دقيقة)، ويحرس تطابقَ
 `guard` و`guardFile` فحصٌ في L0. والفيصلُ في اختيار الوحدة الفحصُ الذي يقتله فعلًا، لا الوحدةُ التي يرد فيها نصُّ
 `expect`. شغّله بـ`node tests/meta/mutation.mjs --only <id>`، فإن بقي الحارسُ أخضرَ أو حمِر لسببٍ آخر فقاتلُه في
 وحدةٍ أخرى أو في نقطة الدخول. لتجده انقله مؤقّتًا إلى L0 كلِّه: ‏`guardFile` هو `tests/static/lint_patchers.py`
@@ -228,7 +228,7 @@ tests/meta/mutants/extensions/mihrab-welcome/accent-color.test.js.json
     مع مُصابات L0)، أو ما يستورده محلّيًّا (‏`import`؛ وحارسُ الصدفة بنفسه وحده). والسكربتُ أوّلُ ملفِّ شيفرةٍ
     في الأمر (‏`guardScript` في `meta/changed.mjs`): لا يُرى سكربتٌ بعد `cd` أو بين علامتَي اقتباس أو بمتغيّر.
     وهذا يتوقّف بخرج 2 ويطبع العددَ إلّا بـ`--allow-full-guard`: حارسُ L0 كلِّه ‏~500 مُصاب، وثلاثُ دقائق للواحد
-    (قِيس 2026-12-14؛ ومُصاباتُ الوحدات ثوانٍ لكلٍّ، وcss_layer نحو دقيقة). و`--guard` يضيّقه قبل التوقّف:
+    (قِيس 2026-12-14؛ ومُصاباتُ الوحدات ثوانٍ لكلٍّ، وcss_layer نحو نصف دقيقة بعد TST-04 6ج-2). و`--guard` يضيّقه قبل التوقّف:
     تعديلُ وحدةٍ يختار مُصاباتِها ومعها مُصاباتِ L0 كلِّه (‏L0 يكتشفها) فيتوقّف، و`--guard "--module <وحدة>"`
     يقصره على مُصاباتها.
 

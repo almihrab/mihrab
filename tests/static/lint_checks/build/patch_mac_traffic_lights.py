@@ -1,8 +1,12 @@
 # -*- coding: utf-8 -*-
-"""L0-ماك: مكانُ إشارات المرور في شريط العنوان على ماك [MAC-01] — الشيفرةُ المرقَّعة تُشغَّل بحالاتها.
+"""فحصُ `build/patch_mac_traffic_lights.py` [MAC-01]: مكانُ إشارات المرور في شريط العنوان على ماك — الشيفرةُ
+المرقَّعة تُشغَّل بحالاتها: حاويةٌ في الجهة التي يرسم فيها النظامُ إشاراتِه، بنظامٍ عربيٍّ وغيرِ عربيّ، وسائرُ المنصّات
+كالمنبع.
 
-يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد. وحارسُ قواعد شريط ماك في ورقة الاتّجاه موضوعُه تلك الورقة،
-فانتقل إلى patches/mihrab_rtl_css.py [TST-04].
+منقولٌ من mac_lights.py كما هو [TST-04] (وحُذفت تلك الوحدة، إذ لم يبقَ فيها فحص؛ وحارسُ قواعد شريط ماك في ورقة
+الاتّجاه في patches/mihrab_rtl_css.py). يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
+تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module build.patch_mac_traffic_lights` (ثانية)،
+و`--where build/patch_mac_traffic_lights.py` يسرده.
 """
 import json
 import os
@@ -13,6 +17,7 @@ import sys
 import tempfile
 
 from lint_checks.core import ROOT, _read, check
+
 
 _REL = "src/vs/workbench/browser/parts/titlebar/titlebarPart.ts"
 
@@ -73,5 +78,3 @@ def _mac_traffic_lights_side():
     assert res.returncode == 0, f"تشغيلُ كتلة أزرار النافذة فشل: {res.stderr.strip()[:300]}"
     wrong = [f"{d}: {g} لا {w}" for (d, _c, w), g in zip(cases, json.loads(res.stdout)) if g != w]
     assert not wrong, "مكانُ إشارات المرور: " + " · ".join(wrong[:3])
-
-

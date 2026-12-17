@@ -1,0 +1,32 @@
+[
+  {
+    "id": "menu-blur-default-not-upstream",
+    "guardFile": "tests/static/lint_checks/build/patch_menu_tokens.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_menu_tokens",
+    "file": "build/patch_menu_tokens.py",
+    "old": "BLUR = \"blur(var(--mihrab-menu-blur, 12px))\"",
+    "new": "BLUR = \"blur(var(--mihrab-menu-blur, 28px))\"",
+    "expect": "أُضيف",
+    "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] افتراضُ تمويه القائمة غيرُ قيمة المنبع."
+  },
+  {
+    "id": "menu-default-not-upstream",
+    "guardFile": "tests/static/lint_checks/build/patch_menu_tokens.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_menu_tokens",
+    "file": "build/patch_menu_tokens.py",
+    "old": "HEIGHT = \"var(--mihrab-menu-item-height, 24px)\"",
+    "new": "HEIGHT = \"var(--mihrab-menu-item-height, 30px)\"",
+    "expect": "أُضيف",
+    "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] افتراضُ ارتفاع البند غيرُ قيمة المنبع: تتغيّر القوائمُ في كلّ سمةٍ بلا ورقة الزجاج."
+  },
+  {
+    "id": "menu-keybinding-default-not-upstream",
+    "guardFile": "tests/static/lint_checks/build/patch_menu_tokens.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_menu_tokens",
+    "file": "build/patch_menu_tokens.py",
+    "old": "KB_OPACITY = \"var(--mihrab-menu-keybinding-opacity, 0.7)\"",
+    "new": "KB_OPACITY = \"var(--mihrab-menu-keybinding-opacity, 0.85)\"",
+    "expect": "أُضيف",
+    "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] افتراضُ شفافيّة الاختصار غيرُ قيمة المنبع: تتغيّر القوائمُ في كلّ سمةٍ بلا ورقة الزجاج."
+  }
+]

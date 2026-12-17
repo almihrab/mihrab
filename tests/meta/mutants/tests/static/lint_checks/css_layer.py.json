@@ -1,35 +1,5 @@
 [
   {
-    "id": "sessions-identity-import-before",
-    "file": "build/patch_sessions_identity.py",
-    "old": "    text = text.replace(ANCHOR, ANCHOR + IMPORT, 1)\n",
-    "new": "    text = text.replace(ANCHOR, IMPORT.lstrip(\"\\n\") + \"\\n\" + ANCHOR, 1)\n",
-    "expect": "ليس بعد أوراق نافذة الوكلاء",
-    "why": "[VA-05] ورقةُ الهويّة قبل آخر أوراق النافذة تخسر عند تساوي الخصوصيّة، فقاعدةٌ منبعيّةٌ بعدها تُعيد ما تستبدله.",
-    "guardFile": "tests/static/lint_checks/css_layer.py",
-    "guard": "python tests/static/lint_patchers.py --module css_layer"
-  },
-  {
-    "id": "sessions-identity-path-wrong",
-    "file": "build/patch_sessions_identity.py",
-    "old": "IMPORT = \"\\nimport '../../workbench/browser/media/mihrab-identity.css'; /* mihrab-identity */\"\n",
-    "new": "IMPORT = \"\\nimport './media/mihrab-identity.css'; /* mihrab-identity */\"\n",
-    "expect": "حيث تنسخها shell_assets",
-    "why": "[VA-05] الاستيرادُ يشير إلى ملفٍّ لا تنسخه shell_assets: يمرّ L1 (المرساةُ في مكانها) ويسقط esbuild بعد دقائق من البناء.",
-    "guardFile": "tests/static/lint_checks/css_layer.py",
-    "guard": "python tests/static/lint_patchers.py --module css_layer"
-  },
-  {
-    "id": "workbench-font-missing-rule-warns",
-    "guardFile": "tests/static/lint_checks/css_layer.py",
-    "guard": "python tests/static/lint_patchers.py --module css_layer",
-    "file": "build/patch_workbench_font.py",
-    "old": "        fail(\"لا قاعدةَ @font-face لـKawkab Mono في أيّ ورقةٍ تحت \"",
-    "new": "        print(\"لا قاعدةَ @font-face لـKawkab Mono في أيّ ورقةٍ تحت \"",
-    "expect": "لم توقف patch_workbench_font.py",
-    "why": "[AR-02] «السقوطُ الرشيق» يعود: ورقةٌ محزومةٌ بلا قاعدة الخطّ تمرّ بخروجٍ صفر، فيُشحَن محرّرٌ بلا خطٍّ عربيٍّ أحاديّ العرض — تنكسر المسطراتُ والتحديدُ الكتليّ بصمت."
-  },
-  {
     "id": "debug-console-follows-code-root",
     "guardFile": "tests/static/lint_checks/css_layer.py",
     "guard": "python tests/static/lint_patchers.py --module css_layer",
@@ -120,52 +90,12 @@
     "guard": "python tests/static/lint_patchers.py --module css_layer"
   },
   {
-    "id": "sessions-identity-step-dropped",
-    "file": "patches/manifest.py",
-    "old": "    (\"patcher\", \"build/patch_sessions_identity.py\", \"src/vs/sessions/browser/workbench.ts\"),\n",
-    "new": "",
-    "expect": "ورقةُ الهويّة لا تبلغ نافذةَ الوكلاء",
-    "why": "[VA-05 · BR-07] الخطوةُ تسقط من الخطّة فلا يُحقن الاستيرادُ في نافذة الوكلاء، ويبقى فيها رمزُ VS Code وعلامةُ «يعمل…» الأصليّة، والبناءُ أخضر.",
-    "guardFile": "tests/static/lint_checks/css_layer.py",
-    "guard": "python tests/static/lint_patchers.py --module css_layer"
-  },
-  {
     "id": "glass-glow-bottom-drift",
     "file": "patches/mihrab-glass.css",
     "old": "\t\t\t--mihrab-glow-bottom: 30%;",
     "new": "\t\t\t--mihrab-glow-bottom: 35%;",
     "expect": "نسبُ الزجاج في",
     "why": "[القسم 5 — لونُ التطبيق] الورقةُ تغيّر شدّةَ التوهّج السفليّ ونموذجُ الامتداد على القديمة.",
-    "guardFile": "tests/static/lint_checks/css_layer.py",
-    "guard": "python tests/static/lint_patchers.py --module css_layer"
-  },
-  {
-    "id": "identity-upstream-l2-witness-dropped",
-    "file": "tests/bundle/check_injected.py",
-    "old": "    *[(f\"CSS [هويّة على صنفٍ منبعيّ]: {what}\", CSS, witness, _IDENTITY_SRC.count(witness))\n      for _c, witness, what in M.IDENTITY_UPSTREAM_TARGETS],\n",
-    "new": "",
-    "expect": "شواهدُ قواعد الهويّة على أصنافٍ منبعيّة سقطت",
-    "why": "[VA-05] لا شاهدَ في L2 على وصول قاعدة القوس إلى الحزمة: يسقط الاستيرادُ أو تُصغَّر القاعدةُ بعيدًا والحزمةُ خضراء، والخانةُ فارغة.",
-    "guardFile": "tests/static/lint_checks/css_layer.py",
-    "guard": "python tests/static/lint_patchers.py --module css_layer"
-  },
-  {
-    "id": "identity-upstream-web-witness-dropped",
-    "file": "tests/bundle/check_injected.py",
-    "old": "        assert css.count(witness) >= _IDENTITY_SRC.count(witness), (\n",
-    "new": "        assert True, (\n",
-    "expect": "ورقة الويب الثابتة",
-    "why": "[VA-05] لا شاهدَ في L2 على وصول قوس مؤشّر «يعمل…» إلى ورقة الويب: يُبنى محرابُ المتصفّح بلا ورقة الهويّة والحزمةُ خضراء، والخانةُ فارغةٌ في الويب.",
-    "guardFile": "tests/static/lint_checks/css_layer.py",
-    "guard": "python tests/static/lint_patchers.py --module css_layer"
-  },
-  {
-    "id": "sessions-identity-l2-dropped",
-    "file": "tests/bundle/check_injected.py",
-    "old": "        assert cls in sheet, (\n",
-    "new": "        assert True or cls in sheet, (\n",
-    "expect": "شاهدُ L2 على ورقة نافذة الوكلاء",
-    "why": "[VA-05] شاهدُ L2 على ورقة نافذة الوكلاء يسقط: استيرادٌ يُسقطه المنبعُ أو المصغِّر لا يراه أحدٌ بعد التحزيم.",
     "guardFile": "tests/static/lint_checks/css_layer.py",
     "guard": "python tests/static/lint_patchers.py --module css_layer"
   },
