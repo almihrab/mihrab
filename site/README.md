@@ -61,6 +61,7 @@ python -m http.server -d site/public      # معاينةٌ على http://localho
 | `sitegen/text.py` | Markdown المضبوط، والترويسة، ونصُّ فهرس البحث، وبدائلُ المسرد |
 | `sitegen/templates.py` | الترويسةُ العليا، والتنقّل، والفهرس، والتذييل، وغلافُ الصفحة، و`data_island` |
 | `sitegen/pages.py` | الصفحاتُ بلا ملفّ محتوى: الأولى، والتنزيل، والاختصارات بترتيب معدِّلاتها، و404 |
+| `sitegen/privacy.py` | صفحةُ الخصوصيّة (`/privacy/`)، مولَّدةً من `network.json` في جذر المستودع: كلُّ اتّصالٍ في قسم صنفه، و«قيس إيقافُه» حيث `off.measured_alone` وحدَه |
 | `sitegen/signing.py` | صفحةُ سياسة توقيع الشيفرة (`/code-signing-policy/`)، مولَّدةً من `docs/سياسة-توقيع-الشيفرة.md`، وسطرُ نسبة SignPath خلف `signing.attribution` في `data/site.json` |
 | `sitegen/fonts.py` | نطاقا المحارف، و`FONT_FACES`، وكتابةُ `fonts.css` |
 | `sitegen/strip.py` | تجريدُ تعليقات CSS وJS وقتَ البناء |
@@ -78,6 +79,7 @@ python -m http.server -d site/public      # معاينةٌ على http://localho
 /                 الصفحةُ الأولى
 /download/        التنزيل (يقرأ dl/releases.json)
 /code-signing-policy/  سياسةُ توقيع الشيفرة (من docs/سياسة-توقيع-الشيفرة.md)
+/privacy/         الخصوصيّة (من network.json)
 /dl/              releases.json وحده ← يبنيه build.py من data/releases.json؛ والثنائيّاتُ في إصدارات GitHub
 /docs/            مركزُ التوثيق
 /start/ …         صفحاتُ التوثيق، بمساراتٍ ثابتةٍ عمدًا

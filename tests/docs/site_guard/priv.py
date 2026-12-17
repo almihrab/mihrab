@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""دعوى الخصوصيّة وما يكذّبها في المخرَج [PRIV-01/02].
+"""دعوى الخصوصيّة وما يكذّبها في المخرَج [PRIV-01/02]، وصفحةُ الخصوصيّة [PRIV-03].
 
 أقسامُ `main()` القديمة بنصّها، بترتيبها في `check_site.py` (‏`SECTIONS`)."""
 from .core import *  # noqa: F401,F403
@@ -9,6 +9,7 @@ from .core import *  # noqa: F401,F403
 TAGS = {
     "PRIV-01": "دعوى خصوصيّةٍ في الصفحة الأولى أوسعَ ممّا يُبرهَن عليه",
     "PRIV-02": "كلمةً من معجم المراقبة أو ملفّات تعريف الارتباط في نصّ أيّ صفحةٍ خارج الجملة المضبوطة — ولو فعلًا عاديًّا، فأعِد الصياغة —، أو JS يكتب على جهاز الزائر أو يبلّغ أصلًا آخر، أو مفتاحَ `localStorage` غيرَ مفتاحَي التفضيل",
+    "PRIV-03": "صفحةَ خصوصيّةٍ غائبةً، أو اتّصالًا من `network.json` غائبًا عن قسم صنفه، أو نصَّ `what`/`when`/`operator`/`gap` أو رابطَ سياسةٍ أو طريقةَ إيقافٍ ناقصًا منه، أو «قيس إيقافُه» بلا `off.measured_alone` (أو غائبًا معه)، أو إيقافًا لم يُقَس لا تقول الصفحةُ ذلك، أو قسمَ «ما لم يُقَس» غائبًا، أو دعوى اكتمال («كلُّ الاتّصالات»)؛ وتذييلًا أو قسمَ «الخصوصيّة» في التنزيل أو سياسةَ توقيعٍ بلا إحالةٍ إليها، أو قسمَ التنزيل لا يسمّي اتّصالًا يقع بلا طلب",
 }
 
 def s06_priv01_claim(c):
@@ -63,3 +64,139 @@ def s07_priv02_claim_and_output(c):
         for _km in re.finditer(r"""localStorage\.setItem\(\s*['"]([^'"]*)['"]""", _jt):
             if _km.group(1) not in _PRIV_KEYS:
                 bad("[PRIV-02] %s يحفظ في localStorage مفتاحًا غيرَ التفضيلَين: %r" % (_jn, _km.group(1)))
+
+
+# ═════════════════════ صفحةُ الخصوصيّة [PRIV-03] ═════════════════════
+# النصوصُ منسوخةٌ هنا عمدًا لا مستورَدةً من المولِّد (‏`site/sitegen/privacy.py`): الحارسُ يقيس ما يُنشر.
+_PV_SECTIONS = {"automatic": "ما يتّصل دون أن تطلبه", "after_consent": "ما يتّصل بعد إذنك",
+                "on_request": "ما يتّصل حين تطلبه"}
+_PV_MEASURED = "قيس إيقافُه (والبقيّةُ مطفأة)"
+_PV_PLATFORMS = {"win": "ويندوز", "mac": "ماك", "linux": "لينكس"}
+# حدودُ ما قيس بنصّها: الاتّجاهُ الذي لم يُقَس (‏NET-SOLO)، ونفيُ الاكتمال.
+_PV_LIMITS = ("إطفاءُ مفتاحٍ واحدٍ والبقيّةُ تعمل: ما قيس هو كلُّ مفتاحٍ عنده «قيس إيقافُه» وحدَه يعمل والبقيّةُ مطفأة، لا هو وحدَه مطفأ.",
+              "لا ضمانٌ أنّها كلُّ شيء")
+# دعوى «في كلّ بناءٍ لويندوز x64» يصدّقها هذا السطرُ في build-matrix.yml وحدَه.
+_PV_CI_CLAIM = "في كلّ بناءٍ لويندوز x64"
+_PV_CI_STEP = "node tests/runtime/network.live.mjs --exe "
+_PV_CI_SCEN = "--only default,off"
+
+
+def _pv_platforms(plats):
+    if set(plats) == set(_PV_PLATFORMS):
+        return "ويندوز وماك ولينكس"
+    names = [_PV_PLATFORMS[p] for p in plats]
+    return names[0] + " وحدَه" if len(names) == 1 else " و".join(names)
+_PV_HARAKAT = re.compile(r"[ً-ْ‌-‏]")
+
+
+def _pv_text(fragment):
+    t = _html.unescape(re.sub(r"<[^>]+>", " ", fragment))
+    return " ".join(t.split())
+
+
+def _pv_blocks(main, tag):
+    """{نصُّ العنوان: ما بعده حتّى العنوانِ التالي من رتبته أو أعلى}."""
+    stop = "h2" if tag == "h2" else "h[23]"
+    out = {}
+    for m in re.finditer(r"<%s[^>]*>(.*?)</%s>" % (tag, tag), main, re.S):
+        rest = main[m.end():]
+        n = re.search(r"<%s[\s>]" % stop, rest)
+        out[_pv_text(m.group(1))] = rest[:n.start()] if n else rest
+    return out
+
+
+def s53_priv03_privacy_page(c):
+    """صفحةُ الخصوصيّة من network.json، وإحالتُها من التنزيل والتذييل وسياسةِ التوقيع"""
+    # ── [PRIV-03] كلُّ اتّصالٍ في network.json في قسم صنفه بنصّه، و«مقيس» حيث قيس وحدَه ──
+    # شرطُ SignPath سياسةُ خصوصيّةٍ تصف ما ينقله البرنامج وسياساتِ الأطراف الأخرى. والصفحةُ تُولَّد من
+    # network.json، فتُقاس به: اتّصالٌ أو فجوةٌ أو رابطُ سياسةٍ يسقط من المخرَج عطب، و«قيس إيقافُه»
+    # بلا `off.measured_alone` ادّعاءٌ لم يُقَس.
+    rel = "privacy/index.html"
+    need(os.path.isfile(os.path.join(OUT, rel)), "[PRIV-03] لا صفحةَ %s في المخرَج" % rel)
+    page = read(rel)
+    main = page[page.find("<main"):page.find("</main>")]
+    check("<h1>الخصوصيّة</h1>" in main, "[PRIV-03] صفحةُ الخصوصيّة بلا عنوانها")
+    with open(os.path.join(ROOT, "network.json"), encoding="utf-8") as f:
+        net = json.load(f)
+    sections = _pv_blocks(main, "h2")
+    # كلُّ قسمِ صنفٍ يحوي عناوينَ صنفه بالضبط: لا اتّصالَ في قسمين، ولا كتلةَ لا يقابلها اتّصال.
+    for cls, head in _PV_SECTIONS.items():
+        want = sorted(x["title"] for x in net["connections"] if x["class"] == cls)
+        got = sorted(_pv_blocks(sections.get(head, ""), "h3"))
+        check(got == want, lambda: "[PRIV-03] عناوينُ قسم «%s» %s لا عناوينُ صنفه %s" % (head, got, want))
+    render = lambda u: urls_mod().render(u, URLS)  # noqa: E731
+    for c_ in net["connections"]:
+        head = _PV_SECTIONS[c_["class"]]
+        sec = sections.get(head, "")
+        check(sec, "[PRIV-03] لا قسمَ «%s» لـ%s" % (head, c_["id"]))
+        block = _pv_blocks(sec, "h3").get(c_["title"])
+        check(block is not None, "[PRIV-03] %s («%s») غائبٌ عن قسم «%s»" % (c_["id"], c_["title"], head))
+        text = _pv_text(block or "")
+        for field in ("what", "when", "operator", "gap"):
+            if c_.get(field):
+                check(" ".join(c_[field].split()) in text,
+                      "[PRIV-03] %s: نصُّ %s غائبٌ عن قسمه أو مغيَّر" % (c_["id"], field))
+        for o in c_["origins"] + c_.get("redirects", []):
+            host = render(o).split("//", 1)[-1].split("/", 1)[0]
+            check(re.search(r"<code[^>]*>%s</code>" % re.escape(host), block or ""),
+                  "[PRIV-03] %s: المضيفُ %s (إلى من) غائبٌ عن قسمه" % (c_["id"], host))
+        check("على: " + _pv_platforms(c_["platforms"]) in text,
+              "[PRIV-03] %s: منصّاتُه (%s) غائبةٌ أو مغيَّرة" % (c_["id"], "، ".join(c_["platforms"])))
+        hrefs = set(re.findall(r'href="([^"]*)"', block or ""))
+        for p in c_["policies"]:
+            check(p in hrefs, "[PRIV-03] %s: رابطُ السياسة %s غائب" % (c_["id"], p))
+        off = c_.get("off") or {}
+        # الإعدادُ وقيمتُه في الجملة نفسِها: قيمةٌ في مكانٍ واسمٌ في آخر لا يوقفان شيئًا.
+        want = (["اضبط %s على %s" % (off["setting"], json.dumps(off["value"], ensure_ascii=False))] if "setting" in off
+                else [off[k] for k in ("answer", "action") if k in off])
+        for w in want:
+            check(w in text, "[PRIV-03] %s: طريقةُ الإيقاف (%s) غائبة" % (c_["id"], w))
+        measured = off.get("measured_alone")
+        if measured:
+            check(_PV_MEASURED in text and ("في البناء %s،" % measured) in text,
+                  "[PRIV-03] %s: ‏off.measured_alone = %s ولا يقول قسمُه «%s» بالبناء" % (c_["id"], measured, _PV_MEASURED))
+            check("لم يُقَس" not in text, "[PRIV-03] %s: قسمُه يقول «مقيس» و«لم يُقَس» معًا" % c_["id"])
+        else:
+            check(_PV_MEASURED not in text,
+                  "[PRIV-03] %s يقول «%s» بلا off.measured_alone — ادّعاءٌ لم يُقَس" % (c_["id"], _PV_MEASURED))
+            if c_["class"] != "on_request":
+                check("لم يُقَس" in text, "[PRIV-03] %s: إيقافُه لم يُقَس والصفحةُ لا تقول ذلك" % c_["id"])
+    whole = _pv_text(main)
+    check(net["every_connection"] in whole, "[PRIV-03] ما يكشفه كلُّ اتّصال (‏every_connection) غائب")
+    limits = _pv_blocks(main, "h3").get("ما لم يُقَس")
+    check(limits is not None, "[PRIV-03] صفحةُ الخصوصيّة بلا «ما لم يُقَس»")
+    # وما ليس اتّصالًا: كلُّ مدخلٍ باسمه وسببه، فبندٌ بسببه وحده لا يُعرف عمّ يتكلّم.
+    nc = _pv_text(sections.get("عناوين لا يتّصل بها محراب", ""))
+    for i, n in enumerate(net["not_connections"]):
+        check("%s: %s" % (n["title"], n["why"]) in nc,
+              "[PRIV-03] not_connections[%d] («%s») غائبٌ عن «عناوين لا يتّصل بها محراب» باسمه وسببه" % (i, n["title"]))
+    for line in _PV_LIMITS:
+        check(line in _pv_text(limits or ""), "[PRIV-03] «ما لم يُقَس» بلا «%s»" % line)
+    # المولِّدُ يكتب الدعوى دائمًا؛ فغيابُها تغييرٌ في نصّها يُسقط ربطَها بالخطوة صامتًا لو كان الفحصُ مشروطًا بها.
+    check(_PV_CI_CLAIM in whole, "[PRIV-03] الصفحةُ بلا «%s» — عُدِّلت الدعوى؟ حدِّث _PV_CI_CLAIM وربطَها بالخطوة" % _PV_CI_CLAIM)
+    with open(os.path.join(ROOT, ".github", "workflows", "build-matrix.yml"), encoding="utf-8") as f:
+        step = [ln for ln in f if _PV_CI_STEP in ln and not ln.lstrip().startswith("#")]
+    check(any(_PV_CI_SCEN in ln for ln in step),
+              "[PRIV-03] الصفحةُ تقول «%s» وbuild-matrix.yml لا يشغّل %s%s" % (_PV_CI_CLAIM, _PV_CI_STEP, _PV_CI_SCEN))
+    # لا دعوى اكتمال: القائمةُ ما نعرفه ونقيسه.
+    bare = _PV_HARAKAT.sub("", whole.replace(net["every_connection"], " "))
+    for claim in ("كل الاتصالات", "جميع الاتصالات", "كل اتصال يجريه", "كل ما يتصل به"):
+        check(claim not in bare, "[PRIV-03] دعوى اكتمالٍ في صفحة الخصوصيّة: «%s»" % claim)
+
+    # ── الإحالةُ إليها: التذييلُ في كلّ صفحة، وقسمُ التنزيل، وسياسةُ التوقيع ──
+    for p, href in (("index.html", "./privacy/"), ("download/index.html", "../privacy/"),
+                    ("docs/index.html", "../privacy/")):
+        check('<a href="%s"' % href in read(p), "[PRIV-03] %s بلا رابطٍ إلى صفحة الخصوصيّة" % p)
+    dl = read("download/index.html")
+    i = dl.find("<h2>الخصوصيّة</h2>")
+    check(i >= 0, "[PRIV-03] صفحةُ التنزيل بلا قسم «الخصوصيّة»")
+    sec = dl[i:dl.find("</section>", i)] if i >= 0 else ""
+    check('href="../privacy/"' in sec, "[PRIV-03] قسمُ «الخصوصيّة» في التنزيل لا يحيل إلى صفحتها")
+    check(net["every_connection"] in _pv_text(sec),
+          "[PRIV-03] قسمُ «الخصوصيّة» في التنزيل لا يقول ما يكشفه كلُّ اتّصال (‏every_connection)")
+    for c_ in net["connections"]:
+        if c_["class"] != "on_request":
+            check(c_["title"] in _pv_text(sec),
+                  "[PRIV-03] قسمُ «الخصوصيّة» في التنزيل لا يسمّي %s («%s»)" % (c_["id"], c_["title"]))
+    pol = read("code-signing-policy/index.html")
+    check('href="%sprivacy/"' % URLS["site"] in pol, "[PRIV-03] سياسةُ التوقيع لا تحيل إلى صفحة الخصوصيّة")

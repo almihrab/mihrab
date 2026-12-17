@@ -64,7 +64,7 @@
     "guardFile": "tests/static/lint_checks/network.py",
     "guard": "python tests/static/lint_patchers.py --module network",
     "file": "network.json",
-    "old": "      \"off\": {\"setting\": \"extensions.excludeUnsafes\", \"value\": false},\n",
+    "old": "      \"off\": {\"setting\": \"extensions.excludeUnsafes\", \"value\": false, \"measured_alone\": \"1.143.18412\"},\n",
     "new": "",
     "expect": "extension-blocklist: اتّصالٌ لا يطلبه المستخدم بلا طريقة إيقاف",
     "why": "[NET-02] اتّصالٌ تلقائيٌّ بلا إعدادٍ يوقفه: صفحةُ الخصوصيّة تعد المستخدمَ بطريقة إيقافٍ ولا تجد ما تقوله."
@@ -144,8 +144,8 @@
     "guardFile": "tests/static/lint_checks/network.py",
     "guard": "python tests/static/lint_patchers.py --module network",
     "file": "network.json",
-    "old": "    {\"product\": [\"documentationUrl\", ",
-    "new": "    {\"product\": [\"updateUrl\", \"documentationUrl\", ",
+    "old": "     \"product\": [\"documentationUrl\", ",
+    "new": "     \"product\": [\"updateUrl\", \"documentationUrl\", ",
     "expect": "مفتاحُ العنوان updateUrl مصنَّفٌ أكثرَ من مرّة",
     "why": "[NET-02] المحدِّثُ اتّصالٌ تلقائيٌّ ورابطٌ معًا: أيُّ الصنفين تعرضه صفحةُ الخصوصيّة؟"
   },
@@ -184,8 +184,8 @@
     "guardFile": "tests/static/lint_checks/network.py",
     "guard": "python tests/static/lint_patchers.py --module network",
     "file": "network.json",
-    "old": "{\"product\": [\"linkProtectionTrustedDomains[*]\"],",
-    "new": "{\"product\": \"linkProtectionTrustedDomains[*]\",",
+    "old": "\"product\": [\"linkProtectionTrustedDomains[*]\"],",
+    "new": "\"product\": \"linkProtectionTrustedDomains[*]\",",
     "expect": "not_connections[3]: بلا مفاتيح",
     "why": "[NET-02] نصٌّ مكانَ قائمة في ما ليس اتّصالًا: يُقرأ أنماطًا من حرفٍ واحد."
   },
@@ -224,8 +224,8 @@
     "guardFile": "tests/static/lint_checks/network.py",
     "guard": "python tests/static/lint_patchers.py --module network",
     "file": "network.json",
-    "old": "     \"why\": \"روابطُ تُفتح في متصفّحك حين تختار بندَها من القائمة.\"},",
-    "new": "     \"inherited\": true, \"why\": \"روابطُ تُفتح في متصفّحك حين تختار بندَها من القائمة.\"},",
+    "old": "     \"why\": \"تُفتح في متصفّحك حين تختار بندَها من القائمة.\"},",
+    "new": "     \"inherited\": true, \"why\": \"تُفتح في متصفّحك حين تختار بندَها من القائمة.\"},",
     "expect": "يعدّه موروثًا",
     "why": "[NET-02] مفتاحٌ نكتبه نحن معلَّمٌ موروثًا: يخرج من حراسة L0 ويبقى على L2 وحدَه."
   },
@@ -294,8 +294,8 @@
     "guardFile": "tests/static/lint_checks/network.py",
     "guard": "python tests/static/lint_patchers.py --module network",
     "file": "network.json",
-    "old": "\"off\": {\"setting\": \"update.mode\", \"value\": \"none\"},",
-    "new": "\"off\": {\"setting\": \"update.mode\"},",
+    "old": "\"off\": {\"setting\": \"update.mode\", \"value\": \"none\", \"measured_alone\": \"1.143.18412\"},",
+    "new": "\"off\": {\"setting\": \"update.mode\", \"measured_alone\": \"1.143.18412\"},",
     "expect": "app-update: اتّصالٌ لا يطلبه المستخدم بلا طريقة إيقاف",
     "why": "[NET-02] إعدادٌ بلا القيمة التي توقفه: المستخدمُ يعرف اسمَه ولا يعرف ما يكتب فيه."
   },
@@ -324,8 +324,8 @@
     "guardFile": "tests/static/lint_checks/network.py",
     "guard": "python tests/static/lint_patchers.py --module network",
     "file": "network.json",
-    "old": "\"off\": {\"setting\": \"update.mode\", \"value\": \"none\"},",
-    "new": "\"off\": {\"setting\": \"update.mode\", \"value\": \"none\", \"answer\": \"لا\"},",
+    "old": "\"off\": {\"setting\": \"update.mode\", \"value\": \"none\", \"measured_alone\": \"1.143.18412\"},",
+    "new": "\"off\": {\"setting\": \"update.mode\", \"value\": \"none\", \"measured_alone\": \"1.143.18412\", \"answer\": \"لا\"},",
     "expect": "app-update: اتّصالٌ لا يطلبه المستخدم بلا طريقة إيقاف",
     "why": "[NET-02] طريقتا إيقافٍ في اتّصالٍ واحد: أيُّهما تعرضه الصفحة، وأيُّهما يوقفه حقًّا؟"
   },
@@ -348,6 +348,66 @@
     "new": "\"why\": \"\"",
     "expect": "بلا سبب (‏why)",
     "why": "[NET-02] عنوانٌ مصنَّفٌ «ليس اتّصالًا» بلا سبب: لا تُعرف صحّةُ تصنيفه."
+  },
+  {
+    "id": "privpage-measured-not-build",
+    "file": "network.json",
+    "old": "\"off\": {\"setting\": \"json.schemaDownload.enable\", \"value\": false, \"measured_alone\": \"1.143.18412\"}",
+    "new": "\"off\": {\"setting\": \"json.schemaDownload.enable\", \"value\": false, \"measured_alone\": \"نعم\"}",
+    "expect": "json-schemas: ‏off.measured_alone رقمُ بناءٍ",
+    "why": "[PRIV-PAGE] ‏measured_alone بلا رقم بناء: الصفحةُ تقول «مقيس» ولا يُعرف على أيّ بناء.",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network"
+  },
+  {
+    "id": "privpage-measured-on-answer",
+    "file": "network.json",
+    "old": "\"off\": {\"answer\": \"لا، شكرًا\"}",
+    "new": "\"off\": {\"answer\": \"لا، شكرًا\", \"measured_alone\": \"1.143.18412\"}",
+    "expect": "off.measured_alone لإعدادٍ يوقف اتّصالًا automatic",
+    "why": "[PRIV-PAGE] «مقيس» على جوابٍ: سيناريو solo يطفئ إعداداتٍ ولا يجيب سؤالًا، فالادّعاءُ بلا قياس.",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network"
+  },
+  {
+    "id": "privpage-measured-on-request",
+    "file": "network.json",
+    "old": "\"off\": {\"setting\": \"npm.fetchOnlinePackageInfo\", \"value\": false}",
+    "new": "\"off\": {\"setting\": \"npm.fetchOnlinePackageInfo\", \"value\": false, \"measured_alone\": \"1.143.18412\"}",
+    "expect": "off.measured_alone لإعدادٍ يوقف اتّصالًا automatic",
+    "why": "[PRIV-PAGE] «مقيس» على اتّصالٍ on_request: سيناريو solo لا يشغّله، فالادّعاءُ بلا قياس.",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network"
+  },
+  {
+    "id": "privpage-nc-title-empty",
+    "file": "network.json",
+    "old": "    {\"title\": \"مستودعاتُ الامتدادات المدمجة\",\n",
+    "new": "    {\"title\": \"\",\n",
+    "expect": "بلا اسم (‏title)",
+    "why": "[PRIV-PAGE] ما ليس اتّصالًا بلا اسم: بندُه في الصفحة سببٌ بلا موضوع.",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network"
+  },
+  {
+    "id": "privpage-title-duplicate",
+    "file": "network.json",
+    "old": "      \"title\": \"تحديثاتُ الامتدادات\",\n",
+    "new": "      \"title\": \"قائمةُ الامتدادات الخبيثة\",\n",
+    "expect": "title) مكرَّر",
+    "why": "[PRIV-PAGE] اسمان متطابقان: كتلةٌ واحدةٌ في صفحة الخصوصيّة لاتّصالين، وحارسُها يقرأ الاثنين منها.",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network"
+  },
+  {
+    "id": "privpage-title-empty",
+    "file": "network.json",
+    "old": "      \"title\": \"قائمةُ الامتدادات الخبيثة\",\n",
+    "new": "      \"title\": \" \",\n",
+    "expect": "extension-blocklist: الحقلُ title فارغ",
+    "why": "[PRIV-PAGE] اتّصالٌ بلا اسمٍ قصير: صفحةُ الخصوصيّة تعرضه بعنوانٍ فارغ.",
+    "guardFile": "tests/static/lint_checks/network.py",
+    "guard": "python tests/static/lint_patchers.py --module network"
   },
   {
     "id": "net02-skip-dist-dropped",

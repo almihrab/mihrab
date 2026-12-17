@@ -69,7 +69,8 @@ export function onSettings(net, ids) {
 // أم الميزةُ المقيسة نفسُها (غيابُها حكمٌ فاشل). ‏none: لا اتّصالَ إطلاقًا. ‏seed: يُزرع STORAGE_SEED قبله. ‏keep: في «solo:»
 // المفتاحُ الذي تُرك على ما يُشحن به. وكلُّ ما سوى default يُقرأ بعد default بشاهده.
 export const ON_REQUEST_PROBED = ["npm-package-info", "ts-types"];
-// اتّصالاتُ «مفتاحٌ وحدَه»: كلُّ ما يقع بلا طلبٍ ويُطفأ بإعداد — وهي ما يجوز أن تسمّي صفحةُ الخصوصيّة (حين تُبنى) مفتاحَه.
+// اتّصالاتُ «مفتاحٌ وحدَه»: كلُّ ما يقع بلا طلبٍ ويُطفأ بإعداد. وما ثبت منها يُكتب رقمُ بنائه بيدٍ في `off.measured_alone`،
+// وبه وحدَه تقول صفحةُ الخصوصيّة (‏site/sitegen/privacy.py) «قيس إيقافُه».
 export const soloIds = (net, platform) => onPlatform(net, platform).filter(c => c.class !== "on_request" && offText(c)).map(c => c.id);
 // ما يُزرع في تخزين التطبيق قبل off وsolo: إصدارٌ سابقٌ أقدم، فيرى التطبيقُ «أوّلَ تشغيلٍ بعد ترقية» ويطلب ملاحظاتِ الإصدار
 // (‏update.ts: ‏ProductContribution). بلا هذا لا يطلبها ملفُّ تعريفٍ جديدٌ أبدًا، فلا يُجرَّب مفتاحُها في off ولا وحدَه.

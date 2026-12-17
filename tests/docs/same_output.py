@@ -43,8 +43,10 @@ for _s in (sys.stdout, sys.stderr):
 ROOT = next((str(p) for p in pathlib.Path(os.path.abspath(__file__)).parents if (p / "upstream.json").is_file()), None) or sys.exit(f"upstream.json غير موجود فوق {__file__}")  # جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
 BUILDS = 8
 # مدخلاتُ البناء: ‏`site/` وعناوينُ المشروع (‏`sitegen/data.py` يقرؤها من `build/lib/urls.py`)، ووثيقةُ
-# سياسة التوقيع (‏`sitegen/signing.py` يولّد منها `/code-signing-policy/` [SIGN-05]).
-INPUTS = ("site", "urls.json", "build/lib/urls.py", "release-notes", "docs/سياسة-توقيع-الشيفرة.md")
+# سياسة التوقيع (‏`sitegen/signing.py` يولّد منها `/code-signing-policy/` [SIGN-05])، و`network.json` بمحمِّله
+# (‏`sitegen/privacy.py` يولّد منه `/privacy/` [PRIV-03]).
+INPUTS = ("site", "urls.json", "build/lib/urls.py", "release-notes", "docs/سياسة-توقيع-الشيفرة.md",
+          "network.json", "build/lib/network.py")
 MIN_BUILDS = 2
 
 

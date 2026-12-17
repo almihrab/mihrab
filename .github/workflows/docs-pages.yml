@@ -26,6 +26,10 @@ on:
       - 'product-overrides/product.json'
       - 'urls.json'
       - 'build/lib/urls.py'
+      # صفحتا سياسة التوقيع [SIGN-05] والخصوصيّة [PRIV-03] تُولَّدان منها.
+      - 'docs/سياسة-توقيع-الشيفرة.md'
+      - 'network.json'
+      - 'build/lib/network.py'
       - 'build/fetch_docs_media.py'
       - '.github/workflows/docs-pages.yml'
       - '.github/cloudflare/**'

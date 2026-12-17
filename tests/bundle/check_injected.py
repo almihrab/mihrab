@@ -2213,8 +2213,8 @@ def _built_update_identity():
 def _built_network_keys():
     """
     ‏L0 يرى ما نكتبه في product-overrides وحدَه؛ والمشحونُ فيه أيضًا ما يرثه البناءُ من المنبع ولا نكتبه
-    (‏`defaultChatAgent.*`، و`webviewContentExternalBaseUrlTemplate`…). وصفحةُ الخصوصيّة ستقول للمستخدم ما
-    يتّصل به محراب من `network.json`: فمفتاحٌ يضيفه المنبعُ في تحديثٍ، أو عنوانٌ ينقله إلى مضيفٍ آخر، سيجعلها
+    (‏`defaultChatAgent.*`، و`webviewContentExternalBaseUrlTemplate`…). وصفحةُ الخصوصيّة تقول للمستخدم ما
+    يتّصل به محراب من `network.json`: فمفتاحٌ يضيفه المنبعُ في تحديثٍ، أو عنوانٌ ينقله إلى مضيفٍ آخر، يجعلها
     ناقصةً أو كاذبةً ولا يحمرّ شيءٌ غيرُ هذا. والقاعدةُ قاعدةُ L0 نفسُها (‏`build/lib/network.py`).
     """
     import network as N

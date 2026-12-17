@@ -85,6 +85,7 @@ SECTIONS = [
     guides.s50_media01_video,
     release.s51_upd01_update_feed,
     sign.s52_sign05_policy_page,
+    priv.s53_priv03_privacy_page,
 ]
 
 

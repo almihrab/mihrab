@@ -64,8 +64,8 @@
     "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
     "file": "network.json",
-    "old": "\"id\": \"npm-package-info\",\n      \"class\": \"on_request\"",
-    "new": "\"id\": \"npm-package-info\",\n      \"class\": \"automatic\"",
+    "old": "\"id\": \"npm-package-info\",\n      \"title\": \"معلوماتُ حزم npm\",\n      \"class\": \"on_request\"",
+    "new": "\"id\": \"npm-package-info\",\n      \"title\": \"معلوماتُ حزم npm\",\n      \"class\": \"automatic\"",
     "expect": "صنفُه",
     "why": "[NPM-01] network.json يقول للمستخدم إنّه يقع بلا سؤالٍ وهو مطفأ."
   },
