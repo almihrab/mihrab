@@ -4428,8 +4428,8 @@
     "guard": "python tests/static/lint_patchers.py",
     "file": "tests/static/lint_checks/rules/runtime_templates.py",
     "old": "from lint_checks._framework import ROOT, _read, check\n",
-    "new": "from lint_checks._framework import ROOT, _read, check\nimport lint_checks.card  # noqa: F401\n",
-    "expect": "‏`import lint_checks.card` — استورد من الوحدة أسماءها",
+    "new": "from lint_checks._framework import ROOT, _read, check\nimport lint_checks.patches.manifest  # noqa: F401\n",
+    "expect": "‏`import lint_checks.patches.manifest` — استورد من الوحدة أسماءها",
     "why": "وحدةُ موضوعٍ تستورد أخرى بسطر `import`: قائمةٌ ثانيةٌ بجانب الشجرة، و`patched` لا يرى حاملَ الاسم. [TST-04]"
   },
   {

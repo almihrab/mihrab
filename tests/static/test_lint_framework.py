@@ -513,8 +513,9 @@ def main():
             "extensions/mihrab_icons/icon_theme.py": "", "extensions/mihrab_icons/core.py": "",
             "github/__init__.py": doc, "github/workflows.py": "",
             "site/__init__.py": doc, "site/patch_x.py": "",
+            "patches/__init__.py": doc, "patches/core/__init__.py": doc, "patches/core/feature.py": "",
             "_lib/__init__.py": doc, "_lib/shared.py": "", "_lib/deep/__init__.py": doc, "_lib/deep/x.py": ""}
-    repo_dirs = ["build", "extensions/mihrab-icons", ".github", "site"]
+    repo_dirs = ["build", "extensions/mihrab-icons", ".github", "site", "patches/core"]
     repo_files = ["build/patch_x.py", "build/sup.json", "build/twin.json", "build/twin-json", "build/.npmrc",
                   "build/patch-y.v2.py", "site/a.json", "site/a-json"]
 
@@ -539,11 +540,11 @@ def main():
             return topics, helpers, " ؛ ".join(problems)
 
     topics, helpers, probs = tree({})
-    cases.append(("شجرةٌ سليمة بأيّ عمق: لا مشكلة، والاسمُ نفسُه في مجلّدين وحدتان، و`core` متداخلٌ وحدةُ موضوع، "
+    cases.append(("شجرةٌ سليمة بأيّ عمق: لا مشكلة، والاسمُ نفسُه في مجلّدين وحدتان، و`core` المتداخلُ، ملفًّا كان أو مجلّدًا، موضوعٌ، "
                   "و`_lib/` بما تحته و`_local.py` مساعدات",
                   probs == "" and {"lint_checks.build.patch_x", "lint_checks.site.patch_x",
                                    "lint_checks.extensions.mihrab_icons.icon_theme",
-                                   "lint_checks.extensions.mihrab_icons.core",
+                                   "lint_checks.extensions.mihrab_icons.core", "lint_checks.patches.core.feature",
                                    "lint_checks.github.workflows"} <= set(topics)
                   and helpers == ["lint_checks._framework", "lint_checks._h", "lint_checks._lib.deep.x", "lint_checks._lib.shared",
                                   "lint_checks.build._local"]
@@ -1047,7 +1048,7 @@ def main():
     for what, args, needle in (
             ("وحدةٌ بلا تصريح", ("lint_checks.css_layer",), "لا يصرّح بالملفّ الذي يحرسه"),
             ("وحدةٌ بمراجعَ بلا موضوع", ("lint_checks.css_layer", None, ["build/a.py"]), "لا يصرّح بالملفّ الذي يحرسه"),
-            ("نمطٌ خارج rules/", ("lint_checks.card", None, (), "site/content/*.md"), "pattern= خارج tests/static/lint_checks/rules/"),
+            ("نمطٌ خارج rules/", ("lint_checks.patches.manifest", None, (), "site/content/*.md"), "pattern= خارج tests/static/lint_checks/rules/"),
             ("قاعدةٌ بلا تصريح", ("lint_checks.rules.r",), "في tests/static/lint_checks/rules/ بلا pattern="),
             ("قاعدةٌ بموضوعٍ لا نمط", ("lint_checks.rules.r", "build/a.py"), "في tests/static/lint_checks/rules/ بلا pattern="),
             ("سطرُ فحصٍ لم يسجّله check يبدأ بالوحدة والسطر", ("lint_checks.x",), "lint_checks.x:7  «ف»")):
