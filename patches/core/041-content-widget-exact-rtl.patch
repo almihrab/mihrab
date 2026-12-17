@@ -26,20 +26,24 @@ index d4bf964..ecfbeed 100644
  						};
  					}
 diff --git a/src/vs/workbench/contrib/codeEditor/browser/emptyTextEditorHint/emptyTextEditorHint.ts b/src/vs/workbench/contrib/codeEditor/browser/emptyTextEditorHint/emptyTextEditorHint.ts
-index 3d1899f..46dade2 100644
+index 3d1899f..4a9f926 100644
 --- a/src/vs/workbench/contrib/codeEditor/browser/emptyTextEditorHint/emptyTextEditorHint.ts
 +++ b/src/vs/workbench/contrib/codeEditor/browser/emptyTextEditorHint/emptyTextEditorHint.ts
-@@ -157,6 +157,9 @@ class EmptyTextEditorHintContentWidget extends Disposable implements IContentWid
+@@ -157,6 +157,13 @@ class EmptyTextEditorHintContentWidget extends Disposable implements IContentWid
  			if (this.domNode && e.hasChanged(EditorOption.fontInfo)) {
  				this.editor.applyFontInfo(this.domNode);
  			}
 +			if (this.domNode && e.hasChanged(EditorOption.effectiveTextDirection)) {
 +				this.applyTextDirection(this.domNode);
 +			}
++			// Right-to-left, the widget is placed by its width: measure it again when the text changes size.
++			if (this.domNode && (e.hasChanged(EditorOption.fontInfo) || e.hasChanged(EditorOption.effectiveTextDirection))) {
++				this.editor.layoutContentWidget(this);
++			}
  		}));
  		const onDidFocusEditorText = Event.debounce(this.editor.onDidFocusEditorText, () => undefined, 500);
  		this._register(onDidFocusEditorText(() => {
-@@ -280,7 +283,9 @@ class EmptyTextEditorHintContentWidget extends Disposable implements IContentWid
+@@ -280,7 +287,9 @@ class EmptyTextEditorHintContentWidget extends Disposable implements IContentWid
  		if (!this.domNode) {
  			this.domNode = $('.empty-editor-hint');
  			this.domNode.style.width = 'max-content';
@@ -50,7 +54,7 @@ index 3d1899f..46dade2 100644
  
  			const { hintElement, ariaLabel } = this.getHint();
  			this.domNode.append(hintElement);
-@@ -298,6 +303,14 @@ class EmptyTextEditorHintContentWidget extends Disposable implements IContentWid
+@@ -298,6 +307,14 @@ class EmptyTextEditorHintContentWidget extends Disposable implements IContentWid
  		return this.domNode;
  	}
  
@@ -65,3 +69,47 @@ index 3d1899f..46dade2 100644
  	getPosition(): IContentWidgetPosition | null {
  		return {
  			position: { lineNumber: 1, column: 1 },
+diff --git a/src/vs/workbench/contrib/interactive/browser/replInputHintContentWidget.ts b/src/vs/workbench/contrib/interactive/browser/replInputHintContentWidget.ts
+index de429e9..90c3786 100644
+--- a/src/vs/workbench/contrib/interactive/browser/replInputHintContentWidget.ts
++++ b/src/vs/workbench/contrib/interactive/browser/replInputHintContentWidget.ts
+@@ -40,6 +40,13 @@ export class ReplInputHintContentWidget extends Disposable implements IContentWi
+ 			if (this.domNode && e.hasChanged(EditorOption.fontInfo)) {
+ 				this.editor.applyFontInfo(this.domNode);
+ 			}
++			if (this.domNode && e.hasChanged(EditorOption.effectiveTextDirection)) {
++				this.applyTextDirection(this.domNode);
++			}
++			// Right-to-left, the widget is placed by its width: measure it again when the text changes size.
++			if (this.domNode && (e.hasChanged(EditorOption.fontInfo) || e.hasChanged(EditorOption.effectiveTextDirection))) {
++				this.editor.layoutContentWidget(this);
++			}
+ 		}));
+ 		const onDidFocusEditorText = Event.debounce(this.editor.onDidFocusEditorText, () => undefined, 500);
+ 		this._register(onDidFocusEditorText(() => {
+@@ -59,6 +66,14 @@ export class ReplInputHintContentWidget extends Disposable implements IContentWi
+ 		return ReplInputHintContentWidget.ID;
+ 	}
+ 
++	/**
++	 * The editor root is pinned left-to-right, so the hint would read as a left-to-right paragraph in
++	 * a right-to-left editor: punctuation at the wrong end, and the gap on the far side of the text.
++	 */
++	private applyTextDirection(domNode: HTMLElement): void {
++		domNode.dir = this.editor.getOption(EditorOption.effectiveTextDirection) === 'rtl' ? 'rtl' : 'ltr';
++	}
++
+ 	getPosition(): IContentWidgetPosition | null {
+ 		return {
+ 			position: { lineNumber: 1, column: 1 },
+@@ -70,7 +85,9 @@ export class ReplInputHintContentWidget extends Disposable implements IContentWi
+ 		if (!this.domNode) {
+ 			this.domNode = dom.$('.empty-editor-hint');
+ 			this.domNode.style.width = 'max-content';
+-			this.domNode.style.paddingLeft = '4px';
++			// The gap after the cursor: on the start side of the hint, which follows the editor's direction.
++			this.domNode.style.paddingInlineStart = '4px';
++			this.applyTextDirection(this.domNode);
+ 
+ 			this.setHint();
+ 

@@ -372,9 +372,9 @@ BUNDLE_MARKERS = [
      "html[dir=rtl] .monaco-workbench .settings-editor>.settings-body .select-container:after{right:auto;left:4px}", 1),
     # رقعةُ 040 [RTL-7]: عرضُ شريط التمرير المخفيّ نقطةٌ في حقول البحث، فلا فراغَ قبل ما يُكتب، والمؤشّرُ ظاهر.
     ("حقلُ البحث بلا حشوة شريط التمرير (040) [RTL-7]", JS, '{vertical:"hidden",verticalScrollbarSize:1}', 1),
-    # رقعةُ 041 [RTL-10]: تلميحُ الملفّ الفارغ فراغُه عن المؤشّر منطقيّ (حرفيّةٌ يبقيها المصغِّر، ولا يكتبها المنبع: عُدَّت 0).
-    # وجهةُ EXACT في contentWidgets.ts بلا حرفيّة: يشهد لها انطباقُ الرقعة في L1 وصورةُ رحلة الملفّ الجديد.
-    ("تلميحُ الملفّ الفارغ بفراغٍ منطقيّ (041) [RTL-10]", JS, 'paddingInlineStart="4px"', 1),
+    # رقعةُ 041 [RTL-10]: تلميحا الملفّ الفارغ ونافذةِ REPL فراغُهما عن المؤشّر منطقيّ (حرفيّةٌ يبقيها المصغِّر، ولا يكتبها المنبع:
+    # عُدَّت 0؛ فاثنتان من الرقعة). وجهةُ EXACT في contentWidgets.ts بلا حرفيّة: يشهد لها انطباقُ الرقعة في L1 وصورةُ رحلة الملفّ الجديد.
+    ("تلميحا الملفّ الفارغ وREPL بفراغٍ منطقيّ (041) [RTL-10]", JS, 'paddingInlineStart="4px"', 2),
     # القسم 53 [RTL-7]: قيمُ قوائم الإعدادات والشيفرةُ في وصفها باتّجاه محتواها.
     ("CSS53: قيمُ قوائم الإعدادات باتّجاه محتواها [RTL-7]", CSS,
      "html[dir=rtl] .monaco-workbench .settings-editor .setting-item-list .setting-list-object-row:not(.setting-item-bool)>.setting-list-object-value{unicode-bidi:plaintext;text-align:right}", 1),

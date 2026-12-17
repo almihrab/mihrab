@@ -163,6 +163,7 @@
   "src/vs/workbench/contrib/extensions/browser/media/extensionsViewlet.css",
   "src/vs/workbench/contrib/extensions/browser/workspaceRecommendations.ts",
   "src/vs/workbench/contrib/interactive/browser/interactiveEditor.ts",
+  "src/vs/workbench/contrib/interactive/browser/replInputHintContentWidget.ts",
   "src/vs/workbench/contrib/mcp/browser/mcpWorkbenchService.ts",
   "src/vs/workbench/contrib/modernUI/browser/media/connectedEditorTabs.css",
   "src/vs/workbench/contrib/modernUI/browser/media/notificationsDialogs.css",
