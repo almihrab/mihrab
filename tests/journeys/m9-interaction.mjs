@@ -109,7 +109,7 @@ export default async function (step, { desktop, installed }) {
     s.did("نقرُ «وسّع اللوحة»"); await app.click(".notifications-toasts .notification-toast .monaco-button", "وسّع اللوحة"); await sleep(1500);
     await s.measure({ when: "بعد التوسيع" }, state); await s.shot();
     s.did("إخفاءُ اللوحة"); await app.press("mod+j"); await sleep(800);
-    s.did("لوحةُ الأوامر: كتابةُ «طرفية» بلا شدّة"); await app.press("mod+shift+p"); await app.see(QUICK); await app.type("طرفية ينكسر"); await sleep(1200);
+    s.did("لوحةُ الأوامر: كتابةُ «طرفية» بلا شدّة"); await app.press("mod+shift+p"); await app.see(QUICK); await app.type("طرفية"); await sleep(1200);
     await s.measure({ when: "بحثُ الأمر بلا شدّة" }, () => app.cdp.evaluate(`[...document.querySelectorAll(".quick-input-list .monaco-list-row")].slice(0, 5).map(r => r.innerText.replace(/\\s+/g, " ").trim())`)); await s.shot();
     await app.press("escape"); await app.gone(QUICK);
   });
