@@ -734,6 +734,19 @@ index 2c732eb..d84ebb6 100644
  	};
  
  	readonly agentSdks?: { readonly [packageId: string]: IAgentSdkProductConfig };
+diff --git a/src/vs/code/electron-main/app.ts b/src/vs/code/electron-main/app.ts
+index 7b26198..ca0d6bc 100644
+--- a/src/vs/code/electron-main/app.ts
++++ b/src/vs/code/electron-main/app.ts
+@@ -697,7 +697,7 @@ export class CodeApplication extends Disposable {
+ 
+ 	async startup(): Promise<void> {
+ 		mark('code/willStartCodeApplication');
+-		this.logService.debug('Starting VS Code');
++		this.logService.debug('Starting VSCodium');
+ 		this.logService.debug(`from: ${this.environmentMainService.appRoot}`);
+ 		this.logService.debug('args:', this.environmentMainService.args);
+ 		logNodeCompileCacheStatus(message => this.logService.info(message));
 diff --git a/src/vs/editor/contrib/find/browser/findWidget.ts b/src/vs/editor/contrib/find/browser/findWidget.ts
 index 03e698c..7d6f5af 100644
 --- a/src/vs/editor/contrib/find/browser/findWidget.ts
@@ -900,6 +913,43 @@ index 03e698c..7d6f5af 100644
  				// 1. never resized before, double click should maximizes it
  				// 2. users resized it already but its width is the same as default
  				const layoutInfo = this._codeEditor.getLayoutInfo();
+diff --git a/src/vs/platform/native/electron-main/nativeHostMainService.ts b/src/vs/platform/native/electron-main/nativeHostMainService.ts
+index 657345f..177ec7e 100644
+--- a/src/vs/platform/native/electron-main/nativeHostMainService.ts
++++ b/src/vs/platform/native/electron-main/nativeHostMainService.ts
+@@ -624,7 +624,7 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
+ 	}
+ 
+ 	private async getShellCommandLink(): Promise<{ readonly source: string; readonly target: string }> {
+-		const target = resolve(this.environmentMainService.appRoot, 'bin', 'code');
++		const target = resolve(this.environmentMainService.appRoot, 'bin', this.productService.applicationName);
+ 		const source = `/usr/local/bin/${this.productService.applicationName}`;
+ 
+ 		// Ensure source exists
+@@ -909,7 +909,7 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
+ 
+ 		// macOS
+ 		if (this.environmentMainService.isBuilt) {
+-			return join(this.environmentMainService.appRoot, 'bin', 'code');
++			return join(this.environmentMainService.appRoot, 'bin', `${this.productService.applicationName}`);
+ 		}
+ 
+ 		return join(this.environmentMainService.appRoot, 'scripts', 'code-cli.sh');
+@@ -1214,12 +1214,12 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
+ 	}
+ 
+ 	async resolveProxyWithPackage(_windowId: number | undefined, url: string): Promise<IOSProxy[]> {
+-		const { resolveProxy } = await import('@vscode/os-proxy-resolver');
++		const { resolveProxy } = await import('@vscodium/os-proxy-resolver');
+ 		return resolveProxy(url);
+ 	}
+ 
+ 	async readProxyConfigWithPackage(_windowId: number | undefined): Promise<IOSProxyConfig> {
+-		const { readProxyConfig } = await import('@vscode/os-proxy-resolver');
++		const { readProxyConfig } = await import('@vscodium/os-proxy-resolver');
+ 		return readProxyConfig();
+ 	}
+ 
 diff --git a/src/vs/platform/telemetry/common/telemetryService.ts b/src/vs/platform/telemetry/common/telemetryService.ts
 index b589e62..c706966 100644
 --- a/src/vs/platform/telemetry/common/telemetryService.ts
@@ -2472,6 +2522,46 @@ index 695859c..ccbf6c0 100644
  						[{
  							label: localize('InstallVSIXAction.reloadNow', "Reload Now"),
  							run: () => hostService.reload()
+diff --git a/src/vs/workbench/contrib/extensions/browser/extensionsActions.ts b/src/vs/workbench/contrib/extensions/browser/extensionsActions.ts
+index ee04e33..2706a01 100644
+--- a/src/vs/workbench/contrib/extensions/browser/extensionsActions.ts
++++ b/src/vs/workbench/contrib/extensions/browser/extensionsActions.ts
+@@ -109,7 +109,7 @@ export class PromptExtensionInstallFailureAction extends Action {
+ 		this.logService.error(this.error);
+ 
+ 		if (this.error.name === ExtensionManagementErrorCode.Unsupported) {
+-			const productName = isWeb ? localize('VS Code for Web', "{0} for the Web", this.productService.nameLong) : this.productService.nameLong;
++			const productName = isWeb ? localize('VSCodium for Web', "{0} for the Web", this.productService.nameLong) : this.productService.nameLong;
+ 			const message = localize('cannot be installed', "The '{0}' extension is not available in {1}. Click 'More Information' to learn more.", this.extension.displayName || this.extension.identifier.id, productName);
+ 			const { confirmed } = await this.dialogService.confirm({
+ 				type: Severity.Info,
+@@ -556,7 +556,7 @@ export class InstallAction extends ExtensionAction {
+ 					}
+ 				});
+ 			} else if (this.extension.deprecationInfo.settings) {
+-				detail = localize('deprecated with alternate settings message', "This extension is deprecated as this functionality is now built-in to VS Code.");
++				detail = localize('deprecated with alternate settings message', "This extension is deprecated as this functionality is now built-in to VSCodium.");
+ 
+ 				const settings = this.extension.deprecationInfo.settings;
+ 				buttons.push({
+@@ -945,7 +945,7 @@ export class UninstallAction extends ExtensionAction {
+ 
+ 		try {
+ 			await this.extensionsWorkbenchService.uninstall(this.extension);
+-			alert(localize('uninstallExtensionComplete', "Please reload Visual Studio Code to complete the uninstallation of the extension {0}.", this.extension.displayName));
++			alert(localize('uninstallExtensionComplete', "Please reload VSCodium to complete the uninstallation of the extension {0}.", this.extension.displayName));
+ 		} catch (error) {
+ 			if (!isCancellationError(error)) {
+ 				this.dialogService.error(getErrorMessage(error));
+@@ -2824,7 +2824,7 @@ export class ExtensionStatusAction extends ExtensionAction {
+ 				this.updateStatus({ icon: warningIcon, message: new MarkdownString(localize('deprecated with alternate extension tooltip', "This extension is deprecated. Use the {0} extension instead.", link)) }, true);
+ 			} else if (this.extension.deprecationInfo.settings) {
+ 				const link = `[${localize('settings', "settings")}](${createCommandUri('workbench.action.openSettings', this.extension.deprecationInfo.settings.map(setting => `@id:${setting}`).join(' '))}})`;
+-				this.updateStatus({ icon: warningIcon, message: new MarkdownString(localize('deprecated with alternate settings tooltip', "This extension is deprecated as this functionality is now built-in to VS Code. Configure these {0} to use this functionality.", link)) }, true);
++				this.updateStatus({ icon: warningIcon, message: new MarkdownString(localize('deprecated with alternate settings tooltip', "This extension is deprecated as this functionality is now built-in to VSCodium. Configure these {0} to use this functionality.", link)) }, true);
+ 			} else {
+ 				const message = new MarkdownString(localize('deprecated tooltip', "This extension is deprecated as it is no longer being maintained."));
+ 				if (this.extension.deprecationInfo.additionalInfo) {
 diff --git a/src/vs/workbench/contrib/extensions/browser/extensionsViewlet.ts b/src/vs/workbench/contrib/extensions/browser/extensionsViewlet.ts
 index 7ddb915..bbf9d9f 100644
 --- a/src/vs/workbench/contrib/extensions/browser/extensionsViewlet.ts
@@ -2510,6 +2600,20 @@ index e5cec6f..9c9e169 100644
  			'scope': ConfigurationScope.WINDOW,
  			'tags': ['usesOnlineServices']
  		},
+diff --git a/src/vs/workbench/contrib/remoteTunnel/electron-browser/remoteTunnel.contribution.ts b/src/vs/workbench/contrib/remoteTunnel/electron-browser/remoteTunnel.contribution.ts
+index 1310d16..1992855 100644
+--- a/src/vs/workbench/contrib/remoteTunnel/electron-browser/remoteTunnel.contribution.ts
++++ b/src/vs/workbench/contrib/remoteTunnel/electron-browser/remoteTunnel.contribution.ts
+@@ -196,6 +196,9 @@ export class RemoteTunnelWorkbenchContribution extends Disposable implements IWo
+ 
+ 		const remoteExtension = this.serverConfiguration.extension;
+ 		const shouldRecommend = async () => {
++			if (!Boolean(remoteExtension)) {
++				return false;
++			}
+ 			if (this.storageService.getBoolean(REMOTE_TUNNEL_EXTENSION_RECOMMENDED_KEY, StorageScope.APPLICATION)) {
+ 				return false;
+ 			}
 diff --git a/src/vs/workbench/contrib/scm/browser/scmInput.ts b/src/vs/workbench/contrib/scm/browser/scmInput.ts
 index d73da82..bb828ea 100644
 --- a/src/vs/workbench/contrib/scm/browser/scmInput.ts
@@ -2906,6 +3010,28 @@ index 168a3d0..8726537 100644
  					},
  				},
  				{
+diff --git a/src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts b/src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts
+index 6cccbce..fed7802 100644
+--- a/src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts
++++ b/src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts
+@@ -799,7 +799,7 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
+ 			[WORKSPACE_TRUST_ENABLED]: {
+ 				type: 'boolean',
+ 				default: true,
+-				description: localize('workspace.trust.description', "Controls whether or not Workspace Trust is enabled within VS Code."),
++				description: localize('workspace.trust.description', "Controls whether or not Workspace Trust is enabled within VSCodium."),
+ 				tags: [WORKSPACE_TRUST_SETTING_TAG],
+ 				scope: ConfigurationScope.APPLICATION,
+ 			},
+@@ -845,7 +845,7 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
+ 			[WORKSPACE_TRUST_EMPTY_WINDOW]: {
+ 				type: 'boolean',
+ 				default: true,
+-				markdownDescription: localize('workspace.trust.emptyWindow.description', "Controls whether or not the empty window is trusted by default within VS Code. When used with `#{0}#`, you can enable the full functionality of VS Code without prompting in an empty window.", WORKSPACE_TRUST_UNTRUSTED_FILES),
++				markdownDescription: localize('workspace.trust.emptyWindow.description', "Controls whether or not the empty window is trusted by default within VSCodium. When used with `#{0}#`, you can enable the full functionality of VSCodium without prompting in an empty window.", WORKSPACE_TRUST_UNTRUSTED_FILES),
+ 				tags: [WORKSPACE_TRUST_SETTING_TAG],
+ 				scope: ConfigurationScope.APPLICATION
+ 			}
 diff --git a/src/vs/workbench/electron-browser/desktop.contribution.ts b/src/vs/workbench/electron-browser/desktop.contribution.ts
 index 0580fa6..f20c3ba 100644
 --- a/src/vs/workbench/electron-browser/desktop.contribution.ts
