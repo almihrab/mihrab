@@ -173,6 +173,6 @@ def _has_class(selector, cls):
     return re.search(r"\." + re.escape(cls) + r"(?![\w-])", selector) is not None
 
 
-# ‏منقولٌ من css_layer.py [TST-04]: يقرؤه حارسا ورقتَي الهويّة والاتّجاه (‏patches/) وحارسُ الحقن (‏css_layer.py).
+# ‏منقولٌ من css_layer.py [TST-04]: يقرؤه حارسا ورقتَي الهويّة والاتّجاه (‏patches/) وحارسُ الحقن (‏build/patch_workbench_rtl.py).
 # أصنافُ الهويّة المحقونة — من المانيفست لا نسخةً محلّيّة [VA-05].
 IDENTITY_CLASSES = M.IDENTITY_CLASSES

@@ -1,0 +1,102 @@
+[
+  {
+    "id": "statusbar-config-listener-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_titlebar_card.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_titlebar_card",
+    "file": "build/patch_titlebar_card.py",
+    "old": "         \"\\t\\t\\tthis._register(this.configurationService.onDidChangeConfiguration(onMihrabStatusbarCard));\\n\"\n",
+    "new": "",
+    "expect": "شريطا العنوان والحالة",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] مستمعُ السمة وحده: تغييرُ الكثافة يترك الحالةَ المحفوظة قديمةً فلا تُبلَّغ الشبكةُ بعدها (مراجعةُ الاختبارات)."
+  },
+  {
+    "id": "statusbar-height-upstream",
+    "guardFile": "tests/static/lint_checks/build/patch_titlebar_card.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_titlebar_card",
+    "file": "build/patch_titlebar_card.py",
+    "old": "\"\\t\\t\\treturn Math.max(MIHRAB_TITLEBAR_CARD_HEIGHT - StatusbarPart.HEIGHT, 0) + MIHRAB_FLOATING_PANEL_MARGIN; // \"",
+    "new": "\"\\t\\t\\treturn StatusbarPart.FLOATING_BOTTOM_PADDING; // \"",
+    "expect": "شريطا العنوان والحالة",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] شريطُ الحالة بارتفاع المنبع (‎28‎): حبّتُه ‎18px‎ فوق فجوة ‎10‎، أو تلامس الحافّةَ إن نقصت الفجوة."
+  },
+  {
+    "id": "statusbar-no-theme-relayout",
+    "guardFile": "tests/static/lint_checks/build/patch_titlebar_card.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_titlebar_card",
+    "file": "build/patch_titlebar_card.py",
+    "old": "\"\\t\\t\\t\\t\\tmihrabStatusbarCard = card;\\n\"\n         \"\\t\\t\\t\\t\\tthis._onDidChange.fire(undefined);\\n\"",
+    "new": "\"\\t\\t\\t\\t\\tmihrabStatusbarCard = card;\\n\"",
+    "expect": "شريطا العنوان والحالة",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] تبديلُ السمة لا يُبلغ الشبكةَ بارتفاع شريط الحالة: يبقى بارتفاعه القديم وحبّتُه بالجديد."
+  },
+  {
+    "id": "titlebar-applies-without-gap",
+    "guardFile": "tests/static/lint_checks/build/patch_titlebar_card.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_titlebar_card",
+    "file": "build/patch_titlebar_card.py",
+    "old": "if rel == LAYOUT_REL and \"export function isMihrabFloatingGap(\" not in text:",
+    "new": "if False:",
+    "expect": "بلا رقعة الفجوة",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] يُطبَّق بلا رقعة الفجوة فيفشل بمرساةٍ لا برسالةٍ تقول ما الناقص."
+  },
+  {
+    "id": "titlebar-aux-listeners",
+    "guardFile": "tests/static/lint_checks/build/patch_titlebar_card.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_titlebar_card",
+    "file": "build/patch_titlebar_card.py",
+    "old": "\"\\t\\tif (!this.isAuxiliary) {\\n\"",
+    "new": "\"\\t\\tif (true) {\\n\"",
+    "expect": "شريطا العنوان والحالة",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] مستمعا السمة والإعدادات في كلّ نافذةٍ مساعدة: عملٌ ضائعٌ عند كلّ تغيّرٍ في الإعدادات (مراجعةُ الشيفرة)."
+  },
+  {
+    "id": "titlebar-card-height-30",
+    "guardFile": "tests/static/lint_checks/build/patch_titlebar_card.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_titlebar_card",
+    "file": "build/patch_titlebar_card.py",
+    "old": "CARD_PX = 28",
+    "new": "CARD_PX = 30",
+    "expect": "ارتفاعُ الحبّة",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] الحبّةُ أطولُ من حبّة شريط الحالة: طرفا النافذة لا يتقابلان."
+  },
+  {
+    "id": "titlebar-class-always-on",
+    "guardFile": "tests/static/lint_checks/build/patch_titlebar_card.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_titlebar_card",
+    "file": "build/patch_titlebar_card.py",
+    "old": "\"', this.mihrabTitlebarHeight !== undefined); // \"",
+    "new": "\"', true); // \"",
+    "expect": "شريطا العنوان والحالة",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] الصنفُ على كلّ شريطٍ وإن كان بارتفاع المنبع (مساعدٌ، أو سمةٌ أخرى): الورقةُ ترسم الحبّةَ في ‎35px‎."
+  },
+  {
+    "id": "titlebar-height-all-themes",
+    "guardFile": "tests/static/lint_checks/build/patch_titlebar_card.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_titlebar_card",
+    "file": "build/patch_titlebar_card.py",
+    "old": " && isMihrabFloatingGap(layoutService)\\n\"",
+    "new": " \\n\"",
+    "expect": "شريطا العنوان والحالة",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] الشريطُ الأطولُ (‎48px‎) مع كلّ سمة: سماتُ المنبع تفقد ارتفاعَها وحبّتُها غيرُ مرسومة — فراغٌ فوق البطاقات."
+  },
+  {
+    "id": "titlebar-height-auxiliary",
+    "guardFile": "tests/static/lint_checks/build/patch_titlebar_card.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_titlebar_card",
+    "file": "build/patch_titlebar_card.py",
+    "old": "return this.isAuxiliary ? undefined : getMihrabTitlebarHeight(this.layoutService);",
+    "new": "return getMihrabTitlebarHeight(this.layoutService);",
+    "expect": "شريطا العنوان والحالة",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] النوافذُ المساعدة (بلا بطاقاتٍ عائمة) تأخذ الشريطَ الأطول بلا حبّة."
+  },
+  {
+    "id": "titlebar-no-settings-relayout",
+    "guardFile": "tests/static/lint_checks/build/patch_titlebar_card.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_titlebar_card",
+    "file": "build/patch_titlebar_card.py",
+    "old": "         \"\\t\\t\\tthis._register(this.configurationService.onDidChangeConfiguration(onMihrabTitlebarHeight));\\n\"\n",
+    "new": "",
+    "expect": "شريطا العنوان والحالة",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] إطفاءُ الواجهة الحديثة أو تبديلُ الكثافة لا يُبلغ الشبكة: يبقى الشريطُ بارتفاعه القديم إلى إعادة الرسم التالية."
+  }
+]

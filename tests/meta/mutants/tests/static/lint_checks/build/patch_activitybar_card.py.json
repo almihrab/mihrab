@@ -1,0 +1,22 @@
+[
+  {
+    "id": "card-applies-without-gap",
+    "guardFile": "tests/static/lint_checks/build/patch_activitybar_card.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_activitybar_card",
+    "file": "build/patch_activitybar_card.py",
+    "old": "        if rel == LAYOUT_REL and \"export function isMihrabFloatingGap(\" not in text:\n",
+    "new": "        if False:\n",
+    "expect": "طبّق بلا رقعة الفجوة",
+    "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] رقعةُ البطاقة تُطبَّق بلا رقعة الفجوة فتستدعي دالّةً غائبة — لا تُصرَّف الشيفرة، ولا يقول البناءُ لماذا."
+  },
+  {
+    "id": "tst04-activitybar-compact-joined-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_activitybar_card.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_activitybar_card",
+    "file": "build/patch_activitybar_card.py",
+    "old": "_JOINED = (\"\\t\\t&& (layoutService.isModernUICompact() || !isMihrabFloatingGap(layoutService)) // \"\n",
+    "new": "_JOINED = (\"\\t\\t&& (!isMihrabFloatingGap(layoutService)) // \"\n",
+    "expect": "layoutService.ts: أُضيف",
+    "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] شرطُ الالتصاق يفقد الكثافةَ المضغوطة، فتنفصل بطاقةُ شريط الأنشطة في المضغوطة أيضًا؛ يمسكه الفرقُ الدقيق على المواضع لا عددُها."
+  }
+]

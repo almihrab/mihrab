@@ -1,0 +1,12 @@
+[
+  {
+    "id": "workbench-font-missing-rule-warns",
+    "guardFile": "tests/static/lint_checks/build/patch_workbench_font.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_workbench_font",
+    "file": "build/patch_workbench_font.py",
+    "old": "        fail(\"لا قاعدةَ @font-face لـKawkab Mono في أيّ ورقةٍ تحت \"",
+    "new": "        print(\"لا قاعدةَ @font-face لـKawkab Mono في أيّ ورقةٍ تحت \"",
+    "expect": "لم توقف patch_workbench_font.py",
+    "why": "[AR-02] «السقوطُ الرشيق» يعود: ورقةٌ محزومةٌ بلا قاعدة الخطّ تمرّ بخروجٍ صفر، فيُشحَن محرّرٌ بلا خطٍّ عربيٍّ أحاديّ العرض — تنكسر المسطراتُ والتحديدُ الكتليّ بصمت."
+  }
+]

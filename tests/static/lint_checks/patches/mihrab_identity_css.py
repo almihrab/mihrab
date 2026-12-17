@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """فحصُ ورقة الهويّة `patches/mihrab-identity.css` [VA-05]: أصنافُنا وحدَها (ومنبعيّةٌ معلَنةٌ مثبَّتةٌ بعقد L1)،
 وبلا خاصّيّةٍ اتّجاهيّة ولا تداخلٍ ولا قاعدةِ @ غيرِ شرطيّة. وجدولُ أصناف الهويّة `IDENTITY_CLASSES` في المساعد
-`_css.py`، يقرؤه هذا الحارسُ وحارسُ ورقة الاتّجاه (‏patches/mihrab_rtl_css.py) وحارسُ الحقن (‏css_layer.py).
+`_css.py`، يقرؤه هذا الحارسُ وحارسُ ورقة الاتّجاه (‏patches/mihrab_rtl_css.py) وحارسُ الحقن (‏build/patch_workbench_rtl.py).
 
 منقولٌ من css_layer.py كما هو [TST-04]؛ يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module patches.mihrab_identity_css` (ثانية)،
