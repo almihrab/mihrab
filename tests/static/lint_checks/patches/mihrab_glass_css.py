@@ -19,7 +19,7 @@ from lint_checks._css import (
     _glass_backdrop_split, _glass_body, _glass_theme_classes, _has_class, _is_shape_rule, _split_selector_list,
     _strip_css_comments, _strip_not)
 from lint_checks._glass import _GLASS_GATE, _INACTIVE_BUTTON_HOVER_TC, _MENU_FG_DEFAULT, _glass_values
-from lint_checks.core import M, ROOT, _read, check, patched
+from lint_checks._framework import M, ROOT, _read, check, patched
 
 
 def _backdrop_patch_texts():

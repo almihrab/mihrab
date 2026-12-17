@@ -9,7 +9,7 @@ import os
 import re
 
 from lint_checks._nls_bake import _progress_l2, _progress_write_out
-from lint_checks.core import ROOT, _read, check
+from lint_checks._framework import ROOT, _read, check
 
 
 @check("مِجَسُّ L2 لنصوص نافذة الوكلاء يعضّ على حزمٍ وهميّة (سليمة · بلا الصوت · نصٌّ خاطئ · مفتاحٌ غائب · نصٌّ لم يُقرَّر · خريطةٌ لا تطابق) [BR-09]",
@@ -21,7 +21,7 @@ def _l2_agents_editor_texts_selftest():
     import io
     import shutil
     import tempfile
-    from lint_checks.core import B
+    from lint_checks._framework import B
     inj = _read(os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
     assert re.search(r"^@check\(.*\)\ndef _agents_editor_texts_shipped\(\):", inj, re.M), \
         "لا شاهدَ L2 لنصوص نافذة الوكلاء في check_injected.py [BR-09]"
@@ -95,7 +95,7 @@ def _l2_progress_texts_selftest():
     import io
     import shutil
     import tempfile
-    from lint_checks.core import B
+    from lint_checks._framework import B
     inj = _read(os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
     assert re.search(r"^@check\(.*\)\ndef _progress_texts_shipped\(\):", inj, re.M), \
         "لا شاهدَ L2 لمؤشّر «يعمل…» في check_injected.py [NLS-02]"

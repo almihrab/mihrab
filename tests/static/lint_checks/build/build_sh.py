@@ -14,7 +14,7 @@ import tempfile
 
 from lint_checks._apply import _rmtree
 from lint_checks._sh import _sh_block_depths
-from lint_checks.core import BUILD, M, ROOT, _bash, _read, check
+from lint_checks._framework import BUILD, M, ROOT, _bash, _read, check
 
 
 @check("كلُّ مرقِّعٍ في L3_BUILD_PATCHERS يُستدعى من build.sh لا للتحقّق وحدَه",

@@ -16,7 +16,7 @@ import tempfile
 import types
 
 from lint_checks._apply import _Fake, _GIT_ISOLATED, _apply_mod, _diff_repo, _env, _rmtree
-from lint_checks.core import BUILD, check
+from lint_checks._framework import BUILD, check
 
 
 def _dev_sync_mod():

@@ -9,7 +9,7 @@ import glob
 import os
 import re
 
-from lint_checks.core import ROOT, _read, check
+from lint_checks._framework import ROOT, _read, check
 
 PATTERN = "tests/runtime/*.mjs"
 OPEN = re.compile(r"(?:evaluate\(|html\s*=\s*|return\s+)`")

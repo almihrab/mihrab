@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 from lint_checks._patchers import _diff_lines, _load_build_module
-from lint_checks.core import ROOT, _read, check
+from lint_checks._framework import ROOT, _read, check
 
 
 @check("شريطا العنوان والحالة: المُرقِّعُ (بعد رقعة الفجوة) يطيلهما للشريط الرئيسيّ وحدَه مع سمتَي محراب ويضع صنفَيهما ويُبلغ الشبكة",

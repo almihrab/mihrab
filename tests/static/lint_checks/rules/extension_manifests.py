@@ -9,7 +9,7 @@ import glob
 import json
 import os
 
-from lint_checks.core import ROOT, check
+from lint_checks._framework import ROOT, check
 
 PATTERN = "extensions/*/package.json"
 

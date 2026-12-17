@@ -14,7 +14,7 @@ import subprocess
 import sys
 
 from lint_checks._apply import _apply_mod, _env
-from lint_checks.core import BUILD, M, ROOT, _read, check
+from lint_checks._framework import BUILD, M, ROOT, _read, check
 
 
 # ‏منقولٌ من apply_plan.py [TST-04].

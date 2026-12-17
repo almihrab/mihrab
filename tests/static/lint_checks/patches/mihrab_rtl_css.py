@@ -14,7 +14,7 @@ import os
 import re
 
 from lint_checks._css import IDENTITY_CLASSES, _css_decls, _css_rules_in_context, _split_selector_list, _strip_css_comments
-from lint_checks.core import M, ROOT, _read, check
+from lint_checks._framework import M, ROOT, _read, check
 
 _RTL = 'html[dir="rtl"] .monaco-workbench '
 _SETTINGS = _RTL + ".settings-editor > .settings-header > .search-container > .search-container-widgets"

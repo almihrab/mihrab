@@ -12,7 +12,7 @@ import importlib.util
 import os
 import re
 
-from lint_checks.core import BUILD, M, ROOT, check
+from lint_checks._framework import BUILD, M, ROOT, check
 
 PATTERN = "build/patch_*.py"
 

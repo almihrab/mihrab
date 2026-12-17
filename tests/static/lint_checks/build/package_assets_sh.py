@@ -10,7 +10,7 @@
 import os
 import re
 
-from lint_checks.core import ROOT, _read, _upstream, check
+from lint_checks._framework import ROOT, _read, _upstream, check
 
 _VSCODIUM = "build/windows/install_inno_update.sh"
 

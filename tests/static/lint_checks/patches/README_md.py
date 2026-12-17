@@ -8,7 +8,7 @@
 import os
 import re
 
-from lint_checks.core import M, ROOT, _read, check
+from lint_checks._framework import M, ROOT, _read, check
 
 
 @check("شجرةُ patches/README.md تطابق المانيفست في الاتّجاهين (مرقِّعات · وحدات TS · أوراق)",

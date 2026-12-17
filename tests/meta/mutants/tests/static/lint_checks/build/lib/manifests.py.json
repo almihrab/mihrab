@@ -34,8 +34,8 @@
     "guardFile": "tests/static/lint_checks/build/lib/manifests.py",
     "guard": "python tests/static/lint_patchers.py --module build.lib.manifests",
     "file": "tests/static/lint_checks/manifest.py",
-    "old": "from lint_checks.core import BUILD, M, ROOT, _read, check\n",
-    "new": "from lint_checks.core import BUILD, M, ROOT, _read, check\n\n\ndef _own_loader():\n    from manifests import patches\n    return patches\n",
+    "old": "from lint_checks._framework import BUILD, M, ROOT, _read, check\n",
+    "new": "from lint_checks._framework import BUILD, M, ROOT, _read, check\n\n\ndef _own_loader():\n    from manifests import patches\n    return patches\n",
     "expect": "يحمّل مانيفستًا بنفسه",
     "why": "[TST-04] وحدةُ تقرير المنبع تحمّل المانيفست بنفسها لا عبر build/lib/manifests.py؛ كانت مستثناةً من القياس النصّيّ يومَ سكنها فحصُ الموضع، ولم تعد."
   }

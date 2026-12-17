@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """إطارُ فحوص L0 المشترك: تسجيلُ الفحص، وجذرُ المستودع، والقراءة، وغيابُ المنبع المُعلَن.
 
-‏كلُّ وحدةِ موضوعٍ تستورد منه بالاسم (‏`from lint_checks.core import ROOT, check, …`)، فالاسمُ
+‏كلُّ وحدةِ موضوعٍ تستورد منه بالاسم (‏`from lint_checks._framework import ROOT, check, …`)، فالاسمُ
 نسخةٌ في كلّ وحدة: اختبارٌ أو فحصٌ يبدّل `ROOT` أو غيرَه يبدّله بـ`patched(...)` (هنا، وتُعيد نقطةُ
 الدخول تصديرَه) الذي يبدّله حيث وُجد، لا بإسنادٍ مباشرٍ على وحدةٍ واحدة يبقى أثرُه حيث لا يُستدعى شيء.
 """
@@ -217,18 +217,18 @@ def _lint_spaces():
 
 def _sharers(name):
     """⇒ (القيمةُ المشتركة، [فضاءاتُ الأسماء التي تحمل نسختَها]) — **بالمصدر لا بالهويّة**: مُعرِّفُ
-    الاسم (‏core إن عرَّفه، وإلّا وحدةُ الموضوع الوحيدة التي تُعرِّفه، وإلّا نقطةُ الدخول) ومَن يستورده
+    الاسم (‏الإطارُ إن عرَّفه، وإلّا وحدةُ الموضوع الوحيدة التي تُعرِّفه، وإلّا نقطةُ الدخول) ومَن يستورده
     منه بـ`from lint_checks.<المسار المنقَّط> import`. فـ`False` في وحدتين لا يصير اسمًا مشتركًا، ووحدةٌ تُعرِّف
     ‏`ROOT` بنفسها لا تُمسّ. ونسخةٌ عند مستوردٍ لا تطابق المُعرِّف (أُسنِدت مباشرةً) تحمرّ: تبديلُها
     وتركُها كلاهما يقيس غيرَ المقصود."""
     spaces = _lint_spaces()
     tops = {mod: _top_names(path) for mod, _, path in spaces}
     pkg = [mod for mod, _, _ in spaces if mod != "lint_patchers" and name in tops[mod][0]]
-    if "lint_checks.core" in pkg:
-        owner = "lint_checks.core"
+    if "lint_checks._framework" in pkg:
+        owner = "lint_checks._framework"
     else:
         assert len(pkg) <= 1, f"patched: ‏{name} تُعرِّفه وحداتٌ عدّة ({'، '.join(pkg)}) — أيُّها المقصود؟"
-        # ‏ونقطةُ الدخول قد لا تكون مسجَّلة (أداةٌ تستورد core وحدَه): فيبلغ الاسمُ المجهول رسالتَه لا `KeyError`.
+        # ‏ونقطةُ الدخول قد لا تكون مسجَّلة (أداةٌ تستورد الإطارَ وحدَه): فيبلغ الاسمُ المجهول رسالتَه لا `KeyError`.
         owner = pkg[0] if pkg else ("lint_patchers" if "lint_patchers" in tops and name in tops["lint_patchers"][0]
                                     else None)
     assert owner, f"patched: ‏{name} غير معرَّفٍ في lint_patchers ولا في lint_checks"
@@ -250,7 +250,7 @@ def patched(**values):
     الإسنادُ المباشر (‏`lp.ROOT = …`) يبدّل نسخةً واحدة ويترك الدالّةَ المنقولة على الجذر الحقيقيّ،
     فيخضرّ الاختبارُ بلا قياس؛ ولذا يمنعه `_lint_checks_wired` في الاختبارات.
 
-    وتبديلُ `ROOT` يُفرغ ذاكرةَ `core._URLS_MOD` (‏`_urls_mod` يقرأ `ROOT` وحده): ‏`_product()` يقرأ urls.py من الجذر المبدَّل
+    وتبديلُ `ROOT` يُفرغ ذاكرةَ `_URLS_MOD` (‏`_urls_mod` يقرأ `ROOT` وحده): ‏`_product()` يقرأ urls.py من الجذر المبدَّل
     لا ما حُمِّل قبله، ولا يبقى المؤقّتُ مخزونًا بعده. أمّا القيمُ المشتقّة عند التحميل (‏`BUILD` من
     ‏`ROOT`، و`WITNESS_ROOTS`، و`_POLICY_LINKS_PY`…) فلا تُعاد حسابًا: مرِّرها صراحةً إن قاسها الفحص."""
     if "ROOT" in values and "_URLS_MOD" not in values:

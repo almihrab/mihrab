@@ -10,7 +10,7 @@ import json
 import os
 
 from lint_checks._contrast import _contrast
-from lint_checks.core import ROOT, check
+from lint_checks._framework import ROOT, check
 
 EXT = "extensions/mihrab-themes"
 NON_TEXT = 3.0  # ‏WCAG 1.4.11: حدُّ عنصر تحكّم

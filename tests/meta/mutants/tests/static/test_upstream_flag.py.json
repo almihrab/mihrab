@@ -3,7 +3,7 @@
     "id": "up01-flag-ignored",
     "guardFile": "tests/static/test_upstream_flag.py",
     "guard": "python tests/static/test_upstream_flag.py",
-    "file": "tests/static/lint_checks/core.py",
+    "file": "tests/static/lint_checks/_framework.py",
     "old": "    assert not REQUIRE_UPSTREAM, (",
     "new": "    assert True or not REQUIRE_UPSTREAM, (",
     "expect": "حاضر=False مطلوب=True",

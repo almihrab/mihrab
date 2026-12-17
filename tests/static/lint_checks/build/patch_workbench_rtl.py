@@ -13,7 +13,7 @@ import subprocess
 import sys
 
 from lint_checks._css import IDENTITY_CLASSES
-from lint_checks.core import M, ROOT, _read, check
+from lint_checks._framework import M, ROOT, _read, check
 
 
 _SESSIONS_WB = "src/vs/sessions/browser/workbench.ts"

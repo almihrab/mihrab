@@ -10,7 +10,7 @@ import re
 import sys
 
 from lint_checks._nls_bake import _progress_l2, _progress_write_out
-from lint_checks.core import BUILD, ROOT, _read, check
+from lint_checks._framework import BUILD, ROOT, _read, check
 
 
 @check("نصوصُ نافذة الوكلاء التي تعني المحرّر تُخبَز «المحرّر» بالمصدر، لا «محراب» ولا إنجليزيّة [BR-09]",
@@ -28,7 +28,7 @@ def _agents_editor_texts_baked():
     import shutil
     import subprocess
     import tempfile
-    from lint_checks.core import B, _upstream
+    from lint_checks._framework import B, _upstream
     rows = list(B.BRANDING_AGENTS_EDITOR_TEXTS)
     assert len(rows) >= 11, f"جدولُ BRANDING_AGENTS_EDITOR_TEXTS فيه {len(rows)} صفًّا — يقيس أقلَّ ممّا صُنع له"
     for _mod, key, _en, ar in rows:
@@ -86,7 +86,7 @@ def _progress_texts_baked():
     import shutil
     import subprocess
     import tempfile
-    from lint_checks.core import B, _upstream
+    from lint_checks._framework import B, _upstream
     rows = list(B.BRANDING_PROGRESS_TEXTS)
     assert len(rows) >= 28, f"جدولُ BRANDING_PROGRESS_TEXTS فيه {len(rows)} صفًّا — يقيس أقلَّ ممّا صُنع له [NLS-02]"
     supp = json.load(open(os.path.join(BUILD, "mihrab_ar_supplement.json"), encoding="utf-8"))

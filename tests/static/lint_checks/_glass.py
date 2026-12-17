@@ -9,7 +9,7 @@ import re
 
 from lint_checks._css import (
     _css_decls, _css_rules_any_depth, _glass_body, _glass_theme_classes, _has_class, _split_selector_list, _strip_not)
-from lint_checks.core import M
+from lint_checks._framework import M
 
 
 # بوّابةُ السمتين كما في الورقة — ما بعدها من المحدِّد يُقارَن بعينه.

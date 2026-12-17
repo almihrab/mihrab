@@ -10,7 +10,7 @@ import os
 import subprocess
 import sys
 
-from lint_checks.core import BUILD, check
+from lint_checks._framework import BUILD, check
 
 
 @check("وصلُ الخطّ بملفٍّ مجاور بعد البناء: ورقةٌ بلا قاعدة Kawkab تُفشِله لا تُتخطّى [AR-02]",

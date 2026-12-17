@@ -11,7 +11,7 @@ import json
 import os
 import re
 
-from lint_checks.core import M, ROOT, _read
+from lint_checks._framework import M, ROOT, _read
 
 
 def _strip_css_comments(text):

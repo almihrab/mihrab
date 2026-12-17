@@ -11,7 +11,7 @@ build/lib/manifests.py. وفحوصُ `patches/manifest.py` نفسِه تُشغَ
 import os
 import re
 
-from lint_checks.core import BUILD, M, ROOT, _read, check
+from lint_checks._framework import BUILD, M, ROOT, _read, check
 
 
 # ──────── L0-3ب: تقريرُ المنبع يواكب الرُقَع ────────

@@ -14,7 +14,7 @@ import json
 import os
 import sys
 
-from lint_checks.core import ROOT, _read, _urls_mod, check
+from lint_checks._framework import ROOT, _read, _urls_mod, check
 
 # ‏product.json وكلُّ تجاوزٍ لمنصّة مكتبيّة (‏product.win32.json اليوم): ملفٌّ جديدٌ يُقرأ دون أن يُذكَر هنا. وتجاوزُ
 # نسخة الويب (‏product.web*.json) خارجَه: network.json لنسخة المكتب وحدها.

@@ -16,7 +16,7 @@ import subprocess
 import sys
 import types
 
-from lint_checks.core import ROOT
+from lint_checks._framework import ROOT
 
 
 def _apply_mod():

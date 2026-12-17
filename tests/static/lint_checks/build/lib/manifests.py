@@ -10,7 +10,7 @@ import os
 import re
 import subprocess
 
-from lint_checks.core import B, M, ROOT, check
+from lint_checks._framework import B, M, ROOT, check
 
 
 # الاسمُ القديم مركَّبًا: لو كُتب حرفيًّا لوجده الحارسُ في نفسه.

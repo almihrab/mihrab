@@ -22,7 +22,7 @@ import json
 import os
 
 from lint_checks._contrast import AA_MIN, _contrast, _parse_hex
-from lint_checks.core import ROOT, check
+from lint_checks._framework import ROOT, check
 
 EXT = "extensions/mihrab-themes"
 THEMES = {"dark": "themes/mihrab-dark-color-theme.json", "light": "themes/mihrab-light-color-theme.json"}

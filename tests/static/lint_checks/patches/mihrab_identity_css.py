@@ -10,7 +10,7 @@
 import os
 
 from lint_checks._css import IDENTITY_CLASSES, _css_rules_in_context, _strip_css_comments
-from lint_checks.core import M, ROOT, _read, check
+from lint_checks._framework import M, ROOT, _read, check
 
 
 @check("mihrab-identity.css [VA-05]: هويّةٌ خالصةٌ — أصنافُنا وحدَها وبلا خاصّيّةٍ اتّجاهيّة",
