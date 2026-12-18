@@ -120,6 +120,25 @@ APPLY_STEPS = [
     # بلا Inno Setup يُعامَل أرشيفًا لا msi (لا ننشر msi). والمقترَحُ على VSCodium الفحصُ ومفتاحُه وحدَهما.
     # تعمل حيث `updateUrl` مضبوط: نسخةُ ويندوز المكتبيّة وحدها (‏product.win32.json) [UPD-02b]. يشغّلها `tests/apply/update_guard.test.mjs`.
     ("diff", "patches/core/038-update-download-guard.patch", None),
+    # ‏039 ⇐ المقترح م-٦٠ [RTL-8]: تسميةُ الاختصار في جملةٍ عربيّةٍ («بحث (⇧⌘F)») تنقلب رموزُها، لأنّها نصٌّ عاديٌّ بلا عنصرٍ
+    # حوله تعزله القاعدة 5. فالعزلُ (‏LRI…PDI) في الدالّة الواحدة التي تصوغ كلَّ تسمية، ومن يقارن التسميةَ بنصٍّ ينزعه أوّلًا.
+    # يشغّلها `tests/apply/keybinding_labels.test.mjs`.
+    ("diff", "patches/core/039-keybinding-label-isolate.patch", None),
+    # ‏040 ⇐ المقترح م-٦١ [RTL-7]: ما يُكتب في حقل بحث الإضافات أو الإعدادات يبدأ بعد عبارة الحقل بـ‎14‎ نقطة. المحرّرُ يحشو السطرَ
+    # اليمينيَّ بعرض شريط التمرير الرأسيّ (‏viewLine.ts) ولو كان مخفيًّا، وهو مخفيٌّ في هذا الحقل: فعرضُه
+    # نقطةٌ واحدة، لا صفر: المؤشّرُ في أوّل السطر يُرسَم في تلك الحشوة (‏cursorWidth: 1)، والصفرُ يخفيه (قِيس).
+    ("diff", "patches/core/040-search-field-rtl-inset.patch", None),
+    # ‏041 ⇐ المقترح م-٦٣ [RTL-10]: تلميحُ الملفّ الفارغ كان قطعةَ حرفٍ بجانب المؤشّر في المحرّر اليمينيّ. عنصرُ المحرّر المثبَّتُ بموضعٍ دقيق
+    # (‏EXACT) يضع حافّتَه اليسرى عند الموضع، والعمودُ الأوّلُ أقصى اليمين: فامتدّ خارج الحافّة. في اليمينيّ تُوضع حافّتُه اليمنى كالتفضيلين
+    # الآخرين في 010 (يعتمد `_isRtl` منها). وفي اليمينيّ يُقاس العرضُ في كلّ رسم (المحفوظُ قديمٌ إن حُمّل الخطّ بعده). وتلميحا الملفّ الفارغ وREPL باتّجاه المحرّر، وفراغُهما منطقيّ.
+    ("diff", "patches/core/041-content-widget-exact-rtl.patch", None),
+    # ‏042 ⇐ المقترح م-٦٤ [RTL-11]: تلميحُ الطرفيّة («اعرض الاقتراحات…») مقصوصٌ من أوّله. يبدأ بعد المؤشّر بخانة (‏`x: cursorX + 1`)
+    # وعرضُه من المؤشّر (‏`cols - cursorX`): أعرضُ من الباقي بخانة، فيتجاوز الشاشةَ بها (قِيس: ‎11‎ نقطة، خانةٌ ‎10.5‎). وفي القشرة اليمينيّة
+    # نصُّه محاذًى يمينًا، فالتجاوزُ يأكل أوّلَه.
+    ("diff", "patches/core/042-terminal-hint-width.patch", None),
+    # ‏043 ⇐ المقترح م-٦٥ [QI-01]: مربّعُ البحث يفتح تحت الفأرة التي نقرت مركزَ الأوامر، وصندوقُ الإدخال ذو السجلّ يجعل عبارتَه الإرشاديّة
+    # تلميحًا عند الفأرة: فبعد مهلة التلميح تظهر العبارةُ الظاهرةُ أصلًا مرّةً ثانيةً فوق أوّل خيار. التلميحُ الفارغ لا يُرسَم.
+    ("diff", "patches/core/043-quick-input-placeholder-hover.patch", None),
     ("patcher", "build/patch_welcome_rtl.py",
      "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts"),
     # ‏[SIGN-04] لوحُ الترحيب لا يطلب `announcements-extra.json` (شيفرةُ رقعة VSCodium ‏00-community-add-announcements)،
@@ -131,6 +150,12 @@ APPLY_STEPS = [
     # تبنيها من الاسم الطويل، وهو «محراب»، فيرمي `fetch` و`http.request` قبل أن يخرج الطلب (ترويسةُ HTTP لا تقبل إلّا
     # ‏Latin-1). فلا تُنزَّل مخطّطاتُ JSON أبدًا. مرقِّعٌ لا رقعة: الاسمُ يُقرأ من product-overrides، ورُقَعُ patches/core/ لا تحمله.
     ("patcher", "build/patch_ascii_user_agent.py", "."),
+    # ‏[BR-13] واجهةُ التحديث تسمّي المنتجَ «محراب» لا «Mihrab»: فئةُ أوامرها الخمسة وشاراتُها وتلميحُها من `nameShort`
+    # اللاتينيّ (يلزم لاتينيًّا للمسارات والترويسة). مرقِّعٌ لا رقعة، والقاعدةُ مقترحةٌ على المنبع (م-٦٢): نصُّ الواجهة من nameLong.
+    ("patcher", "build/patch_update_name.py", "."),
+    # ‏[BR-14] والقاعدةُ نفسُها في بقيّة الجمل التي يقرؤها المستخدم: فتحُ ملفٍّ من تطبيقٍ خارجيّ ونسخةٌ ثانية، والثقةُ بمساحة العمل،
+    # والتشغيلُ كمسؤول، وسلامةُ التثبيت، وبوّابةُ سياسات المؤسّسة، وغيرُها (٢٨ موضعًا في ١٥ ملفًّا). نافذةُ الوكلاء خارجَه: بلا ترجمة.
+    ("patcher", "build/patch_name_long_ui.py", "."),
     # ‏[NPM-01] إعدادُ ‏`npm.fetchOnlinePackageInfo` يوقف كلَّ ما يتّصل بسجلّ npm من package.json: في المنبع يبقى البحثُ
     # في السجلّ و‏`npm view` متى وُجد npm على الجهاز أيًّا كان الإعداد (قِيس على محراب 1.143.18337). وافتراضُه false في قشرة محراب،
     # ومجلّدٌ غيرُ موثوقٍ لا يعيده (‏restrictedConfigurations في extensions/npm/package.json).
@@ -172,7 +197,7 @@ APPLY_STEPS = [
     # شريطُ العنوان يتّسع لحبّةٍ زجاجيّةٍ بفجوة البطاقات فوقها وتحتها مع سمتَي محراب (القسم 4): ‏minimumHeight في
     # الجزأين، وإشاراتُ المرور في macOS — بشرط الفجوة نفسِه (‏isMihrabFloatingGap)، فتتطلّب رقعةَ الفجوة قبلها.
     ("patcher", "build/patch_titlebar_card.py", "."),
-    # نافذةٌ يُرى ما خلفها على ويندوز [AC-05] (القسم 8): تُنشأ شفّافة (زجاجُ النظام ‏`blur` افتراضًا، أو صافيةً ‏`clear`)، ولا
+    # نافذةٌ يُرى ما خلفها على ويندوز وماك [AC-05، MAC-02] (القسم 8): تُجعَل شفّافة (زجاجُ النظام ‏`blur` افتراضًا، أو صافيةً ‏`clear`)، ولا
     # يعيدها المنبعُ مُصمَتةً عند حفظ الألوان، وتُعلَم الصفحةُ بمتغيّرٍ تقرؤه ورقةُ الزجاج، وتغييرُه يسأل إعادةَ التشغيل — ثلاثةُ ملفّاتٍ في العمليّة الرئيسة واثنان في الواجهة.
     ("patcher", "build/patch_window_backdrop.py", "."),
     # أزرارُ النافذة يرسمها المحرّرُ ما لم يضبط المستخدمُ ‏`window.controlsStyle` (لا شرطَ بالواجهة الحديثة: لا تراها الرئيسيّة):
@@ -202,6 +227,9 @@ APPLY_STEPS = [
     # المثبِّت)، فلا يذكر محرابًا. ينسخ `LICENSE` المستودع فوقه — ويرفض إن سقط منه صاحبُ حقٍّ في رخصة المنبع —
     # ويكتب صفحةَ المثبِّت RTF بعربيّةٍ سليمة، ويوجّه `code.iss` إليها لكلّ لغة.
     ("patcher", "build/patch_license.py", "."),
+    # صفحةُ الخصوصيّة في مثبِّت ويندوز [INS-PRIV]: ما يتّصل به محرابٌ دون أن تطلب وبعد إذنك، وما يوقف كلًّا، ورابطُ
+    # صفحة الموقع — من `network.json` الذي تُولَّد منه صفحةُ الموقع. صفحةُ «معلومات» بعد الترخيص (‏`InfoBeforeFile`).
+    ("patcher", "build/patch_installer_privacy.py", "."),
     # هالةُ شعار صفحة الدخول بحساب GitHub [BR-08]: لونُ ‎drop-shadow‎ في ‎auth.css‎ (أزرقُ VS Code) ← تيلُ القوس،
     # ولونُ الروابط ← روابطُ سمتَي محراب مسطَّرةً، وقاعدةُ ‎prefers-reduced-motion‎ للحركة.
     ("patcher", "build/patch_github_auth_halo.py", "extensions/github-authentication/media/auth.css"),
@@ -246,10 +274,13 @@ ROOT_PATCHER_FILES_ATTR = {
     "patch_filetype_icons.py": "FILES",
     "patch_installer_arabic.py": "FILES",
     "patch_license.py": "FILES",
+    "patch_installer_privacy.py": "FILES",
     "patch_welcome_web_entries.py": "FILES",
     "patch_policy_links.py": "FILES",
     "patch_welcome_announcements.py": "FILES",
     "patch_ascii_user_agent.py": "FILES",
+    "patch_update_name.py": "FILES",
+    "patch_name_long_ui.py": "FILES",
     "patch_npm_online_info.py": "FILES",
     "patch_floating_gap.py": "FILES",
     "patch_activitybar_card.py": "FILES",
@@ -332,6 +363,11 @@ DIFF_PROPOSED_TO = {
     "patches/core/036-release-notes-source.patch": PROPOSED_MICROSOFT,
     "patches/core/037-window-controls-hover-outline.patch": PROPOSED_MICROSOFT,
     "patches/core/038-update-download-guard.patch": PROPOSED_VSCODIUM,
+    "patches/core/039-keybinding-label-isolate.patch": PROPOSED_MICROSOFT,
+    "patches/core/040-search-field-rtl-inset.patch": PROPOSED_MICROSOFT,
+    "patches/core/041-content-widget-exact-rtl.patch": PROPOSED_MICROSOFT,
+    "patches/core/042-terminal-hint-width.patch": PROPOSED_MICROSOFT,
+    "patches/core/043-quick-input-placeholder-hover.patch": PROPOSED_MICROSOFT,
 }
 
 # طبقة الأنماط (تُفحَص في L0/L2 لا L1):
@@ -395,6 +431,8 @@ IDENTITY_UPSTREAM_TARGETS = (
 #     إلى LF** (‏CRLF يعطي بصمةً أخرى — قِيس الطرفان).
 REFERENCE_FILES = [
     "src/vs/base/common/strings.ts",
+    # ‏أرقامُ الأنظمة (‏OperatingSystem): يقابلها اختبارُ تسمية الاختصار ببديله [RTL-8].
+    "src/vs/base/common/platform.ts",
     # ‏أسماءُ الرموز المشتقّة بالاسم (‏register('dialog-error', 'error')): يقيس منها L0 أنّ لا اسمَ آخرَ يرسم حرفَ VS Code
     # تحت صنفٍ لا قاعدةَ له في القسم 35 من ورقة الهويّة [BR-07].
     "src/vs/base/common/codicons.ts",
@@ -406,6 +444,73 @@ REFERENCE_FILES = [
     # ‏رسائلُ المثبِّت التي يدهس بها المنبعُ ترجمةَ Inno [INS-01]: يشتقّ منها test_installer_arabic ما يلزمه عربيّة.
     "build/win32/i18n/messages.en.isl",
 ]
+
+# ‏**إعداداتُ المنبع الموسومة usesOnlineServices** [NET-SETTINGS]: لكلّ ملفٍّ ما يعرّفه منها، (المفتاحُ كما يُكتب في الملفّ،
+# اسمُ الإعداد) في شجرة VSCodium التي تُبنى. يقيس L0 على شجرة كلّ نظامٍ من اللقطة أنّ كلَّ وسمٍ في هذه الملفّات يقع
+# على إعدادٍ هنا، وأنّ كلَّ إعدادٍ هنا يذكره network.json أو جدولُ `_ACCOUNTED` في
+# tests/static/lint_checks/network_json.py بسببه. ويقيس L0 كذلك (في CI) جردَ الوسم في اللقطة (‏online_tags.json: ملفّاتُ
+# src وextensions من VS Code النقيّ التي تحمله، وما تُدخله فيه رُقَعُ VSCodium): كلُّ ملفٍّ فيه هنا أو في ONLINE_TAG_MENTIONS،
+# فملفٌّ جديدٌ يتّصل يُحمِّر عند رفع المنبع، لا يدخل صامتًا. ويقيس L1 بمنبعٍ محضَّر (‏.upstream أو --upstream) أنّ الجردَ حديث.
+ONLINE_SETTINGS = {
+    "extensions/git/package.json": (('"git.autofetch"', "git.autofetch"),),
+    "extensions/json-language-features/package.json": (
+        ('"json.schemaDownload.enable"', "json.schemaDownload.enable"),
+        ('"json.schemaDownload.trustedDomains"', "json.schemaDownload.trustedDomains")),
+    "extensions/npm/package.json": (('"npm.fetchOnlinePackageInfo"', "npm.fetchOnlinePackageInfo"),),
+    # الوسمُ هنا في keywords لا tags (علّةٌ في المنبع: لا يظهران في مرشّح ‎@tag:usesOnlineServices‎)، ويُعدّ كغيره.
+    "extensions/typescript-language-features/package.json": (
+        ('"js/ts.tsserver.automaticTypeAcquisition.enabled"', "js/ts.tsserver.automaticTypeAcquisition.enabled"),
+        ('"typescript.disableAutomaticTypeAcquisition"', "typescript.disableAutomaticTypeAcquisition")),
+    "src/vs/platform/meteredConnection/common/meteredConnection.config.contribution.ts": (
+        ("'network.meteredConnection'", "network.meteredConnection"),),
+    "src/vs/platform/telemetry/common/telemetryService.ts": (
+        ("[TELEMETRY_SETTING_ID]", "telemetry.telemetryLevel"),
+        ("[TELEMETRY_OLD_SETTING_ID]", "telemetry.enableTelemetry")),
+    "src/vs/platform/update/common/update.config.contribution.ts": (
+        ("'update.mode'", "update.mode"),
+        ("'update.showReleaseNotes'", "update.showReleaseNotes"),
+        ("'update.showPostInstallInfo'", "update.showPostInstallInfo")),
+    "src/vs/platform/userDataSync/common/userDataSync.ts": (
+        ("[CONFIG_SYNC_KEYBINDINGS_PER_PLATFORM]", "settingsSync.keybindingsPerPlatform"),
+        ("'settingsSync.ignoredExtensions'", "settingsSync.ignoredExtensions"),
+        ("'settingsSync.ignoredSettings'", "settingsSync.ignoredSettings")),
+    "src/vs/workbench/contrib/chat/browser/chat.shared.contribution.ts": (
+        ("[mcpGalleryServiceUrlConfig]", "chat.mcp.gallery.serviceUrl"),),
+    "src/vs/workbench/contrib/editSessions/browser/editSessions.contribution.ts": (
+        ("'workbench.experimental.cloudChanges.autoStore'", "workbench.experimental.cloudChanges.autoStore"),
+        ("'workbench.cloudChanges.autoResume'", "workbench.cloudChanges.autoResume"),
+        ("'workbench.cloudChanges.continueOn'", "workbench.cloudChanges.continueOn"),
+        ("'workbench.experimental.cloudChanges.partialMatches.enabled'",
+         "workbench.experimental.cloudChanges.partialMatches.enabled")),
+    "src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts": (
+        ("'extensions.autoUpdate'", "extensions.autoUpdate"),
+        ("'extensions.autoCheckUpdates'", "extensions.autoCheckUpdates"),
+        ("'extensions.showRecommendationsOnlyOnDemand'", "extensions.showRecommendationsOnlyOnDemand"),
+        ("[ExtensionGalleryServiceUrlConfigKey]", "extensions.gallery.serviceUrl"),
+        ("[ExtensionRequestsTimeoutConfigKey]", "extensions.requestTimeout"),
+        # يضيفهما VSCodium (‏patches/ في مستودعه)، لا المنبعُ النقيّ.
+        ("'extensions.minReleaseAge'", "extensions.minReleaseAge"),
+        ("'extensions.excludeUnsafes'", "extensions.excludeUnsafes")),
+    "src/vs/workbench/contrib/preferences/common/preferencesContribution.ts": (
+        ("'workbench.settings.enableNaturalLanguageSearch'", "workbench.settings.enableNaturalLanguageSearch"),),
+    "src/vs/workbench/electron-browser/desktop.contribution.ts": (
+        ("'telemetry.enableCrashReporter'", "telemetry.enableCrashReporter"),),
+    "src/vs/workbench/services/assignment/common/assignmentService.ts": (
+        ("'workbench.enableExperiments'", "workbench.enableExperiments"),),
+    # يضيفه VSCodium (‏00-community-add-announcements)، ويحذفه مرقِّعُنا مع الجلب [SIGN-04].
+    "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.contribution.ts": (
+        ("'workbench.welcomePage.extraAnnouncements'", "workbench.welcomePage.extraAnnouncements"),),
+}
+# ‏ملفّاتٌ يقع فيها الوسمُ اسمًا لا إعدادًا (مرشّحُ صفحة الإعدادات وقائمةُ الوسوم المعروفة): عددُ أسطره، يقيسه L0 من الجرد.
+ONLINE_TAG_MENTIONS = {
+    "src/vs/workbench/api/common/configurationExtensionPoint.ts": 2,
+    "src/vs/workbench/contrib/preferences/browser/preferences.contribution.ts": 2,
+    "src/vs/workbench/contrib/preferences/browser/settingsEditor2.ts": 1,
+    "src/vs/workbench/contrib/preferences/browser/settingsSearchMenu.ts": 1,
+    "src/vs/workbench/contrib/preferences/browser/settingsTreeModels.ts": 1,
+}
+# ‏واللقطةُ تحمل ملفّاتِ الإعدادات ليقيسها L0 في CI.
+REFERENCE_FILES += [rel for rel in ONLINE_SETTINGS if rel not in REFERENCE_FILES]
 
 # ‏**عقودُ المنبع التي تعتمد عليها ورقةُ الزجاج** (patches/mihrab-glass.css) ولا يرقّعها مرقِّع: أسماءُ
 # أصنافٍ ومتغيّراتٍ ومفاتيحِ ألوانٍ وخوارزميّةُ اشتقاق صنف السمة. إن أعاد المنبعُ تسميةَ واحدٍ منها صارت
@@ -576,8 +681,89 @@ UPSTREAM_CONTRACTS += [
      "export const toolbarHoverOutline = registerColor('toolbar.hoverOutline',\n\t{ dark: null, light: null, hcDark: activeContrastBorder, hcLight: activeContrastBorder },",
      "إطارُ المرور على أزرار النافذة: فارغٌ إلّا في التباين العالي"),
 ]
-# ── طبقاتُ التحديد والبحث في سمتَي محراب [THM-01] (‏gen_themes.py ‏EDITOR_LAYERS_*): حدودُها في L0 (‏editor_layers.py)
-# مبنيّةٌ على حقائق من المنبع، عقدٌ لكلٍّ منها. لو تغيّرت واحدةٌ لقاس الحارسُ ما لا يُرسَم:
+# ── أيقوناتُ حقلَي البحث وسهمُ قوائم الإعدادات [RTL-6] (القسمان 51 و52 من ورقة الاتّجاه): المنبعُ يثبّتها يمينًا ويضيّق
+# الحقلَ بقدرها، فيبقى مكانُها فارغًا في آخره. لو صارت منطقيّةً في المنبع أو تغيّر الحجزُ لزمت مراجعةُ القسمين.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/workbench/contrib/extensions/browser/media/extensionsViewlet.css",
+     ".extensions-viewlet > .header  > .extensions-search-container >  .extensions-search-actions-container {\n\tdisplay: flex;\n"
+     "\talign-items: center;\n\tposition: absolute;\n\ttop: 0;\n\tright: 0;", "أيقوناتُ بحث الإضافات يمينًا [RTL-6]"),
+    ("src/vs/workbench/contrib/extensions/browser/extensionsViewlet.ts",
+     "this.searchBox?.layout(new Dimension(dimension.width - FONT.sidebarSize34 - /*padding*/FONT.sidebarSize8 - (FONT.sidebarSize24 * 2), FONT.sidebarSize20));",
+     "حقلُ بحث الإضافات أضيقُ بقدر أيقونتيه [RTL-6]"),
+    ("src/vs/workbench/contrib/preferences/browser/media/settingsEditor2.css",
+     ".settings-editor > .settings-header > .search-container > .search-container-widgets {\n\tdisplay: flex;\n"
+     "\talign-items: center;\n\tposition: absolute;\n\ttop: 0;\n\tright: 0;\n\theight: 100%;\n\tmargin-right: 1px;",
+     "أيقوناتُ بحث الإعدادات وعدّادُه يمينًا [RTL-6]"),
+    ("src/vs/workbench/contrib/preferences/browser/media/settingsEditor2.css",
+     ".settings-editor > .settings-header > .search-container > .search-container-widgets > .settings-count-widget {\n\tmargin-right: 3px;",
+     "فسحةُ عدد النتائج عن أيقوناته يمينًا [RTL-6]"),
+    ("src/vs/workbench/contrib/preferences/browser/settingsEditor2.ts",
+     "const monacoWidth = innerWidth - 10 - this.controlsElement.clientWidth - 12;",
+     "حقلُ بحث الإعدادات أضيقُ بقدر أيقوناته وعدّاده [RTL-6]"),
+    ("src/vs/workbench/contrib/preferences/browser/media/settingsEditor2.css",
+     ".setting-item-contents .monaco-select-box {\n\twidth: initial;\n\tfont: inherit;\n\theight: 26px;\n\tpadding: 2px 6px;",
+     "حشوةُ قوائم الإعدادات متماثلة، فلا مكانَ محجوزًا للسهم يمينًا [RTL-6]"),
+    ("src/vs/workbench/browser/media/style.css",
+     "\ttop: 0;\n\tbottom: 0;\n\tright: 4px;\n\tmargin: auto;", "سهمُ القوائم المنسدلة يمينًا [RTL-6]"),
+]
+# ── حشوةُ السطر اليمينيّ [RTL-7] (رقعةُ 040): لو ربطها المنبعُ بظهور الشريط سقطت الرقعة.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/editor/browser/viewParts/viewLines/viewLine.ts",
+     "\t\t\tsb.appendString('px;padding-right:');\n\t\t\tsb.appendString(String(options.verticalScrollbarSize));",
+     "السطرُ اليمينيُّ محشوٌّ بعرض شريط التمرير ولو كان مخفيًّا [RTL-7]"),
+    ("src/vs/workbench/contrib/codeEditor/browser/suggestEnabledInput/suggestEnabledInput.ts",
+     "\t\tcursorWidth: 1,", "مؤشّرُ حقل البحث نقطةٌ، وبقدره الحشوةُ الباقية [RTL-7]"),
+]
+# ── قيمُ قوائم الإعدادات والشيفرةُ في وصفها باتّجاه محتواها [RTL-7] (القسم 53): لو أعاد المنبعُ تسميةَ عنصرٍ عاد النمطُ معكوسًا بصمت.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/workbench/contrib/preferences/browser/settingsWidgets.ts",
+     "const valueElement = DOM.append(rowElement, $('.setting-list-value'));\n\t\tconst siblingElement = DOM.append(rowElement, $('.setting-list-sibling'));",
+     "نمطُ الاستثناء وشرطُه في عنصريهما [RTL-7]"),
+    ("src/vs/workbench/contrib/preferences/browser/settingsWidgets.ts",
+     "const keyElement = DOM.append(rowElement, $('.setting-list-object-key'));\n\t\tconst valueElement = DOM.append(rowElement, $('.setting-list-object-value'));",
+     "المفتاحُ وقيمتُه في عنصريهما [RTL-7]"),
+    ("src/vs/workbench/contrib/preferences/browser/settingsTree.ts",
+     "renderedMarkdown.element.classList.add('setting-item-markdown');", "وصفُ الإعداد [RTL-7]"),
+    ("src/vs/workbench/contrib/preferences/browser/media/settingsEditor2.css",
+     ".monaco-select-box-dropdown-container > .select-box-details-pane > .select-box-description-markdown code {", "وصفُ خيار القائمة [RTL-7]"),
+]
+# ── إغلاقُ الحوار وحشوةُ رسالته في القشرة اليمينيّة [RTL-9] (القسم 54)، وإطارُ خانة الاختيار في سمات محراب: لو نقل المنبعُ
+# الإغلاقَ أو غيّر الحشوة بقيت القاعدةُ تعكس ما لم يعد، ولو غيّر سلسلةَ افتراض الإطار قاس الحارسُ لونًا لا يُرسَم.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/workbench/contrib/modernUI/browser/media/notificationsDialogs.css",
+     ".modern-ui-notifications-dialogs .monaco-dialog-box .dialog-toolbar-row {\n\tposition: absolute;\n\ttop: var(--vscode-spacing-size80);\n\tright: var(--vscode-spacing-size80);",
+     "إغلاقُ الحوار مثبَّتٌ يمينًا [RTL-9]"),
+    ("src/vs/workbench/contrib/modernUI/browser/media/notificationsDialogs.css",
+     ".dialog-message-container {\n\tpadding-left: var(--vscode-spacing-size80);\n\tpadding-right: var(--vscode-spacing-size200);",
+     "حشوةُ رسالة الحوار فيزيائيّة [RTL-9]"),
+    ("src/vs/base/browser/ui/toggle/toggle.css",
+     ".monaco-custom-toggle.monaco-checkbox {\n\theight: 18px;\n\twidth: 18px;\n\tborder: 1px solid transparent;\n\tborder-radius: 3px;\n\tmargin-right: 9px;\n\tmargin-left: 0px;",
+     "فراغُ الخانة يمينَها [RTL-9]"),
+    ("src/vs/base/browser/ui/dialog/dialog.css",
+     ".monaco-dialog-box:not(.align-vertical) > .dialog-buttons-row > .dialog-buttons {\n\toverflow: hidden;\n\tjustify-content: flex-end;\n\tmargin-left: 67px;",
+     "أزرارُ الحوار تحجز جهةَ الأيقونة يسارًا [RTL-9]"),
+    ("src/vs/platform/theme/common/colors/inputColors.ts",
+     "registerColor('checkbox.border',\n\tselectBorder,", "إطارُ الخانة افتراضُه إطارُ القائمة [RTL-9]"),
+    ("src/vs/platform/theme/common/colors/inputColors.ts",
+     "registerColor('dropdown.border',\n\t{ dark: selectBackground, light: '#CECECE', hcDark: contrastBorder, hcLight: contrastBorder },",
+     "إطارُ القائمة في الداكنة لونُ خلفيّتها [RTL-9]"),
+    ("src/vs/platform/theme/common/colors/inputColors.ts",
+     "registerColor('checkbox.background',\n\tselectBackground,", "خلفيّةُ الخانة خلفيّةُ القائمة [RTL-9]"),
+    ("src/vs/platform/theme/common/colors/inputColors.ts",
+     "registerColor('dropdown.background',\n\t{ dark: '#3C3C3C', light: Color.white, hcDark: Color.black, hcLight: Color.white },",
+     "خلفيّةُ القائمة [RTL-9]"),
+    ("src/vs/platform/theme/common/colors/editorColors.ts",
+     "registerColor('editorWidget.background',\n\t{ dark: '#252526', light: '#F3F3F3', hcDark: '#0C141F', hcLight: Color.white },",
+     "خلفيّةُ الحوار افتراضًا [RTL-9]"),
+    ("src/vs/platform/theme/common/colors/baseColors.ts",
+     "registerColor('contrastBorder',\n\t{ light: null, dark: null, hcDark: '#6FC3DF', hcLight: '#0F4A85' },",
+     "إطارُ التباين العالي [RTL-9]"),
+    ("src/vs/platform/theme/browser/defaultStyles.ts",
+     "dialogBackground: asCssVariable(editorWidgetBackground),", "خلفيّةُ الحوار [RTL-9]"),
+]
+# ── طبقاتُ التحديد والبحث في سمتَي محراب [THM-01] (‏gen_themes.py ‏EDITOR_LAYERS_*): حدودُها في L0
+# (‏lint_checks/extensions/mihrab_themes/gen_themes.py) مبنيّةٌ على حقائق من المنبع، عقدٌ لكلٍّ منها. لو تغيّرت واحدةٌ
+# لقاس الحارسُ ما لا يُرسَم:
 UPSTREAM_CONTRACTS += [
     # التحديدُ يُقاس على المحرّر وحده: السطرُ الحاليّ لا يُرسَم في المتن ما دام تحديدٌ غيرُ فارغ.
     ("src/vs/editor/browser/viewParts/currentLineHighlight/currentLineHighlight.ts",
@@ -614,10 +800,10 @@ UPSTREAM_CONTRACTS += [
      "zIndex: 13,\n\t\tclassName: 'currentFindMatch',\n\t\tinlineClassName: 'currentFindMatchInline',",
      "نتائجُ البحث: الحاليّةُ فوق البقيّة"),
 ]
-# ── ترتيبُ رسم طبقات التحديد والبحث [THM-01d]: يقيس حارسُ L0 (‏editor_layers.py) الطبقاتِ حين تجتمع من بياناتٍ
-# (‏tests/static/editor_layer_stacks.json) مرتَّبةٍ كما يرسمها المحرّر، ويرفض تراكبًا لا يُرسَم ويطلب كلَّ تراكبٍ يُرسَم. وكلُّ
-# حقيقةٍ بُني عليها الترتيبُ عقدٌ هنا: لو تغيّرت واحدةٌ لقاس الحارسُ تراكبًا لا يُرى وترك ما يُرى. وعقودُ «بلا zIndex» تثبت
-# الكتلةَ إلى آخرها، فلا يمرّ zIndex يُضاف في ذيلها.
+# ── ترتيبُ رسم طبقات التحديد والبحث [THM-01d]: يقيس حارسُ L0 (‏lint_checks/extensions/mihrab_themes/gen_themes.py)
+# الطبقاتِ حين تجتمع من بياناتٍ (‏tests/static/editor_layer_stacks.json) مرتَّبةٍ كما يرسمها المحرّر، ويرفض تراكبًا لا
+# يُرسَم ويطلب كلَّ تراكبٍ يُرسَم. وكلُّ حقيقةٍ بُني عليها الترتيبُ عقدٌ هنا: لو تغيّرت واحدةٌ لقاس الحارسُ تراكبًا لا
+# يُرى وترك ما يُرى. وعقودُ «بلا zIndex» تثبت الكتلةَ إلى آخرها، فلا يمرّ zIndex يُضاف في ذيلها.
 UPSTREAM_CONTRACTS += [
     ("src/vs/editor/browser/view.ts",
      "contentViewOverlays.addDynamicOverlay(new CurrentLineHighlightOverlay(this._context));\n\t\tcontentViewOverlays.addDynamicOverlay(new SelectionsOverlay(this._context));\n\t\tcontentViewOverlays.addDynamicOverlay(new IndentGuidesOverlay(this._context));\n\t\tcontentViewOverlays.addDynamicOverlay(new DecorationsOverlay(this._context));",
@@ -677,8 +863,9 @@ UPSTREAM_CONTRACTS += [
 # ── تنزيلُ أنواع TypeScript مطفأٌ افتراضًا [DEF-01]: ‏`typescript.disableAutomaticTypeAcquisition` = true و
 # ‏`js/ts.tsserver.automaticTypeAcquisition.enabled` = false في extensions/mihrab-shell/package.json. لا مرقِّعَ يمسّه:
 # القديمُ يطفئ لأنّ المنبعَ يرجع إليه ما لم يضبط المستخدمُ الموحَّد، فلو أسقط المنبعُ الرجوعَ أو صار الإطفاءُ لا يبلغ
-# tsserver لعاد npm يُنزِّل الأنواعَ بلا سؤالٍ بصمت. ويقيس L0 (‏_type_acquisition_default في lint_checks/network.py)
-# تعريفَ المفتاحين وقبولَ افتراضهما وغيابَ المفتاح الوسيط في الملفّات التي يسمّيها `reads=` فيه.
+# tsserver لعاد npm يُنزِّل الأنواعَ بلا سؤالٍ بصمت. ويقيس L0 (‏_type_acquisition_default في
+# ‏lint_checks/extensions/mihrab_shell/package_json.py) تعريفَ المفتاحين وقبولَ افتراضهما وغيابَ المفتاح الوسيط في
+# الملفّات التي يسمّيها `reads=` فيه.
 UPSTREAM_CONTRACTS += [
     ("extensions/typescript-language-features/src/configuration/configuration.ts",
      "const enabled = readUnifiedConfig<boolean | undefined>('tsserver.automaticTypeAcquisition.enabled', undefined, "
@@ -695,6 +882,17 @@ UPSTREAM_CONTRACTS += [
      "if (configuration.disableAutomaticTypeAcquisition || kind === TsServerProcessKind.Syntax || "
      "kind === TsServerProcessKind.Diagnostics) {\n\t\t\targs.push('--disableAutomaticTypingAcquisition');",
      "تنزيلُ الأنواع: الإطفاءُ يبلغ tsserver"),
+]
+# ── عنوانُ بطاقة الجولة يلتفّ في القشرة اليمينيّة [RTL-12] (القسم 55): القاعدةُ تُبطل قصَّ المنبع؛ فلو كفّ عنه أو نقله
+# إلى عنصرٍ آخر بقيت تُبطل ما لم يعد، أو عاد القصُّ من حيث لا تراه.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/workbench/contrib/welcomeGettingStarted/browser/media/gettingStarted.css",
+     ".gettingStartedSlideCategories .category-title {\n\tmargin: 4px 0 4px;\n\tfont-size: var(--vscode-bodyFontSize);\n"
+     "\tfont-weight: var(--vscode-fontWeight-semiBold);\n\ttext-align: left;\n\tdisplay: inline-block;\n\toverflow: hidden;\n"
+     "\ttext-overflow: ellipsis;\n\twhite-space: nowrap;",
+     "عنوانُ بطاقة الجولة يُقصّ في سطرٍ واحد [RTL-12]"),
+    ("src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts",
+     "$('h3.category-title.max-lines-3'", "سقفُ العنوان ثلاثةُ أسطرٍ بصنفه [RTL-12]"),
 ]
 # ‏يقرؤه L0 (‏_type_acquisition_default) من اللقطة: تعريفُ المفتاحين ونطاقُهما؛ ليس ملفَّ عقد.
 REFERENCE_FILES.append("extensions/typescript-language-features/package.json")

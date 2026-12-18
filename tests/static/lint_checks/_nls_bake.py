@@ -5,7 +5,7 @@ build/mihrab_ar_supplement_json.py واختبارُه الذاتيّ في tests/
 import json
 import os
 
-from lint_checks.core import ROOT
+from lint_checks._framework import ROOT
 
 
 def _progress_l2():

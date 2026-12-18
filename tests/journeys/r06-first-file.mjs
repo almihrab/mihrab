@@ -20,16 +20,6 @@ export default async function (step, { desktop, installed }) {
   await step("new-file", { goal: "أن تبدأ ملفًّا جديدًا", expect: "تبويبٌ فارغٌ جديدٌ والمؤشّرُ فيه يمينًا" }, async s => {
     await desktop.launch(installed, "r06"); app = await App.attach(desktop); await app.see(".gettingStartedContainer", "", 30000); await sleep(3000);
     s.did("ملف، ثمّ «ملف نصي جديد»"); await app.menu(s.shot, "ملف", "ملف نصي جديد"); await app.see(`${TAB}.active`, "Untitled-1"); await sleep(800);
-    // تلميحُ الملفّ الفارغ: صناديقُه وصندوقُ المؤشّر والنصّ وما يقصّه.
-    await s.measure({ what: "تلميح الملفّ الفارغ" }, () => app.cdp.evaluate(`(() => {
-      const box = e => { if (!e) return null; const r = e.getBoundingClientRect(), c = getComputedStyle(e);
-        return { tag: e.tagName + "." + [...e.classList].join("."), x: Math.round(r.x), r: Math.round(r.right), w: Math.round(r.width), sw: e.scrollWidth, dir: c.direction, ov: c.overflow, pos: c.position, st: e.getAttribute("style"), txt: (e.textContent || "").slice(0, 80) }; };
-      const ed = document.querySelector(".editor-group-container.active .monaco-editor");
-      const hint = ed?.querySelector(".empty-editor-hint");
-      const kids = hint ? [...hint.querySelectorAll("*")].slice(0, 12).map(box) : [];
-      return { hint: box(hint), parent: box(hint?.parentElement), kids, cursor: box(ed?.querySelector(".cursors-layer .cursor")),
-        lines: box(ed?.querySelector(".view-lines")), guard: box(ed?.querySelector(".overflow-guard")), scrollable: box(ed?.querySelector(".lines-content")), editor: box(ed) };
-    })()`));
   });
   await step("write", { goal: "أن تكتب سطرين فيهما عربيّةٌ وإنجليزيّةٌ وأرقام", expect: "السطران من اليمين، والكلمةُ الإنجليزيّةُ والرقمُ في موضعهما" }, async s => {
     s.did("كتابةُ السطرين"); await app.type(TEXT);

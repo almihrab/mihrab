@@ -24,7 +24,7 @@
 وهو يشغّل أمرًا محلّيًّا. والإعدادُ true يعطي سلوكَ المنبع كما هو. وافتراضُه false في قشرة محراب (‏extensions/mihrab-shell).
 
 كلُّ مرساةٍ تقع مرّةً واحدة وإلّا يفشل البناء. ومُرقَّعٌ سلفًا يُتخطّى. يتبع نهاياتِ الملفّ [CRLF-01]. كتابةٌ ذرّيّة.
-والحارس: tests/static/lint_checks/npm_online.py يشغّل الدالّتين المرقَّعتين ويقرأ الحماية.
+والحارس: tests/static/lint_checks/build/patch_npm_online_info.py يشغّل الدالّتين المرقَّعتين ويقرأ الحماية.
 الاستعمال: python patch_npm_online_info.py <جذر مصدر vscode>
 """
 import os

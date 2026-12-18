@@ -337,7 +337,7 @@
     "old": "str(pkgs[-1].parent if pkgs else here)",
     "new": "str(here)",
     "expect": "guard_deps.py: ما يستورده الحارسُ",
-    "why": "وحدةُ فحوصٍ حارسًا: ‏`from lint_checks.core import` لا يُحَلّ، فتعديلُ core لا يختار مُصاباتِها. [TST-04]"
+    "why": "وحدةُ فحوصٍ حارسًا: ‏`from lint_checks._framework import` لا يُحَلّ، فتعديلُ الإطار لا يختار مُصاباتِها. [TST-04]"
   },
   {
     "id": "tst07-deps-include-guard",

@@ -103,6 +103,9 @@ jobs:
           node-version: "24"
       - name: L1 — شروطُ المحدِّث (رقعة 038)
         run: node --experimental-strip-types tests/apply/update_guard.test.mjs
+      # ‏[RTL-8] الدالّةُ التي تعزل تسميةَ الاختصار، من الشجرة المرقَّعة نفسِها.
+      - name: L1 — تسميةُ الاختصار (رقعة 039)
+        run: node --experimental-strip-types tests/apply/keybinding_labels.test.mjs
 
   extension-checks:
     name: امتدادات محراب (اختبارات الوحدة)
@@ -118,3 +121,8 @@ jobs:
       - name: اختبارات وحدة الترحيب
         working-directory: extensions/mihrab-welcome
         run: node --test
+
+      # ‏[PF-02] ثراءُ العيّنة: اختباراتُ الترحيب نفسُها تحت مِجَسٍّ يرصد كلَّ تعبيرٍ نمطيٍّ طُبِّق ولم يُطابِق قطّ.
+      # كان في tests/run.sh وحده فلم يُرَ أحمرُه. ويبقى `node --test` أعلاه: هذا يحكم على العيّنة لا على الاختبارات.
+      - name: ثراءُ عيّنة الاختبارات (PF-02)
+        run: node tests/meta/richness.mjs

@@ -1,0 +1,24 @@
+diff --git a/src/vs/platform/quickinput/browser/quickInputBox.ts b/src/vs/platform/quickinput/browser/quickInputBox.ts
+index 66f1a7f..510878c 100644
+--- a/src/vs/platform/quickinput/browser/quickInputBox.ts
++++ b/src/vs/platform/quickinput/browser/quickInputBox.ts
+@@ -76,6 +76,10 @@ export class QuickInputBox extends Disposable {
+ 
+ 	setPlaceholder(placeholder: string): void {
+ 		this.findInput.inputBox.setPlaceHolder(placeholder);
++		// The history input box turns every placeholder into a hover shown at the mouse. Here the placeholder is already
++		// visible in the box, and the box opens under the mouse that clicked the command center: after the hover delay the
++		// same text appears again, on top of the first item. An empty tooltip shows no hover.
++		this.findInput.inputBox.setTooltip('');
+ 	}
+ 
+ 	get placeholder() {
+@@ -83,7 +87,7 @@ export class QuickInputBox extends Disposable {
+ 	}
+ 
+ 	set placeholder(placeholder: string) {
+-		this.findInput.inputBox.setPlaceHolder(placeholder);
++		this.setPlaceholder(placeholder);
+ 	}
+ 
+ 	get password() {

@@ -490,6 +490,16 @@
     "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
   },
   {
+    "id": "picker-esc-quote-dropped",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "    .replace(/\"/g, \"&quot;\").replace(/'/g, \"&#39;\");",
+    "new": "    .replace(/'/g, \"&#39;\");",
+    "expect": "محرفٌ لم يُهرَب",
+    "why": "[PF-02] ‏esc في أداة الألوان لا تهرب علامةَ الاقتباس: اسمُ اللون يكسر ‏title و‏aria-label.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
     "id": "picker-fail-silent",
     "file": "extensions/mihrab-welcome/accent-picker.js",
     "old": "    void vscode.window.showErrorMessage(`",

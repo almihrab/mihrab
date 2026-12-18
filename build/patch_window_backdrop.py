@@ -7,20 +7,45 @@
 نافذةُ المنبع مُصمَتةٌ في ثلاثة مواضعَ لا تبلغها ورقةُ CSS: (١) لونُ خلفيّة النافذة عند إنشائها
 (‏`defaultBrowserWindowOptions`)، (٢) ثمّ يعيده المنبعُ مُصمَتًا كلّما حُفظت لقطةُ الألوان
 (‏`themeMainServiceImpl.updateBackgroundColor`) — وهذا ما أطفأ أوّلَ تجربةٍ بصمت (قِيس: بقيت النافذةُ مُصمَتة)،
-(٣) والقشرةُ نفسُها في الصفحة. فتُنشأ النافذةُ شفّافة، ويبقى لونُها شفّافًا، وتُعلَم الصفحةُ بمتغيّرٍ
+(٣) والقشرةُ نفسُها في الصفحة. فتُجعَل النافذةُ شفّافة، ويبقى لونُها شفّافًا، وتُعلَم الصفحةُ بمتغيّرٍ
 (‏`--mihrab-window-backdrop: clear | blur`) فتجعل ورقةُ الزجاج القشرةَ وحدها شفّافةً بقدرٍ، وتحمي البطاقاتِ والقوائمَ
 بكثافةٍ دنيا يُقرأ نصُّها معها فوق أيّ سطح مكتب (‏patches/mihrab-glass.css، ويقيسه L0). ‏insertCSS لا يمرّ بسياسة
 أمان الصفحة، ويُعاد بعد كلّ تحميل (‏`dom-ready`).
 
 ## الأنواع — الإعداد ‏`mihrab.appearance.windowBackdrop`
 
-- ‏`blur` (**الافتراض**، قرارُ المستخدم بعد القياس): زجاجُ النظام (‏Acrylic) يموّه ما خلفها — ويندوز ١١ ‏22H2 فأحدث وحده
+- ‏`blur` (**الافتراض**، قرارُ المستخدم بعد القياس): زجاجُ النظام (‏Acrylic على ويندوز) يموّه ما خلفها — وعلى ويندوز يلزمه ‏١١ ‏22H2 فأحدث
   (البناء ‎22621‎): قبله لا مادّةَ، ولونٌ شفّافٌ بلا مادّة نافذةٌ سوداء، فيسقط إلى مُصمَتة. وتبقى النافذةُ بإطارها (‏thickFrame):
   تُحجَّم بالسحب، وتُكبَّر بالنقر المزدوج، ولها ظلّ، وF11 يدخل ويخرج (قِيس).
-- ‏`clear` (اختيار): نافذةٌ ‏`transparent` يُرى ما خلفها صافيًا — على كلّ ويندوز. **وقيودُها من Electron** (قِيست ووثّقها):
+- ‏`clear` (اختيار): نافذةٌ ‏`transparent` يُرى ما خلفها صافيًا — على كلّ ويندوز. **وقيودُها هناك من Electron** (قِيست ووثّقها):
   بلا إطار ‏thickFrame، فلا تحجيمَ بسحب الحوافّ، ولا تكبيرَ بالنقر المزدوج أو قائمة النظام، ولا ظلّ؛ والشاشةُ الكاملةُ
   يحاكيها Electron بتغيير الحجم فيقول ‏`isFullScreen()` ‏false — فكان F11 يدخل ولا يخرج؛ فتحفظ الرقعةُ الحالَ بنفسها.
 - ‏`none`: مُصمَتةٌ كالمنبع.
+
+## على ماك [MAC-02]
+
+النوعان يعملان بطريقٍ آخر، وقِيسا على macOS ‏15 و26 (arm64) بألوانٍ معلومةٍ خلف النافذة:
+- ‏`blur`: مادّةُ النظام ‏`vibrancy`، وهي هنا ‏`fullscreen-ui`: يمرّ منها ‎6.3%‎ في الفجوة تحت شريط العنوان
+  و‎7.8%‎ بين المحرّر وشريط النشاط، بالقدر نفسِه في السمتين؛ ومن ‏`under-window` ‏‎1.6–2.7%‎ — زجاجٌ لا يُلاحَظ. و‏`hud` مثلُها في
+  الفاتحة وتزيد في الداكنة (‎7.1–9.4%‎)، وهي في ماك للألواح العائمة لا لخلفيّة نافذة. ولا شرطَ إصدار.
+- ‏`clear`: ‏`transparent` كويندوز (لونٌ شفّافٌ بلا ‏`transparent` لا يُري شيئًا). و**لا قيودَ** كقيود ويندوز: التحجيمُ بالسحب،
+  والتكبيرُ بالنقر المزدوج، والظلُّ، والشاشةُ الكاملةُ دخولًا وخروجًا، كلُّها تعمل. فحفظُ حال الشاشة الكاملة لويندوز وحده:
+  ماك يعرف حالَه، وله حالٌ انتقاليّةٌ في المنبع (‏`transientIsNativeFullScreen`).
+- و«تقليل الشفافية» في إعدادات النظام يعيد القشرةَ مُصمَتة، وذلك من ورقتنا لا من المنبع: كتلةُ الزجاج في mihrab-glass.css داخل
+  ‏`@media (prefers-reduced-transparency: no-preference)`، والمنبعُ لا يتبع النظامَ افتراضًا (‏`workbench.reduceTransparency`).
+- والنافذةُ غيرُ النشطة يسكن زجاجُها: سلوكُ ماك لكلّ تطبيق (‏`visualEffectState` الافتراضيّ ‏`followWindow`)، فيُترك.
+- و‏`window.nativeTabs: true` أو ‏`window.nativeFullScreen: false` يفرضان الشريطَ الأصليَّ في المنبع، فلا زجاج.
+- ووضعُ النظام (‏`nativeTheme`) واحدٌ للتطبيق كلِّه: نافذتان بسمتين مختلفتين لمساحتَي عملهما زجاجُهما بوضعٍ واحد (كويندوز).
+- وتفعيلُ «زيادة التباين» والتطبيقُ مفتوح قد يبدّل السمةَ مرّتين حين يخالف وضعُ النظام السمةَ: المنبعُ يقرأ الداكنَ من
+  ‏`shouldUseDarkColors`، و‏`auto` يفرضها حتّى تُحفظ السمةُ الجديدة (مستنتَجٌ من الشيفرة).
+- والنافذةُ تُنشأ بلون السمة المحفوظ كالمنبع، وتشفّ بعد إعلان الواجهة جاهزيّتَها (‏`onDidSignalReady`) وإطارَي رسم: كانت تظهر
+  عند الإقلاع لوحًا فارغًا يُرى خلفه سطحُ المكتب (العيبُ قِيس على 26، وفي ‏`clear` حتّى مع «تقليل الشفافية»). وتعود إليه مع كلّ تحميل،
+  وعند انهيار الصفحة. ‏[MAC-03] وفي ‏`blur` تُنزَع المادّةُ عند الانهيار (‏`setVibrancy(null)`) ثمّ يُكتب اللون: كانت رسالةُ الانهيار
+  فوق زجاجٍ فارغٍ لا لونِ السمة (قِيس على 15 و26 في قياس MAC-02؛ وأنّ المادّةَ تغطّي اللونَ مستنتَج). ولا تعود المادّة: المنبعُ
+  يهدم النافذةَ بعد الرسالة (‏`destroyWindow`)، وزرّا «إعادة فتح» و«نافذة جديدة» يفتحان نافذةً جديدةً بزجاجها.
+  والإصلاحُ قِيس على 15.8.3 و26.7.3 (arm64): لونُ السمة الحاليّة خلف الرسالة كـ‏`clear`، و«نافذة جديدة» بزجاجها.
+- وشريطُ العنوان المخصَّص على ماك لا يكتب ‏`frame: false` (‏`titleBarStyle: 'hidden'` وحده)، فشرطُه ‏`isMacintosh`؛
+  والشريطُ الأصليُّ يردّه ‏`mihrabWindowBackdrop` نفسُه.
 
 ويلزم تغييرَه إعادةُ تشغيل: النوعُ يُحدَّد عند إنشاء النافذة.
 
@@ -43,13 +68,14 @@
 ## الحدود (تُقال)
 
 بشريط عنوانٍ مخصَّص وحده (الأصليُّ إطارٌ يرسمه النظام)، ولا لنافذة الوكلاء ولا للنوافذ المساعدة: الورقةُ لا تعرف
-قشرتَها. وعلى ماك ولينكس والويب لا شيء — والمتغيّرُ غائبٌ فتبقى القشرةُ مُصمَتةً كما هي. وزجاجُ النظام يتبع وضعَ
-النافذة لا السمة (قِيس)، فافتراضُ ‏`window.systemColorTheme` على ويندوز ‏`auto`: وضعُ النافذة وضعُ السمة —
-ويشمل حواراتِ النظام وقوائمَه في كلّ نوع (وعلى ماك ولينكس يبقى افتراضَ المنبع). وتغييرُ النوع يسأل أن يُعاد التشغيل
+قشرتَها. وعلى لينكس والويب لا شيء — والمتغيّرُ غائبٌ فتبقى القشرةُ مُصمَتةً كما هي. وزجاجُ النظام يتبع وضعَ
+النافذة لا السمة (قِيس على ويندوز وماك)، فافتراضُ ‏`window.systemColorTheme` عليهما ‏`auto`: وضعُ النافذة وضعُ السمة —
+ويشمل حواراتِ النظام وقوائمَه في كلّ نوع (وعلى لينكس يبقى افتراضَ المنبع). وتغييرُ النوع يسأل أن يُعاد التشغيل
 (‏relauncher)، كتغيير شريط العنوان.
 
-والنافذةُ تُنشأ بلونٍ شفّافٍ في الأنواع كلّها ولو بسمةٍ غير سمتَي محراب أو زجاجٍ مُطفأ: الصفحةُ عندئذٍ مُصمَتة (القشرةُ
-لا تشفّ إلّا بورقة الزجاج)، فلا يُرى ما خلف النافذة إلّا لحظةَ الإقلاع قبل أوّل رسم، وفي الحافّة المكشوفة أثناء التحجيم.
+والنافذةُ تُنشأ على ويندوز بلونٍ شفّافٍ في الأنواع كلّها (وعلى ماك بعد أن تُرسم الواجهة) ولو بسمةٍ غير
+سمتَي محراب أو زجاجٍ مُطفأ: الصفحةُ عندئذٍ مُصمَتة (القشرةُ لا تشفّ إلّا بورقة الزجاج)، فلا يُرى ما خلف النافذة
+إلّا لحظةَ الإقلاع قبل أوّل رسم (على ويندوز)، وفي الحافّة المكشوفة أثناء التحجيم.
 
 idempotent عبر الوسم mihrab-window-backdrop. كتابة ذرّيّة. Python 3.12-آمن.
 الاستعمال: python patch_window_backdrop.py <جذر مصدر vscode>
@@ -97,11 +123,12 @@ FILES = [
                 "}\n"
                 "\n"
                 "/**\n"
-                " * `mihrab.appearance.windowBackdrop`: `blur` (افتراضًا) زجاجُ النظام (Acrylic) — ويندوز ١١ 22H2+ وحده، وقبله مُصمَتة؛\n"
+                " * `mihrab.appearance.windowBackdrop`: `blur` (افتراضًا) زجاجُ النظام — على ويندوز Acrylic ‏(١١ 22H2+، وقبله مُصمَتة)؛\n"
                 " * و`clear` نافذةٌ شفّافةٌ يُرى ما خلفها صافيًا — كلُّ ويندوز، بقيود Electron؛ و`none` مُصمَتة. وبشريط عنوانٍ مخصَّص وحده.\n"
+                " * [MAC-02] وعلى ماك النوعان بلا شرط إصدار وبلا تلك القيود (‏blur مادّةُ vibrancy) — قِيس على 15 و26.\n"
                 " */\n"
                 "export function mihrabWindowBackdrop(configurationService: IConfigurationService): 'blur' | 'clear' | undefined {\n"
-                "	if (!isWindows || hasNativeTitlebar(configurationService)) {\n"
+                "	if (!(isWindows || isMacintosh) || hasNativeTitlebar(configurationService)) {\n"
                 "		return undefined;\n"
                 "	}\n"
                 "	const value = configurationService.getValue<unknown>('mihrab.appearance.windowBackdrop');\n"
@@ -111,7 +138,7 @@ FILES = [
                 "	if (value === 'clear') {\n"
                 "		return 'clear';\n"
                 "	}\n"
-                "	return Number(release().split('.')[2]) >= 22621 ? 'blur' : undefined;\n"
+                "	return isMacintosh || Number(release().split('.')[2]) >= 22621 ? 'blur' : undefined;\n"
                 "}\n"
                 "\n"
                 "export function getAllWindowsExcludingOffscreen() {\n",
@@ -141,13 +168,18 @@ FILES = [
                 "			const options = instantiationService.invokeFunction(defaultBrowserWindowOptions, this.windowState, undefined, webPreferences);\n",
                 "			const options = instantiationService.invokeFunction(defaultBrowserWindowOptions, this.windowState, undefined, webPreferences);\n"
                 "			// " + MARK + ": نافذةٌ يُرى ما خلفها — صافيًا أو مموَّهًا بزجاج النظام (انظر windows.ts).\n"
-                "			const mihrabBackdrop = !config.isSessionsWindow && options.frame === false ? mihrabWindowBackdrop(configurationService) : undefined;\n"
+                "			const mihrabBackdrop = !config.isSessionsWindow && (isMacintosh || options.frame === false) ? mihrabWindowBackdrop(configurationService) : undefined;\n"
                 "			if (mihrabBackdrop === 'blur') {\n"
-                "				options.backgroundMaterial = 'acrylic';\n"
-                "				options.backgroundColor = '#00000000';\n"
+                "				if (isMacintosh) {\n"
+                "					options.vibrancy = 'fullscreen-ui'; // MAC-02: يُرى ما يمرّ منها، ولا يكاد يُرى من `under-window`\n"
+                "				} else {\n"
+                "					options.backgroundMaterial = 'acrylic';\n"
+                "				}\n"
                 "			} else if (mihrabBackdrop === 'clear') {\n"
                 "				options.transparent = true;\n"
-                "				options.backgroundColor = '#00000000';\n"
+                "			}\n"
+                "			if (mihrabBackdrop && !isMacintosh) {\n"
+                "				options.backgroundColor = '#00000000'; // وعلى ماك بعد أن تُرسم الواجهة (أدناه)\n"
                 "			}\n"
                 "			if (mihrabBackdrop && typeof options.titleBarOverlay === 'object') {\n"
                 "				options.titleBarOverlay.color = MIHRAB_CLEAR_OVERLAY; // " + MARK + ": native window controls on the glass, from creation\n"
@@ -162,13 +194,33 @@ FILES = [
                 "			if (mihrabBackdrop) {\n"
                 "				const win = this._win;\n"
                 "				mihrabBackdropWindows.add(win);\n"
-                "				if (mihrabBackdrop === 'clear') {\n"
+                "				if (mihrabBackdrop === 'clear' && isWindows) {\n"
                 "					this.mihrabEmulatedFullScreen = false;\n"
                 "					// وما يدخلها أو يخرجها من غير طريقنا (ملءُ الشاشة لفيديو في صفحة، أو النظام) يُحفَظ أيضًا.\n"
                 "					win.on('enter-full-screen', () => { this.mihrabEmulatedFullScreen = true; });\n"
                 "					win.on('leave-full-screen', () => { this.mihrabEmulatedFullScreen = false; });\n"
                 "				}\n"
                 "				win.webContents.on('dom-ready', () => { void win.webContents.insertCSS(mihrabBackdropCss(mihrabBackdrop)); });\n"
+                "				if (isMacintosh) {\n"
+                "					// MAC-02: بلون السمة حتّى تُرسم الواجهةُ ثمّ شفّافة — وإلّا ظهرت النافذةُ لحظةَ الإقلاع لوحًا فارغًا فوق سطح المكتب. وكذا إعادةُ التحميل.\n"
+                "					const mihrabColour = (colour: string) => { if (!win.isDestroyed()) { win.setBackgroundColor(colour); } };\n"
+                "					let mihrabLoads = 0; // ما وقع من تحميل: جاهزيّةُ صفحةٍ مضت لا تكشف التي بعدها (و‏isReady لا تفرّق بينهما)\n"
+                "					const mihrabCover = () => { mihrabLoads++; mihrabColour(this.themeMainService.getBackgroundColor()); };\n"
+                "					win.webContents.on('did-navigate', mihrabCover); // لا ‏did-start-navigation: يقع لنقرةٍ على رابطٍ تُلغى أيضًا، فتبقى النافذةُ مُصمَتة\n"
+                "					win.webContents.on('render-process-gone', () => {\n"
+                "						// MAC-03: مادّةُ «مموَّهة» تغطّي اللون، فتُنزَع قبله؛ ولا تعود: المنبعُ يهدم النافذةَ بعد رسالة الانهيار (destroyWindow)\n"
+                "						if (mihrabBackdrop === 'blur' && !win.isDestroyed()) { win.setVibrancy(null); }\n"
+                "						mihrabCover();\n"
+                "					});\n"
+                "					this._register(this.onDidSignalReady(() => {\n"
+                "						const load = mihrabLoads; // و‏executeJavaScript ينتظر أن يفرغ التحميل، فقد يتأخّر الزجاجُ ولا يسبق\n"
+                "						win.webContents.executeJavaScript('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(0))))').then(() => {\n"
+                "							if (load === mihrabLoads) {\n"
+                "								mihrabColour('#00000000');\n"
+                "							}\n"
+                "						}, () => { /* تعذّر تشغيلُه في الصفحة، فتبقى النافذةُ بلون السمة */ });\n"
+                "					}));\n"
+                "				}\n"
                 "			}\n"
                 "			if (config.isSessionsWindow) {\n"
                 "				mihrabOpaqueOverlayWindows.add(this._win); // " + MARK + ": GP-04 — the Agents window keeps upstream's overlay\n"
@@ -181,7 +233,7 @@ FILES = [
             (
                 "	private joinNativeFullScreenTransition: DeferredPromise<boolean> | undefined = undefined;\n",
                 "	private joinNativeFullScreenTransition: DeferredPromise<boolean> | undefined = undefined;\n"
-                "	// " + MARK + ": حالُ الشاشة الكاملة لنافذةٍ شفّافة (‏clear) — Electron يحاكيها فلا يعرفها.\n"
+                "	// " + MARK + ": حالُ الشاشة الكاملة لنافذةٍ شفّافة (‏clear) على ويندوز — Electron يحاكيها فلا يعرفها.\n"
                 "	protected mihrabEmulatedFullScreen: boolean | undefined = undefined;\n",
                 1,
             ),
@@ -216,7 +268,7 @@ FILES = [
             # السمة. ومن كتب غيرَه بقي له.
             (
                 "('window.systemColorTheme', 'default');\n",
-                "('window.systemColorTheme', isWindows ? 'auto' : 'default'); // " + MARK + ": زجاجُ النظام بوضع السمة — ويندوز وحده\n",
+                "('window.systemColorTheme', isWindows || isMacintosh ? 'auto' : 'default'); // " + MARK + ": زجاجُ النظام بوضع السمة — ويندوز وماك\n",
                 1,
             ),
             (
@@ -240,12 +292,12 @@ FILES = [
         [
             (
                 "import { isLinux } from '../../../../base/common/platform.js';\n",
-                "import { isLinux, isWindows } from '../../../../base/common/platform.js'; // " + MARK + "\n",
+                "import { isLinux, isMacintosh, isWindows } from '../../../../base/common/platform.js'; // " + MARK + "\n",
                 1,
             ),
             (
                 "\t\t\tdefault: 'default',\n\t\t\tincluded: !isLinux,\n",
-                "\t\t\tdefault: isWindows ? 'auto' : 'default', // " + MARK + ": يطابق افتراضَ themeMainServiceImpl (زجاجُ النظام بوضع السمة — ويندوز وحده)\n\t\t\tincluded: !isLinux,\n",
+                "\t\t\tdefault: isWindows || isMacintosh ? 'auto' : 'default', // " + MARK + ": يطابق افتراضَ themeMainServiceImpl (زجاجُ النظام بوضع السمة — ويندوز وماك)\n\t\t\tincluded: !isLinux,\n",
                 1,
             ),
         ],
@@ -272,8 +324,8 @@ FILES = [
                 "\t\t\tprocessChanged(!isMacintosh && this.controlsStyle.handleChange(config.window?.controlsStyle));\n",
                 "\t\t\tprocessChanged(!isMacintosh && this.controlsStyle.handleChange(config.window?.controlsStyle));\n"
                 "\n"
-                "\t\t\t// " + MARK + ": Windows: نوعُ النافذة (يُحدَّد عند إنشائها). وغيابُه افتراضُه.\n"
-                "\t\t\tprocessChanged(!isMacintosh && !isLinux && this.mihrabWindowBackdrop.handleChange(this.configurationService.getValue<string>('mihrab.appearance.windowBackdrop') ?? 'blur'));\n",
+                "\t\t\t// " + MARK + ": Windows, macOS: نوعُ النافذة (يُحدَّد عند إنشائها). وغيابُه افتراضُه.\n"
+                "\t\t\tprocessChanged(!isLinux && this.mihrabWindowBackdrop.handleChange(this.configurationService.getValue<string>('mihrab.appearance.windowBackdrop') ?? 'blur'));\n",
                 1,
             ),
         ],
@@ -341,7 +393,7 @@ def main() -> int:
     if not ok:
         print("❌ رقعة شفافيّة النافذة لم تكتمل.", file=sys.stderr)
         return 1
-    print("✅ رُقِّعت شفافيّةُ النافذة (زجاجُ النظام افتراضًا على ويندوز ١١).")
+    print("✅ رُقِّعت شفافيّةُ النافذة (زجاجُ النظام افتراضًا على ويندوز ١١ وماك).")
     return 0
 
 

@@ -1,0 +1,120 @@
+diff --git a/src/vs/editor/browser/viewParts/contentWidgets/contentWidgets.ts b/src/vs/editor/browser/viewParts/contentWidgets/contentWidgets.ts
+index d4bf964..270d1f0 100644
+--- a/src/vs/editor/browser/viewParts/contentWidgets/contentWidgets.ts
++++ b/src/vs/editor/browser/viewParts/contentWidgets/contentWidgets.ts
+@@ -483,7 +483,11 @@ class Widget {
+ 			// return null;
+ 		}
+ 
+-		if (this._cachedDomNodeOffsetWidth === -1 || this._cachedDomNodeOffsetHeight === -1) {
++		// In a right-to-left layout the width decides where the widget goes: its right edge is aligned with
++		// the anchor. The width is measured once and kept until the widget moves, but it can change in between
++		// (a web font finishes loading, the widget's text changes): measure it on every render, or the widget
++		// is placed by the width it had when it first appeared and its start is clipped past the anchor.
++		if (this._cachedDomNodeOffsetWidth === -1 || this._cachedDomNodeOffsetHeight === -1 || this._isRtl) {
+ 
+ 			let preferredDimensions: IDimension | null = null;
+ 			if (typeof this._actual.beforeRender === 'function') {
+@@ -538,16 +542,20 @@ class Widget {
+ 						};
+ 					}
+ 				} else {
++					// In a right-to-left layout the widget follows the anchor towards the left, as the text
++					// does: its right edge is the one placed at the anchor. Otherwise a widget anchored at
++					// the start of a line (the empty editor hint) grows past the right edge and is clipped.
++					const exactLeft = this._isRtl ? anchor.left - this._cachedDomNodeOffsetWidth : anchor.left;
+ 					if (this.allowEditorOverflow) {
+ 						return {
+ 							kind: 'inViewport',
+-							coordinate: this._prepareRenderWidgetAtExactPositionOverflowing(new Coordinate(anchor.top, anchor.left)),
++							coordinate: this._prepareRenderWidgetAtExactPositionOverflowing(new Coordinate(anchor.top, exactLeft)),
+ 							position: ContentWidgetPositionPreference.EXACT
+ 						};
+ 					} else {
+ 						return {
+ 							kind: 'inViewport',
+-							coordinate: new Coordinate(anchor.top, anchor.left),
++							coordinate: new Coordinate(anchor.top, exactLeft),
+ 							position: ContentWidgetPositionPreference.EXACT
+ 						};
+ 					}
+diff --git a/src/vs/workbench/contrib/codeEditor/browser/emptyTextEditorHint/emptyTextEditorHint.ts b/src/vs/workbench/contrib/codeEditor/browser/emptyTextEditorHint/emptyTextEditorHint.ts
+index 3d1899f..46dade2 100644
+--- a/src/vs/workbench/contrib/codeEditor/browser/emptyTextEditorHint/emptyTextEditorHint.ts
++++ b/src/vs/workbench/contrib/codeEditor/browser/emptyTextEditorHint/emptyTextEditorHint.ts
+@@ -157,6 +157,9 @@ class EmptyTextEditorHintContentWidget extends Disposable implements IContentWid
+ 			if (this.domNode && e.hasChanged(EditorOption.fontInfo)) {
+ 				this.editor.applyFontInfo(this.domNode);
+ 			}
++			if (this.domNode && e.hasChanged(EditorOption.effectiveTextDirection)) {
++				this.applyTextDirection(this.domNode);
++			}
+ 		}));
+ 		const onDidFocusEditorText = Event.debounce(this.editor.onDidFocusEditorText, () => undefined, 500);
+ 		this._register(onDidFocusEditorText(() => {
+@@ -280,7 +283,9 @@ class EmptyTextEditorHintContentWidget extends Disposable implements IContentWid
+ 		if (!this.domNode) {
+ 			this.domNode = $('.empty-editor-hint');
+ 			this.domNode.style.width = 'max-content';
+-			this.domNode.style.paddingLeft = '4px';
++			// The gap after the cursor: on the start side of the hint, which follows the editor's direction.
++			this.domNode.style.paddingInlineStart = '4px';
++			this.applyTextDirection(this.domNode);
+ 
+ 			const { hintElement, ariaLabel } = this.getHint();
+ 			this.domNode.append(hintElement);
+@@ -298,6 +303,14 @@ class EmptyTextEditorHintContentWidget extends Disposable implements IContentWid
+ 		return this.domNode;
+ 	}
+ 
++	/**
++	 * The editor root is pinned left-to-right, so the hint would read as a left-to-right paragraph in
++	 * a right-to-left editor: punctuation at the wrong end, and the gap on the far side of the text.
++	 */
++	private applyTextDirection(domNode: HTMLElement): void {
++		domNode.dir = this.editor.getOption(EditorOption.effectiveTextDirection) === 'rtl' ? 'rtl' : 'ltr';
++	}
++
+ 	getPosition(): IContentWidgetPosition | null {
+ 		return {
+ 			position: { lineNumber: 1, column: 1 },
+diff --git a/src/vs/workbench/contrib/interactive/browser/replInputHintContentWidget.ts b/src/vs/workbench/contrib/interactive/browser/replInputHintContentWidget.ts
+index de429e9..68c49a7 100644
+--- a/src/vs/workbench/contrib/interactive/browser/replInputHintContentWidget.ts
++++ b/src/vs/workbench/contrib/interactive/browser/replInputHintContentWidget.ts
+@@ -40,6 +40,9 @@ export class ReplInputHintContentWidget extends Disposable implements IContentWi
+ 			if (this.domNode && e.hasChanged(EditorOption.fontInfo)) {
+ 				this.editor.applyFontInfo(this.domNode);
+ 			}
++			if (this.domNode && e.hasChanged(EditorOption.effectiveTextDirection)) {
++				this.applyTextDirection(this.domNode);
++			}
+ 		}));
+ 		const onDidFocusEditorText = Event.debounce(this.editor.onDidFocusEditorText, () => undefined, 500);
+ 		this._register(onDidFocusEditorText(() => {
+@@ -59,6 +62,14 @@ export class ReplInputHintContentWidget extends Disposable implements IContentWi
+ 		return ReplInputHintContentWidget.ID;
+ 	}
+ 
++	/**
++	 * The editor root is pinned left-to-right, so the hint would read as a left-to-right paragraph in
++	 * a right-to-left editor: punctuation at the wrong end, and the gap on the far side of the text.
++	 */
++	private applyTextDirection(domNode: HTMLElement): void {
++		domNode.dir = this.editor.getOption(EditorOption.effectiveTextDirection) === 'rtl' ? 'rtl' : 'ltr';
++	}
++
+ 	getPosition(): IContentWidgetPosition | null {
+ 		return {
+ 			position: { lineNumber: 1, column: 1 },
+@@ -70,7 +81,9 @@ export class ReplInputHintContentWidget extends Disposable implements IContentWi
+ 		if (!this.domNode) {
+ 			this.domNode = dom.$('.empty-editor-hint');
+ 			this.domNode.style.width = 'max-content';
+-			this.domNode.style.paddingLeft = '4px';
++			// The gap after the cursor: on the start side of the hint, which follows the editor's direction.
++			this.domNode.style.paddingInlineStart = '4px';
++			this.applyTextDirection(this.domNode);
+ 
+ 			this.setHint();
+ 

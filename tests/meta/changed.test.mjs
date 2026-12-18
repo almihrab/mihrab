@@ -71,9 +71,9 @@ test("أمرُ الحارس: سكربتٌ غيرُ ملفّه (‏--module) يخ
   assert.deepEqual(viaScript.wholesale, { "tests/static/lint_checks/m.py": 2 });
   const viaFile = pick({ mutants: ms, base, changed: new Set(["tests/static/lint_checks/m.py"]) });
   assert.deepEqual(viaFile.ids, ["a:حارسه", "b:حارسه"], "ملفُّ الوحدة يسبق السكربت");
-  const viaDep = pick({ mutants: ms, base, changed: new Set(["tests/static/lint_checks/core.py"]),
-    depsOf: gf => (gf === "tests/static/lint_checks/m.py" ? ["tests/static/lint_checks/core.py"] : []) });
-  assert.deepEqual(viaDep.ids, ["a:حارسه يستورد tests/static/lint_checks/core.py", "b:حارسه يستورد tests/static/lint_checks/core.py"]);
+  const viaDep = pick({ mutants: ms, base, changed: new Set(["tests/static/lint_checks/_framework.py"]),
+    depsOf: gf => (gf === "tests/static/lint_checks/m.py" ? ["tests/static/lint_checks/_framework.py"] : []) });
+  assert.deepEqual(viaDep.ids, ["a:حارسه يستورد tests/static/lint_checks/_framework.py", "b:حارسه يستورد tests/static/lint_checks/_framework.py"]);
   assert.deepEqual(pick({ mutants: [mu("c")], base, changed: new Set(["python"]) }).ids, [], "اسمُ المفسّر ليس سكربتًا");
 });
 
@@ -139,7 +139,7 @@ test("specAt: ملفٌّ لكلّ حارس، أو mutants.json القديم، و
 
 test("changedPaths على مستودعٍ حقيقيّ: نقطةُ التفرّع، والمودَعُ وغيرُه، والنقلُ، والعربيّ، وغيرُ المتتبَّع", () => {
   const root = mkdtempSync(join(tmpdir(), "changed-git-"));
-  // ‏git معزولٌ عن إعداد من يشغّل الاختبار (كـ`_GIT_ISOLATED` في lint_checks/apply_plan.py): توقيعٌ عامّ
+  // ‏git معزولٌ عن إعداد من يشغّل الاختبار (كـ`_GIT_ISOLATED` في lint_checks/_apply.py): توقيعٌ عامّ
   // ينتظر عبارةَ المرور فيعلق الاختبار، وGIT_DIR موروثٌ من خطّافٍ يوجّه الإيداعَ إلى المستودع الحقيقيّ. ومهلة.
   const devNull = process.platform === "win32" ? "nul" : "/dev/null"; // ‏لا os.devNull لـnode على Windows: git يرفضه
   // كلُّ `GIT_*` يسقط (‏GIT_DIR، وGIT_CONFIG_PARAMETERS من `git -c … rebase --exec`، وGIT_CONFIG_KEY_*…) ثمّ يُضبط ما نريد.

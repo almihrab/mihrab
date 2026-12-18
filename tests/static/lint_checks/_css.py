@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """قراءةُ CSS ومحدِّداتُ الزجاج المشتركة بين L0-6 (طبقة CSS) وفجوة وبطاقة وL0-8 (سمتا محراب) [TST-04].
-ومعها ورقةُ الزجاج مقسومةً عن كتلة النافذة الشفّافة (‏_glass_backdrop_split و_glass_body) لـL0-6 وبطاقة.
+ومعها ورقةُ الزجاج مقسومةً عن كتلة النافذة الشفّافة (‏_glass_backdrop_split و_glass_body) لـL0-6 وبطاقة،
+ويقرؤه حارسُ ورقة الزجاج (‏patches/mihrab_glass_css.py) ومساعدُه _glass.py، وحارسا ورقتَي الاتّجاه والهويّة.
 
 مساعدٌ بلا فحوص: تستورده نقطةُ الدخول ما دام فيها قسمٌ يستعمله، ثمّ وحداتُ الموضوع حين تُنقَل.
 منقولٌ من lint_patchers.py كما هو.
@@ -10,7 +11,7 @@ import json
 import os
 import re
 
-from lint_checks.core import M, ROOT, _read
+from lint_checks._framework import M, ROOT, _read
 
 
 def _strip_css_comments(text):
@@ -149,3 +150,29 @@ def _glass_backdrop_split():
 def _glass_body():
     """ورقةُ الزجاج بلا تعليقاتٍ كما تُرسَم في نافذةٍ مُصمَتة (بلا كتلة النافذة الشفّافة)."""
     return _glass_backdrop_split()[0]
+
+
+# ‏منقولان من css_layer.py [TST-04]: يقرؤهما حارسُ الزجاج وقيمُه.
+def _strip_not(selector):
+    """يحذف `:not(…)` بما فيها: صنفٌ داخلها **نفيٌ** لا شرط — `.x:not(.gate)` خارج البوّابة."""
+    out, i = [], 0
+    while i < len(selector):
+        if selector.startswith(":not(", i):
+            depth, i = 1, i + 5
+            while i < len(selector) and depth:
+                depth += {"(": 1, ")": -1}.get(selector[i], 0)
+                i += 1
+            continue
+        out.append(selector[i])
+        i += 1
+    return "".join(out)
+
+
+def _has_class(selector, cls):
+    """الصنفُ نفسُه لا بادئتُه: `.modern-ui-frosted-glass-x` ليس `.modern-ui-frosted-glass`."""
+    return re.search(r"\." + re.escape(cls) + r"(?![\w-])", selector) is not None
+
+
+# ‏منقولٌ من css_layer.py [TST-04]: يقرؤه حارسا ورقتَي الهويّة والاتّجاه (‏patches/) وحارسُ الحقن (‏build/patch_workbench_rtl.py).
+# أصنافُ الهويّة المحقونة — من المانيفست لا نسخةً محلّيّة [VA-05].
+IDENTITY_CLASSES = M.IDENTITY_CLASSES

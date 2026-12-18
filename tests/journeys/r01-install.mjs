@@ -4,7 +4,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { sleep } from "./harness.mjs";
 import { until } from "./app.mjs";
-import { parseControls, run } from "./desktop.mjs";
+import { parseControls, run, UNZIPPED } from "./desktop.mjs";
 
 /** يكتب ويندوز زرَّي التأكيد بلغة واجهته، لا المثبّت. */
 const YES = /^(نعم|Yes)$/;
@@ -136,4 +136,46 @@ async function debPackage(step, { desktop, installer, installed }) {
   });
 }
 
-export default (step, ctx) => ({ win: windowsSetup, mac: macApp, linux: debPackage })[ctx.desktop.os](step, ctx);
+/** ملفُّ zip على ويندوز: بلا مثبّت، يُفكّ في التنزيلات ويُفتح محرابٌ من مجلّده. */
+async function windowsZip(step, { desktop, installer, installed }) {
+  const dir = UNZIPPED.win;
+  await step("unzip", { goal: "أن تفكّ الملفَّ الذي نزّلته", expect: "مجلّدٌ فيه Mihrab.exe بأيقونة محراب" }, async s => {
+    console.log(desktop.ctl("prepare", installer));
+    mkdirSync(dir, { recursive: true });
+    copyFileSync(installer, join(desktop.home, "Downloads", "Mihrab.zip"));
+    // ‏tar ويندوز نفسُه: ‏tar آخرُ في المسار (‏Git) لا يقرأ zip.
+    s.did("«استخراج الكلّ» بأمر tar، ثمّ فتحُ المجلّد"); run("C:\\Windows\\System32\\tar.exe", ["-xf", installer, "-C", dir], { timeout: 300000 });
+    if (!existsSync(installed)) throw new Error(`لا Mihrab.exe في الأرشيف: ${readdirSync(dir).slice(0, 20)}`);
+    desktop.start("explorer.exe", [dir]); await sleep(6000); await s.shot(); desktop.ctl("close-folders");
+    await until("إغلاق المجلّد", () => !desktop.appWindow(), 15000, 700);
+  });
+  await step("first-launch", { ...shown, goal: "أن تفتح Mihrab.exe من المجلّد" }, async s => {
+    s.did("فتحُ Mihrab.exe"); desktop.ctl("run", installed, ""); await desktop.opened();
+  });
+  await step("close-app", { goal: "أن تغلقه", expect: "تُغلق النافذةُ وينتهي البرنامج" }, async s => { s.did("Alt+F4"); await desktop.close("alt", "f4"); });
+}
+
+/** أرشيفُ tar على لينكس: يُفكّ في التنزيلات بأمرٍ في الطرفيّة، ولا يُضاف إلى قائمة التطبيقات. */
+async function linuxTar(step, { desktop, installer, installed }) {
+  const dir = UNZIPPED.linux, done = "/tmp/mihrab-tar.rc";
+  await step("untar", { goal: "أن تفكّ الأرشيفَ الذي نزّلته", expect: "الطرفيّةُ تنتهي بلا خطأ، وفي المجلّد ملفُّ mihrab" }, async s => {
+    const archive = join(homedir(), "Downloads", "Mihrab.tar.gz");
+    mkdirSync(dir, { recursive: true }); copyFileSync(installer, archive);
+    const command = `tar -xzf ${archive} -C ${dir}`;
+    s.did(`${command} في الطرفيّة`);
+    desktop.start("xterm", ["-geometry", "130x40", "-e", "bash", "-c", `${command}; echo $? > ${done}; ls -l ${dir} | head -30; sleep 10`]);
+    await until("انتهاء tar", () => existsSync(done), 240000, 1000);
+    const rc = readFileSync(done, "utf8").trim();
+    if (rc !== "0") throw new Error(`tar خرج بـ${rc}`);
+    if (!existsSync(installed)) throw new Error(`لا mihrab في ${dir}: ${readdirSync(dir).slice(0, 20)}`);
+    await sleep(1500);
+  });
+  await step("first-launch", { ...shown, goal: "أن تفتح محرابًا من مجلّده" }, async s => {
+    await sleep(9000); // تُغلق الطرفيّةُ نفسُها
+    s.did(`${installed}`); desktop.start(installed, []); await desktop.opened();
+  });
+  await step("close-app", { goal: "أن تغلقه", expect: "تُغلق النافذة" }, async s => { s.did("Alt+F4"); await desktop.close("alt", "f4"); });
+}
+
+const INSTALL = { "win-x64-setup": windowsSetup, "win-x64-zip": windowsZip, "mac-arm64": macApp, "mac-x64": macApp, "linux-x64-deb": debPackage, "linux-x64-tar": linuxTar };
+export default (step, ctx) => INSTALL[ctx.target](step, ctx);

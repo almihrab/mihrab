@@ -1,5 +1,65 @@
 [
   {
+    "id": "sign06-copy-no-sha",
+    "guardFile": "tests/static/test_inno_updater.py",
+    "guard": "python tests/static/test_inno_updater.py",
+    "file": "build/package_assets.sh",
+    "old": "  [[ \"$sha\" == \"$INNO_UPDATER_SHA256\" ]] || {\n    echo \"❌ tools/",
+    "new": "  true || {\n    echo \"❌ tools/",
+    "expect": "أداةٌ خُتمت بين النسخ والمثبِّت",
+    "why": "[SIGN-06] الأداةُ في tools/ لا تُقاس ببصمتها: ختمٌ بين النسخ والمثبِّت يُشحن."
+  },
+  {
+    "id": "sign06-no-dll",
+    "guardFile": "tests/static/test_inno_updater.py",
+    "guard": "python tests/static/test_inno_updater.py",
+    "file": "build/package_assets.sh",
+    "old": "for f in inno_updater.exe vcruntime140.dll; do",
+    "new": "for f in inno_updater.exe; do",
+    "expect": "الأداةُ ومكتبتُها في tools/",
+    "why": "[SIGN-06] المكتبةُ لا تُنسخ: الأداةُ لا تبدأ والتحديثُ لا يتمّ."
+  },
+  {
+    "id": "sign06-stamp-back",
+    "guardFile": "tests/static/test_inno_updater.py",
+    "guard": "python tests/static/test_inno_updater.py",
+    "file": "build/package_assets.sh",
+    "old": "    copy_inno_updater\n  fi\n",
+    "new": "    copy_inno_updater\n    gulp_task \"vscode-win32-$VSCODE_ARCH-inno-updater\"\n  fi\n",
+    "expect": "مهمّةُ gulp التي تختم الأيقونةَ",
+    "why": "[SIGN-06] مهمّةُ المنبع تعود بعد النسخ فتختم أيقونتَنا على أداة VSCodium."
+  },
+  {
+    "id": "sign06-stamp-npm",
+    "guardFile": "tests/static/test_inno_updater.py",
+    "guard": "python tests/static/test_inno_updater.py",
+    "file": "build/package_assets.sh",
+    "old": "    copy_inno_updater\n  fi\n",
+    "new": "    copy_inno_updater\n    ( cd \"$UP/vscode\" && npm run gulp vscode-win32-$VSCODE_ARCH-inno-updater )\n  fi\n",
+    "expect": "لا تُنادى، بأيّ صيغة",
+    "why": "[SIGN-06] مهمّةُ الختم تعود بصيغةٍ غيرِ gulp_task."
+  },
+  {
+    "id": "sign06-verify-dropped",
+    "guardFile": "tests/static/test_inno_updater.py",
+    "guard": "python tests/static/test_inno_updater.py",
+    "file": "build/package_assets.sh",
+    "old": "    gulp_task \"vscode-win32-$VSCODE_ARCH-user-setup\"\n    verify_inno_tools\n",
+    "new": "    gulp_task \"vscode-win32-$VSCODE_ARCH-user-setup\"\n",
+    "expect": "الأداةُ تُقاس بعد أن يقرأ المثبِّتُ",
+    "why": "[SIGN-06] القياسُ لا يُنادى: ما في tools/ يُشحن بلا قياس."
+  },
+  {
+    "id": "sign06-verify-no-dll",
+    "guardFile": "tests/static/test_inno_updater.py",
+    "guard": "python tests/static/test_inno_updater.py",
+    "file": "build/package_assets.sh",
+    "old": "[[ -f \"$dest/vcruntime140.dll\" ]] ||",
+    "new": "true ||",
+    "expect": "مكتبةٌ غابت من tools/",
+    "why": "[SIGN-06] القياسُ لا يرى مكتبةً غابت من tools/."
+  },
+  {
     "id": "upd06-always-download",
     "file": "build/package_assets.sh",
     "old": "  if [[ \"$sha\" == \"$INNO_UPDATER_SHA256\" ]]; then\n    echo \"   ✅",
@@ -32,9 +92,9 @@
   {
     "id": "upd06-no-install",
     "file": "build/package_assets.sh",
-    "old": "    install_inno_updater\n    gulp_task",
-    "new": "    gulp_task",
-    "expect": "install_inno_updater يُنادى قبل مهمّة gulp",
+    "old": "    install_inno_updater\n    copy_inno_updater",
+    "new": "    copy_inno_updater",
+    "expect": "install_inno_updater يُنادى ثمّ copy_inno_updater",
     "why": "[UPD-06] بلا الاستبدال تُشحن نسخةُ المنبع 0.26.0 في arm64: التحديثُ يعلق على «New executable not found».",
     "guardFile": "tests/static/test_inno_updater.py",
     "guard": "python tests/static/test_inno_updater.py"
@@ -72,9 +132,9 @@
   {
     "id": "upd06-x64-only",
     "file": "build/package_assets.sh",
-    "old": "    install_inno_updater\n    gulp_task",
-    "new": "    [[ \"$VSCODE_ARCH\" == \"x64\" ]] && install_inno_updater\n    gulp_task",
-    "expect": "install_inno_updater يُنادى قبل مهمّة gulp",
+    "old": "    install_inno_updater\n    copy_inno_updater",
+    "new": "    [[ \"$VSCODE_ARCH\" == \"x64\" ]] && install_inno_updater\n    copy_inno_updater",
+    "expect": "install_inno_updater يُنادى ثمّ copy_inno_updater",
     "why": "[UPD-06] الاستبدالُ لـx64 وحدها هو ما كان في سكربت VSCodium: arm64 يبقى معطوبًا.",
     "guardFile": "tests/static/test_inno_updater.py",
     "guard": "python tests/static/test_inno_updater.py"

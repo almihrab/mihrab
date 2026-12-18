@@ -1,0 +1,172 @@
+[
+  {
+    "id": "debug-console-follows-code-root",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "extensions/mihrab-shell/package.json",
+    "old": "\"debug.console.lineHeight\": 42,",
+    "new": "\"debug.console.lineHeight\": 30,",
+    "expect": "لا يطابق قياسَ النثر",
+    "why": "وحدةُ التصحيح تقرأ بكسلات، فلا تتبع الجذرَ آليًّا؛ نزولُها إلى ‎30px‎ مع الكود يقصّ تشكيلَ رسائل الأخطاء العربيّة [TY-02 · DG-01]."
+  },
+  {
+    "id": "def01-shell-new-true",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "extensions/mihrab-shell/package.json",
+    "old": "\"js/ts.tsserver.automaticTypeAcquisition.enabled\": false,",
+    "new": "\"js/ts.tsserver.automaticTypeAcquisition.enabled\": true,",
+    "expect": "«مفعَّل» والميزةُ مطفأة",
+    "why": "[DEF-01] صفحةُ الإعدادات تقول «مفعَّل» والميزةُ مطفأة."
+  },
+  {
+    "id": "def01-shell-old-false",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "extensions/mihrab-shell/package.json",
+    "old": "\"typescript.disableAutomaticTypeAcquisition\": true,",
+    "new": "\"typescript.disableAutomaticTypeAcquisition\": false,",
+    "expect": "يعود npm يُنزِّل",
+    "why": "[DEF-01] القشرةُ لا تطفئ تنزيلَ الأنواع: npm يتّصل بسجلّه حين يُفتح ملفُّ JavaScript."
+  },
+  {
+    "id": "npm-online-shell-true",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "extensions/mihrab-shell/package.json",
+    "old": "\"npm.fetchOnlinePackageInfo\": false",
+    "new": "\"npm.fetchOnlinePackageInfo\": true",
+    "expect": "يعود ما تكتبه",
+    "why": "[NPM-01] افتراضُ القشرة true يعيد إرسالَ أسماء الحزم إلى السجلّ بلا سؤال."
+  },
+  {
+    "id": "sc01-input-size-drift",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "extensions/mihrab-shell/package.json",
+    "old": "\"scm.inputFontSize\": 15,",
+    "new": "\"scm.inputFontSize\": 14,",
+    "expect": "`scm.inputFontSize`=14 لا يساوي",
+    "why": "صندوقُ رسالة الالتزام ينجرف عن حجم المحرّر وحده، فتسقط حجّةُ VA-04 أنّ القياسَ خاصّيّةُ وجهٍ لا سطح؛ ولم يكن على فحص SC-01 في L0-6 مُصابٌ قبل نقله [SC-01 · TST-04]."
+  },
+  {
+    "id": "def01-network-off-old-key",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "network.json",
+    "old": "\"off\": {\"setting\": \"js/ts.tsserver.automaticTypeAcquisition.enabled\", \"value\": false},",
+    "new": "\"off\": {\"setting\": \"typescript.disableAutomaticTypeAcquisition\", \"value\": true},",
+    "expect": "يُوقَف بـ",
+    "why": "[DEF-01] network.json يدلّ المستخدمَ على المفتاح القديم المُهمَل لا الذي يراه."
+  },
+  {
+    "id": "npm-online-network-automatic",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "network.json",
+    "old": "\"id\": \"npm-package-info\",\n      \"title\": \"معلوماتُ حزم npm\",\n      \"class\": \"on_request\"",
+    "new": "\"id\": \"npm-package-info\",\n      \"title\": \"معلوماتُ حزم npm\",\n      \"class\": \"automatic\"",
+    "expect": "صنفُه",
+    "why": "[NPM-01] network.json يقول للمستخدم إنّه يقع بلا سؤالٍ وهو مطفأ."
+  },
+  {
+    "id": "npm-online-upstream-unrestricts",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "tests/apply/snapshot/src/vs/workbench/api/common/configurationExtensionPoint.ts",
+    "old": "untrustedWorkspaces.restrictedConfigurations : undefined;",
+    "new": "untrustedWorkspaces.trustedOnly : undefined;",
+    "expect": "لم يعد يقرأ restrictedConfigurations",
+    "why": "[NPM-01] المنبعُ لا يقرأ قائمةَ الحماية: مستودعٌ لم تثق به يعيد البحثَ في السجلّ والحارسُ أخضر."
+  },
+  {
+    "id": "def01-alias-unchecked",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "old": "    if _ATA_ALIAS in props and defaults.get(_ATA_ALIAS) is not False:",
+    "new": "    if False:",
+    "expect": "«المنبعُ عرّف المفتاحَ الوسيط»",
+    "why": "[DEF-01] المنبعُ يعرّف المفتاحَ الوسيط بافتراض true فيقرؤه readUnifiedConfig قبل القديم: يعود التنزيلُ والحارسُ أخضر."
+  },
+  {
+    "id": "def01-disallow-unchecked",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "old": "        if prop.get(\"disallowConfigurationDefault\"):\n            errs.append(f\"`{key}` صار disallowConfigurationDefault",
+    "new": "        if False:\n            errs.append(f\"`{key}` صار disallowConfigurationDefault",
+    "expect": "_type_acquisition_errors لا يعضّ على «disallowConfigurationDefault»",
+    "why": "[DEF-01] ‏disallowConfigurationDefault يمرّ: يحذف المنبعُ افتراضَنا ويعود التنزيل."
+  },
+  {
+    "id": "def01-network-off-unchecked",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "old": "        if conn[0].get(\"off\") != {\"setting\": _ATA_NEW, \"value\": False}:",
+    "new": "        if False:",
+    "expect": "«إيقافٌ بالمفتاح القديم»",
+    "why": "[DEF-01] network.json يقول للمستخدم مفتاحَ إيقافٍ غيرَ الذي يراه في صفحة الإعدادات، والحارسُ أخضر."
+  },
+  {
+    "id": "def01-old-key-unchecked",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "old": "        if defaults.get(key) is not want:",
+    "new": "        if key == _ATA_NEW and defaults.get(key) is not want:",
+    "expect": "«القديمُ محذوف»",
+    "why": "[DEF-01] الحارسُ لا يقرأ المفتاحَ القديم، وهو الذي يطفئ: حذفُه يعيد npm يُنزِّل الأنواعَ والحارسُ أخضر."
+  },
+  {
+    "id": "def01-scope-unchecked",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "old": "        if allowed and scope not in allowed:\n            errs.append(f\"`{key}` صار بنطاق",
+    "new": "        if False:\n            errs.append(f\"`{key}` صار بنطاق",
+    "expect": "_type_acquisition_errors لا يعضّ على «نطاقُ APPLICATION»",
+    "why": "[DEF-01] نطاقٌ لا تقبله افتراضاتُ الامتدادات يمرّ: يحذف المنبعُ افتراضَنا بتحذيرٍ في السجلّ وحده."
+  },
+  {
+    "id": "lint-committed-dir-missing",
+    "file": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "old": "    welcome = os.path.join(ROOT, \"extensions\", \"mihrab-welcome\")\n",
+    "new": "    welcome = os.path.join(ROOT, \"extensions\", \"mihrab-welcome-gone\")\n",
+    "expect": "extensions/mihrab-welcome مفقود",
+    "why": "مسارٌ مودَعٌ يُفحَص بـ`if os.path.isdir(...)` بعد توكيداتٍ أخرى: إن نُقل تخطّى الفحصُ جزءَه صامتًا، وشاهدُ التفعيل لا يمسكه لأنّ غيرَه من التوكيدات نُفِّذ.",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json"
+  },
+  {
+    "id": "npm-online-class-unchecked",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "old": "if c.get(\"class\") != \"on_request\":",
+    "new": "if False:",
+    "expect": "لا يعضّ على «صنفٌ automatic»",
+    "why": "[NPM-01] صنفُ الاتّصال لا يُفحص."
+  },
+  {
+    "id": "npm-online-disallow-unchecked",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "old": "        if prop.get(\"disallowConfigurationDefault\"):\n            errs.append(f\"`{_KEY}` صار disallowConfigurationDefault",
+    "new": "        if False:\n            errs.append(f\"`{_KEY}` صار disallowConfigurationDefault",
+    "expect": "_npm_default_errors لا يعضّ على «disallowConfigurationDefault»",
+    "why": "[NPM-01] ‏disallowConfigurationDefault يمرّ: يحذف المنبعُ افتراضَنا فيعود الاتّصال."
+  },
+  {
+    "id": "npm-online-scope-unchecked",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "old": "        if allowed and scope not in allowed:\n            errs.append(f\"`{_KEY}` صار بنطاق",
+    "new": "        if False:\n            errs.append(f\"`{_KEY}` صار بنطاق",
+    "expect": "_npm_default_errors لا يعضّ على «نطاقُ APPLICATION»",
+    "why": "[NPM-01] نطاقٌ لا تقبله افتراضاتُ الامتدادات يمرّ: يحذف المنبعُ افتراضَنا بتحذيرٍ في السجلّ وحده فيعود الاتّصال."
+  }
+]

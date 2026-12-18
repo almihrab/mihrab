@@ -1,0 +1,11 @@
+{
+  "name": "net-probe",
+  "publisher": "mihrab-tests",
+  "version": "0.0.1",
+  "private": true,
+  "description": "مِجَسُّ الشبكة الحيّ [NET-PROBE]: يفتح ملفّاتٍ تُحرّك ميزاتٍ تتّصل، ولا يضيف افتراضاتٍ ولا إعدادات",
+  "engines": { "vscode": "^1.90.0" },
+  "main": "./extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "contributes": {}
+}

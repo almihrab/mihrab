@@ -18,7 +18,7 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
-  # يُستدعى من سير النشر قبل رفع الثنائيّات: لا نَشرَ بلا بناءٍ أخضر على الثلاث.
+  # يُستدعى من سير التوقيع (‏release-windows.yml) [SIGN-07]: لا توقيعَ بلا بناءٍ أخضر على المنصّات كلّها.
   workflow_call:
     outputs:
       version:
@@ -26,7 +26,9 @@ on:
         value: ${{ jobs.build.outputs.version }}
 
 concurrency:
-  group: build-${{ github.ref }}
+  # ‏`github.workflow` اسمُ السير المُطلِق: يُستدعى هذا الملفُّ من release-windows.yml [SIGN-07] على main، وبلا اسمه
+  # تقع تشغيلةُ التوقيع في مجموعة دفعات main فتُلغيها دفعتان قادمتان وهي تنتظر (انظر «لا إلغاء» أدناه).
+  group: build-${{ github.workflow }}-${{ github.ref }}
   # ⚠️ لا إلغاءَ على main. جرّبتُ الإلغاءَ فألغى دفعُ لقطةِ شاشةٍ بناءً على المنصّات
   # الثلاث كان قد بلغ منتصفَه — ولا شيءَ في اللقطة يمسّ البناء. ودفعتان متقاربتان
   # على main أمرٌ عاديّ، فيصير الحارسُ الذي لا يُكمِل حارسًا لا يحرس.
@@ -91,6 +93,7 @@ jobs:
           node --test tests/meta/tree_run.test.mjs
           node --test tests/runtime/ty02.test.mjs
           node --test tests/runtime/ports.test.mjs
+          node --test tests/runtime/network_verdict.test.mjs
           node --test tests/journeys/journal.test.mjs
 
       # ‏[PKG-02] غلافُ curl لتغليف لينكس: بلا هذا لا يُرى يعمل إلّا في بناء لينكس بعد ساعة.
@@ -117,6 +120,10 @@ jobs:
       - name: الرخصة
         run: python tests/static/test_license.py
 
+      # ‏[INS-PRIV] صفحةُ الخصوصيّة في المثبِّت: من network.json، ولكلّ اتّصالٍ ما يوقفه، والرفضُ لا يكتب شيئًا.
+      - name: صفحةُ الخصوصيّة في المثبِّت
+        run: python tests/static/test_installer_privacy.py
+
       # ‏[SIGN-02] بياناتُ المثبِّت (الملفِّ الذي سيُوقَّع): ‏ProductName اللاتينيّ وLegalCopyright في code.iss المرقَّع.
       - name: بياناتُ مثبِّت ويندوز
         run: python tests/static/test_installer_meta.py
@@ -136,6 +143,14 @@ jobs:
       # ‏[UA-01] ترويسةُ User-Agent بالاسم اللاتينيّ: المرقِّعُ على شجرة VSCodium من اللقطة، وبوّابةُ الحزمة (ي-5) تُشغَّل.
       - name: ترويسةُ User-Agent بالاسم اللاتينيّ
         run: python tests/static/test_ascii_user_agent.py
+
+      # ‏[BR-13] واجهةُ التحديث تسمّي المنتجَ «محراب»: المرقِّعُ على شجرة VSCodium من اللقطة لكلّ نظام.
+      - name: اسمُ المنتج في واجهة التحديث
+        run: python tests/static/test_update_name.py
+
+      # ‏[BR-14] وبقيّةُ الجمل التي يقرؤها المستخدم: المرقِّعُ على شجرة VSCodium، ولكلّ جملةٍ مرقَّعةٍ ترجمةٌ عربيّة.
+      - name: اسمُ المنتج في جمل الواجهة
+        run: python tests/static/test_name_long_ui.py
 
       # ‏[BR-05] مرقِّعُ روابط السياسة: العددُ الزائدُ والناقصُ يُفشِل، وانجرافُ الرابط يُفشِل، والتكرارُ لا يغيّر.
       - name: روابطُ ملفّات السياسة
@@ -160,6 +175,10 @@ jobs:
       # ‏[DEP-03] نشرُ المحرِّر لا يجري إلّا على main وإصدارٍ يحمل `web`: المانيفستُ والأرشيفُ والمضيفُ هنا.
       - name: نشرُ المحرِّر
         run: python tests/static/test_app_deploy.py
+
+      # ‏[SIGN-07] سيرُ توقيع ويندوز لا يجري قبل القبول في SignPath: بوّابتُه وحدودُه وقياسُ الموقَّع هنا.
+      - name: سيرُ توقيع ويندوز
+        run: python tests/static/test_release_windows.py
 
       # ‏[LIVE-01] مجسُّ الحيّ يسأل الشبكةَ فيجري مجدوَلًا وحده: قرارُه على مضيفٍ مزيَّف هنا.
       - name: مجسُّ الحيّ على مضيفٍ مزيَّف
@@ -225,16 +244,21 @@ jobs:
           python tests/static/test_org_name.py
           python tests/static/test_installer_arabic.py
           python tests/static/test_license.py
+          python tests/static/test_installer_privacy.py
           python tests/static/test_installer_meta.py
           python tests/static/test_thirdparty_bins.py
           python tests/static/test_welcome_announcements.py
           python tests/static/test_ascii_user_agent.py
+          python tests/static/test_update_name.py
+          python tests/static/test_name_long_ui.py
           python tests/static/test_policy_links.py
           python tests/static/test_sh_blocks.py
           python tests/static/test_urls.py
           python tests/static/test_web_tree.py
           python tests/static/test_cloudflare_job.py
           python tests/static/test_app_deploy.py
+          # ‏[SIGN-07] ‏read_signature يُقاس هنا وحده (‏PowerShell على ويندوز): التخطّي هنا فشل.
+          MIHRAB_REQUIRE_POWERSHELL=1 python tests/static/test_release_windows.py
           python tests/static/test_probe_live.py
           node tests/static/test_web_frame.mjs
           python tests/static/test_activation_witness.py
@@ -255,6 +279,7 @@ jobs:
           node --test tests/meta/tree_run.test.mjs
           node --test tests/runtime/ty02.test.mjs
           node --test tests/runtime/ports.test.mjs
+          node --test tests/runtime/network_verdict.test.mjs
           node --test tests/journeys/journal.test.mjs
 
       - name: بنيةُ الموقع
@@ -408,6 +433,11 @@ jobs:
       # ماكرو `code.iss` المرقَّع بـISCC نفسِه ويُقرأ ناتجُ معالجه (ولولا هذه الخطوة لما صُرِّف الماكرو قبل وظيفة التغليف).
       - name: الرخصةُ على المنبع الحاضر
         run: python tests/static/test_license.py
+        env: { MIHRAB_REQUIRE_UPSTREAM: '1' }
+
+      # ‏[INS-PRIV] على ويندوز يصرّف ISCC نفسُه سطرَ InfoBeforeFile المرقَّع ويقرأ الصفحة.
+      - name: صفحةُ الخصوصيّة في المثبِّت على المنبع الحاضر
+        run: python tests/static/test_installer_privacy.py
         env: { MIHRAB_REQUIRE_UPSTREAM: '1' }
 
       # ‏[SIGN-02] على ويندوز يبني ISCC نفسُه مثبِّتًا صغيرًا بسطور الناشر المرقَّعة، وتُقرأ بياناتُه بقارئ ويندوز.
@@ -590,3 +620,52 @@ jobs:
           path: dist/*
           retention-days: 14
           compression-level: 0   # مضغوطٌ سلفًا؛ إعادةُ الضغط دقائقُ بلا مكسب
+
+      # ── مِجَسُّ الشبكة [NET-PROBE] ──
+      # الحزمةُ المبنيّة نفسُها، بملفّ تعريفٍ معزول، خلف وكيلٍ يسجّل كلَّ وجهة: ‏`default` (ما يتّصل به كما يُشحن
+      # أصولُه في network.json) و`off` (مفاتيحُ الإيقاف كلُّها مطفأة ⇐ لا اتّصال). ‏`on_request` يبقى يدويًّا: الميزتان
+      # المقيستان تطلبان registry.npmjs.org (عشرون اتّصالًا في القياس الأوّل). و`solo` يدويٌّ كذلك (إطلاقٌ لكلّ مفتاح، خمسةٌ اليوم).
+      # ويندوز x64 وحده: المراقبُ (‏tcpwatch.ps1) لويندوز، وarm64 لا يُشغَّل على عدّاء x64.
+      # **بعد رفع الحزم**: انقطاعُ موقعٍ خارجيّ (‏schemastore شاهدُ default) يُسقط الوظيفةَ ولا يُضيع حزمَها.
+      # الخروجُ 1 حكمٌ فاشل: لا يُعاد. و2 قياسٌ لم يُقرأ (شبكةُ العدّاء، أو الشاهدُ لم يبلغ schemastore): يُعاد مرّةً
+      # واحدة، ثمّ يُسقط الوظيفة — مِجَسٌّ يتخطّى نفسَه بصمتٍ أسوأُ من غيابه. وسببُه في تعليقات ‎::warning‎ من الأداة.
+      # والسقفُ ٢٥ دقيقة: السيناريو دقيقتان تقريبًا وسقفُه نحو أربع (‏--wait 20 مرّتين، وانتظارُ المِجَسّ، وثلاثون ثانيةً
+      # هادئة)، فمحاولتان بسيناريوهين ١٦ دقيقةً على الأكثر، وما فوقها تعليقٌ لا قياس.
+      # ‏off يزرع تخزينَ التطبيق بـnode:sqlite (Node 22.13 فأحدث)، ونودُ العدّاء الافتراضيّ أقدم: ‏build.sh يُنزّل نودَه
+      # المحمولَ لنفسه ولا يضعه في PATH.
+      - name: Node للمِجَسّ
+        if: runner.os == 'Windows' && matrix.native
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: مِجَسُّ الشبكة (سيناريوهان)
+        id: netprobe
+        if: runner.os == 'Windows' && matrix.native
+        timeout-minutes: 25
+        env:
+          TEMP: ${{ runner.temp }}/netprobe
+          TMP: ${{ runner.temp }}/netprobe
+        run: |
+          # ‏TEMP بصيغة ويندوز (‏D:\a\_temp/…): ينشئه node لا mkdir الخاصّ بـbash.
+          node -e 'require("fs").mkdirSync(process.env.TEMP, { recursive: true })'
+          for try in 1 2; do
+            node tests/runtime/network.live.mjs --exe ".upstream/${{ matrix.out }}/Mihrab.exe" --only default,off && exit 0
+            rc=$?
+            if [[ $rc -eq 2 && $try -eq 1 ]]; then
+              echo "retried=true" >> "$GITHUB_OUTPUT"
+              echo "::warning title=مِجَسُّ الشبكة::المحاولةُ الأولى لم تُقرأ (خرج 2؛ السببُ في التعليقات أعلاه) — تُعاد مرّةً واحدة"
+              continue
+            fi
+            exit $rc
+          done
+
+      # مجلّدُ التشغيلة يبقى عند الفشل: ‏probe.log وproxy.json وtcp.tsv لكلّ سيناريو. ويُرفع كذلك إن أُعيدت المحاولة
+      # ونجحت الثانية: أدلّةُ الأولى سجلُّ التقطّع الوحيد.
+      - name: أدلّةُ مِجَسّ الشبكة
+        if: (failure() || steps.netprobe.outputs.retried == 'true') && runner.os == 'Windows' && matrix.native
+        uses: actions/upload-artifact@v4
+        with:
+          name: netprobe-evidence
+          path: ${{ runner.temp }}/netprobe
+          retention-days: 7
+          if-no-files-found: ignore

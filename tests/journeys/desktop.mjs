@@ -32,8 +32,8 @@ export function arabicKeycodes(text) {
   return [...text].map(c => { if (!ARABIC_KEYS[c]) throw new Error(`لا مفتاحَ مفردًا للحرف «${c}»`); return ARABIC_KEYS[c]; });
 }
 
-/** عمليّاتُ محراب بمسارها: اسمُ العمليّة على لينكس ليس اسمَ الأمر. */
-const PROCESS = OS === "mac" ? "\\.app/Contents/MacOS/Mihrab" : "^/usr/share/mihrab/mihrab";
+/** عمليّاتُ محراب بمسارها: اسمُ العمليّة على لينكس ليس اسمَ الأمر. وعلى لينكس من الحزمة (‏/usr/share/mihrab) أو من الأرشيف. */
+const PROCESS = OS === "mac" ? "\\.app/Contents/MacOS/Mihrab" : "^/[^ ]*/mihrab/mihrab( |$)";
 /** عناصرُ نوافذ ويندوز كما يراها المستخدم. وعلامةُ & في النصّ حرفُ الاختصار، لا تظهر. */
 export function parseControls(tsv) {
   return tsv.split(/\r?\n/).map(l => l.split("\t")).filter(p => p.length >= 5)
@@ -41,6 +41,8 @@ export function parseControls(tsv) {
 }
 
 const USER_HOME = OS === "win" ? "C:\\Users\\uxuser" : homedir();
+/** حيث يُفكّ الأرشيف: مجلّدٌ باسم الملفّ في التنزيلات، كما يقترح «استخراج الكلّ» على ويندوز. */
+export const UNZIPPED = { win: `${USER_HOME}\\Downloads\\Mihrab`, linux: join(homedir(), "Downloads", "mihrab") };
 
 export const desktop = {
   os: OS,

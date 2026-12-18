@@ -212,6 +212,20 @@ function updaterActive() {
 }
 
 /**
+ * ‏[UPD-08] كـ`updaterActive`، ومعها ما يقوله المحدِّثُ عن نفسه: معطَّلٌ ⇒ الإشعارُ لا يتنحّى. للفحص وحدَه:
+ * مفتاحُ السياق للّوحة لا ينتظر، ولوحةُ الأوامر تقرأ `updateState` بنفسها (‏package.json). والحالُ لا تقلب إلّا
+ * «نعم» إلى «لا»، فلا تُقرأ حيث الجوابُ «لا» أصلًا (ماك، لينكس، نافذةٌ بعيدة)؛ والطلبُ اليدويُّ يقرأ مرّةً.
+ */
+async function updaterActiveNow(force) {
+  if (!updaterActive()) return false;
+  const state = await releaseNotice.readUpdaterState(vscode, {
+    sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+    tries: force ? 1 : undefined,
+  });
+  return releaseNotice.updaterActive(vscode, readProductJson, process.platform, state);
+}
+
+/**
  * [ON-04] يجلب مانيفست الإصدارات ويعرض الخبر. الجلبُ هنا (يمسّ الشبكة)، والقرارُ في وحدةٍ
  * نقيّةٍ تُختبَر. مهلةٌ صريحةٌ: خبرٌ تحسينيٌّ لا يعلّق شيئًا على شبكةٍ متعثّرة.
  */
@@ -221,7 +235,7 @@ async function checkRelease(force) {
     downloadUrl: DOWNLOAD_URL,
     now: Date.now(),
     force,
-    updater: updaterActive(),
+    updater: await updaterActiveNow(force),
     remote: Boolean(vscode.env.remoteName),
     fetchManifest: async () => {
       const ctrl = new AbortController();

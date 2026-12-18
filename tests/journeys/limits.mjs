@@ -5,7 +5,9 @@ const UPDATER = "على ويندوز محدِّثٌ مدمج، فلا يسأل �
 
 export const LIMITS = {
   "win-x64-setup": { "r02/consent-no": UPDATER, "r02/consent-remembered": UPDATER, "r02/consent-yes": UPDATER },
+  "win-x64-zip": { "r02/consent-no": UPDATER, "r02/consent-remembered": UPDATER, "r02/consent-yes": UPDATER },
   "mac-arm64": { "r02/updater-silent": NO_UPDATER, "m9/hover-menu": MAC_MENUS },
   "mac-x64": { "r02/updater-silent": NO_UPDATER, "m9/hover-menu": MAC_MENUS },
   "linux-x64-deb": { "r02/updater-silent": NO_UPDATER },
+  "linux-x64-tar": { "r02/updater-silent": NO_UPDATER },
 };

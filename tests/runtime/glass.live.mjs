@@ -1595,8 +1595,8 @@ async function measurePickerLook(cdp, settingsPath, { inFrame, act, open, waitFr
       glass: $('lookGlass').getAttribute('aria-checked'), dir: w.getComputedStyle($('clarity')).direction,
       reset: $('lookReset').hidden, info: $('lookInfo').textContent, link: !$('windowLink').hidden })`);
     if (lk.glow === "100" && lk.clarity === "55" && lk.glass === "true" && lk.dir === "rtl" && lk.reset && lk.info === ""
-        && lk.link === (process.platform === "win32")) {
-      ok("[الأداة · المظهر] يبدأ من الإعدادات: زجاجٌ، وتوهّجٌ ‏100، وشفافيّةٌ ‏55 (‏135 − 80)، ورابطُ النافذة على ويندوز");
+        && lk.link === ["win32", "darwin"].includes(process.platform)) {
+      ok("[الأداة · المظهر] يبدأ من الإعدادات: زجاجٌ، وتوهّجٌ ‏100، وشفافيّةٌ ‏55 (‏135 − 80)، ورابطُ النافذة على ويندوز وماك");
     } else bad("[الأداة · المظهر] يبدأ من الإعدادات", JSON.stringify(lk));
     await act("[الأداة · الشفافيّة ‏85]", slide("clarity", 85));
     const op = await settingOf(OPACITY, 50), c85 = await cardIs(0.15, true);
@@ -1854,7 +1854,7 @@ async function measureAccent() {
 }
 
 /**
- * [AC-05] نافذةٌ يُرى ما خلفها (القسم 8) — على ويندوز وحده: الرقعةُ تُنشئ النافذةَ بزجاج النظام (‏blur، الافتراض) أو شفّافةً
+ * [AC-05] نافذةٌ يُرى ما خلفها (القسم 8) — يُقاس على ويندوز وحده (وعلى ماك لا مِجَسَّ حيًّا بعد ‏[MAC-02]): الرقعةُ تُنشئ النافذةَ بزجاج النظام (‏blur، الافتراض) أو شفّافةً
  * (‏clear، اختيار)، والورقةُ تُشفّ القشرةَ وحدها وتحمي البطاقات. وما لا تراه الصفحةُ عن نافذتها يُسأل عنه مديرُ النوافذ
  * (‏tests/runtime/window_probe.ps1) بلا إظهارها فوق نوافذ المستخدم: إطارُها (‏thickFrame) وحوافُّها (‏WM_NCHITTEST)، وتكبيرُها
  * وإرجاعُها، والشاشةُ الكاملةُ تدخل **وتخرج** (كانت «صافية» تحبس فيها — Electron يحاكيها فلا يعرفها)، والشفافيّةُ تبقى بعد

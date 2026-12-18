@@ -133,7 +133,8 @@ def is_mit(text):
     return re.sub(r"\s+", " ", " ".join(lines[1:])).strip() == MIT_BODY
 
 
-def _rtf_escape(s):
+# ويستعملها كذلك `build/patch_installer_privacy.py` لصفحة الخصوصيّة في المثبِّت [INS-PRIV].
+def rtf_escape(s):
     out = []
     for ch in s:
         cp = ord(ch)
@@ -164,10 +165,10 @@ def rtf(text=None):
     for block in re.split(r"\n\s*\n", text.strip()):
         lines = [ln.strip() for ln in block.split("\n") if ln.strip()]
         if all(_NOTICE.match(ln) for ln in lines):
-            paras.append("\\line\n".join(_rtf_escape(ln) for ln in lines))
+            paras.append("\\line\n".join(rtf_escape(ln) for ln in lines))
         else:
-            paras.append(_rtf_escape(" ".join(lines)))
-    head = _rtf_escape(STATEMENT_AR + " " + INSTALLER_TAIL_AR)
+            paras.append(rtf_escape(" ".join(lines)))
+    head = rtf_escape(STATEMENT_AR + " " + INSTALLER_TAIL_AR)
     return ("{\\rtf1\\ansi\\ansicpg1252\\deff0\\uc1\n"
             "{\\fonttbl{\\f0\\fmodern\\fcharset0 Consolas;}{\\f1\\fswiss\\fcharset178 Segoe UI;}}\n"
             "\\viewkind4\n"

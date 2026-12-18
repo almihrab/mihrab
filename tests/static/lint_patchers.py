@@ -9,6 +9,7 @@
 لا يعتمد pytest (أسرار CI صفريّة) — إطار فحص بسيط داخليّ.
 """
 import ast
+import collections
 import contextlib
 import difflib
 import glob
@@ -39,21 +40,21 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.dont_write_bytecode = True
 sys.path.insert(0, HERE)
 # ‏إطارُ الفحص المشترك في وحدته [TST-04]. الأسماءُ هنا نسخٌ منه: يبدّلها اختبارٌ بـ`patched(...)` لا بإسناد.
-from lint_checks import core  # noqa: E402,F401
-from lint_checks.core import (  # noqa: E402
+from lint_checks import _framework  # noqa: E402,F401
+from lint_checks._framework import (  # noqa: E402
     BUILD, B, M, REQUIRE_UPSTREAM, ROOT, _bash, _checks, _lint_spaces, _product, _read, _top_names, _upstream,
     _upstream_skips, _urls_mod, check)
-# ‏و`patched` في core لتستعمله وحداتُ الموضوع أيضًا؛ تُعيد نقطةُ الدخول تصديرَه للاختبارات (‏`lp.patched`).
-from lint_checks.core import patched  # noqa: E402,F401
+# ‏و`patched` في `_framework` لتستعمله وحداتُ الموضوع أيضًا؛ تُعيد نقطةُ الدخول تصديرَه للاختبارات (‏`lp.patched`).
+from lint_checks._framework import patched  # noqa: E402,F401
 
-# ‏الحزمةُ تُخزَّن في العمليّة باسمها (‏`sys.modules["lint_checks.core"]`): نقطةُ دخولٍ من نسخة عملٍ أخرى
+# ‏الحزمةُ تُخزَّن في العمليّة باسمها (‏`sys.modules["lint_checks._framework"]`): نقطةُ دخولٍ من نسخة عملٍ أخرى
 # تُحمَّل في العمليّة نفسِها كانت ستقيس بإطار الأولى وجذرِها بلا كلمة.
-if os.path.normcase(os.path.dirname(os.path.abspath(core.__file__))) != os.path.normcase(
+if os.path.normcase(os.path.dirname(os.path.abspath(_framework.__file__))) != os.path.normcase(
         os.path.join(HERE, "lint_checks")):
-    raise ImportError(f"lint_checks محمَّلةٌ من {os.path.dirname(core.__file__)} لا من {HERE} — "
+    raise ImportError(f"lint_checks محمَّلةٌ من {os.path.dirname(_framework.__file__)} لا من {HERE} — "
                       "نسختا عملٍ في عمليّةٍ واحدة [TST-04]")
 # ‏بلا إسنادٍ من `__file__`: ‏[TST-02] يعدّ المُسنَدَ منه أصلَ مسار.
-core._register_entry(globals(), __file__)
+_framework._register_entry(globals(), __file__)
 
 
 # أوامرُ المنبع المسموحُ استدعاؤها من روابط `command:` في خطوات الجولة. تُسرَد بالاسم
@@ -254,136 +255,6 @@ def _themes():
         assert td.get("colors") and td.get("tokenColors"), f"بلا colors/tokenColors: {t['path']}"
 
 
-@check("طباعة القشرة العربيّة [AR-03]: مكدّس :lang(ar) للمنصّات الثلاث + وحدة الوجه الأحاديّ")
-def _arabic_chrome_typography():
-    """يحرس القاعدة 20 في mihrab-rtl.css — سدُّ ثغرة `:lang(ar)` الغائبة عن المنبع.
-
-    المنبع (style.css:12-29) يخصّص `--monaco-font` لـzh/ja/ko × (mac/windows/linux) ولا يخصّصه
-    للعربيّة. أخطر أثر على **لينكس**: مكدّسه `Ubuntu`/`Droid Sans` بلا محارف عربيّة ⇒ الاختيار
-    يؤول إلى fontconfig (غير حتميّ). هذا الفحص يمنع سقوط القاعدة أو نقصان منصّة منها.
-    """
-    BUNDLED_FONT_FAMILY = "Kawkab Mono"  # يطابق [AR-02] — الوجه المحزوم نفسه
-    # المنصّات الثلاث التي يعرّف لها المنبع مكدّسًا؛ نقص أيٍّ منها = منصّة بلا عربيّة حتميّة.
-    PLATFORMS = ("windows", "mac", "linux")
-    # الوجه العربيّ الصريح المتوقَّع لكلّ منصّة (السند الذي يجعل الناتج حتميًّا لا ضمنيًّا).
-    ARABIC_FACE = {"windows": "Tahoma", "mac": "SF Arabic", "linux": "Noto Sans Arabic"}
-    css = _strip_css_comments(_read(os.path.join(ROOT, M.CSS_PATCH)))
-
-    for plat in PLATFORMS:
-        sel = f'.monaco-workbench[dir="rtl"].{plat}:lang(ar)'
-        assert sel in css, (
-            f"لا قاعدة `{sel}` في {M.CSS_PATCH} — منصّة {plat} تسقط لمكدّس المنبع "
-            f"اللاتينيّ بلا عربيّة معلَنة [AR-03]")
-        # جسم كلّ قاعدة تخصّ هذه المنصّة (قاعدتان: المتناسب والأحاديّ).
-        bodies = [css[css.index(sel, p) + len(sel):][:css[css.index(sel, p) + len(sel):].index("}")]
-                  for p in _all_positions(css, sel)]
-        prop = "".join(bodies)
-        assert "--monaco-font:" in prop, f"قاعدة {plat}:lang(ar) بلا `--monaco-font` [AR-03]"
-        assert "--monaco-monospace-font:" in prop, \
-            (f"قاعدة {plat}:lang(ar) بلا `--monaco-monospace-font` — الشيفرة العربيّة داخل "
-             f"القشرة (تلميحات/اختصارات/فتات) ستُعرَض بوجه مغاير للمحرّر [AR-03]")
-        assert ARABIC_FACE[plat] in prop, (
-            f"مكدّس {plat}:lang(ar) بلا الوجه العربيّ الصريح «{ARABIC_FACE[plat]}» — "
-            f"التغطية تعود ضمنيّة/غير حتميّة [AR-03]")
-
-    # وحدة الوجه: الأحاديّ في القشرة يبدأ بالخطّ المحزوم نفسه الذي يبدأ به editor.fontFamily
-    # (‏[AR-02]) — وإلّا اختلف وجه المعرّف العربيّ بين المحرّر والتلميح.
-    for m in _all_positions(css, "--monaco-monospace-font:"):
-        stack = css[m + len("--monaco-monospace-font:"):]
-        stack = stack[:stack.index(";")]
-        first = stack.split(",")[0].strip().strip("'\"")
-        assert first == BUNDLED_FONT_FAMILY, (
-            f"«{BUNDLED_FONT_FAMILY}» ليس أوّل مكدّس --monaco-monospace-font (وُجد «{first}») — "
-            f"وجه الشيفرة في القشرة يخالف المحرّر [AR-03]")
-        assert stack.rstrip().endswith("monospace"), \
-            "مكدّس --monaco-monospace-font لا ينتهي بـmonospace [AR-03]"
-
-
-@check("حشوات تسمية الأيقونة [القاعدة 23]: شارة التزيين والأيقونة والوصف + استثناء التبويب")
-def _icon_label_margins():
-    """يحرس القاعدة 23 — قيمٌ فيزيائيّة في أكثر ودجةٍ حضورًا في المحرّر.
-
-    ‏`monaco-icon-label` تحمل أسماء الملفّات في المستكشف والتبويبات والفتات والبحث وGit
-    ولوحة الأوامر. وثلاث قيمٍ فيها فيزيائيّة تنقلب دلالتها مع القشرة — **رُصدت أوّلًا في
-    لقطة البناء المشحون**: شارة «‎+9‎» ملتصقة باسم العيّنة السابقة، ثمّ أُكِّدت من
-    ‏`iconlabel.css:105`: `margin: auto 16px 0 5px` ⇒ في RTL ‎16px‎ تفصل الشارة عن الاسم
-    و‎5px‎ عن الحافّة، أي عكس المقصود تمامًا.
-
-    **والاستثناء جزءٌ من الحارس لا زينة:** المنبع يُصفِّر `margin-right` في التبويبات/الفتات
-    بأولويّة ‎(0,6,1)‎، وهي تغلب قاعدتنا العامّة ‎(0,3,1)‎ وتُلغي فجوة الاسم في RTL. قِسنا
-    ذلك حيًّا بعد تطبيق الإصلاح الأوّل (`0 0 0 5px` ⇒ `0 0 0 16px` — ما زالت ملتصقة)، فلزم
-    استثناءٌ صريح. سقوطُه يُعيد العطب في التبويبات وحدها بينما يبدو المستكشف سليمًا.
-    """
-    css = _strip_css_comments(_read(os.path.join(ROOT, M.CSS_PATCH)))
-    RTL = '.monaco-workbench[dir="rtl"]'
-    assert f"{RTL} .monaco-icon-label::after" in css, \
-        "شارة تزيين تسمية الأيقونة بلا عكس في RTL — تلتصق بالحافّة وتنفصل عن الاسم [القاعدة 23]"
-    assert "margin-inline: 5px 16px" in css, (
-        "قيمتا شارة التزيين ليستا معكوستين (متوقَّع `margin-inline: 5px 16px` — الداخليّة "
-        "أوّلًا) [القاعدة 23]")
-    assert f"{RTL} .monaco-icon-label-iconpath" in css, \
-        "فجوة أيقونة التسمية (`margin-right: 6px`) بلا عكس في RTL [القاعدة 23]"
-    assert ".label-description" in css and "margin-inline-start: 0.5em" in css, \
-        "فجوة الوصف الخافت (`margin-left: 0.5em`) بلا عكس في RTL [القاعدة 23]"
-    # الاستثناء: يجب أن تُصفَّر الجهة **اليسرى** في التبويبات/الفتات وتُعاد اليمنى.
-    assert f"{RTL} .part.editor > .content .editor-group-container > .title.tabs .monaco-icon-label::after" in css, (
-        "لا استثناء للتبويبات — تصفيرُ المنبع لـ`margin-right` بأولويّة أعلى يُلغي فجوة "
-        "الشارة عن الاسم في RTL (مقيس) [القاعدة 23]")
-
-
-@check("الرموز الاتّجاهيّة [القاعدة 22]: مثلّث الشجرة + أدلّتها + الأسهم المعكوسة — بلا قلبٍ جملة")
-def _directional_glyphs():
-    """يحرس القاعدة 22 — الأسهم التي لا يمسّها `dir=rtl` لأنّها مرسومة بـ`transform`.
-
-    كلّ بند هنا **مقيس بـCDP حيًّا** قبل كتابته (لا مستنتَج من قراءة المصدر):
-      • مثلّث الشجرة: قِسنا صندوق الرمز ‎[1133‥1149]‎ في العمقين ٠ و١ ⇒ لا يتدرّج مع العمق
-        (‏`paddingLeft` فيزيائيّة والحافّة اليمنى مثبَّتة). و`scaleX(-1)` على الحاوية يُصلح
-        التدرّج **واتّجاه الرمز معًا**؛ قِسنا بعده ‎[1125‥1141]‎ ثمّ ‎[1117‥1133]‎ (خطوة ‎8px‎).
-      • أدلّة التشجير: كانت عند ‎x=868‎ بينما صفوف الشجرة عند ‎1155‎ — الحافّة المقابلة.
-      • الأسهم: `view-pane-container-collapsed` قِسناه `none` ⇒ صار `matrix(-1,0,0,1,0,0)`.
-
-    ويمنع الفحص **القلب الجملة**: `.codicon-chevron-right` صنفٌ عامّ يخدم استعمالات غير
-    اتّجاهيّة، فقلبه يكسر ما لم يكن مكسورًا.
-    """
-    css = _strip_css_comments(_read(os.path.join(ROOT, M.CSS_PATCH)))
-    RTL = '.monaco-workbench[dir="rtl"]'
-    # (أ) المثلّث: قلبٌ على الحاوية لا دورانٌ على ::before — الأوّل يُصلح التدرّج أيضًا.
-    tw = f"{RTL} .monaco-tl-twistie"
-    assert tw in css, "لا قاعدة لمثلّث الشجرة في RTL [القاعدة 22]"
-    body = css[css.index(tw) + len(tw):]
-    body = body[:body.index("}")]
-    assert "scaleX(-1)" in body, (
-        "قلب مثلّث الشجرة `scaleX(-1)` غائب — الرمز يشير عكس اتّجاه التوسّع **ولا يتدرّج مع "
-        "العمق** (حشوة `paddingLeft` فيزيائيّة تُثبِّت الرمز) [القاعدة 22]")
-    assert "translateX(-3px)" in body, (
-        "إزاحة المنبع `translateX(3px)` لم تُعكَس إلى `-3px` — قلبُ الحاوية بلا عكس الإزاحة "
-        "يزحزح الرمز ‎6px‎ عن محلّه [القاعدة 22]")
-    # (ب) أدلّة التشجير: إرساءٌ مقلوب + حدٌّ على الحافّة المقابلة.
-    ind = f"{RTL} .monaco-tl-indent"
-    assert ind in css, "لا إعادة إرساء لأدلّة التشجير في RTL [القاعدة 22]"
-    ind_body = css[css.index(ind) + len(ind):]
-    ind_body = ind_body[:ind_body.index("}")]
-    assert "left: auto" in ind_body and "right:" in ind_body, (
-        "أدلّة التشجير ما زالت مرساةً بـ`left` — تُرسَم على الحافّة المقابلة للشجرة "
-        "(قِسنا فارق ‎≈230px‎) [القاعدة 22]")
-    assert "border-right:" in css, \
-        "حدّ دليل التشجير لم يُنقَل إلى الحافّة المقابلة (border-right) [القاعدة 22]"
-    # (ج) الأسهم المخصَّصة للاتّجاه — أصنافٌ سجّلها المنبع لهذا الغرض وحده.
-    for icon in ("codicon-breadcrumb-separator", "codicon-view-pane-container-collapsed",
-                 "codicon-search-hide-replace", "codicon-suggest-more-info"):
-        assert f"{RTL} .{icon}::before" in css, \
-            f"السهم الاتّجاهيّ `{icon}` غير معكوس في RTL [القاعدة 22]"
-    # زرّ «رجوع» في الجولة: صنفه (`chevron-left`) عامٌّ فيُحصَر بحاويته. كان **آخر سهمٍ بلا
-    # عكس في القشرة المشحونة** — أثبته مسحٌ حيّ لكلّ `codicon-chevron/arrow/triangle` الظاهرة
-    # (‏3 نتائج: سهما مركز الأوامر معكوسان بالقاعدة 8، وهذا `transform: none`).
-    assert f"{RTL} .gettingStartedContainer .prev-button > .codicon-chevron-left::before" in css, \
-        "سهم «رجوع» في الجولة غير معكوس — يشير عكس جهة السابق في RTL [القاعدة 22]"
-    # (د) لا قلب جملة: الصنف العامّ يخدم استعمالات غير اتّجاهيّة.
-    assert ".codicon-chevron-right" not in css, (
-        "قلبٌ جملة لـ`.codicon-chevron-right` — الصنف عامّ (زخارف «مزيد»، مؤشّرات فتح) "
-        "فقلبه يكسر ما لم يكن مكسورًا؛ اقصِر القلب على الأصناف المخصَّصة [القاعدة 22]")
-
-
 @check("مسرَد المصطلحات مصدرُ حقيقةٍ للمنتج لا للموقع وحدَه [VA-06]")
 def _glossary_governs_product():
     """يحرس VA-06 — ولمحرابٍ مسؤوليّةٌ خاصّةٌ هنا.
@@ -481,230 +352,6 @@ def _glossary_governs_product():
     assert not hits, (
         "ألفاظٌ ممنوعةٌ في نصوص المنتج (المسرَدُ يحكمها): \n       " + "\n       ".join(hits[:12])
         + ("\n       …" if len(hits) > 12 else "") + " [VA-06]")
-
-
-@check("كتالوج الأيقونات الاتّجاهيّة [DR-06]: الكتالوج ↔ الورقة في الاتّجاهين")
-def _directional_icon_catalog():
-    """يحرس DR-06 — نقلُ قاعدةِ القلب من الأذهان إلى الشيفرة.
-
-    كانت القواعدُ ٨ و٢٢ تقلب أيقوناتٍ مسمّاةً واحدةً واحدة، والقرارُ «تُقلَب / لا تُقلَب» موزَّعٌ
-    في محدِّدات CSS — فكلُّ أيقونةٍ جديدةٍ رهنُ انتباهِ مَن كتبها. والحارسُ **ثنائيُّ الاتّجاه**
-    عمدًا، لأنّ الخطأ ممكنٌ في الجهتين: أيقونةٌ اتّجاهيّةٌ تُنسى فلا تُقلَب، أو أخرى تُقلَب بلا
-    مبرّر فيقلب `scaleX(-1)` معها أيَّ نصٍّ أو تدرُّجٍ داخلها.
-    """
-    cat_path = os.path.join(ROOT, "patches", "directional-icons.json")
-    assert os.path.isfile(cat_path), (
-        "كتالوجُ الأيقونات الاتّجاهيّة مفقود (patches/directional-icons.json) — تعود القاعدةُ "
-        "إلى الأذهان [DR-06]")
-    cat = json.load(open(cat_path, encoding="utf-8"))
-    css = _strip_css_comments(_read(os.path.join(ROOT, M.CSS_PATCH)))
-
-    # كلُّ قواعد القلب في الورقة: (المحدِّدات، جسمُ القاعدة). القلبُ هو ما يعنينا هنا — لا
-    # وجودُ الصنف: صنفٌ في `keep` قد تكون له قاعدةُ لونٍ أو حشوةٍ مشروعةٌ تمامًا.
-    FLIP_PROPS = ("scalex(-1)", "matrix(-1", "rotate(180deg)", "rotatey(180deg)",
-                  "scale(-1", "scalex( -1")
-    flip_rules = []
-    for m in re.finditer(r"\{([^{}]*)\}", css):
-        body = m.group(1).lower().replace(" ", " ")
-        if not any(p in body.replace(" ", "") for p in
-                   (x.replace(" ", "") for x in FLIP_PROPS)):
-            continue
-        start = css.rfind("}", 0, m.start()) + 1
-        flip_rules.append(css[start:m.start()])
-
-    # (١) كلُّ ما في الكتالوج **مقلوبٌ فعلًا** — والحكمُ من قواعد القلب لا من ورودِ الصنف
-    #     في أيّ مكان. الصيغةُ الأولى بنت `needle` ولم تستعمله، وفحصت أنّ الصنفَ يرد في
-    #     الورقة والنطاقَ يرد فيها **منفصلَين** — فمدخلٌ لصنفٍ له قاعدةُ لونٍ فقط كان يمرّ.
-    for e in cat.get("flip", []):
-        cls, scope = e["class"], e.get("scope")
-        assert e.get("why"), f"مدخلٌ بلا مبرّرٍ مكتوب: {cls} [DR-06]"
-        cls_re = re.compile(r"\." + re.escape(cls) + r"(?![\w-])")
-        assert any(cls_re.search(s_) and (not scope or scope in s_) for s_ in flip_rules), (
-            f"‏«{cls}» في الكتالوج ولا **قاعدةَ قلبٍ** له في {M.CSS_PATCH}"
-            + (f" بنطاق «{scope}»" if scope else "") +
-            " — أيقونةٌ اتّجاهيّةٌ تشير عكسَ اتّجاه القراءة [DR-06]")
-
-    # (٢) وكلُّ ما في `keep` **لا يُقلَب**: قلبُ صنفٍ عامٍّ يكسر ما لم يكن مكسورًا.
-    for e in cat.get("keep", []):
-        cls = e["class"]
-        assert e.get("why"), f"مدخلُ استثناءٍ بلا مبرّرٍ مكتوب: {cls} [DR-06]"
-        cls_re = re.compile(r"\." + re.escape(cls) + r"(?![\w-])")
-        hit = next((s_ for s_ in flip_rules if cls_re.search(s_)), None)
-        assert hit is None, (
-            f"‏«{cls}» مُدرَجٌ في `keep` (لا يُقلَب) ومع ذلك يقع في قاعدة قلبٍ: "
-            + hit.strip().replace("\n", " ")[:120] +
-            " — إمّا انتقل قرارُه فيُنقَل في الكتالوج، وإمّا قلبٌ بلا مبرّر [DR-06]")
-
-    # (٣) **الاتّجاهُ المعاكس:** كلُّ قاعدةِ قلبٍ في الورقة يذكرها الكتالوج. بلا هذا يبقى
-    #     الكتالوجُ توثيقًا يتقادم بدل أن يكون مصدرَ حقيقة.
-    known = {e["class"] for e in cat.get("flip", [])}
-    for selectors in flip_rules:
-        classes = set(re.findall(r"\.([a-zA-Z][\w-]*)", selectors))
-        # أصنافُ النطاق (`monaco-workbench`، `command-center`) ليست أيقونات؛ يكفي أن يكون
-        # **أحدُ** أصناف القاعدة مذكورًا في الكتالوج.
-        assert classes & known, (
-            "قاعدةُ قلبٍ بلا مدخلٍ في الكتالوج: "
-            + selectors.strip().replace("\n", " ")[:120] + " [DR-06]")
-
-
-@check("اتّجاه التسميات المحايدة [القاعدة 21]: تغطية الأهداف المرصودة + حصر أزرار الأيقونة")
-def _bidi_neutrals():
-    """يحرس القاعدة 21 — و**انحدارًا رصدناه حيًّا مرّة فلا يعود**.
-
-    الخلاصة المُكلِفة: `unicode-bidi: plaintext` على `.button-link` نفسه (لا على ورقة نصّه)
-    يجعل فقرة الزرّ كلَّها LTR فتنقلب الأيقونة من الحافّة القائدة إلى التابعة — أصلحنا النصّ
-    وكسرنا التخطيط. فالقاعدة هنا شرطيّة لا مجرّد وجود:
-
-      • الزرّ **ذو الأيقونة** يُستهدَف عبر ابنه النصّيّ فقط: `.button-link > span`.
-      • الزرّ **بلا أيقونة** (نصُّه عقدةُ نصّ مباشرة، كـ«‎More...‎») يُستهدَف مباشرةً، لكن
-        **مشروطًا بـ`:not(:has(.codicon))`** — فيسقط ذاتيًّا إن اكتسب أيقونة لاحقًا.
-
-    ويمنع الفحص استهداف `.button-link` عاريًا (بلا `>` ولا `:not(`) — وهو الشكل المكسور نفسه.
-    """
-    css = _strip_css_comments(_read(os.path.join(ROOT, M.CSS_PATCH)))
-    # الأهداف التي رُصد عطبها بالقياس الحيّ — سقوط أيٍّ منها انحدارٌ مُثبَت لا احتمال.
-    REQUIRED = (
-        ".monaco-icon-label .label-name",          # أسماء الملفّات (وتبويبات المحرّر: tab-label
-                                                   #  صنفٌ إضافيّ على ResourceLabel ⇒ يرثها)
-        ".monaco-icon-label .label-description",   # المسار بجانب الاسم
-        ".gettingStartedContainer .button-link > span",
-        ".gettingStartedContainer .button-link:not(:has(.codicon))",
-        ".part.statusbar .statusbar-item-label",    # اسم فرع Git واللواحق المحايدة
-        ".activitybar .badge-content",             # شارة العدد «3K+» — رصدها المسح الشامل
-        ".gettingStartedContainer .path.detail",   # مسارات «المفتوحة مؤخّرًا»
-    )
-    # جسم القاعدة الحاوية لـplaintext (نتحقّق أنّ الأهداف داخلها لا في مكان آخر من الورقة).
-    idx = css.find("unicode-bidi: plaintext")
-    assert idx >= 0, f"لا `unicode-bidi: plaintext` في {M.CSS_PATCH} — القاعدة 21 سقطت"
-    for sel in REQUIRED:
-        assert sel in css, (
-            f"القاعدة 21 بلا الهدف «{sel}» — نصٌّ رُصد عطبه حيًّا يعود لوراثة اتّجاه الفقرة "
-            f"RTL فتقفز محايداته الطرفيّة")
-
-    # حصر أزرار الأيقونة: أيّ `.button-link` يتلقّى plaintext يجب أن يكون إمّا ورقةَ نصّ
-    # (`> span`) وإمّا مشروطًا بغياب الأيقونة. الشكل العاري = الانحدار المرصود.
-    for m in _all_positions(css, ".button-link"):
-        tail = css[m + len(".button-link"):]
-        nxt = tail[:2].strip()
-        assert nxt.startswith(">") or nxt.startswith(":"), (
-            "‏`.button-link` مستهدَف عاريًا في القاعدة 21 — هذا يقلب الأيقونة من الحافّة "
-            "القائدة إلى التابعة (انحدار مرصود بلقطة). استعمل `> span` أو "
-            "`:not(:has(.codicon))`")
-
-
-@check("محايدات bidi في اللوحات والقوائم [24+25]: تغطية الأسطح + نطاق حقل الاقتراح")
-def _bidi_panels():
-    """يحرس القاعدة 24 — أسطحُ اللوحات التي لم تكن مقيسةً حين كُتبت القاعدة 21.
-
-    مسحٌ عامّ حيّ (‏`bidiPanels` في الحزام) أعاد خمسة أسطح، وكلّ هدفٍ هنا مقيسٌ لا مُفترَض:
-    اسمُ الامتداد `‎.ipynb Support‎` كان يُعرَض `‎ipynb Support.‎`؛ ووصفُه اللاتينيّ كان
-    يُقَصّ من **بدايته**؛ ورسالةُ البحث كانت `‎results in 194 files … 9838‎` والعدد في آخرها.
-
-    وفحصٌ ثانٍ يحرس **نطاق** حقل الاقتراح: `plaintext` على `.view-line` نفسها لا يغلب
-    سمة `dir="rtl"` التي يبصمها Monaco (‏`viewLine.ts:181`) — قِسناه: تُحسَب ولا تفعل شيئًا.
-    فالهدف الصحيح هو `<span>` الداخليّة. واستهدافُ `.view-line` عاريًا خطأٌ مزدوج: قاعدةٌ
-    ميّتة، **و**اتّساعٌ يبتلع محرّر الشيفرة الرئيس (شأنُ `patch_editor_rtl.py`).
-    """
-    css = _strip_css_comments(_read(os.path.join(ROOT, M.CSS_PATCH)))
-    REQUIRED = (
-        ".extension-list-item .name",                    # «.ipynb Support» ⇒ «ipynb Support.»
-        ".extension-list-item .description",             # قُصَّ من بدايته لا نهايته
-        ".suggest-input-container .view-line > span",    # «@builtin» ⇒ «builtin@»
-        ".markers-panel .marker-message",                # «error [SYN001]: <source>:19:1»
-        ".markers-panel .marker-line",                   # «[Ln 1, Col 1]»
-        ".search-view .monaco-list-row a.match",         # سطر المطابقة المقتطَع من الطرفين
-        ".search-view .messages .message",               # «329 results…» والعدد يقفز للآخر
-        ".pane-header > .title",                         # عناوين الأجزاء مختلطة اللغة
-        ".monaco-count-badge",                           # «83 Results» والعدد يقفز للآخر
-        ".settings-editor .setting-item-category",       # «Editor:» والنقطتان تقفزان
-        ".settings-editor .setting-item-description",    # وصفٌ لاتينيّ يُقَصّ من بدايته
-        ".keybindings-editor .when-label",               # تعبير when: && و== وفواصل عليا
-        ".keybindings-editor .when-label *",             # النصّ في ابنٍ يعزل بنفسه (مقيس)
-        ".keybindings-editor .command-label",            # «Auto Fix...»
-        ".pane-body .message-container > .message",      # «No extensions found.»
-        # القاعدة 25 — قوائم السياق. أربعةُ بنودٍ من ثلاثة عشر انقلبت وتسعةٌ لم تتحرّك:
-        # النقاطُ الثلاث في ذيل نصٍّ لاتينيّ تقفز إلى مقدّمته «‎New File...‎» ⇒ «‎...New File‎».
-        ".monaco-menu .action-label",
-        ".monaco-menu .action-label *",                  # النصّ في ابنٍ يعزل بنفسه
-        ".monaco-menu .keybinding",                      # «Shift+Alt+R» في الصفّ نفسه
-        # القاعدة 26 — الإشعارات (المركز والفقاعات معًا). شاهدٌ موجب مقيس: ذيلُ
-        # «‎ESLint: unable to resolve configuration...‎» عند ‎198‎ ورأسُه عند ‎207‎ ⇒ النقاط
-        # تسبق الرأس بصريًّا؛ وبعد الإصلاح ‎315‎ مقابل ‎95‎ ⇒ تتبعه.
-        ".notification-list-item-message",
-        ".notification-list-item-message *",             # الرسالة تُصيَّر Markdown في span
-        ".notification-list-item-source",                # اسم الامتداد — لاتينيٌّ في صفٍّ عربيّ
-        # القاعدة 27 — تلميح التبويب. مقيس: رأسُ المسار ‎C‎ عند ‎732‎ وذيلُه عند ‎685‎ ⇒
-        # المسار **مقلوبٌ كلَّه**؛ وبعد الإصلاح ‎522‎ مقابل ‎1007‎.
-        ".monaco-hover .hover-contents",
-        ".monaco-hover .hover-contents *",
-        # القاعدة 28 — رسالة الحالة الفارغة. مقيس: رأسُ الجملة عند 800 والنقطةُ عند 797
-        # ⇒ النقطة في مقدّمة الجملة بصريًّا؛ وبعد الإصلاح 320 مقابل 612.
-        ".message-box-container",
-        ".message-box-container *",
-        # القاعدة 29 — شريط العنوان: تسميةٌ محتواها اسمُ مساحة عمل أو **عنوانُ النافذة
-        # كاملًا** أو **اسمُ الملفّ** (‏commandCenterControl.ts:216-234). قِسنا
-        # اسمَ العيّنة السابقة (بامتدادٍ عربيّ): بلا القاعدة ينفصل الامتدادُ ويقفز قبل الجذع (899 مقابل 918).
-        ".search-label",
-        ".window-title",
-        # القاعدة 30 — العطبُ المعاكس: نصٌّ **عربيّ** في حاوية **LTR** (ودجات المحرّر).
-        # «‏3 من 146» تُقرأ «‏3 146 من» لأنّ الرقم بعد حرفٍ عربيّ يصير `AN` فيلتحق بمقطعه.
-        ".find-widget .matchesCount",
-        # القاعدة 31 — بقيّةُ ودجات الحاوية LTR، وقد فُتحت أخيرًا بمحفّزاتٍ مقيسة
-        # (`Ctrl+.` و`F8`). عنوانُ إجراء الكود تنقلب جملتُه كاملةً فتُرمى التسميةُ
-        # العربيّة إلى أقصى اليسار؛ وترويسةُ النظرة «‏1 مشكلة من 10» قاعدةُ W2 نفسها؛
-        # ومتنُ المُشخِّص عليه `isolate` من المنبع — تعزل ولا تشتقّ اتّجاهًا.
-        ".action-widget .monaco-list-row .title",
-        ".zone-widget .peekview-title .dirname",
-        ".zone-widget .descriptioncontainer .message div",
-    )
-    assert "unicode-bidi: plaintext" in css, (
-        f"لا `unicode-bidi: plaintext` في {M.CSS_PATCH} — القاعدة 24 سقطت")
-    # ⚠️ **الاحتواءُ النصّيُّ وحده حارسٌ كاذب.** كشفه اختبارُ نفيٍ للقاعدة 29: غيّرنا
-    # ‏`.search-label` إلى `.search-labelXX` — وهو **صنفٌ غير موجود إطلاقًا** فالقاعدة
-    # ميّتة — ومع ذلك أعاد الفحص ‎30/30‎، لأنّ الاسم المكسور يحوي الاسمَ الصحيح جزءًا منه.
-    # نشترط أن يلي المُحدِّدَ **فاصلُ مُحدِّدات** (فاصلة أو مسافة أو `{`) لا حرفَ اسم.
-    for sel in REQUIRED:
-        ok = any(css[p + len(sel):p + len(sel) + 1] in (",", " ", "{", "\n", "\t", ":", ">")
-                 for p in _all_positions(css, sel))
-        assert ok, (
-            f"القاعدة 24 بلا الهدف «{sel}» — سطحٌ رُصد عطبه حيًّا يعود لوراثة اتّجاه "
-            f"الفقرة RTL فتقفز محايداته أو يُقَصّ نصُّه من الطرف الخطأ")
-
-    # حصر النطاق: كلّ `.view-line` في الورقة يجب أن يكون داخل حقل الاقتراح **وبـ`> span`**.
-    for m in _all_positions(css, ".view-line"):
-        # **حدُّ النظر إلى الوراء هو المُحدِّد نفسه لا نافذةٌ بعدد أحرف.** كتبناه أوّلًا
-        # بنافذة ‎90‎ حرفًا فسقط الفحص في اختبار النفي: مُحدِّدٌ عارٍ مضافٌ **بعد** الصحيح
-        # يرى `.suggest-input-container` في **سطر جاره** فيمرّ. المُحدِّد يبدأ بعد آخر
-        # فاصلة/قوس/سطر — فهذا هو المدى الصحيح.
-        head = css[max((css.rfind(c, 0, m) for c in ",{}\n"), default=-1) + 1:m]
-        tail = css[m + len(".view-line"):m + len(".view-line") + 8].strip()
-        # **نطاقان مسموحان لا واحد — والثاني أُضيف بقياسٍ لا بتوسيعِ استثناء.**
-        # ‏[SC-01] صندوقُ رسالة الالتزام محرّرُ Monaco **آخر** (‏`.scm-editor-container`)، وليس
-        # محرّرَ الشيفرة الرئيس الذي جاء هذا الحصرُ ليحميه. وهو السطحُ الوحيدُ الذي لا تبلغه
-        # إعداداتُنا (قائمةُ سماحٍ مغلقة، `scmInput.ts:310`)، فورقةُ الأنماط هي مخرجُه الوحيد
-        # في طبقاتنا. وقِيس حيًّا (‏`tests/runtime/scm_input.live.mjs`) أنّ حقن
-        # ‏`font-feature-settings` على `.view-line` **يغيّر القيمةَ المحسوبة فعلًا** — فليست
-        # قاعدةً ميّتة، بخلاف حالة `plaintext` التي رُصدت في حقل الاقتراح.
-        SCM_SCOPE = ".scm-editor-container" in head
-        assert ".suggest-input-container" in head or SCM_SCOPE, (
-            "‏`.view-line` مستهدَف خارج `.suggest-input-container` و`.scm-editor-container` — "
-            "هذا يبتلع محرّر الشيفرة الرئيس، واتّجاه أسطره شأنُ رقعة المنبع [القاعدة 24]")
-        # شرطُ `> span` **خاصٌّ بحالة الاتّجاه** لا قاعدةٌ عامّة: سببُه أنّ `plaintext` على
-        # ‏`.view-line` لا تغلب سمةَ `dir="rtl"` التي يبصمها Monaco. والوراثةُ الطباعيّة
-        # (‏`font-feature-settings`) تسري من العنصر إلى ذرّيّته بلا معارِض — فاشتراطُه هنا
-        # كان سيمنع القاعدةَ الوحيدةَ التي **قِيس** أثرُها.
-        assert SCM_SCOPE or tail.startswith(">"), (
-            "‏`.view-line` مستهدَف عاريًا — عليها سمة `dir=\"rtl\"` من Monaco فلا تفعل "
-            "`plaintext` شيئًا (مقيس). الهدف هو `> span` الداخليّة [القاعدة 24]")
-
-
-def _all_positions(hay, needle):
-    """كلّ مواضع `needle` في `hay` (لا أوّلها فقط) — القاعدة مكرّرة لكلّ منصّة."""
-    out, i = [], hay.find(needle)
-    while i != -1:
-        out.append(i)
-        i = hay.find(needle, i + 1)
-    return out
 
 
 # ───────── L0-8ب: تباين السمتين وتمايز لوحتهما (أرقام لا ذوق) ─────────
@@ -5726,7 +5373,11 @@ def _welcome_ext():
     assert "checkForUpdate" in js, "فحصُ الإصدارات غيرُ موصولٍ في نقطة الدخول [ON-04]"
     # ‏[UPD-03] وحيث يعمل المحدِّث يتنحّى الإشعار: منطقُه في الوحدة ويحرسه wave3.test.js، والوصلُ هنا.
     # بلاه يرى مستخدمُ ويندوز سؤالَ إذنٍ وخبرًا ثانيًا لإصدارٍ ينزّله المحدِّثُ أصلًا.
-    for _needle in ("updater: updaterActive(),", "remote: Boolean(vscode.env.remoteName),",
+    # ‏[UPD-08] والفحصُ يسأل المحدِّثَ عن حاله: معطَّلٌ (يعمل كمسؤول، ‎--disable-updates‎) ⇒ لا يتنحّى الإشعار.
+    for _needle in ("updater: await updaterActiveNow(force),", "remote: Boolean(vscode.env.remoteName),",
+                    "releaseNotice.readUpdaterState(vscode,", "sleep: (ms) => new Promise((r) => setTimeout(r, ms)),",
+                    "if (!updaterActive()) return false;", "tries: force ? 1 : undefined,",
+                    "releaseNotice.updaterActive(vscode, readProductJson, process.platform, state)",
                     "releaseNotice.updaterActive(vscode, readProductJson, process.platform)",
                     'path.join(appRoot, "product.json")',
                     'executeCommand("setContext", releaseNotice.UPDATER_CONTEXT_KEY',
@@ -5739,13 +5390,14 @@ def _welcome_ext():
     # والمفتاحُ يُكتب عند الإقلاع أيضًا، لا عند تغيير الإعداد وحدَه.
     assert js.count("syncUpdaterContext();") >= 2, \
         "مفتاحُ السياق لا يُكتب عند الإقلاع: أمرُ الفحص لا يُخفى إلّا بعد تغيير update.mode [UPD-03]"
-    # وأمرُ الفحص يُخفى من لوحة الأوامر حيث يعمل المحدِّث، بالمفتاح نفسِه الذي تكتبه الوحدة.
+    # وأمرُ الفحص يُخفى من لوحة الأوامر حيث يعمل المحدِّث، بالمفتاح نفسِه الذي تكتبه الوحدة — ويظهر إن قال
+    # المحدِّثُ إنّه معطَّل (مفتاحُ المنبع `updateState`، يتبع حالَه بلا انتظار) [UPD-08].
     _rn_key = re.search(r'UPDATER_CONTEXT_KEY = "([^"]+)"', _rnsrc)
     assert _rn_key, "release-notice.js بلا UPDATER_CONTEXT_KEY [UPD-03]"
     _palette = [m for m in pkg.get("contributes", {}).get("menus", {}).get("commandPalette", [])
                 if m.get("command") == "mihrab.checkForUpdate"]
-    assert [m.get("when") for m in _palette] == ["!" + _rn_key.group(1)], \
-        f"أمرُ الفحص لا يُخفى من لوحة الأوامر حيث يعمل المحدِّث (‏when: {[m.get('when') for m in _palette]}) [UPD-03]"
+    assert [m.get("when") for m in _palette] == ["!" + _rn_key.group(1) + " || updateState == disabled"], \
+        f"أمرُ الفحص لا يُخفى من لوحة الأوامر حيث يعمل المحدِّث، أو يُخفى وهو معطَّل (‏when: {[m.get('when') for m in _palette]}) [UPD-03·UPD-08]"
 
     # (١س) [DX-03] اختصاراتٌ **محايدةٌ للتخطيط**: حرفٌ لاتينيٌّ في اختصارٍ لا يوجد على
     #      لوحةٍ عربيّة — والاختصارُ الذي لا يُعثَر عليه اختصارٌ غيرُ موجود.
@@ -7345,12 +6997,12 @@ _URL_KINDS = {"owner", "record", "historical", "mirror", "fixture"}
 # وحده يترك فرقًا يتّسع لنطاقٍ جديدٍ يُرفَع إليه العددُ لاحقًا بلا أثرٍ هنا — فالنقصانُ والحذفُ من الاثنين.
 _URL_ALLOW_FROZEN = {
     "README.md": ("mirror", 4),
-    "docs/سياسة-توقيع-الشيفرة.md": ("mirror", 2),
+    "docs/سياسة-توقيع-الشيفرة.md": ("mirror", 3),
     "docs/architecture/لماذا-لا-خادم.md": ("historical", 2),
     "release-notes/v1_126.md": ("historical", 9),
     "site/data/releases.json": ("record", 2),
     "site/dev/decisions.md": ("historical", 2),
-    "tests/meta/mutants/": ("fixture", 23),       # مجلّدٌ يُعَدّ جملةً: ‏`_url_allow_key`
+    "tests/meta/mutants/": ("fixture", 24),       # مجلّدٌ يُعَدّ جملةً: ‏`_url_allow_key`
     "urls.json": ("owner", 3),
 }
 # ما يُقرأ دائمًا: لو لم يُمسَح أحدُها فالمسحُ أعمى.
@@ -7511,7 +7163,7 @@ _URL_RENDERED = {
     ),
     # ‏[NET-02] ملفُّ الاتّصالات لا يُشحَن: يصيّر رموزَه كلُّ من يقرؤه قبل أن يعرض عنوانًا أو يقيسه.
     "network.json": (
-        ("tests/static/lint_checks/network.py", "N.shape_problems(N.load(), render=_urls_mod().render)"),
+        ("tests/static/lint_checks/network_json.py", "N.shape_problems(N.load(), render=_urls_mod().render)"),
     ),
     "extensions/language-pack-ar/translations/main.i18n.json": (
         ("build/build.sh", 'urls.py" render "$_I18N_MAIN" "$_I18N_MAIN"'),
@@ -8447,7 +8099,7 @@ def _glossary_gap_with_langpack_measured():
         + " [GLS-02]")
 
 
-# ‏[APPLY-01] رُقَعُ النواة تُطبَّق عاديًّا قبل --3way: يقيسه المنفِّذ سلوكًا في lint_checks/apply_plan.py (‏_core_patches_apply_plain_first).
+# ‏[APPLY-01] رُقَعُ النواة تُطبَّق عاديًّا قبل --3way: يقيسه المنفِّذ سلوكًا في lint_checks/patches/apply.py (‏_core_patches_apply_plain_first).
 
 
 @check("ملاحظاتُ الإصدار: العقدُ الخماسيّ [RN-01]")
@@ -9554,7 +9206,7 @@ CLIMB_ALLOWED = {
         "استيرادٌ ثابتٌ في موضعٍ واحد: نقلُ المجلّد يُسقطه عند التحميل بصوت، في journal.test.mjs قبل أيّ رحلة",
     ("tests/journeys/harness.mjs", 'export { BUSY_REASON, portBusy } from "../runtime/ports.mjs"'):
         "استيرادٌ ثابتٌ في موضعٍ واحد: نقلُ المجلّد يُسقطه عند التحميل بصوت، في journal.test.mjs قبل أيّ رحلة",
-    ("tests/static/lint_checks/core.py", "os.path.dirname(os.path.dirname(os.path.realpath(git)))"):
+    ("tests/static/lint_checks/_framework.py", "os.path.dirname(os.path.dirname(os.path.realpath(git)))"):
         "يصعد من git.exe المثبَّت إلى جذر Git لإيجاد bash.exe، لا داخل المستودع",
 }
 
@@ -9876,7 +9528,7 @@ def _shared_names():
     return names
 
 
-# ‏مسارُ اسمٍ مشتركٍ نصًّا: ‏`mock.patch("lint_checks.core.ROOT", …)` يبدّل نسخةَ core وحدها.
+# ‏مسارُ اسمٍ مشتركٍ نصًّا: ‏`mock.patch("lint_checks._framework.ROOT", …)` يبدّل نسخةَ `_framework` وحدها.
 # ‏وبأيّ عمق (‏`"lint_checks.build.patch_x.NAME"`): الاسمُ آخرُ جزء، لا ثاني جزءٍ بعد الحزمة.
 _LINT_PATH = re.compile(r"\blint_checks(?:\.\w+)*\.(\w+)\b")
 
@@ -9884,7 +9536,7 @@ _LINT_PATH = re.compile(r"\blint_checks(?:\.\w+)*\.(\w+)\b")
 def _patch_assignments(text, shared):
     """⇒ [(السطر، الوصف)] لكلّ إسنادٍ أو حذفٍ لاسمٍ مشترك على **أيّ** وحدة في شيفرة اختبار: هدفُ إسنادٍ
     (‏`=`، و`+=` وأخواتها، والموسوم، والصفوف والقوائم، ومتغيّرُ `for` و`with … as`)، و`del`، و`vars(x)[…]`/`x.__dict__[…]`، ونداءُ
-    إسنادٍ بالنصّ أو بالكلمة (‏`_SETTER_CALLS`)، ومسارٌ نصّيٌّ إليه (‏`"lint_checks.core.ROOT"`)؛ و`setattr`
+    إسنادٍ بالنصّ أو بالكلمة (‏`_SETTER_CALLS`)، ومسارٌ نصّيٌّ إليه (‏`"lint_checks._framework.ROOT"`)؛ و`setattr`
     و`delattr` باسمٍ متغيّرٍ يحمرّ لأنّه لا يُتحقَّق منه. وكلُّ نصٍّ يُعرَب شيفرةً ويُقرأ بالقواعد نفسها
     (مسبارُ ‏test_policy_links شيفرةٌ في نصّ، وقد يكون فيها `x=1; lp.ROOT = 2`)، وما لا يُعرَب (قالبٌ فيه
     ‏`%r`) يُقرأ أسطرًا يسارُها أهدافُ إسنادٍ وحدها. ولا تُقرأ سلاسلُ التوثيق ولا التعليق."""
@@ -10074,7 +9726,7 @@ def _lint_tree(pkg, root):
                 continue
             files.append(os.path.join(d, f))
             stem = f[:-3]
-            if f == "__init__.py" or (not parts and stem == "core"):
+            if f == "__init__.py":
                 continue
             if not stem.isidentifier() or keyword.iskeyword(stem):
                 problems.append(f"اسمُ وحدةٍ ليس معرِّفًا في بايثون: {shown}/{f}")
@@ -10113,7 +9765,7 @@ def _lint_tree(pkg, root):
 def _registers_at_top(path):
     """هل يسجّل الملفُّ فحصًا عند استيراده؟ ‏`@check(...)` على دالّةٍ أو صنف، أو `check(...)(دالّة)`، في أعلاه أو في
     كتلةٍ تُنفَّذ معه (‏`if`، `with`، `try`، جسمُ صنف). ‏`check(...)` وحده لا يسجّل (يعيد المزخرِف)، ومصنعٌ يسجّل
-    داخل دالّةٍ يناديها غيرُه لا يُعَدّ: يُنسَب فحصُه إلى من ناداه (‏`core._REGISTERED_AT`)."""
+    داخل دالّةٍ يناديها غيرُه لا يُعَدّ: يُنسَب فحصُه إلى من ناداه (‏`_framework._REGISTERED_AT`)."""
     try:
         with open(path, encoding="utf-8-sig") as fh:
             tree = ast.parse(fh.read())
@@ -10139,7 +9791,7 @@ def _registers_at_top(path):
 def _import_problems(tree, packages, entry):
     """⇒ مشكلاتُ أسلوب الاستيراد في ملفّ. الوحداتُ يستوردها `_discover` وحدَه، فلا سطرَ `import lint_checks.…`
     في نقطة الدخول ولا في وحدة: سطرٌ كهذا قائمةٌ ثانيةٌ بجانب الشجرة تنجرف عنها. ولا أحدَ يستورد وحدةً بـ`from
-    <حزمة> import <وحدة>` إلّا ‏`from lint_checks import core`: يُستورَد من الوحدة أسماؤها (‏`from lint_checks.a.b
+    <حزمة> import <وحدة>` إلّا ‏`from lint_checks import _framework`: يُستورَد من الوحدة أسماؤها (‏`from lint_checks.a.b
     import NAME`) لا هي، وإلّا لم يرَ `patched` حاملَ الاسم."""
     problems = []
     for node in ast.walk(tree):
@@ -10147,9 +9799,9 @@ def _import_problems(tree, packages, entry):
             problems += [f"{node.lineno}: ‏`import {a.name}` — "
                          + (f"حزمةٌ لا وحدة: احذفه، واستورد الأسماءَ من وحداتها (‏`from {a.name}.<وحدة> import NAME`)"
                             if a.name in packages else
-                            f"{'الإطارُ' if a.name == 'lint_checks.core' else 'مساعدٌ'} لا يُكتشَف: استورد منه ما "
+                            f"{'الإطارُ' if a.name == 'lint_checks._framework' else 'مساعدٌ'} لا يُكتشَف: استورد منه ما "
                             f"تستعمله (‏`from {a.name} import NAME`)"
-                            if _is_helper(a.name) or a.name == "lint_checks.core" else
+                            if _is_helper(a.name) else
                             f"الوحداتُ تُكتشَف وحدَها (‏`_discover`) فاحذفه، وإن احتجت منها اسمًا فـ‏`from {a.name} "
                             "import NAME`" if entry else
                             f"استورد من الوحدة أسماءها (‏`from {a.name} import NAME`) لا هي")
@@ -10161,7 +9813,7 @@ def _import_problems(tree, packages, entry):
                             f"يُستورَد من الوحدة أسماؤها (‏`from {node.module}.{a.name} import NAME`) لا هي"
                             + ("؛ ولتسجيل فحوصها احذفه: تُكتشَف وحدَها"
                                if entry and not _is_helper(f"{node.module}.{a.name}") else ""))
-                         for a in node.names if not (node.module == "lint_checks" and a.name == "core")]
+                         for a in node.names if not (node.module == "lint_checks" and a.name == "_framework")]
     return problems
 
 
@@ -10170,9 +9822,9 @@ def _lint_checks_wired():
     """تقسيمُ هذا الملفّ يفتح عطوبًا صامتة:
 
     - **وحدةُ موضوعٍ لا تسجّل شيئًا** (فحوصُها معلَّقة، أو لم يُنادَ `_discover`): فحوصُها لا تُشغَّل وL0 أخضرُ
-      بفحوصٍ أقلّ. فكلُّ ملفٍّ في شجرة `lint_checks/` بأيّ عمقٍ سوى `core` يسجّل فحصًا، ويستورده `_discover`
-      وحدَه؛ والمساعدُ المشترك بلا فحوصٍ يبدأ أحدُ أجزاء اسمه بشرطةٍ سفليّة (‏`_helpers.py`، `_lib/`) فلا
-      يُكتشَف، وتستورده وحداتُ الموضوع، ونقطةُ الدخول ما دام فيها قسمٌ يستعمله.
+      بفحوصٍ أقلّ. فكلُّ ملفٍّ في شجرة `lint_checks/` بأيّ عمقٍ سوى المساعدات (ومنها الإطارُ `_framework`)
+      يسجّل فحصًا، ويستورده `_discover` وحدَه؛ والمساعدُ المشترك بلا فحوصٍ يبدأ أحدُ أجزاء اسمه بشرطةٍ سفليّة
+      (‏`_helpers.py`، `_lib/`) فلا يُكتشَف، وتستورده وحداتُ الموضوع، ونقطةُ الدخول ما دام فيها قسمٌ يستعمله.
     - **شجرةٌ تنجرف عن المستودع** (‏`_lint_tree`): مجلّدٌ لا يقابله مجلّدٌ في المستودع، أو بلا `__init__.py`
       أو بشيفرةٍ فيه، أو اسمٌ ليس معرِّفًا، أو مجلّدٌ بلا وحدة موضوع، أو رابطٌ رمزيّ، أو مقابلٌ ملتبس، أو
       وحدةٌ وحزمةٌ بالاسم نفسه، أو وحدةٌ في `FILE_MIRRORED` بلا ملفٍّ باسمها، أو وحدةٌ لا تُكتشَف
@@ -10180,9 +9832,9 @@ def _lint_checks_wired():
     - **قائمةٌ ثانيةٌ بجانب الشجرة** (‏`_import_problems`): سطرُ `import lint_checks.…` في نقطة الدخول أو في
       وحدة، أو `from lint_checks.build import patch_x`. الشجرةُ هي القائمة، وترتيبُ الفحوص لا يُحرَس:
       ‏`--shuffle` في CI يُثبت أنّ فحصًا لا يعتمد على ما قبله.
-    - **استيرادٌ من الحزمة نسبيٌّ أو باسمٍ مستعار** (‏`from .core import ROOT`، `import ROOT as R`):
+    - **استيرادٌ من الحزمة نسبيٌّ أو باسمٍ مستعار** (‏`from ._framework import ROOT`، `import ROOT as R`):
       ‏`patched` يعرف حاملي الاسم من استيرادهم إيّاه بنصّه، فلا يراهما ويتركهما على الجذر الحقيقيّ.
-    - **إسنادٌ مباشرٌ لاسمٍ مشترك** في اختبار (‏`lp.ROOT = tmp`، `core.ROOT = …`، `mock.patch.object(lp,
+    - **إسنادٌ مباشرٌ لاسمٍ مشترك** في اختبار (‏`lp.ROOT = tmp`، `_framework.ROOT = …`، `mock.patch.object(lp,
       "ROOT", …)`): يبدّل نسخةً واحدة والدالّةُ المنقولة تقرأ نسختَها، فيقيس الاختبارُ غيرَ المقصود ويخضرّ.
       فالمشتركُ (‏`_shared_names`) يُبدَّل بـ`patched(...)` وحده، أيًّا كان اسمُ الوحدة في الاختبار. ويُقرأ
       ما يذكر `lint_patchers` أو `lint_checks` نصًّا: اختبارٌ يبني المسارَ تركيبًا لا يُرى.
@@ -10191,7 +9843,7 @@ def _lint_checks_wired():
       نسختين فيرفض التبديل.
     - **تبديلٌ بـ`globals()` داخل فحص** (‏`globals()["_contrast"] = …`): يبدّل نسخةَ وحدته وحدَها، فقارئٌ
       للاسم في وحدةٍ أخرى يقيس الحقيقيَّ. فلا `globals()` في وحدات `lint_checks/` ولا في نقطة الدخول إلّا وسيطًا
-      لـ`core._register_entry`: الفحصُ يبدّل بـ`patched(...)`."""
+      لـ`_framework._register_entry`: الفحصُ يبدّل بـ`patched(...)`."""
     pkg = os.path.join(HERE, "lint_checks")
     mods, _helpers, packages, files, problems = _lint_tree(pkg, ROOT)
     assert mods, "لا وحدةَ موضوعٍ في lint_checks/ — الحارسُ لا يرى شيئًا [TST-04]"
@@ -10200,7 +9852,7 @@ def _lint_checks_wired():
     assert not problems, "شجرةُ lint_checks/: " + " ؛ ".join(problems) + " [TST-04]"
     # ‏الوحدةُ التي سجّلت الفحصَ بنداء `check(...)` فيها، لا التي عرَّفت دالّتَه: فحصٌ يُسجَّل بدالّةٍ من
     # مساعدٍ أو مصنع يُنسَب إلى موضع تسجيله.
-    registered = {core._REGISTERED_AT[n][0] for n, _ in _checks}
+    registered = {_framework._REGISTERED_AT[n][0] for n, _ in _checks}
     dead = [m for m in mods if m not in registered]
     assert not dead, ("وحدةٌ في lint_checks/ لا تسجّل فحصًا: " + "، ".join(dead)
                       + " — أضِف إليها @check، أو سمِّها _… إن كانت مساعدًا (وإن ماتت الوحداتُ كلُّها أو أكثرُها "
@@ -10232,7 +9884,7 @@ def _lint_checks_wired():
                           f"{'، '.join(both)} — "
                           "التعريفُ يحجب المستورَدَ عن دوالّ الوحدة كلِّها [TST-04]")
         tree = ast.parse(_read(path))
-        # ‏ونقطةُ الدخول تمرّره إلى `core._register_entry` وحدَه: تسجيلُ فضائها لا تبديلٌ فيه.
+        # ‏ونقطةُ الدخول تمرّره إلى `_framework._register_entry` وحدَه: تسجيلُ فضائها لا تبديلٌ فيه.
         ok = {id(arg) for node in ast.walk(tree) if path == __file__ and isinstance(node, ast.Call)
               and isinstance(node.func, ast.Attribute) and node.func.attr == "_register_entry" for arg in node.args}
         for node in ast.walk(tree):
@@ -10418,7 +10070,7 @@ def _pattern_files(root, pattern):
 
 def _shape(p):
     """سببُ رفض صيغة المسار، أو None: من جذر المستودع، بشرطةٍ مائلة، بلا مسافةٍ حوله، ولا `./` ولا شرطةٍ في آخره."""
-    if not isinstance(p, str) or not p:   # ‏دفاعيّ: ‏`core.check` يرفض ذلك عند التسجيل
+    if not isinstance(p, str) or not p:   # ‏دفاعيّ: ‏`_framework.check` يرفض ذلك عند التسجيل
         return "ليس نصًّا"
     if p != p.strip():
         return "فيه مسافةٌ في أوّله أو آخره"
@@ -10491,18 +10143,20 @@ def _declaration_problems(declared, root):
 
 @check("تصريحاتُ الفحوص بما تحرسه صحيحة: مساراتٌ موجودةٌ بحالة أحرفها، والموضوعُ ملفٌّ بلا نمط، والنمطُ يطابق ملفّين [TST-04]")
 def _declarations_valid():
-    probs = _declaration_problems(core._DECLARED, ROOT)
+    probs = _declaration_problems(_framework._DECLARED, ROOT)
     assert not probs, "تصريحاتٌ لا تقابل المستودع:\n    " + "\n    ".join(probs)
     # ‏شاهدٌ موجب: بلا تصريحٍ واحد لا يقيس الفحصُ شيئًا.
-    assert core._DECLARED, "لا فحصَ يصرّح بما يحرسه — ‏`--where` لا يجد إلّا بالاسم"
+    assert _framework._DECLARED, "لا فحصَ يصرّح بما يحرسه — ‏`--where` لا يجد إلّا بالاسم"
 
 
 def _placement_problems(registered, declared):
     """مشكلاتُ موضع الفحص بتصريحه: ‏`{اسم: (الوحدة، السطر)}` و`{اسم: (موضوع، مراجع، نمط)}` ⇒ [سطر].
 
     في وحدات `lint_checks/` كلُّ فحصٍ يصرّح بما يحرسه، فيجده `--where` ويقول فشلُه أيَّ ملفٍّ يُفتَح:
-    - خارج `rules/`: ‏`subject=` — الملفُّ الذي يُصلَح. وموضعُ الفحص مرآتُه عُرفًا، لا يُقاس هنا: وحداتٌ قائمةٌ
-      (‏card، apply_plan، css_layer…) تصرّح بموضوعٍ ليست في مرآته حتى تُنقل؛
+    - خارج `rules/`: ‏`subject=` — الملفُّ الذي يُصلَح، والفحصُ يسكن مرآتَه: مجلّدُ وحدته ما يقترحه `_where_home`
+      للموضوع (وتحت مجلّد بياناتٍ أو مجلّدٍ ليس اسمُه معرِّفًا: المجلّدُ الأعلى)، وتحت `FILE_MIRRORED` اسمُها
+      اسمُ ملفّه أيضًا. وموضوعٌ داخل `lint_checks/` نفسِها يحمرّ هنا (لا يرفضه غيرُ هذا)؛ وموضوعٌ آخرُ لا يجد له
+      ‏`_where_home` موضعًا (غيرُ موجود، ملتبس) يقوله `_declaration_problems` وحارسُ البنية، فلا يُكرَّر؛
     - في `rules/`: ‏`pattern=` — القاعدةُ شرطٌ على كلّ ما يطابقه، فلا مرآةَ لها؛ والنمطُ لا يسكن غيرَها.
     ونقطةُ الدخول (‏lint_patchers.py) خارجُ هذا حتى تُنقل فحوصُها إلى وحدات. ومراجعُ بلا موضوعٍ ولا نمط يقولها
     `_declaration_problems` أيضًا: هناك التصريحُ ناقص، وهنا الفحصُ بلا ملفٍّ يُفتح."""
@@ -10511,7 +10165,7 @@ def _placement_problems(registered, declared):
         if not str(mod).startswith("lint_checks."):
             continue
         subject, _reads, pattern = declared.get(name, (None, (), None))
-        at = _check_at(name) if core._REGISTERED_AT.get(name) == (mod, line) else f"{mod}:{line}"
+        at = _check_at(name) if _framework._REGISTERED_AT.get(name) == (mod, line) else f"{mod}:{line}"
         rule = mod.startswith(f"lint_checks.{RULES}.")
         if rule and not pattern:
             why = (f"في tests/static/lint_checks/{RULES}/ بلا pattern= — القاعدةُ شرطٌ على كلّ ملفٍّ يطابق نمطَها: "
@@ -10522,22 +10176,84 @@ def _placement_problems(registered, declared):
         elif not rule and not subject:
             why = ("لا يصرّح بالملفّ الذي يحرسه — أضِف subject=\"<الملفّ الذي يُصلَح>\" وreads=[…] لما يقرؤه مرجعًا؛ "
                    f"وإن كان شرطًا على ملفّاتٍ كثيرة فقاعدةٌ في tests/static/lint_checks/{RULES}/ بـpattern=")
+        elif not rule and (why := _mirror_problem(mod, subject)):
+            pass
         else:
             continue
         probs.append(f"{at}  «{name}»: {why}")
     return probs
 
 
-@check("كلُّ فحصٍ في وحدات lint_checks يصرّح بما يحرسه: subject= خارج rules/، وpattern= في rules/ وحدَها [TST-04]")
+LINT_CHECKS = "tests/static/lint_checks/"
+# ‏ما يُكتب بعد «انقل الفحصَ إلى …»: الفحصُ ومُصاباتُه ينتقلان معًا، وإلّا احمرّ فحصُ تطابق الحارس في خطوةٍ ثانية.
+_MOVE_MUTANTS = ("، ومُصاباتِه معه (‏guard وguardFile بالوحدة الجديدة، ثمّ `python tests/meta/mutants_spec.py --fix`)؛ "
+                 "أو صرّح بالملفّ الذي يُصلَح حقًّا")
+
+
+def _mirror_problem(mod, subject):
+    """وحدةُ الفحص `mod` (‏`lint_checks.a.b`) وموضوعُه ⇒ سببُ أنّها ليست في مرآته، أو None. انظر `_placement_problems`."""
+    if subject.startswith(LINT_CHECKS):
+        return (f"subject=«{subject}» داخل {LINT_CHECKS} نفسِها — الفحصُ يحرس ملفًّا في المستودع لا وحدةَ فحوص: "
+                "صرّح بالملفّ الذي يُصلَح، وما يقرؤه من الوحدات مرجعٌ في reads=")
+    home, _why, _real = _where_home(subject)
+    if home is None:
+        return None
+    actual = LINT_CHECKS + mod.removeprefix("lint_checks.").replace(".", "/") + ".py"
+    want, have = home.rsplit("/", 1)[0], actual.rsplit("/", 1)[0]   # ‏مجلّدُ كلٍّ، لا صعودٌ في المستودع
+    if want != have:
+        target = home if "<" not in home else f"{home} (ضع اسمَ الميزة مكانَ <الميزة>)"
+        return (f"يحرس subject=«{subject}» ومرآتُه {want}/ لا {have}/ — انقل الفحصَ إلى {target}، أو إلى وحدةٍ "
+                f"قائمةٍ هناك (‏`--where \"{subject}\"` يسردها)" + _MOVE_MUTANTS)
+    if have.removeprefix(LINT_CHECKS) in FILE_MIRRORED and home != actual:
+        return f"يحرس subject=«{subject}» وتحت {have}/ تُسمّى الوحدةُ باسم ملفّها: انقل الفحصَ إلى {home}" + _MOVE_MUTANTS
+    return None
+
+
+@check("كلُّ فحصٍ في وحدات lint_checks يصرّح بما يحرسه ويسكن مرآتَه: subject= خارج rules/، وpattern= في rules/ وحدَها [TST-04]")
 def _checks_declared():
-    probs = _placement_problems(core._REGISTERED_AT, core._DECLARED)
+    probs = _placement_problems(_framework._REGISTERED_AT, _framework._DECLARED)
     assert not probs, "فحوصٌ بلا تصريحٍ أو في غير موضعه:\n    " + "\n    ".join(probs)
     # ‏شاهدٌ موجب: القواعدُ تُكتشَف، وفحوصُ الوحدات تُرى — بلاهما لا يقيس الفحصُ شيئًا.
-    mods = {m for m, _ in core._REGISTERED_AT.values() if str(m).startswith("lint_checks.")}
+    mods = {m for m, _ in _framework._REGISTERED_AT.values() if str(m).startswith("lint_checks.")}
     assert any(m.startswith(f"lint_checks.{RULES}.") for m in mods), (
         f"لا قاعدةَ في tests/static/lint_checks/{RULES}/ — هل فيه __init__.py؟ وهل يتخطّاه `_discover`؟")
     assert len(mods) >= 10, (f"‏{len(mods)} وحداتٍ فقط تسجّل فحوصًا — هل يتخطّى `_discover` بعضَ الشجرة؟ "
                              "(‏`--module <وحدة>` يقول ما بالوحدة الغائبة)")
+
+
+def _old_module_problems(old, short, root=None):
+    """‏`{اسمٌ قديم: (أهداف)}` وأسماءُ الوحدات اليوم ⇒ [مشكلة]: هدفٌ ليس وحدةً مسجَّلةً ولا مساعدًا موجودًا، أو اسمٌ
+    قديمٌ هو اسمُ وحدةٍ اليوم (فلا يصل إليه `_old_module` أبدًا) أو مجلّدٍ أو ملفٍّ في lint_checks/ (فيُخفي ما يقوله
+    ‏`--module` عنهما)، أو بلا هدف، أو اسمان قديمان بآخر جزءٍ واحد (فلا يعرف `_old_module` أيَّهما قُصد)."""
+    base = os.path.join(root or ROOT, "tests", "static", "lint_checks")
+    probs = []
+    tails = collections.defaultdict(list)
+    for k in old:
+        tails[k.rsplit(".", 1)[-1]].append(k)
+    for tail, keys in sorted(tails.items()):
+        if len(keys) > 1:
+            probs.append(f"«{tail}» آخرُ جزءٍ من اسمين قديمين ({'، '.join(sorted(keys))}) — ‏`--module {tail}` لا يعرف "
+                         "أيَّهما: ادمجهما في اسمٍ واحد بأهدافهما")
+    for k, targets in sorted(old.items()):
+        if k in short:
+            probs.append(f"«{k}» اسمُ وحدةٍ اليوم لا اسمٌ قديم — احذفه من OLD_MODULES")
+        elif os.path.isdir(os.path.join(base, *k.split("."))) or os.path.isfile(os.path.join(base, *k.split(".")) + ".py"):
+            probs.append(f"«{k}» مجلّدٌ أو ملفٌّ في lint_checks/ اليوم — الاسمُ القديم يُخفي ما يقوله --module عنه: احذفه")
+        if not targets:
+            probs.append(f"«{k}» بلا وحدةٍ تحمل فحوصَه — اذكرها، أو احذف الاسم")
+        for m in targets:
+            helper = m.startswith("_") and os.path.isfile(os.path.join(base, *m.split(".")) + ".py")
+            if m not in short and not helper:
+                probs.append(f"«{k}» ⇒ «{m}»: لا وحدةَ تسجّل فحوصًا بهذا الاسم ولا مساعد — صحّح الهدفَ في OLD_MODULES "
+                             "(‏`--where <اسمِ الفحص>` يقول أين صار)")
+    return probs
+
+
+@check("الأسماءُ القديمة لوحدات الفحص تقول أين ذهبت فحوصُها: كلُّ هدفٍ وحدةٌ مسجَّلةٌ أو مساعدٌ موجود، ولا اسمَ قديمًا يتكرّر ذيلُه أو يسمّي ما في الشجرة اليوم [TST-04]")
+def _old_modules_valid():
+    short = {m.removeprefix("lint_checks.") for m, _l in _framework._REGISTERED_AT.values() if str(m).startswith("lint_checks.")}
+    probs = _old_module_problems(OLD_MODULES, short)
+    assert not probs, "OLD_MODULES لا يقابل الشجرة:\n    " + "\n    ".join(probs)
 
 
 def _l0_unshuffled(texts):
@@ -10588,9 +10304,9 @@ def _check_at(name):
     """⇒ «المسار:السطر» لنداء `check(...)` الذي سجّل الفحص، من جذر المستودع وبشرطةٍ مائلة `/` على كلّ نظام:
     الملفُّ الذي يُفتَح لإصلاحه، أيًّا كان عمقُه في `lint_checks/`. وفحصٌ أُضيف إلى `_checks` بلا `check(...)`
     (اختبارٌ يبني قائمتَه) لا موضعَ له: يُقال ذلك ولا ينهار المشغّلُ عند طباعة فشله."""
-    if name not in core._REGISTERED_AT:
+    if name not in _framework._REGISTERED_AT:
         return "(موضعٌ غيرُ مسجَّل: أُضيف بلا check)"
-    mod, line = core._REGISTERED_AT[name]
+    mod, line = _framework._REGISTERED_AT[name]
     path = __file__ if mod == __name__ else getattr(sys.modules.get(mod), "__file__", None)
     return f"{os.path.relpath(path, ROOT).replace(os.sep, '/') if path else mod}:{line}"
 
@@ -10599,7 +10315,7 @@ def _declared_lines(name):
     """سطورُ ما صرّح الفحصُ أنّه يحرسه، أو []: كلٌّ يبدأ بالمسار (أوّلُ حرفٍ قويٍّ فيه لاتينيّ فلا تقلب الطرفيّةُ
     العربيّةُ السطر) ثمّ دورُه بين قوسين، بترتيب `--where`: الموضوع، ثمّ المراجع، ثمّ النمط — يعرف قارئُ ❌ منها أيَّ
     ملفٍّ يفتح."""
-    d = core._DECLARED.get(name)
+    d = _framework._DECLARED.get(name)
     if not d:
         return []
     subject, reads, pattern = d
@@ -10776,7 +10492,7 @@ def _declared_hits(needle, root=None):
         return bool(_glob_re(pat).fullmatch(key)) or fixed == key or fixed.startswith(key + "/") or under
     out = {"موضوع": [], "مرجع": [], "نمط": []}
     for n, _ in _checks:
-        d = core._DECLARED.get(n)
+        d = _framework._DECLARED.get(n)
         if not d:
             continue
         subject, reads, pattern = d
@@ -10871,14 +10587,88 @@ def _on_disk(base, parts):
     return is_file, last in names and os.path.isdir(os.path.join(d, last))
 
 
+# ‏وحداتٌ ذابت أو تغيّر اسمُها في TST-04 ⇒ الوحداتُ التي تحمل فحوصَها اليوم (أو المساعدُ، باسمٍ يبدأ بـ_).
+# استُخرج من تاريخ المستودع: أسماءُ الفحوص في كلّ نسخ الوحدة القديمة، مطابَقةً بما سجّل اليوم، وما تغيّر اسمُ فحصه
+# ‏(‏patch_shape، syntax، product) من سطور المنشأ في الوحدة الجديدة باليد. فيقول
+# ‏`--module <الاسم القديم>` أين ذهبت فحوصُه بدل «لا وحدةَ» أو تشغيلِ وحدةٍ أخرى يطابقها ذيلُه (‏`manifest`). ويحرسه
+# ‏`_old_modules_valid`: كلُّ هدفٍ وحدةٌ مسجَّلةٌ أو مساعدٌ موجود، ولا اسمَ قديمًا هو اسمُ وحدةٍ أو مجلّدٍ أو مساعدٍ اليوم،
+# ولا اسمان قديمان بآخر جزءٍ واحد.
+OLD_MODULES = {
+    "apply_plan": ("patches.apply", "patches.manifest", "build.build_sh", "build.dev_sync", "build.patch_bundle_extensions"),
+    "card": ("patches.mihrab_glass_css", "patches.core.window_controls_hover_outline", "build.patch_activitybar_card",
+             "build.patch_titlebar_card", "build.patch_menu_tokens", "build.patch_glass_window_controls"),
+    "core": ("_framework",),
+    "css_layer": ("patches.mihrab_glass_css", "patches.mihrab_rtl_css", "patches.mihrab_identity_css",
+                  "extensions.mihrab_shell.package_json", "extensions.mihrab_themes.gen_themes",
+                  "extensions.mihrab_welcome.accent_color_js", "build.patch_workbench_rtl", "build.patch_workbench_font",
+                  "tests.apply.snapshot.SNAPSHOT_TAG_txt"),
+    "extensions.language_pack_ar.translations.main_i18n_json": ("extensions.language_pack_ar.main_i18n_json",),
+    "extensions.mihrab_themes.checkbox_border": ("extensions.mihrab_themes.gen_themes",),
+    "extensions.mihrab_themes.editor_layers": ("extensions.mihrab_themes.gen_themes",),
+    "extensions.mihrab_welcome.release_notice": ("extensions.mihrab_welcome.release_notice_js",),
+    "gap": ("build.patch_floating_gap",),
+    "inject": ("build.patch_bundle_extensions", "build.patch_walkthroughs_drop"),
+    "langpack": ("build.mihrab_ar_supplement_json", "build.patch_config_folder", "extensions.language_pack_ar.package_json",
+                 "product_overrides.product_json", "rules.docs_glossary", "tests.bundle.check_injected"),
+    "mac_lights": ("build.patch_mac_traffic_lights", "patches.mihrab_rtl_css"),
+    "manifest": ("docs.upstream_report", "patches.manifest", "patches.README_md", "build.build_sh", "build.lib.manifests"),
+    "network": ("network_json", "extensions.mihrab_shell.package_json"),
+    "npm_online": ("build.patch_npm_online_info", "extensions.mihrab_shell.package_json"),
+    "online_settings": ("network_json",),
+    "patch_shape": ("patches.manifest", "rules.core_diff_shape", "rules.patcher_files"),
+    "product": ("product_overrides.product_json", "product_overrides.product_win32_json", "rules.extension_manifests"),
+    "syntax": ("rules.build_py_compiles", "rules.runtime_templates"),
+}
+
+
+def _module_subject(module):
+    """‏`patches.mihrab_glass_css` ⇒ ما تحرسه أكثرُ فحوصها (‏`patches/mihrab-glass.css`)، أو نمطُها في rules/، أو None."""
+    seen = collections.Counter()
+    for name, (mod, _line) in _framework._REGISTERED_AT.items():
+        if mod == "lint_checks." + module:
+            subject, _reads, pattern = _framework._DECLARED.get(name, (None, (), None))
+            if subject or pattern:
+                seen[subject or pattern] += 1
+    return seen.most_common(1)[0][0] if seen else None
+
+
+def _old_module(t, short):
+    """اسمٌ منقَّطٌ (بلا `lint_checks.`) ⇒ سببُ رفضه اسمًا قديمًا، أو None. يطابق الاسمَ القديمَ كاملًا، أو آخرَ جزءٍ منه
+    (‏`release_notice`) إن لم يكن آخرَ جزءٍ من وحدةٍ اليوم (‏`main_i18n_json` يصل إلى وحدته الجديدة بالذيل كما كان).
+    والاسمُ القديمُ كاملًا يُرفض ولو طابق ذيلَ وحدةٍ اليوم (‏`manifest`)، وتُسرَد معه: لا يشغّل `--module` غيرَ ما قُصد.
+    وكلُّ وحدةٍ تُسرد بما تحرسه، فيُعرف من نظرةٍ أيُّها يحمل الفحصَ المطلوب؛ ووحدةٌ واحدةٌ تُعطى أمرَها كاملًا."""
+    same = [m for m in short if m.rsplit(".", 1)[-1] == t]
+    old = [k for k in OLD_MODULES if t == k or (t == k.rsplit(".", 1)[-1] and not same)]
+    if len(old) != 1:
+        return None   # ‏اسمان قديمان بآخر جزءٍ واحد يرفضهما `_old_module_problems`
+    k = old[0]
+    run = [m for m in OLD_MODULES[k] if not m.startswith("_")]
+    helpers = [m for m in OLD_MODULES[k] if m.startswith("_")]
+    full = "" if t == k else f" ({k})"
+    if not run:
+        why = (f"«{t}» اسمٌ قديم{full}: صار {'، '.join(helpers)} في TST-04 — إطارٌ أو مساعد لا يسجّل فحوصًا، فلا --module له؛ "
+               "ما يحرسه يُقاس بـL0 كلِّه:\n  python tests/static/lint_patchers.py")
+    else:
+        width = max(len(m) for m in run)
+        lines = [m.ljust(width) + (f"  ({sub})" if (sub := _module_subject(m)) else "") for m in run]
+        lines += [f"{m} (إطارٌ أو مساعد، لا يسجّل فحوصًا)" for m in helpers]
+        why = f"«{t}» اسمٌ قديم لوحدة فحوص{full}، نُقلت فحوصُها في TST-04 إلى:\n  " + "\n  ".join(lines)
+        why += (f"\nشغّلها:\n  python tests/static/lint_patchers.py --module {run[0]}" if len(run) == 1
+                else "\nشغّل إحداها بـ--module <اسمِها>، أو اعثر على فحصٍ بعينه بـ--where <اسمِه أو ملفِّه>")
+    if same:
+        why += "\nوآخرُ جزءٍ من وحدةٍ اليوم يطابقه أيضًا (‏" + "، ".join(same) + ")؛ لتشغيلها اكتب اسمَها كاملًا"
+    return why
+
+
 def _module_of(text, root=None):
     """‏`--module <نصّ>` ⇒ (‏`lint_checks.<وحدة>`، None) أو (None، السبب). يقبل الاسمَ المنقَّط تحت lint_checks
-    (‏`card`، `build.patch_floating_gap`)، ومسارَ ملفّه كما يطبعه ❌ و`--where` (بسطره، وبشرطةٍ عكسيّة، ومطلقًا
+    (‏`patches.manifest`، `build.patch_floating_gap`)، ومسارَ ملفّه كما يطبعه ❌ و`--where` (بسطره، وبشرطةٍ عكسيّة، ومطلقًا
     تحت الجذر، وبـ`./`)، والشرطةُ القصيرةُ سفليّةٌ كما في المرآة (‏`extensions/mihrab-icons/icon_theme.py`)، وآخرَ
     جزءٍ وحده إن قابل وحدةً واحدة (‏`icon_theme`؛ ووحداتٍ عدّة ⇒ تُسرَد ليُكتب اسمُها كاملًا). والوحدةُ ما سجّل
-    فحصًا: مجلّدُ وحداتٍ يُسرَد ما تحته، وما لا يسجّل فحصًا (core والمساعدات) وفحوصُ نقطة الدخول لا `--module` لها،
-    ووحدةُ موضوعٍ لم تسجّل فحصًا، ومجلّدٌ لا وحدةَ تحته سجّلت، وملفٌّ لا يكتشفه L0، يُقال لكلٍّ ما به. والاسمُ
-    بحالة أحرفه كما في الشجرة، على ويندوز أيضًا.
+    فحصًا: مجلّدُ وحداتٍ يُسرَد ما تحته، وما لا يسجّل فحصًا (المساعداتُ، ومنها الإطارُ `_framework`) وفحوصُ
+    نقطة الدخول لا `--module` لها، ووحدةُ موضوعٍ لم تسجّل فحصًا، ومجلّدٌ لا وحدةَ تحته سجّلت، وملفٌّ لا يكتشفه
+    L0، يُقال لكلٍّ ما به. واسمُ وحدةٍ نُقلت فحوصُها (‏`OLD_MODULES`) يُرفض بقائمة الوحدات التي ذهبت إليها، ولو
+    طابق ذيلَ وحدةٍ اليوم (‏`manifest`). والاسمُ بحالة أحرفه كما في الشجرة، على ويندوز أيضًا.
     ‏`root` جذرُ المستودع (للاختبار)."""
     root = root or ROOT
     if not text.strip():
@@ -10892,12 +10682,14 @@ def _module_of(text, root=None):
     if t == "lint_checks":
         return None, (f"«{text.strip()}» مجلّدُ الوحدات كلِّها — L0 كلُّه يُشغَّل بلا --module:\n"
                       "  python tests/static/lint_patchers.py")
-    mods = sorted({core._REGISTERED_AT[n][0] for n, _ in _checks if n in core._REGISTERED_AT} - {__name__})
+    mods = sorted({_framework._REGISTERED_AT[n][0] for n, _ in _checks if n in _framework._REGISTERED_AT} - {__name__})
     short = [m.removeprefix("lint_checks.") for m in mods]
     if t in short:
         return "lint_checks." + t, None
     if t == "lint_patchers":
         return None, "فحوصُ نقطة الدخول تُشغَّل بلا --module (أو بـ--where لتجد أحدَها)"
+    if (why := _old_module(t, short)):
+        return None, why
     tail = [m for m in short if m.rsplit(".", 1)[-1] == t]
     if len(tail) == 1:
         return "lint_checks." + tail[0], None
@@ -10913,7 +10705,7 @@ def _module_of(text, root=None):
         # ‏الاسمُ كما على القرص قبل تبديل الشرطة والشرطة المائلة: ‏`my-check.py`، `.hidden/x.py`، `a.b.py`.
         is_file, parts = True, raw.split("/")
     # ‏مساعدٌ لم يستورده أحدٌ بعد ليس في `sys.modules`، وملفُّه على القرص.
-    if (t == "core" or _is_helper(full)) and (full in sys.modules or is_file or is_dir):
+    if _is_helper(full) and (full in sys.modules or is_file or is_dir):
         return None, (f"«{text.strip()}» إطارٌ أو مساعد، لا يسجّل فحوصًا فلا --module له — ما يحرسه يُقاس بـL0 "
                       "كلِّه:\n  python tests/static/lint_patchers.py")
     if is_dir:
@@ -10943,7 +10735,7 @@ def main(seed=None, module=None):
     فحوصُ تلك الوحدة وحدها — ليكون حارسًا لمُصاباتها لا ينتظر الفحوصَ كلَّها؛ ولا يُحكَم فيه على إعفاءاتٍ عن
     فحوصٍ لم تُشغَّل."""
     print("═══ L0: فحص ساكن لطبقة الرقعة ═══")
-    order = [c for c in _checks if module is None or core._REGISTERED_AT.get(c[0], (None,))[0] == module]
+    order = [c for c in _checks if module is None or _framework._REGISTERED_AT.get(c[0], (None,))[0] == module]
     if module is not None:
         assert order, f"لا فحوصَ في {module}"   # ‏`_module_of` يمنعه؛ وإلّا خضرةٌ بلا فحص
         print(f"  📦 وحدةٌ واحدة: {_module_file(module)} — {len(order)} من {len(_checks)} فحصًا")
@@ -11027,7 +10819,7 @@ def main(seed=None, module=None):
 USAGE = """الاستعمال: python tests/static/lint_patchers.py [--require-upstream] [--module وحدة] [--shuffle [بذرة]]
        python tests/static/lint_patchers.py --where [نصّ]
   بلا وسيط             يشغّل فحوصَ L0 كلَّها بترتيب تسجيلها
-  --module وحدة        فحوصُ وحدةٍ واحدةٍ تحت lint_checks/ وحدها، باسمها المنقَّط (‏card، build.patch_floating_gap)
+  --module وحدة        فحوصُ وحدةٍ واحدةٍ تحت lint_checks/ وحدها، باسمها المنقَّط (‏patches.manifest، build.patch_floating_gap)
                        أو بمسار ملفّها كما يطبعه ❌ — ثوانٍ لا دقائق، ليكون حارسًا لمُصاباتها؛ ويجتمع مع
                        --shuffle لا مع --where
   --require-upstream   غيابُ ‎.upstream‎ عطبٌ لا تخطٍّ (كـMIHRAB_REQUIRE_UPSTREAM=1)
@@ -11045,7 +10837,7 @@ def _cli(argv):
     """⇒ ‏("main"، البذرة أو None) أو ("module"، (نصُّ الوحدة، البذرة أو None)) أو ("where"، النصّ) أو ("help"، None)
     أو ("usage"، السبب) أو ("hint"، السبب بالأمر كلِّه مصحَّحًا يُنسخ، فلا يُطبع الاستعمالُ كلُّه). ‏`--module <وحدة>`
     في أيّ موضع، مرّةً واحدة، ويجتمع مع `--shuffle` وحده. ‏`--require-upstream`
-    يقرؤه core من `sys.argv`، فيُقبَل هنا ويُترَك له؛ ووسيطٌ مجهولٌ يوقف بسببه بدلَ أن يشغّل L0 كلَّه (‏`--wher`
+    يقرؤه `_framework` من `sys.argv`، فيُقبَل هنا ويُترَك له؛ ووسيطٌ مجهولٌ يوقف بسببه بدلَ أن يشغّل L0 كلَّه (‏`--wher`
     كانت ستأخذ ثلاث دقائق بصمت). و`--shuffle` بلا بذرةٍ ⇒ بذرةٌ عشوائيّةٌ تُختار هنا فتُطبع ويُعاد بها الترتيب.
     وعلامتا الاتّجاه تُنزعان من كلّ وسيط: تُنسخان خفيّتين مع نصٍّ من رسالةٍ عربيّة."""
     args = [a.replace("\u200e", "").replace("\u200f", "") for a in argv]

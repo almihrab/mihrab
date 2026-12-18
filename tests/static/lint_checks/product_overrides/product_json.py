@@ -9,7 +9,7 @@ import json
 import os
 import re
 
-from lint_checks.core import ROOT, _product, _read, _urls_mod, check
+from lint_checks._framework import ROOT, _product, _read, _urls_mod, check
 
 
 # ───────────────────── L0-4: صحّة JSON ─────────────────────

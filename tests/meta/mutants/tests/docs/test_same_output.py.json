@@ -2,7 +2,7 @@
   {
     "id": "same-output-inputs-site-only",
     "file": "tests/docs/same_output.py",
-    "old": "INPUTS = (\"site\", \"urls.json\", \"build/lib/urls.py\", \"release-notes\", \"docs/سياسة-توقيع-الشيفرة.md\")",
+    "old": "INPUTS = (\"site\", \"urls.json\", \"build/lib/urls.py\", \"release-notes\", \"docs/سياسة-توقيع-الشيفرة.md\",\n          \"network.json\", \"build/lib/network.py\")",
     "new": "INPUTS = (\"site\",)",
     "expect": "No module named 'urls'",
     "why": "[SO] أداةُ الإثبات تنسخ `site/` وحده: المولِّدُ لا يجد urls.json فيسقط البناءُ في الطرفين.",

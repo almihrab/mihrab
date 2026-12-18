@@ -32,7 +32,7 @@ def run(present, require):
         if present:
             os.makedirs(os.path.join(root, ".upstream", "patches"))
         lp._upstream_skips.clear()
-        # ‏`patched` يبدّل الاسمَ في كلّ وحدةٍ تحمله (‏`_upstream` في lint_checks.core) ثمّ يعيده،
+        # ‏`patched` يبدّل الاسمَ في كلّ وحدةٍ تحمله (‏`_upstream` في lint_checks._framework) ثمّ يعيده،
         # فلا يبقى الجذرُ المؤقّت المحذوف مرجعًا لما بعد الحالة [TST-04].
         with lp.patched(ROOT=root, REQUIRE_UPSTREAM=require):
             try:

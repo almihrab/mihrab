@@ -1,0 +1,62 @@
+[
+  {
+    "id": "mac-lights-gettextinfo-detached",
+    "guardFile": "tests/static/lint_checks/build/patch_mac_traffic_lights.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_mac_traffic_lights",
+    "file": "build/patch_mac_traffic_lights.py",
+    "old": "const textInfo = mihrabLocale.getTextInfo?.() ??",
+    "new": "const getTextInfo = mihrabLocale.getTextInfo, textInfo = getTextInfo?.() ??",
+    "expect": "تشغيلُ كتلة أزرار النافذة فشل",
+    "why": "[MAC-01] الدالّةُ مفصولةٌ عن كائنها ترمي، فيسقط إنشاءُ شريط العنوان على ماك."
+  },
+  {
+    "id": "mac-lights-gettextinfo-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_mac_traffic_lights.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_mac_traffic_lights",
+    "file": "build/patch_mac_traffic_lights.py",
+    "old": "mihrabLocale.getTextInfo?.() ?? mihrabLocale.textInfo",
+    "new": "mihrabLocale.textInfo",
+    "expect": "مكانُ إشارات المرور",
+    "why": "[MAC-01] الجهةُ من textInfo وحدَها، وقد حُذفت من Electron 43: ماك بنظامٍ عربيّ يُحجَز له يسارًا والإشاراتُ يمينًا."
+  },
+  {
+    "id": "mac-lights-left-not-reserved",
+    "guardFile": "tests/static/lint_checks/build/patch_mac_traffic_lights.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_mac_traffic_lights",
+    "file": "build/patch_mac_traffic_lights.py",
+    "old": "append(this.rightContent, $('div.window-controls-container'));\\n\"\n     \"\\t\\t\\t\\t} else",
+    "new": "\\n\"\n     \"\\t\\t\\t\\t} else",
+    "expect": "مكانُ إشارات المرور",
+    "why": "[MAC-01] العطبُ نفسُه: الإشاراتُ يسارًا ولا حاويةَ لها، فتقع على أيقونات التخطيط."
+  },
+  {
+    "id": "mac-lights-sides-swapped",
+    "guardFile": "tests/static/lint_checks/build/patch_mac_traffic_lights.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_mac_traffic_lights",
+    "file": "build/patch_mac_traffic_lights.py",
+    "old": "if (primaryWindowControlsLocation === 'left') {\\n",
+    "new": "if (primaryWindowControlsLocation === 'right') {\\n",
+    "expect": "مكانُ إشارات المرور",
+    "why": "[MAC-01] الحاويةُ في الجهة المقابلة للإشارات."
+  },
+  {
+    "id": "mac-lights-textinfo-fallback-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_mac_traffic_lights.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_mac_traffic_lights",
+    "file": "build/patch_mac_traffic_lights.py",
+    "old": "mihrabLocale.getTextInfo?.() ?? mihrabLocale.textInfo",
+    "new": "mihrabLocale.getTextInfo?.()",
+    "expect": "مكانُ إشارات المرور",
+    "why": "[MAC-01] محرّكٌ بالخاصّة القديمة وحدَها لا تُعرف جهتُه."
+  },
+  {
+    "id": "mac-lights-web-included",
+    "guardFile": "tests/static/lint_checks/build/patch_mac_traffic_lights.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_mac_traffic_lights",
+    "file": "build/patch_mac_traffic_lights.py",
+    "old": "if (isMacintosh && isNative) {\\n\"\n     \"\\t\\t\\t\\t// \" + MARK",
+    "new": "if (isMacintosh) {\\n\"\n     \"\\t\\t\\t\\t// \" + MARK",
+    "expect": "مكانُ إشارات المرور",
+    "why": "[MAC-01] الويبُ على ماك يأخذ فرعَ النافذة الأصليّة فتسقط حاوياتُه."
+  }
+]

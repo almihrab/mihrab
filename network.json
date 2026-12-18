@@ -1,21 +1,23 @@
 {
-  "_comment": "[NET-02] اتّصالاتُ محرابِ المكتب الشبكيّة التي تأتي عناوينُها من product.json أو من امتداداتنا: متى تقع، وإلى أين، وكيف تُوقَف — مصدرٌ واحدٌ ستقرؤه صفحةُ الخصوصيّة وصفحةُ المثبِّت واختبارُ الشبكة الحيّ (لم تُبنَ بعد). ولم يُحصَ هنا بعدُ كلُّ ما تتّصل به إعداداتُ المنبع وحدها (المعلَّمةُ usesOnlineServices): أُحصيت مخطّطاتُ JSON وأنواعُ TypeScript ومعلوماتُ حزم npm، وبقي سائرُها، ويأتي في طلبٍ لاحق، وقبله لا تقول صفحةٌ إنّ هذه كلُّ الاتّصالات. ونسخةُ الويب خارجَ هذا الملفّ: تُقاس وحدَها. ‏`every_connection`: ما يكشفه كلُّ اتّصالٍ لمن يستقبله. ‏`connections`: اتّصالاتٌ يجريها التطبيقُ نفسُه (لا رابطٌ يُسلَّم للمتصفّح): ‏`automatic` دون سؤال، و`after_consent` بعد إذنٍ صريحٍ أوّلَ مرّة، و`on_request` حين يطلب المستخدمُ ما يحتاجها (بحثٌ، تثبيت)، أو ميزةٌ يطفئها محرابٌ افتراضًا فلا تقع إلّا إن شغّلها المستخدم (و`off` فيها اختياريٌّ يسمّي ما يطفئها من جديد). وحقولُ الاتّصال: ‏`id` فريد؛ و`what` و`when` و`operator` نصٌّ عربيٌّ يُعرَض للمستخدم كما هو؛ و`platforms` من win وmac وlinux ولا تفرغ؛ و`origins` أصولٌ ‎`https://مضيف`‎ بلا مسار، يُقابَل بها أصلُ كلِّ عنوانٍ في `source.product`؛ و`redirects` أصولٌ بصيغة `origins` نفسِها يحوِّل إليها الأصلُ (لا مفتاحَ لها؛ سيقيسها اختبارُ الشبكة الحيّ، واليومَ تُفحص صيغتُها وحدها)؛ و`policies` روابطُ سياسات الخصوصيّة لمن يستقبل الاتّصال؛ و`source.product` أنماطُ مفاتيح product.json أو `source.extension` ملفّاتُ امتدادٍ تتّصل بنفسها، أو `source.setting` إعداداتُ ميزةٍ من المنبع تتّصل بلا عنوانٍ في product.json ولا ملفٍّ عندنا (ومعها `inherited: true`؛ ولا يفحص حارسٌ وجودَ الإعداد إلّا لـts-types ‏(`_type_acquisition_default`) وnpm-package-info ‏(`_npm_online_default`)، وغيرُه في طلبٍ لاحق)؛ و`off` إلزاميٌّ لـautomatic وafter_consent، واحدٌ من ثلاثة: ‏`{setting, value}` إعدادٌ وقيمتُه التي توقفه، أو `{answer}` الجوابُ الذي يرفضه، أو `{action}` فعلٌ يفعله المستخدم؛ و`gap` اختياريٌّ: ما يقع خارجَ صنف الاتّصال، أو لا توقفه طريقةُ الإيقاف أو لا تُرجعه، نصٌّ للمستخدم ولا يفحصه حارس. ‏`not_connections`: عناوينُ في product.json لا يتّصل بها التطبيقُ من تلقاء نفسه (رابطٌ يفتحه المستخدمُ في متصفّحه، أو قائمةُ ثقة، أو عنوانٌ يُقرأ وقتَ البناء)، ولكلٍّ `why`. ‏`product`: مسارُ المفتاح في product.json (‏`a.b`، و`[*]` لكلّ عنصرٍ في قائمة)، و`inherited: true` (داخلَ `source` في الاتّصال، وبجانب `product` في not_connections) لمفتاحٍ يرثه البناءُ من المنبع ولا نكتبه في product-overrides (يحرسه L2 على المشحون، لا L0). وعنوانُ المشروع برمزه من urls.json لا حرفيًّا [URL-01].",
+  "_comment": "[NET-02] اتّصالاتُ محرابِ المكتب الشبكيّة التي تأتي عناوينُها من product.json أو من امتداداتنا: متى تقع، وإلى أين، وكيف تُوقَف — مصدرٌ واحدٌ يقرؤه اختبارُ الشبكة الحيّ (‏tests/runtime/network.live.mjs، على حزمةٍ مبنيّةٍ لويندوز: يدويًّا، وفي CI على بناء ويندوز x64 بسيناريوهَي default وoff؛ وأنّ `off.setting` يتحكّم في اتّصاله وحدَه والبقيّةُ مطفأة يقيسه سيناريو solo يدويًّا) [NET-PROBE]، وتقرؤه صفحةُ الخصوصيّة على الموقع (‏site/sitegen/privacy.py ⇐ ‎/privacy/‎)، وصفحةُ الخصوصيّة في مثبِّت ويندوز (‏build/patch_installer_privacy.py) [INS-PRIV]. وكلُّ إعدادٍ موسومٍ usesOnlineServices في ملفّات `ONLINE_SETTINGS` (‏patches/manifest.py) من شجرة VSCodium التي تُبنى محسوبٌ (‏`_online_settings_accounted`): يسمّيه اتّصالٌ هنا، أو يذكره `_ACCOUNTED` في tests/static/lint_checks/network_json.py بسببِ أنّه لا يتّصل في محراب أو يعدّل اتّصالًا هنا؛ ويقيس L0 كذلك أنّ الافتراضَ المشحون (قشرةُ محراب إن قبلها VS Code، وإلّا المنبع) يطابق الصنف (‏on_request مطفأٌ، وautomatic يقع بلا سؤال). وملفٌّ جديدٌ يحمل الوسم (في VS Code النقيّ، أو تُدخله رقعةٌ من VSCodium أو منّا) يمسكه L0 في CI من جرد اللقطة (‏tests/apply/snapshot/online_tags.json)، ويقيس L1 بمنبعٍ محضَّر أنّ الجردَ حديث. وما لا يحمل الوسمَ من شيفرة المنبع لا يراه هذا الحساب، فلا تقول صفحةٌ إنّ هذه كلُّ الاتّصالات: الاختبارُ الحيّ يقيس ما تفعله سيناريوهاتُه، لا كلَّ طريقٍ في الشيفرة. ونسخةُ الويب خارجَ هذا الملفّ: تُقاس وحدَها. ‏`every_connection`: ما يكشفه كلُّ اتّصالٍ لمن يستقبله. ‏`connections`: اتّصالاتٌ يجريها التطبيقُ نفسُه (لا رابطٌ يُسلَّم للمتصفّح): ‏`automatic` دون سؤال، و`after_consent` بعد إذنٍ صريحٍ أوّلَ مرّة، و`on_request` حين يطلب المستخدمُ ما يحتاجها (بحثٌ، تثبيت)، أو ميزةٌ مطفأةٌ افتراضًا في محراب فلا تقع إلّا إن شغّلها المستخدم (و`off` فيها اختياريٌّ يسمّي ما يطفئها من جديد). وحقولُ الاتّصال: ‏`id` فريد؛ و`title` اسمُه القصيرُ عنوانًا في صفحة الخصوصيّة؛ و`what` و`when` و`operator` نصٌّ عربيٌّ يُعرَض للمستخدم كما هو؛ و`platforms` من win وmac وlinux ولا تفرغ؛ و`origins` أصولٌ ‎`https://مضيف`‎ بلا مسار، يُقابَل بها أصلُ كلِّ عنوانٍ في `source.product`؛ و`redirects` أصولٌ بصيغة `origins` نفسِها يحوِّل إليها الأصلُ (لا مفتاحَ لها؛ يقبلها اختبارُ الشبكة الحيّ أصلًا من أصول اتّصالها حيث يُقبل الاتّصال، ولا يشترط رؤيتَها؛ وL0 يفحص صيغتَها وحدها)؛ و`policies` روابطُ سياسات الخصوصيّة لمن يستقبل الاتّصال؛ و`source.product` أنماطُ مفاتيح product.json أو `source.extension` ملفّاتُ امتدادٍ تتّصل بنفسها، أو `source.setting` إعداداتُ ميزةٍ من المنبع تتّصل بلا عنوانٍ في product.json ولا ملفٍّ عندنا (ومعها `inherited: true`؛ وكلُّ إعدادٍ فيها موسومٌ usesOnlineServices في المنبع (في tags أو keywords)، يفحصه `_online_settings_accounted`)؛ و`off` إلزاميٌّ لـautomatic وafter_consent، واحدٌ من ثلاثة: ‏`{setting, value}` إعدادٌ وقيمتُه التي توقفه (ومعه اختياريًّا `measured_alone`: رقمُ البناء الذي ثبت عليه بسيناريو solo يدويًّا على ويندوز أنّ هذا الإعدادَ يقطع اتّصالَه والبقيّةُ مطفأة؛ وبه وحدَه تقول صفحةُ الخصوصيّة «قيس إيقافُه»)، أو `{answer}` الجوابُ الذي يرفضه، أو `{action}` فعلٌ يفعله المستخدم؛ و`gap` اختياريٌّ: ما يقع خارجَ صنف الاتّصال، أو لا توقفه طريقةُ الإيقاف أو لا تُرجعه، نصٌّ للمستخدم ولا يفحصه حارس. ‏`not_connections`: عناوينُ في product.json لا يتّصل بها التطبيقُ من تلقاء نفسه (رابطٌ يفتحه المستخدمُ في متصفّحه، أو قائمةُ ثقة، أو عنوانٌ يُقرأ وقتَ البناء)، ولكلٍّ `title` (اسمُه في صفحة الخصوصيّة) و`why`. ‏`product`: مسارُ المفتاح في product.json (‏`a.b`، و`[*]` لكلّ عنصرٍ في قائمة)، و`inherited: true` (داخلَ `source` في الاتّصال، وبجانب `product` في not_connections) لمفتاحٍ يرثه البناءُ من المنبع ولا نكتبه في product-overrides (يحرسه L2 على المشحون، لا L0). وعنوانُ المشروع برمزه من urls.json لا حرفيًّا [URL-01].",
   "every_connection": "كلُّ اتّصالٍ يكشف لمن يستقبله عنوانَ IP جهازك ورقمَ إصدار محراب.",
   "connections": [
     {
       "id": "extension-blocklist",
+      "title": "قائمةُ الامتدادات الخبيثة",
       "class": "automatic",
       "what": "تنزيلُ قائمة الامتدادات الخبيثة والمهجورة التي تنشرها مؤسّسة Eclipse، ليمنع محرابٌ تثبيتَها وينبّهك إن كان أحدُها مثبَّتًا.",
       "when": "عند التشغيل، وحين تبحث عن امتدادٍ أو تثبّته أو يفحص محرابٌ تحديثاتِ امتداداتك؛ مرّةً كلَّ خمس دقائقَ على الأكثر.",
       "platforms": ["win", "mac", "linux"],
       "origins": ["https://raw.githubusercontent.com"],
       "source": {"product": ["extensionsGallery.controlUrl"]},
-      "off": {"setting": "extensions.excludeUnsafes", "value": false},
+      "off": {"setting": "extensions.excludeUnsafes", "value": false, "measured_alone": "1.143.18412"},
       "operator": "GitHub (يستضيف قائمةَ مؤسّسة Eclipse)",
       "policies": ["https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"]
     },
     {
       "id": "extension-updates",
+      "title": "تحديثاتُ الامتدادات",
       "class": "automatic",
       "what": "سؤالُ Open VSX عن أحدث إصدارٍ لامتداداتك المثبَّتة، ويُرسَل فيه اسمُ كلٍّ منها؛ ثمّ تنزيلُ التحديث وتثبيتُه تلقائيًّا.",
       "when": "عند التشغيل ثمّ كلَّ اثنتي عشرةَ ساعة، إن كان عندك امتدادٌ ثبّتّه بنفسك.",
@@ -23,12 +25,13 @@
       "origins": ["https://open-vsx.org"],
       "redirects": ["https://openvsx.eclipsecontent.org"],
       "source": {"product": ["extensionsGallery.latestUrlTemplate"]},
-      "off": {"setting": "extensions.autoCheckUpdates", "value": false},
+      "off": {"setting": "extensions.autoCheckUpdates", "value": false, "measured_alone": "1.143.18412"},
       "operator": "مؤسّسة Eclipse (Open VSX)",
       "policies": ["https://www.eclipse.org/legal/privacy/"]
     },
     {
       "id": "app-update",
+      "title": "تحديثُ محراب",
       "class": "automatic",
       "what": "سؤالُ موقع محراب عن إصدارٍ أحدث، ويُرسَل فيه رقمُ إصدارك؛ ثمّ تنزيلُه وتثبيتُه من صفحة إصدارات محراب على GitHub إن وُجد.",
       "when": "بعد التشغيل بنصف دقيقة، ثمّ كلَّ ساعة.",
@@ -36,26 +39,28 @@
       "origins": ["@@site|origin@@", "@@repo|origin@@"],
       "redirects": ["https://release-assets.githubusercontent.com"],
       "source": {"product": ["updateUrl", "updateDownloadPrefix"]},
-      "off": {"setting": "update.mode", "value": "none"},
+      "off": {"setting": "update.mode", "value": "none", "measured_alone": "1.143.18412"},
       "operator": "محراب (موقعُه على Cloudflare) وGitHub (منه التنزيل، ويحوّله إلى خوادم ملفّاته)",
       "policies": ["https://www.cloudflare.com/privacypolicy/",
                    "https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"]
     },
     {
       "id": "release-notes",
+      "title": "ملاحظاتُ الإصدار",
       "class": "automatic",
       "what": "تنزيلُ ملاحظات الإصدار من موقع محراب لتُعرض في المحرّر.",
       "when": "أوّلَ تشغيلٍ بعد الانتقال إلى إصدارٍ رئيسيٍّ أو فرعيٍّ جديد، وحين تطلبها.",
       "platforms": ["win", "mac", "linux"],
       "origins": ["@@site|origin@@"],
       "source": {"product": ["releaseNotesBaseUrl"]},
-      "off": {"setting": "update.showReleaseNotes", "value": false},
-      "gap": "الإعدادُ يوقف فتحَها التلقائيَّ وحده؛ وطلبُها بنفسك يتّصل.",
+      "off": {"setting": "update.showReleaseNotes", "value": false, "measured_alone": "1.143.18412"},
+      "gap": "الإعدادُ يوقف فتحَها التلقائيَّ وحده؛ وطلبُها بنفسك يتّصل. وإن فعّلتَ ‎update.showPostInstallInfo‎ لم تُفتح تلقائيًّا، وطُلب بدلَها تلميحٌ من موقع Microsoft (‏post-install-info).",
       "operator": "محراب (موقعُه مستضافٌ على Cloudflare)",
       "policies": ["https://www.cloudflare.com/privacypolicy/"]
     },
     {
       "id": "release-notice",
+      "title": "إشعارُ الإصدار الجديد",
       "class": "after_consent",
       "what": "قراءةُ ملفّ الإصدارات على موقع محراب، ليخبرك إن صدر إصدارٌ أحدث.",
       "when": "مرّةً في اليوم على الأكثر بعد أن تأذن له، ويُسأل الإذنُ من التشغيل الثاني؛ وحين تطلب الفحصَ من لوحة الأوامر. وفي ويندوز يسكت إلّا أن تعطّل المحدِّثَ المدمج (‏update.mode = none).",
@@ -63,12 +68,13 @@
       "origins": ["@@site|origin@@"],
       "source": {"extension": ["extensions/mihrab-welcome/extension.js"]},
       "off": {"answer": "لا، شكرًا"},
-      "gap": "لا إعدادَ ولا أمرَ اليومَ يغيّر جوابك بعد أن تختاره، إذنًا كان أو رفضًا؛ وسيُضاف لاحقًا.",
+      "gap": "لا إعدادَ اليومَ يغيّر جوابك بعد أن تختاره؛ ومن رفض ثمّ طلب الفحصَ من لوحة الأوامر يُسأل من جديد. وسيُضاف إعدادٌ لاحقًا.",
       "operator": "محراب (موقعُه مستضافٌ على Cloudflare)",
       "policies": ["https://www.cloudflare.com/privacypolicy/"]
     },
     {
       "id": "github-account",
+      "title": "حسابُ GitHub (إن سجّلت دخولك)",
       "class": "automatic",
       "what": "سؤالُ GitHub عن حسابك، ويُرسَل فيه ما يثبت أنّه حسابُك؛ ليعرف محرابٌ اشتراكَك في Copilot وما يسمح به، وإعداداتِ مؤسّستك إن كنت عضوًا في إحداها، وقائمةَ الأدوات الخارجيّة التي تسمح بها لـCopilot.",
       "when": "عند كلّ تشغيلٍ ثمّ كلَّ ساعة، ما دمت مسجِّلًا دخولَك إلى GitHub في محراب لأيّ غرض.",
@@ -82,6 +88,7 @@
     },
     {
       "id": "json-schemas",
+      "title": "مخطّطاتُ JSON",
       "class": "automatic",
       "what": "تنزيلُ مخطّط ملفّ JSON الذي تفتحه، ليُكمل محرابٌ ما تكتبه فيه وينبّهك إلى أخطائه. ويُعرف من المخطّط المطلوب نوعُ الملفّ الذي تعمل عليه (‏package.json مثلًا)، لا محتواه.",
       "when": "حين تفتح ملفَّ إعداداتٍ معروفًا مثل package.json أو tsconfig.json أو composer.json، أو ملفًّا يذكر عنوانَ مخطّطه؛ ولا يقع في مجلّدٍ لم تثق به (الوضعُ المقيَّد). ومخطّطاتُ SchemaStore تُحفظ على جهازك فلا يُسأل عنها إلّا إن مضى يومان على آخر فحص؛ وغيرُها يُسأل عنه مرّةً في كلّ جلسةٍ تفتح فيها الملفّ.",
@@ -89,13 +96,14 @@
       "origins": ["https://www.schemastore.org", "https://json.schemastore.org", "https://raw.githubusercontent.com",
                   "https://getcomposer.org", "https://swc.rs", "https://typedoc.org"],
       "source": {"setting": ["json.schemaDownload.enable"], "inherited": true},
-      "off": {"setting": "json.schemaDownload.enable", "value": false},
+      "off": {"setting": "json.schemaDownload.enable", "value": false, "measured_alone": "1.143.18412"},
       "gap": "مخطّطٌ يعلنه امتدادٌ مثبَّتٌ لنوعٍ من الملفّات يُنزَّل من العنوان الذي يحدّده ذلك الامتداد بلا سؤال، أيًّا كان الموقع؛ والأصولُ هنا ما تعلنه امتداداتُ محراب المدمجة. وملفٌّ يذكر عنوانَ مخطّطه بنفسه (‏$schema) يُنزَّل المخطّطُ من ذلك العنوان، فيعرف صاحبُ الموقع أنّك فتحت ملفًّا يشير إليه: بلا سؤالٍ إن كان العنوانُ في قائمة النطاقات الموثوقة (‏json.schemaDownload.trustedDomains: فيها افتراضًا SchemaStore وjson-schema.org وspec.openapis.org وأجزاءٌ من raw.githubusercontent.com وdeveloper.microsoft.com، وschemastore.azurewebsites.net). وإن لم يكن فيها لا يُنزَّل، ويضع محرابٌ تنبيهًا في الملفّ تستطيع منه أن تثق بالنطاق. وسياسةُ GitHub المذكورة تخصّ SchemaStore وraw.githubusercontent.com وحدهما؛ ولغيرهما سياساتُ مواقعها.",
       "operator": "GitHub (يستضيف مخطّطاتِ مشروع SchemaStore التطوّعيّ)، ومواقعُ الأدوات التي تنشر مخطّطاتِها (‏Composer وSWC وTypeDoc)",
       "policies": ["https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"]
     },
     {
       "id": "npm-package-info",
+      "title": "معلوماتُ حزم npm",
       "class": "on_request",
       "what": "معلوماتُ حزم npm في ملفّ package.json: اقتراحُ أسماء الحزم وأرقامِ إصداراتها، ووصفُ الحزمة حين تمرّ عليها. ويُرسَل ما تكتبه من اسم الحزمة إلى سجلّ npm. وثمنُ إطفائه: لا يقترح محرابٌ أسماءَ الحزم ولا أرقامَ إصداراتها، ولا يصفها حين تمرّ عليها، ولا يذكر الإصدارَ المثبَّت.",
       "when": "مطفأٌ افتراضًا في محراب. فإن فعّلتَ ‎npm.fetchOnlinePackageInfo‎ وقع حين تكتب اسمَ حزمةٍ أو رقمَ إصدارها في dependencies (وdevDependencies وأخواتها) في package.json، أو تمرّ بالفأرة على اسم حزمة.",
@@ -109,6 +117,7 @@
     },
     {
       "id": "extension-gallery",
+      "title": "معرضُ الامتدادات",
       "class": "on_request",
       "what": "البحثُ عن الامتدادات في Open VSX وعرضُ صفحاتها وتنزيلُها.",
       "when": "حين تبحث عن امتدادٍ أو تفتح صفحتَه أو تثبّته.",
@@ -122,6 +131,7 @@
     },
     {
       "id": "copilot",
+      "title": "GitHub Copilot",
       "class": "on_request",
       "what": "الاتّصالُ بخدمات GitHub Copilot حين تستعملها: التسجيلُ في خطّته المجانيّة، وربطُ أدواتٍ خارجيّةٍ به. ويُرسَل إلى GitHub ما تُدخله في هذه الخطوات.",
       "when": "حين تسجّل في Copilot أو تربط به أداةً خارجيّة.",
@@ -133,6 +143,7 @@
     },
     {
       "id": "ts-types",
+      "title": "أنواعُ TypeScript",
       "class": "on_request",
       "what": "تنزيلُ ملفّات أنواع TypeScript (حزمِ ‎@types‎) للمكتبات التي يستوردها ملفُّ JavaScript، ليُكمل محرابٌ ما تكتبه بأسماء دوالّها. ويُعرف من الطلبات أسماءُ المكتبات التي يستوردها مشروعك. وثمنُ إطفائه إكمالٌ أضعفُ لمكتباتٍ لا تحمل أنواعَها.",
       "when": "مطفأٌ افتراضًا في محراب. فإن فعّلتَ ‎js/ts.tsserver.automaticTypeAcquisition.enabled‎ وقع تلقائيًّا كلّما فتحتَ ملفَّ JavaScript يستورد مكتبةً لا أنواعَ لها في مشروعك، إن كان npm مثبَّتًا على جهازك.",
@@ -144,21 +155,41 @@
       "gap": "لا يظهر المفتاحان في مرشّح ‎@tag:usesOnlineServices‎ في صفحة الإعدادات، فابحث عنهما باسمَيهما. والمفتاحُ القديم typescript.disableAutomaticTypeAcquisition = false يعيده كذلك ما لم تضبط أنت js/ts.tsserver.automaticTypeAcquisition.enabled. وإعداداتُ مساحة العمل في مشروعٍ وثقتَ به (‏.vscode/settings.json) تستطيع أن تعيده بأحد المفتاحين. وnpm يتّصل بالسجلّ الذي تضبطه في ‎.npmrc‎، وregistry.npmjs.org افتراضُه.",
       "operator": "npm (تملكه GitHub)",
       "policies": ["https://docs.npmjs.com/policies/privacy"]
+    },
+    {
+      "id": "post-install-info",
+      "title": "تلميحُ ما بعد التحديث",
+      "class": "on_request",
+      "what": "تلميحٌ في شريط العنوان بعد التحديث يعرض الجديدَ في الإصدار، يطلب نصَّه من موقع Visual Studio Code التابع لـMicrosoft، من ملفٍّ اسمُه رقمُ إصدار محراب، فيعرف الموقعُ إصدارَك. ولم يكن الموقعُ ينشر ملفًّا بهذا الاسم حين كُتب هذا، فلا يظهر شيء؛ وإن نشره فما يعرضه كتبته Microsoft عن VS Code لا عن محراب. وثمنُ تشغيله: لا تُفتح ملاحظاتُ إصدار محراب بعد التحديث.",
+      "when": "مطفأٌ افتراضًا. فإن فعّلتَ ‎update.showPostInstallInfo‎ وقع أوّلَ تشغيلٍ بعد الانتقال إلى إصدارٍ رئيسيٍّ أو فرعيٍّ جديد.",
+      "platforms": ["win", "mac", "linux"],
+      "origins": ["https://code.visualstudio.com"],
+      "source": {"setting": ["update.showPostInstallInfo"], "inherited": true},
+      "off": {"setting": "update.showPostInstallInfo", "value": false},
+      "gap": "الأمرُ «Developer: Show Update Info» في لوحة الأوامر يسألك عن نصٍّ يعرضه، فإن تركتَه فارغًا طلب الملفَّ نفسَه، أيًّا كان هذا الإعداد.",
+      "operator": "Microsoft",
+      "policies": ["https://privacy.microsoft.com/privacystatement"]
     }
   ],
   "not_connections": [
-    {"product": ["documentationUrl", "keyboardShortcutsUrlWin", "keyboardShortcutsUrlMac", "keyboardShortcutsUrlLinux",
+    {"title": "روابطُ المساعدة والتنزيل والرخصة والإبلاغ",
+     "product": ["documentationUrl", "keyboardShortcutsUrlWin", "keyboardShortcutsUrlMac", "keyboardShortcutsUrlLinux",
                  "downloadUrl", "releaseNotesUrl", "licenseUrl", "reportIssueUrl", "requestFeatureUrl"],
-     "why": "روابطُ تُفتح في متصفّحك حين تختار بندَها من القائمة."},
-    {"product": ["checksumFailMoreInfoUrl", "serverLicenseUrl"], "inherited": true,
+     "why": "تُفتح في متصفّحك حين تختار بندَها من القائمة."},
+    {"title": "صفحتا «التثبيتُ تالف» ورخصةِ الخادم من VS Code",
+     "product": ["checksumFailMoreInfoUrl", "serverLicenseUrl"], "inherited": true,
      "why": "روابطُ ورثها محرابٌ من VS Code، تُفتح في متصفّحك حين تختارها."},
-    {"product": ["defaultChatAgent.documentationUrl", "defaultChatAgent.managePlanUrl", "defaultChatAgent.optimizeUsageDocumentationUrl", "defaultChatAgent.privacyStatementUrl", "defaultChatAgent.publicCodeMatchesUrl", "defaultChatAgent.signUpUrl", "defaultChatAgent.skusDocumentationUrl", "defaultChatAgent.termsStatementUrl", "defaultChatAgent.upgradePlanUrl"], "inherited": true,
+    {"title": "صفحاتُ Copilot",
+     "product": ["defaultChatAgent.documentationUrl", "defaultChatAgent.managePlanUrl", "defaultChatAgent.optimizeUsageDocumentationUrl", "defaultChatAgent.privacyStatementUrl", "defaultChatAgent.publicCodeMatchesUrl", "defaultChatAgent.signUpUrl", "defaultChatAgent.skusDocumentationUrl", "defaultChatAgent.termsStatementUrl", "defaultChatAgent.upgradePlanUrl"], "inherited": true,
      "why": "صفحاتُ توثيق Copilot وشروطِه، تُفتح في متصفّحك حين تختارها."},
-    {"product": ["linkProtectionTrustedDomains[*]"],
+    {"title": "النطاقاتُ الموثوقة للروابط",
+     "product": ["linkProtectionTrustedDomains[*]"],
      "why": "قائمةُ نطاقاتٍ يفتح محرابٌ روابطَها بلا سؤال حين تنقرها، ولا يتّصل بها من تلقاء نفسه."},
-    {"product": ["builtInExtensions[*].repo"], "inherited": true,
+    {"title": "مستودعاتُ الامتدادات المدمجة",
+     "product": ["builtInExtensions[*].repo"], "inherited": true,
      "why": "يستعملها فريقُ محراب عند تجهيز النسخة؛ لا يتّصل بها التطبيقُ على جهازك."},
-    {"product": ["webviewContentExternalBaseUrlTemplate"], "inherited": true,
+    {"title": "قالبُ صفحات العرض في نسخة المتصفّح",
+     "product": ["webviewContentExternalBaseUrlTemplate"], "inherited": true,
      "why": "تستعمله نسخةُ المتصفّح وحدها؛ أمّا التطبيقُ على جهازك فيعرض صفحاتِه الداخليّة من ملفّاته."}
   ]
 }

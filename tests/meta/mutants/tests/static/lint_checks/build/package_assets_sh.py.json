@@ -1,0 +1,35 @@
+[
+  {
+    "id": "sign06-vscodium-bumped",
+    "guardFile": "tests/static/lint_checks/build/package_assets_sh.py",
+    "guard": "python tests/static/lint_patchers.py --require-upstream --module build.package_assets_sh",
+    "requires": ".upstream/build/windows/install_inno_update.sh",
+    "file": ".upstream/build/windows/install_inno_update.sh",
+    "old": "INNO_VERSION=\"0.26.1\"",
+    "new": "INNO_VERSION=\"0.26.2\"",
+    "expect": "VSCodium على inno_updater 0.26.2",
+    "why": "[SIGN-06] رفعت VSCodium نسختَها ونحن على القديمة: لا يُرى إلّا في سجلّ التغليف."
+  },
+  {
+    "id": "sign06-vscodium-renamed",
+    "guardFile": "tests/static/lint_checks/build/package_assets_sh.py",
+    "guard": "python tests/static/lint_patchers.py --require-upstream --module build.package_assets_sh",
+    "requires": ".upstream/build/windows/install_inno_update.sh",
+    "file": ".upstream/build/windows/install_inno_update.sh",
+    "old": "INNO_VERSION=\"0.26.1\"",
+    "new": "INNO_UPDATER_VERSION=\"0.26.1\"",
+    "expect": "بلا INNO_VERSION",
+    "why": "[SIGN-06] غيّرت VSCodium اسمَ المتغيّر: المقارنةُ لا تجد ما تقرؤه."
+  },
+  {
+    "id": "sign06-ours-behind",
+    "guardFile": "tests/static/lint_checks/build/package_assets_sh.py",
+    "guard": "python tests/static/lint_patchers.py --require-upstream --module build.package_assets_sh",
+    "requires": ".upstream/build/windows/install_inno_update.sh",
+    "file": "build/package_assets.sh",
+    "old": "INNO_UPDATER_VERSION=\"0.26.1\"",
+    "new": "INNO_UPDATER_VERSION=\"0.26.0\"",
+    "expect": "ونحن على 0.26.0",
+    "why": "[SIGN-06] رقمُنا تراجع عن رقم VSCodium."
+  }
+]

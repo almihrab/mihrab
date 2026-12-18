@@ -47,12 +47,12 @@ B = manifests.branding(ROOT)
 # المنصّةُ التي تُنتج بناءَ الويب المنشور — لا يوجد المجلّدُ فيصير `packaged=False`
 # فتُتخطّى **كلُّ** فحوص `@check` وتُحسَب نجاحًا. أي أنّ خمسةً وسبعين حارسًا يصمتون
 # على المنصّة التي يهمّ فيها أن يتكلّموا. والاصطلاحُ يطابق `build/build.sh`.
-def overlay_update(mj, wset, clear):
+def overlay_update(mj, wset, clear, win_os):
     """‏[GP-04] لونُ طبقة أزرار النظام في كلّ تحديث (‏setTitleBarOverlay على النافذة نفسِها): شفّافٌ إن كانت النافذةُ في مجموعة
     الزجاج ‏`wset`، أو ‏`isWindows` وليست في مجموعة الوكلاء. ‏mihrabClearOverlay تبقى باسمها أو تُدمَج في موضعها (بقوسين أو بلا) —
-    فيُقبل الثلاثةُ ويُقاس جسمُها. ⇒ ‏(اللون الشفّاف، اسمُ مجموعة الوكلاء) أو ‏None. ويُقبل أيُّ معرّفٍ موضعَ ‏isWindows (حدّ)."""
+    فيُقبل الثلاثةُ ويُقاس جسمُها. ⇒ ‏(اللون الشفّاف، اسمُ مجموعة الوكلاء) أو ‏None. و‏`win_os` اسمُ ‏isWindows في الحزمة."""
     def body(w):
-        return re.escape(wset) + r'\.has\(' + w + r'\)\|\|[\w$]+&&!([\w$]+)\.has\(' + w + r'\)'
+        return re.escape(wset) + r'\.has\(' + w + r'\)\|\|' + re.escape(win_os) + r'&&!([\w$]+)\.has\(' + w + r'\)'
     head = r'(?<![\w$])([\w$]+)\.setTitleBarOverlay\(\{color:'
     tail = r'\?(' + clear + r'):'
     m = re.search(head + r'([\w$]+)\(\1\)' + tail, mj)
@@ -160,6 +160,7 @@ BUNDLE_MARKERS = [
     # والحشوةُ المنطقيّة شاهدٌ ثانٍ مستقلّ: بدونها يبقى نصفُ العطب (اتّجاهٌ صحيحٌ وفجوةٌ
     # في الجهة الخطأ) بينما يخضرّ المِجَسُّ الأوّل — وهو عينُ النجاح الكاذب.
     ("ترحيب: فجوةُ لوح الجولة منطقيّةٌ لا فيزيائيّة", JS, "padding-inline-end: 32px", 1),
+    ("ترحيب: رأسُ جدول الجولة وشريطُ اقتباسها من بداية السطر", JS, "border-inline-start-width: 5px", 1),
     # إسقاط جولات المنبع التعريفيّة. **مِجَسٌّ على المعرّف وحده يُخدَع**: 'Setup' وأخواتها
     # موجودة في الحزمة قبل الرُقعة وبعدها (تعريف الجولات باقٍ — رشّحناه عند التسجيل لا
     # حذفناه). و**اسم المتغيّر لا يصلح** أيضًا: المُصغِّر يُعيد تسمية المحلّيّات. فنطابق
@@ -187,6 +188,9 @@ BUNDLE_MARKERS = [
     ("معجم الإعدادات: عزل الاتّجاه FSI", JS, "\\u2068", 1),
     ("معجم الإعدادات: صنفُ العزل مهروبٌ في التعبير النمطيّ", JS,
      "\\u2066-\\u2069", 1),
+    # ‏[RTL-8] رقعةُ 039: القوسان حول تسمية الاختصار، وصنفُ نزعهما قبل المقارنة. بلا الأوّل ينقلب الاختصارُ في التلميح.
+    ("تسميةُ الاختصار معزولةٌ من اليسار (039)", JS, "`\\u2066${", 1),
+    ("نزعُ عزل الاختصار قبل المقارنة (039)", JS, "[\\u2066\\u2069]", 1),
     # القاعدة 35: عزلٌ **لا** plaintext على سطحَي العنوان. المِجَسّ على القاعدة المدمَجة
     # كما يُخرِجها المُصغِّر (قِسناه على الحزمة)، لا على المصدر: esbuild يدمج المحدِّدات
     # المتجاورة. ويشمل `unicode-bidi:isolate` عمدًا — لو ارتدّت إلى plaintext لانقلب
@@ -357,6 +361,47 @@ BUNDLE_MARKERS = [
     # يبقى لو أسقط مصغِّرٌ التصريحَ أو بدّله.
     ("CSS49: شبكةُ منتقي الأيقونات من اليمين [RTL-4]", CSS,
      "[dir=rtl] .icon-select-box>.icon-select-box-container .icon-select-icons-container{unicode-bidi:normal}", 1),
+    # القسمان 51 و52 [RTL-6]: أيقوناتُ حقلَي البحث وسهمُ قوائم الإعدادات في آخرها.
+    ("CSS51: أيقوناتُ بحث الإضافات في آخر الحقل [RTL-6]", CSS,
+     "html[dir=rtl] .monaco-workbench .extensions-viewlet>.header>.extensions-search-container>.extensions-search-actions-container{right:auto;left:0}", 1),
+    ("CSS51: أيقوناتُ بحث الإعدادات في آخر الحقل [RTL-6]", CSS,
+     "html[dir=rtl] .monaco-workbench .settings-editor>.settings-header>.search-container>.search-container-widgets{right:auto;left:0;", 1),
+    ("CSS51: عددُ نتائج بحث الإعدادات مفصولٌ عن أيقوناته [RTL-6]", CSS,
+     "html[dir=rtl] .monaco-workbench .settings-editor>.settings-header>.search-container>.search-container-widgets>.settings-count-widget{margin-right:0;margin-left:3px}", 1),
+    ("CSS52: سهمُ قوائم الإعدادات في آخرها [RTL-6]", CSS,
+     "html[dir=rtl] .monaco-workbench .settings-editor>.settings-body .select-container:after{right:auto;left:4px}", 1),
+    # رقعةُ 040 [RTL-7]: عرضُ شريط التمرير المخفيّ نقطةٌ في حقول البحث، فلا فراغَ قبل ما يُكتب، والمؤشّرُ ظاهر.
+    ("حقلُ البحث بلا حشوة شريط التمرير (040) [RTL-7]", JS, '{vertical:"hidden",verticalScrollbarSize:1}', 1),
+    # رقعةُ 041 [RTL-10]: تلميحا الملفّ الفارغ ونافذةِ REPL فراغُهما عن المؤشّر منطقيّ (حرفيّةٌ يبقيها المصغِّر، ولا يكتبها المنبع:
+    # عُدَّت 0؛ فاثنتان من الرقعة). وجهةُ EXACT في contentWidgets.ts بلا حرفيّة: يشهد لها انطباقُ الرقعة في L1 وصورةُ رحلة الملفّ الجديد.
+    ("تلميحا الملفّ الفارغ وREPL بفراغٍ منطقيّ (041) [RTL-10]", JS, 'paddingInlineStart="4px"', 2),
+    # رقعةُ 042 [RTL-11]: عرضُ تلميح الطرفيّة لا يعدّ الخانةَ التي تلي المؤشّر. أسماءُ xterm عامّةٌ لا يغيّرها المصغِّر، والمنبعُ يكتب
+    # `cursorX+1` لا `cursorX-1)/` (عُدَّت 0).
+    ("عرضُ تلميح الطرفيّة بلا خانة المؤشّر (042) [RTL-11]", JS, ".buffer.active.cursorX-1)/", 1),
+    # رقعةُ 043 [QI-01]: مربّعُ البحث يفرّغ تلميحَ عبارته. ‏`inputBox` و`setTooltip` عامّان لا يغيّرهما المصغِّر، والمنبعُ لا يكتب
+    # `setTooltip('')` في أيّ موضع.
+    ("مربّعُ البحث بلا تلميحٍ يكرّر عبارتَه (043) [QI-01]", JS, '.inputBox.setTooltip("")', 1),
+    # القسم 53 [RTL-7]: قيمُ قوائم الإعدادات والشيفرةُ في وصفها باتّجاه محتواها.
+    ("CSS53: قيمُ قوائم الإعدادات باتّجاه محتواها [RTL-7]", CSS,
+     "html[dir=rtl] .monaco-workbench .settings-editor .setting-item-list .setting-list-object-row:not(.setting-item-bool)>.setting-list-object-value{unicode-bidi:plaintext;text-align:right}", 1),
+    ("CSS53: الشيفرةُ في وصف الإعداد باتّجاه محتواها [RTL-7]", CSS,
+     "html[dir=rtl] .monaco-workbench .select-box-description-markdown code{unicode-bidi:plaintext}", 1),
+    # القسم 54 [RTL-9]: إغلاقُ الحوار في آخره لا فوق أيقونته، وحشوةُ رسالته معكوسة.
+    ("CSS54: إغلاقُ الحوار في آخره [RTL-9]", CSS,
+     "html[dir=rtl] .modern-ui-notifications-dialogs .monaco-dialog-box .dialog-toolbar-row{right:auto;left:var(--vscode-spacing-size80)}", 1),
+    ("CSS54: حشوةُ رسالة الحوار معكوسة [RTL-9]", CSS,
+     "html[dir=rtl] .modern-ui-notifications-dialogs .monaco-dialog-box:not(.align-vertical) .dialog-message-row .dialog-message-container"
+     "{padding-left:var(--vscode-spacing-size200);padding-right:var(--vscode-spacing-size80)}", 1),
+    ("CSS54: فراغُ خانة الحوار بينها وبين عبارتها [RTL-9]", CSS,
+     "html[dir=rtl] .monaco-dialog-box .dialog-message-row .dialog-message-container .dialog-checkbox-row>.monaco-custom-toggle.monaco-checkbox"
+     "{margin-right:0;margin-left:9px}", 1),
+    ("CSS54: أزرارُ الحوار تحجز جهةَ الأيقونة يمينًا [RTL-9]", CSS,
+     "html[dir=rtl] .monaco-dialog-box:not(.align-vertical)>.dialog-buttons-row>.dialog-buttons{margin-left:0;margin-right:67px}", 1),
+    # القسم 55 [RTL-12]: عنوانُ بطاقة الجولة يلتفّ ولا يُقصّ من وسطه.
+    ("CSS55: عنوانُ بطاقة الجولة يلتفّ [RTL-12]", CSS,
+     ".monaco-workbench[dir=rtl] .part.editor>.content .gettingStartedContainer .gettingStartedSlideCategories .category-title"
+     "{white-space:normal;text-overflow:clip;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;"
+     "-webkit-line-clamp:3;line-clamp:3}", 1),
     # إشاراتُ المرور على ماك [MAC-01]: الجهةُ من getTextInfo (لا يذكرها المنبعُ في القشرة)، وإزاحةُ شريط الأدوات معكوسة.
     ("جهةُ إشارات المرور من getTextInfo [MAC-01]", JS, ".getTextInfo?.()", 1),
     ("CSS50: شريطُ الأدوات داخل النافذة على ماك [MAC-01]", CSS,
@@ -857,6 +902,53 @@ def _tree_installer_license():
     with open(rtf, encoding="ascii") as f:
         assert f.read() == lic.rtf(lic.license_text(ROOT)), name + " في الشجرة ليس licensing.rtf() — كُتب من مصدرٍ آخر؟"
     print("  ↳ " + name + ": الجملةُ العربيّةُ ثمّ LICENSE، لكلّ لغات المعالج")
+
+
+def _privacy_module():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("_patch_installer_privacy",
+                                                  os.path.join(ROOT, "build", "patch_installer_privacy.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _iss_privacy_errors(iss, page, priv):
+    """أسبابُ رفض شجرةٍ بعد الحقن: ‏`code.iss` نصًّا، والصفحةُ نصًّا (أو None إن غابت). يختبرها
+    ‏`tests/static/test_installer_privacy.py` على اللقطة المرقَّعة والخام وصفحةٍ قديمة."""
+    errs = []
+    line = "InfoBeforeFile={#RepoDir}\\" + priv.RTF_NAME
+    if not (priv.MARK in iss and iss.count("InfoBeforeFile") == 1 and line in iss):
+        errs.append("build/win32/code.iss لا يعرض " + priv.RTF_NAME + " — رقعةُ الخصوصيّة لم تُطبَّق؟ (‏build/patch_installer_privacy.py)")
+    if page is None:
+        errs.append("لا " + priv.RTF_NAME + " في الشجرة")
+    elif page != priv.rtf(priv.network.load()):
+        errs.append(priv.RTF_NAME + " في الشجرة ليس rtf() من network.json الحاضر — كُتب قبل تعديله أو من مصدرٍ آخر؟")
+    return errs
+
+
+@check("الخصوصيّة: صفحةُ «معلومات» في مثبِّت ويندوز بعد الحقن = ‏rtf() من network.json، و‏code.iss يعرضها [INS-PRIV]")
+def _tree_installer_privacy():
+    """‏`build/patch_installer_privacy.py` يكتب الصفحةَ ويضيف `InfoBeforeFile`. هنا تُقاس الشجرةُ التي يغلّفها ISCC:
+    صفحةٌ قديمةٌ أو من مصدرٍ آخر تعني أنّ المثبِّتَ يقول عن الشبكة غيرَ ما يقوله network.json."""
+    iss_path = os.path.join(_TREE_ROOT, "build", "win32", "code.iss")
+    why = ("MIHRAB_DIST_ROOT بلا MIHRAB_TREE_ROOT: الشجرةُ المحلّيّة ليست شجرةَ هذه الحزمة" if TREE_FOREIGN else
+           f"لا شجرةَ vscode بعد الحقن ({iss_path})" if not os.path.isfile(iss_path) else None)
+    if why:
+        assert not TREE_REQUIRED, why + " — والشجرةُ مطلوبة (‏MIHRAB_REQUIRE_TREE=1)"
+        raise _Skip(why + " — تُقاس في وظائف البناء (‏MIHRAB_REQUIRE_TREE=1 يجعل غيابَها فشلًا)")
+    priv = _privacy_module()
+    with open(iss_path, encoding="utf-8") as f:
+        iss = f.read()
+    rtf = os.path.join(_TREE_ROOT, priv.RTF_NAME)
+    page = None
+    if os.path.isfile(rtf):
+        with open(rtf, encoding="ascii") as f:
+            page = f.read()
+    errs = _iss_privacy_errors(iss, page, priv)
+    assert not errs, " · ".join(errs)
+    print("  ↳ " + priv.RTF_NAME + ": %d اتّصالًا بما يوقفه، بعد صفحة الترخيص"
+          % sum(1 for k, _ in priv.summary(priv.network.load()) if k == "item"))
 
 
 @check("هوية بصريّة: أيقونةُ حزمة RPM في شجرة vscode بعد الحقن = مصدرُ محراب (بايتيًّا)")
@@ -1809,43 +1901,58 @@ def _activitybar_card_and_menus_shipped():
                      css_sq), "صفوفُ ‏.action-widget بلا زاوية بند القائمة في الورقة المشحونة"
 
 
-@check("[AC-05] نافذةٌ يُرى ما خلفها: الرقعةُ في العمليّة الرئيسة، والافتراضُ في الشيفرة، وكتلةُ القشرة في الورقة — في الحزمة")
-def _window_backdrop_shipped():
-    """ما يجعل النافذةَ شفّافةً (‏build/patch_window_backdrop.py) وصل إلى الحزمة بالمحتوى — والأسماءُ تتغيّر كلَّ بناء:
-    - العمليّةُ الرئيسة (‏out/mainImpl.js): الإعدادُ يُقرأ، والنافذةُ تُنشأ ‏transparent (‏clear) أو بمادّة ‏acrylic (‏blur) بلونٍ
-      شفّاف، و‏updateBackgroundColor يتخطّاها فلا يعيدها مُصمَتة، والصفحةُ تُعلَم بـ‏--mihrab-window-backdrop بعد كلّ تحميل،
-      وحالُ الشاشة الكاملة لـ‏clear محفوظة، وافتراضُ ‏window.systemColorTheme ‏auto على ويندوز وحده، وطبقةُ أزرار النظام
-      شفّافةٌ عند الإنشاء وفي كلّ تحديث.
-    - الشيفرةُ (‏workbench): افتراضُ ‏window.systemColorTheme كذلك، وتغييرُ النوع يسأل إعادةَ التشغيل (وإلّا خالفت الواجهةُ العمليّةَ الرئيسة).
-    - الورقة: كتلةُ ‏@container style() بالنوعين، والقشرةُ بكثافتها، والبطاقاتُ بأرضيّتها.
-    الصحّةُ والتباينُ يحرسهما L0 (‏_glass_window_backdrop)، والنافذةُ الحيّة L3."""
-    main = _bundle_pair(("mainImpl.js",))
-    assert os.path.isfile(main), f"لا شيفرةَ للعمليّة الرئيسة: {main}"
-    mj = open(main, encoding="utf-8", errors="replace").read()
+def backdrop_main(mj):
+    """‏[AC-05، MAC-02] فحوصُ العمليّة الرئيسة على نصّ الحزمة ‏`mj`: دالّةٌ وحدَها كي يشغّلها L0 على عيّنةٍ صحيحةٍ وعيّناتٍ معطوبة
+    (‏_backdrop_l2_table) قبل أيّ بناء."""
     near = lambda needle, span=160: [mj[max(0, i - span):i + span] for i in [m.start() for m in re.finditer(re.escape(needle), mj)]]
     show = lambda needle: " ¦ ".join(near(needle)[:2]) or "لا أثر"
     # الأسماءُ يغيّرها المُصغِّرُ كلَّ بناء، فتُلتقط ويُشترط بها ما بعدها: الدالّةُ نفسُها تُستدعى، والمجموعةُ نفسُها تُسأل
     # (مراجعةُ الاختبارات: كانت التعابيرُ تشترط الوجودَ وحده فنجت عشرُ طفراتٍ دلاليّة).
-    fn = re.findall(r'function ([\w$]+)\(([\w$]+)\)\{if\(![\w$]+\|\|[\w$]+\(\2\)\)return;let ([\w$]+)=\2\.getValue\("mihrab\.appearance\.windowBackdrop"\);'
-                    r'if\(\3!=="none"\)return \3==="clear"\?"clear":[^;]{0,40}?\.split\("\."\)\[2\]\)?>=22621\?"blur":void 0\}', mj)
-    assert len(fn) == 1, ("‏mihrabWindowBackdrop في الحزمة ليست: خارجَ ويندوز وبشريطٍ أصليّ لا شيء، و‏none مُصمَتة، و‏clear بطلبه، "
-                          "وما سواهما ‏blur بشرط ‎22621‎: " + show("mihrab.appearance.windowBackdrop"))
-    pick = fn[0][0]
+    fn = re.findall(r'function ([\w$]+)\(([\w$]+)\)\{if\((?:!\(([\w$]+)\|\|([\w$]+)\)|!([\w$]+)&&!([\w$]+))\|\|[\w$]+\(\2\)\)return;let ([\w$]+)=\2\.getValue\("mihrab\.appearance\.windowBackdrop"\);'
+                    r'if\(\7!=="none"\)return \7==="clear"\?"clear":(?:\4|\6)\|\|[^;]{0,40}?\.split\("\."\)\[2\]\)?>=22621\?"blur":void 0\}', mj)
+    assert len(fn) == 1, ("‏mihrabWindowBackdrop في الحزمة ليست: خارجَ ويندوز وماك وبشريطٍ أصليّ لا شيء، و‏none مُصمَتة، و‏clear بطلبه، "
+                          "وما سواهما ‏blur بشرط ‎22621‎ على ويندوز: " + show("mihrab.appearance.windowBackdrop"))
+    pick, win_os, mac_os = fn[0][0], fn[0][2] or fn[0][4], fn[0][3] or fn[0][5]  # اسما isWindows وisMacintosh في الحزمة
+    # والاسمان هما حقًّا لا بالموضع وحده: ‏sessions.ico لويندوز و‏setWindowButtonPosition لماك في شيفرة المنبع.
+    assert re.search(r'(?<![\w$])' + re.escape(win_os) + r'\?[^;]{0,80}"resources/win32/sessions\.ico"', mj) and re.search(
+        r'(?<![\w$!])' + re.escape(mac_os) + r'&&[^;]{0,80}\.setWindowButtonPosition\(', mj), (
+        f"الشرطان ({win_os}، {mac_os}) ليسا ويندوز وماك: " + show("sessions.ico") + " ¦ " + show("setWindowButtonPosition"))
     css_fn = re.findall(r'function ([\w$]+)\([\w$]+\)\{return`:root \{ --mihrab-window-backdrop: \$\{[\w$]+\}; \} '
                         r'html, body \{ background: transparent !important; \}`\}', mj)
     assert len(css_fn) == 1, "‏mihrabBackdropCss في الحزمة لا تُعلِم بالنوع أو تُبقي الصفحةَ مُصمَتة: " + show("--mihrab-window-backdrop")
-    make = re.search(r'([\w$]+)=![\w$]+\.isSessionsWindow&&([\w$]+)\.frame===!1\?' + re.escape(pick) + r'\([\w$]+\):void 0;'
-                     r'\1==="blur"\?\(\2\.backgroundMaterial="acrylic",\2\.backgroundColor="#00000000"\):'
-                     r'\1==="clear"&&\(\2\.transparent=!0,\2\.backgroundColor="#00000000"\)', mj)
-    assert make, "إنشاءُ النافذة: ليس ‏acrylic لـblur و‏transparent لـclear، للنافذة الرئيسة بشريطٍ مخصَّص: " + show('"acrylic"')
+    make = re.search(r'([\w$]+)=![\w$]+\.isSessionsWindow&&\(' + re.escape(mac_os) + r'\|\|([\w$]+)\.frame===!1\)\?' + re.escape(pick) + r'\([\w$]+\):void 0;'
+                     r'\1==="blur"\?' + re.escape(mac_os) + r'\?\2\.vibrancy="fullscreen-ui":\2\.backgroundMaterial="acrylic":'
+                     r'\1==="clear"&&\(\2\.transparent=!0\),\1&&!' + re.escape(mac_os) + r'&&\(\2\.backgroundColor="#00000000"\)', mj)
+    assert make, "إنشاءُ النافذة: ليس ‏acrylic (وعلى ماك ‏fullscreen-ui) لـblur و‏transparent لـclear، بلونٍ شفّافٍ على ويندوز وحده، للنافذة الرئيسة بشريطٍ مخصَّص: " + show('"acrylic"')
     mode = make.group(1)
-    reg = re.search(r'"code/didCreateCodeBrowserWindow"\),' + re.escape(mode) + r'\)\{let ([\w$]+)=this\._win;([\w$]+)\.add\(\1\)', mj)
+    reg = re.search(r'"code/didCreateCodeBrowserWindow"\),' + re.escape(mode) + r'\)\{let ([\w$]+)=this\._win;if\(([\w$]+)\.add\(\1\)', mj)
     assert reg, "النافذةُ الشفّافةُ لا تُضاف إلى mihrabBackdropWindows بعد إنشائها: " + show('"code/didCreateCodeBrowserWindow"')
     win, wset = reg.group(1), reg.group(2)
     tail = mj[reg.end():reg.end() + 600]
-    assert re.search(re.escape(win) + r'\.webContents\.on\("dom-ready",\(\)=>\{' + re.escape(win) + r'\.webContents\.insertCSS\('
-                     + re.escape(css_fn[0]) + r'\(' + re.escape(mode) + r'\)\)\}\)', tail), (
-        "الصفحةُ لا تُعلَم بـ--mihrab-window-backdrop بعد كلّ تحميل: " + tail[:300])
+    # متّصلةً بترتيبها [MAC-02]: حالُ الشاشة الكاملة لـ‏clear ومراقِباها داخل شرط ويندوز، والإعلامُ خارجه لكلّ نظام — وإلّا بقيت
+    # صفحةُ ماك مُصمَتةً، أو غلبت الحالُ المحاكاةُ حالَ ماك (مراجعةُ الاختبارات).
+    g, st = re.escape(win), r'this\.mihrabEmulatedFullScreen='
+    assert re.match(r',' + re.escape(mode) + r'==="clear"&&' + re.escape(win_os) + r'&&\(' + st + r'!1,'
+                    + g + r'\.on\("enter-full-screen",\(\)=>\{' + st + r'!0\}\),' + g + r'\.on\("leave-full-screen",\(\)=>\{' + st + r'!1\}\)\),'
+                    + g + r'\.webContents\.on\("dom-ready",\(\)=>\{' + g + r'\.webContents\.insertCSS\(' + re.escape(css_fn[0]) + r'\(' + re.escape(mode)
+                    + r'\)\)\}\),' + re.escape(mac_os) + r'\)\{', tail), (
+        "بعد تسجيل النافذة ليس: حالُ الشاشة الكاملة لـclear على ويندوز وحده، ثمّ --mihrab-window-backdrop بعد كلّ تحميلٍ لكلّ نظام: " + tail[:400])
+    # وعلى ماك: لونُ السمة مع كلّ تحميل (‏did-navigate: بدايةُ التنقّل تقع لنقرةٍ تُلغى أيضًا) وانهيار، ثمّ شفّافةٌ بعد جاهزيّة
+    # الواجهة وإطارَي رسم ما لم يقع تحميلٌ آخر (عدٌّ يزيد مع كلّ تحميل: ‏isReady تصدق لصفحةٍ مضت).
+    # ‏[MAC-03] وعند الانهيار في ‏blur تُنزَع المادّةُ قبل اللون — تغطّيه، فتظهر رسالتُه فوق زجاجٍ فارغ.
+    tail = mj[reg.end():reg.end() + 1400]
+    assert re.search(re.escape(mac_os) + r'\)\{let ([\w$]+)=([\w$]+)=>\{' + g + r'\.isDestroyed\(\)\|\|' + g + r'\.setBackgroundColor\(\2\)\},'
+                     r'([\w$]+)=0,([\w$]+)=\(\)=>\{\3\+\+,\1\(this\.themeMainService\.getBackgroundColor\(\)\)\};' + g + r'\.webContents\.on\("did-navigate",\4\),' + g
+                     + r'\.webContents\.on\("render-process-gone",\(\)=>\{' + re.escape(mode) + r'==="blur"&&!' + g + r'\.isDestroyed\(\)&&' + g
+                     + r'\.setVibrancy\(null\),\4\(\)\}\),this\._register\(this\.onDidSignalReady\(\(\)=>\{let ([\w$]+)=\3;' + g
+                     + r'\.webContents\.executeJavaScript\(' + re.escape('"new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(0))))"')
+                     + r'\)\.then\(\(\)=>\{\5===\3&&\1\("#00000000"\)\},\(\)=>\{\}\)\}\)\)\}\}', tail), (
+        "ماك: النافذةُ ليست بلون السمة حتّى تُرسم الواجهة ثمّ شفّافة، أو مادّةُ blur لا تُنزَع عند الانهيار قبل اللون: " + tail[:1100])
+    # ولا يُبطل ذلك سطرٌ آخر: لونُ نافذةٍ لا يُكتب إلّا هنا وفي ‏updateBackgroundColor (و‏_view متصفّحُ المنبع المدمج).
+    # العدُّ بالاسم وحده أيًّا كان ما قبله: ‏`this._win?.` و`wins()[0].` يكتبان اللونَ أيضًا (مراجعةُ الاختبارات).
+    colours, views = mj.count(".setBackgroundColor("), mj.count("._view.setBackgroundColor(")
+    assert colours == 3 and views == 1, (f"لونُ النافذة يُكتب في {colours - views} موضعًا لا موضعين (ومعها {views} للمتصفّح المدمج لا واحد) — "
+                                         "قد يُبطل أحدُها لونَ الإقلاع أو الزجاج: " + show(".setBackgroundColor("))
     assert re.search(r'updateBackgroundColor\([\w$]+,[\w$]+\)\{for\(let ([\w$]+) of [\w$]+\(\)\)if\(\1\.id===[\w$]+\)\{'
                      + re.escape(wset) + r'\.has\(\1\)\|\|\1\.setBackgroundColor\(', mj), (
         "‏updateBackgroundColor يعيد النافذةَ الشفّافةَ مُصمَتة: " + show("updateBackgroundColor("))
@@ -1858,12 +1965,17 @@ def _window_backdrop_shipped():
     nbw = re.compile(r'new (?:[\w$]+\.)?BrowserWindow\(').search(mj, make.end())
     end = nbw.start() if nbw else -1
     assert end > 0, "لا ‏new BrowserWindow بعد كتلة النوع: " + show('"acrylic"')
+    props = r'(?:backgroundColor|backgroundMaterial|vibrancy|transparent)(?![\w$])'
+    later = re.search(r'(?<![\w$])' + opts + r'\.' + props + r'=(?!=)|delete ' + opts + r'\.' + props + r'|Object\.assign\(' + opts + r',', mj[make.end():end])
+    # والمادّةُ لا تُغيَّر إلّا في نزعها عند الانهيار ‏[MAC-03].
+    assert not later and mj.count(".setVibrancy(") == 1 and ".setBackgroundMaterial(" not in mj, "خلفيّةُ النافذة تُغيَّر بعد كتلة النوع فتُلغيها: " + (
+        mj[make.end():end][:400] if later else show(".setVibrancy(") + " ¦ " + show(".setBackgroundMaterial("))
     born = re.search(r"(?<![\w$])" + re.escape(mode) + r'&&typeof ' + opts + r'\.titleBarOverlay=="object"(?:&&\(' + opts
                      + r'\.titleBarOverlay\.color=(' + clear + r')\)|\)\{?' + opts + r'\.titleBarOverlay\.color=(' + clear
                      + r')(?![\w$]))', mj[make.end():end])
     # في كلّ تحديث: على النافذة نفسِها التي تُرسَل إليها الطبقة — ‏[GP-04] بـmihrabClearOverlay (‏overlay_update).
     assert born, "أزرارُ النظام ليست شفّافةً عند الإنشاء — كتلةٌ داكنةٌ فوق الزجاج: " + mj[make.end():end][:400]
-    upd = overlay_update(mj, wset, clear)
+    upd = overlay_update(mj, wset, clear, win_os)
     assert upd, ("أزرارُ النظام ليست شفّافةً في كلّ تحديث (الزجاجُ، وويندوز ونافذةٌ ليست للوكلاء) — كتلةٌ مُصمَتة: "
                  + show("setTitleBarOverlay({color:"))
     assert sessions_registered(mj, upd[1]), (
@@ -1872,26 +1984,47 @@ def _window_backdrop_shipped():
         assert v.startswith('"') or re.search(r'(?<![\w$])' + re.escape(v) + r'="#[0-9A-Fa-f]{6}00"', mj), (
             f"لونُ طبقة أزرار النظام ({v}) ليس شفّافًا في الحزمة: " + show(v))
     # ‏clear: Electron يحاكي الشاشةَ الكاملةَ لنافذةٍ بلا إطار فيقول ‏isFullScreen() ‏false — فالحالُ تُبدَأ وتُحفَظ وتُقرأ منها.
-    fs = {"تُبدَأ لنافذة clear": re.escape(mode) + r'==="clear"&&\(this\.mihrabEmulatedFullScreen=!1',
-          "تُحفَظ من enter-full-screen": re.escape(win) + r'\.on\("enter-full-screen",\(\)=>\{this\.mihrabEmulatedFullScreen=!0\}\)',
-          "تُحفَظ من leave-full-screen": re.escape(win) + r'\.on\("leave-full-screen",\(\)=>\{this\.mihrabEmulatedFullScreen=!1\}\)',
-          "تُحفَظ عند طلبها": r'setFullScreen\(([\w$]+),[\w$]+\)\{typeof this\.mihrabEmulatedFullScreen=="boolean"&&\(this\.mihrabEmulatedFullScreen=\1\)',
+    fs = {"تُحفَظ عند طلبها": r'setFullScreen\(([\w$]+),[\w$]+\)\{typeof this\.mihrabEmulatedFullScreen=="boolean"&&\(this\.mihrabEmulatedFullScreen=\1\)',
           "تُقرأ منها": r'typeof this\.mihrabEmulatedFullScreen=="boolean"\)return this\.mihrabEmulatedFullScreen;'}
     missing = [k for k, pat in fs.items() if not re.search(pat, mj)]
     assert not missing, f"‏clear: حالُ الشاشة الكاملة لا {'، ولا '.join(missing)} — F11 يدخل ولا يخرج: " + show("mihrabEmulatedFullScreen")
-    assert re.search(r'"window\.systemColorTheme",[\w$]+\?"auto":"default"\)', mj), (
-        "افتراضُ window.systemColorTheme في العمليّة الرئيسة ليس auto على ويندوز وحده: " + show('"window.systemColorTheme"'))
+    assert re.search(r'"window\.systemColorTheme",(?:' + re.escape(win_os) + r'\|\|' + re.escape(mac_os) + r')\?"auto":"default"\)', mj), (
+        "افتراضُ window.systemColorTheme في العمليّة الرئيسة ليس auto على ويندوز وماك وحدهما: " + show('"window.systemColorTheme"'))
+
+
+def backdrop_workbench(wb):
+    """‏[AC-05، MAC-02] فحوصُ الواجهة على نصّ الحزمة ‏`wb` — يشغّلها L0 أيضًا."""
+    i = wb.find('"window.systemColorTheme":{')
+    seg = wb[i:wb.find("}", i)] if i >= 0 else ""
+    # ‏`included: !isLinux` في التعريف نفسِه يسمّي ‏isLinux في الحزمة: فلا يُقبل هو في الافتراض، ويُشترط هو في إعادة التشغيل.
+    lin = re.search(r'\bincluded:!([\w$]+)', seg)
+    dflt = re.search(r'\bdefault:([\w$]+)\|\|([\w$]+)\?"auto":"default"', seg)
+    assert lin and dflt and dflt.group(1) != dflt.group(2) and lin.group(1) not in dflt.groups(), (
+        "افتراضُ window.systemColorTheme في الواجهة ليس auto على ويندوز وماك وحدهما — يخالف العمليّةَ الرئيسة: " + (seg or "لا تعريف"))
+    # تغييرُ النوع يسأل أن يُعاد التشغيل (‏relauncher) على ويندوز وماك: في قائمة المراقَبة، ويُسأل عنه بافتراضه.
+    assert re.search(r'"window\.controlsStyle","mihrab\.appearance\.windowBackdrop"', wb) and re.search(
+        r'\(!' + re.escape(lin.group(1)) + r'&&this\.mihrabWindowBackdrop\.handleChange\(this\.configurationService\.getValue\("mihrab\.appearance\.windowBackdrop"\)\?\?"blur"\)', wb), (
+        "تغييرُ نوع النافذة لا يسأل إعادةَ التشغيل على ويندوز وماك: " + " ¦ ".join(
+            wb[max(0, m.start() - 120):m.start() + 160] for m in list(re.finditer(r"mihrab\.appearance\.windowBackdrop", wb))[:2]))
+
+
+@check("[AC-05] نافذةٌ يُرى ما خلفها: الرقعةُ في العمليّة الرئيسة، والافتراضُ في الشيفرة، وكتلةُ القشرة في الورقة — في الحزمة")
+def _window_backdrop_shipped():
+    """ما يجعل النافذةَ شفّافةً (‏build/patch_window_backdrop.py) وصل إلى الحزمة بالمحتوى — والأسماءُ تتغيّر كلَّ بناء:
+    - العمليّةُ الرئيسة (‏out/mainImpl.js): الإعدادُ يُقرأ، والنافذةُ تُنشأ ‏transparent (‏clear) أو بمادّة ‏acrylic (‏blur؛ وعلى ماك ‏fullscreen-ui) بلونٍ
+      شفّاف (وعلى ماك بلون السمة حتّى تُرسم الواجهة)، و‏updateBackgroundColor يتخطّاها فلا يعيدها مُصمَتة، والصفحةُ تُعلَم بـ‏--mihrab-window-backdrop بعد كلّ تحميل،
+      وحالُ الشاشة الكاملة لـ‏clear محفوظة، وافتراضُ ‏window.systemColorTheme ‏auto على ويندوز وماك، وطبقةُ أزرار النظام
+      شفّافةٌ عند الإنشاء وفي كلّ تحديث.
+    - الشيفرةُ (‏workbench): افتراضُ ‏window.systemColorTheme كذلك، وتغييرُ النوع يسأل إعادةَ التشغيل (وإلّا خالفت الواجهةُ العمليّةَ الرئيسة).
+    - الورقة: كتلةُ ‏@container style() بالنوعين، والقشرةُ بكثافتها، والبطاقاتُ بأرضيّتها.
+    الصحّةُ والتباينُ يحرسهما L0 (‏_glass_window_backdrop)، والنافذةُ الحيّة L3."""
+    main = _bundle_pair(("mainImpl.js",))
+    assert os.path.isfile(main), f"لا شيفرةَ للعمليّة الرئيسة: {main}"
+    mj = open(main, encoding="utf-8", errors="replace").read()
+    backdrop_main(mj)
     assert os.path.isfile(JS), f"لا شيفرةَ مجمَّعة: {JS}"
     wb = open(JS, encoding="utf-8", errors="replace").read()
-    i = wb.find('"window.systemColorTheme":{')
-    j = wb.find("}", i)
-    assert i >= 0 and re.search(r'\bdefault:[\w$]+\?"auto":"default"', wb[i:j]), (
-        "افتراضُ window.systemColorTheme في الواجهة ليس auto على ويندوز وحده — يخالف العمليّةَ الرئيسة: " + (wb[i:i + 400] if i >= 0 else "لا تعريف"))
-    # تغييرُ النوع يسأل أن يُعاد التشغيل (‏relauncher): في قائمة المراقَبة، ويُسأل عنه بافتراضه.
-    assert re.search(r'"window\.controlsStyle","mihrab\.appearance\.windowBackdrop"', wb) and re.search(
-        r'handleChange\(this\.configurationService\.getValue\("mihrab\.appearance\.windowBackdrop"\)\?\?"blur"\)', wb), (
-        "تغييرُ نوع النافذة لا يسأل إعادةَ التشغيل: " + " ¦ ".join(
-            wb[max(0, m.start() - 120):m.start() + 160] for m in list(re.finditer(r"mihrab\.appearance\.windowBackdrop", wb))[:2]))
+    backdrop_workbench(wb)
     css = open(CSS, encoding="utf-8", errors="replace").read()
     q = re.search(r"@container\s+style\(\s*--mihrab-window-backdrop:\s*clear\s*\)\s+or\s+style\(\s*--mihrab-window-backdrop:\s*blur\s*\)\s*\{", css)
     assert q, "كتلةُ النافذة الشفّافة (‏@container style) ليست في الورقة المشحونة: " + " ¦ ".join(
@@ -2127,8 +2260,8 @@ def _built_update_identity():
 def _built_network_keys():
     """
     ‏L0 يرى ما نكتبه في product-overrides وحدَه؛ والمشحونُ فيه أيضًا ما يرثه البناءُ من المنبع ولا نكتبه
-    (‏`defaultChatAgent.*`، و`webviewContentExternalBaseUrlTemplate`…). وصفحةُ الخصوصيّة ستقول للمستخدم ما
-    يتّصل به محراب من `network.json`: فمفتاحٌ يضيفه المنبعُ في تحديثٍ، أو عنوانٌ ينقله إلى مضيفٍ آخر، سيجعلها
+    (‏`defaultChatAgent.*`، و`webviewContentExternalBaseUrlTemplate`…). وصفحةُ الخصوصيّة تقول للمستخدم ما
+    يتّصل به محراب من `network.json`: فمفتاحٌ يضيفه المنبعُ في تحديثٍ، أو عنوانٌ ينقله إلى مضيفٍ آخر، يجعلها
     ناقصةً أو كاذبةً ولا يحمرّ شيءٌ غيرُ هذا. والقاعدةُ قاعدةُ L0 نفسُها (‏`build/lib/network.py`).
     """
     import network as N

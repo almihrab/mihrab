@@ -82,13 +82,15 @@ const startFull = (html) => JSON.parse(/const START = (\{[^\n]*\});/.exec(html)[
 const startOf = (html) => { const { look, locked, glassOff, windowLink, editor, target, accBlocked, accLeft, ...s } = startFull(html); return s; };
 
 test("[AC-02] صفحةُ الأداة: CSP صارمٌ بـnonce، ولا نصَّ برمجيٍّ بلا nonce، والتسمياتُ مهروبة", () => {
-  const html = P.buildPickerHtml({ hex: "#31A796", preset: null }, [{ id: "x", label: "<b>x</b>", dark: "#123456", light: "#654321" }]);
+  const html = P.buildPickerHtml({ hex: "#31A796", preset: null }, [{ id: "x", label: "<b>\"x\" & 'y'</b>", dark: "#123456", light: "#654321" }]);
   const csp = /content="(default-src 'none'[^"]+)"/.exec(html);
   assert.ok(csp, "لا سياسةَ أمان");
   assert.ok(!/unsafe-inline|unsafe-eval/.test(csp[1]), csp[1]);
   const nonce = /'nonce-([^']+)'/.exec(csp[1])[1];
   for (const tag of html.match(/<(script|style)\b[^>]*>/g)) assert.ok(tag.includes(`nonce="${nonce}"`), tag);
-  assert.ok(!html.includes("<b>x</b>"), "تسميةٌ غيرُ مهروبة");
+  assert.ok(!html.includes("<b>"), "تسميةٌ غيرُ مهروبة");
+  // والمحارفُ الخمسةُ كلُّها مهروبةٌ حرفًا — عيّنةُ ثراءٍ لكلّ نمطٍ في ‏esc (‏PF-02).
+  assert.ok(html.includes("&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39;&lt;/b&gt;"), "محرفٌ لم يُهرَب");
   assert.ok(!/<\/b>/.test(html.slice(html.indexOf("<script"))), "تسميةٌ تكسر النصَّ البرمجيّ");
   assert.match(html, /<html lang="ar" dir="rtl">/);
   // القطّارةُ مخفيّةٌ حتّى يثبت دعمُ المضيف لها — لا زرَّ لا يفعل شيئًا.
@@ -549,13 +551,12 @@ test("[AC-03/04] ما يضبطه إعدادُ مساحة العمل يُقفَل
   await tick();
 });
 
-test("[AC-03/04] الزجاجُ لا يُرسَم إلّا مع سِمتَي محراب والواجهةِ الحديثة، ورابطُ النافذة على ويندوز يفتح إعدادَها", async () => {
+test("[AC-03/04] الزجاجُ لا يُرسَم إلّا مع سِمتَي محراب والواجهةِ الحديثة، ورابطُ النافذة على ويندوز وماك يفتح إعدادَها", async () => {
   const on = fakeHost({ [ACCENT]: "lapis", "workbench.colorTheme": "محراب الفاتحة" });
   void A.pickCustom(on.vscode);
   await on.opened();
   const st = startFull(on.panel().webview.html);
   assert.ok(!("glassOff" in st), "سمةُ محراب والواجهةُ الحديثة: يُقال إنّ الزجاج لا يُرسَم");
-  assert.strictEqual(st.windowLink === true, process.platform === "win32");
   await on.panel().send({ type: "windowSetting" });
   assert.deepStrictEqual(on.commands, [["workbench.action.openSettings", "mihrab.appearance.windowBackdrop"]]);
   assert.strictEqual(on.panel().disposed, false, "الرابطُ أغلق الأداة");
@@ -568,6 +569,23 @@ test("[AC-03/04] الزجاجُ لا يُرسَم إلّا مع سِمتَي م�
     assert.strictEqual(startFull(off.panel().webview.html).glassOff, true, JSON.stringify(extra));
     off.panel().dispose();
     await tick();
+  }
+});
+
+test("[MAC-02] رابطُ شفافيّة النافذة على ويندوز وماك، لا على لينكس", async () => {
+  const real = Object.getOwnPropertyDescriptor(process, "platform");
+  for (const [platform, shown] of [["win32", true], ["darwin", true], ["linux", false]]) {
+    const h = fakeHost({ [ACCENT]: "lapis" });
+    try {
+      Object.defineProperty(process, "platform", { ...real, value: platform });
+      void A.pickCustom(h.vscode);
+      await h.opened();
+      assert.strictEqual(startFull(h.panel().webview.html).windowLink === true, shown, platform);
+    } finally {
+      Object.defineProperty(process, "platform", real);
+      h.panel()?.dispose();
+      await tick();
+    }
   }
 });
 

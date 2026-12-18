@@ -1,0 +1,1902 @@
+[
+  {
+    "id": "backdrop-any-window",
+    "file": "build/patch_window_backdrop.py",
+    "old": "!config.isSessionsWindow && (isMacintosh || options.frame === false) ? ",
+    "new": "",
+    "expect": "تُسأل للنافذة الرئيسة",
+    "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] نافذةُ الوكلاء وشريطُ العنوان الأصليّ يصيران شفّافين ولا ورقةَ تحمي قشرتَهما.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "backdrop-branch-swapped",
+    "file": "build/patch_window_backdrop.py",
+    "old": "if (mihrabBackdrop === 'blur') {",
+    "new": "if (mihrabBackdrop === 'clear') {",
+    "expect": "لـblur وtransparent لـclear",
+    "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] فرعا الإنشاء متبادلان: «صافية» بمادّة النظام و«مموَّهة» بلا شيء.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "backdrop-default-clear",
+    "file": "build/patch_window_backdrop.py",
+    "old": "\"\treturn isMacintosh || Number(release().split('.')[2]) >= 22621 ? 'blur' : undefined;\\n\"\n                \"}\\n\"",
+    "new": "\"\treturn 'clear';\\n\"\n                \"}\\n\"",
+    "expect": "وما سواهما (والغيابُ) زجاجُ النظام",
+    "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] غيابُ المفتاح «صافية» — نافذةٌ بلا إطارٍ يُسحَب لكلّ مستخدم.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "backdrop-dom-ready-removed",
+    "file": "build/patch_window_backdrop.py",
+    "old": "\"\t\t\t\twin.webContents.on('dom-ready', () => { void win.webContents.insertCSS(mihrabBackdropCss(mihrabBackdrop)); });\\n\"\n",
+    "new": "",
+    "expect": "تُعلَم الصفحةُ بعد كلّ تحميل",
+    "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] النافذةُ شفّافةٌ والصفحةُ لا تعلم — قشرةٌ مُصمَتةٌ في نافذةٍ بلا إطار.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "backdrop-fs-event-missing",
+    "file": "build/patch_window_backdrop.py",
+    "old": "\"\t\t\t\t\twin.on('enter-full-screen', () => { this.mihrabEmulatedFullScreen = true; });\\n\"\n",
+    "new": "",
+    "expect": "لا تُحفَظ من «enter-full-screen»",
+    "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] شاشةٌ كاملةٌ من غير F11 (فيديو في صفحة) لا تُحفَظ — فيحتاج F11 ضغطتين.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "backdrop-fullscreen-asks-electron",
+    "file": "build/patch_window_backdrop.py",
+    "old": "\"\t\t\treturn this.mihrabEmulatedFullScreen; // \" + MARK + \"\\n\"",
+    "new": "\"\t\t\t// \" + MARK + \"\\n\"",
+    "expect": "F11 يدخل ولا يخرج",
+    "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] حالُ الشاشة الكاملة تُسأل عن Electron — F11 في «صافية» يدخل ولا يخرج.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "backdrop-fullscreen-not-recorded",
+    "file": "build/patch_window_backdrop.py",
+    "old": "\"\t\t\tthis.mihrabEmulatedFullScreen = fullscreen; // \" + MARK + \"\\n\"",
+    "new": "\"\t\t\t// \" + MARK + \"\\n\"",
+    "expect": "F11 يدخل ولا يخرج",
+    "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] الحالُ لا تُحفَظ عند طلبها — تبقى ‏false فيطلب F11 الدخولَ أبدًا.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "backdrop-no-relaunch",
+    "file": "build/patch_window_backdrop.py",
+    "old": "                \"\\t\\t'mihrab.appearance.windowBackdrop', // \" + MARK + \"\\n\",\n",
+    "new": "                \"\",\n",
+    "expect": "لا يسأل إعادةَ التشغيل",
+    "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] تغييرُ النوع لا يسأل أن يُعاد التشغيل — يغيّره المستخدمُ فلا يرى شيئًا (مراجعةُ التجربة).",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "backdrop-not-registered",
+    "file": "build/patch_window_backdrop.py",
+    "old": "\"\t\t\t\tmihrabBackdropWindows.add(win);\\n\"\n",
+    "new": "",
+    "expect": "تُضاف النافذةُ إلى mihrabBackdropWindows",
+    "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] النافذةُ لا تُسجَّل فيعيدها حفظُ الألوان مُصمَتة — ونجا هذا من الحرّاس كلّها.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "backdrop-on-linux",
+    "file": "build/patch_window_backdrop.py",
+    "old": "if (!(isWindows || isMacintosh) || hasNativeTitlebar(",
+    "new": "if (hasNativeTitlebar(",
+    "expect": "خالف الجدولَ",
+    "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] النوعُ يُطلب على لينكس — نافذةٌ شفّافةٌ لا تعرفها ورقةٌ هناك.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "backdrop-overlay-after-create",
+    "file": "build/patch_window_backdrop.py",
+    "old": "                \"\t\t\t}\\n\"\n                \"\t\t\tif (mihrabBackdrop && typeof options.titleBarOverlay === 'object') {\\n\"\n                \"\t\t\t\toptions.titleBarOverlay.color = MIHRAB_CLEAR_OVERLAY; // \" + MARK + \": native window controls on the glass, from creation\\n\"\n                \"\t\t\t}\\n\",\n                1,\n            ),\n            (\n                \"\t\t\tthis._win = new electron.BrowserWindow(options);\\n\"\n                \"\t\t\tmark('code/didCreateCodeBrowserWindow');\\n\",\n                \"\t\t\tthis._win = new electron.BrowserWindow(options);\\n\"\n                \"\t\t\tmark('code/didCreateCodeBrowserWindow');\\n\"\n                \"\t\t\tif (mihrabBackdrop) {\\n\"\n                \"\t\t\t\tconst win = this._win;\\n\"\n                \"\t\t\t\tmihrabBackdropWindows.add(win);\\n\"\n                \"\t\t\t\tif (mihrabBackdrop === 'clear' && isWindows) {\\n\"\n                \"\t\t\t\t\tthis.mihrabEmulatedFullScreen = false;\\n\"\n                \"\t\t\t\t\t// وما يدخلها أو يخرجها من غير طريقنا (ملءُ الشاشة لفيديو في صفحة، أو النظام) يُحفَظ أيضًا.\\n\"\n                \"\t\t\t\t\twin.on('enter-full-screen', () => { this.mihrabEmulatedFullScreen = true; });\\n\"\n                \"\t\t\t\t\twin.on('leave-full-screen', () => { this.mihrabEmulatedFullScreen = false; });\\n\"\n                \"\t\t\t\t}\\n\"\n                \"\t\t\t\twin.webContents.on('dom-ready', () => { void win.webContents.insertCSS(mihrabBackdropCss(mihrabBackdrop)); });\\n\"\n                \"\t\t\t\tif (isMacintosh) {\\n\"\n                \"\t\t\t\t\t// MAC-02: بلون السمة حتّى تُرسم الواجهةُ ثمّ شفّافة — وإلّا ظهرت النافذةُ لحظةَ الإقلاع لوحًا فارغًا فوق سطح المكتب. وكذا إعادةُ التحميل.\\n\"\n                \"\t\t\t\t\tconst mihrabColour = (colour: string) => { if (!win.isDestroyed()) { win.setBackgroundColor(colour); } };\\n\"\n                \"\t\t\t\t\tlet mihrabLoads = 0; // ما وقع من تحميل: جاهزيّةُ صفحةٍ مضت لا تكشف التي بعدها (و‏isReady لا تفرّق بينهما)\\n\"\n                \"\t\t\t\t\tconst mihrabCover = () => { mihrabLoads++; mihrabColour(this.themeMainService.getBackgroundColor()); };\\n\"\n                \"\t\t\t\t\twin.webContents.on('did-navigate', mihrabCover); // لا ‏did-start-navigation: يقع لنقرةٍ على رابطٍ تُلغى أيضًا، فتبقى النافذةُ مُصمَتة\\n\"\n                \"\t\t\t\t\twin.webContents.on('render-process-gone', () => {\\n\"\n                \"\t\t\t\t\t\t// MAC-03: مادّةُ «مموَّهة» تغطّي اللون، فتُنزَع قبله؛ ولا تعود: المنبعُ يهدم النافذةَ بعد رسالة الانهيار (destroyWindow)\\n\"\n                \"\t\t\t\t\t\tif (mihrabBackdrop === 'blur' && !win.isDestroyed()) { win.setVibrancy(null); }\\n\"\n                \"\t\t\t\t\t\tmihrabCover();\\n\"\n                \"\t\t\t\t\t});\\n\"\n                \"\t\t\t\t\tthis._register(this.onDidSignalReady(() => {\\n\"\n                \"\t\t\t\t\t\tconst load = mihrabLoads; // و‏executeJavaScript ينتظر أن يفرغ التحميل، فقد يتأخّر الزجاجُ ولا يسبق\\n\"\n                \"\t\t\t\t\t\twin.webContents.executeJavaScript('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(0))))').then(() => {\\n\"\n                \"\t\t\t\t\t\t\tif (load === mihrabLoads) {\\n\"\n                \"\t\t\t\t\t\t\t\tmihrabColour('#00000000');\\n\"\n                \"\t\t\t\t\t\t\t}\\n\"\n                \"\t\t\t\t\t\t}, () => { /* تعذّر تشغيلُه في الصفحة، فتبقى النافذةُ بلون السمة */ });\\n\"\n                \"\t\t\t\t\t}));\\n\"\n                \"\t\t\t\t}\\n\"\n                \"\t\t\t}\\n\"\n                \"\t\t\tif (config.isSessionsWindow) {\\n\"\n                \"\t\t\t\tmihrabOpaqueOverlayWindows.add(this._win); // \" + MARK + \": GP-04 — the Agents window keeps upstream's overlay\\n\"\n                \"\t\t\t}\\n\",\n",
+    "new": "                \"\t\t\t}\\n\",\n                1,\n            ),\n            (\n                \"\t\t\tthis._win = new electron.BrowserWindow(options);\\n\"\n                \"\t\t\tmark('code/didCreateCodeBrowserWindow');\\n\",\n                \"\t\t\tthis._win = new electron.BrowserWindow(options);\\n\"\n                \"\t\t\tmark('code/didCreateCodeBrowserWindow');\\n\"\n                \"\t\t\tif (mihrabBackdrop) {\\n\"\n                \"\t\t\t\tconst win = this._win;\\n\"\n                \"\t\t\t\tmihrabBackdropWindows.add(win);\\n\"\n                \"\t\t\t\tif (mihrabBackdrop === 'clear' && isWindows) {\\n\"\n                \"\t\t\t\t\tthis.mihrabEmulatedFullScreen = false;\\n\"\n                \"\t\t\t\t\t// وما يدخلها أو يخرجها من غير طريقنا (ملءُ الشاشة لفيديو في صفحة، أو النظام) يُحفَظ أيضًا.\\n\"\n                \"\t\t\t\t\twin.on('enter-full-screen', () => { this.mihrabEmulatedFullScreen = true; });\\n\"\n                \"\t\t\t\t\twin.on('leave-full-screen', () => { this.mihrabEmulatedFullScreen = false; });\\n\"\n                \"\t\t\t\t}\\n\"\n                \"\t\t\t\twin.webContents.on('dom-ready', () => { void win.webContents.insertCSS(mihrabBackdropCss(mihrabBackdrop)); });\\n\"\n                \"\t\t\t\tif (isMacintosh) {\\n\"\n                \"\t\t\t\t\t// MAC-02: بلون السمة حتّى تُرسم الواجهةُ ثمّ شفّافة — وإلّا ظهرت النافذةُ لحظةَ الإقلاع لوحًا فارغًا فوق سطح المكتب. وكذا إعادةُ التحميل.\\n\"\n                \"\t\t\t\t\tconst mihrabColour = (colour: string) => { if (!win.isDestroyed()) { win.setBackgroundColor(colour); } };\\n\"\n                \"\t\t\t\t\tlet mihrabLoads = 0; // ما وقع من تحميل: جاهزيّةُ صفحةٍ مضت لا تكشف التي بعدها (و‏isReady لا تفرّق بينهما)\\n\"\n                \"\t\t\t\t\tconst mihrabCover = () => { mihrabLoads++; mihrabColour(this.themeMainService.getBackgroundColor()); };\\n\"\n                \"\t\t\t\t\twin.webContents.on('did-navigate', mihrabCover); // لا ‏did-start-navigation: يقع لنقرةٍ على رابطٍ تُلغى أيضًا، فتبقى النافذةُ مُصمَتة\\n\"\n                \"\t\t\t\t\twin.webContents.on('render-process-gone', () => {\\n\"\n                \"\t\t\t\t\t\t// MAC-03: مادّةُ «مموَّهة» تغطّي اللون، فتُنزَع قبله؛ ولا تعود: المنبعُ يهدم النافذةَ بعد رسالة الانهيار (destroyWindow)\\n\"\n                \"\t\t\t\t\t\tif (mihrabBackdrop === 'blur' && !win.isDestroyed()) { win.setVibrancy(null); }\\n\"\n                \"\t\t\t\t\t\tmihrabCover();\\n\"\n                \"\t\t\t\t\t});\\n\"\n                \"\t\t\t\t\tthis._register(this.onDidSignalReady(() => {\\n\"\n                \"\t\t\t\t\t\tconst load = mihrabLoads; // و‏executeJavaScript ينتظر أن يفرغ التحميل، فقد يتأخّر الزجاجُ ولا يسبق\\n\"\n                \"\t\t\t\t\t\twin.webContents.executeJavaScript('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(0))))').then(() => {\\n\"\n                \"\t\t\t\t\t\t\tif (load === mihrabLoads) {\\n\"\n                \"\t\t\t\t\t\t\t\tmihrabColour('#00000000');\\n\"\n                \"\t\t\t\t\t\t\t}\\n\"\n                \"\t\t\t\t\t\t}, () => { /* تعذّر تشغيلُه في الصفحة، فتبقى النافذةُ بلون السمة */ });\\n\"\n                \"\t\t\t\t\t}));\\n\"\n                \"\t\t\t\t}\\n\"\n                \"\t\t\t}\\n\"\n                \"\t\t\tif (config.isSessionsWindow) {\\n\"\n                \"\t\t\t\tmihrabOpaqueOverlayWindows.add(this._win); // \" + MARK + \": GP-04 — the Agents window keeps upstream's overlay\\n\"\n                \"\t\t\t}\\n\"\n                \"\t\t\tif (mihrabBackdrop && typeof options.titleBarOverlay === 'object') {\\n\"\n                \"\t\t\t\toptions.titleBarOverlay.color = MIHRAB_CLEAR_OVERLAY; // \" + MARK + \": native window controls on the glass, from creation\\n\"\n                \"\t\t\t}\\n\",\n",
+    "expect": "شفّافةً عند الإنشاء",
+    "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] اللونُ الشفّافُ يُكتب بعد إنشاء النافذة فتُنشأ أزرارُ النظام مُصمَتة — نجا من النصوص الموصولة (مراجعةُ الاختبارات).",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "backdrop-overlay-not-at-creation",
+    "file": "build/patch_window_backdrop.py",
+    "old": "options.titleBarOverlay.color = MIHRAB_CLEAR_OVERLAY;",
+    "new": "options.titleBarOverlay.height = 29;",
+    "expect": "شفّافةً عند الإنشاء",
+    "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] أزرارُ النظام تُنشأ فوق مستطيلٍ مُصمَتٍ حتّى أوّل تحديثٍ للألوان.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "backdrop-overlay-not-on-update",
+    "file": "build/patch_window_backdrop.py",
+    "old": "color: mihrabClearOverlay(win) ? MIHRAB_CLEAR_OVERLAY : ",
+    "new": "color: ",
+    "expect": "شفّافةً في كلّ تحديث",
+    "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] الصفحةُ ترسل لونَ الشريط مُصمَتًا (makeOpaque) فتعود الكتلةُ الداكنة مع أوّل تحديث.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "backdrop-overlay-opaque",
+    "file": "build/patch_window_backdrop.py",
+    "old": "export const MIHRAB_CLEAR_OVERLAY = '#00000000';",
+    "new": "export const MIHRAB_CLEAR_OVERLAY = '#000000FF';",
+    "expect": "ليس لونًا شفّافًا",
+    "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] لونُ طبقة أزرار النظام مُصمَت — كتلةٌ داكنةٌ فوق الزجاج.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "backdrop-page-solid",
+    "file": "build/patch_window_backdrop.py",
+    "old": " html, body { background: transparent !important; }`;",
+    "new": "`;",
+    "expect": "الصفحةُ تبقى مُصمَتةً",
+    "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] الصفحةُ تُعلَم بالنوع وتبقى خلفيّتُها مُصمَتةً تغطّي ما خلف القشرة.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "backdrop-solid-on-save",
+    "file": "build/patch_window_backdrop.py",
+    "old": "\"\t\t\t\tif (!mihrabBackdropWindows.has(window)) {\\n\"",
+    "new": "\"\t\t\t\tif (true) {\\n\"",
+    "expect": "يعيد النافذةَ الشفّافةَ مُصمَتة",
+    "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] حفظُ الألوان يعيد النافذةَ مُصمَتةً بصمت.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "backdrop-syscolor-everywhere",
+    "file": "build/patch_window_backdrop.py",
+    "old": "isWindows || isMacintosh ? 'auto' : 'default'); //",
+    "new": "'auto'); //",
+    "expect": "على ويندوز وماك وحدهما",
+    "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] افتراضُ ‏systemColorTheme ‏auto على لينكس أيضًا — ولا زجاجَ نظامٍ فيه.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "gp04-clear-backdrop-only",
+    "file": "build/patch_window_backdrop.py",
+    "old": "\treturn mihrabBackdropWindows.has(win) || (isWindows && !mihrabOpaqueOverlayWindows.has(win));",
+    "new": "\treturn mihrabBackdropWindows.has(win);",
+    "expect": "خالف الجدولَ",
+    "why": "[GP-04 — أزرارُ النظام بلا زجاج] النوافذُ بلا زجاج تعود كتلةً مُصمَتةً تحت أزرار النظام (‏GP-03 وحده).",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "gp04-clear-drops-glass",
+    "file": "build/patch_window_backdrop.py",
+    "old": "\treturn mihrabBackdropWindows.has(win) || (isWindows && !mihrabOpaqueOverlayWindows.has(win));",
+    "new": "\treturn (isWindows && !mihrabOpaqueOverlayWindows.has(win));",
+    "expect": "خالف الجدولَ",
+    "why": "[GP-04 — أزرارُ النظام بلا زجاج] الزجاجُ يُترك للشرط الجديد وحده.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "gp04-clear-not-windows-only",
+    "file": "build/patch_window_backdrop.py",
+    "old": "\treturn mihrabBackdropWindows.has(win) || (isWindows && !mihrabOpaqueOverlayWindows.has(win));",
+    "new": "\treturn mihrabBackdropWindows.has(win) || (!mihrabOpaqueOverlayWindows.has(win));",
+    "expect": "خالف الجدولَ",
+    "why": "[GP-04 — أزرارُ النظام بلا زجاج] لينكس (لم يُقَس) تصير طبقتُه شفّافة.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "gp04-clear-sessions-too",
+    "file": "build/patch_window_backdrop.py",
+    "old": "\treturn mihrabBackdropWindows.has(win) || (isWindows && !mihrabOpaqueOverlayWindows.has(win));",
+    "new": "\treturn mihrabBackdropWindows.has(win) || (isWindows);",
+    "expect": "خالف الجدولَ",
+    "why": "[GP-04 — أزرارُ النظام بلا زجاج] نافذةُ الوكلاء تصير طبقتُها شفّافةً وهي كالمنبع.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "gp04-sessions-unregistered",
+    "file": "build/patch_window_backdrop.py",
+    "old": "                \"\t\t\t}\\n\"\n                \"\t\t\tif (config.isSessionsWindow) {\\n\"\n                \"\t\t\t\tmihrabOpaqueOverlayWindows.add(this._win); // \" + MARK + \": GP-04 — the Agents window keeps upstream's overlay\\n\"\n                \"\t\t\t}\\n\",\n",
+    "new": "                \"\t\t\t}\\n\",\n",
+    "expect": "نافذةُ الوكلاء لا تُسجَّل",
+    "why": "[GP-04 — أزرارُ النظام بلا زجاج] نافذةُ الوكلاء لا تُسجَّل فتصير طبقتُها شفّافة.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "gp04-theme-reads-overlay",
+    "file": "build/patch_window_backdrop.py",
+    "old": "\t\t\t\tif (!mihrabBackdropWindows.has(window)) {",
+    "new": "\t\t\t\tif (!mihrabClearOverlay(window)) {",
+    "expect": "حفظُ الألوان",
+    "why": "[GP-04 — أزرارُ النظام بلا زجاج] حفظُ الألوان يتخطّى كلَّ نافذةٍ على ويندوز فتفقد المُعتمةُ لونَ خلفيّتها (مراجعةُ الشيفرة).",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "gp04-update-glass-set",
+    "file": "build/patch_window_backdrop.py",
+    "old": "color: mihrabClearOverlay(win) ? MIHRAB_CLEAR_OVERLAY : ",
+    "new": "color: mihrabBackdropWindows.has(win) ? MIHRAB_CLEAR_OVERLAY : ",
+    "expect": "شفّافةً في كلّ تحديث",
+    "why": "[GP-04 — أزرارُ النظام بلا زجاج] التحديثُ يسأل مجموعةَ الزجاج: الدالّةُ موجودةٌ ولا يستعملها شيء.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac02-cancelled-navigation",
+    "file": "build/patch_window_backdrop.py",
+    "old": "win.webContents.on('did-navigate', mihrabCover);",
+    "new": "win.webContents.on('did-start-navigation', mihrabCover);",
+    "expect": "حتّى تُرسم الواجهة ثمّ شفّافة",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] نقرةٌ على رابطٍ يُلغى تنقّلُه تُطفئ الزجاجَ حتّى إعادة التحميل.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac02-clear-before-paint",
+    "file": "build/patch_window_backdrop.py",
+    "old": "new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(0))))",
+    "new": "0",
+    "expect": "حتّى تُرسم الواجهة ثمّ شفّافة",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] تشفّ قبل أن تُرسم الواجهة: فيظهر اللوحُ الفارغُ لحظةً أقصر.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac02-crash-see-through",
+    "file": "build/patch_window_backdrop.py",
+    "old": "mihrabCover();\\n",
+    "new": "",
+    "expect": "حتّى تُرسم الواجهة ثمّ شفّافة",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] انهيارُ الصفحة يترك إطارًا يُرى منه سطحُ المكتب.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac02-domready-windows-only",
+    "file": "build/patch_window_backdrop.py",
+    "old": "\"\t\t\t\twin.webContents.on('dom-ready'",
+    "new": "\"\t\t\t\tif (isWindows) win.webContents.on('dom-ready'",
+    "expect": "ثمّ إعلامُ الصفحة لكلّ نظام",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] صفحةُ ماك لا تُعلَم فتبقى القشرةُ مُصمَتة، كما كانت قبل MAC-02.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac02-emulated-fullscreen",
+    "file": "build/patch_window_backdrop.py",
+    "old": "if (mihrabBackdrop === 'clear' && isWindows) {",
+    "new": "if (mihrabBackdrop === 'clear') {",
+    "expect": "ماك يعرف حالَه",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] حالُ الشاشة الكاملة المحاكاةُ تغلب حالَ ماك الأصليّة.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac02-frame-gate",
+    "file": "build/patch_window_backdrop.py",
+    "old": "(isMacintosh || options.frame === false) ? ",
+    "new": "options.frame === false ? ",
+    "expect": "تُسأل للنافذة الرئيسة",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] المنبعُ لا يكتب frame على ماك، فلا تُسأل الرقعةُ عن النوع أبدًا، كما كانت قبل MAC-02.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac02-fs-listeners-ungated",
+    "file": "build/patch_window_backdrop.py",
+    "old": "\"\t\t\t\t\tthis.mihrabEmulatedFullScreen = false;\\n\"\n",
+    "new": "\"\t\t\t\t\tthis.mihrabEmulatedFullScreen = false;\\n\"\n                \"\t\t\t\t}\\n\"\n                \"\t\t\t\tif (mihrabBackdrop === 'clear') {\\n\"\n",
+    "expect": "ومراقِباها على ويندوز وحده",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] المراقِبان على ماك يجعلان الحالَ المحاكاةَ تغلب حالَه بعد أوّل شاشةٍ كاملة.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac02-launch-flash",
+    "file": "build/patch_window_backdrop.py",
+    "old": "if (mihrabBackdrop && !isMacintosh) {",
+    "new": "if (mihrabBackdrop) {",
+    "expect": "بلونٍ شفّافٍ عند الإنشاء على ويندوز وحده",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] النافذةُ لوحٌ فارغٌ فوق سطح المكتب لحظةَ الإقلاع.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac02-launch-undone-later",
+    "file": "build/patch_window_backdrop.py",
+    "old": "mihrabOpaqueOverlayWindows.add(this._win); // \" + MARK + \": GP-04 — the Agents window keeps upstream's overlay\\n\"\n                \"\t\t\t}\\n",
+    "new": "mihrabOpaqueOverlayWindows.add(this._win); // \" + MARK + \": GP-04 — the Agents window keeps upstream's overlay\\n\"\n                \"\t\t\t}\\n\t\t\tthis._win.setBackgroundColor('#00000000');\\n",
+    "expect": "في غير موضعها",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] سطرٌ بعد الكتلة يجعل النافذةَ شفّافةً فورَ إنشائها فيُبطلها.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac02-loads-uncounted",
+    "file": "build/patch_window_backdrop.py",
+    "old": "mihrabLoads++; ",
+    "new": "",
+    "expect": "حتّى تُرسم الواجهة ثمّ شفّافة",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] التحميلُ لا يُعدّ، فوعدُ صفحةٍ مضت يُحسب للتي بعدها.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac02-never-clear",
+    "file": "build/patch_window_backdrop.py",
+    "old": "mihrabColour('#00000000');",
+    "new": "mihrabCover();",
+    "expect": "حتّى تُرسم الواجهة ثمّ شفّافة",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] النافذةُ تبقى بلون السمة: لا زجاجَ أبدًا.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac02-no-relaunch",
+    "file": "build/patch_window_backdrop.py",
+    "old": "processChanged(!isLinux && this.mihrabWindowBackdrop",
+    "new": "processChanged(!isMacintosh && !isLinux && this.mihrabWindowBackdrop",
+    "expect": "لا يسأل إعادةَ التشغيل",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] تغييرُ النوع على ماك لا يسأل إعادةَ التشغيل.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac02-not-on-mac",
+    "file": "build/patch_window_backdrop.py",
+    "old": "if (!(isWindows || isMacintosh) || hasNativeTitlebar(",
+    "new": "if (!isWindows || hasNativeTitlebar(",
+    "expect": "خالف الجدولَ",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] ماك يعود بلا زجاج.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac02-old-page-ready",
+    "file": "build/patch_window_backdrop.py",
+    "old": "if (load === mihrabLoads) {",
+    "new": "if (this.isReady) {",
+    "expect": "حتّى تُرسم الواجهة ثمّ شفّافة",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] جاهزيّةُ صفحةٍ مضت تجعل النافذةَ شفّافةً والصفحةُ التي بعدها لم تُرسم.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac02-release-gate",
+    "file": "build/patch_window_backdrop.py",
+    "old": "return isMacintosh || Number(",
+    "new": "return Number(",
+    "expect": "خالف الجدولَ",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] رقمُ نواة ماك يُقاس ببناء ويندوز ‎22621‎ فلا تكون «مموَّهة» أبدًا.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac02-reload-flash",
+    "file": "build/patch_window_backdrop.py",
+    "old": "win.webContents.on('did-navigate', mihrabCover);",
+    "new": "",
+    "expect": "حتّى تُرسم الواجهة ثمّ شفّافة",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] إعادةُ التحميل تكشف ما خلف النافذة قبل الرسم.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac02-stale-ready",
+    "file": "build/patch_window_backdrop.py",
+    "old": "if (load === mihrabLoads) {",
+    "new": "if (true) {",
+    "expect": "حتّى تُرسم الواجهة ثمّ شفّافة",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] وعدُ صفحةٍ سابقةٍ يجعل النافذةَ شفّافةً وتحميلٌ آخرُ جارٍ.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac02-syscolor-windows-only",
+    "file": "build/patch_window_backdrop.py",
+    "old": "isWindows || isMacintosh ? 'auto' : 'default'); //",
+    "new": "isWindows ? 'auto' : 'default'); //",
+    "expect": "على ويندوز وماك وحدهما",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] غشاوةٌ فاتحةٌ على السمة الداكنة في ماك.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac02-weak-material",
+    "file": "build/patch_window_backdrop.py",
+    "old": "options.vibrancy = 'fullscreen-ui';",
+    "new": "options.vibrancy = 'under-window';",
+    "expect": "fullscreen-ui",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] مادّةٌ يمرّ منها أقلُّ من ‎3%‎ لا ‎6–8%‎: زجاجٌ لا يُلاحَظ.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac03-colour-before-strip",
+    "file": "build/patch_window_backdrop.py",
+    "old": "\"\t\t\t\t\t\tif (mihrabBackdrop === 'blur' && !win.isDestroyed()) { win.setVibrancy(null); }\\n\"\n                \"\t\t\t\t\t\tmihrabCover();\\n\"\n",
+    "new": "\"\t\t\t\t\t\tmihrabCover();\\n\"\n                \"\t\t\t\t\t\tif (mihrabBackdrop === 'blur' && !win.isDestroyed()) { win.setVibrancy(null); }\\n\"\n",
+    "expect": "لا تُنزَع عند الانهيار قبل اللون",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] اللونُ يُكتب قبل نزع المادّة — فإن ردّ Electron لونَه المحفوظ عند النزع بقي لونُ الإنشاء لا السمةُ الحاليّة.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac03-crash-keeps-material",
+    "file": "build/patch_window_backdrop.py",
+    "old": "if (mihrabBackdrop === 'blur' && !win.isDestroyed()) { win.setVibrancy(null); }",
+    "new": "",
+    "expect": "لا تُنزَع عند الانهيار قبل اللون",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] المادّةُ لا تُنزَع عند الانهيار — رسالتُه فوق زجاجٍ فارغٍ في «مموَّهة».",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac03-strip-in-clear",
+    "file": "build/patch_window_backdrop.py",
+    "old": "if (mihrabBackdrop === 'blur' && !win.isDestroyed()) { win.setVibrancy",
+    "new": "if (!win.isDestroyed()) { win.setVibrancy",
+    "expect": "لا تُنزَع عند الانهيار قبل اللون",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] المادّةُ تُنزَع في كلّ نوع — ونافذةُ «صافية» بلا مادّةٍ تُمَسّ عند الانهيار.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "menu-selection-border-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"menu.selectionBorder\": \"#F0F0F0\",",
+    "new": "",
+    "expect": "لا menu.selectionBorder",
+    "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] بلا حافّةٍ للبند المحدَّد يُعرف بصبغة التحديد وحدها (‎1.6:1‎) — دون مؤشّر الحالة ‎3:1‎ لمن يتنقّل بلوحة المفاتيح (مراجعةُ التجربة)."
+  },
+  {
+    "id": "titlebar-inactive-fg-dim",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"titleBar.inactiveForeground\": \"#9BA9AC\"",
+    "new": "\"titleBar.inactiveForeground\": \"#738489\"",
+    "expect": "titleBar.inactiveForeground",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] نصُّ النافذة غير النشطة بلونه القديم: ‎2.8:1‎ فوق التوهّج الخافت."
+  },
+  {
+    "id": "menu-light-fg-reverted",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"menu.foreground\": \"#2A3730\"",
+    "new": "\"menu.foreground\": \"#3A4940\"",
+    "expect": "دون ‎4.5:1‎",
+    "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] نصُّ القوائم في الفاتحة بلون الواجهة (‏#3A4940): على البند المحدَّد فوق ذروة التوهّج ‎3.58:1‎ بأدنى شفافيّة."
+  },
+  {
+    "id": "backdrop-no-keywords",
+    "file": "extensions/mihrab-welcome/package.json",
+    "old": "\"keywords\": [\"شفافية\", ",
+    "new": "\"keywords\": [",
+    "expect": "بلا كلماتٍ يُبحَث بها",
+    "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] الإعدادُ لا يُوجَد ببحث «شفافية» بلا تشكيل — وهو طريقُ العودة من «صافية».",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "backdrop-pkg-default-clear",
+    "file": "extensions/mihrab-welcome/package.json",
+    "old": "\"default\": \"blur\",",
+    "new": "\"default\": \"clear\",",
+    "expect": "وافتراضُها blur",
+    "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] الإعدادُ يقول «صافية» والعمليّةُ الرئيسةُ تفعل «مموَّهة».",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "look-pkg-default-teal",
+    "file": "extensions/mihrab-welcome/package.json",
+    "old": "\"defaults\": { \"dark\": \"focusBorder\",",
+    "new": "\"defaults\": { \"dark\": \"#31A796\",",
+    "expect": "mihrab.glassGlow غيرُ مساهَمٍ",
+    "why": "[القسم 6ب — مظهرُ الزجاج] افتراضُ لون التوهّج فيروزيٌّ ثابت: كلُّ لونٍ آخر يتوهّج فيروزيًّا.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "action-widget-item-radius-upstream",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t\tborder-radius: var(--mihrab-glass-menu-item-radius);\n",
+    "new": "\t\t\tborder-radius: var(--vscode-cornerRadius-small);\n",
+    "expect": "بنودُ القوائم الحديثة",
+    "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] بنودُ ‏.action-widget بزاوية المنبع ‎4px‎ حولها قائمةٌ بـ‎14px‎: قاعدةُ ‏.modern-ui تغلب ‏medium (مراجعةُ التجربة)."
+  },
+  {
+    "id": "activity-checked-focus-edge-kept",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": ".action-item.checked:focus-visible .active-item-indicator {\n\t\t\tbox-shadow: none;",
+    "new": ".action-item.checked:focus-visible .active-item-indicator {\n\t\t\topacity: 1;",
+    "expect": "checked:focus-visible",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] النشطُ تحت التركيز بحافّته بلون الإطار نفسِه: حلقتان لا تُميَّزان (مراجعتا الشيفرة والتجربة)."
+  },
+  {
+    "id": "activity-focus-like-active",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t\toutline: 2px solid var(--vscode-focusBorder) !important;\n",
+    "new": "\t\t\toutline: 1px solid var(--vscode-focusBorder) !important;\n",
+    "expect": "شريطُ الأنشطة والصفوف",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] إطارُ التركيز بثخن حافّة النشط ولونها: من يتنقّل بلوحة المفاتيح لا يعرف أيّهما التركيز (مراجعةُ التجربة)."
+  },
+  {
+    "id": "activity-focus-offset-outside",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t\toutline-offset: -2px !important;\n",
+    "new": "\t\t\toutline-offset: 2px !important;\n",
+    "expect": "شريطُ الأنشطة والصفوف",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] إطارُ التركيز خارج الزرّ: تقصّه حافّةُ البطاقة فتنكسر الحلقة (مراجعةُ التجربة)."
+  },
+  {
+    "id": "activity-focus-transparent",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t\toutline-offset: -2px !important;\n",
+    "new": "\t\t\toutline-offset: -2px !important;\n\t\t\toutline-color: transparent !important;\n",
+    "expect": ":focus-visible .action-label",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] إطارُ التركيز شفّافٌ بتصريحٍ زائدٍ في قاعدته — كان ينجو لأنّ القيمَ تُقارَن احتواءً (إتاحة؛ مراجعةُ الاختبارات)."
+  },
+  {
+    "id": "activity-focus-width-zero",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t\toutline-offset: -2px !important;\n",
+    "new": "\t\t\toutline-offset: -2px !important;\n\t\t\toutline-width: 0 !important;\n",
+    "expect": ":focus-visible .action-label",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] إطارُ التركيز بعرض ‎0‎ بتصريحٍ زائد: لا إطارَ من لوحة المفاتيح (مراجعةُ الاختبارات)."
+  },
+  {
+    "id": "activity-item-radius-zero",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t\t--mihrab-glass-item-radius: 12px;\n",
+    "new": "\t\t\t--mihrab-glass-item-radius: 0px;\n",
+    "expect": "شريطُ الأنشطة والصفوف",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] أزرارُ شريط الأنشطة مربّعة (مراجعةُ الاختبارات: القسمُ ٩ بلا حارس)."
+  },
+  {
+    "id": "activity-later-radius-rule",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t/* ── ٩)",
+    "new": "\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.activitybar .action-item .action-label { border-radius: 2px; }\n\n\t\t/* ── ٩)",
+    "expect": "قاعدةٌ أخرى تمسّ قيمَ القسمين",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] قاعدةٌ بذيلٍ آخر تُلغي زوايا أزرار شريط الأنشطة — كانت لا تُرى لأنّ القواعد تُدمج بذيلها الحرفيّ (مراجعةُ الاختبارات)."
+  },
+  {
+    "id": "backdrop-block-zindex",
+    "file": "patches/mihrab-glass.css",
+    "old": "> .monaco-grid-view {\n\t\t\t\tbackground-color: transparent;\n\t\t\t}",
+    "new": "> .monaco-grid-view {\n\t\t\t\tbackground-color: transparent;\n\t\t\t\tz-index: 0;\n\t\t\t}",
+    "expect": "لا يراها حارسٌ غيرُ هذا",
+    "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] سياقُ تكديسٍ في كتلة النافذة الشفّافة — حرّاسُ البنية لا تقرأ الكتلة (مراجعةُ الاختبارات).",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "backdrop-floor-replaces-setting",
+    "file": "patches/mihrab-glass.css",
+    "old": "--mihrab-glass-tint: max(75%, calc(var(--mihrab-glass-tint-base) + var(--modern-ui-glass-opacity, 80%) - 80%));",
+    "new": "--mihrab-glass-tint: 75%;",
+    "expect": "ليست أرضيّةً فوق صيغة المُصمَتة",
+    "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] الأرضيّةُ تحلّ محلَّ إعداد المستخدم فلا يكثّف البطاقاتِ فوقها.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "backdrop-grid-solid",
+    "file": "patches/mihrab-glass.css",
+    "old": "> .monaco-grid-view {\n\t\t\t\tbackground-color: transparent;\n\t\t\t}",
+    "new": "> .monaco-grid-view {\n\t\t\t\tbackground-color: var(--modern-ui-shell-background);\n\t\t\t}",
+    "expect": "الشبكةُ ترسم القشرةَ ثانيةً",
+    "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] الشبكةُ ترسم القشرةَ مُصمَتةً فوق الشفّافة فلا يُرى شيء.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "backdrop-mode-renamed",
+    "file": "patches/mihrab-glass.css",
+    "old": "or style(--mihrab-window-backdrop: blur) {",
+    "new": "or style(--mihrab-window-backdrop: acrylic) {",
+    "expect": "لا كتلةَ نافذةٍ شفّافة",
+    "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] الورقةُ تسأل نوعًا لا تُعلِم به الرقعةُ (‏acrylic لا blur) — فلا تشفّ القشرةُ في «مموَّهة».",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "backdrop-popup-floor-low",
+    "file": "patches/mihrab-glass.css",
+    "old": "var(--vscode-notifications-background) max(45%, calc(var(--modern-ui-glass-opacity, 80%) - 10%)), transparent);\n\t\t\t\tbackground-color: color-mix(in srgb, var(--modern-ui-shell-background) var(--mihrab-window-shell), transparent);\n\t\t\t}\n\n\t\t\t/* المنبعُ يرسم القشرةَ على الشبكة أيضًا (‏`floatingPanels.css`)؛ طبقتان شفّافتان تتراكبان فتكثفان. */\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) > .monaco-grid-view {\n\t\t\t\tbackground-color: transparent;\n\t\t\t}\n\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .context-view.monaco-menu-container,\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .shadow-root-host,\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .menubar-menu-items-holder,\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .action-widget {\n\t\t\t\t--modern-ui-glass-menu-background: color-mix(in srgb, color-mix(in srgb, var(--vscode-focusBorder) var(--mihrab-glass-menu-tint), var(--modern-ui-solid-menu-background)) max(65%, calc(var(--modern-ui-glass-opacity, 80%) - 10%)), transparent);\n\t\t\t}\n\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .quick-input-widget:not(.quick-input-widget-overlay) {\n\t\t\t\t--modern-ui-glass-quick-input-background: color-mix(in srgb, var(--modern-ui-solid-quick-input-background) max(45%,",
+    "new": "var(--vscode-notifications-background) max(40%, calc(var(--modern-ui-glass-opacity, 80%) - 10%)), transparent);\n\t\t\t\tbackground-color: color-mix(in srgb, var(--modern-ui-shell-background) var(--mihrab-window-shell), transparent);\n\t\t\t}\n\n\t\t\t/* المنبعُ يرسم القشرةَ على الشبكة أيضًا (‏`floatingPanels.css`)؛ طبقتان شفّافتان تتراكبان فتكثفان. */\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) > .monaco-grid-view {\n\t\t\t\tbackground-color: transparent;\n\t\t\t}\n\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .context-view.monaco-menu-container,\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .shadow-root-host,\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .menubar-menu-items-holder,\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .action-widget {\n\t\t\t\t--modern-ui-glass-menu-background: color-mix(in srgb, color-mix(in srgb, var(--vscode-focusBorder) var(--mihrab-glass-menu-tint), var(--modern-ui-solid-menu-background)) max(65%, calc(var(--modern-ui-glass-opacity, 80%) - 10%)), transparent);\n\t\t\t}\n\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .quick-input-widget:not(.quick-input-widget-overlay) {\n\t\t\t\t--modern-ui-glass-quick-input-background: color-mix(in srgb, var(--modern-ui-solid-quick-input-background) max(40%,",
+    "expect": "لوحةُ الأوامر ‎40%‎",
+    "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] لوحةُ الأوامر والإشعاراتُ معًا ‎40%‎: حارسُ التباين نفسُه يرسب فوق الأبيض.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "backdrop-shell-more-transparent",
+    "file": "patches/mihrab-glass.css",
+    "old": "--mihrab-window-shell: 80%;",
+    "new": "--mihrab-window-shell: 50%;",
+    "expect": "نافذةٌ شفّافة",
+    "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] قشرةٌ شفّافةٌ ‎50%‎ ببطاقاتٍ ‎75%‎: لا يُقرأ النصُّ فوق الأسود أو الأبيض.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "command-center-square",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": ".command-center .action-item.command-center-center {\n\t\t\tborder-radius: 999px;",
+    "new": ".command-center .action-item.command-center-center {\n\t\t\tborder-radius: 4px;",
+    "expect": "مركزُ الأوامر",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] مستطيلٌ بزوايا صغيرة داخل الكبسولة — شكلان متنافران (مراجعةُ التجربة)."
+  },
+  {
+    "id": "glass-glow-bottom-orange-returns",
+    "file": "patches/mihrab-glass.css",
+    "old": "at 100% 100%, color-mix(in srgb, var(--mihrab-glow-color) var(--mihrab-glow-bottom)",
+    "new": "at 100% 100%, color-mix(in srgb, #E0A84A var(--mihrab-glow-bottom)",
+    "expect": "توهّجٌ ليس من لون التمييز",
+    "why": "[القسم 5 — لونُ التطبيق] التوهّجُ البرتقاليُّ يعود في زاويةٍ واحدة — وطلبُ المالك إزالتُه.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "glass-pill-close-upstream-red",
+    "file": "patches/mihrab-glass.css",
+    "old": "background-color: #c42b1c;",
+    "new": "background-color: rgba(232, 17, 35, 0.9);",
+    "expect": "الإغلاقُ ليس أحمرَ ويندوز",
+    "why": "[GP-01] أحمرُ المنبع الشفّاف فوق الزجاج يتلوّن بما خلفه.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "glass-pill-corner-any-window",
+    "file": "patches/mihrab-glass.css",
+    "old": ":has(> .window-max-restore.codicon-chrome-restore) > .window-icon::after {",
+    "new": " > .window-icon::after {",
+    "expect": "الأزرارُ في المكبَّرة لا تبلغ أعلى الشاشة",
+    "why": "[GP-01] الطبقةُ في كلّ حال: في النافذة العائمة تسرق حافّةَ التحجيم والسحب فوق الأزرار.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "glass-pill-corner-draggable",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t\t-webkit-app-region: no-drag;\n\t\t\tinset: -200px 0 0;\n",
+    "new": "\t\t\tinset: -200px 0 0;\n",
+    "expect": "الأزرارُ في المكبَّرة لا تبلغ أعلى الشاشة",
+    "why": "[GP-01] الطبقةُ بلا no-drag: يأخذ ويندوز الزاويةَ سحبًا (‏HTCAPTION) لا نقرًا.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "glass-pill-counter-width-138",
+    "file": "patches/mihrab-glass.css",
+    "old": "width: 112px;\n\t\t\tpadding: 0 2px;",
+    "new": "width: 138px;\n\t\t\tpadding: 0 2px;",
+    "expect": "الحاوية المضادّة للتكبير ليست",
+    "why": "[GP-01] بشريط القوائم مضادِّ التكبير تعود الحبّةُ ‎138‎ فتدخل حبّةَ الشريط.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "glass-pill-glass-on-container",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t\tposition: relative;\n\t\t\talign-self: center;\n",
+    "new": "\t\t\tposition: relative;\n\t\t\tbackdrop-filter: blur(var(--mihrab-glass-blur));\n\t\t\talign-self: center;\n",
+    "expect": "يُنشئ سياقَ تكديسٍ",
+    "why": "[GP-01] الزجاجُ على الحاوية لا على طبقتها: سياقُ تكديس.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "glass-pill-hover-fixed-white",
+    "file": "patches/mihrab-glass.css",
+    "old": "currentColor 14%",
+    "new": "white 14%",
+    "expect": "مرورُ الفأرة على زرٍّ",
+    "why": "[GP-01] مرورٌ أبيضُ لا يُرى في السمة الفاتحة.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "glass-pill-icon-46",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t\twidth: 36px;\n",
+    "new": "\t\t\twidth: 46px;\n",
+    "expect": "الأزرارُ ليست كبسولاتٍ",
+    "why": "[GP-01] أزرارٌ بعرض المنبع في حبّة ‎112‎: تفيض عنها.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "glass-pill-margin-symmetric",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t\tpadding: 0 calc(2px / var(--zoom-factor, 1));\n",
+    "new": "\t\t\tpadding: 0 calc(2px / var(--zoom-factor, 1));\n\t\t\tmargin: 0 calc(var(--modern-ui-floating-card-outer-margin) * var(--mihrab-titlebar-unit));\n",
+    "expect": "حبّةُ الأزرار المرسومة ليست ‎112",
+    "why": "[GP-01] هامشٌ متماثلٌ يغلب هامشَ القاعدة 41: شريطُ أدوات التخطيط على طرف حبّة الشريط المقوَّس.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "glass-pill-no-active",
+    "file": "patches/mihrab-glass.css",
+    "old": "currentColor 22%",
+    "new": "currentColor 14%",
+    "expect": "لا حالةَ ضغطٍ للأزرار",
+    "why": "[GP-01] الضغطُ لا يُرى: الزرُّ كما عند المرور.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "glass-pill-reserve-138",
+    "file": "patches/mihrab-glass.css",
+    "old": "--mihrab-titlebar-controls: calc(112px / var(--zoom-factor, 1) + var",
+    "new": "--mihrab-titlebar-controls: calc(138px / var(--zoom-factor, 1) + var",
+    "expect": "وحدةُ الحبّة وعرضُ أزرار النافذة",
+    "why": "[GP-01] حجزُ الحبّة المرسومة ‎138‎ والحبّةُ ‎112‎: فراغٌ ‎26px‎ بين حبّتَي الشريط.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "glass-pill-width-138",
+    "file": "patches/mihrab-glass.css",
+    "old": "width: calc(112px / var(--zoom-factor, 1));",
+    "new": "width: calc(138px / var(--zoom-factor, 1));",
+    "expect": "حبّةُ الأزرار المرسومة ليست ‎112",
+    "why": "[GP-01] الحبّةُ بعرض طبقة النظام فتتجاوز حجزَها وتدخل حبّةَ الشريط.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "glass-shell-tile-legacy-pseudo",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "transparent) 0%, transparent 75%);\n\t\t}\n",
+    "new": "transparent) 0%, transparent 75%);\n\t\t}\n\n\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) > .monaco-grid-view:before {\n\t\t\tbackground-image: url(\"data:image/svg+xml;base64,AA==\");\n\t\t}\n",
+    "expect": "طبقةٌ زائفةٌ على القشرة",
+    "why": "[القسم 2 — فجوةُ البطاقات] الصيغةُ القديمةُ `:before` بنقطتين واحدة طبقةٌ زائفةٌ كـ`::before` (مراجعةُ الاختبارات T7)."
+  },
+  {
+    "id": "glass-shell-tile-returns",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "transparent) 0%, transparent 75%);\n\t\t}",
+    "new": "transparent) 0%, transparent 75%), url(\"data:image/svg+xml;base64,AA==\");\n\t\t}",
+    "expect": "طبقةٌ غيرُ تدرّجٍ على القشرة",
+    "why": "[القسم 2 — فجوةُ البطاقات] بلاطةٌ على القشرة تقطعها فجواتُ ‎10px‎ أطرافًا تبدو أسهمًا ومقابضَ سحب (مراجعتا التجربة والشيفرة)؛ حُذفت الزخرفةُ بقرار المالك وهذا يمنع عودتَها."
+  },
+  {
+    "id": "glass-shell-tile-state-variant",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "transparent) 0%, transparent 75%);\n\t\t}\n",
+    "new": "transparent) 0%, transparent 75%);\n\t\t}\n\n\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) > .monaco-grid-view:not(.x) {\n\t\t\tbackground-image: url(\"data:image/svg+xml;base64,AA==\");\n\t\t}\n",
+    "expect": "طبقةٌ غيرُ تدرّجٍ على القشرة في",
+    "why": "[القسم 2 — فجوةُ البطاقات] نسخةُ حالةٍ من محدِّد القشرة (`:not(.x)`) تعيد البلاطةَ بـ`background-image` لا تراه القاعدةُ الرئيسةُ (مراجعةُ الاختبارات T8)."
+  },
+  {
+    "id": "glass-shell-tile-via-shorthand",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "transparent) 0%, transparent 75%);\n\t\t}",
+    "new": "transparent) 0%, transparent 75%);\n\t\t\tbackground: url(\"data:image/svg+xml;base64,AA==\") 0 0 / 48px 48px;\n\t\t}",
+    "expect": "الاختصارُ background على القشرة",
+    "why": "[القسم 2 — فجوةُ البطاقات] البلاطةُ تعود بالاختصار `background:` فلا يراها فحصُ `background-image` وحدَه (مراجعةُ الشيفرة م-٤)."
+  },
+  {
+    "id": "glass-stacking-opacity-region",
+    "file": "patches/mihrab-glass.css",
+    "old": ":is(.titlebar-left, .titlebar-center, .titlebar-right) {\n\t\t\tposition: relative;",
+    "new": ":is(.titlebar-left, .titlebar-center, .titlebar-right) {\n\t\t\tposition: relative;\n\t\t\topacity: 0.99;",
+    "expect": "يُنشئ سياقَ تكديسٍ يحبس",
+    "why": "[GP-02] تعتيمٌ على مناطق الشريط خارج لحظة المرور يُنشئ سياقَ تكديس — استثناءُ القسم ٧أ لا يبتلعه.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "inactive-button-blur-kept",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t\tbackdrop-filter: none;\n",
+    "new": "\t\t\tbackdrop-filter: blur(0);\n",
+    "expect": "الزرُّ تحت المؤشّر ليس كاملًا في النافذة غير النشطة",
+    "why": "[GP-02] تمويهُ الطبقتين باقٍ لحظةَ المرور — الحاويةُ لم تعد جذرَ خلفيّة فيتغيّر لونُ الزجاج كلّه.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "inactive-button-card-bright",
+    "file": "patches/mihrab-glass.css",
+    "old": "::before,\n\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card.inactive:not(.menubar-focused):has(> .titlebar-container > .titlebar-right > .window-controls-container > .window-icon:hover) > .titlebar-container > :not(.titlebar-right),",
+    "new": "::after,\n\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card.inactive:not(.menubar-focused):has(> .titlebar-container > .titlebar-right > .window-controls-container > .window-icon:hover) > .titlebar-container > :not(.titlebar-right),",
+    "expect": "الزرُّ تحت المؤشّر ليس كاملًا في النافذة غير النشطة",
+    "why": "[GP-02] طبقةُ زجاج حبّة الشريط تسطع لحظةَ المرور على زرٍّ في النافذة غير النشطة.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "inactive-button-close-only",
+    "file": "patches/mihrab-glass.css",
+    "old": ".window-icon:not(:hover) {",
+    "new": ".window-icon:not(.window-close) {",
+    "expect": "الزرُّ تحت المؤشّر ليس كاملًا في النافذة غير النشطة",
+    "why": "[GP-02] المرورُ على التصغير أو التكبير يرفع تعتيمَ الحاوية والزرُّ نفسُه يبقى معتَّمًا — لا يتّسق مع الإغلاق.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "inactive-button-container-dimmed",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t\topacity: 1;",
+    "new": "\t\t\topacity: 0.6;",
+    "expect": "الزرُّ تحت المؤشّر ليس كاملًا في النافذة غير النشطة",
+    "why": "[GP-02] الحاويةُ تبقى معتَّمةً بالمرور — الزرُّ باهتٌ كما في المنبع، والإصلاحُ بلا أثر.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "inactive-button-dim-weaker",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t\topacity: 0.6;",
+    "new": "\t\t\topacity: 0.8;",
+    "expect": "الزرُّ تحت المؤشّر ليس كاملًا في النافذة غير النشطة",
+    "why": "[GP-02] ما سوى الزرّ أسطعُ من تعتيم المنبع لحظةَ المرور — الشريطُ يومض.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "inactive-button-menubar-focused",
+    "file": "patches/mihrab-glass.css",
+    "old": ".inactive:not(.menubar-focused):has(> .titlebar-container > .titlebar-right > .window-controls-container > .window-icon:hover) > .titlebar-container {",
+    "new": ".inactive:has(> .titlebar-container > .titlebar-right > .window-controls-container > .window-icon:hover) > .titlebar-container {",
+    "expect": "الزرُّ تحت المؤشّر ليس كاملًا في النافذة غير النشطة",
+    "why": "[GP-02] البوّابةُ بلا ‏:not(.menubar-focused) — القاعدةُ تنطبق حيث يرفع المنبعُ التعتيمَ أصلًا.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "inactive-button-others-bright",
+    "file": "patches/mihrab-glass.css",
+    "old": ".window-icon:not(:hover) {",
+    "new": ".window-icon:not(:hover):active {",
+    "expect": "الزرُّ تحت المؤشّر ليس كاملًا في النافذة غير النشطة",
+    "why": "[GP-02] الزرّان الآخران يسطعان لحظةَ المرور على زرّ.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "inactive-button-partless-opacity",
+    "file": "patches/mihrab-glass.css",
+    "old": ":is(.titlebar-left, .titlebar-center, .titlebar-right) {\n\t\t\tposition: relative;",
+    "new": ":is(.titlebar-left, .titlebar-center, .titlebar-right) {\n\t\t\tposition: relative;\n\t\t}\n\n\t\t.monaco-workbench .mihrab-titlebar-card.inactive > .titlebar-container > .titlebar-right {\n\t\t\topacity: 0.5;",
+    "expect": "الزرُّ تحت المؤشّر ليس كاملًا في النافذة غير النشطة",
+    "why": "[GP-02] تعتيمٌ على جزءٍ من الشريط بمحدِّدٍ بلا ‏.part ولا بوّابة — كان لا يراه حارسٌ (مراجعةُ الاختبارات).",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "inactive-button-pill-bright",
+    "file": "patches/mihrab-glass.css",
+    "old": "window-controls-container::before,\n",
+    "new": "window-controls-container::after,\n",
+    "expect": "الزرُّ تحت المؤشّر ليس كاملًا في النافذة غير النشطة",
+    "why": "[GP-02] زجاجُ حبّة الأزرار يسطع لحظةَ المرور.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "inactive-button-short-screens",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card.inactive:not(.menubar-focused):has(> .titlebar-container > .titlebar-right > .window-controls-container > .window-icon:hover) > .titlebar-container {\n",
+    "new": "\t\t@media (max-height: 848px) {\n\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card.inactive:not(.menubar-focused):has(> .titlebar-container > .titlebar-right > .window-controls-container > .window-icon:hover) > .titlebar-container {\n",
+    "expect": "قواعدُ النافذة غير النشطة في",
+    "why": "[GP-02] قواعدُ النافذة غير النشطة في ‏@media أخرى — الإصلاحُ على الشاشات القصيرة وحدها (مراجعةُ الاختبارات).",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "linux-wco-split-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": ".window-controls-container.wco-enabled) {",
+    "new": ".window-controls-container) {",
+    "expect": "وحدةُ الحبّة",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] حجزُ ‏env() للينكس كلّه: بأزرارٍ مرسومة (‏controlsStyle: custom) يصير ‎0‎ والحبّةُ تحتها (مراجعتا الشيفرة والاختبارات)."
+  },
+  {
+    "id": "look-css-sets-glow",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t\t--mihrab-glow-bottom: 30%;\n\t\t\t/* [AC-03]",
+    "new": "\t\t\t--mihrab-glow-bottom: 30%;\n\t\t\t--vscode-mihrab-glassGlow: var(--vscode-focusBorder);\n\t\t\t/* [AC-03]",
+    "expect": "الورقةُ تضبط",
+    "why": "[القسم 6ب — مظهرُ الزجاج] الورقةُ تغلب ما يكتبه الامتداد.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "look-fallback-full",
+    "file": "patches/mihrab-glass.css",
+    "old": "calc(100% - max(0%, 80% - var(--modern-ui-glass-opacity, 80%)) * 2)",
+    "new": "100%",
+    "expect": "--mihrab-glow-color ليس بالصيغة",
+    "why": "[القسم 6ب — مظهرُ الزجاج] بلا امتدادٍ يُرسَم توهّجٌ كاملٌ فوق زجاجٍ ‎15%‎.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "look-fallback-too-weak-slope",
+    "file": "patches/mihrab-glass.css",
+    "old": "var(--modern-ui-glass-opacity, 80%)) * 2), transparent));",
+    "new": "var(--modern-ui-glass-opacity, 80%)) * 1), transparent));",
+    "expect": "--mihrab-glow-color ليس بالصيغة",
+    "why": "[القسم 6ب — مظهرُ الزجاج] احتياطُ الورقة يخفّ أقلَّ ممّا يلزم.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "look-glow-color-ignored",
+    "file": "patches/mihrab-glass.css",
+    "old": "--mihrab-glow-color: var(--vscode-mihrab-glassGlow, color-mix(in srgb, var(--vscode-focusBorder) calc(100% - max(0%, 80% - var(--modern-ui-glass-opacity, 80%)) * 2), transparent));",
+    "new": "--mihrab-glow-color: var(--vscode-focusBorder);",
+    "expect": "--mihrab-glow-color ليس بالصيغة",
+    "why": "[القسم 6ب — مظهرُ الزجاج] التوهّجُ لا يقرأ ما يكتبه الامتداد: قوّتُه وتخفيفُه لا يُرسَمان.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "look-tint-floor-returns",
+    "file": "patches/mihrab-glass.css",
+    "old": "--mihrab-glass-tint: calc(var(--mihrab-glass-tint-base) + var(--modern-ui-glass-opacity, 80%) - 80%);",
+    "new": "--mihrab-glass-tint: max(var(--mihrab-glass-tint-base), calc(var(--mihrab-glass-tint-base) + var(--modern-ui-glass-opacity, 80%) - 80%));",
+    "expect": "معادلةُ --mihrab-glass-tint تغيّرت",
+    "why": "[القسم 6ب — مظهرُ الزجاج] الكثافةُ لا تنزل عن ‎45%‎: منزلقُ الشفافيّة يتحرّك ولا يتغيّر شيء.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "menu-hover-edge-all-focused",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": " .menubar-menu-items-holder .monaco-menu .action-item.focused:hover > .action-menu-item {\n",
+    "new": " .menubar-menu-items-holder .monaco-menu .action-item.focused > .action-menu-item {\n",
+    "expect": "حافّةُ البند تحت الفأرة",
+    "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] بلا ‏:hover تُخفى الحافّةُ عن كلّ بندٍ مركَّز في شريط القوائم — يسقط مؤشّرُ لوحة المفاتيح كلُّه."
+  },
+  {
+    "id": "menu-hover-edge-rule-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": ".focused:hover > .action-menu-item {\n\t\t\toutline: none !important;\n",
+    "new": ".focused:hover > .action-menu-item {\n\t\t\toutline: none;\n",
+    "expect": "حافّةُ البند تحت الفأرة",
+    "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] بلا ‏!important تغلب الحافّةُ المضمَّنةُ في البند فتظهر تحت الفأرة في قائمة المستكشف وشريط القوائم (مراجعةُ التجربة)."
+  },
+  {
+    "id": "menu-keybinding-opacity-unattributed",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t\t--mihrab-menu-keybinding-opacity: 0.85;\n",
+    "new": "\t\t\t--mihrab-menu-keybinding-opacity: var(--mihrab-kb, 0.85);\n",
+    "expect": "لا يدري الحارسُ",
+    "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] شفافيّةُ الاختصار بقيمةٍ لا يحلّلها الحارس: كان يرجع إلى الافتراض صامتًا ويقيس غيرَ ما يُرسَم (مراجعتا الشيفرة والاختبارات)."
+  },
+  {
+    "id": "menu-keybinding-opacity-upstream-in-light",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t\t--mihrab-menu-keybinding-opacity: 0.85;\n",
+    "new": "\t\t\t--mihrab-menu-keybinding-opacity: 0.7;\n",
+    "expect": "دون ‎4.5:1‎",
+    "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] الاختصارُ في الفاتحة بشفافيّة المنبع (‏0.7): ‎3.3:1‎ فوق ذروة التوهّج بأدنى شفافيّة (مراجعةُ التجربة)."
+  },
+  {
+    "id": "menu-shadow-host-has",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "\n\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .shadow-root-host,\n",
+    "new": "\n\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .shadow-root-host:has(.monaco-menu-container),\n",
+    "expect": "مضيفُ الظلّ بشرطٍ",
+    "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] ‏:has() على مضيف الظلّ لا يرى القائمةَ داخل ظلّه فلا يطابق أبدًا: سقط زجاجُ قائمة سياق المحرّر كلُّه (مراجعتا الشيفرة والاختبارات)."
+  },
+  {
+    "id": "menu-tier-760-lowered",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t@media (max-height: 756px) {\n",
+    "new": "\t\t@media (max-height: 730px) {\n",
+    "expect": "درجاتُ النافذة القصيرة",
+    "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] حدُّ الدرجة الصغرى إلى ‎730‎: عند ‎740px‎ بندُ ‎26px‎ يتجاوز حدَّ القائمة فيختفي «خروج» — ولا تمسكه نقاطٌ في وسط الدرجات (مراجعةُ الاختبارات)."
+  },
+  {
+    "id": "menu-tier-gate-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t@media (max-height: 756px) {\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {\n",
+    "new": "\t\t@media (max-height: 756px) {\n\t\t\t.monaco-workbench {\n",
+    "expect": "ليست خلف بوّابة",
+    "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] درجةُ النافذة القصيرة بلا بوّابة السمتين: تبلغ كلَّ سمةٍ وتغيّر بنودَ قوائمها (مراجعةُ الشيفرة)."
+  },
+  {
+    "id": "menu-tier-margin-1px",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t@media (max-height: 848px) {\n",
+    "new": "\t\t@media (max-height: 844px) {\n",
+    "expect": "درجاتُ النافذة القصيرة",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] هامشُ الدرجة ‎1px‎: يكفي بكسلٌ في حدّ القائمة ليختفي «خروج» (مراجعتا التجربة والاختبارات)."
+  },
+  {
+    "id": "menu-tiers-order-swapped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t@media (max-height: 804px) {\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {\n\t\t\t\t--mihrab-glass-menu-item-height: 26px;\n\t\t\t}\n\t\t}\n\t\t@media (max-height: 756px) {\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {\n\t\t\t\t--mihrab-glass-menu-item-height: 24px;\n\t\t\t}\n\t\t}\n",
+    "new": "\t\t@media (max-height: 756px) {\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {\n\t\t\t\t--mihrab-glass-menu-item-height: 24px;\n\t\t\t}\n\t\t}\n\t\t@media (max-height: 804px) {\n\t\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) {\n\t\t\t\t--mihrab-glass-menu-item-height: 26px;\n\t\t\t}\n\t\t}\n",
+    "expect": "بهذا الترتيب",
+    "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] الدرجتان مقلوبتان: لتساوي الخصوصيّة تغلب المتأخّرةُ ‏(‎≤804‎ ⇐ ‎26px‎) فتصير النافذةُ المكبَّرة على ‎1366×768‎ ‏‎26px‎ وتتمرّر «ملف» (مراجعةُ الاختبارات)."
+  },
+  {
+    "id": "notifications-offset-upstream",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "\tbottom: 44px;\n",
+    "new": "\tbottom: 25px;\n",
+    "expect": "إزاحةُ",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] المنبثقاتُ بإزاحة المنبع لشريطٍ ‎22px‎: تغطّي حبّةَ شريط الحالة (مراجعةُ الشيفرة)."
+  },
+  {
+    "id": "notifications-opacity-60",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "var(--vscode-notifications-background) calc(var(--modern-ui-glass-opacity, 80%) - 10%)",
+    "new": "var(--vscode-notifications-background) calc(var(--modern-ui-glass-opacity, 80%) - 60%)",
+    "expect": "الإشعارات",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] الإشعاراتُ شبهُ شفّافة: نصُّها فوق المحرّر والتوهّج دون ‎4.5:1‎ (مراجعةُ الاختبارات)."
+  },
+  {
+    "id": "notifications-var-on-element",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "light-color-theme-json) {\n\t\t\t--modern-ui-glass-notifications-background",
+    "new": "light-color-theme-json) .notification-toast {\n\t\t\t--modern-ui-glass-notifications-background",
+    "expect": "الإشعارات",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] متغيّرُ زجاج الإشعارات على العنصر حيث يُصفّر المنبعُ لونَها: خليطٌ شفّافٌ كلُّه — نصٌّ فوق التمويه بلا لون (مراجعتا الشيفرة والاختبارات)."
+  },
+  {
+    "id": "quick-input-later-opacity-rule",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t/* ── ٩)",
+    "new": "\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .quick-input-widget { --modern-ui-glass-quick-input-background: color-mix(in srgb, var(--modern-ui-solid-quick-input-background) 30%, transparent); }\n\n\t\t/* ── ٩)",
+    "expect": "قاعدةٌ أخرى تمسّ قيمَ القسمين",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] قاعدةٌ لاحقةٌ تُرقّق لوحةَ الأوامر إلى ‎30%‎ فيسقط تباينُ نصّها (مراجعةُ الاختبارات)."
+  },
+  {
+    "id": "quick-input-opacity-60",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "var(--modern-ui-solid-quick-input-background) calc(var(--modern-ui-glass-opacity, 80%) - 10%)",
+    "new": "var(--modern-ui-solid-quick-input-background) calc(var(--modern-ui-glass-opacity, 80%) - 60%)",
+    "expect": "لوحة الأوامر",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] لوحةُ الأوامر شبهُ شفّافة: نصُّها فوق المحرّر والتوهّج دون ‎4.5:1‎ (مراجعةُ الاختبارات)."
+  },
+  {
+    "id": "ring-dark-faint",
+    "file": "patches/mihrab-glass.css",
+    "old": "var(--vscode-activityBar-inactiveForeground) 20%, transparent);",
+    "new": "var(--vscode-activityBar-inactiveForeground) 8%, transparent);",
+    "expect": "تذوب البطاقةُ بلا توهّج",
+    "why": "[القسم 6ب — مظهرُ الزجاج] إطارُ الداكنة أخفتُ من أن يُرى.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "ring-dark-none",
+    "file": "patches/mihrab-glass.css",
+    "old": "--mihrab-glass-ring: color-mix(in srgb, var(--vscode-activityBar-inactiveForeground) 20%, transparent);",
+    "new": "--mihrab-glass-ring: transparent;",
+    "expect": "لا إطارَ للبطاقة",
+    "why": "[القسم 6ب — مظهرُ الزجاج] الداكنةُ بلا إطار.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "ring-light-faint",
+    "file": "patches/mihrab-glass.css",
+    "old": "var(--vscode-activityBar-inactiveForeground) 30%, transparent);",
+    "new": "var(--vscode-activityBar-inactiveForeground) 10%, transparent);",
+    "expect": "تذوب البطاقةُ بلا توهّج",
+    "why": "[القسم 6ب — مظهرُ الزجاج] إطارُ الفاتحة أخفتُ من أن يُرى بين سطحين كريميّين.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "ring-not-drawn",
+    "file": "patches/mihrab-glass.css",
+    "old": "inset 0 1px 0 var(--mihrab-glass-edge), inset 0 0 0 1px var(--mihrab-glass-ring);",
+    "new": "inset 0 1px 0 var(--mihrab-glass-edge);",
+    "expect": "لا يُرسَم على طبقة البطاقة",
+    "why": "[القسم 6ب — مظهرُ الزجاج] الإطارُ معرَّفٌ ولا يُرسَم فتذوب البطاقةُ بلا توهّج.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "rtl-46-glass-logical",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t/* ── ٩)",
+    "new": "\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) > .notifications-center > .notifications-center-header { padding-inline-start: 2px; }\n\n\t\t/* ── ٩)",
+    "expect": "اتّجاهيّةٌ",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] حشوةٌ منطقيّةٌ داخل ورقة الزجاج تغلب القاعدة 46 بأخصّيّتها فيعود العنوانُ إلى الحافّة."
+  },
+  {
+    "id": "statusbar-beak-kept",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": ".status-bar-item-beak-container {\n\tdisplay: none;\n}",
+    "new": ".status-bar-item-beak-container {\n\tdisplay: block;\n}",
+    "expect": "منقارُ بند الحالة",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] المنقارُ ظاهرٌ فوق الجرس والمركزُ بعيدٌ بفجوة: نتوءٌ معلَّقٌ على حافّة الحبّة (مراجعةُ التجربة)."
+  },
+  {
+    "id": "statusbar-clip-path",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\tbackground-clip: padding-box;\n",
+    "new": "\t\tbackground-clip: padding-box;\n\t\tclip-path: inset(1px 10px round 999px);\n",
+    "expect": "سياقَ تكديس",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] الحبّةُ بـclip-path (كما في الأصل): سياقُ تكديسٍ على جزءٍ، ويقصّ إطارَ تركيز شريط الحالة."
+  },
+  {
+    "id": "statusbar-dup-border-color",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": ".monaco-workbench.floating-panels:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.statusbar.mihrab-statusbar-card {",
+    "new": ".monaco-workbench.floating-panels:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.statusbar.mihrab-statusbar-card { border-color: var(--vscode-statusBar-border, currentColor) !important; }\n\t.monaco-workbench.floating-panels:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.statusbar.mihrab-statusbar-card {",
+    "expect": "مكرَّرةٌ بمحدِّدها",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] نسخةٌ من قاعدة الحبّة قبلها تلوّن الحدَّ الشفّاف: إطارٌ ‎10px‎ حول الحبّة — كانت تُطوى في القاموس (مراجعةُ الاختبارات)."
+  },
+  {
+    "id": "statusbar-dup-radius-zero",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": ".monaco-workbench.floating-panels:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.statusbar.mihrab-statusbar-card {",
+    "new": ".monaco-workbench.floating-panels:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.statusbar.mihrab-statusbar-card { border-radius: 0 !important; }\n\t.monaco-workbench.floating-panels:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.statusbar.mihrab-statusbar-card {",
+    "expect": "مكرَّرةٌ بمحدِّدها",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] نسخةٌ من قاعدة الحبّة قبلها تُسقط الزوايا (مراجعةُ الاختبارات)."
+  },
+  {
+    "id": "statusbar-extra-padding-bottom",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\tbox-shadow: none !important;\n\t}\n}",
+    "new": "\t\tbox-shadow: none !important;\n\t\tpadding-bottom: 0;\n\t}\n}",
+    "expect": "حبّةُ شريط الحالة",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] تصريحٌ زائدٌ في قاعدة الحبّة يُزيح البنودَ عن وسطها — كان ينجو لأنّ المفاتيح تُقارَن احتواءً (مراجعةُ الاختبارات)."
+  },
+  {
+    "id": "statusbar-inside-glass-gate",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": ".monaco-workbench.floating-panels:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.statusbar.mihrab-statusbar-card {",
+    "new": ".monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.statusbar.mihrab-statusbar-card {",
+    "expect": "حبّةُ شريط الحالة ليست خارج",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] شكلُ الحبّة بشرط الزجاج: بلا زجاجٍ يبقى ارتفاعُ الشيفرة ‎38px‎ كتلةً بنودُها في أعلاها (مراجعةُ الشيفرة)."
+  },
+  {
+    "id": "statusbar-item-margin-in-gate",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t/* ── ٩)",
+    "new": "\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.statusbar.mihrab-statusbar-card .statusbar-item { margin-top: 4px; }\n\n\t\t/* ── ٩)",
+    "expect": "أو ما فيها",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] هامشٌ على بنود الحالة داخل البوّابة يُزيحها عن وسط الحبّة — كان لا يراه L0 ولا L3 (مراجعةُ الاختبارات)."
+  },
+  {
+    "id": "statusbar-no-bottom-gap",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "border-width: 0 var(--modern-ui-floating-card-outer-margin) var(--modern-ui-floating-card-margin);",
+    "new": "border-width: 0 var(--modern-ui-floating-card-outer-margin);",
+    "expect": "حبّةُ شريط الحالة",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] حبّةُ شريط الحالة بلا فجوةٍ سفلى: تملأ الجزءَ كلَّه ‎38px‎ وتلامس حافّةَ النافذة (مراجعةُ التجربة)."
+  },
+  {
+    "id": "statusbar-padding-fixed",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\tpadding: calc(var(--mihrab-statusbar-r) - var(--vscode-workbench-statusbar-font-size, 12px) * 11 / 12) 10px;\n",
+    "new": "\t\tpadding: 3px 10px;\n",
+    "expect": "حبّةُ شريط الحالة",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] حشوةٌ ثابتةٌ لارتفاع المنبع الافتراضيّ: بخطّ شريطٍ أكبر تُضغط البنودُ في الحبّة (مراجعةُ الشيفرة)."
+  },
+  {
+    "id": "statusbar-padding-zero",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\tpadding: calc(var(--mihrab-statusbar-r) - var(--vscode-workbench-statusbar-font-size, 12px) * 11 / 12) 10px;\n",
+    "new": "\t\tpadding: 0;\n",
+    "expect": "حبّةُ شريط الحالة",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] بنودُ شريط الحالة تلتصق بطرفي الكبسولة المقوَّسين وأعلاها (مراجعةُ الاختبارات)."
+  },
+  {
+    "id": "statusbar-radius-999",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\tborder-radius: calc(var(--modern-ui-floating-card-outer-margin) + var(--mihrab-statusbar-r)) / var(--mihrab-statusbar-r) var(--mihrab-statusbar-r) calc(var(--modern-ui-floating-card-margin) + var(--mihrab-statusbar-r)) calc(var(--modern-ui-floating-card-margin) + var(--mihrab-statusbar-r));\n",
+    "new": "\t\tborder-radius: 999px;\n",
+    "expect": "حبّةُ شريط الحالة",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] نصفُ قطرٍ ‏999px مع الحدود الشفّافة: الخلفيّةُ المقصوصة زواياها ‎9×19‎ أعلى و‎9×9‎ أسفل — حبّةٌ غيرُ متماثلة (مراجعةُ الاختبارات)."
+  },
+  {
+    "id": "statusbar-radius-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\tborder-radius: calc(var(--modern-ui-floating-card-outer-margin) + var(--mihrab-statusbar-r)) / var(--mihrab-statusbar-r) var(--mihrab-statusbar-r) calc(var(--modern-ui-floating-card-margin) + var(--mihrab-statusbar-r)) calc(var(--modern-ui-floating-card-margin) + var(--mihrab-statusbar-r));\n",
+    "new": "",
+    "expect": "حبّةُ شريط الحالة",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] شريطُ الحالة مستطيلٌ لا كبسولة (مراجعةُ الاختبارات: نجا من كلّ الطبقات)."
+  },
+  {
+    "id": "statusbar-shadow-kept",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\tbox-shadow: none !important;\n\t}\n}",
+    "new": "\t}\n}",
+    "expect": "حبّةُ شريط الحالة",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] ظلُّ المنبع ‏0 1px 0 بلون الحالة يتبع الحافّةَ المقوَّسة: قوسٌ رفيعٌ خارج الحبّة عند زاويتي النافذة (مراجعةُ التجربة)."
+  },
+  {
+    "id": "titlebar-backdrop-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t\tinset: calc(var(--modern-ui-floating-card-margin) * var(--mihrab-titlebar-unit)) calc(var(--modern-ui-floating-card-outer-margin) * var(--mihrab-titlebar-unit));\n\t\t\tborder-radius: 999px;\n\t\t\tpointer-events: none;\n\t\t\tbackground: var(--mihrab-glass-sheen), var(--mihrab-glass-titlebar);\n\t\t\tbox-shadow: inset 0 1px 0 var(--mihrab-glass-edge);\n\t\t\tbackdrop-filter: blur(var(--mihrab-glass-blur)) saturate(var(--mihrab-glass-saturate));\n",
+    "new": "\t\t\tinset: calc(var(--modern-ui-floating-card-margin) * var(--mihrab-titlebar-unit)) calc(var(--modern-ui-floating-card-outer-margin) * var(--mihrab-titlebar-unit));\n\t\t\tborder-radius: 999px;\n\t\t\tpointer-events: none;\n\t\t\tbackground: var(--mihrab-glass-sheen), var(--mihrab-glass-titlebar);\n\t\t\tbox-shadow: inset 0 1px 0 var(--mihrab-glass-edge);\n",
+    "expect": "بلا تمويه",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] حبّةُ شريط العنوان بلا تمويه: لونٌ شفّافٌ فوق التوهّج لا زجاج (مراجعةُ الاختبارات)."
+  },
+  {
+    "id": "titlebar-container-isolated",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t\t--mihrab-titlebar-controls: 0px;\n\t\t\tposition: relative;\n",
+    "new": "\t\t\t--mihrab-titlebar-controls: 0px;\n\t\t\tposition: relative;\n\t\t\tisolation: isolate;\n",
+    "expect": "سياقَ تكديس",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] عزلُ حاوية الشريط يحبس قوائمَ «ملف» و«تحرير» خلف البطاقات تحتها (كان في الأصل الذي نُقل منه القسم)."
+  },
+  {
+    "id": "titlebar-fullscreen-reserve",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": ":not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container:has(> .titlebar-right > .window-controls-container) {\n\t\t\t--mihrab-titlebar-controls: calc(138px",
+    "new": ":not(.modern-ui-compact):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container:has(> .titlebar-right > .window-controls-container) {\n\t\t\t--mihrab-titlebar-controls: calc(138px",
+    "expect": "وحدةُ الحبّة",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] في الشاشة الكاملة يحجز الشريطُ ‎138px‎ لأزرارٍ أخفاها المنبع: فراغٌ بلا شيء عند طرف الحبّة."
+  },
+  {
+    "id": "titlebar-linux-fixed-controls",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "--mihrab-titlebar-controls: calc(100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px));",
+    "new": "--mihrab-titlebar-controls: 138px;",
+    "expect": "وحدةُ الحبّة",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] لينكس بعرض ويندوز الثابت: مع زرّ إغلاقٍ واحد فراغٌ ‎~100px‎، ومع أزرارٍ أعرض تمتدّ الحبّةُ تحت مستطيلها المصمَت."
+  },
+  {
+    "id": "titlebar-mac-controls-width",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "--mihrab-titlebar-controls: 70px;",
+    "new": "--mihrab-titlebar-controls: 0px;",
+    "expect": "عرضُ أزرار النافذة",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] في macOS تمتدّ الحبّةُ تحت إشارات المرور."
+  },
+  {
+    "id": "titlebar-mac-selector-typo",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": ".titlebar-container:has(.window-controls-container) {",
+    "new": ".titlebar-container:has(.window-controls-containerX) {",
+    "expect": "وحدةُ الحبّة",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] قاعدةُ macOS ميتة (محدِّدٌ لا يطابق): الحبّةُ تمتدّ تحت إشارات المرور (مراجعةُ الاختبارات)."
+  },
+  {
+    "id": "titlebar-pill-in-compact",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": ".monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container::before {",
+    "new": ".monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .part.titlebar.mihrab-titlebar-card > .titlebar-container::before {",
+    "expect": "المضغوطة",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] الحبّةُ في الكثافة المضغوطة: الفجوةُ صفرٌ فتلتصق بحافّة النافذة والبطاقات."
+  },
+  {
+    "id": "titlebar-pill-without-class",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": ":not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container::before {",
+    "new": ":not(.modern-ui-compact) .part.titlebar > .titlebar-container::before {",
+    "expect": "بلا الصنف",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] الحبّةُ بلا صنف الشيفرة: تُرسم في النوافذ المساعدة وشريطُها ‎35px‎ — حبّةٌ ‎15px‎ تحت أزرار النافذة."
+  },
+  {
+    "id": "titlebar-regions-static",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": " > :is(.titlebar-left, .titlebar-center, .titlebar-right) {\n\t\t\tposition: relative;",
+    "new": " > :is(.titlebar-left, .titlebar-center, .titlebar-right) {\n\t\t\tposition: static;",
+    "expect": "المناطقُ الثلاث",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] عنوانُ النافذة النصّيّ (مركزُ الأوامر مطفأ) تحت طبقة الحبّة فيُموَّه (مراجعةُ الاختبارات)."
+  },
+  {
+    "id": "titlebar-tint-too-light",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "--mihrab-glass-titlebar-tint: calc(var(--mihrab-glass-tint) - 5%);",
+    "new": "--mihrab-glass-titlebar-tint: calc(var(--mihrab-glass-tint) - 15%);",
+    "expect": "حبّة شريط العنوان",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] حبّةٌ أخفُّ بخمس عشرة نقطة: نصُّ الفاتحة النشطُ ‎4.2:1‎ فوق ذروة التوهّج."
+  },
+  {
+    "id": "titlebar-unit-always-zoom",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t\t--mihrab-titlebar-unit: 1;\n",
+    "new": "\t\t\t--mihrab-titlebar-unit: var(--zoom-factor, 1);\n",
+    "expect": "وحدةُ الحبّة",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] الوحدةُ تكبيرُ الصفحة دائمًا: بتكبيرٍ واحدٍ حبّةٌ ‎24px‎ وفجواتٌ ‎12‎، وباثنين ‎19‎ فيخرج مركزُ الأوامر منها."
+  },
+  {
+    "id": "toasts-dup-upstream-bottom",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": ".monaco-workbench.floating-panels:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.nostatusbar):has(.part.statusbar.mihrab-statusbar-card) > .notifications-toasts:not(.top-right) {",
+    "new": ".monaco-workbench.floating-panels:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.nostatusbar):has(.part.statusbar.mihrab-statusbar-card) > .notifications-toasts:not(.top-right) { bottom: 25px !important; }\n.monaco-workbench.floating-panels:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.nostatusbar):has(.part.statusbar.mihrab-statusbar-card) > .notifications-toasts:not(.top-right) {",
+    "expect": "مكرَّرةٌ بمحدِّدها",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] نسخةٌ من قاعدة المنبثقات تعيد إزاحةَ المنبع فتغطّي الحبّة (مراجعةُ الاختبارات)."
+  },
+  {
+    "id": "toasts-visible-in-gate",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t/* ── ٩)",
+    "new": "\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) > .notifications-toasts.visible:not(.top-right) { bottom: 25px !important; }\n\n\t\t/* ── ٩)",
+    "expect": "تُزيح الإشعاراتِ",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] قاعدةٌ داخل البوّابة على المنبثقات الظاهرة (‏.visible) تعيدها فوق الحبّة — كانت تنجو من الطبقات الثلاث (مراجعةُ الاختبارات)."
+  },
+  {
+    "id": "glass-pill-corner-no-left",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\tleft: -200px;\n",
+    "new": "\tleft: 0;\n",
+    "expect": "القاعدة 47: الإغلاقُ في المكبَّرة لا يبلغ حافّةَ النافذة",
+    "why": "[GP-01] منطقةُ الإغلاق لا تبلغ حافّةَ النافذة: زاويةُ الشاشة تعود شريطَ عنوانٍ يُسحَب.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "glass-pill-outer-margin-missing",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\tmargin-left: calc(var(--modern-ui-floating-card-outer-margin) * var(--mihrab-titlebar-unit, 1));\n}\n",
+    "new": "\tmargin-left: 0;\n}\n",
+    "expect": "ورقةُ الاتّجاه (القواعد 40 و41 و47 و48)",
+    "why": "[GP-01] حبّةُ الأزرار ملاصقةٌ لحافّة النافذة، والحجزُ يحسب هامشًا ليس هناك.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "rtl-41-dup-negative-margin",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "html[dir=\"rtl\"] .monaco-workbench[dir=\"rtl\"].floating-panels.modern-ui-frosted-glass:not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container > .titlebar-left {",
+    "new": "html[dir=\"rtl\"] .monaco-workbench[dir=\"rtl\"].floating-panels.modern-ui-frosted-glass:not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container > .titlebar-left { margin-right: -16px; }\nhtml[dir=\"rtl\"] .monaco-workbench[dir=\"rtl\"].floating-panels.modern-ui-frosted-glass:not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container > .titlebar-left {",
+    "expect": "أكثرَ من قاعدة",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] كتلةٌ ثانيةٌ بمحدِّد القاعدة 41 قبلها بهامشٍ سالب — كانت تُطوى في القاموس (مراجعةُ الاختبارات)."
+  },
+  {
+    "id": "rtl-41-negative-margin",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\tpadding-right: calc((var(--modern-ui-floating-card-outer-margin) + 6px) * var(--mihrab-titlebar-unit, 1));",
+    "new": "\tmargin-right: -16px;\n\tpadding-right: calc((var(--modern-ui-floating-card-outer-margin) + 6px) * var(--mihrab-titlebar-unit, 1));",
+    "expect": "ورقةُ الاتّجاه",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] هامشٌ سالبٌ قبل الحشوة يُعيد أيقونةَ التطبيق إلى الطرف المقوَّس — كان ينجو لأنّ آخرَ تصريحٍ وحده يُقرأ (مراجعةُ الاختبارات)."
+  },
+  {
+    "id": "rtl-42-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\tmargin-left: 0;\n\tmargin-right: auto;\n}",
+    "new": "\tmargin-left: auto;\n\tmargin-right: 0;\n}",
+    "expect": "القاعدة 42",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] شريطُ أدوات التخطيط بهامش المنبع الفيزيائيّ: يُدفع بعيدًا عن أزرار النافذة فطرفُ الحبّة زجاجٌ فارغ ‎145px‎ (مراجعةُ التجربة)."
+  },
+  {
+    "id": "rtl-42-dup-auto",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".monaco-workbench[dir=\"rtl\"] .part.titlebar > .titlebar-container > .titlebar-right > .action-toolbar-container {\n\tmargin-left: 0;",
+    "new": ".monaco-workbench[dir=\"rtl\"] .part.titlebar > .titlebar-container > .titlebar-right > .action-toolbar-container { margin-left: auto !important; }\n.monaco-workbench[dir=\"rtl\"] .part.titlebar > .titlebar-container > .titlebar-right > .action-toolbar-container {\n\tmargin-left: 0;",
+    "expect": "أكثرَ من قاعدة",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] كتلةٌ ثانيةٌ بمحدِّد القاعدة 42 تعيد الهامشَ التلقائيّ الفيزيائيّ (مراجعةُ الاختبارات)."
+  },
+  {
+    "id": "rtl-42-sibling-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".update-toolbar-container:not(.has-no-actions):not(.overflowing) + .action-toolbar-container {\n\tmargin-right: 0;",
+    "new": ".update-toolbar-container:not(.has-no-actions):not(.overflowing) + .action-toolbar-container {\n\tmargin-right: auto;",
+    "expect": "القاعدة 42",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] قاعدةُ الأخوّة غيرُ معكوسة: مع شريط التحديث يقتسم هامشان تلقائيّان الفراغَ فيطفو زرُّه وسطَ الحبّة (مراجعةُ الشيفرة)."
+  },
+  {
+    "id": "rtl-43-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".titlebar-container > .titlebar-right {\n\tpadding-left:",
+    "new": ".titlebar-container > .titlebar-right {\n\tpadding-top:",
+    "expect": "ورقةُ الاتّجاه",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] في الشاشة الكاملة بلا حشوة: شريطُ الأدوات على حافّة النافذة خارج الحبّة."
+  },
+  {
+    "id": "rtl-44-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\tleft: auto;\n\tright: calc((var(--modern-ui-activitybar-lane) - 2px) / 2);\n",
+    "new": "\tleft: auto;\n",
+    "expect": "القاعدة 44",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] محتوى شريط الأنشطة بإزاحة المنبع اليسرى في القشرة اليمينيّة: يخرج ‎2px‎ من الشريط فتُقصّ الأزرارُ وإطارُ التركيز (مراجعةُ التجربة)."
+  },
+  {
+    "id": "rtl-44-overridden",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\tleft: calc(var(--modern-ui-floating-card-outer-margin) - 4px);\n}\n",
+    "new": "\tleft: calc(var(--modern-ui-floating-card-outer-margin) - 4px);\n}\nhtml[dir=\"rtl\"] .monaco-workbench[dir=\"rtl\"].floating-panels .part.activitybar > .content {\n\tleft: calc((var(--modern-ui-activitybar-lane) - 2px) / 2);\n\tright: auto;\n}\n",
+    "expect": "جهةَ محتوى شريط الأنشطة",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] قاعدةٌ أخصُّ تعيد إزاحةَ المنبع فوق القاعدة 44 (مراجعةُ الاختبارات)."
+  },
+  {
+    "id": "rtl-45-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\tleft: var(--modern-ui-floating-card-outer-margin);\n}",
+    "new": "\tleft: 7px;\n}",
+    "expect": "القاعدة 45",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] مركزُ الإشعارات على ‎7px‎ يبرز ‎3px‎ عن حافّة البطاقات والحبّة."
+  },
+  {
+    "id": "rtl-46-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".monaco-workbench[dir=\"rtl\"] > .notifications-center > .notifications-center-header {\n\tpadding-left: 5px;\n\tpadding-right: var(--mihrab-glass-menu-radius, 8px);\n}",
+    "new": "",
+    "expect": "القاعدة 46",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] عنوانُ مركز الإشعارات بحشوة المنبع الفيزيائيّة: على ‎2.8px‎ من الحافّة يلامس انحناءَ الزاوية (مراجعةُ التجربة)."
+  },
+  {
+    "id": "rtl-46-fixed-8px",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "padding-left: var(--vscode-spacing-size20);\n\tpadding-right: var(--mihrab-glass-menu-radius, 8px);",
+    "new": "padding-left: var(--vscode-spacing-size20);\n\tpadding-right: 8px;",
+    "expect": "القاعدة 46",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] عنوانُ المركز على ‎8px‎ ثابتة لا بقدر زاوية القوائم (‎14px‎) في زجاج محراب (مراجعةُ التجربة)."
+  },
+  {
+    "id": "rtl-46-toolbar-first-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".notifications-center-header-toolbar .action-item:first-child {\n\tmargin-right: 4px;\n\tmargin-left: 4px;\n}",
+    "new": ".notifications-center-header-toolbar .action-item:first-child {\n\tmargin-left: 4px;\n}",
+    "expect": "هوامشُ أزرار الإشعارات",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] الزرُّ الأوّل بلا هامشه عن جهة العنوان: يلتصق بالعنوان الطويل (مراجعةُ الشيفرة)."
+  },
+  {
+    "id": "rtl-46-toolbar-margins-upstream",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".notifications-center-header-toolbar .action-item {\n\tmargin-right: 0;\n\tmargin-left: 4px;\n}",
+    "new": ".notifications-center-header-toolbar .action-item {\n\tmargin-right: 4px;\n\tmargin-left: 0;\n}",
+    "expect": "هوامشُ أزرار الإشعارات",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] هوامشُ الأزرار بجهة المنبع: آخرُ زرٍّ يسارًا على ‎2.8px‎ من الحافّة تحت انحناء الزاوية (مراجعةُ الشيفرة)."
+  },
+  {
+    "id": "titlebar-rtl-side-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\tleft: calc(var(--mihrab-titlebar-controls, 0px) + var(--modern-ui-floating-card-margin) * var(--mihrab-titlebar-unit, 1));",
+    "new": "\tleft: calc(var(--modern-ui-floating-card-outer-margin) * var(--mihrab-titlebar-unit, 1));",
+    "expect": "أزرار النافذة",
+    "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] الحبّةُ تمتدّ تحت أزرار النافذة فيقصّها مستطيلُ النظام قصًّا مربّعًا."
+  },
+  {
+    "id": "gp04-l2-fn-body-unread",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        return (m.group(3), fnb.group(2)) if fnb else None\n",
+    "new": "        return (m.group(3), \"O\")\n",
+    "expect": "يخطئ على الأشكال",
+    "why": "[GP-04 — أزرارُ النظام بلا زجاج] ‏L2 يقبل دالّةً باسمها أيًّا كان جسمُها: مجموعتان مبدَّلتان أو بلا شرط ويندوز تمرّان.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "gp04-l2-not-called",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    upd = overlay_update(mj, wset, clear, win_os)\n",
+    "new": "    upd = (born.group(1) or born.group(2), \"O\")\n",
+    "expect": "overlay_update",
+    "why": "[GP-04 — أزرارُ النظام بلا زجاج] فحصُ الحزمة لا يستعمل الدالّةَ المختبَرة: الجدولُ يمرّ والفحصُ لا يقيس شيئًا.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "gp04-l2-sessions-anywhere",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    return bool(re.search(r'\\.isSessionsWindow(?:&&|\\)\\{?)' + re.escape(oset)",
+    "new": "    return bool(re.search(r'(?:\\.isSessionsWindow(?:&&|\\)\\{?))?' + re.escape(oset)",
+    "expect": "تسجيلُ الوكلاء مقبولٌ خطأً",
+    "why": "[GP-04 — أزرارُ النظام بلا زجاج] ‏L2 يقبل إضافةً إلى المجموعة بلا شرط الوكلاء.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac02-l2-any-material",
+    "file": "tests/bundle/check_injected.py",
+    "old": "vibrancy=\"fullscreen-ui\"",
+    "new": "vibrancy=\"[^\"]+\"",
+    "expect": "مقبولٌ خطأً: مادّةٌ أخرى",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] فحصُ الحزمة يقبل أيَّ مادّة.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac02-l2-background-material",
+    "file": "tests/bundle/check_injected.py",
+    "old": " and \".setBackgroundMaterial(\" not in mj",
+    "new": "",
+    "expect": "مقبولٌ خطأً: مادّةٌ تُلغى بعد الإنشاء",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] فحصُ الحزمة يقبل إلغاءَ المادّة بعد الإنشاء.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac02-l2-default-twice",
+    "file": "tests/bundle/check_injected.py",
+    "old": "dflt.group(1) != dflt.group(2) and ",
+    "new": "",
+    "expect": "مقبولٌ خطأً: وضعُ النظام بشرطٍ مكرَّر",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] فحصُ الحزمة يقبل افتراضًا لنظامٍ واحدٍ مكتوبًا مرّتين.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac02-l2-extra-colour",
+    "file": "tests/bundle/check_injected.py",
+    "old": "assert colours == 3 and views == 1,",
+    "new": "assert colours >= 3 and views == 1,",
+    "expect": "مقبولٌ خطأً: شفّافةٌ فورَ إنشائها",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] فحصُ الحزمة يقبل لونًا يُكتب بعد الكتلة فيُبطلها.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac02-l2-later-read",
+    "file": "tests/bundle/check_injected.py",
+    "old": "props + r'=(?!=)|",
+    "new": "props + r'=|",
+    "expect": "مرفوضٌ خطأً: قراءةُ الخيار",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] فحصُ الحزمة يحسب قراءةَ خيار الخلفيّة كتابةً له.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac02-l2-launch-unchecked",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    assert re.search(re.escape(mac_os) + r'\\)\\{let",
+    "new": "    assert True or re.search(re.escape(mac_os) + r'\\)\\{let",
+    "expect": "مقبولٌ خطأً: النافذةُ لا تشفّ",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] فحصُ الحزمة لا ينظر في ترتيب الإقلاع.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac02-l2-mac-anchor",
+    "file": "tests/bundle/check_injected.py",
+    "old": "r'(?<![\\w$!])' + re.escape(mac_os) + r'&&[^;]{0,80}\\.setWindowButtonPosition\\(', mj)",
+    "new": "r'\\.setWindowButtonPosition\\(', mj)",
+    "expect": "مقبولٌ خطأً: لينكس مكانَ ماك",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] فحصُ الحزمة يقبل اسمَ نظامٍ آخرَ مكانَ ماك.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac02-l2-material-dropped",
+    "file": "tests/bundle/check_injected.py",
+    "old": "|delete ' + opts + r'\\.' + props + r'|Object\\.assign\\(' + opts + r','",
+    "new": "'",
+    "expect": "مقبولٌ خطأً: مادّةٌ تُحذَف قبل الإنشاء",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] فحصُ الحزمة يقبل خياراتٍ تُمحى قبل إنشاء النافذة.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac02-l2-not-called",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    backdrop_main(mj)\n",
+    "new": "    pass\n",
+    "expect": "مختبَرةٌ ولا يستعملها",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] فحصُ الحزمة لا يستدعي ما يختبره الجدول.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac02-l2-os-by-position",
+    "file": "tests/bundle/check_injected.py",
+    "old": "assert re.search(r'(?<![\\w$])' + re.escape(win_os) + r'\\?[^;]{0,80}",
+    "new": "assert True or re.search(r'(?<![\\w$])' + re.escape(win_os) + r'\\?[^;]{0,80}",
+    "expect": "ويندوز وماك مبدَّلان",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] فحصُ الحزمة يعرف النظامين بالموضع، فيقبلهما مبدَّلين.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac02-l2-relaunch-any-os",
+    "file": "tests/bundle/check_injected.py",
+    "old": "r'\\(!' + re.escape(lin.group(1)) + r'&&this",
+    "new": "r'&&this",
+    "expect": "مقبولٌ خطأً: إعادةُ التشغيل بلا ماك",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] فحصُ الحزمة يقبل سؤالَ إعادة التشغيل على ويندوز وحده.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac02-l2-vibrancy-dropped",
+    "file": "tests/bundle/check_injected.py",
+    "old": "mj.count(\".setVibrancy(\") == 1 and ",
+    "new": "",
+    "expect": "مقبولٌ خطأً: مادّةُ ماك تُلغى بعد الإنشاء",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] فحصُ الحزمة يقبل إلغاءَ مادّة ماك بعد إنشاء النافذة.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac02-l2-view-colour",
+    "file": "tests/bundle/check_injected.py",
+    "old": "assert colours == 3 and views == 1,",
+    "new": "assert colours == 3,",
+    "expect": "مقبولٌ خطأً: لونٌ بعد الكتلة مكانَ لون المتصفّح المدمج",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] فحصُ الحزمة يعدّ لونَ المتصفّح المدمج ولا ينظر أهو له.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac03-l2-strip-any",
+    "file": "tests/bundle/check_injected.py",
+    "old": "r'\\.setVibrancy\\(null\\),\\4\\(\\)",
+    "new": "r'\\.setVibrancy\\([^)]*\\),\\4\\(\\)",
+    "expect": "مقبولٌ خطأً: الانهيارُ يكتب مادّةً لا ينزعها",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] فحصُ الحزمة يقبل أن يكتب الانهيارُ مادّةً بدل أن ينزعها.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "mac03-l2-strip-mode-any",
+    "file": "tests/bundle/check_injected.py",
+    "old": "r'===\"blur\"&&!' + g",
+    "new": "r'===\"[\\w$]+\"&&!' + g",
+    "expect": "مقبولٌ خطأً: المادّةُ تُنزَع في «صافية» وحدَها",
+    "why": "[MAC-02 — زجاجُ النافذة على ماك] فحصُ الحزمة يقبل أيَّ نوعٍ في شرط النزع — «مموَّهة» تبقى بزجاجٍ فارغٍ إن انقلب.",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
+  },
+  {
+    "id": "contrast-colors-key",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "tests/static/lint_checks/_contrast.py",
+    "old": "    return td.get(\"colors\", {})\n",
+    "new": "    return td.get(\"color\", {})\n",
+    "expect": "لا menu.background ولا dropdown.background",
+    "why": "[TST-04 · _contrast] ‏colors_of يقرأ مفتاحًا لا وجود له: كلُّ فحصٍ يدور على ألوان السمة يقيس الفراغ."
+  },
+  {
+    "id": "contrast-no-linearization",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "tests/static/lint_checks/_contrast.py",
+    "old": "    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4\n",
+    "new": "    return c\n",
+    "expect": "تباينه",
+    "why": "[TST-04 · _contrast] السطوعُ بلا تحويلٍ خطّيّ من sRGB: النسبُ تنحرف فيسقط لونٌ على الحدّ. (النصُّ المنتظَر في رسائلَ عدّة: الطفرةُ في المساعد نفسِه، فأيُّ مستهلكٍ يحمرّ يكفي.)"
+  },
+  {
+    "id": "tst04-mix-hex-swapped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "tests/static/lint_checks/_contrast.py",
+    "old": "round(x * t + y * (1 - t))",
+    "new": "round(y * t + x * (1 - t))",
+    "expect": "حالة دون",
+    "why": "مزجُ اللونين معكوسَ النسبة يقيس التوهّجَ بغير ما يرسمه المتصفّح: حارسُ تباين القوائم يقرأ `_mix_hex` من `_contrast.py` بعد نقلها [TST-04]."
+  },
+  {
+    "id": "css-context-drops-wrappers",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "tests/static/lint_checks/_css.py",
+    "old": "[x for x in stack if x.startswith(\"@\")]",
+    "new": "[]",
+    "expect": "وحدها — داخل بوّابة الزجاج تسقط بلا زجاج",
+    "why": "[TST-04 · _css] ‏_css_rules_in_context يُسقط الكتلَ المحيطة، فلا يُعرف أهي القاعدةُ داخل بوّابة الزجاج أم خارجها."
+  },
+  {
+    "id": "css-decls-value-unnormalised",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "tests/static/lint_checks/_css.py",
+    "old": "\" \".join(v.split()).strip()",
+    "new": "v",
+    "expect": "طبقةُ بطاقةٍ ترسم غيرَ متغيّرَي اللمعة والسطح",
+    "why": "[TST-04 · _css] ‏_css_decls يُبقي القيمةَ بمسافاتها، فلا تطابق قيمةٌ منتظَرة."
+  },
+  {
+    "id": "css-glass-split-keeps-backdrop",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "tests/static/lint_checks/_css.py",
+    "old": "    return body[:i] + body[j + 1:], body[open_ + 1:j]",
+    "new": "    return body, body[open_ + 1:j]",
+    "expect": "--mihrab-glass-tint معرَّفٌ 2 مرّة",
+    "why": "‏_glass_backdrop_split يُبقي كتلةَ النافذة الشفّافة في الورقة المُصمَتة: تعدّ الحرّاسُ تعريفَي الكثافة اثنين فلا تدري أيَّهما تقيس. يحمرّ به فحصٌ في patches/mihrab_glass_css.py يعدّ تعريفات الكثافة."
+  },
+  {
+    "id": "css-rules-top-level-only",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "tests/static/lint_checks/_css.py",
+    "old": "        elif ch == \"}\":\n            sel, _ = stack.pop()\n            if sel and",
+    "new": "        elif ch == \"}\":\n            sel, _ = stack.pop()\n            if not stack and sel and",
+    "expect": "قاعدةً فقط حُلِّلت من",
+    "why": "[TST-04 · _css] ‏_css_rules_any_depth يقرأ المستوى الأعلى وحده، فتغيب قواعدُ الزجاج داخل ‎@supports‎/‎@media‎."
+  },
+  {
+    "id": "css-selector-split-ignores-parens",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "tests/static/lint_checks/_css.py",
+    "old": "        if ch == \",\" and depth == 0:\n",
+    "new": "        if ch == \",\":\n",
+    "expect": "يُنشئ سياقَ تكديسٍ يحبس",
+    "why": "[TST-04 · _css] ‏_split_selector_list يقسم على فاصلةٍ داخل ‎:is(…)‎، فيتشظّى المحدِّدُ وتُفقد بوّابتُه."
+  },
+  {
+    "id": "css-shape-rule-never",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "tests/static/lint_checks/_css.py",
+    "old": "    return part.startswith(_SHAPE_GATE) and part[len(_SHAPE_GATE):] in _SHAPE_TAILS\n",
+    "new": "    return False\n",
+    "expect": "خارج بوّابة الزجاج",
+    "why": "[TST-04 · _css] ‏_is_shape_rule لا يعرف قواعدَ الشكل القائمة بلا زجاج، فتُعدّ تسرّبًا خارج البوّابة. (النصُّ المنتظَر في رسائلَ عدّة: الطفرةُ في المساعد نفسِه، فأيُّ مستهلكٍ يحمرّ يكفي.)"
+  },
+  {
+    "id": "tst04-inactive-tc-gate-loosened",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "tests/static/lint_checks/_glass.py",
+    "old": ":not(.modern-ui-compact):not(.fullscreen)",
+    "new": ":not(.fullscreen)",
+    "expect": "طبقةُ بطاقةٍ تموِّه بغير متغيّرَي الورقة",
+    "why": "محدِّدُ حاوية الشريط غير النشط في `_glass.py` يجب أن يطابق الورقةَ حرفًا، وإلّا قاس الحارسُ قاعدةً ليست فيها [TST-04]."
+  },
+  {
+    "id": "tst04-backdrop-swap-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "old": "            with patched(_glass_values=lambda: v):\n                for fn_, kw in",
+    "new": "            with patched():\n                for fn_, kw in",
+    "expect": "فوق الأسود، توهّجٌ",
+    "why": "بلا تبديل `_glass_values` تقيس حرّاسُ الزجاج القيمَ الأصليّة في كلّ دورة، فلا يُقاس التوهّجُ المخفَّف فوق سطح المكتب: التبديلُ يجب أن يبلغ قارئَه [AC-05 · TST-04]."
+  }
+]

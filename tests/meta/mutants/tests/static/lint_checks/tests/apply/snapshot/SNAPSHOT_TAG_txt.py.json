@@ -1,0 +1,12 @@
+[
+  {
+    "id": "l1-snapshot-tag-stale",
+    "guardFile": "tests/static/lint_checks/tests/apply/snapshot/SNAPSHOT_TAG_txt.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.apply.snapshot.SNAPSHOT_TAG_txt",
+    "file": "tests/apply/snapshot/SNAPSHOT_TAG.txt",
+    "old": "vscodium tag: 1.143.17232",
+    "new": "vscodium tag: 1.143.17231",
+    "expect": "لقطة L1 (1.143.17231) ≠ وسم المنبع",
+    "why": "لقطةُ L1 على وسمٍ غيرِ وسم المنبع المثبَّت: يُفحَص L1 على شجرةٍ قديمةٍ ويخضرّ بلا معنى [TST-02 · TST-04]."
+  }
+]

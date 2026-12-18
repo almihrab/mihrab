@@ -1,0 +1,772 @@
+# -*- coding: utf-8 -*-
+"""فحوصُ ورقة الاتّجاه `patches/mihrab-rtl.css`: كلُّ قاعدةٍ مقصورةٌ على `[dir="rtl"]` ولا صنفَ هويّةٍ فيها [VA-05]،
+وانعكاسُ محرّر الدمج لا يُردّ بيد [SC-02]، وقواعدُ شريط ماك حول إشارات المرور [MAC-01]، وأيقوناتُ حقلَي بحث الإضافات
+والإعدادات وسهمُ قوائم الإعدادات في آخرها لا فوق نصّها [RTL-6]، وقيمُ قوائم الإعدادات والشيفرةُ في أوصافها باتّجاه
+محتواها [RTL-7]، وزرُّ إغلاق الحوار في آخره [RTL-9]، وعنوانُ بطاقة الجولة يلتفّ [RTL-12]، ومكدّسُ الخطّ العربيّ
+للمنصّات الثلاث (القاعدة 20) [AR-03]، والقواعدُ 21 إلى 31 (المحايداتُ في القشرة واللوحات والقوائم والإشعارات والتلميحات
+وشريط العنوان وودجات المحرّر، والأسهمُ الاتّجاهيّة، وحشواتُ تسمية الأيقونة)، وكتالوجُ الأيقونات الاتّجاهيّة
+‏`patches/directional-icons.json` بالاتّجاهين [DR-06].
+
+‏`_css_lint` و`_merge_editor_not_flipped_back` (من css_layer.py) و`_mac_traffic_lights_css` (من mac_lights.py)
+منقولةٌ كما هي [TST-04]؛ وفي آخر الملفّ ستّةُ فحوصٍ من نقطة الدخول، من `_arabic_chrome_typography` إلى
+‏`_bidi_panels`، ومعها المساعدُ `_all_positions`، منقولةً كما هي أيضًا.
+تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module patches.mihrab_rtl_css` (ثانية)،
+و`--where patches/mihrab-rtl.css` يسردها.
+"""
+import json
+import os
+import re
+
+from lint_checks._css import IDENTITY_CLASSES, _css_decls, _css_rules_in_context, _split_selector_list, _strip_css_comments
+from lint_checks._framework import M, ROOT, _read, check
+
+_RTL = 'html[dir="rtl"] .monaco-workbench '
+_SETTINGS = _RTL + ".settings-editor > .settings-header > .search-container > .search-container-widgets"
+# الجهةُ والهوامشُ معكوسُ ما في المنبع بقيمه: ‏`right: 0` و‏`margin-right: 1px` و‏`3px` و‏`right: 4px`.
+_WANT = {
+    _RTL + ".extensions-viewlet > .header > .extensions-search-container > .extensions-search-actions-container":
+        {"right": "auto", "left": "0"},
+    _SETTINGS: {"right": "auto", "left": "0", "margin-right": "0", "margin-left": "1px"},
+    _SETTINGS + " > .settings-count-widget": {"margin-right": "0", "margin-left": "3px"},
+    _RTL + ".settings-editor > .settings-body .select-container::after": {"right": "auto", "left": "4px"},
+}
+# الأيقوناتُ والسهمُ، وما يحويها وحقولُها: قلبُ اتّجاه الحقل يعيدها فوق أوّله ولو بقيت قيمُها. بالعنصر الذي تقع عليه
+# القاعدةُ (آخرِ المحدِّد): ما بداخل الحقل، كعزل الكلمات في القسم 4، لا ينقل الأيقونات.
+_TOUCHED = re.compile(r"\.(?:extensions-search-actions-container|search-container-widgets|settings-count-widget|extensions-search-container)(?![\w-])")
+# وهذه أصنافٌ يستعملها المنبعُ في أسطحٍ أخرى: تُعَدّ أيًّا كان سلفُها، إلّا أن يحصرها المحدِّدُ في سطحٍ مسمًّى في _ELSEWHERE.
+_SHARED = re.compile(r"\.(?:select-container|monaco-select-box|suggest-input-container|search-container)(?![\w-])")
+_ELSEWHERE = re.compile(r"\.(?:chat-debug|keybindings)-[\w-]+")
+# وأسلافُ الحقول: لا يعيد الأيقوناتِ منها إلّا قلبُ الاتّجاه.
+_ANCESTOR = re.compile(r"\.(?:settings-editor|settings-header|settings-body|extensions-viewlet)(?![\w-])")
+_HEADER = re.compile(r"\.extensions-viewlet[\s>]+\.header$")
+_SIDE = re.compile(r"(?:position|left|right|order|direction|unicode-bidi|flex-direction|transform|text-align|all)$|inset(?:$|-inline)"
+                   r"|(?:margin|padding)(?:$|-left|-right|-inline)")
+# القاعدةُ تصحّ ما دام المنبعُ يثبّت هذه يمينًا ويضيّق الحقلَ بقدرها. لكلِّ حقيقةٍ عقدُها: (الملفّ، جزءٌ من مرساته).
+_UPSTREAM = [
+    ("media/extensionsViewlet.css", ".extensions-search-actions-container {"),
+    ("extensionsViewlet.ts", "this.searchBox?.layout("),
+    ("media/settingsEditor2.css", ".search-container-widgets {"),
+    ("media/settingsEditor2.css", ".settings-count-widget {"),
+    ("settingsEditor2.ts", "this.controlsElement.clientWidth"),
+    ("media/settingsEditor2.css", "padding: 2px 6px;"),
+    ("browser/media/style.css", "right: 4px;")]
+
+
+def _unpinned(tag, parts):
+    pinned = [(rel, needle) for rel, needle, why in M.UPSTREAM_CONTRACTS if tag in why]
+    return [f"{f} «{part}»" for f, part in parts if not any(rel.endswith("/" + f) and part in n for rel, n in pinned)]
+
+
+def _rules(css):
+    return [(part, dict(_css_decls(d)), ctx) for sel, d, ctx in _css_rules_in_context(_strip_css_comments(css))
+            for part in _split_selector_list(" ".join(sel.split()))]
+
+
+def _moves_field(sel, decls):
+    """خصائصُ القاعدة التي تنقل أيقوناتِ الحقلين أو السهمَ، إن وقعت على واحدٍ منها أو على حقله أو سلفه."""
+    # ما في ‎:has()‎ شرطٌ، وما في ‎:not()‎ استثناء: لا العنصرُ الذي تقع عليه القاعدة ولا سطحُه.
+    sel = re.sub(r":(?:has|not)\([^()]*(?:\([^()]*\)[^()]*)*\)", "", sel)
+    last = re.split(r"[\s>+~]+", sel)[-1]
+    if _TOUCHED.search(last) or (_SHARED.search(last) and not _ELSEWHERE.search(sel)):
+        return sorted(k for k in decls if _SIDE.match(k))
+    return sorted(k for k in decls if k in ("direction", "all")) if _ANCESTOR.search(last) or _HEADER.search(sel) else []
+
+
+def _field_errors(css):
+    rules = _rules(css)
+    errs = []
+    for sel, want in _WANT.items():
+        got = [d for s, d, ctx in rules if s == sel and not ctx]
+        if got != [want]:
+            errs.append(f"«{sel}» = {got} لا [{want}]")
+    for s, d, ctx in rules:
+        side = _moves_field(s, d) if s not in _WANT or ctx else []
+        if side:
+            errs.append(f"قاعدةٌ أخرى تمسّ الجهةَ ({', '.join(side)}): «{s}» (إن كانت لسطحٍ آخر فسمِّه في _ELSEWHERE)")
+    return errs
+
+
+@check("أيقوناتُ بحث الإضافات والإعدادات وعدّادُه وسهمُ قوائم الإعدادات في آخر الحقل، ولا قاعدةَ أخرى تعيدها فوق النصّ [RTL-6]",
+       subject="patches/mihrab-rtl.css", reads=["patches/manifest.py"])
+def _field_icons_at_end():
+    css = _read(os.path.join(ROOT, M.CSS_PATCH))
+    errs = _field_errors(css)
+    assert not errs, f"{M.CSS_PATCH}، القسمان 51 و52 [RTL-6]: " + " · ".join(errs)
+    for what, rule in (("قاعدةً أعمَّ تعيد السهمَ فوق القيمة", ".settings-editor .select-container::after { right: 4px; }"),
+                       ("حقلًا فُرض عليه اتّجاهُ اليسار", ".suggest-input-container { direction: ltr; }"),
+                       ("رأسَ الإعدادات وقد قُلب اتّجاهُه", ".settings-editor > .settings-header { direction: ltr; }"),
+                       ("رأسَ الإضافات وقد قُلب اتّجاهُه", ".extensions-viewlet > .header { direction: ltr; }"),
+                       ("قاعدةً بشرط ‎:has()‎", ".settings-editor .select-container:has(> .monaco-select-box) { direction: ltr; }"),
+                       ("رأسَ الإضافات بمحدِّدٍ منحدر", ".extensions-viewlet .header { direction: ltr; }"),
+                       ("السهمَ تحت صنف سمة", ".part.editor .select-container::after { right: 4px; }"),
+                       ("السهمَ باستثناء قائمةٍ أخرى", ".select-container:not(.chat-debug-wirelog-select)::after { right: 4px; }"),
+                       ("حقلَ الإضافات من الشريط الجانبيّ", ".part.sidebar .suggest-input-container { direction: ltr; }"),
+                       ("حاويةً لم تعد مثبَّتة", ".extensions-search-actions-container { position: static; }")):
+        assert _field_errors(css + "\n" + _RTL + rule + "\n"), f"الفحصُ لا يرى {what} [RTL-6]"
+    again = list(_WANT)[-1]
+    assert _field_errors(f"{css}\n@media (forced-colors: active) {{ {again} {{ right: 4px; left: auto; }} }}\n"), (
+        "الفحصُ لا يرى المحدِّدَ نفسَه معادًا داخل @media [RTL-6]")
+    for what, rule in (("لا تمسّ الجهة", ".settings-editor .select-container { border: 0; padding-bottom: 1px; }"),
+                       ("على قوائم سجلّ المحادثة (م-٥٩)", ".chat-debug-wirelog-select.select-container::after { left: 4px; }"),
+                       ("على بحث الاختصارات", ".keybindings-header > .search-container { padding-left: 4px; }"),
+                       ("على حشوة جسم الإعدادات", ".settings-editor > .settings-body { padding-left: 4px; }")):
+        assert not _field_errors(css + "\n" + _RTL + rule + "\n"), f"الفحصُ يرفض قاعدةً {what} [RTL-6]"
+    missing = _unpinned("[RTL-6]", _UPSTREAM)
+    assert not missing, (f"لا عقدَ [RTL-6] في UPSTREAM_CONTRACTS على {' · '.join(missing)} — يغيّره المنبعُ والقاعدةُ باقيةٌ بلا معنى؛ "
+                         "إن تغيّر المنبعُ فراجِع القسمين 51 و52 ثمّ أعِد تثبيته")
+
+
+# قيمُ قوائم الإعدادات والشيفرةُ في وصفها [RTL-7]، القسم 53.
+_LIST = _RTL + ".settings-editor .setting-item-list ."
+_CONTENT = {
+    **{_LIST + c: {"unicode-bidi": "plaintext", "text-align": "right"}
+       for c in ("setting-list-value", "setting-list-sibling", "setting-list-object-key",
+                 "setting-list-object-row:not(.setting-item-bool) > .setting-list-object-value")},
+    _RTL + ".settings-editor .setting-item-markdown code": {"unicode-bidi": "plaintext"},
+    _RTL + ".select-box-description-markdown code": {"unicode-bidi": "plaintext"},
+}
+# ما تقع عليه القاعدةُ في المنبع، وحشوةُ السطر التي تلغيها رقعةُ 040: (الملفّ، جزءٌ من مرساته).
+_ELEMENTS = [("settingsWidgets.ts", ".setting-list-sibling"), ("settingsWidgets.ts", ".setting-list-object-key"),
+             ("settingsTree.ts", "setting-item-markdown"), ("media/settingsEditor2.css", ".select-box-description-markdown code"),
+             ("viewLine.ts", "padding-right:"), ("suggestEnabledInput.ts", "cursorWidth: 1,")]
+_INSET = "patches/core/040-search-field-rtl-inset.patch"
+_BIDI = ("unicode-bidi", "direction", "text-align", "all")
+_VALUE = re.compile(r"\.setting-list-(?:value|sibling|object-key|object-value)(?![\w-])")
+_DESCRIPTION = re.compile(r"\.(?:settings-editor|setting-item|select-box-description)-?[\w-]*")
+# تلميحُ الصفّ جملةٌ عربيّةٌ فيها النمط: لا عنصرَ حوله، فعزلُه في الترجمة (‏FSI…PDI).
+_PACK = "extensions/language-pack-ar/translations/main.i18n.json"
+_HINTS = {"excludePatternHintLabel": 1, "excludeSiblingHintLabel": 2, "includePatternHintLabel": 1, "includeSiblingHintLabel": 2,
+          "listValueHintLabel": 1, "listSiblingHintLabel": 2, "objectPairHintLabel": 2, "objectPairHintLabelWithSource": 3, "excludeIncludeSource": 1}
+
+
+def _content_errors(css):
+    rules, errs = _rules(css), []
+    for sel, want in _CONTENT.items():
+        got = [d for s, d, ctx in rules if s == sel and not ctx]
+        if got != [want]:
+            errs.append(f"«{sel}» = {got} لا [{want}]")
+    for s, d, ctx in rules:
+        bidi = sorted(k for k in d if k in _BIDI)
+        last = re.split(r"[\s>+~]+", s)[-1]
+        ours = _VALUE.search(last) or (re.match(r"code(?![\w-])", last) and _DESCRIPTION.search(s))
+        if ours and (s not in _CONTENT or ctx) and bidi:
+            errs.append(f"قاعدةٌ أخرى تمسّ اتّجاهَ القيمة أو الشيفرة ({', '.join(bidi)}): «{s}»")
+    return errs
+
+
+def _hint_errors(strings):
+    errs = []
+    for key, n in _HINTS.items():
+        text = strings.get(key, "")
+        bare = [i for i in range(n) if f"\u2068{{{i}}}\u2069" not in text]
+        if bare or text.count("\u2068") != n or text.count("\u2069") != n:
+            errs.append(f"{key}: «{text}» — كلُّ قيمةٍ من {n} بين FSI وPDI")
+    return errs
+
+
+@check("قيمُ قوائم الإعدادات (أنماطُ الاستثناء) وتلميحُها والشيفرةُ في الوصف تُقرأ باتّجاه محتواها [RTL-7]",
+       subject="patches/mihrab-rtl.css", reads=["patches/manifest.py", _PACK, _INSET])
+def _settings_values_by_content():
+    css = _read(os.path.join(ROOT, M.CSS_PATCH))
+    errs = _content_errors(css)
+    assert not errs, f"{M.CSS_PATCH}، القسم 53 [RTL-7]: " + " · ".join(errs)
+    for what, extra in (("تعيد اتّجاهَ القيمة", _RTL + ".setting-list-row .setting-list-value { direction: rtl; }"),
+                        ("تعيد عزلَ الشيفرة في الوصف", _RTL + ".settings-editor .setting-item-description code { unicode-bidi: isolate !important; }"),
+                        ("تعيد المحدِّدَ نفسَه داخل @media", f"@media print {{ {_LIST}setting-list-value {{ unicode-bidi: normal; }} }}")):
+        assert _content_errors(css + "\n" + extra + "\n"), f"الفحصُ لا يرى قاعدةً {what} [RTL-7]"
+    pack = json.loads(_read(os.path.join(ROOT, *_PACK.split("/"))))["contents"]["vs/workbench/contrib/preferences/browser/settingsWidgets"]
+    errs = _hint_errors(pack)
+    assert not errs, f"{_PACK} [RTL-7]: " + " · ".join(errs)
+    assert "+\t\tscrollbar: { vertical: 'hidden', verticalScrollbarSize: 1 }," in _read(os.path.join(ROOT, *_INSET.split("/"))), (
+        f"{_INSET}: عرضُ الشريط المخفيّ ليس 1 — الصفرُ يخفي المؤشّرَ في أوّل السطر اليمينيّ، والأكبرُ يعيد الفراغَ قبل ما يُكتب [RTL-7]")
+    missing = _unpinned("[RTL-7]", _ELEMENTS)
+    assert not missing, f"لا عقدَ [RTL-7] في UPSTREAM_CONTRACTS على {' · '.join(missing)} — لو أعاد المنبعُ تسميتَه عاد النصُّ معكوسًا بصمت"
+
+
+# ── [RTL-9] إغلاقُ الحوار في آخره، وحشوةُ رسالته معكوسة (القسم 54).
+_DLG = 'html[dir="rtl"] .modern-ui-notifications-dialogs .monaco-dialog-box'
+_DIALOG = {
+    _DLG + " .dialog-toolbar-row": {"right": "auto", "left": "var(--vscode-spacing-size80)"},
+    _DLG + ":not(.align-vertical) .dialog-message-row .dialog-message-container":
+        {"padding-left": "var(--vscode-spacing-size200)", "padding-right": "var(--vscode-spacing-size80)"},
+    'html[dir="rtl"] .monaco-dialog-box .dialog-message-row .dialog-message-container .dialog-checkbox-row > .monaco-custom-toggle.monaco-checkbox':
+        {"margin-right": "0", "margin-left": "9px"},
+    'html[dir="rtl"] .monaco-dialog-box:not(.align-vertical) > .dialog-buttons-row > .dialog-buttons': {"margin-left": "0", "margin-right": "67px"},
+}
+_DIALOG_PARTS = re.compile(r"\.(?:dialog-toolbar-row|dialog-message-container|dialog-buttons|monaco-checkbox)(?![\w-])")
+# ‏monaco-checkbox مشترك: يُعَدّ في الحوار وحدَه (في السلف ‏dialog-checkbox-row).
+_DIALOG_SCOPE = re.compile(r"\.dialog-checkbox-row(?![\w-])")
+_DIALOG_UPSTREAM = [
+    ("media/notificationsDialogs.css", "\tposition: absolute;\n\ttop: var(--vscode-spacing-size80);\n\tright: var(--vscode-spacing-size80);"),
+    ("media/notificationsDialogs.css", "\tpadding-left: var(--vscode-spacing-size80);\n\tpadding-right: var(--vscode-spacing-size200);"),
+    ("toggle/toggle.css", "\tmargin-right: 9px;\n\tmargin-left: 0px;"),
+    ("dialog/dialog.css", "\tjustify-content: flex-end;\n\tmargin-left: 67px;")]
+
+
+def _dialog_errors(css):
+    rules, errs = _rules(css), []
+    for sel, want in _DIALOG.items():
+        got = [d for s, d, ctx in rules if s == sel and not ctx]
+        if got != [want]:
+            errs.append(f"«{sel}» = {got} لا [{want}]")
+    for s, d, ctx in rules:
+        last = re.split(r"[\s>+~]+", re.sub(r":(?:has|not)\([^()]*\)", "", s))[-1]
+        side = sorted(k for k in d if _SIDE.match(k))
+        shared = "monaco-checkbox" in last and not _DIALOG_SCOPE.search(s)
+        if _DIALOG_PARTS.search(last) and not shared and (s not in _DIALOG or ctx) and side:
+            errs.append(f"قاعدةٌ أخرى تنقل إغلاقَ الحوار أو رسالتَه ({', '.join(side)}): «{s}»")
+    return errs
+
+
+@check("زرُّ إغلاق الحوار في آخره لا فوق أيقونته، وحشوةُ رسالته معكوسة [RTL-9]",
+       subject="patches/mihrab-rtl.css", reads=["patches/manifest.py"])
+def _dialog_close_at_end():
+    css = _read(os.path.join(ROOT, M.CSS_PATCH))
+    errs = _dialog_errors(css)
+    assert not errs, f"{M.CSS_PATCH}، القسم 54 [RTL-9]: " + " · ".join(errs)
+    for what, extra in (("تعيد الإغلاقَ يمينًا", _RTL + ".monaco-dialog-box .dialog-toolbar-row { right: 8px; }"),
+                        ("تعيد حشوةَ الرسالة", ".monaco-dialog-box .dialog-message-row .dialog-message-container { padding: 0 20px 0 8px; }"),
+                        ("تعيد المحدِّدَ داخل @media", f"@media print {{ {_DLG} .dialog-toolbar-row {{ right: 0; }} }}"),
+                        ("تعيد فراغَ خانة الحوار", ".monaco-dialog-box .dialog-checkbox-row .monaco-checkbox { margin: 0 9px 0 0; }"),
+                        ("تعيد هامشَ الأزرار", _RTL + ".monaco-dialog-box > .dialog-buttons-row > .dialog-buttons { margin-left: 67px; }")):
+        assert _dialog_errors(css + "\n" + extra + "\n"), f"الفحصُ لا يرى قاعدةً {what} [RTL-9]"
+    assert not _dialog_errors(css + "\n.quick-input-widget .monaco-checkbox { margin-left: 0; }\n"), (
+        "الفحصُ يعدّ خانةَ الاختيار السريع خانةَ الحوار [RTL-9]")
+    missing = _unpinned("[RTL-9]", _DIALOG_UPSTREAM)
+    assert not missing, f"لا عقدَ [RTL-9] في UPSTREAM_CONTRACTS على {' · '.join(missing)} — لو غيّره المنبعُ بقيت القاعدةُ بلا معنى"
+
+
+# ── [RTL-12] عنوانُ بطاقة الجولة يلتفّ ولا يُقصّ (القسم 55).
+_WT_SEL = ('.monaco-workbench[dir="rtl"] .part.editor > .content .gettingStartedContainer'
+           ' .gettingStartedSlideCategories .category-title')
+_WT_WANT = {"white-space": "normal", "text-overflow": "clip", "overflow-wrap": "anywhere", "display": "-webkit-box",
+            "-webkit-box-orient": "vertical", "-webkit-line-clamp": "3", "line-clamp": "3"}
+_WT_UPSTREAM = [("media/gettingStarted.css", "\ttext-align: left;\n\tdisplay: inline-block;\n\toverflow: hidden;\n\ttext-overflow: ellipsis;\n\twhite-space: nowrap;"),
+                ("gettingStarted.ts", "h3.category-title.max-lines-3")]
+# ما يعيد السطرَ الواحدَ أو النقاط، بأيّ اسمٍ للخاصّيّة.
+_WT_BACK = {"white-space": ("nowrap", "pre"), "text-wrap": ("nowrap",), "text-wrap-mode": ("nowrap",), "text-overflow": ("ellipsis",)}
+
+
+def _welcome_title_errors(css):
+    rules, errs = _rules(css), []
+    # قاعدةُ المحاذاة (القسم الذي يحاذيه) تشترك في المحدِّد: لا تمسّ القصّ.
+    got = [d for s, d, ctx in rules if s == _WT_SEL and not ctx and set(d) - {"text-align", "unicode-bidi"}]
+    if got != [_WT_WANT]:
+        errs.append(f"«{_WT_SEL}» = {got} لا [{_WT_WANT}] (وقاعدةٌ ثانيةٌ بالمحدِّد نفسِه تُعَدّ)")
+    for s, d, ctx in rules:
+        back = sorted(k for k, bad in _WT_BACK.items() if d.get(k, "").split(" ")[0] in bad)
+        if re.search(r"\.category-title(?![\w-])", s) and back:
+            errs.append(f"قاعدةٌ تعيد القصَّ ({', '.join(back)}): «{s}»")
+    return errs
+
+
+@check("عنوانُ بطاقة الجولة يلتفّ ولا يُقصّ من وسطه [RTL-12]",
+       subject="patches/mihrab-rtl.css", reads=["patches/manifest.py"])
+def _welcome_title_wraps():
+    css = _read(os.path.join(ROOT, M.CSS_PATCH))
+    errs = _welcome_title_errors(css)
+    assert not errs, f"{M.CSS_PATCH}، القسم 55 [RTL-12]: " + " · ".join(errs)
+    for what, extra in (("تعيد السطرَ الواحد", _WT_SEL + " { white-space: nowrap; }"),
+                        ("تعيدها داخل @media", f"@media print {{ {_WT_SEL} {{ white-space: nowrap; }} }}"),
+                        ("ثانيةً بالمحدِّد نفسِه", _WT_SEL + " { display: block; }"),
+                        ("تعيد السطرَ الواحد بـtext-wrap-mode", _RTL + ".category-title { text-wrap-mode: nowrap; }"),
+                        ("تعيد النقاط", _RTL + ".category-title { text-overflow: ellipsis; }")):
+        assert _welcome_title_errors(css + "\n" + extra + "\n"), f"الفحصُ لا يرى قاعدةً {what} [RTL-12]"
+    missing = _unpinned("[RTL-12]", _WT_UPSTREAM)
+    assert not missing, f"لا عقدَ [RTL-12] في UPSTREAM_CONTRACTS على {' · '.join(missing)} — لو كفّ المنبعُ عن القصّ بقيت القاعدةُ بلا معنى"
+
+
+# ‏منقولان من css_layer.py [TST-04]: قصرُ الورقة على RTL، وانعكاسُ محرّر الدمج المقبول.
+@check("mihrab-rtl.css: أقواس متوازنة وكلّ قاعدة مقصورة على [dir=rtl]",
+       subject="patches/mihrab-rtl.css", reads=["patches/manifest.py"])
+def _css_lint():
+    css_path = os.path.join(ROOT, M.CSS_PATCH)
+    text = _read(css_path)
+    assert text.count("{") == text.count("}"), "أقواس CSS غير متوازنة"
+    body = _strip_css_comments(text)
+    # استخرج المحدّدات على المستوى الأعلى (قبل كلّ '{' بعمق 0)
+    selectors, depth, buf = [], 0, []
+    for ch in body:
+        if ch == "{":
+            if depth == 0:
+                selectors.append("".join(buf).strip())
+                buf = []
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            buf = []
+        elif depth == 0:
+            buf.append(ch)
+    selectors = [s for s in selectors if s]
+    assert len(selectors) >= 15, f"عدد قواعد CSS منخفض بشكل مريب: {len(selectors)}"
+    for sel in selectors:
+        # تخطَّ القواعد الشرطيّة (@media/@supports…) — محدّداتها الداخليّة تُفحَص بذاتها.
+        if sel.lstrip().startswith("@"):
+            continue
+        # افحص **كلّ جزء بفاصلة** لا السلسلة كاملةً: «.foo, [dir=rtl] .bar» يحوي [dir=rtl]
+        # لكنّ .foo عالميّ متسرّب — الفحص على المجموع يمرّره خطأً (نجاح كاذب).
+        for part in sel.split(","):
+            part = part.strip()
+            if not part:
+                continue
+            # **لا استثناءَ بعد اليوم** [VA-05]: كان هنا إعفاءٌ لأصناف الهويّة، وقد نُقِلت
+            # قواعدُها إلى `patches/mihrab-identity.css`. فصارت هذه الورقةُ **اتّجاهًا خالصًا**
+            # وصار الشرطُ مطلقًا. وقاعدةُ هويّةٍ تُكتَب هنا سهوًا تسقط هنا صراحةً.
+            assert '[dir="rtl"]' in part, (
+                f"جزء محدّد غير مقصور على RTL (تسرّب عالميّ): «{part[:60]}» ضمن «{sel[:40]}…» — "
+                f"إن كانت قاعدةَ هويّةٍ لا اتّجاه فمكانُها {M.IDENTITY_CSS} [VA-05]")
+    # وحارسٌ معاكس: الأصنافُ نفسُها لا تعود إلى هنا من الباب الآخر.
+    for idc in IDENTITY_CLASSES:
+        assert idc not in body, (
+            f"صنفُ هويّةٍ «{idc}» عاد إلى {M.CSS_PATCH} — مكانُه {M.IDENTITY_CSS} [VA-05]")
+
+
+@check("محرّرُ الدمج [SC-02]: انعكاسُ اللوحات مقبولٌ عن قياس — فلا قاعدةَ تردُّه بيدٍ",
+       subject="patches/mihrab-rtl.css", reads=["patches/manifest.py"])
+def _merge_editor_not_flipped_back():
+    """يحرس القرارَ التاسع في `docs/rtl/typography-decisions.md` **ساكنًا**.
+
+    القرارُ بالقبول قرارُ **إبقاءٍ**، وأخطرُ ما يصيبه أن يُنقَض ضمنًا بيدٍ حسنةِ النيّة:
+    يقرأ أحدُهم القاعدةَ 3 (لوحا الفرق يُثبَّتان LTR) فيقيس عليها محرّرَ الدمج ويضيف
+    قاعدةً «تُصلِح» الانعكاس — فيُلغى قرارٌ مبنيٌّ على قياسٍ حيٍّ بسطرٍ لا قياسَ خلفه.
+
+    والقلبُ هنا **مشتقٌّ من `dir=rtl` على الجذر وحدَه**؛ فما يُمنَع هو **ردُّه يدويًّا**:
+    ‏`direction` أو `flex-direction: row-reverse` أو `order` على حاويات اللوحات.
+    والمنعُ على `mihrab-rtl.css` — الورقةُ الوحيدةُ التي تملك سطحَ العناصر المنبعيّة.
+    """
+    body = _strip_css_comments(_read(os.path.join(ROOT, M.CSS_PATCH)))
+    import re as _re
+    # ‏**شاهدُ تفعيلٍ موجَبٌ قبل التأكيد السالب.** حكمُ هذا الفحص كلُّه «لا قاعدةَ تفعل
+    # كذا»، والصوابُ **ألّا توجد** كتلةُ `.merge-editor` أصلًا — فالقرارُ قرارُ إبقاء.
+    # فلا يصلح وجودُ الكتلة شاهدًا، ويصلح **أنّ المِسطرة ترى الورقة**: بلا كتلةٍ واحدةٍ
+    # مُحلَّلةٍ يمرّ الفحصُ أخضرَ سواءٌ أكانت الورقةُ نظيفةً أم كان المحلِّلُ أعمى (انتقلت
+    # الورقةُ، أو كُتبت بصياغةٍ متداخلةٍ لا يفهمها التعبيرُ النمطيّ). وهما حالان لا
+    # يفرّق بينهما إلّا هذا التوكيد.
+    blocks = [(m.group(1), m.group(2)) for m in _re.finditer(r"([^{}]*)\{([^{}]*)\}", body)]
+    assert len(blocks) >= 20, (
+        f"‏{len(blocks)} كتلةً فقط حُلِّلت من {M.CSS_PATCH} — المِسطرةُ لا ترى الورقة، "
+        "وكلُّ تأكيدات هذا الفحص السالبةِ بعدها تمرّ على العمى لا على النظافة [SC-02].")
+    touching = [b for b in blocks if "merge-editor" in b[0]]
+    # كلُّ كتلةٍ محدِّدُها يمسّ `.merge-editor`: يُفحَص متنُها لا اسمُها.
+    for sel, decls in touching:
+        for prop, bad in (("direction", None),
+                          ("flex-direction", "row-reverse"),
+                          ("order", None)):
+            hit = _re.search(r"(?<![\w-])" + prop + r"\s*:\s*([^;]+)", decls)
+            if not hit:
+                continue
+            val = hit.group(1).strip()
+            if bad is not None and bad not in val:
+                continue
+            raise AssertionError(
+                f"قاعدةٌ تردُّ انعكاسَ محرّر الدمج يدويًّا: «{sel.strip()[:60]}» ⇐ {prop}: {val} — "
+                "القرارُ التاسع [SC-02] قبِل الانعكاسَ عن قياسٍ حيّ (كلُّ لوحةٍ تحمل اسمَها ظاهرًا، "
+                "فالموضعُ زائدٌ عن الاسم). إن كان معك قياسٌ ينقضه فانقض القرارَ في الوثيقة أوّلًا.")
+
+
+# ‏منقولٌ من mac_lights.py [TST-04]: قواعدُ شريط ماك في ورقة الاتّجاه [MAC-01].
+@check("ورقةُ الاتّجاه على ماك: شريطُ الأدوات داخل النافذة بعد إشارات المرور، والحبّةُ تنقلب حين تكون يمينًا",
+       subject="patches/mihrab-rtl.css", reads=["patches/mihrab-glass.css"])
+def _mac_traffic_lights_css():
+    flat = lambda x: " ".join(x.split())
+    bar = " .part.titlebar > .titlebar-container"
+    # ‏`html[dir]` لا اتّجاهُ المنضدة: النافذةُ المساعدة لا تحمله (مراجعةُ الشيفرة).
+    plain = 'html[dir="rtl"] .monaco-workbench.mac:not(.web)' + bar + " > .titlebar-right > "
+    glass = ('html[dir="rtl"] .monaco-workbench[dir="rtl"].mac:not(.web)@.floating-panels.modern-ui-frosted-glass'
+             ":not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container")
+    card, shown = glass.replace("@", ""), glass.replace("@", ":not(.fullscreen)") + ":has(> .titlebar-left > .window-controls-container)"
+    gap = "var(--modern-ui-floating-card-{}) * var(--mihrab-titlebar-unit, 1)"
+    want = {}
+    for c in (".action-toolbar-container", ".update-toolbar-container"):
+        want[plain + c] = {"right": "auto", "left": "8px"}
+        want[card + " > .titlebar-right > " + c] = {"left": "0"}
+    want[plain + ".window-controls-container"] = {"margin-right": "6px"}
+    want['html[dir="rtl"] .monaco-workbench.mac:not(.web)' + bar + " .window-controls-container"] = {"-webkit-app-region": "drag"}
+    want[shown + "::before"] = {
+        "left": "calc(" + gap.format("outer-margin") + ")",
+        "right": "calc(var(--mihrab-titlebar-controls, 0px) + " + gap.format("margin") + ")"}
+    want[shown + " > .titlebar-right"] = {
+        "padding-left": "calc((var(--modern-ui-floating-card-margin) + 6px) * var(--mihrab-titlebar-unit, 1))"}
+    got = {}
+    css = _strip_css_comments(_read(os.path.join(ROOT, "patches", "mihrab-rtl.css")))
+    for sel, decls, at in _css_rules_in_context(css):
+        for part in map(flat, _split_selector_list(sel)):
+            if ".mac" in part and re.search(r"\.titlebar|window-controls-container|-toolbar-container", part):
+                assert not at, f"قاعدةُ شريط ماك داخل {at} لا في أعلى الورقة: «{part[-80:]}»"
+                assert part not in got, f"قاعدةُ شريط ماك مكرَّرةٌ بمحدِّدها: «{part[-80:]}»"
+                got[part] = {k: flat(v) for k, v in _css_decls(decls)}
+    assert got == want, ("قواعدُ شريط ماك في ورقة الاتّجاه (القاعدة 50): "
+                         f"زائدٌ {[(k[-80:], v) for k, v in got.items() if want.get(k) != v][:2]} · "
+                         f"ناقصٌ {[(k[-80:], v) for k, v in want.items() if got.get(k) != v][:2]}")
+    # الحاويةُ فارغةٌ على ماك وحدَه: قاعدةٌ تُخفيها أو تصفّر عرضَها (‏`:empty` مثلًا، ولو بلا ‏.mac) تعيد العطبَ نفسَه. والمستثنى
+    # حاويةُ الأزرار المرسومة (‏`:has(> .window-icon…)` لا نفيُه) وقواعدُ ويندوز ولينكس.
+    for name in ("mihrab-rtl.css", "mihrab-glass.css"):
+        for sel, decls, _at in _css_rules_in_context(_strip_css_comments(_read(os.path.join(ROOT, "patches", name)))):
+            for part in map(flat, _split_selector_list(sel)):
+                last = re.split(r"[ >+~](?![^(]*\))", part)[-1]
+                drawn = (re.search(r"(?<!:not\():has\(> \.window-icon", last)
+                         or re.search(r"(?<!:not\()\.(windows|linux)\b", part))
+                if ".window-controls-container" in last and "::" not in last and not drawn:
+                    hides = [k for k, _v in _css_decls(decls) if re.search(r"^(min-|max-)?(width|inline-size)$|^display$|^zoom$", k)]
+                    assert not hides, f"قاعدةُ شريط ماك: {name} تغيّر عرضَ حاوية الإشارات أو ظهورَها ({hides}): «{part[-80:]}»"
+
+
+# ‏منقولةٌ من نقطة الدخول [TST-04]: القواعدُ 20–31 وكتالوجُ الأيقونات الاتّجاهيّة [AR-03، DR-06].
+@check("طباعة القشرة العربيّة [AR-03]: مكدّس :lang(ar) للمنصّات الثلاث + وحدة الوجه الأحاديّ",
+       subject="patches/mihrab-rtl.css", reads=["patches/manifest.py"])
+def _arabic_chrome_typography():
+    """يحرس القاعدة 20 في mihrab-rtl.css — سدُّ ثغرة `:lang(ar)` الغائبة عن المنبع.
+
+    المنبع (style.css:12-29) يخصّص `--monaco-font` لـzh/ja/ko × (mac/windows/linux) ولا يخصّصه
+    للعربيّة. أخطر أثر على **لينكس**: مكدّسه `Ubuntu`/`Droid Sans` بلا محارف عربيّة ⇒ الاختيار
+    يؤول إلى fontconfig (غير حتميّ). هذا الفحص يمنع سقوط القاعدة أو نقصان منصّة منها.
+    """
+    BUNDLED_FONT_FAMILY = "Kawkab Mono"  # يطابق [AR-02] — الوجه المحزوم نفسه
+    # المنصّات الثلاث التي يعرّف لها المنبع مكدّسًا؛ نقص أيٍّ منها = منصّة بلا عربيّة حتميّة.
+    PLATFORMS = ("windows", "mac", "linux")
+    # الوجه العربيّ الصريح المتوقَّع لكلّ منصّة (السند الذي يجعل الناتج حتميًّا لا ضمنيًّا).
+    ARABIC_FACE = {"windows": "Tahoma", "mac": "SF Arabic", "linux": "Noto Sans Arabic"}
+    css = _strip_css_comments(_read(os.path.join(ROOT, M.CSS_PATCH)))
+
+    for plat in PLATFORMS:
+        sel = f'.monaco-workbench[dir="rtl"].{plat}:lang(ar)'
+        assert sel in css, (
+            f"لا قاعدة `{sel}` في {M.CSS_PATCH} — منصّة {plat} تسقط لمكدّس المنبع "
+            f"اللاتينيّ بلا عربيّة معلَنة [AR-03]")
+        # جسم كلّ قاعدة تخصّ هذه المنصّة (قاعدتان: المتناسب والأحاديّ).
+        bodies = [css[css.index(sel, p) + len(sel):][:css[css.index(sel, p) + len(sel):].index("}")]
+                  for p in _all_positions(css, sel)]
+        prop = "".join(bodies)
+        assert "--monaco-font:" in prop, f"قاعدة {plat}:lang(ar) بلا `--monaco-font` [AR-03]"
+        assert "--monaco-monospace-font:" in prop, \
+            (f"قاعدة {plat}:lang(ar) بلا `--monaco-monospace-font` — الشيفرة العربيّة داخل "
+             f"القشرة (تلميحات/اختصارات/فتات) ستُعرَض بوجه مغاير للمحرّر [AR-03]")
+        assert ARABIC_FACE[plat] in prop, (
+            f"مكدّس {plat}:lang(ar) بلا الوجه العربيّ الصريح «{ARABIC_FACE[plat]}» — "
+            f"التغطية تعود ضمنيّة/غير حتميّة [AR-03]")
+
+    # وحدة الوجه: الأحاديّ في القشرة يبدأ بالخطّ المحزوم نفسه الذي يبدأ به editor.fontFamily
+    # (‏[AR-02]) — وإلّا اختلف وجه المعرّف العربيّ بين المحرّر والتلميح.
+    for m in _all_positions(css, "--monaco-monospace-font:"):
+        stack = css[m + len("--monaco-monospace-font:"):]
+        stack = stack[:stack.index(";")]
+        first = stack.split(",")[0].strip().strip("'\"")
+        assert first == BUNDLED_FONT_FAMILY, (
+            f"«{BUNDLED_FONT_FAMILY}» ليس أوّل مكدّس --monaco-monospace-font (وُجد «{first}») — "
+            f"وجه الشيفرة في القشرة يخالف المحرّر [AR-03]")
+        assert stack.rstrip().endswith("monospace"), \
+            "مكدّس --monaco-monospace-font لا ينتهي بـmonospace [AR-03]"
+
+
+@check("حشوات تسمية الأيقونة [القاعدة 23]: شارة التزيين والأيقونة والوصف + استثناء التبويب",
+       subject="patches/mihrab-rtl.css", reads=["patches/manifest.py"])
+def _icon_label_margins():
+    """يحرس القاعدة 23 — قيمٌ فيزيائيّة في أكثر ودجةٍ حضورًا في المحرّر.
+
+    ‏`monaco-icon-label` تحمل أسماء الملفّات في المستكشف والتبويبات والفتات والبحث وGit
+    ولوحة الأوامر. وثلاث قيمٍ فيها فيزيائيّة تنقلب دلالتها مع القشرة — **رُصدت أوّلًا في
+    لقطة البناء المشحون**: شارة «‎+9‎» ملتصقة باسم العيّنة السابقة، ثمّ أُكِّدت من
+    ‏`iconlabel.css:105`: `margin: auto 16px 0 5px` ⇒ في RTL ‎16px‎ تفصل الشارة عن الاسم
+    و‎5px‎ عن الحافّة، أي عكس المقصود تمامًا.
+
+    **والاستثناء جزءٌ من الحارس لا زينة:** المنبع يُصفِّر `margin-right` في التبويبات/الفتات
+    بأولويّة ‎(0,6,1)‎، وهي تغلب قاعدتنا العامّة ‎(0,3,1)‎ وتُلغي فجوة الاسم في RTL. قِسنا
+    ذلك حيًّا بعد تطبيق الإصلاح الأوّل (`0 0 0 5px` ⇒ `0 0 0 16px` — ما زالت ملتصقة)، فلزم
+    استثناءٌ صريح. سقوطُه يُعيد العطب في التبويبات وحدها بينما يبدو المستكشف سليمًا.
+    """
+    css = _strip_css_comments(_read(os.path.join(ROOT, M.CSS_PATCH)))
+    RTL = '.monaco-workbench[dir="rtl"]'
+    assert f"{RTL} .monaco-icon-label::after" in css, \
+        "شارة تزيين تسمية الأيقونة بلا عكس في RTL — تلتصق بالحافّة وتنفصل عن الاسم [القاعدة 23]"
+    assert "margin-inline: 5px 16px" in css, (
+        "قيمتا شارة التزيين ليستا معكوستين (متوقَّع `margin-inline: 5px 16px` — الداخليّة "
+        "أوّلًا) [القاعدة 23]")
+    assert f"{RTL} .monaco-icon-label-iconpath" in css, \
+        "فجوة أيقونة التسمية (`margin-right: 6px`) بلا عكس في RTL [القاعدة 23]"
+    assert ".label-description" in css and "margin-inline-start: 0.5em" in css, \
+        "فجوة الوصف الخافت (`margin-left: 0.5em`) بلا عكس في RTL [القاعدة 23]"
+    # الاستثناء: يجب أن تُصفَّر الجهة **اليسرى** في التبويبات/الفتات وتُعاد اليمنى.
+    assert f"{RTL} .part.editor > .content .editor-group-container > .title.tabs .monaco-icon-label::after" in css, (
+        "لا استثناء للتبويبات — تصفيرُ المنبع لـ`margin-right` بأولويّة أعلى يُلغي فجوة "
+        "الشارة عن الاسم في RTL (مقيس) [القاعدة 23]")
+
+
+@check("الرموز الاتّجاهيّة [القاعدة 22]: مثلّث الشجرة + أدلّتها + الأسهم المعكوسة — بلا قلبٍ جملة",
+       subject="patches/mihrab-rtl.css", reads=["patches/manifest.py"])
+def _directional_glyphs():
+    """يحرس القاعدة 22 — الأسهم التي لا يمسّها `dir=rtl` لأنّها مرسومة بـ`transform`.
+
+    كلّ بند هنا **مقيس بـCDP حيًّا** قبل كتابته (لا مستنتَج من قراءة المصدر):
+      • مثلّث الشجرة: قِسنا صندوق الرمز ‎[1133‥1149]‎ في العمقين ٠ و١ ⇒ لا يتدرّج مع العمق
+        (‏`paddingLeft` فيزيائيّة والحافّة اليمنى مثبَّتة). و`scaleX(-1)` على الحاوية يُصلح
+        التدرّج **واتّجاه الرمز معًا**؛ قِسنا بعده ‎[1125‥1141]‎ ثمّ ‎[1117‥1133]‎ (خطوة ‎8px‎).
+      • أدلّة التشجير: كانت عند ‎x=868‎ بينما صفوف الشجرة عند ‎1155‎ — الحافّة المقابلة.
+      • الأسهم: `view-pane-container-collapsed` قِسناه `none` ⇒ صار `matrix(-1,0,0,1,0,0)`.
+
+    ويمنع الفحص **القلب الجملة**: `.codicon-chevron-right` صنفٌ عامّ يخدم استعمالات غير
+    اتّجاهيّة، فقلبه يكسر ما لم يكن مكسورًا.
+    """
+    css = _strip_css_comments(_read(os.path.join(ROOT, M.CSS_PATCH)))
+    RTL = '.monaco-workbench[dir="rtl"]'
+    # (أ) المثلّث: قلبٌ على الحاوية لا دورانٌ على ::before — الأوّل يُصلح التدرّج أيضًا.
+    tw = f"{RTL} .monaco-tl-twistie"
+    assert tw in css, "لا قاعدة لمثلّث الشجرة في RTL [القاعدة 22]"
+    body = css[css.index(tw) + len(tw):]
+    body = body[:body.index("}")]
+    assert "scaleX(-1)" in body, (
+        "قلب مثلّث الشجرة `scaleX(-1)` غائب — الرمز يشير عكس اتّجاه التوسّع **ولا يتدرّج مع "
+        "العمق** (حشوة `paddingLeft` فيزيائيّة تُثبِّت الرمز) [القاعدة 22]")
+    assert "translateX(-3px)" in body, (
+        "إزاحة المنبع `translateX(3px)` لم تُعكَس إلى `-3px` — قلبُ الحاوية بلا عكس الإزاحة "
+        "يزحزح الرمز ‎6px‎ عن محلّه [القاعدة 22]")
+    # (ب) أدلّة التشجير: إرساءٌ مقلوب + حدٌّ على الحافّة المقابلة.
+    ind = f"{RTL} .monaco-tl-indent"
+    assert ind in css, "لا إعادة إرساء لأدلّة التشجير في RTL [القاعدة 22]"
+    ind_body = css[css.index(ind) + len(ind):]
+    ind_body = ind_body[:ind_body.index("}")]
+    assert "left: auto" in ind_body and "right:" in ind_body, (
+        "أدلّة التشجير ما زالت مرساةً بـ`left` — تُرسَم على الحافّة المقابلة للشجرة "
+        "(قِسنا فارق ‎≈230px‎) [القاعدة 22]")
+    assert "border-right:" in css, \
+        "حدّ دليل التشجير لم يُنقَل إلى الحافّة المقابلة (border-right) [القاعدة 22]"
+    # (ج) الأسهم المخصَّصة للاتّجاه — أصنافٌ سجّلها المنبع لهذا الغرض وحده.
+    for icon in ("codicon-breadcrumb-separator", "codicon-view-pane-container-collapsed",
+                 "codicon-search-hide-replace", "codicon-suggest-more-info"):
+        assert f"{RTL} .{icon}::before" in css, \
+            f"السهم الاتّجاهيّ `{icon}` غير معكوس في RTL [القاعدة 22]"
+    # زرّ «رجوع» في الجولة: صنفه (`chevron-left`) عامٌّ فيُحصَر بحاويته. كان **آخر سهمٍ بلا
+    # عكس في القشرة المشحونة** — أثبته مسحٌ حيّ لكلّ `codicon-chevron/arrow/triangle` الظاهرة
+    # (‏3 نتائج: سهما مركز الأوامر معكوسان بالقاعدة 8، وهذا `transform: none`).
+    assert f"{RTL} .gettingStartedContainer .prev-button > .codicon-chevron-left::before" in css, \
+        "سهم «رجوع» في الجولة غير معكوس — يشير عكس جهة السابق في RTL [القاعدة 22]"
+    # (د) لا قلب جملة: الصنف العامّ يخدم استعمالات غير اتّجاهيّة.
+    assert ".codicon-chevron-right" not in css, (
+        "قلبٌ جملة لـ`.codicon-chevron-right` — الصنف عامّ (زخارف «مزيد»، مؤشّرات فتح) "
+        "فقلبه يكسر ما لم يكن مكسورًا؛ اقصِر القلب على الأصناف المخصَّصة [القاعدة 22]")
+
+
+@check("كتالوج الأيقونات الاتّجاهيّة [DR-06]: الكتالوج ↔ الورقة في الاتّجاهين",
+       subject="patches/mihrab-rtl.css", reads=["patches/manifest.py", "patches/directional-icons.json"])
+def _directional_icon_catalog():
+    """يحرس DR-06 — نقلُ قاعدةِ القلب من الأذهان إلى الشيفرة.
+
+    كانت القواعدُ ٨ و٢٢ تقلب أيقوناتٍ مسمّاةً واحدةً واحدة، والقرارُ «تُقلَب / لا تُقلَب» موزَّعٌ
+    في محدِّدات CSS — فكلُّ أيقونةٍ جديدةٍ رهنُ انتباهِ مَن كتبها. والحارسُ **ثنائيُّ الاتّجاه**
+    عمدًا، لأنّ الخطأ ممكنٌ في الجهتين: أيقونةٌ اتّجاهيّةٌ تُنسى فلا تُقلَب، أو أخرى تُقلَب بلا
+    مبرّر فيقلب `scaleX(-1)` معها أيَّ نصٍّ أو تدرُّجٍ داخلها.
+    """
+    cat_path = os.path.join(ROOT, "patches", "directional-icons.json")
+    assert os.path.isfile(cat_path), (
+        "كتالوجُ الأيقونات الاتّجاهيّة مفقود (patches/directional-icons.json) — تعود القاعدةُ "
+        "إلى الأذهان [DR-06]")
+    cat = json.load(open(cat_path, encoding="utf-8"))
+    css = _strip_css_comments(_read(os.path.join(ROOT, M.CSS_PATCH)))
+
+    # كلُّ قواعد القلب في الورقة: (المحدِّدات، جسمُ القاعدة). القلبُ هو ما يعنينا هنا — لا
+    # وجودُ الصنف: صنفٌ في `keep` قد تكون له قاعدةُ لونٍ أو حشوةٍ مشروعةٌ تمامًا.
+    FLIP_PROPS = ("scalex(-1)", "matrix(-1", "rotate(180deg)", "rotatey(180deg)",
+                  "scale(-1", "scalex( -1")
+    flip_rules = []
+    for m in re.finditer(r"\{([^{}]*)\}", css):
+        body = m.group(1).lower().replace(" ", " ")
+        if not any(p in body.replace(" ", "") for p in
+                   (x.replace(" ", "") for x in FLIP_PROPS)):
+            continue
+        start = css.rfind("}", 0, m.start()) + 1
+        flip_rules.append(css[start:m.start()])
+
+    # (١) كلُّ ما في الكتالوج **مقلوبٌ فعلًا** — والحكمُ من قواعد القلب لا من ورودِ الصنف
+    #     في أيّ مكان. الصيغةُ الأولى بنت `needle` ولم تستعمله، وفحصت أنّ الصنفَ يرد في
+    #     الورقة والنطاقَ يرد فيها **منفصلَين** — فمدخلٌ لصنفٍ له قاعدةُ لونٍ فقط كان يمرّ.
+    for e in cat.get("flip", []):
+        cls, scope = e["class"], e.get("scope")
+        assert e.get("why"), f"مدخلٌ بلا مبرّرٍ مكتوب: {cls} [DR-06]"
+        cls_re = re.compile(r"\." + re.escape(cls) + r"(?![\w-])")
+        assert any(cls_re.search(s_) and (not scope or scope in s_) for s_ in flip_rules), (
+            f"‏«{cls}» في الكتالوج ولا **قاعدةَ قلبٍ** له في {M.CSS_PATCH}"
+            + (f" بنطاق «{scope}»" if scope else "") +
+            " — أيقونةٌ اتّجاهيّةٌ تشير عكسَ اتّجاه القراءة [DR-06]")
+
+    # (٢) وكلُّ ما في `keep` **لا يُقلَب**: قلبُ صنفٍ عامٍّ يكسر ما لم يكن مكسورًا.
+    for e in cat.get("keep", []):
+        cls = e["class"]
+        assert e.get("why"), f"مدخلُ استثناءٍ بلا مبرّرٍ مكتوب: {cls} [DR-06]"
+        cls_re = re.compile(r"\." + re.escape(cls) + r"(?![\w-])")
+        hit = next((s_ for s_ in flip_rules if cls_re.search(s_)), None)
+        assert hit is None, (
+            f"‏«{cls}» مُدرَجٌ في `keep` (لا يُقلَب) ومع ذلك يقع في قاعدة قلبٍ: "
+            + hit.strip().replace("\n", " ")[:120] +
+            " — إمّا انتقل قرارُه فيُنقَل في الكتالوج، وإمّا قلبٌ بلا مبرّر [DR-06]")
+
+    # (٣) **الاتّجاهُ المعاكس:** كلُّ قاعدةِ قلبٍ في الورقة يذكرها الكتالوج. بلا هذا يبقى
+    #     الكتالوجُ توثيقًا يتقادم بدل أن يكون مصدرَ حقيقة.
+    known = {e["class"] for e in cat.get("flip", [])}
+    for selectors in flip_rules:
+        classes = set(re.findall(r"\.([a-zA-Z][\w-]*)", selectors))
+        # أصنافُ النطاق (`monaco-workbench`، `command-center`) ليست أيقونات؛ يكفي أن يكون
+        # **أحدُ** أصناف القاعدة مذكورًا في الكتالوج.
+        assert classes & known, (
+            "قاعدةُ قلبٍ بلا مدخلٍ في الكتالوج: "
+            + selectors.strip().replace("\n", " ")[:120] + " [DR-06]")
+
+
+@check("اتّجاه التسميات المحايدة [القاعدة 21]: تغطية الأهداف المرصودة + حصر أزرار الأيقونة",
+       subject="patches/mihrab-rtl.css", reads=["patches/manifest.py"])
+def _bidi_neutrals():
+    """يحرس القاعدة 21 — و**انحدارًا رصدناه حيًّا مرّة فلا يعود**.
+
+    الخلاصة المُكلِفة: `unicode-bidi: plaintext` على `.button-link` نفسه (لا على ورقة نصّه)
+    يجعل فقرة الزرّ كلَّها LTR فتنقلب الأيقونة من الحافّة القائدة إلى التابعة — أصلحنا النصّ
+    وكسرنا التخطيط. فالقاعدة هنا شرطيّة لا مجرّد وجود:
+
+      • الزرّ **ذو الأيقونة** يُستهدَف عبر ابنه النصّيّ فقط: `.button-link > span`.
+      • الزرّ **بلا أيقونة** (نصُّه عقدةُ نصّ مباشرة، كـ«‎More...‎») يُستهدَف مباشرةً، لكن
+        **مشروطًا بـ`:not(:has(.codicon))`** — فيسقط ذاتيًّا إن اكتسب أيقونة لاحقًا.
+
+    ويمنع الفحص استهداف `.button-link` عاريًا (بلا `>` ولا `:not(`) — وهو الشكل المكسور نفسه.
+    """
+    css = _strip_css_comments(_read(os.path.join(ROOT, M.CSS_PATCH)))
+    # الأهداف التي رُصد عطبها بالقياس الحيّ — سقوط أيٍّ منها انحدارٌ مُثبَت لا احتمال.
+    REQUIRED = (
+        ".monaco-icon-label .label-name",          # أسماء الملفّات (وتبويبات المحرّر: tab-label
+                                                   #  صنفٌ إضافيّ على ResourceLabel ⇒ يرثها)
+        ".monaco-icon-label .label-description",   # المسار بجانب الاسم
+        ".gettingStartedContainer .button-link > span",
+        ".gettingStartedContainer .button-link:not(:has(.codicon))",
+        ".part.statusbar .statusbar-item-label",    # اسم فرع Git واللواحق المحايدة
+        ".activitybar .badge-content",             # شارة العدد «3K+» — رصدها المسح الشامل
+        ".gettingStartedContainer .path.detail",   # مسارات «المفتوحة مؤخّرًا»
+    )
+    # جسم القاعدة الحاوية لـplaintext (نتحقّق أنّ الأهداف داخلها لا في مكان آخر من الورقة).
+    idx = css.find("unicode-bidi: plaintext")
+    assert idx >= 0, f"لا `unicode-bidi: plaintext` في {M.CSS_PATCH} — القاعدة 21 سقطت"
+    for sel in REQUIRED:
+        assert sel in css, (
+            f"القاعدة 21 بلا الهدف «{sel}» — نصٌّ رُصد عطبه حيًّا يعود لوراثة اتّجاه الفقرة "
+            f"RTL فتقفز محايداته الطرفيّة")
+
+    # حصر أزرار الأيقونة: أيّ `.button-link` يتلقّى plaintext يجب أن يكون إمّا ورقةَ نصّ
+    # (`> span`) وإمّا مشروطًا بغياب الأيقونة. الشكل العاري = الانحدار المرصود.
+    for m in _all_positions(css, ".button-link"):
+        tail = css[m + len(".button-link"):]
+        nxt = tail[:2].strip()
+        assert nxt.startswith(">") or nxt.startswith(":"), (
+            "‏`.button-link` مستهدَف عاريًا في القاعدة 21 — هذا يقلب الأيقونة من الحافّة "
+            "القائدة إلى التابعة (انحدار مرصود بلقطة). استعمل `> span` أو "
+            "`:not(:has(.codicon))`")
+
+
+@check("محايدات bidi في اللوحات والقوائم [24+25]: تغطية الأسطح + نطاق حقل الاقتراح",
+       subject="patches/mihrab-rtl.css", reads=["patches/manifest.py"])
+def _bidi_panels():
+    """يحرس القاعدة 24 — أسطحُ اللوحات التي لم تكن مقيسةً حين كُتبت القاعدة 21.
+
+    مسحٌ عامّ حيّ (‏`bidiPanels` في الحزام) أعاد خمسة أسطح، وكلّ هدفٍ هنا مقيسٌ لا مُفترَض:
+    اسمُ الامتداد `‎.ipynb Support‎` كان يُعرَض `‎ipynb Support.‎`؛ ووصفُه اللاتينيّ كان
+    يُقَصّ من **بدايته**؛ ورسالةُ البحث كانت `‎results in 194 files … 9838‎` والعدد في آخرها.
+
+    وفحصٌ ثانٍ يحرس **نطاق** حقل الاقتراح: `plaintext` على `.view-line` نفسها لا يغلب
+    سمة `dir="rtl"` التي يبصمها Monaco (‏`viewLine.ts:181`) — قِسناه: تُحسَب ولا تفعل شيئًا.
+    فالهدف الصحيح هو `<span>` الداخليّة. واستهدافُ `.view-line` عاريًا خطأٌ مزدوج: قاعدةٌ
+    ميّتة، **و**اتّساعٌ يبتلع محرّر الشيفرة الرئيس (شأنُ `patch_editor_rtl.py`).
+    """
+    css = _strip_css_comments(_read(os.path.join(ROOT, M.CSS_PATCH)))
+    REQUIRED = (
+        ".extension-list-item .name",                    # «.ipynb Support» ⇒ «ipynb Support.»
+        ".extension-list-item .description",             # قُصَّ من بدايته لا نهايته
+        ".suggest-input-container .view-line > span",    # «@builtin» ⇒ «builtin@»
+        ".markers-panel .marker-message",                # «error [SYN001]: <source>:19:1»
+        ".markers-panel .marker-line",                   # «[Ln 1, Col 1]»
+        ".search-view .monaco-list-row a.match",         # سطر المطابقة المقتطَع من الطرفين
+        ".search-view .messages .message",               # «329 results…» والعدد يقفز للآخر
+        ".pane-header > .title",                         # عناوين الأجزاء مختلطة اللغة
+        ".monaco-count-badge",                           # «83 Results» والعدد يقفز للآخر
+        ".settings-editor .setting-item-category",       # «Editor:» والنقطتان تقفزان
+        ".settings-editor .setting-item-description",    # وصفٌ لاتينيّ يُقَصّ من بدايته
+        ".keybindings-editor .when-label",               # تعبير when: && و== وفواصل عليا
+        ".keybindings-editor .when-label *",             # النصّ في ابنٍ يعزل بنفسه (مقيس)
+        ".keybindings-editor .command-label",            # «Auto Fix...»
+        ".pane-body .message-container > .message",      # «No extensions found.»
+        # القاعدة 25 — قوائم السياق. أربعةُ بنودٍ من ثلاثة عشر انقلبت وتسعةٌ لم تتحرّك:
+        # النقاطُ الثلاث في ذيل نصٍّ لاتينيّ تقفز إلى مقدّمته «‎New File...‎» ⇒ «‎...New File‎».
+        ".monaco-menu .action-label",
+        ".monaco-menu .action-label *",                  # النصّ في ابنٍ يعزل بنفسه
+        ".monaco-menu .keybinding",                      # «Shift+Alt+R» في الصفّ نفسه
+        # القاعدة 26 — الإشعارات (المركز والفقاعات معًا). شاهدٌ موجب مقيس: ذيلُ
+        # «‎ESLint: unable to resolve configuration...‎» عند ‎198‎ ورأسُه عند ‎207‎ ⇒ النقاط
+        # تسبق الرأس بصريًّا؛ وبعد الإصلاح ‎315‎ مقابل ‎95‎ ⇒ تتبعه.
+        ".notification-list-item-message",
+        ".notification-list-item-message *",             # الرسالة تُصيَّر Markdown في span
+        ".notification-list-item-source",                # اسم الامتداد — لاتينيٌّ في صفٍّ عربيّ
+        # القاعدة 27 — تلميح التبويب. مقيس: رأسُ المسار ‎C‎ عند ‎732‎ وذيلُه عند ‎685‎ ⇒
+        # المسار **مقلوبٌ كلَّه**؛ وبعد الإصلاح ‎522‎ مقابل ‎1007‎.
+        ".monaco-hover .hover-contents",
+        ".monaco-hover .hover-contents *",
+        # القاعدة 28 — رسالة الحالة الفارغة. مقيس: رأسُ الجملة عند 800 والنقطةُ عند 797
+        # ⇒ النقطة في مقدّمة الجملة بصريًّا؛ وبعد الإصلاح 320 مقابل 612.
+        ".message-box-container",
+        ".message-box-container *",
+        # القاعدة 29 — شريط العنوان: تسميةٌ محتواها اسمُ مساحة عمل أو **عنوانُ النافذة
+        # كاملًا** أو **اسمُ الملفّ** (‏commandCenterControl.ts:216-234). قِسنا
+        # اسمَ العيّنة السابقة (بامتدادٍ عربيّ): بلا القاعدة ينفصل الامتدادُ ويقفز قبل الجذع (899 مقابل 918).
+        ".search-label",
+        ".window-title",
+        # القاعدة 30 — العطبُ المعاكس: نصٌّ **عربيّ** في حاوية **LTR** (ودجات المحرّر).
+        # «‏3 من 146» تُقرأ «‏3 146 من» لأنّ الرقم بعد حرفٍ عربيّ يصير `AN` فيلتحق بمقطعه.
+        ".find-widget .matchesCount",
+        # القاعدة 31 — بقيّةُ ودجات الحاوية LTR، وقد فُتحت أخيرًا بمحفّزاتٍ مقيسة
+        # (`Ctrl+.` و`F8`). عنوانُ إجراء الكود تنقلب جملتُه كاملةً فتُرمى التسميةُ
+        # العربيّة إلى أقصى اليسار؛ وترويسةُ النظرة «‏1 مشكلة من 10» قاعدةُ W2 نفسها؛
+        # ومتنُ المُشخِّص عليه `isolate` من المنبع — تعزل ولا تشتقّ اتّجاهًا.
+        ".action-widget .monaco-list-row .title",
+        ".zone-widget .peekview-title .dirname",
+        ".zone-widget .descriptioncontainer .message div",
+    )
+    assert "unicode-bidi: plaintext" in css, (
+        f"لا `unicode-bidi: plaintext` في {M.CSS_PATCH} — القاعدة 24 سقطت")
+    # ⚠️ **الاحتواءُ النصّيُّ وحده حارسٌ كاذب.** كشفه اختبارُ نفيٍ للقاعدة 29: غيّرنا
+    # ‏`.search-label` إلى `.search-labelXX` — وهو **صنفٌ غير موجود إطلاقًا** فالقاعدة
+    # ميّتة — ومع ذلك أعاد الفحص ‎30/30‎، لأنّ الاسم المكسور يحوي الاسمَ الصحيح جزءًا منه.
+    # نشترط أن يلي المُحدِّدَ **فاصلُ مُحدِّدات** (فاصلة أو مسافة أو `{`) لا حرفَ اسم.
+    for sel in REQUIRED:
+        ok = any(css[p + len(sel):p + len(sel) + 1] in (",", " ", "{", "\n", "\t", ":", ">")
+                 for p in _all_positions(css, sel))
+        assert ok, (
+            f"القاعدة 24 بلا الهدف «{sel}» — سطحٌ رُصد عطبه حيًّا يعود لوراثة اتّجاه "
+            f"الفقرة RTL فتقفز محايداته أو يُقَصّ نصُّه من الطرف الخطأ")
+
+    # حصر النطاق: كلّ `.view-line` في الورقة يجب أن يكون داخل حقل الاقتراح **وبـ`> span`**.
+    for m in _all_positions(css, ".view-line"):
+        # **حدُّ النظر إلى الوراء هو المُحدِّد نفسه لا نافذةٌ بعدد أحرف.** كتبناه أوّلًا
+        # بنافذة ‎90‎ حرفًا فسقط الفحص في اختبار النفي: مُحدِّدٌ عارٍ مضافٌ **بعد** الصحيح
+        # يرى `.suggest-input-container` في **سطر جاره** فيمرّ. المُحدِّد يبدأ بعد آخر
+        # فاصلة/قوس/سطر — فهذا هو المدى الصحيح.
+        head = css[max((css.rfind(c, 0, m) for c in ",{}\n"), default=-1) + 1:m]
+        tail = css[m + len(".view-line"):m + len(".view-line") + 8].strip()
+        # **نطاقان مسموحان لا واحد — والثاني أُضيف بقياسٍ لا بتوسيعِ استثناء.**
+        # ‏[SC-01] صندوقُ رسالة الالتزام محرّرُ Monaco **آخر** (‏`.scm-editor-container`)، وليس
+        # محرّرَ الشيفرة الرئيس الذي جاء هذا الحصرُ ليحميه. وهو السطحُ الوحيدُ الذي لا تبلغه
+        # إعداداتُنا (قائمةُ سماحٍ مغلقة، `scmInput.ts:310`)، فورقةُ الأنماط هي مخرجُه الوحيد
+        # في طبقاتنا. وقِيس حيًّا (‏`tests/runtime/scm_input.live.mjs`) أنّ حقن
+        # ‏`font-feature-settings` على `.view-line` **يغيّر القيمةَ المحسوبة فعلًا** — فليست
+        # قاعدةً ميّتة، بخلاف حالة `plaintext` التي رُصدت في حقل الاقتراح.
+        SCM_SCOPE = ".scm-editor-container" in head
+        assert ".suggest-input-container" in head or SCM_SCOPE, (
+            "‏`.view-line` مستهدَف خارج `.suggest-input-container` و`.scm-editor-container` — "
+            "هذا يبتلع محرّر الشيفرة الرئيس، واتّجاه أسطره شأنُ رقعة المنبع [القاعدة 24]")
+        # شرطُ `> span` **خاصٌّ بحالة الاتّجاه** لا قاعدةٌ عامّة: سببُه أنّ `plaintext` على
+        # ‏`.view-line` لا تغلب سمةَ `dir="rtl"` التي يبصمها Monaco. والوراثةُ الطباعيّة
+        # (‏`font-feature-settings`) تسري من العنصر إلى ذرّيّته بلا معارِض — فاشتراطُه هنا
+        # كان سيمنع القاعدةَ الوحيدةَ التي **قِيس** أثرُها.
+        assert SCM_SCOPE or tail.startswith(">"), (
+            "‏`.view-line` مستهدَف عاريًا — عليها سمة `dir=\"rtl\"` من Monaco فلا تفعل "
+            "`plaintext` شيئًا (مقيس). الهدف هو `> span` الداخليّة [القاعدة 24]")
+
+
+def _all_positions(hay, needle):
+    """كلّ مواضع `needle` في `hay` (لا أوّلها فقط) — القاعدة مكرّرة لكلّ منصّة."""
+    out, i = [], hay.find(needle)
+    while i != -1:
+        out.append(i)
+        i = hay.find(needle, i + 1)
+    return out

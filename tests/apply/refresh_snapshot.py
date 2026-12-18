@@ -10,13 +10,17 @@ CI (على GitHub) دون تحضير VSCode كامل.
 بالملفّات المشمولة وما يحذفه VSCodium منها. منها يبني L1 في CI شجرةَ VSCodium التي يرقّعها البناءُ فعلًا
 (‏`vscodium_tree.py`). والفرقُ يُقرأ في المراجعة: ترقيةُ VSCodium تُظهر فيه أيَّ سطرٍ غيّرته رُقَعُه في ملفّاتنا.
 
-**متى تُشغَّل:** عند ترقية upstream.json (م5 مزامنة)، **أو حين تضيف خطوةً تمسّ ملفًّا ليس في اللقطة**
+**وجردُ الوسم usesOnlineServices** [NET-SETTINGS]: ‏`snapshot/online_tags.json`، يقرؤه L0 في CI (‏network_json)، مختومٌ بإيداعَي upstream.json فيحمرّ إن حُرِّر باليد.
+
+**متى تُشغَّل:** عند ترقية upstream.json (م5 مزامنة، VS Code أو VSCodium)، **أو حين تضيف خطوةً تمسّ ملفًّا ليس في اللقطة**
+أو ملفًّا إلى ONLINE_SETTINGS
 (وإلّا احمرّ L1 في CI: «أضِفه إلى اللقطة») — بعدها راجع فرق اللقطة (يُظهر ما تغيّر
 في المنبع) وأصلح أيّ مرقِّع انجرفت مراسيه، ثمّ التزم اللقطة المحدَّثة مع ترقية المنبع.
 
 الاستعمال: python tests/apply/refresh_snapshot.py [--upstream <مجلّد>]   (يتطلّب .upstream محضَّرًا؛ ‏--upstream لشجرة عملٍ جانبيّة)
 """
 import importlib.util
+import json
 import os
 import pathlib
 import subprocess
@@ -98,6 +102,15 @@ def main():
         up = VT.Upstream(UPSTREAM_VSCODIUM, ROOT)     # يُرفض .upstream على غير الإيداع المثبَّت
         trees = {o: VT.build_from_upstream(up, ROOT, files, pristine, o) for o in VT.OSES}
         VT.write_snapshot(SNAPSHOT, files, pristine, trees, up.commit, VT.placeholders(ROOT))
+        # ‏جردُ الوسم usesOnlineServices [NET-SETTINGS]: يقيسه L0 في CI، فملفٌّ جديدٌ يحمله لا يحتاج منبعًا ليُرى.
+        inv = VT.online_inventory(UPSTREAM_VSCODE, UPSTREAM_VSCODIUM)
+        with open(os.path.join(SNAPSHOT, VT.ONLINE_INVENTORY), "w", encoding="utf-8", newline="\n") as f:
+            json.dump({"_comment": "يكتبه tests/apply/refresh_snapshot.py، لا يُحرَّر باليد [NET-SETTINGS]",
+                       "vscodium_commit": up.commit, "vscode_commit": inv["vscode_commit"],
+                       "vscode": dict(sorted(inv["vscode"].items())),
+                       "vscodium_added": dict(sorted(inv["vscodium_added"].items()))},
+                      f, ensure_ascii=False, indent=1)
+            f.write("\n")
     except VT.VscodiumTreeError as e:
         print(f"❌ شجرةُ VSCodium: {e}", file=sys.stderr)
         return 1
@@ -107,7 +120,6 @@ def main():
     up = os.path.join(ROOT, "upstream.json")
     tag = "?"
     if os.path.isfile(up):
-        import json
         tag = json.load(open(up, encoding="utf-8")).get("vscodium", {}).get("tag", "?")
     with open(os.path.join(SNAPSHOT, "SNAPSHOT_TAG.txt"), "w", encoding="utf-8") as f:
         f.write(f"vscodium tag: {tag}\nfiles: {written}\n")

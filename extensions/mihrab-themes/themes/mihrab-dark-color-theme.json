@@ -50,6 +50,7 @@
     "input.foreground": "#D4DEDF",
     "input.border": "#2A424E",
     "dropdown.background": "#152530",
+    "checkbox.border": "#5E7A86",
     "list.activeSelectionBackground": "#204640",
     "list.activeSelectionForeground": "#EDE6D6",
     "list.hoverBackground": "#182A34",

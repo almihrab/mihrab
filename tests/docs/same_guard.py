@@ -32,11 +32,14 @@ for _s in (sys.stdout, sys.stderr):
     except Exception:  # noqa: BLE001
         pass
 
+# و`network.json`: منه تُولَّد صفحةُ الخصوصيّة ويقيسها [PRIV-03].
+# و`release-windows.yml`: صفحةُ سياسة التوقيع تربط إلى سير التوقيع [SIGN-07].
 # و`patches` و`upstream.json`: صفحةُ سياسة التوقيع تربط إليهما، و[SIGN-05] يتحقّق أنّ كلَّ رابطٍ إلى المستودع يجد هدفَه.
 # فإن ربطت الوثيقةُ إلى مسارٍ آخر فأضِفه هنا وفي `test_check_site_nobuild.py`: وإلّا احمرّ الحارسُ هنا
 # برسالة «لا يجد» والهدفُ موجودٌ في المستودع.
 PATHS = ("site", "tests", "build", "docs", "product-overrides", "urls.json", "README.md",
-         ".gitattributes", "patches", "upstream.json")
+         ".gitattributes", "patches", "upstream.json", "network.json",
+         ".github/workflows/build-matrix.yml", ".github/workflows/release-windows.yml")
 BANNER = re.compile(r"\((\d+) فحصًا مُقيَّمًا · البصمة ([0-9a-f]{12})\)")
 
 

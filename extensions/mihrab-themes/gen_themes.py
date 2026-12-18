@@ -86,6 +86,8 @@ WB_DARK = {
     "panelTitle.activeForeground": "#D4DEDF", "terminal.background": "#0F1C24",
     "terminal.foreground": "#D4DEDF", "input.background": "#152530",
     "input.foreground": "#D4DEDF", "input.border": "#2A424E", "dropdown.background": "#152530",
+    # خانةُ الاختيار: الافتراضُ إطارُ القائمة، وهو هنا لونُ خلفيّتها فتغيب الخانة (سؤالُ الثقة) — ‎≥3:1‎ على الحوار والقائمة [RTL-9].
+    "checkbox.border": "#5E7A86",
     "list.activeSelectionBackground": "#204640", "list.activeSelectionForeground": "#EDE6D6",
     # مشتقّ من DARK["kw"] (نظير القشرة الفاتحة) — لا هكس جامد ينجرف عن اللوحة.
     "list.hoverBackground": "#182A34", "list.highlightForeground": DARK["kw"],
@@ -125,6 +127,8 @@ WB_LIGHT = {
     "panelTitle.activeForeground": "#33474C", "terminal.background": "#F5F0E4",
     "terminal.foreground": "#33474C", "input.background": "#FBF7EC",
     "input.foreground": "#33474C", "input.border": "#D4C9B0", "dropdown.background": "#FBF7EC",
+    # خانةُ الاختيار: الافتراضُ إطارُ القائمة، وهو هنا لونُ خلفيّتها فتغيب الخانة (سؤالُ الثقة) — ‎≥3:1‎ على الحوار والقائمة [RTL-9].
+    "checkbox.border": "#857659",
     "list.activeSelectionBackground": "#D3E1D8", "list.activeSelectionForeground": "#243B36",
     # الذهب/الأزرق هنا مشتقّان من LIGHT["kw"]/LIGHT["cls"] (لا هكسات جامدة سابقة) كي لا
     # تنجرف القشرة عن لوحة الرموز عند أيّ إعادة تلوين — L0 يتحقّق من الاشتقاق.
@@ -214,7 +218,7 @@ WB_LIGHT.update(MODERN_LIGHT)
 # ── [THM-01] طبقاتُ التحديد والبحث فوق المحرّر ──
 # كلُّ طبقةٍ تحت النصّ تُضعف الكودَ فوقها بقدر ما تُرى: «فرقُها عن المحرّر × أضعفُ كودٍ فوقها» يقارب تباينَ
 # التعليق على المحرّر (‎4.72‎ في الداكنة و‎4.76‎ في الفاتحة). فالقيمُ أزواجٌ محسوبةٌ معًا، وحدودُها في حارس L0
-# (‏lint_checks/extensions/mihrab_themes/editor_layers.py). وما يُبنى عليه من شيفرة المنبع عقودٌ في L1:
+# (‏lint_checks/extensions/mihrab_themes/gen_themes.py). وما يُبنى عليه من شيفرة المنبع عقودٌ في L1:
 #   • السطرُ الحاليّ لا يُرسَم في المتن ما دام تحديدٌ غيرُ فارغ — فالتحديدُ يُقاس على المحرّر وحده.
 #   • ‏editor.selectionForeground لا يعمل إلّا في سمات التباين العالي — فالكودُ يبقى بألوانه فوق التحديد.
 #   • مفتاحا نصّ البحث معكوسان عن وصفهما: ‏editor.findMatchHighlightForeground يلوّن النتيجةَ **الحاليّة**

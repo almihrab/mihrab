@@ -541,6 +541,66 @@ index 3d34aea..7ef6ea6 100644
  			'	// "disable-hardware-acceleration": true',
  			'}'
  		];
+diff --git a/src/vs/base/browser/ui/toggle/toggle.css b/src/vs/base/browser/ui/toggle/toggle.css
+index e20865b..0d3482b 100644
+--- a/src/vs/base/browser/ui/toggle/toggle.css
++++ b/src/vs/base/browser/ui/toggle/toggle.css
+@@ -81,3 +81,54 @@ div.monaco-custom-toggle:not(.monaco-checkbox):focus-visible {
+ .monaco-action-bar .checkbox-action-item > .checkbox-label {
+ 	font-size: 12px;
+ }
++
++
++
++/*** Generated for Custom Font Size ***/
++
++.monaco-workbench .part.sidebar .monaco-custom-toggle, .monaco-workbench .part.auxiliarybar .monaco-custom-toggle {
++    margin-left: calc(var(--vscode-workbench-sidebar-font-size) * 0.153846);
++    width: calc(var(--vscode-workbench-sidebar-font-size) * 1.538462);
++    height: calc(var(--vscode-workbench-sidebar-font-size) * 1.538462);
++    padding: 1px
++}
++.monaco-workbench .part.sidebar .monaco-custom-toggle.monaco-checkbox, .monaco-workbench .part.auxiliarybar .monaco-custom-toggle.monaco-checkbox {
++    height: calc(var(--vscode-workbench-sidebar-font-size) * 1.384615);
++    width: calc(var(--vscode-workbench-sidebar-font-size) * 1.384615);
++    margin-right: calc(var(--vscode-workbench-sidebar-font-size) * 0.692308);
++    margin-left: calc(var(--vscode-workbench-sidebar-font-size) * 0);
++    padding: calc(var(--vscode-workbench-sidebar-font-size) * 0);
++    background-size: calc(var(--vscode-workbench-sidebar-font-size) * 1.230769)
++}
++.monaco-workbench .part.sidebar .monaco-action-bar .checkbox-action-item, .monaco-workbench .part.auxiliarybar .monaco-action-bar .checkbox-action-item {
++    padding-right: calc(var(--vscode-workbench-sidebar-font-size) * 0.153846)
++}
++.monaco-workbench .part.sidebar .monaco-action-bar .checkbox-action-item > .monaco-custom-toggle.monaco-checkbox, .monaco-workbench .part.auxiliarybar .monaco-action-bar .checkbox-action-item > .monaco-custom-toggle.monaco-checkbox {
++    margin-right: calc(var(--vscode-workbench-sidebar-font-size) * 0.307692)
++}
++.monaco-workbench .part.sidebar .monaco-action-bar .checkbox-action-item > .checkbox-label, .monaco-workbench .part.auxiliarybar .monaco-action-bar .checkbox-action-item > .checkbox-label {
++    font-size: calc(var(--vscode-workbench-sidebar-font-size) * 0.923077)
++}
++.monaco-workbench .part .monaco-custom-toggle {
++    margin-left: calc(var(--vscode-workbench-font-size) * 0.153846);
++    width: calc(var(--vscode-workbench-font-size) * 1.538462);
++    height: calc(var(--vscode-workbench-font-size) * 1.538462);
++    padding: 1px
++}
++.monaco-workbench .part .monaco-custom-toggle.monaco-checkbox {
++    height: calc(var(--vscode-workbench-font-size) * 1.384615);
++    width: calc(var(--vscode-workbench-font-size) * 1.384615);
++    margin-right: calc(var(--vscode-workbench-font-size) * 0.692308);
++    margin-left: calc(var(--vscode-workbench-font-size) * 0);
++    padding: calc(var(--vscode-workbench-font-size) * 0);
++    background-size: calc(var(--vscode-workbench-font-size) * 1.230769)
++}
++.monaco-workbench .part .monaco-action-bar .checkbox-action-item {
++    padding-right: calc(var(--vscode-workbench-font-size) * 0.153846)
++}
++.monaco-workbench .part .monaco-action-bar .checkbox-action-item > .monaco-custom-toggle.monaco-checkbox {
++    margin-right: calc(var(--vscode-workbench-font-size) * 0.307692)
++}
++.monaco-workbench .part .monaco-action-bar .checkbox-action-item > .checkbox-label {
++    font-size: calc(var(--vscode-workbench-font-size) * 0.923077)
++}
+\ No newline at end of file
 diff --git a/src/vs/base/common/product.ts b/src/vs/base/common/product.ts
 index 2c732eb..d84ebb6 100644
 --- a/src/vs/base/common/product.ts
@@ -554,6 +614,19 @@ index 2c732eb..d84ebb6 100644
  	};
  
  	readonly agentSdks?: { readonly [packageId: string]: IAgentSdkProductConfig };
+diff --git a/src/vs/code/electron-main/app.ts b/src/vs/code/electron-main/app.ts
+index 7b26198..ca0d6bc 100644
+--- a/src/vs/code/electron-main/app.ts
++++ b/src/vs/code/electron-main/app.ts
+@@ -697,7 +697,7 @@ export class CodeApplication extends Disposable {
+ 
+ 	async startup(): Promise<void> {
+ 		mark('code/willStartCodeApplication');
+-		this.logService.debug('Starting VS Code');
++		this.logService.debug('Starting VSCodium');
+ 		this.logService.debug(`from: ${this.environmentMainService.appRoot}`);
+ 		this.logService.debug('args:', this.environmentMainService.args);
+ 		logNodeCompileCacheStatus(message => this.logService.info(message));
 diff --git a/src/vs/editor/contrib/find/browser/findWidget.ts b/src/vs/editor/contrib/find/browser/findWidget.ts
 index 03e698c..7d6f5af 100644
 --- a/src/vs/editor/contrib/find/browser/findWidget.ts
@@ -765,6 +838,65 @@ index 1e977ff..880d0c9 100644
  			return TargetPlatform.UNKNOWN;
  
  		case 'alpine':
+diff --git a/src/vs/platform/native/electron-main/nativeHostMainService.ts b/src/vs/platform/native/electron-main/nativeHostMainService.ts
+index 657345f..177ec7e 100644
+--- a/src/vs/platform/native/electron-main/nativeHostMainService.ts
++++ b/src/vs/platform/native/electron-main/nativeHostMainService.ts
+@@ -624,7 +624,7 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
+ 	}
+ 
+ 	private async getShellCommandLink(): Promise<{ readonly source: string; readonly target: string }> {
+-		const target = resolve(this.environmentMainService.appRoot, 'bin', 'code');
++		const target = resolve(this.environmentMainService.appRoot, 'bin', this.productService.applicationName);
+ 		const source = `/usr/local/bin/${this.productService.applicationName}`;
+ 
+ 		// Ensure source exists
+@@ -909,7 +909,7 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
+ 
+ 		// macOS
+ 		if (this.environmentMainService.isBuilt) {
+-			return join(this.environmentMainService.appRoot, 'bin', 'code');
++			return join(this.environmentMainService.appRoot, 'bin', `${this.productService.applicationName}`);
+ 		}
+ 
+ 		return join(this.environmentMainService.appRoot, 'scripts', 'code-cli.sh');
+@@ -1214,12 +1214,12 @@ export class NativeHostMainService extends Disposable implements INativeHostMain
+ 	}
+ 
+ 	async resolveProxyWithPackage(_windowId: number | undefined, url: string): Promise<IOSProxy[]> {
+-		const { resolveProxy } = await import('@vscode/os-proxy-resolver');
++		const { resolveProxy } = await import('@vscodium/os-proxy-resolver');
+ 		return resolveProxy(url);
+ 	}
+ 
+ 	async readProxyConfigWithPackage(_windowId: number | undefined): Promise<IOSProxyConfig> {
+-		const { readProxyConfig } = await import('@vscode/os-proxy-resolver');
++		const { readProxyConfig } = await import('@vscodium/os-proxy-resolver');
+ 		return readProxyConfig();
+ 	}
+ 
+diff --git a/src/vs/platform/telemetry/common/telemetryService.ts b/src/vs/platform/telemetry/common/telemetryService.ts
+index b589e62..c706966 100644
+--- a/src/vs/platform/telemetry/common/telemetryService.ts
++++ b/src/vs/platform/telemetry/common/telemetryService.ts
+@@ -344,7 +344,7 @@ configurationRegistry.registerConfiguration({
+ 				localize('telemetry.telemetryLevel.off', "Disables all product telemetry.")
+ 			],
+ 			'markdownDescription': getTelemetryLevelSettingDescription(),
+-			'default': TelemetryConfiguration.ON,
++			'default': TelemetryConfiguration.OFF,
+ 			'restricted': true,
+ 			'scope': ConfigurationScope.APPLICATION,
+ 			'tags': ['usesOnlineServices', 'telemetry'],
+@@ -396,7 +396,7 @@ configurationRegistry.registerConfiguration({
+ 				!product.privacyStatementUrl ?
+ 					localize('telemetry.enableTelemetry', "Enable diagnostic data to be collected. This helps us to better understand how {0} is performing and where improvements need to be made.", product.nameLong) :
+ 					localize('telemetry.enableTelemetryMd', "Enable diagnostic data to be collected. This helps us to better understand how {0} is performing and where improvements need to be made. [Read more]({1}) about what we collect and our privacy statement.", product.nameLong, product.privacyStatementUrl),
+-			'default': true,
++			'default': false,
+ 			'restricted': true,
+ 			'markdownDeprecationMessage': localize('enableTelemetryDeprecated', "If this setting is false, no telemetry will be sent regardless of the new setting's value. Deprecated in favor of the {0} setting.", `\`#${TELEMETRY_SETTING_ID}#\``),
+ 			'scope': ConfigurationScope.APPLICATION,
 diff --git a/src/vs/platform/update/common/update.config.contribution.ts b/src/vs/platform/update/common/update.config.contribution.ts
 index f00f77d..6be1522 100644
 --- a/src/vs/platform/update/common/update.config.contribution.ts
@@ -1409,6 +1541,57 @@ index 538acd3..18edb9e 100644
  	}
  
  	private createPartContainer(id: string, role: string, classes: string[]): HTMLElement {
+diff --git a/src/vs/workbench/browser/actions/developerActions.ts b/src/vs/workbench/browser/actions/developerActions.ts
+index 431f2fe..03000db 100644
+--- a/src/vs/workbench/browser/actions/developerActions.ts
++++ b/src/vs/workbench/browser/actions/developerActions.ts
+@@ -723,9 +723,9 @@ function managedSettingsPipeline(rawLabel: string, raw: unknown | undefined, nor
+ 	content += raw === undefined ? `*${markdownText(rawUnavailableMessage ?? 'Unavailable')}*\n\n` : markdownJsonBlock(raw);
+ 	content += '**Normalized bag**\n\n';
+ 	content += markdownJsonBlock(normalized);
+-	content += '**VS Code policy projection**\n\n';
++	content += '**VSCodium policy projection**\n\n';
+ 	content += markdownJsonBlock(projected);
+-	return markdownDetails('Source, normalized, and VS Code projection', content);
++	return markdownDetails('Source, normalized, and VSCodium projection', content);
+ }
+ 
+ function formatDiagnosticValue(value: unknown): string {
+@@ -1018,7 +1018,7 @@ class PolicyDiagnosticsAction extends Action2 {
+ 					['Active sources (precedence order)', activeSources],
+ 					['Supplied keys', String(resolutions.length + suppressedTelemetry.length)],
+ 					[localize('telemetryBlockSource', "Selected telemetry block"), managedSettingsSourceShortLabel(telemetrySource ?? 'none')],
+-					['Effective VS Code policy keys', String(effectiveKeyCount)]
++					['Effective VSCodium policy keys', String(effectiveKeyCount)]
+ 				]
+ 			);
+ 			content += `*${localize('managedSettingsPrecedence', "Precedence is native MDM, then server, then file. Most settings resolve per key, filling gaps from lower channels. Telemetry selects one whole block: omitted leaves never inherit from weaker blocks. Empty or unknown-only server/file objects still select a block; native MDM exposes only declared flat keys. The internal telemetry presence marker is not a policy setting. For sandbox.enabled, any managed true wins regardless of channel precedence, matching the runtime sandbox floor.")}*\n\n`;
+@@ -1061,7 +1061,7 @@ class PolicyDiagnosticsAction extends Action2 {
+ 				);
+ 			}
+ 			content += markdownDetails('Merged normalized bag', markdownJsonBlock(pick.values));
+-			content += markdownDetails('Effective VS Code policy bag', markdownJsonBlock(effective));
++			content += markdownDetails('Effective VSCodium policy bag', markdownJsonBlock(effective));
+ 
+ 			content += `### Normalization and Parse Issues (${parseErrors.length})\n\n`;
+ 			if (parseErrors.length > 0) {
+@@ -1135,13 +1135,13 @@ class PolicyDiagnosticsAction extends Action2 {
+ 			}
+ 
+ 			content += markdownDetails(
+-				'VS Code managed-settings schema',
+-				'*Only keys declared here can reach VS Code policy callbacks. Runtime-owned keys may still be enforced by the Copilot runtime even when absent from the projections above.*\n\n' +
++				'VSCodium managed-settings schema',
++				'*Only keys declared here can reach VSCodium policy callbacks. Runtime-owned keys may still be enforced by the Copilot runtime even when absent from the projections above.*\n\n' +
+ 				markdownJsonBlock(declaredDefinitions)
+ 			);
+ 
+ 			content += '### Agent Runtime Resolution\n\n';
+-			content += '*Resolved independently by each provider through its own SDK/runtime. This may include runtime-owned keys that VS Code does not declare as configuration policies.*\n\n';
++			content += '*Resolved independently by each provider through its own SDK/runtime. This may include runtime-owned keys that VSCodium does not declare as configuration policies.*\n\n';
+ 			content += '*Copilot resolves device and account policy without creating a session. This does not include session-specific client contributions or execute policy helpers. Inspect the snapshot diagnostics for source failures or cached-policy warnings; a returned snapshot is not proof of a successful live fetch.*\n\n';
+ 			if (!agentHostEnablementService.enabled.get()) {
+ 				summary.agentRuntime = 'Agent Host disabled';
 diff --git a/src/vs/workbench/browser/media/style.css b/src/vs/workbench/browser/media/style.css
 index c6bd172..18246cd 100644
 --- a/src/vs/workbench/browser/media/style.css
@@ -2181,6 +2364,193 @@ index 7cdd823..a70185e 100644
  			default: false,
  		},
  	}
+diff --git a/src/vs/workbench/contrib/codeEditor/browser/suggestEnabledInput/suggestEnabledInput.ts b/src/vs/workbench/contrib/codeEditor/browser/suggestEnabledInput/suggestEnabledInput.ts
+index 6743d0e..8761ecb 100644
+--- a/src/vs/workbench/contrib/codeEditor/browser/suggestEnabledInput/suggestEnabledInput.ts
++++ b/src/vs/workbench/contrib/codeEditor/browser/suggestEnabledInput/suggestEnabledInput.ts
+@@ -39,6 +39,7 @@ import { ColorIdentifier, asCssVariable, asCssVariableWithDefault, inputBackgrou
+ import { MenuPreventer } from '../menuPreventer.js';
+ import { SelectionClipboardContributionID } from '../selectionClipboard.js';
+ import { getSimpleEditorOptions, setupSimpleEditorSelectionStyling } from '../simpleEditorOptions.js';
++import { FONT } from '../../../../../base/common/font.js';
+ 
+ export interface SuggestResultsProvider {
+ 	/**
+@@ -484,8 +485,8 @@ setupSimpleEditorSelectionStyling('.suggest-input-container');
+ 
+ function getSuggestEnabledInputOptions(ariaLabel?: string): IEditorOptions {
+ 	return {
+-		fontSize: 13,
+-		lineHeight: 20,
++		fontSize: FONT.sidebarSize,
++		lineHeight: FONT.sidebarSize20,
+ 		wordWrap: 'off',
+ 		scrollbar: { vertical: 'hidden', },
+ 		roundedSelection: false,
+diff --git a/src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts b/src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts
+index 695859c..ccbf6c0 100644
+--- a/src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts
++++ b/src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts
+@@ -200,6 +200,13 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
+ 				default: false,
+ 				agentsWindow: { default: true, readOnly: true },
+ 			},
++			'extensions.minReleaseAge': {
++				type: 'integer',
++				default: 48,
++				scope: ConfigurationScope.APPLICATION,
++				description: localize('extensions.minReleaseAge', "Control how old an extension need to be before auto-updating it (in hours)."),
++				tags: ['usesOnlineServices']
++			},
+ 			'extensions.showRecommendationsOnlyOnDemand': {
+ 				type: 'boolean',
+ 				deprecationMessage: localize('extensionsShowRecommendationsOnlyOnDemand_Deprecated', "This setting is deprecated. Use extensions.ignoreRecommendations setting to control recommendation notifications. Use Extensions view's visibility actions to hide Recommended view by default."),
+@@ -405,6 +412,13 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
+ 				scope: ConfigurationScope.APPLICATION,
+ 				tags: ['advanced', 'usesOnlineServices']
+ 			},
++			'extensions.excludeUnsafes': {
++				scope: ConfigurationScope.MACHINE,
++				type: 'boolean',
++				default: true,
++				description: localize('extensionsExcludeUnsafes', "When enabled, it will download and cache the list of malicious and deprecated extensions. It's recommended to leave it enabled."),
++				tags: ['usesOnlineServices']
++			},
+ 		}
+ 	});
+ 
+@@ -447,24 +461,24 @@ CommandsRegistry.registerCommand({
+ 			{
+ 				name: 'options',
+ 				description: '(optional) Options for installing the extension. Object with the following properties: ' +
+-					'`installOnlyNewlyAddedFromExtensionPackVSIX`: When enabled, VS Code installs only newly added extensions from the extension pack VSIX. This option is considered only when installing VSIX. ',
++					'`installOnlyNewlyAddedFromExtensionPackVSIX`: When enabled, VSCodium installs only newly added extensions from the extension pack VSIX. This option is considered only when installing VSIX. ',
+ 				isOptional: true,
+ 				schema: {
+ 					'type': 'object',
+ 					'properties': {
+ 						'installOnlyNewlyAddedFromExtensionPackVSIX': {
+ 							'type': 'boolean',
+-							'description': localize('workbench.extensions.installExtension.option.installOnlyNewlyAddedFromExtensionPackVSIX', "When enabled, VS Code installs only newly added extensions from the extension pack VSIX. This option is considered only while installing a VSIX."),
++							'description': localize('workbench.extensions.installExtension.option.installOnlyNewlyAddedFromExtensionPackVSIX', "When enabled, VSCodium installs only newly added extensions from the extension pack VSIX. This option is considered only while installing a VSIX."),
+ 							default: false
+ 						},
+ 						'installPreReleaseVersion': {
+ 							'type': 'boolean',
+-							'description': localize('workbench.extensions.installExtension.option.installPreReleaseVersion', "When enabled, VS Code installs the pre-release version of the extension if available."),
++							'description': localize('workbench.extensions.installExtension.option.installPreReleaseVersion', "When enabled, VSCodium installs the pre-release version of the extension if available."),
+ 							default: false
+ 						},
+ 						'donotSync': {
+ 							'type': 'boolean',
+-							'description': localize('workbench.extensions.installExtension.option.donotSync', "When enabled, VS Code do not sync this extension when Settings Sync is on."),
++							'description': localize('workbench.extensions.installExtension.option.donotSync', "When enabled, VSCodium do not sync this extension when Settings Sync is on."),
+ 							default: false
+ 						},
+ 						'justification': {
+@@ -989,8 +1003,8 @@ class ExtensionsContributions extends Disposable implements IWorkbenchContributi
+ 				if (requireReload) {
+ 					notificationService.prompt(
+ 						Severity.Info,
+-						vsixs.length > 1 ? localize('InstallVSIXs.successReload', "Completed installing extensions. Please reload Visual Studio Code to enable them.")
+-							: localize('InstallVSIXAction.successReload', "Completed installing extension. Please reload Visual Studio Code to enable it."),
++						vsixs.length > 1 ? localize('InstallVSIXs.successReload', "Completed installing extensions. Please reload VSCodium to enable them.")
++							: localize('InstallVSIXAction.successReload', "Completed installing extension. Please reload VSCodium to enable it."),
+ 						[{
+ 							label: localize('InstallVSIXAction.reloadNow', "Reload Now"),
+ 							run: () => hostService.reload()
+diff --git a/src/vs/workbench/contrib/extensions/browser/extensionsActions.ts b/src/vs/workbench/contrib/extensions/browser/extensionsActions.ts
+index ee04e33..2706a01 100644
+--- a/src/vs/workbench/contrib/extensions/browser/extensionsActions.ts
++++ b/src/vs/workbench/contrib/extensions/browser/extensionsActions.ts
+@@ -109,7 +109,7 @@ export class PromptExtensionInstallFailureAction extends Action {
+ 		this.logService.error(this.error);
+ 
+ 		if (this.error.name === ExtensionManagementErrorCode.Unsupported) {
+-			const productName = isWeb ? localize('VS Code for Web', "{0} for the Web", this.productService.nameLong) : this.productService.nameLong;
++			const productName = isWeb ? localize('VSCodium for Web', "{0} for the Web", this.productService.nameLong) : this.productService.nameLong;
+ 			const message = localize('cannot be installed', "The '{0}' extension is not available in {1}. Click 'More Information' to learn more.", this.extension.displayName || this.extension.identifier.id, productName);
+ 			const { confirmed } = await this.dialogService.confirm({
+ 				type: Severity.Info,
+@@ -556,7 +556,7 @@ export class InstallAction extends ExtensionAction {
+ 					}
+ 				});
+ 			} else if (this.extension.deprecationInfo.settings) {
+-				detail = localize('deprecated with alternate settings message', "This extension is deprecated as this functionality is now built-in to VS Code.");
++				detail = localize('deprecated with alternate settings message', "This extension is deprecated as this functionality is now built-in to VSCodium.");
+ 
+ 				const settings = this.extension.deprecationInfo.settings;
+ 				buttons.push({
+@@ -945,7 +945,7 @@ export class UninstallAction extends ExtensionAction {
+ 
+ 		try {
+ 			await this.extensionsWorkbenchService.uninstall(this.extension);
+-			alert(localize('uninstallExtensionComplete', "Please reload Visual Studio Code to complete the uninstallation of the extension {0}.", this.extension.displayName));
++			alert(localize('uninstallExtensionComplete', "Please reload VSCodium to complete the uninstallation of the extension {0}.", this.extension.displayName));
+ 		} catch (error) {
+ 			if (!isCancellationError(error)) {
+ 				this.dialogService.error(getErrorMessage(error));
+@@ -2824,7 +2824,7 @@ export class ExtensionStatusAction extends ExtensionAction {
+ 				this.updateStatus({ icon: warningIcon, message: new MarkdownString(localize('deprecated with alternate extension tooltip', "This extension is deprecated. Use the {0} extension instead.", link)) }, true);
+ 			} else if (this.extension.deprecationInfo.settings) {
+ 				const link = `[${localize('settings', "settings")}](${createCommandUri('workbench.action.openSettings', this.extension.deprecationInfo.settings.map(setting => `@id:${setting}`).join(' '))}})`;
+-				this.updateStatus({ icon: warningIcon, message: new MarkdownString(localize('deprecated with alternate settings tooltip', "This extension is deprecated as this functionality is now built-in to VS Code. Configure these {0} to use this functionality.", link)) }, true);
++				this.updateStatus({ icon: warningIcon, message: new MarkdownString(localize('deprecated with alternate settings tooltip', "This extension is deprecated as this functionality is now built-in to VSCodium. Configure these {0} to use this functionality.", link)) }, true);
+ 			} else {
+ 				const message = new MarkdownString(localize('deprecated tooltip', "This extension is deprecated as it is no longer being maintained."));
+ 				if (this.extension.deprecationInfo.additionalInfo) {
+diff --git a/src/vs/workbench/contrib/extensions/browser/extensionsViewlet.ts b/src/vs/workbench/contrib/extensions/browser/extensionsViewlet.ts
+index 7ddb915..bbf9d9f 100644
+--- a/src/vs/workbench/contrib/extensions/browser/extensionsViewlet.ts
++++ b/src/vs/workbench/contrib/extensions/browser/extensionsViewlet.ts
+@@ -69,6 +69,7 @@ import { StandardKeyboardEvent } from '../../../../base/browser/keyboardEvent.js
+ import { KeyCode } from '../../../../base/common/keyCodes.js';
+ import { IExtensionGalleryManifest, IExtensionGalleryManifestService, ExtensionGalleryManifestStatus } from '../../../../platform/extensionManagement/common/extensionGalleryManifest.js';
+ import { URI } from '../../../../base/common/uri.js';
++import { FONT } from '../../../../base/common/font.js';
+ 
+ export const ExtensionsSortByContext = new RawContextKey<string>('extensionsSortByValue', '');
+ export const SearchMarketplaceExtensionsContext = new RawContextKey<boolean>('searchMarketplaceExtensions', false);
+@@ -740,9 +741,9 @@ export class ExtensionsViewPaneContainer extends ViewPaneContainer<IExtensionsVi
+ 			this.root.classList.toggle('narrow', dimension.width <= 250);
+ 			this.root.classList.toggle('mini', dimension.width <= 200);
+ 		}
+-		this.searchBox?.layout(new Dimension(dimension.width - 34 - /*padding*/8 - (24 * 2), 20));
+-		const searchBoxHeight = 20 + 21 /*margin*/;
+-		const headerHeight = this.header && !!this.notificationContainer?.childNodes.length ? this.notificationContainer.clientHeight + searchBoxHeight + 10 /*margin*/ : searchBoxHeight;
++		this.searchBox?.layout(new Dimension(dimension.width - FONT.sidebarSize34 - /*padding*/FONT.sidebarSize8 - (FONT.sidebarSize24 * 2), FONT.sidebarSize20));
++		const searchBoxHeight = FONT.sidebarSize20 + FONT.sidebarSize20 + 1 /*margin*/;
++		const headerHeight = this.header && !!this.notificationContainer?.childNodes.length ? this.notificationContainer.clientHeight + searchBoxHeight + FONT.sidebarSize10 /*margin*/ : searchBoxHeight;
+ 		this.header!.style.height = `${headerHeight}px`;
+ 		super.layout(new Dimension(dimension.width, dimension.height - headerHeight));
+ 	}
+diff --git a/src/vs/workbench/contrib/preferences/common/preferencesContribution.ts b/src/vs/workbench/contrib/preferences/common/preferencesContribution.ts
+index e5cec6f..9c9e169 100644
+--- a/src/vs/workbench/contrib/preferences/common/preferencesContribution.ts
++++ b/src/vs/workbench/contrib/preferences/common/preferencesContribution.ts
+@@ -111,7 +111,7 @@ registry.registerConfiguration({
+ 		'workbench.settings.enableNaturalLanguageSearch': {
+ 			'type': 'boolean',
+ 			'description': nls.localize('enableNaturalLanguageSettingsSearch', "Controls whether to enable the natural language search mode for settings. The natural language search is provided by a Microsoft online service."),
+-			'default': true,
++			'default': false,
+ 			'scope': ConfigurationScope.WINDOW,
+ 			'tags': ['usesOnlineServices']
+ 		},
+diff --git a/src/vs/workbench/contrib/remoteTunnel/electron-browser/remoteTunnel.contribution.ts b/src/vs/workbench/contrib/remoteTunnel/electron-browser/remoteTunnel.contribution.ts
+index 1310d16..1992855 100644
+--- a/src/vs/workbench/contrib/remoteTunnel/electron-browser/remoteTunnel.contribution.ts
++++ b/src/vs/workbench/contrib/remoteTunnel/electron-browser/remoteTunnel.contribution.ts
+@@ -196,6 +196,9 @@ export class RemoteTunnelWorkbenchContribution extends Disposable implements IWo
+ 
+ 		const remoteExtension = this.serverConfiguration.extension;
+ 		const shouldRecommend = async () => {
++			if (!Boolean(remoteExtension)) {
++				return false;
++			}
+ 			if (this.storageService.getBoolean(REMOTE_TUNNEL_EXTENSION_RECOMMENDED_KEY, StorageScope.APPLICATION)) {
+ 				return false;
+ 			}
 diff --git a/src/vs/workbench/contrib/scm/browser/scmInput.ts b/src/vs/workbench/contrib/scm/browser/scmInput.ts
 index d73da82..bb828ea 100644
 --- a/src/vs/workbench/contrib/scm/browser/scmInput.ts
@@ -2206,6 +2576,106 @@ index a3079cd..d7161be 100644
  						} else {
  							this._notificationService.error(nls.localize('TerminateAction.failed', 'Failed to terminate running task'));
  						}
+diff --git a/src/vs/workbench/contrib/terminalContrib/inlineHint/browser/terminal.initialHint.contribution.ts b/src/vs/workbench/contrib/terminalContrib/inlineHint/browser/terminal.initialHint.contribution.ts
+index d7bb9e3..da21494 100644
+--- a/src/vs/workbench/contrib/terminalContrib/inlineHint/browser/terminal.initialHint.contribution.ts
++++ b/src/vs/workbench/contrib/terminalContrib/inlineHint/browser/terminal.initialHint.contribution.ts
+@@ -8,7 +8,6 @@ import { IContentActionHandler, renderFormattedText } from '../../../../../base/
+ import { StandardMouseEvent } from '../../../../../base/browser/mouseEvent.js';
+ import { status } from '../../../../../base/browser/ui/aria/aria.js';
+ import { KeybindingLabel } from '../../../../../base/browser/ui/keybindingLabel/keybindingLabel.js';
+-import { WorkbenchActionExecutedClassification, WorkbenchActionExecutedEvent } from '../../../../../base/common/actions.js';
+ import { Emitter, Event } from '../../../../../base/common/event.js';
+ import { Disposable, DisposableStore, MutableDisposable } from '../../../../../base/common/lifecycle.js';
+ import { OS } from '../../../../../base/common/platform.js';
+@@ -19,7 +18,6 @@ import { IConfigurationService } from '../../../../../platform/configuration/com
+ import { IContextMenuService } from '../../../../../platform/contextview/browser/contextView.js';
+ import { IInstantiationService } from '../../../../../platform/instantiation/common/instantiation.js';
+ import { IKeybindingService } from '../../../../../platform/keybinding/common/keybinding.js';
+-import { ITelemetryService } from '../../../../../platform/telemetry/common/telemetry.js';
+ import { ITerminalCapabilityStore, TerminalCapability } from '../../../../../platform/terminal/common/capabilities/capabilities.js';
+ import { AccessibilityVerbositySettingId } from '../../../accessibility/browser/accessibilityConfiguration.js';
+ import { IChatAgent, IChatAgentService } from '../../../chat/common/participants/chatAgents.js';
+@@ -31,7 +29,6 @@ import { TerminalInitialHintSettingId } from '../common/terminalInitialHintConfi
+ import './media/terminalInitialHint.css';
+ import { TerminalSuggestCommandId } from '../../suggest/common/terminal.suggest.js';
+ import { TerminalSuggestSettingId } from '../../suggest/common/terminalSuggestConfiguration.js';
+-import { IChatEntitlementService } from '../../../../services/chat/common/chatEntitlementService.js';
+ 
+ const $ = dom.$;
+ 
+@@ -212,12 +209,10 @@ class TerminalInitialHintWidget extends Disposable {
+ 
+ 	constructor(
+ 		private readonly _instance: ITerminalInstance,
+-		@IChatEntitlementService private readonly _chatEntitlementService: IChatEntitlementService,
+ 		@ICommandService private readonly _commandService: ICommandService,
+ 		@IConfigurationService private readonly _configurationService: IConfigurationService,
+ 		@IContextMenuService private readonly _contextMenuService: IContextMenuService,
+ 		@IKeybindingService private readonly _keybindingService: IKeybindingService,
+-		@ITelemetryService private readonly _telemetryService: ITelemetryService,
+ 	) {
+ 		super();
+ 		this._toDispose.add(_instance.onDidFocus(() => {
+@@ -268,33 +263,7 @@ class TerminalInitialHintWidget extends Disposable {
+ 		const hintElement = $('div.terminal-initial-hint');
+ 		hintElement.style.display = 'block';
+ 
+-		const aiFeaturesHidden = this._chatEntitlementService.sentiment.hidden;
+-
+-		// Copilot CLI hint (only shown when AI features are enabled)
+-		if (!aiFeaturesHidden) {
+-			const handleCopilotCliClick = () => {
+-				this._telemetryService.publicLog2<WorkbenchActionExecutedEvent, WorkbenchActionExecutedClassification>('workbenchActionExecuted', {
+-					id: 'terminalCopilotCli.hintAction',
+-					from: 'hint'
+-				});
+-				this._instance.sendText('copilot', false);
+-			};
+-			const copilotCliHint = localize({
+-				key: 'copilotCliHint',
+-				comment: [
+-					'Preserve double-square brackets and their order',
+-				]
+-			}, "Type [[copilot]] to use Copilot CLI.");
+-			const copilotCliHintHandler: IContentActionHandler = {
+-				callback: () => handleCopilotCliClick(),
+-				disposables: this._toDispose
+-			};
+-			hintElement.appendChild(renderFormattedText(copilotCliHint, { actionHandler: copilotCliHintHandler }));
+-			ariaLabelParts.push(localize('copilotCliHintAriaLabel', "Type copilot to use Copilot CLI."));
+-		}
+-
+-		// Suggest hint - only shown when AI features are hidden (otherwise the Copilot CLI hint takes precedence)
+-		const suggestEnabled = aiFeaturesHidden && this._configurationService.getValue<boolean>(TerminalSuggestSettingId.Enabled);
++		const suggestEnabled = this._configurationService.getValue<boolean>(TerminalSuggestSettingId.Enabled);
+ 		const suggestKeybinding = suggestEnabled ? this._keybindingService.lookupKeybinding(TerminalSuggestCommandId.TriggerSuggest) : undefined;
+ 		const suggestKeybindingLabel = suggestKeybinding?.getLabel();
+ 		if (suggestKeybinding && suggestKeybindingLabel) {
+diff --git a/src/vs/workbench/contrib/update/browser/update.ts b/src/vs/workbench/contrib/update/browser/update.ts
+index 52c517f..137d529 100644
+--- a/src/vs/workbench/contrib/update/browser/update.ts
++++ b/src/vs/workbench/contrib/update/browser/update.ts
+@@ -418,8 +418,8 @@ export class SwitchProductQualityContribution extends Disposable implements IWor
+ 							type: 'info',
+ 							message: nls.localize('relaunchMessage', "Changing the version requires a reload to take effect"),
+ 							detail: newQuality === 'insider' ?
+-								nls.localize('relaunchDetailInsiders', "Press the reload button to switch to the Insiders version of VS Code.") :
+-								nls.localize('relaunchDetailStable', "Press the reload button to switch to the Stable version of VS Code."),
++								nls.localize('relaunchDetailInsiders', "Press the reload button to switch to the Insiders version of VSCodium.") :
++								nls.localize('relaunchDetailStable', "Press the reload button to switch to the Stable version of VSCodium."),
+ 							primaryButton: nls.localize({ key: 'reload', comment: ['&& denotes a mnemonic'] }, "&&Reload")
+ 						});
+ 
+@@ -454,7 +454,7 @@ export class SwitchProductQualityContribution extends Disposable implements IWor
+ 					const { result } = await dialogService.prompt<UserDataSyncStoreType>({
+ 						type: Severity.Info,
+ 						message: nls.localize('selectSyncService.message', "Choose the settings sync service to use after changing the version"),
+-						detail: nls.localize('selectSyncService.detail', "The Insiders version of VS Code will synchronize your settings, keybindings, extensions, snippets and UI State using separate insiders settings sync service by default."),
++						detail: nls.localize('selectSyncService.detail', "The Insiders version of VSCodium will synchronize your settings, keybindings, extensions, snippets and UI State using separate insiders settings sync service by default."),
+ 						buttons: [
+ 							{
+ 								label: nls.localize({ key: 'use insiders', comment: ['&& denotes a mnemonic'] }, "&&Insiders"),
 diff --git a/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.contribution.ts b/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.contribution.ts
 index 067580a..385216a 100644
 --- a/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.contribution.ts
@@ -2553,6 +3023,28 @@ index 168a3d0..8726537 100644
  					},
  				},
  				{
+diff --git a/src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts b/src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts
+index 6cccbce..fed7802 100644
+--- a/src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts
++++ b/src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts
+@@ -799,7 +799,7 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
+ 			[WORKSPACE_TRUST_ENABLED]: {
+ 				type: 'boolean',
+ 				default: true,
+-				description: localize('workspace.trust.description', "Controls whether or not Workspace Trust is enabled within VS Code."),
++				description: localize('workspace.trust.description', "Controls whether or not Workspace Trust is enabled within VSCodium."),
+ 				tags: [WORKSPACE_TRUST_SETTING_TAG],
+ 				scope: ConfigurationScope.APPLICATION,
+ 			},
+@@ -845,7 +845,7 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
+ 			[WORKSPACE_TRUST_EMPTY_WINDOW]: {
+ 				type: 'boolean',
+ 				default: true,
+-				markdownDescription: localize('workspace.trust.emptyWindow.description', "Controls whether or not the empty window is trusted by default within VS Code. When used with `#{0}#`, you can enable the full functionality of VS Code without prompting in an empty window.", WORKSPACE_TRUST_UNTRUSTED_FILES),
++				markdownDescription: localize('workspace.trust.emptyWindow.description', "Controls whether or not the empty window is trusted by default within VSCodium. When used with `#{0}#`, you can enable the full functionality of VSCodium without prompting in an empty window.", WORKSPACE_TRUST_UNTRUSTED_FILES),
+ 				tags: [WORKSPACE_TRUST_SETTING_TAG],
+ 				scope: ConfigurationScope.APPLICATION
+ 			}
 diff --git a/src/vs/workbench/electron-browser/desktop.contribution.ts b/src/vs/workbench/electron-browser/desktop.contribution.ts
 index 0580fa6..f20c3ba 100644
 --- a/src/vs/workbench/electron-browser/desktop.contribution.ts
@@ -2580,3 +3072,16 @@ index 0580fa6..f20c3ba 100644
  			},
  			'remote-debugging-port': {
  				type: 'string',
+diff --git a/src/vs/workbench/services/assignment/common/assignmentService.ts b/src/vs/workbench/services/assignment/common/assignmentService.ts
+index 0c61a11..6ff7382 100644
+--- a/src/vs/workbench/services/assignment/common/assignmentService.ts
++++ b/src/vs/workbench/services/assignment/common/assignmentService.ts
+@@ -618,7 +618,7 @@ registry.registerConfiguration({
+ 		'workbench.enableExperiments': {
+ 			'type': 'boolean',
+ 			'description': localize('workbench.enableExperiments', "Fetches experiments to run from a Microsoft online service."),
+-			'default': true,
++			'default': false,
+ 			'scope': ConfigurationScope.APPLICATION,
+ 			'restricted': true,
+ 			'tags': ['usesOnlineServices']

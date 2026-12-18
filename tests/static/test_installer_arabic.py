@@ -234,9 +234,23 @@ report(not amp, "مفتاحُ الاختصار `&` حيث هو في الإنجل
 values = list(MSG.items()) + list(CM.items()) + [(k, a) for k, (_e, a) in CODE.items()]
 latin = [k for k, v in values if not ARABIC.search(v)
          or re.search("[A-Za-z]", re.sub(r"%[1-9n]|\[\w+\]|PATH|C:\\APP|\\\\server\\share", "", v))]
-marked = [k for k, v in values if HARAKAT.search(v)]
-report(not latin and not marked, "كلُّ رسالةٍ عربيّة، وبلا تشكيل (كرسائل Inno الرسميّة التي تجاورها)",
+# ‏«جارٍ» وحدَها بتنوينها [UXJ-01]: صيغةُ واجهة محراب، ولا `&` في سطور الحالة يزاحمه.
+def _marked(v):
+    return HARAKAT.search(v.replace("جارٍ ", ""))
+
+
+marked = [k for k, v in values if _marked(v)]
+report(not latin and not marked and _marked("مثلٍ آخر") and not _marked("جارٍ التثبيت"), "كلُّ رسالةٍ عربيّة، وبلا تشكيل (كرسائل Inno الرسميّة التي تجاورها)",
        f"بلا عربيّة: {latin} · مشكولة: {marked}")
+# «جارٍ» صيغةٌ واحدة [UXJ-01]: لا «جاري» ولا «يجري» ولا «يتم» ولا «جار» بلا تنوين. وما يقول «جاري» في Arabic.isl الرسميّ (6.4.1) ويراه
+# المستخدمُ مدهوسٌ كلُّه، وإلّا قال المعالجُ الصيغتين في صفحةٍ واحدة (عنوانُ «جاري التثبيت» فوق سطر «جارٍ استخراج»).
+_OFFICIAL_JARI = {"WizardInstalling", "StatusClosingApplications", "StatusCreateDirs", "StatusSavingUninstall",
+                  "StatusRollback", "StatusUninstalling", "ShutdownBlockReasonInstallingApp",
+                  "ShutdownBlockReasonUninstallingApp", "StatusCreateIcons", "StatusCreateRegistryEntries",
+                  "StatusRunProgram", "StatusExtractFiles", "StatusRegisterFiles", "StatusRestartingApplications"}
+_jari = [k for k, v in values if re.search(r"جاري|يجري|يتم|جار(?!ٍ)", v)]
+report(not _jari and _OFFICIAL_JARI <= set(MSG), "سطورُ الحالة بصيغة «جارٍ» وحدها، وما يقول «جاري» في Arabic.isl مدهوس",
+       f"بصيغةٍ أخرى: {_jari} · غيرُ مدهوس: {sorted(_OFFICIAL_JARI - set(MSG))}")
 clash = [k for k, v in list(MSG.items()) + list(CM.items()) if re.search(r"&([سغت])", v)]
 # صفحةُ «إعادة التشغيل مطلوبة»: زرُّها «إ&نهاء» (‏ButtonFinish الرسميّ) بجوار زرَّي الاختيار، ولكلٍّ حرفٌ غيرُ حرف أخيه.
 _fin = [re.search(r"&(.)", MSG.get(k, "")) for k in ("YesRadio", "NoRadio")]
@@ -339,14 +353,37 @@ if os.path.isfile(os.path.join(inno, "Default.isl")):
            "جدولُ مفاتيح Inno المُلتزَم = Default.isl الحاضر، وإصدارُه إصدارُ innosetup المثبَّت (ترقيتُه تُحدِّثه)",
            f"إصدار {ver} لا {REF_DOC['innosetup']} · ناقصة {sorted(set(live) - set(REF))[:4]} · "
            f"زائدة {sorted(set(REF) - set(live))[:4]} · رموز {[k for k in REF if k in live and live[k] != REF[k]][:4]}")
+    # سطرُ حالةٍ بـ«جاري» أو «يجري» أو «يتم» في Arabic.isl الحاضر نفسِه [UXJ-01]: ترقيةُ Inno تضيف رسائل، فالقائمةُ
+    # المكتوبةُ أعلاه لا تكفي. يُقرأ [Messages] كلُّه، و[CustomMessages] بما يستعمله code.iss وحدَه (‏{cm:…} و
+    # ‏CustomMessage('…'))، فغيرُه لا يُعرض. والنمطُ أوّلَ النصّ: «لم يتم» و«يتمكن» داخل الجملة صحيحتان.
+    # ويُستثنى ما لا يبلغه المعالجُ، ولكلٍّ سببُه.
+    _UNUSED = {
+        "ExtractingLabel": "صفحةُ فكّ الضغط (‏TExtractionWizardPage)، ولا يُنشئها code.iss",
+        "ExtractionLabel": "اسمُها نفسُها في Inno 6.4.1 (‏ExtractingLabel بعده)",
+        "StatusDownloadFiles": "صفحةُ التنزيل، ولا يُنشئها code.iss",
+        "StatusCreateIniEntries": "لا قسمَ [INI] في code.iss",
+    }
+    _ar_isl = os.path.join(inno, "Languages", "Arabic.isl")
+    _used_cm = set(re.findall(r"\{cm:(\w+)", out)) | set(re.findall(r"CustomMessage\('(\w+)'\)", out))
+    _live_jari = None
+    if os.path.isfile(_ar_isl):
+        _secs = _isl(_rw(_ar_isl))
+        _cands = list(_secs.get("Messages", {}).items()) + [kv for kv in _secs.get("CustomMessages", {}).items()
+                                                            if kv[0] in _used_cm]
+        _live_jari = {k for k, v in _cands if re.match(r"\s*(?:جاري|يجري|يتم)", v)}
+    _left = sorted(_live_jari - set(MSG) - set(CM) - set(_UNUSED)) if _live_jari is not None else None
+    report(_live_jari is not None and not _left,
+           "كلُّ سطرِ حالةٍ بـ«جاري» أو «يجري» أو «يتم» في Arabic.isl الحاضر مدهوسٌ، أو لا يبلغه المعالجُ بسببٍ مكتوب",
+           f"لا Arabic.isl في {_ar_isl}" if _live_jari is None else f"غيرُ مدهوس {_left}")
 elif os.environ.get("MIHRAB_REQUIRE_UPSTREAM") == "1":
     # وظيفةُ البناء: ‏innosetup حاضرٌ بعد build.sh (‏`^6.4.1` في المنبع قد يصير 6.5)، فغيابُه عطبٌ لا تخطّ.
     report(False, "جدولُ مفاتيح Inno على Default.isl نفسِه", f"لا Default.isl في {inno} والمنبعُ مطلوب")
+    report(False, "سطورُ الحالة في Arabic.isl الحاضر", f"لا innosetup في {inno} والمنبعُ مطلوب")
 else:
-    skipped += 1
-    print("  ⏭️  جدولُ مفاتيح Inno على Default.isl نفسِه — لا innosetup هنا (‏.upstream أو MIHRAB_INNO_DIR)")
+    skipped += 2
+    print("  ⏭️  جدولُ مفاتيح Inno على Default.isl، وسطورُ الحالة في Arabic.isl — لا innosetup هنا (‏.upstream أو MIHRAB_INNO_DIR)")
 
-TOTAL = 2 + 3 + 6 + 10 + 5 + 1 + 2 - skipped
+TOTAL = 2 + 3 + 6 + 11 + 5 + 1 + 3 - skipped
 if ran != TOTAL:
     print(f"  ❌ شُغِّلت {ran} حالةً لا {TOTAL} — حالةٌ سقطت من الجدول")
     bad += 1

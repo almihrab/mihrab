@@ -148,7 +148,11 @@ function filterRows(rows, query, fields) {
   return rows.filter((r) => fields.some((f) => normalizeArabic(String(r[f] || "")).includes(q)));
 }
 
-/** يهرب النصَّ لإدراجه في HTML (البياناتُ ملفّاتُنا، والهروبُ دفاعٌ في العمق لا شكّ فيها). */
+/**
+ * يهرب النصَّ لإدراجه في HTML (البياناتُ ملفّاتُنا، والهروبُ دفاعٌ في العمق لا شكّ فيها). لا يبلغها اليومَ إلّا ثوابتُ ‏COPY،
+ * فلا اختبارَ لمحارفها هنا: حارسُ ثراء العيّنة (‏PF-02) يحكم على أنماطها مدموجةً مع ‏esc في accent-picker.js وimport-settings.js.
+ * فإن مُرّرت إليها بياناتٌ غيرُ ثابتة فلها اختبارٌ يؤكّد شكلَها المهروب.
+ */
 function esc(s) {
   return String(s == null ? "" : s)
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")

@@ -2,7 +2,7 @@
 """L0-2: كلُّ رُقعةِ منبعٍ في patches/core/ سليمةُ الشكل: diff موحَّدةٌ تمسّ ملفّاتٍ تحت src/ وحدها، بلا «mihrab»
 ولا «محراب» — فهي تُرفَع إلى المنبع كما هي.
 
-وأنّ كلَّ صفِّ diff في المانيفست له ملفّ، وكلَّ ملفٍّ له صفّ، يقوله `_core_diffs_wired` في lint_checks/patch_shape.py:
+وأنّ كلَّ صفِّ diff في المانيفست له ملفّ، وكلَّ ملفٍّ له صفّ، يقوله `_core_diffs_wired` في lint_checks/patches/manifest.py:
 فالنمطُ هنا يطابق ما تطبّقه الخطّةُ بالضبط.
 
 نُقل من lint_checks/patch_shape.py [TST-04]؛ يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
@@ -10,7 +10,7 @@
 import glob
 import os
 
-from lint_checks.core import M, ROOT, check
+from lint_checks._framework import M, ROOT, check
 
 PATTERN = "patches/core/*.patch"
 

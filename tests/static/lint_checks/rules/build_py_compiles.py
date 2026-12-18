@@ -7,7 +7,7 @@ import glob
 import os
 import py_compile
 
-from lint_checks.core import ROOT, check
+from lint_checks._framework import ROOT, check
 
 PATTERN = "build/*.py"
 

@@ -1,5 +1,15 @@
 [
   {
+    "id": "journeys-installing-title",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "build/patch_installer_arabic.py",
+    "old": "(\"WizardInstalling\", \"جارٍ التثبيت\")",
+    "new": "(\"WizardInstalling\", \"جارٍ تثبيت البرنامج\")",
+    "expect": "عنوانٌ آخر",
+    "why": "[UXJ-01] تغيّر عنوانُ صفحة التثبيت ولم تتبعه الرحلة: تنتظر ثلاثَ دقائق شاشةً لا تظهر."
+  },
+  {
     "id": "journeys-offer-reworded",
     "guardFile": "tests/journeys/journal.test.mjs",
     "guard": "node --test tests/journeys/journal.test.mjs",
@@ -300,6 +310,16 @@
     "why": "حقلٌ لا يقبل الكتابةَ ينجح. [UXJ-01]"
   },
   {
+    "id": "journeys-answer-greedy",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/r02-first-open.mjs",
+    "old": "محرابك محدث \\([^)]*\\)|",
+    "new": "محرابك محدث.*|",
+    "expect": "والسجلُّ يأخذ الجملةَ وحدها",
+    "why": "سطرُ السجلّ يحمل أنماطَ CSS من مركز الإشعارات مع الجواب. [UXJ-01]"
+  },
+  {
     "id": "journeys-offer-any-installed",
     "guardFile": "tests/journeys/journal.test.mjs",
     "guard": "node --test tests/journeys/journal.test.mjs",
@@ -328,6 +348,16 @@
     "new": "return false ?",
     "expect": "خبرُ الإصدار بعد القبول",
     "why": "خبرٌ لم تُفهم صيغتُه يُقرأ سليمًا. [UXJ-01]"
+  },
+  {
+    "id": "journeys-unanswered-ok",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/r02-first-open.mjs",
+    "old": "export const answered = notice => ANSWER.test(notice);",
+    "new": "export const answered = notice => true;",
+    "expect": "والسكوتُ ليس جوابًا",
+    "why": "قبِل المستخدمُ الفحصَ ولم يُجَب، والرحلةُ خضراء. [UXJ-01]"
   },
   {
     "id": "journeys-exit-dropped",

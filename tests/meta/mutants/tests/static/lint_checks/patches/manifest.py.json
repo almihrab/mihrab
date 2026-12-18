@@ -1,0 +1,162 @@
+[
+  {
+    "id": "patchers-undocumented-core-diff",
+    "guardFile": "tests/static/lint_checks/patches/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.manifest",
+    "file": "patches/README.md",
+    "old": "| `032-scm-input-live-options.patch` |",
+    "new": "| `032-scm-input-live-options-XX.patch` |",
+    "expect": "بلا مبرَّرٍ مكتوب",
+    "why": "رقعةُ نواةٍ تُشحَن بلا سطرٍ يبرّرها هي دَينُ دمجٍ خفيّ — والحارسُ أمسك هذا فعلًا عند إضافة الرقعة ‎030‎. (كانت ترسو على ‎030‎، ثمّ ذكرها نثرٌ تحت الجدول [L3-01] فبقي الحارسُ أخضرَ والطفرةُ ميّتة: تُزرَع الآن في ‎032‎ التي لا يذكرها إلّا صفُّها.)"
+  },
+  {
+    "id": "tst04-apply-dry-run-plan-line",
+    "guardFile": "tests/static/lint_checks/patches/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.manifest",
+    "file": "patches/apply.py",
+    "old": "log(f\"الخطّة: {len(steps)} خطوة\"",
+    "new": "log(f\"الخطّة: {len(steps)} خطوات\"",
+    "expect": "--dry-run لم يطبع الخطّةَ سليمة",
+    "why": "[L3-03] ‏`--dry-run` يطبع سطرَ الخطّة بغير صيغته: الفحصُ يشغّله عمليّةً مستقلّةً كما يشغّله المطوّر، ويطلب «الخطّة: N خطوة» بعدد الخطوات و«NN/NN» (رقمان)."
+  },
+  {
+    "id": "l0-diff-proposed-to-missing",
+    "guardFile": "tests/static/lint_checks/patches/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.manifest",
+    "file": "patches/manifest.py",
+    "old": "    \"patches/core/037-window-controls-hover-outline.patch\": PROPOSED_MICROSOFT,\n",
+    "new": "",
+    "expect": "بلا مدخل: patches/core/037-window-controls-hover-outline.patch",
+    "why": "[L1-01] رقعةُ منبعٍ بلا وجهةِ اقتراح: لا يعرف L1 أعليها أن تنطبق على VS Code النقيّ، فتسقط عنها فحصُ الصلاحية للاقتراح بصمت."
+  },
+  {
+    "id": "l0-diff-proposed-to-stale",
+    "guardFile": "tests/static/lint_checks/patches/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.manifest",
+    "file": "patches/manifest.py",
+    "old": "    \"patches/core/037-window-controls-hover-outline.patch\": PROPOSED_MICROSOFT,\n",
+    "new": "    \"patches/core/037-window-controls-hover-outline.patch\": PROPOSED_MICROSOFT,\n    \"patches/core/099-ghost.patch\": PROPOSED_MICROSOFT,\n",
+    "expect": "مدخلٌ بلا رقعة: patches/core/099-ghost.patch",
+    "why": "[L1-01] مدخلٌ لرقعةٍ حُذفت يبقى في الجدول: قارئُه يظنّ رقعةً تُقترَح ولا وجود لها."
+  },
+  {
+    "id": "l0-diff-proposed-to-unknown",
+    "guardFile": "tests/static/lint_checks/patches/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.manifest",
+    "file": "patches/manifest.py",
+    "old": "    \"patches/core/037-window-controls-hover-outline.patch\": PROPOSED_MICROSOFT,\n",
+    "new": "    \"patches/core/037-window-controls-hover-outline.patch\": \"microsoft\",\n",
+    "expect": "وجهةُ اقتراحٍ مجهولة",
+    "why": "[L1-01] وجهةٌ بغير الثابتين: لا تساوي PROPOSED_MICROSOFT فتسقط الرقعةُ عن فحص النقيّ بصمت."
+  },
+  {
+    "id": "l02-core-diffs-empty",
+    "guardFile": "tests/static/lint_checks/patches/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.manifest",
+    "file": "patches/manifest.py",
+    "old": "CORE_DIFFS = [path for kind",
+    "new": "CORE_DIFFS = [] and [path for kind",
+    "expect": "لا رُقَعَ منبعٍ في المانيفست",
+    "why": "[L0-2] قائمةُ رُقَع المنبع فارغةٌ وهي صالحةٌ نحوًا: كلُّ فحصٍ يدور عليها يمرّ أخضرَ على لا شيء — شاهدُ العمى."
+  },
+  {
+    "id": "l03-manifest-build-patcher-missing",
+    "guardFile": "tests/static/lint_checks/patches/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.manifest",
+    "file": "patches/manifest.py",
+    "old": "\"patch_xterm_bidi.py\",         # اتّجاهُ xterm",
+    "new": "\"patch_xterm_bidi2.py\",         # اتّجاهُ xterm",
+    "expect": "مرقِّع بناء مفقود",
+    "why": "[L0-3] مرقِّعُ بناءٍ في المانيفست لا ملفَّ له في build/."
+  },
+  {
+    "id": "l03-manifest-core-diff-missing",
+    "guardFile": "tests/static/lint_checks/patches/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.manifest",
+    "file": "patches/manifest.py",
+    "old": "    (\"diff\", \"patches/core/010-editor-text-direction.patch\", None),",
+    "new": "    (\"diff\", \"patches/core/011-editor-text-direction.patch\", None),",
+    "expect": ": رُقعةُ منبعٍ مفقودة — خطوةٌ",
+    "why": "[L0-3] رُقعةُ منبعٍ في المانيفست لا ملفَّ لها في patches/core/. يحرس العقدَ فحصان في هذه الوحدة: `_manifest_consistency` و`_core_diffs_wired`؛ والتوقّعُ نصُّ الأوّل وحده (‏«…مفقودة — خطوةٌ»)، فالطفرةُ تثبته هو، ومُصابُ `tst04-core-diff-row-no-file` يثبت الثاني."
+  },
+  {
+    "id": "l03-manifest-patcher-missing",
+    "guardFile": "tests/static/lint_checks/patches/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.manifest",
+    "file": "patches/manifest.py",
+    "old": "(\"patcher\", \"build/patch_main_locale.py\", \"src/mainImpl.ts\"),",
+    "new": "(\"patcher\", \"build/patch_main_locales.py\", \"src/mainImpl.ts\"),",
+    "expect": "مرقِّع مفقود",
+    "why": "[L0-3] المانيفستُ يسمّي مرقِّعًا لا ملفَّ له في build/: البناءُ ينسخ ما لا يوجد أو يتخطّاه."
+  },
+  {
+    "id": "l03-manifest-unknown-mode",
+    "guardFile": "tests/static/lint_checks/patches/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.manifest",
+    "file": "patches/manifest.py",
+    "old": "\"root\" if arg == \".\" else \"file\"",
+    "new": "\"Root\" if arg == \".\" else \"file\"",
+    "expect": "وضع غير معروف",
+    "why": "[L0-3] وضعُ مرقِّعٍ مكتوبٌ خطأً: check_anchors وrefresh_snapshot يعاملان كلَّ ما ليس \"root\" وضعَ ملفٍّ فيتدهوران صامتين."
+  },
+  {
+    "id": "plan-card-before-gap",
+    "guardFile": "tests/static/lint_checks/patches/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.manifest",
+    "file": "patches/manifest.py",
+    "old": "    (\"patcher\", \"build/patch_floating_gap.py\", \".\"),\n    # شريطُ الأنشطة بطاقةٌ مستقلّةٌ مع سمتَي محراب (تصميمُ الزجاج السائل، القسم 3): شروطُ الالتصاق الثلاثةُ في\n    # الشيفرة وقواعدُه في الورقة تُبوَّب بشرط الفجوة نفسِه (‏isMihrabFloatingGap) — فتتطلّب رقعةَ الفجوة قبلها.\n    (\"patcher\", \"build/patch_activitybar_card.py\", \".\"),\n",
+    "new": "    (\"patcher\", \"build/patch_activitybar_card.py\", \".\"),\n    # شريطُ الأنشطة بطاقةٌ مستقلّةٌ مع سمتَي محراب (تصميمُ الزجاج السائل، القسم 3): شروطُ الالتصاق الثلاثةُ في\n    # الشيفرة وقواعدُه في الورقة تُبوَّب بشرط الفجوة نفسِه (‏isMihrabFloatingGap) — فتتطلّب رقعةَ الفجوة قبلها.\n    (\"patcher\", \"build/patch_floating_gap.py\", \".\"),\n",
+    "expect": "يُطبَّق قبل متطلَّبه",
+    "why": "[القسم 3] رقعةُ البطاقة قبل رقعة الفجوة في الخطّة: «لا isMihrabFloatingGap» بعد دقائقَ من البناء."
+  },
+  {
+    "id": "plan-diff-row-dropped",
+    "guardFile": "tests/static/lint_checks/patches/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.manifest",
+    "file": "patches/manifest.py",
+    "old": "    (\"diff\", \"patches/core/010-editor-text-direction.patch\", None),\n",
+    "new": "",
+    "expect": "بلا خطوةٍ في APPLY_STEPS",
+    "why": "[L0-2] رقعةُ منبعٍ في patches/core/ بلا صفّ: لا يطبّقها أحد، والمنتجُ يُشحن بلا الإصلاح ولا يفشل شيء."
+  },
+  {
+    "id": "tst04-apply-step-duplicated",
+    "guardFile": "tests/static/lint_checks/patches/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.manifest",
+    "file": "patches/manifest.py",
+    "old": "    (\"patcher\", \"build/patch_menu_rtl.py\", \"src/vs/base/browser/ui/menu/menu.ts\"),\n",
+    "new": "    (\"patcher\", \"build/patch_menu_rtl.py\", \"src/vs/base/browser/ui/menu/menu.ts\"),\n    (\"patcher\", \"build/patch_menu_rtl.py\", \"src/vs/base/browser/ui/menu/menu.ts\"),\n",
+    "expect": "خطوةٌ مكرّرة في APPLY_STEPS",
+    "why": "[L3-03] صفٌّ مكرّرٌ في الخطّة (لصقٌ مزدوجٌ عند دمج فرعين): المنفِّذُ يشغّل المرقِّعَ مرّتين على الشجرة نفسِها."
+  },
+  {
+    "id": "tst04-apply-xterm-bidi-dropped",
+    "guardFile": "tests/static/lint_checks/patches/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.manifest",
+    "file": "patches/manifest.py",
+    "old": "    (\"patcher\", \"build/patch_xterm_bidi.py\", \".\"),\n",
+    "new": "",
+    "expect": "xterm_bidi غاب عن APPLY_STEPS",
+    "why": "[DR-08] صفُّ مرقِّع xterm حُذف من الخطّة: الطرفيّةُ تُحزَم باتّجاهها المنبعيّ، ولا يفشل شيءٌ غيرُ هذا الفحص."
+  },
+  {
+    "id": "tst04-core-diff-row-no-file",
+    "guardFile": "tests/static/lint_checks/patches/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.manifest",
+    "file": "patches/manifest.py",
+    "old": "    (\"diff\", \"patches/core/010-editor-text-direction.patch\", None),\n",
+    "new": "    (\"diff\", \"patches/core/010-editor-text-direction-old.patch\", None),\n",
+    "expect": "رُقعةُ منبعٍ مفقودة: [",
+    "why": "[TST-04 · L0-2] صفٌّ في APPLY_STEPS بلا ملفّ: كان يقوله فحصُ الشكل حين كان قائمة؛ ولمّا صار نمطًا على القرص انتقل إلى فحص الوصل."
+  },
+  {
+    "id": "window-controls-before-backdrop",
+    "file": "patches/manifest.py",
+    "old": "    (\"patcher\", \"build/patch_window_backdrop.py\", \".\"),\n    # أزرارُ النافذة يرسمها المحرّرُ ما لم يضبط المستخدمُ ‏`window.controlsStyle` (لا شرطَ بالواجهة الحديثة: لا تراها الرئيسيّة):\n    # طبقةُ النظام مصمتةٌ لا تبلغها ورقةُ الزجاج. ‏`getWindowControlsStyle` (تقرؤها العمليّةُ الرئيسيّة أيضًا) وطلبُ\n    # إعادة التشغيل يتبع النمطَ الفعليّ.\n    (\"patcher\", \"build/patch_glass_window_controls.py\", \".\"),\n",
+    "new": "    # أزرارُ النافذة يرسمها المحرّرُ ما لم يضبط المستخدمُ ‏`window.controlsStyle` (لا شرطَ بالواجهة الحديثة: لا تراها الرئيسيّة):\n    # طبقةُ النظام مصمتةٌ لا تبلغها ورقةُ الزجاج. ‏`getWindowControlsStyle` (تقرؤها العمليّةُ الرئيسيّة أيضًا) وطلبُ\n    # إعادة التشغيل يتبع النمطَ الفعليّ.\n    (\"patcher\", \"build/patch_glass_window_controls.py\", \".\"),\n    (\"patcher\", \"build/patch_window_backdrop.py\", \".\"),\n",
+    "expect": "قبل متطلَّبه",
+    "why": "[WCO-01] أزرارُ النافذة تُطبَّق قبل AC-05 فتعيد كتابةَ السطر الذي يُرسي عليه، فيسقط البناءُ بعد دقائق بدل أن يحمرّ L0.",
+    "guardFile": "tests/static/lint_checks/patches/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.manifest"
+  }
+]

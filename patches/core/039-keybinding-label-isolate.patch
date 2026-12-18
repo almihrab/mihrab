@@ -1,0 +1,132 @@
+diff --git a/src/vs/base/common/keybindingLabels.ts b/src/vs/base/common/keybindingLabels.ts
+index 8f62b22..6a95bd1 100644
+--- a/src/vs/base/common/keybindingLabels.ts
++++ b/src/vs/base/common/keybindingLabels.ts
+@@ -49,10 +49,32 @@ export class ModifierLabelProvider {
+ 	}
+ }
+ 
++/**
++ * Keybinding labels read left to right in every UI language. Most of them are placed in the middle
++ * of a localized sentence, e.g. "{0} ({1})", and when that sentence is right to left the bidirectional
++ * algorithm reverses the symbols of the label: Shift, Command, X renders as X, Command, Shift. The
++ * label is wrapped in a left-to-right isolate (LRI ... PDI) to prevent that. A single plain key such
++ * as `F5` or `Tab` cannot be reordered and stays as is.
++ */
++class UIModifierLabelProvider extends ModifierLabelProvider {
++
++	public override toLabel<T extends Modifiers>(OS: OperatingSystem, chords: readonly T[], keyLabelProvider: KeyLabelProvider<T>): string | null {
++		const label = super.toLabel(OS, chords, keyLabelProvider);
++		return label && !/^[a-zA-Z0-9]+$/.test(label) ? `\u2066${label}\u2069` : label;
++	}
++}
++
++/**
++ * Removes the isolate characters `UILabelProvider` adds. Use it before comparing a label with other text.
++ */
++export function stripKeybindingLabelIsolates(label: string): string {
++	return label.replace(/[\u2066\u2069]/g, '');
++}
++
+ /**
+  * A label provider that prints modifiers in a suitable format for displaying in the UI.
+  */
+-export const UILabelProvider = new ModifierLabelProvider(
++export const UILabelProvider = new UIModifierLabelProvider(
+ 	{
+ 		ctrlKey: '\u2303',
+ 		shiftKey: '⇧',
+diff --git a/src/vs/workbench/browser/actions/developerActions.ts b/src/vs/workbench/browser/actions/developerActions.ts
+index 431f2fe..3dfa4f0 100644
+--- a/src/vs/workbench/browser/actions/developerActions.ts
++++ b/src/vs/workbench/browser/actions/developerActions.ts
+@@ -28,6 +28,7 @@ import { registerAction2, Action2, MenuRegistry } from '../../../platform/action
+ import { IStorageService, StorageScope, StorageTarget } from '../../../platform/storage/common/storage.js';
+ import { clamp } from '../../../base/common/numbers.js';
+ import { KeyCode } from '../../../base/common/keyCodes.js';
++import { stripKeybindingLabelIsolates } from '../../../base/common/keybindingLabels.js';
+ import { IConfigurationRegistry, Extensions as ConfigurationExtensions } from '../../../platform/configuration/common/configurationRegistry.js';
+ import { ILogService } from '../../../platform/log/common/log.js';
+ import { IWorkingCopyService } from '../../services/workingCopy/common/workingCopyService.js';
+@@ -379,7 +380,7 @@ class ToggleScreencastModeAction extends Action2 {
+ 
+ 				if (this._isKbFound(shortcut) && shortcut.commandId) {
+ 					const keybindings = keybindingService.lookupKeybindings(shortcut.commandId)
+-						.filter(k => k.getLabel()?.endsWith(keyLabel ?? ''));
++						.filter(k => stripKeybindingLabelIsolates(k.getLabel() ?? '').endsWith(stripKeybindingLabelIsolates(keyLabel ?? '')));
+ 
+ 					if (keybindings.length > 0) {
+ 						keyLabel = keybindings[keybindings.length - 1].getLabel();
+diff --git a/src/vs/workbench/contrib/preferences/browser/keybindingsEditorContribution.ts b/src/vs/workbench/contrib/preferences/browser/keybindingsEditorContribution.ts
+index 6a34c4f..c6debac 100644
+--- a/src/vs/workbench/contrib/preferences/browser/keybindingsEditorContribution.ts
++++ b/src/vs/workbench/contrib/preferences/browser/keybindingsEditorContribution.ts
+@@ -21,6 +21,7 @@ import { themeColorFromId } from '../../../../platform/theme/common/themeService
+ import { ThemeColor } from '../../../../base/common/themables.js';
+ import { overviewRulerInfo, overviewRulerError } from '../../../../editor/common/core/editorColorRegistry.js';
+ import { IModelDeltaDecoration, ITextModel, TrackedRangeStickiness, OverviewRulerLane } from '../../../../editor/common/model.js';
++import { stripKeybindingLabelIsolates } from '../../../../base/common/keybindingLabels.js';
+ import { KeybindingParser } from '../../../../base/common/keybindingParser.js';
+ import { assertReturnsDefined } from '../../../../base/common/types.js';
+ import { isEqual } from '../../../../base/common/resources.js';
+@@ -163,7 +164,7 @@ export class KeybindingEditorDecorationsRenderer extends Disposable {
+ 			}
+ 			if (!resolvedKeybinding.isWYSIWYG()) {
+ 				const uiLabel = resolvedKeybinding.getLabel();
+-				if (typeof uiLabel === 'string' && value.value.toLowerCase() === uiLabel.toLowerCase()) {
++				if (typeof uiLabel === 'string' && value.value.toLowerCase() === stripKeybindingLabelIsolates(uiLabel).toLowerCase()) {
+ 					// coincidentally, this is actually WYSIWYG
+ 					return null;
+ 				}
+diff --git a/src/vs/workbench/services/preferences/browser/keybindingsEditorModel.ts b/src/vs/workbench/services/preferences/browser/keybindingsEditorModel.ts
+index d97877d..24abeed 100644
+--- a/src/vs/workbench/services/preferences/browser/keybindingsEditorModel.ts
++++ b/src/vs/workbench/services/preferences/browser/keybindingsEditorModel.ts
+@@ -9,7 +9,7 @@ import * as strings from '../../../../base/common/strings.js';
+ import { OperatingSystem, Language } from '../../../../base/common/platform.js';
+ import { IMatch, IFilter, or, matchesCamelCase, matchesWords, matchesBaseContiguousSubString, matchesContiguousSubString } from '../../../../base/common/filters.js';
+ import { ResolvedKeybinding, ResolvedChord } from '../../../../base/common/keybindings.js';
+-import { AriaLabelProvider, UserSettingsLabelProvider, UILabelProvider, ModifierLabels as ModLabels } from '../../../../base/common/keybindingLabels.js';
++import { AriaLabelProvider, UserSettingsLabelProvider, UILabelProvider, ModifierLabels as ModLabels, stripKeybindingLabelIsolates } from '../../../../base/common/keybindingLabels.js';
+ import { MenuRegistry } from '../../../../platform/actions/common/actions.js';
+ import { EditorModel } from '../../../common/editor/editorModel.js';
+ import { IKeybindingService } from '../../../../platform/keybinding/common/keybinding.js';
+@@ -375,7 +375,7 @@ class KeybindingItemMatches {
+ 		const label = keybinding.getLabel();
+ 		if ((userSettingsLabel && strings.compareIgnoreCase(searchValue, userSettingsLabel) === 0)
+ 			|| (ariaLabel && strings.compareIgnoreCase(searchValue, ariaLabel) === 0)
+-			|| (label && strings.compareIgnoreCase(searchValue, label) === 0)) {
++			|| (label && strings.compareIgnoreCase(stripKeybindingLabelIsolates(searchValue), stripKeybindingLabelIsolates(label)) === 0)) {
+ 			return {
+ 				firstPart: this.createCompleteMatch(firstPart),
+ 				chordPart: this.createCompleteMatch(chordPart)
+diff --git a/src/vs/workbench/contrib/preferences/browser/preferencesActions.ts b/src/vs/workbench/contrib/preferences/browser/preferencesActions.ts
+index 2787e71..1cdb951 100644
+--- a/src/vs/workbench/contrib/preferences/browser/preferencesActions.ts
++++ b/src/vs/workbench/contrib/preferences/browser/preferencesActions.ts
+@@ -4,6 +4,7 @@
+  *--------------------------------------------------------------------------------------------*/
+ 
+ import { Action } from '../../../../base/common/actions.js';
++import { stripKeybindingLabelIsolates } from '../../../../base/common/keybindingLabels.js';
+ import { URI } from '../../../../base/common/uri.js';
+ import { getIconClasses } from '../../../../editor/common/services/getIconClasses.js';
+ import { IModelService } from '../../../../editor/common/services/model.js';
+@@ -246,7 +247,7 @@ CommandsRegistry.registerCommand('_getAllCommands', function (accessor, filterBy
+ 			label: editorAction.label,
+ 			description: isLocalizedString(editorAction.metadata?.description) ? editorAction.metadata.description.value : editorAction.metadata?.description,
+ 			precondition: editorAction.precondition?.serialize(),
+-			keybinding: keybinding?.getLabel() ?? 'Not set'
++			keybinding: stripKeybindingLabelIsolates(keybinding?.getLabel() ?? 'Not set')
+ 		});
+ 	}
+ 	for (const menuItem of MenuRegistry.getMenuItems(MenuId.CommandPalette)) {
+@@ -264,7 +265,7 @@ CommandsRegistry.registerCommand('_getAllCommands', function (accessor, filterBy
+ 				label,
+ 				description,
+ 				precondition: menuItem.when?.serialize(),
+-				keybinding: keybinding?.getLabel() ?? 'Not set'
++				keybinding: stripKeybindingLabelIsolates(keybinding?.getLabel() ?? 'Not set')
+ 			});
+ 		}
+ 	}

@@ -19,8 +19,9 @@ echo
 # ‏[UPD-02a] شروطُ المحدِّث في رقعة 038: يُشغَّل ملفُّها الجديد من الرقعة نفسِها (node ينزع الأنواع: 24، أو 22 بالعلامة).
 if command -v node >/dev/null 2>&1; then
   PYTHON="$PY" node --experimental-strip-types "$HERE/apply/update_guard.test.mjs" || rc=1
+  node --experimental-strip-types "$HERE/apply/keybinding_labels.test.mjs" || rc=1
 else
-  echo "❌ node غير متوفّر — لا تُقاس شروطُ المحدِّث [UPD-02a]"; rc=1
+  echo "❌ node غير متوفّر — لا تُقاس شروطُ المحدِّث [UPD-02a] ولا تسميةُ الاختصار [RTL-8]"; rc=1
 fi
 echo
 "$PY" "$HERE/bundle/check_injected.py" || rc=1
@@ -39,10 +40,14 @@ echo
 # ── [INS-01] المثبِّتُ العربيّ: لا يُبنى إلّا على عدّاء ويندوز في آخر البناء، فيُقاس هنا على اللقطة ──
 "$PY" "$HERE/static/test_installer_arabic.py" || rc=1
 "$PY" "$HERE/static/test_license.py" || rc=1
+"$PY" "$HERE/static/test_installer_privacy.py" || rc=1
+"$PY" "$HERE/static/test_release_windows.py" || rc=1
 "$PY" "$HERE/static/test_installer_meta.py" || rc=1
 "$PY" "$HERE/static/test_thirdparty_bins.py" || rc=1
 "$PY" "$HERE/static/test_welcome_announcements.py" || rc=1
 "$PY" "$HERE/static/test_ascii_user_agent.py" || rc=1
+"$PY" "$HERE/static/test_update_name.py" || rc=1
+"$PY" "$HERE/static/test_name_long_ui.py" || rc=1
 echo
 
 # ── معجم عناوين الإعدادات: اختبارٌ سلوكيّ (يصرّف الوحدة ويستدعيها فعلًا) ──

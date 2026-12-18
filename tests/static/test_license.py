@@ -197,9 +197,9 @@ report(bool(paras) and paras[0].startswith("\\pard\\rtlpar\\qr") and "\\f1" in p
 report(all(p.startswith("\\pard\\ltrpar\\ql") for p in paras[1:]), "فقراتُ LICENSE من اليسار (لا ترث اتّجاهَ الجملة)")
 report(notice_para.count("\\line") == len(hs) - 1, "سطورُ الحقوق كلٌّ في سطره (%d)" % len(hs),
        "%d ‎\\line‎" % notice_para.count("\\line"))
-report(licensing._rtf_escape("\ufffd\U0001F600{\\}") == "\\u-3?\\u-10179?\\u-8704?\\{\\\\\\}",
+report(licensing.rtf_escape("\ufffd\U0001F600{\\}") == "\\u-3?\\u-10179?\\u-8704?\\{\\\\\\}",
        "‎\\uN?‎ موقَّعٌ فوق 0x7FFF، وزوجٌ بديلٌ خارج المستوى الأوّل، والمحارفُ الخاصّةُ مهرَّبة",
-       licensing._rtf_escape("\ufffd\U0001F600{\\}"))
+       licensing.rtf_escape("\ufffd\U0001F600{\\}"))
 
 # ── (٤) المرقِّع ──
 # الماكرو المتوقَّع مكتوبٌ هنا حرفًا لا مأخوذًا من المرقِّع: مقارنةُ الشيء بنفسه لا تمسك عطبَه.

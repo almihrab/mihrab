@@ -39,6 +39,8 @@ _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True
 sys.path.insert(0, _LIB)
 try:
     import urls as _URLS_MOD  # noqa: E402
+    # ‏`network.json` بمحمِّله وفاحصِ شكله: صفحةُ الخصوصيّة تُولَّد منه [PRIV-PAGE].
+    import network as _NETWORK_MOD  # noqa: E402
 finally:
     sys.dont_write_bytecode = _dwb
     sys.path.remove(_LIB)
@@ -46,6 +48,11 @@ URLS = _URLS_MOD.load()
 ORIGIN = URLS["site"].rstrip("/")   # أصلُ الموقع بلا شرطةٍ أخيرة: يُلحَق به `/<مسار>`
 APP = URLS["app"]
 REPO = URLS["repo"]                  # المستودعُ بلا شرطةٍ أخيرة: يُلحَق به `/issues/new`…
+NETWORK_LIB = _NETWORK_MOD          # ‏build/lib/network.py: جملةُ الإيقاف (‏off_text) لصفحة الخصوصيّة [INS-PRIV]
+NETWORK = _NETWORK_MOD.load()
+_net_bad = _NETWORK_MOD.shape_problems(NETWORK, render=lambda s: _URLS_MOD.render(s, URLS))
+if _net_bad:
+    raise SystemExit("network.json: %s [PRIV-PAGE]" % "؛ ".join(_net_bad))
 
 
 def render_urls(text):
