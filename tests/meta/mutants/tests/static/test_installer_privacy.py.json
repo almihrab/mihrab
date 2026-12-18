@@ -132,8 +132,8 @@
   {
     "id": "inspriv-rtf-raw",
     "file": "build/patch_installer_privacy.py",
-    "old": "licensing.rtf_escape(_as_drawn(kind, text))",
-    "new": "_as_drawn(kind, text)",
+    "old": "licensing.rtf_escape(_stored_for_richedit50(kind, text))",
+    "new": "_stored_for_richedit50(kind, text)",
     "expect": "ASCII",
     "why": "[INS-PRIV] العربيّةُ بايتاتٌ تحت \\\\ansi: يقرؤها المعالجُ رموزًا كما كان make.sh يفعل بالرخصة.",
     "guardFile": "tests/static/test_installer_privacy.py",
@@ -188,6 +188,16 @@
     "guardFile": "tests/static/test_installer_privacy.py",
     "guard": "python tests/static/test_installer_privacy.py",
     "file": "build/patch_installer_privacy.py"
+  },
+  {
+    "id": "rtl13-head-dropped",
+    "file": "build/patch_installer_privacy.py",
+    "old": "RTL_KINDS = (\"head\", \"para\", \"item\")",
+    "new": "RTL_KINDS = (\"para\", \"item\")",
+    "expect": "التبديلُ يشمل كلَّ أنواع الفقرات العربيّة",
+    "why": "[RTL-13] العنوانُ يخرج من التبديل، فإن اكتسب «» رُسمت مقلوبة.",
+    "guardFile": "tests/static/test_installer_privacy.py",
+    "guard": "python tests/static/test_installer_privacy.py"
   },
   {
     "id": "rtl13-swap-identity",

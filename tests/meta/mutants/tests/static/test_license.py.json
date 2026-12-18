@@ -150,6 +150,16 @@
     "guard": "python tests/static/test_license.py"
   },
   {
+    "id": "rtl13-license-guillemets",
+    "file": "build/lib/licensing.py",
+    "old": "STATEMENT_AR = \"محراب برمجية حرة ومفتوحة المصدر بترخيص MIT.\"",
+    "new": "STATEMENT_AR = \"محراب برمجية حرة ومفتوحة المصدر بترخيص «MIT».\"",
+    "expect": "لا «» ولا ‹› في الفقرة العربيّة",
+    "why": "[RTL-13] «MIT» في فقرة المثبِّت العربيّة يرسمها RichEdit 5.0 »MIT«.",
+    "guardFile": "tests/static/test_license.py",
+    "guard": "python tests/static/test_license.py"
+  },
+  {
     "id": "license-eol-lost",
     "file": "build/patch_license.py",
     "old": "    return ours, _eol(raw)",

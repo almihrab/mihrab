@@ -187,6 +187,10 @@ report(rtf.startswith("{\\rtf1") and _depth_ok(rtf), "صفحةُ المثبِّ�
 report(plain.startswith(licensing.STATEMENT_AR + " " + licensing.INSTALLER_TAIL_AR), "الجملةُ العربيّةُ أوّلَ الصفحة",
        plain[:80])
 report(re.sub(r"\s+", " ", OURS).strip() in plain, "نصُّ LICENSE كلُّه في الصفحة، بترتيبه")
+# ‏[RTL-13] ‏RichEdit 5.0 لا يعكس «» ‹› في سطرٍ من اليمين، وفقرةُ المثبِّت العربيّةُ لا تبدّلها كصفحة الخصوصيّة.
+_head_ar = licensing.STATEMENT_AR + " " + licensing.INSTALLER_TAIL_AR
+report(not set(_head_ar) & set("\u00ab\u00bb\u2039\u203a"), "لا «» ولا ‹› في الفقرة العربيّة من صفحة الترخيص في المثبِّت [RTL-13]",
+       "تُبدَّل كما في patch_installer_privacy.py، أو تُحذف")
 paras = re.findall(r"\\pard.*?\\par\n", rtf, re.S)
 lic_paras = re.split(r"\n\s*\n", OURS.strip())
 notice_para = next((p for p in paras if "Copyright" in p and "Permission" not in p), "")

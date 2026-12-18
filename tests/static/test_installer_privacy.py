@@ -20,6 +20,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import unicodedata
 
 for _s in (sys.stdout, sys.stderr):
     _s.reconfigure(encoding="utf-8")
@@ -140,13 +141,24 @@ paras = re.findall(r"\\pard.*?\\par\n", rtf, re.S)
 report(rtf.isascii(), "الصفحةُ ASCII (العربيّةُ ‎\\uN?‎ لا بايتاتٌ تحت ‎\\ansi‎)")
 report(rtf.startswith("{\\rtf1") and _depth_ok(rtf), "الصفحةُ RTF أقواسُه متوازنة")
 SWAP = str.maketrans("\u00ab\u00bb", "\u00bb\u00ab")   # حرفًا لا من المرقِّع
-report([_visible(p) for p in paras] == [("\u2022 " if k == "item" else "") + (t.translate(SWAP) if k not in ("url", "en") else t)
-                                        for k, t in out],
-       "نصُّ كلِّ فقرةٍ هو summary() بترتيبه", str([_visible(p)[:24] for p in paras]))
+_want = [("\u2022 " if k == "item" else "") + (t.translate(SWAP) if k not in ("url", "en") else t) for k, t in out]
+_got = [_visible(p) for p in paras]
+_diff = next(((w, g) for w, g in zip(_want, _got) if w != g), None)
+report(_got == _want, "نصُّ كلِّ فقرةٍ هو summary() بترتيبه",
+       "عددُ الفقرات %d لا %d" % (len(_got), len(_want)) if _diff is None else "المنتظر: %s\nالموجود: %s" % _diff)
 # ‏[RTL-13] ‏RichEdit 5.0 لا يعكس «» في سطرٍ من اليمين: يُخزَّن «ملف» ‎»ملف«‎ ليُرى كما كُتب.
 _rtl_text = " ".join(_visible(p) for p, k in zip(paras, kinds) if k not in ("url", "en"))
+_at = max(_rtl_text.find("\u0645\u0644\u0641"), 0)
 report("\u00bb\u0645\u0644\u0641\u00ab" in _rtl_text and "\u00ab\u0645\u0644\u0641\u00bb" not in _rtl_text,
-       "«ملف» في الفقرة العربيّة مخزَّنٌ معكوسًا لـRichEdit 5.0 [RTL-13]", _rtl_text[:80])
+       "«ملف» في الفقرة العربيّة مخزَّنٌ معكوسًا لـRichEdit 5.0 [RTL-13]", _rtl_text[max(_at - 20, 0):_at + 30])
+# كلُّ نوعِ فقرةٍ عربيّ يُبدَّل، ولو خلا اليومَ من «»: العنوانُ قد يكتسبها غدًا.
+report(set(patch.RTL_KINDS) == {k for k in kinds if k not in ("url", "en")},
+       "التبديلُ يشمل كلَّ أنواع الفقرات العربيّة [RTL-13]", str(patch.RTL_KINDS))
+# ما قيس على RichEdit 5.0: الأقواسُ تنعكس، و«» لا. حرفٌ آخرُ ينعكس (‏‹› أو [] …) يحتاج قياسًا قبل أن يدخل.
+_MEASURED = set("()\u00ab\u00bb")
+_mirrored = sorted({c for k, t in out if k not in ("url", "en") for c in t if unicodedata.mirrored(c)} - _MEASURED)
+report(not _mirrored, "لا حرفَ ينعكس في الفقرات العربيّة إلّا ما قيس على RichEdit 5.0: () و«» [RTL-13]", " ".join(_mirrored))
+
 dirs = ["rtl" if p.startswith("\\pard\\rtlpar\\qr") and "\\af1" in p else
         "ltr" if p.startswith("\\pard\\ltrpar\\ql") else "?" for p in paras]
 report(dirs == ["ltr" if k in ("url", "en") else "rtl" for k in kinds],
