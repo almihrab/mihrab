@@ -18,7 +18,7 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
-  # يُستدعى من سير النشر قبل رفع الثنائيّات: لا نَشرَ بلا بناءٍ أخضر على الثلاث.
+  # يُستدعى من سير التوقيع (‏release-windows.yml) [SIGN-07]: لا توقيعَ بلا بناءٍ أخضر على المنصّات كلّها.
   workflow_call:
     outputs:
       version:
@@ -26,7 +26,9 @@ on:
         value: ${{ jobs.build.outputs.version }}
 
 concurrency:
-  group: build-${{ github.ref }}
+  # ‏`github.workflow` اسمُ السير المُطلِق: يُستدعى هذا الملفُّ من release-windows.yml [SIGN-07] على main، وبلا اسمه
+  # تقع تشغيلةُ التوقيع في مجموعة دفعات main فتُلغيها دفعتان قادمتان وهي تنتظر (انظر «لا إلغاء» أدناه).
+  group: build-${{ github.workflow }}-${{ github.ref }}
   # ⚠️ لا إلغاءَ على main. جرّبتُ الإلغاءَ فألغى دفعُ لقطةِ شاشةٍ بناءً على المنصّات
   # الثلاث كان قد بلغ منتصفَه — ولا شيءَ في اللقطة يمسّ البناء. ودفعتان متقاربتان
   # على main أمرٌ عاديّ، فيصير الحارسُ الذي لا يُكمِل حارسًا لا يحرس.
@@ -174,6 +176,10 @@ jobs:
       - name: نشرُ المحرِّر
         run: python tests/static/test_app_deploy.py
 
+      # ‏[SIGN-07] سيرُ توقيع ويندوز لا يجري قبل القبول في SignPath: بوّابتُه وحدودُه وقياسُ الموقَّع هنا.
+      - name: سيرُ توقيع ويندوز
+        run: python tests/static/test_release_windows.py
+
       # ‏[LIVE-01] مجسُّ الحيّ يسأل الشبكةَ فيجري مجدوَلًا وحده: قرارُه على مضيفٍ مزيَّف هنا.
       - name: مجسُّ الحيّ على مضيفٍ مزيَّف
         run: python tests/static/test_probe_live.py
@@ -251,6 +257,8 @@ jobs:
           python tests/static/test_web_tree.py
           python tests/static/test_cloudflare_job.py
           python tests/static/test_app_deploy.py
+          # ‏[SIGN-07] ‏read_signature يُقاس هنا وحده (‏PowerShell على ويندوز): التخطّي هنا فشل.
+          MIHRAB_REQUIRE_POWERSHELL=1 python tests/static/test_release_windows.py
           python tests/static/test_probe_live.py
           node tests/static/test_web_frame.mjs
           python tests/static/test_activation_witness.py

@@ -1,0 +1,392 @@
+[
+  {
+    "id": "signrel-bm-selfhosted",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "    runs-on: windows-latest\n",
+    "new": "    runs-on: self-hosted\n",
+    "expect": "تستضيفه GitHub",
+    "why": "[SIGN-07] وظيفةٌ في البناء على عدّاءٍ غيرِ GitHub، وSignPath يرفضها للمشاريع المفتوحة.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-bm-write",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "permissions:\n  contents: read\n",
+    "new": "permissions:\n  contents: write\n",
+    "expect": "build-matrix.yml يطلب القراءةَ وحدها",
+    "why": "[SIGN-07] السيرُ المستدعى يطلب فوق ما يعطيه سيرُ التوقيع فيسقط عند التفعيل وحده.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-group-shared",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "  group: build-${{ github.workflow }}-${{ github.ref }}\n",
+    "new": "  group: build-${{ github.ref }}\n",
+    "expect": "مجموعةُ تزامن البناء",
+    "why": "[SIGN-07] تشغيلةُ التوقيع في مجموعة دفعات main فتُلغيها دفعتان.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-require-ps",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "          MIHRAB_REQUIRE_POWERSHELL=1 python tests/static/test_release_windows.py\n",
+    "new": "          python tests/static/test_release_windows.py\n",
+    "expect": "‏quick-windows يشترط PowerShell",
+    "why": "[SIGN-07] read_signature يُتخطّى في quick-windows أخضرَ ولا يُقاس قطّ.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-arch-dropped",
+    "file": ".github/workflows/release-windows.yml",
+    "old": "for arch in x64 arm64; do",
+    "new": "for arch in x64; do",
+    "expect": "معماريّاتُ ويندوز في المصفوفة",
+    "why": "[SIGN-07] مثبِّتُ arm64 يُنشر غيرَ موقَّع.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-branch-open",
+    "file": ".github/workflows/release-windows.yml",
+    "old": "          if [[ \"$REF\" != refs/heads/main ]]; then\n",
+    "new": "          if [[ \"$REF\" == refs/heads/none ]]; then\n",
+    "expect": "فرعٌ غيرُ main ⇒ حمراء ولو كمُل",
+    "why": "[SIGN-07] يوقّع فرعًا لم يُراجَع.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-build-ungated",
+    "file": ".github/workflows/release-windows.yml",
+    "old": "    needs: ready\n    if: needs.ready.outputs.enabled == 'true'\n",
+    "new": "    needs: ready\n",
+    "expect": "البناءُ هو build-matrix.yml نفسُه",
+    "why": "[SIGN-07] البناءُ يجري ولو لم يُضبط الإعداد.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-cancel",
+    "file": ".github/workflows/release-windows.yml",
+    "old": "  cancel-in-progress: false\n",
+    "new": "  cancel-in-progress: true\n",
+    "expect": "تشغيلةٌ واحدةٌ ولا إلغاء",
+    "why": "[SIGN-07] إطلاقٌ ثانٍ يقطع طلبًا ينتظر الموافقة.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-check-skipped",
+    "file": ".github/workflows/release-windows.yml",
+    "old": "        run: python tests/bundle/check_signed.py unsigned signed \"$VERSION\" \"${{ inputs.policy }}\"\n",
+    "new": "        run: echo skipped\n",
+    "expect": "الترتيب",
+    "why": "[SIGN-07] لا قياسَ لما عاد من التوقيع.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-config-default",
+    "file": ".github/workflows/release-windows.yml",
+    "old": "          artifact-configuration-slug: ${{ env.ARTIFACT_CONFIG }}\n",
+    "new": "",
+    "expect": "إعدادُ الأثر باسمه",
+    "why": "[SIGN-07] الإعدادُ الافتراضيّ يتغيّر من واجهة SignPath بلا أثرٍ في المستودع.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-default-release",
+    "file": ".github/workflows/release-windows.yml",
+    "old": "        default: test-signing\n",
+    "new": "        default: release-signing\n",
+    "expect": "والافتراضُ الاختبار",
+    "why": "[SIGN-07] الإطلاقُ الأوّل يوقّع بسياسة الإصدار قبل أن يُجرَّب التوقيعُ بشهادة الاختبار.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-failure-note-always",
+    "file": ".github/workflows/release-windows.yml",
+    "old": "        if: failure() && steps.request.outcome == 'failure'\n",
+    "new": "        if: failure()\n",
+    "expect": "شرحُ فشل الطلب يظهر حين يفشل الطلب وحده",
+    "why": "[SIGN-07] يقول إنّ الطلب لم يكتمل وقد فشلت خطوةٌ قبله لم ترسل شيئًا.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-install-no-timeout",
+    "file": ".github/workflows/release-windows.yml",
+    "old": "        timeout-minutes: 10\n",
+    "new": "",
+    "expect": "وللتثبيت الصامت سقفُ عشر دقائق",
+    "why": "[SIGN-07] مثبِّتٌ صامتٌ عالقٌ يُبقي الوظيفةَ تسعين دقيقة.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-install-skipped",
+    "file": ".github/workflows/release-windows.yml",
+    "old": "          test -f \"$dir/Mihrab.exe\" ||",
+    "new": "          true ||",
+    "expect": "ويُقاس أنّ Mihrab.exe نزل",
+    "why": "[SIGN-07] مثبِّتٌ أفسده التوقيعُ يُنشر.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-none-builds",
+    "file": ".github/workflows/release-windows.yml",
+    "old": "            echo \"enabled=false\" >> \"$GITHUB_OUTPUT\"; exit 0\n",
+    "new": "            echo \"enabled=true\" >> \"$GITHUB_OUTPUT\"; exit 0\n",
+    "expect": "لا إعدادَ ⇒ خضراء، غيرُ مفعَّل",
+    "why": "[SIGN-07] غيرُ المفعَّل يبني المنصّات الخمس ساعةً بلا توقيع.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-partial-ok",
+    "file": ".github/workflows/release-windows.yml",
+    "old": "          if (( set_count != 3 )); then\n",
+    "new": "          if (( set_count < 1 )); then\n",
+    "expect": "رمزٌ بلا متغيّرين ⇒ حمراء",
+    "why": "[SIGN-07] إعدادٌ ناقصٌ يبني ساعةً ثمّ يفشل الطلب.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-push-trigger",
+    "file": ".github/workflows/release-windows.yml",
+    "old": "on:\n  workflow_dispatch:\n",
+    "new": "on:\n  push:\n    branches: [main]\n  workflow_dispatch:\n",
+    "expect": "workflow_dispatch وحده",
+    "why": "[SIGN-07] يُطلَق مع كلّ دفعة: طلبُ توقيعٍ ينتظر موافقةً على كلّ دمج.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-rerun-open",
+    "file": ".github/workflows/release-windows.yml",
+    "old": "          if [[ \"$ATTEMPT\" != 1 ]]; then\n            echo \"::error title=توقيع ويندوز::إعادةُ تشغيلٍ لا",
+    "new": "          if [[ \"$ATTEMPT\" == 0 ]]; then\n            echo \"::error title=توقيع ويندوز::إعادةُ تشغيلٍ لا",
+    "expect": "إعادةُ تشغيلٍ ⇒ حمراء",
+    "why": "[SIGN-07] إعادةُ تشغيلٍ تُرسَل وسياسةُ SignPath ترفضها بعد ساعة بناء.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-secrets-inherit",
+    "file": ".github/workflows/release-windows.yml",
+    "old": "    uses: ./.github/workflows/build-matrix.yml\n",
+    "new": "    uses: ./.github/workflows/build-matrix.yml\n    secrets: inherit\n",
+    "expect": "وظيفةُ البناء بلا `secrets:`",
+    "why": "[SIGN-07] رمزُ SignPath يصل إلى كلّ وظائف البناء وما تشغّله من npm.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-selfhosted",
+    "file": ".github/workflows/release-windows.yml",
+    "old": "    runs-on: windows-2022\n",
+    "new": "    runs-on: self-hosted\n",
+    "expect": "تستضيفه GitHub",
+    "why": "[SIGN-07] SignPath يرفض للمشاريع المفتوحة ما جرى على عدّاءٍ غيرِ GitHub.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-sign-attempt-open",
+    "file": ".github/workflows/release-windows.yml",
+    "old": "          if [[ \"$ATTEMPT\" != 1 ]]; then\n            echo \"::error title=توقيع ويندوز::إعادةُ الوظائف",
+    "new": "          if [[ \"$ATTEMPT\" == 0 ]]; then\n            echo \"::error title=توقيع ويندوز::إعادةُ الوظائف",
+    "expect": "والثانية («Re-run failed jobs») تُرفض",
+    "why": "[SIGN-07] «Re-run failed jobs» يرسل طلبَ توقيعٍ ثانيًا من التشغيلة نفسِها.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-sign-before-build",
+    "file": ".github/workflows/release-windows.yml",
+    "old": "    needs: [ready, build]\n",
+    "new": "    needs: [ready]\n",
+    "expect": "التوقيعُ بعد البناء",
+    "why": "[SIGN-07] التوقيعُ لا ينتظر البناء ولا إصدارَه.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-summary-before-upload",
+    "file": ".github/workflows/release-windows.yml",
+    "old": "      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4\n        with:\n          name: mihrab-windows-signed-${{ inputs.policy }}\n",
+    "new": "      - name: الملخّص\n        run: echo early\n\n      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4\n        with:\n          name: mihrab-windows-signed-${{ inputs.policy }}\n",
+    "expect": "الملخّصُ بعد رفع الأثر",
+    "why": "[SIGN-07] الملخّصُ يُكتب قبل الرفع فيذكر أثرًا قد لا يُرفع.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-summary-no-warning",
+    "file": ".github/workflows/release-windows.yml",
+    "old": "              echo \"> **توقيعُ اختبار، شهادتُه غيرُ موثوقة: لا يُنشر.** أطلِق السيرَ بـrelease-signing للإصدار.\"\n",
+    "new": "              echo \"> توقيعُ اختبار.\"\n",
+    "expect": "الملخّص: تحذيرُ الاختبار",
+    "why": "[SIGN-07] أثرُ الاختبار يُنشر خطأً.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-sums-before",
+    "file": ".github/workflows/release-windows.yml",
+    "old": "          sha256sum Mihrab-*-setup.exe | tee SHA256SUMS\n",
+    "new": "          sha256sum ../unsigned/Mihrab-*-setup.exe | tee SHA256SUMS\n",
+    "expect": "الترتيب: فحصُ المحاولة",
+    "why": "[SIGN-07] البصماتُ لغير الموقَّع، فلا تطابق ما يُنشر.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-token-env",
+    "file": ".github/workflows/release-windows.yml",
+    "old": "    env:\n      VERSION: ${{ needs.build.outputs.version }}\n",
+    "new": "    env:\n      VERSION: ${{ needs.build.outputs.version }}\n      TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}\n",
+    "expect": "الرمزُ في البوّابة",
+    "why": "[SIGN-07] الرمزُ في بيئة الوظيفة كلّها فتراه كلُّ خطوة.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-unpinned",
+    "file": ".github/workflows/release-windows.yml",
+    "old": "actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+    "new": "actions/download-artifact@v4",
+    "expect": "مثبَّتٌ بإيداعٍ كامل",
+    "why": "[SIGN-07] وسمٌ يمكن نقلُه إلى شيفرةٍ أخرى في سيرٍ يحمل رمزَ التوقيع.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-vars-typo",
+    "file": ".github/workflows/release-windows.yml",
+    "old": "          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}\n",
+    "new": "          project-slug: ${{ vars.SIGNPATH_PROJECT }}\n",
+    "expect": "متغيّراتُ البوّابة هي متغيّراتُ طلب التوقيع",
+    "why": "[SIGN-07] البوّابةُ تفعّل ثمّ يسقط الطلبُ أوّلَ مرّةٍ بعد القبول.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-cs-bytes",
+    "file": "tests/bundle/check_signed.py",
+    "old": "    \"\"\"⇒ None إن كان `signed` هو `unsigned` موقَّعًا (لا غير)، وإلّا سببُ الاختلاف.\"\"\"\n",
+    "new": "    \"\"\"⇒ None إن كان `signed` هو `unsigned` موقَّعًا (لا غير)، وإلّا سببُ الاختلاف.\"\"\"\n    return None\n",
+    "expect": "المثبِّتان متبادلان بين الاسمين",
+    "why": "[SIGN-07] مثبِّتٌ آخرُ بالبيانات نفسِها يمرّ على أنّه ما أُرسل.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-cs-extra",
+    "file": "tests/bundle/check_signed.py",
+    "old": "        if sorted(files) != want:\n",
+    "new": "        if not set(want) <= set(files):\n",
+    "expect": "موقَّعٌ بملفٍّ زائد",
+    "why": "[SIGN-07] ملفٌّ زائدٌ يعود من التوقيع ولا يُرى.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-cs-fields",
+    "file": "tests/bundle/check_signed.py",
+    "old": "            if s[\"fields\"].get(f) != u[\"fields\"].get(f):\n",
+    "new": "            if f == \"ProductName\" and s[\"fields\"].get(f) != u[\"fields\"].get(f):\n",
+    "expect": "حقلٌ تغيّر بالتوقيع",
+    "why": "[SIGN-07] التوقيعُ يغيّر الإصدارَ ولا يُرى.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-cs-mask",
+    "file": "tests/bundle/check_signed.py",
+    "old": "    for start, width in ((ck, 4), (sec, 8)):\n",
+    "new": "    for start, width in ((ck, 4), (sec, 8), (300, 1)):\n",
+    "expect": "بايتٌ تغيّر في المتن",
+    "why": "[SIGN-07] بايتٌ في المتن يُستثنى من المقارنة.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-cs-pad",
+    "file": "tests/bundle/check_signed.py",
+    "old": "    if any(signed[n:off]):\n",
+    "new": "    if False:\n",
+    "expect": "غيرُ صفريّ",
+    "why": "[SIGN-07] بايتاتٌ تُحشر بين الأصل وجدول الشهادات ولا تُرى.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-cs-signer",
+    "file": "tests/bundle/check_signed.py",
+    "old": "            if SIGNER not in (names.get(\"O\"), names.get(\"CN\")):\n",
+    "new": "            if SIGNER not in (s[\"subject\"] or \"\"):\n",
+    "expect": "باسمٍ يحوي الموقِّعَ ولا يساويه",
+    "why": "[SIGN-07] الموقِّعُ يُطابَق بجزءٍ من Subject: ‏«Not SignPath Foundation Ltd» يمرّ.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-cs-test-hash",
+    "file": "tests/bundle/check_signed.py",
+    "old": "TEST_OK = (\"Valid\", \"UnknownError\", \"NotTrusted\")\n",
+    "new": "TEST_OK = (\"Valid\", \"UnknownError\", \"NotTrusted\", \"HashMismatch\")\n",
+    "expect": "اختبارٌ عُبث به بعد توقيعه",
+    "why": "[SIGN-07] ملفٌّ تغيّر بعد توقيعه يمرّ في سياسة الاختبار.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-cs-test-signer",
+    "file": "tests/bundle/check_signed.py",
+    "old": "            if \"SignPath\" not in (s[\"subject\"] or \"\"):\n",
+    "new": "            if not s[\"subject\"]:\n",
+    "expect": "اختبارٌ بشهادةٍ غيرِ SignPath",
+    "why": "[SIGN-07] أيُّ شهادةٍ تمرّ في سياسة الاختبار.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-cs-test-unsigned",
+    "file": "tests/bundle/check_signed.py",
+    "old": "            if s[\"status\"] not in TEST_OK:\n",
+    "new": "            if s[\"status\"] == \"Bogus\":\n",
+    "expect": "اختبارٌ لم يُوقَّع",
+    "why": "[SIGN-07] توقيعُ الاختبار يعود بلا توقيعٍ ويمرّ.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-cs-unsigned-ok",
+    "file": "tests/bundle/check_signed.py",
+    "old": "        if u[\"status\"] != \"NotSigned\":\n",
+    "new": "        if u[\"status\"] == \"Bogus\":\n",
+    "expect": "غيرُ الموقَّع يحمل توقيعًا",
+    "why": "[SIGN-07] ملفٌّ موقَّعٌ سلفًا يمرّ على أنّه ما بناه البناء.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-cs-valid",
+    "file": "tests/bundle/check_signed.py",
+    "old": "            if s[\"status\"] != \"Valid\":\n",
+    "new": "            if s[\"status\"] == \"NotSigned\":\n",
+    "expect": "إصدارٌ بتوقيعٍ غيرِ صالح",
+    "why": "[SIGN-07] توقيعٌ غيرُ صالحٍ يُنشر.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  }
+]

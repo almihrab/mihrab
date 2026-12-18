@@ -1,0 +1,307 @@
+# -*- coding: utf-8 -*-
+"""[SIGN-07] سيرُ توقيع ويندوز (‏`release-windows.yml`) وقياسُ الموقَّع (‏`tests/bundle/check_signed.py`).
+
+التوقيعُ نفسُه لا يُقاس قبل القبول في SignPath (لا مشروعَ ولا رمز)، فيُقاس ما يقرّر قبله وبعده:
+  • البوّابة (وظيفةُ `ready`) كما هي ببيئاتٍ مزيَّفة: لا إعدادَ ⇒ خضراءُ بلا بناء، وإعدادٌ ناقصٌ أو فرعٌ
+    غيرُ main أو إعادةُ تشغيلٍ ⇒ حمراء، والإعدادُ كاملًا ⇒ مفعَّل.
+  • الحدود: ‏workflow_dispatch وحده، والبناءُ هو build-matrix.yml، والرمزُ في خطوتين وحدهما، وكلُّ إجراءٍ
+    مثبَّتٌ بالإيداع، والعدّاءاتُ كلُّها من GitHub (شرطُ SignPath للمشاريع المفتوحة)، ولا ذاكرةَ مخبّأة.
+  • ما يربط السيرَ بالبناء: اسمُ الأثر، والمعماريّتان، واسمُ المثبِّت، ومجموعةُ التزامن.
+  • ‏`check_signed.problems` على حالاتٍ مزيَّفة: كلُّ مخالفةٍ تُرى، والسليمُ يمرّ.
+  • ‏`read_signature` على ملفٍّ موقَّعٍ حقيقيّ حيث PowerShell (‏quick-windows).
+
+    python tests/static/test_release_windows.py
+"""
+import copy
+import importlib.util
+import os
+import pathlib
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+
+for _s in (sys.stdout, sys.stderr):
+    _s.reconfigure(encoding="utf-8")
+sys.dont_write_bytecode = True
+
+ROOT = next((str(p) for p in pathlib.Path(os.path.abspath(__file__)).parents if (p / "upstream.json").is_file()), None) or sys.exit(f"upstream.json غير موجود فوق {__file__}")
+WF = os.path.join(ROOT, ".github", "workflows", "release-windows.yml")
+BM = os.path.join(ROOT, ".github", "workflows", "build-matrix.yml")
+PKG = os.path.join(ROOT, "build", "package_assets.sh")
+_spec = importlib.util.spec_from_file_location("_check_signed", os.path.join(ROOT, "tests", "bundle", "check_signed.py"))
+CS = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(CS)
+
+bad = ran = 0
+# العددُ ثابت: حالةٌ تسقط من الجدول، أو فرعٌ لا يُبلَغ، يُنقص `ran` والاختبارُ أخضر.
+TOTAL = 61
+
+
+def report(ok, label, detail=""):
+    global bad, ran
+    ran += 1
+    print(("  ✅ " if ok else "  ❌ ") + label + ("" if ok else " — " + detail))
+    bad += not ok
+
+
+def _read(p):
+    with open(p, encoding="utf-8") as f:
+        return f.read()
+
+
+wf, bm, pkg = _read(WF), _read(BM), _read(PKG)
+
+
+def _job(text, name):
+    m = re.search(r"^  " + re.escape(name) + r":\n((?:(?:    .*|\s*)\n)+?)(?=^  \S|\Z)", text, re.M)
+    return m.group(1) if m else ""
+
+
+def _run_block(job, name):
+    m = re.search(r"^      - name: " + re.escape(name) + r"\n(?:        (?!run:).*\n)*        run: \|\n((?:(?:          .*)?\n)+)",
+                  job, re.M)
+    return "\n".join(l[10:] for l in m.group(1).splitlines()) + "\n" if m else ""
+
+
+READY, BUILD, SIGN = _job(wf, "ready"), _job(wf, "build"), _job(wf, "sign")
+report(bool(READY) and bool(BUILD) and bool(SIGN) and re.findall(r"^  (\w[\w-]*):$", wf.split("\njobs:\n", 1)[-1], re.M) == ["ready", "build", "sign"],
+       "ثلاثُ وظائفَ بالترتيب: ready ثمّ build ثمّ sign")
+
+# ── المُطلِق: يدُ صاحب المشروع وحدها ──
+_on = re.search(r"^on:\n((?:  .*\n)+)", wf, re.M)
+_triggers = re.findall(r"^  (\w+):", _on.group(1), re.M) if _on else []
+report(_triggers == ["workflow_dispatch"], "يُطلَق بـworkflow_dispatch وحده (لا دفعَ ولا طلبَ دمجٍ ولا جدولة)", repr(_triggers))
+report(re.search(r"^        options: \[test-signing, release-signing\]\n        default: test-signing$", wf, re.M) is not None,
+       "السياسةُ اختيارٌ بين test-signing وrelease-signing، والافتراضُ الاختبار")
+report(re.search(r"^concurrency:\n  group: release-windows\n  cancel-in-progress: false$", wf, re.M) is not None,
+       "تشغيلةٌ واحدةٌ ولا إلغاء: طلبٌ ينتظر موافقةً لا يقطعه إطلاقٌ ثانٍ")
+report(re.search(r"^permissions:\n  contents: read\n(?!  )", wf, re.M) is not None, "صلاحيّاتُ GitHub قراءةٌ وحدها")
+
+# ── البوّابة: تُشغَّل كما هي ──
+GATE = _run_block(READY, "إعدادُ SignPath")
+report("enabled=" in GATE, "خطوةُ البوّابة تُستخرَج")
+BASH = shutil.which("bash")
+
+
+def gate(**env):
+    with tempfile.TemporaryDirectory() as d:
+        out = os.path.join(d, "out")
+        open(out, "w").close()
+        e = {k: v for k, v in os.environ.items() if not k.startswith(("SIGNPATH", "ORG", "PROJECT", "HAS_TOKEN"))}
+        e.update({"REF": "refs/heads/main", "ATTEMPT": "1", "ORG": "", "PROJECT": "", "HAS_TOKEN": "false", "GITHUB_OUTPUT": out})
+        e.update(env)
+        r = subprocess.run([BASH, "-c", GATE], env=e, capture_output=True, timeout=30)
+        return r.returncode, open(out, encoding="utf-8").read().strip(), r.stdout.decode("utf-8", "replace")
+
+
+FULL = {"ORG": "0f0e", "PROJECT": "mihrab", "HAS_TOKEN": "true"}
+CASES = [
+    ("لا إعدادَ ⇒ خضراء، غيرُ مفعَّل، وإعلان", {}, 0, "enabled=false", "::notice"),
+    ("الإعدادُ كاملًا ⇒ مفعَّل", FULL, 0, "enabled=true", ""),
+    ("رمزٌ بلا متغيّرين ⇒ حمراء", {"HAS_TOKEN": "true"}, 1, "", "ناقص"),
+    ("متغيّران بلا رمز ⇒ حمراء", {"ORG": "0f0e", "PROJECT": "mihrab"}, 1, "", "ناقص"),
+    ("فرعٌ غيرُ main ⇒ حمراء ولو كمُل الإعداد", dict(FULL, REF="refs/heads/x"), 1, "", "main وحده"),
+    ("فرعٌ غيرُ main ⇒ حمراء ولو غاب الإعداد", {"REF": "refs/heads/x"}, 1, "", "main وحده"),
+    ("إعادةُ تشغيلٍ ⇒ حمراء", dict(FULL, ATTEMPT="2"), 1, "", "إعادةُ تشغيل"),
+]
+for label, env, rc, out, msg in CASES:
+    if not BASH:
+        report(False, "البوّابة: " + label, "لا bash")
+        continue
+    got_rc, got_out, got_msg = gate(**env)
+    report(got_rc == rc and got_out == out and msg in got_msg, "البوّابة: " + label,
+           "rc=%d out=%r msg=%r" % (got_rc, got_out, got_msg[-200:]))
+
+# ── البناءُ والتوقيعُ خلف البوّابة ──
+report(re.search(r"^    needs: ready\n    if: needs\.ready\.outputs\.enabled == 'true'\n    uses: \./\.github/workflows/build-matrix\.yml$", BUILD, re.M) is not None,
+       "البناءُ هو build-matrix.yml نفسُه، ولا يجري إلّا مفعَّلًا")
+report(not re.search(r"^    (secrets|permissions|with):", BUILD, re.M),
+       "وظيفةُ البناء بلا `secrets:` (ولا inherit) ولا صلاحيّاتٍ ولا مُدخَلات: رمزُ SignPath لا يصل إلى npm وشيفرة الأطراف الأخرى")
+report(re.search(r"^permissions:\n  contents: read\n(?!  )", bm, re.M) is not None
+       and not re.search(r": *write\b|write-all", bm) and set(re.findall(r"secrets\.(\w+)", bm)) <= {"GITHUB_TOKEN"},
+       "build-matrix.yml يطلب القراءةَ وحدها ولا سرَّ إلّا GITHUB_TOKEN: يُستدعى بلا وراثة أسرار، ولا ينشر من سير التوقيع")
+report(re.search(r"^    needs: \[ready, build\]\n    if: needs\.ready\.outputs\.enabled == 'true'$", SIGN, re.M) is not None,
+       "التوقيعُ بعد البناء، ولا يجري إلّا مفعَّلًا")
+report(re.search(r"^  workflow_call:\n    outputs:\n      version:\n", bm, re.M) is not None and "${{ needs.build.outputs.version }}" in SIGN,
+       "الإصدارُ من مُخرَج build-matrix.yml (‏workflow_call)")
+
+# ── الرمز: خطوتان وحدهما ──
+report(wf.count("secrets.SIGNPATH_API_TOKEN") == 2
+       and "HAS_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN != '' }}" in READY
+       and "api-token: ${{ secrets.SIGNPATH_API_TOKEN }}" in SIGN
+       and re.search(r"^    env:\n(?:      .*\n)*?      \S+: \$\{\{ secrets\.", SIGN, re.M) is None,
+       "الرمزُ في البوّابة (وجودُه لا قيمتُه) وفي طلب التوقيع وحدهما")
+report(len(re.findall(r"\$\{\{ secrets\.", wf)) == 2, "لا سرَّ آخرَ في السير")
+_gate_vars = set(re.findall(r"vars\.(\w+)", READY))
+_req = SIGN[SIGN.find("- name: طلبُ التوقيع"):SIGN.find("- name: الطلبُ لم يكتمل")]
+report(_gate_vars == {"SIGNPATH_ORGANIZATION_ID", "SIGNPATH_PROJECT_SLUG"} and set(re.findall(r"vars\.(\w+)", _req)) == _gate_vars,
+       "متغيّراتُ البوّابة هي متغيّراتُ طلب التوقيع: خطأٌ في اسمٍ لا يظهر أوّلَ مرّةٍ بعد القبول", repr(_gate_vars))
+report("ARTIFACT_CONFIG: installers" in SIGN and "artifact-configuration-slug: ${{ env.ARTIFACT_CONFIG }}" in _req,
+       "إعدادُ الأثر باسمه (‏installers) لا الافتراضيّ")
+
+# ── الإجراءاتُ مثبَّتةٌ بالإيداع، والعدّاءاتُ من GitHub، ولا ذاكرةَ مخبّأة ──
+_uses = re.findall(r"uses: (\S+)", wf)
+_unpinned = [u for u in _uses if not u.startswith("./") and not re.fullmatch(r"[\w.-]+/[\w.-]+@[0-9a-f]{40}", u)]
+report(bool(_uses) and not _unpinned, "كلُّ إجراءٍ مثبَّتٌ بإيداعٍ كامل (‏40 حرفًا)", repr(_unpinned))
+report(any(u.startswith("signpath/github-action-submit-signing-request@") for u in _uses), "طلبُ التوقيع بإجراء SignPath")
+_runners = (re.findall(r"runs-on: (.+)", wf) + re.findall(r"\bos: ([\w.-]+)", bm)
+            + [r for r in re.findall(r"runs-on: (.+)", bm) if r.strip() != "${{ matrix.os }}"])
+report(bool(_runners) and all(re.fullmatch(r"(ubuntu|windows|macos)-[\w.-]+", r.strip()) for r in _runners),
+       "كلُّ عدّاءٍ هنا وفي build-matrix.yml تستضيفه GitHub", repr(_runners))
+report("actions/cache" not in wf + bm and not re.search(r"^\s+cache:", wf + bm, re.M),
+       "لا ذاكرةَ مخبّأةً من بناءٍ سابق")
+
+# ── ما يربط السيرَ بالبناء ──
+report("name: mihrab-${{ matrix.arch }}-${{ runner.os }}" in bm and "pattern: mihrab-*-Windows" in SIGN,
+       "اسمُ أثر البناء (‏mihrab-<معمارية>-Windows) هو ما يُنزَّل")
+_win_arches = re.findall(r"os: windows-[\w.-]+,\s+arch: (\w+)", bm)
+report(sorted(_win_arches) == sorted(CS.ARCHES) and "for arch in %s; do" % " ".join(CS.ARCHES) in SIGN,
+       "معماريّاتُ ويندوز في المصفوفة هي ما يُوقَّع وما يقيسه check_signed", repr(_win_arches))
+report('STEM="Mihrab-$VERSION"' in pkg and '"$STEM-win-$VSCODE_ARCH-setup.exe"' in pkg
+       and 'Mihrab-$VERSION-win-$arch-setup.exe' in SIGN and CS.expected_names("1.2.3")[0] == "Mihrab-1.2.3-win-arm64-setup.exe",
+       "اسمُ المثبِّت واحدٌ في التغليف والسير وcheck_signed")
+report("          MIHRAB_REQUIRE_POWERSHELL=1 python tests/static/test_release_windows.py\n" in bm,
+       "‏quick-windows يشترط PowerShell: ‏read_signature لا يُتخطّى هناك")
+report("group: build-${{ github.workflow }}-${{ github.ref }}" in bm,
+       "مجموعةُ تزامن البناء باسم السير المُطلِق: دفعاتُ main لا تُلغي بناءَ التوقيع")
+
+# ── ترتيبُ الخطوات: رفعُ غيرِ الموقَّع ⇐ الطلب ⇐ القياس ⇐ البصمات ⇐ الرفع ──
+_order = [SIGN.find(s) for s in ("- name: المحاولةُ الأولى وحدها", "id: unsigned", "- name: موعدُ الموافقة", "signing-request@",
+                                  "- name: الطلبُ لم يكتمل", "check_signed.py unsigned signed \"$VERSION\" \"${{ inputs.policy }}\"",
+                                  "- name: تثبيتُ الموقَّع (x64)",
+                                  "sha256sum Mihrab-*-setup.exe | tee SHA256SUMS", "name: mihrab-windows-signed-${{ inputs.policy }}")]
+report(all(i >= 0 for i in _order) and _order == sorted(_order),
+       "الترتيب: فحصُ المحاولة، فرفعُ غيرِ الموقَّع، فالموعد، فالطلب، فشرحُ فشله، فالقياس، فالتثبيت، فالبصمات، فالرفع", repr(_order))
+report(SIGN.find("- name: المحاولةُ الأولى وحدها") == SIGN.find("- name:"), "فحصُ المحاولة أوّلُ خطوات التوقيع")
+report("if: failure() && steps.request.outcome == 'failure'" in SIGN, "شرحُ فشل الطلب يظهر حين يفشل الطلب وحده")
+_inst = _run_block(SIGN, "تثبيتُ الموقَّع (x64)")
+report("MSYS2_ARG_CONV_EXCL='*'" in _inst and "/VERYSILENT" in _inst and "'/MERGETASKS=!runcode'" in _inst
+       and 'test -f "$dir/Mihrab.exe"' in _inst, "التثبيتُ صامتٌ بلا تشغيلٍ بعده، ويُقاس أنّ Mihrab.exe نزل")
+report(SIGN.find("- name: الملخّص") > SIGN.find("name: mihrab-windows-signed-${{ inputs.policy }}") > 0
+       and re.search(r"^      - name: تثبيتُ الموقَّع \(x64\)\n(?:        #.*\n)*        timeout-minutes: 10\n", SIGN, re.M) is not None,
+       "الملخّصُ بعد رفع الأثر (لا يذكر أثرًا لم يُرفع)، وللتثبيت الصامت سقفُ عشر دقائق")
+_sum = _run_block(SIGN, "الملخّص")
+report('>> "$GITHUB_STEP_SUMMARY"' in _sum and "لا يُنشر" in _sum and "publish_release.sh" in _sum and "cat signed/SHA256SUMS" in _sum,
+       "الملخّص: تحذيرُ الاختبار، والبصمات، وأمرُ النشر")
+_att = _run_block(SIGN, "المحاولةُ الأولى وحدها")
+if BASH:
+    _rc = [subprocess.run([BASH, "-c", _att], env=dict(os.environ, ATTEMPT=a), capture_output=True, timeout=30).returncode for a in ("1", "2")]
+    report(bool(_att) and _rc == [0, 1], "التوقيع: المحاولةُ الأولى تمرّ والثانية («Re-run failed jobs») تُرفض", repr(_rc))
+else:
+    report(False, "التوقيع: فحصُ المحاولة", "لا bash")
+report("github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}" in SIGN and "wait-for-completion: true" in SIGN
+       and "output-artifact-directory: signed" in SIGN and "signing-policy-slug: ${{ inputs.policy }}" in SIGN,
+       "الطلبُ يرسل أثرَ هذه التشغيلة، وينتظر، ويُنزّل الموقَّعَ بالسياسة المختارة")
+_code = "\n".join(l for l in wf.splitlines() if not l.lstrip().startswith("#"))
+# ‏publish_release.sh يُذكر في الملخّص نصًّا يُطبع (‏echo) لا أمرًا يجري.
+report(not re.search(r"gh release|softprops|action-gh-release", _code)
+       and all("echo" in l for l in _code.splitlines() if "publish_release" in l), "لا نشرَ من السير: النشرُ بيد صاحب المشروع")
+
+# ── check_signed.problems ──
+V = "1.143.18500"
+FIELDS = {"ProductName": "Mihrab", "CompanyName": "Mihrab", "LegalCopyright": "Copyright © 2026 x", "ProductVersion": V}
+
+
+def fake_pe(tag):
+    """مثبِّتٌ مزيَّف: ‏MZ وترويسةُ PE32 (‏0x10b) بستّة عشر مُدخلًا، ثمّ متنٌ يميّزه `tag`، ثمّ «بيانات Inno»."""
+    opt = bytearray(224)
+    struct.pack_into("<H", opt, 0, 0x10B)
+    head = bytearray(0x40)
+    head[:2] = b"MZ"
+    struct.pack_into("<I", head, 0x3C, 0x40)
+    return bytes(head) + b"PE\0\0" + bytes(20) + bytes(opt) + (tag * 50) + b"inno-overlay-" + tag
+
+
+def sign_pe(data, pad=b"\0\0\0", cert=b"CERT" * 8):
+    """ما يفعله التوقيع: ‏CheckSum، ومُدخلُ الشهادات، وحشوٌ ثمّ الجدولُ في الآخر."""
+    out = bytearray(data)
+    opt = 0x40 + 24
+    struct.pack_into("<I", out, opt + 64, 0xABCD)
+    off = len(data) + len(pad)
+    struct.pack_into("<II", out, opt + 96 + 32, off, len(cert))
+    return bytes(out) + pad + cert
+
+
+RAW = {n: fake_pe(n.encode()) for n in CS.expected_names(V)}
+
+
+def side(status, subject="", signed=False):
+    return {n: {"fields": dict(FIELDS), "status": status, "subject": subject,
+                "bytes": sign_pe(RAW[n]) if signed else RAW[n]} for n in CS.expected_names(V)}
+
+
+U = side("NotSigned")
+S_REL = side("Valid", "CN=SignPath Foundation, O=SignPath Foundation, C=AT", True)
+S_TEST = side("UnknownError", "CN=SignPath Test Certificate", True)
+X64, ARM = CS.expected_names(V)[1], CS.expected_names(V)[0]
+
+
+def bad_case(label, policy, u, s, needle):
+    got = CS.problems(V, policy, u, s)
+    report(any(needle in g for g in got), "check_signed: " + label, repr(got))
+
+
+report(CS.problems(V, "release-signing", U, S_REL) == [], "check_signed: إصدارٌ سليمٌ يمرّ", repr(CS.problems(V, "release-signing", U, S_REL)))
+report(CS.problems(V, "test-signing", U, S_TEST) == [], "check_signed: توقيعُ اختبارٍ سليمٌ يمرّ", repr(CS.problems(V, "test-signing", U, S_TEST)))
+_s = copy.deepcopy(S_REL); _s.pop(CS.expected_names(V)[0])
+bad_case("موقَّعٌ ناقص", "release-signing", U, _s, "الموقَّع:")
+_s = copy.deepcopy(S_REL); _s["SHA256SUMS"] = {"fields": {}, "status": "NotSigned", "subject": ""}
+bad_case("موقَّعٌ بملفٍّ زائد", "release-signing", U, _s, "الموقَّع:")
+_u = copy.deepcopy(U); _u[CS.expected_names(V)[1]]["status"] = "Valid"
+bad_case("غيرُ الموقَّع يحمل توقيعًا", "release-signing", _u, S_REL, "يحمل توقيعًا")
+_s = copy.deepcopy(S_REL); _s[CS.expected_names(V)[0]]["fields"]["ProductVersion"] = "1.0.0"
+bad_case("حقلٌ تغيّر بالتوقيع", "release-signing", U, _s, "ProductVersion تغيّر")
+_s = copy.deepcopy(S_REL); _s[CS.expected_names(V)[1]]["status"] = "HashMismatch"
+bad_case("إصدارٌ بتوقيعٍ غيرِ صالح", "release-signing", U, _s, "لا Valid")
+bad_case("إصدارٌ بموقِّعٍ آخر", "release-signing", U, side("Valid", "CN=Someone Else", True), "الموقِّع")
+bad_case("إصدارٌ باسمٍ يحوي الموقِّعَ ولا يساويه", "release-signing", U,
+         side("Valid", 'CN="Not SignPath Foundation Ltd", O=Not SignPath Foundation Ltd', True), "الموقِّع")
+_s = copy.deepcopy(S_REL); _s[X64]["bytes"], _s[ARM]["bytes"] = _s[ARM]["bytes"], _s[X64]["bytes"]
+bad_case("المثبِّتان متبادلان بين الاسمين", "release-signing", U, _s, "ليس غيرَ الموقَّع نفسَه")
+_s = copy.deepcopy(S_REL); _b = bytearray(_s[X64]["bytes"]); _b[300] ^= 1; _s[X64]["bytes"] = bytes(_b)
+bad_case("بايتٌ تغيّر في المتن", "release-signing", U, _s, "عند البايت 300")
+_s = copy.deepcopy(S_REL); _s[X64]["bytes"] = sign_pe(RAW[X64], pad=b"\0x\0")
+bad_case("بين الأصل والجدول بايتٌ غيرُ صفريّ", "release-signing", U, _s, "غيرُ صفريّة")
+_s = copy.deepcopy(S_REL); _s[X64]["bytes"] = sign_pe(RAW[X64]) + b"tail"
+bad_case("بعد جدول الشهادات ذيل", "release-signing", U, _s, "جدولُ الشهادات")
+_s = copy.deepcopy(S_REL); _s[X64]["bytes"] = RAW[X64]
+bad_case("موقَّعٌ بلا جدول شهادات", "release-signing", U, _s, "جدولُ الشهادات")
+_s = copy.deepcopy(S_TEST); _s[X64]["status"] = "HashMismatch"
+bad_case("اختبارٌ عُبث به بعد توقيعه", "test-signing", U, _s, "HashMismatch")
+bad_case("اختبارٌ بشهادةٍ غيرِ SignPath", "test-signing", U, side("UnknownError", "CN=Someone", True), "ليس شهادةَ SignPath")
+bad_case("توقيعُ اختبارٍ يُرفض سياسةَ إصدار", "release-signing", U, S_TEST, "لا Valid")
+bad_case("اختبارٌ لم يُوقَّع", "test-signing", U, side("NotSigned", "", True), "NotSigned")
+bad_case("سياسةٌ مجهولة", "prod", U, S_REL, "سياسةٌ مجهولة")
+
+# ── read_signature على ملفٍّ موقَّعٍ حقيقيّ ──
+_ps = shutil.which("powershell") or shutil.which("pwsh")
+if _ps and os.name == "nt":
+    _signed = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+    st, subj = CS.read_signature(_signed)
+    # ‏powershell.exe موقَّعٌ بالفهرس (‏catalog) لا مضمَّنًا: Valid وموقِّعُه Microsoft.
+    report(st == "Valid" and "Microsoft" in subj, "read_signature: ‏powershell.exe ‏Valid وموقِّعُه Microsoft", repr((st, subj)))
+    with tempfile.TemporaryDirectory() as d:
+        # سكربتُ PowerShell صيغةٌ يقبل Authenticode توقيعَها: بلا توقيعٍ ⇒ NotSigned (والنصُّ المجرَّد UnknownError).
+        p = os.path.join(d, "plain.ps1")
+        with open(p, "w") as f:
+            f.write("Write-Output 1\n")
+        st, subj = CS.read_signature(p)
+    report(st == "NotSigned" and subj == "", "read_signature: ملفٌّ بلا توقيع ‏NotSigned", repr((st, subj)))
+elif os.environ.get("MIHRAB_REQUIRE_POWERSHELL") == "1":
+    # ‏quick-windows يضبطه: تخطٍّ هناك يعني أنّ read_signature لم يُقَس قطّ ولا يحمرّ شيء.
+    report(False, "read_signature", "‏MIHRAB_REQUIRE_POWERSHELL=1 ولا PowerShell على ويندوز")
+    ran += 1
+else:
+    print("  ⏭️ read_signature: لا PowerShell على ويندوز هنا (يُقاس في quick-windows)")
+    ran += 2
+
+print("─── %d/%d ───" % (ran - bad, TOTAL))
+if ran != TOTAL:
+    print("❌ جرى %d فحصًا لا %d" % (ran, TOTAL))
+    sys.exit(1)
+if bad:
+    sys.exit(1)
+print("✅ [SIGN-07] %d/%d" % (ran, TOTAL))

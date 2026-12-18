@@ -48,6 +48,7 @@ tests/
 │   │                    test_urls · test_web_tree · fake_gh · test_curl_shim.sh · test_help_data
 │   │                    · test_cloudflare_job (وظيفةُ النشر في docs-pages.yml) · test_app_deploy (نشرُ المحرِّر)
 │   │                    · test_probe_live (مجسُّ الحيّ على مضيفٍ مزيَّف)
+│   │                    · test_release_windows (سيرُ توقيع ويندوز، وbundle/check_signed.py)
 │   ├── site/          ← docs/ (‏check_drift: ‏--offline هنا، ووضعُ الشبكة من فئة live/)
 │   ├── brand/         ← brand/ (‏check_icons يتخطّى معلنًا بلا Pillow أو الخطّ المسجَّل)
 │   └── legibility/    ← dx/arabic_legibility.py + ‎*.measured.json
