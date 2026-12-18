@@ -5,8 +5,13 @@
 منقولٌ من lint_patchers.py كما هو [TST-04]؛ يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد. وما كان فيه لغير التقرير
 انتقل إلى مرآته: اتّساقُ المانيفست مع القرص إلى patches/manifest.py، وشجرةُ patches/README.md إلى
 patches/README_md.py، واستدعاءُ مرقِّعات الطبقة الثالثة إلى build/build_sh.py، وموضعُ المانيفستَين إلى
-build/lib/manifests.py. وفحوصُ `patches/manifest.py` نفسِه تُشغَّل بـ`--module patches.manifest`؛
-و`--module manifest` هذه الوحدةُ لا تلك، و`--module manifests` وحدةُ build/lib/manifests.py.
+build/lib/manifests.py.
+
+سُمّيت lint_checks/manifest.py حتى TST-04 6هـ-2. ولا تعكس مسارَ التقرير: اسمُ مجلّده ليس معرِّفًا في بايثون، فيسكن
+فحصُه `lint_checks/docs/` باسم الميزة (‏`_where_home`). تشغيلُها وحدَها:
+‏`python tests/static/lint_patchers.py --module docs.upstream_report` (ثانية)، و`--where "docs/اقتراحات تعديلات المصدر/README.md"`
+يسردها. وفحوصُ `patches/manifest.py` نفسِه تُشغَّل بـ`--module patches.manifest` (وإليها يصل `--module manifest` بالاسم
+القديم، لا إلى هذه)، و`--module manifests` وحدةُ build/lib/manifests.py.
 """
 import os
 import re

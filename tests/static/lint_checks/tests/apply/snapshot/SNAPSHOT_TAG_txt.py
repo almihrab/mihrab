@@ -1,8 +1,11 @@
 # -*- coding: utf-8 -*-
-"""L0-6: لقطةُ L1 مواكِبةٌ لوسم المنبع المثبَّت. آخرُ ما بقي في هذه الوحدة، ومرآتُه tests/apply/snapshot/ في الخطوة 6هـ.
+"""L0-6: لقطةُ L1 مواكِبةٌ لوسم المنبع المثبَّت: وسمُ `tests/apply/snapshot/SNAPSHOT_TAG.txt` = وسمُ upstream.json.
 
-منقولٌ من lint_patchers.py كما هو [TST-04]؛ يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
-وما كان فيها انتقل إلى مراياه: حرّاسُ ورقة الزجاج إلى patches/mihrab_glass_css.py، وحارسا ورقة الاتّجاه إلى
+منقولٌ من lint_patchers.py كما هو [TST-04]؛ يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد. سُمّيت css_layer.py حتى
+TST-04 6هـ-2، وفيها كانت طبقةُ CSS كلُّها. تشغيلُها وحدَها:
+‏`python tests/static/lint_patchers.py --module tests.apply.snapshot.SNAPSHOT_TAG_txt` (ثانية)، و`--where SNAPSHOT_TAG`
+يسردها.
+وما كان في css_layer.py انتقل إلى مراياه: حرّاسُ ورقة الزجاج إلى patches/mihrab_glass_css.py، وحارسا ورقة الاتّجاه إلى
 patches/mihrab_rtl_css.py، وحارسُ ورقة الهويّة إلى patches/mihrab_identity_css.py (وجدولُ أصنافها إلى المساعد _css.py)،
 وحقنُ ورقتَي الهويّة والزجاج في مسار البناء إلى build/patch_workbench_rtl.py، ووصلُ الخطّ بعد البناء إلى
 build/patch_workbench_font.py، وحرّاسُ افتراضات القشرة إلى extensions/mihrab_shell/package_json.py، ولونُ التطبيق ومظهرُ

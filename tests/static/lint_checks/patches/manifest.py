@@ -3,11 +3,13 @@
 تكرار، وكلُّ متطلَّبٍ يسبق تابعَه، والمشتقّاتُ منها، ولكلّ رقعةِ منبعٍ وجهةُ اقتراح [L3-03 · L1-01]؛ وكلُّ مرقِّعٍ
 فيه موجودٌ على القرص؛ وكلُّ رقعةٍ في patches/core/ خطوةٌ في الخطّة ومذكورةٌ في patches/README.md.
 
-منقولةٌ كما هي [TST-04]: الأوّلُ من apply_plan.py، والثاني من manifest.py، والثالثُ من patch_shape.py (وحُذفت
-تلك الوحدة، إذ لم يبقَ فيها فحص).
+منقولةٌ كما هي [TST-04]: الأوّلُ من apply_plan.py، والثاني من manifest.py (اليوم docs/upstream_report.py)، والثالثُ
+من patch_shape.py (وحُذفت تلك الوحدة، إذ لم يبقَ فيها فحص).
 يكتشفها L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module patches.manifest` (ثانية)،
 و`--where patches/manifest.py` يسردها.
+وتنبيه: ‏`--module manifest` (اسمُ وحدة تقرير المنبع حتى TST-04 6هـ-2) يطابق الآن ذيلَ هذه الوحدة، فيشغّل فحوصَها
+الثلاثة دون أن يُنبِّه؛ وفحوصُ تقرير المنبع تُشغَّل بـ`--module docs.upstream_report`.
 """
 import os
 import subprocess
