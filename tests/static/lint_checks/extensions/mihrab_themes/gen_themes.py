@@ -151,7 +151,7 @@ def _checkbox_border_visible():
 # عقدٌ في L1)، وذاك خفوتٌ مقصودٌ في المنبع.
 #
 # ‏[THM-01d] والطبقاتُ حين تجتمع على النصّ نفسه تُقاس بترتيب رسمها في المنبع، من بياناتٍ لا من صيغة:
-# ‏tests/static/editor_layer_stacks.json (وسيقرؤها اختبارُ أداة لون المحرّر في ‏THM-01b). والمحرّرُ يرسم الزخارفَ فوق التحديد
+# ‏tests/static/editor_layer_stacks.json (ويقرؤها اختبارُ أداة لون المحرّر ‏extensions/mihrab-welcome/accent-color.test.js فيقيس طبقاتِها على التراكبات نفسِها). والمحرّرُ يرسم الزخارفَ فوق التحديد
 # ولا يضع تكرارَ التحديد عليه: فتراكبٌ يخالف ذلك في البيانات يرفضه الحارس، وتراكبٌ يرسمه المحرّرُ وليس فيها يطلبه.
 # وسماتُ التباين العالي لا تُقاس هنا: لها حارسُها ومفتاحُ ‏selectionForeground.
 THEMES = {"dark": "themes/mihrab-dark-color-theme.json", "light": "themes/mihrab-light-color-theme.json"}
@@ -259,7 +259,7 @@ def _every_drawable():
 
 
 CURRENT_APART = 1.15
-# مفاتيحُ شفّافةٌ وجوبًا: ما تحتها نصٌّ أو علاماتٌ أخرى. (وأداةُ لون المحرّر في THM-01b تعرف طبقاتِها بلونها بأيّ شفافيّة.)
+# مفاتيحُ شفّافةٌ وجوبًا: ما تحتها نصٌّ أو علاماتٌ أخرى. (وأداةُ لون المحرّر في THM-01b تعرف طبقاتِها بقيمتها حرفًا — ‏layersFor حتميّة — فما غيّر المستخدمُ شفافيّتَه أو كتبه بنفسه يبقى له.)
 TRANSLUCENT = (SELECTION, INACTIVE, *OCCURRENCES, OTHER_MATCHES,
                "minimap.findMatchHighlight", "editorOverviewRuler.findMatchForeground",
                "minimap.selectionOccurrenceHighlight", "editorOverviewRuler.selectionHighlightForeground",
