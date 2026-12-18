@@ -20,6 +20,26 @@
     "why": "[RTL-7] مؤشّرُ الكتابة يختفي في حقول البحث."
   },
   {
+    "id": "tst04-dr06-flip-entry-unflipped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/directional-icons.json",
+    "old": "\"class\": \"monaco-tl-twistie\",",
+    "new": "\"class\": \"monaco-tl-indent\",",
+    "expect": "في الكتالوج ولا",
+    "why": "[DR-06] مدخلُ قلبٍ لصنفٍ له قاعدةُ موضعٍ لا قاعدةُ قلب: يُحكَم من قواعد القلب لا من ورود الصنف."
+  },
+  {
+    "id": "tst04-dr06-keep-entry-flipped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/directional-icons.json",
+    "old": "\"class\": \"codicon-spin\",",
+    "new": "\"class\": \"codicon-breadcrumb-separator\",",
+    "expect": "مُدرَجٌ في `keep`",
+    "why": "[DR-06] صنفٌ مقلوبٌ في الورقة مُدرَجٌ في keep أيضًا: الكتالوجُ يناقض نفسه."
+  },
+  {
     "id": "rtl12-contract-unpinned",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
@@ -330,6 +350,56 @@
     "why": "[RTL-9] الرسالةُ تحت الإغلاق."
   },
   {
+    "id": "tst04-ar03-arabic-face-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\"Droid Sans\", \"Noto Sans Arabic\", ",
+    "new": "\"Droid Sans\", ",
+    "expect": "بلا الوجه العربيّ الصريح «Noto Sans Arabic»",
+    "why": "[AR-03] مكدّسُ لينكس بلا الوجه العربيّ الصريح: الاختيارُ يؤول إلى fontconfig فلا يكون حتميًّا."
+  },
+  {
+    "id": "tst04-ar03-linux-stack-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".monaco-workbench[dir=\"rtl\"].linux:lang(ar) {",
+    "new": ".monaco-workbench[dir=\"rtl\"].linux:lang(en) {",
+    "expect": "منصّة linux تسقط",
+    "why": "[AR-03] قاعدةُ لينكس للعربيّة تُحصَر في لغةٍ أخرى: يعود مكدّسُ المنبع اللاتينيّ بلا محارف عربيّة."
+  },
+  {
+    "id": "tst04-ar03-mono-no-generic",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\"DejaVu Sans Mono\", \"Courier New\", monospace;",
+    "new": "\"DejaVu Sans Mono\", \"Courier New\";",
+    "expect": "لا ينتهي بـmonospace",
+    "why": "[AR-03] مكدّسُ الشيفرة على لينكس بلا العائلة العامّة: إن غابت الوجوهُ كلُّها سقط إلى وجهٍ متناسب."
+  },
+  {
+    "id": "tst04-ar03-mono-not-first",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "--monaco-monospace-font: \"Kawkab Mono\", \"SF Mono\"",
+    "new": "--monaco-monospace-font: \"SF Mono\", \"Kawkab Mono\"",
+    "expect": "ليس أوّل مكدّس",
+    "why": "[AR-03] الوجهُ المحزوم ليس أوّلَ مكدّس الشيفرة على ماك: وجهُ الشيفرة في القشرة يخالف المحرّر."
+  },
+  {
+    "id": "tst04-dr06-flip-rule-not-catalogued",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\n.monaco-workbench[dir=\"rtl\"] .codicon-breadcrumb-separator::before,\n",
+    "new": "\n.monaco-workbench[dir=\"rtl\"] .codicon-debug-continue::before {\n\ttransform: scaleX(-1);\n}\n\n.monaco-workbench[dir=\"rtl\"] .codicon-breadcrumb-separator::before,\n",
+    "expect": "قاعدةُ قلبٍ بلا مدخلٍ في الكتالوج",
+    "why": "[DR-06] أيقونةٌ تُقلَب في الورقة ولا مدخلَ لها في الكتالوج: هذا اتّجاهُ الفحص الثاني (الورقةُ ⇒ الكتالوج)، وبدونه يصير الكتالوجُ توثيقًا يتقادم."
+  },
+  {
     "id": "tst04-merge-editor-flipped-back",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
@@ -338,6 +408,116 @@
     "new": ".monaco-workbench[dir=\"rtl\"] .xterm-rows span {\n\tdisplay: inline;\n}\nhtml[dir=\"rtl\"] .monaco-workbench .merge-editor .editor-container {\n\tdirection: ltr;\n}",
     "expect": "تردُّ انعكاسَ محرّر الدمج",
     "why": "القرارُ التاسع قبِل انعكاسَ لوحات محرّر الدمج عن قياسٍ حيّ؛ قاعدةٌ تردّه بيدٍ تنقضه بلا قياس [SC-02 · TST-04]."
+  },
+  {
+    "id": "tst04-r21-badge-target-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".monaco-workbench[dir=\"rtl\"] .activitybar .badge-content,\n",
+    "new": "",
+    "expect": "بلا الهدف «.activitybar .badge-content»",
+    "why": "[القاعدة 21] شارةُ العدد على شريط الأنشطة خارج القاعدة: «3K+» يقفز محايدُه."
+  },
+  {
+    "id": "tst04-r21-button-link-bare",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".monaco-workbench[dir=\"rtl\"] .gettingStartedContainer .path.detail,",
+    "new": ".monaco-workbench[dir=\"rtl\"] .gettingStartedContainer .button-link,\n.monaco-workbench[dir=\"rtl\"] .gettingStartedContainer .path.detail,",
+    "expect": "مستهدَف عاريًا في القاعدة 21",
+    "why": "[القاعدة 21] ‏.button-link عاريًا بين الأهداف: الأيقونةُ تنقلب من الحافّة القائدة إلى التابعة (مرصود)."
+  },
+  {
+    "id": "tst04-r22-arrow-not-flipped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".codicon-search-hide-replace::before,",
+    "new": ".codicon-search-hide-replace::after,",
+    "expect": "`codicon-search-hide-replace` غير معكوس",
+    "why": "[القاعدة 22] قلبُ سهم إخفاء الاستبدال على العنصر الخطأ: الرمزُ في ::before فيبقى مشيرًا إلى جهة الترتيب اللاتينيّ."
+  },
+  {
+    "id": "tst04-r22-chevron-right-wholesale",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".monaco-workbench[dir=\"rtl\"] .codicon-view-pane-container-collapsed::before,\n",
+    "new": ".monaco-workbench[dir=\"rtl\"] .codicon-chevron-right::before,\n.monaco-workbench[dir=\"rtl\"] .codicon-view-pane-container-collapsed::before,\n",
+    "expect": "قلبٌ جملة لـ`.codicon-chevron-right`",
+    "why": "[القاعدة 22] قلبُ الصنف العامّ بدل المخصَّص: يكسر زخارفَ «مزيد» ومؤشّراتِ الفتح التي لم تكن مكسورة."
+  },
+  {
+    "id": "tst04-r22-prev-button-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".prev-button > .codicon-chevron-left::before {",
+    "new": ".prev-button > .codicon-chevron-up::before {",
+    "expect": "سهم «رجوع» في الجولة غير معكوس",
+    "why": "[القاعدة 22] قلبُ سهم «رجوع» على صنفٍ آخر: يشير عكسَ جهة السابق."
+  },
+  {
+    "id": "tst04-r22-twistie-offset-not-mirrored",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "transform: translateX(-3px) scaleX(-1);",
+    "new": "transform: translateX(3px) scaleX(-1);",
+    "expect": "لم تُعكَس إلى",
+    "why": "[القاعدة 22] قلبُ المثلّث بإزاحة المنبع نفسها: الرمزُ يتزحزح 6px عن محلّه."
+  },
+  {
+    "id": "tst04-r23-badge-margins-swapped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\tmargin-inline: 5px 16px;\n",
+    "new": "\tmargin-inline: 16px 5px;\n",
+    "expect": "ليستا معكوستين",
+    "why": "[القاعدة 23] قيمتا شارة التزيين بترتيب المنبع: الشارةُ تلتصق بالاسم في RTL."
+  },
+  {
+    "id": "tst04-r23-tab-exception-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "> .title.tabs .monaco-icon-label::after {",
+    "new": "> .title.tabs .monaco-icon-label::before {",
+    "expect": "لا استثناء للتبويبات",
+    "why": "[القاعدة 23] استثناءُ التبويبات على عنصرٍ آخر: تصفيرُ المنبع يغلب فتلتصق الشارةُ في التبويبات وحدها."
+  },
+  {
+    "id": "tst04-r24-search-label-renamed",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".monaco-workbench[dir=\"rtl\"] .search-label,",
+    "new": ".monaco-workbench[dir=\"rtl\"] .search-labelXX,",
+    "expect": "القاعدة 24 بلا الهدف «.search-label»",
+    "why": "[القاعدة 29] صنفٌ يحوي الاسمَ الصحيح جزءًا منه: الاحتواءُ النصّيّ وحده كان يمرّره."
+  },
+  {
+    "id": "tst04-r24-view-line-bare",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".monaco-workbench[dir=\"rtl\"] .extension-list-item .publisher-name,\n",
+    "new": ".monaco-workbench[dir=\"rtl\"] .extension-list-item .publisher-name,\n.monaco-workbench[dir=\"rtl\"] .suggest-input-container .view-line,\n",
+    "expect": "مستهدَف عاريًا — عليها سمة",
+    "why": "[القاعدة 24] ‏plaintext على ‏.view-line نفسها: سمةُ dir التي يبصمها Monaco تغلبها فالقاعدةُ ميّتة (مقيس)."
+  },
+  {
+    "id": "tst04-r24-view-line-outside-suggest",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".monaco-workbench[dir=\"rtl\"] .suggest-input-container .view-line > span,",
+    "new": ".monaco-workbench[dir=\"rtl\"] .view-line > span,\n.monaco-workbench[dir=\"rtl\"] .suggest-input-container .view-line > span,",
+    "expect": "مستهدَف خارج `.suggest-input-container`",
+    "why": "[القاعدة 24] ‏.view-line خارج حقل الاقتراح: يبتلع محرّرَ الشيفرة الرئيس."
   },
   {
     "id": "tst04-rtl-sheet-brace-dropped",
