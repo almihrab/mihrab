@@ -118,7 +118,7 @@ tests/
 تحت ‎.upstream‎ (يُقرأ بـ`_upstream(...)`).
 والتصريحُ **لازمٌ** لكلّ فحصٍ في وحدات `lint_checks/` (‏`_checks_declared`): ‏`subject=` خارج `rules/`، و`pattern=`
 في `rules/` وحدَها. والفحصُ يفرض التصريحَ وموضعَ النمط؛ أمّا أنّ فحصَ الملفّ الواحد في مرآته فالأصلُ أعلاه، لم يُفرَض
-بعد: وحداتٌ قائمةٌ (منها css_layer وnetwork) تصرّح بموضوعٍ ليست في مرآته حتى تُنقل. وفحوصُ نقطة
+بعد: وحداتٌ قائمةٌ (منها css_layer وmanifest) تصرّح بموضوعٍ ليست في مرآته حتى تُنقل. وفحوصُ نقطة
 الدخول خارجُ هذا كلِّه حتى تُنقل.
 
 **أين فحصٌ بعينه؟** ‏`python tests/static/lint_patchers.py --where <نصّ>` يطبع بلا تشغيل:
@@ -566,7 +566,7 @@ python tests/apply/check_anchors.py       # يكشف أيّ مرقِّع انج�
 ليس في `ONLINE_SETTINGS` ولا `ONLINE_TAG_MENTIONS` (‏`patches/manifest.py`)، ويحمرّ L1 بمنبعٍ محضَّر إن كان الجردُ المُلتزَم
 أقدمَ من المنبع («جردُ اللقطة … غيرُ جرد المنبع»). والجردُ مختومٌ بالإيداعين (‏`vscodium_commit` و`vscode_commit`)، فيحمرّ L0 في CI
 إن رُفع `upstream.json` ولم يُعَد توليدُه. فإن حمرّا بعد الترقية: اقرأ ما يتّصل به الإعدادُ الجديد، وأضِفه إلى
-الجدول، ثمّ إلى `network.json` إن اتّصل في محراب أو إلى `_ACCOUNTED` (‏`tests/static/lint_checks/online_settings.py`) بسببه.
+الجدول، ثمّ إلى `network.json` إن اتّصل في محراب أو إلى `_ACCOUNTED` (‏`tests/static/lint_checks/network_json.py`) بسببه.
 
 ## مصدر الحقيقة
 

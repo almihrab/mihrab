@@ -444,7 +444,7 @@ REFERENCE_FILES = [
 # ‏**إعداداتُ المنبع الموسومة usesOnlineServices** [NET-SETTINGS]: لكلّ ملفٍّ ما يعرّفه منها، (المفتاحُ كما يُكتب في الملفّ،
 # اسمُ الإعداد) في شجرة VSCodium التي تُبنى. يقيس L0 على شجرة كلّ نظامٍ من اللقطة أنّ كلَّ وسمٍ في هذه الملفّات يقع
 # على إعدادٍ هنا، وأنّ كلَّ إعدادٍ هنا يذكره network.json أو جدولُ `_ACCOUNTED` في
-# tests/static/lint_checks/online_settings.py بسببه. ويقيس L0 كذلك (في CI) جردَ الوسم في اللقطة (‏online_tags.json: ملفّاتُ
+# tests/static/lint_checks/network_json.py بسببه. ويقيس L0 كذلك (في CI) جردَ الوسم في اللقطة (‏online_tags.json: ملفّاتُ
 # src وextensions من VS Code النقيّ التي تحمله، وما تُدخله فيه رُقَعُ VSCodium): كلُّ ملفٍّ فيه هنا أو في ONLINE_TAG_MENTIONS،
 # فملفٌّ جديدٌ يتّصل يُحمِّر عند رفع المنبع، لا يدخل صامتًا. ويقيس L1 بمنبعٍ محضَّر (‏.upstream أو --upstream) أنّ الجردَ حديث.
 ONLINE_SETTINGS = {

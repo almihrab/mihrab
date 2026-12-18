@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 """اتّصالاتُ محراب الشبكيّة من `network.json` [NET-02]: قراءتُه، والتحقّقُ من شكله، وتصنيفُ مفاتيح العناوين.
 
-يقرؤه حارسان: ‏L0 (‏`tests/static/lint_checks/network.py`: ‏product-overrides وملفّاتُ الامتدادات) وL2
-(‏`tests/bundle/check_injected.py`: ‏product.json المشحون)، فقاعدةُ التصنيف واحدةٌ في الطبقتين. ويقرأ L0 منه كذلك
-`tests/static/lint_checks/online_settings.py` (إعداداتُ المنبع الموسومة usesOnlineServices) [NET-SETTINGS].
+يقرؤه حارسان: ‏L0 (‏`tests/static/lint_checks/network_json.py`: ‏product-overrides وملفّاتُ الامتدادات، وإعداداتُ
+المنبع الموسومة usesOnlineServices [NET-SETTINGS]) وL2 (‏`tests/bundle/check_injected.py`: ‏product.json المشحون)،
+فقاعدةُ التصنيف واحدةٌ في الطبقتين. ويقرؤه كذلك حارسا افتراضات القشرة [DEF-01، NPM-01]
+(‏`tests/static/lint_checks/extensions/mihrab_shell/package_json.py`) عبر المساعد `_network.py`.
 """
 import json
 import os

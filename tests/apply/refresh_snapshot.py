@@ -10,7 +10,7 @@ CI (على GitHub) دون تحضير VSCode كامل.
 بالملفّات المشمولة وما يحذفه VSCodium منها. منها يبني L1 في CI شجرةَ VSCodium التي يرقّعها البناءُ فعلًا
 (‏`vscodium_tree.py`). والفرقُ يُقرأ في المراجعة: ترقيةُ VSCodium تُظهر فيه أيَّ سطرٍ غيّرته رُقَعُه في ملفّاتنا.
 
-**وجردُ الوسم usesOnlineServices** [NET-SETTINGS]: ‏`snapshot/online_tags.json`، يقرؤه L0 في CI (‏online_settings)، مختومٌ بإيداعَي upstream.json فيحمرّ إن حُرِّر باليد.
+**وجردُ الوسم usesOnlineServices** [NET-SETTINGS]: ‏`snapshot/online_tags.json`، يقرؤه L0 في CI (‏network_json)، مختومٌ بإيداعَي upstream.json فيحمرّ إن حُرِّر باليد.
 
 **متى تُشغَّل:** عند ترقية upstream.json (م5 مزامنة، VS Code أو VSCodium)، **أو حين تضيف خطوةً تمسّ ملفًّا ليس في اللقطة**
 أو ملفًّا إلى ONLINE_SETTINGS
