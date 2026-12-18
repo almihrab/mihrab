@@ -193,9 +193,16 @@ async function linuxTar(step, { desktop, installer, installed }) {
     if (!existsSync(installed)) throw new Error(`لا mihrab في ${dir}: ${readdirSync(dir).slice(0, 20)}`);
     await sleep(1500);
   });
-  await step("first-launch", { ...shown, goal: "أن تفتح محرابًا من مجلّده" }, async s => {
-    await sleep(9000); // تُغلق الطرفيّةُ نفسُها
-    s.did(`${installed}`); desktop.start(installed, []); await desktop.opened();
+  await step("first-launch", { ...shown, goal: "أن تفتح محرابًا من مجلّده في الطرفيّة", expect: `${shown.expect}، ولا خطأَ في الطرفيّة` }, async s => {
+    await sleep(9000); // تُغلق طرفيّةُ tar نفسُها
+    // من الطرفيّة كما يفعل من فكّ الأرشيف، فما يطبعه محرابٌ إن لم يفتح يُرى في الصورة ويُكتب في السجلّ. والمسارُ كاملٌ لأنّ PROCESS يطابقه.
+    const log = "/tmp/mihrab-tar-launch.log"; rmSync(log, { force: true });
+    s.did(`${installed} في الطرفيّة`);
+    desktop.start("xterm", ["-geometry", "130x20+0+0", "-e", "bash", "-c", `${installed} 2>&1 | tee ${log}; sleep 30`]);
+    try { await desktop.opened(); } catch (e) {
+      await s.shot();
+      throw new Error(`${e.message}. وطبع: ${existsSync(log) ? readFileSync(log, "utf8").trim().slice(-600) : "(لا شيء)"}`);
+    }
   });
   await step("close-app", { goal: "أن تغلقه", expect: "تُغلق النافذة" }, async s => { s.did("Alt+F4"); await desktop.close("alt", "f4"); });
 }
