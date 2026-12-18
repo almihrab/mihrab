@@ -1,11 +1,15 @@
 # -*- coding: utf-8 -*-
 """فحوصُ افتراضات قشرة محراب `extensions/mihrab-shell/package.json` (‏configurationDefaults): إبرازُ يونيكود في
 نطاقات اللغة [AR-04]، والخطُّ العربيُّ المحزوم [AR-02]، وصندوقُ رسالة الالتزام [SC-01]، ووحدةُ التصحيح [DG-01]،
-وحدودُ الكلمة [IN-01]، وتنزيلُ أنواع TypeScript مطفأٌ [DEF-01]، ومعلوماتُ حزم npm مطفأةٌ [NPM-01].
+وحدودُ الكلمة [IN-01]، وتنزيلُ أنواع TypeScript مطفأٌ [DEF-01]، ومعلوماتُ حزم npm مطفأةٌ [NPM-01]، وارتفاعُ السطر
+وقفلُ مسار GPU [TY-02، DR-05]، وحجمُ الخطّ من حصيلة القياس [VA-04]، واتّجاهُ المحرّر ltr افتراضًا [DR-02]، ورسمُ الطرفيّة
+بلا WebGL [DR-05/ب]، ومؤشّرُ «يعمل…» في المحادثة بلا علامة VS Code [BR-07]، والمظهرُ الزجاجيّ افتراضًا [GD-01].
 
 منقولةٌ كما هي [TST-04]: الخمسةُ الأولى من css_layer.py، وتنزيلُ الأنواع من network.py، ومعلوماتُ npm من npm_online.py
 فحُذفت تلك الوحدة إذ لم يبقَ فيها فحص (فمن كان يشغّل `--module npm_online` يشغّل الآن هذه الوحدةَ لفحص الافتراض،
-و`build.patch_npm_online_info` لفحص المرقِّع). يكتشفها L0 (‏`_discover`) بلا سطرِ استيراد.
+و`build.patch_npm_online_info` لفحص المرقِّع). وفي آخر الملفّ ستّةُ فحوصٍ من نقطة الدخول، من `_line_height_and_gpu`
+إلى `_modern_ui_default`، ومعها مساعدا مؤشّر المحادثة والمظهر الزجاجيّ وثوابتُهما، منقولةً كما هي أيضًا.
+يكتشفها L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json` (ثانية)،
 و`--where extensions/mihrab-shell/package.json` يسردها.
 وتستورد `_net` من المساعد _network.py كما تفعل مرآةُ network.json، فلا تقترن بها في `--changed`.
@@ -16,7 +20,7 @@ import os
 import re
 
 from lint_checks._css import _strip_css_comments
-from lint_checks._framework import M, ROOT, _read, check
+from lint_checks._framework import M, ROOT, _read, _upstream, check
 from lint_checks._metrics import _upstream_round
 from lint_checks._network import _net
 
@@ -585,3 +589,602 @@ def _npm_online_default():
     for sc in ("resource", "no-such-scope"):
         assert not _npm_default_errors(defaults, pkg_with(scope=sc), ext_point_ts, net), (
             f"_npm_default_errors يرفض نطاقَ {sc} الذي يقبله المنبع")
+
+
+# ‏منقولةٌ من نقطة الدخول [TST-04]: طباعةُ السطر وحجمُ الخطّ واتّجاهُ المحرّر والطرفيّةُ ومؤشّرُ المحادثة والمظهرُ الزجاجيّ.
+@check("طباعة السطر [TY-02 · DR-05]: سطرُ الكود يتّسع للهمزة وسطرُ النثر للتشكيل + قفل مسار GPU",
+       subject="extensions/mihrab-shell/package.json", reads=["tests/apply/snapshot/src/vs/editor/common/config/editorOptions.ts", "tests/dx/arabic_ink.measured.json"])
+def _line_height_and_gpu():
+    """يحرس رقمين لكلٍّ منهما اشتقاقٌ مكتوب، لا ذوقٌ ولا نسخٌ يدويّ.
+
+    **‏`editor.lineHeight`** مشتقٌّ من مدى الحبر العربيّ المقيس، ويُقرأ من المصدر
+    الواحد `tests/dx/arabic_ink.measured.json` لا من رقمٍ منسوخٍ هنا. والرقمُ السابق
+    ‎1.798em‎ كان خطأً في الأساس: قِيس من كونتورات الرسوم منفردةً (‏«أ» U+0623 عند
+    ‎+1.265‎ وتنوينُ الكسر U+064D عند ‎−0.533‎) فلم يركّب علامةً على قاعدةٍ قطّ، وGPOS
+    يرفعها فوق ذلك. والمقيسُ حيًّا ‎2.683em‎. وافتراضُ المنبع ‎1.35‎ (ويندوز/لينكس) دونه
+    بمرّتين. فالحدُّ **محسوبٌ لا مختار**.
+
+    **وله أرضيّتان لسطحين** (‏`_two_floors` في ملفّ القياس): الجذرُ للكود، وأرضيّتُه
+    العربيّةُ بلا تشكيل (‏`plainInkEm` ‏‎1.867em‎: قمّةُ «أ» وذيلُ «ع»)؛ وكتلُ اللغات التي
+    تمنح `rtl` للنثر، وأرضيّتُها التشكيلُ المركَّب. كان ‎2.8‎ للجذر كلِّه، فصار سطرُ الكود
+    ‎42px‎ وعمودُ الأرقام يتّسع معه، لحالةٍ نادرةٍ في الكود.
+
+    والحارسُ **ذو حدّين**: أرضيّةٌ تمنع القصّ، وسقفٌ يمنع الاتّجاهَ الآخر. حارسٌ أُحاديٌّ
+    يدفع الرقمَ صعودًا بلا ثمنٍ مرئيّ، وكلُّ زيادةٍ فوق الحاجة أسطرٌ تخرج من الشاشة.
+
+    **‏`experimentalGpuAcceleration`** يُقفَل على `off`: طبقةُ GPU المنبعيّة بلا أيّ معالجة
+    اتّجاه، والحمايةُ اليومَ ظرفيّةٌ («مطفأٌ افتراضيًّا في المنبع») لا بنيويّة. ويومَ يقلب
+    المنبعُ الافتراضَ يسقط اتّجاهُ المحرّر **في مزامنةٍ روتينيّةٍ بلا سطر خطأٍ واحد**.
+    """
+    ink = json.load(open(os.path.join(ROOT, "tests", "dx", "arabic_ink.measured.json"),
+                        encoding="utf-8"))
+    MIN_LINE_HEIGHT = ink["composedInkEm"]   # أرضيّةُ النثر المقيسة — تحتها اقتطاعٌ للتشكيل
+    MIN_CODE_LINE_HEIGHT = ink["plainInkEm"]  # أرضيّةُ الكود: عربيّةٌ بلا تشكيل، بهمزاتها
+    MAX_INK_HEADROOM = 1.10  # السقف: ‎10٪‎ فوق الحاجة المقيسة، فلا يُشترى الأمانُ بأسطر
+    # التقريبُ تقريبُ المنبع لا تقريبُ بايثون — والحالتان اللتان يفترقان عندهما:
+    assert (_upstream_round(28.5), _upstream_round(20.5)) == (29, 21), (
+        "‏`_upstream_round` لا يقرّب النصفَ إلى أعلى كـ`Math.round` (‏fontInfo.ts:43) — فيحكم "
+        "الحارسُ على ‎1.9×15‎ بـ‎28px‎ والمحرّرُ يرسم ‎29px‎ [TY-02]")
+    # والأرضيّتان مقيستان بالبكسل: الـem المكتوبُ يطابق حاصلَ القياس لا يُعدَّل باليد.
+    for em_key, px, size, where in (
+            ("plainInkEm", ink["_plain_measurement"]["plainInkPx"],
+             ink["_plain_measurement"]["atFontSizePx"], "_plain_measurement"),
+            ("composedInkEm", ink["_measurement"]["composedInkPx"],
+             ink["_measurement"]["atFontSizePx"], "_measurement")):
+        assert round(px / size, 3) == ink[em_key], (
+            f"‏`{em_key}` = {ink[em_key]} لا يطابق قياسَه في `{where}`: {px}px ÷ {size} = "
+            f"{round(px / size, 3)} — الأرضيّةُ تُقاس ولا تُكتب باليد [TY-02]")
+    MAX_EM_VALUE = 8         # المنبع يقرأ ما دونها مضاعِفَ em (fontInfo.ts:37)
+    FONT_SIZES = range(10, 21)  # مدى أحجام الخطّ العمليّ الذي يجب أن تصمد فيه القيمة
+    shell = os.path.join(ROOT, "extensions", "mihrab-shell", "package.json")
+    if not os.path.isfile(shell):
+        return
+    defaults = json.load(open(shell, encoding="utf-8")).get("contributes", {}).get(
+        "configurationDefaults", {})
+
+    def bounded(lh, floor, where):
+        """قيمةٌ واحدةٌ بين أرضيّتها وسقفها في كلّ حجمٍ عمليّ، **بعد** تقريب المنبع."""
+        assert isinstance(lh, (int, float)), (
+            f"لا `editor.lineHeight` في {where} — يُورَث افتراضُ المنبع ‎1.35‎ (ويندوز/لينكس) "
+            f"فتتداخل قمّةُ الهمزة نفسُها مع السطر فوقها [TY-02]")
+        assert lh < MAX_EM_VALUE, (
+            f"‏`editor.lineHeight` = {lh} في {where} ‏≥ {MAX_EM_VALUE} فيُقرأ **بكسلات** لا "
+            f"مضاعِفَ em (fontInfo.ts:37) — فلا يتبع حجمَ خطّ المستخدم [TY-02]")
+        # **الفحصُ بعد التقريب لا قبله.** المنبع يفعل `Math.round(lineHeight)` (fontInfo.ts:43)،
+        # فقيمةٌ تساوي الأرضيّةَ بالضبط تنكسر عند أحجامٍ بعينها. والمطلوبُ قيمةٌ تصمد **في كلّ
+        # حجمٍ عمليّ** — وهذا سببُ ‎2.8‎ للنثر و‎2.0‎ للكود دون الأرضيّتين نفسَيهما.
+        broken = [s for s in FONT_SIZES if _upstream_round(lh * s) / s < floor]
+        assert not broken, (
+            f"‏`editor.lineHeight` = {lh} في {where} ينكسر بعد تقريب المنبع عند أحجام {broken} "
+            f"— ‏`Math.round(lh×size)/size` ينزل دون الأرضيّة المشتقّة {floor} فيتداخل الحبرُ "
+            f"مع السطر المجاور (أعلاه ‎+1.265em‎ عند «أ») [TY-02]")
+        over = [s for s in FONT_SIZES if _upstream_round(lh * s) / s > floor * MAX_INK_HEADROOM]
+        assert not over, (
+            f"‏`editor.lineHeight` = {lh} في {where} يتجاوز الحاجةَ المقيسة {floor}em بأكثرَ من "
+            f"‏{round((MAX_INK_HEADROOM - 1) * 100)}٪ عند أحجام {over} — الأمانُ من التداخل يُشترى "
+            f"هنا بأسطرٍ تخرج من الشاشة. الحارسُ ذو حدّين قصدًا: لولا السقفُ لَما مَنَعَ شيئًا "
+            f"إلّا في اتّجاهٍ واحد [TY-02]")
+
+    # **الجذرُ للكود**، وأرضيّتُه العربيّةُ بلا تشكيل: كان ‎2.8‎ للجذر كلِّه فدُفع ثمنُ
+    # التشكيل المتطرّف (‏«أٌإٍ») في كلّ سطرٍ من كلّ ملفّ: 42px للسطر، ضعفُ افتراض المنبع.
+    lh = defaults.get("editor.lineHeight")
+    bounded(lh, MIN_CODE_LINE_HEIGHT, "الجذر (الكود)")
+    # **والنثرُ مشتقٌّ لا مسرود**: كلُّ كتلة لغةٍ تمنح `rtl` [DR-02] مضمونُها عربيٌّ بطبعه،
+    # فتحمل أرضيّةَ التشكيل المركَّب. كتلةٌ جديدةٌ بـ`rtl` بلا ارتفاعٍ ترث الجذرَ فيُرسِبها هذا.
+    prose = {k: v for k, v in defaults.items()
+             if k.startswith("[") and isinstance(v, dict) and v.get("editor.textDirection") == "rtl"}
+    assert prose, "لا كتلةَ لغةٍ بـ`rtl` — فلا سطحَ نثرٍ يحمل أرضيّةَ التشكيل [TY-02 · DR-02]"
+    for lang, block in prose.items():
+        bounded(block.get("editor.lineHeight"), MIN_LINE_HEIGHT, f"{lang} (نثر)")
+    # **وكتلةُ لغةِ كودٍ تضبط ارتفاعَها** تحمل أرضيّةَ الكود على الأقلّ: تخفيفُ كثافة لغةٍ
+    # في الافتراضات انحدارٌ صامتٌ لا يمرّ على الجذر. بلا سقف: كودٌ مشكولٌ بطبعه (لغةٌ
+    # عربيّةُ المفردات مثلًا) قد يُعطى قيمةَ النثر عمدًا.
+    for lang, block in defaults.items():
+        if (lang.startswith("[") and isinstance(block, dict) and lang not in prose
+                and "editor.lineHeight" in block):
+            clh = block["editor.lineHeight"]
+            low = [s for s in FONT_SIZES
+                   if not isinstance(clh, (int, float)) or clh >= MAX_EM_VALUE
+                   or _upstream_round(clh * s) / s < MIN_CODE_LINE_HEIGHT]
+            assert not low, (
+                f"‏`editor.lineHeight` = {clh!r} في {lang} (كود) ينكسر عند أحجام {low} — دون "
+                f"أرضيّة الكود المقيسة {MIN_CODE_LINE_HEIGHT} فتتداخل قمّةُ الهمزة مع السطر فوقها [TY-02]")
+    # الاشتقاقُ موثَّقٌ **بجانب القيمة وبمحتواه** لا بذكرِ رمزٍ: رقمٌ بلا سندٍ يصير ذوقًا
+    # بعد ستّة أشهر، وتوكيدٌ يقنع بورودِ «TY-02» في أيّ مكانٍ لا يفحص شيئًا.
+    note = str(defaults.get("_comment_line_height", ""))
+    prose_lh = {str(b.get("editor.lineHeight")) for b in prose.values()}
+    missing_note = [t for t in ("TY-02", str(MIN_LINE_HEIGHT), str(MIN_CODE_LINE_HEIGHT), str(lh),
+                                *sorted(prose_lh), "1.265", "1.35")
+                    if t not in note]
+    assert not missing_note, (
+        "‏`_comment_line_height` لا يحمل الاشتقاقَ كاملًا (ينقصه: " + " · ".join(missing_note) +
+        ") — الرقمُ بلا سندِه يصير ذوقًا [TY-02]")
+
+    # **الاشتقاقُ يسري على كلّ سطحٍ يعرض عربيّةً بالوجه نفسِه، لا على المحرّر وحدَه.**
+    # الطرفيّةُ افتراضُها المنبعيّ ‎1‎ (نصفُ ما يحتاجه الحبر) — فسطرٌ ضيّقٌ فيها يقصّ
+    # العربيّةَ في مخرجات البرامج.
+    tlh = defaults.get("terminal.integrated.lineHeight")
+    assert isinstance(tlh, (int, float)) and tlh >= MIN_LINE_HEIGHT, (
+        f"‏`terminal.integrated.lineHeight` = {tlh!r} دون الأرضيّة المشتقّة {MIN_LINE_HEIGHT} "
+        f"— يُقصّ التشكيلُ في مخرجات الطرفيّة [TY-02]")
+
+    gpu = defaults.get("editor.experimentalGpuAcceleration")
+    assert gpu == "off", (
+        f"‏`editor.experimentalGpuAcceleration` = {gpu!r} (متوقَّع 'off') — طبقةُ GPU "
+        f"المنبعيّة بلا معالجة اتّجاه، ويومَ يقلب المنبعُ الافتراضَ يسقط الاتّجاهُ صامتًا [DR-05]")
+    # واسمُ المفتاح مُتحقَّقٌ منه في **اللقطة المتعقَّبة** لا في `.upstream/` — تلك مُتجاهَلةٌ
+    # في git وغائبةٌ عن CI، فالتحقّقُ عبرها كان يُتخطّى صامتًا حيث يلزم أكثرَ ما يلزم.
+    snap = os.path.join(ROOT, "tests", "apply", "snapshot", "src", "vs", "editor", "common",
+                        "config", "editorOptions.ts")
+    assert os.path.isfile(snap), (
+        "لقطةُ `editorOptions.ts` مفقودة — لا سبيلَ للتحقّق من اسم مفتاح GPU [DR-05]")
+    assert "experimentalGpuAcceleration" in _read(snap), (
+        "‏`experimentalGpuAcceleration` غيرُ موجودٍ في لقطة `editorOptions.ts` — أُعيدت "
+        "تسميتُه في المنبع، فإعدادُنا صار بلا أثر [DR-05]")
+
+
+@check("حجم الخطّ [VA-04]: مربوطٌ بحصيلة قياسٍ ملتزَمة، لا برقمٍ منسوخٍ في تعليق",
+       subject="extensions/mihrab-shell/package.json", reads=["tests/dx/arabic_ink.measured.json", "tests/dx/arabic_legibility.measured.json",
+                "tests/dx/arabic_legibility.py"])
+def _font_size_measured():
+    """يحرس `editor.fontSize` — **وقد كان آخرَ رقمٍ في الطباعة بلا قياس**.
+
+    ## الحارسُ يقرأ القياسَ، لا يصدّق التعليق
+    ‏`tests/dx/arabic_legibility.measured.json` حصيلةٌ **مولَّدةٌ** من كونتورات الوجه
+    (‏`arabic_legibility.py --json`). والحارسُ يشتقّ منها حدودَه. ونسخةٌ أولى منه كانت
+    تطابق سلاسلَ نصّيّةً في التعليق (`"0.135"`) — أي **ترضى بنسخِ الرقم لا بصحّته**.
+
+    ## والحدُّ الأدنى ليس أرضيّةَ الوضوح
+    أرضيّةُ الوضوح المقيسة ‎12px‎، و**افتراضُ المنبع ‎14‎ يعلوها** — فحدٌّ عندها لا يمنع
+    شيئًا، ويجعل الرجوعَ إلى ‎14‎ (وهو الانحدارُ الوحيدُ المحتمَل) يمرّ بلا اعتراض. فالحدُّ
+    الأدنى هنا **‎15‎**: القرارُ المتّخَذُ بعد القياس. ومن أراد خفضَه يغيّر الحارسَ معه —
+    وهذا هو المقصود: أن يكون التغييرُ قرارًا لا انزلاقًا.
+
+    ## والحدُّ الأعلى مقيس
+    ‏`14 ÷ bandRatio` = معادلةُ ارتفاع الحبر اللاتينيّ الكاملة. وفوقها كلفةُ أعمدةٍ بلا
+    مقابلٍ بصريّ — وتقدُّمُ الوجه ‎0.70em‎ يجعل كلَّ بكسلٍ أغلى ممّا يبدو.
+    """
+    UPSTREAM_DEFAULT = 14      # افتراضُ المنبع على ويندوز/لينكس — نقطةُ الانطلاق لا الهدف
+    DECIDED_SIZE = 15          # القرارُ بعد القياس (‏[قرارات الطباعة §٤])
+    shell = os.path.join(ROOT, "extensions", "mihrab-shell", "package.json")
+    if not os.path.isfile(shell):
+        return
+    measured_path = os.path.join(ROOT, "tests", "dx", "arabic_legibility.measured.json")
+    assert os.path.isfile(measured_path), (
+        "حصيلةُ القياس `tests/dx/arabic_legibility.measured.json` مفقودة — "
+        "والقرارُ يستند إليها [VA-04]")
+    m = json.load(open(measured_path, encoding="utf-8"))
+    for key in ("solidEm", "bandRatio", "floorLegiblePx", "sha256", "unitsPerEm"):
+        assert key in m, f"حصيلةُ القياس بلا «{key}» — أُنتِجت بنسخةٍ أقدم من الأداة [VA-04]"
+
+    defaults = json.load(open(shell, encoding="utf-8")).get("contributes", {}).get(
+        "configurationDefaults", {})
+    size = defaults.get("editor.fontSize")
+    assert isinstance(size, (int, float)), (
+        "لا `editor.fontSize` افتراضيّ — يُورَث افتراضُ المنبع ‎14‎ الموضوعُ لِـ`x-height` "
+        f"لاتينيّ، ونطاقُ الجسم العربيّ في الوجه المحزوم أقصرُ منه (النسبة {m['bandRatio']}) [VA-04]")
+    max_size = round(UPSTREAM_DEFAULT / m["bandRatio"])
+    assert DECIDED_SIZE <= size <= max_size, (
+        f"‏`editor.fontSize` = {size} خارج النطاق [{DECIDED_SIZE}, {max_size}] — الحدُّ "
+        f"الأدنى هو القرارُ المتّخَذ بعد القياس (والرجوعُ دونه رجوعٌ إلى افتراض المنبع "
+        f"{UPSTREAM_DEFAULT} الذي قِيس عجزُه)، والأعلى `{UPSTREAM_DEFAULT} ÷ "
+        f"{m['bandRatio']}` = معادلةُ ارتفاع الحبر اللاتينيّ الكاملة [VA-04]")
+    # وأرضيّةُ الوضوح المقيسة لا تُخرَق مهما تغيّر القرار.
+    assert size >= m["floorLegiblePx"], (
+        f"‏`editor.fontSize` = {size} دون أرضيّة الوضوح المقيسة {m['floorLegiblePx']}px — "
+        f"الفارقُ المميِّزُ ({m['solidEm']}em) ينزل تحت ‎1.5px‎ فتلتبس عائلاتُ الرسم [VA-04]")
+    # وارتفاعُ السطر يجب أن يصمد **عند هذا الحجم بالذات** بعد تقريب المنبع.
+    ink = json.load(open(os.path.join(ROOT, "tests", "dx", "arabic_ink.measured.json"),
+                         encoding="utf-8"))
+    for lh, floor, where in ((defaults.get("editor.lineHeight"), ink["plainInkEm"], "الكود"),
+                             ((defaults.get("[plaintext]") or {}).get("editor.lineHeight"),
+                              ink["composedInkEm"], "النثر")):
+        assert isinstance(lh, (int, float)), (
+            f"لا `editor.lineHeight` لِـ{where} — فلا يُفحص صمودُه عند هذا الحجم [TY-02]")
+        assert _upstream_round(lh * size) / size >= floor, (
+            f"‏`lineHeight`={lh} ({where}) مع `fontSize`={size} يعطي "
+            f"{_upstream_round(lh * size) / size:.3f}em بعد تقريب المنبع — دون الأرضيّة {floor} [TY-02]")
+    # **الطرفيّةُ تتبع**: حجّةُ VA-04 خاصّيّةُ **وجهٍ** لا خاصّيّةُ محرّر، والوجهُ نفسُه
+    # مضبوطٌ للطرفيّة. فتركُها على ‎14‎ يجعل المخرجاتِ العربيّةَ أصغرَ ممّا قِيس أنّه كافٍ.
+    tsize = defaults.get("terminal.integrated.fontSize")
+    assert tsize == size, (
+        f"‏`terminal.integrated.fontSize` = {tsize!r} ≠ `editor.fontSize` = {size} — "
+        f"عجزُ ارتفاع الحبر خاصّيّةُ وجهٍ لا خاصّيّةُ محرّر، والوجهُ واحدٌ في السطحين [VA-04]")
+    # والسندُ **مربوطٌ بالحصيلة لا منسوخًا**: أرقامُ التعليق تُقارَن بالمقيس.
+    note = str(defaults.get("_comment_font_size", ""))
+    for key in ("solidEm", "bandRatio"):
+        val = str(m[key])
+        assert val in note, (
+            f"‏`_comment_font_size` لا يذكر «{key}» = {val} كما قِيس — "
+            f"السندُ الذي يخالف حصيلتَه سندٌ يكذب [VA-04]")
+    assert "VA-04" in note and "arabic_legibility" in note, (
+        "‏`_comment_font_size` بلا إحالةٍ إلى البند والأداة [VA-04]")
+    # والقياسُ نفسُه موجودٌ وقابلٌ لإعادة التشغيل، **وحصيلتُه منسوبةٌ إلى وجهٍ بعينه**.
+    assert os.path.isfile(os.path.join(ROOT, "tests", "dx", "arabic_legibility.py")), (
+        "‏`tests/dx/arabic_legibility.py` مفقود — والسندُ يحيل إليه [VA-04]")
+    assert len(m["sha256"]) == 64, (
+        "بصمةُ الوجه المقيس ناقصة — رقمٌ بلا وجهٍ يُنسَب إليه رقمٌ معلَّق [VA-04]")
+
+
+@check("اتّجاه المحرّر [DR-02]: الافتراضُ ltr ⇐ rtl تُمنَح صراحةً للغات المضمون العربيّ",
+       subject="extensions/mihrab-shell/package.json", reads=["patches/core/030-simple-editor-rtl-input.patch"])
+def _editor_direction_defaults_to_ltr():
+    """يحرس **شكلَ** الإعداد لا محتواه: الافتراضُ يفشل نحو الأمان لا نحو الخطأ.
+
+    كان هذا الحارسُ نفسُه يفحص قائمةَ استثناءٍ من فرضٍ عالميٍّ `rtl` — ‏سبعةَ أسماءٍ من
+    ثمانيةَ عشر — و**كان أخضرَ فوق ‎٥٣‎ لغةً مشحونةً تُصيَّر يمينًا بلا حرفٍ عربيٍّ واحد**
+    (‏rust · go · java · csharp · sql · lua · ruby · php · swift · dart · ini · diff · latex
+    وسائرُها). وكان فيه أخضرانِ كاذبانِ فوق ذلك: `!= "rtl": return` يجعل **حذفَ المفتاح**
+    يُخضِره فراغًا، ويجعل `"auto"` تمرّ صامتة — و`auto` تحت واجهةٍ عربيّةٍ **هي rtl حرفًا**
+    (‏`editorOptions.ts`: `isRtlLanguage(platform.language)`)، أي أنّ أخطرَ قيمةٍ ممكنةٍ كانت
+    تُنتج العطبَ نفسَه بلا صوت. والمشروعُ يعرف ذلك ومكتوبٌ عنده: `scm_input.live.mjs` يستثني
+    تجربةَ `rtl ⇄ auto` لهذا السبب بالذات.
+
+    فالحارسُ اليوم **توكيدٌ لا شرط**: لا `return` مبكرًا إلّا شاهدُ تفعيلٍ موجَب (وجودُ
+    القشرة)، وخمسةُ توكيداتٍ تمسك الشكلَ كلَّه — لا أسماءً في قائمةٍ تطول.
+    """
+    shell = os.path.join(ROOT, "extensions", "mihrab-shell", "package.json")
+    assert os.path.isfile(shell), (
+        "قشرةُ محراب مفقودة — ولا حارسَ بلا محروس [DR-02]")
+    defaults = json.load(open(shell, encoding="utf-8")).get("contributes", {}).get(
+        "configurationDefaults", {})
+
+    # (١) المفتاحُ موجودٌ في الجذر. غيابُه ليس «لا رأيَ لنا» بل تسليمٌ لافتراض المنبع —
+    #     وهو ما كان الحارسُ القديم يقبله صامتًا.
+    assert "editor.textDirection" in defaults, (
+        "‏`editor.textDirection` غائبٌ عن جذر `configurationDefaults` — "
+        "والصمتُ هنا تسليمٌ لافتراضِ المنبع لا حيادٌ [DR-02]")
+
+    # (٢) وقيمتُه `ltr` **توكيدًا**. و`auto` مرفوضةٌ بالاسم: منطقُها المكتوب يتبع لغةَ
+    #     الواجهة لا المستند، فتردّ rtl في محرابٍ عربيٍّ أيًّا كان الملفّ.
+    root = defaults["editor.textDirection"]
+    assert root == "ltr", (
+        f"‏جذرُ `editor.textDirection` = {root!r} والمطلوب 'ltr'. "
+        "و'auto' ليست مَخرجًا: هي تتبع لغةَ الواجهة (isRtlLanguage(platform.language)) "
+        "فتساوي 'rtl' في واجهةٍ عربيّة — وهي أخطرُ من rtl لأنّها تبدو حيادًا [DR-02]")
+
+    # (٣) و`rtl` تُمنَح صراحةً — قائمةٌ **مغلقةٌ** لسطوحِ المضمون العربيّ في هذا المشروع.
+    RTL_CONTENT = ("markdown", "plaintext", "git-commit", "git-rebase", "scminput")
+    missing = [lang for lang in RTL_CONTENT
+               if (defaults.get(f"[{lang}]") or {}).get("editor.textDirection") != "rtl"]
+    assert not missing, (
+        "لغاتُ المضمون العربيّ بلا `rtl` بنطاق لغة: " + " · ".join(missing) +
+        " — قلبُ الافتراض بلا منحٍ صريحٍ يسلب العربيّةَ اتّجاهَها [DR-02]")
+
+    # (٤) ولا يعود الاتّجاهُ الجانبيُّ ينمو استثناءاتٍ من جديد: كلُّ كتلةٍ تحمل
+    #     `editor.textDirection` يجب أن تكون من القائمة المغلقة وبقيمة `rtl`.
+    strays = sorted(
+        k[1:-1] for k, v in defaults.items()
+        if k.startswith("[") and k.endswith("]") and isinstance(v, dict)
+        and "editor.textDirection" in v
+        and (k[1:-1] not in RTL_CONTENT or v["editor.textDirection"] != "rtl"))
+    assert not strays, (
+        "كتلُ اتّجاهٍ خارج القائمة المغلقة: " + " · ".join(strays) +
+        " — القائمةُ لا تطول باسمٍ بعد اسم، وذاك هو العطبُ الذي قُلِب الافتراضُ لأجله [DR-02]")
+
+    # (٥) وكلُّ اسمٍ في القائمة **معرِّفُ لغةٍ مشحونٌ فعلًا** — فالكتلةُ المطبعيّةُ ميّتةٌ
+    #     بلا أثرٍ ومَن يكتبها يصدّق أنّها تعمل. يُقرأ المشحونُ من امتدادات المنبع،
+    #     ويُضاف المضمَّنان في النواة بعد إثباتِ وجودِهما في المصدر لا بالثقة.
+    up = os.path.join(ROOT, ".upstream", "vscode")
+    ext_dir = _upstream("vscode/extensions", "معرِّفاتُ اللغات المشحونة لقائمة rtl [DR-02](٥)")
+    if ext_dir:
+        shipped = set()
+        # **ومن مصدرَين لا مصدرٍ واحد.** كان المسحُ يقرأ امتداداتِ المنبع وحدَها، ولغةُ
+        # امتدادٍ من امتداداتنا نحن لا تظهر هناك إلّا بعد أن ينسخه البناء إلى
+        # شجرة المنبع. فالحارسُ كان يقيس **حالةَ بناءٍ سابق** لا حقيقةَ الشحن: يحمرّ على
+        # شجرةٍ نظيفةٍ أو أثناء بناءٍ يجري، ويخضرّ لأنّ بناءً قديمًا خلّف نسخةً — والاثنان
+        # لا علاقةَ لهما بصحّة القائمة. وامتداداتُ محرابٍ **مشحونةٌ بالتعريف**: تُقرأ من
+        # مصدرها في المستودع. (رُصد عند ترقية المنبع إلى 1.126، على شجرةٍ أُعيد ضبطُها.)
+        for base in (ext_dir, os.path.join(ROOT, "extensions")):
+            if not os.path.isdir(base):
+                continue
+            for name in os.listdir(base):
+                pkg = os.path.join(base, name, "package.json")
+                if not os.path.isfile(pkg):
+                    continue
+                try:
+                    data = json.load(open(pkg, encoding="utf-8"))
+                except (ValueError, OSError):
+                    continue
+                for lang in (data.get("contributes") or {}).get("languages") or []:
+                    if lang.get("id"):
+                        shipped.add(lang["id"])
+        builtins = {
+            "plaintext": os.path.join(
+                up, "src", "vs", "editor", "common", "languages", "modesRegistry.ts"),
+            "scminput": os.path.join(
+                up, "src", "vs", "workbench", "contrib", "scm", "browser", "scmInput.ts"),
+        }
+        for lang, src in builtins.items():
+            if os.path.isfile(src) and f"'{lang}'" in open(src, encoding="utf-8").read():
+                shipped.add(lang)
+        assert shipped, "لم يُقرأ معرِّفُ لغةٍ واحدٍ من المنبع — الفحصُ نفسُه معطوب [DR-02]"
+        ghosts = [lang for lang in RTL_CONTENT if lang not in shipped]
+        assert not ghosts, (
+            "أسماءٌ في قائمة rtl ليست معرِّفاتِ لغةٍ مشحونة: " + " · ".join(ghosts) +
+            " — كتلةٌ ميّتةٌ تُقرأ عاملةً [DR-02]")
+
+    # (٦) والاقترانُ الذي بدونه يصير القلبُ انحدارًا: الصناديقُ البسيطة «ودجاتٌ» تقرأ
+    #     الجذرَ مباشرةً، فلولا `overrideIdentifier` لسلبها قلبُ الجذرِ اتّجاهَها —
+    #     صندوقُ الالتزام أوّلَها [SC-01]. الشاهدُ في الرقعة نفسِها.
+    patch = os.path.join(ROOT, "patches", "core", "030-simple-editor-rtl-input.patch")
+    assert os.path.isfile(patch), "رقعةُ ٠٣٠ مفقودة — قلبُ الافتراض بلا `overrideIdentifier` يسلب صندوقَ الالتزام اتّجاهَه [SC-01 · DR-02]"
+    body = open(patch, encoding="utf-8").read()
+    reads = [ln for ln in body.splitlines()
+             if ln.startswith("+") and "'editor.textDirection'" in ln]
+    assert reads, (
+        "رقعةُ ٠٣٠ لا تقرأ `editor.textDirection` للصناديق البسيطة [SC-01 · DR-02]")
+    assert all("overrideIdentifier" in ln for ln in reads), (
+        "‏`getSimpleEditorOptions` يقرأ `editor.textDirection` بلا `overrideIdentifier` — "
+        "فيسري الجذرُ (ltr) وتُهمَل تجاوزاتُ اللغة، ويصير قلبُ الافتراض سَلبًا "
+        "لصندوق الالتزام ولحقل الدردشة [SC-01 · DR-02]")
+    # وارتفاعُ السطر يُقرأ بالمعرِّف نفسِه [TY-02]: الجذرُ ‎2.0‎ للكود وكتلةُ `[scminput]` ‎2.8‎،
+    # فقراءةٌ بلا معرِّفٍ (رقعةٌ أُعيد توليدُها عند مزامنة المنبع) تُنزل الصندوقَ إلى قيمة الكود.
+    lh_reads = [ln for ln in body.splitlines()
+                if ln.startswith("+") and "getValue<number>('editor.lineHeight'" in ln]
+    assert lh_reads and all("overrideIdentifier: 'scminput'" in ln for ln in lh_reads), (
+        "رقعةُ ٠٣٠ تقرأ `editor.lineHeight` لصندوق الالتزام بلا `overrideIdentifier: 'scminput'` — "
+        "فيأخذ الصندوقُ قيمةَ الكود ‎2.0‎ لا قيمةَ النثر ‎2.8‎ ويتداخل تشكيلُ رسالة الالتزام [SC-01 · TY-02]")
+    assert "getSimpleEditorOptions(this.configurationService, 'scminput')" in body, (
+        "صندوقُ الالتزام لا يمرّر معرِّفَه — فكتلةُ `[scminput]` ميّتةٌ بلا أثر "
+        "[SC-01 · DR-02]")
+
+
+@check("مسارُ رسم الطرفيّة `off` [DR-05/ب] — ‏WebGL يرسم خليّةً خليّةً فلا تتّصل العربيّة",
+       subject="extensions/mihrab-shell/package.json")
+def _terminal_gpu_is_off():
+    """‏`DR-05` أقفل مسارَ **المحرّر** الرسوميّ بحجّة «طبقةُ GPU بلا معالجة اتّجاه».
+
+    والحجّةُ نفسُها لم تكن مطبَّقةً على الطرفيّة — وهي السطحُ الذي يقرأ فيه المستخدمُ
+    مخرَجَ برنامجه. وافتراضُ المنبع `auto` ⇒ WebGL، وقِيس على المشحون: أربعُ لوحاتِ
+    رسمٍ وصفرُ صفوفٍ في DOM. ومسارُ WebGL يرسم من **أطلسِ رسومٍ خليّةً خليّة**، فالوصلُ
+    السياقيُّ العربيُّ مستحيلٌ بنيويًّا: «مرحبا» ستّةُ حروفٍ منفصلة. وبلّغ المستخدمُ عنه
+    بالاسم: «الحروف مقطعة».
+
+    والحارسُ يمنع سقوطَ المفتاح صامتًا: إسقاطُه لا يرمي خطأً ولا يكسر بناءً — تعود
+    الطرفيّةُ إلى WebGL وتتقطّع الحروفُ من جديد، ولا حارسَ حيًّا يبلغ هذا السطح.
+
+    ويُقاس مع `editor.experimentalGpuAcceleration`: الحجّةُ واحدةٌ، فانفرادُ أحدهما
+    بالقفل يعني أنّ الآخرَ سقط بلا قرار.
+    """
+    shell = os.path.join(ROOT, "extensions", "mihrab-shell", "package.json")
+    assert os.path.isfile(shell), "‏mihrab-shell/package.json مفقود — الفحصُ يحرس العدم."
+    defaults = json.load(open(shell, encoding="utf-8")).get(
+        "contributes", {}).get("configurationDefaults", {})
+    assert len(defaults) >= 20, (
+        "‏" + str(len(defaults)) + " مفتاحًا فقط في configurationDefaults — الجردُ لا يُقرأ، "
+        "وكلُّ توكيدٍ بعده يمرّ على العمى.")
+    term = defaults.get("terminal.integrated.gpuAcceleration")
+    assert term == "off", (
+        "‏`terminal.integrated.gpuAcceleration` = " + repr(term) + " لا `off` — الطرفيّةُ "
+        "ترسم بـWebGL خليّةً خليّةً من أطلسِ رسوم، فتتقطّع الحروفُ العربيّة [DR-05/ب].")
+    ed = defaults.get("editor.experimentalGpuAcceleration")
+    assert ed == "off", (
+        "‏`editor.experimentalGpuAcceleration` = " + repr(ed) + " لا `off` — الحجّةُ واحدةٌ "
+        "للسطحين، وانفرادُ الطرفيّة بالقفل يعني أنّ المحرّرَ سقط بلا قرار [DR-05].")
+
+
+_CHAT_PROGRESS_KEY, _CHAT_PROGRESS_VALUE = "chat.experimental.persistentProgress", "drawMonochromeNoIcon"
+
+
+def _chat_progress_errors(defaults, constants_ts, config_ts, ext_point_ts):
+    """أخطاءُ افتراض مؤشّر «يعمل…» في قشرة محراب مقابلَ المنبع: المفتاحُ مضبوطٌ على «بلا علامة»، والمفتاحُ والقيمةُ
+    معرَّفان في constants.ts (‏ChatConfiguration.PersistentProgress وChatProgressAnimation)، وكتلةُ الإعداد في
+    chatProgressConfiguration.ts يقبل المنبعُ افتراضَ امتدادٍ لها: نطاقُها (إن وُجد) من ‏allowedScopes في
+    configurationExtensionPoint.ts، وبلا ‏disallowConfigurationDefault — وإلّا حذف المنبعُ افتراضَنا بتحذيرٍ في السجلّ
+    وحده. نصٌّ لا ملفّ."""
+    import re
+    errs = []
+    got = defaults.get(_CHAT_PROGRESS_KEY)
+    if got != _CHAT_PROGRESS_VALUE:
+        errs.append(f"`{_CHAT_PROGRESS_KEY}` = {got!r} لا {_CHAT_PROGRESS_VALUE!r} — يعود المؤشّرُ يرسم علامةَ VS Code "
+                    "أسفل الردّ الجاري (extensions/mihrab-shell/package.json)")
+    key = re.search(r"\bPersistentProgress = '([^']+)'", constants_ts)
+    if not key or key.group(1) != _CHAT_PROGRESS_KEY:
+        errs.append(f"المنبعُ سمّى المفتاحَ {repr(key.group(1)) if key else 'اسمًا آخر'} لا {_CHAT_PROGRESS_KEY!r} — "
+                    "افتراضُ القشرة يقع على مفتاحٍ لا يقرؤه أحد؛ حدِّث المفتاحَ في extensions/mihrab-shell/package.json "
+                    "و_CHAT_PROGRESS_KEY")
+    enum = re.search(r"export enum ChatProgressAnimation \{(.*?)\}", constants_ts, re.S)
+    values = set(re.findall(r"=\s*'([^']+)'", enum.group(1))) if enum else set()
+    if _CHAT_PROGRESS_VALUE not in values:
+        errs.append(f"{_CHAT_PROGRESS_VALUE!r} ليست من قيم ChatProgressAnimation في المنبع ({sorted(values)}) — "
+                    "القارئُ يردّها إلى off أو يُنذر؛ اختر القيمةَ الجديدة التي تُخفي العلامة، وحدِّث القشرةَ "
+                    "و_CHAT_PROGRESS_VALUE وعقودَ patches/manifest.py")
+    allowed = re.search(r"const allowedScopes = \[(.*?)\];", ext_point_ts)
+    allowed = set(re.findall(r"ConfigurationScope\.(\w+)", allowed.group(1))) if allowed else set()
+    if not allowed:
+        errs.append("لا ‏allowedScopes في configurationExtensionPoint.ts — تغيّر قبولُ افتراضات الامتدادات في المنبع؟ "
+                    "اقرأه وحدِّث هذا الفحصَ وعقدَه")
+    block = re.search(r"\[ChatConfiguration\.PersistentProgress\]: \{(.*?)\n\t\},", config_ts, re.S)
+    if not block:
+        errs.append("لا كتلةَ [ChatConfiguration.PersistentProgress] في chatProgressConfiguration.ts — نُقل الإعداد؟ "
+                    "ابحث عن ChatConfiguration.PersistentProgress في المنبع وحدِّث مسارَ اللقطة وعقدَها")
+    else:
+        scope = re.search(r"['\"]?\bscope['\"]?\s*:\s*ConfigurationScope\.(\w+)", block.group(1))
+        if scope and allowed and scope.group(1) not in allowed:
+            errs.append(f"إعدادُ المؤشّر صار بنطاق {scope.group(1)} وافتراضاتُ الامتدادات لا تُقبل إلّا لـ{sorted(allowed)} — "
+                        "يحذف المنبعُ افتراضَنا بتحذيرٍ في السجلّ، فتعود العلامة (الافتراضُ يحتاج رقعةً لا configurationDefaults)")
+        if re.search(r"\bdisallowConfigurationDefault:\s*true", block.group(1)):
+            errs.append("إعدادُ المؤشّر صار ‏disallowConfigurationDefault — يحذف المنبعُ افتراضَنا بتحذيرٍ في السجلّ، "
+                        "فتعود العلامة (الافتراضُ يحتاج رقعةً لا configurationDefaults)")
+    return errs
+
+
+@check("مؤشّرُ «يعمل…» في المحادثة بلا علامة VS Code: افتراضُ القشرة = مفتاحُ المنبع وقيمتُه، ويقبله المنبعُ من امتداد [BR-07]",
+       subject="extensions/mihrab-shell/package.json", reads=["tests/apply/snapshot/src/vs/workbench/contrib/chat/common/constants.ts", "tests/apply/snapshot/src/vs/workbench/contrib/chat/browser/chatProgressConfiguration.ts", "tests/apply/snapshot/src/vs/workbench/api/common/configurationExtensionPoint.ts"])
+def _chat_progress_default():
+    """‏`chat.experimental.persistentProgress` افتراضُه في المنبع `draw`: علامةُ VS Code الملوّنة تُرسم متحرّكةً أسفل الردّ
+    الجاري حتّى يكتمل. وقشرةُ محراب تضبطه `drawMonochromeNoIcon`. ولا مرقِّعَ يمسّه، فلو انجرف المنبعُ عادت العلامةُ
+    بصمت: عقودُ L1 (‏patches/manifest.py) تقيس أنّ القيمةَ لا تُرسَم وتُخفي الخانة، وهنا يُقاس أنّ القشرةَ تقول القيمةَ
+    التي يعرفها المنبع وأنّ المنبعَ يقبلها من امتداد."""
+    shell = os.path.join(ROOT, "extensions", "mihrab-shell", "package.json")
+    defaults = json.load(open(shell, encoding="utf-8")).get("contributes", {}).get("configurationDefaults", {})
+    vs = os.path.join(ROOT, "tests", "apply", "snapshot", "src", "vs", "workbench")
+    snap = os.path.join(vs, "contrib", "chat")
+    constants_ts = _read(os.path.join(snap, "common", "constants.ts")).replace("\r\n", "\n")
+    config_ts = _read(os.path.join(snap, "browser", "chatProgressConfiguration.ts")).replace("\r\n", "\n")
+    ext_point_ts = _read(os.path.join(vs, "api", "common", "configurationExtensionPoint.ts")).replace("\r\n", "\n")
+    base = (defaults, constants_ts, config_ts, ext_point_ts)
+    errs = _chat_progress_errors(*base)
+    assert not errs, " · ".join(errs)
+    # اختبارٌ ذاتيّ: كلُّ عطبٍ واقعيٍّ يُحمِّر.
+    head = "\t\ttype: 'string',\n\t\tdefault: ChatProgressAnimation.Draw,"
+
+    def with_line(line):
+        return config_ts.replace(head, "\t\ttype: 'string',\n\t\t" + line + "\n\t\tdefault: ChatProgressAnimation.Draw,", 1)
+    for label, args, frag in (
+            ("افتراضُ المنبع draw", ({**defaults, _CHAT_PROGRESS_KEY: "draw"},) + base[1:], "يرسم علامةَ"),
+            ("المفتاحُ محذوف", ({k: v for k, v in defaults.items() if k != _CHAT_PROGRESS_KEY},) + base[1:], "يرسم علامةَ"),
+            ("المنبعُ أعاد تسمية المفتاح", (defaults, constants_ts.replace(
+                "'chat.experimental.persistentProgress'", "'chat.progress.animation'", 1), config_ts, ext_point_ts),
+             "سمّى المفتاحَ"),
+            ("المنبعُ أسقط القيمة", (defaults, constants_ts.replace(
+                "DrawMonochromeNoIcon = 'drawMonochromeNoIcon',", "", 1), config_ts, ext_point_ts), "ليست من قيم"),
+            ("نطاقُ APPLICATION", (defaults, constants_ts, with_line("scope: ConfigurationScope.APPLICATION,"),
+                                   ext_point_ts), "بنطاق APPLICATION"),
+            ("نطاقُ APPLICATION_MACHINE", (defaults, constants_ts, with_line("scope: ConfigurationScope.APPLICATION_MACHINE,"),
+                                           ext_point_ts), "بنطاق APPLICATION_MACHINE"),
+            ("disallowConfigurationDefault", (defaults, constants_ts, with_line("disallowConfigurationDefault: true,"),
+                                              ext_point_ts), "disallowConfigurationDefault"),
+            ("المنبعُ غيّر قبولَ الافتراضات", (defaults, constants_ts, config_ts, ext_point_ts.replace(
+                "const allowedScopes = [", "const permittedScopes = [", 1)), "allowedScopes")):
+        assert args != base, f"مرساةُ الاختبار الذاتيّ «{label}» تغيّرت في اللقطة — حدِّثها"
+        e = _chat_progress_errors(*args)
+        assert any(frag in x for x in e), f"_chat_progress_errors لا يعضّ على «{label}» ({e[:2]})"
+    # ونطاقٌ مسموحٌ لا يُحمِّر (القائمةُ مسموحةٌ لا محظورة).
+    assert not _chat_progress_errors(defaults, constants_ts, with_line("scope: ConfigurationScope.WINDOW,"), ext_point_ts), (
+        "_chat_progress_errors يرفض نطاقَ WINDOW المسموح")
+
+
+_MODERN_UI_KEY = "workbench.experimental.modernUI"
+
+
+def _modern_ui_errors(defaults, layout_service_ts, contrib_ts, ext_point_ts, themes_md):
+    """أخطاءُ افتراض المظهر الزجاجيّ في قشرة محراب [GD-01]: ‏`workbench.experimental.modernUI` = true (رقعةُ VSCodium
+    تجعل افتراضَ المنبع false)، والمفتاحُ هو ما يسمّيه المنبعُ ‏LayoutSettings.MODERN_UI، وكتلتُه في workbench.contribution.ts
+    يقبل المنبعُ افتراضَ امتدادٍ لها (النطاق وdisallowConfigurationDefault)، وصفحةُ السمات على الموقع تقول طريقَ الرجوع إلى
+    مظهر VS Code ما دام الزجاجُ افتراضًا. نصٌّ لا ملفّ."""
+    import re
+    errs = []
+    got = defaults.get(_MODERN_UI_KEY)
+    if got is not True:
+        errs.append(f"`{_MODERN_UI_KEY}` = {got!r} لا true — رقعةُ VSCodium تطفئ الواجهةَ الحديثة، فتعود النافذةُ بلا "
+                    "بطاقاتٍ ولا زجاج (extensions/mihrab-shell/package.json)")
+    mkey = re.search(r"\bMODERN_UI = '([^']+)'", layout_service_ts)
+    if not mkey or mkey.group(1) != _MODERN_UI_KEY:
+        errs.append(f"المنبعُ سمّى المفتاحَ {repr(mkey.group(1)) if mkey else 'اسمًا آخر'} لا {_MODERN_UI_KEY!r} — "
+                    "افتراضُ القشرة يقع على مفتاحٍ لا يقرؤه أحد؛ حدِّث المفتاحَ في extensions/mihrab-shell/package.json "
+                    "و_MODERN_UI_KEY وصفحةَ السمات")
+    scopes_ok = re.search(r"const allowedScopes = \[(.*?)\];", ext_point_ts)
+    scopes_ok = set(re.findall(r"ConfigurationScope\.(\w+)", scopes_ok.group(1))) if scopes_ok else set()
+    if not scopes_ok:
+        errs.append("لا ‏allowedScopes في configurationExtensionPoint.ts — تغيّر قبولُ افتراضات الامتدادات في المنبع؟ "
+                    "اقرأه وحدِّث هذا الفحصَ وعقدَه")
+    setting = re.search(r"\[LayoutSettings\.MODERN_UI\]: \{(.*?)\n\t\t\t\},", contrib_ts, re.S)
+    if not setting:
+        errs.append("لا كتلةَ [LayoutSettings.MODERN_UI] في workbench.contribution.ts — نُقل الإعداد؟ ابحث عن "
+                    "LayoutSettings.MODERN_UI في المنبع وحدِّث مسارَ اللقطة وعقدَها")
+    else:
+        mscope = re.search(r"['\"]?\bscope['\"]?\s*:\s*ConfigurationScope\.(\w+)", setting.group(1))
+        if mscope and scopes_ok and mscope.group(1) not in scopes_ok:
+            errs.append(f"الواجهةُ الحديثة صارت بنطاق {mscope.group(1)} وافتراضاتُ الامتدادات لا تُقبل إلّا لـ{sorted(scopes_ok)} — "
+                        "يحذف المنبعُ افتراضَنا بتحذيرٍ في السجلّ فيعود مظهرُ VS Code (الافتراضُ يحتاج رقعةً لا configurationDefaults)")
+        if re.search(r"\bdisallowConfigurationDefault['\"]?:\s*true", setting.group(1)):
+            errs.append("الواجهةُ الحديثة صارت ‏disallowConfigurationDefault — يحذف المنبعُ افتراضَنا بتحذيرٍ في السجلّ "
+                        "فيعود مظهرُ VS Code (الافتراضُ يحتاج رقعةً لا configurationDefaults)")
+    sec = re.search(r"^## المظهر الزجاجيّ[^\n]*\n(.*?)(?=^## |\Z)", themes_md, re.M | re.S)
+    if not sec:
+        errs.append("لا قسمَ «## المظهر الزجاجيّ» في site/content/themes.md — الزجاجُ افتراضٌ ولا يجد المستخدمُ طريقَ الرجوع "
+                    "إلى مظهر VS Code")
+    else:
+        # التشكيلُ يُنزع قبل المقارنة: «ألغِ» و«ألغ» تعليمةٌ واحدة.
+        bare = re.sub("[\u064B-\u0652]", "", sec.group(1))
+        own = re.escape(_MODERN_UI_KEY) + r"(?![\w.])"
+        keyed = [p for p in bare.split("\n\n") if re.search(own, p)]
+        back = [p for p in keyed if "VS Code" in p and ("ألغ تحديد" in p or "أزل العلامة" in p
+                                                    or re.search(own + r"\"?:\s*false", p))]
+        if not keyed:
+            errs.append(f"قسمُ «المظهر الزجاجيّ» في صفحة السمات لا يذكر `{_MODERN_UI_KEY}` — البحثُ في الإعدادات عن غيره "
+                        "لا يجد الإعدادَ الذي يعيد مظهرَ VS Code")
+        elif not back:
+            errs.append("قسمُ «المظهر الزجاجيّ» لا يقول طريقَ الرجوع إلى مظهر VS Code: لا فقرةَ فيها المفتاحُ و«VS Code» "
+                        "و«ألغِ تحديد» (أو «أزل العلامة» أو «: false»)")
+        fg = re.search(r"\bMODERN_UI_FROSTED_GLASS = '([^']+)'", layout_service_ts)
+        # الاسمُ من داخل العلامتين لا ما بينهما كلُّه: ‏`@id:…` و`"…": false` صيغتان صحيحتان.
+        named = {n for span in re.findall(r"`([^`]+)`", sec.group(1))
+                 for n in re.findall(r"[\w.]*[Ff]rosted\w*", span)}
+        # مفاتيحُ الزجاج كما يسمّيها المنبع (الأساسُ وكثافتُه…): يُقبل أيٌّ منها، ويُشترط الأساسُ.
+        known = set(re.findall(r"\bMODERN_UI_FROSTED_GLASS\w* = '([^']+)'", layout_service_ts))
+        if fg and (named - known or fg.group(1) not in named):
+            errs.append(f"مفتاحُ الزجاج في صفحة السمات {sorted(named - known) or 'غائب'} لا {fg.group(1)!r} كما يسمّيه "
+                        "المنبع — من يبحث عنه في الإعدادات لا يجده")
+    return errs
+
+
+@check("المظهرُ الزجاجيّ افتراضُ محراب: القشرةُ تشغّل الواجهةَ الحديثة بمفتاح المنبع، ويقبله المنبعُ من امتداد، والموقعُ يقول طريقَ الرجوع [GD-01]",
+       subject="extensions/mihrab-shell/package.json", reads=["tests/apply/snapshot/src/vs/workbench/services/layout/browser/layoutService.ts", "tests/apply/snapshot/src/vs/workbench/browser/workbench.contribution.ts", "tests/apply/snapshot/src/vs/workbench/api/common/configurationExtensionPoint.ts", "site/content/themes.md"])
+def _modern_ui_default():
+    """‏`workbench.experimental.modernUI` افتراضُه true في المنبع وfalse بعد رقعة VSCodium، وبه وحدَه تظهر البطاقاتُ العائمة
+    وورقةُ الزجاج (صنفُ floating-panels بوّابتُها). وقشرةُ محراب تضبطه true. ولا مرقِّعَ يمسّه، فلو انجرف المنبعُ عادت النافذةُ
+    بلا زجاجٍ بصمت: عقودُ L1 (‏patches/manifest.py) تقيس المفتاحَ والكتلةَ والتطبيقَ الحيّ، وهنا يُقاس أنّ القشرةَ تقول المفتاحَ
+    الذي يعرفه المنبع، وأنّ المنبعَ يقبله من امتداد، وأنّ الموقعَ يقول طريقَ الرجوع."""
+    shell = os.path.join(ROOT, "extensions", "mihrab-shell", "package.json")
+    defaults = json.load(open(shell, encoding="utf-8")).get("contributes", {}).get("configurationDefaults", {})
+    vs = os.path.join(ROOT, "tests", "apply", "snapshot", "src", "vs", "workbench")
+    layout_service_ts = _read(os.path.join(vs, "services", "layout", "browser", "layoutService.ts")).replace("\r\n", "\n")
+    contrib_ts = _read(os.path.join(vs, "browser", "workbench.contribution.ts")).replace("\r\n", "\n")
+    ext_point_ts = _read(os.path.join(vs, "api", "common", "configurationExtensionPoint.ts")).replace("\r\n", "\n")
+    themes_md = _read(os.path.join(ROOT, "site", "content", "themes.md")).replace("\r\n", "\n")
+    base = (defaults, layout_service_ts, contrib_ts, ext_point_ts, themes_md)
+    errs = _modern_ui_errors(*base)
+    assert not errs, " · ".join(errs)
+    # اختبارٌ ذاتيّ: كلُّ عطبٍ واقعيٍّ يُحمِّر.
+    head = "[LayoutSettings.MODERN_UI]: {\n\t\t\t\t'type': 'boolean',"
+
+    def with_line(line):
+        return contrib_ts.replace(head, head + "\n\t\t\t\t" + line, 1)
+    sec_start = themes_md.index("## المظهر الزجاجيّ")
+    sec_end = themes_md.find("\n## ", sec_start)
+    sec_end = len(themes_md) - 1 if sec_end < 0 else sec_end
+    for label, args, frag in (
+            ("افتراضُ VSCodium false", ({**defaults, _MODERN_UI_KEY: False},) + base[1:], "لا true"),
+            ("السلسلةُ \"true\"", ({**defaults, _MODERN_UI_KEY: "true"},) + base[1:], "لا true"),
+            ("المفتاحُ محذوف", ({k: v for k, v in defaults.items() if k != _MODERN_UI_KEY},) + base[1:], "لا true"),
+            ("المنبعُ أعاد تسمية المفتاح", (defaults, layout_service_ts.replace(
+                "'workbench.experimental.modernUI'", "'workbench.modernUI'", 1), contrib_ts, ext_point_ts, themes_md),
+             "سمّى المفتاحَ"),
+            ("الكتلةُ نُقلت", (defaults, layout_service_ts, contrib_ts.replace(head, "[LayoutSettings.MODERN_UI_V2]: {", 1),
+                               ext_point_ts, themes_md), "لا كتلةَ"),
+            ("نطاقُ APPLICATION", (defaults, layout_service_ts, with_line("scope: ConfigurationScope.APPLICATION,"),
+                                   ext_point_ts, themes_md), "بنطاق APPLICATION"),
+            ("disallowConfigurationDefault", (defaults, layout_service_ts, with_line("'disallowConfigurationDefault': true,"),
+                                              ext_point_ts, themes_md), "disallowConfigurationDefault"),
+            ("المنبعُ غيّر قبولَ الافتراضات", (defaults, layout_service_ts, contrib_ts, ext_point_ts.replace(
+                "const allowedScopes = [", "const permittedScopes = [", 1), themes_md), "allowedScopes"),
+            ("قسمُ الموقع محذوف", base[:4] + (themes_md[:sec_start] + themes_md[sec_end + 1:],), "لا قسمَ"),
+            ("نطاقُ APPLICATION مقتبسًا", (defaults, layout_service_ts, with_line("'scope': ConfigurationScope.APPLICATION,"),
+                                         ext_point_ts, themes_md), "بنطاق APPLICATION"),
+            ("قسمُ الموقع بلا المفتاح", base[:4] + (themes_md.replace(_MODERN_UI_KEY, "الواجهة الحديثة"),), "لا يذكر"),
+            ("قسمُ الموقع بلا VS Code", base[:4] + (themes_md.replace("VS Code", "المنبع"),), "طريقَ الرجوع"),
+            ("قسمُ الموقع يقول الاتّجاهَ المعاكس", base[:4] + (themes_md.replace("ألغِ تحديدَ المربّع", "حدِّد المربّع")
+                                                     .replace(": false`", ": true`"),), "طريقَ الرجوع"),
+            ("قسمُ الموقع بمفتاحٍ أطول", base[:4] + (themes_md.replace(
+                _MODERN_UI_KEY + "`", _MODERN_UI_KEY + "EditorTabStyle`").replace(
+                _MODERN_UI_KEY + "\": false", _MODERN_UI_KEY + "EditorTabStyle\": false"),), "لا يذكر"),
+            ("مفتاحُ الزجاج في الموقع قديم", base[:4] + (themes_md.replace(
+                "`workbench.modernUIFrostedGlass`", "`workbench.experimental.modernUIFrostedGlass`"),), "مفتاحُ الزجاج"),
+            ("مفتاحُ الزجاج في الموقع مختصر", base[:4] + (themes_md.replace(
+                "`workbench.modernUIFrostedGlass`", "`workbench.frostedGlass`"),), "مفتاحُ الزجاج"),
+            ("مفتاحُ الزجاج غائبٌ عن الموقع", base[:4] + (themes_md.replace(
+                "`workbench.modernUIFrostedGlass`", "إعدادِ الزجاج"),), "مفتاحُ الزجاج")):
+        assert args != base, f"مرساةُ الاختبار الذاتيّ «{label}» تغيّرت في اللقطة — حدِّثها"
+        e = _modern_ui_errors(*args)
+        assert any(frag in x for x in e), f"_modern_ui_errors لا يعضّ على «{label}» ({e[:2]})"
+    assert not _modern_ui_errors(*base[:4], themes_md.replace("بالطريقة نفسها،", "بالطريقة نفسها (وكثافتُه `workbench.modernUIFrostedGlassOpacity`)،")), "_modern_ui_errors يرفض مفتاحَ كثافة الزجاج الحقيقيّ في المنبع"
+    for form in ("`@id:workbench.modernUIFrostedGlass`", "`\"workbench.modernUIFrostedGlass\":false`"):
+        assert not _modern_ui_errors(*base[:4], themes_md.replace("`workbench.modernUIFrostedGlass`", form)), \
+            f"_modern_ui_errors يرفض مفتاحَ الزجاج بصيغة {form}"
+    assert not _modern_ui_errors(*base[:4], themes_md.replace("ألغِ تحديدَ المربّع", "ألغ تحديد المربع")
+                                 .replace(": false`", "`")), "_modern_ui_errors يرفض «ألغ تحديد» بلا تشكيل"
+    assert not _modern_ui_errors(defaults, layout_service_ts, with_line("scope: ConfigurationScope.WINDOW,"),
+                                 ext_point_ts, themes_md), "_modern_ui_errors يرفض نطاقَ WINDOW المسموح"

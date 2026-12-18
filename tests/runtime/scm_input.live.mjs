@@ -27,7 +27,7 @@
 // فمُرِّر المعرِّفُ في الرقعة نفسِها: ‏`getSimpleEditorOptions(this.configurationService,
 // 'scminput')`، وأُحييت كتلةُ `[scminput]` في قشرة محراب. والقلبُ والتمريرُ **صفقةٌ واحدة**:
 // أيُّهما بلا الآخر انحدار — ولذلك يحرسهما توكيدٌ واحدٌ في
-// ‏`lint_patchers.py::_editor_direction_defaults_to_ltr`.
+// ‏`lint_checks/extensions/mihrab_shell/package_json.py::_editor_direction_defaults_to_ltr`.
 //
 // **والدَّينُ الباقي غيرُ الاتّجاه**: مرشِّحُ تغيُّر الإعدادات (‏`scmInput.ts:258-270`) وحمولةُ
 // ‏`updateOptions` (‏`:298-311`) لا تذكران أيًّا من الثلاثة — فالقيمُ تُلتقَط **عند الإنشاء
