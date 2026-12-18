@@ -132,8 +132,8 @@
   {
     "id": "inspriv-rtf-raw",
     "file": "build/patch_installer_privacy.py",
-    "old": "licensing.rtf_escape(text)",
-    "new": "text",
+    "old": "licensing.rtf_escape(_as_drawn(kind, text))",
+    "new": "_as_drawn(kind, text)",
     "expect": "ASCII",
     "why": "[INS-PRIV] العربيّةُ بايتاتٌ تحت \\\\ansi: يقرؤها المعالجُ رموزًا كما كان make.sh يفعل بالرخصة.",
     "guardFile": "tests/static/test_installer_privacy.py",
@@ -178,6 +178,26 @@
     "why": "[INS-PRIV] الرفضُ يطبع سببه ويكتب ما استطاع: code.iss مرقَّعٌ بلا صفحة، أو صفحةٌ بلا سطر.",
     "guardFile": "tests/static/test_installer_privacy.py",
     "guard": "python tests/static/test_installer_privacy.py"
+  },
+  {
+    "id": "rtl13-guillemets-not-swapped",
+    "old": "RTL_KINDS = (\"head\", \"para\", \"item\")",
+    "new": "RTL_KINDS = ()",
+    "expect": "مخزَّنٌ معكوسًا لـRichEdit 5.0",
+    "why": "[RTL-13] تعود «» كما كُتبت، فيرسمها RichEdit 5.0 في المثبّت »ملف«.",
+    "guardFile": "tests/static/test_installer_privacy.py",
+    "guard": "python tests/static/test_installer_privacy.py",
+    "file": "build/patch_installer_privacy.py"
+  },
+  {
+    "id": "rtl13-swap-identity",
+    "old": "RICHEDIT50_GUILLEMETS = str.maketrans(\"\\u00ab\\u00bb\", \"\\u00bb\\u00ab\")",
+    "new": "RICHEDIT50_GUILLEMETS = str.maketrans(\"\\u00ab\\u00bb\", \"\\u00ab\\u00bb\")",
+    "expect": "مخزَّنٌ معكوسًا لـRichEdit 5.0",
+    "why": "[RTL-13] جدولُ التبديل لا يبدّل شيئًا.",
+    "guardFile": "tests/static/test_installer_privacy.py",
+    "guard": "python tests/static/test_installer_privacy.py",
+    "file": "build/patch_installer_privacy.py"
   },
   {
     "id": "inspriv-l2-stale-blind",

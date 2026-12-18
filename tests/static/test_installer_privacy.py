@@ -139,8 +139,14 @@ def _visible(par):
 paras = re.findall(r"\\pard.*?\\par\n", rtf, re.S)
 report(rtf.isascii(), "الصفحةُ ASCII (العربيّةُ ‎\\uN?‎ لا بايتاتٌ تحت ‎\\ansi‎)")
 report(rtf.startswith("{\\rtf1") and _depth_ok(rtf), "الصفحةُ RTF أقواسُه متوازنة")
-report([_visible(p) for p in paras] == [("\u2022 " if k == "item" else "") + t for k, t in out],
+SWAP = str.maketrans("\u00ab\u00bb", "\u00bb\u00ab")   # حرفًا لا من المرقِّع
+report([_visible(p) for p in paras] == [("\u2022 " if k == "item" else "") + (t.translate(SWAP) if k not in ("url", "en") else t)
+                                        for k, t in out],
        "نصُّ كلِّ فقرةٍ هو summary() بترتيبه", str([_visible(p)[:24] for p in paras]))
+# ‏[RTL-13] ‏RichEdit 5.0 لا يعكس «» في سطرٍ من اليمين: يُخزَّن «ملف» ‎»ملف«‎ ليُرى كما كُتب.
+_rtl_text = " ".join(_visible(p) for p, k in zip(paras, kinds) if k not in ("url", "en"))
+report("\u00bb\u0645\u0644\u0641\u00ab" in _rtl_text and "\u00ab\u0645\u0644\u0641\u00bb" not in _rtl_text,
+       "«ملف» في الفقرة العربيّة مخزَّنٌ معكوسًا لـRichEdit 5.0 [RTL-13]", _rtl_text[:80])
 dirs = ["rtl" if p.startswith("\\pard\\rtlpar\\qr") and "\\af1" in p else
         "ltr" if p.startswith("\\pard\\ltrpar\\ql") else "?" for p in paras]
 report(dirs == ["ltr" if k in ("url", "en") else "rtl" for k in kinds],
