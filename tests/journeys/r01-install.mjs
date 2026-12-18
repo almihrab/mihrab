@@ -1,5 +1,5 @@
 // ‏r01 التثبيت [UXJ-01]: المبتدئةُ تريد محرابًا على جهازها. وما يُفعل بأمرٍ من النظام بدلَ الفأرة مذكورٌ في README.
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { sleep } from "./harness.mjs";
@@ -52,7 +52,11 @@ async function windowsSetup(step, { desktop, installer, installed }) {
     ["start-menu", "اختر مجلد قائمة ابدأ", "أن تجد محرابًا لاحقًا في قائمة ابدأ", "اسمُ المجلّد «محراب»"],
     ["tasks", "اختر المهام الإضافية", "أن تختار ما يضاف", "الخياراتُ مفهومةٌ بالعربيّة، وحالتُها الافتراضيّة ظاهرة"],
     ["ready", "جاهز للتثبيت", "أن تراجع ما اختارته", "ملخّصٌ بالعربيّة وزرُّ «تثبيت»"],
-  ]) await step(id, { goal, expect }, async s => { s.did("«التالي»"); await press("التالي"); await page(title); });
+  ]) await step(id, { goal, expect }, async s => {
+    s.did("«التالي»"); await press("التالي"); await page(title);
+    // نصُّ الصفحة في عنصر RichEdit: عنوانُها وحده لا يقول إنّ فيها ما وُعد به.
+    if (title === PRIVACY && !controls().some(c => /RichEdit/i.test(c.cls) && c.text.includes("محراب"))) throw new Error("صفحةُ الخصوصيّة بلا نصّ");
+  });
   await step("installing", { goal: "أن تعرف أنّ التثبيت يمضي", expect: "شريطُ تقدّمٍ ووصفٌ بالعربيّة" }, async s => {
     s.did("«تثبيت»"); await press("تثبيت"); await page(INSTALLING, 180000);
   });
@@ -120,7 +124,7 @@ async function debPackage(step, { desktop, installer, installed }) {
     s.did("sudo apt-get install -y /tmp/Mihrab.deb في الطرفيّة");
     // ‏apt يقرأ الحزمةَ بمستخدمه ‎_apt‎، ولا يصل إلى بيت العدّاء.
     copyFileSync(installer, "/tmp/Mihrab.deb");
-    desktop.start("xterm", ["-geometry", "130x40", "-e", "bash", "-c", `sudo apt-get install -y /tmp/Mihrab.deb; echo $? > ${done}; sleep 8`]);
+    desktop.start("xterm", ["-geometry", "130x40", "-e", "bash", "-c", `sudo apt-get install -y /tmp/Mihrab.deb; echo $? > ${done}.tmp; mv ${done}.tmp ${done}; sleep 8`]);
     await until("انتهاء apt", () => existsSync(done), 240000, 1000);
     const rc = readFileSync(done, "utf8").trim();
     if (rc !== "0") throw new Error(`apt خرج بـ${rc}`);
@@ -141,23 +145,34 @@ async function debPackage(step, { desktop, installer, installed }) {
 
 /** ملفُّ zip على ويندوز: بلا مثبّت، يُفكّ في التنزيلات ويُفتح محرابٌ من مجلّده. */
 async function windowsZip(step, { desktop, installer, installed }) {
-  const dir = UNZIPPED.win;
+  const dir = UNZIPPED.win, zip = join(desktop.home, "Downloads", "Mihrab.zip");
+  const folderOpen = () => desktop.windows().some(w => w === "Mihrab" || w.startsWith("Mihrab -"));
   await step("unzip", { goal: "أن تفكّ الملفَّ الذي نزّلته", expect: "مجلّدٌ فيه Mihrab.exe بأيقونة محراب" }, async s => {
     console.log(desktop.ctl("prepare", installer));
-    mkdirSync(dir, { recursive: true });
-    copyFileSync(installer, join(desktop.home, "Downloads", "Mihrab.zip"));
-    // ‏tar ويندوز نفسُه: ‏tar آخرُ في المسار (‏Git) لا يقرأ zip.
-    s.did("«استخراج الكلّ» بأمر tar، ثمّ فتحُ المجلّد"); run("C:\\Windows\\System32\\tar.exe", ["-xf", installer, "-C", dir], { timeout: 300000 });
-    if (!existsSync(installed)) throw new Error(`لا Mihrab.exe في الأرشيف: ${readdirSync(dir).slice(0, 20)}`);
-    desktop.start("explorer.exe", [dir]); await sleep(6000); await s.shot(); desktop.ctl("close-folders");
-    await until("إغلاق المجلّد", () => !desktop.appWindow(), 15000, 700);
+    rmSync(dir, { recursive: true, force: true });
+    copyFileSync(installer, zip);
+    // علامةُ «من الإنترنت» كما يضعها المتصفّح، و«استخراج الكلّ» ينقلها إلى ما فكّه: بدونها لا يظهر تحذيرُ ويندوز الذي يراه كلُّ من نزّله.
+    s.did("«استخراج الكلّ» إلى Downloads\\Mihrab بالمستكشف، ثمّ فتحُ المجلّد"); console.log(desktop.ctl("unzip-downloaded", zip, dir));
+    let count = -1;
+    await until("اكتمال الاستخراج", () => { const n = existsSync(installed) && readdirSync(dir, { recursive: true }).length; const same = n && n === count; count = n; return same; }, 600000, 3000);
+    desktop.start("explorer.exe", [dir]); await until("نافذة المجلّد", folderOpen, 15000, 700); await sleep(3000); await s.shot();
+    desktop.ctl("close-folders"); await until("إغلاق المجلّد", () => !folderOpen(), 15000, 700);
   });
-  await step("first-launch", { ...shown, goal: "أن تفتح Mihrab.exe من المجلّد" }, async s => {
-    s.did("فتحُ Mihrab.exe"); desktop.ctl("run", installed, ""); await desktop.opened();
+  await step("first-launch", { ...shown, goal: "أن تفتح Mihrab.exe من المجلّد", expect: `${shown.expect}. وإن حذّر ويندوز من ملفٍّ نزّلته فالتحذيرُ يُصوَّر ثمّ يُقبل` }, async s => {
+    s.did("فتحُ Mihrab.exe"); desktop.ctl("run", installed, "");
+    const warning = () => desktop.windows().find(w => /Security Warning|SmartScreen|protected your PC/i.test(w));
+    const seen = await until("نافذة محراب أو تحذير ويندوز", () => (desktop.appWindow() && "app") || warning(), 60000, 1000);
+    if (seen !== "app") {
+      await s.shot(); s.did(`تحذير ويندوز «${seen}»، ثمّ «Run»`);
+      const run = parseControls(desktop.ctl("controls", "cmd")).find(c => /Button/.test(c.cls) && c.on && /^Run( anyway)?$/.test(c.text));
+      if (!run) throw new Error(`لا زرَّ Run في التحذير. النوافذ: ${desktop.windows().join(" | ")}`);
+      desktop.click(run.x, run.y);
+    }
+    await desktop.opened();
   });
   await step("close-app", { goal: "أن تغلقه", expect: "تُغلق النافذةُ وينتهي البرنامج" }, async s => {
-    // من يفتحه بنقرتين في المستكشف يجده في المقدّمة، وتشغيلُه بمستخدمٍ آخر لا يعطيه التركيز.
-    s.did("نقرةٌ في شريط الحالة ثمّ Alt+F4"); desktop.ctl("focus", "Mihrab"); await sleep(500); await desktop.close("alt", "f4");
+    // من يفتحه بنقرتين في المستكشف يجده في المقدّمة، وتشغيلُه بمستخدمٍ آخر قد لا يعطيه التركيز.
+    s.did("نقرةٌ في شريط الحالة ثمّ Alt+F4"); desktop.ctl("focus", "Mihrab"); await desktop.close("alt", "f4");
   });
 }
 
@@ -166,10 +181,12 @@ async function linuxTar(step, { desktop, installer, installed }) {
   const dir = UNZIPPED.linux, done = "/tmp/mihrab-tar.rc";
   await step("untar", { goal: "أن تفكّ الأرشيفَ الذي نزّلته", expect: "الطرفيّةُ تنتهي بلا خطأ، وفي المجلّد ملفُّ mihrab" }, async s => {
     const archive = join(homedir(), "Downloads", "Mihrab.tar.gz");
+    // بقايا تشغيلةٍ سابقة تجعل الخطوةَ تنجح قبل أن يعمل tar.
+    rmSync(done, { force: true }); rmSync(dir, { recursive: true, force: true });
     mkdirSync(dir, { recursive: true }); copyFileSync(installer, archive);
     const command = `tar -xzf ${archive} -C ${dir}`;
     s.did(`${command} في الطرفيّة`);
-    desktop.start("xterm", ["-geometry", "130x40", "-e", "bash", "-c", `${command}; echo $? > ${done}; ls -l ${dir} | head -30; sleep 10`]);
+    desktop.start("xterm", ["-geometry", "130x40", "-e", "bash", "-c", `${command}; echo $? > ${done}.tmp; mv ${done}.tmp ${done}; ls -l ${dir} | head -30; sleep 10`]);
     await until("انتهاء tar", () => existsSync(done), 240000, 1000);
     const rc = readFileSync(done, "utf8").trim();
     if (rc !== "0") throw new Error(`tar خرج بـ${rc}`);
@@ -184,4 +201,7 @@ async function linuxTar(step, { desktop, installer, installed }) {
 }
 
 const INSTALL = { "win-x64-setup": windowsSetup, "win-x64-zip": windowsZip, "mac-arm64": macApp, "mac-x64": macApp, "linux-x64-deb": debPackage, "linux-x64-tar": linuxTar };
-export default (step, ctx) => INSTALL[ctx.target](step, ctx);
+export default (step, ctx) => {
+  if (!INSTALL[ctx.target]) throw new Error(`لا طريقةَ تثبيتٍ للهدف ${ctx.target} في r01-install.mjs`);
+  return INSTALL[ctx.target](step, ctx);
+};

@@ -41,7 +41,7 @@ export function parseControls(tsv) {
 }
 
 const USER_HOME = OS === "win" ? "C:\\Users\\uxuser" : homedir();
-/** حيث يُفكّ الأرشيف: مجلّدٌ باسم الملفّ في التنزيلات، كما يقترح «استخراج الكلّ» على ويندوز. */
+/** حيث يُفكّ الأرشيف: مجلّدٌ باسم الملفّ في التنزيلات، كما يقترح «استخراج الكلّ» على ويندوز. واسمُ مجلّد لينكس جزءٌ من PROCESS أعلاه. */
 export const UNZIPPED = { win: `${USER_HOME}\\Downloads\\Mihrab`, linux: join(homedir(), "Downloads", "mihrab") };
 
 export const desktop = {

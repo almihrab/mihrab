@@ -46,11 +46,21 @@ switch ($verb) {
   # الوسائطُ تصل وأوّلُها فراغ: ما يبدأ بشرطةٍ يقرؤه PowerShell اسمَ وسيطٍ له.
   'run' { Start-User $a $b }
   'close-folders' { (New-Object -ComObject Shell.Application).Windows() | ForEach-Object { $_.Quit() } }
-  # نقرةٌ في فراغ شريط الحالة: نافذةٌ فتحها مستخدمٌ آخر لا تأخذ تركيزَ ويندوز، فتذهب المفاتيحُ إلى سطح المكتب.
+  # نقرةٌ في فراغ شريط الحالة: نافذةٌ فتحها مستخدمٌ آخر قد لا تأخذ تركيزَ ويندوز، فتذهب المفاتيحُ إلى سطح المكتب.
+  # وتُفشل إن بقيت غيرَ أماميّة: ‏Alt+F4 على سطح المكتب يفتح نافذةَ إطفاء ويندوز فوق ما بعدها.
   'focus' {
     $p = @(Get-Process $a -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0)[0]
     if (-not $p) { throw "لا نافذةَ لـ$a" }
     $r = New-Object W+R; [void][W]::GetWindowRect($p.MainWindowHandle, [ref]$r); Click ([int](($r.l + $r.r) / 2)) ($r.b - 20)
+    Start-Sleep -Milliseconds 400
+    if ([W]::GetForegroundWindow() -ne $p.MainWindowHandle) { throw "النقرةُ لم تجعل نافذةَ $a أماميّة" }
+  }
+  # ‏Zone.Identifier كما يكتبه المتصفّح على ملفٍّ نزّله، ثمّ «استخراج الكلّ» بالمستكشف نفسِه فتنتقل العلامةُ إلى كلّ ملفّ.
+  'unzip-downloaded' {
+    Set-Content -LiteralPath $a -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3`r`nHostUrl=https://github.com/" -Encoding ascii
+    New-Item -ItemType Directory -Force $b | Out-Null
+    $sh = New-Object -ComObject Shell.Application; $sh.NameSpace($b).CopyHere($sh.NameSpace($a).Items(), 16 + 4)
+    "zone: $((Get-Content -LiteralPath "$b\Mihrab.exe" -Stream Zone.Identifier -ErrorAction SilentlyContinue) -join ' ')"
   }
   'running' { @(Get-Process $a -ErrorAction SilentlyContinue).Count }
   'stop' { Get-Process $a -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$h\*" } | Stop-Process -Force }
