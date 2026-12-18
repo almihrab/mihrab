@@ -121,3 +121,8 @@ jobs:
       - name: اختبارات وحدة الترحيب
         working-directory: extensions/mihrab-welcome
         run: node --test
+
+      # ‏[PF-02] ثراءُ العيّنة: اختباراتُ الترحيب نفسُها تحت مِجَسٍّ يرصد كلَّ تعبيرٍ نمطيٍّ طُبِّق ولم يُطابِق قطّ.
+      # كان في tests/run.sh وحده فلم يُرَ أحمرُه. ويبقى `node --test` أعلاه: هذا يحكم على العيّنة لا على الاختبارات.
+      - name: ثراءُ عيّنة الاختبارات (PF-02)
+        run: node tests/meta/richness.mjs
