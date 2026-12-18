@@ -462,8 +462,8 @@
   {
     "id": "accent-merge-equal-not-ours",
     "file": "extensions/mihrab-welcome/accent-color.js",
-    "old": "const users = (k) => k in b && b[k] !== keys[k];",
-    "new": "const users = (k) => k in b;",
+    "old": "const users = (k) => k in b0 && (LAYER_KEYS.includes(k) || k === TERMINAL_SELECTION || b0[k] !== keys[k]);",
+    "new": "const users = (k) => k in b0;",
     "expect": "الملكيّة: قيمةٌ تساوي ما نكتبه",
     "why": "[القسم 5 — لونُ التطبيق] بعد مزامنةٍ بلا حالة تصير مفاتيحُنا للمستخدم فلا يعود الفيروزيّ.",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
@@ -1340,6 +1340,26 @@
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
   {
+    "id": "thm01b-left-first-only",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "  const [sel, find] = LAYER_GROUPS.map((g) => g.filter(mine));",
+    "new": "  const [sel, find] = LAYER_GROUPS.map((g) => g.filter(mine).slice(0, 1));",
+    "expect": "ومن المجموعة كلُّه لا أوّلُه",
+    "why": "[THM-01b] يُقال أوّلُ ما كتبه من المجموعة وحدَه: يحذفه فيرى التاليَ، ولا يعرف ما يحذف لتتبع.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01b-left-light-only-dark",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "  const mine = (k) => k in b || userTop(result, k);",
+    "new": "  const mine = (k) => (k in b && t === \"dark\") || userTop(result, k);",
+    "expect": "كتلةُ الفاتحة لم تُقَل",
+    "why": "[THM-01b] ما كتبه المستخدمُ في كتلة الفاتحة لا تقوله الأداة.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
     "id": "thm01b-left-no-terminal-fg",
     "file": "extensions/mihrab-welcome/accent-color.js",
     "old": "[...EDITOR_FOLLOWERS, TERMINAL_SELECTION, \"terminal.foreground\"].filter(mine)",
@@ -1390,6 +1410,46 @@
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
   {
+    "id": "thm01b-memo-alias",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "  return { ...memo.get(editor) };",
+    "new": "  return memo.get(editor);",
+    "expect": "عدّل المستدعي ما في الذاكرة",
+    "why": "[THM-01b] الذاكرةُ تُرجع كائنَها: تعديلُ المستدعي للناتج يغيّر طبقاتِ كلِّ استدعاءٍ بعده.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01b-memo-by-label",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "  let memo = layersMemo.get(theme);\n  if (!memo) layersMemo.set(theme, (memo = new Map()));",
+    "new": "  const key = Object.values(THEMES).find((x) => x.label === theme.label) || theme;\n  let memo = layersMemo.get(key);\n  if (!memo) layersMemo.set(key, (memo = new Map()));",
+    "expect": "نسخةٌ معدَّلةٌ من السمة أخذت ناتجَ الأصل",
+    "why": "[THM-01b] الذاكرةُ باسم السمة لا بكائنها: نسخةٌ معدَّلةٌ منها تأخذ ناتجَ الأصل، فيتعلّق الاختبارُ بترتيبه.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01b-memo-uncapped",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "    if (memo.size >= FIT_MEMO_MAX) memo.delete(memo.keys().next().value);\n    memo.set(editor, computeLayers",
+    "new": "    memo.set(editor, computeLayers",
+    "expect": "ذاكرةٌ بلا سقف",
+    "why": "[THM-01b] ذاكرةُ الطبقات بلا سقف: تكبر مع كلّ لونٍ يمرّ في المعاينة.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01b-merge-live-block",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "    const b0 = { ...b };",
+    "new": "    const b0 = b;",
+    "expect": "المجموعةُ الأخرى لم تُكتب",
+    "why": "[THM-01b] الدمجُ يسأل عن الكتلة وهو يكتب فيها: طبقتُنا المكتوبةُ قبل قليلٍ تُعَدّ للمستخدم فتمنع بقيّةَ مجموعتها.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
     "id": "thm01b-no-lowering",
     "file": "extensions/mihrab-welcome/accent-color.js",
     "old": "for (let bad = failing(); bad.length; bad = failing()) {",
@@ -1430,6 +1490,16 @@
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
   {
+    "id": "thm01b-raise-last",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "  for (const k of LAYER_KEYS) {\n    while (A[k] < top[k]) {",
+    "new": "  for (const k of LAYER_KEYS.slice(0, 6)) {\n    while (A[k] < top[k]) {",
+    "expect": "dark #1B143D: تغيّرت الطبقات",
+    "why": "[THM-01b] الرفعُ يتخطّى آخرَ طبقة: تبقى نتائجُ البحث مخفَّفةً بلا حاجة.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
     "id": "thm01b-raise-order-reversed",
     "file": "extensions/mihrab-welcome/accent-color.js",
     "old": "  for (const k of LAYER_KEYS) {\n    while (A[k] < top[k]) {",
@@ -1442,18 +1512,18 @@
   {
     "id": "thm01b-recover-any-rgb",
     "file": "extensions/mihrab-welcome/accent-color.js",
-    "old": "    for (const k of LAYER_KEYS) if (b[k] === L[k]) o[k] = b[k];",
-    "new": "    LAYER_KEYS.forEach((k, i) => { if (typeof b[k] === \"string\" && b[k].slice(0, 7) === THEMES[t].layers[i].slice(0, 7)) o[k] = b[k]; });",
+    "old": "    const whole = LAYER_GROUPS.filter((g) => g.every((k) => (LAYER_KEYS.includes(k) ? b[k] === L[k] : !(k in b))));",
+    "new": "    const whole = LAYER_GROUPS.filter((g) => g.every((k) => (LAYER_KEYS.includes(k) ? typeof b[k] === \"string\" && b[k].slice(0, 7) === L[k].slice(0, 7) : !(k in b))));",
     "expect": "طبقةٌ عدّلها المستخدمُ عُرفت لنا",
-    "why": "[THM-01b] طبقةٌ بلون السمة رفع المستخدمُ شفافيّتَها تُعَدّ لنا ببصمة اللون وحده فتُمحى.",
+    "why": "[THM-01b] طبقةٌ بلون السمة غيّر المستخدمُ شفافيّتَها تُعَدّ لنا ببصمة اللون وحده فتُمحى.",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
   {
     "id": "thm01b-recover-any-value",
     "file": "extensions/mihrab-welcome/accent-color.js",
-    "old": "    for (const k of LAYER_KEYS) if (b[k] === L[k]) o[k] = b[k];",
-    "new": "    for (const k of LAYER_KEYS) if (typeof b[k] === \"string\") o[k] = b[k];",
+    "old": "    const whole = LAYER_GROUPS.filter((g) => g.every((k) => (LAYER_KEYS.includes(k) ? b[k] === L[k] : !(k in b))));",
+    "new": "    const whole = LAYER_GROUPS.filter((g) => g.every((k) => (LAYER_KEYS.includes(k) ? typeof b[k] === \"string\" : !(k in b))));",
     "expect": "طبقةٌ بلونٍ آخر عُرفت لنا",
     "why": "[THM-01b] طبقةٌ بلونٍ كتبه المستخدمُ تُعَدّ لنا فتُمحى.",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
@@ -1462,7 +1532,7 @@
   {
     "id": "thm01b-recover-no-layers",
     "file": "extensions/mihrab-welcome/accent-color.js",
-    "old": "    for (const k of LAYER_KEYS) if (b[k] === L[k]) o[k] = b[k];\n",
+    "old": "    for (const g of whole) for (const k of g) if (k in b) o[k] = b[k];\n",
     "new": "",
     "expect": "بقي شيءٌ بعد الإرجاع",
     "why": "[THM-01b] حالةٌ ضاعت: الطبقاتُ لا تُعرَف لنا فتعلق للأبد.",
@@ -1470,10 +1540,20 @@
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
   {
+    "id": "thm01b-recover-per-layer",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "    for (const g of whole) for (const k of g) if (k in b) o[k] = b[k];",
+    "new": "    for (const k of LAYER_KEYS) if (b[k] === L[k]) o[k] = b[k];",
+    "expect": "حالةٌ ضاعت: عُرفت طبقتُه لنا",
+    "why": "[THM-01b] حالةٌ ضاعت: طبقةٌ وحدَها بقيمتنا تُعَدّ لنا ولو كانت مجموعتُها ناقصة — فطبقةٌ كتبها المستخدمُ بقيمة السمة تُمحى.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
     "id": "thm01b-recover-terminal-without-bg",
     "file": "extensions/mihrab-welcome/accent-color.js",
-    "old": "if (o[\"terminal.background\"] && b[TERMINAL_SELECTION] === L[\"editor.selectionBackground\"])",
-    "new": "if (b[TERMINAL_SELECTION] === L[\"editor.selectionBackground\"])",
+    "old": "if (o[\"terminal.background\"] && whole.includes(LAYER_GROUPS[0]) && b[TERMINAL_SELECTION]",
+    "new": "if (whole.includes(LAYER_GROUPS[0]) && b[TERMINAL_SELECTION]",
     "expect": "تحديدُ طرفيّةٍ ليست لنا عُرف لنا",
     "why": "[THM-01b] تحديدُ طرفيّةٍ خلفيّتُها للمستخدم يُعَدّ لنا.",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
@@ -1550,12 +1630,22 @@
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
   {
+    "id": "thm01b-tie-break",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "shown(x) > shown(m)",
+    "new": "shown(x) >= shown(m)",
+    "expect": "dark #080866: تغيّرت الطبقات",
+    "why": "[THM-01b] كسرُ التعادل بين طبقتين متساويتين ظهورًا يتغيّر بلا قرار: طبقاتُ نسخةٍ سابقةٍ تُحسَب للمستخدم إن ضاعت الحالة.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
     "id": "thm01b-top-follower-ignored",
     "file": "extensions/mihrab-welcome/accent-color.js",
     "old": "      if (mine(k)) continue;\n",
     "new": "      if (users(k) || (top(k) && !EDITOR_FOLLOWERS.includes(k))) continue;\n",
     "expect": "كُتبت طرفيّةٌ فوق ما كتبه المستخدمُ أعلى الملفّ",
-    "why": "[THM-01b] تابعٌ للمحرّر (الطرفيّةُ أو التبويبُ أو السطرُ الحاليّ) كتبه المستخدمُ أعلى الملفّ يُكتب فوقه: منعُه انتقل من editorBlocked إلى mine في الدمج (مراجعةُ الاختبارات).",
+    "why": "[THM-01b] تابعٌ للمحرّر (الطرفيّةُ أو التبويبُ أو السطرُ الحاليّ) كتبه المستخدمُ أعلى الملفّ يُكتب فوقه: يمنعه mine في الدمج وحدَه بعد حذف السطر المكرَّر في editorBlocked (مراجعةُ الاختبارات).",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
@@ -1565,7 +1655,7 @@
     "old": "      if (mine(k)) continue;\n",
     "new": "      if (users(k) || (top(k) && (!EDITOR_FOLLOWERS.includes(k) || k === \"terminal.background\"))) continue;\n",
     "expect": "كُتب tab.activeBackground فوق ما كتبه المستخدمُ أعلى الملفّ",
-    "why": "[THM-01b] التبويبُ والسطرُ الحاليّ في أعلى الملفّ تغلبهما كتلةُ السمة؛ الطرفيّةُ وحدها محميّة. يحلّ محلَّ مصاب 9b الذي كان على سطر ‏editorBlocked المحذوف، بعد أن صار الدمجُ (‏mine) يتخطّى كلَّ ما كتبه المستخدم (مراجعةُ الاختبارات).",
+    "why": "[THM-01b] التبويبُ والسطرُ الحاليّ في أعلى الملفّ تغلبهما كتلةُ السمة؛ الطرفيّةُ وحدها محميّة. يحلّ محلَّ مصاب 9b الذي كان على سطر ‏editorBlocked المحذوف، فالدمجُ (‏mine) هو الذي يتخطّى ما كتبه المستخدم (مراجعةُ الاختبارات).",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
@@ -1576,6 +1666,26 @@
     "new": "      if (users(k) || (top(k) && k !== \"terminal.selectionBackground\")) continue;\n",
     "expect": "كُتب تحديدُ الطرفيّة فوق ما كتبه المستخدمُ أعلى الملفّ",
     "why": "[THM-01b] تحديدُ الطرفيّة الذي كتبه المستخدمُ أعلى الملفّ تغلبه كتلةُ السمة بلوننا.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01b-ts-group-users-only",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "LAYER_GROUPS[0].some(mine))) return true;",
+    "new": "LAYER_GROUPS[0].some(users))) return true;",
+    "expect": "ومجموعتُه للسمة أعلى الملفّ",
+    "why": "[THM-01b] مفتاحٌ من مجموعة التحديد كتبه المستخدمُ أعلى الملفّ لا يمنع تحديدَ الطرفيّة: يُكتب بلوننا والتحديدُ في المحرّر بلون السمة.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01b-users-by-value",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "    const users = (k) => k in b0 && (LAYER_KEYS.includes(k) || k === TERMINAL_SELECTION || b0[k] !== keys[k]);",
+    "new": "    const users = (k) => k in b0 && b0[k] !== keys[k];",
+    "expect": "عُدّت طبقتُه لنا",
+    "why": "[THM-01b] طبقةٌ كتبها المستخدمُ بيده بقيمة السمة، والطبقةُ المحسوبةُ بالقيمة نفسِها: تُعَدّ لنا، فتُكتب مجموعتُها والأداةُ تقول إنّها تُركت، ثمّ تُمحى مع إعادة اللون.",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
