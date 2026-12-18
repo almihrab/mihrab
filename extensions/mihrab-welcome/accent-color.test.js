@@ -847,9 +847,26 @@ test("[THM-01b] حالةٌ محفوظةٌ لا تعرف طبقاتِنا (مزا
   for (const k of [...A.LAYER_KEYS, A.TERMINAL_SELECTION]) {
     assert.strictEqual(on.result[D][k], next[D][k], `${k}: بقي على المحرّر القديم`);
   }
-  // وطبقةٌ واحدةٌ بقيمتنا لا تُكمل المجموعة: تبقى له.
-  const one = A.mergeCustomizations({ [D]: { [sel]: next[D][sel] } }, {}, next);
+  // وتحديدُ طرفيّةٍ بلونٍ آخر كتبه هو، والمجموعةُ بقيمتنا: يبقى له بلونه (مراجعةُ الاختبارات).
+  const tsFile = { ...file, [D]: { ...file[D], [A.TERMINAL_SELECTION]: "#FF000040" } };
+  const tsOn = A.mergeCustomizations(tsFile, {}, old);
+  assert.strictEqual(tsOn.result[D][A.TERMINAL_SELECTION], "#FF000040", "كُتب فوق تحديد الطرفيّة الذي كتبه");
+  assert.ok(!(A.TERMINAL_SELECTION in tsOn.owned[D]), "تحديدُ الطرفيّة بلونه عُدّ لنا");
+  // وطبقةٌ واحدةٌ بقيمتنا لا تُكمل المجموعة: تبقى له — ومعها بصمةُ محرّرنا، فلا يحرسها شرطُ البصمة وحده.
+  const stamp = Object.fromEntries(["editor.background", "tab.activeBackground", "editor.lineHighlightBackground"].map((k) => [k, next[D][k]]));
+  const one = A.mergeCustomizations({ [D]: { ...stamp, [sel]: next[D][sel] } }, {}, next);
   assert.ok(!(sel in (one.owned[D] || {})), "طبقةٌ وحدها بقيمتنا عُدّت لنا");
+});
+
+test("[THM-01b] لا تبنّيَ بلا بصمة محرّرنا: مفتاحُ البحث الوحيد ثبّته المستخدمُ بقيمة السمة يبقى له", () => {
+  const D = "[محراب الداكنة]", fm = "editor.findMatchHighlightBackground", t = A.THEMES.dark;
+  const v = t.layers[A.LAYER_KEYS.indexOf(fm)];
+  assert.strictEqual(A.layersFor(A.fitEditor("#283040", t), t)[fm], v, "المحرّرُ لم يعد يكتب قيمةَ السمة: اختر غيرَه");
+  // مجموعةُ البحث فيها طبقةٌ واحدةٌ نكتبها: مفتاحُه وحده يُكملها، فبلا البصمة كان يُعَدّ لنا ويُمحى (مراجعةُ الشيفرة).
+  const cur = { [D]: { [fm]: v } };
+  const on = A.mergeCustomizations(cur, {}, A.desiredBlocks("teal", "", undefined, "#283040"));
+  assert.ok(!(fm in (on.owned[D] || {})), "مفتاحُ البحث الذي ثبّته عُدّ لنا");
+  assert.deepStrictEqual(A.mergeCustomizations(on.result, on.owned, A.desiredBlocks("teal", "")).result, cur, "مُحي مفتاحُ البحث الذي ثبّته");
 });
 
 test("[THM-01b] ما تقوله الأداة: المجموعةُ التي تُركت وسببُها، والتوابعُ التي كتبها المستخدم، ولا شيءَ والمحرّرُ ممنوع", () => {

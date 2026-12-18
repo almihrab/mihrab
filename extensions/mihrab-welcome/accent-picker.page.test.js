@@ -371,9 +371,10 @@ const NOLEFT = { sel: [], find: [], keys: [] };
 const list = (ks) => ks.map((x) => "\u200e" + x + "\u200e").join("، ");
 const selLeft = (ks, term = true) => P.COPY.edSelLeft.replace("{where}", "").replace("{term}", term ? P.COPY.edSelTerm : "").replace("{keys}", list(ks));
 const findLeft = (ks) => P.COPY.edFindLeft.replace("{where}", "").replace("{keys}", list(ks));
-// جملةُ الطرفيّة: الخلفيّةُ وتحديدُها، أو الخلفيّةُ وحدها (‏both=false) حين لا يتبع تحديدُها بهذا الحذف.
-const termLeft = (kind, both = true) => P.COPY[kind].replace("{where}", "")
-  .replace("{what}", both ? P.COPY.edTermBoth : P.COPY.edTermBg).replace("{follow}", both ? P.COPY.edTermFollowBoth : P.COPY.edTermFollowBg);
+// جملةُ الطرفيّة: الخلفيّةُ وتحديدُها (‏"both")، أو بشرط حذف ما كتبه من التحديد أيضًا (‏"sel")، أو الخلفيّةُ وحدها (‏"bg").
+const TERM_MODE = { both: ["edTermBoth", "edTermFollowBoth"], sel: ["edTermBg", "edTermFollowSel"], bg: ["edTermBg", "edTermFollowBg"] };
+const termLeft = (kind, mode = "both") => P.COPY[kind].replace("{where}", "")
+  .replace("{what}", P.COPY[TERM_MODE[mode][0]]).replace("{follow}", P.COPY[TERM_MODE[mode][1]]);
 const ED0 = (o = {}) => ({ dark: "", light: "", from: { dark: "", light: "" }, themeEditor: TE, fit: { dark: "", light: "" }, blocked: { dark: "", light: "" }, themeOff: false, ...o });
 
 test("[9b] الصفحة: الانتقالُ إلى المحرّر لا يكتب، ويُخفي الجاهزةَ والمظهر، والأدواتُ تضبط محرّرَ السمة — ولونُ التطبيق محفوظ", () => {
@@ -595,13 +596,14 @@ test("[THM-01b] الصفحة: ما يتبع المحرّرَ في السمة ا�
   const exact = P.COPY.edExact + " ";
   assert.strictEqual(p.$("note").textContent, exact + P.COPY.edFollowFind.replace("{where}", "") + " "
     + selLeft(["editor.selectionBackground"]), "التحديدُ متروكٌ وقيل يتبع");
-  // المجموعتان متروكتان: لا «يتبعه» أصلًا، والسببان بكلّ ما كتبه منهما؛ وتحديدُ الطرفيّة مع التحديد (حذفُ نصّها وحده لا
-  // يجعله يتبع، فجملتُها تقول خلفيّتَها وحدها — مراجعتا التجربة والشيفرة)، ثمّ التوابعُ الأخرى بجملة الكثرة.
+  // المجموعتان متروكتان: لا «يتبعه» أصلًا، والسببان بكلّ ما كتبه منهما؛ وتحديدُ الطرفيّة تقوله جملتُها بشرطَيه (حذفُ نصّها
+  // وحذفُ ما كتبه من التحديد معًا — لا جملةَ تعِد به بأحدهما — مراجعتا التجربة والشيفرة)، ثمّ التوابعُ الأخرى بجملة الكثرة.
   blocked(p, { dark: { sel: ["editor.wordHighlightBackground", "editor.selectionBackground"], find: ["editor.findMatchBorder"], keys: ["tab.activeBackground", "editor.lineHighlightBackground", "terminal.foreground"] }, light: NOLEFT });
-  assert.strictEqual(p.$("note").textContent, exact + selLeft(["editor.wordHighlightBackground", "editor.selectionBackground"]) + " "
+  assert.strictEqual(p.$("note").textContent, exact + selLeft(["editor.wordHighlightBackground", "editor.selectionBackground"], false) + " "
     + findLeft(["editor.findMatchBorder"]) + " "
-    + termLeft("edTermLeft", false) + " "
-    + P.COPY.edLeftMany.replace("{where}", "").replace("{keys}", "\u200etab.activeBackground\u200e، \u200eeditor.lineHighlightBackground\u200e"), "لم يتجدّد مع الملفّ");
+    + termLeft("edTermLeft", "sel") + " "
+    + P.COPY.edLeftMany.replace("{where}", "").replace("{keys}", "\u200etab.activeBackground\u200e، \u200eeditor.lineHighlightBackground\u200e"),
+  "لم يتجدّد مع الملفّ، أو قيل تحديدُ الطرفيّة بغير شرطَيه");
   // ونصُّ الطرفيّة وحدَه: جملةُ الطرفيّة لا قائمةُ التوابع — ليس تابعًا، يمنع خلفيّتَها وتحديدَها (مراجعتا التجربة والشيفرة).
   blocked(p, { dark: { sel: [], find: [], keys: ["terminal.foreground"] }, light: NOLEFT });
   assert.strictEqual(p.$("note").textContent, exact + P.COPY.edFollow.replace("{where}", "") + " " + termLeft("edTermLeft"),
@@ -609,8 +611,12 @@ test("[THM-01b] الصفحة: ما يتبع المحرّرَ في السمة ا�
   // ومعه خلفيّتُها: جملةٌ تقول النصَّ والخلفيّة معًا (حذفُ أحدهما وحده لا يكفي — مراجعةُ التجربة)، فلا يُعادان في القائمة
   // (مراجعتا التجربة والشيفرة). وتحديدُها كتبه هو: في القائمة، والجملةُ تقول الخلفيّةَ وحدها.
   blocked(p, { dark: { sel: [], find: [], keys: ["tab.activeBackground", "editor.lineHighlightBackground", "terminal.background", "terminal.selectionBackground", "terminal.foreground"] }, light: NOLEFT });
-  assert.strictEqual(p.$("note").textContent, exact + P.COPY.edFollow.replace("{where}", "") + " " + termLeft("edTermBothLeft", false) + " "
-    + P.COPY.edLeftMany.replace("{where}", "").replace("{keys}", list(["tab.activeBackground", "editor.lineHighlightBackground", "terminal.selectionBackground"])), "مفاتيحُ الطرفيّة قيلت مرّتين");
+  assert.strictEqual(p.$("note").textContent, exact + P.COPY.edFollow.replace("{where}", "") + " " + termLeft("edTermBothLeft", "bg") + " "
+    + P.COPY.edLeftMany.replace("{where}", "").replace("{keys}", list(["tab.activeBackground", "editor.lineHighlightBackground", "terminal.selectionBackground"])),
+    "مفاتيحُ الطرفيّة قيلت مرّتين، أو تحديدٌ كتبه قيل يتبع أو لم يُقَل");
+  // ونصُّها وخلفيّتُها بلا مجموعةٍ متروكة ولا تحديدٍ كتبه: الجملةُ الكاملة، يتبعانه بحذفهما (مراجعةُ الاختبارات).
+  blocked(p, { dark: { sel: [], find: [], keys: ["terminal.background", "terminal.foreground"] }, light: NOLEFT });
+  assert.strictEqual(p.$("note").textContent, exact + P.COPY.edFollow.replace("{where}", "") + " " + termLeft("edTermBothLeft"), "نصُّها وخلفيّتُها بلا تحديدِها");
   // وخلفيّتُها وحدَها: جملتُها، وتحديدُها معها.
   blocked(p, { dark: { sel: [], find: [], keys: ["terminal.background"] }, light: NOLEFT });
   assert.strictEqual(p.$("note").textContent, exact + P.COPY.edFollow.replace("{where}", "") + " " + termLeft("edTermBgLeft"),
@@ -620,10 +626,10 @@ test("[THM-01b] الصفحة: ما يتبع المحرّرَ في السمة ا�
   assert.strictEqual(p.$("note").textContent, exact + P.COPY.edFollowSel.replace("{where}", "") + " "
     + findLeft(["editor.findMatchBackground"]) + " "
     + P.COPY.edLeft1.replace("{where}", "").replace("{key}", "terminal.selectionBackground"), "مفتاحٌ واحد");
-  // ومع مجموعة تحديدٍ متروكة: تحديدُ الطرفيّة مع التحديد مرّةً واحدة، وجملتُها تقول الخلفيّةَ وحدها (مراجعةُ الاختبارات).
+  // وخلفيّتُها مع مجموعة تحديدٍ متروكة: تحديدُ الطرفيّة مرّةً واحدة، في جملتها بشرطَيه (مراجعتا الاختبارات والتجربة).
   blocked(p, { dark: { sel: ["editor.selectionBackground"], find: [], keys: ["terminal.background"] }, light: NOLEFT });
-  assert.strictEqual(p.$("note").textContent, exact + P.COPY.edFollowFind.replace("{where}", "") + " " + selLeft(["editor.selectionBackground"]) + " "
-    + termLeft("edTermBgLeft", false), "تحديدُ الطرفيّة قيل مرّتين أو وُعد به بحذف الخلفيّة");
+  assert.strictEqual(p.$("note").textContent, exact + P.COPY.edFollowFind.replace("{where}", "") + " " + selLeft(["editor.selectionBackground"], false) + " "
+    + termLeft("edTermBgLeft", "sel"), "تحديدُ الطرفيّة قيل مرّتين أو وُعد به بحذف الخلفيّة");
   // وتحديدُ الطرفيّة كتبه هو مع مجموعةٍ متروكة: في القائمة لا في جملة التحديد.
   blocked(p, { dark: { sel: ["editor.selectionBackground"], find: [], keys: ["terminal.selectionBackground"] }, light: NOLEFT });
   assert.strictEqual(p.$("note").textContent, exact + P.COPY.edFollowFind.replace("{where}", "") + " " + selLeft(["editor.selectionBackground"], false) + " "
