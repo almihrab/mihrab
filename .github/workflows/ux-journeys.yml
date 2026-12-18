@@ -23,9 +23,12 @@ jobs:
       matrix:
         include:
           - { target: win-x64-setup, os: windows-2025, artifact: mihrab-x64-Windows, file: "*-win-x64-setup.exe" }
+          - { target: win-x64-zip, os: windows-2025, artifact: mihrab-x64-Windows, file: "*-win-x64-zip.zip" }
           - { target: mac-arm64, os: macos-15, artifact: mihrab-arm64-macOS, file: "*-mac-arm64.zip" }
           - { target: mac-x64, os: macos-15-intel, artifact: mihrab-x64-macOS, file: "*-mac-x64.zip" }
           - { target: linux-x64-deb, os: ubuntu-24.04, artifact: mihrab-x64-Linux, file: "*-linux-x64-deb.deb" }
+          # ‏22.04 كعدّاء البناء: ‏24.04 يمنع ‏apparmor فيه صندوقَ كروميوم لمن فكّ الأرشيفَ بلا جذر.
+          - { target: linux-x64-tar, os: ubuntu-22.04, artifact: mihrab-x64-Linux, file: "*-linux-x64-tar.tar.gz" }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     defaults:

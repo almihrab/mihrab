@@ -6,7 +6,7 @@ import { release } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { flagOrExit } from "./harness.mjs";
-import { desktop } from "./desktop.mjs";
+import { desktop, UNZIPPED } from "./desktop.mjs";
 import { createJournal, verdict } from "./journal.mjs";
 import { LIMITS } from "./limits.mjs";
 import r01 from "./r01-install.mjs";
@@ -17,9 +17,11 @@ import m9 from "./m9-interaction.mjs";
 const JOURNEYS = { r01, r02, r06, m9 };
 const TARGETS = {
   "win-x64-setup": { os: "win", installed: "C:\\Users\\uxuser\\AppData\\Local\\Programs\\Mihrab\\Mihrab.exe" },
+  "win-x64-zip": { os: "win", installed: `${UNZIPPED.win}\\Mihrab.exe` },
   "mac-arm64": { os: "mac", installed: "/Applications/محراب.app" },
   "mac-x64": { os: "mac", installed: "/Applications/محراب.app" },
   "linux-x64-deb": { os: "linux", installed: "/usr/bin/mihrab" },
+  "linux-x64-tar": { os: "linux", installed: `${UNZIPPED.linux}/mihrab` },
 };
 
 const argv = process.argv.slice(2);
@@ -54,7 +56,7 @@ for (const id of ids) {
   console.log(`\n═══ ${id}`);
   await j.journey(id, async step => {
     if (id !== "r01" && !existsSync(installed)) return step("installed", { goal: "أن تجد محرابًا مثبَّتًا", expect: "ثبّتته r01" }, () => { throw new Error(`لا تطبيقَ في ${installed}`); });
-    await JOURNEYS[id](step, { desktop, installer, installed });
+    await JOURNEYS[id](step, { desktop, installer, installed, target });
   });
   desktop.app = null;
   try { await desktop.cleanup(); } catch (e) { await j.journey(`${id}-cleanup`, () => { throw e; }); }
