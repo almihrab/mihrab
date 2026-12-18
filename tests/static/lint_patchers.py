@@ -10506,8 +10506,10 @@ def _placement_problems(registered, declared):
     """مشكلاتُ موضع الفحص بتصريحه: ‏`{اسم: (الوحدة، السطر)}` و`{اسم: (موضوع، مراجع، نمط)}` ⇒ [سطر].
 
     في وحدات `lint_checks/` كلُّ فحصٍ يصرّح بما يحرسه، فيجده `--where` ويقول فشلُه أيَّ ملفٍّ يُفتَح:
-    - خارج `rules/`: ‏`subject=` — الملفُّ الذي يُصلَح. وموضعُ الفحص مرآتُه عُرفًا، لا يُقاس هنا
-      (حارسُه مؤجَّل)؛
+    - خارج `rules/`: ‏`subject=` — الملفُّ الذي يُصلَح، والفحصُ يسكن مرآتَه: مجلّدُ وحدته ما يقترحه `_where_home`
+      للموضوع (وتحت مجلّد بياناتٍ أو مجلّدٍ ليس اسمُه معرِّفًا: المجلّدُ الأعلى)، وتحت `FILE_MIRRORED` اسمُها
+      اسمُ ملفّه أيضًا. وموضوعٌ داخل `lint_checks/` نفسِها يحمرّ هنا (لا يرفضه غيرُ هذا)؛ وموضوعٌ آخرُ لا يجد له
+      ‏`_where_home` موضعًا (غيرُ موجود، ملتبس) يقوله `_declaration_problems` وحارسُ البنية، فلا يُكرَّر؛
     - في `rules/`: ‏`pattern=` — القاعدةُ شرطٌ على كلّ ما يطابقه، فلا مرآةَ لها؛ والنمطُ لا يسكن غيرَها.
     ونقطةُ الدخول (‏lint_patchers.py) خارجُ هذا حتى تُنقل فحوصُها إلى وحدات. ومراجعُ بلا موضوعٍ ولا نمط يقولها
     `_declaration_problems` أيضًا: هناك التصريحُ ناقص، وهنا الفحصُ بلا ملفٍّ يُفتح."""
@@ -10527,13 +10529,40 @@ def _placement_problems(registered, declared):
         elif not rule and not subject:
             why = ("لا يصرّح بالملفّ الذي يحرسه — أضِف subject=\"<الملفّ الذي يُصلَح>\" وreads=[…] لما يقرؤه مرجعًا؛ "
                    f"وإن كان شرطًا على ملفّاتٍ كثيرة فقاعدةٌ في tests/static/lint_checks/{RULES}/ بـpattern=")
+        elif not rule and (why := _mirror_problem(mod, subject)):
+            pass
         else:
             continue
         probs.append(f"{at}  «{name}»: {why}")
     return probs
 
 
-@check("كلُّ فحصٍ في وحدات lint_checks يصرّح بما يحرسه: subject= خارج rules/، وpattern= في rules/ وحدَها [TST-04]")
+LINT_CHECKS = "tests/static/lint_checks/"
+# ‏ما يُكتب بعد «انقل الفحصَ إلى …»: الفحصُ ومُصاباتُه ينتقلان معًا، وإلّا احمرّ فحصُ تطابق الحارس في خطوةٍ ثانية.
+_MOVE_MUTANTS = ("، ومُصاباتِه معه (‏guard وguardFile بالوحدة الجديدة، ثمّ `python tests/meta/mutants_spec.py --fix`)؛ "
+                 "أو صرّح بالملفّ الذي يُصلَح حقًّا")
+
+
+def _mirror_problem(mod, subject):
+    """وحدةُ الفحص `mod` (‏`lint_checks.a.b`) وموضوعُه ⇒ سببُ أنّها ليست في مرآته، أو None. انظر `_placement_problems`."""
+    if subject.startswith(LINT_CHECKS):
+        return (f"subject=«{subject}» داخل {LINT_CHECKS} نفسِها — الفحصُ يحرس ملفًّا في المستودع لا وحدةَ فحوص: "
+                "صرّح بالملفّ الذي يُصلَح، وما يقرؤه من الوحدات مرجعٌ في reads=")
+    home, _why, _real = _where_home(subject)
+    if home is None:
+        return None
+    actual = LINT_CHECKS + mod.removeprefix("lint_checks.").replace(".", "/") + ".py"
+    want, have = home.rsplit("/", 1)[0], actual.rsplit("/", 1)[0]   # ‏مجلّدُ كلٍّ، لا صعودٌ في المستودع
+    if want != have:
+        target = home if "<" not in home else f"{home} (ضع اسمَ الميزة مكانَ <الميزة>)"
+        return (f"يحرس subject=«{subject}» ومرآتُه {want}/ لا {have}/ — انقل الفحصَ إلى {target}، أو إلى وحدةٍ "
+                f"قائمةٍ هناك (‏`--where \"{subject}\"` يسردها)" + _MOVE_MUTANTS)
+    if have.removeprefix(LINT_CHECKS) in FILE_MIRRORED and home != actual:
+        return f"يحرس subject=«{subject}» وتحت {have}/ تُسمّى الوحدةُ باسم ملفّها: انقل الفحصَ إلى {home}" + _MOVE_MUTANTS
+    return None
+
+
+@check("كلُّ فحصٍ في وحدات lint_checks يصرّح بما يحرسه ويسكن مرآتَه: subject= خارج rules/، وpattern= في rules/ وحدَها [TST-04]")
 def _checks_declared():
     probs = _placement_problems(_framework._REGISTERED_AT, _framework._DECLARED)
     assert not probs, "فحوصٌ بلا تصريحٍ أو في غير موضعه:\n    " + "\n    ".join(probs)

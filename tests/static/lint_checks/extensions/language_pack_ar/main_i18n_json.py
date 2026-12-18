@@ -7,6 +7,10 @@
 Marketplace» تُرجم «تصفح سوق Microsoft» وليس في الإنجليزيّة اسمٌ. فوصفٌ يقول للمستخدم إلى أين يتّصل محرابٌ يجب أن
 يكون صادقًا، والفحصُ يقيس النصَّ وما يدّعيه معًا: كلُّ وصفٍ يسمّي مصدرَه الحقيقيّ، والمصدرُ نفسُه ما زال كذلك في
 هويّة المنتج.
+
+سكنت `language_pack_ar/translations/` حتى TST-04 6و-1: ‏`translations/` مجلّدُ بياناتٍ لا يُعكَس، ففحصُه في المجلّد
+الأعلى. تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json` (ثانية)،
+و`--where main.i18n.json` يسردها.
 """
 import json
 import os
