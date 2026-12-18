@@ -8,8 +8,7 @@
 و`build.patch_npm_online_info` لفحص المرقِّع). يكتشفها L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json` (ثانية)،
 و`--where extensions/mihrab-shell/package.json` يسردها.
-وتستورد `_net` من network.py كما يفعل online_settings.py، فيقترن بها `--changed`؛ ونقلُه إلى مساعدٍ مؤجَّلٌ حتى تنتقل
-فحوصُ network.json إلى مرآتها.
+وتستورد `_net` من المساعد _network.py كما تفعل مرآةُ network.json، فلا تقترن بها في `--changed`.
 """
 import copy
 import json
@@ -19,7 +18,7 @@ import re
 from lint_checks._css import _strip_css_comments
 from lint_checks._framework import M, ROOT, _read, check
 from lint_checks._metrics import _upstream_round
-from lint_checks.network import _net
+from lint_checks._network import _net
 
 
 @check("إبراز يونيكود [AR-04]: إطفاء nonBasicASCII للنصوص العربيّة — مقصورًا على اللغة لا عالميًّا",

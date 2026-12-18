@@ -7516,7 +7516,7 @@ _URL_RENDERED = {
     ),
     # ‏[NET-02] ملفُّ الاتّصالات لا يُشحَن: يصيّر رموزَه كلُّ من يقرؤه قبل أن يعرض عنوانًا أو يقيسه.
     "network.json": (
-        ("tests/static/lint_checks/network.py", "N.shape_problems(N.load(), render=_urls_mod().render)"),
+        ("tests/static/lint_checks/network_json.py", "N.shape_problems(N.load(), render=_urls_mod().render)"),
     ),
     "extensions/language-pack-ar/translations/main.i18n.json": (
         ("build/build.sh", 'urls.py" render "$_I18N_MAIN" "$_I18N_MAIN"'),
@@ -10507,7 +10507,7 @@ def _placement_problems(registered, declared):
 
     في وحدات `lint_checks/` كلُّ فحصٍ يصرّح بما يحرسه، فيجده `--where` ويقول فشلُه أيَّ ملفٍّ يُفتَح:
     - خارج `rules/`: ‏`subject=` — الملفُّ الذي يُصلَح. وموضعُ الفحص مرآتُه عُرفًا، لا يُقاس هنا: وحداتٌ قائمةٌ
-      (‏css_layer، network…) تصرّح بموضوعٍ ليست في مرآته حتى تُنقل؛
+      (‏css_layer، manifest…) تصرّح بموضوعٍ ليست في مرآته حتى تُنقل؛
     - في `rules/`: ‏`pattern=` — القاعدةُ شرطٌ على كلّ ما يطابقه، فلا مرآةَ لها؛ والنمطُ لا يسكن غيرَها.
     ونقطةُ الدخول (‏lint_patchers.py) خارجُ هذا حتى تُنقل فحوصُها إلى وحدات. ومراجعُ بلا موضوعٍ ولا نمط يقولها
     `_declaration_problems` أيضًا: هناك التصريحُ ناقص، وهنا الفحصُ بلا ملفٍّ يُفتح."""

@@ -1,17 +1,16 @@
 # -*- coding: utf-8 -*-
-"""إعداداتُ المنبع التي تتّصل [NET-SETTINGS]: كلُّ إعدادٍ موسومٍ usesOnlineServices في المنبع محسوبٌ مرّةً واحدة: إمّا
-اتّصالٌ في network.json يسمّيه (‏source.setting أو off.setting)، وإمّا سطرٌ في `_ACCOUNTED` أدناه بسببه.
+"""فحوصُ ‏`network.json`، ملفِّ اتّصالات محراب الشبكيّة [NET-02، NET-SETTINGS]: سليمُ الشكل، وكلُّ مفتاح عنوانٍ نكتبه في
+product-overrides وكلُّ ملفِّ امتدادٍ يتّصل بالشبكة مصنَّفٌ فيه مرّةً واحدة وأصلُ كلِّ عنوانٍ من أصول اتّصاله، وكلُّ إعدادٍ
+موسومٍ usesOnlineServices في المنبع يذكره أو يذكر سببَه `_ACCOUNTED` أدناه.
 
-لماذا: صفحةُ الخصوصيّة تقول ما يتّصل به محراب من network.json. والمنبعُ يضيف إعداداتٍ تتّصل كلَّ شهر؛ فإعدادٌ
-جديدٌ لا يُسأل عنه يجعل ما نقوله ناقصًا ولا يحمرّ شيء. وما لا يتّصل في محراب (خدمتُه بلا عنوانٍ في product.json، أو هو
-معدِّلٌ لاتّصالٍ آخر) لا يُعرض على المستخدم: سببُه هنا للمراجِع وحده، لا في network.json.
+لماذا: صفحةُ الخصوصيّة (‏`/privacy/`) تقول للمستخدم ما يتّصل به محراب وكيف يوقفه من هذا الملفّ، وستقوله صفحةُ المثبِّت.
+فعنوانٌ جديدٌ في product.json، أو `fetch` جديدٌ في امتداد، يدخل بلا سطرٍ هنا يجعل ما نقوله ناقصًا ولا يحمرّ شيء. وما يرثه
+البناءُ من المنبع ولا نكتبه لا يراه L0: يحرسه L2 على product.json المشحون بالقاعدة نفسِها (‏`build/lib/network.py`).
 
-يقرأ ثلاثة: شجرةَ VSCodium لكلّ نظامٍ من اللقطة (‏tests/apply/snapshot) — ما يُبنى لا VS Code النقيّ، فـVSCodium يضيف
-إعداداتٍ موسومة (‏extensions.excludeUnsafes مثلًا) — ويقيس فيها افتراضَ ما يوقف اتّصالًا؛ وجردَ الوسم في اللقطة
-(‏online_tags.json، يكتبه refresh_snapshot): ملفٌّ جديدٌ يحمله ليس في الجدولين يحمرّ هنا في CI؛ وما تُدخله رُقَعُنا
-(‏patches/core). وL1 بمنبعٍ محضَّر يقيس أنّ الجردَ حديث. وما لا يحمل الوسمَ أصلًا، أو يُدخله سطرُ sed أو مرقِّعٌ في build/،
-لا يراه هذا: يراه اختبارُ الشبكة الحيّ (‏tests/runtime/network.live.mjs، على ويندوز) إن وقع في سيناريوهاته إلى أصلٍ
-غيرِ مذكورٍ لصنفٍ مسموح.
+مرآةُ network.json في الجذر [TST-04]: الفحوصُ الثلاثةُ الأولى من network.py، وحسابُ إعدادات المنبع من online_settings.py،
+فحُذفت الوحدتان. و`_net` في المساعد _network.py، تستورده هذه الوحدةُ ومرآةُ القشرة (‏DEF-01 وNPM-01). يكتشفها L0
+(‏`_discover`) بلا سطرِ استيراد. تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module network_json`
+(بضعُ ثوانٍ)، و`--where network.json` يسردها.
 """
 import glob
 import importlib.util as _ilu
@@ -20,9 +19,118 @@ import os
 import re
 import sys
 
-from lint_checks._framework import M, ROOT, check
-from lint_checks.network import _net
+from lint_checks._framework import M, ROOT, _read, _urls_mod, check
+from lint_checks._network import _net
 
+# ‏product.json وكلُّ تجاوزٍ لمنصّة مكتبيّة (‏product.win32.json اليوم): ملفٌّ جديدٌ يُقرأ دون أن يُذكَر هنا. وتجاوزُ
+# نسخة الويب (‏product.web*.json) خارجَه: network.json لنسخة المكتب وحدها.
+OVERRIDES = tuple(sorted(os.path.relpath(p, ROOT).replace(os.sep, "/")
+                         for p in glob.glob(os.path.join(ROOT, "product-overrides", "product*.json"))
+                         if not os.path.basename(p).startswith("product.web")))
+# ما يُبنى أو يُنزَّل في مجلّد امتداد (‏dist، out، node_modules) أو اختباراتُه (‏test): ليس شيفرةً تُشحن.
+_NOT_SOURCE = {"node_modules", "dist", "out", "test"}
+_SCRIPT_EXT = (".js", ".mjs", ".cjs", ".ts")
+# جدولُ `_is_source`: ما يُفحص وما يُتخطّى — يحمرّ L0 إن صار التخطّي أوسعَ أو أضيق.
+SOURCE_SAMPLES = (
+    ("extensions/a/x.js", True),
+    ("extensions/a/lib/x.mjs", True),
+    ("extensions/a/x.cjs", True),
+    ("extensions/a/x.ts", True),
+    ("extensions/out/x.js", True),
+    ("extensions/a/x.json", False),
+    ("extensions/a/x.d.ts", False),
+    ("extensions/a/x.test.js", False),
+    ("extensions/a/x.test.ts", False),
+    ("extensions/a/dist/web/x.js", False),
+    ("extensions/a/out/x.js", False),
+    ("extensions/a/test/x.js", False),
+    ("extensions/a/node_modules/p/x.js", False),
+)
+
+
+def _is_source(rel):
+    """شيفرةُ امتدادٍ تُشحن: ملفُّ نصٍّ برمجيٍّ لا تعريفُ أنواعٍ ولا اختبار، وليس في مجلّد بناءٍ أو اختبار."""
+    name = rel.rsplit("/", 1)[-1]
+    if not name.endswith(_SCRIPT_EXT) or name.endswith(".d.ts") or ".test." in name:
+        return False
+    return not (_NOT_SOURCE & set(rel.split("/")[2:-1]))
+
+
+@check("اتّصالاتُ الشبكة: ‏network.json سليمُ الشكل، ولكلّ اتّصالٍ لا يطلبه المستخدم طريقةُ إيقاف [NET-02]",
+       subject="network.json", reads=["urls.json", "build/lib/network.py"])
+def _network_shape():
+    N = _net()
+    problems = N.shape_problems(N.load(), render=_urls_mod().render)
+    assert not problems, "network.json: " + " · ".join(problems)
+
+
+@check("اتّصالاتُ الشبكة: كلُّ مفتاح عنوانٍ في product-overrides مصنَّفٌ في network.json مرّةً واحدة، "
+       "وأصلُه من أصول اتّصاله [NET-02]",
+       subject="network.json", reads=["product-overrides", "urls.json", "build/lib/network.py"])
+def _network_product_keys():
+    N = _net()
+    data = N.load()
+    keys = {}
+    for rel in OVERRIDES:
+        with open(os.path.join(ROOT, *rel.split("/")), encoding="utf-8") as f:
+            keys.update(N.url_keys(json.load(f)))
+    assert keys, "لا مفاتيحَ عناوين في product-overrides — الحارسُ يقيس الهواء"
+    problems, hits = N.classify(keys, data, include_inherited=False)
+    inherited = {(tag, p) for tag, ps, inh in N.entries(data) if inh for p in ps}
+    stale = ["%s ⇐ %s" % k for k, n in hits.items() if n == 0 and k not in inherited]
+    if stale:
+        problems.append("أنماطٌ لا يطابقها مفتاحٌ في product-overrides (حُذف المفتاح أو تغيّر اسمُه؛ "
+                        "أو هو موروثٌ فعلِّمه inherited، داخلَ source في الاتّصال): " + "، ".join(stale))
+    render = _urls_mod().render
+    problems += N.origin_problems({k: render(v) for k, v in keys.items()}, data, render=render)
+    assert not problems, " · ".join(problems)
+
+
+def _extension_scripts():
+    for p in sorted(glob.glob(os.path.join(ROOT, "extensions", "**", "*"), recursive=True)):
+        rel = os.path.relpath(p, ROOT).replace(os.sep, "/")
+        if _is_source(rel) and os.path.isfile(p):
+            yield rel
+
+
+# ‏يقرأ شيفرةَ الامتدادات كلَّها ولا يصرّح بمجلّدها: ‏`--where extensions/<امتداد>` يدلّ على فحوص ذلك الامتداد
+# وحدها، وهذا الفحصُ يجده اسمُه (‏`--where network`).
+@check("اتّصالاتُ الشبكة: كلُّ ملفِّ امتدادٍ يتّصل بالشبكة مصنَّفٌ في network.json [NET-02]",
+       subject="network.json", reads=["build/lib/network.py"])
+def _network_extensions():
+    N = _net()
+    wrong = [s for s, want in N.NET_CALL_SAMPLES if bool(N.NET_CALL.search(s)) != want]
+    assert not wrong, "نمطُ نداء الشبكة (‏NET_CALL) يخالف جدولَه (‏NET_CALL_SAMPLES): " + " · ".join(wrong)
+    wrong = [r for r, want in SOURCE_SAMPLES if _is_source(r) != want]
+    assert not wrong, "تخطّي ملفّات الامتدادات (‏_is_source) يخالف جدولَه (‏SOURCE_SAMPLES): " + " · ".join(wrong)
+    listed = N.extension_sources(N.load())
+    dup = sorted({r for r in listed if listed.count(r) > 1})
+    assert not dup, "ملفُّ امتدادٍ مذكورٌ في أكثرَ من اتّصال: " + "، ".join(dup)
+    calling = [rel for rel in _extension_scripts() if N.NET_CALL.search(_read(os.path.join(ROOT, rel)))]
+    assert calling, "لا ملفَّ امتدادٍ يتّصل بالشبكة — نمطُ النداء (‏NET_CALL) لم يعد يرى fetch، فالحارسُ يقيس الهواء"
+    missing = [r for r in calling if r not in listed]
+    assert not missing, ("ملفّاتُ امتدادٍ تتّصل بالشبكة ولا يذكرها network.json (‏source.extension): "
+                         + "، ".join(missing))
+    for rel in listed:
+        path = os.path.join(ROOT, *rel.split("/"))
+        assert os.path.isfile(path), "network.json يذكر ملفَّ امتدادٍ غيرَ موجود: %s" % rel
+        assert N.NET_CALL.search(_read(path)), "network.json يذكر %s مصدرَ اتّصال، ولا نداءَ شبكةٍ فيه" % rel
+
+
+# ── إعداداتُ المنبع التي تتّصل [NET-SETTINGS] (من online_settings.py)
+# كلُّ إعدادٍ موسومٍ usesOnlineServices في المنبع محسوبٌ مرّةً واحدة: إمّا اتّصالٌ في network.json يسمّيه
+# (‏source.setting أو off.setting)، وإمّا سطرٌ في `_ACCOUNTED` أدناه بسببه.
+#
+# لماذا: صفحةُ الخصوصيّة تقول ما يتّصل به محراب من network.json. والمنبعُ يضيف إعداداتٍ تتّصل كلَّ شهر؛ فإعدادٌ
+# جديدٌ لا يُسأل عنه يجعل ما نقوله ناقصًا ولا يحمرّ شيء. وما لا يتّصل في محراب (خدمتُه بلا عنوانٍ في product.json، أو هو
+# معدِّلٌ لاتّصالٍ آخر) لا يُعرض على المستخدم: سببُه هنا للمراجِع وحده، لا في network.json.
+#
+# يقرأ ثلاثة: شجرةَ VSCodium لكلّ نظامٍ من اللقطة (‏tests/apply/snapshot) — ما يُبنى لا VS Code النقيّ، فـVSCodium يضيف
+# إعداداتٍ موسومة (‏extensions.excludeUnsafes مثلًا) — ويقيس فيها افتراضَ ما يوقف اتّصالًا؛ وجردَ الوسم في اللقطة
+# (‏online_tags.json، يكتبه refresh_snapshot): ملفٌّ جديدٌ يحمله ليس في الجدولين يحمرّ هنا في CI؛ وما تُدخله رُقَعُنا
+# (‏patches/core). وL1 بمنبعٍ محضَّر يقيس أنّ الجردَ حديث. وما لا يحمل الوسمَ أصلًا، أو يُدخله سطرُ sed أو مرقِّعٌ في build/،
+# لا يراه هذا: يراه اختبارُ الشبكة الحيّ (‏tests/runtime/network.live.mjs، على ويندوز) إن وقع في سيناريوهاته إلى أصلٍ
+# غيرِ مذكورٍ لصنفٍ مسموح.
 TAG = "usesOnlineServices"
 _SNAP = os.path.join(ROOT, "tests", "apply", "snapshot")
 
@@ -255,7 +363,7 @@ def _online_errors(texts, table, net, accounted):
 @check("اتّصالاتُ الشبكة: كلُّ إعدادٍ موسومٍ usesOnlineServices في المنبع يذكره network.json أو سببٌ مكتوب [NET-SETTINGS]",
        subject="network.json",
        reads=["patches/manifest.py", "tests/apply/snapshot", "patches/core", "tests/apply/vscodium_tree.py",
-              "tests/static/lint_checks/network.py", "build/lib/network.py", "extensions/mihrab-shell/package.json",
+              "tests/static/lint_checks/_network.py", "build/lib/network.py", "extensions/mihrab-shell/package.json",
               "upstream.json", "build/build.sh"])
 def _online_settings_accounted():
     _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True
