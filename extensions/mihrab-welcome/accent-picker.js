@@ -98,17 +98,23 @@ const COPY = {
   // ‏[THM-01b] مع محرّرٍ مخصَّصٍ يُطبَّق في السمة المختارة: ما يتبعه من المجموعتين، وما تُرك منهما لأنّ المستخدمَ كتب مفتاحًا
   // منها (تُترك المجموعةُ كلُّها — مراجعةُ التجربة)، وما كتبه من التوابع الأخرى. و‏{where} اسمُ السمة في الجملة الأولى حين
   // يُطبَّق محرّرٌ مخصَّصٌ في الأخرى أيضًا.
-  edFollow: "ويتبعه{where} التحديدُ وتظليلُ الكلمة ونتائجُ البحث فتبقى ظاهرةً فوقه والكودُ تحتها مقروءًا.",
-  edFollowSel: "ويتبعه{where} التحديدُ وتظليلُ الكلمة فيبقيان ظاهرَين فوقه والكودُ تحتهما مقروءًا.",
-  edFollowFind: "وتتبعه{where} نتائجُ البحث فتبقى ظاهرةً فوقه والكودُ تحتها مقروءًا.",
-  edSelLeft: "ويبقى{where} التحديدُ وتظليلُ الكلمة على ألوان السمة لأنّك كتبتَ ‎{key}‎ بنفسك، فقد يخفيان فوق لونك؛ احذفه وما كتبتَ معه من ألوانهما ليتبعاه.",
-  edFindLeft: "وتبقى{where} نتائجُ البحث على ألوان السمة لأنّك كتبتَ ‎{key}‎ بنفسك، فقد تخفى فوق لونك؛ احذفه وما كتبتَ معه من ألوانها لتتبعه.",
-  // ‏terminal.foreground ليس تابعًا: يمنع خلفيّةَ الطرفيّة وتحديدَها أن يتبعا (مراجعتا التجربة والشيفرة).
-  edTermLeft: "ولا تتبعه{where} خلفيّةُ الطرفيّة وتحديدُها لأنّك كتبتَ ‎terminal.foreground‎ بنفسك.",
-  // ‏terminal.background كتبه المستخدمُ وحدَه: تحديدُ الطرفيّة لا يتبع أيضًا (يُرسم فوق خلفيّةٍ لم تُقَس عليها الطبقات).
-  edTermBgLeft: "وتُركت{where} خلفيّةُ الطرفيّة ‎terminal.background‎ كما كتبتَها بنفسك، فلا يتبعه تحديدُها أيضًا.",
-  edLeft1: "وتُرك{where} ‎{key}‎ كما كتبتَه بنفسك، فلا يتبع لونَ المحرّر.",
-  edLeftMany: "وتُركت{where} هذه كما كتبتَها بنفسك فلا تتبع لونَ المحرّر: {keys}.",
+  edFollow: "ويتبعه{where} التحديدُ وتظليلُ الكلمة ونتائجُ البحث، بشفافيّةٍ تُبقيها ظاهرةً والكودَ تحتها مقروءًا.",
+  edFollowSel: "ويتبعه{where} التحديدُ وتظليلُ الكلمة، بشفافيّةٍ تُبقيهما ظاهرَين والكودَ تحتهما مقروءًا.",
+  edFollowFind: "وتتبعه{where} نتائجُ البحث، بشفافيّةٍ تُبقيها ظاهرةً والكودَ تحتها مقروءًا.",
+  // ما كتبه بلونه يظهر بلونه، وما لم يكتبه من المجموعة يبقى على السمة — لا «تبقى المجموعةُ على السمة» ولونُه أمامه
+  // (مراجعةُ التجربة). و‏{keys} كلُّ ما كتبه منها (‏editorLeft). و‏{term} تحديدُ الطرفيّة: لا يُكتب ومجموعةُ التحديد للسمة،
+  // ويُقال هنا إن لم تقله جملةُ الطرفيّة ولم يكتبه هو.
+  edSelLeft: "ولا يتبعه{where} التحديدُ وتظليلُ الكلمة{term}، فما لم تكتبه منها يبقى على ألوان السمة وقد لا يظهر جيّدًا فوق لونك؛ احذف ما كتبتَه منها بنفسك في ‎workbench.colorCustomizations‎ ليتبعه: {keys}.",
+  edSelTerm: " وتحديدُ الطرفيّة",
+  edFindLeft: "ولا تتبعه{where} نتائجُ البحث، فما لم تكتبه منها يبقى على ألوان السمة وقد لا يظهر جيّدًا فوق لونك؛ احذف ما كتبتَه منها بنفسك في ‎workbench.colorCustomizations‎ لتتبعه: {keys}.",
+  // ‏terminal.foreground ليس تابعًا: يمنع خلفيّةَ الطرفيّة وتحديدَها أن يتبعا (مراجعتا التجربة والشيفرة). ومعه خلفيّتُها: يُقالان
+  // معًا، فحذفُ أحدهما وحده لا يجعلهما يتبعان (مراجعةُ التجربة).
+  edTermLeft: "ولا تتبعه{where} خلفيّةُ الطرفيّة وتحديدُها: كتبتَ لونَ نصّها ‎terminal.foreground‎ بنفسك، فاحذفه ليتبعاه.",
+  edTermBothLeft: "ولا تتبعه{where} خلفيّةُ الطرفيّة وتحديدُها: كتبتَ بنفسك لونَ نصّها ‎terminal.foreground‎ وخلفيّتَها ‎terminal.background‎، فاحذفهما ليتبعاه.",
+  // ‏terminal.background وحدَه: تحديدُ الطرفيّة لا يتبع أيضًا (يُرسم فوق خلفيّةٍ لم تُقَس عليها الطبقات).
+  edTermBgLeft: "ولا يتبعه{where} تحديدُ الطرفيّة ولا خلفيّتُها: كتبتَ خلفيّتَها ‎terminal.background‎ بنفسك، فاحذفها ليتبعاه.",
+  edLeft1: "ويبقى{where} ‎{key}‎ كما كتبتَه بنفسك فلا يتبعه.",
+  edLeftMany: "ويبقى{where} ما كتبتَه بنفسك كما هو فلا يتبعه: {keys}.",
   inTheme: " في {theme}",
   edBlocked: "لا يُطبَّق لونُ المحرّر في {theme}: كتبتَ ‎{key}‎ بنفسك في ‎workbench.colorCustomizations‎ — احذفه ليعمل.",
   bothThemes: "السمتين",
@@ -527,23 +533,26 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
     say(COPY.edAdjusted.replace('{where}', where) + tail);
   }
   // الملاحظةُ حيّةٌ لقارئ الشاشة: تُكتب حين يتغيّر نصُّها وحده — لا مع كلّ ردٍّ أثناء السحب (مراجعةُ التجربة).
-  // ‏[THM-01b] جملُ السمة ‏t: ما يتبع (من المجموعتين ما لم يُترك)، ثمّ ما تُرك منهما بسببه، ثمّ الطرفيّةُ إن كتب نصَّها، ثمّ التوابعُ الأخرى.
+  // ‏[THM-01b] جملُ السمة ‏t: ما يتبع (من المجموعتين ما لم يُترك)، ثمّ ما تُرك منهما بسببه، ثمّ الطرفيّةُ إن كتب نصَّها أو
+  // خلفيّتَها، ثمّ التوابعُ الأخرى.
   function edTail(t, named) {
-    const L = (ED0.left && ED0.left[t]) || {}, sel = L.sel || '', find = L.find || '';
+    const L = (ED0.left && ED0.left[t]) || {}, sel = L.sel || [], find = L.find || [];
     // ‏[THM-01b] جملةُ الطرفيّة تقول خلفيّتَها وتحديدَها، فلا يُعادان في القائمة (مراجعتا التجربة والشيفرة).
-    const all = L.keys || [], term = all.includes('terminal.foreground'), termBg = !term && all.includes('terminal.background');
+    const all = L.keys || [], term = all.includes('terminal.foreground'), termBg = all.includes('terminal.background');
     const TERM = ['terminal.foreground', 'terminal.background', 'terminal.selectionBackground'];
     const keys = term || termBg ? all.filter((k) => !TERM.includes(k)) : all;
+    const list = (ks) => ks.map((x) => '\u200e' + x + '\u200e').join('، ');
     const out = [];
-    if (!sel && !find) out.push(COPY.edFollow);
-    else if (!sel) out.push(COPY.edFollowSel);
-    else if (!find) out.push(COPY.edFollowFind);
-    if (sel) out.push(COPY.edSelLeft.replace('{key}', sel));
-    if (find) out.push(COPY.edFindLeft.replace('{key}', find));
-    if (term) out.push(COPY.edTermLeft);
-    if (termBg) out.push(COPY.edTermBgLeft);
-    if (keys.length) out.push(keys.length === 1 ? COPY.edLeft1.replace('{key}', keys[0])
-      : COPY.edLeftMany.replace('{keys}', keys.map((x) => '\u200e' + x + '\u200e').join('، ')));
+    if (!sel.length && !find.length) out.push(COPY.edFollow);
+    else if (!sel.length) out.push(COPY.edFollowSel);
+    else if (!find.length) out.push(COPY.edFollowFind);
+    const termSaid = term || termBg || all.includes('terminal.selectionBackground');
+    if (sel.length) out.push(COPY.edSelLeft.replace('{term}', termSaid ? '' : COPY.edSelTerm).replace('{keys}', list(sel)));
+    if (find.length) out.push(COPY.edFindLeft.replace('{keys}', list(find)));
+    if (term && termBg) out.push(COPY.edTermBothLeft);
+    else if (term) out.push(COPY.edTermLeft);
+    else if (termBg) out.push(COPY.edTermBgLeft);
+    if (keys.length) out.push(keys.length === 1 ? COPY.edLeft1.replace('{key}', keys[0]) : COPY.edLeftMany.replace('{keys}', list(keys)));
     const where = named ? COPY.inTheme.replace('{theme}', t === 'dark' ? COPY.themeDark : COPY.themeLight) : '';
     return out.map((x, i) => x.replace('{where}', i ? '' : where)).join(' ');
   }

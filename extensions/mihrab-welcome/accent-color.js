@@ -713,11 +713,14 @@ function recoverOwned(current, customHex, look = DEFAULT_LOOK) {
     const o = (owned[block] = owned[block] || {});
     for (const k of ["editor.background", "tab.activeBackground", "editor.lineHighlightBackground"]) o[k] = b[k];
     if (b["terminal.background"] === e) o["terminal.background"] = e;
-    // ‏[THM-01b] والطبقاتُ بما نكتبه لهذا المحرّر حرفًا (‏layersFor حتميّةٌ فيه): طبقةٌ رفع المستخدمُ شفافيّتَها بيده، أو أصلحها
+    // ‏[THM-01b] والطبقاتُ بما نكتبه لهذا المحرّر حرفًا (‏layersFor حتميّةٌ فيه): طبقةٌ غيّر المستخدمُ شفافيّتَها بيده، أو كتبها
     // بلون السمة قبل هذه الأداة، تبقى له (مراجعةُ الشيفرة). وتحديدُ الطرفيّة تحديدُ المحرّر، مع طرفيّتنا وحدها.
+    // وبالمجموعة كاملةً: الدمجُ يكتب طبقاتِ المجموعة كلَّها أو لا شيءَ منها، فمجموعةٌ ناقصةٌ أو فيها مفتاحٌ لا نكتبه ليست لنا —
+    // وطبقتُنا تساوي قيمةَ السمة كثيرًا، فطبقةٌ واحدةٌ كتبها بيده بقيمة السمة كانت تُعَدّ لنا فتُمحى (مراجعةُ الشيفرة).
     const L = layersFor(e, THEMES[t]);
-    for (const k of LAYER_KEYS) if (b[k] === L[k]) o[k] = b[k];
-    if (o["terminal.background"] && b[TERMINAL_SELECTION] === L["editor.selectionBackground"]) o[TERMINAL_SELECTION] = b[TERMINAL_SELECTION];
+    const whole = LAYER_GROUPS.filter((g) => g.every((k) => (LAYER_KEYS.includes(k) ? b[k] === L[k] : !(k in b))));
+    for (const g of whole) for (const k of g) if (k in b) o[k] = b[k];
+    if (o["terminal.background"] && whole.includes(LAYER_GROUPS[0]) && b[TERMINAL_SELECTION] === L["editor.selectionBackground"]) o[TERMINAL_SELECTION] = b[TERMINAL_SELECTION];
   }
   return owned;
 }
@@ -785,7 +788,7 @@ const LAYER_PAINTS = [...LAYER_KEYS.map((k) => [k]), ...LAYER_ON_LINE.map((k) =>
     .reduce((acc, tok) => acc.flatMap((s) => STACK_KEYS[tok].map((k) => [...s, k])), [[]])
     .map((keys) => ({ keys, margin: TIGHT_STACKS.includes(id) ? TIGHT_MARGIN : LAYER_MARGIN }))));
 // والطرفيّةُ تحديدُها لونُ تحديد المحرّر في السمة — يُكتب معه ما دامت خلفيّةُ الطرفيّة ونصُّها لم يكتبهما المستخدم،
-// ولا يُكتب إن تُركت مجموعةُ التحديد للسمة. وليس من المجموعة: من كتب تحديدَ الطرفيّة وحدَه لا يُترك له تحديدُ المحرّر (مراجعةُ الشيفرة).
+// ولا يُكتب إن تُركت مجموعةُ التحديد للسمة. وليس من المجموعة: من كتب تحديدَ الطرفيّة وحدَه لا تُترك مجموعةُ تحديد المحرّر للسمة، بل تتبع (مراجعةُ الشيفرة).
 const TERMINAL_SELECTION = "terminal.selectionBackground";
 // ‏[THM-01b] إن كتب المستخدمُ مفتاحًا من مجموعةٍ تُترك المجموعةُ كلُّها للسمة: تظليلُ كلمةٍ بشفافيّتنا فوق تحديدٍ بلونه لم يُقَس
 // على لونه (‏selection+word)، ونتيجةٌ أخرى بشفافيّتنا يُختبر بيانُها عن النتيجة الحاليّة التي في السمة (فإن غيّرها لم يبقَ
@@ -809,8 +812,8 @@ const layersMemo = new WeakMap();
  * فتظهر كما تظهر هناك. ثمّ ما دام تراكبٌ (‏LAYER_PAINTS) أضعفُ ألوان الكود فيه دون حدّه — ما هو عليه في التراكب نفسِه في السمة
  * ناقصَ هامشه (‎0.1‎، و‎0.05‎ لـ‏TIGHT_STACKS) — يُخفَّف بايتًا أظهرُ طبقات التراكبات الفاشلة نسبةً إلى ظهورها في السمة: فيتوزّع
  * التخفيفُ على طبقات التراكب ولا تدفعه طبقةٌ وحدها. ولا تنزل طبقةٌ عن ‎01‎: يقف التخفيفُ حين لا يبقى في التراكبات الفاشلة طبقةٌ
- * فوقها، فيبقى ما عَلِق منها دون حدّه (محرّرٌ بلون الكود). ثمّ تُرفع كلُّ طبقةٍ خُفّفت، بترتيب ‏LAYER_KEYS، ما بقيت التراكباتُ التي هي فيها فوق حدودها. والسطرُ الحاليُّ
- * ‏lineHighlightOf(editor) أرضيّةٌ لا تُخفَّف. لمحرّر السمة طبقاتُها هي. ‏`{ key: #RRGGBBAA }`.
+ * فوقها، فيبقى ما عَلِق منها دون حدّه (محرّرٌ بلون الكود). ثمّ تُرفع كلُّ طبقةٍ خُفّفت، بترتيب ‏LAYER_KEYS، ما بقيت
+ * التراكباتُ التي هي فيها فوق حدودها. والسطرُ الحاليُّ ‏lineHighlightOf(editor) أرضيّةٌ لا تُخفَّف. لمحرّر السمة طبقاتُها هي. ‏`{ key: #RRGGBBAA }`.
  *
  * ‏recoverOwned يعرف طبقاتِنا بهذا الناتج حرفًا: تغييرُ الخوارزميّة أو ‏THEMES.layers أو ألوانِ الكود يجعل الطبقاتِ التي كتبتها
  * نسخةٌ سابقةٌ تُحسَب للمستخدم فلا تُمحى، إن ضاعت الحالةُ المحفوظة (مزامنةُ إعدادات) — كـ‏lineHighlightOf اليوم (مراجعةُ الشيفرة).
@@ -869,8 +872,8 @@ function editorBlocked(k, users, top) {
   // يقول لا [9b]. والخلفيّةُ تمنع توابعَها معها؛ والتابعُ نفسُه يمنعه الدمجُ قبل هنا (‏mine في mergeCustomizations).
   if ((k === "editor.background" || follower) && top("editor.background")) return true;
   if (follower && users("editor.background")) return true;
-  // وتحديدُ الطرفيّة لا يُكتب فوق طرفيّةٍ خلفيّتُها للمستخدم (قِيس على خلفيّتنا)، ولا إن تُركت مجموعةُ التحديد للسمة: فيكون
-  // بلوننا والتحديدُ في المحرّر بلونها.
+  // وتحديدُ الطرفيّة لا يُكتب فوق طرفيّةٍ خلفيّتُها للمستخدم (قِيس على خلفيّتنا)، ولا إن تُركت مجموعةُ التحديد للسمة: وإلّا
+  // كان بلوننا والتحديدُ في المحرّر بلونها.
   if (k === TERMINAL_SELECTION && (mine("terminal.background") || LAYER_GROUPS[0].some(mine))) return true;
   return (k === "terminal.background" || k === TERMINAL_SELECTION) && mine("terminal.foreground");
 }
@@ -907,7 +910,12 @@ function mergeCustomizations(current, owned, desired) {
   for (const [block, keys] of Object.entries(desired)) {
     if (block in result && (!result[block] || typeof result[block] !== "object" || Array.isArray(result[block]))) continue;
     const b = result[block] || (result[block] = {});
-    const users = (k) => k in b && b[k] !== keys[k]; // للمستخدم — لا ندهسه
+    // للمستخدم — لا ندهسه. ‏[THM-01b] والطبقاتُ وتحديدُ الطرفيّة له بوجودها لا بقيمتها: ما نكتبه منها حُذف قبل هنا (‏owned)،
+    // وكثيرًا ما تساوي طبقتُنا قيمةَ السمة، فكان مفتاحٌ كتبه بيده بقيمة السمة يُعَدّ لنا — يُكتب فوقه ما تقول الأداةُ إنّه
+    // تُرك، ثمّ يُحذف مع إعادة اللون (مراجعةُ الشيفرة).
+    // ويُسأل عن الكتلة قبل الكتابة: ما نكتبه في هذه الحلقة ليس له.
+    const b0 = { ...b };
+    const users = (k) => k in b0 && (LAYER_KEYS.includes(k) || k === TERMINAL_SELECTION || b0[k] !== keys[k]);
     const top = (k) => userTop(result, k); // ما كتبه المستخدمُ أعلى الملفّ لكلّ السمات
     // ‏[AC-09] وما كتبه أعلى الملفّ له كذلك: كتلةُ السمة تغلبه، فكان لونُنا يُخفي لونَه في سِمتَي محراب وحدهما (ومع
     // الفيروزيّ يظهر لأنّا لا نكتب شيئًا) — والزوجُ والتوهّجُ معه كما في كتلة السمة (مراجعةُ التجربة).
@@ -1000,15 +1008,15 @@ function editorBlocker(current, owned, t) {
  * التوابع الأخرى. لا شيءَ حين يمنع المحرّرَ كلَّه شيءٌ (‏editorBlocker): لأنّ للمنع جملتَه في الأداة (‏edBlocked).
  */
 function editorLeft(current, owned, t) {
-  const none = { sel: "", find: "", keys: [] };
+  const none = { sel: [], find: [], keys: [] };
   if (editorBlocker(current, owned, t)) return none;
   const { result } = mergeCustomizations(current, owned, {});
   const raw = result[`[${THEMES[t].label}]`];
   const b = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
   const mine = (k) => k in b || userTop(result, k);
-  // المجموعتان تُقالان بالمجموعة (يُترك منها ما لم يكتبه أيضًا) وبأوّلِ مفتاحٍ كتبه منها سببًا؛ والتوابعُ الأخرى بمفاتيحها.
-  // ونصُّ الطرفيّة منها: يمنع خلفيّتَها وتحديدَها.
-  const [sel, find] = LAYER_GROUPS.map((g) => g.find(mine) || "");
+  // المجموعتان تُقالان بالمجموعة (يُترك منها ما لم يكتبه أيضًا) وبكلِّ ما كتبه منها: يحذفها كلَّها لتتبع، لا واحدًا ثمّ
+  // يرى التاليَ (مراجعةُ التجربة). والتوابعُ الأخرى بمفاتيحها، ونصُّ الطرفيّة منها: يمنع خلفيّتَها وتحديدَها.
+  const [sel, find] = LAYER_GROUPS.map((g) => g.filter(mine));
   const keys = [...EDITOR_FOLLOWERS, TERMINAL_SELECTION, "terminal.foreground"].filter(mine);
   return { sel, find, keys };
 }
@@ -1410,6 +1418,7 @@ module.exports = {
   pickCustom,
   FIT_MEMO_MAX,
   fitMemoSize: () => fitMemo.size,
+  layersMemoSize: (theme) => (layersMemo.get(theme) || new Map()).size,
   CHOOSE_CMD,
   SECTION,
   ACCENT_KEY,

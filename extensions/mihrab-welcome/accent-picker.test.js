@@ -666,9 +666,9 @@ test("[THM-01b] البداية: ما كتبه المستخدمُ من توابع
     "workbench.colorCustomizations": { "[محراب الداكنة]": { "editor.selectionBackground": "#FF000040" } } });
   void A.pickCustom(h.vscode, undefined, { state: fakeState() }, "editor");
   await h.opened();
-  assert.deepStrictEqual(startFull(h.panel().webview.html).editor.left.dark, { sel: "editor.selectionBackground", find: "", keys: [] },
+  assert.deepStrictEqual(startFull(h.panel().webview.html).editor.left.dark, { sel: ["editor.selectionBackground"], find: [], keys: [] },
     "ما كتبه المستخدمُ لم يُقَل حتّى يتغيّر الملفّ");
-  assert.deepStrictEqual(startFull(h.panel().webview.html).editor.left.light, { sel: "", find: "", keys: [] },
+  assert.deepStrictEqual(startFull(h.panel().webview.html).editor.left.light, { sel: [], find: [], keys: [] },
     "قيل عن الفاتحة ما كتبه في الداكنة");
   h.panel().dispose(); await tick();
 });
@@ -684,7 +684,7 @@ test("[9b] البداية: لونُ كلّ سمةٍ موحَّدًا ومن أي
   assert.deepStrictEqual(e.themeEditor, { dark: A.THEMES.dark.editor, light: A.THEMES.light.editor });
   assert.deepStrictEqual(e.fit, { dark: A.fitEditor("#202838", A.THEMES.dark), light: A.fitEditor("#101A2C", A.THEMES.light) });
   assert.deepStrictEqual(e.blocked, { dark: "", light: "editor.foreground" }, "الأداةُ تقول غيرَ ما يفعله الدمج");
-  assert.deepStrictEqual(e.left, { dark: { sel: "", find: "", keys: [] }, light: { sel: "", find: "", keys: [] } }, "[THM-01b] قيلت توابعُ لم يكتبها المستخدم");
+  assert.deepStrictEqual(e.left, { dark: { sel: [], find: [], keys: [] }, light: { sel: [], find: [], keys: [] } }, "[THM-01b] قيلت توابعُ لم يكتبها المستخدم");
   assert.strictEqual(e.themeOff, false);
   assert.ok(!("target" in startFull(h.panel().webview.html)), "تبدأ على المحرّر ولم يُطلب");
   h.panel().dispose(); await tick();
@@ -695,7 +695,7 @@ test("[9b] البداية: لونُ كلّ سمةٍ موحَّدًا ومن أي
   await g.opened();
   const s = startFull(g.panel().webview.html);
   assert.deepStrictEqual(s.editor.blocked, { dark: "editor.background", light: "editor.background" });
-  assert.deepStrictEqual(s.editor.left, { dark: { sel: "", find: "", keys: [] }, light: { sel: "", find: "", keys: [] } }, "[THM-01b] قيلت توابعُ محرّرٍ ممنوع");
+  assert.deepStrictEqual(s.editor.left, { dark: { sel: [], find: [], keys: [] }, light: { sel: [], find: [], keys: [] } }, "[THM-01b] قيلت توابعُ محرّرٍ ممنوع");
   assert.strictEqual(s.editor.themeOff, true);
   assert.strictEqual(s.target, "editor", "أمرُ المحرّر لا يبدأ عليه");
   g.panel().dispose(); await tick();

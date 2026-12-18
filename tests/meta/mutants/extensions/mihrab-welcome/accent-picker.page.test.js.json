@@ -782,7 +782,7 @@
   {
     "id": "thm01b-page-follow-when-left",
     "file": "extensions/mihrab-welcome/accent-picker.js",
-    "old": "    if (!sel && !find) out.push(COPY.edFollow);\n    else if (!sel) out.push(COPY.edFollowSel);\n    else if (!find) out.push(COPY.edFollowFind);",
+    "old": "    if (!sel.length && !find.length) out.push(COPY.edFollow);\n    else if (!sel.length) out.push(COPY.edFollowSel);\n    else if (!find.length) out.push(COPY.edFollowFind);",
     "new": "    out.push(COPY.edFollow);",
     "expect": "التحديدُ متروكٌ وقيل يتبع",
     "why": "[THM-01b] يُقال إنّ التحديدَ ونتائجَ البحث تتبع وقد تُركت للسمة.",
@@ -840,12 +840,32 @@
     "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
   },
   {
+    "id": "thm01b-page-sel-no-term",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": ".replace('{term}', termSaid ? '' : COPY.edSelTerm)",
+    "new": ".replace('{term}', '')",
+    "expect": "التحديدُ متروكٌ وقيل يتبع",
+    "why": "[THM-01b] مجموعةُ التحديد متروكة: لا يُقال إنّ تحديدَ الطرفيّة لا يتبع أيضًا.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
     "id": "thm01b-page-term-bg-silent",
     "file": "extensions/mihrab-welcome/accent-picker.js",
-    "old": "    if (termBg) out.push(COPY.edTermBgLeft);\n",
+    "old": "    else if (termBg) out.push(COPY.edTermBgLeft);\n",
     "new": "",
     "expect": "خلفيّةُ الطرفيّة وحدَها",
     "why": "[THM-01b] خلفيّةُ الطرفيّة كتبها المستخدمُ وحدَها: لا يُقال إنّ تحديدَها لا يتبع.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "thm01b-page-term-both-one",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "    if (term && termBg) out.push(COPY.edTermBothLeft);\n    else if (term)",
+    "new": "    if (false) out.push(COPY.edTermBothLeft);\n    else if (term)",
+    "expect": "مفاتيحُ الطرفيّة قيلت مرّتين",
+    "why": "[THM-01b] نصُّ الطرفيّة وخلفيّتُها مكتوبان: يُقال النصُّ وحده، فيحذفه المستخدمُ ولا يتبع شيء.",
     "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
   },
