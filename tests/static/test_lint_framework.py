@@ -1046,8 +1046,8 @@ def main():
                   and placed("lint_checks.rules.r", pattern="build/*.py", reads=["site"]) == ""
                   and placed("lint_patchers") == "" and placed("__main__") == ""))
     for what, args, needle in (
-            ("وحدةٌ بلا تصريح", ("lint_checks.css_layer",), "لا يصرّح بالملفّ الذي يحرسه"),
-            ("وحدةٌ بمراجعَ بلا موضوع", ("lint_checks.css_layer", None, ["build/a.py"]), "لا يصرّح بالملفّ الذي يحرسه"),
+            ("وحدةٌ بلا تصريح", ("lint_checks.zz",), "لا يصرّح بالملفّ الذي يحرسه"),
+            ("وحدةٌ بمراجعَ بلا موضوع", ("lint_checks.zz", None, ["build/a.py"]), "لا يصرّح بالملفّ الذي يحرسه"),
             ("نمطٌ خارج rules/", ("lint_checks.patches.manifest", None, (), "site/content/*.md"), "pattern= خارج tests/static/lint_checks/rules/"),
             ("قاعدةٌ بلا تصريح", ("lint_checks.rules.r",), "في tests/static/lint_checks/rules/ بلا pattern="),
             ("قاعدةٌ بموضوعٍ لا نمط", ("lint_checks.rules.r", "build/a.py"), "في tests/static/lint_checks/rules/ بلا pattern="),
