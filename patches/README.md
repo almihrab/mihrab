@@ -108,6 +108,7 @@ patches/
 │     │  patch_installer_arabic.py
 │     │  patch_ms_loopback.py            ← صفحةُ دخول Microsoft: قوسُ محراب واسمُه وموقعُه، بالعربيّة من اليمين
 │     │  patch_license.py               ← رخصةُ LICENSE في التطبيق وصفحةِ المثبِّت
+│     │  patch_installer_privacy.py     ← صفحةُ الخصوصيّة في المثبِّت من network.json: ما يتّصل وما يوقفه [INS-PRIV]
 │     │  patch_github_auth_halo.py       ← صفحةُ دخول GitHub: هالةُ الشعار بتيل القوس، وروابطُ سمة محراب، وتقليلُ الحركة
 │     │  patch_github_auth_page.py       ← صفحةُ دخول GitHub: نصُّها بالعربيّة من اليمين
 │     │  patch_aquarium_fish.py          ← سمكُ الحوض في نافذة الوكلاء: تيلُ القوس وذهبيُّ المؤشّر

@@ -5,6 +5,8 @@
 المنبع الموسومة usesOnlineServices [NET-SETTINGS]) وL2 (‏`tests/bundle/check_injected.py`: ‏product.json المشحون)،
 فقاعدةُ التصنيف واحدةٌ في الطبقتين. ويقرؤه كذلك حارسا افتراضات القشرة [DEF-01، NPM-01]
 (‏`tests/static/lint_checks/extensions/mihrab_shell/package_json.py`) عبر المساعد `_network.py`.
+ويُولَّد منه ما يقرؤه المستخدم: صفحةُ الخصوصيّة على الموقع (‏`site/sitegen/privacy.py`) [PRIV-PAGE]، وصفحتُها في مثبِّت ويندوز
+(‏`build/patch_installer_privacy.py`) [INS-PRIV]؛ وجملةُ الإيقاف فيهما واحدة (‏`off_text`).
 """
 import json
 import os
@@ -56,6 +58,16 @@ NET_CALL_SAMPLES = (
 def load(path=PATH):
     with open(path, encoding="utf-8") as f:
         return json.load(f)
+
+
+def off_text(off, code=str):
+    """ما يوقف الاتّصالَ جملةً يقرؤها المستخدم: صفحةُ الخصوصيّة على الموقع وصفحتُها في المثبِّت [INS-PRIV]، فلا
+    تختلف الصياغةُ بينهما. ‏`code` يلفّ اسمَ الإعداد وقيمتَه (الموقعُ يجعلهما شيفرة، والمثبِّتُ نصًّا خامًا)."""
+    if "setting" in off:
+        return "اضبط %s على %s في الإعدادات." % (code(off["setting"]), code(json.dumps(off["value"], ensure_ascii=False)))
+    if "answer" in off:
+        return "أجب «%s» حين يسألك." % off["answer"]
+    return off["action"]
 
 
 def url_keys(obj, prefix=""):

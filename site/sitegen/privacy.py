@@ -10,10 +10,10 @@
 (سيناريو solo: المفاتيحُ الأخرى مطفأة)؛ ولا تقول إنّ القائمةَ كلُّ ما يتّصل به محراب. وحدودُ القياس قسمٌ فيها.
 """
 import html
-import json
 import urllib.parse
 
 from .data import NETWORK, REPO, render_urls
+from .data import NETWORK_LIB as network
 from .templates import nav_html, page_shell, toc_html
 from .text import render_md
 
@@ -58,11 +58,7 @@ def _platforms(plats):
 
 
 def _off_md(off):
-    if "setting" in off:
-        return "اضبط `%s` على `%s` في الإعدادات." % (off["setting"], json.dumps(off["value"], ensure_ascii=False))
-    if "answer" in off:
-        return "أجب «%s» حين يسألك." % off["answer"]
-    return off["action"]
+    return network.off_text(off, code=lambda s: "`%s`" % s)
 
 
 def _connection_md(c):

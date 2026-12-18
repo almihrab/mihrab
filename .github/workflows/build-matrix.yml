@@ -118,6 +118,10 @@ jobs:
       - name: الرخصة
         run: python tests/static/test_license.py
 
+      # ‏[INS-PRIV] صفحةُ الخصوصيّة في المثبِّت: من network.json، ولكلّ اتّصالٍ ما يوقفه، والرفضُ لا يكتب شيئًا.
+      - name: صفحةُ الخصوصيّة في المثبِّت
+        run: python tests/static/test_installer_privacy.py
+
       # ‏[SIGN-02] بياناتُ المثبِّت (الملفِّ الذي سيُوقَّع): ‏ProductName اللاتينيّ وLegalCopyright في code.iss المرقَّع.
       - name: بياناتُ مثبِّت ويندوز
         run: python tests/static/test_installer_meta.py
@@ -234,6 +238,7 @@ jobs:
           python tests/static/test_org_name.py
           python tests/static/test_installer_arabic.py
           python tests/static/test_license.py
+          python tests/static/test_installer_privacy.py
           python tests/static/test_installer_meta.py
           python tests/static/test_thirdparty_bins.py
           python tests/static/test_welcome_announcements.py
@@ -420,6 +425,11 @@ jobs:
       # ماكرو `code.iss` المرقَّع بـISCC نفسِه ويُقرأ ناتجُ معالجه (ولولا هذه الخطوة لما صُرِّف الماكرو قبل وظيفة التغليف).
       - name: الرخصةُ على المنبع الحاضر
         run: python tests/static/test_license.py
+        env: { MIHRAB_REQUIRE_UPSTREAM: '1' }
+
+      # ‏[INS-PRIV] على ويندوز يصرّف ISCC نفسُه سطرَ InfoBeforeFile المرقَّع ويقرأ الصفحة.
+      - name: صفحةُ الخصوصيّة في المثبِّت على المنبع الحاضر
+        run: python tests/static/test_installer_privacy.py
         env: { MIHRAB_REQUIRE_UPSTREAM: '1' }
 
       # ‏[SIGN-02] على ويندوز يبني ISCC نفسُه مثبِّتًا صغيرًا بسطور الناشر المرقَّعة، وتُقرأ بياناتُه بقارئ ويندوز.
