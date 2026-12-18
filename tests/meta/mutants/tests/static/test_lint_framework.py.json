@@ -1600,6 +1600,26 @@
     "guard": "python tests/static/test_lint_framework.py"
   },
   {
+    "id": "tst04-mirror-dir-prefix",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    if want != have:\n",
+    "new": "    if not have.startswith(want):\n",
+    "expect": "❌ الموضعُ يحمرّ: مجلّدُ بياناتٍ معكوس",
+    "why": "[TST-04] مقارنةٌ بالبادئة: وحدةٌ أعمقُ من مرآتها (تحت مجلّد بياناتٍ لا يُعكَس) تمرّ."
+  },
+  {
+    "id": "tst04-mirror-dir-upward",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    if want != have:\n",
+    "new": "    if not want.startswith(have):\n",
+    "expect": "❌ الموضعُ يحمرّ: مجلّدٌ أعلى من المرآة",
+    "why": "[TST-04] مقارنةٌ بالبادئة المعكوسة: فحصُ build/build.sh في جذر lint_checks/ يمرّ."
+  },
+  {
     "id": "tst04-mirror-docstring-any-constant",
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
@@ -1820,6 +1840,16 @@
     "why": "‏`.gitignore` ⇒ `_gitignore.py`: مساعدٌ لا يُكتشَف، فـ`--where` يقترح موضعًا يرفضه الحارس."
   },
   {
+    "id": "tst04-mirror-name-everywhere",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    if have.removeprefix(LINT_CHECKS) in FILE_MIRRORED and home != actual:\n",
+    "new": "    if home != actual:\n",
+    "expect": "❌ الموضعُ في المرآة لا يحمرّ",
+    "why": "[TST-04] اسمُ الملفّ يُفرض خارج build/ أيضًا: وحدةٌ باسم الميزة (‏icon_theme) تحمرّ وهي في موضعها."
+  },
+  {
     "id": "tst04-mirror-name-not-identifier",
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
@@ -1828,6 +1858,16 @@
     "new": "            if False:",
     "expect": "❌ الشجرةُ تحمرّ: اسمُ مجلّدٍ بشرطة",
     "why": "مجلّدٌ بشرطة (‏mihrab-icons) لا يُستورَد بمسارٍ منقَّط، ولا يقول الحارسُ لماذا. [TST-04]"
+  },
+  {
+    "id": "tst04-mirror-name-off",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "in FILE_MIRRORED and home != actual:\n",
+    "new": "in FILE_MIRRORED and False:\n",
+    "expect": "❌ الموضعُ يحمرّ: اسمٌ غيرُ اسم الملفّ في build/",
+    "why": "[TST-04] اسمُ الوحدة في build/ لا يُقاس: فحصُ مُرقِّعٍ في وحدةٍ باسم مُرقِّعٍ آخر يمرّ."
   },
   {
     "id": "tst04-mirror-nested-core-exempt",
@@ -1858,6 +1898,16 @@
     "new": "                if False:",
     "expect": "❌ الشجرةُ تحمرّ: مجلّدٌ لا يقابله مجلّدٌ في المستودع",
     "why": "مجلّدٌ في lint_checks/ بلا مقابلٍ في المستودع: الشجرةُ تنجرف حين يُنقَل مجلّدٌ ولا يحمرّ شيء. [TST-04]"
+  },
+  {
+    "id": "tst04-mirror-off",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        elif not rule and (why := _mirror_problem(mod, subject)):\n",
+    "new": "        elif False:\n",
+    "expect": "❌ الموضعُ يحمرّ: مجلّدٌ غيرُ المرآة",
+    "why": "[TST-04] حارسُ الموضع لا يُنادى: فحصٌ في غير مرآة ملفّه يبقى أخضر، ولا يجده من يفتح المجلّدَ المقابل."
   },
   {
     "id": "tst04-mirror-parent-none",
@@ -1900,6 +1950,16 @@
     "why": "شجرةٌ في `repo_x/` تُعَدّ داخل `repo/` فيُطبَع مسارٌ يصعد بالنقاط. [TST-04]"
   },
   {
+    "id": "tst04-mirror-subject-inside-lint-checks",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    if subject.startswith(LINT_CHECKS):\n",
+    "new": "    if False:\n",
+    "expect": "❌ الموضعُ يحمرّ: موضوعٌ داخل lint_checks/ نفسِها",
+    "why": "[TST-04] فحصٌ يصرّح بوحدةِ فحوصٍ موضوعًا لا يحمرّ في أيّ حارس: ‏`_where_home` يردّه بلا موضع، و`_declaration_problems` يقبله ملفًّا موجودًا."
+  },
+  {
     "id": "tst04-mirror-symlink-hidden",
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
@@ -1908,6 +1968,16 @@
     "new": "            if False:",
     "expect": "❌ الشجرةُ تحمرّ: رابطٌ رمزيّ",
     "why": "مجلّدٌ رابطٌ رمزيّ لا يمشيه os.walk: تخفى وحداتُه والشجرةُ خضراء. [TST-04]"
+  },
+  {
+    "id": "tst04-mirror-unresolved-red",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    if home is None:\n        return None\n",
+    "new": "    if home is None:\n        return _why\n",
+    "expect": "❌ موضوعٌ لا موضعَ له (غيرُ موجود) لا يحمرّ هنا",
+    "why": "[TST-04] موضوعٌ غيرُ موجودٍ يُقال مرّتين: هنا وفي `_declaration_problems`، فيتضاعف الأحمرُ على خطأٍ واحد."
   },
   {
     "id": "tst04-module-filter-ignored",

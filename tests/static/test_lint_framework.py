@@ -1054,6 +1054,38 @@ def main():
             ("سطرُ فحصٍ لم يسجّله check يبدأ بالوحدة والسطر", ("lint_checks.x",), "lint_checks.x:7  «ف»")):
         got = placed(*args)
         cases.append((f"الموضعُ يحمرّ: {what}", got.startswith(needle) if needle.endswith("«ف»") else needle in got))
+    # ‏والموضعُ مرآةُ الموضوع (‏`_mirror_problem`)، على ملفّاتٍ حقيقيّةٍ في المستودع: المجلّدُ في كلّ مكان، والاسمُ في build/.
+    lang = "extensions/language-pack-ar/translations/main.i18n.json"
+    # ‏كلُّ موضوعٍ هنا يُثبَت موضعُه أوّلًا: ملفٌّ اختفى يعيد `_where_home` له None فيمرّ الأخضرُ بلا قياس.
+    homes = {"build/build.sh": "build/build_sh.py",
+             "extensions/mihrab-icons/mihrab-icon-theme.json": "extensions/mihrab_icons/mihrab_icon_theme_json.py",
+             lang: "extensions/language_pack_ar/<الميزة>.py",
+             "docs/اقتراحات تعديلات المصدر/README.md": "docs/<الميزة>.py",
+             "network.json": "network_json.py"}
+    cases.append(("الموضعُ في المرآة لا يحمرّ: اسمُ الملفّ في build/، والميزةُ خارجها، ومجلّدُ البيانات والاسمُ غيرُ المعرِّف للأعلى",
+                  all(lp._where_home(sub)[0] == "tests/static/lint_checks/" + h for sub, h in homes.items())
+                  and placed("lint_checks.build.build_sh", "build/build.sh") == ""
+                  and placed("lint_checks.extensions.mihrab_icons.icon_theme", "extensions/mihrab-icons/mihrab-icon-theme.json") == ""
+                  and placed("lint_checks.extensions.language_pack_ar.main_i18n_json", lang) == ""
+                  and placed("lint_checks.docs.upstream_report", "docs/اقتراحات تعديلات المصدر/README.md") == ""
+                  and placed("lint_checks.network_json", "network.json") == ""))
+    for what, args, needle in (
+            ("مجلّدٌ غيرُ المرآة", ("lint_checks.patches.zz", "build/build.sh"),
+             "يحرس subject=«build/build.sh» ومرآتُه tests/static/lint_checks/build/ لا tests/static/lint_checks/patches/"),
+            ("مجلّدُ بياناتٍ معكوس", ("lint_checks.extensions.language_pack_ar.translations.main_i18n_json", lang),
+             "ومرآتُه tests/static/lint_checks/extensions/language_pack_ar/ لا"),
+            ("مجلّدٌ أعلى من المرآة", ("lint_checks.zz", "build/build.sh"), "ومرآتُه tests/static/lint_checks/build/ لا tests/static/lint_checks/"),
+            ("اسمٌ غيرُ اسم الملفّ في build/", ("lint_checks.build.zz", "build/build.sh"),
+             "تُسمّى الوحدةُ باسم ملفّها: انقل الفحصَ إلى tests/static/lint_checks/build/build_sh.py، ومُصاباتِه معه"),
+            ("مجلّدٌ غيرُ المرآة يسمّي الملفَّ الهدفَ والمُصابات", ("lint_checks.patches.zz", "build/build.sh"),
+             "انقل الفحصَ إلى tests/static/lint_checks/build/build_sh.py، أو إلى وحدةٍ قائمةٍ هناك"),
+            ("مجلّدُ بياناتٍ معكوسٌ يقول إنّ الاسمَ اسمُ الميزة", ("lint_checks.extensions.language_pack_ar.translations.main_i18n_json", lang),
+             "انقل الفحصَ إلى tests/static/lint_checks/extensions/language_pack_ar/<الميزة>.py (ضع اسمَ الميزة مكانَ <الميزة>)"),
+            ("موضوعٌ داخل lint_checks/ نفسِها", ("lint_checks.zz", "tests/static/lint_checks/_framework.py"),
+             "subject=«tests/static/lint_checks/_framework.py» داخل tests/static/lint_checks/ نفسِها")):
+        cases.append((f"الموضعُ يحمرّ: {what}", needle in placed(*args)))
+    cases.append(("موضوعٌ لا موضعَ له (غيرُ موجود) لا يحمرّ هنا: يقوله `_declaration_problems`",
+                  placed("lint_checks.patches.zz", "build/no_such_file.py") == ""))
     # ‏الفحصُ نفسُه (‏`_checks_declared`) يحمرّ بما يقوله `_placement_problems`، وبشاهدَيه.
     with mock.patch.dict(_framework._REGISTERED_AT, {"فحصٌ بلا تصريح": ("lint_checks.zz", 3)}):
         red_undeclared = raises(lp._checks_declared, "lint_checks.zz:3  «فحصٌ بلا تصريح»: لا يصرّح بالملفّ")
