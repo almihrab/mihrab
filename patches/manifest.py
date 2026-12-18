@@ -227,6 +227,9 @@ APPLY_STEPS = [
     # المثبِّت)، فلا يذكر محرابًا. ينسخ `LICENSE` المستودع فوقه — ويرفض إن سقط منه صاحبُ حقٍّ في رخصة المنبع —
     # ويكتب صفحةَ المثبِّت RTF بعربيّةٍ سليمة، ويوجّه `code.iss` إليها لكلّ لغة.
     ("patcher", "build/patch_license.py", "."),
+    # صفحةُ الخصوصيّة في مثبِّت ويندوز [INS-PRIV]: ما يتّصل به محرابٌ دون أن تطلب وبعد إذنك، وما يوقف كلًّا، ورابطُ
+    # صفحة الموقع — من `network.json` الذي تُولَّد منه صفحةُ الموقع. صفحةُ «معلومات» بعد الترخيص (‏`InfoBeforeFile`).
+    ("patcher", "build/patch_installer_privacy.py", "."),
     # هالةُ شعار صفحة الدخول بحساب GitHub [BR-08]: لونُ ‎drop-shadow‎ في ‎auth.css‎ (أزرقُ VS Code) ← تيلُ القوس،
     # ولونُ الروابط ← روابطُ سمتَي محراب مسطَّرةً، وقاعدةُ ‎prefers-reduced-motion‎ للحركة.
     ("patcher", "build/patch_github_auth_halo.py", "extensions/github-authentication/media/auth.css"),
@@ -271,6 +274,7 @@ ROOT_PATCHER_FILES_ATTR = {
     "patch_filetype_icons.py": "FILES",
     "patch_installer_arabic.py": "FILES",
     "patch_license.py": "FILES",
+    "patch_installer_privacy.py": "FILES",
     "patch_welcome_web_entries.py": "FILES",
     "patch_policy_links.py": "FILES",
     "patch_welcome_announcements.py": "FILES",

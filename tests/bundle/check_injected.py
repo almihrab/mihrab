@@ -904,6 +904,53 @@ def _tree_installer_license():
     print("  ↳ " + name + ": الجملةُ العربيّةُ ثمّ LICENSE، لكلّ لغات المعالج")
 
 
+def _privacy_module():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("_patch_installer_privacy",
+                                                  os.path.join(ROOT, "build", "patch_installer_privacy.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _iss_privacy_errors(iss, page, priv):
+    """أسبابُ رفض شجرةٍ بعد الحقن: ‏`code.iss` نصًّا، والصفحةُ نصًّا (أو None إن غابت). يختبرها
+    ‏`tests/static/test_installer_privacy.py` على اللقطة المرقَّعة والخام وصفحةٍ قديمة."""
+    errs = []
+    line = "InfoBeforeFile={#RepoDir}\\" + priv.RTF_NAME
+    if not (priv.MARK in iss and iss.count("InfoBeforeFile") == 1 and line in iss):
+        errs.append("build/win32/code.iss لا يعرض " + priv.RTF_NAME + " — رقعةُ الخصوصيّة لم تُطبَّق؟ (‏build/patch_installer_privacy.py)")
+    if page is None:
+        errs.append("لا " + priv.RTF_NAME + " في الشجرة")
+    elif page != priv.rtf(priv.network.load()):
+        errs.append(priv.RTF_NAME + " في الشجرة ليس rtf() من network.json الحاضر — كُتب قبل تعديله أو من مصدرٍ آخر؟")
+    return errs
+
+
+@check("الخصوصيّة: صفحةُ «معلومات» في مثبِّت ويندوز بعد الحقن = ‏rtf() من network.json، و‏code.iss يعرضها [INS-PRIV]")
+def _tree_installer_privacy():
+    """‏`build/patch_installer_privacy.py` يكتب الصفحةَ ويضيف `InfoBeforeFile`. هنا تُقاس الشجرةُ التي يغلّفها ISCC:
+    صفحةٌ قديمةٌ أو من مصدرٍ آخر تعني أنّ المثبِّتَ يقول عن الشبكة غيرَ ما يقوله network.json."""
+    iss_path = os.path.join(_TREE_ROOT, "build", "win32", "code.iss")
+    why = ("MIHRAB_DIST_ROOT بلا MIHRAB_TREE_ROOT: الشجرةُ المحلّيّة ليست شجرةَ هذه الحزمة" if TREE_FOREIGN else
+           f"لا شجرةَ vscode بعد الحقن ({iss_path})" if not os.path.isfile(iss_path) else None)
+    if why:
+        assert not TREE_REQUIRED, why + " — والشجرةُ مطلوبة (‏MIHRAB_REQUIRE_TREE=1)"
+        raise _Skip(why + " — تُقاس في وظائف البناء (‏MIHRAB_REQUIRE_TREE=1 يجعل غيابَها فشلًا)")
+    priv = _privacy_module()
+    with open(iss_path, encoding="utf-8") as f:
+        iss = f.read()
+    rtf = os.path.join(_TREE_ROOT, priv.RTF_NAME)
+    page = None
+    if os.path.isfile(rtf):
+        with open(rtf, encoding="ascii") as f:
+            page = f.read()
+    errs = _iss_privacy_errors(iss, page, priv)
+    assert not errs, " · ".join(errs)
+    print("  ↳ " + priv.RTF_NAME + ": %d اتّصالًا بما يوقفه، بعد صفحة الترخيص"
+          % sum(1 for k, _ in priv.summary(priv.network.load()) if k == "item"))
+
+
 @check("هوية بصريّة: أيقونةُ حزمة RPM في شجرة vscode بعد الحقن = مصدرُ محراب (بايتيًّا)")
 def _linux_tree_assets():
     """‏resources/linux/rpm/code.xpm لا تُشحن في التطبيق: يضمّها gulpfile.vscode.linux.ts إلى رأس spec. فتُقاس في

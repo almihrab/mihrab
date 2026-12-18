@@ -22,6 +22,28 @@
     "sec": "s32_and05_boot_numbers"
   },
   {
+    "id": "priv03-off-split",
+    "file": "build/lib/network.py",
+    "old": "\"اضبط %s على %s في الإعدادات.\"",
+    "new": "\"اضبط %s في الإعدادات (القيمةُ %s).\"",
+    "expect": "طريقةُ الإيقاف",
+    "why": "[PRIV-03] الإعدادُ وقيمتُه في جملتين: الحارسُ يقيس الجملةَ التي يقرؤها المستخدم لا الكلمتين منفصلتين.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s53_priv03_privacy_page"
+  },
+  {
+    "id": "priv03-off-value-python",
+    "file": "build/lib/network.py",
+    "old": "code(json.dumps(off[\"value\"], ensure_ascii=False))",
+    "new": "code(str(off[\"value\"]))",
+    "expect": "طريقةُ الإيقاف",
+    "why": "[PRIV-03] القيمةُ بكتابة بايثون (‏False) لا JSON: من ينسخها إلى settings.json لا يوقف شيئًا.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s53_priv03_privacy_page"
+  },
+  {
     "id": "priv03-signing-no-link",
     "file": "docs/سياسة-توقيع-الشيفرة.md",
     "old": "[صفحة الخصوصيّة](https://mihrab.dev/privacy/)",
@@ -2526,28 +2548,6 @@
     "new": "            pass\n",
     "expect": "والصفحةُ لا تقول ذلك",
     "why": "[PRIV-03] إيقافٌ لم يُقَس يسكت عنه القسم: يقرؤه الزائرُ مقيسًا كجيرانه.",
-    "guardFile": "tests/docs/check_site.py",
-    "guard": "python tests/docs/check_site.py",
-    "sec": "s53_priv03_privacy_page"
-  },
-  {
-    "id": "priv03-off-split",
-    "file": "site/sitegen/privacy.py",
-    "old": "\"اضبط `%s` على `%s` في الإعدادات.\"",
-    "new": "\"اضبط `%s` في الإعدادات (القيمةُ `%s`).\"",
-    "expect": "طريقةُ الإيقاف",
-    "why": "[PRIV-03] الإعدادُ وقيمتُه في جملتين: الحارسُ يقيس الجملةَ التي يقرؤها المستخدم لا الكلمتين منفصلتين.",
-    "guardFile": "tests/docs/check_site.py",
-    "guard": "python tests/docs/check_site.py",
-    "sec": "s53_priv03_privacy_page"
-  },
-  {
-    "id": "priv03-off-value-python",
-    "file": "site/sitegen/privacy.py",
-    "old": "json.dumps(off[\"value\"], ensure_ascii=False)",
-    "new": "str(off[\"value\"])",
-    "expect": "طريقةُ الإيقاف",
-    "why": "[PRIV-03] القيمةُ بكتابة بايثون (‏False) لا JSON: من ينسخها إلى settings.json لا يوقف شيئًا.",
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py",
     "sec": "s53_priv03_privacy_page"

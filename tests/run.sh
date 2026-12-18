@@ -40,6 +40,7 @@ echo
 # ── [INS-01] المثبِّتُ العربيّ: لا يُبنى إلّا على عدّاء ويندوز في آخر البناء، فيُقاس هنا على اللقطة ──
 "$PY" "$HERE/static/test_installer_arabic.py" || rc=1
 "$PY" "$HERE/static/test_license.py" || rc=1
+"$PY" "$HERE/static/test_installer_privacy.py" || rc=1
 "$PY" "$HERE/static/test_installer_meta.py" || rc=1
 "$PY" "$HERE/static/test_thirdparty_bins.py" || rc=1
 "$PY" "$HERE/static/test_welcome_announcements.py" || rc=1

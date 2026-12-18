@@ -1,0 +1,202 @@
+[
+  {
+    "id": "inspriv-click-label-official",
+    "file": "build/patch_installer_arabic.py",
+    "old": "(\"InfoBeforeClickLabel\", \"للمتابعة اضغط «التالي».\"),",
+    "new": "(\"InfoBeforeClickLabel\", \"عندما تكون جاهزًا للاستمرار في عملية التثبيت اضغط على  التالي.\"),",
+    "expect": "عنوانُ صفحة المعلومات وسطراها",
+    "why": "[INS-PRIV] يعود نصُّ Arabic.isl الرسميّ: مسافتان، و«التالي» بلا علامتَي تنصيص.",
+    "guardFile": "tests/static/test_installer_privacy.py",
+    "guard": "python tests/static/test_installer_privacy.py"
+  },
+  {
+    "id": "inspriv-anchor-text-count",
+    "file": "build/patch_installer_privacy.py",
+    "old": "n = len(_ANCHOR.findall(text))",
+    "new": "n = text.count(_ISS_OLD)",
+    "expect": "WizardStyle=modern مرّتين",
+    "why": "[INS-PRIV] سطران متتاليان يُعدّان مرّةً، فيُرقَّع منبعٌ تغيّرت بنيتُه صامتًا.",
+    "guardFile": "tests/static/test_installer_privacy.py",
+    "guard": "python tests/static/test_installer_privacy.py"
+  },
+  {
+    "id": "inspriv-arabic-ltr",
+    "file": "build/patch_installer_privacy.py",
+    "old": "\"para\": \"\\\\pard\\\\rtlpar\\\\qr",
+    "new": "\"para\": \"\\\\pard\\\\ltrpar\\\\ql",
+    "expect": "من اليمين",
+    "why": "[INS-PRIV] فقراتُ العربيّة من اليسار في صفحةٍ يرسمها المعالجُ من اليمين.",
+    "guardFile": "tests/static/test_installer_privacy.py",
+    "guard": "python tests/static/test_installer_privacy.py"
+  },
+  {
+    "id": "inspriv-every-connection-dropped",
+    "file": "build/patch_installer_privacy.py",
+    "old": "(\"para\", _plain(data[\"every_connection\"])), ",
+    "new": "",
+    "expect": "ما يكشفه كلُّ اتّصال",
+    "why": "[INS-PRIV] تسقط جملةُ ما يكشفه كلُّ اتّصال (عنوانُ IP ورقمُ الإصدار).",
+    "guardFile": "tests/static/test_installer_privacy.py",
+    "guard": "python tests/static/test_installer_privacy.py"
+  },
+  {
+    "id": "inspriv-harakat-kept",
+    "file": "build/patch_installer_privacy.py",
+    "old": "return _HARAKAT.sub(\"\", s)",
+    "new": "return s",
+    "expect": "بلا حركات",
+    "why": "[INS-PRIV] نصُّ network.json المشكولُ يدخل المعالجَ كما هو، وبقيّةُ نصوصه بلا تشكيل.",
+    "guardFile": "tests/static/test_installer_privacy.py",
+    "guard": "python tests/static/test_installer_privacy.py"
+  },
+  {
+    "id": "inspriv-languages-param-missed",
+    "file": "build/patch_installer_privacy.py",
+    "old": "r\"\\bInfoBeforeFile\\s*[=:]\"",
+    "new": "r\"\\bInfoBeforeFile\\s*=\"",
+    "expect": "InfoBeforeFile: وسيطًا في سطر لغة",
+    "why": "[INS-PRIV] صيغةُ الوسيط في [Languages] لا تُرى: تغلب سطرَنا لتلك اللغة فتختفي الصفحةُ فيها صامتة.",
+    "guardFile": "tests/static/test_installer_privacy.py",
+    "guard": "python tests/static/test_installer_privacy.py"
+  },
+  {
+    "id": "inspriv-line-renamed",
+    "file": "build/patch_installer_privacy.py",
+    "old": "\"InfoBeforeFile={#RepoDir}\\\\\" + RTF_NAME",
+    "new": "\"InfoBeforeFile={#RepoDir}\\\\PRIVACY.rtf\"",
+    "expect": "سطرُ InfoBeforeFile مرّةً",
+    "why": "[INS-PRIV] السطرُ يشير إلى ملفٍّ لا يكتبه المرقِّع: يسقط تصريفُ المثبِّت في آخر البناء.",
+    "guardFile": "tests/static/test_installer_privacy.py",
+    "guard": "python tests/static/test_installer_privacy.py"
+  },
+  {
+    "id": "inspriv-mac-listed",
+    "file": "build/patch_installer_privacy.py",
+    "old": " and \"win\" in c[\"platforms\"]]",
+    "new": "]",
+    "expect": "ليس على ويندوز",
+    "why": "[INS-PRIV] اتّصالٌ على ماك ولينكس وحدَهما يُسرد في مثبِّت ويندوز: المستخدمُ يُطلب منه إيقافُ ما لا يقع عنده.",
+    "guardFile": "tests/static/test_installer_privacy.py",
+    "guard": "python tests/static/test_installer_privacy.py"
+  },
+  {
+    "id": "inspriv-not-idempotent",
+    "file": "build/patch_installer_privacy.py",
+    "old": "    if MARK in raw:\n",
+    "new": "    if False:\n",
+    "expect": "المرّةُ الثانية",
+    "why": "[INS-PRIV] المرّةُ الثانيةُ لا تعرف أنّ الملفَّ مرقَّع: يسقط الحقنُ المكرَّر.",
+    "guardFile": "tests/static/test_installer_privacy.py",
+    "guard": "python tests/static/test_installer_privacy.py"
+  },
+  {
+    "id": "inspriv-off-dropped",
+    "file": "build/patch_installer_privacy.py",
+    "old": "(\" \\u2014 \" + _plain(network.off_text(off, code=_bare)) if off else \"\")",
+    "new": "\"\"",
+    "expect": "لكلّ بندٍ ما يوقفه",
+    "why": "[INS-PRIV] البندُ يسمّي الاتّصالَ ولا يقول ما يوقفه: الشرطُ الذي تُعرض الصفحةُ لأجله.",
+    "guardFile": "tests/static/test_installer_privacy.py",
+    "guard": "python tests/static/test_installer_privacy.py"
+  },
+  {
+    "id": "inspriv-page-only-if-missing",
+    "file": "build/patch_installer_privacy.py",
+    "old": "        _write_atomic(os.path.join(root, RTF_NAME), page, encoding=\"ascii\")\n        text, eol = plan",
+    "new": "        if not os.path.isfile(os.path.join(root, RTF_NAME)):\n            _write_atomic(os.path.join(root, RTF_NAME), page, encoding=\"ascii\")\n        text, eol = plan",
+    "expect": "وتعيد كتابةَ صفحةٍ قديمة",
+    "why": "[INS-PRIV] الصفحةُ تُكتب إن غابت وحسب: شجرةٌ مرقَّعةٌ مسبقًا وnetwork.json معدَّل تُبقي صفحتَها القديمة.",
+    "guardFile": "tests/static/test_installer_privacy.py",
+    "guard": "python tests/static/test_installer_privacy.py"
+  },
+  {
+    "id": "inspriv-page-skipped-when-marked",
+    "file": "build/patch_installer_privacy.py",
+    "old": "        _write_atomic(os.path.join(root, RTF_NAME), page, encoding=\"ascii\")\n        text, eol = plan",
+    "new": "        if plan[0] is not None:\n            _write_atomic(os.path.join(root, RTF_NAME), page, encoding=\"ascii\")\n        text, eol = plan",
+    "expect": "وتعيد كتابةَ صفحةٍ قديمة",
+    "why": "[INS-PRIV] الصفحةُ لا تُكتب إن كان code.iss موسومًا: شجرةٌ مرقَّعةٌ مسبقًا وnetwork.json معدَّل تعطي صفحةً قديمة.",
+    "guardFile": "tests/static/test_installer_privacy.py",
+    "guard": "python tests/static/test_installer_privacy.py"
+  },
+  {
+    "id": "inspriv-preexisting-ignored",
+    "file": "build/patch_installer_privacy.py",
+    "old": "    if re.search(r\"\\bInfoBeforeFile\\s*[=:]\", text):\n",
+    "new": "    if False:\n",
+    "expect": "InfoBeforeFile في المنبع مسبقًا",
+    "why": "[INS-PRIV] صفحةُ معلوماتٍ في المنبع تُستبدل صامتةً، أو يصير في [Setup] سطران.",
+    "guardFile": "tests/static/test_installer_privacy.py",
+    "guard": "python tests/static/test_installer_privacy.py"
+  },
+  {
+    "id": "inspriv-rtf-raw",
+    "file": "build/patch_installer_privacy.py",
+    "old": "licensing.rtf_escape(text)",
+    "new": "text",
+    "expect": "ASCII",
+    "why": "[INS-PRIV] العربيّةُ بايتاتٌ تحت \\\\ansi: يقرؤها المعالجُ رموزًا كما كان make.sh يفعل بالرخصة.",
+    "guardFile": "tests/static/test_installer_privacy.py",
+    "guard": "python tests/static/test_installer_privacy.py"
+  },
+  {
+    "id": "inspriv-shadda-dropped",
+    "file": "build/patch_installer_privacy.py",
+    "old": "_HARAKAT = re.compile(\"[\\u064C\\u064D\\u064E\\u064F\\u0650\\u0652]\")",
+    "new": "_HARAKAT = re.compile(\"[\\u064C-\\u0652]\")",
+    "expect": "والشدّةُ باقية",
+    "why": "[INS-PRIV] الشدّةُ تُحذف مع الحركات: «سجّل خروجك» يُقرأ «سجل».",
+    "guardFile": "tests/static/test_installer_privacy.py",
+    "guard": "python tests/static/test_installer_privacy.py"
+  },
+  {
+    "id": "inspriv-shape-skipped",
+    "file": "build/patch_installer_privacy.py",
+    "old": "        if bad:\n            raise ValueError(\"network.json: \"",
+    "new": "        if False:\n            raise ValueError(\"network.json: \"",
+    "expect": "بلا عنوانٍ لاتّصال",
+    "why": "[INS-PRIV] network.json بشكلٍ مرفوض يدخل الصفحة: يسقط المرقِّعُ باستثناءٍ بلا رسالة أو يكتب صفحةً ناقصة.",
+    "guardFile": "tests/static/test_installer_privacy.py",
+    "guard": "python tests/static/test_installer_privacy.py"
+  },
+  {
+    "id": "inspriv-url-once",
+    "file": "build/patch_installer_privacy.py",
+    "old": "(\"en\", EN),\n            (\"url\", privacy_url())]",
+    "new": "(\"en\", EN)]",
+    "expect": "بعد العربيّة وبعد الإنجليزيّة",
+    "why": "[INS-PRIV] السطرُ الإنجليزيّ ينتهي بنقطتين ولا رابطَ بعده.",
+    "guardFile": "tests/static/test_installer_privacy.py",
+    "guard": "python tests/static/test_installer_privacy.py"
+  },
+  {
+    "id": "inspriv-write-on-error",
+    "file": "build/patch_installer_privacy.py",
+    "old": "    if errors:\n        for e in errors:",
+    "new": "    if False:\n        for e in errors:",
+    "expect": "لا يُكتب شيء",
+    "why": "[INS-PRIV] الرفضُ يطبع سببه ويكتب ما استطاع: code.iss مرقَّعٌ بلا صفحة، أو صفحةٌ بلا سطر.",
+    "guardFile": "tests/static/test_installer_privacy.py",
+    "guard": "python tests/static/test_installer_privacy.py"
+  },
+  {
+    "id": "inspriv-l2-stale-blind",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    elif page != priv.rtf(priv.network.load()):",
+    "new": "    elif False:",
+    "expect": "مِجَسُّ L2 يقبل",
+    "why": "[INS-PRIV] مِجَسُّ L2 لا يرى صفحةً قديمة: شجرةٌ مخزَّنةٌ مرقَّعةٌ قبل تعديل network.json تُغلَّف كما هي.",
+    "guardFile": "tests/static/test_installer_privacy.py",
+    "guard": "python tests/static/test_installer_privacy.py"
+  },
+  {
+    "id": "inspriv-l2-twice-blind",
+    "file": "tests/bundle/check_injected.py",
+    "old": " and iss.count(\"InfoBeforeFile\") == 1 and line in iss",
+    "new": " and line in iss",
+    "expect": "مِجَسُّ L2 يقبل",
+    "why": "[INS-PRIV] مِجَسُّ L2 لا يرى سطرَ InfoBeforeFile ثانيًا يغلب سطرَنا.",
+    "guardFile": "tests/static/test_installer_privacy.py",
+    "guard": "python tests/static/test_installer_privacy.py"
+  }
+]
