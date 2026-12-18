@@ -1086,6 +1086,65 @@ def main():
         cases.append((f"الموضعُ يحمرّ: {what}", needle in placed(*args)))
     cases.append(("موضوعٌ لا موضعَ له (غيرُ موجود) لا يحمرّ هنا: يقوله `_declaration_problems`",
                   placed("lint_checks.patches.zz", "build/no_such_file.py") == ""))
+    # ‏الأسماءُ القديمة (‏`OLD_MODULES`): ‏`--module <قديم>` يسرد الوحداتِ الجديدة ولا يشغّل غيرَ ما قُصد.
+    fake_old = {"zz_gone": ("fx.a", "fx.b"), "fx.deep.zz_moved": ("fx.c",), "fx_tail": ("fx.a",), "zz_fw": ("_fw",),
+                "fx.old.fx_c": ("fx.c",)}
+    fake_short = ["fx.a", "fx.b", "fx.c", "fx.x.fx_tail", "fx.y.fx_c"]
+    with mock.patch.object(lp, "OLD_MODULES", fake_old):
+        om = {t: lp._old_module(t, fake_short) for t in ("zz_gone", "fx.deep.zz_moved", "zz_moved", "fx_tail", "zz_fw",
+                                                         "fx_c", "nothing")}
+    one = {"patches.zz_gone": ("patches.manifest",)}
+    with mock.patch.object(lp, "OLD_MODULES", one):
+        om_one = lp._old_module("zz_gone", ["patches.manifest"])
+    with mock.patch.dict(lp.OLD_MODULES, {"patches.manifest": ("patches.apply",)}):
+        exact_first = lp._module_of("patches.manifest")
+    cases.append(("الاسمُ القديم يسرد وحداتِه الجديدة، بالاسم كاملًا أو بآخر جزءٍ منه، ويقول الاسمَ الكاملَ إن اختلف",
+                  om["zz_gone"] is not None and "«zz_gone» اسمٌ قديم لوحدة فحوص، نُقلت فحوصُها في TST-04 إلى:\n  fx.a\n  fx.b" in om["zz_gone"]
+                  and "شغّل إحداها بـ--module" in om["zz_gone"]
+                  and om["zz_moved"] is not None and "«zz_moved» اسمٌ قديم لوحدة فحوص (fx.deep.zz_moved)،" in om["zz_moved"]
+                  and om["fx.deep.zz_moved"] is not None and "(fx.deep.zz_moved)" not in om["fx.deep.zz_moved"]))
+    cases.append(("الاسمُ القديمُ كاملًا يُرفض ولو طابق ذيلَ وحدةٍ اليوم، ويسردها معه",
+                  om["fx_tail"] is not None and "وآخرُ جزءٍ من وحدةٍ اليوم يطابقه أيضًا (‏fx.x.fx_tail)" in om["fx_tail"]))
+    cases.append(("آخرُ جزءٍ من اسمٍ قديمٍ هو آخرُ جزءٍ من وحدةٍ اليوم يُترك للذيل، وما لا يُعرف لا يُمسّ",
+                  om["fx_c"] is None and om["nothing"] is None))
+    cases.append(("اسمُ وحدةٍ اليوم يُشغَّل ولو كان في OLD_MODULES: المطابقةُ التامّة تسبق التنبيه",
+                  exact_first == ("lint_checks.patches.manifest", None)))
+    cases.append(("وحدةٌ واحدةٌ تُعطى أمرَها كاملًا، وكلُّ وحدةٍ تُسرد بما تحرسه",
+                  om_one is not None and "شغّلها:\n  python tests/static/lint_patchers.py --module patches.manifest" in om_one
+                  and "patches.manifest  (patches/manifest.py)" in om_one and "شغّل إحداها" not in om_one))
+    cases.append(("اسمٌ قديمٌ هدفُه مساعدٌ وحده يقول إنّ L0 كلَّه يقيسه، لا «شغّل إحداها»",
+                  om["zz_fw"] is not None and "«zz_fw» اسمٌ قديم: صار _fw في TST-04 — إطارٌ أو مساعد" in om["zz_fw"]
+                  and "ما يحرسه يُقاس بـL0 كلِّه" in om["zz_fw"] and "شغّل" not in om["zz_fw"]))
+    real_of = {t: lp._module_of(t) for t in ("css_layer", "manifest", "release_notice", "main_i18n_json", "patches.manifest")}
+    cases.append(("على الشجرة الحقيقيّة: ‏css_layer وmanifest وrelease_notice تُسرد، وmain_i18n_json وpatches.manifest تُشغَّل",
+                  real_of["css_layer"][0] is None and "tests.apply.snapshot.SNAPSHOT_TAG_txt" in real_of["css_layer"][1]
+                  and real_of["manifest"][0] is None and "docs.upstream_report" in real_of["manifest"][1]
+                  and "(‏patches.manifest)" in real_of["manifest"][1]
+                  and real_of["release_notice"][0] is None and "release_notice_js" in real_of["release_notice"][1]
+                  and real_of["main_i18n_json"] == ("lint_checks.extensions.language_pack_ar.main_i18n_json", None)
+                  and real_of["patches.manifest"] == ("lint_checks.patches.manifest", None)))
+    with tempfile.TemporaryDirectory() as old_root:
+        os.makedirs(os.path.join(old_root, "tests", "static", "lint_checks"))
+        open(os.path.join(old_root, "tests", "static", "lint_checks", "_fw.py"), "w").close()
+        os.makedirs(os.path.join(old_root, "tests", "static", "lint_checks", "zz_dir"))
+        open(os.path.join(old_root, "tests", "static", "lint_checks", "zz_file.py"), "w").close()
+        old_probs = " ؛ ".join(lp._old_module_problems(
+            {"fx.a": ("fx.b",), "zz_none": (), "zz_bad": ("fx.missing",), "zz_fw": ("_fw",), "zz_nofw": ("_nofw",),
+             "zz_ok": ("fx.a", "fx.b"), "a.zz_dup": ("fx.a",), "b.zz_dup": ("fx.b",), "zz_dir": ("fx.a",),
+             "zz_file": ("fx.a",)}, {"fx.a", "fx.b"}, old_root))
+    cases.append(("‏`_old_module_problems`: اسمُ وحدةٍ اليوم، وبلا هدف، وهدفٌ غيرُ مسجَّل، ومساعدٌ غائب، وآخرُ جزءٍ مكرَّر، ومجلّدٌ أو ملفٌّ اليوم — ويقبل مساعدًا موجودًا",
+                  "«fx.a» اسمُ وحدةٍ اليوم لا اسمٌ قديم" in old_probs and "«zz_none» بلا وحدةٍ تحمل فحوصَه" in old_probs
+                  and "«zz_bad» ⇒ «fx.missing»: لا وحدةَ" in old_probs and "«zz_nofw» ⇒ «_nofw»" in old_probs
+                  and "«zz_dup» آخرُ جزءٍ من اسمين قديمين (a.zz_dup، b.zz_dup)" in old_probs
+                  and "«zz_dir» مجلّدٌ أو ملفٌّ في lint_checks/ اليوم" in old_probs
+                  and "«zz_file» مجلّدٌ أو ملفٌّ في lint_checks/ اليوم" in old_probs
+                  and "zz_fw" not in old_probs and "zz_ok" not in old_probs))
+    with mock.patch.dict(lp.OLD_MODULES, {"zz_gone": ("fx.missing",)}):
+        red_old = raises(lp._old_modules_valid, "«zz_gone» ⇒ «fx.missing»")
+    cases.append(("‏OLD_MODULES الحقيقيّ يقابل الشجرة، و`_old_modules_valid` يحمرّ بهدفٍ زائل",
+                  lp._old_module_problems(lp.OLD_MODULES, {m.removeprefix("lint_checks.") for m, _l in _framework._REGISTERED_AT.values()
+                                                          if str(m).startswith("lint_checks.")}) == []
+                  and red_old))
     # ‏الفحصُ نفسُه (‏`_checks_declared`) يحمرّ بما يقوله `_placement_problems`، وبشاهدَيه.
     with mock.patch.dict(_framework._REGISTERED_AT, {"فحصٌ بلا تصريح": ("lint_checks.zz", 3)}):
         red_undeclared = raises(lp._checks_declared, "lint_checks.zz:3  «فحصٌ بلا تصريح»: لا يصرّح بالملفّ")

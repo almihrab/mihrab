@@ -8,8 +8,8 @@
 يكتشفها L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module patches.manifest` (ثانية)،
 و`--where patches/manifest.py` يسردها.
-وتنبيه: ‏`--module manifest` (اسمُ وحدة تقرير المنبع حتى TST-04 6هـ-2) يطابق الآن ذيلَ هذه الوحدة، فيشغّل فحوصَها
-الثلاثة دون أن يُنبِّه؛ وفحوصُ تقرير المنبع تُشغَّل بـ`--module docs.upstream_report`.
+و`--module manifest` (اسمُ وحدة تقرير المنبع حتى TST-04 6هـ-2) يطابق ذيلَ هذه الوحدة، فلا يشغّلها: يسرد الوحداتِ التي
+ذهبت إليها فحوصُ الاسم القديم، ومنها هذه (‏`OLD_MODULES`).
 """
 import os
 import subprocess

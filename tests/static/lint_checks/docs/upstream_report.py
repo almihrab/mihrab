@@ -10,8 +10,8 @@ build/lib/manifests.py.
 سُمّيت lint_checks/manifest.py حتى TST-04 6هـ-2. ولا تعكس مسارَ التقرير: اسمُ مجلّده ليس معرِّفًا في بايثون، فيسكن
 فحصُه `lint_checks/docs/` باسم الميزة (‏`_where_home`). تشغيلُها وحدَها:
 ‏`python tests/static/lint_patchers.py --module docs.upstream_report` (ثانية)، و`--where "docs/اقتراحات تعديلات المصدر/README.md"`
-يسردها. وفحوصُ `patches/manifest.py` نفسِه تُشغَّل بـ`--module patches.manifest` (وإليها يصل `--module manifest` بالاسم
-القديم، لا إلى هذه)، و`--module manifests` وحدةُ build/lib/manifests.py.
+يسردها. وفحوصُ `patches/manifest.py` نفسِه تُشغَّل بـ`--module patches.manifest`، و`--module manifests` وحدةُ
+build/lib/manifests.py؛ و`--module manifest` بالاسم القديم لا يشغّل شيئًا: يسرد الوحداتِ التي ذهبت إليها فحوصُه، ومنها هذه (‏`OLD_MODULES`).
 """
 import os
 import re
