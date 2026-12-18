@@ -11,6 +11,8 @@ const YES = /^(نعم|Yes)$/;
 
 /** عنوانُ صفحة التثبيت كما يكتبه المعالجُ العربيّ (‏WizardInstalling في build/patch_installer_arabic.py). */
 export const INSTALLING = "جارٍ التثبيت";
+/** صفحةُ الخصوصيّة بعد الترخيص [INS-PRIV]. */
+const PRIVACY = "الخصوصية";
 
 const shown = { goal: "أن تعرف أنّ محرابًا يعمل", expect: "نافذةُ محراب مفتوحة، والواجهةُ عربيّةٌ من اليمين، بلا رسالة خطأ" };
 
@@ -31,7 +33,7 @@ async function windowsSetup(step, { desktop, installer, installed }) {
     if (controls().some(c => c.text === "التالي" && c.on)) throw new Error("«التالي» يعمل قبل الموافقة على الترخيص");
   });
   await step("cancel-midway", { goal: "أن تتراجع في وسط التثبيت", expect: "سؤالُ تأكيدٍ بالعربيّة" }, async s => {
-    await agree(); await press("التالي"); await page("اختر مكان التثبيت");
+    await agree(); await press("التالي"); await page(PRIVACY); await press("التالي"); await page("اختر مكان التثبيت");
     s.did("«التالي» ثمّ «إلغاء الأمر»"); await press("إلغاء الأمر");
     await until("سؤال تأكيد الإلغاء", () => controls().some(c => YES.test(c.text)));
   });
@@ -45,6 +47,7 @@ async function windowsSetup(step, { desktop, installer, installed }) {
     await until("تفعيل «التالي»", () => controls().some(c => c.text === "التالي" && c.on));
   });
   for (const [id, title, goal, expect] of [
+    ["privacy", PRIVACY, "أن تعرف بمَ يتّصل محرابٌ قبل أن تثبّته", "ما يتّصل دون أن تطلب وما يوقفه، بالعربيّة ومن اليمين"],
     ["folder", "اختر مكان التثبيت", "أن تعرف أين سيوضع محراب", "مجلّدٌ مقترحٌ وزرُّ استعراض"],
     ["start-menu", "اختر مجلد قائمة ابدأ", "أن تجد محرابًا لاحقًا في قائمة ابدأ", "اسمُ المجلّد «محراب»"],
     ["tasks", "اختر المهام الإضافية", "أن تختار ما يضاف", "الخياراتُ مفهومةٌ بالعربيّة، وحالتُها الافتراضيّة ظاهرة"],
@@ -152,7 +155,10 @@ async function windowsZip(step, { desktop, installer, installed }) {
   await step("first-launch", { ...shown, goal: "أن تفتح Mihrab.exe من المجلّد" }, async s => {
     s.did("فتحُ Mihrab.exe"); desktop.ctl("run", installed, ""); await desktop.opened();
   });
-  await step("close-app", { goal: "أن تغلقه", expect: "تُغلق النافذةُ وينتهي البرنامج" }, async s => { s.did("Alt+F4"); await desktop.close("alt", "f4"); });
+  await step("close-app", { goal: "أن تغلقه", expect: "تُغلق النافذةُ وينتهي البرنامج" }, async s => {
+    // من يفتحه بنقرتين في المستكشف يجده في المقدّمة، وتشغيلُه بمستخدمٍ آخر لا يعطيه التركيز.
+    s.did("نقرةٌ في شريط الحالة ثمّ Alt+F4"); desktop.ctl("focus", "Mihrab"); await sleep(500); await desktop.close("alt", "f4");
+  });
 }
 
 /** أرشيفُ tar على لينكس: يُفكّ في التنزيلات بأمرٍ في الطرفيّة، ولا يُضاف إلى قائمة التطبيقات. */

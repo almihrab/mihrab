@@ -46,6 +46,12 @@ switch ($verb) {
   # الوسائطُ تصل وأوّلُها فراغ: ما يبدأ بشرطةٍ يقرؤه PowerShell اسمَ وسيطٍ له.
   'run' { Start-User $a $b }
   'close-folders' { (New-Object -ComObject Shell.Application).Windows() | ForEach-Object { $_.Quit() } }
+  # نقرةٌ في فراغ شريط الحالة: نافذةٌ فتحها مستخدمٌ آخر لا تأخذ تركيزَ ويندوز، فتذهب المفاتيحُ إلى سطح المكتب.
+  'focus' {
+    $p = @(Get-Process $a -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0)[0]
+    if (-not $p) { throw "لا نافذةَ لـ$a" }
+    $r = New-Object W+R; [void][W]::GetWindowRect($p.MainWindowHandle, [ref]$r); Click ([int](($r.l + $r.r) / 2)) ($r.b - 20)
+  }
   'running' { @(Get-Process $a -ErrorAction SilentlyContinue).Count }
   'stop' { Get-Process $a -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$h\*" } | Stop-Process -Force }
   'prepare' {
