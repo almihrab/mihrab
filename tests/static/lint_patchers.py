@@ -9,6 +9,7 @@
 لا يعتمد pytest (أسرار CI صفريّة) — إطار فحص بسيط داخليّ.
 """
 import ast
+import collections
 import contextlib
 import difflib
 import glob
@@ -10574,6 +10575,41 @@ def _checks_declared():
                              "(‏`--module <وحدة>` يقول ما بالوحدة الغائبة)")
 
 
+def _old_module_problems(old, short, root=None):
+    """‏`{اسمٌ قديم: (أهداف)}` وأسماءُ الوحدات اليوم ⇒ [مشكلة]: هدفٌ ليس وحدةً مسجَّلةً ولا مساعدًا موجودًا، أو اسمٌ
+    قديمٌ هو اسمُ وحدةٍ اليوم (فلا يصل إليه `_old_module` أبدًا) أو مجلّدٍ أو ملفٍّ في lint_checks/ (فيُخفي ما يقوله
+    ‏`--module` عنهما)، أو بلا هدف، أو اسمان قديمان بآخر جزءٍ واحد (فلا يعرف `_old_module` أيَّهما قُصد)."""
+    base = os.path.join(root or ROOT, "tests", "static", "lint_checks")
+    probs = []
+    tails = collections.defaultdict(list)
+    for k in old:
+        tails[k.rsplit(".", 1)[-1]].append(k)
+    for tail, keys in sorted(tails.items()):
+        if len(keys) > 1:
+            probs.append(f"«{tail}» آخرُ جزءٍ من اسمين قديمين ({'، '.join(sorted(keys))}) — ‏`--module {tail}` لا يعرف "
+                         "أيَّهما: ادمجهما في اسمٍ واحد بأهدافهما")
+    for k, targets in sorted(old.items()):
+        if k in short:
+            probs.append(f"«{k}» اسمُ وحدةٍ اليوم لا اسمٌ قديم — احذفه من OLD_MODULES")
+        elif os.path.isdir(os.path.join(base, *k.split("."))) or os.path.isfile(os.path.join(base, *k.split(".")) + ".py"):
+            probs.append(f"«{k}» مجلّدٌ أو ملفٌّ في lint_checks/ اليوم — الاسمُ القديم يُخفي ما يقوله --module عنه: احذفه")
+        if not targets:
+            probs.append(f"«{k}» بلا وحدةٍ تحمل فحوصَه — اذكرها، أو احذف الاسم")
+        for m in targets:
+            helper = m.startswith("_") and os.path.isfile(os.path.join(base, *m.split(".")) + ".py")
+            if m not in short and not helper:
+                probs.append(f"«{k}» ⇒ «{m}»: لا وحدةَ تسجّل فحوصًا بهذا الاسم ولا مساعد — صحّح الهدفَ في OLD_MODULES "
+                             "(‏`--where <اسمِ الفحص>` يقول أين صار)")
+    return probs
+
+
+@check("الأسماءُ القديمة لوحدات الفحص تقول أين ذهبت فحوصُها: كلُّ هدفٍ وحدةٌ مسجَّلةٌ أو مساعدٌ موجود، ولا اسمَ قديمًا يتكرّر ذيلُه أو يسمّي ما في الشجرة اليوم [TST-04]")
+def _old_modules_valid():
+    short = {m.removeprefix("lint_checks.") for m, _l in _framework._REGISTERED_AT.values() if str(m).startswith("lint_checks.")}
+    probs = _old_module_problems(OLD_MODULES, short)
+    assert not probs, "OLD_MODULES لا يقابل الشجرة:\n    " + "\n    ".join(probs)
+
+
 def _l0_unshuffled(texts):
     """‏`{مسارُ ملفّ سير العمل: نصُّه}` ⇒ (أوامرُ L0 فيه، ما لا يُخلط منها). كلُّ أمرٍ بين ‏`&&` و`||` و`;` و`|`
     يُحكم عليه وحده، وما بعد `#` في أوّل السطر أو بعد مسافة تعليقٌ لا وسيط (‏`echo "#x"` ليس تعليقًا).
@@ -10905,6 +10941,79 @@ def _on_disk(base, parts):
     return is_file, last in names and os.path.isdir(os.path.join(d, last))
 
 
+# ‏وحداتٌ ذابت أو تغيّر اسمُها في TST-04 ⇒ الوحداتُ التي تحمل فحوصَها اليوم (أو المساعدُ، باسمٍ يبدأ بـ_).
+# استُخرج من تاريخ المستودع: أسماءُ الفحوص في كلّ نسخ الوحدة القديمة، مطابَقةً بما سجّل اليوم، وما تغيّر اسمُ فحصه
+# ‏(‏patch_shape، syntax، product) من سطور المنشأ في الوحدة الجديدة باليد. فيقول
+# ‏`--module <الاسم القديم>` أين ذهبت فحوصُه بدل «لا وحدةَ» أو تشغيلِ وحدةٍ أخرى يطابقها ذيلُه (‏`manifest`). ويحرسه
+# ‏`_old_modules_valid`: كلُّ هدفٍ وحدةٌ مسجَّلةٌ أو مساعدٌ موجود، ولا اسمَ قديمًا هو اسمُ وحدةٍ أو مجلّدٍ أو مساعدٍ اليوم،
+# ولا اسمان قديمان بآخر جزءٍ واحد.
+OLD_MODULES = {
+    "apply_plan": ("patches.apply", "patches.manifest", "build.build_sh", "build.dev_sync", "build.patch_bundle_extensions"),
+    "card": ("patches.mihrab_glass_css", "patches.core.window_controls_hover_outline", "build.patch_activitybar_card",
+             "build.patch_titlebar_card", "build.patch_menu_tokens", "build.patch_glass_window_controls"),
+    "core": ("_framework",),
+    "css_layer": ("patches.mihrab_glass_css", "patches.mihrab_rtl_css", "patches.mihrab_identity_css",
+                  "extensions.mihrab_shell.package_json", "extensions.mihrab_themes.gen_themes",
+                  "extensions.mihrab_welcome.accent_color_js", "build.patch_workbench_rtl", "build.patch_workbench_font",
+                  "tests.apply.snapshot.SNAPSHOT_TAG_txt"),
+    "extensions.language_pack_ar.translations.main_i18n_json": ("extensions.language_pack_ar.main_i18n_json",),
+    "extensions.mihrab_themes.checkbox_border": ("extensions.mihrab_themes.gen_themes",),
+    "extensions.mihrab_themes.editor_layers": ("extensions.mihrab_themes.gen_themes",),
+    "extensions.mihrab_welcome.release_notice": ("extensions.mihrab_welcome.release_notice_js",),
+    "gap": ("build.patch_floating_gap",),
+    "inject": ("build.patch_bundle_extensions", "build.patch_walkthroughs_drop"),
+    "langpack": ("build.mihrab_ar_supplement_json", "build.patch_config_folder", "extensions.language_pack_ar.package_json",
+                 "product_overrides.product_json", "rules.docs_glossary", "tests.bundle.check_injected"),
+    "mac_lights": ("build.patch_mac_traffic_lights", "patches.mihrab_rtl_css"),
+    "manifest": ("docs.upstream_report", "patches.manifest", "patches.README_md", "build.build_sh", "build.lib.manifests"),
+    "network": ("network_json", "extensions.mihrab_shell.package_json"),
+    "npm_online": ("build.patch_npm_online_info", "extensions.mihrab_shell.package_json"),
+    "online_settings": ("network_json",),
+    "patch_shape": ("patches.manifest", "rules.core_diff_shape", "rules.patcher_files"),
+    "product": ("product_overrides.product_json", "product_overrides.product_win32_json", "rules.extension_manifests"),
+    "syntax": ("rules.build_py_compiles", "rules.runtime_templates"),
+}
+
+
+def _module_subject(module):
+    """‏`patches.mihrab_glass_css` ⇒ ما تحرسه أكثرُ فحوصها (‏`patches/mihrab-glass.css`)، أو نمطُها في rules/، أو None."""
+    seen = collections.Counter()
+    for name, (mod, _line) in _framework._REGISTERED_AT.items():
+        if mod == "lint_checks." + module:
+            subject, _reads, pattern = _framework._DECLARED.get(name, (None, (), None))
+            if subject or pattern:
+                seen[subject or pattern] += 1
+    return seen.most_common(1)[0][0] if seen else None
+
+
+def _old_module(t, short):
+    """اسمٌ منقَّطٌ (بلا `lint_checks.`) ⇒ سببُ رفضه اسمًا قديمًا، أو None. يطابق الاسمَ القديمَ كاملًا، أو آخرَ جزءٍ منه
+    (‏`release_notice`) إن لم يكن آخرَ جزءٍ من وحدةٍ اليوم (‏`main_i18n_json` يصل إلى وحدته الجديدة بالذيل كما كان).
+    والاسمُ القديمُ كاملًا يُرفض ولو طابق ذيلَ وحدةٍ اليوم (‏`manifest`)، وتُسرَد معه: لا يشغّل `--module` غيرَ ما قُصد.
+    وكلُّ وحدةٍ تُسرد بما تحرسه، فيُعرف من نظرةٍ أيُّها يحمل الفحصَ المطلوب؛ ووحدةٌ واحدةٌ تُعطى أمرَها كاملًا."""
+    same = [m for m in short if m.rsplit(".", 1)[-1] == t]
+    old = [k for k in OLD_MODULES if t == k or (t == k.rsplit(".", 1)[-1] and not same)]
+    if len(old) != 1:
+        return None   # ‏اسمان قديمان بآخر جزءٍ واحد يرفضهما `_old_module_problems`
+    k = old[0]
+    run = [m for m in OLD_MODULES[k] if not m.startswith("_")]
+    helpers = [m for m in OLD_MODULES[k] if m.startswith("_")]
+    full = "" if t == k else f" ({k})"
+    if not run:
+        why = (f"«{t}» اسمٌ قديم{full}: صار {'، '.join(helpers)} في TST-04 — إطارٌ أو مساعد لا يسجّل فحوصًا، فلا --module له؛ "
+               "ما يحرسه يُقاس بـL0 كلِّه:\n  python tests/static/lint_patchers.py")
+    else:
+        width = max(len(m) for m in run)
+        lines = [m.ljust(width) + (f"  ({sub})" if (sub := _module_subject(m)) else "") for m in run]
+        lines += [f"{m} (إطارٌ أو مساعد، لا يسجّل فحوصًا)" for m in helpers]
+        why = f"«{t}» اسمٌ قديم لوحدة فحوص{full}، نُقلت فحوصُها في TST-04 إلى:\n  " + "\n  ".join(lines)
+        why += (f"\nشغّلها:\n  python tests/static/lint_patchers.py --module {run[0]}" if len(run) == 1
+                else "\nشغّل إحداها بـ--module <اسمِها>، أو اعثر على فحصٍ بعينه بـ--where <اسمِه أو ملفِّه>")
+    if same:
+        why += "\nوآخرُ جزءٍ من وحدةٍ اليوم يطابقه أيضًا (‏" + "، ".join(same) + ")؛ لتشغيلها اكتب اسمَها كاملًا"
+    return why
+
+
 def _module_of(text, root=None):
     """‏`--module <نصّ>` ⇒ (‏`lint_checks.<وحدة>`، None) أو (None، السبب). يقبل الاسمَ المنقَّط تحت lint_checks
     (‏`patches.manifest`، `build.patch_floating_gap`)، ومسارَ ملفّه كما يطبعه ❌ و`--where` (بسطره، وبشرطةٍ عكسيّة، ومطلقًا
@@ -10912,7 +11021,8 @@ def _module_of(text, root=None):
     جزءٍ وحده إن قابل وحدةً واحدة (‏`icon_theme`؛ ووحداتٍ عدّة ⇒ تُسرَد ليُكتب اسمُها كاملًا). والوحدةُ ما سجّل
     فحصًا: مجلّدُ وحداتٍ يُسرَد ما تحته، وما لا يسجّل فحصًا (المساعداتُ، ومنها الإطارُ `_framework`) وفحوصُ
     نقطة الدخول لا `--module` لها، ووحدةُ موضوعٍ لم تسجّل فحصًا، ومجلّدٌ لا وحدةَ تحته سجّلت، وملفٌّ لا يكتشفه
-    L0، يُقال لكلٍّ ما به. والاسمُ بحالة أحرفه كما في الشجرة، على ويندوز أيضًا.
+    L0، يُقال لكلٍّ ما به. واسمُ وحدةٍ نُقلت فحوصُها (‏`OLD_MODULES`) يُرفض بقائمة الوحدات التي ذهبت إليها، ولو
+    طابق ذيلَ وحدةٍ اليوم (‏`manifest`). والاسمُ بحالة أحرفه كما في الشجرة، على ويندوز أيضًا.
     ‏`root` جذرُ المستودع (للاختبار)."""
     root = root or ROOT
     if not text.strip():
@@ -10932,6 +11042,8 @@ def _module_of(text, root=None):
         return "lint_checks." + t, None
     if t == "lint_patchers":
         return None, "فحوصُ نقطة الدخول تُشغَّل بلا --module (أو بـ--where لتجد أحدَها)"
+    if (why := _old_module(t, short)):
+        return None, why
     tail = [m for m in short if m.rsplit(".", 1)[-1] == t]
     if len(tail) == 1:
         return "lint_checks." + tail[0], None

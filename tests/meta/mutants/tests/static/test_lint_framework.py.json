@@ -2280,6 +2280,146 @@
     "why": "الخلاصةُ «189/189» لتشغيلٍ شغّل ثمانيةَ فحوص. [TST-04]"
   },
   {
+    "id": "tst04-old-full-name-only",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "if t == k or (t == k.rsplit(\".\", 1)[-1] and not same)]",
+    "new": "if t == k]",
+    "expect": "❌ الاسمُ القديم يسرد وحداتِه الجديدة",
+    "why": "[TST-04] الاسمُ القديمُ المنقَّط وحده يُعرف: ‏`--module release_notice` يقول «لا وحدة»."
+  },
+  {
+    "id": "tst04-old-helper-runnable",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    run = [m for m in OLD_MODULES[k] if not m.startswith(\"_\")]\n",
+    "new": "    run = list(OLD_MODULES[k])\n",
+    "expect": "❌ اسمٌ قديمٌ هدفُه مساعدٌ وحده",
+    "why": "[TST-04] ‏`--module core` يقول «شغّل إحداها بـ--module» عن إطارٍ لا --module له."
+  },
+  {
+    "id": "tst04-old-hint-off",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    if (why := _old_module(t, short)):\n        return None, why\n",
+    "new": "",
+    "expect": "❌ على الشجرة الحقيقيّة: ‏css_layer وmanifest",
+    "why": "[TST-04] التنبيه لا يُنادى: ‏`--module manifest` يشغّل patches.manifest بصمت، و`--module css_layer` يقول «لا وحدة» بلا موضعٍ جديد."
+  },
+  {
+    "id": "tst04-old-problems-current-key",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        if k in short:\n            probs.append(",
+    "new": "        if False:\n            probs.append(",
+    "expect": "❌ ‏`_old_module_problems`",
+    "why": "[TST-04] اسمٌ قديمٌ صار اسمَ وحدةٍ اليوم يبقى في الجدول، والمطابقةُ التامّة تسبقه فلا يُرى أبدًا."
+  },
+  {
+    "id": "tst04-old-problems-dup-tail",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        if len(keys) > 1:\n",
+    "new": "        if False:\n",
+    "expect": "❌ ‏`_old_module_problems`",
+    "why": "[TST-04] اسمان قديمان بآخر جزءٍ واحد يُقبلان: ‏`--module <الجزء>` يسقط إلى الذيل أو «لا وحدة» ويضيع التنبيه."
+  },
+  {
+    "id": "tst04-old-problems-empty",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        if not targets:\n            probs.append(",
+    "new": "        if False:\n            probs.append(",
+    "expect": "❌ ‏`_old_module_problems`",
+    "why": "[TST-04] اسمٌ قديمٌ بلا هدف يبقى في الجدول: ‏`--module <الاسم>` يقول «نُقلت فحوصُها إلى:» ثمّ لا شيء."
+  },
+  {
+    "id": "tst04-old-problems-helper-exists",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            helper = m.startswith(\"_\") and os.path.isfile(os.path.join(base, *m.split(\".\")) + \".py\")\n",
+    "new": "            helper = m.startswith(\"_\")\n",
+    "expect": "❌ ‏`_old_module_problems`",
+    "why": "[TST-04] أيُّ اسمٍ يبدأ بـ_ يُقبل هدفًا، ولو حُذف المساعد أو تغيّر اسمُه."
+  },
+  {
+    "id": "tst04-old-problems-on-disk",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        elif os.path.isdir(os.path.join(base, *k.split(\".\"))) or os.path.isfile(",
+    "new": "        elif os.path.isdir(os.path.join(base, *k.split(\".\"))) and os.path.isfile(",
+    "expect": "❌ ‏`_old_module_problems`",
+    "why": "[TST-04] اسمٌ قديمٌ هو مجلّدٌ أو ملفٌّ اليوم يُقبل، فيُخفي ما يقوله --module عن المجلّد أو المساعد."
+  },
+  {
+    "id": "tst04-old-problems-target",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            if m not in short and not helper:\n",
+    "new": "            if False:\n",
+    "expect": "❌ ‏`_old_module_problems`",
+    "why": "[TST-04] هدفٌ زائلٌ في OLD_MODULES لا يحمرّ: التنبيه يرسل القارئَ إلى وحدةٍ لا وجودَ لها."
+  },
+  {
+    "id": "tst04-old-same-not-listed",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    if same:\n        why += ",
+    "new": "    if False:\n        why += ",
+    "expect": "❌ الاسمُ القديمُ كاملًا يُرفض ولو طابق ذيلَ وحدةٍ اليوم",
+    "why": "[TST-04] ‏`--module manifest` يُرفض ولا يقول إنّ patches.manifest يطابقه، فيظنّ القارئ أنّ لا وحدةَ بهذا الاسم."
+  },
+  {
+    "id": "tst04-old-single-command",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "if len(run) == 1\n",
+    "new": "if False\n",
+    "expect": "❌ وحدةٌ واحدةٌ تُعطى أمرَها كاملًا",
+    "why": "[TST-04] هدفٌ واحدٌ يُقال له «شغّل إحداها»، والقارئ يكتب الأمرَ بيده."
+  },
+  {
+    "id": "tst04-old-subject-hidden",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "(f\"  ({sub})\" if (sub := _module_subject(m)) else \"\")",
+    "new": "\"\"",
+    "expect": "❌ وحدةٌ واحدةٌ تُعطى أمرَها كاملًا",
+    "why": "[TST-04] الوحداتُ تُسرد بلا ما تحرسه: في قائمةٍ من تسع لا يُعرف أيُّها يحمل الفحصَ المطلوب إلّا بـ--where."
+  },
+  {
+    "id": "tst04-old-table-stale-target",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "\"syntax\": (\"rules.build_py_compiles\", \"rules.runtime_templates\"),",
+    "new": "\"syntax\": (\"rules.build_py_compiles\", \"rules.runtime_template\"),",
+    "expect": "❌ ‏OLD_MODULES الحقيقيّ يقابل الشجرة",
+    "why": "[TST-04] هدفٌ مكتوبٌ خطأً في الجدول الحقيقيّ: ‏`--module syntax` يرسل إلى وحدةٍ غيرِ موجودة."
+  },
+  {
+    "id": "tst04-old-tail-not-skipped",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "(t == k.rsplit(\".\", 1)[-1] and not same)]",
+    "new": "(t == k.rsplit(\".\", 1)[-1])]",
+    "expect": "❌ آخرُ جزءٍ من اسمٍ قديمٍ هو آخرُ جزءٍ من وحدةٍ اليوم يُترك للذيل",
+    "why": "[TST-04] ‏`--module main_i18n_json` يُرفض اسمًا قديمًا وهو يصل اليوم إلى الوحدة الصحيحة بالذيل."
+  },
+  {
     "id": "tst04-pattern-walks-upstream",
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
