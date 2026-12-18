@@ -116,6 +116,18 @@ def summary(data):
     return out
 
 
+# ‏RichEdit 5.0 (‏msftedit، وهو ما يرسم به Inno صفحتَه) لا يعكس «» في سطرٍ من اليمين، ويعكس الأقواس.
+# فكان «ملف» يُرى »ملف« على عدّاء ويندوز 2025 [RTL-13]. يُخزَّن كلٌّ منهما في مكان صاحبه في الفقرات العربيّة
+# وحدها، فيُرى كما كُتب. وRichEdit 2.0 يعكسهما، فلو عاد إليه Inno لانقلبا: تُريه صورةُ r01 في رحلات المستخدم لمن يراجعها.
+RICHEDIT50_GUILLEMETS = str.maketrans("\u00ab\u00bb", "\u00bb\u00ab")
+RTL_KINDS = ("head", "para", "item")
+
+
+def _stored_for_richedit50(kind, text):
+    """⇐ ما يُخزَّن في الصفحة كي يرسم RichEdit 5.0 النصَّ `text` كما كُتب."""
+    return text.translate(RICHEDIT50_GUILLEMETS) if kind in RTL_KINDS else text
+
+
 def rtf(data):
     """صفحةُ «معلومات» في المعالج. ‏ASCII خالص (العربيّةُ `\\uN?`)، كصفحة الترخيص (‏`licensing.rtf`)."""
     style = {
@@ -128,7 +140,7 @@ def rtf(data):
     return ("{\\rtf1\\ansi\\ansicpg1252\\deff0\\uc1\n"
             "{\\fonttbl{\\f0\\fswiss\\fcharset0 Segoe UI;}{\\f1\\fswiss\\fcharset178 Segoe UI;}}\n"
             "\\viewkind4\n"
-            + "".join(style[kind] % licensing.rtf_escape(text) for kind, text in summary(data))
+            + "".join(style[kind] % licensing.rtf_escape(_stored_for_richedit50(kind, text)) for kind, text in summary(data))
             + "}\n")
 
 
