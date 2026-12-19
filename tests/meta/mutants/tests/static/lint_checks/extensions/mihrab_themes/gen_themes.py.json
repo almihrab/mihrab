@@ -1,5 +1,15 @@
 [
   {
+    "id": "tst04-th01-theme-set-short",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/gen_themes.py",
+    "old": "    (\"mihrab-hc-light-color-theme.json\", \"محراب الفاتحة عالية التباين\", \"hcLight\",\n     HC_LIGHT, WB_HC_LIGHT, \"hc-light\"),\n",
+    "new": "",
+    "expect": "سمةً فُحصت لا أربعًا",
+    "why": "[TH-01] سمةٌ تسقط من جرد المولِّد: فحصُ الانجراف يمرّ على ثلاثٍ ولا يرى الرابعة."
+  },
+  {
     "id": "thm01-theme-not-contributed",
     "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
@@ -38,6 +48,16 @@
     "new": "\"checkbox.border\": \"#2A424E\"",
     "expect": "إطارُ الخانة",
     "why": "[RTL-9] خانةُ «تذكّر قراري» تغيب في الداكنة."
+  },
+  {
+    "id": "theme-hand-edited-drift",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"scope\": \"markup.heading\"",
+    "new": "\"scope\": \"markup.heading.MUTANT\"",
+    "expect": "انجرفت عن مولِّدها",
+    "why": "السماتُ مولَّدة، وتحريرٌ يدويٌّ فيها يضيع في أوّل توليدٍ لاحق. المُصابُ يحرّر المولَّدَ لا المولِّد، فيقيس ما يدّعيه الحارس: أنّ الملفَّ على القرص هو ناتجُ `gen_themes.py` حرفًا بحرف."
   },
   {
     "id": "thm01-dark-bracket-border-weak",
@@ -200,6 +220,56 @@
     "why": "[THM-01d] تظليلُ الكلمة فوق تحديدها بعد نقرٍ مزدوج: كلٌّ مقروءٌ وحدَه، ومعًا لا."
   },
   {
+    "id": "tst04-l08b-palette-collapsed",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"number\": \"#E2926A\"",
+    "new": "\"number\": \"#E0BA6A\"",
+    "expect": "و«number» (#E0BA6A) متقاربان",
+    "why": "[L0-8ب] الرقمُ يقترب من ذهب الكلمة المفتاحيّة (الانحدارُ الذي أوقعته لوحةٌ سابقة)، وتباينُه سليم."
+  },
+  {
+    "id": "tst04-l08b-shell-drift",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"list.highlightForeground\": \"#E3BE68\",",
+    "new": "\"list.highlightForeground\": \"#E3BE69\",",
+    "expect": "list.highlightForeground = #E3BE69 ≠ لون «keyword»",
+    "why": "[L0-8ب] ذهبُ القشرة ينجرف عن نبرة الكلمة المفتاحيّة في اللوحة."
+  },
+  {
+    "id": "tst04-l08b-token-below-aa",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"scope\": \"keyword\",\n      \"settings\": {\n        \"foreground\": \"#E3BE68\"",
+    "new": "\"scope\": \"keyword\",\n      \"settings\": {\n        \"foreground\": \"#2A3A44\"",
+    "expect": "= #2A3A44 على #0F1C24",
+    "why": "[L0-8ب] لونُ نطاقٍ نحويٍّ يكاد يختفي على خلفيّة المحرّر الداكنة (دون AA)."
+  },
+  {
+    "id": "tst04-l08b-hc-below-aaa",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-hc-dark-color-theme.json",
+    "old": "\"number\": \"#FFAE85\"",
+    "new": "\"number\": \"#B07A60\"",
+    "expect": "رمز دلاليّ «number» = #B07A60 على #000000",
+    "why": "[L0-8ب] رقمٌ في سمة التباين العالي يجتاز AA (‏5.8:1) ويقصر عن AAA: عتبةُ عاليتَي التباين هي ‎7:1‎."
+  },
+  {
+    "id": "tst04-l08b-hc-border-dropped",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-hc-dark-color-theme.json",
+    "old": "    \"contrastBorder\": \"#6FE7D2\",\n",
+    "new": "",
+    "expect": "بلا «contrastBorder»",
+    "why": "[L0-8ب] سمةٌ عالية التباين بلا contrastBorder: لا تُرسَم الحدود حول العناصر."
+  },
+  {
     "id": "rtl9-light-checkbox-faint",
     "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
@@ -358,6 +428,16 @@
     "new": "\"editor.selectionHighlightBackground\": \"#EFBDE991\"",
     "expect": "(occurrence+word:",
     "why": "[THM-01d] تظليلُ الكلمة فوق تكرار التحديد في مواضعها الأخرى."
+  },
+  {
+    "id": "tst04-l08b-semantic-kind-dropped",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"number\": \"#A6431A\"",
+    "new": "\"number-MUTANT\": \"#A6431A\"",
+    "expect": "فئات دلاليّة مفقودة من semanticTokenColors: ['number']",
+    "why": "[L0-8ب] فئةٌ دلاليّةٌ من الخمس تسقط فلا يُقاس تمايزُ اللوحة بها."
   },
   {
     "id": "glass-tab-active-no-edge",

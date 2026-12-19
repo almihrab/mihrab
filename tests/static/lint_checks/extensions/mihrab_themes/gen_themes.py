@@ -1,10 +1,13 @@
 # -*- coding: utf-8 -*-
 """فحوصُ مولِّد سمات محراب `extensions/mihrab-themes/gen_themes.py` وما يكتبه في themes/: مقروئيّةُ التبويبات في سمتَي
-الزجاج، وشريطُ العنوان بلون القشرة، وإطارُ خانة الاختيار في السمات الأربع [RTL-9]، وطبقاتُ التحديد والبحث [THM-01].
+الزجاج، وشريطُ العنوان بلون القشرة، وإطارُ خانة الاختيار في السمات الأربع [RTL-9]، وطبقاتُ التحديد والبحث [THM-01]،
+وتباينُ كلّ رمزٍ وتمايزُ اللوحة واشتقاقُ القشرة منها [L0-8ب]، والسماتُ مولَّدةٌ لا مكتوبةٌ بيد وكلُّ لغةٍ تُلوَّن [TH-01].
 
 منقولةٌ كما هي [TST-04]: الأوّلان من css_layer.py، وإطارُ الخانة من checkbox_border.py، والطبقاتُ من editor_layers.py،
 فحُذفت الوحدتان (كلتاهما تحرس gen_themes.py، والمرآةُ باسم الملفّ المحروس)، وصارت سلسلتا توثيقهما تعليقًا فوق قسمَيهما،
-وسقط من الطبقات تعريفا `EXT` و`NON_TEXT` المكرَّران بقيمتيهما. يكتشفها L0 (‏`_discover`) بلا سطرِ استيراد.
+وسقط من الطبقات تعريفا `EXT` و`NON_TEXT` المكرَّران بقيمتيهما. وفي آخر الملفّ فحصان من نقطة الدخول،
+‏`_theme_contrast` و`_themes_are_generated_and_color_every_language`، ومعهما ثوابتُهما (العتبتان،
+وأنواعُ التباين العالي، والفئاتُ الدلاليّة) و`_lab` و`_delta_e`، منقولةً كما هي أيضًا. يكتشفها L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes` (ثانية)،
 و`--where extensions/mihrab-themes/gen_themes.py` يسردها.
 """
@@ -12,8 +15,9 @@ import itertools
 import json
 import os
 import re
+import sys
 
-from lint_checks._contrast import AA_MIN, AA_NON_TEXT, _contrast, _mix_hex, _parse_hex, colors_of
+from lint_checks._contrast import AA_MIN, AA_NON_TEXT, _contrast, _mix_hex, _parse_hex, _srgb_to_lin, colors_of
 from lint_checks._css import _glass_body
 from lint_checks._framework import M, ROOT, check
 
@@ -436,3 +440,153 @@ def _editor_layers():
             f"[{name}] نتيجةُ الطرفيّة الحاليّة {c['terminal.findMatchBackground']} أخفى من البقيّة — انقلب ترتيبُهما")
         r = _contrast(t_cur, t_other)
         assert r >= CURRENT_APART, f"[{name}] نتيجةُ الطرفيّة الحاليّة لا تتميّز عن البقيّة: {r:.2f}:1 < {CURRENT_APART}"
+
+
+# ── تباينُ السمات الأربع وتمايزُ لوحتها، أرقامٌ لا ذوق [L0-8ب] (من نقطة الدخول)
+# عتبتان تحرسان قرارَي تصميمٍ سبق أن انكسرا صامتين، فصارا مُلزَمَين عدديًّا:
+#   AA_MIN  — في lint_checks/_contrast.py مع حساب التباين، لأنّ L0-6 يقيس بهما أيضًا.
+#   DE_MIN  — أدنى فارق ΔE76 مقبول بين فئتين دلاليّتين. اللوحة السابقة جعلت «مفتاح» و«رقم»
+#             على بُعد 9.4 فقط (ذهبان متطابقان عمليًّا) و«نصّ» و«دالّة» على بُعد 11.6؛ عتبة 25
+#             هي أدنى فارق يبقى مُدرَكًا على شاشة مكتبيّة مع تفاوت المعايرة.
+DE_MIN = 25.0
+
+
+# سمتا التباين العالي تُلزَمان بعتبة **AAA (‏1.4.6)** لا AA: من يختارهما يختارهما لحاجة بصريّة،
+# فالوفاء بالحدّ الأدنى العامّ فيهما يُفرِغهما من معناهما. تُشتقّ العتبة من `type` في ملفّ السمة.
+AAA_MIN = 7.0
+
+
+HC_TYPES = ("hcDark", "hcLight")
+
+
+# الفئات الدلاليّة الخمس التي يجب أن تتمايز. الرماديّات (تعليق/عامل/متغيّر) مستثناة عمدًا:
+# هدوؤها مقصود، وتمايزها بالوظيفة والمَيْل (italic) لا باللون.
+SEMANTIC_KINDS = ("keyword", "type", "function", "string", "number")
+
+
+def _lab(h):
+    r, g, b = (_srgb_to_lin(c) for c in _parse_hex(h))
+    # sRGB → XYZ (D65) → CIELAB، بمرجع أبيض D65.
+    x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047
+    y = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883
+
+    def f(t):
+        return t ** (1 / 3) if t > 0.008856 else 7.787 * t + 16 / 116
+    fx, fy, fz = f(x), f(y), f(z)
+    return (116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz))
+
+
+def _delta_e(c1, c2):
+    """ΔE76 (إقليديّ في CIELAB) — كافٍ لحارس «هل اللونان متمايزان؟»؛ لا نحتاج دقّة CIEDE2000."""
+    return sum((a - b) ** 2 for a, b in zip(_lab(c1), _lab(c2))) ** 0.5
+
+
+@check("سمتا محراب: تباين AA لكلّ رمز + تمايز اللوحة (ΔE) + اشتقاق القشرة من اللوحة",
+       subject="extensions/mihrab-themes/gen_themes.py", reads=["extensions/mihrab-themes/package.json", "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json", "extensions/mihrab-themes/themes/mihrab-hc-dark-color-theme.json", "extensions/mihrab-themes/themes/mihrab-hc-light-color-theme.json", "extensions/mihrab-themes/themes/mihrab-light-color-theme.json"])
+def _theme_contrast():
+    ext = os.path.join(ROOT, "extensions", "mihrab-themes")
+    if not os.path.isdir(ext):
+        return  # لا إضافة سمات في هذا الفرع — تخطٍّ
+    pkg = json.load(open(os.path.join(ext, "package.json"), encoding="utf-8"))
+    for t in pkg.get("contributes", {}).get("themes", []):
+        tp = os.path.join(ext, *t["path"].lstrip("./").split("/"))
+        td = json.load(open(tp, encoding="utf-8"))
+        label = td.get("name", t["path"])
+        bg = td["colors"]["editor.background"]
+        # العتبة تتبع نوع السمة: AAA لعاليتَي التباين، AA لغيرهما.
+        is_hc = td.get("type") in HC_TYPES
+        thr, thr_name = (AAA_MIN, "WCAG AAA") if is_hc else (AA_MIN, "WCAG AA")
+
+        # (1) تباين — كلّ لون رمزٍ نحويّ ودلاليّ على خلفيّة محرّره الفعليّة.
+        def _assert_aa(color, what, thr=thr, thr_name=thr_name):
+            ratio = _contrast(color, bg)
+            assert ratio >= thr, (
+                f"[{label}] {what} = {color} على {bg} تباينه {ratio:.2f}:1 < {thr}:1 "
+                f"({thr_name}) — أغمِق/فتِّح اللون في extensions/mihrab-themes/gen_themes.py")
+
+        for rule in td["tokenColors"]:
+            fg = rule.get("settings", {}).get("foreground")
+            if fg:
+                _assert_aa(fg, f"نطاق نحويّ «{rule.get('name')}»")
+        for kind, val in td.get("semanticTokenColors", {}).items():
+            fg = val.get("foreground") if isinstance(val, dict) else val
+            if fg:
+                _assert_aa(fg, f"رمز دلاليّ «{kind}»")
+
+        # (2) تمايز اللوحة — الفئات الخمس الدلاليّة متباعدة ΔE76 ≥ DE_MIN، وإلّا انهارت
+        #     اللوحة إلى كتل متشابهة وضاع معنى التلوين (الانحدار الذي أوقعته لوحة سابقة).
+        sem = td.get("semanticTokenColors", {})
+        present = {k: sem[k] for k in SEMANTIC_KINDS if isinstance(sem.get(k), str)}
+        assert len(present) == len(SEMANTIC_KINDS), (
+            f"[{label}] فئات دلاليّة مفقودة من semanticTokenColors: "
+            f"{sorted(set(SEMANTIC_KINDS) - set(present))}")
+        kinds = sorted(present)
+        for i, a in enumerate(kinds):
+            for b in kinds[i + 1:]:
+                d = _delta_e(present[a], present[b])
+                assert d >= DE_MIN, (
+                    f"[{label}] «{a}» ({present[a]}) و«{b}» ({present[b]}) متقاربان: "
+                    f"ΔE76={d:.1f} < {DE_MIN} — لونان لا يُميَّزان أثناء القراءة؛ "
+                    f"باعِد بينهما في extensions/mihrab-themes/gen_themes.py")
+
+        # (3) اشتقاق القشرة من اللوحة — الذهب/الأزرق في عناصر بيئة العمل يجب أن يساويا
+        #     نبرتَي «مفتاح»/«نوع» حرفيًّا. تُمسَك بذلك القشرةُ التي تتخلّف عن إعادة تلوين
+        #     اللوحة (انجراف حدث فعلًا: بقي #785006/#0B626E من لوحة سابقة بعد تبديلها).
+        colors = td["colors"]
+        # (2ب) سمة تباين عالٍ بلا `contrastBorder` ليست عالية التباين فعلًا: VS Code يرسم
+        #      الحدود حول العناصر انطلاقًا منه؛ بدونه تعود القشرة تعتمد فروق خلفيّة خافتة.
+        if is_hc:
+            for req in ("contrastBorder", "contrastActiveBorder"):
+                assert colors_of(td).get(req), (
+                    f"[{label}] سمة عالية التباين بلا «{req}» — لن تُرسَم الحدود "
+                    f"فتفقد السمة سبب وجودها")
+
+        for ui_key, kind in (("list.highlightForeground", "keyword"),
+                             ("progressBar.background", "keyword"),
+                             ("textLink.foreground", "type")):
+            if ui_key in colors and kind in present:
+                assert colors[ui_key].lower() == present[kind].lower(), (
+                    f"[{label}] {ui_key} = {colors[ui_key]} ≠ لون «{kind}» ({present[kind]}) — "
+                    f"القشرة منجرفة عن اللوحة؛ اشتقّها في extensions/mihrab-themes/gen_themes.py")
+
+
+# ── السماتُ مولَّدةٌ وكلُّ لغةٍ تُلوَّن [TH-01] (من نقطة الدخول)
+@check("سماتُ محراب مولَّدةٌ لا مكتوبةٌ بيد · وكلُّ لغةٍ تُلوَّن [TH-01]",
+       subject="extensions/mihrab-themes/gen_themes.py", reads=["extensions/mihrab-themes/themes/mihrab-dark-color-theme.json", "extensions/mihrab-themes/themes/mihrab-hc-dark-color-theme.json", "extensions/mihrab-themes/themes/mihrab-hc-light-color-theme.json", "extensions/mihrab-themes/themes/mihrab-light-color-theme.json", "extensions/mihrab-themes/tokens/base-dark.json", "extensions/mihrab-themes/tokens/base-hc-dark.json", "extensions/mihrab-themes/tokens/base-hc-light.json", "extensions/mihrab-themes/tokens/base-light.json"])
+def _themes_are_generated_and_color_every_language():
+    """كانت السماتُ الأربعُ تحمل سبعَ قواعد، ستٌّ منها للغةٍ واحدة.
+
+    فكلُّ ملفٍّ غيرِها يُفتَح بلونٍ واحد — وقِيس على المشحون: ملفُّ HTML من ‎13‎ شظيّةً
+    كلُّها اللونُ الافتراضيّ. والسمةُ **مفروضةٌ افتراضًا**، فلا يختارها المستخدم ليكتشف
+    نقصَها. والفحصُ يرسو على **نطاقاتٍ بالاسم** لا على عددٍ وحدَه: عدٌّ يمرّ على سبعين
+    قاعدةً كلُّها للغةٍ واحدة.
+    """
+    gen_dir = os.path.join(ROOT, "extensions", "mihrab-themes")
+    sys.path.insert(0, gen_dir)
+    import gen_themes as G  # noqa: E402  (لا أثرَ جانبيًّا: التنفيذُ تحت __main__)
+
+    try:
+        G.main(check=True)
+    except SystemExit as e:
+        raise AssertionError(str(e))
+
+    # نطاقاتٌ عامّة: وجودُها هو الفرقُ بين سمةٍ للغةٍ واحدةٍ وسمةٍ لمحرِّر.
+    NEEDED = ("markup.heading", "entity.name.tag", "keyword.control",
+              "variable", "entity.name.function")
+    seen = 0
+    for fn, _name, _tt, pal, _wb, _variant in G.THEME_SET:
+        rules = json.load(open(os.path.join(gen_dir, "themes", fn),
+                               encoding="utf-8"))["tokenColors"]
+        seen += 1
+        blob = json.dumps([r.get("scope") for r in rules], ensure_ascii=False)
+        missing = [n for n in NEEDED if n not in blob]
+        assert not missing, (
+            "‏" + fn + ": نطاقاتٌ غيرُ ملوَّنةٍ ⇒ لغاتٌ كاملةٌ بلا لون: "
+            + " · ".join(missing) + " [TH-01]")
+        # وقواعدُ محرابٍ **آخرًا** وإلّا غلبها الأساس، والغلبةُ صامتة. تُقارَن بما يُخرجه
+        # المولِّدُ نفسُه لا بقائمةٍ مكتوبةٍ هنا تنجرف.
+        ours = G.mihrab_token_colors(pal)
+        assert ours and rules[-len(ours):] == ours, (
+            "‏" + fn + ": آخرُ القواعد ليست قواعدَ محراب — الأساسُ يغلب قواعدَنا [TH-01].")
+    assert seen == 4, "‏" + str(seen) + " سمةً فُحصت لا أربعًا — الجردُ ناقص."

@@ -884,7 +884,8 @@ def main():
     rc_mirror, lines_mirror, _e = where_bare("extensions/mihrab-icons")
     cases.append(("‏`--where` بمسارٍ فيه شرطةٌ قصيرة (‏`mihrab-icons`) يجد فحوصَ مجلّد المرآة (‏mihrab_icons) بلا تصريح",
                   rc_mirror == 0 and lines_mirror and all("extensions/mihrab_icons/" in x for x in lines_mirror)))
-    rc_new, _l, err_new = where("Extensions/mihrab-themes/tokens")
+    rc_new, _l, err_new = where("Extensions/mihrab-welcome/media")
+    # ‏مجلّدٌ لا يصرّح به فحصٌ ولا بملفٍّ تحته (كان ‏extensions/mihrab-themes/tokens حتّى صار TH-01 يقرؤه في TST-04 5ج).
     # ‏ملفٌّ في المستودع لا فحصَ موضوعُه، ولو قرأه غيرُه (‏patches/manifest.py صار له فحصٌ في مرآته في TST-04 6ب-2). وشرطُ
     # «مجلّدُ المسار أوّلًا» يقوم على فحصٍ واحدٍ يذكر assets/branding في عنوانه (‏`_manifest_homes` في
     # lint_checks/build/lib/manifests.py منذ TST-04 6ج-1): إن تغيّر عنوانُه فاختر مسارًا آخرَ يذكر مجلّدَه فحصٌ قريب.
@@ -903,8 +904,8 @@ def main():
                   "فحوصٌ قريبة" not in err_in and "لا موضعَ يُقترح" in err_in
                   and "فحوصٌ قريبة" not in err_short and "يسكن" in err_short))
     cases.append(("‏`--where` بمسارٍ لا فحصَ له يدلّ على موضع الفحص الجديد، بلا سطرِ استيراد",
-                  rc_new == 1 and "tests/static/lint_checks/extensions/mihrab_themes/<الميزة>.py" in err_new
-                  and "فحصٌ جديدٌ للمسار extensions/mihrab-themes/tokens يسكن (ضع الاسمَ مكان <الميزة>):" in err_new
+                  rc_new == 1 and "tests/static/lint_checks/extensions/mihrab_welcome/<الميزة>.py" in err_new
+                  and "فحصٌ جديدٌ للمسار extensions/mihrab-welcome/media يسكن (ضع الاسمَ مكان <الميزة>):" in err_new
                   and "ويكتشفه L0 وحدَه بلا سطرِ استيراد" in err_new and "import lint_checks" not in err_new))
     with tempfile.TemporaryDirectory() as t:
         for rel in ("build/patch_x.py", "build/build.sh", "build/lib/urls.py", "extensions/mihrab-icons/icons/x.svg",
