@@ -20,6 +20,12 @@
     ‏`REHEARSAL_OK` (جذرٌ غيرُ موثوق، فلا Valid: شهادةٌ موثوقةٌ هنا ليست شهادةَ البروفة). وسيرُ التوقيع لا يمرّرها:
     مُدخَلُه اختيارٌ بين سياستَي SignPath وحدهما.
 
+  • قيودُ إعداد الأثر في SignPath (‏`.signpath/artifact-configuration.xml`) [SIGN-09]: لكلّ مثبِّتٍ عنصرٌ واحدٌ باسمه،
+    وكلُّ قيدٍ فيه (‏product-name وأخواتُه، و`${version}` هو الإصدار) يساوي حقلَ الملفّ حرفًا بحرف. ونتوقّع أن يرفض
+    ‏SignPath طلبًا خالفه فيه ملفّ، فيُقاس هنا على كلّ دفعة (البروفة) قبل أن يُرسَل طلبٌ حقيقيّ. و`copyright` مقروءٌ
+    هنا (فلصقُه يُقاس إن عاد)، لكنّه ليس في الإعداد بقرار المالك: سنةُ LegalCopyright تتغيّر، ويقيسه check_installer.py.
+    وكلُّ مخالفةٍ تقول أين تُصلح: البياناتُ في build/patch_win_metadata.py، والقيودُ في ملفّ الإعداد.
+
 ولا تخطّيَ هنا: من يناديه وقّع، فغيابُ PowerShell أو ملفٍّ فشل.
 """
 import importlib.util
@@ -30,6 +36,7 @@ import re
 import struct
 import subprocess
 import sys
+import xml.etree.ElementTree as ET
 
 for _s in (sys.stdout, sys.stderr):
     try:
@@ -55,6 +62,77 @@ REHEARSAL_CN = "Mihrab signing rehearsal (untrusted)"
 REHEARSAL_OK = ("UnknownError", "NotTrusted")
 # عنوانُ أخطائها، هنا وفي verify_signed.sh ووظيفةِ البروفة (‏SIGN_TITLE).
 REHEARSAL_TITLE = "بروفةُ التوقيع (لا توقيعَ حقيقيّ)"
+
+
+# ‏[SIGN-09] إعدادُ الأثر `installers` كما يُلصق في SignPath، وقيودُه بأسماء حقول VERSIONINFO التي نقرؤها.
+CONFIG = os.path.join(ROOT, ".signpath", "artifact-configuration.xml")
+NS = "{http://signpath.io/artifact-configuration/v1}"
+RESTRICTIONS = {"product-name": "ProductName", "product-version": "ProductVersion",
+                "company-name": "CompanyName", "copyright": "LegalCopyright"}
+# شرطُ SignPath Foundation: اسمُ المنتج وإصدارُه مفروضان في كلّ ملفٍّ موقَّع.
+REQUIRED_RESTRICTIONS = ("product-name", "product-version")
+# أين تُصلح المخالفة: ملحقٌ بكلّ رسالةٍ من config_problems.
+CONFIG_HINT = "الإصلاحُ في .signpath/artifact-configuration.xml، ثمّ يُلصق في SignPath من جديد بعد الدمج"
+DATA_HINT = ("البياناتُ يكتبها build/patch_win_metadata.py، والقيدُ في .signpath/artifact-configuration.xml: "
+             "أصلِح البياناتِ إن كان التغييرُ غيرَ مقصود، وإن غيّرتَ القيدَ فالصقه في SignPath من جديد بعد الدمج")
+REQUIRED_HINT = ("وهو شرطُ SignPath Foundation فلا يُسقَط: أعِده في .signpath/artifact-configuration.xml "
+                 "والصقه في SignPath من جديد بعد الدمج")
+
+
+def load_config(path=CONFIG):
+    """⇒ قائمةُ (مسار، {قيد: قيمة}) لعناصر pe-file في جذر zip-file، أو ValueError بسببٍ مقروء."""
+    root = ET.parse(path).getroot()
+    if root.tag != NS + "artifact-configuration":
+        raise ValueError("الجذرُ %s لا artifact-configuration في %s" % (root.tag, NS))
+    params = {p.get("name"): p.get("required") for p in root.iter(NS + "parameter")}
+    if params != {"version": "true"}:
+        raise ValueError("المُعامِلات %r لا version مطلوبًا وحده" % params)
+    files = [c for c in root if c.tag != NS + "parameters"]
+    if len(files) != 1 or files[0].tag != NS + "zip-file":
+        raise ValueError("الأثرُ ليس zip-file واحدًا: %r" % [c.tag for c in files])
+    out = []
+    for el in files[0]:
+        if el.tag != NS + "pe-file":
+            raise ValueError("عنصرٌ غيرُ pe-file في الأثر: %s" % el.tag)
+        signs = [c.tag for c in el]
+        if signs != [NS + "authenticode-sign"]:
+            raise ValueError("%s: ‏%r لا authenticode-sign وحده" % (el.get("path"), signs))
+        attrs = {k: v for k, v in el.attrib.items() if k != "path"}
+        unknown = sorted(set(attrs) - set(RESTRICTIONS))
+        if unknown:
+            raise ValueError("%s: قيدٌ لا نقرأ حقلَه: %s" % (el.get("path"), "، ".join(unknown)))
+        out.append((el.get("path"), attrs))
+    return out
+
+
+def config_problems(version, signed, config):
+    """⇒ مخالفاتُ قيود الإعداد: كلُّ مثبِّتٍ له عنصرٌ واحدٌ باسمه، وكلُّ قيدٍ يساوي حقلَه."""
+    out = []
+    by_name = {}
+    for path, attrs in config:
+        by_name.setdefault(path.replace("${version}", version), []).append(attrs)
+    if sorted(by_name) != expected_names(version):
+        out.append("إعدادُ الأثر يسمّي %s لا %s — %s" % (sorted(by_name), expected_names(version), CONFIG_HINT))
+    for name in expected_names(version):
+        entries = by_name.get(name, [])
+        if len(entries) > 1:
+            out.append("%s: ‏%d عناصرَ في إعداد الأثر لا واحد — %s" % (name, len(entries), CONFIG_HINT))
+        if len(entries) != 1:
+            continue
+        attrs = entries[0]
+        for r in REQUIRED_RESTRICTIONS:
+            if r not in attrs:
+                out.append("%s: إعدادُ الأثر بلا قيد %s، %s" % (name, r, REQUIRED_HINT))
+        s = signed.get(name)
+        if s is None:
+            continue
+        for r, want in sorted(attrs.items()):
+            want = want.replace("${version}", version)
+            got = s["fields"].get(RESTRICTIONS[r])
+            if got != want:
+                out.append("%s: ‏%s = %r وقيدُ SignPath (%s) %r — يُتوقَّع أن يُرفض طلبُ التوقيع الحقيقيّ. %s"
+                           % (name, RESTRICTIONS[r], got, r, want, DATA_HINT))
+    return out
 
 
 def expected_names(version):
@@ -112,8 +190,8 @@ def same_except_signature(unsigned, signed):
     return None
 
 
-def problems(version, policy, unsigned, signed):
-    """⇒ قائمةُ المخالفات (فارغةٌ = سليم).
+def problems(version, policy, unsigned, signed, config=None):
+    """⇒ قائمةُ المخالفات (فارغةٌ = سليم). ‏`config` من load_config (‏None ⇒ ملفُّ المستودع).
 
     ‏`unsigned` و`signed`: ‏{اسمُ الملفّ: {"fields": {...}, "status": "...", "subject": "...", "bytes": b"..."}}.
     """
@@ -121,6 +199,10 @@ def problems(version, policy, unsigned, signed):
     if policy not in POLICIES:
         return ["سياسةٌ مجهولة %r (المعروف: %s)" % (policy, "، ".join(POLICIES))]
     want = expected_names(version)
+    try:
+        out += config_problems(version, signed, load_config() if config is None else config)
+    except (ValueError, OSError, ET.ParseError) as e:
+        out.append("إعدادُ الأثر (‏.signpath/artifact-configuration.xml) لا يُقرأ: %s — %s" % (e, CONFIG_HINT))
     for label, files in (("غيرُ الموقَّع", unsigned), ("الموقَّع", signed)):
         if sorted(files) != want:
             out.append("%s: %s لا %s" % (label, sorted(files), want))
