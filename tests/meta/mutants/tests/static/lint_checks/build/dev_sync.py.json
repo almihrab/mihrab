@@ -20,6 +20,16 @@
     "why": "[L3-03] التشغيلُ الحيّ يُعاد على الشجرة نفسها مرارًا: بوضع build تفشل كلُّ مزامنةٍ ثانية عند أوّل رقعة منبعٍ مطبَّقة، فيظنّ المطوّرُ أنّ المنبعَ انجرف."
   },
   {
+    "id": "dev-sync-old-list",
+    "guardFile": "tests/static/lint_checks/build/dev_sync.py",
+    "guard": "python tests/static/lint_patchers.py --module build.dev_sync",
+    "file": "build/dev_sync.py",
+    "old": "    for src_rel, dst_rel in asset_pairs():\n",
+    "new": "    for src_rel, dst_rel in list(B.BRANDING_SVG_ASSETS) + list(B.BRANDING_SESSIONS_ASSETS):\n",
+    "expect": "dev_sync.py لا يكتب",
+    "why": "[BR-07] المعاينةُ الحيّة تفترق عن البناء: أيقونةُ النافذة وصفحةُ دخول GitHub من المنبع (القائمةُ القديمة)."
+  },
+  {
     "id": "dev-sync-plan-reordered",
     "guardFile": "tests/static/lint_checks/build/dev_sync.py",
     "guard": "python tests/static/lint_patchers.py --module build.dev_sync",

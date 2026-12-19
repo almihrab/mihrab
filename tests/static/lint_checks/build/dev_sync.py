@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
-"""فحصُ `build/dev_sync.py`: مزامنةُ التطوير تطبّق الطبقةَ الثالثة بمنفِّذ البناء بوضع dev، وتتوقّف إن فشل [L3-03].
+"""فحصا `build/dev_sync.py`: مزامنةُ التطوير تطبّق الطبقةَ الثالثة بمنفِّذ البناء بوضع dev وتتوقّف إن فشل [L3-03]،
+وتكتب كلَّ وجهةٍ يحقنها البناء ببايتات مصدرها.
 
-منقولٌ من apply_plan.py كما هو [TST-04]؛ يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
-تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module build.dev_sync` (ثانية)،
-و`--where build/dev_sync.py` يسرده.
+الأوّلُ منقولٌ من apply_plan.py، والثاني من نقطة الدخول، كما هما [TST-04]؛ يكتشفهما L0 (‏`_discover`) بلا سطرِ استيراد.
+تشغيلُهما وحدَهما: ‏`python tests/static/lint_patchers.py --module build.dev_sync` (ثوانٍ)،
+و`--where build/dev_sync.py` يسردهما.
 """
 import contextlib
 import importlib.util
@@ -16,7 +17,7 @@ import tempfile
 import types
 
 from lint_checks._apply import _Fake, _GIT_ISOLATED, _apply_mod, _diff_repo, _env, _rmtree
-from lint_checks._framework import BUILD, check
+from lint_checks._framework import B, BUILD, ROOT, check
 
 
 def _dev_sync_mod():
@@ -96,3 +97,46 @@ def _dev_sync_uses_executor():
             setattr(DS, k, v)
         sys.argv = saved_argv
         _rmtree(tmp)
+
+
+# ── المزامنةُ تكتب ما يحقنه البناء (من نقطة الدخول)
+@check("مزامنةُ التطوير (‏dev_sync.py) تكتب كلَّ وجهةٍ يحقنها البناء ببايتات مصدرها (فحصٌ سلوكيّ على شجرةٍ وهميّة)",
+       subject="build/dev_sync.py", reads=["assets/branding/manifest.py", *sorted({s for s, _n in B.BRANDING_STAGE})])
+def _dev_sync_assets():
+    # المعاينةُ الحيّة تكتب ما يحقنه البناء، فلا تفترق عنه. المتوقَّعُ هنا من BRANDING_INJECT وBRANDING_STAGE
+    # مباشرةً، لا من ‏asset_pairs، فتحويرُ الدالّة أو استبدالُها في sync_assets يُرى.
+    import importlib.util
+    import io
+    import contextlib
+    import tempfile
+    saved_path, saved_dwb = list(sys.path), sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        spec = importlib.util.spec_from_file_location("_mihrab_dev_sync", os.path.join(BUILD, "dev_sync.py"))
+        DS = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(DS)
+    finally:
+        sys.path[:] = saved_path
+        sys.dont_write_bytecode = saved_dwb
+    src_of = {}
+    for src, name in B.BRANDING_STAGE:
+        src_of.setdefault(name, src)
+    want = {d: src_of[n] for n, d, _f in B.BRANDING_INJECT}
+    tmp = tempfile.mkdtemp()
+    try:
+        for d in want:
+            p = os.path.join(tmp, *d.split("/"))
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "wb") as f:
+                f.write(b"UPSTREAM-VSCODIUM")
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            DS.sync_assets(tmp)
+        bad = []
+        for d, src in sorted(want.items()):
+            with open(os.path.join(ROOT, *src.split("/")), "rb") as f1, open(os.path.join(tmp, *d.split("/")), "rb") as f2:
+                if f1.read() != f2.read():
+                    bad.append(d)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    assert not bad, (f"dev_sync.py لا يكتب {len(bad)} من {len(want)} وجهةً يحقنها البناء: {bad[:6]} — "
+                     "المعاينةُ تعرض أصلَ المنبع (‏sync_assets ← asset_pairs ← BRANDING_INJECT)")

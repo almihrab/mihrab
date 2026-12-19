@@ -1,0 +1,242 @@
+[
+  {
+    "id": "tst04-brand-l2-tree-optional",
+    "guardFile": "tests/static/lint_checks/assets/branding/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.manifest",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "          MIHRAB_REQUIRE_TREE: '1'\n",
+    "new": "          MIHRAB_REQUIRE_TREE: '0'\n",
+    "expect": "بلا MIHRAB_REQUIRE_TREE: '1'",
+    "why": "[L0-7] مِجسُّ صور المُثبِّت في L2 يتخطّى نفسَه في البوّابة حين لا يُطلب إلزامًا."
+  },
+  {
+    "id": "brand-installer-scale-dropped",
+    "guardFile": "tests/static/lint_checks/assets/branding/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.manifest",
+    "file": "assets/branding/manifest.py",
+    "old": "BRANDING_INNO = [f\"inno-{k}-{s}\" for k in (\"big\", \"small\") for s in (100, 125, 150, 175, 200, 225, 250)]",
+    "new": "BRANDING_INNO = [f\"inno-{k}-{s}\" for k in (\"big\", \"small\") for s in (100, 125, 150, 175, 200, 225)]",
+    "expect": "صورُ المُثبِّت تفترق",
+    "why": "مقياسٌ ساقطٌ من القائمة كلِّها (الجداولُ والحقنُ والتجهيزُ متّسقة) يُشحن مكانَه صورةُ VSCodium؛ يمسكه ربطُ القائمة بـcode.iss في اللقطة."
+  },
+  {
+    "id": "tst04-brand-asset-path-typo",
+    "guardFile": "tests/static/lint_checks/assets/branding/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.manifest",
+    "file": "assets/branding/manifest.py",
+    "old": "(\"assets/branding/windows/mihrab_70x70.png\", \"code_70x70.png\"),\n] + [",
+    "new": "(\"assets/branding/windows/mihrab_70x7.png\", \"code_70x70.png\"),\n] + [",
+    "expect": "أصل هوية مفقود: assets/branding/windows/mihrab_70x7.png",
+    "why": "[L0-7] مصدرٌ بمسارٍ خاطئ يتخطّاه التجهيزُ بصمت، فتُشحن بلاطةُ VSCodium."
+  },
+  {
+    "id": "tst04-brand-png-size-unlisted",
+    "guardFile": "tests/static/lint_checks/assets/branding/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.manifest",
+    "file": "assets/branding/manifest.py",
+    "old": "    \"assets/branding/windows/mihrab_70x70.png\": 70,\n",
+    "new": "",
+    "expect": "mihrab_70x70.png: أضِف مقاسَه إلى BRANDING_PNG_SIZES",
+    "why": "[L0-7] أصلٌ نقطيٌّ بلا مقاسٍ معلَن لا يُقاس مقاسُه أبدًا."
+  },
+  {
+    "id": "tst04-brand-png-size-wrong",
+    "guardFile": "tests/static/lint_checks/assets/branding/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.manifest",
+    "file": "assets/branding/manifest.py",
+    "old": "    \"assets/branding/windows/mihrab_70x70.png\": 70,\n",
+    "new": "    \"assets/branding/windows/mihrab_70x70.png\": 71,\n",
+    "expect": "لا 71×71",
+    "why": "[L0-7] البلاطةُ الصغيرة بمقاسٍ غيرِ ما يطلبه ويندوز تُمطّ فتضبّب."
+  },
+  {
+    "id": "tst04-brand-reference-row-dropped",
+    "guardFile": "tests/static/lint_checks/assets/branding/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.manifest",
+    "file": "assets/branding/manifest.py",
+    "old": "    \"assets/branding/logo/mihrab-lockup.svg\",\n",
+    "new": "",
+    "expect": "ملفّاتٌ خارج جداول المانيفست",
+    "why": "[L0-7] ملفٌّ في assets/branding لا يحرسه جدول، فيُشحن بلا فحص بنية."
+  },
+  {
+    "id": "tst04-brand-sessions-source-missing",
+    "guardFile": "tests/static/lint_checks/assets/branding/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.manifest",
+    "file": "assets/branding/manifest.py",
+    "old": "(\"assets/branding/sessions/mihrab-sessions-logo-light.svg\", ",
+    "new": "(\"assets/branding/sessions/mihrab-sessions-logo-lite.svg\", ",
+    "expect": "أصل sessions مفقود: assets/branding/sessions/mihrab-sessions-logo-lite.svg",
+    "why": "[L0-7] شعارُ الوكلاء بمسارٍ خاطئ، فيبقى شعارُ VSCodium في بطاقة حالة نافذتها."
+  },
+  {
+    "id": "tst04-brand-svg-source-missing",
+    "guardFile": "tests/static/lint_checks/assets/branding/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.manifest",
+    "file": "assets/branding/manifest.py",
+    "old": "(\"assets/branding/workbench/mihrab-letterpress-hcLight.svg\", ",
+    "new": "(\"assets/branding/workbench/mihrab-letterpress-hcLight2.svg\", ",
+    "expect": "أصل SVG مفقود: assets/branding/workbench/mihrab-letterpress-hcLight2.svg",
+    "why": "[L0-7] مصدرُ الخلفيّة بمسارٍ خاطئ فيبقى شعارُ VSCodium خلف المحرّر الفارغ."
+  },
+  {
+    "id": "tst04-brand-sessions-probe-gone",
+    "guardFile": "tests/static/lint_checks/assets/branding/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.manifest",
+    "file": "assets/branding/sessions/mihrab-sessions-logo-dark.svg",
+    "old": "id=\"mihrab-arch\"",
+    "new": "id=\"vscodium-arch\"",
+    "expect": "mihrab-sessions-logo-dark.svg بلا مِجَسّ mihrab-arch",
+    "why": "[L0-7] شعارُ الوكلاء الداكن ليس شعارَ محراب."
+  },
+  {
+    "id": "tst04-brand-sessions-vscodium-path",
+    "guardFile": "tests/static/lint_checks/assets/branding/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.manifest",
+    "file": "assets/branding/sessions/mihrab-vscodeLogoPath.ts",
+    "old": "export const VSCODE_LOGO_PATH = 'M14 88",
+    "new": "export const VSCODE_LOGO_PATH = 'M65.566 0 M14 88",
+    "expect": "ما زال يحمل مسار شعار VSCodium (M65.566)",
+    "why": "[L0-7] مسارُ شعار VSCodium عاد إلى بيانات المسار المصدَّرة بعد مزامنة، فيسبح شعارُه لا قوسُ محراب."
+  },
+  {
+    "id": "tst04-brand-svg-probe-gone",
+    "guardFile": "tests/static/lint_checks/assets/branding/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.manifest",
+    "file": "assets/branding/workbench/mihrab-appicon.svg",
+    "old": "id=\"mihrab-arch\"",
+    "new": "id=\"vscodium-arch\"",
+    "expect": "mihrab-appicon.svg لا يحمل مِجَسّ mihrab-arch",
+    "why": "[L0-7] أصلُ رأس التطبيق استُبدل بغير شعار محراب (يقرؤه الحارسُ من مِجَسّه)."
+  },
+  {
+    "id": "tst04-brand-iss-key-renamed",
+    "guardFile": "tests/static/lint_checks/assets/branding/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.manifest",
+    "file": "tests/apply/snapshot/build/win32/code.iss",
+    "old": "WizardSmallImageFile=\"",
+    "new": "WizardSmallImage=\"",
+    "expect": "لا WizardSmallImageFile في لقطة code.iss",
+    "why": "[L0-7] المنبعُ غيّر مفتاحَ صور المُثبِّت فلا تُعرف أسماؤها، والحارسُ يقول ذلك بدل أن يمرّ."
+  },
+  {
+    "id": "tst04-img-ico-bmp-24-accepted",
+    "guardFile": "tests/static/lint_checks/assets/branding/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.manifest",
+    "file": "tests/static/lint_checks/_images.py",
+    "old": "assert hw == w and hh == 2 * w and bpp == 32,",
+    "new": "assert hw == w and hh == 2 * w and bpp in (24, 32),",
+    "expect": "_check_ico لا يعضّ على ICO BMP بعمق 24",
+    "why": "[L0-7] إطارٌ بعمق 24 بلا ألفا يمرّ، فتظهر حوافُّ الأيقونة مربّعة."
+  },
+  {
+    "id": "tst04-img-ico-bounds-loose",
+    "guardFile": "tests/static/lint_checks/assets/branding/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.manifest",
+    "file": "tests/static/lint_checks/_images.py",
+    "old": "assert off + size <= len(data),",
+    "new": "assert off + size <= len(data) + 100,",
+    "expect": "_check_ico لا يعضّ على ICO مبتور",
+    "why": "[L0-7] ملفٌّ مبتورٌ ترويستُه سليمة يمرّ."
+  },
+  {
+    "id": "tst04-img-ico-frames-subset",
+    "guardFile": "tests/static/lint_checks/assets/branding/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.manifest",
+    "file": "tests/static/lint_checks/_images.py",
+    "old": "assert got == sorted(B.BRANDING_ICO_SIZES), \\",
+    "new": "assert set(got) <= set(B.BRANDING_ICO_SIZES), \\",
+    "expect": "_check_ico لا يعضّ على ICO إطارٌ ناقص",
+    "why": "[L0-7] أيقونةٌ ناقصةُ الإطارات تمرّ، فيمطّ ويندوز أقربَها فتضبّب."
+  },
+  {
+    "id": "tst04-img-ico-mask-unchecked",
+    "guardFile": "tests/static/lint_checks/assets/branding/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.manifest",
+    "file": "tests/static/lint_checks/_images.py",
+    "old": "assert bit == transparent,",
+    "new": "assert bit == transparent or True,",
+    "expect": "_check_ico لا يعضّ على ICO قناعٌ معكوس",
+    "why": "[L0-7] قناعُ AND معكوسٌ يمرّ، فيُرسم الإطارُ مربّعًا أسود عند من يقرأ القناع."
+  },
+  {
+    "id": "tst04-img-ico-planes-loose",
+    "guardFile": "tests/static/lint_checks/assets/branding/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.manifest",
+    "file": "tests/static/lint_checks/_images.py",
+    "old": "assert planes == 1 and dir_bpp == 32,",
+    "new": "assert planes in (0, 1) and dir_bpp == 32,",
+    "expect": "_check_ico لا يعضّ على ICO planes=0",
+    "why": "[L0-7] دليلُ إطارٍ بـplanes=0 يقبله المساعد، وبعضُ قارئي ICO يرفضونه."
+  },
+  {
+    "id": "tst04-img-png-signature-unchecked",
+    "guardFile": "tests/static/lint_checks/assets/branding/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.manifest",
+    "file": "tests/static/lint_checks/_images.py",
+    "old": "assert head[:8] == b\"\\x89PNG\\r\\n\\x1a\\n\" and head[12:16] == b\"IHDR\", f\"{path} ليست PNG\"",
+    "new": "assert len(head) == 24, f\"{path} ليست PNG\"",
+    "expect": "_png_size يقبل ما ليس PNG",
+    "why": "[L0-7] مقاسٌ يُقرأ من ملفٍّ ليس PNG فيمرّ بأرقامٍ عشوائيّة."
+  },
+  {
+    "id": "tst04-img-xpm-dup-codes",
+    "guardFile": "tests/static/lint_checks/assets/branding/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.manifest",
+    "file": "tests/static/lint_checks/_images.py",
+    "old": "assert len(set(codes)) == nc,",
+    "new": "assert len(set(codes)) >= 1,",
+    "expect": "_check_xpm لا يعضّ على XPM رمزٌ مكرّر",
+    "why": "[L0-7] رمزا لونٍ مكرّران يمرّان، فيُرسم أحدُ اللونين مكانَ الآخر."
+  },
+  {
+    "id": "tst04-img-xpm-first-pixel-skipped",
+    "guardFile": "tests/static/lint_checks/assets/branding/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.manifest",
+    "file": "tests/static/lint_checks/_images.py",
+    "old": "assert {r[i:i + cpp] for i in range(0, len(r), cpp)} <= known,",
+    "new": "assert {r[i:i + cpp] for i in range(cpp, len(r), cpp)} <= known,",
+    "expect": "_check_xpm لا يعضّ على XPM رمزٌ مجهول",
+    "why": "[L0-7] أوّلُ بكسلٍ في كلّ صفٍّ لا يُقرأ، فرمزٌ مجهولٌ فيه يمرّ."
+  },
+  {
+    "id": "tst04-img-xpm-row-length",
+    "guardFile": "tests/static/lint_checks/assets/branding/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.manifest",
+    "file": "tests/static/lint_checks/_images.py",
+    "old": "assert len(r) == w * cpp,",
+    "new": "assert len(r) >= (w - 1) * cpp,",
+    "expect": "_check_xpm لا يعضّ على XPM صفٌّ قصير",
+    "why": "[L0-7] صفٌّ أقصرُ من العرض يمرّ."
+  },
+  {
+    "id": "tst04-img-xpm-rows-short",
+    "guardFile": "tests/static/lint_checks/assets/branding/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.manifest",
+    "file": "tests/static/lint_checks/_images.py",
+    "old": "assert len(pix) == h,",
+    "new": "assert len(pix) >= h - 1,",
+    "expect": "_check_xpm لا يعضّ على XPM صفٌّ ناقص",
+    "why": "[L0-7] أيقونةُ RPM ناقصةُ صفٍّ تمرّ."
+  },
+  {
+    "id": "tst04-coverage-filetype-stem-ignored",
+    "guardFile": "tests/static/lint_checks/assets/branding/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.manifest",
+    "file": "tests/static/lint_checks/assets/branding/manifest.py",
+    "old": "ok = (stem in tables[\"FILETYPES\"] and ext in (\".png\", \".ico\", \".icns\")",
+    "new": "ok = (ext in (\".png\", \".ico\", \".icns\")",
+    "expect": "الاكتمال لا يعضّ على ملفٍّ شارد filetypes/zzz.png",
+    "why": "[L0-7] أيقونةُ نوعٍ لا يعرفه جدولٌ تمرّ، فتُشحن بلا حارس."
+  },
+  {
+    "id": "tst04-coverage-mac-only-ico",
+    "guardFile": "tests/static/lint_checks/assets/branding/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.manifest",
+    "file": "tests/static/lint_checks/assets/branding/manifest.py",
+    "old": "                  and not (ext == \".ico\" and stem in tables[\"MAC_ONLY\"]))",
+    "new": "                  )",
+    "expect": "الاكتمال لا يعضّ على ملفٍّ شارد filetypes/bat.ico",
+    "why": "[L0-7] ‎.ico‎ لنوعٍ macOS وحده يمرّ، وهو ملفٌّ ميّتٌ في الحزمة."
+  }
+]

@@ -886,18 +886,20 @@ def main():
                   rc_mirror == 0 and lines_mirror and all("extensions/mihrab_icons/" in x for x in lines_mirror)))
     rc_new, _l, err_new = where("Extensions/mihrab-welcome/media")
     # ‏مجلّدٌ لا يصرّح به فحصٌ ولا بملفٍّ تحته (كان ‏extensions/mihrab-themes/tokens حتّى صار TH-01 يقرؤه في TST-04 5ج).
-    # ‏ملفٌّ في المستودع لا فحصَ موضوعُه، ولو قرأه غيرُه (‏patches/manifest.py صار له فحصٌ في مرآته في TST-04 6ب-2). وشرطُ
-    # «مجلّدُ المسار أوّلًا» يقوم على فحصٍ واحدٍ يذكر assets/branding في عنوانه (‏`_manifest_homes` في
-    # lint_checks/build/lib/manifests.py منذ TST-04 6ج-1): إن تغيّر عنوانُه فاختر مسارًا آخرَ يذكر مجلّدَه فحصٌ قريب.
-    rc_near, _l, err_near = where_bare("assets/branding/manifest.py")
+    # ‏ملفٌّ في المستودع لا فحصَ موضوعُه، ولو قرأه غيرُه (‏patches/manifest.py صار له فحصٌ في مرآته في TST-04 6ب-2،
+    # و‏assets/branding/manifest.py في 5هـ-1 فصار مسارُ وحدته يحويه). وشرطُ «مجلّدُ المسار أوّلًا» يقوم على فحوص
+    # ‏mihrab_welcome التي تذكر «extension» (‏accent_color_js.py): حين ينتقل فحصٌ موضوعُه extension.js إلى مرآته
+    # (‏extension_js.py) يحويه مسارُها، فاختر مسارًا آخرَ لا فحصَ له ويذكر مجلّدَه فحصٌ قريب.
+    rc_near, _l, err_near = where_bare("extensions/mihrab-welcome/extension.js")
     cases.append(("‏`--where` بمسارٍ لا فحصَ له يعرض أوّلًا فحوصًا تذكر اسمَ ملفّه",
-                  rc_near == 1 and "فحوصٌ قريبةٌ تذكر «manifest»" in err_near
-                  and "tests/static/lint_checks/build/lib/manifests.py:" in err_near
+                  rc_near == 1 and "فحوصٌ قريبةٌ تذكر «extension»" in err_near
+                  and "tests/static/lint_checks/build/patch_bundle_extensions.py:" in err_near
                   and err_near.index("فحوصٌ قريبة") < err_near.index("يسكن")))
     shown = [x for x in err_near.splitlines() if x.startswith("  tests/static/") and ".py:" in x]
     cases.append(("‏`--where`: الفحوصُ القريبة خمسةٌ وحدها، وما يذكر مجلّدَ المسار أوّلًا، والباقي بعددِه",
-                  len(shown) == lp.NEAR_SHOWN and "غيرُها: --where manifest" in err_near
-                  and "assets/branding" in lp._where_key(shown[0])))
+                  len(shown) == lp.NEAR_SHOWN and "غيرُها: --where extension" in err_near
+                  and "mihrab_welcome" in lp._where_key(shown[0])
+                  and "mihrab_welcome" not in lp._where_key(shown[-1])))
     _r, _l, err_in = where_bare("tests/static/lint_checks/_framework.py")
     _r, _l, err_short = where_bare("extensions/mihrab-icons/icons/ab.svg")
     cases.append(("‏`--where`: لا فحوصَ قريبةً لمسارٍ مرفوض، ولا لاسمٍ أقصرَ من ثلاثة أحرف",
@@ -1120,7 +1122,7 @@ def main():
     cases.append(("على الشجرة الحقيقيّة: ‏css_layer وmanifest وrelease_notice تُسرد، وmain_i18n_json وpatches.manifest تُشغَّل",
                   real_of["css_layer"][0] is None and "tests.apply.snapshot.SNAPSHOT_TAG_txt" in real_of["css_layer"][1]
                   and real_of["manifest"][0] is None and "docs.upstream_report" in real_of["manifest"][1]
-                  and "(‏patches.manifest)" in real_of["manifest"][1]
+                  and "(‏assets.branding.manifest، patches.manifest)" in real_of["manifest"][1]
                   and real_of["release_notice"][0] is None and "release_notice_js" in real_of["release_notice"][1]
                   and real_of["main_i18n_json"] == ("lint_checks.extensions.language_pack_ar.main_i18n_json", None)
                   and real_of["patches.manifest"] == ("lint_checks.patches.manifest", None)))

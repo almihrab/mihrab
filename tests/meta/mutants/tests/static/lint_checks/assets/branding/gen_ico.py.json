@@ -1,0 +1,262 @@
+[
+  {
+    "id": "tst04-gen-ci-pillow-other",
+    "guardFile": "tests/static/lint_checks/assets/branding/gen_ico.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.gen_ico",
+    "file": ".github/workflows/ci.yml",
+    "old": "python -m pip install --quiet \"Pillow==12.1.1\"",
+    "new": "python -m pip install --quiet \"Pillow==12.0.0\"",
+    "expect": "ci.yml: Pillow==['12.0.0'] لخطوات الحارس، وPILLOW_REF في assets/branding/gen_ico.py 12.1.1",
+    "why": "[L0-7] CI يثبّت Pillow آخر فيرسم بكسلاتٍ أخرى، والحارسُ يقارن بغير ما ولّده المولِّد."
+  },
+  {
+    "id": "tst04-gen-pillow-ref-renamed",
+    "guardFile": "tests/static/lint_checks/assets/branding/gen_ico.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.gen_ico",
+    "file": "assets/branding/gen_ico.py",
+    "old": "PILLOW_REF = \"12.1.1\"",
+    "new": "PILLOW_VERSION = \"12.1.1\"",
+    "expect": "PILLOW_REF غير معرَّف في assets/branding/gen_ico.py",
+    "why": "[L0-7] إصدارُ Pillow المرجعيّ بغير اسمه، فلا يُقارَن به ما يثبّته CI."
+  },
+  {
+    "id": "tst04-gen-linux-svg-probe-gone",
+    "guardFile": "tests/static/lint_checks/assets/branding/gen_ico.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.gen_ico",
+    "file": "assets/branding/linux/mihrab.svg",
+    "old": "id=\"mihrab-arch\"",
+    "new": "id=\"vscodium-arch\"",
+    "expect": "linux/mihrab.svg بلا مِجَسّ mihrab-arch",
+    "why": "[L0-7] أيقونةُ لينكس ليست شعارَ محراب."
+  },
+  {
+    "id": "tst04-gen-xpm-not-xpm",
+    "guardFile": "tests/static/lint_checks/assets/branding/gen_ico.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.gen_ico",
+    "file": "assets/branding/linux/mihrab.xpm",
+    "old": "/* XPM */\n",
+    "new": "/* XPM2 */\n",
+    "expect": "mihrab.xpm ليس XPM",
+    "why": "[L0-7] أيقونةُ RPM بغير ترويسة XPM يرفضها rpmbuild."
+  },
+  {
+    "id": "icons-icns-retina-swapped",
+    "guardFile": "tests/static/lint_checks/assets/branding/gen_ico.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.gen_ico",
+    "file": "assets/branding/manifest.py",
+    "old": "(\"ic14\", 512), (\"ic10\", 1024))",
+    "new": "(\"ic14\", 1024), (\"ic10\", 1024))",
+    "expect": "كتلةُ ic14 بمقاس 512",
+    "why": "مقاسُ كتلة ‎@2x‎ في جدول المواصفة يُعكَس (ic14 = ‏256@2x صارت 1024): يمسكه L0 من الملفّ الملتزَم."
+  },
+  {
+    "id": "tst04-gen-doc-icns-512",
+    "guardFile": "tests/static/lint_checks/assets/branding/gen_ico.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.gen_ico",
+    "file": "assets/branding/manifest.py",
+    "old": "if px <= 256)",
+    "new": "if px <= 512)",
+    "expect": "filetypes/bat.icns: الكتل",
+    "why": "[L0-7] كتلُ أيقونات الأنواع بغير ما يرسمه المولِّد."
+  },
+  {
+    "id": "tst04-gen-filetype-unlisted",
+    "guardFile": "tests/static/lint_checks/assets/branding/gen_ico.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.gen_ico",
+    "file": "assets/branding/manifest.py",
+    "old": "    \"rust\", \"svg\", \"swift\", \"tex\", \"toml\", \"txt\", \"vb\",\n",
+    "new": "    \"rust\", \"svg\", \"swift\", \"tex\", \"toml\", \"txt\",\n",
+    "expect": "أيقوناتُ أنواعٍ خارج BRANDING_FILETYPES (تُشحن بلا حارس): ['vb']",
+    "why": "[L0-7] أيقونةُ نوعٍ في المجلّد لا يعرفها الجدولُ تُشحن بلا حارس."
+  },
+  {
+    "id": "tst04-gen-inno-path-typo",
+    "guardFile": "tests/static/lint_checks/assets/branding/gen_ico.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.gen_ico",
+    "file": "assets/branding/manifest.py",
+    "old": "f\"assets/branding/windows/installer/inno-{kind}-{scale}.bmp\"",
+    "new": "f\"assets/branding/windows/installer/inno-{kind}{scale}.bmp\"",
+    "expect": "صورة مُثبِّت مفقودة: assets/branding/windows/installer/inno-big100.bmp",
+    "why": "[L0-7] صورُ المُثبِّت بمسارٍ خاطئ، فيُشحن المعالجُ بصور VSCodium."
+  },
+  {
+    "id": "tst04-gen-inno-scale-dropped",
+    "guardFile": "tests/static/lint_checks/assets/branding/gen_ico.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.gen_ico",
+    "file": "assets/branding/manifest.py",
+    "old": "225: (355, 700), ",
+    "new": "",
+    "expect": "مقاييس inno-big ناقصة",
+    "why": "[L0-7] مقياسٌ ساقطٌ من جدول المقاسات لا تُقاس صورتُه."
+  },
+  {
+    "id": "tst04-gen-inno-size-wrong",
+    "guardFile": "tests/static/lint_checks/assets/branding/gen_ico.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.gen_ico",
+    "file": "assets/branding/manifest.py",
+    "old": "200: (328, 604)",
+    "new": "200: (328, 605)",
+    "expect": "والمنبع (328, 605)",
+    "why": "[L0-7] صورةُ المُثبِّت بغير مقاس المنبع يمطّها Inno فيُضبِّبها."
+  },
+  {
+    "id": "tst04-gen-mac-only-dropped",
+    "guardFile": "tests/static/lint_checks/assets/branding/gen_ico.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.gen_ico",
+    "file": "assets/branding/manifest.py",
+    "old": "BRANDING_FILETYPES_MAC_ONLY = (\"bat\", \"ipynb\", \"swift\")",
+    "new": "BRANDING_FILETYPES_MAC_ONLY = (\"bat\", \"ipynb\")",
+    "expect": "أيقونة النوع «swift» ناقصة (ico)",
+    "why": "[L0-7] نوعٌ صار يُقرن في ويندوز ولا ‎.ico‎ له، فتُشحن أيقونةُ المنبع."
+  },
+  {
+    "id": "tst04-gen-mac-only-unknown",
+    "guardFile": "tests/static/lint_checks/assets/branding/gen_ico.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.gen_ico",
+    "file": "assets/branding/manifest.py",
+    "old": "BRANDING_FILETYPES_MAC_ONLY = (\"bat\", \"ipynb\", \"swift\")",
+    "new": "BRANDING_FILETYPES_MAC_ONLY = (\"bat\", \"ipynb\", \"swift\", \"zz\")",
+    "expect": "MAC_ONLY خارج BRANDING_FILETYPES",
+    "why": "[L0-7] نوعٌ في MAC_ONLY لا يعرفه جدولُ الأنواع: خطأُ كتابةٍ يُسكت الحارس عن نوعٍ حقيقيّ."
+  },
+  {
+    "id": "tst04-gen-png-source-missing",
+    "guardFile": "tests/static/lint_checks/assets/branding/gen_ico.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.gen_ico",
+    "file": "assets/branding/manifest.py",
+    "old": "    \"assets/branding/logo/mihrab-mark-dark-256.png\": 256,\n",
+    "new": "    \"assets/branding/logo/mihrab-mark-dark-265.png\": 256,\n",
+    "expect": "أصلٌ نقطيّ مفقود: assets/branding/logo/mihrab-mark-dark-265.png",
+    "why": "[L0-7] أصلٌ معلَنٌ بمسارٍ خاطئ."
+  },
+  {
+    "id": "tst04-gen-fonts-policy-off",
+    "guardFile": "tests/static/lint_checks/assets/branding/gen_ico.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.gen_ico",
+    "file": "tests/brand/check_icons.py",
+    "old": "REQUIRE_FONTS = require_fonts(os.environ.get(\"MIHRAB_REQUIRE_FONTS\"), os.name == \"nt\")",
+    "new": "REQUIRE_FONTS = require_fonts(os.environ.get(\"MIHRAB_REQUIRE_FONTS\"), False)",
+    "expect": "check_icons.py لا يستدعي require_fonts بـ`os.name == \"nt\"`",
+    "why": "[L0-7] الحارسُ لا يشترط الخطَّ على ويندوز، فيتخطّى المقارنةَ حيث يجب أن تُجرى."
+  },
+  {
+    "id": "tst04-gen-run-sh-fonts-off",
+    "guardFile": "tests/static/lint_checks/assets/branding/gen_ico.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.gen_ico",
+    "file": "tests/run.sh",
+    "old": "\"$PY\" \"$HERE/brand/check_icons.py\" || rc=1",
+    "new": "export MIHRAB_REQUIRE_FONTS=0\n\"$PY\" \"$HERE/brand/check_icons.py\" || rc=1",
+    "expect": "tests/run.sh يضبط MIHRAB_REQUIRE_FONTS",
+    "why": "[L0-7] «إصلاحٌ» مغرٍ يُطفئ سياسةَ الخطّ على ويندوز فتُقارَن الأيقوناتُ مقنَّعةً بصمت."
+  },
+  {
+    "id": "tst04-gen-run-sh-not-fatal",
+    "guardFile": "tests/static/lint_checks/assets/branding/gen_ico.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.gen_ico",
+    "file": "tests/run.sh",
+    "old": "\"$PY\" \"$HERE/brand/check_icons.py\" || rc=1",
+    "new": "\"$PY\" \"$HERE/brand/check_icons.py\"",
+    "expect": "tests/run.sh لا يشغّل tests/brand/check_icons.py بـ`|| rc=1`",
+    "why": "[L0-7] حارسُ الأيقونات يفشل في run.sh ولا يُحمِّر."
+  },
+  {
+    "id": "tst04-img-icns-bounds-unchecked",
+    "guardFile": "tests/static/lint_checks/assets/branding/gen_ico.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.gen_ico",
+    "file": "tests/static/lint_checks/_images.py",
+    "old": "assert n >= 8 and i + n <= len(data),",
+    "new": "assert n >= 8,",
+    "expect": "_icns_errors يقبل كتلةً مبتورةً خارج حدود الملفّ",
+    "why": "[L0-7] كتلةٌ مبتورةٌ تمرّ ما دام أوّلُها PNG."
+  },
+  {
+    "id": "tst04-img-icns-length-loose",
+    "guardFile": "tests/static/lint_checks/assets/branding/gen_ico.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.gen_ico",
+    "file": "tests/static/lint_checks/_images.py",
+    "old": "assert struct.unpack(\">I\", data[4:8])[0] == len(data),",
+    "new": "assert struct.unpack(\">I\", data[4:8])[0] >= len(data),",
+    "expect": "_icns_errors يقبل ‎.icns‎ بطولٍ لا يطابق ترويسته",
+    "why": "[L0-7] ملفٌّ أقصرُ ممّا تقوله ترويستُه يمرّ بخطأٍ آخر لا يدلّ على البتر."
+  },
+  {
+    "id": "tst04-img-icns-png-unchecked",
+    "guardFile": "tests/static/lint_checks/assets/branding/gen_ico.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.gen_ico",
+    "file": "tests/static/lint_checks/_images.py",
+    "old": "assert png[:8] == b\"\\x89PNG\\r\\n\\x1a\\n\" and png[12:16] == b\"IHDR\", f\"كتلةُ {typ} ليست PNG\"",
+    "new": "assert len(png) >= 24, f\"كتلةُ {typ} ليست PNG\"",
+    "expect": "_icns_errors يقبل كتلةً ليست PNG",
+    "why": "[L0-7] كتلةٌ ليست PNG تُقرأ مقاساتُها من بايتاتٍ عشوائيّة."
+  },
+  {
+    "id": "tst04-img-icns-signature-loose",
+    "guardFile": "tests/static/lint_checks/assets/branding/gen_ico.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.gen_ico",
+    "file": "tests/static/lint_checks/_images.py",
+    "old": "assert data[:4] == b\"icns\", \"ليست ‎.icns‎ (لا توقيع icns)\"",
+    "new": "assert data[:3] == b\"icn\", \"ليست ‎.icns‎ (لا توقيع icns)\"",
+    "expect": "_icns_errors يقبل ملفًّا بلا توقيع icns",
+    "why": "[L0-7] ملفٌّ بلا توقيع icns يمرّ."
+  },
+  {
+    "id": "tst04-img-icns-types-subset",
+    "guardFile": "tests/static/lint_checks/assets/branding/gen_ico.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.gen_ico",
+    "file": "tests/static/lint_checks/_images.py",
+    "old": "if sorted(types) != sorted(want):",
+    "new": "if not set(types) <= set(want):",
+    "expect": "_icns_errors يقبل ‎.icns‎ بلا كتلة 1024",
+    "why": "[L0-7] ‎code.icns‎ بلا كتلة 1024 يمرّ، فتضبّب الأيقونةُ على شاشات Retina."
+  },
+  {
+    "id": "tst04-ci-continue-on-error",
+    "guardFile": "tests/static/lint_checks/assets/branding/gen_ico.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.gen_ico",
+    "file": "tests/static/lint_checks/assets/branding/gen_ico.py",
+    "old": "(continue-on-error|if|shell)",
+    "new": "(if|shell)",
+    "expect": "_ci_icon_guard_errors لا يعضّ على «continue-on-error»",
+    "why": "[L0-7] خطوةُ الحارس لا تُفشِل السير وتمرّ."
+  },
+  {
+    "id": "tst04-ci-gen-main-unchecked",
+    "guardFile": "tests/static/lint_checks/assets/branding/gen_ico.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.gen_ico",
+    "file": "tests/static/lint_checks/assets/branding/gen_ico.py",
+    "old": "if not envs or not all(re.search(r'(?m)^\\s+MIHRAB_TEST_GEN_MAIN: \"1\"$', e) for e in envs):",
+    "new": "if not envs:",
+    "expect": "_ci_icon_guard_errors لا يعضّ على «بلا GEN_MAIN»",
+    "why": "[L0-7] خطوةُ الحارس بلا اختبار main تمرّ."
+  },
+  {
+    "id": "tst04-ci-quoted-key",
+    "guardFile": "tests/static/lint_checks/assets/branding/gen_ico.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.gen_ico",
+    "file": "tests/static/lint_checks/assets/branding/gen_ico.py",
+    "old": "(?:-\\s+)?[\"']?(continue-on-error|if|shell)",
+    "new": "(?:-\\s+)?(continue-on-error|if|shell)",
+    "expect": "_ci_icon_guard_errors لا يعضّ على «\"if\": false»",
+    "why": "[L0-7] مفتاحُ `if` بين علامتَي اقتباس يمرّ."
+  },
+  {
+    "id": "tst04-ci-tail-indent",
+    "guardFile": "tests/static/lint_checks/assets/branding/gen_ico.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.gen_ico",
+    "file": "tests/static/lint_checks/assets/branding/gen_ico.py",
+    "old": "if any(ln.strip() and len(ln) - len(ln.lstrip()) > 8 for ln in tail):",
+    "new": "if any(ln.strip() and len(ln) - len(ln.lstrip()) > 10 for ln in tail):",
+    "expect": "_ci_icon_guard_errors لا يعضّ على «shell + true» بخطئه «يقرّر هو لونَها»",
+    "why": "[L0-7] أمرٌ بعد الحارس في كتلة run يقرّر لونَ الخطوة ويمرّ."
+  },
+  {
+    "id": "tst04-ci-upgrade-short-flag",
+    "guardFile": "tests/static/lint_checks/assets/branding/gen_ico.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.gen_ico",
+    "file": "tests/static/lint_checks/assets/branding/gen_ico.py",
+    "old": "r\"(^|\\s)(-U|--upgrade)(\\s|$)\"",
+    "new": "r\"(^|\\s)(--upgrade)(\\s|$)\"",
+    "expect": "_ci_icon_guard_errors لا يعضّ على «ترقية»",
+    "why": "[L0-7] ‏`pip install -U` على Pillow يمرّ، فيُرقّى عن PILLOW_REF ويرسم بكسلاتٍ أخرى."
+  }
+]

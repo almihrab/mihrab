@@ -163,16 +163,6 @@
     "why": "حذفُ صفٍّ من جدول الوجهات الذي يقرؤه L2 كان يمرّ: L2 يقيس ما في الجدول، فيسكت عن الوجهة المحذوفة. الجدولُ صار مشتقًّا من الحقن ومطابَقًا له."
   },
   {
-    "id": "brand-installer-scale-dropped",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "assets/branding/manifest.py",
-    "old": "BRANDING_INNO = [f\"inno-{k}-{s}\" for k in (\"big\", \"small\") for s in (100, 125, 150, 175, 200, 225, 250)]",
-    "new": "BRANDING_INNO = [f\"inno-{k}-{s}\" for k in (\"big\", \"small\") for s in (100, 125, 150, 175, 200, 225)]",
-    "expect": "صورُ المُثبِّت تفترق",
-    "why": "مقياسٌ ساقطٌ من القائمة كلِّها (الجداولُ والحقنُ والتجهيزُ متّسقة) يُشحن مكانَه صورةُ VSCodium؛ يمسكه ربطُ القائمة بـcode.iss في اللقطة."
-  },
-  {
     "id": "brand-svg-table-dest",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -191,16 +181,6 @@
     "why": "[BR-08] لونُ الهالة يفترق عن لون القوس الذي تحيط به: هالةٌ بلونٍ ثانٍ (هنا أزرقُ VS Code بعينه).",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "icons-icns-retina-swapped",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "assets/branding/manifest.py",
-    "old": "(\"ic14\", 512), (\"ic10\", 1024))",
-    "new": "(\"ic14\", 1024), (\"ic10\", 1024))",
-    "expect": "كتلةُ ic14 بمقاس 512",
-    "why": "مقاسُ كتلة ‎@2x‎ في جدول المواصفة يُعكَس (ic14 = ‏256@2x صارت 1024): يمسكه L0 من الملفّ الملتزَم."
   },
   {
     "id": "is-hidden-missing-one",
@@ -231,36 +211,6 @@
     "why": "[BR-08 · WCAG 1.4.11] القوسُ الخطّيُّ بحجم ‎24px‎ على ‎#2C2C32‎: خطُّه ‎≈1.2px‎ يهبط بالتنعيم دون ‎3:1‎، فيبهت بجوار الاسم الأبيض.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "brand-tile-70-no-versionfolder",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "assets/branding/windows/VisualElementsManifest.xml",
-    "old": "Square70x70Logo=\"@@VERSIONFOLDER@@resources",
-    "new": "Square70x70Logo=\"resources",
-    "expect": "Square70x70Logo",
-    "why": "مسارُ البلاطة الصغيرة يُفحص كالكبيرة؛ والمُصابُ الأوّل يغطّي 150 وحدها فلا يُرى إسقاطُ فحص 70."
-  },
-  {
-    "id": "brand-tile-no-versionfolder",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "assets/branding/windows/VisualElementsManifest.xml",
-    "old": "Square150x150Logo=\"@@VERSIONFOLDER@@resources",
-    "new": "Square150x150Logo=\"resources",
-    "expect": "Square150x150Logo",
-    "why": "نسخةُ VSCodium أسقطت ‎@@VERSIONFOLDER@@‎ فينكسر مسارُ البلاطة في تخطيط الموارد ذي الإصدار."
-  },
-  {
-    "id": "brand-tile-vscodium-name",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "assets/branding/windows/VisualElementsManifest.xml",
-    "old": "ShortDisplayName=\"محراب\"",
-    "new": "ShortDisplayName=\"VSCodium\"",
-    "expect": "اسمُ البلاطة",
-    "why": "بلاطةُ قائمة ابدأ كانت تكتب «VSCodium» تحت شعار محراب على رماديّ — أعلى ما رآه مستخدمُ ويندوز من بقايا الهويّة."
   },
   {
     "id": "archive-listing-piped-to-grep-q",
@@ -741,16 +691,6 @@
     "new": "bake_nls_arabic.py\" \"$_STATIC_DIR_DISABLED\"",
     "expect": "غيرُ موصولة",
     "why": "الشجرةُ الثابتةُ هي **ما يُنشَر فعلًا**، وقد عاشت خارجَ خطّ البناء كلِّه بينما الطبقاتُ الخمسُ خضراء. حذفُ سطرٍ واحدٍ يعيدها إنجليزيّةً بالكامل — والمُصابُ يُثبِت أنّ الحلقةَ صارت ثلاثيّةً لا ثنائيّة."
-  },
-  {
-    "id": "dev-sync-old-list",
-    "file": "build/dev_sync.py",
-    "old": "    for src_rel, dst_rel in asset_pairs():\n",
-    "new": "    for src_rel, dst_rel in list(B.BRANDING_SVG_ASSETS) + list(B.BRANDING_SESSIONS_ASSETS):\n",
-    "expect": "dev_sync.py لا يكتب",
-    "why": "[BR-07] المعاينةُ الحيّة تفترق عن البناء: أيقونةُ النافذة وصفحةُ دخول GitHub من المنبع (القائمةُ القديمة).",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
   },
   {
     "id": "enc01-build-script-cp1252",
