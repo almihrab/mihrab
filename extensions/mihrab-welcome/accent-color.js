@@ -707,25 +707,35 @@ function recoverOwned(current, customHex, look = DEFAULT_LOOK) {
   // المستخدمُ هكذا معًا. والطرفيّةُ معها إن كانت بلونه.
   for (const t of ["dark", "light"]) {
     const block = `[${THEMES[t].label}]`, b = current && current[block];
-    const e = b && typeof b === "object" && b["editor.background"];
-    if (typeof e !== "string" || !/^#[0-9A-F]{6}$/.test(e) || e === THEMES[t].editor) continue;
-    if (b["tab.activeBackground"] !== e || b["editor.lineHighlightBackground"] !== lineHighlightOf(e, THEMES[t]) || !editorReadable(e, THEMES[t])) continue;
-    const o = (owned[block] = owned[block] || {});
-    for (const k of ["editor.background", "tab.activeBackground", "editor.lineHighlightBackground"]) o[k] = b[k];
-    if (b["terminal.background"] === e) o["terminal.background"] = e;
-    // ‏[THM-01b] والطبقاتُ بما نكتبه لهذا المحرّر حرفًا (‏layersFor حتميّةٌ فيه): طبقةٌ غيّر المستخدمُ شفافيّتَها بيده، أو كتبها
-    // بلون السمة قبل هذه الأداة، تبقى له ما لم تطابق مجموعتُها كلُّها ناتجَنا حرفًا (مراجعةُ الشيفرة). وتحديدُ الطرفيّة لنا إن كان
-    // بقيمة تحديدنا، مع طرفيّتنا ومجموعةِ التحديد كاملةً.
-    // وبالمجموعة كاملةً: الدمجُ يكتب طبقاتِ المجموعة كلَّها أو لا شيءَ منها، فمجموعةٌ ناقصةٌ أو فيها مفتاحٌ لا نكتبه ليست لنا —
-    // وطبقتُنا تساوي قيمةَ السمة كثيرًا، فطبقةٌ واحدةٌ كتبها بيده بقيمة السمة كانت تُعَدّ لنا فتُمحى (مراجعةُ الشيفرة).
-    // والثمنُ مقبول: إن عدّل منها مفتاحًا واحدًا (أو أضاف إليها مفتاحًا لا نكتبه) ثمّ ضاعت الحالة، بقيت طبقاتُنا الأخرى فيها
-    // له لا تُمحى، والأداةُ تقولها كلَّها له فيحذفها بيده؛ ومع الحالة تُمحى (مراجعتا الشيفرة والاختبارات).
-    const L = layersFor(e, THEMES[t]);
-    const whole = LAYER_GROUPS.filter((g) => g.every((k) => (LAYER_KEYS.includes(k) ? b[k] === L[k] : !(k in b))));
-    for (const g of whole) for (const k of g) if (k in b) o[k] = b[k];
-    if (o["terminal.background"] && whole.includes(LAYER_GROUPS[0]) && b[TERMINAL_SELECTION] === L["editor.selectionBackground"]) o[TERMINAL_SELECTION] = b[TERMINAL_SELECTION];
+    const o0 = editorStampOwned(b, THEMES[t]);
+    if (o0) Object.assign((owned[block] = owned[block] || {}), o0);
   }
   return owned;
+}
+
+/**
+ * مفاتيحُ المحرّر التي هي لنا في كتلة سمةٍ بلا حالة (‏recoverOwned)، أو ‏null إن لم تكن فيها بصمةُ محرّرنا. والدمجُ يسأله
+ * عن الطبقات وتحديدِ الطرفيّة حين تملك الحالةُ لونَ المحرّر الذي في الملفّ ولا تعرفها (‏mergeCustomizations).
+ */
+function editorStampOwned(b, theme) {
+  const e = b && typeof b === "object" && b["editor.background"];
+  if (typeof e !== "string" || !/^#[0-9A-F]{6}$/.test(e) || e === theme.editor) return null;
+  if (b["tab.activeBackground"] !== e || b["editor.lineHighlightBackground"] !== lineHighlightOf(e, theme) || !editorReadable(e, theme)) return null;
+  const o = {};
+  for (const k of ["editor.background", "tab.activeBackground", "editor.lineHighlightBackground"]) o[k] = b[k];
+  if (b["terminal.background"] === e) o["terminal.background"] = e;
+  // ‏[THM-01b] والطبقاتُ بما نكتبه لهذا المحرّر حرفًا (‏layersFor حتميّةٌ فيه): طبقةٌ غيّر المستخدمُ شفافيّتَها بيده، أو كتبها
+  // بلون السمة قبل هذه الأداة، تبقى له ما لم تطابق مجموعتُها كلُّها ناتجَنا حرفًا (مراجعةُ الشيفرة). وتحديدُ الطرفيّة لنا إن كان
+  // بقيمة تحديدنا، مع طرفيّتنا ومجموعةِ التحديد كاملةً.
+  // وبالمجموعة كاملةً: الدمجُ يكتب طبقاتِ المجموعة كلَّها أو لا شيءَ منها، فمجموعةٌ ناقصةٌ أو فيها مفتاحٌ لا نكتبه ليست لنا —
+  // وطبقتُنا تساوي قيمةَ السمة كثيرًا، فطبقةٌ واحدةٌ كتبها بيده بقيمة السمة كانت تُعَدّ لنا فتُمحى (مراجعةُ الشيفرة).
+  // والثمنُ مقبول: إن عدّل منها مفتاحًا واحدًا (أو أضاف إليها مفتاحًا لا نكتبه) ثمّ ضاعت الحالة، بقيت طبقاتُنا الأخرى فيها
+  // له لا تُمحى، والأداةُ تقولها كلَّها له فيحذفها بيده؛ ومع الحالة تُمحى (مراجعتا الشيفرة والاختبارات).
+  const L = layersFor(e, theme);
+  const whole = LAYER_GROUPS.filter((g) => g.every((k) => (LAYER_KEYS.includes(k) ? b[k] === L[k] : !(k in b))));
+  for (const g of whole) for (const k of g) if (k in b) o[k] = b[k];
+  if (o["terminal.background"] && whole.includes(LAYER_GROUPS[0]) && b[TERMINAL_SELECTION] === L["editor.selectionBackground"]) o[TERMINAL_SELECTION] = b[TERMINAL_SELECTION];
+  return o;
 }
 
 /**
@@ -793,6 +803,9 @@ const LAYER_PAINTS = [...LAYER_KEYS.map((k) => [k]), ...LAYER_ON_LINE.map((k) =>
 // والطرفيّةُ تحديدُها لونُ تحديد المحرّر في السمة — يُكتب معه ما دامت خلفيّةُ الطرفيّة ونصُّها لم يكتبهما المستخدم،
 // ولا يُكتب إن تُركت مجموعةُ التحديد للسمة. وليس من المجموعة: من كتب تحديدَ الطرفيّة وحدَه لا تُترك مجموعةُ تحديد المحرّر للسمة، بل تتبع (مراجعةُ الشيفرة).
 const TERMINAL_SELECTION = "terminal.selectionBackground";
+// ‏[THM-01b] علامةُ حالةٍ تعرف الطبقات في كتلةٍ دمجناها (ليست مفتاحَ لون، فلا تُحذف من الملفّ): بغيابها تُقرأ طبقاتُنا من الملفّ
+// نفسه (‏adoptedLayers)، وبحضورها ما ليس في الحالة منها للمستخدم بوجوده.
+const LAYERS_KNOWN = "mihrab.layersKnown";
 // ‏[THM-01b] إن كتب المستخدمُ مفتاحًا من مجموعةٍ لا نكتب منها شيئًا (يبقى ما كتبه بلونه وما لم يكتبه على السمة): تظليلُ كلمةٍ بشفافيّتنا فوق تحديدٍ بلونه لم يُقَس
 // على لونه (‏selection+word)، ونتيجةٌ أخرى بشفافيّتنا يُختبر بيانُها عن النتيجة الحاليّة التي في السمة (فإن غيّرها لم يبقَ
 // الاختبارُ اختبارًا).
@@ -902,38 +915,40 @@ function unionOwned(a, b) {
  */
 const userTop = (cc, k) => typeof cc[k] === "string";
 
+/**
+ * ‏[THM-01b] مفاتيحُ محرّرنا وطبقاتُه وتحديدُ الطرفيّة في كتلةٍ لا تعرف حالتُها الطبقات (بلا ‏LAYERS_KNOWN): حالةٌ محفوظةٌ قبل
+ * الطبقات، أو فارغةٌ، أو مزامنةٌ تأتي بالملفّ دون حالته. كانت الطبقاتُ تُعَدّ للمستخدم (بوجودها) فتعلق على المحرّر القديم وتقول
+ * الأداةُ إنّه كتبها (مراجعةُ الشيفرة). تُقرأ من الملفّ نفسه لا ممّا نريده الآن، كما في ‏recoverOwned (‏editorStampOwned):
+ * بصمةُ المحرّر الذي فيه، والمجموعةُ كاملةً بما نكتبه له حرفًا — فتغييرُ اللون أو إرجاعُه للسمة يمحوها، وما مُنعت كتابتُه
+ * يُحذف ولا يبقى يتيمًا، والأداةُ تقول ما يفعله الدمج (مراجعةُ الشيفرة). ومع العلامة لا تُقرأ: ما ليس في الحالة للمستخدم
+ * بوجوده، فمفتاحٌ ثبّته بقيمة السمة لا يُكمل مجموعةً بجوار بصمةٍ كتبناها نحن.
+ */
+function adoptedLayers(b, block, keys) {
+  const t = ["dark", "light"].find((x) => `[${THEMES[x].label}]` === block);
+  if (!t || keys[LAYERS_KNOWN]) return {};
+  return editorStampOwned(b, THEMES[t]) || {};
+}
+
 function mergeCustomizations(current, owned, desired) {
   const result = JSON.parse(JSON.stringify(current || {}));
   const nextOwned = {};
-  for (const [block, keys] of Object.entries(owned || {})) {
-    const b = result[block];
+  for (const block of new Set([...Object.keys(owned || {}), ...Object.keys(desired)])) {
+    const b = result[block], keys0 = (owned && owned[block]) || {};
     if (!b || typeof b !== "object") continue;
+    const keys = { ...keys0, ...adoptedLayers(b, block, keys0) };
     for (const [k, v] of Object.entries(keys)) if ([].concat(v).includes(b[k])) delete b[k];
   }
   for (const [block, keys] of Object.entries(desired)) {
     if (block in result && (!result[block] || typeof result[block] !== "object" || Array.isArray(result[block]))) continue;
     const b = result[block] || (result[block] = {});
-    // للمستخدم — لا ندهسه. ‏[THM-01b] والطبقاتُ وتحديدُ الطرفيّة له بوجودها لا بقيمتها: ما نكتبه منها حُذف قبل هنا (‏owned)،
+    (nextOwned[block] = nextOwned[block] || {})[LAYERS_KNOWN] = true;
+    // للمستخدم — لا ندهسه. ‏[THM-01b] والطبقاتُ وتحديدُ الطرفيّة له بوجودها لا بقيمتها: ما نكتبه منها حُذف قبل هنا (‏owned،
+    // ومعه ما قُرئ لنا من الملفّ مع حالةٍ لا تعرف الطبقات: ‏adoptedLayers)،
     // وكثيرًا ما تساوي طبقتُنا قيمةَ السمة، فكان مفتاحٌ كتبه بيده بقيمة السمة يُعَدّ لنا — يُكتب فوقه ما تقول الأداةُ إنّه
     // تُرك، ثمّ يُحذف مع إعادة اللون (مراجعةُ الشيفرة).
     // ويُسأل عن الكتلة قبل الكتابة: ما نكتبه في هذه الحلقة ليس له.
-    // إلّا مجموعةً وُجدت كلُّها بقيمتنا حرفًا، كما في ‏recoverOwned: حالةٌ محفوظةٌ لا تعرف ما كتبناه (مزامنةٌ تأتي بالملفّ
-    // دون حالته) كانت تُبقي طبقاتِنا على المحرّر القديم وتقول الأداةُ إنّه كتبها. وطبقةٌ كتبها هو بقيمة السمة لا تُكمل
-    // مجموعةً حُذف باقيها قبل هنا لأنّه لنا (مراجعةُ الشيفرة). وتحديدُ الطرفيّة بقيمتنا لنا مع مجموعة التحديد (وخلفيّةُ طرفيّةٍ
-    // كتبها هو تمنع كتابتَه في ‏editorBlocked، فلا يُشترط هنا).
-    // ولا تبنّيَ إلّا ببصمة محرّرنا بهذا اللون في الكتلة (كـ‏recoverOwned: خلفيّتُه وتبويبُه وسطرُه الحاليّ بقيمنا): مجموعةُ
-    // البحث فيها طبقةٌ واحدةٌ نكتبها، فمفتاحٌ واحدٌ ثبّته المستخدمُ بقيمة السمة كان يُكملها ويُمحى (مراجعةُ الشيفرة).
-    // وما تُبنّي ومنعت كتابتَه شروطٌ أخرى (‏editorBlocked، أعلى الملفّ، الزوج) يبقى في الملفّ غيرَ مملوك، كتوابع المحرّر الأخرى.
-    // والبصمةُ تُقرأ من الكتلة قبل حذف ما نملكه (‏pre): حالةٌ قديمةٌ تملك مفاتيحَ المحرّر ولا تعرف الطبقات كانت تحذف البصمةَ
-    // قبل أن تُقرأ فلا يُتبنّى شيء (مراجعةُ الشيفرة). والمجموعةُ الكاملةُ بعده (‏b0)، كي لا تُكمل طبقةٌ كتبها هو مجموعةً باقيها
-    // لنا. وتحديدُ الطرفيّة بقيمتنا لنا إن كانت مجموعةُ التحديد لنا: مُتبنّاةً كاملةً أو مملوكةً كلُّها.
     const b0 = { ...b };
-    const pre = current && current[block] && typeof current[block] === "object" ? current[block] : {};
-    const stamp = ["editor.background", "tab.activeBackground", "editor.lineHighlightBackground"].every((k) => k in keys && pre[k] === keys[k]);
-    const whole = stamp ? LAYER_GROUPS.filter((g) => g.every((k) => (LAYER_KEYS.includes(k) ? k in keys && b0[k] === keys[k] : !(k in b0)))) : [];
-    const selOurs = whole.includes(LAYER_GROUPS[0]) || (stamp && LAYER_GROUPS[0].every((k) => k in pre && !(k in b0)));
-    const adopted = (k) => whole.some((g) => g.includes(k)) || (k === TERMINAL_SELECTION && b0[k] === keys[k] && selOurs);
-    const users = (k) => k in b0 && !adopted(k) && (LAYER_KEYS.includes(k) || k === TERMINAL_SELECTION || b0[k] !== keys[k]);
+    const users = (k) => k in b0 && (LAYER_KEYS.includes(k) || k === TERMINAL_SELECTION || b0[k] !== keys[k]);
     const top = (k) => userTop(result, k); // ما كتبه المستخدمُ أعلى الملفّ لكلّ السمات
     // ‏[AC-09] وما كتبه أعلى الملفّ له كذلك: كتلةُ السمة تغلبه، فكان لونُنا يُخفي لونَه في سِمتَي محراب وحدهما (ومع
     // الفيروزيّ يظهر لأنّا لا نكتب شيئًا) — والزوجُ والتوهّجُ معه كما في كتلة السمة (مراجعةُ التجربة).
@@ -1456,6 +1471,7 @@ module.exports = {
   LAYER_MARGIN,
   TIGHT_MARGIN,
   TERMINAL_SELECTION,
+  LAYERS_KNOWN,
   accentBlockers,
   accentReport,
   userTop,

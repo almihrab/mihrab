@@ -313,10 +313,13 @@ test("[AC-01] كتلةُ سمةٍ تالفةٌ (ليست كائنًا) تُتر�
   assert.strictEqual(r["[محراب الفاتحة]"].focusBorder, A.ACCENTS.find((a) => a.id === "amber").light);
 });
 
+// ما يُحفظ بعد الدمج: ما كتبناه، ومعه علامةُ حالةٍ تعرف الطبقات في كلّ كتلة سمة (‏LAYERS_KNOWN).
+const known = (d) => Object.fromEntries(Object.entries(d).map(([blk, ks]) => [blk, { ...ks, [A.LAYERS_KNOWN]: true }]));
+
 test("[AC-01] الملكيّة: قيمةٌ تساوي ما نكتبه لنا (حالةٌ ضاعت بالمزامنة) — والفيروزيُّ ينظّفها", () => {
   const d = A.desiredBlocks("amber", "");
   const again = A.mergeCustomizations(JSON.parse(JSON.stringify(d)), {}, d);
-  assert.deepStrictEqual(again.owned, d);
+  assert.deepStrictEqual(again.owned, known(d));
   assert.deepStrictEqual(A.mergeCustomizations(again.result, again.owned, {}).result, {});
 });
 
@@ -863,10 +866,32 @@ test("[THM-01b] حالةٌ محفوظةٌ لا تعرف طبقاتِنا (مزا
   const tsOn = A.mergeCustomizations(tsFile, {}, old);
   assert.strictEqual(tsOn.result[D][A.TERMINAL_SELECTION], "#FF000040", "كُتب فوق تحديد الطرفيّة الذي كتبه");
   assert.ok(!(A.TERMINAL_SELECTION in tsOn.owned[D]), "تحديدُ الطرفيّة بلونه عُدّ لنا");
+  assert.ok(!(A.TERMINAL_SELECTION in (A.recoverOwned(tsFile, "")[D] || {})), "حالةٌ ضاعت: تحديدُ الطرفيّة بلونه عُرف لنا");
   // وطبقةٌ واحدةٌ بقيمتنا لا تُكمل المجموعة: تبقى له — ومعها بصمةُ محرّرنا، فلا يحرسها شرطُ البصمة وحده.
   const stamp = Object.fromEntries(["editor.background", "tab.activeBackground", "editor.lineHighlightBackground"].map((k) => [k, next[D][k]]));
   const one = A.mergeCustomizations({ [D]: { ...stamp, [sel]: next[D][sel] } }, {}, next);
   assert.ok(!(sel in (one.owned[D] || {})), "طبقةٌ وحدها بقيمتنا عُدّت لنا");
+});
+
+test("[THM-01b] حالةٌ قديمةٌ لا تعرف الطبقات: تُقرأ من محرّر الملفّ لا ممّا نريده — الأداةُ قبل التطبيق، وتغييرُ اللون، وإرجاعُه، ومنعُه", () => {
+  const D = "[محراب الداكنة]", LT = [...A.LAYER_KEYS, A.TERMINAL_SELECTION];
+  const old = A.desiredBlocks("teal", "", undefined, "#1E2A44"), next = A.desiredBlocks("teal", "", undefined, "#3A1E2A");
+  const file = A.mergeCustomizations({}, {}, old).result;
+  // حالةُ نسخةٍ قبل الطبقات: تملك ما كتبناه إلّا الطبقاتِ وتحديدَ الطرفيّة، وبلا العلامة.
+  const stale = Object.fromEntries(Object.entries(old).map(([blk, ks]) => [blk, Object.fromEntries(Object.entries(ks).filter(([k]) => !LT.includes(k)))]));
+  // (أ) قبل أيّ تطبيق: الأداةُ لا تقول طبقاتِنا له.
+  assert.deepStrictEqual(A.editorLeft(file, stale, "dark"), { sel: [], find: [], keys: [] }, "حالةٌ قديمة: قيلت طبقاتُنا له قبل التطبيق");
+  // (ب) تغييرُ اللون يكتب طبقاتِ الجديد، وإرجاعُه للسمة لا يُبقي منها شيئًا.
+  const on = A.mergeCustomizations(file, stale, next);
+  for (const k of LT) assert.strictEqual(on.result[D][k], next[D][k], `${k}: حالةٌ قديمة وتغيّر اللون: بقي على المحرّر القديم`);
+  const back = A.mergeCustomizations(file, stale, A.desiredBlocks("teal", "")).result;
+  assert.deepStrictEqual(LT.filter((k) => k in (back[D] || {})), [], "حالةٌ قديمة وأُرجع المحرّر للسمة: علقت طبقاتُنا");
+  // (ج) ونصُّ المحرّر كتبه المستخدم فمُنع المحرّرُ كلُّه: ما تبنّيناه يُحذف ولا يبقى يتيمًا غيرَ مملوك.
+  const fg = { ...file, [D]: { ...file[D], "editor.foreground": "#DDDDDD" } };
+  const blocked = A.mergeCustomizations(fg, stale, old);
+  assert.deepStrictEqual(LT.filter((k) => k in blocked.result[D] && !(k in (blocked.owned[D] || {}))), [], "حالةٌ قديمة ومحرّرٌ ممنوع: بقيت طبقاتُنا يتيمة");
+  // والعلامةُ تُحفظ: الحالةُ بعد الدمج تعرف الطبقات.
+  assert.strictEqual(on.owned[D][A.LAYERS_KNOWN], true, "الحالةُ بعد الدمج لا تعرف الطبقات");
 });
 
 test("[THM-01b] لا تبنّيَ بلا بصمة محرّرنا: مفتاحُ البحث الوحيد ثبّته المستخدمُ بقيمة السمة يبقى له", () => {
@@ -1090,7 +1115,7 @@ test("[AC-01] التفعيل: كتابةٌ فشلت مرّةً لا تُعلِق
     f.fire("mihrab.appearance.accentColor"); await settle(); // إعادةٌ بعد إصلاح الملفّ
     assert.strictEqual(dark(f).focusBorder, A.ACCENTS.find((a) => a.id === "emerald").dark);
     // وبعد نجاح الكتابة تعود الملكيّةُ إلى الجديد وحده — لا اتّحادٌ يكبر مع كلّ تبديل.
-    assert.deepStrictEqual(f.store["mihrab.accent.owned"], A.desiredBlocks("emerald", ""));
+    assert.deepStrictEqual(f.store["mihrab.accent.owned"], known(A.desiredBlocks("emerald", "")));
     f.cfg["mihrab.appearance.accentColor"] = "teal"; f.fire("mihrab.appearance.accentColor"); await settle();
     assert.strictEqual(f.cfg["workbench.colorCustomizations"], undefined);
   } finally {

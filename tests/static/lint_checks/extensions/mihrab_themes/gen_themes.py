@@ -263,7 +263,7 @@ def _every_drawable():
 
 
 CURRENT_APART = 1.15
-# مفاتيحُ شفّافةٌ وجوبًا: ما تحتها نصٌّ أو علاماتٌ أخرى. (وأداةُ لون المحرّر في THM-01b تعدّ ما كتبه المستخدمُ من الطبقات له بوجوده لا بقيمته، إلّا مجموعةً كلُّها بقيمتنا حرفًا وليس فيها مفتاحٌ لا نكتبه، مع بصمة محرّرنا بهذا اللون — ‏layersFor حتميّة — فهي لنا.)
+# مفاتيحُ شفّافةٌ وجوبًا: ما تحتها نصٌّ أو علاماتٌ أخرى. (وأداةُ لون المحرّر في THM-01b تعدّ ما كتبه المستخدمُ من الطبقات له بوجوده لا بقيمته، إلّا مع حالةٍ لا تعرف الطبقات: مجموعةٌ كلُّها بما نكتبه حرفًا لمحرّر الملفّ وليس فيها مفتاحٌ لا نكتبه، مع بصمة ذلك المحرّر — ‏layersFor حتميّة — فهي لنا.)
 TRANSLUCENT = (SELECTION, INACTIVE, *OCCURRENCES, OTHER_MATCHES,
                "minimap.findMatchHighlight", "editorOverviewRuler.findMatchForeground",
                "minimap.selectionOccurrenceHighlight", "editorOverviewRuler.selectionHighlightForeground",
