@@ -200,12 +200,22 @@
     "why": "[TAR-01] ‏`cd` بلا مجلّد ينقل الأمرَ إلى المجلّد الشخصيّ: ما بعده يعمل هناك على جهاز القارئ، وفي الاختبار على جهاز من يشغّله."
   },
   {
+    "id": "tar01-page-mkdir-mode",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "site/sitegen/pages.py",
+    "old": "\"sudo mkdir -m 755 /opt/mihrab.new &&\",",
+    "new": "\"sudo mkdir /opt/mihrab.new &&\",",
+    "expect": "أمرُ الوضع في ‎/opt‎ باسم الأرشيف المنشور",
+    "why": "[TAR-01] بلا ‎-m 755‎ تأتي أذوناتُ ‎/opt/mihrab‎ من قناع الجلسة: على عدّاء ubuntu-24.04 صارت 777. وعلى لينكس يحمرّ قياسُ الأذونات بقناع 000 أيضًا."
+  },
+  {
     "id": "tar01-page-no-clean",
     "guardFile": "tests/static/test_linux_tar.py",
     "guard": "python tests/static/test_linux_tar.py",
     "file": "site/sitegen/pages.py",
-    "old": "\"sudo rm -rf /opt/mihrab.new && sudo mkdir /opt/mihrab.new &&\",",
-    "new": "\"sudo mkdir /opt/mihrab.new &&\",",
+    "old": "\"sudo rm -rf /opt/mihrab.new &&\",\n        \"sudo mkdir -m 755 /opt/mihrab.new &&\",",
+    "new": "\"sudo mkdir -m 755 /opt/mihrab.new &&\",",
     "expect": "ومحاولةٌ بعد الفشل تنجح",
     "why": "[TAR-01] محاولةٌ فشلت تترك المجلّدَ المؤقّت فتفشل كلُّ محاولةٍ بعدها."
   },
@@ -284,8 +294,8 @@
     "guardFile": "tests/static/test_linux_tar.py",
     "guard": "python tests/static/test_linux_tar.py",
     "file": "site/sitegen/pages.py",
-    "old": "\"sudo rm -rf /opt/mihrab.new && sudo mkdir /opt/mihrab.new &&\",",
-    "new": "\"sudo rm -rf /opt /mihrab.new && sudo mkdir /opt/mihrab.new &&\",",
+    "old": "\"sudo rm -rf /opt/mihrab.new &&\",",
+    "new": "\"sudo rm -rf /opt /mihrab.new &&\",",
     "expect": "لا يلمس إلّا",
     "why": "[TAR-01] زلّةُ حرفٍ في أمر الصفحة تحذف ‎/opt‎ كلَّه على جهاز القارئ — ولا يُشغَّل الأمرُ في الاختبار حينها."
   },

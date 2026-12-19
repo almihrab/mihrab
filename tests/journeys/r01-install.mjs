@@ -1,7 +1,7 @@
 // ‏r01 التثبيت [UXJ-01]: المبتدئةُ تريد محرابًا على جهازها. وما يُفعل بأمرٍ من النظام بدلَ الفأرة مذكورٌ في README.
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, rmSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { basename, join } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { sleep } from "./harness.mjs";
 import { until } from "./app.mjs";
@@ -210,7 +210,9 @@ async function linuxTar(step, { desktop, installer, installed }) {
 
 /** أمرا صفحة التنزيل في «أوّل تشغيل» كما يولّدهما site/sitegen/pages.py، واسمُ الأرشيف المنشور الذي فيهما [TAR-01]. */
 function pageCommands() {
-  const site = fileURLToPath(new URL("../../site", import.meta.url));
+  const HERE = dirname(fileURLToPath(import.meta.url));
+  const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, "upstream.json"), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })(); // جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
+  const site = join(ROOT, "site");
   const py = `import html, json, sys; sys.path.insert(0, ${JSON.stringify(site)}); from sitegen import pages; `
     + 'print(json.dumps([html.unescape(pages._tar_opt_install()), pages.TAR_OPT_RUN, '
     + 'next(a["file"] for a in pages.RELEASES["assets"] if a.get("id") == "linux-x64-tar")]))';
@@ -255,7 +257,8 @@ async function linuxTarOpt(step, { desktop, installer, installed }) {
     try { await desktop.opened(); } catch (e) {
       await s.shot();
       // ‏bin/mihrab يفصل التطبيقَ عن الطرفيّة، فما يطبعه حين لا يُفتح يُرى بتشغيله هو مباشرة.
-      const direct = run("bash", ["-c", "timeout 20 /opt/mihrab/mihrab --user-data-dir=/tmp/mihrab-opt-why 2>&1 | tail -5"], { ok: [0, 1, 124] });
+      const why = mkdtempSync(join(tmpdir(), "mihrab-opt-why-"));
+      const direct = run("bash", ["-c", `timeout 20 /opt/mihrab/mihrab --user-data-dir=${why} 2>&1 | tail -5`], { ok: [0, 1, 124] });
       throw new Error(`${e.message}. وطبع: ${existsSync(log) ? readFileSync(log, "utf8").trim().slice(-300) : "(لا شيء)"}. ومباشرةً: ${direct.slice(-600)}`);
     }
   });

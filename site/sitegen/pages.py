@@ -294,12 +294,15 @@ def _tar_opt_install():
     سطح مكتبٍ عربيّ)، فلا يكتب القارئُ مسارًا ولا يخمّنه.
     و`--no-same-owner` لأنّ الأرشيفاتِ المنشورةَ قبل [TAR-01] تحمل رقمَ حساب عدّاء البناء (‎1001‎): فكُّها
     بالمدير بدونه يجعلها ملكًا لحسابٍ آخرَ على الجهاز. ‏(الاسمُ لـx64 وحده: لا أرشيفَ لينكس arm64 منشورًا.)
+    و`-m 755` لأنّ الأرشيفَ بلا عضوِ `./`، فأذوناتُ ‎/opt/mihrab‎ أذوناتُ `mkdir` وحده، وهذه من قناع
+    الجلسة: على عدّاء ubuntu-24.04 صار المجلّدُ 777 (رحلةُ linux-x64-tar-opt)، فيستبدل أيُّ حسابٍ ملفّاتِ محراب.
     """
     tar = next((a["file"] for a in RELEASES.get("assets", [])
                 if a.get("id") == "linux-x64-tar"), None) or "<اسم الملفّ>"
     return html.escape("\n".join([
         'cd "$(xdg-user-dir DOWNLOAD)" &&',
-        "sudo rm -rf /opt/mihrab.new && sudo mkdir /opt/mihrab.new &&",
+        "sudo rm -rf /opt/mihrab.new &&",
+        "sudo mkdir -m 755 /opt/mihrab.new &&",
         "sudo tar --no-same-owner -C /opt/mihrab.new \\",
         "  -xzf %s &&" % tar,
         "sudo rm -rf /opt/mihrab && sudo mv /opt/mihrab.new /opt/mihrab",

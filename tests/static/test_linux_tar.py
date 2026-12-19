@@ -26,6 +26,7 @@ import os
 import pathlib
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tarfile
@@ -218,7 +219,8 @@ report(len(rows) == 1 and rows[0][0] == "first-run-linux",
 cell = _html.unescape(rows[0][1]) if rows else ""
 pres = re.findall(r'<pre><code dir="ltr">(.*?)</code></pre>', cell, re.S)
 install = ("cd \"$(xdg-user-dir DOWNLOAD)\" &&\n"
-           "sudo rm -rf /opt/mihrab.new && sudo mkdir /opt/mihrab.new &&\n"
+           "sudo rm -rf /opt/mihrab.new &&\n"
+           "sudo mkdir -m 755 /opt/mihrab.new &&\n"
            "sudo tar --no-same-owner -C /opt/mihrab.new \\\n"
            f"  -xzf {tar_file} &&\n"
            "sudo rm -rf /opt/mihrab && sudo mv /opt/mihrab.new /opt/mihrab")
@@ -226,7 +228,7 @@ report(pres[:1] == [install],
        "أمرُ الوضع في ‎/opt‎ باسم الأرشيف المنشور: مؤقّتٌ يُنظَّف ثمّ يحلّ محلّ القديم، و‎--no-same-owner‎ للأرشيفات القديمة",
        pres[:1])
 report(pres[1:] == [f"/opt/mihrab/bin/{app}"], f"وأمرُ التشغيل /opt/mihrab/bin/{app} (‏applicationName)", pres[1:])
-report(text.count("sudo mkdir /opt/mihrab.new") == 1, "والأمرُ في الصفحة مرّةً واحدة")
+report(text.count("sudo mkdir -m 755 /opt/mihrab.new") == 1, "والأمرُ في الصفحة مرّةً واحدة")
 report("24.04" in cell and ".deb" in cell and ".rpm" in cell and "chrome-sandbox" in cell and "لا حاجز" not in cell,
        "ويسمّي أوبنتو 24.04 وchrome-sandbox ويقدّم deb وrpm، ولا يقول «لا حاجز»", cell[:200])
 dl_row = re.search(r'<tr><td class="file"><b>لينكس x64</b>.*?</tr>', text, re.S)
@@ -270,8 +272,9 @@ if BASH and pres and len(fns) == 2:
         os.makedirs(os.path.join(tmp, "home"))
         home_env = dict(os.environ, HOME=os.path.join(tmp, "home"), XDG_CONFIG_HOME=os.path.join(tmp, "home", ".config"))
 
+        # ‏وبقناع 000: أذوناتُ المجلّد من الأمر لا من الجلسة (على عدّاء 24.04 صار 777 بلا `-m`).
         def install_now():
-            return subprocess.run([BASH, "-c", script], cwd=tmp, env=home_env, capture_output=True, text=True,
+            return subprocess.run([BASH, "-c", "umask 000\n" + script], cwd=tmp, env=home_env, capture_output=True, text=True,
                                   encoding="utf-8", errors="replace")
 
         def installed():
@@ -282,6 +285,9 @@ if BASH and pres and len(fns) == 2:
             put("v1")
             r = install_now()
             report(r.returncode == 0 and installed() == "v1", "التثبيتُ الأوّل يضع الأرشيفَ في ‎/opt/mihrab‎", r.stderr[-200:])
+            if os.name != "nt":
+                mode = stat.S_IMODE(os.stat(os.path.join(tmp, "opt", "mihrab")).st_mode)
+                report(mode == 0o755, "و‎/opt/mihrab‎ ‏755 بقناع 000: لا يكتب فيه غيرُ المدير", oct(mode))
             put("v2")
             r = install_now()
             report(r.returncode == 0 and installed() == "v2" and os.listdir(os.path.join(tmp, "opt")) == ["mihrab"],
