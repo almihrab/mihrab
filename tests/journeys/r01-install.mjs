@@ -236,17 +236,23 @@ async function linuxTarOpt(step, { desktop, installer, installed }) {
     return readFileSync(done, "utf8").trim();
   };
   const owners = () => run("stat", ["-c", "%n %U:%G %a", "/opt/mihrab", "/opt/mihrab/chrome-sandbox"]);
+  /** ما يكتب فيه حسابُ المستخدم من التثبيت: البتّاتُ وحدَها لا تكفي، فقوائمُ ACL قد تعطي الكتابة. */
+  const writable = () => run("bash", ["-c", 'for f in /opt/mihrab /opt/mihrab/bin /opt/mihrab/mihrab /opt/mihrab/chrome-sandbox /opt/mihrab/bin/mihrab; do [ -w "$f" ] && echo "$f"; done; true']);
   const config = join(homedir(), ".config", "Mihrab");
 
-  await step("opt-install", { goal: "أن تضع الأرشيفَ في ‎/opt‎ بأمر صفحة التنزيل", expect: "الطرفيّةُ تنتهي بلا خطأ، و‎/opt/mihrab‎ للمدير، و‎chrome-sandbox‎ للمدير ببتّ setuid" }, async s => {
+  await step("opt-install", { goal: "أن تضع الأرشيفَ في ‎/opt‎ بأمر صفحة التنزيل", expect: "الطرفيّةُ تنتهي بلا خطأ، و‎/opt/mihrab‎ للمدير لا يكتب فيه حسابُ المستخدم، و‎chrome-sandbox‎ للمدير ببتّ setuid" }, async s => {
     // في التنزيلات باسمه كما ينزّله المتصفّح: أمرُ الصفحة يبحث عنه هناك بـ‏xdg-user-dir.
     const downloads = run("xdg-user-dir", ["DOWNLOAD"]);
     mkdirSync(downloads, { recursive: true }); copyFileSync(installer, join(downloads, basename(installer)));
     s.did(`لصقُ أمر الصفحة في الطرفيّة (‏${downloads})`);
     const rc = await paste("انتهاء الأمر", "/tmp/mihrab-opt.rc");
     if (rc !== "0") throw new Error(`أمرُ الصفحة خرج بـ${rc}`);
+    // قوائمُ ACL في السجلّ: ‏/opt على العدّاء فيه ACL افتراضيّ، فيه صار المجلّدُ 777 بلا ‎-m 755‎.
+    console.log(run("bash", ["-c", "getfacl -p /opt /opt/mihrab /opt/mihrab/chrome-sandbox 2>&1 || true"]));
     const got = owners();
     if (got !== "/opt/mihrab root:root 755\n/opt/mihrab/chrome-sandbox root:root 4755") throw new Error(`المالكُ والأذونات: ${got}`);
+    const open = writable();
+    if (open) throw new Error(`يكتب فيه حسابُ المستخدم: ${open}`);
     await sleep(1500);
   });
   await step("first-launch", { ...shown, goal: "أن تفتح محرابًا بأمر الصفحة الثاني", expect: `${shown.expect}، ولا خطأَ في الطرفيّة` }, async s => {
@@ -294,6 +300,8 @@ async function linuxTarOpt(step, { desktop, installer, installed }) {
     if (!existsSync(installed) || existsSync("/opt/mihrab.new")) throw new Error(`بعد التحديث: ${installed} ${existsSync(installed) ? "موجود" : "غائب"}، و‎/opt/mihrab.new‎ ${existsSync("/opt/mihrab.new") ? "باقٍ" : "غائب"}`);
     const got = owners();
     if (got !== "/opt/mihrab root:root 755\n/opt/mihrab/chrome-sandbox root:root 4755") throw new Error(`المالكُ والأذونات بعد التحديث: ${got}`);
+    const open = writable();
+    if (open) throw new Error(`يكتب فيه حسابُ المستخدم بعد التحديث: ${open}`);
     if (!existsSync(mark)) throw new Error(`مسّ التحديثُ ${config}`);
     rmSync(mark);
   });
