@@ -16,7 +16,8 @@
 #   ١) ‏`ready`: ‏main وحده، والمحاولةُ الأولى وحدها (إعادةُ تشغيلٍ لا تُوقَّع)، والإعدادُ كاملٌ أو غائبٌ كلُّه.
 #   ٢) ‏`build`: سيرُ البناء نفسُه (‏build-matrix.yml) على المنصّات الخمس بحرّاسه كلِّها — لا توقيعَ لبناءٍ
 #      لم يمرّ بما يمرّ به كلُّ دمج. كلُّ وظائفه على عدّاءات GitHub ولا ذاكرةَ مخبّأة: شرطُ SignPath
-#      للمشاريع المفتوحة أنّ كلَّ ما يسبق طلبَ التوقيع يجري على عدّاءٍ تستضيفه GitHub.
+#      للمشاريع المفتوحة أنّ كلَّ ما يسبق طلبَ التوقيع يجري على عدّاءٍ تستضيفه GitHub. ومنه «بروفةُ التوقيع»
+#      [SIGN-08]: المثبِّتان بشهادةٍ مؤقّتةٍ عبر السكربت نفسِه الذي يقيس الموقَّعَ هنا، فإن فشلت لا طلبَ إلى SignPath.
 #   ٣) ‏`sign`: يجمع المثبِّتَين (x64 وarm64) في أثرٍ واحدٍ من التشغيلة نفسِها، ويرسله **طلبًا واحدًا**
 #      (موافقةٌ واحدةٌ لكلّ إصدار، بقرار المالك)، ثمّ يقيس الموقَّعَ (‏tests/bundle/check_signed.py) ويحسب
 #      بصماتِه **بعد التوقيع**، ويرفعه أثرًا. ولا نشر: ‏build/publish_release.sh يبقى بيد صاحب المشروع.
@@ -115,17 +116,9 @@ jobs:
           path: built
 
       # المثبِّتان وحدهما، باسمَي الإصدار المبنيّ: لا zip ولا ملفَّ آخرَ يدخل طلبَ التوقيع.
+      # السكربتُ نفسُه في «بروفةُ التوقيع» على كلّ دفعة (‏build-matrix.yml) [SIGN-08].
       - name: المثبِّتان غيرُ الموقَّعَين
-        run: |
-          set -euo pipefail
-          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error title=توقيع ويندوز::إصدارٌ غيرُ صالحٍ من البناء: '$VERSION'"; exit 1; }
-          mkdir unsigned
-          for arch in x64 arm64; do
-            f="built/mihrab-$arch-Windows/Mihrab-$VERSION-win-$arch-setup.exe"
-            test -f "$f" || { echo "::error title=توقيع ويندوز::لا مثبِّت: $f"; ls -R built; exit 1; }
-            cp "$f" unsigned/
-          done
-          ls -l unsigned
+        run: bash tests/bundle/verify_signed.sh collect built unsigned "$VERSION"
 
       - name: رفعُ غيرِ الموقَّع
         id: unsigned
@@ -165,29 +158,13 @@ jobs:
         run: |
           echo "::error title=توقيع ويندوز::لم يرجع طلبُ التوقيع موقَّعًا (رُفض، أو انتهت مهلةُ الساعة، أو تعذّر SignPath). إن بقي الطلبُ في SignPath معلَّقًا فارفضه هناك، ثمّ أطلِق تشغيلةً جديدة: إعادةُ التشغيل لا تُوقَّع"
 
-      # التوقيعُ لا يغيّر إلّا التوقيع: الملفّان نفساهما بايتًا ببايت، وبياناتُهما كما بُنيت، وتوقيعٌ صالحٌ من SignPath.
-      - name: قياسُ الموقَّع
-        run: python tests/bundle/check_signed.py unsigned signed "$VERSION" "${{ inputs.policy }}"
-
-      # التوقيعُ يُلحق جدولَ الشهادات بآخر المثبِّت، بعد بيانات Inno: يُثبَّت الموقَّعُ صامتًا ويُقاس أنّ Mihrab.exe نزل.
-      # ‏x64 وحده: العدّاءُ x64.
-      - name: تثبيتُ الموقَّع (x64)
-        # مثبِّتٌ صامتٌ عالقٌ لا ينتظر بقيّةَ التسعين دقيقة.
-        timeout-minutes: 10
-        run: |
-          set -euo pipefail
-          dir="$RUNNER_TEMP/mihrab-install"
-          # ‏MSYS2_ARG_CONV_EXCL: لا يحوّل Git Bash ‏`/VERYSILENT` وأخواتِه إلى مسارات.
-          MSYS2_ARG_CONV_EXCL='*' "signed/Mihrab-$VERSION-win-x64-setup.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART '/MERGETASKS=!runcode' "/DIR=$(cygpath -w "$dir")"
-          test -f "$dir/Mihrab.exe" || { echo "::error title=توقيع ويندوز::المثبِّتُ الموقَّع لم يُنزل Mihrab.exe في $dir"; ls "$dir" || true; exit 1; }
-          echo "✅ المثبِّتُ الموقَّع يُثبِّت: $dir/Mihrab.exe"
-
-      # البصماتُ من الملفّات بعد التوقيع: هي ما يُنشر.
-      - name: البصمات
-        run: |
-          set -euo pipefail
-          cd signed
-          sha256sum Mihrab-*-setup.exe | tee SHA256SUMS
+      # التوقيعُ لا يغيّر إلّا التوقيع: الملفّان نفساهما بايتًا ببايت، وبياناتُهما كما بُنيت، وتوقيعٌ من SignPath بحسب السياسة
+      # (‏tests/bundle/check_signed.py). ثمّ يُثبَّت مثبِّتُ x64 الموقَّع صامتًا ويُقاس أنّ Mihrab.exe نزل (‏x64 وحده: العدّاءُ x64)،
+      # ثمّ البصماتُ من الملفّات بعد التوقيع، وهي ما يُنشر. والسكربتُ نفسُه في «بروفةُ التوقيع» على كلّ دفعة [SIGN-08].
+      - name: قياسُ الموقَّع وتثبيتُه والبصمات
+        # مثبِّتٌ صامتٌ عالقٌ لا ينتظر بقيّةَ التسعين دقيقة (وللتثبيت وحده عشرُ دقائق داخل السكربت).
+        timeout-minutes: 15
+        run: bash tests/bundle/verify_signed.sh verify unsigned signed "$VERSION" "${{ inputs.policy }}"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         with:
