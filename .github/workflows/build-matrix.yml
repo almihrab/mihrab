@@ -673,3 +673,75 @@ jobs:
           path: ${{ runner.temp }}/netprobe
           retention-days: 7
           if-no-files-found: ignore
+
+  # ── بروفةُ التوقيع [SIGN-08] ──
+  # سيرُ التوقيع (‏release-windows.yml) لا يعمل قبل القبول في SignPath، فما بعد التوقيع لا يُقاس هناك. وهنا يُقاس
+  # على كلّ دفعةٍ وطلبِ دمج: المثبِّتان المبنيّان يُوقَّعان بشهادةٍ مؤقّتةٍ ذاتيّةِ التوقيع (‏signtool، بلا ختمِ وقت)، ثمّ
+  # يمرّان بالسكربت نفسِه (‏tests/bundle/verify_signed.sh): القياسُ بايتًا ببايت، وتثبيتٌ صامتٌ لمثبِّت x64، والبصمات.
+  # وسياسةُ `rehearsal` في check_signed.py لا تُرخي سياستَي SignPath: موقِّعُها اسمُ هذه الشهادة بالضبط، وجذرُها غيرُ موثوق.
+  # ولا يُرفع ما وُقِّع، وتُمحى الشهادةُ والملفّات. وحين يستدعي سيرُ التوقيع هذا الملفّ تجري البروفةُ قبل طلبه: فشلُها يوقفه.
+  # لا يقيس: تغليفَ SignPath وفكَّه، ولا قيودَ إعداد الأثر `installers`، ولا توقيعَه نفسَه (شهادتَه وختمَ وقته، وسياستَي
+  # الاختبار والإصدار في check_signed.py)؛ تقيسها أوّلُ تشغيلةٍ بسياسة الاختبار بعد القبول.
+  sign-rehearsal:
+    name: بروفةُ التوقيع (ويندوز)
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 30
+    defaults:
+      run: { shell: bash }
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      # ‏CN هو REHEARSAL_CN في tests/bundle/check_signed.py.
+      REHEARSAL_SUBJECT: CN=Mihrab signing rehearsal (untrusted)
+      # عنوانُ أخطاء السكربت المشترك: بروفةٌ لا توقيعٌ حقيقيّ.
+      SIGN_TITLE: بروفةُ التوقيع (لا توقيعَ حقيقيّ)
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
+        with: { python-version: '3.12' }
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4
+        with:
+          pattern: mihrab-*-Windows
+          path: built
+
+      - name: المثبِّتان غيرُ الموقَّعَين
+        run: bash tests/bundle/verify_signed.sh collect built unsigned "$VERSION"
+
+      # شهادةٌ تعيش ساعتين في مخزن المستخدم وحده، لا في الجذور الموثوقة: ويندوز لا يثق بتوقيعها (‏UnknownError).
+      - name: توقيعٌ بشهادةٍ مؤقّتة
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # عنوانُ الوظيفة وجملتُها، كما في verify_signed.sh: بروفةٌ حمراءُ ليست عطبًا في SignPath.
+          $hint = 'بروفةٌ بشهادةٍ مؤقّتة، لم يُرسَل شيءٌ إلى SignPath'
+          $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject $env:REHEARSAL_SUBJECT `
+            -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddHours(2)
+          # مجلّداتُ الإصدار وحدها (‏10.0.22621.0): اسمٌ آخرُ تحت bin لا يُرمى خطأً في التحويل.
+          $tool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" |
+            Where-Object { $_.Directory.Parent.Name -match '^\d+(\.\d+){3}$' } |
+            Sort-Object { [version]$_.Directory.Parent.Name } -Descending | Select-Object -First 1
+          if (-not $tool) { Write-Output "::error title=$($env:SIGN_TITLE)::لا signtool في Windows Kits على العدّاء — ${hint}: السببُ في صورة العدّاء"; exit 1 }
+          New-Item -ItemType Directory signed | Out-Null
+          Copy-Item unsigned\*.exe signed\
+          & $tool.FullName sign /fd sha256 /sha1 $cert.Thumbprint (Get-ChildItem signed\*.exe).FullName
+          if ($LASTEXITCODE -ne 0) { Write-Output "::error title=$($env:SIGN_TITLE)::signtool خرج $LASTEXITCODE — ${hint}: السببُ في المثبِّت المبنيّ أو في signtool"; exit 1 }
+
+      - name: قياسُ الموقَّع وتثبيتُه والبصمات
+        timeout-minutes: 15
+        run: bash tests/bundle/verify_signed.sh verify unsigned signed "$VERSION" rehearsal
+
+      - name: الملخّص
+        run: |
+          {
+            echo "### بروفةُ التوقيع: $VERSION"
+            echo "بشهادةٍ مؤقّتةٍ لا يثق بها ويندوز: **لا توقيعَ حقيقيّ، ولا أثرَ مرفوع**، ولم يُرسَل شيءٌ إلى SignPath."
+            echo "مرّ المثبِّتان بما يمرّ به الموقَّعُ حقًّا (‏tests/bundle/verify_signed.sh): القياسُ بايتًا ببايت، والتثبيتُ الصامت، والبصمات."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: محوُ الشهادة والملفّات
+        if: always()
+        shell: pwsh
+        run: |
+          Get-ChildItem Cert:\CurrentUser\My | Where-Object Subject -eq $env:REHEARSAL_SUBJECT | Remove-Item
+          Remove-Item -Recurse -Force signed, unsigned, built -ErrorAction SilentlyContinue

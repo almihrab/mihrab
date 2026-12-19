@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """[SIGN-07] مثبِّتا ويندوز بعد توقيع SignPath — ما عاد من التوقيع هو ما أُرسل، موقَّعًا.
 
-يناديه release-windows.yml بعد طلب التوقيع، وقبل حساب البصمات:
+يناديه tests/bundle/verify_signed.sh بعد التوقيع، وقبل التثبيت وحساب البصمات: في release-windows.yml بعد طلب SignPath،
+وفي «بروفةُ التوقيع» من build-matrix.yml بعد توقيعٍ بشهادةٍ مؤقّتة [SIGN-08]:
 
     python tests/bundle/check_signed.py <مجلّدُ غيرِ الموقَّع> <مجلّدُ الموقَّع> <الإصدار> <السياسة>
 
@@ -15,6 +16,9 @@
   • التوقيع: سياسةُ ‏`release-signing` ⇒ ‏`Valid`، و`O` في موقِّعه (أو `CN`) هو ‏SignPath Foundation بالضبط.
     وسياسةُ ‏`test-signing` تُوقِّع بشهادة اختبارٍ لا يثق بها ويندوز ⇒ ‏Status من `TEST_OK` (توقيعٌ سليمُ البصمة
     جذرُه غيرُ موثوق)، وفي موقِّعه «SignPath». و`HashMismatch` (ملفٌّ تغيّر بعد توقيعه) مرفوضٌ في السياستين.
+  • سياسةُ ‏`rehearsal` [SIGN-08] للبروفة وحدها، ولا تُرخي ما فوقها: ‏CN موقِّعها ‏REHEARSAL_CN بالضبط، وStatus من
+    ‏`REHEARSAL_OK` (جذرٌ غيرُ موثوق، فلا Valid: شهادةٌ موثوقةٌ هنا ليست شهادةَ البروفة). وسيرُ التوقيع لا يمرّرها:
+    مُدخَلُه اختيارٌ بين سياستَي SignPath وحدهما.
 
 ولا تخطّيَ هنا: من يناديه وقّع، فغيابُ PowerShell أو ملفٍّ فشل.
 """
@@ -42,10 +46,15 @@ _spec.loader.exec_module(INST)
 sys.dont_write_bytecode = _dwb
 
 ARCHES = ("x64", "arm64")
-POLICIES = ("test-signing", "release-signing")
+POLICIES = ("test-signing", "release-signing", "rehearsal")
 SIGNER = "SignPath Foundation"
 # ‏Get-AuthenticodeSignature لتوقيعٍ سليمٍ بشهادةٍ جذرُها غيرُ موثوق: ‏UnknownError (سلسلةٌ لا تنتهي بجذرٍ موثوق) أو NotTrusted.
 TEST_OK = ("Valid", "UnknownError", "NotTrusted")
+# البروفة [SIGN-08]: شهادةٌ ذاتيّةُ التوقيع في مخزن المستخدم وحده (‏build-matrix.yml، ‏REHEARSAL_SUBJECT هناك).
+REHEARSAL_CN = "Mihrab signing rehearsal (untrusted)"
+REHEARSAL_OK = ("UnknownError", "NotTrusted")
+# عنوانُ أخطائها، هنا وفي verify_signed.sh ووظيفةِ البروفة (‏SIGN_TITLE).
+REHEARSAL_TITLE = "بروفةُ التوقيع (لا توقيعَ حقيقيّ)"
 
 
 def expected_names(version):
@@ -133,12 +142,22 @@ def problems(version, policy, unsigned, signed):
             names = _subject_names(s["subject"])
             if SIGNER not in (names.get("O"), names.get("CN")):
                 out.append("%s: الموقِّع %r لا %s" % (name, s["subject"], SIGNER))
+        elif policy == "rehearsal":
+            if s["status"] not in REHEARSAL_OK:
+                out.append("%s: التوقيعُ %s (‏rehearsal يقبل %s)" % (name, s["status"], "، ".join(REHEARSAL_OK)))
+            if _subject_names(s["subject"]).get("CN") != REHEARSAL_CN:
+                out.append("%s: الموقِّع %r لا CN=%s" % (name, s["subject"], REHEARSAL_CN))
         else:
             if s["status"] not in TEST_OK:
                 out.append("%s: التوقيعُ %s (‏test-signing يقبل %s)" % (name, s["status"], "، ".join(TEST_OK)))
             if "SignPath" not in (s["subject"] or ""):
                 out.append("%s: الموقِّع %r ليس شهادةَ SignPath" % (name, s["subject"]))
     return out
+
+
+def error_title(policy):
+    """عنوانُ الخطأ في صفحة التشغيلة. البروفة [SIGN-08] بعنوانها: لا يظنّ قارئُ طلب دمجٍ أحمرَ أنّ شيئًا وُقِّع حقًّا."""
+    return REHEARSAL_TITLE if policy == "rehearsal" else "قياسُ الموقَّع"
 
 
 def read_signature(path):
@@ -193,7 +212,7 @@ def main(argv):
     for b in bad:
         print("❌ [SIGN-07] " + b, file=sys.stderr)
         if os.environ.get("GITHUB_ACTIONS") == "true":
-            print("::error title=قياسُ الموقَّع::" + b)
+            print("::error title=%s::%s" % (error_title(policy), b))
     if bad:
         return 1
     for name, s in sorted(signed.items()):
