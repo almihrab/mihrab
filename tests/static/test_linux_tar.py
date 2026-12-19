@@ -272,7 +272,8 @@ if BASH and pres and len(fns) == 2:
         os.makedirs(os.path.join(tmp, "home"))
         home_env = dict(os.environ, HOME=os.path.join(tmp, "home"), XDG_CONFIG_HOME=os.path.join(tmp, "home", ".config"))
 
-        # ‏وبقناع 000: أذوناتُ المجلّد من الأمر لا من الجلسة (على عدّاء 24.04 صار 777 بلا `-m`).
+        # ‏وبقناع 000: أذوناتُ المجلّد من الأمر لا من الجلسة. (على عدّاء 24.04 صار 777 بلا `-m` من ACL افتراضيٍّ
+        # على ‎/opt‎؛ وقناعُ 000 يُخرج المجلّدَ 777 مثلَه، فيقيس الشيءَ نفسَه بلا ACL.)
         def install_now():
             return subprocess.run([BASH, "-c", "umask 000\n" + script], cwd=tmp, env=home_env, capture_output=True, text=True,
                                   encoding="utf-8", errors="replace")
