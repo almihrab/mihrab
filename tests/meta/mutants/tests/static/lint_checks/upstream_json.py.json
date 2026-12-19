@@ -1,0 +1,12 @@
+[
+  {
+    "id": "pin-upstream-short",
+    "guardFile": "tests/static/lint_checks/upstream_json.py",
+    "guard": "python tests/static/lint_patchers.py --module upstream_json",
+    "file": "upstream.json",
+    "old": "\"commit\": \"ca7f7b44b5e5c3faa663f6cdc043998f71936653\"",
+    "new": "\"commit\": \"ca7f7b44b5e5\"",
+    "expect": "ليس إيداعًا كاملًا (40",
+    "why": "[PIN-01] تثبيتٌ مختصَرٌ في upstream.json الحقيقيّ لا يُمسَك إلّا في البناء."
+  }
+]

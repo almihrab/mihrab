@@ -1,0 +1,92 @@
+[
+  {
+    "id": "net-get-repo-crlf-swallowed",
+    "guardFile": "tests/static/lint_checks/build/patch_get_repo_retry.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_get_repo_retry",
+    "file": "build/patch_get_repo_retry.py",
+    "old": "(?=\\r?$)', re.M)\n",
+    "new": "\\r?$', re.M)\n",
+    "expect": "مختلطَ النهايات",
+    "why": "[NET-01] مِرساةٌ تستهلك محرفَ الإرجاع فيخرج get_repo.sh مختلطَ النهايات على ويندوز [CRLF-02]."
+  },
+  {
+    "id": "net-get-repo-last-not-fatal",
+    "guardFile": "tests/static/lint_checks/build/patch_get_repo_retry.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_get_repo_retry",
+    "file": "build/patch_get_repo_retry.py",
+    "old": "        \"    exit 1\",\n",
+    "new": "",
+    "expect": "فشلٌ دائم ⇒ خروجٌ 0",
+    "why": "[NET-01] الحلقةُ تنتهي بعد الرابعة فيمضي السكربتُ بلا شجرة vscode، والخطأُ يظهر بعيدًا عن سببه."
+  },
+  {
+    "id": "net-get-repo-no-wait",
+    "guardFile": "tests/static/lint_checks/build/patch_get_repo_retry.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_get_repo_retry",
+    "file": "build/patch_get_repo_retry.py",
+    "old": "WAIT = 30   #",
+    "new": "WAIT = 0   #",
+    "expect": "get_repo.sh: انتظارٌ 0 ثانيةً",
+    "why": "[NET-01] المحاولاتُ الأربع تُعاد فورًا خلال ثوانٍ، فلا تنفع مع 429 أو 504 العابر الذي وُضعت له."
+  },
+  {
+    "id": "net-get-repo-one-try",
+    "guardFile": "tests/static/lint_checks/build/patch_get_repo_retry.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_get_repo_retry",
+    "file": "build/patch_get_repo_retry.py",
+    "old": "TRIES = 4\n",
+    "new": "TRIES = 1\n",
+    "expect": "فشلان عابران ثمّ نجاح",
+    "why": "[NET-01] حلقةٌ بمحاولةٍ واحدة: 429 عابرٌ يُسقط البناءَ كما قبل المرقِّع."
+  },
+  {
+    "id": "tst04-net01-patcher-accepts-duplicate",
+    "guardFile": "tests/static/lint_checks/build/patch_get_repo_retry.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_get_repo_retry",
+    "file": "build/patch_get_repo_retry.py",
+    "old": "    if n != 1:\n",
+    "new": "    if n < 1:\n",
+    "expect": "مِرساةٌ غائبةٌ أو مكرَّرة رُقِّعت",
+    "why": "[NET-01] مِرساةٌ مكرَّرة تُرقَّع أولاها وحدها: بنيةٌ لم تُقَس تُرقَّع بدل أن تُرفض."
+  },
+  {
+    "id": "tst04-net01-patcher-anchor-unquoted",
+    "guardFile": "tests/static/lint_checks/build/patch_get_repo_retry.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_get_repo_retry",
+    "file": "build/patch_get_repo_retry.py",
+    "old": "origin \"\\$\\{MS_COMMIT\\}\"(?=\\r?$)",
+    "new": "origin \\$\\{MS_COMMIT\\}(?=\\r?$)",
+    "expect": "المرقِّعُ فشل على مِرساته",
+    "why": "[NET-01] مِرساةُ المرقِّع بلا علامتَي التنصيص فلا تطابق سطرَ الجلب الحقيقيّ، ويفشل البناء."
+  },
+  {
+    "id": "tst04-net01-patcher-marker-renamed",
+    "guardFile": "tests/static/lint_checks/build/patch_get_repo_retry.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_get_repo_retry",
+    "file": "build/patch_get_repo_retry.py",
+    "old": "\"# [NET-01] محراب: GitHub يردّ أحيانًا",
+    "new": "\"# [NET-01] Mihrab: GitHub يردّ أحيانًا",
+    "expect": "المرقِّعُ لم يلفّ سطرَ الجلب",
+    "why": "[NET-01] وسمُ الترقيع في الناتج لا يطابق ما يبحث عنه المرقِّع، فلا يعرف أنّه رقّع."
+  },
+  {
+    "id": "tst04-net01-patcher-not-idempotent",
+    "guardFile": "tests/static/lint_checks/build/patch_get_repo_retry.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_get_repo_retry",
+    "file": "build/patch_get_repo_retry.py",
+    "old": "    if DONE.search(src):\n",
+    "new": "    if False:\n",
+    "expect": "التطبيقُ الثاني غيّر الملفّ",
+    "why": "[NET-01] المرقِّعُ لا يتخطّى ملفًّا رقّعه، فيفشل التطبيقُ الثاني (إعادةُ build.sh على الشجرة نفسها)."
+  },
+  {
+    "id": "tst04-net01-patcher-sleeps-after-last",
+    "guardFile": "tests/static/lint_checks/build/patch_get_repo_retry.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_get_repo_retry",
+    "file": "build/patch_get_repo_retry.py",
+    "old": "        \"    exit 1\",\n",
+    "new": "        \"    sleep $(( _mihrab_try * %d ))\" % WAIT,\n        \"    exit 1\",\n",
+    "expect": "get_repo.sh: انتظارٌ 300 ثانيةً قبل الفشل الأخير",
+    "why": "[NET-01] انتظارٌ بعد المحاولة الأخيرة لا يعقبه شيء."
+  }
+]

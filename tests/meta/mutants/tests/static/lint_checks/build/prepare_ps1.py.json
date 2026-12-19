@@ -1,0 +1,132 @@
+[
+  {
+    "id": "net-prepare-ps1-exitcode-ignored",
+    "guardFile": "tests/static/lint_checks/build/prepare_ps1.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_ps1",
+    "file": "build/prepare.ps1",
+    "old": "        if ($LASTEXITCODE -eq 0) { return }",
+    "new": "        return",
+    "expect": "فشلان ثمّ نجاح ⇒ 1 نداءً ورميٌ=False",
+    "why": "[NET-01] رمزُ خروج git لا يُسأل فيمضي التحضيرُ «جاهزًا» بعد استنساخٍ فشل."
+  },
+  {
+    "id": "net-prepare-ps1-no-wait",
+    "guardFile": "tests/static/lint_checks/build/prepare_ps1.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_ps1",
+    "file": "build/prepare.ps1",
+    "old": "        Start-Sleep -Seconds ($n * $wait)",
+    "new": "        $null = $n * $wait",
+    "expect": "prepare.ps1: انتظارٌ 0 ثانيةً",
+    "why": "[NET-01] المحاولاتُ الأربع تُعاد فورًا خلال ثوانٍ، فلا تنفع مع 429 أو 504 العابر الذي وُضعت له."
+  },
+  {
+    "id": "net-prepare-ps1-once",
+    "guardFile": "tests/static/lint_checks/build/prepare_ps1.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_ps1",
+    "file": "build/prepare.ps1",
+    "old": "    $tries = 4; $wait = 30",
+    "new": "    $tries = 1; $wait = 30",
+    "expect": "فشلان ثمّ نجاح ⇒ 1 نداءً",
+    "why": "[NET-01] prepare.ps1 يستنسخ مرّةً بلا إعادة."
+  },
+  {
+    "id": "pin-prepare-ps1-call-root",
+    "guardFile": "tests/static/lint_checks/build/prepare_ps1.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_ps1",
+    "file": "build/prepare.ps1",
+    "old": "Assert-PinnedCommit $Work $tag $commit",
+    "new": "Assert-PinnedCommit $Root $tag $commit",
+    "expect": "يُقاس غيرُ شجرة المنبع",
+    "why": "[PIN-01] يُقاس إيداعُ محراب نفسِه لا شجرةُ المنبع."
+  },
+  {
+    "id": "pin-prepare-ps1-format-case",
+    "guardFile": "tests/static/lint_checks/build/prepare_ps1.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_ps1",
+    "file": "build/prepare.ps1",
+    "old": "-cnotmatch '^[0-9a-f]{40}\\z'",
+    "new": "-notmatch '^[0-9a-f]{40}\\z'",
+    "expect": "Assert-PinFormat",
+    "why": "[PIN-01] ‏-notmatch لا يفرّق الحالة: تثبيتٌ بحروفٍ كبيرة يُقبَل في ويندوز."
+  },
+  {
+    "id": "pin-prepare-ps1-format-dollar",
+    "guardFile": "tests/static/lint_checks/build/prepare_ps1.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_ps1",
+    "file": "build/prepare.ps1",
+    "old": "'^[0-9a-f]{40}\\z'",
+    "new": "'^[0-9a-f]{40}$'",
+    "expect": "Assert-PinFormat",
+    "why": "[PIN-01] ‏`$` في .NET يطابق قبل سطرٍ جديدٍ أخير: تثبيتٌ بذيلٍ يمرّ."
+  },
+  {
+    "id": "pin-prepare-ps1-format-uncalled",
+    "guardFile": "tests/static/lint_checks/build/prepare_ps1.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_ps1",
+    "file": "build/prepare.ps1",
+    "old": "Assert-PinFormat $commit",
+    "new": "$null = $commit",
+    "expect": "لا ينادي `Assert-PinFormat $commit`",
+    "why": "[PIN-01] فحصُ الصيغة معرَّفٌ ولا يُنادى."
+  },
+  {
+    "id": "pin-prepare-ps1-head-unchecked",
+    "guardFile": "tests/static/lint_checks/build/prepare_ps1.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_ps1",
+    "file": "build/prepare.ps1",
+    "old": "    if (\"$head\".Trim() -cne $Commit) {",
+    "new": "    if ($false) {",
+    "expect": "لم ترمِ Assert-PinnedCommit",
+    "why": "[PIN-01] prepare.ps1 يمضي على وسمٍ نُقل إلى إيداعٍ آخر."
+  },
+  {
+    "id": "pin-prepare-ps1-refspec-unforced",
+    "guardFile": "tests/static/lint_checks/build/prepare_ps1.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_ps1",
+    "file": "build/prepare.ps1",
+    "old": "\"+refs/tags/${tag}:refs/tags/${tag}\"",
+    "new": "\"refs/tags/${tag}:refs/tags/${tag}\"",
+    "expect": "يجلب الوسمَ بلا `+`",
+    "why": "[PIN-01] نظيرُ pin-prepare-refspec-unforced في ويندوز."
+  },
+  {
+    "id": "pin-prepare-ps1-revparse-commit",
+    "guardFile": "tests/static/lint_checks/build/prepare_ps1.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_ps1",
+    "file": "build/prepare.ps1",
+    "old": "    $head = git -C $Dir rev-parse HEAD",
+    "new": "    $head = git -C $Dir rev-parse $Commit",
+    "expect": "لا تسأل `rev-parse HEAD`",
+    "why": "[PIN-01] نظيرُ pin-prepare-revparse-commit في ويندوز."
+  },
+  {
+    "id": "tst04-net01-ps1-last-not-fatal",
+    "guardFile": "tests/static/lint_checks/build/prepare_ps1.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_ps1",
+    "file": "build/prepare.ps1",
+    "old": "if ($n -ge $tries) { throw \"[NET-01] فشل بعد $tries محاولات: $What\" }",
+    "new": "if ($n -ge $tries) { Write-Warning \"[NET-01] فشل بعد $tries محاولات: $What\"; return }",
+    "expect": "فشلٌ دائم ⇒ 4 نداءً ورميٌ=False",
+    "why": "[NET-01] الفشلُ الأخير تحذيرٌ لا رمي، فيمضي التحضيرُ بلا شجرة."
+  },
+  {
+    "id": "tst04-net01-ps1-sleeps-after-last",
+    "guardFile": "tests/static/lint_checks/build/prepare_ps1.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_ps1",
+    "file": "build/prepare.ps1",
+    "old": "if ($n -ge $tries) { throw",
+    "new": "if ($n -ge $tries) { Start-Sleep -Seconds ($n * $wait); throw",
+    "expect": "prepare.ps1: انتظارٌ 300 ثانيةً قبل الفشل الأخير",
+    "why": "[NET-01] انتظارٌ بعد المحاولة الأخيرة لا يعقبه شيء."
+  },
+  {
+    "id": "tst04-pin01-ps1-network-before-format",
+    "guardFile": "tests/static/lint_checks/build/prepare_ps1.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_ps1",
+    "file": "build/prepare.ps1",
+    "old": "# ‏`\\z` لا `$`: في .NET يطابق `$` قبل سطرٍ جديدٍ أخير، فتمرّ قيمةٌ بذيلٍ لا يراه القارئ.",
+    "new": "Invoke-NetRetry { git ls-remote --exit-code --tags $repo $tag } \"git ls-remote $tag\"",
+    "expect": "prepare.ps1 يفحص صيغةَ التثبيت بعد نداء الشبكة لا قبله",
+    "why": "[PIN-01] نداءُ شبكةٍ قبل فحص صيغة التثبيت: تثبيتٌ فاسدٌ يكلّف محاولاتٍ قبل أن يُرفض."
+  }
+]
