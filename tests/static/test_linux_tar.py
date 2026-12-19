@@ -26,6 +26,7 @@ import os
 import pathlib
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tarfile
@@ -73,6 +74,7 @@ pack_src = fns["pack_linux_tar"].group(0) if "pack_linux_tar" in fns else ""
 # وكلا نظامَي الاختبار يرتّب بالبايتات بلا ‎LC_ALL=C‎ (لغةُ العدّاء تُرتّب بغيرها). فالقياسُ في (٢) لا يرى الاثنين.
 code = "\n".join(l.split(" #")[0] for l in pack_src.splitlines() if not l.lstrip().startswith("#"))
 report("--owner=0 --group=0 --numeric-owner" in code, "الدالّةُ تُخزِّن المالكَ رقمًا: ‎--owner=0 --group=0 --numeric-owner‎")
+report("--mode=go-w" in code, "وتنزع كتابةَ المجموعة والآخرين من كلّ عضو: ‎--mode=go-w‎ (وعلى ويندوز لا تحمل الشجرةُ 664، فهذا قياسُها هناك)")
 report("| LC_ALL=C sort -z" in code, "وترتّب أعلى الشجرة بالبايتات أيًّا كانت لغةُ العدّاء: ‎LC_ALL=C sort -z‎")
 
 
@@ -106,6 +108,17 @@ if len(fns) == 2 and BASH:
             with open(os.path.join(tree, f), "w", encoding="utf-8") as h:
                 h.write(f)
         os.chmod(os.path.join(tree, "chrome-sandbox"), 0o4755)
+        # ‏664 كما في ‏ms-vscode.js-debug من البناء الحقيقيّ، و646 و666 ومجلّدٌ 775 لتُرى كتابةُ الآخرين وحدَها
+        # والمجلّداتُ أيضًا: لا يكتب فيها غيرُ مالكها في الأرشيف. ورابطٌ رمزيّ (‎rwxrwxrwx‎ دائمًا) لا يُعدّ منها.
+        os.chmod(os.path.join(tree, "resources", "app", "a"), 0o664)
+        os.chmod(os.path.join(tree, "resources", "app", "b"), 0o666)
+        os.chmod(os.path.join(tree, "resources", "app", "zz"), 0o646)
+        os.chmod(os.path.join(tree, "resources", "app"), 0o775)
+        # والرابطُ على لينكس وحدَه: على ويندوز بوضع المطوّر يُنشأ أحيانًا، فيختلف ما يؤرشفه tar في Git Bash بين جهاز وآخر.
+        has_link = False
+        if os.name != "nt":
+            os.symlink("mihrab", os.path.join(tree, "bin", "link"))
+            has_link = True
 
         # مساراتٌ نسبيّةٌ من `tmp`: ‏tar في Git Bash يقرأ `D:/…` في ‎-f‎ مضيفًا بعيدًا (‏`host:path`).
         def sh(call, *args):
@@ -147,8 +160,25 @@ if len(fns) == 2 and BASH:
             setuid_measured = True
             report(sandbox is not None and (sandbox.mode & 0o7777) == 0o4755, "chrome-sandbox ببتّ setuid كما في الشجرة",
                    oct(sandbox.mode) if sandbox else "غائب")
+            loose = [(m.name, oct(m.mode)) for m in members if m.mode & 0o022]
+            report(members and not loose, "لا عضوَ يكتب فيه غيرُ مالكه، وإن كان في الشجرة 664 و646 و666 و775 (‎--mode=go-w‎)", loose)
+            report(has_link and any(m.name == "bin/link" and m.issym() for m in members),
+                   "وفي الشجرة رابطٌ رمزيّ يبلغ الأرشيف: verify_linux_tar يُقاس عليه", has_link)
             r = sh("verify_linux_tar", "a.tar.gz")
             report(r.returncode == 0, "verify_linux_tar يقبل الأرشيف", r.stderr.strip()[-200:])
+            # ‏وأرشيفٌ بلا ‎--mode=go-w‎ يُرفض: ‏chrome-sandbox فيه سليم، والعيبُ كتابةُ المجموعة وحدَها (‏a)، والآخرين
+            # وحدَهم (‏zz)، والمجلّد (‏resources/app/). ويُسمّى كلٌّ منها، والاسمُ ذو المسافة كاملًا، ولا يُسمّى الرابط.
+            os.chmod(os.path.join(tree, "مجلّد عربيّ", "ملفّ"), 0o664)
+            subprocess.run([BASH, "-c", "tar -C VSCode-linux-x64 --owner=0 --group=0 --numeric-owner "
+                            "-czf w.tar.gz chrome-sandbox resources bin 'مجلّد عربيّ'"], cwd=tmp, check=True)
+            os.chmod(os.path.join(tree, "مجلّد عربيّ", "ملفّ"), 0o644)
+            r = sh("verify_linux_tar", "w.tar.gz")
+            named = r.stderr.split(": ", 1)[-1].split(" [TAR-01]")[0].split("\n")
+            want_named = ["resources/app/", "resources/app/a", "resources/app/zz", "مجلّد عربيّ/ملفّ"]
+            report(r.returncode != 0 and "ما يكتب فيه غيرُ مالكه" in r.stderr
+                   and all(w in named for w in want_named) and not [n for n in named if "link" in n],
+                   "verify_linux_tar يرفض كتابةَ المجموعة وحدَها والآخرين وحدَهم والمجلّد، ويسمّي كلًّا كاملًا، ولا يعدّ الرابط",
+                   (named, r.stderr.strip()[-300:]))
             # ‏ونصفُ المالك: بتُّ setuid على عضوٍ يملكه غيرُ root يُرفض (ويندوز يرفضه للبتّ قبل المالك، فهنا وحدَه).
             subprocess.run([BASH, "-c", "tar -C VSCode-linux-x64 --owner=1001 --group=1001 --numeric-owner "
                             "-czf f.tar.gz chrome-sandbox"], cwd=tmp, check=True)
@@ -218,15 +248,16 @@ report(len(rows) == 1 and rows[0][0] == "first-run-linux",
 cell = _html.unescape(rows[0][1]) if rows else ""
 pres = re.findall(r'<pre><code dir="ltr">(.*?)</code></pre>', cell, re.S)
 install = ("cd \"$(xdg-user-dir DOWNLOAD)\" &&\n"
-           "sudo rm -rf /opt/mihrab.new && sudo mkdir /opt/mihrab.new &&\n"
+           "sudo rm -rf /opt/mihrab.new &&\n"
+           "sudo mkdir -m 755 /opt/mihrab.new &&\n"
            "sudo tar --no-same-owner -C /opt/mihrab.new \\\n"
            f"  -xzf {tar_file} &&\n"
            "sudo rm -rf /opt/mihrab && sudo mv /opt/mihrab.new /opt/mihrab")
 report(pres[:1] == [install],
-       "أمرُ الوضع في ‎/opt‎ باسم الأرشيف المنشور: مؤقّتٌ يُنظَّف ثمّ يحلّ محلّ القديم، و‎--no-same-owner‎ للأرشيفات القديمة",
+       "أمرُ الوضع في ‎/opt‎ باسم الأرشيف المنشور: مؤقّتٌ يُنظَّف ثمّ يحلّ محلّ القديم، و‎-m 755‎ للمؤقّت، و‎--no-same-owner‎ للأرشيفات القديمة",
        pres[:1])
 report(pres[1:] == [f"/opt/mihrab/bin/{app}"], f"وأمرُ التشغيل /opt/mihrab/bin/{app} (‏applicationName)", pres[1:])
-report(text.count("sudo mkdir /opt/mihrab.new") == 1, "والأمرُ في الصفحة مرّةً واحدة")
+report(text.count("sudo mkdir -m 755 /opt/mihrab.new") == 1, "والأمرُ في الصفحة مرّةً واحدة")
 report("24.04" in cell and ".deb" in cell and ".rpm" in cell and "chrome-sandbox" in cell and "لا حاجز" not in cell,
        "ويسمّي أوبنتو 24.04 وchrome-sandbox ويقدّم deb وrpm، ولا يقول «لا حاجز»", cell[:200])
 dl_row = re.search(r'<tr><td class="file"><b>لينكس x64</b>.*?</tr>', text, re.S)
@@ -270,8 +301,10 @@ if BASH and pres and len(fns) == 2:
         os.makedirs(os.path.join(tmp, "home"))
         home_env = dict(os.environ, HOME=os.path.join(tmp, "home"), XDG_CONFIG_HOME=os.path.join(tmp, "home", ".config"))
 
+        # ‏بقناع 000: أذوناتُ المجلّد من الأمر لا من الجلسة. على عدّاء 24.04 صار 777 بلا `-m` من ACL افتراضيٍّ
+        # على ‎/opt‎، وقناعُ 000 يُخرجه 777 مثلَه، فيقيس الشيءَ نفسَه بلا ACL.
         def install_now():
-            return subprocess.run([BASH, "-c", script], cwd=tmp, env=home_env, capture_output=True, text=True,
+            return subprocess.run([BASH, "-c", "umask 000\n" + script], cwd=tmp, env=home_env, capture_output=True, text=True,
                                   encoding="utf-8", errors="replace")
 
         def installed():
@@ -282,10 +315,15 @@ if BASH and pres and len(fns) == 2:
             put("v1")
             r = install_now()
             report(r.returncode == 0 and installed() == "v1", "التثبيتُ الأوّل يضع الأرشيفَ في ‎/opt/mihrab‎", r.stderr[-200:])
+            mode_now = lambda: stat.S_IMODE(os.stat(os.path.join(tmp, "opt", "mihrab")).st_mode)
+            if os.name != "nt":
+                report(mode_now() == 0o755, "و‎/opt/mihrab‎ ‏755 بقناع 000: لا يكتب فيه غيرُ مالكه", oct(mode_now()))
             put("v2")
             r = install_now()
             report(r.returncode == 0 and installed() == "v2" and os.listdir(os.path.join(tmp, "opt")) == ["mihrab"],
                    "والإصدارُ الأحدث يحلّ محلّ القديم بلا بقايا", (r.stderr[-200:], os.listdir(os.path.join(tmp, "opt"))))
+            if os.name != "nt":
+                report(mode_now() == 0o755, "وبعد التحديث ‏755 أيضًا: الأمرُ يعيد mkdir", oct(mode_now()))
             os.remove(os.path.join(tmp, "dl", tar_file))
             r = install_now()
             report(r.returncode != 0 and installed() == "v2", "وأرشيفٌ غائبٌ يفشل ويُبقي المثبَّتَ كما هو", r.returncode)

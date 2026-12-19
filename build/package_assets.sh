@@ -204,20 +204,30 @@ fi
 # وحزمتا deb وrpm تُبنيان من `$OUT` نفسِه لا من هذا الأرشيف، فلا يمسّهما شيءٌ هنا.
 # ‏‎$1‎ المجلّدُ، و‎$2‎ الأرشيف. دالّةً لا سطرًا في الفرع: `tests/static/test_linux_tar.py` يقتطعها ويقيس ما تُخرجه.
 # و‎-H‎ لأنّ `find` لا يتبع نقطةَ بدءٍ هي رابطٌ رمزيّ: مجلّدٌ مربوطٌ كان يعطي أرشيفًا فارغًا بخروجٍ سليم.
+# و‎--mode=go-w‎ لأنّ في الشجرة ملفّاتٍ 664 (‏81 في ‏ms-vscode.js-debug من تشغيلة 50485238803): فكُّها بالمدير يجعلها
+# لمجموعة root فلا يكتب فيها إلّا root، إلّا حيث على ‎/opt‎ ACL افتراضيّ: يرث كلُّ ملفٍّ مدخلَ ‎user:runner:rwx‎ منه،
+# وبتّا المجموعة ‎rw-‎ يصيران قناعَه، فيكتب فيه ذلك الحساب (قيس على عدّاء 24.04 في رحلة linux-x64-tar-opt).
+# و‎go-w‎ لا يمسّ بتَّ setuid.
 pack_linux_tar() {
   [[ -n "$(find -H "$1" -mindepth 1 -maxdepth 1 -print -quit)" ]] \
     || { echo "❌ $1 فارغٌ أو غائب: لا أرشيفَ محمولًا منه [TAR-01]" >&2; return 1; }
   find -H "$1" -mindepth 1 -maxdepth 1 -printf '%P\0' | LC_ALL=C sort -z \
-    | tar -C "$1" --owner=0 --group=0 --numeric-owner --sort=name --null -T - -czf "$2"
+    | tar -C "$1" --owner=0 --group=0 --numeric-owner --mode=go-w --sort=name --null -T - -czf "$2"
 }
 # وعلاجُ ‎/opt‎ كلُّه قائمٌ على أنّ الشجرةَ تحمل بتَّ setuid (‏gulp-electron يضعه، والمنبعُ يُسقطه في خطّ بنائه
 # بـ`chmod u-s`): فإن أسقطه أحدٌ يومًا لم يفتح محرابٌ من ‎/opt‎ ولم يحمرّ شيءٌ قبل الرحلة. والقراءةُ إلى متغيّرٍ
 # لا `| grep -q`: ‏grep يخرج عند أوّل تطابق فيموت tar بـSIGPIPE، و‎pipefail‎ يجعل النجاحَ فشلًا.
+# وعضوٌ يكتب فيه غيرُ مالكه (عدا الروابط، وأذوناتُها ‎rwxrwxrwx‎ دائمًا) يُرفض: ‎--mode=go-w‎ أعلاه هو ما يمنعه.
+# و‏awk يقرأ القائمةَ كلَّها، فلا SIGPIPE، والقصُّ في bash. ويطبع ما بعد الحقول الخمسة الأولى: الاسمُ قد يحمل مسافة.
+# و‎--quoting-style=literal‎ لأنّ tar بلغة C يطبع العربيّةَ رموزًا ثُمانيّة، فتُسمّى الملفّاتُ بغير أسمائها.
 verify_linux_tar() {
-  local line
+  local line loose
   line="$(tar -tvzf "$1" chrome-sandbox)" || return 1
   [[ "$line" == "-rwsr-xr-x 0/0 "* ]] \
     || { echo "❌ chrome-sandbox في $1 ليس root ببتّ setuid: ${line:-غائب} [TAR-01]" >&2; return 1; }
+  loose="$(tar --quoting-style=literal -tvzf "$1" | awk 'substr($1,1,1) != "l" && (substr($1,6,1) == "w" || substr($1,9,1) == "w") { s = $0; for (i = 0; i < 5; i++) sub(/^[^ ]+ +/, "", s); print s }')" || return 1
+  [[ -z "$loose" ]] \
+    || { echo "❌ في $1 ما يكتب فيه غيرُ مالكه: ${loose:0:400} [TAR-01]" >&2; return 1; }
 }
 
 if [[ "$OS_NAME" == "linux" ]]; then
