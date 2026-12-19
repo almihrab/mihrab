@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  [SIGN-09] إعدادُ الأثر `installers` في مشروع SignPath — نسخةٌ للمراجعة، والنافذُ ما في واجهة SignPath.
+  ‏SignPath يحفظ إعدادَه في واجهته ولا يقرأ هذا الملفّ من المستودع (docs.signpath.io/artifact-configuration،
+  قُرئ 2026-12-19). فإن تغيّر هنا لُصق هناك من جديد بعد الدمج.
+
+  اللصق:
+    1. في مشروع Mihrab على SignPath: ‏Artifact Configurations ⇐ إعدادٌ اسمُه `installers` بالضبط (هو ARTIFACT_CONFIG
+       في release-windows.yml؛ باسمٍ آخر يفشل الطلب) ⇐ Edit.
+    2. الصق من سطر <artifact-configuration> إلى آخر الملفّ (لا هذا التعليق ولا سطر <?xml?>)، ثمّ احفظ:
+       يتحقّق SignPath من صياغته عند الحفظ.
+    3. شغّل سيرَ التوقيع بسياسة الاختبار (test-signing) قبل أيّ إصدار: هي وحدها تقيس الإعدادَ في SignPath نفسِه.
+
+  ‏release-windows.yml يرسل أثرًا (zip) في جذره المثبِّتان، ويمرّر الإصدارَ المبنيَّ مُعامِلَ `version` (الاسمُ
+  حسّاسٌ لحالة الحرف: docs.signpath.io/artifact-configuration/syntax). ويُوقَّع المثبِّتان وحدهما: ما داخلهما
+  (Mihrab.exe وغيرُه) لا يُوقَّع (docs/سياسة-توقيع-الشيفرة.md).
+
+  القيود: شرطُ SignPath Foundation أن تُضبط بياناتُ الملفّات الموقَّعة وتُفرض بقيود، ومنها اسمُ المنتج وإصدارُه
+  (signpath.org/terms، «SignPath configuration requirements»، قُرئ 2026-12-19). ونتوقّع أن يرفض SignPath الطلبَ
+  إن خالفها ملفٌّ؛ لم نجد ذلك في توثيقه، ولا طريقةَ المقارنة، فتقيسهما أوّلُ تشغيلةٍ بسياسة الاختبار.
+  ‏LegalCopyright ليس قيدًا هنا: سنتُه تتغيّر، ويقيسه check_installer.py على كلّ بناء. والقيمُ هي ما يكتبه
+  build/patch_win_metadata.py، ويقارنها check_signed.py حرفًا بحرف بالمثبِّتَين على كلّ دفعة (وظيفةُ «بروفةُ
+  التوقيع»): قيمةٌ تخالف قيدًا تُرى حمراءَ قبل أن يُرسَل طلب.
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <pe-file path="Mihrab-${version}-win-x64-setup.exe" product-name="Mihrab" company-name="Mihrab" product-version="${version}">
+      <authenticode-sign />
+    </pe-file>
+    <pe-file path="Mihrab-${version}-win-arm64-setup.exe" product-name="Mihrab" company-name="Mihrab" product-version="${version}">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

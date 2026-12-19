@@ -32,9 +32,11 @@ ENV.pop("MIHRAB_SITE_OUT", None)
 # فإن ربطت الوثيقةُ إلى مسارٍ آخر فأضِفه هنا وفي `same_guard.py`، وإلّا قال الحارسُ «لا يجد» والهدفُ موجود.
 # و`network.json`: منه تُولَّد صفحةُ الخصوصيّة ويقيسها [PRIV-03].
 # و`release-windows.yml`: صفحةُ سياسة التوقيع تربط إلى سير التوقيع [SIGN-07].
+# و`.signpath`: وتربط إلى إعداد الأثر في SignPath [SIGN-09].
 PATHS = ("site", "tests", "build", "docs", "product-overrides", "urls.json", "README.md", "release-notes",
          ".gitattributes", "upstream.json", "patches", "network.json",
-         ".github/workflows/build-matrix.yml", ".github/workflows/release-windows.yml")
+         ".github/workflows/build-matrix.yml", ".github/workflows/release-windows.yml",
+         ".signpath")
 
 
 def tracked_files():
