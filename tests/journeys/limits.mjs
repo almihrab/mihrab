@@ -11,4 +11,5 @@ export const LIMITS = {
   "mac-x64": { "r02/updater-silent": NO_UPDATER, "m9/hover-menu": MAC_MENUS },
   "linux-x64-deb": { "r02/updater-silent": NO_UPDATER },
   "linux-x64-tar": { "r02/updater-silent": NO_UPDATER },
+  "linux-x64-tar-opt": { "r02/updater-silent": NO_UPDATER },
 };

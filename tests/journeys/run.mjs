@@ -22,6 +22,8 @@ const TARGETS = {
   "mac-x64": { os: "mac", installed: "/Applications/محراب.app" },
   "linux-x64-deb": { os: "linux", installed: "/usr/bin/mihrab" },
   "linux-x64-tar": { os: "linux", installed: `${UNZIPPED.linux}/mihrab` },
+  // ‏/opt/mihrab/mihrab يطابق PROCESS في desktop.mjs، فيُعرف محرابٌ يعمل ويُغلق كما في غيره.
+  "linux-x64-tar-opt": { os: "linux", installed: "/opt/mihrab/bin/mihrab" },
 };
 
 const argv = process.argv.slice(2);

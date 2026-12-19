@@ -29,6 +29,8 @@ jobs:
           - { target: linux-x64-deb, os: ubuntu-24.04, artifact: mihrab-x64-Linux, file: "*-linux-x64-deb.deb" }
           # ‏22.04 كعدّاء البناء: ‏24.04 يمنع ‏apparmor فيه صندوقَ كروميوم لمن فكّ الأرشيفَ بلا جذر.
           - { target: linux-x64-tar, os: ubuntu-22.04, artifact: mihrab-x64-Linux, file: "*-linux-x64-tar.tar.gz" }
+          # ‏24.04 بأمر صفحة التنزيل: الأرشيفُ في ‎/opt‎ بالمدير، ويُقاس أنّ الحاجزَ يعمل [TAR-01].
+          - { target: linux-x64-tar-opt, os: ubuntu-24.04, artifact: mihrab-x64-Linux, file: "*-linux-x64-tar.tar.gz" }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     defaults:
@@ -61,7 +63,9 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb xauth xfwm4 xfce4-appfinder xterm xdotool imagemagick wmctrl x11-xserver-utils x11-xkb-utils dbus-x11 > /dev/null
+          sudo apt-get install -y -qq xvfb xauth xfwm4 xfce4-appfinder xterm xdotool imagemagick wmctrl x11-xserver-utils x11-xkb-utils dbus-x11 xdg-user-dirs > /dev/null
+          # مجلّداتُ المستخدم كما يكتبها سطحُ المكتب عند الدخول: أمرُ صفحة التنزيل يجد التنزيلات بـ‏xdg-user-dir.
+          xdg-user-dirs-update
       - name: الرحلات
         run: |
           go=(node tests/journeys/run.mjs --target "${{ matrix.target }}" --installer "$INSTALLER" --journeys "$JOURNEYS" --out out)
