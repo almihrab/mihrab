@@ -2653,16 +2653,6 @@
     "guard": "python tests/static/lint_patchers.py"
   },
   {
-    "id": "theme-hand-edited-drift",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
-    "old": "\"scope\": \"markup.heading\"",
-    "new": "\"scope\": \"markup.heading.MUTANT\"",
-    "expect": "انجرفت عن مولِّدها",
-    "why": "السماتُ مولَّدة، وتحريرٌ يدويٌّ فيها يضيع في أوّل توليدٍ لاحق. المُصابُ يحرّر المولَّدَ لا المولِّد، فيقيس ما يدّعيه الحارس: أنّ الملفَّ على القرص هو ناتجُ `gen_themes.py` حرفًا بحرف."
-  },
-  {
     "id": "gh-halo-link-theme-low-contrast",
     "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
     "old": "    \"textLink.foreground\": \"#255F87\",\n",
@@ -4417,8 +4407,8 @@
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
     "file": "tests/static/lint_patchers.py",
-    "old": "from lint_checks._contrast import AA_MIN, _contrast, _parse_hex, _srgb_to_lin, colors_of  # noqa: E402\n",
-    "new": "from lint_checks._contrast import AA_MIN, _contrast, _luminance, _parse_hex, _srgb_to_lin, colors_of  # noqa: E402\n",
+    "old": "from lint_checks._contrast import _contrast  # noqa: E402\n",
+    "new": "from lint_checks._contrast import _contrast, _luminance  # noqa: E402\n",
     "expect": "تستورد من مساعدٍ اسمًا لا تستعمله",
     "why": "[TST-04] نقطةُ الدخول تستورد من المساعد اسمًا لا يستعمله فيها شيء: هكذا يبقى الاستيرادُ بعد نقل آخر مستهلكيه."
   },

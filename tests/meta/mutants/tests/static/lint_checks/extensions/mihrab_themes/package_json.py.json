@@ -1,0 +1,82 @@
+[
+  {
+    "id": "tst04-l08-contract-uitheme-dropped",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.package_json",
+    "file": "extensions/mihrab-themes/package.json",
+    "old": "        \"uiTheme\": \"hc-light\",\n",
+    "new": "",
+    "expect": "عقد سمة ناقص",
+    "why": "[L0-8] سمةٌ بلا uiTheme: لا يعرف VS Code أيّ قاعدةٍ يرسمها عليها."
+  },
+  {
+    "id": "tst04-l08-default-not-a-label",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.package_json",
+    "file": "extensions/mihrab-themes/package.json",
+    "old": "\"workbench.colorTheme\": \"محراب الداكنة\",",
+    "new": "\"workbench.colorTheme\": \"محراب الداكنه\",",
+    "expect": "ليست من labels السمات",
+    "why": "[L0-8] خطأٌ مطبعيٌّ في السمة الافتراضيّة: VS Code يسقط إلى سمة الأساس صامتًا."
+  },
+  {
+    "id": "tst04-l08-preferred-hc-upstream",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.package_json",
+    "file": "extensions/mihrab-themes/package.json",
+    "old": "\"workbench.preferredHighContrastColorTheme\": \"محراب الداكنة عالية التباين\",",
+    "new": "\"workbench.preferredHighContrastColorTheme\": \"Default High Contrast\",",
+    "expect": "workbench.preferredHighContrastColorTheme` = «Default High Contrast»",
+    "why": "[L0-8] السمةُ المفضَّلة للتباين العالي تعود إلى افتراض المنبع، فيُنقَل أحوجُ المستخدمين خارج سمات محراب حين يبدّل النظام."
+  },
+  {
+    "id": "tst04-l08-theme-path-missing",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.package_json",
+    "file": "extensions/mihrab-themes/package.json",
+    "old": "\"path\": \"./themes/mihrab-hc-light-color-theme.json\"",
+    "new": "\"path\": \"./themes/mihrab-hc-light.json\"",
+    "expect": "ملفّ سمة مفقود: ./themes/mihrab-hc-light.json",
+    "why": "[L0-8] مسارُ سمةٍ لا يشير إلى ملفّ: السمةُ تظهر في القائمة وتفشل عند اختيارها."
+  },
+  {
+    "id": "tst04-l08-themes-not-contributed",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.package_json",
+    "file": "extensions/mihrab-themes/package.json",
+    "old": "\"themes\": [",
+    "new": "\"themes-MUTANT\": [",
+    "expect": "متوقّع سمتان",
+    "why": "[L0-8] مفتاحُ السمات يُكتب خطأً فلا تُسهِم الإضافةُ سمةً واحدة."
+  },
+  {
+    "id": "tst04-l08-theme-type-invalid",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.package_json",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"type\": \"dark\",",
+    "new": "\"type\": \"vs-dark\",",
+    "expect": "type غير صالح في ./themes/mihrab-dark-color-theme.json",
+    "why": "[L0-8] نوعُ السمة بقيمة uiTheme لا بأحد الأنواع الأربعة: تُحسَب ألوانُ الافتراض على أساسٍ خاطئ."
+  },
+  {
+    "id": "tst04-l08-theme-unnamed",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.package_json",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "  \"name\": \"محراب الداكنة\",\n",
+    "new": "  \"label\": \"محراب الداكنة\",\n",
+    "expect": "سمة بلا name: ./themes/mihrab-dark-color-theme.json",
+    "why": "[L0-8] ملفُّ سمةٍ بلا name."
+  },
+  {
+    "id": "tst04-l08-theme-no-token-colors",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.package_json",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"tokenColors\": [",
+    "new": "\"tokenColors-MUTANT\": [",
+    "expect": "بلا colors/tokenColors: ./themes/mihrab-light-color-theme.json",
+    "why": "[L0-8] سمةٌ بلا قواعد تلوين نحويّة: كلُّ الشيفرة بلونٍ واحد."
+  }
+]
