@@ -100,6 +100,16 @@
     "why": "مرقِّعُ مخرَجٍ مسجَّلٌ لا يستدعيه build.sh يُشحَن المنتجُ بلا أثره؛ واستدعاءُ --verify الباقي وحدَه لا يُثبت أنّ أحدًا يرقّع."
   },
   {
+    "id": "net-build-sh-not-called",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "\"$PY_BIN\" \"$ROOT/build/patch_get_repo_retry.py\" \"$UP/get_repo.sh\" || {\n",
+    "new": "true || {\n",
+    "expect": "build.sh لا يستدعي patch_get_repo_retry.py",
+    "why": "[NET-01] مرقِّعٌ لا يُستدعى لا يحمي شيئًا."
+  },
+  {
     "id": "tst04-build-sh-plan-after-upstream",
     "guardFile": "tests/static/lint_checks/build/build_sh.py",
     "guard": "python tests/static/lint_patchers.py --module build.build_sh",
@@ -108,5 +118,115 @@
     "new": "\"$PY_BIN\" \"$ROOT/build/patch_bundle_extensions.py\" \"$BSH\"\n# الخطّةُ تُفحَص هنا جافّةً — كلُّ ملفٍّ فيها موجودٌ وغيرُ فارغ، والأوراقُ والخطّ — في ثانيةِ التهيئة الأولى،\n",
     "expect": "يأتي بعد ترقيع build.sh المنبع",
     "why": "[L3-03] ترقيعُ build.sh المنبع يُنقل قبل فحص الخطّة الجافّ، فيُكتشف عطبُ الخطّة بعد جلب المنبع ودقائقِ npm ci لا في ثانية التهيئة الأولى."
+  },
+  {
+    "id": "tst04-net01-patch-after-dev-build",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "# ── [NET-01] ‏`get_repo.sh` يجلب vscode مرّةً واحدة",
+    "new": "bash dev/build.sh \"${BUILD_ARGS[@]:-}\"\n# ── [NET-01] ‏`get_repo.sh` يجلب vscode مرّةً واحدة",
+    "expect": "build.sh يرقّع get_repo.sh بعد أن يبدأ dev/build.sh",
+    "why": "[NET-01] dev/build.sh يبدأ قبل ترقيع get_repo.sh، فيُلقَّم الملفُّ بلا إعادة."
+  },
+  {
+    "id": "tst04-ver01-block-after-dev-build",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "# ── [VER-01] رقمٌ واحدٌ للإصدار على كلّ المنصّات",
+    "new": "bash dev/build.sh \"${BUILD_ARGS[@]:-}\"\n# ── [VER-01] رقمٌ واحدٌ للإصدار على كلّ المنصّات",
+    "expect": "كتلةُ [VER-01] بعد dev/build.sh",
+    "why": "[VER-01] الرقمُ يُضبط بعد أن بدأ dev/build.sh، فلا يصله."
+  },
+  {
+    "id": "tst04-ver01-no-git-stamps-now",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "_CT=\"$(git -C \"$ROOT\" log -1 --format=%ct 2>/dev/null)\"",
+    "new": "_CT=\"$(git -C \"$ROOT\" log -1 --format=%ct 2>/dev/null || date +%s)\"",
+    "expect": "بلا git ⇒ الرقمُ",
+    "why": "[VER-01] بلا git يُختم الرقمُ من ساعة الآن، فيفترق بناءان من الشجرة نفسها."
+  },
+  {
+    "id": "ver-build-any-tag",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "  if [[ \"$_MS_TAG\" =~ ^[0-9]+\\.[0-9]+\\.[0-5]$ ]]; then",
+    "new": "  if true; then",
+    "expect": "يرفضه get_repo.sh فيسقط البناء",
+    "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
+  },
+  {
+    "id": "ver-build-author-date",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "log -1 --format=%ct",
+    "new": "log -1 --format=%at",
+    "expect": "الرقمُ من ساعة الإيداع لا ساعةِ البناء",
+    "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
+  },
+  {
+    "id": "ver-build-clock",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "t=time.gmtime(int(sys.argv[1]))",
+    "new": "t=time.gmtime()",
+    "expect": "الرقمُ من ساعة الإيداع لا ساعةِ البناء",
+    "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
+  },
+  {
+    "id": "ver-build-local-time",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "t=time.gmtime(int(sys.argv[1]))",
+    "new": "t=time.localtime(int(sys.argv[1]))",
+    "expect": "الرقمُ من ساعة الإيداع لا ساعةِ البناء",
+    "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
+  },
+  {
+    "id": "ver-build-no-pad",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "print(\"%04d\" % (t.tm_yday",
+    "new": "print(\"%d\" % (t.tm_yday",
+    "expect": "الساعةُ أربعُ خاناتٍ محشوّةٌ بالأصفار",
+    "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
+  },
+  {
+    "id": "ver-build-not-exported",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "    export RELEASE_VERSION=\"${_MS_TAG}${_PATCH}\"",
+    "new": "    RELEASE_VERSION=\"${_MS_TAG}${_PATCH}\"",
+    "expect": "الرقمُ من ساعة الإيداع لا ساعةِ البناء",
+    "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
+  },
+  {
+    "id": "ver-build-preset-overwritten",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "elif [[ -z \"${RELEASE_VERSION:-}\" ]] && _CT=",
+    "new": "elif _CT=",
+    "expect": "يُحترم ولا يُكتب فوقه",
+    "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
+  },
+  {
+    "id": "ver-build-skip-source-ignored",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "if [[ \"${SKIP_SOURCE:-no}\" == \"yes\" ]]; then\n  log \"الإصدار: من dev/build.env",
+    "new": "if false; then\n  log \"الإصدار: من dev/build.env",
+    "expect": "dev/build.env هو المصدر",
+    "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
   }
 ]

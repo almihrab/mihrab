@@ -1,0 +1,252 @@
+[
+  {
+    "id": "pin-build-check-commented",
+    "guardFile": "tests/static/lint_checks/build/prepare_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_sh",
+    "file": "build/build.sh",
+    "old": "  bash \"$ROOT/build/prepare.sh\" --check\n",
+    "new": "  # bash \"$ROOT/build/prepare.sh\" --check\n",
+    "expect": "ولا ينادي prepare.sh --check",
+    "why": "[PIN-01] نداءُ --check معطَّلٌ بتعليق والنصُّ باقٍ."
+  },
+  {
+    "id": "pin-build-check-tolerated",
+    "guardFile": "tests/static/lint_checks/build/prepare_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_sh",
+    "file": "build/build.sh",
+    "old": "  bash \"$ROOT/build/prepare.sh\" --check\n",
+    "new": "  bash \"$ROOT/build/prepare.sh\" --check || true\n",
+    "expect": "ولا ينادي prepare.sh --check",
+    "why": "[PIN-01] فشلُ --check يُبتلَع، فـSKIP_SOURCE=yes يبني شجرةً على غير الإيداع المثبَّت."
+  },
+  {
+    "id": "pin-build-skip-unchecked",
+    "guardFile": "tests/static/lint_checks/build/prepare_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_sh",
+    "file": "build/build.sh",
+    "old": "  bash \"$ROOT/build/prepare.sh\" --check\n",
+    "new": "  :\n",
+    "expect": "ولا ينادي prepare.sh --check",
+    "why": "[PIN-01] ‏SKIP_SOURCE=yes يتخطّى التحضيرَ وفحصَ الإيداع معًا."
+  },
+  {
+    "id": "tst04-pin01-skip-block-removed",
+    "guardFile": "tests/static/lint_checks/build/prepare_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_sh",
+    "file": "build/build.sh",
+    "old": "if [[ \"${SKIP_SOURCE:-no}\" != \"yes\" || ! -d \"$UP/.git\" ]]; then\n  log \"تحضير المنبع عبر prepare.sh\"\n  bash \"$ROOT/build/prepare.sh\"\nelse\n  # [PIN-01] شجرةٌ موجودةٌ تُعاد بلا استنساخ — ويبقى السؤالُ هل هي على الإيداع المثبَّت.\n  bash \"$ROOT/build/prepare.sh\" --check\nfi\n",
+    "new": "log \"تحضير المنبع عبر prepare.sh\"\nbash \"$ROOT/build/prepare.sh\"\n",
+    "expect": "build.sh بلا كتلة SKIP_SOURCE التي تنادي prepare.sh",
+    "why": "[PIN-01] الكتلةُ تُزال فيُحضَّر المنبعُ دائمًا: SKIP_SOURCE=yes يُنسى، ولا يبقى حكمٌ على شجرةٍ موجودة."
+  },
+  {
+    "id": "net-prepare-clone-once",
+    "guardFile": "tests/static/lint_checks/build/prepare_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_sh",
+    "file": "build/prepare.sh",
+    "old": "  net_retry clone_fresh\n",
+    "new": "  clone_fresh\n",
+    "expect": "استنساخٌ يفشل مرّتين",
+    "why": "[NET-01] استنساخُ VSCodium بلا إعادة: 429 عابرٌ يُسقط البناء (#107، ويندوز x64)."
+  },
+  {
+    "id": "net-prepare-fetch-once",
+    "guardFile": "tests/static/lint_checks/build/prepare_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_sh",
+    "file": "build/prepare.sh",
+    "old": "  net_retry git -C \"$WORK\" fetch --depth 1 origin \"+refs/tags/$TAG:refs/tags/$TAG\"\n",
+    "new": "  git -C \"$WORK\" fetch --depth 1 origin \"+refs/tags/$TAG:refs/tags/$TAG\"\n",
+    "expect": "جلبٌ يفشل مرّةً في شجرةٍ موجودة",
+    "why": "[NET-01] تحديثُ شجرةٍ موجودة بلا إعادة."
+  },
+  {
+    "id": "net-prepare-last-not-fatal",
+    "guardFile": "tests/static/lint_checks/build/prepare_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_sh",
+    "file": "build/prepare.sh",
+    "old": "      return 1\n",
+    "new": "      return 0\n",
+    "expect": "مضى السكربتُ بعد الفشل الأخير",
+    "why": "[NET-01] الفشلُ الأخيرُ يُبلَّغ نجاحًا فيمضي البناءُ بلا شجرة منبع."
+  },
+  {
+    "id": "net-prepare-no-wait",
+    "guardFile": "tests/static/lint_checks/build/prepare_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_sh",
+    "file": "build/prepare.sh",
+    "old": "NET_WAIT=30   #",
+    "new": "NET_WAIT=0   #",
+    "expect": "prepare.sh: انتظارٌ 0 ثانيةً",
+    "why": "[NET-01] المحاولاتُ الأربع تُعاد فورًا خلال ثوانٍ، فلا تنفع مع 429 أو 504 العابر الذي وُضعت له."
+  },
+  {
+    "id": "pin-prepare-argcount",
+    "guardFile": "tests/static/lint_checks/build/prepare_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_sh",
+    "file": "build/prepare.sh",
+    "old": "(( $# <= 1 )) || {",
+    "new": "(( 1 )) || {",
+    "expect": "وسيطٌ خاطئٌ يمضي إلى تحضيرٍ كامل",
+    "why": "[PIN-01] ‏`--check junk` يُقبَل صامتًا."
+  },
+  {
+    "id": "pin-prepare-bad-arg-accepted",
+    "guardFile": "tests/static/lint_checks/build/prepare_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_sh",
+    "file": "build/prepare.sh",
+    "old": "  *) echo \"خطأ: وسيطٌ غيرُ معروف: $1 (المعروف: --check)\" >&2; exit 2 ;;",
+    "new": "  *) ;;",
+    "expect": "وسيطٌ خاطئٌ يمضي إلى تحضيرٍ كامل",
+    "why": "[PIN-01] ‏`--chek` يُقبَل فيمضي إلى استنساخٍ كاملٍ بدل الفحص."
+  },
+  {
+    "id": "pin-prepare-check-before-sync",
+    "guardFile": "tests/static/lint_checks/build/prepare_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_sh",
+    "file": "build/prepare.sh",
+    "old": "if [[ -d \"$WORK/.git\" ]]; then\n  echo \"▶ تحديث شجرة المنبع الموجودة إلى $TAG\"\n  # ‏`+` يقبل وسمًا نُقل: بلاه يرفض git الجلبَ («would clobber existing tag») فتُعاد المحاولةُ\n  # ثلاثَ دقائق وتنتهي بخطأ «شبكة» كاذب، ورسالةُ [PIN-01] بعده هي التي تقول ما جرى.\n  net_retry git -C \"$WORK\" fetch --depth 1 origin \"+refs/tags/$TAG:refs/tags/$TAG\"\n  git -C \"$WORK\" checkout -f \"$TAG\"\nelse\n  echo \"▶ استنساخ المنبع (depth=1) عند $TAG\"\n  net_retry clone_fresh\nfi\n\ncheck_pin\n",
+    "new": "check_pin\nif [[ -d \"$WORK/.git\" ]]; then\n  echo \"▶ تحديث شجرة المنبع الموجودة إلى $TAG\"\n  # ‏`+` يقبل وسمًا نُقل: بلاه يرفض git الجلبَ («would clobber existing tag») فتُعاد المحاولةُ\n  # ثلاثَ دقائق وتنتهي بخطأ «شبكة» كاذب، ورسالةُ [PIN-01] بعده هي التي تقول ما جرى.\n  net_retry git -C \"$WORK\" fetch --depth 1 origin \"+refs/tags/$TAG:refs/tags/$TAG\"\n  git -C \"$WORK\" checkout -f \"$TAG\"\nelse\n  echo \"▶ استنساخ المنبع (depth=1) عند $TAG\"\n  net_retry clone_fresh\nfi\n\n",
+    "expect": "وسمٌ يشير إلى إيداعٍ غيرِ المثبَّت",
+    "why": "[PIN-01] تُقاس الشجرةُ القديمة قبل أن تُنقل إلى الوسم، فيُبنى ما لم يُقَس."
+  },
+  {
+    "id": "pin-prepare-check-mode-skips",
+    "guardFile": "tests/static/lint_checks/build/prepare_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_sh",
+    "file": "build/prepare.sh",
+    "old": "  check_pin\n  echo \"✅ [PIN-01]",
+    "new": "  echo \"✅ [PIN-01]",
+    "expect": "‏--check على إيداعٍ غيرِ المثبَّت",
+    "why": "[PIN-01] ‏--check يعلن النجاحَ بلا فحص، فـSKIP_SOURCE=yes يبني شجرةً على غير الإيداع المثبَّت."
+  },
+  {
+    "id": "pin-prepare-head-unchecked",
+    "guardFile": "tests/static/lint_checks/build/prepare_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_sh",
+    "file": "build/prepare.sh",
+    "old": "  if [[ \"$head_sha\" != \"$COMMIT\" ]]; then",
+    "new": "  if false; then",
+    "expect": "وسمٌ يشير إلى إيداعٍ غيرِ المثبَّت",
+    "why": "[PIN-01] وسمٌ نُقل إلى إيداعٍ آخر يُبنى صامتًا: سكربتاتُ VSCodium التي لم نراجعها تُشغَّل في بنائنا."
+  },
+  {
+    "id": "pin-prepare-readpin-brace-end",
+    "guardFile": "tests/static/lint_checks/build/prepare_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_sh",
+    "file": "build/prepare.sh",
+    "old": "/,/^[[:space:]]*}/p\" \"$UPSTREAM_JSON\"",
+    "new": "/,/}/p\" \"$UPSTREAM_JSON\"",
+    "expect": "التحليلُ الاحتياطيّ لا يقتصر على كتلة الكائن",
+    "why": "[PIN-01] بلا jq تنتهي الكتلةُ عند أوّل `}` ولو داخل قيمة (`^{commit}` في _commitNote)، فيُقرأ commit فارغًا."
+  },
+  {
+    "id": "pin-prepare-readpin-unscoped",
+    "guardFile": "tests/static/lint_checks/build/prepare_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_sh",
+    "file": "build/prepare.sh",
+    "old": "sed -n \"/\\\"$obj\\\"[[:space:]]*:/,/^[[:space:]]*}/p\" \"$UPSTREAM_JSON\"",
+    "new": "cat \"$UPSTREAM_JSON\"",
+    "expect": "التحليلُ الاحتياطيّ لا يقتصر على كتلة الكائن",
+    "why": "[PIN-01] بلا jq يُقرأ أوّلُ commit في الملفّ — إيداعُ vscode لا VSCodium."
+  },
+  {
+    "id": "pin-prepare-refspec-unforced",
+    "guardFile": "tests/static/lint_checks/build/prepare_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_sh",
+    "file": "build/prepare.sh",
+    "old": "\"+refs/tags/$TAG:refs/tags/$TAG\"",
+    "new": "\"refs/tags/$TAG:refs/tags/$TAG\"",
+    "expect": "والمطلوب فشلٌ برسالة [PIN-01]",
+    "why": "[PIN-01] جلبُ وسمٍ نُقل بلا `+` يُرفض («would clobber»)، فتنتهي الإعادةُ بخطأ شبكةٍ كاذب بعد ثلاث دقائق."
+  },
+  {
+    "id": "pin-prepare-regex-unanchored",
+    "guardFile": "tests/static/lint_checks/build/prepare_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_sh",
+    "file": "build/prepare.sh",
+    "old": "if [[ ! \"$COMMIT\" =~ ^[0-9a-f]{40}$ ]]; then",
+    "new": "if [[ ! \"$COMMIT\" =~ [0-9a-f]{40} ]]; then",
+    "expect": "تثبيتٌ ليس إيداعًا كاملًا يمرّ فحصَ الصيغة",
+    "why": "[PIN-01] ‏`=~` بلا مرساة: تثبيتٌ بـ41 حرفًا أو بذيلٍ يمرّ فحصَ الصيغة."
+  },
+  {
+    "id": "pin-prepare-revparse-commit",
+    "guardFile": "tests/static/lint_checks/build/prepare_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_sh",
+    "file": "build/prepare.sh",
+    "old": "  head_sha=\"$(git -C \"$WORK\" rev-parse HEAD)\"",
+    "new": "  head_sha=\"$(git -C \"$WORK\" rev-parse \"$COMMIT\")\"",
+    "expect": "والمطلوب فشلٌ برسالة [PIN-01]",
+    "why": "[PIN-01] ‏rev-parse لإيداعٍ كاملٍ يعيده كما هو ولو غاب عن الشجرة: الفحصُ يمرّ دائمًا والوسمُ المنقول يُبنى."
+  },
+  {
+    "id": "pin-prepare-short-sha",
+    "guardFile": "tests/static/lint_checks/build/prepare_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_sh",
+    "file": "build/prepare.sh",
+    "old": "if [[ ! \"$COMMIT\" =~ ^[0-9a-f]{40}$ ]]; then",
+    "new": "if [[ -z \"$COMMIT\" ]]; then",
+    "expect": "تثبيتٌ ليس إيداعًا كاملًا يمرّ فحصَ الصيغة",
+    "why": "[PIN-01] تثبيتٌ مختصَرٌ أو بحروفٍ كبيرة يمرّ فحصَ الصيغة، فيفشل البناءُ متأخّرًا بعد الشبكة لا قبلها."
+  },
+  {
+    "id": "tst04-net01-prepare-fetch-no-wait",
+    "guardFile": "tests/static/lint_checks/build/prepare_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_sh",
+    "file": "build/prepare.sh",
+    "old": "  net_retry git -C \"$WORK\" fetch",
+    "new": "  NET_WAIT=0 net_retry git -C \"$WORK\" fetch",
+    "expect": "prepare.sh: انتظارٌ 0 ثانيةً بعد جلبٍ فشل مرّة",
+    "why": "[NET-01] تحديثُ شجرةٍ موجودةٍ يُعيد فورًا، وإعادةٌ فوريّة لا تنفع مع 429."
+  },
+  {
+    "id": "tst04-net01-prepare-sleeps-after-last",
+    "guardFile": "tests/static/lint_checks/build/prepare_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_sh",
+    "file": "build/prepare.sh",
+    "old": "      echo \"❌ [NET-01] فشل بعد $NET_TRIES محاولات: $*\" >&2\n",
+    "new": "      sleep $(( n * NET_WAIT ))\n      echo \"❌ [NET-01] فشل بعد $NET_TRIES محاولات: $*\" >&2\n",
+    "expect": "prepare.sh: انتظارٌ 300 ثانيةً قبل الفشل الأخير",
+    "why": "[NET-01] انتظارٌ دقيقتين بعد المحاولة الأخيرة لا يعقبه شيء: البناءُ الفاشل يتأخّر بلا فائدة."
+  },
+  {
+    "id": "tst04-pin01-check-mode-clones-missing",
+    "guardFile": "tests/static/lint_checks/build/prepare_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_sh",
+    "file": "build/prepare.sh",
+    "old": "if [[ \"$CHECK_ONLY\" == yes ]]; then",
+    "new": "if [[ \"$CHECK_ONLY\" == yes && -d \"$WORK/.git\" ]]; then",
+    "expect": "‏--check بلا شجرة ⇒ خروجٌ 0 بعد 1 نداء",
+    "why": "[PIN-01] ‏--check بلا شجرةٍ يستنسخ بدل أن يفشل، فيتخطّى SKIP_SOURCE=yes إلى تحضيرٍ كامل."
+  },
+  {
+    "id": "tst04-pin01-check-mode-fetches",
+    "guardFile": "tests/static/lint_checks/build/prepare_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_sh",
+    "file": "build/prepare.sh",
+    "old": "  check_pin\n  echo \"✅ [PIN-01]",
+    "new": "  git -C \"$WORK\" fetch --depth 1 origin \"+refs/tags/$TAG:refs/tags/$TAG\"\n  check_pin\n  echo \"✅ [PIN-01]",
+    "expect": "‏--check على الإيداع المثبَّت ⇒ خروجٌ 0 بعد 1 نداء",
+    "why": "[PIN-01] ‏--check يجلب قبل أن يفحص: الفحصُ الذي وُعد بلا شبكةٍ صار يحتاجها."
+  },
+  {
+    "id": "tst04-pin01-prepare-checks-before-fetch",
+    "guardFile": "tests/static/lint_checks/build/prepare_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_sh",
+    "file": "build/prepare.sh",
+    "old": "  net_retry git -C \"$WORK\" fetch --depth 1",
+    "new": "  check_pin\n  net_retry git -C \"$WORK\" fetch --depth 1",
+    "expect": "شجرةٌ قديمةٌ تُنقل إلى الإيداع المثبَّت ⇒ خروجٌ 1",
+    "why": "[PIN-01] الشجرةُ الموجودة تُفحص قبل مزامنتها، فتُرفض شجرةٌ قديمةٌ كانت ستصير على المثبَّت."
+  },
+  {
+    "id": "tst04-pin01-prepare-compares-tag",
+    "guardFile": "tests/static/lint_checks/build/prepare_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_sh",
+    "file": "build/prepare.sh",
+    "old": "  if [[ \"$head_sha\" != \"$COMMIT\" ]]; then",
+    "new": "  if [[ \"$head_sha\" != \"$TAG\" ]]; then",
+    "expect": "الشجرةُ على الإيداع المثبَّت ⇒ خروجٌ 1، والمطلوب 0",
+    "why": "[PIN-01] الشجرةُ تُقارَن باسم الوسم لا بالإيداع، فترفض الشجرةَ المثبَّتة نفسَها."
+  }
+]

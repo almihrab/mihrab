@@ -40,16 +40,6 @@
     "guard": "python tests/static/lint_patchers.py"
   },
   {
-    "id": "web-asset-not-built",
-    "file": ".github/workflows/build-matrix.yml",
-    "old": "              assets: linux-x64-tar linux-x64-deb linux-x64-rpm web, native: true }",
-    "new": "              assets: linux-x64-tar linux-x64-deb linux-x64-rpm, native: true }",
-    "expect": "[WEB-11]",
-    "why": "[WEB-11] لا وظيفةَ تحزم نسخةَ الويب: يُنشَر الإصدارُ بلا نسخة ويب، ويبقى المضيفُ على السابق.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
     "id": "tst04-l0-ci-unshuffled",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -443,16 +433,6 @@
     "guard": "python tests/static/lint_patchers.py"
   },
   {
-    "id": "net-build-sh-not-called",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/build.sh",
-    "old": "\"$PY_BIN\" \"$ROOT/build/patch_get_repo_retry.py\" \"$UP/get_repo.sh\" || {\n",
-    "new": "true || {\n",
-    "expect": "build.sh لا يستدعي patch_get_repo_retry.py",
-    "why": "[NET-01] مرقِّعٌ لا يُستدعى لا يحمي شيئًا."
-  },
-  {
     "id": "on03-build-guard-other-dir",
     "file": "build/build.sh",
     "old": "if [[ -d \"$STAGE_EXT/mihrab-welcome\" ]]; then\n  \"$PY_BIN\" \"$ROOT/build/lib/help_data.py\"",
@@ -521,36 +501,6 @@
     "why": "[BR-05] ‏`unset` بعد التصدير: يرث `utils.sh` افتراضَه VSCodium.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "pin-build-check-commented",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/build.sh",
-    "old": "  bash \"$ROOT/build/prepare.sh\" --check\n",
-    "new": "  # bash \"$ROOT/build/prepare.sh\" --check\n",
-    "expect": "ولا ينادي prepare.sh --check",
-    "why": "[PIN-01] نداءُ --check معطَّلٌ بتعليق والنصُّ باقٍ."
-  },
-  {
-    "id": "pin-build-check-tolerated",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/build.sh",
-    "old": "  bash \"$ROOT/build/prepare.sh\" --check\n",
-    "new": "  bash \"$ROOT/build/prepare.sh\" --check || true\n",
-    "expect": "ولا ينادي prepare.sh --check",
-    "why": "[PIN-01] فشلُ --check يُبتلَع، فـSKIP_SOURCE=yes يبني شجرةً على غير الإيداع المثبَّت."
-  },
-  {
-    "id": "pin-build-skip-unchecked",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/build.sh",
-    "old": "  bash \"$ROOT/build/prepare.sh\" --check\n",
-    "new": "  :\n",
-    "expect": "ولا ينادي prepare.sh --check",
-    "why": "[PIN-01] ‏SKIP_SOURCE=yes يتخطّى التحضيرَ وفحصَ الإيداع معًا."
   },
   {
     "id": "sh-block-tracker-unbalanced",
@@ -753,86 +703,6 @@
     "guard": "python tests/static/lint_patchers.py"
   },
   {
-    "id": "ver-build-any-tag",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/build.sh",
-    "old": "  if [[ \"$_MS_TAG\" =~ ^[0-9]+\\.[0-9]+\\.[0-5]$ ]]; then",
-    "new": "  if true; then",
-    "expect": "يرفضه get_repo.sh فيسقط البناء",
-    "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
-  },
-  {
-    "id": "ver-build-author-date",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/build.sh",
-    "old": "log -1 --format=%ct",
-    "new": "log -1 --format=%at",
-    "expect": "الرقمُ من ساعة الإيداع لا ساعةِ البناء",
-    "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
-  },
-  {
-    "id": "ver-build-clock",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/build.sh",
-    "old": "t=time.gmtime(int(sys.argv[1]))",
-    "new": "t=time.gmtime()",
-    "expect": "الرقمُ من ساعة الإيداع لا ساعةِ البناء",
-    "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
-  },
-  {
-    "id": "ver-build-local-time",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/build.sh",
-    "old": "t=time.gmtime(int(sys.argv[1]))",
-    "new": "t=time.localtime(int(sys.argv[1]))",
-    "expect": "الرقمُ من ساعة الإيداع لا ساعةِ البناء",
-    "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
-  },
-  {
-    "id": "ver-build-no-pad",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/build.sh",
-    "old": "print(\"%04d\" % (t.tm_yday",
-    "new": "print(\"%d\" % (t.tm_yday",
-    "expect": "الساعةُ أربعُ خاناتٍ محشوّةٌ بالأصفار",
-    "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
-  },
-  {
-    "id": "ver-build-not-exported",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/build.sh",
-    "old": "    export RELEASE_VERSION=\"${_MS_TAG}${_PATCH}\"",
-    "new": "    RELEASE_VERSION=\"${_MS_TAG}${_PATCH}\"",
-    "expect": "الرقمُ من ساعة الإيداع لا ساعةِ البناء",
-    "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
-  },
-  {
-    "id": "ver-build-preset-overwritten",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/build.sh",
-    "old": "elif [[ -z \"${RELEASE_VERSION:-}\" ]] && _CT=",
-    "new": "elif _CT=",
-    "expect": "يُحترم ولا يُكتب فوقه",
-    "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
-  },
-  {
-    "id": "ver-build-skip-source-ignored",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/build.sh",
-    "old": "if [[ \"${SKIP_SOURCE:-no}\" == \"yes\" ]]; then\n  log \"الإصدار: من dev/build.env",
-    "new": "if false; then\n  log \"الإصدار: من dev/build.env",
-    "expect": "dev/build.env هو المصدر",
-    "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
-  },
-  {
     "id": "web-bake-unwired",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -981,16 +851,6 @@
     "new": "'code tunnel'",
     "expect": "[BR-06] نصٌّ عربيٌّ من عندنا يأم",
     "why": "‏رسالةٌ كتبناها نحن تعلّم المستخدمَ أمرًا لا وجودَ له على جهازه — وهو المعيارُ عينُه الذي يطبّقه publish_server.sh على البايتات [BR-06]."
-  },
-  {
-    "id": "web-pack-unverified",
-    "file": "build/package_assets.sh",
-    "old": "  \"$PY_BIN\" \"$HERE/build/patch_web_host.py\" --verify \"$WEB\" \\\n",
-    "new": "  true \\\n",
-    "expect": "[WEB-11]",
-    "why": "[WEB-11] الشجرةُ تُحزَم بلا تحقّق: صفحةُ مضيفٍ قديمة أو شجرةٌ لم تُعرَّب تُنشَر كما هي.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
   },
   {
     "id": "card-all-themes",
@@ -1381,46 +1241,6 @@
     "new": "\"\"",
     "expect": "layout.ts: أُضيف",
     "why": "[القسم 2ب — الفجوةُ تتبع السمة] بلا التخطيط المُزاح ببكسل: الشبكةُ تتخطّى البطاقاتِ التي لم يتغيّر حجمُها ولا موضعُها فتبقى بهوامش السمة السابقة (قِيس على بناءٍ حقيقيّ: الشريطُ الجانبيّ الثانويّ أضيقُ من بطاقته ‎6px‎). والإزاحةُ لا التصغير: التصغيرُ ببكسلٍ يوزّعه الـsplitview فيبقى محتوى بطاقتين أضيقَ ببكسل."
-  },
-  {
-    "id": "net-get-repo-crlf-swallowed",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/patch_get_repo_retry.py",
-    "old": "(?=\\r?$)', re.M)\n",
-    "new": "\\r?$', re.M)\n",
-    "expect": "مختلطَ النهايات",
-    "why": "[NET-01] مِرساةٌ تستهلك محرفَ الإرجاع فيخرج get_repo.sh مختلطَ النهايات على ويندوز [CRLF-02]."
-  },
-  {
-    "id": "net-get-repo-last-not-fatal",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/patch_get_repo_retry.py",
-    "old": "        \"    exit 1\",\n",
-    "new": "",
-    "expect": "فشلٌ دائم ⇒ خروجٌ 0",
-    "why": "[NET-01] الحلقةُ تنتهي بعد الرابعة فيمضي السكربتُ بلا شجرة vscode، والخطأُ يظهر بعيدًا عن سببه."
-  },
-  {
-    "id": "net-get-repo-no-wait",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/patch_get_repo_retry.py",
-    "old": "WAIT = 30   #",
-    "new": "WAIT = 0   #",
-    "expect": "get_repo.sh: انتظارٌ 0 ثانيةً",
-    "why": "[NET-01] المحاولاتُ الأربع تُعاد فورًا خلال ثوانٍ، فلا تنفع مع 429 أو 504 العابر الذي وُضعت له."
-  },
-  {
-    "id": "net-get-repo-one-try",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/patch_get_repo_retry.py",
-    "old": "TRIES = 4\n",
-    "new": "TRIES = 1\n",
-    "expect": "فشلان عابران ثمّ نجاح",
-    "why": "[NET-01] حلقةٌ بمحاولةٍ واحدة: 429 عابرٌ يُسقط البناءَ كما قبل المرقِّع."
   },
   {
     "id": "gh-halo-color-hardcoded",
@@ -2171,256 +1991,6 @@
     "why": "[URL-01] عنوانُ الناشر في المثبِّت يعود حرفيًّا: يبقى على النطاق القديم يومَ تنتقل الوجهة.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "net-prepare-ps1-exitcode-ignored",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/prepare.ps1",
-    "old": "        if ($LASTEXITCODE -eq 0) { return }",
-    "new": "        return",
-    "expect": "فشلان ثمّ نجاح ⇒ 1 نداءً ورميٌ=False",
-    "why": "[NET-01] رمزُ خروج git لا يُسأل فيمضي التحضيرُ «جاهزًا» بعد استنساخٍ فشل."
-  },
-  {
-    "id": "net-prepare-ps1-no-wait",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/prepare.ps1",
-    "old": "        Start-Sleep -Seconds ($n * $wait)",
-    "new": "        $null = $n * $wait",
-    "expect": "prepare.ps1: انتظارٌ 0 ثانيةً",
-    "why": "[NET-01] المحاولاتُ الأربع تُعاد فورًا خلال ثوانٍ، فلا تنفع مع 429 أو 504 العابر الذي وُضعت له."
-  },
-  {
-    "id": "net-prepare-ps1-once",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/prepare.ps1",
-    "old": "    $tries = 4; $wait = 30",
-    "new": "    $tries = 1; $wait = 30",
-    "expect": "فشلان ثمّ نجاح ⇒ 1 نداءً",
-    "why": "[NET-01] prepare.ps1 يستنسخ مرّةً بلا إعادة."
-  },
-  {
-    "id": "pin-prepare-ps1-call-root",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/prepare.ps1",
-    "old": "Assert-PinnedCommit $Work $tag $commit",
-    "new": "Assert-PinnedCommit $Root $tag $commit",
-    "expect": "يُقاس غيرُ شجرة المنبع",
-    "why": "[PIN-01] يُقاس إيداعُ محراب نفسِه لا شجرةُ المنبع."
-  },
-  {
-    "id": "pin-prepare-ps1-format-case",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/prepare.ps1",
-    "old": "-cnotmatch '^[0-9a-f]{40}\\z'",
-    "new": "-notmatch '^[0-9a-f]{40}\\z'",
-    "expect": "Assert-PinFormat",
-    "why": "[PIN-01] ‏-notmatch لا يفرّق الحالة: تثبيتٌ بحروفٍ كبيرة يُقبَل في ويندوز."
-  },
-  {
-    "id": "pin-prepare-ps1-format-dollar",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/prepare.ps1",
-    "old": "'^[0-9a-f]{40}\\z'",
-    "new": "'^[0-9a-f]{40}$'",
-    "expect": "Assert-PinFormat",
-    "why": "[PIN-01] ‏`$` في .NET يطابق قبل سطرٍ جديدٍ أخير: تثبيتٌ بذيلٍ يمرّ."
-  },
-  {
-    "id": "pin-prepare-ps1-format-uncalled",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/prepare.ps1",
-    "old": "Assert-PinFormat $commit",
-    "new": "$null = $commit",
-    "expect": "لا ينادي `Assert-PinFormat $commit`",
-    "why": "[PIN-01] فحصُ الصيغة معرَّفٌ ولا يُنادى."
-  },
-  {
-    "id": "pin-prepare-ps1-head-unchecked",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/prepare.ps1",
-    "old": "    if (\"$head\".Trim() -cne $Commit) {",
-    "new": "    if ($false) {",
-    "expect": "لم ترمِ Assert-PinnedCommit",
-    "why": "[PIN-01] prepare.ps1 يمضي على وسمٍ نُقل إلى إيداعٍ آخر."
-  },
-  {
-    "id": "pin-prepare-ps1-refspec-unforced",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/prepare.ps1",
-    "old": "\"+refs/tags/${tag}:refs/tags/${tag}\"",
-    "new": "\"refs/tags/${tag}:refs/tags/${tag}\"",
-    "expect": "يجلب الوسمَ بلا `+`",
-    "why": "[PIN-01] نظيرُ pin-prepare-refspec-unforced في ويندوز."
-  },
-  {
-    "id": "pin-prepare-ps1-revparse-commit",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/prepare.ps1",
-    "old": "    $head = git -C $Dir rev-parse HEAD",
-    "new": "    $head = git -C $Dir rev-parse $Commit",
-    "expect": "لا تسأل `rev-parse HEAD`",
-    "why": "[PIN-01] نظيرُ pin-prepare-revparse-commit في ويندوز."
-  },
-  {
-    "id": "net-prepare-clone-once",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/prepare.sh",
-    "old": "  net_retry clone_fresh\n",
-    "new": "  clone_fresh\n",
-    "expect": "استنساخٌ يفشل مرّتين",
-    "why": "[NET-01] استنساخُ VSCodium بلا إعادة: 429 عابرٌ يُسقط البناء (#107، ويندوز x64)."
-  },
-  {
-    "id": "net-prepare-fetch-once",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/prepare.sh",
-    "old": "  net_retry git -C \"$WORK\" fetch --depth 1 origin \"+refs/tags/$TAG:refs/tags/$TAG\"\n",
-    "new": "  git -C \"$WORK\" fetch --depth 1 origin \"+refs/tags/$TAG:refs/tags/$TAG\"\n",
-    "expect": "جلبٌ يفشل مرّةً في شجرةٍ موجودة",
-    "why": "[NET-01] تحديثُ شجرةٍ موجودة بلا إعادة."
-  },
-  {
-    "id": "net-prepare-last-not-fatal",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/prepare.sh",
-    "old": "      return 1\n",
-    "new": "      return 0\n",
-    "expect": "استنساخٌ يفشل دائمًا",
-    "why": "[NET-01] الفشلُ الأخيرُ يُبلَّغ نجاحًا فيمضي البناءُ بلا شجرة منبع."
-  },
-  {
-    "id": "net-prepare-no-wait",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/prepare.sh",
-    "old": "NET_WAIT=30   #",
-    "new": "NET_WAIT=0   #",
-    "expect": "prepare.sh: انتظارٌ 0 ثانيةً",
-    "why": "[NET-01] المحاولاتُ الأربع تُعاد فورًا خلال ثوانٍ، فلا تنفع مع 429 أو 504 العابر الذي وُضعت له."
-  },
-  {
-    "id": "pin-prepare-argcount",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/prepare.sh",
-    "old": "(( $# <= 1 )) || {",
-    "new": "(( 1 )) || {",
-    "expect": "وسيطٌ خاطئٌ يمضي إلى تحضيرٍ كامل",
-    "why": "[PIN-01] ‏`--check junk` يُقبَل صامتًا."
-  },
-  {
-    "id": "pin-prepare-bad-arg-accepted",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/prepare.sh",
-    "old": "  *) echo \"خطأ: وسيطٌ غيرُ معروف: $1 (المعروف: --check)\" >&2; exit 2 ;;",
-    "new": "  *) ;;",
-    "expect": "وسيطٌ خاطئٌ يمضي إلى تحضيرٍ كامل",
-    "why": "[PIN-01] ‏`--chek` يُقبَل فيمضي إلى استنساخٍ كاملٍ بدل الفحص."
-  },
-  {
-    "id": "pin-prepare-check-before-sync",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/prepare.sh",
-    "old": "if [[ -d \"$WORK/.git\" ]]; then\n  echo \"▶ تحديث شجرة المنبع الموجودة إلى $TAG\"\n  # ‏`+` يقبل وسمًا نُقل: بلاه يرفض git الجلبَ («would clobber existing tag») فتُعاد المحاولةُ\n  # ثلاثَ دقائق وتنتهي بخطأ «شبكة» كاذب، ورسالةُ [PIN-01] بعده هي التي تقول ما جرى.\n  net_retry git -C \"$WORK\" fetch --depth 1 origin \"+refs/tags/$TAG:refs/tags/$TAG\"\n  git -C \"$WORK\" checkout -f \"$TAG\"\nelse\n  echo \"▶ استنساخ المنبع (depth=1) عند $TAG\"\n  net_retry clone_fresh\nfi\n\ncheck_pin\n",
-    "new": "check_pin\nif [[ -d \"$WORK/.git\" ]]; then\n  echo \"▶ تحديث شجرة المنبع الموجودة إلى $TAG\"\n  # ‏`+` يقبل وسمًا نُقل: بلاه يرفض git الجلبَ («would clobber existing tag») فتُعاد المحاولةُ\n  # ثلاثَ دقائق وتنتهي بخطأ «شبكة» كاذب، ورسالةُ [PIN-01] بعده هي التي تقول ما جرى.\n  net_retry git -C \"$WORK\" fetch --depth 1 origin \"+refs/tags/$TAG:refs/tags/$TAG\"\n  git -C \"$WORK\" checkout -f \"$TAG\"\nelse\n  echo \"▶ استنساخ المنبع (depth=1) عند $TAG\"\n  net_retry clone_fresh\nfi\n\n",
-    "expect": "وسمٌ يشير إلى إيداعٍ غيرِ المثبَّت",
-    "why": "[PIN-01] تُقاس الشجرةُ القديمة قبل أن تُنقل إلى الوسم، فيُبنى ما لم يُقَس."
-  },
-  {
-    "id": "pin-prepare-check-mode-skips",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/prepare.sh",
-    "old": "  check_pin\n  echo \"✅ [PIN-01]",
-    "new": "  echo \"✅ [PIN-01]",
-    "expect": "‏--check على إيداعٍ غيرِ المثبَّت",
-    "why": "[PIN-01] ‏--check يعلن النجاحَ بلا فحص، فـSKIP_SOURCE=yes يبني شجرةً على غير الإيداع المثبَّت."
-  },
-  {
-    "id": "pin-prepare-head-unchecked",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/prepare.sh",
-    "old": "  if [[ \"$head_sha\" != \"$COMMIT\" ]]; then",
-    "new": "  if false; then",
-    "expect": "وسمٌ يشير إلى إيداعٍ غيرِ المثبَّت",
-    "why": "[PIN-01] وسمٌ نُقل إلى إيداعٍ آخر يُبنى صامتًا: سكربتاتُ VSCodium التي لم نراجعها تُشغَّل في بنائنا."
-  },
-  {
-    "id": "pin-prepare-readpin-brace-end",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/prepare.sh",
-    "old": "/,/^[[:space:]]*}/p\" \"$UPSTREAM_JSON\"",
-    "new": "/,/}/p\" \"$UPSTREAM_JSON\"",
-    "expect": "التحليلُ الاحتياطيّ لا يقتصر على كتلة الكائن",
-    "why": "[PIN-01] بلا jq تنتهي الكتلةُ عند أوّل `}` ولو داخل قيمة (`^{commit}` في _commitNote)، فيُقرأ commit فارغًا."
-  },
-  {
-    "id": "pin-prepare-readpin-unscoped",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/prepare.sh",
-    "old": "sed -n \"/\\\"$obj\\\"[[:space:]]*:/,/^[[:space:]]*}/p\" \"$UPSTREAM_JSON\"",
-    "new": "cat \"$UPSTREAM_JSON\"",
-    "expect": "التحليلُ الاحتياطيّ لا يقتصر على كتلة الكائن",
-    "why": "[PIN-01] بلا jq يُقرأ أوّلُ commit في الملفّ — إيداعُ vscode لا VSCodium."
-  },
-  {
-    "id": "pin-prepare-refspec-unforced",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/prepare.sh",
-    "old": "\"+refs/tags/$TAG:refs/tags/$TAG\"",
-    "new": "\"refs/tags/$TAG:refs/tags/$TAG\"",
-    "expect": "والمطلوب فشلٌ برسالة [PIN-01]",
-    "why": "[PIN-01] جلبُ وسمٍ نُقل بلا `+` يُرفض («would clobber»)، فتنتهي الإعادةُ بخطأ شبكةٍ كاذب بعد ثلاث دقائق."
-  },
-  {
-    "id": "pin-prepare-regex-unanchored",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/prepare.sh",
-    "old": "if [[ ! \"$COMMIT\" =~ ^[0-9a-f]{40}$ ]]; then",
-    "new": "if [[ ! \"$COMMIT\" =~ [0-9a-f]{40} ]]; then",
-    "expect": "تثبيتٌ ليس إيداعًا كاملًا يمرّ فحصَ الصيغة",
-    "why": "[PIN-01] ‏`=~` بلا مرساة: تثبيتٌ بـ41 حرفًا أو بذيلٍ يمرّ فحصَ الصيغة."
-  },
-  {
-    "id": "pin-prepare-revparse-commit",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/prepare.sh",
-    "old": "  head_sha=\"$(git -C \"$WORK\" rev-parse HEAD)\"",
-    "new": "  head_sha=\"$(git -C \"$WORK\" rev-parse \"$COMMIT\")\"",
-    "expect": "والمطلوب فشلٌ برسالة [PIN-01]",
-    "why": "[PIN-01] ‏rev-parse لإيداعٍ كاملٍ يعيده كما هو ولو غاب عن الشجرة: الفحصُ يمرّ دائمًا والوسمُ المنقول يُبنى."
-  },
-  {
-    "id": "pin-prepare-short-sha",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/prepare.sh",
-    "old": "if [[ ! \"$COMMIT\" =~ ^[0-9a-f]{40}$ ]]; then",
-    "new": "if [[ -z \"$COMMIT\" ]]; then",
-    "expect": "تثبيتٌ ليس إيداعًا كاملًا يمرّ فحصَ الصيغة",
-    "why": "[PIN-01] تثبيتٌ مختصَرٌ أو بحروفٍ كبيرة يمرّ فحصَ الصيغة، فيفشل البناءُ متأخّرًا بعد الشبكة لا قبلها."
   },
   {
     "id": "bare-python-returns",
@@ -4742,16 +4312,6 @@
     "why": "[URL-01] مدخلٌ يُوسَم `pending` بعد إغلاقها: يهرب من فحص فئته (هنا فحصُ المرآة) بوعدِ نقلٍ لاحق.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "pin-upstream-short",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "upstream.json",
-    "old": "\"commit\": \"ca7f7b44b5e5c3faa663f6cdc043998f71936653\"",
-    "new": "\"commit\": \"ca7f7b44b5e5\"",
-    "expect": "ليس إيداعًا كاملًا (40",
-    "why": "[PIN-01] تثبيتٌ مختصَرٌ في upstream.json الحقيقيّ لا يُمسَك إلّا في البناء."
   },
   {
     "id": "org-repo-urls-foreign",

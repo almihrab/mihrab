@@ -1,5 +1,35 @@
 [
   {
+    "id": "tst04-pkg01-matrix-drops-mac-x64",
+    "guardFile": "tests/static/lint_checks/build/package_assets_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.package_assets_sh",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "assets: mac-x64, native: true }",
+    "new": "assets: mac-arm64, native: true }",
+    "expect": "ولا تبنيها مصفوفةُ البناء",
+    "why": "[PKG-01] صفُّ macOS x64 في المصفوفة يبني arm64، فلا يبني أحدٌ x64 المعلَن."
+  },
+  {
+    "id": "tst04-pkg01-matrix-stray-asset",
+    "guardFile": "tests/static/lint_checks/build/package_assets_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.package_assets_sh",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "assets: win-arm64-setup, native: false }",
+    "new": "assets: win-arm64-setup win-arm64-zip, native: false }",
+    "expect": "تبني معرّفًا لا تعرفه صفحةُ التنزيل: win-arm64-zip",
+    "why": "[PKG-01] المصفوفةُ تُنتج أصلًا لا يظهر في جدول التنزيل."
+  },
+  {
+    "id": "web-asset-not-built",
+    "guardFile": "tests/static/lint_checks/build/package_assets_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.package_assets_sh",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "              assets: linux-x64-tar linux-x64-deb linux-x64-rpm web, native: true }",
+    "new": "              assets: linux-x64-tar linux-x64-deb linux-x64-rpm, native: true }",
+    "expect": "[WEB-11]",
+    "why": "[WEB-11] لا وظيفةَ تحزم نسخةَ الويب: يُنشَر الإصدارُ بلا نسخة ويب، ويبقى المضيفُ على السابق."
+  },
+  {
     "id": "sign06-vscodium-bumped",
     "guardFile": "tests/static/lint_checks/build/package_assets_sh.py",
     "guard": "python tests/static/lint_patchers.py --require-upstream --module build.package_assets_sh",
@@ -31,5 +61,55 @@
     "new": "INNO_UPDATER_VERSION=\"0.26.0\"",
     "expect": "ونحن على 0.26.0",
     "why": "[SIGN-06] رقمُنا تراجع عن رقم VSCodium."
+  },
+  {
+    "id": "tst04-pkg01-born-exit-dropped",
+    "guardFile": "tests/static/lint_checks/build/package_assets_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.package_assets_sh",
+    "file": "build/package_assets.sh",
+    "old": "  echo \"   إن كان الهدفُ معماريّةً أخرى فصرِّح بـMIHRAB_ARCH قبل التغليف.\" >&2\n  exit 1\nfi\n",
+    "new": "  echo \"   إن كان الهدفُ معماريّةً أخرى فصرِّح بـMIHRAB_ARCH قبل التغليف.\" >&2\nfi\n",
+    "expect": "ينقص `exit 1` في كتلة `_missing`",
+    "why": "[PKG-01] كتلةُ الأصول الناقصة تطبع ولا تخرج: المُغلِّفُ يخرج بـ0 و`dist/` ناقصة، والسيرُ أخضر."
+  },
+  {
+    "id": "tst04-pkg01-born-loop-scan-dropped",
+    "guardFile": "tests/static/lint_checks/build/package_assets_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.package_assets_sh",
+    "file": "build/package_assets.sh",
+    "old": "  compgen -G \"$DIST/$STEM-$a.\"* >/dev/null || _missing=\"$_missing $a\"",
+    "new": "  [ -n \"$a\" ] || _missing=\"$_missing $a\"",
+    "expect": "ينقص `compgen -G \"$DIST/$STEM-$a.\"*`",
+    "why": "[PKG-01] حلقةُ «كلُّ أصلٍ طُلب وُلد» لا تمسح dist/، فتمرّ دائمًا."
+  },
+  {
+    "id": "tst04-pkg01-codesign-verify-dropped",
+    "guardFile": "tests/static/lint_checks/build/package_assets_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.package_assets_sh",
+    "file": "build/package_assets.sh",
+    "old": "    codesign --verify --deep --strict \"$_APP\"       || { echo \"❌ التوقيعُ لا يجتاز التحقّق\" >&2; exit 1; }\n",
+    "new": "",
+    "expect": "‏`codesign --verify` زال من `build/package_assets.sh`",
+    "why": "[PKG-01] توقيعُ ماك لا يُتحقّق منه، فحزمةٌ لا تُقلع على Apple Silicon تُشحن."
+  },
+  {
+    "id": "tst04-pkg01-mac-branch-unwanted",
+    "guardFile": "tests/static/lint_checks/build/package_assets_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.package_assets_sh",
+    "file": "build/package_assets.sh",
+    "old": "  if want \"mac-$VSCODE_ARCH\"; then",
+    "new": "  if [[ \"${a:-}\" == mac-* ]]; then",
+    "expect": "ولا فرعَ تغليفٍ لها في",
+    "why": "[PKG-01] فرعُ ماك لا يُسأل عنه بـwant، فصفّا ماك في صفحة التنزيل بلا فرعٍ يبنيهما."
+  },
+  {
+    "id": "web-pack-unverified",
+    "guardFile": "tests/static/lint_checks/build/package_assets_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.package_assets_sh",
+    "file": "build/package_assets.sh",
+    "old": "  \"$PY_BIN\" \"$HERE/build/patch_web_host.py\" --verify \"$WEB\" \\\n",
+    "new": "  true \\\n",
+    "expect": "[WEB-11]",
+    "why": "[WEB-11] الشجرةُ تُحزَم بلا تحقّق: صفحةُ مضيفٍ قديمة أو شجرةٌ لم تُعرَّب تُنشَر كما هي."
   }
 ]
