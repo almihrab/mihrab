@@ -238,6 +238,8 @@
    ولا يجوز أن تزاحم الحجمَ الذي يحتاجه الجميع. */
 .dl-table td.file b { display: block; font-size: 16px; }
 .dl-table td.file .kind { font-size: 13px; color: var(--text-dim); }
+/* ‏[TAR-01] سطرُ خطوةٍ لازمةٍ بعد التنزيل (صفُّ الأرشيف): رابطٌ بحجم `.kind` لا زرّ؛ و`dl-note` لا `note`: ذاك صندوقُ تنبيهٍ في mihrab-docs.css. */
+.dl-table td.file .dl-note { font-size: 13px; }
 .dl-table td.size { white-space: nowrap; color: var(--text-dim); font-size: 14px; }
 .dl-table td.get { text-align: end; white-space: nowrap; }
 .dl-table .sha {

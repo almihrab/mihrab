@@ -106,7 +106,9 @@
       "arch": "x64",
       "label": "لينكس x64",
       "kind": "محمول",
-      "ext": "tar.gz"
+      "ext": "tar.gz",
+      "note": "على أوبنتو 24.04 يحتاج خطوةً واحدة — انظر «أوّل تشغيل»",
+      "note_href": "#first-run-linux"
     },
     {
       "id": "mac-arm64",

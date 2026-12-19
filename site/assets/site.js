@@ -318,6 +318,13 @@
 			var td1 = el('td', 'file');
 			td1.appendChild(el('b', null, p.label));
 			td1.appendChild(el('span', 'kind', p.kind + (p.ext ? ' · ' + p.ext : '')));
+			/* ‏`note` [TAR-01]: سطرٌ يدلّ على خطوةٍ في «أوّل تشغيل» — كما يخبزه pages.py حرفًا بحرف. */
+			if (p.note && p.note_href) {
+				var note = el('a', 'dl-note', p.note);
+				note.href = p.note_href;
+				td1.appendChild(document.createElement('br'));
+				td1.appendChild(note);
+			}
 			if (a.sha256) {
 				var sha = el('span', 'sha', 'SHA-256: ' + a.sha256);
 				td1.appendChild(document.createElement('br'));

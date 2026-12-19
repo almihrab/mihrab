@@ -7,7 +7,10 @@
  * `dl/releases.json` الذي يخدمه الموقع، تحت وكلاءِ مستخدمٍ لكلّ نظام، وتُجمَع كلُّ `href` كتبها.
  *
  *   node tests/docs/dl_sandbox.js <site.js> <download/index.html> <dl/releases.json>
- *   ⇒ JSON: { "runs": N, "hrefs": ["…", …], "errors": ["…", …] }
+ *   ⇒ JSON: { "runs": N, "hrefs": ["…", …], "notes": [{label, href, text}, …], "errors": ["…", …] }
+ *
+ * و`notes` [TAR-01]: كلُّ رابطِ `dl-note` رسمه السكربتُ في خليّة ملفٍّ (‏`td.file`) مع اسم صفّه، فيُقاس ما يراه
+ * الزائرُ بعد إعادة رسم الجدول لا نصُّ السكربت.
  *
  * وصفحةٌ مزيّفةٌ صغيرة بلا اعتماديّات: ما يلمسه مسارُ التنزيل في السكربت وحده.
  */
@@ -31,7 +34,7 @@ const UAS = [
 	'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36',
 ];
 
-async function run(ua, all) {
+async function run(ua, all, notes) {
 	const made = [];
 	function el(tag) {
 		const n = {
@@ -71,19 +74,29 @@ async function run(ua, all) {
 	vm.runInNewContext(src, ctx, { filename: 'site.js' });
 	for (let i = 0; i < 5; i++) { await new Promise((r) => setImmediate(r)); }
 	for (const n of made) {
-		if (typeof n.href === 'string') { all.add(n.href); }
+		// ‏رابطٌ داخل الصفحة (‏`#…`، كروابط `dl-note`) ليس ملفًّا: يُجمع في `notes` لا في روابط التنزيل [TAR-01].
+		// والفصلُ بنوع الرابط لا بصنفه: رابطُ ملفٍّ حقيقيٌّ يُعطى الصنفَ يومًا يبقى تحت فحص ‎404‎.
+		if (typeof n.href === 'string' && n.href.charAt(0) !== '#') { all.add(n.href); }
+		if (n.className === 'file') {
+			for (const c of n.children) {
+				if (c && c.className === 'dl-note') {
+					notes.add(JSON.stringify({ label: n.children[0] ? n.children[0].textContent : '', href: c.href, text: c.textContent }));
+				}
+			}
+		}
 	}
 }
 
 (async function main() {
 	const hrefs = new Set();
+	const notes = new Set();
 	const errors = [];
 	let runs = 0;
 	if (island('baked-releases') == null || island('site-platforms') == null) {
 		errors.push('جزيرةُ JSON غائبةٌ عن download/index.html (‏baked-releases أو site-platforms)');
 	}
 	for (const ua of UAS) {
-		try { await run(ua, hrefs); runs++; } catch (e) { errors.push(String(e && e.stack || e).slice(0, 300)); }
+		try { await run(ua, hrefs, notes); runs++; } catch (e) { errors.push(String(e && e.stack || e).slice(0, 300)); }
 	}
-	process.stdout.write(JSON.stringify({ runs, hrefs: Array.from(hrefs).sort(), errors }));
+	process.stdout.write(JSON.stringify({ runs, hrefs: Array.from(hrefs).sort(), notes: Array.from(notes).sort().map((j) => JSON.parse(j)), errors }));
 }());

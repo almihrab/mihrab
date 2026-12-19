@@ -132,6 +132,10 @@ jobs:
       - name: ثنائيّاتُ الأطراف الأخرى كما وصلت
         run: python tests/static/test_thirdparty_bins.py
 
+      # ‏[TAR-01] أرشيفُ لينكس المحمول: مالكُ أعضائه المديرُ رقمًا وبلا عضوِ `./`، وصفحةُ التنزيل تقول كيف يُوضع في ‎/opt‎.
+      - name: أرشيفُ لينكس المحمول
+        run: python tests/static/test_linux_tar.py
+
       # ‏[UPD-06] أداةُ تبديل الملفّات في التحديث: نسخةُ VSCodium المثبَّتةُ لـx64 وarm64، ببصمتها، قبل مهمّة gulp.
       - name: ‏inno_updater لمعماريّتَي ويندوز
         run: python tests/static/test_inno_updater.py
