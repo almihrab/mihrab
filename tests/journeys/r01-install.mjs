@@ -237,7 +237,8 @@ async function linuxTarOpt(step, { desktop, installer, installed }) {
   const script = join(work, "page.sh");
   writeFileSync(script, parts.join(name) + "\n");
   const TERM = "mihrab-ux-term";
-  const termOpen = () => desktop.windows().some(w => w.includes(TERM));
+  // بعمليّتها لا بنافذتها: ‏wmctrl يخرج بخطأ ما دام سطحُ المكتب بلا نافذة.
+  const termOpen = () => run("pgrep", ["-f", `^xterm -T ${TERM} `], { ok: [0, 1] }) !== "";
   /** طرفيّةٌ باسمٍ تعرفها الرحلة، تُغلق نفسَها حين ينتهي ما فيها: لا يأخذ Alt+F4 طرفيّةً بدلَ محراب. */
   const term = async (geometry, bash) => {
     await until("إغلاق الطرفيّة السابقة", () => !termOpen(), 60000, 1000);
