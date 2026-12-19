@@ -225,7 +225,7 @@ install = ("cd \"$(xdg-user-dir DOWNLOAD)\" &&\n"
            f"  -xzf {tar_file} &&\n"
            "sudo rm -rf /opt/mihrab && sudo mv /opt/mihrab.new /opt/mihrab")
 report(pres[:1] == [install],
-       "أمرُ الوضع في ‎/opt‎ باسم الأرشيف المنشور: مؤقّتٌ يُنظَّف ثمّ يحلّ محلّ القديم، و‎--no-same-owner‎ للأرشيفات القديمة",
+       "أمرُ الوضع في ‎/opt‎ باسم الأرشيف المنشور: مؤقّتٌ يُنظَّف ثمّ يحلّ محلّ القديم، و‎-m 755‎ للمؤقّت، و‎--no-same-owner‎ للأرشيفات القديمة",
        pres[:1])
 report(pres[1:] == [f"/opt/mihrab/bin/{app}"], f"وأمرُ التشغيل /opt/mihrab/bin/{app} (‏applicationName)", pres[1:])
 report(text.count("sudo mkdir -m 755 /opt/mihrab.new") == 1, "والأمرُ في الصفحة مرّةً واحدة")
@@ -272,8 +272,8 @@ if BASH and pres and len(fns) == 2:
         os.makedirs(os.path.join(tmp, "home"))
         home_env = dict(os.environ, HOME=os.path.join(tmp, "home"), XDG_CONFIG_HOME=os.path.join(tmp, "home", ".config"))
 
-        # ‏وبقناع 000: أذوناتُ المجلّد من الأمر لا من الجلسة. (على عدّاء 24.04 صار 777 بلا `-m` من ACL افتراضيٍّ
-        # على ‎/opt‎؛ وقناعُ 000 يُخرج المجلّدَ 777 مثلَه، فيقيس الشيءَ نفسَه بلا ACL.)
+        # ‏بقناع 000: أذوناتُ المجلّد من الأمر لا من الجلسة. على عدّاء 24.04 صار 777 بلا `-m` من ACL افتراضيٍّ
+        # على ‎/opt‎، وقناعُ 000 يُخرجه 777 مثلَه، فيقيس الشيءَ نفسَه بلا ACL.
         def install_now():
             return subprocess.run([BASH, "-c", "umask 000\n" + script], cwd=tmp, env=home_env, capture_output=True, text=True,
                                   encoding="utf-8", errors="replace")
@@ -286,13 +286,15 @@ if BASH and pres and len(fns) == 2:
             put("v1")
             r = install_now()
             report(r.returncode == 0 and installed() == "v1", "التثبيتُ الأوّل يضع الأرشيفَ في ‎/opt/mihrab‎", r.stderr[-200:])
+            mode_now = lambda: stat.S_IMODE(os.stat(os.path.join(tmp, "opt", "mihrab")).st_mode)
             if os.name != "nt":
-                mode = stat.S_IMODE(os.stat(os.path.join(tmp, "opt", "mihrab")).st_mode)
-                report(mode == 0o755, "و‎/opt/mihrab‎ ‏755 بقناع 000: لا يكتب فيه غيرُ المدير", oct(mode))
+                report(mode_now() == 0o755, "و‎/opt/mihrab‎ ‏755 بقناع 000: لا يكتب فيه غيرُ مالكه", oct(mode_now()))
             put("v2")
             r = install_now()
             report(r.returncode == 0 and installed() == "v2" and os.listdir(os.path.join(tmp, "opt")) == ["mihrab"],
                    "والإصدارُ الأحدث يحلّ محلّ القديم بلا بقايا", (r.stderr[-200:], os.listdir(os.path.join(tmp, "opt"))))
+            if os.name != "nt":
+                report(mode_now() == 0o755, "وبعد التحديث ‏755 أيضًا: الأمرُ يعيد mkdir", oct(mode_now()))
             os.remove(os.path.join(tmp, "dl", tar_file))
             r = install_now()
             report(r.returncode != 0 and installed() == "v2", "وأرشيفٌ غائبٌ يفشل ويُبقي المثبَّتَ كما هو", r.returncode)
