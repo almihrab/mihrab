@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-"""[SIGN-07] سيرُ توقيع ويندوز (‏`release-windows.yml`) وقياسُ الموقَّع (‏`tests/bundle/check_signed.py`).
+"""[SIGN-07] سيرُ توقيع ويندوز (‏`release-windows.yml`) وقياسُ الموقَّع (‏`tests/bundle/check_signed.py`)،
+و[SIGN-08] بروفةُ التوقيع في build-matrix.yml والسكربتُ المشترك بينهما (‏`tests/bundle/verify_signed.sh`).
 
 التوقيعُ نفسُه لا يُقاس قبل القبول في SignPath (لا مشروعَ ولا رمز)، فيُقاس ما يقرّر قبله وبعده:
   • البوّابة (وظيفةُ `ready`) كما هي ببيئاتٍ مزيَّفة: لا إعدادَ ⇒ خضراءُ بلا بناء، وإعدادٌ ناقصٌ أو فرعٌ
@@ -9,6 +10,8 @@
   • ما يربط السيرَ بالبناء: اسمُ الأثر، والمعماريّتان، واسمُ المثبِّت، ومجموعةُ التزامن.
   • ‏`check_signed.problems` على حالاتٍ مزيَّفة: كلُّ مخالفةٍ تُرى، والسليمُ يمرّ.
   • ‏`read_signature` على ملفٍّ موقَّعٍ حقيقيّ حيث PowerShell (‏quick-windows).
+  • البروفة: سكربتُ ما بعد التوقيع واحدٌ في السيرين، وشهادتُها مؤقّتةٌ غيرُ موثوقةٍ باسمٍ تعرفه check_signed،
+    ولا يُرفع ما وقّعته، وتُمحى بعده. و`collect` يُشغَّل بـbash على آثار بناءٍ مزيَّفة.
 
     python tests/static/test_release_windows.py
 """
@@ -31,13 +34,14 @@ ROOT = next((str(p) for p in pathlib.Path(os.path.abspath(__file__)).parents if 
 WF = os.path.join(ROOT, ".github", "workflows", "release-windows.yml")
 BM = os.path.join(ROOT, ".github", "workflows", "build-matrix.yml")
 PKG = os.path.join(ROOT, "build", "package_assets.sh")
+VS = os.path.join(ROOT, "tests", "bundle", "verify_signed.sh")
 _spec = importlib.util.spec_from_file_location("_check_signed", os.path.join(ROOT, "tests", "bundle", "check_signed.py"))
 CS = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(CS)
 
 bad = ran = 0
 # العددُ ثابت: حالةٌ تسقط من الجدول، أو فرعٌ لا يُبلَغ، يُنقص `ran` والاختبارُ أخضر.
-TOTAL = 61
+TOTAL = 89
 
 
 def report(ok, label, detail=""):
@@ -52,7 +56,7 @@ def _read(p):
         return f.read()
 
 
-wf, bm, pkg = _read(WF), _read(BM), _read(PKG)
+wf, bm, pkg, vs = _read(WF), _read(BM), _read(PKG), _read(VS)
 
 
 def _job(text, name):
@@ -158,31 +162,36 @@ report("actions/cache" not in wf + bm and not re.search(r"^\s+cache:", wf + bm, 
 report("name: mihrab-${{ matrix.arch }}-${{ runner.os }}" in bm and "pattern: mihrab-*-Windows" in SIGN,
        "اسمُ أثر البناء (‏mihrab-<معمارية>-Windows) هو ما يُنزَّل")
 _win_arches = re.findall(r"os: windows-[\w.-]+,\s+arch: (\w+)", bm)
-report(sorted(_win_arches) == sorted(CS.ARCHES) and "for arch in %s; do" % " ".join(CS.ARCHES) in SIGN,
+report(sorted(_win_arches) == sorted(CS.ARCHES) and "ARCHES=(%s)" % " ".join(CS.ARCHES) in vs and 'for arch in "${ARCHES[@]}"; do' in vs,
        "معماريّاتُ ويندوز في المصفوفة هي ما يُوقَّع وما يقيسه check_signed", repr(_win_arches))
 report('STEM="Mihrab-$VERSION"' in pkg and '"$STEM-win-$VSCODE_ARCH-setup.exe"' in pkg
-       and 'Mihrab-$VERSION-win-$arch-setup.exe' in SIGN and CS.expected_names("1.2.3")[0] == "Mihrab-1.2.3-win-arm64-setup.exe",
-       "اسمُ المثبِّت واحدٌ في التغليف والسير وcheck_signed")
+       and 'Mihrab-$version-win-$arch-setup.exe' in vs and 'Mihrab-$version-win-x64-setup.exe' in vs
+       and CS.expected_names("1.2.3")[0] == "Mihrab-1.2.3-win-arm64-setup.exe",
+       "اسمُ المثبِّت واحدٌ في التغليف والسكربت المشترك وcheck_signed")
 report("          MIHRAB_REQUIRE_POWERSHELL=1 python tests/static/test_release_windows.py\n" in bm,
        "‏quick-windows يشترط PowerShell: ‏read_signature لا يُتخطّى هناك")
 report("group: build-${{ github.workflow }}-${{ github.ref }}" in bm,
        "مجموعةُ تزامن البناء باسم السير المُطلِق: دفعاتُ main لا تُلغي بناءَ التوقيع")
 
 # ── ترتيبُ الخطوات: رفعُ غيرِ الموقَّع ⇐ الطلب ⇐ القياس ⇐ البصمات ⇐ الرفع ──
-_order = [SIGN.find(s) for s in ("- name: المحاولةُ الأولى وحدها", "id: unsigned", "- name: موعدُ الموافقة", "signing-request@",
-                                  "- name: الطلبُ لم يكتمل", "check_signed.py unsigned signed \"$VERSION\" \"${{ inputs.policy }}\"",
-                                  "- name: تثبيتُ الموقَّع (x64)",
-                                  "sha256sum Mihrab-*-setup.exe | tee SHA256SUMS", "name: mihrab-windows-signed-${{ inputs.policy }}")]
+VERIFY = 'run: bash tests/bundle/verify_signed.sh verify unsigned signed "$VERSION" '
+COLLECT = 'run: bash tests/bundle/verify_signed.sh collect built unsigned "$VERSION"'
+_order = [SIGN.find(s) for s in ("- name: المحاولةُ الأولى وحدها", COLLECT, "id: unsigned", "- name: موعدُ الموافقة", "signing-request@",
+                                  "- name: الطلبُ لم يكتمل", VERIFY + '"${{ inputs.policy }}"',
+                                  "name: mihrab-windows-signed-${{ inputs.policy }}")]
 report(all(i >= 0 for i in _order) and _order == sorted(_order),
-       "الترتيب: فحصُ المحاولة، فرفعُ غيرِ الموقَّع، فالموعد، فالطلب، فشرحُ فشله، فالقياس، فالتثبيت، فالبصمات، فالرفع", repr(_order))
+       "الترتيب: فحصُ المحاولة، فجمعُ المثبِّتَين، فرفعُهما، فالموعد، فالطلب، فشرحُ فشله، فالقياسُ والتثبيتُ والبصمات، فالرفع", repr(_order))
 report(SIGN.find("- name: المحاولةُ الأولى وحدها") == SIGN.find("- name:"), "فحصُ المحاولة أوّلُ خطوات التوقيع")
 report("if: failure() && steps.request.outcome == 'failure'" in SIGN, "شرحُ فشل الطلب يظهر حين يفشل الطلب وحده")
-_inst = _run_block(SIGN, "تثبيتُ الموقَّع (x64)")
-report("MSYS2_ARG_CONV_EXCL='*'" in _inst and "/VERYSILENT" in _inst and "'/MERGETASKS=!runcode'" in _inst
-       and 'test -f "$dir/Mihrab.exe"' in _inst, "التثبيتُ صامتٌ بلا تشغيلٍ بعده، ويُقاس أنّ Mihrab.exe نزل")
+_vs_verify = vs[vs.find("  verify)"):vs.find("  *)")]
+_steps = [_vs_verify.find(s) for s in ('"$PY_BIN" "$ROOT/tests/bundle/check_signed.py" "$unsigned" "$signed" "$version" "$policy"',
+                                       "MSYS2_ARG_CONV_EXCL='*' /usr/bin/timeout 600 ", '[[ ! -f "$dir/Mihrab.exe" ]]',
+                                       '(cd "$signed" && sha256sum Mihrab-*-setup.exe | tee SHA256SUMS)')]
+report(all(i >= 0 for i in _steps) and _steps == sorted(_steps) and "/VERYSILENT" in _vs_verify and "'/MERGETASKS=!runcode'" in _vs_verify,
+       "السكربت: القياسُ، فتثبيتٌ صامتٌ بلا تشغيلٍ بعده وسقفُه عشرُ دقائق، فـMihrab.exe نزل، فالبصماتُ من الموقَّع", repr(_steps))
 report(SIGN.find("- name: الملخّص") > SIGN.find("name: mihrab-windows-signed-${{ inputs.policy }}") > 0
-       and re.search(r"^      - name: تثبيتُ الموقَّع \(x64\)\n(?:        #.*\n)*        timeout-minutes: 10\n", SIGN, re.M) is not None,
-       "الملخّصُ بعد رفع الأثر (لا يذكر أثرًا لم يُرفع)، وللتثبيت الصامت سقفُ عشر دقائق")
+       and re.search(r"^      - name: قياسُ الموقَّع وتثبيتُه والبصمات\n(?:        #.*\n)*        timeout-minutes: 15\n", SIGN, re.M) is not None,
+       "الملخّصُ بعد رفع الأثر (لا يذكر أثرًا لم يُرفع)، ولخطوة القياس والتثبيت سقفُ ربع ساعة")
 _sum = _run_block(SIGN, "الملخّص")
 report('>> "$GITHUB_STEP_SUMMARY"' in _sum and "لا يُنشر" in _sum and "publish_release.sh" in _sum and "cat signed/SHA256SUMS" in _sum,
        "الملخّص: تحذيرُ الاختبار، والبصمات، وأمرُ النشر")
@@ -199,6 +208,142 @@ _code = "\n".join(l for l in wf.splitlines() if not l.lstrip().startswith("#"))
 # ‏publish_release.sh يُذكر في الملخّص نصًّا يُطبع (‏echo) لا أمرًا يجري.
 report(not re.search(r"gh release|softprops|action-gh-release", _code)
        and all("echo" in l for l in _code.splitlines() if "publish_release" in l), "لا نشرَ من السير: النشرُ بيد صاحب المشروع")
+
+# ── بروفةُ التوقيع [SIGN-08] ──
+REH = _job(bm, "sign-rehearsal")
+report(bool(REH) and re.search(r"^    needs: build\n    runs-on: windows-2022\n", REH, re.M) is not None
+       and "VERSION: ${{ needs.build.outputs.version }}" in REH,
+       "build-matrix.yml: وظيفةُ البروفة بعد البناء كلِّه، على ويندوز x64، بإصدار البناء")
+report(REH.count(COLLECT) == 1 and REH.count(VERIFY + "rehearsal") == 1 and SIGN.count(COLLECT) == 1 and SIGN.count(VERIFY) == 1
+       and sum("verify_signed.sh" in l for l in wf.splitlines() if not l.lstrip().startswith("#")) == 2,
+       "السيران يناديان السكربتَ نفسَه بالأمرين نفسيهما: ما تقيسه البروفةُ هو ما يجري على الموقَّع")
+_rorder = [REH.find(s) for s in (COLLECT, "- name: توقيعٌ بشهادةٍ مؤقّتة", VERIFY + "rehearsal", "- name: محوُ الشهادة والملفّات")]
+report(all(i >= 0 for i in _rorder) and _rorder == sorted(_rorder), "البروفة: الجمع، فالتوقيع، فالقياس، فالمحو", repr(_rorder))
+_subj = re.search(r"^      REHEARSAL_SUBJECT: (.+)$", REH, re.M)
+report(bool(_subj) and _subj.group(1) == "CN=" + CS.REHEARSAL_CN and CS._subject_names(_subj.group(1)).get("CN") == CS.REHEARSAL_CN,
+       "اسمُ شهادة البروفة واحدٌ في السير وcheck_signed", repr(_subj and _subj.group(1)))
+_sign = REH[REH.find("- name: توقيعٌ بشهادةٍ مؤقّتة"):REH.find("- name: قياسُ الموقَّع وتثبيتُه والبصمات")]
+report("New-SelfSignedCertificate -Type CodeSigningCert -Subject $env:REHEARSAL_SUBJECT" in _sign
+       and "-CertStoreLocation Cert:\\CurrentUser\\My " in _sign and "Root" not in _sign and ".AddHours(2)" in _sign,
+       "الشهادةُ ذاتيّةُ التوقيع في مخزن المستخدم وحده، لا في الجذور الموثوقة، وتعيش ساعتين")
+report(re.search(r"sign /fd sha256 /sha1 \$cert\.Thumbprint ", _sign) is not None and not re.search(r"\s/(t|tr|td)\s", _sign)
+       and "Copy-Item unsigned\\*.exe signed\\" in _sign,
+       "‏signtool يوقّع نسخةً في signed/ بـSHA-256 بلا ختمِ وقت (لا خادمَ خارجيّ)، وunsigned/ يبقى الأصل")
+report("upload-artifact" not in REH, "البروفةُ لا ترفع شيئًا: مثبِّتٌ بشهادةٍ مؤقّتةٍ لا يخرج من العدّاء")
+_title = re.search(r"^      SIGN_TITLE: (.+)$", REH, re.M)
+report(bool(_title) and _title.group(1) == CS.REHEARSAL_TITLE and 'REHEARSAL_TITLE="%s"' % CS.REHEARSAL_TITLE in vs
+       and CS.error_title("rehearsal") == CS.REHEARSAL_TITLE and CS.error_title("test-signing") != CS.REHEARSAL_TITLE,
+       "عنوانُ أخطاء البروفة واحدٌ في الوظيفة والسكربت وcheck_signed، ولا تحمله سياستا SignPath", repr(_title and _title.group(1)))
+_rsum = _run_block(REH, "الملخّص")
+report('>> "$GITHUB_STEP_SUMMARY"' in _rsum and "لا توقيعَ حقيقيّ، ولا أثرَ مرفوع" in _rsum
+       and REH.find("- name: الملخّص") > REH.find(VERIFY + "rehearsal"),
+       "ملخّصُ البروفة بعد قياسها يقول: لا توقيعَ حقيقيّ ولا أثرَ مرفوع")
+report(_sign.count("::error title=$($env:SIGN_TITLE)::") == 2 and "title=بروفة" not in _sign and _sign.count("— ${hint}: ") == 2,
+       "خطآ التوقيع في البروفة بعنوان الوظيفة وجملتِها، لا بعنوانٍ مكتوبٍ باليد")
+report("Where-Object { $_.Directory.Parent.Name -match '^\\d+(\\.\\d+){3}$' }" in _sign and "MSYS2_ARG_CONV_EXCL='*' /usr/bin/timeout 600 " in vs,
+       "‏signtool من مجلّدات الإصدار وحدها، والمهلةُ بمسار coreutils لا timeout الخاصّ بويندوز")
+_clean = REH[REH.find("- name: محوُ الشهادة والملفّات"):]
+report("if: always()" in _clean and "Where-Object Subject -eq $env:REHEARSAL_SUBJECT | Remove-Item" in _clean
+       and "Remove-Item -Recurse -Force signed, unsigned, built" in _clean, "المحوُ يجري دائمًا: الشهادةُ باسمها، والمجلّداتُ الثلاثة")
+_ruses = re.findall(r"uses: (\S+)", REH)
+report(len(_ruses) == 3 and all(re.fullmatch(r"[\w.-]+/[\w.-]+@[0-9a-f]{40}", u) for u in _ruses) and set(_ruses) <= set(_uses),
+       "إجراءاتُ البروفة مثبَّتةٌ بالإيداع نفسِه الذي في سير التوقيع", repr(_ruses))
+
+# كتلُ pwsh في البروفة تُعرَب بمُعرب PowerShell نفسِه: خطأُ إعرابٍ (مثل `$hint:` داخل نصٍّ مزدوج، يُقرأ نطاقًا)
+# يُسقط الخطوةَ كلَّها في كلّ تشغيلة، ولا يراه فحصٌ نصّيّ.
+def _pwsh_blocks(job):
+    out = []
+    for m in re.finditer(r"^      - name: (.+)\n((?:        .*\n)+)", job, re.M):
+        body = m.group(2)
+        if re.search(r"^        shell: pwsh$", body, re.M):
+            r = re.search(r"^        run: \|\n((?:(?:          .*)?\n)+)", body, re.M)
+            if r:
+                out.append((m.group(1), "\n".join(l[10:] for l in r.group(1).splitlines()) + "\n"))
+    return out
+
+
+_PSB = _pwsh_blocks(REH)
+_ps_exe = shutil.which("powershell") or shutil.which("pwsh")
+if _ps_exe and os.name == "nt":
+    _parse_bad = []
+    with tempfile.TemporaryDirectory() as _d:
+        for _n, (_label, _code) in enumerate(_PSB):
+            _f = os.path.join(_d, "b%d.ps1" % _n)
+            with open(_f, "w", encoding="utf-8-sig") as _fh:
+                _fh.write(_code)
+            _r = subprocess.run([_ps_exe, "-NoProfile", "-NonInteractive", "-Command",
+                                 "[Console]::OutputEncoding=[Text.Encoding]::UTF8; $e=$null; "
+                                 "[void][System.Management.Automation.Language.Parser]::ParseFile($env:MIHRAB_PS_FILE,[ref]$null,[ref]$e); "
+                                 "$e | ForEach-Object { $_.Message }"],
+                                env=dict(os.environ, MIHRAB_PS_FILE=_f), capture_output=True, timeout=60)
+            _msg = _r.stdout.decode("utf-8", "replace").strip()
+            if _r.returncode != 0 or _msg:
+                _parse_bad.append("%s: %s" % (_label, _msg or _r.stderr.decode("utf-8", "replace")[-200:]))
+    report(len(_PSB) == 2 and not _parse_bad, "كتلتا pwsh في البروفة (التوقيعُ والمحو) يُعربهما PowerShell بلا خطأ",
+           repr((len(_PSB), _parse_bad)))
+elif os.environ.get("MIHRAB_REQUIRE_POWERSHELL") == "1":
+    report(False, "إعرابُ كتل pwsh", "‏MIHRAB_REQUIRE_POWERSHELL=1 ولا PowerShell على ويندوز")
+else:
+    print("  ⏭️ إعرابُ كتل pwsh: لا PowerShell على ويندوز هنا (يُقاس في quick-windows)")
+    ran += 1
+
+# ‏collect كما هو، على آثار بناءٍ مزيَّفة.
+def collect(version, files):
+    with tempfile.TemporaryDirectory() as d:
+        for rel in files:
+            os.makedirs(os.path.join(d, "built", os.path.dirname(rel)), exist_ok=True)
+            open(os.path.join(d, "built", rel), "wb").write(rel.encode())
+        open(os.path.join(d, "upstream.json"), "w").write("{}")
+        os.makedirs(os.path.join(d, "build", "lib"))
+        shutil.copy(os.path.join(ROOT, "build", "lib", "pybin.sh"), os.path.join(d, "build", "lib"))
+        r = subprocess.run([BASH, VS, "collect", "built", "unsigned", version], cwd=d, capture_output=True, timeout=60,
+                           env={k: v for k, v in os.environ.items() if k != "GITHUB_ACTIONS"})
+        got = sorted(os.listdir(os.path.join(d, "unsigned"))) if os.path.isdir(os.path.join(d, "unsigned")) else None
+        return r.returncode, got, r.stderr.decode("utf-8", "replace")
+
+
+def built(version):
+    return (["mihrab-%s-Windows/Mihrab-%s-win-%s-setup.exe" % (a, version, a) for a in CS.ARCHES]
+            + ["mihrab-x64-Windows/Mihrab-%s-win-x64.zip" % version])
+
+
+for label, version, files, rc, want in [
+    ("المثبِّتان وحدهما، بلا zip", "1.2.3", built("1.2.3"), 0, CS.expected_names("1.2.3")),
+    ("مثبِّتٌ ناقص ⇒ فشل", "1.2.3", built("1.2.3")[:1], 1, None),
+    # ملفّاتُه موجودةٌ باسمه: يُرفض لصيغته لا لغيابها.
+    ("إصدارٌ من أربعة أجزاء ⇒ فشل ولو وُجدت ملفّاتُه", "1.2.3.4", built("1.2.3.4"), 1, None),
+]:
+    if not BASH:
+        report(False, "collect: " + label, "لا bash")
+        continue
+    _rc, _got, _err = collect(version, files)
+    report(_rc == rc and (want is None or _got == want), "collect: " + label, "rc=%d got=%r err=%r" % (_rc, _got, _err[-200:]))
+if BASH:
+    _r = subprocess.run([BASH, VS, "sign"], cwd=ROOT, capture_output=True, timeout=30)
+    report(_r.returncode == 1 and "الاستعمال" in _r.stderr.decode("utf-8", "replace"), "السكربت: أمرٌ مجهولٌ ⇒ فشلٌ بالاستعمال")
+    with tempfile.TemporaryDirectory() as _d:
+        _r = subprocess.run([BASH, VS, "collect", "built", "unsigned", "1.2.3"], cwd=_d, capture_output=True, timeout=30)
+    report(_r.returncode == 1 and "جذر المستودع" in _r.stderr.decode("utf-8", "replace"),
+           "السكربت: خارجَ جذر المستودع ⇒ فشلٌ يقول ذلك، لا مساراتٌ خاطئةٌ بصمت")
+    # فشلُ البروفة بعنوانها وبما يفعله صاحبُ الطلب، وفشلُ السير الحقيقيّ بعنوانه.
+    for _t, _want, _hint in ((CS.REHEARSAL_TITLE, CS.REHEARSAL_TITLE, True), (None, "توقيع ويندوز", False)):
+        with tempfile.TemporaryDirectory() as _d:
+            open(os.path.join(_d, "upstream.json"), "w").write("{}")
+            os.makedirs(os.path.join(_d, "build", "lib"))
+            shutil.copy(os.path.join(ROOT, "build", "lib", "pybin.sh"), os.path.join(_d, "build", "lib"))
+            _e = {k: v for k, v in os.environ.items() if k != "SIGN_TITLE"}
+            _e["GITHUB_ACTIONS"] = "true"
+            if _t:
+                _e["SIGN_TITLE"] = _t
+            _r = subprocess.run([BASH, VS, "collect", "built", "unsigned", "1.2.3"], cwd=_d, env=_e, capture_output=True, timeout=30)
+        _out = _r.stdout.decode("utf-8", "replace")
+        report(_r.returncode == 1 and ("::error title=%s::" % _want) in _out and (("لم يُرسَل شيءٌ إلى SignPath" in _out) == _hint),
+               "السكربت: عنوانُ الخطأ «%s»%s" % (_want, "، ومعه أنّ شيئًا لم يُرسَل وأين السبب" if _hint else " بلا جملة البروفة"), repr(_out[-300:]))
+else:
+    report(False, "السكربت: أمرٌ مجهول", "لا bash")
+    report(False, "السكربت: خارجَ الجذر", "لا bash")
+    report(False, "السكربت: عنوانُ البروفة", "لا bash")
+    report(False, "السكربت: عنوانُ السير", "لا bash")
 
 # ── check_signed.problems ──
 V = "1.143.18500"
@@ -275,6 +420,16 @@ bad_case("اختبارٌ بشهادةٍ غيرِ SignPath", "test-signing", U, s
 bad_case("توقيعُ اختبارٍ يُرفض سياسةَ إصدار", "release-signing", U, S_TEST, "لا Valid")
 bad_case("اختبارٌ لم يُوقَّع", "test-signing", U, side("NotSigned", "", True), "NotSigned")
 bad_case("سياسةٌ مجهولة", "prod", U, S_REL, "سياسةٌ مجهولة")
+S_REH = side("UnknownError", "CN=" + CS.REHEARSAL_CN, True)
+report(CS.problems(V, "rehearsal", U, S_REH) == [], "check_signed: بروفةٌ سليمةٌ تمرّ", repr(CS.problems(V, "rehearsal", U, S_REH)))
+bad_case("بروفةٌ بتوقيعٍ موثوق (ليست شهادةَ البروفة)", "rehearsal", U, side("Valid", "CN=" + CS.REHEARSAL_CN, True), "rehearsal يقبل")
+bad_case("بروفةٌ باسمٍ آخر", "rehearsal", U, side("UnknownError", "CN=SignPath Test Certificate", True), "لا CN=")
+bad_case("بروفةٌ باسمٍ يحوي اسمَها ولا يساويه", "rehearsal", U, side("UnknownError", "CN=" + CS.REHEARSAL_CN + " 2", True), "لا CN=")
+_s = copy.deepcopy(S_REH); _s[X64]["status"] = "HashMismatch"
+bad_case("بروفةٌ عُبث بها بعد توقيعها", "rehearsal", U, _s, "HashMismatch")
+_s = copy.deepcopy(S_REH); _b = bytearray(_s[ARM]["bytes"]); _b[200] ^= 1; _s[ARM]["bytes"] = bytes(_b)
+bad_case("بروفةٌ ببايتٍ تغيّر", "rehearsal", U, _s, "عند البايت 200")
+bad_case("شهادةُ البروفة لا تمرّ سياسةَ الاختبار", "test-signing", U, S_REH, "ليس شهادةَ SignPath")
 
 # ── read_signature على ملفٍّ موقَّعٍ حقيقيّ ──
 _ps = shutil.which("powershell") or shutil.which("pwsh")

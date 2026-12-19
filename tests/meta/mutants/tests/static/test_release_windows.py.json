@@ -30,22 +30,162 @@
     "guard": "python tests/static/test_release_windows.py"
   },
   {
+    "id": "signrel-reh-clean-cond",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "        if: always()\n        shell: pwsh\n        run: |\n          Get-ChildItem Cert:",
+    "new": "        shell: pwsh\n        run: |\n          Get-ChildItem Cert:",
+    "expect": "المحوُ يجري دائمًا",
+    "why": "[SIGN-08] فشلُ القياس يُبقي الشهادةَ والملفّات.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-reh-inplace",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "          Copy-Item unsigned\\*.exe signed\\\n",
+    "new": "          Move-Item unsigned\\*.exe signed\\\n",
+    "expect": "unsigned/ يبقى الأصل",
+    "why": "[SIGN-08] يُوقَّع الأصلُ نفسُه فلا يبقى ما يُقارَن به.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-reh-missing",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "  sign-rehearsal:\n",
+    "new": "  sign-rehearsal-off:\n",
+    "expect": "وظيفةُ البروفة بعد البناء",
+    "why": "[SIGN-08] البروفةُ تُحذف أو يُغيَّر اسمُها فلا يُقاس ما بعد التوقيع قبل القبول.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-reh-no-summary",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "            echo \"بشهادةٍ مؤقّتةٍ لا يثق بها ويندوز: **لا توقيعَ حقيقيّ، ولا أثرَ مرفوع**، ولم يُرسَل شيءٌ إلى SignPath.\"\n",
+    "new": "",
+    "expect": "ملخّصُ البروفة",
+    "why": "[SIGN-08] ملخّصُ البروفة لا يقول إنّها ليست توقيعًا حقيقيًّا.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-reh-order",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "    needs: build\n    runs-on: windows-2022\n    timeout-minutes: 30\n",
+    "new": "    runs-on: windows-2022\n    timeout-minutes: 30\n",
+    "expect": "وظيفةُ البروفة بعد البناء",
+    "why": "[SIGN-08] البروفةُ لا تنتظر البناء فلا تجد آثارَه.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-reh-own-check",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "        run: bash tests/bundle/verify_signed.sh verify unsigned signed \"$VERSION\" rehearsal\n",
+    "new": "        run: python tests/bundle/check_signed.py unsigned signed \"$VERSION\" rehearsal\n",
+    "expect": "السيران يناديان السكربتَ نفسَه",
+    "why": "[SIGN-08] البروفةُ تقيس بنسخةٍ منها فتنجرف عمّا يجري على الموقَّع حقًّا.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-reh-ps-parse",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "signtool خرج $LASTEXITCODE — ${hint}: ",
+    "new": "signtool خرج $LASTEXITCODE — $hint: ",
+    "expect": "يُعربهما PowerShell بلا خطأ",
+    "why": "[SIGN-08] متغيّرٌ تتبعه نقطتان داخل نصٍّ مزدوج يُقرأ نطاقًا، فتسقط خطوةُ التوقيع كلُّها عند الإعراب.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-reh-root",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "-CertStoreLocation Cert:\\CurrentUser\\My -NotAfter",
+    "new": "-CertStoreLocation Cert:\\LocalMachine\\Root -NotAfter",
+    "expect": "في مخزن المستخدم وحده",
+    "why": "[SIGN-08] شهادةُ البروفة في الجذور الموثوقة فيثق ويندوز بتوقيعها.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-reh-sign-title",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "Write-Output \"::error title=$($env:SIGN_TITLE)::signtool خرج",
+    "new": "Write-Output \"::error title=بروفةُ التوقيع::signtool خرج",
+    "expect": "خطآ التوقيع في البروفة بعنوان الوظيفة",
+    "why": "[SIGN-08] خطأُ signtool بعنوانٍ ناقصٍ لا يقول إنّها بروفة.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-reh-subject",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "      REHEARSAL_SUBJECT: CN=Mihrab signing rehearsal (untrusted)\n",
+    "new": "      REHEARSAL_SUBJECT: CN=Mihrab rehearsal\n",
+    "expect": "اسمُ شهادة البروفة واحدٌ",
+    "why": "[SIGN-08] اسمُ الشهادة في السير غيرُ ما تعرفه check_signed فتسقط البروفةُ أوّلَ مرّة.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-reh-test-policy",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "verify unsigned signed \"$VERSION\" rehearsal\n",
+    "new": "verify unsigned signed \"$VERSION\" test-signing\n",
+    "expect": "السيران يناديان السكربتَ نفسَه",
+    "why": "[SIGN-08] البروفةُ تُرخي سياسةَ اختبار SignPath لتمرّ شهادتُها.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-reh-timestamp",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "sign /fd sha256 /sha1 $cert.Thumbprint ",
+    "new": "sign /fd sha256 /tr http://timestamp.example /td sha256 /sha1 $cert.Thumbprint ",
+    "expect": "بلا ختمِ وقت",
+    "why": "[SIGN-08] البروفةُ تتصل بخادم ختمٍ خارجيّ.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-reh-title-env",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "      SIGN_TITLE: بروفةُ التوقيع (لا توقيعَ حقيقيّ)\n",
+    "new": "",
+    "expect": "عنوانُ أخطاء البروفة واحدٌ",
+    "why": "[SIGN-08] وظيفةُ البروفة لا تضبط عنوانها فيظهر جمعُها الفاشلُ بعنوان التوقيع.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-reh-unpinned",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4\n      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5\n        with: { python-version: '3.12' }\n\n      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4\n        with:\n          pattern: mihrab-*-Windows\n          path: built\n\n      - name: المثبِّتان غيرُ الموقَّعَين\n        run: bash tests/bundle/verify_signed.sh collect built unsigned \"$VERSION\"\n\n      # شهادةٌ",
+    "new": "      - uses: actions/checkout@v4\n      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5\n        with: { python-version: '3.12' }\n\n      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4\n        with:\n          pattern: mihrab-*-Windows\n          path: built\n\n      - name: المثبِّتان غيرُ الموقَّعَين\n        run: bash tests/bundle/verify_signed.sh collect built unsigned \"$VERSION\"\n\n      # شهادةٌ",
+    "expect": "إجراءاتُ البروفة مثبَّتةٌ",
+    "why": "[SIGN-08] إجراءٌ في البروفة بوسمٍ متحرّك.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-reh-upload",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "      - name: محوُ الشهادة والملفّات\n",
+    "new": "      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4\n        with: { name: rehearsal, path: signed/* }\n      - name: محوُ الشهادة والملفّات\n",
+    "expect": "البروفةُ لا ترفع شيئًا",
+    "why": "[SIGN-08] مثبِّتٌ موقَّعٌ بشهادةٍ مؤقّتةٍ يُرفع أثرًا فيُنزَّل.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
     "id": "signrel-require-ps",
     "file": ".github/workflows/build-matrix.yml",
     "old": "          MIHRAB_REQUIRE_POWERSHELL=1 python tests/static/test_release_windows.py\n",
     "new": "          python tests/static/test_release_windows.py\n",
     "expect": "‏quick-windows يشترط PowerShell",
     "why": "[SIGN-07] read_signature يُتخطّى في quick-windows أخضرَ ولا يُقاس قطّ.",
-    "guardFile": "tests/static/test_release_windows.py",
-    "guard": "python tests/static/test_release_windows.py"
-  },
-  {
-    "id": "signrel-arch-dropped",
-    "file": ".github/workflows/release-windows.yml",
-    "old": "for arch in x64 arm64; do",
-    "new": "for arch in x64; do",
-    "expect": "معماريّاتُ ويندوز في المصفوفة",
-    "why": "[SIGN-07] مثبِّتُ arm64 يُنشر غيرَ موقَّع.",
     "guardFile": "tests/static/test_release_windows.py",
     "guard": "python tests/static/test_release_windows.py"
   },
@@ -76,16 +216,6 @@
     "new": "  cancel-in-progress: true\n",
     "expect": "تشغيلةٌ واحدةٌ ولا إلغاء",
     "why": "[SIGN-07] إطلاقٌ ثانٍ يقطع طلبًا ينتظر الموافقة.",
-    "guardFile": "tests/static/test_release_windows.py",
-    "guard": "python tests/static/test_release_windows.py"
-  },
-  {
-    "id": "signrel-check-skipped",
-    "file": ".github/workflows/release-windows.yml",
-    "old": "        run: python tests/bundle/check_signed.py unsigned signed \"$VERSION\" \"${{ inputs.policy }}\"\n",
-    "new": "        run: echo skipped\n",
-    "expect": "الترتيب",
-    "why": "[SIGN-07] لا قياسَ لما عاد من التوقيع.",
     "guardFile": "tests/static/test_release_windows.py",
     "guard": "python tests/static/test_release_windows.py"
   },
@@ -122,20 +252,10 @@
   {
     "id": "signrel-install-no-timeout",
     "file": ".github/workflows/release-windows.yml",
-    "old": "        timeout-minutes: 10\n",
-    "new": "",
-    "expect": "وللتثبيت الصامت سقفُ عشر دقائق",
+    "old": "        timeout-minutes: 15\n        run: bash tests/bundle/verify_signed.sh verify",
+    "new": "        run: bash tests/bundle/verify_signed.sh verify",
+    "expect": "سقفُ ربع ساعة",
     "why": "[SIGN-07] مثبِّتٌ صامتٌ عالقٌ يُبقي الوظيفةَ تسعين دقيقة.",
-    "guardFile": "tests/static/test_release_windows.py",
-    "guard": "python tests/static/test_release_windows.py"
-  },
-  {
-    "id": "signrel-install-skipped",
-    "file": ".github/workflows/release-windows.yml",
-    "old": "          test -f \"$dir/Mihrab.exe\" ||",
-    "new": "          true ||",
-    "expect": "ويُقاس أنّ Mihrab.exe نزل",
-    "why": "[SIGN-07] مثبِّتٌ أفسده التوقيعُ يُنشر.",
     "guardFile": "tests/static/test_release_windows.py",
     "guard": "python tests/static/test_release_windows.py"
   },
@@ -240,16 +360,6 @@
     "guard": "python tests/static/test_release_windows.py"
   },
   {
-    "id": "signrel-sums-before",
-    "file": ".github/workflows/release-windows.yml",
-    "old": "          sha256sum Mihrab-*-setup.exe | tee SHA256SUMS\n",
-    "new": "          sha256sum ../unsigned/Mihrab-*-setup.exe | tee SHA256SUMS\n",
-    "expect": "الترتيب: فحصُ المحاولة",
-    "why": "[SIGN-07] البصماتُ لغير الموقَّع، فلا تطابق ما يُنشر.",
-    "guardFile": "tests/static/test_release_windows.py",
-    "guard": "python tests/static/test_release_windows.py"
-  },
-  {
     "id": "signrel-token-env",
     "file": ".github/workflows/release-windows.yml",
     "old": "    env:\n      VERSION: ${{ needs.build.outputs.version }}\n",
@@ -330,6 +440,36 @@
     "guard": "python tests/static/test_release_windows.py"
   },
   {
+    "id": "signrel-cs-reh-cn",
+    "file": "tests/bundle/check_signed.py",
+    "old": "            if _subject_names(s[\"subject\"]).get(\"CN\") != REHEARSAL_CN:\n",
+    "new": "            if REHEARSAL_CN not in s[\"subject\"]:\n",
+    "expect": "بروفةٌ باسمٍ يحوي اسمَها",
+    "why": "[SIGN-08] اسمُ موقِّع البروفة يُقارَن احتواءً لا مساواة.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-cs-reh-loose",
+    "file": "tests/bundle/check_signed.py",
+    "old": "        elif policy == \"rehearsal\":\n",
+    "new": "        elif policy == \"rehearsal-off\":\n",
+    "expect": "بروفةٌ سليمةٌ تمرّ",
+    "why": "[SIGN-08] البروفةُ تسقط إلى فرع الاختبار فتطلب «SignPath» في الموقِّع.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-cs-reh-valid",
+    "file": "tests/bundle/check_signed.py",
+    "old": "            if s[\"status\"] not in REHEARSAL_OK:\n",
+    "new": "            if s[\"status\"] not in REHEARSAL_OK + (\"Valid\",):\n",
+    "expect": "بروفةٌ بتوقيعٍ موثوق",
+    "why": "[SIGN-08] البروفةُ تقبل توقيعًا موثوقًا، أي شهادةً غيرَ شهادتها.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
     "id": "signrel-cs-signer",
     "file": "tests/bundle/check_signed.py",
     "old": "            if SIGNER not in (names.get(\"O\"), names.get(\"CN\")):\n",
@@ -370,6 +510,16 @@
     "guard": "python tests/static/test_release_windows.py"
   },
   {
+    "id": "signrel-cs-title",
+    "file": "tests/bundle/check_signed.py",
+    "old": "    return REHEARSAL_TITLE if policy == \"rehearsal\" else \"قياسُ الموقَّع\"\n",
+    "new": "    return \"قياسُ الموقَّع\"\n",
+    "expect": "عنوانُ أخطاء البروفة واحدٌ",
+    "why": "[SIGN-08] check_signed يُظهر خطأَ البروفة بعنوان القياس الحقيقيّ.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
     "id": "signrel-cs-unsigned-ok",
     "file": "tests/bundle/check_signed.py",
     "old": "        if u[\"status\"] != \"NotSigned\":\n",
@@ -386,6 +536,116 @@
     "new": "            if s[\"status\"] == \"NotSigned\":\n",
     "expect": "إصدارٌ بتوقيعٍ غيرِ صالح",
     "why": "[SIGN-07] توقيعٌ غيرُ صالحٍ يُنشر.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-arch-dropped",
+    "file": "tests/bundle/verify_signed.sh",
+    "old": "ARCHES=(x64 arm64)\n",
+    "new": "ARCHES=(x64)\n",
+    "expect": "معماريّاتُ ويندوز في المصفوفة",
+    "why": "[SIGN-07] مثبِّتُ arm64 يُنشر غيرَ موقَّع.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-check-skipped",
+    "file": "tests/bundle/verify_signed.sh",
+    "old": "    \"$PY_BIN\" \"$ROOT/tests/bundle/check_signed.py\" \"$unsigned\" \"$signed\" \"$version\" \"$policy\" \\\n      || die \"قياسُ الموقَّع لم يمرّ (أسبابُه أعلاه)\"\n",
+    "new": "    echo skipped\n",
+    "expect": "السكربت: القياسُ",
+    "why": "[SIGN-07] لا قياسَ لما عاد من التوقيع.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-install-skipped",
+    "file": "tests/bundle/verify_signed.sh",
+    "old": "    if [[ ! -f \"$dir/Mihrab.exe\" ]]; then\n",
+    "new": "    if false; then\n",
+    "expect": "السكربت: القياسُ",
+    "why": "[SIGN-07] مثبِّتٌ أفسده التوقيعُ يُنشر.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-sums-before",
+    "file": "tests/bundle/verify_signed.sh",
+    "old": "    (cd \"$signed\" && sha256sum Mihrab-*-setup.exe | tee SHA256SUMS)\n",
+    "new": "    (cd \"$unsigned\" && sha256sum Mihrab-*-setup.exe | tee SHA256SUMS)\n",
+    "expect": "فالبصماتُ من الموقَّع",
+    "why": "[SIGN-07] البصماتُ لغير الموقَّع، فلا تطابق ما يُنشر.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-vs-hint-gone",
+    "file": "tests/bundle/verify_signed.sh",
+    "old": "  [[ \"$TITLE\" == \"$REHEARSAL_TITLE\" ]] && msg+=",
+    "new": "  [[ \"$TITLE\" == \"never\" ]] && msg+=",
+    "expect": "ومعه أنّ شيئًا لم يُرسَل",
+    "why": "[SIGN-08] خطأُ البروفة لا يقول لصاحب الطلب أين السبب.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-vs-missing-ok",
+    "file": "tests/bundle/verify_signed.sh",
+    "old": "        die \"لا مثبِّت: $f\"\n",
+    "new": "        continue\n",
+    "expect": "collect: مثبِّتٌ ناقص",
+    "why": "[SIGN-08] مثبِّتٌ غائبٌ يُتخطّى بصمت.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-vs-root",
+    "file": "tests/bundle/verify_signed.sh",
+    "old": "[[ -f \"$ROOT/upstream.json\" ]] || die",
+    "new": "[[ -d \"$ROOT\" ]] || die",
+    "expect": "خارجَ جذر المستودع",
+    "why": "[SIGN-08] السكربتُ من مجلّدٍ آخر يقرأ مساراتٍ خاطئةً بصمت.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-vs-timeout-path",
+    "file": "tests/bundle/verify_signed.sh",
+    "old": "MSYS2_ARG_CONV_EXCL='*' /usr/bin/timeout 600 ",
+    "new": "MSYS2_ARG_CONV_EXCL='*' timeout 600 ",
+    "expect": "بمسار coreutils",
+    "why": "[SIGN-08] ‏timeout بلا مسار قد يكون أمرَ ويندوز الذي لا يشغّل شيئًا.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-vs-title-fixed",
+    "file": "tests/bundle/verify_signed.sh",
+    "old": "TITLE=\"${SIGN_TITLE:-توقيع ويندوز}\"\n",
+    "new": "TITLE=\"توقيع ويندوز\"\n",
+    "expect": "عنوانُ الخطأ «بروفةُ التوقيع",
+    "why": "[SIGN-08] خطأُ البروفة بعنوان التوقيع الحقيقيّ فيظنّ القارئُ أنّ شيئًا وُقِّع.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-vs-version",
+    "file": "tests/bundle/verify_signed.sh",
+    "old": "    [[ \"$version\" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ ]] || die",
+    "new": "    [[ \"$version\" =~ ^[0-9.]+$ ]] || die",
+    "expect": "إصدارٌ من أربعة أجزاء",
+    "why": "[SIGN-08] إصدارٌ ناقصٌ من البناء يُقبل.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-vs-zip",
+    "file": "tests/bundle/verify_signed.sh",
+    "old": "      f=\"$built/mihrab-$arch-Windows/Mihrab-$version-win-$arch-setup.exe\"\n      if [[ ! -f \"$f\" ]]; then\n        ls -R \"$built\" >&2 || true\n        die \"لا مثبِّت: $f\"\n      fi\n      cp \"$f\" \"$out/\"\n",
+    "new": "      f=\"$built/mihrab-$arch-Windows/Mihrab-$version-win-$arch-setup.exe\"\n      if [[ ! -f \"$f\" ]]; then\n        ls -R \"$built\" >&2 || true\n        die \"لا مثبِّت: $f\"\n      fi\n      cp \"$built/mihrab-$arch-Windows/\"* \"$out/\"\n",
+    "expect": "collect: المثبِّتان وحدهما",
+    "why": "[SIGN-08] الجمعُ يأخذ الـzip مع المثبِّتَين فيدخل طلبَ التوقيع.",
     "guardFile": "tests/static/test_release_windows.py",
     "guard": "python tests/static/test_release_windows.py"
   }
