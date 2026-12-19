@@ -372,7 +372,7 @@ const list = (ks) => ks.map((x) => "\u200e" + x + "\u200e").join("، ");
 const selLeft = (ks, term = true) => P.COPY.edSelLeft.replace("{where}", "").replace("{term}", term ? P.COPY.edSelTerm : "").replace("{keys}", list(ks));
 const findLeft = (ks) => P.COPY.edFindLeft.replace("{where}", "").replace("{keys}", list(ks));
 // جملةُ الطرفيّة: الخلفيّةُ وتحديدُها (‏"both")، أو بشرط حذف ما كتبه من التحديد أيضًا (‏"sel")، أو الخلفيّةُ وحدها (‏"bg").
-const TERM_MODE = { both: ["edTermBoth", "edTermFollowBoth"], sel: ["edTermBg", "edTermFollowSel"], bg: ["edTermBg", "edTermFollowBg"] };
+const TERM_MODE = { both: ["edTermBoth", "edTermFollowBoth"], sel: ["edTermBoth", "edTermFollowSel"], bg: ["edTermBg", "edTermFollowBg"] };
 const termLeft = (kind, mode = "both") => P.COPY[kind].replace("{where}", "")
   .replace("{what}", P.COPY[TERM_MODE[mode][0]]).replace("{follow}", P.COPY[TERM_MODE[mode][1]]);
 const ED0 = (o = {}) => ({ dark: "", light: "", from: { dark: "", light: "" }, themeEditor: TE, fit: { dark: "", light: "" }, blocked: { dark: "", light: "" }, themeOff: false, ...o });
@@ -634,6 +634,12 @@ test("[THM-01b] الصفحة: ما يتبع المحرّرَ في السمة ا�
   blocked(p, { dark: { sel: ["editor.selectionBackground"], find: [], keys: ["terminal.selectionBackground"] }, light: NOLEFT });
   assert.strictEqual(p.$("note").textContent, exact + P.COPY.edFollowFind.replace("{where}", "") + " " + selLeft(["editor.selectionBackground"], false) + " "
     + P.COPY.edLeft1.replace("{where}", "").replace("{key}", "terminal.selectionBackground"), "تحديدُ الطرفيّة الذي كتبه قيل تابعًا للتحديد");
+  // والثلاثةُ معًا (تحديدٌ كتبه، ومجموعةٌ متروكة، ونصُّ الطرفيّة): جملتُها تقول الخلفيّةَ وحدها، فحذفُ ما كتبه من التحديد لا
+  // يجعل تحديدًا كتبه هو يتبع (مراجعةُ الاختبارات).
+  blocked(p, { dark: { sel: ["editor.selectionBackground"], find: [], keys: ["terminal.selectionBackground", "terminal.foreground"] }, light: NOLEFT });
+  assert.strictEqual(p.$("note").textContent, exact + P.COPY.edFollowFind.replace("{where}", "") + " " + selLeft(["editor.selectionBackground"], false) + " "
+    + termLeft("edTermLeft", "bg") + " " + P.COPY.edLeft1.replace("{where}", "").replace("{key}", "terminal.selectionBackground"),
+    "تحديدٌ كتبه وُعد بأنّه يتبع بحذف التحديد");
   // السمتان مخصَّصتان: يُقال ما في السمة المختارة وحدها وباسمها — ما كتبه في الداكنة لا يُقال عن الفاتحة.
   const q = page({ hex: "#5B95E5", preset: "lapis", target: "editor",
     editor: ED0({ ...fit, left: { dark: { sel: ["editor.selectionBackground"], find: [], keys: [] }, light: NOLEFT } }) });

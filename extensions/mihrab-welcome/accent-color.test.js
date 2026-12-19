@@ -847,6 +847,17 @@ test("[THM-01b] حالةٌ محفوظةٌ لا تعرف طبقاتِنا (مزا
   for (const k of [...A.LAYER_KEYS, A.TERMINAL_SELECTION]) {
     assert.strictEqual(on.result[D][k], next[D][k], `${k}: بقي على المحرّر القديم`);
   }
+  // وحالةٌ قديمةٌ تملك مفاتيحَ المحرّر وألوانَ التمييز ولا تعرف الطبقات (نسخةٌ قبلها): البصمةُ تُقرأ قبل حذف ما نملكه، فتُتبنّى
+  // الطبقاتُ وتحديدُ الطرفيّة كلُّها، ولا تقول الأداةُ إنّه كتبها (مراجعةُ الشيفرة).
+  const LT = [...A.LAYER_KEYS, A.TERMINAL_SELECTION];
+  const staleOwned = Object.fromEntries(Object.entries(old).map(([blk, ks]) => [blk, Object.fromEntries(Object.entries(ks).filter(([k]) => !LT.includes(k)))]));
+  const st = A.mergeCustomizations(file, staleOwned, old);
+  assert.deepStrictEqual(LT.filter((k) => !(k in (st.owned[D] || {}))), [], "حالةٌ تملك المحرّرَ دون الطبقات: لم تُتبنَّ");
+  assert.deepStrictEqual(A.editorLeft(st.result, st.owned, "dark"), { sel: [], find: [], keys: [] }, "حالةٌ تملك المحرّرَ دون الطبقات: قيلت طبقاتُنا له");
+  // وحالةٌ تملك مجموعةَ التحديد كلَّها ولا تعرف تحديدَ الطرفيّة: يُتبنّى بقيمتنا (مجموعتُه لنا مملوكةً لا متبنّاة).
+  const selOwned = { [D]: { ...staleOwned[D], ...Object.fromEntries(A.LAYER_GROUPS[0].map((k) => [k, old[D][k]])) } };
+  const so = A.mergeCustomizations(file, selOwned, old);
+  assert.ok(A.TERMINAL_SELECTION in (so.owned[D] || {}), "مجموعةُ التحديد مملوكةٌ وتحديدُ الطرفيّة بقيمتنا: لم يُتبنَّ");
   // وتحديدُ طرفيّةٍ بلونٍ آخر كتبه هو، والمجموعةُ بقيمتنا: يبقى له بلونه (مراجعةُ الاختبارات).
   const tsFile = { ...file, [D]: { ...file[D], [A.TERMINAL_SELECTION]: "#FF000040" } };
   const tsOn = A.mergeCustomizations(tsFile, {}, old);
@@ -867,6 +878,11 @@ test("[THM-01b] لا تبنّيَ بلا بصمة محرّرنا: مفتاحُ �
   const on = A.mergeCustomizations(cur, {}, A.desiredBlocks("teal", "", undefined, "#283040"));
   assert.ok(!(fm in (on.owned[D] || {})), "مفتاحُ البحث الذي ثبّته عُدّ لنا");
   assert.deepStrictEqual(A.mergeCustomizations(on.result, on.owned, A.desiredBlocks("teal", "")).result, cur, "مُحي مفتاحُ البحث الذي ثبّته");
+  // والبصمةُ بمفاتيحها الثلاثة معًا (كـ‏recoverOwned): خلفيّةُ المحرّر بقيمتنا والتبويبُ بيده لا تكفي (مراجعةُ الاختبارات).
+  const want = A.desiredBlocks("teal", "", undefined, "#283040");
+  const part = { [D]: { "editor.background": want[D]["editor.background"], "tab.activeBackground": "#123456", [fm]: v } };
+  const po = A.mergeCustomizations(part, {}, want);
+  assert.ok(!(fm in (po.owned[D] || {})), "بصمةٌ ناقصة: عُدّ مفتاحُ البحث الذي ثبّته لنا");
 });
 
 test("[THM-01b] ما تقوله الأداة: المجموعةُ التي تُركت وسببُها، والتوابعُ التي كتبها المستخدم، ولا شيءَ والمحرّرُ ممنوع", () => {

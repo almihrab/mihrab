@@ -1452,8 +1452,8 @@
   {
     "id": "thm01b-merge-adopt-none",
     "file": "extensions/mihrab-welcome/accent-color.js",
-    "old": "      whole.some((g) => g.includes(k)) ||\n      (k === TERMINAL_SELECTION && b0[k] === keys[k] && whole.includes(LAYER_GROUPS[0]));",
-    "new": "      false;",
+    "old": "    const adopted = (k) => whole.some((g) => g.includes(k)) || (k === TERMINAL_SELECTION && b0[k] === keys[k] && selOurs);",
+    "new": "    const adopted = (k) => false;",
     "expect": "لم يُعَدّ لنا",
     "why": "[THM-01b] حالةٌ محفوظةٌ لا تعرف طبقاتِنا (مزامنة): المجموعةُ بقيمتنا كلُّها تُعَدّ للمستخدم، فتعلق على المحرّر القديم.",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
@@ -1472,7 +1472,7 @@
   {
     "id": "thm01b-merge-adopt-ts-alone",
     "file": "extensions/mihrab-welcome/accent-color.js",
-    "old": "(k === TERMINAL_SELECTION && b0[k] === keys[k] && whole.includes(LAYER_GROUPS[0]))",
+    "old": "(k === TERMINAL_SELECTION && b0[k] === keys[k] && selOurs)",
     "new": "(k === TERMINAL_SELECTION && b0[k] === keys[k])",
     "expect": "عُدّ تحديدُ الطرفيّة الذي كتبه لنا",
     "why": "[THM-01b] تحديدُ الطرفيّة بقيمتنا يُتبنّى وحده بلا مجموعة التحديد: ما كتبه المستخدمُ بيده يُعَدّ لنا فيُمحى.",
@@ -1482,8 +1482,8 @@
   {
     "id": "thm01b-merge-adopt-ts-value",
     "file": "extensions/mihrab-welcome/accent-color.js",
-    "old": "(k === TERMINAL_SELECTION && b0[k] === keys[k] && whole.includes(LAYER_GROUPS[0]))",
-    "new": "(k === TERMINAL_SELECTION && whole.includes(LAYER_GROUPS[0]))",
+    "old": "(k === TERMINAL_SELECTION && b0[k] === keys[k] && selOurs)",
+    "new": "(k === TERMINAL_SELECTION && selOurs)",
     "expect": "كُتب فوق تحديد الطرفيّة الذي كتبه",
     "why": "[THM-01b] تحديدُ الطرفيّة يُتبنّى بأيّ قيمةٍ مع مجموعة التحديد: لونٌ كتبه المستخدمُ بيده يُكتب فوقه ويُعَدّ لنا.",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
@@ -1496,6 +1496,36 @@
     "new": "    const b0 = b;",
     "expect": "المجموعةُ الأخرى لم تُكتب",
     "why": "[THM-01b] الدمجُ يسأل عن الكتلة وهو يكتب فيها: طبقتُنا المكتوبةُ قبل قليلٍ تُعَدّ للمستخدم فتمنع بقيّةَ مجموعتها.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01b-merge-sel-owned",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "    const selOurs = whole.includes(LAYER_GROUPS[0]) || (stamp && LAYER_GROUPS[0].every((k) => k in pre && !(k in b0)));",
+    "new": "    const selOurs = whole.includes(LAYER_GROUPS[0]);",
+    "expect": "مجموعةُ التحديد مملوكةٌ وتحديدُ الطرفيّة بقيمتنا: لم يُتبنَّ",
+    "why": "[THM-01b] مجموعةُ التحديد مملوكةٌ في الحالة لا متبنّاة: تحديدُ الطرفيّة بقيمتنا لا يُتبنّى، فيُعَدّ للمستخدم ويعلق.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01b-merge-stamp-after-delete",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "].every((k) => k in keys && pre[k] === keys[k]);",
+    "new": "].every((k) => k in keys && b0[k] === keys[k]);",
+    "expect": "حالةٌ تملك المحرّرَ دون الطبقات: لم تُتبنَّ",
+    "why": "[THM-01b] البصمةُ تُقرأ بعد حذف ما نملكه: حالةٌ قديمةٌ تملك مفاتيحَ المحرّر ولا تعرف الطبقات تحذف البصمةَ قبل قراءتها، فتعلق الطبقاتُ على المحرّر القديم والأداةُ تقولها للمستخدم.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01b-merge-stamp-some",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "].every((k) => k in keys && pre[k] === keys[k]);",
+    "new": "].some((k) => k in keys && pre[k] === keys[k]);",
+    "expect": "بصمةٌ ناقصة: عُدّ مفتاحُ البحث الذي ثبّته لنا",
+    "why": "[THM-01b] البصمةُ بمفتاحٍ واحد: خلفيّةُ المحرّر بقيمتنا والتبويبُ بيد المستخدم تكفي، فيُتبنّى مفتاحُ بحثٍ ثبّته بقيمة السمة ويُمحى.",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },

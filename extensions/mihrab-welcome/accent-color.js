@@ -793,7 +793,7 @@ const LAYER_PAINTS = [...LAYER_KEYS.map((k) => [k]), ...LAYER_ON_LINE.map((k) =>
 // والطرفيّةُ تحديدُها لونُ تحديد المحرّر في السمة — يُكتب معه ما دامت خلفيّةُ الطرفيّة ونصُّها لم يكتبهما المستخدم،
 // ولا يُكتب إن تُركت مجموعةُ التحديد للسمة. وليس من المجموعة: من كتب تحديدَ الطرفيّة وحدَه لا تُترك مجموعةُ تحديد المحرّر للسمة، بل تتبع (مراجعةُ الشيفرة).
 const TERMINAL_SELECTION = "terminal.selectionBackground";
-// ‏[THM-01b] إن كتب المستخدمُ مفتاحًا من مجموعةٍ تُترك المجموعةُ كلُّها للسمة: تظليلُ كلمةٍ بشفافيّتنا فوق تحديدٍ بلونه لم يُقَس
+// ‏[THM-01b] إن كتب المستخدمُ مفتاحًا من مجموعةٍ لا نكتب منها شيئًا (يبقى ما كتبه بلونه وما لم يكتبه على السمة): تظليلُ كلمةٍ بشفافيّتنا فوق تحديدٍ بلونه لم يُقَس
 // على لونه (‏selection+word)، ونتيجةٌ أخرى بشفافيّتنا يُختبر بيانُها عن النتيجة الحاليّة التي في السمة (فإن غيّرها لم يبقَ
 // الاختبارُ اختبارًا).
 const LAYER_GROUPS = [
@@ -924,12 +924,15 @@ function mergeCustomizations(current, owned, desired) {
     // ولا تبنّيَ إلّا ببصمة محرّرنا بهذا اللون في الكتلة (كـ‏recoverOwned: خلفيّتُه وتبويبُه وسطرُه الحاليّ بقيمنا): مجموعةُ
     // البحث فيها طبقةٌ واحدةٌ نكتبها، فمفتاحٌ واحدٌ ثبّته المستخدمُ بقيمة السمة كان يُكملها ويُمحى (مراجعةُ الشيفرة).
     // وما تُبنّي ومنعت كتابتَه شروطٌ أخرى (‏editorBlocked، أعلى الملفّ، الزوج) يبقى في الملفّ غيرَ مملوك، كتوابع المحرّر الأخرى.
+    // والبصمةُ تُقرأ من الكتلة قبل حذف ما نملكه (‏pre): حالةٌ قديمةٌ تملك مفاتيحَ المحرّر ولا تعرف الطبقات كانت تحذف البصمةَ
+    // قبل أن تُقرأ فلا يُتبنّى شيء (مراجعةُ الشيفرة). والمجموعةُ الكاملةُ بعده (‏b0)، كي لا تُكمل طبقةٌ كتبها هو مجموعةً باقيها
+    // لنا. وتحديدُ الطرفيّة بقيمتنا لنا إن كانت مجموعةُ التحديد لنا: مُتبنّاةً كاملةً أو مملوكةً كلُّها.
     const b0 = { ...b };
-    const stamp = ["editor.background", "tab.activeBackground", "editor.lineHighlightBackground"].every((k) => k in keys && b0[k] === keys[k]);
+    const pre = current && current[block] && typeof current[block] === "object" ? current[block] : {};
+    const stamp = ["editor.background", "tab.activeBackground", "editor.lineHighlightBackground"].every((k) => k in keys && pre[k] === keys[k]);
     const whole = stamp ? LAYER_GROUPS.filter((g) => g.every((k) => (LAYER_KEYS.includes(k) ? k in keys && b0[k] === keys[k] : !(k in b0)))) : [];
-    const adopted = (k) =>
-      whole.some((g) => g.includes(k)) ||
-      (k === TERMINAL_SELECTION && b0[k] === keys[k] && whole.includes(LAYER_GROUPS[0]));
+    const selOurs = whole.includes(LAYER_GROUPS[0]) || (stamp && LAYER_GROUPS[0].every((k) => k in pre && !(k in b0)));
+    const adopted = (k) => whole.some((g) => g.includes(k)) || (k === TERMINAL_SELECTION && b0[k] === keys[k] && selOurs);
     const users = (k) => k in b0 && !adopted(k) && (LAYER_KEYS.includes(k) || k === TERMINAL_SELECTION || b0[k] !== keys[k]);
     const top = (k) => userTop(result, k); // ما كتبه المستخدمُ أعلى الملفّ لكلّ السمات
     // ‏[AC-09] وما كتبه أعلى الملفّ له كذلك: كتلةُ السمة تغلبه، فكان لونُنا يُخفي لونَه في سِمتَي محراب وحدهما (ومع
