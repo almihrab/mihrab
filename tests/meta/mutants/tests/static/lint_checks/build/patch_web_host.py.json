@@ -1,0 +1,32 @@
+[
+  {
+    "id": "tst04-web-png-size-wrong",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "assets/branding/manifest.py",
+    "old": "    \"assets/branding/web/mihrab-pwa-192.png\": 192,\n",
+    "new": "    \"assets/branding/web/mihrab-pwa-192.png\": 191,\n",
+    "expect": "mihrab-pwa-192.png غائبٌ عن BRANDING_PNG_SIZES بمقاس 192",
+    "why": "[BR-07] جدولُ المقاسات يقول غيرَ ما يعلنه اسمُ الأيقونة."
+  },
+  {
+    "id": "tst04-web-icons-table-drift",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "build/patch_web_host.py",
+    "old": "(\"code-512.png\", os.path.join(BRAND, \"web\", \"mihrab-pwa-512.png\")),",
+    "new": "(\"code-512.png\", os.path.join(BRAND, \"web\", \"mihrab-pwa-192.png\")),",
+    "expect": "ICONS في build/patch_web_host.py",
+    "why": "[BR-07] جدولُ الأيقونات في المرقِّع يفترق عن جدول الهويّة، فتُشحن أيقونةٌ بمقاسٍ غيرِ ما يعلنه البيان."
+  },
+  {
+    "id": "tst04-web-manifest-icon-other",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "build/patch_web_host.py",
+    "old": "{\"src\": \"code-512.png\", \"type\"",
+    "new": "{\"src\": \"code-1024.png\", \"type\"",
+    "expect": "≠ favicon.ico + أيقونات manifest",
+    "why": "[BR-07] البيانُ يذكر أيقونةً لا ينسخها أحد، فيبقى مكانَها ما في المنبع."
+  }
+]

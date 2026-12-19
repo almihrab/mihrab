@@ -1,0 +1,82 @@
+[
+  {
+    "id": "brand-tile-70-no-versionfolder",
+    "guardFile": "tests/static/lint_checks/assets/branding/windows/VisualElementsManifest_xml.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.windows.VisualElementsManifest_xml",
+    "file": "assets/branding/windows/VisualElementsManifest.xml",
+    "old": "Square70x70Logo=\"@@VERSIONFOLDER@@resources",
+    "new": "Square70x70Logo=\"resources",
+    "expect": "Square70x70Logo",
+    "why": "مسارُ البلاطة الصغيرة يُفحص كالكبيرة؛ والمُصابُ الأوّل يغطّي 150 وحدها فلا يُرى إسقاطُ فحص 70."
+  },
+  {
+    "id": "brand-tile-no-versionfolder",
+    "guardFile": "tests/static/lint_checks/assets/branding/windows/VisualElementsManifest_xml.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.windows.VisualElementsManifest_xml",
+    "file": "assets/branding/windows/VisualElementsManifest.xml",
+    "old": "Square150x150Logo=\"@@VERSIONFOLDER@@resources",
+    "new": "Square150x150Logo=\"resources",
+    "expect": "Square150x150Logo",
+    "why": "نسخةُ VSCodium أسقطت ‎@@VERSIONFOLDER@@‎ فينكسر مسارُ البلاطة في تخطيط الموارد ذي الإصدار."
+  },
+  {
+    "id": "brand-tile-vscodium-name",
+    "guardFile": "tests/static/lint_checks/assets/branding/windows/VisualElementsManifest_xml.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.windows.VisualElementsManifest_xml",
+    "file": "assets/branding/windows/VisualElementsManifest.xml",
+    "old": "ShortDisplayName=\"محراب\"",
+    "new": "ShortDisplayName=\"VSCodium\"",
+    "expect": "اسمُ البلاطة",
+    "why": "بلاطةُ قائمة ابدأ كانت تكتب «VSCodium» تحت شعار محراب على رماديّ — أعلى ما رآه مستخدمُ ويندوز من بقايا الهويّة."
+  },
+  {
+    "id": "tst04-tile-dark-on-dark",
+    "guardFile": "tests/static/lint_checks/assets/branding/windows/VisualElementsManifest_xml.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.windows.VisualElementsManifest_xml",
+    "file": "assets/branding/windows/VisualElementsManifest.xml",
+    "old": "ForegroundText=\"light\"",
+    "new": "ForegroundText=\"dark\"",
+    "expect": "اسمُ محراب تحت البلاطة لا يُقرأ",
+    "why": "[L0-7] اسمٌ داكنٌ على أرضيّةٍ داكنة."
+  },
+  {
+    "id": "tst04-tile-name-hidden",
+    "guardFile": "tests/static/lint_checks/assets/branding/windows/VisualElementsManifest_xml.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.windows.VisualElementsManifest_xml",
+    "file": "assets/branding/windows/VisualElementsManifest.xml",
+    "old": "ShowNameOnSquare150x150Logo=\"on\"",
+    "new": "ShowNameOnSquare150x150Logo=\"off\"",
+    "expect": "ShowNameOnSquare150x150Logo ليس on",
+    "why": "[L0-7] لا يظهر اسمُ محراب تحت البلاطة."
+  },
+  {
+    "id": "tst04-tile-vscodium-grey",
+    "guardFile": "tests/static/lint_checks/assets/branding/windows/VisualElementsManifest_xml.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.windows.VisualElementsManifest_xml",
+    "file": "assets/branding/windows/VisualElementsManifest.xml",
+    "old": "BackgroundColor=\"#0D1F1C\"",
+    "new": "BackgroundColor=\"#2D2D30\"",
+    "expect": "أرضيّةُ البلاطة رماديُّ VSCodium",
+    "why": "[L0-7] أرضيّةُ البلاطة عادت رماديَّ VSCodium، وهي أكثرُ ما يُرى منها."
+  },
+  {
+    "id": "tst04-tile-70-unchecked",
+    "guardFile": "tests/static/lint_checks/assets/branding/windows/VisualElementsManifest_xml.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.windows.VisualElementsManifest_xml",
+    "file": "tests/static/lint_checks/assets/branding/windows/VisualElementsManifest_xml.py",
+    "old": "((\"Square150x150Logo\", \"code_150x150.png\"), (\"Square70x70Logo\", \"code_70x70.png\"))",
+    "new": "((\"Square150x150Logo\", \"code_150x150.png\"),)",
+    "expect": "_tile_errors لا يعضّ على «70×70 بلا مجلّد الإصدار»",
+    "why": "[L0-7] البلاطةُ الصغيرة بلا مجلّد الإصدار تمرّ، فتشير إلى ملفٍّ غيرِ موجود."
+  },
+  {
+    "id": "tst04-tile-foreground-presence-only",
+    "guardFile": "tests/static/lint_checks/assets/branding/windows/VisualElementsManifest_xml.py",
+    "guard": "python tests/static/lint_patchers.py --module assets.branding.windows.VisualElementsManifest_xml",
+    "file": "tests/static/lint_checks/assets/branding/windows/VisualElementsManifest_xml.py",
+    "old": "if v.getAttribute(\"ForegroundText\") not in (\"light\", \"dark\"):",
+    "new": "if not v.getAttribute(\"ForegroundText\"):",
+    "expect": "_tile_errors لا يعضّ على «ForegroundText مجهول»",
+    "why": "[L0-7] قيمةٌ مجهولةٌ لـForegroundText تمرّ، فيختار ويندوز لونَ الاسم."
+  }
+]
