@@ -280,6 +280,32 @@ def build_landing():
 
 
 
+TAR_OPT_RUN = "/opt/mihrab/bin/mihrab"
+
+
+def _tar_opt_install():
+    """أمرُ وضع الأرشيف المحمول في ‎/opt‎ بالمدير، باسم الملفّ **المنشور** كما في `_verify_snippet` [TAR-01].
+
+    يُفكّ في ‎/opt/mihrab.new‎ ثمّ يحلّ محلَّ ‎/opt/mihrab‎، فالأمرُ نفسُه للتثبيت الأوّل وللإصدار الأحدث،
+    ومحاولةٌ فشلت (أرشيفٌ في غير التنزيلات) لا تترك مجلّدًا يُفشل التالية: ‏`rm -rf` على المؤقّت أوّلًا.
+    و`&&` في آخر كلّ سطرٍ يجعل ما يُلصق أمرًا واحدًا يقف عند أوّل فشل، فلا يُشغَّل القديمُ بعد تحديثٍ فشل.
+    وأسطرٌ قصيرة لأنّ `pre` في الجدول يلتفّ على الضيّق (‏mihrab-docs.css): التفافٌ داخل اسم ملفٍّ أهونُ من
+    التفافٍ يقطع خيارًا. و`xdg-user-dir DOWNLOAD` يعطي مجلّدَ التنزيلات باسمه المحلّيّ («التنزيلات» على
+    سطح مكتبٍ عربيّ)، فلا يكتب القارئُ مسارًا ولا يخمّنه.
+    و`--no-same-owner` لأنّ الأرشيفاتِ المنشورةَ قبل [TAR-01] تحمل رقمَ حساب عدّاء البناء (‎1001‎): فكُّها
+    بالمدير بدونه يجعلها ملكًا لحسابٍ آخرَ على الجهاز. ‏(الاسمُ لـx64 وحده: لا أرشيفَ لينكس arm64 منشورًا.)
+    """
+    tar = next((a["file"] for a in RELEASES.get("assets", [])
+                if a.get("id") == "linux-x64-tar"), None) or "<اسم الملفّ>"
+    return html.escape("\n".join([
+        'cd "$(xdg-user-dir DOWNLOAD)" &&',
+        "sudo rm -rf /opt/mihrab.new && sudo mkdir /opt/mihrab.new &&",
+        "sudo tar --no-same-owner -C /opt/mihrab.new \\",
+        "  -xzf %s &&" % tar,
+        "sudo rm -rf /opt/mihrab && sudo mv /opt/mihrab.new /opt/mihrab",
+    ]))
+
+
 def _verify_snippet():
     """مقتطفُ التحقّق بأسماء الملفّات **المنشورة**، لا باسمٍ مُتخيَّل.
 
@@ -377,16 +403,19 @@ def _baked_dl_rows():
         kind = p["kind"] + (" · " + p["ext"] if p.get("ext") else "")
         sha = ('<br><span class="sha">SHA-256: %s</span>' % html.escape(a["sha256"])
                if a.get("sha256") else "")
+        # ‏`note`: سطرٌ يدلّ على خطوةٍ في «أوّل تشغيل» [TAR-01] — كما يرسمه site.js حرفًا بحرف.
+        note = ('<br><a class="dl-note" href="%s">%s</a>' % (html.escape(p["note_href"]), html.escape(p["note"]))
+                if p.get("note") and p.get("note_href") else "")
         # الرابطُ نسبيٌّ (‏`../dl/…`) حين تُخدَم الثنائيّاتُ مع الموقع، ومطلقٌ بـ`origin` حين تعيش
         # في مخزنٍ آخر (إصدارات GitHub) — كما يبنيه site.js (‏`assetUrl`) حرفًا بحرف، فالصفحةُ
         # بلا سكربتٍ وبه تُنزّل الملفَّ نفسَه.
         root = (RELEASES["origin"].rstrip("/") + "/") if RELEASES.get("origin") else "../"
         href = root + (RELEASES.get("base") or "dl/").lstrip("/") + a["file"]
         rows.append(
-            '<tr><td class="file"><b>%s</b><span class="kind">%s</span>%s</td>'
+            '<tr><td class="file"><b>%s</b><span class="kind">%s</span>%s%s</td>'
             '<td class="size">%s</td>'
             '<td class="get"><a class="btn-sm" href="%s" download>نزِّل</a></td></tr>'
-            % (html.escape(p["label"]), html.escape(kind), sha,
+            % (html.escape(p["label"]), html.escape(kind), note, sha,
                html.escape(_fmt_size(a.get("size"))), html.escape(href)))
 
     have = {a["id"] for a in assets}
@@ -496,9 +525,8 @@ def build_download():
           'زرَّ لها. افتح <b>الطرفيّة</b> — اضغط <b>⌘ + مسافة</b> واكتب '
           '<span dir="ltr">Terminal</span> — والصِق هذا السطرَ مرّةً واحدة:'
           # ‏`<pre>` لا `<code>` مجرّدًا: docs.js يضيف زرَّ «انسخ» إلى كلّ `<pre>`
-          # وحدَه. وهذا **الأمرُ الوحيد في الموقع كلِّه الذي نطلب من القارئ
-          # تنفيذَه**، وفيه اسمُ ملفٍّ عربيٌّ داخل مسارٍ لاتينيّ — أصعبُ ما
-          # يُنسَخ بالتحديد اليدويّ وأسهلُ ما يُخطئ فيه من يكتبه بيده.
+          # وحدَه. وهذا من أوامرَ قليلةٍ نطلب من القارئ تنفيذَها، وفيه اسمُ ملفٍّ عربيٌّ
+          # داخل مسارٍ لاتينيّ — أصعبُ ما يُنسَخ بالتحديد اليدويّ وأسهلُ ما يُخطئ فيه من يكتبه بيده.
           '<pre><code dir="ltr">xattr -dr com.apple.quarantine '
           '/Applications/محراب.app</code></pre>'
           '</td></tr>'
@@ -506,8 +534,31 @@ def build_download():
           'وعلى <code>Mihrab.exe</code> من النسخة المحمولة كذلك (الملفّاتُ المستخرَجة من '
           'أرشيفٍ منزَّل تحمل علامةَ الويب). اضغط '
           '<b>مزيدٌ من المعلومات</b> ثمّ <b>تشغيل على أيّ حال</b>.</td></tr>'
-          '<tr><th>لينكس</th><td>لا حاجز. وحزمتا <code>.deb</code> و'
-          '<code>.rpm</code> تُثبِّتان بمدير الحزم مباشرةً.</td></tr>'
+          # ‏[TAR-01] حاجزُ لينكس ليس التوقيع: أوبنتو 24.04 يمنع البرامجَ من العزل الذي يحمي به
+          # كروميوم نفسَه، وبديلُه `chrome-sandbox` لا يعمل إلّا ملكًا لـroot ببتّ setuid، وما يُفكّ بحسابٍ عاديٍّ
+          # لا يكون كذلك أبدًا (الانغلاقُ مقيسٌ في رحلة r01، وسقوطُ setuid بفكٍّ عاديٍّ في ubuntu:24.04).
+          # فلا يُحذف هذا الصفُّ مع القسم يومَ يعمل التوقيع. والأسهلُ أوّلًا كما في صفّ ماك: deb لا يحتاج
+          # طرفيّة. واسمُ `chrome-sandbox` في النصّ لأنّه ما في رسالة الخطأ، فيجد الصفَّ من يبحث به.
+          # والتشغيلُ بـ`bin/mihrab` لا بالثنائيّ: ذاك يفصل التطبيقَ عن الطرفيّة كما في حزمة deb، فإغلاقُها
+          # لا يغلقه. ورابطُ صفّ الأرشيف في الجدول (‏`note` في site.json) إلى `#first-run-linux`.
+          '<tr id="first-run-linux"><th>لينكس</th><td><b>الأسهل:</b> حزمةُ <code>.deb</code> على '
+          'أوبنتو ودبيان، وحزمةُ <code>.rpm</code> على فيدورا وRHEL. تُثبِّتان بمدير الحزم مباشرةً، '
+          'ولا تحتاجان شيئًا ممّا يلي.'
+          '<br><br>أمّا الأرشيفُ <code>tar.gz</code> فلا يفتح على <b>أوبنتو 24.04</b> وما بعده إن '
+          'فككتَه بحسابك العاديّ، وقد ترى رسالةً فيها <code dir="ltr">chrome-sandbox</code>. والأرشيفُ '
+          'سليم: النظامُ يمنع وسيلةَ الحماية التي يعتمد عليها محراب، وبديلُها ملفٌّ لا يعمل إلّا إذا '
+          'ملكه المدير (<span dir="ltr">root</span>). فيُفكّ بصلاحيّة المدير، بعد أن تتحقّق من بصمته: '
+          'هي في صفّه بالجدول أعلاه، وأمرُ التحقّق في «تحقّق ممّا نزّلت» أدناه، فضع فيه اسمَ الأرشيف بدلَ اسم المثال.'
+          '<br><br>الأمرُ أدناه يبحث عن الأرشيف في مجلّد <b>التنزيلات</b>، فإن نزّلتَه في غيره فانقله إليه أوّلًا. '
+          'وإن كان محرابٌ مفتوحًا فأغلقه. ثمّ افتح <b>الطرفيّة</b> (<b dir="ltr">Ctrl+Alt+T</b>)، والصِق '
+          'هذا (<b dir="ltr">Ctrl+Shift+V</b>، أو انقر باليمين ← <b>لصق</b>)، ثمّ اضغط <b>Enter</b> واكتب كلمةَ '
+          'مرور حسابك حين تُطلب (لا تظهر وأنت تكتبها، وهذا طبيعيّ):'
+          '<pre><code dir="ltr">' + _tar_opt_install() + '</code></pre>'
+          'ثمّ شغّله، الآنَ وكلّما أردته:'
+          '<pre><code dir="ltr">' + TAR_OPT_RUN + '</code></pre>'
+          'والأمرُ نفسُه للإصدار الأحدث: يضع الجديدَ مكانَ القديم، وإعداداتُك في '
+          '<code dir="ltr">~/.config/Mihrab</code> لا تُمسّ.'
+          '</td></tr>'
           '</tbody></table></div></section>'
 
         + '<section class="section dl-verify"><h2>تحقّق ممّا نزّلت</h2>'
@@ -544,8 +595,12 @@ def build_download():
           '<tr><th>لينكس</th><td>أزِله بمدير الحزم (<code dir="ltr">sudo apt remove mihrab</code> أو '
           '<code dir="ltr">sudo dnf remove mihrab</code>). والإعداداتُ في '
           '<code dir="ltr">~/.config/Mihrab</code>، والامتداداتُ في <code dir="ltr">~/.mihrab</code>.</td></tr>'
-          '<tr><th>النسخةُ المحمولة</th><td>حزمةُ <code>zip</code> لويندوز و<code>tar.gz</code> للينكس بلا '
-          'مزيل: احذف مجلّدَها. وإعداداتُها وامتداداتُها في المواضع نفسِها أعلاه.</td></tr>'
+          '<tr><th>النسخةُ المحمولة</th><td>حزمةُ <code>zip</code> لويندوز بلا مزيل: احذف مجلّدَها. وأرشيفُ '
+          # والأمرُ في `pre` لا `code` داخل الجملة: على الضيّق كان يتفرّق بين الأسطر بترتيبٍ يقلبه اتّجاهُ النصّ.
+          '<code>tar.gz</code> الذي وضعتَه في <code dir="ltr">/opt</code> يُحذف بالمدير:'
+          '<pre><code dir="ltr">sudo rm -r /opt/mihrab</code></pre>'
+          'وإعداداتُهما وامتداداتُهما في المواضع نفسِها أعلاه.'
+          '</td></tr>'
           '</tbody></table></div>'
           '<p><b>انتبه:</b> في مجلّد المستخدم أيضًا <code dir="ltr">.vscode-oss-shared</code> '
           '(<code dir="ltr">%USERPROFILE%\\.vscode-oss-shared</code> على ويندوز، و'

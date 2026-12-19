@@ -193,10 +193,38 @@ if [[ "$OS_NAME" == "windows" ]]; then
 fi
 
 # ══════════════════════════ لينكس ══════════════════════════
+# **مالكُ الأعضاء المديرُ رقمًا، وبلا عضوِ `./`** [TAR-01]. أوبنتو 24.04 يمنع عزلَ كروميوم بمساحات
+# أسماء المستخدم، فيلجأ إلى `chrome-sandbox` ولا يقبله إلّا ملكًا لـroot ببتّ setuid، وإلّا لم يفتح محرابٌ أصلًا.
+# وفكُّ الأرشيف بحسابٍ عاديٍّ لا يعطيه ذلك أبدًا، فالعلاجُ الموثَّق في صفحة التنزيل فكُّه بالمدير في ‎/opt‎.
+# وبلا هذه الخيارات حمل الأرشيفُ رقمَ حساب عدّاء البناء (‎1001‎)، فيصير ما يُفكّ بالمدير ملكًا لحسابٍ آخرَ
+# على جهاز المستخدم، ومنه `chrome-sandbox` ببتّ setuid: يعمل بصلاحيّة ذلك الحساب. وعضوُ `./` يغيّر مالكَ
+# المجلّد الذي يُفكّ فيه: فكٌّ بالمدير في المجلّد الشخصيّ كان يقفله على صاحبه. فالأعضاءُ ما في أعلى
+# المجلّد واحدًا واحدًا، و‎--sort=name‎ يرتّب ما تحتها كما يرتّب `sort` أعلاها، فأرشيفان من شجرةٍ واحدةٍ
+# متطابقان على أيّ نظام ملفّات. ومن يفكّه بحسابه ينال ملفّاتٍ له كما كان، ويُسقط tar بتَّ setuid.
+# وحزمتا deb وrpm تُبنيان من `$OUT` نفسِه لا من هذا الأرشيف، فلا يمسّهما شيءٌ هنا.
+# ‏‎$1‎ المجلّدُ، و‎$2‎ الأرشيف. دالّةً لا سطرًا في الفرع: `tests/static/test_linux_tar.py` يقتطعها ويقيس ما تُخرجه.
+# و‎-H‎ لأنّ `find` لا يتبع نقطةَ بدءٍ هي رابطٌ رمزيّ: مجلّدٌ مربوطٌ كان يعطي أرشيفًا فارغًا بخروجٍ سليم.
+pack_linux_tar() {
+  [[ -n "$(find -H "$1" -mindepth 1 -maxdepth 1 -print -quit)" ]] \
+    || { echo "❌ $1 فارغٌ أو غائب: لا أرشيفَ محمولًا منه [TAR-01]" >&2; return 1; }
+  find -H "$1" -mindepth 1 -maxdepth 1 -printf '%P\0' | LC_ALL=C sort -z \
+    | tar -C "$1" --owner=0 --group=0 --numeric-owner --sort=name --null -T - -czf "$2"
+}
+# وعلاجُ ‎/opt‎ كلُّه قائمٌ على أنّ الشجرةَ تحمل بتَّ setuid (‏gulp-electron يضعه، والمنبعُ يُسقطه في خطّ بنائه
+# بـ`chmod u-s`): فإن أسقطه أحدٌ يومًا لم يفتح محرابٌ من ‎/opt‎ ولم يحمرّ شيءٌ قبل الرحلة. والقراءةُ إلى متغيّرٍ
+# لا `| grep -q`: ‏grep يخرج عند أوّل تطابق فيموت tar بـSIGPIPE، و‎pipefail‎ يجعل النجاحَ فشلًا.
+verify_linux_tar() {
+  local line
+  line="$(tar -tvzf "$1" chrome-sandbox)" || return 1
+  [[ "$line" == "-rwsr-xr-x 0/0 "* ]] \
+    || { echo "❌ chrome-sandbox في $1 ليس root ببتّ setuid: ${line:-غائب} [TAR-01]" >&2; return 1; }
+}
+
 if [[ "$OS_NAME" == "linux" ]]; then
   if want "linux-$VSCODE_ARCH-tar"; then
     echo "▶ أرشيفٌ محمول …"
-    tar -C "$OUT" -czf "$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz" .
+    pack_linux_tar "$OUT" "$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz"
+    verify_linux_tar "$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz"
     echo "   ✅ $STEM-linux-$VSCODE_ARCH-tar.tar.gz"
   fi
 

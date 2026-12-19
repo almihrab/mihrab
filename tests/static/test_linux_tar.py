@@ -1,0 +1,302 @@
+# -*- coding: utf-8 -*-
+"""[TAR-01] أرشيفُ لينكس المحمول: مالكُ أعضائه المديرُ رقمًا، وبلا عضوِ `./`، وصفحةُ التنزيل تقول كيف يُوضع في ‎/opt‎.
+
+لماذا: أوبنتو 24.04 يمنع عزلَ كروميوم بمساحات أسماء المستخدم، فلا يفتح محرابٌ من الأرشيف إلّا و`chrome-sandbox`
+ملكٌ للمدير ببتّ setuid (رحلةُ r01 على 24.04 انغلقت عند أوّل تشغيل). والعلاجُ الموثَّق فكُّه بالمدير في ‎/opt‎، وهو
+لا يصحّ إلّا إذا حمل الأرشيفُ المديرَ مالكًا (وإلّا صارت الملفّاتُ ملكًا لحساب عدّاء البناء ‎1001‎ على جهاز
+المستخدم) وخلا من عضو `./` (وإلّا غيّر مالكَ المجلّد الذي يُفكّ فيه). والأرشيفُ لا يُبنى إلّا في تغليف لينكس بعد
+ساعةٍ من البناء، فيُقاس هنا بلا بناء:
+
+  ‏(١) البنية: الدالّتان معرَّفتان قبل فرع الأرشيف، والفرعُ يستدعيهما ولا أمرَ `tar` غيرَهما فيه.
+  ‏(٢) السلوك: الدالّتان تُقتطَعان وتُشغَّلان على شجرةٍ مصغّرة، ويُقرأ الأرشيفُ بـ`tarfile`:
+      - كلُّ عضوٍ ‎uid=gid=0‎ بلا اسمِ مالكٍ ولا مجموعة.
+      - لا عضوَ `.` ولا مكرَّر، والأعضاءُ كلُّها بترتيب البايتات في كلّ مجلّد (المخفيُّ والعربيُّ وذو المسافة).
+      - ‏`chrome-sandbox` ببتّ setuid كما في الشجرة، و`verify_linux_tar` يقبله (على غير ويندوز: ويندوز لا يحمل
+        البتّ)؛ ويرفض أرشيفًا بلا البتّ على كلّ نظام.
+      - مجلّدٌ مربوطٌ رمزيًّا يُؤرشَف كاملًا، ومجلّدٌ فارغٌ وأرشيفٌ لا يُكتب ⇐ خروجٌ بخطأ.
+  ‏(٣) الصفحة: الموقعُ يُبنى، وفي «أوّل تشغيل» صفُّ لينكس واحدٌ فيه أمرُ ‎/opt‎ باسم الأرشيف المنشور، ويُشغَّل
+      الأمرُ نفسُه (بلا sudo وفي مجلّدٍ مؤقّت): تثبيتٌ أوّل، وإصدارٌ أحدث يحلّ محلّه، وأرشيفٌ غائبٌ يفشل
+      ويُبقي القديم، ومحاولةٌ بعده تنجح. وصفُّ الأرشيف في الجدول يدلّ على الصفّ، وإزالةُ التثبيت تقول كيف يُحذف.
+
+    python tests/static/test_linux_tar.py
+"""
+import html as _html
+import json
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+
+for _s in (sys.stdout, sys.stderr):
+    _s.reconfigure(encoding="utf-8")
+
+ROOT = next((str(p) for p in pathlib.Path(os.path.abspath(__file__)).parents if (p / "upstream.json").is_file()), None) or sys.exit(f"upstream.json غير موجود فوق {__file__}")  # جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
+PKG = os.path.join(ROOT, "build", "package_assets.sh")
+SRC = open(PKG, encoding="utf-8").read()
+
+ran = bad = 0
+
+
+def report(ok, label, detail=""):
+    global ran, bad
+    ran += 1
+    if not ok:
+        bad += 1
+    print(("  ✅ " if ok else "  ❌ ") + label + ("" if ok or not detail else " — " + str(detail)))
+
+
+print("── (١) البنية")
+branch = re.search(r'^  if want "linux-\$VSCODE_ARCH-tar"; then\n(.*?)^  fi\n', SRC, re.M | re.S)
+report(bool(branch), "فرعُ الأرشيف المحمول حاضر")
+body = [l.strip() for l in (branch.group(1) if branch else "").splitlines()
+        if l.strip() and not l.strip().startswith("#")]
+TAR = '"$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz"'
+report([l for l in body if l.startswith(("pack_linux_tar ", "verify_linux_tar "))]
+       == ['pack_linux_tar "$OUT" ' + TAR, "verify_linux_tar " + TAR],
+       "الفرعُ يستدعي pack_linux_tar على $OUT ثمّ verify_linux_tar على الأرشيف نفسِه", body)
+report(not [l for l in body if re.match(r"(\S+=\S+\s+)*tar\s", l)], "ولا أمرَ tar آخرَ في الفرع", body)
+fns = {}
+for name in ("pack_linux_tar", "verify_linux_tar"):
+    m = re.search(r'^%s\(\) \{\n.*?^\}\n' % name, SRC, re.M | re.S)
+    report(bool(m), name + " تُقتطَع من السكربت")
+    if m:
+        fns[name] = m
+        # ‏`bash -n` يقبل دالّةً معرَّفةً بعد استدعائها، والاقتطاعُ هنا لا يرى موضعها: فلا يظهر الخطأ إلّا في
+        # تغليف الإصدار بعد ساعةٍ «command not found».
+        report(bool(branch) and m.start() < branch.start(), name + " معرَّفةٌ قبل فرع الأرشيف")
+pack_src = fns["pack_linux_tar"].group(0) if "pack_linux_tar" in fns else ""
+# ‏بنيةً لا سلوكًا وحدَه: ‏tar في Git Bash لا يجد اسمًا للرقم 0 فيترك الاسمَ فارغًا بلا ‎--numeric-owner‎ أيضًا،
+# وكلا نظامَي الاختبار يرتّب بالبايتات بلا ‎LC_ALL=C‎ (لغةُ العدّاء تُرتّب بغيرها). فالقياسُ في (٢) لا يرى الاثنين.
+code = "\n".join(l.split(" #")[0] for l in pack_src.splitlines() if not l.lstrip().startswith("#"))
+report("--owner=0 --group=0 --numeric-owner" in code, "الدالّةُ تُخزِّن المالكَ رقمًا: ‎--owner=0 --group=0 --numeric-owner‎")
+report("| LC_ALL=C sort -z" in code, "وترتّب أعلى الشجرة بالبايتات أيًّا كانت لغةُ العدّاء: ‎LC_ALL=C sort -z‎")
+
+
+def _git_bash():
+    """bash من Git على ويندوز، لا `System32\\bash.exe` (‏WSL) الذي يسبقه في PATH حين يُشغَّل Python من cmd."""
+    if os.name != "nt":
+        return shutil.which("bash")
+    # ‏git.exe في ‎<Git>\cmd‎ و‎<Git>\mingw64\bin‎، وbash في ‎<Git>\bin‎: يُطلب من كلّ أبٍ لا بعدّ المستويات.
+    git = shutil.which("git")
+    for base in (pathlib.Path(git).parents if git else []):
+        if (base / "bin" / "bash.exe").is_file():
+            return str(base / "bin" / "bash.exe")
+    b = shutil.which("bash")
+    return None if not b or "system32" in b.lower() else b
+
+
+print("── (٢) السلوك")
+BASH = _git_bash()
+setuid_measured = False
+if len(fns) == 2 and BASH:
+    tmp = tempfile.mkdtemp(prefix="tar01-")
+    try:
+        tree = os.path.join(tmp, "VSCode-linux-x64")
+        # ‏`LICENSES.chromium.html` من الشجرة الحقيقيّة: ترتيبُ البايتات يضعه قبل `bin`، وNTFS (بلا حالة أحرف) بعد
+        # ‏`chrome-sandbox`، وext4 بترتيب البصمة. و`resources/app/` فيه ‎Q a b zz‎ للترتيب تحت الأعلى (‏--sort=name).
+        names = ["mihrab", "chrome-sandbox", "bin", "resources", ".hidden", "مجلّد عربيّ", "LICENSES.chromium.html"]
+        for d in ("bin", "resources/app", "مجلّد عربيّ"):
+            os.makedirs(os.path.join(tree, d))
+        for f in ("mihrab", "chrome-sandbox", "bin/mihrab", "resources/app/zz", "resources/app/a",
+                  "resources/app/Q", "resources/app/b", ".hidden", "مجلّد عربيّ/ملفّ", "LICENSES.chromium.html"):
+            with open(os.path.join(tree, f), "w", encoding="utf-8") as h:
+                h.write(f)
+        os.chmod(os.path.join(tree, "chrome-sandbox"), 0o4755)
+
+        # مساراتٌ نسبيّةٌ من `tmp`: ‏tar في Git Bash يقرأ `D:/…` في ‎-f‎ مضيفًا بعيدًا (‏`host:path`).
+        def sh(call, *args):
+            return subprocess.run([BASH, "-c", "set -euo pipefail\n" + pack_src + fns["verify_linux_tar"].group(0)
+                                   + call + ' "$@"\n', "t", *args],
+                                  cwd=tmp, capture_output=True, text=True, encoding="utf-8", errors="replace")
+
+        def members_of(rel):
+            try:
+                with tarfile.open(os.path.join(tmp, rel), "r:gz") as t:
+                    return t.getmembers()
+            except (OSError, tarfile.TarError) as e:
+                report(False, "الأرشيفُ مقروءٌ بـgzip: " + rel, e)
+                return []
+
+        r = sh("pack_linux_tar", "VSCode-linux-x64", "a.tar.gz")
+        report(r.returncode == 0, "الدالّةُ تكتب الأرشيف", (r.stderr or "").strip()[-300:])
+        members = members_of("a.tar.gz") if r.returncode == 0 else []
+        owners = sorted({(m.uid, m.gid, m.uname, m.gname) for m in members})
+        report(members and owners == [(0, 0, "", "")],
+               "كلُّ عضوٍ مالكُه ومجموعتُه 0 بلا اسم (‎--owner=0 --group=0 --numeric-owner‎)", owners)
+        dotted = [m.name for m in members if m.name in (".", "./") or m.name.startswith("./")]
+        report(members and not dotted, "لا عضوَ `.` ولا اسمَ يبدأ بـ`./`: المجلّدُ الذي يُفكّ فيه لا يتغيّر مالكُه", dotted)
+        seen = [m.name for m in members]
+        report(members and len(seen) == len(set(seen)), "لا عضوَ مكرَّر: أعلى الشجرة وحده يُسرد وtar ينزل فيه",
+               sorted({n for n in seen if seen.count(n) > 1})[:5])
+        top = []
+        for n in seen:
+            if n.split("/")[0] not in top:
+                top.append(n.split("/")[0])
+        want = sorted(names, key=lambda n: n.encode("utf-8"))
+        report(top == want, "أعلى الأرشيف هو أعلى الشجرة كلُّه بترتيب البايتات (المخفيُّ والعربيُّ وذو المسافة)",
+               f"{top} ≠ {want}")
+        inner = [n.rsplit("/", 1)[1] for n in seen if n.startswith("resources/app/")]
+        report(inner == ["Q", "a", "b", "zz"], "وما تحت الأعلى بترتيب البايتات أيضًا (‎--sort=name‎)", inner)
+        sandbox = next((m for m in members if m.name == "chrome-sandbox"), None)
+        # ‏setuid على غير ويندوز، و‎ran‎ يزيد بفحصين فلا يختفي القياسُ بصمت إن انقلب الشرط.
+        if os.name != "nt":
+            setuid_measured = True
+            report(sandbox is not None and (sandbox.mode & 0o7777) == 0o4755, "chrome-sandbox ببتّ setuid كما في الشجرة",
+                   oct(sandbox.mode) if sandbox else "غائب")
+            r = sh("verify_linux_tar", "a.tar.gz")
+            report(r.returncode == 0, "verify_linux_tar يقبل الأرشيف", r.stderr.strip()[-200:])
+            # ‏ونصفُ المالك: بتُّ setuid على عضوٍ يملكه غيرُ root يُرفض (ويندوز يرفضه للبتّ قبل المالك، فهنا وحدَه).
+            subprocess.run([BASH, "-c", "tar -C VSCode-linux-x64 --owner=1001 --group=1001 --numeric-owner "
+                            "-czf f.tar.gz chrome-sandbox"], cwd=tmp, check=True)
+            r = sh("verify_linux_tar", "f.tar.gz")
+            report(r.returncode != 0 and "ليس root ببتّ setuid" in r.stderr,
+                   "verify_linux_tar يرفض chrome-sandbox ببتّ setuid يملكه غيرُ root", r.stderr.strip()[-200:])
+        else:
+            print("  ⏭  بتُّ setuid وقبولُ verify_linux_tar يُقاسان على لينكس (CI): ويندوز لا يحمل البتّ")
+        os.chmod(os.path.join(tree, "chrome-sandbox"), 0o755)
+        r = sh("pack_linux_tar", "VSCode-linux-x64", "b.tar.gz")
+        r2 = sh("verify_linux_tar", "b.tar.gz") if r.returncode == 0 else r
+        report(r.returncode == 0 and r2.returncode != 0 and "ليس root ببتّ setuid" in r2.stderr,
+               "verify_linux_tar يرفض chrome-sandbox بلا بتّ setuid", (r.stderr + r2.stderr).strip()[-200:])
+        link = os.path.join(tmp, "link")
+        try:
+            os.symlink(tree, link, target_is_directory=True)
+        except OSError:
+            link = None
+        if link:
+            r = sh("pack_linux_tar", "link", "c.tar.gz")
+            got = [m.name for m in members_of("c.tar.gz")] if r.returncode == 0 else []
+            report(sorted(got) == sorted(seen), "مجلّدٌ مربوطٌ رمزيًّا يُؤرشَف كاملًا لا فارغًا (‎find -H‎)",
+                   f"{len(got)} من {len(seen)}")
+        else:
+            print("  ⏭  لا رابطَ رمزيًّا هنا (ويندوز بلا وضع المطوّر): المجلّدُ المربوط يُقاس على لينكس")
+        os.makedirs(os.path.join(tmp, "empty"))
+        r = sh("pack_linux_tar", "empty", "d.tar.gz")
+        report(r.returncode != 0 and "فارغٌ أو غائب" in r.stderr, "مجلّدٌ فارغ ⇐ خروجٌ بخطأ مسمّى", r.stderr.strip()[-200:])
+        r = sh("pack_linux_tar", "VSCode-linux-x64", "لا-مجلّد/e.tar.gz")
+        report(r.returncode != 0 and "e.tar.gz" in r.stderr, "أرشيفٌ لا يُكتب ⇐ خروجٌ بخطأ يسمّيه",
+               (r.returncode, r.stderr.strip()[-200:]))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+else:
+    report(False, "bash (لا WSL) حاضرٌ والدالّتان مقتطَعتان: السلوكُ لا يُقاس بدونهما", BASH)
+# ‏شرطُ التخطّي إن انقلب سكت القياسُ على لينكس نفسِه (يقلّ عددُ الخضراء بفحصين): فيُشترط هنا أنّه جرى.
+report(not sys.platform.startswith("linux") or setuid_measured, "على لينكس قِيس بتُّ setuid فعلًا لا تُخطّي")
+
+print("── (٣) الصفحة")
+rel = json.load(open(os.path.join(ROOT, "site", "data", "releases.json"), encoding="utf-8"))
+tar_file = next((a["file"] for a in rel.get("assets", []) if a.get("id") == "linux-x64-tar"), None)
+report(bool(tar_file), "الإصدارُ المنشور فيه أرشيفُ linux-x64-tar", tar_file)
+app = json.load(open(os.path.join(ROOT, "product-overrides", "product.json"), encoding="utf-8"))["applicationName"]
+with tempfile.TemporaryDirectory() as out:
+    env = dict(os.environ, MIHRAB_SITE_OUT=out, PYTHONIOENCODING="utf-8")
+    r = subprocess.run([sys.executable, "-B", os.path.join(ROOT, "site", "build.py")], cwd=ROOT, env=env,
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    report(r.returncode == 0, "الموقعُ يُبنى", (r.stdout + r.stderr).strip()[-300:])
+    page = os.path.join(out, "download", "index.html")
+    text = open(page, encoding="utf-8").read() if os.path.isfile(page) else ""
+    # ‏site.js يمسح الجدولَ ويعيد رسمه من المانيفست عند فتح الصفحة، فما يراه الزائرُ ما يرسمه هو: يُشغَّل
+    # المنشورُ نفسُه في صندوق `tests/docs/dl_sandbox.js` (وكيلُ مستخدمٍ لكلّ نظام) وتُجمع روابطُ `dl-note`.
+    node = shutil.which("node")
+    sb = {}
+    if node and text:
+        r = subprocess.run([node, os.path.join(ROOT, "tests", "docs", "dl_sandbox.js"),
+                            os.path.join(out, "assets", "site.js"), page, os.path.join(out, "dl", "releases.json")],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
+        try:
+            sb = json.loads(r.stdout)
+        except ValueError:
+            sb = {"errors": [(r.stdout + r.stderr)[-300:]]}
+first = re.search(r'<section class="section dl-first-run">(.*?)</section>', text, re.S)
+rows = re.findall(r'<tr(?: id="([^"]*)")?><th>لينكس</th><td>(.*?)</td></tr>', first.group(1) if first else "", re.S)
+report(len(rows) == 1 and rows[0][0] == "first-run-linux",
+       "في «أوّل تشغيل» صفُّ لينكس واحدٌ معرَّفُه first-run-linux", [r[0] for r in rows])
+cell = _html.unescape(rows[0][1]) if rows else ""
+pres = re.findall(r'<pre><code dir="ltr">(.*?)</code></pre>', cell, re.S)
+install = ("cd \"$(xdg-user-dir DOWNLOAD)\" &&\n"
+           "sudo rm -rf /opt/mihrab.new && sudo mkdir /opt/mihrab.new &&\n"
+           "sudo tar --no-same-owner -C /opt/mihrab.new \\\n"
+           f"  -xzf {tar_file} &&\n"
+           "sudo rm -rf /opt/mihrab && sudo mv /opt/mihrab.new /opt/mihrab")
+report(pres[:1] == [install],
+       "أمرُ الوضع في ‎/opt‎ باسم الأرشيف المنشور: مؤقّتٌ يُنظَّف ثمّ يحلّ محلّ القديم، و‎--no-same-owner‎ للأرشيفات القديمة",
+       pres[:1])
+report(pres[1:] == [f"/opt/mihrab/bin/{app}"], f"وأمرُ التشغيل /opt/mihrab/bin/{app} (‏applicationName)", pres[1:])
+report(text.count("sudo mkdir /opt/mihrab.new") == 1, "والأمرُ في الصفحة مرّةً واحدة")
+report("24.04" in cell and ".deb" in cell and ".rpm" in cell and "chrome-sandbox" in cell and "لا حاجز" not in cell,
+       "ويسمّي أوبنتو 24.04 وchrome-sandbox ويقدّم deb وrpm، ولا يقول «لا حاجز»", cell[:200])
+dl_row = re.search(r'<tr><td class="file"><b>لينكس x64</b>.*?</tr>', text, re.S)
+site_json = json.load(open(os.path.join(ROOT, "site", "data", "site.json"), encoding="utf-8"))
+note = next((p.get("note") for p in site_json["platforms"] if p["id"] == "linux-x64-tar"), None)
+report(bool(dl_row) and f'<a class="dl-note" href="#first-run-linux">{_html.escape(note or "")}</a>' in dl_row.group(0)
+       and text.count('class="dl-note"') == 1,
+       "صفُّ الأرشيف وحدَه في الجدول المخبوز يدلّ على #first-run-linux", dl_row.group(0)[:200] if dl_row else "غائب")
+report(sb.get("runs") == 3 and not sb.get("errors") and sb.get("notes") == [
+           {"label": "لينكس x64", "href": "#first-run-linux", "text": note}],
+       "وsite.js يرسم الدلالةَ نفسَها على صفّ الأرشيف وحدَه حين يعيد رسم الجدول", sb or "node غائب")
+gone = re.search(r'<section class="section dl-uninstall">(.*?)</section>', text, re.S)
+report(bool(gone) and '<pre><code dir="ltr">sudo rm -r /opt/mihrab</code></pre>' in gone.group(1), "وإزالةُ التثبيت تقول كيف يُحذف ما في ‎/opt‎ بالمدير")
+
+# ‏الأمرُ **الذي في الصفحة** يُشغَّل، طابق المنتظَرَ أم لا (فيُرى ما يفعله الخطأ لا نصُّه وحده): ‏sudo محذوف،
+# و‎/opt‎ مجلّدٌ مؤقّت، والتنزيلاتُ مجلّدٌ آخر.
+if BASH and pres and len(fns) == 2:
+    tmp = tempfile.mkdtemp(prefix="tar01-opt-")
+    try:
+        posix = pathlib.Path(tmp).as_posix()
+        script = (pres[0].replace("sudo ", "").replace("/opt/", posix + "/opt/")
+                  .replace('"$(xdg-user-dir DOWNLOAD)"', '"' + posix + '/dl"'))
+        # ‏ولا يُشغَّل إلّا ما مساراتُه كلُّها تحت المجلّد المؤقّت: نصُّ الصفحة يتغيّر (وطفراتُها تُزرع فيه)، وزلّةُ
+        # حرفٍ (‎/opt /mihrab.new‎) كانت تحذف ‎/opt‎ على الجهاز الذي يشغّل الاختبار (قِيس في حاوية: حُذف ما يملكه).
+        rest = re.sub(re.escape(posix) + r"/(?:opt/mihrab(?:\.new)?|dl)(?![\w./-])", "", script)
+        # و`sudo`/`pkexec` باقيان بغير «sudo » يرفعان الأمرَ، و`cd` بلا مجلّدٍ ينقله إلى المجلّد الشخصيّ.
+        unsafe = sorted(set(re.findall(r"[/~$`]|\.\.|\bsudo\b|\bpkexec\b|\bcd\s*(?:&&|;|$)", rest, re.M)))
+        report(not unsafe, "أمرُ الصفحة لا يلمس إلّا ‎/opt/mihrab‎ و‎/opt/mihrab.new‎ والتنزيلات", (unsafe, script))
+        os.makedirs(os.path.join(tmp, "opt"))
+        os.makedirs(os.path.join(tmp, "dl"))
+
+        def put(version):
+            tree = os.path.join(tmp, "tree")
+            shutil.rmtree(tree, ignore_errors=True)
+            os.makedirs(os.path.join(tree, "bin"))
+            with open(os.path.join(tree, "bin", app), "w", encoding="utf-8") as h:
+                h.write(version)
+            subprocess.run([BASH, "-c", pack_src + 'pack_linux_tar tree "dl/$1"\n', "t", tar_file], cwd=tmp, check=True)
+
+        # و‎HOME‎ مجلّدٌ مؤقّتٌ أيضًا: ما يفلت من الحاجز إلى المجلّد الشخصيّ (‏`cd` وحده، ‏`~`) يبقى هنا.
+        os.makedirs(os.path.join(tmp, "home"))
+        home_env = dict(os.environ, HOME=os.path.join(tmp, "home"), XDG_CONFIG_HOME=os.path.join(tmp, "home", ".config"))
+
+        def install_now():
+            return subprocess.run([BASH, "-c", script], cwd=tmp, env=home_env, capture_output=True, text=True,
+                                  encoding="utf-8", errors="replace")
+
+        def installed():
+            p = os.path.join(tmp, "opt", "mihrab", "bin", app)
+            return open(p, encoding="utf-8").read() if os.path.isfile(p) else None
+
+        if not unsafe:
+            put("v1")
+            r = install_now()
+            report(r.returncode == 0 and installed() == "v1", "التثبيتُ الأوّل يضع الأرشيفَ في ‎/opt/mihrab‎", r.stderr[-200:])
+            put("v2")
+            r = install_now()
+            report(r.returncode == 0 and installed() == "v2" and os.listdir(os.path.join(tmp, "opt")) == ["mihrab"],
+                   "والإصدارُ الأحدث يحلّ محلّ القديم بلا بقايا", (r.stderr[-200:], os.listdir(os.path.join(tmp, "opt"))))
+            os.remove(os.path.join(tmp, "dl", tar_file))
+            r = install_now()
+            report(r.returncode != 0 and installed() == "v2", "وأرشيفٌ غائبٌ يفشل ويُبقي المثبَّتَ كما هو", r.returncode)
+            put("v3")
+            r = install_now()
+            report(r.returncode == 0 and installed() == "v3", "ومحاولةٌ بعد الفشل تنجح: لا مجلّدَ مؤقّتٌ يعترضها",
+                   r.stderr[-200:])
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+else:
+    report(False, "أمرُ الصفحة يُشغَّل: يلزمه bash وأمرٌ في الصفحة")
+
+print(f"\n{ran - bad}/{ran}")
+sys.exit(1 if bad else 0)

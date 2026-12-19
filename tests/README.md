@@ -49,6 +49,7 @@ tests/
 │   │                    · test_cloudflare_job (وظيفةُ النشر في docs-pages.yml) · test_app_deploy (نشرُ المحرِّر)
 │   │                    · test_probe_live (مجسُّ الحيّ على مضيفٍ مزيَّف)
 │   │                    · test_release_windows (سيرُ توقيع ويندوز وبروفتُه، وbundle/check_signed.py وverify_signed.sh)
+│   │                    · test_linux_tar (أرشيفُ لينكس المحمول في package_assets.sh، وأمرُ فكّه في صفحة التنزيل)
 │   ├── site/          ← docs/ (‏check_drift: ‏--offline هنا، ووضعُ الشبكة من فئة live/)
 │   ├── brand/         ← brand/ (‏check_icons يتخطّى معلنًا بلا Pillow أو الخطّ المسجَّل)
 │   └── legibility/    ← dx/arabic_legibility.py + ‎*.measured.json

@@ -1,0 +1,302 @@
+[
+  {
+    "id": "tar01-branch-raw-tar",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "    pack_linux_tar \"$OUT\" \"$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz\"\n",
+    "new": "    tar -C \"$OUT\" -czf \"$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz\" .\n",
+    "expect": "الفرعُ يستدعي pack_linux_tar",
+    "why": "[TAR-01] الفرعُ يعود إلى أمر tar القديم فيتجاوز الدالّةَ المقيسة."
+  },
+  {
+    "id": "tar01-defined-after",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "pack_linux_tar() {\n",
+    "new": "pack_linux_tar_unused() {\n",
+    "expect": "pack_linux_tar تُقتطَع",
+    "why": "[TAR-01] الدالّةُ تُعاد تسميتُها أو تُنقل: الفرعُ يستدعي ما لا وجود له، ويظهر بعد ساعةٍ «command not found»."
+  },
+  {
+    "id": "tar01-dot-member",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "  find -H \"$1\" -mindepth 1 -maxdepth 1 -printf '%P\\0' | LC_ALL=C",
+    "new": "  printf '.\\0' | LC_ALL=C",
+    "expect": "لا عضوَ `.`",
+    "why": "[TAR-01] عضوُ `./` يعود: فكٌّ بالمدير في المجلّد الشخصيّ يغيّر مالكَه ويقفله على صاحبه."
+  },
+  {
+    "id": "tar01-empty-ok",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "  [[ -n \"$(find -H \"$1\" -mindepth 1 -maxdepth 1 -print -quit)\" ]] \\\n    ||",
+    "new": "  true \\\n    ||",
+    "expect": "فارغ ⇐ خروجٌ بخطأ مسمّى",
+    "why": "[TAR-01] مجلّدٌ فارغٌ يعطي أرشيفًا فارغًا بخروجٍ سليم."
+  },
+  {
+    "id": "tar01-error-swallowed",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "--null -T - -czf \"$2\"\n}",
+    "new": "--null -T - -czf \"$2\" || true\n}",
+    "expect": "أرشيفٌ لا يُكتب ⇐ خروجٌ بخطأ",
+    "why": "[TAR-01] أرشيفٌ لم يُكتب لا يُسقط التغليف: الإصدارُ يُنشر بلا أرشيفٍ أو بنصفه."
+  },
+  {
+    "id": "tar01-maxdepth",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "-mindepth 1 -maxdepth 1 -printf",
+    "new": "-mindepth 1 -maxdepth 2 -printf",
+    "expect": "لا عضوَ مكرَّر",
+    "why": "[TAR-01] أعضاءٌ مكرّرة: المجلّدُ وما تحته معًا."
+  },
+  {
+    "id": "tar01-no-H",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "  find -H \"$1\" -mindepth 1 -maxdepth 1 -printf",
+    "new": "  find \"$1\" -mindepth 1 -maxdepth 1 -printf",
+    "expect": "يُؤرشَف كاملًا لا فارغًا",
+    "why": "[TAR-01] مجلّدٌ مربوطٌ رمزيًّا يعطي أرشيفًا فارغًا بخروجٍ سليم: إصدارٌ يُنشر بلا محراب."
+  },
+  {
+    "id": "tar01-no-numeric",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "--group=0 --numeric-owner --sort=name",
+    "new": "--group=0 --sort=name",
+    "expect": "تُخزِّن المالكَ رقمًا",
+    "why": "[TAR-01] اسمُ المالك يُخزَّن فيُترجَم على جهاز المستخدم باسمه لا برقمه."
+  },
+  {
+    "id": "tar01-no-owner",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "tar -C \"$1\" --owner=0 --group=0",
+    "new": "tar -C \"$1\" --group=0",
+    "expect": "كلُّ عضوٍ مالكُه ومجموعتُه 0",
+    "why": "[TAR-01] الأرشيفُ يحمل رقمَ حساب عدّاء البناء: فكُّه بالمدير يجعله ملكًا لحسابٍ آخرَ على الجهاز."
+  },
+  {
+    "id": "tar01-no-sort",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": " | LC_ALL=C sort -z \\\n    | tar",
+    "new": " \\\n    | tar",
+    "expect": "بترتيب البايتات (المخفيُّ",
+    "why": "[TAR-01] ترتيبُ أعلى الأرشيف يتبع نظامَ ملفّات العدّاء: أرشيفان من شجرةٍ واحدةٍ يختلفان."
+  },
+  {
+    "id": "tar01-no-sort-name",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "--numeric-owner --sort=name --null",
+    "new": "--numeric-owner --null",
+    "expect": "وما تحت الأعلى بترتيب البايتات",
+    "why": "[TAR-01] ما تحت الأعلى بترتيب نظام ملفّات العدّاء: الأرشيفُ غيرُ ثابت."
+  },
+  {
+    "id": "tar01-sort-locale",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "| LC_ALL=C sort -z",
+    "new": "| sort -z",
+    "expect": "بالبايتات أيًّا كانت لغةُ العدّاء",
+    "why": "[TAR-01] الترتيبُ بلغة العدّاء: عدّاءٌ بلغةٍ أخرى يرتّب الأعلى بغير البايتات."
+  },
+  {
+    "id": "tar01-verify-any",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "  [[ \"$line\" == \"-rwsr-xr-x 0/0 \"* ]] \\",
+    "new": "  [[ -n \"$line\" ]] \\",
+    "expect": "يرفض chrome-sandbox بلا بتّ setuid",
+    "why": "[TAR-01] شجرةٌ أُسقط منها بتُّ setuid تُشحن: لا يفتح محرابٌ من ‎/opt‎ ولا يحمرّ شيء."
+  },
+  {
+    "id": "tar01-verify-dropped",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "    verify_linux_tar \"$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz\"\n",
+    "new": "",
+    "expect": "ثمّ verify_linux_tar",
+    "why": "[TAR-01] الفحصُ معرَّفٌ ولا يُنادى: البتُّ الساقطُ لا يُرى."
+  },
+  {
+    "id": "tar01-js-no-note",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "site/assets/site.js",
+    "old": "\t\t\tif (p.note && p.note_href) {",
+    "new": "\t\t\tif (false) {",
+    "expect": "وsite.js يرسم الدلالةَ",
+    "why": "[TAR-01] الجدولُ المعادُ رسمُه من المانيفست الحيّ يُسقط الدلالة: تختفي بعد ثانيةٍ من فتح الصفحة."
+  },
+  {
+    "id": "tar01-js-note-href",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "site/assets/site.js",
+    "old": "\t\t\t\tnote.href = p.note_href;",
+    "new": "\t\t\t\tnote.href = p.note;",
+    "expect": "يرسم الدلالةَ نفسَها",
+    "why": "[TAR-01] الرابطُ المعادُ رسمُه لا يصل إلى الخطوة: يراه الزائرُ ولا يأخذه إلى شيء."
+  },
+  {
+    "id": "tar01-js-note-unattached",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "site/assets/site.js",
+    "old": "\t\t\t\ttd1.appendChild(note);\n",
+    "new": "",
+    "expect": "يرسم الدلالةَ نفسَها",
+    "why": "[TAR-01] الرابطُ يُصنع ولا يُلحق بالصفّ: يختفي بعد إعادة الرسم."
+  },
+  {
+    "id": "tar01-note-on-rpm",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "site/data/site.json",
+    "old": "      \"label\": \"فيدورا / RHEL\",\n",
+    "new": "      \"label\": \"فيدورا / RHEL\",\n      \"note\": \"x\",\n      \"note_href\": \"#first-run-linux\",\n",
+    "expect": "وحدَه",
+    "why": "[TAR-01] الدلالةُ على صفٍّ غيرِ الأرشيف: من نزّل rpm يُرسَل إلى خطوةٍ لا تخصّه."
+  },
+  {
+    "id": "tar01-page-no-note",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "site/data/site.json",
+    "old": "      \"note_href\": \"#first-run-linux\"\n",
+    "new": "      \"note_href\": \"#first-run\"\n",
+    "expect": "يدلّ على #first-run-linux",
+    "why": "[TAR-01] الدلالةُ تشير إلى ما لا وجود له: من نزّل الأرشيفَ لا يصل إلى الخطوة."
+  },
+  {
+    "id": "tar01-page-cd-home",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "site/sitegen/pages.py",
+    "old": "'cd \"$(xdg-user-dir DOWNLOAD)\" &&',",
+    "new": "'cd &&',",
+    "expect": "لا يلمس إلّا",
+    "why": "[TAR-01] ‏`cd` بلا مجلّد ينقل الأمرَ إلى المجلّد الشخصيّ: ما بعده يعمل هناك على جهاز القارئ، وفي الاختبار على جهاز من يشغّله."
+  },
+  {
+    "id": "tar01-page-no-clean",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "site/sitegen/pages.py",
+    "old": "\"sudo rm -rf /opt/mihrab.new && sudo mkdir /opt/mihrab.new &&\",",
+    "new": "\"sudo mkdir /opt/mihrab.new &&\",",
+    "expect": "ومحاولةٌ بعد الفشل تنجح",
+    "why": "[TAR-01] محاولةٌ فشلت تترك المجلّدَ المؤقّت فتفشل كلُّ محاولةٍ بعدها."
+  },
+  {
+    "id": "tar01-page-old-row",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "site/sitegen/pages.py",
+    "old": "'<br><br>أمّا الأرشيفُ <code>tar.gz</code> فلا يفتح على <b>أوبنتو 24.04</b> وما بعده إن '",
+    "new": "'<br><br>لا حاجز. الأرشيفُ <code>tar.gz</code> فلا يفتح على وما بعده إن '",
+    "expect": "ويسمّي أوبنتو 24.04",
+    "why": "[TAR-01] الصفُّ يعود يقول «لا حاجز» ولا يسمّي النظامَ الذي لا يفتح عليه محراب."
+  },
+  {
+    "id": "tar01-page-run-binary",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "site/sitegen/pages.py",
+    "old": "TAR_OPT_RUN = \"/opt/mihrab/bin/mihrab\"",
+    "new": "TAR_OPT_RUN = \"/opt/mihrab/mihrab\"",
+    "expect": "وأمرُ التشغيل",
+    "why": "[TAR-01] التشغيلُ بالثنائيّ يربط محرابًا بالطرفيّة: إغلاقُها يغلقه."
+  },
+  {
+    "id": "tar01-page-same-owner",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "site/sitegen/pages.py",
+    "old": "\"sudo tar --no-same-owner -C /opt/mihrab.new \\\\\",",
+    "new": "\"sudo tar -C /opt/mihrab.new \\\\\",",
+    "expect": "أمرُ الوضع في ‎/opt‎",
+    "why": "[TAR-01] الأرشيفاتُ المنشورة قبل TAR-01 تُفكّ ملكًا لحساب عدّاء البناء."
+  },
+  {
+    "id": "tar01-page-second-row",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "site/sitegen/pages.py",
+    "old": "          '<tr id=\"first-run-linux\"><th>لينكس</th>",
+    "new": "          '<tr><th>لينكس</th><td>لا حاجز.</td></tr>'\n          '<tr id=\"first-run-linux\"><th>لينكس</th>",
+    "expect": "صفُّ لينكس واحدٌ",
+    "why": "[TAR-01] صفٌّ قديمٌ يبقى بجانب الجديد بعد دمجٍ سيّئ: الصفحةُ تقول الشيءَ ونقيضَه."
+  },
+  {
+    "id": "tar01-page-semicolon",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "site/sitegen/pages.py",
+    "old": "\"  -xzf %s &&\" % tar,",
+    "new": "\"  -xzf %s;\" % tar,",
+    "expect": "أرشيفٌ غائبٌ يفشل ويُبقي المثبَّت",
+    "why": "[TAR-01] فكٌّ فشل لا يوقف الأمر: يُحذف المثبَّتُ ويحلّ محلَّه مجلّدٌ ناقص."
+  },
+  {
+    "id": "tar01-page-stray-sudo",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "site/sitegen/pages.py",
+    "old": "\"sudo rm -rf /opt/mihrab && sudo mv /opt/mihrab.new /opt/mihrab\",",
+    "new": "\"sudo rm -rf /opt/mihrab && sudo\\tmv /opt/mihrab.new /opt/mihrab\",",
+    "expect": "لا يلمس إلّا",
+    "why": "[TAR-01] ‏sudo يبقى في الأمر بعد التجريد فيُشغَّل بالمدير في الاختبار على عدّاءٍ بلا كلمة مرور."
+  },
+  {
+    "id": "tar01-page-uninstall",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "site/sitegen/pages.py",
+    "old": "'<pre><code dir=\"ltr\">sudo rm -r /opt/mihrab</code></pre>'\n          'وإعداداتُهما",
+    "new": "'<pre><code dir=\"ltr\">rm -r /opt/mihrab</code></pre>'\n          'وإعداداتُهما",
+    "expect": "وإزالةُ التثبيت تقول",
+    "why": "[TAR-01] الحذفُ بلا مدير يفشل على مجلّدٍ يملكه root."
+  },
+  {
+    "id": "tar01-page-unsafe-path",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "site/sitegen/pages.py",
+    "old": "\"sudo rm -rf /opt/mihrab.new && sudo mkdir /opt/mihrab.new &&\",",
+    "new": "\"sudo rm -rf /opt /mihrab.new && sudo mkdir /opt/mihrab.new &&\",",
+    "expect": "لا يلمس إلّا",
+    "why": "[TAR-01] زلّةُ حرفٍ في أمر الصفحة تحذف ‎/opt‎ كلَّه على جهاز القارئ — ولا يُشغَّل الأمرُ في الاختبار حينها."
+  },
+  {
+    "id": "tar01-page-wrong-id",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "site/sitegen/pages.py",
+    "old": "if a.get(\"id\") == \"linux-x64-tar\"), None) or",
+    "new": "if a.get(\"id\") == \"linux-x64-deb\"), None) or",
+    "expect": "أمرُ الوضع في ‎/opt‎",
+    "why": "[TAR-01] الأمرُ يسمّي ملفًّا غيرَ الأرشيف: tar يفشل عند أوّل لصقة."
+  }
+]
