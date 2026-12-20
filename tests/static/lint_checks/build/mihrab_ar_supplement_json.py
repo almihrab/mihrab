@@ -1,8 +1,12 @@
 # -*- coding: utf-8 -*-
 """‏`build/mihrab_ar_supplement.json`: ما يُخبَز منه عربيٌّ صادق — نصوصُ نافذة الوكلاء التي تعني المحرّر [BR-09]،
-ونصوصُ مؤشّر «يعمل…» وإعداداتُه [NLS-02]. يُشغَّل الخَبزُ نفسُه على شجرةٍ صغيرةٍ ويُقاس ما خبزه.
+ونصوصُ مؤشّر «يعمل…» وإعداداتُه [NLS-02]. يُشغَّل الخَبزُ نفسُه على شجرةٍ صغيرةٍ ويُقاس ما خبزه. ويقيس الفحصُ الثالث
+(‏`_ar_supplement`) الملفَّ كلَّه: JSON صالح، وقيمٌ نصّيّةٌ بلا محارفَ خفيّة، تكافئ الإنجليزيّةَ في الحوامل والبنية وحرفِ
+الاختصار، والخَبزُ (‏`build/bake_nls_arabic.py`) يشير إليه.
 
-نُقل من langpack.py [TST-04]؛ ومِجَسّا L2 اللذان يقيسان به في lint_checks/tests/bundle/check_injected.py.
+نُقل من langpack.py، والفحصُ الثالث من نقطة الدخول [TST-04]؛ ومِجَسّا L2 اللذان يقيسان به في lint_checks/tests/bundle/check_injected.py.
+يكتشفها L0 (‏`_discover`) بلا سطرِ استيراد.
+تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json` (ثوانٍ)، و`--where build/mihrab_ar_supplement.json` يسردها.
 """
 import json
 import os
@@ -135,3 +139,40 @@ def _progress_texts_baked():
             L2._progress_texts_shipped()
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+# ── الملفّ التكميليّ صالحٌ ومتكافئ وموصولٌ بالخَبز (من نقطة الدخول)
+@check("الملفّ التكميليّ للترجمة: JSON صالح، قيم نصّيّة غير فارغة، تكافؤ الحوامل، ووصل الخبز به",
+       subject="build/mihrab_ar_supplement.json", reads=["build/bake_nls_arabic.py"])
+def _ar_supplement():
+    import re as _re
+    supp_path = os.path.join(BUILD, "mihrab_ar_supplement.json")
+    assert os.path.isfile(supp_path), "الملفّ التكميليّ mihrab_ar_supplement.json مفقود"
+    data = json.load(open(supp_path, encoding="utf-8"))
+    assert isinstance(data, dict), "الملفّ التكميليّ ليس كائن JSON"
+    ph = _re.compile(r"\{\d+\}")
+    mnem = _re.compile(r"&&(.)")
+    # محارف تنسيق غير مرئيّة تلوّث النصّ العربيّ بصمت (لا مكان لها في هذه السلاسل):
+    # واصلة ليّنة، مسافة/واصل/فاصل صفريّ العرض، واصل الكلمات، BOM. (ترميز صريح — لا محارف
+    # غير مرئيّة في الكود نفسه.)
+    INVISIBLE = {
+        0x00AD: "SOFT-HYPHEN", 0x200B: "ZWSP", 0x200C: "ZWNJ",
+        0x200D: "ZWJ", 0x2060: "WORD-JOINER", 0xFEFF: "BOM",
+    }
+    for en, ar in data.items():
+        assert isinstance(en, str) and isinstance(ar, str) and ar, f"زوج غير نصّيّ/فارغ: {en!r}"
+        for cp, nm in INVISIBLE.items():
+            assert chr(cp) not in ar, f"محرف غير مرئيّ ({nm}) في الترجمة: {en!r}"
+        # تكافؤ الحوامل {n} كـmultiset (لا set) — يمسك اختلال العدد المكرَّر ({0}...{0}).
+        assert sorted(ph.findall(en)) == sorted(ph.findall(ar)), \
+            f"اختلال حوامل بين الإنجليزيّة والعربيّة: {en!r}"
+        # تكافؤ بنية الماركداون/المعرّفات الحرفيّة: رابط `](`، backtick، وبادئة الرابط http.
+        for tok in ("](", "`", "http"):
+            assert en.count(tok) == ar.count(tok), \
+                f"اختلال بنية «{tok}» بين الإنجليزيّة والعربيّة: {en!r}"
+        # علامة اختصار &&: يجب بقاء حرف الوصول اللاتينيّ نفسه (لا مجرّد وجود &&).
+        assert {c.lower() for c in mnem.findall(en)} == {c.lower() for c in mnem.findall(ar)}, \
+            f"اختلّ حرف اختصار && بين الإنجليزيّة والعربيّة: {en!r}"
+    # الخبز يجب أن يشير إلى اسم الملفّ التكميليّ (وإلّا فالوصل مقطوع).
+    bake_src = _read(os.path.join(BUILD, "bake_nls_arabic.py"))
+    assert "mihrab_ar_supplement.json" in bake_src, "bake_nls_arabic.py لا يشير إلى الملفّ التكميليّ"

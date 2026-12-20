@@ -1,0 +1,32 @@
+[
+  {
+    "id": "tst04-ext-supp-command-link-translated",
+    "guardFile": "tests/static/lint_checks/build/mihrab_ext_nls_ar_json.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_ext_nls_ar_json",
+    "file": "build/mihrab_ext_nls_ar.json",
+    "old": "](command:git.openRepositoriesInParentFolders)\\nاستعمل إع",
+    "new": "](git.openRepositoriesInParentFolders)\\nاستعمل إع",
+    "expect": "اختلال بنية «command:»",
+    "why": "[TST-04] رابطُ الإجراء في وصف Git يفقد command: في الترجمة، فيصير رابطًا ميّتًا بدل أن يفتح المستودع."
+  },
+  {
+    "id": "tst04-ext-supp-duplicate-key",
+    "guardFile": "tests/static/lint_checks/build/mihrab_ext_nls_ar_json.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_ext_nls_ar_json",
+    "file": "build/mihrab_ext_nls_ar.json",
+    "old": " \"A comma-separated list of attribute names",
+    "new": " \"A comma-separated list of attribute names that should exist in the abbreviation for the comment filter to be applied.\": \"مكرّر\",\n \"A comma-separated list of attribute names",
+    "expect": "مفتاح مكرّر في تكميليّ الامتدادات",
+    "why": "[TST-04] مفتاحٌ مكرّرٌ في تكميليّ الامتدادات: json.load يُبقي آخرَ قيمةٍ صامتًا فتسقط ترجمةٌ محرَّرة."
+  },
+  {
+    "id": "tst04-ext-supp-placeholder-dropped",
+    "guardFile": "tests/static/lint_checks/build/mihrab_ext_nls_ar_json.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_ext_nls_ar_json",
+    "file": "build/mihrab_ext_nls_ar.json",
+    "old": "المقتطف المستعمل عند إضافة صوت إلى Markdown. يمكن لهذا المقتطف استعمال المتغيّرات التالية:\\n- `${src}` —",
+    "new": "المقتطف المستعمل عند إضافة صوت إلى Markdown. يمكن لهذا المقتطف استعمال المتغيّرات التالية:\\n- `src` —",
+    "expect": "اختلال حوامل",
+    "why": "[TST-04] الترجمةُ تُسقط حاملَ ${src} من وصف مقتطف الصوت، فيرى المستخدمُ اسمَ متغيّرٍ لا يعمل."
+  }
+]

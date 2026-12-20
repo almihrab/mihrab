@@ -1,0 +1,42 @@
+[
+  {
+    "id": "tst04-brand-bake-unwired",
+    "guardFile": "tests/static/lint_checks/build/mihrab_brand.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_brand",
+    "file": "build/bake_nls_arabic.py",
+    "old": "import mihrab_brand as brand  # noqa: E402",
+    "new": "import mihrab_identity as brand  # noqa: E402",
+    "expect": "لا يستدعي تطبيع الهويّة",
+    "why": "[TST-04] الخَبزُ لا يستورد وحدةَ تطبيع الهويّة، فيتسرّب اسمُ التوزيعة الأمّ إلى الواجهة."
+  },
+  {
+    "id": "tst04-brand-gnu-grep-alternation",
+    "guardFile": "tests/static/lint_checks/build/mihrab_brand.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_brand",
+    "file": "build/build.sh",
+    "old": "LC_ALL=C grep -qi \"vscodium\" \"$_nls\"",
+    "new": "LC_ALL=C grep -qi \"vscodium\\|codium\" \"$_nls\"",
+    "expect": "امتدادُ GNU",
+    "why": "[TST-04] نمطُ grep بـ\\| يقرؤه grep البِسْديّ حرفيًّا، فيفشل حارسُ التسرّب على macOS أو يُفشل بناءً سليمًا."
+  },
+  {
+    "id": "tst04-brand-verify-gate-dropped",
+    "guardFile": "tests/static/lint_checks/build/mihrab_brand.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_brand",
+    "file": "build/build.sh",
+    "old": "\"$ROOT/build/patch_extension_nls.py\" --verify \"$APP_DIR\" || {",
+    "new": "\"$ROOT/build/patch_extension_nls.py\" \"$APP_DIR\" || {",
+    "expect": "لا يستدعي بوّابةَ تعريب بيانات الامتدادات",
+    "why": "[TST-04] build.sh لا يستدعي بوّابةَ الحكم على المشحون، فيُشحَن تعريبٌ ناقصٌ بلا صوت."
+  },
+  {
+    "id": "tst04-brand-inject-writes-elsewhere",
+    "guardFile": "tests/static/lint_checks/build/mihrab_brand.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_brand",
+    "file": "build/patch_extension_nls.py",
+    "old": "_write_json_atomic(pnls, ar_map)",
+    "new": "_write_json_atomic(pnls + \".ar\", ar_map)",
+    "expect": "لا يكتب في package.nls.json",
+    "why": "[TST-04] الحقنُ يكتب في ملفٍّ لا يُقرأ بلا حزمة لغة، فصفرُ تعريبٍ بمقياسٍ يقول 100%."
+  }
+]
