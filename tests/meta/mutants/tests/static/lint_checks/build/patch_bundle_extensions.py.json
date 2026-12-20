@@ -1,5 +1,45 @@
 [
   {
+    "id": "brand-auth-table-row-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "assets/branding/manifest.py",
+    "old": "    (\"assets/branding/windows/mihrab.ico\", \"extensions/github-authentication/media/favicon.ico\"),\n",
+    "new": "",
+    "expect": "يُحقَن ولا صفَّ له في BRANDING_AUTH_ASSETS",
+    "why": "[BR-07] وجهةٌ تُحقَن ولا يقيسها L2: انحدارُها إلى شعار VS Code يمرّ أخضر."
+  },
+  {
+    "id": "brand-ft-mac-row-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "assets/branding/manifest.py",
+    "old": "BRANDING_MAC_FILETYPES = [(f\"assets/branding/filetypes/{t}.icns\", f\"{t}.icns\") for t in BRANDING_FILETYPES_MAC]",
+    "new": "BRANDING_MAC_FILETYPES = [(f\"assets/branding/filetypes/{t}.icns\", f\"{t}.icns\") for t in BRANDING_FILETYPES_MAC[1:]]",
+    "expect": "يُحقَن ولا صفَّ له في BRANDING_MAC_FILETYPES",
+    "why": "[BR-07] صفٌّ ساقطٌ من جدول L2: أيقونةُ ملفّات ‎.bat‎ في Finder تعود VSCodium والحزمةُ خضراء."
+  },
+  {
+    "id": "brand-inject-table-drift",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "assets/branding/manifest.py",
+    "old": "    (\"assets/branding/windows/mihrab.ico\", \"sessions.ico\"),\n",
+    "new": "",
+    "expect": "BRANDING_ASSETS",
+    "why": "حذفُ صفٍّ من جدول الوجهات الذي يقرؤه L2 كان يمرّ: L2 يقيس ما في الجدول، فيسكت عن الوجهة المحذوفة. الجدولُ صار مشتقًّا من الحقن ومطابَقًا له."
+  },
+  {
+    "id": "brand-svg-table-dest",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "assets/branding/manifest.py",
+    "old": "    (\"assets/branding/workbench/mihrab-appicon.svg\", \"src/vs/workbench/browser/media/code-icon.svg\"),",
+    "new": "    (\"assets/branding/workbench/mihrab-appicon.svg\", \"src/vs/workbench/browser/media/code-icon2.svg\"),",
+    "expect": "BRANDING_SVG_ASSETS + BRANDING_SESSIONS_ASSETS",
+    "why": "وجهةٌ خاطئة في جدول SVG الذي يقرؤه dev_sync وL2: يقيسان ملفًّا لا يُحقَن. الجدولُ مشتقٌّ من الحقن ومطابَقٌ له."
+  },
+  {
     "id": "l02a-build-asks-other-attr",
     "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
@@ -18,6 +58,166 @@
     "new": "CORE_PATCH_VERSION=\"$(sed -n 's/.*CORE_PATCH_VERSION = \"\\(.*\\)\"/\\1/p' \"$ROOT/build/patch_bundle_extensions.py\")\"\n[[ -z \"$CORE_PATCH_VERSION\" ]] && {",
     "expect": "يقرأ CORE_PATCH_VERSION من نصّ الملفّ",
     "why": "[L0-2أ] build.sh يعود إلى قراءة النصّ بـsed: الثابتُ مشتقٌّ لا مكتوب فيسقط البناءُ والطبقاتُ خضراء."
+  },
+  {
+    "id": "brand-auth-favicon-wrong-src",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "build/patch_bundle_extensions.py",
+    "old": "    cp -f ../.mihrab-branding/code.ico extensions/github-authentication/media/favicon.ico\n",
+    "new": "    cp -f ../.mihrab-branding/code_70x70.png extensions/github-authentication/media/favicon.ico\n",
+    "expect": "الحقنُ ≠ BRANDING_INJECT",
+    "why": "[BR-07] تبويبُ صفحة دخول GitHub يأخذ بلاطةَ قائمة ابدأ (PNG ‏70×70 باسم ICO) بدل mihrab.ico: تصغيرٌ ضبابيٌّ عند 16 بكسل بلا الإطارات المُلمَّحة — ولولا L0 لما كشفه إلّا L2 بعد البناء."
+  },
+  {
+    "id": "brand-ft-default-app-icon",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "build/patch_bundle_extensions.py",
+    "old": "    cp -f ../.mihrab-branding/code.ico resources/win32/code.ico\n",
+    "new": "    cp -f ../.mihrab-branding/code.ico resources/win32/code.ico\n    cp -f ../.mihrab-branding/code.ico resources/win32/default.ico\n",
+    "expect": "سطرُ cp في الحقن بلا صفٍّ في BRANDING_INJECT",
+    "why": "[BR-07] ‏default.ico يعود شعارَ التطبيق: كلُّ ملفٍّ مقترنٍ بلا أيقونةٍ خاصّة يبدو نسخةً من المحرّر في المستكشف."
+  },
+  {
+    "id": "brand-ft-fatal-prefix-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "build/patch_bundle_extensions.py",
+    "old": "      [ -f \"../.mihrab-branding/ft-${_ft}.ico\" ] ||",
+    "new": "      [ -f \"../.mihrab-branding/${_ft}.ico\" ] ||",
+    "expect": "قاتلٌ في الجدول وغائبٌ عن قائمةٍ قاتلة",
+    "why": "[BR-07] الفحصُ القاتلُ يسأل عن ‎bower.ico‎ والتجهيزُ يكتب ‎ft-bower.ico‎: يُفشِل كلَّ بناءٍ سليم، ولو وُجد ملفٌّ بالاسم الخطأ لمرّ والأصلُ الحقيقيّ غائب."
+  },
+  {
+    "id": "brand-inject-default-from-tile",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "build/patch_bundle_extensions.py",
+    "old": "    cp -f ../.mihrab-branding/code.ico resources/win32/sessions.ico",
+    "new": "    cp -f ../.mihrab-branding/code_70x70.png resources/win32/sessions.ico",
+    "expect": "الحقنُ ≠ BRANDING_INJECT",
+    "why": "مصدرٌ خاطئ لوجهةٍ صحيحة. الحارسُ القديم كان يشترط أن تظهر `cp -f ../.mihrab-branding/` و`resources/win32/default.ico` **في أيّ مكانٍ من الملفّ**، فمرّ هذا ومرّ تبديلُ مصدرَي البلاطتين."
+  },
+  {
+    "id": "brand-inject-disabled-line",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "build/patch_bundle_extensions.py",
+    "old": "    cp -f ../.mihrab-branding/code_150x150.png resources/win32/code_150x150.png",
+    "new": "    : # cp -f ../.mihrab-branding/code_150x150.png resources/win32/code_150x150.png",
+    "expect": "سطرُ نسخٍ بشكلٍ غير معروف",
+    "why": "سطرٌ معطَّلٌ بتعليقٍ ذيليّ. كانت الأسطرُ التي تبدأ بـ`#` وحدها تُجرَّد، فبقي هذا «نسخًا» في عين الحارس."
+  },
+  {
+    "id": "brand-inject-errexit-off",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "build/patch_bundle_extensions.py",
+    "old": "  for _mext in ../.mihrab-extensions/*/; do\n",
+    "new": "  set +e\n  for _mext in ../.mihrab-extensions/*/; do\n",
+    "expect": "يطفئ",
+    "why": "[BR-07] ‏`set +e` قبل الحقن: فشلُ نسخ أصلٍ (‏cp) إلى مجلّدٍ ممحوٍّ يصير صامتًا والبناءُ أخضر بأصل VSCodium — وعليه يقوم تمييزُ ما قبل الكتلة في الحارس."
+  },
+  {
+    "id": "brand-inject-fatal-not-fatal",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "build/patch_bundle_extensions.py",
+    "old": "      [ -f \"../.mihrab-branding/${_sasset}\" ] || { echo \"محراب: أصل هوية sessions مفقود ../.mihrab-branding/${_sasset}\" >&2; exit 1; }",
+    "new": "      [ -f \"../.mihrab-branding/${_sasset}\" ] || { echo \"محراب: أصل هوية sessions مفقود ../.mihrab-branding/${_sasset}\" >&2; true; }",
+    "expect": "تفحص ولا تُفشِل البناء",
+    "why": "قائمةٌ قاتلةٌ بلا `exit 1`: تطبع الرسالةَ وتمضي، ثمّ يُشحن ما غاب من VSCodium. لم يكن يحرسها شيء."
+  },
+  {
+    "id": "brand-inject-guard-typo",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "build/patch_bundle_extensions.py",
+    "old": "    if [ -f ../.mihrab-branding/code.png ]; then",
+    "new": "    if [ -f ../.mihrab-branding/code2.png ]; then",
+    "expect": "خطأٌ في الشرط يتخطّاه بصمت",
+    "why": "خطأٌ إملائيٌّ في شرط السقوط الرشيق يتخطّى أيقونةَ لينكس والبناءُ أخضر، فيُشحن شعارُ VSCodium."
+  },
+  {
+    "id": "brand-inject-oneline-fn-before",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "build/patch_bundle_extensions.py",
+    "old": "  for _mext in ../.mihrab-extensions/*/; do\n",
+    "new": "  _mihrab_reset() { git checkout -- . 2>/dev/null || true; }\n  for _mext in ../.mihrab-extensions/*/; do\n",
+    "expect": "أمرٌ هدّامٌ على مجلّدٍ فيه وجهاتٌ محقونة",
+    "why": "[BR-07] دالّةُ سطرٍ واحد تُعرَّف قبل كتلة الهويّة وتُستدعى بعدها: إعادةُ أصول VSCodium بعد الحقن. لا يُعدّ سطرٌ «قبل الكتلة» إلّا إن كانت سلسلةُ مالكيه بُنى تحكّم."
+  },
+  {
+    "id": "brand-inject-wreck-in-early-fn",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "build/patch_bundle_extensions.py",
+    "old": "  # محراب: حقن الإضافات المدمجة المُجهَّزة في ../.mihrab-extensions (الطبقة 1).\n",
+    "new": "  _mihrab_reset() { git checkout -- resources/win32 || true; }\n  # محراب: حقن الإضافات المدمجة المُجهَّزة في ../.mihrab-extensions (الطبقة 1).\n",
+    "expect": "أمرٌ هدّامٌ على مجلّدٍ فيه وجهاتٌ محقونة",
+    "why": "[BR-07] دالّةٌ معرَّفةٌ قبل كتلة الهويّة تُستدعى بعدها: تنظيفٌ «بريء» فيها يعيد أصولَ VSCodium كلَّها بعد الحقن. موضعُ السطر قبل الكتلة وزمنُ تنفيذه بعدها."
+  },
+  {
+    "id": "brand-installer-not-injected",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "build/patch_bundle_extensions.py",
+    "old": "      cp -f \"../.mihrab-branding/${_wasset}\" \"resources/win32/${_wasset}\"",
+    "new": "      : cp -f \"../.mihrab-branding/${_wasset}\" \"resources/win32/${_wasset}\"",
+    "expect": "سطرُ نسخٍ بشكلٍ غير معروف",
+    "why": "صورُ المُثبِّت تُجهَّز ولا تُحقَن: يحمل مُثبِّتُ محراب لوحةَ VSCodium."
+  },
+  {
+    "id": "brand-rpm-not-injected",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "build/patch_bundle_extensions.py",
+    "old": "    cp -f ../.mihrab-branding/code.xpm resources/linux/rpm/code.xpm",
+    "new": "    : cp -f ../.mihrab-branding/code.xpm resources/linux/rpm/code.xpm",
+    "expect": "سطرُ نسخٍ بشكلٍ غير معروف",
+    "why": "أيقونةُ RPM تُجهَّز ولا تُحقَن: تحمل حزمةُ RPM رأسَ VSCodium."
+  },
+  {
+    "id": "brand-sessions-icon-not-injected",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "build/patch_bundle_extensions.py",
+    "old": "    cp -f ../.mihrab-branding/vscode-icon.svg src/vs/sessions/browser/media/sessions-icon.svg\n",
+    "new": "",
+    "expect": "في BRANDING_INJECT ولا سطرَ cp له",
+    "why": "[BR-07] زرُّ «افتح في الوكلاء» يبقى بعلامة VS Code والبناءُ أخضر (لا قاتلَ على الوجهة)."
+  },
+  {
+    "id": "brand-sessions-logo-nonfatal",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "build/patch_bundle_extensions.py",
+    "old": "    for _sasset in vscode-icon.svg vscodeLogoPath.ts letterpress-sessions-dark.svg letterpress-sessions-light.svg sessions-logo-dark.svg sessions-logo-light.svg; do\n",
+    "new": "    for _sasset in vscode-icon.svg vscodeLogoPath.ts letterpress-sessions-dark.svg letterpress-sessions-light.svg; do\n",
+    "expect": "قاتلٌ في الجدول وغائبٌ عن قائمةٍ قاتلة",
+    "why": "[BR-07] غيابُ شعارَي الوكلاء من التجهيز يتخطّى الفحصَ المسبق: يفشل البناءُ عند ‏cp تحت ‎set -e‎ بخطأ نسخٍ عامّ، لا برسالة «أصل هوية sessions مفقود» التي تسمّي الأصل."
+  },
+  {
+    "id": "brand-sessions-logo-swapped",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "build/patch_bundle_extensions.py",
+    "old": "    cp -f ../.mihrab-branding/sessions-logo-light.svg src/vs/sessions/browser/media/sessions-logo-light.svg\n",
+    "new": "    cp -f ../.mihrab-branding/sessions-logo-dark.svg src/vs/sessions/browser/media/sessions-logo-light.svg\n",
+    "expect": "الحقنُ ≠ BRANDING_INJECT",
+    "why": "[BR-07] الشعارُ الداكن على السمات الداكنة: تباينُ القوس ينحدر من ‎5.6:1‎ إلى ‎3.2:1‎ (‎2.7:1‎ بشفافيّة تخطيط الجوّال) — اسمُ المنبع يصف لونَ الشعار لا الأرضيّة."
+  },
+  {
+    "id": "brand-stage-dir-not-fatal",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "build/patch_bundle_extensions.py",
+    "old": "  [ -d ../.mihrab-branding ] || { echo \"محراب: مجلّد التجهيز ../.mihrab-branding غائب (من $(pwd)) — يجهّزه build/build.sh (BRAND_STAGE)؛ شغِّله لا build.sh المنبع وحده، أو أزِل cd قبل الحقن\" >&2; exit 1; }",
+    "new": "  [ -d ../.mihrab-branding ] || { echo \"محراب: مجلّد التجهيز ../.mihrab-branding غائب (من $(pwd)) — يجهّزه build/build.sh (BRAND_STAGE)؛ شغِّله لا build.sh المنبع وحده، أو أزِل cd قبل الحقن\" >&2; true; }",
+    "expect": "لا فحصَ قاتلًا لمجلّد التجهيز",
+    "why": "السطرُ القاتل على مجلّد التجهيز قبل كتلة الهويّة هو ما يمسك ‏cd (أو تجهيزًا لم يجرِ) بأيّ شكلٍ وفي أيّ عمق؛ بدونه يكذب شرطُ ‎-d‎ فتُتخطّى الكتلةُ كلُّها بصمت والبناءُ أخضر."
   },
   {
     "id": "inject-executor-call-dropped",
@@ -140,6 +340,136 @@
     "why": "[L0-2أ] الوسمُ يُحقَن ويبقى موضعُه بجانبه: يُكتَب `{MARK}` حرفيًّا في build.sh. (ويحمرّ معه فحصُ BRANDING_INJECT: «يغيّر _INJECT_TEMPLATE أو INJECT بعد تعريفه».)"
   },
   {
+    "id": "tst04-inject-alias-before",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "build/patch_bundle_extensions.py",
+    "old": "  done\n  # {MARK} (+بيانات",
+    "new": "  done\n  alias cp='cp -n'\n  # {MARK} (+بيانات",
+    "expect": "يغيّر سياقَ كتلة الهويّة",
+    "why": "[L0-7] ‏alias قبل الكتلة يغيّر معنى cp فيها (هنا لا يكتب فوق الوجهة): تبقى أصولُ VSCodium والأسطرُ تبدو سليمة."
+  },
+  {
+    "id": "tst04-inject-dest-touched-after",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "build/patch_bundle_extensions.py",
+    "old": "  fi\n  # محراب: الطبقةُ الثالثة — منفِّذُ",
+    "new": "  fi\n  touch resources/win32/code.ico\n  # محراب: الطبقةُ الثالثة — منفِّذُ",
+    "expect": "يمسّ وجهةً محقونة غيرَ سطر نسخها: touch resources/win32/code.ico",
+    "why": "[L0-7] سطرٌ بعد الكتلة يمسّ وجهةً محقونة (‏touch هنا، rm أو نسخٌ فوقها في الواقع): ما حُقن قد يُستبدل بعده."
+  },
+  {
+    "id": "tst04-inject-dir-named-before",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "build/patch_bundle_extensions.py",
+    "old": "  done\n  # {MARK} (+بيانات",
+    "new": "  done\n  ls ../.mihrab-branding\n  # {MARK} (+بيانات",
+    "expect": "سطرٌ خارج كتلة الهويّة يذكر مجلّدَها",
+    "why": "[L0-7] سطرٌ قبل الكتلة يذكر مجلّدَ التجهيز: نسخُ الأصول خارج الكتلة لا يجري عليه القاتلُ ولا الجدول."
+  },
+  {
+    "id": "tst04-inject-early-return",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "build/patch_bundle_extensions.py",
+    "old": "  done\n  # {MARK} (+بيانات",
+    "new": "  done\n  return 0\n  # {MARK} (+بيانات",
+    "expect": "قبل كتلة الهويّة يتخطّاها: return 0",
+    "why": "[L0-7] ‏`return 0` قبل كتلة الهويّة يتخطّاها كلَّها: يُشحن البناءُ بأصول VSCodium ويُعلَن النجاح."
+  },
+  {
+    "id": "tst04-inject-exit-in-block",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "build/patch_bundle_extensions.py",
+    "old": "    echo \"محراب: طُبِّقت صورُ المُثبِّت وبلاطةُ قائمة ابدأ\"\n",
+    "new": "    echo \"محراب: طُبِّقت صورُ المُثبِّت وبلاطةُ قائمة ابدأ\"\n    exit 0\n",
+    "expect": "خروجٌ في كتلة الهويّة يتخطّى ما بعده: exit 0",
+    "why": "[L0-7] ‏`exit 0` داخل الكتلة يتخطّى ما بعده من أصولٍ ويُعلن النجاح: تُشحن أيقوناتُ الأنواع وsessions بهويّة VSCodium."
+  },
+  {
+    "id": "tst04-inject-fatal-under-if",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "build/patch_bundle_extensions.py",
+    "old": "    cp -f ../.mihrab-branding/code.xpm resources/linux/rpm/code.xpm\n",
+    "new": "    if [ -f ../.mihrab-branding/code.xpm ]; then\n      cp -f ../.mihrab-branding/code.xpm resources/linux/rpm/code.xpm\n    fi\n",
+    "expect": "code.xpm ← resources/linux/rpm/code.xpm: قاتلٌ في الجدول ونسخُه تحت شرط",
+    "why": "[L0-7] أصلٌ قاتلٌ (أيقونةُ RPM) نسخُه تحت شرط: غيابُه يُتخطّى بصمت بدل أن يُفشِل البناء."
+  },
+  {
+    "id": "tst04-inject-head-spaced",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "build/patch_bundle_extensions.py",
+    "old": "  if [ -d ../.mihrab-branding ]; then\n    for _masset",
+    "new": "  if [ -d ../.mihrab-branding ] ; then\n    for _masset",
+    "expect": "ليست تحت `if [ -d ../.mihrab-branding ]; then` حرفيًّا",
+    "why": "[L0-7] شرطُ كتلة الهويّة بغير شكله الحرفيّ: لا يُعرف رأسُ الكتلة، والخطأُ في اسم المجلّد هنا يتخطّى الهويّةَ كلَّها والبناءُ أخضر."
+  },
+  {
+    "id": "tst04-inject-if-exists-not-file",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "build/patch_bundle_extensions.py",
+    "old": "    if [ -f ../.mihrab-branding/code.icns ]; then",
+    "new": "    if [ -e ../.mihrab-branding/code.icns ]; then",
+    "expect": "في كتلة الهويّة: if [ -e ../.mihrab-branding/code.icns ]; then",
+    "why": "[L0-7] شرطُ أصلٍ بـ‎-e‎ لا ‎-f‎: مجلّدٌ بالاسم نفسه يجعل الشرطَ صادقًا ويفشل cp، وشكلُ الشرط خارج ما يقرؤه الجدول."
+  },
+  {
+    "id": "tst04-inject-line-between-fatal",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "build/patch_bundle_extensions.py",
+    "old": "أو أزِل cd قبل الحقن\" >&2; exit 1; }\n  if [ -d",
+    "new": "أو أزِل cd قبل الحقن\" >&2; exit 1; }\n  true\n  if [ -d",
+    "expect": "«true» يفصل الفحصَ القاتل لمجلّد التجهيز عن كتلة الهويّة",
+    "why": "[L0-7] أمرٌ بين الفحص القاتل لمجلّد التجهيز ورأس الكتلة قد يغيّر المجلّد الحاليّ فيكذب الشرطُ وتُتخطّى الهويّةُ بصمت."
+  },
+  {
+    "id": "tst04-inject-literal-fatal",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "build/patch_bundle_extensions.py",
+    "old": "    echo \"محراب: طُبِّقت أيقونة التطبيق وبلاطات ويندوز\"\n",
+    "new": "    echo \"محراب: طُبِّقت أيقونة التطبيق وبلاطات ويندوز\"\n    [ -f ../.mihrab-branding/code.ico ] || exit 1\n",
+    "expect": "فحصٌ قاتلٌ باسمٍ حرفيّ خارج قوائم",
+    "why": "[L0-7] فحصٌ قاتلٌ باسمٍ حرفيّ خارج القوائم القاتلة: لا يراه جدولُ القاتل فيفترق الجدولُ عن الحقن بصمت."
+  },
+  {
+    "id": "tst04-inject-loop-empty",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "build/patch_bundle_extensions.py",
+    "old": "    for _lp in dark light hcDark hcLight; do",
+    "new": "    for _lp in  ; do",
+    "expect": "حلقةٌ بلا قيم لا تدور",
+    "why": "[L0-7] حلقةٌ بلا قيم لا تدور: أصولُ الخلفيّة لا تُنسخ وتبقى خلفيّةُ VSCodium في المحرّر الفارغ."
+  },
+  {
+    "id": "tst04-inject-loop-unclosed",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "build/patch_bundle_extensions.py",
+    "old": "letterpress-${_lp}.svg\"\n    done\n",
+    "new": "letterpress-${_lp}.svg\"\n",
+    "expect": "كتلةُ الهويّة بلا `fi` يغلقها",
+    "why": "[L0-7] حلقةٌ بلا done في الكتلة: شكلُ القالب مكسور، فلا تُعرف نهايةُ الكتلة ولا يُقاس ما فيها."
+  },
+  {
+    "id": "tst04-inject-mkdir-in-block",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "build/patch_bundle_extensions.py",
+    "old": "    echo \"محراب: طُبِّقت أيقونة التطبيق وبلاطات ويندوز\"\n",
+    "new": "    echo \"محراب: طُبِّقت أيقونة التطبيق وبلاطات ويندوز\"\n    mkdir -p resources/x\n",
+    "expect": "مكانُه خارجَ الكتلة: mkdir -p resources/x",
+    "why": "[L0-7] أمرٌ ليس نسخَ أصلٍ داخل كتلة الهويّة: لا يطابقه BRANDING_INJECT، ومكانُه خارجها."
+  },
+  {
     "id": "tst04-inject-root-without-executor",
     "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
@@ -148,5 +478,365 @@
     "new": "  if [ -z \"${MIHRAB_ROOT:-}\" ]; then\n",
     "expect": "MIHRAB_ROOT بلا patches/apply.py لم يوقفه",
     "why": "[L3-03] حارسُ الجذر في كتلة الحقن يسأل عن MIHRAB_ROOT وحدَه، فجذرٌ مضبوطٌ بلا patches/apply.py يمضي إلى المنفِّذ ويفشل برسالة «فشلت الطبقةُ الثالثة» لا برسالةٍ تسمّي الجذر."
+  },
+  {
+    "id": "tst04-auth-stray-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "    if stray:\n        errs.append(f\"وجهاتُ حقنٍ بلا جدولٍ",
+    "new": "    if False:\n        errs.append(f\"وجهاتُ حقنٍ بلا جدولٍ",
+    "expect": "_auth_tree_errors لا يعضّ على «وجهةٌ بلا جدول»",
+    "why": "[L0-7] المساعدُ لا يرى وجهةَ حقنٍ خارج كلّ بادئةٍ لها جدول، فلا يقيسها L2 وتنحدر بصمت."
+  },
+  {
+    "id": "tst04-beh-bad-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "    if bad:\n        errs.append(\"جُهِّز ولم يُحقَن",
+    "new": "    if False:\n        errs.append(\"جُهِّز ولم يُحقَن",
+    "expect": "لا يعضّ على «مصدرٌ آخر في الحقن»",
+    "why": "[L0-7] المساعدُ السلوكيّ لا يرى وجهةً تحمل محتوًى غيرَ مصدرها بعد التشغيل."
+  },
+  {
+    "id": "tst04-beh-fatal-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "        if rc2 == 0:",
+    "new": "        if False:",
+    "expect": "لا يعضّ على «قاتلٌ لا يُفشِل»",
+    "why": "[L0-7] المساعدُ السلوكيّ لا يقيس أنّ غيابَ أصلٍ قاتل يُفشِل الحقن، فيُشحن أصلُ VSCodium مكانه."
+  },
+  {
+    "id": "tst04-beh-fatal-reason-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "        elif fatal not in tail2:",
+    "new": "        elif False:",
+    "expect": "لا يعضّ على «القاتلُ يُفشِل بلا اسم الأصل»",
+    "why": "[L0-7] المساعدُ السلوكيّ يقبل فشلًا لسببٍ غيرِ فحص القاتل، فيُحسب القاتلُ عاملًا وهو لا يعمل."
+  },
+  {
+    "id": "tst04-beh-rc-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "    elif rc != 0:",
+    "new": "    elif False:",
+    "expect": "لا يعضّ على «خروجٌ بـ3 بعد آخر نسخ»",
+    "why": "[L0-7] المساعدُ السلوكيّ لا يرى خروج التجهيز والحقن بغير صفر على شجرةٍ سليمة، فيُحسب البناءُ ناجحًا وهو يفشل."
+  },
+  {
+    "id": "tst04-beh-unstaged-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "    if unstaged:",
+    "new": "    if False:",
+    "expect": "لا يعضّ على «تجهيزٌ لا ينسخ»",
+    "why": "[L0-7] المساعدُ السلوكيّ لا يقول إنّ الخلل في التجهيز، فيدلّ على الحقن والخطأُ في build.sh."
+  },
+  {
+    "id": "tst04-cons-both-tables-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "    if set(svg) & set(sessions):",
+    "new": "    if False:",
+    "expect": "لا يعضّ على «صفٌّ في الجدولين»",
+    "why": "[L0-7] المساعدُ لا يرى صفًّا في جدولَي SVG وsessions معًا، فلا يُعرف أيُّهما يقيسه."
+  },
+  {
+    "id": "tst04-cons-dup-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "    if dup:\n        errs.append(f\"اسمُ تجهيزٍ مكرَّرٌ",
+    "new": "    if False:\n        errs.append(f\"اسمُ تجهيزٍ مكرَّرٌ",
+    "expect": "لا يعضّ على «اسمُ تجهيزٍ مكرَّر»",
+    "why": "[L0-7] المساعدُ لا يرى اسمَ تجهيزٍ مكرَّرًا في BRANDING_STAGE، فيكتب مصدرٌ فوق آخر بصمت."
+  },
+  {
+    "id": "tst04-cons-lm-src-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "        if src_of.get(name) != want:",
+    "new": "        if False:",
+    "expect": "لا يعضّ على «مصدرُ لينكس آخر»",
+    "why": "[L0-7] المساعدُ لا يرى أيقونتَي لينكس وmacOS تُجهَّزان من غير مصدرهما المعلَن."
+  },
+  {
+    "id": "tst04-cons-names-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "    if sn != inn:",
+    "new": "    if False:",
+    "expect": "لا يعضّ على «code.icns أُعيدت تسميتُه في الحقن وحده»",
+    "why": "[L0-7] المساعدُ لا يقارن أسماءَ التجهيز بأسماء الحقن، فيُجهَّز ما لا يُحقَن ويُحقَن ما لم يُجهَّز."
+  },
+  {
+    "id": "tst04-cons-undeclared-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "    if declared - staged:",
+    "new": "    if False:",
+    "expect": "لا يعضّ على «مصدرٌ معلَنٌ غيرُ مجهَّز»",
+    "why": "[L0-7] المساعدُ لا يرى مصدرًا معلَنًا لا يجهّزه build.sh، فيُقاس في L2 أصلٌ لا يصل إلى الحزمة."
+  },
+  {
+    "id": "tst04-inj-alias-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "(alias\\b|shopt\\s+-s\\s+expand_aliases\\b|",
+    "new": "(shopt\\s+-s\\s+expand_aliases\\b|",
+    "expect": "لا يعضّ على «alias بعد ;»",
+    "why": "[L0-7] المساعدُ لا يرى alias في قالب الحقن، فيتغيّر معنى cp في الكتلة والأسطرُ سليمة."
+  },
+  {
+    "id": "tst04-inj-any-if-accepted",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "            if not g:\n                errs.append(f\"شرطٌ غيرُ",
+    "new": "            if False:\n                errs.append(f\"شرطٌ غيرُ",
+    "expect": "لا يعضّ على «-d بدل -f»",
+    "why": "[L0-7] المساعدُ يقبل أيَّ شرطٍ في الكتلة (‏-d، ‏-e، ‏false)، فيُقرأ شرطًا باسم الأصل ما ليس كذلك."
+  },
+  {
+    "id": "tst04-inj-between-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "    assert not between, (",
+    "new": "    assert not between or True, (",
+    "expect": "لا يعضّ على «سطرٌ بين القاتل والرأس»",
+    "why": "[L0-7] المساعدُ يقبل سطرًا بين الفحص القاتل لمجلّد التجهيز ورأس الكتلة، وقد يغيّر المجلّدَ بينهما."
+  },
+  {
+    "id": "tst04-inj-close-any-kind",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "            if stack and stack[-1][0] == (\"for\" if t == \"done\" else \"if\"):\n                stack.pop()\n            else:\n                errs.append(f\"«{t}» بلا ما يغلقه (تداخلٌ",
+    "new": "            if stack:\n                stack.pop()\n            else:\n                errs.append(f\"«{t}» بلا ما يغلقه (تداخلٌ",
+    "expect": "لا يعضّ على «fi يغلق حلقة»",
+    "why": "[L0-7] المساعدُ يقبل fi يغلق حلقةً وdone يغلق شرطًا، فيُحسب التداخلُ سليمًا وbash يرفضه."
+  },
+  {
+    "id": "tst04-inj-cp-outside-loop-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "                errs.append(f\"سطرُ نسخٍ بمتغيّرٍ خارج حلقته: {t}\")\n                continue",
+    "new": "                continue",
+    "expect": "لا يعضّ على «نسخٌ خارج حلقته»",
+    "why": "[L0-7] المساعدُ يسكت عن سطر نسخٍ بمتغيّرٍ خارج حلقته، فينسخ bash اسمًا فارغًا ويُعدّ السطرُ غائبًا بلا تفسير."
+  },
+  {
+    "id": "tst04-inj-depth-ignored",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "    assert depths[a] == 0, (",
+    "new": "    assert depths[a] >= 0, (",
+    "expect": "لا يعضّ على «كتلةٌ تحت شرطٍ يلفّها»",
+    "why": "[L0-7] المساعدُ يقبل كتلةَ الهويّة على عمقٍ غير صفر، فشرطٌ أو دالّةٌ أو heredoc يلفّها يتخطّاها بصمت."
+  },
+  {
+    "id": "tst04-inj-dest-touch-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "        if k not in pre and any(d in t for d in dests):",
+    "new": "        if False:",
+    "expect": "لا يعضّ على «كتابةٌ فوق وجهة»",
+    "why": "[L0-7] المساعدُ لا يرى سطرًا يمسّ وجهةً محقونة، فيمرّ rm أو نسخٌ فوقها بعد الحقن."
+  },
+  {
+    "id": "tst04-inj-early-exit-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "             and re.search(r\"\\b(?:return\\b|exit\\b(?!\\s+[1-9]))\", tl[i])]",
+    "new": "             and re.search(r\"\\breturn\\b\", tl[i])]",
+    "expect": "لا يعضّ على «خروجٌ مشروط قبل الكتلة»",
+    "why": "[L0-7] المساعدُ لا يرى ‎`exit 0`‎ أو خروجًا مشروطًا قبل الكتلة، فيُتخطّى الحقنُ كلُّه."
+  },
+  {
+    "id": "tst04-inj-echo-subst-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "    echo_re = re.compile(r'''^\\s*echo (?:\"(?:[^\"$`\\\\]|\\$\\{\\w+\\})*\"|'[^']*')\\s*$''')",
+    "new": "    echo_re = re.compile(r'''^\\s*echo (?:\"[^\"]*\"|'[^']*')\\s*$''')",
+    "expect": "لا يعضّ على «echo فيه استبدالُ أمر»",
+    "why": "[L0-7] المساعدُ يقبل echo فيه استبدالُ أمر، فيمرّ ‎`echo \"$(rm -rf …)\"`‎ أمرًا مخبوءًا في الكتلة."
+  },
+  {
+    "id": "tst04-inj-empty-loop-accepted",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "            if not m.group(2).split():",
+    "new": "            if not m.group(2).split() and False:",
+    "expect": "لا يعضّ على «حلقةٌ بلا قيم»",
+    "why": "[L0-7] المساعدُ يقبل حلقةً بلا قيم في كتلة الحقن، فلا يُرى أنّ ما تحتها لا يُنفَّذ أبدًا."
+  },
+  {
+    "id": "tst04-inj-exit-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "        elif re.search(r\"\\b(exit|return)\\b\", t):",
+    "new": "        elif False:",
+    "expect": "لا يعضّ على «خروجٌ مبكّر»",
+    "why": "[L0-7] المساعدُ لا يرى خروجًا داخل الكتلة يتخطّى ما بعده، فيظهر سطرًا مجهولَ الشكل بلا سببه."
+  },
+  {
+    "id": "tst04-inj-fatal-any-loop",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "if f[0] == \"for\" and f[1] == m.group(2)), None)",
+    "new": "if f[0] == \"for\"), None)",
+    "expect": "لا يعضّ على «فحصٌ قاتلٌ في حلقةٍ أخرى»",
+    "why": "[L0-7] المساعدُ يعدّ الفحصَ القاتل بمتغيّر حلقةٍ أخرى مفحوصًا بأسماء الحلقة التي هو فيها، فيُعلَن قاتلًا ما لا يفحصه."
+  },
+  {
+    "id": "tst04-inj-fatal-guarded-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "        if f and ifs:",
+    "new": "        if False:",
+    "expect": "لا يعضّ على «قاتلٌ تحت if false»",
+    "why": "[L0-7] المساعدُ يقبل نسخَ أصلٍ قاتلٍ تحت شرط، فيُتخطّى غيابُه بصمت بدل أن يُفشِل البناء."
+  },
+  {
+    "id": "tst04-inj-fatal-under-if-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "            elif any(f[0] == \"if\" for f in stack):\n                errs.append(f\"قائمةُ",
+    "new": "            elif False:\n                errs.append(f\"قائمةُ",
+    "expect": "لا يعضّ على «قائمةٌ قاتلة تحت شرط»",
+    "why": "[L0-7] المساعدُ يقبل قائمةً قاتلة تحت شرط، وقد لا تُفحص فيُتخطّى غيابُ الأصل بصمت."
+  },
+  {
+    "id": "tst04-inj-guard-other-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "        if not f and ifs != [n]:",
+    "new": "        if not f and not ifs:",
+    "expect": "لا يعضّ على «شرطٌ باسمٍ آخر»",
+    "why": "[L0-7] المساعدُ يقبل نسخَ أصلٍ غيرِ قاتلٍ تحت شرطٍ باسمٍ آخر، فخطأٌ في الشرط يتخطّاه بصمت."
+  },
+  {
+    "id": "tst04-inj-literal-fatal-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "        if re.match(r'\\[ -f \"?\\.\\./\\.mihrab-branding/[^$\"\\s]+\"? \\] \\|\\|', t):",
+    "new": "        if False:",
+    "expect": "لا يعضّ على «فحصٌ قاتلٌ حرفيّ»",
+    "why": "[L0-7] المساعدُ لا يميّز الفحصَ القاتل الحرفيّ خارج القوائم، فتختلط رسالتُه برسالة الخروج المبكّر."
+  },
+  {
+    "id": "tst04-inj-module-inject-ignored",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "    if tpl != want or inject != want.replace(\"{MARK}\", mark):",
+    "new": "    if tpl != want:",
+    "expect": "_inject_module_errors لا يعضّ على «INJECT مُعدَّل»",
+    "why": "[L0-7] المساعدُ لا يرى INJECT معدَّلًا في بايثون بعد تعريفه، فيُحقَن غيرُ ما يُفحص."
+  },
+  {
+    "id": "tst04-inj-outside-dir-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "        if not inside and \".mihrab-branding\" in t:",
+    "new": "        if False:",
+    "expect": "لا يرى سطرًا قبل الكتلة يمسّ مجلّدَ التجهيز",
+    "why": "[L0-7] المساعدُ لا يرى ذكرَ مجلّد التجهيز خارج الكتلة، فيمرّ نسخٌ لا يجري عليه القاتلُ ولا الجدول."
+  },
+  {
+    "id": "tst04-inj-unclosed-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "    if stack:\n        errs.append(f\"كتلةٌ لم تُغلق: {[f[0] for f in stack]}\")",
+    "new": "    if False:\n        errs.append(f\"كتلةٌ لم تُغلق: {[f[0] for f in stack]}\")",
+    "expect": "لا يعضّ على «حلقةٌ بلا done»",
+    "why": "[L0-7] المساعدُ لا يرى كتلةً لم تُغلق في نهاية كتلة الهويّة، فيمرّ قالبٌ يرفضه bash."
+  },
+  {
+    "id": "tst04-inj-unknown-line-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "        else:\n            errs.append(f\"سطرٌ خارج الأشكال المعروفة في كتلة الهويّة",
+    "new": "        elif False:\n            errs.append(f\"سطرٌ خارج الأشكال المعروفة في كتلة الهويّة",
+    "expect": "لا يعضّ على «قاتلٌ في case»",
+    "why": "[L0-7] المساعدُ يقبل أيَّ سطرٍ مجهول الشكل في الكتلة (‏case، دالّة، heredoc)، وكلُّها قد تتخطّى النسخ بصمت."
+  },
+  {
+    "id": "tst04-linux-tree-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "    if got != set(tree):",
+    "new": "    if False:",
+    "expect": "_linux_tree_errors لا يعضّ على «جدولٌ فارغ»",
+    "why": "[L0-7] المساعدُ لا يقارن وجهاتِ resources/linux/rpm بجدولها، فيُحقَن ما لا يقيسه L2."
+  },
+  {
+    "id": "tst04-win32-both-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "    both = sorted(set(assets) & set(tree))",
+    "new": "    both = []",
+    "expect": "_win32_partition_errors لا يعضّ على صفٍّ في الجدولين",
+    "why": "[L0-7] المساعدُ لا يرى صفًّا في جدولَي win32 معًا، فلا يُعرف أيُقاس في التطبيق أم في الشجرة."
+  },
+  {
+    "id": "tst06-selftest-drops-case",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "for _l, b_, s_, fc, _w in beh])",
+    "new": "for _l, b_, s_, fc, _w in beh[:-1]])",
+    "expect": "سقطت طفرةٌ من التوزيع",
+    "why": "[TST-06] طفرةٌ سلوكيّةٌ تسقط من التوزيع فيقصّها zip بصمت ولا يُحكم عليها."
+  },
+  {
+    "id": "tst06-selftest-fatal-ignored",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "_branding_behavior_errors(b_, s_, fatal_check=fc)",
+    "new": "_branding_behavior_errors(b_, s_, fatal_check=False)",
+    "expect": "«قاتلٌ لا يُفشِل»",
+    "why": "[TST-06] فرعُ القاتل لا يُشغَّل في الاختبار الذاتيّ، فيمرّ حقنٌ يشحن أصلَ VSCodium مكانَ أصلٍ غائب."
+  },
+  {
+    "id": "tst06-selftest-late-binding",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "lambda b_=b_, s_=s_, fc=fc:",
+    "new": "lambda fc=fc:",
+    "expect": "«مصدرٌ آخر في الحقن»",
+    "why": "[TST-06] ربطٌ متأخّر: كلُّ نداءٍ يقيس الطفرةَ الأخيرة، فلا تُقاس الأولى."
   }
 ]
