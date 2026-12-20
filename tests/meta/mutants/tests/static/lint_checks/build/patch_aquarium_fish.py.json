@@ -1,0 +1,112 @@
+[
+  {
+    "id": "aq-gold-not-logo",
+    "guardFile": "tests/static/lint_checks/build/patch_aquarium_fish.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_aquarium_fish",
+    "file": "assets/branding/manifest.py",
+    "old": "BRANDING_AQUARIUM_GOLD = \"#A87A22\"",
+    "new": "BRANDING_AQUARIUM_GOLD = \"#A87A23\"",
+    "expect": "ليسا خطَّ القوس",
+    "why": "[BR-10] ذهبيُّ السمك يبتعد عن مؤشّر الشعار: لونٌ قريبٌ لا لونُ الهويّة."
+  },
+  {
+    "id": "aq-fish-alpha-blind",
+    "guardFile": "tests/static/lint_checks/build/patch_aquarium_fish.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_aquarium_fish",
+    "file": "build/patch_aquarium_fish.py",
+    "old": "r\"#007acc(?:[0-9a-f]{2})?\\b|",
+    "new": "r\"#007acc\\b|",
+    "expect": "«لونُ قناةٍ سداسيٌّ بشفافيّة في السمك»",
+    "why": "[BR-10] مرقِّعُ السمك لا يعرف أزرقَ القناة بشفافيّة (‏#007ACC80): يُضاف في موضعٍ آخر فيُشحن."
+  },
+  {
+    "id": "aq-fish-count-unchecked",
+    "guardFile": "tests/static/lint_checks/build/patch_aquarium_fish.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_aquarium_fish",
+    "file": "build/patch_aquarium_fish.py",
+    "old": "        if text.count(old) != 1:\n",
+    "new": "        if text.count(old) < 1:\n",
+    "expect": "«سطرُ نوعٍ مكرّر»",
+    "why": "[BR-10] مرقِّعُ السمك يقبل سطرًا مكرّرًا: يرقّع ملفًّا لم يقرأه كما قرأه."
+  },
+  {
+    "id": "aq-fish-hardcoded",
+    "guardFile": "tests/static/lint_checks/build/patch_aquarium_fish.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_aquarium_fish",
+    "file": "build/patch_aquarium_fish.py",
+    "old": "    ours = colors()\n",
+    "new": "    ours = (\"#1E8A79\", \"#A87A22\")\n",
+    "expect": "لا يقرأ اللونين من colors()",
+    "why": "[BR-10] لونا السمك ثابتان في المرقِّع: تغييرُ جدول الهويّة لا يبلغ الحوض."
+  },
+  {
+    "id": "aq-fish-insiders-teal",
+    "guardFile": "tests/static/lint_checks/build/patch_aquarium_fish.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_aquarium_fish",
+    "file": "build/patch_aquarium_fish.py",
+    "old": "(\"Insiders\", \"#24bfa5\", 1)",
+    "new": "(\"Insiders\", \"#24bfa5\", 0)",
+    "expect": "FishSpecies.Insiders",
+    "why": "[BR-10] النوعُ الثاني يأخذ التيل: يختفي ذهبيُّ المؤشّر من الحوض فيصير لونًا واحدًا لا لونَي الشعار."
+  },
+  {
+    "id": "aq-fish-leftover-unchecked",
+    "guardFile": "tests/static/lint_checks/build/patch_aquarium_fish.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_aquarium_fish",
+    "file": "build/patch_aquarium_fish.py",
+    "old": "    left = VSCODE.search(text)\n",
+    "new": "    left = None\n",
+    "expect": "لونُ قناةٍ في موضعٍ آخر من السمك",
+    "why": "[BR-10] مرقِّعُ السمك لا يبحث عمّا بقي: لونُ قناةٍ أضافه المنبعُ في موضعٍ آخر يُشحن بلا خطأ."
+  },
+  {
+    "id": "aq-water-glow-teal",
+    "guardFile": "tests/static/lint_checks/build/patch_aquarium_fish.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_aquarium_fish",
+    "file": "build/patch_aquarium_water.py",
+    "old": "\"\\tbackground: radial-gradient(closest-side, rgba({G}, 0.08), rgba({G}, 0.04) 35%, transparent 75%);\"",
+    "new": "\"\\tbackground: radial-gradient(closest-side, rgba({T}, 0.08), rgba({T}, 0.04) 35%, transparent 75%);\"",
+    "expect": "في الماء: 0 لا 1",
+    "why": "[BR-10] الوهجُ الثاني بالتيل: يذهب الذهبيُّ من الماء، فلا يحمل الماءُ لونَي السمك."
+  },
+  {
+    "id": "aq-water-leftover-unchecked",
+    "guardFile": "tests/static/lint_checks/build/patch_aquarium_fish.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_aquarium_fish",
+    "file": "build/patch_aquarium_water.py",
+    "old": "    left = VSCODE.search(text)\n",
+    "new": "    left = None\n",
+    "expect": "لونُ قناةٍ في قاعدةٍ أخرى من الماء",
+    "why": "[BR-10] مرقِّعُ الماء لا يبحث عمّا بقي: قاعدةٌ أضافها المنبعُ بأزرق VS Code تُشحن بلا خطأ."
+  },
+  {
+    "id": "aq-water-purple-unknown",
+    "guardFile": "tests/static/lint_checks/build/patch_aquarium_fish.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_aquarium_fish",
+    "file": "build/patch_aquarium_water.py",
+    "old": "                    r\"|rgba?\\(\\s*188\\s*[,\\s]\\s*63\\s*[,\\s]\\s*188\\b\"\n",
+    "new": "                    r\"\"\n",
+    "expect": "«بنفسجيُّ الماء في قاعدةٍ أخرى»",
+    "why": "[BR-10] مرقِّعُ الماء لا يعرف بنفسجيَّ المنبع بصيغة rgb: يبقى في قاعدةٍ أخرى بلا خطأ."
+  },
+  {
+    "id": "tst04-aq-water-colors-hardcoded",
+    "guardFile": "tests/static/lint_checks/build/patch_aquarium_fish.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_aquarium_fish",
+    "file": "build/patch_aquarium_water.py",
+    "old": "    return b.BRANDING_AQUARIUM_TEAL, b.BRANDING_AQUARIUM_GOLD\n",
+    "new": "    return \"#1D9E8F\", b.BRANDING_AQUARIUM_GOLD\n",
+    "expect": "المرقِّعُ لا يقرأ اللونين من BRANDING_AQUARIUM_TEAL/GOLD",
+    "why": "[BR-10] مرقِّعُ الماء يثبّت التيلَ بيده بدل جدول الهويّة، فيفترق ماءُ الحوض عن سمكه حين يتغيّر اللون."
+  },
+  {
+    "id": "tst04-aq-l2-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_aquarium_fish.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_aquarium_fish",
+    "file": "tests/bundle/check_injected.py",
+    "old": "def _aquarium_shipped():\n",
+    "new": "def _aquarium_shipped_off():\n",
+    "expect": "لا شاهدَ L2 لسمك الحوض",
+    "why": "[BR-10] مِجَسُّ L2 لسمك الحوض يسقط من check_injected.py، فلا يقيس أحدٌ الحزمةَ المبنيّة بعد الترقيع."
+  }
+]

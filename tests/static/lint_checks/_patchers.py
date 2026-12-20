@@ -1,7 +1,9 @@
 # -*- coding: utf-8 -*-
 """مساعدُ فحوص مرقِّعات `build/` التي تُشغَّل على لقطة L1: يحمّل المرقِّعَ بلا `__pycache__`، ويعطي فرقَ الأسطر بين
 النصّ قبل الترقيع وبعده. لا يسجّل فحصًا؛ تستورده مرايا patch_activitybar_card وpatch_titlebar_card
-وpatch_glass_window_controls وpatch_menu_tokens. منقولٌ من card.py كما هو [TST-04].
+وpatch_glass_window_controls وpatch_menu_tokens. منقولٌ من card.py كما هو [TST-04]. و`_patcher_module` (المرقِّعُ
+بمساره من الجذر؛ و`_load_build_module` يأخذ اسمَ ملفٍّ في `build/` وحده) من نقطة الدخول كما هو: تستورده مرايا
+patch_aquarium_fish وpatch_icon_select_label وpatch_icon_select_rtl_keys وpatch_icon_select_rtl_layout.
 
 وترتيبُ المرقِّعات بعد متطلَّباتها (‏PATCHER_PREREQUISITES) يقيسه `_apply_plan_shape` (‏patches/manifest.py) على
 APPLY_STEPS — وهي ما يطبّقه البناءُ والتشغيلُ الحيّ وL1 معًا، فلا نسخةَ ثانيةً للترتيب تُقاس في هذه المرايا.
@@ -29,3 +31,16 @@ def _diff_lines(before, after):
     diff = list(difflib.unified_diff(before.splitlines(), after.splitlines(), n=0, lineterm=""))
     return ([d[1:] for d in diff if d.startswith("-") and not d.startswith("---")],
             [d[1:] for d in diff if d.startswith("+") and not d.startswith("+++")])
+
+
+# ── محمِّلُ مرقِّعٍ بمساره من الجذر (من نقطة الدخول)
+def _patcher_module(rel, name):
+    import importlib.util
+    _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True
+    try:
+        spec = importlib.util.spec_from_file_location(name, os.path.join(ROOT, *rel.split("/")))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+    finally:
+        sys.dont_write_bytecode = _dwb
+    return mod

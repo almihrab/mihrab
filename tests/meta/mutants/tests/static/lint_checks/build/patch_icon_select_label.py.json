@@ -1,0 +1,142 @@
+[
+  {
+    "id": "is-hidden-missing-one",
+    "guardFile": "tests/static/lint_checks/build/patch_icon_select_label.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_icon_select_label",
+    "file": "assets/branding/manifest.py",
+    "old": "BRANDING_ICON_SELECT_HIDDEN = (\"vscode-insiders\", \"vscode-outline\", \"vscode-insiders-outline\")",
+    "new": "BRANDING_ICON_SELECT_HIDDEN = (\"vscode-insiders\", \"vscode-outline\")",
+    "expect": "ليست رموزَ القوس",
+    "why": "[BR-11] صيغةٌ من صيغ القوس لا تُسقَط: تبقى خانةٌ مكرّرة باسم VS Code."
+  },
+  {
+    "id": "is-label-arabic",
+    "guardFile": "tests/static/lint_checks/build/patch_icon_select_label.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_icon_select_label",
+    "file": "assets/branding/manifest.py",
+    "old": "BRANDING_ICON_SELECT_LABEL = \"mihrab\"",
+    "new": "BRANDING_ICON_SELECT_LABEL = \"Mihrab Arch\"",
+    "expect": "ليس معرّفًا إنجليزيًّا",
+    "why": "[BR-11] الاسمُ ليس بصيغة معرّفات المنتقي (kebab-case) فيبدو شاذًّا بينها."
+  },
+  {
+    "id": "is-alias-exact",
+    "guardFile": "tests/static/lint_checks/build/patch_icon_select_label.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_icon_select_label",
+    "file": "build/patch_icon_select_label.py",
+    "old": "MIHRAB_ICON_ALIASES.some(alias => match(value, alias))",
+    "new": "MIHRAB_ICON_ALIASES.includes(value)",
+    "expect": "دوالُّ محراب في المنتقي تعمل خطأً",
+    "why": "[BR-11] البحثُ بالبديل تامٌّ لا جزئيّ: من يكتب «vsc» أو «محر» لا يجد القوس."
+  },
+  {
+    "id": "is-alias-no-match",
+    "guardFile": "tests/static/lint_checks/build/patch_icon_select_label.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_icon_select_label",
+    "file": "build/patch_icon_select_label.py",
+    "old": "\"\\treturn MIHRAB_ICON_ALIASES.some(alias => match(value, alias)) ? [] : null;\",",
+    "new": "\"\\treturn MIHRAB_ICON_ALIASES.some(alias => match(value, alias)) ? null : null;\",",
+    "expect": "دوالُّ محراب في المنتقي تعمل خطأً",
+    "why": "[BR-11] البحثُ بـ«vscode» أو «محراب» لا يجد القوس: القادمُ من VS Code لا يجده بما اعتاده."
+  },
+  {
+    "id": "is-anchor-unchecked",
+    "guardFile": "tests/static/lint_checks/build/patch_icon_select_label.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_icon_select_label",
+    "file": "build/patch_icon_select_label.py",
+    "old": "    if text.count(ANCHOR) != 1:",
+    "new": "    if text.count(ANCHOR) > 1:",
+    "expect": "«بلا مرساة»",
+    "why": "[BR-11] مرساةٌ غائبة لا تُفشل المرقِّع: تُستدعى دوالُّ محراب ولم تُحقن، فينكسر البناء بخطأٍ بعيد."
+  },
+  {
+    "id": "is-hidden-not-filtered",
+    "guardFile": "tests/static/lint_checks/build/patch_icon_select_label.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_icon_select_label",
+    "file": "build/patch_icon_select_label.py",
+    "old": "\"\\treturn icons.filter(icon => !MIHRAB_HIDDEN_ICON_IDS.has(icon.id));\",",
+    "new": "\"\\treturn icons.filter(icon => !!icon);\",",
+    "expect": "دوالُّ محراب في المنتقي تعمل خطأً",
+    "why": "[BR-11] صيغُ القوس الثلاث لا تُسقَط من القائمة: أربعُ خاناتٍ متطابقة في منتقي الطرفيّة."
+  },
+  {
+    "id": "is-leftover-blind",
+    "guardFile": "tests/static/lint_checks/build/patch_icon_select_label.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_icon_select_label",
+    "file": "build/patch_icon_select_label.py",
+    "old": "left = [m.group(0).strip() for m in LEFTOVER.finditer(text) if \"mihrab\" not in m.group(0)]",
+    "new": "left = []",
+    "expect": "«موضعٌ جديدٌ يعرض المعرّف»",
+    "why": "[BR-11] مرقِّعُ المنتقي لا يرى موضعًا جديدًا من المنبع يعرض المعرّفَ خامًا: «vscode» يعود اسمًا للقوس."
+  },
+  {
+    "id": "is-leftover-icon-only",
+    "guardFile": "tests/static/lint_checks/build/patch_icon_select_label.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_icon_select_label",
+    "file": "build/patch_icon_select_label.py",
+    "old": "LEFTOVER = re.compile(r\"^.*(?:\\b\\w*[iI]con\\.id\\b|",
+    "new": "LEFTOVER = re.compile(r\"^.*(?:\\bicon\\.id\\b|",
+    "expect": "«معرّفُ متغيّرٍ آخر»",
+    "why": "[BR-11] مرقِّعُ المنتقي لا يرى المعرّفَ في متغيّرٍ آخر (‏focusedIcon.id): «vscode» يعود اسمًا للقوس."
+  },
+  {
+    "id": "is-site-count-unchecked",
+    "guardFile": "tests/static/lint_checks/build/patch_icon_select_label.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_icon_select_label",
+    "file": "build/patch_icon_select_label.py",
+    "old": "        if text.count(old) != 1:",
+    "new": "        if text.count(old) > 1:",
+    "expect": "«التلميحُ غائب»",
+    "why": "[BR-11] موضعٌ غاب من المنبع لا يُفشل المرقِّع: يُرقَّع نصفُ المنتقي صامتًا."
+  },
+  {
+    "id": "is-table-contradiction",
+    "guardFile": "tests/static/lint_checks/build/patch_icon_select_label.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_icon_select_label",
+    "file": "build/patch_icon_select_label.py",
+    "old": "if not ident or not label or label == ident or not aliases or not hidden or ident in hidden:",
+    "new": "if not ident or not label:",
+    "expect": "يقبل جدولًا متناقضًا",
+    "why": "[BR-11] المرقِّعُ يقبل جدولًا يُسقط المعرّفَ نفسَه: يختفي القوسُ من المنتقي كلّه."
+  },
+  {
+    "id": "is-table-hardcoded",
+    "guardFile": "tests/static/lint_checks/build/patch_icon_select_label.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_icon_select_label",
+    "file": "build/patch_icon_select_label.py",
+    "old": "f\"const MIHRAB_ICON_LABEL = {ts(label)};\",",
+    "new": "\"const MIHRAB_ICON_LABEL = 'mihrab';\",",
+    "expect": "المرقِّعُ لا يكتب الجدولَ من table()",
+    "why": "[BR-11] الاسمُ ثابتٌ في المرقِّع لا من BRANDING_ICON_SELECT_LABEL: تغييرُ الجدول لا يبلغ المنتقي."
+  },
+  {
+    "id": "is-title-raw",
+    "guardFile": "tests/static/lint_checks/build/patch_icon_select_label.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_icon_select_label",
+    "file": "build/patch_icon_select_label.py",
+    "old": "\"\\t\\t\\t\\ticonContainer.title = mihrabIconLabel(icon.id);\"),",
+    "new": "\"\\t\\t\\t\\ticonContainer.title = icon.id; // mihrab\"),",
+    "expect": "المنتقي المرقَّع [BR-11]",
+    "why": "[BR-11] التلميحُ يبقى المعرّفَ خامًا: من مرّر المؤشّر على القوس قرأ «vscode»."
+  },
+  {
+    "id": "is-step-missing",
+    "guardFile": "tests/static/lint_checks/build/patch_icon_select_label.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_icon_select_label",
+    "file": "patches/manifest.py",
+    "old": "    (\"patcher\", \"build/patch_icon_select_label.py\", \"src/vs/base/browser/ui/icons/iconSelectBox.ts\"),\n",
+    "new": "",
+    "expect": "لا خطوةَ",
+    "why": "[BR-11] المرقِّعُ خارج خطّة الترقيع: لا يعمل في البناء."
+  },
+  {
+    "id": "tst04-is-l2-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_icon_select_label.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_icon_select_label",
+    "file": "tests/bundle/check_injected.py",
+    "old": "def _icon_select_label_shipped():\n",
+    "new": "def _icon_select_label_shipped_off():\n",
+    "expect": "لا شاهدَ L2 لمنتقي الأيقونات",
+    "why": "[BR-11] مِجَسُّ L2 لمنتقي الأيقونات يسقط من check_injected.py، فلا يقيس أحدٌ الحزمةَ المبنيّة بعد الترقيع."
+  }
+]
