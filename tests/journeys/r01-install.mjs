@@ -1,7 +1,8 @@
 // ‏r01 التثبيت [UXJ-01]: المبتدئةُ تريد محرابًا على جهازها. وما يُفعل بأمرٍ من النظام بدلَ الفأرة مذكورٌ في README.
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { basename, dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { sleep } from "./harness.mjs";
 import { until } from "./app.mjs";
 import { parseControls, run, UNZIPPED } from "./desktop.mjs";
@@ -207,7 +208,136 @@ async function linuxTar(step, { desktop, installer, installed }) {
   await step("close-app", { goal: "أن تغلقه", expect: "تُغلق النافذة" }, async s => { s.did("Alt+F4"); await desktop.close("alt", "f4"); });
 }
 
-const INSTALL = { "win-x64-setup": windowsSetup, "win-x64-zip": windowsZip, "mac-arm64": macApp, "mac-x64": macApp, "linux-x64-deb": debPackage, "linux-x64-tar": linuxTar };
+/** أمرا صفحة التنزيل في «أوّل تشغيل» كما يولّدهما site/sitegen/pages.py، واسمُ الأرشيف المنشور الذي فيهما [TAR-01]. */
+function pageCommands() {
+  const HERE = dirname(fileURLToPath(import.meta.url));
+  const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, "upstream.json"), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })(); // جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
+  const site = join(ROOT, "site");
+  const py = `import html, json, sys; sys.path.insert(0, ${JSON.stringify(site)}); from sitegen import pages; `
+    + 'print(json.dumps([html.unescape(pages._tar_opt_install()), pages.TAR_OPT_RUN, '
+    + 'next(a["file"] for a in pages.RELEASES["assets"] if a.get("id") == "linux-x64-tar")]))';
+  const [install, start, published] = JSON.parse(run("python3", ["-B", "-c", py]));
+  return { install, start, published };
+}
+
+/** رايةٌ تطفئ حاجزًا من حواجز كروميوم. و‎--no-zygote-sandbox‎ ليست منها: عمليّةٌ بلا زايغوت، وحاجزُها عليها. */
+const SANDBOX_OFF = /--(no-sandbox|disable-(gpu-|seccomp-filter-|namespace-|setuid-)?sandbox)\b/;
+
+/** أرشيفُ tar في ‎/opt‎ بأمر صفحة التنزيل نفسِه [TAR-01]: على 24.04 لا يُفتح ما فكّه المستخدمُ بحسابه. */
+async function linuxTarOpt(step, { desktop, installer, installed }) {
+  const page = pageCommands();
+  const name = basename(installer);
+  // الأمرُ يحمل اسمَ الأرشيف المنشور، والمختبَرُ من تشغيلة البناء: يوضع اسمُه مكانه، ولا يُمسّ غيرُه.
+  // والاسمُ يدخل bash بلا علامات اقتباس، كما في الصفحة.
+  const parts = page.install.split(page.published);
+  if (parts.length !== 2) throw new Error(`اسمُ الأرشيف المنشور ليس في أمر الصفحة مرّةً واحدة: ${page.install}`);
+  if (!/^[\w.+-]+$/.test(name)) throw new Error(`اسمُ الأرشيف المختبَر فيه ما يفسّره bash: ${name}`);
+  if (page.start !== installed) throw new Error(`أمرُ التشغيل في الصفحة ${page.start}، والهدفُ يفتح ${installed}`);
+  const work = mkdtempSync(join(tmpdir(), "mihrab-opt-"));
+  const script = join(work, "page.sh");
+  writeFileSync(script, parts.join(name) + "\n");
+  const TERM = "mihrab-ux-term";
+  // بعمليّتها لا بنافذتها: ‏wmctrl يخرج بخطأ ما دام سطحُ المكتب بلا نافذة.
+  const termOpen = () => run("pgrep", ["-f", `^xterm -T ${TERM} `], { ok: [0, 1] }) !== "";
+  /** طرفيّةٌ باسمٍ تعرفها الرحلة، تُغلق نفسَها حين ينتهي ما فيها: لا يأخذ Alt+F4 طرفيّةً بدلَ محراب. */
+  const term = async (geometry, bash) => {
+    await until("إغلاق الطرفيّة السابقة", () => !termOpen(), 60000, 1000);
+    desktop.start("xterm", ["-T", TERM, "-geometry", geometry, "-e", "bash", "-c", bash]);
+  };
+  /** يشغّل أمرَ الصفحة في طرفيّةٍ تُفتح في البيت كما تُفتح للمستخدم، ويعيد رمزَ خروجه. */
+  const runPage = async (label, done) => {
+    rmSync(done, { force: true });
+    await term("130x40", `cd; cat ${script}; bash ${script}; rc=$?; echo "--- journey check, not part of the command: rc=$rc ---"; ls -l /opt/mihrab | head -20; echo $rc > ${done}.tmp; mv ${done}.tmp ${done}; sleep 6`);
+    await until(label, () => existsSync(done), 300000, 1000);
+    return readFileSync(done, "utf8").trim();
+  };
+  const owners = () => run("stat", ["-c", "%n %U:%G %a", "/opt/mihrab", "/opt/mihrab/chrome-sandbox"]);
+  const OWNED = "/opt/mihrab root:root 755\n/opt/mihrab/chrome-sandbox root:root 4755";
+  /** ما في التثبيت كلِّه ويكتب فيه حسابُ المستخدم أو لا يملكه المدير. ‏`-writable` بـaccess(2)، فيرى قوائمَ ACL. */
+  const loose = () => run("bash", ["-c", "find /opt/mihrab \\( -writable -o ! -user root \\) -print | head -20"]);
+  const settled = async (what) => {
+    const got = owners();
+    if (got !== OWNED) throw new Error(`المالكُ والأذونات${what}: ${got}`);
+    const open = loose();
+    if (open) throw new Error(`في التثبيت ما يكتب فيه حسابُ المستخدم أو لا يملكه المدير${what}: ${open}`);
+  };
+  const config = join(homedir(), ".config", "Mihrab");
+  const did = "تشغيلُ أمر الصفحة نفسِه في الطرفيّة من ملفّ، بدلَ لصقه (‏sudo على العدّاء بلا كلمة مرور)";
+
+  await step("opt-install", { goal: "أن تضع الأرشيفَ في ‎/opt‎ بأمر صفحة التنزيل", expect: "الطرفيّةُ تنتهي بلا خطأ، و‎/opt/mihrab‎ كلُّه للمدير لا يكتب فيه حسابُ المستخدم، و‎chrome-sandbox‎ للمدير ببتّ setuid" }, async s => {
+    // عدّاءٌ جديد: لا تثبيتَ قبله يجعل الخطوةَ تنجح.
+    if (existsSync("/opt/mihrab") || existsSync("/opt/mihrab.new")) throw new Error("في ‎/opt‎ محرابٌ قبل التثبيت");
+    // في التنزيلات باسمه كما ينزّله المتصفّح: أمرُ الصفحة يبحث عنه هناك بـ‏xdg-user-dir.
+    const downloads = run("xdg-user-dir", ["DOWNLOAD"]);
+    mkdirSync(downloads, { recursive: true }); copyFileSync(installer, join(downloads, name));
+    s.did(`${did}، والأرشيفُ في ${downloads}`);
+    const rc = await runPage("انتهاء الأمر", join(work, "install.rc"));
+    if (rc !== "0") throw new Error(`أمرُ الصفحة خرج بـ${rc}`);
+    // قوائمُ ACL في السجلّ: على ‏/opt في العدّاء ACL افتراضيّ صار به المجلّدُ 777 قبل ‎-m 755‎.
+    console.log(run("bash", ["-c", "getfacl -p /opt /opt/mihrab 2>&1; getfacl -pR --skip-base /opt/mihrab 2>&1 | head -20; true"]));
+    await settled("");
+  });
+  await step("first-launch", { ...shown, goal: "أن تفتح محرابًا بأمر الصفحة الثاني", expect: `${shown.expect}، ولا خطأَ في الطرفيّة` }, async s => {
+    const log = join(work, "launch.log");
+    s.did(`${page.start} في الطرفيّة`);
+    // ‏bin/mihrab يفصل التطبيقَ عن الطرفيّة ويعود، فتُغلق الطرفيّةُ بعد ثوانٍ كما يعود المحثّ للمستخدم.
+    await term("130x20+0+0", `echo "\\$ ${page.start}"; ${page.start} 2>&1 | tee ${log}; sleep 5`);
+    try { await desktop.opened(); } catch (e) {
+      await s.shot();
+      // وما يطبعه حين لا يُفتح يُرى بتشغيله هو مباشرة.
+      const why = mkdtempSync(join(tmpdir(), "mihrab-opt-why-"));
+      const direct = run("bash", ["-c", `timeout 20 /opt/mihrab/mihrab --user-data-dir=${why} 2>&1 | tail -5`], { ok: [0, 1, 124] });
+      throw new Error(`${e.message}. وطبع: ${existsSync(log) ? readFileSync(log, "utf8").trim().slice(-300) : "(لا شيء)"}. ومباشرةً: ${direct.slice(-600)}`);
+    }
+  });
+  await step("sandbox", { goal: "أن يعمل محرابٌ بحاجزه لا بلا حاجز", expect: "النواةُ تمنع مساحاتِ الأسماء لغير المدير، ومُصيِّراتُ محراب في مساحتَي pid وnet غيرِ مساحتنا وعليها مرشّحُ Seccomp، ومساحةُ المستخدم مساحتُنا (حاجزُ chrome-sandbox لا حاجزُ المساحات)، ولا رايةَ تطفئ حاجزًا" }, async s => {
+    // بلا المنع لا يُحتاج ‏chrome-sandbox أصلًا، فلا تُثبت الخطوةُ شيئًا.
+    const restrict = readFileSync("/proc/sys/kernel/apparmor_restrict_unprivileged_userns", "utf8").trim();
+    if (restrict !== "1") throw new Error(`kernel.apparmor_restrict_unprivileged_userns=${restrict}: لا منعَ هنا، فالخطوةُ لا تقيس الحاجز`);
+    const all = run("pgrep", ["-af", "^/opt/mihrab/mihrab( |$)"], { ok: [0, 1] }).split("\n").filter(Boolean);
+    const off = all.filter(l => SANDBOX_OFF.test(l));
+    if (off.length) throw new Error(`عمليّاتٌ بحاجزٍ مطفأ: ${off.map(l => l.slice(0, 200)).join(" | ")}`);
+    const renderers = all.filter(l => l.includes("--type=renderer")).map(l => l.split(" ")[0]);
+    if (!renderers.length) throw new Error(`لا مُصيِّر. العمليّات: ${all.map(l => l.slice(0, 120)).join(" | ")}`);
+    /** معرّفاتُ المساحات الثلاث. تُقرأ بالمدير: العمليّةُ المعزولة لا يتتبّعها مالكُها. وما لا يشبه ‎net:[رقم]‎ خطأ، لا مساحةٌ أخرى. */
+    const spaces = pid => {
+      const out = run("sudo", ["readlink", ...["net", "pid", "user"].map(k => `/proc/${pid}/ns/${k}`)]).split("\n");
+      const [net, pidNs, user] = out;
+      if (!/^net:\[\d+\]$/.test(net) || !/^pid:\[\d+\]$/.test(pidNs) || !/^user:\[\d+\]$/.test(user) || out.length !== 3)
+        throw new Error(`قراءةُ مساحات ${pid} غيرُ مفهومة: ${out.join(" | ")}`);
+      return { net, pid: pidNs, user };
+    };
+    const ours = spaces(process.pid);
+    const seen = renderers.map(pid => {
+      const status = readFileSync(`/proc/${pid}/status`, "utf8");
+      return { pid, seccomp: (status.match(/^Seccomp:\s*(\d+)$/m) || [])[1], ...spaces(pid) };
+    });
+    console.log(JSON.stringify({ restrict, ours, renderers: seen }));
+    s.did(`قراءةُ ‎/proc‎ لـ${seen.length} مُصيِّر`);
+    const bad = seen.filter(r => r.seccomp !== "2" || r.net === ours.net || r.pid === ours.pid || r.user !== ours.user);
+    if (bad.length) throw new Error(`مُصيِّراتٌ بلا حاجز chrome-sandbox: ${JSON.stringify(bad)}، ومساحاتُنا ${JSON.stringify(ours)}`);
+  });
+  await step("close-app", { goal: "أن تغلقه", expect: "تُغلق النافذة" }, async s => { s.did("Alt+F4"); await desktop.close("alt", "f4"); });
+  await step("reinstall", { goal: "أن تحدّثه بالأمر نفسِه، كما تقول الصفحة", expect: `الأمرُ ينجح ويحلّ تثبيتٌ جديدٌ محلَّ القديم لا داخلَه، وإعداداتُه في ${config} باقية` }, async s => {
+    if (!existsSync(config)) throw new Error(`لا إعداداتَ في ${config} بعد أوّل تشغيل`);
+    const mark = join(config, "mihrab-ux-reinstall.txt"); writeFileSync(mark, "قبل التحديث\n");
+    // علامةٌ في القديم ورقمُ عقدته: الأرشيفُ نفسُه يوضع مرّتين، فلا يُعرف من المحتوى أنّ الجديدَ حلّ محلّه.
+    run("sudo", ["touch", "/opt/mihrab/.ux-old"]);
+    const before = statSync("/opt/mihrab").ino;
+    s.did(`${did}، مرّةً ثانية`);
+    const rc = await runPage("انتهاء الأمر الثاني", join(work, "reinstall.rc"));
+    if (rc !== "0") throw new Error(`أمرُ الصفحة خرج في المرّة الثانية بـ${rc}`);
+    const left = ["/opt/mihrab/.ux-old", "/opt/mihrab/mihrab.new", "/opt/mihrab.new"].filter(p => existsSync(p));
+    if (!existsSync(installed) || left.length || statSync("/opt/mihrab").ino === before)
+      throw new Error(`بعد التحديث: ${installed} ${existsSync(installed) ? "موجود" : "غائب"}، والباقي من القديم: ${left.join("، ") || "لا شيء"}، والعقدةُ ${statSync("/opt/mihrab").ino === before ? "هي نفسُها" : "جديدة"}`);
+    await settled(" بعد التحديث");
+    if (!existsSync(mark)) throw new Error(`مسّ التحديثُ ${config}`);
+    rmSync(mark);
+    rmSync(work, { recursive: true, force: true });
+  });
+}
+
+const INSTALL = { "win-x64-setup": windowsSetup, "win-x64-zip": windowsZip, "mac-arm64": macApp, "mac-x64": macApp, "linux-x64-deb": debPackage, "linux-x64-tar": linuxTar, "linux-x64-tar-opt": linuxTarOpt };
 export default (step, ctx) => {
   if (!INSTALL[ctx.target]) throw new Error(`لا طريقةَ تثبيتٍ للهدف ${ctx.target} في r01-install.mjs`);
   return INSTALL[ctx.target](step, ctx);
