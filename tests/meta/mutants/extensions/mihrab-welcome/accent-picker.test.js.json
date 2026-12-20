@@ -22,8 +22,8 @@
   {
     "id": "ed-blocker-own-keys",
     "file": "extensions/mihrab-welcome/accent-color.js",
-    "old": "  const { result } = mergeCustomizations(current, owned, {});\n  const raw = result[",
-    "new": "  const result = current;\n  const raw = result[",
+    "old": "function editorBlocker(current, owned, t) {\n  const { result } = mergeCustomizations(current, owned, {});",
+    "new": "function editorBlocker(current, owned, t) {\n  const result = current;",
     "expect": "لونُنا عُدّ للمستخدم",
     "why": "[9b-2 — لونُ المحرّر في الأداة] الأداةُ تقول «كتبتَه بنفسك» عن لونٍ كتبناه نحن.",
     "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
@@ -360,10 +360,40 @@
     "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
   },
   {
+    "id": "thm01b-left-all",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "  const mine = (k) => k in b || userTop(result, k);\n  // المجموعتان تُقالان",
+    "new": "  const mine = () => true;\n  // المجموعتان تُقالان",
+    "expect": "قيلت توابعُ",
+    "why": "[THM-01b] الأداةُ تقول كلَّ التوابع متروكةً ولو لم يكتبها المستخدم.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "thm01b-start-left-missing",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "    left: { dark: editorLeft(ccNow, ownedNow, \"dark\"), light: editorLeft(ccNow, ownedNow, \"light\") },\n",
+    "new": "    left: { dark: { sel: \"\", find: \"\", keys: [] }, light: { sel: \"\", find: \"\", keys: [] } },\n",
+    "expect": "ما كتبه المستخدمُ لم يُقَل",
+    "why": "[THM-01b] الأداةُ تبدأ بلا ما كتبه المستخدمُ من التوابع.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "thm01b-start-light-as-dark",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "light: editorLeft(ccNow, ownedNow, \"light\") },",
+    "new": "light: editorLeft(ccNow, ownedNow, \"dark\") },",
+    "expect": "قيل عن الفاتحة ما كتبه في الداكنة",
+    "why": "[THM-01b] ما يُقال عن الفاتحة في بداية الأداة هو ما في الداكنة.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
     "id": "ac10-blocked-msg-left",
     "file": "extensions/mihrab-welcome/accent-picker.js",
-    "old": " accentLeft: b.accentLeft || [], editor: b.editor });",
-    "new": " editor: b.editor });",
+    "old": " accentLeft: b.accentLeft || [], editor: b.editor, editorLeft: b.editorLeft });",
+    "new": " editor: b.editor, editorLeft: b.editorLeft });",
     "expect": "تغيّرُ الملفّ لم يحمل المتروك",
     "why": "[AC-10 — ما يقرؤه VS Code أعلى الملفّ وما تُرك للسمة] تغيّرُ الملفّ لا يحمل المتروك إلى الأداة.",
     "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",

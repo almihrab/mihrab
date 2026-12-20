@@ -192,8 +192,8 @@
   {
     "id": "ed-exact-note-gone",
     "file": "extensions/mihrab-welcome/accent-picker.js",
-    "old": "? COPY.edExact : '')",
-    "new": "? '' : '')",
+    "old": "say(on.length ? COPY.edExact + tail : '')",
+    "new": "say(on.length ? tail.trim() : '')",
     "expect": "«يظهر كما اخترتَه» غاب",
     "why": "[9b-2 — لونُ المحرّر في الأداة] لا يُقال إنّ اللونَ ظهر كما اختير.",
     "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
@@ -202,8 +202,8 @@
   {
     "id": "ed-exact-on-blocked",
     "file": "extensions/mihrab-welcome/accent-picker.js",
-    "old": "say(['dark', 'light'].some((k) => !bl[k] && ed[k]) ? COPY.edExact : '')",
-    "new": "say(ed.dark || ed.light ? COPY.edExact : '')",
+    "old": "const on = ['dark', 'light'].filter((k) => !bl[k] && ed[k]);",
+    "new": "const on = ['dark', 'light'].filter((k) => ed[k]);",
     "expect": "ملاحظةٌ عن سمةٍ ممنوعة",
     "why": "[9b-2 — لونُ المحرّر في الأداة] «يظهر كما اخترتَه» والصفّان يقولان لا يُطبَّق.",
     "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
@@ -374,7 +374,7 @@
     "file": "extensions/mihrab-welcome/accent-picker.js",
     "old": "    say(''); $('note').className = 'note';\n",
     "new": "",
-    "expect": "بقيت ملاحظةُ الكود التالف",
+    "expect": "بقي لونُ الخطأ على الملاحظة",
     "why": "[9b-2 — لونُ المحرّر في الأداة] ملاحظةُ «الصيغة» تبقى بعد أن مُحي الكودُ التالف.",
     "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
@@ -672,7 +672,7 @@
   {
     "id": "page-blocked-editor-no-render",
     "file": "extensions/mihrab-welcome/accent-picker.js",
-    "old": "if (JSON.stringify([accBlocked, accLeft]) !== acc0 || JSON.stringify(ED0.blocked) !== ed0) renderTarget();",
+    "old": "if (JSON.stringify([accBlocked, accLeft]) !== acc0 || JSON.stringify([ED0.blocked, ED0.left || {}]) !== ed0) renderTarget();",
     "new": "if (JSON.stringify([accBlocked, accLeft]) !== acc0) renderTarget();",
     "expect": "تغيّرُ الملفّ والأدواتُ على المحرّر لم يُحدِّث سطرَه",
     "why": "[AC-09 — ما كتبه المستخدمُ أعلى الملفّ] تغيّرُ ما يمنع المحرّرَ وحده لا يُعاد رسمُه.",
@@ -766,6 +766,196 @@
     "new": "  });",
     "expect": "تبديلُ السمة يعيد تلوينها",
     "why": "[القسم 6أ — أداةُ الالتقاط] تبديلُ السمة والأداةُ مفتوحةٌ يُبقي ألوانَ السمة السابقة.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "thm01b-page-follow-theme-editor",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "const custom = on.filter((k) => f[k] && f[k] !== ED0.themeEditor[k]);\n    const tail",
+    "new": "const custom = on;\n    const tail",
+    "expect": "«يتبعه» مع لون السمة",
+    "why": "[THM-01b] يُقال «يتبعه» مع لون السمة نفسِه ولا شيءَ يُكتب.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "thm01b-page-follow-when-left",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "    if (!sel.length && !find.length) out.push(COPY.edFollow);\n    else if (!sel.length) out.push(COPY.edFollowSel);\n    else if (!find.length) out.push(COPY.edFollowFind);",
+    "new": "    out.push(COPY.edFollow);",
+    "expect": "التحديدُ متروكٌ وقيل يتبع",
+    "why": "[THM-01b] يُقال إنّ التحديدَ ونتائجَ البحث تتبع وقد تُركت للسمة.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "thm01b-page-left-not-rerendered",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "|| JSON.stringify([ED0.blocked, ED0.left || {}]) !== ed0) renderTarget();",
+    "new": "|| JSON.stringify(ED0.blocked) !== JSON.stringify(JSON.parse(ed0)[0])) renderTarget();",
+    "expect": "لم يتجدّد مع الملفّ",
+    "why": "[THM-01b] تغيّرُ ما كتبه المستخدمُ وحدَه لا يعيد رسمَ الملاحظة.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "thm01b-page-left-one-as-many",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "if (keys.length) out.push(keys.length === 1 ? COPY.edLeft1",
+    "new": "if (keys.length) out.push(keys.length === 0 ? COPY.edLeft1",
+    "expect": "مفتاحٌ واحد",
+    "why": "[THM-01b] مفتاحٌ واحدٌ يُقال بجملة الكثرة.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "thm01b-page-left-stale",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "      if (m.editorLeft && typeof m.editorLeft === 'object') ED0.left = m.editorLeft;\n",
+    "new": "",
+    "expect": "لم يتجدّد مع الملفّ",
+    "why": "[THM-01b] ما كتبه المستخدمُ من التوابع لا يتجدّد حين يتغيّر الملفّ.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "thm01b-page-no-follow",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "say(on.length ? COPY.edExact + tail : '')",
+    "new": "say(on.length ? COPY.edExact : '')",
+    "expect": "«يظهر كما اخترتَه» غاب",
+    "why": "[THM-01b] لا يُقال ما يتبع المحرّر.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "thm01b-page-no-theme-name",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "edTail(edTheme, custom.length === 2)",
+    "new": "edTail(edTheme, false)",
+    "expect": "اسمُ السمة في الجملة الأولى",
+    "why": "[THM-01b] السمتان مخصَّصتان ولا يُقال عن أيّهما الكلام.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "thm01b-page-sel-no-term",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": ".replace('{term}', tsMine || term || termBg ? '' : COPY.edSelTerm)",
+    "new": ".replace('{term}', '')",
+    "expect": "التحديدُ متروكٌ وقيل يتبع",
+    "why": "[THM-01b] مجموعةُ التحديد متروكة: لا يُقال إنّ تحديدَ الطرفيّة لا يتبع أيضًا.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "thm01b-page-sel-term-ts-mine",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": ".replace('{term}', tsMine || term || termBg ? '' : COPY.edSelTerm)",
+    "new": ".replace('{term}', term || termBg ? '' : COPY.edSelTerm)",
+    "expect": "تحديدُ الطرفيّة الذي كتبه قيل تابعًا للتحديد",
+    "why": "[THM-01b] تحديدُ الطرفيّة كتبه المستخدم: يُقال مع مجموعة التحديد كأنّه يتبع بحذفها.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "thm01b-page-sel-term-with-term",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": ".replace('{term}', tsMine || term || termBg ? '' : COPY.edSelTerm)",
+    "new": ".replace('{term}', tsMine ? '' : COPY.edSelTerm)",
+    "expect": "قيل تحديدُ الطرفيّة بغير شرطَيه",
+    "why": "[THM-01b] مجموعةُ التحديد متروكةٌ ونصُّ الطرفيّة مكتوب: جملةُ التحديد تعِد بأنّ تحديدَ الطرفيّة يتبع بحذف ما كتبه منها، ولا يتبع ما بقي نصُّها.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "thm01b-page-term-bg-silent",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": ": termBg ? COPY.edTermBgLeft : '';",
+    "new": ": '';",
+    "expect": "خلفيّةُ الطرفيّة وحدَها",
+    "why": "[THM-01b] خلفيّةُ الطرفيّة كتبها المستخدمُ وحدَها: لا يُقال إنّ تحديدَها لا يتبع.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "thm01b-page-term-both-one",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "const termT = term && termBg ? COPY.edTermBothLeft : term",
+    "new": "const termT = false ? COPY.edTermBothLeft : term",
+    "expect": "مفاتيحُ الطرفيّة قيلت مرّتين",
+    "why": "[THM-01b] نصُّ الطرفيّة وخلفيّتُها مكتوبان: يُقال النصُّ وحده، فيحذفه المستخدمُ ولا يتبع شيء.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "thm01b-page-term-both-sel-left",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "const [what, follow] = tsMine ? [COPY.edTermBg, COPY.edTermFollowBg] : sel.length ? [COPY.edTermBoth, COPY.edTermFollowSel] : [COPY.edTermBoth, COPY.edTermFollowBoth];",
+    "new": "const [what, follow] = tsMine ? [COPY.edTermBg, COPY.edTermFollowBg] : sel.length ? [COPY.edTermBoth, COPY.edTermFollowBoth] : [COPY.edTermBoth, COPY.edTermFollowBoth];",
+    "expect": "قيل تحديدُ الطرفيّة بغير شرطَيه",
+    "why": "[THM-01b] مجموعةُ التحديد متروكة: جملةُ الطرفيّة تعِد بأنّ تحديدَها يتبع بحذف نصّها أو خلفيّتها، ولا يتبع ما بقي ما كتبه من التحديد.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "thm01b-page-term-both-ts-mine",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "const [what, follow] = tsMine ? [COPY.edTermBg, COPY.edTermFollowBg] : sel.length ? [COPY.edTermBoth, COPY.edTermFollowSel] : [COPY.edTermBoth, COPY.edTermFollowBoth];",
+    "new": "const [what, follow] = sel.length ? [COPY.edTermBoth, COPY.edTermFollowSel] : [COPY.edTermBoth, COPY.edTermFollowBoth];",
+    "expect": "تحديدٌ كتبه قيل يتبع أو لم يُقَل",
+    "why": "[THM-01b] تحديدُ الطرفيّة كتبه المستخدم: جملةُ الطرفيّة تعِد بأنّه يتبع بحذف نصّها، ولا يتبع.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "thm01b-page-term-follow-sel",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "sel.length ? [COPY.edTermBoth, COPY.edTermFollowSel]",
+    "new": "sel.length ? [COPY.edTermBg, COPY.edTermFollowBg]",
+    "expect": "قيل تحديدُ الطرفيّة بغير شرطَيه",
+    "why": "[THM-01b] مجموعةُ التحديد متروكةٌ ونصُّ الطرفيّة مكتوب: لا تقول أيُّ جملةٍ إنّ تحديدَ الطرفيّة يحتاج حذفَ ما كتبه من التحديد أيضًا.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "thm01b-page-term-keys-repeated",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "    const keys = all.filter((k) => k !== 'terminal.foreground' && k !== 'terminal.background');\n",
+    "new": "    const keys = all.filter((k) => k !== 'terminal.foreground');\n",
+    "expect": "مفاتيحُ الطرفيّة قيلت مرّتين",
+    "why": "[THM-01b] خلفيّةُ الطرفيّة وتحديدُها يُقالان في جملة الطرفيّة ثمّ في القائمة.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "thm01b-page-term-order",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "const [what, follow] = tsMine ? [COPY.edTermBg, COPY.edTermFollowBg] : sel.length ? [COPY.edTermBoth, COPY.edTermFollowSel] : [COPY.edTermBoth, COPY.edTermFollowBoth];",
+    "new": "const [what, follow] = sel.length ? [COPY.edTermBoth, COPY.edTermFollowSel] : tsMine ? [COPY.edTermBg, COPY.edTermFollowBg] : [COPY.edTermBoth, COPY.edTermFollowBoth];",
+    "expect": "تحديدٌ كتبه وُعد بأنّه يتبع بحذف التحديد",
+    "why": "[THM-01b] تحديدُ طرفيّةٍ كتبه المستخدمُ مع مجموعةٍ متروكةٍ ونصِّ الطرفيّة: الجملةُ تعِد بأنّه يتبع بحذف ما كتبه من التحديد، ولا يتبع.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "thm01b-page-ts-mine-unlisted",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "    const keys = all.filter((k) => k !== 'terminal.foreground' && k !== 'terminal.background');\n",
+    "new": "    const keys = all.filter((k) => k !== 'terminal.foreground' && k !== 'terminal.background' && k !== 'terminal.selectionBackground');\n",
+    "expect": "تحديدٌ كتبه قيل يتبع أو لم يُقَل",
+    "why": "[THM-01b] تحديدُ الطرفيّة كتبه المستخدمُ: لا يُقال في أيّ جملة، فلا يعرف أنّه لا يتبع.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "thm01b-page-union-themes",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "custom.includes(edTheme) ? ' ' + edTail(edTheme, custom.length === 2)",
+    "new": "custom.length ? ' ' + edTail(custom[0], custom.length === 2)",
+    "expect": "قيل عن الفاتحة ما كتبه في الداكنة",
+    "why": "[THM-01b] ما يتبع في سمةٍ يُقال عن الأخرى.",
     "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
   }

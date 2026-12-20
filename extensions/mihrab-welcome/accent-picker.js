@@ -95,6 +95,34 @@ const COPY = {
   fromLegacy: "(من الإعداد القديم)",
   edExact: "يظهر كما اخترتَه.",
   edAdjusted: "عُدِّل اللونُ {where} كي تبقى ألوانُ الكود فوقه مقروءة.",
+  // ‏[THM-01b] مع محرّرٍ مخصَّصٍ يُطبَّق في السمة المختارة: ما يتبعه من المجموعتين، وما تُرك منهما لأنّ المستخدمَ كتب مفتاحًا
+  // منها (لا نكتب منها شيئًا — مراجعةُ التجربة)، وما كتبه من التوابع الأخرى. و‏{where} اسمُ السمة في الجملة الأولى حين
+  // يُطبَّق محرّرٌ مخصَّصٌ في الأخرى أيضًا.
+  edFollow: "ويتبعه{where} التحديدُ وتظليلُ الكلمة ونتائجُ البحث، بشفافيّةٍ تُبقيها ظاهرةً والكودَ تحتها مقروءًا.",
+  edFollowSel: "ويتبعه{where} التحديدُ وتظليلُ الكلمة، بشفافيّةٍ تُبقيهما ظاهرَين والكودَ تحتهما مقروءًا.",
+  edFollowFind: "وتتبعه{where} نتائجُ البحث، بشفافيّةٍ تُبقيها ظاهرةً والكودَ تحتها مقروءًا.",
+  // ما كتبه بلونه يظهر بلونه، وما لم يكتبه من المجموعة يبقى على السمة — لا «تبقى المجموعةُ على السمة» ولونُه أمامه
+  // (مراجعةُ التجربة). والسببُ في صدرها وما كتبه بعده، ثمّ ما يبقى وما يُحذف (مراجعةُ التجربة). و‏{keys} كلُّ ما كتبه منها
+  // (‏editorLeft). و‏{term} تحديدُ الطرفيّة: لا يُكتب ومجموعةُ التحديد للسمة، فيُقال هنا ما لم يكتبه هو (فهو في قائمة التوابع)
+  // ولم يمنعه نصُّ الطرفيّة أو خلفيّتُها أيضًا (فتقوله جملتُها بشرطَيه — مراجعةُ التجربة).
+  edSelLeft: "ولا يتبعه{where} التحديدُ وتظليلُ الكلمة{term}، لأنّك كتبتَ منها بنفسك في ‎workbench.colorCustomizations‎: {keys}. وما لم تكتبه منها يبقى على ألوان السمة وقد لا يظهر جيّدًا فوق لونك؛ احذف ما كتبتَه لتتبعه كلُّها.",
+  edSelTerm: " وتحديدُ الطرفيّة",
+  edFindLeft: "ولا تتبعه{where} نتائجُ البحث، لأنّك كتبتَ منها بنفسك في ‎workbench.colorCustomizations‎: {keys}. وما لم تكتبه منها يبقى على ألوان السمة وقد لا يظهر جيّدًا فوق لونك؛ احذف ما كتبتَه لتتبعه كلُّها.",
+  // ‏terminal.foreground ليس تابعًا: يمنع خلفيّةَ الطرفيّة وتحديدَها أن يتبعا (مراجعتا التجربة والشيفرة). ومعه خلفيّتُها: يُقالان
+  // معًا، فحذفُ أحدهما وحده لا يجعلهما يتبعان (مراجعةُ التجربة). و‏terminal.background وحدَه يمنع تحديدَها أيضًا (يُرسم فوق
+  // خلفيّةٍ لم تُقَس عليها الطبقات). و‏{what}/{follow}: الخلفيّةُ وتحديدُها؛ أو الخلفيّةُ وتحديدُها، والتحديدُ بشرط حذف ما كتبه
+  // من التحديد وتظليل الكلمة أيضًا إن كانت مجموعتُه متروكة؛ أو الخلفيّةُ وحدها إن كتب تحديدَها هو (فهو في قائمة التوابع) — (مراجعتا التجربة والشيفرة).
+  edTermLeft: "ولا تتبعه{where} {what}: كتبتَ لونَ نصّها ‎terminal.foreground‎ بنفسك، فاحذفه {follow}.",
+  edTermBothLeft: "ولا تتبعه{where} {what}: كتبتَ بنفسك لونَ نصّها ‎terminal.foreground‎ وخلفيّتَها ‎terminal.background‎، فاحذفهما {follow}.",
+  edTermBgLeft: "ولا تتبعه{where} {what}: كتبتَ خلفيّتَها ‎terminal.background‎ بنفسك، فاحذفها {follow}.",
+  edTermBoth: "خلفيّةُ الطرفيّة وتحديدُها",
+  edTermBg: "خلفيّةُ الطرفيّة",
+  edTermFollowBoth: "ليتبعاه",
+  edTermFollowBg: "لتتبعه",
+  edTermFollowSel: "لتتبعه خلفيّتُها، ويتبعه تحديدُها حين تحذف أيضًا ما كتبتَه من التحديد وتظليلِ الكلمة",
+  edLeft1: "ويبقى{where} ‎{key}‎ كما كتبتَه بنفسك فلا يتبعه.",
+  edLeftMany: "ويبقى{where} ما كتبتَه بنفسك كما هو فلا يتبعه: {keys}.",
+  inTheme: " في {theme}",
   edBlocked: "لا يُطبَّق لونُ المحرّر في {theme}: كتبتَ ‎{key}‎ بنفسك في ‎workbench.colorCustomizations‎ — احذفه ليعمل.",
   bothThemes: "السمتين",
   // ‏[AC-09] ما كتبه المستخدمُ أعلى الملفّ فمنع لونَ التطبيق: مفتاحُه هو (ما يحذفه)، بلا سمة (يمنع السمتين معًا)، وبلا عدد.
@@ -127,8 +155,9 @@ const START_LOOK = Object.freeze({ frosted: true, opacity: 80, glow: 100 });
 /**
  * ‏`start`: ‏`{ hex, preset, look? }` — اللونُ الذي تبدأ منه الأداة، و‏`preset` معرّفُ لونٍ جاهزٍ إن كان هو، و‏`look`
  * ‏`{ frosted, opacity, glow }` المظهرُ الحاليّ. ‏`presets`: ‏`[{ id, label, dark, light }]`. ‏`model`: مدى المظهر (‏LOOK_MODEL).
- * ‏[9b] ‏`start.target`: ‏`"editor"` تبدأ على لون المحرّر. ‏`start.editor`: ‏`{ dark, light, from, themeEditor, fit, blocked, themeOff }` —
- * لونُ كلّ سمةٍ الآن (‏"" لونُ السمة)، ومن أين جاء (‏`"legacy"`: من الإعداد القديم)، ومحرّرُ السمة، وما يُرسَم منه، وما يمنعه.
+ * ‏[9b] ‏`start.target`: ‏`"editor"` تبدأ على لون المحرّر. ‏`start.editor`: ‏`{ dark, light, from, themeEditor, fit, blocked, left, themeOff }` —
+ * لونُ كلّ سمةٍ الآن (‏"" لونُ السمة)، ومن أين جاء (‏`"legacy"`: من الإعداد القديم)، ومحرّرُ السمة، وما يُرسَم منه، وما يمنعه،
+ * وما كتبه المستخدمُ من التوابع لكلّ سمة (‏`left`: ‏`{ sel, find, keys }` من ‏editorLeft)، وهل السمةُ الحاليّةُ لغير محراب.
  */
 function buildPickerHtml(start, presets, model = LOOK_MODEL) {
   const nonce = randomNonce();
@@ -498,14 +527,42 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
     if (lastFit && !lastFit.fit) { $('note').className = 'note bad'; say(COPY.accentUnreadable); return; }
     const moved = ['dark', 'light'].filter((k) => !bl[k] && ed[k] && f[k] && f[k] !== ed[k].toUpperCase());
     // «كما اخترتَه» عن سمةٍ يُطبَّق فيها وحدها: سمةٌ ممنوعةٌ لا «يظهر» فيها شيء (مراجعةُ الشيفرة).
-    if (!moved.length) { say(['dark', 'light'].some((k) => !bl[k] && ed[k]) ? COPY.edExact : ''); return; }
+    // ‏[THM-01b] وما يتبعه وما لا يتبعه — في السمة المختارة وحدها، إن طُبِّق فيها محرّرٌ غيرُ محرّرها (مراجعةُ التجربة: الاتّحادُ
+    // بين السمتين كان يقول عن الفاتحة ما كتبه المستخدمُ في الداكنة).
+    const on = ['dark', 'light'].filter((k) => !bl[k] && ed[k]);
+    const custom = on.filter((k) => f[k] && f[k] !== ED0.themeEditor[k]);
+    const tail = custom.includes(edTheme) ? ' ' + edTail(edTheme, custom.length === 2) : '';
+    if (!moved.length) { say(on.length ? COPY.edExact + tail : ''); return; }
     const dir = (k) => (lum(f[k]) < lum(ed[k]) ? COPY.darker : COPY.lighter);
     const where = moved.length === 2 && dir('dark') === dir('light')
       ? COPY.both + ' (' + dir('dark') + ')'
       : moved.map((k) => COPY[k] + ' (' + dir(k) + ')').join(' و');
-    say(COPY.edAdjusted.replace('{where}', where));
+    say(COPY.edAdjusted.replace('{where}', where) + tail);
   }
   // الملاحظةُ حيّةٌ لقارئ الشاشة: تُكتب حين يتغيّر نصُّها وحده — لا مع كلّ ردٍّ أثناء السحب (مراجعةُ التجربة).
+  // ‏[THM-01b] جملُ السمة ‏t: ما يتبع (من المجموعتين ما لم يُترك)، ثمّ ما تُرك منهما بسببه، ثمّ الطرفيّةُ إن كتب نصَّها أو
+  // خلفيّتَها، ثمّ التوابعُ الأخرى.
+  function edTail(t, named) {
+    const L = (ED0.left && ED0.left[t]) || {}, sel = L.sel || [], find = L.find || [];
+    // ‏[THM-01b] جملةُ الطرفيّة تقول نصَّها وخلفيّتَها، فلا يُعادان في القائمة (مراجعتا التجربة والشيفرة). وتحديدُها إن كتبه
+    // هو يبقى في القائمة: حذفُ نصّها لا يجعله يتبع.
+    const all = L.keys || [], term = all.includes('terminal.foreground'), termBg = all.includes('terminal.background');
+    const tsMine = all.includes('terminal.selectionBackground');
+    const keys = all.filter((k) => k !== 'terminal.foreground' && k !== 'terminal.background');
+    const list = (ks) => ks.map((x) => '\u200e' + x + '\u200e').join('، ');
+    const out = [];
+    if (!sel.length && !find.length) out.push(COPY.edFollow);
+    else if (!sel.length) out.push(COPY.edFollowSel);
+    else if (!find.length) out.push(COPY.edFollowFind);
+    if (sel.length) out.push(COPY.edSelLeft.replace('{term}', tsMine || term || termBg ? '' : COPY.edSelTerm).replace('{keys}', list(sel)));
+    if (find.length) out.push(COPY.edFindLeft.replace('{keys}', list(find)));
+    const termT = term && termBg ? COPY.edTermBothLeft : term ? COPY.edTermLeft : termBg ? COPY.edTermBgLeft : '';
+    const [what, follow] = tsMine ? [COPY.edTermBg, COPY.edTermFollowBg] : sel.length ? [COPY.edTermBoth, COPY.edTermFollowSel] : [COPY.edTermBoth, COPY.edTermFollowBoth];
+    if (termT) out.push(termT.replace('{what}', what).replace('{follow}', follow));
+    if (keys.length) out.push(keys.length === 1 ? COPY.edLeft1.replace('{key}', keys[0]) : COPY.edLeftMany.replace('{keys}', list(keys)));
+    const where = named ? COPY.inTheme.replace('{theme}', t === 'dark' ? COPY.themeDark : COPY.themeLight) : '';
+    return out.map((x, i) => x.replace('{where}', i ? '' : where)).join(' ');
+  }
   function say(t) { if ($('note').textContent !== t) $('note').textContent = t; }
   function showFit(m) {
     if (target === 'editor') return showEditorFit(m);
@@ -535,11 +592,12 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
     if (m && m.type === 'target') { setTarget(m.target === 'editor' ? 'editor' : 'accent'); return; }
     // ‏[AC-09] تغيّر الملفُّ والأداةُ مفتوحة: ما يمنع اللونين الآن.
     if (m && m.type === 'blocked') {
-      const acc0 = JSON.stringify([accBlocked, accLeft]), ed0 = JSON.stringify(ED0.blocked || {});
+      const acc0 = JSON.stringify([accBlocked, accLeft]), ed0 = JSON.stringify([ED0.blocked || {}, ED0.left || {}]);
       if (Array.isArray(m.accent)) { accBlocked = m.accent; accLeft = Array.isArray(m.accentLeft) ? m.accentLeft : []; }
       if (m.editor && typeof m.editor === 'object') ED0.blocked = m.editor;
+      if (m.editorLeft && typeof m.editorLeft === 'object') ED0.left = m.editorLeft;
       // كلُّ معاينةٍ تكتب الملفَّ فتعود بما لم يتغيّر: لا يُعاد الرسم (والملاحظةُ الحيّة) إلّا إن تغيّر (مراجعةُ الشيفرة).
-      if (JSON.stringify([accBlocked, accLeft]) !== acc0 || JSON.stringify(ED0.blocked) !== ed0) renderTarget();
+      if (JSON.stringify([accBlocked, accLeft]) !== acc0 || JSON.stringify([ED0.blocked, ED0.left || {}]) !== ed0) renderTarget();
       return;
     }
     if (!m || m.type !== 'fit' || invalid) return;
@@ -867,7 +925,7 @@ function openPicker(vscode, { start, presets, model, fit, fitPreset, checkLook, 
   const refresh = () => {
     if (done || !blocked) return;
     const b = blocked(shown);
-    void panel.webview.postMessage({ type: "blocked", accent: b.accent, accentLeft: b.accentLeft || [], editor: b.editor });
+    void panel.webview.postMessage({ type: "blocked", accent: b.accent, accentLeft: b.accentLeft || [], editor: b.editor, editorLeft: b.editorLeft });
   };
   open = { panel, promise, refresh };
   return promise;
