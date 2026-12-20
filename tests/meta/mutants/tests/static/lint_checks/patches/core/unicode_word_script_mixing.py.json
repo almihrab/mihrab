@@ -1,0 +1,32 @@
+[
+  {
+    "id": "tst04-unicode-mixing-drops-ascii-counter",
+    "guardFile": "tests/static/lint_checks/patches/core/unicode_word_script_mixing.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.unicode_word_script_mixing",
+    "file": "patches/core/033-unicode-word-script-mixing.patch",
+    "old": " \t\t\t\thasBasicASCIICharacters = hasBasicASCIICharacters || isBasicASCII;\n",
+    "new": "-\t\t\t\thasBasicASCIICharacters = hasBasicASCIICharacters || isBasicASCII;\n \t\t\t\thasBasicASCIICharacters = hasBasicASCIICharacters || isBasicASCII;\n",
+    "expect": "يُرخي دفاعَ Trojan Source",
+    "why": "[AR-05] الرقعةُ تحذف عدّادَ hasBasicASCIICharacters، فيسقط معه فحصُ المحارف الخفيّة (‏Trojan Source) ولا يبقى إلّا تنبيهُ الالتباس."
+  },
+  {
+    "id": "unicode-script-mixing-overreach",
+    "guardFile": "tests/static/lint_checks/patches/core/unicode_word_script_mixing.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.unicode_word_script_mixing",
+    "file": "patches/core/033-unicode-word-script-mixing.patch",
+    "old": "|| strings.isLowerAsciiLetter(codePoint)",
+    "new": "|| false",
+    "expect": "pcb_",
+    "why": "الاتّجاهُ المعاكس: توسيعٌ يُعفي الكلمةَ المختلطةَ حقًّا (`pcb_ديناميّ`) فيسقط كشفُ الانتحال. أخضرٌ كاذبٌ لو كان الفحصُ يعدّ الصفرَ وحدَه."
+  },
+  {
+    "id": "unicode-script-mixing-reverted",
+    "guardFile": "tests/static/lint_checks/patches/core/unicode_word_script_mixing.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.unicode_word_script_mixing",
+    "file": "patches/core/033-unicode-word-script-mixing.patch",
+    "old": "|| strings.isLowerAsciiLetter(codePoint)",
+    "new": "|| isBasicASCII",
+    "expect": "«حقل_اسم» ما زال يُبرَز",
+    "why": "نكوصٌ يُبقي الرقعةَ موجودةً وموصولةً وشكلَها سليمًا ويُعيد العطبَ نفسَه — لا يمسكُه إلّا فحصٌ يُحاكي القاعدةَ بمُسنَدٍ منتزَعٍ من نصّ الرقعة."
+  }
+]

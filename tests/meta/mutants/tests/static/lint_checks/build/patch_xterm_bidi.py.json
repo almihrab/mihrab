@@ -1,0 +1,52 @@
+[
+  {
+    "id": "terminal-bidi-patch-unwired",
+    "guardFile": "tests/static/lint_checks/build/patch_xterm_bidi.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_xterm_bidi",
+    "file": "build/build.sh",
+    "old": "\"$PY_BIN\" \"$ROOT/build/patch_xterm_bidi.py\" \"$APP_DIR\"",
+    "new": "\"$PY_BIN\" \"$ROOT/build/patch_xterm_bidi_MUTANT.py\" \"$APP_DIR\"",
+    "expect": "اقترانُ [DR-08] مكسور",
+    "why": "أخطرُ حالةٍ في DR-08 ليست غيابَ الطرفين بل **وجودَ الورقة بلا الرقعة**: نصٌّ يُقرأ صحيحًا ويُحدَّد خطأً. فالمُصابُ يفصل الرقعةَ عن البناء ويُبقي الورقة."
+  },
+  {
+    "id": "tst04-xterm-anchor-count-loosened",
+    "guardFile": "tests/static/lint_checks/build/patch_xterm_bidi.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_xterm_bidi",
+    "file": "build/patch_xterm_bidi.py",
+    "old": "        if n != 1:",
+    "new": "        if n < 1:",
+    "expect": "شرطُ العدّ أُرخي",
+    "why": "[DR-08] مرقِّعُ xterm يقبل مِرساةً وقعت مرّتين، فتُرقَّع في غير موضعها أو مرّتين."
+  },
+  {
+    "id": "tst04-xterm-version-unpinned",
+    "guardFile": "tests/static/lint_checks/build/patch_xterm_bidi.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_xterm_bidi",
+    "file": "build/patch_xterm_bidi.py",
+    "old": "        if version != SUPPORTED_VERSION:",
+    "new": "        if False:",
+    "expect": "التثبيتُ معلَنٌ ولا يُطبَّق",
+    "why": "[DR-08] مرقِّعُ xterm لا يقارن الإصدارَ المثبَّت، فيرقّع نصًّا مصغَّرًا من نسخةٍ أخرى تبدّلت أسماؤه."
+  },
+  {
+    "id": "plan-xterm-row-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_xterm_bidi.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_xterm_bidi",
+    "file": "patches/manifest.py",
+    "old": "    (\"patcher\", \"build/patch_xterm_bidi.py\", \".\"),\n",
+    "new": "",
+    "expect": "اقترانُ [DR-08] قبل التحزيم مكسور",
+    "why": "منذ 1.143 لا يبلغ ترقيعُ ما بعد البناء xterm المكتبيَّ: هو داخل node_modules.asar، فيُرقَّع في شجرة vscode قبل التحزيم. صفُّه الغائبُ لا يكسر شيئًا حتّى يحمرّ الشاهدُ داخل الأرشيف بعد بناءٍ كامل."
+  },
+  {
+    "id": "terminal-sheet-back-to-ltr",
+    "guardFile": "tests/static/lint_checks/build/patch_xterm_bidi.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_xterm_bidi",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\tdirection: rtl;\n}\n.monaco-workbench[dir=\"rtl\"] .xterm-rows > div {",
+    "new": "\tdirection: ltr;\n}\n.monaco-workbench[dir=\"rtl\"] .xterm-rows > div {",
+    "expect": "عادت تفرض",
+    "why": "إعادةُ فرض اليساريّة على الطرفيّة هي الحالةُ التي كانت قائمةً قبل [DR-08] — لا حالةٌ مخترَعة. وتُقاس هنا لأنّ سقوطَها لا يرمي خطأً ولا يكسر بناءً."
+  }
+]
