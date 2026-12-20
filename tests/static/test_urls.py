@@ -613,7 +613,39 @@ _rel_bad = sorted(set(re.findall(r"\b(?:scp|ssh|rsync|MIHRAB_SITE_HOST|git\s+(?:
                                  _rel_code)))
 report(not _rel_bad, "[REL-01] لا خادمَ ولا git في السكربت", ", ".join(_rel_bad))
 
-TOTAL = 63
+# ‏[RN-03] رابطُ صفحة الخصوصيّة في ملاحظات أحدث إصدار: التحديثُ التلقائيّ لا يعرض صفحةَ المثبِّت، فالملاحظاتُ
+# طريقُ من وصله محرابٌ بالتحديث إليها. ولا دعوى اكتمال: صفحةُ الخصوصيّة تقول إنّها ما نعرفه ونقيسه (‏[PRIV-03]).
+_RN3_HARAKAT = re.compile(r"[\u064B-\u0652\u0640\u200C-\u200F]")
+_RN3_CLAIMS = re.compile(r"كل الاتصالات|جميع الاتصالات|كل اتصال يجريه|كل ما يتصل به|تسرد كل اتصال(?! نعرفه)")
+
+
+def privacy_note_problems(notes):
+    """⇒ مخالفاتُ [RN-03] في {اسمُ الملفّ: نصُّه}: أحدثُها بلا رابط الخصوصيّة، أو دعوى اكتمالٍ في أيٍّ منها."""
+    out = []
+    if not notes:
+        return ["لا ملاحظاتِ إصدار"]
+    latest = max(notes, key=lambda n: tuple(int(x) for x in re.findall(r"\d+", n)))
+    if "@@site@@privacy/" not in notes[latest]:
+        out.append("%s (أحدثُ ملاحظات) بلا رابط @@site@@privacy/" % latest)
+    for name, text in sorted(notes.items()):
+        m = _RN3_CLAIMS.search(_RN3_HARAKAT.sub("", text))
+        if m:
+            out.append("%s: دعوى اكتمال «%s» — صفحةُ الخصوصيّة ما نعرفه لا كلُّ شيء" % (name, m.group(0)))
+    return out
+
+
+_rn3_real = {n: open(os.path.join(ROOT, "release-notes", n), encoding="utf-8").read()
+             for n in os.listdir(os.path.join(ROOT, "release-notes")) if re.fullmatch(r"v\d+_\d+\.md", n)}
+_p = privacy_note_problems(_rn3_real)
+report(not _p, "[RN-03] ملاحظاتُ أحدث إصدارٍ تربط إلى صفحة الخصوصيّة، ولا دعوى اكتمالٍ في أيّ ملاحظات", " ؛ ".join(_p))
+_p = privacy_note_problems({"v1_9.md": "@@site@@privacy/", "v1_10.md": "# محراب\n"})
+report(any(g.startswith("v1_10.md (أحدثُ") for g in _p), "[RN-03] الأحدثُ بالرقم لا بالحروف (1_10 بعد 1_9) وبلا رابط ⇒ يحمرّ", repr(_p))
+_p = privacy_note_problems({"v1_10.md": "@@site@@privacy/ صفحةٌ تسرد كلَّ اتّصال: إلى أين"})
+report(any("تسرد كل اتصال" in g for g in _p), "[RN-03] «تسرد كلَّ اتّصال» بحركاتها ⇒ دعوى اكتمال", repr(_p))
+_p = privacy_note_problems({"v1_10.md": "@@site@@privacy/ تسرد كلَّ اتّصالٍ نعرفه، وكلُّ اتّصالٍ يكشف عنوانَ IP"})
+report(_p == [], "[RN-03] «كلَّ اتّصالٍ نعرفه» و«كلُّ اتّصالٍ يكشف» تمرّان", repr(_p))
+
+TOTAL = 67
 if ran != TOTAL:
     print(f"  ❌ شُغِّلت {ran} حالةً لا {TOTAL} — حالةٌ سقطت من الجدول")
     bad += 1

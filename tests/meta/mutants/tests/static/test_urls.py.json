@@ -480,6 +480,26 @@
     "guard": "python tests/static/test_urls.py"
   },
   {
+    "id": "rn03-claim",
+    "file": "release-notes/v1_143.md",
+    "old": "تسرد كلَّ اتّصالٍ نعرفه، وما يوقفه.",
+    "new": "تسرد كلَّ الاتّصالات، وما يوقفه.",
+    "expect": "[RN-03] ملاحظاتُ أحدث إصدارٍ تربط إلى صفحة الخصوصيّة",
+    "why": "[RN-03] دعوى اكتمالٍ تنفيها صفحةُ الخصوصيّة.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "rn03-no-privacy-link",
+    "file": "release-notes/v1_143.md",
+    "old": "[صفحةُ الخصوصيّة](@@site@@privacy/)",
+    "new": "صفحةُ الخصوصيّة",
+    "expect": "[RN-03] ملاحظاتُ أحدث إصدارٍ تربط إلى صفحة الخصوصيّة",
+    "why": "[RN-03] ملاحظاتٌ بلا رابط الخصوصيّة: من وصله محرابٌ بالتحديث لا يجد الصفحة.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
     "id": "notes-future-accepted",
     "file": "site/sitegen/notes.py",
     "old": "        if stamped > today:\n",
@@ -506,6 +526,36 @@
     "new": "        if stamped >= today:\n",
     "expect": "بوّابةُ الملاحظات: اليومُ نفسُه يمرّ",
     "why": "[RN-01] نصٌّ مؤرَّخٌ بيوم إصداره يُرفض: يحمرّ كلُّ طلبٍ يُدمَج يومَ الإصدار حتى الغد.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "rn03-harakat",
+    "file": "tests/static/test_urls.py",
+    "old": "m = _RN3_CLAIMS.search(_RN3_HARAKAT.sub(\"\", text))",
+    "new": "m = _RN3_CLAIMS.search(text)",
+    "expect": "[RN-03] «تسرد كلَّ اتّصال» بحركاتها",
+    "why": "[RN-03] الدعوى بحركاتها تمرّ.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "rn03-known-ok",
+    "file": "tests/static/test_urls.py",
+    "old": "|تسرد كل اتصال(?! نعرفه)\")",
+    "new": "|تسرد كل اتصال|كل اتصال\")",
+    "expect": "[RN-03] «كلَّ اتّصالٍ نعرفه» و«كلُّ اتّصالٍ يكشف» تمرّان",
+    "why": "[RN-03] حارسٌ يمنع الصادقَ فيُطفأ.",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py"
+  },
+  {
+    "id": "rn03-latest-lexical",
+    "file": "tests/static/test_urls.py",
+    "old": "latest = max(notes, key=lambda n: tuple(int(x) for x in re.findall(r\"\\d+\", n)))",
+    "new": "latest = max(notes)",
+    "expect": "[RN-03] الأحدثُ بالرقم لا بالحروف",
+    "why": "[RN-03] الأحدثُ بترتيب الحروف: v1_9 بعد v1_10.",
     "guardFile": "tests/static/test_urls.py",
     "guard": "python tests/static/test_urls.py"
   }
