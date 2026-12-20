@@ -3,7 +3,8 @@
 والوجهاتُ التي يُنشئها الحقنُ لا يستبدلها [L0-7] [TST-04].
 
 مساعدٌ بلا فحوص: تستورده مرآتا `build/patch_filetype_icons.py` و`build/patch_bundle_extensions.py` (وجهاتُ الحقن في
-المنبع)، ونقطةُ الدخول لـ`_filetype_patched_snapshot` (اختبارُ مِجَسّ L2 لسجلّ ويندوز). منقولٌ من نقطة الدخول كما هو.
+المنبع)، ومرآةُ `tests/bundle/check_injected.py` لـ`_filetype_patched_snapshot` (اختبارُ مِجَسّ L2 لسجلّ ويندوز). منقولٌ من
+نقطة الدخول كما هو.
 """
 import contextlib
 import os
