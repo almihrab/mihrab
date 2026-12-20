@@ -192,7 +192,7 @@
   {
     "id": "accent-apply-no-union",
     "file": "extensions/mihrab-welcome/accent-color.js",
-    "old": "    await state.update(OWNED_STATE_KEY, unionOwned(before, owned));\n",
+    "old": "    await state.update(OWNED_STATE_KEY, unionOwned(unionOwned(before, adopted), owned));\n",
     "new": "    await state.update(OWNED_STATE_KEY, owned);\n",
     "expect": "كتابةٌ فشلت مرّةً",
     "why": "[القسم 5 — لونُ التطبيق] كتابةٌ فشلت تُيتِّم مفاتيحَ اللون القديم فيعلَق.",
@@ -1272,7 +1272,7 @@
   {
     "id": "thm01b-adopt-desired-blocks",
     "file": "extensions/mihrab-welcome/accent-color.js",
-    "old": "new Set([...Object.keys(owned || {}), ...Object.keys(desired)])",
+    "old": "new Set([...Object.keys(owned || {}), ...THEME_BLOCKS])",
     "new": "Object.keys(owned || {})",
     "expect": "لم يُعَدّ لنا",
     "why": "[THM-01b] كتلةٌ لا ذكرَ لها في الحالة (حالةٌ فارغة): لا تُقرأ طبقاتُنا منها، فتُعَدّ للمستخدم وتعلق.",
@@ -1280,9 +1280,19 @@
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
   {
+    "id": "thm01b-adopt-known-any-editor",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "(keys[LAYERS_KNOWN] && [].concat(keys[\"editor.background\"] ?? []).includes(b[\"editor.background\"]))",
+    "new": "keys[LAYERS_KNOWN]",
+    "expect": "الملفُّ قبل حالته: قالت الأداةُ محرّرَ الجهاز الآخر للمستخدم",
+    "why": "[THM-01b] مع العلامة لا يُقرأ الملفُّ أبدًا: مزامنةٌ تأتي بملفّ محرّرٍ غيّره جهازٌ آخر قبل حالته تُعِدّ طبقاتِه للمستخدم فتعلق.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
     "id": "thm01b-adopt-known-ignored",
     "file": "extensions/mihrab-welcome/accent-color.js",
-    "old": "  if (!t || keys[LAYERS_KNOWN]) return {};",
+    "old": "  if (!t || (keys[LAYERS_KNOWN] && [].concat(keys[\"editor.background\"] ?? []).includes(b[\"editor.background\"]))) return {};",
     "new": "  if (!t) return {};",
     "expect": "مُحي مفتاحُ البحث الذي ثبّته",
     "why": "[THM-01b] حالةٌ تعرف الطبقات ويُقرأ الملفّ مع ذلك: مفتاحُ بحثٍ ثبّته المستخدمُ بقيمة السمة يُكمل مجموعتَه بجوار بصمةٍ كتبناها نحن، فيُعَدّ لنا ويُمحى.",
@@ -1290,12 +1300,32 @@
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
   {
+    "id": "thm01b-adopt-layers-only",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "  return editorStampOwned(b, THEMES[t]) || {};",
+    "new": "  return Object.fromEntries(Object.entries(editorStampOwned(b, THEMES[t]) || {}).filter(([k]) => LAYER_KEYS.includes(k) || k === TERMINAL_SELECTION));",
+    "expect": "الملفُّ قبل حالته: قالت الأداةُ محرّرَ الجهاز الآخر للمستخدم",
+    "why": "[THM-01b] لا تُتبنّى مفاتيحُ المحرّر نفسُها مع الطبقات: محرّرٌ كتبناه في حالةٍ لا تملكه يُعَدّ للمستخدم فيمنع اللونَ الجديد.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
     "id": "thm01b-adopt-none",
     "file": "extensions/mihrab-welcome/accent-color.js",
-    "old": "    const keys = { ...keys0, ...adoptedLayers(b, block, keys0) };",
-    "new": "    const keys = keys0;",
+    "old": "    const ad = adoptedLayers(b, block, keys0);",
+    "new": "    const ad = {};",
     "expect": "لم يُعَدّ لنا",
     "why": "[THM-01b] حالةٌ لا تعرف الطبقات (قديمةٌ أو فارغة، مزامنة): لا يُقرأ ما كتبناه من الملفّ، فتعلق الطبقاتُ على المحرّر القديم وتقولها الأداةُ للمستخدم.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01b-adopt-theme-blocks",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "...Object.keys(owned || {}), ...THEME_BLOCKS])",
+    "new": "...Object.keys(owned || {}), ...Object.keys(desired)])",
+    "expect": "كتلةٌ لا ذكرَ لها في الحالة: قالت الأداةُ لونَ محرّرنا للمستخدم",
+    "why": "[THM-01b] حلقةُ الحذف على كتل ما نريده لا كتلتَي السمتين: الأداةُ تدمج بلا شيءٍ نريده فلا تقرأ كتلةً لا ذكرَ لها في الحالة، فتقول لونَ محرّرنا للمستخدم ويُطبَّق.",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
@@ -1746,6 +1776,16 @@
     "new": "LAYER_GROUPS[0].some(users))) return true;",
     "expect": "ومجموعتُه للسمة أعلى الملفّ",
     "why": "[THM-01b] مفتاحٌ من مجموعة التحديد كتبه المستخدمُ أعلى الملفّ لا يمنع تحديدَ الطرفيّة: يُكتب بلوننا والتحديدُ في المحرّر بلون السمة.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01b-union-no-adopted",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "unionOwned(unionOwned(before, adopted), owned)",
+    "new": "unionOwned(before, owned)",
+    "expect": "كتابةٌ فشلت: علقت طبقةُ المحرّر القديم",
+    "why": "[THM-01b] الاتّحادُ أثناء الكتابة بلا ما تبنّيناه: يحمل العلامةَ من الجديد، فبعد كتابةٍ فاشلةٍ تعلق الطبقاتُ القديمة للأبد.",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },

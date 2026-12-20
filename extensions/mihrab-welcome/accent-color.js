@@ -714,8 +714,8 @@ function recoverOwned(current, customHex, look = DEFAULT_LOOK) {
 }
 
 /**
- * مفاتيحُ المحرّر التي هي لنا في كتلة سمةٍ بلا حالة (‏recoverOwned)، أو ‏null إن لم تكن فيها بصمةُ محرّرنا. والدمجُ يسأله
- * عن الطبقات وتحديدِ الطرفيّة حين تملك الحالةُ لونَ المحرّر الذي في الملفّ ولا تعرفها (‏mergeCustomizations).
+ * مفاتيحُ المحرّر التي هي لنا في كتلة سمةٍ بلا حالة (‏recoverOwned)، أو ‏null إن لم تكن فيها بصمةُ محرّرنا: البصمةُ وخلفيّةُ
+ * الطرفيّة والطبقاتُ وتحديدُ الطرفيّة. والدمجُ يسأله حين لا تعرف الحالةُ طبقاتِ محرّر الملفّ (‏adoptedLayers).
  */
 function editorStampOwned(b, theme) {
   const e = b && typeof b === "object" && b["editor.background"];
@@ -742,6 +742,7 @@ function editorStampOwned(b, theme) {
  * يدمج ما نريده في تخصيصات المستخدم. نقيّةٌ: لا تمسّ إعدادًا، تُرجع الناتجَ وما صرنا نملكه.
  * ‏(١) يُحذف مفتاحٌ كتبناه سابقًا إن بقي على قيمتنا (وإلّا فقد صار للمستخدم فيُترَك). وللمفتاح في الملكيّة قيمةٌ أو
  *     قائمةُ قيم: أثناء الكتابة تُحفظ القديمةُ والجديدةُ معًا (‏unionOwned)، فكتابةٌ فشلت لا تُيتِّم مفاتيحَ اللون القديم.
+ *     وفي كلّ كتلةٍ دمجناها علامةُ ‏LAYERS_KNOWN (‏true). ويُرجَع ما تبنّيناه من الملفّ (‏adopted) ليُحفظ مع القديم أثناء الكتابة.
  * ‏(٢) يُكتب مفتاحٌ نريده إلّا إن كان للمستخدم فيه قيمةٌ ليست لنا — **هو وشركاؤه في زوجه** (‏PAIRS): نصٌّ حُسب
  *     حبرُه على لوننا لا يُكتب فوق خلفيّةٍ اختارها المستخدم (قِيس: ‎1.11:1‎ على شريط حالةٍ أبيض)، ولا خلفيّةٌ تحت
  *     نصٍّ اختاره (نصُّ التحديد مثلًا — نحن لا نكتبه، فكتابتُه منه وحدَه).
@@ -803,9 +804,11 @@ const LAYER_PAINTS = [...LAYER_KEYS.map((k) => [k]), ...LAYER_ON_LINE.map((k) =>
 // والطرفيّةُ تحديدُها لونُ تحديد المحرّر في السمة — يُكتب معه ما دامت خلفيّةُ الطرفيّة ونصُّها لم يكتبهما المستخدم،
 // ولا يُكتب إن تُركت مجموعةُ التحديد للسمة. وليس من المجموعة: من كتب تحديدَ الطرفيّة وحدَه لا تُترك مجموعةُ تحديد المحرّر للسمة، بل تتبع (مراجعةُ الشيفرة).
 const TERMINAL_SELECTION = "terminal.selectionBackground";
-// ‏[THM-01b] علامةُ حالةٍ تعرف الطبقات في كتلةٍ دمجناها (ليست مفتاحَ لون، فلا تُحذف من الملفّ): بغيابها تُقرأ طبقاتُنا من الملفّ
-// نفسه (‏adoptedLayers)، وبحضورها ما ليس في الحالة منها للمستخدم بوجوده.
+// ‏[THM-01b] علامةُ حالةٍ تعرف الطبقات في كتلةٍ دمجناها: في الحالة وحدها، لا تُكتب في الملفّ. بغيابها تُقرأ طبقاتُنا من الملفّ
+// نفسه (‏adoptedLayers)، وبحضورها ما ليس في الحالة منها للمستخدم بوجوده. وهي مفتاحٌ غيرُ لونيٍّ بين مفاتيح الألوان في
+// الملكيّة: ما يمرّ عليها ألوانًا يستثنيها (حلقةُ الحذف لا تحذف بها شيئًا: لا مفتاحَ بهذا الاسم في الملفّ بقيمة ‏true).
 const LAYERS_KNOWN = "mihrab.layersKnown";
+const THEME_BLOCKS = ["dark", "light"].map((t) => `[${THEMES[t].label}]`);
 // ‏[THM-01b] إن كتب المستخدمُ مفتاحًا من مجموعةٍ لا نكتب منها شيئًا (يبقى ما كتبه بلونه وما لم يكتبه على السمة): تظليلُ كلمةٍ بشفافيّتنا فوق تحديدٍ بلونه لم يُقَس
 // على لونه (‏selection+word)، ونتيجةٌ أخرى بشفافيّتنا يُختبر بيانُها عن النتيجة الحاليّة التي في السمة (فإن غيّرها لم يبقَ
 // الاختبارُ اختبارًا).
@@ -920,22 +923,27 @@ const userTop = (cc, k) => typeof cc[k] === "string";
  * الطبقات، أو فارغةٌ، أو مزامنةٌ تأتي بالملفّ دون حالته. كانت الطبقاتُ تُعَدّ للمستخدم (بوجودها) فتعلق على المحرّر القديم وتقول
  * الأداةُ إنّه كتبها (مراجعةُ الشيفرة). تُقرأ من الملفّ نفسه لا ممّا نريده الآن، كما في ‏recoverOwned (‏editorStampOwned):
  * بصمةُ المحرّر الذي فيه، والمجموعةُ كاملةً بما نكتبه له حرفًا — فتغييرُ اللون أو إرجاعُه للسمة يمحوها، وما مُنعت كتابتُه
- * يُحذف ولا يبقى يتيمًا، والأداةُ تقول ما يفعله الدمج (مراجعةُ الشيفرة). ومع العلامة لا تُقرأ: ما ليس في الحالة للمستخدم
- * بوجوده، فمفتاحٌ ثبّته بقيمة السمة لا يُكمل مجموعةً بجوار بصمةٍ كتبناها نحن.
+ * يُحذف ولا يبقى يتيمًا، والأداةُ تقول ما يفعله الدمج (مراجعةُ الشيفرة). ومع العلامة لا تُقرأ إلّا لمحرّرٍ ليس في الحالة: ما ليس
+ * فيها للمستخدم بوجوده، فمفتاحٌ ثبّته بقيمة السمة لا يُكمل مجموعةً بجوار بصمةٍ كتبناها نحن؛ أمّا محرّرٌ لم نكتبه هنا (مزامنةٌ
+ * تأتي بالملفّ من جهازٍ آخر قبل حالته) فطبقاتُه من الملفّ (مراجعةُ الشيفرة).
  */
 function adoptedLayers(b, block, keys) {
   const t = ["dark", "light"].find((x) => `[${THEMES[x].label}]` === block);
-  if (!t || keys[LAYERS_KNOWN]) return {};
+  if (!t || (keys[LAYERS_KNOWN] && [].concat(keys["editor.background"] ?? []).includes(b["editor.background"]))) return {};
   return editorStampOwned(b, THEMES[t]) || {};
 }
 
 function mergeCustomizations(current, owned, desired) {
   const result = JSON.parse(JSON.stringify(current || {}));
-  const nextOwned = {};
-  for (const block of new Set([...Object.keys(owned || {}), ...Object.keys(desired)])) {
+  const nextOwned = {}, adopted = {};
+  // وكتلتا السمتين دائمًا، لا كتلُ ما نريده وحدها: الأداةُ تدمج بلا شيءٍ نريده، فكانت لا تقرأ كتلةً لا ذكرَ لها في الحالة
+  // ويقرؤها التطبيق، فتقول لونَ محرّرنا للمستخدم ثمّ يُطبَّق (مراجعتا التجربة والشيفرة).
+  for (const block of new Set([...Object.keys(owned || {}), ...THEME_BLOCKS])) {
     const b = result[block], keys0 = (owned && owned[block]) || {};
     if (!b || typeof b !== "object") continue;
-    const keys = { ...keys0, ...adoptedLayers(b, block, keys0) };
+    const ad = adoptedLayers(b, block, keys0);
+    if (Object.keys(ad).length) adopted[block] = ad;
+    const keys = { ...keys0, ...ad };
     for (const [k, v] of Object.entries(keys)) if ([].concat(v).includes(b[k])) delete b[k];
   }
   for (const [block, keys] of Object.entries(desired)) {
@@ -968,7 +976,7 @@ function mergeCustomizations(current, owned, desired) {
   for (const [block, b] of Object.entries(result)) {
     if (block.startsWith("[") && b && typeof b === "object" && !Array.isArray(b) && Object.keys(b).length === 0) delete result[block];
   }
-  return { result, owned: nextOwned };
+  return { result, owned: nextOwned, adopted };
 }
 
 // ── [AC-06] لونُ المحرّر ──
@@ -1183,11 +1191,12 @@ async function apply(vscode, state) {
   const current = inspected.globalValue || {};
   const saved = state.get(OWNED_STATE_KEY);
   const before = saved === undefined ? recoverOwned(current, hex, look) : saved;
-  const { result, owned } = mergeCustomizations(current, before, desired);
+  const { result, owned, adopted } = mergeCustomizations(current, before, desired);
   if (JSON.stringify(result) !== JSON.stringify(current)) {
     // أثناء الكتابة نملك القديمَ والجديدَ معًا: إن فشلت (ملفٌّ تالفٌ، أو نافذتان) بقي في الملفّ القديمُ والحالةُ تعرفه —
-    // لا مفاتيحُ يتيمةٌ تُعَدّ للمستخدم فيعلَق اللون. وبعد نجاحها الجديدُ وحدَه.
-    await state.update(OWNED_STATE_KEY, unionOwned(before, owned));
+    // لا مفاتيحُ يتيمةٌ تُعَدّ للمستخدم فيعلَق اللون. وبعد نجاحها الجديدُ وحدَه. ‏[THM-01b] وما تبنّيناه من الملفّ معهما: الاتّحادُ
+    // يحمل العلامةَ من الجديد، فبدونه تعلق الطبقاتُ القديمة بعد كتابةٍ فاشلة (مراجعةُ الاختبارات).
+    await state.update(OWNED_STATE_KEY, unionOwned(unionOwned(before, adopted), owned));
     const empty = Object.keys(result).length === 0;
     await wb.update("colorCustomizations", empty ? undefined : result, vscode.ConfigurationTarget.Global);
   }

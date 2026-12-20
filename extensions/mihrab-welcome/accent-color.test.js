@@ -894,6 +894,29 @@ test("[THM-01b] حالةٌ قديمةٌ لا تعرف الطبقات: تُقرأ
   assert.strictEqual(on.owned[D][A.LAYERS_KNOWN], true, "الحالةُ بعد الدمج لا تعرف الطبقات");
 });
 
+test("[THM-01b] مزامنةٌ تأتي بالملفّ قبل حالته، وكتلةٌ لا ذكرَ لها في الحالة، ومحرّرٌ قديمٌ لا تملكه حالةٌ بلا علامة", () => {
+  const D = "[محراب الداكنة]", LT = [...A.LAYER_KEYS, A.TERMINAL_SELECTION], none = { sel: [], find: [], keys: [] };
+  const X = A.desiredBlocks("teal", "", undefined, "#1E2A44"), Y = A.desiredBlocks("teal", "", undefined, "#3A1E2A");
+  // هنا طُبّق ‏X والحالةُ تعرف الطبقات؛ وغيّره إلى ‏Y على جهازٍ آخر فوصل ملفُّه قبل حالته: محرّرٌ لم نكتبه هنا، فطبقاتُه من الملفّ.
+  const here = A.mergeCustomizations({}, {}, X), fileY = A.mergeCustomizations({}, {}, Y).result;
+  // والمنعُ أوّلًا: محرّرٌ ممنوعٌ تسكت الأداةُ عن طبقاته، فلا يكفي أنّها لا تقولها (مراجعةُ الاختبارات).
+  assert.strictEqual(A.editorBlocker(fileY, here.owned, "dark"), "", "الملفُّ قبل حالته: قالت الأداةُ محرّرَ الجهاز الآخر للمستخدم");
+  assert.deepStrictEqual(A.editorLeft(fileY, here.owned, "dark"), none, "الملفُّ قبل حالته: قيلت طبقاتُ الجهاز الآخر للمستخدم");
+  const on = A.mergeCustomizations(fileY, here.owned, Y);
+  assert.deepStrictEqual(LT.filter((k) => !(k in (on.owned[D] || {}))), [], "الملفُّ قبل حالته: طبقاتُ الجهاز الآخر لم تُعَدّ لنا");
+  const back = A.mergeCustomizations(fileY, here.owned, A.desiredBlocks("teal", "")).result;
+  assert.deepStrictEqual(LT.filter((k) => k in (back[D] || {})), [], "الملفُّ قبل حالته وأُرجع المحرّر للسمة: علقت طبقاتُ الجهاز الآخر");
+  // وحالةٌ محفوظةٌ لا كتلةَ فيها للداكنة (الفيروزيُّ بلا محرّر): الأداةُ تقرأ الكتلةَ كما يقرؤها التطبيق.
+  const light = { "[محراب الفاتحة]": { [A.LAYERS_KNOWN]: true } };
+  assert.strictEqual(A.editorBlocker(fileY, light, "dark"), "", "كتلةٌ لا ذكرَ لها في الحالة: قالت الأداةُ لونَ محرّرنا للمستخدم");
+  assert.deepStrictEqual(A.editorLeft(fileY, light, "dark"), none, "كتلةٌ لا ذكرَ لها في الحالة: قيلت طبقاتُنا للمستخدم");
+  // وحالةٌ تعرف الكتلةَ ولا تملك المحرّرَ وبلا علامة، والملفُّ ببصمة محرّرٍ آخر: يُمحى القديمُ ولا يمنع الجديد.
+  const accentOnly = { [D]: { focusBorder: "#000000" } };
+  const nw = A.mergeCustomizations(A.mergeCustomizations({}, {}, X).result, accentOnly, Y);
+  assert.strictEqual(nw.result[D]["editor.background"], Y[D]["editor.background"], "محرّرٌ قديمٌ لا تملكه الحالة منع الجديد");
+  for (const k of LT) assert.strictEqual(nw.result[D][k], Y[D][k], `${k}: محرّرٌ قديمٌ لا تملكه الحالة: بقي على القديم`);
+});
+
 test("[THM-01b] لا تبنّيَ بلا بصمة محرّرنا: مفتاحُ البحث الوحيد ثبّته المستخدمُ بقيمة السمة يبقى له", () => {
   const D = "[محراب الداكنة]", fm = "editor.findMatchHighlightBackground", t = A.THEMES.dark;
   const v = t.layers[A.LAYER_KEYS.indexOf(fm)];
@@ -1118,6 +1141,30 @@ test("[AC-01] التفعيل: كتابةٌ فشلت مرّةً لا تُعلِق
     assert.deepStrictEqual(f.store["mihrab.accent.owned"], known(A.desiredBlocks("emerald", "")));
     f.cfg["mihrab.appearance.accentColor"] = "teal"; f.fire("mihrab.appearance.accentColor"); await settle();
     assert.strictEqual(f.cfg["workbench.colorCustomizations"], undefined);
+  } finally {
+    console.error = orig;
+  }
+});
+
+
+test("[THM-01b] التفعيل: كتابةٌ فشلت مع حالةٍ لا تعرف الطبقات لا تُعلِق طبقاتِ المحرّر القديم", async () => {
+  const D = "[محراب الداكنة]", LT = [...A.LAYER_KEYS, A.TERMINAL_SELECTION];
+  const old = A.desiredBlocks("teal", "", undefined, "#1E2A44");
+  const file = A.mergeCustomizations({}, {}, old).result;
+  const stale = Object.fromEntries(Object.entries(old).map(([blk, ks]) => [blk, Object.fromEntries(Object.entries(ks).filter(([k]) => !LT.includes(k)))]));
+  let fail = true;
+  const f = fakeVscode({ "mihrab.appearance.editorColor": "#3A1E2A", "workbench.colorCustomizations": file }, {
+    beforeWrite: () => { if (fail) { fail = false; throw new Error("settings.json تالف"); } },
+  });
+  f.store["mihrab.accent.owned"] = stale;
+  const orig = console.error;
+  console.error = () => {};
+  try {
+    A.activateAccent(f.vs, f.context); await settle();
+    assert.strictEqual(fail, false, "لم تُجرَّب الكتابةُ الفاشلة");
+    f.fire("mihrab.appearance.editorColor"); await settle(); // إعادةٌ بعد إصلاح الملفّ
+    const next = A.desiredBlocks("teal", "", undefined, "#3A1E2A")[D];
+    for (const k of LT) assert.strictEqual((dark(f) || {})[k], next[k], `${k}: كتابةٌ فشلت: علقت طبقةُ المحرّر القديم`);
   } finally {
     console.error = orig;
   }
