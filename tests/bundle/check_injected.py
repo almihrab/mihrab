@@ -1151,7 +1151,7 @@ def _sessions_media_svgs():
         assert colors, f"لا لون stroke/fill في مصدر {src} (بنية SVG غير متوقَّعة؟)"
         shipped = os.path.join(OUT_MEDIA, name)
         assert os.path.isfile(shipped), (f"لا {name} في ‎out/media/‎ — إن كانت الحزمةُ أقدمَ من هذا التغيير فأعِد البناء؛ "
-                                         "وإلّا فقد كفّ CSS المنبع عن قراءته (يمسكه L0: _INJECT_CONSUMERS)")
+                                         "وإلّا فقد كفّ CSS المنبع عن قراءته (يمسكه L0: _INJECT_CONSUMERS في tests/static/lint_checks/build/patch_bundle_extensions.py)")
         got = _arch_colors(_readtext(shipped))
         # تطابقٌ لا احتواء: التصغيرُ لا يضيف لونًا، وأصلٌ آخر من أصولنا يشمل ألوانَ المصدر (أيقونةُ التطبيق في خانة
         # الزرّ) يمرّ بالاحتواء. ويبقى L2 هنا مميِّزًا لمحراب من VSCodium؛ وأيُّ أصلٍ لنا في أيّ وجهة يضمنه L0.

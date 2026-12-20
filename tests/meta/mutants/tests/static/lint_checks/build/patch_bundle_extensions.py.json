@@ -800,6 +800,66 @@
     "why": "[L0-7] المساعدُ لا يقارن وجهاتِ resources/linux/rpm بجدولها، فيُحقَن ما لا يقيسه L2."
   },
   {
+    "id": "tst04-readers-both",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "    \"src/vs/sessions/contrib/chat/browser/media/letterpress-sessions-light.svg\": \"يُشحن ولا يقرؤه شيءٌ في المنبع\",\n}",
+    "new": "    \"src/vs/sessions/contrib/chat/browser/media/letterpress-sessions-light.svg\": \"يُشحن ولا يقرؤه شيءٌ في المنبع\",\n    _SM + \"vscode-icon.svg\": \"x\",\n}",
+    "expect": "وجهاتٌ لها قارئٌ وسببُ «لا قارئ» معًا: ['src/vs/sessions/browser/media/vscode-icon.svg']",
+    "why": "[L0-7] وجهةُ حقنٍ لها قارئٌ مسجَّلٌ وسببُ «لا قارئ» معًا، فلا يُعرف أيُّهما الصحيح."
+  },
+  {
+    "id": "tst04-readers-both-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "    if both:\n        errs.append(f\"وجهاتٌ لها قارئٌ",
+    "new": "    if False:\n        errs.append(f\"وجهاتٌ لها قارئٌ",
+    "expect": "لا يعضّ على «قارئٌ وسببٌ معًا»",
+    "why": "[L0-7] المساعدُ لا يرى وجهةً لها قارئٌ وسببُ «لا قارئ» معًا، فلا يُعرف أيُّهما الصحيح."
+  },
+  {
+    "id": "tst04-readers-none-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "    none_ = sorted(set(dests) - have - set(no_reader))",
+    "new": "    none_ = []",
+    "expect": "لا يعضّ على «وجهةٌ بلا قارئ»",
+    "why": "[L0-7] المساعدُ لا يرى وجهةَ حقنٍ بلا قارئ، فتنحدر بصمت إن نقل المنبعُ قارئَها."
+  },
+  {
+    "id": "tst04-readers-row-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "    (_SM + \"vscode-icon.svg\", \"src/vs/sessions/browser/media/openInVSCode.css\", (r\"url\\('\\./vscode-icon\\.svg'\\)\",)),\n",
+    "new": "",
+    "expect": "بلا قارئٍ في _INJECT_CONSUMERS ولا سببٍ في _INJECT_NO_READER: ['src/vs/sessions/browser/media/vscode-icon.svg']",
+    "why": "[L0-7] وجهةُ حقنٍ بلا قارئٍ مسجَّل: لو نقل المنبعُ قارئَها لبقي الحقنُ أخضرَ والشعارُ الظاهرُ من مكانٍ آخر."
+  },
+  {
+    "id": "tst04-readers-stray-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "    if stray:\n        errs.append(f\"صفوفُ قارئٍ",
+    "new": "    if False:\n        errs.append(f\"صفوفُ قارئٍ",
+    "expect": "لا يعضّ على «صفٌّ لوجهةٍ لا تُحقن»",
+    "why": "[L0-7] المساعدُ لا يرى صفَّ قارئٍ لوجهةٍ أُزيلت من الحقن، فيبقى جدولُ القرّاء يقيس ما لا يُحقن."
+  },
+  {
+    "id": "tst04-readers-stray-row",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "    (_SM + \"vscode-icon.svg\", \"src/vs/sessions/browser/media/openInVSCode.css\"",
+    "new": "    (_SM + \"vscode-icon2.svg\", \"src/vs/sessions/browser/media/openInVSCode.css\"",
+    "expect": "صفوفُ قارئٍ لوجهاتٍ لا تُحقن: ['src/vs/sessions/browser/media/vscode-icon2.svg']",
+    "why": "[L0-7] صفُّ قارئٍ لوجهةٍ لا تُحقن (اسمٌ مُصحَّف)، والوجهةُ الحقيقيّة بلا قارئ."
+  },
+  {
     "id": "tst04-win32-both-ok",
     "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",

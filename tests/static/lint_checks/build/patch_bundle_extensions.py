@@ -3,11 +3,12 @@
 و`build.sh` يسأل الوحدةَ عنه لا يقرأ نصَّها (L0-2أ)؛ وكتلةُ الحقن تطبّق الطبقةَ الثالثة بالمنفِّذ (‏`patches/apply.py`)
 بوضع build على الشجرة بعد أصول الهويّة، وتفشل إن غاب أو فشل [L3-03]؛ وكتلةُ أصول الهويّة فيها = BRANDING_INJECT سطرًا
 سطرًا وجداولُ الوجهات مشتقّةٌ منه، وتعمل في bash بعد التجهيز فتحمل كلُّ وجهةٍ بايتاتِ مصدرها (فحصٌ سلوكيّ)، ومساعداتُها
-تعضّ على بياناتٍ فاسدة (اختبارٌ ذاتيّ) [L0-7].
+تعضّ على بياناتٍ فاسدة (اختبارٌ ذاتيّ)؛ ولكلّ وجهة حقنٍ في sessions والمصادقة قارئٌ مسجَّلٌ أو سببٌ معلَن،
+ووجهاتُ الحقن وقرّاؤها و‎`set -e`‎ قائمةٌ في المنبع [L0-7].
 
 منقولةٌ كما هي [TST-04]: الأوّلُ من inject.py، والثاني من apply_plan.py (وحُذفت الوحدتان، إذ لم يبقَ فيهما فحص)،
-والثلاثةُ الأخيرة من نقطة الدخول ومعها مساعداتُها. وقالبُ الحقن المحمَّل صار `_pbe_template` لأنّ `_inject_template`
-المنقولَ يقرأ القالبَ من نصّ المصدر.
+والخمسةُ الأخيرة من نقطة الدخول ومعها مساعداتُها وجدولا القرّاء (‏_INJECT_CONSUMERS و_INJECT_NO_READER).
+وقالبُ الحقن المحمَّل صار `_pbe_template` لأنّ `_inject_template` المنقولَ يقرأ القالبَ من نصّ المصدر.
 يكتشفها L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module build.patch_bundle_extensions` (نحو دقيقة: الفحصُ
 السلوكيّ واختبارُه الذاتيّ يشغّلان bash مرّاتٍ)،
@@ -23,7 +24,8 @@ import tempfile
 from lint_checks._apply import _rmtree
 from lint_checks._brand_stage import (_INJECT_WHERE, _STAGE_END, _STAGE_FIX, _STAGE_SRC, _STAGE_START, _STAGE_WHERE,
                                        _diff_msg, _stage_errors)
-from lint_checks._framework import B, BUILD, ROOT, _bash, _read, check
+from lint_checks._filetypes import _filetype_created_dests
+from lint_checks._framework import B, BUILD, ROOT, _bash, _read, _upstream, check
 from lint_checks._parallel import _in_parallel
 from lint_checks._sh import _sh_block, _sh_block_info, _sh_expand
 
@@ -1161,3 +1163,148 @@ def _branding_helpers_selftest():
             e = _branding_consistency_errors(*a6)
             assert any(want in x for x in e), \
                 f"_branding_consistency_errors لا يعضّ على «{label}» بخطئه المقصود «{want}» ({e[:2]})"
+
+
+# ── وجهاتُ الحقن ومَن يقرؤها في المنبع [L0-7] (من نقطة الدخول)
+# مَن يقرأ وجهاتِ الحقن في المنبع: (وجهةُ الحقن، ملفٌّ تحت ‎.upstream/vscode‎، أنماطٌ يجب أن تبقى فيه). وجهةٌ لا
+# يقرؤها أحدٌ بعد ترقية ⇒ الحقنُ أخضرُ والشعارُ الظاهرُ آتٍ من مكانٍ آخر (كصفحة Microsoft: ‏media/ فيها لا يُقرأ).
+# ولكلّ وجهةٍ في جدولَي sessions والمصادقة صفٌّ هنا أو سببٌ في _INJECT_NO_READER (يفرضه _inject_reader_errors).
+_SM = "src/vs/sessions/browser/media/"
+
+
+_GH = "extensions/github-authentication/media/"
+
+
+_INJECT_CONSUMERS = (
+    (_SM + "sessions-logo-light.svg", "src/vs/sessions/browser/parts/mobile/mobileChatShell.css",
+     (r"url\('\.\./\.\./media/sessions-logo-light\.svg'\)",)),
+    (_SM + "sessions-logo-dark.svg", "src/vs/sessions/browser/parts/mobile/mobileChatShell.css",
+     (r"url\('\.\./\.\./media/sessions-logo-dark\.svg'\)",)),
+    (_SM + "sessions-logo-light.svg", "src/vs/sessions/contrib/policyBlocked/browser/media/sessionsPolicyBlocked.css",
+     (r"url\('(\.\./)+browser/media/sessions-logo-light\.svg'\)",)),
+    (_SM + "sessions-logo-dark.svg", "src/vs/sessions/contrib/policyBlocked/browser/media/sessionsPolicyBlocked.css",
+     (r"url\('(\.\./)+browser/media/sessions-logo-dark\.svg'\)",)),
+    # نافذةُ الوكلاء الصوتيّة (‏agentsVoiceWindowService.ts) تطلبه بمساره في المصدر، والحزمةُ لا تشحنه هناك (عطبُ
+    # منبع: صورتُها مكسورةٌ في الحزمة)، فلا تُعدّ قارئًا هنا ولا يقيسها L2.
+    (_SM + "sessions-icon.svg", "src/vs/workbench/contrib/chat/electron-browser/agentSessions/media/openInAgents.css",
+     (r"url\('(\.\./)+sessions/browser/media/sessions-icon\.svg'\)",)),
+    (_SM + "vscode-icon.svg", "src/vs/sessions/browser/media/openInVSCode.css", (r"url\('\./vscode-icon\.svg'\)",)),
+    ("src/vs/sessions/contrib/aquarium/browser/vscodeLogoPath.ts", "src/vs/sessions/contrib/aquarium/browser/fish.ts",
+     (r"import \{ VSCODE_LOGO_PATH \} from '\./vscodeLogoPath\.js';",)),
+    (_GH + "code-icon.svg", "extensions/github-authentication/media/index.html", (r'<img src="code-icon\.svg"',)),
+    # ‏flows يخدم ‎media/‎ بخادم الحلقة، و‏authServer يخدم ما تحته بمساره (فيصل ‎/favicon.ico‎ الذي يطلبه المتصفّح
+    # من تلقاء نفسه، و‎code-icon.svg‎ الذي تطلبه الصفحة).
+    (_GH + "favicon.ico", "extensions/github-authentication/src/flows.ts",
+     (r"new LoopbackAuthServer\(path\.join\(__dirname, '\.\./media'\)",)),
+    (_GH + "favicon.ico", "extensions/github-authentication/src/node/authServer.ts",
+     (r"sendFile\(res, path\.join\(serveRoot, reqUrl\.pathname\.substring\(1\)\)\)",)),
+    (_GH + "code-icon.svg", "extensions/github-authentication/src/node/authServer.ts",
+     (r"sendFile\(res, path\.join\(serveRoot, reqUrl\.pathname\.substring\(1\)\)\)",)),
+)
+
+
+# وجهاتٌ تُحقن ولا قارئَ لها في المنبع، بسببها. (‏build/next/resources.ts يشحن ‎contrib/chat/browser/media/*.svg‎،
+# ولا يذكرهما CSS ولا شيفرة: نحقنهما كي لا يُشحن أصلٌ بعلامة VS Code إن عاد إليهما قارئ.)
+_INJECT_NO_READER = {
+    "src/vs/sessions/contrib/chat/browser/media/letterpress-sessions-dark.svg": "يُشحن ولا يقرؤه شيءٌ في المنبع",
+    "src/vs/sessions/contrib/chat/browser/media/letterpress-sessions-light.svg": "يُشحن ولا يقرؤه شيءٌ في المنبع",
+}
+
+
+def _inject_reader_errors(dests, consumers, no_reader):
+    """كلُّ وجهةٍ في ‎`dests`‎ لها قارئٌ في ‎`consumers`‎ أو سببٌ في ‎`no_reader`‎، لا الاثنان، ولا صفَّ لوجهةٍ لا تُحقن.
+    جداولُ لا M، فتُختبر ذاتيًّا. (‏L0 بلا ‎.upstream‎: وجهةٌ جديدةٌ بلا قارئٍ مسجَّل تُرى في الفحص السريع.)"""
+    have = {d for d, _r, _p in consumers}
+    errs = []
+    none_ = sorted(set(dests) - have - set(no_reader))
+    if none_:
+        errs.append(f"وجهاتُ حقنٍ بلا قارئٍ في _INJECT_CONSUMERS ولا سببٍ في _INJECT_NO_READER: {none_} — أضِف "
+                    "الملفَّ الذي يقرؤها في المنبع ونمطَه (tests/static/lint_checks/build/patch_bundle_extensions.py)")
+    both = sorted(have & set(no_reader))
+    if both:
+        errs.append(f"وجهاتٌ لها قارئٌ وسببُ «لا قارئ» معًا: {both} — احذف أحدَهما: صفَّ القارئ من _INJECT_CONSUMERS "
+                    "أو السببَ من _INJECT_NO_READER (tests/static/lint_checks/build/patch_bundle_extensions.py)")
+    stray = sorted((have | set(no_reader)) - set(dests))
+    if stray:
+        errs.append(f"صفوفُ قارئٍ لوجهاتٍ لا تُحقن: {stray} — أُزيلت من BRANDING_INJECT؟ فاحذف صفَّها من "
+                    "_INJECT_CONSUMERS (tests/static/lint_checks/build/patch_bundle_extensions.py)")
+    return errs
+
+
+def _reader_dests():
+    return [d for _s, d in list(B.BRANDING_SESSIONS_ASSETS) + list(B.BRANDING_AUTH_ASSETS)]
+
+
+@check("لكلّ وجهة حقنٍ في sessions والمصادقة قارئٌ مسجَّلٌ في المنبع (أو سببٌ معلَن)، والمساعدُ يعضّ",
+       subject="build/patch_bundle_extensions.py", reads=["assets/branding/manifest.py"])
+def _inject_readers_declared():
+    errs = _inject_reader_errors(_reader_dests(), _INJECT_CONSUMERS, _INJECT_NO_READER)
+    assert not errs, " · ".join(errs)
+    d0 = _INJECT_CONSUMERS[0][0]
+    for label, cons, nr, frag in (
+            ("وجهةٌ بلا قارئ", [c for c in _INJECT_CONSUMERS if c[0] != d0], _INJECT_NO_READER, "بلا قارئٍ"),
+            ("قارئٌ وسببٌ معًا", _INJECT_CONSUMERS, {**_INJECT_NO_READER, d0: "x"}, "معًا"),
+            ("صفٌّ لوجهةٍ لا تُحقن", list(_INJECT_CONSUMERS) + [(_SM + "x.svg", "a.css", ("x",))],
+             _INJECT_NO_READER, "لا تُحقن")):
+        e = _inject_reader_errors(_reader_dests(), cons, nr)
+        assert any(frag in x for x in e), f"_inject_reader_errors لا يعضّ على «{label}» ({e[:2]})"
+
+
+def _upstream_head(vs):
+    """(مجموعةُ ملفّات HEAD، قارئُ نصِّ ملفٍّ من HEAD) في ‎.upstream/vscode‎ — **من المنبع لا من القرص**: L0 في CI
+    يجري بعد build.sh، و‏`cp -f` الحقنِ يُنشئ الوجهةَ إن بقي مجلّدُها ولو حذفها المنبع. ومستودعٌ بلا git ⇒ القرص."""
+    import subprocess
+    r = subprocess.run(["git", "-C", vs, "ls-tree", "-r", "--name-only", "HEAD"], capture_output=True)
+    if r.returncode != 0:
+        files = {os.path.relpath(os.path.join(dp, f), vs).replace(os.sep, "/")
+                 for dp, _d, fs in os.walk(vs) for f in fs} if os.path.isdir(vs) else set()
+        return files, (lambda rel: _read(os.path.join(vs, *rel.split("/"))))
+    files = set(r.stdout.decode("utf-8", "replace").splitlines())
+
+    def show(rel):
+        return subprocess.run(["git", "-C", vs, "show", "HEAD:" + rel], capture_output=True,
+                              check=True).stdout.decode("utf-8", "replace")
+    return files, show
+
+
+@check("وجهاتُ حقن الهويّة في المنبع (‏HEAD)، ومَن يقرأ وجهاتِ sessions والمصادقة ما زال يقرؤها، و‎`set -e`‎ قائم",
+       subject="build/patch_bundle_extensions.py",
+       reads=["assets/branding/manifest.py", "build/patch_filetype_icons.py",
+              "tests/apply/snapshot/build/gulpfile.vscode.ts", "tests/apply/snapshot/build/lib/electron.ts",
+              "tests/apply/snapshot/build/win32/code.iss"])
+def _branding_inject_upstream():
+    import re
+    vs = _upstream("vscode", "وجهاتُ حقن الهويّة ومَن يقرؤها في المنبع")
+    if vs is None:
+        return
+    files, show = _upstream_head(vs)
+    # أيقوناتُ الأنواع التي يضيفها patch_filetype_icons.py لا يشحنها المنبع: الحقنُ يُنشئها ولا يستبدلها.
+    created = _filetype_created_dests()
+    missing = [d for _n, d, _f in B.BRANDING_INJECT if d not in files and d not in created]
+    assert not missing, (f"وجهاتُ حقنٍ غائبةٌ عن المنبع (‏HEAD في ‎.upstream/vscode‎): {missing} — نقلها المنبع؟ "
+                         "حدِّث BRANDING_INJECT وكتلةَ الحقن وجدولَ وجهتها")
+    for _d, rel, pats in _INJECT_CONSUMERS:
+        assert rel in files, (f"‏.upstream/vscode/{rel} غائب — ابحث عن اسم الوجهة في ‎.upstream/vscode‎ وحدِّث "
+                              "_INJECT_CONSUMERS (tests/static/lint_checks/build/patch_bundle_extensions.py)")
+        body = show(rel)
+        for pat in pats:
+            assert re.search(pat, body), (
+                f"‏.upstream/vscode/{rel} لم يعد فيه /{pat}/ — إن نُقلت الوجهة فحدِّث BRANDING_INJECT وكتلةَ الحقن "
+                "وBRANDING_SESSIONS_ASSETS/BRANDING_AUTH_ASSETS؛ وإن تغيّرت الصياغةُ وحدها فحدِّث النمطَ في _INJECT_CONSUMERS "
+                "(tests/static/lint_checks/build/patch_bundle_extensions.py)")
+    # ‏`before=` في _inject_table_errors قائمٌ على ‎`set -e`‎ في build.sh المنبع (حيث يُحقن القالب).
+    bsh = _upstream("build.sh", "‎`set -e`‎ في build.sh المنبع الذي يُحقن فيه قالبُ الحقن")
+    if bsh is not None:
+        text = _read(bsh)
+        on = re.search(r"(?m)^set -[a-zA-Z]*e", text)
+        assert on, ("build.sh المنبع بلا سطر ‎`set -e`‎ — فشلُ نسخ أصلٍ في الحقن يصير صامتًا، وتمييزُ ما قبل كتلة "
+                    "الهويّة (‏before= في _inject_table_errors) يفقد أساسَه")
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("_mihrab_pbe_anchor", os.path.join(BUILD, "patch_bundle_extensions.py"))
+        PB = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(PB)
+        at = text.find(PB.ANCHOR)
+        assert at > on.start(), "مرساةُ الحقن (‏ANCHOR في patch_bundle_extensions.py) غائبةٌ عن build.sh المنبع أو قبل ‎`set -e`‎"
+        off = re.search(r"(?m)^\s*set\b[^\n#]*\s(?:\+[a-zA-Z]*e|\+o\s+errexit)", text[on.end():at])
+        assert not off, (f"build.sh المنبع يطفئ ‎`set -e`‎ قبل مرساة الحقن ({off.group(0).strip()}) — فشلُ نسخ أصلٍ "
+                         "في الحقن يصير صامتًا")
