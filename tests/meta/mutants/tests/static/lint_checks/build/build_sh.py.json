@@ -10,6 +10,46 @@
     "why": "[L3-03 · AR-02] خطُّ build.sh الافتراضيُّ يفترق عن ARABIC_FONT: يحقن الطريقان خطَّين مختلفين، أو يغيب الخطُّ من البناء بتحذيرٍ لا يُقرأ."
   },
   {
+    "id": "brand-ft-icns-copied-raw",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "  [[ -f \"$BRAND_SRC/filetypes/$_ft.icns\" ]] && cp -f \"$BRAND_SRC/filetypes/$_ft.icns\" \"$BRAND_STAGE/ft-$_ft.icns\"",
+    "new": "  [[ -f \"$BRAND_SRC/filetypes/$_ft.png\" ]] && cp -f \"$BRAND_SRC/filetypes/$_ft.png\" \"$BRAND_STAGE/ft-$_ft.icns\"",
+    "expect": "في BRANDING_STAGE ولا سطرَ تجهيزٍ له",
+    "why": "[BR-07] ‏PNG خامٌ باسم ‎.icns‎ يُجهَّز مكانَ الأيقونة: يُشحن ملفٌّ لا يقرؤه Finder، فتظهر ملفّاتُ النوع بأيقونةٍ عامّة بيضاء."
+  },
+  {
+    "id": "brand-ft-ico-unstaged",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "for _ft in bower c clojure cmake coffee config cpp csharp css csv dart default diff docker dot fsharp go groovy handlebars html jade java javascript json less log lua makefile markdown objc ocaml perl php powershell python r react rst ruby rust sass shell sql svg tex toml txt typescript vb vue xml yaml; do\n  [[ -f \"$BRAND_SRC/filetypes/$_ft.ico\" ]]",
+    "new": "for _ft in bower c clojure cmake coffee config cpp csharp css csv dart default diff docker dot fsharp go groovy handlebars html jade java javascript json less log lua makefile markdown objc ocaml perl php powershell python r react rst ruby rust sass shell sql svg tex toml txt typescript vb vue xml; do\n  [[ -f \"$BRAND_SRC/filetypes/$_ft.ico\" ]]",
+    "expect": "في BRANDING_STAGE ولا سطرَ تجهيزٍ له",
+    "why": "[BR-07] أيقونةُ YAML لا تُجهَّز، فيُفشِل الحقنُ القاتلُ البناءَ بعد ساعة — أو، لو لم يكن قاتلًا، تبقى أيقونةُ VSCodium لملفّات YAML في المستكشف."
+  },
+  {
+    "id": "brand-sessions-logo-unstaged",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "  [[ -f \"$BRAND_SRC/sessions/mihrab-sessions-logo-$_lps.svg\" ]] && cp -f \"$BRAND_SRC/sessions/mihrab-sessions-logo-$_lps.svg\" \"$BRAND_STAGE/sessions-logo-$_lps.svg\"\n",
+    "new": "",
+    "expect": "في BRANDING_STAGE ولا سطرَ تجهيزٍ له",
+    "why": "[BR-07] شعارا الوكلاء لا يُجهَّزان: قائمةُ ‎_sasset‎ القاتلة تُفشِل البناء بعد ساعات — يمسكه L0 ساكنًا."
+  },
+  {
+    "id": "brand-stage-icns-disabled",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "[[ -f \"$BRAND_SRC/logo/mihrab.icns\" ]] && cp -f \"$BRAND_SRC/logo/mihrab.icns\" \"$BRAND_STAGE/code.icns\"",
+    "new": ": [[ -f \"$BRAND_SRC/logo/mihrab.icns\" ]] && cp -f \"$BRAND_SRC/logo/mihrab.icns\" \"$BRAND_STAGE/code.icns\"",
+    "expect": "سطرُ تجهيزٍ بشكلٍ غير معروف",
+    "why": "تجهيزُ code.icns معطَّلٌ بـ`:`. والحقنُ يتخطّى code.icns الغائبة برفق: شعارُ VSCodium في Dock والفحوصُ خضراء — يمسكه حارسُ التجهيز سطرًا سطرًا (قائمةٌ بيضاء)."
+  },
+  {
     "id": "build-copy-resurrected",
     "guardFile": "tests/static/lint_checks/build/build_sh.py",
     "guard": "python tests/static/lint_patchers.py --module build.build_sh",
@@ -130,6 +170,106 @@
     "why": "[NET-01] dev/build.sh يبدأ قبل ترقيع get_repo.sh، فيُلقَّم الملفُّ بلا إعادة."
   },
   {
+    "id": "tst04-stage-dir-renamed",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "BRAND_STAGE=\"$UP/.mihrab-branding\"",
+    "new": "BRAND_STAGE=\"$UP/.mihrab-brand\"",
+    "expect": "BRAND_STAGE يجب أن يكون \"$UP/.mihrab-branding\" حرفيًّا",
+    "why": "[L0-7] مجلّدُ تجهيزٍ غيرُ ‎.mihrab-branding‎: الحقنُ لا يجده فيفشل قاتلُه، أو يُتخطّى إن غاب القاتل."
+  },
+  {
+    "id": "tst04-stage-end-marker-moved",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "BSH=\"$UP/build.sh\"\n",
+    "new": "BSH=\"${UP}/build.sh\"\n",
+    "expect": "علامةُ نهاية الكتلة «BSH=\"$UP/build.sh\"» غائبة",
+    "why": "[L0-7] علامةُ نهاية كتلة التجهيز تغيّرت: لا يُعرف أين تنتهي الكتلة، والرسالةُ تقول أين تُحدَّث العلامة."
+  },
+  {
+    "id": "tst04-stage-loop-unclosed",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "\"$BRAND_STAGE/letterpress-$_lp.svg\"\ndone\n",
+    "new": "\"$BRAND_STAGE/letterpress-$_lp.svg\"\n",
+    "expect": "كتلةٌ لم تُغلق في التجهيز: ['for']",
+    "why": "[L0-7] حلقةٌ بلا done في كتلة التجهيز: bash يرفض السكربت أو يلفّ ما بعدها في الحلقة."
+  },
+  {
+    "id": "tst04-stage-loop-var-unknown",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "\"$BRAND_STAGE/letterpress-$_lp.svg\"",
+    "new": "\"$BRAND_STAGE/letterpress-$_lpx.svg\"",
+    "expect": "المتغيّر $_lpx في",
+    "why": "[L0-7] متغيّرٌ بلا حلقة في وجهة التجهيز: يُجهَّز باسمٍ لا يقرؤه الحقن."
+  },
+  {
+    "id": "tst04-stage-outside-wipe",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "BSH=\"$UP/build.sh\"\n",
+    "new": "BSH=\"$UP/build.sh\"\nrm -rf \"$UP\"/.mihrab-b*\n",
+    "expect": "سطرٌ خارج كتلة التجهيز يمسّ مجلّدَها أو متغيّراتها: rm -rf \"$UP\"/.mihrab-b*",
+    "why": "[L0-7] سطرٌ بعد كتلة التجهيز يمحو ‎.mihrab-b*‎: يزول مجلّدُ التجهيز قبل الحقن."
+  },
+  {
+    "id": "tst04-stage-rm-before-assign",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "BRAND_STAGE=\"$UP/.mihrab-branding\"\nrm -rf \"$BRAND_STAGE\"; mkdir -p \"$BRAND_STAGE\"\n",
+    "new": "rm -rf \"$BRAND_STAGE\"; mkdir -p \"$BRAND_STAGE\"\nBRAND_STAGE=\"$UP/.mihrab-branding\"\n",
+    "expect": "قبل إسناد BRAND_STAGE",
+    "why": "[L0-7] ‏`rm -rf \"$BRAND_STAGE\"` قبل إسناده يمحو مجلّدًا آخر (أو لا شيء)، ويبقى ما جُهِّز في بناءٍ سابق."
+  },
+  {
+    "id": "tst04-stage-rm-twice",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "rm -rf \"$BRAND_STAGE\"; mkdir -p \"$BRAND_STAGE\"\n",
+    "new": "rm -rf \"$BRAND_STAGE\"; mkdir -p \"$BRAND_STAGE\"\nrm -rf \"$BRAND_STAGE\"; mkdir -p \"$BRAND_STAGE\"\n",
+    "expect": "يرد 2 مرّة في كتلة التجهيز",
+    "why": "[L0-7] سطرُ محو مجلّد التجهيز مكرَّر: الثاني بعد النسخ يمحو ما جُهِّز قبله."
+  },
+  {
+    "id": "tst04-stage-source-missing",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "[[ -f \"$BRAND_SRC/windows/mihrab.ico\" ]] && cp -f \"$BRAND_SRC/windows/mihrab.ico\"",
+    "new": "[[ -f \"$BRAND_SRC/windows/mihrab2.ico\" ]] && cp -f \"$BRAND_SRC/windows/mihrab2.ico\"",
+    "expect": "build.sh يجهّز assets/branding/windows/mihrab2.ico وهو غير موجود",
+    "why": "[L0-7] مسارُ مصدرٍ خاطئ يتخطّاه ‎[[ -f ]]‎ بصمت: لا يُجهَّز الأصلُ ويُشحن مكانه أصلُ VSCodium."
+  },
+  {
+    "id": "tst04-stage-stray-done",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "\"$BRAND_STAGE/VisualElementsManifest.xml\"\n",
+    "new": "\"$BRAND_STAGE/VisualElementsManifest.xml\"\ndone\n",
+    "expect": "«done» بلا ما يغلقه في كتلة التجهيز",
+    "why": "[L0-7] done بلا حلقة في كتلة التجهيز: bash يرفض build.sh."
+  },
+  {
+    "id": "tst04-stage-test-copy-differ",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "[[ -f \"$BRAND_SRC/windows/mihrab_70x70.png\" ]] && cp -f \"$BRAND_SRC/windows/mihrab_70x70.png\"",
+    "new": "[[ -f \"$BRAND_SRC/windows/mihrab_70x70.png\" ]] && cp -f \"$BRAND_SRC/windows/mihrab_150x150.png\"",
+    "expect": "سطرُ تجهيزٍ يفحص windows/mihrab_70x70.png وينسخ windows/mihrab_150x150.png",
+    "why": "[L0-7] سطرُ تجهيزٍ يفحص أصلًا وينسخ غيرَه: بلاطةُ 70 تأخذ صورةَ 150."
+  },
+  {
     "id": "tst04-ver01-block-after-dev-build",
     "guardFile": "tests/static/lint_checks/build/build_sh.py",
     "guard": "python tests/static/lint_patchers.py --module build.build_sh",
@@ -228,5 +368,115 @@
     "new": "if false; then\n  log \"الإصدار: من dev/build.env",
     "expect": "dev/build.env هو المصدر",
     "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
+  },
+  {
+    "id": "tst04-stg-cp-other-if-ok",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "tests/static/lint_checks/_brand_stage.py",
+    "old": "            if ifs != [m.group(1)]:",
+    "new": "            if not ifs:",
+    "expect": "لا يعضّ على «نسخٌ تحت شرطٍ آخر»",
+    "why": "[L0-7] المساعدُ يقبل نسخًا تحت شرطٍ غيرِ ‎[[ -f ]]‎ مصدرِه، فخطأٌ في الشرط يتخطّاه بصمت."
+  },
+  {
+    "id": "tst04-stg-dir-literal-ok",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "tests/static/lint_checks/_brand_stage.py",
+    "old": "    if fixed[_STAGE_FIXED[1]] == 0:",
+    "new": "    if False:",
+    "expect": "لا يعضّ على «مجلّدٌ محرَّف»",
+    "why": "[L0-7] المساعدُ لا يشترط مجلّدَ التجهيز ‎.mihrab-branding‎ حرفيًّا، فيمرّ مجلّدٌ لا يقرؤه الحقن."
+  },
+  {
+    "id": "tst04-stg-dup-fixed-ok",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "tests/static/lint_checks/_brand_stage.py",
+    "old": "        if n > 1 or (n == 0 and f != _STAGE_FIXED[1]):",
+    "new": "        if n == 0 and f != _STAGE_FIXED[1]:",
+    "expect": "لا يعضّ على «سطرُ rm/mkdir مكرَّر»",
+    "why": "[L0-7] المساعدُ يقبل سطرَ محو المجلّد مكرَّرًا، والثاني يمحو ما جُهِّز."
+  },
+  {
+    "id": "tst04-stg-echo-any-ok",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "tests/static/lint_checks/_brand_stage.py",
+    "old": "        if re.match(r'^echo \"[^\"]*\"$', t) or t.startswith(\"BRAND_STAGE=\"):",
+    "new": "        if t.startswith((\"echo\", \"BRAND_STAGE=\")):",
+    "expect": "لا يعضّ على «echo cp»",
+    "why": "[L0-7] المساعدُ يقبل أيَّ سطرٍ يبدأ بـecho، فيمرّ ‎`echo cp …`‎ سطرًا يُظنّ نسخًا ولا ينسخ شيئًا."
+  },
+  {
+    "id": "tst04-stg-fixed-in-loop-ok",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "tests/static/lint_checks/_brand_stage.py",
+    "old": "            if stack:\n                errs.append(f\"سطرُ مجلّد التجهيز",
+    "new": "            if False:\n                errs.append(f\"سطرُ مجلّد التجهيز",
+    "expect": "لا يعضّ على «سطرٌ ثابت داخل شرط»",
+    "why": "[L0-7] المساعدُ يقبل سطرَ مجلّد التجهيز داخل حلقةٍ أو شرط، فقد لا يُنشأ المجلّد أو يُمحى في كلّ دورة."
+  },
+  {
+    "id": "tst04-stg-one-under-if-ok",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "tests/static/lint_checks/_brand_stage.py",
+    "old": "            if ifs:\n                errs.append(f\"سطرُ تجهيزٍ تحت شرطٍ آخر",
+    "new": "            if False:\n                errs.append(f\"سطرُ تجهيزٍ تحت شرطٍ آخر",
+    "expect": "لا يعضّ على «سطرُ ‎[[ -f ]] && cp‎ داخل شرط»",
+    "why": "[L0-7] المساعدُ يقبل سطرَ ‎[[ -f ]] && cp‎ تحت شرطٍ آخر، فقد يُتخطّى التجهيزُ بصمت."
+  },
+  {
+    "id": "tst04-stg-order-ok",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "tests/static/lint_checks/_brand_stage.py",
+    "old": "    if all(fixed.values()) and order.index",
+    "new": "    if False and order.index",
+    "expect": "لا يعضّ على «rm/mkdir قبل الإسناد»",
+    "why": "[L0-7] المساعدُ يقبل محوَ المجلّد قبل إسناده، فيُمحى مجلّدٌ آخر ويبقى ما جُهِّز في بناءٍ سابق."
+  },
+  {
+    "id": "tst04-stg-test-copy-ok",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "tests/static/lint_checks/_brand_stage.py",
+    "old": "            if m.group(1) != m.group(2):",
+    "new": "            if False:",
+    "expect": "لا يعضّ على «يفحص شيئًا وينسخ غيره»",
+    "why": "[L0-7] المساعدُ يقبل سطرًا يفحص أصلًا وينسخ غيرَه، فتأخذ بلاطةٌ صورةَ أخرى."
+  },
+  {
+    "id": "tst04-stg-outside-brace",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "tests/static/lint_checks/build/build_sh.py",
+    "old": "|\\.m[\\w-]*[*{]|",
+    "new": "|\\.m[\\w-]*[*]|",
+    "expect": "لا يرى خارجَ الكتلة: rm -rf \"$UP\"/.mihrab-{branding,x}",
+    "why": "[L0-7] المساعدُ لا يرى نمطَ ‎{…}‎ مثل ‎`.mihrab-{branding,x}`‎ خارج الكتلة، وهو يمحو مجلّدَ التجهيز."
+  },
+  {
+    "id": "tst04-stg-outside-find-exec",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "tests/static/lint_checks/build/build_sh.py",
+    "old": "re.search(r\"\\bfind\\b.*-(delete|exec)\\b\", t)",
+    "new": "re.search(r\"\\bfind\\b.*-delete\\b\", t)",
+    "expect": "لا يرى خارجَ الكتلة: find \"${UP}\" -maxdepth 1 -exec",
+    "why": "[L0-7] المساعدُ لا يرى ‎`find … -exec rm`‎ على المنبع بلا نمط ‎.m…‎، وهو يمحو مجلّدَ التجهيز."
+  },
+  {
+    "id": "tst04-stg-outside-git-clean",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "tests/static/lint_checks/build/build_sh.py",
+    "old": "|\\.m[\\w-]*[*{]|\\bgit\\b.*\\bclean\\b",
+    "new": "|\\.m[\\w-]*[*{]",
+    "expect": "لا يرى خارجَ الكتلة: git -C \"$UP\" clean -fdx",
+    "why": "[L0-7] المساعدُ لا يرى ‎`git clean`‎ على المنبع بعد التجهيز، وهو يمحو مجلّدَ التجهيز غيرَ المتتبَّع."
   }
 ]

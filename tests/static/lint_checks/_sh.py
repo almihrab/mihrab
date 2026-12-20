@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
-"""محلِّلُ عمق الكتل في سكربت bash، المشترك بين L0-7 وL0-15 [SRC-01]، و`_posix` لمسارات PATH في bash [TST-04].
+"""محلِّلُ عمق الكتل في سكربت bash، المشترك بين L0-7 وL0-15 [SRC-01]، و`_posix` لمسارات PATH في bash، و`_sh_block`
+و`_sh_expand` لكتلةٍ بين علامتين ومتغيّرِ حلقتها [TST-04].
 
 مساعدٌ بلا فحوص: تستورده نقطةُ الدخول ما دام فيها قسمٌ يستعمله، ثمّ وحداتُ الموضوع حين تُنقَل. و`_posix` تستورده
-مرآتا build.sh وprepare.sh.
-منقولٌ من lint_patchers.py كما هو.
+مرآتا build.sh وprepare.sh، و`_sh_block` مرآتا build.sh وpatch_bundle_extensions.py، و`_sh_expand` المساعدُ
+`_brand_stage.py` ومرآةُ الحقن. منقولٌ من نقطة الدخول كما هو، وأخذ `_sh_block` وسيطَي `src` و`fix` لرسالته.
 """
 
 import re
@@ -239,3 +240,27 @@ def _posix(p):
     """مسارٌ لـPATH في bash: على ويندوز ‏`C:/x` ⇒ ‏`/c/x` (فاصلُ PATH هناك `:` لا يحتمل حرفَ القرص)."""
     p = p.replace("\\", "/")
     return ("/" + p[0].lower() + p[2:]) if len(p) > 1 and p[1] == ":" else p
+
+
+# ── كتلةٌ بين علامتين، وتوسيعُ متغيّر الحلقة (من نقطة الدخول) [TST-04]
+def _sh_block(text, start, end, src, fix):
+    """أسطرُ كتلة صدفةٍ بين علامتين، بلا أسطر التعليق، وأسطرُ الاستمرار (‎\\‎) مضمومة. ‏`src` الملفُّ المقروء
+    و`fix` موضعُ العلامتين في الفحوص، لتقول الرسالةُ أين يُصلَح غيابُ علامة."""
+    assert start in text, f"علامةُ بداية الكتلة «{start}» غائبة من {src} — أعِد السطر، أو حدِّث العلامةَ في {fix}"
+    a = text.index(start)
+    assert end in text[a:], f"علامةُ نهاية الكتلة «{end}» غائبة بعد «{start}» في {src} — أعِد السطر، أو حدِّث العلامةَ في {fix}"
+    raw = text[a:text.index(end, a)].replace("\\\n", " ")
+    return [ln for ln in raw.splitlines() if not ln.lstrip().startswith("#")]
+
+
+def _sh_expand(loops, *parts):
+    """يوسّع متغيّرَ الحلقة نفسَه في الأجزاء معًا (المصدرُ والوجهةُ من التكرار نفسِه)."""
+    import re
+    joined = "\x00".join(parts)
+    m = re.search(r"\$\{?(\w+)\}?", joined)
+    if not m:
+        return [tuple(parts)]
+    var = m.group(1)
+    assert var in loops, f"المتغيّر ${var} في {parts} بلا حلقة for معروفة"
+    pat = re.compile(r"\$\{?" + var + r"\}?(?!\w)")
+    return [x for v in loops[var] for x in _sh_expand(loops, *pat.sub(v, joined).split("\x00"))]

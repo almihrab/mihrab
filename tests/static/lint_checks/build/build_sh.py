@@ -2,12 +2,14 @@
 """فحوصُ `build/build.sh`، بترتيبها: كلُّ مرقِّعٍ في L3_BUILD_PATCHERS يُستدعى منه لا للتحقّق وحدَه؛ ويهيّئ
 المنفِّذ: يصدّر MIHRAB_ROOT، ويفحص الخطّةَ قبل المنبع، والخطُّ البديلُ مطلقٌ وغيابُه قاتل، ولا ينسخ شيئًا [L3-03]؛
 ويرقّع get_repo.sh قبل أن يبدأ dev/build.sh [NET-01]؛ ورقمُ الإصدار من ساعة الإيداع ويصل إلى dev/build.sh، ويبقى
-لختم المنبع حيث لا يصحّ ختمُ الإيداع [VER-01].
+لختم المنبع حيث لا يصحّ ختمُ الإيداع [VER-01]؛ ويجهّز كلَّ أصلٍ معلَن سطرًا سطرًا من مسارٍ موجود في المجلّد الذي يقرؤه
+الحقن، ومساعدُه يعضّ على كتلةٍ فاسدة (اختبارٌ ذاتيّ) [L0-7].
 
-منقولةٌ كما هي [TST-04]: الأوّلُ من manifest.py، والثاني من apply_plan.py، والثلاثةُ الأخيرة من نقطة الدخول ومعها
-مُشغِّلُ كتلة الإصدار `_ver_block_run` وثوابتُه. يكتشفها L0 (‏`_discover`) بلا سطرِ
+منقولةٌ كما هي [TST-04]: الأوّلُ من manifest.py، والثاني من apply_plan.py، والثلاثةُ التالية من نقطة الدخول ومعها
+مُشغِّلُ كتلة الإصدار `_ver_block_run` وثوابتُه، والأخيران من نقطة الدخول أيضًا (والاختبارُ الذاتيّ جزءُ التجهيز من
+اختبار الهويّة الذاتيّ)، وشكلُ الكتلة في المساعد `_brand_stage.py`. يكتشفها L0 (‏`_discover`) بلا سطرِ
 استيراد.
-تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module build.build_sh` (ثانية)،
+تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module build.build_sh` (ثوانٍ)،
 و`--where build/build.sh` يسردها.
 """
 import os
@@ -17,8 +19,10 @@ import sys
 import tempfile
 
 from lint_checks._apply import _rmtree
-from lint_checks._sh import _posix, _sh_block_depths
-from lint_checks._framework import BUILD, M, ROOT, _bash, _read, check
+from lint_checks._brand_stage import (_STAGE_END, _STAGE_FIX, _STAGE_FIXED, _STAGE_SRC, _STAGE_START, _STAGE_WHERE,
+                                       _diff_msg, _stage_errors)
+from lint_checks._sh import _posix, _sh_block, _sh_block_depths
+from lint_checks._framework import B, BUILD, M, ROOT, _bash, _read, check
 
 
 @check("كلُّ مرقِّعٍ في L3_BUILD_PATCHERS يُستدعى من build.sh لا للتحقّق وحدَه",
@@ -224,3 +228,117 @@ def _release_version_fallbacks():
     assert rc == 0 and rv == "" and "dev/build.env" in log and "1.143.1" not in log, (
         "SKIP_SOURCE=yes ⇒ الرقمُ %r والسجلّ %r — dev/build.env هو المصدر، ولا يُطبع رقمٌ لا يُبنى به "
         "[VER-01]" % (rv, log[-200:]))
+
+
+# ── تجهيزُ أصول الهويّة [L0-7] (من نقطة الدخول)
+def _stage_lines():
+    return _sh_block(_read(os.path.join(BUILD, "build.sh")), _STAGE_START, _STAGE_END, _STAGE_SRC, _STAGE_FIX)
+
+
+def _stage_outside():
+    """أسطرُ build.sh خارج كتلة التجهيز، بلا التعليق."""
+    text = _read(os.path.join(BUILD, "build.sh"))
+    _sh_block(text, _STAGE_START, _STAGE_END, _STAGE_SRC, _STAGE_FIX)  # يرفع برسالةٍ إن غابت علامة
+    a = text.index(_STAGE_START)
+    b = text.index(_STAGE_END, a)
+    return [ln for ln in (text[:a] + text[b:]).splitlines() if not ln.lstrip().startswith("#")]
+
+
+def _stage_all_errors(lines, outside=()):
+    """كلُّ أخطاء التجهيز: الشكلُ السطريّ (‏_stage_errors)، ووجودُ المصادر، ومطابقةُ BRANDING_STAGE، وألّا
+    يمسّ build.sh خارج الكتلة مجلّدَ التجهيز (‏`rm -rf "$UP"/.mihrab-b*` بعدها يمحوه قبل الحقن)."""
+    import re
+    errs, tested, pairs = _stage_errors(lines)
+    for ln in outside:
+        t = ln.strip()
+        if re.search(r"\.mihrab-branding|\bBRAND_(SRC|STAGE)\b|\.m[\w-]*[*{]|\bgit\b.*\bclean\b", t) or (
+                re.search(r"\bfind\b.*-(delete|exec)\b", t) and re.search(r'\$\{?UP\b|\.mihrab', t)):
+            errs.append(f"سطرٌ خارج كتلة التجهيز يمسّ مجلّدَها أو متغيّراتها: {t} (build/build.sh خارج الكتلة "
+                        f"من BRAND_SRC= إلى BSH=: انقله داخلها أو أزِل ذكرَ المجلّد)")
+    if not pairs:
+        errs.append("build.sh: لا سطر cp من $BRAND_SRC إلى $BRAND_STAGE (تغيّر شكلُ كتلة التجهيز؟)")
+    for rel in sorted(tested | {s for s, _n in pairs}):
+        if not os.path.isfile(os.path.join(ROOT, "assets", "branding", rel)):
+            errs.append(f"build.sh يجهّز assets/branding/{rel} وهو غير موجود — يتخطّاه [[ -f ]] بصمت")
+    want = {(s[len("assets/branding/"):], n) for s, n in B.BRANDING_STAGE}
+    if pairs != want:
+        errs.append(_diff_msg("build.sh ≠ BRANDING_STAGE", [
+            ("في BRANDING_STAGE ولا سطرَ تجهيزٍ له", want - pairs),
+            ("سطرُ تجهيزٍ بلا صفٍّ في BRANDING_STAGE", pairs - want)], _STAGE_WHERE))
+    return errs
+
+
+@check("build.sh يجهّز كلَّ أصلٍ معلَن (مصدر ← اسمُ التجهيز) سطرًا سطرًا من مسارٍ موجود، في المجلّد الذي يقرؤه الحقن",
+       subject="build/build.sh",
+       reads=["assets/branding/manifest.py"] + sorted({s for s, _n in B.BRANDING_STAGE}))
+def _branding_stage_sources():
+    # كلُّ سطر تجهيز ‎[[ -f "$BRAND_SRC/<مسار>" ]] && cp‎ يتخطّى النسخَ **بصمت** إن أخطأ المسار أو
+    # الاسم؛ وcode.png/code.icns يتخطّاهما الحقنُ أيضًا إن غابا، فيُشحن شعارُ VSCodium والفحوصُ خضراء.
+    # واتّساقُ الجداول (أسماءُ التجهيز = أسماءُ الحقن …) في _branding_inject_table.
+    errs = _stage_all_errors(_stage_lines(), _stage_outside())
+    assert not errs, " · ".join(errs)
+
+
+# ‏وأجزاءُ الحقن والسلوك والجداول في مرآة patch_bundle_extensions.py [TST-04].
+@check("مساعدُ L0 لتجهيز الهويّة في build.sh يعضّ على كتلةٍ فاسدة (اختبارٌ ذاتيّ)",
+       subject="build/build.sh", reads=["assets/branding/manifest.py"])
+def _stage_helper_selftest():
+    # التجهيزُ في build.sh: الأصلُ سليم، وكلُّ طفرةٍ تُحمِّر بخطئها المقصود.
+    try:
+        st = _stage_lines()
+        st_ok = not _stage_all_errors(st, _stage_outside())
+    except AssertionError:  # علامةٌ غائبة: يقولها حارسُ التجهيز مرّةً واحدة
+        st, st_ok = [], False
+    if st_ok:  # معطوب ⇒ يُحمِّر حارسُه؛ لا يُختبر المساعدُ عليه هنا
+        def at(pred, label):
+            k = next((i for i, ln in enumerate(st) if pred(ln.strip())), None)
+            assert k is not None, f"لا سطرَ «{label}» في كتلة التجهيز (تغيّر شكلُها؟)"
+            return k
+
+        def edit_line(k, new):
+            out = list(st)
+            out[k] = new
+            return out
+        # فرعُ ‎`if [[ -f ]]; then … fi`‎ في المحلّل (لا يستعمله build.sh اليوم، وقد يعود):
+        # يُركَّب في آخر الكتلة، فتُختبر به طفراتُه.
+        st = st + ['if [[ -f "$BRAND_SRC/logo/mihrab-mark-color-256.png" ]]; then',
+                   '  cp -f "$BRAND_SRC/logo/mihrab-mark-color-256.png" "$BRAND_STAGE/x.png"',
+                   'fi']
+        assert not _stage_errors(st)[0], "الكتلةُ الاصطناعيّة (‏if) مرفوضةٌ شكلًا"
+        ones = [i for i, ln in enumerate(st)
+                if re.match(r'\[\[ -f "\$BRAND_SRC/[^"$]+" \]\] && cp -f', ln.strip())]
+        assert len(ones) >= 2, "أقلُّ من سطرَي تجهيزٍ ثابتَين في build.sh (تغيّر شكلُ الكتلة؟)"
+        src2 = re.search(r'cp -f "\$BRAND_SRC/([^"]+)"', st[ones[1]]).group(1)
+        k_cp = at(lambda t: t.startswith('cp -f "$BRAND_SRC/'), "cp تحت شرط")
+        k_if = at(lambda t: t.startswith('if [[ -f "$BRAND_SRC/'), "if [[ -f ]]")
+        k_dir = at(lambda t: t == _STAGE_FIXED[1], "BRAND_STAGE=")
+        UNK = "سطرُ تجهيزٍ بشكلٍ غير معروف"
+        sbad = {
+            "نسخٌ معطَّل بـ:": (edit_line(ones[0], ": " + st[ones[0]].lstrip()), UNK),
+            "echo cp": (edit_line(k_cp, "echo " + st[k_cp].lstrip()), UNK),
+            "نسخٌ بـ|| true": (edit_line(k_cp, st[k_cp] + " || true"), UNK),
+            "مجلّدٌ محرَّف": (edit_line(k_dir, 'BRAND_STAGE="$UP/.mihrab-brandng"'), "BRAND_STAGE يجب أن يكون"),
+            "rm بعد التجهيز": (st + ['rm -rf "$BRAND_STAGE"'], UNK),
+            "BRAND_SRC ثانٍ": (st + ['BRAND_SRC="$ROOT/assets/brandingX"'], UNK),
+            "سطرُ rm/mkdir مكرَّر": (st + [_STAGE_FIXED[2]], "يرد 2 مرّة"),
+            "rm/mkdir قبل الإسناد": ([x for x in st if x.strip() != _STAGE_FIXED[2]][:k_dir] + [_STAGE_FIXED[2]]
+                                     + [x for x in st if x.strip() != _STAGE_FIXED[2]][k_dir:], "قبل إسناد"),
+            "سطرٌ ثابت داخل شرط": (st[:k_if + 1] + [_STAGE_FIXED[2]] + st[k_if + 1:], "داخل حلقةٍ أو شرط"),
+            "يفحص شيئًا وينسخ غيره": (edit_line(ones[0], re.sub(r'(cp -f "\$BRAND_SRC/)[^"]+"',
+                                                                 r"\g<1>" + src2 + '"', st[ones[0]])), "وينسخ"),
+            "نسخٌ تحت شرطٍ آخر": (edit_line(k_if, re.sub(r'(\$BRAND_SRC/[^"]+)"', r'\1x"', st[k_if], count=1)),
+                                  "مصدرِه وحده"),
+            "تجهيزٌ تحت ‎false && {‎": (st[:ones[0]] + ["false && {", st[ones[0]], "}"] + st[ones[0] + 1:], UNK),
+            "سطرُ ‎[[ -f ]] && cp‎ داخل شرط": (st[:k_if + 1] + [st[ones[0]]] + st[k_if + 1:], "تحت شرطٍ آخر"),
+        }
+        for label, (lines, want) in sbad.items():
+            assert lines != st, f"طفرةُ التجهيز «{label}» لم تغيّر شيئًا"
+            e = _stage_errors(lines)[0]
+            assert any(want in x for x in e), f"_stage_errors لا يعضّ على «{label}» بخطئه المقصود «{want}» ({e[:2]})"
+        for extra in ('rm -rf "$UP/.mihrab-branding"', 'rm -rf "$UP"/.mihrab-b*', 'BRAND_STAGE="$UP/x"',
+                      'rm -rf "$UP"/.mihrab*', 'rm -rf "$UP"/.m*', 'git -C "$UP" clean -fdx',
+                      'find "$UP" -name ".mihrab*" -delete', 'rm -rf "$UP"/.mihrab-{branding,x}',
+                      """find "$UP" -name '.mihrab*' -exec rm -rf {} +""", 'find "$UP" -mindepth 1 -delete',
+                      'find "${UP}" -maxdepth 1 -exec rm -rf {} +'):
+            e = _stage_all_errors(st, _stage_outside() + [extra])
+            assert any("خارج كتلة التجهيز" in x for x in e), f"_stage_all_errors لا يرى خارجَ الكتلة: {extra}"
