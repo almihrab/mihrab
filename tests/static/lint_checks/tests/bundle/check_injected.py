@@ -1,14 +1,16 @@
 # -*- coding: utf-8 -*-
-"""‏`tests/bundle/check_injected.py`: مِجَسّاتُ L2 لنصوص نافذة الوكلاء [BR-09] ولمؤشّر «يعمل…» [NLS-02] ولصفحات
-الدخول الثلاث (قالبُ Microsoft، ونصُّ صفحة GitHub، وهالتُها) [BR-08] ولسمك الحوض ومائه [BR-10] ولمنتقي الأيقونات: تسميتُه
-[BR-11] وأسهمُه [RTL-4] وتباعدُه [RTL-5] تعضّ على حزمٍ وهميّة — سليمةٌ تمرّ، وكلُّ عطبٍ يُعرف يحمرّ.
+"""‏`tests/bundle/check_injected.py`: مِجَسّاتُ L2 تعضّ على حزمٍ وأشجارٍ وهميّة — سليمةٌ تمرّ، وكلُّ عطبٍ يُعرف يحمرّ:
+نصوصُ نافذة الوكلاء [BR-09]، ومؤشّرُ «يعمل…» [NLS-02]، وصفحاتُ الدخول الثلاث (قالبُ Microsoft، ونصُّ صفحة GitHub،
+وهالتُها) [BR-08]، وسمكُ الحوض وماؤه [BR-10]، ومنتقي الأيقونات: تسميتُه [BR-11] وأسهمُه [RTL-4] وتباعدُه [RTL-5]؛
+وصورُ المُثبِّت وأيقونةُ RPM في الشجرة وبلاطةُ قائمة ابدأ، وسجلُّ ويندوز (‏code.iss)، وأيقوناتُ أنواع الملفّات في macOS،
+وأصولُ نافذة الوكلاء وأصولُ صفحة GitHub، وأيقونةُ التطبيق في لينكس وmacOS [BR-07]؛ وورقةُ هويّة نافذة الوكلاء [BRD-5a2].
 
 الأوّلان من langpack.py، والباقي من نقطة الدخول [TST-04]؛ ومساراتُ مرقِّعات الدخول ومحمِّلاتُها في `_auth_pages.py`،
-تشاركها مرايا المرقِّعات الثلاثة، وألوانُ الحوض في `_aquarium.py`. ومِجَسُّ أصول الوكلاء وصفحة GitHub معًا (‏`_l2_sessions_auth_selftest`)
-باقٍ في نقطة الدخول حتّى تنتقل مرآةُ الوكلاء.
-تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module tests.bundle.check_injected` (ثانيتان)،
+تشاركها مرايا المرقِّعات الثلاثة، وألوانُ الحوض في `_aquarium.py`، واللقطةُ المرقَّعةُ لأنواع الملفّات في `_filetypes.py`.
+تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module tests.bundle.check_injected` (ثوانٍ)،
 و`--where tests/bundle/check_injected.py` يسردها.
 """
+import contextlib
 import json
 import os
 import re
@@ -17,8 +19,9 @@ from lint_checks._aquarium import _aquarium_colours, _rgb3
 from lint_checks._auth_pages import (_GITHUB_HALO_EXTRA, _GITHUB_HALO_TARGET, _GITHUB_HALO_VSCODE, _GITHUB_PAGE_TARGET,
                                      _MS_LOOPBACK_TARGET, _github_halo_module, _github_links, _github_page_module,
                                      _ms_loopback_module)
+from lint_checks._filetypes import _filetype_patched_snapshot
 from lint_checks._nls_bake import _progress_l2, _progress_write_out
-from lint_checks._framework import B, ROOT, _read, _urls_mod, check
+from lint_checks._framework import BUILD, B, ROOT, _read, _urls_mod, check
 
 
 @check("مِجَسُّ L2 لنصوص نافذة الوكلاء يعضّ على حزمٍ وهميّة (سليمة · بلا الصوت · نصٌّ خاطئ · مفتاحٌ غائب · نصٌّ لم يُقرَّر · خريطةٌ لا تطابق) [BR-09]",
@@ -307,12 +310,15 @@ def _l2_github_halo_selftest():
                 return True
             except AssertionError:
                 return False
-        no_motion = patched[:patched.index("/* mihrab-github-halo */")] + "/* mihrab-github-halo */\n"
+        # قاعدةُ تقليل الحركة وحدَها تنكسر وبنيةُ الورقة باقية: لو قُصّ ما بعد الوسم لأمسكه فحصُ الروابط المسطَّرة
+        # قبل فحص الحركة، فلا يُقاس فحصُ الحركة نفسُه.
+        no_motion = patched.replace("prefers-reduced-motion: reduce", "prefers-reduced-motion: no-preference", 1)
+        assert no_motion != patched, "حالةُ «قاعدةُ الحركة لا تخصّ من طلب تقليلها» لم تُبنَ"
         cases = (
             ("مرقَّعة", True, patched),
             ("مرقَّعة بنهايات CRLF (‏Windows)", True, patched.replace("\n", "\r\n")),
             ("ورقةُ المنبع", False, snap),
-            ("الوسمُ بلا قاعدة تقليل الحركة", False, no_motion),
+            ("قاعدةُ الحركة لا تخصّ من طلب تقليلها", False, no_motion),
             ("فرعُ insiders بلونه الأصليّ", False,
              re.sub(r"(--vscode-insiders-filter-100:[^;]*rgba\()[^,]+,[^,]+,[^,]+", r"\g<1>36, 191, 165", patched)),
             ("قاعدةٌ مضافة بأزرق VS Code (‏rgba بلا مسافات)", False, patched + _GITHUB_HALO_EXTRA),
@@ -587,3 +593,387 @@ def _l2_icon_select_layout_selftest():
             assert ok(js) == want, f"مِجَسُّ L2 لتباعد المنتقي {'يرفض' if want else 'يقبل'} حالةَ «{label}»"
     finally:
         _sh.rmtree(tmp, ignore_errors=True)
+
+
+# ── مِجَسّاتُ L2 للشجرة والحزمة على ويندوز وmacOS ولينكس ونافذة الوكلاء (من نقطة الدخول)
+@check("مِجَسّاتُ L2 للشجرة (صورُ مُثبِّت ويندوز وأيقونةُ RPM) ولبلاطة ويندوز المشحونة تعضّ على شجرةٍ وحزمةٍ وهميّتين [BR-07]",
+       subject="tests/bundle/check_injected.py",
+       reads=["assets/branding/manifest.py"] + sorted({s for s, _t in B.BRANDING_WIN32_TREE + B.BRANDING_LINUX_TREE}))
+def _l2_win32_selftest():
+    import importlib.util
+    import shutil
+    import tempfile
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_w", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    tmp = tempfile.mkdtemp()
+
+    def verdict(fn):
+        import contextlib
+        import io
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                fn()
+            return "pass"
+        except L2._Skip:
+            return "skip"
+        except AssertionError:
+            return "fail"
+    try:
+        # صورُ المُثبِّت في الشجرة: غائبةٌ ⇒ تخطٍّ؛ مطابقةٌ ⇒ نجاح؛ واحدةٌ أخرى أو غائبة ⇒ فشل.
+        tree = os.path.join(tmp, "win32")
+        L2.TREE_WIN32, L2.TREE_FOREIGN, L2.TREE_REQUIRED = tree, False, False
+        assert verdict(L2._win32_tree_assets) == "skip", "مِجَسّ الشجرة لا يُعلن تخطّيًا حين لا شجرة"
+        L2.TREE_REQUIRED = True
+        assert verdict(L2._win32_tree_assets) == "fail", "مِجَسّ الشجرة يتخطّى والشجرةُ مطلوبة (‏MIHRAB_REQUIRE_TREE)"
+        L2.TREE_FOREIGN = True
+        assert verdict(L2._win32_tree_assets) == "fail", "مِجَسّ الشجرة يتخطّى شجرةً أجنبيّة والشجرةُ مطلوبة"
+        L2.TREE_REQUIRED, L2.TREE_FOREIGN = False, False
+        os.makedirs(tree)
+        for src, target in B.BRANDING_WIN32_TREE:
+            shutil.copy(os.path.join(ROOT, *src.split("/")), os.path.join(tree, target))
+        assert verdict(L2._win32_tree_assets) == "pass", "مِجَسّ الشجرة يرفض الشجرةَ السليمة"
+        # والشجرةُ الأجنبيّة (‏DIST مُجاوَزٌ بلا TREE) لا تُقاس **وهي موجودةٌ سليمة**: نتيجتُها لبناءٍ آخر.
+        L2.TREE_FOREIGN, L2.TREE_REQUIRED = True, False
+        assert verdict(L2._win32_tree_assets) == "skip", "مِجَسّ الشجرة يقيس شجرةً أجنبيّة (تُنسب إلى حزمةٍ أخرى)"
+        L2.TREE_REQUIRED = True
+        assert verdict(L2._win32_tree_assets) == "fail", "مِجَسّ الشجرة يقبل شجرةً أجنبيّة والشجرةُ مطلوبة"
+        L2.TREE_FOREIGN, L2.TREE_REQUIRED = False, False
+        first = os.path.join(tree, B.BRANDING_WIN32_TREE[0][1])
+        with open(first, "r+b") as f:
+            f.seek(100)
+            b = f.read(1)
+            f.seek(100)
+            f.write(bytes([b[0] ^ 0xFF]))
+        assert verdict(L2._win32_tree_assets) == "fail", "مِجَسّ الشجرة يقبل صورةً بمحتوًى آخر"
+        os.remove(first)
+        assert verdict(L2._win32_tree_assets) == "fail", "مِجَسّ الشجرة يقبل صورةً غائبة"
+        # أيقونةُ RPM في الشجرة: غائبةٌ ⇒ تخطٍّ (أو فشلٌ إن طُلبت)؛ مطابقةٌ ⇒ نجاح؛ مختلفةٌ ⇒ فشل.
+        lt = os.path.join(tmp, "linux")
+        L2.TREE_LINUX = lt
+        assert verdict(L2._linux_tree_assets) == "skip", "مِجَسّ RPM لا يُعلن تخطّيًا حين لا شجرة"
+        L2.TREE_REQUIRED = True
+        assert verdict(L2._linux_tree_assets) == "fail", "مِجَسّ RPM يتخطّى والشجرةُ مطلوبة"
+        L2.TREE_REQUIRED = False
+        for src, target in B.BRANDING_LINUX_TREE:
+            os.makedirs(os.path.dirname(os.path.join(lt, *target.split("/"))), exist_ok=True)
+            shutil.copy(os.path.join(ROOT, *src.split("/")), os.path.join(lt, *target.split("/")))
+        assert verdict(L2._linux_tree_assets) == "pass", "مِجَسّ RPM يرفض الشجرةَ السليمة"
+        L2.TREE_FOREIGN = True
+        assert verdict(L2._linux_tree_assets) == "skip", "مِجَسّ RPM يقيس شجرةً أجنبيّة (تُنسب إلى حزمةٍ أخرى)"
+        L2.TREE_REQUIRED = True
+        assert verdict(L2._linux_tree_assets) == "fail", "مِجَسّ RPM يقبل شجرةً أجنبيّة والشجرةُ مطلوبة"
+        L2.TREE_FOREIGN, L2.TREE_REQUIRED = False, False
+        xp = os.path.join(lt, *B.BRANDING_LINUX_TREE[-1][1].split("/"))
+        with open(xp, "a", encoding="ascii") as f:
+            f.write("/* x */")
+        assert verdict(L2._linux_tree_assets) == "fail", "مِجَسّ RPM يقبل أيقونةً بمحتوًى آخر"
+        os.remove(xp)
+        assert verdict(L2._linux_tree_assets) == "fail", "مِجَسّ RPM يقبل أيقونةً غائبةً والمجلّدُ موجود"
+        # البلاطةُ المشحونة: اسمُها من nameShort، ومجلّدُ الإصدار مصيَّر.
+        dist = os.path.join(tmp, "dist")
+        os.makedirs(os.path.join(dist, "resources", "app"))
+        with open(os.path.join(dist, "resources", "app", "product.json"), "w", encoding="utf-8") as f:
+            json.dump({"nameShort": "اسمٌ-قصير"}, f)
+        L2.DIST, L2.APP = dist, os.path.join(dist, "resources", "app")
+        src_tile = _read(os.path.join(ROOT, next(s_ for s_, t in B.BRANDING_WIN32_TREE
+                                                  if t == "VisualElementsManifest.xml")))
+        shipped = os.path.join(dist, "اسمٌ-قصير.VisualElementsManifest.xml")
+        for label, text, want in (("مصيَّرٌ فارغًا", src_tile.replace("@@VERSIONFOLDER@@", ""), "pass"),
+                                  ("مصيَّرٌ بمجلّد إصدار", src_tile.replace("@@VERSIONFOLDER@@", "0123abcdef\\"), "pass"),
+                                  ("مصيَّرٌ بلا فاصل", src_tile.replace("@@VERSIONFOLDER@@", "0123abcdef"), "fail"),
+                                  ("غيرُ مصيَّر", src_tile, "fail"),
+                                  ("بلاطةُ VSCodium", src_tile.replace("@@VERSIONFOLDER@@", "").replace(
+                                      'ShortDisplayName="', 'ShortDisplayName="VSCodium').replace("#0D1F1C", "#2D2D30"),
+                                   "fail")):
+            with open(shipped, "w", encoding="utf-8") as f:
+                f.write(text)
+            assert verdict(L2._start_tile) == want, f"مِجَسّ البلاطة: «{label}» ⇒ {want} متوقَّعًا"
+        os.remove(shipped)
+        assert verdict(L2._start_tile) == "fail", "مِجَسّ البلاطة يقبل حزمةً بلا بلاطة"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+@check("مِجَسُّ L2 لسجلّ ويندوز (code.iss) يعضّ: لقطةٌ غيرُ مُرقَّعة · امتدادٌ يعود إلى default · أيقونةٌ لا تُشحن",
+       subject="tests/bundle/check_injected.py", reads=["assets/branding/manifest.py", "build/patch_filetype_icons.py", "tests/apply/snapshot/build/win32/code.iss", "tests/apply/snapshot/build/gulpfile.vscode.ts", "tests/apply/snapshot/build/lib/electron.ts"])
+def _l2_iss_registry_selftest():
+    import importlib.util
+    import io
+    spec = importlib.util.spec_from_file_location("_l2_ci_iss", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    with contextlib.redirect_stdout(io.StringIO()):
+        spec.loader.exec_module(L2)
+    spec = importlib.util.spec_from_file_location("_ft_icons_l2", os.path.join(BUILD, "patch_filetype_icons.py"))
+    ft = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ft)
+    shipped = set(B.BRANDING_FILETYPES_WIN) | {"code"}
+    iss = _filetype_patched_snapshot()["build/win32/code.iss"]
+    assert not L2._iss_registry_errors(iss, ft.WIN_ICONS, shipped), (
+        "مِجَسُّ L2 يرفض سجلَّ ويندوز في لقطة المنبع المُرقَّعة: " + " · ".join(L2._iss_registry_errors(iss, ft.WIN_ICONS, shipped)[:3]))
+    raw = _read(os.path.join(ROOT, "tests", "apply", "snapshot", "build", "win32", "code.iss"))
+    assert len(L2._iss_registry_errors(raw, ft.WIN_ICONS, shipped)) == len(ft.WIN_ICONS), (
+        "مِجَسُّ L2 لا يرى كلَّ امتدادٍ في code.iss غيرِ المُرقَّع على default")
+    rs = "}.rs\\DefaultIcon"
+    k = iss.index(rs)
+    back = iss[:k] + iss[k:].replace("\\win32\\rust.ico", "\\win32\\default.ico", 1)
+    assert back != iss and L2._iss_registry_errors(back, ft.WIN_ICONS, shipped), "امتدادٌ عاد إلى default يمرّ في مِجَسّ L2"
+    gone = L2._iss_registry_errors(iss, ft.WIN_ICONS, shipped - {"rust"})
+    assert any("لا تُشحن" in e for e in gone), "سجلٌّ يشير إلى أيقونةٍ لا تُشحن يمرّ في مِجَسّ L2"
+    print(f"  ↳ {len(ft.WIN_ICONS)} امتدادًا في اللقطة المُرقَّعة")
+
+
+@check("مِجَسُّ L2 لأيقونات أنواع الملفّات في macOS يعضّ على حزمٍ وهميّة (سليمة · غيرُ مقروءة · VSCodium · أيقونةُ نوعٍ آخر · غياب)",
+       subject="tests/bundle/check_injected.py",
+       reads=["assets/branding/manifest.py"] + sorted({s for s, _n in B.BRANDING_MAC_FILETYPES}))
+def _l2_mac_filetypes_selftest():
+    import contextlib
+    import importlib.util
+    import io
+    import plistlib
+    import shutil
+    import tempfile
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    rows = list(B.BRANDING_MAC_FILETYPES)
+    tmp = tempfile.mkdtemp()
+    try:
+        res = os.path.join(tmp, "Resources")
+        os.makedirs(res)
+        plist = os.path.join(tmp, "Info.plist")
+
+        def write_plist(names):
+            with open(plist, "wb") as f:
+                plistlib.dump({"CFBundleDocumentTypes": [{"CFBundleTypeIconFile": n} for n in names]}, f)
+
+        def good():
+            write_plist([n for _s, n in rows])
+            for s_, n in rows:
+                shutil.copy(os.path.join(ROOT, *s_.split("/")), os.path.join(res, n))
+
+        def ok():
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    L2._mac_doc_icons(plist, res, rows)
+                return True
+            except AssertionError:
+                return False
+        good()
+        assert ok(), "مِجَسّ L2 لأيقونات macOS يرفض الحزمةَ السليمة"
+        for (s_, n), (other, _o) in ((rows[0], rows[-1]), (rows[-1], rows[0])):
+            tp = os.path.join(res, n)
+            for label, act in (
+                    ("أيقونةً لا يقرؤها Info.plist", lambda: write_plist([x for _s, x in rows if x != n])),
+                    ("أصلَ VSCodium", lambda: open(tp, "wb").write(b"icns\x00\x00\x00\x08")),
+                    ("أيقونةَ نوعٍ آخر", lambda: shutil.copy(os.path.join(ROOT, *other.split("/")), tp)),
+                    ("غيابَها", lambda: os.remove(tp))):
+                good()
+                act()
+                assert not ok(), f"مِجَسّ L2 لأيقونات macOS يقبل في {n} {label}"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+@check("مِجَسُّ L2 لورقة الهويّة في نافذة الوكلاء يعضّ على حزمٍ وهميّة (ورقةٌ من جذرٍ آخر · حزمةٌ غائبة · بلا ورقة)",
+       subject="tests/bundle/check_injected.py")
+def _l2_sessions_identity_selftest():
+    import contextlib
+    import importlib.util
+    import io
+    import shutil
+    import tempfile
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_sid", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    good_css = ".a{}" + L2._IDENTITY_SRC
+    tmp = tempfile.mkdtemp()
+    try:
+        out, mout = os.path.join(tmp, "out"), os.path.join(tmp, "min")
+        L2.OUT, L2.MIN_OUT, L2.JS, L2.TREE_REQUIRED = out, mout, os.path.join(out, "editor.js"), False
+
+        def put(root, name, text="x"):
+            p = os.path.join(root, *L2._SESSIONS_DIR, name) if name != "editor" else L2.JS
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(text)
+
+        def ok():
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    L2._sessions_identity_css()
+                return True
+            except AssertionError:
+                return False
+        e = L2._SESSIONS_ENTRY
+        cases = (
+            ("سليمة", True, [(out, e + ".js"), (out, e + ".css", good_css)]),
+            ("بلا ورقة الهويّة", False, [(out, e + ".js"), (out, e + ".css", ".a{}")]),
+            ("JS في الحزمة والورقةُ في ناتج التصغير وحدَه", False, [(out, e + ".js"), (mout, e + ".css", good_css)]),
+            ("حزمةُ المحرّر بلا حزمة الوكلاء", False, [(out, "editor")]),
+            ("لا حزمةَ أصلًا", True, []),
+        )
+        for label, want, files in cases:
+            shutil.rmtree(out, ignore_errors=True)
+            shutil.rmtree(mout, ignore_errors=True)
+            for f in files:
+                put(*f)
+            assert ok() == want, f"مِجَسُّ L2 لورقة الهويّة في نافذة الوكلاء {'يرفض' if want else 'يقبل'} حالةَ «{label}»"
+        shutil.rmtree(out, ignore_errors=True)
+        L2.TREE_REQUIRED = True
+        assert not ok(), "مِجَسُّ L2 لورقة الهويّة في نافذة الوكلاء يتخطّى مع MIHRAB_REQUIRE_TREE=1"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+@check("مِجَسّا L2 لأصول الوكلاء وصفحة GitHub يعضّان على حزمٍ وهميّة، صفًّا صفًّا (سليمة · أصلُ VSCodium · تبديل · غياب)",
+       subject="tests/bundle/check_injected.py",
+       reads=["assets/branding/manifest.py"] + sorted({s for s, _d in B.BRANDING_SESSIONS_ASSETS + B.BRANDING_AUTH_ASSETS}))
+def _l2_sessions_auth_selftest():
+    import contextlib
+    import importlib.util
+    import io
+    import shutil
+    import tempfile
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    # أصلُ VSCodium: علامةٌ مملوءةٌ بأزرق VS Code (لا لونَ من ألوان قوسنا).
+    upstream = b'<svg xmlns="http://www.w3.org/2000/svg"><path fill="#0065A9" d="M0 0h16v16z"/></svg>'
+    rows = [(s_, d) for s_, d in B.BRANDING_SESSIONS_ASSETS
+            if d.startswith(L2._SESSIONS_MEDIA) and d.rsplit("/", 1)[-1].startswith("sessions-")]
+    tmp = tempfile.mkdtemp()
+    try:
+        app = os.path.join(tmp, "resources", "app")
+        media = os.path.join(app, "out", "media")
+        os.makedirs(media)
+        L2.APP, L2.OUT_MEDIA = app, media
+
+        def ok(fn):
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    fn()
+                return True
+            except AssertionError:
+                return False
+
+        def put(src, dest_path):
+            os.makedirs(os.path.dirname(dest_path), exist_ok=True)
+            shutil.copy(os.path.join(ROOT, *src.split("/")), dest_path)
+
+        def sessions_good():
+            for s_, d in rows:
+                put(s_, os.path.join(media, d.rsplit("/", 1)[-1]))
+
+        def auth_good():
+            for s_, d in B.BRANDING_AUTH_ASSETS:
+                put(s_, os.path.join(app, *d.split("/")))
+        sessions_good()
+        auth_good()
+        assert ok(L2._sessions_media_svgs), "مِجَسّ L2 لأصول الوكلاء يرفض الحزمةَ السليمة"
+        assert ok(L2._github_auth_media), "مِجَسّ L2 لصفحة GitHub يرفض الحزمةَ السليمة"
+        srcs = [s_ for s_, _d in rows]
+        for s_, d in rows:
+            name = d.rsplit("/", 1)[-1]
+            tp = os.path.join(media, name)
+            other = next(x for x in srcs if L2._arch_colors(L2._readtext(os.path.join(ROOT, *x.split("/"))))
+                         != L2._arch_colors(L2._readtext(os.path.join(ROOT, *s_.split("/")))))
+            src_text = L2._readtext(os.path.join(ROOT, *s_.split("/")))
+            c0 = sorted(L2._arch_colors(src_text))[0]
+            # أصلٌ يشمل ألوانَ المصدر ويزيد (أيقونةُ التطبيق في خانة الزرّ)، والمصدرُ نفسُه بلونٍ واحدٍ مغيَّر.
+            wider = src_text + '<path fill="#A87A22" d="M0 0"/>'
+            recolored = src_text.replace(c0, "#123456").replace(c0.upper(), "#123456")
+            for label, act in (("أصلَ VSCodium", lambda: open(tp, "wb").write(upstream)),
+                               ("أصلًا آخر من أصولنا", lambda: put(other, tp)),
+                               ("أصلًا تشمل ألوانُه ألوانَ المصدر", lambda: open(tp, "w", encoding="utf-8").write(wider)),
+                               ("المصدرَ بلونٍ مغيَّر", lambda: open(tp, "w", encoding="utf-8").write(recolored)),
+                               ("غيابَه", lambda: os.remove(tp))):
+                sessions_good()
+                act()
+                assert not ok(L2._sessions_media_svgs), f"مِجَسّ L2 لأصول الوكلاء يقبل في {name} {label}"
+        sessions_good()
+        for s_, d in B.BRANDING_AUTH_ASSETS:
+            tp = os.path.join(app, *d.split("/"))
+            with open(os.path.join(ROOT, *s_.split("/")), "rb") as f:
+                flip = bytearray(f.read())
+            flip[len(flip) // 2] ^= 0xFF
+            for label, act in (("بايتًا مغيَّرًا", lambda: open(tp, "wb").write(bytes(flip))),
+                               ("غيابَه", lambda: os.remove(tp))):
+                auth_good()
+                act()
+                assert not ok(L2._github_auth_media), f"مِجَسّ L2 لصفحة GitHub يقبل في {d} {label}"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+@check("مِجَسُّ L2 لأيقونة لينكس/macOS يعضّ على حزمٍ وهميّة (سليمة · شعارٌ آخر · غائبة)",
+       subject="tests/bundle/check_injected.py", reads=["assets/branding/manifest.py", B.BRANDING_LINUX_SOURCE, B.BRANDING_MAC_SOURCE,
+              "assets/branding/logo/mihrab-mark-dark-256.png"])
+def _l2_linux_mac_icon_selftest():
+    import importlib.util
+    import platform
+    import plistlib
+    import shutil
+    import tempfile
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    good = os.path.join(ROOT, *B.BRANDING_LINUX_SOURCE.split("/"))
+    good_icns = os.path.join(ROOT, *B.BRANDING_MAC_SOURCE.split("/"))
+    other = os.path.join(ROOT, "assets", "branding", "logo", "mihrab-mark-dark-256.png")
+    real_system, tmp = platform.system, tempfile.mkdtemp()
+    try:
+        def verdict(sysname, dist):
+            import contextlib
+            import io
+            platform.system = lambda: sysname
+            L2.DIST, L2.APP = dist, os.path.join(dist, "resources", "app")
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):  # «↳ لينكس: …» قياسٌ وهميّ لا يُطبع
+                    L2._linux_mac_icon()
+                return "pass"
+            except L2._Skip:
+                return "skip"
+            except AssertionError:
+                return "fail"
+        lin = os.path.join(tmp, "lin")
+        png = os.path.join(lin, "resources", "app", "resources", "linux", "code.png")
+        os.makedirs(os.path.dirname(png))
+        shutil.copy(good, png)
+        assert verdict("Linux", lin) == "pass", "مِجَسّ لينكس يرفض الحزمةَ السليمة"
+        shutil.copy(other, png)
+        assert verdict("Linux", lin) == "fail", "مِجَسّ لينكس يقبل شعارًا آخر"
+        with open(good, "rb") as f:
+            flip = bytearray(f.read())
+        flip[len(flip) // 2] ^= 0xFF  # الطولُ نفسُه والبدايةُ نفسُها: المقارنةُ بالمحتوى كلِّه
+        with open(png, "wb") as f:
+            f.write(flip)
+        assert verdict("Linux", lin) == "fail", "مِجَسّ لينكس يقبل ملفًّا بالطول نفسه ومحتوًى آخر"
+        os.remove(png)
+        assert verdict("Linux", lin) == "fail", "مِجَسّ لينكس يقبل غيابَ code.png"
+        mac = os.path.join(tmp, "mac")
+        os.makedirs(os.path.join(mac, "Resources"))
+        with open(os.path.join(mac, "Info.plist"), "wb") as f:
+            plistlib.dump({"CFBundleIconFile": "اسمٌ-من-plist.icns"}, f)
+        icns = os.path.join(mac, "Resources", "اسمٌ-من-plist.icns")
+        for src, want in ((good_icns, "pass"), (other, "fail")):
+            shutil.copy(src, icns)
+            assert verdict("Darwin", mac) == want, f"مِجَسّ macOS: {os.path.basename(src)} ⇒ {want} متوقَّعًا"
+        with open(good_icns, "rb") as f:
+            flip = bytearray(f.read())
+        flip[len(flip) // 2] ^= 0xFF
+        with open(icns, "wb") as g:
+            g.write(flip)
+        assert verdict("Darwin", mac) == "fail", "مِجَسّ macOS يقبل ‎.icns‎ بالطول نفسه ومحتوًى آخر"
+        with open(icns, "r+b") as g:
+            g.truncate(100)
+        assert verdict("Darwin", mac) == "fail", "مِجَسّ macOS يقبل ‎.icns‎ مبتورًا"
+        assert verdict("Windows", lin) == "skip", "مِجَسّ لينكس/macOS على ويندوز لا يُعلَن تخطّيًا"
+    finally:
+        platform.system = real_system
+        shutil.rmtree(tmp, ignore_errors=True)

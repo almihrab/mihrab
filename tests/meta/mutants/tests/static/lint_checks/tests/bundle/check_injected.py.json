@@ -140,6 +140,16 @@
     "why": "[BR-08] L2 يطابق صياغةً واحدةً للّون: قاعدةٌ مكتوبة ‎rgba(0,122,204,.4)‎ تمرّ والأزرقُ في الصفحة."
   },
   {
+    "id": "gh-halo-l2-motion-unchecked",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    assert re.search(r\"@media \\(prefers-reduced-motion: reduce\\) \\{ \\.vscode-icon \\{ animation: none;\", css), (\n",
+    "new": "    assert True or re.search(r\"@media \\(prefers-reduced-motion: reduce\\) \\{ \\.vscode-icon \\{ animation: none;\", css), (\n",
+    "expect": "يقبل حالةَ «قاعدةُ الحركة لا تخصّ من طلب تقليلها»",
+    "why": "[BR-08] الحزمةُ تُشحن بالهالة دون قاعدة تقليل الحركة، وL2 أخضر."
+  },
+  {
     "id": "gh-halo-l2-regex-drift",
     "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
     "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
@@ -258,6 +268,76 @@
     "new": "        assert loops == 2, (",
     "expect": "«قائمةٌ غيرُ ملفوفة»",
     "why": "[BR-11] L2 لا يرى قائمةً غيرَ ملفوفة: صيغُ القوس المكرّرة تُشحن."
+  },
+  {
+    "id": "l2-auth-rows-truncated",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    for src, dest in B.BRANDING_AUTH_ASSETS:\n",
+    "new": "    for src, dest in B.BRANDING_AUTH_ASSETS[:1]:\n",
+    "expect": "مِجَسّ L2 لصفحة GitHub يقبل",
+    "why": "[BR-07] مِجَسُّ L2 يقيس الصفَّ الأوّل وحده: أيقونةُ تبويب صفحة GitHub تعود بعلامة VS Code والحزمةُ خضراء."
+  },
+  {
+    "id": "l2-iss-ext-default-accepted",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "            if rows.get(ext) != icon]\n",
+    "new": "            if ext not in rows]\n",
+    "expect": "مِجَسُّ L2 لا يرى كلَّ امتدادٍ في code.iss غيرِ المُرقَّع على default",
+    "why": "[BR-07] مِجَسُّ L2 يكتفي بوجود سطر الامتداد في code.iss: رقعةٌ لم تُطبَّق تمرّ، ويُشحن المُثبِّتُ بأيقونة default لكلّ لغة."
+  },
+  {
+    "id": "l2-iss-unshipped-accepted",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    errs += [f\"{ext} ⇐ {icon}.ico لا تُشحن\" for ext, icon in sorted(rows.items()) if icon not in shipped]\n",
+    "new": "",
+    "expect": "سجلٌّ يشير إلى أيقونةٍ لا تُشحن يمرّ في مِجَسّ L2",
+    "why": "[BR-07] مِجَسُّ L2 لا يسأل هل الأيقونةُ التي يشير إليها السجلُّ مشحونة: ملفٌّ مقترنٌ بلا أيقونةٍ في المستكشف والحزمةُ خضراء."
+  },
+  {
+    "id": "l2-mac-ft-rows-truncated",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    for src, name in rows:\n        assert name in used, (",
+    "new": "    for src, name in rows[:1]:\n        assert name in used, (",
+    "expect": "مِجَسّ L2 لأيقونات macOS يقبل",
+    "why": "[BR-07] ‏L2 يقيس الصفَّ الأوّل وحده: أيقوناتُ بقيّة الأنواع في Finder تعود VSCodium والحزمةُ خضراء."
+  },
+  {
+    "id": "l2-mac-ft-unread-icon",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        assert name in used, (",
+    "new": "        assert name in used or True, (",
+    "expect": "مِجَسّ L2 لأيقونات macOS يقبل",
+    "why": "[BR-07] أيقونةٌ لم يعد Info.plist يقرؤها تمرّ: نحقن ملفًّا ميّتًا ونظنّ النوعَ مرسومًا بأيقونتنا."
+  },
+  {
+    "id": "l2-sessions-media-filter-narrowed",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "            if d.startswith(_SESSIONS_MEDIA) and d.rsplit(\"/\", 1)[-1].startswith(\"sessions-\")]\n",
+    "new": "            if d.startswith(_SESSIONS_MEDIA) and d.rsplit(\"/\", 1)[-1].startswith(\"sessions-logo\")]\n",
+    "expect": "مِجَسّ L2 لأصول الوكلاء يقبل",
+    "why": "[BR-07] تضييقُ مرشِّح L2 يُسقط زرَّ «افتح في الوكلاء» من القياس: أصلُ VSCodium فيه يمرّ أخضر."
+  },
+  {
+    "id": "l2-sessions-media-subset-only",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        assert colors == got, (",
+    "new": "        assert colors <= got, (",
+    "expect": "أصلًا تشمل ألوانُه ألوانَ المصدر",
+    "why": "[BR-07] الاحتواءُ بدل التطابق: أيقونةُ التطبيق (‏#1E8A79 + الذهبيّ) في خانة زرّ «افتح في الوكلاء» تمرّ — وهو الخيارُ الذي رُفض؛ قِيس على حزمةٍ حقيقيّة قديمة."
   },
   {
     "id": "ms-loopback-l2-href-unchecked",
@@ -488,5 +568,115 @@
     "new": "_ICON_LAYOUT_PHYSICAL = re.compile(r\"(?!x)x\")",
     "expect": "«منطقيّةٌ وفيزيائيّةٌ معًا»",
     "why": "[RTL-5] L2 لا يرى خاصّيّةً فيزيائيّةً بجوار المنطقيّة: هامشٌ مزدوجٌ يُشحن."
+  },
+  {
+    "id": "sessions-identity-l2-root-split",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    css_path = os.path.join(root, *_SESSIONS_DIR, _SESSIONS_ENTRY + \".css\")\n",
+    "new": "    css_path = _bundle_pair((*_SESSIONS_DIR, _SESSIONS_ENTRY + \".css\"))\n",
+    "expect": "يقبل حالةَ «JS في الحزمة والورقةُ في ناتج التصغير وحدَه»",
+    "why": "[VA-05] الورقةُ تُحلّ وحدَها فتُقرأ نسخةُ ناتج التصغير السليمة لحزمةٍ مشحونةٍ بلا ورقة: نافذةٌ بلا أنماط والحارسُ أخضر."
+  },
+  {
+    "id": "sessions-identity-l2-skip-lenient",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        assert not os.path.isfile(JS) and not TREE_REQUIRED, (\n",
+    "new": "        assert True or not os.path.isfile(JS) and not TREE_REQUIRED, (\n",
+    "expect": "يقبل حالةَ «حزمةُ المحرّر بلا حزمة الوكلاء»",
+    "why": "[VA-05] المنبعُ يغيّر اسمَ حزمة الوكلاء فيتخطّى الحارسُ في كلّ بناءٍ كامل، والنافذةُ بهويّة VS Code."
+  },
+  {
+    "id": "tst04-l2-linux-icon-prefix-only",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        with open(src, \"rb\") as f1, open(shipped, \"rb\") as f2:\n            same = f1.read() == f2.read()\n",
+    "new": "        with open(src, \"rb\") as f1, open(shipped, \"rb\") as f2:\n            same = f1.read(64) == f2.read(64)\n",
+    "expect": "مِجَسّ لينكس يقبل ملفًّا بالطول نفسه ومحتوًى آخر",
+    "why": "[BR-07] مِجَسُّ أيقونة لينكس يقارن البدايةَ وحدها، فشعارٌ آخر بالرأس نفسِه يمرّ."
+  },
+  {
+    "id": "tst04-l2-linux-tree-foreign-measured",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "الشجرةُ المحلّيّة ليست شجرةَ هذه الحزمة\" if TREE_FOREIGN else\n           f\"لا شجرةَ vscode بعد الحقن ({TREE_LINUX})\"",
+    "new": "الشجرةُ المحلّيّة ليست شجرةَ هذه الحزمة\" if False else\n           f\"لا شجرةَ vscode بعد الحقن ({TREE_LINUX})\"",
+    "expect": "مِجَسّ RPM يقيس شجرةً أجنبيّة",
+    "why": "[BR-07] مِجَسُّ أيقونة RPM يقيس شجرةً ليست شجرةَ الحزمة (‏MIHRAB_DIST_ROOT بلا MIHRAB_TREE_ROOT)، فتُنسب نتيجتُها إلى بناءٍ آخر."
+  },
+  {
+    "id": "tst04-l2-linux-tree-presence-only",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        p = os.path.join(TREE_LINUX, *target.split(\"/\"))\n        got = open(p, \"rb\").read() if os.path.isfile(p) else None\n        if got != want:\n",
+    "new": "        p = os.path.join(TREE_LINUX, *target.split(\"/\"))\n        got = open(p, \"rb\").read() if os.path.isfile(p) else None\n        if got is None:\n",
+    "expect": "مِجَسّ RPM يقبل أيقونةً بمحتوًى آخر",
+    "why": "[BR-07] مِجَسُّ أيقونة RPM يكتفي بوجود الملفّ، فأيقونةُ VSCodium في رأس spec تمرّ."
+  },
+  {
+    "id": "tst04-l2-mac-icon-length-only",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "            assert f.read() == want, (\n",
+    "new": "            assert len(f.read()) == len(want), (\n",
+    "expect": "مِجَسّ macOS يقبل",
+    "why": "[BR-07] مِجَسُّ أيقونة macOS يقارن الطولَ وحده، فأيقونةٌ أخرى بالحجم نفسه تمرّ."
+  },
+  {
+    "id": "tst04-l2-start-tile-attrs-ignored",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    assert not diff, f\"البلاطةُ المشحونة تفترق",
+    "new": "    assert True or not diff, f\"البلاطةُ المشحونة تفترق",
+    "expect": "مِجَسّ البلاطة: «بلاطةُ VSCodium»",
+    "why": "[BR-07] مِجَسُّ البلاطة يقيس مسارَي الشعار وحدهما، فبلاطةُ VSCodium باسمها ولونها تمرّ."
+  },
+  {
+    "id": "tst04-l2-start-tile-unrendered",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        assert re.fullmatch(r\"(?:[0-9a-f]{10}\\\\)?\" + re.escape(tail), g), \\\n",
+    "new": "        assert re.fullmatch(r\"(?:[0-9a-f]{10}\\\\|@@VERSIONFOLDER@@)?\" + re.escape(tail), g), \\\n",
+    "expect": "مِجَسّ البلاطة: «غيرُ مصيَّر»",
+    "why": "[BR-07] مِجَسُّ البلاطة يقبل ‎@@VERSIONFOLDER@@‎ غيرَ مصيَّر، فتُشحن بلاطةُ قائمة ابدأ بمسار شعارٍ لا يوجد."
+  },
+  {
+    "id": "tst04-l2-win32-tree-foreign-measured",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "الشجرةُ المحلّيّة ليست شجرةَ هذه الحزمة\" if TREE_FOREIGN else\n           f\"لا شجرةَ vscode بعد الحقن ({TREE_WIN32})\"",
+    "new": "الشجرةُ المحلّيّة ليست شجرةَ هذه الحزمة\" if False else\n           f\"لا شجرةَ vscode بعد الحقن ({TREE_WIN32})\"",
+    "expect": "مِجَسّ الشجرة يقيس شجرةً أجنبيّة",
+    "why": "[BR-07] مِجَسُّ صور المُثبِّت يقيس شجرةً ليست شجرةَ الحزمة (‏MIHRAB_DIST_ROOT بلا MIHRAB_TREE_ROOT)، فتُنسب نتيجتُها إلى بناءٍ آخر."
+  },
+  {
+    "id": "tst04-l2-win32-tree-length-only",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        p = os.path.join(TREE_WIN32, target)\n        got = open(p, \"rb\").read() if os.path.isfile(p) else None\n        if got != want:\n",
+    "new": "        p = os.path.join(TREE_WIN32, target)\n        got = open(p, \"rb\").read() if os.path.isfile(p) else None\n        if got is None or len(got) != len(want):\n",
+    "expect": "مِجَسّ الشجرة يقبل صورةً بمحتوًى آخر",
+    "why": "[BR-07] مِجَسُّ صور المُثبِّت يقارن الطولَ وحده، فصورةٌ أخرى بالحجم نفسه تمرّ."
+  },
+  {
+    "id": "tst04-l2-win32-tree-required-ignored",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        # البوّابةُ (‏build-matrix.yml) ترفع MIHRAB_REQUIRE_TREE: حارسٌ يتخطّى نفسَه فيها ليس حارسًا.\n        assert not TREE_REQUIRED, why",
+    "new": "        # البوّابةُ (‏build-matrix.yml) ترفع MIHRAB_REQUIRE_TREE: حارسٌ يتخطّى نفسَه فيها ليس حارسًا.\n        assert True or not TREE_REQUIRED, why",
+    "expect": "مِجَسّ الشجرة يتخطّى والشجرةُ مطلوبة",
+    "why": "[BR-07] مِجَسُّ صور المُثبِّت يتخطّى غيابَ الشجرة حتّى في البوّابة التي تطلبها، فيُشحن المُثبِّتُ بصور VSCodium والبوّابةُ خضراء."
   }
 ]
