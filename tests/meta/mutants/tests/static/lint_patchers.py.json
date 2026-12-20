@@ -353,16 +353,6 @@
     "why": "‏**المُصابُ هو الخطأُ الذي أسقط بناءَين** [SRC-01]: مرقِّعُ مصدرٍ يُنادى من build.sh قبل `git add . ; git reset --hard` في dev/build.sh — يطبع نجاحَه ثمّ يُمحى أثرُه."
   },
   {
-    "id": "terminal-bidi-patch-unwired",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/build.sh",
-    "old": "\"$PY_BIN\" \"$ROOT/build/patch_xterm_bidi.py\" \"$APP_DIR\"",
-    "new": "\"$PY_BIN\" \"$ROOT/build/patch_xterm_bidi_MUTANT.py\" \"$APP_DIR\"",
-    "expect": "اقترانُ [DR-08] مكسور",
-    "why": "أخطرُ حالةٍ في DR-08 ليست غيابَ الطرفين بل **وجودَ الورقة بلا الرقعة**: نصٌّ يُقرأ صحيحًا ويُحدَّد خطأً. فالمُصابُ يفصل الرقعةَ عن البناء ويُبقي الورقة."
-  },
-  {
     "id": "tunnel-base-literal",
     "file": "build/build.sh",
     "old": "MIHRAB_SERVER_BASE=\"${MIHRAB_SERVER_BASE-$_SERVER_BASE_DEF}\"",
@@ -1403,56 +1393,6 @@
     "why": "‏**الحقلُ الذي غيابُه لا يشكو.** `main` بلا `browser` ⇒ مضيفُ الويب لا يُحمِّل الامتدادَ إطلاقًا، فلا تُقرأ حتّى مساهماتُه التصريحيّة — ولا رسالةَ ولا سجلّ. وهكذا خرج بناءُ محرابٍ الثابتُ المنشورُ حيًّا بلا **مساهماتِ امتداداته التصريحيّة**: قواعدُ التلوين والمقتطفاتُ غائبةٌ والملفُّ نصٌّ رماديّ. المُصابُ يُثبِت أنّ الحارسَ يمسك الحقلَ نفسَه لا ذكرَه في تعليق."
   },
   {
-    "id": "editor-root-direction-conditional",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "patches/core/010-editor-text-direction.patch",
-    "old": "+.monaco-editor {",
-    "new": "+.monaco-editor.text-direction-rtl {",
-    "expect": "عاد مقصورًا",
-    "why": "يزرع العطبَ الذي شُوهد في المشحون بعينه: تثبيتٌ مشروطٌ بـ`.text-direction-rtl` يترك المحرّرَ **اليساريّ** داخل واجهةٍ يمينيّةٍ يرث `rtl`، فتنزل `.view-lines` عند x≈16776322 ويختفي النصُّ كلُّه وتبقى أرقامُ الأسطر. والصياغةُ هي صياغةُ الكتلة قبل الإصلاح حرفيًّا — لا مُصابٌ مخترَع."
-  },
-  {
-    "id": "l02-diff-arabic-brand",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "patches/core/010-editor-text-direction.patch",
-    "old": "+\t\tconst options = this._context.configuration.options;\n",
-    "new": "+\t\tconst options = this._context.configuration.options; // محراب: اتّجاه\n",
-    "expect": "تحوي «محراب»",
-    "why": "[L0-2] وسمُ المنتج بالعربيّة في رقعةٍ منبعيّة: فرعُ المطابقة الحرفيّة لا `lower()`."
-  },
-  {
-    "id": "l02-diff-latin-brand",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "patches/core/010-editor-text-direction.patch",
-    "old": "+\t\tconst options = this._context.configuration.options;\n",
-    "new": "+\t\tconst options = this._context.configuration.options; // Mihrab: RTL\n",
-    "expect": "تحوي «mihrab»",
-    "why": "[L0-2] وسمُ المنتج بالحروف اللاتينيّة وبحرفٍ كبير في رقعةٍ منبعيّة: الفحصُ يطابق بعد `lower()`."
-  },
-  {
-    "id": "unicode-script-mixing-overreach",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "patches/core/033-unicode-word-script-mixing.patch",
-    "old": "|| strings.isLowerAsciiLetter(codePoint)",
-    "new": "|| false",
-    "expect": "pcb_",
-    "why": "الاتّجاهُ المعاكس: توسيعٌ يُعفي الكلمةَ المختلطةَ حقًّا (`pcb_ديناميّ`) فيسقط كشفُ الانتحال. أخضرٌ كاذبٌ لو كان الفحصُ يعدّ الصفرَ وحدَه."
-  },
-  {
-    "id": "unicode-script-mixing-reverted",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "patches/core/033-unicode-word-script-mixing.patch",
-    "old": "|| strings.isLowerAsciiLetter(codePoint)",
-    "new": "|| isBasicASCII",
-    "expect": "«حقل_اسم» ما زال يُبرَز",
-    "why": "نكوصٌ يُبقي الرقعةَ موجودةً وموصولةً وشكلَها سليمًا ويُعيد العطبَ نفسَه — لا يمسكُه إلّا فحصٌ يُحاكي القاعدةَ بمُسنَدٍ منتزَعٍ من نصّ الرقعة."
-  },
-  {
     "id": "apply-plan-step-dropped",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -1513,16 +1453,6 @@
     "why": "[SRC-01] مرقِّعُ جدولٍ (`FILES` ثلاثيّات) بلا صفّ: بياناتُ Mihrab.exe تعود إلى VSCodium."
   },
   {
-    "id": "plan-xterm-row-dropped",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "patches/manifest.py",
-    "old": "    (\"patcher\", \"build/patch_xterm_bidi.py\", \".\"),\n",
-    "new": "",
-    "expect": "اقترانُ [DR-08] قبل التحزيم مكسور",
-    "why": "منذ 1.143 لا يبلغ ترقيعُ ما بعد البناء xterm المكتبيَّ: هو داخل node_modules.asar، فيُرقَّع في شجرة vscode قبل التحزيم. صفُّه الغائبُ لا يكسر شيئًا حتّى يحمرّ الشاهدُ داخل الأرشيف بعد بناءٍ كامل."
-  },
-  {
     "id": "backdrop-card-floor-low",
     "file": "patches/mihrab-glass.css",
     "old": "--mihrab-glass-tint: max(75%,",
@@ -1541,76 +1471,6 @@
     "why": "[القسم 8 — نافذةٌ يُرى ما خلفها] القوائمُ ‎55%‎ فوق الأبيض في الداكنة دون ‎4.5:1‎.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "chat-arch-face-shown",
-    "file": "patches/mihrab-identity.css",
-    "old": ".chat-working-logo.chat-working-logo-no-icon > .chat-working-logo-face {\n\tdisplay: none;\n}\n",
-    "new": "",
-    "expect": "وجهُ VS Code داخل الخانة لا يُخفى صراحةً",
-    "why": "[BR-07] الخانةُ تُظهَر ووجهُ VS Code المبنيُّ داخلها لا يُخفى: علامةُ VS Code الملوّنة (أزالت قاعدتُنا مرشِّحَ الرماديّ) متراكبةً مع قوس محراب أسفل الردّ الجاري.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "chat-arch-forced-colors-dropped",
-    "file": "patches/mihrab-identity.css",
-    "old": "\t\tforced-color-adjust: none;\n\t\tbackground-color: CanvasText;\n",
-    "new": "",
-    "expect": "forced-colors",
-    "why": "[BR-07] لا قاعدةَ ألوانٍ قسريّة للقوس: في «سمات التباين» في ويندوز يصير القوسُ بلون الخلفيّة فيختفي، وتبقى الخانةُ فارغةً بجوار «يعمل…».",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "codicon-arch-glyph-kept",
-    "file": "patches/mihrab-identity.css",
-    "old": ".codicon.codicon-vscode-insiders-outline::before {\n\tcontent: \"\";\n",
-    "new": ".codicon.codicon-vscode-insiders-outline::before {\n",
-    "expect": "حرفُ VS Code يبقى تحت القناع",
-    "why": "[BR-07] المحتوى لا يُفرَغ: حرفُ VS Code من خطّ الأيقونات يبقى، مقصوصًا بقناع القوس، فيظهر شكلٌ مكسور لا هذا ولا ذاك.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "codicon-arch-insiders-dropped",
-    "file": "patches/mihrab-identity.css",
-    "old": ".codicon.codicon-vscode::before,\n.codicon.codicon-vscode-insiders::before,\n",
-    "new": ".codicon.codicon-vscode::before,\n",
-    "expect": "لا قاعدةَ في المستوى الأعلى (لا داخل @media) على «.codicon.codicon-vscode-insiders::before»",
-    "why": "[BR-07] إضافةٌ تكتب $(vscode-insiders) تُظهر علامةَ VS Code Insiders في نافذة المحرّر.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "codicon-forced-none",
-    "file": "patches/mihrab-identity.css",
-    "old": "\tmargin: 0 auto;\n\tbackground-color: currentColor;\n\tforced-color-adjust: preserve-parent-color;\n",
-    "new": "\tmargin: 0 auto;\n\tbackground-color: currentColor;\n\tforced-color-adjust: none;\n",
-    "expect": "لا preserve-parent-color",
-    "why": "[BR-07] في ألوان ويندوز القسريّة يُرسم القوسُ بلون المؤلِّف لا بلون النصّ القسريّ: تباينٌ ضعيفٌ، ولا يتبع HighlightText في الصفّ المحدَّد.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "codicon-tab-rule-dropped",
-    "file": "patches/mihrab-identity.css",
-    "old": ".predefined-file-icon.codicon-vscode::before,\n",
-    "new": "",
-    "expect": "يبقى رمزُ VS Code في تبويب المحرّر ومنتقياته",
-    "why": "[BR-07] تبويبُ «ملاحظات الإصدار» ومنتقياتُ المحرّرات (‏Ctrl+Tab، والمحرّراتُ المفتوحة) تُظهر علامةَ VS Code: الرمزُ هناك بلا صنف codicon.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "terminal-sheet-back-to-ltr",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "patches/mihrab-rtl.css",
-    "old": "\tdirection: rtl;\n}\n.monaco-workbench[dir=\"rtl\"] .xterm-rows > div {",
-    "new": "\tdirection: ltr;\n}\n.monaco-workbench[dir=\"rtl\"] .xterm-rows > div {",
-    "expect": "عادت تفرض",
-    "why": "إعادةُ فرض اليساريّة على الطرفيّة هي الحالةُ التي كانت قائمةً قبل [DR-08] — لا حالةٌ مخترَعة. وتُقاس هنا لأنّ سقوطَها لا يرمي خطأً ولا يكسر بناءً."
   },
   {
     "id": "titlebar-rtl-padding-dropped",
@@ -2213,16 +2073,6 @@
     "why": "وحدةُ موضوعٍ تستورد أخرى بسطر `import`: قائمةٌ ثانيةٌ بجانب الشجرة، و`patched` لا يرى حاملَ الاسم. [TST-04]"
   },
   {
-    "id": "chat-arch-l0-face-unchecked",
-    "file": "tests/static/lint_patchers.py",
-    "old": "    if face.get(\"display\") != \"none\":\n",
-    "new": "    if False:\n",
-    "expect": "لا يعضّ على «الوجهُ غيرُ مخفيّ»",
-    "why": "[BR-07] الفحصُ لا يسأل عن وجه VS Code داخل الخانة: قاعدةٌ تُظهر الخانةَ وحدَها تمرّ، والعلامةُ تعود.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
     "id": "ci03-guard-reads-nothing",
     "file": "tests/static/lint_patchers.py",
     "old": "            read += len(steps)\n",
@@ -2239,56 +2089,6 @@
     "new": "                ordered = ordered\n",
     "expect": "لا تحذف ذاكرةَ الأدوات ثمّ تثبّت بايثون",
     "why": "[CI-03] الفحصُ لا يشترط الشكلَ الصحيح في وظيفة البناء: إن تغيّر شكلُها لم يعد يرى ما صُنع له.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "codicon-alias-chain-unchecked",
-    "file": "tests/static/lint_patchers.py",
-    "old": "                grew = True\n",
-    "new": "                pass\n",
-    "expect": "لا يعضّ على «سلسلةُ أسماء»",
-    "why": "[BR-07] اسمٌ يسمّي اسمًا لرمز VS Code (‏b ← a ← vscode) يرسم الحرفَ نفسه تحت صنفٍ لا قاعدةَ له، والحرّاسُ خضر.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "codicon-alias-named-unchecked",
-    "file": "tests/static/lint_patchers.py",
-    "old": "            if target in drawers and i not in drawers:\n",
-    "new": "            if False:\n",
-    "expect": "لا يعضّ على «اسمٌ مشتقٌّ بالاسم»",
-    "why": "[BR-07] اسمٌ يشتقّه المنبعُ بالاسم (‏register('chat-vscode', 'vscode')) يُظهر علامةَ VS Code تحت صنفٍ لا قاعدةَ له، والحرّاسُ خضر.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "codicon-alias-rawcp-unchecked",
-    "file": "tests/static/lint_patchers.py",
-    "old": "    all_regs = regs + re.findall(r\"register\\('([\\w-]+)',\\s*(0x[0-9a-fA-F]+)\\)\", named_ts)\n",
-    "new": "    all_regs = regs\n",
-    "expect": "لا يعضّ على «حرفٌ صريحٌ في codicons.ts»",
-    "why": "[BR-07] رمزٌ منفردٌ يضيفه المنبعُ في codicons.ts على حرف VS Code (‏register('vscode-mark', 0xec29)) يُظهر العلامةَ تحت صنفٍ لا قاعدةَ له، والحرّاسُ خضر.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "codicon-alias-unchecked",
-    "file": "tests/static/lint_patchers.py",
-    "old": "    drawers = {i: cp for i, cp in all_regs if cp.lower() in ours}\n",
-    "new": "    drawers = {i: cp for i, cp in all_regs if cp.lower() in ours and f\"codicon-{i}\" in _CODICON_ARCH_CLASSES}\n",
-    "expect": "لا يعضّ على «اسمٌ آخر للحرف»",
-    "why": "[BR-07] اسمٌ جديدٌ يسجّله المنبعُ لحرف VS Code يُظهر العلامةَ تحت صنفٍ لا قاعدةَ له، والحرّاسُ خضر.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "codicon-l0-currentcolor-unchecked",
-    "file": "tests/static/lint_patchers.py",
-    "old": "            if p.get(\"background-color\") != \"currentColor\":\n",
-    "new": "            if False:\n",
-    "expect": "لا يعضّ على «لونٌ ثابت»",
-    "why": "[BR-07] الفحصُ لا يسأل عن لون القوس: لونٌ ثابتٌ يمرّ، فيبقى القوسُ بلونٍ واحدٍ في العنصر المحدَّد والسمة الفاتحة والداكنة.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },

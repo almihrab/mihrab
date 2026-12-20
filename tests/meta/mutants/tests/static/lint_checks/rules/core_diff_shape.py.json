@@ -1,5 +1,25 @@
 [
   {
+    "id": "l02-diff-arabic-brand",
+    "guardFile": "tests/static/lint_checks/rules/core_diff_shape.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.core_diff_shape",
+    "file": "patches/core/010-editor-text-direction.patch",
+    "old": "+\t\tconst options = this._context.configuration.options;\n",
+    "new": "+\t\tconst options = this._context.configuration.options; // محراب: اتّجاه\n",
+    "expect": "تحوي «محراب»",
+    "why": "[L0-2] وسمُ المنتج بالعربيّة في رقعةٍ منبعيّة: فرعُ المطابقة الحرفيّة لا `lower()`."
+  },
+  {
+    "id": "l02-diff-latin-brand",
+    "guardFile": "tests/static/lint_checks/rules/core_diff_shape.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.core_diff_shape",
+    "file": "patches/core/010-editor-text-direction.patch",
+    "old": "+\t\tconst options = this._context.configuration.options;\n",
+    "new": "+\t\tconst options = this._context.configuration.options; // Mihrab: RTL\n",
+    "expect": "تحوي «mihrab»",
+    "why": "[L0-2] وسمُ المنتج بالحروف اللاتينيّة وبحرفٍ كبير في رقعةٍ منبعيّة: الفحصُ يطابق بعد `lower()`."
+  },
+  {
     "id": "l02-diff-not-unified",
     "guardFile": "tests/static/lint_checks/rules/core_diff_shape.py",
     "guard": "python tests/static/lint_patchers.py --module rules.core_diff_shape",
@@ -18,6 +38,26 @@
     "new": "+++ b/vs/monaco.d.ts\n",
     "expect": "تمسّ خارج src/",
     "why": "[L0-2] رقعةُ منبعٍ تمسّ ملفًّا خارج src/: ما يُرفَع إلى المنبع مصدرُ المحرّر لا أدواتُه."
+  },
+  {
+    "id": "tst04-hunk-new-count-off",
+    "guardFile": "tests/static/lint_checks/rules/core_diff_shape.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.core_diff_shape",
+    "file": "patches/core/010-editor-text-direction.patch",
+    "old": "@@ -568,9 +568,14 @@ class MouseDownOperation extends Disposable {\n",
+    "new": "@@ -568,9 +568,15 @@ class MouseDownOperation extends Disposable {\n",
+    "expect": "رؤوسُ أجزاءٍ لا تطابق عدَّ أسطرها",
+    "why": "[L0-2] رأسُ جزءٍ في رقعة نواةٍ يزيد سطرًا في العدّ الجديد (حُسب باليد)، فيرفض `git apply` الرقعةَ كلَّها بعد دقائق من البناء."
+  },
+  {
+    "id": "tst04-hunk-old-count-off",
+    "guardFile": "tests/static/lint_checks/rules/core_diff_shape.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.core_diff_shape",
+    "file": "patches/core/042-terminal-hint-width.patch",
+    "old": "@@ -195,7 +195,10 @@",
+    "new": "@@ -195,8 +195,10 @@",
+    "expect": "رؤوسُ أجزاءٍ لا تطابق عدَّ أسطرها",
+    "why": "[L0-2] رأسُ جزءٍ في رقعة نواةٍ يزيد سطرًا في العدّ القديم، فيرفض `git apply` الرقعةَ كلَّها بعد دقائق من البناء."
   },
   {
     "id": "tst04-core-diff-pattern-blind",

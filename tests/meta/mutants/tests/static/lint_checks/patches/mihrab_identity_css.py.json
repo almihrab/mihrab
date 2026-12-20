@@ -30,6 +30,66 @@
     "why": "[VA-05] صنفٌ في الجدولين معًا يُقبَل مملوكًا: قواعدُه في ورقة الهويّة تتخطّى شرطَ المنبعيّ الضيّق، ويكفي حذفُه من IDENTITY_UPSTREAM_TARGETS ليسقط عقدُ L1 عنه فتخمد قاعدتُه بصمت إن أعاد المنبعُ تسميتَه؛ والصنفُ المملوك يحقنه محراب (‏patch_welcome_rtl.py) فيلبس عنصرُنا أنماطَ عنصر المنبع الذي يحمل الاسمَ نفسَه."
   },
   {
+    "id": "chat-arch-face-shown",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_identity_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css",
+    "file": "patches/mihrab-identity.css",
+    "old": ".chat-working-logo.chat-working-logo-no-icon > .chat-working-logo-face {\n\tdisplay: none;\n}\n",
+    "new": "",
+    "expect": "وجهُ VS Code داخل الخانة لا يُخفى صراحةً",
+    "why": "[BR-07] الخانةُ تُظهَر ووجهُ VS Code المبنيُّ داخلها لا يُخفى: علامةُ VS Code الملوّنة (أزالت قاعدتُنا مرشِّحَ الرماديّ) متراكبةً مع قوس محراب أسفل الردّ الجاري."
+  },
+  {
+    "id": "chat-arch-forced-colors-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_identity_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css",
+    "file": "patches/mihrab-identity.css",
+    "old": "\t\tforced-color-adjust: none;\n\t\tbackground-color: CanvasText;\n",
+    "new": "",
+    "expect": "forced-colors",
+    "why": "[BR-07] لا قاعدةَ ألوانٍ قسريّة للقوس: في «سمات التباين» في ويندوز يصير القوسُ بلون الخلفيّة فيختفي، وتبقى الخانةُ فارغةً بجوار «يعمل…»."
+  },
+  {
+    "id": "codicon-arch-glyph-kept",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_identity_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css",
+    "file": "patches/mihrab-identity.css",
+    "old": ".codicon.codicon-vscode-insiders-outline::before {\n\tcontent: \"\";\n",
+    "new": ".codicon.codicon-vscode-insiders-outline::before {\n",
+    "expect": "حرفُ VS Code يبقى تحت القناع",
+    "why": "[BR-07] المحتوى لا يُفرَغ: حرفُ VS Code من خطّ الأيقونات يبقى، مقصوصًا بقناع القوس، فيظهر شكلٌ مكسور لا هذا ولا ذاك."
+  },
+  {
+    "id": "codicon-arch-insiders-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_identity_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css",
+    "file": "patches/mihrab-identity.css",
+    "old": ".codicon.codicon-vscode::before,\n.codicon.codicon-vscode-insiders::before,\n",
+    "new": ".codicon.codicon-vscode::before,\n",
+    "expect": "لا قاعدةَ في المستوى الأعلى (لا داخل @media) على «.codicon.codicon-vscode-insiders::before»",
+    "why": "[BR-07] إضافةٌ تكتب $(vscode-insiders) تُظهر علامةَ VS Code Insiders في نافذة المحرّر."
+  },
+  {
+    "id": "codicon-forced-none",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_identity_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css",
+    "file": "patches/mihrab-identity.css",
+    "old": "\tmargin: 0 auto;\n\tbackground-color: currentColor;\n\tforced-color-adjust: preserve-parent-color;\n",
+    "new": "\tmargin: 0 auto;\n\tbackground-color: currentColor;\n\tforced-color-adjust: none;\n",
+    "expect": "لا preserve-parent-color",
+    "why": "[BR-07] في ألوان ويندوز القسريّة يُرسم القوسُ بلون المؤلِّف لا بلون النصّ القسريّ: تباينٌ ضعيفٌ، ولا يتبع HighlightText في الصفّ المحدَّد."
+  },
+  {
+    "id": "codicon-tab-rule-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_identity_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css",
+    "file": "patches/mihrab-identity.css",
+    "old": ".predefined-file-icon.codicon-vscode::before,\n",
+    "new": "",
+    "expect": "يبقى رمزُ VS Code في تبويب المحرّر ومنتقياته",
+    "why": "[BR-07] تبويبُ «ملاحظات الإصدار» ومنتقياتُ المحرّرات (‏Ctrl+Tab، والمحرّراتُ المفتوحة) تُظهر علامةَ VS Code: الرمزُ هناك بلا صنف codicon."
+  },
+  {
     "id": "identity-css-nesting",
     "file": "patches/mihrab-identity.css",
     "old": ".chat-working-logo.chat-working-logo-no-icon > .chat-working-logo-face {\n\tdisplay: none;\n}\n",
@@ -88,6 +148,66 @@
     "new": ".monaco-workbench .tab, .monaco-workbench .gettingStartedCategoriesContainer .header .mihrab-welcome-pattern {\n\tdisplay: block;",
     "expect": "لا يستهدف صنفَ هويّةٍ مملوكًا",
     "why": "قاعدةٌ في ورقة الهويّة على صنفٍ لا نملكه تمسّ عنصرًا منبعيًّا بلا `[dir=\"rtl\"]`: هذا ما يجعل الفصلَ بابًا خلفيًّا [VA-05 · TST-04]."
+  },
+  {
+    "id": "chat-arch-l0-face-unchecked",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_identity_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css",
+    "file": "tests/static/lint_checks/patches/mihrab_identity_css.py",
+    "old": "    if face.get(\"display\") != \"none\":\n",
+    "new": "    if False:\n",
+    "expect": "لا يعضّ على «الوجهُ غيرُ مخفيّ»",
+    "why": "[BR-07] الفحصُ لا يسأل عن وجه VS Code داخل الخانة: قاعدةٌ تُظهر الخانةَ وحدَها تمرّ، والعلامةُ تعود."
+  },
+  {
+    "id": "codicon-alias-chain-unchecked",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_identity_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css",
+    "file": "tests/static/lint_checks/patches/mihrab_identity_css.py",
+    "old": "                grew = True\n",
+    "new": "                pass\n",
+    "expect": "لا يعضّ على «سلسلةُ أسماء»",
+    "why": "[BR-07] اسمٌ يسمّي اسمًا لرمز VS Code (‏b ← a ← vscode) يرسم الحرفَ نفسه تحت صنفٍ لا قاعدةَ له، والحرّاسُ خضر."
+  },
+  {
+    "id": "codicon-alias-named-unchecked",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_identity_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css",
+    "file": "tests/static/lint_checks/patches/mihrab_identity_css.py",
+    "old": "            if target in drawers and i not in drawers:\n",
+    "new": "            if False:\n",
+    "expect": "لا يعضّ على «اسمٌ مشتقٌّ بالاسم»",
+    "why": "[BR-07] اسمٌ يشتقّه المنبعُ بالاسم (‏register('chat-vscode', 'vscode')) يُظهر علامةَ VS Code تحت صنفٍ لا قاعدةَ له، والحرّاسُ خضر."
+  },
+  {
+    "id": "codicon-alias-rawcp-unchecked",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_identity_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css",
+    "file": "tests/static/lint_checks/patches/mihrab_identity_css.py",
+    "old": "    all_regs = regs + re.findall(r\"register\\('([\\w-]+)',\\s*(0x[0-9a-fA-F]+)\\)\", named_ts)\n",
+    "new": "    all_regs = regs\n",
+    "expect": "لا يعضّ على «حرفٌ صريحٌ في codicons.ts»",
+    "why": "[BR-07] رمزٌ منفردٌ يضيفه المنبعُ في codicons.ts على حرف VS Code (‏register('vscode-mark', 0xec29)) يُظهر العلامةَ تحت صنفٍ لا قاعدةَ له، والحرّاسُ خضر."
+  },
+  {
+    "id": "codicon-alias-unchecked",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_identity_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css",
+    "file": "tests/static/lint_checks/patches/mihrab_identity_css.py",
+    "old": "    drawers = {i: cp for i, cp in all_regs if cp.lower() in ours}\n",
+    "new": "    drawers = {i: cp for i, cp in all_regs if cp.lower() in ours and f\"codicon-{i}\" in _CODICON_ARCH_CLASSES}\n",
+    "expect": "لا يعضّ على «اسمٌ آخر للحرف»",
+    "why": "[BR-07] اسمٌ جديدٌ يسجّله المنبعُ لحرف VS Code يُظهر العلامةَ تحت صنفٍ لا قاعدةَ له، والحرّاسُ خضر."
+  },
+  {
+    "id": "codicon-l0-currentcolor-unchecked",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_identity_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css",
+    "file": "tests/static/lint_checks/patches/mihrab_identity_css.py",
+    "old": "            if p.get(\"background-color\") != \"currentColor\":\n",
+    "new": "            if False:\n",
+    "expect": "لا يعضّ على «لونٌ ثابت»",
+    "why": "[BR-07] الفحصُ لا يسأل عن لون القوس: لونٌ ثابتٌ يمرّ، فيبقى القوسُ بلونٍ واحدٍ في العنصر المحدَّد والسمة الفاتحة والداكنة."
   },
   {
     "id": "identity-pin-any-file",

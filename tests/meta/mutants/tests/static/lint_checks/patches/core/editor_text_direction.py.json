@@ -1,0 +1,22 @@
+[
+  {
+    "id": "editor-root-direction-conditional",
+    "guardFile": "tests/static/lint_checks/patches/core/editor_text_direction.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.editor_text_direction",
+    "file": "patches/core/010-editor-text-direction.patch",
+    "old": "+.monaco-editor {",
+    "new": "+.monaco-editor.text-direction-rtl {",
+    "expect": "عاد مقصورًا",
+    "why": "يزرع العطبَ الذي شُوهد في المشحون بعينه: تثبيتٌ مشروطٌ بـ`.text-direction-rtl` يترك المحرّرَ **اليساريّ** داخل واجهةٍ يمينيّةٍ يرث `rtl`، فتنزل `.view-lines` عند x≈16776322 ويختفي النصُّ كلُّه وتبقى أرقامُ الأسطر. والصياغةُ هي صياغةُ الكتلة قبل الإصلاح حرفيًّا — لا مُصابٌ مخترَع."
+  },
+  {
+    "id": "tst04-editor-root-direction-inherit",
+    "guardFile": "tests/static/lint_checks/patches/core/editor_text_direction.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.editor_text_direction",
+    "file": "patches/core/010-editor-text-direction.patch",
+    "old": "+\tdirection: ltr;\n",
+    "new": "+\tdirection: inherit;\n",
+    "expect": "غيرُ مثبَّتٍ على ltr",
+    "why": "[DR-07] جذرُ المحرّر يرث اتّجاهَ الواجهة بدل ltr الثابت، فيعود النصُّ المُصيَّر خارجَ الشاشة في الواجهة العربيّة."
+  }
+]
