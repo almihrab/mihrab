@@ -86,6 +86,7 @@ SECTIONS = [
     release.s51_upd01_update_feed,
     sign.s52_sign05_policy_page,
     priv.s53_priv03_privacy_page,
+    sign.s54_sign10_english_summary,
 ]
 
 

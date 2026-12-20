@@ -741,3 +741,6 @@ input:not(:placeholder-shown) ~ .search-key,
 	a { color: #000; text-decoration: none; }
 	@page { size: A4 portrait; margin: 12mm; }
 }
+
+/* [SIGN-10] الملخّصُ الإنجليزيّ في رأس سياسة التوقيع: حدٌّ يفصله عن المتن العربيّ تحته. */
+.sign-en { border-block-end: 1px solid var(--border); padding-block-end: var(--s4); margin-block-end: var(--s5); }

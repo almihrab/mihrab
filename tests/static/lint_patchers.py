@@ -2378,7 +2378,7 @@ _URL_KINDS = {"owner", "record", "historical", "mirror", "fixture"}
 # وحده يترك فرقًا يتّسع لنطاقٍ جديدٍ يُرفَع إليه العددُ لاحقًا بلا أثرٍ هنا — فالنقصانُ والحذفُ من الاثنين.
 _URL_ALLOW_FROZEN = {
     "README.md": ("mirror", 4),
-    "docs/سياسة-توقيع-الشيفرة.md": ("mirror", 3),
+    "docs/سياسة-توقيع-الشيفرة.md": ("mirror", 4),
     "docs/architecture/لماذا-لا-خادم.md": ("historical", 2),
     "release-notes/v1_126.md": ("historical", 9),
     "site/data/releases.json": ("record", 2),
