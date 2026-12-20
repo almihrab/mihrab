@@ -10,6 +10,26 @@
     "guard": "python tests/static/test_release_windows.py"
   },
   {
+    "id": "signrel-bm-split-sha",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4\n",
+    "new": "        uses: actions/upload-artifact@0000000000000000000000000000000000000000  # v4\n",
+    "expect": "كلُّ إجراءٍ مثبَّتٌ بإيداعٍ كامل، وما اشتركا فيه",
+    "why": "[T38] إيداعُ إجراءٍ حُدّث في البناء وحده.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-bm-unpinned",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4",
+    "new": "uses: actions/setup-node@v4",
+    "expect": "كلُّ إجراءٍ مثبَّتٌ بإيداعٍ كامل، وما اشتركا فيه",
+    "why": "[T38] إجراءٌ بوسمٍ متحرّكٍ في البناء الذي يصنع ما يُوقَّع.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
     "id": "signrel-bm-write",
     "file": ".github/workflows/build-matrix.yml",
     "old": "permissions:\n  contents: read\n",
@@ -806,6 +826,36 @@
     "new": "      f=\"$built/mihrab-$arch-Windows/Mihrab-$version-win-$arch-setup.exe\"\n      if [[ ! -f \"$f\" ]]; then\n        ls -R \"$built\" >&2 || true\n        die \"لا مثبِّت: $f\"\n      fi\n      cp \"$built/mihrab-$arch-Windows/\"* \"$out/\"\n",
     "expect": "collect: المثبِّتان وحدهما",
     "why": "[SIGN-08] الجمعُ يأخذ الـzip مع المثبِّتَين فيدخل طلبَ التوقيع.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-pin-empty",
+    "file": "tests/static/test_release_windows.py",
+    "old": "        if not uses:\n            out.append(\"%s: لا إجراءَ مقروء\" % name)\n",
+    "new": "",
+    "expect": "التثبيت: ملفٌّ لا يُقرأ فيه إجراءٌ لا يمرّ خاليًا",
+    "why": "[T38] ملفٌّ بلا إجراءٍ مقروءٍ يمرّ (نمطٌ أو إزاحةٌ لا تقرأ شيئًا).",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-pin-hint",
+    "file": "tests/static/test_release_windows.py",
+    "old": "out.append(\"%s: غيرُ مثبَّت %r — %s\" % (name, bad, PIN_HINT))",
+    "new": "out.append(\"%s: غيرُ مثبَّت %r\" % (name, bad))",
+    "expect": "التثبيت: إجراءٌ بوسمٍ يُسمّى بملفّه",
+    "why": "[T38] إجراءٌ بوسمٍ لا يُقال من أين يُؤخذ إيداعُه.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-pin-split-where",
+    "file": "tests/static/test_release_windows.py",
+    "old": "out.append(\"%s بإيداعين (%s) — %s\" % (a, where, SPLIT_HINT))",
+    "new": "out.append(\"%s بإيداعين (%s) — %s\" % (a, sorted(by_sha), SPLIT_HINT))",
+    "expect": "التثبيت: إجراءٌ بإيداعين يُسمّى كلُّ إيداعٍ بملفّه",
+    "why": "[T38] إيداعان بلا ملفّيهما: لا يُعرف أيّهما الجديد.",
     "guardFile": "tests/static/test_release_windows.py",
     "guard": "python tests/static/test_release_windows.py"
   }

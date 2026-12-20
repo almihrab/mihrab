@@ -7,7 +7,7 @@
   • البوّابة (وظيفةُ `ready`) كما هي ببيئاتٍ مزيَّفة: لا إعدادَ ⇒ خضراءُ بلا بناء، وإعدادٌ ناقصٌ أو فرعٌ
     غيرُ main أو إعادةُ تشغيلٍ ⇒ حمراء، والإعدادُ كاملًا ⇒ مفعَّل.
   • الحدود: ‏workflow_dispatch وحده، والبناءُ هو build-matrix.yml، والرمزُ في خطوتين وحدهما، وكلُّ إجراءٍ
-    مثبَّتٌ بالإيداع، والعدّاءاتُ كلُّها من GitHub (شرطُ SignPath للمشاريع المفتوحة)، ولا ذاكرةَ مخبّأة.
+    مثبَّتٌ بالإيداع (وفي build-matrix.yml كذلك، وما اشتركا فيه بالإيداع نفسِه [T38])، والعدّاءاتُ كلُّها من GitHub (شرطُ SignPath للمشاريع المفتوحة)، ولا ذاكرةَ مخبّأة.
   • ما يربط السيرَ بالبناء: اسمُ الأثر، والمعماريّتان، واسمُ المثبِّت، ومجموعةُ التزامن.
   • ‏`check_signed.problems` على حالاتٍ مزيَّفة: كلُّ مخالفةٍ تُرى، والسليمُ يمرّ.
   • ‏`read_signature` على ملفٍّ موقَّعٍ حقيقيّ حيث PowerShell (‏quick-windows).
@@ -42,7 +42,7 @@ _spec.loader.exec_module(CS)
 
 bad = ran = 0
 # العددُ ثابت: حالةٌ تسقط من الجدول، أو فرعٌ لا يُبلَغ، يُنقص `ran` والاختبارُ أخضر.
-TOTAL = 106
+TOTAL = 110
 
 
 def report(ok, label, detail=""):
@@ -152,6 +152,45 @@ _uses = re.findall(r"uses: (\S+)", wf)
 _unpinned = [u for u in _uses if not u.startswith("./") and not re.fullmatch(r"[\w.-]+/[\w.-]+@[0-9a-f]{40}", u)]
 report(bool(_uses) and not _unpinned, "كلُّ إجراءٍ مثبَّتٌ بإيداعٍ كامل (‏40 حرفًا)", repr(_unpinned))
 report(any(u.startswith("signpath/github-action-submit-signing-request@") for u in _uses), "طلبُ التوقيع بإجراء SignPath")
+# ‏[T38] والبناءُ الذي يصنع ما يُوقَّع (build-matrix.yml، وفيه البروفة) مثبَّتٌ كذلك، والإجراءُ الواحدُ بإيداعٍ واحدٍ
+# في السيرين: تحديثُه في أحدهما وحده يعني أنّ ما بُني غيرُ ما يقيسه سيرُ التوقيع.
+PIN_HINT = ("الإيداعُ من: git ls-remote https://github.com/<الإجراء> 'refs/tags/<الوسم>' 'refs/tags/<الوسم>^{}'، "
+            "وخذ سطرَ `^{}` إن جاء (وسمٌ معلَّم: السطرُ الآخر كائنُ الوسم لا إيداعُ الشيفرة)، وإلّا السطرَ الوحيد؛ "
+            "والوسمُ بعده تعليقًا: ‎uses: <الإجراء>@<الإيداع>  # <الوسم>‎")
+SPLIT_HINT = "اكتب الإيداعَ الجديد في السيرين معًا"
+
+
+def pin_problems(files):
+    """⇒ مخالفاتُ التثبيت في {اسمُ الملفّ: نصُّه}: إجراءٌ بلا إيداعٍ كامل، أو إجراءٌ بإيداعين، وكلٌّ بما يُصلحه."""
+    out, shas = [], {}
+    for name, text in files.items():
+        uses = [u for u in re.findall(r"uses: (\S+)", text) if not u.startswith("./")]
+        if not uses:
+            out.append("%s: لا إجراءَ مقروء" % name)
+        bad = [u for u in uses if not re.fullmatch(r"[\w.-]+/[\w.-]+@[0-9a-f]{40}", u)]
+        if bad:
+            out.append("%s: غيرُ مثبَّت %r — %s" % (name, bad, PIN_HINT))
+        for u in uses:
+            a, _, sha = u.partition("@")
+            shas.setdefault(a, {}).setdefault(sha, []).append(name)
+    for a, by_sha in sorted(shas.items()):
+        if len(by_sha) > 1:
+            where = "، ".join("%s: %s" % ("+".join(sorted(set(n))), s[:12]) for s, n in sorted(by_sha.items()))
+            out.append("%s بإيداعين (%s) — %s" % (a, where, SPLIT_HINT))
+    return out
+
+
+_pins = pin_problems({"build-matrix.yml": bm, "release-windows.yml": wf})
+report(not _pins, "‏build-matrix.yml وrelease-windows.yml: كلُّ إجراءٍ مثبَّتٌ بإيداعٍ كامل، وما اشتركا فيه بإيداعٍ واحد", repr(_pins))
+_A, _B = "actions/checkout@" + "a" * 40, "actions/checkout@" + "b" * 40
+_p = pin_problems({"build-matrix.yml": "      - uses: actions/setup-node@v4\n", "release-windows.yml": "      - uses: %s\n" % _A})
+report(any("build-matrix.yml: غيرُ مثبَّت" in g and "setup-node@v4" in g and "^{}" in g for g in _p),
+       "التثبيت: إجراءٌ بوسمٍ يُسمّى بملفّه، ومعه من أين يُؤخذ الإيداع", repr(_p))
+_p = pin_problems({"build-matrix.yml": "      - uses: %s\n" % _B, "release-windows.yml": "      - uses: %s\n" % _A})
+report(any("build-matrix.yml: bbbbbbbbbbbb" in g and "release-windows.yml: aaaaaaaaaaaa" in g and "في السيرين معًا" in g for g in _p),
+       "التثبيت: إجراءٌ بإيداعين يُسمّى كلُّ إيداعٍ بملفّه، ومعه أن يُكتب في السيرين", repr(_p))
+_p = pin_problems({"build-matrix.yml": "steps:\n", "release-windows.yml": "      - uses: %s\n" % _A})
+report(_p == ["build-matrix.yml: لا إجراءَ مقروء"], "التثبيت: ملفٌّ لا يُقرأ فيه إجراءٌ لا يمرّ خاليًا", repr(_p))
 _runners = (re.findall(r"runs-on: (.+)", wf) + re.findall(r"\bos: ([\w.-]+)", bm)
             + [r for r in re.findall(r"runs-on: (.+)", bm) if r.strip() != "${{ matrix.os }}"])
 report(bool(_runners) and all(re.fullmatch(r"(ubuntu|windows|macos)-[\w.-]+", r.strip()) for r in _runners),
