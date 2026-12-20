@@ -1,0 +1,22 @@
+[
+  {
+    "id": "tst04-ui-string-supplement-dropped",
+    "guardFile": "tests/static/lint_checks/rules/core_patch_ui_strings.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.core_patch_ui_strings",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "\"Lay out lines left-to-right, unless an extension declares the direction of a line.\":",
+    "new": "\"Lay out lines left-to-right unless an extension declares the direction of a line.\":",
+    "expect": "نصٌّ إنجليزيٌّ تضيفه رقعةٌ بلا عربيّة",
+    "why": "[NLS-01] مفتاحُ الترجمة في الملفّ التكميليّ لا يطابق نصَّ الرقعة حرفًا، فلا يجد الخَبزُ عربيّتَه."
+  },
+  {
+    "id": "tst04-ui-string-text-changed",
+    "guardFile": "tests/static/lint_checks/rules/core_patch_ui_strings.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.core_patch_ui_strings",
+    "file": "patches/core/010-editor-text-direction.patch",
+    "old": "\"Lay out lines left-to-right, unless an extension",
+    "new": "\"Lay out lines left to right, unless an extension",
+    "expect": "نصٌّ إنجليزيٌّ تضيفه رقعةٌ بلا عربيّة",
+    "why": "[NLS-01] رقعةٌ تغيّر نصَّ واجهةٍ تضيفه ولا تضيف عربيّتَه، فيظهر الإعدادُ إنجليزيًّا في الواجهة العربيّة."
+  }
+]

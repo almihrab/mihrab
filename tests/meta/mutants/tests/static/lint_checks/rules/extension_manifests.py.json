@@ -1,5 +1,15 @@
 [
   {
+    "id": "tst04-ext-id-publisher-changed",
+    "guardFile": "tests/static/lint_checks/rules/extension_manifests.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.extension_manifests",
+    "file": "extensions/mihrab-shell/package.json",
+    "old": "\"publisher\": \"mihrab\",",
+    "new": "\"publisher\": \"almihrab\",",
+    "expect": "مُعرِّفُ امتدادٍ لا يطابق ناشرَه",
+    "why": "[EXT-01] ناشرُ mihrab-shell يتغيّر والشيفرةُ تنادي mihrab.mihrab-shell، فيردّ getExtension() undefined ولا يجد مستوردُ الإعدادات مصدرَه."
+  },
+  {
     "id": "tst04-extension-manifest-json",
     "guardFile": "tests/static/lint_checks/rules/extension_manifests.py",
     "guard": "python tests/static/lint_patchers.py --module rules.extension_manifests",
@@ -8,6 +18,16 @@
     "new": "  \"name\": \"mihrab-themes\",,\n",
     "expect": "extensions/mihrab-themes/package.json:",
     "why": "[TST-04 · L0-4] حزمةُ امتدادٍ ليست JSON: يُسقط المحرّرُ الامتدادَ كلَّه بلا كلمة؛ والرسالةُ تسمّي الملفَّ."
+  },
+  {
+    "id": "tst04-ext-id-string-stale",
+    "guardFile": "tests/static/lint_checks/rules/extension_manifests.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.extension_manifests",
+    "file": "extensions/mihrab-welcome/import-settings.js",
+    "old": "const SHELL_EXT_ID = \"mihrab.mihrab-shell\";",
+    "new": "const SHELL_EXT_ID = \"almihrab.mihrab-shell\";",
+    "expect": "مُعرِّفُ امتدادٍ لا يطابق ناشرَه",
+    "why": "[EXT-01] مستوردُ الإعدادات ينادي ناشرًا قديمًا، فيردّ getExtension() undefined بلا استثناءٍ ولا سجلّ."
   },
   {
     "id": "tst04-extension-manifests-pattern-blind",

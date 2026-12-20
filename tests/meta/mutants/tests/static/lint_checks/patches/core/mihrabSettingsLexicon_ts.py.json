@@ -1,0 +1,62 @@
+[
+  {
+    "id": "settings-lexicon-anchor-drift",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsLexicon_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsLexicon_ts",
+    "file": "build/patch_settings_labels.py",
+    "old": "    \"\\treturn key;\\n\"",
+    "new": "    \"\\treturn  key;\\n\"",
+    "expect": "مرساةٌ مفقودة من منبع",
+    "why": "مرساةُ معجم الإعدادات تنجرف عن المنبع: كانت تُقاس على `.upstream` وحدها فلا تُقاس في الفحص السريع، ولا بعد البناء لأنّ الملفّين مرقَّعان — قِيست 88/88 تحت الراية."
+  },
+  {
+    "id": "tst04-lexicon-duplicate-key",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsLexicon_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsLexicon_ts",
+    "file": "patches/core/mihrabSettingsLexicon.ts",
+    "old": "\t'enable': 'التفعيل',\n",
+    "new": "\t'enable': 'التفعيل',\n\t'enabled': 'مفعّل',\n",
+    "expect": "مفاتيح مكرّرة",
+    "why": "[TST-04] مفتاحٌ مكرّرٌ في معجم الإعدادات: الأخيرُ يفوز صامتًا وقتَ التشغيل، ولا يرفضه إلّا tsc بعد بناءٍ كامل."
+  },
+  {
+    "id": "tst04-lexicon-latin-value",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsLexicon_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsLexicon_ts",
+    "file": "patches/core/mihrabSettingsLexicon.ts",
+    "old": "\t'enable': 'التفعيل',",
+    "new": "\t'enable': 'enable',",
+    "expect": "قيمٌ بلا حرفٍ عربيّ",
+    "why": "[TST-04] قيمةٌ لاتينيّة في المعجم ترجمةٌ منسيّة، فتظهر الكلمةُ إنجليزيّةً وسط عنوانٍ عربيّ."
+  },
+  {
+    "id": "tst04-lexicon-tatweel-preposition",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsLexicon_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsLexicon_ts",
+    "file": "patches/core/mihrabSettingsLexicon.ts",
+    "old": "r => `السماح ${joinPreposition('ب', r)}`",
+    "new": "r => `السماح بـال${r}`",
+    "expect": "بـال/لـال",
+    "why": "[TST-04] قاعدةٌ تكتب «بـال» بدل joinPreposition، فيرى المستخدمُ «السماح بـالدفع» في كلّ بندٍ تولّده."
+  },
+  {
+    "id": "tst04-lexicon-uppercase-key",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsLexicon_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsLexicon_ts",
+    "file": "patches/core/mihrabSettingsLexicon.ts",
+    "old": "\t'enabled': 'مفعّل',",
+    "new": "\t'Enabled': 'مفعّل',",
+    "expect": "بحروفٍ كبيرة",
+    "why": "[TST-04] مفتاحٌ بحرفٍ كبير في المعجم لا يطابق أبدًا بعد toLowerCase، فتبقى الكلمةُ إنجليزيّة."
+  },
+  {
+    "id": "tst04-lexicon-plan-step-dropped",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsLexicon_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsLexicon_ts",
+    "file": "patches/manifest.py",
+    "old": "    (\"patcher\", \"build/patch_settings_labels.py\", \".\"),\n",
+    "new": "",
+    "expect": "ليست خطوةً",
+    "why": "[TST-04] رقعةُ عناوين الإعدادات تسقط من خطّة التطبيق، فتبقى عناوينُ الإعدادات إنجليزيّة وكلُّ الفحوص خضراء."
+  }
+]

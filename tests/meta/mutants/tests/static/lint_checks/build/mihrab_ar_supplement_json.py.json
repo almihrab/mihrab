@@ -51,6 +51,16 @@
     "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json"
   },
   {
+    "id": "tst04-ar-supp-bake-unwired",
+    "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json",
+    "file": "build/bake_nls_arabic.py",
+    "old": "\"mihrab_ar_supplement.json\")",
+    "new": "\"mihrab_ar_supplement_v2.json\")",
+    "expect": "لا يشير إلى الملفّ التكميليّ",
+    "why": "[TST-04] الخَبزُ يقرأ ملفًّا تكميليًّا باسمٍ آخر، فتسقط ترجماتُ محراب كلُّها وتبقى نصوصُها إنجليزيّة."
+  },
+  {
     "id": "br09-supplement-return-missing",
     "file": "build/mihrab_ar_supplement.json",
     "old": " \"Return to VS Code Editor\": \"العودة إلى المحرّر\",\n",
@@ -79,6 +89,56 @@
     "why": "[NLS-02] ترجمةٌ تبقى إنجليزيّة: المؤشّرُ يقول «This is taking…» في الواجهة العربيّة.",
     "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
     "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json"
+  },
+  {
+    "id": "nls02-false-mark",
+    "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "يعقد شعارَ المنبع (VS Code) بحركة",
+    "new": "يعقد شعارَ VS Code بحركة",
+    "expect": "منسوبةٌ إلى محراب",
+    "why": "[NLS-02] «شعار VS Code» بلا قوسين: يجعله تطبيعُ الاسم «شعار محراب» — والرسمُ يرسم علامةَ VS Code."
+  },
+  {
+    "id": "nls02-placeholder-dropped",
+    "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "\"{0} and {1} running\": \"{0} و{1} قيد العمل\",",
+    "new": "\"{0} and {1} running\": \"{0} قيد العمل\",",
+    "expect": "اختلال حوامل",
+    "why": "[NLS-02] ترجمةٌ تُسقط {1}: يختفي عددُ أوامر الخلفيّة من المؤشّر."
+  },
+  {
+    "id": "tst04-ar-supp-backtick-dropped",
+    "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "استعمِل الأمر `\\\"{0}\\\"` لإيقافها",
+    "new": "استعمِل الأمر \\\"{0}\\\" لإيقافها",
+    "expect": "اختلال بنية «`»",
+    "why": "[TST-04] الترجمةُ تُسقط علامتَي الشيفرة حول اسم الأمر، فيُعرض الاسمُ نصًّا عاديًّا يذوب في الجملة."
+  },
+  {
+    "id": "tst04-ar-supp-invisible-zwnj",
+    "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "\"&&Back\": \"رجوع (&&B)\",",
+    "new": "\"&&Back\": \"رجوع\\u200c (&&B)\",",
+    "expect": "محرف غير مرئيّ (ZWNJ)",
+    "why": "[TST-04] ترجمةٌ في الملفّ التكميليّ تحمل فاصلًا صفريَّ العرض لا يُرى، فيلوّث النصَّ العربيّ ويُفسد البحثَ فيه بصمت."
+  },
+  {
+    "id": "tst04-ar-supp-mnemonic-letter",
+    "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "\"&&Back\": \"رجوع (&&B)\",",
+    "new": "\"&&Back\": \"رجوع (&&R)\",",
+    "expect": "اختلّ حرف اختصار &&",
+    "why": "[TST-04] حرفُ الوصول في قائمةٍ عربيّة يتغيّر، فيضغط المستخدمُ Alt+B كما في الإنجليزيّة فلا يحدث شيء."
   },
   {
     "id": "br09-pack-one-module-reverted",

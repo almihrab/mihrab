@@ -623,26 +623,6 @@
     "why": "الملفّان باسمٍ واحد: مسارٌ خاطئٌ يحمّل مانيفست الرُّقَع مكانَ الهويّة، فتسقط جداولُ BRANDING_* أخطاءَ سماتٍ متفرّقةً لا تدلّ على السبب."
   },
   {
-    "id": "nls02-false-mark",
-    "file": "build/mihrab_ar_supplement.json",
-    "old": "يعقد شعارَ المنبع (VS Code) بحركة",
-    "new": "يعقد شعارَ VS Code بحركة",
-    "expect": "منسوبةٌ إلى محراب",
-    "why": "[NLS-02] «شعار VS Code» بلا قوسين: يجعله تطبيعُ الاسم «شعار محراب» — والرسمُ يرسم علامةَ VS Code.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "nls02-placeholder-dropped",
-    "file": "build/mihrab_ar_supplement.json",
-    "old": "\"{0} and {1} running\": \"{0} و{1} قيد العمل\",",
-    "new": "\"{0} and {1} running\": \"{0} قيد العمل\",",
-    "expect": "اختلال حوامل",
-    "why": "[NLS-02] ترجمةٌ تُسقط {1}: يختفي عددُ أوامر الخلفيّة من المؤشّر.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
     "id": "our-text-names-upstream-binary",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -789,16 +769,6 @@
     "new": "    if False:\n",
     "expect": "وقع 2 مرّةً لا مرّةً واحدة",
     "why": "[VA-05] تشغيلٌ ثانٍ على شجرةٍ مرقَّعة (مزامنةُ التطوير) يكرّر الاستيراد.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "settings-lexicon-anchor-drift",
-    "file": "build/patch_settings_labels.py",
-    "old": "    \"\\treturn key;\\n\"",
-    "new": "    \"\\treturn  key;\\n\"",
-    "expect": "مرساةٌ مفقودة من منبع",
-    "why": "مرساةُ معجم الإعدادات تنجرف عن المنبع: كانت تُقاس على `.upstream` وحدها فلا تُقاس في الفحص السريع، ولا بعد البناء لأنّ الملفّين مرقَّعان — قِيست 88/88 تحت الراية.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },
