@@ -1,0 +1,132 @@
+[
+  {
+    "id": "gp-attr-double-only",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_page.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_page",
+    "file": "build/patch_github_auth_page.py",
+    "old": "ATTRS = re.compile(r\"\\b(?:alt|title|aria-label|placeholder)\\s*=\\s*(?:\\\"([^\\\"]*)\\\"|'([^']*)')\")\n",
+    "new": "ATTRS = re.compile(r\"\\b(?:alt|title|aria-label|placeholder)\\s*=\\s*(?:\\\"([^\\\"]*)\\\"|(x)^)\")\n",
+    "expect": "يرقّع صفحةً فيها «سمةٌ مقروءة بعلامتَي تنصيصٍ مفردتين»",
+    "why": "[BR-08] سمةٌ بقيمةٍ بين علامتَي تنصيصٍ مفردتين (‏alt='Logo') لا تُقرأ، فتُشحن إنجليزيّةً لقارئ الشاشة."
+  },
+  {
+    "id": "gp-attr-unchecked",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_page.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_page",
+    "file": "build/patch_github_auth_page.py",
+    "old": "    attrs = \" \".join(a or b for a, b in ATTRS.findall(text))\n",
+    "new": "    attrs = \"\"\n",
+    "expect": "يرقّع صفحةً فيها «سمةٌ مقروءة بالإنجليزيّة»",
+    "why": "[BR-08] ‏aria-label أو title أو alt بالإنجليزيّة: يقرؤه قارئُ الشاشة في صفحةٍ عربيّة."
+  },
+  {
+    "id": "gp-count-lenient",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_page.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_page",
+    "file": "build/patch_github_auth_page.py",
+    "old": "        if n != 1:\n",
+    "new": "        if n == 0:\n",
+    "expect": "يرقّع صفحةً فيها «حاويةُ خطأٍ ثانية»",
+    "why": "[BR-08] موضعٌ مكرّرٌ في صفحةٍ تغيّرت يُرقَّع كلُّه بلا قراءة: حاويةُ خطأٍ ثانيةٌ تأخذ ‎lang=en‎ بلا سبب."
+  },
+  {
+    "id": "gp-english-allowed",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_page.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_page",
+    "file": "build/patch_github_auth_page.py",
+    "old": "    if left:\n",
+    "new": "    if False:\n",
+    "expect": "يرقّع صفحةً فيها «نصٌّ إنجليزيٌّ أضافه المنبع»",
+    "why": "[BR-08] المنبعُ يضيف سطرًا إنجليزيًّا فيُشحن في صفحةٍ عربيّة: نصفُها إنجليزيّ، والبناءُ أخضر."
+  },
+  {
+    "id": "gp-error-raw-unmarked",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_page.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_page",
+    "file": "build/patch_github_auth_page.py",
+    "old": "    ('<div class=\"detail\"></div>', '<div class=\"detail\" dir=\"auto\" lang=\"en\"></div>'),\n",
+    "new": "",
+    "expect": "<div class=\"detail\" dir=\"auto\" lang=\"en\"></div>» وقع 0",
+    "why": "[BR-08] رسالةُ الخطأ الخام (إنجليزيّةٌ من الخادم) ترث ‎rtl‎ والعربيّة: تُنطق بصوتٍ عربيّ وتنقلب علاماتُها."
+  },
+  {
+    "id": "gp-name-in-span",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_page.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_page",
+    "file": "build/patch_github_auth_page.py",
+    "old": "     '<h1 class=\"title\">جارٍ فتحُ <bdi class=\"app-name\"></bdi></h1>'),\n",
+    "new": "     '<h1 class=\"title\">جارٍ فتحُ <span class=\"app-name\"></span></h1>'),\n",
+    "expect": "جارٍ فتحُ <bdi class=\"app-name\"></bdi></h1>» وقع 0",
+    "why": "[BR-08] اسمُ التطبيق من الرابط في ‎<span>‎ لا ‎<bdi>‎: اسمٌ لاتينيّ أو برقمٍ يقلب ترتيبَ الجملة العربيّة حوله."
+  },
+  {
+    "id": "gp-quotes-single-only",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_page.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_page",
+    "file": "build/patch_github_auth_page.py",
+    "old": "STRING = re.compile(r\"'([^'\\n]*)'|\\\"([^\\\"\\n]*)\\\"|`([^`]*)`\")\n",
+    "new": "STRING = re.compile(r\"'([^'\\n]*)'|(x)^|(x)^\")\n",
+    "expect": "يرقّع صفحةً فيها «جملةٌ بعلامتَي تنصيصٍ مزدوجتين»",
+    "why": "[BR-08] السكربتُ يُقرأ بعلامة تنصيصٍ واحدة: نصٌّ بـ\" أو بقالبٍ حرفيّ يُشحن إنجليزيًّا."
+  },
+  {
+    "id": "gp-rtl-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_page.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_page",
+    "file": "build/patch_github_auth_page.py",
+    "old": "    ('<html lang=\"en\">', '<html lang=\"ar\" dir=\"rtl\">'),\n",
+    "new": "    ('<html lang=\"en\">', '<html lang=\"ar\">'),\n",
+    "expect": "«<html lang=\"ar\" dir=\"rtl\">» وقع 0",
+    "why": "[BR-08] الصفحةُ عربيّةٌ بلا ‎dir=rtl‎: النصُّ العربيُّ يُصفّ من اليسار، وعلاماتُ الترقيم في غير موضعها."
+  },
+  {
+    "id": "gp-script-unchecked",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_page.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_page",
+    "file": "build/patch_github_auth_page.py",
+    "old": "            if SENTENCE.search(s) or WORD.search(s):\n",
+    "new": "            if False:\n",
+    "expect": "يرقّع صفحةً فيها «جملةٌ إنجليزيّة في السكربت»",
+    "why": "[BR-08] جملةٌ إنجليزيّة يكتبها سكربتُ الصفحة (‏textContent) لا تُرى في الوسوم فتفوت."
+  },
+  {
+    "id": "gp-word-unchecked",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_page.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_page",
+    "file": "build/patch_github_auth_page.py",
+    "old": "            if SENTENCE.search(s) or WORD.search(s):\n",
+    "new": "            if SENTENCE.search(s):\n",
+    "expect": "يرقّع صفحةً فيها «كلمةٌ إنجليزيّة واحدة في السكربت»",
+    "why": "[BR-08] كلمةٌ إنجليزيّة واحدة يكتبها السكربتُ («Done») تفوت لأنّها ليست جملة."
+  },
+  {
+    "id": "msl-english-left-drift",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_page.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_page",
+    "file": "build/patch_ms_loopback.py",
+    "old": "WORD = re.compile(r\"\\b[A-Z][a-z]+\\b\")\n",
+    "new": "WORD = re.compile(r\"\\b[A-Z][a-z]{3,}\\b\")\n",
+    "expect": "فحصُ الإنجليزيّة يختلف بين",
+    "why": "[BR-08] نسختا فحص الإنجليزيّة تفترقان: كلمةٌ قصيرة تُرفض في صفحة GitHub وتُشحن في صفحة Microsoft."
+  },
+  {
+    "id": "gp-step-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_page.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_page",
+    "file": "patches/manifest.py",
+    "old": "    (\"patcher\", \"build/patch_github_auth_page.py\", \"extensions/github-authentication/media/index.html\"),\n",
+    "new": "",
+    "expect": "صفحةُ دخول GitHub إنجليزيّة",
+    "why": "[BR-08] الخطوةُ تسقط من الخطّة: صفحةُ GitHub تُشحن بالإنجليزيّة من اليسار، والبناءُ أخضر."
+  },
+  {
+    "id": "gp-l2-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_page.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_page",
+    "file": "tests/bundle/check_injected.py",
+    "old": "def _github_auth_page_shipped():\n",
+    "new": "def _github_auth_page_shipped_off():\n",
+    "expect": "لا شاهدَ L2 لنصّ صفحة GitHub",
+    "why": "[BR-08] لا يُقاس index.html المشحون: المرقِّعُ يعمل في L1 والحزمةُ إنجليزيّة، والبناءُ أخضر."
+  }
+]

@@ -1,15 +1,23 @@
 # -*- coding: utf-8 -*-
-"""‏`tests/bundle/check_injected.py`: مِجَسّا L2 لنصوص نافذة الوكلاء [BR-09] ولمؤشّر «يعمل…» [NLS-02] يعضّان على
-حزمٍ وهميّة — سليمةٌ تمرّ، وكلُّ عطبٍ يُعرف يحمرّ.
+"""‏`tests/bundle/check_injected.py`: مِجَسّاتُ L2 لنصوص نافذة الوكلاء [BR-09] ولمؤشّر «يعمل…» [NLS-02] ولصفحات
+الدخول الثلاث (قالبُ Microsoft، ونصُّ صفحة GitHub، وهالتُها) [BR-08] تعضّ على حزمٍ وهميّة — سليمةٌ تمرّ، وكلُّ عطبٍ
+يُعرف يحمرّ.
 
-نُقل من langpack.py [TST-04].
+الأوّلان من langpack.py، ومِجَسّاتُ صفحات الدخول الثلاث من نقطة الدخول [TST-04]؛ ومساراتُ المرقِّعات ومحمِّلاتُها في
+`_auth_pages.py`، تشاركها مرايا المرقِّعات الثلاثة. ومِجَسُّ أصول الوكلاء وصفحة GitHub معًا (‏`_l2_sessions_auth_selftest`)
+باقٍ في نقطة الدخول حتّى تنتقل مرآةُ الوكلاء.
+تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module tests.bundle.check_injected` (ثانيتان)،
+و`--where tests/bundle/check_injected.py` يسردها.
 """
 import json
 import os
 import re
 
+from lint_checks._auth_pages import (_GITHUB_HALO_EXTRA, _GITHUB_HALO_TARGET, _GITHUB_HALO_VSCODE, _GITHUB_PAGE_TARGET,
+                                     _MS_LOOPBACK_TARGET, _github_halo_module, _github_links, _github_page_module,
+                                     _ms_loopback_module)
 from lint_checks._nls_bake import _progress_l2, _progress_write_out
-from lint_checks._framework import ROOT, _read, check
+from lint_checks._framework import ROOT, _read, _urls_mod, check
 
 
 @check("مِجَسُّ L2 لنصوص نافذة الوكلاء يعضّ على حزمٍ وهميّة (سليمة · بلا الصوت · نصٌّ خاطئ · مفتاحٌ غائب · نصٌّ لم يُقرَّر · خريطةٌ لا تطابق) [BR-09]",
@@ -147,3 +155,179 @@ def _l2_progress_texts_selftest():
             assert ok(rows, extra) == want, f"مِجَسُّ L2 لمؤشّر «يعمل…» {'يرفض' if want else 'يقبل'} حالةَ «{label}»"
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+# ── مِجَسّاتُ L2 لصفحات الدخول [BR-08] (من نقطة الدخول)
+@check("مِجَسُّ L2 لصفحة دخول Microsoft يعضّ على حزمٍ وهميّة (مرقَّعة · مهرَّبة · منبعيّة · رابطٌ آخر · غياب)",
+       subject="tests/bundle/check_injected.py", reads=["build/patch_ms_loopback.py", "urls.json", "product-overrides/product.json", "assets/branding/manifest.py",
+              "assets/branding/sessions/mihrab-sessions-icon.svg", "tests/apply/snapshot/extensions/microsoft-authentication/src/node/loopbackTemplate.ts"])
+def _l2_ms_loopback_selftest():
+    import contextlib
+    import importlib.util
+    import io
+    import shutil
+    import tempfile
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_msl", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    snap = _read(os.path.join(ROOT, "tests", "apply", "snapshot", *_MS_LOOPBACK_TARGET.split("/")))
+    patched, err = _ms_loopback_module().patch(snap)
+    assert not err, err
+
+    def esc(s):   # ‏esbuild بلا charset: غيرُ ASCII ‎\uXXXX‎
+        return "".join(c if ord(c) < 128 else "\\u%04x" % ord(c) for c in s)
+
+    def bundle(t):
+        return "var a=1;const loopbackTemplate=`" + t + "`;module.exports={a};"
+    tmp = tempfile.mkdtemp()
+    try:
+        L2.APP = tmp
+        js = os.path.join(tmp, *L2._MS_LOOPBACK_BUNDLE.split("/"))
+
+        def ok(text):
+            shutil.rmtree(os.path.join(tmp, "extensions"), ignore_errors=True)
+            if text is not None:
+                os.makedirs(os.path.dirname(js), exist_ok=True)
+                with open(js, "w", encoding="utf-8") as f:
+                    f.write(text)
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    L2._ms_loopback_shipped()
+                return True
+            except AssertionError:
+                return False
+        site = _urls_mod().get("site")
+        cases = (
+            ("مرقَّعة مهرَّبة (كما يكتبها esbuild)", True, bundle(esc(patched))),
+            ("مرقَّعة بعربيّةٍ حرفيّة", True, bundle(patched)),
+            ("قالبُ المنبع", False, bundle(snap)),
+            ("رابطُ الرأس إلى غير موقع محراب", False,
+             bundle(esc(patched.replace(f'href="{site}"', 'href="https://example.org/"')))),
+            ("الشعارُ مرّتين", False, bundle(esc(patched)) + bundle(esc(patched))),
+            ("موسومةٌ بنصٍّ إنجليزيّ", False,
+             bundle(esc(patched.replace("سُجِّل دخولُك، ويمكنك إغلاقُ هذه الصفحة الآن.",
+                                        "You are signed in now and can close this page.")))),
+            ("موسومةٌ والشعارُ يسارًا", False,
+             bundle(esc(patched.replace("background-position: right center;", "background-position: left center;")))),
+            ("موسومةٌ والخطأُ الخامُ بلا لغته", False,
+             bundle(esc(patched.replace('<div class="error-text" dir="auto" lang="en"></div>',
+                                        '<div class="error-text"></div>')))),
+            ("موسومةٌ ومعها نصٌّ إنجليزيٌّ زائد", False,
+             bundle(esc(patched.replace("</body>", "<p>You are signed in now and can close this page.</p></body>", 1)))),
+            ("لا حزمة", False, None),
+        )
+        for label, want, text in cases:
+            assert ok(text) == want, f"مِجَسُّ L2 لصفحة دخول Microsoft {'يرفض' if want else 'يقبل'} حالةَ «{label}»"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+@check("مِجَسُّ L2 لنصّ صفحة GitHub يعضّ على حزمٍ وهميّة (مرقَّعة · CRLF · منبعيّة · وسمٌ بنصٍّ إنجليزيّ · غياب)",
+       subject="tests/bundle/check_injected.py", reads=["build/patch_github_auth_page.py", "tests/apply/snapshot/extensions/github-authentication/media/index.html"])
+def _l2_github_page_selftest():
+    import contextlib
+    import importlib.util
+    import io
+    import shutil
+    import tempfile
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_ghp", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    snap = _read(os.path.join(ROOT, "tests", "apply", "snapshot", *_GITHUB_PAGE_TARGET.split("/")))
+    patched, err = _github_page_module().patch(snap)
+    assert not err, err
+    tmp = tempfile.mkdtemp()
+    try:
+        L2.APP = tmp
+        page = os.path.join(tmp, *L2._GITHUB_AUTH_PAGE.split("/"))
+
+        def ok(text):
+            shutil.rmtree(os.path.join(tmp, "extensions"), ignore_errors=True)
+            if text is not None:
+                os.makedirs(os.path.dirname(page), exist_ok=True)
+                with open(page, "w", encoding="utf-8", newline="") as f:
+                    f.write(text)
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    L2._github_auth_page_shipped()
+                return True
+            except AssertionError:
+                return False
+        cases = (
+            ("مرقَّعة", True, patched),
+            ("مرقَّعة بنهايات CRLF (‏Windows)", True, patched.replace("\n", "\r\n")),
+            ("صفحةُ المنبع", False, snap),
+            ("موسومةٌ بعنوانٍ إنجليزيّ", False, patched.replace('<h1 class="title">جارٍ فتحُ ',
+                                                                '<h1 class="title">Launching ', 1)),
+            ("موسومةٌ من اليسار", False, patched.replace('<html lang="ar" dir="rtl">', '<html lang="ar">', 1)),
+            ("موسومةٌ والخطأُ الخامُ بلا لغته", False,
+             patched.replace('<div class="detail" dir="auto" lang="en"></div>', '<div class="detail"></div>', 1)),
+            ("موسومةٌ ومعها نصٌّ إنجليزيٌّ زائد", False,
+             patched.replace("</body>", "<p>If nothing happens, open this link in your browser.</p>\n</body>", 1)),
+            ("لا صفحة", False, None),
+        )
+        for label, want, text in cases:
+            assert ok(text) == want, f"مِجَسُّ L2 لنصّ صفحة GitHub {'يرفض' if want else 'يقبل'} حالةَ «{label}»"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+@check("مِجَسُّ L2 لهالة صفحة GitHub يعضّ على حزمٍ وهميّة (مرقَّعة · CRLF · منبعيّة · بلا تقليل حركة · غياب)",
+       subject="tests/bundle/check_injected.py", reads=["build/patch_github_auth_halo.py", "assets/branding/manifest.py", "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json", "extensions/mihrab-themes/themes/mihrab-light-color-theme.json", "tests/apply/snapshot/extensions/github-authentication/media/auth.css"])
+def _l2_github_halo_selftest():
+    import contextlib
+    import importlib.util
+    import io
+    import shutil
+    import tempfile
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_gh", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    snap = _read(os.path.join(ROOT, "tests", "apply", "snapshot", *_GITHUB_HALO_TARGET.split("/")))
+    patched, err = _github_halo_module().patch(snap)
+    assert not err, err
+    tmp = tempfile.mkdtemp()
+    try:
+        L2.APP = tmp
+        css = os.path.join(tmp, *L2._GITHUB_AUTH_CSS.split("/"))
+
+        def ok(text):
+            shutil.rmtree(os.path.join(tmp, "extensions"), ignore_errors=True)
+            if text is not None:
+                os.makedirs(os.path.dirname(css), exist_ok=True)
+                with open(css, "w", encoding="utf-8", newline="") as f:
+                    f.write(text)
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    L2._github_auth_halo_shipped()
+                return True
+            except AssertionError:
+                return False
+        no_motion = patched[:patched.index("/* mihrab-github-halo */")] + "/* mihrab-github-halo */\n"
+        cases = (
+            ("مرقَّعة", True, patched),
+            ("مرقَّعة بنهايات CRLF (‏Windows)", True, patched.replace("\n", "\r\n")),
+            ("ورقةُ المنبع", False, snap),
+            ("الوسمُ بلا قاعدة تقليل الحركة", False, no_motion),
+            ("فرعُ insiders بلونه الأصليّ", False,
+             re.sub(r"(--vscode-insiders-filter-100:[^;]*rgba\()[^,]+,[^,]+,[^,]+", r"\g<1>36, 191, 165", patched)),
+            ("قاعدةٌ مضافة بأزرق VS Code (‏rgba بلا مسافات)", False, patched + _GITHUB_HALO_EXTRA),
+            ("روابطُ الفاتحة بلون الداكنة", False,
+             patched.replace("--vscode-textLink-foreground: " + _github_links()[1] + ";",
+                             "--vscode-textLink-foreground: " + _github_links()[0] + ";", 1)),
+            ("روابطُ بلا خطٍّ تحتها", False, patched.replace("text-decoration: underline;", "text-decoration: none;")),
+            ("لا ورقة", False, None),
+        )
+        for label, want, text in cases:
+            assert ok(text) == want, f"مِجَسُّ L2 لهالة صفحة GitHub {'يرفض' if want else 'يقبل'} حالةَ «{label}»"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    # تعبيرُ لون VS Code مكتوبٌ في ثلاثة مواضع عمدًا (المرقِّعُ وL0 وL2 مستقلّة): توسيعُ واحدٍ يُلزم الباقيَين.
+    forms = {"المرقِّع": _github_halo_module().VSCODE, "L0": _GITHUB_HALO_VSCODE, "L2": L2._GITHUB_HALO_VSCODE}
+    drift = {k: (r.pattern, r.flags) for k, r in forms.items()}
+    assert len(set(drift.values())) == 1, (
+        "تعبيرُ لون VS Code يختلف بين المرقِّع وL0 وL2 — ما يرفضه المرقِّعُ غيرُ ما يقيسه الفحص: "
+        + " · ".join(f"{k}: {v[0][:60]}…" for k, v in drift.items()))

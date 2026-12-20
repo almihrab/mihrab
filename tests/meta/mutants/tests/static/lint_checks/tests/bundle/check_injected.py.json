@@ -1,5 +1,15 @@
 [
   {
+    "id": "gh-halo-patcher-regex-drift",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "build/patch_github_auth_halo.py",
+    "old": "r\"|#007acc(?:[0-9a-f]{2})?\\b|#24bfa5(?:[0-9a-f]{2})?\\b|#4daafc\\b|#005fb8\\b\", re.I)\n",
+    "new": "r\"|#007acc(?:[0-9a-f]{2})?\\b|#4daafc\\b|#005fb8\\b\", re.I)\n",
+    "expect": "تعبيرُ لون VS Code يختلف بين المرقِّع وL0 وL2",
+    "why": "[BR-08] المرقِّعُ يُسقط ‎#24bfa5‎ من تعبيره ولا يلحظ أحد: يرفض ما لا يقيسه L2."
+  },
+  {
     "id": "br09-l2-case-sensitive",
     "file": "tests/bundle/check_injected.py",
     "old": "_VSCODE_NAMED = re.compile(r\"(?i)\\bVS ?Code\\b|Visual Studio Code\")",
@@ -60,6 +70,126 @@
     "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected"
   },
   {
+    "id": "gh-halo-l2-links-unchecked",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    assert [g.upper() for g in got] == [c.upper() for c in links], (\n",
+    "new": "    assert True or [g.upper() for g in got] == [c.upper() for c in links], (\n",
+    "expect": "يقبل حالةَ «روابطُ الفاتحة بلون الداكنة»",
+    "why": "[BR-08] L2 لا يقيس لونَ الروابط المشحون."
+  },
+  {
+    "id": "gh-halo-l2-literal-color",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "_GITHUB_HALO_VSCODE = re.compile(r\"rgba?\\(\\s*0\\s*[,\\s]\\s*122\\s*[,\\s]\\s*204\\b|rgba?\\(\\s*36\\s*[,\\s]\\s*191\\s*[,\\s]\\s*165\\b\"\n",
+    "new": "_GITHUB_HALO_VSCODE = re.compile(r\"rgba\\(0, 122, 204,|rgba\\(36, 191, 165,\"\n",
+    "expect": "يقبل حالةَ «قاعدةٌ مضافة بأزرق VS Code",
+    "why": "[BR-08] L2 يطابق صياغةً واحدةً للّون: قاعدةٌ مكتوبة ‎rgba(0,122,204,.4)‎ تمرّ والأزرقُ في الصفحة."
+  },
+  {
+    "id": "gh-halo-l2-regex-drift",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "r\"|#007acc(?:[0-9a-f]{2})?\\b|#24bfa5(?:[0-9a-f]{2})?\\b|#4daafc\\b|#005fb8\\b\", re.I)\n",
+    "new": "r\"|#007acc(?:[0-9a-f]{2})?\\b|#4daafc\\b|#005fb8\\b\", re.I)\n",
+    "expect": "تعبيرُ لون VS Code يختلف بين المرقِّع وL0 وL2",
+    "why": "[BR-08] L2 يُسقط ‎#24bfa5‎ من تعبيره: أزرقُ insiders السداسيّ يمرّ في الحزمة المشحونة."
+  },
+  {
+    "id": "gh-halo-l2-underline-unchecked",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    assert re.search(r\"(?:^|\\}) ?a \\{ text-decoration: underline;\", css), (\n",
+    "new": "    assert True or re.search(r\"(?:^|\\}) ?a \\{ text-decoration: underline;\", css), (\n",
+    "expect": "يقبل حالةَ «روابطُ بلا خطٍّ تحتها»",
+    "why": "[BR-08] L2 لا يقيس الخطَّ تحت الروابط المشحونة."
+  },
+  {
+    "id": "gh-halo-l2-ws-raw",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    css = re.sub(r\"\\s+\", \" \", _readtext(path))\n    assert \"/* mihrab-github-halo */\"",
+    "new": "    css = _readtext(path)\n    assert \"/* mihrab-github-halo */\"",
+    "expect": "يرفض حالةَ «مرقَّعة»",
+    "why": "[BR-08] L2 يقرأ الورقةَ بمسافاتها (‏tab وCRLF) فلا يجد القاعدةَ المكتوبة على أسطر، فيحمرّ كلُّ بناءٍ سليم."
+  },
+  {
+    "id": "gp-l2-english-unchecked",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    assert not left, f\"نصٌّ إنجليزيٌّ باقٍ في صفحة GitHub المشحونة: {left}\"\n",
+    "new": "    assert True\n",
+    "expect": "يقبل حالةَ «موسومةٌ ومعها نصٌّ إنجليزيٌّ زائد»",
+    "why": "[BR-08] L2 يعدّ العربيّةَ ولا يبحث عن الإنجليزيّة: سطرٌ إنجليزيٌّ زائد في الصفحة المشحونة يمرّ."
+  },
+  {
+    "id": "gp-l2-error-unchecked",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    assert re.search(r'<div class=\"detail\" dir=\"auto\" lang=\"en\"></div>', page), (\n",
+    "new": "    assert True or re.search(r'<div class=\"detail\" dir=\"auto\" lang=\"en\"></div>', page), (\n",
+    "expect": "يقبل حالةَ «موسومةٌ والخطأُ الخامُ بلا لغته»",
+    "why": "[BR-08] L2 لا يقيس لغةَ رسالة الخطأ الخام: تُشحن بلا ‎lang=en‎ فتُنطق بصوتٍ عربيّ."
+  },
+  {
+    "id": "gp-l2-rtl-unchecked",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    assert page.count('<html lang=\"ar\" dir=\"rtl\">') == 1, ",
+    "new": "    assert True or page.count('<html lang=\"ar\" dir=\"rtl\">') == 1, ",
+    "expect": "يقبل حالةَ «موسومةٌ من اليسار»",
+    "why": "[BR-08] L2 لا يقيس اتّجاهَ الصفحة المشحونة: عربيّةٌ من اليسار تمرّ."
+  },
+  {
+    "id": "ms-loopback-l2-href-unchecked",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    assert f'href=\"{site}\"' in js,",
+    "new": "    assert True or f'href=\"{site}\"' in js,",
+    "expect": "يقبل حالةَ «رابطُ الرأس إلى غير موقع محراب»",
+    "why": "[BR-08] رابطُ الرأس إلى غير موقع محراب يمرّ في L2."
+  },
+  {
+    "id": "ms-loopback-l2-unescape-dropped",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    js = re.sub(r\"\\\\u([0-9a-fA-F]{4})\", lambda m: chr(int(m.group(1), 16)), _readtext(js_path))\n",
+    "new": "    js = _readtext(js_path)\n",
+    "expect": "يرفض حالةَ «مرقَّعة مهرَّبة (كما يكتبها esbuild)»",
+    "why": "[BR-08] esbuild يهرّب العربيّة ‎\\uXXXX‎ فلا يجد L2 اسمَ المنتج، فيحمرّ كلُّ بناءٍ سليم."
+  },
+  {
+    "id": "msl-l2-arabic-unchecked",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    for ar in _MS_LOOPBACK_AR:\n        assert js.count(ar) == 1",
+    "new": "    for ar in ():\n        assert js.count(ar) == 1",
+    "expect": "لصفحة دخول Microsoft يقبل حالةَ «موسومةٌ والخطأُ الخامُ بلا لغته»",
+    "why": "[BR-08] L2 لا يعدّ نصوصَ صفحة Microsoft العربيّة: قالبٌ موسومٌ بلا ‎lang=en‎ على الخطأ الخام يمرّ."
+  },
+  {
+    "id": "msl-l2-english-unchecked",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    assert not left, f\"نصٌّ إنجليزيٌّ أو اتّجاهٌ من اليسار باقٍ في صفحة Microsoft المحزومة: {left}\"\n",
+    "new": "    assert True\n",
+    "expect": "لصفحة دخول Microsoft يقبل حالةَ «موسومةٌ ومعها نصٌّ إنجليزيٌّ زائد»",
+    "why": "[BR-08] L2 لا يبحث عن الإنجليزيّة في القالب المحزوم: سطرٌ إنجليزيٌّ زائد يمرّ."
+  },
+  {
     "id": "nls02-l2-english-blind",
     "file": "tests/bundle/check_injected.py",
     "old": "_PROGRESS_ENGLISH = re.compile(r\"(?<![\\w.])[a-z]{2,}\\s+[a-z]{2,}(?![\\w.])\")",
@@ -98,6 +228,16 @@
     "why": "[NLS-02] L2 لا يرى «the محراب mark»: تطبيعُ الاسم على نصٍّ إنجليزيٍّ يُشحن.",
     "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
     "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected"
+  },
+  {
+    "id": "nls02-l2-missing-unchecked",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    assert not missing, f\"مفاتيحُ مؤشّر",
+    "new": "    assert True, f\"مفاتيحُ مؤشّر",
+    "expect": "حالةَ «مفتاحٌ غائب»",
+    "why": "[NLS-02] L2 لا يطلب مفاتيحَ الجدول: وحدةٌ تتغيّر فلا يُقاس نصُّها، ويمرّ."
   },
   {
     "id": "nls02-l2-scope-off",

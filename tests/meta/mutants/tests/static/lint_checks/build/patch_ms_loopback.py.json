@@ -1,0 +1,162 @@
+[
+  {
+    "id": "ms-loopback-logo-other",
+    "guardFile": "tests/static/lint_checks/build/patch_ms_loopback.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_ms_loopback",
+    "file": "assets/branding/manifest.py",
+    "old": "BRANDING_MS_LOOPBACK_LOGO = \"assets/branding/sessions/mihrab-sessions-icon.svg\"\n",
+    "new": "BRANDING_MS_LOOPBACK_LOGO = \"assets/branding/workbench/mihrab-appicon.svg\"\n",
+    "expect": "خطّيٌّ أو بلا تعبئة",
+    "why": "[BR-08 · WCAG 1.4.11] القوسُ الخطّيُّ بحجم ‎24px‎ على ‎#2C2C32‎: خطُّه ‎≈1.2px‎ يهبط بالتنعيم دون ‎3:1‎، فيبهت بجوار الاسم الأبيض."
+  },
+  {
+    "id": "ms-loopback-count-lenient",
+    "guardFile": "tests/static/lint_checks/build/patch_ms_loopback.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_ms_loopback",
+    "file": "build/patch_ms_loopback.py",
+    "old": "        if n != 1:\n",
+    "new": "        if n == 0:\n",
+    "expect": "يرقّع قالبًا فيه «صورةٌ ثانية»",
+    "why": "[BR-08] قالبٌ تغيّر في المنبع (صورةٌ ثانية أو رابطٌ آخر) يُرقَّع نصفُه بدل أن يفشل البناء."
+  },
+  {
+    "id": "ms-loopback-href-kept",
+    "guardFile": "tests/static/lint_checks/build/patch_ms_loopback.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_ms_loopback",
+    "file": "build/patch_ms_loopback.py",
+    "old": "    text = text.replace(OLD_HREF, f'href=\"{site()}\"')\n",
+    "new": "",
+    "expect": "رابطُ code.visualstudio.com باقٍ",
+    "why": "[BR-08] رابطُ الرأس يبقى إلى موقع VS Code تحت اسم محراب وقوسه."
+  },
+  {
+    "id": "ms-loopback-image-kept",
+    "guardFile": "tests/static/lint_checks/build/patch_ms_loopback.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_ms_loopback",
+    "file": "build/patch_ms_loopback.py",
+    "old": "    text = OLD_IMAGE.sub(lambda _m: f\"url('{logo_uri()}')\", text)\n",
+    "new": "",
+    "expect": "شعارُ VS Code (‏PNG المضمَّن) باقٍ",
+    "why": "[BR-08] المرقِّعُ يبدّل الاسمَ والرابطَ وينسى الصورة، فيبقى شعارُ VS Code بجوار اسم محراب."
+  },
+  {
+    "id": "ms-loopback-lang-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_ms_loopback.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_ms_loopback",
+    "file": "build/patch_ms_loopback.py",
+    "old": "    text = OLD_NAME.sub(lambda m: m.group(1) + f'<span lang=\"{lang()}\">{name()}</span>' + m.group(2), text)\n",
+    "new": "    text = OLD_NAME.sub(lambda m: m.group(1) + name() + m.group(2), text)\n",
+    "expect": "ليس اسمَ المنتج",
+    "why": "[BR-08] الاسمُ العربيُّ في صفحةٍ ‎lang=\"en\"‎ بلا ‎lang‎ خاصّة: قارئُ الشاشة ينطقه بصوتٍ إنجليزيّ أو يتهجّاه."
+  },
+  {
+    "id": "ms-loopback-mark-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_ms_loopback.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_ms_loopback",
+    "file": "build/patch_ms_loopback.py",
+    "old": "    text = text.replace(HEAD, HEAD + MARK, 1)\n",
+    "new": "",
+    "expect": "فشل على اللقطة",
+    "why": "[BR-08] بلا وسم يفشل التشغيلُ الثاني (المراسي غابت)، ويفقد L2 دليلَه على أنّ الحزمة مرقَّعة."
+  },
+  {
+    "id": "ms-loopback-name-kept",
+    "guardFile": "tests/static/lint_checks/build/patch_ms_loopback.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_ms_loopback",
+    "file": "build/patch_ms_loopback.py",
+    "old": "    text = OLD_NAME.sub(lambda m: m.group(1) + f'<span lang=\"{lang()}\">{name()}</span>' + m.group(2), text)\n",
+    "new": "",
+    "expect": "نصٌّ إنجليزيٌّ باقٍ في الصفحة بعد التعريب: ['Visual', 'Studio', 'Code']",
+    "why": "[BR-08] النصُّ يبقى «Visual Studio Code» بجوار قوس محراب؛ فحصُ الإنجليزيّة في المرقِّع يرفضه قبل أن يُكتب القالب."
+  },
+  {
+    "id": "ms-loopback-unsafe-name",
+    "guardFile": "tests/static/lint_checks/build/patch_ms_loopback.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_ms_loopback",
+    "file": "build/patch_ms_loopback.py",
+    "old": "        if bad or not value:\n",
+    "new": "        if False:\n",
+    "expect": "في القالب بدل أن يفشل",
+    "why": "[BR-08] اسمٌ أو موقعٌ فيه ‎`‎ أو ‎${‎ يكسر نصَّ TS (يفشل esbuild بعد دقائق)، وفيه ‎\"‎ أو ‎<‎ يكسر الصفحةَ في المتصفّح بعد الدخول."
+  },
+  {
+    "id": "msl-english-allowed",
+    "guardFile": "tests/static/lint_checks/build/patch_ms_loopback.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_ms_loopback",
+    "file": "build/patch_ms_loopback.py",
+    "old": "    if left:\n",
+    "new": "    if False:\n",
+    "expect": "يرقّع قالبًا فيه «نصٌّ إنجليزيٌّ أضافه المنبع»",
+    "why": "[BR-08] المنبعُ يضيف سطرًا إنجليزيًّا في قالب Microsoft فيُشحن في صفحةٍ عربيّة."
+  },
+  {
+    "id": "msl-letter-spacing-kept",
+    "guardFile": "tests/static/lint_checks/build/patch_ms_loopback.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_ms_loopback",
+    "file": "build/patch_ms_loopback.py",
+    "old": "    (\"letter-spacing: -0.04rem;\", \"letter-spacing: normal;\"),\n",
+    "new": "",
+    "expect": "«letter-spacing: normal;» وقع 0",
+    "why": "[BR-08] تباعدُ الحروف السالب يبقى على الاسم العربيّ فيفكّ وصلَ حروفه."
+  },
+  {
+    "id": "msl-logo-left",
+    "guardFile": "tests/static/lint_checks/build/patch_ms_loopback.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_ms_loopback",
+    "file": "build/patch_ms_loopback.py",
+    "old": "    (\"background-position: left center;\", \"background-position: right center;\"),\n",
+    "new": "",
+    "expect": "«background-position: right center;» وقع 0",
+    "why": "[BR-08] الصفحةُ من اليمين والشعارُ يسارَ الرأس: يبعد عن الاسم بعرض الصفحة."
+  },
+  {
+    "id": "msl-rtl-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_ms_loopback.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_ms_loopback",
+    "file": "build/patch_ms_loopback.py",
+    "old": "    ('<html lang=\"en\">', '<html lang=\"ar\" dir=\"rtl\">'),\n",
+    "new": "    ('<html lang=\"en\">', '<html lang=\"ar\">'),\n",
+    "expect": "قالبُ Microsoft المرقَّع [BR-08]: «<html lang=\"ar\" dir=\"rtl\">» وقع 0",
+    "why": "[BR-08] صفحةُ Microsoft عربيّةٌ بلا ‎dir=rtl‎: تُصفّ من اليسار."
+  },
+  {
+    "id": "tst04-msl-logo-hardcoded",
+    "guardFile": "tests/static/lint_checks/build/patch_ms_loopback.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_ms_loopback",
+    "file": "build/patch_ms_loopback.py",
+    "old": "    return manifests.branding(ROOT).BRANDING_MS_LOOPBACK_LOGO\n",
+    "new": "    return \"assets/branding/workbench/mihrab-appicon.svg\"\n",
+    "expect": "المرقِّعُ لا يقرأ الشعارَ من BRANDING_MS_LOOPBACK_LOGO (assets/branding/workbench/mihrab-appicon.svg)",
+    "why": "[BR-08] مرقِّعُ صفحة Microsoft يثبّت مسارَ شعارٍ بيده بدل جدول الهويّة، فتغييرُ الشعار في manifest.py لا يبلغ الصفحة."
+  },
+  {
+    "id": "ms-loopback-step-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_ms_loopback.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_ms_loopback",
+    "file": "patches/manifest.py",
+    "old": "    (\"patcher\", \"build/patch_ms_loopback.py\", \"extensions/microsoft-authentication/src/node/loopbackTemplate.ts\"),\n",
+    "new": "",
+    "expect": "صفحةُ دخول Microsoft بهويّة VS Code",
+    "why": "[BR-08] الخطوةُ تسقط من الخطّة فلا يُرقَّع القالب، وصفحةُ الدخول بحساب Microsoft تعرض شعارَ VS Code واسمَه، والبناءُ أخضر."
+  },
+  {
+    "id": "ms-loopback-l2-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_ms_loopback.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_ms_loopback",
+    "file": "tests/bundle/check_injected.py",
+    "old": "def _ms_loopback_shipped():\n",
+    "new": "def _ms_loopback_shipped_off():\n",
+    "expect": "لا شاهدَ L2 لصفحة دخول Microsoft",
+    "why": "[BR-08] لا يُقاس القالبُ المحزوم: المرقِّعُ يعمل في L1 والحزمةُ المبنيّة بشعار VS Code، والبناءُ أخضر."
+  },
+  {
+    "id": "tst04-msl-name-row-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_ms_loopback.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_ms_loopback",
+    "file": "tests/static/lint_checks/build/patch_ms_loopback.py",
+    "old": "                      (\"Visual Studio Code\", \"نصُّ «Visual Studio Code»\")):\n",
+    "new": "                      ):\n",
+    "expect": "_ms_loopback_errors لا يرى «Visual Studio Code» باقيًا في رابط الرأس",
+    "why": "[BR-08] فحصُ القالب المرقَّع لا يرى «Visual Studio Code» باقيًا في رابط الرأس، فيبقى الدفاعُ الثاني خلف رفض المرقِّع أعمى إن ضعُف ذلك الرفض."
+  }
+]

@@ -133,16 +133,6 @@
     "guard": "python tests/static/lint_patchers.py"
   },
   {
-    "id": "gh-halo-not-logo-color",
-    "file": "assets/branding/manifest.py",
-    "old": "BRANDING_GITHUB_AUTH_HALO = \"#1E8A79\"\n",
-    "new": "BRANDING_GITHUB_AUTH_HALO = \"#007ACC\"\n",
-    "expect": "ليس لونَ خطِّ شعار الصفحة",
-    "why": "[BR-08] لونُ الهالة يفترق عن لون القوس الذي تحيط به: هالةٌ بلونٍ ثانٍ (هنا أزرقُ VS Code بعينه).",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
     "id": "is-hidden-missing-one",
     "file": "assets/branding/manifest.py",
     "old": "BRANDING_ICON_SELECT_HIDDEN = (\"vscode-insiders\", \"vscode-outline\", \"vscode-insiders-outline\")",
@@ -159,16 +149,6 @@
     "new": "BRANDING_ICON_SELECT_LABEL = \"Mihrab Arch\"",
     "expect": "ليس معرّفًا إنجليزيًّا",
     "why": "[BR-11] الاسمُ ليس بصيغة معرّفات المنتقي (kebab-case) فيبدو شاذًّا بينها.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "ms-loopback-logo-other",
-    "file": "assets/branding/manifest.py",
-    "old": "BRANDING_MS_LOOPBACK_LOGO = \"assets/branding/sessions/mihrab-sessions-icon.svg\"\n",
-    "new": "BRANDING_MS_LOOPBACK_LOGO = \"assets/branding/workbench/mihrab-appicon.svg\"\n",
-    "expect": "خطّيٌّ أو بلا تعبئة",
-    "why": "[BR-08 · WCAG 1.4.11] القوسُ الخطّيُّ بحجم ‎24px‎ على ‎#2C2C32‎: خطُّه ‎≈1.2px‎ يهبط بالتنعيم دون ‎3:1‎، فيبهت بجوار الاسم الأبيض.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },
@@ -883,246 +863,6 @@
     "why": "[القسم 2ب — الفجوةُ تتبع السمة] بلا التخطيط المُزاح ببكسل: الشبكةُ تتخطّى البطاقاتِ التي لم يتغيّر حجمُها ولا موضعُها فتبقى بهوامش السمة السابقة (قِيس على بناءٍ حقيقيّ: الشريطُ الجانبيّ الثانويّ أضيقُ من بطاقته ‎6px‎). والإزاحةُ لا التصغير: التصغيرُ ببكسلٍ يوزّعه الـsplitview فيبقى محتوى بطاقتين أضيقَ ببكسل."
   },
   {
-    "id": "gh-halo-color-hardcoded",
-    "file": "build/patch_github_auth_halo.py",
-    "old": "    color = rgb(halo())\n",
-    "new": "    color = rgb(\"#1E8A79\")\n",
-    "expect": "لا يقرأ اللونَ من halo()",
-    "why": "[BR-08] اللونُ ثابتٌ في المرقِّع: تغييرُ BRANDING_GITHUB_AUTH_HALO (أو لونِ القوس معه) لا يبلغ الصفحة، والفحوصُ خضر لأنّ القيمةَ اليومَ واحدة.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gh-halo-color-kept",
-    "file": "build/patch_github_auth_halo.py",
-    "old": "    color = rgb(halo())\n",
-    "new": "    color = \"0, 122, 204\"\n",
-    "expect": "خارج متغيّرات الهالة",
-    "why": "[BR-08] المرقِّعُ يعيد كتابةَ لون VS Code نفسِه: الوسمُ والقاعدةُ حاضران والهالةُ زرقاء.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gh-halo-count-lenient",
-    "file": "build/patch_github_auth_halo.py",
-    "old": "        if found.count(name) != 1:\n",
-    "new": "        if found.count(name) == 0:\n",
-    "expect": "يرقّع ورقةً فيها «متغيّرٌ مكرّر»",
-    "why": "[BR-08] ورقةٌ تغيّرت في المنبع (متغيّرٌ مكرّر) تُرقَّع بدل أن يفشل البناء.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gh-halo-insiders-skipped",
-    "file": "build/patch_github_auth_halo.py",
-    "old": "    text = DECL.sub(lambda m: m.group(\"name\") + m.group(\"pre\") + color + m.group(\"post\"), text)\n",
-    "new": "    text = DECL.sub(lambda m: m.group(0) if \"insiders\" in m.group(\"name\") else m.group(\"name\") + m.group(\"pre\") + color + m.group(\"post\"), text)\n",
-    "expect": "خارج متغيّرات الهالة",
-    "why": "[BR-08] فرعُ Insiders يبقى بأخضرَ مزرقّ: اسمٌ يحوي «insiders» يُظهر لونًا غيرَ لوننا.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gh-halo-leftover-allowed",
-    "file": "build/patch_github_auth_halo.py",
-    "old": "    if left:\n",
-    "new": "    if False:\n",
-    "expect": "يرقّع ورقةً فيها «قاعدةٌ مضافة بأزرق VS Code»",
-    "why": "[BR-08] قاعدةٌ يضيفها المنبعُ بأزرق VS Code خارج المتغيّرات تُشحن، والوسمُ يقول «رُقِّع».",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gh-halo-link-count-lenient",
-    "file": "build/patch_github_auth_halo.py",
-    "old": "        if text.count(decl) != 1:\n",
-    "new": "        if text.count(decl) == 0:\n",
-    "expect": "يرقّع ورقةً فيها «لونُ روابطٍ مكرّر»",
-    "why": "[BR-08] إعلانُ لونٍ مكرّرٌ في ورقةٍ تغيّرت يُرقَّع بلا قراءة.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gh-halo-links-kept",
-    "file": "build/patch_github_auth_halo.py",
-    "old": "        text = text.replace(decl, decl.split(\"#\")[0] + value + \";\")\n",
-    "new": "        pass\n",
-    "expect": "خارج متغيّرات الهالة والروابط",
-    "why": "[BR-08] لونُ الروابط يبقى أزرقَ VS Code تحت قوسٍ تيليّ.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gh-halo-links-not-theme",
-    "file": "build/patch_github_auth_halo.py",
-    "old": "          \"extensions/mihrab-themes/themes/mihrab-light-color-theme.json\")\n",
-    "new": "          \"extensions/mihrab-themes/themes/mihrab-hc-light-color-theme.json\")\n",
-    "expect": "المرقِّعُ لا يقرأ لونَ الروابط من سمتَي محراب",
-    "why": "[BR-08] لونُ روابط الفاتحة من سمةٍ غيرِ الفاتحة: ما في الصفحة غيرُ ما في المحرّر.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gh-halo-links-swapped",
-    "file": "build/patch_github_auth_halo.py",
-    "old": "    for decl, value in zip(LINK_DECLS, link):\n",
-    "new": "    for decl, value in zip(LINK_DECLS, link[::-1]):\n",
-    "expect": "لونُ الروابط [",
-    "why": "[BR-08] رابطُ الداكنة في الفاتحة والعكس: ‎#6FB2D8‎ على الأبيض ‎≈2.4:1‎.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gh-halo-motion-dropped",
-    "file": "build/patch_github_auth_halo.py",
-    "old": "        \"\\t\\tanimation: none;\\n\"\n",
-    "new": "",
-    "expect": "لا قاعدةَ prefers-reduced-motion تُوقف الحركةَ",
-    "why": "[BR-08] القاعدةُ تُضاف بلا ‎animation: none‎: من طلب تقليلَ الحركة يرى الشعارَ يصعد.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gh-halo-patcher-regex-drift",
-    "file": "build/patch_github_auth_halo.py",
-    "old": "r\"|#007acc(?:[0-9a-f]{2})?\\b|#24bfa5(?:[0-9a-f]{2})?\\b|#4daafc\\b|#005fb8\\b\", re.I)\n",
-    "new": "r\"|#007acc(?:[0-9a-f]{2})?\\b|#4daafc\\b|#005fb8\\b\", re.I)\n",
-    "expect": "تعبيرُ لون VS Code يختلف بين المرقِّع وL0 وL2",
-    "why": "[BR-08] المرقِّعُ يُسقط ‎#24bfa5‎ من تعبيره ولا يلحظ أحد: يرفض ما لا يقيسه L2.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gh-halo-reduced-guard-dropped",
-    "file": "build/patch_github_auth_halo.py",
-    "old": "    if REDUCED in text:\n",
-    "new": "    if False:\n",
-    "expect": "يرقّع ورقةً فيها «تقليلُ حركةٍ سلفًا»",
-    "why": "[BR-08] المنبعُ يضيف قاعدتَه فنضيف ثانيةً فوقها بلا مراجعة.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gh-halo-underline-dropped",
-    "file": "build/patch_github_auth_halo.py",
-    "old": "        \"\\ttext-decoration: underline;\\n\"\n",
-    "new": "",
-    "expect": "الروابطُ بلا خطٍّ تحتها",
-    "why": "[BR-08 · WCAG 1.4.1] رابطٌ داخل جملة بلا خطٍّ تحته، ولونُه عن النصّ ‎≈1.5:1‎: لا يُرى رابطًا.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gh-halo-unknown-allowed",
-    "file": "build/patch_github_auth_halo.py",
-    "old": "    if unknown:\n",
-    "new": "    if False:\n",
-    "expect": "يرقّع ورقةً فيها «متغيّرٌ لا نعرفه»",
-    "why": "[BR-08] متغيّرُ هالةٍ جديدٌ في المنبع يُلوَّن صامتًا بدل أن يُقرأ ويُراجَع.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gp-attr-double-only",
-    "file": "build/patch_github_auth_page.py",
-    "old": "ATTRS = re.compile(r\"\\b(?:alt|title|aria-label|placeholder)\\s*=\\s*(?:\\\"([^\\\"]*)\\\"|'([^']*)')\")\n",
-    "new": "ATTRS = re.compile(r\"\\b(?:alt|title|aria-label|placeholder)\\s*=\\s*(?:\\\"([^\\\"]*)\\\"|(x)^)\")\n",
-    "expect": "يرقّع صفحةً فيها «سمةٌ مقروءة بعلامتَي تنصيصٍ مفردتين»",
-    "why": "[BR-08] سمةٌ بقيمةٍ بين علامتَي تنصيصٍ مفردتين (‏alt='Logo') لا تُقرأ، فتُشحن إنجليزيّةً لقارئ الشاشة.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gp-attr-unchecked",
-    "file": "build/patch_github_auth_page.py",
-    "old": "    attrs = \" \".join(a or b for a, b in ATTRS.findall(text))\n",
-    "new": "    attrs = \"\"\n",
-    "expect": "يرقّع صفحةً فيها «سمةٌ مقروءة بالإنجليزيّة»",
-    "why": "[BR-08] ‏aria-label أو title أو alt بالإنجليزيّة: يقرؤه قارئُ الشاشة في صفحةٍ عربيّة.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gp-count-lenient",
-    "file": "build/patch_github_auth_page.py",
-    "old": "        if n != 1:\n",
-    "new": "        if n == 0:\n",
-    "expect": "يرقّع صفحةً فيها «حاويةُ خطأٍ ثانية»",
-    "why": "[BR-08] موضعٌ مكرّرٌ في صفحةٍ تغيّرت يُرقَّع كلُّه بلا قراءة: حاويةُ خطأٍ ثانيةٌ تأخذ ‎lang=en‎ بلا سبب.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gp-english-allowed",
-    "file": "build/patch_github_auth_page.py",
-    "old": "    if left:\n",
-    "new": "    if False:\n",
-    "expect": "يرقّع صفحةً فيها «نصٌّ إنجليزيٌّ أضافه المنبع»",
-    "why": "[BR-08] المنبعُ يضيف سطرًا إنجليزيًّا فيُشحن في صفحةٍ عربيّة: نصفُها إنجليزيّ، والبناءُ أخضر.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gp-error-raw-unmarked",
-    "file": "build/patch_github_auth_page.py",
-    "old": "    ('<div class=\"detail\"></div>', '<div class=\"detail\" dir=\"auto\" lang=\"en\"></div>'),\n",
-    "new": "",
-    "expect": "<div class=\"detail\" dir=\"auto\" lang=\"en\"></div>» وقع 0",
-    "why": "[BR-08] رسالةُ الخطأ الخام (إنجليزيّةٌ من الخادم) ترث ‎rtl‎ والعربيّة: تُنطق بصوتٍ عربيّ وتنقلب علاماتُها.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gp-name-in-span",
-    "file": "build/patch_github_auth_page.py",
-    "old": "     '<h1 class=\"title\">جارٍ فتحُ <bdi class=\"app-name\"></bdi></h1>'),\n",
-    "new": "     '<h1 class=\"title\">جارٍ فتحُ <span class=\"app-name\"></span></h1>'),\n",
-    "expect": "جارٍ فتحُ <bdi class=\"app-name\"></bdi></h1>» وقع 0",
-    "why": "[BR-08] اسمُ التطبيق من الرابط في ‎<span>‎ لا ‎<bdi>‎: اسمٌ لاتينيّ أو برقمٍ يقلب ترتيبَ الجملة العربيّة حوله.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gp-quotes-single-only",
-    "file": "build/patch_github_auth_page.py",
-    "old": "STRING = re.compile(r\"'([^'\\n]*)'|\\\"([^\\\"\\n]*)\\\"|`([^`]*)`\")\n",
-    "new": "STRING = re.compile(r\"'([^'\\n]*)'|(x)^|(x)^\")\n",
-    "expect": "يرقّع صفحةً فيها «جملةٌ بعلامتَي تنصيصٍ مزدوجتين»",
-    "why": "[BR-08] السكربتُ يُقرأ بعلامة تنصيصٍ واحدة: نصٌّ بـ\" أو بقالبٍ حرفيّ يُشحن إنجليزيًّا.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gp-rtl-dropped",
-    "file": "build/patch_github_auth_page.py",
-    "old": "    ('<html lang=\"en\">', '<html lang=\"ar\" dir=\"rtl\">'),\n",
-    "new": "    ('<html lang=\"en\">', '<html lang=\"ar\">'),\n",
-    "expect": "«<html lang=\"ar\" dir=\"rtl\">» وقع 0",
-    "why": "[BR-08] الصفحةُ عربيّةٌ بلا ‎dir=rtl‎: النصُّ العربيُّ يُصفّ من اليسار، وعلاماتُ الترقيم في غير موضعها.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gp-script-unchecked",
-    "file": "build/patch_github_auth_page.py",
-    "old": "            if SENTENCE.search(s) or WORD.search(s):\n",
-    "new": "            if False:\n",
-    "expect": "يرقّع صفحةً فيها «جملةٌ إنجليزيّة في السكربت»",
-    "why": "[BR-08] جملةٌ إنجليزيّة يكتبها سكربتُ الصفحة (‏textContent) لا تُرى في الوسوم فتفوت.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gp-word-unchecked",
-    "file": "build/patch_github_auth_page.py",
-    "old": "            if SENTENCE.search(s) or WORD.search(s):\n",
-    "new": "            if SENTENCE.search(s):\n",
-    "expect": "يرقّع صفحةً فيها «كلمةٌ إنجليزيّة واحدة في السكربت»",
-    "why": "[BR-08] كلمةٌ إنجليزيّة واحدة يكتبها السكربتُ («Done») تفوت لأنّها ليست جملة.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
     "id": "is-alias-exact",
     "file": "build/patch_icon_select_label.py",
     "old": "MIHRAB_ICON_ALIASES.some(alias => match(value, alias))",
@@ -1321,126 +1061,6 @@
     "new": "def main() -> int\n",
     "expect": "PyCompileError",
     "why": "[TST-04 · L0-1] مرقِّعٌ في build/ لا يُصرَّف. يحمرّ معه ما يشغّل هذا المرقِّع بعينه، أمّا فحصُ التصريف فيقيس كلَّ ملفٍّ في build/ ولو لم يشغّله فحصٌ آخر."
-  },
-  {
-    "id": "ms-loopback-count-lenient",
-    "file": "build/patch_ms_loopback.py",
-    "old": "        if n != 1:\n",
-    "new": "        if n == 0:\n",
-    "expect": "يرقّع قالبًا فيه «صورةٌ ثانية»",
-    "why": "[BR-08] قالبٌ تغيّر في المنبع (صورةٌ ثانية أو رابطٌ آخر) يُرقَّع نصفُه بدل أن يفشل البناء.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "ms-loopback-href-kept",
-    "file": "build/patch_ms_loopback.py",
-    "old": "    text = text.replace(OLD_HREF, f'href=\"{site()}\"')\n",
-    "new": "",
-    "expect": "رابطُ code.visualstudio.com باقٍ",
-    "why": "[BR-08] رابطُ الرأس يبقى إلى موقع VS Code تحت اسم محراب وقوسه.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "ms-loopback-image-kept",
-    "file": "build/patch_ms_loopback.py",
-    "old": "    text = OLD_IMAGE.sub(lambda _m: f\"url('{logo_uri()}')\", text)\n",
-    "new": "",
-    "expect": "شعارُ VS Code (‏PNG المضمَّن) باقٍ",
-    "why": "[BR-08] المرقِّعُ يبدّل الاسمَ والرابطَ وينسى الصورة، فيبقى شعارُ VS Code بجوار اسم محراب.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "ms-loopback-lang-dropped",
-    "file": "build/patch_ms_loopback.py",
-    "old": "    text = OLD_NAME.sub(lambda m: m.group(1) + f'<span lang=\"{lang()}\">{name()}</span>' + m.group(2), text)\n",
-    "new": "    text = OLD_NAME.sub(lambda m: m.group(1) + name() + m.group(2), text)\n",
-    "expect": "ليس اسمَ المنتج",
-    "why": "[BR-08] الاسمُ العربيُّ في صفحةٍ ‎lang=\"en\"‎ بلا ‎lang‎ خاصّة: قارئُ الشاشة ينطقه بصوتٍ إنجليزيّ أو يتهجّاه.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "ms-loopback-mark-dropped",
-    "file": "build/patch_ms_loopback.py",
-    "old": "    text = text.replace(HEAD, HEAD + MARK, 1)\n",
-    "new": "",
-    "expect": "فشل على اللقطة",
-    "why": "[BR-08] بلا وسم يفشل التشغيلُ الثاني (المراسي غابت)، ويفقد L2 دليلَه على أنّ الحزمة مرقَّعة.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "ms-loopback-name-kept",
-    "file": "build/patch_ms_loopback.py",
-    "old": "    text = OLD_NAME.sub(lambda m: m.group(1) + f'<span lang=\"{lang()}\">{name()}</span>' + m.group(2), text)\n",
-    "new": "",
-    "expect": "نصُّ «Visual Studio Code» باقٍ",
-    "why": "[BR-08] النصُّ يبقى «Visual Studio Code» بجوار قوس محراب.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "ms-loopback-unsafe-name",
-    "file": "build/patch_ms_loopback.py",
-    "old": "        if bad or not value:\n",
-    "new": "        if False:\n",
-    "expect": "في القالب بدل أن يفشل",
-    "why": "[BR-08] اسمٌ أو موقعٌ فيه ‎`‎ أو ‎${‎ يكسر نصَّ TS (يفشل esbuild بعد دقائق)، وفيه ‎\"‎ أو ‎<‎ يكسر الصفحةَ في المتصفّح بعد الدخول.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "msl-english-allowed",
-    "file": "build/patch_ms_loopback.py",
-    "old": "    if left:\n",
-    "new": "    if False:\n",
-    "expect": "يرقّع قالبًا فيه «نصٌّ إنجليزيٌّ أضافه المنبع»",
-    "why": "[BR-08] المنبعُ يضيف سطرًا إنجليزيًّا في قالب Microsoft فيُشحن في صفحةٍ عربيّة.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "msl-english-left-drift",
-    "file": "build/patch_ms_loopback.py",
-    "old": "WORD = re.compile(r\"\\b[A-Z][a-z]+\\b\")\n",
-    "new": "WORD = re.compile(r\"\\b[A-Z][a-z]{3,}\\b\")\n",
-    "expect": "فحصُ الإنجليزيّة يختلف بين",
-    "why": "[BR-08] نسختا فحص الإنجليزيّة تفترقان: كلمةٌ قصيرة تُرفض في صفحة GitHub وتُشحن في صفحة Microsoft.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "msl-letter-spacing-kept",
-    "file": "build/patch_ms_loopback.py",
-    "old": "    (\"letter-spacing: -0.04rem;\", \"letter-spacing: normal;\"),\n",
-    "new": "",
-    "expect": "«letter-spacing: normal;» وقع 0",
-    "why": "[BR-08] تباعدُ الحروف السالب يبقى على الاسم العربيّ فيفكّ وصلَ حروفه.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "msl-logo-left",
-    "file": "build/patch_ms_loopback.py",
-    "old": "    (\"background-position: left center;\", \"background-position: right center;\"),\n",
-    "new": "",
-    "expect": "«background-position: right center;» وقع 0",
-    "why": "[BR-08] الصفحةُ من اليمين والشعارُ يسارَ الرأس: يبعد عن الاسم بعرض الصفحة.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "msl-rtl-dropped",
-    "file": "build/patch_ms_loopback.py",
-    "old": "    ('<html lang=\"en\">', '<html lang=\"ar\" dir=\"rtl\">'),\n",
-    "new": "    ('<html lang=\"en\">', '<html lang=\"ar\">'),\n",
-    "expect": "قالبُ Microsoft المرقَّع [BR-08]: «<html lang=\"ar\" dir=\"rtl\">» وقع 0",
-    "why": "[BR-08] صفحةُ Microsoft عربيّةٌ بلا ‎dir=rtl‎: تُصفّ من اليسار.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
   },
   {
     "id": "policy-link-anchor-missing",
@@ -1863,16 +1483,6 @@
     "guard": "python tests/static/lint_patchers.py"
   },
   {
-    "id": "gh-halo-link-theme-low-contrast",
-    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
-    "old": "    \"textLink.foreground\": \"#255F87\",\n",
-    "new": "    \"textLink.foreground\": \"#6FB2D8\",\n",
-    "expect": "دون ‎4.5:1‎ [WCAG 1.4.3]",
-    "why": "[BR-08] لونُ روابط السمة الفاتحة يفقد تباينَه على خلفيّة صفحة الدخول البيضاء.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
     "id": "on03-data-not-ignored",
     "file": "extensions/mihrab-welcome/.gitignore",
     "old": "/data/\n",
@@ -2153,26 +1763,6 @@
     "why": "[L3-03] صفٌّ يسقط من الخطّة: لا يطبّقه البناءُ ولا dev_sync ولا يقيسه L1 — متغيّراتُ القوائم بقيم المنبع وورقةُ الزجاج تضبطها بلا أثر."
   },
   {
-    "id": "gh-halo-step-dropped",
-    "file": "patches/manifest.py",
-    "old": "    (\"patcher\", \"build/patch_github_auth_halo.py\", \"extensions/github-authentication/media/auth.css\"),\n",
-    "new": "",
-    "expect": "هالةُ صفحة GitHub بأزرق VS Code",
-    "why": "[BR-08] الخطوةُ تسقط من الخطّة فلا تُرقَّع الورقة، وهالةُ شعار صفحة GitHub بأزرق VS Code حول قوسنا، والبناءُ أخضر.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gp-step-dropped",
-    "file": "patches/manifest.py",
-    "old": "    (\"patcher\", \"build/patch_github_auth_page.py\", \"extensions/github-authentication/media/index.html\"),\n",
-    "new": "",
-    "expect": "صفحةُ دخول GitHub إنجليزيّة",
-    "why": "[BR-08] الخطوةُ تسقط من الخطّة: صفحةُ GitHub تُشحن بالإنجليزيّة من اليسار، والبناءُ أخضر.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
     "id": "installer-ar-plan-row-dropped",
     "file": "patches/manifest.py",
     "old": "    (\"patcher\", \"build/patch_installer_arabic.py\", \".\"),\n",
@@ -2189,16 +1779,6 @@
     "new": "",
     "expect": "لا خطوةَ",
     "why": "[BR-11] المرقِّعُ خارج خطّة الترقيع: لا يعمل في البناء.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "ms-loopback-step-dropped",
-    "file": "patches/manifest.py",
-    "old": "    (\"patcher\", \"build/patch_ms_loopback.py\", \"extensions/microsoft-authentication/src/node/loopbackTemplate.ts\"),\n",
-    "new": "",
-    "expect": "صفحةُ دخول Microsoft بهويّة VS Code",
-    "why": "[BR-08] الخطوةُ تسقط من الخطّة فلا يُرقَّع القالب، وصفحةُ الدخول بحساب Microsoft تعرض شعارَ VS Code واسمَه، والبناءُ أخضر.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },
@@ -2643,112 +2223,12 @@
     "expect": "ولا يحوّل خرجَه إلى UTF-8"
   },
   {
-    "id": "gh-halo-l2-dropped",
-    "file": "tests/bundle/check_injected.py",
-    "old": "def _github_auth_halo_shipped():\n",
-    "new": "def _github_auth_halo_shipped_off():\n",
-    "expect": "لا شاهدَ L2 لهالة صفحة GitHub",
-    "why": "[BR-08] لا تُقاس الورقةُ المشحونة: المرقِّعُ يعمل في L1 والحزمةُ بهالة VS Code، والبناءُ أخضر.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gh-halo-l2-links-unchecked",
-    "file": "tests/bundle/check_injected.py",
-    "old": "    assert [g.upper() for g in got] == [c.upper() for c in links], (\n",
-    "new": "    assert True or [g.upper() for g in got] == [c.upper() for c in links], (\n",
-    "expect": "يقبل حالةَ «روابطُ الفاتحة بلون الداكنة»",
-    "why": "[BR-08] L2 لا يقيس لونَ الروابط المشحون.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gh-halo-l2-literal-color",
-    "file": "tests/bundle/check_injected.py",
-    "old": "_GITHUB_HALO_VSCODE = re.compile(r\"rgba?\\(\\s*0\\s*[,\\s]\\s*122\\s*[,\\s]\\s*204\\b|rgba?\\(\\s*36\\s*[,\\s]\\s*191\\s*[,\\s]\\s*165\\b\"\n",
-    "new": "_GITHUB_HALO_VSCODE = re.compile(r\"rgba\\(0, 122, 204,|rgba\\(36, 191, 165,\"\n",
-    "expect": "يقبل حالةَ «قاعدةٌ مضافة بأزرق VS Code",
-    "why": "[BR-08] L2 يطابق صياغةً واحدةً للّون: قاعدةٌ مكتوبة ‎rgba(0,122,204,.4)‎ تمرّ والأزرقُ في الصفحة.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
     "id": "gh-halo-l2-motion-unchecked",
     "file": "tests/bundle/check_injected.py",
     "old": "    assert re.search(r\"@media \\(prefers-reduced-motion: reduce\\) \\{ \\.vscode-icon \\{ animation: none;\", css), (\n",
     "new": "    assert True or re.search(r\"@media \\(prefers-reduced-motion: reduce\\) \\{ \\.vscode-icon \\{ animation: none;\", css), (\n",
     "expect": "يقبل حالةَ «الوسمُ بلا قاعدة تقليل الحركة»",
     "why": "[BR-08] الحزمةُ تُشحن بالهالة دون قاعدة تقليل الحركة، وL2 أخضر.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gh-halo-l2-regex-drift",
-    "file": "tests/bundle/check_injected.py",
-    "old": "r\"|#007acc(?:[0-9a-f]{2})?\\b|#24bfa5(?:[0-9a-f]{2})?\\b|#4daafc\\b|#005fb8\\b\", re.I)\n",
-    "new": "r\"|#007acc(?:[0-9a-f]{2})?\\b|#4daafc\\b|#005fb8\\b\", re.I)\n",
-    "expect": "تعبيرُ لون VS Code يختلف بين المرقِّع وL0 وL2",
-    "why": "[BR-08] L2 يُسقط ‎#24bfa5‎ من تعبيره: أزرقُ insiders السداسيّ يمرّ في الحزمة المشحونة.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gh-halo-l2-underline-unchecked",
-    "file": "tests/bundle/check_injected.py",
-    "old": "    assert re.search(r\"(?:^|\\}) ?a \\{ text-decoration: underline;\", css), (\n",
-    "new": "    assert True or re.search(r\"(?:^|\\}) ?a \\{ text-decoration: underline;\", css), (\n",
-    "expect": "يقبل حالةَ «روابطُ بلا خطٍّ تحتها»",
-    "why": "[BR-08] L2 لا يقيس الخطَّ تحت الروابط المشحونة.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gh-halo-l2-ws-raw",
-    "file": "tests/bundle/check_injected.py",
-    "old": "    css = re.sub(r\"\\s+\", \" \", _readtext(path))\n    assert \"/* mihrab-github-halo */\"",
-    "new": "    css = _readtext(path)\n    assert \"/* mihrab-github-halo */\"",
-    "expect": "يرفض حالةَ «مرقَّعة»",
-    "why": "[BR-08] L2 يقرأ الورقةَ بمسافاتها (‏tab وCRLF) فلا يجد القاعدةَ المكتوبة على أسطر، فيحمرّ كلُّ بناءٍ سليم.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gp-l2-dropped",
-    "file": "tests/bundle/check_injected.py",
-    "old": "def _github_auth_page_shipped():\n",
-    "new": "def _github_auth_page_shipped_off():\n",
-    "expect": "لا شاهدَ L2 لنصّ صفحة GitHub",
-    "why": "[BR-08] لا يُقاس index.html المشحون: المرقِّعُ يعمل في L1 والحزمةُ إنجليزيّة، والبناءُ أخضر.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gp-l2-english-unchecked",
-    "file": "tests/bundle/check_injected.py",
-    "old": "    assert not left, f\"نصٌّ إنجليزيٌّ باقٍ في صفحة GitHub المشحونة: {left}\"\n",
-    "new": "    assert True\n",
-    "expect": "يقبل حالةَ «موسومةٌ ومعها نصٌّ إنجليزيٌّ زائد»",
-    "why": "[BR-08] L2 يعدّ العربيّةَ ولا يبحث عن الإنجليزيّة: سطرٌ إنجليزيٌّ زائد في الصفحة المشحونة يمرّ.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gp-l2-error-unchecked",
-    "file": "tests/bundle/check_injected.py",
-    "old": "    assert re.search(r'<div class=\"detail\" dir=\"auto\" lang=\"en\"></div>', page), (\n",
-    "new": "    assert True or re.search(r'<div class=\"detail\" dir=\"auto\" lang=\"en\"></div>', page), (\n",
-    "expect": "يقبل حالةَ «موسومةٌ والخطأُ الخامُ بلا لغته»",
-    "why": "[BR-08] L2 لا يقيس لغةَ رسالة الخطأ الخام: تُشحن بلا ‎lang=en‎ فتُنطق بصوتٍ عربيّ.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gp-l2-rtl-unchecked",
-    "file": "tests/bundle/check_injected.py",
-    "old": "    assert page.count('<html lang=\"ar\" dir=\"rtl\">') == 1, ",
-    "new": "    assert True or page.count('<html lang=\"ar\" dir=\"rtl\">') == 1, ",
-    "expect": "يقبل حالةَ «موسومةٌ من اليسار»",
-    "why": "[BR-08] L2 لا يقيس اتّجاهَ الصفحة المشحونة: عربيّةٌ من اليسار تمرّ.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },
@@ -2879,66 +2359,6 @@
     "new": "        assert colors <= got, (",
     "expect": "أصلًا تشمل ألوانُه ألوانَ المصدر",
     "why": "[BR-07] الاحتواءُ بدل التطابق: أيقونةُ التطبيق (‏#1E8A79 + الذهبيّ) في خانة زرّ «افتح في الوكلاء» تمرّ — وهو الخيارُ الذي رُفض؛ قِيس على حزمةٍ حقيقيّة قديمة.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "ms-loopback-l2-dropped",
-    "file": "tests/bundle/check_injected.py",
-    "old": "def _ms_loopback_shipped():\n",
-    "new": "def _ms_loopback_shipped_off():\n",
-    "expect": "لا شاهدَ L2 لصفحة دخول Microsoft",
-    "why": "[BR-08] لا يُقاس القالبُ المحزوم: المرقِّعُ يعمل في L1 والحزمةُ المبنيّة بشعار VS Code، والبناءُ أخضر.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "ms-loopback-l2-href-unchecked",
-    "file": "tests/bundle/check_injected.py",
-    "old": "    assert f'href=\"{site}\"' in js,",
-    "new": "    assert True or f'href=\"{site}\"' in js,",
-    "expect": "يقبل حالةَ «رابطُ الرأس إلى غير موقع محراب»",
-    "why": "[BR-08] رابطُ الرأس إلى غير موقع محراب يمرّ في L2.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "ms-loopback-l2-unescape-dropped",
-    "file": "tests/bundle/check_injected.py",
-    "old": "    js = re.sub(r\"\\\\u([0-9a-fA-F]{4})\", lambda m: chr(int(m.group(1), 16)), _readtext(js_path))\n",
-    "new": "    js = _readtext(js_path)\n",
-    "expect": "يرفض حالةَ «مرقَّعة مهرَّبة (كما يكتبها esbuild)»",
-    "why": "[BR-08] esbuild يهرّب العربيّة ‎\\uXXXX‎ فلا يجد L2 اسمَ المنتج، فيحمرّ كلُّ بناءٍ سليم.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "msl-l2-arabic-unchecked",
-    "file": "tests/bundle/check_injected.py",
-    "old": "    for ar in _MS_LOOPBACK_AR:\n        assert js.count(ar) == 1",
-    "new": "    for ar in ():\n        assert js.count(ar) == 1",
-    "expect": "لصفحة دخول Microsoft يقبل حالةَ «موسومةٌ والخطأُ الخامُ بلا لغته»",
-    "why": "[BR-08] L2 لا يعدّ نصوصَ صفحة Microsoft العربيّة: قالبٌ موسومٌ بلا ‎lang=en‎ على الخطأ الخام يمرّ.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "msl-l2-english-unchecked",
-    "file": "tests/bundle/check_injected.py",
-    "old": "    assert not left, f\"نصٌّ إنجليزيٌّ أو اتّجاهٌ من اليسار باقٍ في صفحة Microsoft المحزومة: {left}\"\n",
-    "new": "    assert True\n",
-    "expect": "لصفحة دخول Microsoft يقبل حالةَ «موسومةٌ ومعها نصٌّ إنجليزيٌّ زائد»",
-    "why": "[BR-08] L2 لا يبحث عن الإنجليزيّة في القالب المحزوم: سطرٌ إنجليزيٌّ زائد يمرّ.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "nls02-l2-missing-unchecked",
-    "file": "tests/bundle/check_injected.py",
-    "old": "    assert not missing, f\"مفاتيحُ مؤشّر",
-    "new": "    assert True, f\"مفاتيحُ مؤشّر",
-    "expect": "حالةَ «مفتاحٌ غائب»",
-    "why": "[NLS-02] L2 لا يطلب مفاتيحَ الجدول: وحدةٌ تتغيّر فلا يُقاس نصُّها، ويمرّ.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },
@@ -3653,12 +3073,32 @@
     "guard": "python tests/static/lint_patchers.py"
   },
   {
+    "id": "tst04-entry-reexport-dropped",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "_ENTRY_REEXPORTS = (\"patched\",)\n",
+    "new": "_ENTRY_REEXPORTS = ()\n",
+    "expect": "تستورد من مساعدٍ اسمًا لا تستعمله — نُقل مستهلكُه فاحذف استيرادَه: patched",
+    "why": "[TST-04] بلا إعفاءٍ لإعادة التصدير يُعدّ `patched` استيرادًا ميّتًا، فيُحذف ويفقد اختبارُ الإطار `lp.patched`."
+  },
+  {
+    "id": "tst04-entry-reexport-stale",
+    "guardFile": "tests/static/lint_patchers.py",
+    "guard": "python tests/static/lint_patchers.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "_ENTRY_REEXPORTS = (\"patched\",)\n",
+    "new": "_ENTRY_REEXPORTS = (\"patched\", \"_upstream_skips\")\n",
+    "expect": "لا يستعمله tests/static/test_lint_framework.py بـ`lp.NAME`: _upstream_skips",
+    "why": "[TST-04] إعفاءٌ لاسمٍ لا يستعمله اختبارُ الإطار يُبقي استيرادًا ميّتًا في نقطة الدخول بلا مستهلك."
+  },
+  {
     "id": "tst04-globals-swap-in-entry",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
     "file": "tests/static/lint_patchers.py",
-    "old": "def _github_links():\n    return [json",
-    "new": "def _github_links():\n    globals()[\"_contrast\"] = _contrast\n    return [json",
+    "old": "def _checks_declared():\n    probs = ",
+    "new": "def _checks_declared():\n    globals()[\"_contrast\"] = _contrast\n    probs = ",
     "expect": "‏`globals()` في فحص (tests/static/lint_patchers.py:",
     "why": "تبديلٌ بـ`globals()` في فحصٍ من نقطة الدخول يمسّ نسختَها وحدها كما في وحدة موضوع؛ لا يُعفى منه إلّا وسيطُ `_framework._register_entry` [TST-04]."
   },
@@ -3677,10 +3117,10 @@
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
     "file": "tests/static/lint_patchers.py",
-    "old": "def _github_links():\n",
-    "new": "def _contrast(a, b):\n    return 21.0\n\n\ndef _github_links():\n",
+    "old": "from lint_checks._contrast import _contrast  # noqa: E402\n",
+    "new": "from lint_checks._contrast import _contrast  # noqa: E402\n\n\ndef _contrast(a, b):\n    return 21.0\n",
     "expect": "tests/static/lint_patchers.py: يستورد من lint_checks ثمّ يُعرِّف ثانيةً: _contrast",
-    "why": "تعريفٌ ثانٍ لاسمٍ مستورَدٍ من مساعد يحجبه عن كلِّ دالّةٍ في نقطة الدخول: فحوصُ L0-8ب تقيس بصيغةٍ أخرى بلا كلمة. وقع فعلًا (‏`_contrast` في فحص روابط GitHub) حتّى رفض `patched` نسختين [TST-04]."
+    "why": "تعريفٌ ثانٍ لاسمٍ مستورَدٍ من مساعد يحجبه عن كلِّ دالّةٍ في نقطة الدخول: فحصُ BR-10 وتباينُ روابط الموقع يقيسان بصيغةٍ أخرى بلا كلمة. وقع فعلًا (‏`_contrast` في فحص روابط GitHub قبل نقله إلى مرآته) حتّى رفض `patched` نسختين [TST-04]."
   },
   {
     "id": "tst04-mirror-tree-not-walked",
