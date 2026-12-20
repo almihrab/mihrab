@@ -390,12 +390,172 @@
     "guard": "python tests/static/test_release_windows.py"
   },
   {
+    "id": "signrel-wf-no-params",
+    "file": ".github/workflows/release-windows.yml",
+    "old": "          parameters: |\n            version: ${{ toJSON(env.VERSION) }}\n",
+    "new": "",
+    "expect": "يمرّر الإصدارَ مُعامِلَ version",
+    "why": "[SIGN-09] طلبُ التوقيع لا يمرّر الإصدار فيُرفض لأنّ المُعامِلَ مطلوب.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-cfg-arm-missing",
+    "file": ".signpath/artifact-configuration.xml",
+    "old": "    <pe-file path=\"Mihrab-${version}-win-arm64-setup.exe\" product-name=\"Mihrab\" company-name=\"Mihrab\" product-version=\"${version}\">\n      <authenticode-sign />\n    </pe-file>\n",
+    "new": "",
+    "expect": "إعدادُ الأثر: المثبِّتان",
+    "why": "[SIGN-09] إعدادٌ بلا مثبِّت arm64 يرفض طلبَ التوقيع كلَّه.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-cfg-name",
+    "file": ".signpath/artifact-configuration.xml",
+    "old": "path=\"Mihrab-${version}-win-x64-setup.exe\" product-name=\"Mihrab\"",
+    "new": "path=\"Mihrab-${version}-win-x64-setup.exe\" product-name=\"محراب\"",
+    "expect": "قيودُ الإعداد هي ما يكتبه",
+    "why": "[SIGN-09] قيدُ اسم المنتج غيرُ ما يكتبه البناء فيُرفض كلُّ طلب.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-cfg-optional",
+    "file": ".signpath/artifact-configuration.xml",
+    "old": "<parameter name=\"version\" required=\"true\" />",
+    "new": "<parameter name=\"version\" default-value=\"0.0.0\" />",
+    "expect": "إعدادُ الأثر في المستودع يُقرأ",
+    "why": "[SIGN-09] مُعامِلُ الإصدار بقيمةٍ افتراضيّة: طلبٌ بلا مُعامِلٍ يُقيَّد بإصدارٍ خاطئ.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-cfg-version-fixed",
+    "file": ".signpath/artifact-configuration.xml",
+    "old": "-win-arm64-setup.exe\" product-name=\"Mihrab\" company-name=\"Mihrab\" product-version=\"${version}\"",
+    "new": "-win-arm64-setup.exe\" product-name=\"Mihrab\" company-name=\"Mihrab\" product-version=\"1.143.0\"",
+    "expect": "قيودُ الإعداد هي ما يكتبه",
+    "why": "[SIGN-09] إصدارٌ ثابتٌ في القيد لا يطابق إلّا بناءً واحدًا.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
     "id": "signrel-cs-bytes",
     "file": "tests/bundle/check_signed.py",
     "old": "    \"\"\"⇒ None إن كان `signed` هو `unsigned` موقَّعًا (لا غير)، وإلّا سببُ الاختلاف.\"\"\"\n",
     "new": "    \"\"\"⇒ None إن كان `signed` هو `unsigned` موقَّعًا (لا غير)، وإلّا سببُ الاختلاف.\"\"\"\n    return None\n",
     "expect": "المثبِّتان متبادلان بين الاسمين",
     "why": "[SIGN-07] مثبِّتٌ آخرُ بالبيانات نفسِها يمرّ على أنّه ما أُرسل.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-cs-cfg-compare",
+    "file": "tests/bundle/check_signed.py",
+    "old": "            if got != want:\n                out.append(\"%s: ‏%s = %r وقيدُ SignPath",
+    "new": "            if got is None:\n                out.append(\"%s: ‏%s = %r وقيدُ SignPath",
+    "expect": "إصدارٌ بلاحقةٍ لا يساوي القيد",
+    "why": "[SIGN-09] القيدُ يُقارَن بوجود الحقل لا بقيمته.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-cs-cfg-config-hint",
+    "file": "tests/bundle/check_signed.py",
+    "old": "(sorted(by_name), expected_names(version), CONFIG_HINT))",
+    "new": "(sorted(by_name), expected_names(version), \"\"))",
+    "expect": "إعدادٌ بلا مثبِّت arm64",
+    "why": "[SIGN-09] إعدادٌ يسمّي غيرَ المثبِّتَين لا يقول إنّ الإصلاحَ فيه ثمّ اللصقُ في SignPath.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-cs-cfg-data-hint",
+    "file": "tests/bundle/check_signed.py",
+    "old": "% (name, RESTRICTIONS[r], got, r, want, DATA_HINT))",
+    "new": "% (name, RESTRICTIONS[r], got, r, want, \"\"))",
+    "expect": "إصدارٌ بلاحقةٍ لا يساوي القيد",
+    "why": "[SIGN-09] مخالفةُ قيمةٍ لا تقول أين تُصلح: البياناتُ أم القيد.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-cs-cfg-dup",
+    "file": "tests/bundle/check_signed.py",
+    "old": "        if len(entries) > 1:\n            out.append(",
+    "new": "        if len(entries) > 9:\n            out.append(",
+    "expect": "مثبِّتٌ مكرَّرٌ في الإعداد",
+    "why": "[SIGN-09] عنصران لمثبِّتٍ واحدٍ يمرّان بصمت.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-cs-cfg-load-hint",
+    "file": "tests/bundle/check_signed.py",
+    "old": "لا يُقرأ: %s — %s\" % (e, CONFIG_HINT))",
+    "new": "لا يُقرأ: %s — %s\" % (e, \"\"))",
+    "expect": "إعدادٌ لا يُقرأ ⇒ مخالفةٌ تقول سببَه وأين يُصلح",
+    "why": "[SIGN-09] إعدادٌ لا يُقرأ يُسمّى ولا يُقال أين يُصلح.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-cs-cfg-ns",
+    "file": "tests/bundle/check_signed.py",
+    "old": "    if root.tag != NS + \"artifact-configuration\":",
+    "new": "    if not root.tag.endswith(\"artifact-configuration\"):",
+    "expect": "مساحةُ أسماءٍ أخرى",
+    "why": "[SIGN-09] إعدادٌ بمساحة أسماءٍ أخرى يُقبل هنا ويرفضه SignPath.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-cs-cfg-required",
+    "file": "tests/bundle/check_signed.py",
+    "old": "REQUIRED_RESTRICTIONS = (\"product-name\", \"product-version\")",
+    "new": "REQUIRED_RESTRICTIONS = (\"product-name\",)",
+    "expect": "بلا قيد الإصدار",
+    "why": "[SIGN-09] إعدادٌ بلا قيد الإصدار يخالف شرطَ SignPath Foundation.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-cs-cfg-required-hint",
+    "file": "tests/bundle/check_signed.py",
+    "old": "REQUIRED_HINT = (\"وهو شرطُ SignPath Foundation فلا يُسقَط: ",
+    "new": "REQUIRED_HINT = (\"(شرطُ SignPath Foundation) \" or \"",
+    "expect": "إعدادٌ بلا قيد الإصدار",
+    "why": "[SIGN-09] قيدٌ مفروضٌ غائبٌ لا يقول إنّه لا يُسقَط وأين يُعاد.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-cs-cfg-sign",
+    "file": "tests/bundle/check_signed.py",
+    "old": "        if signs != [NS + \"authenticode-sign\"]:",
+    "new": "        if False:",
+    "expect": "بلا authenticode-sign",
+    "why": "[SIGN-09] مثبِّتٌ في الإعداد بلا توجيه توقيع يعود غيرَ موقَّع.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-cs-cfg-skip",
+    "file": "tests/bundle/check_signed.py",
+    "old": "        out += config_problems(version, signed, load_config() if config is None else config)\n",
+    "new": "        pass\n",
+    "expect": "يقيس قيودَ الإعداد في كلّ سياسة",
+    "why": "[SIGN-09] check_signed لا يقيس قيودَ SignPath فيُرسَل طلبٌ سيُرفض.",
+    "guardFile": "tests/static/test_release_windows.py",
+    "guard": "python tests/static/test_release_windows.py"
+  },
+  {
+    "id": "signrel-cs-cfg-unknown",
+    "file": "tests/bundle/check_signed.py",
+    "old": "        unknown = sorted(set(attrs) - set(RESTRICTIONS))",
+    "new": "        unknown = []",
+    "expect": "قيدٌ لا نقرأ حقلَه",
+    "why": "[SIGN-09] قيدٌ على حقلٍ لا نقرؤه لا يُقاس فيُرفض الطلبُ أوّلَ مرّة.",
     "guardFile": "tests/static/test_release_windows.py",
     "guard": "python tests/static/test_release_windows.py"
   },

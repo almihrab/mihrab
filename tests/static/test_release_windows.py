@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """[SIGN-07] سيرُ توقيع ويندوز (‏`release-windows.yml`) وقياسُ الموقَّع (‏`tests/bundle/check_signed.py`)،
-و[SIGN-08] بروفةُ التوقيع في build-matrix.yml والسكربتُ المشترك بينهما (‏`tests/bundle/verify_signed.sh`).
+و[SIGN-08] بروفةُ التوقيع في build-matrix.yml والسكربتُ المشترك بينهما (‏`tests/bundle/verify_signed.sh`)،
+و[SIGN-09] إعدادُ الأثر في SignPath (‏`.signpath/artifact-configuration.xml`) وقيودُه على المثبِّتَين.
 
 التوقيعُ نفسُه لا يُقاس قبل القبول في SignPath (لا مشروعَ ولا رمز)، فيُقاس ما يقرّر قبله وبعده:
   • البوّابة (وظيفةُ `ready`) كما هي ببيئاتٍ مزيَّفة: لا إعدادَ ⇒ خضراءُ بلا بناء، وإعدادٌ ناقصٌ أو فرعٌ
@@ -41,7 +42,7 @@ _spec.loader.exec_module(CS)
 
 bad = ran = 0
 # العددُ ثابت: حالةٌ تسقط من الجدول، أو فرعٌ لا يُبلَغ، يُنقص `ran` والاختبارُ أخضر.
-TOTAL = 89
+TOTAL = 106
 
 
 def report(ok, label, detail=""):
@@ -344,6 +345,78 @@ else:
     report(False, "السكربت: خارجَ الجذر", "لا bash")
     report(False, "السكربت: عنوانُ البروفة", "لا bash")
     report(False, "السكربت: عنوانُ السير", "لا bash")
+
+# ── إعدادُ الأثر [SIGN-09] ──
+try:
+    CFG, _cfg_err = CS.load_config(), ""
+except (ValueError, OSError) as e:
+    CFG, _cfg_err = [], str(e)
+report(not _cfg_err, "إعدادُ الأثر في المستودع يُقرأ: جذرُه، ومُعامِلُ version مطلوبًا، وzip فيه pe-file بتوقيعه", _cfg_err)
+META = CS.INST.META
+report([p for p, _ in CFG] == ["Mihrab-${version}-win-%s-setup.exe" % a for a in ("x64", "arm64")]
+       and sorted(p.replace("${version}", "1.2.3") for p, _ in CFG) == CS.expected_names("1.2.3"),
+       "إعدادُ الأثر: المثبِّتان باسمَي التغليف وcheck_signed، و`${version}` الإصدار", repr([p for p, _ in CFG]))
+report(all(a == {"product-name": META.PRODUCT_SIGNED, "company-name": META.COMPANY, "product-version": "${version}"} for _, a in CFG),
+       "قيودُ الإعداد هي ما يكتبه patch_win_metadata.py (‏PRODUCT_SIGNED وCOMPANY) والإصدارُ المبنيّ، بلا LegalCopyright",
+       repr([a for _, a in CFG]))
+_req2 = SIGN[SIGN.find("- name: طلبُ التوقيع"):SIGN.find("- name: الطلبُ لم يكتمل")]
+report("          parameters: |\n            version: ${{ toJSON(env.VERSION) }}\n" in _req2,
+       "طلبُ التوقيع يمرّر الإصدارَ مُعامِلَ version (‏JSON)، فيسمّي الإعدادُ المثبِّتَين ويقيد إصدارَهما")
+_good_fields = {n: {"fields": {"ProductName": "Mihrab", "CompanyName": "Mihrab", "ProductVersion": "1.2.3"}} for n in CS.expected_names("1.2.3")}
+report(CS.config_problems("1.2.3", _good_fields, CFG) == [], "قيودُ الإعداد: مثبِّتان سليمان يمرّان",
+       repr(CS.config_problems("1.2.3", _good_fields, CFG)))
+
+
+def cfg_case(label, signed, config, needle, hint):
+    # والرسالةُ تقول أين تُصلح (‏hint): البياناتُ أم الإعداد.
+    got = CS.config_problems("1.2.3", signed, config)
+    report(any(needle in g and hint in g for g in got), "قيودُ الإعداد: " + label, repr(got))
+
+
+_f = copy.deepcopy(_good_fields); _f[CS.expected_names("1.2.3")[1]]["fields"]["ProductVersion"] = "1.2.3+abc"
+cfg_case("إصدارٌ بلاحقةٍ لا يساوي القيد ⇒ يُرفض", _f, CFG, "أن يُرفض طلبُ التوقيع الحقيقيّ", CS.DATA_HINT)
+_f = copy.deepcopy(_good_fields); _f[CS.expected_names("1.2.3")[0]]["fields"]["ProductName"] = "محراب"
+cfg_case("اسمُ منتجٍ آخر ⇒ يُرفض", _f, CFG, "ProductName", "build/patch_win_metadata.py")
+cfg_case("إعدادٌ بلا مثبِّت arm64", _good_fields, CFG[:1], "يسمّي", CS.CONFIG_HINT)
+cfg_case("مثبِّتٌ مكرَّرٌ في الإعداد", _good_fields, CFG + CFG[:1], "عناصرَ في إعداد الأثر", "artifact-configuration.xml")
+cfg_case("إعدادٌ بلا قيد الإصدار (شرطُ SignPath Foundation)", _good_fields,
+         [(p, {k: v for k, v in a.items() if k != "product-version"}) for p, a in CFG], "بلا قيد product-version", "فلا يُسقَط")
+
+
+def load_case(label, xml, needle):
+    with tempfile.TemporaryDirectory() as d:
+        f = os.path.join(d, "c.xml")
+        with open(f, "w", encoding="utf-8") as fh:
+            fh.write(xml)
+        try:
+            CS.load_config(f)
+            got = "لا خطأ"
+        except ValueError as e:
+            got = str(e)
+    report(needle in got, "إعدادُ الأثر يُرفض: " + label, got)
+
+
+_xml = _read(CS.CONFIG)
+load_case("قيدٌ لا نقرأ حقلَه (file-version)", _xml.replace('company-name="Mihrab" product-version', 'file-version="1" company-name="Mihrab" product-version', 1), "قيدٌ لا نقرأ حقلَه")
+load_case("pe-file بلا authenticode-sign", _xml.replace("<authenticode-sign />", "", 1), "authenticode-sign")
+load_case("مُعامِلُ الإصدار غيرُ مطلوب", _xml.replace('required="true"', 'required="false"'), "المُعامِلات")
+load_case("zip داخل zip (المثبِّتان ليسا في الجذر)", _xml.replace("<zip-file>", "<zip-file><zip-file>").replace("</zip-file>", "</zip-file></zip-file>"), "عنصرٌ غيرُ pe-file")
+load_case("مساحةُ أسماءٍ أخرى", _xml.replace("artifact-configuration/v1", "artifact-configuration/v2"), "الجذرُ")
+_bad = CS.problems("1.2.3", "rehearsal", {}, {}, config=CFG[:1])
+report(any("إعدادُ الأثر يسمّي" in g for g in _bad), "check_signed.problems يقيس قيودَ الإعداد في كلّ سياسة، ومنها البروفة", repr(_bad[:3]))
+
+
+def _broken_config():
+    raise ValueError("مُعامِلاتٌ فاسدة")
+
+
+_load, CS.load_config = CS.load_config, _broken_config
+try:
+    _bad = CS.problems("1.2.3", "rehearsal", {}, {})
+finally:
+    CS.load_config = _load
+report(any("لا يُقرأ: مُعامِلاتٌ فاسدة" in g and "artifact-configuration.xml، ثمّ يُلصق" in g for g in _bad),
+       "إعدادٌ لا يُقرأ ⇒ مخالفةٌ تقول سببَه وأين يُصلح", repr(_bad[-1:]))
 
 # ── check_signed.problems ──
 V = "1.143.18500"

@@ -7,7 +7,8 @@
 # لا إعدادَ، فتعلن ذلك وتخرج خضراء، ولا يُبنى شيءٌ ولا يُرسَل شيء. ولا عملَ عند القبول إلّا أن تُضبط:
 #   متغيّرا المستودع  SIGNPATH_ORGANIZATION_ID و SIGNPATH_PROJECT_SLUG
 #   وسرُّه            SIGNPATH_API_TOKEN (رمزُ حسابٍ آليٍّ بدور «المُرسِل» وحدَه)
-#   وفي مشروع SignPath إعدادُ أثرٍ اسمُه `installers` (‏ARTIFACT_CONFIG أدناه): ‏zip في جذره المثبِّتان، وقيودُ بياناتهما.
+#   وفي مشروع SignPath إعدادُ أثرٍ اسمُه `installers` (‏ARTIFACT_CONFIG أدناه): ‏.signpath/artifact-configuration.xml
+#   كما هو [SIGN-09] — ‏zip في جذره المثبِّتان، وقيودُ بياناتهما، ومُعامِلُه `version` يمرّره طلبُ التوقيع.
 #
 # يُوقَّع **المثبِّتُ وحده**: ‏Mihrab.exe وما معه داخلَ بيانات Inno المضغوطة يبقى غيرَ موقَّع (قرارُ المالك:
 # طلبٌ واحدٌ لكلّ إصدار؛ وتوقيعُ ما بالداخل يحتاج طلبًا ثانيًا قبل بناء المثبِّت).
@@ -148,6 +149,9 @@ jobs:
           # باسمه لا الافتراضيّ: الافتراضيُّ يتغيّر من واجهة SignPath بلا أثرٍ في المستودع، والاسمُ الغائبُ يُفشل الطلبَ صريحًا.
           artifact-configuration-slug: ${{ env.ARTIFACT_CONFIG }}
           github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          # مُعامِلُ إعداد الأثر (‏.signpath/artifact-configuration.xml): اسما المثبِّتَين وقيدُ ProductVersion.
+          parameters: |
+            version: ${{ toJSON(env.VERSION) }}
           wait-for-completion: true
           # الموافقةُ يدويّة: ساعةٌ للمعتمِد في SignPath ليراجع الطلبَ ويوافق (وسقفُ الوظيفة ٩٠ دقيقةً فوقها).
           wait-for-completion-timeout-in-seconds: 3600
