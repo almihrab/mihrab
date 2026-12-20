@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """‏`tests/bundle/check_injected.py`: مِجَسّاتُ L2 لنصوص نافذة الوكلاء [BR-09] ولمؤشّر «يعمل…» [NLS-02] ولصفحات
-الدخول الثلاث (قالبُ Microsoft، ونصُّ صفحة GitHub، وهالتُها) [BR-08] تعضّ على حزمٍ وهميّة — سليمةٌ تمرّ، وكلُّ عطبٍ
-يُعرف يحمرّ.
+الدخول الثلاث (قالبُ Microsoft، ونصُّ صفحة GitHub، وهالتُها) [BR-08] ولسمك الحوض ومائه [BR-10] ولمنتقي الأيقونات: تسميتُه
+[BR-11] وأسهمُه [RTL-4] وتباعدُه [RTL-5] تعضّ على حزمٍ وهميّة — سليمةٌ تمرّ، وكلُّ عطبٍ يُعرف يحمرّ.
 
-الأوّلان من langpack.py، ومِجَسّاتُ صفحات الدخول الثلاث من نقطة الدخول [TST-04]؛ ومساراتُ المرقِّعات ومحمِّلاتُها في
-`_auth_pages.py`، تشاركها مرايا المرقِّعات الثلاثة. ومِجَسُّ أصول الوكلاء وصفحة GitHub معًا (‏`_l2_sessions_auth_selftest`)
+الأوّلان من langpack.py، والباقي من نقطة الدخول [TST-04]؛ ومساراتُ مرقِّعات الدخول ومحمِّلاتُها في `_auth_pages.py`،
+تشاركها مرايا المرقِّعات الثلاثة، وألوانُ الحوض في `_aquarium.py`. ومِجَسُّ أصول الوكلاء وصفحة GitHub معًا (‏`_l2_sessions_auth_selftest`)
 باقٍ في نقطة الدخول حتّى تنتقل مرآةُ الوكلاء.
 تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module tests.bundle.check_injected` (ثانيتان)،
 و`--where tests/bundle/check_injected.py` يسردها.
@@ -13,11 +13,12 @@ import json
 import os
 import re
 
+from lint_checks._aquarium import _aquarium_colours, _rgb3
 from lint_checks._auth_pages import (_GITHUB_HALO_EXTRA, _GITHUB_HALO_TARGET, _GITHUB_HALO_VSCODE, _GITHUB_PAGE_TARGET,
                                      _MS_LOOPBACK_TARGET, _github_halo_module, _github_links, _github_page_module,
                                      _ms_loopback_module)
 from lint_checks._nls_bake import _progress_l2, _progress_write_out
-from lint_checks._framework import ROOT, _read, _urls_mod, check
+from lint_checks._framework import B, ROOT, _read, _urls_mod, check
 
 
 @check("مِجَسُّ L2 لنصوص نافذة الوكلاء يعضّ على حزمٍ وهميّة (سليمة · بلا الصوت · نصٌّ خاطئ · مفتاحٌ غائب · نصٌّ لم يُقرَّر · خريطةٌ لا تطابق) [BR-09]",
@@ -331,3 +332,258 @@ def _l2_github_halo_selftest():
     assert len(set(drift.values())) == 1, (
         "تعبيرُ لون VS Code يختلف بين المرقِّع وL0 وL2 — ما يرفضه المرقِّعُ غيرُ ما يقيسه الفحص: "
         + " · ".join(f"{k}: {v[0][:60]}…" for k, v in drift.items()))
+
+
+# ── مِجَسّاتُ L2 للحوض ومنتقي الأيقونات [BR-10 · BR-11 · RTL-4 · RTL-5] (من نقطة الدخول)
+@check("مِجَسُّ L2 لسمك الحوض يعضّ على حزمٍ وهميّة (مرقَّعة · منبعيّة · نوعٌ بلونه · ماءٌ بلونه · قاعدةٌ غائبة · غياب) [BR-10]",
+       subject="tests/bundle/check_injected.py", reads=["assets/branding/manifest.py"])
+def _l2_aquarium_selftest():
+    import contextlib
+    import importlib.util
+    import io
+    import shutil
+    import tempfile
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_aq", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    t, g = B.BRANDING_AQUARIUM_TEAL, B.BRANDING_AQUARIUM_GOLD
+    th, gh = t.lower()[1:], g.lower()[1:]
+    tr, gr = (",".join(map(str, _rgb3(c))) for c in (t, g))
+    # الشكلُ كما يكتبه المصغِّر (قِيس على حزمةٍ مبنيّة): التدرّجُ سداسيٌّ بشفافيّة، والوهجان rgba.
+    js_ok = f'x={{stable:"{t}",insiders:"{g}",exploration:"{t}"}};'
+    css_ok = (f".agents-aquarium-water{{opacity:0;background:linear-gradient(160deg,#{th}0f,#{th}0d 55%,#{gh}0a)}}"
+              ".agents-aquarium-water.visible{opacity:1}"
+              ".agents-aquarium-water:before,.agents-aquarium-water:after{content:\"\";position:absolute}"
+              f".agents-aquarium-water:before{{background:radial-gradient(closest-side,rgba({tr},.1),rgba({tr},.05) 35%,"
+              "transparent 75%)}"
+              f".agents-aquarium-water:after{{background:radial-gradient(closest-side,rgba({gr},.08),rgba({gr},.04) 35%,"
+              "transparent 75%)}"
+              "@media(prefers-reduced-motion:reduce){.agents-aquarium-water:before{animation:none}}")
+    tmp = tempfile.mkdtemp()
+    try:
+        L2.APP = tmp
+
+        def ok(js, css):
+            shutil.rmtree(os.path.join(tmp, "out"), ignore_errors=True)
+            for rel, text in ((L2._AQUARIUM_JS, js), (L2._AQUARIUM_CSS, css)):
+                if text is not None:
+                    p = os.path.join(tmp, *rel.split("/"))
+                    os.makedirs(os.path.dirname(p), exist_ok=True)
+                    with open(p, "w", encoding="utf-8", newline="") as f:
+                        f.write(text)
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    L2._aquarium_shipped()
+                return True
+            except AssertionError:
+                return False
+        js_up = 'x={stable:"#007ACC",insiders:"#24bfa5",exploration:"#E04F00"};'
+        cases = (
+            ("مرقَّعة", True, js_ok, css_ok),
+            ("المنبعُ كلُّه", False, js_up, css_ok.replace(f"#{th}0f", "#24bfa50f")),
+            ("نوعٌ بلون قناته", False, js_ok.replace(f'exploration:"{t}"', 'exploration:"#E04F00"'), css_ok),
+            ("ألوانُ السمك مكرّرة", False, js_ok + js_ok, css_ok),
+            ("الماءُ بأزرق Stable سداسيًّا", False, js_ok, css_ok.replace(f"#{th}0d 55%", "#007acc0d 55%")),
+            ("الوهجُ بأخضر Insiders ‏rgba", False, js_ok, css_ok.replace(f"rgba({tr},.05)", "rgba(36,191,165,.05)")),
+            ("وقفةُ تدرّجٍ رابعة بـhsl", False, js_ok,
+             css_ok.replace(f"#{gh}0a)", f"#{gh}0a,hsl(300 50% 49%/.05))", 1)),
+            ("وقفةُ تدرّجٍ رابعة بسداسيٍّ قصير", False, js_ok, css_ok.replace(f"#{gh}0a)", f"#{gh}0a,#07c)", 1)),
+            ("وهجٌ غائب", False, js_ok, css_ok.replace(".agents-aquarium-water:after{background:radial-gradient",
+                                                        ".agents-aquarium-water:after{background:none;x:radial", 1)),
+            ("لا ورقة", False, js_ok, None),
+            ("لا حزمة", False, None, css_ok),
+        )
+        for label, want, js, css in cases:
+            assert ok(js, css) == want, f"مِجَسُّ L2 لسمك الحوض {'يرفض' if want else 'يقبل'} حالةَ «{label}»"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    # تعبيرُ الألوان مكتوبٌ في L0 وL2 مستقلّين عمدًا؛ فيُقارَنان على نصٍّ واحدٍ بكلّ الصيغ.
+    sample = "#24bfa50f #007ACC rgba(0,122,204,.1) rgb(188 63 188) #1e8a79 rgba( 168 , 122 , 34 , .04)"
+    assert _aquarium_colours(sample) == L2._css_colours(sample), (
+        f"قارئا الألوان يختلفان بين L0 وL2: {_aquarium_colours(sample)} ≠ {L2._css_colours(sample)}")
+
+
+@check("مِجَسُّ L2 لمنتقي الأيقونات يعضّ على حزمٍ وهميّة (مرقَّعة · منبعيّة · موضعٌ خام · قائمةٌ غيرُ ملفوفة · بلا دوالّ · غياب) [BR-11]",
+       subject="tests/bundle/check_injected.py", reads=["assets/branding/manifest.py"])
+def _l2_icon_select_selftest():
+    import contextlib
+    import importlib.util
+    import io
+    import shutil as _sh
+    import tempfile
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_is", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    esc = lambda s: "".join(c if ord(c) < 128 else f"\\u{ord(c):04X}" for c in s)  # noqa: E731
+    q = lambda xs: ",".join(f'"{esc(x)}"' for x in xs)  # noqa: E731
+    # الشكلُ كما يكتبه esbuild مصغِّرًا (قِيس: الملفُّ المرقَّع عبر esbuild ‏--minify --charset=ascii): الدوالُّ قبل الصنف.
+    helpers = (f'const g="{B.BRANDING_ICON_SELECT_ID}",$="{B.BRANDING_ICON_SELECT_LABEL}",'
+               f'_=[{q(B.BRANDING_ICON_SELECT_ALIASES)}],T=new Set([{q(B.BRANDING_ICON_SELECT_HIDDEN)}]);'
+               "function p(c){return c===g?$:c}function b(c){return c.filter(u=>!T.has(u.id))}")
+    box = ("class x{domId=`icon_select_box_id_${++x.InstanceCount}`;create(){return l.value=this.renderIcons("
+           "b(this.options.icons),[],i),h=>{for(const d of b(this.options.icons)){const r=N(h,d.id,(m,E)=>"
+           "this.matchesContiguous(m,E))}}}renderIcons(){r.title=p(d.id),r.role=\"button\";"
+           "this.iconIdElement&&(t?this.iconIdElement.set(p(t.icon.id),t.highlightMatches):0)}"
+           "matchesContiguous(e,t){return null}}")
+    up_box = (box.replace("b(this.options.icons)", "this.options.icons").replace("N(h,d.id,(m,E)=>this.matchesContiguous(m,E))",
+              "this.matchesContiguous(h,d.id)").replace("p(d.id)", "d.id").replace("p(t.icon.id)", "t.icon.id"))
+    ok_js = "var a=1;" + helpers + box
+    tmp = tempfile.mkdtemp()
+    try:
+        L2.APP = tmp
+
+        def ok(js_by_bundle):
+            _sh.rmtree(os.path.join(tmp, "out"), ignore_errors=True)
+            for rel, js in zip(L2._ICON_SELECT_BUNDLES, js_by_bundle):
+                if js is not None:
+                    p = os.path.join(tmp, *rel.split("/"))
+                    os.makedirs(os.path.dirname(p), exist_ok=True)
+                    with open(p, "w", encoding="utf-8", newline="") as f:
+                        f.write(js)
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    L2._icon_select_label_shipped()
+                return True
+            except AssertionError:
+                return False
+        cases = (
+            ("مرقَّعة", True, (ok_js, ok_js)),
+            ("المنبعُ كلُّه", False, (ok_js, "var a=1;" + up_box)),
+            ("التلميحُ خام", False, (ok_js.replace("r.title=p(d.id)", "r.title=d.id"), ok_js)),
+            ("الاسمُ تحت الشبكة خام", False, (ok_js, ok_js.replace("set(p(t.icon.id)", "set(t.icon.id"))),
+            ("تسميةٌ لقارئ الشاشة خام", False, (ok_js.replace('r.role="button"', 'r.role="button",r.ariaLabel=d.id'), ok_js)),
+            ("البحثُ في المعرّف", False, (ok_js.replace("N(h,d.id,(m,E)=>this.matchesContiguous(m,E))",
+                                                       "this.matchesContiguous(h,d.id)"), ok_js)),
+            ("قائمةٌ غيرُ ملفوفة", False, (ok_js.replace("renderIcons(b(this.options.icons)", "renderIcons(this.options.icons"),
+                                           ok_js)),
+            ("الصيغُ المُسقَطة غائبة", False, (ok_js, ok_js.replace("T=new Set(", "T=new Map("))),
+            ("البدائلُ بلا العربيّ", False, (ok_js.replace(q(B.BRANDING_ICON_SELECT_ALIASES),
+                                                          q(B.BRANDING_ICON_SELECT_ALIASES[:1])), ok_js)),
+            ("الصنفُ مكرّر", False, (ok_js + box, ok_js)),
+            ("لا حزمة", False, (ok_js, None)),
+        )
+        for label, want, js in cases:
+            assert ok(js) == want, f"مِجَسُّ L2 لمنتقي الأيقونات {'يرفض' if want else 'يقبل'} حالةَ «{label}»"
+    finally:
+        _sh.rmtree(tmp, ignore_errors=True)
+
+
+@check("مِجَسُّ L2 لأسهم المنتقي يعضّ على حزمٍ وهميّة (مرقَّعة · منبعيّة · سهمان بلا قلب · دالّةٌ بلا اتّجاه · غياب) [RTL-4]",
+       subject="tests/bundle/check_injected.py")
+def _l2_icon_select_rtl_selftest():
+    import contextlib
+    import importlib.util
+    import io
+    import shutil as _sh
+    import tempfile
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_rtl4", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    # الشكلُ كما يكتبه esbuild مصغِّرًا (قِيس: الملفُّ المرقَّع عبر esbuild ‏--minify، والتسجيلُ كما في حزمة 1.143).
+    helper = 'function C(e){return f.getWindow(e.domNode).getComputedStyle(e.domNode).direction==="rtl"}'
+    reg = ('zt.registerCommandAndKeybindingRule({id:"iconSelectBox.focus%s",weight:200,when:D.and(W,D.or(O,N.toNegated())),'
+           'primary:%d,handler:()=>{let s=cP.getFocusedWidget();s&&(C(s)?s.focus%s():s.focus%s())}});')
+    ok_js = helper + (reg % ("Next", 17, "Previous", "Next")) + (reg % ("Previous", 15, "Next", "Previous"))
+    up_reg = ('zt.registerCommandAndKeybindingRule({id:"iconSelectBox.focus%s",weight:200,primary:%d,'
+              'handler:()=>{let s=cP.getFocusedWidget();s&&s.focus%s()}});')
+    up_js = (up_reg % ("Next", 17, "Next")) + (up_reg % ("Previous", 15, "Previous"))
+    tmp = tempfile.mkdtemp()
+    try:
+        L2.APP = tmp
+
+        def ok(js_by_bundle):
+            _sh.rmtree(os.path.join(tmp, "out"), ignore_errors=True)
+            for rel, js in zip(L2._ICON_RTL_BUNDLES, js_by_bundle):
+                if js is not None:
+                    p = os.path.join(tmp, *rel.split("/"))
+                    os.makedirs(os.path.dirname(p), exist_ok=True)
+                    with open(p, "w", encoding="utf-8", newline="") as f:
+                        f.write(js)
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    L2._icon_select_rtl_shipped()
+                return True
+            except AssertionError:
+                return False
+        cases = (
+            ("مرقَّعة", True, (ok_js, ok_js)),
+            ("المنبعُ كلُّه", False, (ok_js, up_js)),
+            ("سميُّ الدالّة بعيدًا ودالّتُنا غائبة", False,
+             (ok_js.replace(helper, "", 1) + ";" * L2._ICON_RTL_BEFORE + helper, ok_js)),
+            ("دالّةُ الاتّجاه تقرأ الاتّجاهَ المضمَّن", False,
+             (ok_js.replace(helper, 'function C(e){return e.domNode.style.direction==="rtl"}', 1), ok_js)),
+            ("‏→ بلا قلب", False, (ok_js.replace("s&&(C(s)?s.focusPrevious():s.focusNext())", "s&&s.focusNext()", 1), ok_js)),
+            ("‏→ مقلوبٌ عكسًا", False, (ok_js.replace("C(s)?s.focusPrevious():s.focusNext()",
+                                                     "C(s)?s.focusNext():s.focusPrevious()", 1), ok_js)),
+            ("دالّةُ الاتّجاه لا تقرأ rtl", False, (ok_js, ok_js.replace('direction==="rtl"', 'direction==="ltr"'))),
+            ("دالّةُ الاتّجاه غائبة", False, (ok_js.replace(helper, ""), ok_js)),
+            ("التسجيلُ مكرّر", False, (ok_js + (reg % ("Next", 17, "Previous", "Next")), ok_js)),
+            ("لا حزمة", False, (ok_js, None)),
+        )
+        for label, want, js in cases:
+            assert ok(js) == want, f"مِجَسُّ L2 لأسهم المنتقي {'يرفض' if want else 'يقبل'} حالةَ «{label}»"
+    finally:
+        _sh.rmtree(tmp, ignore_errors=True)
+
+
+@check("مِجَسُّ L2 لتباعد المنتقي يعضّ على حزمٍ وهميّة (مرقَّعة · منبعيّة · خاصّيّةٌ غائبة · مكرّرة · فيزيائيّةٌ باقية · غياب) [RTL-5]",
+       subject="tests/bundle/check_injected.py")
+def _l2_icon_select_layout_selftest():
+    import contextlib
+    import importlib.util
+    import io
+    import shutil as _sh
+    import tempfile
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_rtl5", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    # الشكلُ كما يكتبه esbuild مصغِّرًا (قِيس: المنبعُ في حزمة 1.143، والمرقَّعُ عبر esbuild ‏--minify).
+    head = ('class Q{constructor(){this.domId=`' + L2._ICON_SELECT_START + '${++R}`}matchesContiguous(e,t){return null}'
+            'layout(e){this.domNode.style.width=`${e.width}px`;let t=e.width-30;if(this.numberOfElementsPerRow===0)'
+            'throw new Error("Insufficient width");let i=t%this.iconContainerWidth,n=Math.floor(i/this.numberOfElementsPerRow);'
+            'for(let{element:a}of this.renderedIcons)')
+    tail = 'this.scrollableElement&&this.scrollableElement.scanDomNode()}getFocus(){return[]}}'
+    up = (head + 'a.style.marginRight=`${n}px`;let r=i%this.numberOfElementsPerRow;this.iconsContainer&&('
+          'this.iconsContainer.style.paddingLeft=`${Math.floor(r/2)}px`,this.iconsContainer.style.paddingRight='
+          '`${Math.ceil(r/2)}px`),' + tail)
+    ok_js = (up.replace("style.marginRight=", "style.marginInlineEnd=").replace("style.paddingLeft=", "style.paddingInlineStart=")
+             .replace("style.paddingRight=", "style.paddingInlineEnd="))
+    tmp = tempfile.mkdtemp()
+    try:
+        L2.APP = tmp
+
+        def ok(js_by_bundle):
+            _sh.rmtree(os.path.join(tmp, "out"), ignore_errors=True)
+            for rel, js in zip(L2._ICON_SELECT_BUNDLES, js_by_bundle):
+                if js is not None:
+                    p = os.path.join(tmp, *rel.split("/"))
+                    os.makedirs(os.path.dirname(p), exist_ok=True)
+                    with open(p, "w", encoding="utf-8", newline="") as f:
+                        f.write(js)
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    L2._icon_select_layout_shipped()
+                return True
+            except AssertionError:
+                return False
+        cases = (
+            ("مرقَّعة", True, (ok_js, ok_js)),
+            ("المنبعُ في نافذة الوكلاء", False, (ok_js, up)),
+            ("الهامشُ فيزيائيّ", False, (ok_js.replace("style.marginInlineEnd=", "style.marginRight=", 1), ok_js)),
+            ("الحشوُ غائب", False, (ok_js.replace("this.iconsContainer.style.paddingInlineEnd=`${Math.ceil(r/2)}px`", "", 1),
+                                   ok_js)),
+            ("الهامشُ مكرّر", False, (ok_js.replace("a.style.marginInlineEnd=", "a.style.marginInlineEnd=a.style.marginInlineEnd=", 1),
+                                     ok_js)),
+            ("منطقيّةٌ وفيزيائيّةٌ معًا", False, (ok_js.replace("a.style.marginInlineEnd=", "a.style.marginLeft=0,a.style.marginInlineEnd=", 1),
+                                                ok_js)),
+            ("الصنفُ مكرّر", False, (ok_js + ok_js, ok_js)),
+            ("لا حزمة", False, (ok_js, None)),
+        )
+        for label, want, js in cases:
+            assert ok(js) == want, f"مِجَسُّ L2 لتباعد المنتقي {'يرفض' if want else 'يقبل'} حالةَ «{label}»"
+    finally:
+        _sh.rmtree(tmp, ignore_errors=True)

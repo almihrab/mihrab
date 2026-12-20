@@ -10,6 +10,56 @@
     "why": "[BR-08] المرقِّعُ يُسقط ‎#24bfa5‎ من تعبيره ولا يلحظ أحد: يرفض ما لا يقيسه L2."
   },
   {
+    "id": "aq-l2-hex-alpha-blind",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "for h in re.findall(r\"#([0-9a-fA-F]{6})(?:[0-9a-fA-F]{2})?(?![0-9a-fA-F])\", text)]\n    out += [tuple(int(x) for x in m) for m in re.findall(r\"rgba?\\(\\s*(\\d+)\\s*[,\\s]\\s*(\\d+)\\s*[,\\s]\\s*(\\d+)\", text)]\n    return out\n\n\n@check(\"هوية",
+    "new": "for h in re.findall(r\"#([0-9a-fA-F]{6})(?![0-9a-fA-F])\", text)]\n    out += [tuple(int(x) for x in m) for m in re.findall(r\"rgba?\\(\\s*(\\d+)\\s*[,\\s]\\s*(\\d+)\\s*[,\\s]\\s*(\\d+)\", text)]\n    return out\n\n\n@check(\"هوية",
+    "expect": "يقبل حالةَ «الماءُ بأزرق Stable سداسيًّا»",
+    "why": "[BR-10] L2 لا يقرأ السداسيَّ بشفافيّة: المصغِّرُ يكتب التدرّجَ هكذا، فيمرّ أزرقُ VS Code في الماء."
+  },
+  {
+    "id": "aq-l2-rule-count",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    assert len(painted) == 3, (",
+    "new": "    assert len(painted) >= 2, (",
+    "expect": "يقبل حالةَ «وهجٌ غائب»",
+    "why": "[BR-10] L2 لا يشترط القواعدَ الثلاث: وهجٌ نُقل من الورقة يغيب عن القياس."
+  },
+  {
+    "id": "aq-l2-species-unchecked",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    assert got == (teal, gold, teal), f\"",
+    "new": "    assert got, f\"",
+    "expect": "يقبل حالةَ «نوعٌ بلون قناته»",
+    "why": "[BR-10] L2 يجد كائنَ الألوان ولا يقارنه: سمكٌ بألوان القنوات يمرّ."
+  },
+  {
+    "id": "aq-l2-unknown-colour-ignored",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    assert not unread, (",
+    "new": "    assert not unread or True, (",
+    "expect": "يقبل حالةَ «وقفةُ تدرّجٍ رابعة بـhsl»",
+    "why": "[BR-10] L2 لا يرى لونًا بصيغةٍ لا يقرؤها: وقفةٌ بـhsl أو سداسيٍّ قصير تُضاف إلى الماء فتمرّ."
+  },
+  {
+    "id": "aq-l2-water-superset",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    assert seen == want, (",
+    "new": "    assert seen >= want, (",
+    "expect": "يقبل حالةَ «الماءُ بأزرق Stable سداسيًّا»",
+    "why": "[BR-10] L2 يشترط وجودَ لونَي الشعار لا انفرادَهما: ماءٌ فيه أزرقُ VS Code معهما يمرّ."
+  },
+  {
     "id": "br09-l2-case-sensitive",
     "file": "tests/bundle/check_injected.py",
     "old": "_VSCODE_NAMED = re.compile(r\"(?i)\\bVS ?Code\\b|Visual Studio Code\")",
@@ -150,6 +200,66 @@
     "why": "[BR-08] L2 لا يقيس اتّجاهَ الصفحة المشحونة: عربيّةٌ من اليسار تمرّ."
   },
   {
+    "id": "is-l2-aria-blind",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "|matchesContiguous\\([\\w$]+,[\\w$]+\\.id\\)|ariaLabel=[\\w$.]+\\.id\\b\"",
+    "new": "|matchesContiguous\\([\\w$]+,[\\w$]+\\.id\\)|ariaLabelX=[\\w$.]+\\.id\\b\"",
+    "expect": "«تسميةٌ لقارئ الشاشة خام»",
+    "why": "[BR-11] L2 لا يرى تسميةَ قارئ الشاشة بالمعرّف خامًا: يُقرأ القوسُ «vscode» صوتًا."
+  },
+  {
+    "id": "is-l2-class-dup",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        assert js.count(_ICON_SELECT_START) == 1, (",
+    "new": "        assert js.count(_ICON_SELECT_START) >= 1, (",
+    "expect": "«الصنفُ مكرّر»",
+    "why": "[BR-11] L2 يقيس نسخةً واحدة من صنفٍ مكرّر: الثانيةُ غيرُ مرقَّعة تُشحن."
+  },
+  {
+    "id": "is-l2-helpers-blind",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "            assert n >= 1, (f\"{what}",
+    "new": "            assert n >= 0, (f\"{what}",
+    "expect": "«الصيغُ المُسقَطة غائبة»",
+    "why": "[BR-11] L2 لا يطلب دوالَّ محراب قبل الصنف: جدولٌ آخرُ يُشحن بلا أن يُرى."
+  },
+  {
+    "id": "is-l2-one-bundle",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "_ICON_SELECT_BUNDLES = (\"out/vs/workbench/workbench.desktop.main.js\", \"out/vs/sessions/sessions.desktop.main.js\")",
+    "new": "_ICON_SELECT_BUNDLES = (\"out/vs/workbench/workbench.desktop.main.js\",)",
+    "expect": "«المنبعُ كلُّه»",
+    "why": "[BR-11] L2 لا يقيس نافذةَ الوكلاء: شريطُ مشاريعها يعرض «vscode»."
+  },
+  {
+    "id": "is-l2-raw-blind",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        raw = _ICON_SELECT_RAW.findall(box)",
+    "new": "        raw = []",
+    "expect": "«التلميحُ خام»",
+    "why": "[BR-11] L2 لا يرى المعرّفَ خامًا في الحزمة: المنتقي غيرُ المرقَّع يُشحن."
+  },
+  {
+    "id": "is-l2-wrap-blind",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        assert loops == 2 and wrapped == loops, (",
+    "new": "        assert loops == 2, (",
+    "expect": "«قائمةٌ غيرُ ملفوفة»",
+    "why": "[BR-11] L2 لا يرى قائمةً غيرَ ملفوفة: صيغُ القوس المكرّرة تُشحن."
+  },
+  {
     "id": "ms-loopback-l2-href-unchecked",
     "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
     "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
@@ -268,5 +378,115 @@
     "why": "[NLS-02] L2 لا يرى «شعار محراب»: ترجمةٌ تنسب علامةَ VS Code إلى محراب تُشحن.",
     "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
     "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected"
+  },
+  {
+    "id": "rtl4-l2-direction-blind",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "\\)\\.direction===\\\"rtl\\\"\\}\",",
+    "new": "\\)\\.direction===\\\"\\w+\\\"\\}\",",
+    "expect": "«دالّةُ الاتّجاه لا تقرأ rtl»",
+    "why": "[RTL-4] L2 لا يقرأ ما تقارنه دالّةُ الاتّجاه: دالّةٌ تقلب في LTR تُشحن."
+  },
+  {
+    "id": "rtl4-l2-dup",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "            assert js.count(needle) == 1, (f\"تسجيلُ",
+    "new": "            assert js.count(needle) >= 1, (f\"تسجيلُ",
+    "expect": "«التسجيلُ مكرّر»",
+    "why": "[RTL-4] L2 يقيس تسجيلًا واحدًا من مكرّر: الثاني غيرُ مرقَّع يُشحن."
+  },
+  {
+    "id": "rtl4-l2-helper-anywhere",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        before = js[max(0, first - _ICON_RTL_BEFORE):first]",
+    "new": "        before = js",
+    "expect": "«سميُّ الدالّة بعيدًا",
+    "why": "[RTL-4] L2 يقبل سميَّ الدالّة في أيّ موضعٍ من الحزمة: دالّتُنا غائبةٌ أو متغيّرةٌ وتمرّ."
+  },
+  {
+    "id": "rtl4-l2-inline-direction",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "\\.getComputedStyle\\([^{}]*\\)\\.direction===",
+    "new": "[^{}]*\\.direction===",
+    "expect": "الاتّجاهَ المضمَّن",
+    "why": "[RTL-4] L2 يقبل دالّةً تقرأ style.direction المضمَّن لا المحسوب: لا يبلغها اتّجاهُ الواجهة."
+  },
+  {
+    "id": "rtl4-l2-one-bundle",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "_ICON_RTL_BUNDLES = _ICON_SELECT_BUNDLES",
+    "new": "_ICON_RTL_BUNDLES = _ICON_SELECT_BUNDLES[:1]",
+    "expect": "«المنبعُ كلُّه»",
+    "why": "[RTL-4] L2 لا يقيس نافذةَ الوكلاء: منتقٍ يصلها الاتّجاهُ لاحقًا يُشحن بأسهمٍ معكوسة."
+  },
+  {
+    "id": "rtl4-l2-order-blind",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "_ICON_RTL_SWAP = r\"([\\w$]+)\\(([\\w$]+)\\)\\?\\2\\.focus{0}\\(\\):\\2\\.focus{1}\\(\\)\"",
+    "new": "_ICON_RTL_SWAP = r\"([\\w$]+)\\(([\\w$]+)\\)\\?\\2\\.focus\\w+\\(\\):\\2\\.focus\\w+\\(\\)\"",
+    "expect": "«‏→ مقلوبٌ عكسًا»",
+    "why": "[RTL-4] L2 لا يرى قلبًا بالعكس: ‏→ للسابق في LTR يُشحن."
+  },
+  {
+    "id": "rtl5-l2-class-dup",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        assert classes == 1, f\"صنفُ منتقي الأيقونات",
+    "new": "        assert classes >= 1, f\"صنفُ منتقي الأيقونات",
+    "expect": "«الصنفُ مكرّر»",
+    "why": "[RTL-5] L2 يقيس أوّلَ صنفٍ من مكرّر: الثاني بتباعدٍ فيزيائيّ يُشحن."
+  },
+  {
+    "id": "rtl5-l2-count",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        assert all(n == 1 for n in counts.values()), (",
+    "new": "        assert all(n >= 1 for n in counts.values()), (",
+    "expect": "«الهامشُ مكرّر»",
+    "why": "[RTL-5] L2 يقبل خاصّيّةً منطقيّةً مكرّرة: التباعدُ يُكتب مرّتين ولا يُرى."
+  },
+  {
+    "id": "rtl5-l2-missing",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        assert all(n == 1 for n in counts.values()), (",
+    "new": "        assert all(n <= 1 for n in counts.values()), (",
+    "expect": "«الحشوُ غائب»",
+    "why": "[RTL-5] L2 يقبل خاصّيّةً منطقيّةً غائبة: حشوٌ واحدٌ يُشحن، فالصفُّ غيرُ متوازن."
+  },
+  {
+    "id": "rtl5-l2-one-bundle",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "def _icon_select_layout_shipped():\n    for rel in _ICON_SELECT_BUNDLES:",
+    "new": "def _icon_select_layout_shipped():\n    for rel in _ICON_SELECT_BUNDLES[:1]:",
+    "expect": "«المنبعُ في نافذة الوكلاء»",
+    "why": "[RTL-5] L2 لا يقيس نافذةَ الوكلاء: منتقي شريط المشاريع يُشحن بتباعدٍ فيزيائيّ."
+  },
+  {
+    "id": "rtl5-l2-physical-blind",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "_ICON_LAYOUT_PHYSICAL = re.compile(r\"\\.style\\.(?:margin|padding)(?:Left|Right)=\")",
+    "new": "_ICON_LAYOUT_PHYSICAL = re.compile(r\"(?!x)x\")",
+    "expect": "«منطقيّةٌ وفيزيائيّةٌ معًا»",
+    "why": "[RTL-5] L2 لا يرى خاصّيّةً فيزيائيّةً بجوار المنطقيّة: هامشٌ مزدوجٌ يُشحن."
   }
 ]

@@ -1,0 +1,62 @@
+[
+  {
+    "id": "rtl5-count-unchecked",
+    "guardFile": "tests/static/lint_checks/build/patch_icon_select_rtl_layout.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_icon_select_rtl_layout",
+    "file": "build/patch_icon_select_rtl_layout.py",
+    "old": "        if n != 1:",
+    "new": "        if n > 1:",
+    "expect": "«الهامشُ بصيغةٍ أخرى»",
+    "why": "[RTL-5] سطرٌ تغيّر في المنبع لا يُفشل المرقِّع: يُرقَّع بعضُ التباعد صامتًا."
+  },
+  {
+    "id": "rtl5-crlf",
+    "guardFile": "tests/static/lint_checks/build/patch_icon_select_rtl_layout.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_icon_select_rtl_layout",
+    "file": "build/patch_icon_select_rtl_layout.py",
+    "old": "    nl = \"\\r\\n\" if \"\\r\\n\" in text else \"\\n\"",
+    "new": "    nl = \"\\n\"",
+    "expect": "يكتب ‏LF في ملفٍّ بـCRLF",
+    "why": "[RTL-5] المرقِّعُ يبحث بـLF في ملفٍّ بـCRLF [CRLF-01]: لا يُرقَّع شيء."
+  },
+  {
+    "id": "rtl5-margin-physical",
+    "guardFile": "tests/static/lint_checks/build/patch_icon_select_rtl_layout.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_icon_select_rtl_layout",
+    "file": "build/patch_icon_select_rtl_layout.py",
+    "old": "     \"\\t\\t\\telement.style.marginInlineEnd = `${iconElementMargin}px`;\"),",
+    "new": "     \"\\t\\t\\telement.style.marginRight = `${iconElementMargin}px`;\"),",
+    "expect": "خاصّيّةٌ فيزيائيّة باقية",
+    "why": "[RTL-5] المرقِّعُ يُبقي الهامشَ فيزيائيًّا: يقع قبل الرمز في RTL."
+  },
+  {
+    "id": "rtl5-step-missing",
+    "guardFile": "tests/static/lint_checks/build/patch_icon_select_rtl_layout.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_icon_select_rtl_layout",
+    "file": "patches/manifest.py",
+    "old": "    (\"patcher\", \"build/patch_icon_select_rtl_layout.py\", \"src/vs/base/browser/ui/icons/iconSelectBox.ts\"),\n",
+    "new": "",
+    "expect": "لا خطوةَ",
+    "why": "[RTL-5] المرقِّعُ خارج خطّة الترقيع: الصفُّ مزاحٌ عن حافّته الأولى في البناء."
+  },
+  {
+    "id": "tst04-rtl5-l2-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_icon_select_rtl_layout.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_icon_select_rtl_layout",
+    "file": "tests/bundle/check_injected.py",
+    "old": "def _icon_select_layout_shipped():\n",
+    "new": "def _icon_select_layout_shipped_off():\n",
+    "expect": "لا شاهدَ L2 لتباعد المنتقي",
+    "why": "[RTL-5] مِجَسُّ L2 لتباعد المنتقي يسقط من check_injected.py، فلا يقيس أحدٌ الحزمةَ المبنيّة بعد الترقيع."
+  },
+  {
+    "id": "rtl5-physical-blind",
+    "guardFile": "tests/static/lint_checks/build/patch_icon_select_rtl_layout.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_icon_select_rtl_layout",
+    "file": "tests/static/lint_checks/build/patch_icon_select_rtl_layout.py",
+    "old": "_ICON_LAYOUT_PHYSICAL = re.compile(r\"\\.style\\.(?:margin|padding)(?:Left|Right)\\s*=\")",
+    "new": "_ICON_LAYOUT_PHYSICAL = re.compile(r\"(?!x)x\")",
+    "expect": "لا خاصّيّةَ فيزيائيّةً في اللقطة",
+    "why": "[RTL-5] L0 لا يرى خاصّيّةً فيزيائيّةً باقية في الملفّ المرقَّع."
+  }
+]
