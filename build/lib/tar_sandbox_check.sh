@@ -1,0 +1,93 @@
+# ‏[TAR-01] قبل تشغيل محراب من أرشيف tar: هل يُفتح هنا بحاجزه؟ يُدرَج في نسخة الأرشيف من bin/mihrab وحدَها
+# بعد سطر `ELECTRON=` (‏`stage_linux_tar` في build/package_assets.sh)، فحزمتا deb وrpm بلا هذا. والملفُّ التنفيذيّ
+# ‏`mihrab` في أعلى المجلّد لا يمرّ به: يُفتح منه مباشرةً فيطبع كروميوم رسالتَه هو (‏SUID sandbox helper).
+#
+# كروميوم يعزل المُصيِّرَ بمساحات أسماء المستخدم، فإن منعتها النواةُ لجأ إلى `chrome-sandbox`، ولا يقبله إلّا ملكًا
+# لـroot ببتّ setuid. وما يُفكّ بحساب المستخدم لا يكون كذلك، فيخرج محرابٌ: و`cli.js` يفصله عن الطرفيّة
+# بلا مخرَج، فلا يرى المستخدمُ شيئًا. فهنا وحدَه يُقال له لماذا وما يفعل.
+#
+# يقف ويخرج بـ1 حين تمنع النواةُ ولا يصلح المساعد (ولمنع AppArmor شرطٌ ثالث)، وإلّا مضى كما كان:
+#   - النواةُ تمنع: ‏apparmor_restrict_unprivileged_userns=1 (أوبنتو 24.04)، أو unprivileged_userns_clone=0،
+#     أو max_user_namespaces=0. والملفُّ الغائب لا يمنع.
+#   - و`chrome-sandbox` لا يصلح: اختبارُ كروميوم (مالكُه root، وفيه بتُّ setuid، وينفّذه الآخرون)، وفوقه ألّا
+#     يكون على نظام ملفّاتٍ بـnosuid (النواةُ تُسقط البتَّ هناك). وبلا `findmnt` لا يُسأل عن nosuid.
+#   - ولمنع AppArmor وحدَه: لا ملفَّ AppArmor على محراب (ملفٌّ يحمله يسمح بالمساحات). يُسأل محرابٌ نفسُه عن ملفّه، فهو ما
+#     ينفّذه النظامُ بملفّه لا هذه الصَّدَفة: ‏«unconfined» بلا ملفّ ⇐ يقف. وجوابٌ فارغ (‏AppArmor مطفأٌ فلا
+#     يمنع شيئًا، أو لم يُقرأ) ⇐ يمضي: الشكُّ لا يحبس أحدًا.
+# ولا يقف حيث لا يبدأ كروميوم أو لا حاجزَ أصلًا (كما في upstream ‏mainImpl.ts وcli.ts):
+#   - ‏‎--no-sandbox‎ و‎--disable-chromium-sandbox‎، و‎"disable-chromium-sandbox": true‎ في argv.json.
+#   - أوامرُ يقضيها cli.js بـnode وحده: ‏‎--help --version‎ وإدارةُ الامتدادات و‎tunnel serve-web agent‎ وغيرُها
+#     كما في cli.ts (القائمةُ أدناه). وما يفتح نافذةً (ملفٌّ، ‎chat‎، ‎--status‎، ‎--new-window‎…) يُفحص.
+#   - و‎MIHRAB_SKIP_SANDBOX_CHECK‎ غيرَ فارغ: مخرجٌ لمن أخطأ الفحصُ في حقّه.
+# صَدَفةُ POSIX (‏dash): ‏bin/mihrab يبدأ بـ`#!/usr/bin/env sh`. والقراءةُ بـ`read` لا `cat`: بلا عمليّة، وملفٌّ غائب
+# بلا رسالة.
+_mihrab_is() { _mihrab_v=; { read -r _mihrab_v < "$1"; } 2>/dev/null; [ "$_mihrab_v" = "$2" ]; }
+_mihrab_check=
+[ -z "${MIHRAB_SKIP_SANDBOX_CHECK-}" ] && _mihrab_check=1
+case "${1-}" in tunnel | serve-web | agent) _mihrab_check= ;; esac
+for _mihrab_arg in "$@"; do
+	case "$_mihrab_arg" in
+		--no-sandbox | --disable-chromium-sandbox | -h | --help | -v | --version | --list-extensions \
+			| --install-extension | --install-extension=* | --uninstall-extension | --uninstall-extension=* \
+			| --update-extensions | --locate-extension | --locate-extension=* | --locate-shell-integration-path \
+			| --locate-shell-integration-path=* | --install-source | --install-source=* | --add-mcp | --add-mcp=* \
+			| --telemetry) _mihrab_check= ;;
+	esac
+done
+# ‏argv.json كما يجده upstream (‏bootstrap-node.ts): في ‎$VSCODE_PORTABLE‎ إن وُجد، وإلّا في مجلّد البيانات المحمول
+# (‏`data/`) إن وُجد، وإلّا في ‎~/.mihrab‎ (‏dataFolderName). سطرًا سطرًا، والمعلَّقُ بـ`//` لا يُعدّ. وما لا يفهمه
+# هذا (قيمةٌ في السطر التالي، تعليقُ ‎/* */‎) نادرٌ، وله ‎MIHRAB_SKIP_SANDBOX_CHECK‎.
+_mihrab_argv="${HOME-}/.mihrab/argv.json"
+[ -d "$VSCODE_PATH/data" ] && _mihrab_argv="$VSCODE_PATH/data/argv.json"
+[ -n "${VSCODE_PORTABLE-}" ] && [ -e "$VSCODE_PORTABLE" ] && _mihrab_argv="$VSCODE_PORTABLE/argv.json"
+if [ -n "$_mihrab_check" ] && [ -r "$_mihrab_argv" ]; then
+	while IFS= read -r _mihrab_line || [ -n "$_mihrab_line" ]; do
+		case "$_mihrab_line" in
+			*//*'"disable-chromium-sandbox"'*) ;;
+			*'"disable-chromium-sandbox"'*:*true*) _mihrab_check= ;;
+		esac
+	done < "$_mihrab_argv"
+fi
+_mihrab_why=
+if [ -n "$_mihrab_check" ]; then
+	_mihrab_is /proc/sys/kernel/unprivileged_userns_clone 0 && _mihrab_why=kernel
+	_mihrab_is /proc/sys/user/max_user_namespaces 0 && _mihrab_why=kernel
+	[ -z "$_mihrab_why" ] && _mihrab_is /proc/sys/kernel/apparmor_restrict_unprivileged_userns 1 && _mihrab_why=apparmor
+fi
+if [ -n "$_mihrab_why" ]; then
+	_mihrab_helper="$VSCODE_PATH/chrome-sandbox"
+	_mihrab_ok=
+	# ‏`%u %a`: ‏«0 4755». بتُّ setuid في الخانة الأولى (4–7)، وتنفيذُ الآخرين في الأخيرة (فرديّة). وبلا setuid
+	# ثلاثةُ أرقامٍ لا أربعة.
+	case "$(stat -L -c '%u %a' "$_mihrab_helper" 2>/dev/null)" in
+		"0 "[4567]??[1357]) [ -x "$_mihrab_helper" ] && _mihrab_ok=1 ;;
+	esac
+	if [ -n "$_mihrab_ok" ] && command -v findmnt >/dev/null 2>&1; then
+		case ",$(findmnt -n -o OPTIONS -T "$_mihrab_helper" 2>/dev/null)," in *,nosuid,*) _mihrab_ok= ;; esac
+	fi
+	if [ -z "$_mihrab_ok" ] && [ "$_mihrab_why" = apparmor ]; then
+		# ‏«unconfined» بلا ملفّ، و«اسم (unconfined)» أو «اسم (enforce)» بملفّ يحمله محراب. ومع تكديس LSM
+		# ‏‎/proc/self/attr/apparmor/current‎ هو ملفُّ AppArmor وحدَه، وإلّا ‎/proc/self/attr/current‎.
+		case "$(ELECTRON_RUN_AS_NODE=1 "$ELECTRON" -e 'const f=require("fs");for(const p of["/proc/self/attr/apparmor/current","/proc/self/attr/current"]){try{process.stdout.write(f.readFileSync(p,"utf8"));break}catch(e){}}' 2>/dev/null)" in
+			unconfined*) ;;
+			*) _mihrab_ok=1 ;;
+		esac
+	fi
+	if [ -z "$_mihrab_ok" ]; then
+		# بالعربيّة سطرين ثمّ بالإنجليزيّة سطرين، والرابطُ وحدَه آخرًا: طرفيّةٌ بلا اتّجاه تُفسد السطرَ المختلط.
+		if [ "$_mihrab_why" = apparmor ]; then
+			echo "لا يُفتح محرابٌ من مجلّدٍ فككتَه بحسابك، والأرشيفُ سليم: أوبنتو 24.04 يمنع وسيلةَ الحماية التي يعتمد عليها، وبديلُها chrome-sandbox لا يعمل إلّا إذا ملكه المدير (root)." >&2
+		else
+			echo "لا يُفتح محرابٌ من مجلّدٍ فككتَه بحسابك، والأرشيفُ سليم: نظامُك يمنع وسيلةَ الحماية التي يعتمد عليها، وبديلُها chrome-sandbox لا يعمل إلّا إذا ملكه المدير (root)." >&2
+		fi
+		echo "فُكَّ الأرشيفَ في /opt بصلاحيّة المدير بالأمر في صفحة التنزيل (نقلُ هذا المجلّد لا يكفي)، أو ثبّت حزمةَ deb أو rpm. والرابطُ في آخر الرسالة." >&2
+		if [ "$_mihrab_why" = apparmor ]; then
+			echo "Mihrab cannot start from a folder you extracted yourself (the archive is fine): Ubuntu 24.04 blocks the sandbox it relies on, and its fallback, chrome-sandbox, works only when owned by root with the setuid bit." >&2
+		else
+			echo "Mihrab cannot start from a folder you extracted yourself (the archive is fine): this system blocks the sandbox it relies on, and its fallback, chrome-sandbox, works only when owned by root with the setuid bit." >&2
+		fi
+		echo "Extract the archive into /opt as root with the command on the download page (moving this folder is not enough), or install the deb or rpm:" >&2
+		echo "@@download_page@@#first-run-linux" >&2
+		exit 1
+	fi
+fi

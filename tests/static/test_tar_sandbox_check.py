@@ -1,0 +1,305 @@
+# -*- coding: utf-8 -*-
+"""[TAR-01] فحصُ الحاجز في `bin/mihrab` من أرشيف لينكس (‏build/lib/tar_sandbox_check.sh): متى يقف ومتى يمضي.
+
+لماذا: من فكّ الأرشيفَ بحسابه على أوبنتو 24.04 لا يُفتح له محراب، و`cli.js` يفصله عن الطرفيّة بلا مخرَج فلا يرى
+شيئًا. فالفحصُ يقول له لماذا وأين الأمر. وخطؤه في الاتّجاهين مؤذٍ: يقف حيث يُفتح محرابٌ (‏/opt، نواةٌ لا تمنع، ملفُّ
+AppArmor) فيحبس من لا علّةَ عنده، أو يمضي حيث لا يُفتح فيعود الصمت. ولا يُقاس على نظامٍ يمنع فعلًا إلّا في الرحلة،
+فهنا يُشغَّل الفحصُ المُصيَّرُ نفسُه بـsh (‏dash على لينكس، كما يشغّل `#!/usr/bin/env sh` على أوبنتو)، وملفّاتُ
+‏‎/proc/sys‎ والبيتُ في مجلّدٍ مؤقّت، و`stat` و`findmnt` ومحرابٌ مزيَّفةٌ وحدَها في PATH، وتشكو إلى stderr كالحقيقيّة
+حين تفشل (فما لا يُسكته الفحصُ يظهر):
+
+  ‏(١) الشروط: كلُّ صفٍّ في الجدول حالةٌ واحدة، ويُقاس الخروجُ ونصُّ الرسالة ونوعُها (AppArmor أو النواة) والرابط،
+      وأنّ المُمضى بلا كلمةٍ في stderr. ومنها الوسائطُ وargv.json التي تطفئ الحاجزَ أو لا تبدأ كروميوم.
+  ‏(٢) ما يُسأل: ‏`stat` عن `chrome-sandbox` في مجلّد محراب، ومحرابٌ بـ‎ELECTRON_RUN_AS_NODE=1‎ عن ملفّه، ولا يُسأل
+      محرابٌ حيث لا يلزم.
+  ‏(٣) الأدواتُ الحقيقيّة: صيغةُ `stat` و`findmnt` على لينكس، وشيفرةُ سؤال محراب بـnode تقرأ ما يقرؤه Python
+      (وحيث AppArmor يعمل فالجوابُ غيرُ فارغ). ومعها ما يربط الفحصَ بغيره: ‏dataFolderName في product.json،
+      وصفُّ `first-run-linux` في الصفحة.
+
+    python tests/static/test_tar_sandbox_check.py
+"""
+import json
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+for _s in (sys.stdout, sys.stderr):
+    _s.reconfigure(encoding="utf-8")
+
+ROOT = next((str(p) for p in pathlib.Path(os.path.abspath(__file__)).parents if (p / "upstream.json").is_file()), None) or sys.exit(f"upstream.json غير موجود فوق {__file__}")  # جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
+sys.path.insert(0, os.path.join(ROOT, "build", "lib"))
+import urls  # noqa: E402
+
+SRC = urls.render(open(os.path.join(ROOT, "build", "lib", "tar_sandbox_check.sh"), encoding="utf-8").read())
+LINK = urls.get("download_page") + "#first-run-linux"
+
+ran = bad = 0
+
+
+def report(ok, label, detail=""):
+    global ran, bad
+    ran += 1
+    if not ok:
+        bad += 1
+    print(("  ✅ " if ok else "  ❌ ") + label + ("" if ok or not detail else " — " + str(detail)))
+
+
+def _sh():
+    """dash على لينكس (‏sh أوبنتو)، وsh من Git على ويندوز لا WSL."""
+    if os.name != "nt":
+        return shutil.which("dash") or shutil.which("sh")
+    git = shutil.which("git")
+    for base in (pathlib.Path(git).parents if git else []):
+        for rel in (("usr", "bin", "sh.exe"), ("bin", "sh.exe")):
+            if base.joinpath(*rel).is_file():
+                return str(base.joinpath(*rel))
+    return None
+
+
+SH = _sh()
+if not SH:
+    report(False, "sh حاضر (dash على لينكس، وsh من Git على ويندوز)")
+    print(f"\n{ran - bad}/{ran}")
+    sys.exit(1)
+print("sh:", SH)
+
+tmp = tempfile.mkdtemp(prefix="tar01-check-")
+T = pathlib.Path(tmp).as_posix()
+FAKE = os.path.join(tmp, "fake")
+FAKE_NO_MNT = os.path.join(tmp, "fake-no-findmnt")
+APP = os.path.join(tmp, "app")
+LOG = T + "/calls.log"
+
+
+def put(path, text, mode=0o755):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as h:
+        h.write(text)
+    os.chmod(path, mode)
+
+
+# ‏أدواتٌ بالأوامر المضمَّنة في sh وحدَها: ‏PATH لا يحمل غيرها، فما يطلبه الفحصُ ولم يُزيَّف يفشل هنا لا يمرّ.
+# وتشكو إلى stderr حين تفشل كالحقيقيّة: ‏`2>/dev/null` ساقطٌ يُرى في الحالات التي تمضي.
+STAT = ('#!/bin/sh\necho "stat $*" >> "%s"\n'
+        '[ -n "$FAKE_STAT" ] || { echo "stat: cannot statx: No such file or directory" >&2; exit 1; }\n'
+        'printf \'%%s\\n\' "$FAKE_STAT"\n' % LOG)
+MNT = '#!/bin/sh\necho "findmnt $*" >> "%s"\nprintf \'%%s\\n\' "$FAKE_MNT"\n' % LOG
+ELECTRON = ('#!/bin/sh\necho "electron ELECTRON_RUN_AS_NODE=$ELECTRON_RUN_AS_NODE $1" >> "%s"\n'
+            '[ -z "$FAKE_AA_ERR" ] || echo "$FAKE_AA_ERR" >&2\nprintf \'%%s\' "$FAKE_AA"\n' % LOG)
+HOME = os.path.join(tmp, "home")
+for d in (FAKE, FAKE_NO_MNT):
+    put(os.path.join(d, "stat"), STAT)
+put(os.path.join(FAKE, "findmnt"), MNT)
+put(os.path.join(APP, "mihrab"), ELECTRON)
+put(os.path.join(APP, "bin", "mihrab"), "")
+
+# ‏الفحصُ كما يُدرَج: بعد `VSCODE_PATH` و`ELECTRON` من code.sh، وملفّاتُ ‎/proc/sys‎ تحت المجلّد المؤقّت.
+report(SRC.count("/proc/sys/") == 3 and "@@" not in SRC, "الفحصُ مُصيَّرٌ ويقرأ ثلاثةَ ملفّاتٍ من ‎/proc/sys‎", SRC.count("/proc/sys/"))
+SCRIPT = ('VSCODE_PATH="%s/app/bin/.."\nELECTRON="$VSCODE_PATH/mihrab"\n' % T
+          + SRC.replace("/proc/sys/", T + "/proc/sys/") + "echo REACHED\n")
+SYS = {"restrict": "kernel/apparmor_restrict_unprivileged_userns", "clone": "kernel/unprivileged_userns_clone",
+       "maxns": "user/max_user_namespaces"}
+
+
+def run(sysvals=None, stat_out="", mnt="rw,relatime", aa="unconfined", args=(), helper=True, findmnt=True, skip=None,
+        aa_err="", argv=None, portable=None, portable_env=None):
+    shutil.rmtree(os.path.join(tmp, "proc"), ignore_errors=True)
+    shutil.rmtree(HOME, ignore_errors=True)
+    shutil.rmtree(os.path.join(APP, "data"), ignore_errors=True)
+    os.makedirs(HOME)
+    if argv is not None:
+        put(os.path.join(HOME, ".mihrab", "argv.json"), argv, 0o644)
+    shutil.rmtree(os.path.join(tmp, "vp"), ignore_errors=True)
+    if portable_env is not None:
+        os.makedirs(os.path.join(tmp, "vp"))
+        if portable_env:
+            put(os.path.join(tmp, "vp", "argv.json"), portable_env, 0o644)
+    if portable is not None:
+        os.makedirs(os.path.join(APP, "data"))
+        if portable:
+            put(os.path.join(APP, "data", "argv.json"), portable, 0o644)
+    for k, v in (sysvals or {}).items():
+        put(os.path.join(tmp, "proc", "sys", *SYS[k].split("/")), v + "\n", 0o644)
+    helper_path = os.path.join(APP, "chrome-sandbox")
+    if helper:
+        put(helper_path, "#!/bin/sh\n")
+    elif os.path.exists(helper_path):
+        os.remove(helper_path)
+    if os.path.exists(LOG):
+        os.remove(LOG)
+    env = {"PATH": pathlib.Path(FAKE if findmnt else FAKE_NO_MNT).as_posix() if os.name != "nt"
+           else (FAKE if findmnt else FAKE_NO_MNT),
+           "FAKE_STAT": stat_out, "FAKE_MNT": mnt, "FAKE_AA": aa, "FAKE_AA_ERR": aa_err,
+           "HOME": pathlib.Path(HOME).as_posix()}
+    if portable_env is not None:
+        env["VSCODE_PORTABLE"] = T + "/vp"
+    if os.name == "nt":
+        env["SYSTEMROOT"] = os.environ.get("SYSTEMROOT", "")
+    if skip is not None:
+        env["MIHRAB_SKIP_SANDBOX_CHECK"] = skip
+    r = subprocess.run([SH, "-c", SCRIPT, "mihrab", *args], env=env, capture_output=True, text=True,
+                       encoding="utf-8", errors="replace", timeout=60)
+    log = open(LOG, encoding="utf-8").read().splitlines() if os.path.exists(LOG) else []
+    return r, log
+
+
+def outcome(r):
+    if r.returncode == 0 and r.stdout.strip() == "REACHED" and not r.stderr:
+        return "run"
+    lines = r.stderr.strip().splitlines()
+    # بالعربيّة السببُ ثمّ العلاج، ثمّ بالإنجليزيّة كذلك، والرابطُ وحدَه آخرًا.
+    if r.returncode != 1 or r.stdout or len(lines) != 5 or lines[-1] != LINK:
+        return "?"
+    fix_ar, fix_en = lines[1], lines[3]
+    if not all(w in fix_ar for w in ("/opt", "deb", "rpm", "نقلُ هذا المجلّد لا يكفي")) \
+            or not all(w in fix_en for w in ("/opt", "deb", "rpm", "moving this folder is not enough")):
+        return "?"
+    if not ("الأرشيفُ سليم" in lines[0] and "the archive is fine" in lines[2]):
+        return "?"
+    if "أوبنتو 24.04" in lines[0] and "Ubuntu 24.04" in lines[2]:
+        return "apparmor"
+    if "نظامُك يمنع" in lines[0] and "this system blocks" in lines[2]:
+        return "kernel"
+    return "?"
+
+
+print("── (١) الشروط")
+AA = {"restrict": "1"}
+GOOD = "0 4755"
+CASES = [
+    ("لا ملفَّ في ‎/proc/sys‎ (نواةٌ قديمة)", {}, {}, "run"),
+    ("‏apparmor_restrict=0", {"restrict": "0"}, {}, "run"),
+    ("‏apparmor_restrict=1 ومساعدٌ بحسابك 755", AA, {"stat_out": "1000 755"}, "apparmor"),
+    ("‏apparmor_restrict=1 ومساعدٌ root:4755 (‏/opt)", AA, {"stat_out": GOOD}, "run"),
+    ("‏ومساعدٌ root:4755 على nosuid", AA, {"stat_out": GOOD, "mnt": "rw,nosuid,nodev,relatime"}, "apparmor"),
+    ("‏ومساعدٌ root:4755 على nosuid وحدَه", AA, {"stat_out": GOOD, "mnt": "nosuid"}, "apparmor"),
+    ("‏ومساعدٌ root:4755 ولا findmnt", AA, {"stat_out": GOOD, "findmnt": False}, "run"),
+    ("‏ومساعدٌ root:755 (بلا setuid: ‏tar بحسابك يُسقطه)", AA, {"stat_out": "0 755"}, "apparmor"),
+    ("‏ومساعدٌ root:4754 (لا ينفّذه غيرُ المالك والمجموعة)", AA, {"stat_out": "0 4754"}, "apparmor"),
+    ("‏ومساعدٌ root:4750", AA, {"stat_out": "0 4750"}, "apparmor"),
+    ("‏ومساعدٌ 1000:4755", AA, {"stat_out": "1000 4755"}, "apparmor"),
+    ("‏ومساعدٌ 10:4755 (رقمٌ يبدأ بغير 0)", AA, {"stat_out": "10 4755"}, "apparmor"),
+    ("‏ومساعدٌ root:6755", AA, {"stat_out": "0 6755"}, "run"),
+    ("‏ومساعدٌ root:4711", AA, {"stat_out": "0 4711"}, "run"),
+    ("‏ومساعدٌ root:5755 (‏setuid ولزوق)", AA, {"stat_out": "0 5755"}, "run"),
+    ("‏ومساعدٌ root:2755 (‏setgid وحدَه)", AA, {"stat_out": "0 2755"}, "apparmor"),
+    ("‏ومساعدٌ root:1755 (لزوقٌ وحدَه)", AA, {"stat_out": "0 1755"}, "apparmor"),
+    ("‏ومساعدٌ root:3755", AA, {"stat_out": "0 3755"}, "apparmor"),
+    ("‏ومساعدٌ root:4756 (يقرؤه الآخرون ويكتبونه ولا ينفّذونه)", AA, {"stat_out": "0 4756"}, "apparmor"),
+    ("‏ومساعدٌ غائب (‏stat يفشل)", AA, {"helper": False}, "apparmor"),
+    ("‏و`stat` يقول root:4755 والمساعدُ غائب (‏‎-x‎)", AA, {"stat_out": GOOD, "helper": False}, "apparmor"),
+    ("‏ومساعدٌ بحسابك وملفُّ AppArmor على محراب «mihrab (unconfined)»", AA, {"stat_out": "1000 755", "aa": "mihrab (unconfined)"}, "run"),
+    ("‏ومساعدٌ بحسابك وملفُّ AppArmor على محراب «mihrab (enforce)»", AA, {"stat_out": "1000 755", "aa": "mihrab (enforce)"}, "run"),
+    ("‏ومساعدٌ بحسابك ومحرابٌ «unconfined» (بلا ملفّ)", AA, {"stat_out": "1000 755", "aa": "unconfined"}, "apparmor"),
+    ("‏ومساعدٌ بحسابك ومحرابٌ «unconfined\\n»", AA, {"stat_out": "1000 755", "aa": "unconfined\n"}, "apparmor"),
+    ("‏ومساعدٌ بحسابك ومحرابٌ يشكو إلى stderr", AA, {"stat_out": "1000 755", "aa": "unconfined", "aa_err": "warning: x"}, "apparmor"),
+    ("‏ومساعدٌ بحسابك وجوابُ محراب فارغ (‏AppArmor مطفأ: الشكُّ لا يحبس)", AA, {"stat_out": "1000 755", "aa": ""}, "run"),
+    ("‏unprivileged_userns_clone=0 ومساعدٌ بحسابك", {"clone": "0"}, {"stat_out": "1000 755"}, "kernel"),
+    ("‏unprivileged_userns_clone=0 وملفُّ AppArmor لا ينفع", {"clone": "0"}, {"stat_out": "1000 755", "aa": "mihrab (enforce)"}, "kernel"),
+    ("‏unprivileged_userns_clone=0 ومساعدٌ root:4755", {"clone": "0"}, {"stat_out": GOOD}, "run"),
+    ("‏unprivileged_userns_clone=1", {"clone": "1"}, {"stat_out": "1000 755"}, "run"),
+    ("‏max_user_namespaces=0", {"maxns": "0"}, {"stat_out": "1000 755"}, "kernel"),
+    ("‏max_user_namespaces=0 مع apparmor_restrict=1: النواةُ أوّلًا", {"maxns": "0", "restrict": "1"},
+     {"stat_out": "1000 755", "aa": "mihrab (enforce)"}, "kernel"),
+    ("‏max_user_namespaces=15000", {"maxns": "15000"}, {"stat_out": "1000 755"}, "run"),
+    ("‏‎--no-sandbox‎ (أطفأ الحاجزَ بنفسه)", AA, {"stat_out": "1000 755", "args": ("--no-sandbox",)}, "run"),
+    ("‏‎--no-sandbox‎ بعد وسيطٍ آخر", AA, {"stat_out": "1000 755", "args": ("ملفّ.txt", "--no-sandbox")}, "run"),
+    ("‏‎--no-sandboxx‎ ليس ‎--no-sandbox‎", AA, {"stat_out": "1000 755", "args": ("--no-sandboxx",)}, "apparmor"),
+    ("‏MIHRAB_SKIP_SANDBOX_CHECK=1", AA, {"stat_out": "1000 755", "skip": "1"}, "run"),
+    ("‏MIHRAB_SKIP_SANDBOX_CHECK فارغٌ لا يتخطّى", AA, {"stat_out": "1000 755", "skip": ""}, "apparmor"),
+    ("‏‎--disable-chromium-sandbox‎", AA, {"stat_out": "1000 755", "args": ("--disable-chromium-sandbox",)}, "run"),
+    *[(f"‏‎{' '.join(a)}‎ (‏cli.js بـnode وحده)", AA, {"stat_out": "1000 755", "args": a}, "run") for a in (
+        ("--version",), ("-v",), ("--help",), ("-h",), ("--list-extensions",), ("--install-extension", "x.y"),
+        ("--install-extension=x.y",), ("--uninstall-extension", "x.y"), ("--update-extensions",),
+        ("--locate-extension", "x.y"), ("--locate-shell-integration-path", "bash"), ("--add-mcp", "{}"),
+        ("--install-source", "x"), ("--telemetry",), ("tunnel",), ("serve-web",), ("agent",))],
+    # وما يفتح نافذةً يُفحص: قائمةُ التخطّي لا تكبر بصمت.
+    *[(f"‏‎{' '.join(a)}‎ يفتح نافذةً فيُفحص", AA, {"stat_out": "1000 755", "args": a}, "apparmor") for a in (
+        ("x.txt",), (".",), ("chat",), ("--status",), ("-n",), ("--new-window",), ("--goto", "f:1"),
+        ("--disable-extensions",), ("--user-data-dir", "/tmp/u"))],
+    ("‏‎a tunnel‎: ‏tunnel ليس الأمر", AA, {"stat_out": "1000 755", "args": ("a", "tunnel")}, "apparmor"),
+    ("‏‎--versions‎ ليس ‎--version‎", AA, {"stat_out": "1000 755", "args": ("--versions",)}, "apparmor"),
+    ("‏argv.json فيه ‎\"disable-chromium-sandbox\": true‎", AA,
+     {"stat_out": "1000 755", "argv": '{\n\t"locale": "ar",\n\t"disable-chromium-sandbox": true\n}\n'}, "run"),
+    ("‏argv.json فيه المفتاحُ بلا سطرٍ أخير", AA, {"stat_out": "1000 755", "argv": '{ "disable-chromium-sandbox": true }'}, "run"),
+    ("‏argv.json فيه المفتاحُ معلَّقًا", AA,
+     {"stat_out": "1000 755", "argv": '{\n\t// "disable-chromium-sandbox": true\n}\n'}, "apparmor"),
+    ("‏argv.json فيه المفتاحُ false", AA, {"stat_out": "1000 755", "argv": '{\n\t"disable-chromium-sandbox": false\n}\n'}, "apparmor"),
+    ("‏argv.json في ‎data/‎ المحمول", AA,
+     {"stat_out": "1000 755", "portable": '{\n\t"disable-chromium-sandbox": true\n}\n'}, "run"),
+    ("‏argv.json في ‎$VSCODE_PORTABLE‎", AA,
+     {"stat_out": "1000 755", "portable_env": '{\n\t"disable-chromium-sandbox": true\n}\n'}, "run"),
+    ("‏‎$VSCODE_PORTABLE‎ بلا argv.json: لا يُقرأ ما في البيت", AA,
+     {"stat_out": "1000 755", "portable_env": "", "argv": '{\n\t"disable-chromium-sandbox": true\n}\n'}, "apparmor"),
+    ("‏‎data/‎ المحمولُ بلا argv.json: لا يُقرأ ما في البيت (كما في upstream)", AA,
+     {"stat_out": "1000 755", "portable": "", "argv": '{\n\t"disable-chromium-sandbox": true\n}\n'}, "apparmor"),
+]
+logs = {}
+for label, sysvals, kw, want in CASES:
+    r, log = run(sysvals, **kw)
+    got = outcome(r)
+    logs[label] = log
+    report(got == want, f"{label} ⇐ {want}", (got, r.returncode, r.stdout.strip()[-100:], r.stderr.strip()[-300:]))
+
+print("── (٢) ما يُسأل")
+helper = T + "/app/bin/../chrome-sandbox"
+log = logs["‏apparmor_restrict=1 ومساعدٌ root:4755 (‏/opt)"]
+report(log == [f"stat -L -c %u %a {helper}", f"findmnt -n -o OPTIONS -T {helper}"],
+       "‏`stat -L` ثمّ `findmnt` عن `chrome-sandbox` في مجلّد محراب، ولا يُسأل محرابٌ والمساعدُ صالح", log)
+log = logs["‏ومساعدٌ بحسابك ومحرابٌ «unconfined» (بلا ملفّ)"]
+report(len(log) == 2 and log[1].startswith("electron ELECTRON_RUN_AS_NODE=1 -e"),
+       "ومحرابٌ يُسأل بـ‎ELECTRON_RUN_AS_NODE=1 -e‎ حين لا يصلح المساعد", log)
+log = logs["‏unprivileged_userns_clone=0 وملفُّ AppArmor لا ينفع"]
+report(not [c for c in log if c.startswith("electron")], "ولا يُسأل محرابٌ حين تمنع النواةُ نفسُها", log)
+for label in ("لا ملفَّ في ‎/proc/sys‎ (نواةٌ قديمة)", "‏‎--no-sandbox‎ (أطفأ الحاجزَ بنفسه)", "‏MIHRAB_SKIP_SANDBOX_CHECK=1"):
+    report(logs[label] == [], f"ولا يُسأل شيءٌ حين: {label}", logs[label])
+
+print("── (٣) الأدواتُ الحقيقيّة")
+if sys.platform.startswith("linux"):
+    f = os.path.join(tmp, "suid")
+    put(f, "", 0o4755)
+    r = subprocess.run(["stat", "-L", "-c", "%u %a", f], capture_output=True, text=True)
+    report(r.stdout.strip() == f"{os.getuid()} 4755", "‏`stat -L -c '%u %a'` يطبع «الرقم 4755»", r.stdout.strip())
+    if shutil.which("findmnt"):
+        r = subprocess.run(["findmnt", "-n", "-o", "OPTIONS", "-T", f], capture_output=True, text=True)
+        report(r.returncode == 0 and re.fullmatch(r"[\w=,.:/-]+", r.stdout.strip() or "-"),
+               "‏`findmnt -n -o OPTIONS -T` يطبع خياراتٍ مفصولةً بفواصل", r.stdout.strip())
+    else:
+        print("  ⏭  findmnt غائب: الفحصُ يتخطّاه كذلك")
+else:
+    print("  ⏭  ‏stat وfindmnt يُقاسان على لينكس (CI)")
+js = re.search(r"\"\$ELECTRON\" -e '([^']*)'", SRC)
+report(bool(js), "شيفرةُ سؤال محراب حاضرة")
+node = shutil.which("node")
+if js and node:
+    r = subprocess.run([node, "-e", js.group(1)], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    want = ""
+    for f in ("/proc/self/attr/apparmor/current", "/proc/self/attr/current"):
+        try:
+            want = open(f, encoding="utf-8").read()
+            break
+        except OSError:
+            pass
+    report(r.returncode == 0 and r.stdout == want and not r.stderr,
+           "وnode يطبع بها ما يقرؤه Python من ملفّ AppArmor في ‎/proc/self/attr‎ (أو لا شيء)", (r.returncode, r.stdout, want, r.stderr[-200:]))
+    # ‏حيث AppArmor يعمل (عدّاءُ أوبنتو) فالجوابُ غيرُ فارغ، وإلّا فالقياسُ «لا شيء = لا شيء» لا يُثبت شيئًا.
+    if os.path.isdir("/sys/kernel/security/apparmor"):
+        report(bool(want.strip()), "وAppArmor يعمل هنا: الجوابُ غيرُ فارغ", repr(want))
+    else:
+        print("  ⏭  لا AppArmor هنا: الجوابُ الفارغ يُقاس على عدّاء أوبنتو (CI)")
+elif js:
+    report(False, "node حاضر لقياس شيفرة السؤال")
+# ‏ما يربط الفحصَ بغيره: مجلّدُ البيانات (‏argv.json) ومعرّفُ الصفّ الذي يدلّ عليه الرابط.
+data = json.load(open(os.path.join(ROOT, "product-overrides", "product.json"), encoding="utf-8"))["dataFolderName"]
+report('"${HOME-}/%s/argv.json"' % data in SRC, f"‏argv.json في ‎~/{data}‎ كما في product.json (‏dataFolderName)", data)
+pages = open(os.path.join(ROOT, "site", "sitegen", "pages.py"), encoding="utf-8").read()
+report(LINK.endswith("#first-run-linux") and pages.count('<tr id="first-run-linux">') == 1,
+       "وصفُّ first-run-linux في صفحة التنزيل مرّةً واحدة: الرابطُ لا يبلغ أعلى الصفحة")
+
+shutil.rmtree(tmp, ignore_errors=True)
+print(f"\n{ran - bad}/{ran}")
+sys.exit(1 if bad else 0)

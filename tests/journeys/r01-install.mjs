@@ -213,11 +213,13 @@ function pageCommands() {
   const HERE = dirname(fileURLToPath(import.meta.url));
   const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, "upstream.json"), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })(); // جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
   const site = join(ROOT, "site");
-  const py = `import html, json, sys; sys.path.insert(0, ${JSON.stringify(site)}); from sitegen import pages; `
+  const lib = join(ROOT, "build", "lib");
+  const py = `import html, json, sys; sys.path[:0] = [${JSON.stringify(site)}, ${JSON.stringify(lib)}]; from sitegen import pages; import urls; `
     + 'print(json.dumps([html.unescape(pages._tar_opt_install()), pages.TAR_OPT_RUN, '
-    + 'next(a["file"] for a in pages.RELEASES["assets"] if a.get("id") == "linux-x64-tar")]))';
-  const [install, start, published] = JSON.parse(run("python3", ["-B", "-c", py]));
-  return { install, start, published };
+    + 'next(a["file"] for a in pages.RELEASES["assets"] if a.get("id") == "linux-x64-tar"), '
+    + 'urls.get("download_page") + "#first-run-linux"]))';
+  const [install, start, published, link] = JSON.parse(run("python3", ["-B", "-c", py]));
+  return { install, start, published, link };
 }
 
 /** رايةٌ تطفئ حاجزًا من حواجز كروميوم. و‎--no-zygote-sandbox‎ ليست منها: عمليّةٌ بلا زايغوت، وحاجزُها عليها. */
@@ -264,6 +266,38 @@ async function linuxTarOpt(step, { desktop, installer, installed }) {
   const config = join(homedir(), ".config", "Mihrab");
   const did = "تشغيلُ أمر الصفحة نفسِه في الطرفيّة من ملفّ، بدلَ لصقه (‏sudo على العدّاء بلا كلمة مرور)";
 
+  /** يشغّل bin/mihrab من مجلّدٍ في طرفيّة، وينتظر أن يرفض: يخرج بـ1 ويطبع السببَ والعلاجَ والرابط، ولا يبدأ محراب. */
+  const refused = async (s, dir, tag) => {
+    const bin = join(dir, "bin", basename(installed)), log = join(work, `${tag}.log`), done = join(work, `${tag}.rc`);
+    await term("130x20+0+0", `echo "\\$ ${bin}"; ${bin} 2>&1 | tee ${log}; echo \${PIPESTATUS[0]} > ${done}.tmp; mv ${done}.tmp ${done}; sleep 12`);
+    await until("خروج محراب", () => existsSync(done), 60000, 500);
+    const rc = readFileSync(done, "utf8").trim(), said = readFileSync(log, "utf8");
+    const lines = said.trim().split("\n");
+    // بالعربيّة السببُ والعلاج، ثمّ بالإنجليزيّة، والرابطُ وحدَه آخرًا (‏build/lib/tar_sandbox_check.sh).
+    if (rc !== "1" || lines.length !== 5 || lines[4] !== page.link || !lines[0].includes("أوبنتو 24.04") || !lines[2].includes("Ubuntu 24.04")
+        || !lines[1].includes("/opt") || !lines[3].includes("/opt"))
+      throw new Error(`خرج بـ${rc} وطبع: ${said.slice(-800)}`);
+    const started = run("pgrep", ["-af", `^${join(dir, basename(installed))}( |$)`], { ok: [0, 1] });
+    if (started) throw new Error(`بدأ محرابٌ مع الرسالة: ${started.slice(0, 300)}`);
+    console.log(said);
+    await sleep(1500); // الطرفيّةُ مفتوحةٌ في الصورة
+  };
+  const mine = join(work, "mine"), moved = "/opt/mihrab-ux-moved";
+
+  await step("user-folder", { goal: "أن تفتح محرابًا من مجلّدٍ فككتَ فيه الأرشيفَ بحسابك", expect: "لا يُفتح، وتقول الطرفيّةُ لماذا بالعربيّة ثمّ بالإنجليزيّة، وأين أمرُ ‎/opt‎ في صفحة التنزيل برابطه" }, async s => {
+    // ما يفعله من لم يقرأ الصفحة: يفكّ الأرشيفَ في مجلّدٍ له ويشغّل bin/mihrab. ‏chrome-sandbox فيه ملكُه بلا setuid.
+    mkdirSync(mine);
+    run("tar", ["-xzf", installer, "-C", mine]);
+    s.did(`فكُّ الأرشيف بحساب المستخدم في ${mine}، ثمّ bin/mihrab منه في الطرفيّة`);
+    await refused(s, mine, "user");
+  });
+  await step("user-folder-moved", { goal: "أن تنقل المجلّدَ نفسَه إلى ‎/opt‎ بدل أمر الصفحة", expect: "لا يُفتح كذلك، والرسالةُ نفسُها: النقلُ لا يجعل chrome-sandbox للمدير" }, async s => {
+    // ‏`sudo mv` يُبقي المالكَ والأذونات: الرسالةُ تقول «نقلُ هذا المجلّد لا يكفي»، وهنا يُقاس أنّه لا يكفي.
+    if (existsSync(moved)) throw new Error(`${moved} قبل النقل`);
+    run("sudo", ["mv", mine, moved]);
+    s.did(`sudo mv ${mine} ${moved}، ثمّ bin/mihrab منه في الطرفيّة`);
+    try { await refused(s, moved, "moved"); } finally { run("sudo", ["rm", "-rf", moved]); }
+  });
   await step("opt-install", { goal: "أن تضع الأرشيفَ في ‎/opt‎ بأمر صفحة التنزيل", expect: "الطرفيّةُ تنتهي بلا خطأ، و‎/opt/mihrab‎ كلُّه للمدير لا يكتب فيه حسابُ المستخدم، و‎chrome-sandbox‎ للمدير ببتّ setuid" }, async s => {
     // عدّاءٌ جديد: لا تثبيتَ قبله يجعل الخطوةَ تنجح.
     if (existsSync("/opt/mihrab") || existsSync("/opt/mihrab.new")) throw new Error("في ‎/opt‎ محرابٌ قبل التثبيت");
