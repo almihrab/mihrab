@@ -1,0 +1,202 @@
+[
+  {
+    "id": "gh-halo-not-logo-color",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_halo.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_halo",
+    "file": "assets/branding/manifest.py",
+    "old": "BRANDING_GITHUB_AUTH_HALO = \"#1E8A79\"\n",
+    "new": "BRANDING_GITHUB_AUTH_HALO = \"#007ACC\"\n",
+    "expect": "ليس لونَ خطِّ شعار الصفحة",
+    "why": "[BR-08] لونُ الهالة يفترق عن لون القوس الذي تحيط به: هالةٌ بلونٍ ثانٍ (هنا أزرقُ VS Code بعينه)."
+  },
+  {
+    "id": "gh-halo-color-hardcoded",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_halo.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_halo",
+    "file": "build/patch_github_auth_halo.py",
+    "old": "    color = rgb(halo())\n",
+    "new": "    color = rgb(\"#1E8A79\")\n",
+    "expect": "لا يقرأ اللونَ من halo()",
+    "why": "[BR-08] اللونُ ثابتٌ في المرقِّع: تغييرُ BRANDING_GITHUB_AUTH_HALO (أو لونِ القوس معه) لا يبلغ الصفحة، والفحوصُ خضر لأنّ القيمةَ اليومَ واحدة."
+  },
+  {
+    "id": "gh-halo-color-kept",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_halo.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_halo",
+    "file": "build/patch_github_auth_halo.py",
+    "old": "    color = rgb(halo())\n",
+    "new": "    color = \"0, 122, 204\"\n",
+    "expect": "خارج متغيّرات الهالة",
+    "why": "[BR-08] المرقِّعُ يعيد كتابةَ لون VS Code نفسِه: الوسمُ والقاعدةُ حاضران والهالةُ زرقاء."
+  },
+  {
+    "id": "gh-halo-count-lenient",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_halo.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_halo",
+    "file": "build/patch_github_auth_halo.py",
+    "old": "        if found.count(name) != 1:\n",
+    "new": "        if found.count(name) == 0:\n",
+    "expect": "يرقّع ورقةً فيها «متغيّرٌ مكرّر»",
+    "why": "[BR-08] ورقةٌ تغيّرت في المنبع (متغيّرٌ مكرّر) تُرقَّع بدل أن يفشل البناء."
+  },
+  {
+    "id": "gh-halo-insiders-skipped",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_halo.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_halo",
+    "file": "build/patch_github_auth_halo.py",
+    "old": "    text = DECL.sub(lambda m: m.group(\"name\") + m.group(\"pre\") + color + m.group(\"post\"), text)\n",
+    "new": "    text = DECL.sub(lambda m: m.group(0) if \"insiders\" in m.group(\"name\") else m.group(\"name\") + m.group(\"pre\") + color + m.group(\"post\"), text)\n",
+    "expect": "خارج متغيّرات الهالة",
+    "why": "[BR-08] فرعُ Insiders يبقى بأخضرَ مزرقّ: اسمٌ يحوي «insiders» يُظهر لونًا غيرَ لوننا."
+  },
+  {
+    "id": "gh-halo-leftover-allowed",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_halo.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_halo",
+    "file": "build/patch_github_auth_halo.py",
+    "old": "    if left:\n",
+    "new": "    if False:\n",
+    "expect": "يرقّع ورقةً فيها «قاعدةٌ مضافة بأزرق VS Code»",
+    "why": "[BR-08] قاعدةٌ يضيفها المنبعُ بأزرق VS Code خارج المتغيّرات تُشحن، والوسمُ يقول «رُقِّع»."
+  },
+  {
+    "id": "gh-halo-link-count-lenient",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_halo.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_halo",
+    "file": "build/patch_github_auth_halo.py",
+    "old": "        if text.count(decl) != 1:\n",
+    "new": "        if text.count(decl) == 0:\n",
+    "expect": "يرقّع ورقةً فيها «لونُ روابطٍ مكرّر»",
+    "why": "[BR-08] إعلانُ لونٍ مكرّرٌ في ورقةٍ تغيّرت يُرقَّع بلا قراءة."
+  },
+  {
+    "id": "gh-halo-links-kept",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_halo.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_halo",
+    "file": "build/patch_github_auth_halo.py",
+    "old": "        text = text.replace(decl, decl.split(\"#\")[0] + value + \";\")\n",
+    "new": "        pass\n",
+    "expect": "خارج متغيّرات الهالة والروابط",
+    "why": "[BR-08] لونُ الروابط يبقى أزرقَ VS Code تحت قوسٍ تيليّ."
+  },
+  {
+    "id": "gh-halo-links-not-theme",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_halo.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_halo",
+    "file": "build/patch_github_auth_halo.py",
+    "old": "          \"extensions/mihrab-themes/themes/mihrab-light-color-theme.json\")\n",
+    "new": "          \"extensions/mihrab-themes/themes/mihrab-hc-light-color-theme.json\")\n",
+    "expect": "المرقِّعُ لا يقرأ لونَ الروابط من سمتَي محراب",
+    "why": "[BR-08] لونُ روابط الفاتحة من سمةٍ غيرِ الفاتحة: ما في الصفحة غيرُ ما في المحرّر."
+  },
+  {
+    "id": "gh-halo-links-swapped",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_halo.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_halo",
+    "file": "build/patch_github_auth_halo.py",
+    "old": "    for decl, value in zip(LINK_DECLS, link):\n",
+    "new": "    for decl, value in zip(LINK_DECLS, link[::-1]):\n",
+    "expect": "لونُ الروابط [",
+    "why": "[BR-08] رابطُ الداكنة في الفاتحة والعكس: ‎#6FB2D8‎ على الأبيض ‎≈2.4:1‎."
+  },
+  {
+    "id": "gh-halo-motion-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_halo.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_halo",
+    "file": "build/patch_github_auth_halo.py",
+    "old": "        \"\\t\\tanimation: none;\\n\"\n",
+    "new": "",
+    "expect": "لا قاعدةَ prefers-reduced-motion تُوقف الحركةَ",
+    "why": "[BR-08] القاعدةُ تُضاف بلا ‎animation: none‎: من طلب تقليلَ الحركة يرى الشعارَ يصعد."
+  },
+  {
+    "id": "gh-halo-reduced-guard-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_halo.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_halo",
+    "file": "build/patch_github_auth_halo.py",
+    "old": "    if REDUCED in text:\n",
+    "new": "    if False:\n",
+    "expect": "يرقّع ورقةً فيها «تقليلُ حركةٍ سلفًا»",
+    "why": "[BR-08] المنبعُ يضيف قاعدتَه فنضيف ثانيةً فوقها بلا مراجعة."
+  },
+  {
+    "id": "gh-halo-underline-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_halo.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_halo",
+    "file": "build/patch_github_auth_halo.py",
+    "old": "        \"\\ttext-decoration: underline;\\n\"\n",
+    "new": "",
+    "expect": "الروابطُ بلا خطٍّ تحتها",
+    "why": "[BR-08 · WCAG 1.4.1] رابطٌ داخل جملة بلا خطٍّ تحته، ولونُه عن النصّ ‎≈1.5:1‎: لا يُرى رابطًا."
+  },
+  {
+    "id": "gh-halo-unknown-allowed",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_halo.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_halo",
+    "file": "build/patch_github_auth_halo.py",
+    "old": "    if unknown:\n",
+    "new": "    if False:\n",
+    "expect": "يرقّع ورقةً فيها «متغيّرٌ لا نعرفه»",
+    "why": "[BR-08] متغيّرُ هالةٍ جديدٌ في المنبع يُلوَّن صامتًا بدل أن يُقرأ ويُراجَع."
+  },
+  {
+    "id": "tst04-gh-halo-hardcoded",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_halo.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_halo",
+    "file": "build/patch_github_auth_halo.py",
+    "old": "    return manifests.branding(ROOT).BRANDING_GITHUB_AUTH_HALO\n",
+    "new": "    return \"#1D9E8F\"\n",
+    "expect": "المرقِّعُ لا يقرأ اللونَ من BRANDING_GITHUB_AUTH_HALO (#1D9E8F)",
+    "why": "[BR-08] مرقِّعُ الهالة يثبّت لونًا بيده بدل جدول الهويّة، فتنفصل الهالةُ عن لون خطّ القوس الذي تحيط به."
+  },
+  {
+    "id": "tst04-gh-halo-rgb-fallback",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_halo.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_halo",
+    "file": "build/patch_github_auth_halo.py",
+    "old": "    if not re.fullmatch(r\"#[0-9A-Fa-f]{6}\", hex_color or \"\"):\n        return None\n",
+    "new": "    if not re.fullmatch(r\"#[0-9A-Fa-f]{6}\", hex_color or \"\"):\n        return \"29, 158, 143\"\n",
+    "expect": "يقبل لونًا ليس ‎#RRGGBB‎ بدل أن يفشل",
+    "why": "[BR-08] لونُ هالةٍ فاسدٌ في جدول الهويّة يُستبدل بلونٍ احتياطيٍّ صامت بدل أن يُفشل الترقيع، فلا يرى أحدٌ أنّ الجدول خاطئ."
+  },
+  {
+    "id": "gh-halo-link-theme-low-contrast",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_halo.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_halo",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "    \"textLink.foreground\": \"#255F87\",\n",
+    "new": "    \"textLink.foreground\": \"#6FB2D8\",\n",
+    "expect": "دون ‎4.5:1‎ [WCAG 1.4.3]",
+    "why": "[BR-08] لونُ روابط السمة الفاتحة يفقد تباينَه على خلفيّة صفحة الدخول البيضاء."
+  },
+  {
+    "id": "gh-halo-step-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_halo.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_halo",
+    "file": "patches/manifest.py",
+    "old": "    (\"patcher\", \"build/patch_github_auth_halo.py\", \"extensions/github-authentication/media/auth.css\"),\n",
+    "new": "",
+    "expect": "هالةُ صفحة GitHub بأزرق VS Code",
+    "why": "[BR-08] الخطوةُ تسقط من الخطّة فلا تُرقَّع الورقة، وهالةُ شعار صفحة GitHub بأزرق VS Code حول قوسنا، والبناءُ أخضر."
+  },
+  {
+    "id": "gh-halo-l2-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_halo.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_halo",
+    "file": "tests/bundle/check_injected.py",
+    "old": "def _github_auth_halo_shipped():\n",
+    "new": "def _github_auth_halo_shipped_off():\n",
+    "expect": "لا شاهدَ L2 لهالة صفحة GitHub",
+    "why": "[BR-08] لا تُقاس الورقةُ المشحونة: المرقِّعُ يعمل في L1 والحزمةُ بهالة VS Code، والبناءُ أخضر."
+  },
+  {
+    "id": "tst04-gh-links-helper-dark-only",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_halo.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_halo",
+    "file": "tests/static/lint_checks/_auth_pages.py",
+    "old": "            for t in _GITHUB_LINK_THEMES]\n",
+    "new": "            for t in _GITHUB_LINK_THEMES[:1]]\n",
+    "expect": "المرقِّعُ لا يقرأ لونَ الروابط من سمتَي محراب",
+    "why": "[BR-08] مساعدُ الفحص يقرأ لونَ روابط السمة الداكنة وحدها، فلا يُقاس تباينُ رابط السمة الفاتحة ولا قراءةُ المرقِّع لها."
+  }
+]
