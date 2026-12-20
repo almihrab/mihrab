@@ -342,3 +342,50 @@ def _stage_helper_selftest():
                       'find "${UP}" -maxdepth 1 -exec rm -rf {} +'):
             e = _stage_all_errors(st, _stage_outside() + [extra])
             assert any("خارج كتلة التجهيز" in x for x in e), f"_stage_all_errors لا يرى خارجَ الكتلة: {extra}"
+
+
+# ── خطُّ الترحيب تصحبه رخصتُه [LIC-02]
+_WELCOME_FONT_START = 'ARABIC_FONT_SRC="'
+_WELCOME_FONT_END = "# ── الطبقةُ الثالثة [L3-03]"
+
+
+@check("خطُّ صفحة الترحيب تصحبه رخصتُه، وغيابُها بجانب الخطّ يوقف build.sh [LIC-02]", subject="build/build.sh")
+def _welcome_font_license():
+    """‏OFL-1.1 (البندُ ٢) يشترط أن تصحب الرخصةُ كلَّ نسخةٍ من الخطّ تُشحن، والخطُّ لا يحمل إلّا رابطَها.
+    وقِيس الإصدارُ 1.143.18359 فإذا نسخةُ الترحيب بلا رخصتها. فتُشغَّل كتلةُ الخطّ من build.sh على مجلّدٍ مؤقّت
+    مرّتين: بلا رخصةٍ بجانب الخطّ يتوقّف البناء قبل أن يُكتب شيءٌ في media/، وبها تُنسخ إليها بالبايت."""
+    bash = _bash()
+    assert bash, "لا bash لتشغيل كتلة خطّ الترحيب من build.sh"
+    block = _sh_block(_read(os.path.join(BUILD, "build.sh")), _WELCOME_FONT_START, _WELCOME_FONT_END,
+                      "build/build.sh", "tests/static/lint_checks/build/build_sh.py (_WELCOME_FONT_*)")
+    tmp = tempfile.mkdtemp(prefix="mihrab-l0-lic02-")
+    try:
+        fonts = os.path.join(tmp, "fonts")
+        os.makedirs(fonts)
+        os.makedirs(os.path.join(tmp, "ext", "mihrab-welcome"))
+        with open(os.path.join(fonts, "k.woff2"), "wb") as f:
+            f.write(b"wOF2")
+        script = os.path.join(tmp, "welcome.sh")
+        with open(script, "w", encoding="utf-8", newline="\n") as f:
+            f.write('set -e\nlog() { :; }\nSTAGE_EXT="$PWD/ext"\n' + "\n".join(block) + "\n")
+        env = dict(os.environ, MIHRAB_ARABIC_FONT=_posix(os.path.join(fonts, "k.woff2")))
+        media = os.path.join(tmp, "ext", "mihrab-welcome", "media")
+
+        def run():
+            r = subprocess.run([bash, _posix(script)], capture_output=True, cwd=tmp, env=env)
+            return r.returncode, r.stderr.decode("utf-8", "replace")
+
+        rc, err = run()
+        assert rc != 0 and "LIC-02" in err and "MIHRAB_ARABIC_FONT" in err and not os.path.exists(media), (
+            f"خطٌّ بلا رخصةٍ بجانبه لم يوقف كتلةَ الترحيب في build.sh قبل أن يُكتب شيءٌ في media/، "
+            f"برسالةٍ تقول ما يُفعل (rc={rc}): {err[-300:]}")
+        lic = b"Copyright x\nSIL Open Font License, Version 1.1\n"
+        with open(os.path.join(fonts, "OFL.txt"), "wb") as f:
+            f.write(lic)
+        rc, err = run()
+        assert rc == 0, f"كتلةُ الترحيب فشلت والرخصةُ بجانب الخطّ (rc={rc}): {err[-300:]}"
+        shipped = os.path.join(media, "kawkab-mono.OFL.txt")
+        assert os.path.isfile(shipped) and open(shipped, "rb").read() == lic, (
+            "رخصةُ الخطّ لم تُنسخ بالبايت إلى media/kawkab-mono.OFL.txt في امتداد الترحيب")
+    finally:
+        _rmtree(tmp)

@@ -35,6 +35,12 @@
 بلا تحزيم. فالمشحونُ — وهو ما يصلُ المستخدم — يُصلَح، والتطويرُ يبقى ساقطًا لبقيّة
 المكدّس. يُذكَر كي لا يُقرأ اختلافُ القياس بين الوضعين انحدارًا.
 
+## ورخصتُه معه [LIC-02]
+
+كلُّ نسخةٍ من الخطّ يضعها المرقِّع تصحبها رخصتُه ‏`kawkab-mono.OFL.txt` في المجلّد نفسِه،
+تُنسخ من بجانب مصدر الخطّ. وغيابُها يوقف البناء: ‏OFL-1.1 يشترط أن تصحب الرخصةُ كلَّ نسخةٍ تُوزَّع،
+فنضعها بجانب كلّ نسخةٍ ليجدها من يجد الخطّ.
+
 الاستعمال:  python build/patch_workbench_font.py <APP_DIR>
 """
 import io
@@ -69,6 +75,33 @@ FONT_SRC_REPO = os.path.join(
     "patches", "fonts", "kawkab-mono.woff2")
 FONT_NAME = "kawkab-mono.woff2"
 WOFF2_MAGIC = b"wOF2"
+
+# ‏[LIC-02] ورخصةُ الخطّ بجانب كلّ نسخةٍ منه: ‏OFL-1.1 (البندُ ٢) يشترط أن تصحب الرخصةُ
+# وإشعارُ الحقوق كلَّ نسخةٍ تُوزَّع، والخطُّ نفسُه لا يحمل إلّا رابطَها (‏nameID 14). وقِيس الإصدارُ
+# 1.143.18359 فإذا نسختاه في الحزمة بلا نصّها. فنضعها بجانب كلّ نسخةٍ ليجدها من يجد الخطّ.
+# المصدرُ بجانب مصدر الخطّ: ‏`kawkab-mono.OFL.txt` في media/ الترحيب (‏build.sh يضعها)،
+# أو `OFL.txt` في `patches/fonts/` حين يُؤخذ الخطُّ من المستودع.
+LICENSE_NAME = "kawkab-mono.OFL.txt"
+LICENSE_SOURCES = (LICENSE_NAME, "OFL.txt")
+# أجزاءُ نصّ OFL-1.1 التي تُشترط، كلٌّ بتعبيره: الترويسةُ وحدَها لا تمرّ (لا شروطَ فيها ولا إخلاء)،
+# ولا المتنُ وحدَه (لا سطرَ إشعارٍ في رأسه، و«Copyright Holder» في تعريفاته ليست إشعارًا).
+# وسطرُ الإشعار Copyright يتبعه «(c)» أو «©» أو رقمُ السنة: هذه صيغُ خطوط OFL الشائعة، ومنها
+# «Copyright 2012 Google Inc.»، ولا تطابق «Copyright Holder».
+# ويقرؤها L2 من هنا (‏tests/bundle/check_injected.py)، فلا تُكتب قائمتان تتباعدان.
+LICENSE_MARKS = (
+    ("إشعارُ الحقوق في رأسها (سطرٌ يبدأ بـCopyright وبعده سنةٌ أو (c) أو ©)", r"(?mi)^Copyright\s*(?:\(c\)|©|\d{4})"),
+    ("اسمُ الرخصة ونسختُها (SIL Open Font License, Version 1.1)", r"SIL Open Font License,? Version 1\.1"),
+    ("شروطُها (PERMISSION & CONDITIONS)", r"PERMISSION & CONDITIONS"),
+    ("إخلاءُ المسؤوليّة (DISCLAIMER)", r"\bDISCLAIMER\b"),
+)
+# ‏ما يُقال لمن يرى الفشل، لا لمن يقرأ README.
+LICENSE_FIX = ("ضع نصَّ رخصة الخطّ كاملًا باسم OFL.txt في مجلّده، أو أزل MIHRAB_ARABIC_FONT ليُستعمل الخطُّ "
+               "المضمَّن. والمسارُ يقبل اليوم خطوطًا بترخيص OFL-1.1 وحدها")
+
+
+def license_problems(txt):
+    """أجزاءُ OFL-1.1 الغائبةُ عن `txt`، بأسمائها؛ وقائمةٌ فارغةٌ لنصٍّ كامل."""
+    return [name for name, rx in LICENSE_MARKS if not re.search(rx, txt)]
 
 # المِرساة: قاعدةُ `@font-face` التي حقنتها خطوةُ shell_assets (‏patches/apply.py) قبل التحزيم، بعد التصغير
 # (‏esbuild يُسقط علامتَي الاقتباس حول الاسم).
@@ -140,12 +173,45 @@ def main(app_dir):
     return rc
 
 
+def _font_source(app_dir):
+    """نسخةُ الخطّ في media/ الترحيب إن وُجدت، وإلّا نسخةُ المستودع؛ وغيابُهما معًا قاتل."""
+    font_src = os.path.join(app_dir, FONT_SRC_REL)
+    if not os.path.isfile(font_src):
+        font_src = FONT_SRC_REPO
+    if not os.path.isfile(font_src):
+        fail("القاعدةُ محقونةٌ ولا ملفَّ خطٍّ لنسخه: " + os.path.join(app_dir, FONT_SRC_REL) +
+             " ولا " + FONT_SRC_REPO + " — لا يُترك مصدرٌ يشير إلى ملفٍّ غيرِ موجود.")
+    return font_src
+
+
+def _ship_license(dst_dir, font_src):
+    """‏[LIC-02] ينسخ رخصةَ الخطّ من بجانب مصدره إلى `dst_dir` باسم LICENSE_NAME.
+
+    غيابُها، أو نصٌّ ينقصه جزءٌ من LICENSE_MARKS، يوقف البناء: الخطُّ لا يُشحن بلا رخصته."""
+    d = os.path.dirname(font_src)
+    lic = next((os.path.join(d, n) for n in LICENSE_SOURCES if os.path.isfile(os.path.join(d, n))), None)
+    if lic is None:
+        fail("لا رخصةَ بجانب الخطّ (" + " أو ".join(LICENSE_SOURCES) + " في " + d + ") — "
+             "‏OFL-1.1 يشترط أن تصحب الرخصةُ كلَّ نسخةٍ تُوزَّع، فلا يُشحن الخطُّ بلاها. " + LICENSE_FIX + " [LIC-02]")
+    txt = io.open(lic, encoding="utf-8", errors="replace").read()
+    missing = license_problems(txt)
+    if missing:
+        fail("رخصةُ الخطّ " + lic + " ينقصها من نصّ OFL-1.1: " + " · ".join(missing) + ". "
+             + LICENSE_FIX + " [LIC-02]")
+    dst = os.path.join(dst_dir, LICENSE_NAME)
+    tmp = dst + ".mihrab-tmp"
+    shutil.copyfile(lic, tmp)
+    os.replace(tmp, dst)
+
+
 def _patch_one(css, app_dir):
 
     src = io.open(css, encoding="utf-8", newline="").read()
 
     if NEW_RULE in src:
-        print("  ⏭️ الخطُّ العربيُّ موصولٌ بملفٍّ سلفًا (لا عمل)")
+        # ‏[LIC-02] والرخصةُ تُتحقَّق هنا أيضًا: شجرةٌ وُصلت قبل أن تُنسخ الرخصةُ تبقى بلاها لو عُدّت «لا عمل».
+        _ship_license(os.path.dirname(css), _font_source(app_dir))
+        print("  ⏭️ الخطُّ العربيُّ موصولٌ بملفٍّ سلفًا (لا عمل غيرُ رخصته)")
         return 0
 
     hits = RULE_RE.findall(src)
@@ -154,17 +220,14 @@ def _patch_one(css, app_dir):
         fail("قاعدةُ @font-face وقعت " + str(len(hits)) + " مرّةً لا مرّةً واحدة — "
              "الورقةُ ليست ما قِيس. لا يُستبدَل موضعٌ لم يُقرأ.")
 
-    font_src = os.path.join(app_dir, FONT_SRC_REL)
-    if not os.path.isfile(font_src):
-        font_src = FONT_SRC_REPO
-    if not os.path.isfile(font_src):
-        fail("القاعدةُ محقونةٌ ولا ملفَّ خطٍّ لنسخه: " + os.path.join(app_dir, FONT_SRC_REL) +
-             " ولا " + FONT_SRC_REPO + " — لا يُترك مصدرٌ يشير إلى ملفٍّ غيرِ موجود.")
+    font_src = _font_source(app_dir)
     with io.open(font_src, "rb") as f:
         head = f.read(4)
     if head != WOFF2_MAGIC:
         fail("ملفُّ الخطّ ليس WOFF2 سليمًا (بصمةُ الصيغة لا تطابق): " + font_src)
 
+    # الرخصةُ أوّلًا: إن غابت توقّف المرقِّعُ قبل أن تُمسّ الورقةُ أو يُنسخ الخطّ.
+    _ship_license(os.path.dirname(css), font_src)
     font_dst = os.path.join(os.path.dirname(css), FONT_NAME)
     tmp_font = font_dst + ".mihrab-tmp"
     shutil.copyfile(font_src, tmp_font)
@@ -176,8 +239,8 @@ def _patch_one(css, app_dir):
     os.replace(tmp, css)          # ذرّيّة: لا ورقةَ نصفَ مكتوبةٍ لو انقطع
 
     saved = (len(src) - len(out)) / 1024.0
-    print("  ✅ الخطُّ العربيُّ المحزوم يُحمَّل من ملفٍّ مجاور (‏%s) — "
-          "لا data: تحجبها CSP [AR-02]؛ الورقةُ أخفُّ %.0f ك.ب" % (FONT_NAME, saved))
+    print("  ✅ الخطُّ العربيُّ المحزوم يُحمَّل من ملفٍّ مجاور (‏%s، ورخصتُه %s بجانبه) — "
+          "لا data: تحجبها CSP [AR-02]؛ الورقةُ أخفُّ %.0f ك.ب" % (FONT_NAME, LICENSE_NAME, saved))
     return 0
 
 

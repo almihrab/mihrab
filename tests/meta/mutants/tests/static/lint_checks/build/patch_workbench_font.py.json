@@ -1,5 +1,105 @@
 [
   {
+    "file": "build/patch_workbench_font.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_workbench_font",
+    "guardFile": "tests/static/lint_checks/build/patch_workbench_font.py",
+    "id": "lic02-workbench-already-linked-no-license",
+    "old": "        _ship_license(os.path.dirname(css), _font_source(app_dir))\n",
+    "new": "        pass\n",
+    "expect": "موصولةٌ سلفًا بقيت بلا رخصة",
+    "why": "[LIC-02] ورقةٌ وُصلت قبل أن تُنسخ الرخصةُ تُعدّ «لا عمل» فتبقى نسختُها بلا رخصة."
+  },
+  {
+    "file": "build/patch_workbench_font.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_workbench_font",
+    "guardFile": "tests/static/lint_checks/build/patch_workbench_font.py",
+    "id": "lic02-workbench-license-not-shipped",
+    "old": "    _ship_license(os.path.dirname(css), font_src)\n",
+    "new": "    pass\n",
+    "expect": "لم يوقف المرقِّعَ قبل أن تُمسّ الورقة",
+    "why": "[LIC-02] نسخةُ الورشة من الخطّ تُشحن بلا رخصتها، وOFL-1.1 يشترط أن تصحب الرخصةُ كلَّ نسخة."
+  },
+  {
+    "file": "build/patch_workbench_font.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_workbench_font",
+    "guardFile": "tests/static/lint_checks/build/patch_workbench_font.py",
+    "id": "lic02-workbench-mark-conditions-dropped",
+    "old": "    (\"شروطُها (PERMISSION & CONDITIONS)\", r\"PERMISSION & CONDITIONS\"),\n",
+    "new": "",
+    "expect": "ينقصها «شروطُها» مرّت",
+    "why": "[LIC-02] الترويسةُ وحدَها بلا شروط الرخصة تمرّ رخصةً."
+  },
+  {
+    "file": "build/patch_workbench_font.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_workbench_font",
+    "guardFile": "tests/static/lint_checks/build/patch_workbench_font.py",
+    "id": "lic02-workbench-mark-disclaimer-dropped",
+    "old": "    (\"إخلاءُ المسؤوليّة (DISCLAIMER)\", r\"\\bDISCLAIMER\\b\"),\n",
+    "new": "",
+    "expect": "ينقصها «إخلاءُ المسؤوليّة» مرّت",
+    "why": "[LIC-02] رخصةٌ مبتورةٌ قبل إخلاء المسؤوليّة تمرّ."
+  },
+  {
+    "file": "build/patch_workbench_font.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_workbench_font",
+    "guardFile": "tests/static/lint_checks/build/patch_workbench_font.py",
+    "id": "lic02-workbench-mark-notice-dropped",
+    "old": "    (\"إشعارُ الحقوق في رأسها (سطرٌ يبدأ بـCopyright وبعده سنةٌ أو (c) أو ©)\", r\"(?mi)^Copyright\\s*(?:\\(c\\)|©|\\d{4})\"),\n",
+    "new": "",
+    "expect": "ينقصها «إشعارُ الحقوق» مرّت",
+    "why": "[LIC-02] متنُ الرخصة بلا سطر الإشعار في رأسها يمرّ، والبندُ ٢ يشترط الإشعارَ نفسَه."
+  },
+  {
+    "file": "build/patch_workbench_font.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_workbench_font",
+    "guardFile": "tests/static/lint_checks/build/patch_workbench_font.py",
+    "id": "lic02-workbench-mark-version-dropped",
+    "old": "    (\"اسمُ الرخصة ونسختُها (SIL Open Font License, Version 1.1)\", r\"SIL Open Font License,? Version 1\\.1\"),\n",
+    "new": "",
+    "expect": "ينقصها «اسمُ الرخصة ونسختُها» مرّت",
+    "why": "[LIC-02] رخصةٌ لا تقول أيَّ OFL هي تمرّ."
+  },
+  {
+    "file": "build/patch_workbench_font.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_workbench_font",
+    "guardFile": "tests/static/lint_checks/build/patch_workbench_font.py",
+    "id": "lic02-workbench-marks-unchecked",
+    "old": "    missing = license_problems(txt)\n",
+    "new": "    missing = []\n",
+    "expect": "مرّت في المرقِّع",
+    "why": "[LIC-02] أيُّ ملفٍّ باسم الرخصة يُشحن رخصةً، ولو سطرًا لا نصَّ OFL-1.1."
+  },
+  {
+    "file": "build/patch_workbench_font.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_workbench_font",
+    "guardFile": "tests/static/lint_checks/build/patch_workbench_font.py",
+    "id": "lic02-workbench-notice-any-copyright",
+    "old": "r\"(?mi)^Copyright\\s*(?:\\(c\\)|©|\\d{4})\"",
+    "new": "r\"(?mi)^Copyright\\b\"",
+    "expect": "ينقصها «إشعارُ الحقوق» مرّت",
+    "why": "[LIC-02] «Copyright Holder» في متن الرخصة تُعدّ إشعارًا، فيمرّ المتنُ بلا سطر الإشعار الذي يشترطه البندُ ٢."
+  },
+  {
+    "file": "build/patch_workbench_font.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_workbench_font",
+    "guardFile": "tests/static/lint_checks/build/patch_workbench_font.py",
+    "id": "lic02-workbench-notice-c-only",
+    "old": "r\"(?mi)^Copyright\\s*(?:\\(c\\)|©|\\d{4})\"",
+    "new": "r\"(?mi)^Copyright \\(c\\)\"",
+    "expect": "رخصةٌ سليمةٌ",
+    "why": "[LIC-02] النمطُ يضيق إلى «(c)» حرفيًّا، فرخصةُ OFL سليمةٌ إشعارُها «Copyright 2012 …» أو «©» توقف البناء."
+  },
+  {
+    "file": "build/patch_workbench_font.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_workbench_font",
+    "guardFile": "tests/static/lint_checks/build/patch_workbench_font.py",
+    "id": "lic02-workbench-repo-fallback-dropped",
+    "old": "LICENSE_SOURCES = (LICENSE_NAME, \"OFL.txt\")",
+    "new": "LICENSE_SOURCES = (LICENSE_NAME,)",
+    "expect": "لم تأخذ رخصةَ الخطّ من patches/fonts/OFL.txt",
+    "why": "[LIC-02] الشجرةُ الثابتة بلا امتداد الترحيب تأخذ الخطَّ من المستودع، فيوقف غيابُ اسم الرخصة هناك بناءَها."
+  },
+  {
     "id": "workbench-font-missing-rule-warns",
     "guardFile": "tests/static/lint_checks/build/patch_workbench_font.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_workbench_font",

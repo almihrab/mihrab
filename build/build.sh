@@ -437,9 +437,19 @@ if [[ -d "$STAGE_EXT/mihrab-welcome" ]]; then
   # كي تُطبَع الصفحةُ بالخطّ المحزوم عينه. غيابُه هنا لا يُفشِل البناء — يُفشِل أمرَ التصدير نفسَه.
   if [[ -f "$ARABIC_FONT_SRC" ]]; then
     WELCOME_MEDIA="$STAGE_EXT/mihrab-welcome/media"
+    # ‏[LIC-02] ورخصتُه بجانبه: ‏OFL-1.1 (البندُ ٢) يشترط أن تصحب الرخصةُ كلَّ نسخةٍ تُوزَّع، فنضعها
+    # بجانب كلّ نسخةٍ ليجدها من يجد الخطّ. تُؤخذ من مجلّد الخطّ نفسِه (‏OFL.txt)، وتُفحص قبل أن يُكتب شيء:
+    # خطٌّ بديلٌ بلا رخصةٍ بجانبه يوقف البناء. ومن هنا ينسخها patch_workbench_font.py بجانب نسخة الورشة،
+    # ويتحقّق هناك أنّها نصُّ OFL-1.1.
+    ARABIC_FONT_LICENSE="$(dirname "$ARABIC_FONT_SRC")/OFL.txt"
+    [[ -f "$ARABIC_FONT_LICENSE" ]] \
+      || { echo "❌ لا رخصةَ بجانب الخطّ العربيّ: $ARABIC_FONT_LICENSE — الخطُّ لا يُشحن بلا رخصته [LIC-02]" >&2
+           echo "   ضع نصَّ رخصة الخطّ كاملًا باسم OFL.txt في مجلّده، أو أزل MIHRAB_ARABIC_FONT ليُستعمل الخطُّ المضمَّن. والمسارُ يقبل اليوم خطوطًا بترخيص OFL-1.1 وحدها" >&2
+           exit 1; }
     mkdir -p "$WELCOME_MEDIA"
     cp -f "$ARABIC_FONT_SRC" "$WELCOME_MEDIA/kawkab-mono.woff2"
-    log "حُزِم الخطّ العربيّ في لوحة الترحيب: media/kawkab-mono.woff2 من $ARABIC_FONT_SRC"
+    cp -f "$ARABIC_FONT_LICENSE" "$WELCOME_MEDIA/kawkab-mono.OFL.txt"
+    log "حُزِم الخطّ العربيّ في لوحة الترحيب: media/kawkab-mono.woff2 ورخصتُه من $ARABIC_FONT_SRC"
   fi
 fi
 
