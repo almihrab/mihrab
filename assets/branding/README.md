@@ -267,7 +267,7 @@ SVG يُشحن يحمل المعرِّف `id="mihrab-arch"`، وفحوص L0 تش
      `BRANDING_LINUX_TREE` ويقيسه L2 في الشجرة بعد الحقن؛ ‏`extensions/` ← `BRANDING_AUTH_ASSETS` ويقيسه L2 بايتيًّا
      في الحزمة. ومن بقيّة وجهات لينكس وmacOS يقيس L2 في الحزمة `code.png` و`code.icns`. ووجهةٌ خارج هذه البادئات
      يرفضها L0 حتّى يُضاف لها جدول. ووجهةٌ في sessions أو المصادقة تحتاج قارئَها في المنبع (‏`_INJECT_CONSUMERS`
-     في `tests/static/lint_patchers.py`) أو سببًا معلَنًا لغيابه. ومزامنةُ التطوير (`build/dev_sync.py`) تتبع
+     في `tests/static/lint_checks/build/patch_bundle_extensions.py`) أو سببًا معلَنًا لغيابه. ومزامنةُ التطوير (`build/dev_sync.py`) تتبع
      `BRANDING_INJECT`، فلا تحتاج تعديلًا.
    - أصلُ مضيف الويب (جدول `ICONS`) لا يمرّ بالتجهيز ولا بالحقن: يكفيه `BRANDING_WEB_ICONS`.
 4. أضِف صفًّا إلى جدول هذا الملفّ (أو إلى جدول «لم تُوصَل بعد» إن ولّدتَه ولم تصله).

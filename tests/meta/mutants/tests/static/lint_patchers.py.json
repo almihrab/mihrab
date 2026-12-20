@@ -833,66 +833,6 @@
     "why": "‏**المُصابُ هو الخطأُ الذي وقع فعلًا مرّتين.** `\\r?$` يستهلك محرفَ الإرجاع، والبديلُ لا يُعيده — فيخرج الملفُّ بسطرٍ بـLF وسطَ ملفٍّ كلُّه CRLF. ولا يُسقِط بناءً ولا يُحمِّر نحوًا.\nوأوّلُ حارسٍ اخترتُه له كان L1 — **وهو لا يراه أصلًا**: المرقِّعُ في `BUILD_PATCHERS` وL1 يتخطّاها بحكم تعريفه. فبقي المُصابُ أخضرَ وكشف أنّ الحارسَ المُختار لا يحرس. ومثلُه `patch_dev_build_env.py` قبله: تعليقُه كان يقول «يُجرَّب على النهايتَين في L1» وهو ادّعاءُ تغطيةٍ لا وجودَ لها — وقِيس بتشغيلٍ فعليٍّ على نسخةٍ CRLF غيرِ مُرقَّعة فظهر العطبُ فيه كذلك. فصار الحارسُ ساكنًا [CRLF-02] يسري على كلّ مرقِّع."
   },
   {
-    "id": "ft-icons-darwin-ext-typo",
-    "file": "build/patch_filetype_icons.py",
-    "old": "darwinBundleDocumentType(['fsx', 'fsscript'], 'fsharp', 'F# script'),",
-    "new": "darwinBundleDocumentType(['fsx', 'fscript'], 'fsharp', 'F# script'),",
-    "expect": "أسقط fsscript",
-    "why": "[BR-07] امتدادٌ مُصحَّفٌ في _DARWIN_ADD: ‎.fsscript‎ يُنزع من مصفوفة default ولا يعود — سكربتاتُ F# بلا اقترانٍ بمحراب في Finder، والعددُ لم يتغيّر.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "ft-icons-darwin-row-dropped",
-    "file": "build/patch_filetype_icons.py",
-    "old": "\t\tdarwinBundleDocumentType(['rs'], 'rust', 'Rust source code'),\n",
-    "new": "",
-    "expect": "المنبعُ المُرقَّع ≠ BRANDING_FILETYPES_MAC",
-    "why": "[BR-07] نوعُ Rust يُنزع من كتلة default في Info.plist ولا يُعاد بأيقونته: ملفّاتُ ‎.rs‎ في Finder بلا اقترانٍ بمحراب.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "ft-icons-ext-wrong-shipped-icon",
-    "file": "build/patch_filetype_icons.py",
-    "old": "\".pm\": \"perl\"",
-    "new": "\".pm\": \"php\"",
-    "expect": "ويندوز php وmacOS perl",
-    "why": "[BR-07] ‎.pm‎ يُقرن في ويندوز بأيقونة PHP: الأيقونةُ مشحونة وPerl ما زال له امتداداتٌ أخرى، فلا ميّتَ ولا غائب — وملفّاتُ وحدات Perl في المستكشف بأيقونة لغةٍ أخرى.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "ft-icons-gulp-icon-dropped",
-    "file": "build/patch_filetype_icons.py",
-    "old": "              \"handlebars\", \"log\", \"lua\", \"makefile\", \"objc\", \"ocaml\", \"perl\", \"r\", \"rst\", \"rust\", \"svg\",\n",
-    "new": "              \"handlebars\", \"log\", \"lua\", \"makefile\", \"objc\", \"ocaml\", \"perl\", \"r\", \"rst\", \"svg\",\n",
-    "expect": "يقرن امتداداتٍ بأيقوناتٍ لا تُشحن",
-    "why": "[BR-07] أيقونةُ Rust لا تُضمّ إلى قائمة التحزيم والسجلُّ يشير إليها: ملفّاتُ ‎.rs‎ في مستكشف ويندوز بلا أيقونةٍ أصلًا.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "ft-icons-mac-default-array-kept",
-    "file": "build/patch_filetype_icons.py",
-    "old": "        ((\"'containerfile', 'ctp', 'dot', 'edn', 'handlebars', 'hbs', 'ml', 'mli',\",),\n         \"// \" + MARK + \": containerfile ctp dot edn handlebars hbs ml mli ⇐ أيقوناتُها أعلاه\", 1),\n",
-    "new": "",
-    "expect": "في macOS بأيقونتين",
-    "why": "[BR-07] ‎.hbs‎ و‎.ml‎ وأخواتُها تبقى في مصفوفة default وتُضاف بأيقوناتها: امتدادٌ في نوعين في Info.plist، ويختار LaunchServices أحدَهما اعتباطًا فقد تبقى أيقونةُ default.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "ft-icons-win-ext-back-to-default",
-    "file": "build/patch_filetype_icons.py",
-    "old": "    \".r\": \"r\", \".rs\": \"rust\", \".rst\": \"rst\",",
-    "new": "    \".r\": \"r\", \".rs\": \"default\", \".rst\": \"rst\",",
-    "expect": "ولا يقرنها سجلُّ ويندوز",
-    "why": "[BR-07] امتدادُ ‎.rs‎ يبقى على default في سجلّ ويندوز: أيقونةُ Rust تُشحن ميّتةً، وملفّاتُ Rust أوراقُ default.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
     "id": "gap-activitybar-no-fire",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -3599,26 +3539,6 @@
     "new": "            if False:\n",
     "expect": "لا يعضّ على «لونٌ ثابت»",
     "why": "[BR-07] الفحصُ لا يسأل عن لون القوس: لونٌ ثابتٌ يمرّ، فيبقى القوسُ بلونٍ واحدٍ في العنصر المحدَّد والسمة الفاتحة والداكنة.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "filetypes-upstream-jsdoc-read",
-    "file": "tests/static/lint_patchers.py",
-    "old": "    electron = re.sub(r\"(?m)^\\s*//.*$\", \"\", re.sub(r\"/\\*.*?\\*/\", \"\", electron, flags=re.S))\n",
-    "new": "",
-    "expect": "المحلّلُ يقرأ مثالَ JSDoc في electron.ts استدعاءً",
-    "why": "[BR-07] مثالا JSDoc في electron.ts يُقرآن استدعاءً: يُسقط المنبعُ نوعَ React أو C فيبقى L0 أخضر، ولا يظهر العطبُ إلا في بناء macOS كامل.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "filetypes-upstream-new-icon-ignored",
-    "file": "tests/static/lint_patchers.py",
-    "old": "        if got != want:\n            errs.append(_diff_msg(f\"أيقوناتُ أنواع الملفّات في {label}",
-    "new": "        if want - got:\n            errs.append(_diff_msg(f\"أيقوناتُ أنواع الملفّات في {label}",
-    "expect": "أيقونةُ نوعٍ جديدةٌ في المنبع تمرّ بلا إنذار",
-    "why": "[BR-07] الفحصُ يرى ما نقص من قائمة المنبع ولا يرى ما زاد: أيقونةُ نوعٍ يضيفها المنبع (‏Rust) تُشحن بأيقونة VSCodium بجوار أيقوناتنا والحارسُ أخضر.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },

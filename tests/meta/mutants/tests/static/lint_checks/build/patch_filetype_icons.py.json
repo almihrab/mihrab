@@ -1,0 +1,212 @@
+[
+  {
+    "id": "ft-icons-darwin-ext-typo",
+    "guardFile": "tests/static/lint_checks/build/patch_filetype_icons.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_filetype_icons",
+    "file": "build/patch_filetype_icons.py",
+    "old": "darwinBundleDocumentType(['fsx', 'fsscript'], 'fsharp', 'F# script'),",
+    "new": "darwinBundleDocumentType(['fsx', 'fscript'], 'fsharp', 'F# script'),",
+    "expect": "أسقط fsscript",
+    "why": "[BR-07] امتدادٌ مُصحَّفٌ في _DARWIN_ADD: ‎.fsscript‎ يُنزع من مصفوفة default ولا يعود — سكربتاتُ F# بلا اقترانٍ بمحراب في Finder، والعددُ لم يتغيّر."
+  },
+  {
+    "id": "ft-icons-darwin-row-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_filetype_icons.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_filetype_icons",
+    "file": "build/patch_filetype_icons.py",
+    "old": "\t\tdarwinBundleDocumentType(['rs'], 'rust', 'Rust source code'),\n",
+    "new": "",
+    "expect": "المنبعُ المُرقَّع ≠ BRANDING_FILETYPES_MAC",
+    "why": "[BR-07] نوعُ Rust يُنزع من كتلة default في Info.plist ولا يُعاد بأيقونته: ملفّاتُ ‎.rs‎ في Finder بلا اقترانٍ بمحراب."
+  },
+  {
+    "id": "ft-icons-ext-wrong-shipped-icon",
+    "guardFile": "tests/static/lint_checks/build/patch_filetype_icons.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_filetype_icons",
+    "file": "build/patch_filetype_icons.py",
+    "old": "\".pm\": \"perl\"",
+    "new": "\".pm\": \"php\"",
+    "expect": "ويندوز php وmacOS perl",
+    "why": "[BR-07] ‎.pm‎ يُقرن في ويندوز بأيقونة PHP: الأيقونةُ مشحونة وPerl ما زال له امتداداتٌ أخرى، فلا ميّتَ ولا غائب — وملفّاتُ وحدات Perl في المستكشف بأيقونة لغةٍ أخرى."
+  },
+  {
+    "id": "ft-icons-gulp-icon-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_filetype_icons.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_filetype_icons",
+    "file": "build/patch_filetype_icons.py",
+    "old": "              \"handlebars\", \"log\", \"lua\", \"makefile\", \"objc\", \"ocaml\", \"perl\", \"r\", \"rst\", \"rust\", \"svg\",\n",
+    "new": "              \"handlebars\", \"log\", \"lua\", \"makefile\", \"objc\", \"ocaml\", \"perl\", \"r\", \"rst\", \"svg\",\n",
+    "expect": "يقرن امتداداتٍ بأيقوناتٍ لا تُشحن",
+    "why": "[BR-07] أيقونةُ Rust لا تُضمّ إلى قائمة التحزيم والسجلُّ يشير إليها: ملفّاتُ ‎.rs‎ في مستكشف ويندوز بلا أيقونةٍ أصلًا."
+  },
+  {
+    "id": "ft-icons-mac-default-array-kept",
+    "guardFile": "tests/static/lint_checks/build/patch_filetype_icons.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_filetype_icons",
+    "file": "build/patch_filetype_icons.py",
+    "old": "        ((\"'containerfile', 'ctp', 'dot', 'edn', 'handlebars', 'hbs', 'ml', 'mli',\",),\n         \"// \" + MARK + \": containerfile ctp dot edn handlebars hbs ml mli ⇐ أيقوناتُها أعلاه\", 1),\n",
+    "new": "",
+    "expect": "في macOS بأيقونتين",
+    "why": "[BR-07] ‎.hbs‎ و‎.ml‎ وأخواتُها تبقى في مصفوفة default وتُضاف بأيقوناتها: امتدادٌ في نوعين في Info.plist، ويختار LaunchServices أحدَهما اعتباطًا فقد تبقى أيقونةُ default."
+  },
+  {
+    "id": "ft-icons-win-ext-back-to-default",
+    "guardFile": "tests/static/lint_checks/build/patch_filetype_icons.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_filetype_icons",
+    "file": "build/patch_filetype_icons.py",
+    "old": "    \".r\": \"r\", \".rs\": \"rust\", \".rst\": \"rst\",",
+    "new": "    \".r\": \"r\", \".rs\": \"default\", \".rst\": \"rst\",",
+    "expect": "ولا يقرنها سجلُّ ويندوز",
+    "why": "[BR-07] امتدادُ ‎.rs‎ يبقى على default في سجلّ ويندوز: أيقونةُ Rust تُشحن ميّتةً، وملفّاتُ Rust أوراقُ default."
+  },
+  {
+    "id": "tst04-ft-anchor-drift",
+    "guardFile": "tests/static/lint_checks/build/patch_filetype_icons.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_filetype_icons",
+    "file": "build/patch_filetype_icons.py",
+    "old": "((\"darwinBundleDocumentType(['m'], 'default', 'Objective-C source code'),\",),",
+    "new": "((\"darwinBundleDocumentType(['m'], 'default', 'Objective-C source  code'),\",),",
+    "expect": "build/patch_filetype_icons.py لا ينطبق على لقطة المنبع",
+    "why": "[L0-7] مرساةٌ في المرقِّع لم تعد تطابق electron.ts بعد مزامنةٍ مع المنبع، فلا يُرقَّع نوعُ Objective-C ويُشحن بأيقونة VSCodium."
+  },
+  {
+    "id": "filetypes-upstream-jsdoc-read",
+    "guardFile": "tests/static/lint_checks/build/patch_filetype_icons.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_filetype_icons",
+    "file": "tests/static/lint_checks/_filetypes.py",
+    "old": "    electron = re.sub(r\"(?m)^\\s*//.*$\", \"\", re.sub(r\"/\\*.*?\\*/\", \"\", electron, flags=re.S))\n",
+    "new": "",
+    "expect": "المحلّلُ يقرأ مثالَ JSDoc في electron.ts استدعاءً",
+    "why": "[BR-07] مثالا JSDoc في electron.ts يُقرآن استدعاءً: يُسقط المنبعُ نوعَ React أو C فيبقى L0 أخضر، ولا يظهر العطبُ إلا في بناء macOS كامل."
+  },
+  {
+    "id": "tst04-ft-app-icons-counted",
+    "guardFile": "tests/static/lint_checks/build/patch_filetype_icons.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_filetype_icons",
+    "file": "tests/static/lint_checks/_filetypes.py",
+    "old": ".ico'\", gulpfile)) - {\"code\", \"sessions\"}",
+    "new": ".ico'\", gulpfile))",
+    "expect": "BRANDING_FILETYPES_WIN — يشحنها المنبع ولا نستبدلها (تُشحن أيقونةُ VSCodium بجوار أيقوناتنا): ['code', 'sessions']",
+    "why": "[L0-7] محلّلُ قائمة التحزيم يعدّ أيقونتَي التطبيق ونافذة الوكلاء (code وsessions) أيقونتَي نوع، فيُطلب لهما صفٌّ لا مكانَ له."
+  },
+  {
+    "id": "tst04-ft-created-mac-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_filetype_icons.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_filetype_icons",
+    "file": "tests/static/lint_checks/_filetypes.py",
+    "old": " | {f\"resources/darwin/{i}.icns\" for i in m1 - m0}",
+    "new": "",
+    "expect": "الوجهاتُ التي يُنشئها الحقنُ ≠ ما يضيفه المرقِّع: ['resources/darwin/",
+    "why": "[L0-7] الوجهاتُ التي يُنشئها الحقنُ في resources/darwin تسقط، فيُطلب من المنبع ملفٌّ لا يشحنه ويحمرّ فحصُ المنبع خطأً."
+  },
+  {
+    "id": "tst04-ft-mac-case-kept",
+    "guardFile": "tests/static/lint_checks/build/patch_filetype_icons.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_filetype_icons",
+    "file": "tests/static/lint_checks/_filetypes.py",
+    "old": "    mac = {m.lower() for m in re.findall(",
+    "new": "    mac = {m for m in re.findall(",
+    "expect": "BRANDING_FILETYPES_MAC — يشحنها المنبع ولا نستبدلها (تُشحن أيقونةُ VSCodium بجوار أيقوناتنا): ['Bower'",
+    "why": "[L0-7] أيقوناتُ macOS تُقرأ بحروفها لا صغيرةً كما يكتبها electron.ts، فلا تطابق الجدولَ ولا الملفّاتِ المشحونة."
+  },
+  {
+    "id": "tst04-ft-plural-types-ignored",
+    "guardFile": "tests/static/lint_checks/build/patch_filetype_icons.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_filetype_icons",
+    "file": "tests/static/lint_checks/_filetypes.py",
+    "old": "    mac |= {m.lower() for m in re.findall(",
+    "new": "    mac |= set() and {m.lower() for m in re.findall(",
+    "expect": "BRANDING_FILETYPES_MAC — نستبدلها ولا يشحنها المنبع (حقنٌ ميّت أو وجهةٌ غائبة): ['c']",
+    "why": "[L0-7] محلّلُ electron.ts لا يقرأ darwinBundleDocumentTypes، فتسقط أنواعُ macOS المعرَّفة بها ويُظنّ أنّ المنبع لا يشحنها."
+  },
+  {
+    "id": "filetypes-upstream-new-icon-ignored",
+    "guardFile": "tests/static/lint_checks/build/patch_filetype_icons.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_filetype_icons",
+    "file": "tests/static/lint_checks/build/patch_filetype_icons.py",
+    "old": "        if got != want:\n            errs.append(_diff_msg(f\"أيقوناتُ أنواع الملفّات في {label}",
+    "new": "        if want - got:\n            errs.append(_diff_msg(f\"أيقوناتُ أنواع الملفّات في {label}",
+    "expect": "أيقونةُ نوعٍ جديدةٌ في المنبع تمرّ بلا إنذار",
+    "why": "[BR-07] الفحصُ يرى ما نقص من قائمة المنبع ولا يرى ما زاد: أيقونةُ نوعٍ يضيفها المنبع (‏Rust) تُشحن بأيقونة VSCodium بجوار أيقوناتنا والحارسُ أخضر."
+  },
+  {
+    "id": "tst04-ft-dropped-type-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_filetype_icons.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_filetype_icons",
+    "file": "tests/static/lint_checks/build/patch_filetype_icons.py",
+    "old": "        if got != want:",
+    "new": "        if got - want:",
+    "expect": "نوعٌ يسقط من قائمة المنبع يمرّ بلا إنذار",
+    "why": "[L0-7] المساعدُ لا يرى نوعًا أسقطه المنبع من قائمته، فيبقى حقنُه ميّتًا أو وجهتُه غائبة."
+  },
+  {
+    "id": "tst04-ft-exception-stale",
+    "guardFile": "tests/static/lint_checks/build/patch_filetype_icons.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_filetype_icons",
+    "file": "tests/static/lint_checks/build/patch_filetype_icons.py",
+    "old": "\"ipynb\": (\"python\", \"ipynb\")}",
+    "new": "\"ipynb\": (\"python\", \"python\")}",
+    "expect": "استثناءٌ لم يعد قائمًا: ‎.ipynb‎",
+    "why": "[L0-7] استثناءُ فرق المنصّتين لـ‎.ipynb‎ لا يطابق المنبع، فيُغطّي استثناءٌ قديمٌ فرقًا لم يعد كما وُصف."
+  },
+  {
+    "id": "tst04-ft-ext-case-kept",
+    "guardFile": "tests/static/lint_checks/build/patch_filetype_icons.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_filetype_icons",
+    "file": "tests/static/lint_checks/build/patch_filetype_icons.py",
+    "old": "            out.setdefault(x.lower(), set()).add(icon.lower())\n    for body",
+    "new": "            out.setdefault(x.lower(), set()).add(icon)\n    for body",
+    "expect": "⇐ ويندوز shell وmacOS Shell",
+    "why": "[L0-7] أيقونةُ الامتداد في macOS تُقرأ بحروفها، فيبدو كلُّ امتدادٍ بأيقونتين مختلفتين على المنصّتين."
+  },
+  {
+    "id": "tst04-ft-iss-dead-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_filetype_icons.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_filetype_icons",
+    "file": "tests/static/lint_checks/build/patch_filetype_icons.py",
+    "old": "    if iss is not None and win - iss:",
+    "new": "    if False:",
+    "expect": "أيقونةٌ تُشحن ولا يقرنها السجلُّ بامتدادٍ تمرّ بلا إنذار",
+    "why": "[L0-7] المساعدُ لا يرى أيقونةً تُشحن ولا يقرنها code.iss بامتداد، فتبقى ملفًّا ميّتًا في الحزمة."
+  },
+  {
+    "id": "tst04-ft-iss-regex-drift",
+    "guardFile": "tests/static/lint_checks/build/patch_filetype_icons.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_filetype_icons",
+    "file": "tests/static/lint_checks/build/patch_filetype_icons.py",
+    "old": ".ico\"; Tasks: associatewithfiles', iss))",
+    "new": ".ico\"; Tasks: associatewithfilez', iss))",
+    "expect": "لا أيقونةَ نوعٍ في لقطة المنبع",
+    "why": "[L0-7] محلّلُ سجلّ code.iss لا يرى أيَّ أيقونة، فيُقاس السجلُّ فارغًا."
+  },
+  {
+    "id": "tst04-ft-iss-unshipped-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_filetype_icons.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_filetype_icons",
+    "file": "tests/static/lint_checks/build/patch_filetype_icons.py",
+    "old": "    if iss is not None and iss - win - {\"code\"}:",
+    "new": "    if False:",
+    "expect": "سجلُّ ويندوز يشير إلى أيقونةٍ لا تُشحن ويمرّ بلا إنذار",
+    "why": "[L0-7] المساعدُ لا يرى امتدادًا في code.iss يشير إلى أيقونةٍ لا تُشحن، فيظهر الملفُّ في المستكشف بلا أيقونة."
+  },
+  {
+    "id": "tst04-ft-platform-diff-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_filetype_icons.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_filetype_icons",
+    "file": "tests/static/lint_checks/build/patch_filetype_icons.py",
+    "old": "             if len(mac_map.get(e, ())) == 1 and w not in mac_map[e] and",
+    "new": "             if len(mac_map.get(e, ())) == 1 and False and",
+    "expect": "امتدادٌ بأيقونةٍ مشحونةٍ خاطئة (‏.pm ⇐ php) يمرّ بلا إنذار",
+    "why": "[L0-7] المساعدُ لا يرى امتدادًا يقرنه ويندوز بأيقونةٍ وmacOS بأخرى، فيُرسم الملفُّ نفسُه بشكلين."
+  },
+  {
+    "id": "tst04-ft-two-types-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_filetype_icons.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_filetype_icons",
+    "file": "tests/static/lint_checks/build/patch_filetype_icons.py",
+    "old": "for e, i in sorted(mac_map.items()) if len(i) > 1]",
+    "new": "for e, i in sorted(mac_map.items()) if len(i) > 2]",
+    "expect": "امتدادٌ في نوعين على macOS يمرّ بلا إنذار",
+    "why": "[L0-7] المساعدُ لا يرى امتدادًا في نوعين على macOS، فيختار LaunchServices أيقونتَه اعتباطًا."
+  }
+]
