@@ -12,6 +12,7 @@ from .core import *  # noqa: F401,F403
 # الوسومُ التي تحرسها أقسامُ هذه الوحدة، بما يمسكه كلٌّ منها — منها يُولَّد جدولُها في
 # `site/dev/checks.md` (‏`python tests/docs/check_site.py --list`)، ويحرس التطابقَ [GRD-03].
 TAGS = {
+    "SIGN-10": "ملخّصًا إنجليزيًّا غائبًا من رأس صفحة السياسة، أو خارجَ كتلةٍ `lang=\"en\" dir=\"ltr\"`، أو يسبقه قسمٌ عربيّ؛ أو اسمَ مثبِّتٍ في جدول «ما نوقعه» لا يذكره الملخّص، أو مثبِّتًا في الملخّص ليس في الجدول؛ أو رابطَ أدوارٍ في «أمن الوصول» غائبًا عنه، أو رابطَ صفحة الخصوصيّة غائبًا؛ أو خلوَّ فقرته الأولى من «releases are not signed yet» وسطرُ النسبة مطفأ، أو بقاءَها فيها وهو مضاء",
     "SIGN-05": "صفحةَ سياسة توقيعٍ غائبةً، أو بلا عنوانها العربيّ أو عبارة «Code signing policy»، أو تنقصها عناوينُ وثيقتها، أو فيها رابطٌ غيرُ مطلق، أو رابطٌ إلى المستودع لا يجد هدفَه، أو كيانُ `&lt;` ظاهرًا نصًّا، أو ملاحظةُ المحرِّر في ذيل الوثيقة (بعد `---`)؛ وصفحةً أولى أو صفحةَ تنزيلٍ بلا رابطٍ إليها بتلك العبارة، أو «تحقّق ممّا نزّلت» بلا إحالةٍ إليها؛ وسطرَ نسبة SignPath منشورًا و`signing.attribution` مطفأ، أو غيرَ كاملٍ وهو مضاء؛ وصفَّ منصّةٍ في «إزالة التثبيت» لا يذكر أسماءَه كما في `product-overrides/product.json`، أو قسمَها بلا تحذير `.vscode-oss-shared`",
 }
 
@@ -119,3 +120,49 @@ def s52_sign05_policy_page(c):
                   "[SIGN-05] صفُّ %s في «إزالة التثبيت» لا يذكر %s (من product-overrides/product.json)" % (platform, name))
     check(".vscode-oss-shared" in _text(sec),
           "[SIGN-05] «إزالة التثبيت» لا تحذّر من .vscode-oss-shared المشترك مع غيره من المحرّرات")
+
+
+
+def s54_sign10_english_summary(c):
+    """الملخّصُ الإنجليزيّ في رأس صفحة السياسة، يطابق المتنَ العربيّ"""
+    # ── [SIGN-10] الملخّصُ الإنجليزيّ لمراجع SignPath: أوّلُ ما في الصفحة، معزولُ الاتّجاه، ويطابق
+    # المتنَ العربيّ في المثبِّتَين والروابط وحالِ التوقيع، وبقيّةُ نصّه بعهدة المراجعة. يُقاس بالمتن نفسه في الصفحة المبنيّة لا بنصٍّ منسوخٍ هنا: أسماءُ المثبِّتَين من
+    # جدول «ما نوقعه»، وروابطُ الأدوار من «أمن الوصول». فإن تغيّر المتنُ ولم يتبعه الملخّص احمرّ.
+    page = read(_SLUG + "/index.html")
+    main = page[page.find("<main"):page.find("</main>")]
+    with open(os.path.join(SITE, "data", "site.json"), encoding="utf-8") as f:
+        on = bool(json.load(f).get("signing", {}).get("attribution"))
+    m = re.search(r'<section class="sign-en" lang="en" dir="ltr">(.*?)</section>', main, re.S)
+    check(m, "[SIGN-10] صفحةُ السياسة بلا ملخّصٍ إنجليزيٍّ في كتلةٍ lang=\"en\" dir=\"ltr\"")
+    en = m.group(1) if m else ""
+    first_h2 = main.find("<h2")
+    check(m and first_h2 > m.start(), "[SIGN-10] قسمٌ عربيٌّ يسبق الملخّصَ الإنجليزيّ في صفحة السياسة")
+    rest = main[m.end():] if m else main
+    i = rest.find("<h2 id=\"ما-نوقعه\">")
+    table = rest[i:rest.find("</table>", i)] if i >= 0 else ""
+    signed_ar = set(re.findall(r"<code>(Mihrab-\*-win-[a-z0-9]+-setup\.exe)</code>", table))
+    check(len(signed_ar) >= 2, lambda: "[SIGN-10] جدولُ «ما نوقعه» بلا اسمَي المثبِّتَين (%d) — الحارسُ يقيس الهواء"
+          % len(signed_ar))
+    signed_en = set(re.findall(r"<code>(Mihrab-\*-win-[a-z0-9]+-setup\.exe)</code>", en))
+    check(signed_en == signed_ar, lambda: "[SIGN-10] المثبِّتاتُ في الملخّص %s لا تطابق جدولَ «ما نوقعه» %s"
+          % (sorted(signed_en), sorted(signed_ar)))
+    j = rest.find("<h2 id=\"أمن-الوصول\">")
+    access = rest[j:rest.find("<h2", j + 1)] if j >= 0 else ""
+    roles = set(re.findall(r'href="(https://github\.com/orgs/[^"]+)"', access))
+    check(len(roles) >= 2, lambda: "[SIGN-10] «أمن الوصول» بلا رابطَي الأدوار (%d) — الحارسُ يقيس الهواء" % len(roles))
+    en_links = set(re.findall(r'href="([^"]+)"', en))
+    for r in sorted(roles):
+        check(r in en_links, "[SIGN-10] رابطُ الأدوار %s في «أمن الوصول» غائبٌ عن الملخّص الإنجليزيّ" % html.unescape(r))
+    check(URLS["site"].rstrip("/") + "/privacy/" in en_links,
+          "[SIGN-10] الملخّصُ الإنجليزيّ بلا رابطٍ إلى صفحة الخصوصيّة")
+    # حالُ التوقيع تتبع `signing.attribution` في الاتّجاهين: مطفأٌ ⇐ الملخّصُ يقول إنّها غيرُ موقَّعةٍ بعد، كما
+    # يقول «حال التوقيع اليوم»؛ ومضاءٌ بعد القبول ⇐ لا تبقى الجملةُ فتناقضَ سطرَ النسبة فوقها.
+    # تُقاس الفقرةُ الأولى وحدها: جملةُ الحال فيها، و«not signed yet» في بندٍ آخر (عن الحزمة المضغوطة مثلًا)
+    # لا تغني عن قولها عن الإصدارات.
+    # والفقرةُ بسماتها إن كانت لها، والمسافاتُ موحَّدة: جملةٌ مكسورةٌ على سطرين تُقرأ كما يراها القارئ.
+    lead = re.search(r"<p[^>]*>(.*?)</p>", en, re.S)
+    said = "releases are not signed yet" in " ".join(_text(lead.group(1) if lead else "").split())
+    if on:
+        check(not said, "[SIGN-10] signing.attribution مضاءٌ والملخّصُ الإنجليزيّ ما زال يقول «not signed yet»")
+    else:
+        check(said, "[SIGN-10] الملخّصُ لا يقول إنّ الإصدارات غيرُ موقَّعةٍ بعد، وsigning.attribution مطفأ")

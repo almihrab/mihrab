@@ -66,6 +66,61 @@
     "sec": "s52_sign05_policy_page"
   },
   {
+    "id": "sign10-arabic-first",
+    "file": "docs/سياسة-توقيع-الشيفرة.md",
+    "old": "\n## In English\n",
+    "new": "\n## تمهيد\n\nنصّ.\n\n## In English\n",
+    "expect": "ليس أوّلَ الأقسام",
+    "why": "[SIGN-10] قسمٌ عربيٌّ يسبق الملخّص: من يفتح الصفحةَ لا يقرأ الإنجليزيّةَ أوّلًا، والبناءُ يسقط.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s02_gen01_sitegen_bounds"
+  },
+  {
+    "id": "sign10-claims-signed",
+    "file": "docs/سياسة-توقيع-الشيفرة.md",
+    "old": "Mihrab releases are **not signed yet**.",
+    "new": "Mihrab releases are **signed**.",
+    "expect": "لا يقول إنّ الإصدارات",
+    "why": "[SIGN-10] الملخّصُ يدّعي التوقيعَ قبل أوّل إصدارٍ موقَّع، والمتنُ العربيّ يقول غيرَه.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s54_sign10_english_summary"
+  },
+  {
+    "id": "sign10-installer-drift",
+    "file": "docs/سياسة-توقيع-الشيفرة.md",
+    "old": "  `Mihrab-*-win-arm64-setup.exe`. `Mihrab.exe`",
+    "new": "  `Mihrab-*-win-x86-setup.exe`. `Mihrab.exe`",
+    "expect": "لا تطابق جدولَ",
+    "why": "[SIGN-10] الملخّصُ يسمّي مثبِّتًا غيرَ الذي في جدول «ما نوقعه».",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s54_sign10_english_summary"
+  },
+  {
+    "id": "sign10-privacy-gone",
+    "file": "docs/سياسة-توقيع-الشيفرة.md",
+    "old": "[privacy page](",
+    "new": "privacy page (",
+    "expect": "بلا رابطٍ إلى صفحة الخصوصيّة",
+    "why": "[SIGN-10] شرطُ البرنامج سياسةُ خصوصيّةٍ مربوطة، والملخّصُ بلا رابطها.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s54_sign10_english_summary"
+  },
+  {
+    "id": "sign10-role-link-gone",
+    "file": "docs/سياسة-توقيع-الشيفرة.md",
+    "old": "[organisation owners](https://github.com/orgs/almihrab/people?query=role%3Aowner)",
+    "new": "organisation owners",
+    "expect": "رابطُ الأدوار",
+    "why": "[SIGN-10] رابطُ المعتمِدين في «أمن الوصول» ولا يجده مراجعُ SignPath في الملخّص.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s54_sign10_english_summary"
+  },
+  {
     "id": "identity-docs-url-unbuilt",
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py",
@@ -1513,6 +1568,17 @@
     "sec": "s51_upd01_update_feed"
   },
   {
+    "id": "sign10-attribution-stale",
+    "file": "site/data/site.json",
+    "old": "\"attribution\": false",
+    "new": "\"attribution\": true",
+    "expect": "ما زال يقول «not signed yet»",
+    "why": "[SIGN-10] سطرُ النسبة أُضيء بعد القبول والملخّصُ ما زال يقول إنّ الإصدارات غيرُ موقَّعة.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s54_sign10_english_summary"
+  },
+  {
     "id": "img-orphan",
     "file": "site/dev/authoring.md",
     "old": "\n![أربعُ خطواتٍ مرقّمة: الثانيةُ تحتها كتلةُ JSON والثالثةُ تحتها ثلاثةُ أوامرَ sudo، والترقيمُ متّصلٌ من 1 إلى 4](steps-with-code.png)\n",
@@ -2705,6 +2771,28 @@
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py",
     "sec": "s52_sign05_policy_page"
+  },
+  {
+    "id": "sign10-no-dir",
+    "file": "site/sitegen/signing.py",
+    "old": "'<section class=\"sign-en\" lang=\"en\" dir=\"ltr\">'",
+    "new": "'<section class=\"sign-en\">'",
+    "expect": "بلا ملخّصٍ إنجليزيٍّ",
+    "why": "[SIGN-10] الكتلةُ بلا lang وdir: ينقلب ترتيبُ الجمل الإنجليزيّة.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s54_sign10_english_summary"
+  },
+  {
+    "id": "sign10-not-wrapped",
+    "file": "site/sitegen/signing.py",
+    "old": "    body_html = wrap_english(body_html)\n",
+    "new": "",
+    "expect": "بلا ملخّصٍ إنجليزيٍّ",
+    "why": "[SIGN-10] المولِّد لم يلفّ القسمَ الإنجليزيّ: يُعرض بجملٍ منقلبةٍ في صفحةٍ عربيّة الاتّجاه.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s54_sign10_english_summary"
   },
   {
     "id": "min01-js-drops-code-line",

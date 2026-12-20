@@ -78,6 +78,28 @@ def repo_links(md):
     return "".join(parts)
 
 
+# قسمُ الملخّص الإنجليزيّ في الوثيقة: أوّلُ أقسامها، ويقرؤه مراجعُ SignPath بلغته. والصفحةُ عربيّةُ
+# الاتّجاه، فيُلفّ القسمُ بعنوانه في كتلةٍ لاتينيّةِ الاتّجاه: بلا ذلك تنقلب نقاطُ جمله وأقواسُها
+# ويلتصق بالطرف الأيمن. ويبقى في الوثيقة قسمًا عاديًّا فيقرؤه من يتصفّح المستودع كما هو.
+EN_HEADING = "In English"
+EN_ID = "In-English"
+
+
+def wrap_english(body_html):
+    """‏`<h2 id="In-English">` وما بعده حتّى العنوانِ التالي ⇐ `<section lang="en" dir="ltr">`.
+    وغيابُه، أو أن يسبقه قسمٌ آخر، يُسقط البناء: الملخّصُ لمن يفتح الصفحةَ فيقرأ أوّلَها."""
+    start = body_html.find('<h2 id="%s">' % EN_ID)
+    if start < 0:
+        raise SystemExit("%s: لا قسمَ «## %s» [SIGN-10]" % (DOC_REL, EN_HEADING))
+    if "<h2" in body_html[:start]:
+        raise SystemExit("%s: قسمُ «## %s» ليس أوّلَ الأقسام [SIGN-10]" % (DOC_REL, EN_HEADING))
+    end = body_html.find("<h2", start + 1)
+    if end < 0:
+        raise SystemExit("%s: لا قسمَ بعد «## %s» [SIGN-10]" % (DOC_REL, EN_HEADING))
+    return (body_html[:start] + '<section class="sign-en" lang="en" dir="ltr">'
+            + body_html[start:end] + "</section>" + body_html[end:])
+
+
 def build_signing_policy():
     with open(DOC, encoding="utf-8") as f:
         src = f.read()
@@ -93,6 +115,7 @@ def build_signing_policy():
     body_md = repo_links(render_urls(body))
     base = ".."
     body_html, headings = render_md(body_md, DOC_REL, base=base)
+    body_html = wrap_english(body_html)
     attribution = ('<p class="sign-attribution" lang="en" dir="ltr">%s</p>' % ATTRIBUTION_HTML
                    if attribution_on() else "")
     article = (
