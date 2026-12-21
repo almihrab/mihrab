@@ -1565,6 +1565,12 @@ _URL_RENDERED = {
         ("build/build.sh", 'urls.py" render "$_dst/package.json" "$_dst/package.json"'),
         ("build/dev_sync.py", 'pkg_json = os.path.join(dst, "package.json")\n        if os.path.isfile(pkg_json):\n            with open(pkg_json, encoding="utf-8", newline="") as f:\n                text = urls.render(f.read())'),
     ) for _e in ("mihrab-icons", "mihrab-shell", "mihrab-themes", "mihrab-welcome")},
+    # ‏[TAR-01] فحصُ الحاجز في `bin/mihrab` من أرشيف لينكس: يُصيَّر ثمّ يُدرَج المُصيَّرُ وحدَه، و`stage_linux_tar`
+    # تقف على رمزٍ باقٍ.
+    "build/lib/tar_sandbox_check.sh": (
+        ("build/package_assets.sh", 'urls.py" render "$HERE/build/lib/tar_sandbox_check.sh" "$TAR_CHECK"'),
+        ("build/package_assets.sh", 'stage_linux_tar "$OUT" "$TAR_STAGE" "$TAR_CHECK"'),
+    ),
     "web/index.html": (
         ("build/patch_web_host.py", "return urls.render(f.read()).encode(\"utf-8\")"),
         # و`apply` يكتب المُصيَّر: ‏`verify` وحده يستعمل `_page_bytes` فتبقى الإبرةُ الأولى لو نُسخ خامًا.

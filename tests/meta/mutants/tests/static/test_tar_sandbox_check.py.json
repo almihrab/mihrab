@@ -1,0 +1,432 @@
+[
+  {
+    "id": "tar01-check-aa-for-kernel",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "if [ -z \"$_mihrab_ok\" ] && [ \"$_mihrab_why\" = apparmor ]; then\n\t\t# ",
+    "new": "if [ -z \"$_mihrab_ok\" ]; then\n\t\t# ",
+    "expect": "لا ينفع",
+    "why": "[TAR-01] ملفُّ AppArmor يُعفي من منع النواة، وهو لا يرفعه."
+  },
+  {
+    "id": "tar01-check-any-owner",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "\"0 \"[4567]??[1357])",
+    "new": "*\" \"[4567]??[1357])",
+    "expect": "1000:4755",
+    "why": "[TAR-01] مساعدٌ يملكه المستخدمُ يُعدّ صالحًا."
+  },
+  {
+    "id": "tar01-check-argv-comment",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "\t\t\t*//*'\"disable-chromium-sandbox\"'*) ;;\n",
+    "new": "",
+    "expect": "معلَّقًا",
+    "why": "[TAR-01] مفتاحٌ معلَّقٌ في argv.json يُعفي."
+  },
+  {
+    "id": "tar01-check-argv-home-dir",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "\"${HOME-}/.mihrab/argv.json\"",
+    "new": "\"${HOME-}/.vscode-oss/argv.json\"",
+    "expect": "dataFolderName",
+    "why": "[TAR-01] مجلّدُ بيانات VSCodium لا محراب."
+  },
+  {
+    "id": "tar01-check-argv-ignored",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "*'\"disable-chromium-sandbox\"'*:*true*) _mihrab_check= ;;",
+    "new": "*'\"disable-chromium-sandbox\"'*:*true*) ;;",
+    "expect": "‏argv.json فيه ‎",
+    "why": "[TAR-01] من أطفأ الحاجزَ في argv.json (علاجُ upstream الموثَّق) يُحبس."
+  },
+  {
+    "id": "tar01-check-argv-last-line",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "while IFS= read -r _mihrab_line || [ -n \"$_mihrab_line\" ]; do",
+    "new": "while IFS= read -r _mihrab_line; do",
+    "expect": "بلا سطرٍ أخير",
+    "why": "[TAR-01] ‏argv.json بلا سطرٍ أخير (‏`{ … }` في سطرٍ واحد) لا يُقرأ."
+  },
+  {
+    "id": "tar01-check-argv-portable-ignored",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "[ -d \"$VSCODE_PATH/data\" ] && _mihrab_argv=\"$VSCODE_PATH/data/argv.json\"\n",
+    "new": "",
+    "expect": "‎data/‎ المحمول",
+    "why": "[TAR-01] النسخةُ المحمولة تقرأ argv.json من البيت لا من ‎data/‎."
+  },
+  {
+    "id": "tar01-check-empty-ok",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "\t\t\tunconfined*) ;;\n\t\t\t*) _mihrab_ok=1 ;;",
+    "new": "\t\t\t\"\" | unconfined*) ;;\n\t\t\t*) _mihrab_ok=1 ;;",
+    "expect": "الشكُّ لا يحبس",
+    "why": "[TAR-01] جوابٌ فارغ (‏AppArmor مطفأ فلا يمنع) يحبس من يُفتح له محراب."
+  },
+  {
+    "id": "tar01-check-exit-0",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "\t\texit 1\n",
+    "new": "\t\texit 0\n",
+    "expect": "⇐ apparmor",
+    "why": "[TAR-01] يقف ويخرج سليمًا: ‏`mihrab && …` يمضي."
+  },
+  {
+    "id": "tar01-check-ext-eq-blocks",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "| --install-extension | --install-extension=* |",
+    "new": "| --install-extension |",
+    "expect": "‎--install-extension=x.y‎",
+    "why": "[TAR-01] الصيغةُ ‎--install-extension=id‎ تُحبس."
+  },
+  {
+    "id": "tar01-check-helper-path",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "_mihrab_helper=\"$VSCODE_PATH/chrome-sandbox\"",
+    "new": "_mihrab_helper=\"$VSCODE_PATH/bin/chrome-sandbox\"",
+    "expect": "(‏/opt) ⇐ run",
+    "why": "[TAR-01] يُسأل عن مساعدٍ لا وجود له فيُحبس من في ‎/opt‎."
+  },
+  {
+    "id": "tar01-check-kernel-not-first",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "[ -z \"$_mihrab_why\" ] && _mihrab_is /proc/sys/kernel/apparmor",
+    "new": "_mihrab_is /proc/sys/kernel/apparmor",
+    "expect": "النواةُ أوّلًا",
+    "why": "[TAR-01] منعُ النواة يُسمّى AppArmor فيُعفى بملفّ."
+  },
+  {
+    "id": "tar01-check-link-anchor",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "\"@@download_page@@#first-run-linux\"",
+    "new": "\"@@download_page@@\"",
+    "expect": "⇐ apparmor",
+    "why": "[TAR-01] الرابطُ إلى أعلى الصفحة لا إلى صفّ لينكس."
+  },
+  {
+    "id": "tar01-check-link-stdout",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "echo \"@@download_page@@#first-run-linux\" >&2",
+    "new": "echo \"@@download_page@@#first-run-linux\"",
+    "expect": "⇐ apparmor",
+    "why": "[TAR-01] الرابطُ إلى stdout: ‏`mihrab --version` في سكربتٍ يقرؤه."
+  },
+  {
+    "id": "tar01-check-message-kind",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "\t\tif [ \"$_mihrab_why\" = apparmor ]; then\n\t\t\techo \"لا",
+    "new": "\t\tif [ \"$_mihrab_why\" = kernel ]; then\n\t\t\techo \"لا",
+    "expect": "⇐ kernel",
+    "why": "[TAR-01] رسالةُ AppArmor لمنع النواة وبالعكس."
+  },
+  {
+    "id": "tar01-check-no-clone",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "\t_mihrab_is /proc/sys/kernel/unprivileged_userns_clone 0 && _mihrab_why=kernel\n",
+    "new": "",
+    "expect": "unprivileged_userns_clone=0 ومساعدٌ بحسابك",
+    "why": "[TAR-01] دبيان القديمة (‏unprivileged_userns_clone) لا تُرى."
+  },
+  {
+    "id": "tar01-check-no-disable-chromium",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "--no-sandbox | --disable-chromium-sandbox | -h",
+    "new": "--no-sandbox | -h",
+    "expect": "‎--disable-chromium-sandbox‎",
+    "why": "[TAR-01] من أطفأ الحاجزَ بوسيط upstream الآخر يُحبس."
+  },
+  {
+    "id": "tar01-check-no-maxns",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "\t_mihrab_is /proc/sys/user/max_user_namespaces 0 && _mihrab_why=kernel\n",
+    "new": "",
+    "expect": "max_user_namespaces=0 ⇐",
+    "why": "[TAR-01] ‏max_user_namespaces=0 لا يُرى."
+  },
+  {
+    "id": "tar01-check-no-sandbox-ignored",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "\t\t--no-sandbox | --disable",
+    "new": "\t\t--no-sandbox_ | --disable",
+    "expect": "أطفأ الحاجزَ بنفسه",
+    "why": "[TAR-01] من أطفأ الحاجزَ يُحبس."
+  },
+  {
+    "id": "tar01-check-no-sandbox-prefix",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "\t\t--no-sandbox | --disable",
+    "new": "\t\t--no-sandbox* | --disable",
+    "expect": "‎--no-sandboxx‎",
+    "why": "[TAR-01] وسيطٌ يبدأ بـ--no-sandbox يُعفي."
+  },
+  {
+    "id": "tar01-check-no-tunnel",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "case \"${1-}\" in tunnel | serve-web | agent) _mihrab_check= ;; esac\n",
+    "new": "",
+    "expect": "‎tunnel‎ (",
+    "why": "[TAR-01] ‏`mihrab tunnel` (‏cli.js بلا كروميوم) يُحبس."
+  },
+  {
+    "id": "tar01-check-no-vscode-portable",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "[ -n \"${VSCODE_PORTABLE-}\" ] && [ -e \"$VSCODE_PORTABLE\" ] && _mihrab_argv=\"$VSCODE_PORTABLE/argv.json\"\n",
+    "new": "",
+    "expect": "‎$VSCODE_PORTABLE‎",
+    "why": "[TAR-01] ‏argv.json في ‎$VSCODE_PORTABLE‎ لا يُقرأ كما يقرؤه upstream."
+  },
+  {
+    "id": "tar01-check-no-x",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "[ -x \"$_mihrab_helper\" ] && _mihrab_ok=1",
+    "new": "_mihrab_ok=1",
+    "expect": "والمساعدُ غائب",
+    "why": "[TAR-01] ‏stat وحدَه يكفي فلا يُرى مساعدٌ غائب."
+  },
+  {
+    "id": "tar01-check-nosuid-ignored",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "*,nosuid,*) _mihrab_ok= ;;",
+    "new": "*,nosuid,*) ;;",
+    "expect": "على nosuid ⇐",
+    "why": "[TAR-01] ‏nosuid لا يُسقط المساعد."
+  },
+  {
+    "id": "tar01-check-nosuid-unwrapped",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "\",$(findmnt -n -o OPTIONS -T \"$_mihrab_helper\" 2>/dev/null),\"",
+    "new": "\"$(findmnt -n -o OPTIONS -T \"$_mihrab_helper\" 2>/dev/null)\"",
+    "expect": "nosuid وحدَه",
+    "why": "[TAR-01] ‏nosuid أوّلَ الخيارات أو آخرَها لا يُرى."
+  },
+  {
+    "id": "tar01-check-others-exec",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "\"0 \"[4567]??[1357])",
+    "new": "\"0 \"[4567]???)",
+    "expect": "root:4754",
+    "why": "[TAR-01] مساعدٌ لا ينفّذه المستخدمُ يُعدّ صالحًا."
+  },
+  {
+    "id": "tar01-check-others-rw",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "\"0 \"[4567]??[1357])",
+    "new": "\"0 \"[4567]??[13567])",
+    "expect": "root:4756",
+    "why": "[TAR-01] يقرؤه الآخرون ويكتبونه ولا ينفّذونه، فيُعدّ صالحًا."
+  },
+  {
+    "id": "tar01-check-prefix-owner",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "\"0 \"[4567]??[1357])",
+    "new": "*\"0 \"[4567]??[1357])",
+    "expect": "10:4755",
+    "why": "[TAR-01] رقمٌ ينتهي بـ0 يُعدّ root."
+  },
+  {
+    "id": "tar01-check-probe-always",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "if [ -z \"$_mihrab_ok\" ] && [ \"$_mihrab_why\" = apparmor ]; then\n\t\t# ",
+    "new": "if [ \"$_mihrab_why\" = apparmor ]; then\n\t\t# ",
+    "expect": "ولا يُسأل محرابٌ والمساعدُ صالح",
+    "why": "[TAR-01] يُشغَّل محرابٌ مرّتين في كلّ تشغيلٍ سليمٍ من ‎/opt‎ على 24.04."
+  },
+  {
+    "id": "tar01-check-probe-no-node",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "ELECTRON_RUN_AS_NODE=1 \"$ELECTRON\" -e",
+    "new": "\"$ELECTRON\" -e",
+    "expect": "ELECTRON_RUN_AS_NODE=1 -e",
+    "why": "[TAR-01] يُسأل محرابٌ بلا وضع node فيفتح نافذة."
+  },
+  {
+    "id": "tar01-check-probe-noise",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "catch(e){}}' 2>/dev/null)",
+    "new": "catch(e){}}')",
+    "expect": "يشكو إلى stderr",
+    "why": "[TAR-01] تحذيرُ محراب حين يُسأل يُطبع قبل الرسالة."
+  },
+  {
+    "id": "tar01-check-read-noise",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "{ read -r _mihrab_v < \"$1\"; } 2>/dev/null;",
+    "new": "read -r _mihrab_v < \"$1\";",
+    "expect": "نواةٌ قديمة",
+    "why": "[TAR-01] ملفُّ ‎/proc/sys‎ الغائب (فيدورا، آرتش) يُطبع شكوى في كلّ تشغيل."
+  },
+  {
+    "id": "tar01-check-setuid-any",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "\"0 \"[4567]??[1357])",
+    "new": "\"0 \"*[1357])",
+    "expect": "root:755",
+    "why": "[TAR-01] مساعدٌ بلا setuid (‏‎%a‎ ثلاثةُ أرقام: «755») يُعدّ صالحًا."
+  },
+  {
+    "id": "tar01-check-setuid-low",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "\"0 \"[4567]??[1357])",
+    "new": "\"0 \"[1-7]??[1357])",
+    "expect": "root:2755",
+    "why": "[TAR-01] ‏setgid أو لزوقٌ وحدَه يُعدّ setuid."
+  },
+  {
+    "id": "tar01-check-skip-chat",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "case \"${1-}\" in tunnel | serve-web | agent)",
+    "new": "case \"${1-}\" in tunnel | serve-web | agent | chat)",
+    "expect": "‎chat‎ يفتح",
+    "why": "[TAR-01] ‏`mihrab chat` يفتح نافذةً ويُعفى من الفحص فيعود الصمت."
+  },
+  {
+    "id": "tar01-check-skip-empty",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "-z \"${MIHRAB_SKIP_SANDBOX_CHECK-}\"",
+    "new": "-z \"${MIHRAB_SKIP_SANDBOX_CHECK+x}\"",
+    "expect": "فارغٌ لا يتخطّى",
+    "why": "[TAR-01] متغيّرٌ فارغ يتخطّى."
+  },
+  {
+    "id": "tar01-check-skip-files",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "\t\t\t| --telemetry) _mihrab_check= ;;",
+    "new": "\t\t\t| --telemetry | *.txt) _mihrab_check= ;;",
+    "expect": "‎x.txt‎ يفتح",
+    "why": "[TAR-01] فتحُ ملفٍّ يُعفى من الفحص."
+  },
+  {
+    "id": "tar01-check-skip-status",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "\t\t\t| --telemetry) _mihrab_check= ;;",
+    "new": "\t\t\t| --telemetry | --status) _mihrab_check= ;;",
+    "expect": "‎--status‎ يفتح",
+    "why": "[TAR-01] ‏‎--status‎ يُعفى ويفتح نافذة."
+  },
+  {
+    "id": "tar01-check-stat-no-L",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "stat -L -c",
+    "new": "stat -c",
+    "expect": "‏`stat -L`",
+    "why": "[TAR-01] مساعدٌ رابطٌ رمزيّ يُقاس الرابطُ لا هو."
+  },
+  {
+    "id": "tar01-check-stat-noise",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "stat -L -c '%u %a' \"$_mihrab_helper\" 2>/dev/null)",
+    "new": "stat -L -c '%u %a' \"$_mihrab_helper\")",
+    "expect": "مساعدٌ غائب (‏stat يفشل)",
+    "why": "[TAR-01] شكوى `stat` تُطبع في الطرفيّة قبل الرسالة."
+  },
+  {
+    "id": "tar01-check-tunnel-anywhere",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "case \"${1-}\" in tunnel",
+    "new": "case \"$*\" in *tunnel*",
+    "expect": "‏tunnel ليس الأمر",
+    "why": "[TAR-01] كلمةُ tunnel في أيّ موضعٍ (اسمُ ملفّ) تُعفي."
+  },
+  {
+    "id": "tar01-check-unconfined-ok",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "\t\t\tunconfined*) ;;\n\t\t\t*) _mihrab_ok=1 ;;",
+    "new": "\t\t\t*) _mihrab_ok=1 ;;",
+    "expect": "«unconfined» (بلا ملفّ)",
+    "why": "[TAR-01] محرابٌ بلا ملفّ AppArmor يُعدّ مسموحًا له."
+  },
+  {
+    "id": "tar01-check-version-blocks",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "| -v | --version | --list-extensions",
+    "new": "| --list-extensions",
+    "expect": "‎--version‎ (",
+    "why": "[TAR-01] ‏`mihrab --version` في سكربتٍ يخرج بـ1 ولا كروميومَ فيه."
+  }
+]

@@ -7,13 +7,17 @@
 المستخدم) وخلا من عضو `./` (وإلّا غيّر مالكَ المجلّد الذي يُفكّ فيه). والأرشيفُ لا يُبنى إلّا في تغليف لينكس بعد
 ساعةٍ من البناء، فيُقاس هنا بلا بناء:
 
-  ‏(١) البنية: الدالّتان معرَّفتان قبل فرع الأرشيف، والفرعُ يستدعيهما ولا أمرَ `tar` غيرَهما فيه.
+  ‏(١) البنية: الدوالُّ الثلاث معرَّفةٌ قبل فرع الأرشيف، والفرعُ يؤرشف نسخةً من الشجرة لا `$OUT` ويقيس أنّ
+      ‏`$OUT/bin/mihrab` لم يتغيّر، ولا أمرَ `tar` غيرَ الدالّتين فيه.
   ‏(٢) السلوك: الدالّتان تُقتطَعان وتُشغَّلان على شجرةٍ مصغّرة، ويُقرأ الأرشيفُ بـ`tarfile`:
       - كلُّ عضوٍ ‎uid=gid=0‎ بلا اسمِ مالكٍ ولا مجموعة.
       - لا عضوَ `.` ولا مكرَّر، والأعضاءُ كلُّها بترتيب البايتات في كلّ مجلّد (المخفيُّ والعربيُّ وذو المسافة).
       - ‏`chrome-sandbox` ببتّ setuid كما في الشجرة، و`verify_linux_tar` يقبله (على غير ويندوز: ويندوز لا يحمل
         البتّ)؛ ويرفض أرشيفًا بلا البتّ على كلّ نظام.
       - مجلّدٌ مربوطٌ رمزيًّا يُؤرشَف كاملًا، ومجلّدٌ فارغٌ وأرشيفٌ لا يُكتب ⇐ خروجٌ بخطأ.
+      - ‏`stage_linux_tar`: فحصُ الحاجز بعد سطر ELECTRON في نسخة `bin/mihrab` وحدَها، وسائرُ النسخة روابطُ
+        صلبة، والأصلُ كما كان؛ وسطرٌ غائبٌ أو مكرَّر ورمزٌ باقٍ وصياغةٌ مكسورة ⇐ خروجٌ بخطأ. (سلوكُ الفحص
+        نفسِه في `test_tar_sandbox_check.py`.)
   ‏(٣) الصفحة: الموقعُ يُبنى، وفي «أوّل تشغيل» صفُّ لينكس واحدٌ فيه أمرُ ‎/opt‎ باسم الأرشيف المنشور، ويُشغَّل
       الأمرُ نفسُه (بلا sudo وفي مجلّدٍ مؤقّت): تثبيتٌ أوّل، وإصدارٌ أحدث يحلّ محلّه، وأرشيفٌ غائبٌ يفشل
       ويُبقي القديم، ومحاولةٌ بعده تنجح. وصفُّ الأرشيف في الجدول يدلّ على الصفّ، وإزالةُ التثبيت تقول كيف يُحذف.
@@ -56,12 +60,24 @@ report(bool(branch), "فرعُ الأرشيف المحمول حاضر")
 body = [l.strip() for l in (branch.group(1) if branch else "").splitlines()
         if l.strip() and not l.strip().startswith("#")]
 TAR = '"$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz"'
-report([l for l in body if l.startswith(("pack_linux_tar ", "verify_linux_tar "))]
-       == ['pack_linux_tar "$OUT" ' + TAR, "verify_linux_tar " + TAR],
-       "الفرعُ يستدعي pack_linux_tar على $OUT ثمّ verify_linux_tar على الأرشيف نفسِه", body)
+# ‏النسخةُ في ‎$UP‎ كالشجرة (‏‎$UP/$OUT_NAME‎): ‏`cp -al` لا يربط عبر نظامَي ملفّات. وبصمةُ ‎$OUT/bin/mihrab‎ قبل
+# النسخة وبعدها، والخروجُ إن تغيّرت، فالأرشيفُ من النسخة، ثمّ تُحذف.
+SEQ = ['TAR_STAGE="$UP/.mihrab-tar-stage"',
+       'TAR_CHECK="$UP/.mihrab-tar-sandbox-check.sh"',
+       '"$PY_BIN" "$HERE/build/lib/urls.py" render "$HERE/build/lib/tar_sandbox_check.sh" "$TAR_CHECK"',
+       'BIN_SHA="$(sha256_of "$OUT/bin/mihrab")"',
+       'stage_linux_tar "$OUT" "$TAR_STAGE" "$TAR_CHECK"',
+       '[[ "$(sha256_of "$OUT/bin/mihrab")" == "$BIN_SHA" ]] \\',
+       'pack_linux_tar "$TAR_STAGE" ' + TAR,
+       "verify_linux_tar " + TAR,
+       'rm -rf "$TAR_STAGE" "$TAR_CHECK"']
+report([l for l in body if l in SEQ] == SEQ,
+       "الفرعُ: يصيّر الفحصَ في ‎$UP‎ لا ‎$OUT‎، ويقيس بصمةَ ‎$OUT/bin/mihrab‎، وينسخ في ‎$UP‎، ويقيسها ثانيةً، ثمّ يؤرشف النسخةَ ويتحقّق ويحذفها", body)
+after_sha = body[body.index(SEQ[5]) + 1] if SEQ[5] in body else ""
+report("exit 1" in after_sha and "[TAR-01]" in after_sha, "وبصمةٌ تغيّرت توقف التغليف (حزمتا deb وrpm تُبنيان من ‎$OUT‎)", after_sha)
 report(not [l for l in body if re.match(r"(\S+=\S+\s+)*tar\s", l)], "ولا أمرَ tar آخرَ في الفرع", body)
 fns = {}
-for name in ("pack_linux_tar", "verify_linux_tar"):
+for name in ("pack_linux_tar", "verify_linux_tar", "stage_linux_tar"):
     m = re.search(r'^%s\(\) \{\n.*?^\}\n' % name, SRC, re.M | re.S)
     report(bool(m), name + " تُقتطَع من السكربت")
     if m:
@@ -94,7 +110,7 @@ def _git_bash():
 print("── (٢) السلوك")
 BASH = _git_bash()
 setuid_measured = False
-if len(fns) == 2 and BASH:
+if len(fns) == 3 and BASH:
     tmp = tempfile.mkdtemp(prefix="tar01-")
     try:
         tree = os.path.join(tmp, "VSCode-linux-x64")
@@ -114,7 +130,7 @@ if len(fns) == 2 and BASH:
         os.chmod(os.path.join(tree, "resources", "app", "b"), 0o666)
         os.chmod(os.path.join(tree, "resources", "app", "zz"), 0o646)
         os.chmod(os.path.join(tree, "resources", "app"), 0o775)
-        # والرابطُ على لينكس وحدَه: على ويندوز بوضع المطوّر يُنشأ أحيانًا، فيختلف ما يؤرشفه tar في Git Bash بين جهاز وآخر.
+        # والرابطُ على لينكس وحدَه: على ويندوز يُنشأ على جهازٍ دون آخر (وضعُ المطوّر)، فيختلف ما يؤرشفه tar في Git Bash.
         has_link = False
         if os.name != "nt":
             os.symlink("mihrab", os.path.join(tree, "bin", "link"))
@@ -123,7 +139,7 @@ if len(fns) == 2 and BASH:
         # مساراتٌ نسبيّةٌ من `tmp`: ‏tar في Git Bash يقرأ `D:/…` في ‎-f‎ مضيفًا بعيدًا (‏`host:path`).
         def sh(call, *args):
             return subprocess.run([BASH, "-c", "set -euo pipefail\n" + pack_src + fns["verify_linux_tar"].group(0)
-                                   + call + ' "$@"\n', "t", *args],
+                                   + fns["stage_linux_tar"].group(0) + call + ' "$@"\n', "t", *args],
                                   cwd=tmp, capture_output=True, text=True, encoding="utf-8", errors="replace")
 
         def members_of(rel):
@@ -210,10 +226,75 @@ if len(fns) == 2 and BASH:
         r = sh("pack_linux_tar", "VSCode-linux-x64", "لا-مجلّد/e.tar.gz")
         report(r.returncode != 0 and "e.tar.gz" in r.stderr, "أرشيفٌ لا يُكتب ⇐ خروجٌ بخطأ يسمّيه",
                (r.returncode, r.stderr.strip()[-200:]))
+
+        # ‏stage_linux_tar: ذيلُ `bin/mihrab` كما يشحنه المنبعُ (‏code.sh وAPPNAME مُصيَّرًا)، والفحصُ بعد سطر ELECTRON.
+        def tree_with(name, script, snippet="echo CHECKED\n"):
+            os.makedirs(os.path.join(tmp, name, "bin"))
+            for rel, text in (("bin/mihrab", script), ("keep", "keep"), (name + ".snip", snippet)):
+                with open(os.path.join(tmp, rel if rel.endswith(".snip") else os.path.join(name, rel)), "w",
+                          encoding="utf-8", newline="\n") as h:
+                    h.write(text)
+
+        def read(rel):
+            with open(os.path.join(tmp, rel), encoding="utf-8", newline="") as h:
+                return h.read()
+
+        head = '#!/usr/bin/env sh\nVSCODE_PATH="/usr/share/mihrab"\n'
+        anchor = 'ELECTRON="$VSCODE_PATH/mihrab"\n'
+        tail = 'CLI="$VSCODE_PATH/resources/app/out/cli.js"\nELECTRON_RUN_AS_NODE=1 "$ELECTRON" "$CLI" "$@"\nexit $?\n'
+        tree_with("st", head + anchor + tail)
+        os.makedirs(os.path.join(tmp, "stage", "junk"))
+        r = sh("stage_linux_tar", "st", "stage", "st.snip")
+        report(r.returncode == 0, "stage_linux_tar تنسخ الشجرة", r.stderr.strip()[-300:])
+        staged = read("stage/bin/mihrab") if r.returncode == 0 else ""
+        report(staged == head + anchor + "echo CHECKED\n" + tail, "و`bin/mihrab` في النسخة فيه الفحصُ بعد سطر ELECTRON وحدَه", staged)
+        report(read("st/bin/mihrab") == head + anchor + tail, "و`bin/mihrab` في الشجرة كما كان: منه تُبنى deb وrpm")
+        ino = lambda rel: os.stat(os.path.join(tmp, rel)).st_ino
+        report(r.returncode == 0 and ino("stage/keep") == ino("st/keep") and ino("stage/bin/mihrab") != ino("st/bin/mihrab"),
+               "وسائرُ النسخة روابطُ صلبةٌ إلى الشجرة (‎cp -al‎) إلّا `bin/mihrab`: ملفٌّ جديد")
+        report(not os.path.exists(os.path.join(tmp, "stage", "junk")), "ونسخةٌ سابقةٌ تُحذف قبلها: لا بقايا في الأرشيف")
+        if os.name != "nt":
+            report(stat.S_IMODE(os.stat(os.path.join(tmp, "stage", "bin", "mihrab")).st_mode) == 0o755,
+                   "و`bin/mihrab` في النسخة ‏755")
+        for name, script, snippet, why, label in (
+                ("st2", head + anchor + anchor + tail, "echo CHECKED\n", "مرّةً واحدة", "سطرُ ELECTRON مرّتين ⇐ خروجٌ بخطأ"),
+                ("st3", head + "  " + anchor + tail, "echo CHECKED\n", "مرّةً واحدة", "ولا سطرَ ELECTRON في أوّل السطر ⇐ خروجٌ بخطأ"),
+                ("st4", head + anchor + tail, "echo @@" + "download_page@@\n", "رمزُ عنوانٍ باقٍ", "ورمزُ عنوانٍ لم يُصيَّر ⇐ خروجٌ بخطأ"),
+                ("st5", head + anchor + tail, "if true; then\n", "لا يُقرأ بـsh", "وفحصٌ يكسر صياغةَ sh ⇐ خروجٌ بخطأ")):
+            tree_with(name, script, snippet)
+            r = sh("stage_linux_tar", name, name + "-stage", name + ".snip")
+            report(r.returncode != 0 and why in r.stderr, label, (r.returncode, r.stderr.strip()[-200:]))
+        # ‏و`sh -n` هو dash على أوبنتو (عدّاءُ البناء): صياغةٌ تقبلها bash وحدَها تُرفض. وGit Bash ‏sh فيه bash.
+        if os.path.realpath(shutil.which("sh") or "").endswith("dash"):
+            tree_with("st7", head + anchor + tail, "cat <<< x\n")
+            r = sh("stage_linux_tar", "st7", "st7-stage", "st7.snip")
+            report(r.returncode != 0 and "لا يُقرأ بـsh" in r.stderr, "وصياغةُ bash وحدَها (‏`<<<`) تُرفض: ‏sh هنا dash",
+                   (r.returncode, r.stderr.strip()[-200:]))
+        else:
+            print("  ⏭  ‏sh هنا ليس dash: صياغةُ bash وحدَها تُقاس على لينكس (CI)")
+        # ‏وشجرةٌ هي رابطٌ رمزيّ: النسخةُ مجلّدٌ لا رابط، و`bin/mihrab` في الشجرة يبقى.
+        try:
+            os.symlink(os.path.join(tmp, "st"), os.path.join(tmp, "st-link"), target_is_directory=True)
+        except OSError:
+            print("  ⏭  لا رابطَ رمزيًّا هنا (ويندوز بلا وضع المطوّر): الشجرةُ المربوطة تُقاس على لينكس")
+        else:
+            r = sh("stage_linux_tar", "st-link", "st-link-stage", "st.snip")
+            report(r.returncode == 0 and not os.path.islink(os.path.join(tmp, "st-link-stage"))
+                   and read("st/bin/mihrab") == head + anchor + tail
+                   and read("st-link-stage/bin/mihrab") == head + anchor + "echo CHECKED\n" + tail,
+                   "وشجرةٌ هي رابطٌ رمزيّ تُنسخ مجلّدًا، و`bin/mihrab` في الشجرة كما كان", r.stderr.strip()[-200:])
+        # ‏والفحصُ الحقيقيُّ مُصيَّرًا كما في الفرع يُقرأ بـsh في موضعه.
+        sys.path.insert(0, os.path.join(ROOT, "build", "lib"))
+        import urls as _urls
+        real = _urls.render(open(os.path.join(ROOT, "build", "lib", "tar_sandbox_check.sh"), encoding="utf-8").read())
+        tree_with("st6", head + anchor + tail, real)
+        r = sh("stage_linux_tar", "st6", "st6-stage", "st6.snip")
+        report(r.returncode == 0 and real in read("st6-stage/bin/mihrab"),
+               "وفحصُ build/lib/tar_sandbox_check.sh مُصيَّرًا يُدرَج ويُقرأ بـsh", r.stderr.strip()[-300:])
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 else:
-    report(False, "bash (لا WSL) حاضرٌ والدالّتان مقتطَعتان: السلوكُ لا يُقاس بدونهما", BASH)
+    report(False, "bash (لا WSL) حاضرٌ والدوالُّ الثلاث مقتطَعة: السلوكُ لا يُقاس بدونها", BASH)
 # ‏شرطُ التخطّي إن انقلب سكت القياسُ على لينكس نفسِه (يقلّ عددُ الخضراء بفحصين): فيُشترط هنا أنّه جرى.
 report(not sys.platform.startswith("linux") or setuid_measured, "على لينكس قِيس بتُّ setuid فعلًا لا تُخطّي")
 
@@ -274,7 +355,7 @@ report(bool(gone) and '<pre><code dir="ltr">sudo rm -r /opt/mihrab</code></pre>'
 
 # ‏الأمرُ **الذي في الصفحة** يُشغَّل، طابق المنتظَرَ أم لا (فيُرى ما يفعله الخطأ لا نصُّه وحده): ‏sudo محذوف،
 # و‎/opt‎ مجلّدٌ مؤقّت، والتنزيلاتُ مجلّدٌ آخر.
-if BASH and pres and len(fns) == 2:
+if BASH and pres and len(fns) == 3:
     tmp = tempfile.mkdtemp(prefix="tar01-opt-")
     try:
         posix = pathlib.Path(tmp).as_posix()

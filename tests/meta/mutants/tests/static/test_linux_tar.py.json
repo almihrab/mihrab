@@ -4,10 +4,20 @@
     "guardFile": "tests/static/test_linux_tar.py",
     "guard": "python tests/static/test_linux_tar.py",
     "file": "build/package_assets.sh",
-    "old": "    pack_linux_tar \"$OUT\" \"$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz\"\n",
-    "new": "    tar -C \"$OUT\" -czf \"$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz\" .\n",
-    "expect": "الفرعُ يستدعي pack_linux_tar",
+    "old": "    pack_linux_tar \"$TAR_STAGE\" \"$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz\"\n",
+    "new": "    tar -C \"$TAR_STAGE\" -czf \"$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz\" .\n",
+    "expect": "الفرعُ: يصيّر الفحصَ",
     "why": "[TAR-01] الفرعُ يعود إلى أمر tar القديم فيتجاوز الدالّةَ المقيسة."
+  },
+  {
+    "id": "tar01-check-path-in-out",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "    TAR_CHECK=\"$UP/.mihrab-tar-sandbox-check.sh\"\n",
+    "new": "    TAR_CHECK=\"$OUT/resources/app/.mihrab-tar-sandbox-check.sh\"\n",
+    "expect": "الفرعُ: يصيّر الفحصَ",
+    "why": "[TAR-01] الفحصُ المُصيَّر داخل ‎$OUT‎: يُشحن في deb وrpm وفي الأرشيف."
   },
   {
     "id": "tar01-defined-after",
@@ -100,6 +110,16 @@
     "why": "[TAR-01] الأرشيفُ يحمل رقمَ حساب عدّاء البناء: فكُّه بالمدير يجعله ملكًا لحسابٍ آخرَ على الجهاز."
   },
   {
+    "id": "tar01-no-sha-recheck",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "    [[ \"$(sha256_of \"$OUT/bin/mihrab\")\" == \"$BIN_SHA\" ]] \\\n      || { echo \"❌ $OUT/bin/mihrab تغيّر: حزمتا deb وrpm تُبنيان منه [TAR-01]\" >&2; exit 1; }\n",
+    "new": "",
+    "expect": "الفرعُ: يصيّر الفحصَ",
+    "why": "[TAR-01] لا يُقاس أنّ ‎$OUT/bin/mihrab‎ بقي: كتابةٌ عبر الرابط الصلب تُدخل الفحصَ في deb وrpm بصمت."
+  },
+  {
     "id": "tar01-no-sort",
     "guardFile": "tests/static/test_linux_tar.py",
     "guard": "python tests/static/test_linux_tar.py",
@@ -120,6 +140,16 @@
     "why": "[TAR-01] ما تحت الأعلى بترتيب نظام ملفّات العدّاء: الأرشيفُ غيرُ ثابت."
   },
   {
+    "id": "tar01-pack-out",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "    pack_linux_tar \"$TAR_STAGE\" \"$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz\"\n",
+    "new": "    pack_linux_tar \"$OUT\" \"$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz\"\n",
+    "expect": "الفرعُ: يصيّر الفحصَ",
+    "why": "[TAR-01] الأرشيفُ من `$OUT` لا من النسخة: ‏bin/mihrab فيه بلا فحص الحاجز."
+  },
+  {
     "id": "tar01-sort-locale",
     "guardFile": "tests/static/test_linux_tar.py",
     "guard": "python tests/static/test_linux_tar.py",
@@ -128,6 +158,106 @@
     "new": "| sort -z",
     "expect": "بالبايتات أيًّا كانت لغةُ العدّاء",
     "why": "[TAR-01] الترتيبُ بلغة العدّاء: عدّاءٌ بلغةٍ أخرى يرتّب الأعلى بغير البايتات."
+  },
+  {
+    "id": "tar01-stage-anchor-indent",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "index($0, a) == 1 { n++ }",
+    "new": "index($0, a) > 0 { n++ }",
+    "expect": "في أوّل السطر",
+    "why": "[TAR-01] سطرٌ مُزاحٌ يُعدّ ثمّ لا يُدرَج بعده شيء: أرشيفٌ بلا فحصٍ بخروجٍ سليم."
+  },
+  {
+    "id": "tar01-stage-anchor-many",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "  [[ \"$n\" == 1 ]] ||",
+    "new": "  [[ \"$n\" -ge 1 ]] ||",
+    "expect": "سطرُ ELECTRON مرّتين",
+    "why": "[TAR-01] سطرُ ELECTRON مكرَّرٌ يُدرَج الفحصُ بعد كلٍّ منه."
+  },
+  {
+    "id": "tar01-stage-before-anchor",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "'{ print } index($0, a) == 1 { while ((getline l < snip) > 0) print l }'",
+    "new": "'index($0, a) == 1 { while ((getline l < snip) > 0) print l } { print }'",
+    "expect": "بعد سطر ELECTRON",
+    "why": "[TAR-01] الفحصُ قبل سطر ELECTRON: ‏`$ELECTRON` فارغٌ حين يُسأل محراب."
+  },
+  {
+    "id": "tar01-stage-full-copy",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "mkdir \"$2\" && cp -al \"$1/.\" \"$2/\" || return 1",
+    "new": "mkdir \"$2\" && cp -a \"$1/.\" \"$2/\" || return 1",
+    "expect": "روابطُ صلبةٌ إلى الشجرة",
+    "why": "[TAR-01] نسخٌ كاملٌ لمئات الميغابايتات بدل الروابط."
+  },
+  {
+    "id": "tar01-stage-kept",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "    rm -rf \"$TAR_STAGE\" \"$TAR_CHECK\"\n",
+    "new": "",
+    "expect": "الفرعُ: يصيّر الفحصَ",
+    "why": "[TAR-01] النسخةُ تبقى في ‎.upstream‎ بعد التغليف."
+  },
+  {
+    "id": "tar01-stage-no-clean",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "  rm -rf \"$2\"\n  mkdir \"$2\"",
+    "new": "  mkdir -p \"$2\"",
+    "expect": "نسخةٌ سابقةٌ تُحذف",
+    "why": "[TAR-01] نسخةٌ سابقةٌ باقية: ‏`cp` ينسخ داخلها فيضيع الفحص أو تبقى البقايا."
+  },
+  {
+    "id": "tar01-stage-no-sh-n",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "  sh -n \"$2/bin/mihrab\" || { echo \"❌ $2/bin/mihrab لا يُقرأ بـsh بعد إدراج الفحص [TAR-01]\" >&2; return 1; }\n",
+    "new": "",
+    "expect": "صياغةَ sh",
+    "why": "[TAR-01] فحصٌ يكسر الصياغةَ يُشحَن ولا يفتح محرابٌ من الأرشيف أبدًا."
+  },
+  {
+    "id": "tar01-stage-tmp",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "    TAR_STAGE=\"$UP/.mihrab-tar-stage\"\n",
+    "new": "    TAR_STAGE=\"$(mktemp -d)/stage\"\n",
+    "expect": "الفرعُ: يصيّر الفحصَ",
+    "why": "[TAR-01] النسخةُ في ‎/tmp‎: ‏`cp -al` لا يربط عبر نظامَي ملفّات على عدّاءٍ يفصلهما."
+  },
+  {
+    "id": "tar01-stage-token-ok",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "  ! grep -qE '@@[A-Za-z_|]+@@' \"$3\" || { echo \"❌ رمزُ عنوانٍ باقٍ في $3 [TAR-01]\" >&2; return 1; }\n",
+    "new": "",
+    "expect": "رمزُ عنوانٍ لم يُصيَّر",
+    "why": "[TAR-01] رمزٌ غيرُ مُصيَّر يُشحَن نصًّا في رسالة المستخدم."
+  },
+  {
+    "id": "tar01-stage-write-through",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "  rm \"$2/bin/mihrab\"\n",
+    "new": "",
+    "expect": "في الشجرة كما كان",
+    "why": "[TAR-01] الكتابةُ فوق الرابط الصلب تغيّر `bin/mihrab` في `$OUT` نفسِه، ومنه deb وrpm."
   },
   {
     "id": "tar01-verify-any",
@@ -146,7 +276,7 @@
     "file": "build/package_assets.sh",
     "old": "    verify_linux_tar \"$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz\"\n",
     "new": "",
-    "expect": "ثمّ verify_linux_tar",
+    "expect": "الفرعُ: يصيّر الفحصَ",
     "why": "[TAR-01] الفحصُ معرَّفٌ ولا يُنادى: البتُّ الساقطُ لا يُرى."
   },
   {

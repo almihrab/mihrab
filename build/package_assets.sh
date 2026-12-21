@@ -230,11 +230,41 @@ verify_linux_tar() {
     || { echo "❌ في $1 ما يكتب فيه غيرُ مالكه: ${loose:0:400} [TAR-01]" >&2; return 1; }
 }
 
+# ‏نسخةُ الأرشيف من الشجرة: ‏`bin/mihrab` فيها يفحص قبل التشغيل هل يُفتح محرابٌ هنا بحاجزه، ويقول لمن فكّه بحسابه
+# على أوبنتو 24.04 لماذا لا يُفتح وما يفعل (‏build/lib/tar_sandbox_check.sh). وحزمتا deb وrpm تُبنيان من `$OUT`
+# بعد هذا، فلا يُمسّ: النسخةُ روابطُ صلبةٌ إليه (‎cp -al‎، بلا نسخ مئات الميغابايتات)، و`bin/mihrab` فيها يُحذف
+# ثمّ يُكتب ملفًّا جديدًا. والكتابةُ فوقه بلا حذفٍ تكتب في ملفّ `$OUT` نفسِه عبر الرابط، فالفرعُ يقيس بصمتَه قبل وبعد.
+# ‏‎$1‎ الشجرة، و‎$2‎ النسخةُ (تُحذف إن وُجدت)، و‎$3‎ الفحصُ مُصيَّرًا. والفحصُ بعد سطر `ELECTRON=` الوحيد: قبله لا
+# ‏`$ELECTRON` الذي يُسأل عن ملفّ AppArmor، وبعده يبدأ التشغيل. و‎"$1/."‎ لا ‎"$1"‎: شجرةٌ هي رابطٌ رمزيّ
+# ‏(‏`pack_linux_tar` يقبلها بـ‎-H‎) كان ‎cp -a‎ ينسخ الرابطَ نفسَه، فيحذف `rm` أدناه `bin/mihrab` من الشجرة.
+# ويقف إن لم يجد السطرَ مرّةً واحدةً بالضبط، أو بقي رمزُ عنوان، أو لم يُقرأ السكربتُ بـ`sh -n`. ‏`tests/static/test_linux_tar.py` يقتطعها ويقيسها.
+stage_linux_tar() {
+  local anchor='ELECTRON="$VSCODE_PATH/' n
+  n="$(awk -v a="$anchor" 'index($0, a) == 1 { n++ } END { print n + 0 }' "$1/bin/mihrab")" || return 1
+  [[ "$n" == 1 ]] || { echo "❌ سطرُ ${anchor} في $1/bin/mihrab ‏${n} مرّة لا مرّةً واحدة [TAR-01]" >&2; return 1; }
+  ! grep -qE '@@[A-Za-z_|]+@@' "$3" || { echo "❌ رمزُ عنوانٍ باقٍ في $3 [TAR-01]" >&2; return 1; }
+  rm -rf "$2"
+  mkdir "$2" && cp -al "$1/." "$2/" || return 1
+  rm "$2/bin/mihrab"
+  awk -v a="$anchor" -v snip="$3" '{ print } index($0, a) == 1 { while ((getline l < snip) > 0) print l }' \
+    "$1/bin/mihrab" > "$2/bin/mihrab" || return 1
+  chmod 755 "$2/bin/mihrab"
+  sh -n "$2/bin/mihrab" || { echo "❌ $2/bin/mihrab لا يُقرأ بـsh بعد إدراج الفحص [TAR-01]" >&2; return 1; }
+}
+
 if [[ "$OS_NAME" == "linux" ]]; then
   if want "linux-$VSCODE_ARCH-tar"; then
     echo "▶ أرشيفٌ محمول …"
-    pack_linux_tar "$OUT" "$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz"
+    TAR_STAGE="$UP/.mihrab-tar-stage"
+    TAR_CHECK="$UP/.mihrab-tar-sandbox-check.sh"
+    "$PY_BIN" "$HERE/build/lib/urls.py" render "$HERE/build/lib/tar_sandbox_check.sh" "$TAR_CHECK"
+    BIN_SHA="$(sha256_of "$OUT/bin/mihrab")"
+    stage_linux_tar "$OUT" "$TAR_STAGE" "$TAR_CHECK"
+    [[ "$(sha256_of "$OUT/bin/mihrab")" == "$BIN_SHA" ]] \
+      || { echo "❌ $OUT/bin/mihrab تغيّر: حزمتا deb وrpm تُبنيان منه [TAR-01]" >&2; exit 1; }
+    pack_linux_tar "$TAR_STAGE" "$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz"
     verify_linux_tar "$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz"
+    rm -rf "$TAR_STAGE" "$TAR_CHECK"
     echo "   ✅ $STEM-linux-$VSCODE_ARCH-tar.tar.gz"
   fi
 
