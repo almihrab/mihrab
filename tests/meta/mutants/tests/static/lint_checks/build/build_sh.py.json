@@ -140,6 +140,36 @@
     "why": "مرقِّعُ مخرَجٍ مسجَّلٌ لا يستدعيه build.sh يُشحَن المنتجُ بلا أثره؛ واستدعاءُ --verify الباقي وحدَه لا يُثبت أنّ أحدًا يرقّع."
   },
   {
+    "file": "build/build.sh",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "id": "lic02-welcome-license-checked-after-copy",
+    "old": "    [[ -f \"$ARABIC_FONT_LICENSE\" ]] \\\n      || { echo \"❌ لا رخصةَ بجانب الخطّ العربيّ: $ARABIC_FONT_LICENSE — الخطُّ لا يُشحن بلا رخصته [LIC-02]\" >&2\n           echo \"   ضع نصَّ رخصة الخطّ كاملًا باسم OFL.txt في مجلّده، أو أزل MIHRAB_ARABIC_FONT ليُستعمل الخطُّ المضمَّن. والمسارُ يقبل اليوم خطوطًا بترخيص OFL-1.1 وحدها\" >&2\n           exit 1; }\n    mkdir -p \"$WELCOME_MEDIA\"\n    cp -f \"$ARABIC_FONT_SRC\" \"$WELCOME_MEDIA/kawkab-mono.woff2\"\n",
+    "new": "    mkdir -p \"$WELCOME_MEDIA\"\n    cp -f \"$ARABIC_FONT_SRC\" \"$WELCOME_MEDIA/kawkab-mono.woff2\"\n    [[ -f \"$ARABIC_FONT_LICENSE\" ]] \\\n      || { echo \"❌ لا رخصةَ بجانب الخطّ العربيّ: $ARABIC_FONT_LICENSE — الخطُّ لا يُشحن بلا رخصته [LIC-02]\" >&2\n           echo \"   ضع نصَّ رخصة الخطّ كاملًا باسم OFL.txt في مجلّده، أو أزل MIHRAB_ARABIC_FONT ليُستعمل الخطُّ المضمَّن. والمسارُ يقبل اليوم خطوطًا بترخيص OFL-1.1 وحدها\" >&2\n           exit 1; }\n",
+    "expect": "قبل أن يُكتب شيءٌ في media",
+    "why": "[LIC-02] الخطُّ يُكتب في المرحلة قبل أن تُفحص رخصتُه، فيبقى فيها بلا رخصةٍ حين يتوقّف البناء."
+  },
+  {
+    "file": "build/build.sh",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "id": "lic02-welcome-license-not-copied",
+    "old": "    cp -f \"$ARABIC_FONT_LICENSE\" \"$WELCOME_MEDIA/kawkab-mono.OFL.txt\"\n",
+    "new": "    :\n",
+    "expect": "لم تُنسخ بالبايت",
+    "why": "[LIC-02] نسخةُ الترحيب من الخطّ تُشحن بلا رخصتها، كما في الإصدار 1.143.18359."
+  },
+  {
+    "file": "build/build.sh",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "id": "lic02-welcome-missing-license-unguarded",
+    "old": "    [[ -f \"$ARABIC_FONT_LICENSE\" ]] \\\n      || { echo \"❌ لا رخصةَ بجانب الخطّ العربيّ: $ARABIC_FONT_LICENSE — الخطُّ لا يُشحن بلا رخصته [LIC-02]\" >&2\n           echo \"   ضع نصَّ رخصة الخطّ كاملًا باسم OFL.txt في مجلّده، أو أزل MIHRAB_ARABIC_FONT ليُستعمل الخطُّ المضمَّن. والمسارُ يقبل اليوم خطوطًا بترخيص OFL-1.1 وحدها\" >&2\n           exit 1; }\n",
+    "new": "",
+    "expect": "لم يوقف كتلةَ الترحيب",
+    "why": "[LIC-02] غيابُ الرخصة يوقف البناء بخطأ نسخٍ لا يقول ما يُفعل، بعد أن كُتب الخطُّ في media/."
+  },
+  {
     "id": "net-build-sh-not-called",
     "guardFile": "tests/static/lint_checks/build/build_sh.py",
     "guard": "python tests/static/lint_patchers.py --module build.build_sh",

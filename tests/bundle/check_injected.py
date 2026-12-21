@@ -2142,7 +2142,34 @@ def _titlebar_card_shipped():
         "متغيّرُ زجاج الإشعارات ليس على القشرة في الورقة المشحونة — على العنصر شفّافٌ كلُّه")
 
 
-@check("خطّ AR-02: @font-face بملفٍّ مجاور في CSS المشحون")
+_WORKBENCH_FONT = []
+
+
+def _workbench_font():
+    """وحدةُ `build/patch_workbench_font.py` محمَّلةً مرّةً واحدة: أجزاءُ الرخصة المشروطة منها (‏LICENSE_MARKS)،
+    لا قائمةٌ ثانيةٌ تتباعد عنها. وتحميلُها لا يرقّع شيئًا: التنفيذُ خلف `__main__`."""
+    if not _WORKBENCH_FONT:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("_workbench_font",
+                                                      os.path.join(ROOT, "build", "patch_workbench_font.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        _WORKBENCH_FONT.append(mod)
+    return _WORKBENCH_FONT[0]
+
+
+def _font_license_beside(font_dir, where):
+    """‏[LIC-02] كلُّ نسخةٍ مشحونةٍ من الخطّ تصحبها رخصتُه: ‏OFL-1.1 (البندُ ٢) يشترط ذلك.
+
+    الخطُّ لا يحمل إلّا رابطَ الرخصة، وقِيس الإصدارُ 1.143.18359 فإذا نسختاه بلا نصّها."""
+    lic = os.path.join(font_dir, "kawkab-mono.OFL.txt")
+    assert os.path.isfile(lic), (
+        f"خطُّ {where} بلا رخصته بجانبه: {lic} — لم ينسخها build.sh أو patch_workbench_font.py [LIC-02]")
+    missing = _workbench_font().license_problems(_readtext(lic))
+    assert not missing, f"رخصةُ خطّ {where} ينقصها من نصّ OFL-1.1: {missing} [LIC-02]"
+
+
+@check("خطّ AR-02: @font-face بملفٍّ مجاور في CSS المشحون، ورخصتُه بجانبه [LIC-02]")
 def _arabic_font_shipped():
     # الخطُّ إلزاميٌّ في البناء: المنفِّذُ (‏patches/apply.py) يتوقّف إن غاب قبل أن يمسّ الشجرة، وbuild.sh يفحص
     # الخطّةَ جافّةً قبل المنبع — فحزمةٌ بلا @font-face عطبٌ لا «سقوطٌ رشيق».
@@ -2164,6 +2191,12 @@ def _arabic_font_shipped():
     side = os.path.join(os.path.dirname(CSS), "kawkab-mono.woff2")
     assert os.path.isfile(side) and open(side, "rb").read(4) == b"wOF2", (
         f"لا ملفَّ خطٍّ صالحًا بجانب CSS المشحون: {side} [م-٢٥]")
+    _font_license_beside(os.path.dirname(CSS), "الورشة")
+    # ونسخةُ صفحة الترحيب (تصديرُ الطباعة [PR-01]) نسخةٌ مشحونةٌ ثانية، فرخصتُها شرطٌ مثلها.
+    # وغيابُ الخطّ نفسِه منها يقيسه tests/perf/size.mjs (حدُّه الأدنى للملفّ)، لا هذا الفحص.
+    welcome = os.path.join(APP, "extensions", "mihrab-welcome", "media")
+    if os.path.isfile(os.path.join(welcome, "kawkab-mono.woff2")):
+        _font_license_beside(welcome, "صفحة الترحيب")
 
 
 @check("بصماتُ النزاهة في المشحون تصف ما شُحن فعلًا [PK-01]")
@@ -2468,6 +2501,7 @@ def _web_arabized():
     assert os.path.isfile(woff), f"القاعدةُ تشير إلى ملفٍّ غيرِ موجود: {woff}"
     with open(woff, "rb") as f:
         assert f.read(4) == b"wOF2", "ملفُّ خطِّ الويب ليس WOFF2 سليمًا"
+    _font_license_beside(os.path.dirname(wcss), "الويب")
 
 
 @check("هوية بصريّة: خادمُ الويب (‏resources/server/) — المانيفستُ وأيقوناتُ PWA والتبويب = مصدرُ محراب")
@@ -2539,6 +2573,7 @@ def _static_arabized():
     assert os.path.isfile(woff), f"القاعدةُ تشير إلى ملفٍّ غيرِ موجود: {woff}"
     with open(woff, "rb") as f:
         assert f.read(4) == b"wOF2", "ملفُّ خطِّ الشجرة الثابتة ليس WOFF2 سليمًا"
+    _font_license_beside(os.path.dirname(wcss), "الشجرة الثابتة")
     # وقواعدُ الهويّة على أصنافٍ منبعيّة (قوسُ مؤشّر «يعمل…») في ورقة الويب أيضًا، لا في حزمة سطح المكتب وحدها.
     for _c, witness, what in M.IDENTITY_UPSTREAM_TARGETS:
         assert css.count(witness) >= _IDENTITY_SRC.count(witness), (
