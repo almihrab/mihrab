@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """فحوصُ ورقة الاتّجاه `patches/mihrab-rtl.css`: كلُّ قاعدةٍ مقصورةٌ على `[dir="rtl"]` ولا صنفَ هويّةٍ فيها [VA-05]،
-وانعكاسُ محرّر الدمج لا يُردّ بيد [SC-02]، وقواعدُ شريط ماك حول إشارات المرور [MAC-01]، وأيقوناتُ حقلَي بحث الإضافات
-والإعدادات وسهمُ قوائم الإعدادات في آخرها لا فوق نصّها [RTL-6]، وقيمُ قوائم الإعدادات والشيفرةُ في أوصافها باتّجاه
-محتواها [RTL-7]، وزرُّ إغلاق الحوار في آخره [RTL-9]، وعنوانُ بطاقة الجولة يلتفّ [RTL-12]، وتسميةُ مركز الأوامر
-بعيدةٌ عن حافّته [RTL-14]، ومكدّسُ الخطّ العربيّ للمنصّات الثلاث (القاعدة 20) [AR-03]، والقواعدُ 21 إلى 31 (المحايداتُ
-في القشرة واللوحات والقوائم والإشعارات والتلميحات وشريط العنوان وودجات المحرّر، والأسهمُ الاتّجاهيّة، وحشواتُ تسمية
-الأيقونة)، وكتالوجُ الأيقونات الاتّجاهيّة ‏`patches/directional-icons.json` بالاتّجاهين [DR-06].
+وانعكاسُ محرّر الدمج لا يُردّ بيد [SC-02]، وقواعدُ شريط ماك حول إشارات المرور [MAC-01] وعرضُها على macOS 26 [MAC-04]،
+وأيقوناتُ حقلَي بحث الإضافات والإعدادات وسهمُ قوائم الإعدادات في آخرها لا فوق نصّها [RTL-6]، وقيمُ قوائم الإعدادات
+والشيفرةُ في أوصافها باتّجاه محتواها [RTL-7]، وزرُّ إغلاق الحوار في آخره [RTL-9]، وعنوانُ بطاقة الجولة يلتفّ [RTL-12]،
+وتسميةُ مركز الأوامر بعيدةٌ عن حافّته [RTL-14]، ومكدّسُ الخطّ العربيّ للمنصّات الثلاث (القاعدة 20) [AR-03]، والقواعدُ 21
+إلى 31 (المحايداتُ في القشرة واللوحات والقوائم والإشعارات والتلميحات وشريط العنوان وودجات المحرّر، والأسهمُ الاتّجاهيّة،
+وحشواتُ تسمية الأيقونة)، وكتالوجُ الأيقونات الاتّجاهيّة ‏`patches/directional-icons.json` بالاتّجاهين [DR-06].
 
 ‏`_css_lint` و`_merge_editor_not_flipped_back` (من css_layer.py) و`_mac_traffic_lights_css` (من mac_lights.py)
 منقولةٌ كما هي [TST-04]؛ وفي آخر الملفّ ستّةُ فحوصٍ من نقطة الدخول، من `_arabic_chrome_typography` إلى
@@ -425,9 +425,10 @@ def _merge_editor_not_flipped_back():
                 "فالموضعُ زائدٌ عن الاسم). إن كان معك قياسٌ ينقضه فانقض القرارَ في الوثيقة أوّلًا.")
 
 
-# ‏منقولٌ من mac_lights.py [TST-04]: قواعدُ شريط ماك في ورقة الاتّجاه [MAC-01].
-@check("ورقةُ الاتّجاه على ماك: شريطُ الأدوات داخل النافذة بعد إشارات المرور، والحبّةُ تنقلب حين تكون يمينًا",
-       subject="patches/mihrab-rtl.css", reads=["patches/mihrab-glass.css"])
+# ‏منقولٌ من mac_lights.py [TST-04]: قواعدُ شريط ماك في ورقة الاتّجاه [MAC-01]، وعرضُ الحاوية على macOS 26 [MAC-04].
+@check("ورقةُ الاتّجاه على ماك: شريطُ الأدوات داخل النافذة بعد إشارات المرور، والحبّةُ تنقلب حين تكون يمينًا، "
+       "والحاويةُ أعرضُ على macOS 26",
+       subject="patches/mihrab-rtl.css", reads=["patches/mihrab-glass.css", "patches/manifest.py"])
 def _mac_traffic_lights_css():
     flat = lambda x: " ".join(x.split())
     bar = " .part.titlebar > .titlebar-container"
@@ -443,6 +444,9 @@ def _mac_traffic_lights_css():
         want[card + " > .titlebar-right > " + c] = {"left": "0"}
     want[plain + ".window-controls-container"] = {"margin-right": "6px"}
     want['html[dir="rtl"] .monaco-workbench.mac:not(.web)' + bar + " .window-controls-container"] = {"-webkit-app-region": "drag"}
+    # ‏macOS 26 [MAC-04]: إشاراتٌ أكبر، فالحاويةُ ‎78px‎ — العرضُ الوحيدُ المسموح للحاوية (انظر حارسَ الإخفاء أدناه).
+    tahoe = 'html[dir="rtl"] .monaco-workbench.mac.macos-tahoe:not(.web)' + bar + " .window-controls-container"
+    want[tahoe] = {"width": "78px"}
     want[shown + "::before"] = {
         "left": "calc(" + gap.format("outer-margin") + ")",
         "right": "calc(var(--mihrab-titlebar-controls, 0px) + " + gap.format("margin") + ")"}
@@ -456,6 +460,10 @@ def _mac_traffic_lights_css():
                 assert not at, f"قاعدةُ شريط ماك داخل {at} لا في أعلى الورقة: «{part[-80:]}»"
                 assert part not in got, f"قاعدةُ شريط ماك مكرَّرةٌ بمحدِّدها: «{part[-80:]}»"
                 got[part] = {k: flat(v) for k, v in _css_decls(decls)}
+    missing = _unpinned("[MAC-04]", [("electron-browser/desktop.main.ts", "return ['macos-tahoe'];"),
+                                     ("common/platform.ts", "parseFloat(osVersion) >= 25;")])
+    assert not missing, (f"لا عقدَ [MAC-04] في UPSTREAM_CONTRACTS على {' · '.join(missing)} — "
+                         "لو كفّ المنبعُ عن صنف macOS 26 بقي عرضُ ‎78px‎ بلا عمل")
     assert got == want, ("قواعدُ شريط ماك في ورقة الاتّجاه (القاعدة 50): "
                          f"زائدٌ {[(k[-80:], v) for k, v in got.items() if want.get(k) != v][:2]} · "
                          f"ناقصٌ {[(k[-80:], v) for k, v in want.items() if got.get(k) != v][:2]}")
@@ -468,6 +476,8 @@ def _mac_traffic_lights_css():
                 drawn = (re.search(r"(?<!:not\():has\(> \.window-icon", last)
                          or re.search(r"(?<!:not\()\.(windows|linux)\b", part))
                 if ".window-controls-container" in last and "::" not in last and not drawn:
+                    if name == "mihrab-rtl.css" and part == tahoe and dict(_css_decls(decls)) == {"width": "78px"}:
+                        continue  # ‏[MAC-04] عرضُ إشارات macOS 26، ومطابقتُه بقيمته في الجدول أعلاه
                     hides = [k for k, _v in _css_decls(decls) if re.search(r"^(min-|max-)?(width|inline-size)$|^display$|^zoom$", k)]
                     assert not hides, f"قاعدةُ شريط ماك: {name} تغيّر عرضَ حاوية الإشارات أو ظهورَها ({hides}): «{part[-80:]}»"
 

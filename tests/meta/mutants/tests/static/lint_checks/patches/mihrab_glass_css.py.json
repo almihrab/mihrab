@@ -1000,6 +1000,36 @@
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css"
   },
   {
+    "id": "mac04-glass-reserve-dead-media",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "/* ‏macOS 26: إشاراتٌ أكبر، فالحجزُ ‎78px‎ كعرض حاويتها (ورقةُ الاتّجاه، القاعدة 50 و) [MAC-04]. */\n\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen).mac.macos-tahoe:not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container:has(.window-controls-container) {\n\t\t\t--mihrab-titlebar-controls: 78px;\n\t\t}",
+    "new": "@media (max-width: 0px) {\n\t\t/* ‏macOS 26: إشاراتٌ أكبر، فالحجزُ ‎78px‎ كعرض حاويتها (ورقةُ الاتّجاه، القاعدة 50 و) [MAC-04]. */\n\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen).mac.macos-tahoe:not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container:has(.window-controls-container) {\n\t\t\t--mihrab-titlebar-controls: 78px;\n\t\t}\n\t\t}",
+    "expect": "وحدةُ الحبّة وعرضُ أزرار النافذة",
+    "why": "[MAC-04] قاعدةُ الحجز في ‏@media لا تتحقّق: محدِّدُها كاملٌ وقيمتُها صحيحة والقاعدةُ ميتة."
+  },
+  {
+    "id": "mac04-glass-reserve-rtl-only",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "/* ‏macOS 26: إشاراتٌ أكبر، فالحجزُ ‎78px‎ كعرض حاويتها (ورقةُ الاتّجاه، القاعدة 50 و) [MAC-04]. */",
+    "new": "/* ‏macOS 26: إشاراتٌ أكبر، فالحجزُ ‎78px‎ كعرض حاويتها (ورقةُ الاتّجاه، القاعدة 50 و) [MAC-04]. */\n\t\thtml[dir=\"rtl\"] .monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen).mac.macos-tahoe:not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container:has(.window-controls-container) {\n\t\t\t--mihrab-titlebar-controls: 70px;\n\t\t}\n",
+    "expect": "وحدةُ الحبّة وعرضُ أزرار النافذة",
+    "why": "[MAC-04] قاعدةٌ ببادئة ‏`html[dir=\"rtl\"]` تعيد حجزَ macOS 26 إلى ‎70‎ بخصوصيّةٍ أعلى، والقشرةُ يمينيّةٌ دائمًا فيسقط الإصلاحُ كلُّه، والذيلُ وحدَه لا يكشفها."
+  },
+  {
+    "id": "mac04-glass-reserve-upstream",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "--mihrab-titlebar-controls: 78px;",
+    "new": "--mihrab-titlebar-controls: 70px;",
+    "expect": "وحدةُ الحبّة وعرضُ أزرار النافذة",
+    "why": "[MAC-04] حجزُ حبّة الزجاج على macOS 26 بعرض ما قبله، فتبدأ الحبّةُ بعد الزرّ الأخضر بـ‎2px‎ وأيقوناتُها فوق الحاوية الأعرض."
+  },
+  {
     "id": "menu-hover-edge-all-focused",
     "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
@@ -1374,8 +1404,8 @@
     "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
     "file": "patches/mihrab-glass.css",
-    "old": ".titlebar-container:has(.window-controls-container) {",
-    "new": ".titlebar-container:has(.window-controls-containerX) {",
+    "old": ".mac:not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container:has(.window-controls-container) {",
+    "new": ".mac:not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container:has(.window-controls-containerX) {",
     "expect": "وحدةُ الحبّة",
     "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] قاعدةُ macOS ميتة (محدِّدٌ لا يطابق): الحبّةُ تمتدّ تحت إشارات المرور (مراجعةُ الاختبارات)."
   },

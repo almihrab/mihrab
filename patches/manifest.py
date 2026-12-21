@@ -587,6 +587,14 @@ UPSTREAM_CONTRACTS = [
     ("src/vs/workbench/browser/parts/titlebar/media/titlebarpart.css",
      ".monaco-workbench.fullscreen .part.titlebar .window-controls-container {\n\tdisplay: none;",
      "إشاراتُ المرور: حاويتُها تُخفى في الشاشة الكاملة"),
+    # ‏[MAC-04]: عرضُ الحاوية على macOS 26 ‎78px‎ بصنف المنبع ‏`macos-tahoe` على المنضدة؛ لو كفّ عن وضعه أو غيّر حدَّه عادت
+    # الإشاراتُ تلاصق الحبّة صامتةً.
+    ("src/vs/workbench/electron-browser/desktop.main.ts",
+     "\t\tif (isMacintosh && isTahoeOrNewer(this.configuration.os.release)) {\n\t\t\treturn ['macos-tahoe'];",
+     "إشاراتُ المرور: صنفُ macOS 26 على المنضدة [MAC-04]"),
+    ("src/vs/base/common/platform.ts",
+     "export function isTahoeOrNewer(osVersion: string): boolean {\n\treturn parseFloat(osVersion) >= 25;",
+     "إشاراتُ المرور: macOS 26 = دارون 25 [MAC-04]"),
 ]
 # ── مؤشّرُ «يعمل…» في المحادثة بلا علامة VS Code: ‏`chat.experimental.persistentProgress` = `drawMonochromeNoIcon`
 # في extensions/mihrab-shell/package.json. لا مرقِّعَ يمسّه، فلو أعاد المنبعُ تسميةَ المفتاح أو القيمة، أو كفَّ القارئُ

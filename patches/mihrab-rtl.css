@@ -1260,7 +1260,11 @@ html[dir="rtl"] .monaco-workbench[dir="rtl"].floating-panels.modern-ui-frosted-g
       والإشاراتُ يسارًا (قِيس).
    هـ) وحين تكون الإشاراتُ يمينًا تنقلب القاعدة 40: الحبّةُ تنتهي قبلها من اليمين، وتبدأ يسارًا بعد الهامش الخارجيّ. ويصير
       شريطُ الأدوات أوّلَها من اليسار بلا أزرارٍ قبله، فتلزمه حشوةُ القاعدة 43 نفسُها.
-      (قِيست الحبّةُ بالحالتين على macOS 15.8: ‎[80, 1014]‎ و‎[10, 944]‎ من ‎1024‎.) ── */
+      (قِيست الحبّةُ بالحالتين على macOS 15.8: ‎[80, 1014]‎ و‎[10, 944]‎ من ‎1024‎.)
+   و) وعلى macOS 26 (‏`macos-tahoe`، يضعه المنبعُ على المنضدة في desktop.main.ts) الإشاراتُ أكبر (قطرُها ‎14px‎ لا ‎12‎)
+      وبينها فسحةٌ أوسع، فتمتدّ ‎8px‎ أبعد: الأخضرُ ينتهي عند ‎137‎ لا ‎129‎، والحبّةُ تبدأ عند ‎140‎ في الحالتين، فالفسحةُ
+      بينهما ‎2px‎ لا ‎10‎ (قِيس قبل الإصلاح على 26.7.3 و15.8.3، ‏arm64، والإشاراتُ يسارًا). فالحاويةُ ‎78px‎ لا ‎70‎ المنبع،
+      وحجزُ الحبّة في ورقة الزجاج مثلُها [MAC-04]. ولم يُقَس الإصلاحُ بعدُ، ولا الإشاراتُ يمينًا على 26. ── */
 html[dir="rtl"] .monaco-workbench.mac:not(.web) .part.titlebar > .titlebar-container > .titlebar-right > .action-toolbar-container,
 html[dir="rtl"] .monaco-workbench.mac:not(.web) .part.titlebar > .titlebar-container > .titlebar-right > .update-toolbar-container {
 	right: auto;
@@ -1271,6 +1275,9 @@ html[dir="rtl"] .monaco-workbench.mac:not(.web) .part.titlebar > .titlebar-conta
 }
 html[dir="rtl"] .monaco-workbench.mac:not(.web) .part.titlebar > .titlebar-container .window-controls-container {
 	-webkit-app-region: drag;
+}
+html[dir="rtl"] .monaco-workbench.mac.macos-tahoe:not(.web) .part.titlebar > .titlebar-container .window-controls-container {
+	width: 78px;
 }
 html[dir="rtl"] .monaco-workbench[dir="rtl"].mac:not(.web).floating-panels.modern-ui-frosted-glass:not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container > .titlebar-right > .action-toolbar-container,
 html[dir="rtl"] .monaco-workbench[dir="rtl"].mac:not(.web).floating-panels.modern-ui-frosted-glass:not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container > .titlebar-right > .update-toolbar-container {

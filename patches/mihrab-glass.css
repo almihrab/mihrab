@@ -403,6 +403,11 @@
 			--mihrab-titlebar-controls: 70px;
 		}
 
+		/* ‏macOS 26: إشاراتٌ أكبر، فالحجزُ ‎78px‎ كعرض حاويتها (ورقةُ الاتّجاه، القاعدة 50 و) [MAC-04]. */
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen).mac.macos-tahoe:not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container:has(.window-controls-container) {
+			--mihrab-titlebar-controls: 78px;
+		}
+
 		/* ── ٧أ) أزرارُ النافذة المرسومة حبّةٌ زجاجيّةٌ ثانية. يرسمها المحرّرُ ما لم يختر المستخدمُ أزرارَ النظام
 		   (‏build/patch_glass_window_controls.py)، فهي عناصرُ في الشريط تبلغها الورقة — لا طبقةُ النظام. فالحبّةُ
 		   بحوافّ حبّة الشريط (فجوةٌ فوقها وتحتها، والهامشُ الخارجيّ من حافّة النافذة)، وفيها الأزرارُ الثلاثة كبسولاتٍ ‎36×24‎
