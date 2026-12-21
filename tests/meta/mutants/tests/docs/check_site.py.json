@@ -2696,6 +2696,127 @@
     "sec": "s53_priv03_privacy_page"
   },
   {
+    "id": "priv04-arabic-first",
+    "file": "site/sitegen/privacy.py",
+    "old": "'<h1>%s</h1>' % html.escape(TITLE)",
+    "new": "'<h1>%s</h1><h2 id=\"x\">x</h2>' % html.escape(TITLE)",
+    "expect": "يسبق الفقرةَ الإنجليزيّة",
+    "why": "[PRIV-04] قسمٌ يسبق الفقرةَ الإنجليزيّة، فلا يقرؤه أوّلًا من يفتح الصفحة.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s55_priv04_english_line"
+  },
+  {
+    "id": "priv04-arabic-source-gone",
+    "file": "site/sitegen/privacy.py",
+    "old": "[network.json](%s/blob/main/network.json)",
+    "new": "[network.json](%s/tree/main)",
+    "expect": "الحارسُ يقيس الهواء",
+    "why": "[PRIV-04] قسمُ «كيف قسنا» بلا رابطه، فلا متنَ تُقاس به الفقرة.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s55_priv04_english_line"
+  },
+  {
+    "id": "priv04-claim-complete-list",
+    "file": "site/sitegen/privacy.py",
+    "old": "The details below are in Arabic.",
+    "new": "The complete list below is in Arabic.",
+    "expect": "دعوى اكتمالٍ في الفقرة الإنجليزيّة",
+    "why": "[PRIV-04] «complete list» دعوى اكتمالٍ بلا كلمة connections.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s55_priv04_english_line"
+  },
+  {
+    "id": "priv04-claim-full-list",
+    "file": "site/sitegen/privacy.py",
+    "old": "The details below are in Arabic.",
+    "new": "The full list below is in Arabic.",
+    "expect": "دعوى اكتمالٍ في الفقرة الإنجليزيّة",
+    "why": "[PRIV-04] «full list» مرادفُ «complete list»: دعوى اكتمالٍ تناقض «we know of» في الجملة الأولى.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s55_priv04_english_line"
+  },
+  {
+    "id": "priv04-claim-words-between",
+    "file": "site/sitegen/privacy.py",
+    "old": "sees of its visitors.",
+    "new": "sees of all its network connections.",
+    "expect": "دعوى اكتمالٍ في الفقرة الإنجليزيّة",
+    "why": "[PRIV-04] كلماتٌ بين الكمّ والاسم («all its network connections») دعوى اكتمالٍ كذلك.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s55_priv04_english_line"
+  },
+  {
+    "id": "priv04-complete-claim",
+    "file": "site/sitegen/privacy.py",
+    "old": "lists the connections we know of",
+    "new": "lists all connections, the ones we know of",
+    "expect": "دعوى اكتمالٍ في الفقرة الإنجليزيّة",
+    "why": "[PRIV-04] دعوى اكتمالٍ بالإنجليزيّة لا يمسكها فحصُ PRIV-03 العربيّ.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s55_priv04_english_line"
+  },
+  {
+    "id": "priv04-known-dropped",
+    "file": "site/sitegen/privacy.py",
+    "old": "the connections we know of that",
+    "new": "the connections that",
+    "expect": "«we know»",
+    "why": "[PRIV-04] الفقرةُ تقول «الاتّصالات» بلا «ما نعرفه»: تَعِد بأكثرَ من المتن.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s55_priv04_english_line"
+  },
+  {
+    "id": "priv04-line-gone",
+    "file": "site/sitegen/privacy.py",
+    "old": "        + '<p class=\"sub\" lang=\"en\" dir=\"ltr\">%s</p>' % (EN_LINE % html.escape(REPO, quote=True))\n",
+    "new": "",
+    "expect": "بلا فقرةٍ إنجليزيّة",
+    "why": "[PRIV-04] الفقرةُ الإنجليزيّة تسقط من الصفحة، ومن لا يقرأ العربيّة لا يعرف ما فيها ولا مصدرها.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s55_priv04_english_line"
+  },
+  {
+    "id": "priv04-not-isolated",
+    "file": "site/sitegen/privacy.py",
+    "old": "'<p class=\"sub\" lang=\"en\" dir=\"ltr\">%s</p>'",
+    "new": "'<p class=\"sub\">%s</p>'",
+    "expect": "بلا فقرةٍ إنجليزيّة",
+    "why": "[PRIV-04] فقرةٌ إنجليزيّةٌ بلا عزل اتّجاه: تنقلب نقاطُها وأقواسُها في صفحةٍ عربيّة.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s55_priv04_english_line"
+  },
+  {
+    "id": "priv04-source-drift",
+    "file": "site/sitegen/privacy.py",
+    "old": "It is generated from <a href=\"%s/blob/main/network.json\">",
+    "new": "It is generated from <a href=\"%s/blob/main/docs/network.json\">",
+    "expect": "لا يطابق المتنَ",
+    "why": "[PRIV-04] الفقرةُ تحيل إلى ملفٍّ غيرِ الذي تُولَّد منه الصفحة.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s55_priv04_english_line"
+  },
+  {
+    "id": "priv04-unmeasured-dropped",
+    "file": "site/sitegen/privacy.py",
+    "old": ", with what we measured and what we did not;",
+    "new": ";",
+    "expect": "«we did not»",
+    "why": "[PRIV-04] الفقرةُ تسكت عمّا لم يُقَس، والمتنُ فيه قسمُ «ما لم يُقَس».",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s55_priv04_english_line"
+  },
+  {
     "id": "sign05-attribution-early",
     "file": "site/sitegen/signing.py",
     "old": "    return bool(SITE.get(\"signing\", {}).get(\"attribution\"))\n",

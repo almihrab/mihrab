@@ -156,6 +156,18 @@ def privacy_md():
     return "\n".join(out) + "\n"
 
 
+# [PRIV-04] فقرةٌ إنجليزيّةٌ تحت العنوان لمن لا يقرأ العربيّة، ومنهم مراجعُ SignPath: ما في الصفحة، ومن أين
+# تُولَّد. وتقول «ما نعرفه» و«ما لم نقِس» كما يقولهما المتن، فلا تَعِد بأكثرَ منه. والفقرةُ كلُّها لاتينيّةُ
+# الاتّجاه: جملٌ كاملةٌ تُقرأ من اليسار، لا عبارةٌ قصيرةٌ معزولةٌ في سطرٍ عربيّ.
+EN_LINE = (
+    "This page lists the connections we know of that the Mihrab desktop app makes to the internet: "
+    "when, to whom, what each reveals and how to stop it, with what we measured and what we did not; "
+    "and what the Mihrab website sees of its visitors. "
+    'It is generated from <a href="%s/blob/main/network.json"><code>network.json</code></a>, the same '
+    "file our build checks and our live network test read. The details below are in Arabic."
+)
+
+
 def build_privacy():
     base = ".."
     body_html, headings = render_md(render_urls(privacy_md()), SRC, base=base)
@@ -163,6 +175,7 @@ def build_privacy():
         '<main class="content">'
         '<h1>%s</h1>' % html.escape(TITLE)
         + '<p class="sub">ما يتّصل به محرابُ المكتب بالإنترنت، ومتى، وإلى من، وكيف توقفه؛ وما يراه موقعُ محراب ممّن يزوره.</p>'
+        + '<p class="sub" lang="en" dir="ltr">%s</p>' % (EN_LINE % html.escape(REPO, quote=True))
         + body_html
         + '</main>'
     )
