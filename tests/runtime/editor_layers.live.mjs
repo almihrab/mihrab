@@ -12,6 +12,10 @@
 //     نفسِه لا من قراءتنا للمنبع (عقودُ L1 تحرس تلك القراءة).
 //   • البحثُ عن «كتب» داخل «مكتبة» و«الكتب» يشقّ الكلمةَ العربيّة إلى مقاطع: عرضُ السطر لا يتغيّر (‎±0.5px‎)، وإلّا
 //     انكسر وصلُ الحروف.
+//   • ‏[THM-01c] شريطا السطر: نطاقُ البحث في التحديد (‏findScope) وشريطُ السطر (‏rangeHighlight، يضعه البحثُ على سطر النتيجة
+//     الحاليّة) عنصران بعرض السطر بعد التحديد وقبل الزخارف العاديّة كلّها، بهذا الترتيب وبلا z-index، وبلونهما (لونُ المنبع
+//     ما دامت سمتانا لا تكتبانهما: ‏`upstream` في ‏tests/static/editor_layer_stacks.json) — تحت ألف نتيجةٍ وفوقها (حيث تفقد
+//     بقيّةُ النتائج zIndex)، وهو ما رتّبه عليه حارسُ L0.
 //   • ‏[THM-01b] ومع لون محرّرٍ مخصَّص (أسودُ في الداكنة وأبيضُ في الفاتحة): الطبقاتُ بالشفافيّة التي تكتبها أداةُ الألوان
 //     له (‏accent-color.js ‏editorCustomizations) — وشاهدُها امتدادُ الترحيب في الحزمة لا ملفُّ السمة.
 // لا حكمَ بالبكسل: اللقطاتُ للعين وحدها (تُحفَظ ويُقال مسارُها). ولا طرفيّةَ ولا مقارنةَ هنا — ألوانُهما يقيسها L0، وشفافيّاتُ
@@ -62,6 +66,12 @@ const THEMES = ["mihrab-dark-color-theme.json", "mihrab-light-color-theme.json"]
 // ثلاثُ نتائج: داخل «مكتبة» و«الكتب»، وكلمةٌ وحدَها. (و«الكتاب» لا تحوي «كتب» متّصلة — رُصد حيًّا.)
 const LINE = "مكتبة الكتب كتب";
 const NEEDLE = "كتب";
+// ‏[THM-01c] وفوق ألف نتيجة: «ب» في سطرٍ بعيدٍ (خارجَ ما يُرسَم أوّلًا، ولا يحوي «كتب» فلا يمسّ قياسَ ما قبله).
+const MANY_NEEDLE = "ب", MANY_LINE = 300, MANY_COUNT = 1100;
+const FILE_TEXT = `${LINE}\nسطرٌ ثانٍ بلا تطابق\n${"\n".repeat(MANY_LINE - 3)}${Array(MANY_COUNT).fill(MANY_NEEDLE).join(" ")}\n`;
+// لونا الشريطين: من السمة إن كتبتهما، وإلّا لونُ المنبع (ويطابقه حارسُ L0 بالمنبع).
+const BANDS_UPSTREAM = JSON.parse(readFileSync(join(ROOT, "tests", "static", "editor_layer_stacks.json"), "utf8")).upstream;
+const BAND_SCOPE = "editor.findRangeHighlightBackground", BAND_RANGE = "editor.rangeHighlightBackground";
 const SHOTS = join(tmpdir(), "mihrab-thm01-shots");
 // ‏[THM-01b] ما يكتبه لونُ المحرّر المخصَّص يُحسب بالوحدة نفسِها (فيُثبت القياسُ أنّ ما تكتبه الأداةُ يصل المحرّرَ ويُرسَم، لا
 // أنّ الشفافيّةَ صائبة — ذلك لاختبار الوحدة). محرّرٌ أسودُ في الداكنة: الطبقاتُ الثلاث المقيسةُ تبعد عن السمة أكثرَ من تسامح
@@ -206,6 +216,31 @@ const read = (cdp) => cdp.evaluate(`(() => { ${PAGE}
     })(),
   }; })()`);
 
+// ‏[THM-01c] صفُّ السطر الذي عليه شريطُ السطر (سطرُ النتيجة الحاليّة) في طبقة الرسم، بعناصره وترتيبها، وعددُ النتائج في أداة البحث.
+const readBands = (cdp) => cdp.evaluate(`(() => { try { ${PAGE}
+  const row = all('.view-overlays > div').find(d => d.querySelector('.rangeHighlight'));
+  const count = (document.querySelector('.editor-group-container.active .find-widget .matchesCount') || {}).textContent || '';
+  if (!row) return { row: false, count };
+  const kids = [...row.children], idx = (k) => kids.indexOf(k);
+  // ‏getAttribute لا className: في الصفّ عنصرٌ ‏className فيه ليس نصًّا (رُصد حيًّا: ‏trim ليست دالّة).
+  const cls = (k) => k.getAttribute('class') || '';
+  const scope = kids.find(k => /\\bfindScope\\b/.test(cls(k))), range = kids.find(k => /\\brangeHighlight\\b/.test(cls(k)));
+  const deco = kids.filter(k => /\\b(findMatch|currentFindMatch|selectionHighlight|wordHighlight\\w*)\\b/.test(cls(k)));
+  const sel = kids.filter(k => k.classList.contains('selected-text'));
+  const rowW = row.getBoundingClientRect().width;
+  return { row: true, count, classes: kids.map(k => cls(k).trim()),
+    selLast: sel.length ? Math.max(...sel.map(idx)) : -1, scope: scope ? idx(scope) : -1, range: range ? idx(range) : -1,
+    decoFirst: deco.length ? Math.min(...deco.map(idx)) : -1, deco: deco.length,
+    z: [scope, range].filter(Boolean).map(k => cs(k).zIndex),
+    full: [scope, range].filter(Boolean).every(k => Math.abs(k.getBoundingClientRect().width - rowW) <= 1),
+    scopeBg: scope ? cs(scope).backgroundColor : null, rangeBg: range ? cs(range).backgroundColor : null };
+  } catch (e) { return { error: String(e && e.stack || e) }; } })()`);
+// عددُ النتائج في نصّ أداة البحث (‏«1 of 1103» أو بالأرقام العربيّة).
+const matchTotal = (s) => {
+  const n = (s || "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).match(/\d+/g);
+  return n ? Math.max(...n.map(Number)) : 0;
+};
+
 /** ‏#RRGGBB[AA] أو rgb()/rgba() ⇒ [r,g,b,a]. */
 function rgba(s) {
   if (!s) return null;
@@ -245,7 +280,7 @@ async function measure(theme, tag, custom = "") {
   mkdirSync(join(userData, "User"), { recursive: true });
   mkdirSync(ws, { recursive: true });
   const file = join(ws, "طبقات.txt");
-  writeFileSync(file, `${LINE}\nسطرٌ ثانٍ بلا تطابق\n`, "utf8");
+  writeFileSync(file, FILE_TEXT, "utf8");
   writeFileSync(join(userData, "User", "settings.json"), JSON.stringify({
     "workbench.colorTheme": theme.label,
     "workbench.startupEditor": "none",
@@ -357,6 +392,34 @@ async function measure(theme, tag, custom = "") {
       `${r2.selected} ↔ ${c["editor.selectionBackground"]}${r2.focused ? "" : " — المحرّرُ غيرُ مركَّز"}`);
     ok(r2.contentLine === 0, `[${name}] السطرُ الحاليّ غائبٌ تحت التحديد النشط`, `${r2.contentLine} عنصر`);
     await shot(cdp, `${tag}-selection.png`);
+
+    // ‏[THM-01c] شريطا السطر: «البحث في التحديد» (‏Alt+L) على تحديدٍ ثمّ نتيجة — تحت ألف نتيجةٍ (السطرُ الأوّل و«كتب»)
+    // وفوقها (الملفُّ كلُّه و«ب»). ‏Alt+L يأخذ التحديدَ نطاقًا ما دامت أداةُ البحث ظاهرة.
+    const want = { scope: c[BAND_SCOPE] || BANDS_UPSTREAM[BAND_SCOPE][side], range: c[BAND_RANGE] || BANDS_UPSTREAM[BAND_RANGE][side] };
+    for (const [label, select, needle, many] of [
+      ["تحت ألف نتيجة", async () => { await press(cdp, "Home", "Home", 36, MOD.CTRL); await press(cdp, "End", "End", 35, MOD.SHIFT); }, NEEDLE, false],
+      ["فوق ألف نتيجة", async () => { await press(cdp, "Home", "Home", 36, MOD.CTRL); await press(cdp, "End", "End", 35, MOD.CTRL | MOD.SHIFT); }, MANY_NEEDLE, true],
+    ]) {
+      await press(cdp, "Escape", "Escape", 27); await sleep(500);
+      if (!await focusOurEditor(cdp)) throw new Operational(`[${name}] ضاع التركيزُ قبل شريطَي السطر (${label})`);
+      await select(); await sleep(300);
+      await press(cdp, "f", "KeyF", 70, MOD.CTRL); await sleep(900);
+      await press(cdp, "l", "KeyL", 76, MOD.ALT); await sleep(600);
+      await press(cdp, "a", "KeyA", 65, MOD.CTRL); await cdp.cmd("Input.insertText", { text: needle }); await sleep(700);
+      await press(cdp, "Enter", "Enter", 13); await sleep(900);
+      let b = await readBands(cdp);
+      if (b.error) throw new Operational(`[${name}] قراءةُ شريطَي السطر: ${b.error}`);
+      for (let i = 0; i < 8 && !(b.row && b.scope >= 0 && b.deco > 0); i++) { await sleep(500); b = await readBands(cdp); }
+      await shot(cdp, `${tag}-bands-${many ? "many" : "few"}.png`);
+      const n = matchTotal(b.count);
+      ok(many ? n > 1000 : n > 0 && n <= 1000, `[${name}] شريطا السطر (${label}): عددُ النتائج`, `«${b.count}» ⇒ ${n}`);
+      if (!b.row) { ok(false, `[${name}] شريطا السطر (${label}): لا صفَّ فيه شريطُ السطر`, "البحثُ لم يضع rangeHighlight"); continue; }
+      ok(b.scope >= 0 && b.selLast < b.scope && b.scope < b.range && b.range < b.decoFirst && b.z.every(z => z === "auto") && b.full,
+        `[${name}] ترتيبُ الرسم (${label}): التحديدُ ثمّ نطاقُ البحث ثمّ شريطُ السطر ثمّ الزخارف، بعرض السطر`,
+        `${b.classes.join(" · ")} — z: ${b.z.join(",")}${b.full ? "" : " — ليسا بعرض السطر"}`);
+      ok(same(b.scopeBg, want.scope) && same(b.rangeBg, want.range), `[${name}] شريطا السطر (${label}) بلونهما`,
+        `${b.scopeBg} ↔ ${want.scope} · ${b.rangeBg} ↔ ${want.range}`);
+    }
   } finally {
     try { cdp?.close(); } catch { /* */ }
     await killTree(proc);

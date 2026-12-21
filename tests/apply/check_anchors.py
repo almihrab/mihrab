@@ -688,6 +688,32 @@ def check_online_tags():
                   "كلُّها في الجدولين، وجردُ اللقطة يطابقها [upstream]")
 
 
+def check_range_classes():
+    """(نجح، رسالة) لجرد شريطَي السطر [THM-01c]، أو None بلا منبعٍ محضَّر. حكمُ الجرد يُختبر في الوضعين؛ وبمنبعٍ محضَّر
+    يُعاد حسابُ الجرد منه: يطابق ما في اللقطة (وإلّا فهي أقدمُ من المنبع)، ولا خطأَ فيه."""
+    bad = VT.range_class_selftest()
+    if bad:
+        return False, " · ".join(bad)
+    if not _have_upstream():
+        return None
+    try:
+        live = VT.range_class_inventory(UPSTREAM_VSCODE)
+    except VT.VscodiumTreeError as e:
+        return False, str(e)
+    errs = VT.range_class_errors(live)
+    snap = os.path.join(SNAPSHOT, VT.RANGE_INVENTORY)
+    stored = None
+    if os.path.isfile(snap):
+        with open(snap, encoding="utf-8") as f:
+            stored = json.load(f)
+    if VT.range_inventory_differs(stored, live):
+        errs.append(f"جردُ اللقطة (tests/apply/snapshot/{VT.RANGE_INVENTORY}) غيرُ جرد المنبع — حدِّثه: python tests/apply/refresh_snapshot.py")
+    if errs:
+        return False, " · ".join(errs)
+    n = sum(len(v) for v in live["sites"].values())
+    return True, (f"{n} زخرفةً صنفُها rangeHighlight أو findScope في {len(live['sites'])} ملفًّا، كلُّها كاملةُ السطر إلّا "
+                  "الاستثناءَ المسمّى، ولا zIndex، ولا ذكرَ لا يُقرأ، ولا مستدعيَ لـhighlightRange يذكر isWholeLine، وجردُ اللقطة يطابقها [upstream]")
+
 def main():
     print("═══ L1: تطبيق رُقَع الخطّة على شجرة VSCodium المثبَّتة (وعلى VS Code النقيّ لمقترَحات microsoft) ═══")
     bad = _bad_upstream_arg()
@@ -879,6 +905,15 @@ def main():
               "وجردُ اللقطة يقيسه L0 (‏_online_settings_accounted)")
     else:
         report("ملفّاتُ الوسم usesOnlineServices", online[0], online[1], "")
+
+    ranges = check_range_classes()
+    if ranges is None:
+        # لا يزيد skipped كالوسم أعلاه: في وضع اللقطة (CI) لا منبعَ يُعاد منه الجرد، وskipped يُفشل الخروج؛ وحكمُ الجرد نجح
+        # فوق، وجردُ اللقطة يحكم عليه L0.
+        print("  ⏭️ شريطا السطر rangeHighlight وfindScope: اختبارُ الحكم الذاتيُّ نجح، والجردُ لا يُعاد حسابُه بلا منبعٍ محضَّر "
+              "(‏.upstream أو --upstream)؛ وجردُ اللقطة يحكم عليه L0 (‏_range_classes_whole_line)")
+    else:
+        report("شريطا السطر rangeHighlight وfindScope", ranges[0], ranges[1], "")
 
     total = passed + failed + skipped
     print(f"─── {passed}/{total} نجحت، {skipped} بلا مصدرٍ نظيف، {failed} فشل ───")

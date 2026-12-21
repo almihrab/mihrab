@@ -1364,7 +1364,7 @@
     "file": "extensions/mihrab-welcome/accent-color.js",
     "old": "theme.lineHighlight), theme) - p.margin);",
     "new": "theme.lineHighlight), theme) - p.margin - 0.2);",
-    "expect": "الكودُ",
+    "expect": "تحتَ حدِّ تراكبه",
     "why": "[THM-01b] الحدُّ أوسعُ من هامش التراكب (0.1، و0.05 لأضيقها): الكودُ يسوء عن التراكب نفسِه في السمة فوق ما يُسمح به.",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
@@ -1524,7 +1524,7 @@
     "file": "extensions/mihrab-welcome/accent-color.js",
     "old": "for (let bad = failing(); bad.length; bad = failing()) {",
     "new": "for (let bad = []; bad.length; bad = failing()) {",
-    "expect": "الكودُ",
+    "expect": "تحتَ حدِّ تراكبه",
     "why": "[THM-01b] بلا تخفيف: الطبقاتُ تطمس الكودَ فوق محرّرٍ تقرُب ألوانُ الكود فيه من حدّها.",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
@@ -1544,7 +1544,7 @@
     "file": "extensions/mihrab-welcome/accent-color.js",
     "old": "  .concat(LAYER_STACKS.flatMap((id) =>",
     "new": "  .concat([].flatMap((id) =>",
-    "expect": "الكودُ",
+    "expect": "تحتَ حدِّ تراكبه",
     "why": "[THM-01b] لا يُقاس الكودُ تحت التراكبات (‏LAYER_STACKS)، بل تحت كلّ طبقةٍ وحدَها وعلى السطر الحاليّ.",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
@@ -1554,7 +1554,7 @@
     "file": "extensions/mihrab-welcome/accent-color.js",
     "old": "{ set(k, prev); break; }",
     "new": "{ break; }",
-    "expect": "الكودُ",
+    "expect": "تحتَ حدِّ تراكبه",
     "why": "[THM-01b] الرفعُ لا يرجع عن بايتٍ كسر تراكبًا: الكودُ تحت حدّه.",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
@@ -1810,10 +1810,80 @@
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
   {
+    "id": "thm01c-bands-swapped",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "    bands: [\"#3A3D4166\", \"#FFFFFF0B\"],",
+    "new": "    bands: [\"#FFFFFF0B\", \"#3A3D4166\"],",
+    "expect": "شريطا السطر",
+    "why": "[THM-01c] لونا الشريطين بترتيبٍ غيرِ ترتيب BAND_KEYS: يُقاس كلٌّ منهما بلون الآخر.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01c-bands-transparent",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "[k, theme.bands[i]]",
+    "new": "[k, theme.bands[i].slice(0, 7) + \"00\"]",
+    "expect": "تغيّرت الطبقات",
+    "why": "[THM-01c] الشريطان لا يدخلان القياس (شفّافان): تعود الطبقاتُ كما قبلهما، والكودُ فوقهما لا يُحرَس.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01c-floors-memo-crossed",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "floorsMemo.set(theme, floors);",
+    "new": "floorsMemo.set(THEMES.dark, floors);",
+    "expect": "خُفّفت ولا حاجة",
+    "why": "[THM-01c] ذاكرةُ الحدود بمفتاحٍ غيرِ السمة: بعد حسابٍ في الفاتحة تأخذ الداكنةُ حدودَها الأعلى فتُخفَّف طبقاتُها بلا حاجة.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01c-incremental-stale",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "if (code.length) for (const i of PAINTS_OF[k])",
+    "new": "if (false) for (const i of PAINTS_OF[k])",
+    "expect": "تغيّرت الطبقات",
+    "why": "[THM-01c] تغييرُ طبقةٍ لا يعيد حسابَ تراكباتها: التخفيفُ يجري على قيمٍ قديمة.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01c-paints-of-first",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "(p.keys.includes(k) ? [i] : [])",
+    "new": "(p.keys[0] === k ? [i] : [])",
+    "expect": "تغيّرت الطبقات",
+    "why": "[THM-01c] فهرسُ التراكبات يعرف الطبقةَ في أسفل التراكب وحدَه: ما فوقه لا يُعاد حسابُه.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01c-raise-unchecked",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "if (PAINTS_OF[k].some((i) => code[i] < floors[i])) { set(k, prev); break; }",
+    "new": "if (false) { set(k, prev); break; }",
+    "expect": "تحتَ حدِّ تراكبه",
+    "why": "[THM-01c] الرفعُ لا يسأل التراكبات: تعود الطبقاتُ إلى أعلاها والكودُ تحت حدّه.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01c-stack-keys-swapped",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "scope: [BAND_KEYS[0]], range: [BAND_KEYS[1]]",
+    "new": "scope: [BAND_KEYS[1]], range: [BAND_KEYS[0]]",
+    "expect": "المواضع",
+    "why": "[THM-01c] معرّفا الشريطين في تراكبات الوحدة معكوسان: تُخفَّف الطبقاتُ لتراكبٍ غيرِ ما يُرسَم.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
     "id": "thm01d-alternative-dropped",
     "file": "extensions/mihrab-welcome/accent-color.js",
-    "old": "word: OCC_KEYS.slice(1), other:",
-    "new": "word: OCC_KEYS.slice(1, 3), other:",
+    "old": "word: OCC_KEYS.slice(1),",
+    "new": "word: OCC_KEYS.slice(1, 3),",
     "expect": "المواضع",
     "why": "[THM-01d] بديلٌ من موضع تظليل الكلمة (‏wordHighlightStrong) ليس في تراكبات الوحدة.",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
@@ -1822,8 +1892,8 @@
   {
     "id": "thm01d-stack-dropped",
     "file": "extensions/mihrab-welcome/accent-color.js",
-    "old": "\"many:selection+other+word\", \"many:inactive+other+word\"];",
-    "new": "\"many:selection+other+word\"];",
+    "old": "\"many:selection+other+word\", \"many:inactive+other+word\", ",
+    "new": "\"many:selection+other+word\", ",
     "expect": "المعرِّفات",
     "why": "[THM-01d] تراكبٌ في ملفّ البيانات ليس في الوحدة: لا تُخفَّف له الطبقات.",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
@@ -1834,7 +1904,7 @@
     "file": "extensions/mihrab-welcome/accent-color.js",
     "old": "margin: TIGHT_STACKS.includes(id) ? TIGHT_MARGIN : LAYER_MARGIN }",
     "new": "margin: LAYER_MARGIN }",
-    "expect": "الكودُ",
+    "expect": "تحتَ حدِّ تراكبه",
     "why": "[THM-01d] أضيقُ التراكبات (استثناءا Alt+Enter ودَينُ البحث داخل تحديد) بهامش ‎0.1‎ لا ‎0.05‎ ملفِّ البيانات: الكودُ فيها يسوء عن السمة فوق ما يسمح به الملفّ (مراجعةُ الاختبارات).",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"

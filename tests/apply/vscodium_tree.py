@@ -253,6 +253,272 @@ def online_tag_selftest():
     return bad
 
 
+# ‏[THM-01c] شريطا السطر في المنبع: زخرفةٌ صنفُها rangeHighlight أو findScope تُرسَم على السطر كلّه (‏isWholeLine) تحت
+# الزخارف العاديّة كلّها، وعلى ذلك يرتّبها حارسُ L0 (‏lint_checks/extensions/mihrab_themes/gen_themes.py). والافتراضُ
+# ‏isWholeLine: false (‏textModel.ts)، فموضعٌ جديدٌ بلا علَمٍ يُرسَم فوق التحديد لا تحته — والعقدُ بالصنف لا بالمواضع.
+RANGE_CLASSES = ("rangeHighlight", "findScope")
+RANGE_INVENTORY = "range_classes.json"
+# الاستثناءُ الوحيدُ بالاسم: ‏RangeHighlightDecorations._RANGE_HIGHLIGHT في codeeditor.ts، لا يأخذه إلّا مستدعٍ لـ
+# ‏highlightRange يمرّر isWholeLine (ولا مستدعيَ يفعل — ‏`highlight_range_whole`).
+RANGE_NOT_WHOLE = {("src/vs/workbench/browser/codeeditor.ts", "codeeditor-range-highlight")}
+_RANGE_TOKEN = re.compile(r"(?<![\w.-])(%s)(?![\w-])" % "|".join(RANGE_CLASSES))
+
+
+def _ts_mask(text):
+    """‏(نصٌّ مقنَّع، [(بداية، نهاية، محتوى)]): التعليقاتُ ومحتوى السلاسل (‏' " `) مسافاتٌ بالطول نفسه فتبقى المواضع، ولا يرى
+    عدُّ الأقواس ولا البحثُ عن المفاتيح ما فيها؛ والسلاسلُ الحرفيّةُ بمحتواها. القالبُ يُقنَّع كلُّه مع ‏`${…}`، وتعبيرُ
+    ‏regex لا يُميَّز — يكفي ملفّاتِ المنبع التي يُقرأ فيها كائنُ خيارات."""
+    out, lits, i, n = list(text), [], 0, len(text)
+    while i < n:
+        c = text[i]
+        if text.startswith("//", i):
+            j = text.find("\n", i)
+            j = n if j < 0 else j
+        elif text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            j = n if j < 0 else j + 2
+        elif c in "'\"`":
+            j = i + 1
+            while j < n and text[j] != c and (c == "`" or text[j] != "\n"):
+                j += 2 if text[j] == "\\" else 1
+            lits.append((i + 1, j, text[i + 1:j]))
+            for k in range(i + 1, min(j, n)):
+                if out[k] != "\n":
+                    out[k] = " "
+            i = j + 1
+            continue
+        else:
+            i += 1
+            continue
+        for k in range(i, j):
+            if out[k] != "\n":
+                out[k] = " "
+        i = j
+    return "".join(out), lits
+
+
+def _enclosing_braces(masked, i):
+    """‏(بداية، نهاية) أقربِ كائنٍ ‏{…} يحيط بالموضع ‏i في النصّ المقنَّع (فلا قوسَ من سلسلةٍ أو تعليق)، أو None."""
+    depth, start = 0, None
+    for j in range(i, -1, -1):
+        if masked[j] == "}":
+            depth += 1
+        elif masked[j] == "{":
+            if depth == 0:
+                start = j
+                break
+            depth -= 1
+    if start is None:
+        return None
+    depth = 0
+    for j in range(start, len(masked)):
+        if masked[j] == "{":
+            depth += 1
+        elif masked[j] == "}":
+            depth -= 1
+            if depth == 0:
+                return start, j + 1
+    return None
+
+
+def _top_level(masked, span):
+    """النصُّ المقنَّع للكائن ‏span بعمقه الأوّل وحده: ما في كائنٍ أو مصفوفةٍ أو استدعاءٍ متداخلٍ مسافات."""
+    a, b = span
+    out, depth = [], 0
+    for ch in masked[a + 1:b - 1]:
+        if ch in "{[(":
+            depth += 1
+        out.append(ch if depth == 0 or ch == "\n" else " ")
+        if ch in "}])":
+            depth -= 1
+    return "".join(out), a + 1
+
+
+def range_sites(text):
+    """‏(مواضع، ذكرٌ لا يُقرأ) لنصّ ملفّ TS. المواضعُ ‏[(الصنف، الوصف أو None، كاملُ السطر؟، فيه zIndex؟)] لكلّ ‏`className: '<صنف>'`
+    (أيُّ علامة اقتباس) صنفُه من ‏RANGE_CLASSES وحده، والحقولُ من العمق الأوّل للكائن نفسه لا من تعليقٍ ولا كائنٍ داخله. و«ذكرٌ لا
+    يُقرأ» كلُّ سلسلةٍ حرفيّةٍ أخرى فيها الصنفُ كلمةً (صنفان معًا، ثابتٌ يُمرَّر، ‏`className,` مختصرًا…) — يحمرّ ولا يمرّ صامتًا.
+    والتعليقُ لا يُحسب، ولا مفتاحُ ‏`localize(`. وكائنٌ لا يُقرأ (بلا أقواس) يُعَدّ غيرَ كامل."""
+    masked, lits = _ts_mask(text)
+    sites, other, site_at = [], [], set()
+    for a, b, content in lits:
+        toks = [m.group(1) for m in _RANGE_TOKEN.finditer(content)]
+        if not toks:
+            continue
+        before = masked[max(0, a - 80):a - 1]
+        if content.strip() in RANGE_CLASSES and re.search(r"\bclassName\s*:\s*$", before):
+            span = _enclosing_braces(masked, a)
+            top, off = _top_level(masked, span) if span else ("", 0)
+            desc = None
+            m = re.search(r"\bdescription\s*:\s*(['\"`])", top)
+            if m:
+                q = off + m.end()
+                desc = next((c for x, _y, c in lits if x == q), None)
+            site_at.add(a)
+            sites.append((content.strip(), desc, bool(re.search(r"\bisWholeLine\s*:\s*true\b", top)),
+                          bool(re.search(r"\bzIndex\s*:", top))))
+        elif not re.search(r"\blocalize2?\s*\(\s*$", before):
+            other.append(_line_at(text, a))
+    # حزام: تعبيرٌ منتظمٌ فيه // أو /* يُقرأ تعليقًا فيحجب ما بعده. فكلُّ ‏`className: '<صنف>'` في النصّ الخام لم يصر موضعًا
+    # ولا هو في سطر تعليقٍ (يبدأ بـ// أو /* أو *) يُعَدّ ذكرًا لا يُقرأ — يحمرّ ولا يختفي صامتًا.
+    for m in re.finditer(r"\bclassName\s*:\s*(['\"`])(%s)\1" % "|".join(RANGE_CLASSES), text):
+        ln = _line_at(text, m.start(2))
+        if m.start(2) in site_at or ln.split(": ", 1)[1].startswith(("//", "/*", "*")) or ln in other:
+            continue
+        other.append(ln)
+    return sites, other
+
+
+def _line_at(text, i):
+    """‏«رقمُ السطر: نصُّه» للموضع ‏i (‏120 حرفًا على الأكثر)."""
+    s = text.rfind("\n", 0, i) + 1
+    e = text.find("\n", i)
+    return f"{text.count(chr(10), 0, i) + 1}: {text[s:e if e >= 0 else len(text)].strip()[:120]}"
+
+
+def _is_test_path(rel):
+    return "/test/" in rel or rel.endswith((".test.ts", ".spec.ts"))
+
+
+# سلاسلُ تذكر الصنفَ ولا تصنع زخرفة، بالملفّ ونصِّ السطر: ‏themeCompatibility يربط إعدادَ الصنف القديم بلونه.
+RANGE_MENTIONS_OK = {("src/vs/workbench/services/themes/common/themeCompatibility.ts", "addSettingMapping('rangeHighlight'")}
+
+
+def range_class_inventory(vscode_dir):
+    """جردُ ‏[THM-01c] من VS Code عند HEAD (‏src/**/*.ts، بلا الاختبارات): ‏`sites` {ملفّ: [[الصنف، الوصف، كاملُ السطر، zIndex]]}،
+    و‏`unparsed` {ملفّ: [سطرٌ يذكر الصنفَ في سلسلةٍ لا يقرؤها المحلِّل]}، و‏`highlight_range_whole` الملفّاتُ التي تستدعي
+    ‏`.highlightRange(` أو تبني ‏IRangeHighlightDecoration وتذكر isWholeLine خارج التعليقات (‏codeeditor.ts نفسُه خارجها). والحدُّ
+    مقصود: كائنٌ يُبنى في ملفٍّ ثالثٍ ويُمرَّر لا يُرى هنا. يكتبه refresh_snapshot في اللقطة فيحكم عليه L0 في CI، ويعيد L1
+    حسابَه بمنبعٍ محضَّر. يرفع VscodiumTreeError إن لم يُقرأ المنبع."""
+    def grep(*args):
+        r = subprocess.run(["git", "-c", "core.quotePath=false", "-C", vscode_dir, "grep", "-l", *args, "HEAD", "--", "src/*.ts"],
+                           capture_output=True)
+        if r.returncode not in (0, 1):
+            raise VscodiumTreeError("git grep على المنبع فشل: " + r.stderr.decode("utf-8", "replace")[:200])
+        return sorted({ln.split(":", 1)[1] for ln in r.stdout.decode("utf-8", "replace").splitlines() if ln.strip()})
+
+    def show(rel):
+        r = subprocess.run(["git", "-C", vscode_dir, "show", f"HEAD:{rel}"], capture_output=True)
+        if r.returncode:
+            raise VscodiumTreeError(f"git show HEAD:{rel} فشل")
+        return r.stdout.decode("utf-8", "replace").replace("\r\n", "\n")
+    sites, unparsed = {}, {}
+    for rel in grep("-E", "|".join(RANGE_CLASSES)):
+        if _is_test_path(rel):
+            continue
+        s, o = range_sites(show(rel))
+        o = [x for x in o if not any(rel == r and frag in x for r, frag in RANGE_MENTIONS_OK)]
+        if s:
+            sites[rel] = [list(x) for x in s]
+        if o:
+            unparsed[rel] = o
+    whole = [rel for rel in grep("-e", ".highlightRange(", "-e", "IRangeHighlightDecoration", "-F")
+             if not _is_test_path(rel) and rel != "src/vs/workbench/browser/codeeditor.ts"
+             and re.search(r"\bisWholeLine\b", _ts_mask(show(rel))[0])]
+    return {"sites": sites, "unparsed": unparsed, "highlight_range_whole": whole}
+
+
+def range_inventory_differs(stored, live):
+    """جردُ اللقطة ‏`stored` غيرُ جرد المنبع ‏`live` في حقلٍ من حقوله (أو غائب) — فاللقطةُ أقدمُ من المنبع."""
+    return not stored or {k: stored.get(k) for k in live} != live
+
+
+_WHERE_EXC = "RANGE_NOT_WHOLE (‏tests/apply/vscodium_tree.py)"
+_WHERE_ORDER = "‏_CLASS و‏_RANK (‏tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py)"
+
+
+def range_class_errors(inventory):
+    """أخطاءُ جرد ‏[THM-01c]: موضعٌ من ‏RANGE_CLASSES ليس كاملَ السطر وليس في ‏RANGE_NOT_WHOLE، أو فيه zIndex، أو استثناءٌ زال، أو
+    صنفٌ لا موضعَ له، أو ذكرٌ لا يقرؤه المحلِّل، أو مستدعٍ لـhighlightRange يذكر isWholeLine — فشريطٌ يُرسَم فوق التحديد
+    لا يمرّ صامتًا."""
+    sites, errs = inventory.get("sites") or {}, []
+    seen = set()
+    for rel, lst in sorted(sites.items()):
+        for cls, desc, whole, z in lst:
+            if z:
+                errs.append(f"{rel}: زخرفةُ {cls} ({desc or 'بلا وصف'}) فيها zIndex — الحارسُ يرتّب الشريطين بينهما باسم الصنف "
+                            f"(‏zIndex صفر)؛ قِس الترتيبَ الجديد في المجسّ الحيّ (‏tests/runtime/editor_layers.live.mjs) وحدِّث {_WHERE_ORDER}")
+            if whole:
+                continue
+            if (rel, desc) in RANGE_NOT_WHOLE:
+                seen.add((rel, desc))
+            else:
+                errs.append(f"{rel}: زخرفةُ {cls} ({desc or 'بلا وصف'}) ليست isWholeLine: true — تُرسَم فوق التحديد لا تحته، "
+                            f"والحارسُ يرتّبها تحته؛ قِسها وأضِف صنفَها إلى {_WHERE_ORDER}، أو أثبت أنّها لا تُرسَم "
+                            f"فأضِفها إلى {_WHERE_EXC}")
+    errs += [f"الاستثناءُ ‏{d} في {r} لم يعد غيرَ كامل أو زال — احذفه من {_WHERE_EXC}"
+             for r, d in sorted(RANGE_NOT_WHOLE - seen)]
+    for cls in RANGE_CLASSES:
+        if not any(x[0] == cls for lst in sites.values() for x in lst):
+            errs.append(f"لا زخرفةَ صنفُها {cls} في المنبع: الحارسُ يرتّب صنفًا لم يعد يُرسَم، أو تغيّرت صيغةُ كتابته — "
+                        "راجع RANGE_CLASSES (‏tests/apply/vscodium_tree.py)")
+    for rel, lines in sorted((inventory.get("unparsed") or {}).items()):
+        errs += [f"{rel}:{ln} — يذكر الصنفَ بصيغةٍ لا يقرؤها المحلِّل (لا ‏`className: '<صنف>'`)، فلا يُعرف أكاملُ السطر هو؛ "
+                 "علِّم المحلِّلَ هذه الصيغة (‏range_sites)، أو أضِف (الملفّ، مقطعًا مميِّزًا من السطر) إلى RANGE_MENTIONS_OK "
+                 "إن لم يصنع زخرفة — كلاهما في tests/apply/vscodium_tree.py؛ ثمّ أعِد الجرد: python tests/apply/refresh_snapshot.py"
+                 for ln in lines]
+    errs += [f"{r}: يستدعي highlightRange أو يبني IRangeHighlightDecoration ويذكر isWholeLine — مستدعٍ يمرّره يرسم الشريطَ "
+             "غيرَ كامل فوق التحديد؛ اقرأ المستدعي: إن مرّر isWholeLine: false فقِس الشريطَ في المجسّ الحيّ "
+             f"(‏tests/runtime/editor_layers.live.mjs) وحدِّث {_WHERE_ORDER}. وفي الحالين (مرّره أو لم يمرّره) "
+             "أعِد الجردَ (python tests/apply/refresh_snapshot.py) بعد أن تعلِّمه أن يتخطّاه باسمه "
+             "(‏range_class_inventory في tests/apply/vscodium_tree.py)" for r in inventory.get("highlight_range_whole") or []]
+    return errs
+
+
+def range_class_selftest():
+    """[رسالةُ خطأ] إن لم يعضّ محلِّلُ المواضع أو حكمُ الجرد على عيّناتهما؛ وإلّا []. يشغّله L0 وL1."""
+    bad = []
+    src = ("const A = M.register({\n\tdescription: 'a',\n\tclassName: 'rangeHighlight',\n\tisWholeLine: true\n});\n"
+           "const B = M.register({ description: 'b', className: 'findScope', inner: { x: 1 } });\n"
+           "const C = M.register({ className: 'rangeHighlight', isWholeLine: false });\n"
+           "const D = { className: 'rangeHighlightX', isWholeLine: true };\n"
+           "const E = M.register({ inner: { description: 'in' }, description: 'e', className: 'findScope', isWholeLine: true });\n"
+           "const F = M.register({ description: \"f\", className: \"rangeHighlight\", isWholeLine: true, zIndex: 3 });\n"
+           "const G = M.register({ description: 'g', className: `findScope`, inner: { isWholeLine: true } });\n"
+           "const H = M.register({ description: 'h', className: 'rangeHighlight', // isWholeLine: true\n});\n"
+           "const I = M.register({ description: '}', className: 'findScope', isWholeLine: true });\n"
+           "// className: \"rangeHighlight\", في تعليق\n"
+           "const J = M.register({ description: 'j', className: 'rangeHighlight extra', isWholeLine: true });\n"
+           "const K = 'findScope';\nconst L = { className: K, cls: 'nb-findScope', css: '.findScope', t: nls.localize('rangeHighlight', 'x') };\n"
+           "const M2 = M.register({ description: 'm', className: 'rangeHighlight', /* isWholeLine: true */ });\n"
+           "const N = M.register({ description: 'n\\'s', className: 'findScope', isWholeLine: true });\n"
+           "const R = /a\\/*/; M.register({ description: 'r', className: 'findScope', isWholeLine: true });\n")
+    got = range_sites(src)
+    want = ([("rangeHighlight", "a", True, False), ("findScope", "b", False, False), ("rangeHighlight", None, False, False),
+             ("findScope", "e", True, False), ("rangeHighlight", "f", True, True), ("findScope", "g", False, False),
+             ("rangeHighlight", "h", False, False), ("findScope", "}", True, False), ("rangeHighlight", "m", False, False),
+             ("findScope", "n\\'s", True, False)],
+            ["16: const J = M.register({ description: 'j', className: 'rangeHighlight extra', isWholeLine: true });",
+             "17: const K = 'findScope';",
+             "21: const R = /a\\/*/; M.register({ description: 'r', className: 'findScope', isWholeLine: true });"])
+    if got != want:
+        bad.append(f"range_sites يخطئ ({got})")
+    (rel, desc), = RANGE_NOT_WHOLE
+    ok = {"sites": {"f.ts": [["rangeHighlight", "x", True, False], ["findScope", "y", True, False]],
+                    rel: [["rangeHighlight", desc, False, False]]},
+          "unparsed": {}, "highlight_range_whole": []}
+    for label, inv, frag in (
+            ("موضعٌ غيرُ كامل", {**ok, "sites": {**ok["sites"], "g.ts": [["findScope", "z", False, False]]}},
+             "g.ts: زخرفةُ findScope (z) ليست"),
+            ("موضعٌ غيرُ كامل في ملفّ الاستثناء",
+             {**ok, "sites": {**ok["sites"], rel: ok["sites"][rel] + [["rangeHighlight", "w", False, False]]}},
+             f"{rel}: زخرفةُ rangeHighlight (w) ليست"),
+            ("استثناءٌ زال", {**ok, "sites": {"f.ts": ok["sites"]["f.ts"]}}, "لم يعد غيرَ كامل"),
+            ("صنفٌ بلا موضع", {**ok, "sites": {"f.ts": [["rangeHighlight", "x", True, False]], rel: ok["sites"][rel]}},
+             "لا زخرفةَ صنفُها findScope"),
+            ("zIndex", {**ok, "sites": {**ok["sites"], "g.ts": [["findScope", "z", True, True]]}}, "g.ts: زخرفةُ findScope (z) فيها zIndex"),
+            ("ذكرٌ لا يُقرأ", {**ok, "unparsed": {"u.ts": ["7: x"]}}, "u.ts:7: x — يذكر الصنفَ"),
+            ("مستدعٍ يذكر isWholeLine", {**ok, "highlight_range_whole": ["h.ts"]}, "h.ts: يستدعي highlightRange")):
+        if not any(frag in e for e in range_class_errors(inv)):
+            bad.append(f"range_class_errors لا يعضّ على «{label}»")
+    if range_class_errors(ok):
+        bad.append("range_class_errors يرفض جردًا سليمًا")
+    if range_inventory_differs(ok, ok) or not range_inventory_differs({**ok, "unparsed": {"u.ts": ["1: x"]}}, ok) \
+            or not range_inventory_differs(None, ok):
+        bad.append("range_inventory_differs لا يفرّق جردَ اللقطة عن جرد المنبع")
+    return bad
+
+
 def _locale_key(name):
     # تقريبُ ترتيب glob في bash تحت لغةٍ غيرِ C (‏en_US.UTF-8): الترقيمُ يُتجاهَل في الموازنة الأولى.
     return re.sub(r"[^0-9a-z]", "", name.lower())

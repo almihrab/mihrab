@@ -860,6 +860,42 @@ UPSTREAM_CONTRACTS += [
      ".monaco-editor .focused .selectionHighlight {\n\tbackground-color: var(--vscode-editor-selectionHighlightBackground);",
      "ترتيبُ الطبقات: تكرارُ التحديد بشفافيّته كاملةً في المحرّر المركَّز"),
 ]
+# ── شريطا السطر [THM-01c]: ‏rangeHighlight (يضعه البحثُ على سطر النتيجة الحاليّة، و«اذهب إلى سطر» والمخطّطُ ونتائجُ البحث
+# في الملفّات) وfindScope (البحثُ في التحديد). يرتّبهما حارسُ L0 (‏lint_checks/extensions/mihrab_themes/gen_themes.py) تحت
+# الزخارف كلّها ويقيسهما بلونَي المنبع ما دامت سمتانا لا تكتبانهما (‏editor_layer_stacks.json ‏`upstream`). وأنّ كلَّ زخرفةٍ
+# بالصنفين كاملةُ السطر جردٌ لا عقد (‏tests/apply/vscodium_tree.py ‏range_class_inventory): موضعٌ جديدٌ يُرى بلا تعديلٍ هنا.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/editor/common/core/editorColorRegistry.ts",
+     "registerColor('editor.rangeHighlightBackground', { dark: '#ffffff0b', light: '#fdff0033', hcDark: null, hcLight: null }",
+     "شريطا السطر: لونُ rangeHighlight في المنبع (يقيسه الحارسُ به)"),
+    ("src/vs/editor/common/core/editorColorRegistry.ts",
+     "registerColor('editor.rangeHighlightBorder', { dark: null, light: null,",
+     "شريطا السطر: rangeHighlight بلا إطارٍ في السمات العاديّة"),
+    ("src/vs/platform/theme/common/colors/editorColors.ts",
+     "registerColor('editor.findRangeHighlightBackground',\n\t{ dark: '#3a3d4166', light: '#b4b4b44d', hcDark: null, hcLight: null }",
+     "شريطا السطر: لونُ findScope في المنبع (يقيسه الحارسُ به)"),
+    ("src/vs/platform/theme/common/colors/editorColors.ts",
+     "registerColor('editor.findRangeHighlightBorder',\n\t{ dark: null, light: null,",
+     "شريطا السطر: findScope بلا إطارٍ في السمات العاديّة"),
+    ("src/vs/editor/browser/widget/codeEditor/editor.css",
+     ".monaco-editor .rangeHighlight {\n\tbackground-color: var(--vscode-editor-rangeHighlightBackground);",
+     "شريطا السطر: الصنفُ rangeHighlight بلون editor.rangeHighlightBackground"),
+    ("src/vs/editor/contrib/find/browser/findWidget.css",
+     ".monaco-editor .findScope {\n\tbackground-color: var(--vscode-editor-findRangeHighlightBackground);",
+     "شريطا السطر: الصنفُ findScope بلون editor.findRangeHighlightBackground"),
+    ("src/vs/editor/browser/viewParts/decorations/decorations.ts",
+     "// Render first whole line decorations and then regular decorations\n\t\tthis._renderWholeLineDecorations(ctx, decorations, output);\n\t\tthis._renderNormalDecorations(ctx, decorations, output);",
+     "ترتيبُ الطبقات: ما هو كاملُ السطر يُرسَم تحت الزخارف العاديّة كلّها"),
+    ("src/vs/editor/common/model/textModel.ts",
+     "this.isWholeLine = options.isWholeLine || false;",
+     "ترتيبُ الطبقات: زخرفةٌ بلا isWholeLine ليست كاملةَ السطر (فالجردُ يطلب العلَم صراحةً)"),
+    ("src/vs/editor/contrib/find/browser/findDecorations.ts",
+     "this._rangeHighlightDecorationId = changeAccessor.addDecoration(rng, FindDecorations._RANGE_HIGHLIGHT_DECORATION);",
+     "شريطا السطر: البحثُ يضع rangeHighlight على سطر النتيجة الحاليّة في كلّ تنقّل"),
+    ("src/vs/workbench/browser/codeeditor.ts",
+     "private createRangeHighlightDecoration(isWholeLine: boolean = true): ModelDecorationOptions {\n\t\treturn (isWholeLine ? RangeHighlightDecorations._WHOLE_LINE_RANGE_HIGHLIGHT : RangeHighlightDecorations._RANGE_HIGHLIGHT);",
+     "شريطا السطر: highlightRange كاملُ السطر ما لم يمرّر مستدعٍ isWholeLine — وعليه يقوم استثناءُ RANGE_NOT_WHOLE الوحيد"),
+]
 # ── تنزيلُ أنواع TypeScript مطفأٌ افتراضًا [DEF-01]: ‏`typescript.disableAutomaticTypeAcquisition` = true و
 # ‏`js/ts.tsserver.automaticTypeAcquisition.enabled` = false في extensions/mihrab-shell/package.json. لا مرقِّعَ يمسّه:
 # القديمُ يطفئ لأنّ المنبعَ يرجع إليه ما لم يضبط المستخدمُ الموحَّد، فلو أسقط المنبعُ الرجوعَ أو صار الإطفاءُ لا يبلغ
