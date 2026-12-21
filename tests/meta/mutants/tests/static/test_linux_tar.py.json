@@ -1,5 +1,15 @@
 [
   {
+    "id": "tar01-readme-command-drift",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/lib/tar_readme.txt",
+    "old": "  sudo mkdir -m 755 /opt/mihrab.new &&",
+    "new": "  sudo mkdir /opt/mihrab.new &&",
+    "expect": "فيه أمرُ الصفحة نفسُه",
+    "why": "[T238] أمرٌ في الأرشيف غيرُ أمر الصفحة."
+  },
+  {
     "id": "tar01-branch-raw-tar",
     "guardFile": "tests/static/test_linux_tar.py",
     "guard": "python tests/static/test_linux_tar.py",
@@ -150,6 +160,56 @@
     "why": "[TAR-01] الأرشيفُ من `$OUT` لا من النسخة: ‏bin/mihrab فيه بلا فحص الحاجز."
   },
   {
+    "id": "tar01-readme-check-off",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "! grep -qE '\\{\\{|@@[A-Za-z_|]+@@' \"$out\"",
+    "new": "! grep -qE '^$^' \"$out\"",
+    "expect": "وقالبٌ بقي فيه",
+    "why": "[T238] قالبٌ لم يُستبدل يُشحن كما هو."
+  },
+  {
+    "id": "tar01-readme-name-unchecked",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "  [[ \"$3\" =~ ^[A-Za-z0-9._-]+$ ]] || { echo",
+    "new": "  true || { echo",
+    "expect": "واسمُ أرشيفٍ فيه",
+    "why": "[T238] اسمٌ فيه ‎|‎ يكسر sed أو ‎&‎ يُدرج النمطَ في الأمر: أمرٌ معطوبٌ في «اقرأني.txt»."
+  },
+  {
+    "id": "tar01-readme-no-rm",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "  rm -f \"$out\"\n  sed",
+    "new": "  sed",
+    "expect": "رابطٌ صلبٌ في المرحلة",
+    "why": "[T238] الكتابةُ في رابطٍ صلب تكتب في ملفّ ‎$OUT‎ الذي تُبنى منه deb وrpm."
+  },
+  {
+    "id": "tar01-readme-no-sub",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "sed \"s|{{tar}}|$3|g\"",
+    "new": "sed \"s|{{tar_name}}|$3|g\"",
+    "expect": "يكتب «اقرأني.txt»",
+    "why": "[T238] أمرٌ في «اقرأني.txt» باسمٍ لا يوجد."
+  },
+  {
+    "id": "tar01-readme-not-staged",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "    readme_linux_tar \"$TAR_README\" \"$TAR_STAGE\" \"$STEM-linux-$VSCODE_ARCH-tar.tar.gz\"\n",
+    "new": "",
+    "expect": "الفرعُ:",
+    "why": "[T238] الأرشيفُ بلا «اقرأني.txt»."
+  },
+  {
     "id": "tar01-sort-locale",
     "guardFile": "tests/static/test_linux_tar.py",
     "guard": "python tests/static/test_linux_tar.py",
@@ -204,7 +264,7 @@
     "guardFile": "tests/static/test_linux_tar.py",
     "guard": "python tests/static/test_linux_tar.py",
     "file": "build/package_assets.sh",
-    "old": "    rm -rf \"$TAR_STAGE\" \"$TAR_CHECK\"\n",
+    "old": "    rm -rf \"$TAR_STAGE\" \"$TAR_CHECK\" \"$TAR_README\"\n",
     "new": "",
     "expect": "الفرعُ: يصيّر الفحصَ",
     "why": "[TAR-01] النسخةُ تبقى في ‎.upstream‎ بعد التغليف."

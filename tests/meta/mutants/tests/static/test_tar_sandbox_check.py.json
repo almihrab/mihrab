@@ -578,5 +578,75 @@
     "new": "| --list-extensions",
     "expect": "‎--version‎ (",
     "why": "[TAR-01] ‏`mihrab --version` في سكربتٍ يخرج بـ1 ولا كروميومَ فيه."
+  },
+  {
+    "id": "tar01-notify-no-display",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "\t[ -n \"${DISPLAY-}${WAYLAND_DISPLAY-}\" ] || return 0\n",
+    "new": "",
+    "expect": "وبلا شاشة",
+    "why": "[T238] بلا شاشة (سكربتٌ أو ssh) يُطلق notify-send ولا يراه أحد."
+  },
+  {
+    "id": "tar01-notify-no-link",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "\n@@download_page@@#first-run-linux\" >/dev/null",
+    "new": "\" >/dev/null",
+    "expect": "باسم محراب",
+    "why": "[T238] إشعارٌ بلا رابطٍ إلى العلاج."
+  },
+  {
+    "id": "tar01-notify-not-called",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "\n\t\t_mihrab_notify\n",
+    "new": "\n",
+    "expect": "باسم محراب",
+    "why": "[T238] من نقر bin/mihrab بلا طرفيّة لا يرى شيئًا."
+  },
+  {
+    "id": "tar01-notify-not-called-nosuid",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "\t\t\t_mihrab_notify\n",
+    "new": "",
+    "expect": "وفي رسالة nosuid كذلك",
+    "why": "[T238] رسالةُ nosuid بلا إشعار."
+  },
+  {
+    "id": "tar01-notify-not-critical",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "notify-send -u critical -a",
+    "new": "notify-send -a",
+    "expect": "باسم محراب",
+    "why": "[T238] إشعارٌ عاديّ يختفي بعد ثوانٍ."
+  },
+  {
+    "id": "tar01-notify-sync",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": ">/dev/null 2>&1 &\n}",
+    "new": ">/dev/null 2>&1\n}",
+    "expect": "الخروجُ لا ينتظره",
+    "why": "[T238] إشعارٌ بلا خادم إشعاراتٍ يحبس الخروج."
+  },
+  {
+    "id": "tar01-notify-x11-only",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "[ -n \"${DISPLAY-}${WAYLAND_DISPLAY-}\" ] || return 0",
+    "new": "[ -n \"${DISPLAY-}\" ] || return 0",
+    "expect": "وWayland وحده",
+    "why": "[T238] جلسةُ Wayland بلا XWayland لا ترى الإشعار."
   }
 ]

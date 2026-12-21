@@ -243,6 +243,12 @@ _URL_RENDERED = {
         ("build/package_assets.sh", 'urls.py" render "$HERE/build/lib/tar_sandbox_check.sh" "$TAR_CHECK"'),
         ("build/package_assets.sh", 'stage_linux_tar "$OUT" "$TAR_STAGE" "$TAR_CHECK"'),
     ),
+    # ‏[T238] ‏`اقرأني.txt` في أعلى أرشيف لينكس: يُصيَّر ثمّ يُكتب في النسخة باسم الأرشيف، و`readme_linux_tar`
+    # تقف على رمزٍ باقٍ.
+    "build/lib/tar_readme.txt": (
+        ("build/package_assets.sh", 'urls.py" render "$HERE/build/lib/tar_readme.txt" "$TAR_README"'),
+        ("build/package_assets.sh", 'readme_linux_tar "$TAR_README" "$TAR_STAGE"'),
+    ),
     # ‏[WEB-13] ووجهةُ إطارات الـwebview في boot.js من `webview`: يُصيَّر مع الصفحة (‏`PAGE_FILES`).
     "web/boot.js": (
         ("build/patch_web_host.py", 'PAGE_FILES = ("index.html", "boot.js", "boot-early.js")'),

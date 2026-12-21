@@ -7,7 +7,7 @@
 المستخدم) وخلا من عضو `./` (وإلّا غيّر مالكَ المجلّد الذي يُفكّ فيه). والأرشيفُ لا يُبنى إلّا في تغليف لينكس بعد
 ساعةٍ من البناء، فيُقاس هنا بلا بناء:
 
-  ‏(١) البنية: الدوالُّ الثلاث معرَّفةٌ قبل فرع الأرشيف، والفرعُ يؤرشف نسخةً من الشجرة لا `$OUT` ويقيس أنّ
+  ‏(١) البنية: الدوالُّ الأربع معرَّفةٌ قبل فرع الأرشيف، والفرعُ يؤرشف نسخةً من الشجرة لا `$OUT` ويقيس أنّ
       ‏`$OUT/bin/mihrab` لم يتغيّر، ولا أمرَ `tar` غيرَ الدالّتين فيه.
   ‏(٢) السلوك: الدالّتان تُقتطَعان وتُشغَّلان على شجرةٍ مصغّرة، ويُقرأ الأرشيفُ بـ`tarfile`:
       - كلُّ عضوٍ ‎uid=gid=0‎ بلا اسمِ مالكٍ ولا مجموعة.
@@ -41,6 +41,7 @@ for _s in (sys.stdout, sys.stderr):
 
 ROOT = next((str(p) for p in pathlib.Path(os.path.abspath(__file__)).parents if (p / "upstream.json").is_file()), None) or sys.exit(f"upstream.json غير موجود فوق {__file__}")  # جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
 PKG = os.path.join(ROOT, "build", "package_assets.sh")
+README_TPL = os.path.join(ROOT, "build", "lib", "tar_readme.txt")
 SRC = open(PKG, encoding="utf-8").read()
 
 ran = bad = 0
@@ -68,16 +69,19 @@ SEQ = ['TAR_STAGE="$UP/.mihrab-tar-stage"',
        'BIN_SHA="$(sha256_of "$OUT/bin/mihrab")"',
        'stage_linux_tar "$OUT" "$TAR_STAGE" "$TAR_CHECK"',
        '[[ "$(sha256_of "$OUT/bin/mihrab")" == "$BIN_SHA" ]] \\',
+       'TAR_README="$UP/.mihrab-tar-readme.txt"',
+       '"$PY_BIN" "$HERE/build/lib/urls.py" render "$HERE/build/lib/tar_readme.txt" "$TAR_README"',
+       'readme_linux_tar "$TAR_README" "$TAR_STAGE" "$STEM-linux-$VSCODE_ARCH-tar.tar.gz"',
        'pack_linux_tar "$TAR_STAGE" ' + TAR,
        "verify_linux_tar " + TAR,
-       'rm -rf "$TAR_STAGE" "$TAR_CHECK"']
+       'rm -rf "$TAR_STAGE" "$TAR_CHECK" "$TAR_README"']
 report([l for l in body if l in SEQ] == SEQ,
        "الفرعُ: يصيّر الفحصَ في ‎$UP‎ لا ‎$OUT‎، ويقيس بصمةَ ‎$OUT/bin/mihrab‎، وينسخ في ‎$UP‎، ويقيسها ثانيةً، ثمّ يؤرشف النسخةَ ويتحقّق ويحذفها", body)
 after_sha = body[body.index(SEQ[5]) + 1] if SEQ[5] in body else ""
 report("exit 1" in after_sha and "[TAR-01]" in after_sha, "وبصمةٌ تغيّرت توقف التغليف (حزمتا deb وrpm تُبنيان من ‎$OUT‎)", after_sha)
 report(not [l for l in body if re.match(r"(\S+=\S+\s+)*tar\s", l)], "ولا أمرَ tar آخرَ في الفرع", body)
 fns = {}
-for name in ("pack_linux_tar", "verify_linux_tar", "stage_linux_tar"):
+for name in ("pack_linux_tar", "verify_linux_tar", "stage_linux_tar", "readme_linux_tar"):
     m = re.search(r'^%s\(\) \{\n.*?^\}\n' % name, SRC, re.M | re.S)
     report(bool(m), name + " تُقتطَع من السكربت")
     if m:
@@ -110,7 +114,7 @@ def _git_bash():
 print("── (٢) السلوك")
 BASH = _git_bash()
 setuid_measured = False
-if len(fns) == 3 and BASH:
+if len(fns) == 4 and BASH:
     tmp = tempfile.mkdtemp(prefix="tar01-")
     try:
         tree = os.path.join(tmp, "VSCode-linux-x64")
@@ -139,7 +143,8 @@ if len(fns) == 3 and BASH:
         # مساراتٌ نسبيّةٌ من `tmp`: ‏tar في Git Bash يقرأ `D:/…` في ‎-f‎ مضيفًا بعيدًا (‏`host:path`).
         def sh(call, *args):
             return subprocess.run([BASH, "-c", "set -euo pipefail\n" + pack_src + fns["verify_linux_tar"].group(0)
-                                   + fns["stage_linux_tar"].group(0) + call + ' "$@"\n', "t", *args],
+                                   + fns["stage_linux_tar"].group(0) + fns["readme_linux_tar"].group(0)
+                                   + call + ' "$@"\n', "t", *args],
                                   cwd=tmp, capture_output=True, text=True, encoding="utf-8", errors="replace")
 
         def members_of(rel):
@@ -291,10 +296,38 @@ if len(fns) == 3 and BASH:
         r = sh("stage_linux_tar", "st6", "st6-stage", "st6.snip")
         report(r.returncode == 0 and real in read("st6-stage/bin/mihrab"),
                "وفحصُ build/lib/tar_sandbox_check.sh مُصيَّرًا يُدرَج ويُقرأ بـsh", r.stderr.strip()[-300:])
+        # ‏[T238] ‏readme_linux_tar: القالبُ مُصيَّرًا يُكتب «اقرأني.txt» في أعلى النسخة باسم الأرشيف.
+        with open(os.path.join(tmp, "rd.txt"), "w", encoding="utf-8", newline="\n") as h:
+            h.write(_urls.render(open(README_TPL, encoding="utf-8").read()))
+        os.makedirs(os.path.join(tmp, "rd-stage"))
+        r = sh("readme_linux_tar", "rd.txt", "rd-stage", "Mihrab-9.9.9-linux-x64-tar.tar.gz")
+        got = read("rd-stage/اقرأني.txt") if r.returncode == 0 else ""
+        report(r.returncode == 0 and "-xzf Mihrab-9.9.9-linux-x64-tar.tar.gz &&" in got and "{{" not in got
+               and "@@" not in got, "‏readme_linux_tar يكتب «اقرأني.txt» في أعلى النسخة باسم الأرشيف", (r.stderr.strip()[-200:], got[:120]))
+        if os.name != "nt":
+            report(stat.S_IMODE(os.stat(os.path.join(tmp, "rd-stage", "اقرأني.txt")).st_mode) == 0o644,
+                   "و«اقرأني.txt» ‏644")
+        with open(os.path.join(tmp, "rd2.txt"), "w", encoding="utf-8", newline="\n") as h:
+            h.write("{{tar}} {{tarr}}\n")
+        os.makedirs(os.path.join(tmp, "rd2-stage"))
+        r = sh("readme_linux_tar", "rd2.txt", "rd2-stage", "a.tar.gz")
+        report(r.returncode != 0 and "ما لم يُستبدل" in r.stderr, "وقالبٌ بقي فيه ‎{{‎ ⇐ خروجٌ بخطأ", (r.returncode, r.stderr.strip()[-200:]))
+        os.makedirs(os.path.join(tmp, "rd4-stage"))
+        r = sh("readme_linux_tar", "rd.txt", "rd4-stage", "a|b&c.tar.gz")
+        report(r.returncode != 0 and "ما لا يدخل sed" in r.stderr and not os.path.exists(os.path.join(tmp, "rd4-stage", "اقرأني.txt")),
+               "واسمُ أرشيفٍ فيه ‎| &‎ ⇐ خروجٌ بخطأ قبل sed", (r.returncode, r.stderr.strip()[-200:]))
+        # ‏المرحلةُ روابطُ صلبة إلى ‎$OUT‎: «اقرأني.txt» رابطًا إلى ملفٍّ خارجها لا يُكتب فيه.
+        os.makedirs(os.path.join(tmp, "rd3-stage"))
+        with open(os.path.join(tmp, "rd3-out.txt"), "w", encoding="utf-8", newline="\n") as h:
+            h.write("OUT\n")
+        os.link(os.path.join(tmp, "rd3-out.txt"), os.path.join(tmp, "rd3-stage", "اقرأني.txt"))
+        r = sh("readme_linux_tar", "rd.txt", "rd3-stage", "a.tar.gz")
+        report(r.returncode == 0 and read("rd3-out.txt") == "OUT\n" and "-xzf a.tar.gz" in read("rd3-stage/اقرأني.txt"),
+               "و«اقرأني.txt» رابطٌ صلبٌ في المرحلة ⇐ يُستبدل ولا يُكتب في ملف ‎$OUT‎", (r.stderr.strip()[-200:], read("rd3-out.txt")))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 else:
-    report(False, "bash (لا WSL) حاضرٌ والدوالُّ الثلاث مقتطَعة: السلوكُ لا يُقاس بدونها", BASH)
+    report(False, "bash (لا WSL) حاضرٌ والدوالُّ الأربع مقتطَعة: السلوكُ لا يُقاس بدونها", BASH)
 # ‏شرطُ التخطّي إن انقلب سكت القياسُ على لينكس نفسِه (يقلّ عددُ الخضراء بفحصين): فيُشترط هنا أنّه جرى.
 report(not sys.platform.startswith("linux") or setuid_measured, "على لينكس قِيس بتُّ setuid فعلًا لا تُخطّي")
 
@@ -338,6 +371,11 @@ report(pres[:1] == [install],
        "أمرُ الوضع في ‎/opt‎ باسم الأرشيف المنشور: مؤقّتٌ يُنظَّف ثمّ يحلّ محلّ القديم، و‎-m 755‎ للمؤقّت، و‎--no-same-owner‎ للأرشيفات القديمة",
        pres[:1])
 report(pres[1:] == [f"/opt/mihrab/bin/{app}"], f"وأمرُ التشغيل /opt/mihrab/bin/{app} (‏applicationName)", pres[1:])
+# ‏[T238] و«اقرأني.txt» في الأرشيف يحمل الأمرَين نفسَيهما: أمرُ الصفحة بإزاحة سطرين وباسم الأرشيف مكانَ ‎{{tar}}‎.
+tpl = open(README_TPL, encoding="utf-8").read().replace("{{tar}}", tar_file or "")
+report(bool(pres) and "\n".join("  " + l for l in pres[0].split("\n")) + "\n" in tpl
+       and f"\n  /opt/mihrab/bin/{app}\n" in tpl and "@@" + "download_page@@#first-run-linux" in tpl,
+       "و«اقرأني.txt» (‏build/lib/tar_readme.txt) فيه أمرُ الصفحة نفسُه وأمرُ التشغيل والرابطُ إلى صفّ لينكس", tpl[:200])
 report(text.count("sudo mkdir -m 755 /opt/mihrab.new") == 1, "والأمرُ في الصفحة مرّةً واحدة")
 report("24.04" in cell and ".deb" in cell and ".rpm" in cell and "chrome-sandbox" in cell and "لا حاجز" not in cell,
        "ويسمّي أوبنتو 24.04 وchrome-sandbox ويقدّم deb وrpm، ولا يقول «لا حاجز»", cell[:200])
@@ -355,7 +393,7 @@ report(bool(gone) and '<pre><code dir="ltr">sudo rm -r /opt/mihrab</code></pre>'
 
 # ‏الأمرُ **الذي في الصفحة** يُشغَّل، طابق المنتظَرَ أم لا (فيُرى ما يفعله الخطأ لا نصُّه وحده): ‏sudo محذوف،
 # و‎/opt‎ مجلّدٌ مؤقّت، والتنزيلاتُ مجلّدٌ آخر.
-if BASH and pres and len(fns) == 3:
+if BASH and pres and len(fns) == 4:
     tmp = tempfile.mkdtemp(prefix="tar01-opt-")
     try:
         posix = pathlib.Path(tmp).as_posix()
