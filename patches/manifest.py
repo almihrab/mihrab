@@ -156,6 +156,9 @@ APPLY_STEPS = [
     # ‏[BR-14] والقاعدةُ نفسُها في بقيّة الجمل التي يقرؤها المستخدم: فتحُ ملفٍّ من تطبيقٍ خارجيّ ونسخةٌ ثانية، والثقةُ بمساحة العمل،
     # والتشغيلُ كمسؤول، وسلامةُ التثبيت، وبوّابةُ سياسات المؤسّسة، وغيرُها (٢٨ موضعًا في ١٥ ملفًّا). نافذةُ الوكلاء خارجَه: بلا ترجمة.
     ("patcher", "build/patch_name_long_ui.py", "."),
+    # ‏[BR-15 · T51] فاصلُ الامتدادات وخوادم MCP الموثوقة افتراضيًّا وتلميحاهما تنسب الثقةَ إلى Microsoft، والقائمةُ
+    # يقرّرها product.json الذي يشحنه محراب: «Trusted by default in Mihrab» (قرار المالك D3)، والعربيّةُ يوحّدها mihrab_brand.
+    ("patcher", "build/patch_trusted_label.py", "."),
     # ‏[NPM-01] إعدادُ ‏`npm.fetchOnlinePackageInfo` يوقف كلَّ ما يتّصل بسجلّ npm من package.json: في المنبع يبقى البحثُ
     # في السجلّ و‏`npm view` متى وُجد npm على الجهاز أيًّا كان الإعداد (قِيس على محراب 1.143.18337). وافتراضُه false في قشرة محراب،
     # ومجلّدٌ غيرُ موثوقٍ لا يعيده (‏restrictedConfigurations في extensions/npm/package.json).
@@ -291,6 +294,7 @@ ROOT_PATCHER_FILES_ATTR = {
     "patch_ascii_user_agent.py": "FILES",
     "patch_update_name.py": "FILES",
     "patch_name_long_ui.py": "FILES",
+    "patch_trusted_label.py": "FILES",
     "patch_npm_online_info.py": "FILES",
     "patch_floating_gap.py": "FILES",
     "patch_activitybar_card.py": "FILES",

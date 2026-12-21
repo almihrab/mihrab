@@ -154,19 +154,42 @@ _CHAT_RESIDUE = re.compile("[" + _AR_LETTER + "ً-ْ]*د[ً-ْ]*ر[ً-ْ]*د[ً-
                            "[" + _AR_LETTER + "ً-ْ]*")
 
 
+# ═══ «موثوق من Microsoft» ⇐ «موثوقٌ افتراضيًّا في محراب» [BR-15 · T51 · قرار المالك D3] ═══
+#: الامتداداتُ وخوادمُ MCP الموثوقةُ افتراضيًّا يقرّرها product.json الذي يشحنه محراب، لا Microsoft. والإنجليزيّةُ
+#: يرقّعها build/patch_trusted_label.py في المصدر؛ والمفاتيحُ لم تتغيّر، فتبقى ترجمةُ الحزمة تصل إليها بالعبارة
+#: القديمة، فتُوحَّد هنا. الجملُ كاملةً لا كلمةٌ تُقلب: التلميحان يُعاد بناؤهما بنصّ المالك («وله وصولٌ دائم»)، والفاصلُ
+#: بعدهما. وفاصلُ السطر في التلميح يبقى كما جاء (‏\n أو \r\n). وما بقي بأيّ صياغةٍ يراه `term_residue`.
+TRUSTED_LABEL = "موثوقٌ افتراضيًّا في " + NAME
+TRUSTED_TEXTS = (
+    (re.compile(r"هذا الملحق موثوق من Microsoft ولديه(\r?\n)حق الوصول دائماً إلى هذا الحساب"),
+     "هذا الامتداد " + TRUSTED_LABEL + "،\\1وله وصولٌ دائم إلى هذا الحساب"),
+    (re.compile(r"خادم MCP هذا موثوق من Microsoft ولديه(\r?\n)حق الوصول دائماً إلى هذا الحساب"),
+     "خادم MCP هذا " + TRUSTED_LABEL + "،\\1وله وصولٌ دائم إلى هذا الحساب"),
+    (re.compile(r"^موثوق من Microsoft$"), TRUSTED_LABEL),
+)
+#: ما بقي من نسبة الثقة إلى Microsoft بالعربيّة أو الإنجليزيّة.
+_TRUST_RESIDUE = re.compile(r"موثوق[" + _AR_LETTER + "ً-ْ]*(?: به)? (?:من|بواسطة|لدى) (?:Microsoft|م(?:اي|ي|ا)كروسوفت)"
+                            r"|(?i:trusted by Microsoft)")
+
+
 def unify_terms(text):
-    """يعيد (النصّ وقد صارت «الدردشة» «المحادثة» بصيغها في `CHAT_FORMS`، عددَ الاستبدالات)."""
+    """يعيد (النصّ وقد صارت «الدردشة» «المحادثة» بصيغها في `CHAT_FORMS`، وعباراتُ `TRUSTED_TEXTS` بنصّ المالك،
+    عددَ الاستبدالات)."""
     if not isinstance(text, str) or not text:
         return text, 0
     out, n = _CHAT.subn(lambda m: _CHAT_MAP[m.group(1)], text)
+    for pat, rep in TRUSTED_TEXTS:
+        out, k = pat.subn(rep, out)
+        n += k
     return (out, n) if n else (text, 0)
 
 
 def term_residue(text):
-    """صيغُ «الدردشة» الباقية بعد التوحيد — صيغةٌ لم يكتبها `CHAT_FORMS`، فتُضاف إليه بيد إنسان."""
+    """ما بقي بعد التوحيد: صيغُ «الدردشة» التي لم يكتبها `CHAT_FORMS`، ونسبةُ الثقة إلى Microsoft بصياغةٍ لم تكتبها
+    `TRUSTED_TEXTS` — فتُضاف إليهما بيد إنسان."""
     if not isinstance(text, str) or not text:
         return []
-    return _CHAT_RESIDUE.findall(text)
+    return _CHAT_RESIDUE.findall(text) + _TRUST_RESIDUE.findall(text)
 
 
 def rebrand(text):
@@ -316,7 +339,8 @@ def scan_shipped(app, include_core=True):
                 for r in residue(s):
                     found.append(f"{rel}: {r} — «{s[:60]}»")
                 for w in term_residue(s):
-                    found.append(f"{rel}: «{w}» والمصطلحُ «المحادثة» (‏CHAT_FORMS) — «{s[:60]}»")
+                    found.append(f"{rel}: «{w}» — " + ("نسبةُ الثقة إلى Microsoft (‏TRUSTED_TEXTS)" if _TRUST_RESIDUE.fullmatch(w)
+                                                     else "والمصطلحُ «المحادثة» (‏CHAT_FORMS)") + f" — «{s[:60]}»")
     return found, stats
 
 

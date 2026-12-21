@@ -232,6 +232,36 @@ with tempfile.TemporaryDirectory() as _d:
     _f6, _ = B.scan_shipped(_d)
     check("المسح بعد الخبز: يحاسب main.i18n.json", any("main.i18n.json" in f_ for f_ in _f6), str(_f6))
 
+# 11) «موثوق من Microsoft» ⇐ «موثوقٌ افتراضيًّا في محراب» [BR-15 · T51 · D3]. الجملُ كاملةً بنصّ المالك.
+print("── المصطلح: «موثوق من Microsoft» ⇐ «موثوقٌ افتراضيًّا في محراب» ──")
+same("الفاصل", "موثوق من Microsoft", f"موثوقٌ افتراضيًّا في {NAME}")
+same("تلميحُ الامتداد، بفاصل السطر كما جاء (CRLF)",
+     "هذا الملحق موثوق من Microsoft ولديه\r\nحق الوصول دائماً إلى هذا الحساب",
+     f"هذا الامتداد موثوقٌ افتراضيًّا في {NAME}،\r\nوله وصولٌ دائم إلى هذا الحساب")
+same("تلميحُ خادم MCP، بفاصل السطر كما جاء (LF)",
+     "خادم MCP هذا موثوق من Microsoft ولديه\nحق الوصول دائماً إلى هذا الحساب",
+     f"خادم MCP هذا موثوقٌ افتراضيًّا في {NAME}،\nوله وصولٌ دائم إلى هذا الحساب")
+check("العبارةُ وسط جملةٍ أخرى لا تُخمَّن وتُرى", B.rebrand("قائمة موثوق من Microsoft")[0] == "قائمة موثوق من Microsoft"
+      and B.term_residue("قائمة موثوق من Microsoft") == ["موثوق من Microsoft"])
+check("والإنجليزيّةُ القديمةُ تُرى (المرقِّع سقط)", B.term_residue("Trusted by Microsoft") == ["Trusted by Microsoft"]
+      and B.term_residue("This extension is trusted by Microsoft and") == ["trusted by Microsoft"])
+check("وصياغاتٌ أخرى بالعربيّة تُرى: «موثوق به من» و«مايكروسوفت»",
+      B.term_residue("موثوق به من Microsoft") == ["موثوق به من Microsoft"]
+      and B.term_residue("موثوقة من مايكروسوفت") == ["موثوقة من مايكروسوفت"],
+      str((B.term_residue("موثوق به من Microsoft"), B.term_residue("موثوقة من مايكروسوفت"))))
+check("ولا جردَ على الجديد بالعربيّة والإنجليزيّة",
+      B.term_residue(f"موثوقٌ افتراضيًّا في {NAME} · Trusted by default in Mihrab") == [])
+with tempfile.TemporaryDirectory() as _d:
+    _w3 = lambda rel, obj: (os.makedirs(os.path.dirname(os.path.join(_d, rel)), exist_ok=True),
+                            json.dump(obj, open(os.path.join(_d, rel), "w", encoding="utf-8"), ensure_ascii=False))
+    _w3("out/nls.messages.json", [f"موثوقٌ افتراضيًّا في {NAME}", "موثوق من Microsoft"])   # التوحيدُ سقط
+    _w3("ext/a/package.nls.json", {"x": "Trusted by Microsoft"})                            # المرقِّعُ سقط
+    _f4, _ = B.scan_shipped(_d)
+    check("المسح: يمسك نسبةَ الثقة إلى Microsoft بالعربيّة والإنجليزيّة",
+          len(_f4) == 2 and any("nls.messages" in f_ for f_ in _f4) and any("package.nls.json" in f_ for f_ in _f4), str(_f4))
+    check("المسح: الرسالةُ تسمّي جدولَ الإصلاح (TRUSTED_TEXTS لا CHAT_FORMS)",
+          all("TRUSTED_TEXTS" in f_ and "CHAT_FORMS" not in f_ for f_ in _f4), str(_f4))
+
 # ── (ب) حالُ ملفّات الترجمة المصدريّة ──────────────────────────────────────────
 print("── الهويّة: جردُ ملفّات الترجمة المصدريّة ──")
 
@@ -291,11 +321,14 @@ with tempfile.TemporaryDirectory() as _d:
         json.dump(B.rebrand_tree(_lp)[0], f, ensure_ascii=False)
     _l2, _ = B.scan_shipped(_d)
     check("الحزمةُ الحقيقيّة بعد التطبيع: البوّابةُ الأخيرة نظيفة", not _l2, str(_l2[:3]))
+_trusted = sum(1 for _v in B._values(_lp) if "موثوق من Microsoft" in _v)
+check("حزمةُ اللغة: عباراتُ «موثوق من Microsoft» الخمسُ كلُّها تتوحّد (شاهد)", _trusted == 5
+      and not any("Microsoft" in B.rebrand(_v)[0] for _v in B._values(_lp) if "موثوق من Microsoft" in _v), str(_trusted))
 # مصادرُنا: كلُّ ملفٍّ متتبَّعٍ لا قائمةٌ يدويّة — نقلُ ملفٍّ أو مصدرٌ عربيٌّ جديد (صفحةٌ، مرقِّعٌ يحقن نصًّا،
 # رسالةُ مثبِّت) لا يُسقط الفحصَ صامتًا. المستثنى: حزمةُ اللغة (فحصُها أعلاه بعد التطبيع)، والاختبارات
-# (تكتب الكلمة عمدًا حالاتٍ)، وجدولُ الصيغ نفسُه.
+# (تكتب الكلمة عمدًا حالاتٍ)، وجدولُ الصيغ نفسُه، ومرقِّعُ «Trusted by Microsoft» (القديمُ مرساتُه) [T51].
 import subprocess  # noqa: E402
-_TERM_SKIP = ("extensions/language-pack-ar/", "tests/", "build/mihrab_brand.py")
+_TERM_SKIP = ("extensions/language-pack-ar/", "tests/", "build/mihrab_brand.py", "build/patch_trusted_label.py")
 _ls = subprocess.run(["git", "-C", ROOT, "ls-files", "-z"], capture_output=True)
 check("مصادرُنا: git ls-files يعمل", _ls.returncode == 0, _ls.stderr.decode("utf-8", "replace")[:200])
 _tracked = [r for r in _ls.stdout.decode("utf-8").split("\0") if r and not r.startswith(_TERM_SKIP)]
@@ -311,7 +344,7 @@ for rel in _tracked:
     _raw = B.term_residue(_txt)
     if _raw:
         _hits[rel] = _raw[:3]
-check("مصادرُنا: «المحادثة» لا «الدردشة» في كلِّ ملفٍّ متتبَّعٍ نملكه", not _hits,
+check("مصادرُنا: «المحادثة» لا «الدردشة»، ولا ثقةٌ منسوبةٌ إلى Microsoft، في كلِّ ملفٍّ متتبَّعٍ نملكه", not _hits,
       "; ".join(f"{k}: {v}" for k, v in sorted(_hits.items())[:5]))
 _must = ("build/mihrab_ext_nls_ar.json", "build/mihrab_ar_supplement.json",
          "patches/core/mihrabSettingsLexicon.ts", "site/content/policies.md")
