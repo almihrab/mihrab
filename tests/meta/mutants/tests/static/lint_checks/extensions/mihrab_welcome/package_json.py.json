@@ -1,0 +1,292 @@
+[
+  {
+    "id": "on03-build-guard-other-dir",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "build/build.sh",
+    "old": "if [[ -d \"$STAGE_EXT/mihrab-welcome\" ]]; then\n  \"$PY_BIN\" \"$ROOT/build/lib/help_data.py\"",
+    "new": "if [[ -d \"$STAGE_EXT/mihrab-welcom\" ]]; then\n  \"$PY_BIN\" \"$ROOT/build/lib/help_data.py\"",
+    "expect": "لا يولّد بياناتِ المساعدة في امتداد الترحيب المحزوم",
+    "why": "[ON-03] شرطُ التوليد على مجلّدٍ آخر: يتخطّاه البناءُ صامتًا ويُشحَن الامتدادُ بلا بيانات."
+  },
+  {
+    "id": "on03-build-skips-help-data",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "build/build.sh",
+    "old": "  \"$PY_BIN\" \"$ROOT/build/lib/help_data.py\" \"$STAGE_EXT/mihrab-welcome\" \\",
+    "new": "  true \"$ROOT/build/lib/help_data.py\" \"$STAGE_EXT/mihrab-welcome\" \\",
+    "expect": "لا يولّد بياناتِ المساعدة في امتداد الترحيب المحزوم",
+    "why": "[ON-03] البناءُ لا يولّد بياناتِ المساعدة: لوحةُ المساعدة فارغةٌ في المكتب والمتصفّح معًا، بلا خطأٍ في أيّ طبقة."
+  },
+  {
+    "id": "on03-dev-sync-commented",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "build/dev_sync.py",
+    "old": "            help_data.sync(dst)",
+    "new": "            # help_data.sync(dst)\n            pass",
+    "expect": "dev_sync.py لا يولّد بياناتِ المساعدة",
+    "why": "[ON-03] الاستدعاءُ معلَّقٌ ونصُّه باقٍ: فحصٌ يبحث عن النصّ وحدَه يمرّ."
+  },
+  {
+    "id": "on03-dev-sync-skips-help-data",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "build/dev_sync.py",
+    "old": "            help_data.sync(dst)",
+    "new": "            pass",
+    "expect": "dev_sync.py لا يولّد بياناتِ المساعدة",
+    "why": "[ON-03] شجرةُ التطوير بلا بيانات المساعدة: ما يراه المطوّرُ يخالف ما يُشحَن."
+  },
+  {
+    "id": "tst04-welcome-shell-ligatures-off",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "extensions/mihrab-shell/package.json",
+    "old": "\"editor.fontLigatures\": true,",
+    "new": "\"editor.fontLigatures\": false,",
+    "expect": "fontLigatures",
+    "why": "[TY-04] إطفاءُ الأشكال السياقيّة في القشرة يفكّ وصلَ الحروف العربيّة في المحرّر."
+  },
+  {
+    "id": "on03-data-not-ignored",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "extensions/mihrab-welcome/.gitignore",
+    "old": "/data/\n",
+    "new": "/data-old/\n",
+    "expect": "لا يتجاهل /data/",
+    "why": "[ON-03] النسخةُ المولَّدة لا تُتجاهَل: تُودَع خطأً بعد أوّل `dev_sync`، فتعود نسخةٌ ثانيةٌ تتباعد عن الموقع."
+  },
+  {
+    "id": "tst04-welcome-bidi-guard-not-created",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "extensions/mihrab-welcome/extension.js",
+    "old": "  new bidiGuard.BidiGuard(vscode, context);\n",
+    "new": "",
+    "expect": "غيرُ مُنشَأ",
+    "why": "[BS-01] كاشفُ قلب الاتّجاه مستورَدٌ ولا يُنشأ، فلا تشخيصَ لهجمات قلب الاتّجاه."
+  },
+  {
+    "id": "upd03-context-never-set",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "extensions/mihrab-welcome/extension.js",
+    "old": "\n  syncUpdaterContext();\n\n",
+    "new": "\n\n",
+    "expect": "مفتاحُ السياق لا يُكتب عند الإقلاع",
+    "why": "[UPD-03] مفتاحُ السياق لا يُكتب عند الإقلاع: الأمرُ لا يُخفى إلّا بعد تغيير `update.mode`."
+  },
+  {
+    "id": "upd03-remote-dropped",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "extensions/mihrab-welcome/extension.js",
+    "old": "    remote: Boolean(vscode.env.remoteName),\n",
+    "new": "",
+    "expect": "لا «remote: Boolean(vscode.env.remoteName),»",
+    "why": "[UPD-03] بلا حقيقة «بعيد» تفحص النافذةُ البعيدةُ دوريًّا من الخادم: خبرٌ ثانٍ فوق محدِّث ويندوز المحلّيّ، وسؤالُ إذنٍ على كلّ خادم."
+  },
+  {
+    "id": "upd03-wiring-dropped",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "extensions/mihrab-welcome/extension.js",
+    "old": "    updater: await updaterActiveNow(force),\n",
+    "new": "",
+    "expect": "لا «updater: await updaterActiveNow(force),»",
+    "why": "[UPD-03] منطقُ التنحّي في الوحدة سليمٌ ولا يُمرَّر إليها: مستخدمُ ويندوز يرى خبرَين لإصدارٍ واحد."
+  },
+  {
+    "id": "upd07-extension-version",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "extensions/mihrab-welcome/extension.js",
+    "old": "currentVersion: releaseNotice.installedVersion(vscode, readPackageJson),",
+    "new": "currentVersion: String(context.extension.packageJSON.version),",
+    "expect": "لا يقارن بإصدار محرابٍ المثبَّت",
+    "why": "[UPD-07] المقارنةُ بإصدار الامتداد (‏0.1.0): أقدمُ إصدارٍ يُعرض «جديدًا» على من عنده الأحدث."
+  },
+  {
+    "id": "upd08-check-not-asked",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "extensions/mihrab-welcome/extension.js",
+    "old": "    updater: await updaterActiveNow(force),",
+    "new": "    updater: updaterActive(),",
+    "expect": "updaterActiveNow",
+    "why": "[UPD-08] الفحصُ لا يسأل المحدِّثَ عن حاله: معطَّلٌ يُخفي الإشعارَ كما قبل."
+  },
+  {
+    "id": "upd08-force-waits",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "extensions/mihrab-welcome/extension.js",
+    "old": "    tries: force ? 1 : undefined,\n",
+    "new": "",
+    "expect": "tries: force ? 1 : undefined,",
+    "why": "[UPD-08] الطلبُ اليدويّ ينتظر إعادةَ القراءة."
+  },
+  {
+    "id": "upd08-reads-everywhere",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "extensions/mihrab-welcome/extension.js",
+    "old": "  if (!updaterActive()) return false;\n",
+    "new": "",
+    "expect": "if (!updaterActive()) return false;",
+    "why": "[UPD-08] الحالُ تُقرأ وتُنتظر حيث الجوابُ «لا» أصلًا (ماك، لينكس، نافذةٌ بعيدة)."
+  },
+  {
+    "id": "upd08-sleep-zero",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "extensions/mihrab-welcome/extension.js",
+    "old": "setTimeout(r, ms)",
+    "new": "setTimeout(r, 0)",
+    "expect": "setTimeout(r, ms)",
+    "why": "[UPD-08] المهلةُ بين القراءات صفر: المحاولاتُ الأربع تنقضي قبل أن يقرّر المحدِّث."
+  },
+  {
+    "id": "upd08-state-dropped",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "extensions/mihrab-welcome/extension.js",
+    "old": "process.platform, state);",
+    "new": "process.platform);",
+    "expect": "process.platform, state)",
+    "why": "[UPD-08] الحالُ تُقرأ في نقطة الدخول ولا تُمرَّر."
+  },
+  {
+    "id": "web-ext-command-without-registrar",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "extensions/mihrab-welcome/extension.web.js",
+    "old": "    unavailable(\"mihrab.checkForUpdate\", COPY.noUpdater, false),\n",
+    "new": "",
+    "expect": "بلا مُسجِّلٍ في مدخل المتصفّح",
+    "why": "المانيفستُ **واحدٌ للمنصّتين**، فأمرٌ مُسهَمٌ بلا مُسجِّلٍ في مدخل المتصفّح يظهر في لوحة الأوامر هناك ويردّ «الأمرُ غيرُ معروف» — رسالةُ عطبٍ يقرؤها المستخدمُ خللًا في جهازه لا حدًّا معلَنًا في منتَج. وهو العطبُ نفسُه الذي أزلنا لأجله لوحَ الطرفيّة الميّت (م-٢٩). والمجموعةُ التي يُقاس عليها **محسوبةٌ من سلسلة الاستيراد** لا مكتوبةً بيد: القائمةُ اليدويّةُ الأولى أسقطت `help-panel` فأنذرت عن أمرٍ مُسجَّل."
+  },
+  {
+    "id": "web-ext-node-import-reaches-entry",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "extensions/mihrab-welcome/extension.web.js",
+    "old": "const vscode = require(\"vscode\");",
+    "new": "const vscode = require(\"vscode\");\nconst fs = require(\"fs\");",
+    "expect": "وحدةُ العقدة «fs» تبلغ مدخلَ المتصفّح",
+    "why": "‏esbuild يحلّ `require` **نصًّا لا وقتَ تشغيل**: استيرادٌ لوحدةِ عقدةٍ في أيّ ملفٍّ تبلغه سلسلةُ المدخل يُفشِل الحزمَ — أو أسوأ، يمرّ ويسقط التنشيطُ عند المستخدم. والحارسُ يمشي السلسلةَ كلَّها بلا بناءٍ ولا esbuild، ويقرأ **الشيفرةَ مجرَّدةً من التعليقات**: أوّلُ صياغةٍ له قرأت الخامَ فأحصت سطرَ توثيقٍ يشرح `require(\"fs\")` بحرفيّته استيرادًا، وأنذرت كاذبةً على ملفٍّ سليم."
+  },
+  {
+    "id": "on03-panel-reads-other-dir",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "extensions/mihrab-welcome/help-panel.js",
+    "old": "const DATA_DIR = \"data\";",
+    "new": "const DATA_DIR = \"assets\";",
+    "expect": "الذي يكتبه help_data.py",
+    "why": "[ON-03] اللوحةُ تقرأ من غير المجلّد الذي يكتبه المولِّد: المساعدةُ فارغةٌ والبناءُ أخضر."
+  },
+  {
+    "id": "tst04-welcome-rename-unguarded",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "extensions/mihrab-welcome/name-guard.js",
+    "old": "    vscode.workspace.onDidRenameFiles((e) => scanAll((e.files || []).map((f) => f.newUri))),\n",
+    "new": "",
+    "expect": "لا يراقب الإنشاءَ وإعادةَ التسمية",
+    "why": "[BS-03] حارسُ الأسماء يرى الإنشاءَ وحده، فاسمٌ فيه محرفُ اتّجاهٍ يدخل بإعادة التسمية."
+  },
+  {
+    "id": "tst04-welcome-help-unbound",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "extensions/mihrab-welcome/package.json",
+    "old": "\"command\": \"mihrab.openHelp\",\n        \"key\": \"alt+f1\"",
+    "new": "\"command\": \"mihrab.openHelpPanel\",\n        \"key\": \"alt+f1\"",
+    "expect": "أمرُ المساعدة بلا اختصار",
+    "why": "[DX-03] اختصارُ Alt+F1 يشير إلى أمرٍ غير موجود، فالمساعدةُ بلا مفتاح."
+  },
+  {
+    "id": "tst04-welcome-letter-key-unmodified",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "extensions/mihrab-welcome/package.json",
+    "old": "\"key\": \"ctrl+alt+c\",",
+    "new": "\"key\": \"c\",",
+    "expect": "مفتاحًا حرفيًّا بلا مُعدِّل",
+    "why": "[DX-03] اختصارٌ بحرفٍ بلا مُعدِّل يُبتلَع حرفًا في المحرّر ولا يُنفَّذ."
+  },
+  {
+    "id": "tst04-welcome-no-startup-activation",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "extensions/mihrab-welcome/package.json",
+    "old": "    \"onStartupFinished\"\n  ],",
+    "new": "    \"onCommand:mihrab.openTour\"\n  ],",
+    "expect": "لا يحوي onStartupFinished",
+    "why": "[L0-15] الامتدادُ لا ينشط عند اكتمال الإقلاع، فلا تُفتَح الجولةُ تلقائيًّا في أوّل تشغيل."
+  },
+  {
+    "id": "tst04-welcome-step-media-missing",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "extensions/mihrab-welcome/package.json",
+    "old": "\"markdown\": \"media/step-arabic.md\"",
+    "new": "\"markdown\": \"media/step-arabi.md\"",
+    "expect": "وسيط جولة مفقود",
+    "why": "[L0-15] خطوةُ جولةٍ تشير إلى وسيطٍ غائب فتُعرَض فارغة."
+  },
+  {
+    "id": "tst04-welcome-tour-link-dead",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "extensions/mihrab-welcome/package.json",
+    "old": "(command:workbench.action.openSettings)",
+    "new": "(command:workbench.action.openFolder)",
+    "expect": "رابط أمر ميّت",
+    "why": "[WEB-06] رابطُ خطوةٍ إلى openFolder يرمي رسالةً إنجليزيّةً في المتصفّح بدل أن يفتح مجلّدًا."
+  },
+  {
+    "id": "upd03-palette-shown",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "extensions/mihrab-welcome/package.json",
+    "old": "\"when\": \"!mihrab.updaterActive || updateState == disabled\"",
+    "new": "\"when\": \"true\"",
+    "expect": "أمرُ الفحص لا يُخفى من لوحة الأوامر",
+    "why": "[UPD-03] أمرُنا يبقى في لوحة الأوامر بجانب «التحقّق من التحديثات»، ويصمت حين ينزّل المحدِّثُ أو ينتظر إعادةَ التشغيل."
+  },
+  {
+    "id": "upd08-palette-hidden-disabled",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "extensions/mihrab-welcome/package.json",
+    "old": "\"!mihrab.updaterActive || updateState == disabled\"",
+    "new": "\"!mihrab.updaterActive\"",
+    "expect": "يُخفى وهو معطَّل",
+    "why": "[UPD-08] الأمرُ يبقى مخفيًّا ومحدِّثُ المنبع معطَّل: لا طريقَ إلى فحصٍ يدويّ."
+  },
+  {
+    "id": "web-ext-browser-field-dropped",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "extensions/mihrab-welcome/package.json",
+    "old": "  \"browser\": \"./dist/web/extension.js\",\n",
+    "new": "",
+    "expect": "`browser` = None",
+    "why": "‏**الحقلُ الذي غيابُه لا يشكو.** `main` بلا `browser` ⇒ مضيفُ الويب لا يُحمِّل الامتدادَ إطلاقًا، فلا تُقرأ حتّى مساهماتُه التصريحيّة — ولا رسالةَ ولا سجلّ. وهكذا خرج بناءُ محرابٍ الثابتُ المنشورُ حيًّا بلا **مساهماتِ امتداداته التصريحيّة**: قواعدُ التلوين والمقتطفاتُ غائبةٌ والملفُّ نصٌّ رماديّ. المُصابُ يُثبِت أنّ الحارسَ يمسك الحقلَ نفسَه لا ذكرَه في تعليق."
+  },
+  {
+    "id": "source-block-comment-kept",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "tests/static/lint_checks/_source.py",
+    "old": "        if c == \"/\" and nxt == \"*\":\n",
+    "new": "        if False:\n",
+    "expect": "تبلغ مدخلَ المتصفّح",
+    "why": "[TST-04 · _source] ‏_code يُبقي تعليقَ الكتلة، فسطرُ توثيقٍ يذكر `require(\"fs\")` يُعدّ استيرادًا [WEB-06]: الحالةُ التي تصفها كتلةُ تعليقه."
+  }
+]

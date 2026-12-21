@@ -30,6 +30,26 @@
     "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.accent_color_js"
   },
   {
+    "id": "accent-model-editor-drift",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "      \"editor\": \"#0F1C24\",",
+    "new": "      \"editor\": \"#0F1C25\",",
+    "expect": "نموذجُ «dark»",
+    "why": "[القسم 5 — لونُ التطبيق] لونُ المحرّر في النموذج انجرف عن السمة بقناةٍ واحدة — كما انجرف النموذجُ القديمُ عن الأقسام 1–4.",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/accent_color_js.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.accent_color_js"
+  },
+  {
+    "id": "accent-model-keybinding-drift",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "    \"keybindingOpacity\": 0.85,",
+    "new": "    \"keybindingOpacity\": 0.8,",
+    "expect": "نموذجُ «light»",
+    "why": "[القسم 5 — لونُ التطبيق] شفافيّةُ الاختصار في الفاتحة غيرُ ما تضبطه الورقة.",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/accent_color_js.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.accent_color_js"
+  },
+  {
     "id": "accent-model-tint-drift",
     "file": "extensions/mihrab-welcome/accent-color.js",
     "old": "    \"tint\": 0.45,",
