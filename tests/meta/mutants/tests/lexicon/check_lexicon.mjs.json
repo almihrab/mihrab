@@ -1,0 +1,12 @@
+[
+  {
+    "id": "lexicon-golden-font-size",
+    "guardFile": "tests/lexicon/check_lexicon.mjs",
+    "guard": "node tests/lexicon/check_lexicon.mjs",
+    "file": "patches/core/mihrabSettingsLexicon.ts",
+    "old": "'font size': 'حجم الخطّ',",
+    "new": "'font size': 'خطّ الحجم',",
+    "expect": "❌ «Font Size»",
+    "why": "[BR-15 · T53] عنوانٌ يراه كلُّ مستخدمٍ مقلوبُ الإضافة، والنصُّ سليمُ الشكل فلا يمسّه L0. يشترط مصرِّفًا: MIHRAB_TSC (كما في CI) أو شجرةَ المنبع."
+  }
+]

@@ -106,6 +106,14 @@ jobs:
       # ‏[RTL-8] الدالّةُ التي تعزل تسميةَ الاختصار، من الشجرة المرقَّعة نفسِها.
       - name: L1 — تسميةُ الاختصار (رقعة 039)
         run: node --experimental-strip-types tests/apply/keybinding_labels.test.mjs
+      # ‏[BR-15 · T53] معجمُ عناوين الإعدادات سلوكيًّا: يصرّف patches/core/mihrabSettingsLexicon.ts ويستدعيه على أزواجٍ
+      #      ذهبيّة. ولا شجرةَ منبعٍ هنا، فيُثبَّت المصرِّفُ بإصدار toolchain.typescript في upstream.json (مصرِّفُ المنبع
+      #      المثبَّت، يقارنه L0 بقفل المنبع)، وغيابُه فشلٌ لا تخطٍّ. وL0 يشترط هذه الخطوة.
+      - name: L1 — معجمُ عناوين الإعدادات سلوكيًّا (tsc المنبع المثبَّت)
+        run: |
+          TS_VERSION=$(python -c "import json; print(json.load(open('upstream.json', encoding='utf-8'))['toolchain']['typescript'])")
+          npm i --no-save --no-package-lock --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/tsc" "typescript@$TS_VERSION"
+          MIHRAB_TSC="$RUNNER_TEMP/tsc/node_modules/typescript/lib/tsc.js" node tests/lexicon/check_lexicon.mjs
 
   extension-checks:
     name: امتدادات محراب (اختبارات الوحدة)

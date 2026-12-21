@@ -21,7 +21,9 @@
     "node": "24.18.0",
     "jq": "1.7.1",
     "nodeGyp": "13.0.0",
-    "python": "3.12"
+    "python": "3.12",
+    "_typescriptNote": "[BR-15 · T53] المصرِّفُ الذي يصرّف به tests/lexicon/check_lexicon.mjs معجمَ العناوين في CI (وظيفة patch-layer، بلا .upstream): `npm i typescript@<هذا>`. وقيمتُه = إصدارُ المصرِّف الفعليّ في vscode/package-lock.json للمنبع المثبَّت (‏node_modules/@typescript/old، لا الغلافُ @typescript/typescript6 الذي يطلبه بمدًى)؛ ويقارنهما L0 حيث المنبعُ حاضر.",
+    "typescript": "6.0.3"
   },
   "pinnedAt": "2026-11-14",
   "milestone": "م5"

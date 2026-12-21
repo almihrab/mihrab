@@ -5,8 +5,10 @@
 // الهندسيّة: صفةٌ مذكّرةٌ تُلحَق برأسٍ مؤنّث («الاقتراحات الذكيّ»)، ورأسٌ فعليٌّ يسبق
 // ذيلًا اسميًّا («دفع المهلة» بدل «مهلة الدفع»). كلاهما نصٌّ سليمُ الشكل، فلا يمسّه فحصٌ نصّيّ.
 //
-// يصرّف الوحدةَ بـtsc المحلّيّ ثمّ يشغّلها. الاستعمال:
+// يصرّف الوحدةَ بـtsc ثمّ يشغّلها. الاستعمال:
 //   node tests/lexicon/check_lexicon.mjs
+// والمصرِّفُ ‏`MIHRAB_TSC` إن ضُبط (‏CI: وظيفةُ patch-layer تثبّت ‏typescript بإصدار ‏toolchain.typescript في
+// ‏upstream.json)، وإلّا مصرِّفُ شجرة المنبع. وغيابُه فشلٌ بخروج 2 لا تخطٍّ [BR-15 · T53].
 
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, copyFileSync, rmSync, statSync } from 'node:fs';
@@ -17,7 +19,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, 'upstream.json'), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })(); // جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
 const SRC = join(ROOT, 'patches', 'core', 'mihrabSettingsLexicon.ts');
-const TSC = join(ROOT, '.upstream', 'vscode', 'node_modules', 'typescript', 'lib', 'tsc.js');
+const TSC = process.env.MIHRAB_TSC || join(ROOT, '.upstream', 'vscode', 'node_modules', 'typescript', 'lib', 'tsc.js');
+if (!statSync(TSC, { throwIfNoEntry: false })?.isFile()) {
+	console.log(`❌ لا مصرِّف: ${TSC}${process.env.MIHRAB_TSC ? ' (من MIHRAB_TSC)' : ''} — اضبط MIHRAB_TSC (‏npm i typescript@<toolchain.typescript في upstream.json>، ثمّ ‎<مجلّده>/node_modules/typescript/lib/tsc.js‎) أو حضّر شجرة المنبع. ومُصاباتُ هذا الحارس (‏tests/meta/mutation.mjs) تحتاجه كذلك`);
+	process.exit(2);
+}
 
 // أزواجٌ ذهبيّة: مدخلٌ ⇐ مخرجٌ متوقَّع بالضبط.
 // `null` تعني «يجب أن يبقى إنجليزيًّا كما هو» — وهي حالةٌ يجب اختبارُها كالترجمة سواءً:

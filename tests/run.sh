@@ -52,8 +52,11 @@ echo
 
 # ── معجم عناوين الإعدادات: اختبارٌ سلوكيّ (يصرّف الوحدة ويستدعيها فعلًا) ──
 # لازمٌ لا مكرَّر: حارسُ L0 نصّيٌّ بحت، ونصٌّ سليمُ الشكل قد يُنتج عربيّةً مكسورة.
-if command -v node >/dev/null 2>&1 && [[ -f "$HERE/../.upstream/vscode/node_modules/typescript/lib/tsc.js" ]]; then
-  node "$HERE/lexicon/check_lexicon.mjs" || rc=1
+# والمصرِّفُ ‏MIHRAB_TSC إن ضُبط (كما في CI)، وإلّا مصرِّفُ شجرة المنبع [T53].
+LEX_TSC="${MIHRAB_TSC:-}"
+[[ -n "$LEX_TSC" ]] || LEX_TSC="$HERE/../.upstream/vscode/node_modules/typescript/lib/tsc.js"
+if command -v node >/dev/null 2>&1 && [[ -f "$LEX_TSC" ]]; then
+  MIHRAB_TSC="$LEX_TSC" node "$HERE/lexicon/check_lexicon.mjs" || rc=1
 else
   echo "⚠️ tsc المحلّيّ غير متوفّر — تخطّي الاختبار السلوكيّ للمعجم"
 fi
