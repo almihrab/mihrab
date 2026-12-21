@@ -35,18 +35,48 @@ for _mihrab_arg in "$@"; do
 	esac
 done
 # ‏argv.json كما يجده upstream (‏bootstrap-node.ts): في ‎$VSCODE_PORTABLE‎ إن وُجد، وإلّا في مجلّد البيانات المحمول
-# (‏`data/`) إن وُجد، وإلّا في ‎~/.mihrab‎ (‏dataFolderName). سطرًا سطرًا، والمعلَّقُ بـ`//` لا يُعدّ. وما لا يفهمه
-# هذا (قيمةٌ في السطر التالي، تعليقُ ‎/* */‎) نادرٌ، وله ‎MIHRAB_SKIP_SANDBOX_CHECK‎.
+# (‏`data/`) إن وُجد، وإلّا في ‎~/.mihrab‎ (‏dataFolderName). يُجمع نصًّا واحدًا بلا تعليقات ‎//‎ و‎/* */‎ وبلا
+# مسافاتٍ وجدولةٍ وCR، فيُعرف المفتاحُ وقيمتُه في سطرٍ أو سطرين. وكلُّ تعليق ‎/*‎ يُغلقه أوّلُ ‎*/‎ بعده لا قبله، فكلُّ
+# دورةٍ تُقصّر النصّ، وستَّ عشرةَ دورةً على الأكثر (وما بقي بعدها يُبقي الفحص). وأوّلُ 200 سطرٍ وحدَها (‏argv.json أقلُّ من ذلك بكثير): الجمعُ حرفًا حرفًا بطيءٌ في ملفٍّ ضخم.
+# وما يفوته نادرٌ وفي جهة الفحص: ‎//‎ داخلَ نصٍّ أو داخلَ ‎/* */‎ يقطع سطرَه، فقد يقف من أطفأ الحاجز، وله
+# ‎MIHRAB_SKIP_SANDBOX_CHECK‎. وفي الجهة الأخرى ما لا يكتبه أحد: المفتاحُ في كائنٍ داخليّ، أو مكرَّرًا آخرُه false
+# (‏upstream يقرأ المستوى الأعلى، والأخيرُ يغلب).
 _mihrab_argv="${HOME-}/.mihrab/argv.json"
 [ -d "$VSCODE_PATH/data" ] && _mihrab_argv="$VSCODE_PATH/data/argv.json"
 [ -n "${VSCODE_PORTABLE-}" ] && [ -e "$VSCODE_PORTABLE" ] && _mihrab_argv="$VSCODE_PORTABLE/argv.json"
 if [ -n "$_mihrab_check" ] && [ -r "$_mihrab_argv" ]; then
-	while IFS= read -r _mihrab_line || [ -n "$_mihrab_line" ]; do
-		case "$_mihrab_line" in
-			*//*'"disable-chromium-sandbox"'*) ;;
-			*'"disable-chromium-sandbox"'*:*true*) _mihrab_check= ;;
-		esac
+	_mihrab_ws=" 	$(printf '\r')"
+	_mihrab_json=
+	_mihrab_n=0
+	while [ "$_mihrab_n" -lt 200 ] && { IFS= read -r _mihrab_line || [ -n "$_mihrab_line" ]; }; do
+		_mihrab_n=$((_mihrab_n + 1))
+		_mihrab_line="${_mihrab_line%%//*}"
+		while :; do
+			case "$_mihrab_line" in
+				*[$_mihrab_ws]*) _mihrab_line="${_mihrab_line%%[$_mihrab_ws]*}${_mihrab_line#*[$_mihrab_ws]}" ;;
+				*) break ;;
+			esac
+		done
+		_mihrab_json="$_mihrab_json$_mihrab_line"
 	done < "$_mihrab_argv"
+	_mihrab_n=0
+	while [ "$_mihrab_n" -lt 16 ]; do
+		_mihrab_n=$((_mihrab_n + 1))
+		case "$_mihrab_json" in
+			*'/*'*)
+				_mihrab_rest="${_mihrab_json#*/\*}"
+				case "$_mihrab_rest" in
+					*'*/'*) _mihrab_json="${_mihrab_json%%/\**}${_mihrab_rest#*\*/}" ;;
+					*) break ;;
+				esac ;;
+			*) break ;;
+		esac
+	done
+	# وتعليقٌ بقي بعد الحدّ قد يحمل المفتاح: فلا يُسكت الفحص.
+	case "$_mihrab_json" in
+		*'/*'*'*/'*) ;;
+		*'"disable-chromium-sandbox":true'*) _mihrab_check= ;;
+	esac
 fi
 _mihrab_why=
 if [ -n "$_mihrab_check" ]; then
@@ -57,13 +87,14 @@ fi
 if [ -n "$_mihrab_why" ]; then
 	_mihrab_helper="$VSCODE_PATH/chrome-sandbox"
 	_mihrab_ok=
+	_mihrab_nosuid=
 	# ‏`%u %a`: ‏«0 4755». بتُّ setuid في الخانة الأولى (4–7)، وتنفيذُ الآخرين في الأخيرة (فرديّة). وبلا setuid
 	# ثلاثةُ أرقامٍ لا أربعة.
 	case "$(stat -L -c '%u %a' "$_mihrab_helper" 2>/dev/null)" in
 		"0 "[4567]??[1357]) [ -x "$_mihrab_helper" ] && _mihrab_ok=1 ;;
 	esac
 	if [ -n "$_mihrab_ok" ] && command -v findmnt >/dev/null 2>&1; then
-		case ",$(findmnt -n -o OPTIONS -T "$_mihrab_helper" 2>/dev/null)," in *,nosuid,*) _mihrab_ok= ;; esac
+		case ",$(findmnt -n -o OPTIONS -T "$_mihrab_helper" 2>/dev/null)," in *,nosuid,*) _mihrab_ok= _mihrab_nosuid=1 ;; esac
 	fi
 	if [ -z "$_mihrab_ok" ] && [ "$_mihrab_why" = apparmor ]; then
 		# ‏«unconfined» بلا ملفّ، و«اسم (unconfined)» أو «اسم (enforce)» بملفّ يحمله محراب. ومع تكديس LSM
@@ -75,6 +106,16 @@ if [ -n "$_mihrab_why" ]; then
 	fi
 	if [ -z "$_mihrab_ok" ]; then
 		# بالعربيّة سطرين ثمّ بالإنجليزيّة سطرين، والرابطُ وحدَه آخرًا: طرفيّةٌ بلا اتّجاه تُفسد السطرَ المختلط.
+		# والمساعدُ الصالحُ على قرصٍ بـnosuid عيبُه غيرُ عيب الأرشيف المفكوك بحسابك، فله سببُه، ولا يُقال فيه إنّ
+		# نقلَ المجلّد لا يكفي: علاجُه قرصٌ بلا nosuid.
+		if [ -n "$_mihrab_nosuid" ]; then
+			echo "لا يُفتح محرابٌ من هذا المجلّد، والأرشيفُ سليم: chrome-sandbox فيه ملكٌ للمدير (root) كما يلزم، لكنّ القرصَ الذي هو عليه مركَّبٌ بخيار nosuid فيتجاهل النظامُ بتَّ setuid فيه." >&2
+			echo "فُكَّ الأرشيفَ في /opt (أو على قرصٍ آخر بلا nosuid) بصلاحيّة المدير بالأمر في صفحة التنزيل، أو ثبّت حزمةَ deb أو rpm. والرابطُ في آخر الرسالة." >&2
+			echo "Mihrab cannot start from this folder (the archive is fine): its chrome-sandbox is owned by root with the setuid bit as required, but the filesystem it is on is mounted nosuid, so the bit is ignored." >&2
+			echo "Extract the archive into /opt (or onto another disk without nosuid) as root with the command on the download page, or install the deb or rpm:" >&2
+			echo "@@download_page@@#first-run-linux" >&2
+			exit 1
+		fi
 		if [ "$_mihrab_why" = apparmor ]; then
 			echo "لا يُفتح محرابٌ من مجلّدٍ فككتَه بحسابك، والأرشيفُ سليم: أوبنتو 24.04 يمنع وسيلةَ الحماية التي يعتمد عليها، وبديلُها chrome-sandbox لا يعمل إلّا إذا ملكه المدير (root)." >&2
 		else

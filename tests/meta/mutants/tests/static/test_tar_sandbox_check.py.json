@@ -20,14 +20,94 @@
     "why": "[TAR-01] مساعدٌ يملكه المستخدمُ يُعدّ صالحًا."
   },
   {
+    "id": "tar01-check-argv-block-close-before",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "${_mihrab_json%%/\\**}${_mihrab_rest#*\\*/}",
+    "new": "${_mihrab_json%%/\\**}${_mihrab_json#*\\*/}",
+    "expect": "في نصٍّ قبل تعليق",
+    "why": "[TAR-01] T239: ‏‎*/‎ في نصٍّ قبل ‎/*‎ يُغلقه، فيتضاعف النصّ ولا يُعرف المفتاح."
+  },
+  {
+    "id": "tar01-check-argv-block-comment",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "*'*/'*) _mihrab_json=",
+    "new": "*'*/'*) break; _mihrab_json=",
+    "expect": "المفتاحُ بعد تعليق",
+    "why": "[TAR-01] T239: تعليقٌ ‎/* */‎ قبل المفتاح يُبقي الفحصَ على من أطفأ الحاجز."
+  },
+  {
+    "id": "tar01-check-argv-block-greedy",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "${_mihrab_rest#*\\*/}",
+    "new": "${_mihrab_rest##*\\*/}",
+    "expect": "بعد تعليق",
+    "why": "[TAR-01] T239: تعليقان في سطرٍ يبتلعان ما بينهما من مفتاح."
+  },
+  {
+    "id": "tar01-check-argv-cap-off-down",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "while [ \"$_mihrab_n\" -lt 200 ]",
+    "new": "while [ \"$_mihrab_n\" -lt 199 ]",
+    "expect": "في السطر 200",
+    "why": "[TAR-01] T239: حدُّ الأسطر يقطع ما قبله."
+  },
+  {
+    "id": "tar01-check-argv-cap-off-up",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "while [ \"$_mihrab_n\" -lt 200 ]",
+    "new": "while [ \"$_mihrab_n\" -lt 201 ]",
+    "expect": "بعد السطر 200",
+    "why": "[TAR-01] T239: حدُّ الأسطر يُقرأ بعده."
+  },
+  {
     "id": "tar01-check-argv-comment",
     "guardFile": "tests/static/test_tar_sandbox_check.py",
     "guard": "python tests/static/test_tar_sandbox_check.py",
     "file": "build/lib/tar_sandbox_check.sh",
-    "old": "\t\t\t*//*'\"disable-chromium-sandbox\"'*) ;;\n",
+    "old": "\t\t_mihrab_line=\"${_mihrab_line%%//*}\"\n",
     "new": "",
     "expect": "معلَّقًا",
     "why": "[TAR-01] مفتاحٌ معلَّقٌ في argv.json يُعفي."
+  },
+  {
+    "id": "tar01-check-argv-comment-cap-low",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "while [ \"$_mihrab_n\" -lt 16 ]",
+    "new": "while [ \"$_mihrab_n\" -lt 15 ]",
+    "expect": "16 تعليقَ",
+    "why": "[TAR-01] T239: حدُّ التعليقات أقلُّ ممّا يُعلَن."
+  },
+  {
+    "id": "tar01-check-argv-comment-left",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "\t\t*'/*'*'*/'*) ;;\n",
+    "new": "",
+    "expect": "في السابع عشر",
+    "why": "[TAR-01] T239: تعليقٌ بقي بعد الحدّ يحمل المفتاحَ فيُسكت الفحص."
+  },
+  {
+    "id": "tar01-check-argv-cr-kept",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "_mihrab_ws=\" \t$(printf '\\r')\"",
+    "new": "_mihrab_ws=\" \t\"",
+    "expect": "CRLF",
+    "why": "[TAR-01] T239: ‏CR بين المفتاح وقيمته في ملفٍّ حُفظ على ويندوز."
   },
   {
     "id": "tar01-check-argv-home-dir",
@@ -44,8 +124,8 @@
     "guardFile": "tests/static/test_tar_sandbox_check.py",
     "guard": "python tests/static/test_tar_sandbox_check.py",
     "file": "build/lib/tar_sandbox_check.sh",
-    "old": "*'\"disable-chromium-sandbox\"'*:*true*) _mihrab_check= ;;",
-    "new": "*'\"disable-chromium-sandbox\"'*:*true*) ;;",
+    "old": "*'\"disable-chromium-sandbox\":true'*) _mihrab_check= ;;",
+    "new": "*'\"disable-chromium-sandbox\":true'*) ;;",
     "expect": "‏argv.json فيه ‎",
     "why": "[TAR-01] من أطفأ الحاجزَ في argv.json (علاجُ upstream الموثَّق) يُحبس."
   },
@@ -54,10 +134,20 @@
     "guardFile": "tests/static/test_tar_sandbox_check.py",
     "guard": "python tests/static/test_tar_sandbox_check.py",
     "file": "build/lib/tar_sandbox_check.sh",
-    "old": "while IFS= read -r _mihrab_line || [ -n \"$_mihrab_line\" ]; do",
-    "new": "while IFS= read -r _mihrab_line; do",
+    "old": "{ IFS= read -r _mihrab_line || [ -n \"$_mihrab_line\" ]; }",
+    "new": "{ IFS= read -r _mihrab_line; }",
     "expect": "بلا سطرٍ أخير",
     "why": "[TAR-01] ‏argv.json بلا سطرٍ أخير (‏`{ … }` في سطرٍ واحد) لا يُقرأ."
+  },
+  {
+    "id": "tar01-check-argv-line-join",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "_mihrab_json=\"$_mihrab_json$_mihrab_line\"",
+    "new": "_mihrab_json=\"$_mihrab_line\"",
+    "expect": "السطر التالي",
+    "why": "[TAR-01] T239: آخرُ سطرٍ وحدَه يُقرأ."
   },
   {
     "id": "tar01-check-argv-portable-ignored",
@@ -68,6 +158,16 @@
     "new": "",
     "expect": "‎data/‎ المحمول",
     "why": "[TAR-01] النسخةُ المحمولة تقرأ argv.json من البيت لا من ‎data/‎."
+  },
+  {
+    "id": "tar01-check-argv-ws-kept",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "*[$_mihrab_ws]*) _mihrab_line=",
+    "new": "*[$_mihrab_ws]*) break; _mihrab_line=",
+    "expect": "السطر التالي",
+    "why": "[TAR-01] T239: بمسافةٍ بعد النقطتين لا يُعرف المفتاح."
   },
   {
     "id": "tar01-check-empty-ok",
@@ -84,8 +184,8 @@
     "guardFile": "tests/static/test_tar_sandbox_check.py",
     "guard": "python tests/static/test_tar_sandbox_check.py",
     "file": "build/lib/tar_sandbox_check.sh",
-    "old": "\t\texit 1\n",
-    "new": "\t\texit 0\n",
+    "old": "\n\t\texit 1\n",
+    "new": "\n\t\texit 0\n",
     "expect": "⇐ apparmor",
     "why": "[TAR-01] يقف ويخرج سليمًا: ‏`mihrab && …` يمضي."
   },
@@ -110,6 +210,16 @@
     "why": "[TAR-01] يُسأل عن مساعدٍ لا وجود له فيُحبس من في ‎/opt‎."
   },
   {
+    "id": "tar01-check-json-skipped",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "| --telemetry) _mihrab_check= ;;",
+    "new": "| --telemetry | *.json) _mihrab_check= ;;",
+    "expect": "settings.json",
+    "why": "[TAR-01] T239: فتحُ ملفّ ‎.json‎ يفتح نافذة، فلا يُتخطّى الفحص."
+  },
+  {
     "id": "tar01-check-kernel-not-first",
     "guardFile": "tests/static/test_tar_sandbox_check.py",
     "guard": "python tests/static/test_tar_sandbox_check.py",
@@ -124,8 +234,8 @@
     "guardFile": "tests/static/test_tar_sandbox_check.py",
     "guard": "python tests/static/test_tar_sandbox_check.py",
     "file": "build/lib/tar_sandbox_check.sh",
-    "old": "\"@@download_page@@#first-run-linux\"",
-    "new": "\"@@download_page@@\"",
+    "old": "\n\t\techo \"@@download_page@@#first-run-linux\"",
+    "new": "\n\t\techo \"@@download_page@@\"",
     "expect": "⇐ apparmor",
     "why": "[TAR-01] الرابطُ إلى أعلى الصفحة لا إلى صفّ لينكس."
   },
@@ -134,8 +244,8 @@
     "guardFile": "tests/static/test_tar_sandbox_check.py",
     "guard": "python tests/static/test_tar_sandbox_check.py",
     "file": "build/lib/tar_sandbox_check.sh",
-    "old": "echo \"@@download_page@@#first-run-linux\" >&2",
-    "new": "echo \"@@download_page@@#first-run-linux\"",
+    "old": "\n\t\techo \"@@download_page@@#first-run-linux\" >&2",
+    "new": "\n\t\techo \"@@download_page@@#first-run-linux\"",
     "expect": "⇐ apparmor",
     "why": "[TAR-01] الرابطُ إلى stdout: ‏`mihrab --version` في سكربتٍ يقرؤه."
   },
@@ -230,14 +340,54 @@
     "why": "[TAR-01] ‏stat وحدَه يكفي فلا يُرى مساعدٌ غائب."
   },
   {
+    "id": "tar01-check-nosuid-exit-0",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "\t\t\texit 1\n",
+    "new": "\t\t\texit 0\n",
+    "expect": "رسالتُه",
+    "why": "[TAR-01] T239: رسالةُ nosuid ثمّ يمضي إلى كروميوم."
+  },
+  {
     "id": "tar01-check-nosuid-ignored",
     "guardFile": "tests/static/test_tar_sandbox_check.py",
     "guard": "python tests/static/test_tar_sandbox_check.py",
     "file": "build/lib/tar_sandbox_check.sh",
-    "old": "*,nosuid,*) _mihrab_ok= ;;",
-    "new": "*,nosuid,*) ;;",
+    "old": "*,nosuid,*) _mihrab_ok= _mihrab_nosuid=1 ;;",
+    "new": "*,nosuid,*) _mihrab_nosuid=1 ;;",
     "expect": "على nosuid ⇐",
     "why": "[TAR-01] ‏nosuid لا يُسقط المساعد."
+  },
+  {
+    "id": "tar01-check-nosuid-link-anchor",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "\t\t\techo \"@@download_page@@#first-run-linux\"",
+    "new": "\t\t\techo \"@@download_page@@\"",
+    "expect": "رسالتُه",
+    "why": "[TAR-01] T239: رابطُ nosuid إلى أعلى الصفحة لا صفِّ لينكس."
+  },
+  {
+    "id": "tar01-check-nosuid-message-lost",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "*,nosuid,*) _mihrab_ok= _mihrab_nosuid=1 ;;",
+    "new": "*,nosuid,*) _mihrab_ok= ;;",
+    "expect": "رسالتُه",
+    "why": "[TAR-01] T239: ‏nosuid يُقال له إنّ الأرشيفَ فُكَّ بحسابك."
+  },
+  {
+    "id": "tar01-check-nosuid-not-enough",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "بالأمر في صفحة التنزيل، أو ثبّت",
+    "new": "بالأمر في صفحة التنزيل (نقلُ هذا المجلّد لا يكفي)، أو ثبّت",
+    "expect": "رسالتُه",
+    "why": "[TAR-01] T239: لـnosuid نقلُ المجلّد بصلاحيّة المدير يكفي، فالجملةُ خطأ."
   },
   {
     "id": "tar01-check-nosuid-unwrapped",
