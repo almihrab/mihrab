@@ -1,0 +1,42 @@
+[
+  {
+    "id": "tst04-release-notes-no-heading",
+    "guardFile": "tests/static/lint_checks/patches/core/release_notes_source.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.release_notes_source",
+    "file": "release-notes/v1_143.md",
+    "old": "# محراب 1.143\n",
+    "new": "محراب 1.143\n",
+    "expect": "لا يبدأ بـ«# »",
+    "why": "[RN-01] ملاحظاتُ الإصدار لا تبدأ بـ«# »، فيرفضها المحرِّرُ بـInvalid release notes ويرتدّ القارئ إلى المتصفّح."
+  },
+  {
+    "id": "tst04-release-notes-not-built",
+    "guardFile": "tests/static/lint_checks/patches/core/release_notes_source.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.release_notes_source",
+    "file": "site/build.py",
+    "old": "        _notes = build_notes()\n",
+    "new": "        _notes = {}\n",
+    "expect": "لا يبني ملاحظاتِ الإصدار",
+    "why": "[RN-01] مولِّدُ الموقع لا يبني ملاحظاتِ الإصدار، فيعود طلبُ المحرِّر 404 ويرتدّ القارئ إلى المتصفّح."
+  },
+  {
+    "id": "tst04-release-notes-pinned-missing",
+    "guardFile": "tests/static/lint_checks/patches/core/release_notes_source.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.release_notes_source",
+    "file": "upstream.json",
+    "old": "\"version\": \"1.143\",",
+    "new": "\"version\": \"1.144\",",
+    "expect": "لا ملاحظاتٍ للإصدار المثبَّت",
+    "why": "[RN-01] المنبعُ يُرقّى ولا ملاحظاتِ إصدارٍ لرقمه، فيطلب المحرِّرُ ملفًّا لم يُكتب بعد."
+  },
+  {
+    "id": "tst04-release-notes-base-not-notes",
+    "guardFile": "tests/static/lint_checks/patches/core/release_notes_source.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.release_notes_source",
+    "file": "urls.json",
+    "old": "\"release_notes\": \"@@site@@notes\",",
+    "new": "\"release_notes\": \"@@site@@release-notes\",",
+    "expect": "ليست `notes` تحت الموقع",
+    "why": "[RN-01] قاعدةُ الملاحظات تشير إلى مجلّدٍ لا يكتبه المولِّد، فيعود كلُّ طلبٍ 404."
+  }
+]

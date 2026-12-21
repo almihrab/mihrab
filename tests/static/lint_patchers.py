@@ -25,7 +25,6 @@ import subprocess
 import sys
 import textwrap
 import types
-import urllib.parse
 
 for _s in (sys.stdout, sys.stderr):
     try:
@@ -145,22 +144,15 @@ def _policy_link():
 
 # سجلُّ المُصابات مجلّدٌ لا ملفّ [TST-05]: ملفٌّ لكلّ حارس، فيُستثنى ويُعَدّ **بالبادئة** وحدةً واحدة —
 # مُصابٌ ينتقل بين ملفّاته لا يمسّ استثناءً ولا عددًا. والمحمِّلُ وحده يقرؤه (‏`tests/meta/mutants_spec.py`).
-# ‏المسارُ يُثبَّت عند الاستيراد كـ`_POLICY_LINKS_PY`: الاختباراتُ تبدّل `ROOT`.
+# ‏ومحمِّلُه في lint_checks/_mutants.py: تقرؤه مرآةُ لوح الحالة أيضًا.
 _MUTANTS_DIR = "tests/meta/mutants"
-_MUTANTS_SPEC_PY = os.path.join(ROOT, "tests", "meta", "mutants_spec.py")
 
 
 def _in_mutants(rel):
     return rel.startswith(_MUTANTS_DIR + "/")
 
 
-@functools.lru_cache(maxsize=None)
-def _mutants_spec():
-    import importlib.util as _ilu
-    _spec = _ilu.spec_from_file_location("_mutants_spec", _MUTANTS_SPEC_PY)
-    _m = _ilu.module_from_spec(_spec)
-    _spec.loader.exec_module(_m)
-    return _m
+from lint_checks._mutants import _mutants_spec  # noqa: E402
 
 
 def _policy_leaks(found):
@@ -209,154 +201,6 @@ from lint_checks._source import _code  # noqa: E402
 
 
 
-@check("مسرَد المصطلحات مصدرُ حقيقةٍ للمنتج لا للموقع وحدَه [VA-06]")
-def _glossary_governs_product():
-    """يحرس VA-06 — ولمحرابٍ مسؤوليّةٌ خاصّةٌ هنا.
-
-    نحن نكتب نصوصَ ثلاثةِ مصادرَ في آن: إضافاتُنا (عربيّةٌ مصنوعة)، وحزمةُ `language-pack-ar`
-    (**مورَّدةٌ من طرفٍ ثالث**)، ومعجمُ الإعدادات المشتقّ. فمن الطبيعيِّ أن يظهر المفهومُ
-    الواحدُ بثلاثة ألفاظٍ في ثلاث نوافذَ من التطبيق نفسِه. وهذا يضرب **الثقةَ قبل الجمال**:
-    المستخدمُ الذي يقرأ «ملحق» و«امتداد» و«إضافة» في مكانٍ واحدٍ يظنّها أشياءَ مختلفة.
-
-    وكان المسرَدُ يحكم **التوثيقَ وحدَه**. هذا الحارسُ يمدّه إلى **نصوص المنتج**: مانيفستات
-    إضافاتنا وسلاسلُ `COPY` فيها. ويفحص البدائلَ الممنوعةَ صراحةً — لا يخترع حكمًا.
-    """
-    gpath = os.path.join(ROOT, "site", "data", "glossary.json")
-    if not os.path.isfile(gpath):
-        return
-    terms = json.load(open(gpath, encoding="utf-8")).get("terms", [])
-    assert terms, "المسرَدُ فارغ — عمِيَ الحارس [VA-06]"
-
-    # الأسطحُ المفحوصة: كلُّ نصٍّ **نكتبه نحن** ويراه المستخدم. حزمةُ `language-pack-ar`
-    # مستثناةٌ صراحةً: مورَّدةٌ من طرفٍ ثالثٍ ولا نملك صياغتَها — وتوحيدُها بندٌ آخر.
-    # **مشيٌ متكرّرٌ لا مستوًى واحد.** الصيغةُ الأولى مشت على المستوى الأوّل وقبلت
-    # `package.json` و`*.js` وحدَهما — فعمِيَت عن `media/*.md`، وهو **محتوى الجولة الذي
-    # يقرؤه المبتدئ حرفًا حرفًا**. وفاتها انجرافٌ حقيقيٌّ فيه أحدثته الموجةُ نفسُها.
-    SKIP_DIRS = {"node_modules", "bin", "data", ".vscode", "__pycache__"}
-    targets = []
-    ext_root = os.path.join(ROOT, "extensions")
-    for name in sorted(os.listdir(ext_root)) if os.path.isdir(ext_root) else []:
-        if name == "language-pack-ar":   # مورَّدةٌ من طرفٍ ثالث — لا نملك صياغتَها
-            continue
-        base = os.path.join(ext_root, name)
-        if not os.path.isdir(base):
-            continue
-        for root, dirs, files in os.walk(base):
-            dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
-            for f in sorted(files):
-                if f.endswith(".test.js") or f == "README.md":
-                    continue
-                if f == "package.json" or f.endswith(".js") or f.endswith(".md"):
-                    targets.append(os.path.join(root, f))
-    assert targets, "لا أسطحَ نصٍّ لفحصها — عمِيَ الحارس [VA-06]"
-
-    def _ui_text_only(path):
-        """يعيد النصَّ **الذي يراه المستخدم** وحدَه — لا التعليقات.
-
-        فحصُ التعليقات يُنتج ضجيجًا: «الخيارات» في شرحِ خياراتِ `Intl` ليست مصطلحَ واجهة،
-        و«التصحيح» في تعليقٍ عن تصحيح خطأٍ برمجيّ ليست `Debug`. وحارسٌ يُنذِر على ما لا
-        يراه المستخدمُ يُعلَّم تجاهُلُه — وهو العطبُ نفسُه الذي بُني `BS-01` كلُّه لتفاديه.
-        """
-        raw = _read(path)
-        if path.endswith(".md"):
-            return raw     # ماركداون الجولة نصٌّ يراه المستخدم كلُّه
-        if path.endswith(".json"):
-            # في المانيفست: القيمُ التي تُعرَض وحدَها (لا مفاتيحُ التعليق `_comment*`).
-            try:
-                data = json.loads(raw)
-            except Exception:
-                return raw
-            shown, UI_KEYS = [], ("title", "shortTitle", "description",
-                                  "markdownDescription", "displayName", "detail")
-            def walk(node, key=None):
-                if isinstance(node, dict):
-                    for k, v in node.items():
-                        if not str(k).startswith("_comment"):
-                            walk(v, k)
-                elif isinstance(node, list):
-                    for v in node:
-                        walk(v, key)
-                elif isinstance(node, str) and key in UI_KEYS:
-                    shown.append(node)
-            walk(data)
-            return "\n".join(shown)
-        # في JS: تُجرَّد التعليقاتُ السطريّةُ والكتليّة، ويبقى ما بين علامات الاقتباس.
-        no_block = re.sub(r"/\*.*?\*/", "\n", raw, flags=re.S)
-        return "\n".join(re.sub(r"(^|[^:\"'\\])//.*$", r"\1", ln) for ln in no_block.splitlines())
-
-    hits = []
-    for path in targets:
-        text = _ui_text_only(path)
-        for t in terms:
-            for bad in t.get("forbidden", []):
-                # نبحث عن اللفظ الممنوع **محاطًا بحدود كلمة عربيّة**: «الإضافة» ممنوعةٌ
-                # لـExtension، لكنّ «الإضافات» في سياقٍ آخرَ قد تكون كلمةً عاديّة. فنطلب
-                # تطابقًا تامًّا للمقطع بين فواصلَ غيرِ حرفيّة.
-                # حدُّ الكلمة: حرفٌ عربيٌّ أو لاتينيٌّ أو رقم. و**علاماتُ الترقيم العربيّة
-                # مستثناة** (‏، ؛ ؟ …) رغم وقوعها في كتلة العربيّة — كانت تُقرأ حرفًا فيمرّ
-                # لفظٌ ممنوعٌ يليه فاصلة: ثغرةٌ صامتةٌ في الحارس نفسِه.
-                for m in re.finditer(re.escape(bad), text):
-                    before = text[m.start() - 1] if m.start() else " "
-                    after = text[m.end()] if m.end() < len(text) else " "
-                    WORD = r"[\w\u0620-\u065F\u0660-\u0669\u066E-\u06D3\u06FA-\u06FF]"
-                    if re.match(WORD, before) or re.match(WORD, after):
-                        continue
-                    line = text[:m.start()].count("\n") + 1
-                    hits.append(f"{os.path.relpath(path, ROOT)}:{line} «{bad}» ⇐ المعتمَد «{t['ar']}»")
-    assert not hits, (
-        "ألفاظٌ ممنوعةٌ في نصوص المنتج (المسرَدُ يحكمها): \n       " + "\n       ".join(hits[:12])
-        + ("\n       …" if len(hits) > 12 else "") + " [VA-06]")
-
-
-
-@check("روابط لوح الحالة [DR-01]: كلّ رابط نسبيّ في milestones.md يحلّ إلى ملفٍّ موجود")
-def _milestones_links_resolve():
-    """لوحُ الحالة الوحيدُ لا يجوز أن يحيل إلى معدوم.
-
-    وحّدنا المصادرَ في `milestones.md` ثمّ صار أوّلَ ما يقرؤه القادمُ الجديد — فرابطٌ ميّتٌ
-    فيه أسوأُ من تناقضٍ في ثلاثة ملفّات: التناقضُ يُكتشَف، والرابطُ الميّتُ يُقرأ إهمالًا.
-    """
-    path = os.path.join(ROOT, "docs", "milestones.md")
-    if not os.path.isfile(path):
-        return
-    base = os.path.dirname(path)
-    dead = []
-    for target in re.findall(r"\]\(([^)#]+?)(?:#[^)]*)?\)", _read(path)):
-        if target.startswith(("http://", "https://", "mailto:")):
-            continue
-        resolved = os.path.normpath(os.path.join(base, urllib.parse.unquote(target)))
-        if not os.path.exists(resolved):
-            dead.append(target)
-    assert not dead, (
-        "روابطُ نسبيّةٌ ميّتةٌ في لوح الحالة الوحيد: " + " · ".join(dead) + " [DR-01]")
-
-
-@check("جردُ الاتّجاه: كلُّ مرقِّع `patch_*_rtl.py` مذكورٌ فيه — لا مرقِّعَ بلا سطرٍ يبرّره")
-def _rtl_inventory_names_every_patcher():
-    """‏**اتّجاهٌ واحدٌ عمدًا**: مرقِّعٌ موجودٌ وغيرُ مذكور ⇒ فشل.
-
-    والعكسُ لا يُفرَض: الجردُ **يذكر ما زال** أيضًا (‏`editor_rtl` صار رقعةَ نواةٍ
-    `.patch`)، وذكرُ التاريخِ صدقٌ لا انجراف. فما يُمسَك هنا هو الصمتُ لا الزيادة.
-
-    والعطبُ المقيسُ الذي وُلد منه هذا الفحص: جدولُ المقاييس كان يسرد سبعةَ أسماءٍ فيها
-    `editor_rtl` (‏**غيرُ موجود**) وليس فيها `welcome_rtl` (‏**موجود**) — فالمجموعُ يصادف
-    أن يبقى ‎7‎ والقائمةُ خاطئةٌ في عنصرين. مجموعٌ صحيحٌ فوق قائمةٍ كاذبة.
-    """
-    inv = os.path.join(ROOT, "docs", "rtl", "rtl-inventory.md")
-    if not os.path.isfile(inv):
-        return
-    text = _read(inv)
-    names = sorted(f[len("patch_"):-len(".py")] for f in os.listdir(BUILD)
-                   if f.startswith("patch_") and f.endswith("_rtl.py"))
-    assert names, "لا مرقِّعَ اتّجاهٍ واحدًا في build/ — الفحصُ يحرس العدم."
-    # الاستشهادُ بالشولتين المائلتين لا بالورود الحرّ: «welcome_rtl_شيء» يحوي الاسمَ
-    # حرفيًّا ولا يستشهد به، فمطابقةُ المتنِ الحرّ تمرّ على تسميةٍ منجرفة.
-    missing = [n for n in names if ("`" + n + "`") not in text]
-    assert not missing, (
-        "مرقِّعاتُ اتّجاهٍ مشحونةٌ ولا يذكرها جردُ الاتّجاه: " + " · ".join(missing)
-        + " — والجردُ هو دليلُ إغلاق م٣، فما لا يُذكَر فيه لا يُراجَع عند الدمج.")
-
-
 @check("سجلُّ المُصابات ملفٌّ لكلّ حارس، مرتَّبٌ بلا تكرار، ولا ملفَّ قديمًا [TST-05]")
 def _mutants_registry_contract():
     """‏`tests/meta/mutants/`: عقدُه كاملًا في `tests/meta/mutants_spec.py`. يُقاس هنا باسمه لا في فحصٍ
@@ -397,88 +241,6 @@ def _module_mutants_guarded_by_their_module():
     # ‏سطرٌ واحد: L0 يطبع أوّلَ سطرٍ من الرسالة وحده.
     assert not bad, ("مُصاباتٌ حارسُها لا يطابق ملفَّها [TST-04]: " + " · ".join(bad)
                      + " — صحّحه ثمّ `python tests/meta/mutants_spec.py --fix` يضعه في ملفّه")
-
-
-@check("صدقُ لوح الحالة [DR-01]: معرّفُ مُصابٍ يُذكَر موجود · وحكمٌ سلبيٌّ مذكورٌ يقرؤه حارس")
-def _milestones_claims_are_anchored():
-    """‏**لا يقرأ هذا الفحصُ نثرًا ولا يحكم على 🟡 و⏳.**
-
-    الحالاتُ نفسُها (🟢/🟡/⏳/⛔) حكمٌ بشريٌّ لا يُقاس، وفحصٌ يحاول تكذيبَها بتحليل
-    جملٍ عربيّةٍ يبطل عند أوّل إعادة صياغة — وتنفيذُه الرخيصُ يقتضي **قائمةً ثانيةً
-    مكتوبةً بيدنا**، أي لوحَ حالةٍ ثانيًا ينجرف. وذاك عينُ ما يمنعه [DR-01].
-
-    فيُحرَس **ما يقبل الإرساء** وحدَه — رابطان ثنائيّا الاتّجاه:
-
-      ‏(١) كلُّ معرّفِ مُصابٍ يذكره اللوحُ موجودٌ في سجلّ المُصابات (‏`tests/meta/mutants/`). اللوحُ يسمّي
-          حرّاسًا «شُوهدوا وهم يحمرّون»؛ ومعرّفٌ يُعاد تسميتُه أو يُحذَف يُبقي على اللوح
-          **دعوى مشاهدةٍ لا شاهدَ لها**.
-      ‏(٢) كلُّ ملفِّ حكمٍ **سلبيٍّ** في `docs/` يُذكَر في اللوح، **ويقرؤه حارسٌ حيٌّ** في
-          `tests/`. الإغلاقُ السلبيُّ قرارُ «لا يُشحَن هذا»، وقرارٌ بلا حارسٍ يُنقَض
-          بيدٍ حسنةِ النيّة بعد ستّة أشهر ولا شيءَ يصرخ. والنموذجُ: حارسٌ في `tests/`
-          يقرأ وجودَ ملفّ الحكم، فرفعُ الحكم يبدأ بحذفه.
-
-    وشاهدُ التفعيل قبل التأكيدات: **وُجِد ما يُفحَص أصلًا**.
-    """
-    board_path = os.path.join(ROOT, "docs", "milestones.md")
-    board = _read(board_path)
-    try:
-        known = {m["id"] for m in _mutants_spec().load(ROOT, check_order=False)["mutants"]}
-    except _mutants_spec().SpecError:
-        raise AssertionError("سجلُّ المُصابات لا يُقرأ — سببُه في فحص [TST-05] أعلاه") from None
-
-    # ‏(١) معرّفاتُ المُصابات — تُلتقَط من الشولات المائلة، فلا نصَّ حرًّا يُخمَّن.
-    quoted = set(re.findall(r"`([a-z0-9]+(?:-[a-z0-9]+){2,})`", board))
-    cited = {q for q in quoted if q in known or q.replace("-", "_") in known}
-    # مرشَّحٌ يشبه معرّفَ مُصابٍ ولا يوجد: إمّا مُصابٌ أُعيدت تسميتُه، وإمّا **اسمُ ملفّ**
-    # (بادئةُ ملفِّ حكمٍ مثلًا). فيُستثنى ما يقابله أو يُبادِئ اسمَ ملفٍّ في الشجرة.
-    SKIP = {".git", "node_modules", ".upstream", "__pycache__", ".toolchain", "public"}
-    stems = set()
-    for base, dirs, files in os.walk(ROOT):
-        dirs[:] = [d for d in dirs if d not in SKIP]  # التقليمُ في المكان: بلا هذا يُمسَح `.upstream`
-        stems.update(os.path.splitext(f)[0] for f in files)
-    ghosts = sorted(q for q in quoted - cited
-                    if "." not in q
-                    and not any(st == q or st.startswith(q) for st in stems)
-                    and any(q.startswith(pre) for pre in {i.split("-")[0] for i in known}))
-    assert not ghosts, (
-        "معرّفاتُ مُصاباتٍ يذكرها لوحُ الحالة ولا وجودَ لها في سجلّ المُصابات: "
-        + " · ".join(ghosts) + " — دعوى «شوهد وهو يحمرّ» بلا شاهد [DR-01].")
-    assert cited, (
-        "لا معرّفَ مُصابٍ واحدًا في لوح الحالة — إمّا زال جدولُ الحرّاس، وإمّا تغيّرت "
-        "صياغتُه فصار هذا التأكيدُ أخضرَ على العدم.")
-
-    # ‏(٢) أحكامُ الإغلاق السلبيّ: تُعرَف من عنوان الملفّ نفسِه لا من قائمةٍ عندنا.
-    judgments = []
-    for name in sorted(os.listdir(os.path.join(ROOT, "docs"))):
-        if not name.endswith(".md"):
-            continue
-        head = _read(os.path.join(ROOT, "docs", name)).splitlines()[0]
-        if re.search(r"مُغلَق\S*\s+سلب", head):
-            judgments.append(name)
-    # لا حدَّ أدنى لعددها: الحكمان اللذان كانا هنا خصّا اللغةَ المدمجةَ وأُزيلا معها
-    # (2026-11-22). وشاهدُ التفعيل في (١) أعلاه، فالفحصُ لا يقيس العدمَ بغيابهما.
-    unlinked = [n for n in judgments if n not in board and urllib.parse.quote(n) not in board]
-    assert not unlinked, (
-        "أحكامٌ سلبيّةٌ لا يذكرها لوحُ الحالة الوحيد: " + " · ".join(unlinked)
-        + " — قرارُ «لا يُشحَن» غيرُ مرئيٍّ لمن يقرأ اللوح [DR-01].")
-    unguarded = []
-    for n in judgments:
-        seen = False
-        for base, _dirs, files in os.walk(os.path.join(ROOT, "tests")):
-            if "node_modules" in base or "__pycache__" in base:
-                continue
-            for f in files:
-                if f.endswith((".py", ".mjs", ".js", ".json", ".sh")) and n in _read(os.path.join(base, f)):
-                    seen = True
-                    break
-            if seen:
-                break
-        if not seen:
-            unguarded.append(n)
-    assert not unguarded, (
-        "أحكامٌ سلبيّةٌ **لا يقرؤها حارسٌ واحد**: " + " · ".join(unguarded)
-        + " — «لا يُشحَن هذا» بلا حارسٍ يُنقَض بيدٍ حسنةِ النيّة ولا شيءَ يصرخ. "
-        "اكتب حارسًا في tests/ يذكر اسمَ ملفّ الحكم ويفشل حين يُشحَن ما مُنِع.")
 
 
     # وربطُها بالحقن سطرًا سطرًا: _branding_inject_table (‏lint_checks/build/patch_bundle_extensions.py).
@@ -2660,154 +2422,7 @@ def _repo_references_are_current():
 
 
 
-@check("فجوةُ المسرد مع حزمة اللغة مقيسةٌ ولا تتّسع [GLS-02]")
-def _glossary_gap_with_langpack_measured():
-    """المسردُ يمنع كلماتٍ تعرضها الشاشةُ — والحارسُ السابقُ يستثني الحزمةَ صراحةً.
-
-    ‏`glossary.json` يقول في ديباجته إنّ التوثيقَ **يجب** أن يطابق `language-pack-ar`
-    حرفًا بحرف، ثمّ يمنع «الإضافة» و«التصحيح» و«التحكّم بالمصدر» — وهي بالضبط ما
-    تعرضه الحزمةُ المورَّدة من مايكروسوفت (‏«الإضافات» مئاتِ المرّات). فالتوثيقُ
-    يقول «الامتداد» والشاشةُ تقول «الإضافة»، وهو ما وصفه المسردُ نفسُه بأنّه أسوأُ
-    من توثيقٍ إنجليزيّ. و[VA-06] يستثني الحزمةَ عمدًا («مورَّدةٌ لا نملك صياغتَها»)،
-    فبقي التعارضُ **غيرَ مقيس** — لا أخضرَ ولا أحمر — حتّى قرأه الكاتبُ التقنيّ.
-
-    وقرارُ حلّه قرارُ منتج (توسيعُ الملحق `mihrab_ar_supplement.json` ليغطّي الحزمة،
-    أو تبديلُ المسرد إلى ألفاظها). وما يملكه الحارسُ حتّى يُتَّخذ: **أن يُقاس ولا
-    يتّسع** — عدُّ كلّ لفظٍ ممنوعٍ في الحزمة (كلماتٍ كاملةً) مقابلَ خطٍّ أساسٍ مثبَّتٍ
-    هنا؛ فترقيةُ حزمةٍ تزيده تحمرّ، وملحقٌ يُنقِصه يُحدِّث الخطَّ نزولًا.
-    """
-    pack_path = os.path.join(ROOT, "extensions", "language-pack-ar", "translations", "main.i18n.json")
-    if not os.path.isfile(pack_path):
-        return
-    pack = _read(pack_path)
-    gpath = os.path.join(ROOT, "site", "data", "glossary.json")
-    terms = json.load(open(gpath, encoding="utf-8")).get("terms", [])
-    assert terms, "المسرَدُ فارغ — عمِيَ الحارس [GLS-02]"
-    # الخطُّ الأساس: ما تعرضه الحزمةُ اليومَ من الألفاظ الممنوعة. يُحدَّث نزولًا فقط.
-    BASELINE = {
-            "التفضيلات": 10,
-            "الخيارات": 29,
-            "بيئة العمل": 8,
-            "الإضافة": 785,
-            "الملحق": 75,
-            "التصحيح": 232
-    }
-    # **التصريفُ لا الكلمةُ الكاملة**: العدُّ الأوّل رأى «الإضافة» ‎468‎ وأغفل «الإضافات»
-    # ‎318‎ التي تذكرها ديباجةُ الحارس نفسِه — أي ‎37–58%‎ من الفجوة (قياسُ المحلّل).
-    # فيُقبَل حرفُ عطفٍ/جرٍّ سابق، و«ال»، وجمعٌ وضمائرُ لاحقة.
-    def _infl(w):
-        stem = w[2:] if w.startswith("ال") else w
-        # «ال» تُشترَط إن كانت في اللفظ: بلا شرطها يُعدّ «إضافة» بمعنى add (‏~‎800‎ سلسلة)
-        # فيتضخّم الرقمُ بما ليس مصطلحًا. و«بالإضافة إلى» (‏9) تبقى إيجابًا كاذبًا معلومًا.
-        pre = r"(?<![\w؀-ۿ])[وفبلك]?" + (r"ال" if w.startswith("ال") else r"(?:ال)?")
-        post = r"(?![\w\u0600-\u06FF])"
-        if " " in stem:
-            return pre + re.escape(stem) + post
-        if stem.endswith("ة"):
-            return pre + re.escape(stem[:-1]) + r"(?:ة|ات|ته|تها|تهم|تك|تي)" + post
-        return pre + re.escape(stem) + r"(?:ات|ون|ين|ه|ها|هم|ك|ي)?" + post
-
-    counts = {}
-    for t in terms:
-        for w in t.get("forbidden", []):
-            c = len(re.findall(_infl(w), pack))
-            if c:
-                counts[w] = c
-    assert counts, (
-        "لا لفظَ ممنوعًا في الحزمة — إمّا زال التعارضُ (فيُحذَف الحارس بقرار) أو تغيّر "
-        "مسارُ الحزمة [GLS-02]")
-    grew = {w: (BASELINE.get(w, 0), c) for w, c in counts.items() if c > BASELINE.get(w, 0)}
-    assert not grew, (
-        "الفجوةُ بين المسرد وحزمة اللغة اتّسعت — ألفاظٌ ممنوعةٌ زادت في الحزمة:\n       "
-        + "\n       ".join("«%s»: %d ← %d" % (w, a, b) for w, (a, b) in sorted(grew.items()))
-        + "\n       إمّا أن يغطّيها الملحقُ `mihrab_ar_supplement.json` أو يُحدَّث `BASELINE` في "
-        "`_glossary_gap_with_langpack_measured` بقرارٍ مكتوب [GLS-02]")
-    shrank = {w: (a, counts.get(w, 0)) for w, a in BASELINE.items() if counts.get(w, 0) < a}
-    assert not shrank, (
-        "الفجوةُ ضاقت — حدِّث `BASELINE` في `_glossary_gap_with_langpack_measured` نزولًا "
-        "كي يبقى الحارسُ صادقًا:\n       "
-        + "\n       ".join("«%s»: %d ← %d" % (w, a, b) for w, (a, b) in sorted(shrank.items()))
-        + " [GLS-02]")
-
-
 # ‏[APPLY-01] رُقَعُ النواة تُطبَّق عاديًّا قبل --3way: يقيسه المنفِّذ سلوكًا في lint_checks/patches/apply.py (‏_core_patches_apply_plain_first).
-
-
-@check("ملاحظاتُ الإصدار: العقدُ الخماسيّ [RN-01]")
-def _release_notes_contract_holds():
-    """عنوانٌ واحدٌ مكتوبٌ في خمسة ملفّاتٍ لا يعرف بعضُها بعضًا — ومن غيّر واحدًا صمت الباقي.
-
-    المسارُ كاملًا: رقعةُ النواة ‎036‎ تجعل المحرِّرَ يطلب
-    ‏`<releaseNotesBaseUrl>/v<كبير>_<صغير>.md`؛ والقاعدةُ في `product-overrides/product.json`؛
-    و`release_notes` في urls.json تحتَ الموقع؛ ومولِّدُ الموقع (‏`site/sitegen/notes.py`) يكتب
-    الملفَّ في `notes/` منه؛ والمصدرُ في `release-notes/`.
-
-    **والفشلُ عند القارئ صامتٌ لا صاخب**: جلبٌ يعود ‎404‎ — أو نصٌّ لا يبدأ بـ«# » —
-    يرتدّ بالقارئ إلى صفحةِ إصداراتٍ في المتصفّح، فيبدو كأنّ الميزةَ لم تُبنَ أصلًا.
-    ولا طبقةَ أخرى تمسك هذا: البناءُ ينجح، والرقعةُ تُطبَّق، والاختبارُ الحيُّ لا يملك
-    شبكة. فيُقاس الاتّساقُ هنا، والمخرَجُ في check_site.
-    """
-    import json as _json
-    import re as _re
-
-    prod = _product()
-    base = prod.get("releaseNotesBaseUrl")
-    assert base, ("لا `releaseNotesBaseUrl` في هوية محراب — بلا مفتاحٍ ترتدّ رقعةُ ‎036‎ إلى "
-                  "المنبع ويقرأ المستخدمُ ملاحظاتِ إصدارِ Visual Studio Code")
-    assert base.startswith("https://"), f"قاعدةُ الملاحظات ليست https: {base}"
-    assert not base.endswith("/"), (
-        f"قاعدةُ الملاحظات تنتهي بشرطة: {base} — والمحرِّرُ يضيف شرطةً بنفسه "
-        "(`${baseUrl}/v…`) فيصير المسارُ مزدوجَ الشرطة")
-
-    # والقاعدةُ مضيفٌ ومسار: الملاحظاتُ مجلّدٌ في الموقع لا جذرُه.
-    assert _re.match(r"^https://[^/]+/.*$", base), (
-        f"قاعدةُ الملاحظات بلا مسارٍ بعد النطاق: {base}")
-
-    # **والرقعةُ داخل القياس لا خارجَه.** هي الضلعُ الوحيدُ الذي يقرأ المفتاح، فلو أُعيدت
-    # تسميتُه فيها وحدَها لمرّ كلُّ شيء: الحارسُ أخضر، والرقعةُ تُطبَّق نظيفةً، والبناءُ
-    # ينجح — ويقرأ المستخدِمُ ملاحظاتِ إصدارِ Visual Studio Code كما كان.
-    patch = _read(os.path.join(ROOT, "patches", "core", "036-release-notes-source.patch"))
-    assert patch.count("releaseNotesBaseUrl") >= 2, (
-        "رقعةُ ‎036‎ لا تذكر `releaseNotesBaseUrl` في موضعَيه (حقلُ الهويّة وقراءتُه في المحرِّر) — "
-        "المفتاحُ مكتوبٌ في الهويّة ولا أحدَ يقرؤه")
-    assert "mainWindow" in patch or "ownerDocument" in patch, (
-        "رقعةُ ‎036‎ لا تقرأ اتّجاهَ القشرة — مستندُ الـwebview مستقلٌّ ولا يرث `dir`، "
-        "فالوثيقةُ العربيّةُ تُصيَّر يساريّة")
-
-    site_root = _urls_mod().load()["site"]
-    assert base == site_root + "notes", (
-        f"قاعدةُ الملاحظات {base} ليست `notes` تحت الموقع {site_root} — المولِّدُ يكتبها هناك وحده")
-    gen = _read(os.path.join(ROOT, "site", "build.py"))
-    assert "build_notes()" in gen, "site/build.py لا يبني ملاحظاتِ الإصدار — لا طريقَ يضع الملفَّ في الموقع"
-
-    # والمصدرُ نفسُه: اسمُ الملفّ هو ما يطلبه المحرِّر حرفًا بحرف، ومقدّمتُه هي ما
-    # يتحقّق منه قبل العرض (`Invalid release notes` وإلّا).
-    src = os.path.join(ROOT, "release-notes")
-    assert os.path.isdir(src), "لا مجلّدَ `release-notes/` — لا مصدرَ للنصّ"
-    # ‏`README.md` شرحُ المسار لا ملاحظاتُ إصدار — والتمييزُ بالبادئة `v` لا باستثناءِ
-    # اسمٍ واحد: أيُّ ملفٍّ آخرَ يبدأ بـ`v` هو ادّعاءُ إصدارٍ ويجب أن يطابق الصيغة.
-    notes = sorted(n for n in os.listdir(src) if n.endswith(".md") and n.startswith("v"))
-    assert notes, "‏`release-notes/` فارغ — الرقعةُ مبنيّةٌ ولا نصَّ تعرضه"
-    for name in notes:
-        assert _re.match(r"^v\d+_\d+\.md$", name), (
-            f"اسمُ ملفّ ملاحظاتٍ لا يطابق ما يطلبه المحرِّر: {name} (المتوقَّع v<كبير>_<صغير>.md)")
-        text = _read(os.path.join(src, name))
-        assert _re.match(r"^#\s", text), (
-            f"{name} لا يبدأ بـ«# » — يرفضه المحرِّرُ بـInvalid release notes ويرتدّ بالقارئ "
-            "إلى المتصفّح")
-
-    # وإصدارُ المنبع المثبَّت لا بدّ أن يجد ملاحظاتِه: بلا هذا يُرقّى المنبعُ فيصمت
-    # النظامُ كلُّه — الطلبُ يقصد نسخةً لم تُكتَب ملاحظاتُها بعد.
-    pinned = _json.loads(_read(os.path.join(ROOT, "upstream.json")))["vscode"]["version"]
-    # **بدلالة المحرِّر لا بدلالةٍ أخرى**: هو يشتقّ بـ`/^(\d+\.\d+)\./` فيأخذ الكبيرَ
-    # والصغيرَ وحدَهما. ولو نُسِخ التثبيتُ «1.127.0» — وهي صيغةٌ مشروعةٌ في `upstream.json` —
-    # لطلب اشتقاقٌ ساذجٌ ملفًّا اسمُه `v1_127_0.md` **ترفضه صيغةُ الاسم أعلاه**، فيحمرّ
-    # الحارسُ بتشخيصٍ يقود إلى ملفٍّ يستحيل قبولُه.
-    expected = "v%s.md" % "_".join(pinned.split(".")[:2])
-    assert expected in notes, (
-        f"لا ملاحظاتٍ للإصدار المثبَّت {pinned}: ينقص release-notes/{expected} — "
-        f"الموجود: {', '.join(notes)}")
-
 
 
 @check("كلُّ عنوانٍ نعرضه للمستخدم في نطاقٍ موثوق [LNK-01]")
