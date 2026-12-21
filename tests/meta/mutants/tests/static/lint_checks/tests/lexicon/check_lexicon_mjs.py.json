@@ -1,0 +1,62 @@
+[
+  {
+    "id": "t53-ci-continue-on-error",
+    "guardFile": "tests/static/lint_checks/tests/lexicon/check_lexicon_mjs.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.lexicon.check_lexicon_mjs",
+    "file": ".github/workflows/ci.yml",
+    "old": "      - name: L1 — معجمُ عناوين الإعدادات سلوكيًّا (tsc المنبع المثبَّت)\n        run: |",
+    "new": "      - name: L1 — معجمُ عناوين الإعدادات سلوكيًّا (tsc المنبع المثبَّت)\n        continue-on-error: true\n        run: |",
+    "expect": "خطوةُ المعجم مشروطةٌ",
+    "why": "[T53] الاختبارُ يجري ويفشل والسيرُ أخضر."
+  },
+  {
+    "id": "t53-ci-job-continue-on-error",
+    "guardFile": "tests/static/lint_checks/tests/lexicon/check_lexicon_mjs.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.lexicon.check_lexicon_mjs",
+    "file": ".github/workflows/ci.yml",
+    "old": "  patch-layer:\n    name: طبقة الرقعة (L0 ساكن + L1 مراسي)\n",
+    "new": "  patch-layer:\n    name: طبقة الرقعة (L0 ساكن + L1 مراسي)\n    continue-on-error: true\n",
+    "expect": "الوظيفةُ التي تحوي خطوةَ المعجم مشروطةٌ",
+    "why": "[T53] الوظيفةُ كلُّها لا تُفشِل السير: الخطوةُ سليمةُ الشكل والاختبارُ يفشل أخضر."
+  },
+  {
+    "id": "t53-ci-npm-scripts",
+    "guardFile": "tests/static/lint_checks/tests/lexicon/check_lexicon_mjs.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.lexicon.check_lexicon_mjs",
+    "file": ".github/workflows/ci.yml",
+    "old": "--ignore-scripts --no-audit --no-fund --prefix \"$RUNNER_TEMP/tsc\"",
+    "new": "--no-audit --no-fund --prefix \"$RUNNER_TEMP/tsc\"",
+    "expect": "npm بلا --ignore-scripts",
+    "why": "[T53] سكربتاتُ تثبيت حزمةٍ من npm تجري في CI بلا داعٍ."
+  },
+  {
+    "id": "t53-ci-tsc-elsewhere",
+    "guardFile": "tests/static/lint_checks/tests/lexicon/check_lexicon_mjs.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.lexicon.check_lexicon_mjs",
+    "file": ".github/workflows/ci.yml",
+    "old": "MIHRAB_TSC=\"$RUNNER_TEMP/tsc/node_modules/typescript/lib/tsc.js\" node tests/lexicon/check_lexicon.mjs",
+    "new": "MIHRAB_TSC=\"$RUNNER_TEMP/tsc/typescript/lib/tsc.js\" node tests/lexicon/check_lexicon.mjs",
+    "expect": "ليس مصرِّفَ ما ثبّته npm",
+    "why": "[T53] مسارُ مصرِّفٍ غيرُ ما ثُبِّت: الاختبارُ يخرج بـ2 في كلّ تشغيل، أو يصرّف بمصرِّفٍ آخر."
+  },
+  {
+    "id": "t53-runsh-upstream-only",
+    "guardFile": "tests/static/lint_checks/tests/lexicon/check_lexicon_mjs.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.lexicon.check_lexicon_mjs",
+    "file": "tests/run.sh",
+    "old": "[[ -f \"$LEX_TSC\" ]]",
+    "new": "[[ -f \"$HERE/../.upstream/vscode/node_modules/typescript/lib/tsc.js\" ]]",
+    "expect": "tests/run.sh يتخطّى المعجم",
+    "why": "[T53] run.sh يتخطّى الاختبارَ صامتًا على جهازٍ ضبط MIHRAB_TSC."
+  },
+  {
+    "id": "t53-pin-range",
+    "guardFile": "tests/static/lint_checks/tests/lexicon/check_lexicon_mjs.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.lexicon.check_lexicon_mjs",
+    "file": "upstream.json",
+    "old": "\"typescript\": \"6.0.3\"",
+    "new": "\"typescript\": \"^6.0.3\"",
+    "expect": "ليس إصدارًا كاملًا x.y.z",
+    "why": "[T53] مدًى يثبّت في CI ما يصادف يومَ التشغيل لا مصرِّفَ المنبع."
+  }
+]
