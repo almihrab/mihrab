@@ -930,6 +930,17 @@ UPSTREAM_CONTRACTS += [
     ("src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts",
      "$('h3.category-title.max-lines-3'", "سقفُ العنوان ثلاثةُ أسطرٍ بصنفه [RTL-12]"),
 ]
+# ── تسميةُ مركز الأوامر [RTL-14] (القسم 56): القاعدةُ تنقل حشوةَ الوضع المختصر إلى جهة البداية؛ فلو غيّر المنبعُ
+# قيمتَها أو جهتَها، أو كفّ عن جعل الوضع المختصر افتراضًا، بقيت تعكس ما لم يعد.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/workbench/browser/parts/titlebar/media/titlebarpart.css",
+     ".command-center-quick-pick.compact-mode {\n\tmargin: auto auto auto 0;\n\tpadding-left: 8px;\n\tflex: 1;",
+     "مركزُ الأوامر المختصر: التسميةُ إلى البداية بحشوةٍ يسرى [RTL-14]"),
+    ("src/vs/workbench/browser/parts/titlebar/commandCenterControl.ts",
+     "const isCompactMode = !forcedHidden && (agentControlValue === true || agentControlValue === undefined || agentControlValue === 'compact');\n"
+     "\t\t\t\t\t\t\tcontainer.classList.toggle('compact-mode', isCompactMode);",
+     "مركزُ الأوامر مختصرٌ افتراضًا [RTL-14]"),
+]
 # ‏يقرؤه L0 (‏_type_acquisition_default) من اللقطة: تعريفُ المفتاحين ونطاقُهما؛ ليس ملفَّ عقد.
 REFERENCE_FILES.append("extensions/typescript-language-features/package.json")
 REFERENCE_FILES += sorted({rel for rel, _n, _w in UPSTREAM_CONTRACTS} - set(REFERENCE_FILES))

@@ -50,6 +50,36 @@
     "why": "[RTL-12] عقدُ المنبع على قصّ العنوان يسقط ويبقى الحارسُ أخضر."
   },
   {
+    "id": "rtl14-compact-contract-unpinned",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "\"مركزُ الأوامر مختصرٌ افتراضًا [RTL-14]\"",
+    "new": "\"مركزُ الأوامر مختصرٌ افتراضًا\"",
+    "expect": "commandCenterControl.ts",
+    "why": "[RTL-14] لو كفّ المنبعُ عن جعل الوضع المختصر افتراضًا بقيت القاعدةُ بلا عمل، والحارسُ أخضر."
+  },
+  {
+    "id": "rtl14-contract-padding-unpinned",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "auto auto 0;\\n\\tpadding-left: 8px;\\n\\tflex: 1;\",",
+    "new": "auto auto 0;\",",
+    "expect": "media/titlebarpart.css",
+    "why": "[RTL-14] العقدُ بلا الحشوة يثبّت المحدِّدَ وحده: لو غيّرها المنبعُ بقيت القاعدةُ تعكس ما لم يعد."
+  },
+  {
+    "id": "rtl14-contract-unpinned",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "\"مركزُ الأوامر المختصر: التسميةُ إلى البداية بحشوةٍ يسرى [RTL-14]\"",
+    "new": "\"مركزُ الأوامر المختصر: التسميةُ إلى البداية بحشوةٍ يسرى\"",
+    "expect": "media/titlebarpart.css",
+    "why": "[RTL-14] عقدُ المنبع على الحشوة يسقط ويبقى الحارسُ أخضر."
+  },
+  {
     "id": "rtl6-contract-dropped",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
@@ -178,6 +208,46 @@
     "new": "\twhite-space: nowrap;\n\ttext-overflow: clip;\n\toverflow-wrap: anywhere;",
     "expect": "RTL-12",
     "why": "[RTL-12] عنوانُ البطاقة يُقصّ من وسطه ثانية."
+  },
+  {
+    "id": "rtl14-compact-mode-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".action-item.command-center-quick-pick.compact-mode {",
+    "new": ".action-item.command-center-quick-pick {",
+    "expect": "القسم 56 [RTL-14]",
+    "why": "[RTL-14] الحشوةُ تقع على الوضع الكامل أيضًا (بأيقونة البحث)، والحارسُ لا يجد قاعدةَ القسم 56 بمحدِّدها."
+  },
+  {
+    "id": "rtl14-padding-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\tpadding-left: 0;\n\tpadding-right: 8px;\n}",
+    "new": "\tpadding-left: 0;\n}",
+    "expect": "القسم 56 [RTL-14]",
+    "why": "[RTL-14] التسميةُ تلصق بالحافّة اليمنى ثانيةً، ويركب الحدُّ أوّلَ حرفٍ فيها."
+  },
+  {
+    "id": "rtl14-padding-left-kept",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\tpadding-left: 0;\n\tpadding-right: 8px;\n}",
+    "new": "\tpadding-right: 8px;\n}",
+    "expect": "القسم 56 [RTL-14]",
+    "why": "[RTL-14] حشوةُ المنبع اليسرى تبقى مع حشوتنا: فسحةٌ زائدةٌ في نهاية التسمية تضيّقها."
+  },
+  {
+    "id": "rtl14-rule-unscoped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".monaco-workbench[dir=\"rtl\"] .part.titlebar > .titlebar-container > .titlebar-center > .window-title > .command-center .action-item.command-center-center .action-item.command-center-quick-pick.compact-mode {",
+    "new": ".monaco-workbench .part.titlebar > .titlebar-container > .titlebar-center > .window-title > .command-center .action-item.command-center-center .action-item.command-center-quick-pick.compact-mode {",
+    "expect": "جزء محدّد غير مقصور على RTL",
+    "why": "[RTL-14] القاعدةُ بلا [dir=\"rtl\"] تبلغ القشرةَ اليساريّة أيضًا، فتقلب حشوةَ المنبع حيث هي صحيحة."
   },
   {
     "id": "rtl6-arrow-under-theme-class",
@@ -558,5 +628,45 @@
     "new": "            i = i + 2\n",
     "expect": "جزء محدّد غير مقصور على RTL",
     "why": "[TST-04 · _css] ‏_strip_css_comments يُبقي نصَّ التعليق، فيُقرأ محدِّداتٍ وتحمرّ فحوصُ الأوراق على نثر."
+  },
+  {
+    "id": "rtl14-guard-compact-anywhere",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "old": "or (re.search(r\"\\.compact-mode(?![\\w-])\", last) and re.search(r\"\\.command-center(?![\\w-])\", sel)))",
+    "new": "or re.search(r\"\\.compact-mode(?![\\w-])\", last))",
+    "expect": "على صنف الوضع خارج مركز الأوامر",
+    "why": "[RTL-14] الفحصُ يعدّ صنفَ الوضع المختصر في أيّ سطحٍ حشوةً للتسمية (حبّةُ حالة الوكلاء مثلًا)، فيحمرّ على ما لا يمسّها."
+  },
+  {
+    "id": "rtl14-guard-ignores-padding-left",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "old": "_SL_PAD = re.compile(r\"padding(?:$|-right|-left|-inline)|all$\")",
+    "new": "_SL_PAD = re.compile(r\"padding(?:$|-right|-inline)|all$\")",
+    "expect": "الفحصُ لا يرى قاعدةً تعيد حشوتَها اليسرى",
+    "why": "[RTL-14] قاعدةٌ أخرى تعيد حشوةَ المنبع اليسرى فتضيّق التسميةَ، والفحصُ لا يراها."
+  },
+  {
+    "id": "rtl14-guard-skips-glass",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "old": "    for name, sheet in ((M.CSS_PATCH, css),) + tuple(others):",
+    "new": "    for name, sheet in ((M.CSS_PATCH, css),):",
+    "expect": "الفحصُ لا يرى قاعدةً في ورقة الزجاج",
+    "why": "[RTL-14] قاعدةٌ في ورقة الزجاج تمسّ حشوةَ التسمية وقد تغلب القسمَ 56، والفحصُ لا يقرأ ورقتَها."
+  },
+  {
+    "id": "rtl14-guard-skips-other-rules",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "old": "            moved = sorted(k for k in d if _SL_PAD.match(k)) if _touches_label(s) else []\n",
+    "new": "            moved = []\n",
+    "expect": "الفحصُ لا يرى قاعدةً تصفّر حشوتَها",
+    "why": "[RTL-14] الفحصُ لا يرى قاعدةً أخرى تصفّر الحشوة."
   }
 ]

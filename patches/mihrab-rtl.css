@@ -1371,3 +1371,14 @@ html[dir="rtl"] .monaco-dialog-box:not(.align-vertical) > .dialog-buttons-row > 
 	-webkit-line-clamp: 3;
 	line-clamp: 3;
 }
+
+/* ── 56. تسميةُ مركز الأوامر («بحث»، أو اسمُ مساحة العمل) بعيدةٌ عن حافّته [RTL-14]. الوضعُ المختصر (‏`compact-mode`،
+   افتراضُ المنبع في commandCenterControl.ts: بلا أيقونة البحث) يحاذي التسميةَ إلى البداية ويحشوها ‏`padding-left: 8px`
+   (‏titlebarpart.css). والبدايةُ في القشرة اليمينيّة يمينٌ، فلصقت التسميةُ بالحافّة اليمنى بلا حشوة، وركب حدُّ الحبّة
+   الزجاجيّة المستديرة (‏`border-radius: 999px`) أوّلَ حرفٍ فيها (رُئي في لقطات CI على macOS 15.8 و26.7؛ والإصلاحُ لم يُقَس
+   بعد). فالحشوةُ نفسُها في جهة البداية، على كلّ المنصّات لا على ماك وحده.
+   والمحدِّدُ سلسلةُ المنبع كاملةً و`[dir="rtl"]`، فيغلب قاعدةَ المنبع في الخصوصيّة. ── */
+.monaco-workbench[dir="rtl"] .part.titlebar > .titlebar-container > .titlebar-center > .window-title > .command-center .action-item.command-center-center .action-item.command-center-quick-pick.compact-mode {
+	padding-left: 0;
+	padding-right: 8px;
+}
