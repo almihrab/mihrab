@@ -1,0 +1,92 @@
+[
+  {
+    "id": "help-web-clicks-not-shared",
+    "guardFile": "extensions/mihrab-welcome/help-web.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
+    "file": "extensions/mihrab-welcome/extension.web.js",
+    "old": "    if (busy) return busy;\n",
+    "new": "",
+    "expect": "نقرتان أثناء التحميل",
+    "why": "[WEB-15] كلُّ نقرةٍ أثناء التحميل مؤشّرٌ خاصٌّ بها، وعند الفشل تحذيرٌ لكلّ نقرة."
+  },
+  {
+    "id": "help-web-command-skips-wait",
+    "guardFile": "extensions/mihrab-welcome/help-web.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
+    "file": "extensions/mihrab-welcome/extension.web.js",
+    "old": "      if (!has()) await wait(pending || load());\n",
+    "new": "",
+    "expect": "فورَ التنشيط ينتظر البياناتِ البطيئة",
+    "why": "[WEB-15] النقرةُ الأولى تسبق جلبَ البيانات فتقول «أعِد التثبيت» في صفحةٍ لا تثبيتَ فيها، والثانيةُ تنجح فلا يراه من يجرّب مرّتين."
+  },
+  {
+    "id": "help-web-failure-sticks",
+    "guardFile": "extensions/mihrab-welcome/help-web.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
+    "file": "extensions/mihrab-welcome/extension.web.js",
+    "old": "wait(pending || load())",
+    "new": "wait(pending)",
+    "expect": "النقرةُ التالية تجلب من جديد",
+    "why": "[WEB-15] جلبٌ فشل مرّةً يبقى فشلًا حتّى تُعاد الصفحة، فكلُّ نقرةٍ بعده تحذيرٌ بلا جدوى."
+  },
+  {
+    "id": "help-web-install-wording",
+    "guardFile": "extensions/mihrab-welcome/help-web.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
+    "file": "extensions/mihrab-welcome/extension.web.js",
+    "old": "      const pick = await vscode.window.showWarningMessage(COPY.helpLoadFailed, COPY.helpRetry);\n      if (pick !== COPY.helpRetry) return false;\n",
+    "new": "      return helpPanel.open();\n",
+    "expect": "بلغة الشبكة لا «أعِد التثبيت»",
+    "why": "[WEB-15] فشلُ الشبكة يفتح لوحةً تقول «ملفّاتُ محرابٍ ناقصة. أعِد التثبيت» في صفحةٍ لا تثبيتَ فيها، بلا زرٍّ يعيد المحاولة."
+  },
+  {
+    "id": "help-web-no-progress",
+    "guardFile": "extensions/mihrab-welcome/help-web.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
+    "file": "extensions/mihrab-welcome/extension.web.js",
+    "old": "    }, HELP_TIMING.progressDelayMs);\n",
+    "new": "    }, HELP_TIMING.timeoutMs);\n",
+    "expect": "يُظهر «جارٍ تحميلُ المساعدة…»",
+    "why": "[WEB-15] على شبكةٍ بطيئة تمرّ ثوانٍ بعد النقرة ولا شيءَ يقول إنّ المساعدة في الطريق."
+  },
+  {
+    "id": "help-web-no-timeout",
+    "guardFile": "extensions/mihrab-welcome/help-web.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
+    "file": "extensions/mihrab-welcome/extension.web.js",
+    "old": "      limit = setTimeout(() => { if (pending === p) pending = null; resolve(); }, HELP_TIMING.timeoutMs);\n",
+    "new": "",
+    "expect": "جلبٌ عالقٌ يُقطَع بعد المهلة",
+    "why": "[WEB-15] جلبٌ عالقٌ يترك النقرةَ بلا جوابٍ أبدًا: لا لوحةَ ولا رسالة."
+  },
+  {
+    "id": "help-web-progress-flickers",
+    "guardFile": "extensions/mihrab-welcome/help-web.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
+    "file": "extensions/mihrab-welcome/extension.web.js",
+    "old": "    }, HELP_TIMING.progressDelayMs);\n",
+    "new": "    }, 0);\n",
+    "expect": "والسريعُ لا يومض",
+    "why": "[WEB-15] المؤشّرُ يومض مع كلّ نقرةٍ ولو وصلت البياناتُ في لحظتها."
+  },
+  {
+    "id": "help-web-retry-waits-stuck",
+    "guardFile": "extensions/mihrab-welcome/help-web.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
+    "file": "extensions/mihrab-welcome/extension.web.js",
+    "old": "      limit = setTimeout(() => { if (pending === p) pending = null; resolve(); }, HELP_TIMING.timeoutMs);\n",
+    "new": "      limit = setTimeout(resolve, HELP_TIMING.timeoutMs);\n",
+    "expect": "«أعِد المحاولة» بعد المهلة يجلب من جديد",
+    "why": "[WEB-15] بعد المهلة يبقى الجلبُ العالقُ هو المنتظَر، فكلُّ ضغطةٍ على «أعِد المحاولة» تنتظره عشرَ ثوانٍ أخرى ولا تجلب شيئًا حتّى تُعاد الصفحة."
+  },
+  {
+    "id": "help-web-warning-holds-clicks",
+    "guardFile": "extensions/mihrab-welcome/help-web.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
+    "file": "extensions/mihrab-welcome/extension.web.js",
+    "old": "      busy = null;\n",
+    "new": "",
+    "expect": "تحذيرٌ اختفى ولم يُغلَق لا يحبس",
+    "why": "[WEB-15] التحذيرُ داخل الفتح المشترك: إشعارٌ أُخفي بـEsc لا يُحسم وعدُه، فكلُّ نقرةٍ بعده تعيد الوعدَ المعلَّق ولا يحدث شيء حتّى تُعاد الصفحة."
+  }
+]

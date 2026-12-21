@@ -100,6 +100,10 @@ const COPY = {
     "التصدير لا الخطّ. ونسخةُ المكتب تصدّر الصفحةَ كاملةً.",
   noUpdater:
     "لا مُحدِّثَ في نسخة المتصفّح: الصفحةُ تحمل دائمًا آخرَ ما نُشِر — أعِد التحميل وحسب.",
+  // ‏[WEB-15] فشلُ جلبِ المساعدة هنا شبكةٌ لا تثبيت: نصُّ المكتب («أعِد التثبيت») لا معنى له في صفحة.
+  helpLoadFailed: "تعذّر تحميلُ المساعدة — تحقّق من اتّصالك ثمّ أعِد المحاولة.",
+  helpRetry: "أعِد المحاولة",
+  helpLoading: "جارٍ تحميلُ المساعدة…",
   download: "افتح صفحةَ التنزيل",
   ok: "فهمت",
 };
@@ -141,6 +145,72 @@ async function loadHelpData(context) {
   return (file) => (cache.has(file) ? cache.get(file) : null);
 }
 
+/**
+ * ‏[WEB-15] توقيتُ انتظار بيانات المساعدة. المؤشّرُ بعد مهلةٍ قصيرة فلا يومض في الحالة المعتادة،
+ * والحدُّ الأقصى يقطع جلبًا عالقًا برسالةٍ وزرٍّ بدل صمتٍ لا ينتهي. كائنٌ يُعدَّل في الاختبار.
+ */
+const HELP_TIMING = { progressDelayMs: 300, timeoutMs: 10000 };
+
+/**
+ * مساعدةُ المتصفّح: البياناتُ تُجلَب عند التنشيط، والأمرُ ينتظرها بإشارةٍ ومهلة، ويعيد الجلبَ
+ * إن فشل سابقُه، وإن فشل قال ذلك بلغة الشبكة وعرض «أعِد المحاولة».
+ */
+function webHelp(context, helpPanel) {
+  let pending = null;
+  // يكفي أحدُ الملفّين كما على المكتب: اللوحةُ تعرض ما وصل، ولسانُ ما لم يصل فارغ. وجلبٌ نصفُه
+  // فاشلٌ نادرٌ (ملفّان صغيران من الأصل نفسِه)، فلا يُعاد الجلبُ له [WEB-15].
+  const has = () => !!helpPanel.read &&
+    (helpPanel.read(GLOSSARY_FILE) !== null || helpPanel.read(KEYBINDINGS_FILE) !== null);
+  const load = () => {
+    const p = loadHelpData(context)
+      .then((read) => { helpPanel.read = read; })
+      .catch(() => {})
+      .finally(() => { if (pending === p) pending = null; });
+    pending = p;
+    return p;
+  };
+  // ينتهي بوصول الجلب أو بالمهلة، أيّهما أسبق؛ ومؤقّتاه يُلغَيان معه فلا يبقى أحدُهما معلَّقًا.
+  // وجلبٌ تجاوز المهلةَ يُنسى: «أعِد المحاولة» بعده يجلب من جديد لا ينتظر العالقَ نفسَه. وإن
+  // وصل متأخّرًا فلا ضرر: يملأ البياناتِ للنقرة التالية.
+  const wait = (p) => {
+    let limit = null;
+    let hint = null;
+    const work = new Promise((resolve) => {
+      limit = setTimeout(() => { if (pending === p) pending = null; resolve(); }, HELP_TIMING.timeoutMs);
+      Promise.resolve(p).then(resolve, resolve);
+    });
+    hint = setTimeout(() => {
+      void vscode.window.withProgress(
+        { location: vscode.ProgressLocation.Window, title: COPY.helpLoading }, () => work);
+    }, HELP_TIMING.progressDelayMs);
+    return work.finally(() => { clearTimeout(limit); clearTimeout(hint); });
+  };
+  // نقراتٌ أثناء التحميل تنتظر الفتحَ نفسَه: مؤشّرٌ واحدٌ وتحذيرٌ واحد، لا واحدٌ لكلّ نقرة.
+  let busy = null;
+  const run = async () => {
+    for (;;) {
+      // جلبٌ فشل قبلُ لا يبقى فشلًا إلى إعادة تحميل الصفحة: ما لم تصل البيانات يُجلَب من جديد.
+      if (!has()) await wait(pending || load());
+      if (has()) return helpPanel.open();
+      // والتحذيرُ لا يُشارَك: وعدُه لا يُحسم ما لم يُغلَق، وتحذيرٌ اختفى بـEsc أو إلى مركز
+      // الإشعارات كان سيحبس كلَّ نقرةٍ بعده. فالنقرةُ التالية تبدأ من جديد.
+      busy = null;
+      const pick = await vscode.window.showWarningMessage(COPY.helpLoadFailed, COPY.helpRetry);
+      if (pick !== COPY.helpRetry) return false;
+    }
+  };
+  const open = () => {
+    if (busy) return busy;
+    const b = run();
+    busy = b;
+    const done = () => { if (busy === b) busy = null; };
+    b.then(done, done);
+    return b;
+  };
+  load();
+  return open;
+}
+
 /** يفتح جولةَ المتصفّح مرّةً واحدةً في العمر (وتُعاد المحاولةُ إن فشل الفتحُ عابرًا). */
 async function maybeShowWelcome(context) {
   if (context.globalState.get(WELCOME_SHOWN_KEY)) return;
@@ -159,6 +229,8 @@ function activate(context) {
   // ── ما يعمل هنا كما يعمل على المكتب، بالوحدات نفسِها ──────────────────────
   const bidiMarkers = new bidiDecorate.BidiMarkerDecorator(vscode);
   const helpPanel = new HelpPanel(vscode, context);
+  // بياناتُ المساعدة تُجلَب عند التنشيط ولا تؤخّره [WEB-15].
+  const openHelp = webHelp(context, helpPanel);
   const dfNotice = activateDiffNotice(vscode, context.globalState);
 
   context.subscriptions.push(
@@ -170,7 +242,9 @@ function activate(context) {
     vscode.commands.registerCommand(REMOVE_BIDI_CMD,
       (uri, range) => bidiGuard.removeCommand(vscode, uri, range)),
     vscode.commands.registerCommand(TOGGLE_BIDI_MARKERS_CMD, () => bidiMarkers.toggle()),
-    vscode.commands.registerCommand(OPEN_HELP_CMD, () => helpPanel.open()),
+    // [WEB-15] الأمرُ ينتظر البيانات: التنشيطُ يأتي **من الأمر نفسِه** (‏onCommand)، فنقرةُ
+    // «المساعدة» الأولى كانت تسبق الجلبَ وتقول «ملفّاتُ محرابٍ ناقصة. أعِد التثبيت».
+    vscode.commands.registerCommand(OPEN_HELP_CMD, openHelp),
     vscode.commands.registerCommand(COPY_SAFE_CMD, () => clipboard.copyForSharing(vscode)),
     vscode.commands.registerCommand(STRIP_ISO_CMD, () => clipboard.stripIsolatesCommand(vscode)),
     vscode.commands.registerCommand(SHOW_DIFF_NOTICE_CMD, () => dfNotice.showAgain()),
@@ -203,13 +277,10 @@ function activate(context) {
     unavailable("mihrab.showTerminalDirectionNotice", COPY.noTerminal, true)
   );
 
-  // بياناتُ المساعدة تُجلَب بعد التسجيل: اللوحةُ تعمل متى فُتِحت، والجلبُ لا يؤخّر التنشيط.
-  void loadHelpData(context).then((read) => { helpPanel.read = read; }).catch(() => {});
-
   void unicodeGuard.maybeWarn(vscode, context.globalState).catch(() => {});
   void maybeShowWelcome(context).catch(() => {});
 }
 
 function deactivate() {}
 
-module.exports = { activate, deactivate, COPY };
+module.exports = { activate, deactivate, COPY, HELP_TIMING };
