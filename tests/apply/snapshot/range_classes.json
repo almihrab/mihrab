@@ -1,0 +1,92 @@
+{
+ "_comment": "يكتبه tests/apply/refresh_snapshot.py، لا يُحرَّر باليد [THM-01c]",
+ "vscode_commit": "e646868227c3e3a9e3f24277c8c7220be42c0be7",
+ "sites": {
+  "src/vs/editor/contrib/find/browser/findController.ts": [
+   [
+    "rangeHighlight",
+    "find-match-quick-access-range-highlight",
+    true,
+    false
+   ]
+  ],
+  "src/vs/editor/contrib/find/browser/findDecorations.ts": [
+   [
+    "rangeHighlight",
+    "find-range-highlight",
+    true,
+    false
+   ],
+   [
+    "findScope",
+    "find-scope",
+    true,
+    false
+   ]
+  ],
+  "src/vs/editor/contrib/quickAccess/browser/editorNavigationQuickAccess.ts": [
+   [
+    "rangeHighlight",
+    "quick-access-range-highlight",
+    true,
+    false
+   ]
+  ],
+  "src/vs/sessions/contrib/agentFeedback/browser/agentFeedbackEditorWidget.ts": [
+   [
+    "rangeHighlight",
+    "agent-feedback-range-highlight",
+    true,
+    false
+   ]
+  ],
+  "src/vs/workbench/browser/codeeditor.ts": [
+   [
+    "rangeHighlight",
+    "codeeditor-range-highlight-whole",
+    true,
+    false
+   ],
+   [
+    "rangeHighlight",
+    "codeeditor-range-highlight",
+    false,
+    false
+   ]
+  ],
+  "src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingExplanationWidget.ts": [
+   [
+    "rangeHighlight",
+    "chat-explanation-range-highlight",
+    true,
+    false
+   ]
+  ],
+  "src/vs/workbench/contrib/codeEditor/browser/outline/documentSymbolEditor.ts": [
+   [
+    "rangeHighlight",
+    "document-symbols-outline-range-highlight",
+    true,
+    false
+   ]
+  ],
+  "src/vs/workbench/contrib/notebook/browser/contrib/outline/notebookOutline.ts": [
+   [
+    "rangeHighlight",
+    "document-symbols-outline-range-highlight",
+    true,
+    false
+   ]
+  ],
+  "src/vs/workbench/contrib/search/browser/searchTreeModel/rangeDecorations.ts": [
+   [
+    "rangeHighlight",
+    "search-range-highlight",
+    true,
+    false
+   ]
+  ]
+ },
+ "unparsed": {},
+ "highlight_range_whole": []
+}

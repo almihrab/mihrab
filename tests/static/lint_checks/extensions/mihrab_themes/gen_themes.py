@@ -11,6 +11,7 @@
 تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes` (ثانية)،
 و`--where extensions/mihrab-themes/gen_themes.py` يسردها.
 """
+import importlib.util as _ilu
 import itertools
 import json
 import os
@@ -260,6 +261,33 @@ def _every_drawable():
                 if _drawable(st) is None:
                     out.add((tuple(cls), many))
     return out
+
+
+@check("شريطا السطر (‏rangeHighlight وfindScope) في المنبع كاملا السطر، فيُرسَمان تحت الزخارف كلّها [THM-01c]",
+       subject="extensions/mihrab-themes/gen_themes.py",
+       reads=["tests/apply/snapshot/range_classes.json", "tests/apply/vscodium_tree.py", "upstream.json"])
+def _range_classes_whole_line():
+    """جردُ اللقطة (يكتبه refresh_snapshot من المنبع؛ ويعيد L1 حسابَه بمنبعٍ محضَّر): كلُّ زخرفةٍ بالصنفين كاملةُ السطر إلّا
+    الاستثناءَ المسمّى، وبلا zIndex، ولا ذكرَ لهما لا يقرؤه المحلِّل، ولا مستدعيَ لـhighlightRange يذكر isWholeLine — وعليه
+    يرتّبهما حارسُ الطبقات. وإيداعُه إيداعُ المنبع المثبَّت."""
+    _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True
+    try:
+        spec = _ilu.spec_from_file_location("_mihrab_vscodium_tree", os.path.join(ROOT, "tests", "apply", "vscodium_tree.py"))
+        VT = _ilu.module_from_spec(spec)
+        spec.loader.exec_module(VT)
+    finally:
+        sys.dont_write_bytecode = _dwb
+    path = os.path.join(ROOT, "tests", "apply", "snapshot", VT.RANGE_INVENTORY)
+    assert os.path.isfile(path), f"لا {VT.RANGE_INVENTORY} في اللقطة — شغّل tests/apply/refresh_snapshot.py"
+    with open(path, encoding="utf-8") as f:
+        inv = json.load(f)
+    with open(os.path.join(ROOT, "upstream.json"), encoding="utf-8") as f:
+        pin = json.load(f).get("vscode", {}).get("commit")
+    errs = VT.range_class_selftest() + ["جردُ اللقطة: " + e for e in VT.range_class_errors(inv)]
+    if inv.get("vscode_commit") != pin:
+        errs.append(f"جردُ اللقطة من إيداع VS Code {inv.get('vscode_commit')} لا المثبَّت {pin} — حدِّثه: "
+                    "python tests/apply/refresh_snapshot.py")
+    assert not errs, " · ".join(errs)
 
 
 CURRENT_APART = 1.15

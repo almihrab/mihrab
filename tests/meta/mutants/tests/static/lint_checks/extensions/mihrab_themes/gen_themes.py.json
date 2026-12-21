@@ -450,6 +450,236 @@
     "why": "الحبّةُ النشطة بلا حافّةٍ بلون التمييز: في الداكنة تصير نصًّا عائمًا لا زرًّا [TST-04]."
   },
   {
+    "id": "thm01c-range-inventory-flag",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/apply/snapshot/range_classes.json",
+    "old": "    \"find-scope\",\n    true",
+    "new": "    \"find-scope\",\n    false",
+    "expect": "زخرفةُ findScope (find-scope) ليست isWholeLine",
+    "why": "[THM-01c] جردُ اللقطة فيه موضعٌ غيرُ كامل: الحارسُ يقرأ الجردَ ويحكم عليه، لا اختبارَه الذاتيَّ وحده."
+  },
+  {
+    "id": "thm01c-range-inventory-stamp",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/apply/snapshot/range_classes.json",
+    "old": "\"vscode_commit\": \"e646868227c3e3a9e3f24277c8c7220be42c0be7\"",
+    "new": "\"vscode_commit\": \"0000000000000000000000000000000000000000\"",
+    "expect": "لا المثبَّت",
+    "why": "[THM-01c] جردٌ من منبعٍ آخر (أو محرَّرٌ باليد) يمرّ كأنّه جردُ المنبع المثبَّت."
+  },
+  {
+    "id": "thm01c-range-inventory-unparsed",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/apply/snapshot/range_classes.json",
+    "old": " \"unparsed\": {},",
+    "new": " \"unparsed\": {\"src/x.ts\": [\"1: x\"]},",
+    "expect": "src/x.ts:1: x — يذكر الصنفَ",
+    "why": "[THM-01c] L0 لا يحكم على حقل unparsed في جرد اللقطة."
+  },
+  {
+    "id": "thm01c-range-belt-dropped",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        if m.start(2) in site_at or",
+    "new": "        if True or",
+    "expect": "range_sites يخطئ",
+    "why": "[THM-01c] بلا حزام النصّ الخام: تعبيرٌ منتظمٌ فيه /* يُقرأ تعليقًا فيختفي ما بعده من المواضع صامتًا (مراجعةُ الكود)."
+  },
+  {
+    "id": "thm01c-range-block-comment-off",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        elif text.startswith(\"/*\", i):",
+    "new": "        elif False:",
+    "expect": "range_sites يخطئ",
+    "why": "[THM-01c] التعليقُ الكتليُّ لا يُحجب: ‏`/* isWholeLine: true */` في كائنٍ يجعل زخرفةً غيرَ كاملةٍ كاملةً فتمرّ (مراجعةُ الاختبارات)."
+  },
+  {
+    "id": "thm01c-range-class-empty-blind",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "            errs.append(f\"لا زخرفةَ صنفُها {cls} في المنبع: الحارسُ يرتّب صنفًا لم يعد يُرسَم، أو تغيّرت صيغةُ كتابته — \"\n                        \"راجع RANGE_CLASSES (‏tests/apply/vscodium_tree.py)\")",
+    "new": "            pass",
+    "expect": "لا يعضّ على «صنفٌ بلا موضع»",
+    "why": "[THM-01c] صنفٌ لا موضعَ له (تغيّرت صيغةُ كتابته) يُعَدّ نظيفًا: الجردُ يقيس الهواء."
+  },
+  {
+    "id": "thm01c-range-differs-blind",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "    return not stored or {k: stored.get(k) for k in live} != live",
+    "new": "    return not stored",
+    "expect": "range_inventory_differs لا يفرّق",
+    "why": "[THM-01c] L1 لا يقارن جردَ اللقطة بجرد المنبع إلّا بوجوده: لقطةٌ أقدمُ من المنبع تمرّ (مراجعةُ الاختبارات)."
+  },
+  {
+    "id": "thm01c-range-errors-whole-blind",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "            if whole:\n                continue",
+    "new": "            continue",
+    "expect": "لا يعضّ على «موضعٌ غيرُ كامل»",
+    "why": "[THM-01c] الحكمُ لا يرى موضعًا غيرَ كامل: شريطٌ جديدٌ فوق التحديد يمرّ صامتًا."
+  },
+  {
+    "id": "thm01c-range-escape-off",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "                j += 2 if text[j] == \"\\\\\" else 1",
+    "new": "                j += 1",
+    "expect": "range_sites يخطئ",
+    "why": "[THM-01c] علامةُ اقتباسٍ مهرَّبةٌ (‏`'it\\'s'`) تُنهي السلسلة: يفسد الحجبُ لما بعدها (مراجعةُ الاختبارات)."
+  },
+  {
+    "id": "thm01c-range-exception-any",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "            if (rel, desc) in RANGE_NOT_WHOLE:",
+    "new": "            if rel == next(iter(RANGE_NOT_WHOLE))[0]:",
+    "expect": "لا يعضّ على «موضعٌ غيرُ كامل في ملفّ الاستثناء»",
+    "why": "[THM-01c] الاستثناءُ بالملفّ لا بالاسم: يمرّ موضعٌ جديدٌ غيرُ كاملٍ في codeeditor.ts."
+  },
+  {
+    "id": "thm01c-range-exception-gone-blind",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "    errs += [f\"الاستثناءُ ‏{d} في {r} لم يعد غيرَ كامل أو زال — احذفه من {_WHERE_EXC}\"\n             for r, d in sorted(RANGE_NOT_WHOLE - seen)]\n",
+    "new": "",
+    "expect": "لا يعضّ على «استثناءٌ زال»",
+    "why": "[THM-01c] استثناءٌ زال من المنبع يبقى في الجدول: يُعفى به موضعٌ جديدٌ بالاسم نفسه."
+  },
+  {
+    "id": "thm01c-range-highlight-caller-blind",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "\"(‏range_class_inventory في tests/apply/vscodium_tree.py)\" for r in inventory.get(\"highlight_range_whole\") or []]",
+    "new": "\"(‏range_class_inventory في tests/apply/vscodium_tree.py)\" for r in []]",
+    "expect": "لا يعضّ على «مستدعٍ يذكر isWholeLine»",
+    "why": "[THM-01c] مستدعٍ لـhighlightRange يمرّر isWholeLine لا يُرى: الشريطُ غيرُ الكامل يصير مرسومًا."
+  },
+  {
+    "id": "thm01c-range-localize-off",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        elif not re.search(r\"\\blocalize2?\\s*\\(\\s*$\", before):",
+    "new": "        elif True:",
+    "expect": "range_sites يخطئ",
+    "why": "[THM-01c] مفتاحُ localize يُعَدّ ذكرًا لا يُقرأ: يحمرّ الجردُ على المنبع بلا زخرفة."
+  },
+  {
+    "id": "thm01c-range-mask-comments-off",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        if text.startswith(\"//\", i):",
+    "new": "        if False:",
+    "expect": "range_sites يخطئ",
+    "why": "[THM-01c] التعليقُ لا يُقنَّع: ‏`// isWholeLine: true` في كائنٍ يجعل زخرفةً غيرَ كاملةٍ كاملةً فتمرّ (مراجعةُ الكود)."
+  },
+  {
+    "id": "thm01c-range-nested-whole",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        out.append(ch if depth == 0 or ch == \"\\n\" else \" \")",
+    "new": "        out.append(ch)",
+    "expect": "range_sites يخطئ",
+    "why": "[THM-01c] الحقولُ من الكائن كلّه لا من عمقه الأوّل: ‏isWholeLine في كائنٍ داخليٍّ يمرّر زخرفةً غيرَ كاملة (مراجعتا الكود والاختبارات)."
+  },
+  {
+    "id": "thm01c-range-single-quote-only",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        elif c in \"'\\\"`\":",
+    "new": "        elif c == \"'\":",
+    "expect": "range_sites يخطئ",
+    "why": "[THM-01c] المحلِّلُ لا يرى إلّا علامةَ الاقتباس المفردة: ‏`className: \"rangeHighlight\"` يغيب عن الجرد صامتًا (مراجعتا الكود والاختبارات)."
+  },
+  {
+    "id": "thm01c-range-site-braces-outer",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "            if depth == 0:\n                start = j\n                break\n            depth -= 1",
+    "new": "            start = j\n            break",
+    "expect": "range_sites يخطئ",
+    "why": "[THM-01c] يأخذ أوّلَ قوسٍ مفتوحٍ قبل الصنف لا القوسَ المحيطَ به: كائنٌ داخليٌّ قبل الصنف يُقرأ بدلَ كائن الخيارات."
+  },
+  {
+    "id": "thm01c-range-site-whole-any",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "bool(re.search(r\"\\bisWholeLine\\s*:\\s*true\\b\", top))",
+    "new": "True",
+    "expect": "range_sites يخطئ",
+    "why": "[THM-01c] محلِّلُ المواضع يعدّ كلَّ زخرفةٍ كاملةَ السطر: موضعٌ بلا علَمٍ يُرسَم فوق التحديد ويمرّ."
+  },
+  {
+    "id": "thm01c-range-token-dash",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "_RANGE_TOKEN = re.compile(r\"(?<![\\w.-])",
+    "new": "_RANGE_TOKEN = re.compile(r\"(?<![\\w])",
+    "expect": "range_sites يخطئ",
+    "why": "[THM-01c] حدُّ الكلمة لا يستبعد - و.: ‏nb-findScope ومحدِّدُ CSS يُعَدّان ذكرًا لا يُقرأ."
+  },
+  {
+    "id": "thm01c-range-unparsed-dropped",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "        elif not re.search(r\"\\blocalize2?\\s*\\(\\s*$\", before):",
+    "new": "        elif False:",
+    "expect": "range_sites يخطئ",
+    "why": "[THM-01c] ذكرُ الصنف بصيغةٍ لا تُقرأ (صنفان معًا، ثابتٌ يُمرَّر) يُسقَط: موضعٌ جديدٌ لا يدخل الجرد ويمرّ صامتًا."
+  },
+  {
+    "id": "thm01c-range-unparsed-errors-blind",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "    for rel, lines in sorted((inventory.get(\"unparsed\") or {}).items()):",
+    "new": "    for rel, lines in sorted({}.items()):",
+    "expect": "لا يعضّ على «ذكرٌ لا يُقرأ»",
+    "why": "[THM-01c] حكمُ الجرد يتجاهل ما لم يقرأه المحلِّل: يُسجَّل ولا يحمرّ."
+  },
+  {
+    "id": "thm01c-range-zindex-blind-errors",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "            if z:\n",
+    "new": "            if False:\n",
+    "expect": "لا يعضّ على «zIndex»",
+    "why": "[THM-01c] حكمُ الجرد لا يرى zIndex المسجَّل."
+  },
+  {
+    "id": "thm01c-range-zindex-blind-site",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/apply/vscodium_tree.py",
+    "old": "bool(re.search(r\"\\bzIndex\\s*:\", top))",
+    "new": "False",
+    "expect": "range_sites يخطئ",
+    "why": "[THM-01c] zIndex لا يُسجَّل: ترتيبُ الشريطين باسم الصنف ينقلب ولا يحمرّ قبل المجسّ الحيّ (مراجعةُ الكود)."
+  },
+  {
     "id": "thm01d-data-base-twice",
     "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",

@@ -634,6 +634,37 @@ def materialize_full_tree(tmp):
     assert _read(dirty, A) == PRISTINE[A], "طُبِّقت الرُّقَعُ على شوكةٍ معدَّلة"
 
 
+@case
+def range_inventory_from_head(tmp):
+    """جردُ شريطَي السطر [THM-01c]: من HEAD لا شجرةِ العمل، بلا الاختبارات وCSS، والمستدعون والذكرُ الذي لا يُقرأ"""
+    up = os.path.join(tmp, "vscode")
+    whole = "export const D = M.register({ description: 'd', className: 'rangeHighlight', isWholeLine: true });\n"
+    files = {
+        "src/vs/a/find.ts": whole,
+        "src/vs/a/test/find.ts": "const T = M.register({ description: 't', className: 'findScope' });\n",
+        "src/vs/a/find.test.ts": "const T = M.register({ description: 't', className: 'findScope' });\n",
+        "src/vs/a/find.css": ".monaco-editor .rangeHighlight { color: red; }\n",
+        "src/vs/b/scope.ts": "const S = M.register({ description: 's', className: \"findScope\", zIndex: 1 });\n",
+        "src/vs/b/caller.ts": "e.highlightRange({ range: r, isWholeLine: false });\n",
+        "src/vs/b/caller2.ts": "e.highlightRange({ range: r }); // isWholeLine: false لا يُحسب\n",
+        "src/vs/b/mention.ts": "const k = 'findScope';\nconst n = nls.localize('findScope', 'x');\n",
+        "src/vs/workbench/services/themes/common/themeCompatibility.ts": "addSettingMapping('rangeHighlight', c);\n",
+        "src/vs/workbench/browser/codeeditor.ts": "x.highlightRange(r, isWholeLine);\n",
+    }
+    for rel, text in files.items():
+        _write(up, rel, text)
+    _commit(up)
+    _write(up, "src/vs/a/find.ts", whole.replace("true", "false"))   # شجرةُ العمل لا تُقرأ
+    _write(up, "src/vs/a/new.ts", "M.register({ className: 'findScope' });\n")
+    got = VT.range_class_inventory(up)
+    want = {"sites": {"src/vs/a/find.ts": [["rangeHighlight", "d", True, False]],
+                      "src/vs/b/scope.ts": [["findScope", "s", False, True]]},
+            "unparsed": {"src/vs/b/mention.ts": ["1: const k = 'findScope';"]},
+            "highlight_range_whole": ["src/vs/b/caller.ts"]}
+    assert got == want, got
+    assert not VT.range_inventory_differs(want, got) and VT.range_inventory_differs({**want, "unparsed": {}}, got)
+
+
 def _rmtree(path):
     def onerror(fn, p, _exc):
         os.chmod(p, 0o700)

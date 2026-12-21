@@ -12,6 +12,10 @@ CI (على GitHub) دون تحضير VSCode كامل.
 
 **وجردُ الوسم usesOnlineServices** [NET-SETTINGS]: ‏`snapshot/online_tags.json`، يقرؤه L0 في CI (‏network_json)، مختومٌ بإيداعَي upstream.json فيحمرّ إن حُرِّر باليد.
 
+**وجردُ شريطَي السطر** [THM-01c]: ‏`snapshot/range_classes.json`، كلُّ زخرفةٍ صنفُها rangeHighlight أو findScope في المنبع
+(‏`range_class_inventory` في vscodium_tree.py). يحكم عليه L0 في CI (‏_range_classes_whole_line)، مختومٌ بإيداع VS Code في
+upstream.json. موضعٌ جديدٌ غيرُ كامل السطر يُقاس ثمّ يُضاف استثناؤه إلى RANGE_NOT_WHOLE في vscodium_tree.py.
+
 **متى تُشغَّل:** عند ترقية upstream.json (م5 مزامنة، VS Code أو VSCodium)، **أو حين تضيف خطوةً تمسّ ملفًّا ليس في اللقطة**
 أو ملفًّا إلى ONLINE_SETTINGS
 (وإلّا احمرّ L1 في CI: «أضِفه إلى اللقطة») — بعدها راجع فرق اللقطة (يُظهر ما تغيّر
@@ -69,6 +73,16 @@ def all_target_files():
     return sorted(files)
 
 
+def write_range_inventory(inv, commit):
+    """‏[THM-01c] جردُ شريطَي السطر (‏rangeHighlight وfindScope) في اللقطة: يحكم عليه L0 في CI بلا منبع."""
+    with open(os.path.join(SNAPSHOT, VT.RANGE_INVENTORY), "w", encoding="utf-8", newline="\n") as f:
+        json.dump({"_comment": "يكتبه tests/apply/refresh_snapshot.py، لا يُحرَّر باليد [THM-01c]", "vscode_commit": commit,
+                   "sites": dict(sorted(inv["sites"].items())), "unparsed": dict(sorted(inv["unparsed"].items())),
+                   "highlight_range_whole": inv["highlight_range_whole"]},
+                  f, ensure_ascii=False, indent=1)
+        f.write("\n")
+
+
 def main():
     if not os.path.isdir(os.path.join(UPSTREAM_VSCODE, ".git")):
         print("❌ لا .upstream/vscode (مستودع git). حضِّره: ./build/prepare.sh (أو build\\prepare.ps1).", file=sys.stderr)
@@ -111,6 +125,7 @@ def main():
                        "vscodium_added": dict(sorted(inv["vscodium_added"].items()))},
                       f, ensure_ascii=False, indent=1)
             f.write("\n")
+        write_range_inventory(VT.range_class_inventory(UPSTREAM_VSCODE), inv["vscode_commit"])
     except VT.VscodiumTreeError as e:
         print(f"❌ شجرةُ VSCodium: {e}", file=sys.stderr)
         return 1
