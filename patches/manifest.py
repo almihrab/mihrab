@@ -176,6 +176,8 @@ APPLY_STEPS = [
     ("patcher", "build/patch_html_lang.py", "src/vs/code/electron-browser/workbench/workbench.ts"),
     # افتراضُ الحوار المشروط = custom: بدونه يعرض ويندوز حوارَه بلغته وباتّجاه LTR.
     ("patcher", "build/patch_dialog_style.py", "src/vs/workbench/electron-browser/desktop.contribution.ts"),
+    # افتراضُ قوائم السياق على ماك = custom [MAC-05]: قائمةُ النظام لا تبلغها أوراقُنا (LTR، واختصارُها ‎1.9:1‎).
+    ("patcher", "build/patch_menu_style.py", "src/vs/workbench/electron-browser/desktop.contribution.ts"),
     # رابطُ «الامتدادات المسموحة» [BR-05] إلى صفحة محراب لا إلى aka.ms، في مصدر المولِّد
     # (`policyData.jsonc`، ملفٌّ مولَّدٌ مودَعٌ في المنبع) وفي وصف الإعداد (`extensionManagement.ts`).
     # يسبق `policyGenerator.ts` في خطوة التغليف — بعدها تكون الملفّاتُ قد كُتبت.
@@ -948,6 +950,23 @@ UPSTREAM_CONTRACTS += [
      "const isCompactMode = !forcedHidden && (agentControlValue === true || agentControlValue === undefined || agentControlValue === 'compact');\n"
      "\t\t\t\t\t\t\tcontainer.classList.toggle('compact-mode', isCompactMode);",
      "مركزُ الأوامر مختصرٌ افتراضًا [RTL-14]"),
+]
+# ── قوائمُ السياق على ماك [MAC-05] (‏build/patch_menu_style.py): مرساةُ المُرقِّع تحرس سطرَ الافتراض، وهذان يحرسان
+# معناه — أنّ 'native' صريحةً تبقى قائمةَ النظام، وأنّ 'custom' يعني قائمةَ محراب حتّى على ماك، وأنّ شريطَ القوائم العلويّ
+# في ماك أصليٌّ لا يقرأ الإعداد. وفحصُ ‏build/patch_menu_style.py يفرض الثلاثة.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/platform/window/common/window.ts",
+     "\tif (windowConfigurations?.menuStyle === MenuStyleConfiguration.NATIVE) {\n"
+     "\t\t// Do not support native menu with custom title bar\n"
+     "\t\tif (!isMacintosh && !nativeTitle) {\n\t\t\treturn false;\n\t\t}\n\t\treturn true;\n\t}",
+     "‏menuStyle=native صريحةً تبقى قائمةَ النظام على ماك أيًّا كان الافتراض [MAC-05]"),
+    ("src/vs/platform/window/common/window.ts",
+     "\tif (windowConfigurations?.menuStyle === MenuStyleConfiguration.CUSTOM) {\n\t\treturn false;\n\t}",
+     "‏menuStyle=custom يعني قائمةَ محراب على كلّ منصّة [MAC-05]"),
+    ("src/vs/platform/window/common/window.ts",
+     "export function hasNativeMenu(configurationService: IConfigurationService, titleBarStyle?: TitlebarStyle): boolean {\n"
+     "\tif (isWeb) {\n\t\treturn false;\n\t}\n\n\tif (isMacintosh) {\n\t\treturn true;\n\t}",
+     "شريطُ القوائم العلويّ في ماك أصليٌّ لا يقرأ menuStyle [MAC-05]"),
 ]
 # ‏يقرؤه L0 (‏_type_acquisition_default) من اللقطة: تعريفُ المفتاحين ونطاقُهما؛ ليس ملفَّ عقد.
 REFERENCE_FILES.append("extensions/typescript-language-features/package.json")

@@ -172,6 +172,10 @@ BUNDLE_MARKERS = [
     # الرُقعة: `…enum:["native","custom"],default:"native"` — أي 0 لصيغتنا.
     ("حوارٌ مشروط عربيّ RTL (dialogStyle=custom)", JS,
      'dialogStyle":{type:"string",enum:["native","custom"],default:"custom"', 1),
+    # افتراضُ قوائم السياق على ماك [MAC-05]: فرعُ ماك وحده 'custom'. المُصغِّرُ يعيد تسمية `product` و`isMacintosh`
+    # (‏`lo.quality!=="stable"?"inherit":ft?"native":"inherit",scope:1` في حزمة 1.143.18259)، فالإبرةُ ما بعدهما. وعُدَّت
+    # على تلك الحزمة غيرِ المرقَّعة: ‎?"native":"inherit",scope:1‎ مرّةً واحدة، والإبرةُ صفر.
+    ("قوائمُ السياق على ماك مخصّصة (menuStyle=custom)", JS, '?"custom":"inherit",scope:1', 1),
     # معجم عناوين الإعدادات. **المِجَسّ مهروبٌ لا حرفيّ**: esbuild يحوّل غيرَ-ASCII إلى
     # ‎\uXXXX بحروفٍ كبيرة، فالبحث بالحرف العربيّ يعطي صفرًا ويبدو أنّ الرقعة لم تصل —
     # وهو بلاغٌ كاذبٌ وقعنا فيه فعلًا. عُدَّ على الحزمة: «المحرّر» مهرَّبًا = 3.

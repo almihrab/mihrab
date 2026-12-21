@@ -83,6 +83,7 @@ patches/
 │  │  │  patch_main_locale.py
 │  │  │  patch_html_lang.py
 │  │  │  patch_dialog_style.py
+│  │  │  patch_menu_style.py
 │  │  └─ settings_labels/
 │  │        patch_settings_labels.py
 │  │        mihrabSettingsLexicon.ts
