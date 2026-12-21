@@ -40,6 +40,26 @@
     "why": "[DR-06] صنفٌ مقلوبٌ في الورقة مُدرَجٌ في keep أيضًا: الكتالوجُ يناقض نفسه."
   },
   {
+    "id": "mac04-darwin-contract-unpinned",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "\"إشاراتُ المرور: macOS 26 = دارون 25 [MAC-04]\"",
+    "new": "\"إشاراتُ المرور: macOS 26 = دارون 25\"",
+    "expect": "لا عقدَ [MAC-04]",
+    "why": "[MAC-04] لو غيّر المنبعُ حدَّ macOS 26 تغيّر ما يقع عليه العرضُ صامتًا."
+  },
+  {
+    "id": "mac04-tahoe-contract-unpinned",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "\"إشاراتُ المرور: صنفُ macOS 26 على المنضدة [MAC-04]\"",
+    "new": "\"إشاراتُ المرور: صنفُ macOS 26 على المنضدة\"",
+    "expect": "لا عقدَ [MAC-04]",
+    "why": "[MAC-04] لو كفّ المنبعُ عن وضع صنف macOS 26 على المنضدة بقي العرضُ بلا عمل، والحارسُ أخضر."
+  },
+  {
     "id": "rtl12-contract-unpinned",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
@@ -120,6 +140,16 @@
     "why": "[RTL-9] عقدُ المنبع على موضع الإغلاق يسقط ويبقى الحارسُ أخضر."
   },
   {
+    "id": "mac04-glass-tahoe-width-mirrored",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "/* ‏macOS 26: إشاراتٌ أكبر، فالحجزُ ‎78px‎ كعرض حاويتها (ورقةُ الاتّجاه، القاعدة 50 و) [MAC-04]. */",
+    "new": ".monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact).mac.macos-tahoe:not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container .window-controls-container {\n\t\t\twidth: 78px;\n\t\t}\n\n\t\t/* ‏macOS 26: إشاراتٌ أكبر، فالحجزُ ‎78px‎ كعرض حاويتها (ورقةُ الاتّجاه، القاعدة 50 و) [MAC-04]. */",
+    "expect": "تغيّر عرضَ حاوية الإشارات",
+    "why": "[MAC-04] الاستثناءُ لقاعدة ورقة الاتّجاه بمحدِّدها وحدَه: لو نُسخ عرضُ macOS 26 إلى ورقة الزجاج بمحدِّدٍ آخر لم يغطّه الاستثناء."
+  },
+  {
     "id": "mac-lights-aux-window-missed",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
@@ -188,6 +218,26 @@
     "new": ".monaco-workbench[dir=\"rtl\"] .part.titlebar .window-controls-container:not(:has(> .window-icon)) {\n\tdisplay: none;\n}\n/* ── 50.",
     "expect": "عرضَ حاوية الإشارات",
     "why": "[MAC-01] نفيُ «فيها أزرارٌ مرسومة» هو حاويةُ ماك نفسُها: إخفاؤها يعيد العطب."
+  },
+  {
+    "id": "mac04-tahoe-class-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "html[dir=\"rtl\"] .monaco-workbench.mac.macos-tahoe:not(.web) .part.titlebar > .titlebar-container .window-controls-container {",
+    "new": "html[dir=\"rtl\"] .monaco-workbench.mac:not(.web) .part.titlebar > .titlebar-container .window-controls-container {",
+    "expect": "قاعدةُ شريط ماك مكرَّرةٌ",
+    "why": "[MAC-04] العرضُ الأوسع يقع على ماك كلِّه، فيبعد شريطُ الأدوات عن إشارات ما قبل 26 ‎8px‎ بلا داعٍ."
+  },
+  {
+    "id": "mac04-tahoe-width-upstream",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\twidth: 78px;\n}",
+    "new": "\twidth: 70px;\n}",
+    "expect": "قواعدُ شريط ماك",
+    "why": "[MAC-04] الحاويةُ بعرض المنبع على macOS 26 والحجزُ ‎78px‎: يفترق شريطُ الأدوات عن حبّته بـ‎8px‎، وبلا زجاجٍ يلاصق الزرَّ الأخضر."
   },
   {
     "id": "rtl12-title-clamp-dropped",

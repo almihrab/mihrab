@@ -1153,6 +1153,9 @@ def _titlebar_statusbar_pills():
             {"--mihrab-titlebar-controls": "calc(100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px))"},
         TB.replace(":not(.modern-ui-compact)", ":not(.modern-ui-compact):not(.fullscreen).mac:not(.web)") + ":has(.window-controls-container)":
             {"--mihrab-titlebar-controls": "70px"},
+        # ‏macOS 26 [MAC-04]: إشاراتٌ أكبر، فالحجزُ ‎78px‎ كعرض الحاوية في ورقة الاتّجاه (القاعدة 50 و).
+        TB.replace(":not(.modern-ui-compact)", ":not(.modern-ui-compact):not(.fullscreen).mac.macos-tahoe:not(.web)") + ":has(.window-controls-container)":
+            {"--mihrab-titlebar-controls": "78px"},
         # ‏٧أ: الأزرارُ المرسومة حبّةٌ ‎112px‎ بهامشٍ خارجيّ — الحجزُ عرضُها والهامش؛ ومع أزرار النظام (الحاويةُ فارغة) ‎138‎ كالمنبع.
         TB.replace(":not(.modern-ui-compact)", ":not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web)") + has_icons:
             {"--mihrab-titlebar-controls": "calc(112px / var(--zoom-factor, 1) + var(--modern-ui-floating-card-outer-margin) * var(--mihrab-titlebar-unit))"},
@@ -1164,6 +1167,15 @@ def _titlebar_statusbar_pills():
         v = {k: flat(x) for k, x in d.items() if k in ("--mihrab-titlebar-unit", "--mihrab-titlebar-controls")}
         if v:
             got_vars.setdefault(tail, {}).update(v)
+    # والجدولُ بسياقه أيضًا [MAC-04]: قاعدةٌ تضع المتغيّرين خارج سياق قاعدة الحبّة الأولى (‏@media ميتة) أو ببادئةٍ قبل البوّابة
+    # (‏`html[dir="rtl"]` بخصوصيّةٍ أعلى تغلب الحجزَ، والقشرةُ يمينيّةٌ دائمًا) تُعَدّ زائدةً لا تُطابَق بذيلها.
+    ctx = [at for sel, _d, at in _css_rules_in_context(body)
+           if any(flat(p) == _GLASS_GATE + TB for p in _split_selector_list(sel))]
+    for sel, d, at in _css_rules_in_context(body):
+        v = {k: flat(x) for k, x in _css_decls(d) if k in ("--mihrab-titlebar-unit", "--mihrab-titlebar-controls")}
+        for part in (map(flat, _split_selector_list(sel)) if v else ()):
+            if not part.startswith(_GLASS_GATE) or ctx != [at]:
+                got_vars[("خارج البوّابة أو سياقِها", " · ".join(at), part)] = v
     assert got_vars == want_vars, (
         "وحدةُ الحبّة وعرضُ أزرار النافذة (بمحدِّداتها كاملةً): "
         f"زائدٌ {[(k[-70:], got_vars[k]) for k in got_vars if got_vars[k] != want_vars.get(k)][:2]} · "

@@ -217,6 +217,7 @@
   "src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts",
   "src/vs/workbench/contrib/workspace/browser/workspaceTrustEditor.ts",
   "src/vs/workbench/electron-browser/desktop.contribution.ts",
+  "src/vs/workbench/electron-browser/desktop.main.ts",
   "src/vs/workbench/electron-browser/parts/titlebar/titlebarPart.ts",
   "src/vs/workbench/electron-browser/window.ts",
   "src/vs/workbench/services/assignment/common/assignmentService.ts",

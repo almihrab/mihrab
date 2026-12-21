@@ -415,6 +415,9 @@ BUNDLE_MARKERS = [
      ".titlebar-container:has(>.titlebar-left>.window-controls-container):before{"
      "left:calc(var(--modern-ui-floating-card-outer-margin) * var(--mihrab-titlebar-unit, 1));"
      "right:calc(var(--mihrab-titlebar-controls, 0px) + ", 1),
+    # ‏[MAC-04]: حاويةُ الإشارات ‎78px‎ على macOS 26 — الإشاراتُ أكبر، وبعرض المنبع ‎70‎ تلاصق الحبّة.
+    ("CSS50: حاويةُ الإشارات ‎78px‎ على macOS 26 [MAC-04]", CSS,
+     "html[dir=rtl] .monaco-workbench.mac.macos-tahoe:not(.web) .part.titlebar>.titlebar-container .window-controls-container{width:78px}", 1),
     # ‏CORE031 [DG-01]: حبرُ شجرة التنقيح يتبع مفتاحَ حجم خطّ الشريط الجانبيّ.
     #
     # **والإبرةُ قاعدةُ macOS لا قاعدةُ الافتراض.** المتغيّرُ نفسُه
@@ -2099,6 +2102,8 @@ def _titlebar_card_shipped():
             f"إزاحةُ الإشعارات ({part}) فوق حبّة شريط الحالة غائبةٌ عن الورقة المشحونة — تغطّي الحبّة")
     assert re.search(r"\.linux:not\(\.web\) ?\.part\.titlebar\.mihrab-titlebar-card>\.titlebar-container:has\(>\.titlebar-right>\.window-controls-container\.wco-enabled\)\{--mihrab-titlebar-controls: ?calc\(100vw", css_sq), (
         "حجزُ أزرار لينكس من البيئة لطبقة النظام وحدها (‏.wco-enabled) غائبٌ عن الورقة المشحونة")
+    assert re.search(r"\.mac\.macos-tahoe:not\(\.web\) ?\.part\.titlebar\.mihrab-titlebar-card>\.titlebar-container:has\(\.window-controls-container\)\{--mihrab-titlebar-controls: ?78px", css_sq), (
+        "حجزُ إشارات macOS 26 في حبّة الزجاج (‎78px‎) غائبٌ عن الورقة المشحونة — الحبّةُ تلاصق الزرَّ الأخضر [MAC-04]")
     # ‏[HC-01] رقعةُ ‎037‎: إطارُ المرور المنقَّط على أزرار النافذة بلون toolbar.hoverOutline (يُرسَم في التباين العالي وحده).
     assert re.search(r"\.monaco-workbench \.part\.titlebar \.window-controls-container>\.window-icon:hover ?\{[^{}]*outline: ?1px dashed var\(--vscode-toolbar-hoverOutline\) ?;[^{}]*outline-offset: ?-1px", css_sq), (
         "إطارُ المرور على أزرار النافذة (رقعةُ ‎037‎) غائبٌ عن الورقة المشحونة — في التباين العالي لا يُرى المرور")
