@@ -431,6 +431,15 @@ input[type="search"]:focus { border-color: var(--accent); outline: none; }
 @media (max-width: 640px) {
 	.table-wrap td pre { white-space: pre-wrap; overflow-wrap: break-word; }
 }
+/* ‏[T154] سطرُ أمرٍ صندوقٌ بإزاحةٍ معلّقة: ما يلتفّ منه على الضيّق يبدأ تحت أوّله بأربعة أحرف، فلا يُقرأ أمرًا
+   جديدًا. والسطرُ الذي يبدأ بمسافتين في الأمر نفسِه (‏‎  -xzf‎) أقلُّ إزاحةً من الملتفّ: الملتفُّ أعمقُ من بداية أيّ سطر.
+   ‏inline-block لا block: ‏‎\n‎ بين الأسطر في النصّ نفسِه، فالنسخُ يأخذها كما هي بلا سطرٍ فارغ بينها. */
+.cmd-line { display: inline-block; width: 100%; box-sizing: border-box; padding-inline-start: 4ch; text-indent: -4ch; }
+.dl-steps { margin: var(--s3) 0; }
+.dl-steps li { margin-bottom: var(--s3); }
+.dl-steps pre { margin: var(--s2) 0; }
+/* ‏[T154] فقراتُ الخليّة بينها ‎--s5‎ كما في الصفحة، وآخرُها بلا هامشٍ يزيد أسفلَ الصفّ. */
+.table-wrap td > p:last-child { margin-bottom: 0; }
 table { border-collapse: collapse; width: 100%; font-size: 15px; }
 th, td { text-align: right; padding: 9px var(--s3); border-bottom: 1px solid var(--border); }
 th { color: var(--text-dim); font-size: 13px; font-weight: 600; }

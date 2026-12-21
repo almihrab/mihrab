@@ -363,7 +363,22 @@ rows = re.findall(r'<tr(?: id="([^"]*)")?><th>لينكس</th><td>(.*?)</td></tr>
 report(len(rows) == 1 and rows[0][0] == "first-run-linux",
        "في «أوّل تشغيل» صفُّ لينكس واحدٌ معرَّفُه first-run-linux", [r[0] for r in rows])
 cell = _html.unescape(rows[0][1]) if rows else ""
-pres = re.findall(r'<pre><code dir="ltr">(.*?)</code></pre>', cell, re.S)
+# ‏[T154] كلُّ سطرٍ في `span.cmd-line` و‎\n‎ بينها: النصُّ بلا الوسوم هو ما يُنسخ.
+pres_html = re.findall(r'<pre><code dir="ltr">(.*?)</code></pre>', cell, re.S)
+pres = [re.sub(r"</?span[^>]*>", "", p) for p in pres_html]
+report(bool(pres_html) and all(re.fullmatch(r'(<span class="cmd-line">[^<\n]*</span>\n)*<span class="cmd-line">[^<\n]*</span>', p)
+                               for p in pres_html),
+       "‏[T154] كلُّ سطرٍ من الأمرين في span.cmd-line، و‎\\n‎ بين الأسطر لا داخلها (النسخُ بلا سطرٍ فارغ)", pres_html[:1])
+steps = re.findall(r"<li>(.*?)</li>", re.search(r'<ol class="dl-steps">(.*?)</ol>', cell, re.S).group(1), re.S) if '<ol class="dl-steps">' in cell else []
+report(len(steps) == 4 and "بصمة الأرشيف" in steps[0] and "التنزيلات" in steps[1] and "<pre>" in steps[2] and "يعود سطرُ الكتابة" in steps[2]
+       and "<pre>" in steps[3], "‏[T154] الخطواتُ مرقّمة: البصمة، فالتنزيلات، فالأمرُ ويعود بعده سطرُ الكتابة، فالتشغيل", [s[:40] for s in steps])
+report(cell.startswith("<p><b>الأسهل:</b>") and bool(re.search(r"ممّا يلي\.</p>\s*<p>أمّا الأرشيفُ", cell)),
+       "‏[T154] «الأسهل» فقرةٌ وحدَها قبل فقرة الأرشيف: بينهما هامشُ الفقرة لا التصاق", cell[:80])
+_css = open(os.path.join(ROOT, "site", "assets", "mihrab-docs.css"), encoding="utf-8").read()
+_rule = re.search(r"\.cmd-line\s*\{([^}]*)\}", _css)
+report(bool(_rule) and re.search(r"display:\s*inline-block", _rule.group(1)) and re.search(r"padding-inline-start:\s*4ch", _rule.group(1))
+       and re.search(r"text-indent:\s*-4ch", _rule.group(1)),
+       "‏[T154] و.cmd-line في mihrab-docs.css صندوقٌ سطريٌّ بإزاحةٍ معلّقة (‏4ch و‎-4ch‎): ما يلتفّ يبدأ تحت أوّل سطره", _rule and _rule.group(1))
 install = ("cd \"$(xdg-user-dir DOWNLOAD)\" &&\n"
            "sudo rm -rf /opt/mihrab.new &&\n"
            "sudo mkdir -m 755 /opt/mihrab.new &&\n"
