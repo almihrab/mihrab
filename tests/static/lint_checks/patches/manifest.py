@@ -1,14 +1,16 @@
 # -*- coding: utf-8 -*-
 """فحوصُ مانيفست الرُقَع `patches/manifest.py`: خطّةُ التطبيق (‏`APPLY_STEPS`) سليمة — ملفّاتُها موجودة ولا
 تكرار، وكلُّ متطلَّبٍ يسبق تابعَه، والمشتقّاتُ منها، ولكلّ رقعةِ منبعٍ وجهةُ اقتراح [L3-03 · L1-01]؛ وكلُّ مرقِّعٍ
-فيه موجودٌ على القرص؛ وكلُّ رقعةٍ في patches/core/ خطوةٌ في الخطّة ومذكورةٌ في patches/README.md.
+فيه موجودٌ على القرص؛ وكلُّ رقعةٍ في patches/core/ خطوةٌ في الخطّة ومذكورةٌ في patches/README.md؛ وكلُّ مرقِّعٍ على
+القرص (‏`build/patch_*.py` و`build/bake_*.py`) مسجَّلٌ فيه مرّةً واحدة [PM-01].
 
 منقولةٌ كما هي [TST-04]: الأوّلُ من apply_plan.py، والثاني من manifest.py (اليوم docs/upstream_report.py)، والثالثُ
-من patch_shape.py (وحُذفت تلك الوحدة، إذ لم يبقَ فيها فحص).
+من patch_shape.py (وحُذفت تلك الوحدة، إذ لم يبقَ فيها فحص)، والرابعُ من نقطة الدخول. والرابعُ يمشي
+`build/patch_*.py` و`build/bake_*.py` ولا يعلنها في `reads`، فـ`--where build/patch_x.py` لا يسرده.
 يكتشفها L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module patches.manifest` (ثانية)،
 و`--where patches/manifest.py` يسردها.
-و`--module manifest` (اسمُ وحدة تقرير المنبع حتى TST-04 6هـ-2) يطابق ذيلَ هذه الوحدة، فلا يشغّلها: يسرد الوحداتِ التي
+و`--module manifest` (اسمُ وحدة تقرير المنبع قبل نقلها [TST-04]) يطابق ذيلَ هذه الوحدة، فلا يشغّلها: يسرد الوحداتِ التي
 ذهبت إليها فحوصُ الاسم القديم، ومنها هذه (‏`OLD_MODULES`).
 """
 import os
@@ -106,3 +108,43 @@ def _core_diffs_wired():
         # ورقعةٌ بلا سطرٍ في جدول `patches/README.md` دَينٌ لا يعرفه أحدٌ بعد أشهر.
         assert os.path.basename(diff) in readme, (
             f"‏{diff} غيرُ مذكورٍ في patches/README.md — رقعةٌ تُشحَن بلا مبرَّرٍ مكتوب")
+
+
+# ── كلُّ مرقِّعٍ على القرص مسجَّلٌ في المانيفست [PM-01] (من نقطة الدخول)
+@check("كلُّ مرقِّعٍ على القرص مسجَّلٌ في المانيفست [PM-01]",
+       subject="patches/manifest.py")
+def _every_patcher_registered():
+    """المانيفستُ كان يُقرأ في اتّجاهٍ واحد: **مسجَّلٌ ⇐ موجودٌ على القرص**.
+
+    والاتّجاهُ الآخرُ هو الذي يُؤذي: مُرقِّعٌ يُكتَب ويُوصَل بالبناء **ولا يُسجَّل** لا
+    يدخل L1 إطلاقًا — لا مرساةَ تُفحَص، ولا idempotency، ولا نهاياتُ سطر. ولا رسالةَ
+    تقول ذلك: القائمةُ تمرّ خضراءَ على ما فيها، والغائبُ غائبٌ عن العدّ أيضًا.
+
+    وثمنُه قِيس: `patch_welcome_web_entries.py` بقي خارجَ القائمة، فمرّت مِرساتُه ذاتُ
+    الـ`\n` الحرفيّ من كلّ طبقة، ونجح البناءُ على لينكس، **وسقط على ويندوز بعد `npm ci`
+    وترقيعِ المنبع كلِّه**. خمسةُ مرقِّعاتٍ كانت خارج القائمة يومَ كُتِب هذا الحارس.
+
+    والتصنيفُ إلزاميّ لا اختياريّ: إمّا `PATCHERS` (يُقاس على مصدر منبعٍ نظيف في L1)
+    وإمّا `BUILD_PATCHERS` (لا مصدرَ منبعٍ له — ناتجُ بناءٍ أو سكربتُ VSCodium، وقاطعُه
+    L2). و**لا ثالثَ**: ثالثٌ يعني بابًا يعود منه الصنفُ نفسُه.
+    """
+    import glob
+    on_disk = sorted(os.path.basename(p) for p in
+                     glob.glob(os.path.join(ROOT, "build", "patch_*.py")) +
+                     glob.glob(os.path.join(ROOT, "build", "bake_*.py")))
+    assert on_disk, "لا مرقِّعاتٍ في build/ — مسارٌ خاطئٌ في الحارس نفسِه"
+    src = {p for p, _m, _t in M.PATCHERS}
+    build = set(M.BUILD_PATCHERS)
+    both = src & build
+    assert not both, (
+        "مرقِّعاتٌ في القائمتين معًا: " + "، ".join(sorted(both)) +
+        " — والتصنيفُ يحدّد أيُّ طبقةٍ تقيسها، فالازدواجُ يعني قياسًا متناقضًا [PM-01]")
+    missing = [p for p in on_disk if p not in src and p not in build]
+    assert not missing, (
+        "مرقِّعاتٌ على القرص خارجَ المانيفست: " + "، ".join(missing) +
+        " — ومرقِّعٌ غيرُ مسجَّلٍ لا يدخل L1: لا مرساةَ تُفحَص ولا نهاياتُ سطرٍ تُجرَّب، "
+        "ولا شيءَ يقول ذلك. سجّله في PATCHERS (له مصدرُ منبعٍ نظيف) أو في "
+        "BUILD_PATCHERS (يعمل على ناتج بناءٍ أو سكربتِ VSCodium) [PM-01]")
+    ghost = [p for p in sorted(src | build) if p not in on_disk]
+    assert not ghost, (
+        "مسجَّلٌ ولا وجودَ له على القرص: " + "، ".join(ghost) + " [PM-01]")

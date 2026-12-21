@@ -284,7 +284,7 @@ tests/meta/mutants/extensions/mihrab-welcome/accent-color.test.js.json
 وتستورد منها نقطةُ الدخول ما دام مستهلكوها فيها. يقيس الإطارَ `static/test_lint_framework.py`.
 
 **المخرجات** مكانُها مجلّداتٌ مُتجاهَلة معلنة فقط، وملفُّ مستخدم Electron خارج المستودع كلّيًّا
-(يفرضهما الفحصُ [TST-01]: قائمةُ `TESTS_IGNORED_OUTPUTS` في `lint_patchers.py`، ومسارُ
+(يفرضهما الفحصُ [TST-01]: قائمةُ `TESTS_IGNORED_OUTPUTS` في `lint_checks/rules/test_launchers.py`، ومسارُ
 ‏`--user-data-dir` يُتتبَّع حتّى `tmpdir()`). ‏`.out/` الجامعُ لها (اليوم: `runtime/artifacts/`
 و`perf/.runs/`) يُنشأ ويُضاف إلى `.gitignore` و`TESTS_IGNORED_OUTPUTS` **في إيداع النقل نفسه**.
 

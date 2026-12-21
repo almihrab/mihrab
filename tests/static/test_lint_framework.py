@@ -733,9 +733,13 @@ def main():
                   and fail[4].strip() == "AssertionError: سبب"
                   and len(fail_pat) == 5 and fail_pat[2].strip() == "x/r.json  (المراجع)"
                   and fail_pat[3].strip() == "site/*.md  (النمط)"))
-    plain = lp._fail_lines(entry_check, AssertionError("سبب")).split("\n")
+    # ‏فحصٌ في نقطة الدخول بلا تصريح: أوّلُ فحوصها قد يصرّح بنمطه، فيُختار أوّلُ ما لم يصرّح [TST-04].
+    bare = next((n for n, _ in lp._checks
+                 if _framework._REGISTERED_AT[n][0] == lp.__name__ and n not in _framework._DECLARED), None)
+    assert bare, "لا فحصَ بلا تصريح في نقطة الدخول؛ اختر لهذه الحالة فحصًا مصطنعًا [TST-04]"
+    plain = lp._fail_lines(bare, AssertionError("سبب")).split("\n")
     cases.append(("وفحصٌ لم يصرّح بما يحرسه: ثلاثةُ سطور، بلا سطرِ تصريحٍ فارغ",
-                  entry_check not in _framework._DECLARED and len(plain) == 3 and plain[2].strip() == "AssertionError: سبب"))
+                  len(plain) == 3 and plain[2].strip() == "AssertionError: سبب"))
 
     def where(needle, root=None):
         out, err = io.StringIO(), io.StringIO()
