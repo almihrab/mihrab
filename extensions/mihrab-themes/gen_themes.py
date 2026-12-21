@@ -259,6 +259,10 @@ EDITOR_LAYERS_DARK = {
     "terminal.findMatchBackground": "#E3BE6866",
     "terminal.findMatchBorder": DARK["kw"],
     "terminal.findMatchHighlightBackground": "#E3BE6826",
+    # ‏[THM-01c-2] شريطا السطر (لونُ المنبع كان ‏#FFFFFF0B، لا يكاد يتميّز عن السطر الحاليّ): شريطُ السطر الذي يُنتقل إليه
+    # أردوازيّ، ونطاقُ البحث في التحديد كحليٌّ عميقٌ يُعتّم كرماديّ المنبع فلا يُنزل الكودَ فوقه. شروطُهما السبعة في حارس L0.
+    "editor.rangeHighlightBackground": "#687AB124",
+    "editor.findRangeHighlightBackground": "#0A0B1098",
 }
 EDITOR_LAYERS_LIGHT = {
     "editor.selectionBackground": "#0F7C6E40",
@@ -283,6 +287,10 @@ EDITOR_LAYERS_LIGHT = {
     "terminal.findMatchBackground": "#C79A3E8C",
     "terminal.findMatchBorder": LIGHT["kw"],
     "terminal.findMatchHighlightBackground": "#C79A3E59",
+    # ‏[THM-01c-2] شريطُ السطر زبديٌّ شاحبٌ من درجة المنبع (‏#FDFF0033 ليمونيٌّ غريبٌ عن اللوحة) بكثافةٍ أقلّ: يُفتّح الورقَ
+    # فلا يُنزل الكود، ويبقى التحديدُ تحته أظهرَ. ونطاقُ البحث أردوازيّ.
+    "editor.rangeHighlightBackground": "#FDFF0020",
+    "editor.findRangeHighlightBackground": "#98B2CD30",
 }
 WB_DARK.update(EDITOR_LAYERS_DARK)
 WB_LIGHT.update(EDITOR_LAYERS_LIGHT)

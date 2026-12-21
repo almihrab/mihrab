@@ -200,6 +200,146 @@
     "why": "[THM-01] ‏editor.findMatchForeground يلوّن بقيّةَ النتائج في المنبع لا الحاليّة."
   },
   {
+    "id": "thm01c2-band-anchor",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"editor.rangeHighlightBackground\": \"#687AB124\"",
+    "new": "\"editor.rangeHighlightBackground\": \"#7080B024\"",
+    "expect": ": الكودُ تحت أضعف تراكبٍ على 3bc54692 والشريطان بلون المنبع (1.69",
+    "why": "[THM-01c-2] شريطٌ يُنزل الكودَ تحت ‏BAND_WEAKEST_ANCHOR في الداكنة ولا ينقص عن المنبع أكثرَ من ‏BAND_DROP_MAX: يمسكه المرسى وحدَه، ولو أُعيد قياسُ البيانات معه (الشرط 6)."
+  },
+  {
+    "id": "thm01c2-band-border-hidden",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"editor.rangeHighlightBackground\": \"#687AB124\"",
+    "new": "\"editor.rangeHighlightBackground\": \"#FFFFFF60\"",
+    "expect": "إطارُ النتيجة الحاليّة لا يُرى فوق شريط السطر",
+    "why": "[THM-01c-2] شريطٌ أبيضُ كثيفٌ يذوب فيه إطارُ النتيجة الحاليّة (الشرط 1، ‏NON_TEXT)."
+  },
+  {
+    "id": "thm01c2-band-drop",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"editor.rangeHighlightBackground\": \"#687AB124\"",
+    "new": "\"editor.rangeHighlightBackground\": \"#687AB128\"",
+    "expect": "الكودُ ينقص عمّا كان عليه والشريطان بلون المنبع",
+    "why": "[THM-01c-2] شريطٌ أعتم يُنزل الكودَ فوقه عن لون المنبع أكثرَ من ‏BAND_DROP_MAX (الشرط 6)."
+  },
+  {
+    "id": "thm01c2-band-key-missing",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"editor.findRangeHighlightBackground\": \"#0A0B1098\"\n",
+    "new": "\"editor.findRangeHighlightBackgroundX\": \"#0A0B1098\"\n",
+    "expect": "مفاتيحُ غائبة: editor.findRangeHighlightBackground",
+    "why": "[THM-01c-2] مفتاحُ الشريط يسقط من السمة فيعود لونُ المنبع صامتًا: المفتاحان في ‏REQUIRED."
+  },
+  {
+    "id": "thm01c2-band-like-current",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"editor.rangeHighlightBackground\": \"#687AB124\"",
+    "new": "\"editor.rangeHighlightBackground\": \"#6B5420E0\"",
+    "expect": "يقارب لونَ النتيجة الحاليّة",
+    "why": "[THM-01c-2] شريطُ السطر بلون النتيجة الحاليّة: لا يُعرف سطرُها من النتيجة نفسها (الشرط 6، ‏BAND_DE_ACCENT على خانة النتيجة الحاليّة)."
+  },
+  {
+    "id": "thm01c2-band-like-line",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"editor.rangeHighlightBackground\": \"#687AB124\"",
+    "new": "\"editor.rangeHighlightBackground\": \"#8FB3C21F\"",
+    "expect": "لا يتميّز عن السطر الحاليّ",
+    "why": "[THM-01c-2] المرشّحُ الأوّل: شريطٌ يقارب السطرَ الحاليّ (الشرط 3، ‏BAND_DE_LINE)."
+  },
+  {
+    "id": "thm01c2-band-lost-on-scope",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"editor.rangeHighlightBackground\": \"#687AB124\"",
+    "new": "\"editor.rangeHighlightBackground\": \"#0A0B1098\"",
+    "expect": "فوق نطاق البحث لا يتميّز عنه",
+    "why": "[THM-01c-2] الشريطُ فوق النطاق لا يُرى (الشرط 4، ‏BAND_DE_SCOPE)."
+  },
+  {
+    "id": "thm01c2-band-other-hidden",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"editor.rangeHighlightBackground\": \"#687AB124\"",
+    "new": "\"editor.rangeHighlightBackground\": \"#687AB1C0\"",
+    "expect": "بقيّةُ النتائج لا تكاد تُرى فوق شريط السطر",
+    "why": "[THM-01c-2] شريطٌ كثيفٌ تضيع فوقه بقيّةُ نتائج البحث (الشرط 1، ‏BAND_OTHER_MIN)."
+  },
+  {
+    "id": "thm01c2-band-range-faint",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"editor.rangeHighlightBackground\": \"#687AB124\"",
+    "new": "\"editor.rangeHighlightBackground\": \"#687AB104\"",
+    "expect": "شريطُ السطر #687AB104 لا يتميّز عن المحرّر",
+    "why": "[THM-01c-2] شريطٌ لا يكاد يُرى على سطرٍ عاديّ (الشرط 2، ‏BAND_DE_EDITOR)."
+  },
+  {
+    "id": "thm01c2-band-scope-drop",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"editor.findRangeHighlightBackground\": \"#0A0B1098\"",
+    "new": "\"editor.findRangeHighlightBackground\": \"#404060A0\"",
+    "expect": "line+scope: الكودُ ينقص عمّا كان عليه",
+    "why": "[THM-01c-2] نطاقُ بحثٍ أفتح يُنزل الكودَ فوق تراكبٍ لا شريطَ سطرٍ فيه: قاعدةُ النزول تشمل نطاقَ البحث (الشرط 6)."
+  },
+  {
+    "id": "thm01c2-band-scope-faint",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"editor.findRangeHighlightBackground\": \"#0A0B1098\"",
+    "new": "\"editor.findRangeHighlightBackground\": \"#0A0B1030\"",
+    "expect": "نطاقُ البحث #0A0B1030 لا يتميّز عن المحرّر",
+    "why": "[THM-01c-2] نطاقُ بحثٍ يكاد يختفي عن المحرّر كما وجدته الصور (الشرط 7، ‏BAND_DE_EDITOR)."
+  },
+  {
+    "id": "thm01c2-band-scope-gold",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"editor.findRangeHighlightBackground\": \"#0A0B1098\"",
+    "new": "\"editor.findRangeHighlightBackground\": \"#E3BE6830\"",
+    "expect": "نطاقُ البحث #E3BE6830 يقارب لونَ بقيّة النتائج",
+    "why": "[THM-01c-2] نطاقُ بحثٍ ذهبيٌّ بلون بقيّة النتائج (الشرط 6، ‏BAND_DE_ACCENT على النطاق وعلى بقيّة النتائج)."
+  },
+  {
+    "id": "thm01c2-band-solid",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"editor.rangeHighlightBackground\": \"#687AB124\"",
+    "new": "\"editor.rangeHighlightBackground\": \"#687AB1FF\"",
+    "expect": "editor.rangeHighlightBackground = #687AB1FF مُصمَت",
+    "why": "[THM-01c-2] شريطٌ مُصمَتٌ يُخفي الكودَ تحته: المفتاحان في ‏TRANSLUCENT."
+  },
+  {
+    "id": "thm01c2-band-turquoise",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"editor.rangeHighlightBackground\": \"#687AB124\"",
+    "new": "\"editor.rangeHighlightBackground\": \"#45947140\"",
+    "expect": "يقارب لونَ التحديد فيختلط به",
+    "why": "[THM-01c-2] شريطٌ فيروزيٌّ بلون التحديد (الشرط 6، ‏BAND_DE_ACCENT)."
+  },
+  {
     "id": "thm01d-dark-strong-over-selection",
     "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
@@ -418,6 +558,66 @@
     "new": "\"terminal.findMatchBackground\": \"#1F2A2EE0\"",
     "expect": "نصُّ الطرفيّة فوق نتيجة البحث",
     "why": "[THM-01] نتيجةُ البحث في الطرفيّة داكنةٌ تحت نصٍّ داكن."
+  },
+  {
+    "id": "thm01c2-band-aa-cross",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"editor.rangeHighlightBackground\": \"#FDFF0020\"",
+    "new": "\"editor.rangeHighlightBackground\": \"#ECE5D2C0\"",
+    "expect": "الكودُ نزل تحت 4.5 وكان فوقه",
+    "why": "[THM-01c-2] تراكبٌ كان الكودُ فوقه ‏≥4.5 بلون المنبع ينزل تحتها (الشرط 6)."
+  },
+  {
+    "id": "thm01c2-band-anchor-light",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"editor.findRangeHighlightBackground\": \"#98B2CD30\"",
+    "new": "\"editor.findRangeHighlightBackground\": \"#98B2CD40\"",
+    "expect": ": الكودُ تحت أضعف تراكبٍ على 3bc54692 والشريطان بلون المنبع (2.43",
+    "why": "[THM-01c-2] نطاقُ بحثٍ أكثف في الفاتحة يُنزل الكودَ تحت مرساها وحدَه، بلا نزولٍ فوق ‏BAND_DROP_MAX (الشرط 6)."
+  },
+  {
+    "id": "thm01c2-band-hides-selection",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"editor.rangeHighlightBackground\": \"#FDFF0020\"",
+    "new": "\"editor.rangeHighlightBackground\": \"#FDFF00C0\"",
+    "expect": "editor.inactiveSelectionBackground يختفي تحت شريط السطر",
+    "why": "[THM-01c-2] شريطٌ كثيفٌ يُخفي التحديدَ غيرَ النشط تحته (الشرط 5، ‏BAND_SELECTION_KEEP، فرعُ غير النشط)."
+  },
+  {
+    "id": "thm01c2-band-hides-selection-active",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"editor.rangeHighlightBackground\": \"#FDFF0020\"",
+    "new": "\"editor.rangeHighlightBackground\": \"#FDFF00C1\"",
+    "expect": "editor.selectionBackground يختفي تحت شريط السطر",
+    "why": "[THM-01c-2] شريطٌ كثيفٌ يُخفي التحديدَ النشطَ تحته (الشرط 5، ‏BAND_SELECTION_KEEP، فرعُ النشط)."
+  },
+  {
+    "id": "thm01c2-band-like-scope",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"editor.rangeHighlightBackground\": \"#FDFF0020\"",
+    "new": "\"editor.rangeHighlightBackground\": \"#98B2CD30\"",
+    "expect": "لا يتميّز عن نطاق البحث",
+    "why": "[THM-01c-2] الشريطُ بلون نطاق البحث: لا يُعرف سطرُ النتيجة داخل النطاق (الشرط 4، ‏BAND_DE_SCOPE)."
+  },
+  {
+    "id": "thm01c2-band-lost-on-line",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"editor.rangeHighlightBackground\": \"#FDFF0020\"",
+    "new": "\"editor.rangeHighlightBackground\": \"#E0E0A030\"",
+    "expect": "فوق السطر الحاليّ لا يتميّز عنه",
+    "why": "[THM-01c-2] «اذهب إلى سطر» والمؤشّرُ عليه: الشريطُ فوق السطر الحاليّ لا يُرى (الشرط 3، ‏BAND_DE_LINE)."
   },
   {
     "id": "thm01d-light-occurrence-under-word",
@@ -694,7 +894,7 @@
     "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
     "file": "tests/static/editor_layer_stacks.json",
-    "old": "    {\n      \"id\": \"scope+range\",\n      \"what\": \"من الأسفل: نطاقُ البحث في التحديد، ثمّ شريطُ السطر\",\n      \"layers\": [[\"editor.findRangeHighlightBackground\"], [\"editor.rangeHighlightBackground\"]],\n      \"floor\": {\"dark\": 3.44, \"light\": 4.07},\n      \"measured\": {\"dark\": 3.54, \"light\": 4.17}\n    },\n",
+    "old": "    {\n      \"id\": \"scope+range\",\n      \"what\": \"من الأسفل: نطاقُ البحث في التحديد، ثمّ شريطُ السطر\",\n      \"layers\": [[\"editor.findRangeHighlightBackground\"], [\"editor.rangeHighlightBackground\"]],\n      \"floor\": {\"dark\": 4.35, \"light\": 4.23},\n      \"measured\": {\"dark\": 4.40, \"light\": 4.28}\n    },\n",
     "new": "",
     "expect": "تراكبٌ يرسمه المحرّرُ وليس في البيانات",
     "why": "[THM-01c] تراكبٌ فيه الشريطان يُنسى من البيانات: المولّدُ يطلبه، فلا يُقاس ما يُرسَم دون أن يُلاحَظ."
@@ -980,13 +1180,23 @@
     "why": "[THM-01c] الشريطان بترتيبٍ غيرِ ترتيب اسم الصنف: يُقاس تراكبٌ لا يُرسَم."
   },
   {
-    "id": "thm01c-band-upstream-ignored",
+    "id": "thm01c2-band-upstream-blind",
     "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
     "file": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
-    "old": "                    ground = lh if k == LINE else _over(c[k] if k in c else data[\"upstream\"][k][name], ground)",
-    "new": "                    ground = lh if k == LINE else (ground if k not in c else _over(c[k], ground))",
-    "expect": "المقيسُ الآن",
-    "why": "[THM-01c] الشريطُ الغائبُ من السمة لا يُرسَم في القياس: كان المقيسُ بلا الشريط وهو يُرسَم بلون المنبع."
+    "old": "            up = _stack_worst(st, upstream, ed, lh, code)[0]",
+    "new": "            up = _stack_worst(st, c, ed, lh, code)[0]",
+    "expect": "قاعدةُ النزول لا ترى لونَ المنبع",
+    "why": "[THM-01c-2] قاعدتا النزول والعبور تقارنان السمةَ بنفسها فتصمتان: شاهدُ لون المنبع."
+  },
+  {
+    "id": "thm01c2-band-upstream-overridden",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "old": "upstream = {**c, **{k: v[name] for k, v in data[\"upstream\"].items()}}",
+    "new": "upstream = {**{k: v[name] for k, v in data[\"upstream\"].items()}, **c}",
+    "expect": "قاعدةُ النزول لا ترى لونَ المنبع",
+    "why": "[THM-01c-2] ألوانُ السمة تغلب لونَي المنبع في الدمج فتصمت القاعدتان: شاهدُ لون المنبع."
   }
 ]
