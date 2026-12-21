@@ -1,5 +1,15 @@
 [
   {
+    "id": "journeys-xterm-font-not-installed",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": ".github/workflows/ux-journeys.yml",
+    "old": " xdg-user-dirs fonts-dejavu-core > /dev/null",
+    "new": " xdg-user-dirs > /dev/null",
+    "expect": "طرفيّاتُ الرحلات بخطٍّ",
+    "why": "[T237] الخطُّ لا يُثبَّت على العدّاء: يعود الخطُّ النقطيّ."
+  },
+  {
     "id": "journeys-installing-title",
     "guardFile": "tests/journeys/journal.test.mjs",
     "guard": "node --test tests/journeys/journal.test.mjs",
@@ -118,6 +128,56 @@
     "new": "on: true",
     "expect": "عناصرُ المثبّت",
     "why": "زرٌّ معطَّلٌ يُحسب عاملًا، فلا يُرى مثبّتٌ يسمح بالمتابعة قبل الموافقة. [UXJ-01]"
+  },
+  {
+    "id": "journeys-xterm-font-after-e",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/desktop.mjs",
+    "old": "return e < 0 ? [...args, ...XTERM_FONT] : [...args.slice(0, e), ...XTERM_FONT, ...args.slice(e)];",
+    "new": "return [...args, ...XTERM_FONT];",
+    "expect": "طرفيّاتُ الرحلات بخطٍّ",
+    "why": "[T237] الخطُّ بعد ‎-e‎ يصير وسائطَ للأمر لا لـxterm."
+  },
+  {
+    "id": "journeys-xterm-font-all",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/desktop.mjs",
+    "old": "  if (cmd !== \"xterm\") return args;\n",
+    "new": "",
+    "expect": "غيرُ xterm كما هو",
+    "why": "[T237] وسائطُ xterm تُعطى لكلّ أمر (‏open، محراب…)."
+  },
+  {
+    "id": "journeys-xterm-font-family",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/desktop.mjs",
+    "old": "export const XTERM_FONT = [\"-fa\", \"DejaVu Sans Mono\", \"-fs\", \"10\"];",
+    "new": "export const XTERM_FONT = [\"-fa\", \"Monospace\", \"-fs\", \"10\"];",
+    "expect": "طرفيّاتُ الرحلات بخطٍّ",
+    "why": "[T237] خطٌّ لا يُثبَّت ولا يُفحص."
+  },
+  {
+    "id": "journeys-xterm-font-first",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/desktop.mjs",
+    "old": "return e < 0 ? [...args, ...XTERM_FONT] : [...args.slice(0, e), ...XTERM_FONT, ...args.slice(e)];",
+    "new": "return [...XTERM_FONT, ...args];",
+    "expect": "طرفيّاتُ الرحلات بخطٍّ",
+    "why": "[T237] الخطُّ أوّلًا: ‏`pgrep -f \"^xterm -T …\"` لا يجد الطرفيّة فتنتظر الرحلةُ ما لا يُغلق."
+  },
+  {
+    "id": "journeys-xterm-font-unused",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/desktop.mjs",
+    "old": "spawn(cmd, xtermArgs(cmd, args),",
+    "new": "spawn(cmd, args,",
+    "expect": "لا يمرّ بـxtermArgs",
+    "why": "[T237] الخطُّ معرَّفٌ ولا يُستعمل: الصورُ مربّعاتٌ ثانية."
   },
   {
     "id": "journeys-blocked-runs",
@@ -308,6 +368,36 @@
     "new": "true",
     "expect": "سليمةُ الصياغة",
     "why": "حقلٌ لا يقبل الكتابةَ ينجح. [UXJ-01]"
+  },
+  {
+    "id": "journeys-xterm-font-unchecked",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/os/linux-session.sh",
+    "old": "fc-list ':lang=ar:spacing=mono' family | grep -x 'DejaVu Sans Mono' > /dev/null \\\n",
+    "new": "fc-list ':lang=ar:spacing=mono' family | grep '' > /dev/null \\\n",
+    "expect": "linux-session.sh لا يفحص الخطّ",
+    "why": "[T237] عدّاءٌ بلا الخطّ يُصوِّر مربّعاتٍ بلا خطأ."
+  },
+  {
+    "id": "journeys-xterm-call-without-e",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/r01-install.mjs",
+    "old": "desktop.start(\"xterm\", [\"-geometry\", \"130x20+0+0\", \"-e\", \"bash\",",
+    "new": "desktop.start(\"xterm\", [\"-geometry\", \"130x20+0+0\", \"bash\",",
+    "expect": "أو عنوانُها بعده",
+    "why": "[T237] بلا ‎-e‎ يُلحَق الخطُّ آخرَ الأمر فيصير وسيطًا لـbash لا لـxterm."
+  },
+  {
+    "id": "journeys-xterm-title-after-e",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/r01-install.mjs",
+    "old": "desktop.start(\"xterm\", [\"-T\", TERM, \"-geometry\", geometry, \"-e\", \"bash\", \"-c\", bash]);",
+    "new": "desktop.start(\"xterm\", [\"-geometry\", geometry, \"-e\", \"bash\", \"-c\", bash, \"-T\", TERM]);",
+    "expect": "أو عنوانُها بعده",
+    "why": "[T237] عنوانٌ بعد ‎-e‎ لا يبلغ xterm، فلا يجد pgrep الطرفيّة."
   },
   {
     "id": "journeys-answer-greedy",
