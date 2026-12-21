@@ -144,6 +144,13 @@ jobs:
       - name: فحصُ الحاجز في أرشيف لينكس
         run: python tests/static/test_tar_sandbox_check.py
 
+      # ‏[T196] مُصاباتُ ‎"platform": "linux"‎ (صلاحيّاتُ أعضاء الأرشيف، بتُّ setuid، ‏dash) لا تُزرع على ويندوز:
+      # تُقاس هنا وحدَها، على dash وGNU tar وبمستخدمٍ غيرِ root كما العدّاء. والبقيّةُ يقيسها التشغيلُ المحلّيّ.
+      - name: مُصاباتُ لينكس
+        env:
+          PYTHONUTF8: "1"
+        run: node tests/meta/mutation.mjs --platform-only
+
       # ‏[UPD-06] أداةُ تبديل الملفّات في التحديث: نسخةُ VSCodium المثبَّتةُ لـx64 وarm64، ببصمتها، قبل مهمّة gulp.
       - name: ‏inno_updater لمعماريّتَي ويندوز
         run: python tests/static/test_inno_updater.py

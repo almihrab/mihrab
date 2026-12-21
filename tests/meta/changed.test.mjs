@@ -2,11 +2,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { coveredGuards, elsewhere } from "./mutants_spec.mjs";
+import { coveredGuards, elsewhere, onlyHere } from "./mutants_spec.mjs";
 import { FIELDS, byGuardFilter, changedPaths, guardScript, jsImports, mustStop, parseNameStatusZ, planChanged, selectChanged, specAt } from "./changed.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -48,6 +48,12 @@ test("مُصابُ منصّةٍ يُتخطّى في غيرها وحدَها [T19
   assert.equal(elsewhere({ platform: "linux" }, "win32"), true, "لينكسيٌّ على ويندوز يُزرع");
   assert.equal(elsewhere({ platform: "linux" }, "linux"), false, "لينكسيٌّ على لينكس يُتخطّى");
   assert.equal(elsewhere({}, "win32"), false, "مُصابٌ بلا منصّة يُتخطّى");
+});
+
+test("‏--platform-only يختار مُصابَ هذه المنصّة بالاسم وحدَه [T196]", () => {
+  assert.equal(onlyHere({ platform: "linux" }, "linux"), true, "لينكسيٌّ على لينكس لا يُختار");
+  assert.equal(onlyHere({ platform: "linux" }, "win32"), false, "لينكسيٌّ على ويندوز يُختار");
+  assert.equal(onlyHere({}, "linux"), false, "مُصابٌ بلا منصّة يُختار: يعيد ما قيس على ويندوز");
 });
 
 test("مُصابُ منصّةٍ لا يُغطّي حارسَه، في الملفّ وفي مجلّد الامتداد [T196]", () => {
@@ -280,9 +286,41 @@ test("الأعلام: ‏--allow-full-guard بلا --changed، و--changed مع 
     [["--changed", "origin/main", "--only", "x"], "--changed مع --only"],
     [["--changed", "--allow-full-guard"], "--changed بلا قيمة"],
     [["--changed", "a", "--allow-full-guard", "--allow-full-guard"], "--allow-full-guard مكرَّر"],
+    [["--platform-only", "--only", "x"], "--platform-only مع --only"],
+    [["--platform-only", "--platform-only"], "--platform-only مكرَّر"],
   ]) {
     const r = run(...args);
     assert.equal(r.status, 2, `${args.join(" ")}: خرج ${r.status}`);
     assert.ok(r.stderr.includes(want), `${args.join(" ")}: ${r.stderr}`);
   }
+});
+
+test("‏--platform-only --dry-run يختار مُصاباتِ منصّة العدّاء وحدَها، بلا زرع [T196]", () => {
+  // ‏test_linux_tar فيه مُصاباتٌ لينكسيّةٌ وغيرُها: على لينكس تُختار اللينكسيّةُ كلُّها وحدَها، وعلى غيرها لا شيء (خرج 2).
+  const file = join(HERE, "mutants", "tests", "static", "test_linux_tar.py.json");
+  const all = JSON.parse(readFileSync(file, "utf8"));
+  const want = all.filter(m => m.platform === process.platform).map(m => m.id).sort();
+  assert.ok(all.some(m => m.platform === "linux") && all.some(m => m.platform === undefined), "السجلُّ مزيجٌ كما يُفترض");
+  const r = spawnSync(process.execPath, [join(HERE, "mutation.mjs"), "--platform-only", "--guard", "test_linux_tar", "--dry-run"],
+    { encoding: "utf8", timeout: 120_000 });
+  const got = [...r.stdout.matchAll(/^  · (\S+)$/gm)].map(x => x[1]).sort();
+  if (want.length) {
+    assert.equal(r.status, 0, r.stdout.slice(-300));
+    assert.deepEqual(got, want);
+  } else {
+    assert.equal(r.status, 2, r.stdout.slice(-300));
+    assert.deepEqual(got, []);
+  }
+  // وبلا ‎--platform-only‎ يُختار السجلُّ كلُّه: المرشِّحُ هو ما أنقصه.
+  const r2 = spawnSync(process.execPath, [join(HERE, "mutation.mjs"), "--guard", "test_linux_tar", "--dry-run"],
+    { encoding: "utf8", timeout: 120_000 });
+  assert.equal([...r2.stdout.matchAll(/^  · (\S+)$/gm)].length, all.length, r2.stdout.slice(-300));
+});
+
+test("‏--platform-only لا يطابق شيئًا ⇒ خرج 2 يسمّي المنصّة، لا أخضرُ لم يقِس شيئًا [T196]", () => {
+  // ‏`--guard __none__` و`--dry-run`: لا يُزرَع شيءٌ على أيّ منصّة، ولا يُؤخذ القفلُ (‏يُشغَّل تحت المشغِّل حارسًا).
+  const r = spawnSync(process.execPath, [join(HERE, "mutation.mjs"), "--platform-only", "--guard", "__none__", "--dry-run"],
+    { encoding: "utf8", timeout: 120_000 });
+  assert.equal(r.status, 2, `خرج ${r.status}: ${r.stdout.slice(-300)}`);
+  assert.ok(r.stdout.includes(`--platform-only على ${process.platform}`), r.stdout.slice(-300));
 });

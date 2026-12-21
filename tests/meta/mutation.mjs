@@ -36,8 +36,11 @@
 //   node tests/meta/mutation.mjs --guard check_site --dump-failures <مجلّد>
 //   node tests/meta/mutation.mjs --changed origin/main   # ما يمسّه التغييرُ منذ نقطة التفرّع — تغذيةٌ لا إثبات [TST-07]
 //   node tests/meta/mutation.mjs --guard check_site --baseline-each   # أساسٌ قبل كلّ مُصاب (تشخيصُ أثرٍ متسرّب) [TST-08]
+//   node tests/meta/mutation.mjs --platform-only   # مُصاباتُ منصّة العدّاء بالاسم وحدَها (‏"platform") — خطوةُ CI على لينكس [T196]
+//   node tests/meta/mutation.mjs --guard check_site --dry-run   # معرّفاتُ المختار بلا زرعٍ ولا قفل (آمنٌ داخل تشغيلٍ آخر) [T196]
 // خرج 0 = كلُّ حارسٍ يستطيع أن يحمرّ · 1 = حارسٌ لا يفشل، أو تغطيةٌ ناقصة · 2 = خطأٌ تشغيليّ، أو مرشِّحٌ
-// لا يطابق شيئًا، أو `--changed` توقّف قبل كلِّ مُصابات حارسٍ تغيّر (يحتاج `--allow-full-guard`).
+// لا يطابق شيئًا (ومنه ‎--platform-only‎ بلا مُصابٍ لهذه المنصّة)، أو `--changed` توقّف قبل كلِّ مُصابات حارسٍ
+// تغيّر (يحتاج `--allow-full-guard`).
 
 import { spawnSync } from "node:child_process";
 import { readTreeRun } from "./tree_run.mjs";
@@ -47,7 +50,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, posix, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { dumpText, failureText, makeNorm, parseTimeout, tail } from "./dump_norm.mjs";
-import { DIR as SPEC_DIR, LEGACY, META, coveredGuards, elsewhere, loadSpec } from "./mutants_spec.mjs";
+import { DIR as SPEC_DIR, LEGACY, META, coveredGuards, elsewhere, loadSpec, onlyHere } from "./mutants_spec.mjs";
 import { byGuardFilter, changedPaths, jsImports, planChanged, specAt } from "./changed.mjs";
 import { classify, entryHash, fingerprintOf, groupByGuard, runBlocks } from "./baseline_plan.mjs";
 
@@ -62,9 +65,9 @@ const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d
 const moduleHint = m => {
   if (/\s--module[\s=]/.test(m.guard)) console.log(`       الحارسُ يشغّل وحدةً واحدة (${m.guard}) — قد يقتله فحصٌ في وحدةٍ أخرى أو في نقطة الدخول. لتجده انقله مؤقّتًا إلى L0 كلِّه (‏guardFile ‏tests/static/lint_patchers.py والحارسُ بلا --module، ثمّ python tests/meta/mutants_spec.py --fix) وشغّله بـ--only ${m.id} --dump-failures <مجلّد فارغ>: في السطر تحت ❌ موضعُ قاتله`);
 };
-const usage = msg => { console.error(`❌ ${msg}\n   node tests/meta/mutation.mjs [--only <id>] [--guard <جزء من الأمر>] [--dump-failures <مجلّد فارغ>] [--timeout <ثوانٍ>] [--changed <أساس> [--allow-full-guard]] [--baseline-each]`); process.exit(2); };
+const usage = msg => { console.error(`❌ ${msg}\n   node tests/meta/mutation.mjs [--only <id>] [--guard <جزء من الأمر>] [--dump-failures <مجلّد فارغ>] [--timeout <ثوانٍ>] [--changed <أساس> [--allow-full-guard]] [--baseline-each] [--platform-only] [--dry-run]`); process.exit(2); };
 const FLAGS = ["--only", "--guard", "--dump-failures", "--timeout", "--changed"];
-const BOOL_FLAGS = ["--allow-full-guard", "--baseline-each"];
+const BOOL_FLAGS = ["--allow-full-guard", "--baseline-each", "--platform-only", "--dry-run"];
 const opt = {};
 {
   const argv = process.argv.slice(2);
@@ -94,6 +97,13 @@ if (ALLOW_FULL && !CHANGED) usage("--allow-full-guard بلا --changed");
 // مرّةً لكلّ حارسٍ ويُعاد عند الشذوذ أو تغيّر الشجرة (القاعدةُ في رأس `baseline_plan.mjs`) [TST-08].
 const BASELINE_EACH = !!opt["--baseline-each"];
 if (CHANGED && ONLY) usage("--changed مع --only: مُصابٌ مسمًّى لا يُختار من التغيير — اختر أحدهما");
+// ‏`--platform-only` [T196]: مُصاباتُ هذه المنصّة وحدَها (‏`"platform"` يساوي `process.platform`) — خطوةُ CI على لينكس
+// تقيس ما لا يُقاس على ويندوز بلا أن تعيد البقيّة. ولا يقول «كلُّ حارسٍ مُغطًّى»: قاس جزءًا، ويقول أيَّه.
+const PLATFORM_ONLY = !!opt["--platform-only"];
+if (PLATFORM_ONLY && ONLY) usage("--platform-only مع --only: مُصابٌ مسمًّى لا يُختار بمنصّته — اختر أحدهما");
+// ‏`--dry-run`: يطبع معرّفاتِ المختار سطرًا سطرًا ويخرج قبل أن يزرع شيئًا — لترى ما ستقيسه المرشِّحات، ويقيس به
+// ‏changed.test.mjs الاختيارَ بلا زرع.
+const DRY_RUN = !!opt["--dry-run"];
 // ‏`--timeout <ثوانٍ>`: مهلةُ كلِّ تشغيلٍ للحارس — لماذا ولماذا عددٌ صحيحٌ موجبٌ وحده: ‏`parseTimeout` في `dump_norm.mjs`.
 const TIMEOUT = parseTimeout(opt["--timeout"]);
 if (TIMEOUT.error) usage(TIMEOUT.error);
@@ -154,14 +164,20 @@ const takeLock = () => {
   }
   held("؟");
 };
-takeLock();
+// ‏`--dry-run` لا يزرع ولا يكتب: فلا قفلَ ولا استعادةَ من السجلّ. ويُشغَّل داخلَ تشغيلٍ آخر (‏changed.test.mjs حارسًا
+// تحت هذا المشغِّل): لو أخذ القفلَ لوقف، ولو قرأ السجلَّ لـ«استعاد» مُصابَ التشغيل الأب وهو يقيسه.
+if (!DRY_RUN) takeLock();
 process.on("exit", () => {
   try { if (readFileSync(LOCK, "utf8").trim() === String(process.pid)) rmSync(LOCK); } catch {}
 });
 // سجلٌّ باقٍ = تشغيلٌ سابقٌ قُتل. والقفلُ في يدنا، فلا أحدَ يزرع الآن. **ولا يُكتب فوق
 // الملفّ عميانًا**: بين القتل وهذا التشغيل قد يكون المالكُ حرّره (أو أعاده بـgit) — فيُستعاد
 // فقط إن كان ما على القرص **هو المُصابَ نفسَه** بالبايت، وإلّا يُرفَض التشغيلُ ويُسمّى الملفّ.
-if (existsSync(JOURNAL)) {
+if (DRY_RUN && existsSync(JOURNAL)) {
+  // لا يُستعاد ولا يُحذف (قد يكون لتشغيلٍ حيٍّ يقيس الآن)، لكن يُقال: الشجرةُ قد تحمل مُصابًا، فالاختيارُ منها.
+  console.log(`  ⚠️  سجلُّ استعادةٍ باقٍ (${JOURNAL}): تشغيلٌ يعمل أو قُتل — ما يُختار هنا قد يُقرأ من شجرةٍ فيها مُصاب`);
+}
+if (!DRY_RUN && existsSync(JOURNAL)) {
   let j = null;
   try { j = JSON.parse(readFileSync(JOURNAL, "utf8")); } catch {}
   if (!j || typeof j.file !== "string" || typeof j.data !== "string") {
@@ -442,18 +458,25 @@ if (CHANGED) {
   changedSel = new Set(picked.map(p => p.m.id));
 }
 
-const selected = byGuard.filter(m => (!ONLY || m.id === ONLY) && (!changedSel || changedSel.has(m.id)));
+const selected = byGuard.filter(m => (!ONLY || m.id === ONLY) && (!changedSel || changedSel.has(m.id))
+  && (!PLATFORM_ONLY || onlyHere(m, process.platform)));
 selectedIds = selected.map(m => m.id);
 if (CHANGED && !selected.length) {
   // لا مُصابَ يمسّه التغيير: ليس خطأً، ولا أخضرَ أيضًا — لم يُقَس شيء.
-  console.log(`\n╚══ ⏭️  لا مُصابَ يمسّه التغيير${GUARD ? " مع --guard " + GUARD : ""} — لم يُقَس شيء${rc ? "، وتغطيةٌ ناقصةٌ أعلاه" : ""} ══╝`);
+  console.log(`\n╚══ ⏭️  لا مُصابَ يمسّه التغيير${GUARD ? " مع --guard " + GUARD : ""}${PLATFORM_ONLY ? " و--platform-only على " + process.platform : ""} — لم يُقَس شيء${rc ? "، وتغطيةٌ ناقصةٌ أعلاه" : ""} ══╝`);
   process.exit(rc);
 }
-if ((ONLY || GUARD) && !selected.length) {
+if ((ONLY || GUARD || PLATFORM_ONLY) && !selected.length) {
   // مرشِّحٌ لا يطابق شيئًا كان يطبع اللافتةَ الخضراء ويخرج بـ0 — أخضرُ لم يقِس شيئًا.
-  const f = [ONLY && "--only " + ONLY, GUARD && "--guard " + GUARD].filter(Boolean).join(" و");
+  const f = [ONLY && "--only " + ONLY, GUARD && "--guard " + GUARD,
+    PLATFORM_ONLY && "--platform-only على " + process.platform].filter(Boolean).join(" و");
   console.log(`\n  ❌ لا مُصابَ يطابق المرشِّح (${f})`);
   process.exit(2);
+}
+if (DRY_RUN) {
+  for (const id of selectedIds) console.log(`  · ${id}`);
+  console.log(`\n╚══ ⏭️  ‏--dry-run: ${selected.length} مُصابًا مختارًا — لم يُزرَع شيءٌ ولم يُقَس${rc ? "، وتغطيةٌ ناقصةٌ أعلاه" : ""} ══╝`);
+  process.exit(rc);
 }
 // المساراتُ تُطبَّع ليُقارَن ما يُكتب بين مجلّدَي عملٍ مختلفين (انظر `dump_norm.mjs`).
 const norm = makeNorm(ROOT, tmpdir());
@@ -624,6 +647,13 @@ if (CHANGED) {
   const ran = selected.length - unplanted;
   console.log(rc === 0
     ? `\n╚══ ✅ ${ran} مُصابًا يمسّه التغييرُ شوهد يحمرّ — ولم يُقَس ${left}${unplanted ? ` (${[needs.length && `${needs.length} لغياب المنبع`, otherOs.length && `${otherOs.length} لمنصّةٍ أخرى`].filter(Boolean).join(" و")} لم يُزرَع)` : ""}: تغذيةٌ لا إثبات ══╝`
+    : "\n╚══ ❌ حارسٌ لا يفشل، أو تغطيةٌ ناقصة ══╝");
+  process.exit(rc);
+}
+if (PLATFORM_ONLY) {
+  const left = spec.mutants.length - selected.length;
+  console.log(rc === 0
+    ? `\n╚══ ✅ ${selected.length - unplanted} مُصابًا لـ${process.platform} شوهد يحمرّ${unplanted ? `، و${unplanted} لم يُزرَع (مُعلَن)` : ""} — ولم يُقَس هنا ${left}: يقيسها التشغيلُ بلا --platform-only ══╝`
     : "\n╚══ ❌ حارسٌ لا يفشل، أو تغطيةٌ ناقصة ══╝");
   process.exit(rc);
 }

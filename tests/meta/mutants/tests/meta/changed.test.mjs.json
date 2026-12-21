@@ -440,6 +440,56 @@
     "why": "[T196] كلُّ مُصابٍ بلا منصّةٍ يُتخطّى، فلا يُزرع شيء."
   },
   {
+    "id": "t196-onlyhere-everywhere",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/mutants_spec.mjs",
+    "old": "export const onlyHere = (m, platform) => m.platform !== undefined && m.platform === platform;",
+    "new": "export const onlyHere = (m, platform) => m.platform === undefined || m.platform === platform;",
+    "expect": "يختار مُصابَ هذه المنصّة بالاسم وحدَه",
+    "why": "[T196] مُصابُ كلِّ المنصّات يُختار مع مُصاب المنصّة: يُعاد ما قيس على ويندوز."
+  },
+  {
+    "id": "t196-dry-run-locks",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/mutation.mjs",
+    "old": "if (!DRY_RUN) takeLock();",
+    "new": "takeLock();",
+    "expect": "--dry-run",
+    "why": "[T196] ‏--dry-run يأخذ القفل: لا يُشغَّل داخل تشغيلٍ آخر، فلا يُقاس الاختيارُ بلا زرع."
+  },
+  {
+    "id": "t196-nomatch-no-platform",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/mutation.mjs",
+    "old": "PLATFORM_ONLY && \"--platform-only على \" + process.platform]",
+    "new": "PLATFORM_ONLY && \"--platform-only\"]",
+    "expect": "لا يطابق شيئًا ⇒ خرج 2 يسمّي المنصّة",
+    "why": "[T196] رسالةُ «لا مُصابَ يطابق» لا تقول على أيّ منصّةٍ رُشِّح، فلا يُعرف لماذا لم يُختر شيء."
+  },
+  {
+    "id": "t196-platform-filter-off",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/mutation.mjs",
+    "old": "\n  && (!PLATFORM_ONLY || onlyHere(m, process.platform)));",
+    "new": ");",
+    "expect": "يختار مُصاباتِ منصّة العدّاء وحدَها",
+    "why": "[T196] ‏--platform-only لا يرشّح: خطوةُ لينكس في CI تعيد السجلَّ كلَّه (ساعات)."
+  },
+  {
+    "id": "t196-platform-only-with-only",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/mutation.mjs",
+    "old": "if (PLATFORM_ONLY && ONLY) usage(",
+    "new": "if (false) usage(",
+    "expect": "الأعلام",
+    "why": "[T196] ‏--platform-only مع --only يُقبل فيُقاس المسمّى أو لا يُقاس بحسب منصّته بصمت."
+  },
+  {
     "id": "tst07-allow-full-alone",
     "guardFile": "tests/meta/changed.test.mjs",
     "guard": "node --test tests/meta/changed.test.mjs",
