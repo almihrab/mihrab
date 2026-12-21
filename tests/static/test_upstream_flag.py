@@ -24,7 +24,7 @@ lp = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(lp)
 # ‏ومسحُ ملفّات السياسة في مساعده lint_checks/_policy.py [TST-04]: تحميلُ نقطة الدخول أضاف مجلّدَها إلى المسار.
 from lint_checks import _policy as P  # noqa: E402
-from lint_checks._framework import _urls_mod  # noqa: E402
+from lint_checks._framework import _upstream, _urls_mod  # noqa: E402
 # مستودعُنا من urls.json [URL-01]، يُقرأ قبل أن تُبدِّل `run` جذرَ lint إلى مجلّدٍ مؤقّت.
 REPO_PATH = _urls_mod().load()["repo"].split("//", 1)[1]
 
@@ -39,7 +39,7 @@ def run(present, require):
         # فلا يبقى الجذرُ المؤقّت المحذوف مرجعًا لما بعد الحالة [TST-04].
         with lp.patched(ROOT=root, REQUIRE_UPSTREAM=require):
             try:
-                got = lp._upstream("patches", "شيءٌ يُقاس")
+                got = _upstream("patches", "شيءٌ يُقاس")
                 err = None
             except AssertionError as e:
                 got, err = None, str(e)

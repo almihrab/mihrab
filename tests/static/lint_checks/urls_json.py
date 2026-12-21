@@ -276,10 +276,9 @@ _UPSTREAM_PLACEHOLDERS = {
 }
 
 
-# ‏ونقطةُ الدخول ما دام فحصُ صفحة الويب [WEB-13] فيها يكتب ‎@@webview|bare@@‎؛ تخرج حين يخرج إلى web/index_html.py [TST-04].
 _URL_TOKEN_DESCRIBERS = ("urls.json", "build/lib/urls.py", "tests/static/test_urls.py",
-                         "tests/static/lint_patchers.py",
                          "tests/static/lint_checks/urls_json.py",
+                         "tests/static/lint_checks/web/index_html.py",
                          "tests/static/lint_checks/build/patch_policy_links.py",
                          "tests/static/lint_checks/extensions/mihrab_welcome/extension_js.py")   # وسجلُّ المُصابات كلُّه: ‏`_in_mutants`
 
