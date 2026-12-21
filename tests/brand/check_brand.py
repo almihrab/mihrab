@@ -197,6 +197,41 @@ with tempfile.TemporaryDirectory() as _d:
     check("المسح: يمسك سقوطَ التطبيع عن سطحٍ خامدٍ (nls.ar) — وكان يمرّ أخضرَ",
           any("package.nls.ar.json" in f_ for f_ in _f2), str(_f2))
 
+# 10) المصطلح: «chat» كلمةٌ واحدةٌ «المحادثة» [BR-15 · T52 · D4]. جدولُ صيغٍ صريح، وما لم يُكتب يُرى ولا يُخمَّن.
+print("── المصطلح: «الدردشة» ⇐ «المحادثة» ──")
+same("الصيغة المعرَّفة", "افتح الدردشة", "افتح المحادثة")
+same("النكرة", "دردشة جديدة", "محادثة جديدة")
+same("بسوابقها: اللام والواو والباء معًا",
+     "للدردشة والدردشة بالدردشة وللدردشة لدردشة", "للمحادثة والمحادثة بالمحادثة وللمحادثة لمحادثة")
+same("الجمع", "الدردشات ودردشات", "المحادثات ومحادثات")
+same("مع اسم المنبع في الجملة نفسِها", "الدردشة في VSCodium", f"المحادثة في {NAME}")
+same("الحركةُ بعد الكلمة تبقى", "الدردشةُ", "المحادثةُ")
+same("قبلها علامةُ ترقيم وبعدها", "«الدردشة»، (دردشة)", "«المحادثة»، (محادثة)")
+check("صيغةٌ لم يكتبها الجدول لا تُخمَّن وتُرى", B.rebrand("دردشتك")[0] == "دردشتك"
+      and B.term_residue("دردشتك") == ["دردشتك"], str(B.term_residue("دردشتك")))
+check("حركةٌ وسط الكلمة لا تُخفيها عن الجرد", B.term_residue("الدَّردشة") == ["الدَّردشة"],
+      str(B.term_residue("الدَّردشة")))
+check("ولا جردَ على نصٍّ موحَّد", B.term_residue(B.rebrand("للدردشة السطريّة")[0]) == [])
+check("المصطلحُ يُعدّ في الاستبدالات", B.rebrand("الدردشة والدردشة")[1] == 2, str(B.rebrand("الدردشة والدردشة")))
+with tempfile.TemporaryDirectory() as _d:
+    _w2 = lambda rel, obj: (os.makedirs(os.path.dirname(os.path.join(_d, rel)), exist_ok=True),
+                            json.dump(obj, open(os.path.join(_d, rel), "w", encoding="utf-8"), ensure_ascii=False))
+    _w2("out/nls.messages.json", ["افتح المحادثة", "افتح الدردشة"])          # التوحيدُ سقط عن النواة
+    _w2("ext/a/package.nls.json", {"x": "دردشتك"})                          # صيغةٌ لم يكتبها الجدول
+    _w2("ext/a/package.nls.ar.json", {"x": "المحادثة"})
+    _w2("lp/translations/main.i18n.json", {"contents": {"m": {"الدردشة": "المحادثة"}}})  # في المفتاح: لا يُصيَّر
+    _f3, _ = B.scan_shipped(_d)
+    check("المسح: يمسك «الدردشة» حيث سقط التوحيد، وصيغةً لم يكتبها الجدول، لا المفتاح",
+          len(_f3) == 2 and any("nls.messages" in f_ for f_ in _f3) and any("package.nls.json" in f_ for f_ in _f3), str(_f3))
+    # وترجمةُ النواة في الحزمة قبل الخبز نصٌّ منبعيٌّ لم يُطبَّع بعد: البوّابةُ المبكّرة (‏include_core=False) تؤجّلها
+    # مع nls.messages وتعدّها، والأخيرةُ بعد الخبز تحاسبها. كان هذا يُسقط كلَّ بناءٍ في (ط-0أ) [T52 · #289].
+    _w2("lp/translations/main.i18n.json", {"contents": {"m": {"k": "افتح الدردشة"}}})
+    _f5, _s5 = B.scan_shipped(_d, include_core=False)
+    check("المسح المبكّر: يؤجّل ترجمةَ النواة في الحزمة (main.i18n.json) ويعدّها، لا يحاسبها قبل الخبز",
+          not any("main.i18n.json" in f_ for f_ in _f5) and _s5.get("_deferred_core") == 2, f"{_f5} {_s5}")
+    _f6, _ = B.scan_shipped(_d)
+    check("المسح بعد الخبز: يحاسب main.i18n.json", any("main.i18n.json" in f_ for f_ in _f6), str(_f6))
+
 # ── (ب) حالُ ملفّات الترجمة المصدريّة ──────────────────────────────────────────
 print("── الهويّة: جردُ ملفّات الترجمة المصدريّة ──")
 
@@ -224,6 +259,65 @@ for rel in ("build/mihrab_ext_nls_ar.json", "build/mihrab_ar_supplement.json"):
         # قناةٌ) وقد يكون تسميةً منسوبةً إلى صانعها — والجملةُ الواحدةُ لا تصدق عليهما.
         print(f"   ℹ️ {rel}: {total} إشارةً إلى المنبع مصانةً بقرار "
               f"({', '.join(f'{k}×{v}' for k, v in sorted(kept.items()))}).")
+
+# والمصطلح: حزمةُ اللغة المنبعيّة بعد التطبيع بلا «الدردشة» (صيغةٌ جديدةٌ في المنبع تُرى هنا قبل أيّ بناء)،
+# ومصادرُنا بلا «الدردشة» ولو قبل التطبيع: مصدرٌ نملكه يُكتب بالمصطلح لا يُصلَح عند الكتابة [T52].
+_LP = os.path.join(ROOT, "extensions", "language-pack-ar", "translations", "main.i18n.json")
+with open(_LP, encoding="utf-8") as f:
+    _lp = json.load(f)
+_seen, _left = 0, {}
+for _v in B._values(_lp):
+    if "دردش" in _v:
+        _seen += 1
+    for _w in B.term_residue(B.rebrand(_v)[0]):
+        _left[_w] = _left.get(_w, 0) + 1
+check("حزمةُ اللغة: كلُّ «دردشة» فيها تصير «المحادثة» بالتطبيع (لا صيغةَ خارج CHAT_FORMS)", not _left,
+      f"باقية: {_left} — أضِفها إلى CHAT_FORMS في build/mihrab_brand.py")
+check("حزمةُ اللغة: الجردُ يرى الكلمة فعلًا (شاهد)", _seen > 0, "لا «دردشة» في main.i18n.json — تغيّر المسار أو الحزمة؟")
+print(f"   ↳ main.i18n.json: {_seen} نصًّا فيه «الدردشة» يوحَّد كلُّه")
+# وما تراه البوّابتان على الحزمة الحقيقيّة في موضعها المشحون [T52 · #289]: المبكّرةُ (قبل الخبز) ترى نصَّها الخام
+# فتؤجّله ولا تحاسبه، والأخيرةُ تحاسبه — خامًا يحمرّ، وبعد التطبيع نظيف. هذا هو الترتيبُ الذي أسقط البناء.
+with tempfile.TemporaryDirectory() as _d:
+    _pk = os.path.join(_d, "extensions", "language-pack-ar", "translations", "main.i18n.json")
+    os.makedirs(os.path.dirname(_pk))
+    with open(_pk, "w", encoding="utf-8") as f:
+        json.dump(_lp, f, ensure_ascii=False)
+    _e, _es = B.scan_shipped(_d, include_core=False)
+    check("الحزمةُ الحقيقيّة خامًا: البوّابةُ المبكّرة تؤجّلها ولا تحاسبها", not _e and _es.get("_deferred_core", 0) >= 1,
+          f"{len(_e)} تسرّبًا، {_es}")
+    _l, _ = B.scan_shipped(_d)
+    check("الحزمةُ الحقيقيّة خامًا: البوّابةُ الأخيرة تحاسبها (فالتأجيلُ لازم)", len(_l) > 0, str(len(_l)))
+    with open(_pk, "w", encoding="utf-8") as f:
+        json.dump(B.rebrand_tree(_lp)[0], f, ensure_ascii=False)
+    _l2, _ = B.scan_shipped(_d)
+    check("الحزمةُ الحقيقيّة بعد التطبيع: البوّابةُ الأخيرة نظيفة", not _l2, str(_l2[:3]))
+# مصادرُنا: كلُّ ملفٍّ متتبَّعٍ لا قائمةٌ يدويّة — نقلُ ملفٍّ أو مصدرٌ عربيٌّ جديد (صفحةٌ، مرقِّعٌ يحقن نصًّا،
+# رسالةُ مثبِّت) لا يُسقط الفحصَ صامتًا. المستثنى: حزمةُ اللغة (فحصُها أعلاه بعد التطبيع)، والاختبارات
+# (تكتب الكلمة عمدًا حالاتٍ)، وجدولُ الصيغ نفسُه.
+import subprocess  # noqa: E402
+_TERM_SKIP = ("extensions/language-pack-ar/", "tests/", "build/mihrab_brand.py")
+_ls = subprocess.run(["git", "-C", ROOT, "ls-files", "-z"], capture_output=True)
+check("مصادرُنا: git ls-files يعمل", _ls.returncode == 0, _ls.stderr.decode("utf-8", "replace")[:200])
+_tracked = [r for r in _ls.stdout.decode("utf-8").split("\0") if r and not r.startswith(_TERM_SKIP)]
+_hits, _read, _readset = {}, 0, set()
+for rel in _tracked:
+    try:
+        with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
+            _txt = f.read()
+    except (UnicodeDecodeError, FileNotFoundError, IsADirectoryError):
+        continue
+    _read += 1
+    _readset.add(rel)
+    _raw = B.term_residue(_txt)
+    if _raw:
+        _hits[rel] = _raw[:3]
+check("مصادرُنا: «المحادثة» لا «الدردشة» في كلِّ ملفٍّ متتبَّعٍ نملكه", not _hits,
+      "; ".join(f"{k}: {v}" for k, v in sorted(_hits.items())[:5]))
+_must = ("build/mihrab_ext_nls_ar.json", "build/mihrab_ar_supplement.json",
+         "patches/core/mihrabSettingsLexicon.ts", "site/content/policies.md")
+check("مصادرُنا: المسحُ قرأ مصادرَ المصطلح فعلًا (شاهد)", all(m in _readset for m in _must),
+      str([m for m in _must if m not in _readset]) + " — غابت أو لم تُقرأ (ليست UTF-8؟)")
+print(f"   ↳ مصادرُنا: {_read} ملفًّا نصّيًّا متتبَّعًا بلا «الدردشة»")
 
 # ── الخلاصة ───────────────────────────────────────────────────────────────────
 print()
