@@ -400,6 +400,46 @@
     "why": "[TST-07] بلا extensions/mihrab-themes لا يُرى `gen_themes` الذي يستورده L0، فتعديلُه لا يوقف عند مُصاباته."
   },
   {
+    "id": "spec-covered-any-platform",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/mutants_spec.mjs",
+    "old": "const everywhere = mutants.filter(m => m.platform === undefined);",
+    "new": "const everywhere = mutants;",
+    "expect": "كلُّ مُصاباته لينكسيّةٌ مغطًّى",
+    "why": "[T196] حارسٌ لا يُقاس على ويندوز يُعدّ مغطًّى فيه."
+  },
+  {
+    "id": "spec-covered-ext-any",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/mutants_spec.mjs",
+    "old": "for (const d of extDirs) if (everywhere.some(",
+    "new": "for (const d of extDirs) if (mutants.some(",
+    "expect": "امتدادٌ مُصابُه لينكسيٌّ وحدَه مغطًّى",
+    "why": "[T196] امتدادٌ مُصابُه لينكسيٌّ يُعدّ مغطًّى."
+  },
+  {
+    "id": "spec-elsewhere-inverted",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/mutants_spec.mjs",
+    "old": "m.platform !== undefined && m.platform !== platform",
+    "new": "m.platform !== undefined && m.platform === platform",
+    "expect": "على ويندوز يُزرع",
+    "why": "[T196] اللينكسيُّ يُزرع على ويندوز فيبقى الحارسُ أخضر."
+  },
+  {
+    "id": "spec-elsewhere-unmarked",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/mutants_spec.mjs",
+    "old": "m.platform !== undefined && m.platform !== platform",
+    "new": "m.platform !== platform",
+    "expect": "بلا منصّة",
+    "why": "[T196] كلُّ مُصابٍ بلا منصّةٍ يُتخطّى، فلا يُزرع شيء."
+  },
+  {
     "id": "tst07-allow-full-alone",
     "guardFile": "tests/meta/changed.test.mjs",
     "guard": "node --test tests/meta/changed.test.mjs",

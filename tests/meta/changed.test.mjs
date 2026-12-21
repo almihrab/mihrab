@@ -6,6 +6,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { coveredGuards, elsewhere } from "./mutants_spec.mjs";
 import { FIELDS, byGuardFilter, changedPaths, guardScript, jsImports, mustStop, parseNameStatusZ, planChanged, selectChanged, specAt } from "./changed.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -34,12 +35,31 @@ test("المُصابُ نفسُه: جديد، أو أيُّ حقلٍ من FIELDS
   const mutants = [mu("n"), mu("k"), mu("w", { why: "سببٌ آخر" })];
   assert.deepEqual(pick({ mutants, base, changed: new Set() }).ids, ["n:جديد"]);
   // القائمةُ مكتوبةٌ هنا لا مستورَدة: حقلٌ يسقط من FIELDS كان يسقط من الاختبار معه فيخضرّ.
-  const fields = ["old", "new", "expect", "guard", "guardFile", "file", "sec", "requires"];
+  const fields = ["old", "new", "expect", "guard", "guardFile", "file", "sec", "requires", "platform"];
   assert.deepEqual([...FIELDS].sort(), [...fields].sort(), "FIELDS غيرُ الحقول المقيسة");
   for (const f of fields) {
     const m = mu("k", { [f]: f === "requires" ? [".upstream/x"] : "تغيّر" });
     assert.deepEqual(pick({ mutants: [m], base, changed: new Set() }).ids, ["k:تغيّر"], `الحقلُ ${f} لم يُرَ`);
   }
+});
+
+// ‏(‏elsewhere وcoveredGuards من mutants_spec.mjs، ولا ملفَّ اختبارٍ له: هنا لأنّ mutation.mjs يقرأ بهما ما يزرعه.)
+test("مُصابُ منصّةٍ يُتخطّى في غيرها وحدَها [T196]", () => {
+  assert.equal(elsewhere({ platform: "linux" }, "win32"), true, "لينكسيٌّ على ويندوز يُزرع");
+  assert.equal(elsewhere({ platform: "linux" }, "linux"), false, "لينكسيٌّ على لينكس يُتخطّى");
+  assert.equal(elsewhere({}, "win32"), false, "مُصابٌ بلا منصّة يُتخطّى");
+});
+
+test("مُصابُ منصّةٍ لا يُغطّي حارسَه، في الملفّ وفي مجلّد الامتداد [T196]", () => {
+  const lin = { platform: "linux" };
+  const got = coveredGuards([
+    { guardFile: "a.py" }, { guardFile: "a.py", ...lin }, { guardFile: "l.py", ...lin },
+    { guardFile: "extensions/e/x.test.js", ...lin }, { guardFile: "extensions/f/y.test.js" },
+  ], ["extensions/e", "extensions/f"]);
+  assert.ok(got.has("a.py"), "حارسٌ له مُصابٌ بلا منصّة غيرُ مغطًّى");
+  assert.ok(!got.has("l.py"), "حارسٌ كلُّ مُصاباته لينكسيّةٌ مغطًّى");
+  assert.ok(!got.has("extensions/e"), "امتدادٌ مُصابُه لينكسيٌّ وحدَه مغطًّى");
+  assert.ok(got.has("extensions/f"), "امتدادٌ له مُصابٌ بلا منصّة غيرُ مغطًّى");
 });
 
 test("ملفُّه في التغيير، وما لم يُمَسّ لا يُختار", () => {

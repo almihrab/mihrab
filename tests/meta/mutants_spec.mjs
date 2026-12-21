@@ -12,6 +12,19 @@ export const META = "_meta.json";
 export const LEGACY = "tests/meta/mutants.json";   // الشكلُ القديم: يُرفَض وجودُه (لماذا: mutants_spec.py)
 export const FIXING_PLAN = "tests/meta/.mutants-fixing/plan.json";  // ‏`--fix` انقطع وهو ينقل
 export const pathFor = guardFile => `${DIR}/${guardFile}.json`;
+// مفاتيحُ المُصاب، و`platform` [T196] (لماذا: ‏KEYS في mutants_spec.py).
+export const KEYS = new Set(["id", "guardFile", "guard", "file", "old", "new", "expect", "why", "sec", "requires", "platform"]);
+export const PLATFORMS = new Set(["linux"]);
+// ⇒ مُصابٌ لا يقيسه حارسُه هنا: ‏`platform` منصّةٌ غيرُ هذه (‏process.platform).
+export const elsewhere = (m, platform) => m.platform !== undefined && m.platform !== platform;
+// ⇒ الحرّاسُ المغطّاة: ملفُّ حارسِ كلِّ مُصابٍ بلا منصّة، وكلُّ مجلّد امتدادٍ (‏`extDirs`) تحته مُصابٌ كذلك.
+// ومُصابُ منصّةٍ لا يُغطّي: يُتخطّى في غيرها، فحارسٌ كلُّ مُصاباته لينكسيّةٌ يُعدّ مغطًّى على ويندوز ولم يُقَس فيه.
+export function coveredGuards(mutants, extDirs) {
+  const everywhere = mutants.filter(m => m.platform === undefined);
+  const covered = new Set(everywhere.map(m => m.guardFile));
+  for (const d of extDirs) if (everywhere.some(m => m.guardFile.startsWith(d + "/"))) covered.add(d);
+  return covered;
+}
 
 function readJson(root, rel) {
   try { return JSON.parse(readFileSync(join(root, ...rel.split("/")), "utf8")); }
@@ -49,6 +62,9 @@ export function loadSpec(root) {
     for (const m of arr) {
       if (typeof m?.id !== "string" || typeof m?.guardFile !== "string" || typeof m?.file !== "string") { bad.push(`${rel}: مُصابٌ بلا \`id\`/\`guardFile\`/\`file\` نصّيّة`); continue; }
       if (pathFor(m.guardFile) !== rel) bad.push(`${rel}: \`${m.id}\` حارسُه ${m.guardFile} — مكانُه ${pathFor(m.guardFile)}`);
+      const unknown = Object.keys(m).filter(k => !KEYS.has(k)).sort();
+      if (unknown.length) bad.push(`${rel}: \`${m.id}\` فيه مفتاحٌ مجهول ${unknown.join(", ")} — يُتجاهَل بصمت`);
+      if ("platform" in m && !PLATFORMS.has(m.platform)) bad.push(`${rel}: \`${m.id}\` \`platform\` = ${JSON.stringify(m.platform)} — لا يُقبَل إلّا ${[...PLATFORMS].join(", ")}`);
       if (owner.has(m.id)) bad.push(`معرّفٌ مكرَّر \`${m.id}\`: في ${owner.get(m.id)} و${rel}`);
       else owner.set(m.id, rel);
     }

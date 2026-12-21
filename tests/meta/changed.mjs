@@ -7,7 +7,7 @@
 // منفصلةٌ عن `mutation.mjs` لتُختبَر وحدَها (`changed.test.mjs`): حارسُ الحرّاس لا يحرس نفسَه.
 
 // الحقولُ التي تغيّر ما يزرعه المُصابُ أو ما يُحكَم عليه به. ‏`why` وحدَه نصٌّ لا يُقاس.
-export const FIELDS = ["old", "new", "expect", "guard", "guardFile", "file", "sec", "requires"];
+export const FIELDS = ["old", "new", "expect", "guard", "guardFile", "file", "sec", "requires", "platform"];
 
 // ⇒ مساراتُ `git diff -z --name-status -M` كلُّها، وللنقل والنسخ **الطرفان**: ملفٌّ نُقل تغيّر
 // مسارُه، فمُصابُه (بمساره الجديد) ومن يقرأ القديمَ كلاهما معنيّ. ‏`-z` لا الأسطر: بلاه يقتبس git

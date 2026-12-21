@@ -245,7 +245,7 @@ def main():
             out = json.loads(r.stdout or '{"err": "node: لا خرج — ' + r.stderr[-200:].replace('"', "'") + '"}')
             return out.get("err", ""), out.get("ok", [])
 
-    good = {"g.py.json": js(m("a"), m("b")), "t/h.py.json": js(m("a2", "t/h.py"))}
+    good = {"g.py.json": js(m("a"), m("b") | {"platform": "linux"}), "t/h.py.json": js(m("a2", "t/h.py"))}
     legacy = {"tests/meta/mutants.json": '{"mutants": []}'}
     plan = {"tests/meta/.mutants-fixing/plan.json": '{"write": [], "remove": []}'}
     rejects = [  # (الاسم، الملفّات، _meta، ملفّاتٌ خارجه، نصٌّ في الرفض، أيقيسه node)
@@ -263,8 +263,19 @@ def main():
          "بلا `id`", True),
         ("الملفَّ القديمَ ويسمّي الترحيل", {"g.py.json": js(m("a"))}, "{}", legacy, "migrate_mutants.py --branch", True),
         ("خطّةَ `--fix` لم تتمّ", {"g.py.json": js(m("a"))}, "{}", plan, "انقطع وهو ينقل", True),
+        ("مفتاحًا مجهولًا (‏platfrom)", {"g.py.json": js(m("a") | {"platfrom": "linux"})}, "{}", None,
+         "مفتاحٌ مجهول platfrom", True),
+        ("منصّةً غيرَ linux", {"g.py.json": js(m("a") | {"platform": "win32"})}, "{}", None,
+         "لا يُقبَل إلّا linux", True),
+        ("منصّةً قائمةً لا نصًّا", {"g.py.json": js(m("a") | {"platform": ["linux"]})}, "{}", None,
+         "لا يُقبَل إلّا linux", True),
     ]
     py_ok = py_load(good)
+    # والمفاتيحُ والمنصّاتُ نفسُها في المحمِّلَين [T196]: مفتاحٌ يُضاف لأحدهما يرفضه الآخر.
+    mjs_text = open(SPEC_MJS, encoding="utf-8").read()
+    mjs_set = lambda name: set(re.findall(r'"([^"]+)"', (re.search(rf"export const {name} = new Set\(\[([^\]]*)\]\)", mjs_text) or [None, ""])[1]))
+    cases.append(("‏KEYS وPLATFORMS واحدةٌ في المحمِّلَين [T196]",
+                  mjs_set("KEYS") == spec_mod.KEYS and mjs_set("PLATFORMS") == spec_mod.PLATFORMS))
     cases.append(("محمِّلُ بايثون يقبل السجلَّ السليم", py_ok == ("", ["a", "b", "a2"])))
     for name, files, meta, extra, needle, _n in rejects:
         err, _ids = py_load(files, meta, extra)

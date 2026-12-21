@@ -240,6 +240,17 @@
     "why": "[TAR-01] سطرُ ELECTRON مكرَّرٌ يُدرَج الفحصُ بعد كلٍّ منه."
   },
   {
+    "id": "tar01-stage-bash-n",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "platform": "linux",
+    "old": "  sh -n \"$2/bin/mihrab\" ||",
+    "new": "  bash -n \"$2/bin/mihrab\" ||",
+    "expect": "وصياغةُ bash وحدَها",
+    "why": "[TAR-01] T196: ‏bash يقبل ما يرفضه dash، و‏bin/mihrab يُشغَّل بـsh. ويُقاس حيث sh هو dash (‏دبيان وأوبنتو وnode:22)، وإلّا تخطّاه الحارسُ فنجا."
+  },
+  {
     "id": "tar01-stage-before-anchor",
     "guardFile": "tests/static/test_linux_tar.py",
     "guard": "python tests/static/test_linux_tar.py",
@@ -268,6 +279,17 @@
     "new": "",
     "expect": "الفرعُ: يصيّر الفحصَ",
     "why": "[TAR-01] النسخةُ تبقى في ‎.upstream‎ بعد التغليف."
+  },
+  {
+    "id": "tar01-stage-no-chmod",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "platform": "linux",
+    "old": "  chmod 755 \"$2/bin/mihrab\"\n",
+    "new": "",
+    "expect": "و`bin/mihrab` في النسخة ‏755",
+    "why": "[TAR-01] T196: ‏bin/mihrab الجديدُ بلا تنفيذ."
   },
   {
     "id": "tar01-stage-no-clean",
@@ -338,6 +360,72 @@
     "new": "",
     "expect": "الفرعُ: يصيّر الفحصَ",
     "why": "[TAR-01] الفحصُ معرَّفٌ ولا يُنادى: البتُّ الساقطُ لا يُرى."
+  },
+  {
+    "id": "tar01-verify-group-write",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "platform": "linux",
+    "old": "(substr($1,6,1) == \"w\" || substr($1,9,1) == \"w\")",
+    "new": "substr($1,9,1) == \"w\"",
+    "expect": "ويسمّي كلًّا كاملًا",
+    "why": "[TAR-01] T196: كتابةُ المجموعة وحدَها تمرّ."
+  },
+  {
+    "id": "tar01-verify-links-counted",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "platform": "linux",
+    "old": "substr($1,1,1) != \"l\" && ",
+    "new": "",
+    "expect": "ويسمّي كلًّا كاملًا",
+    "why": "[TAR-01] T196: الرابطُ (‏rwxrwxrwx دائمًا) يُعدّ ما يكتب فيه غيرُ مالكه."
+  },
+  {
+    "id": "tar01-verify-name-cut",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "platform": "linux",
+    "old": "for (i = 0; i < 5; i++)",
+    "new": "for (i = 0; i < 6; i++)",
+    "expect": "ويسمّي كلًّا كاملًا",
+    "why": "[TAR-01] T196: الاسمُ ذو المسافة يُقطع فيُسمّى نصفُه."
+  },
+  {
+    "id": "tar01-verify-others-write",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "platform": "linux",
+    "old": "(substr($1,6,1) == \"w\" || substr($1,9,1) == \"w\")",
+    "new": "substr($1,6,1) == \"w\"",
+    "expect": "ويسمّي كلًّا كاملًا",
+    "why": "[TAR-01] T196: كتابةُ الآخرين وحدَهم تمرّ."
+  },
+  {
+    "id": "tar01-verify-owner-any",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "platform": "linux",
+    "old": "[[ \"$line\" == \"-rwsr-xr-x 0/0 \"* ]]",
+    "new": "[[ \"$line\" == \"-rwsr-xr-x \"* ]]",
+    "expect": "يملكه غيرُ root",
+    "why": "[TAR-01] T196: بتُّ setuid على عضوٍ لغير root يُقبل."
+  },
+  {
+    "id": "tar01-verify-quoting",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "platform": "linux",
+    "old": "tar --quoting-style=literal -tvzf \"$1\" | awk",
+    "new": "tar -tvzf \"$1\" | awk",
+    "expect": "ويسمّي كلًّا كاملًا",
+    "why": "[TAR-01] T196: بلغة C يطبع tar الاسمَ العربيّ رموزًا ثُمانيّة فيُسمّى بغير اسمه."
   },
   {
     "id": "tar01-js-no-note",

@@ -141,11 +141,12 @@ if len(fns) == 4 and BASH:
             has_link = True
 
         # مساراتٌ نسبيّةٌ من `tmp`: ‏tar في Git Bash يقرأ `D:/…` في ‎-f‎ مضيفًا بعيدًا (‏`host:path`).
-        def sh(call, *args):
+        def sh(call, *args, env=None):
             return subprocess.run([BASH, "-c", "set -euo pipefail\n" + pack_src + fns["verify_linux_tar"].group(0)
                                    + fns["stage_linux_tar"].group(0) + fns["readme_linux_tar"].group(0)
                                    + call + ' "$@"\n', "t", *args],
-                                  cwd=tmp, capture_output=True, text=True, encoding="utf-8", errors="replace")
+                                  cwd=tmp, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                                  env=None if env is None else {**os.environ, **env})
 
         def members_of(rel):
             try:
@@ -193,7 +194,9 @@ if len(fns) == 4 and BASH:
             subprocess.run([BASH, "-c", "tar -C VSCode-linux-x64 --owner=0 --group=0 --numeric-owner "
                             "-czf w.tar.gz chrome-sandbox resources bin 'مجلّد عربيّ'"], cwd=tmp, check=True)
             os.chmod(os.path.join(tree, "مجلّد عربيّ", "ملفّ"), 0o644)
-            r = sh("verify_linux_tar", "w.tar.gz")
+            # ‏بلغة C صراحةً: بها يطبع tar العربيّةَ رموزًا ثُمانيّة إلّا بـ‎--quoting-style=literal‎، ولغةُ العدّاء
+            # ‏(‏C.UTF-8 على CI) تطبعها كما هي فلا يُرى حذفُه [T196].
+            r = sh("verify_linux_tar", "w.tar.gz", env={"LC_ALL": "C"})
             named = r.stderr.split(": ", 1)[-1].split(" [TAR-01]")[0].split("\n")
             want_named = ["resources/app/", "resources/app/a", "resources/app/zz", "مجلّد عربيّ/ملفّ"]
             report(r.returncode != 0 and "ما يكتب فيه غيرُ مالكه" in r.stderr
