@@ -1,0 +1,22 @@
+[
+  {
+    "id": "enc01-build-script-cp1252",
+    "guardFile": "tests/static/lint_checks/rules/scripts_print_utf8.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.scripts_print_utf8",
+    "file": "build/dev_sync.py",
+    "old": "        _s.reconfigure(encoding=\"utf-8\")",
+    "new": "        pass  # _s.reconfigure(encoding=\"utf-8\")",
+    "expect": "ولا يحوّل خرجَه إلى UTF-8",
+    "why": "[ENC-01] سكربتُ بناءٍ يطبع العربيّةَ بترميز الطرفيّة: على ويندوز يسقط بـUnicodeEncodeError — كما سقط help_data.py في #51. والاستدعاءُ معلَّقًا في تعليقٍ لا يكفي: يُقرأ استدعاءً في الشيفرة."
+  },
+  {
+    "id": "enc01-bundle-check-cp1252",
+    "guardFile": "tests/static/lint_checks/rules/scripts_print_utf8.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.scripts_print_utf8",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        _s.reconfigure(encoding=\"utf-8\")",
+    "new": "        pass",
+    "expect": "ولا يحوّل خرجَه إلى UTF-8",
+    "why": "[ENC-01] فحصُ الحزمة (L2) يطبع العربيّةَ بترميز الطرفيّة: يسقط على عدّاءَي ويندوز وحدهما."
+  }
+]

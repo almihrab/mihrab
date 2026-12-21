@@ -1,15 +1,5 @@
 [
   {
-    "id": "ci03-cleanup-after-python",
-    "file": ".github/workflows/build-matrix.yml",
-    "old": "      # بعد تحرير المساحة لا قبله: الحذفُ يشمل `$AGENT_TOOLSDIRECTORY` (‏/opt/hostedtoolcache)، وفيه بايثون الذي\n      # تثبّته setup-python. قبله كان L0 يجري ببايثون النظام (3.10 على ubuntu-22.04) فيحمرّ [CI-03].\n      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5\n        with: { python-version: '3.12' }\n\n      - name: اعتماديّات البناء (لينكس)\n",
-    "new": "      # بعد تحرير المساحة لا قبله: الحذفُ يشمل `$AGENT_TOOLSDIRECTORY` (‏/opt/hostedtoolcache)، وفيه بايثون الذي\n      # تثبّته setup-python. قبله كان L0 يجري ببايثون النظام (3.10 على ubuntu-22.04) فيحمرّ [CI-03].\n      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5\n        with: { python-version: '3.12' }\n\n      - name: حذفُ ذاكرة الأدوات\n        run: sudo rm -rf \"$AGENT_TOOLSDIRECTORY\"\n\n      - name: اعتماديّات البناء (لينكس)\n",
-    "expect": "خطوةٌ تحذف ذاكرةَ الأدوات",
-    "why": "[CI-03] خطوةٌ تحذف ذاكرةَ الأدوات بعد setup-python: يذهب بايثون ‎3.12‎ فتجري وظيفةُ لينكس ببايثون النظام وتحمرّ.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
     "id": "tst04-l0-ci-unshuffled",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -38,16 +28,6 @@
     "new": "/tests/perf/.runs/\n/tests/runtime/user-data/\n",
     "expect": "[TST-01]",
     "why": "[TST-01] مخرجٌ مُتجاهَلٌ جديد تحت `tests/` لم يمرّ بقائمة TESTS_IGNORED_OUTPUTS: يكبر بلا أن يراه أحد، وهو الشكلُ الذي تراكم به ملفُّ المستخدم."
-  },
-  {
-    "id": "archive-listing-piped-to-grep-q",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/build.sh",
-    "old": "    grep -qE \"^(\\./)?bin/$_PKG_SRV(\\.cmd|\\.sh)?$\" \"$_REH_LIST\" || {",
-    "new": "    tar tzf \"$REH_TGZ\" | grep -qE \"^(\\./)?bin/$_PKG_SRV(\\.cmd|\\.sh)?$\" || {",
-    "expect": "يمرّر فهرسَ أرشيفٍ",
-    "why": "‏**حارسٌ يحمرّ لحظةَ نجاحه.** `grep -q` يخرج عند أوّل تطابقٍ فيغلق الأنبوب، فيموت `tar` بـSIGPIPE، و`pipefail` يعطي الأنبوبَ 141. قُيس على أرشيفٍ سليم: `PIPESTATUS = 141 0` — طابق وأُعلِن فاشلًا، والرسالةُ تقول إنّ الأرشيفَ بلا نقطةِ دخولٍ وهي فيه. أسقطت البناءَ السابعَ بعد أربعين دقيقة، ولم يمسكها قياسٌ يدويٌّ لأنّ الطرفيّةَ التفاعليّةَ بلا `pipefail` [PIPE-01]."
   },
   {
     "id": "upd02b-apply-every-os",
@@ -110,16 +90,6 @@
     "why": "[UPD-02b] إعادةُ فرض الهويّة بعد الدمج تعيد `updateUrl` إلى `null` في نسخة ويندوز."
   },
   {
-    "id": "enc01-build-script-cp1252",
-    "file": "build/dev_sync.py",
-    "why": "[ENC-01] سكربتُ بناءٍ يطبع العربيّةَ بترميز الطرفيّة: على ويندوز يسقط بـUnicodeEncodeError — كما سقط help_data.py في #51. والاستدعاءُ معلَّقًا في تعليقٍ لا يكفي: يُقرأ استدعاءً في الشيفرة.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "old": "        _s.reconfigure(encoding=\"utf-8\")",
-    "new": "        pass  # _s.reconfigure(encoding=\"utf-8\")",
-    "expect": "ولا يحوّل خرجَه إلى UTF-8"
-  },
-  {
     "id": "manifest-branding-loaded-from-patches",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -158,16 +128,6 @@
     "new": "\"\\t\\t\\t&& !this.layoutService.isVisible(Parts.SIDEBAR_PART); // \"",
     "expect": "activitybarPart.ts: أُضيف",
     "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] شريطُ الأنشطة الأيمن لا يحجز فجوتَه مع سمة محراب والشريطُ الجانبيّ ظاهر: الورقةُ ترسمها والشيفرةُ لا."
-  },
-  {
-    "id": "cli-endpoint-anchor-eats-cr",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/patch_cli_endpoints.py",
-    "old": "DL = re.compile(r'^([ \\t]*)export VSCODE_CLI_DOWNLOAD_ENDPOINT=\"([^\"$]+)\"(?=\\r?$)', re.M)",
-    "new": "DL = re.compile(r'^([ \\t]*)export VSCODE_CLI_DOWNLOAD_ENDPOINT=\"([^\"$]+)\"\\r?$', re.M)",
-    "expect": "تستهلك نهايةَ السطر",
-    "why": "‏**المُصابُ هو الخطأُ الذي وقع فعلًا مرّتين.** `\\r?$` يستهلك محرفَ الإرجاع، والبديلُ لا يُعيده — فيخرج الملفُّ بسطرٍ بـLF وسطَ ملفٍّ كلُّه CRLF. ولا يُسقِط بناءً ولا يُحمِّر نحوًا.\nوأوّلُ حارسٍ اخترتُه له كان L1 — **وهو لا يراه أصلًا**: المرقِّعُ في `BUILD_PATCHERS` وL1 يتخطّاها بحكم تعريفه. فبقي المُصابُ أخضرَ وكشف أنّ الحارسَ المُختار لا يحرس. ومثلُه `patch_dev_build_env.py` قبله: تعليقُه كان يقول «يُجرَّب على النهايتَين في L1» وهو ادّعاءُ تغطيةٍ لا وجودَ لها — وقِيس بتشغيلٍ فعليٍّ على نسخةٍ CRLF غيرِ مُرقَّعة فظهر العطبُ فيه كذلك. فصار الحارسُ ساكنًا [CRLF-02] يسري على كلّ مرقِّع."
   },
   {
     "id": "gap-activitybar-no-fire",
@@ -238,16 +198,6 @@
     "why": "[VA-05] تشغيلٌ ثانٍ على شجرةٍ مرقَّعة (مزامنةُ التطوير) يكرّر الاستيراد.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "bare-python-returns",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/publish_release.sh",
-    "old": "VALID=$(\"$PY_BIN\" - \"$HERE/site/data/site.json\" <<'PY'",
-    "new": "VALID=$(python - \"$HERE/site/data/site.json\" <<'PY'",
-    "expect": "نداءُ `python` مجرَّدًا",
-    "why": "الصنفُ الذي كسر بناءَ لينكس مرّتين في ساعة. `python` غائبٌ عن أوبونتو 24.04، وعلى توزيعاتٍ أقدمَ هو بايثون 2 فيفشل بخطأِ صياغةٍ في ملفٍّ سليم."
   },
   {
     "id": "apply-plan-step-dropped",
@@ -388,16 +338,6 @@
     "new": "HERE = os.path.dirname(os.path.abspath(__file__))\nUP = os.path.normpath(os.path.join(HERE, os.path.pardir))\n",
     "expect": "[TST-02]",
     "why": "[TST-02] ‏`os.path.pardir` هو `os.pardir` نفسُه باسمٍ آخر، وكان النمطُ يعرف الثاني وحده (مراجعةُ الجولة الثالثة)."
-  },
-  {
-    "id": "enc01-bundle-check-cp1252",
-    "file": "tests/bundle/check_injected.py",
-    "why": "[ENC-01] فحصُ الحزمة (L2) يطبع العربيّةَ بترميز الطرفيّة: يسقط على عدّاءَي ويندوز وحدهما.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "old": "        _s.reconfigure(encoding=\"utf-8\")",
-    "new": "        pass",
-    "expect": "ولا يحوّل خرجَه إلى UTF-8"
   },
   {
     "id": "tests-climb-allow-stale",
@@ -748,26 +688,6 @@
     "new": "from lint_checks._framework import ROOT, _read, check\nimport lint_checks.patches.manifest  # noqa: F401\n",
     "expect": "‏`import lint_checks.patches.manifest` — استورد من الوحدة أسماءها",
     "why": "وحدةُ موضوعٍ تستورد أخرى بسطر `import`: قائمةٌ ثانيةٌ بجانب الشجرة، و`patched` لا يرى حاملَ الاسم. [TST-04]"
-  },
-  {
-    "id": "ci03-guard-reads-nothing",
-    "file": "tests/static/lint_patchers.py",
-    "old": "            read += len(steps)\n",
-    "new": "            read += 0\n",
-    "expect": "ولم تُقرأ منه خطوة",
-    "why": "[CI-03] الفحصُ لا يعدّ ما قرأ: إزاحةٌ أخرى في ملفٍّ تُفرغ قائمةَ خطواته فيمرّ أخضرَ أعمى.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "ci03-guard-shape-unchecked",
-    "file": "tests/static/lint_patchers.py",
-    "old": "                ordered = True\n",
-    "new": "                ordered = ordered\n",
-    "expect": "لا تحذف ذاكرةَ الأدوات ثمّ تثبّت بايثون",
-    "why": "[CI-03] الفحصُ لا يشترط الشكلَ الصحيح في وظيفة البناء: إن تغيّر شكلُها لم يعد يرى ما صُنع له.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
   },
   {
     "id": "tests-root-git-compare",

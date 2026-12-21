@@ -1,5 +1,15 @@
 [
   {
+    "id": "cli-endpoint-anchor-eats-cr",
+    "guardFile": "tests/static/lint_checks/rules/patcher_files.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.patcher_files",
+    "file": "build/patch_cli_endpoints.py",
+    "old": "DL = re.compile(r'^([ \\t]*)export VSCODE_CLI_DOWNLOAD_ENDPOINT=\"([^\"$]+)\"(?=\\r?$)', re.M)",
+    "new": "DL = re.compile(r'^([ \\t]*)export VSCODE_CLI_DOWNLOAD_ENDPOINT=\"([^\"$]+)\"\\r?$', re.M)",
+    "expect": "تستهلك نهايةَ السطر",
+    "why": "‏**المُصابُ هو الخطأُ الذي وقع فعلًا مرّتين.** `\\r?$` يستهلك محرفَ الإرجاع، والبديلُ لا يُعيده — فيخرج الملفُّ بسطرٍ بـLF وسطَ ملفٍّ كلُّه CRLF. ولا يُسقِط بناءً ولا يُحمِّر نحوًا.\nوأوّلُ حارسٍ اخترتُه له كان L1 — **وهو لا يراه أصلًا**: المرقِّعُ في `BUILD_PATCHERS` وL1 يتخطّاها بحكم تعريفه. فبقي المُصابُ أخضرَ وكشف أنّ الحارسَ المُختار لا يحرس. ومثلُه `patch_dev_build_env.py` قبله: تعليقُه كان يقول «يُجرَّب على النهايتَين في L1» وهو ادّعاءُ تغطيةٍ لا وجودَ لها — وقِيس بتشغيلٍ فعليٍّ على نسخةٍ CRLF غيرِ مُرقَّعة فظهر العطبُ فيه كذلك. فصار الحارسُ ساكنًا [CRLF-02] يسري على كلّ مرقِّع."
+  },
+  {
     "id": "tst04-files-relative-climbs",
     "guardFile": "tests/static/lint_checks/rules/patcher_files.py",
     "guard": "python tests/static/lint_patchers.py --module rules.patcher_files",
