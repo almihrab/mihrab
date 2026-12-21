@@ -17,13 +17,13 @@
     "why": "[BR-05] فرعُ ماك (ملفُّ سياسةٍ خارج `policies/` يُعرَف بـ`pfm_`/`PayloadType`) يُحذَف: هو ما أسقط بناءَي ماك في #54، ولا شجرةَ ماك يبلغها مُصابٌ محلّيّ.",
     "guardFile": "tests/static/test_upstream_flag.py",
     "guard": "python tests/static/test_upstream_flag.py",
-    "file": "tests/static/lint_patchers.py"
+    "file": "tests/static/lint_checks/_policy.py"
   },
   {
     "id": "br05-policy-anchor-dropped",
     "guardFile": "tests/static/test_upstream_flag.py",
     "guard": "python tests/static/test_upstream_flag.py",
-    "file": "tests/static/lint_patchers.py",
+    "file": "tests/static/lint_checks/_policy.py",
     "old": "if tree != web and not any(d for _r, _b, d in found):",
     "new": "if False:",
     "expect": "_policy_tree_problems",
@@ -33,7 +33,7 @@
     "id": "br05-policy-dir-any-component",
     "guardFile": "tests/static/test_upstream_flag.py",
     "guard": "python tests/static/test_upstream_flag.py",
-    "file": "tests/static/lint_patchers.py",
+    "file": "tests/static/lint_checks/_policy.py",
     "old": "    return any(p == \"policies\" and (i == 0 or parts[i - 1] == \"app\") for i, p in enumerate(parts))",
     "new": "    return \"policies\" in parts",
     "expect": "node_modules/@azure/core/dist/policies/retry.js",
@@ -47,11 +47,11 @@
     "why": "[BR-05] شجرةُ ويندوز أو ماك بلا ADML ولا plist يُتخطّى فيها الشاهدُ الإيجابيّ بصمت، والمرسى يرضيه ملفُّ ADMX وحده.",
     "guardFile": "tests/static/test_upstream_flag.py",
     "guard": "python tests/static/test_upstream_flag.py",
-    "file": "tests/static/lint_patchers.py"
+    "file": "tests/static/lint_checks/_policy.py"
   },
   {
     "id": "br05-policy-link-witness-dropped",
-    "file": "tests/static/lint_patchers.py",
+    "file": "tests/static/lint_checks/_policy.py",
     "old": "        if described and not any(_policy_link() in b for b in described):\n",
     "new": "        if False:\n",
     "expect": "بلا رابط صفحة محراب يحمرّان",
@@ -67,13 +67,13 @@
     "why": "[BR-05] ADML ويندوز يخرج من الشاهد الإيجابيّ: المنصّةُ التي يقرأ فيها المديرُ الوصفَ في محرّر نُهُج المجموعة تمرّ بلا رابط.",
     "guardFile": "tests/static/test_upstream_flag.py",
     "guard": "python tests/static/test_upstream_flag.py",
-    "file": "tests/static/lint_patchers.py"
+    "file": "tests/static/lint_checks/_policy.py"
   },
   {
     "id": "br05-policy-pfm-dropped",
     "guardFile": "tests/static/test_upstream_flag.py",
     "guard": "python tests/static/test_upstream_flag.py",
-    "file": "tests/static/lint_patchers.py",
+    "file": "tests/static/lint_checks/_policy.py",
     "old": "b\"pfm_\" in body or b\"PayloadType\"",
     "new": "b\"PayloadType\"",
     "expect": "plist بـ`pfm_`",
@@ -83,7 +83,7 @@
     "id": "br05-policy-plist-unfiltered",
     "guardFile": "tests/static/test_upstream_flag.py",
     "guard": "python tests/static/test_upstream_flag.py",
-    "file": "tests/static/lint_patchers.py",
+    "file": "tests/static/lint_checks/_policy.py",
     "old": "            if in_dir or b\"pfm_\" in body or b\"PayloadType\" in body:",
     "new": "            if True:",
     "expect": "Mihrab.app/Contents/Info.plist",
@@ -93,7 +93,7 @@
     "id": "br05-policy-read-error-swallowed",
     "guardFile": "tests/static/test_upstream_flag.py",
     "guard": "python tests/static/test_upstream_flag.py",
-    "file": "tests/static/lint_patchers.py",
+    "file": "tests/static/lint_checks/_policy.py",
     "old": "            except OSError as e:\n                _fail(e)",
     "new": "            except OSError as e:\n                continue",
     "expect": "وخطأُ القراءة=False",
@@ -103,7 +103,7 @@
     "id": "br05-policy-walk-onerror-dropped",
     "guardFile": "tests/static/test_upstream_flag.py",
     "guard": "python tests/static/test_upstream_flag.py",
-    "file": "tests/static/lint_patchers.py",
+    "file": "tests/static/lint_checks/_policy.py",
     "old": "os.walk(top, onerror=_fail)",
     "new": "os.walk(top)",
     "expect": "خطأُ المسح يُفشل=False",
@@ -117,11 +117,11 @@
     "why": "[BR-05] الإبرةُ تضيق إلى وجهة المستودع كما كانت: يمرّ تحتها مفتاحُ السجلّ `Software\\Policies\\VSCodium\\Mihrab` الذي يكتبه `!!ORG_NAME!!` بافتراضه.",
     "guardFile": "tests/static/test_upstream_flag.py",
     "guard": "python tests/static/test_upstream_flag.py",
-    "file": "tests/static/lint_patchers.py"
+    "file": "tests/static/lint_checks/_policy.py"
   },
   {
     "id": "policy-links-needle-dropped",
-    "file": "tests/static/lint_patchers.py",
+    "file": "tests/static/lint_checks/_policy.py",
     "old": "_POLICY_UPSTREAM = (b\"VSCodium\", b\"code.visualstudio.com\", b\"aka.ms\")",
     "new": "_POLICY_UPSTREAM = (b\"VSCodium\", b\"code.visualstudio.com\")",
     "expect": "_policy_leaks",

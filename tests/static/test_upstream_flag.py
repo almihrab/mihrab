@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-"""[UP-01] ‏`_upstream()` في lint_patchers.py: الغيابُ يُعلَن، وتحت الراية يحمرّ.
+"""[UP-01] ‏`_upstream()` في lint_checks/_framework.py: الغيابُ يُعلَن، وتحت الراية يحمرّ.
 
 حارسُ الحرّاس لا يبلغ هذا المنطقَ حيث يُشغَّل عادةً: مُصابُه يحتاج منبعًا حاضرًا ليخضرّ
 حارسُه على الشجرة السليمة، فيُعلَن «لم يُزرَع» حيث يغيب. وبلا هذا الاختبار كان
 `assert not REQUIRE_UPSTREAM` يصير `assert True` ولا يحمرّ شيء — قِيس.
 فيُقاس هنا على جذرٍ مؤقّتٍ بالحالات الأربع، بلا منبعٍ حقيقيّ.
 
-ومعه `_policy_files` ‏[BR-05] على شجرةٍ مبنيّةٍ مصنوعة: بنيةُ ماك لا تُقاس إلّا في وظيفة ماك.
+ومعه `_policy_files` ‏[BR-05] (‏lint_checks/_policy.py) على شجرةٍ مبنيّةٍ مصنوعة: بنيةُ ماك لا تُقاس إلّا في وظيفة ماك.
 
     python tests/static/test_upstream_flag.py
 """
@@ -22,8 +22,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("_lint_patchers", os.path.join(HERE, "lint_patchers.py"))
 lp = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(lp)
+# ‏ومسحُ ملفّات السياسة في مساعده lint_checks/_policy.py [TST-04]: تحميلُ نقطة الدخول أضاف مجلّدَها إلى المسار.
+from lint_checks import _policy as P  # noqa: E402
+from lint_checks._framework import _urls_mod  # noqa: E402
 # مستودعُنا من urls.json [URL-01]، يُقرأ قبل أن تُبدِّل `run` جذرَ lint إلى مجلّدٍ مؤقّت.
-REPO_PATH = lp._urls_mod().load()["repo"].split("//", 1)[1]
+REPO_PATH = _urls_mod().load()["repo"].split("//", 1)[1]
 
 
 def run(present, require):
@@ -83,7 +86,7 @@ with tempfile.TemporaryDirectory() as root:
         os.makedirs(os.path.dirname(p), exist_ok=True)
         with open(p, "wb") as f:
             f.write(body)
-    got = {r: d for r, _b, d in lp._policy_files(root)}
+    got = {r: d for r, _b, d in P._policy_files(root)}
 want = {r: d for r, (_b, w, d) in TREE.items() if w}
 ok = got == want
 print(("  ✅ " if ok else "  ❌ ") + f"‏_policy_files: {len(want)} ملفَّ سياسة، و{len(TREE) - len(want)} تُترَك"
@@ -101,7 +104,7 @@ LEAKS = [
     # مستودعُنا (‏`REPO_PATH`) لا يُمسَك: إبرةُ المستودع تمسك المنبعَ وحده.
     ("Mihrab.admx", (REPO_PATH + ' key="Software\\Policies\\Mihrab\\Mihrab"').encode("utf-8"), None),
 ]
-got = lp._policy_leaks([(r, b, True) for r, b, _n in LEAKS])
+got = P._policy_leaks([(r, b, True) for r, b, _n in LEAKS])
 want = [(r, n) for r, _b, n in LEAKS if n]
 ok = got == want
 print(("  ✅ " if ok else "  ❌ ") + f"‏_policy_leaks: {len(want)} هويّاتِ منبع، وملفٌّ نظيف"
@@ -114,7 +117,7 @@ with tempfile.TemporaryDirectory() as root:
     os.makedirs(os.path.dirname(p))
     with open(p, "wb") as f:
         f.write(b"<key>pfm_domain</key>")
-    got = [r for r, _b, _d in lp._policy_files(root)]
+    got = [r for r, _b, _d in P._policy_files(root)]
 ok = got == ["Mihrab.app/Contents/Resources/stray.plist"]
 print(("  ✅ " if ok else "  ❌ ") + "‏_policy_files: plist بـ`pfm_` وحده خارج policies/" + ("" if ok else f" — أعاد {got!r}"))
 bad += not ok
@@ -133,12 +136,12 @@ with tempfile.TemporaryDirectory() as root:
         f.write(b"<policyDefinitions/>")
     def _deny(path, *a, **k):
         raise PermissionError(13, "denied", path)
-    lp.open = _deny
+    P.open = _deny
     try:
-        read_fails = _raises(lambda: lp._policy_files(root))
+        read_fails = _raises(lambda: P._policy_files(root))
     finally:
-        del lp.open
-    walk_fails = _raises(lambda: lp._policy_files(gone))
+        del P.open
+    walk_fails = _raises(lambda: P._policy_files(gone))
 ok = walk_fails and read_fails
 print(("  ✅ " if ok else "  ❌ ") + f"‏_policy_files: خطأُ المسح يُفشل={walk_fails}، وخطأُ القراءة={read_fails}")
 bad += not ok
@@ -148,7 +151,7 @@ with tempfile.TemporaryDirectory() as up:
     for rel, body in {
         "VSCode-win32-x64/policies/Mihrab.admx": b"<policyDefinitions/>",
         "VSCode-win32-x64/policies/en-us/Mihrab.adml": b"see https://code.visualstudio.com/x "
-                                                       + lp._policy_link(),              # تسرّب
+                                                       + P._policy_link(),              # تسرّب
         # بلا policies/ — وملفٌّ شارد لا يكفي مرسًى: يحمرّ
         "VSCode-linux-x64/resources/app/stray.mobileconfig": b"<key>PayloadType</key>",
         "vscode-web/out/main.js": b"",                                # ويبٌ: لا مرسى
@@ -158,8 +161,8 @@ with tempfile.TemporaryDirectory() as up:
         os.makedirs(os.path.dirname(p), exist_ok=True)
         with open(p, "wb") as f:
             f.write(body)
-    probs, measured = lp._policy_tree_problems(up)
-    _p0, measured_empty = lp._policy_tree_problems(os.path.join(up, "vscode-web"))
+    probs, measured = P._policy_tree_problems(up)
+    _p0, measured_empty = P._policy_tree_problems(os.path.join(up, "vscode-web"))
 ok = (measured and not measured_empty and len(probs) == 2
       and any("VSCode-win32-x64/policies/en-us/Mihrab.adml" in p for p in probs)
       and any("VSCode-linux-x64" in p and "لا ملفَّ سياسةٍ" in p for p in probs))
@@ -182,10 +185,10 @@ with tempfile.TemporaryDirectory() as up:
         os.makedirs(os.path.dirname(p), exist_ok=True)
         with open(p, "wb") as f:
             f.write(body)
-    without, _m = lp._policy_tree_problems(up)
+    without, _m = P._policy_tree_problems(up)
     with open(os.path.join(up, *(APP + "/en-us/dev.mihrab.ide.plist").split("/")), "wb") as f:
-        f.write(b"<key>pfm_description</key> More information: " + lp._policy_link())
-    withlink, _m = lp._policy_tree_problems(up)
+        f.write(b"<key>pfm_description</key> More information: " + P._policy_link())
+    withlink, _m = P._policy_tree_problems(up)
 ok = (len(without) == 2 and "VSCode-darwin-arm64" in without[0] and "VSCode-win32-x64" in without[1]
       and all("رابطَ صفحة محراب" in w for w in without)
       and len(withlink) == 1 and "VSCode-win32-x64" in withlink[0])
@@ -205,7 +208,7 @@ with tempfile.TemporaryDirectory() as up:
         os.makedirs(os.path.dirname(p), exist_ok=True)
         with open(p, "wb") as f:
             f.write(body)
-    blind, _m = lp._policy_tree_problems(up)
+    blind, _m = P._policy_tree_problems(up)
 ok = (len(blind) == 2 and all("لا ملفَّ ADML أو plist" in b for b in blind)
       and any("VSCode-win32-x64" in b for b in blind) and any("VSCode-darwin-x64" in b for b in blind))
 print(("  ✅ " if ok else "  ❌ ") + "‏_policy_tree_problems: ويندوز وماك بلا ملفٍّ موصوفٍ يحمرّان، ولينكس لا"

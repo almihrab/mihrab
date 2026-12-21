@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """‏`product-overrides/product.json` (‏L0-4، L0-4ب، L0-5): صالحٌ JSON ولغتُه العربيّة، والمُحدِّثُ معطَّل، ولا رابطَ
-يشير إلى المنبع، ومفاتيحُ التوثيق مُصرَّحةٌ لا موروثة، وكلُّ رابطٍ إلى الموقع يقابل صفحةً مولَّدة.
+يشير إلى المنبع، ومفاتيحُ التوثيق مُصرَّحةٌ لا موروثة، وكلُّ رابطٍ إلى الموقع يقابل صفحةً مولَّدة، وكلُّ عنوانٍ نعرضه في نطاقٍ موثوق [LNK-01].
 
-جُمع من product.py وlangpack.py [TST-04]: موضوعُ فحوصه كلِّها هذا الملفّ.
+جُمع من product.py وlangpack.py [TST-04]: موضوعُ فحوصه كلِّها هذا الملفّ. وآخرُها من نقطة الدخول: كلُّ عنوانٍ نعرضه
+للمستخدم في `linkProtectionTrustedDomains` [LNK-01].
 """
 import glob
 import json
@@ -144,3 +145,52 @@ def _docs_urls_resolve_to_pages():
         f"‏{seen} روابطَ فقط في product.json تبدأ بأصل الموقع «{site_root}» — "
         "إمّا انتقل الأصلُ ولم يُنقَل معه، وإمّا حُذفت روابطُ القائمة. "
         "وفحصُ «لا 404» بلا روابطَ يفحصها أخضرُ على العدم.")
+
+
+# ── كلُّ عنوانٍ نعرضه للمستخدم في نطاقٍ موثوق [LNK-01] (من نقطة الدخول)
+@check("كلُّ عنوانٍ نعرضه للمستخدم في نطاقٍ موثوق [LNK-01]",
+       subject="product-overrides/product.json")
+def _shown_urls_are_trusted_domains():
+    """حوارُ حماية الروابط يستجوب المستخدمَ عن حدٍّ ليس ذنبَه.
+
+    ‏`linkProtectionTrustedDomains` هي ما يمنع ذلك. وصفحةُ التنزيل موضعُ **كلّ**
+    مخرجٍ نعرضه في نسخة المتصفّح: تسعةُ أوامرَ معطّلةٍ تنتهي بزرّ «افتح صفحةَ
+    التنزيل». وبلا النطاق يعترض الحوارُ كلَّ نقرةٍ منها بعنوانٍ لاتينيٍّ عارٍ —
+    ثلاثُ خطواتٍ ونافذتان.
+
+    **والعطبُ أُعيد إنتاجُه فعلًا**: نُقِلت خمسةُ مفاتيحَ إلى النطاق الجديد في إيداعٍ
+    واحد، وبقيت القائمةُ على القديم. والتعليقُ الذي يشرح خطورةَ ذلك كان في الملفّ
+    نفسِه على بُعد عشرين سطرًا. فيُقاس الاتّساقُ هنا: كلُّ مضيفٍ في عنوانٍ نعرضه
+    يجب أن يكون في القائمة.
+    """
+    from urllib.parse import urlparse as _urlparse
+
+    prod = _product()
+    trusted = prod.get("linkProtectionTrustedDomains") or []
+    assert trusted, "لا `linkProtectionTrustedDomains` في الهويّة [LNK-01]"
+    hosts = {(_urlparse(t).hostname or "").lower() for t in trusted}
+
+    # المفاتيحُ التي **نعرضها نحن** زرًّا أو عنصرَ قائمة. وروابطُ GitHub مستثناةٌ
+    # عمدًا: المستخدمُ يعلم أنّه يغادر إلى موقعٍ آخر، والحوارُ في محلّه هناك.
+    SHOWN = ("downloadUrl", "documentationUrl",
+             "keyboardShortcutsUrlWin", "keyboardShortcutsUrlLinux",
+             "keyboardShortcutsUrlMac", "releaseNotesBaseUrl")
+    missing, seen = [], 0
+    for k in SHOWN:
+        v = prod.get(k)
+        if not isinstance(v, str):
+            continue
+        # كان يتخطّى ما لا يبدأ بـ`http` صامتًا: رمزٌ غيرُ مُصيَّر كان يمرّ هكذا [URL-02].
+        assert v.startswith("https://"), f"{k} معروضٌ وليس عنوانَ https: {v!r} [LNK-01]"
+        seen += 1
+        h = (_urlparse(v).hostname or "").lower()
+        if h and h not in hosts:
+            missing.append(f"{k} → {h}")
+    assert seen >= 4, (
+        f"لم يُرَ إلّا {seen} عنوانًا معروضًا — إمّا زالت المفاتيح (فيُحدَّث الحارس) "
+        "أو تغيّرت أسماؤها. لا يُترَك أخضرَ فارغًا [LNK-01]")
+    assert not missing, (
+        "عنوانٌ نعرضه للمستخدم ومضيفُه خارج `linkProtectionTrustedDomains`:\n       "
+        + "\n       ".join(missing)
+        + "\n       الأثر: حوارُ «أتريد فتحَ هذا الموقع الخارجيّ؟» على كلّ نقرةٍ، "
+        "بعنوانٍ لاتينيٍّ عارٍ.")

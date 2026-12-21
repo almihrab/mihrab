@@ -70,39 +70,6 @@
     "why": "[TST-01] مخرجٌ مُتجاهَلٌ جديد تحت `tests/` لم يمرّ بقائمة TESTS_IGNORED_OUTPUTS: يكبر بلا أن يراه أحد، وهو الشكلُ الذي تراكم به ملفُّ المستخدم."
   },
   {
-    "id": "br05-policy-file-upstream-url",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": ".upstream/VSCode-win32-x64/policies/Mihrab.admx",
-    "requires": ".upstream/VSCode-win32-x64/policies",
-    "old": "<resources minRequiredRevision=\"1.0\" />",
-    "new": "<resources minRequiredRevision=\"1.0\" /><!-- https://code.visualstudio.com/docs/setup/enterprise -->",
-    "expect": "ملفُّ سياسةٍ مشحونٌ يحمل هويّةَ المنبع",
-    "why": "[BR-05] ملفُّ سياسةٍ مؤسّسيّةٍ يُشحَن ويحمل وجهةَ المنبع: يقرؤه مديرُ التقنية في مؤسّسةٍ تضبط محرابًا. كان شاهدُه يمسح ويندوز x64 وحده ويحرس استثناءً بائتًا."
-  },
-  {
-    "id": "brand-literal-repo-in-patch",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": ".upstream/patches/00-ui-report-issue.patch",
-    "old": "+\t\t\tthis.searchGitHub('!!GH_REPO_PATH!!', title, this.similarIssueSearchGeneration);",
-    "new": "+\t\t\tthis.searchGitHub('VSCodium/vscodium', title, this.similarIssueSearchGeneration);",
-    "expect": "وجهةُ المنبع حرفيّةً في سطرٍ مُضاف",
-    "why": "وجهةٌ حرفيّةٌ في سطرٍ مُضافٍ **تتجاوز العنصرَ النائبَ كلَّه**، فيبقى `GH_REPO_PATH` مضبوطًا بلا أثرٍ على هذا الموضع. والأثرُ أنّ مُبلِّغَ الأعطاب يبحث في قضايا المنبع بنصّ عطبِ مستخدمِنا.",
-    "requires": ".upstream/patches"
-  },
-  {
-    "id": "org-name-regkey-literal",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py --require-upstream",
-    "file": ".upstream/patches/21-policy-use-custom-lib.patch",
-    "requires": ".upstream/patches",
-    "old": "Software\\\\Policies\\\\!!ORG_NAME!!\\\\${regKey}",
-    "new": "Software\\\\Policies\\\\VSCodium\\\\${regKey}",
-    "expect": "مفتاحُ السجلّ في رقعة السياسة لا يُبنى من !!ORG_NAME!!",
-    "why": "[BR-05] رقعةُ المنبع تكتب اسمَ مؤسّستها حرفيًّا في مفتاح السجلّ: لا يبلغه ORG_NAME، ولا تمسكه إبرةُ `VSCodium/vscodium` في الأسطر المضافة."
-  },
-  {
     "id": "archive-listing-piped-to-grep-q",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -113,26 +80,6 @@
     "why": "‏**حارسٌ يحمرّ لحظةَ نجاحه.** `grep -q` يخرج عند أوّل تطابقٍ فيغلق الأنبوب، فيموت `tar` بـSIGPIPE، و`pipefail` يعطي الأنبوبَ 141. قُيس على أرشيفٍ سليم: `PIPESTATUS = 141 0` — طابق وأُعلِن فاشلًا، والرسالةُ تقول إنّ الأرشيفَ بلا نقطةِ دخولٍ وهي فيه. أسقطت البناءَ السابعَ بعد أربعين دقيقة، ولم يمسكها قياسٌ يدويٌّ لأنّ الطرفيّةَ التفاعليّةَ بلا `pipefail` [PIPE-01]."
   },
   {
-    "id": "brand-no-bundle-gate",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/build.sh",
-    "old": "  if LC_ALL=C grep -q \"VSCodium/vscodium\" \"$_bundle\"; then",
-    "new": "  if false; then",
-    "expect": "لا بوّابةَ تقيس الحزمةَ المصغَّرة",
-    "why": "ضبطُ `GH_REPO_PATH` **نيّة**؛ وصولُه إلى خطوة الترقيع هو الأثر. وقد سبق أن ضُبط متغيّرٌ ولم يصل، فبقي الحارسُ أخضرَ على بناءٍ يحمل العطب. وأوّلُ صياغةٍ لهذا الحارس قاست **وسمَ** `[BR-05]` — وهو يرد في التعليق فوق البوّابة، فحذفُ البوّابة كلِّها كان يمرّ. المُصابُ كشف ذلك، والحارسُ صار يقيس جسمَها."
-  },
-  {
-    "id": "brand-upstream-repo-path",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/build.sh",
-    "old": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"",
-    "new": "export GH_REPO_PATH=\"VSCodium/vscodium\"",
-    "expect": "يشير إلى المنبع",
-    "why": "عنوانٌ يُضرَب في الحزمة المصغَّرة وقتَ الترقيع، فلا يراه فحصُ `product.json` ولا فحصُ النصّ المخبوز. وأثرُه أنّ لوحَ الترحيب يجلب `announcements-extra.json` من مستودع المنبع في كلّ فتحةٍ أولى — يُخبِره بزائرِنا ويعرض إعلاناتِه في لوحِنا. قِيس حيًّا على mihrab.dev عبر CDP بعد النشر، لا استُنتج."
-  },
-  {
     "id": "build-web-flag-literal",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -141,86 +88,6 @@
     "new": "if [[ \"${MIHRAB_BUILD_WEB:-yes}\" == \"yes\" ]]; then",
     "expect": "لا يقرأ الرايةَ المُحلَّلة",
     "why": "المطابقةُ الحرفيّةُ تجعل `MIHRAB_BUILD_WEB=1` أو `=true` أو `=YES` **يتخطّى البناءَ صامتًا ويطبع «عمدًا»** — والشجرةُ الثابتةُ هي ما يُنشَر. رايةٌ تُقرأ لا تُطابَق، والقيمةُ المجهولةُ تُرفَض لا تُهمَل."
-  },
-  {
-    "id": "gh-repo-commented-shadow",
-    "file": "build/build.sh",
-    "old": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"",
-    "new": "# export GH_REPO_PATH=\"example-org/example\"\nexport GH_REPO_PATH=\"VSCodium/vscodium\"",
-    "expect": "يشير إلى المنبع",
-    "why": "[BR-05] سطرٌ معلَّقٌ قبل الحقيقيّ يُطابَق مكانَه فيحجب المنبعَ عن القياس.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gh-repo-declare-g-reassign",
-    "file": "build/build.sh",
-    "old": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"",
-    "new": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"\ndeclare -g GH_REPO_PATH=\"almihrab/mihrab-x\"",
-    "expect": "يُعاد إسنادُه",
-    "why": "[BR-05] ‏`declare -g` بلا `x` يغيّرها والمتغيّرُ مُصدَّرٌ من قبل: ما يُضرَب في الرُّقَع غيرُ المقيس.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gh-repo-path-not-from-urls",
-    "file": "build/build.sh",
-    "old": "_REPO=\"$(url_get repo)\" || exit 1\n[[ \"$_REPO\" == https://github.com/*/* ]]",
-    "new": "_REPO=\"https://github.com/VSCodium/vscodium\"\n[[ \"$_REPO\" == https://github.com/*/* ]]",
-    "expect": "لا يُقرأ من urls.json قبله",
-    "why": "[BR-05] ‏`_REPO` يُكتَب في build.sh لا يُقرأ: المنبعُ يعود ولا نطاقَ لنا فيه يعدّه [URL-01].",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gh-repo-printf-reassign",
-    "file": "build/build.sh",
-    "old": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"",
-    "new": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"\nprintf -v GH_REPO_PATH \"%s\" \"almihrab/mihrab-x\"",
-    "expect": "يُعاد إسنادُه",
-    "why": "[BR-05] ‏`printf -v` إسنادٌ بلا `=`: ما يُضرَب في الرُّقَع غيرُ المقيس.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gh-repo-readonly-reassign",
-    "file": "build/build.sh",
-    "old": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"",
-    "new": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"\nreadonly GH_REPO_PATH=\"almihrab/mihrab-x\"",
-    "expect": "يُعاد إسنادُه",
-    "why": "[BR-05] ‏`readonly` بعد التصدير يغيّر القيمةَ الموروثة: ما يُضرَب في الرُّقَع غيرُ المقيس.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gh-repo-reassigned",
-    "file": "build/build.sh",
-    "old": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"",
-    "new": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"\nGH_REPO_PATH=\"almihrab/mihrab-x\"",
-    "expect": "يُعاد إسنادُه",
-    "why": "[BR-05] إسنادٌ ثانٍ بلا `export` يغيّر ما يُضرَب في الرُّقَع، والأوّلُ وحده كان يُقاس.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gh-repo-second-export",
-    "file": "build/build.sh",
-    "old": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"",
-    "new": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"\nexport GH_REPO_PATH=\"almihrab/mihrab-x\"",
-    "expect": "يُعاد إسنادُه",
-    "why": "[BR-05] تصديرٌ ثانٍ بقيمةٍ لا يعدّها [URL-01] (‏`mihrab-x`).",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "gh-repo-strip-typo",
-    "file": "build/build.sh",
-    "old": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"",
-    "new": "export GH_REPO_PATH=\"${_REPO#https://github.com}\"",
-    "expect": "بصيغةِ اشتقاقٍ غيرِ معروفة",
-    "why": "[BR-05] ‏`#` بلا الشرطة يُخرج `/<منظّمة>/<اسم>`: يُضرَب في رُقَع المنبع ولا «vscodium» فيه.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
   },
   {
     "id": "on03-build-guard-other-dir",
@@ -243,72 +110,12 @@
     "guard": "python tests/static/lint_patchers.py"
   },
   {
-    "id": "org-name-after-dev-build",
-    "file": "build/build.sh",
-    "old": "# ── واسمُ المؤسّسة في ملفّات السياسة وبياناتِ الثنائيّ [BR-05] ──\n",
-    "new": "bash dev/build.sh \"${BUILD_ARGS[@]:-}\"\n# ── واسمُ المؤسّسة في ملفّات السياسة وبياناتِ الثنائيّ [BR-05] ──\n",
-    "expect": "يُصدَّر بعد `bash dev/build.sh`",
-    "why": "[BR-05] نقطةُ الدخول تُنادى قبل التصدير: تصديرٌ صحيحُ القيمة لا يبلغ `utils.sh`.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "org-name-drifts-from-company",
-    "file": "build/build.sh",
-    "old": "export ORG_NAME=\"Mihrab\"\n",
-    "new": "export ORG_NAME=\"AlMihrab\"\n",
-    "expect": "غيرُ `COMPANY`",
-    "why": "[BR-05] الناشرُ اسمان: السجلُّ وrcedit بقيمةٍ، وelectron.ts وcode.iss بأخرى.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "org-name-not-exported",
-    "file": "build/build.sh",
-    "old": "export ORG_NAME=\"Mihrab\"\n",
-    "new": "ORG_NAME_UNUSED=\"Mihrab\"\n",
-    "expect": "لا يضبط ORG_NAME",
-    "why": "[BR-05] ‏build.sh لا يصدّر ORG_NAME: يُورَث `VSCodium` في مفتاح سجلّ السياسات ومساحة أسماء ADMX وناشرِ rcedit.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "org-name-reassigned",
-    "file": "build/build.sh",
-    "old": "export ORG_NAME=\"Mihrab\"\n",
-    "new": "export ORG_NAME=\"Mihrab\"\nexport ORG_NAME=\"VSCodium\"\n",
-    "expect": "يُسنَد في build.sh أكثرَ من مرّة",
-    "why": "[BR-05] تصديرٌ ثانٍ يعيد القيمةَ إلى المنبع: الأوّلُ وحده كان يُقرأ.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "org-name-unset",
-    "file": "build/build.sh",
-    "old": "export ORG_NAME=\"Mihrab\"\n",
-    "new": "export ORG_NAME=\"Mihrab\"\nunset ORG_NAME\n",
-    "expect": "يُسنَد في build.sh أكثرَ من مرّة",
-    "why": "[BR-05] ‏`unset` بعد التصدير: يرث `utils.sh` افتراضَه VSCodium.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
     "id": "sh-block-tracker-unbalanced",
     "file": "build/build.sh",
     "old": "export MIHRAB_ROOT=\"$ROOT\"\n",
     "new": "if true; then\nexport MIHRAB_ROOT=\"$ROOT\"\n",
     "expect": "محلِّلُ الكتل أعمى",
     "why": "[SRC-01] شاهدُ المحلِّل: كتلةٌ لا تُغلَق تجعل كلَّ عمقٍ بعدها خاطئًا، فيُقال أعمى لا يُقاس عليه.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "sign04-br05-reh-web-dropped",
-    "file": "build/build.sh",
-    "old": "               ${WEB_DIR:+\"$WEB_DIR/$_REH_WEB_BUNDLE\"} \\\n",
-    "new": "",
-    "expect": "بوّابةُ [BR-05] لا تشمل",
-    "why": "[SIGN-04] بوّابةُ [BR-05] لا تقرأ حزمةَ vscode-reh-web: وجهةُ المنبع تُشحَن في محرّر الويب ولا تُرى.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },
@@ -403,16 +210,6 @@
     "why": "[UPD-02b] إعادةُ فرض الهويّة بعد الدمج تعيد `updateUrl` إلى `null` في نسخة ويندوز."
   },
   {
-    "id": "urls-ext-data-not-written",
-    "file": "build/build.sh",
-    "old": "\"$PY_BIN\" \"$ROOT/build/lib/urls.py\" write-ext \"$STAGE_EXT/mihrab-welcome\"",
-    "new": "true \"$STAGE_EXT/mihrab-welcome\"",
-    "expect": "لا يكتب `data/urls.json`",
-    "why": "[UX-02] امتدادُ الترحيب يُشحَن بلا data/urls.json: يسقط `require` فيسقط الامتدادُ كلُّه.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
     "id": "web-bake-unwired",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -479,16 +276,6 @@
     "new": "            pass",
     "expect": "dev_sync.py لا يولّد بياناتِ المساعدة",
     "why": "[ON-03] شجرةُ التطوير بلا بيانات المساعدة: ما يراه المطوّرُ يخالف ما يُشحَن.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "urls-dev-sync-skips-ext",
-    "file": "build/dev_sync.py",
-    "old": "                f.write(urls.ext_data())",
-    "new": "                f.write('{}')",
-    "expect": "لا يكتب `data/urls.json`",
-    "why": "[UX-02] نسخةُ التطوير بلا عناوين امتداد الترحيب: ‏`URLS.download_page` غيرُ معرَّف.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },
@@ -613,36 +400,6 @@
     "why": "[TST-04 · L0-1] مرقِّعٌ في build/ لا يُصرَّف. يحمرّ معه ما يشغّل هذا المرقِّع بعينه، أمّا فحصُ التصريف فيقيس كلَّ ملفٍّ في build/ ولو لم يشغّله فحصٌ آخر."
   },
   {
-    "id": "policy-link-anchor-missing",
-    "file": "build/patch_policy_links.py",
-    "old": "LINK = urls.get(\"site\") + \"policies/#الامتدادات-المسموحة\"",
-    "new": "LINK = urls.get(\"site\") + \"policies/#الامتدادات-المسموح-بها\"",
-    "expect": "ليست عنوانًا",
-    "why": "[BR-05] رابطُ «الامتدادات المسموحة» في ملفّات السياسة ووصف الإعداد يشير إلى مرساةٍ ليست في الصفحة: يفتح أعلاها لا القسمَ المقصود.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "policy-link-other-domain",
-    "file": "build/patch_policy_links.py",
-    "old": "LINK = urls.get(\"site\") + \"policies/#الامتدادات-المسموحة\"",
-    "new": "LINK = \"https://mihrab.com/policies/#الامتدادات-المسموحة\"",
-    "expect": "لا يبدأ بعنوان الموقع",
-    "why": "[BR-05] رابطُ «الامتدادات المسموحة» في ملفّات السياسة ووصف الإعداد يشير إلى غير موقع محراب.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "policy-link-page-missing",
-    "file": "build/patch_policy_links.py",
-    "old": "LINK = urls.get(\"site\") + \"policies/#الامتدادات-المسموحة\"",
-    "new": "LINK = urls.get(\"site\") + \"policy/#الامتدادات-المسموحة\"",
-    "expect": "صفحةُ الرابط غائبة",
-    "why": "[BR-05] رابطُ «الامتدادات المسموحة» في ملفّات السياسة ووصف الإعداد يشير إلى صفحةٍ لا توجد: المديرُ يصل 404.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
     "id": "sessions-identity-not-idempotent",
     "file": "build/patch_sessions_identity.py",
     "old": "    if MARK in text:\n",
@@ -733,26 +490,6 @@
     "guard": "python tests/static/lint_patchers.py"
   },
   {
-    "id": "repo-win-metadata-foreign",
-    "file": "build/patch_win_metadata.py",
-    "old": "\"AppUpdatesURL=\" + urls.get(\"repo\") + \"/releases\", 1)",
-    "new": "\"AppUpdatesURL=\" + urls.get(\"site\") + \"releases\", 1)",
-    "expect": "AppUpdatesURL ليس تحت `repo`",
-    "why": "[BR-05] رابطُ التحديثات يقرأ مفتاحًا آخرَ من urls.json: لا نطاقَ حرفيًّا فلا يراه [URL-01].",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "win-publisher-other-key",
-    "file": "build/patch_win_metadata.py",
-    "old": "\"AppPublisherURL=\" + urls.get(\"site\"), 1)",
-    "new": "\"AppPublisherURL=\" + urls.get(\"app\"), 1)",
-    "expect": "AppPublisherURL ليس `site`",
-    "why": "[BR-05] عنوانُ الناشر من مفتاحٍ آخر: لا نطاقَ حرفيًّا جديدًا فلا يراه [URL-01].",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
     "id": "bare-python-returns",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -819,36 +556,6 @@
     "new": "BASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}\"\nBASE_URL+=\"s\"",
     "expect": "يُعاد إسنادُه",
     "why": "[BR-05] الهدفُ نفسُه يُعدَّل بعد الافتراض: يُنشَر إلى قاعدةٍ لا يخبزها البناء.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "policy-link-ar-dup-upstream",
-    "file": "extensions/language-pack-ar/translations/main.i18n.json",
-    "old": "      \"extensions.allow.all.enable\":",
-    "new": "      \"extensions.allowed\": \"راجع https://aka.ms/vscode/enterprise/extensions/allowed\",\n      \"extensions.allow.all.enable\":",
-    "expect": "رابطُ المنبع",
-    "why": "[BR-05] نسخةٌ ثانيةٌ من المفتاح برابط المنبع قبل نسخة محراب: `json.loads` يطويها، ومشيٌ يكتب فوق ما وجده يمرّرها.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "policy-link-ar-policy-upstream",
-    "file": "extensions/language-pack-ar/translations/main.i18n.json",
-    "old": "\"extensions.allowed.policy\": \"حدد قائمة بالإضافات المسموحة. يساعد هذا في الحفاظ على بيئة تطوير آمنة ومتسقة بتقييد استخدام الإضافات غير المصرح بها. مزيد من المعلومات: @@site@@policies/#الامتدادات-المسموحة\"",
-    "new": "\"extensions.allowed.policy\": \"حدد قائمة بالإضافات المسموحة. يساعد هذا في الحفاظ على بيئة تطوير آمنة ومتسقة بتقييد استخدام الإضافات غير المصرح بها. مزيد من المعلومات: https://example.org/allowed\"",
-    "expect": "extensions.allowed.policy`",
-    "why": "[BR-05] الترجمةُ العربيّة لوصف السياسة تحيل إلى غير صفحة محراب (ورابطُ المنبع نفسُه يمسكه فحصُ الملفّ كلِّه قبلها).",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "policy-link-ar-setting-upstream",
-    "file": "extensions/language-pack-ar/translations/main.i18n.json",
-    "old": "\"extensions.allowed\": \"حدد قائمة بالإضافات المسموحة. يساعد هذا في الحفاظ على بيئة تطوير آمنة ومتسقة بتقييد استخدام الإضافات غير المصرح بها. لمزيد من المعلومات حول تكوين هذا الإعداد، راجع [تكوين الإضافات المسموحة](@@site@@policies/#الامتدادات-المسموحة).\"",
-    "new": "\"extensions.allowed\": \"حدد قائمة بالإضافات المسموحة. يساعد هذا في الحفاظ على بيئة تطوير آمنة ومتسقة بتقييد استخدام الإضافات غير المصرح بها. لمزيد من المعلومات حول تكوين هذا الإعداد، راجع [تكوين الإضافات المسموحة](https://example.org/allowed).\"",
-    "expect": "extensions.allowed`",
-    "why": "[BR-05] الترجمةُ العربيّة لوصف الإعداد — وهي ما يعرضه محرّرُ الإعدادات — تحيل إلى غير صفحة محراب (ورابطُ المنبع نفسُه يمسكه فحصُ الملفّ كلِّه قبلها).",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },
@@ -971,26 +678,6 @@
     "new": "process.platform);",
     "expect": "process.platform, state)",
     "why": "[UPD-08] الحالُ تُقرأ في نقطة الدخول ولا تُمرَّر."
-  },
-  {
-    "id": "urls-ext-key-typo",
-    "file": "extensions/mihrab-welcome/extension.js",
-    "old": "const RELEASES_URL = URLS.releases_manifest;",
-    "new": "const RELEASES_URL = URLS.release_manifest;",
-    "expect": "ليست في urls.json",
-    "why": "[UX-02] مفتاحٌ مكتوبٌ خطأً في الامتداد يصير `undefined`: جلبُ المانيفست يُخفق صامتًا داخل `try`، ولا يرى المستخدمُ خبرَ إصدارٍ أبدًا.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "download-url-drifts",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "extensions/mihrab-welcome/extension.web.js",
-    "old": "const DOWNLOAD_URL = URLS.download_page;",
-    "new": "const DOWNLOAD_URL = \"https://example.org/download/\";",
-    "expect": "لا يُقرأ من `download_page`",
-    "why": "رابطُ التنزيل في ثلاثة مواضعَ لا يستورد أحدُها الآخر، ومصدرُه urls.json. موضعٌ يكتب قيمتَه بيده ينجرف عن البقيّة يومَ يتغيّر العنوان [UX-02]."
   },
   {
     "id": "web-ext-command-without-registrar",
@@ -1191,26 +878,6 @@
     "new": "\"updateUrl\": \"@@site@@dl/update\"",
     "expect": "product.win32.json:updateUrl",
     "why": "[UPD-02b] تغذيةُ المحدِّث مكتوبةٌ من مفتاحٍ آخر لا `update_feed`: تُصيَّر اليومَ إلى القيمة نفسِها، وتفترق عنها يومَ يُنقَل مسارُ التغذية فيبقى المحدِّثُ على القديم."
-  },
-  {
-    "id": "policy-page-heading-renamed",
-    "file": "site/content/policies.md",
-    "old": "## الامتدادات المسموحة\n",
-    "new": "## الامتدادات المسموح بها\n",
-    "expect": "ليست عنوانًا",
-    "why": "[BR-05] عنوانُ القسم يتغيّر فتتغيّر مرساتُه، والرابطُ المشحون يبقى على القديمة.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "policy-page-not-in-nav",
-    "file": "site/sitegen/data.py",
-    "old": "        (\"policies\", \"سياسات المؤسّسات\"),\n",
-    "new": "",
-    "expect": "ليست في تنقّل الموقع",
-    "why": "[BR-05] صفحةُ السياسات تخرج من التنقّل: لا تُبنى، ورابطُ ملفّات السياسة يصل 404.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
   },
   {
     "id": "tests-root-by-count-py",
@@ -1791,27 +1458,6 @@
     "new": "        cand = set(imported) if mod == \"lint_patchers\" else set()",
     "expect": "أسماءُ lint_checks المشتركة لا تُرى",
     "why": "ثابتٌ تُعرِّفه وحدةُ موضوع (‏MUST_DECLARE_URLS) لا يُعدّ مشتركًا: إسنادُه المباشر يمرّ والوحدةُ تقرأ نسختَها."
-  },
-  {
-    "id": "up01-required-upstream-absent",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py --require-upstream",
-    "file": "tests/static/lint_patchers.py",
-    "requires": ".upstream/patches",
-    "old": "    pdir = _upstream(\"patches\", ",
-    "new": "    pdir = _upstream(\"patches-gone\", ",
-    "expect": "‏.upstream/patches-gone غائب والمنبعُ مطلوب",
-    "why": "[UP-01] تحت الراية، جزءٌ يقرأ المنبعَ ولا يجده يحمرّ لا يتخطّى — وإلّا لم تكن وظيفةُ البناء تقيس ما يُطبَع في الفحص السريع «لم يُقَس»."
-  },
-  {
-    "id": "urls-lnk01-reads-raw",
-    "file": "tests/static/lint_patchers.py",
-    "old": "    prod = _product()\n    trusted = prod.get(\"linkProtectionTrustedDomains\") or []\n",
-    "new": "    prod = _json.loads(_read(os.path.join(ROOT, \"product-overrides\", \"product.json\")))\n    trusted = prod.get(\"linkProtectionTrustedDomains\") or []\n",
-    "expect": "ليس عنوانَ https",
-    "why": "[LNK-01] الحارسُ يقرأ الهويّةَ خامًا: كان يتخطّى ما لا يبدأ بـhttp فيبقى أخضرَ وهو يقيس رموزًا لا عناوين.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
   },
   {
     "id": "tests-root-by-count-sh",

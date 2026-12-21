@@ -117,6 +117,8 @@ report(code == 1 and out[TS] == partial[TS] and "وقع 0 مرّةً" in err,
 # `site/sitegen` يُحمِّر حارسَ الموقع الذي يليه في الفحص السريع على ويندوز. وحزامُ المُصابات
 # يشغّل الحرّاسَ بلا بايتكود أصلًا، فلا يرى ذلك: يُقاس هنا في عمليّةٍ ببيئةٍ نظيفةٍ منه، على
 # نسخةٍ مؤقّتةٍ لما يقرؤه الحارس، فلا تُمَسّ شجرةُ الموقع.
+# ونقطةُ الدخول نفسُها تمنع البايتكودَ في العمليّة كلِّها حين تُحمَّل (‏`sys.dont_write_bytecode = True`)، فيُعاد
+# السماحُ به بعد تحميلها: بلا ذلك يمرّ حارسٌ فقد حزامَه أخضر [TST-04].
 import shutil
 import subprocess
 
@@ -137,8 +139,10 @@ with tempfile.TemporaryDirectory() as tmp:
         "import importlib.util, os, sys\n"
         "spec = importlib.util.spec_from_file_location('lp', %r)\n"
         "lp = importlib.util.module_from_spec(spec); spec.loader.exec_module(lp)\n"
+        "from lint_checks.build import patch_policy_links as m\n"
+        "sys.dont_write_bytecode = False\n"
         "with lp.patched(ROOT=%r, BUILD=os.path.join(%r, 'build')):\n"
-        "    lp._policy_link_points_to_site_page()\n"
+        "    m._policy_link_points_to_site_page()\n"
     ) % (os.path.join(HERE, "lint_patchers.py"), tmp, tmp)
     try:
         r = subprocess.run([sys.executable, "-c", probe], env=env, capture_output=True, text=True,
