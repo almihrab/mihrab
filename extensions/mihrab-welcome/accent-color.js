@@ -89,8 +89,8 @@ const THEMES = {
     // ‏[THM-01b] طبقاتُ التحديد والبحث الشفّافةُ في السمة (‏LAYER_KEYS) — يتبع منها لونَ المحرّر المخصَّص شفافيّتُها لا لونُها.
     layers: ["#45947126", "#45947126", "#45947126", "#45947126", "#45947159", "#45947138", "#E3BE6826"],
     // ‏[THM-01c] شريطا السطر (‏BAND_KEYS: نطاقُ البحث في التحديد، وشريطُ السطر الذي يُنتقل إليه): لا تكتبهما الأداة، ويُرسَمان
-    // تحت الطبقات فوق كلّ محرّر — فهما أرضٌ ثابتةٌ في قياس التراكبات كالسطر الحاليّ. لونُ المنبع ما دامت السمةُ لا تكتبهما.
-    bands: ["#3A3D4166", "#FFFFFF0B"],
+    // تحت الطبقات فوق كلّ محرّر — فهما أرضٌ ثابتةٌ في قياس التراكبات كالسطر الحاليّ. لونُهما في السمة ‏[THM-01c-2].
+    bands: ["#0A0B1098", "#687AB124"],
   },
   light: {
     label: "محراب الفاتحة",
@@ -108,7 +108,7 @@ const THEMES = {
     onEditor: ["#2C3B40", "#0431FA", "#319331", "#7B3814"],
     editorToward: "#FFFFFF",
     layers: ["#0F7C6E1F", "#0F7C6E1F", "#0F7C6E1F", "#0F7C6E1F", "#0F7C6E40", "#0F7C6E26", "#C79A3E59"],
-    bands: ["#B4B4B44D", "#FDFF0033"],
+    bands: ["#98B2CD30", "#FDFF0020"],
   },
 };
 
@@ -818,16 +818,19 @@ const STACK_KEYS = { line: [LINE], selection: ["editor.selectionBackground"], in
 // ‎5500‎ محرّرٍ مقرَّب)؛ يبقى في القياس لأنّ المحرّرَ يرسمه، والاختبارُ يقيسه من ملفّ البيانات.
 const LAYER_ON_LINE = [...OCC_KEYS.slice(1), "editor.findMatchHighlightBackground"];
 // ‏[THM-01d] وما يسوء فيه الكودُ عن السمة بـ‎0.05‎ لا ‎0.1‎: أضيقُ التراكبات في ملفّ البيانات (استثناءا Alt+Enter ودَينُ البحث داخل
-// تحديد) — هامشُها هناك (‏measured − floor) هو هذا، والاختبارُ يطابقه.
+// تحديد) — هامشُها هناك (‏measured − floor) هو هذا، والاختبارُ يطابقه. ‏[THM-01c-2] وكلُّ تراكبٍ فيه شريطُ سطر (‏BAND_STACK)
+// بالقاعدة لا بالقائمة: الشريطان يُنزلان الكودَ فيضيق ما فوقهما.
 const TIGHT_STACKS = ["selection+other", "selection+word+other", "many:selection+other+word"];
+const BAND_STACK = (id) => /(^|[:+])(range|scope)(\+|$)/.test(id);
 const LAYER_MARGIN = 0.1, TIGHT_MARGIN = 0.05;
+const stackMargin = (id) => (TIGHT_STACKS.includes(id) || BAND_STACK(id) ? TIGHT_MARGIN : LAYER_MARGIN);
 // كلُّ تراكبٍ يُقاس: كلُّ طبقةٍ وحدَها فوق المحرّر، وما يُرسَم على السطر فوقه، ثمّ التراكباتُ — وكلُّ بديلٍ في موضعٍ تراكبٌ
 // مستقلّ (موضعُ word ثلاثةُ تراكبات). ‏`{ keys, margin }`.
 const LAYER_PAINTS = [...LAYER_KEYS.map((k) => [k]), ...LAYER_ON_LINE.map((k) => [LINE, k])]
   .map((keys) => ({ keys, margin: LAYER_MARGIN }))
   .concat(LAYER_STACKS.flatMap((id) => id.replace(/^many:/, "").split("+")
     .reduce((acc, tok) => acc.flatMap((s) => STACK_KEYS[tok].map((k) => [...s, k])), [[]])
-    .map((keys) => ({ keys, margin: TIGHT_STACKS.includes(id) ? TIGHT_MARGIN : LAYER_MARGIN }))));
+    .map((keys) => ({ keys, margin: stackMargin(id) }))));
 // ‏[THM-01c] فهارسُ تراكبات ‏LAYER_PAINTS التي فيها كلُّ طبقة (يعيد ‏computeLayers حسابَها وحدَها حين تتغيّر الطبقة).
 const PAINTS_OF = Object.fromEntries(LAYER_KEYS.map((k) => [k, LAYER_PAINTS.flatMap((p, i) => (p.keys.includes(k) ? [i] : []))]));
 // والطرفيّةُ تحديدُها لونُ تحديد المحرّر في السمة — يُكتب معه ما دامت خلفيّةُ الطرفيّة ونصُّها لم يكتبهما المستخدم،
@@ -860,7 +863,7 @@ const floorsMemo = new WeakMap();
 /**
  * طبقاتُ السمة فوق المحرّر ‏`editor` (ناتجِ ‏fitEditor). لكلّ طبقةٍ أوّلًا أصغرُ شفافيّةٍ (بايت) تُبلغها تباينَها مع المحرّر في السمة —
  * فتظهر كما تظهر هناك. ثمّ ما دام تراكبٌ (‏LAYER_PAINTS) أضعفُ ألوان الكود فيه دون حدّه — ما هو عليه في التراكب نفسِه في السمة
- * ناقصَ هامشه (‎0.1‎، و‎0.05‎ لـ‏TIGHT_STACKS) — يُخفَّف بايتًا أظهرُ طبقات التراكبات الفاشلة نسبةً إلى ظهورها في السمة: فيتوزّع
+ * ناقصَ هامشه (‎0.1‎، و‎0.05‎ لـ‏TIGHT_STACKS وتراكبات الشريطين) — يُخفَّف بايتًا أظهرُ طبقات التراكبات الفاشلة نسبةً إلى ظهورها في السمة: فيتوزّع
  * التخفيفُ على طبقات التراكب ولا تدفعه طبقةٌ وحدها. ولا تنزل طبقةٌ عن ‎01‎: يقف التخفيفُ حين لا يبقى في التراكبات الفاشلة طبقةٌ
  * فوقها، فيبقى ما عَلِق منها دون حدّه (محرّرٌ بلون الكود). ثمّ تُرفع كلُّ طبقةٍ خُفّفت، بترتيب ‏LAYER_KEYS، ما بقيت
  * التراكباتُ التي هي فيها فوق حدودها. والسطرُ الحاليُّ ‏lineHighlightOf(editor) أرضيّةٌ لا تُخفَّف. لمحرّر السمة طبقاتُها هي. ‏`{ key: #RRGGBBAA }`.
@@ -1528,6 +1531,7 @@ module.exports = {
   LAYER_STACKS,
   STACK_KEYS,
   TIGHT_STACKS,
+  stackMargin,
   LAYER_MARGIN,
   TIGHT_MARGIN,
   TERMINAL_SELECTION,

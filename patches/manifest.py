@@ -872,18 +872,18 @@ UPSTREAM_CONTRACTS += [
 ]
 # ── شريطا السطر [THM-01c]: ‏rangeHighlight (يضعه البحثُ على سطر النتيجة الحاليّة، و«اذهب إلى سطر» والمخطّطُ ونتائجُ البحث
 # في الملفّات) وfindScope (البحثُ في التحديد). يرتّبهما حارسُ L0 (‏lint_checks/extensions/mihrab_themes/gen_themes.py) تحت
-# الزخارف كلّها ويقيسهما بلونَي المنبع ما دامت سمتانا لا تكتبانهما (‏editor_layer_stacks.json ‏`upstream`). وأنّ كلَّ زخرفةٍ
+# الزخارف كلّها ويقيسهما بلونَي سمتَينا ‏[THM-01c-2]، ولونُ المنبع (‏editor_layer_stacks.json ‏`upstream`) مرجعُ النزول في ‏_line_bands. وأنّ كلَّ زخرفةٍ
 # بالصنفين كاملةُ السطر جردٌ لا عقد (‏tests/apply/vscodium_tree.py ‏range_class_inventory): موضعٌ جديدٌ يُرى بلا تعديلٍ هنا.
 UPSTREAM_CONTRACTS += [
     ("src/vs/editor/common/core/editorColorRegistry.ts",
      "registerColor('editor.rangeHighlightBackground', { dark: '#ffffff0b', light: '#fdff0033', hcDark: null, hcLight: null }",
-     "شريطا السطر: لونُ rangeHighlight في المنبع (يقيسه الحارسُ به)"),
+     "شريطا السطر: لونُ rangeHighlight في المنبع (مرجعُ الحارس للنزول)"),
     ("src/vs/editor/common/core/editorColorRegistry.ts",
      "registerColor('editor.rangeHighlightBorder', { dark: null, light: null,",
      "شريطا السطر: rangeHighlight بلا إطارٍ في السمات العاديّة"),
     ("src/vs/platform/theme/common/colors/editorColors.ts",
      "registerColor('editor.findRangeHighlightBackground',\n\t{ dark: '#3a3d4166', light: '#b4b4b44d', hcDark: null, hcLight: null }",
-     "شريطا السطر: لونُ findScope في المنبع (يقيسه الحارسُ به)"),
+     "شريطا السطر: لونُ findScope في المنبع (مرجعُ الحارس للنزول)"),
     ("src/vs/platform/theme/common/colors/editorColors.ts",
      "registerColor('editor.findRangeHighlightBorder',\n\t{ dark: null, light: null,",
      "شريطا السطر: findScope بلا إطارٍ في السمات العاديّة"),

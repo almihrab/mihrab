@@ -193,13 +193,14 @@ STACKS_FILE = "tests/static/editor_layer_stacks.json"
 LINE = "line"
 MANY = "many:"
 # أقصى بُعدٍ بين ‏measured والقياس (تقريبٌ إلى رقمين)، وما يُقبل من هامش الحدّ دون المقيس: بين 0.05 و0.10 لكلّ تراكب.
-# (والبياناتُ تضع 0.10، و0.05 للاستثناءين والدَّين المسمّى: أضيقُ الحدود، فلا تسوء قبل رفعها — اختيارٌ لا يفرضه الحارس.)
+# (والبياناتُ تضع 0.10، و0.05 للاستثناءين والدَّين المسمّى ولكلّ تراكبٍ فيه شريطُ سطر: أضيقُ الحدود، فلا تسوء قبل رفعها —
+# اختيارٌ لا يفرضه الحارس، وأداةُ لون المحرّر تطابقه.)
 # حدٌّ أوسعُ لا يحرس شيئًا، وأضيقُ يحمرّ بفرق تقريب.
 MEASURED_TOLERANCE = 0.01
 MIN_MARGIN, MAX_MARGIN = 0.05, 0.10
-# ‏[THM-01c] شريطا السطر: نطاقُ البحث في التحديد (‏findScope) وشريطُ السطر الذي يُنتقل إليه (‏rangeHighlight). ليسا في سمتَينا
-# بعد، فيُرسَمان بلون المنبع (‏`upstream` في ملفّ البيانات، ويطابقه هذا الحارسُ بملفّات المنبع في اللقطة)؛ وما تكتبه السمةُ
-# منهما يغلبه.
+# ‏[THM-01c] شريطا السطر: نطاقُ البحث في التحديد (‏findScope) وشريطُ السطر الذي يُنتقل إليه (‏rangeHighlight). تكتبهما سمتانا
+# ‏[THM-01c-2] (في ‏REQUIRED)، ولونُ المنبع (‏`upstream` في ملفّ البيانات، ويطابقه هذا الحارسُ بملفّات المنبع في اللقطة) مرجعٌ
+# لا يسوء عنه الكودُ فوقهما إلّا بقدر (‏_line_bands).
 FIND_SCOPE = "editor.findRangeHighlightBackground"
 RANGE = "editor.rangeHighlightBackground"
 # صنفُ كلّ مفتاح، ومرتبةُ رسمه من المنبع (عقودٌ في L1): السطرُ الحاليّ والتحديدان قاعدةٌ واحدة (0)؛ ثمّ ما هو كاملُ السطر
@@ -211,7 +212,7 @@ _CLASS = {LINE: "line", SELECTION: "sel", INACTIVE: "ina", FIND_SCOPE: "scope", 
 _RANK = {"line": 0, "sel": 0, "ina": 0, "scope": 0.1, "range": 0.2, "occ": 1, "word": 2, "other": 3}
 _KEYS = {"line": [LINE], "sel": [SELECTION], "ina": [INACTIVE], "scope": [FIND_SCOPE], "range": [RANGE],
          "occ": [OCCURRENCES[0]], "word": list(OCCURRENCES[1:]), "other": [OTHER_MATCHES]}
-# ما لا يُقاس وحدَه في ‏FLOORS (ليس في سمتَينا بعد): فيُطلب وحدَه في البيانات، فوق المحرّر وفوق السطر الحاليّ.
+# ما لا يُقاس وحدَه في ‏FLOORS (شروطُه في ‏_line_bands): فيُطلب وحدَه في البيانات، فوق المحرّر وفوق السطر الحاليّ.
 _ALONE = ("scope", "range")
 # ملفّا المنبع (في لقطة L1، فيُقرآن في CI) اللذان يسجّلان افتراضَ الشريطين، وعليهما عقدٌ في L1.
 _UPSTREAM_DEFAULTS = {RANGE: "src/vs/editor/common/core/editorColorRegistry.ts",
@@ -330,7 +331,7 @@ TRANSLUCENT = (SELECTION, INACTIVE, *OCCURRENCES, OTHER_MATCHES,
                "minimap.selectionOccurrenceHighlight", "editorOverviewRuler.selectionHighlightForeground",
                "editorOverviewRuler.wordHighlightForeground", "editorOverviewRuler.wordHighlightStrongForeground",
                "terminal.selectionBackground", "terminal.findMatchBackground",
-               "terminal.findMatchHighlightBackground")
+               "terminal.findMatchHighlightBackground", RANGE, FIND_SCOPE)
 # علاماتُ الخريطة المصغّرة والمسطرة: ‎≥3:1‎ مع المحرّر، وعلامةُ البحث أقوى من علامات التكرارات.
 FIND_MARKS = ("minimap.findMatchHighlight", "editorOverviewRuler.findMatchForeground")
 OCCURRENCE_MARKS = ("minimap.selectionOccurrenceHighlight", "editorOverviewRuler.selectionHighlightForeground",
@@ -371,6 +372,19 @@ def _code_colors(td):
 
 def _weakest(code, ground):
     return min((_contrast(c[:7], ground), c) for c in code)
+
+
+def _stack_worst(st, colors, ed, lh, code):
+    """أضعفُ كودٍ فوق تراكبٍ من البيانات بألوان ‏`colors`، على كلّ بدائل مواضعه: ‏(التباين، اللون، البدائل)."""
+    worst = None
+    for combo in itertools.product(*st["layers"]):
+        ground = ed
+        for k in combo:
+            ground = lh if k == LINE else _over(colors[k], ground)
+        w, by = _weakest(code, ground)
+        if worst is None or w < worst[0]:
+            worst = (w, by, combo)
+    return worst
 
 
 @check("سمتا محراب: طبقاتُ التحديد والبحث تُرى والكودُ فوقها يُقرأ [THM-01]",
@@ -442,15 +456,7 @@ def _editor_layers():
             r = _contrast(layer[SELECTION], layer[k])
             assert r >= APART, f"[{name}] التحديدُ لا يتميّز عن ‏{k}: {r:.2f}:1 < {APART} — لا يُعرف أيُّهما المحدَّد"
         for st in stacks:
-            worst = None
-            for combo in itertools.product(*st["layers"]):
-                ground = ed
-                for k in combo:
-                    ground = lh if k == LINE else _over(c[k] if k in c else data["upstream"][k][name], ground)
-                w, by = _weakest(code, ground)
-                if worst is None or w < worst[0]:
-                    worst = (w, by, combo)
-            w, by, combo = worst
+            w, by, combo = _stack_worst(st, c, ed, lh, code)
             floor = st["floor"][name]
             assert w >= floor, (f"[{name}] الكودُ فوق طبقاتٍ من الأسفل: {' ثمّ '.join(combo)} ({st['id']}: {st['what']}) "
                                 f"لا يُقرأ: {by} ‏{w:.3f}:1 < {floor} — خفِّف إحداها في extensions/mihrab-themes/gen_themes.py")
@@ -504,6 +510,96 @@ def _editor_layers():
             f"[{name}] نتيجةُ الطرفيّة الحاليّة {c['terminal.findMatchBackground']} أخفى من البقيّة — انقلب ترتيبُهما")
         r = _contrast(t_cur, t_other)
         assert r >= CURRENT_APART, f"[{name}] نتيجةُ الطرفيّة الحاليّة لا تتميّز عن البقيّة: {r:.2f}:1 < {CURRENT_APART}"
+
+
+# ── ‏[THM-01c-2] شريطا السطر بلونَي سمتَينا: شروطُ تمييزهما (اعتمدها المالك 2026-12-20 و21، في خطّة THM-01c)، والكودُ فوقهما
+# لا يسوء عن لون المنبع إلّا بقدر. عتباتٌ ومرسًى ثوابتُ هنا لا من البيانات: إعادةُ كتابة ‏measured وfloor مع شريطٍ أعتم لا
+# تُسكت المرسى. والقيمةُ المقيسةُ يومَ وُضعت في التعليق (الداكنة · الفاتحة).
+BAND_OTHER_MIN = 1.25    # 1. بقيّةُ النتائج فوق الشريط عن الشريط (1.38 · 1.31)؛ وإطارُ النتيجة الحاليّة فوقه بحدّه ‏NON_TEXT (8.31 · 5.20)
+BAND_DE_EDITOR = 5.0     # 2 و7. كلٌّ من الشريطين فوق المحرّر عن المحرّر، ‏ΔE76 (الشريط 8.1 · 15.8؛ النطاق 5.5 · 6.4)
+BAND_DE_LINE = 5.0       # 3. الشريطُ عن السطر الحاليّ (5.6 · 12.7)، والشريطُ فوق السطر الحاليّ عنه (7.1 · 14.8)
+BAND_DE_SCOPE = 3.0      # 4. الشريطُ عن النطاق (12.9 · 20.4)، والشريطُ فوق النطاق عن النطاق (9.1 · 16.0)
+# 5. ظهورُ التحديد تحت الشريط نسبةً إلى ظهوره بلا شريط، النشطُ (0.91 · 0.84) وغيرُه (0.99 · 0.87). وهو حدُّ ظهور الطبقة المخفَّفة
+# في extensions/mihrab-welcome/accent-color.test.js (‏VISIBLE_KEEP)، إلّا أنّه هناك 0.57 للداكنة دَينًا حتى THM-01c-3.
+BAND_SELECTION_KEEP = 0.65
+BAND_DE_ACCENT = 10.0    # 6. لا ذهبيّ ولا فيروزيّ: كلٌّ من الشريطين عن بقيّة النتائج والحاليّة والتحديد (أدناها 15.6 · 11.7)
+# 6. أضعفُ كودٍ فوق كلّ تراكبٍ فيه شريطٌ لا ينقص عمّا كان عليه والشريطان بلون المنبع أكثرَ من هذا (أقصى نزولٍ 0.199 · 0.087).
+BAND_DROP_MAX = 0.25
+# 6. ولا تحت أضعف تراكبٍ على 3bc54692 والشريطان بلون المنبع: 1.7022 (‏selection+range+word+other) · 2.4365
+# (‏many:selection+scope+other+word)، ناقصَ ‏MEASURED_TOLERANCE مقرَّبًا إلى رقمين (الفاتحةُ أشدُّ من الطرح بـ0.0035).
+# أدناها الآن 1.693 · 2.445: الداكنةُ تحت القيمة الدقيقة بـ0.009 داخل التسامح، فأيُّ تعتيمٍ لاحقٍ لشريطها يحمرّ هنا.
+BAND_WEAKEST_ANCHOR = {"dark": 1.69, "light": 2.43}
+# 6. ولا يعبر حدَّ قراءة الكود ‏AA_MIN نزولًا تراكبٌ كان فوقه بلون المنبع.
+
+
+@check("سمتا محراب: شريطا السطر يتميّزان ولا يُنزلان الكودَ فوقهما [THM-01c-2]",
+       subject="extensions/mihrab-themes/gen_themes.py",
+       reads=["extensions/mihrab-themes/themes", STACKS_FILE])
+def _line_bands():
+    ext = os.path.join(ROOT, *EXT.split("/"))
+    data = json.load(open(os.path.join(ROOT, *STACKS_FILE.split("/")), encoding="utf-8"))
+    bands = {RANGE: "شريطُ السطر", FIND_SCOPE: "نطاقُ البحث"}
+    lighten = {RANGE: "شريطَ السطر", FIND_SCOPE: "نطاقَ البحث"}  # مفعولُ «خفِّف»
+    fix = "في EDITOR_LAYERS_* في extensions/mihrab-themes/gen_themes.py"
+    errs, blind = [], []
+    for name, rel in THEMES.items():
+        td = json.load(open(os.path.join(ext, *rel.split("/")), encoding="utf-8"))
+        c = td["colors"]
+        miss = [k for k in bands if k not in c]
+        assert not miss, (f"[{name}] غائبٌ من السمة: {', '.join(miss)} — وإلّا لعاد لونُ المنبع دون تنبيه؛ "
+                          f"أعِده {fix}")
+        ed, lh = c["editor.background"], c["editor.lineHighlightBackground"]
+        on_ed = {k: _over(c[k], ed) for k in bands}
+        r_ed, s_ed = on_ed[RANGE], on_ed[FIND_SCOPE]
+
+        def need(v, floor, what):
+            if v < floor:
+                errs.append(f"[{name}] {what}: {v:.2f} < {floor} — {fix}")
+
+        need(_contrast(_over(c[OTHER_MATCHES], r_ed), r_ed), BAND_OTHER_MIN, f"بقيّةُ النتائج لا تكاد تُرى فوق شريط السطر {c[RANGE]}")
+        need(_contrast(c["editor.findMatchBorder"][:7], r_ed), NON_TEXT, f"إطارُ النتيجة الحاليّة لا يُرى فوق شريط السطر {c[RANGE]}")
+        for k, what in bands.items():
+            need(_delta_e(on_ed[k], ed), BAND_DE_EDITOR, f"{what} {c[k]} لا يتميّز عن المحرّر (ΔE)")
+        need(_delta_e(r_ed, lh), BAND_DE_LINE, f"شريطُ السطر {c[RANGE]} لا يتميّز عن السطر الحاليّ (ΔE)")
+        need(_delta_e(_over(c[RANGE], lh), lh), BAND_DE_LINE, f"شريطُ السطر {c[RANGE]} فوق السطر الحاليّ لا يتميّز عنه (ΔE)")
+        need(_delta_e(r_ed, s_ed), BAND_DE_SCOPE, f"شريطُ السطر {c[RANGE]} لا يتميّز عن نطاق البحث {c[FIND_SCOPE]} (ΔE)")
+        need(_delta_e(_over(c[RANGE], s_ed), s_ed), BAND_DE_SCOPE,
+             f"شريطُ السطر {c[RANGE]} فوق نطاق البحث لا يتميّز عنه (ΔE)")
+        for k in (SELECTION, INACTIVE):
+            sel = _over(c[k], ed)
+            keep = (_contrast(_over(c[RANGE], sel), r_ed) - 1) / (_contrast(sel, ed) - 1)
+            need(keep, BAND_SELECTION_KEEP, f"{k} يختفي تحت شريط السطر {c[RANGE]} (ظهورُه نسبةً إليه بلا شريط)")
+        accents = {"بقيّة النتائج": _over(c[OTHER_MATCHES], ed), "النتيجة الحاليّة": c["editor.findMatchBackground"],
+                   "التحديد": _over(c[SELECTION], ed)}
+        for k, what in bands.items():
+            for acc, g in accents.items():
+                need(_delta_e(on_ed[k], g[:7]), BAND_DE_ACCENT, f"{what} {c[k]} يقارب لونَ {acc} فيختلط به (ΔE)")
+        upstream = {**c, **{k: v[name] for k, v in data["upstream"].items()}}
+        code = _code_colors(td)
+        moved = False
+        for st in data["stacks"]:
+            here = [lighten[k] for k in bands if any(k in alts for alts in st["layers"])]
+            if not here:
+                continue
+            w, by, combo = _stack_worst(st, c, ed, lh, code)
+            up = _stack_worst(st, upstream, ed, lh, code)[0]
+            moved = moved or abs(up - w) > 1e-9
+            how = f"{by} فوق {' ثمّ '.join(combo)}: {up:.3f} بلون المنبع ← {w:.3f} — خفِّف {' أو '.join(here)} {fix}"
+            if up - w > BAND_DROP_MAX:
+                errs.append(f"[{name}] {st['id']}: الكودُ ينقص عمّا كان عليه والشريطان بلون المنبع أكثرَ من {BAND_DROP_MAX} ({how})")
+            if w < BAND_WEAKEST_ANCHOR[name]:
+                errs.append(f"[{name}] {st['id']}: الكودُ تحت أضعف تراكبٍ على 3bc54692 والشريطان بلون المنبع "
+                            f"({BAND_WEAKEST_ANCHOR[name]}؛ {how})")
+            if up >= AA_MIN > w:
+                errs.append(f"[{name}] {st['id']}: الكودُ نزل تحت {AA_MIN} وكان فوقه والشريطان بلون المنبع ({how})")
+        # شاهد: قاعدتا النزول والعبور تقارنان بلونَي المنبع لا بلونَي السمة — لو تساويا في كلّ تراكبٍ لصمتتا.
+        if not moved:
+            blind.append(f"[{name}] قاعدةُ النزول لا ترى لونَ المنبع: أضعفُ الكود بلونَي المنبع يساوي ما بلونَي السمة في كلّ "
+                        "تراكب — ‏upstream لا يدخل الحساب في ‏_line_bands")
+    # أوّلُ عشرين خطأً: شريطٌ ينكسر يُخرج أخطاءً لكلّ تراكبٍ فيه. وفي سطرٍ واحدٍ بفاصل (لا سطرٍ لكلّ خطأ): أداةُ الطفرات
+    # لا تأخذ من خرج الفحص إلّا ما يليه أعمقَ منه (‏failureText في tests/meta/dump_norm.mjs)، والسطورُ التالية لا تُزاح.
+    errs = blind + errs  # الشاهدُ أوّلًا: لا يقصّه الحدُّ عن آخر القائمة
+    assert not errs, " · ".join(errs[:20] + ([f"… و{len(errs) - 20} غيرُها"] if len(errs) > 20 else []))
 
 
 # ── تباينُ السمات الأربع وتمايزُ لوحتها، أرقامٌ لا ذوق [L0-8ب] (من نقطة الدخول)

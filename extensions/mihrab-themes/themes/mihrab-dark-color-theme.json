@@ -103,7 +103,9 @@
     "terminal.selectionBackground": "#45947159",
     "terminal.findMatchBackground": "#E3BE6866",
     "terminal.findMatchBorder": "#E3BE68",
-    "terminal.findMatchHighlightBackground": "#E3BE6826"
+    "terminal.findMatchHighlightBackground": "#E3BE6826",
+    "editor.rangeHighlightBackground": "#687AB124",
+    "editor.findRangeHighlightBackground": "#0A0B1098"
   },
   "tokenColors": [
     {

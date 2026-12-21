@@ -1375,7 +1375,7 @@
     "old": "(shown(x) > shown(m) ? x : m)",
     "new": "m",
     "expect": "اختفت",
-    "why": "[THM-01b] التخفيفُ على أوّل طبقةٍ من طبقات التراكبات الفاشلة لا أظهرِها نسبةً: طبقةٌ تدفع الثمنَ وحدَها فتنزل عن ‎0.65‎ من ظهورها في السمة (أسوأُ الشبكة الكثيفة ‎0.52‎).",
+    "why": "[THM-01b] التخفيفُ على أوّل طبقةٍ من طبقات التراكبات الفاشلة لا أظهرِها نسبةً: طبقةٌ تدفع الثمنَ وحدَها فتنزل عن ‏VISIBLE_KEEP من ظهورها في السمة (‏[THM-01c-2] أسوأُ الشبكة الأكثف ‎0.44‎، والحدُّ في الداكنة ‎0.57‎).",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
@@ -1564,7 +1564,7 @@
     "file": "extensions/mihrab-welcome/accent-color.js",
     "old": "  for (const k of LAYER_KEYS) {\n    while (A[k] < top[k]) {",
     "new": "  for (const k of LAYER_KEYS.slice(0, 6)) {\n    while (A[k] < top[k]) {",
-    "expect": "dark #1B143D: تغيّرت الطبقات",
+    "expect": "dark #081C38: تغيّرت الطبقات",
     "why": "[THM-01b] الرفعُ يتخطّى آخرَ طبقة: تبقى نتائجُ البحث مخفَّفةً بلا حاجة.",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
@@ -1734,7 +1734,7 @@
     "file": "extensions/mihrab-welcome/accent-color.js",
     "old": "shown(x) > shown(m)",
     "new": "shown(x) >= shown(m)",
-    "expect": "dark #080866: تغيّرت الطبقات",
+    "expect": "dark #000050: تغيّرت الطبقات",
     "why": "[THM-01b] كسرُ التعادل بين طبقتين متساويتين ظهورًا يتغيّر بلا قرار: طبقاتُ نسخةٍ سابقةٍ تُحسَب للمستخدم إن ضاعت الحالة.",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
@@ -1812,8 +1812,8 @@
   {
     "id": "thm01c-bands-swapped",
     "file": "extensions/mihrab-welcome/accent-color.js",
-    "old": "    bands: [\"#3A3D4166\", \"#FFFFFF0B\"],",
-    "new": "    bands: [\"#FFFFFF0B\", \"#3A3D4166\"],",
+    "old": "    bands: [\"#0A0B1098\", \"#687AB124\"],",
+    "new": "    bands: [\"#687AB124\", \"#0A0B1098\"],",
     "expect": "شريطا السطر",
     "why": "[THM-01c] لونا الشريطين بترتيبٍ غيرِ ترتيب BAND_KEYS: يُقاس كلٌّ منهما بلون الآخر.",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
@@ -1880,6 +1880,46 @@
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
   {
+    "id": "thm01c2-band-margin-ignored",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "const stackMargin = (id) => (TIGHT_STACKS.includes(id) || BAND_STACK(id) ? TIGHT_MARGIN : LAYER_MARGIN);",
+    "new": "const stackMargin = (id) => (TIGHT_STACKS.includes(id) ? TIGHT_MARGIN : LAYER_MARGIN);",
+    "expect": "تحتَ حدِّ تراكبه",
+    "why": "[THM-01c-2] تراكباتُ الشريطين بهامش ‎0.1‎ لا ‎0.05‎ ملفِّ البيانات: الكودُ فوقها يسوء عن السمة فوق ما يسمح به الملفّ.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01c2-band-margin-prefix",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "const BAND_STACK = (id) => /(^|[:+])(range|scope)(\\+|$)/.test(id);",
+    "new": "const BAND_STACK = (id) => /(^)(range|scope)(\\+|$)/.test(id);",
+    "expect": "هامشُ الوحدة",
+    "why": "[THM-01c-2] القاعدةُ ترى الشريطَ في أوّل التراكب وحدَه: ما تحته تحديدٌ أو سطرٌ يفوته.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01c2-band-margin-scope-only",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "const BAND_STACK = (id) => /(^|[:+])(range|scope)(\\+|$)/.test(id);",
+    "new": "const BAND_STACK = (id) => /(^|[:+])(scope)(\\+|$)/.test(id);",
+    "expect": "هامشُ الوحدة",
+    "why": "[THM-01c-2] القاعدةُ تنسى شريطَ السطر: تراكباتُه وحدَه بالهامش الواسع.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01c2-bands-upstream",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "    bands: [\"#0A0B1098\", \"#687AB124\"],",
+    "new": "    bands: [\"#3A3D4166\", \"#FFFFFF0B\"],",
+    "expect": "شريطا السطر",
+    "why": "[THM-01c-2] الأداةُ تقيس بلون المنبع والسمةُ تكتب غيرَه: تقيس أرضًا لا تُرسَم.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
     "id": "thm01d-alternative-dropped",
     "file": "extensions/mihrab-welcome/accent-color.js",
     "old": "word: OCC_KEYS.slice(1),",
@@ -1902,10 +1942,10 @@
   {
     "id": "thm01d-tight-margin-ignored",
     "file": "extensions/mihrab-welcome/accent-color.js",
-    "old": "margin: TIGHT_STACKS.includes(id) ? TIGHT_MARGIN : LAYER_MARGIN }",
-    "new": "margin: LAYER_MARGIN }",
-    "expect": "تحتَ حدِّ تراكبه",
-    "why": "[THM-01d] أضيقُ التراكبات (استثناءا Alt+Enter ودَينُ البحث داخل تحديد) بهامش ‎0.1‎ لا ‎0.05‎ ملفِّ البيانات: الكودُ فيها يسوء عن السمة فوق ما يسمح به الملفّ (مراجعةُ الاختبارات).",
+    "old": "const stackMargin = (id) => (TIGHT_STACKS.includes(id) || BAND_STACK(id) ? TIGHT_MARGIN : LAYER_MARGIN);",
+    "new": "const stackMargin = (id) => (BAND_STACK(id) ? TIGHT_MARGIN : LAYER_MARGIN);",
+    "expect": "هامشُ الوحدة",
+    "why": "[THM-01d] أضيقُ التراكبات (استثناءا Alt+Enter ودَينُ البحث داخل تحديد) بهامش ‎0.1‎ لا ‎0.05‎ ملفِّ البيانات: الكودُ فيها يسوء عن السمة فوق ما يسمح به الملفّ (مراجعةُ الاختبارات). ‏[THM-01c-2] وتراكباتُ الشريطين صارت تقيّد الطبقاتِ قبل هذه الثلاثة، فيمسكه تطابقُ الهامش لا حدُّ التراكب.",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
