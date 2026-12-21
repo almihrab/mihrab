@@ -2,7 +2,7 @@
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -11,7 +11,7 @@ import { runInNewContext } from "node:vm";
 import { createJournal, unusedLimits, verdict } from "./journal.mjs";
 import { collisionsIn, measuredIn, overlaps, spread, until } from "./app.mjs";
 import { LIMITS } from "./limits.mjs";
-import { arabicKeycodes, parseControls, run as command } from "./desktop.mjs";
+import { arabicKeycodes, parseControls, run as command, XTERM_FONT, xtermArgs } from "./desktop.mjs";
 import r01, { INSTALLING } from "./r01-install.mjs";
 import r02, { ANSWER, answered, wrongOffer } from "./r02-first-open.mjs";
 import r06 from "./r06-first-file.mjs";
@@ -235,4 +235,27 @@ test("رحلةُ التثبيت تنتظر عنوانَ صفحة التثبيت 
   const m = /\("WizardInstalling", "([^"]+)"\)/.exec(src);
   assert.ok(m, "لا WizardInstalling في المرقِّع");
   assert.equal(INSTALLING, m[1], "عنوانٌ آخر: الرحلةُ تنتظر شاشةً لا تظهر");
+});
+
+test("طرفيّاتُ الرحلات بخطٍّ فيه العربيّة، قبل ‎-e‎، ويبقى عنوانُها أوّلَها [T237]", () => {
+  const term = ["-T", "mihrab-ux-term", "-geometry", "130x20+0+0", "-e", "bash", "-c", "echo -e x"];
+  const got = xtermArgs("xterm", term);
+  assert.deepEqual(got, ["-T", "mihrab-ux-term", "-geometry", "130x20+0+0", ...XTERM_FONT, "-e", "bash", "-c", "echo -e x"]);
+  // ‏`pgrep -f "^xterm -T mihrab-ux-term "` في r01 يجد الطرفيّةَ بسطر أمرها.
+  assert.match(["xterm", ...got].join(" "), /^xterm -T mihrab-ux-term /);
+  assert.deepEqual(xtermArgs("xterm", ["-geometry", "130x40"]), ["-geometry", "130x40", ...XTERM_FONT]);
+  assert.deepEqual(xtermArgs("bash", term), term, "غيرُ xterm كما هو");
+  // ‏طرفيّاتُ الرحلات الحقيقيّة على الشكل نفسه: ‎-e‎ في كلّ واحدة، والعنوانُ قبله.
+  const calls = [...readdirSync(HERE).filter(f => f.endsWith(".mjs")).flatMap(f => readFileSync(join(HERE, f), "utf8").match(/desktop\.start\("xterm", \[[^\]]*/g) ?? [])];
+  assert.ok(calls.length >= 4, `طرفيّاتُ الرحلات ${calls.length}`);
+  for (const c of calls) {
+    const e = c.indexOf('"-e"');
+    assert.ok(e > 0 && !c.slice(e).includes('"-T"'), `طرفيّةٌ بلا ‎-e‎ أو عنوانُها بعده: ${c}`);
+  }
+  assert.ok(readFileSync(join(HERE, "desktop.mjs"), "utf8").includes("spawn(cmd, xtermArgs(cmd, args),"), "desktop.start لا يمرّ بـxtermArgs");
+  // الخطُّ نفسُه يُثبَّت في سير الرحلات ويُفحص حضورُه في جلسة لينكس.
+  const family = XTERM_FONT[XTERM_FONT.indexOf("-fa") + 1];
+  assert.equal(family, "DejaVu Sans Mono");
+  assert.match(readFileSync(join(ROOT, ".github", "workflows", "ux-journeys.yml"), "utf8"), /apt-get install[^\n]* fonts-dejavu-core\b/);
+  assert.ok(readFileSync(join(HERE, "os", "linux-session.sh"), "utf8").includes(`grep -x '${family}' > /dev/null`), "linux-session.sh لا يفحص الخطّ");
 });

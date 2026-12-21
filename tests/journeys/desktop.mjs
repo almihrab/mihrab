@@ -44,6 +44,20 @@ const USER_HOME = OS === "win" ? "C:\\Users\\uxuser" : homedir();
 /** حيث يُفكّ الأرشيف: مجلّدٌ باسم الملفّ في التنزيلات، كما يقترح «استخراج الكلّ» على ويندوز. واسمُ مجلّد لينكس جزءٌ من PROCESS أعلاه. */
 export const UNZIPPED = { win: `${USER_HOME}\\Downloads\\Mihrab`, linux: join(homedir(), "Downloads", "mihrab") };
 
+/** ‏[T237] خطُّ طرفيّات الرحلات على لينكس: خطُّ xterm النقطيُّ الافتراضيّ بلا حروفٍ عربيّة، فكانت رسائلُ محراب العربيّة
+ * في الصور مربّعاتٍ فارغة (‏#279). ‏DejaVu Sans Mono فيه العربيّة (‏`fc-list :lang=ar:spacing=mono`)، ويُعطى بالوسائط لا
+ * بموارد X: ‏`xrdb` لم يُثبت موردًا في جلسة xvfb-run (قيس في حاوية docker ubuntu:24.04، لا على العدّاء). وxterm لا يصل الحروفَ ولا يعكس
+ * الاتّجاه، فالصورةُ أسوأُ ما يُرى لا ما تعرضه طرفيّةُ أوبنتو؛ لكنّ الحروفَ تُقرأ. ‏os/linux-session.sh يتحقّق أنّ الخطَّ
+ * حاضرٌ، وux-journeys.yml يثبّته (‏fonts-dejavu-core). */
+export const XTERM_FONT = ["-fa", "DejaVu Sans Mono", "-fs", "10"];
+/** وسائطُ xterm بالخطّ قبل ‎-e‎ (ما بعده أمرٌ لا وسائطُ xterm)، فيبقى أوّلُها كما كتبته الرحلة: ‏`pgrep -f "^xterm -T …"`
+ * يجد الطرفيّةَ بعنوانها. وغيرُ xterm كما هو. */
+export const xtermArgs = (cmd, args) => {
+  if (cmd !== "xterm") return args;
+  const e = args.indexOf("-e");
+  return e < 0 ? [...args, ...XTERM_FONT] : [...args.slice(0, e), ...XTERM_FONT, ...args.slice(e)];
+};
+
 export const desktop = {
   os: OS,
   mod: OS === "mac" ? "cmd" : "ctrl",
@@ -101,7 +115,7 @@ export const desktop = {
     else this.start(app, flags);
   },
   /** يشغّل ولا ينتظر: ‏`open` على ماك لا يعود حتى يُغلَق التحذيرُ الأمنيّ. وأمرٌ غيرُ موجودٍ يُطبع، وتفشل الخطوةُ التي تنتظر أثرَه. */
-  start: (cmd, args) => spawn(cmd, args, { detached: true, stdio: "ignore" }).on("error", e => console.error(`❌ ${cmd}: ${e.message}`)).unref(),
+  start: (cmd, args) => spawn(cmd, xtermArgs(cmd, args), { detached: true, stdio: "ignore" }).on("error", e => console.error(`❌ ${cmd}: ${e.message}`)).unref(),
   /** نافذةُ محراب كما يعدّدها النظام، لا نافذةُ مثبّته. */
   appWindow: () => desktop.windows().some(w => (OS === "mac" ? /^(Mihrab|محراب):/.test(w) : /محراب/.test(w) && !/تثبيت محراب/.test(w))),
   /** ينتظر نافذةَ محراب، ثمّ يتحقّق بعد مهلةٍ أنّه ما زال يعمل: تطبيقٌ ينهار بعد ظهوره لم يُفتح. */

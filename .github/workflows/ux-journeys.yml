@@ -63,7 +63,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb xauth xfwm4 xfce4-appfinder xterm xdotool imagemagick wmctrl x11-xserver-utils x11-xkb-utils dbus-x11 xdg-user-dirs > /dev/null
+          sudo apt-get install -y -qq xvfb xauth xfwm4 xfce4-appfinder xterm xdotool imagemagick wmctrl x11-xserver-utils x11-xkb-utils dbus-x11 xdg-user-dirs fonts-dejavu-core > /dev/null
           # مجلّداتُ المستخدم كما يكتبها سطحُ المكتب عند الدخول: أمرُ صفحة التنزيل يجد التنزيلات بـ‏xdg-user-dir.
           xdg-user-dirs-update
       - name: الرحلات
