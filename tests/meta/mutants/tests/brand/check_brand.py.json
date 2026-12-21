@@ -8,5 +8,65 @@
     "new": "HINGE_SUFFIXES = (\".orig.jsonx\",)",
     "expect": "الأصل",
     "why": "‏`check_brand.py` كان مُعلَنًا «بلا مُصاب» بحجّة «كسابقه — يقرأ الحزمةَ المشحونة». **والقياس: صفرُ قراءةٍ للحزمة** — يشهد لسلوك قاعدة التطبيع على شجرةٍ مصنوعة، ويعمل بلا بناء. فالإعفاءُ كان يُشترى بحجّةٍ لا تنطبق، وذاك أخطرُ من إعلانٍ صريح. والمُصابُ يُفسِد لاحقةَ ملفّات الأصل، فتُعَدُّ ملفّاتُ الإنجليزيّة تسرّبًا للهويّة — ويسقط تمييزُ «ما نُعيد منه البناء» عن «ما يُصيَّر»."
+  },
+  {
+    "id": "t52-form-dropped",
+    "guardFile": "tests/brand/check_brand.py",
+    "guard": "python tests/brand/check_brand.py",
+    "file": "build/mihrab_brand.py",
+    "old": "(\"للدردشة\", \"للمحادثة\"), ",
+    "new": "",
+    "expect": "أضِفها إلى CHAT_FORMS",
+    "why": "[BR-15 · T52] صيغةٌ تسقط من الجدول («للدردشة»، ثمانيَ رسائل في الحزمة) فتبقى الكلمةُ الأخرى في الواجهة."
+  },
+  {
+    "id": "t52-rebrand-skips-terms",
+    "guardFile": "tests/brand/check_brand.py",
+    "guard": "python tests/brand/check_brand.py",
+    "file": "build/mihrab_brand.py",
+    "old": "    text, nt = unify_terms(text)\n    n = nt",
+    "new": "    n = 0",
+    "expect": "الصيغة المعرَّفة",
+    "why": "[T52] التطبيعُ لا يوحّد المصطلح: الخبزُ الثلاثيّ (النواة، وبياناتُ الامتدادات، والترجمات) يشحن «الدردشة»."
+  },
+  {
+    "id": "t52-scan-blind-to-terms",
+    "guardFile": "tests/brand/check_brand.py",
+    "guard": "python tests/brand/check_brand.py",
+    "file": "build/mihrab_brand.py",
+    "old": "                for w in term_residue(s):",
+    "new": "                for w in []:",
+    "expect": "المسح: يمسك «الدردشة»",
+    "why": "[T52] بوّاباتُ البناء ومِجَسُّ L2 لا ترى «الدردشة» إن عادت من مسارٍ لا يمرّ بالتطبيع."
+  },
+  {
+    "id": "t52-lexicon-old-word",
+    "guardFile": "tests/brand/check_brand.py",
+    "guard": "python tests/brand/check_brand.py",
+    "file": "patches/core/mihrabSettingsLexicon.ts",
+    "old": "'inline chat': 'المحادثة السطريّة',",
+    "new": "'inline chat': 'الدردشة السطريّة',",
+    "expect": "patches/core/mihrabSettingsLexicon.ts: [",
+    "why": "[T52] عنوانُ إعدادٍ يرجع إلى الكلمة الأخرى في معجمٍ نملكه."
+  },
+  {
+    "id": "t52-scan-misses-patcher-text",
+    "guardFile": "tests/brand/check_brand.py",
+    "guard": "python tests/brand/check_brand.py",
+    "file": "patches/manifest.py",
+    "old": "تقدّمُ المحادثة يخفي",
+    "new": "تقدّمُ الدردشة يخفي",
+    "expect": "في كلِّ ملفٍّ متتبَّعٍ نملكه",
+    "why": "[T52] «الدردشة» تُكتب في نصٍّ عربيٍّ لمرقِّعٍ خارجَ أيِّ قائمةٍ يدويّة: المسحُ يشمل كلَّ ملفٍّ متتبَّع، لا أربعةَ ملفّاتٍ مسمّاة."
+  },
+  {
+    "id": "t52-witness-unread",
+    "guardFile": "tests/brand/check_brand.py",
+    "guard": "python tests/brand/check_brand.py",
+    "file": "tests/brand/check_brand.py",
+    "old": "    _readset.add(rel)\n",
+    "new": "",
+    "expect": "غابت أو لم تُقرأ",
+    "why": "[T52] مصدرٌ معروفٌ يُدرج ولا يُقرأ (ترميزٌ آخر مثلًا): الشاهدُ يطلب القراءةَ لا الإدراجَ وحدَه."
   }
 ]
