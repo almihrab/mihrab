@@ -39,7 +39,7 @@ REAL_TRANSPORT = pl._transport   # يُستبدل في `run`، ويُسأل وح
 
 bad = ran = 0
 # العددُ ثابت: حالةٌ تسقط من الجدول، أو فرعٌ لا يُبلَغ، يُنقص `ran` والاختبارُ أخضر.
-TOTAL = 63
+TOTAL = 70
 
 
 def report(ok, label, detail=""):
@@ -139,10 +139,12 @@ def healthy():
         r[APP + path] = (200, {}, APP_PAGE)
     for f in pl.app_host.FRAMES:
         r[APP + "/" + f] = (200, {}, b"<html>frame</html>")
+    # ‏[WEB-13] صفحةُ الـwebview على نطاقها هي نفسُها التي على `app`، وما خارج `pre/` لا يُخدَم (لا مسار ⇒ 404).
+    r[pl.WEBVIEW + "/" + pl.app_host.FRAMES[1]] = (200, {}, b"<html>frame</html>")
     r[APP + "/" + pl.APP_NM] = (307, {"Location": NM_AT}, b"")   # كما قِيس في wrangler dev
     r[APP + NM_AT] = (200, {}, b"xterm")
     r[APP + "/" + pl.app_host.WITNESS] = (200, {}, json.dumps(WEB).encode())
-    return {"routes": r, "hosts": {HOST, urlsplit(APP).hostname, "github.com", "%s.github.io" % ORG.lower(), "www." + HOST},
+    return {"routes": r, "hosts": {HOST, urlsplit(APP).hostname, pl.WEBVIEW_HOST, "github.com", "%s.github.io" % ORG.lower(), "www." + HOST},
             "missing": (404, {}, OURS_404), "cert_days": 60, "cert_error": None, "cert_days_by_host": {},
             "tree": dict(TREE), "strip": {},
             "ci": [{"status": "completed", "conclusion": "success", "headSha": "a" * 40,
@@ -372,6 +374,20 @@ CASES = (
      "%s ⇒ 200، بسياسة" % pl.app_host.FRAMES[0].rsplit("/", 1)[-1], "مستندُ إطارٍ بسياسة الصفحة"),
     (web_and(lambda w: w["routes"].update({APP + "/" + pl.app_host.FRAMES[1]: (307, {"Location": "/x"}, b"")})),
      "%s ⇒ 307" % pl.app_host.FRAMES[1].rsplit("/", 1)[-1], "مستندُ إطارٍ يُحوَّل (‏html_handling الافتراضيّ)"),
+    (web_and(lambda w: w["routes"].pop(pl.WEBVIEW + "/" + pl.app_host.FRAMES[1])),
+     "‏%s/index.html ⇒ 404" % pl.WEBVIEW, "صفحةُ الـwebview غائبةٌ عن نطاقها (قاعدةُ العامل ناقصة) [WEB-13]"),
+    (web_and(lambda w: w["routes"].update({pl.WEBVIEW + "/" + pl.app_host.FRAMES[1]: (200, {}, b"<html>old</html>")})),
+     "بمحتوًى غيرِ محتوى `app`", "صفحةُ الـwebview على نطاقها من إصدارٍ آخر [WEB-13]"),
+    (web_and(lambda w: w["routes"].update({pl.WEBVIEW + "/" + pl.app_host.FRAMES[1]: (200, {"Content-Security-Policy": "x"}, b"<html>frame</html>")})),
+     "‏%s/index.html ⇒ 200، بسياسة" % pl.WEBVIEW, "صفحةُ الـwebview على نطاقها بسياسة الصفحة [WEB-13]"),
+    (web_and(lambda w: w["routes"].update({pl.WEBVIEW + "/" + pl.app_host.FRAMES[1]: (307, {"Location": "/x"}, b"")})),
+     "‏%s/index.html ⇒ 307" % pl.WEBVIEW, "صفحةُ الـwebview على نطاقها تُحوَّل [WEB-13]"),
+    (web_and(lambda w: w["cert_days_by_host"].update({pl.WEBVIEW_HOST: 5})),
+     "شهادةُ %s تنتهي بعد 5 يومًا" % pl.WEBVIEW_HOST, "شهادةُ نطاق الإطارات تقترب من نهايتها [WEB-13]"),
+    (web_and(lambda w: w["routes"].update({pl.WEBVIEW + "/": (200, {}, APP_PAGE)})),
+     "‏%s/ ⇒ 200 — المحرِّرُ كاملًا" % pl.WEBVIEW, "المحرِّرُ كاملًا على نطاق الإطارات (القاعدةُ أوسعُ من `pre/`) [WEB-13]"),
+    (web_and(lambda w: w["routes"].update({pl.WEBVIEW + "/" + pl.app_host.FRAMES[0]: (200, {}, b"<html>host</html>")})),
+     "شيفرةُ الورشة تُخدَم على نطاق الإطارات خارج `pre/`", "قاعدةٌ على `/out/*`: الجذرُ لا، وشيفرةُ الورشة نعم [WEB-13]"),
     (web_and(lambda w: w["routes"].update({APP + NM_AT: (404, {}, b"")})), "%s ⇒ 404" % pl.APP_NM,
      "ملفٌّ تحت node_modules/@ لا يُخدَم"),
     (web_and(lambda w: w["routes"].update({APP + "/": (200, {}, b"<p>parked</p>")})), "‏%s/ ⇒ 200" % APP,

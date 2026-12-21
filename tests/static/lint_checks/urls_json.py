@@ -26,9 +26,13 @@ from lint_checks._mutants import _MUTANTS_DIR, _in_mutants
 # والحدودُ لاتينيّةٌ لا `\w`: ‏`\w` يطابق الحرفَ العربيّ، فـ«وapp.…» الملتصقةُ بواو العطف تفلت.
 # ومسارُ المستودع (‏`<منظّمة>/<اسم>`) عنوانٌ للمشروع كالنطاق: روابطُ «أبلغ عن مشكلة» و«الرخصة»
 # وبياناتُ المثبِّت تتبعه، فيُعَدّ ويُقرأ من `repo` في urls.json.
-_URL_DOMAIN = re.compile(r"(?<![A-Za-z0-9_.-])(?:[a-z0-9-]+\\?\.)*mihrab" + r"\\?\.dev(?![A-Za-z0-9_-])"
+_URL_DOMAIN = re.compile(r"(?<![A-Za-z0-9_-])(?:[a-z0-9-]+\\?\.)*mihrab" + r"\\?\.dev(?![A-Za-z0-9_-])"
                          + r"|(?<![A-Za-z0-9_.-])almihrab" + r"\\?\.github\\?\.io(?![A-Za-z0-9_-])"
-                         + r"|(?<![A-Za-z0-9_.-])almihrab" + r"/mihrab(?![A-Za-z0-9_-])",
+                         + r"|(?<![A-Za-z0-9_.-])almihrab" + r"/mihrab(?![A-Za-z0-9_-])"
+                         # ونطاقُ إطارات الـwebview [WEB-13] نطاقٌ للمشروع كغيره، فلا يُكتَب خارج urls.json.
+                         # ويُقبَل قبله وقبل نطاق الموقع حدُّ النقطة: يرد بعد `{{uuid}}.` أو `*.`، فلو
+                         # مُنعت النقطةُ لفات العدَّ هناك.
+                         + r"|(?<![A-Za-z0-9_-])(?:[a-z0-9-]+\\?\.)*mihrab-cdn" + r"\\?\.net(?![A-Za-z0-9_-])",
                          re.I)
 
 
@@ -47,7 +51,7 @@ _URL_ALLOW_FROZEN = {
     "site/data/releases.json": ("record", 2),
     "site/dev/decisions.md": ("historical", 2),
     "tests/meta/mutants/": ("fixture", 24),       # مجلّدٌ يُعَدّ جملةً: ‏`_url_allow_key`
-    "urls.json": ("owner", 3),
+    "urls.json": ("owner", 4),
 }
 
 
@@ -94,10 +98,17 @@ def _project_urls_single_source():
     for s in ("https://" + "mihrab" + ".dev/x", "APP." + "MIHRAB" + ".DEV", "mihrab" + "\\.dev",
               "almihrab" + ".github.io/mihrab", "و" + "app." + "mihrab" + ".dev",
               "app\\." + "mihrab" + "\\.dev", "https://github.com/" + "almihrab" + "/mihrab.git",
-              "(+" + "almihrab" + "/mihrab)"):
+              "(+" + "almihrab" + "/mihrab)", "https://{{uuid}}." + "mihrab-cdn" + ".net/out/",
+              "x." + "MIHRAB-CDN" + ".NET", "mihrab-cdn" + "\\.net", "https://*." + "mihrab-cdn" + ".net",
+              "https://*." + "mihrab" + ".dev", "{{uuid}}." + "mihrab" + ".dev", "و" + "mihrab" + ".dev"):
         assert _URL_DOMAIN.search(s), "النمطُ لا يلتقط " + repr(s) + " — الحارسُ أعمى [URL-01]"
+    # والاسمُ كاملًا بفرعه، ولو هُرِّبت نقطتُه: النقطةُ قبل النطاق مقبولةٌ، فالنطاقُ وحده يُلتقَط
+    # ويخفي فرعًا لا يقرؤه النمط.
+    for s in ("app\\." + "mihrab" + "\\.dev", "x.app." + "mihrab" + ".dev"):
+        hit = _URL_DOMAIN.search(s)
+        assert hit and hit.group(0) == s, "النمطُ لا يلتقط الاسمَ كاملًا " + repr(s) + ": " + repr(hit and hit.group(0)) + " [URL-01]"
     for s in ("mihrab" + ".devx", "not" + "mihrab" + ".dev", "mihrab-dev", "almihrab" + "/mihrabx",
-              "not" + "almihrab" + "/mihrab"):
+              "not" + "almihrab" + "/mihrab", "not" + "mihrab-cdn" + ".net", "mihrab-cdn" + ".network"):
         assert not _URL_DOMAIN.search(s), "النمطُ يلتقط " + repr(s) + " وليس نطاقًا لنا [URL-01]"
 
     allow = json.loads(_read(os.path.join(ROOT, "tests", "static", "url_allowlist.json")))["files"]
@@ -231,6 +242,11 @@ _URL_RENDERED = {
     "build/lib/tar_sandbox_check.sh": (
         ("build/package_assets.sh", 'urls.py" render "$HERE/build/lib/tar_sandbox_check.sh" "$TAR_CHECK"'),
         ("build/package_assets.sh", 'stage_linux_tar "$OUT" "$TAR_STAGE" "$TAR_CHECK"'),
+    ),
+    # ‏[WEB-13] ووجهةُ إطارات الـwebview في boot.js من `webview`: يُصيَّر مع الصفحة (‏`PAGE_FILES`).
+    "web/boot.js": (
+        ("build/patch_web_host.py", 'PAGE_FILES = ("index.html", "boot.js", "boot-early.js")'),
+        ("build/patch_web_host.py", "return urls.render(f.read()).encode(\"utf-8\")"),
     ),
     "web/index.html": (
         ("build/patch_web_host.py", "return urls.render(f.read()).encode(\"utf-8\")"),

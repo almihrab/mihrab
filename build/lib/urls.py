@@ -13,7 +13,7 @@
 ‏[URL-02] في L0، وكنسُ المشحون [URL-03] في L2):
   ‏`product-overrides/product.json`   ⇐ `product()` هنا، و`build.sh` إلى `$UP/.mihrab-product-overrides.json`
   ‏`…/language-pack-ar/…/main.i18n.json` ⇐ `build.sh` في المرحلة قبل الخبز، و`dev_sync.py`
-  ‏`web/index.html`                    ⇐ `patch_web_host.py` عند النسخ إلى الشجرة الثابتة
+  ‏`web/index.html` و`web/boot.js`     ⇐ `patch_web_host.py` عند النسخ إلى الشجرة الثابتة (‏`PAGE_FILES`)
   ‏`site/content/*.md`                 ⇐ `site/build.py` (‏`render_urls` في `sitegen/data.py`)
   ‏`release-notes/v1_143.md`           ⇐ `site/build.py` (‏`sitegen/notes.py`) إلى `notes/`
   ‏`extensions/*/package.json`         ⇐ `build.sh` في المرحلة، و`dev_sync.py`
@@ -34,9 +34,12 @@
 - كلُّ قيمةٍ `https://`، ومفتاحٌ مجهولٌ أو دائرةٌ في الاشتقاق يُفشِلان.
 - ‏`site` و`download_page` و`downloads` تنتهي بـ`/`:
   يُلحَق بها مسار (‏SLASH).
-- ‏`app` و`release_notes` و`update_feed` و`repo` بلا شرطةٍ أخيرة: يُلحَق بها `/…` أو تُقرأ أصلًا كما هي (‏NO_SLASH).
+- ‏`app` و`webview` و`release_notes` و`update_feed` و`repo` بلا شرطةٍ أخيرة: يُلحَق بها `/…` أو تُقرأ أصلًا كما هي (‏NO_SLASH).
 - ‏`releases_manifest` و`tunnel_server` ملفٌّ أو نقطةُ نهاية، بلا شرطةٍ أخيرة (‏FILE).
 - مفتاحٌ جديدٌ لا تضمّه إحدى الثلاث يُفشِل: صنِّفه قبل أن يُقرأ.
+- ‏`webview` أصلٌ بلا مسار، ونطاقُه لا يشارك `app` ولا `site` جذرَهما [WEB-13]: إطاراتُ الـwebview
+  تُخدَم تحته، وعزلُها عن الورشة هو سببُ وجوده. فنطاقٌ فرعيٌّ من نطاقنا يجعلها من الموقع نفسِه
+  (‏same-site) وتشمل قاعدةُ `frame-src` العامّةُ `app` نفسَه.
 
 والاستبدالُ لا يمسّ شيئًا خارج الرمز: البايتاتُ ونهاياتُ السطر كما هي [CRLF-01].
 """
@@ -53,7 +56,7 @@ TOKEN = re.compile(r"@@([a-z_]+)(?:\|(origin|bare))?@@")
 # ما يشبه رمزًا ولا يطابق الصيغة (مرشّحٌ مجهول، حروفٌ كبيرة): يُرفَض لا يُترَك نصًّا.
 LOOSE = re.compile(r"@@[^@\s]{1,40}@@")
 SLASH = ("site", "download_page", "downloads")
-NO_SLASH = ("app", "release_notes", "update_feed", "repo")
+NO_SLASH = ("app", "webview", "release_notes", "update_feed", "repo")
 FILE = ("releases_manifest", "tunnel_server")   # ملفٌّ أو نقطةُ نهاية: بلا شرطةٍ أخيرة
 
 
@@ -111,7 +114,33 @@ def load(path=PATH):
             raise UrlsError(k + ": مفتاحٌ بلا قاعدةِ شرطة — صنِّفه في SLASH أو NO_SLASH أو FILE")
         if k in NO_SLASH + FILE and v.endswith("/"):
             raise UrlsError(k + ": بلا شرطةٍ أخيرة — يُلحَق به `/…`: " + v)
+    _webview_isolated(urls)
     return urls
+
+
+def _root(host):
+    """⇒ آخرُ وسمين من اسم المضيف: الجذرُ المسجَّلُ تقريبًا (‏`app.example.org` ⇐ `example.org`).
+
+    التقريبُ يخطئ في الاتّجاه الآمن وحده: الجذرُ المسجَّلُ لا يقصر عن آخر وسمين، فاسمان يشتركان
+    فيه يشتركان فيهما. فيُرفض نطاقان مختلفان تحت لاحقةٍ من وسمين (‏`co.uk`) عمدًا، ولا يُقبل نطاقٌ
+    غيرُ معزول."""
+    return ".".join(host.lower().rstrip(".").split(".")[-2:])
+
+
+def _webview_isolated(urls):
+    """‏[WEB-13] ‏`webview` أصلٌ مجرّدٌ في نطاقٍ غيرِ نطاق `app` و`site`."""
+    w = urls.get("webview")
+    if w is None:
+        return
+    m = re.fullmatch(r"https://([a-z0-9.-]+)", w)
+    if not m:
+        raise UrlsError("webview: أصلٌ مجرّدٌ بلا مسارٍ ولا منفذ — تُسبَق باسم الإطار `{{uuid}}.`: " + w)
+    host = m.group(1)
+    for k in ("app", "site"):
+        other = re.match(r"https://([^/:]+)", urls[k]).group(1)
+        if _root(host) == _root(other):
+            raise UrlsError("webview: نطاقُ إطارات الـwebview يشارك `" + k + "` جذرَه (" + _root(host)
+                            + ") — فلا عزلَ بينها وبين الورشة [WEB-13]: " + w)
 
 
 def get(key, urls=None):

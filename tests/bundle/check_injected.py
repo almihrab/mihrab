@@ -2593,8 +2593,9 @@ def _static_arabized():
             f"ورقةُ الويب الثابتة فيها شاهدُ «{what}» {css.count(witness)} مرّةً، وفي {M.IDENTITY_CSS} "
             f"{_IDENTITY_SRC.count(witness)} — أسقطه المصغِّر، أو لم تُحقن ورقةُ الهويّة في مضيف الويب [VA-05]")
 
-    # (4) وأصولُ الـwebview مشحونةٌ معنا — `boot.js` يوجّه إليها بدل شبكة المنبع،
-    # ووجهةٌ فارغةٌ تعني إطارًا أبيضَ في كلّ معاينة.
+    # (4) وأصولُ الـwebview مشحونةٌ معنا — `boot.js` يوجّه إليها من نطاق `webview` المستقلّ
+    # (الشجرةُ نفسُها، يخدم العاملُ منها `pre/` هناك [WEB-13]) بدل شبكة المنبع، وغيابُها
+    # يعني إطارًا أبيضَ في كلّ معاينة.
     pre = os.path.join(web, "out", "vs", "workbench", "contrib", "webview",
                        "browser", "pre", "index.html")
     assert os.path.isfile(pre), (

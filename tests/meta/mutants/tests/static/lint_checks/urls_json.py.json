@@ -100,6 +100,16 @@
     "why": "[URL-02] نسخةُ التطوير تنسخ حزمةَ اللغة بلا تصيير: وصفُ «الامتدادات المسموحة» يحيل إلى رمز."
   },
   {
+    "id": "url-render-boot-dropped",
+    "guardFile": "tests/static/lint_checks/urls_json.py",
+    "guard": "python tests/static/lint_patchers.py --module urls_json",
+    "file": "build/patch_web_host.py",
+    "old": "PAGE_FILES = (\"index.html\", \"boot.js\", \"boot-early.js\")",
+    "new": "PAGE_FILES = (\"index.html\", \"boot-early.js\")",
+    "expect": "web/boot.js لا يُصيَّر في build/patch_web_host.py",
+    "why": "[URL-02] boot.js يحمل `@@webview|bare@@` منذ WEB-13: إن خرج من الصفحات المُصيَّرة شُحن الرمزُ نصًّا وصارت وجهةُ كلّ إطارٍ عنوانًا مكسورًا."
+  },
+  {
     "id": "urls-web-host-apply-raw",
     "guardFile": "tests/static/lint_checks/urls_json.py",
     "guard": "python tests/static/lint_patchers.py --module urls_json",
@@ -324,18 +334,18 @@
     "guardFile": "tests/static/lint_checks/urls_json.py",
     "guard": "python tests/static/lint_patchers.py --module urls_json",
     "file": "tests/static/lint_checks/urls_json.py",
-    "old": "_URL_DOMAIN = re.compile(r\"(?<![A-Za-z0-9_.-])(?:[a-z0-9-]+\\\\?\\.)*mihrab\" + r\"\\\\?\\.dev(?![A-Za-z0-9_-])\"",
-    "new": "_URL_DOMAIN = re.compile(r\"(?<![\\w.-])(?:[a-z0-9-]+\\\\?\\.)*mihrab\" + r\"\\\\?\\.dev(?![A-Za-z0-9_-])\"",
+    "old": "_URL_DOMAIN = re.compile(r\"(?<![A-Za-z0-9_-])(?:[a-z0-9-]+\\\\?\\.)*mihrab\" + r\"\\\\?\\.dev(?![A-Za-z0-9_-])\"",
+    "new": "_URL_DOMAIN = re.compile(r\"(?<![\\w-])(?:[a-z0-9-]+\\\\?\\.)*mihrab\" + r\"\\\\?\\.dev(?![A-Za-z0-9_-])\"",
     "expect": "النمطُ لا يلتقط",
-    "why": "[URL-01] حدٌّ بـ`\\w` يطابق الحرفَ العربيّ، فنطاقٌ ملتصقٌ بواو العطف («وapp.…») يفلت من العدّ."
+    "why": "[URL-01] حدٌّ بـ`\\w` يطابق الحرفَ العربيّ، فنطاقٌ ملتصقٌ بواو العطف («و…») يفلت من العدّ."
   },
   {
     "id": "url-pattern-blind",
     "guardFile": "tests/static/lint_checks/urls_json.py",
     "guard": "python tests/static/lint_patchers.py --module urls_json",
     "file": "tests/static/lint_checks/urls_json.py",
-    "old": "_URL_DOMAIN = re.compile(r\"(?<![A-Za-z0-9_.-])(?:[a-z0-9-]+\\\\?\\.)*mihrab\" + r\"\\\\?\\.dev(?![A-Za-z0-9_-])\"",
-    "new": "_URL_DOMAIN = re.compile(r\"(?<![A-Za-z0-9_.-])(?:[a-z0-9-]+\\\\?\\.)*mihrabX\" + r\"\\\\?\\.dev(?![A-Za-z0-9_-])\"",
+    "old": "_URL_DOMAIN = re.compile(r\"(?<![A-Za-z0-9_-])(?:[a-z0-9-]+\\\\?\\.)*mihrab\" + r\"\\\\?\\.dev(?![A-Za-z0-9_-])\"",
+    "new": "_URL_DOMAIN = re.compile(r\"(?<![A-Za-z0-9_-])(?:[a-z0-9-]+\\\\?\\.)*mihrabX\" + r\"\\\\?\\.dev(?![A-Za-z0-9_-])\"",
     "expect": "النمطُ لا يلتقط",
     "why": "[URL-01] نمطٌ لا يلتقط النطاقَ يعدّ صفرًا في كلّ ملفّ؛ والشاهدُ الذاتيّ يسمّي العلّةَ قبل فرق الأعداد."
   },
@@ -344,10 +354,10 @@
     "guardFile": "tests/static/lint_checks/urls_json.py",
     "guard": "python tests/static/lint_patchers.py --module urls_json",
     "file": "tests/static/lint_checks/urls_json.py",
-    "old": "_URL_DOMAIN = re.compile(r\"(?<![A-Za-z0-9_.-])(?:[a-z0-9-]+\\\\?\\.)*mihrab\" + r\"\\\\?\\.dev(?![A-Za-z0-9_-])\"",
-    "new": "_URL_DOMAIN = re.compile(r\"(?<![A-Za-z0-9_.-])(?:[a-z0-9-]+\\.)*mihrab\" + r\"\\\\?\\.dev(?![A-Za-z0-9_-])\"",
+    "old": "_URL_DOMAIN = re.compile(r\"(?<![A-Za-z0-9_-])(?:[a-z0-9-]+\\\\?\\.)*mihrab\" + r\"\\\\?\\.dev(?![A-Za-z0-9_-])\"",
+    "new": "_URL_DOMAIN = re.compile(r\"(?<![A-Za-z0-9_-])(?:[a-z0-9-]+\\.)*mihrab\" + r\"\\\\?\\.dev(?![A-Za-z0-9_-])\"",
     "expect": "النمطُ لا يلتقط",
-    "why": "[URL-01] نقطةُ النطاق الفرعيّ المهرَّبة لا تُلتقط: نطاقٌ فرعيٌّ في تعبيرٍ نمطيٍّ يمرّ بلا عدّ."
+    "why": "[URL-01] نقطةُ النطاق الفرعيّ المهرَّبة لا تُقرأ: في تعبيرٍ نمطيٍّ يُلتقَط النطاقُ وحده ويسقط فرعُه من الاسم."
   },
   {
     "id": "url-scan-drops-web",

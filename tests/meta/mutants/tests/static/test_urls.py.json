@@ -60,6 +60,16 @@
     "guard": "python tests/static/test_urls.py"
   },
   {
+    "id": "urls-webview-shares-root",
+    "guardFile": "tests/static/test_urls.py",
+    "guard": "python tests/static/test_urls.py",
+    "file": "build/lib/urls.py",
+    "old": "        if _root(host) == _root(other):\n",
+    "new": "        if False:\n",
+    "expect": "فرعٌ من نطاق `site` يُفشِل",
+    "why": "[WEB-13] نطاقُ الإطارات تحت نطاقنا يجعلها من الموقع نفسِه، و`frame-src https://*.<نطاقنا>` يشمل `app` — فيضيع العزلُ الذي اشتُري النطاقُ المستقلُّ له، وكلُّ حارسٍ آخرَ أخضر."
+  },
+  {
     "id": "url-get-no-pybin-guard",
     "file": "build/lib/urls.sh",
     "old": "  if [ -z \"${PY_BIN:-}\" ]; then\n    echo \"❌ url_get $1: ‏PY_BIN غيرُ مضبوط — نادِ resolve_py_bin قبلها\" >&2\n    return 1\n  fi\n",

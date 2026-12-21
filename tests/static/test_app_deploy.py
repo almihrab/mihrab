@@ -244,7 +244,10 @@ def parse_headers(text):
 
 
 H = parse_headers(ah.build_headers())
-_SITE = "%s://%s" % urlsplit(json.load(open(os.path.join(ROOT, "urls.json"), encoding="utf-8"))["site"])[:2]
+_URLS = json.load(open(os.path.join(ROOT, "urls.json"), encoding="utf-8"))
+_SITE = "%s://%s" % urlsplit(_URLS["site"])[:2]
+# ‏[WEB-13] كلُّ اسمٍ تحت نطاق `webview` (يبدأ ببصمةٍ لا تُعرَف مسبقًا)، لا النطاقُ نفسُه ولا أصلُنا.
+_WEBVIEW_FRAMES = "https://*." + urlsplit(_URLS["webview"]).netloc
 WANT = {
     "default-src": {"'none'"},
     "script-src": {"'self'", "'unsafe-eval'"},
@@ -256,7 +259,7 @@ WANT = {
                     "https://raw.githubusercontent.com", _SITE},
     "worker-src": {"'self'", "blob:"},
     "child-src": {"'self'", "blob:"},
-    "frame-src": {"'self'", "blob:"},
+    "frame-src": {"'self'", "blob:", _WEBVIEW_FRAMES},
     "manifest-src": {"'self'"},
     "base-uri": {"'none'"},
     "form-action": {"'none'"},

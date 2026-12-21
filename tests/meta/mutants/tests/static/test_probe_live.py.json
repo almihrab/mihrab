@@ -12,7 +12,7 @@
   {
     "id": "live-app-cert-skipped",
     "file": "tests/live/probe_live.py",
-    "old": "    q1_cert([HOST] + ([APP_HOST] if web else []))\n",
+    "old": "    q1_cert([HOST] + ([APP_HOST, WEBVIEW_HOST] if web else []))\n",
     "new": "    q1_cert([HOST])\n",
     "expect": "شهادةُ المحرِّر تقترب",
     "why": "[LIVE-01] شهادةُ أصل المحرِّر لا تُسأل.",
@@ -318,5 +318,65 @@
     "why": "[LIVE-01] يتبع تحويلَ www فيرى ‎200‎ الوجهة ويعمى عن `Location`.",
     "guardFile": "tests/static/test_probe_live.py",
     "guard": "python tests/static/test_probe_live.py"
+  },
+  {
+    "id": "probe-webview-cert-skipped",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py",
+    "file": "tests/live/probe_live.py",
+    "old": "    q1_cert([HOST] + ([APP_HOST, WEBVIEW_HOST] if web else []))\n",
+    "new": "    q1_cert([HOST] + ([APP_HOST] if web else []))\n",
+    "expect": "شهادةُ نطاق الإطارات تقترب",
+    "why": "[WEB-13] شهادةُ نطاق الإطارات الشاملةُ تنتهي ولا يراها أحد، فتفرغ كلُّ لوحة."
+  },
+  {
+    "id": "probe-webview-csp-unchecked",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py",
+    "file": "tests/live/probe_live.py",
+    "old": "    check(st == 200 and \"content-security-policy\" not in hd and st_a == 200 and body == mine,",
+    "new": "    check(st == 200 and st_a == 200 and body == mine,",
+    "expect": "على نطاقها بسياسة الصفحة",
+    "why": "[WEB-13] سياسةُ الصفحة على `pre/` في نطاق الإطارات تُفرغ كلَّ لوحة، والمجسُّ أخضر."
+  },
+  {
+    "id": "probe-webview-follows-redirect",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py",
+    "file": "tests/live/probe_live.py",
+    "old": "    st, hd, body = get(WEBVIEW + \"/\" + pre, follow=False)",
+    "new": "    st, hd, body = get(WEBVIEW + \"/\" + pre)",
+    "expect": "على نطاقها تُحوَّل",
+    "why": "[WEB-13] المجسُّ يتبع تحويلَ صفحة الإطار فيرى الوجهةَ لا التحويل، والإطارُ يُرفض في المتصفّح."
+  },
+  {
+    "id": "probe-webview-out-unchecked",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py",
+    "file": "tests/live/probe_live.py",
+    "old": "    check(st != 200, \"‏%s/%s ⇒ 200 — شيفرةُ الورشة",
+    "new": "    check(True, \"‏%s/%s ⇒ 200 — شيفرةُ الورشة",
+    "expect": "قاعدةٌ على `/out/*`",
+    "why": "[WEB-13] قاعدةٌ على `/out/*` تترك الجذرَ فارغًا وتخدم شيفرةَ الورشة كلَّها من أصل الإطار؛ سؤالُ الجذر وحده لا يراها."
+  },
+  {
+    "id": "probe-webview-pre-unchecked",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py",
+    "file": "tests/live/probe_live.py",
+    "old": "    check(st == 200 and \"content-security-policy\" not in hd and st_a == 200 and body == mine,\n",
+    "new": "    check(True,\n",
+    "expect": "صفحةُ الـwebview غائبةٌ عن نطاقها",
+    "why": "[WEB-13] قاعدةُ عاملٍ ناقصةٌ أو سجلٌّ خاطئ على نطاق الإطارات يُفرغ كلَّ لوحة، والمجسُّ أخضر: العطبُ الذي أصلحه WEB-13 يعود بلا إنذار."
+  },
+  {
+    "id": "probe-webview-root-unchecked",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py",
+    "file": "tests/live/probe_live.py",
+    "old": "    check(st != 200, \"‏%s/ ⇒ 200",
+    "new": "    check(True, \"‏%s/ ⇒ 200",
+    "expect": "المحرِّرُ كاملًا على نطاق الإطارات",
+    "why": "[WEB-13] قاعدةٌ أوسعُ من `pre/` تخدم المحرِّرَ كاملًا على كلّ اسمٍ تحت نطاق الإطارات: أصلٌ ثالثٌ بتخزينٍ منفصلٍ يُفهرَس، ويشارك أصلَ الإطار الذي يحمل الاسمَ نفسَه."
   }
 ]

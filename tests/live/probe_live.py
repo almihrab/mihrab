@@ -72,6 +72,11 @@ HOST = ORIGIN.split("//", 1)[-1].split("/", 1)[0]
 # من urls.json لا مشتقًّا من مضيف الموقع: المحرِّرُ أصلٌ منفصلٌ قد لا يشارك الموقعَ مضيفَه.
 APP = URLS["app"].rstrip("/")
 APP_HOST = urlsplit(APP).hostname
+# ‏[WEB-13] إطاراتُ الـwebview من نطاق `webview`، كلٌّ باسمٍ يبدأ ببصمةٍ لا تُعرَف مسبقًا والقاعدةُ عامّة.
+# فيسأل المجسُّ اسمًا ثابتًا تحته: قاعدةٌ ناقصةٌ أو سجلٌّ خاطئٌ أو شهادةٌ لم تصدر تُفرغ كلَّ لوحةٍ والصفحةُ خضراء.
+# والاسمُ بشكل البصمة (‏52 حرفًا base32) لا كلمةٌ تُغري بسجلٍّ صريحٍ يُنشأ للتجربة فيخفي غيابَ السجلّ العامّ.
+WEBVIEW_HOST = "a" * 52 + "." + urlsplit(URLS["webview"]).hostname
+WEBVIEW = "https://" + WEBVIEW_HOST
 # ملفٌّ تحت `node_modules/@…` في كلّ نسخة ويب: المضيفُ يحوّل `@` في المسار (قِيس في wrangler dev).
 APP_NM = "node_modules/@xterm/xterm/lib/xterm.js"
 ORG = URLS["repo"].rstrip("/").rsplit("/", 2)[-2]
@@ -389,6 +394,22 @@ def q10_app(web):
         check(st == 200 and "content-security-policy" not in hd,
               "‏%s ⇒ %d%s، والمتوقَّع 200 بلا تحويلٍ ولا سياسة [DEP-03]"
               % (f.rsplit("/", 1)[-1], st, "، بسياسة" if "content-security-policy" in hd else ""))
+    # ‏[WEB-13] صفحةُ الـwebview من نطاقها: هي نفسُها التي على `app` بايتًا ببايت (العاملُ واحد، فلا
+    # إصدارَ آخر)، بلا تحويلٍ ولا سياسة. وما خارج `pre/` لا يُخدَم هناك: لا محرِّرَ كاملًا في أصلٍ ثالث.
+    pre = app_host.FRAMES[1]
+    st_a, _h, mine = get(APP + "/" + pre, follow=False)
+    st, hd, body = get(WEBVIEW + "/" + pre, follow=False)
+    check(st == 200 and "content-security-policy" not in hd and st_a == 200 and body == mine,
+          "‏%s/%s ⇒ %d%s، والمتوقَّع 200 بلا سياسة وبمحتوى `app` نفسِه — لوحاتُ الـwebview فارغة [WEB-13]"
+          % (WEBVIEW, pre.rsplit("/", 1)[-1], st,
+             "، بسياسة" if "content-security-policy" in hd else "" if body == mine else "، بمحتوًى غيرِ محتوى `app`"))
+    st, _hd, _ = get(WEBVIEW + "/", follow=False)
+    check(st != 200, "‏%s/ ⇒ 200 — المحرِّرُ كاملًا يُخدَم على نطاق الإطارات، والقاعدةُ يجب أن تقتصر على `pre/` [WEB-13]"
+          % WEBVIEW)
+    # وقاعدةٌ على `/out/*` تترك الجذرَ وتخدم شيفرةَ الورشة كلَّها: إطارُ مضيف الامتدادات خارج `pre/`.
+    st, _hd, _ = get(WEBVIEW + "/" + app_host.FRAMES[0], follow=False)
+    check(st != 200, "‏%s/%s ⇒ 200 — شيفرةُ الورشة تُخدَم على نطاق الإطارات خارج `pre/` [WEB-13]"
+          % (WEBVIEW, app_host.FRAMES[0].rsplit("/", 1)[-1]))
     st, hd, _ = get(APP + "/" + APP_NM, "HEAD", follow=False)
     if st in (301, 302, 307, 308) and "%40" in (hd.get("location") or ""):
         notes.append("ℹ️  ‏`@` في المسار يحوّله المضيفُ إلى `%%40` (‏%d) — رحلةٌ يتبعها المتصفّح [DEP-03]" % st)
@@ -415,7 +436,7 @@ def main():
         web = None
     if not web:
         notes.append("⏭️  مانيفستُ الشجرة بلا `web`: المحرِّرُ لم يُنشر، فأسئلةُ %s متخطّاةٌ مُعلَنة [DEP-03]" % APP)
-    q1_cert([HOST] + ([APP_HOST] if web else []))
+    q1_cert([HOST] + ([APP_HOST, WEBVIEW_HOST] if web else []))
     q2_fonts()
     q3_not_found([ORIGIN] + ([APP] if web else []))
     man = q4_manifest()

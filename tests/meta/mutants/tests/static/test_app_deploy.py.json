@@ -180,6 +180,16 @@
     "guard": "python tests/static/test_app_deploy.py"
   },
   {
+    "id": "app-csp-webview-frames-dropped",
+    "file": "build/lib/app_host.py",
+    "old": "    \"frame-src 'self' blob: \" + _WEBVIEW_FRAMES,",
+    "new": "    \"frame-src 'self' blob:\",",
+    "expect": "السياسةُ على `/`",
+    "why": "[WEB-13] السياسةُ تحجب إطاراتِ الـwebview من نطاقها المستقلّ، فتعود كلُّ لوحةٍ فارغةً رغم أنّ الوجهةَ صحيحة.",
+    "guardFile": "tests/static/test_app_deploy.py",
+    "guard": "python tests/static/test_app_deploy.py"
+  },
+  {
     "id": "app-frames-file-unwritten",
     "file": "build/lib/app_host.py",
     "old": "        f.write(\"\".join(p + \"\\n\" for p in FRAMES))\n",

@@ -1443,6 +1443,16 @@ def _web_host_page_contract():
         "فمعاينةُ Markdown تُرسل عنوانَ الزائر إلى شبكة المنبع ثمّ ترجع 404")
     assert "webviewContentExternalBaseUrlTemplate" not in boot, \
         "مفتاحان لوجهةٍ واحدة — `webviewEndpoint` يسبقه فيصير الثاني وهمًا"
+    # ‏[WEB-13] ولا أصلُنا نفسُه: `pre/index.html` لا يعمل إلّا تحت اسمٍ يبدأ ببصمته (تجزئةُ أصل
+    #     الورشة مع معرّفٍ عشوائيٍّ لكلّ webview)، فوجهةٌ من أصلنا (‏`document.baseURI` أو مسارٌ
+    #     نسبيّ) تعني كلَّ لوحةٍ فارغة. والوجهةُ من مفتاح `webview` في urls.json لا نطاقٌ حرفيّ،
+    #     و`{{uuid}}` أوّلُ الاسم لا في المسار.
+    m = re.search(r"\bwebviewEndpoint:\s*'([^']*)'", boot)
+    assert m and m.group(1).startswith("https://{{uuid}}.@@webview|bare@@/"), (
+        "وجهةُ الـwebview في boot.js ليست `https://{{uuid}}.@@webview|bare@@/…`: "
+        + repr(m.group(1) if m else None) + " — من أصلنا يرفضها `pre/index.html` فتفرغ كلُّ لوحة [WEB-13]")
+    assert m.group(1).endswith("/out/vs/workbench/contrib/webview/browser/pre/"), (
+        "وجهةُ الـwebview في boot.js لا تنتهي بمجلّد `pre/` في الشجرة المنشورة: " + repr(m.group(1)) + " [WEB-13]")
 
     # (د) الاسمُ الصحيحُ للخيار: `workspaceTrustEnabled` ليس في الـAPI فيُتجاهَل صامتًا،
     #     والنتيجةُ كانت تتحقّق بالمصادفة لا بالقرار.

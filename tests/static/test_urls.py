@@ -84,12 +84,20 @@ for label, data, needle in (
      "بلا شرطةٍ أخيرة"),
     ("مرشّحٌ على قيمةٍ ليست https يُفشِل بـUrlsError لا بانهيار",
      dict(BASE, app="http://app.example", repo="@@app|origin@@/r"), "ليست https"),
+    # ‏[WEB-13] نطاقُ الإطارات مستقلٌّ عن الورشة: لا فرعٌ من نطاقها ولا نطاقُها نفسُه ولا مسار.
+    ("‏`webview` فرعٌ من نطاق `site` يُفشِل (لا عزل)", dict(BASE, webview="https://wv.site.example"), "يشارك `site`"),
+    ("‏`webview` هو نطاقُ `app` نفسُه يُفشِل", dict(BASE, webview="https://app.example"), "يشارك `app`"),
+    ("‏`webview` بمسارٍ يُفشِل (يُسبَق باسم الإطار)", dict(BASE, webview="https://cdn.example/pre"), "أصلٌ مجرّد"),
 ):
     try:
         got, err = load(data)
     except Exception as e:  # انهيارٌ غيرُ UrlsError: يُعَدّ فشلًا لا يُسقط الجدول
         got, err = None, type(e).__name__ + ": " + str(e)
     report(got is None and err is not None and needle in err, label, f"{got!r} {err!r}")
+
+got, err = load(dict(BASE, webview="https://frames.example"))
+report(err is None and got["webview"] == "https://frames.example",
+       "‏`webview` في نطاقٍ مستقلٍّ يُقبَل [WEB-13]", f"{got!r} {err!r}")
 
 urls, _e = load(BASE)
 report(u.render("@@app|origin@@ @@app|bare@@ @@site|bare@@ @@download_page@@ "
@@ -116,7 +124,7 @@ report(u.render(src, urls) == "سطرٌ\r\n[دليل](https://site.example/docs/
 
 # الملفُّ الحقيقيّ: يُحمَّل، ومفاتيحُه التي سيقرؤها المشحونُ حاضرة.
 real = u.load()
-need = {"site", "app", "release_notes", "download_page", "downloads", "releases_manifest",
+need = {"site", "app", "webview", "release_notes", "download_page", "downloads", "releases_manifest",
         "tunnel_server", "repo"}
 report(need <= set(real), "‏urls.json الحقيقيّ يُحمَّل وفيه مفاتيحُ المشحون كلُّها",
        "ناقص: " + ", ".join(sorted(need - set(real))))
@@ -645,7 +653,7 @@ report(any("تسرد كل اتصال" in g for g in _p), "[RN-03] «تسرد ك�
 _p = privacy_note_problems({"v1_10.md": "@@site@@privacy/ تسرد كلَّ اتّصالٍ نعرفه، وكلُّ اتّصالٍ يكشف عنوانَ IP"})
 report(_p == [], "[RN-03] «كلَّ اتّصالٍ نعرفه» و«كلُّ اتّصالٍ يكشف» تمرّان", repr(_p))
 
-TOTAL = 67
+TOTAL = 71
 if ran != TOTAL:
     print(f"  ❌ شُغِّلت {ran} حالةً لا {TOTAL} — حالةٌ سقطت من الجدول")
     bad += 1

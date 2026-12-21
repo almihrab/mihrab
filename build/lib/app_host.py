@@ -31,6 +31,8 @@
 **ولا تُرسَل على `/out/*`:** هناك مستندان (إطارُ مضيف الامتدادات وصفحةُ الـwebview) يحملان
 سياستَيهما المنبعيّتَين، وتقاطُعُ سياستنا معهما يقتل مضيفَ الامتدادات بلا صفحةٍ بيضاء.
 وأصلُ `site` في `connect-src`: ملاحظاتُ الإصدار والمانيفستُ هناك (بـCORS)، و`'self'` هنا أصلُ `app`.
+و`frame-src` يقبل أسماءَ نطاق `webview` كلَّها: هناك تُخدَم إطاراتُ الـwebview، كلٌّ باسمٍ يبدأ
+ببصمةٍ لا تُعرَف مسبقًا [WEB-13].
 و`frame-ancestors 'none'`: لا تأطير، وما تحت الإطار يمسكه [WEB-12] حيث لا ترويسة.
 
 **وصفحةُ ‎404‎ من الموقع:** تحمّل أنماطَها وخطوطَها بعناوين `site` المطلقة، فتصلح من أي أصل.
@@ -64,6 +66,8 @@ WORKER = "mihrab-app"                  # اسمُ العامل عند Cloudflare
 COMPAT_DATE = "2026-12-01"            # ثابتٌ عمدًا: تاريخٌ يتحرّك يغيّر سلوكَ المضيف بلا إيداع
 
 _SITE = "%s://%s" % urlsplit(urls.get("site"))[:2]
+# إطاراتُ الـwebview من نطاقها المستقلّ، تحت اسمٍ يبدأ بالبصمة [WEB-13] (انظر `boot.js`).
+_WEBVIEW_FRAMES = "https://*." + urlsplit(urls.get("webview")).netloc
 CSP = "; ".join((
     "default-src 'none'",
     "script-src 'self' 'unsafe-eval'",
@@ -75,7 +79,7 @@ CSP = "; ".join((
     "https://raw.githubusercontent.com " + _SITE,
     "worker-src 'self' blob:",
     "child-src 'self' blob:",
-    "frame-src 'self' blob:",
+    "frame-src 'self' blob: " + _WEBVIEW_FRAMES,
     "manifest-src 'self'",
     "base-uri 'none'",
     "form-action 'none'",
