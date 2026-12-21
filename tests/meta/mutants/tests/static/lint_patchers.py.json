@@ -103,26 +103,6 @@
     "why": "[BR-05] رقعةُ المنبع تكتب اسمَ مؤسّستها حرفيًّا في مفتاح السجلّ: لا يبلغه ORG_NAME، ولا تمسكه إبرةُ `VSCodium/vscodium` في الأسطر المضافة."
   },
   {
-    "id": "url-mirror-legacy-host",
-    "file": "README.md",
-    "old": "## محرابٌ في المتصفّح — <https://app.mihrab.dev>",
-    "new": "## محرابٌ في المتصفّح — <https://docs.mihrab.dev>",
-    "expect": "ليس قيمةً حاليّة",
-    "why": "[URL-01] نطاقٌ قديمٌ في README يمرّ على أنّه مرآة: النطاقاتُ القديمة ليست قيمًا حاليّة.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "url-mirror-stale-host",
-    "file": "README.md",
-    "old": "## محرابٌ في المتصفّح — <https://app.mihrab.dev>",
-    "new": "## محرابٌ في المتصفّح — <https://beta.mihrab.dev>",
-    "expect": "ليس قيمةً حاليّة",
-    "why": "[URL-01] ‏README يُعرَض على GitHub كما هو فلا يُصيَّر: نطاقٌ فيه ليس قيمةً في urls.json يُضلّل قارئه.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
     "id": "archive-listing-piped-to-grep-q",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -161,16 +141,6 @@
     "new": "if [[ \"${MIHRAB_BUILD_WEB:-yes}\" == \"yes\" ]]; then",
     "expect": "لا يقرأ الرايةَ المُحلَّلة",
     "why": "المطابقةُ الحرفيّةُ تجعل `MIHRAB_BUILD_WEB=1` أو `=true` أو `=YES` **يتخطّى البناءَ صامتًا ويطبع «عمدًا»** — والشجرةُ الثابتةُ هي ما يُنشَر. رايةٌ تُقرأ لا تُطابَق، والقيمةُ المجهولةُ تُرفَض لا تُهمَل."
-  },
-  {
-    "id": "ext-package-json-unrendered",
-    "file": "build/build.sh",
-    "old": "  \"$PY_BIN\" \"$ROOT/build/lib/urls.py\" render \"$_dst/package.json\" \"$_dst/package.json\" \\",
-    "new": "  true \"$_dst/package.json\" \\",
-    "expect": "لا يُصيَّر في build/build.sh",
-    "why": "[URL-02] خطوةُ التصيير تزول من المرحلة: يُشحَن `repository.url` رمزًا في كلّ امتداد.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
   },
   {
     "id": "gh-repo-commented-shadow",
@@ -413,16 +383,6 @@
     "why": "[UPD-02b] الدالّةُ تدمج تجاوزاتِ الهويّة المشتركة لا ملفَّ ويندوز: يبقى `updateUrl` ‏`null`، وتحمرّ بوّابةُ البناء بعد ساعة."
   },
   {
-    "id": "upd02b-merge-raw",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/build.sh",
-    "old": "\"$_dir/product.json\" \"$WIN_UPDATER\" > \"$_dir/product.json.tmp\"",
-    "new": "\"$_dir/product.json\" \"$_WIN_UPDATER_SRC\" > \"$_dir/product.json.tmp\"",
-    "expect": "product.win32.json لا يُصيَّر في build/build.sh",
-    "why": "[UPD-02b][URL-02] الدمجُ يقرأ الخامَ لا المُصيَّر: رمزٌ في product.json المشحون."
-  },
-  {
     "id": "upd02b-merge-reversed",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -443,72 +403,12 @@
     "why": "[UPD-02b] إعادةُ فرض الهويّة بعد الدمج تعيد `updateUrl` إلى `null` في نسخة ويندوز."
   },
   {
-    "id": "upd02b-render-skipped",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/build.sh",
-    "old": "\"$PY_BIN\" \"$ROOT/build/lib/urls.py\" render \"$_WIN_UPDATER_SRC\" \"$WIN_UPDATER\"",
-    "new": "cp \"$_WIN_UPDATER_SRC\" \"$WIN_UPDATER\"",
-    "expect": "product.win32.json لا يُصيَّر في build/build.sh",
-    "why": "[UPD-02b][URL-02] ملفُّ ويندوز يُنسخ خامًا: يُشحَن `@@update_feed@@` نصًّا مكانَ التغذية، فلا تحديث."
-  },
-  {
-    "id": "url-get-unchecked",
-    "file": "build/build.sh",
-    "old": "_SERVER_BASE_DEF=\"$(url_get tunnel_server)\" || exit 1",
-    "new": "_SERVER_BASE_DEF=\"$(url_get tunnel_server)\"",
-    "expect": "اقرأه سطرًا وحدَه",
-    "why": "[URL-04] قراءةٌ بلا `|| exit 1`: تعتمد على `set -e` وحدَه، وهو يسقط داخل دالّةٍ تُنادى في شرطٍ أو قائمة `||` — فتصير القاعدةُ فارغةً والنفقُ مطفأً بصمت.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "url-get-unknown-key",
-    "file": "build/build.sh",
-    "old": "_SERVER_BASE_DEF=\"$(url_get tunnel_server)\" || exit 1",
-    "new": "_SERVER_BASE_DEF=\"$(url_get tunnel_servr)\" || exit 1",
-    "expect": "مفتاحٌ ليس في urls.json",
-    "why": "[URL-04] مفتاحٌ مكتوبٌ خطأً يُرى في L0 لا في بناءٍ يسقط بعد ساعة.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
     "id": "urls-ext-data-not-written",
     "file": "build/build.sh",
     "old": "\"$PY_BIN\" \"$ROOT/build/lib/urls.py\" write-ext \"$STAGE_EXT/mihrab-welcome\"",
     "new": "true \"$STAGE_EXT/mihrab-welcome\"",
     "expect": "لا يكتب `data/urls.json`",
     "why": "[UX-02] امتدادُ الترحيب يُشحَن بلا data/urls.json: يسقط `require` فيسقط الامتدادُ كلُّه.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "urls-i18n-not-rendered",
-    "file": "build/build.sh",
-    "old": "\"$PY_BIN\" \"$ROOT/build/lib/urls.py\" render \"$_I18N_MAIN\" \"$_I18N_MAIN\"",
-    "new": "true \"$_I18N_MAIN\"",
-    "expect": "لا يُصيَّر في build/build.sh",
-    "why": "[URL-02] حزمةُ اللغة تُشحَن بلا تصيير: وصفُ «الامتدادات المسموحة» يحيل إلى `@@…@@`.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "urls-identity-gate-dropped",
-    "file": "build/build.sh",
-    "old": "  if grep -qE '@@[^@[:space:]]{1,40}@@' \"$_dir/product.json\"; then",
-    "new": "  if false; then",
-    "expect": "لا يُصيَّر في build/build.sh",
-    "why": "[URL-02] بوّابةُ `assert_identity` تُطفأ: رمزٌ باقٍ في product.json المشحون يمرّ والبناءُ أخضر، ولا يراه إلّا L2 بعد بناءٍ كامل.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "urls-product-raw-merge",
-    "file": "build/build.sh",
-    "old": "OVERRIDES=\"$UP/.mihrab-product-overrides.json\"",
-    "new": "OVERRIDES=\"$_OVERRIDES_SRC\"",
-    "expect": "لا يُصيَّر في build/build.sh",
-    "why": "[URL-02] الدمجُ يقرأ التجاوزاتِ خامًا: ‏`@@site@@docs/` يصل product.json المشحون نصًّا مكانَ رابط التوثيق، والبناءُ أخضر.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },
@@ -563,16 +463,6 @@
     "expect": "ولا يحوّل خرجَه إلى UTF-8"
   },
   {
-    "id": "ext-package-json-unrendered-dev",
-    "file": "build/dev_sync.py",
-    "old": "        pkg_json = os.path.join(dst, \"package.json\")\n",
-    "new": "        pkg_json = os.path.join(dst, \"package.json.none\")\n",
-    "expect": "لا يُصيَّر في build/dev_sync.py",
-    "why": "[URL-02] مزامنةُ التطوير تنسخ `package.json` خامًا: شجرةُ التطوير غيرُ البناء.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
     "id": "on03-dev-sync-commented",
     "file": "build/dev_sync.py",
     "old": "            help_data.sync(dst)",
@@ -589,16 +479,6 @@
     "new": "            pass",
     "expect": "dev_sync.py لا يولّد بياناتِ المساعدة",
     "why": "[ON-03] شجرةُ التطوير بلا بيانات المساعدة: ما يراه المطوّرُ يخالف ما يُشحَن.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "urls-dev-sync-i18n-raw",
-    "file": "build/dev_sync.py",
-    "old": "            with open(i18n, encoding=\"utf-8\", newline=\"\") as f:\n                text = urls.render(f.read())",
-    "new": "            with open(i18n, encoding=\"utf-8\", newline=\"\") as f:\n                text = f.read()",
-    "expect": "لا يُصيَّر في build/dev_sync.py",
-    "why": "[URL-02] نسخةُ التطوير تنسخ حزمةَ اللغة بلا تصيير: وصفُ «الامتدادات المسموحة» يحيل إلى رمز.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },
@@ -773,26 +653,6 @@
     "guard": "python tests/static/lint_patchers.py"
   },
   {
-    "id": "urls-web-host-apply-raw",
-    "file": "build/patch_web_host.py",
-    "old": "        _write_atomic(os.path.join(web, name), _page_bytes(name))",
-    "new": "        _write_atomic(os.path.join(web, name), open(os.path.join(SRC_WEB, name), \"rb\").read())",
-    "expect": "لا يُصيَّر في build/patch_web_host.py",
-    "why": "[URL-02] ‏`apply` يعود إلى النسخ الخام: الصفحةُ تُخدَم برموزٍ و`verify` وحده في L2 يراها.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "urls-web-host-copies-raw",
-    "file": "build/patch_web_host.py",
-    "old": "        return urls.render(f.read()).encode(\"utf-8\")",
-    "new": "        return f.read().encode(\"utf-8\")",
-    "expect": "لا يُصيَّر في build/patch_web_host.py",
-    "why": "[URL-02] صفحةُ المضيف تُنسَخ خامًا: روابطُها `@@…@@` في محرابِ المتصفّح.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
     "id": "web-icon-prefix-only",
     "file": "build/patch_web_host.py",
     "old": "            if a.read() != b.read():\n",
@@ -873,16 +733,6 @@
     "guard": "python tests/static/lint_patchers.py"
   },
   {
-    "id": "repo-literal-win-metadata",
-    "file": "build/patch_win_metadata.py",
-    "old": "\"AppSupportURL=\" + urls.get(\"repo\") + \"/issues\", 1)",
-    "new": "\"AppSupportURL=https://github.com/almihrab/mihrab/issues\", 1)",
-    "expect": "build/patch_win_metadata.py: 1 موضعًا",
-    "why": "[URL-01] رابطُ الدعم في المثبِّت نصًّا: يُطبَع في ثنائيٍّ موقَّعٍ ولا يتبع `repo`.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
     "id": "repo-win-metadata-foreign",
     "file": "build/patch_win_metadata.py",
     "old": "\"AppUpdatesURL=\" + urls.get(\"repo\") + \"/releases\", 1)",
@@ -903,16 +753,6 @@
     "guard": "python tests/static/lint_patchers.py"
   },
   {
-    "id": "win-publisher-url-literal",
-    "file": "build/patch_win_metadata.py",
-    "old": "\"AppPublisherURL=\" + urls.get(\"site\"), 1)",
-    "new": "\"AppPublisherURL=https://mihrab.dev/\", 1)",
-    "expect": "اقرأ العنوانَ من urls.json",
-    "why": "[URL-01] عنوانُ الناشر في المثبِّت يعود حرفيًّا: يبقى على النطاق القديم يومَ تنتقل الوجهة.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
     "id": "bare-python-returns",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -921,26 +761,6 @@
     "new": "VALID=$(python - \"$HERE/site/data/site.json\" <<'PY'",
     "expect": "نداءُ `python` مجرَّدًا",
     "why": "الصنفُ الذي كسر بناءَ لينكس مرّتين في ساعة. `python` غائبٌ عن أوبونتو 24.04، وعلى توزيعاتٍ أقدمَ هو بايثون 2 فيفشل بخطأِ صياغةٍ في ملفٍّ سليم."
-  },
-  {
-    "id": "publish-release-origin-masked",
-    "file": "build/publish_release.sh",
-    "old": "_ORIGIN=\"$(url_get downloads)\" || exit 1",
-    "new": "_ORIGIN=\"$(url_get downloads)\"",
-    "expect": "اقرأه سطرًا وحدَه",
-    "why": "[URL-04] قراءةٌ بلا `|| exit 1`: يُخبَز في المانيفست `origin` فارغ.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "publish-release-repo-masked-export",
-    "file": "build/publish_release.sh",
-    "old": "_REPO=\"$(url_get repo)\" || exit 1",
-    "new": "export _REPO=\"$(url_get repo)\"",
-    "expect": "يُخفي فشلَ القراءة",
-    "why": "[URL-04] ‏`export` يُخفي فشلَ القراءة: الناشرُ يتحقّق من `/` بلا مضيف ويعلن نجاحًا.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
   },
   {
     "id": "tunnel-base-plus-eq",
@@ -1003,86 +823,6 @@
     "guard": "python tests/static/lint_patchers.py"
   },
   {
-    "id": "url-direct-read-masked",
-    "file": "build/publish_server.sh",
-    "old": "_BASE_DEF=\"$(url_get tunnel_server)\" || exit 1",
-    "new": "readonly _BASE_DEF=\"$(\"$PY_BIN\" \"$HERE/build/lib/urls.py\" get tunnel_server)\"",
-    "expect": "يُخفي فشلَ القراءة",
-    "why": "[URL-04] المحمِّلُ مباشرةً داخل `readonly`: إخفاقُه يمرّ وتصير القاعدةُ فارغة.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "url-get-before-source",
-    "file": "build/publish_server.sh",
-    "old": ". \"$HERE/build/lib/urls.sh\"\n\nHOST=\"${MIHRAB_SITE_HOST:?عيّن MIHRAB_SITE_HOST (مثال: user@host)}\"\nPORT=\"${MIHRAB_SITE_PORT:-22}\"\n# ‏`${VAR-…}` لا `${VAR:-…}` — كما في (و-4ب): فراغٌ صريحٌ يعني «أطفِئ» لا «استعمل\n# الافتراضيّ». والصيغتان المختلفتان بين الطرفَين تجعلان `MIHRAB_SERVER_BASE=` تُطفئ\n# الخبزَ هناك وتنشر إلى الإنتاج هنا — أي طرفان يفهمان الأمرَ نفسَه على وجهَين.\n_BASE_DEF=\"$(url_get tunnel_server)\" || exit 1\n",
-    "new": "\nHOST=\"${MIHRAB_SITE_HOST:?عيّن MIHRAB_SITE_HOST (مثال: user@host)}\"\nPORT=\"${MIHRAB_SITE_PORT:-22}\"\n# ‏`${VAR-…}` لا `${VAR:-…}` — كما في (و-4ب): فراغٌ صريحٌ يعني «أطفِئ» لا «استعمل\n# الافتراضيّ». والصيغتان المختلفتان بين الطرفَين تجعلان `MIHRAB_SERVER_BASE=` تُطفئ\n# الخبزَ هناك وتنشر إلى الإنتاج هنا — أي طرفان يفهمان الأمرَ نفسَه على وجهَين.\n_BASE_DEF=\"$(url_get tunnel_server)\" || exit 1\n. \"$HERE/build/lib/urls.sh\"\n",
-    "expect": "قبل أن يستورد build/lib/urls.sh",
-    "why": "[URL-04] ‏`url_get` قبل تعريفها: «command not found» داخل الاستبدال، والقاعدةُ فارغة.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "url-get-masked-export",
-    "file": "build/publish_server.sh",
-    "old": "_BASE_DEF=\"$(url_get tunnel_server)\" || exit 1",
-    "new": "export _BASE_DEF=\"$(url_get tunnel_server)\"",
-    "expect": "يُخفي فشلَ القراءة",
-    "why": "[URL-04] ‏`export X=\"$(url_get …)\"` ترجع حالةَ `export` لا الاستبدال: مفسّرٌ يُخفق يمرّ تحت `set -e` فتُنشَر الآثارُ إلى قاعدةٍ فارغة.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "url-get-sh-not-sourced",
-    "file": "build/publish_server.sh",
-    "old": ". \"$HERE/build/lib/urls.sh\"\n",
-    "new": "",
-    "expect": "لا يستورد build/lib/urls.sh",
-    "why": "[URL-04] ‏`url_get` بلا تعريف: ‏`command not found` داخل الاستبدال، والقاعدةُ فارغة.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "url-read-backtick-masked",
-    "file": "build/publish_server.sh",
-    "old": "BASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}\"",
-    "new": "BASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}\"\nexport _DL=`url_get downloads`",
-    "expect": "يُخفي فشلَ القراءة",
-    "why": "[URL-04] قراءةٌ بالعلامة المائلة العكسيّة تحت `export`: لا `$(` في السطر فلا يراها كنسٌ يشترطه.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "url-read-before-pybin",
-    "file": "build/publish_server.sh",
-    "old": ". \"$HERE/build/lib/pybin.sh\"\nresolve_py_bin || exit 1\n",
-    "new": ". \"$HERE/build/lib/pybin.sh\"\n",
-    "expect": "يقرأ عنوانًا قبل `resolve_py_bin`",
-    "why": "[URL-04] القراءةُ قبل حلّ المفسّر: ‏`PY_BIN` موروثٌ من البيئة يُستعمل بلا تحقّق، أو فارغٌ فتسقط `url_get` برسالةٍ لا تسمّي السبب.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "url-malformed-token-unregistered",
-    "file": "extensions/language-pack-ar/package.json",
-    "old": "\"displayName\": \"Arabic Language Pack for Visual Studio Code\",",
-    "new": "\"displayName\": \"Arabic Language Pack for Visual Studio Code\",\n  \"homepage\": \"@@site|host@@\",",
-    "expect": "رمزُ عنوانٍ في ملفٍّ لا يصيّره البناء",
-    "why": "[URL-02] رمزٌ مشوَّه (مرشّحٌ مجهول) في ملفٍّ غيرِ مسجَّل: لا يطابق الصيغةَ الصارمة فلا يمرّ على التصيير، ويُشحَن نصًّا.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "urls-token-in-unregistered-file",
-    "file": "extensions/language-pack-ar/package.json",
-    "old": "\"name\": \"vscode-language-pack-ar\"",
-    "new": "\"name\": \"vscode-language-pack-ar\", \"homepage\": \"@@site@@\"",
-    "expect": "رمزُ عنوانٍ في ملفٍّ لا يصيّره البناء",
-    "why": "[URL-02] رمزٌ في ملفٍّ لا خطوةَ تصيّره: يُشحَن `@@site@@` نصًّا.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
     "id": "policy-link-ar-dup-upstream",
     "file": "extensions/language-pack-ar/translations/main.i18n.json",
     "old": "      \"extensions.allow.all.enable\":",
@@ -1109,16 +849,6 @@
     "new": "\"extensions.allowed\": \"حدد قائمة بالإضافات المسموحة. يساعد هذا في الحفاظ على بيئة تطوير آمنة ومتسقة بتقييد استخدام الإضافات غير المصرح بها. لمزيد من المعلومات حول تكوين هذا الإعداد، راجع [تكوين الإضافات المسموحة](https://example.org/allowed).\"",
     "expect": "extensions.allowed`",
     "why": "[BR-05] الترجمةُ العربيّة لوصف الإعداد — وهي ما يعرضه محرّرُ الإعدادات — تحيل إلى غير صفحة محراب (ورابطُ المنبع نفسُه يمسكه فحصُ الملفّ كلِّه قبلها).",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "repo-key-swap-ext",
-    "file": "extensions/mihrab-icons/package.json",
-    "old": "\"url\": \"@@repo@@.git\"",
-    "new": "\"url\": \"@@site@@.git\"",
-    "expect": "ليس تحت `repo`",
-    "why": "[URL-02] ‏`repository.url` في امتدادٍ يقرأ الموقع.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },
@@ -1243,16 +973,6 @@
     "why": "[UPD-08] الحالُ تُقرأ في نقطة الدخول ولا تُمرَّر."
   },
   {
-    "id": "url-literal-in-welcome",
-    "file": "extensions/mihrab-welcome/extension.js",
-    "old": "const DOWNLOAD_URL = URLS.download_page;",
-    "new": "const DOWNLOAD_URL = URLS.download_page;\nconst DOCS_URL = \"https://mihrab.dev/docs/\";",
-    "expect": "extension.js: 1 موضعًا",
-    "why": "[URL-01] عنوانٌ جديدٌ مكتوبٌ بيدٍ في امتداد الترحيب: لا يتبع urls.json، فيبقى على وجهته القديمة حين تتغيّر.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
     "id": "urls-ext-key-typo",
     "file": "extensions/mihrab-welcome/extension.js",
     "old": "const RELEASES_URL = URLS.releases_manifest;",
@@ -1299,16 +1019,6 @@
     "new": "const DATA_DIR = \"assets\";",
     "expect": "الذي يكتبه help_data.py",
     "why": "[ON-03] اللوحةُ تقرأ من غير المجلّد الذي يكتبه المولِّد: المساعدةُ فارغةٌ والبناءُ أخضر.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "repo-literal-extension",
-    "file": "extensions/mihrab-welcome/package.json",
-    "old": "\"url\": \"@@repo@@.git\"",
-    "new": "\"url\": \"https://github.com/almihrab/mihrab.git\"",
-    "expect": "extensions/mihrab-welcome/package.json: 1 موضعًا",
-    "why": "[URL-01] ‏`repository.url` في امتدادٍ نصًّا: نسخةٌ ثانيةٌ من المستودع تنحرف صامتة.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },
@@ -1433,36 +1143,6 @@
     "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] أيقونةُ التطبيق على طرف الحبّة المقوَّس عند الحافّة اليمنى (مراجعةُ الشيفرة)."
   },
   {
-    "id": "org-reference-foreign",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "product-overrides/product.json",
-    "old": "\"releaseNotesUrl\": \"@@repo@@/releases\"",
-    "new": "\"releaseNotesUrl\": \"https://github.com/mihrab-org/mihrab/releases\"",
-    "expect": "ليست** منظّمتَه",
-    "why": "‏**منظّمةٌ ليست منظّمتَنا.** رابطٌ يصل المستخدمَ من «ملاحظات الإصدار» إلى مسارٍ على منظّمةٍ غيرِ مسجَّلة — اسمٌ يستطيع أيُّ أحدٍ تسجيلَه ثمّ رفعَ ما يشاء تحته [ORG-01]."
-  },
-  {
-    "id": "repo-key-swap-product",
-    "file": "product-overrides/product.json",
-    "old": "\"releaseNotesUrl\": \"@@repo@@/releases\"",
-    "new": "\"releaseNotesUrl\": \"@@site@@releases\"",
-    "expect": "ليس تحت `repo`",
-    "why": "[URL-02] مفتاحٌ صحيحٌ غيرُ `repo`: يُصيَّر بلا خطأ ولا نطاقَ حرفيًّا — والرابطُ إلى غير المستودع.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "repo-literal-product",
-    "file": "product-overrides/product.json",
-    "old": "\"reportIssueUrl\": \"@@repo@@/issues/new\"",
-    "new": "\"reportIssueUrl\": \"https://github.com/almihrab/mihrab/issues/new\"",
-    "expect": "product-overrides/product.json: 1 موضعًا",
-    "why": "[URL-01] رابطُ «أبلغ عن مشكلة» يعود نصًّا: يومَ ينتقل المستودعُ يبقى على القديم.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
     "id": "tunnel-surface-on-while-frozen",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -1493,16 +1173,6 @@
     "why": "[UPD-02b] مفتاحُ ويندوز في الملفّ المشترك: يُشحَن لماك ولينكس والويب، وبوّابةُ البناء على غير ويندوز تحمرّ بعد ساعةِ بناء لا في L0."
   },
   {
-    "id": "urls-token-typo-key",
-    "file": "product-overrides/product.json",
-    "old": "\"releaseNotesBaseUrl\": \"@@release_notes@@\"",
-    "new": "\"releaseNotesBaseUrl\": \"@@release_note@@\"",
-    "expect": "رمزٌ بمفتاحٍ مجهول",
-    "why": "[URL-02] مفتاحٌ مكتوبٌ خطأً في رمز: يحمرّ في L0 لا في بناءٍ بعد ساعة.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
     "id": "upd02b-win-extra-key",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -1523,16 +1193,6 @@
     "why": "[UPD-02b] تغذيةُ المحدِّث مكتوبةٌ من مفتاحٍ آخر لا `update_feed`: تُصيَّر اليومَ إلى القيمة نفسِها، وتفترق عنها يومَ يُنقَل مسارُ التغذية فيبقى المحدِّثُ على القديم."
   },
   {
-    "id": "site-content-unrendered",
-    "file": "site/build.py",
-    "old": "raw = render_urls(open(os.path.join(content_dir, fn), encoding=\"utf-8\").read())",
-    "new": "raw = open(os.path.join(content_dir, fn), encoding=\"utf-8\").read()",
-    "expect": "يُشحَن خامًا",
-    "why": "[URL-02] المولِّدُ يقرأ المحتوى خامًا: رابطُ محرابِ المتصفّح في ثماني صفحاتٍ يصل `@@app@@` نصًّا.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
     "id": "policy-page-heading-renamed",
     "file": "site/content/policies.md",
     "old": "## الامتدادات المسموحة\n",
@@ -1543,52 +1203,12 @@
     "guard": "python tests/static/lint_patchers.py"
   },
   {
-    "id": "content-app-literal",
-    "file": "site/content/start.md",
-    "old": "[`@@app|bare@@`](@@app@@)",
-    "new": "[`app.mihrab.dev`](https://app.mihrab.dev)",
-    "expect": "site/content/start.md: 2 موضعًا",
-    "why": "[URL-01] رابطُ محرابِ المتصفّح يُكتَب حرفيًّا في المحتوى ثانيةً.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "url-allowlist-stale",
-    "file": "site/data/releases.json",
-    "old": "\"origin\": \"https://github.com/almihrab/mihrab/releases/download/\",",
-    "new": "\"origin\": \"https://example.org/\",",
-    "expect": "أنقِص العددَ",
-    "why": "[URL-01] موضعٌ نُقل من الملفّ ولم يُنقَص عددُه في القائمة: سماحٌ بائتٌ يُدخل نطاقًا جديدًا بلا إذن.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "site-json-canonical-back",
-    "file": "site/data/site.json",
-    "old": "  \"hero\": {",
-    "new": "  \"canonical\": \"https://mihrab.dev/\",\n  \"hero\": {",
-    "expect": "site/data/site.json: 1 موضعًا",
-    "why": "[URL-01] نسخةٌ ثانيةٌ من أصل الموقع تعود إلى site.json: تنحرف بصمتٍ يومَ ينتقل الموقع.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
     "id": "policy-page-not-in-nav",
     "file": "site/sitegen/data.py",
     "old": "        (\"policies\", \"سياسات المؤسّسات\"),\n",
     "new": "",
     "expect": "ليست في تنقّل الموقع",
     "why": "[BR-05] صفحةُ السياسات تخرج من التنقّل: لا تُبنى، ورابطُ ملفّات السياسة يصل 404.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "site-render-noop",
-    "file": "site/sitegen/data.py",
-    "old": "    return _URLS_MOD.render(text, URLS)",
-    "new": "    return text",
-    "expect": "يُشحَن خامًا",
-    "why": "[URL-02] ‏`render_urls` يُعيد النصَّ كما هو: الاستدعاءُ في build.py باقٍ والرمزُ يُشحَن.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
   },
@@ -1661,16 +1281,6 @@
     "new": "ROOT = os.path.abspath(__file__)[:-len(\"tests/docs/test_strip.py\")]",
     "expect": "ROOT لا يبحث عن upstream.json",
     "why": "[TST-02] الجذرُ بعدّ الحروف بعد docstring فيه قوسٌ مفتوح (‏«`url(` بلا اقتباس»): كان ضمُّ الأسطر يعدّ القوسَ الذي في النصّ فيبتلع سطرَ ROOT في جملةٍ تبدأ بالـdocstring، فلا يراه فحصُ رأس السطر (مراجعةُ الجولة الثالثة)."
-  },
-  {
-    "id": "repo-literal-probe-ua",
-    "file": "tests/live/probe_live.py",
-    "old": "UA = \"mihrab-live-probe/1 (+\" + URLS[\"repo\"] + \")\"",
-    "new": "UA = \"mihrab-live-probe/1 (+almihrab/mihrab)\"",
-    "expect": "tests/live/probe_live.py: 1 موضعًا",
-    "why": "[URL-01] مسارُ المستودع بلا مخطّطٍ ولا مضيف (‏`<منظّمة>/<اسم>`) يُعَدّ كالرابط الكامل.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
   },
   {
     "id": "tests-sibling-by-import",
@@ -2194,56 +1804,6 @@
     "why": "[UP-01] تحت الراية، جزءٌ يقرأ المنبعَ ولا يجده يحمرّ لا يتخطّى — وإلّا لم تكن وظيفةُ البناء تقيس ما يُطبَع في الفحص السريع «لم يُقَس»."
   },
   {
-    "id": "url-frozen-slack",
-    "file": "tests/static/lint_patchers.py",
-    "old": "\"release-notes/v1_126.md\": (\"historical\", 9),",
-    "new": "\"release-notes/v1_126.md\": (\"historical\", 10),",
-    "expect": "ليس في القائمة المجمَّدة",
-    "why": "[URL-01] المجمَّدُ أكبرُ من القائمة: فرقٌ يتّسع لنطاقٍ جديدٍ يُرفَع إليه العددُ في JSON وحده بلا أثرٍ في lint.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "url-pattern-arabic-blind",
-    "file": "tests/static/lint_patchers.py",
-    "old": "_URL_DOMAIN = re.compile(r\"(?<![A-Za-z0-9_.-])(?:[a-z0-9-]+\\\\?\\.)*mihrab\" + r\"\\\\?\\.dev(?![A-Za-z0-9_-])\"",
-    "new": "_URL_DOMAIN = re.compile(r\"(?<![\\w.-])(?:[a-z0-9-]+\\\\?\\.)*mihrab\" + r\"\\\\?\\.dev(?![A-Za-z0-9_-])\"",
-    "expect": "النمطُ لا يلتقط",
-    "why": "[URL-01] حدٌّ بـ`\\w` يطابق الحرفَ العربيّ، فنطاقٌ ملتصقٌ بواو العطف («وapp.…») يفلت من العدّ.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "url-pattern-blind",
-    "file": "tests/static/lint_patchers.py",
-    "old": "_URL_DOMAIN = re.compile(r\"(?<![A-Za-z0-9_.-])(?:[a-z0-9-]+\\\\?\\.)*mihrab\" + r\"\\\\?\\.dev(?![A-Za-z0-9_-])\"",
-    "new": "_URL_DOMAIN = re.compile(r\"(?<![A-Za-z0-9_.-])(?:[a-z0-9-]+\\\\?\\.)*mihrabX\" + r\"\\\\?\\.dev(?![A-Za-z0-9_-])\"",
-    "expect": "النمطُ لا يلتقط",
-    "why": "[URL-01] نمطٌ لا يلتقط النطاقَ يعدّ صفرًا في كلّ ملفّ؛ والشاهدُ الذاتيّ يسمّي العلّةَ قبل فرق الأعداد.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "url-pattern-escaped-subdomain-blind",
-    "file": "tests/static/lint_patchers.py",
-    "old": "_URL_DOMAIN = re.compile(r\"(?<![A-Za-z0-9_.-])(?:[a-z0-9-]+\\\\?\\.)*mihrab\" + r\"\\\\?\\.dev(?![A-Za-z0-9_-])\"",
-    "new": "_URL_DOMAIN = re.compile(r\"(?<![A-Za-z0-9_.-])(?:[a-z0-9-]+\\.)*mihrab\" + r\"\\\\?\\.dev(?![A-Za-z0-9_-])\"",
-    "expect": "النمطُ لا يلتقط",
-    "why": "[URL-01] نقطةُ النطاق الفرعيّ المهرَّبة لا تُلتقط: نطاقٌ فرعيٌّ في تعبيرٍ نمطيٍّ يمرّ بلا عدّ.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "url-scan-drops-web",
-    "file": "tests/static/lint_patchers.py",
-    "old": "    return [p for p in paths if not p.startswith(\"tests/apply/snapshot/\")]",
-    "new": "    return [p for p in paths if not p.startswith(\"tests/apply/snapshot/\") and not p.startswith(\"web/\")]",
-    "expect": "web/index.html",
-    "why": "[URL-01] مسحٌ يُسقط مجلّدًا يمرّ أخضرَ على ما فيه: الملفّاتُ الشاهدة تقيس أنّه قُرئ.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
     "id": "urls-lnk01-reads-raw",
     "file": "tests/static/lint_patchers.py",
     "old": "    prod = _product()\n    trusted = prod.get(\"linkProtectionTrustedDomains\") or []\n",
@@ -2314,66 +1874,6 @@
     "why": "إسنادٌ مباشرٌ لـROOT في اختبار يبدّل نسخةَ نقطة الدخول وحدها، و‏`_upstream` في الإطار يقرأ الجذرَ الحقيقيّ."
   },
   {
-    "id": "url-allow-count-grows",
-    "file": "tests/static/url_allowlist.json",
-    "old": "\"count\": 9,",
-    "new": "\"count\": 10,",
-    "expect": "ليس في القائمة المجمَّدة",
-    "why": "[URL-01] عددُ سجلٍّ تاريخيٍّ يزيد: موضعٌ جديدٌ يُركَن في ملاحظاتِ إصدارٍ مضى.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "url-allow-new-entry",
-    "file": "tests/static/url_allowlist.json",
-    "old": "\"site/dev/decisions.md\": {",
-    "new": "\"site/sitegen/pages.py\": {\"count\": 1, \"kind\": \"historical\", \"why\": \"x\"},\n    \"site/dev/decisions.md\": {",
-    "expect": "ليس في القائمة المجمَّدة",
-    "why": "[URL-01] ملفٌّ يدخل القائمةَ بوسم `historical` بعددٍ مطابق: كان يُركَن نطاقٌ جديدٌ فيه بلا تعديلٍ مرئيّ.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "url-allowlist-kind-typo",
-    "file": "tests/static/url_allowlist.json",
-    "old": "\"README.md\": {\n      \"count\": 4,\n      \"kind\": \"mirror\",",
-    "new": "\"README.md\": {\n      \"count\": 4,\n      \"kind\": \"mirorr\",",
-    "expect": "مدخلٌ غيرُ صالح في url_allowlist.json: README.md",
-    "why": "[URL-01] فئةٌ مكتوبةٌ خطأً تُسقط فحصَ المرآة عن README بصمت لو لم تُتحقَّق الفئات.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "url-allowlist-second-owner",
-    "file": "tests/static/url_allowlist.json",
-    "old": "\"site/data/releases.json\": {\n      \"count\": 2,\n      \"kind\": \"record\",",
-    "new": "\"site/data/releases.json\": {\n      \"count\": 2,\n      \"kind\": \"owner\",",
-    "expect": "غيرُ urls.json وحده",
-    "why": "[URL-01] مالكٌ ثانٍ في القائمة: ملفٌّ يصير «مصدرًا» للعناوين بجوار urls.json فيعود المصدرُ مصدرَين.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "url-pending-regrows",
-    "file": "tests/static/url_allowlist.json",
-    "old": "\"README.md\": {\n      \"count\": 4,\n      \"kind\": \"mirror\",",
-    "new": "\"README.md\": {\n      \"count\": 4,\n      \"kind\": \"pending\",",
-    "expect": "الفئةُ أُغلقت مع 1ج",
-    "why": "[URL-01] مدخلٌ يُوسَم `pending` بعد إغلاقها: يهرب من فحص فئته (هنا فحصُ المرآة) بوعدِ نقلٍ لاحق.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "org-repo-urls-foreign",
-    "file": "urls.json",
-    "old": "\"repo\": \"https://github.com/almihrab/mihrab\"",
-    "new": "\"repo\": \"https://github.com/mihrab-org/mihrab\"",
-    "expect": "ليست** منظّمتَه",
-    "why": "[ORG-01] ‏`repo` على منظّمةٍ غيرِ مسجَّلة: المراجعُ الحرفيّةُ الباقية (السجلُّ والمرآة) تخالفه.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
     "id": "upd02b-downloads-dot-segment",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -2402,16 +1902,6 @@
     "new": "\"downloads\": \"@@repo@@/releases/down load/\"",
     "expect": "محرفٌ يرمّزه WHATWG",
     "why": "[UPD-02b] بادئةٌ بمسافة: يرمّزها WHATWG ‏`%20` فيختلف `href` عنها، ورقعةُ 038 ترفض كلَّ تحديث."
-  },
-  {
-    "id": "urls-site-no-slash",
-    "file": "urls.json",
-    "old": "\"site\": \"https://mihrab.dev/\",",
-    "new": "\"site\": \"https://mihrab.dev\",",
-    "expect": "ينتهي بـ`/`",
-    "why": "[URL-01] ‏`site` بلا شرطةٍ أخيرة: كلُّ مسارٍ يُلحَق به يلتصق باسم النطاق.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
   },
   {
     "id": "web-host-capture-decoy",
@@ -2462,16 +1952,6 @@
     "new": "    _webviewEndpoint: new URL(",
     "expect": "vscode-cdn.net",
     "why": "‏**الصمتُ هنا ليس محايدًا**: بلا هذا الحقل يرتدّ المنبعُ إلى `{{uuid}}.vscode-cdn.net`، فيُرسَل عنوانُ كلّ زائرٍ إلى شبكة المنبع عند كلّ معاينةِ Markdown ثمّ يرجع 404. وقد كُتب في تعليقٍ سابقٍ أنّ تركَه فارغًا يخدم الـwebviews محلّيًّا — وكان عكسَ الواقع. مُصابٌ يمنع عودةَ الوهم."
-  },
-  {
-    "id": "repo-key-swap-web",
-    "file": "web/index.html",
-    "old": "<a href=\"@@repo@@\">",
-    "new": "<a href=\"@@site@@\">",
-    "expect": "ليس تحت `repo`",
-    "why": "[URL-02] رابطُ «المستودع» في صفحة المضيف يقرأ المرآة.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
   },
   {
     "id": "web-preload-font-without-crossorigin",

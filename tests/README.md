@@ -42,7 +42,7 @@ tests/
 │   │                    · test_installer_arabic · test_license (‏vscodium_license.txt: رخصةُ الوسم المثبَّت) · test_installer_privacy
 │   │                    · test_activation_witness · test_lint_framework · lint_checks/
 │   │                    · test_web_frame.mjs (منعُ الإقلاع في إطار، web/)
-│   │                    · url_allowlist.json (يقرؤه [URL-01] في lint_patchers)
+│   │                    · url_allowlist.json (يقرؤه [URL-01] في lint_checks/urls_json.py)
 │   │                    · editor_layer_stacks.json (تراكبُ طبقات التحديد والبحث بترتيب رسمها؛ يقرؤه [THM-01d] في lint_checks/extensions/mihrab_themes/gen_themes.py)
 │   ├── build-lib/     ← static/ لما يختبر build/lib:
 │   │                    test_urls · test_web_tree · fake_gh · test_curl_shim.sh · test_help_data
