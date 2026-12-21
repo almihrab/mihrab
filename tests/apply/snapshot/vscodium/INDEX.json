@@ -144,6 +144,7 @@
   "src/vs/workbench/browser/parts/editor/editor.ts",
   "src/vs/workbench/browser/parts/editor/multiEditorTabsControl.ts",
   "src/vs/workbench/browser/parts/statusbar/statusbarPart.ts",
+  "src/vs/workbench/browser/parts/titlebar/commandCenterControl.ts",
   "src/vs/workbench/browser/parts/titlebar/media/titlebarpart.css",
   "src/vs/workbench/browser/parts/titlebar/titlebarPart.ts",
   "src/vs/workbench/browser/workbench.contribution.ts",

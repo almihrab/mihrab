@@ -2,10 +2,10 @@
 """فحوصُ ورقة الاتّجاه `patches/mihrab-rtl.css`: كلُّ قاعدةٍ مقصورةٌ على `[dir="rtl"]` ولا صنفَ هويّةٍ فيها [VA-05]،
 وانعكاسُ محرّر الدمج لا يُردّ بيد [SC-02]، وقواعدُ شريط ماك حول إشارات المرور [MAC-01]، وأيقوناتُ حقلَي بحث الإضافات
 والإعدادات وسهمُ قوائم الإعدادات في آخرها لا فوق نصّها [RTL-6]، وقيمُ قوائم الإعدادات والشيفرةُ في أوصافها باتّجاه
-محتواها [RTL-7]، وزرُّ إغلاق الحوار في آخره [RTL-9]، وعنوانُ بطاقة الجولة يلتفّ [RTL-12]، ومكدّسُ الخطّ العربيّ
-للمنصّات الثلاث (القاعدة 20) [AR-03]، والقواعدُ 21 إلى 31 (المحايداتُ في القشرة واللوحات والقوائم والإشعارات والتلميحات
-وشريط العنوان وودجات المحرّر، والأسهمُ الاتّجاهيّة، وحشواتُ تسمية الأيقونة)، وكتالوجُ الأيقونات الاتّجاهيّة
-‏`patches/directional-icons.json` بالاتّجاهين [DR-06].
+محتواها [RTL-7]، وزرُّ إغلاق الحوار في آخره [RTL-9]، وعنوانُ بطاقة الجولة يلتفّ [RTL-12]، وتسميةُ مركز الأوامر
+بعيدةٌ عن حافّته [RTL-14]، ومكدّسُ الخطّ العربيّ للمنصّات الثلاث (القاعدة 20) [AR-03]، والقواعدُ 21 إلى 31 (المحايداتُ
+في القشرة واللوحات والقوائم والإشعارات والتلميحات وشريط العنوان وودجات المحرّر، والأسهمُ الاتّجاهيّة، وحشواتُ تسمية
+الأيقونة)، وكتالوجُ الأيقونات الاتّجاهيّة ‏`patches/directional-icons.json` بالاتّجاهين [DR-06].
 
 ‏`_css_lint` و`_merge_editor_not_flipped_back` (من css_layer.py) و`_mac_traffic_lights_css` (من mac_lights.py)
 منقولةٌ كما هي [TST-04]؛ وفي آخر الملفّ ستّةُ فحوصٍ من نقطة الدخول، من `_arabic_chrome_typography` إلى
@@ -274,6 +274,67 @@ def _welcome_title_wraps():
         assert _welcome_title_errors(css + "\n" + extra + "\n"), f"الفحصُ لا يرى قاعدةً {what} [RTL-12]"
     missing = _unpinned("[RTL-12]", _WT_UPSTREAM)
     assert not missing, f"لا عقدَ [RTL-12] في UPSTREAM_CONTRACTS على {' · '.join(missing)} — لو كفّ المنبعُ عن القصّ بقيت القاعدةُ بلا معنى"
+
+
+# ── [RTL-14] تسميةُ مركز الأوامر («بحث»، أو اسمُ مساحة العمل) بعيدةٌ عن حافّته (القسم 56).
+_SL_SEL = ('.monaco-workbench[dir="rtl"] .part.titlebar > .titlebar-container > .titlebar-center > .window-title > .command-center'
+           ' .action-item.command-center-center .action-item.command-center-quick-pick.compact-mode')
+_SL_WANT = {"padding-left": "0", "padding-right": "8px"}
+_SL_UPSTREAM = [("media/titlebarpart.css", ".command-center-quick-pick.compact-mode {\n\tmargin: auto auto auto 0;\n\tpadding-left: 8px;"),
+                ("commandCenterControl.ts", "container.classList.toggle('compact-mode', isCompactMode);")]
+_SL_PAD = re.compile(r"padding(?:$|-right|-left|-inline)|all$")
+
+
+def _touches_label(sel):
+    """القاعدةُ تقع على عنصر التسمية نفسِه: آخرُ المحدِّد، بلا ما في ‎:has()‎ و‎:not()‎ (شرطٌ واستثناء)."""
+    sel = re.sub(r":(?:has|not)\([^()]*(?:\([^()]*\)[^()]*)*\)", "", sel)
+    last = re.split(r"[\s>+~]+", sel.strip())[-1]
+    return bool(re.search(r"\.command-center-quick-pick(?![\w-])", last)
+                or (re.search(r"\.compact-mode(?![\w-])", last) and re.search(r"\.command-center(?![\w-])", sel)))
+
+
+def _search_label_errors(css, others=()):
+    rules, errs = _rules(css), []
+    got = [d for s, d, ctx in rules if s == _SL_SEL and not ctx]
+    if got != [_SL_WANT]:
+        errs.append(f"«…{_SL_SEL[-60:]}» = {got} لا [{_SL_WANT}] (وقاعدةٌ ثانيةٌ بالمحدِّد نفسِه تُعَدّ)")
+    # ما يمسّ حشوةَ التسمية على عنصرها نفسِه (‏.command-center-quick-pick، أو ‎.compact-mode‎ تحت ‎.command-center‎): أيُّ padding
+    # فيزيائيّةٍ أو مختصرةٍ أو منطقيّة، أو ‏`all`. وفي الورقتين الأخريين أيضًا: تُحمَّلان بعد هذه، فقاعدةٌ فيهما تساوي القسمَ 56
+    # خصوصيّةً أو تزيد (والزجاجُ يزيد بوّابتَه وصنفَ السمة) تغلبه صامتةً.
+    for name, sheet in ((M.CSS_PATCH, css),) + tuple(others):
+        for s, d, ctx in _rules(sheet):
+            if name == M.CSS_PATCH and s == _SL_SEL and not ctx:
+                continue
+            moved = sorted(k for k in d if _SL_PAD.match(k)) if _touches_label(s) else []
+            if moved:
+                errs.append(f"{name}: قاعدةٌ أخرى تمسّ حشوةَ التسمية ({', '.join(moved)}): «{s[-80:]}»")
+    return errs
+
+
+@check("تسميةُ مركز الأوامر بعيدةٌ عن حافّته اليمنى [RTL-14]",
+       subject="patches/mihrab-rtl.css", reads=["patches/manifest.py", "patches/mihrab-glass.css", "patches/mihrab-identity.css"])
+def _search_label_padded():
+    css = _read(os.path.join(ROOT, M.CSS_PATCH))
+    others = tuple((n, _read(os.path.join(ROOT, n))) for n in (M.GLASS_CSS, M.IDENTITY_CSS))
+    errs = _search_label_errors(css, others)
+    assert not errs, f"{M.CSS_PATCH}، القسم 56 [RTL-14]: " + " · ".join(errs)
+    for what, extra in (("تصفّر حشوتَها", _SL_SEL.replace("[dir=\"rtl\"]", "[dir=\"rtl\"].mac") + " { padding-right: 0; }"),
+                        ("تصفّرها داخل @media", f"@media print {{ {_SL_SEL} {{ padding-right: 0; }} }}"),
+                        ("ثانيةً بالمحدِّد نفسِه", _SL_SEL + " { flex: 1; }"),
+                        ("بحشوةٍ مختصرة", _RTL + ".command-center-quick-pick { padding: 0; }"),
+                        ("بحشوةٍ منطقيّة", _RTL + ".command-center-quick-pick.compact-mode { padding-inline-start: 0; }"),
+                        ("تعيد حشوتَها اليسرى", _RTL + ".command-center-quick-pick.compact-mode { padding-left: 8px; }"),
+                        ("تمحوها بـall", _RTL + ".command-center-quick-pick { all: unset; }"),
+                        ("تبلغها بصنف الوضع وحده", '.monaco-workbench[dir="rtl"] .command-center .compact-mode { padding-right: 0; }')):
+        assert _search_label_errors(css + "\n" + extra + "\n", others), f"الفحصُ لا يرى قاعدةً {what} [RTL-14]"
+    glass = ((M.GLASS_CSS, others[0][1] + "\n.monaco-workbench .command-center-quick-pick.compact-mode { padding: 0 4px; }\n"),) + others[1:]
+    assert _search_label_errors(css, glass), "الفحصُ لا يرى قاعدةً في ورقة الزجاج تمسّ حشوتَها [RTL-14]"
+    for what, extra in (("على ما بداخلها", _RTL + ".command-center-quick-pick .search-label { padding-left: 2px; }"),
+                        ("تستثنيها بـ:not", _RTL + ".command-center :not(.command-center-quick-pick) { padding: 0; }"),
+                        ("على صنف الوضع خارج مركز الأوامر", _RTL + ".other .compact-mode { padding: 0; }")):
+        assert not _search_label_errors(css + "\n" + extra + "\n", others), f"الفحصُ يعدّ قاعدةً {what} حشوةً للتسمية [RTL-14]"
+    missing = _unpinned("[RTL-14]", _SL_UPSTREAM)
+    assert not missing, f"لا عقدَ [RTL-14] في UPSTREAM_CONTRACTS على {' · '.join(missing)} — لو غيّر المنبعُ الحشوةَ أو الوضعَ بقيت القاعدةُ بلا معنى"
 
 
 # ‏منقولان من css_layer.py [TST-04]: قصرُ الورقة على RTL، وانعكاسُ محرّر الدمج المقبول.

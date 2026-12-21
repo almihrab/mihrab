@@ -402,6 +402,10 @@ BUNDLE_MARKERS = [
      ".monaco-workbench[dir=rtl] .part.editor>.content .gettingStartedContainer .gettingStartedSlideCategories .category-title"
      "{white-space:normal;text-overflow:clip;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;"
      "-webkit-line-clamp:3;line-clamp:3}", 1),
+    # القسم 56 [RTL-14]: تسميةُ مركز الأوامر بحشوة البداية لا اليسرى.
+    ("CSS56: تسميةُ مركز الأوامر بعيدةٌ عن حافّته [RTL-14]", CSS,
+     ".monaco-workbench[dir=rtl] .part.titlebar>.titlebar-container>.titlebar-center>.window-title>.command-center"
+     " .action-item.command-center-center .action-item.command-center-quick-pick.compact-mode{padding-left:0;padding-right:8px}", 1),
     # إشاراتُ المرور على ماك [MAC-01]: الجهةُ من getTextInfo (لا يذكرها المنبعُ في القشرة)، وإزاحةُ شريط الأدوات معكوسة.
     ("جهةُ إشارات المرور من getTextInfo [MAC-01]", JS, ".getTextInfo?.()", 1),
     ("CSS50: شريطُ الأدوات داخل النافذة على ماك [MAC-01]", CSS,
