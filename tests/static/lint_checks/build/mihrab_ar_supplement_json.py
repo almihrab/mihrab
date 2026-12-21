@@ -2,9 +2,9 @@
 """‏`build/mihrab_ar_supplement.json`: ما يُخبَز منه عربيٌّ صادق — نصوصُ نافذة الوكلاء التي تعني المحرّر [BR-09]،
 ونصوصُ مؤشّر «يعمل…» وإعداداتُه [NLS-02]. يُشغَّل الخَبزُ نفسُه على شجرةٍ صغيرةٍ ويُقاس ما خبزه. ويقيس الفحصُ الثالث
 (‏`_ar_supplement`) الملفَّ كلَّه: JSON صالح، وقيمٌ نصّيّةٌ بلا محارفَ خفيّة، تكافئ الإنجليزيّةَ في الحوامل والبنية وحرفِ
-الاختصار، والخَبزُ (‏`build/bake_nls_arabic.py`) يشير إليه.
+الاختصار، والخَبزُ (‏`build/bake_nls_arabic.py`) يشير إليه. ونصوصُنا العربيّة لا تأمر بأمرٍ ليس أمرَنا [BR-06].
 
-نُقل من langpack.py، والفحصُ الثالث من نقطة الدخول [TST-04]؛ ومِجَسّا L2 اللذان يقيسان به في lint_checks/tests/bundle/check_injected.py.
+نُقل من langpack.py، والفحصان الثالث والرابع من نقطة الدخول [TST-04]؛ ومِجَسّا L2 اللذان يقيسان به في lint_checks/tests/bundle/check_injected.py.
 يكتشفها L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json` (ثوانٍ)، و`--where build/mihrab_ar_supplement.json` يسردها.
 """
@@ -14,7 +14,7 @@ import re
 import sys
 
 from lint_checks._nls_bake import _progress_l2, _progress_write_out
-from lint_checks._framework import BUILD, ROOT, _read, check
+from lint_checks._framework import BUILD, ROOT, _product, _read, check
 
 
 @check("نصوصُ نافذة الوكلاء التي تعني المحرّر تُخبَز «المحرّر» بالمصدر، لا «محراب» ولا إنجليزيّة [BR-09]",
@@ -176,3 +176,44 @@ def _ar_supplement():
     # الخبز يجب أن يشير إلى اسم الملفّ التكميليّ (وإلّا فالوصل مقطوع).
     bake_src = _read(os.path.join(BUILD, "bake_nls_arabic.py"))
     assert "mihrab_ar_supplement.json" in bake_src, "bake_nls_arabic.py لا يشير إلى الملفّ التكميليّ"
+
+
+# ── نصوصُنا العربيّة تسمّي أمرَنا [BR-06] (من نقطة الدخول)
+@check("نصوصُنا العربيّةُ لا تأمر بأمرٍ ليس أمرَنا [BR-06]",
+       subject="build/mihrab_ar_supplement.json", reads=["product-overrides/product.json"])
+def _our_arabic_text_names_our_own_binary():
+    """‏رسالةٌ تعلّم المستخدمَ أمرًا **غيرَ موجودٍ على جهازه** — وكتبناها نحن.
+
+    قِيست في `build/mihrab_ar_supplement.json` (وهو **من عندنا**، لا من المنبع):
+
+        «لم يُعثَر على أنفاق تطوير… ابدأ نفقًا بـ'code tunnel' على جهاز آخر.»
+
+    و`code` ليس ثنائيَّنا: ثنائيُّنا `mihrab` و`mihrab-tunnel`. فالمستخدمُ الذي
+    يطيع الرسالةَ حرفيًّا يقرأ `command not found` **بالإنجليزيّة** — أي تُنفَق
+    ثقتُه مرّتَين: في الفشل، وفي اكتشاف أنّ المنتَجَ لا يعرف اسمَ نفسِه.
+
+    وهو المعيارُ عينُه الذي يطبّقه `publish_server.sh` على البايتات حين يرفض
+    أرشيفَ `vscodium-…` («هذا ليس خادمَنا») — مطبَّقًا هناك وغائبًا عن النصّ.
+    """
+    import json as _json
+    sup = os.path.join(ROOT, "build", "mihrab_ar_supplement.json")
+    assert os.path.isfile(sup), (
+        "‏[BR-06] `build/mihrab_ar_supplement.json` غائب — والفحصُ يقيس صفرًا")
+    _d = _json.loads(_read(sup))
+    _app = _product()["applicationName"]
+    # أسماءُ ثنائيّاتِ المنبع التي قد تتسلّل إلى نصٍّ نكتبه نحن.
+    _foreign = ("code tunnel", "code serve-web", "code-server", "codium tunnel",
+                "codium serve-web", "code-tunnel")
+    _bad = []
+    for _k, _v in _d.items():
+        if not isinstance(_v, str):
+            continue
+        for _f in _foreign:
+            if _f in _v:
+                _bad.append((_f, _v[:80]))
+    assert not _bad, (
+        "‏[BR-06] نصٌّ عربيٌّ من عندنا يأمر بأمرِ منبعٍ لا وجودَ له على جهاز "
+        "المستخدم:\n   "
+        + "\n   ".join("«" + f + "» في: " + v for f, v in _bad)
+        + "\n   وثنائيُّنا «" + _app + "» — فالمستخدمُ الذي يطيع الرسالةَ يقرأ "
+        "`command not found` بالإنجليزيّة، ويكتشف أنّ المنتَجَ لا يعرف اسمَ نفسِه.")

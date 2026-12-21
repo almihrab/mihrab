@@ -10,36 +10,6 @@
     "guard": "python tests/static/lint_patchers.py"
   },
   {
-    "id": "up01-before-build",
-    "file": ".github/workflows/build-matrix.yml",
-    "old": "        run: bash build/build.sh\n",
-    "new": "        run: bash build/build.sh --dry-run\n",
-    "expect": "لا خطوةَ `bash build/build.sh` قبل خطوة المنبع",
-    "why": "[UP-01] لا بناءَ قبل خطوة المنبع المطلوب: المنبعُ لم يُحضَّر، فتحمرّ بلا عطب.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "up01-flag-not-raised",
-    "file": ".github/workflows/build-matrix.yml",
-    "old": "          MIHRAB_REQUIRE_UPSTREAM: '1'\n",
-    "new": "          MIHRAB_REQUIRE_UPSTREAM: '0'\n",
-    "expect": "بـMIHRAB_REQUIRE_UPSTREAM='1'",
-    "why": "[UP-01] رايةُ المنبع تسقط من وظيفة البناء: ما يقرأ `.upstream` من L0 يعود «لم يُقَس» في كلّ موضعٍ من CI، والسيرُ أخضر.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "up01-step-may-not-fail",
-    "file": ".github/workflows/build-matrix.yml",
-    "old": "          MIHRAB_REQUIRE_UPSTREAM: '1'\n",
-    "new": "          MIHRAB_REQUIRE_UPSTREAM: '1'\n        continue-on-error: true\n",
-    "expect": "مشروطةٌ أو لا تُفشِل",
-    "why": "[UP-01] خطوةُ المنبع المطلوب لا تُفشِل السيرَ: تحمرّ ولا يحمرّ شيء.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
     "id": "tst04-l0-ci-unshuffled",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -78,56 +48,6 @@
     "new": "    tar tzf \"$REH_TGZ\" | grep -qE \"^(\\./)?bin/$_PKG_SRV(\\.cmd|\\.sh)?$\" || {",
     "expect": "يمرّر فهرسَ أرشيفٍ",
     "why": "‏**حارسٌ يحمرّ لحظةَ نجاحه.** `grep -q` يخرج عند أوّل تطابقٍ فيغلق الأنبوب، فيموت `tar` بـSIGPIPE، و`pipefail` يعطي الأنبوبَ 141. قُيس على أرشيفٍ سليم: `PIPESTATUS = 141 0` — طابق وأُعلِن فاشلًا، والرسالةُ تقول إنّ الأرشيفَ بلا نقطةِ دخولٍ وهي فيه. أسقطت البناءَ السابعَ بعد أربعين دقيقة، ولم يمسكها قياسٌ يدويٌّ لأنّ الطرفيّةَ التفاعليّةَ بلا `pipefail` [PIPE-01]."
-  },
-  {
-    "id": "build-web-flag-literal",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/build.sh",
-    "old": "if [[ \"$_BUILD_WEB\" == \"yes\" ]]; then",
-    "new": "if [[ \"${MIHRAB_BUILD_WEB:-yes}\" == \"yes\" ]]; then",
-    "expect": "لا يقرأ الرايةَ المُحلَّلة",
-    "why": "المطابقةُ الحرفيّةُ تجعل `MIHRAB_BUILD_WEB=1` أو `=true` أو `=YES` **يتخطّى البناءَ صامتًا ويطبع «عمدًا»** — والشجرةُ الثابتةُ هي ما يُنشَر. رايةٌ تُقرأ لا تُطابَق، والقيمةُ المجهولةُ تُرفَض لا تُهمَل."
-  },
-  {
-    "id": "sh-block-tracker-unbalanced",
-    "file": "build/build.sh",
-    "old": "export MIHRAB_ROOT=\"$ROOT\"\n",
-    "new": "if true; then\nexport MIHRAB_ROOT=\"$ROOT\"\n",
-    "expect": "محلِّلُ الكتل أعمى",
-    "why": "[SRC-01] شاهدُ المحلِّل: كتلةٌ لا تُغلَق تجعل كلَّ عمقٍ بعدها خاطئًا، فيُقال أعمى لا يُقاس عليه.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "src-patcher-called-directly",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/build.sh",
-    "old": "export MIHRAB_ROOT=\"$ROOT\"\n",
-    "new": "export MIHRAB_ROOT=\"$ROOT\"\n\"$PY_BIN\" \"$ROOT/build/patch_welcome_web_entries.py\" \"$UP/vscode\" || exit 1\n",
-    "expect": "يُذكَر في شيفرة build.sh",
-    "why": "‏**المُصابُ هو الخطأُ الذي أسقط بناءَين** [SRC-01]: مرقِّعُ مصدرٍ يُنادى من build.sh قبل `git add . ; git reset --hard` في dev/build.sh — يطبع نجاحَه ثمّ يُمحى أثرُه."
-  },
-  {
-    "id": "tunnel-base-literal",
-    "file": "build/build.sh",
-    "old": "MIHRAB_SERVER_BASE=\"${MIHRAB_SERVER_BASE-$_SERVER_BASE_DEF}\"",
-    "new": "MIHRAB_SERVER_BASE=\"${MIHRAB_SERVER_BASE-https://mihrab.dev/dl/server}\"",
-    "expect": "مكتوبةٌ حرفيًّا",
-    "why": "[BR-05] قاعدةُ النفق حرفيّةً من جديد: تتطابق اليومَ وتفترق يومَ تُعدَّل urls.json.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "tunnel-gate-ignores-probe",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/build.sh",
-    "old": "  if [[ -n \"${_CLI_ENDPOINT:-}\" ]]; then",
-    "new": "  if [[ -n \"\" ]]; then",
-    "expect": "لا تقرأ نتيجةَ",
-    "why": "‏بوّابةٌ لا تقرأ نتيجةَ القياس تصير **حارسًا يشهد لنيّةٍ لا لأثر**: تُجيز أن تُصدَّر الوجهةُ ولا تبلغ `option_env!` — فيُشحَن CLI أعمى والسجلُّ يقول إنّه مُبكَّر. وهذا أسوأُ من غيابٍ صريح، لأنّه يُقنع القارئَ بأنّ الفئةَ مغلقة [BR-05]."
   },
   {
     "id": "upd02b-apply-every-os",
@@ -190,26 +110,6 @@
     "why": "[UPD-02b] إعادةُ فرض الهويّة بعد الدمج تعيد `updateUrl` إلى `null` في نسخة ويندوز."
   },
   {
-    "id": "web-bake-unwired",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/build.sh",
-    "old": "\"$PY_BIN\" \"$ROOT/build/bake_nls_arabic.py\" \"$WEB_DIR\"",
-    "new": "\"$PY_BIN\" \"$ROOT/build/bake_nls_arabic_MUTANT.py\" \"$WEB_DIR\"",
-    "expect": "مُرقِّعاتٌ غيرُ موصولة",
-    "why": "حذفُ سطرٍ واحدٍ يعيد العطبَ الأصليّ: واجهةُ متصفّحٍ إنجليزيّةٌ بالكامل (1/21922) خلف اتّجاهٍ عربيٍّ سليم. والبناءُ ينجح."
-  },
-  {
-    "id": "web-static-tree-unwired",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/build.sh",
-    "old": "bake_nls_arabic.py\" \"$_STATIC_DIR\"",
-    "new": "bake_nls_arabic.py\" \"$_STATIC_DIR_DISABLED\"",
-    "expect": "غيرُ موصولة",
-    "why": "الشجرةُ الثابتةُ هي **ما يُنشَر فعلًا**، وقد عاشت خارجَ خطّ البناء كلِّه بينما الطبقاتُ الخمسُ خضراء. حذفُ سطرٍ واحدٍ يعيدها إنجليزيّةً بالكامل — والمُصابُ يُثبِت أنّ الحلقةَ صارت ثلاثيّةً لا ثنائيّة."
-  },
-  {
     "id": "enc01-build-script-cp1252",
     "file": "build/dev_sync.py",
     "why": "[ENC-01] سكربتُ بناءٍ يطبع العربيّةَ بترميز الطرفيّة: على ويندوز يسقط بـUnicodeEncodeError — كما سقط help_data.py في #51. والاستدعاءُ معلَّقًا في تعليقٍ لا يكفي: يُقرأ استدعاءً في الشيفرة.",
@@ -228,16 +128,6 @@
     "new": "os.path.join(root, \"patches\", \"manifest.py\"), \"branding_manifest\")",
     "expect": "مكانَ assets/branding/manifest.py",
     "why": "الملفّان باسمٍ واحد: مسارٌ خاطئٌ يحمّل مانيفست الرُّقَع مكانَ الهويّة، فتسقط جداولُ BRANDING_* أخطاءَ سماتٍ متفرّقةً لا تدلّ على السبب."
-  },
-  {
-    "id": "our-text-names-upstream-binary",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/mihrab_ar_supplement.json",
-    "old": "'mihrab tunnel'",
-    "new": "'code tunnel'",
-    "expect": "[BR-06] نصٌّ عربيٌّ من عندنا يأم",
-    "why": "‏رسالةٌ كتبناها نحن تعلّم المستخدمَ أمرًا لا وجودَ له على جهازه — وهو المعيارُ عينُه الذي يطبّقه publish_server.sh على البايتات [BR-06]."
   },
   {
     "id": "card-all-themes",
@@ -360,66 +250,6 @@
     "why": "الصنفُ الذي كسر بناءَ لينكس مرّتين في ساعة. `python` غائبٌ عن أوبونتو 24.04، وعلى توزيعاتٍ أقدمَ هو بايثون 2 فيفشل بخطأِ صياغةٍ في ملفٍّ سليم."
   },
   {
-    "id": "tunnel-base-plus-eq",
-    "file": "build/publish_server.sh",
-    "old": "BASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}\"",
-    "new": "_BASE_DEF+=\"s\"\nBASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}\"",
-    "expect": "يُعاد إسنادُه",
-    "why": "[BR-05] ‏`+=` يُبقي المفتاحَ ويغيّر القيمة: الناشرُ يرفع إلى `…/servers` والبناءُ يخبز `…/server`.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "tunnel-base-printf-v",
-    "file": "build/publish_server.sh",
-    "old": "BASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}\"",
-    "new": "printf -v _BASE_DEF \"%ss\" \"$_BASE_DEF\"\nBASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}\"",
-    "expect": "يُعاد إسنادُه",
-    "why": "[BR-05] ‏`printf -v` إسنادٌ لا يبدأ بـ`V=`: الطرفان يفترقان والمفتاحُ واحد.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "tunnel-base-suffix-drift",
-    "file": "build/publish_server.sh",
-    "old": "BASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}\"",
-    "new": "BASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}s\"",
-    "expect": "ليس `X=",
-    "why": "[BR-05] لاحقةٌ بعد التعبير: المفتاحُ واحدٌ والطرفان يفترقان — حرفٌ ينشر بنجاحٍ ويكسر عند المستخدم.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "tunnel-base-var-reassigned",
-    "file": "build/publish_server.sh",
-    "old": "BASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}\"",
-    "new": "_BASE_DEF=\"${_BASE_DEF%server}servers\"\nBASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}\"",
-    "expect": "يُعاد إسنادُه",
-    "why": "[BR-05] المفتاحُ نفسُه والقيمةُ أخرى: الناشرُ يرفع إلى `…/servers` والبناءُ يخبز `…/server`.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "tunnel-server-base-drifts",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/publish_server.sh",
-    "old": "_BASE_DEF=\"$(url_get tunnel_server)\" || exit 1",
-    "new": "_BASE_DEF=\"$(url_get downloads)\" || exit 1",
-    "expect": "تختلف بين مواضعها",
-    "why": "‏**حرفٌ واحدٌ ينشر بنجاحٍ ويكسر عند المستخدم وحدَه.** الناشرُ يكتب الأثرَ تحت قاعدةٍ والبناءُ يخبز أخرى في بايتات الثنائيّ — فلا بناءٌ يحمرّ ولا نشرٌ يشتكي، ويُخفِق `tunnel` على جهازٍ لا نراه برسالةٍ لا تدلّ على السبب. وهو عينُ ما وقع مرّةً: مضيفٌ صحيحٌ واسمُ أثرٍ خاطئ — يبدو مُصلَحًا في القراءة ويردّ 404 [BR-05]."
-  },
-  {
-    "id": "tunnel-target-reassigned",
-    "file": "build/publish_server.sh",
-    "old": "BASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}\"",
-    "new": "BASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}\"\nBASE_URL+=\"s\"",
-    "expect": "يُعاد إسنادُه",
-    "why": "[BR-05] الهدفُ نفسُه يُعدَّل بعد الافتراض: يُنشَر إلى قاعدةٍ لا يخبزها البناء.",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py"
-  },
-  {
     "id": "apply-plan-step-dropped",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -450,36 +280,6 @@
     "why": "المانيفستُ كان يُقرأ في اتّجاهٍ واحد: مسجَّلٌ ⇐ موجودٌ على القرص. والاتّجاهُ الآخرُ هو المؤذي — مُرقِّعٌ يُكتَب ويُوصَل بالبناء ولا يُسجَّل **لا يدخل L1 إطلاقًا**: لا مرساةَ تُفحَص ولا idempotency ولا نهاياتُ سطر، ولا رسالةَ تقول ذلك (الغائبُ غائبٌ عن العدّ أيضًا). وهكذا مرّت مِرساةُ `patch_welcome_web_entries.py` ذاتُ الـ`\n` الحرفيّ من كلّ طبقة وكسرت بناءَ ويندوز. وخمسةُ مرقِّعاتٍ كانت خارج القائمة يومَ كُتِب الحارس."
   },
   {
-    "id": "plan-filetype-icons-row-dropped",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "patches/manifest.py",
-    "old": "    (\"patcher\", \"build/patch_filetype_icons.py\", \".\"),\n",
-    "new": "",
-    "expect": "patch_filetype_icons.py يعدّل شجرةَ vscode",
-    "why": "[BR-07] مرقِّعُ أيقونات الأنواع بلا صفّ: تُشحن الأيقوناتُ ولا يشير إليها شيء، وملفّاتُ Rust وLua أوراقُ default."
-  },
-  {
-    "id": "plan-policy-links-row-dropped",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "patches/manifest.py",
-    "old": "    (\"patcher\", \"build/patch_policy_links.py\", \".\"),\n",
-    "new": "",
-    "expect": "patch_policy_links.py يعدّل شجرةَ vscode",
-    "why": "[SRC-01] مرقِّعُ روابط السياسة بلا صفّ: لا يطبّقه أحدٌ بعد الـreset، والرابطُ إلى aka.ms يُشحن."
-  },
-  {
-    "id": "plan-win-metadata-row-dropped",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "patches/manifest.py",
-    "old": "    (\"patcher\", \"build/patch_win_metadata.py\", \".\"),\n",
-    "new": "",
-    "expect": "patch_win_metadata.py يعدّل شجرةَ vscode",
-    "why": "[SRC-01] مرقِّعُ جدولٍ (`FILES` ثلاثيّات) بلا صفّ: بياناتُ Mihrab.exe تعود إلى VSCodium."
-  },
-  {
     "id": "backdrop-card-floor-low",
     "file": "patches/mihrab-glass.css",
     "old": "--mihrab-glass-tint: max(75%,",
@@ -508,16 +308,6 @@
     "new": "",
     "expect": "القاعدتان 40 و41",
     "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] أيقونةُ التطبيق على طرف الحبّة المقوَّس عند الحافّة اليمنى (مراجعةُ الشيفرة)."
-  },
-  {
-    "id": "tunnel-surface-on-while-frozen",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "product-overrides/product.json",
-    "old": "\"tunnelApplicationConfig\": null,",
-    "new": "\"tunnelApplicationConfig\": {},",
-    "expect": "[BR-07] القناةُ مُجمَّدةٌ في `build.sh",
-    "why": "‏زرٌّ معروضٌ لم يُقَس أنّه يعمل. `{}` صادقةٌ في جافاسكربت، فتُسجَّل أوامرُ النفق معرَّبةً باسمنا ولا خلفيّةَ لها [BR-07]."
   },
   {
     "id": "upd02b-download-page-other-key",
@@ -1064,8 +854,8 @@
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
     "file": "tests/static/lint_patchers.py",
-    "old": "from lint_checks._sh import _sh_blank, _sh_block_depths  # noqa: E402\n",
-    "new": "from lint_checks._sh import _sh_blank, _sh_block_depths, _sh_expand  # noqa: E402\n",
+    "old": "from lint_checks._mutants import _mutants_spec  # noqa: E402\n",
+    "new": "from lint_checks._mutants import _in_mutants, _mutants_spec  # noqa: E402\n",
     "expect": "تستورد من مساعدٍ اسمًا لا تستعمله",
     "why": "[TST-04] نقطةُ الدخول تستورد من المساعد اسمًا لا يستعمله فيها شيء: هكذا يبقى الاستيرادُ بعد نقل آخر مستهلكيه."
   },
@@ -1074,10 +864,10 @@
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
     "file": "tests/static/lint_patchers.py",
-    "old": "from lint_checks._sh import _sh_blank, _sh_block_depths  # noqa: E402\n",
-    "new": "from lint_checks._sh import _sh_blank, _sh_block_depths  # noqa: E402\n\n\ndef _sh_blank(text):\n    return text\n",
-    "expect": "tests/static/lint_patchers.py: يستورد من lint_checks ثمّ يُعرِّف ثانيةً: _sh_blank",
-    "why": "تعريفٌ ثانٍ لاسمٍ مستورَدٍ من مساعد يحجبه عن كلِّ دالّةٍ في نقطة الدخول: فحوصُها التي تقرأ bash تقيس بصيغةٍ أخرى بلا كلمة. وقع فعلًا (‏`_contrast` في فحص روابط GitHub قبل نقله إلى مرآته) حتّى رفض `patched` نسختين [TST-04]."
+    "old": "from lint_checks._parallel import _in_parallel, _l0_jobs  # noqa: E402\n",
+    "new": "from lint_checks._parallel import _in_parallel, _l0_jobs  # noqa: E402\n\n\ndef _l0_jobs():\n    return 1\n",
+    "expect": "tests/static/lint_patchers.py: يستورد من lint_checks ثمّ يُعرِّف ثانيةً: _l0_jobs",
+    "why": "تعريفٌ ثانٍ لاسمٍ مستورَدٍ من مساعد يحجبه عن كلِّ دالّةٍ في نقطة الدخول: فحصُ التوازي فيها يقيس عددَ خيوطٍ غيرَ الذي يقرؤه L0 بلا كلمة. وقع فعلًا (‏`_contrast` في فحص روابط GitHub قبل نقله إلى مرآته) حتّى رفض `patched` نسختين [TST-04]."
   },
   {
     "id": "tst04-mirror-tree-not-walked",

@@ -111,6 +111,16 @@
     "why": "[NLS-02] ترجمةٌ تُسقط {1}: يختفي عددُ أوامر الخلفيّة من المؤشّر."
   },
   {
+    "id": "our-text-names-upstream-binary",
+    "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "'mihrab tunnel'",
+    "new": "'code tunnel'",
+    "expect": "[BR-06] نصٌّ عربيٌّ من عندنا يأم",
+    "why": "‏رسالةٌ كتبناها نحن تعلّم المستخدمَ أمرًا لا وجودَ له على جهازه — وهو المعيارُ عينُه الذي يطبّقه publish_server.sh على البايتات [BR-06]."
+  },
+  {
     "id": "tst04-ar-supp-backtick-dropped",
     "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
     "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json",

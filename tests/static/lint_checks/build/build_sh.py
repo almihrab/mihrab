@@ -4,11 +4,14 @@
 ويرقّع get_repo.sh قبل أن يبدأ dev/build.sh [NET-01]؛ ورقمُ الإصدار من ساعة الإيداع ويصل إلى dev/build.sh، ويبقى
 لختم المنبع حيث لا يصحّ ختمُ الإيداع [VER-01]؛ ويجهّز كلَّ أصلٍ معلَن سطرًا سطرًا من مسارٍ موجود في المجلّد الذي يقرؤه
 الحقن، ومساعدُه يعضّ على كتلةٍ فاسدة (اختبارٌ ذاتيّ) [L0-7]؛ وخطُّ صفحة الترحيب تصحبه رخصتُه، وغيابُها يوقف
-البناء [LIC-02]؛ ولا وجهةَ منبعٍ مضروبةً في رُقَع البناء (‏GH_REPO_PATH وORG_NAME وبوّابةُ الحزمة) [BR-05].
+البناء [LIC-02]؛ ولا وجهةَ منبعٍ مضروبةً في رُقَع البناء (‏GH_REPO_PATH وORG_NAME وبوّابةُ الحزمة) [BR-05]؛ ومرقِّعاتُ
+التعريب موصولةٌ بأشجار الويب الثلاث، والشجرةُ الثابتة تُبنى وتُفرَض هويّتُها، وCI يرفع MIHRAB_REQUIRE_STATIC [WEB-02]؛ وسطحُ
+النفق مطفأٌ ما دامت القناةُ مُجمَّدة [BR-07]؛ وسلسلةُ خادم النفق بين build.sh وpublish_server.sh عنوانٌ واحدٌ وقالبٌ واحد [BR-05].
 
 منقولةٌ كما هي [TST-04]: الأوّلُ من manifest.py، والثاني من apply_plan.py، والبقيّةُ من نقطة الدخول إلّا فحصَ
-[LIC-02] فقد كُتب هنا، ومعها مُشغِّلُ كتلة الإصدار `_ver_block_run` وثوابتُه (والاختبارُ الذاتيّ جزءُ التجهيز من اختبار الهويّة الذاتيّ). وشكلُ الكتلة في
-المساعد `_brand_stage.py`، ومسحُ ملفّات السياسة الذي يقرؤه فحصُ [BR-05] في `_policy.py`.
+[LIC-02] فقد كُتب هنا، ومعها مُشغِّلُ كتلة الإصدار `_ver_block_run` وثوابتُه (والاختبارُ الذاتيّ جزءُ
+التجهيز من اختبار الهويّة الذاتيّ). وشكلُ الكتلة في المساعد `_brand_stage.py`،
+ومسحُ ملفّات السياسة الذي يقرؤه فحصُ [BR-05] في `_policy.py`.
 يكتشفها L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module build.build_sh` (ثوانٍ)،
 و`--where build/build.sh` يسردها.
@@ -23,7 +26,7 @@ from lint_checks._apply import _rmtree
 from lint_checks._brand_stage import (_STAGE_END, _STAGE_FIX, _STAGE_FIXED, _STAGE_SRC, _STAGE_START, _STAGE_WHERE,
                                        _diff_msg, _stage_errors)
 from lint_checks._sh import _posix, _sh_block, _sh_block_depths
-from lint_checks._framework import B, BUILD, M, ROOT, _bash, _read, _upstream, _urls_mod, check
+from lint_checks._framework import B, BUILD, M, ROOT, _bash, _product, _read, _upstream, _urls_mod, check
 from lint_checks._policy import _policy_tree_problems
 
 
@@ -536,3 +539,231 @@ def _no_upstream_repo_in_generated_patches():
     for _t in ('"$APP_DIR/$_DESKTOP_BUNDLE"', '${WEB_DIR:+"$WEB_DIR/$_REH_WEB_BUNDLE"}',
                '${STATIC_DIR:+"$STATIC_DIR/$_STATIC_BUNDLE"}'):
         assert _t in sh, "بوّابةُ [BR-05] لا تشمل " + _t
+
+
+# ── أشجارُ الويب الثلاث، وسطحُ النفق وسلسلةُ خادمه [WEB-02 · BR-07 · BR-05] (من نقطة الدخول)
+@check("مُرقِّعاتُ التعريب موصولةٌ بالأشجار الثلاث [WEB-02]",
+       subject="build/build.sh", reads=[".github/workflows/build-matrix.yml"])
+def _web_patchers_wired_for_both_trees():
+    """حذفُ سطرٍ واحدٍ يعيد العطبَ الأصليّ: 1 سلسلة عربيّة من 21922.
+
+    كان الدرسُ مُعمَّمًا على رقعة xterm وحدَها لأنّ مُصابَ PF-03 كشفها، والثلاثةُ
+    الباقيةُ بلا حارس. وأخطرُها `bake_nls_arabic`: حذفُه من فرع الويب يعيد الواجهةَ
+    إنجليزيّةً بالكامل، ولا يحمرّ شيءٌ في الطبقة الساكنة.
+    """
+    sh = _read(os.path.join(BUILD, "build.sh"))
+    PATCHERS = ("patch_extension_nls.py", "patch_xterm_bidi.py",
+                "patch_workbench_font.py", "bake_nls_arabic.py")
+    missing = []
+    # ثلاثٌ لا اثنتان: `vscode-web` الثابتةُ هي **ما يُنشَر فعلًا** بعد تقاعد النشر
+    # بخادم، وكانت خارجَ الحلقة وخارجَ هذا الحارس معًا — فبقي أخضرَ على شجرةٍ تُنشَر
+    # بواجهةٍ إنجليزيّةٍ كاملة.
+    for target in ("$APP_DIR", "$WEB_DIR", "$_STATIC_DIR"):
+        for pat in PATCHERS:
+            needle = pat + '" "' + target + '"'
+            if needle not in sh:
+                missing.append(pat + " ⇐ " + target)
+    assert not missing, (
+        "مُرقِّعاتٌ غيرُ موصولةٍ في build.sh:\n       " + "\n       ".join(missing)
+        + "\n       الشجرتان تُشحَنان معًا، فتُعرَّبان معًا.")
+
+    # وإعادةُ فرض الهويّة كذلك: نجا `serverDownloadUrlTemplate` في الويب لأنّها
+    # كانت مربوطةً بالمكتبيّ وحدَه — عطبٌ قِيس في المشحون لا استُنتج.
+    #
+    # والشجرةُ الثابتةُ **مستثناةٌ هنا بسببٍ لا بسهو**: لا `product.json` فيها إطلاقًا،
+    # فالدالّتان تعودان صفرًا بلا عمل. هويّتُها تسكن صفحةَ المضيف، ويفرضها
+    # `patch_web_host.py` — ويحرسه الشرطُ الذي يلي.
+    for target in ('"$APP_DIR"', '"$WEB_DIR"'):
+        assert ("reforce_identity " + target) in sh, \
+            "‏reforce_identity غيرُ مُستدعاةٍ لـ" + target + " — الهويّةُ تسقط في شجرةٍ تُشحَن"
+        assert ("assert_identity " + target) in sh, \
+            "‏assert_identity غيرُ مُستدعاةٍ لـ" + target + " — شجرةٌ تُشحَن بلا بوّابة"
+
+    # وهويّةُ الشجرة الثابتة: تُفرَض ثمّ **تُفحَص** في البناء نفسِه. والبوّابةُ لا
+    # تُستدعى إلّا إن استُدعي المُرقِّع، فالشرطان معًا لا أحدُهما.
+    assert 'patch_web_host.py" "$_STATIC_DIR"' in sh, \
+        "‏patch_web_host.py غيرُ موصولٍ بالشجرة الثابتة — تُنشَر بأيقونة VSCodium ومانيفستِه"
+    # والشجرةُ **تُبنى** لا تُفترَض: كان `vscode-web-min` اسمًا في تعليقٍ لا يُستدعى،
+    # فبناءٌ نظيفٌ لا يُخرجها، وثلاثةُ حرّاسٍ كُتِبوا لها يبقون أخضرَ على غيابها.
+    assert "vscode-web-min" in sh and "gulp.js vscode-web-min" in sh, \
+        "‏build.sh لا يبني الشجرةَ الثابتة — الحرّاسُ يقيسون نصَّه لا ناتجَه"
+    # ورايتُها **تُقرأ لا تُطابَق حرفيًّا**: `== "yes"` وحدَها تجعل `=1` أو `=true`
+    # يتخطّى البناءَ **صامتًا ويطبع «عمدًا»** — والشجرةُ الثابتةُ هي ما يُنشَر.
+    # ويُقاس **الفرعُ نفسُه** لا وجودُ `case` في مكانٍ ما: إبقاءُ التحليل ثمّ تفريعُ
+    # البناء على المتغيّر الخام يترك الثقبَ مفتوحًا والحارسَ أخضر (قِيس بمُصاب).
+    assert 'if [[ "$_BUILD_WEB" == "yes" ]]' in sh, (
+        "فرعُ بناء الشجرة الثابتة لا يقرأ الرايةَ المُحلَّلة `$_BUILD_WEB` — "
+        "المطابقةُ الخام تجعل `=1` أو `=true` يتخطّى البناءَ صامتًا.")
+    assert re.search(r"case .*MIHRAB_BUILD_WEB", sh), (
+        "رايةُ MIHRAB_BUILD_WEB تُطابَق حرفيًّا — `=1` أو `=true` يتخطّى بناءَ الشجرة "
+        "المنشورة صامتًا. تُقرأ بـcase، والقيمةُ المجهولةُ تُرفَض لا تُهمَل.")
+    # وطابعُ الطزاجة: شجرةٌ نجت من بناءٍ قديمٍ تُعرَّب وتُحزَم وتُنشَر بلا أن يعرف أحد.
+    assert ".mihrab-built-at" in sh, \
+        "لا طابعَ طزاجةٍ للشجرة الثابتة — بقيّةُ بناءٍ سابقٍ تُنشَر كأنّها جديدة"
+    # ورايةٌ تُصنَع ولا تُرفَع هي العلّةُ نفسُها: `[WEB-03]` يتخطّى نفسَه بلا هذا.
+    wf = os.path.join(ROOT, ".github", "workflows", "build-matrix.yml")
+    assert os.path.isfile(wf), "‏build-matrix.yml مفقود — لا يُقاس أنّ CI يرفع MIHRAB_REQUIRE_STATIC [WEB-02]"
+    assert "MIHRAB_REQUIRE_STATIC" in _read(wf), \
+        "‏MIHRAB_REQUIRE_STATIC غيرُ مضبوطٍ في CI — [WEB-03] يتخطّى نفسَه في البوّابة"
+
+    assert 'patch_web_host.py" --verify "$_STATIC_DIR"' in sh, \
+        "‏--verify غيرُ مُستدعًى على الشجرة الثابتة — فرضٌ بلا بوّابة"
+
+
+@check("سطحُ النفق مطفأٌ ما دامت القناةُ مُجمَّدة [BR-07]",
+       subject="build/build.sh", reads=["product-overrides/product.json"])
+def _tunnel_surface_matches_channel_state():
+    """‏**لا يُعرَض زرٌّ لم يُقَس أنّه يعمل** — امتدادُ القاعدة التي تحكم البايتات.
+
+    ‏(و-4ب) لا تصدّر عنوانًا لم يُقَس. وبين تلك المعرفةِ والمستخدمِ الذي يقرأ
+    «تمكين الوصول إلى النفق البعيد…» في لوحه كانت فجوةٌ: الأوامرُ تُسجَّل حين
+    يجتمع `tunnelApplicationConfig` و`tunnelApplicationName`
+    (‏`remoteTunnel.contribution.ts:117`)، و`prepare_vscode.sh:124` يضبط الأولى
+    **`{}`** — وهي **صادقةٌ في جافاسكربت**، فالشرطُ يمرّ والأوامرُ تظهر.
+
+    وقِيست في المخرَج: `workbench.remoteTunnel.actions.turnOn` حاضرٌ في
+    `workbench.desktop.main.js` و`sessions.desktop.main.js`. فالرحلةُ: عربيّةٌ
+    نظيفةٌ ⇒ «تعذّر تمكين…» ⇒ سطرٌ إنجليزيٌّ في السجلّ. وجملةُ الفشل تصف
+    **مستخدمًا فشل** لا منتَجًا لم يُنشَر، فيُعيد المحاولةَ ويشكّ في شبكته.
+
+    فالسطران يُعادان معًا: `MIHRAB_TUNNEL=yes` في البناء، و`{}` هنا.
+    """
+    over = _product()
+    b = _read(os.path.join(ROOT, "build", "build.sh"))
+    frozen = 'MIHRAB_TUNNEL="${MIHRAB_TUNNEL-no}"' in b
+
+    assert "tunnelApplicationConfig" in over, (
+        "‏[BR-07] `tunnelApplicationConfig` غائبٌ عن التجاوزات — فيبقى `{}` الذي "
+        "يضبطه `prepare_vscode.sh`، وتظهر أوامرُ نفقٍ لا خلفيّةَ لها. والمفتاحُ "
+        "يجب أن يُذكَر صراحةً بقيمةٍ تطابق حالةَ القناة.")
+    cfg = over["tunnelApplicationConfig"]
+
+    if frozen:
+        assert cfg is None, (
+            "‏[BR-07] القناةُ مُجمَّدةٌ في `build.sh` (`MIHRAB_TUNNEL` افتراضُها `no`) "
+            "و`tunnelApplicationConfig` = " + repr(cfg) + " — فتُسجَّل أوامرُ "
+            "النفق ويقرأ المستخدمُ «تعذّر تمكين…» ثمّ `no update url` بالإنجليزيّة. "
+            "‏`null` يُرجِع المُساهِمَ مبكّرًا فلا تُسجَّل أصلًا [BR-07]")
+    else:
+        assert cfg is not None, (
+            "‏[BR-07] القناةُ مفعَّلةٌ في `build.sh` و`tunnelApplicationConfig` = null "
+            "— فالميزةُ تعمل ولا سبيلَ إليها من الواجهة. أعِد `{}` معها [BR-07]")
+
+    # واسمُ الثنائيّ يبقى في الحالتَين: عليه تقيس بوّابةُ [BR-05].
+    assert over.get("tunnelApplicationName"), (
+        "‏[BR-07] `tunnelApplicationName` زال — ومنه يُشتقّ اسمُ الثنائيّ، وبوّابةُ "
+        "[BR-05] تشترط وجودَ الملفّ (غيابُه يُخفي الفحصَ لا يُرضيه).")
+
+
+@check("سلسلةُ خادمِ النفق: عنوانٌ واحدٌ وقالبٌ واحد [BR-05]",
+       subject="build/build.sh", reads=["build/publish_server.sh"])
+def _tunnel_server_chain_is_one_url():
+    """‏ثلاثةُ مواضعَ تصف الشيءَ نفسَه، ويكفي حرفٌ ليصير الأمرُ 404 عند المستخدم.
+
+    ‏`mihrab-tunnel` لا يقرأ إعدادًا ولا `product.json`: العنوانُ **مخبوزٌ في
+    بايتاته** وقتَ الترجمة. فمن يبنيه (‏`build.sh` و-4ب) ومن يحزم الأثر
+    (‏`build.sh` ط-0د1) ومن يرفعه (‏`publish_server.sh`) يجب أن يتّفقوا حرفيًّا.
+    واختلافُهم **لا يُسقِط بناءً ولا يُحمِّر فحصًا**: يُنشَر كلُّ شيءٍ بنجاح، ثمّ
+    يُخفِق النفقُ على جهازٍ لا نراه برسالةٍ لا تدلّ على السبب.
+
+    وهذا **بالضبط** ما وقع مرّةً: صُحِّح المضيفُ وبقي اسمُ الأثر `vscodium`،
+    فصار العنوانُ صحيحَ المضيف خاطئَ الأثر — يبدو مُصلَحًا في القراءة ويردّ 404.
+    """
+    b = _read(os.path.join(ROOT, "build", "build.sh"))
+    pub = os.path.join(ROOT, "build", "publish_server.sh")
+    assert os.path.isfile(pub), (
+        "‏`build/publish_server.sh` غائب — والبناءُ يُخرِج أثرَ خادمٍ لا ناشرَ له، "
+        "فتعود وجهةُ النفق وعدًا بلا خلفيّة [BR-05]")
+    p = _read(pub)
+
+    # (أ) القاعدةُ نفسُها في الموضعَين: افتراضُ كلٍّ منهما مفتاحُ urls.json نفسُه، لا حرفيّان
+    #     يتطابقان اليومَ ويفترقان يومَ يُعدَّل أحدُهما [URL-04].
+    _lits = re.findall(r'MIHRAB_SERVER_BASE[:-]?-(https?://[^"}\s]+)', b + "\n" + p)
+    assert not _lits, (
+        "‏قاعدةُ خادمِ النفق مكتوبةٌ حرفيًّا: " + repr(sorted(set(_lits))) +
+        " — تُقرأ من urls.json (‏`url_get tunnel_server`) [BR-05]")
+
+    def _base_key(text, who):
+        # التعبيرُ كاملًا بين علامتَي التنصيص: لاحقةٌ بعده (‏`…}s"`) تُفرِّق الطرفين والمفتاحُ واحد.
+        m = re.search(r'^([A-Za-z_]\w*)="\$\{MIHRAB_SERVER_BASE-\$\{?([A-Za-z_]\w*)\}?\}"\s*$', text, re.M)
+        assert m, "‏" + who + ": افتراضُ MIHRAB_SERVER_BASE ليس `X=\"${MIHRAB_SERVER_BASE-$متغيّر}\"` [BR-05]"
+        k = re.search(r'^' + m.group(2) + r'="\$\(url_get ([a-z_]+)\)" \|\| exit 1$', text, re.M)
+        assert k, "‏" + who + ": ‏`" + m.group(2) + "` لا يُقرأ بـ`url_get` [BR-05]"
+        # والمتغيّران لا يُعاد إسنادُهما: إسنادٌ ثانٍ (‏`${_DEF%server}servers`، و`+=`، و`printf -v`،
+        # و`read`) يُبقي المفتاحَ ويغيّر القيمة. فلا تُعدّ صيغُ الإسناد بل كلُّ ظهور: الوسيطُ يظهر في
+        # سطرَين لا غير — قراءتُه وتعبيرُ الافتراض.
+        code = [ln for ln in text.splitlines() if not ln.lstrip().startswith("#")]
+        n = sum(1 for ln in code if re.search(r"\b" + m.group(2) + r"\b", ln))
+        assert n == 2, "‏" + who + ": ‏`" + m.group(2) + "` يُعاد إسنادُه أو يُستعمل خارج سطرَيه (" + str(n) + " أسطر) [BR-05]"
+        # والهدفُ يُستعمل كثيرًا، فيُمنَع أن يكون هدفَ إسنادٍ ثانٍ بأيّ صيغة.
+        v = m.group(1)
+        targets = [ln for ln in code if re.search(
+            r"(?:^|[\s;&|(])(?:(?:export|local|readonly|declare|typeset)(?:\s+-\w+)*\s+)?" + v + r"\+?="
+            r"|\bprintf\s+-v\s+" + v + r"\b|\bread\b[^\n;|&]*\b" + v + r"\b|\bunset\s+" + v + r"\b"
+            r"|\bmapfile\b[^\n;|&]*\b" + v + r"\b", ln)]
+        assert len(targets) == 1, "‏" + who + ": ‏`" + v + "` يُعاد إسنادُه: " + " · ".join(t.strip() for t in targets) + " [BR-05]"
+        return k.group(1)
+    _keys = {"build.sh": _base_key(b, "build.sh"), "publish_server.sh": _base_key(p, "publish_server.sh")}
+    assert set(_keys.values()) == {"tunnel_server"}, (
+        "‏قاعدةُ خادمِ النفق تختلف بين مواضعها: " + repr(_keys) +
+        " — والعنوانُ مخبوزٌ في الثنائيّ، فالاختلافُ يُنشَر بنجاحٍ ويُخفِق عند "
+        "المستخدم وحدَه [BR-05]")
+
+    # (ب) والتحزيمُ يشتقّ الاسمَ ولا يكتبه: قِيس عطبٌ كتب `vscodium` حرفيًّا.
+    assert 'require(process.argv[1]).applicationName' in b, (
+        "‏اسمُ الأثر لا يُشتقّ من `product.json` في `build.sh` — وكتابتُه بيدٍ هي "
+        "العطبُ الذي وقع فعلًا: مضيفٌ صحيحٌ وأثرٌ باسم المنبع [BR-05]")
+    assert "-reh-web-" in b and "-reh-web-" in p, (
+        "‏قالبُ اسم الأثر غائبٌ عن أحد الطرفَين — والقالبُ ليس اصطلاحًا عندنا بل "
+        "ما يبنيه `update_service.rs` حرفيًّا [BR-05]")
+
+    # (ج) **والوجهةُ لا تُصدَّر إلّا بعد قياسٍ حيّ.** أخطرُ انحدارٍ هنا أن يصير
+    #     التصديرُ غيرَ مشروطٍ «لتبسيط السكربت» — فيعود ما أُغلِق: عنوانٌ مخبوزٌ
+    #     بلا أثرٍ خلفه، يبدو مُصلَحًا ويردّ 404.
+    _blk = b[b.find("(و-4ب)"):b.find("بدء dev/build.sh")]
+    assert _blk, "‏كتلةُ (و-4ب) غائبةٌ عن build.sh — لا موضعَ يُقاس فيه العنوان [BR-05]"
+    assert "_MAN_CODE" in _blk and "http_code" in _blk, (
+        "‏(و-4ب) تصدّر وجهةً بلا قياسٍ حيّ (لا جلبَ مانيفستٍ ولا رمزَ حالةٍ للأثر) — "
+        "وهذا عينُ ما أُغلِق: وعدٌ بلا خلفيّة [BR-05]")
+    for _v in ("VSCODE_CLI_DOWNLOAD_ENDPOINT", "VSCODE_CLI_UPDATE_ENDPOINT"):
+        assert _blk.count("export " + _v) == 1, (
+            "‏" + _v + " يُصدَّر " + str(_blk.count("export " + _v)) + " مرّةً في "
+            "(و-4ب) — والمنتظَر مرّةً واحدةً داخل فرع «قِيس أنّه يخدم» [BR-05]")
+
+    # (د) **والوجهةُ الموروثةُ تُنزَع، ولا يُكتفى بألّا تُصدَّر.**
+    #     `build_cli.sh` مُرقَّعٌ ليصدّر `${VAR:-}` **الموروثةَ من البيئة**. فمن
+    #     ضبطها في CI أو في صَدَفته خبزها في الثنائيّ بينما السجلُّ يقول «لا
+    #     تُخبَز وجهةُ النفق» — أي أنّ الكتلةَ المكتوبةَ لإغلاق التسريب كانت
+    #     تتركه مفتوحًا من الباب الذي سمّته بنفسها.
+    assert "unset VSCODE_CLI_DOWNLOAD_ENDPOINT" in _blk, (
+        "‏(و-4ب) لا تنزع وجهةَ التنزيل الموروثةَ من البيئة — و`build_cli.sh` يصدّر "
+        "ما يجده. فالسجلُّ يقول «لا تُخبَز» والثنائيُّ يحمل عنوانَ من شغّل البناء [BR-05]")
+
+    # (هـ) **والمسارُ يُشتقّ من الشجرة المُرقَّعة لا يُكتَب بيد.**
+    #     رقعةُ ويندوز `41-cli-fix-update-url.patch` تُقحِم `user/` في مسار
+    #     المانيفست. ومسارٌ مكتوبٌ بيدٍ من رقعة REH وحدَها يقيس عنوانًا **لا
+    #     يطلبه العميلُ على منصّتنا الأولى**: يُرفَع الأثرُ، ويقيس البناءُ عنوانًا
+    #     يخدم، ويخبز وجهةً يردّ عليها الخادمُ 404 عند المستخدم وحدَه.
+    assert "cli_url_shape.py" in _blk and "cli_url_shape.py" in p, (
+        "‏مسارُ المانيفست لا يُشتقّ من `update_service.rs` في أحد الطرفَين — "
+        "و`patches/windows/41-cli-fix-update-url.patch` تغيّره. عنوانٌ صحيحُ الشكل "
+        "خاطئُ المسار يُنشَر بنجاحٍ ويُخفِق عند المستخدم وحدَه [BR-05]")
+    for _lit in ("/latest.json", "stable/win32"):
+        assert _lit not in p.replace("`", ""), (
+            "‏`publish_server.sh` يكتب «" + _lit + "» حرفيًّا — والمسارُ يُشتقّ [BR-05]")
+
+    # (و) **والبوّابةُ تقيس الحالتَين، ومضيفَنا لا `releases/download` وحدَه.**
+    assert '${_CLI_ENDPOINT:-}' in b, (
+        "‏بوّابةُ الثنائيّ لا تقرأ نتيجةَ (و-4ب) — فهي إمّا تمنع وجهةً صحيحةً وإمّا "
+        "تُجيز غيابَ ما صُدِّر. حارسٌ يشهد لنيّةٍ لا لأثر [BR-05]")
+    assert '"$MIHRAB_SERVER_BASE"' in b[b.find("_TUNNEL"):], (
+        "‏الفرعُ السالبُ في البوّابة يفحص `releases/download` وحدَه — وتعليقُه يقول "
+        "«ولا مضيفُنا». حارسٌ يدّعي في نصّه ما لا يفعله في شرطه [BR-05]")
+
+    # (ز) **والسلسلةُ مُجمَّدةٌ افتراضًا — قرارٌ ملكيٌّ لا هندسيّ.**
+    #     تفعيلُها لا رجعةَ فيه: العنوانُ يُخبَز في البايتات ولا مستودعَ نُسَخٍ
+    #     للـCLI، فكلُّ ثنائيٍّ يُشحَن بعده يشير إلى ذلك المضيف أبدًا.
+    assert 'MIHRAB_TUNNEL="${MIHRAB_TUNNEL-no}"' in b, (
+        "‏سلسلةُ النفق لم تعد مُجمَّدةً افتراضًا — والتفعيلُ قرارٌ ملكيٌّ لا يُتّخذ "
+        "بتعديل سطرٍ: 132 م.ب لكلّ بناء، واستضافةٌ بلا سياسةِ استبقاء، وقناةُ "
+        "توزيعٍ ثانيةٌ غيرُ موصوفةٍ في سياسة التوقيع [BR-05]")

@@ -1,5 +1,15 @@
 [
   {
+    "id": "tst04-web-static-not-required",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "          MIHRAB_REQUIRE_STATIC: '1'\n",
+    "new": "",
+    "expect": "MIHRAB_REQUIRE_STATIC غيرُ مضبوطٍ في CI",
+    "why": "[WEB-02] CI لا يرفع MIHRAB_REQUIRE_STATIC، فبوّابةُ الشجرة الثابتة [WEB-03] تتخطّى نفسَها حيث تُنشَر."
+  },
+  {
     "id": "br05-policy-file-upstream-url",
     "guardFile": "tests/static/lint_checks/build/build_sh.py",
     "guard": "python tests/static/lint_patchers.py --module build.build_sh",
@@ -171,6 +181,16 @@
     "new": "MIHRAB_ROOT=\"$ROOT\"\n",
     "expect": "لا يصدّر MIHRAB_ROOT",
     "why": "[L3-03] MIHRAB_ROOT بلا export: build.sh المنبع لا يرثه، فتتوقّف كتلةُ الحقن بعد جلب المنبع ودقائقِ npm ci."
+  },
+  {
+    "id": "build-web-flag-literal",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "if [[ \"$_BUILD_WEB\" == \"yes\" ]]; then",
+    "new": "if [[ \"${MIHRAB_BUILD_WEB:-yes}\" == \"yes\" ]]; then",
+    "expect": "لا يقرأ الرايةَ المُحلَّلة",
+    "why": "المطابقةُ الحرفيّةُ تجعل `MIHRAB_BUILD_WEB=1` أو `=true` أو `=YES` **يتخطّى البناءَ صامتًا ويطبع «عمدًا»** — والشجرةُ الثابتةُ هي ما يُنشَر. رايةٌ تُقرأ لا تُطابَق، والقيمةُ المجهولةُ تُرفَض لا تُهمَل."
   },
   {
     "id": "gh-repo-commented-shadow",
@@ -493,6 +513,16 @@
     "why": "[L0-7] سطرُ تجهيزٍ يفحص أصلًا وينسخ غيرَه: بلاطةُ 70 تأخذ صورةَ 150."
   },
   {
+    "id": "tst04-tunnel-thawed-config-null",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "MIHRAB_TUNNEL=\"${MIHRAB_TUNNEL-no}\"",
+    "new": "MIHRAB_TUNNEL=\"${MIHRAB_TUNNEL-yes}\"",
+    "expect": "القناةُ مفعَّلةٌ في `build.sh`",
+    "why": "[BR-07] القناةُ تُفعَّل في build.sh وtunnelApplicationConfig باقٍ null: الميزةُ تعمل ولا سبيلَ إليها من الواجهة، فالسطران يُعادان معًا."
+  },
+  {
     "id": "tst04-ver01-block-after-dev-build",
     "guardFile": "tests/static/lint_checks/build/build_sh.py",
     "guard": "python tests/static/lint_patchers.py --module build.build_sh",
@@ -511,6 +541,46 @@
     "new": "_CT=\"$(git -C \"$ROOT\" log -1 --format=%ct 2>/dev/null || date +%s)\"",
     "expect": "بلا git ⇒ الرقمُ",
     "why": "[VER-01] بلا git يُختم الرقمُ من ساعة الآن، فيفترق بناءان من الشجرة نفسها."
+  },
+  {
+    "id": "tst04-web-identity-not-reforced",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "  reforce_identity \"$WEB_DIR\" \"الويب\" || exit 1\n",
+    "new": "",
+    "expect": "reforce_identity غيرُ مُستدعاةٍ لـ\"$WEB_DIR\"",
+    "why": "[WEB-02] شجرةُ الويب تُحزَم بلا إعادة فرض الهويّة، فيبقى فيها ما أعاده بناءُ المنبع (‏serverDownloadUrlTemplate) وتُشحَن."
+  },
+  {
+    "id": "tst04-web-identity-ungated",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "  assert_identity \"$WEB_DIR\" \"الويب\" || exit 1\n",
+    "new": "",
+    "expect": "assert_identity غيرُ مُستدعاةٍ لـ\"$WEB_DIR\"",
+    "why": "[WEB-02] شجرةُ الويب تُشحَن بلا بوّابة الهويّة، فهويّةٌ سقطت لا يوقفها البناء."
+  },
+  {
+    "id": "tunnel-base-literal",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "MIHRAB_SERVER_BASE=\"${MIHRAB_SERVER_BASE-$_SERVER_BASE_DEF}\"",
+    "new": "MIHRAB_SERVER_BASE=\"${MIHRAB_SERVER_BASE-https://mihrab.dev/dl/server}\"",
+    "expect": "مكتوبةٌ حرفيًّا",
+    "why": "[BR-05] قاعدةُ النفق حرفيّةً من جديد: تتطابق اليومَ وتفترق يومَ تُعدَّل urls.json."
+  },
+  {
+    "id": "tunnel-gate-ignores-probe",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "  if [[ -n \"${_CLI_ENDPOINT:-}\" ]]; then",
+    "new": "  if [[ -n \"\" ]]; then",
+    "expect": "لا تقرأ نتيجةَ",
+    "why": "‏بوّابةٌ لا تقرأ نتيجةَ القياس تصير **حارسًا يشهد لنيّةٍ لا لأثر**: تُجيز أن تُصدَّر الوجهةُ ولا تبلغ `option_env!` — فيُشحَن CLI أعمى والسجلُّ يقول إنّه مُبكَّر. وهذا أسوأُ من غيابٍ صريح، لأنّه يُقنع القارئَ بأنّ الفئةَ مغلقة [BR-05]."
   },
   {
     "id": "ver-build-any-tag",
@@ -593,6 +663,26 @@
     "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
   },
   {
+    "id": "web-bake-unwired",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "\"$PY_BIN\" \"$ROOT/build/bake_nls_arabic.py\" \"$WEB_DIR\"",
+    "new": "\"$PY_BIN\" \"$ROOT/build/bake_nls_arabic_MUTANT.py\" \"$WEB_DIR\"",
+    "expect": "مُرقِّعاتٌ غيرُ موصولة",
+    "why": "حذفُ سطرٍ واحدٍ يعيد العطبَ الأصليّ: واجهةُ متصفّحٍ إنجليزيّةٌ بالكامل (1/21922) خلف اتّجاهٍ عربيٍّ سليم. والبناءُ ينجح."
+  },
+  {
+    "id": "web-static-tree-unwired",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "bake_nls_arabic.py\" \"$_STATIC_DIR\"",
+    "new": "bake_nls_arabic.py\" \"$_STATIC_DIR_DISABLED\"",
+    "expect": "غيرُ موصولة",
+    "why": "الشجرةُ الثابتةُ هي **ما يُنشَر فعلًا**، وقد عاشت خارجَ خطّ البناء كلِّه بينما الطبقاتُ الخمسُ خضراء. حذفُ سطرٍ واحدٍ يعيدها إنجليزيّةً بالكامل — والمُصابُ يُثبِت أنّ الحلقةَ صارت ثلاثيّةً لا ثنائيّة."
+  },
+  {
     "id": "repo-win-metadata-foreign",
     "guardFile": "tests/static/lint_checks/build/build_sh.py",
     "guard": "python tests/static/lint_patchers.py --module build.build_sh",
@@ -611,6 +701,86 @@
     "new": "\"AppPublisherURL=\" + urls.get(\"app\"), 1)",
     "expect": "AppPublisherURL ليس `site`",
     "why": "[BR-05] عنوانُ الناشر من مفتاحٍ آخر: لا نطاقَ حرفيًّا جديدًا فلا يراه [URL-01]."
+  },
+  {
+    "id": "tunnel-base-plus-eq",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/publish_server.sh",
+    "old": "BASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}\"",
+    "new": "_BASE_DEF+=\"s\"\nBASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}\"",
+    "expect": "يُعاد إسنادُه",
+    "why": "[BR-05] ‏`+=` يُبقي المفتاحَ ويغيّر القيمة: الناشرُ يرفع إلى `…/servers` والبناءُ يخبز `…/server`."
+  },
+  {
+    "id": "tunnel-base-printf-v",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/publish_server.sh",
+    "old": "BASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}\"",
+    "new": "printf -v _BASE_DEF \"%ss\" \"$_BASE_DEF\"\nBASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}\"",
+    "expect": "يُعاد إسنادُه",
+    "why": "[BR-05] ‏`printf -v` إسنادٌ لا يبدأ بـ`V=`: الطرفان يفترقان والمفتاحُ واحد."
+  },
+  {
+    "id": "tunnel-base-suffix-drift",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/publish_server.sh",
+    "old": "BASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}\"",
+    "new": "BASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}s\"",
+    "expect": "ليس `X=",
+    "why": "[BR-05] لاحقةٌ بعد التعبير: المفتاحُ واحدٌ والطرفان يفترقان — حرفٌ ينشر بنجاحٍ ويكسر عند المستخدم."
+  },
+  {
+    "id": "tunnel-base-var-reassigned",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/publish_server.sh",
+    "old": "BASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}\"",
+    "new": "_BASE_DEF=\"${_BASE_DEF%server}servers\"\nBASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}\"",
+    "expect": "يُعاد إسنادُه",
+    "why": "[BR-05] المفتاحُ نفسُه والقيمةُ أخرى: الناشرُ يرفع إلى `…/servers` والبناءُ يخبز `…/server`."
+  },
+  {
+    "id": "tunnel-server-base-drifts",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/publish_server.sh",
+    "old": "_BASE_DEF=\"$(url_get tunnel_server)\" || exit 1",
+    "new": "_BASE_DEF=\"$(url_get downloads)\" || exit 1",
+    "expect": "تختلف بين مواضعها",
+    "why": "‏**حرفٌ واحدٌ ينشر بنجاحٍ ويكسر عند المستخدم وحدَه.** الناشرُ يكتب الأثرَ تحت قاعدةٍ والبناءُ يخبز أخرى في بايتات الثنائيّ — فلا بناءٌ يحمرّ ولا نشرٌ يشتكي، ويُخفِق `tunnel` على جهازٍ لا نراه برسالةٍ لا تدلّ على السبب. وهو عينُ ما وقع مرّةً: مضيفٌ صحيحٌ واسمُ أثرٍ خاطئ — يبدو مُصلَحًا في القراءة ويردّ 404 [BR-05]."
+  },
+  {
+    "id": "tunnel-target-reassigned",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/publish_server.sh",
+    "old": "BASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}\"",
+    "new": "BASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}\"\nBASE_URL+=\"s\"",
+    "expect": "يُعاد إسنادُه",
+    "why": "[BR-05] الهدفُ نفسُه يُعدَّل بعد الافتراض: يُنشَر إلى قاعدةٍ لا يخبزها البناء."
+  },
+  {
+    "id": "tst04-tunnel-name-dropped",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "product-overrides/product.json",
+    "old": "  \"tunnelApplicationName\": \"mihrab-tunnel\",\n",
+    "new": "",
+    "expect": "`tunnelApplicationName` زال",
+    "why": "[BR-07] اسمُ تطبيق النفق يزول من التجاوزات، ومنه يُشتقّ اسمُ الثنائيّ الذي تقيسه بوّابةُ [BR-05]."
+  },
+  {
+    "id": "tunnel-surface-on-while-frozen",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "product-overrides/product.json",
+    "old": "\"tunnelApplicationConfig\": null,",
+    "new": "\"tunnelApplicationConfig\": {},",
+    "expect": "[BR-07] القناةُ مُجمَّدةٌ في `build.sh",
+    "why": "‏زرٌّ معروضٌ لم يُقَس أنّه يعمل. `{}` صادقةٌ في جافاسكربت، فتُسجَّل أوامرُ النفق معرَّبةً باسمنا ولا خلفيّةَ لها [BR-07]."
   },
   {
     "id": "tst04-stg-cp-other-if-ok",
