@@ -3,12 +3,13 @@
 المنفِّذ: يصدّر MIHRAB_ROOT، ويفحص الخطّةَ قبل المنبع، والخطُّ البديلُ مطلقٌ وغيابُه قاتل، ولا ينسخ شيئًا [L3-03]؛
 ويرقّع get_repo.sh قبل أن يبدأ dev/build.sh [NET-01]؛ ورقمُ الإصدار من ساعة الإيداع ويصل إلى dev/build.sh، ويبقى
 لختم المنبع حيث لا يصحّ ختمُ الإيداع [VER-01]؛ ويجهّز كلَّ أصلٍ معلَن سطرًا سطرًا من مسارٍ موجود في المجلّد الذي يقرؤه
-الحقن، ومساعدُه يعضّ على كتلةٍ فاسدة (اختبارٌ ذاتيّ) [L0-7].
+الحقن، ومساعدُه يعضّ على كتلةٍ فاسدة (اختبارٌ ذاتيّ) [L0-7]؛ وخطُّ صفحة الترحيب تصحبه رخصتُه، وغيابُها يوقف
+البناء [LIC-02]؛ ولا وجهةَ منبعٍ مضروبةً في رُقَع البناء (‏GH_REPO_PATH وORG_NAME وبوّابةُ الحزمة) [BR-05].
 
-منقولةٌ كما هي [TST-04]: الأوّلُ من manifest.py، والثاني من apply_plan.py، والثلاثةُ التالية من نقطة الدخول ومعها
-مُشغِّلُ كتلة الإصدار `_ver_block_run` وثوابتُه، والأخيران من نقطة الدخول أيضًا (والاختبارُ الذاتيّ جزءُ التجهيز من
-اختبار الهويّة الذاتيّ)، وشكلُ الكتلة في المساعد `_brand_stage.py`. يكتشفها L0 (‏`_discover`) بلا سطرِ
-استيراد.
+منقولةٌ كما هي [TST-04]: الأوّلُ من manifest.py، والثاني من apply_plan.py، والبقيّةُ من نقطة الدخول إلّا فحصَ
+[LIC-02] فقد كُتب هنا، ومعها مُشغِّلُ كتلة الإصدار `_ver_block_run` وثوابتُه (والاختبارُ الذاتيّ جزءُ التجهيز من اختبار الهويّة الذاتيّ). وشكلُ الكتلة في
+المساعد `_brand_stage.py`، ومسحُ ملفّات السياسة الذي يقرؤه فحصُ [BR-05] في `_policy.py`.
+يكتشفها L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module build.build_sh` (ثوانٍ)،
 و`--where build/build.sh` يسردها.
 """
@@ -22,7 +23,8 @@ from lint_checks._apply import _rmtree
 from lint_checks._brand_stage import (_STAGE_END, _STAGE_FIX, _STAGE_FIXED, _STAGE_SRC, _STAGE_START, _STAGE_WHERE,
                                        _diff_msg, _stage_errors)
 from lint_checks._sh import _posix, _sh_block, _sh_block_depths
-from lint_checks._framework import B, BUILD, M, ROOT, _bash, _read, check
+from lint_checks._framework import B, BUILD, M, ROOT, _bash, _read, _upstream, _urls_mod, check
+from lint_checks._policy import _policy_tree_problems
 
 
 @check("كلُّ مرقِّعٍ في L3_BUILD_PATCHERS يُستدعى من build.sh لا للتحقّق وحدَه",
@@ -389,3 +391,148 @@ def _welcome_font_license():
             "رخصةُ الخطّ لم تُنسخ بالبايت إلى media/kawkab-mono.OFL.txt في امتداد الترحيب")
     finally:
         _rmtree(tmp)
+
+
+# ── لا وجهةَ منبعٍ مضروبةً في رُقَع البناء [BR-05] (من نقطة الدخول)
+@check("لا وجهةَ منبعٍ مضروبةً في رُقَع البناء [BR-05]",
+       subject="build/build.sh", reads=["urls.json", "build/patch_win_metadata.py", "build/patch_dev_build_env.py"])
+def _no_upstream_repo_in_generated_patches():
+    """‏`!!GH_REPO_PATH!!` افتراضُه `VSCodium/vscodium`، ولم نضبطه فورثنا وجهتَه.
+
+    والأثرُ ليس نظريًّا: لوحُ الترحيب كان يجلب `announcements-extra.json` من مستودع
+    المنبع في كلّ فتحةٍ أولى — يُخبِره بكلّ زائرٍ جديد، ويعرض إعلاناتِه داخل لوحِنا
+    لو نُشرت. قِيس حيًّا على الموقع المنشور عبر CDP.
+
+    ولم تمسكه طبقةٌ واحدة: عنوانٌ مضروبٌ في الحزمة المصغَّرة لا مفتاحٌ في
+    ‏`product.json` — وبوّاباتُنا تفحص `product.json` والنصَّ المخبوز.
+    """
+    sh = _read(os.path.join(BUILD, "build.sh"))
+    # يُقاس الإسنادُ الوحيد: الأوّلُ وحده كان يُقرأ، فإسنادٌ ثانٍ بعده (بـ`export` أو بلا) يغيّر ما
+    # يُضرَب في الرُّقَع ولا يُرى، وسطرٌ معلَّقٌ قبله يُطابَق مكانَه فيحجبه. فالتعليقُ يُفرَّغ أوّلًا.
+    _sh_code = "\n".join("" if ln.lstrip().startswith("#") else ln for ln in sh.splitlines())
+    # والبادئاتُ كلُّها كما في حارس هدف النفق: المتغيّرُ مُصدَّرٌ من قبل، فـ`readonly` و`declare -g` يغيّرانه أيضًا.
+    _gh_sets = re.findall(r'^[ \t]*(?:(?:export|local|readonly|declare|typeset)(?:[ \t]+-\w+)*[ \t]+)?'
+                          r'GH_REPO_PATH\+?=.*$',
+                          _sh_code, re.M)
+    assert len(_gh_sets) <= 1 and not re.search(r'\bunset[ \t]+(?:-v[ \t]+)?GH_REPO_PATH\b|\bprintf[ \t]+-v[ \t]*GH_REPO_PATH\b', _sh_code), (
+        "‏GH_REPO_PATH يُعاد إسنادُه أو يُلغى في build.sh: " + " · ".join(s.strip() for s in _gh_sets)
+        + " — الإسنادُ الوحيدُ يُقاس [BR-05]")
+    m = re.search(r'^[ \t]*export[ \t]+GH_REPO_PATH="([^"]+)"[ \t]*$', _sh_code, re.M)
+    assert m, ("‏build.sh لا يضبط GH_REPO_PATH — يُورَث `VSCodium/vscodium` "
+               "فيجلب لوحُ الترحيب إعلاناتِ المنبع ويُخبِره بزائرِنا")
+    val = m.group(1)
+    # والمسارُ يُشتقّ من `repo` في urls.json [URL-01]: المشتقُّ يُقاس بقيمته المحلولة، والحرفيُّ بنصّه.
+    # وصيغةٌ أخرى فيها `$` (‏`${_REPO#https://github.com}` بلا الشرطة) تُخرج `/<منظّمة>/<اسم>`
+    # فتُضرَب في رُقَع المنبع والحارسُ يراها نصًّا بلا «vscodium» فيمرّ: فلا يُقبَل إلّا الصيغةُ المعروفة.
+    _repo_path = _urls_mod().load()["repo"].replace("https://github.com/", "", 1)
+    if val == "${_REPO#https://github.com/}":
+        assert re.search(r'^_REPO="\$\(url_get repo\)" \|\| exit 1$', _sh_code[:m.start()], re.M), (
+            "‏GH_REPO_PATH يُشتقّ من `$_REPO` و`_REPO` لا يُقرأ من urls.json قبله (‏`url_get repo`) [BR-05]")
+        val = _repo_path
+    assert "$" not in val, (
+        "‏GH_REPO_PATH بصيغةِ اشتقاقٍ غيرِ معروفة: " + val + " — المقبولةُ `${_REPO#https://github.com/}` [BR-05]")
+    assert "vscodium" not in val.lower() and "microsoft" not in val.lower(), \
+        "‏GH_REPO_PATH يشير إلى المنبع: " + val
+    assert re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", val) and val == _repo_path, (
+        "‏GH_REPO_PATH ليس `<منظّمة>/<اسم>` من `repo` في urls.json: " + repr(val) + " لا " + repr(_repo_path)
+        + " [BR-05]")
+
+    # و`!!ORG_NAME!!` كذلك: افتراضُه `VSCodium`، فكان مفتاحُ سجلّ السياسات الذي يضبطه مديرُ
+    # التقنية `Software\Policies\VSCodium\Mihrab`، وناشرُ `rcedit` في الثنائيّات المرافقة باسم
+    # المنبع. وقيمتُه **الناشرُ نفسُه** في `patch_win_metadata.py`: اسمان لجهةٍ واحدة يتباعدان
+    # صامتَين، فيقول التوقيعُ شيئًا والسجلُّ شيئًا. ويُصدَّر قبل `dev/build.sh` الذي يقرؤه.
+    org = re.search(r'^export\s+ORG_NAME="([^"]+)"', sh, re.M)
+    assert org, ("‏build.sh لا يضبط ORG_NAME — يُورَث `VSCodium` في مفتاح سجلّ السياسات "
+                 "وفي ناشرِ الثنائيّات [BR-05]")
+    company = re.search(r'^COMPANY = "([^"]+)"', _read(os.path.join(BUILD, "patch_win_metadata.py")), re.M)
+    # وعنوانُ الناشر في المثبِّت هو `site` من urls.json — متوقَّعٌ لا يُقرأ من المرقِّع: قراءةُ مفتاحٍ
+    # آخرَ (‏`app`) لا تضيف نطاقًا حرفيًّا فلا يراها [URL-01].
+    import importlib.util as _ilu
+    _ws = _ilu.spec_from_file_location("_win_metadata", os.path.join(BUILD, "patch_win_metadata.py"))
+    _wm = _ilu.module_from_spec(_ws)
+    _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True
+    try:
+        _ws.loader.exec_module(_wm)
+    finally:
+        sys.dont_write_bytecode = _dwb
+    _want = "AppPublisherURL=" + _urls_mod().load()["site"]
+    _pub = [r[1] for _f, _m, reps in _wm.FILES for r in reps if str(r[1]).startswith("AppPublisherURL=")]
+    assert _pub == [_want], (
+        "‏AppPublisherURL ليس `site` من urls.json: " + repr(_pub) + " لا " + repr(_want) + " [BR-05]")
+    # ورابطا الدعم والتحديثات تحت `repo`: يُطبَعان في ثنائيٍّ موقَّعٍ لا يُستردّ.
+    _repo = _urls_mod().load()["repo"]
+    for _k, _tail in (("AppSupportURL=", "/issues"), ("AppUpdatesURL=", "/releases")):
+        _got = [r[1] for _f, _m, reps in _wm.FILES for r in reps if str(r[1]).startswith(_k)]
+        assert _got == [_k + _repo + _tail], (
+            "‏" + _k[:-1] + " ليس تحت `repo` من urls.json: " + repr(_got) + " [BR-05]")
+    assert company and org.group(1) == company.group(1), (
+        "‏ORG_NAME في build.sh (" + org.group(1) + ") غيرُ `COMPANY` في patch_win_metadata.py ("
+        + (company.group(1) if company else "؟") + ") — الناشرُ اسمان [BR-05]")
+    # والأوّلُ وحده كان يُقرأ: تصديرٌ ثانٍ بقيمةٍ أخرى أو `unset` قبل النداء يمرّان.
+    assert len(re.findall(r'^[ \t]*(?:export[ \t]+)?ORG_NAME=', sh, re.M)) == 1 \
+        and not re.search(r'\bunset[ \t]+(?:-v[ \t]+)?ORG_NAME\b', sh), (
+        "‏ORG_NAME يُسنَد في build.sh أكثرَ من مرّةٍ أو يُلغى — الأوّلُ وحده يُقاس [BR-05]")
+    run_dev = sh.find('\nbash dev/build.sh ')
+    # وغيابُ النداء غيرُ تأخّر التصدير: ‏`-1` كان يُقرأ «يُصدَّر بعده» فيدلّ على غير العطب.
+    assert run_dev >= 0, "‏build.sh لا ينادي `bash dev/build.sh ` — تغيّرت نقطةُ الدخول؟ [BR-05]"
+    assert org.start() < run_dev, "‏ORG_NAME يُصدَّر بعد `bash dev/build.sh` — لا يبلغ الرُقَع [BR-05]"
+    # و`dev/build.sh` يدهسه بلا شرطٍ كما كان يدهس GH_REPO_PATH: المرقِّعُ يُعيد له الأدب.
+    dev_env = _read(os.path.join(BUILD, "patch_dev_build_env.py"))
+    vars_m = re.search(r'^VARS = \(([^)]*)\)', dev_env, re.M)
+    assert vars_m and '"ORG_NAME"' in vars_m.group(1) and '"GH_REPO_PATH"' in vars_m.group(1), (
+        "‏patch_dev_build_env.py لا يُعيد أدبَ `${VAR:-…}` إلى ORG_NAME وGH_REPO_PATH معًا — "
+        "‏`dev/build.sh` يدهس ما صدّره build.sh [BR-05]")
+
+    # مرسًى موجب: الرُقَعُ التي تستهلك العنصرَ النائبَ ما زالت موجودة. لو زالت، صار
+    # الحارسُ يفرض متغيّرًا بلا أثر — وذلك يوهم بحمايةٍ لم تعد قائمة.
+    pdir = _upstream("patches", "مرسى !!GH_REPO_PATH!! ووجهةُ المنبع الحرفيّة في رُقَعه [BR-05]")
+    if pdir:
+        users = [n for n in sorted(os.listdir(pdir))
+                 if n.endswith(".patch") and "!!GH_REPO_PATH!!" in _read(os.path.join(pdir, n))]
+        assert users, ("لا رقعةَ تستعمل !!GH_REPO_PATH!! — إمّا زالت الرُقَعُ فالمتغيّرُ "
+                       "بلا أثر، وإمّا صارت تكتب وجهةً حرفيّةً فالحارسُ أعمى")
+        # ومرسًى موجبٌ على **مفتاح السجلّ** لا على أيّ وقوعٍ للعنصر النائب: يرد في رقعة السياسة
+        # ستَّ مرّات، فسطرٌ واحدٌ صار حرفيًّا يمرّ من «أيّ وقوع». والمفتاحُ هو ما يضبطه المدير.
+        reg_key = "Software" + "\\" * 2 + "Policies" + "\\" * 2 + "!!ORG_NAME!!"
+        assert any(reg_key in _read(os.path.join(pdir, n))
+                   for n in os.listdir(pdir) if n.endswith(".patch")), (
+            "مفتاحُ السجلّ في رقعة السياسة لا يُبنى من !!ORG_NAME!! — صار اسمًا حرفيًّا، فـORG_NAME "
+            "لا يبلغه، ومسحُ ملفّات السياسة أدناه هو ما يبقى [BR-05]")
+        # وسطرٌ مُضافٌ يكتب وجهةَ المنبع حرفيًّا يتجاوز العنصرَ النائبَ كلَّه. وكلُّ رقعةٍ
+        # تُقاس: كان `21-policy-use-custom-lib` مستثنًى لأنّه كتب `github.com/VSCodium/vscodium`
+        # حرفيًّا في `renderProfileManifest`، ثمّ صار يكتب `!!GH_REPO_PATH!!` فبطل سببُ الاستثناء
+        # وبقي الاستثناءُ نفسُه — كشفه بناءُ ماك يومَ صار الشاهدُ يمسح كلَّ الأشجار.
+        for n in sorted(os.listdir(pdir)):
+            if not n.endswith(".patch"):
+                continue
+            for i, line in enumerate(_read(os.path.join(pdir, n)).splitlines(), 1):
+                if line.startswith("+") and "VSCodium/vscodium" in line:
+                    raise AssertionError(
+                        "وجهةُ المنبع حرفيّةً في سطرٍ مُضافٍ — "
+                        ".upstream/patches/" + n + ":" + str(i)
+                        + " — `GH_REPO_PATH` لا يبلغها")
+
+        # **وملفّاتُ السياسة المؤسّسيّة تُشحَن** — قِيس: ‏`policies/*.admx|adml` على ويندوز،
+        # و`dev.mihrab.ide.plist` في تطبيق ماك (والبناءُ يولّدها للمنصّات الثلاث: انظر
+        # ‏`_policy_files`). فالشاهدُ يقيس الضررَ نفسَه فيها: لا اسمَ للمنبع (`VSCodium`) ولا
+        # ‏`code.visualstudio.com` ولا `aka.ms` في ما يقرؤه مديرُ تقنيةٍ يضبط محرابًا — ومنه مفتاحُ
+        # السجلّ الذي يبنيه `!!ORG_NAME!!` (مضبوطًا أعلاه)، ووصفُ `AllowedExtensions` الذي كان يحيل
+        # إلى توثيق مايكروسوفت (‏`patch_policy_links.py`).
+        # **وعلى كلّ شجرةٍ مبنيّة** لا على `VSCode-win32-x64` حرفيًّا: كانت لينكس وماك
+        # وويندوز arm64 لا تُقاس. والمسحُ على الشجرة كلِّها، فبنيةُ ماك ليست بنيةَ غيرها.
+        problems, measured = _policy_tree_problems(os.path.join(ROOT, ".upstream"))
+        if not measured:
+            _upstream("VSCode-<منصّة>", "ملفّاتُ السياسة المشحونة في الشجرة المبنيّة [BR-05]")
+        assert not problems, " ؛ ".join(problems)
+
+    # وبوّابةُ الأثر في `build.sh`: المتغيّرُ نيّةٌ، والحزمةُ هي ما يُشحَن. ويُقاس
+    # **جسمُ البوّابة** لا وسمُها: أوّلُ صياغةٍ قبلت `"[BR-05]" in sh`، والوسمُ يرد
+    # في التعليق أعلاه — فحذفُ البوّابة كلِّها كان يمرّ. كشفه مُصابُ PF-03.
+    assert 'grep -q "VSCodium/vscodium" "$_bundle"' in sh, \
+        "لا بوّابةَ تقيس الحزمةَ المصغَّرة — ضبطُ المتغيّر وحدَه لا يُثبِت أنّه وصل الترقيع"
+    # ‏والحزمُ الثلاث من موضعٍ واحدٍ في build.sh [SIGN-04]: حزمةُ `vscode-reh-web` ليست في موضع حزمة `vscode-web`،
+    # وكانت البوّابةُ تقرأ الثانيةَ في الشجرتين وتتخطّى الغائبةَ بصمت. والمساراتُ نفسُها يقيسها
+    # ‏`test_welcome_announcements.py` على جدولٍ مقيسٍ على بناءٍ حقيقيّ.
+    for _t in ('"$APP_DIR/$_DESKTOP_BUNDLE"', '${WEB_DIR:+"$WEB_DIR/$_REH_WEB_BUNDLE"}',
+               '${STATIC_DIR:+"$STATIC_DIR/$_STATIC_BUNDLE"}'):
+        assert _t in sh, "بوّابةُ [BR-05] لا تشمل " + _t

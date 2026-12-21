@@ -20,6 +20,16 @@
     "why": "[L0-5] رابطُ «التوثيق» في القائمة يشير إلى صفحةٍ لا يولّدها الموقع: 404 من داخل محراب."
   },
   {
+    "id": "tst04-lnk-site-not-trusted",
+    "guardFile": "tests/static/lint_checks/product_overrides/product_json.py",
+    "guard": "python tests/static/lint_patchers.py --module product_overrides.product_json",
+    "file": "product-overrides/product.json",
+    "old": "    \"https://open-vsx.org\",\n    \"@@site|origin@@\",\n",
+    "new": "    \"https://open-vsx.org\",\n",
+    "expect": "ومضيفُه خارج `linkProtectionTrustedDomains`",
+    "why": "[LNK-01] أصلُ الموقع يخرج من النطاقات الموثوقة، فكلُّ نقرةٍ على صفحة التنزيل أو التوثيق يعترضها حوارُ «أتريد فتحَ هذا الموقع الخارجيّ؟» بعنوانٍ لاتينيٍّ عارٍ."
+  },
+  {
     "id": "split-gen-writes-unseen",
     "guardFile": "tests/static/lint_checks/product_overrides/product_json.py",
     "guard": "python tests/static/lint_patchers.py --module product_overrides.product_json",
@@ -28,5 +38,15 @@
     "new": "    write(os.path.join(OUT, \"download\" , \"index.html\"), build_download())",
     "expect": "لم تجد docs وdownload",
     "why": "قراءةُ الصفحات المولَّدة في lint_patchers: صيغةُ write(...) تنجرف فيقيس التعبيرُ الهواء — والصفحةُ نفسُها تُبنى سليمة."
+  },
+  {
+    "id": "urls-lnk01-reads-raw",
+    "guardFile": "tests/static/lint_checks/product_overrides/product_json.py",
+    "guard": "python tests/static/lint_patchers.py --module product_overrides.product_json",
+    "file": "tests/static/lint_checks/product_overrides/product_json.py",
+    "old": "    prod = _product()\n    trusted = prod.get(\"linkProtectionTrustedDomains\") or []\n",
+    "new": "    prod = json.loads(_read(os.path.join(ROOT, \"product-overrides\", \"product.json\")))\n    trusted = prod.get(\"linkProtectionTrustedDomains\") or []\n",
+    "expect": "ليس عنوانَ https",
+    "why": "[LNK-01] الحارسُ يقرأ الهويّةَ خامًا: كان يتخطّى ما لا يبدأ بـhttp فيبقى أخضرَ وهو يقيس رموزًا لا عناوين."
   }
 ]

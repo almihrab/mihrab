@@ -1,5 +1,38 @@
 [
   {
+    "id": "br05-policy-file-upstream-url",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": ".upstream/VSCode-win32-x64/policies/Mihrab.admx",
+    "requires": ".upstream/VSCode-win32-x64/policies",
+    "old": "<resources minRequiredRevision=\"1.0\" />",
+    "new": "<resources minRequiredRevision=\"1.0\" /><!-- https://code.visualstudio.com/docs/setup/enterprise -->",
+    "expect": "ملفُّ سياسةٍ مشحونٌ يحمل هويّةَ المنبع",
+    "why": "[BR-05] ملفُّ سياسةٍ مؤسّسيّةٍ يُشحَن ويحمل وجهةَ المنبع: يقرؤه مديرُ التقنية في مؤسّسةٍ تضبط محرابًا. كان شاهدُه يمسح ويندوز x64 وحده ويحرس استثناءً بائتًا."
+  },
+  {
+    "id": "brand-literal-repo-in-patch",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": ".upstream/patches/00-ui-report-issue.patch",
+    "old": "+\t\t\tthis.searchGitHub('!!GH_REPO_PATH!!', title, this.similarIssueSearchGeneration);",
+    "new": "+\t\t\tthis.searchGitHub('VSCodium/vscodium', title, this.similarIssueSearchGeneration);",
+    "expect": "وجهةُ المنبع حرفيّةً في سطرٍ مُضاف",
+    "why": "وجهةٌ حرفيّةٌ في سطرٍ مُضافٍ **تتجاوز العنصرَ النائبَ كلَّه**، فيبقى `GH_REPO_PATH` مضبوطًا بلا أثرٍ على هذا الموضع. والأثرُ أنّ مُبلِّغَ الأعطاب يبحث في قضايا المنبع بنصّ عطبِ مستخدمِنا.",
+    "requires": ".upstream/patches"
+  },
+  {
+    "id": "org-name-regkey-literal",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --require-upstream --module build.build_sh",
+    "file": ".upstream/patches/21-policy-use-custom-lib.patch",
+    "old": "Software\\\\Policies\\\\!!ORG_NAME!!\\\\${regKey}",
+    "new": "Software\\\\Policies\\\\VSCodium\\\\${regKey}",
+    "expect": "مفتاحُ السجلّ في رقعة السياسة لا يُبنى من !!ORG_NAME!!",
+    "why": "[BR-05] رقعةُ المنبع تكتب اسمَ مؤسّستها حرفيًّا في مفتاح السجلّ: لا يبلغه ORG_NAME، ولا تمسكه إبرةُ `VSCodium/vscodium` في الأسطر المضافة.",
+    "requires": ".upstream/patches"
+  },
+  {
     "id": "apply-build-font-default-drift",
     "guardFile": "tests/static/lint_checks/build/build_sh.py",
     "guard": "python tests/static/lint_patchers.py --module build.build_sh",
@@ -30,6 +63,16 @@
     "why": "[BR-07] أيقونةُ YAML لا تُجهَّز، فيُفشِل الحقنُ القاتلُ البناءَ بعد ساعة — أو، لو لم يكن قاتلًا، تبقى أيقونةُ VSCodium لملفّات YAML في المستكشف."
   },
   {
+    "id": "brand-no-bundle-gate",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "  if LC_ALL=C grep -q \"VSCodium/vscodium\" \"$_bundle\"; then",
+    "new": "  if false; then",
+    "expect": "لا بوّابةَ تقيس الحزمةَ المصغَّرة",
+    "why": "ضبطُ `GH_REPO_PATH` **نيّة**؛ وصولُه إلى خطوة الترقيع هو الأثر. وقد سبق أن ضُبط متغيّرٌ ولم يصل، فبقي الحارسُ أخضرَ على بناءٍ يحمل العطب. وأوّلُ صياغةٍ لهذا الحارس قاست **وسمَ** `[BR-05]` — وهو يرد في التعليق فوق البوّابة، فحذفُ البوّابة كلِّها كان يمرّ. المُصابُ كشف ذلك، والحارسُ صار يقيس جسمَها."
+  },
+  {
     "id": "brand-sessions-logo-unstaged",
     "guardFile": "tests/static/lint_checks/build/build_sh.py",
     "guard": "python tests/static/lint_patchers.py --module build.build_sh",
@@ -48,6 +91,16 @@
     "new": ": [[ -f \"$BRAND_SRC/logo/mihrab.icns\" ]] && cp -f \"$BRAND_SRC/logo/mihrab.icns\" \"$BRAND_STAGE/code.icns\"",
     "expect": "سطرُ تجهيزٍ بشكلٍ غير معروف",
     "why": "تجهيزُ code.icns معطَّلٌ بـ`:`. والحقنُ يتخطّى code.icns الغائبة برفق: شعارُ VSCodium في Dock والفحوصُ خضراء — يمسكه حارسُ التجهيز سطرًا سطرًا (قائمةٌ بيضاء)."
+  },
+  {
+    "id": "brand-upstream-repo-path",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"",
+    "new": "export GH_REPO_PATH=\"VSCodium/vscodium\"",
+    "expect": "يشير إلى المنبع",
+    "why": "عنوانٌ يُضرَب في الحزمة المصغَّرة وقتَ الترقيع، فلا يراه فحصُ `product.json` ولا فحصُ النصّ المخبوز. وأثرُه أنّ لوحَ الترحيب يجلب `announcements-extra.json` من مستودع المنبع في كلّ فتحةٍ أولى — يُخبِره بزائرِنا ويعرض إعلاناتِه في لوحِنا. قِيس حيًّا على mihrab.dev عبر CDP بعد النشر، لا استُنتج."
   },
   {
     "id": "build-copy-resurrected",
@@ -120,6 +173,86 @@
     "why": "[L3-03] MIHRAB_ROOT بلا export: build.sh المنبع لا يرثه، فتتوقّف كتلةُ الحقن بعد جلب المنبع ودقائقِ npm ci."
   },
   {
+    "id": "gh-repo-commented-shadow",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"",
+    "new": "# export GH_REPO_PATH=\"example-org/example\"\nexport GH_REPO_PATH=\"VSCodium/vscodium\"",
+    "expect": "يشير إلى المنبع",
+    "why": "[BR-05] سطرٌ معلَّقٌ قبل الحقيقيّ يُطابَق مكانَه فيحجب المنبعَ عن القياس."
+  },
+  {
+    "id": "gh-repo-declare-g-reassign",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"",
+    "new": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"\ndeclare -g GH_REPO_PATH=\"almihrab/mihrab-x\"",
+    "expect": "يُعاد إسنادُه",
+    "why": "[BR-05] ‏`declare -g` بلا `x` يغيّرها والمتغيّرُ مُصدَّرٌ من قبل: ما يُضرَب في الرُّقَع غيرُ المقيس."
+  },
+  {
+    "id": "gh-repo-path-not-from-urls",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "_REPO=\"$(url_get repo)\" || exit 1\n[[ \"$_REPO\" == https://github.com/*/* ]]",
+    "new": "_REPO=\"https://github.com/VSCodium/vscodium\"\n[[ \"$_REPO\" == https://github.com/*/* ]]",
+    "expect": "لا يُقرأ من urls.json قبله",
+    "why": "[BR-05] ‏`_REPO` يُكتَب في build.sh لا يُقرأ: المنبعُ يعود ولا نطاقَ لنا فيه يعدّه [URL-01]."
+  },
+  {
+    "id": "gh-repo-printf-reassign",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"",
+    "new": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"\nprintf -v GH_REPO_PATH \"%s\" \"almihrab/mihrab-x\"",
+    "expect": "يُعاد إسنادُه",
+    "why": "[BR-05] ‏`printf -v` إسنادٌ بلا `=`: ما يُضرَب في الرُّقَع غيرُ المقيس."
+  },
+  {
+    "id": "gh-repo-readonly-reassign",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"",
+    "new": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"\nreadonly GH_REPO_PATH=\"almihrab/mihrab-x\"",
+    "expect": "يُعاد إسنادُه",
+    "why": "[BR-05] ‏`readonly` بعد التصدير يغيّر القيمةَ الموروثة: ما يُضرَب في الرُّقَع غيرُ المقيس."
+  },
+  {
+    "id": "gh-repo-reassigned",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"",
+    "new": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"\nGH_REPO_PATH=\"almihrab/mihrab-x\"",
+    "expect": "يُعاد إسنادُه",
+    "why": "[BR-05] إسنادٌ ثانٍ بلا `export` يغيّر ما يُضرَب في الرُّقَع، والأوّلُ وحده كان يُقاس."
+  },
+  {
+    "id": "gh-repo-second-export",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"",
+    "new": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"\nexport GH_REPO_PATH=\"almihrab/mihrab-x\"",
+    "expect": "يُعاد إسنادُه",
+    "why": "[BR-05] تصديرٌ ثانٍ بقيمةٍ لا يعدّها [URL-01] (‏`mihrab-x`)."
+  },
+  {
+    "id": "gh-repo-strip-typo",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "export GH_REPO_PATH=\"${_REPO#https://github.com/}\"",
+    "new": "export GH_REPO_PATH=\"${_REPO#https://github.com}\"",
+    "expect": "بصيغةِ اشتقاقٍ غيرِ معروفة",
+    "why": "[BR-05] ‏`#` بلا الشرطة يُخرج `/<منظّمة>/<اسم>`: يُضرَب في رُقَع المنبع ولا «vscodium» فيه."
+  },
+  {
     "id": "l3-build-patcher-copy-not-call",
     "guardFile": "tests/static/lint_checks/build/build_sh.py",
     "guard": "python tests/static/lint_patchers.py --module build.build_sh",
@@ -178,6 +311,66 @@
     "new": "true || {\n",
     "expect": "build.sh لا يستدعي patch_get_repo_retry.py",
     "why": "[NET-01] مرقِّعٌ لا يُستدعى لا يحمي شيئًا."
+  },
+  {
+    "id": "org-name-after-dev-build",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "# ── واسمُ المؤسّسة في ملفّات السياسة وبياناتِ الثنائيّ [BR-05] ──\n",
+    "new": "bash dev/build.sh \"${BUILD_ARGS[@]:-}\"\n# ── واسمُ المؤسّسة في ملفّات السياسة وبياناتِ الثنائيّ [BR-05] ──\n",
+    "expect": "يُصدَّر بعد `bash dev/build.sh`",
+    "why": "[BR-05] نقطةُ الدخول تُنادى قبل التصدير: تصديرٌ صحيحُ القيمة لا يبلغ `utils.sh`."
+  },
+  {
+    "id": "org-name-drifts-from-company",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "export ORG_NAME=\"Mihrab\"\n",
+    "new": "export ORG_NAME=\"AlMihrab\"\n",
+    "expect": "غيرُ `COMPANY`",
+    "why": "[BR-05] الناشرُ اسمان: السجلُّ وrcedit بقيمةٍ، وelectron.ts وcode.iss بأخرى."
+  },
+  {
+    "id": "org-name-not-exported",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "export ORG_NAME=\"Mihrab\"\n",
+    "new": "ORG_NAME_UNUSED=\"Mihrab\"\n",
+    "expect": "لا يضبط ORG_NAME",
+    "why": "[BR-05] ‏build.sh لا يصدّر ORG_NAME: يُورَث `VSCodium` في مفتاح سجلّ السياسات ومساحة أسماء ADMX وناشرِ rcedit."
+  },
+  {
+    "id": "org-name-reassigned",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "export ORG_NAME=\"Mihrab\"\n",
+    "new": "export ORG_NAME=\"Mihrab\"\nexport ORG_NAME=\"VSCodium\"\n",
+    "expect": "يُسنَد في build.sh أكثرَ من مرّة",
+    "why": "[BR-05] تصديرٌ ثانٍ يعيد القيمةَ إلى المنبع: الأوّلُ وحده كان يُقرأ."
+  },
+  {
+    "id": "org-name-unset",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "export ORG_NAME=\"Mihrab\"\n",
+    "new": "export ORG_NAME=\"Mihrab\"\nunset ORG_NAME\n",
+    "expect": "يُسنَد في build.sh أكثرَ من مرّة",
+    "why": "[BR-05] ‏`unset` بعد التصدير: يرث `utils.sh` افتراضَه VSCodium."
+  },
+  {
+    "id": "sign04-br05-reh-web-dropped",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "               ${WEB_DIR:+\"$WEB_DIR/$_REH_WEB_BUNDLE\"} \\\n",
+    "new": "",
+    "expect": "بوّابةُ [BR-05] لا تشمل",
+    "why": "[SIGN-04] بوّابةُ [BR-05] لا تقرأ حزمةَ vscode-reh-web: وجهةُ المنبع تُشحَن في محرّر الويب ولا تُرى."
   },
   {
     "id": "tst04-build-sh-plan-after-upstream",
@@ -400,6 +593,26 @@
     "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
   },
   {
+    "id": "repo-win-metadata-foreign",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/patch_win_metadata.py",
+    "old": "\"AppUpdatesURL=\" + urls.get(\"repo\") + \"/releases\", 1)",
+    "new": "\"AppUpdatesURL=\" + urls.get(\"site\") + \"releases\", 1)",
+    "expect": "AppUpdatesURL ليس تحت `repo`",
+    "why": "[BR-05] رابطُ التحديثات يقرأ مفتاحًا آخرَ من urls.json: لا نطاقَ حرفيًّا فلا يراه [URL-01]."
+  },
+  {
+    "id": "win-publisher-other-key",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/patch_win_metadata.py",
+    "old": "\"AppPublisherURL=\" + urls.get(\"site\"), 1)",
+    "new": "\"AppPublisherURL=\" + urls.get(\"app\"), 1)",
+    "expect": "AppPublisherURL ليس `site`",
+    "why": "[BR-05] عنوانُ الناشر من مفتاحٍ آخر: لا نطاقَ حرفيًّا جديدًا فلا يراه [URL-01]."
+  },
+  {
     "id": "tst04-stg-cp-other-if-ok",
     "guardFile": "tests/static/lint_checks/build/build_sh.py",
     "guard": "python tests/static/lint_patchers.py --module build.build_sh",
@@ -508,5 +721,16 @@
     "new": "|\\.m[\\w-]*[*{]",
     "expect": "لا يرى خارجَ الكتلة: git -C \"$UP\" clean -fdx",
     "why": "[L0-7] المساعدُ لا يرى ‎`git clean`‎ على المنبع بعد التجهيز، وهو يمحو مجلّدَ التجهيز غيرَ المتتبَّع."
+  },
+  {
+    "id": "up01-required-upstream-absent",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --require-upstream --module build.build_sh",
+    "file": "tests/static/lint_checks/build/build_sh.py",
+    "old": "    pdir = _upstream(\"patches\", ",
+    "new": "    pdir = _upstream(\"patches-gone\", ",
+    "expect": "‏.upstream/patches-gone غائب والمنبعُ مطلوب",
+    "why": "[UP-01] تحت الراية، جزءٌ يقرأ المنبعَ ولا يجده يحمرّ لا يتخطّى — وإلّا لم تكن وظيفةُ البناء تقيس ما يُطبَع في الفحص السريع «لم يُقَس».",
+    "requires": ".upstream/patches"
   }
 ]

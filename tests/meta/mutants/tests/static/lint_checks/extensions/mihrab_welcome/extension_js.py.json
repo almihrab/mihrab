@@ -1,0 +1,52 @@
+[
+  {
+    "id": "urls-ext-data-not-written",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/extension_js.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.extension_js",
+    "file": "build/build.sh",
+    "old": "\"$PY_BIN\" \"$ROOT/build/lib/urls.py\" write-ext \"$STAGE_EXT/mihrab-welcome\"",
+    "new": "true \"$STAGE_EXT/mihrab-welcome\"",
+    "expect": "لا يكتب `data/urls.json`",
+    "why": "[UX-02] امتدادُ الترحيب يُشحَن بلا data/urls.json: يسقط `require` فيسقط الامتدادُ كلُّه."
+  },
+  {
+    "id": "urls-dev-sync-skips-ext",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/extension_js.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.extension_js",
+    "file": "build/dev_sync.py",
+    "old": "                f.write(urls.ext_data())",
+    "new": "                f.write('{}')",
+    "expect": "لا يكتب `data/urls.json`",
+    "why": "[UX-02] نسخةُ التطوير بلا عناوين امتداد الترحيب: ‏`URLS.download_page` غيرُ معرَّف."
+  },
+  {
+    "id": "urls-ext-key-typo",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/extension_js.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.extension_js",
+    "file": "extensions/mihrab-welcome/extension.js",
+    "old": "const RELEASES_URL = URLS.releases_manifest;",
+    "new": "const RELEASES_URL = URLS.release_manifest;",
+    "expect": "ليست في urls.json",
+    "why": "[UX-02] مفتاحٌ مكتوبٌ خطأً في الامتداد يصير `undefined`: جلبُ المانيفست يُخفق صامتًا داخل `try`، ولا يرى المستخدمُ خبرَ إصدارٍ أبدًا."
+  },
+  {
+    "id": "download-url-drifts",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/extension_js.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.extension_js",
+    "file": "extensions/mihrab-welcome/extension.web.js",
+    "old": "const DOWNLOAD_URL = URLS.download_page;",
+    "new": "const DOWNLOAD_URL = \"https://example.org/download/\";",
+    "expect": "لا يُقرأ من `download_page`",
+    "why": "رابطُ التنزيل في ثلاثة مواضعَ لا يستورد أحدُها الآخر، ومصدرُه urls.json. موضعٌ يكتب قيمتَه بيده ينجرف عن البقيّة يومَ يتغيّر العنوان [UX-02]."
+  },
+  {
+    "id": "tst04-download-url-other-key",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/extension_js.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.extension_js",
+    "file": "product-overrides/product.json",
+    "old": "\"downloadUrl\": \"@@download_page@@\",",
+    "new": "\"downloadUrl\": \"@@site@@downloads/\",",
+    "expect": "لا يُقرأ من `download_page`",
+    "why": "[UX-02] رابطُ التنزيل في الهويّة يُكتب بمفتاحٍ آخر ومسارٍ بيده (‏`downloads/` لا `download/`)، فيشير زرُّ التنزيل إلى صفحةٍ لا وجودَ لها وينجرف عن مدخلَي امتداد الترحيب."
+  }
+]

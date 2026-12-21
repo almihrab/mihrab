@@ -71,7 +71,7 @@
   },
   {
     "id": "policy-link-guard-writes-pycache",
-    "file": "tests/static/lint_patchers.py",
+    "file": "tests/static/lint_checks/build/patch_policy_links.py",
     "old": "    sys.path.insert(0, site_dir)\n    _dwb, sys.dont_write_bytecode = sys.dont_write_bytecode, True\n",
     "new": "    sys.path.insert(0, site_dir)\n    _dwb = sys.dont_write_bytecode\n",
     "expect": "لا يكتب __pycache__",
