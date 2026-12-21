@@ -88,6 +88,9 @@ const THEMES = {
     editorToward: "#000000",
     // ‏[THM-01b] طبقاتُ التحديد والبحث الشفّافةُ في السمة (‏LAYER_KEYS) — يتبع منها لونَ المحرّر المخصَّص شفافيّتُها لا لونُها.
     layers: ["#45947126", "#45947126", "#45947126", "#45947126", "#45947159", "#45947138", "#E3BE6826"],
+    // ‏[THM-01c] شريطا السطر (‏BAND_KEYS: نطاقُ البحث في التحديد، وشريطُ السطر الذي يُنتقل إليه): لا تكتبهما الأداة، ويُرسَمان
+    // تحت الطبقات فوق كلّ محرّر — فهما أرضٌ ثابتةٌ في قياس التراكبات كالسطر الحاليّ. لونُ المنبع ما دامت السمةُ لا تكتبهما.
+    bands: ["#3A3D4166", "#FFFFFF0B"],
   },
   light: {
     label: "محراب الفاتحة",
@@ -105,6 +108,7 @@ const THEMES = {
     onEditor: ["#2C3B40", "#0431FA", "#319331", "#7B3814"],
     editorToward: "#FFFFFF",
     layers: ["#0F7C6E1F", "#0F7C6E1F", "#0F7C6E1F", "#0F7C6E1F", "#0F7C6E40", "#0F7C6E26", "#C79A3E59"],
+    bands: ["#B4B4B44D", "#FDFF0033"],
   },
 };
 
@@ -776,16 +780,39 @@ const OCC_KEYS = ["editor.selectionHighlightBackground", "editor.wordHighlightBa
  */
 const LAYER_KEYS = [...OCC_KEYS, "editor.selectionBackground", "editor.inactiveSelectionBackground",
   "editor.findMatchHighlightBackground"];
+// ‏[THM-01c] مفتاحا شريطَي السطر بترتيب ‏THEMES[t].bands: يُرسَمان على السطر كلّه تحت الزخارف العاديّة كلّها، وبينهما باسم الصنف
+// (‏findScope ثمّ rangeHighlight — حارسُ L0 وعقودُ L1).
+const BAND_KEYS = ["editor.findRangeHighlightBackground", "editor.rangeHighlightBackground"];
 // ‏[THM-01d] التراكباتُ التي يرسمها المحرّرُ فعلًا، من الأسفل: التحديدُ (أو غيرُ النشِط، أو السطرُ الحاليّ) أرضيّةٌ إن كان، ثمّ
-// الزخارفُ بترتيبها في المنبع (تكرارُ التحديد ثمّ تظليلُ الكلمة ثمّ بقيّةُ نتائج البحث؛ ‏`many:` فوق ألف نتيجةٍ تنزل البقيّةُ
+// شريطا السطر ‏[THM-01c]، ثمّ الزخارفُ بترتيبها في المنبع (تكرارُ التحديد ثمّ تظليلُ الكلمة ثمّ بقيّةُ نتائج البحث؛ ‏`many:` فوق ألف نتيجةٍ تنزل البقيّةُ
 // تحت التكرار وتظليل الكلمة). هي معرِّفاتُ ‏tests/static/editor_layer_stacks.json بترتيبها، والاختبارُ يطابقها بالملفّ.
 const LAYER_STACKS = ["selection+word", "inactive+word", "occurrence+word", "selection+other", "inactive+other",
-  "selection+word+other", "inactive+word+other", "word+other", "line+word+other", "occurrence+other", "occurrence+word+other",
-  "many:other+occurrence", "many:other+word", "many:other+occurrence+word", "many:line+other+word",
-  "many:selection+other+word", "many:inactive+other+word"];
+  "selection+word+other", "inactive+word+other", "word+other", "line+word+other", "occurrence+other",
+  "occurrence+word+other", "many:other+occurrence", "many:other+word", "many:other+occurrence+word",
+  "many:line+other+word", "many:selection+other+word", "many:inactive+other+word", "range", "range+occurrence",
+  "range+other", "range+word", "line+range", "selection+range", "inactive+range", "range+occurrence+other",
+  "range+occurrence+word", "range+word+other", "line+range+other", "line+range+word", "selection+range+other",
+  "selection+range+word", "inactive+range+other", "inactive+range+word", "range+occurrence+word+other",
+  "line+range+word+other", "selection+range+word+other", "inactive+range+word+other", "many:range+other+occurrence",
+  "many:range+other+word", "many:range+other+occurrence+word", "many:line+range+other+word",
+  "many:selection+range+other+word", "many:inactive+range+other+word", "scope", "scope+occurrence", "scope+other",
+  "scope+word", "line+scope", "selection+scope", "inactive+scope", "scope+occurrence+other", "scope+occurrence+word",
+  "scope+word+other", "line+scope+other", "line+scope+word", "selection+scope+other", "selection+scope+word",
+  "inactive+scope+other", "inactive+scope+word", "scope+occurrence+word+other", "line+scope+word+other",
+  "selection+scope+word+other", "inactive+scope+word+other", "many:scope+other+occurrence", "many:scope+other+word",
+  "many:scope+other+occurrence+word", "many:line+scope+other+word", "many:selection+scope+other+word",
+  "many:inactive+scope+other+word", "scope+range", "scope+range+occurrence", "scope+range+other", "scope+range+word",
+  "line+scope+range", "selection+scope+range", "inactive+scope+range", "scope+range+occurrence+other",
+  "scope+range+occurrence+word", "scope+range+word+other", "line+scope+range+other", "line+scope+range+word",
+  "selection+scope+range+other", "selection+scope+range+word", "inactive+scope+range+other",
+  "inactive+scope+range+word", "scope+range+occurrence+word+other", "line+scope+range+word+other",
+  "selection+scope+range+word+other", "inactive+scope+range+word+other", "many:scope+range+other+occurrence",
+  "many:scope+range+other+word", "many:scope+range+other+occurrence+word", "many:line+scope+range+other+word",
+  "many:selection+scope+range+other+word", "many:inactive+scope+range+other+word"];
 const LINE = "line"; // السطرُ الحاليّ: مُصمَتٌ، فلا يكون إلّا أرضيّة
 const STACK_KEYS = { line: [LINE], selection: ["editor.selectionBackground"], inactive: ["editor.inactiveSelectionBackground"],
-  occurrence: [OCC_KEYS[0]], word: OCC_KEYS.slice(1), other: ["editor.findMatchHighlightBackground"] };
+  scope: [BAND_KEYS[0]], range: [BAND_KEYS[1]], occurrence: [OCC_KEYS[0]], word: OCC_KEYS.slice(1),
+  other: ["editor.findMatchHighlightBackground"] };
 // ما يُرسَم وحدَه على السطر الحاليّ: تظليلُ الكلمة وبقيّةُ النتائج. لا التحديدان (السطرُ يغيب مع أيّ تحديد —
 // ‏currentLineHighlight.ts) ولا تكرارُ التحديد (لا يُرسَم إلّا مع تحديد). والسطرُ لا يقيّد طبقةً في سِمتَينا اليوم (فُحص نحوُ
 // ‎5500‎ محرّرٍ مقرَّب)؛ يبقى في القياس لأنّ المحرّرَ يرسمه، والاختبارُ يقيسه من ملفّ البيانات.
@@ -801,6 +828,8 @@ const LAYER_PAINTS = [...LAYER_KEYS.map((k) => [k]), ...LAYER_ON_LINE.map((k) =>
   .concat(LAYER_STACKS.flatMap((id) => id.replace(/^many:/, "").split("+")
     .reduce((acc, tok) => acc.flatMap((s) => STACK_KEYS[tok].map((k) => [...s, k])), [[]])
     .map((keys) => ({ keys, margin: TIGHT_STACKS.includes(id) ? TIGHT_MARGIN : LAYER_MARGIN }))));
+// ‏[THM-01c] فهارسُ تراكبات ‏LAYER_PAINTS التي فيها كلُّ طبقة (يعيد ‏computeLayers حسابَها وحدَها حين تتغيّر الطبقة).
+const PAINTS_OF = Object.fromEntries(LAYER_KEYS.map((k) => [k, LAYER_PAINTS.flatMap((p, i) => (p.keys.includes(k) ? [i] : []))]));
 // والطرفيّةُ تحديدُها لونُ تحديد المحرّر في السمة — يُكتب معه ما دامت خلفيّةُ الطرفيّة ونصُّها لم يكتبهما المستخدم،
 // ولا يُكتب إن تُركت مجموعةُ التحديد للسمة. وليس من المجموعة: من كتب تحديدَ الطرفيّة وحدَه لا تُترك مجموعةُ تحديد المحرّر للسمة، بل تتبع (مراجعةُ الشيفرة).
 const TERMINAL_SELECTION = "terminal.selectionBackground";
@@ -826,6 +855,7 @@ const weakestCode = (g, theme) => Math.min(...theme.code.map((c) => contrast(c, 
 // ‏[THM-01b] ذاكرةُ ‏layersFor لكلّ كائنِ سمة (حتميّة؛ وتبلغ ‎140 ms‎ على محرّرٍ داكنٍ مشبع، وتُستدعى في كلّ معاينة — مراجعةُ الشيفرة).
 // بالكائن لا بالاسم: نسخةٌ معدَّلةٌ من السمة (في الاختبار) لا تأخذ ناتجَ الأصل.
 const layersMemo = new WeakMap();
+const floorsMemo = new WeakMap();
 
 /**
  * طبقاتُ السمة فوق المحرّر ‏`editor` (ناتجِ ‏fitEditor). لكلّ طبقةٍ أوّلًا أصغرُ شفافيّةٍ (بايت) تُبلغها تباينَها مع المحرّر في السمة —
@@ -851,22 +881,38 @@ function layersFor(editor, theme) {
 function computeLayers(editor, theme) {
   const L0 = Object.fromEntries(LAYER_KEYS.map((k, i) => [k, theme.layers[i]]));
   if (editor === theme.editor) return L0;
+  // ‏[THM-01c] والشريطان أرضٌ ثابتةٌ في القياس، لا طبقةٌ تُخفَّف: ليس لهما ‏A فلا يدخلان التخفيفَ ولا الرفع، ولا يُعادان.
+  const bands = Object.fromEntries(BAND_KEYS.map((k, i) => [k, theme.bands[i]]));
+  Object.assign(L0, bands);
   const line = lineHighlightOf(editor, theme);
   // حدُّ كلِّ تراكب: أضعفُ الكود فيه بطبقات السمة على محرّرها ناقصَ هامشه (ليس ‏floor ملفِّ البيانات: ذاك حدُّ السمة نفسِها).
-  const floors = LAYER_PAINTS.map((p) => weakestCode(paint(L0, p.keys, theme.editor, theme.lineHighlight), theme) - p.margin);
+  // وهو لا يتعلّق بمحرّر المستخدم، فيُحسب مرّةً لكلّ كائنِ سمة.
+  let floors = floorsMemo.get(theme);
+  if (!floors) {
+    floors = LAYER_PAINTS.map((p) => weakestCode(paint(L0, p.keys, theme.editor, theme.lineHighlight), theme) - p.margin);
+    floorsMemo.set(theme, floors);
+  }
   const target = Object.fromEntries(LAYER_KEYS.map((k) => [k, contrast(layerOver(L0[k], theme.editor), theme.editor)]));
   const hex = (k, a) => L0[k].slice(0, 7) + a.toString(16).padStart(2, "0").toUpperCase();
-  const L = {}, A = {}, top = {};
-  const set = (k, a) => { A[k] = a; L[k] = hex(k, a); };
+  const L = { ...bands }, A = {}, top = {};
+  // ‏[THM-01c] أضعفُ الكود في كلّ تراكب محفوظٌ، وتغييرُ طبقةٍ يعيد حسابَ التراكبات التي هي فيها وحدَها: الخوارزميّةُ نفسُها
+  // والناتجُ نفسُه حرفًا، لكنّ تراكباتِ شريطَي السطر خمّستْ عددَها (أسوأُ معاينةٍ على محرّرٍ داكنٍ مشبع ‏‎257 ms‎، وتزايديًّا ‏‎105 ms‎).
+  const code = [];
+  const set = (k, a) => {
+    A[k] = a; L[k] = hex(k, a);
+    if (code.length) for (const i of PAINTS_OF[k]) code[i] = weakestCode(paint(L, LAYER_PAINTS[i].keys, editor, line), theme);
+  };
   // ما بقي من ظهورها في السمة: ما فوق ‎1:1‎ منه (كما يقيسه الاختبار) — النسبةُ الخامُ تنضغط قرب ‎1‎ (مراجعةُ الشيفرة).
   const shown = (k) => (contrast(layerOver(L[k], editor), editor) - 1) / (target[k] - 1);
-  const failing = () => LAYER_PAINTS.filter((p, i) => weakestCode(paint(L, p.keys, editor, line), theme) < floors[i]).map((p) => p.keys);
+  // التراكباتُ الفاشلة بترتيب ‏LAYER_PAINTS (يحكم ترتيبُها كسرَ التعادل أدناه).
+  const failing = () => LAYER_PAINTS.filter((p, i) => code[i] < floors[i]).map((p) => p.keys);
   for (const k of LAYER_KEYS) {
     let a = 1;
     while (a < 255 && contrast(layerOver(hex(k, a), editor), editor) < target[k]) a++;
     set(k, a);
     top[k] = a;
   }
+  LAYER_PAINTS.forEach((p, i) => { code[i] = weakestCode(paint(L, p.keys, editor, line), theme); });
   for (let bad = failing(); bad.length; bad = failing()) {
     const ks = [...new Set(bad.flat())].filter((k) => k !== LINE && A[k] > 1);
     if (!ks.length) break;
@@ -877,7 +923,7 @@ function computeLayers(editor, theme) {
     while (A[k] < top[k]) {
       const prev = A[k];
       set(k, prev + 1);
-      if (failing().some((s) => s.includes(k))) { set(k, prev); break; }
+      if (PAINTS_OF[k].some((i) => code[i] < floors[i])) { set(k, prev); break; }
     }
   }
   return Object.fromEntries(LAYER_KEYS.map((k) => [k, L[k]]));
@@ -1478,6 +1524,7 @@ module.exports = {
   layersFor,
   LAYER_KEYS,
   LAYER_GROUPS,
+  BAND_KEYS,
   LAYER_STACKS,
   STACK_KEYS,
   TIGHT_STACKS,

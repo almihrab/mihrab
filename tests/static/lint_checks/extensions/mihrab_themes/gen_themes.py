@@ -197,14 +197,47 @@ MANY = "many:"
 # حدٌّ أوسعُ لا يحرس شيئًا، وأضيقُ يحمرّ بفرق تقريب.
 MEASURED_TOLERANCE = 0.01
 MIN_MARGIN, MAX_MARGIN = 0.05, 0.10
-# صنفُ كلّ مفتاح، ومرتبةُ رسمه من المنبع (عقودٌ في L1): السطرُ الحاليّ والتحديدان قاعدةٌ واحدة (0)، ثمّ تكرارُ التحديد (1)،
-# ثمّ تظليلُ الكلمة (2)، ثمّ بقيّةُ النتائج (3، ‏zIndex 10) — إلّا فوق ألف نتيجة (‏`many:`) فتفقد zIndex وتنزل باسم صنفها
-# (‏findMatch) تحت التكرار وتظليل الكلمة (0.5).
-_CLASS = {LINE: "line", SELECTION: "sel", INACTIVE: "ina", OCCURRENCES[0]: "occ",
+# ‏[THM-01c] شريطا السطر: نطاقُ البحث في التحديد (‏findScope) وشريطُ السطر الذي يُنتقل إليه (‏rangeHighlight). ليسا في سمتَينا
+# بعد، فيُرسَمان بلون المنبع (‏`upstream` في ملفّ البيانات، ويطابقه هذا الحارسُ بملفّات المنبع في اللقطة)؛ وما تكتبه السمةُ
+# منهما يغلبه.
+FIND_SCOPE = "editor.findRangeHighlightBackground"
+RANGE = "editor.rangeHighlightBackground"
+# صنفُ كلّ مفتاح، ومرتبةُ رسمه من المنبع (عقودٌ في L1): السطرُ الحاليّ والتحديدان قاعدةٌ واحدة (0)؛ ثمّ ما هو كاملُ السطر
+# قبل الزخارف العاديّة كلّها، وبينهما باسم الصنف (‏findScope ‏0.1 ثمّ rangeHighlight ‏0.2؛ وكلاهما بلا zIndex)؛ ثمّ تكرارُ
+# التحديد (1)، ثمّ تظليلُ الكلمة (2)، ثمّ بقيّةُ النتائج (3، ‏zIndex 10) — إلّا فوق ألف نتيجة (‏`many:`) فتفقد zIndex وتنزل
+# باسم صنفها (‏findMatch) تحت التكرار وتظليل الكلمة (0.5)، وتبقى فوق الشريطين (عاديّةٌ لا كاملةُ السطر).
+_CLASS = {LINE: "line", SELECTION: "sel", INACTIVE: "ina", FIND_SCOPE: "scope", RANGE: "range", OCCURRENCES[0]: "occ",
           **{k: "word" for k in OCCURRENCES[1:]}, OTHER_MATCHES: "other"}
-_RANK = {"line": 0, "sel": 0, "ina": 0, "occ": 1, "word": 2, "other": 3}
-_KEYS = {"line": [LINE], "sel": [SELECTION], "ina": [INACTIVE], "occ": [OCCURRENCES[0]], "word": list(OCCURRENCES[1:]),
-         "other": [OTHER_MATCHES]}
+_RANK = {"line": 0, "sel": 0, "ina": 0, "scope": 0.1, "range": 0.2, "occ": 1, "word": 2, "other": 3}
+_KEYS = {"line": [LINE], "sel": [SELECTION], "ina": [INACTIVE], "scope": [FIND_SCOPE], "range": [RANGE],
+         "occ": [OCCURRENCES[0]], "word": list(OCCURRENCES[1:]), "other": [OTHER_MATCHES]}
+# ما لا يُقاس وحدَه في ‏FLOORS (ليس في سمتَينا بعد): فيُطلب وحدَه في البيانات، فوق المحرّر وفوق السطر الحاليّ.
+_ALONE = ("scope", "range")
+# ملفّا المنبع (في لقطة L1، فيُقرآن في CI) اللذان يسجّلان افتراضَ الشريطين، وعليهما عقدٌ في L1.
+_UPSTREAM_DEFAULTS = {RANGE: "src/vs/editor/common/core/editorColorRegistry.ts",
+                      FIND_SCOPE: "src/vs/platform/theme/common/colors/editorColors.ts"}
+
+
+def _upstream_default_errors(upstream):
+    """أخطاءُ ‏`upstream` في ملفّ البيانات أمام ما يسجّله المنبعُ في اللقطة: لونُ كلّ شريطٍ في السمتين حرفًا (بلا اعتبارٍ لحالة
+    الحروف). لونٌ قديمٌ هنا كان يقيس الكودَ فوق ما لا يُرسَم."""
+    errs = []
+    if set(upstream) != set(_UPSTREAM_DEFAULTS):
+        errs.append(f"مفاتيحُ upstream في {STACKS_FILE} هي {sorted(upstream)} والمنبعُ يسجّل {sorted(_UPSTREAM_DEFAULTS)} — "
+                    "اجعلها مفتاحًا لكلّ شريط")
+    for k, rel in _UPSTREAM_DEFAULTS.items():
+        with open(os.path.join(ROOT, "tests", "apply", "snapshot", *rel.split("/")), encoding="utf-8") as f:
+            src = f.read()
+        m = re.search(r"registerColor\('%s',\s*\{ dark: '(#[0-9a-fA-F]+)', light: '(#[0-9a-fA-F]+)'" % re.escape(k), src)
+        if not m:
+            errs.append(f"tests/apply/snapshot/{rel}: لا يُقرأ افتراضُ {k} — تغيّرت صيغةُ تسجيله؛ "
+                        "حدِّث التعبيرَ في ‏_upstream_default_errors")
+            continue
+        want = {"dark": m.group(1).upper(), "light": m.group(2).upper()}
+        if {t: str(v).upper() for t, v in (upstream.get(k) or {}).items()} != want:
+            errs.append(f"‏upstream.{k} = {upstream.get(k)} والمنبعُ {want} (tests/apply/snapshot/{rel}) — حدِّث upstream في {STACKS_FILE} "
+                        "وأعد قياسَ حدود التراكبات")
+    return errs
 
 
 def _classes(stack):
@@ -233,12 +266,13 @@ def _drawable(stack):
     many = stack["id"].startswith(MANY)
     if many and "other" not in classes:
         return "‏many: بلا بقيّة النتائج — وهي وحدَها تتغيّر فوق ألف نتيجة"
-    if sum(c != "line" for c in classes) < 2:
+    layers = [c for c in classes if c != "line"]
+    if len(layers) < 2 and not (len(layers) == 1 and layers[0] in _ALONE):
         return "طبقةٌ واحدة (والسطرُ الحاليّ أرضٌ لا طبقة) — تُقاس في ‏FLOORS"
     ranks = [0.5 if c == "other" and many else _RANK[c] for c in classes]
     if ranks != sorted(ranks) or len(set(ranks)) != len(ranks):
         return (f"ليست بترتيب الرسم: مراتبُها {ranks}، والمطلوبُ تصاعدٌ بلا تكرار — السطرُ والتحديدان 0 (قاعدةٌ واحدة)، "
-                "تكرارُ التحديد 1، تظليلُ الكلمة 2، بقيّةُ النتائج 3 (و0.5 في ‏many:)")
+                "نطاقُ البحث 0.1، شريطُ السطر 0.2، تكرارُ التحديد 1، تظليلُ الكلمة 2، بقيّةُ النتائج 3 (و0.5 في ‏many:)")
     if ranks[0] == 0 and "occ" in classes:
         return "تكرارُ التحديد لا يُرسَم على التحديد ولا على السطر الحاليّ"
     return None
@@ -248,18 +282,17 @@ def _every_drawable():
     """كلُّ تراكبٍ يرسمه المحرّر ‏{(أصناف, many)}: يولَّد من القاعدة نفسِها ليُطلب كلٌّ منه في البيانات. و`many:` لا يُعَدّ إلّا
     حين تكون بقيّةُ النتائج تحت شيء — وإلّا فهو نظيرُه بلا ‏many:."""
     out = set()
-    for base in (None, "line", "sel", "ina"):
-        for top in itertools.product((False, True), repeat=3):
-            for many in (False, True):
-                cls = [c for c, on in zip(("occ", "word", "other"), top) if on]
-                if many:
-                    if "other" not in cls or cls == ["other"]:
-                        continue
-                    cls = ["other"] + [c for c in cls if c != "other"]
-                cls = ([base] if base else []) + cls
-                st = {"id": (MANY if many else "") + "+".join(cls), "layers": [_KEYS[c] for c in cls]}
-                if _drawable(st) is None:
-                    out.add((tuple(cls), many))
+    for base, mid, top, many in itertools.product((None, "line", "sel", "ina"), itertools.product((False, True), repeat=2),
+                                                  itertools.product((False, True), repeat=3), (False, True)):
+        cls = [c for c, on in zip(("occ", "word", "other"), top) if on]
+        if many:
+            if "other" not in cls or cls == ["other"]:
+                continue
+            cls = ["other"] + [c for c in cls if c != "other"]
+        cls = ([base] if base else []) + [c for c, on in zip(_ALONE, mid) if on] + cls
+        st = {"id": (MANY if many else "") + "+".join(cls), "layers": [_KEYS[c] for c in cls]}
+        if _drawable(st) is None:
+            out.add((tuple(cls), many))
     return out
 
 
@@ -342,7 +375,8 @@ def _weakest(code, ground):
 
 @check("سمتا محراب: طبقاتُ التحديد والبحث تُرى والكودُ فوقها يُقرأ [THM-01]",
        subject="extensions/mihrab-themes/gen_themes.py",
-       reads=["extensions/mihrab-themes/themes", "extensions/mihrab-themes/package.json", STACKS_FILE])
+       reads=["extensions/mihrab-themes/themes", "extensions/mihrab-themes/package.json", STACKS_FILE,
+              *("tests/apply/snapshot/" + rel for rel in _UPSTREAM_DEFAULTS.values())])
 def _editor_layers():
     ext = os.path.join(ROOT, *EXT.split("/"))
     pkg = json.load(open(os.path.join(ext, "package.json"), encoding="utf-8"))
@@ -354,6 +388,8 @@ def _editor_layers():
         "حدِّث THEMES وFLOORS في tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py")
     data = json.load(open(os.path.join(ROOT, *STACKS_FILE.split("/")), encoding="utf-8"))
     stacks = data["stacks"]
+    errs = _upstream_default_errors(data.get("upstream") or {})
+    assert not errs, f"{STACKS_FILE}: " + " · ".join(errs)
     for st in stacks:
         miss = [f for f in ("id", "what", "layers", "floor", "measured") if f not in st]
         assert not miss, f"{STACKS_FILE}: تراكبٌ ينقصه {', '.join(miss)}: {st.get('id', st)}"
@@ -375,8 +411,8 @@ def _editor_layers():
     have = {(tuple(_classes(st)), st["id"].startswith(MANY)) for st in stacks}
     want = _every_drawable()
     show = lambda sig: (MANY if sig[1] else "") + "+".join(sig[0])  # noqa: E731
-    assert have <= want, (f"{STACKS_FILE}: تراكبُ ‏many: لا يختلف عن نظيره بلا many: (بقيّةُ النتائج في أعلاه): "
-                          f"{', '.join(sorted(map(show, have - want)))}")
+    assert have <= want, (f"{STACKS_FILE}: تراكبٌ لا يولّده المولّد ‏_every_drawable: {', '.join(sorted(map(show, have - want)))} "
+                          "— صنفٌ في ‏_CLASS لا يولّده ‏_every_drawable (أضِفه إلى قوائم أصنافه هناك)، أو ‏many: لا يختلف عن نظيره بلا many: (بقيّةُ النتائج في أعلاه)")
     assert want <= have, (f"{STACKS_FILE}: تراكبٌ يرسمه المحرّرُ وليس في البيانات: {', '.join(sorted(map(show, want - have)))} "
                           "— أضِفه بحدّه")
     for name, rel in THEMES.items():
@@ -410,7 +446,7 @@ def _editor_layers():
             for combo in itertools.product(*st["layers"]):
                 ground = ed
                 for k in combo:
-                    ground = lh if k == LINE else _over(c[k], ground)
+                    ground = lh if k == LINE else _over(c[k] if k in c else data["upstream"][k][name], ground)
                 w, by = _weakest(code, ground)
                 if worst is None or w < worst[0]:
                     worst = (w, by, combo)

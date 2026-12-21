@@ -480,6 +480,16 @@
     "why": "[THM-01c] L0 لا يحكم على حقل unparsed في جرد اللقطة."
   },
   {
+    "id": "thm01c-band-upstream-unreadable",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/apply/snapshot/src/vs/editor/common/core/editorColorRegistry.ts",
+    "old": "registerColor('editor.rangeHighlightBackground', { dark: '#ffffff0b',",
+    "new": "registerColor('editor.rangeHighlightBackground', { dark: \"#ffffff0b\",",
+    "expect": "لا يُقرأ افتراضُ",
+    "why": "[THM-01c] صيغةُ تسجيل الافتراض في المنبع تغيّرت فلا يُقرأ: يحمرّ ولا يقيس بلونٍ قديم (مراجعةُ الاختبارات)."
+  },
+  {
     "id": "thm01c-range-belt-dropped",
     "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
@@ -678,6 +688,36 @@
     "new": "False",
     "expect": "range_sites يخطئ",
     "why": "[THM-01c] zIndex لا يُسجَّل: ترتيبُ الشريطين باسم الصنف ينقلب ولا يحمرّ قبل المجسّ الحيّ (مراجعةُ الكود)."
+  },
+  {
+    "id": "thm01c-band-stack-dropped",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/static/editor_layer_stacks.json",
+    "old": "    {\n      \"id\": \"scope+range\",\n      \"what\": \"من الأسفل: نطاقُ البحث في التحديد، ثمّ شريطُ السطر\",\n      \"layers\": [[\"editor.findRangeHighlightBackground\"], [\"editor.rangeHighlightBackground\"]],\n      \"floor\": {\"dark\": 3.44, \"light\": 4.07},\n      \"measured\": {\"dark\": 3.54, \"light\": 4.17}\n    },\n",
+    "new": "",
+    "expect": "تراكبٌ يرسمه المحرّرُ وليس في البيانات",
+    "why": "[THM-01c] تراكبٌ فيه الشريطان يُنسى من البيانات: المولّدُ يطلبه، فلا يُقاس ما يُرسَم دون أن يُلاحَظ."
+  },
+  {
+    "id": "thm01c-band-upstream-keys",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/static/editor_layer_stacks.json",
+    "old": "    \"editor.findRangeHighlightBackground\": {\"dark\": \"#3A3D4166\", \"light\": \"#B4B4B44D\"}\n  },",
+    "new": "    \"editor.findRangeHighlightBackground\": {\"dark\": \"#3A3D4166\", \"light\": \"#B4B4B44D\"},\n    \"editor.lineHighlightBackground\": {\"dark\": \"#00000000\", \"light\": \"#00000000\"}\n  },",
+    "expect": "مفاتيحُ upstream في",
+    "why": "[THM-01c] مفتاحٌ زائدٌ في upstream (لونُ منبعٍ لطبقةٍ ليست شريطًا) لا يُرى (مراجعةُ الاختبارات)."
+  },
+  {
+    "id": "thm01c-band-upstream-stale",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/static/editor_layer_stacks.json",
+    "old": "\"editor.rangeHighlightBackground\": {\"dark\": \"#FFFFFF0B\"",
+    "new": "\"editor.rangeHighlightBackground\": {\"dark\": \"#FFFFFF0C\"",
+    "expect": "والمنبعُ",
+    "why": "[THM-01c] لونُ المنبع في البيانات غيرُ ما يسجّله المنبع: يُقاس الكودُ فوق ما لا يُرسَم."
   },
   {
     "id": "thm01d-data-base-twice",
@@ -888,5 +928,65 @@
     "new": "\"id\": \"inactive+other\",\n      \"what\": \"البحثُ والتركيزُ في صندوقه، وفي المحرّر تحديدٌ فيه نتائج: بقيّةُ نتائج البحث غيرُ الحاليّة فوق التحديد غيرِ النشط\",\n      \"layers\": [[\"editor.inactiveSelectionBackground\"], [\"editor.findMatchHighlightBackgroud\"]]",
     "expect": "مفتاحٌ ليس طبقةً معروفة: editor.findMatchHighlightBackgroud",
     "why": "[THM-01d] مفتاحٌ بخطأٍ إملائيّ كان سيُقاس على لا شيء."
+  },
+  {
+    "id": "thm01c-band-alone-any",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "old": "    if len(layers) < 2 and not (len(layers) == 1 and layers[0] in _ALONE):",
+    "new": "    if len(layers) < 2 and not len(layers) == 1:",
+    "expect": "تراكبٌ يرسمه المحرّرُ وليس في البيانات",
+    "why": "[THM-01c] كلُّ طبقةٍ وحدَها تُقبل تراكبًا: المولّدُ يطلب تكرارَ ما في FLOORS في البيانات."
+  },
+  {
+    "id": "thm01c-band-alone-refused",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "old": "    if len(layers) < 2 and not (len(layers) == 1 and layers[0] in _ALONE):",
+    "new": "    if len(layers) < 2:",
+    "expect": "طبقةٌ واحدة",
+    "why": "[THM-01c] الشريطُ وحدَه لا يُقاس: ليس في FLOORS، فكان الكودُ فوقه بلا حدّ."
+  },
+  {
+    "id": "thm01c-band-generator-blind",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "old": "[c for c, on in zip(_ALONE, mid) if on]",
+    "new": "[]",
+    "expect": "تراكبٌ لا يولّده المولّد",
+    "why": "[THM-01c] المولّدُ لا يعرف الشريطين: تراكباتُهما في البيانات لا يطلبها شيء، ونسيانُ أحدها يمرّ."
+  },
+  {
+    "id": "thm01c-band-rank-above",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "old": "\"scope\": 0.1, \"range\": 0.2,",
+    "new": "\"scope\": 0.1, \"range\": 1.5,",
+    "expect": "ليست بترتيب الرسم",
+    "why": "[THM-01c] شريطُ السطر فوق الزخارف العاديّة: ينسى أنّ ما هو كاملُ السطر يُرسَم أوّلًا."
+  },
+  {
+    "id": "thm01c-band-rank-swapped",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "old": "\"scope\": 0.1, \"range\": 0.2,",
+    "new": "\"scope\": 0.2, \"range\": 0.1,",
+    "expect": "ليست بترتيب الرسم",
+    "why": "[THM-01c] الشريطان بترتيبٍ غيرِ ترتيب اسم الصنف: يُقاس تراكبٌ لا يُرسَم."
+  },
+  {
+    "id": "thm01c-band-upstream-ignored",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "old": "                    ground = lh if k == LINE else _over(c[k] if k in c else data[\"upstream\"][k][name], ground)",
+    "new": "                    ground = lh if k == LINE else (ground if k not in c else _over(c[k], ground))",
+    "expect": "المقيسُ الآن",
+    "why": "[THM-01c] الشريطُ الغائبُ من السمة لا يُرسَم في القياس: كان المقيسُ بلا الشريط وهو يُرسَم بلون المنبع."
   }
 ]

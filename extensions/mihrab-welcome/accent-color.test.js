@@ -462,6 +462,8 @@ test("[AC-06] ألوانُ الكود وأرقامُ الأسطر والسطرُ
     // ‏[THM-01b] وطبقاتُ التحديد والبحث كما في السمة، وتحديدُ الطرفيّة تحديدُ المحرّر حرفًا (فيُكتب معه).
     assert.deepStrictEqual(t.layers, A.LAYER_KEYS.map((k) => j.colors[k]), `${name}: طبقاتُ التحديد والبحث`);
     assert.strictEqual(j.colors[A.TERMINAL_SELECTION], j.colors["editor.selectionBackground"], `${name}: تحديدُ الطرفيّة`);
+    // ‏[THM-01c] وشريطا السطر لونُ السمة إن كتبتهما، وإلّا لونُ المنبع من ملفّ البيانات (يطابقه حارسُ L0 بالمنبع).
+    assert.deepStrictEqual(t.bands, BANDS(name), `${name}: شريطا السطر`);
   }
 });
 
@@ -600,14 +602,21 @@ const overlay = (v, g) => A.mix(v.slice(0, 7), g, parseInt(v.slice(7), 16) / 255
 const OTH = "editor.findMatchHighlightBackground";
 // ‏[THM-01d] التراكباتُ من ملفّ البيانات الذي يقرؤه حارسُ السمتين — لا نسخةٌ من الوحدة: كلُّ موضعٍ قائمةُ بدائل، و"line"
 // السطرُ الحاليّ (مُصمَت). وكلُّ طبقةٍ وحدَها فوق المحرّر، وفوق السطر ما يُرسَم عليه (تظليلُ الكلمة وبقيّةُ النتائج).
-const STACKS = JSON.parse(fs.readFileSync(path.join(ROOT, "tests", "static", "editor_layer_stacks.json"), "utf8")).stacks;
+const STACKS_DATA = JSON.parse(fs.readFileSync(path.join(ROOT, "tests", "static", "editor_layer_stacks.json"), "utf8"));
+const STACKS = STACKS_DATA.stacks;
+// ‏[THM-01c] شريطا السطر بترتيب ‏A.BAND_KEYS: من السمة إن كتبتهما، وإلّا لونُ المنبع في ملفّ البيانات — قيمٌ لا تكتبها الأداة.
+function BANDS(name) {
+  const c = themeColors(`mihrab-${name}-color-theme.json`);
+  return A.BAND_KEYS.map((k) => (k in c ? c[k] : STACKS_DATA.upstream[k][name]).toUpperCase());
+}
 // وهامشُ كلّ تراكبٍ لكلّ سمةٍ من الملفّ نفسِه (‏measured − floor: ‎0.1‎، و‎0.05‎ لأضيقها)؛ وللطبقة وحدَها وفوق السطر الحاليّ ‎0.1‎.
 const PAINTS = (name) => [...A.LAYER_KEYS.map((k) => [k]),
   ...A.LAYER_KEYS.filter((k) => k.startsWith("editor.wordHighlight") || k === OTH).map((k) => ["line", k])]
   .map((keys) => ({ keys, margin: 0.1 }))
   .concat(STACKS.flatMap((s) => s.layers.reduce((acc, alts) => acc.flatMap((x) => alts.map((k) => [...x, k])), [[]])
     .map((keys) => ({ keys, margin: +(s.measured[name] - s.floor[name]).toFixed(2) }))));
-const ground = (L, s, ed, line) => s.reduce((g, k) => (k === "line" ? line : overlay(L[k], g)), ed);
+// ‏`L` طبقاتُ الأداة، و‏`B` الشريطان من ‏BANDS (أرضٌ ثابتة يأخذها الاختبارُ من السمة والبيانات لا من الأداة).
+const ground = (L, s, ed, line, B) => s.reduce((g, k) => (k === "line" ? line : overlay(k in B ? B[k] : L[k], g)), ed);
 const weakestOn = (g, t) => Math.min(...t.code.map((c) => A.contrast(c, g)));
 
 test("[THM-01d] تراكباتُ الوحدة هي تراكباتُ ملفّ البيانات: المعرِّفاتُ بترتيبها، وكلُّ موضعٍ ببدائله", () => {
@@ -625,15 +634,18 @@ test("[THM-01d] تراكباتُ الوحدة هي تراكباتُ ملفّ ا�
 // ‏[THM-01b] قيمٌ ثابتة: ‏recoverOwned يعرف طبقاتِنا بقيمتها حرفًا وبالمجموعة كاملة (والدمجُ كذلك مع حالةٍ لا تعرفها)، فتغييرُ الناتج (ترتيبُ الرفع مثلًا) يجعل طبقاتِ نسخةٍ سابقةٍ
 // تُحسَب للمستخدم إن ضاعت الحالةُ المحفوظة — فليكن قرارًا مكتوبًا هنا لا انزلاقًا (مراجعةُ الاختبارات). بايتاتُ الشفافيّة
 // بترتيب ‏LAYER_KEYS: محرّرٌ بلا تخفيف (‏#101A2C)، ومحرّرٌ يُخفَّف ثمّ يُرفع (‏#000044 — يكشف ترتيبَ الرفع)، ومحرّرٌ
-// يُخفَّف ولا يُرفع منه شيء (‏#000073)، ومحرّرٌ يكشف كسرَ التعادل بين طبقتين متساويتين ظهورًا (‏#080866)، ومحرّرٌ آخرُ
+// يُخفَّف ولا يُرفع منه شيء (‏#080055)، ومحرّرٌ يكشف كسرَ التعادل بين طبقتين متساويتين ظهورًا (‏#080866)، ومحرّرٌ آخرُ
 // طبقةٍ فيه تُرفع (‏#1B143D) — كلاهما لا يقع في عيّنة الاختبار التالي فلا يلحظه (مراجعةُ الاختبارات)؛ وفاتحتان. وحين يتغيّر
 // الناتجُ عن قصدٍ تقول رسالةُ الفشل البايتاتِ الجديدة.
+// ‏[THM-01c] تغيّر عن قصد: شريطا السطر دخلا القياسَ أرضًا ثابتة، فتغيّرت ثلاثةُ محرّراتٍ داكنة (‏#000044 و‏#080866 وما كان
+// ‏#000073، وصار تُرفع فيه طبقتان فلم يعد يُخفَّف بلا رفع — فحلّ محلَّه ‏#080055). ويتغيّر مرّةً أخرى حين يصير الشريطُ طبقةً
+// تُخفَّف (‏THM-01c-3)، ولا إصدارَ بينهما.
 test("[THM-01b] طبقاتُ محرّراتٍ معروفةٍ ثابتةٌ حرفًا", () => {
   const GOLD = [
     ["dark", "#101A2C", "27 27 27 27 5B 38 27"],
-    ["dark", "#000044", "35 34 34 34 64 46 30"],
-    ["dark", "#000073", "32 32 32 32 63 44 2F"],
-    ["dark", "#080866", "2F 30 30 30 61 40 2C"],
+    ["dark", "#000044", "34 31 31 31 64 45 30"],
+    ["dark", "#080055", "32 32 32 32 63 42 2E"],
+    ["dark", "#080866", "2E 2F 2F 2F 61 40 2C"],
     ["dark", "#1B143D", "29 29 29 29 5E 3B 28"],
     ["light", "#FBF6EA", "1F 1F 1F 1F 3F 25 55"],
     ["light", "#FFFF00", "1F 1F 1F 1F 3E 25 55"],
@@ -650,8 +662,8 @@ test("[THM-01b] الطبقاتُ فوق كلّ محرّر: تظهر كما في 
     const themeFind = themeColors(`mihrab-${name}-color-theme.json`);
     const L0 = Object.fromEntries(A.LAYER_KEYS.map((k, i) => [k, t.layers[i]]));
     assert.deepStrictEqual(A.layersFor(t.editor, t), L0, `${name}: محرّرُ السمة ليس بطبقاتها`);
-    const paints = PAINTS(name);
-    const floors = paints.map((p) => weakestOn(ground(L0, p.keys, t.editor, t.lineHighlight), t) - p.margin);
+    const paints = PAINTS(name), B = Object.fromEntries(A.BAND_KEYS.map((k, i) => [k, BANDS(name)[i]]));
+    const floors = paints.map((p) => weakestOn(ground(L0, p.keys, t.editor, t.lineHighlight, B), t) - p.margin);
     const eds = [...new Set(EDITOR_SAMPLES.map((h) => A.fitEditor(h, t)))];
     assert.ok(eds.length > 150, `${name}: محرّراتٌ قليلة (${eds.length})`);
     let lowered = 0;
@@ -659,8 +671,8 @@ test("[THM-01b] الطبقاتُ فوق كلّ محرّر: تظهر كما في 
       const L = A.layersFor(ed, t), line = A.lineHighlightOf(ed, t);
       assert.deepStrictEqual(Object.keys(L), A.LAYER_KEYS, `${name} ${ed}: المفاتيح`);
       paints.forEach((p, i) => {
-        const code = weakestOn(ground(L, p.keys, ed, line), t);
-        assert.ok(code >= floors[i], `${name} ${ed} ${p.keys.join(" ← ")}: الكودُ ${code.toFixed(3)} < ${floors[i].toFixed(3)}`);
+        const code = weakestOn(ground(L, p.keys, ed, line, B), t);
+        assert.ok(code >= floors[i], `${name} ${ed} ${p.keys.join(" ← ")}: تحتَ حدِّ تراكبه، الكودُ ${code.toFixed(3)} < ${floors[i].toFixed(3)}`);
       });
       for (const k of A.LAYER_KEYS) {
         const v = L[k], v0 = L0[k];
@@ -676,7 +688,7 @@ test("[THM-01b] الطبقاتُ فوق كلّ محرّر: تظهر كما في 
           // خُفّفت لأجل الكود: بايتٌ أكثرُ يُنزل تراكبًا هي فيه تحت حدّه — فلا تُخفَّف بلا سبب.
           lowered++;
           const more = { ...L, [k]: byte(a + 1) };
-          assert.ok(paints.some((p, i) => p.keys.includes(k) && weakestOn(ground(more, p.keys, ed, line), t) < floors[i]),
+          assert.ok(paints.some((p, i) => p.keys.includes(k) && weakestOn(ground(more, p.keys, ed, line, B), t) < floors[i]),
             `${name} ${ed} ${k}=${v}: خُفّفت ولا حاجة`);
           // وتبقى ظاهرةً: ما فوق ‎1:1‎ من ظهورها لا ينزل عن ‎0.65‎ ممّا هو في السمة. حارسُ تراجعٍ مقيسٌ لا مواصفة: أسوأُ هذه
           // الشبكة ‎0.73‎ وأسوأُ شبكةٍ كثيفةٍ (‎4118‎ محرّرًا) ‎0.70‎، والتخفيفُ على طبقةٍ واحدة (‏thm01b-greedy-first، مُصابٌ) ‎0.52‎ على الكثيفة (‎0.55‎ على هذه). والحدُّ

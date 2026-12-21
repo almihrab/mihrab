@@ -1,5 +1,9 @@
 {
-  "_comment": "[THM-01d] طبقاتُ التحديد والبحث حين تجتمع على النصّ نفسه، بترتيب رسمها من الأسفل إلى الأعلى فوق المحرّر. هي بياناتٌ لا صيغة: يقرؤها حارسُ L0 (‏lint_checks/extensions/mihrab_themes/gen_themes.py) فيقيس أضعفَ لون كودٍ فوق كلّ تراكب، ويقرؤها اختبارُ أداة لون المحرّر (‏extensions/mihrab-welcome/accent-color.test.js) فيقيس طبقاتِها على التراكبات نفسِها بهامش كلِّ تراكب، ويطابق بها تراكباتِ وحدتها، دون أن ينسخ قاعدةَ الشيفرة. والترتيبُ من المنبع، وكلُّ حقيقةٍ منه عقدٌ في L1 (‏patches/manifest.py): المحرّرُ يرسم السطرَ الحاليّ ثمّ التحديدَ ثمّ الزخارف (‏view.ts)؛ والزخارفُ بـ‏zIndex ثمّ باسم الصنف (‏decorations.ts): تكرارُ التحديد ‏selectionHighlight ثمّ تظليلُ الكلمة ‏wordHighlight/Strong/Text (بلا ‏zIndex، أي 0) ثمّ بقيّةُ نتائج البحث ‏findMatch ‏(zIndex 10) ثمّ النتيجةُ الحاليّة (13، مُصمَتةٌ فلا يُقاس ما تحتها). وفوق ألف نتيجةٍ تفقد البقيّةُ ‏zIndex فتنزل تحت التكرار وتظليل الكلمة (‏many:). والسطرُ الحاليّ يغيب مع أيّ تحديدٍ غيرِ فارغ (‏currentLineHighlight.ts)، وتكرارُ التحديد لا يُرسَم إلّا مع تحديدٍ ولا يقع عليه (‏multicursor.ts)، وتظليلُ الكلمة يُرسَم فوق تحديدٍ داخل كلمةٍ واحدة (‏wordHighlighter.ts). والحارسُ يولّد كلَّ تراكبٍ يرسمه المحرّرُ ويطلبه هنا. و‏`layers` قائمةُ مواضع، كلُّ موضعٍ قائمةُ بدائل (أنواعُ تظليل الكلمة الثلاثة لا تجتمع في موضعٍ واحد)، و‏`line` خلفيّةُ السطر الحاليّ بدلَ المحرّر. و‏`measured` أضعفُ كودٍ مقيسٍ لكلّ سمة (يطابق القياسَ إلى 0.01)، و‏`floor` حدُّه: المقيسُ ناقصَ 0.10، والاستثناءان والدَّينُ المسمّى ناقصَ 0.05 (أضيقُ الحدود، فلا تسوء قبل رفعها). والحارسُ يفرض أن يكون الهامشُ بين 0.05 و0.10. والحدودُ تحرس الحالَ القائمة ولا تقول ما يحتاجه المستخدم: رفعُها طلبُ ألوانٍ لاحق (انظر ‏selection+other). وتكرارُ التحديد يخفت إلى نصف شفافيّته في محرّرٍ غيرِ مركَّز (‏highlightDecorations.ts)، فيُقاس مركَّزًا: الأعتمُ والأصعبُ قراءةً. وليس هنا بعدُ شريطُ السطر ‏rangeHighlight (يرسمه البحثُ على سطر النتيجة الحاليّة تحت الزخارف كلّها) ولا نطاقُ البحث داخل تحديد ‏findRangeHighlight: لونُهما ليس في سمتَينا فيُرسَم بافتراض المنبع، ويُضافان مع لونهما في ‏THM-01c، وهما أوّلُ ما يُضاف.",
+  "_comment": "[THM-01d] طبقاتُ التحديد والبحث حين تجتمع على النصّ نفسه، بترتيب رسمها من الأسفل إلى الأعلى فوق المحرّر. هي بياناتٌ لا صيغة: يقرؤها حارسُ L0 (‏lint_checks/extensions/mihrab_themes/gen_themes.py) فيقيس أضعفَ لون كودٍ فوق كلّ تراكب، ويقرؤها اختبارُ أداة لون المحرّر (‏extensions/mihrab-welcome/accent-color.test.js) فيقيس طبقاتِها على التراكبات نفسِها بهامش كلِّ تراكب، ويطابق بها تراكباتِ وحدتها، دون أن ينسخ قاعدةَ الشيفرة. والترتيبُ من المنبع، وكلُّ حقيقةٍ منه عقدٌ في L1 (‏patches/manifest.py): المحرّرُ يرسم السطرَ الحاليّ ثمّ التحديدَ ثمّ الزخارف (‏view.ts)؛ والزخارفُ بـ‏zIndex ثمّ باسم الصنف (‏decorations.ts): تكرارُ التحديد ‏selectionHighlight ثمّ تظليلُ الكلمة ‏wordHighlight/Strong/Text (بلا ‏zIndex، أي 0) ثمّ بقيّةُ نتائج البحث ‏findMatch ‏(zIndex 10) ثمّ النتيجةُ الحاليّة (13، مُصمَتةٌ فلا يُقاس ما تحتها). وفوق ألف نتيجةٍ تفقد البقيّةُ ‏zIndex فتنزل تحت التكرار وتظليل الكلمة (‏many:). والسطرُ الحاليّ يغيب مع أيّ تحديدٍ غيرِ فارغ (‏currentLineHighlight.ts)، وتكرارُ التحديد لا يُرسَم إلّا مع تحديدٍ ولا يقع عليه (‏multicursor.ts)، وتظليلُ الكلمة يُرسَم فوق تحديدٍ داخل كلمةٍ واحدة (‏wordHighlighter.ts). والحارسُ يولّد كلَّ تراكبٍ يرسمه المحرّرُ ويطلبه هنا. و‏`layers` قائمةُ مواضع، كلُّ موضعٍ قائمةُ بدائل (أنواعُ تظليل الكلمة الثلاثة لا تجتمع في موضعٍ واحد)، و‏`line` خلفيّةُ السطر الحاليّ بدلَ المحرّر. و‏`measured` أضعفُ كودٍ مقيسٍ لكلّ سمة (يطابق القياسَ إلى 0.01)، و‏`floor` حدُّه: المقيسُ ناقصَ 0.10، والاستثناءان والدَّينُ المسمّى ناقصَ 0.05 (أضيقُ الحدود، فلا تسوء قبل رفعها). والحارسُ يفرض أن يكون الهامشُ بين 0.05 و0.10. والحدودُ تحرس الحالَ القائمة ولا تقول ما يحتاجه المستخدم: رفعُها طلبُ ألوانٍ لاحق (انظر ‏selection+other). وتكرارُ التحديد يخفت إلى نصف شفافيّته في محرّرٍ غيرِ مركَّز (‏highlightDecorations.ts)، فيُقاس مركَّزًا: الأعتمُ والأصعبُ قراءةً. [THM-01c] وشريطا السطر كاملا السطر، يُرسَمان تحت الزخارف العاديّة كلّها (‏decorations.ts) وبينهما باسم الصنف: نطاقُ البحث في التحديد ‏findScope (‏editor.findRangeHighlightBackground، ‏`scope`) ثمّ شريطُ السطر ‏rangeHighlight (‏editor.rangeHighlightBackground، ‏`range`: يضعه البحثُ على سطر النتيجة الحاليّة في كلّ تنقّل، و«اذهب إلى سطر» والمخطّطُ ونتائجُ البحث في الملفّات على السطر المعايَن). وأنّ كلَّ زخرفةٍ بصنفيهما كاملةُ السطر جردٌ في لقطة L1 (‏range_classes.json). وكلٌّ منهما يُطلب وحدَه هنا (ليس في ‏FLOORS)، فوق المحرّر وفوق السطر الحاليّ. ولونُهما ليس في سمتَينا بعد، فيُقاسان بلون المنبع ‏`upstream` (يطابقه الحارسُ بملفّات المنبع في اللقطة)، وما تكتبه السمةُ منهما يغلبه. و‏`what` تراكباتهما يقول الطبقاتِ من الأسفل لا موقفَ المستخدم: يجتمعان مع كلّ ما يُرسَم (البحثُ في التحديد يبقى ما بقيت أداةُ البحث، والمؤشّرُ يتحرّك داخله). وحدودُ تراكباتهما الجديدة بالهامش 0.10 (لا 0.05 كالدَّين المسمّى أعلاه) دَينُ THM-01c-2 (ألوانُ الشريطين): أضعفُها في الداكنة (‏selection+range+word+other ‏1.70، و‏selection+scope+range+word+other ‏1.71، و‏many:selection+range+other+word ‏1.72) دون أضيق المشدودة (1.85)، وتُشدّ إلى 0.05 أو تُرفع حين تُكتب ألوانُهما في السمتين — قبل الإصدار، فحجزُه قائمٌ حتّى تُدمج THM-01c كلُّها.",
+  "upstream": {
+    "editor.rangeHighlightBackground": {"dark": "#FFFFFF0B", "light": "#FDFF0033"},
+    "editor.findRangeHighlightBackground": {"dark": "#3A3D4166", "light": "#B4B4B44D"}
+  },
   "stacks": [
     {
       "id": "selection+word",
@@ -119,6 +123,552 @@
       "layers": [["editor.inactiveSelectionBackground"], ["editor.findMatchHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"]],
       "floor": {"dark": 2.12, "light": 2.70},
       "measured": {"dark": 2.22, "light": 2.80}
+    },
+    {
+      "id": "range",
+      "what": "من الأسفل: شريطُ السطر",
+      "layers": [["editor.rangeHighlightBackground"]],
+      "floor": {"dark": 4.11, "light": 4.66},
+      "measured": {"dark": 4.21, "light": 4.76}
+    },
+    {
+      "id": "range+occurrence",
+      "what": "من الأسفل: شريطُ السطر، ثمّ تكرارُ التحديد",
+      "layers": [["editor.rangeHighlightBackground"], ["editor.selectionHighlightBackground"]],
+      "floor": {"dark": 3.38, "light": 3.98},
+      "measured": {"dark": 3.48, "light": 4.08}
+    },
+    {
+      "id": "range+other",
+      "what": "من الأسفل: شريطُ السطر، ثمّ بقيّةُ نتائج البحث",
+      "layers": [["editor.rangeHighlightBackground"], ["editor.findMatchHighlightBackground"]],
+      "floor": {"dark": 2.94, "light": 3.55},
+      "measured": {"dark": 3.04, "light": 3.65}
+    },
+    {
+      "id": "range+word",
+      "what": "من الأسفل: شريطُ السطر، ثمّ تظليلُ الكلمة",
+      "layers": [["editor.rangeHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"]],
+      "floor": {"dark": 3.38, "light": 3.98},
+      "measured": {"dark": 3.48, "light": 4.08}
+    },
+    {
+      "id": "line+range",
+      "what": "من الأسفل: السطرُ الحاليّ، ثمّ شريطُ السطر",
+      "layers": [["line"], ["editor.rangeHighlightBackground"]],
+      "floor": {"dark": 3.65, "light": 4.28},
+      "measured": {"dark": 3.75, "light": 4.38}
+    },
+    {
+      "id": "selection+range",
+      "what": "من الأسفل: التحديد، ثمّ شريطُ السطر",
+      "layers": [["editor.selectionBackground"], ["editor.rangeHighlightBackground"]],
+      "floor": {"dark": 2.40, "light": 3.56},
+      "measured": {"dark": 2.50, "light": 3.66}
+    },
+    {
+      "id": "inactive+range",
+      "what": "من الأسفل: التحديدُ غيرُ النشط، ثمّ شريطُ السطر",
+      "layers": [["editor.inactiveSelectionBackground"], ["editor.rangeHighlightBackground"]],
+      "floor": {"dark": 2.97, "light": 3.97},
+      "measured": {"dark": 3.07, "light": 4.07}
+    },
+    {
+      "id": "range+occurrence+other",
+      "what": "من الأسفل: شريطُ السطر، ثمّ تكرارُ التحديد، ثمّ بقيّةُ نتائج البحث",
+      "layers": [["editor.rangeHighlightBackground"], ["editor.selectionHighlightBackground"], ["editor.findMatchHighlightBackground"]],
+      "floor": {"dark": 2.44, "light": 3.17},
+      "measured": {"dark": 2.54, "light": 3.27}
+    },
+    {
+      "id": "range+occurrence+word",
+      "what": "من الأسفل: شريطُ السطر، ثمّ تكرارُ التحديد، ثمّ تظليلُ الكلمة",
+      "layers": [["editor.rangeHighlightBackground"], ["editor.selectionHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"]],
+      "floor": {"dark": 2.78, "light": 3.42},
+      "measured": {"dark": 2.88, "light": 3.52}
+    },
+    {
+      "id": "range+word+other",
+      "what": "من الأسفل: شريطُ السطر، ثمّ تظليلُ الكلمة، ثمّ بقيّةُ نتائج البحث",
+      "layers": [["editor.rangeHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"], ["editor.findMatchHighlightBackground"]],
+      "floor": {"dark": 2.44, "light": 3.17},
+      "measured": {"dark": 2.54, "light": 3.27}
+    },
+    {
+      "id": "line+range+other",
+      "what": "من الأسفل: السطرُ الحاليّ، ثمّ شريطُ السطر، ثمّ بقيّةُ نتائج البحث",
+      "layers": [["line"], ["editor.rangeHighlightBackground"], ["editor.findMatchHighlightBackground"]],
+      "floor": {"dark": 2.63, "light": 3.34},
+      "measured": {"dark": 2.73, "light": 3.44}
+    },
+    {
+      "id": "line+range+word",
+      "what": "من الأسفل: السطرُ الحاليّ، ثمّ شريطُ السطر، ثمّ تظليلُ الكلمة",
+      "layers": [["line"], ["editor.rangeHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"]],
+      "floor": {"dark": 3.00, "light": 3.68},
+      "measured": {"dark": 3.10, "light": 3.78}
+    },
+    {
+      "id": "selection+range+other",
+      "what": "من الأسفل: التحديد، ثمّ شريطُ السطر، ثمّ بقيّةُ نتائج البحث",
+      "layers": [["editor.selectionBackground"], ["editor.rangeHighlightBackground"], ["editor.findMatchHighlightBackground"]],
+      "floor": {"dark": 1.80, "light": 2.92},
+      "measured": {"dark": 1.90, "light": 3.02}
+    },
+    {
+      "id": "selection+range+word",
+      "what": "من الأسفل: التحديد، ثمّ شريطُ السطر، ثمّ تظليلُ الكلمة",
+      "layers": [["editor.selectionBackground"], ["editor.rangeHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"]],
+      "floor": {"dark": 2.07, "light": 3.09},
+      "measured": {"dark": 2.17, "light": 3.19}
+    },
+    {
+      "id": "inactive+range+other",
+      "what": "من الأسفل: التحديدُ غيرُ النشط، ثمّ شريطُ السطر، ثمّ بقيّةُ نتائج البحث",
+      "layers": [["editor.inactiveSelectionBackground"], ["editor.rangeHighlightBackground"], ["editor.findMatchHighlightBackground"]],
+      "floor": {"dark": 2.17, "light": 3.17},
+      "measured": {"dark": 2.27, "light": 3.27}
+    },
+    {
+      "id": "inactive+range+word",
+      "what": "من الأسفل: التحديدُ غيرُ النشط، ثمّ شريطُ السطر، ثمّ تظليلُ الكلمة",
+      "layers": [["editor.inactiveSelectionBackground"], ["editor.rangeHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"]],
+      "floor": {"dark": 2.47, "light": 3.41},
+      "measured": {"dark": 2.57, "light": 3.51}
+    },
+    {
+      "id": "range+occurrence+word+other",
+      "what": "من الأسفل: شريطُ السطر، ثمّ تكرارُ التحديد، ثمّ تظليلُ الكلمة، ثمّ بقيّةُ نتائج البحث",
+      "layers": [["editor.rangeHighlightBackground"], ["editor.selectionHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"], ["editor.findMatchHighlightBackground"]],
+      "floor": {"dark": 2.06, "light": 2.83},
+      "measured": {"dark": 2.16, "light": 2.93}
+    },
+    {
+      "id": "line+range+word+other",
+      "what": "من الأسفل: السطرُ الحاليّ، ثمّ شريطُ السطر، ثمّ تظليلُ الكلمة، ثمّ بقيّةُ نتائج البحث",
+      "layers": [["line"], ["editor.rangeHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"], ["editor.findMatchHighlightBackground"]],
+      "floor": {"dark": 2.19, "light": 3.00},
+      "measured": {"dark": 2.29, "light": 3.10}
+    },
+    {
+      "id": "selection+range+word+other",
+      "what": "من الأسفل: التحديد، ثمّ شريطُ السطر، ثمّ تظليلُ الكلمة، ثمّ بقيّةُ نتائج البحث",
+      "layers": [["editor.selectionBackground"], ["editor.rangeHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"], ["editor.findMatchHighlightBackground"]],
+      "floor": {"dark": 1.60, "light": 2.64},
+      "measured": {"dark": 1.70, "light": 2.74}
+    },
+    {
+      "id": "inactive+range+word+other",
+      "what": "من الأسفل: التحديدُ غيرُ النشط، ثمّ شريطُ السطر، ثمّ تظليلُ الكلمة، ثمّ بقيّةُ نتائج البحث",
+      "layers": [["editor.inactiveSelectionBackground"], ["editor.rangeHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"], ["editor.findMatchHighlightBackground"]],
+      "floor": {"dark": 1.85, "light": 2.83},
+      "measured": {"dark": 1.95, "light": 2.93}
+    },
+    {
+      "id": "many:range+other+occurrence",
+      "what": "فوق ألف نتيجة، من الأسفل: شريطُ السطر، ثمّ بقيّةُ نتائج البحث، ثمّ تكرارُ التحديد",
+      "layers": [["editor.rangeHighlightBackground"], ["editor.findMatchHighlightBackground"], ["editor.selectionHighlightBackground"]],
+      "floor": {"dark": 2.47, "light": 3.06},
+      "measured": {"dark": 2.57, "light": 3.16}
+    },
+    {
+      "id": "many:range+other+word",
+      "what": "فوق ألف نتيجة، من الأسفل: شريطُ السطر، ثمّ بقيّةُ نتائج البحث، ثمّ تظليلُ الكلمة",
+      "layers": [["editor.rangeHighlightBackground"], ["editor.findMatchHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"]],
+      "floor": {"dark": 2.47, "light": 3.06},
+      "measured": {"dark": 2.57, "light": 3.16}
+    },
+    {
+      "id": "many:range+other+occurrence+word",
+      "what": "فوق ألف نتيجة، من الأسفل: شريطُ السطر، ثمّ بقيّةُ نتائج البحث، ثمّ تكرارُ التحديد، ثمّ تظليلُ الكلمة",
+      "layers": [["editor.rangeHighlightBackground"], ["editor.findMatchHighlightBackground"], ["editor.selectionHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"]],
+      "floor": {"dark": 2.12, "light": 2.70},
+      "measured": {"dark": 2.22, "light": 2.80}
+    },
+    {
+      "id": "many:line+range+other+word",
+      "what": "فوق ألف نتيجة، من الأسفل: السطرُ الحاليّ، ثمّ شريطُ السطر، ثمّ بقيّةُ نتائج البحث، ثمّ تظليلُ الكلمة",
+      "layers": [["line"], ["editor.rangeHighlightBackground"], ["editor.findMatchHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"]],
+      "floor": {"dark": 2.24, "light": 2.90},
+      "measured": {"dark": 2.34, "light": 3.00}
+    },
+    {
+      "id": "many:selection+range+other+word",
+      "what": "فوق ألف نتيجة، من الأسفل: التحديد، ثمّ شريطُ السطر، ثمّ بقيّةُ نتائج البحث، ثمّ تظليلُ الكلمة",
+      "layers": [["editor.selectionBackground"], ["editor.rangeHighlightBackground"], ["editor.findMatchHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"]],
+      "floor": {"dark": 1.62, "light": 2.57},
+      "measured": {"dark": 1.72, "light": 2.67}
+    },
+    {
+      "id": "many:inactive+range+other+word",
+      "what": "فوق ألف نتيجة، من الأسفل: التحديدُ غيرُ النشط، ثمّ شريطُ السطر، ثمّ بقيّةُ نتائج البحث، ثمّ تظليلُ الكلمة",
+      "layers": [["editor.inactiveSelectionBackground"], ["editor.rangeHighlightBackground"], ["editor.findMatchHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"]],
+      "floor": {"dark": 1.90, "light": 2.76},
+      "measured": {"dark": 2.00, "light": 2.86}
+    },
+    {
+      "id": "scope",
+      "what": "من الأسفل: نطاقُ البحث في التحديد",
+      "layers": [["editor.findRangeHighlightBackground"]],
+      "floor": {"dark": 3.92, "light": 3.93},
+      "measured": {"dark": 4.02, "light": 4.03}
+    },
+    {
+      "id": "scope+occurrence",
+      "what": "من الأسفل: نطاقُ البحث في التحديد، ثمّ تكرارُ التحديد",
+      "layers": [["editor.findRangeHighlightBackground"], ["editor.selectionHighlightBackground"]],
+      "floor": {"dark": 3.21, "light": 3.38},
+      "measured": {"dark": 3.31, "light": 3.48}
+    },
+    {
+      "id": "scope+other",
+      "what": "من الأسفل: نطاقُ البحث في التحديد، ثمّ بقيّةُ نتائج البحث",
+      "layers": [["editor.findRangeHighlightBackground"], ["editor.findMatchHighlightBackground"]],
+      "floor": {"dark": 2.81, "light": 3.13},
+      "measured": {"dark": 2.91, "light": 3.23}
+    },
+    {
+      "id": "scope+word",
+      "what": "من الأسفل: نطاقُ البحث في التحديد، ثمّ تظليلُ الكلمة",
+      "layers": [["editor.findRangeHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"]],
+      "floor": {"dark": 3.21, "light": 3.38},
+      "measured": {"dark": 3.31, "light": 3.48}
+    },
+    {
+      "id": "line+scope",
+      "what": "من الأسفل: السطرُ الحاليّ، ثمّ نطاقُ البحث في التحديد",
+      "layers": [["line"], ["editor.findRangeHighlightBackground"]],
+      "floor": {"dark": 3.62, "light": 3.63},
+      "measured": {"dark": 3.72, "light": 3.73}
+    },
+    {
+      "id": "selection+scope",
+      "what": "من الأسفل: التحديد، ثمّ نطاقُ البحث في التحديد",
+      "layers": [["editor.selectionBackground"], ["editor.findRangeHighlightBackground"]],
+      "floor": {"dark": 2.82, "light": 3.07},
+      "measured": {"dark": 2.92, "light": 3.17}
+    },
+    {
+      "id": "inactive+scope",
+      "what": "من الأسفل: التحديدُ غيرُ النشط، ثمّ نطاقُ البحث في التحديد",
+      "layers": [["editor.inactiveSelectionBackground"], ["editor.findRangeHighlightBackground"]],
+      "floor": {"dark": 3.20, "light": 3.40},
+      "measured": {"dark": 3.30, "light": 3.50}
+    },
+    {
+      "id": "scope+occurrence+other",
+      "what": "من الأسفل: نطاقُ البحث في التحديد، ثمّ تكرارُ التحديد، ثمّ بقيّةُ نتائج البحث",
+      "layers": [["editor.findRangeHighlightBackground"], ["editor.selectionHighlightBackground"], ["editor.findMatchHighlightBackground"]],
+      "floor": {"dark": 2.31, "light": 2.80},
+      "measured": {"dark": 2.41, "light": 2.90}
+    },
+    {
+      "id": "scope+occurrence+word",
+      "what": "من الأسفل: نطاقُ البحث في التحديد، ثمّ تكرارُ التحديد، ثمّ تظليلُ الكلمة",
+      "layers": [["editor.findRangeHighlightBackground"], ["editor.selectionHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"]],
+      "floor": {"dark": 2.64, "light": 2.96},
+      "measured": {"dark": 2.74, "light": 3.06}
+    },
+    {
+      "id": "scope+word+other",
+      "what": "من الأسفل: نطاقُ البحث في التحديد، ثمّ تظليلُ الكلمة، ثمّ بقيّةُ نتائج البحث",
+      "layers": [["editor.findRangeHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"], ["editor.findMatchHighlightBackground"]],
+      "floor": {"dark": 2.31, "light": 2.80},
+      "measured": {"dark": 2.41, "light": 2.90}
+    },
+    {
+      "id": "line+scope+other",
+      "what": "من الأسفل: السطرُ الحاليّ، ثمّ نطاقُ البحث في التحديد، ثمّ بقيّةُ نتائج البحث",
+      "layers": [["line"], ["editor.findRangeHighlightBackground"], ["editor.findMatchHighlightBackground"]],
+      "floor": {"dark": 2.61, "light": 2.96},
+      "measured": {"dark": 2.71, "light": 3.06}
+    },
+    {
+      "id": "line+scope+word",
+      "what": "من الأسفل: السطرُ الحاليّ، ثمّ نطاقُ البحث في التحديد، ثمّ تظليلُ الكلمة",
+      "layers": [["line"], ["editor.findRangeHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"]],
+      "floor": {"dark": 2.98, "light": 3.14},
+      "measured": {"dark": 3.08, "light": 3.24}
+    },
+    {
+      "id": "selection+scope+other",
+      "what": "من الأسفل: التحديد، ثمّ نطاقُ البحث في التحديد، ثمّ بقيّةُ نتائج البحث",
+      "layers": [["editor.selectionBackground"], ["editor.findRangeHighlightBackground"], ["editor.findMatchHighlightBackground"]],
+      "floor": {"dark": 2.08, "light": 2.62},
+      "measured": {"dark": 2.18, "light": 2.72}
+    },
+    {
+      "id": "selection+scope+word",
+      "what": "من الأسفل: التحديد، ثمّ نطاقُ البحث في التحديد، ثمّ تظليلُ الكلمة",
+      "layers": [["editor.selectionBackground"], ["editor.findRangeHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"]],
+      "floor": {"dark": 2.38, "light": 2.71},
+      "measured": {"dark": 2.48, "light": 2.81}
+    },
+    {
+      "id": "inactive+scope+other",
+      "what": "من الأسفل: التحديدُ غيرُ النشط، ثمّ نطاقُ البحث في التحديد، ثمّ بقيّةُ نتائج البحث",
+      "layers": [["editor.inactiveSelectionBackground"], ["editor.findRangeHighlightBackground"], ["editor.findMatchHighlightBackground"]],
+      "floor": {"dark": 2.31, "light": 2.81},
+      "measured": {"dark": 2.41, "light": 2.91}
+    },
+    {
+      "id": "inactive+scope+word",
+      "what": "من الأسفل: التحديدُ غيرُ النشط، ثمّ نطاقُ البحث في التحديد، ثمّ تظليلُ الكلمة",
+      "layers": [["editor.inactiveSelectionBackground"], ["editor.findRangeHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"]],
+      "floor": {"dark": 2.64, "light": 2.97},
+      "measured": {"dark": 2.74, "light": 3.07}
+    },
+    {
+      "id": "scope+occurrence+word+other",
+      "what": "من الأسفل: نطاقُ البحث في التحديد، ثمّ تكرارُ التحديد، ثمّ تظليلُ الكلمة، ثمّ بقيّةُ نتائج البحث",
+      "layers": [["editor.findRangeHighlightBackground"], ["editor.selectionHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"], ["editor.findMatchHighlightBackground"]],
+      "floor": {"dark": 1.95, "light": 2.56},
+      "measured": {"dark": 2.05, "light": 2.66}
+    },
+    {
+      "id": "line+scope+word+other",
+      "what": "من الأسفل: السطرُ الحاليّ، ثمّ نطاقُ البحث في التحديد، ثمّ تظليلُ الكلمة، ثمّ بقيّةُ نتائج البحث",
+      "layers": [["line"], ["editor.findRangeHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"], ["editor.findMatchHighlightBackground"]],
+      "floor": {"dark": 2.17, "light": 2.68},
+      "measured": {"dark": 2.27, "light": 2.78}
+    },
+    {
+      "id": "selection+scope+word+other",
+      "what": "من الأسفل: التحديد، ثمّ نطاقُ البحث في التحديد، ثمّ تظليلُ الكلمة، ثمّ بقيّةُ نتائج البحث",
+      "layers": [["editor.selectionBackground"], ["editor.findRangeHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"], ["editor.findMatchHighlightBackground"]],
+      "floor": {"dark": 1.78, "light": 2.39},
+      "measured": {"dark": 1.88, "light": 2.49}
+    },
+    {
+      "id": "inactive+scope+word+other",
+      "what": "من الأسفل: التحديدُ غيرُ النشط، ثمّ نطاقُ البحث في التحديد، ثمّ تظليلُ الكلمة، ثمّ بقيّةُ نتائج البحث",
+      "layers": [["editor.inactiveSelectionBackground"], ["editor.findRangeHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"], ["editor.findMatchHighlightBackground"]],
+      "floor": {"dark": 1.95, "light": 2.57},
+      "measured": {"dark": 2.05, "light": 2.67}
+    },
+    {
+      "id": "many:scope+other+occurrence",
+      "what": "فوق ألف نتيجة، من الأسفل: نطاقُ البحث في التحديد، ثمّ بقيّةُ نتائج البحث، ثمّ تكرارُ التحديد",
+      "layers": [["editor.findRangeHighlightBackground"], ["editor.findMatchHighlightBackground"], ["editor.selectionHighlightBackground"]],
+      "floor": {"dark": 2.37, "light": 2.73},
+      "measured": {"dark": 2.47, "light": 2.83}
+    },
+    {
+      "id": "many:scope+other+word",
+      "what": "فوق ألف نتيجة، من الأسفل: نطاقُ البحث في التحديد، ثمّ بقيّةُ نتائج البحث، ثمّ تظليلُ الكلمة",
+      "layers": [["editor.findRangeHighlightBackground"], ["editor.findMatchHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"]],
+      "floor": {"dark": 2.37, "light": 2.73},
+      "measured": {"dark": 2.47, "light": 2.83}
+    },
+    {
+      "id": "many:scope+other+occurrence+word",
+      "what": "فوق ألف نتيجة، من الأسفل: نطاقُ البحث في التحديد، ثمّ بقيّةُ نتائج البحث، ثمّ تكرارُ التحديد، ثمّ تظليلُ الكلمة",
+      "layers": [["editor.findRangeHighlightBackground"], ["editor.findMatchHighlightBackground"], ["editor.selectionHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"]],
+      "floor": {"dark": 2.04, "light": 2.42},
+      "measured": {"dark": 2.14, "light": 2.52}
+    },
+    {
+      "id": "many:line+scope+other+word",
+      "what": "فوق ألف نتيجة، من الأسفل: السطرُ الحاليّ، ثمّ نطاقُ البحث في التحديد، ثمّ بقيّةُ نتائج البحث، ثمّ تظليلُ الكلمة",
+      "layers": [["line"], ["editor.findRangeHighlightBackground"], ["editor.findMatchHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"]],
+      "floor": {"dark": 2.23, "light": 2.61},
+      "measured": {"dark": 2.33, "light": 2.71}
+    },
+    {
+      "id": "many:selection+scope+other+word",
+      "what": "فوق ألف نتيجة، من الأسفل: التحديد، ثمّ نطاقُ البحث في التحديد، ثمّ بقيّةُ نتائج البحث، ثمّ تظليلُ الكلمة",
+      "layers": [["editor.selectionBackground"], ["editor.findRangeHighlightBackground"], ["editor.findMatchHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"]],
+      "floor": {"dark": 1.82, "light": 2.34},
+      "measured": {"dark": 1.92, "light": 2.44}
+    },
+    {
+      "id": "many:inactive+scope+other+word",
+      "what": "فوق ألف نتيجة، من الأسفل: التحديدُ غيرُ النشط، ثمّ نطاقُ البحث في التحديد، ثمّ بقيّةُ نتائج البحث، ثمّ تظليلُ الكلمة",
+      "layers": [["editor.inactiveSelectionBackground"], ["editor.findRangeHighlightBackground"], ["editor.findMatchHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"]],
+      "floor": {"dark": 2.00, "light": 2.48},
+      "measured": {"dark": 2.10, "light": 2.58}
+    },
+    {
+      "id": "scope+range",
+      "what": "من الأسفل: نطاقُ البحث في التحديد، ثمّ شريطُ السطر",
+      "layers": [["editor.findRangeHighlightBackground"], ["editor.rangeHighlightBackground"]],
+      "floor": {"dark": 3.44, "light": 4.07},
+      "measured": {"dark": 3.54, "light": 4.17}
+    },
+    {
+      "id": "scope+range+occurrence",
+      "what": "من الأسفل: نطاقُ البحث في التحديد، ثمّ شريطُ السطر، ثمّ تكرارُ التحديد",
+      "layers": [["editor.findRangeHighlightBackground"], ["editor.rangeHighlightBackground"], ["editor.selectionHighlightBackground"]],
+      "floor": {"dark": 2.83, "light": 3.50},
+      "measured": {"dark": 2.93, "light": 3.60}
+    },
+    {
+      "id": "scope+range+other",
+      "what": "من الأسفل: نطاقُ البحث في التحديد، ثمّ شريطُ السطر، ثمّ بقيّةُ نتائج البحث",
+      "layers": [["editor.findRangeHighlightBackground"], ["editor.rangeHighlightBackground"], ["editor.findMatchHighlightBackground"]],
+      "floor": {"dark": 2.46, "light": 3.23},
+      "measured": {"dark": 2.56, "light": 3.33}
+    },
+    {
+      "id": "scope+range+word",
+      "what": "من الأسفل: نطاقُ البحث في التحديد، ثمّ شريطُ السطر، ثمّ تظليلُ الكلمة",
+      "layers": [["editor.findRangeHighlightBackground"], ["editor.rangeHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"]],
+      "floor": {"dark": 2.83, "light": 3.50},
+      "measured": {"dark": 2.93, "light": 3.60}
+    },
+    {
+      "id": "line+scope+range",
+      "what": "من الأسفل: السطرُ الحاليّ، ثمّ نطاقُ البحث في التحديد، ثمّ شريطُ السطر",
+      "layers": [["line"], ["editor.findRangeHighlightBackground"], ["editor.rangeHighlightBackground"]],
+      "floor": {"dark": 3.17, "light": 3.82},
+      "measured": {"dark": 3.27, "light": 3.92}
+    },
+    {
+      "id": "selection+scope+range",
+      "what": "من الأسفل: التحديد، ثمّ نطاقُ البحث في التحديد، ثمّ شريطُ السطر",
+      "layers": [["editor.selectionBackground"], ["editor.findRangeHighlightBackground"], ["editor.rangeHighlightBackground"]],
+      "floor": {"dark": 2.47, "light": 3.36},
+      "measured": {"dark": 2.57, "light": 3.46}
+    },
+    {
+      "id": "inactive+scope+range",
+      "what": "من الأسفل: التحديدُ غيرُ النشط، ثمّ نطاقُ البحث في التحديد، ثمّ شريطُ السطر",
+      "layers": [["editor.inactiveSelectionBackground"], ["editor.findRangeHighlightBackground"], ["editor.rangeHighlightBackground"]],
+      "floor": {"dark": 2.78, "light": 3.62},
+      "measured": {"dark": 2.88, "light": 3.72}
+    },
+    {
+      "id": "scope+range+occurrence+other",
+      "what": "من الأسفل: نطاقُ البحث في التحديد، ثمّ شريطُ السطر، ثمّ تكرارُ التحديد، ثمّ بقيّةُ نتائج البحث",
+      "layers": [["editor.findRangeHighlightBackground"], ["editor.rangeHighlightBackground"], ["editor.selectionHighlightBackground"], ["editor.findMatchHighlightBackground"]],
+      "floor": {"dark": 2.06, "light": 2.88},
+      "measured": {"dark": 2.16, "light": 2.98}
+    },
+    {
+      "id": "scope+range+occurrence+word",
+      "what": "من الأسفل: نطاقُ البحث في التحديد، ثمّ شريطُ السطر، ثمّ تكرارُ التحديد، ثمّ تظليلُ الكلمة",
+      "layers": [["editor.findRangeHighlightBackground"], ["editor.rangeHighlightBackground"], ["editor.selectionHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"]],
+      "floor": {"dark": 2.40, "light": 3.05},
+      "measured": {"dark": 2.50, "light": 3.15}
+    },
+    {
+      "id": "scope+range+word+other",
+      "what": "من الأسفل: نطاقُ البحث في التحديد، ثمّ شريطُ السطر، ثمّ تظليلُ الكلمة، ثمّ بقيّةُ نتائج البحث",
+      "layers": [["editor.findRangeHighlightBackground"], ["editor.rangeHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"], ["editor.findMatchHighlightBackground"]],
+      "floor": {"dark": 2.06, "light": 2.88},
+      "measured": {"dark": 2.16, "light": 2.98}
+    },
+    {
+      "id": "line+scope+range+other",
+      "what": "من الأسفل: السطرُ الحاليّ، ثمّ نطاقُ البحث في التحديد، ثمّ شريطُ السطر، ثمّ بقيّةُ نتائج البحث",
+      "layers": [["line"], ["editor.findRangeHighlightBackground"], ["editor.rangeHighlightBackground"], ["editor.findMatchHighlightBackground"]],
+      "floor": {"dark": 2.29, "light": 3.08},
+      "measured": {"dark": 2.39, "light": 3.18}
+    },
+    {
+      "id": "line+scope+range+word",
+      "what": "من الأسفل: السطرُ الحاليّ، ثمّ نطاقُ البحث في التحديد، ثمّ شريطُ السطر، ثمّ تظليلُ الكلمة",
+      "layers": [["line"], ["editor.findRangeHighlightBackground"], ["editor.rangeHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"]],
+      "floor": {"dark": 2.63, "light": 3.29},
+      "measured": {"dark": 2.73, "light": 3.39}
+    },
+    {
+      "id": "selection+scope+range+other",
+      "what": "من الأسفل: التحديد، ثمّ نطاقُ البحث في التحديد، ثمّ شريطُ السطر، ثمّ بقيّةُ نتائج البحث",
+      "layers": [["editor.selectionBackground"], ["editor.findRangeHighlightBackground"], ["editor.rangeHighlightBackground"], ["editor.findMatchHighlightBackground"]],
+      "floor": {"dark": 1.85, "light": 2.80},
+      "measured": {"dark": 1.95, "light": 2.90}
+    },
+    {
+      "id": "selection+scope+range+word",
+      "what": "من الأسفل: التحديد، ثمّ نطاقُ البحث في التحديد، ثمّ شريطُ السطر، ثمّ تظليلُ الكلمة",
+      "layers": [["editor.selectionBackground"], ["editor.findRangeHighlightBackground"], ["editor.rangeHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"]],
+      "floor": {"dark": 2.12, "light": 2.93},
+      "measured": {"dark": 2.22, "light": 3.03}
+    },
+    {
+      "id": "inactive+scope+range+other",
+      "what": "من الأسفل: التحديدُ غيرُ النشط، ثمّ نطاقُ البحث في التحديد، ثمّ شريطُ السطر، ثمّ بقيّةُ نتائج البحث",
+      "layers": [["editor.inactiveSelectionBackground"], ["editor.findRangeHighlightBackground"], ["editor.rangeHighlightBackground"], ["editor.findMatchHighlightBackground"]],
+      "floor": {"dark": 2.05, "light": 2.95},
+      "measured": {"dark": 2.15, "light": 3.05}
+    },
+    {
+      "id": "inactive+scope+range+word",
+      "what": "من الأسفل: التحديدُ غيرُ النشط، ثمّ نطاقُ البحث في التحديد، ثمّ شريطُ السطر، ثمّ تظليلُ الكلمة",
+      "layers": [["editor.inactiveSelectionBackground"], ["editor.findRangeHighlightBackground"], ["editor.rangeHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"]],
+      "floor": {"dark": 2.36, "light": 3.13},
+      "measured": {"dark": 2.46, "light": 3.23}
+    },
+    {
+      "id": "scope+range+occurrence+word+other",
+      "what": "من الأسفل: نطاقُ البحث في التحديد، ثمّ شريطُ السطر، ثمّ تكرارُ التحديد، ثمّ تظليلُ الكلمة، ثمّ بقيّةُ نتائج البحث",
+      "layers": [["editor.findRangeHighlightBackground"], ["editor.rangeHighlightBackground"], ["editor.selectionHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"], ["editor.findMatchHighlightBackground"]],
+      "floor": {"dark": 1.80, "light": 2.62},
+      "measured": {"dark": 1.90, "light": 2.72}
+    },
+    {
+      "id": "line+scope+range+word+other",
+      "what": "من الأسفل: السطرُ الحاليّ، ثمّ نطاقُ البحث في التحديد، ثمّ شريطُ السطر، ثمّ تظليلُ الكلمة، ثمّ بقيّةُ نتائج البحث",
+      "layers": [["line"], ["editor.findRangeHighlightBackground"], ["editor.rangeHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"], ["editor.findMatchHighlightBackground"]],
+      "floor": {"dark": 1.94, "light": 2.76},
+      "measured": {"dark": 2.04, "light": 2.86}
+    },
+    {
+      "id": "selection+scope+range+word+other",
+      "what": "من الأسفل: التحديد، ثمّ نطاقُ البحث في التحديد، ثمّ شريطُ السطر، ثمّ تظليلُ الكلمة، ثمّ بقيّةُ نتائج البحث",
+      "layers": [["editor.selectionBackground"], ["editor.findRangeHighlightBackground"], ["editor.rangeHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"], ["editor.findMatchHighlightBackground"]],
+      "floor": {"dark": 1.61, "light": 2.55},
+      "measured": {"dark": 1.71, "light": 2.65}
+    },
+    {
+      "id": "inactive+scope+range+word+other",
+      "what": "من الأسفل: التحديدُ غيرُ النشط، ثمّ نطاقُ البحث في التحديد، ثمّ شريطُ السطر، ثمّ تظليلُ الكلمة، ثمّ بقيّةُ نتائج البحث",
+      "layers": [["editor.inactiveSelectionBackground"], ["editor.findRangeHighlightBackground"], ["editor.rangeHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"], ["editor.findMatchHighlightBackground"]],
+      "floor": {"dark": 1.77, "light": 2.69},
+      "measured": {"dark": 1.87, "light": 2.79}
+    },
+    {
+      "id": "many:scope+range+other+occurrence",
+      "what": "فوق ألف نتيجة، من الأسفل: نطاقُ البحث في التحديد، ثمّ شريطُ السطر، ثمّ بقيّةُ نتائج البحث، ثمّ تكرارُ التحديد",
+      "layers": [["editor.findRangeHighlightBackground"], ["editor.rangeHighlightBackground"], ["editor.findMatchHighlightBackground"], ["editor.selectionHighlightBackground"]],
+      "floor": {"dark": 2.13, "light": 2.81},
+      "measured": {"dark": 2.23, "light": 2.91}
+    },
+    {
+      "id": "many:scope+range+other+word",
+      "what": "فوق ألف نتيجة، من الأسفل: نطاقُ البحث في التحديد، ثمّ شريطُ السطر، ثمّ بقيّةُ نتائج البحث، ثمّ تظليلُ الكلمة",
+      "layers": [["editor.findRangeHighlightBackground"], ["editor.rangeHighlightBackground"], ["editor.findMatchHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"]],
+      "floor": {"dark": 2.13, "light": 2.81},
+      "measured": {"dark": 2.23, "light": 2.91}
+    },
+    {
+      "id": "many:scope+range+other+occurrence+word",
+      "what": "فوق ألف نتيجة، من الأسفل: نطاقُ البحث في التحديد، ثمّ شريطُ السطر، ثمّ بقيّةُ نتائج البحث، ثمّ تكرارُ التحديد، ثمّ تظليلُ الكلمة",
+      "layers": [["editor.findRangeHighlightBackground"], ["editor.rangeHighlightBackground"], ["editor.findMatchHighlightBackground"], ["editor.selectionHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"]],
+      "floor": {"dark": 1.87, "light": 2.49},
+      "measured": {"dark": 1.97, "light": 2.59}
+    },
+    {
+      "id": "many:line+scope+range+other+word",
+      "what": "فوق ألف نتيجة، من الأسفل: السطرُ الحاليّ، ثمّ نطاقُ البحث في التحديد، ثمّ شريطُ السطر، ثمّ بقيّةُ نتائج البحث، ثمّ تظليلُ الكلمة",
+      "layers": [["line"], ["editor.findRangeHighlightBackground"], ["editor.rangeHighlightBackground"], ["editor.findMatchHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"]],
+      "floor": {"dark": 1.98, "light": 2.69},
+      "measured": {"dark": 2.08, "light": 2.79}
+    },
+    {
+      "id": "many:selection+scope+range+other+word",
+      "what": "فوق ألف نتيجة، من الأسفل: التحديد، ثمّ نطاقُ البحث في التحديد، ثمّ شريطُ السطر، ثمّ بقيّةُ نتائج البحث، ثمّ تظليلُ الكلمة",
+      "layers": [["editor.selectionBackground"], ["editor.findRangeHighlightBackground"], ["editor.rangeHighlightBackground"], ["editor.findMatchHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"]],
+      "floor": {"dark": 1.67, "light": 2.48},
+      "measured": {"dark": 1.77, "light": 2.58}
+    },
+    {
+      "id": "many:inactive+scope+range+other+word",
+      "what": "فوق ألف نتيجة، من الأسفل: التحديدُ غيرُ النشط، ثمّ نطاقُ البحث في التحديد، ثمّ شريطُ السطر، ثمّ بقيّةُ نتائج البحث، ثمّ تظليلُ الكلمة",
+      "layers": [["editor.inactiveSelectionBackground"], ["editor.findRangeHighlightBackground"], ["editor.rangeHighlightBackground"], ["editor.findMatchHighlightBackground"], ["editor.wordHighlightBackground", "editor.wordHighlightTextBackground", "editor.wordHighlightStrongBackground"]],
+      "floor": {"dark": 1.80, "light": 2.59},
+      "measured": {"dark": 1.90, "light": 2.69}
     }
   ]
 }
