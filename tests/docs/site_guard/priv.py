@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""دعوى الخصوصيّة وما يكذّبها في المخرَج [PRIV-01/02]، وصفحةُ الخصوصيّة [PRIV-03].
+"""دعوى الخصوصيّة وما يكذّبها في المخرَج [PRIV-01/02]، وصفحةُ الخصوصيّة [PRIV-03] وفقرتُها الإنجليزيّة [PRIV-04].
 
 أقسامُ `main()` القديمة بنصّها، بترتيبها في `check_site.py` (‏`SECTIONS`)."""
 from .core import *  # noqa: F401,F403
@@ -9,6 +9,7 @@ from .core import *  # noqa: F401,F403
 TAGS = {
     "PRIV-01": "دعوى خصوصيّةٍ في الصفحة الأولى أوسعَ ممّا يُبرهَن عليه",
     "PRIV-02": "كلمةً من معجم المراقبة أو ملفّات تعريف الارتباط في نصّ أيّ صفحةٍ خارج الجملة المضبوطة — ولو فعلًا عاديًّا، فأعِد الصياغة —، أو JS يكتب على جهاز الزائر أو يبلّغ أصلًا آخر، أو مفتاحَ `localStorage` غيرَ مفتاحَي التفضيل",
+    "PRIV-04": "فقرةً إنجليزيّةً غائبةً من رأس صفحة الخصوصيّة، أو بلا `lang=\"en\" dir=\"ltr\"`، أو بعد أوّل قسم؛ أو بلا رابط `network.json` الذي يذكره المتنُ العربيّ أو برابطٍ غيرِه؛ أو بلا «we know» و«we did not»، أو بدعوى اكتمال (all/every … connections، أو complete list أو full list، أو everything) لا يتبعها «we know»",
     "PRIV-03": "صفحةَ خصوصيّةٍ غائبةً، أو اتّصالًا من `network.json` غائبًا عن قسم صنفه، أو نصَّ `what`/`when`/`operator`/`gap` أو رابطَ سياسةٍ أو طريقةَ إيقافٍ ناقصًا منه، أو «قيس إيقافُه» بلا `off.measured_alone` (أو غائبًا معه)، أو إيقافًا لم يُقَس لا تقول الصفحةُ ذلك، أو قسمَ «ما لم يُقَس» غائبًا، أو دعوى اكتمال («كلُّ الاتّصالات»)؛ وتذييلًا أو قسمَ «الخصوصيّة» في التنزيل أو سياسةَ توقيعٍ بلا إحالةٍ إليها، أو قسمَ التنزيل لا يسمّي اتّصالًا يقع بلا طلب",
 }
 
@@ -200,3 +201,34 @@ def s53_priv03_privacy_page(c):
                   "[PRIV-03] قسمُ «الخصوصيّة» في التنزيل لا يسمّي %s («%s»)" % (c_["id"], c_["title"]))
     pol = read("code-signing-policy/index.html")
     check('href="%sprivacy/"' % URLS["site"] in pol, "[PRIV-03] سياسةُ التوقيع لا تحيل إلى صفحة الخصوصيّة")
+
+
+def s55_priv04_english_line(c):
+    """الفقرةُ الإنجليزيّة في رأس صفحة الخصوصيّة، تطابق المتنَ في مصدره وحدوده"""
+    # ── [PRIV-04] لمن لا يقرأ العربيّة، ومنهم مراجعُ SignPath: أوّلُ ما في الصفحة، معزولةُ الاتّجاه، وتحيل إلى
+    # ملفّ network.json نفسِه الذي يذكره قسمُ «كيف قسنا»، ولا تَعِد بأكثرَ من المتن: «ما نعرفه» لا «كلُّ
+    # الاتّصالات»، و«ما لم نقِس» مذكورٌ. يُقاس بالصفحة المبنيّة، والرابطُ بالمتن العربيّ فيها لا بنصٍّ منسوخٍ هنا.
+    page = read("privacy/index.html")
+    main = page[page.find("<main"):page.find("</main>")]
+    m = re.search(r'<p class="sub" lang="en" dir="ltr">(.*?)</p>', main, re.S)
+    check(m, "[PRIV-04] صفحةُ الخصوصيّة بلا فقرةٍ إنجليزيّةٍ lang=\"en\" dir=\"ltr\"")
+    if not m:
+        return
+    first_h2 = main.find("<h2")
+    check(first_h2 > m.start(), "[PRIV-04] قسمٌ عربيٌّ يسبق الفقرةَ الإنجليزيّة في صفحة الخصوصيّة")
+    en = m.group(1)
+    src = re.compile(r'href="([^"]*/blob/[^"]*network\.json)"')
+    ar = set(src.findall(main[m.end():]))
+    check(len(ar) == 1, lambda: "[PRIV-04] قسمُ «كيف قسنا» بلا رابطٍ واحدٍ إلى network.json (%d) — الحارسُ يقيس الهواء"
+          % len(ar))
+    got = set(src.findall(en))
+    check(got and got == ar, lambda: "[PRIV-04] رابطُ network.json في الفقرة الإنجليزيّة %s لا يطابق المتنَ %s"
+          % (sorted(got), sorted(ar)))
+    text = " ".join(_pv_text(en).split())
+    for need_ in ("we know", "we did not"):
+        check(need_ in text, "[PRIV-04] الفقرةُ الإنجليزيّة بلا «%s»: تَعِد بأكثرَ من المتن" % need_)
+    # الكمُّ وبينه وبين الاسم حتّى ثلاثُ كلمات («all of the connections»، «every outgoing connection»)، و«complete
+    # list» و«full list» و«everything»؛ وما يتبعه «we know» صادقٌ («every connection we know of») كما في المتن العربيّ.
+    claim = re.search(r"\b(?:(?:all|every)\b(?:\s+\w+){0,3}?\s+connections?|(?:complete|full)\s+list|everything)\b"
+                      r"(?!\s+(?:that\s+)?we\s+know)", text, re.I)
+    check(not claim, lambda: "[PRIV-04] دعوى اكتمالٍ في الفقرة الإنجليزيّة: «%s»" % claim.group(0))
