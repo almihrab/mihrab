@@ -2650,6 +2650,32 @@ def _static_web_extensions():
                 f"وسيطُ خطوةٍ مفقودٌ من الشجرة الثابتة: {md} (الخطوة {st['id']}) [WEB-06]")
 
 
+# ترتيبُ أزرار التخطيط [LAY-01]: المصغِّرُ يعيد تسمية الأيقونات والأوامر، لكنّه يُبقي ترتيبَ المفاتيح في الكائن —
+# زرُّ الشريط الرئيسيّ `icon:…,toggled:{…}}` وزرُّ الثانويّ `toggled:{…},icon:…}`. فالشكلُ يميّزهما. قِيس على حزمة
+# 1.143.18259، والمفتاحُ قيمةُ sideBar.location أي موضعُ الرئيسيّ: الرئيسيّ left=0 وright=2، والثانويّ left=2 وright=0،
+# و«تخصيصُ التخطيط» في navigation بلا order. واختبارُه الذاتيّ في tests/static/lint_checks/tests/bundle/check_injected.py.
+_LAY_WHEN = r'when:[^{}]*?"config\.workbench\.sideBar\.location","(left|right)"\)\),order:(-?\d+)\}'
+_LAY_PRIMARY = re.compile(r'icon:[\w$]+,toggled:\{condition:[\w$]+,icon:[\w$]+\}\},' + _LAY_WHEN)
+_LAY_AUX = re.compile(r'toggled:\{condition:[\w$]+,icon:[\w$]+\},icon:[\w$]+\},' + _LAY_WHEN)
+_LAY_CUSTOMIZE = re.compile(r'"config\.workbench\.layoutControl\.type","both"\),[\w$]+\.negate\(\)\),group:"navigation"(,order:(-?\d+))?\}')
+
+
+def _layout_orders(wb):
+    """الرتبُ في الحزمة: ‏{الرئيسيّ: [(الجهة، الرتبة)…]، الثانويّ: …، تخصيص: [الرتب]} — قوائمُ لا قواميس، فالمكرَّرُ يُرى."""
+    return {"primary": sorted(_LAY_PRIMARY.findall(wb)), "aux": sorted(_LAY_AUX.findall(wb)),
+            "customize": [m.group(2) for m in _LAY_CUSTOMIZE.finditer(wb)]}
+
+
+@check("أزرارُ التخطيط في الحزمة: زرُّ الشريط الذي على اليمين أوّلًا، و«تخصيصُ التخطيط» ‏order: -1 [LAY-01]")
+def _layout_control_order():
+    assert os.path.isfile(JS), f"لا شيفرةَ مجمَّعة: {JS}"
+    wb = open(JS, encoding="utf-8", errors="replace").read()
+    got = _layout_orders(wb)
+    want = {"primary": [("left", "2"), ("right", "0")], "aux": [("left", "0"), ("right", "2")], "customize": ["-1"]}
+    assert got == want, (f"رتبُ أزرار التخطيط في الحزمة {got} لا {want} — لم تصل الرقعة، أو تغيّر شكلُ التصغير "
+                         "(الرئيسيُّ ‏icon قبل toggled، والثانويُّ بعده)")
+
+
 def main():
     print("═══ L2: تأكيدات الحزمة المشحونة ═══")
     packaged = os.path.isdir(OUT)

@@ -79,6 +79,7 @@ patches/
 │  │     patch_icon_select_rtl_keys.py   ← أسهمُ منتقي الأيقونات تتبع اتّجاهَ شبكته
 │  │     patch_icon_select_rtl_layout.py ← تباعدُ شبكة المنتقي منطقيّ: الصفُّ على حافّته الأولى في RTL
 │  │     patch_xterm_bidi.py             ← xterm في node_modules قبل التحزيم وبعد البناء؛ مسجَّلٌ مرقِّعَ مخرَج
+│  │     patch_layout_control_order.py ← زرُّ كلِّ شريطٍ في جهته، و«تخصيصُ التخطيط» أوّلًا
 │  ├─ arabic/
 │  │  │  patch_main_locale.py
 │  │  │  patch_html_lang.py

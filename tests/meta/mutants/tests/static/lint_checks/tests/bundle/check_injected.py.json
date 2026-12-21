@@ -340,6 +340,26 @@
     "why": "[BR-07] الاحتواءُ بدل التطابق: أيقونةُ التطبيق (‏#1E8A79 + الذهبيّ) في خانة زرّ «افتح في الوكلاء» تمرّ — وهو الخيارُ الذي رُفض؛ قِيس على حزمةٍ حقيقيّة قديمة."
   },
   {
+    "id": "lay01-l2-no-negative",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "group:\"navigation\"(,order:(-?\\d+))?\\}')",
+    "new": "group:\"navigation\"(,order:(\\d+))?\\}')",
+    "expect": "لترتيب أزرار التخطيط يرفض حالةَ «مرقَّعة»",
+    "why": "[LAY-01] مِجَسُّ L2 لا يقرأ رتبةَ «تخصيص التخطيط» السالبة: يحمرّ على الحزمة المرقَّعة نفسِها."
+  },
+  {
+    "id": "lay01-l2-want-upstream",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    want = {\"primary\": [(\"left\", \"2\"), (\"right\", \"0\")], \"aux\": [(\"left\", \"0\"), (\"right\", \"2\")], \"customize\": [\"-1\"]}",
+    "new": "    want = {\"primary\": [(\"left\", \"0\"), (\"right\", \"2\")], \"aux\": [(\"left\", \"2\"), (\"right\", \"0\")], \"customize\": [None]}",
+    "expect": "لترتيب أزرار التخطيط يرفض حالةَ «مرقَّعة»",
+    "why": "[LAY-01] مِجَسُّ L2 يطلب رتبَ المنبع: يخضرّ والرقعةُ لم تصل."
+  },
+  {
     "id": "ms-loopback-l2-href-unchecked",
     "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
     "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",

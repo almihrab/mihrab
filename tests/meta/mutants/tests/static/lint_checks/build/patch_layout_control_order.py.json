@@ -1,0 +1,152 @@
+[
+  {
+    "id": "lay01-aux-left-kept",
+    "guardFile": "tests/static/lint_checks/build/patch_layout_control_order.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_layout_control_order",
+    "file": "build/patch_layout_control_order.py",
+    "old": "*_toggle(\"left\", \"2\", \"0\")),",
+    "new": "*_toggle(\"left\", \"2\", \"2\")),",
+    "expect": "رتبُ زرَّي الشريطين في auxiliaryBarActions.ts",
+    "why": "[LAY-01] زرّا الشريطين والرئيسيُّ يسارًا كلاهما برتبة 2 فيحسمهما العنوان: زرُّ الثانويّ (يمينًا) لا يصير أوّلًا."
+  },
+  {
+    "id": "lay01-aux-right-kept",
+    "guardFile": "tests/static/lint_checks/build/patch_layout_control_order.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_layout_control_order",
+    "file": "build/patch_layout_control_order.py",
+    "old": "*_toggle(\"right\", \"0\", \"2\")),\n    ],\n}",
+    "new": "*_toggle(\"right\", \"0\", \"0\")),\n    ],\n}",
+    "expect": "رتبُ زرَّي الشريطين في auxiliaryBarActions.ts",
+    "why": "[LAY-01] زرُّ الشريط الثانويّ (يسارًا، افتراضُ محراب) يبقى أوّلًا: في الطرف الأيمن، وهو عطبُ T166 نفسُه."
+  },
+  {
+    "id": "lay01-crlf-main",
+    "guardFile": "tests/static/lint_checks/build/patch_layout_control_order.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_layout_control_order",
+    "file": "build/patch_layout_control_order.py",
+    "old": "        nl = \"\\r\\n\" if \"\\r\\n\" in text else \"\\n\"\n",
+    "new": "        nl = \"\\n\"\n",
+    "expect": "على CRLF",
+    "why": "[LAY-01] شجرةُ منبعٍ بنهايات CRLF على ويندوز: الفحصُ المسبق لا يجد المراسي فيسقط البناء."
+  },
+  {
+    "id": "lay01-crlf-patch",
+    "guardFile": "tests/static/lint_checks/build/patch_layout_control_order.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_layout_control_order",
+    "file": "build/patch_layout_control_order.py",
+    "old": "    nl = \"\\r\\n\" if \"\\r\\n\" in text else \"\\n\"\n    # عددُ",
+    "new": "    nl = \"\\n\"\n    # عددُ",
+    "expect": "على CRLF",
+    "why": "[LAY-01] الاستبدالُ بنهايات LF في ملفٍّ CRLF: لا يجد مرساتَه، أو يكتب سطرًا مختلطًا."
+  },
+  {
+    "id": "lay01-customize-overflow",
+    "guardFile": "tests/static/lint_checks/build/patch_layout_control_order.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_layout_control_order",
+    "file": "build/patch_layout_control_order.py",
+    "old": "\"\\t\\t\\t\\t\\t\\tEditorActionsInTitleBar.negate()\\n\\t\\t\\t\\t\\t),\\n\\t\\t\\t\\t\\tgroup: 'navigation'\\n\\t\\t\\t\\t},\\n\",\n         \"\\t\\t\\t\\t\\t\\tEditorActionsInTitleBar.negate()\\n\\t\\t\\t\\t\\t),\\n\\t\\t\\t\\t\\tgroup: 'navigation',\\n\"",
+    "new": "\"\\t\\t\\t\\t\\t\\tEditorActionsInTitleBar\\n\\t\\t\\t\\t\\t),\\n\\t\\t\\t\\t\\tgroup: '1_layout'\\n\\t\\t\\t\\t}\\n\",\n         \"\\t\\t\\t\\t\\t\\tEditorActionsInTitleBar\\n\\t\\t\\t\\t\\t),\\n\\t\\t\\t\\t\\tgroup: '1_layout',\\n\"",
+    "expect": "ليس ‏order: -1 في تسجيله في navigation",
+    "why": "[LAY-01] ‏-1 في تسجيل 1_layout (قائمةُ الفائض) لا في navigation: الشريطُ الظاهر كما في المنبع."
+  },
+  {
+    "id": "lay01-customize-zero",
+    "guardFile": "tests/static/lint_checks/build/patch_layout_control_order.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_layout_control_order",
+    "file": "build/patch_layout_control_order.py",
+    "old": "\"\\t\\t\\t\\t\\torder: -1\" + TAG",
+    "new": "\"\\t\\t\\t\\t\\torder: 0\" + TAG",
+    "expect": "ليس ‏order: -1 في تسجيله في navigation",
+    "why": "[LAY-01] «تخصيصُ التخطيط» برتبة 0 يتعادل مع زرّ الشريط فيحسمه العنوان: يتبدّل موضعُه بلغة النظام، وهو عطبُ T165."
+  },
+  {
+    "id": "lay01-duplicate-accepted",
+    "guardFile": "tests/static/lint_checks/build/patch_layout_control_order.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_layout_control_order",
+    "file": "build/patch_layout_control_order.py",
+    "old": "            if n != 1:\n",
+    "new": "            if n < 1:\n",
+    "expect": "والمرساةُ مكرَّرة",
+    "why": "[LAY-01] مرساةٌ مكرَّرةٌ في المنبع تمرّ: تُبدَّل الأولى وحدها بلا تنبيه، ولا يُعرف أيُّ التسجيلين بُدِّل."
+  },
+  {
+    "id": "lay01-extra-edit",
+    "guardFile": "tests/static/lint_checks/build/patch_layout_control_order.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_layout_control_order",
+    "file": "build/patch_layout_control_order.py",
+    "old": "    return head + old + \"\\n\", head + new + TAG + \"\\n\"\n",
+    "new": "    return head + old + \"\\n\", head + new + TAG + \"\\n\\t\\t\\t// mihrab\\n\"\n",
+    "expect": "الفرقُ غيرُ الرتب المقصودة",
+    "why": "[LAY-01] المرقِّعُ يكتب سطرًا زائدًا مع الرتبة: تعديلٌ لم يُعلَن."
+  },
+  {
+    "id": "lay01-no-tag",
+    "guardFile": "tests/static/lint_checks/build/patch_layout_control_order.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_layout_control_order",
+    "file": "build/patch_layout_control_order.py",
+    "old": "TAG = \" /* \" + MARK + \" */\"",
+    "new": "TAG = \"\"",
+    "expect": "الفرقُ غيرُ الرتب المقصودة",
+    "why": "[LAY-01] بلا وسمٍ لا يُعرف المرقَّع: التشغيلُ الثاني لا يجد مراسيه فيسقط البناءُ المعاد، ولا يُرى في الشجرة ما بدّلناه."
+  },
+  {
+    "id": "lay01-patch-ignores-mark",
+    "guardFile": "tests/static/lint_checks/build/patch_layout_control_order.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_layout_control_order",
+    "file": "build/patch_layout_control_order.py",
+    "old": "    if MARK in text:\n        print(f\"مُرقَّع مسبقًا",
+    "new": "    if False:\n        print(f\"مُرقَّع مسبقًا",
+    "expect": "التشغيلُ الثاني",
+    "why": "[LAY-01] التشغيلُ على شجرةٍ مرقَّعة لا يتخطّى بالوسم: لا يجد مراسيه فيسقط البناءُ المعاد."
+  },
+  {
+    "id": "lay01-precheck-skipped",
+    "guardFile": "tests/static/lint_checks/build/patch_layout_control_order.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_layout_control_order",
+    "file": "build/patch_layout_control_order.py",
+    "old": "                      file=sys.stderr)\n                return 1\n    for rel, edits in EDITS.items():\n",
+    "new": "                      file=sys.stderr)\n                pass\n    for rel, edits in EDITS.items():\n",
+    "expect": "والمرساةُ مكرَّرة",
+    "why": "[LAY-01] الفحصُ المسبق لا يوقف البناء: مع مرساةٍ مكرَّرةٍ في الملفّ الثاني يُرقَّع الأوّلُ، ويُبدَّل في الثاني أوّلُ الموضعين وحده."
+  },
+  {
+    "id": "lay01-primary-left-kept",
+    "guardFile": "tests/static/lint_checks/build/patch_layout_control_order.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_layout_control_order",
+    "file": "build/patch_layout_control_order.py",
+    "old": "*_toggle(\"left\", \"0\", \"2\")),\n        (\"زرُّ الشريط الرئيسيّ يمينًا\"",
+    "new": "*_toggle(\"left\", \"0\", \"0\")),\n        (\"زرُّ الشريط الرئيسيّ يمينًا\"",
+    "expect": "رتبُ زرَّي الشريطين في layoutActions.ts",
+    "why": "[LAY-01] زرُّ الشريط الرئيسيّ يسارًا يبقى أوّلًا: يقع في الطرف الأيمن والشريطُ يسارًا."
+  },
+  {
+    "id": "lay01-primary-right-kept",
+    "guardFile": "tests/static/lint_checks/build/patch_layout_control_order.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_layout_control_order",
+    "file": "build/patch_layout_control_order.py",
+    "old": "*_toggle(\"right\", \"2\", \"0\")),",
+    "new": "*_toggle(\"right\", \"2\", \"2\")),",
+    "expect": "رتبُ زرَّي الشريطين في layoutActions.ts",
+    "why": "[LAY-01] زرُّ الشريط الرئيسيّ يمينًا (افتراضُ محراب) يبقى آخرًا: في الطرف الأيسر، وهو عطبُ T166 نفسُه."
+  },
+  {
+    "id": "lay01-contract-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_layout_control_order.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_layout_control_order",
+    "file": "patches/manifest.py",
+    "old": "     \"زرُّ اللوحة ‏order: 1 بين زرَّي الشريطين [LAY-01]\"),\n",
+    "new": "     \"زرُّ اللوحة ‏order: 1 بين زرَّي الشريطين\"),\n",
+    "expect": "عقودُ [LAY-01]",
+    "why": "[LAY-01] عقدُ رتبة اللوحة يسقط: إن غيّرها المنبعُ لم تعد بين الزرّين ولا يعلم أحد."
+  },
+  {
+    "id": "lay01-new-registration",
+    "guardFile": "tests/static/lint_checks/build/patch_layout_control_order.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_layout_control_order",
+    "file": "tests/apply/snapshot/src/vs/workbench/browser/parts/panel/panelActions.ts",
+    "old": "MenuRegistry.appendMenuItems([\n\t{\n\t\tid: MenuId.LayoutControlMenu,\n",
+    "new": "MenuRegistry.appendMenuItem(MenuId.LayoutControlMenu, { command: { id: 'x', title: 'x' }, group: 'navigation' });\nMenuRegistry.appendMenuItems([\n\t{\n\t\tid: MenuId.LayoutControlMenu,\n",
+    "expect": "جردُ LayoutControlMenu في اللقطة",
+    "why": "[LAY-01] تسجيلٌ جديدٌ في LayoutControlMenu (بصيغة appendMenuItem) يتشابك برتب الأزرار بصمت."
+  }
+]
