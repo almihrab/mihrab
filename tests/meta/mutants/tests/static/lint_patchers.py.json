@@ -1063,26 +1063,6 @@
     "guard": "python tests/static/lint_patchers.py"
   },
   {
-    "id": "board-cites-absent-mutant",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "docs/milestones.md",
-    "old": "download-url-drifts",
-    "new": "download-url-drifts-drift",
-    "expect": "بلا شاهد",
-    "why": "لوحُ الحالة يسمّي حرّاسًا «شُوهدوا وهم يحمرّون». ومعرّفٌ يُعاد تسميتُه في `mutants.json` يُبقي على اللوح **دعوى مشاهدةٍ لا شاهدَ لها** — والقارئُ يصدّقها لأنّها مكتوبةٌ بصيغة المقيس. يُصيب اللوحَ لا الحارس: هذا هو الاتّجاهُ الذي ينجرف فعلًا [DR-01]."
-  },
-  {
-    "id": "rtl-inventory-omits-shipped-patcher",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "docs/rtl/rtl-inventory.md",
-    "old": "welcome_rtl",
-    "new": "welcome_rtl_MUTANT",
-    "expect": "ولا يذكرها جردُ الاتّجاه",
-    "why": "يُعيد زرعَ العطب الحقيقيّ بعينه: جدولُ المقاييس كان يسرد `editor_rtl` (غيرُ موجود) ولا يسرد `welcome_rtl` (موجود) — فالمجموعُ يصادف أن يبقى ‎7‎ والقائمةُ خاطئةٌ في عنصرين. **مجموعٌ صحيحٌ فوق قائمةٍ كاذبة**، وهو أخفى من رقمٍ خاطئ."
-  },
-  {
     "id": "url-malformed-token-unregistered",
     "file": "extensions/language-pack-ar/package.json",
     "old": "\"displayName\": \"Arabic Language Pack for Visual Studio Code\",",
@@ -2061,16 +2041,6 @@
     "why": "[CI-03] الفحصُ لا يشترط الشكلَ الصحيح في وظيفة البناء: إن تغيّر شكلُها لم يعد يرى ما صُنع له.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "l0-check-measures-nothing",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "tests/static/lint_patchers.py",
-    "old": "inv = os.path.join(ROOT, \"docs\", \"rtl\", \"rtl-inventory.md\")",
-    "new": "inv = os.path.join(ROOT, \"docs\", \"rtl\", \"rtl-inventory-MUTANT.md\")",
-    "expect": "شاهدُ التفعيل",
-    "why": "حبّةُ التغطية في حارس الحرّاس **ملفٌّ لا فحص**: `lint_patchers.py` حارسٌ واحدٌ فيه اثنان وستّون فحصًا، فأيُّ فحصٍ يولد لا يرى شيئًا يمرّ بلا شاهد. والمُصابُ يُخفي عن الفحص الملفَّ الذي يقرؤه، فيعود باكرًا **ناجحًا بلا توكيدٍ واحد** — وهي الصورةُ الدقيقةُ للأخضر على العدم. الحارسُ المقصودُ هنا هو شاهدُ التفعيل في المشغّل لا الفحصُ نفسُه."
   },
   {
     "id": "tests-root-git-compare",

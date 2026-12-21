@@ -1,0 +1,22 @@
+[
+  {
+    "id": "board-cites-absent-mutant",
+    "guardFile": "tests/static/lint_checks/docs/milestones_md.py",
+    "guard": "python tests/static/lint_patchers.py --module docs.milestones_md",
+    "file": "docs/milestones.md",
+    "old": "download-url-drifts",
+    "new": "download-url-drifts-drift",
+    "expect": "بلا شاهد",
+    "why": "لوحُ الحالة يسمّي حرّاسًا «شُوهدوا وهم يحمرّون». ومعرّفٌ يُعاد تسميتُه في `mutants.json` يُبقي على اللوح **دعوى مشاهدةٍ لا شاهدَ لها** — والقارئُ يصدّقها لأنّها مكتوبةٌ بصيغة المقيس. يُصيب اللوحَ لا الحارس: هذا هو الاتّجاهُ الذي ينجرف فعلًا [DR-01]."
+  },
+  {
+    "id": "tst04-milestones-dead-link",
+    "guardFile": "tests/static/lint_checks/docs/milestones_md.py",
+    "guard": "python tests/static/lint_patchers.py --module docs.milestones_md",
+    "file": "docs/milestones.md",
+    "old": "](rtl/rtl-inventory.md)",
+    "new": "](rtl/rtl-inventry.md)",
+    "expect": "روابطُ نسبيّةٌ ميّتةٌ",
+    "why": "[DR-01] رابطٌ نسبيٌّ في لوح الحالة يشير إلى ملفٍّ لا وجودَ له، فيقرأ القادمُ الجديدُ إهمالًا في أوّل ما يفتحه."
+  }
+]

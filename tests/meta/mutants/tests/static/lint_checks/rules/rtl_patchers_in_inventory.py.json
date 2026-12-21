@@ -1,0 +1,22 @@
+[
+  {
+    "id": "rtl-inventory-omits-shipped-patcher",
+    "guardFile": "tests/static/lint_checks/rules/rtl_patchers_in_inventory.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.rtl_patchers_in_inventory",
+    "file": "docs/rtl/rtl-inventory.md",
+    "old": "welcome_rtl",
+    "new": "welcome_rtl_MUTANT",
+    "expect": "ولا يذكرها جردُ الاتّجاه",
+    "why": "يُعيد زرعَ العطب الحقيقيّ بعينه: جدولُ المقاييس كان يسرد `editor_rtl` (غيرُ موجود) ولا يسرد `welcome_rtl` (موجود) — فالمجموعُ يصادف أن يبقى ‎7‎ والقائمةُ خاطئةٌ في عنصرين. **مجموعٌ صحيحٌ فوق قائمةٍ كاذبة**، وهو أخفى من رقمٍ خاطئ."
+  },
+  {
+    "id": "l0-check-measures-nothing",
+    "guardFile": "tests/static/lint_checks/rules/rtl_patchers_in_inventory.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.rtl_patchers_in_inventory",
+    "file": "tests/static/lint_checks/rules/rtl_patchers_in_inventory.py",
+    "old": "inv = os.path.join(ROOT, \"docs\", \"rtl\", \"rtl-inventory.md\")",
+    "new": "inv = os.path.join(ROOT, \"docs\", \"rtl\", \"rtl-inventory-MUTANT.md\")",
+    "expect": "شاهدُ التفعيل",
+    "why": "حبّةُ التغطية في حارس الحرّاس **ملفٌّ لا فحص**: `lint_patchers.py` حارسٌ واحدٌ فيه اثنان وستّون فحصًا، فأيُّ فحصٍ يولد لا يرى شيئًا يمرّ بلا شاهد. والمُصابُ يُخفي عن الفحص الملفَّ الذي يقرؤه، فيعود باكرًا **ناجحًا بلا توكيدٍ واحد** — وهي الصورةُ الدقيقةُ للأخضر على العدم. الحارسُ المقصودُ هنا هو شاهدُ التفعيل في المشغّل لا الفحصُ نفسُه."
+  }
+]

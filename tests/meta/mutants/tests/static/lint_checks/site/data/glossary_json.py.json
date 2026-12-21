@@ -1,0 +1,32 @@
+[
+  {
+    "id": "tst04-glossary-gap-grew",
+    "guardFile": "tests/static/lint_checks/site/data/glossary_json.py",
+    "guard": "python tests/static/lint_patchers.py --module site.data.glossary_json",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "\"miInstallingUpdate\": \"جارٍ تثبيت التحديث...\",\n      \"miNewWindow\": \"نافذة جديدة\",",
+    "new": "\"miInstallingUpdate\": \"جارٍ تثبيت التحديث...\",\n      \"miNewWindow\": \"نافذة الملحق الجديدة\",",
+    "expect": "الفجوةُ بين المسرد وحزمة اللغة اتّسعت",
+    "why": "[GLS-02] حزمةُ اللغة تزيد لفظًا يمنعه المسرد، فتتّسع الفجوةُ بين ما يقوله التوثيقُ وما تعرضه الشاشة بلا قرار."
+  },
+  {
+    "id": "tst04-glossary-gap-shrank-unrecorded",
+    "guardFile": "tests/static/lint_checks/site/data/glossary_json.py",
+    "guard": "python tests/static/lint_patchers.py --module site.data.glossary_json",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "\"miPreferences\": \"التفضيلات\",\n      \"miQuit\"",
+    "new": "\"miPreferences\": \"الإعدادات\",\n      \"miQuit\"",
+    "expect": "الفجوةُ ضاقت",
+    "why": "[GLS-02] الفجوةُ تضيق ولا يُحدَّث الخطُّ الأساس نزولًا، فيبقى الحارسُ يسمح بعودة ما أُصلح."
+  },
+  {
+    "id": "tst04-glossary-forbidden-in-tour",
+    "guardFile": "tests/static/lint_checks/site/data/glossary_json.py",
+    "guard": "python tests/static/lint_patchers.py --module site.data.glossary_json",
+    "file": "extensions/mihrab-welcome/media/step-arabic.md",
+    "old": "- **الشريطُ الجانبيُّ والمستكشفُ",
+    "new": "- **اللوحة الجانبيّة والمستكشفُ",
+    "expect": "ألفاظٌ ممنوعةٌ في نصوص المنتج",
+    "why": "[VA-06] جولةُ الترحيب تسمّي الشريطَ الجانبيَّ بلفظٍ يمنعه المسرد، فيظنّ المبتدئ أنّهما شيئان مختلفان."
+  }
+]
