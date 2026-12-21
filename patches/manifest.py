@@ -178,6 +178,9 @@ APPLY_STEPS = [
     ("patcher", "build/patch_dialog_style.py", "src/vs/workbench/electron-browser/desktop.contribution.ts"),
     # افتراضُ قوائم السياق على ماك = custom [MAC-05]: قائمةُ النظام لا تبلغها أوراقُنا (LTR، واختصارُها ‎1.9:1‎).
     ("patcher", "build/patch_menu_style.py", "src/vs/workbench/electron-browser/desktop.contribution.ts"),
+    # ترتيبُ أزرار التخطيط في شريط العنوان للقشرة اليمينيّة [LAY-01]: كلُّ زرٍّ في جهة شريطه، و«تخصيصُ التخطيط»
+    # أوّلًا بلا مقارنة عناوين (layoutActions.ts وauxiliaryBarActions.ts).
+    ("patcher", "build/patch_layout_control_order.py", "."),
     # رابطُ «الامتدادات المسموحة» [BR-05] إلى صفحة محراب لا إلى aka.ms، في مصدر المولِّد
     # (`policyData.jsonc`، ملفٌّ مولَّدٌ مودَعٌ في المنبع) وفي وصف الإعداد (`extensionManagement.ts`).
     # يسبق `policyGenerator.ts` في خطوة التغليف — بعدها تكون الملفّاتُ قد كُتبت.
@@ -967,6 +970,26 @@ UPSTREAM_CONTRACTS += [
      "export function hasNativeMenu(configurationService: IConfigurationService, titleBarStyle?: TitlebarStyle): boolean {\n"
      "\tif (isWeb) {\n\t\treturn false;\n\t}\n\n\tif (isMacintosh) {\n\t\treturn true;\n\t}",
      "شريطُ القوائم العلويّ في ماك أصليٌّ لا يقرأ menuStyle [MAC-05]"),
+]
+# ── ترتيبُ أزرار التخطيط [LAY-01] (‏build/patch_layout_control_order.py): الرقعةُ تغيّر ‏`order` وحده، فمعناها
+# قائمٌ على أنّ الفرز مجموعةٌ ثمّ ‏`order` ثمّ العنوان، وأنّ الشريطَ يعرض ‏navigation وحدها، وأنّ اللوحةَ ‏1 بين الزرّين.
+# وجردُ تسجيلات ‏LayoutControlMenu في فحص ‏build/patch_layout_control_order.py.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/platform/actions/common/menuService.ts",
+     "\t\t\t// 'navigation' group comes first\n\t\t\tif (aGroup === 'navigation') {\n\t\t\t\treturn -1;",
+     "مجموعةُ navigation أوّلُ الفرز [LAY-01]"),
+    ("src/vs/platform/actions/common/menuService.ts",
+     "\t\t// sort on priority - default is 0\n\t\tconst aPrio = a.order || 0;\n\t\tconst bPrio = b.order || 0;\n"
+     "\t\tif (aPrio < bPrio) {\n\t\t\treturn -1;\n\t\t} else if (aPrio > bPrio) {\n\t\t\treturn 1;\n\t\t}\n\n"
+     "\t\t// sort on titles",
+     "‏order قبل العنوان، والأصغرُ أوّلًا [LAY-01]"),
+    ("src/vs/workbench/browser/parts/titlebar/titlebarPart.ts",
+     "\t\t\tif (this.layoutToolbarMenu) {\n\t\t\t\tfillInActionBarActions(\n\t\t\t\t\tthis.layoutToolbarMenu.getActions(),\n"
+     "\t\t\t\t\tactions,\n\t\t\t\t\t(group) => group === 'navigation'\n\t\t\t\t);",
+     "شريطُ العنوان يعرض من أزرار التخطيط مجموعةَ navigation وحدها [LAY-01]"),
+    ("src/vs/workbench/browser/parts/panel/panelActions.ts",
+     "\t\t\t\t\t\tContextKeyExpr.equals('config.workbench.layoutControl.type', 'both')\n\t\t\t\t\t)\n\t\t\t\t),\n\t\t\torder: 1\n",
+     "زرُّ اللوحة ‏order: 1 بين زرَّي الشريطين [LAY-01]"),
 ]
 # ‏يقرؤه L0 (‏_type_acquisition_default) من اللقطة: تعريفُ المفتاحين ونطاقُهما؛ ليس ملفَّ عقد.
 REFERENCE_FILES.append("extensions/typescript-language-features/package.json")

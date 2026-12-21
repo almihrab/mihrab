@@ -977,3 +977,66 @@ def _l2_linux_mac_icon_selftest():
     finally:
         platform.system = real_system
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+@check("مِجَسُّ L2 لترتيب أزرار التخطيط يعضّ على حزمٍ وهميّة (مرقَّعة · منبعيّة · ‏-1 في 1_layout · مكرَّرة · شكلُ تصغيرٍ آخر · غياب) [LAY-01]",
+       subject="tests/bundle/check_injected.py")
+def _l2_layout_order_selftest():
+    import contextlib
+    import importlib.util
+    import io
+    import shutil as _sh
+    import tempfile
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_lay01", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    # المقاطعُ كما في حزمة 1.143.18259 (منسوخةٌ منها): زرُّ الرئيسيّ icon قبل toggled، والثانويّ بعده، و«تخصيصُ التخطيط»
+    # في navigation وفي 1_layout.
+    when = ('when:D.and(jb.negate(),D.or(D.equals("config.workbench.layoutControl.type","toggles"),'
+            'D.equals("config.workbench.layoutControl.type","both")),D.equals("config.workbench.sideBar.location","%s")),order:%s}}')
+    primary = '{id:F.LayoutControlMenu,item:{group:"navigation",command:{id:dj.ID,title:d(7785,null),icon:QOr,toggled:{condition:SB,icon:Tui}},' + when
+    aux = '{id:F.LayoutControlMenu,item:{group:"navigation",command:{id:LK.ID,title:d(7959,null),toggled:{condition:Lz,icon:NOr},icon:OOr},' + when
+    nav = ('{id:F.LayoutControlMenu,when:D.and(jb.toNegated(),D.equals("config.workbench.layoutControl.type","both"),Hvn.negate()),'
+           'group:"navigation"%s}')
+    over = ('{id:F.LayoutControlMenu,when:D.and(jb.toNegated(),D.equals("config.workbench.layoutControl.type","both"),Hvn),'
+            'group:"1_layout"%s}')
+
+    def js(p_left, p_right, a_left, a_right, nav_order=",order:-1", over_order=""):
+        return ",".join([primary % ("left", p_left), primary % ("right", p_right), aux % ("right", a_right),
+                         aux % ("left", a_left), nav % nav_order, over % over_order])
+    patched = js("2", "0", "0", "2")
+    tmp = tempfile.mkdtemp()
+    try:
+        L2.JS = os.path.join(tmp, "workbench.desktop.main.js")
+
+        def ok(text):
+            if os.path.exists(L2.JS):
+                os.remove(L2.JS)
+            if text is not None:
+                with open(L2.JS, "w", encoding="utf-8", newline="") as f:
+                    f.write(text)
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    L2._layout_control_order()
+                return True
+            except AssertionError:
+                return False
+        assert L2._layout_orders(js("0", "2", "2", "0", nav_order="")) == {
+            "primary": [("left", "0"), ("right", "2")], "aux": [("left", "2"), ("right", "0")], "customize": [None]}, \
+            "مِجَسُّ L2 لا يقرأ رتبَ المنبع كما هي"
+        cases = (
+            ("مرقَّعة", True, patched),
+            ("المنبعُ كلُّه", False, js("0", "2", "2", "0", nav_order="")),
+            ("زرّا الرئيسيّ كالمنبع", False, js("0", "2", "0", "2")),
+            ("‏-1 في 1_layout لا في navigation", False, js("2", "0", "0", "2", nav_order="", over_order=",order:-1")),
+            ("تخصيصُ التخطيط برتبة 0", False, js("2", "0", "0", "2", nav_order=",order:0")),
+            ("زرٌّ مكرَّر", False, patched + "," + primary % ("right", "0")),
+            ("شكلُ تصغيرٍ آخر (toggled قبل icon في الرئيسيّ)", False,
+             patched.replace("icon:QOr,toggled:{condition:SB,icon:Tui}}", "toggled:{condition:SB,icon:Tui},icon:QOr}")),
+            ("لا حزمة", False, None),
+        )
+        for label, want, text in cases:
+            assert ok(text) == want, f"مِجَسُّ L2 لترتيب أزرار التخطيط {'يرفض' if want else 'يقبل'} حالةَ «{label}»"
+    finally:
+        _sh.rmtree(tmp, ignore_errors=True)
