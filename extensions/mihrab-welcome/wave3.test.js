@@ -175,6 +175,39 @@ test("‏HTML اللوحة: بلا مورد خارجيّ، وبـCSP صارم، 
   assert.ok(!/<script>alert/.test(html), "النصُّ مهروبٌ لا مُدرَجٌ HTML");
 });
 
+// ‏[WEB-14] الوحدةُ نفسُها تُحمَّل في عامل الويب، ولا `process` هناك. كان `buildHtml` يقرأ
+// ‏`process.platform` بعد أن تُنشأ اللوحة، فكانت «مساعدة محراب» تُفتح فارغةً في المتصفّح.
+function withoutProcess(nav, fn) {
+  const saved = Object.getOwnPropertyDescriptor(globalThis, "process");
+  const savedNav = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  Object.defineProperty(globalThis, "process", { value: undefined, configurable: true, writable: true });
+  Object.defineProperty(globalThis, "navigator", { value: nav, configurable: true, writable: true });
+  try {
+    return fn();
+  } finally {
+    Object.defineProperty(globalThis, "process", saved);
+    if (savedNav) Object.defineProperty(globalThis, "navigator", savedNav);
+    else delete globalThis.navigator;
+  }
+}
+
+test("‏[WEB-14] HTML اللوحة يُبنى في عاملٍ بلا `process`، وماكُ المتصفّح يُعرَف من navigator", () => {
+  const rows = H.keybindingRows(H.readData(READ, H.KEYBINDINGS_FILE));
+  const mac = withoutProcess({ platform: "MacIntel", userAgent: "Mozilla/5.0 (Macintosh)" },
+    () => H.buildHtml([], rows));
+  assert.ok(mac.includes("const IS_MAC = true;"), "ماكٌ في المتصفّح ⇒ اختصاراتُ ماك");
+  const win = withoutProcess({ platform: "Win32", userAgent: "Mozilla/5.0 (Windows NT 10.0)" },
+    () => H.buildHtml([], rows));
+  assert.ok(win.includes("const IS_MAC = false;"), "ويندوز في المتصفّح ⇒ لا اختصاراتِ ماك");
+  // كلُّ قرينةٍ وحدها تكفي: متصفّحاتٌ تُفرغ `platform`، وأخرى توحّد وكيلَ المستخدم.
+  assert.strictEqual(withoutProcess({ platform: "", userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X)" },
+    () => H.isMacHost()), true, "وكيلُ مستخدمٍ ماكيٌّ و`platform` فارغ ⇒ ماك");
+  assert.strictEqual(withoutProcess({ platform: "MacIntel", userAgent: "" }, () => H.isMacHost()), true,
+    "`platform` ماكيٌّ ووكيلُ مستخدمٍ فارغ ⇒ ماك");
+  assert.strictEqual(withoutProcess(undefined, () => H.isMacHost()), false, "بلا process ولا navigator ⇒ ليس ماكًا");
+  assert.strictEqual(H.isMacHost(), process.platform === "darwin", "في العقدة: من process كما كان");
+});
+
 // ───────────────────── [ON-04] إخبارُ الإصدارات ─────────────────────
 
 test("مقارنةُ الإصدارات **رقميّةٌ لا نصّيّة**", () => {

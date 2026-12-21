@@ -1,5 +1,35 @@
 [
   {
+    "id": "help-panel-mac-agent-only",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/help-panel.js",
+    "old": "  return /^Mac/i.test(String(nav.platform || \"\")) || /Macintosh/.test(String(nav.userAgent || \"\"));\n",
+    "new": "  return /Macintosh/.test(String(nav.userAgent || \"\"));\n",
+    "expect": "يُبنى في عاملٍ بلا `process`",
+    "why": "[WEB-14] متصفّحٌ يوحّد وكيلَ المستخدم على ماك يرى اختصاراتِ ويندوز في «مساعدة محراب»."
+  },
+  {
+    "id": "help-panel-mac-platform-only",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/help-panel.js",
+    "old": "  return /^Mac/i.test(String(nav.platform || \"\")) || /Macintosh/.test(String(nav.userAgent || \"\"));\n",
+    "new": "  return /^Mac/i.test(String(nav.platform || \"\"));\n",
+    "expect": "يُبنى في عاملٍ بلا `process`",
+    "why": "[WEB-14] متصفّحٌ يُفرغ `platform` على ماك يرى اختصاراتِ ويندوز في «مساعدة محراب»."
+  },
+  {
+    "id": "help-panel-platform-from-process",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "extensions/mihrab-welcome/help-panel.js",
+    "old": "  const IS_MAC = ${JSON.stringify(isMacHost())};",
+    "new": "  const IS_MAC = ${JSON.stringify(process.platform === 'darwin')};",
+    "expect": "يُبنى في عاملٍ بلا `process`",
+    "why": "[WEB-14] ما كان قبل الإصلاح حرفًا: في عامل الويب لا `process`، فتُنشأ «مساعدة محراب» ثمّ يرمي بناءُ صفحتها فتبقى فارغة."
+  },
+  {
     "id": "tour-always-answers",
     "guardFile": "extensions/mihrab-welcome/wave3.test.js",
     "guard": "node --test extensions/mihrab-welcome/wave3.test.js",

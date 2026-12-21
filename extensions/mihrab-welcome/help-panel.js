@@ -159,6 +159,22 @@ function esc(s) {
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
+/**
+ * ماكٌ هو الجهاز؟ لاختصارات `⌘` بدل `Ctrl` في جدول المفاتيح [WEB-14].
+ *
+ * ‏`process` لا وجودَ له في عامل الويب الذي يحمّل الوحدةَ نفسَها في المتصفّح: قراءتُه مباشرةً
+ * ترمي `process is not defined` بعد أن تُنشأ اللوحة، فكانت «مساعدة محراب» تُفتح فارغة.
+ * فالعقدةُ أوّلًا، ثمّ `navigator` في العامل، وإلّا فليس ماكًا.
+ */
+function isMacHost() {
+  if (typeof process !== "undefined" && process && typeof process.platform === "string") {
+    return process.platform === "darwin";
+  }
+  const nav = typeof navigator !== "undefined" ? navigator : null;
+  if (!nav) return false;
+  return /^Mac/i.test(String(nav.platform || "")) || /Macintosh/.test(String(nav.userAgent || ""));
+}
+
 /** يبني HTML اللوحة. البياناتُ تُحقَن JSON ويُرشَّح في العرض (بحثٌ فوريٌّ بلا ذهابٍ وإياب). */
 function buildHtml(glossary, keys, arabicDigits) {
   const nonce = randomNonce();
@@ -227,7 +243,7 @@ function buildHtml(glossary, keys, arabicDigits) {
 <script nonce="${nonce}">
   const DATA = ${data};
   const COPY = ${JSON.stringify(COPY)};
-  const IS_MAC = ${JSON.stringify(process.platform === 'darwin')};
+  const IS_MAC = ${JSON.stringify(isMacHost())};
   let tab = 'glossary';
   const out = document.getElementById('out');
   const q = document.getElementById('q');
@@ -415,7 +431,7 @@ class HelpPanel {
 }
 
 module.exports = {
-  HelpPanel, buildHtml, glossaryRows, keybindingRows, filterRows, readData, randomNonce,
+  HelpPanel, buildHtml, isMacHost, glossaryRows, keybindingRows, filterRows, readData, randomNonce,
   OPEN_CMD, PANEL_TYPE, PANEL_TITLE, DATA_DIR, GLOSSARY_FILE, KEYBINDINGS_FILE,
   DIGITS_SETTING, COPY,
 };
