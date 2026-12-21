@@ -346,7 +346,7 @@
 		/* بنودُ القوائم الحديثة (‏`.action-widget`) صفوفُ قائمةٍ (‏.monaco-list-row)، وقاعدةُ المنبع
 		   ‏`.modern-ui .monaco-list .monaco-list-row:not(.separator)` تجعلها ‏cornerRadius-small (‎4px‎) فتغلب
 		   ‏medium الذي نضبطه أعلاه (قِيس: ‎4px‎ في القائمة و‎14px‎ حولها — مراجعةُ التجربة). فيأخذ الصفُّ نفسُه زاويةَ بند القائمة
-		   — لا ‏small كلُّه في القائمة، الذي يبلغ منزلقَ التمرير وحقلَ البحث وأزرارَ الرأس ومنتقياتِ الدردشة (مراجعةُ الشيفرة). */
+		   — لا ‏small كلُّه في القائمة، الذي يبلغ منزلقَ التمرير وحقلَ البحث وأزرارَ الرأس ومنتقياتِ المحادثة (مراجعةُ الشيفرة). */
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) .action-widget .monaco-list .monaco-list-row:not(.separator) {
 			border-radius: var(--mihrab-glass-menu-item-radius);
 		}

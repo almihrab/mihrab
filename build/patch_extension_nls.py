@@ -317,7 +317,8 @@ def verify(app, include_core=True) -> int:
     if not include_core:
         # **التأجيلُ يُقال ولا يُسكَت عنه**: حارسٌ يتخطّى سطحًا بصمتٍ لا يُميَّز عن حارسٍ
         # فحصه ووجده نظيفًا. والسطحُ المؤجَّلُ محروسٌ فعلًا — في (ي-2) بعد الخبز.
-        print(f"  ⏭️ نواةُ nls.messages مؤجَّلةٌ إلى ما بعد الخبز ({scan.get('_deferred_core', 0)} ملفًّا)"
+        print(f"  ⏭️ نواةُ nls.messages وترجمتُها في الحزمة (main.i18n.json) مؤجَّلتان إلى ما بعد الخبز"
+              f" (عددُ الملفّات: {scan.get('_deferred_core', 0)})"
               " — تُحرَس في (ي-2) بـ--verify.")
     for lk in shipped_leaks[:8]:
         bad.append("تسرّبُ اسمِ التوزيعة الأمّ ⇐ " + lk)
