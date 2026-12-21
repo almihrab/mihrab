@@ -24,8 +24,8 @@
     "guardFile": "tests/static/lint_checks/docs/upstream_report.py",
     "guard": "python tests/static/lint_patchers.py --module docs.upstream_report",
     "file": "docs/اقتراحات تعديلات المصدر/README.md",
-    "old": "| `dialog_style` | ١ ملفّ |",
-    "new": "| `dialog_style` (١ ملفّ) | ١ ملفّ |",
+    "old": "| `dialog_style` · `menu_style` | ١ ملفّ |",
+    "new": "| `dialog_style` · `menu_style` (١ ملفّ) | ١ ملفّ |",
     "expect": "لا مصدرَ يتحقّق منها",
     "why": "[L0-3] عددُ ملفّاتٍ بجانب مرقِّعٍ ليس مرقِّعَ جذرٍ ذا `FILES`: يُعلَن لا يُتخطّى صامتًا."
   },
@@ -34,8 +34,8 @@
     "guardFile": "tests/static/lint_checks/docs/upstream_report.py",
     "guard": "python tests/static/lint_patchers.py --module docs.upstream_report",
     "file": "docs/اقتراحات تعديلات المصدر/README.md",
-    "old": "| `dialog_style` | ١ ملفّ |",
-    "new": "| — | ١ ملفّ |",
+    "old": "| `dialog_style` · `menu_style` | ١ ملفّ |",
+    "new": "| `menu_style` | ١ ملفّ |",
     "expect": "رُقَعٌ بلا بندٍ في الجدول الموجز",
     "why": "[L0-3] رقعةٌ بلا مقترحٍ يُسقطها في تقرير المنبع: دَينٌ خفيٌّ والتقريرُ يبدو كاملًا."
   },
@@ -74,8 +74,8 @@
     "guardFile": "tests/static/lint_checks/docs/upstream_report.py",
     "guard": "python tests/static/lint_patchers.py --module docs.upstream_report",
     "file": "docs/اقتراحات تعديلات المصدر/README.md",
-    "old": "| `dialog_style` | ١ ملفّ |",
-    "new": "| `dialog_style` · `gone_patch` | ١ ملفّ |",
+    "old": "| `dialog_style` · `menu_style` | ١ ملفّ |",
+    "new": "| `dialog_style` · `menu_style` · `gone_patch` | ١ ملفّ |",
     "expect": "بلا ملفٍّ في build/",
     "why": "[L0-3] التقريرُ يذكر رقعةً زالت: بندٌ ميّتٌ يوهم بدَينٍ لم يعد قائمًا."
   },

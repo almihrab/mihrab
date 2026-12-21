@@ -1,0 +1,102 @@
+[
+  {
+    "id": "mac05-crlf-ignored",
+    "guardFile": "tests/static/lint_checks/build/patch_menu_style.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_menu_style",
+    "file": "build/patch_menu_style.py",
+    "old": "    nl = \"\\r\\n\" if \"\\r\\n\" in text else \"\\n\"\n",
+    "new": "    nl = \"\\n\"\n",
+    "expect": "على CRLF",
+    "why": "[MAC-05] شجرةُ منبعٍ بنهايات CRLF على ويندوز: المرساةُ لا تُطابَق فيفشل البناء، أو يُكتب سطرٌ بنهاية LF وسط CRLF."
+  },
+  {
+    "id": "mac05-drops-agents-window",
+    "guardFile": "tests/static/lint_checks/build/patch_menu_style.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_menu_style",
+    "file": "build/patch_menu_style.py",
+    "old": "    text = text.replace(anchor, REPLACEMENT.replace(\"\\n\", nl), 1)\n",
+    "new": "    text = text.replace(anchor, REPLACEMENT.replace(\"\\n\", nl), 1).replace(\"\\t\\t\\t\\tagentsWindow: { default: 'custom' },\" + nl, \"\", 1)\n",
+    "expect": "حُذف",
+    "why": "[MAC-05] المُرقِّعُ يحذف سطرًا آخرَ (افتراضَ نافذة الوكلاء) مع سطر الافتراض."
+  },
+  {
+    "id": "mac05-duplicate-anchor-accepted",
+    "guardFile": "tests/static/lint_checks/build/patch_menu_style.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_menu_style",
+    "file": "build/patch_menu_style.py",
+    "old": "    if n != 1:\n",
+    "new": "    if n < 1:\n",
+    "expect": "مكرَّر (",
+    "why": "[MAC-05] سطرُ الافتراض مكرَّرًا في المنبع يمرّ: يُبدَّل الأوّلُ وحده بلا تنبيه، ولا يُعرف أيُّهما الإعداد."
+  },
+  {
+    "id": "mac05-mac-branch-unchanged",
+    "guardFile": "tests/static/lint_checks/build/patch_menu_style.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_menu_style",
+    "file": "build/patch_menu_style.py",
+    "old": "\"\\t\\t\\t\\t'default': product.quality !== 'stable' ? 'inherit' : (isMacintosh ? 'custom' : 'inherit'),\"",
+    "new": "\"\\t\\t\\t\\t'default': product.quality !== 'stable' ? 'inherit' : (isMacintosh ? 'native' : 'inherit'),\"",
+    "expect": "لا فرعُ ماك وحده",
+    "why": "[MAC-05] وسمٌ بلا تبديل: المُرقِّعُ يبلّغ النجاحَ وقوائمُ ماك أصليّةٌ كما كانت."
+  },
+  {
+    "id": "mac05-mark-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_menu_style.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_menu_style",
+    "file": "build/patch_menu_style.py",
+    "old": "\" /* mihrab-menu-style */ // TODO@bpasero figure out the default\\n\"",
+    "new": "\" // TODO@bpasero figure out the default\\n\"",
+    "expect": "غائبٌ عن السطر المبدَّل",
+    "why": "[MAC-05] بلا وسمٍ في المخرَج لا تُعرف إعادةُ التشغيل فيفشل البناءُ الثاني."
+  },
+  {
+    "id": "mac05-missing-anchor-silent",
+    "guardFile": "tests/static/lint_checks/build/patch_menu_style.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_menu_style",
+    "file": "build/patch_menu_style.py",
+    "old": "    if n != 1:\n",
+    "new": "    if n > 1:\n",
+    "expect": "مرّ بلا مرساة",
+    "why": "[MAC-05] مرساةٌ غائبةٌ تمرّ صامتةً: يتغيّر المنبعُ فيُبنى محرابٌ بقوائم النظام ولا يُنبَّه أحد."
+  },
+  {
+    "id": "mac05-non-mac-branch-custom",
+    "guardFile": "tests/static/lint_checks/build/patch_menu_style.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_menu_style",
+    "file": "build/patch_menu_style.py",
+    "old": "\"\\t\\t\\t\\t'default': product.quality !== 'stable' ? 'inherit' : (isMacintosh ? 'custom' : 'inherit'),\"",
+    "new": "\"\\t\\t\\t\\t'default': product.quality !== 'stable' ? 'inherit' : (isMacintosh ? 'custom' : 'custom'),\"",
+    "expect": "لا فرعُ ماك وحده",
+    "why": "[MAC-05] فرعُ ويندوز ولينكس صار custom أيضًا: من يستعمل شريطَ عنوانٍ أصليًّا هناك يفقد قوائمَ النظام."
+  },
+  {
+    "id": "mac05-whole-expression-custom",
+    "guardFile": "tests/static/lint_checks/build/patch_menu_style.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_menu_style",
+    "file": "build/patch_menu_style.py",
+    "old": "\"\\t\\t\\t\\t'default': product.quality !== 'stable' ? 'inherit' : (isMacintosh ? 'custom' : 'inherit'),\"",
+    "new": "\"\\t\\t\\t\\t'default': 'custom',\"",
+    "expect": "لا فرعُ ماك وحده",
+    "why": "[MAC-05] التعبيرُ كلُّه استُبدل بـcustom: يسقط فرعُ غير المستقرّة وفرعُ ويندوز ولينكس."
+  },
+  {
+    "id": "mac05-native-contract-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_menu_style.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_menu_style",
+    "file": "patches/manifest.py",
+    "old": "     \"‏menuStyle=native صريحةً تبقى قائمةَ النظام على ماك أيًّا كان الافتراض [MAC-05]\"),\n",
+    "new": "     \"‏menuStyle=native صريحةً تبقى قائمةَ النظام على ماك أيًّا كان الافتراض\"),\n",
+    "expect": "لا عقدَ [MAC-05] في UPSTREAM_CONTRACTS على window.ts «native",
+    "why": "[MAC-05] عقدُ فرع native الصريح سقط: لو غيّره المنبعُ صار اختيارُ قوائم النظام بلا أثرٍ ولا ينبّه أحد."
+  },
+  {
+    "id": "mac05-upstream-native-ignored",
+    "guardFile": "tests/static/lint_checks/build/patch_menu_style.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_menu_style",
+    "file": "tests/apply/snapshot/src/vs/platform/window/common/window.ts",
+    "old": "\t\tif (!isMacintosh && !nativeTitle) {\n\t\t\treturn false;\n\t\t}\n\t\treturn true;\n",
+    "new": "\t\tif (!nativeTitle) {\n\t\t\treturn false;\n\t\t}\n\t\treturn true;\n",
+    "expect": "وقع 0 مرّةً",
+    "why": "[MAC-05] منبعٌ يتجاهل native مع شريط العنوان المخصَّص على ماك: من اختار قوائمَ النظام يبقى على قوائم محراب بلا تنبيه."
+  }
+]
