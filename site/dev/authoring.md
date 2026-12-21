@@ -277,7 +277,7 @@ python build/fetch_docs_media.py
 1. أنشئ `site/dev/<الاسم>.md`. مسارُها على الشبكة `/dev/<الاسم>/`.
 2. الترويسةُ `description` وحده: لا `source_*`، فلا منبعَ تُترجَم عنه ولا يفحص `check_drift.py` هذا المجلّد.
 3. أضفها إلى `DEV_NAV` في `site/sitegen/data.py`. قسمٌ جديد يحتاج وصفَه في `DEV_SECTION_NOTE` بـ`sitegen/templates.py`.
-4. روابطُ ملفّات المستودع برمز المفتاح `repo` من `urls.json` (صيغةُ الرمز في `build/lib/urls.py`) يتبعه `/blob/main/<المسار>`. وكلُّ ملفٍّ فيه رمزٌ يُسجَّل في `_URL_RENDERED` بـ`tests/static/lint_patchers.py` ([URL-02](../checks/#حراس-من-خارج-الموقع)).
+4. روابطُ ملفّات المستودع برمز المفتاح `repo` من `urls.json` (صيغةُ الرمز في `build/lib/urls.py`) يتبعه `/blob/main/<المسار>`. وكلُّ ملفٍّ فيه رمزٌ يُسجَّل في `_URL_RENDERED` بـ`tests/static/lint_checks/urls_json.py` ([URL-02](../checks/#حراس-من-خارج-الموقع)).
 5. ابنِ وافحص بـ`python tests/docs/check_site.py`.
 
 ## أضف صفحة مولدة أو أصلا

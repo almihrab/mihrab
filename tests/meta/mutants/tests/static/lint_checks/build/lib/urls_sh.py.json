@@ -1,0 +1,122 @@
+[
+  {
+    "id": "url-get-unchecked",
+    "guardFile": "tests/static/lint_checks/build/lib/urls_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.lib.urls_sh",
+    "file": "build/build.sh",
+    "old": "_SERVER_BASE_DEF=\"$(url_get tunnel_server)\" || exit 1",
+    "new": "_SERVER_BASE_DEF=\"$(url_get tunnel_server)\"",
+    "expect": "اقرأه سطرًا وحدَه",
+    "why": "[URL-04] قراءةٌ بلا `|| exit 1`: تعتمد على `set -e` وحدَه، وهو يسقط داخل دالّةٍ تُنادى في شرطٍ أو قائمة `||` — فتصير القاعدةُ فارغةً والنفقُ مطفأً بصمت."
+  },
+  {
+    "id": "url-get-unknown-key",
+    "guardFile": "tests/static/lint_checks/build/lib/urls_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.lib.urls_sh",
+    "file": "build/build.sh",
+    "old": "_SERVER_BASE_DEF=\"$(url_get tunnel_server)\" || exit 1",
+    "new": "_SERVER_BASE_DEF=\"$(url_get tunnel_servr)\" || exit 1",
+    "expect": "مفتاحٌ ليس في urls.json",
+    "why": "[URL-04] مفتاحٌ مكتوبٌ خطأً يُرى في L0 لا في بناءٍ يسقط بعد ساعة."
+  },
+  {
+    "id": "tst04-url-patcher-drops-urls",
+    "guardFile": "tests/static/lint_checks/build/lib/urls_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.lib.urls_sh",
+    "file": "build/patch_policy_links.py",
+    "old": "    import urls  # noqa: E402\nfinally:\n    sys.dont_write_bytecode = _dwb\n    sys.path.remove(_LIB)\n\nOLD = \"https://aka.ms/vscode/enterprise/extensions/allowed\"\nLINK = urls.get(\"site\") + \"policies/#الامتدادات-المسموحة\"",
+    "new": "    pass\nfinally:\n    sys.dont_write_bytecode = _dwb\n    sys.path.remove(_LIB)\n\nOLD = \"https://aka.ms/vscode/enterprise/extensions/allowed\"\nLINK = os.environ.get(\"MIHRAB_SITE\", \"\") + \"policies/#الامتدادات-المسموحة\"",
+    "expect": "build/patch_policy_links.py: لا يستورد urls",
+    "why": "[URL-04] مرقِّعُ روابط السياسة يأخذ أصلَ الموقع من البيئة ويترك استيرادَ urls، فيُطبَع في ملفّات السياسة رابطٌ لا يتبع urls.json — ويبني بلا خطأ."
+  },
+  {
+    "id": "publish-release-origin-masked",
+    "guardFile": "tests/static/lint_checks/build/lib/urls_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.lib.urls_sh",
+    "file": "build/publish_release.sh",
+    "old": "_ORIGIN=\"$(url_get downloads)\" || exit 1",
+    "new": "_ORIGIN=\"$(url_get downloads)\"",
+    "expect": "اقرأه سطرًا وحدَه",
+    "why": "[URL-04] قراءةٌ بلا `|| exit 1`: يُخبَز في المانيفست `origin` فارغ."
+  },
+  {
+    "id": "publish-release-repo-masked-export",
+    "guardFile": "tests/static/lint_checks/build/lib/urls_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.lib.urls_sh",
+    "file": "build/publish_release.sh",
+    "old": "_REPO=\"$(url_get repo)\" || exit 1",
+    "new": "export _REPO=\"$(url_get repo)\"",
+    "expect": "يُخفي فشلَ القراءة",
+    "why": "[URL-04] ‏`export` يُخفي فشلَ القراءة: الناشرُ يتحقّق من `/` بلا مضيف ويعلن نجاحًا."
+  },
+  {
+    "id": "tst04-url-reader-from-env",
+    "guardFile": "tests/static/lint_checks/build/lib/urls_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.lib.urls_sh",
+    "file": "build/publish_release.sh",
+    "old": "_ORIGIN=\"$(url_get downloads)\" || exit 1\n_REPO=\"$(url_get repo)\" || exit 1\n_DLPAGE=\"$(url_get download_page)\" || exit 1",
+    "new": "_ORIGIN=\"${MIHRAB_ORIGIN:?}\"\n_REPO=\"${MIHRAB_REPO:?}\"\n_DLPAGE=\"${MIHRAB_DLPAGE:?}\"",
+    "expect": "build/publish_release.sh: لا يقرأ عنوانَه من urls.json",
+    "why": "[URL-04] ناشرُ الإصدار يأخذ عناوينَه من البيئة لا من urls.json، فيرفع إلى وجهةٍ ينجرف عنها المصدرُ الواحد والكنسُ لا يراه."
+  },
+  {
+    "id": "url-direct-read-masked",
+    "guardFile": "tests/static/lint_checks/build/lib/urls_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.lib.urls_sh",
+    "file": "build/publish_server.sh",
+    "old": "_BASE_DEF=\"$(url_get tunnel_server)\" || exit 1",
+    "new": "readonly _BASE_DEF=\"$(\"$PY_BIN\" \"$HERE/build/lib/urls.py\" get tunnel_server)\"",
+    "expect": "يُخفي فشلَ القراءة",
+    "why": "[URL-04] المحمِّلُ مباشرةً داخل `readonly`: إخفاقُه يمرّ وتصير القاعدةُ فارغة."
+  },
+  {
+    "id": "url-get-before-source",
+    "guardFile": "tests/static/lint_checks/build/lib/urls_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.lib.urls_sh",
+    "file": "build/publish_server.sh",
+    "old": ". \"$HERE/build/lib/urls.sh\"\n\nHOST=\"${MIHRAB_SITE_HOST:?عيّن MIHRAB_SITE_HOST (مثال: user@host)}\"\nPORT=\"${MIHRAB_SITE_PORT:-22}\"\n# ‏`${VAR-…}` لا `${VAR:-…}` — كما في (و-4ب): فراغٌ صريحٌ يعني «أطفِئ» لا «استعمل\n# الافتراضيّ». والصيغتان المختلفتان بين الطرفَين تجعلان `MIHRAB_SERVER_BASE=` تُطفئ\n# الخبزَ هناك وتنشر إلى الإنتاج هنا — أي طرفان يفهمان الأمرَ نفسَه على وجهَين.\n_BASE_DEF=\"$(url_get tunnel_server)\" || exit 1\n",
+    "new": "\nHOST=\"${MIHRAB_SITE_HOST:?عيّن MIHRAB_SITE_HOST (مثال: user@host)}\"\nPORT=\"${MIHRAB_SITE_PORT:-22}\"\n# ‏`${VAR-…}` لا `${VAR:-…}` — كما في (و-4ب): فراغٌ صريحٌ يعني «أطفِئ» لا «استعمل\n# الافتراضيّ». والصيغتان المختلفتان بين الطرفَين تجعلان `MIHRAB_SERVER_BASE=` تُطفئ\n# الخبزَ هناك وتنشر إلى الإنتاج هنا — أي طرفان يفهمان الأمرَ نفسَه على وجهَين.\n_BASE_DEF=\"$(url_get tunnel_server)\" || exit 1\n. \"$HERE/build/lib/urls.sh\"\n",
+    "expect": "قبل أن يستورد build/lib/urls.sh",
+    "why": "[URL-04] ‏`url_get` قبل تعريفها: «command not found» داخل الاستبدال، والقاعدةُ فارغة."
+  },
+  {
+    "id": "url-get-masked-export",
+    "guardFile": "tests/static/lint_checks/build/lib/urls_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.lib.urls_sh",
+    "file": "build/publish_server.sh",
+    "old": "_BASE_DEF=\"$(url_get tunnel_server)\" || exit 1",
+    "new": "export _BASE_DEF=\"$(url_get tunnel_server)\"",
+    "expect": "يُخفي فشلَ القراءة",
+    "why": "[URL-04] ‏`export X=\"$(url_get …)\"` ترجع حالةَ `export` لا الاستبدال: مفسّرٌ يُخفق يمرّ تحت `set -e` فتُنشَر الآثارُ إلى قاعدةٍ فارغة."
+  },
+  {
+    "id": "url-get-sh-not-sourced",
+    "guardFile": "tests/static/lint_checks/build/lib/urls_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.lib.urls_sh",
+    "file": "build/publish_server.sh",
+    "old": ". \"$HERE/build/lib/urls.sh\"\n",
+    "new": "",
+    "expect": "لا يستورد build/lib/urls.sh",
+    "why": "[URL-04] ‏`url_get` بلا تعريف: ‏`command not found` داخل الاستبدال، والقاعدةُ فارغة."
+  },
+  {
+    "id": "url-read-backtick-masked",
+    "guardFile": "tests/static/lint_checks/build/lib/urls_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.lib.urls_sh",
+    "file": "build/publish_server.sh",
+    "old": "BASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}\"",
+    "new": "BASE_URL=\"${MIHRAB_SERVER_BASE-$_BASE_DEF}\"\nexport _DL=`url_get downloads`",
+    "expect": "يُخفي فشلَ القراءة",
+    "why": "[URL-04] قراءةٌ بالعلامة المائلة العكسيّة تحت `export`: لا `$(` في السطر فلا يراها كنسٌ يشترطه."
+  },
+  {
+    "id": "url-read-before-pybin",
+    "guardFile": "tests/static/lint_checks/build/lib/urls_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.lib.urls_sh",
+    "file": "build/publish_server.sh",
+    "old": ". \"$HERE/build/lib/pybin.sh\"\nresolve_py_bin || exit 1\n",
+    "new": ". \"$HERE/build/lib/pybin.sh\"\n",
+    "expect": "يقرأ عنوانًا قبل `resolve_py_bin`",
+    "why": "[URL-04] القراءةُ قبل حلّ المفسّر: ‏`PY_BIN` موروثٌ من البيئة يُستعمل بلا تحقّق، أو فارغٌ فتسقط `url_get` برسالةٍ لا تسمّي السبب."
+  }
+]
