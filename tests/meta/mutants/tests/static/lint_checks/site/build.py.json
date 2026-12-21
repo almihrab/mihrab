@@ -1,0 +1,52 @@
+[
+  {
+    "id": "tst04-site-front-matter-lost",
+    "guardFile": "tests/static/lint_checks/site/build.py",
+    "guard": "python tests/static/lint_patchers.py --module site.build",
+    "file": "site/content/debug.md",
+    "old": "---\ndescription: نقاط التوقّف",
+    "new": "description: نقاط التوقّف",
+    "expect": "الموقعُ لا يُبنى",
+    "why": "[SITE-01] صفحةٌ فقدت كتلةَ `---` في رأسها (ترويسةٌ أُدرِجت فوقها)، فيرفضها site/build.py ويخرج بخطأ: الحالةُ التي وُلد منها الفحص."
+  },
+  {
+    "id": "tst04-site-build-fails-no-output",
+    "guardFile": "tests/static/lint_checks/site/build.py",
+    "guard": "python tests/static/lint_patchers.py --module site.build",
+    "file": "site/content/git.md",
+    "old": "---\ndescription: مصادر التحكّم",
+    "new": "description: مصادر التحكّم",
+    "expect": "لا مخرَجَ يُفحَص",
+    "why": "[WEB-10] الموقعُ لا يُبنى، فلا مخرَجَ يُمشى: يحمرّ الفحصُ بدل أن يخضرّ على مجلّدٍ فارغ."
+  },
+  {
+    "id": "tst04-site-inline-script",
+    "guardFile": "tests/static/lint_checks/site/build.py",
+    "guard": "python tests/static/lint_patchers.py --module site.build",
+    "file": "site/sitegen/templates.py",
+    "old": "    scripts = ['<script src=\"%s/assets/docs.js\" defer></script>' % base]\n",
+    "new": "    scripts = ['<script src=\"%s/assets/docs.js\" defer></script>' % base,\n               '<script>document.documentElement.dataset.js = \"1\"</script>']\n",
+    "expect": "سكربتٌ داخليٌّ في مخرَج الموقع",
+    "why": "[WEB-10] قالبُ الصفحة يضيف سكربتًا داخليًّا بلا `src`، فتحجبه سياسةُ الجذر وتُصيَّر الصفحةُ 200 بلا أثره."
+  },
+  {
+    "id": "tst04-site-json-island-untyped",
+    "guardFile": "tests/static/lint_checks/site/build.py",
+    "guard": "python tests/static/lint_patchers.py --module site.build",
+    "file": "site/sitegen/templates.py",
+    "old": "'<script type=\"application/json\" id=\"%s\">",
+    "new": "'<script id=\"%s\">",
+    "expect": "سكربتٌ داخليٌّ في مخرَج الموقع",
+    "why": "[WEB-10] جزيرةُ البيانات تفقد `type=\"application/json\"` فتصير سكربتًا داخليًّا يُنفَّذ: الاستثناءُ لا يتّسع لوسمٍ بلا نوع."
+  },
+  {
+    "id": "tst04-site-pattern-blind",
+    "guardFile": "tests/static/lint_checks/site/build.py",
+    "guard": "python tests/static/lint_patchers.py --module site.build",
+    "file": "tests/static/lint_checks/site/build.py",
+    "old": "OPEN = _re.compile(r\"<script\\b([^>]*)>\", _re.IGNORECASE)",
+    "new": "OPEN = _re.compile(r\"<scripts\\b([^>]*)>\", _re.IGNORECASE)",
+    "expect": "وسمَ `script` في المخرَج",
+    "why": "[WEB-10] نمطُ الوسم لا يطابق شيئًا، فلا يُرى سكربتٌ واحد: يحمرّ الفحصُ بدل أن يخضرّ فارغًا."
+  }
+]
