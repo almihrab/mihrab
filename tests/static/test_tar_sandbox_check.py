@@ -101,6 +101,10 @@ put(os.path.join(APP, "bin", "mihrab"), "")
 report(SRC.count("/proc/sys/") == 3 and "@@" not in SRC, "الفحصُ مُصيَّرٌ ويقرأ ثلاثةَ ملفّاتٍ من ‎/proc/sys‎", SRC.count("/proc/sys/"))
 SCRIPT = ('VSCODE_PATH="%s/app/bin/.."\nELECTRON="$VSCODE_PATH/mihrab"\n' % T
           + SRC.replace("/proc/sys/", T + "/proc/sys/") + "echo REACHED\n")
+# ‏ملفٌّ لا ‎-c‎: سطرُ أوامر ويندوز يقطع النصَّ الطويل فيشكو sh من Git نهايةً بلا علامة تنصيص.
+SCRIPT_FILE = os.path.join(tmp, "mihrab")
+with open(SCRIPT_FILE, "w", encoding="utf-8", newline="\n") as h:
+    h.write(SCRIPT)
 SYS = {"restrict": "kernel/apparmor_restrict_unprivileged_userns", "clone": "kernel/unprivileged_userns_clone",
        "maxns": "user/max_user_namespaces"}
 
@@ -141,7 +145,7 @@ def run(sysvals=None, stat_out="", mnt="rw,relatime", aa="unconfined", args=(), 
         env["SYSTEMROOT"] = os.environ.get("SYSTEMROOT", "")
     if skip is not None:
         env["MIHRAB_SKIP_SANDBOX_CHECK"] = skip
-    r = subprocess.run([SH, "-c", SCRIPT, "mihrab", *args], env=env, capture_output=True, text=True,
+    r = subprocess.run([SH, SCRIPT_FILE, *args], env=env, capture_output=True, text=True,
                        encoding="utf-8", errors="replace", timeout=60)
     log = open(LOG, encoding="utf-8").read().splitlines() if os.path.exists(LOG) else []
     return r, log
@@ -155,6 +159,11 @@ def outcome(r):
     if r.returncode != 1 or r.stdout or len(lines) != 5 or lines[-1] != LINK:
         return "?"
     fix_ar, fix_en = lines[1], lines[3]
+    # ‏nosuid وحدَه: المساعدُ صالحٌ والقرصُ يُسقط بتَّه، فلا يُقال «نقلُ هذا المجلّد لا يكفي».
+    if "nosuid" in lines[0] and "nosuid" in lines[2] and "الأرشيفُ سليم" in lines[0] and "the archive is fine" in lines[2]:
+        ok = all(w in fix_ar for w in ("/opt", "deb", "rpm")) and all(w in fix_en for w in ("/opt", "deb", "rpm"))
+        ok = ok and all("chrome-sandbox" in l and "root" in l for l in (lines[0], lines[2]))
+        return "nosuid" if ok and "لا يكفي" not in fix_ar and "not enough" not in fix_en else "?"
     if not all(w in fix_ar for w in ("/opt", "deb", "rpm", "نقلُ هذا المجلّد لا يكفي")) \
             or not all(w in fix_en for w in ("/opt", "deb", "rpm", "moving this folder is not enough")):
         return "?"
@@ -175,8 +184,13 @@ CASES = [
     ("‏apparmor_restrict=0", {"restrict": "0"}, {}, "run"),
     ("‏apparmor_restrict=1 ومساعدٌ بحسابك 755", AA, {"stat_out": "1000 755"}, "apparmor"),
     ("‏apparmor_restrict=1 ومساعدٌ root:4755 (‏/opt)", AA, {"stat_out": GOOD}, "run"),
-    ("‏ومساعدٌ root:4755 على nosuid", AA, {"stat_out": GOOD, "mnt": "rw,nosuid,nodev,relatime"}, "apparmor"),
-    ("‏ومساعدٌ root:4755 على nosuid وحدَه", AA, {"stat_out": GOOD, "mnt": "nosuid"}, "apparmor"),
+    ("‏ومساعدٌ root:4755 على nosuid: رسالتُه", AA, {"stat_out": GOOD, "mnt": "rw,nosuid,nodev,relatime"}, "nosuid"),
+    ("‏ومساعدٌ root:4755 على nosuid وحدَه", AA, {"stat_out": GOOD, "mnt": "nosuid"}, "nosuid"),
+    ("‏ومساعدٌ root:4755 على nosuidx ليس nosuid", AA, {"stat_out": GOOD, "mnt": "rw,nosuidx"}, "run"),
+    ("‏ومساعدٌ بحسابك على nosuid: عيبُ الحساب أوّلًا", AA, {"stat_out": "1000 755", "mnt": "rw,nosuid"}, "apparmor"),
+    ("‏ومساعدٌ root:4755 على nosuid وملفُّ AppArmor على محراب", AA,
+     {"stat_out": GOOD, "mnt": "rw,nosuid", "aa": "mihrab (enforce)"}, "run"),
+    ("‏unprivileged_userns_clone=0 ومساعدٌ root:4755 على nosuid", {"clone": "0"}, {"stat_out": GOOD, "mnt": "nosuid"}, "nosuid"),
     ("‏ومساعدٌ root:4755 ولا findmnt", AA, {"stat_out": GOOD, "findmnt": False}, "run"),
     ("‏ومساعدٌ root:755 (بلا setuid: ‏tar بحسابك يُسقطه)", AA, {"stat_out": "0 755"}, "apparmor"),
     ("‏ومساعدٌ root:4754 (لا ينفّذه غيرُ المالك والمجموعة)", AA, {"stat_out": "0 4754"}, "apparmor"),
@@ -219,7 +233,7 @@ CASES = [
         ("--install-source", "x"), ("--telemetry",), ("tunnel",), ("serve-web",), ("agent",))],
     # وما يفتح نافذةً يُفحص: قائمةُ التخطّي لا تكبر بصمت.
     *[(f"‏‎{' '.join(a)}‎ يفتح نافذةً فيُفحص", AA, {"stat_out": "1000 755", "args": a}, "apparmor") for a in (
-        ("x.txt",), (".",), ("chat",), ("--status",), ("-n",), ("--new-window",), ("--goto", "f:1"),
+        ("x.txt",), ("settings.json",), (".",), ("chat",), ("--status",), ("-n",), ("--new-window",), ("--goto", "f:1"),
         ("--disable-extensions",), ("--user-data-dir", "/tmp/u"))],
     ("‏‎a tunnel‎: ‏tunnel ليس الأمر", AA, {"stat_out": "1000 755", "args": ("a", "tunnel")}, "apparmor"),
     ("‏‎--versions‎ ليس ‎--version‎", AA, {"stat_out": "1000 755", "args": ("--versions",)}, "apparmor"),
@@ -229,6 +243,37 @@ CASES = [
     ("‏argv.json فيه المفتاحُ معلَّقًا", AA,
      {"stat_out": "1000 755", "argv": '{\n\t// "disable-chromium-sandbox": true\n}\n'}, "apparmor"),
     ("‏argv.json فيه المفتاحُ false", AA, {"stat_out": "1000 755", "argv": '{\n\t"disable-chromium-sandbox": false\n}\n'}, "apparmor"),
+    ("‏argv.json فيه المفتاحُ false وغيرُه true", AA,
+     {"stat_out": "1000 755", "argv": '{ "disable-chromium-sandbox": false, "enable-crash-reporter": true }'}, "apparmor"),
+    ("‏argv.json فيه القيمةُ في السطر التالي", AA,
+     {"stat_out": "1000 755", "argv": '{\n\t"disable-chromium-sandbox":\n\t\ttrue\n}\n'}, "run"),
+    ("‏argv.json فيه مسافةٌ قبل النقطتين", AA, {"stat_out": "1000 755", "argv": '{ "disable-chromium-sandbox" : true }'}, "run"),
+    ("‏argv.json فيه المفتاحُ وبعده تعليق ‎//‎", AA,
+     {"stat_out": "1000 755", "argv": '{\n\t"disable-chromium-sandbox": true // للآلة الافتراضيّة\n}\n'}, "run"),
+    ("‏argv.json فيه المفتاحُ في تعليق ‎/* */‎", AA,
+     {"stat_out": "1000 755", "argv": '{\n\t/* "disable-chromium-sandbox": true */\n}\n'}, "apparmor"),
+    ("‏argv.json فيه المفتاحُ في تعليق ‎/* */‎ من أسطر", AA,
+     {"stat_out": "1000 755", "argv": '{\n/*\n\t"disable-chromium-sandbox": true\n*/\n"locale": "ar"\n}\n'}, "apparmor"),
+    ("‏argv.json فيه المفتاحُ بعد تعليق ‎/* */‎", AA,
+     {"stat_out": "1000 755", "argv": '{\n\t/* x */ "disable-chromium-sandbox": /* y */ true\n}\n'}, "run"),
+    ("‏argv.json فيه ‎*/‎ في نصٍّ قبل تعليق ‎/* */‎", AA,
+     {"stat_out": "1000 755", "argv": '{"x": "a*/b", /* c */ "disable-chromium-sandbox": true}'}, "run"),
+    ("‏argv.json فيه ‎*/‎ في نصٍّ قبل المفتاح في تعليق", AA,
+     {"stat_out": "1000 755", "argv": '{"x": "a*/b", /* "disable-chromium-sandbox": true */ "locale": "ar"}'}, "apparmor"),
+    ("‏argv.json فيه ‎/*‎ داخلَ تعليق ‎/* */‎", AA,
+     {"stat_out": "1000 755", "argv": '{\n\t/* "a": 1, /* x */\n\t"disable-chromium-sandbox": true\n}\n'}, "run"),
+    ("‏argv.json بأسطر CRLF والقيمةُ في السطر التالي", AA,
+     {"stat_out": "1000 755", "argv": '{\r\n\t"disable-chromium-sandbox":\r\n\t\ttrue\r\n}\r\n'}, "run"),
+    ("‏argv.json فيه المفتاحُ في السطر 200", AA,
+     {"stat_out": "1000 755", "argv": "{\n" + "// x\n" * 198 + '"disable-chromium-sandbox": true\n}\n'}, "run"),
+    ("‏argv.json فيه المفتاحُ بعد السطر 200 لا يُقرأ", AA,
+     {"stat_out": "1000 755", "argv": "{\n" + "// x\n" * 199 + '"disable-chromium-sandbox": true\n}\n'}, "apparmor"),
+    ("‏argv.json فيه 16 تعليقَ ‎/* */‎ ثمّ المفتاح", AA,
+     {"stat_out": "1000 755", "argv": "{\n" + "/* x */\n" * 16 + '"disable-chromium-sandbox": true\n}\n'}, "run"),
+    ("‏argv.json فيه 16 تعليقًا والمفتاحُ في السابع عشر: يبقى الفحص", AA,
+     {"stat_out": "1000 755", "argv": "{\n" + "/* x */\n" * 16 + '/* "disable-chromium-sandbox": true */\n}\n'}, "apparmor"),
+    ("‏argv.json فيه ‎/*‎ لا يُغلق", AA,
+     {"stat_out": "1000 755", "argv": '{\n\t"disable-chromium-sandbox": true /* x\n}\n'}, "run"),
     ("‏argv.json في ‎data/‎ المحمول", AA,
      {"stat_out": "1000 755", "portable": '{\n\t"disable-chromium-sandbox": true\n}\n'}, "run"),
     ("‏argv.json في ‎$VSCODE_PORTABLE‎", AA,
