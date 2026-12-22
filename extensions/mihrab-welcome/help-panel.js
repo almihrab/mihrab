@@ -258,6 +258,9 @@ function buildHtml(glossary, keys, arabicDigits) {
 </header>
 <main id="out" role="tabpanel" tabindex="0" aria-labelledby="t-glossary"></main>
 <script nonce="${nonce}">
+  // ‏[WEB-23] قناةُ المضيف: Escape يطلب الإغلاقَ منه. كان النصُّ يستدعي ‏vscode.postMessage بلا تعريف،
+  // فيرمي ‏ReferenceError ولا تُغلق اللوحة.
+  const vscode = acquireVsCodeApi();
   const DATA = ${data};
   const COPY = ${JSON.stringify(COPY)};
   const IS_MAC = ${JSON.stringify(isMacHost())};
@@ -378,9 +381,19 @@ function buildHtml(glossary, keys, arabicDigits) {
       tabs[next].focus();
     });
   }
-  // Escape يغلق اللوحة: بلا ذلك تبقى تأكل نصفَ العرض حتّى يُغلِقها المستخدم بالفأرة.
+  // Escape يغلق اللوحة: بلا ذلك لا يغلقها إلّا زرُّ التبويب أو اختصارُ الإغلاق، وهي تأكل نصفَ العرض.
+  // ‏[WEB-23] وفي خانة البحث وفيها نصٌّ يمسحه أوّلًا، كما في بحث الإعدادات والاختصارات: الخانةُ تأخذ التركيزَ
+  // عند الفتح، ومن كتب كلمةً ثمّ ضغط Escape يريد مسحَها لا إغلاقَ ما يبحث فيه. والضغطةُ الثانيةُ تغلق.
+  // ولا شيءَ أثناء التركيب (محرّرُ إدخالٍ مفتوح): Escape هناك يُلغي التركيب.
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') vscode.postMessage({ type: 'close' });
+    if (e.key !== 'Escape' || e.isComposing) return;
+    if (e.target === q && q.value) {
+      e.preventDefault();
+      q.value = '';
+      render();
+      return;
+    }
+    vscode.postMessage({ type: 'close' });
   });
   q.addEventListener('input', render);
   render();

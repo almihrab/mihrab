@@ -28,12 +28,24 @@ function page(glossary, keys) {
   const html = H.buildHtml(glossary, keys);
   const script = /<script nonce="[^"]+">([\s\S]*)<\/script>/.exec(html)[1];
   const els = {};
+  const docOn = {};
+  const posted = [];
   const document = {
     createElement: (tag) => new FakeElement(tag),
     getElementById: (id) => (els[id] = els[id] || new FakeElement(id === "q" ? "input" : "div")),
-    addEventListener() {},
+    addEventListener: (t, f) => { (docOn[t] = docOn[t] || []).push(f); },
   };
-  vm.runInNewContext(script, { document });
+  // ‏acquireVsCodeApi يُنادى مرّةً في الصفحة كما يشترط المضيف (الثانيةُ ترمي).
+  let acquired = 0;
+  const acquireVsCodeApi = () => {
+    if (acquired++) throw new Error("acquireVsCodeApi مرّتين");
+    return { postMessage: (m) => posted.push(JSON.parse(JSON.stringify(m))) };
+  };
+  vm.runInNewContext(script, { document, acquireVsCodeApi });
+  // الحدثُ من عنصرٍ بعينه (‏`target`)، افتراضُه خانةُ البحث: الصفحةُ تضع التركيزَ فيها عند الفتح.
+  els.keydown = (key, opts = {}) => (docOn.keydown || []).forEach((f) =>
+    f({ key, target: "target" in opts ? opts.target : els.q, isComposing: !!opts.isComposing, preventDefault() {} }));
+  els.posted = posted;
   return els;
 }
 
@@ -147,4 +159,63 @@ test("‏[WEB-18] اللوحةُ تُفتح بجانب ما يُقرأ، ومر�
   assert.strictEqual(seen.created.length, 1, "لا لوحةَ ثانية");
   // ‏reveal بلا عمود: إن سحبها المستخدمُ تبويبًا في مجموعته بقيت هناك.
   assert.deepStrictEqual(seen.reveals, [[]]);
+});
+
+test("‏[WEB-23] Escape يطلب من المضيف إغلاقَ اللوحة، ولا يرمي", () => {
+  const els = page([{ ar: "مستودع", en: "repository" }], []);
+  els.keydown("a");
+  assert.deepStrictEqual(els.posted, [], "مفتاحٌ آخرُ لا يُغلق");
+  els.keydown("Escape");
+  assert.deepStrictEqual(els.posted, [{ type: "close" }], "خانةُ البحث فارغة: يغلق");
+  els.keydown("Escape", { target: els.out });
+  assert.deepStrictEqual(els.posted, [{ type: "close" }, { type: "close" }], "والتركيزُ في الجدول: يغلق");
+  // والخانةُ غيرُ فارغة والتركيزُ خارجها: Escape للّوحة لا للبحث.
+  els.q.value = "فرع";
+  els.keydown("Escape", { target: els.out });
+  assert.strictEqual(els.posted.length, 3, "في الجدول والخانةُ غيرُ فارغة: يغلق");
+  assert.strictEqual(els.q.value, "فرع", "ولا يمسّ البحث");
+});
+
+test("‏[WEB-23] Escape في خانة البحث وفيها نصٌّ يمسحه أوّلًا ويعيد الجدول، والثانيةُ تغلق", () => {
+  const els = page([{ ar: "مستودع", en: "repository" }, { ar: "فرع", en: "branch" }], []);
+  els.q.value = "فرع";
+  els.q.on.input[0]();
+  assert.strictEqual(bodyRows(els.out).length, 1, "البحثُ يصفّي");
+  els.keydown("Escape");
+  assert.deepStrictEqual(els.posted, [], "الأولى لا تُغلق");
+  assert.strictEqual(els.q.value, "", "بل تمسح البحث");
+  assert.strictEqual(bodyRows(els.out).length, 2, "ويعود الجدولُ كاملًا");
+  assert.strictEqual(els.count.textContent, "", "والعدّادُ الناطقُ يُفرَغ");
+  els.keydown("Escape");
+  assert.deepStrictEqual(els.posted, [{ type: "close" }], "والثانيةُ تغلق");
+});
+
+test("‏[WEB-23] Escape أثناء التركيب لا يمسح ولا يغلق: يُلغي التركيبَ وحدَه", () => {
+  const els = page([{ ar: "مستودع", en: "repository" }], []);
+  els.q.value = "مس";
+  els.keydown("Escape", { isComposing: true });
+  assert.deepStrictEqual(els.posted, []);
+  assert.strictEqual(els.q.value, "مس");
+});
+
+test("‏[WEB-23] رسالةُ الإغلاق من الصفحة تُغلق اللوحةَ في المضيف", () => {
+  const disposable = { dispose() {} };
+  let handler = null, disposed = 0;
+  const vscode = {
+    ViewColumn: { Beside: -2 },
+    workspace: { getConfiguration: () => ({ get: () => undefined }) },
+    window: {
+      showWarningMessage() {},
+      createWebviewPanel: () => ({
+        webview: { html: "", onDidReceiveMessage: (f) => { handler = f; return disposable; } },
+        onDidDispose: () => disposable, reveal() {}, dispose: () => { disposed++; },
+      }),
+    },
+  };
+  const read = (f) => (f === H.GLOSSARY_FILE ? JSON.stringify({ terms: [{ ar: "مستودع", en: "repository" }] }) : null);
+  new H.HelpPanel(vscode, {}, read).open();
+  handler({ type: "other" });
+  assert.strictEqual(disposed, 0);
+  handler({ type: "close" });
+  assert.strictEqual(disposed, 1);
 });

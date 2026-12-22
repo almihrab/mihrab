@@ -1,5 +1,65 @@
 [
   {
+    "id": "help-close-message-ignored",
+    "guardFile": "extensions/mihrab-welcome/help-panel.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-panel.page.test.js",
+    "file": "extensions/mihrab-welcome/help-panel.js",
+    "old": "      if (m && m.type === \"close\") panel.dispose();\n",
+    "new": "",
+    "expect": "رسالةُ الإغلاق من الصفحة",
+    "why": "[WEB-23] الصفحةُ تطلب الإغلاقَ والمضيفُ لا يسمع، فتبقى اللوحةُ تأكل نصفَ الشاشة."
+  },
+  {
+    "id": "help-escape-clear-no-render",
+    "guardFile": "extensions/mihrab-welcome/help-panel.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-panel.page.test.js",
+    "file": "extensions/mihrab-welcome/help-panel.js",
+    "old": "      q.value = '';\n      render();\n",
+    "new": "      q.value = '';\n",
+    "expect": "يمسحه أوّلًا",
+    "why": "[WEB-23] البحثُ يُمسح والجدولُ باقٍ مصفّى والعدّادُ الناطقُ يقول عددًا قديمًا."
+  },
+  {
+    "id": "help-escape-clears-anywhere",
+    "guardFile": "extensions/mihrab-welcome/help-panel.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-panel.page.test.js",
+    "file": "extensions/mihrab-welcome/help-panel.js",
+    "old": "    if (e.target === q && q.value) {\n",
+    "new": "    if (q.value) {\n",
+    "expect": "Escape يطلب من المضيف إغلاقَ اللوحة",
+    "why": "[WEB-23] ‏Escape والتركيزُ في الجدول يمسح بحثًا لا يراه المستخدمُ يكتب فيه، بدل أن يغلق اللوحة."
+  },
+  {
+    "id": "help-escape-never-clears",
+    "guardFile": "extensions/mihrab-welcome/help-panel.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-panel.page.test.js",
+    "file": "extensions/mihrab-welcome/help-panel.js",
+    "old": "    if (e.target === q && q.value) {\n",
+    "new": "    if (false) {\n",
+    "expect": "يمسحه أوّلًا",
+    "why": "[WEB-23] من كتب كلمةً ثمّ ضغط Escape ليمسحها تُغلق اللوحةُ كلُّها ويضيع بحثُه."
+  },
+  {
+    "id": "help-escape-no-api",
+    "guardFile": "extensions/mihrab-welcome/help-panel.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-panel.page.test.js",
+    "file": "extensions/mihrab-welcome/help-panel.js",
+    "old": "  const vscode = acquireVsCodeApi();\n",
+    "new": "",
+    "expect": "Escape يطلب من المضيف",
+    "why": "[WEB-23] ‏Escape يرمي ‏ReferenceError في الصفحة ولا تُغلق اللوحة: المستخدمُ يضغطه فلا يحدث شيء."
+  },
+  {
+    "id": "help-escape-while-composing",
+    "guardFile": "extensions/mihrab-welcome/help-panel.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-panel.page.test.js",
+    "file": "extensions/mihrab-welcome/help-panel.js",
+    "old": "    if (e.key !== 'Escape' || e.isComposing) return;\n",
+    "new": "    if (e.key !== 'Escape') return;\n",
+    "expect": "أثناء التركيب",
+    "why": "[WEB-23] ‏Escape يُلغي التركيبَ في محرّر الإدخال، فيمسح معه البحثَ أو يغلق اللوحة."
+  },
+  {
     "id": "help-head-class-dropped",
     "guardFile": "extensions/mihrab-welcome/help-panel.page.test.js",
     "guard": "node --test extensions/mihrab-welcome/help-panel.page.test.js",
