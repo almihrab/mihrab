@@ -273,9 +273,10 @@ async function linuxTarOpt(step, { desktop, installer, installed }) {
     await until("خروج محراب", () => existsSync(done), 60000, 500);
     const rc = readFileSync(done, "utf8").trim(), said = readFileSync(log, "utf8");
     const lines = said.trim().split("\n");
-    // بالعربيّة السببُ والعلاج، ثمّ بالإنجليزيّة، والرابطُ وحدَه آخرًا (‏build/lib/tar_sandbox_check.sh).
-    if (rc !== "1" || lines.length !== 5 || lines[4] !== page.link || !lines[0].includes("أوبنتو 24.04") || !lines[2].includes("Ubuntu 24.04")
-        || !lines[1].includes("/opt") || !lines[3].includes("/opt"))
+    // بالعربيّة السببُ والعلاج، ثمّ بالإنجليزيّة، ثمّ أمرُ ‎mihrab-sandbox-fix‎ بمسار المجلّد [T150]، والرابطُ وحدَه آخرًا
+    // ‏(‏build/lib/tar_sandbox_check.sh).
+    if (rc !== "1" || lines.length !== 6 || lines[5] !== page.link || !lines[0].includes("أوبنتو 24.04") || !lines[2].includes("Ubuntu 24.04")
+        || !lines[1].includes("/opt") || !lines[3].includes("/opt") || lines[4] !== `  "${dir}/mihrab-sandbox-fix"`)
       throw new Error(`خرج بـ${rc} وطبع: ${said.slice(-800)}`);
     const started = run("pgrep", ["-af", `^${join(dir, basename(installed))}( |$)`], { ok: [0, 1] });
     if (started) throw new Error(`بدأ محرابٌ مع الرسالة: ${started.slice(0, 300)}`);
@@ -297,6 +298,61 @@ async function linuxTarOpt(step, { desktop, installer, installed }) {
     run("sudo", ["mv", mine, moved]);
     s.did(`sudo mv ${mine} ${moved}، ثمّ bin/mihrab منه في الطرفيّة`);
     try { await refused(s, moved, "moved"); } finally { run("sudo", ["rm", "-rf", moved]); }
+  });
+  // ‏[T150] العلاجُ الثالث في المجلّد نفسِه: ‏mihrab-sandbox-fix يكتب لمحراب هناك ملفَّ AppArmor. والمسارُ في البيت كما
+  // يفكّه المستخدم (الأداةُ ترفض ما تحت ‎/tmp‎: يكتب فيه غيرُه)، عربيٌّ وآخرُه mihrab/mihrab كما يعرفه `PROCESS` في
+  // desktop.mjs (بلا مسافة: المسافةُ قيست في استطلاع T150).
+  const fixedRoot = join(homedir(), "تجربة-الأداة");
+  const fixed = join(fixedRoot, "mihrab");
+  const fixTool = join(fixed, "mihrab-sandbox-fix");
+  const header = "# mihrab-sandbox-fix target: " + join(fixed, basename(installed));
+  const profiles = () => run("sudo", ["bash", "-c", 'grep -lxF -- "$1" "$2"/mihrab-* 2>/dev/null; true', "bash", header, "/etc/apparmor.d"]);
+  /** يشغّل الأداةَ في طرفيّة كما يشغّلها المستخدم، ويعيد رمزَ خروجها (‏sudo على العدّاء بلا كلمة مرور). */
+  const fixRun = async (tag, args) => {
+    const done = join(work, `${tag}.rc`);
+    rmSync(done, { force: true });
+    await term("130x20+0+0", `cd ${fixed}; echo "\\$ ./mihrab-sandbox-fix ${args}"; ./mihrab-sandbox-fix ${args}; echo $? > ${done}.tmp; mv ${done}.tmp ${done}; sleep 4`);
+    await until("انتهاء الأداة", () => existsSync(done), 120000, 1000);
+    return readFileSync(done, "utf8").trim();
+  };
+  await step("user-folder-fix", { goal: "أن تفتح محرابًا من مجلّدك بـ‎./mihrab-sandbox-fix‎ كما تقول الرسالة", expect: "الأداةُ تنتهي بلا خطأ بعد كلمة المرور، ثمّ يُفتح محرابٌ من المجلّد نفسِه، ومُصيِّراتُه في مساحة مستخدمٍ غيرِ مساحتنا وعليها مرشّحُ Seccomp (حاجزُ المساحات)" }, async s => {
+    if (existsSync(fixedRoot)) throw new Error(`${fixedRoot} قبل الفكّ`);
+    mkdirSync(fixed, { recursive: true });
+    run("tar", ["-xzf", installer, "-C", fixed]);
+    if (!existsSync(fixTool)) throw new Error(`لا mihrab-sandbox-fix في أعلى الأرشيف (${fixTool})`);
+    s.did(`فكُّ الأرشيف بحساب المستخدم في ${fixed}، ثمّ ./mihrab-sandbox-fix منه في الطرفيّة`);
+    const rc = await fixRun("fix", "");
+    if (rc !== "0" || !profiles()) throw new Error(`الأداةُ خرجت بـ${rc}، وملفُّها ${profiles() || "غائب"}`);
+    const bin = join(fixed, "bin", basename(installed));
+    s.did(`${bin} في الطرفيّة`);
+    const own = join(work, "fixed-profile");
+    await term("130x20+0+0", `echo "\\$ ${bin}"; ${bin} --user-data-dir=${own} --extensions-dir=${own}-ext 2>&1; sleep 5`);
+    await desktop.opened();
+    const app = join(fixed, basename(installed));
+    try {
+      const renderers = run("pgrep", ["-f", `^${app} .*--type=renderer`], { ok: [0, 1] }).split("\n").filter(Boolean);
+      if (!renderers.length) throw new Error("لا مُصيِّرَ لمحراب من المجلّد");
+      const userNs = pid => run("sudo", ["readlink", `/proc/${pid}/ns/user`]);
+      const ours = userNs(process.pid);
+      const seen = renderers.map(pid => {
+        const status = readFileSync(`/proc/${pid}/status`, "utf8");
+        const profile = run("sudo", ["cat", `/proc/${pid}/attr/current`]);
+        return { pid, user: userNs(pid), seccomp: (status.match(/^Seccomp:\s*(\d+)$/m) || [])[1], profile };
+      });
+      console.log(JSON.stringify({ ours, renderers: seen }));
+      const bad = seen.filter(r => r.seccomp !== "2" || r.user === ours || !(r.profile.startsWith("mihrab-") && r.profile.endsWith(" (unconfined)")));
+      if (bad.length) throw new Error(`مُصيِّراتٌ بلا حاجز المساحات أو بلا ملفّ الأداة: ${JSON.stringify(bad)}، ومساحتُنا ${ours}`);
+      s.did("Alt+F4"); await desktop.close("alt", "f4");
+    } finally {
+      // فشلٌ بعد الفتح يترك محرابًا من المجلّد، فتفشل الخطوةُ التالية بغير سببها.
+      run("pkill", ["-9", "-f", `^${app}( |$)`], { ok: [0, 1] });
+    }
+  });
+  await step("user-folder-unfix", { goal: "أن تزيل ما كتبته الأداة بـ‎--remove‎", expect: "الأداةُ تنتهي بلا خطأ ويُحذف ملفُّها، ثمّ لا يُفتح محرابٌ من المجلّد والرسالةُ نفسُها" }, async s => {
+    s.did("./mihrab-sandbox-fix --remove في الطرفيّة");
+    const rc = await fixRun("unfix", "--remove");
+    if (rc !== "0" || profiles()) throw new Error(`‏--remove خرج بـ${rc}، وبقي ${profiles()}`);
+    try { await refused(s, fixed, "unfixed"); } finally { rmSync(fixedRoot, { recursive: true, force: true }); }
   });
   await step("opt-install", { goal: "أن تضع الأرشيفَ في ‎/opt‎ بأمر صفحة التنزيل", expect: "الطرفيّةُ تنتهي بلا خطأ، و‎/opt/mihrab‎ كلُّه للمدير لا يكتب فيه حسابُ المستخدم، و‎chrome-sandbox‎ للمدير ببتّ setuid" }, async s => {
     // عدّاءٌ جديد: لا تثبيتَ قبله يجعل الخطوةَ تنجح.

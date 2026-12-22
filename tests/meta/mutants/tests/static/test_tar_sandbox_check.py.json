@@ -1,5 +1,45 @@
 [
   {
+    "id": "t150-check-cmd-unresolved",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "_mihrab_fix=\"$(cd \"$VSCODE_PATH\" 2>/dev/null && pwd -P)/mihrab-sandbox-fix\"",
+    "new": "_mihrab_fix=\"$VSCODE_PATH/mihrab-sandbox-fix\"",
+    "expect": "apparmor_restrict=1 ومساعدٌ بحسابك 755",
+    "why": "[T150] المسارُ ‎…/bin/..‎ لا مسارُ المجلّد."
+  },
+  {
+    "id": "t150-check-no-cmd-line",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "\t\t\techo \"  \\\"$_mihrab_fix\\\"\" >&2\n",
+    "new": "",
+    "expect": "apparmor_restrict=1 ومساعدٌ بحسابك 755",
+    "why": "[T150] العلاجُ «أدناه» ولا أمرَ أدناه."
+  },
+  {
+    "id": "t150-check-no-tool",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "، أو أبقِه مكانَه بأداة الإصلاح بالأمر أدناه",
+    "new": "",
+    "expect": "apparmor_restrict=1 ومساعدٌ بحسابك 755",
+    "why": "[T150] رسالةُ أوبنتو 24.04 بلا العلاج في المجلّد نفسِه."
+  },
+  {
+    "id": "t150-check-tool-for-kernel",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "old": "(moving this folder is not enough), or install the deb or rpm:\" >&2\n\t\tfi",
+    "new": "(moving this folder is not enough), or install the deb or rpm, or keep it where it is by running the fix tool below:\" >&2\n\t\tfi",
+    "expect": "unprivileged_userns_clone=0 ومساعدٌ بحسابك",
+    "why": "[T150] الأداةُ تُقترح حيث لا ملفَّ AppArmor يسمح."
+  },
+  {
     "id": "tar01-check-aa-for-kernel",
     "guardFile": "tests/static/test_tar_sandbox_check.py",
     "guard": "python tests/static/test_tar_sandbox_check.py",

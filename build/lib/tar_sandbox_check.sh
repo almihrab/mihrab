@@ -120,7 +120,7 @@ if [ -n "$_mihrab_why" ]; then
 		esac
 	fi
 	if [ -z "$_mihrab_ok" ]; then
-		# بالعربيّة سطرين ثمّ بالإنجليزيّة سطرين، والرابطُ وحدَه آخرًا: طرفيّةٌ بلا اتّجاه تُفسد السطرَ المختلط.
+		# بالعربيّة سطرين ثمّ بالإنجليزيّة سطرين (ولمنع AppArmor بعدها أمرُ الأداة سطرًا [T150])، والرابطُ وحدَه آخرًا: طرفيّةٌ بلا اتّجاه تُفسد السطرَ المختلط.
 		# والمساعدُ الصالحُ على قرصٍ بـnosuid عيبُه غيرُ عيب الأرشيف المفكوك بحسابك، فله سببُه، ولا يُقال فيه إنّ
 		# نقلَ المجلّد لا يكفي: علاجُه قرصٌ بلا nosuid.
 		if [ -n "$_mihrab_nosuid" ]; then
@@ -137,13 +137,21 @@ if [ -n "$_mihrab_why" ]; then
 		else
 			echo "لا يُفتح محرابٌ من مجلّدٍ فككتَه بحسابك، والأرشيفُ سليم: نظامُك يمنع وسيلةَ الحماية التي يعتمد عليها، وبديلُها chrome-sandbox لا يعمل إلّا إذا ملكه المدير (root)." >&2
 		fi
-		echo "فُكَّ الأرشيفَ في /opt بصلاحيّة المدير بالأمر في صفحة التنزيل (نقلُ هذا المجلّد لا يكفي)، أو ثبّت حزمةَ deb أو rpm. والرابطُ في آخر الرسالة." >&2
+		# ‏[T150] ولمنع AppArmor علاجٌ ثالثٌ في المجلّد نفسِه: ‏mihrab-sandbox-fix يكتب لمحراب هنا ملفَّ AppArmor. ولا
+		# يُذكر لمنع النواة: ليس فيها ملفٌّ يسمح.
 		if [ "$_mihrab_why" = apparmor ]; then
+			# والأمرُ سطرًا وحدَه بمساره كاملًا بين علامتَي تنصيص: في سطرٍ عربيٍّ يقلبه اتّجاهُ الطرفيّة (‎x/.‎)، ومن شغّل
+			# bin/mihrab من مجلّدٍ آخر لا يعرف أين «هنا». و‎pwd -P‎ لأنّ ‎$VSCODE_PATH‎ ‎…/bin/..‎.
+			_mihrab_fix="$(cd "$VSCODE_PATH" 2>/dev/null && pwd -P)/mihrab-sandbox-fix"
+			echo "فُكَّ الأرشيفَ في /opt بصلاحيّة المدير بالأمر في صفحة التنزيل (نقلُ هذا المجلّد لا يكفي)، أو ثبّت حزمةَ deb أو rpm، أو أبقِه مكانَه بأداة الإصلاح بالأمر أدناه. والرابطُ في آخر الرسالة." >&2
 			echo "Mihrab cannot start from a folder you extracted yourself (the archive is fine): Ubuntu 24.04 blocks the sandbox it relies on, and its fallback, chrome-sandbox, works only when owned by root with the setuid bit." >&2
+			echo "Extract the archive into /opt as root with the command on the download page (moving this folder is not enough), or install the deb or rpm, or keep it where it is by running the fix tool below:" >&2
+			echo "  \"$_mihrab_fix\"" >&2
 		else
+			echo "فُكَّ الأرشيفَ في /opt بصلاحيّة المدير بالأمر في صفحة التنزيل (نقلُ هذا المجلّد لا يكفي)، أو ثبّت حزمةَ deb أو rpm. والرابطُ في آخر الرسالة." >&2
 			echo "Mihrab cannot start from a folder you extracted yourself (the archive is fine): this system blocks the sandbox it relies on, and its fallback, chrome-sandbox, works only when owned by root with the setuid bit." >&2
+			echo "Extract the archive into /opt as root with the command on the download page (moving this folder is not enough), or install the deb or rpm:" >&2
 		fi
-		echo "Extract the archive into /opt as root with the command on the download page (moving this folder is not enough), or install the deb or rpm:" >&2
 		echo "@@download_page@@#first-run-linux" >&2
 		_mihrab_notify
 		exit 1

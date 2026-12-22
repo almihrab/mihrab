@@ -267,6 +267,17 @@ readme_linux_tar() {
   chmod 644 "$out"
 }
 
+# ‏[T150] ‏`mihrab-sandbox-fix` في أعلى النسخة (‏build/lib/tar_sandbox_fix.sh): من فكّ الأرشيفَ بحسابه على أوبنتو 24.04
+# يكتب به لمحراب في ذلك المسار ملفَّ AppArmor فيُفتح هناك، بلا نقلٍ إلى ‎/opt‎. ‏‎$1‎ الأداة، و‎$2‎ النسخة. و‎rm‎ قبل
+# النسخ كـ`readme_linux_tar`: المرحلةُ روابطُ صلبة إلى ‎$OUT‎. ويقف إن لم تُقرأ بـ`sh -n`.
+fix_linux_tar() {
+  local out="$2/mihrab-sandbox-fix"
+  sh -n "$1" || { echo "❌ $1 لا يُقرأ بـsh [T150]" >&2; return 1; }
+  rm -f "$out"
+  cp "$1" "$out" || return 1
+  chmod 755 "$out"
+}
+
 if [[ "$OS_NAME" == "linux" ]]; then
   if want "linux-$VSCODE_ARCH-tar"; then
     echo "▶ أرشيفٌ محمول …"
@@ -280,6 +291,7 @@ if [[ "$OS_NAME" == "linux" ]]; then
     TAR_README="$UP/.mihrab-tar-readme.txt"
     "$PY_BIN" "$HERE/build/lib/urls.py" render "$HERE/build/lib/tar_readme.txt" "$TAR_README"
     readme_linux_tar "$TAR_README" "$TAR_STAGE" "$STEM-linux-$VSCODE_ARCH-tar.tar.gz"
+    fix_linux_tar "$HERE/build/lib/tar_sandbox_fix.sh" "$TAR_STAGE"
     pack_linux_tar "$TAR_STAGE" "$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz"
     verify_linux_tar "$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz"
     rm -rf "$TAR_STAGE" "$TAR_CHECK" "$TAR_README"

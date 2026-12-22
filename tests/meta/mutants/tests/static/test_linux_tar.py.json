@@ -1,5 +1,15 @@
 [
   {
+    "id": "t150-readme-no-tool",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/lib/tar_readme.txt",
+    "old": "  ./mihrab-sandbox-fix\n\nثمّ شغّله كما",
+    "new": "ثمّ شغّله كما",
+    "expect": "أمرُ ‎./mihrab-sandbox-fix‎ سطرًا",
+    "why": "[T150] «اقرأني.txt» بلا أمر الأداة."
+  },
+  {
     "id": "tar01-readme-command-drift",
     "guardFile": "tests/static/test_linux_tar.py",
     "guard": "python tests/static/test_linux_tar.py",
@@ -8,6 +18,47 @@
     "new": "  sudo mkdir /opt/mihrab.new &&",
     "expect": "فيه أمرُ الصفحة نفسُه",
     "why": "[T238] أمرٌ في الأرشيف غيرُ أمر الصفحة."
+  },
+  {
+    "id": "t150-pkg-mode",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "platform": "linux",
+    "old": "  chmod 755 \"$out\"\n}\n\nif [[ \"$OS_NAME\"",
+    "new": "  chmod 644 \"$out\"\n}\n\nif [[ \"$OS_NAME\"",
+    "expect": "«mihrab-sandbox-fix» ‏755",
+    "why": "[T150] الأداةُ لا تُشغَّل بـ‎./‎."
+  },
+  {
+    "id": "t150-pkg-no-rm",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "  rm -f \"$out\"\n  cp \"$1\" \"$out\" || return 1",
+    "new": "  cp \"$1\" \"$out\" || return 1",
+    "expect": "رابطٌ صلبٌ هناك لا يُكتب فيه",
+    "why": "[T150] النسخُ فوق رابطٍ صلبٍ يكتب في ملفّ ‎$OUT‎."
+  },
+  {
+    "id": "t150-pkg-no-syntax",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "  sh -n \"$1\" || { echo \"❌ $1 لا يُقرأ بـsh [T150]\"",
+    "new": "  true || { echo \"❌ $1 لا يُقرأ بـsh [T150]\"",
+    "expect": "لا تُقرأ بـ`sh -n`",
+    "why": "[T150] أداةٌ مكسورةٌ تُشحن."
+  },
+  {
+    "id": "t150-pkg-not-staged",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "    fix_linux_tar \"$HERE/build/lib/tar_sandbox_fix.sh\" \"$TAR_STAGE\"\n",
+    "new": "",
+    "expect": "الفرعُ: يصيّر الفحصَ",
+    "why": "[T150] الأرشيفُ بلا الأداة التي تذكرها رسالتُه."
   },
   {
     "id": "tar01-branch-raw-tar",
@@ -519,6 +570,36 @@
     "why": "[TAR-01] الدلالةُ تشير إلى ما لا وجود له: من نزّل الأرشيفَ لا يصل إلى الخطوة."
   },
   {
+    "id": "t150-page-no-tool",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "site/sitegen/pages.py",
+    "old": "          '<pre><code dir=\"ltr\">' + _cmd_lines([TAR_FIX_RUN]) + '</code></pre>'\n",
+    "new": "",
+    "expect": "وبعده أمرُ ‎./mihrab-sandbox-fix‎",
+    "why": "[T150] الصفحةُ تذكر الأداةَ بلا أمرها."
+  },
+  {
+    "id": "t150-uninstall-no-list",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "site/sitegen/pages.py",
+    "old": "          '<pre><code dir=\"ltr\">' + _cmd_lines([TAR_FIX_LIST, TAR_FIX_REMOVE + ' \"/المسار/القديم/mihrab\"']) + '</code></pre>'\n",
+    "new": "",
+    "expect": "وبعد حذف المجلّد",
+    "why": "[T150] من حذف المجلّدَ قبل الإزالة لا يجد كيف يُزيل إذنَه."
+  },
+  {
+    "id": "t150-uninstall-no-remove",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "site/sitegen/pages.py",
+    "old": "          '<pre><code dir=\"ltr\">' + _cmd_lines([TAR_FIX_REMOVE]) + '</code></pre>'\n",
+    "new": "",
+    "expect": "يُزال إذنُ",
+    "why": "[T150] إزالةُ التثبيت تترك إذنَ الأداة في ‎/etc/apparmor.d‎."
+  },
+  {
     "id": "t154-easy-not-paragraph",
     "guardFile": "tests/static/test_linux_tar.py",
     "guard": "python tests/static/test_linux_tar.py",
@@ -663,8 +744,8 @@
     "guardFile": "tests/static/test_linux_tar.py",
     "guard": "python tests/static/test_linux_tar.py",
     "file": "site/sitegen/pages.py",
-    "old": "'<pre><code dir=\"ltr\">sudo rm -r /opt/mihrab</code></pre>'\n          'وإعداداتُهما",
-    "new": "'<pre><code dir=\"ltr\">rm -r /opt/mihrab</code></pre>'\n          'وإعداداتُهما",
+    "old": "'<pre><code dir=\"ltr\">sudo rm -r /opt/mihrab</code></pre>'\n",
+    "new": "'<pre><code dir=\"ltr\">rm -r /opt/mihrab</code></pre>'\n",
     "expect": "وإزالةُ التثبيت تقول",
     "why": "[TAR-01] الحذفُ بلا مدير يفشل على مجلّدٍ يملكه root."
   },

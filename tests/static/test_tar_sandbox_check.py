@@ -10,6 +10,7 @@ AppArmor) فيحبس من لا علّةَ عنده، أو يمضي حيث لا �
 
   ‏(١) الشروط: كلُّ صفٍّ في الجدول حالةٌ واحدة، ويُقاس الخروجُ ونصُّ الرسالة ونوعُها (AppArmor أو النواة) والرابط،
       وأنّ المُمضى بلا كلمةٍ في stderr. ومنها الوسائطُ وargv.json التي تطفئ الحاجزَ أو لا تبدأ كروميوم.
+      ‏[T150] ولمنع AppArmor وحدَه سطرٌ قبل الرابط: أمرُ ‎mihrab-sandbox-fix‎ بمسار مجلّد محراب، و«أدناه» في سطرَي العلاج.
   ‏(٢) ما يُسأل: ‏`stat` عن `chrome-sandbox` في مجلّد محراب، ومحرابٌ بـ‎ELECTRON_RUN_AS_NODE=1‎ عن ملفّه، ولا يُسأل
       محرابٌ حيث لا يلزم.
   ‏(٣) الأدواتُ الحقيقيّة: صيغةُ `stat` و`findmnt` على لينكس، وشيفرةُ سؤال محراب بـnode تقرأ ما يقرؤه Python
@@ -201,6 +202,10 @@ def outcome(r):
         return "run"
     lines = r.stderr.strip().splitlines()
     # بالعربيّة السببُ ثمّ العلاج، ثمّ بالإنجليزيّة كذلك، والرابطُ وحدَه آخرًا.
+    # ‏[T150] ولمنع AppArmor قبل الرابط سطرٌ سادس: أمرُ الأداة بمسار مجلّد محراب كاملًا بين علامتَي تنصيص.
+    fix_cmd = lines[4] if len(lines) == 6 else ""
+    if fix_cmd:
+        lines = lines[:4] + lines[5:]
     if r.returncode != 1 or r.stdout or len(lines) != 5 or lines[-1] != LINK:
         return "?"
     fix_ar, fix_en = lines[1], lines[3]
@@ -208,16 +213,20 @@ def outcome(r):
     if "nosuid" in lines[0] and "nosuid" in lines[2] and "الأرشيفُ سليم" in lines[0] and "the archive is fine" in lines[2]:
         ok = all(w in fix_ar for w in ("/opt", "deb", "rpm")) and all(w in fix_en for w in ("/opt", "deb", "rpm"))
         ok = ok and all("chrome-sandbox" in l and "root" in l for l in (lines[0], lines[2]))
-        return "nosuid" if ok and "لا يكفي" not in fix_ar and "not enough" not in fix_en else "?"
+        return "nosuid" if ok and not fix_cmd and "لا يكفي" not in fix_ar and "not enough" not in fix_en else "?"
     if not all(w in fix_ar for w in ("/opt", "deb", "rpm", "نقلُ هذا المجلّد لا يكفي")) \
             or not all(w in fix_en for w in ("/opt", "deb", "rpm", "moving this folder is not enough")):
         return "?"
     if not ("الأرشيفُ سليم" in lines[0] and "the archive is fine" in lines[2]):
         return "?"
+    # ‏[T150] ‏mihrab-sandbox-fix علاجُ منع AppArmor وحدَه، بالعربيّة والإنجليزيّة.
+    # ‏المسارُ مسارُ مجلّد محراب (‏‎…/app‎ في الاختبار، و‎/d/…‎ من sh على ويندوز)، وسطرا العلاج يشيران إليه «أدناه».
+    tool = (re.fullmatch(r'  "/[^"]*/app/mihrab-sandbox-fix"', fix_cmd) is not None
+            and "أداة الإصلاح بالأمر أدناه" in fix_ar and "the fix tool below" in fix_en)
     if "أوبنتو 24.04" in lines[0] and "Ubuntu 24.04" in lines[2]:
-        return "apparmor"
+        return "apparmor" if tool else "?"
     if "نظامُك يمنع" in lines[0] and "this system blocks" in lines[2]:
-        return "kernel"
+        return "kernel" if not fix_cmd and "mihrab-sandbox-fix" not in fix_ar + fix_en and "fix tool" not in fix_en else "?"
     return "?"
 
 
