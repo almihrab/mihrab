@@ -1,0 +1,32 @@
+[
+  {
+    "id": "archive-listing-piped-to-grep-q",
+    "guardFile": "tests/static/lint_checks/rules/shell_scripts.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.shell_scripts",
+    "file": "build/build.sh",
+    "old": "    grep -qE \"^(\\./)?bin/$_PKG_SRV(\\.cmd|\\.sh)?$\" \"$_REH_LIST\" || {",
+    "new": "    tar tzf \"$REH_TGZ\" | grep -qE \"^(\\./)?bin/$_PKG_SRV(\\.cmd|\\.sh)?$\" || {",
+    "expect": "يمرّر فهرسَ أرشيفٍ",
+    "why": "‏**حارسٌ يحمرّ لحظةَ نجاحه.** `grep -q` يخرج عند أوّل تطابقٍ فيغلق الأنبوب، فيموت `tar` بـSIGPIPE، و`pipefail` يعطي الأنبوبَ 141. قُيس على أرشيفٍ سليم: `PIPESTATUS = 141 0` — طابق وأُعلِن فاشلًا، والرسالةُ تقول إنّ الأرشيفَ بلا نقطةِ دخولٍ وهي فيه. أسقطت البناءَ السابعَ بعد أربعين دقيقة، ولم يمسكها قياسٌ يدويٌّ لأنّ الطرفيّةَ التفاعليّةَ بلا `pipefail` [PIPE-01]."
+  },
+  {
+    "id": "tst04-pybin-unresolved",
+    "guardFile": "tests/static/lint_checks/rules/shell_scripts.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.shell_scripts",
+    "file": "build/build.sh",
+    "old": "resolve_py_bin || exit 1\n",
+    "new": "PY_BIN=\"${PY_BIN:-python3}\"\n",
+    "expect": "build.sh لا يستدعي resolve_py_bin",
+    "why": "[PY-01] build.sh يضرب المفسِّرَ اسمًا بدل أن يحلّه بـresolve_py_bin، فيجري ببايثون النظام حيث لا python3 أو حيث هو أقدم."
+  },
+  {
+    "id": "bare-python-returns",
+    "guardFile": "tests/static/lint_checks/rules/shell_scripts.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.shell_scripts",
+    "file": "build/publish_release.sh",
+    "old": "VALID=$(\"$PY_BIN\" - \"$HERE/site/data/site.json\" <<'PY'",
+    "new": "VALID=$(python - \"$HERE/site/data/site.json\" <<'PY'",
+    "expect": "نداءُ `python` مجرَّدًا",
+    "why": "الصنفُ الذي كسر بناءَ لينكس مرّتين في ساعة. `python` غائبٌ عن أوبونتو 24.04، وعلى توزيعاتٍ أقدمَ هو بايثون 2 فيفشل بخطأِ صياغةٍ في ملفٍّ سليم."
+  }
+]
