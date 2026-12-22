@@ -20,6 +20,16 @@
     "why": "[CI-03] خطوةُ تحرير المساحة لم تعد تحذف ذاكرةَ الأدوات، فتبقى غيغابايتاتٌ على العدّاء وقد يمتلئ أثناء البناء، والفحصُ لا يرى الترتيبَ الذي صُنع له."
   },
   {
+    "id": "tst04-l0-ci-unshuffled",
+    "guardFile": "tests/static/lint_checks/rules/ci_workflows.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.ci_workflows",
+    "file": ".github/workflows/ci.yml",
+    "old": "        run: python tests/static/lint_patchers.py --shuffle\n",
+    "new": "        run: python tests/static/lint_patchers.py\n",
+    "expect": "❌ كلُّ خطوةٍ في CI تشغّل L0 تشغّله مخلوطًا",
+    "why": "الفحصُ السريع يشغّل L0 مرتّبًا فلا يُكشف فحصٌ يعتمد على ما قبله. [TST-04]"
+  },
+  {
     "id": "ci03-guard-reads-nothing",
     "guardFile": "tests/static/lint_checks/rules/ci_workflows.py",
     "guard": "python tests/static/lint_patchers.py --module rules.ci_workflows",

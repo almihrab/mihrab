@@ -1,15 +1,5 @@
 [
   {
-    "id": "tst04-l0-ci-unshuffled",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": ".github/workflows/ci.yml",
-    "old": "        run: python tests/static/lint_patchers.py --shuffle\n",
-    "new": "        run: python tests/static/lint_patchers.py\n",
-    "expect": "❌ كلُّ خطوةٍ في CI تشغّل L0 تشغّله مخلوطًا",
-    "why": "الفحصُ السريع يشغّل L0 مرتّبًا فلا يُكشف فحصٌ يعتمد على ما قبله. [TST-04]"
-  },
-  {
     "id": "upd02b-apply-every-os",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",

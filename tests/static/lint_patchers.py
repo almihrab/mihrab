@@ -55,6 +55,8 @@ _framework._register_entry(globals(), __file__)
 
 # ‏سجلُّ المُصابات ومحمِّلُه واستثناؤه في lint_checks/_mutants.py: تقرؤه مرآتا لوح الحالة وurls.json أيضًا.
 from lint_checks._mutants import _mutants_spec  # noqa: E402
+# ‏مطابِقُ `pattern=` وقياسُ المسار بحالة أحرفه في lint_checks/_patterns.py: تستعمله قاعدةُ سير العمل أيضًا.
+from lint_checks._patterns import _WILD, _exact_path, _glob_re, _missing, _pattern_files  # noqa: E402
 
 
 @check("مُصابُ وحدةِ فحوصٍ حارسُه `--module` بوحدته، ولا `--module` لمُصابٍ خارجها [TST-04]",
@@ -662,87 +664,6 @@ WITNESS_TOOL = "mihrab-L0-witness"
 
 
 # ───────────────────────── تصريحُ ما يحرسه الفحص ─────────────────────────
-# ‏حروفُ البدل في `pattern=`: ‏`*` و`?`، و`**` جزءًا كاملًا. الأقواسُ `[]` مرفوضةٌ في النمط: يفهمها `glob`
-# ولا يفهمها مطابِقُ `--where`، فنمطٌ بها يجتاز التحقّقَ ثمّ لا يجده أحد.
-_WILD = re.compile(r"[*?]")
-
-
-def _glob_re(pattern):
-    """نمطُ `pattern=` تعبيرًا نمطيًّا على مسارٍ بشرطةٍ مائلة: ‏`*` و`?` لا يعبران `/`، و`**` جزءًا كاملًا أيُّ عددٍ
-    من المجلّدات (‏`a/**/b.md` صفرٌ منها أو أكثر، و`a/**` ما تحت `a` كلُّه) — و`**` داخل جزءٍ (‏`a/**.md`) يرفضه
-    التحقّق. المطابِقُ الواحد للتحقّق (‏`_pattern_files`) ولـ`--where`."""
-    out, i = [], 0
-    while i < len(pattern):
-        if pattern.startswith("**/", i):
-            out.append("(?:.*/)?")
-            i += 3
-        elif pattern.startswith("**", i):
-            out.append(".*")
-            i += 2
-        elif pattern[i] == "*":
-            out.append("[^/]*")
-            i += 1
-        elif pattern[i] == "?":
-            out.append("[^/]")
-            i += 1
-        else:
-            out.append(re.escape(pattern[i]))
-            i += 1
-    return re.compile("".join(out))
-
-
-def _exact_path(root, rel):
-    """⇒ (النوع، المسار): ‏("file" أو "dir"، `rel`) إن وُجد **بحالة أحرفه**؛ و(None، المسارُ كما على القرص) إن وُجد
-    بحالة أحرفٍ أخرى — ويندوز وماك لا يميّزانها، ولينكس في CI يميّز؛ و(None، None) إن غاب."""
-    cur, real, exact = root, [], True
-    for part in rel.split("/"):
-        try:
-            names = os.listdir(cur)
-        except OSError:
-            return None, None
-        if part in names:
-            hit = part
-        else:
-            other = [x for x in names if x.lower() == part.lower()]
-            if len(other) != 1:
-                return None, None
-            hit, exact = other[0], False
-        real.append(hit)
-        cur = os.path.join(cur, hit)
-    if not exact:
-        return None, "/".join(real)
-    return ("dir" if os.path.isdir(cur) else "file"), rel
-
-
-def _missing(what, real):
-    """سببُ غياب مسارٍ مصرَّحٍ به: بحالة أحرفٍ أخرى، أو غائبٌ حقًّا."""
-    if real:
-        return f"{what} موجودٌ باسم «{real}» — حالةُ الأحرف تختلف، ولينكس في CI يميّزها"
-    return f"{what} غيرُ موجودٍ في المستودع — نُقل أو أُعيدت تسميتُه؟"
-
-
-def _pattern_files(root, pattern):
-    """⇒ (ملفّاتُ المستودع التي يطابقها `pattern` بحالة أحرفها، سببُ الرفض أو None). يُمشى من المجلّد الثابت قبل
-    أوّل حرفِ بدل، وهو نفسُه يُقاس بحالة أحرفه، بلا `.git` و`.upstream` و`node_modules`. ويُمشى القرص لا ما أودعه
-    git: ملفٌّ مولَّدٌ محلّيًّا يُحسب هنا ويغيب في CI، فالنمطُ يُكتب لملفّاتٍ مودَعة."""
-    head = _WILD.split(pattern, 1)[0]
-    fixed = head.rsplit("/", 1)[0] if "/" in head else ""
-    if fixed:
-        kind, real = _exact_path(root, fixed)
-        if kind == "file":
-            return [], f"مجلّدُه «{fixed}» ملفٌّ لا مجلّد"
-        if kind != "dir":
-            return [], _missing(f"مجلّدُه «{fixed}»", real)
-    rx, out = _glob_re(pattern), []
-    for d, dirs, files in os.walk(os.path.join(root, *fixed.split("/")) if fixed else root):
-        dirs[:] = sorted(x for x in dirs if x not in (".git", ".upstream", "node_modules"))
-        for f in files:
-            rel = os.path.relpath(os.path.join(d, f), root).replace(os.sep, "/")
-            if rx.fullmatch(rel):
-                out.append(rel)
-    return sorted(out), None
-
-
 def _shape(p):
     """سببُ رفض صيغة المسار، أو None: من جذر المستودع، بشرطةٍ مائلة، بلا مسافةٍ حوله، ولا `./` ولا شرطةٍ في آخره."""
     if not isinstance(p, str) or not p:   # ‏دفاعيّ: ‏`_framework.check` يرفض ذلك عند التسجيل
@@ -931,47 +852,7 @@ def _old_modules_valid():
     assert not probs, "OLD_MODULES لا يقابل الشجرة:\n    " + "\n    ".join(probs)
 
 
-def _l0_unshuffled(texts):
-    """‏`{مسارُ ملفّ سير العمل: نصُّه}` ⇒ (أوامرُ L0 فيه، ما لا يُخلط منها). كلُّ أمرٍ بين ‏`&&` و`||` و`;` و`|`
-    يُحكم عليه وحده، وما بعد `#` في أوّل السطر أو بعد مسافة تعليقٌ لا وسيط (‏`echo "#x"` ليس تعليقًا).
-    - **يُعَدّ تشغيلًا لـ L0:** ‏`python` (‏`python3`، `python3.12`) أو `py`، في أوّل الأمر أو بعد مسافةٍ أو `/` أو `(`
-      أو `&` أو علامةِ اقتباس (‏`VAR=1 python`، `timeout 900 python`، `.venv/bin/python`، `bash -c "python …"`)،
-      بأيّ رايةٍ قبل الملفّ (‏`-X utf8`)، يشغّل lint_patchers.py بأيّ مسار — في `run:` على سطره، أو داخل كتلة
-      ‏`run: |`، أو بعد `cd … &&`. وعلاماتُ الاقتباس والأقواسُ حول الوسائط تُنزع (‏`--shuffle"`، `5'`).
-    - **لا يُعَدّ:** ‏`-m` في أيّ موضعٍ قبل الملفّ (‏`python -m pytest …`، `-mpytest`)، و`cat x.py lint_patchers.py`
-      (قبل `py` نقطة)، و`--where` و`--help` (لا يشغّلان الفحوص).
-    - **لا يُرى:** مفسّرٌ في متغيّر (‏`"$PY" …lint_patchers.py`): الشاهدُ ‏`len(runs) >= 3` يمسك غيابَ الخطوات
-      القائمة، لا خطوةً جديدةً بهذه الصيغة.
-    ويُخلط إن حمل ‏`--shuffle` بلا بذرةٍ بعده: البذرةُ الثابتة تعيد الترتيبَ نفسَه كلَّ مرّة."""
-    runs, bad = [], []
-    for wf, text in texts.items():
-        for i, ln in enumerate(text.splitlines(), 1):
-            s = ln.strip()
-            for cmd in re.split(r"&&|\|\||;|\|", re.split(r"(?:^|\s)#", s, 1)[0]):
-                m = re.search(r"(?:^|[\s/(&\x22\x27`])(?:python[\d.]*|py)(?:\.exe)?\s+(.*?)\blint_patchers\.py\b(.*)$", cmd)
-                if not m or any(a.startswith("-m") for a in m.group(1).split()):
-                    continue
-                args = [a.strip("\x22\x27`()") for a in m.group(2).split()]  # bash -c "… --shuffle"
-                if {"--where", "-h", "--help"} & set(args):
-                    continue
-                at = f"{wf}:{i}"
-                runs.append(at)
-                if "--shuffle" not in args:
-                    bad.append(f"{at}  بلا --shuffle: {s}")
-                elif args.index("--shuffle") + 1 < len(args) and args[args.index("--shuffle") + 1].isdigit():
-                    bad.append(f"{at}  ببذرةٍ ثابتة: {s}")
-    return runs, bad
-
-
-@check("كلُّ خطوةٍ في CI تشغّل L0 تشغّله مخلوطًا ببذرةٍ جديدة (‏--shuffle بلا بذرة) [TST-04]",
-       pattern=".github/workflows/*")
-def _ci_runs_l0_shuffled():
-    """خطوةٌ تشغّل L0 مرتّبًا تُخفي فحصًا يعتمد على ما قبله؛ وببذرةٍ ثابتة تعيد الترتيبَ نفسَه كلَّ مرّة."""
-    texts = {f: _read(os.path.join(ROOT, *f.split("/"))) for f in _pattern_files(ROOT, ".github/workflows/*")[0]}
-    runs, bad = _l0_unshuffled(texts)
-    # ‏شاهدٌ موجب: خطوةُ الفحص السريع، وخطوتا البناء (العاديّةُ وعلى المنبع).
-    assert len(runs) >= 3, f"‏{len(runs)} أوامرَ فقط تشغّل L0 في CI — تغيّرت صيغتُها؟ {runs}"
-    assert not bad, "أوامرُ تشغّل L0 بلا خلط:\n    " + "\n    ".join(bad)
+# ‏[TST-04] خلطُ L0 في كلّ خطوة CI: في lint_checks/rules/ci_workflows.py (‏_ci_runs_l0_shuffled).
 
 
 # ───────────────────────── المشغّل ─────────────────────────

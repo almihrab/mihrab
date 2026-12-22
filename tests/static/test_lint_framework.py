@@ -1225,7 +1225,7 @@ def main():
         "        run: python -mpytest tests/static/lint_patchers.py",
         '        run: bash -c "python tests/static/lint_patchers.py --shuffle"',
         "        run: bash -c 'python tests/static/lint_patchers.py --shuffle 5'"])
-    runs, unshuffled = lp._l0_unshuffled({".github/workflows/w.yml": wf})
+    runs, unshuffled = sys.modules["lint_checks.rules.ci_workflows"]._l0_unshuffled({".github/workflows/w.yml": wf})
     cases.append(("حارسُ خلط L0 في CI: يرى ‏`run:` على سطره وداخل كتلة ‏`run: |` وبعد ‏`cd`، بأيّ نسخةٍ لبايثون وأيّ رايةٍ "
                   "قبل الملفّ إلّا ‏`-m` في أيّ موضع (ولو ملتصقًا)، والمفسّرُ بعد بادئة (‏`VAR=1`) أو بمساره أو بين علامتَي اقتباس (وتُنزع العلاماتُ والأقواسُ حول الوسائط) لا ‏`.py` ملفٍّ قبله، ويحكم على كلّ أمرٍ بين ‏`&&` و‏`||` وحده، "
                   "ويتخطّى التعليقَ (لا ‏`#` بين علامتَي اقتباس) و‏`--where`، ويقبل رايةً بعد "
