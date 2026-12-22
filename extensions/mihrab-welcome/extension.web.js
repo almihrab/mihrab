@@ -159,13 +159,24 @@ const HELP_TIMING = { progressDelayMs: 300, notifyDelayMs: 2000, timeoutMs: 1000
  */
 function webHelp(context, helpPanel) {
   let pending = null;
-  // يكفي أحدُ الملفّين كما على المكتب: اللوحةُ تعرض ما وصل، ولسانُ ما لم يصل فارغ. وجلبٌ نصفُه
-  // فاشلٌ نادرٌ (ملفّان صغيران من الأصل نفسِه)، فلا يُعاد الجلبُ له [WEB-15].
-  const has = () => !!helpPanel.read &&
-    (helpPanel.read(GLOSSARY_FILE) !== null || helpPanel.read(KEYBINDINGS_FILE) !== null);
+  // يكفي أحدُ الملفّين كما على المكتب: اللوحةُ تعرض ما وصل، ولسانُ ما لم يصل فارغ [WEB-15].
+  const got = (file) => !!helpPanel.read && helpPanel.read(file) !== null;
+  const has = () => got(GLOSSARY_FILE) || got(KEYBINDINGS_FILE);
+  const complete = () => got(GLOSSARY_FILE) && got(KEYBINDINGS_FILE);
+  // ‏[WEB-21] ونصفُ جلبٍ يُعاد مرّةً قبل الفتح: اللوحةُ تُرسَم مرّةً ولا تُعاد ما بقيت مفتوحة، فما
+  // لم يصل الآن لا يصل إليها. مرّةً في الجلسة لا لكلّ نقرة: ملفٌّ غائبٌ حقًّا لا يؤخّر كلَّ فتح.
+  let partialRetried = false;
+  // ما وصل في أيّ جولة جلبٍ يبقى: الجديدُ يحلّ محلّ القديم، وما فشل في جولةٍ لا يمحو ما قبلها.
+  const data = new Map();
   const load = () => {
     const p = loadHelpData(context)
-      .then((read) => { helpPanel.read = read; })
+      .then((read) => {
+        for (const file of [GLOSSARY_FILE, KEYBINDINGS_FILE]) {
+          const v = read(file);
+          if (v !== null) data.set(file, v);
+        }
+        helpPanel.read = (file) => (data.has(file) ? data.get(file) : null);
+      })
       .catch(() => {})
       .finally(() => { if (pending === p) pending = null; });
     pending = p;
@@ -194,6 +205,10 @@ function webHelp(context, helpPanel) {
     for (;;) {
       // جلبٌ فشل قبلُ لا يبقى فشلًا إلى إعادة تحميل الصفحة: ما لم تصل البيانات يُجلَب من جديد.
       if (!has()) await wait(pending || load());
+      if (has() && !complete() && !partialRetried) {
+        partialRetried = true;
+        await wait(pending || load());
+      }
       if (has()) return helpPanel.open();
       // والتحذيرُ لا يُشارَك: وعدُه لا يُحسم ما لم يُغلَق، وتحذيرٌ اختفى بـEsc أو إلى مركز
       // الإشعارات كان سيحبس كلَّ نقرةٍ بعده. فالنقرةُ التالية تبدأ من جديد.

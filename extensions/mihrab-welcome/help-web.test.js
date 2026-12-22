@@ -21,7 +21,9 @@ const FIRST_FILE = "glossary.json";
 
 /**
  * ‏`vscode` مزيّفٌ بما يلمسه التنشيطُ وحده، ويسجّل ما يُعرَض للمستخدم.
- * ‏`rounds[i]` يصف جولةَ الجلب رقم i: ‏`{ ms, fail, hang }`؛ وما بعد آخرها مثلُ آخرها.
+ * ‏`rounds[i]` يصف جولةَ الجلب رقم i: ‏`{ ms, fail, hang, failFiles }`؛ وما بعد آخرها مثلُ آخرها.
+ * ‏`failFiles`: أسماءُ ملفّاتٍ تفشل وحدَها في الجولة، والباقي يصل.
+ * ‏`content`: محتوى بديلٌ لملفٍّ بعينه في الجولة، ليُعرف من أيّ جولةٍ جاء ما في اللوحة.
  * ‏`answer` ما يختاره المستخدمُ من أزرار التحذير (أو لا شيء).
  */
 function fakeVscode({ rounds, answer }) {
@@ -77,7 +79,9 @@ function fakeVscode({ rounds, answer }) {
           if (round.hang) return new Promise(() => {});
           return new Promise((resolve, reject) => {
             setTimeout(() => {
-              if (round.fail) return reject(new Error("network"));
+              const name = path.basename(uri.path);
+          if (round.fail || (round.failFiles || []).includes(name)) return reject(new Error("network"));
+          if (round.content && name in round.content) return resolve(Buffer.from(round.content[name], "utf-8"));
               try { resolve(fs.readFileSync(path.join(SITE_DATA, path.basename(uri.path)))); } catch (e) { reject(e); }
             }, round.ms || 0);
           });
@@ -269,4 +273,48 @@ test("‏[WEB-20] جلبٌ عالقٌ: الإشعارُ يُغلَق بالمه�
   assert.strictEqual(await open(), false);
   assert.deepStrictEqual(seen.warnings, [ext.COPY.helpLoadFailed]);
   assert.ok(seen.closedAtWarning.includes(15), "إشعارُ التحميل أُغلق قبل أن يظهر التحذير");
+});
+
+// ‏[WEB-21] نصفُ جلب: وصل ملفٌّ وفشل الآخر.
+const keysTab = (panel) => /"keys":\[\{/.test(panel.html);
+const glossaryTab = (panel) => /"glossary":\[\{/.test(panel.html);
+
+test("‏[WEB-21] وصل ملفٌّ وحدَه: يُعاد جلبُ الناقص مرّةً قبل الفتح، فتُفتح اللوحةُ بالاثنين", async () => {
+  const { open, seen } = activateWeb({ rounds: [{ failFiles: ["keybindings.json"] }, {}] });
+  assert.strictEqual(await open(), true);
+  assert.strictEqual(seen.loads, 2, "جولتان: الأولى نصفُها فاشل، والثانيةُ كاملة");
+  assert.ok(glossaryTab(seen.panels[0]) && keysTab(seen.panels[0]), "اللسانان مملوءان");
+  assert.deepStrictEqual(seen.warnings, []);
+});
+
+test("‏[WEB-21] إعادةٌ فشلت كلُّها لا تُضيع ما وصل: تُفتح اللوحةُ بالنصف الأوّل", async () => {
+  const { open, seen } = activateWeb({ rounds: [{ failFiles: ["keybindings.json"] }, { fail: true }] });
+  assert.strictEqual(await open(), true);
+  assert.strictEqual(seen.loads, 2);
+  assert.ok(glossaryTab(seen.panels[0]), "المصطلحاتُ من الجولة الأولى باقية");
+  assert.ok(!keysTab(seen.panels[0]), "والاختصاراتُ فارغةٌ كما وصلت");
+  assert.deepStrictEqual(seen.warnings, [], "نصفُ بياناتٍ ليس فشلًا يُحذَّر منه");
+});
+
+test("‏[WEB-21] الجديدُ يحلّ محلّ القديم: ما في اللوحة من الجولة الأحدث لا الأولى", async () => {
+  const fresh = JSON.stringify({ terms: [{ ar: "جديدٌ", en: "fresh-from-round-two" }] });
+  const { open, seen } = activateWeb({ rounds: [{ failFiles: ["keybindings.json"] }, { content: { "glossary.json": fresh } }] });
+  assert.strictEqual(await open(), true);
+  assert.strictEqual(seen.loads, 2);
+  assert.ok(seen.panels[0].html.includes("fresh-from-round-two"), "المصطلحاتُ من الجولة الثانية");
+  assert.ok(keysTab(seen.panels[0]), "والاختصاراتُ وصلت فيها");
+});
+
+test("‏[WEB-21] الإعادةُ مرّةً في الجلسة: ملفٌّ غائبٌ حقًّا لا يؤخّر كلَّ فتح", async () => {
+  const { open, seen } = activateWeb({ rounds: [{ failFiles: ["keybindings.json"] }] });
+  await open();
+  await open();
+  assert.strictEqual(seen.loads, 2, "جلبُ التنشيط وإعادةٌ واحدة، لا إعادةٌ لكلّ نقرة");
+});
+
+test("‏[WEB-21] جلبٌ كاملٌ لا يُعاد: الإعادةُ للنصف وحدَه", async () => {
+  const { open, seen } = activateWeb({ rounds: [{}] });
+  await open();
+  await open();
+  assert.strictEqual(seen.loads, 1, "جلبُ التنشيط وحدَه");
 });

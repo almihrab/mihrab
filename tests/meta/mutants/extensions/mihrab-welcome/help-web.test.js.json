@@ -30,6 +30,56 @@
     "why": "[WEB-20] مؤقّتُ الإشعار يبقى بعد وصول البيانات، فيومض «جارٍ تحميلُ المساعدة…» واللوحةُ مفتوحةٌ أمامه."
   },
   {
+    "id": "help-partial-no-retry",
+    "guardFile": "extensions/mihrab-welcome/help-web.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
+    "file": "extensions/mihrab-welcome/extension.web.js",
+    "old": "      if (has() && !complete() && !partialRetried) {\n",
+    "new": "      if (false) {\n",
+    "expect": "يُعاد جلبُ الناقص",
+    "why": "[WEB-21] نصفُ جلبٍ يبقى نصفًا: اللوحةُ تُرسَم مرّةً، فلسانُ الاختصارات فارغٌ ما بقيت مفتوحة."
+  },
+  {
+    "id": "help-partial-old-wins",
+    "guardFile": "extensions/mihrab-welcome/help-web.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
+    "file": "extensions/mihrab-welcome/extension.web.js",
+    "old": "          if (v !== null) data.set(file, v);\n",
+    "new": "          if (v !== null && !data.has(file)) data.set(file, v);\n",
+    "expect": "الجديدُ يحلّ محلّ القديم",
+    "why": "[WEB-21] ما وصل أوّلًا يغلب ما وصل بعده، فنسخةٌ أحدثُ من البيانات لا تصل اللوحةَ ما بقيت الصفحة."
+  },
+  {
+    "id": "help-partial-retry-always",
+    "guardFile": "extensions/mihrab-welcome/help-web.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
+    "file": "extensions/mihrab-welcome/extension.web.js",
+    "old": "      if (has() && !complete() && !partialRetried) {\n",
+    "new": "      if (has() && !partialRetried) {\n",
+    "expect": "جلبٌ كاملٌ لا يُعاد",
+    "why": "[WEB-21] كلُّ أوّلِ فتحٍ يجلب البياناتِ مرّةً ثانيةً ولو وصلت كاملة."
+  },
+  {
+    "id": "help-partial-retry-every-click",
+    "guardFile": "extensions/mihrab-welcome/help-web.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
+    "file": "extensions/mihrab-welcome/extension.web.js",
+    "old": "        partialRetried = true;\n",
+    "new": "",
+    "expect": "الإعادةُ مرّةً في الجلسة",
+    "why": "[WEB-21] ملفٌّ غائبٌ حقًّا يُعاد جلبُه مع كلّ نقرة، فيتأخّر كلُّ فتحٍ للمساعدة بجولة شبكة."
+  },
+  {
+    "id": "help-partial-retry-loses-first",
+    "guardFile": "extensions/mihrab-welcome/help-web.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
+    "file": "extensions/mihrab-welcome/extension.web.js",
+    "old": "        for (const file of [GLOSSARY_FILE, KEYBINDINGS_FILE]) {\n",
+    "new": "        data.clear();\n        for (const file of [GLOSSARY_FILE, KEYBINDINGS_FILE]) {\n",
+    "expect": "لا تُضيع ما وصل",
+    "why": "[WEB-21] إعادةٌ فشلت تمحو النصفَ الذي وصل، فتقول اللوحةُ «ملفّاتٌ ناقصة» وقد كانت المصطلحاتُ في الذاكرة."
+  },
+  {
     "id": "help-web-clicks-not-shared",
     "guardFile": "extensions/mihrab-welcome/help-web.test.js",
     "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
@@ -54,8 +104,8 @@
     "guardFile": "extensions/mihrab-welcome/help-web.test.js",
     "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
     "file": "extensions/mihrab-welcome/extension.web.js",
-    "old": "wait(pending || load())",
-    "new": "wait(pending)",
+    "old": "      if (!has()) await wait(pending || load());\n",
+    "new": "      if (!has()) await wait(pending);\n",
     "expect": "النقرةُ التالية تجلب من جديد",
     "why": "[WEB-15] جلبٌ فشل مرّةً يبقى فشلًا حتّى تُعاد الصفحة، فكلُّ نقرةٍ بعده تحذيرٌ بلا جدوى."
   },
