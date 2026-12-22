@@ -1,0 +1,102 @@
+# -*- coding: utf-8 -*-
+"""‏`site/build.py`، مولِّدُ موقع التوثيق: يُبنى فعلًا في الفحص، لا يُكتفى بقراءة أسماء ملفّاته [SITE-01]، ومخرَجُه خالٍ من
+سكربتٍ داخليٍّ تحجبه سياسةُ الجذر [WEB-10].
+
+الفحصان يبنيان الموقعَ في مجلّدٍ مؤقّت (‏`MIHRAB_SITE_OUT`) ويمشيان مخرَجَه، فلا يعلنان ما يقرؤه المولِّد
+من `site/` في `reads`.
+
+منقولان من نقطة الدخول كما هما [TST-04]. يكتشفهما L0 (‏`_discover`) بلا سطرِ استيراد.
+تشغيلُهما وحدَهما: ‏`python tests/static/lint_patchers.py --module site.build` (ثانيتان، يبني الموقعَ مرّتين)،
+و`--where site/build.py` يسردهما.
+"""
+import os
+import sys
+
+from lint_checks._framework import ROOT, _read, check
+
+
+# ── مولِّدُ الموقع ومخرَجُه [SITE-01 · WEB-10] (من نقطة الدخول)
+@check("موقعُ التوثيق **يُبنى** [SITE-01]",
+       subject="site/build.py")
+def _site_actually_builds():
+    """أخضرُ يقيس أسماءَ الملفّات لا يُثبِت أنّ الموقعَ يُبنى.
+
+    الحارسُ الوحيدُ الذي كان يلمس `site/content` يقرأ **أسماءً**، فبقي أخضرَ على
+    موقعٍ لا يُبنى إطلاقًا: أُدرِجت ترويسةٌ تحذيريّةٌ **فوق** كتلة `---` في أربع
+    صفحات، و`site/build.py` يرفض ملفًّا بلا front-matter ⇒ خروجٌ بخطأ.
+
+    وهذا من الصنف نفسِه الذي شُخِّص في الالتزام السابق («حارسٌ يحرس نيّةً لا أثرًا»)
+    ثمّ وقعنا فيه في المجلّد المجاور. الدرسُ: **كلُّ ما يُبنى، يُبنى في الفحص** —
+    وإلّا فالخضرةُ تقيس الهواء.
+    """
+    build = os.path.join(ROOT, "site", "build.py")
+    if not os.path.isfile(build):
+        return
+    import subprocess
+    import tempfile
+    with tempfile.TemporaryDirectory() as out:
+        env = dict(os.environ, MIHRAB_SITE_OUT=out, PYTHONIOENCODING="utf-8")
+        r = subprocess.run([sys.executable, "-B", build], cwd=ROOT, env=env,
+                           capture_output=True, text=True, errors="replace")
+    assert r.returncode == 0, (
+        "‏site/build.py يخرج بـ" + str(r.returncode) + " — الموقعُ لا يُبنى:\n       "
+        + (r.stdout + r.stderr).strip().splitlines()[-1][:200])
+
+
+@check("لا سكربتَ داخليًّا في مخرَج الموقع [WEB-10]",
+       subject="site/build.py")
+def _site_output_has_no_inline_script():
+    """سياسةُ جذر الموقع `script-src 'self'` بلا `'unsafe-inline'` ولا نونس.
+
+    فأيُّ `<script>` بلا `src` يُحجَب — **والصفحةُ تُصيَّر ‎200‎ وتبدو سليمة**. أُوقِع
+    فعلًا: صفحةٌ كانت تبني جدولَ التنزيل كلَّه من سكربتٍ داخليّ،
+    فصارت بعد تضييق السياسة صفحةً بعنوانٍ ونصٍّ **وبلا رابطِ تنزيلٍ واحد**، بلا
+    رسالةِ خطأ ولا ‎404‎ ولا شيءٍ أحمر. والعلاجُ ما فُعل بسكربت الإقلاع [WEB-09].
+
+    و`<script type="application/json">` مستثنًى: لا يُنفَّذ فلا تُستشار له السياسة —
+    وهو آليّةُ «جُزُر البيانات» في المولِّد.
+    """
+    import re as _re
+    import subprocess
+    import tempfile
+
+    # ‏`site/public/` متجاهَلٌ في git، فهو غائبٌ في CI دائمًا. والتخطّي عند غيابه
+    # جعل الفحصَ يقيس صفرًا في المكان الوحيد الذي يحرس فيه — وشاهدُ التفعيل
+    # أحمرَ `main` على ذلك منذ 2026-09-21. فيُبنى المخرَجُ هنا كما في [SITE-01].
+    # ‏ويُبنى دائمًا لا حين يغيب: `site/public/` الباقي على جهاز المطوّر قد يكون أقدمَ من
+    # المصدر، فيُقاس ما لم يعد يُنشَر.
+    tmp = tempfile.TemporaryDirectory()
+    out = tmp.name
+    env = dict(os.environ, MIHRAB_SITE_OUT=out, PYTHONIOENCODING="utf-8")
+    r = subprocess.run([sys.executable, "-B", os.path.join(ROOT, "site", "build.py")],
+                       cwd=ROOT, env=env, capture_output=True, text=True,
+                       errors="replace")
+    assert r.returncode == 0, (
+        "‏site/build.py يخرج بـ" + str(r.returncode) + " — لا مخرَجَ يُفحَص [WEB-10]")
+
+    OPEN = _re.compile(r"<script\b([^>]*)>", _re.IGNORECASE)
+    bad, seen = [], 0
+    for base, dirs, files in os.walk(out):
+        dirs[:] = [d for d in dirs if d not in (".git", "dl")]
+        for fn in sorted(files):
+            if not fn.endswith(".html"):
+                continue
+            rel = os.path.relpath(os.path.join(base, fn), out).replace(os.sep, "/")
+            text = _read(os.path.join(base, fn))
+            for m in OPEN.finditer(text):
+                attrs = m.group(1)
+                seen += 1
+                if "src=" in attrs:
+                    continue
+                if _re.search(r'type\s*=\s*["\']application/json', attrs, _re.IGNORECASE):
+                    continue
+                line = text[:m.start()].count("\n") + 1
+                bad.append(f"{rel}:{line}")
+    tmp.cleanup()
+    assert seen >= 5, (
+        f"لم يُرَ إلّا {seen} وسمَ `script` في المخرَج — إمّا لم يُبنَ الموقعُ أو كُسِر "
+        "النمط. لا يُترَك أخضرَ فارغًا [WEB-10]")
+    assert not bad, (
+        "سكربتٌ داخليٌّ في مخرَج الموقع — تحجبه سياسةُ الجذر فتُصيَّر الصفحةُ ‎200‎ "
+        "وقد بطُل ما يبنيه:\n       " + "\n       ".join(bad[:20])
+        + "\n       أخرِجه إلى `site/assets/<اسم>.js` وصِلْه بـ`src` [WEB-10 · WEB-09].")
