@@ -67,6 +67,7 @@ boot() { # <الاسم> <الإعدادات>: إقلاعٌ باردٌ ثمّ «�
   node spike/t172/act.mjs $((P+100)) reopen > "out/$OS-$1-act.json" 2>&1 & wait $G; { echo "== $OS $1 reopen"; head -60 "out/$OS-$1-reopen.txt"; } >> out/verdicts.txt
 }
 case $PART in
+  rest) agents en; agents ar; boot light "$L"; [ "$OS" = macos-26 ] && { run dark-blur-fs "" fs; run light-blur-fs "$L" fs; }; [ "$OS" = macos-15 ] && { boot dark ""; boot light-clear "$L$C"; } ;;
   boot-light) boot light "$L" ;;
   boot-dark) boot dark "" ;;
   boot-clear) boot light-clear "$L$C" ;;

@@ -17,8 +17,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15]
-        part: [boot-light, boot-dark, boot-clear]
+        os: [macos-15, macos-26]
+        part: [rest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
