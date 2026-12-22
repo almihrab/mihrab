@@ -17,17 +17,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { os: macos-15, art: mihrab-arm64-macOS }
-          - { os: macos-26, art: mihrab-arm64-macOS }
+        os: [macos-15, macos-26]
+        part: [fs, size, reopen, agents]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
-      - run: for i in 1 2 3 4; do rm -rf art; gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n ${{ matrix.art }} -D art && break; sleep 30; done; ls art
-      - run: bash spike/t172/mac.sh ${{ matrix.os }}
+      - run: for i in 1 2 3 4; do rm -rf art; gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n mihrab-arm64-macOS -D art && break; sleep 30; done; ls art
+      - run: bash spike/t172/mac.sh ${{ matrix.os }} ${{ matrix.part }}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "t172-${{ matrix.os }}", path: out, retention-days: 7 }
+        with: { name: "t172-${{ matrix.os }}-${{ matrix.part }}", path: out, retention-days: 7 }
