@@ -8,10 +8,12 @@ import { CDP, sleep, key, insertText, listTargets, waitFor } from "../../tests/r
 const [os, part, exe] = process.argv.slice(2);
 mkdirSync("out", { recursive: true });
 const say = (...a) => { const l = a.map(x => typeof x === "string" ? x : JSON.stringify(x)).join(" "); console.log(l); appendFileSync(`out/${os}-${part}.txt`, l + "\n"); };
-const ps = (args) => { const r = spawnSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", ...args], { encoding: "utf8", timeout: 60000 }); return r.stdout.trim() || r.stderr.trim(); };
+const ps = (args) => { const r = spawnSync("pwsh", ["-NoProfile", "-ExecutionPolicy", "Bypass", ...args], { encoding: "utf8", timeout: 60000 }); return r.stdout.trim() || r.stderr.trim(); };
 const probe = (pid, op, extra = []) => { const t = ps(["-File", "tests/runtime/window_probe.ps1", "-ProcessId", String(pid), "-Op", op, ...extra]); try { return JSON.parse(t.split(/\r?\n/).pop()); } catch { return { error: t.slice(0, 300) }; } };
 const shot = (name) => ps(["-Command", `Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $s=[Windows.Forms.Screen]::PrimaryScreen.Bounds; $b=New-Object Drawing.Bitmap $s.Width,$s.Height; [Drawing.Graphics]::FromImage($b).CopyFromScreen(0,0,0,0,$b.Size); $b.Save('${resolve("out").replace(/\\/g, "/")}/${os}-${name}.png')`]);
 let port = 9500;
+// ‏WARP: تركيبٌ «بالمعالج الرسوميّ» برمجيًّا، وإلّا أطفأ المنبعُ صنفَ الزجاج على العدّاء (disabled_software).
+const FLAGS = part === "warp" ? ["--use-angle=d3d11-warp", "--ignore-gpu-blocklist", "--enable-gpu-rasterization"] : [];
 async function launch(settings, args) {
 	port++;
 	const root = mkdtempSync(join(tmpdir(), "t177-")), ud = join(root, "ud"), ws = join(root, "ws");
@@ -19,7 +21,7 @@ async function launch(settings, args) {
 	const file = join(ud, "User", "settings.json");
 	writeFileSync(file, JSON.stringify({ "workbench.startupEditor": "none", "update.mode": "none", "telemetry.telemetryLevel": "off", "security.workspace.trust.enabled": false, ...settings }));
 	const env = { ...process.env }; delete env.ELECTRON_RUN_AS_NODE;
-	const child = spawn(exe, [`--remote-debugging-port=${port}`, `--user-data-dir=${ud}`, `--extensions-dir=${join(root, "ext")}`, "--skip-release-notes", ...(args ?? [ws])], { env, stdio: "ignore" });
+	const child = spawn(exe, [`--remote-debugging-port=${port}`, `--user-data-dir=${ud}`, `--extensions-dir=${join(root, "ext")}`, "--skip-release-notes", ...FLAGS, ...(args ?? [ws])], { env, stdio: "ignore" });
 	return { child, port, file, ws };
 }
 const attach = async (t) => { const c = new CDP(t.webSocketDebuggerUrl); await new Promise((r, j) => { c.ws.onopen = r; c.ws.onerror = () => j(new Error("ws")); }); c.ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id && c._pend[m.id]) { c._pend[m.id](m); delete c._pend[m.id]; } }; await c.cmd("Runtime.enable"); return c; };
@@ -30,7 +32,7 @@ const STATE = `(() => { const wb = document.querySelector('.monaco-workbench'), 
 		overlay: !!o?.visible, area: r ? [r.left, r.top, r.right, r.bottom].map(Math.round) : null, drawn: [...document.querySelectorAll('.window-controls-container .window-icon')].map(e => ({ l: e.getAttribute('aria-label'), r: R(e) })) }; })()`;
 const kill = (a) => spawnSync("taskkill", ["/PID", String(a.child.pid), "/T", "/F"]);
 
-if (part === "glass") {
+if (part === "glass" || part === "warp") {
 	say(os, "build", ps(["-Command", "[Environment]::OSVersion.Version.ToString()"]));
 	const cases = { blur: {}, "blur-native": { "window.controlsStyle": "native" }, clear: { "mihrab.appearance.windowBackdrop": "clear" }, "clear-native": { "mihrab.appearance.windowBackdrop": "clear", "window.controlsStyle": "native" }, "light-native": { "workbench.colorTheme": "محراب الفاتحة", "window.controlsStyle": "native" } };
 	for (const [name, s] of Object.entries(cases)) {
@@ -45,10 +47,10 @@ if (part === "glass") {
 			const btn = st.overlay && st.area ? (st.area[0] > 20 ? [st.area[0] / 2, 6] : [(st.area[2] + st.iw) / 2, 6]) : st.drawn[0] ? [st.drawn[0].r[0] + 4, st.drawn[0].r[1] + 4] : null;
 			const pts = { ...gaps, buttons: btn }, names = Object.keys(pts).filter(k => pts[k]);
 			const arg = names.map(k => `${Math.round(pts[k][0] * st.dpr) + ox},${Math.round(pts[k][1] * st.dpr) + oy}`).join(";");
-			shot(`glass-${name}`);
+			shot(`${part}-${name}`);
 			const k = probe(a.child.pid, "behind", ["-Color", "#000000", "-Points", arg]), w = probe(a.child.pid, "behind", ["-Color", "#FFFFFF", "-Points", arg]);
 			say(os, name, st, "info", info, "pass", names.map((n, i) => `${n} ${k.pixels && w.pixels ? ((w.pixels[i].reduce((x, y) => x + y, 0) - k.pixels[i].reduce((x, y) => x + y, 0)) / 7.65).toFixed(1) + "% " + k.pixels[i] : (k.error || w.error)}`).join(" · "));
-		} catch (e) { say(os, name, "BAD", String(e)); shot(`glass-${name}-bad`); }
+		} catch (e) { say(os, name, "BAD", String(e)); shot(`${part}-${name}-bad`); }
 		kill(a); await sleep(1500);
 	}
 }
@@ -76,14 +78,19 @@ if (part === "settings") {
 }
 if (part === "agents") {
 	for (const [name, s] of Object.entries({ custom: {}, native: { "window.controlsStyle": "native" } })) {
-		const a = await launch(s, ["--agents"]);
+		const a = await launch(s, ["--agents", "--skip-sessions-welcome"]);
 		try {
 			const c = await page(a.port); await sleep(8000);
 			say(os, name, "main", await c.evaluate(STATE), "cls", await c.evaluate("document.querySelector('.monaco-workbench').className")); shot(`agents-${name}-main`);
 			// محرّرٌ ثمّ «نقل المحرّر إلى نافذة جديدة» من لوحة الأوامر.
 			await key(c, 78, "KeyN", 2); await sleep(2500);
-			await key(c, 80, "KeyP", 10); await sleep(1500); await insertText(c, "Editor into New Window"); await sleep(1500);
-			say(os, name, "commands", await c.evaluate("[...document.querySelectorAll('.quick-input-list .monaco-list-row')].slice(0, 6).map(r => r.getAttribute('aria-label'))")); shot(`agents-${name}-palette`);
+			for (const q of ["New Empty Editor Window", "Editor into New Window", "نافذة جديدة"]) {
+				await key(c, 80, "KeyP", 10); await sleep(1500); await insertText(c, q); await sleep(1500);
+				const rows = await c.evaluate("[...document.querySelectorAll('.quick-input-list .monaco-list-row')].slice(0, 6).map(r => r.getAttribute('aria-label'))");
+				say(os, name, "commands", q, rows); if (/Editor|محرّ?ر/.test(rows[0] ?? "") && !/لا أوامر|No matching/.test(rows[0])) break;
+				await key(c, 27, "Escape"); await sleep(500);
+			}
+			shot(`agents-${name}-palette`);
 			await key(c, 13, "Enter"); await sleep(5000);
 			say(os, name, "targets", (await listTargets(a.port)).filter(t => t.type === "page").map(t => t.url.slice(-60)));
 			for (const t of (await listTargets(a.port)).filter(t => t.type === "page")) { const x = await attach(t); if (await x.evaluate("!!document.querySelector('.auxiliary-bar-hidden, .monaco-workbench')") && !(await x.evaluate("location.href")).includes("workbench")) { say(os, name, "aux", await x.evaluate(STATE).catch(e => String(e))); } x.close(); }
