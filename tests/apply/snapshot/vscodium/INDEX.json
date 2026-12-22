@@ -92,6 +92,8 @@
   "src/vs/editor/common/viewLayout/viewLayout.ts",
   "src/vs/editor/common/viewModel.ts",
   "src/vs/editor/common/viewModel/viewModelImpl.ts",
+  "src/vs/editor/contrib/bracketMatching/browser/bracketMatching.css",
+  "src/vs/editor/contrib/bracketMatching/browser/bracketMatching.ts",
   "src/vs/editor/contrib/find/browser/findDecorations.ts",
   "src/vs/editor/contrib/find/browser/findWidget.css",
   "src/vs/editor/contrib/find/browser/findWidget.ts",
